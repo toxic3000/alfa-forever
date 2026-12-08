@@ -549,6 +549,10 @@ local function textW(self)
       local _, anchas2 = line:gsub("\239[\188\189][\128-\191]", "")
       n = n + (anchas + anchas2) * 0.75
     end
+    -- 1.5.9: la raya «—» y el «%» son letras anchas (con 0,57 salían «cortados» textos que en el juego caben).
+    local _, rayas = line:gsub("\226\128\148", "")
+    local _, porciento = line:gsub("%%", "")
+    n = n + rayas * 0.6 + porciento * 0.5
     if n > longest then longest = n end
   end
   -- ancho medio de una letra; una escena puede subirlo (BANCO_LETRA) para dejar margen

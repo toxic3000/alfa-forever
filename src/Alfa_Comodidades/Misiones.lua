@@ -1,24 +1,31 @@
--- Alfa - Comodidades: aceptar y entregar todas las misiones. GPL-3.0.
+-- Alfa - Comodidades: aceptar y entregar misiones. GPL-3.0.
 --
--- El motor ya acepta y entrega las misiones de la guía (behavior.autoAccept
--- y behavior.autoTurnin, Core/Automation.lua). Esto hace lo mismo con las
--- demás: normales, diarias y semanales, cada una con su opción. Nunca toca
--- una ventana en la que el motor va a actuar, así los dos no se pisan.
+-- Una sola mano (1.5.9) toma y entrega, por dos razones:
+--   * «guia»: la misión es de tu guía (behavior.autoAccept, behavior.autoTurnin;
+--     cuáles, AlfaGuia.TomaMision y AlfaGuia.QuiereMision).
+--   * «todas»: «Aceptar y entregar todas las misiones» (comodidades.misiones),
+--     con normales, diarias y semanales, cada una con su opción.
+-- De la 1.5.0 a la 1.5.8 esto se apartaba de las de la guía creyendo que las
+-- hacía otro: nadie las tomaba.
 --
--- Reglas (las mismas ideas que el motor):
+-- Reglas:
 --   * Mantener Mayús deja todo en tus manos.
---   * No acepta misiones grises (triviales), ni las que piden confirmar JcJ,
+--   * Lo que rechazas o abandonas no se vuelve a tomar solo en esa sesión,
+--     hasta que lo tomes tú (o digas «La tomo otra vez» en el rastreador).
+--   * No toca las misiones que se repiten (gastan lo que traes).
+--   * No acepta misiones grises (triviales; las de la guía sí), ni las que
+--     piden confirmar JcJ,
 --     ni las que cierran otra misión para siempre (1.5.0, R58: las de un grupo
 --     excluyente de los datos de Alfa, AlfaDatos.Mision(q).exclusiva, cuando
 --     aún puedes tomar otra del grupo; lo dice una vez).
 --   * No entrega misiones que piden oro, monedas o materiales de oficio
 --     (tela, minerales, hierbas...): eso lo decides tú, y lo dice en el chat.
---   * Con varias recompensas para elegir no entrega: eliges tú (o "Tomar la
---     mejor recompensa" del motor, si la tienes encendida).
+--   * Con varias recompensas para elegir no entrega: eliges tú (o «Tomar la
+--     mejor recompensa», Recompensas.lua, si la tienes encendida).
 --   * Lo que dejó de lado una vez no lo vuelve a abrir en esa sesión, para
 --     no repetirse si vuelves atrás en la ventana del PNJ.
 --   * Con "solo las misiones de mi ruta" encendido (ruta.soloRuta, el ajuste
---     de la ruta de Alfa) no acepta nada que no sea de tu ruta. Entregar lo
+--     de la ruta de Alfa) «todas» no acepta nada que no sea de tu ruta. Entregar lo
 --     que ya llevas sigue igual: no toma nada nuevo.
 --
 -- Cliente (Forever, verificado en Mainline QuestFrame.lua / QuestInfo.lua y
@@ -43,9 +50,9 @@ local legible = M.Legible
 local function num(v) return tonumber(legible(v)) or 0 end
 
 local function opcion(clave) return M.On("misiones", clave) end
-local function activo() return M.Get("misiones") and not M.Shift() end
 
--- Lo que esta sesión ya dejó de lado (no se insiste): questID -> true.
+-- Lo que esta sesión ya dejó de lado (no se insiste): questID -> true. Lo dejó
+-- Alfa (gris, JcJ, pide oro...) o tú (la rechazaste o la abandonaste).
 local dejadas = {}
 
 ---------------------------------------------------------------------------
@@ -55,27 +62,28 @@ local dejadas = {}
 
 local function guia() local G = rawget(_G, "AlfaGuia") return type(G) == "table" and G or nil end
 
--- AlfaGuia.QuiereMision(q, verbo): verbo «aceptar» | «entregar» (los de antes: accept, turnin, direct).
-local VERBO = { accept = "aceptar", turnin = "entregar", direct = "entregar" }
+-- AlfaGuia.QuiereMision(q, verbo): verbo «aceptar» | «entregar»
 local function quiere(verbo, q)
 	local G = guia()
 	if not (G and type(G.QuiereMision) == "function") then return false end
-	local ok, si = pcall(G.QuiereMision, q, VERBO[verbo] or verbo)
+	local ok, si = pcall(G.QuiereMision, q, verbo)
 	return ok and si and true or false
 end
 
-local function motorAcepta(q)
-	q = legible(q)
-	if not (q and q ~= 0) or not N.Ajuste("behavior.autoAccept") then return false end
-	return quiere("accept", q)
+-- ¿La toma tu guía ahora? (la de este paso y las que siguen cerca, no una de
+-- cien pasos adelante: MotorPasos.lua)
+local function guiaToma(q)
+	if not N.Ajuste("behavior.autoAccept") then return false end
+	local G = guia()
+	if G and type(G.TomaMision) == "function" then
+		local ok, si = pcall(G.TomaMision, q)
+		return ok and si and true or false
+	end
+	return quiere("aceptar", q)
 end
 
-local function motorEntrega(q)
-	q = legible(q)
-	if not (q and q ~= 0) or not N.Ajuste("behavior.autoTurnin") then return false end
-	local C = N.Cliente
-	if C and C.EnMision and C.EnMision(q) then return quiere("turnin", q) end
-	return quiere("direct", q)
+local function guiaEntrega(q)
+	return N.Ajuste("behavior.autoTurnin") and quiere("entregar", q) or false
 end
 
 ---------------------------------------------------------------------------
@@ -94,26 +102,16 @@ local function enRuta(q)
 		local ok, si = pcall(Ru.EnRuta, q)
 		if ok then return si and true or false end
 	end
-	return quiere("accept", q)
+	return quiere("aceptar", q)
 end
 
 local function puedeAceptar(q) return not soloRuta() or enRuta(q) end
-
--- Antes de pedir algo en la ventana: que la guía no la cierre en ese
--- momento ("cerrar lo que la guía no toma"; 1.1.6). 1.5.0: AlfaGuia.Mantener(seg).
-local function pedir()
-	local G = guia()
-	if G and type(G.Mantener) == "function" then pcall(G.Mantener, 2) end
-end
 
 ---------------------------------------------------------------------------
 -- Qué misiones toma
 ---------------------------------------------------------------------------
 
-local FQ = Enum and Enum.QuestFrequency
-local DIARIA = FQ and FQ.Daily or 1
-local SEMANAL = FQ and FQ.Weekly or 2
-local PROGRAMADA = FQ and FQ.ResetByScheduler or 3
+local DIARIA, SEMANAL, PROGRAMADA = 1, 2, 3 -- Enum.QuestFrequency: Daily, Weekly, ResetByScheduler
 
 local function quiereFrecuencia(f)
 	f = legible(f)
@@ -147,6 +145,38 @@ local function idActual()
 	return (q and q ~= 0) and q or nil
 end
 
+-- 1.5.9: una que se repite (donaciones de tela, reputación): entregarla gasta
+-- lo que traes, así que siempre la haces tú. Las diarias y semanales, no: esas
+-- tienen su opción.
+local function repetible(q, frecuencia, delJuego)
+	local f = legible(frecuencia)
+	if f == DIARIA or f == SEMANAL or f == PROGRAMADA then return false end
+	if legible(delJuego) == true then return true end
+	local Q = C_QuestLog
+	if not (q and Q and Q.IsRepeatableQuest) then return false end
+	local ok, si = pcall(Q.IsRepeatableQuest, q)
+	return ok and legible(si) == true
+end
+
+-- ¿Por quién se toma esta misión? "guia" | "todas" | nil (la tomas tú)
+local function quienToma(q, frecuencia, esTrivial, esRepetible)
+	q = legible(q)
+	if q == 0 then q = nil end
+	if M.Shift() or (q and dejadas[q]) or repetible(q, frecuencia, esRepetible) then return nil end
+	if q and guiaToma(q) then return "guia" end
+	if M.Get("misiones") and not legible(esTrivial) and quiereFrecuencia(frecuencia) and puedeAceptar(q) then return "todas" end
+	return nil
+end
+
+-- ¿Por quién se entrega? "guia" | "todas" | nil
+local function quienEntrega(q, frecuencia, esRepetible)
+	q = legible(q)
+	if q == 0 then q = nil end
+	if M.Shift() or (q and dejadas[q]) or repetible(q, frecuencia, esRepetible) then return nil end
+	if q and guiaEntrega(q) then return "guia" end
+	return opcion("misionesEntregar") and "todas" or nil
+end
+
 local function titulo()
 	local t = GetTitleText and legible(GetTitleText())
 	return type(t) == "string" and t ~= "" and t or L["esta misión"]
@@ -164,9 +194,8 @@ end
 ---------------------------------------------------------------------------
 -- 1.3.7: la bitácora llena. Aceptar una misión así daba el error rojo del
 -- juego (y lo repetía en cada PNJ). Ahora Alfa no la pide y avisa una vez,
--- hasta que vuelva a haber espacio. También lo usa el motor para las de la
--- guía (ns.LogFullHold, parche en tools/parches.py). Las que el juego acepta
--- solo (QuestGetAutoAccept) ya están en tu bitácora: esas siguen igual.
+-- hasta que vuelva a haber espacio. Vale también para las de la guía. Las que
+-- el juego acepta solo (QuestGetAutoAccept) ya están en tu bitácora: siguen igual.
 -- Entregar sigue igual (deja espacio). Ajuste comodidades.bitacoraLlena.
 ---------------------------------------------------------------------------
 N.Fabrica(M.ID, { bitacoraLlena = true })
@@ -279,7 +308,68 @@ local function tiempoDe(q)
 	return lim and lim > 0 and lim or nil
 end
 
+---------------------------------------------------------------------------
+-- 1.5.9: lo que tú rechazas o abandonas, Alfa no lo vuelve a tomar solo (ni lo
+-- entrega) en esta sesión: con «Rechazar», cerrando con Mayús una que Alfa te
+-- dejó a ti, o abandonándola. En cuanto la tomas tú, todo como siempre.
+---------------------------------------------------------------------------
+local abierta   -- la misión de la ventana que se puede rechazar
+local conMayus  -- la que se abrió con Mayús (la dejó en tus manos)
+local entregadas = {} -- questID -> true: las de esta sesión
+
+local function enMision(q)
+	local C = N.Cliente
+	return q ~= nil and C and C.EnMision and C.EnMision(q) and true or false
+end
+
+local function alAbrir(q, aceptar)
+	abierta = q
+	conMayus = aceptar and q and M.Shift() and q or nil
+end
+
+-- (QUEST_FINISHED puede llegar antes que esto: `abierta` la cambia la ventana que sigue)
+local function rechazar()
+	if abierta then dejadas[abierta] = true end
+	abierta = nil
+end
+N.AlConectar(function()
+	if hooksecurefunc and type(rawget(_G, "DeclineQuest")) == "function" then
+		hooksecurefunc("DeclineQuest", function() M.Seguro(rechazar) end)
+	end
+end)
+
+N.Evento("QUEST_FINISHED", function()
+	local q = conMayus
+	conMayus = nil
+	if not q then return end
+	N.Despues(1, function() if not enMision(q) then dejadas[q] = true end end)
+end)
+
+N.Evento("QUEST_TURNED_IN", function(_, q)
+	q = legible(q)
+	if q then entregadas[q] = true end
+end)
+
+N.Evento("QUEST_REMOVED", function(_, q)
+	q = legible(q)
+	if not q then return end
+	N.Despues(1, function()
+		if entregadas[q] then entregadas[q] = nil return end
+		local C = N.Cliente
+		if enMision(q) or (C and C.MisionHecha and C.MisionHecha(q)) then return end
+		dejadas[q] = true
+	end)
+end)
+
+-- «La tomo otra vez» (el rastreador): vuelve a tomarse sola.
+function AlfaComodidades.OlvidarRechazo(q) q = tonumber(q) if q then dejadas[q] = nil end end
+
 N.Evento("QUEST_ACCEPTED", function(_, a, b)
+	local tomada = legible(b) or legible(a)
+	if tomada then
+		dejadas[tomada] = nil
+		if abierta == tomada then abierta = nil end
+	end
 	if next(tomadas) == nil then return end
 	local q = (legible(b) and tomadas[legible(b)] and legible(b)) or (legible(a) and tomadas[legible(a)] and legible(a)) or nil
 	if not q then return end
@@ -349,13 +439,13 @@ M.CierraOtras = function(q) return cierraOtras(q) end
 ---------------------------------------------------------------------------
 
 local function alDetalle()
-	if not activo() then return end
 	local q = idActual()
-	if (q and dejadas[q]) or motorAcepta(q) then return end
-	if not puedeAceptar(q) then return end -- sin marcarla: si cambias de ruta, vale
+	alAbrir(q, true)
+	-- (sin marcarla si no toca: puedes cambiar de ruta o encender ese tipo luego)
+	local quien = quienToma(q, frecuenciaDetalle())
+	if not quien then return end
 	local function dejar() if q then dejadas[q] = true end end
-	if not quiereFrecuencia(frecuenciaDetalle()) then return end -- sin marcarla: puedes encender ese tipo luego
-	if trivial(q) then return dejar() end
+	if quien == "todas" and trivial(q) then return dejar() end
 	if QuestFlagsPVP and legible(QuestFlagsPVP()) then return dejar() end
 	local cierra = cierraOtras(q)
 	if cierra then
@@ -377,10 +467,10 @@ local function alDetalle()
 end
 
 local function alProgreso()
-	if not (activo() and opcion("misionesEntregar")) then return end
 	local q = idActual()
-	if (q and dejadas[q]) or motorEntrega(q) then return end
-	if not (IsQuestCompletable and legible(IsQuestCompletable())) then return end
+	local completa = IsQuestCompletable and legible(IsQuestCompletable())
+	alAbrir(completa and q or nil)
+	if not (completa and quienEntrega(q, frecuenciaDetalle())) then return end
 	if pideOro() or pideMonedas() then
 		if q then dejadas[q] = true end
 		return avisar(q, string.format(L["No entregué %s: pide oro o monedas. Entrégala tú si quieres."], titulo()))
@@ -393,9 +483,9 @@ local function alProgreso()
 end
 
 local function alCompletar()
-	if not (activo() and opcion("misionesEntregar")) then return end
 	local q = idActual()
-	if (q and dejadas[q]) or motorEntrega(q) then return end
+	alAbrir(q)
+	if not quienEntrega(q, frecuenciaDetalle()) then return end
 	local opciones = GetNumQuestChoices and num(GetNumQuestChoices()) or 0
 	if opciones > 1 then return end -- la recompensa la eliges tú
 	if pideOro() then return end
@@ -404,25 +494,14 @@ end
 
 -- Varias misiones de un mismo PNJ (ventana de saludo): primero las entregas.
 local function alSaludo()
-	if not activo() then return end
+	alAbrir(nil)
 	if not (GetActiveTitle and GetAvailableQuestInfo) then return end
 	local activas = GetNumActiveQuests and num(GetNumActiveQuests()) or 0
 	local disponibles = GetNumAvailableQuests and num(GetNumAvailableQuests()) or 0
-	-- Si el motor va a actuar en esta ventana, es suya.
-	for i = 1, activas do
-		local _, completa = GetActiveTitle(i)
-		if legible(completa) and motorEntrega(GetActiveQuestID and GetActiveQuestID(i)) then return end
-	end
-	for i = 1, disponibles do
-		local q = select(5, GetAvailableQuestInfo(i))
-		if motorAcepta(q) or motorEntrega(q) then return end
-	end
-	if opcion("misionesEntregar") and SelectActiveQuest then
+	if SelectActiveQuest then
 		for i = 1, activas do
 			local _, completa = GetActiveTitle(i)
-			local q = GetActiveQuestID and legible(GetActiveQuestID(i))
-			if legible(completa) and not (q and dejadas[q]) then
-				pedir()
+			if legible(completa) and quienEntrega(GetActiveQuestID and GetActiveQuestID(i)) then
 				SelectActiveQuest(i)
 				return
 			end
@@ -430,11 +509,9 @@ local function alSaludo()
 	end
 	if not SelectAvailableQuest then return end
 	for i = 1, disponibles do
-		local esTrivial, frecuencia, _, _, q = GetAvailableQuestInfo(i)
-		q = legible(q)
-		if not legible(esTrivial) and not (q and dejadas[q]) and quiereFrecuencia(frecuencia) and puedeAceptar(q) then
+		local esTrivial, frecuencia, esRepetible, _, q = GetAvailableQuestInfo(i)
+		if quienToma(q, frecuencia, esTrivial, esRepetible) then
 			if llenaYAvisa() then return end -- 1.3.7
-			pedir()
 			SelectAvailableQuest(i)
 			return
 		end
@@ -442,34 +519,22 @@ local function alSaludo()
 end
 
 local function alDialogo()
-	if not activo() then return end
 	local G = C_GossipInfo
 	if not (G and G.GetActiveQuests and G.GetAvailableQuests) then return end
-	local activas = G.GetActiveQuests() or {}
-	local disponibles = G.GetAvailableQuests() or {}
-	for _, info in ipairs(activas) do
-		if legible(info.isComplete) and motorEntrega(info.questID) then return end
-	end
-	for _, info in ipairs(disponibles) do
-		if motorAcepta(info.questID) or motorEntrega(info.questID) then return end
-	end
-	if opcion("misionesEntregar") and G.SelectActiveQuest then
-		for _, info in ipairs(activas) do
+	if G.SelectActiveQuest then
+		for _, info in ipairs(G.GetActiveQuests() or {}) do
 			local q = legible(info.questID)
-			if q and legible(info.isComplete) and not dejadas[q] then
-				pedir()
+			if q and legible(info.isComplete) and quienEntrega(q, info.frequency, info.repeatable) then
 				G.SelectActiveQuest(q)
 				return
 			end
 		end
 	end
 	if not G.SelectAvailableQuest then return end
-	for _, info in ipairs(disponibles) do
+	for _, info in ipairs(G.GetAvailableQuests() or {}) do
 		local q = legible(info.questID)
-		if q and not dejadas[q] and not legible(info.isTrivial) and not legible(info.isIgnored)
-			and quiereFrecuencia(info.frequency) and puedeAceptar(q) then
+		if q and not legible(info.isIgnored) and quienToma(q, info.frequency, info.isTrivial, info.repeatable) then
 			if llenaYAvisa() then return end -- 1.3.7
-			pedir()
 			G.SelectAvailableQuest(q)
 			return
 		end
@@ -712,7 +777,7 @@ N.Evento("GOSSIP_SHOW", evento(alDialogo))
 
 -- Para pruebas.
 M.Misiones = { Detalle = alDetalle, Progreso = alProgreso, Completar = alCompletar, Saludo = alSaludo, Dialogo = alDialogo, Dejadas = dejadas,
-	SoloRuta = soloRuta, EnRuta = enRuta,
+	SoloRuta = soloRuta, EnRuta = enRuta, QuienToma = quienToma, QuienEntrega = quienEntrega,
 	-- 1.2.8: la recompensa recomendada
 	Recompensa = alCompletarRecompensa, LaMejor = laMejor, Rec = rec, CierraOtras = cierraOtras,
 	MarcarRecompensa = function() ocultarRecompensa() return marcarRecompensa(0, rec.turno) end }

@@ -313,8 +313,11 @@ local function jugar()
     local i, v = G.PasoVivo()
     if not i then break end
     local hizo = false
+    -- (1.5.9b: con algo abierto, lo que espera no es cosa de ahora)
+    local abierta = false
+    for _, o in ipairs(v.objetivos) do if o.estado == "abierta" and not o.opcional then abierta = true end end
     for j, o in ipairs(v.objetivos) do
-      if not hizo and (o.estado == "abierta" or o.estado == "pendiente") then
+      if not hizo and (o.estado == "abierta" or (o.estado == "pendiente" and not abierta)) then
         local q, t = o.mision, o.tipo
         if t == "aceptar" and o.estado == "abierta" then log[q] = { lista = false } hizo = true
         elseif t == "aceptar" and o.motivo == "nivel" then nivel = nivel + 1 hizo = true
@@ -367,7 +370,7 @@ PASO("G2: un humano de 35 que subió por su cuenta abre la guía de 30-40 y no o
   end
 end)
 
-PASO("G2: quien siguió Alfa (p = 1) no pierde nada, y Deshacer lo regresa", function()
+PASO("G2: quien siguió Alfa (p = 1) no pierde nada, y «Seguirla en su orden» deja el de la lista", function()
   if not Ru.AlDia then REVISA(false, "no hay AlDia") return end
   local antes = {}
   for _, id in ipairs(cadena("a/humano/1")) do
@@ -381,49 +384,37 @@ PASO("G2: quien siguió Alfa (p = 1) no pierde nada, y Deshacer lo regresa", fun
   evaluar()
   local lista = Ru.AlDia.Calcular()
   REVISA(lista and #lista == 0, "a quien siguió la guía le salta " .. tostring(lista and #lista) .. " metas")
-  -- Deshacer: con p = 0,4, aplicar y deshacer deja la guía como estaba
+  -- 1.5.9b: con p = 0,4, lo imposible quedó atrás solo; en su orden, va en el primero que falta
   limpiar()
   nivel = 35
   historia(antes, 0.4, 3)
   G.Abrir("a/humano/4")
   evaluar()
-  local h0, t0 = G.Avance()
-  Ru.AlDia.Aplicar(true)
-  evaluar()
-  local h1 = G.Avance()
-  REVISA(h1 > h0, "«Ponerte al día» no avanzó la guía")
-  REVISA(Ru.AlDia.PuedeDeshacer(), "no se puede deshacer")
+  local g = P.DeGuia("a/humano/4")
+  REVISA(Ru.AlDia.PuedeDeshacer(), "no se puede seguir en su orden")
   Ru.AlDia.Deshacer()
   evaluar()
-  local h2 = G.Avance()
-  REVISA(h2 == h0, format("Deshacer no la deja como estaba (%d, %d, %d)", h0, h1, h2))
-  -- y si después tomas una misión que quedó fuera de tu camino, su paso vuelve solo
-  Ru.AlDia.Aplicar(true)
-  evaluar()
-  local lst = Ru.AlDia.Calcular()
-  local g = P.DeGuia("a/humano/4")
-  local k, q
-  for kk in pairs(g.fuera or {}) do k = kk break end
-  for i, paso in ipairs(G.Actual().pasos) do
-    for j, o in ipairs(paso.objetivos) do
-      if paso.clave .. "#" .. j == k then q = o.mision end
-    end
+  local primero
+  for i = 1, G.Total() do
+    local e = G.EstadoPaso(i)
+    if e == "pendiente" or e == "vivo" then primero = i break end
   end
-  if q then
-    log[q] = { lista = false }
+  REVISA(primero and (G.PasoVivo()) == primero, "en su orden va en " .. tostring((G.PasoVivo())) .. " y lo primero que falta es " .. tostring(primero))
+  -- y si después tomas una misión que quedó fuera de tu camino, su paso vuelve solo
+  Ru.AlDia.Aplicar()
+  evaluar()
+  local x
+  for _, y in ipairs(Ru.AlDia.Calcular()) do if y.motivo == "previas" then x = y break end end
+  if REVISA(x, "con p = 0,4 no quedó nada fuera") then
+    log[x.q] = { lista = false }
     evaluar()
-    local hay = false
-    for i, paso in ipairs(G.Actual().pasos) do
-      for j, o in ipairs(paso.objetivos) do
-        if paso.clave .. "#" .. j == k then hay = P.EstadoObjetivo(o, g, paso, j) ~= "omitida" end
-      end
-    end
-    REVISA(hay, "al tomar la misión " .. q .. ", su meta sigue fuera de tu camino")
+    local paso = G.Actual().pasos[x.i]
+    REVISA(P.EstadoObjetivo(paso.objetivos[x.j], g, paso, x.j) ~= "na", "al tomar la misión " .. x.q .. ", su meta sigue fuera de tu camino")
   end
   G.CerrarPestana(1, true)
 end)
 
-PASO("G2: al abrir una guía con varios pasos imposibles, Alfa pregunta una vez", function()
+PASO("G2: al abrir una guía con varios pasos imposibles, Alfa no pregunta: los deja atrás (1.5.9b)", function()
   if not Ru.AlDia then REVISA(false, "no hay AlDia") return end
   local antes = {}
   for _, id in ipairs(cadena("a/humano/1")) do
@@ -435,8 +426,9 @@ PASO("G2: al abrir una guía con varios pasos imposibles, Alfa pregunta una vez"
   historia(antes, 0.5, 11)
   G.Abrir("a/humano/4")
   evaluar()
-  REVISA(Ru.AlDia.Revisar("a/humano/4") == true, "no pregunta al abrir la guía")
-  REVISA(Ru.AlDia.Revisar("a/humano/4") == false, "pregunta otra vez")
+  local _, v = G.PasoVivo()
+  local o = v and v.objetivos[v.flecha or v.actual or 0]
+  REVISA(o and o.estado == "abierta", "el paso de ahora es algo que no se puede hacer: " .. tostring(o and o.tipo) .. " " .. tostring(o and o.mision))
   G.CerrarPestana(1, true)
 end)
 

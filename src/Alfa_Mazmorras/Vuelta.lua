@@ -594,7 +594,7 @@ end
 if N.Confirmar then
 	N.Confirmar("mazmorras", {
 		{ id = "vueltaRepetida", area = L["La vuelta"], titulo = L["Repetir una mazmorra cuenta desde cero"],
-			texto = L["1. Termina una mazmorra (o vence a unos jefes), sal y reiníciala.\n2. Vuelve a entrar.\nFunciona si: la tarjeta de entrada, la brújula y Hoy dicen 0 vencidos y el primer jefe; al salir a la mitad, la vuelta queda en la página de la mazmorra, en «Tus vueltas»."] },
+			texto = L["1. Termina una mazmorra (o vence a unos jefes), sal y reiníciala.\n2. Vuelve a entrar.\nFunciona si: la tarjeta de entrada, la brújula y Misiones dicen 0 vencidos y el primer jefe; al salir a la mitad, la vuelta queda en la página de la mazmorra, en «Tus vueltas»."] },
 		{ id = "botinForever", area = L["La vuelta"], titulo = L["Tu botín de Forever en la tarjeta del final"],
 			texto = L["1. Termina una mazmorra y recoge algo verde o mejor.\nFunciona si: la tarjeta del final enseña sus íconos y cuenta todo lo que recogiste; en Tu progreso, el botín del grupo no trae cosas grises."] },
 		{ id = "sondaCopia", area = L["La vuelta"], titulo = L["¿El juego sabe qué jefes cayeron en tu copia?"],

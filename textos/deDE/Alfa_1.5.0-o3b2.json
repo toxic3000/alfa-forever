@@ -14,7 +14,6 @@
  "Cronómetro de vuelo": "Flugtimer",
  "Cuesta %s con tu instructor de equitación.": "Es kostet %s bei deinem Reitlehrer.",
  "Dentro de una mazmorra o banda, la lista de misiones que sigues se queda con las de ahí. Al salir vuelve la de antes.": "In einem Dungeon oder Schlachtzug verfolgst du nur dessen Quests. Beim Verlassen kommt deine alte Liste zurück.",
- "Dos clics para tirarlo.": "Zwei Klicks zum Zerstören.",
  "El objeto que pide el paso brilla en las bolsas de Alfa.": "Der Gegenstand, den der Schritt verlangt, leuchtet in Alfas Taschen.",
  "En una mazmorra, solo sus misiones": "Im Dungeon nur seine Quests",
  "En vuelo": "Im Flug",
@@ -38,12 +37,13 @@
  "Si llevas un objeto que empieza una misión que puedes tomar, sale en el botón del objeto, brillando, mientras el paso no pida otro.": "Trägst du einen Gegenstand, der eine annehmbare Quest beginnt, erscheint er leuchtend auf der Gegenstandstaste, solange der Schritt keinen anderen verlangt.",
  "Te dice si un botón de tus barras tiene un rango viejo y lo cambia por el nuevo con un clic.": "Sagt dir, wenn eine Taste deiner Leisten einen alten Rang hat, und tauscht ihn mit einem Klick gegen den neuen.",
  "Tiré %s.": "%s zerstört.",
- "Toca otra vez para tirarlo": "Nochmal drücken zum Zerstören",
  "Todavía no te alcanza el oro.": "Dein Gold reicht noch nicht.",
  "Tu instructor de equitación": "Dein Reitlehrer",
  "Tu primera montura viene de una misión de tu clase. Pregúntale a tu instructor de clase.": "Dein erstes Reittier bekommst du über eine Klassenquest. Frag deinen Klassenlehrer.",
  "Un borde rojo, un sonido y el parpadeo del juego cuando te quedan 10 y 4 segundos de aire.": "Ein roter Bildschirmrand, ein Ton und das Blinken in der Taskleiste bei 10 und 4 Sekunden Atem.",
  "Ya puedes aprender a montar": "Du kannst jetzt reiten lernen",
  "Ya puedes aprender equitación de oficial": "Du kannst jetzt Reiten (Geselle) lernen",
- "aterrizando": "Landung"
+ "aterrizando": "Landung",
+ "Dos clics lo ponen en tu cursor: suéltalo fuera de las bolsas y confirma.": "Zwei Klicks legen ihn auf deinen Mauszeiger: Lass ihn außerhalb der Taschen los und bestätige.",
+ "Toca otra vez para tomarlo": "Nochmal drücken zum Aufnehmen"
 }

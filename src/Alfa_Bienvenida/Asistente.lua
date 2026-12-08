@@ -748,7 +748,7 @@ local function terminar(despues)
 	-- 1.3.6: fuera de combate, Hoy se abre solo y el recorrido (Recorrido.lua,
 	-- con SHOW_OPTIONS) empieza ahí; el aviso ya no necesita «Abrir Hoy».
 	local abrirHoy = conHoy and not (InCombatLockdown and InCombatLockdown())
-	local hoy = (conHoy and not abrirHoy) and { texto = L["Abrir Hoy"], alClic = function() N.Abrir("inicio") end } or nil
+	local hoy = (conHoy and not abrirHoy) and { texto = L["Abrir Inicio"], alClic = function() N.Abrir("inicio") end } or nil
 	K.Aviso({
 		lobo = "aullando", tono = "acento", duracion = hoy and 12 or 8,
 		titulo = L["¡Listo! Alfa ya es tuyo"],
@@ -880,12 +880,12 @@ M.PRIMERAS = {
 	{ valor = "nivel", icono = "ic-nivel", titulo = "Subir de nivel con una guía",
 		texto = "Alfa elige la guía de tu zona y tu nivel y la flecha te lleva misión por misión.",
 		si = function() return not nivelMaximo() end },
-	{ valor = "misiones", icono = "ic-exito", titulo = "Cerrar mis misiones",
+	{ valor = "misiones", icono = "ic-exito", titulo = "Terminar mis misiones",
 		texto = "Arma un recorrido con las misiones que ya tienes y te lleva a cada una.",
 		si = function() return misionesEnRegistro() > 0 and deRuta("Liberar") ~= nil end },
 	{ valor = "profesiones", icono = "ic-oficios", titulo = "Subir mis profesiones",
 		texto = "Qué recolectar o fabricar cerca de ti para subirlas." },
-	{ valor = "hoy", icono = "ic-hoy", titulo = "Ver Hoy y decidir después",
+	{ valor = "hoy", icono = "ic-hoy", titulo = "Ver Inicio y decidir después",
 		texto = "Tu portada: lo urgente, tu siguiente paso y los caminos para hoy." },
 }
 
@@ -939,7 +939,7 @@ local function pasoPrimera()
 			ui.opPrimera = eleccion(pila, { opciones = opciones, min = 240,
 				leer = function() return M.PrimeraAccion() end,
 				guardar = function(x) datos().primera = x end })
-			nota(pila, L["Al dar «Listo» te llevo ahí. Lo demás está en Hoy cuando lo quieras."])
+			nota(pila, L["Al dar «Listo» te llevo ahí. Lo demás está en Inicio cuando lo quieras."])
 		end,
 		alMostrar = function() if ui.opPrimera then ui.opPrimera:Refrescar() end end,
 		resumen = function()

@@ -530,7 +530,7 @@ function K.PreguntarBando()
 	d.bandoPreguntado = true
 	if not K.Aviso then return false end
 	K.Aviso({ titulo = L["¿Vestimos a Alfa de tu bando?"], icono = "ic-apariencia", tono = "acento", prioridad = 4,
-		texto = (L["Los colores, el emblema y los adornos de %s en las ventanas, los anuncios, Hoy y el marcador de La Jauría. Lo cambias en Estilo y sonido."]):format(L[t.nombre]),
+		texto = (L["Los colores, el emblema y los adornos de %s en las ventanas, los anuncios, Inicio y el marcador de La Jauría. Lo cambias en Estilo y sonido."]):format(L[t.nombre]),
 		acciones = {
 			{ texto = L["Sí, vístelo"], alClic = function()
 				N.Datos("kit").bandoElegido = true
@@ -547,8 +547,8 @@ function N.FilasBando(grupo)
 	if not (grupo and grupo.Fila) then return end
 	local t = K.BandoMio()
 	grupo:Fila({ titulo = L["Temática de tu bando"],
-		texto = t and (L["Alfa se viste de %s: colores, emblema y adornos en las ventanas, los anuncios, Hoy y el marcador."]):format(L[t.nombre])
-			or L["Alfa se viste de tu bando: colores, emblema y adornos en las ventanas, los anuncios, Hoy y el marcador."],
+		texto = t and (L["Alfa se viste de %s: colores, emblema y adornos en las ventanas, los anuncios, Inicio y el marcador."]):format(L[t.nombre])
+			or L["Alfa se viste de tu bando: colores, emblema y adornos en las ventanas, los anuncios, Inicio y el marcador."],
 		control = function(fila) return K.Interruptor(fila, { clave = "nucleo.bando" }) end })
 	-- 1.4.0 (67): la vista previa de los dos bandos.
 	grupo:Fila({ titulo = L["Así se ven los dos bandos"], hija = true,

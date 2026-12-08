@@ -348,7 +348,7 @@ end
 
 if N.Confirmar then
 	N.Confirmar("rutas", {
-		{ id = "historias", area = L["Historias de Forever"], titulo = L["Las historias de Forever en Hoy"],
+		{ id = "historias", area = L["Historias de Forever"], titulo = L["Las historias de Forever en «Cómo voy»"],
 			texto = L["1. Escribe /alfa historias.\n2. Mira las historias y su avance.\nFunciona si: cada historia sale con su nombre del juego (no «Una historia de Forever»), «5 de 11» cuadra con lo que hiciste y «Llévame» pone la flecha donde empieza la siguiente. Al terminar una, Lya lo festeja."],
 			abrir = function() Hs.Abrir() end },
 	})
@@ -366,11 +366,11 @@ N.AlConectar(function()
 	if not (type(Ly) == "table" and type(Ly.Ensenar) == "function") then return end
 	for _, p in ipairs({
 		{ id = "rutas.historias", icono = "ic-guia", pregunta = L["¿Qué son las historias de Forever?"],
-			respuesta = L["Son las misiones propias de Forever, en cadena. En Hoy te digo cuál llevas y cuántas te faltan, con «Llévame»; todas están en /alfa historias."] },
+			respuesta = L["Son las misiones propias de Forever, en cadena. En «Cómo voy» te digo cuál llevas y cuántas te faltan, con «Llévame»; todas están en /alfa historias."] },
 		{ id = "rutas.legado", icono = "ic-nivel", pregunta = L["¿Qué reto del Legado me queda de camino?"],
-			respuesta = L["En Hoy, «Reto del Legado» te dice el reto que tienes más a la mano y lo que te falta, con «Guíame» al más cercano. Y cuando lo avanzas, te lo digo."] },
+			respuesta = L["En «Cómo voy», «Reto del Legado» te dice el reto que tienes más a la mano y lo que te falta, con «Guíame» al más cercano. Y cuando lo avanzas, te lo digo."] },
 		{ id = "rutas.fiesta", icono = "ic-raros", pregunta = L["¿Qué hay en la fiesta de hoy?"],
-			respuesta = L["Cuando el calendario del juego dice que hay fiesta, en Hoy sale «La fiesta de hoy»: sus misiones a tu nivel y sus comerciantes cerca, con «Guíame»."] },
+			respuesta = L["Cuando el calendario del juego dice que hay fiesta, en «Cómo voy» sale «La fiesta de hoy»: sus misiones a tu nivel y sus comerciantes cerca, con «Guíame»."] },
 	}) do
 		p.modulo = M.ID
 		pcall(Ly.Ensenar, p)

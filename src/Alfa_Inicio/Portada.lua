@@ -1,0 +1,319 @@
+-- Alfa - Inicio: la portada de Alfa (1.5.9). toxic3000 / La Jauría. GPL-3.0.
+--
+-- La página Inicio, como la aprobó Toxic («menos es más»): una sola pantalla, sin bajar.
+--   1. la franja del lobo de siempre (P.NuevoSaludo: tu saludo, tu personaje y tus tres cifras);
+--   2. «Sigue tu guía», con Seguir;
+--   3. «¿Qué quieres hacer?»: marcas una o varias casillas y, debajo, tu ruta con Empezar (AlfaRuta.Hacer; sin
+--      ella, no sale nada de esto);
+--   4. «Llévame a…»: los lugares de siempre a un clic;
+--   5. solo si hace falta, hasta dos renglones: lo urgente (reparar, bolsas llenas) y, si queda lugar, «Mientras
+--      entrabas: 3 cosas», que abre Cómo voy, donde están.
+-- Los días de versión nueva, la franja de lo nuevo va al final (Franja.lua). Lo demás que traía Hoy (tus números,
+-- el camino al 60, ¿cuánto tiempo tienes?, tu clase, tu diario) vive en Mi personaje > Cómo voy (Inicio.lua).
+--
+--   Po.Construir(view)   arma la página ; Po.Relayout() la acomoda otra vez (si está a la vista)
+--   Po.BarraGuia() / Po.Urgentes() -> los datos de cada pieza (para el banco)
+
+local ADDON, M = ...
+local N = AlfaNucleo
+local K = N.Kit
+local L = N.Textos(M.EN)
+local ESP = K.ESP
+local P = M.Pagina
+
+local Po = {}
+M.Portada = Po
+
+local type, ipairs, pcall, rawget, tostring = type, ipairs, pcall, rawget, tostring
+local format, concat = string.format, table.concat
+
+local CADA_COMPLETO = 3 -- segundos entre revisiones de todo lo de la portada
+local MAX_URGENTES = 2
+
+---------------------------------------------------------------------------
+-- 2. Sigue tu guía
+---------------------------------------------------------------------------
+
+local function elegirGuia() N.Emitir("SHOW_PICKER") end
+
+-- «, a 2 min de aquí»: lo mismo que dice la flecha, o nada si no camina a ningún lado.
+local function aCuanto()
+	local V = N.Viaje
+	if type(V) ~= "table" or type(V.UltimaMuestra) ~= "function" then return "" end
+	local ok, estado, _, _, seg = pcall(V.UltimaMuestra, true)
+	if not ok or estado ~= "travel" or type(seg) ~= "number" or seg < 45 then return "" end
+	return format(L[", a %s de aquí"], N.Duracion(seg, true))
+end
+
+function Po.BarraGuia()
+	local paso = AlfaInicio and AlfaInicio.Paso and AlfaInicio.Paso() or nil
+	if not paso then
+		return { icono = "ic-guia", titulo = L["Todavía no sigues una guía"], texto = L["Elige una y Alfa te lleva paso a paso."],
+			accion = { texto = L["Elegir mi guía"], icono = "ic-seguir", alClic = elegirGuia } }
+	end
+	-- Sin paso de ahora (terminada, o quedó algo atrás): lo mismo que dice el rastreador.
+	if not paso.num then
+		local d = P.TarjetaPaso()
+		if d then
+			return { icono = d.icono, lobo = d.lobo, tono = d.tono, titulo = d.titulo, texto = d.texto,
+				accion = d.accion and { texto = d.accion.texto, icono = d.accion.icono, alClic = d.accion.alClic } or nil }
+		end
+	end
+	local ahora = paso.titulo or ""
+	return { icono = "ic-huella", titulo = format(L["Sigue tu guía: %s"], paso.guia ~= "" and paso.guia or L["Tu guía"]),
+		texto = ahora ~= "" and (format(L["Ahora: %s"], ahora) .. aCuanto()) or nil,
+		accion = { texto = L["Seguir"], icono = "ic-seguir", alClic = function() P.SeguirRuta() end } }
+end
+
+---------------------------------------------------------------------------
+-- 3. ¿Qué quieres hacer? (AlfaRuta.Hacer)
+---------------------------------------------------------------------------
+
+local function hacer()
+	local R = rawget(_G, "AlfaRuta")
+	local H = type(R) == "table" and R.Hacer
+	return type(H) == "table" and type(H.Opciones) == "function" and H or nil
+end
+
+local function pedir(H, nombre, ...)
+	local fn = H and H[nombre]
+	if type(fn) ~= "function" then return nil end
+	local ok, a, b = pcall(fn, ...)
+	if ok then return a, b end
+	if geterrorhandler then geterrorhandler()(a) end
+	return nil
+end
+
+local function casillas()
+	local H = hacer()
+	local lista = {}
+	local ops = pedir(H, "Opciones")
+	for _, o in ipairs(type(ops) == "table" and ops or {}) do
+		lista[#lista + 1] = { clave = o.clave, icono = o.icono, tono = o.tono, titulo = o.titulo, texto = o.texto,
+			puede = o.puede, porque = o.porque, elegida = pedir(H, "Elegida", o.clave) and true or false }
+	end
+	return lista
+end
+
+local function empezar()
+	local ok, porque = pedir(hacer(), "Empezar")
+	if ok then
+		if N.EmpezarRuta then N.EmpezarRuta() end
+	elseif type(porque) == "string" and porque ~= "" then
+		N.Imprimir(porque)
+	end
+end
+
+local function barraRuta()
+	local r = pedir(hacer(), "Resumen")
+	if type(r) ~= "table" then return nil end
+	local lista = r.estado == "lista"
+	local peligro = type(r.peligro) == "string" and r.peligro ~= "" and K.Tenir("aviso", r.peligro) or nil
+	return { icono = lista and "ic-ruta" or (r.estado == "nada" and "ic-info" or "ic-reloj"), elegida = lista,
+		tono = not lista and "neutro" or nil,
+		titulo = lista and format(L["Tu ruta: %s"], r.titulo or "") or r.titulo or "", texto = peligro or r.texto,
+		accion = lista and { texto = L["Empezar"], icono = "ic-seguir", alClic = empezar } or nil }
+end
+
+---------------------------------------------------------------------------
+-- 4. Llévame a…
+---------------------------------------------------------------------------
+
+local OTRO = "_otro"
+
+local function lugares()
+	local lista = {}
+	for _, t in ipairs(P.Rapidos()) do lista[#lista + 1] = { valor = t.tipo, texto = P.NombreCorto(t) } end
+	if #lista > 0 then lista[#lista + 1] = { valor = OTRO, texto = L["Otro lugar…"] } end
+	return lista
+end
+
+local function llevame(v, boton)
+	local Ce = rawget(_G, "AlfaCerca")
+	if type(Ce) ~= "table" then return end
+	if v == OTRO then
+		if type(Ce.Menu) == "function" then K.Llamar(Ce.Menu, boton) end
+	elseif type(Ce.Ir) == "function" then
+		K.Llamar(Ce.Ir, v)
+	end
+end
+
+---------------------------------------------------------------------------
+-- 5. Lo urgente
+---------------------------------------------------------------------------
+
+local URGE = { equipo = true, bolsas = true }
+
+function Po.Urgentes()
+	local lista = {}
+	local ok, alertas = pcall(function() return AlfaInicio.Alertas() end)
+	for _, a in ipairs(ok and type(alertas) == "table" and alertas or {}) do
+		if URGE[a.clave] and #lista < MAX_URGENTES then
+			lista[#lista + 1] = { icono = a.icono, tono = a.tono, titulo = a.titulo, texto = a.texto, alto = K.ALTO.compacta,
+				accion = a.accion and { texto = L["Llévame"], icono = "ic-seguir", tipo = "secundario", alClic = a.accion.alClic } or nil }
+		end
+	end
+	-- Lo que se guardó mientras entrabas (N.AlEntrar).
+	local n = #P.TarjetasAlEntrar()
+	if n > 0 and #lista < MAX_URGENTES then
+		lista[#lista + 1] = { icono = "ic-hoy", tono = "neutro", alto = K.ALTO.compacta, entrabas = n,
+			titulo = N.Plural(n, L["Mientras entrabas: %d cosa"], L["Mientras entrabas: %d cosas"]),
+			accion = { texto = L["Ver"], tipo = "secundario", alClic = function() N.Abrir("dia") end } }
+	end
+	return lista
+end
+
+---------------------------------------------------------------------------
+-- La página
+---------------------------------------------------------------------------
+
+local ui
+
+-- Todo lo que se ve, en una sola firma: si no cambió, no se vuelve a acomodar nada.
+local function leer()
+	local d = { guia = Po.BarraGuia(), casillas = casillas(), ruta = nil, lugares = lugares(), urgentes = Po.Urgentes() }
+	if #d.casillas > 0 then d.ruta = barraRuta() end
+	-- Con algo urgente, los renglones van más juntos: todo sigue cabiendo sin bajar.
+	if #d.urgentes > 0 then
+		d.guia.alto = K.ALTO.compacta
+		if d.ruta then d.ruta.alto = K.ALTO.compacta end
+	end
+	local f = {}
+	local function anotar(x)
+		if x then f[#f + 1] = concat({ tostring(x.icono), x.titulo or "", x.texto or "", x.accion and x.accion.texto or "" }, "\1") end
+	end
+	anotar(d.guia)
+	for _, c in ipairs(d.casillas) do
+		anotar(c)
+		f[#f + 1] = tostring(c.elegida) .. tostring(c.puede) .. tostring(c.porque)
+	end
+	anotar(d.ruta)
+	for _, o in ipairs(d.lugares) do f[#f + 1] = o.valor end
+	for _, u in ipairs(d.urgentes) do anotar(u) end
+	d.firma = concat(f, "\2")
+	return d
+end
+
+local function llenar()
+	local d = leer()
+	Po.firma = d.firma
+	P.franja:Llenar()
+	P.saludo:Llenar()
+	ui.guia:Set(d.guia)
+	local conCasillas = #d.casillas > 0
+	ui.casillas:Llenar(d.casillas)
+	K.Mostrar(ui.secHacer, conCasillas)
+	K.Mostrar(ui.casillas, conCasillas)
+	if d.ruta then ui.ruta:Set(d.ruta) end
+	K.Mostrar(ui.ruta, d.ruta ~= nil)
+	ui.lugares:SetOpciones(d.lugares)
+	for i, o in ipairs(d.lugares) do
+		if o.valor ~= OTRO then K.ConInfo(ui.lugares.botones[i], P.InfoLugar(o.valor)) end
+	end
+	K.Mostrar(ui.secLugares, #d.lugares > 0)
+	K.Mostrar(ui.lugares, #d.lugares > 0)
+	local visibles = {}
+	for i, u in ipairs(d.urgentes) do
+		local b = ui.urgentesPool[i]
+		if not b then
+			b = K.Barra(ui.urgentes)
+			ui.urgentesPool[i] = b
+		end
+		b:Set(u)
+		b:Show()
+		visibles[i] = b
+	end
+	for i = #visibles + 1, #ui.urgentesPool do ui.urgentesPool[i]:Hide() end
+	ui.urgentes:SetElementos(visibles)
+	K.Mostrar(ui.urgentes, #visibles > 0)
+end
+
+local pendiente = false
+function Po.Relayout(en)
+	if pendiente or not (Po.view and Po.view:IsVisible()) then return end
+	pendiente = true
+	N.Despues(type(en) == "number" and en or 0.3, function()
+		pendiente = false
+		if Po.view and Po.view:IsVisible() then N.RehacerPagina(Po.view) end
+	end)
+end
+
+-- Cada segundo con la portada a la vista: las cifras de la franja; cada tres, si algo más cambió.
+local function latido()
+	if not (Po.view and Po.view:IsVisible() and ui) then return end
+	Po.tick = (Po.tick or 0) + 1
+	if P.saludo:Repintar() then return Po.Relayout() end
+	if Po.tick % CADA_COMPLETO == 0 then Po.Revisar() end
+end
+Po.Latido = latido
+
+-- Si algo de lo que se ve cambió, la portada se vuelve a acomodar (Recordatorios.lua lo pide al cambiar una alerta).
+function Po.Revisar()
+	if Po.view and Po.view:IsVisible() and ui and leer().firma ~= Po.firma then Po.Relayout(0) end
+end
+
+local function alMostrar()
+	if Po.ticker then Po.ticker:Cancel() end
+	Po.tick = 0
+	Po.ticker = N.Ticker("inicio.portada", 1, latido)
+end
+local function alOcultar()
+	if Po.ticker then
+		Po.ticker:Cancel()
+		Po.ticker = nil
+	end
+end
+
+function Po.Construir(view)
+	Po.view = view
+	local t = K.Tablero(view, { margen = N.MargenPagina(), arriba = ESP.m, abajo = ESP.m })
+	Po.tablero = t
+	t:SetAccion(nil)
+	if K.SelloBando then
+		K.SelloBando(view, { tira = false, nivel = 0 })
+		if K.SelloVentanaAlfa then K.SelloVentanaAlfa() end
+	end
+	local x = t.Extra
+	ui = { urgentesPool = {} }
+	Po.ui = ui
+	P.saludo = t:AgregarBloque(P.NuevoSaludo(x))
+	ui.guia = t:AgregarBloque(K.Barra(x), { espacio = ESP.m })
+	ui.secHacer = t:AgregarBloque(K.Seccion(x, L["¿Qué quieres hacer? Marca una o varias"]), { espacio = ESP.s })
+	ui.casillas = t:AgregarBloque(K.Casillas(x), { espacio = ESP.xs })
+	ui.casillas.alCambiar = function(clave, si)
+		pedir(hacer(), "Elegir", clave, si)
+		Po.Relayout(0)
+	end
+	ui.ruta = t:AgregarBloque(K.Barra(x), { espacio = ESP.s })
+	ui.secLugares = t:AgregarBloque(K.Seccion(x, L["Llévame a…"]), { espacio = ESP.s })
+	-- (su engrane: los lugares de la fila los eliges tú)
+	ui.secLugares.Enlace = K.BotonIcono(ui.secLugares, "ic-ajustes", function(b) P.MenuRapidos(b) end,
+		{ tam = K.ALTO.botonChico, ayuda = L["Elegir los lugares de esta fila"] })
+	ui.lugares = t:AgregarBloque(K.Segmentos(x, { estilo = "pildoras", opciones = {}, valor = "", alCambiar = function(v, seg)
+		seg:SetValor("") -- (no es una elección: es un botón; se puede volver a tocar)
+		local boton
+		for _, b in ipairs(seg.botones) do if b.alfaValorOpcion == v then boton = b end end
+		llevame(v, boton)
+	end }), { espacio = ESP.xs })
+	ui.urgentes = t:AgregarBloque(K.Rejilla(x, { min = 340, gap = ESP.s }), { espacio = ESP.m })
+	P.franja = t:AgregarBloque(P.NuevaFranja(x), { espacio = ESP.m })
+	K.EnPagina(view, t, function()
+		llenar()
+		-- (la ventana crea la vista ya visible: su primer OnShow no llega)
+		if view:IsVisible() and not Po.ticker then alMostrar() end
+	end)
+	view:HookScript("OnShow", alMostrar)
+	view:HookScript("OnHide", alOcultar)
+end
+
+-- Lo que cambia la portada se ve al momento.
+for _, msg in ipairs({ "ALFA_HACER", "ALFA_GUIA", "ALFA_GUIA_PASO", "ALFA_GUIA_FIN", "ALFA_ALENTRAR", "ALFA_DESCARTE", "ALFA_BANDO",
+	"ALFA_PANTALLA", "ALFA_DATOS_LISTOS", "INICIO_HORA" }) do
+	N.Escuchar(msg, function() Po.Relayout() end)
+end
+for _, ev in ipairs({ "QUEST_ACCEPTED", "QUEST_REMOVED", "ZONE_CHANGED_NEW_AREA", "PLAYER_UPDATE_RESTING" }) do
+	N.Evento(ev, function() Po.Relayout() end)
+end
+N.Escuchar("SETTING_CHANGED", function(ruta)
+	if ruta == "inicio.portada" or ruta == "inicio.cercaRapidos" or ruta == "rutas.cercaHoy" then Po.Relayout() end
+end)

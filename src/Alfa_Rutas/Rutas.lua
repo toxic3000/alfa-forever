@@ -14,7 +14,7 @@ local format = string.format
 
 function M.Seguir(r, silencioso)
 	if not r then return end
-	if #r.tramos == 0 then return M.Aviso(L["Tu ruta no tiene tramos todavía"], L["Agrégale uno en la página Ruta."], { icono = "ic-aviso", tono = "aviso" }) end
+	if #r.tramos == 0 then return M.Aviso(L["Tu ruta no tiene tramos todavía"], L["Agrégale uno en Misiones."], { icono = "ic-aviso", tono = "aviso" }) end
 	local function compilarCon(plan)
 		P.Compilar(r, plan, function(def, motivo, avisos)
 			if not def then
@@ -67,7 +67,7 @@ function M.AgregarObjeto(itemId)
 	p.editando = r.id
 	M.Cambio(r)
 	M.Aviso(L["Agregado a tu ruta"], format(L["%s, tramo %d de %s."], M.NombreObjeto(itemId), #r.tramos, r.nombre), {
-		icono = "ic-ruta", accion = { texto = L["Ver mi ruta"], alClic = function() N.Abrir(M.ID) end } })
+		icono = "ic-ruta", accion = { texto = L["Ver mi ruta"], alClic = function() M.VerPagina() end } })
 	if p.activa == r.id and p.guias[r.id] then M.Seguir(r, true) end
 	return true
 end
@@ -78,7 +78,7 @@ end
 
 local function ayuda()
 	N.Escribir(L["Comandos de Ruta:"])
-	N.Escribir("  /alfa rutas  \194\183  " .. L["abre la página Ruta"])
+	N.Escribir("  /alfa rutas  \194\183  " .. L["abre Misiones"])
 	N.Escribir("  /alfa rutas liberar  \194\183  " .. L["arma el plan para cerrar tus misiones"])
 	N.Escribir("  /alfa rutas entregar  \194\183  " .. L["solo las listas para entregar"])
 	N.Escribir("  /alfa rutas recoger  \194\183  " .. L["toma las mejores misiones de cerca"])

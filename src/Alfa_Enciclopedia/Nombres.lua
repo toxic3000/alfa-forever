@@ -27,7 +27,8 @@ Nm.PNJ_POR_SEGUNDO = 8   -- PNJ que el juego no conocía, por segundo
 Nm.SABIDOS_POR_PASO = 800  -- filas cuyo nombre se busca en la caché del juego por segundo (no cuesta)
 Nm.REINTENTO = 4         -- segundos antes de volver a mirar un PNJ que no contestó
 Nm.INTENTOS = 3
-Nm.ORDENAR_CADA = 30     -- segundos: reordenar mientras siguen llegando
+Nm.ORDENAR_CADA = 120    -- segundos: reordenar mientras siguen llegando (1.5.9: antes 30; con la ventana abierta,
+                         -- cada 30 s eran ~5 cuadros de más de 10 ms y 2,7 MB de basura por minuto)
 
 local NECESITA = { item = "objeto", mount = "objeto", pet = "objeto", recipe = "objeto", tabard = "objeto",
 	npc = "pnj", rare = "pnj", quest = "mision" }

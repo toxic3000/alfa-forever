@@ -123,7 +123,7 @@ PASO("U16: el «‹» dice a dónde vuelve y su atajo", function()
   N.Emitir("SHOW_OPTIONS", "inicio") RUN_TIMERS(2)
   O.Select("rutas") RUN_TIMERS(1)
   local info = Vt.BotonVolver and Vt.BotonVolver.alfaInfo
-  REVISA(info and type(info[1]) == "string" and info[1]:find("Hoy", 1, true), "«‹» no dice a dónde vuelve")
+  REVISA(info and type(info[1]) == "string" and info[1]:find("Inicio", 1, true), "«‹» no dice a dónde vuelve: " .. tostring(info and info[1])) -- (1.5.9: Hoy se llama Inicio)
   REVISA(info and type(info[1]) == "string" and info[1]:find("(Alt+←)", 1, true), "«‹» no dice su atajo (Alt+←): " .. tostring(info and info[1]))
   if O.frame then O.frame:Hide() end
 end)

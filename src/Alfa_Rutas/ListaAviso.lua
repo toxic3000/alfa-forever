@@ -82,9 +82,10 @@ local function avisar(nuevas)
 	end
 	local total = cuantasListas()
 	if total >= 2 and N.Ajuste(M.ID .. ".vueltaEntregar") ~= false then
-		acciones[#acciones + 1] = { texto = format(L["Vuelta a entregar (%d)"], total), alClic = function() M.EntregarListas() end }
+		acciones[#acciones + 1] = { texto = format(L["Entregar lo listo (%d)"], total), alClic = function() M.EntregarListas() end }
 	end
 	M.Aviso(titulo, texto, { icono = "ic-misiones", tono = "exito", acciones = acciones, prioridad = 3, caduca = 120,
+		menor = true, -- 1.5.9: en «Tranquilo» solo el renglón del chat
 		suceso = "rutas.lista." .. tostring(quedan[1]) })
 end
 

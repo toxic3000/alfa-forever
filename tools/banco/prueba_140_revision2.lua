@@ -76,7 +76,9 @@ step("1: la API AlfaAcomodar sobrevive al panel", function()
         end
       end
       mirar(items)
-      check(hay, "«Acomodar la pantalla» no está en el menú de Alfa después de usarlo")
+      -- (1.5.9: el menú del lobo quedó en ocho renglones; «Acomodar la pantalla» sale en el buscador)
+      for _, c in ipairs(O.BuscarAcciones("acomodar")) do hay = hay or c.psAccion == "acomodar" end
+      check(hay, "«Acomodar la pantalla» no está en el buscador de Alfa después de usarlo")
     end
   end
 end)

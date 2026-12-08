@@ -28,6 +28,8 @@ OficiosCrear.lua
 OficiosComprar.lua
 OficiosPesca.lua
 Conseguir.lua
+ForjasDatos.lua
+Maneras.lua
 Cerrar.lua
 Recoger.lua
 CerrarTodo.lua
@@ -91,6 +93,8 @@ EnCurso.lua
 PaginaPlanes.lua
 Pagina.lua
 Contrato.lua
+Oro.lua
+Hacer.lua
 Historias.lua
 Legado.lua
 Fiesta.lua

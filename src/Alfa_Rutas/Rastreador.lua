@@ -412,6 +412,27 @@ end
 Rs.TituloPaso = tituloPaso -- 1.2.7 (el aviso de Omitir)
 -- 1.3.9 (42): Hoy y el Escritorio lo leen por AlfaRuta.TituloPaso (Contrato.lua).
 
+-- 1.5.9b: ¿la guía sigue al jugador? (AlDia.lua: una de nivel)
+local function teSigue(g)
+	local Ad = M.AlDia
+	return Ad ~= nil and type(g) == "table" and Ad.DeNivel(g.id) and Ad.Sigue(M.GuiaP.DeGuia(g.id))
+end
+
+-- 1.5.9b: ¿sobra el número del paso? En una guía que te sigue (no va en orden) y en «Tu ruta» (ya dice «Parada 2 de 4»).
+local function sinNumero(g)
+	return teSigue(g) or (type(g) == "table" and M.Guias ~= nil and M.Guias.Especial ~= nil and M.Guias.Especial(g.id) == "hacer")
+end
+
+-- «Ahora · Costasur» (la zona de su meta, con el nombre que le da el juego).
+local function zonaPaso(v)
+	local Cp = N.Cliente
+	local o = v and v.objetivos and v.objetivos[v.flecha or v.actual or 0]
+	local z = (o and o.mapa) or (v and v.seccion)
+	z = z and Cp and Cp.NombreMapa and Cp.NombreMapa(z)
+	if type(z) ~= "string" or z == "" then return L["Ahora"] end
+	return L["Ahora"] .. "  \194\183  " .. z
+end
+
 -- El número de un paso como lo cuenta la guía (los pasos ocultos no cuentan).
 local function numeroPaso(i) return i end
 
@@ -519,7 +540,7 @@ end
 function Rs.OcultarConAviso()
 	Rs.Ocultar()
 	if not (K and K.Aviso) then return end
-	K.Aviso({ titulo = L["Guardé tu guía"], texto = L["Sigue donde la dejaste. Vuelve con /alfa guia o desde Hoy."],
+	K.Aviso({ titulo = L["Guardé tu guía"], texto = L["Sigue donde la dejaste. Vuelve con /alfa guia o desde Inicio."],
 		icono = "ic-guia", duracion = 7, lya = false, clave = "rutas.ocultar",
 		accion = { texto = L["Mostrarla"], alClic = function() Rs.Mostrar() end } })
 end
@@ -555,8 +576,9 @@ local function menuGuia(dueno)
 		-- 1.5.6 (G2): ponerte al día (salta lo que ya no puedes hacer en esta guía)
 		if M.AlDia then
 			op[#op + 1] = { valor = function() M.AlDia.Aplicar() end, texto = L["Ponerte al día"], icono = "ic-huella" }
+			-- 1.5.9b: una guía de nivel te sigue sola; quien la quiera en el orden de su lista
 			if M.AlDia.PuedeDeshacer() then
-				op[#op + 1] = { valor = function() M.AlDia.Deshacer() end, texto = L["Deshacer «Ponerte al día»"], icono = "ic-cerrar" }
+				op[#op + 1] = { valor = function() M.AlDia.Deshacer() end, texto = L["Seguirla en su orden"], icono = "ic-lista" }
 			end
 		end
 		op[#op + 1] = { separador = true }
@@ -573,7 +595,7 @@ local function menuGuia(dueno)
 			texto = format(L["Reabrir «%s»"], nombreGuia(cerradas[1]) or L["la pestaña cerrada"]), icono = "ic-guia" }
 	end
 	op[#op + 1] = { valor = function() if M.Asistente then M.Asistente.Abrir() end end, texto = L["¿Qué quieres hacer?"], icono = "ic-lobo" }
-	op[#op + 1] = { valor = function() M.Cerrar.Ahora() end, texto = L["Cerrar mis misiones"], icono = "ic-misiones" }
+	op[#op + 1] = { valor = function() M.Cerrar.Ahora() end, texto = L["Terminar mis misiones"], icono = "ic-misiones" }
 	-- 1.4.2: la flecha a lo más cerca de tu registro (IrMision.lua).
 	if M.IrMision then
 		op[#op + 1] = { valor = function() M.IrMision.MasCerca() end, texto = L["La misión más cerca"], icono = "ic-flecha" }
@@ -584,19 +606,19 @@ local function menuGuia(dueno)
 	end
 	-- 1.3.0: el circuito de la zona y «Llévame a…» (Circuito.lua, Viaje.lua).
 	if M.Circuito and N.Ajuste(M.ID .. ".circuito") ~= false then
-		op[#op + 1] = { valor = function() M.Circuito.Ahora() end, texto = L["Circuito de la zona"], icono = "ic-ruta" }
+		op[#op + 1] = { valor = function() M.Circuito.Ahora() end, texto = L["Misiones cerca"], icono = "ic-ruta" }
 	end
 	if M.Viaje and N.Ajuste(M.ID .. ".llevame") ~= false then
 		op[#op + 1] = { valor = function() M.Viaje.Abrir() end, texto = L["Llévame a…"], icono = "ic-huella" }
 	end
 	-- Buscar cerca: en el menú solo si su lupa no está en la cabecera.
 	if M.Cerca and N.Ajuste(M.ID .. ".cercaBoton") == false then
-		op[#op + 1] = { valor = function() M.Cerca.Menu(dueno) end, texto = L["Buscar cerca…"], icono = "ic-cerca" }
+		op[#op + 1] = { valor = function() M.Cerca.Menu(dueno) end, texto = L["Llévame a un lugar cerca…"], icono = "ic-cerca" }
 	end
 	if activa and e then
 		op[#op + 1] = { valor = function() Gu.CerrarPestana(activa) end, texto = L["Cerrar esta pestaña"], icono = "ic-cerrar" }
 	end
-	op[#op + 1] = { valor = function() N.Abrir(M.ID) end, texto = L["Página Ruta"], icono = "ic-ruta" }
+	op[#op + 1] = { valor = function() N.Abrir(M.ID) end, texto = L["Mis misiones"], icono = "ic-ruta" }
 	-- 1.5.1: buscar algo de la guía y avisar de un problema, sin salir del rastreador.
 	local En = rawget(_G, "AlfaEnciclopedia")
 	if type(En) == "table" and type(En.Abrir) == "function" then
@@ -689,9 +711,9 @@ local function menuMeta(fila)
 				texto = fija and L["Soltar esta misión"] or L["Fijar: llevarla por el camino"], icono = "ic-huella" }
 		end
 		if M.Cerrar.EnPlan(q) then
-			extra[#extra + 1] = { valor = function() M.Cerrar.Quitar(q, true) end, texto = L["Quitar de Cerrar mis misiones"], icono = "ic-misiones" }
+			extra[#extra + 1] = { valor = function() M.Cerrar.Quitar(q, true) end, texto = L["Quitar de Terminar mis misiones"], icono = "ic-misiones" }
 		else
-			extra[#extra + 1] = { valor = function() M.Cerrar.Agregar(q) end, texto = L["Agregar a Cerrar mis misiones"], icono = "ic-misiones" }
+			extra[#extra + 1] = { valor = function() M.Cerrar.Agregar(q) end, texto = L["Agregar a Terminar mis misiones"], icono = "ic-misiones" }
 		end
 		-- 1.4.9 (R21): de dónde sale lo que pide juntar (DeDonde.lua).
 		local item = tonumber(g.item)
@@ -1074,7 +1096,16 @@ local function metasAbiertas(v, primera)
 			break
 		end
 	end
-	return out
+	-- 1.5.9b: con algo que hacer ya, lo que aún no se puede (entregar una que no has terminado) no sale; y lo mismo
+	-- dicho dos veces («Ve a Filón de estaño» por cada lugar), una sola
+	local l, dicho = {}, {}
+	for k, g in ipairs(out) do
+		local linea = not g.quest and lineaMeta(g) or nil
+		local espera = k > 1 and out[1].status == "active" and g.status == "pending" and g.t ~= "accept"
+		if not espera and not (linea and dicho[linea]) then l[#l + 1] = g end
+		if linea then dicho[linea] = true end
+	end
+	return l
 end
 
 -- Compacta: la meta de ahora y hasta dos más, una línea cada una, sin grupos
@@ -1094,22 +1125,19 @@ local function pintarMetasCompacto(cx, v, x, y, ancho)
 	return y, max(0, #abiertas - n), antes
 end
 
--- 1.5.0: el título del paso repite su única meta («Acepta una misión aquí» dos
+-- 1.5.0: el título del paso repite una de sus metas («Acepta una misión aquí» dos
 -- veces, en las guías generadas que no traen título propio): entonces el título
 -- no se pinta y la meta, con su ícono y su clic, dice lo que toca.
+-- (1.5.9b: también con varias metas, y si la meta lo trae dentro: «Vende y repara» y «Vende y repara aquí».)
 local function tituloRepetido(v, titulo)
 	if type(titulo) ~= "string" or titulo == "" then return false end
-	local unica
 	for _, g in ipairs(v and v.goals or {}) do
 		if g.status ~= "na" and not g.folded and not g.header and not notaEnIngles(g) then
-			if unica then return false end
-			unica = g
+			local linea = lineaMeta(g)
+			if (separarConteo(linea) or linea):find(titulo, 1, true) then return true end
 		end
 	end
-	if not unica then return false end
-	local linea = lineaMeta(unica)
-	local sinCuenta = separarConteo(linea)
-	return (sinCuenta or linea) == titulo
+	return false
 end
 Rs.TituloRepetido = tituloRepetido
 
@@ -1182,7 +1210,8 @@ end
 -- sin él, una sola línea con el nombre delante.
 local function pintarCerca(cx, x, y, ancho, tope, conTitulo)
 	local lista = {}
-	for _, c in ipairs(Gu.Cerca() or {}) do
+	-- 1.5.9: su interruptor (behavior.whileHere) no hacía nada
+	for _, c in ipairs(N.Ajuste("behavior.whileHere") ~= false and Gu.Cerca() or {}) do
 		if not Rs.cercaFuera[(c.mision or 0) .. ":" .. (c.paso or 0)] then lista[#lista + 1] = c end
 	end
 	local n = 0
@@ -1318,6 +1347,34 @@ function Rs.ComoLaFlecha()
 	return dist, segs, dn, dw
 end
 
+-- 1.5.9b: cómo llegas, si lo que falta del viaje no es solo caminar: lo que toca tomar (grifo, barco, portal…), con las
+-- palabras de la tarjeta de viaje (N.Viaje.TramoAhora), o la piedra de hogar; y en cuánto llegas al final.
+-- -> texto, segundos | nil
+function Rs.ComoLlego()
+	local V, Vj = N.Viaje, M.Viaje
+	if type(V) ~= "table" or type(V.Tramos) ~= "function" then return nil end
+	local ok, legs, ci = pcall(V.Tramos)
+	if not ok or type(legs) ~= "table" then return nil end
+	local cual, suma = nil, 0
+	for i = ci or 1, #legs do
+		local leg = legs[i]
+		if not cual and leg.kind ~= "walk" then cual = leg end
+		suma = suma + (tonumber(leg.seconds) or 0)
+	end
+	if not cual then return nil end
+	local t
+	if type(V.TramoAhora) == "function" then
+		ok, t = pcall(V.TramoAhora)
+		if not ok then t = nil end
+	end
+	local texto = type(t) == "table" and (t.toma or t.haz) or nil
+	if type(texto) ~= "string" or texto == "" then texto = cual.kind ~= "lift" and Vj and Vj.TextoTramo and Vj.TextoTramo(cual) or nil end
+	if not texto then return nil end
+	local _, seg = Rs.ComoLaFlecha()
+	if seg == nil and suma > 0 then seg = suma end
+	return texto, seg or nil
+end
+
 -- -> el texto de la línea de la flecha, o nil sin flecha.
 -- 1.3.7: la distancia y el rumbo hasta la flecha, en un solo lugar (104):
 -- el rastreador y Hoy (AlfaRuta.Distancia) dicen lo mismo. «Ya llegaste»
@@ -1334,6 +1391,9 @@ function Rs.Distancia()
 		if type(Cp.EnInstancia) == "function" and Cp.EnInstancia() then return L["En una instancia: la flecha vuelve al salir"], "neutro", nil end
 		if type(Cp.EnVuelo) == "function" and Cp.EnVuelo() then return L["En vuelo: la flecha sigue al bajar"], "neutro", label end
 	end
+	-- 1.5.9b: si el viaje no es solo caminar, cómo llegas («Vuela a Refugio de la Zaga»)
+	local como, falta = Rs.ComoLlego()
+	if como then return como, "neutro", label, falta end
 	local dn, dw
 	if type(Nav.Desfase) == "function" then
 		local ok2, a, b = pcall(Nav.Desfase)
@@ -1614,19 +1674,25 @@ local function filaSiguiente(i)
 	return b
 end
 
-local function pintarSiguientes(v, x, y, ancho)
+-- 1.5.9b: en una guía que te sigue, lo que viene de verdad (AlDia.Proximos); y la primera también sin el pie (tope).
+local function pintarSiguientes(v, x, y, ancho, tope)
 	local n = 0
 	if v and N.Ajuste("ui.upcomingOpen") ~= false then
-		local quiere = max(0, min(2, tonumber(N.Ajuste("ui.upcoming")) or 2))
+		local quiere = max(0, min(tope or 2, tonumber(N.Ajuste("ui.upcoming")) or 2))
 		local total = Gu.Total() or 0
-		local k = v.index
-		while n < quiere and k < total do
-			k = k + 1
+		local sig = quiere > 0 and v.index == vivo() and teSigue(Gu.Actual()) and M.AlDia.Proximos(quiere) or nil
+		local k, s = v.index, 0
+		local dicho = tituloPaso(v)
+		while n < quiere do
+			s = s + 1
+			k = sig and sig[s] or (not sig and k + 1) or nil
+			if not k or k > total then break end
 			local e = estadoPaso(k)
 			if e == "pendiente" or e == "vivo" then
 				local vk = Gu.Vista(k)
 				local titulo = vk and tituloPaso(vk) or ""
-				if titulo ~= "" then
+				if titulo ~= "" and titulo ~= dicho then
+					dicho = titulo
 					n = n + 1
 					local b = filaSiguiente(n)
 					b.alfaPaso = k
@@ -1694,7 +1760,7 @@ local function construir()
 	-- Buscar cerca (Cerca.lua): el vuelo, la posada, reparar... con la flecha.
 	-- Con el pin de ubicación (no una lupa: se confundía con buscar texto).
 	c.Cerca = K.BotonIcono(c, "ic-cerca", function(self) if M.Cerca then M.Cerca.Menu(self) end end,
-		{ tam = 22, icono = 14, ayuda = L["Buscar cerca"], ayudaTexto = L["El maestro de vuelo, la posada, reparar, el banco y más: el más cercano, con la flecha y la ruta."] })
+		{ tam = 22, icono = 14, ayuda = L["Llévame a…"], ayudaTexto = L["El maestro de vuelo, la posada, reparar, el banco y más: el más cercano, con la flecha y la ruta."] })
 	c.Cerca:SetPoint("RIGHT", c.Menu, "LEFT", -2, 0)
 	c.Titulo = K.Texto(c, "encabezado", "texto")
 	c.Titulo:SetPoint("TOPLEFT", c, "TOPLEFT", PAD + 24, -7)
@@ -1926,7 +1992,8 @@ end
 
 -- Una misión del paso de ahora que el motor manda a tomar pero que todavía
 -- no se puede tomar (la regla de la ruta). -> qid, texto | nil
--- Misiones bloqueadas que ya se resolvieron solas (una vez por misión y sesión).
+-- Misiones bloqueadas: la que nunca será para ti y ya se omitió sola, o "armando" (pediste
+-- «Llévame a lo que falta» y se arma su guía).
 local resueltas = {}
 
 local function aceptarBloqueado(v)
@@ -1937,15 +2004,22 @@ local function aceptarBloqueado(v)
 	for _, g in ipairs(v.goals) do
 		if (g.status == "active" or g.status == "pending") and g.t ~= "accept" then activa = true break end
 	end
+	local bq, texto, imposible
 	for _, g in ipairs(v.goals) do
 		if g.t == "accept" and g.quest and (g.status == "active" or (g.status == "pending" and not activa)) then
 			local ok, motivo, info = M.Disp.Estado(g.quest)
 			-- "desconocida": las bases no cargaron o no está; ni se omite ni se bloquea.
-			if not ok and motivo ~= "desconocida" then return g.quest, M.Disp.Texto(motivo, info), M.Disp.Imposible(motivo) end
+			if not ok and motivo ~= "desconocida" then
+				if not bq then bq, texto, imposible = g.quest, M.Disp.Texto(motivo, info), M.Disp.Imposible(motivo) end
+			elseif g.status == "active" then
+				activa = true -- 1.5.9b: otra de aquí sí la puedes tomar (la que no, cuando se abra)
+			end
 		end
 	end
-	return nil
+	if bq and activa and not imposible then return nil end
+	return bq, texto, imposible
 end
+Rs._aceptarBloqueado = aceptarBloqueado
 
 -- 1.2.6: el fin de guía al día. Si después terminaste lo que quedaba, ya es
 -- «terminaste»; si el motor ya no tiene fin (abandonaste la última misión),
@@ -1954,8 +2028,10 @@ local function finAlDia()
 	local fin = est.fin
 	local m = fin and fin.modelo
 	if not m then return end
+	-- 1.5.9: y si ya vas en otra guía (antes «Final de Elwynn» tapaba el paso de la nueva).
+	local g = Gu.Actual()
+	if not g or (m.id and g.id ~= m.id) then est.fin = nil return end
 	if not m.complete and M.GuiaTerminada and M.GuiaTerminada() then m.complete = true end
-	if not Gu.Actual() then est.fin = nil end
 end
 Rs.FinAlDia = finAlDia
 
@@ -2031,28 +2107,26 @@ local function aviso(v, live)
 	if Vt and Vt.Estado() then return Vt.Aviso() end
 	if v and live and v.index == live then
 		local bq, texto, imposible = aceptarBloqueado(v)
-		if bq then
-			-- Sin preguntar: si se puede, se agrega solo lo que falta; si no, se omite sola.
-			-- El aviso solo sale si de verdad se agregó; en combate se reintenta al salir.
-			local enCombate = InCombatLockdown and InCombatLockdown()
-			if not resueltas[bq] and (imposible or not enCombate) then
-				resueltas[bq] = imposible and "lista" or "armando"
-				K.Despues(0, function()
-					if imposible then Gu.OmitirMision(bq, true) return end
-					M.Recoger.Desbloquear(bq, function(bien)
-						if bien then
-							resueltas[bq] = "lista"
-							Rs.Pintar()
-						elseif InCombatLockdown and InCombatLockdown() then
-							resueltas[bq] = nil -- se vuelve a intentar fuera de combate
-						else
-							resueltas[bq] = "fallo"
-						end
-					end)
-				end)
+		if bq and imposible then
+			-- Nunca será para ti (tu raza, tu clase, ya hiciste la otra): se omite sola.
+			if not resueltas[bq] then
+				resueltas[bq] = "omitida"
+				K.Despues(0, function() Gu.OmitirMision(bq, true) end)
 			end
-			if imposible or resueltas[bq] ~= "lista" then return nil end
-			return { tono = "info", icono = "ic-ruta", titulo = format(L["Agregué lo que falta para %s"], M.Citar(M.TituloMision(bq))), texto = texto }
+			return nil
+		elseif bq and resueltas[bq] ~= "armando" then
+			-- 1.5.9: lo que le falta se arma solo si tú lo pides. Antes Alfa te cambiaba la guía sin
+			-- preguntar (por un nivel de menos, la flecha se iba a otra zona a medio camino).
+			local nombre = M.TituloMision(bq)
+			local d = Rs.Sugerencia({ tono = "aviso", icono = "ic-aviso", clave = "falta:" .. bq,
+				titulo = format(L["Aún no puedes tomar %s"], M.Citar(nombre)), texto = texto,
+				uno = { L["Llévame a lo que falta"], function()
+					resueltas[bq] = "armando"
+					M.Recoger.Desbloquear(bq, function() resueltas[bq] = nil if Rs.Luego then Rs.Luego() end end)
+					if Rs.Luego then Rs.Luego() end
+				end },
+				dos = { L["Saltarla"], function() Rs.OmitirMision(bq, nombre) if Rs.Luego then Rs.Luego() end end } })
+			if d then return d end
 		end
 	end
 	-- La guía te manda a entregar una misión que aún no terminas (un paso que
@@ -2098,7 +2172,8 @@ local function aviso(v, live)
 	-- 1.4.0: la guía va atrás de tu nivel (MiNivel.lua, 26) y, en una guía de
 	-- oficio, lo que te falta para el tramo (Comprar.lua, 31).
 	do
-		local d = Rs.Sugerencia(M.MiNivel and M.MiNivel.Aviso(v, live) or nil)
+		-- (1.5.9b: una guía que te sigue ya va con tu nivel: nada que avisar)
+		local d = Rs.Sugerencia(M.MiNivel and not teSigue(Gu.Actual()) and M.MiNivel.Aviso(v, live) or nil)
 		if d then return d end
 		d = Rs.Sugerencia(M.Comprar and M.Comprar.Aviso(v, live) or nil)
 		if d then return d end
@@ -2113,7 +2188,8 @@ local function aviso(v, live)
 	-- que te ahorra camino (Grifo.lua).
 	d = Rs.Sugerencia(M.Peligro and M.Peligro.AvisoCamino and M.Peligro.AvisoCamino() or nil)
 	if d then return d end
-	d = Rs.Sugerencia(M.Grifo and M.Grifo.Aviso() or nil)
+	-- (1.5.9b: si el viaje ya dice «Vuela a…», no se propone lo mismo)
+	d = Rs.Sugerencia(M.Grifo and not Rs.ComoLlego() and M.Grifo.Aviso() or nil)
 	if d then return d end
 	-- 1.2.9: un paso de nivel, claro: lo que falta y dónde rinde más (Nivel.lua).
 	d = Rs.Sugerencia(M.Nivel and M.Nivel.Aviso(v, live) or nil)
@@ -2322,10 +2398,11 @@ function Rs.AvanceTexto(done, total)
 	local po = H and H.Porcentaje and H.Porcentaje()
 	if type(po) == "number" then pct = po end
 	if done < total and pct >= 100 then pct = 99 end
-	local medio = format(L["%d de %d pasos  ·  %d %%"], done, total, pct)
+	-- 1.5.9b: donde el número del paso sobra, solo el %.
+	local medio = sinNumero(Gu.Actual()) and format("%d %%", pct) or format(L["%d de %d pasos  ·  %d %%"], done, total, pct)
 	local m = done < total and H and H.Estimado and H.Estimado() or nil
 	if not m then return medio, medio end
-	if m >= 60 then m = floor(m / 5 + 0.5) * 5 end
+	if m >= 180 then m = floor(m / 60 + 0.5) * 60 elseif m >= 60 then m = floor(m / 5 + 0.5) * 5 end
 	return medio .. "  \194\183  " .. format(L["≈ %s más"], N.Duracion(m * 60, true)), medio
 end
 
@@ -2432,11 +2509,12 @@ local function terminada()
 	local g = Gu.Actual()
 	if not g or (tonumber(g.total) or 0) == 0 then return false end
 	local alguno = false
+	-- (1.5.9b: en una que te sigue, lo que quedó atrás o espera no te detiene: ya no hay nada de tu nivel)
+	local sigue = teSigue(g)
 	for i = 1, tonumber(g.total) or 0 do
 		local v = Gu.Vista(i)
 		if type(v) == "table" and v.estado ~= "na" and v.estado ~= "opcional" then
-			if v.estado ~= "hecho" then return false end
-			alguno = true
+			if v.estado == "hecho" then alguno = true elseif v.estado == "omitido" or not sigue then return false end
 		end
 	end
 	return alguno
@@ -2456,9 +2534,10 @@ function Rs.Cierre()
 	if not g or (tonumber(g.total) or 0) == 0 then return nil end
 	local c = { id = g.id, nombre = nombreGuia(g), terminada = terminada(), omitidos = 0 }
 	local primera
+	local sigue = teSigue(g)
 	for i = 1, tonumber(g.total) or 0 do
 		local v = Gu.Vista(i)
-		if type(v) == "table" and v.estado ~= "na" and v.estado ~= "opcional" and v.estado ~= "hecho" then
+		if type(v) == "table" and v.estado ~= "na" and v.estado ~= "opcional" and v.estado ~= "hecho" and not (sigue and v.estado ~= "omitido") then
 			c.omitidos = c.omitidos + 1
 			if v.estado == "omitido" and not primera then primera = { step = i, title = v.texto } end
 		end
@@ -2482,7 +2561,7 @@ function Rs.Cierre()
 		local n = M.Cerrar and M.Cerrar.QuedanParaPlan and M.Cerrar.QuedanParaPlan() or 0
 		if n > 0 then
 			c.cerrar, c.quedan = true, n
-			c.sig = { id = "cerrar", nombre = L["Cerrar mis misiones"], cerrar = true }
+			c.sig = { id = "cerrar", nombre = L["Terminar mis misiones"], cerrar = true }
 			return c
 		end
 	end
@@ -2943,8 +3022,10 @@ local function pintarTodo()
 	ui.antes:Hide()
 	if not vacio then
 		-- 1.4.0 (80): «PASO 4 · AHORA» (o «solo mirando») sobre el paso, que va grande.
+		-- 1.5.9b: una guía que te sigue no va en orden: en vez del número del paso, dónde es
 		local num = numeroPaso(v.index)
-		K.Escribir(ui.sobrePaso, K.Mayus(previa and format(L["Paso %d · solo mirando"], num) or format(L["Paso %d · ahora"], num)))
+		local sobre = (previa and format(L["Paso %d · solo mirando"], num)) or (sinNumero(g) and zonaPaso(v)) or format(L["Paso %d · ahora"], num)
+		K.Escribir(ui.sobrePaso, K.Mayus(sobre))
 		ui.sobrePaso:ClearAllPoints()
 		ui.sobrePaso:SetPoint("TOPLEFT", F, "TOPLEFT", x, -(y + 2))
 		-- 1.4.8 (U49): «⋯» en la misma línea, a la derecha (sin encimarse al texto).
@@ -3065,8 +3146,8 @@ local function pintarTodo()
 		y = y + PIE
 		y = pintarSiguientes(v, x, y, ancho)
 	else
-		pintarSiguientes(nil)
 		y = y + K.ESP.xs
+		y = pintarSiguientes(not vacio and not previa and v or nil, x, y, ancho, 1)
 	end
 	F:SetHeight(y)
 end
@@ -3406,6 +3487,52 @@ N.Escuchar("SETTING_CHANGED", function(ruta)
 end)
 if N.AlConectar then N.AlConectar(function() N.Despues(0.5, revisarVentana) end) end
 
+-- 1.5.9: «Al terminar una guía de nivel: seguir solo» (behavior.guideEnd = "continue") no hacía
+-- nada. Si solo hay una que sigue, se abre en lugar de la que terminaste. Con varias, o si la guía
+-- ya estaba terminada al abrirla, se pregunta como siempre.
+-- 1.5.9b: de fábrica, sigue solo (con un aviso que ofrece elegir otra): antes cada 10 niveles había que contestar.
+N.Fabrica("behavior", { guideEnd = "continue" })
+local conPaso = {} -- las guías que en esta sesión tuvieron un paso por hacer (o la que ya traías al entrar)
+N.Escuchar("ALFA_GUIA", function(id) if id and M.GuiaP.porEntrada then conPaso[id] = true end end)
+N.Escuchar("ALFA_GUIA_PASO", function(vivo)
+	local g = vivo and Gu.Actual()
+	if g then conPaso[g.id] = true end
+end)
+local function seguirSolo(id, modelo)
+	if N.Ajuste("behavior.guideEnd") ~= "continue" or not (modelo.next and (conPaso[id] or M.GuiaP.porEntrada)) then return false end
+	N.Una("rutas.seguirSolo", 1, function()
+		N.FueraDeCombate("rutas.seguirSolo", function()
+			local g = Gu.Actual()
+			if not (g and g.id == id) or Gu.PasoVivo() then return end -- (ya cambiaste de guía, o el paso volvió)
+			local function cerrar()
+				for i, t in ipairs(Gu.Pestanas()) do
+					if t.id == id then Gu.CerrarPestana(i) break end
+				end
+			end
+			-- 1.5.9b: sin lugar para otra, la terminada se cierra antes (si no, se iba una que sigues)
+			local llenas = #Gu.Pestanas() >= (Gu.MAX_PESTANAS or 12) and not M.GuiaP.EnPestana(modelo.next)
+			if llenas and M.GuiaP.Cargar(modelo.next) then cerrar() end
+			if not Gu.Abrir(modelo.next) then pedidoFin(modelo.pedido) return end
+			cerrar()
+			K.Aviso({ lobo = "aullando", titulo = format(modelo.complete and L["¡Bien hecho! %s"] or L["Final de %s"], modelo.label or ""),
+				texto = format(L["Lo que sigue para tu nivel: %s."], modelo.nextLabel or ""), duracion = 10, prioridad = 2,
+				accion = { texto = L["Elegir otra guía"], alClic = function() N.Emitir("SHOW_PICKER") end } })
+		end)
+	end)
+	return true
+end
+
+-- La que sigue, ya para tu nivel (1.5.9b: si subiste por otro lado, la que ya pasaste se brinca).
+local function laQueToca(id)
+	local nivel = N.LeerNumero(UnitLevel and UnitLevel("player"), 0)
+	for _ = 1, 10 do
+		local f, sig = Gu.Ficha(id), Gu.Siguientes(id)
+		if not (f and (tonumber(f.hasta) or 99) <= nivel and #sig == 1) then break end
+		id = sig[1]
+	end
+	return id
+end
+
 -- El fin de una guía (ALFA_GUIA_FIN): el aviso del rastreador con lo que sigue.
 local function alTerminar(id)
 	local g = Gu.Actual()
@@ -3419,15 +3546,18 @@ local function alTerminar(id)
 		local v = Gu.Vista(i)
 		if v and v.estado == "omitido" then undone = undone + 1 end
 	end
-	local modelo = { complete = undone == 0, undone = undone, label = nombreGuia(g), choose = #sig >= 2 or nil,
-		next = #sig == 1 and sig[1] or nil, nextLabel = #sig == 1 and nombreGuia(sig[1]) or nil }
-	pedidoFin({ modelo = modelo,
+	local toca = #sig == 1 and laQueToca(sig[1]) or nil
+	local modelo = { id = id, complete = undone == 0, undone = undone, label = nombreGuia(g), choose = #sig >= 2 or nil,
+		next = toca, nextLabel = toca and nombreGuia(toca) or nil }
+	local pedido = { modelo = modelo,
 		Empezar = function()
 			if modelo.choose and M.Camino and M.Camino.Mostrar then M.Camino.Mostrar(id)
 			elseif modelo.next and Gu.Abrir(modelo.next) then M.Empezar()
 			else N.Emitir("SHOW_PICKER") end
 		end,
-		Despues = function() end })
+		Despues = function() end }
+	modelo.pedido = pedido
+	if not seguirSolo(id, modelo) then pedidoFin(pedido) end
 end
 N.Escuchar("ALFA_GUIA_FIN", alTerminar)
 

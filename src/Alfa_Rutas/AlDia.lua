@@ -1,229 +1,567 @@
--- Alfa - Rutas: «Ponerte al día» con una guía de nivel (toxic3000 / La Jauría).
--- GPL-3.0. 1.5.6 (G2)
+-- Alfa - Rutas: una guía de nivel sigue al jugador (toxic3000 / La Jauría). GPL-3.0.
+-- 1.5.6 (G2) «Ponerte al día»; 1.5.9b: ya no se pregunta, va sola
 --
--- Quien abre la guía de su nivel a medio camino (subió por su cuenta, o la cerró y
--- volvió: el caso de Toxic, 50 de 408 pasos) encontraba el 17-22 % de los pasos
--- imposibles: «Entrega…» de misiones que no lleva (las tomó otra guía), «Acepta…» de
--- cadenas cuyas previas hizo de otra forma. Tenía que omitirlos uno por uno.
+-- Antes el paso de ahora era siempre el primero que faltaba de la lista: a quien abría su guía a medio camino (nivel 35,
+-- parado en Costasur) lo mandaba a las misiones de nivel 30 del principio, a Forjaz a entregar nada y de ida y vuelta
+-- entre zonas. Ahora la guía va con él:
+--   * Una ESTANCIA son los pasos seguidos de una misma zona. Al abrir la guía escoge por dónde entrar: la primera de tu
+--     nivel, salvo que otra te rinda bastante más desde donde estás (la experiencia de sus misiones, según tu nivel,
+--     entre lo que se tarda en llegar y en hacerlas).
+--   * Se COMPROMETE: no cambia hasta que ahí no queda nada que puedas hacer. Luego, lo demás de esa misma zona; luego,
+--     en el orden de la ruta, la zona que rinda casi como la mejor de ese continente; y al final, cruzar el mar. El
+--     compromiso se guarda (g.va): después de un /reload sigue el mismo paso.
+--   * Dentro de la estancia manda el orden de la guía, entre lo que ya se puede hacer. Lo que te queda a un brinco
+--     (entregar, aceptar o un maestro de vuelo que no conoces, a menos de 60 yd) va primero.
+--   * Lo gris y lo que ya no se puede tomar queda atrás solo (MotorPasos.lua, `alcanzable`).
+--   * Lo que el jugador pide manda (g.pide: «Empezar desde este paso»).
+-- «Seguirla en su orden» (menú de la guía) la deja en el orden de la lista (g.alDiaNo); «Ponerte al día» vuelve a
+-- escoger desde donde estás.
 --
--- «Ponerte al día» recorre la guía como la jugarías desde hoy (lo que ya entregaste y
--- lo que llevas en tu registro, del juego) y deja FUERA DE TU CAMINO cada meta que no se
--- puede cumplir dentro de esta guía:
---   * aceptar una misión con previas que no hiciste y que esta guía no toma antes;
---   * aceptar una misión que ya es gris para tu nivel (no te da experiencia);
---   * hacer o entregar una misión que no llevas y que esta guía no toma antes.
--- Lo hecho no se toca. Si después tomas esa misión (o ya la entregaste), su meta vuelve
--- sola (MotorPasos.lua: `g.fuera`, por meta). Con aviso y «Deshacer».
--- Se pide desde el menú de la guía del rastreador y, al abrir una guía de nivel con
--- varios pasos así, Alfa lo pregunta una vez.
---
---   AlDia.Calcular(id?) -> { { i, j, q, clave, motivo }, ... }, pasos   (lo de la guía activa)
---   AlDia.Aplicar(sinPreguntar) -> n pasos | false
---   AlDia.Deshacer() -> bool         AlDia.PuedeDeshacer() -> bool
---   AlDia.Revisar(id)   (al abrir una guía: pregunta si hace falta)
+--   AlDia.DeNivel(id) -> bool        AlDia.Sigue(g) -> bool
+--   AlDia.ElegirPaso(a, antes) -> i | nil       (MotorPasos.lua, en cada evaluación)
+--   AlDia.AlMoverte(a) -> bool       ¿el paso de ahora ya es otro por dónde estás? (MotorFlecha.lua, cada 2 s)
+--   AlDia.Estancias(a) -> { lista = { { ini, fin, seccion, nivel } }, de = { [i] = k }, paso = { [clave] = i } }
+--   AlDia.MismaEstancia(i, k) -> bool
+--   AlDia.Pedir(i)                   el jugador pide seguir desde el paso i
+--   AlDia.Calcular() -> { { i, j, q, motivo } }, pasos     lo que quedó atrás solo
+--   AlDia.Aplicar() -> n | false     AlDia.Deshacer() -> bool     AlDia.PuedeDeshacer() -> bool
 
 local ADDON, M = ...
 local L, N = M.L, M.N
 local Ad = {}
 M.AlDia = Ad
 
-local type, ipairs, next = type, ipairs, next
-
-Ad.PREGUNTAR = 3 -- metas fuera de tu camino que hacen preguntar al abrir la guía
+local type, ipairs, pairs, pcall, tonumber, format = type, ipairs, pairs, pcall, tonumber, string.format
+local min, max = math.min, math.max
 
 local function G() return M.Guia end
 local function P() return M.GuiaP end
-local function Cp() return N.Cliente end
-local function enCombate() return InCombatLockdown and InCombatLockdown() and true or false end
 
-local function nombre(a)
-	local n = a and (a.titulo or G().Titulo(a.id))
-	if type(n) ~= "string" or n == "" then n = L["Tu guía"] end
-	return n
-end
-
-local function deNivel(id)
+function Ad.DeNivel(id)
 	local f = G().Ficha(id)
-	return f ~= nil and (f.categoria or "nivel") == "nivel" and not (P().OficioDe and P().OficioDe(id))
+	if not f or (f.categoria or "nivel") ~= "nivel" then return false end
+	if P().OficioDe(id) then return false end
+	return not (M.Guias and M.Guias.EsNuestra and M.Guias.EsNuestra(id))
 end
-
-local function miNivel()
-	return N.LeerNumero and N.LeerNumero(UnitLevel and UnitLevel("player")) or 1
-end
+function Ad.Sigue(g) return not (g and g.alDiaNo) end
 
 ---------------------------------------------------------------------------
--- Qué ya no se puede
+-- Las estancias de una guía
 ---------------------------------------------------------------------------
--- ¿Le falta alguna previa (según lo que ya hiciste y lo que la guía hará antes)?
-local function faltanPrevias(m, hecha, llevas)
-	for _, a in ipairs(m.antes or {}) do
-		if a > 0 and not hecha(a) then return true end
-		if a < 0 and not (llevas(-a) or hecha(-a)) then return true end
-	end
-	for _, grupo in ipairs(m.antesUna or {}) do
-		local una = false
-		for _, a in ipairs(grupo) do if hecha(a) then una = true break end end
-		if not una then return true end
-	end
-	return false
-end
-
-function Ad.Calcular(id)
-	local Gu, Pm, C = G(), P(), Cp()
-	local a = Gu.Actual()
-	if id and a and a.id ~= id then return nil end
-	local d = Pm.AD and Pm.AD()
-	if not (a and d and C and C.MisionHecha and C.EnMision) then return nil end
-	Pm.Evaluar()
-	local g = Pm.DeGuia(a.id)
-	local gris = d.NivelGris and d.NivelGris(miNivel()) or nil
-	local tomadas, entregadas = {}, {}
-	local function hecha(q) return entregadas[q] or C.MisionHecha(q) and true or false end
-	local function llevas(q) return tomadas[q] or C.EnMision(q) and true or false end
-	local out, pasos, visto = {}, 0, {}
+local estancias = {}
+function Ad.Estancias(a)
+	if estancias.pasos == a.pasos then return estancias end
+	local E = { pasos = a.pasos, lista = {}, de = {}, paso = {} }
+	local e
 	for i, paso in ipairs(a.pasos) do
-		local ep = Gu.EstadoPaso(i)
-		if ep ~= "na" and ep ~= "omitido" then
-			for j, o in ipairs(paso.objetivos) do
-				local q, t = o.mision, o.tipo
-				if q and (t == "aceptar" or t == "hacer" or t == "entregar") then
-					local e = Pm.EstadoObjetivo(o, g, paso, j)
-					if e == "hecha" then
-						if t == "entregar" then entregadas[q] = true tomadas[q] = nil
-						elseif t == "aceptar" and not hecha(q) then tomadas[q] = true end
-					elseif e ~= "na" and e ~= "omitida" and not o.opcional then
-						local motivo
-						if t == "aceptar" then
-							if not (hecha(q) or llevas(q)) then
-								local m = d.Mision(q)
-								if m and faltanPrevias(m, hecha, llevas) then motivo = "previas"
-								elseif m and gris and m.nivel and m.nivel <= gris then motivo = "gris"
-								else tomadas[q] = true end
-							end
-						elseif t == "hacer" then
-							if not (hecha(q) or llevas(q)) then motivo = "sinTomar" end
-						elseif not hecha(q) then
-							if llevas(q) then entregadas[q] = true tomadas[q] = nil else motivo = "sinTomar" end
-						end
-						if motivo then
-							out[#out + 1] = { i = i, j = j, q = q, clave = paso.clave .. "#" .. j, motivo = motivo }
-							if not visto[i] then visto[i] = true pasos = pasos + 1 end
-						end
-					end
+		if not e or paso.seccion ~= e.seccion then
+			e = { ini = i, fin = i, seccion = paso.seccion, nivel = paso.nivelPlan }
+			E.lista[#E.lista + 1] = e
+		end
+		e.fin = i
+		E.de[i] = #E.lista
+		if paso.clave then E.paso[paso.clave] = i end
+	end
+	estancias = E
+	return E
+end
+
+-- ¿Un paso que falta quedó atrás? (la ruta lo pensó para un nivel que ya pasaste)
+local BAJO, ALTO = 2, 1    -- niveles: una estancia es de tu nivel si la ruta la pensó para uno de estos
+function Ad.Atras(paso) return (paso.nivelPlan or 99) < P().juego.nivel - BAJO end
+
+function Ad.MismaEstancia(i, k)
+	local a = G().Actual()
+	if not (a and i and k) then return false end
+	local de = Ad.Estancias(a).de
+	return de[i] ~= nil and de[i] == de[k]
+end
+
+---------------------------------------------------------------------------
+-- Escoger estancia
+---------------------------------------------------------------------------
+-- Lo que vale una misión por tu nivel menos el suyo (1 = de tu nivel; más abajo o más arriba, menos).
+local AJUSTE = { [-4] = 0.4, [-3] = 0.7, [4] = 0.9, [5] = 0.8, [6] = 0.7, [7] = 0.5 }
+local function ajuste(dif)
+	if dif < -P().DIF_TOPE or dif > P().DIF_BAJA then return 0 end
+	return AJUSTE[dif] or 1
+end
+-- Qué parte de su experiencia cuenta cada cosa, y lo que se tarda (segundos).
+local PARTE = { aceptar = 0.1, hacer = 0.6, entregar = 0.3 }
+local TARDA = { aceptar = 15, hacer = 180, entregar = 15 }
+local EXTRA = 60           -- s de más en cada cambio de lugar
+local A_PIE, LEJOS = 7, 1200 -- yd/s en recta; s a otro continente o sin saber dónde
+local MAR = 3              -- cuántas veces más debe rendir algo del otro lado del mar
+local GANA = 1.5           -- cuántas veces más debe rendir otra para no entrar por la primera
+local CASI, VIAJE = 0.8, 2 -- qué tan buena debe ser una zona para respetar el orden; cuánto pesa llegar a ella
+
+local function puedeTomar(m, ent)
+	local Pm = P()
+	local function ya(q) return ent[q] or Pm.Hecha(q) end
+	for _, q in ipairs(m and m.antes or {}) do
+		if q > 0 and not ya(q) then return false end
+		if q < 0 and not (Pm.EnMision(-q) or ya(-q)) then return false end
+	end
+	for _, l in ipairs(m and m.antesUna or {}) do
+		local una = false
+		for _, q in ipairs(l) do if ya(q) then una = true break end end
+		if not una then return false end
+	end
+	return not (m and m.min and Pm.juego.nivel < m.min)
+end
+
+-- La experiencia que da una estancia, jugada en su orden desde hoy, y lo que se tarda en hacerla.
+local function rinde(a, e, idx)
+	local Pm = P()
+	local nivel, omitidas = Pm.juego.nivel, Pm.estado.omitidas
+	local estados = Pm.ev.estados
+	local tom, hecho, ent = {}, {}, {}
+	local xp, seg = 0, 0
+	for i = e.ini, e.fin do
+		local est = estados[i]
+		for _, o in ipairs((est == "pendiente" or est == "vivo") and a.pasos[i].objetivos or {}) do
+			local q, t = o.mision, o.tipo
+			if q and PARTE[t] and not omitidas[q] and not Pm.Hecha(q) and Pm.Alcanzable(q) then
+				local m = Pm.Mision(q)
+				local nv = m and tonumber(m.nivel)
+				if not (nv and nv > 0) then nv = nivel end
+				local si
+				if t == "aceptar" then
+					si = not Pm.EnMision(q) and puedeTomar(m, ent)
+					if si then tom[q] = true end
+				elseif t == "hacer" then
+					si = not Pm.Lista(q) and (tom[q] or Pm.EnMision(q))
+					if si then hecho[q] = true end
+				else
+					local sinHacer = true
+					for _, r in ipairs(idx[q] or {}) do if r[2] == "hacer" then sinHacer = false break end end
+					si = Pm.Lista(q) or hecho[q] or (sinHacer and (tom[q] or Pm.EnMision(q)))
+					if si then ent[q] = true end
+				end
+				if si then
+					local da = (m and tonumber(m.xp)) or nv * 60
+					local dif = nivel - nv
+					local parte = (M.XP and M.XP.Parte and M.XP.Parte(nivel, nv)) or 1
+					xp, seg = xp + da * PARTE[t] * ajuste(dif) * parte, seg + TARDA[t]
 				end
 			end
 		end
 	end
+	return xp, seg
+end
+
+-- El lugar de lo primero que se puede hacer en un paso.
+local function lugarDe(a, i, c, x, y)
+	local Pm = P()
+	local paso = a.pasos[i]
+	local g = Pm.DeGuia(a.id)
+	for j, o in ipairs(paso.objetivos) do
+		if not Pm.DeViaje(o, true) and Pm.EstadoObjetivo(o, g, paso, j) == "abierta" then
+			local p = Pm.Lugar(o, c, x, y)
+			if p and p.c then return p end
+		end
+	end
+	return nil
+end
+
+-- El primer paso entre ini y fin que ya se puede hacer: primero los de tu nivel, luego los que te quedan altos.
+local function primero(ini, fin, menor)
+	local mano = P().ev.mano
+	for i = ini, fin do if mano[i] == 5 then return i end end
+	for i = ini, fin do if (mano[i] or 0) >= menor then return i end end
+	return nil
+end
+
+-- Lo primero que puedes hacer en una estancia.
+local function algo(e) return primero(e.ini, e.fin, 4) end
+
+-- Por dónde entrar. -> estancia | nil
+local function entrada(a, E)
+	local Pm = P()
+	local nivel = Pm.juego.nivel
+	local c, x, y = Pm.Aqui()
+	local idx = Pm.IndiceMisiones(a)
+	for vuelta = 1, 2 do
+		local cual, mejor, primera
+		for k, e in ipairs(E.lista) do
+			local n = e.nivel or nivel
+			local i = (vuelta == 2 or (n >= nivel - BAJO and n <= nivel + ALTO)) and algo(e)
+			if i then
+				local xp, seg = rinde(a, e, idx)
+				local p = xp > 0 and lugarDe(a, i, c, x, y)
+				local d = p and c and Pm.Dist(c, x, y, p)
+				local r = xp / (seg + EXTRA + (d and d / A_PIE or LEJOS)) / (d and 1 or MAR)
+				if r > 0 and (not cual or (r > mejor and r > primera * GANA)) then cual, mejor = k, r end
+				primera = primera or (r > 0 and r) or nil
+			end
+		end
+		if cual then return cual end
+	end
+	return nil
+end
+
+local function sube(paso)
+	for _, o in ipairs(paso.objetivos) do if o.tipo == "subir" then return tonumber(o.nivel) end end
+	return nil
+end
+
+-- La guía que sigue ya te toca: lo suelto que quede en esta no te detiene.
+local function yaSigue(a, nivel)
+	local f = G().Ficha(a.id)
+	return f ~= nil and f.siguiente ~= nil and f.siguiente[1] ~= nil and (tonumber(f.hasta) or 99) <= nivel
+end
+
+-- La ruta va por PARTES: las estancias seguidas de un mismo continente. Cruzar el mar es pasar a otra parte, y no se
+-- cruza mientras en esta quede algo de tu nivel.
+local function partes(E)
+	if E.partes then return end
+	local C = N.Cliente
+	local p, antes = 1, nil
+	for _, e in ipairs(E.lista) do
+		local c = e.seccion and C and C.Continente and C.Continente(e.seccion)
+		if c and antes and c ~= antes then p = p + 1 end
+		antes = c or antes
+		e.parte = p
+	end
+	E.partes = p
+end
+
+-- La que sigue después de k (sin: una que no, para mirar adelante). -> estancia, paso | nil
+local function siguiente(a, E, k, sin)
+	local Pm = P()
+	partes(E)
+	local nivel, mano = Pm.juego.nivel, Pm.ev.mano
+	local aqui = E.lista[k]
+	local c, x, y = Pm.Aqui()
+	local idx = Pm.IndiceMisiones(a)
+	local function vale(q, e, p) return e.parte == p and q ~= sin and (e.nivel or 0) <= nivel + ALTO end
+	-- lo que queda en la misma zona (aunque la ruta volviera después: ya estás aquí)
+	for q, e in ipairs(E.lista) do
+		local i = e.seccion == aqui.seccion and vale(q, e, e.parte) and algo(e)
+		if i then return q, i end
+	end
+	for p = aqui.parte, E.partes do
+		-- lo que rinde cada zona de esta parte, contando llegar: la primera de la ruta que rinda casi como la mejor
+		local zonas, caza = {}, nil
+		for q, e in ipairs(E.lista) do
+			if vale(q, e, p) and (p == aqui.parte or (e.nivel or 0) >= nivel - BAJO) then
+				local i = algo(e)
+				if i then
+					local xp, seg = rinde(a, e, idx)
+					local pt = xp > 0 and lugarDe(a, i, c, x, y)
+					local d = pt and c and Pm.Dist(c, x, y, pt) or A_PIE * LEJOS
+					local z = zonas[e.seccion or 0]
+					if not z then
+						z = { q = q, i = i, xp = 0, seg = EXTRA, d = d }
+						zonas[e.seccion or 0], zonas[#zonas + 1] = z, z
+					end
+					z.xp, z.seg, z.d = z.xp + xp, z.seg + seg, min(z.d, d)
+				elseif not caza then
+					for s = e.ini, e.fin do
+						local n = mano[s] == 2 and sube(a.pasos[s])
+						if n and n <= nivel + 1 then caza = { q, s } break end
+					end
+				end
+			end
+		end
+		local mejor = 0
+		for _, z in ipairs(zonas) do
+			z.r = z.xp / (z.seg + VIAJE * z.d / A_PIE)
+			mejor = max(mejor, z.r)
+		end
+		for _, z in ipairs(zonas) do if z.r >= mejor * CASI then return z.q, z.i end end
+		if caza then return caza[1], caza[2] end
+	end
+	-- lo que se quedó atrás, o lo de más adelante que ya se puede
+	if sin or yaSigue(a, nivel) then return nil end
+	local q = entrada(a, E)
+	return q, q and algo(E.lista[q])
+end
+
+local function elegido(a)
+	local Pm = P()
+	local mano = Pm.ev.mano
+	local g = Pm.DeGuia(a.id, true)
+	local E = Ad.Estancias(a)
+	if g.pide then
+		local i = E.paso[g.pide]
+		if i and (mano[i] or 0) >= 1 then return i end
+		g.pide = nil
+	end
+	local k = g.va and E.de[E.paso[g.va] or 0]
+	local i = k and algo(E.lista[k])
+	if i then return i end
+	if not Pm.AD() then return primero(1, #a.pasos, 4) end -- (aún sin los datos: en orden y sin comprometerse)
+	if k then
+		k, i = siguiente(a, E, k)
+	else
+		k = entrada(a, E)
+		i = k and algo(E.lista[k])
+	end
+	if i then
+		g.va = a.pasos[E.lista[k].ini].clave
+		return i
+	end
+	-- nada de tu nivel: si ya te toca la guía que sigue, aquí termina; si no, lo que casi no da, cazar y esperar
+	if yaSigue(a, Pm.juego.nivel + 1) then return nil end
+	for n = 5, 1, -1 do
+		for s = 1, #a.pasos do if mano[s] == n then return s end end
+	end
+	return nil
+end
+
+---------------------------------------------------------------------------
+-- A un brinco
+---------------------------------------------------------------------------
+Ad.CERCA, Ad.SUELTA = 60, 120          -- yd: entregar, aceptar o un maestro de vuelo que no conoces
+local base                             -- el paso escogido, sin contar el brinco
+local salto                            -- { id, i }
+local soltados = {}                    -- [clave] = true: un maestro de vuelo del que te fuiste sin hablarle (esta sesión)
+local lugares = setmetatable({}, { __mode = "k" })
+local cerca                            -- los que se pueden hacer (se rehace en cada evaluación)
+
+-- Dónde está quien la da o la recibe (no cambia: se guarda).
+local function puntos(o)
+	local l = lugares[o]
+	if l then return l end
+	local Pm = P()
+	local d = Pm.AD()
+	if not d then return {} end
+	l = {}
+	local m = Pm.Mision(o.mision)
+	local refs = (o.pnj and { o.pnj }) or (o.objetoMundo and { -o.objetoMundo })
+		or (m and (o.tipo == "aceptar" and m.inicio or o.tipo == "entregar" and m.fin)) or {}
+	local f = UnitFactionGroup and UnitFactionGroup("player")
+	local lado = (f == "Alliance" and "A") or (f == "Horde" and "H") or nil
+	for _, r in ipairs(refs) do
+		local i = r > 0 and d.Info and d.Info(r)
+		if not (i and i.lado and lado and i.lado ~= lado) then
+			for _, p in ipairs(d.Mundo(r) or {}) do l[#l + 1] = p end
+		end
+	end
+	lugares[o] = l
+	return l
+end
+
+local function candidatos(a)
+	if cerca then return cerca end
+	local Pm = P()
+	local mano, estados = Pm.ev.mano, Pm.ev.estados
+	local g = Pm.DeGuia(a.id)
+	local lleno = Pm.BitacoraJusta()
+	cerca = {}
+	for i, paso in ipairs(a.pasos) do
+		local n = mano[i] or 0
+		if n >= 3 then
+			for j, o in ipairs(paso.objetivos) do
+				local t = o.tipo
+				local si = t == "entregar"
+				if t == "aceptar" and n == 5 and not lleno then
+					local m = Pm.Mision(o.mision)
+					si = not (m and (m.limite or 0) > 0) and not Pm.Grupo(o.mision)
+				end
+				if si and Pm.EstadoObjetivo(o, g, paso, j) == "abierta" then
+					cerca[#cerca + 1] = { i = i, puntos = puntos(o) }
+				end
+			end
+		elseif estados[i] == "opcional" or estados[i] == "vivo" then
+			for j, o in ipairs(paso.objetivos) do
+				if o.tipo == "ir" and o.pnj and o.lugar and not soltados[paso.clave] and Pm.EstadoObjetivo(o, g, paso, j) == "abierta" then
+					cerca[#cerca + 1] = { i = i, puntos = { o.lugar }, vuelo = paso.clave }
+				end
+			end
+		end
+	end
+	return cerca
+end
+
+local function aCuanto(l, c, x, y)
+	local dm
+	for _, p in ipairs(l) do
+		local d = P().Dist(c, x, y, p)
+		if d and (not dm or d < dm) then dm = d end
+	end
+	return dm
+end
+
+-- -> el paso a un brinco | nil
+local function brinco(a)
+	local Pm = P()
+	if salto and salto.id ~= a.id then salto = nil end
+	local C, V = N.Cliente, N.Viaje
+	if Pm.EnCombate() or (C and C.EnVuelo and C.EnVuelo()) then
+		local e = salto and Pm.ev.estados[salto.i]
+		if e ~= "pendiente" and e ~= "vivo" and e ~= "opcional" then salto = nil end
+		return salto and salto.i
+	end
+	-- vas a otro lado por tu cuenta: la guía no te distrae
+	local t = V and V.DestinoActual and V.DestinoActual()
+	local c, x, y = Pm.Aqui()
+	if not c or (t and not G().EsMiDestino(t)) then salto = nil return nil end
+	local cual, dm
+	for _, q in ipairs(candidatos(a)) do
+		local d = aCuanto(q.puntos, c, x, y)
+		if salto and salto.i == q.i then
+			if d and d <= Ad.SUELTA then return q.i end
+			if q.vuelo then soltados[q.vuelo], cerca = true, nil end
+		elseif d and d <= Ad.CERCA and q.i ~= base and (not dm or d < dm) then
+			cual, dm = q.i, d
+		end
+	end
+	salto = nil
+	if not cual then return nil end
+	-- (lo de ahora también está aquí: primero eso)
+	local p = base and lugarDe(a, base, c, x, y)
+	local d = p and Pm.Dist(c, x, y, p)
+	if d and d <= max(Ad.CERCA, dm) then return nil end
+	salto = { id = a.id, i = cual }
+	return cual
+end
+
+---------------------------------------------------------------------------
+-- El paso de ahora
+---------------------------------------------------------------------------
+function Ad.ElegirPaso(a)
+	cerca = nil
+	base = elegido(a)
+	return brinco(a) or base
+end
+
+-- Lo que viene después del paso de ahora, para el rastreador: lo que falta de la estancia, en su orden, y luego lo
+-- primero de la que sigue. -> { i, ... } (hasta n)
+local proximos = {}
+function Ad.Proximos(n)
+	local Pm = P()
+	local a = G().Actual()
+	local vivo = a and Pm.Vivo()
+	if not vivo then return {} end
+	if proximos.gen == Pm.ev.gen and proximos.vivo == vivo and proximos.n >= n then return proximos.l end
+	local E, mano, estados = Ad.Estancias(a), Pm.ev.mano, Pm.ev.estados
+	local g, k = Pm.DeGuia(a.id), E.de[vivo]
+	local e = E.lista[k]
+	local out, toma = {}, {}
+	local function mirar(i)
+		if #out >= n or i == vivo or estados[i] ~= "pendiente" then return end
+		local si = (mano[i] or 0) >= 4
+		-- (lo de una misión que tomas antes, aquí mismo)
+		if not si then
+			for _, o in ipairs(a.pasos[i].objetivos) do
+				if (o.tipo == "hacer" or o.tipo == "entregar") and o.mision and (toma[o.mision] or Pm.EnMision(o.mision)) then si = true end
+			end
+		end
+		if si then out[#out + 1] = i end
+	end
+	for i = e.ini, e.fin do
+		if i == vivo or (estados[i] == "pendiente" and (mano[i] or 0) >= 4) then
+			for j, o in ipairs(a.pasos[i].objetivos) do
+				if o.tipo == "aceptar" and o.mision and Pm.EstadoObjetivo(o, g, a.pasos[i], j) == "abierta" then toma[o.mision] = true end
+			end
+		end
+	end
+	for i = vivo + 1, e.fin do mirar(i) end
+	for i = e.ini, vivo - 1 do if (mano[i] or 0) >= 4 then mirar(i) end end
+	if #out < n then
+		local q = siguiente(a, E, k, k)
+		for i = q and E.lista[q].ini or 1, q and E.lista[q].fin or 0 do if (mano[i] or 0) >= 4 then mirar(i) end end
+	end
+	proximos = { gen = Pm.ev.gen, vivo = vivo, n = n, l = out }
+	return out
+end
+
+-- Lo mismo, para quien pinta fuera de Rutas (el mapa): nil si la guía va en el orden de su lista.
+M.Guia.Proximos = function(n)
+	local a = G().Actual()
+	if not (a and Ad.DeNivel(a.id) and Ad.Sigue(P().DeGuia(a.id))) then return nil end
+	return Ad.Proximos(n)
+end
+
+function Ad.AlMoverte(a)
+	local Pm = P()
+	if Pm.ev.id ~= a.id or not Ad.DeNivel(a.id) or not Ad.Sigue(Pm.DeGuia(a.id)) then return false end
+	return (brinco(a) or base) ~= Pm.ev.vivo
+end
+
+-- El jugador pide seguir desde un paso: ahí sigue la guía, y en esa zona.
+function Ad.Pedir(i)
+	local a = G().Actual()
+	local paso = a and a.pasos[tonumber(i) or 0]
+	if not (paso and Ad.DeNivel(a.id)) then return false end
+	local g = P().DeGuia(a.id, true)
+	g.pide, g.va, salto = paso.clave, paso.clave, nil
+	P().Pedir(true)
+	return true
+end
+
+---------------------------------------------------------------------------
+-- «Ponerte al día» y deshacerlo
+---------------------------------------------------------------------------
+function Ad.Calcular()
+	local Pm = P()
+	local a = G().Actual()
+	if not a then return nil end
+	Pm.Evaluar()
+	local g = Pm.DeGuia(a.id)
+	local out, pasos = {}, 0
+	for i, paso in ipairs(a.pasos) do
+		local n = #out
+		for j, o in ipairs(paso.objetivos) do
+			local e, _, _, motivo = Pm.EstadoObjetivo(o, g, paso, j)
+			if e == "na" and (motivo == "gris" or motivo == "previas") then
+				out[#out + 1] = { i = i, j = j, q = o.mision, motivo = motivo }
+			end
+		end
+		if #out > n then pasos = pasos + 1 end
+	end
 	return out, pasos
 end
 
----------------------------------------------------------------------------
--- Aplicar y deshacer
----------------------------------------------------------------------------
-local function avisar(n, a)
-	M.Aviso(L["Te puse al día"], M.Plural(n, L["Salté %d paso que hiciste por otro camino o que ya no puedes hacer en esta guía."],
-		L["Salté %d pasos que hiciste por otro camino o que ya no puedes hacer en esta guía."]),
-		{ icono = "ic-exito", duracion = 10, importante = "siempre",
-			accion = { texto = L["Deshacer"], alClic = function() Ad.Deshacer() end } })
-end
-
-local function hacer()
-	local Gu, Pm = G(), P()
-	local a = Gu.Actual()
-	if not a then return false end
-	local lista, pasos = Ad.Calcular(a.id)
-	if not lista then return false end
-	if #lista == 0 then
-		M.Aviso(L["Ponerte al día"], L["Tu guía ya está al día: todo lo que sigue lo puedes hacer."], { icono = "ic-exito" })
-		return 0
-	end
-	local g = Pm.DeGuia(a.id, true)
-	if type(g.fuera) ~= "table" then g.fuera = {} end
-	local claves = {}
-	for _, x in ipairs(lista) do
-		if not g.fuera[x.clave] then
-			g.fuera[x.clave] = true
-			claves[#claves + 1] = x.clave
-		end
-	end
-	g.alDia = { claves = claves, n = pasos }
-	g.alDiaPreguntado = true
-	Pm.Olvidar(a.id)
-	Pm.Pedir(true)
-	avisar(pasos, a)
+local function rehacer(g, no)
+	g.alDiaNo, g.va, g.pide, salto = no, nil, nil, nil
+	P().Olvidar()
+	P().Pedir(true)
 	if M.Rastreador and M.Rastreador.Luego then M.Rastreador.Luego() end
-	return pasos
 end
 
-function Ad.Aplicar(sinPreguntar)
+function Ad.Aplicar()
 	local a = G().Actual()
 	if not a then
 		M.Aviso(L["Ponerte al día"], L["No sigues ninguna guía ahora."], { icono = "ic-info" })
 		return false
 	end
-	if enCombate() then
-		M.TrasPelea(L["Ponerte al día"], "alDia", function() Ad.Aplicar(true) end, "hago")
+	if P().EnCombate() then
+		M.TrasPelea(L["Ponerte al día"], "alDia", function() Ad.Aplicar() end, "hago")
 		return false
 	end
-	return hacer()
+	rehacer(P().DeGuia(a.id, true), nil)
+	local _, n = Ad.Calcular()
+	n = n or 0
+	if n == 0 then
+		M.Aviso(L["Ponerte al día"], L["Tu guía ya está al día: todo lo que sigue lo puedes hacer."], { icono = "ic-exito" })
+	else
+		M.Aviso(L["Te puse al día"], M.Plural(n, L["Salté %d paso que hiciste por otro camino o que ya no puedes hacer en esta guía."],
+			L["Salté %d pasos que hiciste por otro camino o que ya no puedes hacer en esta guía."]),
+			{ icono = "ic-exito", duracion = 10, importante = "siempre",
+				accion = { texto = L["Deshacer"], alClic = function() Ad.Deshacer() end } })
+	end
+	return n
 end
 
 function Ad.PuedeDeshacer()
 	local a = G().Actual()
-	local g = a and P().DeGuia(a.id)
-	return g ~= nil and type(g.alDia) == "table" and type(g.alDia.claves) == "table" and #g.alDia.claves > 0
+	return a ~= nil and Ad.DeNivel(a.id) and Ad.Sigue(P().DeGuia(a.id))
 end
 
 function Ad.Deshacer()
+	if not Ad.PuedeDeshacer() then return false end
 	local a = G().Actual()
-	local Pm = P()
-	local g = a and Pm.DeGuia(a.id)
-	if not (g and type(g.alDia) == "table" and type(g.fuera) == "table") then return false end
-	for _, k in ipairs(g.alDia.claves or {}) do g.fuera[k] = nil end
-	if not next(g.fuera) then g.fuera = nil end
-	g.alDia = nil
-	Pm.Olvidar(a.id)
-	Pm.Pedir(true)
-	M.Aviso(L["Volvió como estaba"], nombre(a), { icono = "ic-exito" })
-	if M.Rastreador and M.Rastreador.Luego then M.Rastreador.Luego() end
+	rehacer(P().DeGuia(a.id, true), true)
+	local n = a.titulo or G().Titulo(a.id)
+	M.Aviso(L["Volvió como estaba"], type(n) == "string" and n ~= "" and n or L["Tu guía"], { icono = "ic-exito" })
 	return true
 end
 
----------------------------------------------------------------------------
--- Al abrir una guía de nivel: si hay varios pasos así, se pregunta (una vez por guía)
----------------------------------------------------------------------------
--- porEntrada: la guía volvió (o Alfa te la eligió) al entrar, sin que la pidieras. Entonces
--- la pregunta no rompe el silencio de la entrada (1.3.3): queda en «Mientras entrabas»
--- de Hoy, con su botón (1.5.6, integración: prueba_133_hoy).
-function Ad.Revisar(id, porEntrada)
-	local Gu, Pm = G(), P()
-	local a = Gu.Actual()
-	if not (a and (not id or a.id == id) and deNivel(a.id)) then return false end
-	if enCombate() then return false end
-	local g = Pm.DeGuia(a.id)
-	if g and g.alDiaPreguntado then return false end
-	local lista, pasos = Ad.Calcular(a.id)
-	if not lista or #lista < Ad.PREGUNTAR then return false end
-	g = Pm.DeGuia(a.id, true)
-	g.alDiaPreguntado = true
-	local titulo = L["¿Te pongo al día?"]
-	local texto = M.Plural(pasos,
-		L["%d paso de esta guía ya no lo puedes hacer (misiones que hiciste por otro camino o que ya no te dan experiencia). Lo salto por ti y puedes deshacerlo."],
-		L["%d pasos de esta guía ya no los puedes hacer (misiones que hiciste por otro camino o que ya no te dan experiencia). Los salto por ti y puedes deshacerlo."])
-	local accion = { texto = L["Ponerme al día"], alClic = function() Ad.Aplicar() end }
-	if porEntrada and type(N.GuardarAlEntrar) == "function" then
-		N.GuardarAlEntrar({ id = "rutas.alDia", titulo = titulo, texto = texto, icono = "ic-ruta",
-			accion = accion, origen = "rutas" })
-		return true
-	end
-	M.Aviso(titulo, texto, { icono = "ic-ruta", duracion = 20, importante = "siempre", accion = accion })
-	return true
-end
-
+-- Lo que guardaba «Ponerte al día» hasta la 1.5.9: ya se calcula solo.
 N.Escuchar("ALFA_GUIA", function(id)
-	if not id then return end
-	local Pm = P()
-	local porEntrada = Pm and Pm.porEntrada and true or false
-	local fn = function() Ad.Revisar(id, porEntrada) end
-	if N.AlLibre then N.AlLibre("rutas.alDia", fn) else N.Despues(2, fn) end
+	local g = type(id) == "string" and P().DeGuia(id)
+	if g then g.fuera, g.alDia, g.alDiaPreguntado = nil, nil, nil end
 end)

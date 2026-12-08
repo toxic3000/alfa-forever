@@ -38,6 +38,13 @@ local function CP() return N.Cliente end
 
 local function pj() return M.Personaje() end
 local revision -- la última lista revisada
+-- 1.5.9: lo que metiste con tu clic en este plan («Meterla», su casilla), para «solo las listas».
+-- Es de la sesión y se vacía al empezar otro plan: lo metido en planes de antes (p.incluir) ya no
+-- se cuela (el 05/12 «solo las listas» armó una ruta de 5 con 2 listas).
+local aMano = {}
+
+function Cr.OlvidarAMano() for q in pairs(aMano) do aMano[q] = nil end end
+function Cr.AMano(qid) aMano[tonumber(qid) or 0] = true end
 
 function Cr.Filtro()
 	local f = pj().filtro
@@ -47,6 +54,7 @@ end
 
 function Cr.SetFiltro(f)
 	pj().filtro = (f == "listas" or f == "zona") and f or "todas"
+	if f == "listas" then Cr.OlvidarAMano() end
 	M.Avisar("CERRAR")
 end
 
@@ -196,6 +204,7 @@ local function revisar(ceder)
 	for qid in pairs(incluir) do if not vistos[qid] then incluir[qid] = nil end end
 	return out
 end
+Cr.RevisarAhora = revisar -- 1.5.9 (Hacer.lua): tu registro, revisado dentro de su tarea
 
 local generacion = 0 -- sube con cada cambio del registro (olvidar)
 
@@ -223,6 +232,8 @@ function Cr.Entra(it, filtro)
 	if not it then return false end
 	local marca = pj().marcas[it.id]
 	if marca then return false end
+	-- 1.5.9: «solo las listas» son solo las listas (y lo que metas a mano en este plan).
+	if type(filtro) ~= "table" and (filtro or Cr.Filtro()) == "listas" and not it.listo and not aMano[it.id] then return false end
 	if it.extra and not it.enLog then return not it.imposible end
 	if not it.pm then return false end
 	-- 1.3.9 (29): un plan con unas cuantas («las que tienen en común»).
@@ -270,6 +281,7 @@ function Cr.Agregar(qid)
 	p.marcas[qid] = nil
 	if I.EnRegistro(qid) then
 		p.incluir[qid] = true
+		Cr.AMano(qid)
 	else
 		if I.Hecha(qid) then return false, L["Ya la hiciste."] end
 		local ok, motivo, info = D.Estado(qid)
@@ -289,6 +301,7 @@ function Cr.Quitar(qid, siempre)
 	if not qid then return false end
 	local p = pj()
 	p.incluir[qid] = nil
+	aMano[qid] = nil
 	for i = #p.extra, 1, -1 do if p.extra[i] == qid then table.remove(p.extra, i) end end
 	if I.EnRegistro(qid) then p.marcas[qid] = siempre and "quitada" or "fuera" end
 	revision = nil
@@ -557,6 +570,7 @@ local function ordenCerrar(calc)
 		return orden
 	end
 end
+Cr.OrdenCerrar, Cr.FINAS = ordenCerrar, FINAS -- 1.5.9 (Hacer.lua)
 
 -- Dos pasos seguidos de objetivos (matar, juntar, usar...) en el mismo
 -- lugar se hacen uno: «Junto aquí: X y Y». Nunca junta entregas ni tomas.
@@ -792,7 +806,7 @@ function Cr.Armar(opts, alTerminar)
 					for _, g in ipairs(s.goals) do if g.map then mapa = g.map break end end
 					if mapa then break end
 				end
-				local def = M.Guias.Def(M.Guias.IdLiberar(), res.solo and L["Entregar mis misiones"] or L["Cerrar mis misiones"], res.pasos, {
+				local def = M.Guias.Def(M.Guias.IdLiberar(), res.solo and L["Entregar mis misiones"] or L["Terminar mis misiones"], res.pasos, {
 					zone = mapa, pitch = L["Tus misiones abiertas, para terminarlas y entregarlas por el camino más corto."],
 				})
 				alTerminar(def, nil, res.notas, selloDe(lista, filtro, res.dentro), res.info)
@@ -860,7 +874,8 @@ end
 -- punta con su resumen (CerrarTodo.lua).
 function Cr.Ahora(filtro, alListo)
 	if filtro == nil and M.CerrarTodo then return M.CerrarTodo.Abrir({ origen = "ahora", alListo = alListo }) end
-	M.Aviso(L["Armando «Cerrar mis misiones»…"], L["Alfa mide los caminos (vuelos y piedra de hogar): tarda unos segundos."], { icono = "ic-misiones" })
+	Cr.OlvidarAMano()
+	M.Aviso(L["Armando «Terminar mis misiones»…"], L["Alfa mide los caminos (vuelos y piedra de hogar): tarda unos segundos."], { icono = "ic-misiones" })
 	Cr.Armar({ filtro = filtro }, function(def, motivo, notas, sello)
 		if not def then
 			local texto = (motivo == "nada" or motivo == "vacio") and L["No tienes misiones para esta ruta de entregas con ese filtro."] or I.TextoMotivo(motivo)
@@ -991,7 +1006,7 @@ function Cr.Actualizar(alListo)
 			table.sort(nuevas)
 			if #nuevas > 0 and not callado then
 				local lista = #nuevas > 3 and (concat(nuevas, ", ", 1, 3) .. " " .. format(L["y %d más"], #nuevas - 3)) or concat(nuevas, ", ")
-				M.Aviso(L["«Cerrar mis misiones» está al día"], format(#nuevas == 1 and L["Entró %s, con lo que pide antes de entregarla."]
+				M.Aviso(L["«Terminar mis misiones» está al día"], format(#nuevas == 1 and L["Entró %s, con lo que pide antes de entregarla."]
 					or L["Entraron %s, con lo que piden antes de entregarlas."], lista), { icono = "ic-misiones" })
 			end
 		end

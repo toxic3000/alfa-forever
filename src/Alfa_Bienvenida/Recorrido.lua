@@ -41,7 +41,7 @@ local function secciones()
 		end
 		out[#out + 1] = L["Ajustes"]
 	end
-	if #out <= 1 then return L["Aventura, Personaje, Mundo, Oficios, Manada y Ajustes"] end
+	if #out <= 1 then return L["Misiones, Oficios y oro, Mi personaje, Mapa, Manada y Ajustes"] end
 	return table.concat(out, ", ")
 end
 
@@ -71,7 +71,7 @@ end
 -- Cada paso: titulo y texto (claves en español, o funciones que dan el texto ya traducido),
 -- parte (lo que señala) y si (si va en este recorrido).
 local TODOS = {
-	{ titulo = "Esta es Hoy", texto = "Lo más útil para este momento, en grande: tu siguiente paso, lo urgente y tu camino a un par de clics.",
+	{ titulo = "Este es Inicio", texto = "Sigue tu guía con un clic, o marca qué quieres hacer y te armo la ruta.",
 		parte = function(w) return w and (w.Scroll or w.Body) end },
 	{ titulo = "Todas las secciones",
 		texto = function()
@@ -82,7 +82,7 @@ local TODOS = {
 			return t
 		end,
 		parte = function(w) return w and (w.Sidebar or w.Nav) end },
-	{ titulo = "El buscador", texto = "Escribe lo que buscas: un ajuste, o algo del juego, y te lo busco en la Enciclopedia.",
+	{ titulo = "El buscador", texto = "Escribe lo que quieres hacer (entregar, vender, cocina) y te llevo. También encuentra ajustes y cosas del juego.",
 		parte = function(w) return w and w.Search end },
 	{ titulo = "El «?» de cada página", texto = "Junto al título de cada página. Tócalo y te explico esa página con sus preguntas.",
 		parte = function(w) return w and w.psLyaHelp end },

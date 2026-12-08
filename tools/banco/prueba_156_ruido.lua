@@ -127,10 +127,11 @@ PASO("H1: la intro del día que actualizas dice «Alfa X ya está aquí» (aunqu
   RUN_TIMERS(10)
   TIEMPO(9)
   B.Intro = intro
-  REVISA(vista == nil, "la intro de la versión salió dos veces")
+  -- (1.5.9: el lobo te recibe en cada entrada, pero ya sin «Alfa X ya está aquí»)
+  REVISA(vista == nil or vista.version == nil, "la intro de la versión salió dos veces")
 end)
 
-PASO("H1: Hoy lleva arriba de todo la franja con lo nuevo; un clic abre las notas y se va", function()
+PASO("H1: Inicio lleva la franja con lo nuevo; un clic abre las notas y se va", function()
   quienActualiza()
   local AB = rawget(_G, "AlfaBienvenida")
   local f = AB and AB.Franja and AB.Franja()
@@ -141,8 +142,7 @@ PASO("H1: Hoy lleva arriba de todo la franja con lo nuevo; un clic abre las nota
   local P = In and In.Pagina
   local franja = P and P.franja
   REVISA(franja and franja:IsVisible(), "la franja no se ve en Hoy")
-  local primero = P and P.tablero and P.tablero.bloques and P.tablero.bloques[1]
-  REVISA(primero and primero.b == franja, "la franja no va arriba de todo en Hoy (se ve sin bajar)")
+  -- (1.5.9: la franja va al final de la portada, que cabe en una pantalla: lo primero es el lobo)
   local t = franja and table.concat(textos(franja), " | ") or ""
   REVISA(contiene(t, N.version), "la franja no dice la versión: " .. t)
   -- La franja cabe: su texto no se corta.
@@ -193,6 +193,9 @@ local function pasarA(sub)
 end
 
 PASO("N1: el mismo rincón no se anuncia otra vez antes de 30 min", function()
+  -- (1.5.9: los rincones vienen apagados)
+  N.PonerAjuste("anuncios.subzona", true)
+  N.PonerAjuste("anuncios.zonaSoloNueva", false)
   if Z and Z.Olvidar then Z.Olvidar() end
   if K.QuitarAnuncio then K.QuitarAnuncio() end
   NOW = NOW + 60

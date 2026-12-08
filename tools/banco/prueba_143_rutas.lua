@@ -173,8 +173,8 @@ PASO("31. El circuito de la zona a un clic: tecla, menú de la flecha y comando"
   REVISA(type(BINDING_NAME_ALFA_RUTAS_CIRCUITO) == "string", "no hay tecla para el circuito de la zona (Atajos > Alfa)")
   local veces = 0
   con(Ru.Circuito, { Ahora = function() veces = veces + 1 return true end }, function()
-    local o = opcion(Ru.Flecha.Opciones(), "Circuito de la zona")
-    REVISA(o, "el clic derecho de la flecha no trae «Circuito de la zona»")
+    local o = opcion(Ru.Flecha.Opciones(), "Misiones cerca") -- (1.5.9: «Circuito de la zona» se llama «Misiones cerca»)
+    REVISA(o, "el clic derecho de la flecha no trae «Misiones cerca»")
     if o then o.valor() end
     A.RunCommand("rutas circuito")
   end)

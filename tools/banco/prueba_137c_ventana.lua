@@ -160,7 +160,8 @@ step("volver a la página de antes", function()
   local _, _, _, xc = O.frame.Content:GetPoint(1)
   check(xc == 0, "la página se movió con «‹»")
   local info = Vt.BotonVolver.alfaInfo
-  check(info and type(info[1]) == "string" and info[1]:find("Hoy"), "«‹» no dice a dónde vuelve")
+  -- (1.5.9: Hoy se llama Inicio)
+  check(info and type(info[1]) == "string" and info[1]:find("Inicio"), "«‹» no dice a dónde vuelve: " .. tostring(info and info[1]))
   O.Select("bienvenida")
   check(#Vt.Historial() == 2, "el historial no tiene las dos páginas")
   -- Alt+← vuelve una.

@@ -2,7 +2,7 @@
 --
 -- Mejoras 75 y 76 de la 1.3.9:
 --   * Hoy por lo que pasa ahora (75): en la ciudad sube lo que se hace ahí
---     (alertas y «Buscar cerca»: reparar, banco, entrenador); dentro de una
+--     (alertas); dentro de una
 --     mazmorra, tu mazmorra y tus misiones primero, y lo de tu clase; en
 --     combate, solo lo urgente arriba. Con «inicio.contexto» apagado, Hoy
 --     queda siempre en tu orden.
@@ -33,16 +33,15 @@ if N.Fabrica then
 	N.Fabrica("inicio", { contexto = true })
 end
 
--- Las partes de abajo de Hoy, en su orden de fábrica (los ajustes de tus
+-- Las partes de «Cómo voy», en su orden de fábrica (los ajustes de tus
 -- avisos van siempre al final y no se ocultan: ahí se vuelve a prender todo).
 Ac.BLOQUES = {
-	{ id = "alEntrar", nombre = "Mientras entrabas", icono = "ic-hoy" },
-	{ id = "alertas", nombre = "Alertas", icono = "ic-alerta" },
-	{ id = "paraTi", nombre = "Para ti ahora", icono = "ic-lobo" }, -- 1.4.3
-	{ id = "cerca", nombre = "Buscar cerca", icono = "ic-mapa" },
-	{ id = "clase", nombre = "Lo de tu clase", icono = "ic-talentos" },
+	{ id = "alEntrar", nombre = "Mientras entrabas", icono = "ic-hoy" }, -- (la portada manda aquí: va primero)
 	{ id = "numeros", nombre = "Hoy en números", icono = "ic-nivel" },
 	{ id = "camino", nombre = "Camino al 60", icono = "ic-ruta" },
+	{ id = "alertas", nombre = "Alertas", icono = "ic-alerta" },
+	{ id = "paraTi", nombre = "Para ti ahora", icono = "ic-lobo" }, -- 1.4.3
+	{ id = "clase", nombre = "Lo de tu clase", icono = "ic-talentos" },
 	{ id = "revision", nombre = "Lo demás, de un vistazo", icono = "ic-info" },
 	{ id = "diario", nombre = "Tu diario", icono = "ic-reloj" },
 }
@@ -53,7 +52,7 @@ for i, b in ipairs(Ac.BLOQUES) do POR_ID[b.id] = i end
 Ac.SUBEN = {
 	combate = { "alertas" },
 	mazmorra = { "alertas", "clase" },
-	ciudad = { "alertas", "cerca", "alEntrar" },
+	ciudad = { "alertas", "alEntrar" },
 	campo = {},
 }
 
@@ -180,7 +179,7 @@ function ui.Pintar()
 	local orden = Ac.TuOrden()
 	local ancho = v:AnchoCuerpo()
 	local y = ESP.base
-	K.Escribir(ui.Nota, L["Sube, baja u oculta las partes de Hoy. Lo urgente sigue subiendo solo según dónde estés (en la ciudad, en una mazmorra)."])
+	K.Escribir(ui.Nota, L["Sube, baja u oculta las partes de «Cómo voy». Lo urgente sigue subiendo solo según dónde estés (en la ciudad, en una mazmorra)."])
 	ui.Nota:ClearAllPoints()
 	ui.Nota:SetPoint("TOPLEFT", v.Cuerpo, "TOPLEFT", v.margen, -y)
 	y = y + K.Parrafo(ui.Nota, ancho) + ESP.base
@@ -213,7 +212,7 @@ function ui.Pintar()
 end
 
 local function armar()
-	v = K.Ventana({ nombre = "AlfaHoyAcomodo", titulo = L["Acomodar Hoy"], subtitulo = L["Tu orden y lo que quieres ver"],
+	v = K.Ventana({ nombre = "AlfaHoyAcomodo", titulo = L["Acomodar «Cómo voy»"], subtitulo = L["Tu orden y lo que quieres ver"],
 		icono = "ic-hoy", ancho = 440, alto = 720, desplazar = true })
 	ui.filas = {}
 	ui.Nota = K.Texto(v.Cuerpo, "nota", "textoSuave")

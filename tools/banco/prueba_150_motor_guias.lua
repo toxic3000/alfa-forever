@@ -25,6 +25,7 @@ PASO("existe el motor de guías propio (AlfaGuia)", function()
 end)
 if type(G) ~= "table" then PRUEBA_FIN() return end
 local P = G._p
+N.PonerAjuste("behavior.guideEnd", "ask") -- (1.5.9b: de fábrica sigue solo con la que toca; aquí se mira la terminada)
 
 ---------------------------------------------------------------------------
 -- El mundo: Elwynn en yardas, un humano de nivel 1 y su registro de misiones

@@ -316,7 +316,7 @@ end
 function Ex.Comando()
 	local d = Ex.Datos()
 	if not d then
-		N.Imprimir(cuenta() and L["La cuenta de experiencia está apagada (Ajustes > Comodidades)."] or L["Por ahora la cuenta de experiencia la lleva la ventana de la guía."])
+		N.Imprimir(cuenta() and L["La cuenta de experiencia está apagada (Ajustes > Ayudas automáticas)."] or L["Por ahora la cuenta de experiencia la lleva la ventana de la guía."])
 		return
 	end
 	N.Imprimir(Ex.Resumen(d))

@@ -21,7 +21,7 @@
 -- horarios son los que Alfa midió en cada muelle (o lo que te pasó la
 -- manada) sobre el período de las bases; los nombres, los del juego y los
 -- aprendidos. Sin respuesta de Alfa (sin su paquete, en combate al cambiar
--- de destino, sin saber dónde estás) la flecha apunta derecho al destino.
+-- de destino lejos, sin saber dónde estás) la flecha apunta derecho al destino.
 --
 --   V.Muestra() -> estado, yardas, ángulo, norte, oeste, medido   (lo que Nav.Sample daba)
 --   V.EstadoOculto(estado) -> bool    V.Piso() -> "up" | "down" | nil
@@ -382,12 +382,27 @@ local function recuperar(t)
 	return true
 end
 
+-- 1.5.9: otro destino en plena pelea (la última presa de la misión con otra encima): el viaje no se
+-- planea en combate, pero si queda a EN_PELEA yd o menos, una sola caminata: la flecha va por el mapa a pie
+-- (su búsqueda, 1 ms por cuadro) en vez de derecho por la pared. Al salir de la pelea, el plan de siempre.
+local EN_PELEA = 1500 -- yd
+local function soloCaminar()
+	local pc, px, py = P.Mundo(nil)
+	local tc, tx, ty, tz = V.MundoDestino()
+	local d = pc and tc and yardas(pc, px, py, tc, tx, ty) or huge
+	if d > EN_PELEA then return nil end
+	local seg = floor(d * 1.25 / 7 + 0.5)
+	return { { tipo = "pie", kind = "walk", desde = { c = pc, wx = px, wy = py }, hasta = { c = tc, wx = tx, wy = ty, z = tz },
+		yardas = floor(d * 1.25 + 0.5), recta = floor(d + 0.5), segundos = seg, seconds = seg, resto = 0, rest = 0, final = true } }
+end
+
 local function planear(t)
 	S.planes = (S.planes or 0) + 1
+	S.enPelea = nil
 	-- 1.5.1: con el mismo destino (otra vez por lo aprendido, al aterrizar...) la llegada
 	-- se conserva: no vuelve a sonar ni a avisar NAV_ARRIVED estando ahí.
 	if S.para ~= t then S.llego = nil end
-	S.para, S.sucio, S.pver = t, false, P.version
+	S.para, S.sucio, S.otraVez, S.pver = t, false, nil, P.version
 	S.planEn, S.revisado = P.Ahora(), P.Ahora()
 	S.abordo, S.limite, S.salioEn, S.despegue = false, nil, nil, nil
 	local antes = S.legs
@@ -404,6 +419,10 @@ local function planear(t)
 	end
 	local r, m = V.Ruta()
 	S.motivo = m
+	if not r and m == "combate" then
+		r = soloCaminar()
+		S.enPelea = r ~= nil or nil
+	end
 	if r then
 		S.legs = adaptar(r, t)
 		ahorro(S.legs, t)
@@ -438,13 +457,33 @@ local function mismoCamino(a, i, b)
 	end
 end
 
+-- 1.5.9: lo que falta siguiendo con el plan de ahora, con lo que hoy se sabe de cada caminata (el plan se hizo
+-- con lo de entonces): segundos.
+local function faltaCon(legs, i)
+	local s = 0
+	for k = i, #legs do
+		local leg = legs[k]
+		-- (la de ahora sale de ti; la última llega al destino)
+		local yd
+		if leg.kind == "walk" then yd = V.Caminata(k > i and leg.from or nil, leg.to, k == #legs) end
+		s = s + (yd and V.Segundos(yd) or leg.seconds or 0)
+	end
+	return s
+end
+
 -- Caminando: lo de ahora otra vez (guardado 5 s por celda: casi gratis); otro camino se toma, el mismo conserva el avance.
+-- 1.5.9: a medio camino se toma otro solo si ahorra CAMBIAR segundos contra seguir con el que llevas. Antes bastaba
+-- un segundo: «vuela a…», a los 30 s «a pie» y a los 60 s otra vez «vuela a…».
+local CAMBIAR = 45
 local function rehacer(t, pc, px, py)
 	S.rehechos = (S.rehechos or 0) + 1
 	local r = V.Ruta()
 	if not r then return end
 	S.planEn, S.planC, S.planX, S.planY = P.Ahora(), pc, px, py
 	if mismoCamino(S.legs, S.ci, r) then return end
+	local nuevo = 0
+	for _, x in ipairs(r) do nuevo = nuevo + (x.segundos or x.seconds or 0) end
+	if S.legs[S.ci] and faltaCon(S.legs, S.ci) - nuevo < CAMBIAR then return end
 	S.legs, S.ci = adaptar(r, t), 1
 	ahorro(S.legs, t)
 	S.abordo, S.limite, S.desde, S.salioEn, S.despegue = false, nil, P.Ahora(), nil, nil
@@ -454,19 +493,24 @@ end
 
 function S.Revisar(t)
 	if t == nil then t = V.DestinoActual() end
-	if t ~= S.para or S.sucio then return planear(t) end
-	if S.pver ~= P.version and not S.salioEn then
+	-- 1.5.9: en combate no se planea (V.Ruta no contesta): el plan que llevas se queda hasta que termine. Antes un
+	-- aturdimiento (PLAYER_CONTROL_GAINED) o una medida del fondo a media pelea te dejaban sin viaje.
+	local espera = t == S.para and S.legs and P.EnCombate()
+	if t ~= S.para or (S.sucio and not espera) then return planear(t) end
+	if (S.pver ~= P.version or S.otraVez) and not S.salioEn and not espera then
+		S.otraVez = nil
 		-- 1.5.1: cambió lo que sabes (un vuelo, un horario medido o que te pasó la
 		-- manada): con el mismo destino se pregunta otra vez, pero el mismo camino
 		-- conserva su avance (antes se planeaba entero: la flecha volvía al primer
 		-- tramo y sonaba otra vez la llegada).
 		S.pver = P.version
-		if not S.legs or P.EnCombate() then return planear(t) end
+		if not S.legs then return planear(t) end
 		local pc, px, py = P.Mundo(nil)
 		if pc then rehacer(t, pc, px, py) end
 		return
 	end
 	if not t then return end
+	if S.enPelea and not P.EnCombate() then return planear(t) end
 	local ahora = P.Ahora()
 	if not S.legs then
 		-- Sin respuesta antes (en combate, sin saber dónde estabas, el paquete por cargar): otra vez, cada tanto.
@@ -722,7 +766,7 @@ function P.AlCaminoNuevo(leg, ca, pc, px, py)
 	local largo = ca.largo or (ca.resto and ca.resto[1])
 	if not (recto >= RODEO_MIN and largo and largo > recto * RODEO_VUELO) then return end
 	rodeo = { para = S.para, c = to.c, wx = to.wx, wy = to.wy, sc = pc, sx = px, sy = py, f = largo / recto }
-	S.sucio = true
+	S.otraVez = true
 end
 function P.OlvidarRodeo() rodeo = nil S.rodeoMirado = nil end
 
@@ -833,7 +877,29 @@ local function anotarCaminata(leg, ca, pc, px, py, dx, dy)
 	ca.anotada = true
 	local to = leg.to
 	local ok, cambia = pcall(f, pc, dx or px, dy or py, to.wx, to.wy, ca.largo, "flecha")
-	if ok and cambia == true then S.sucio = true end
+	if ok and cambia == true then S.otraVez = true end
+end
+
+-- 1.5.9: el buscador supo al instante que de aquí allá no se camina (de lo alto de Teldrassil al continente; más lejos
+-- de lo que se mide): el plan se entera y toma el portal, el barco o el grifo, en vez de ir derecho al barranco. Solo
+-- entre tierras grandes (las zonas del mapa a pie van de la más grande a la más chica): en una roca suelta o con el
+-- destino en un hueco, «sin camino» no dice nada del viaje.
+local TIERRA_GRANDE, LEJOS_SIN, POR_SIN = 6, 400, 3
+local function tierraGrande(c, x, y)
+	local Se = P.Senderos
+	for _, n in ipairs(Se.Cercanos(c, x, y, 4) or {}) do
+		local z = Se.ZonaDe(c, n[1], n[2], n[3])
+		if z and z <= TIERRA_GRANDE then return true end
+	end
+	return false
+end
+local function anotarSinCamino(r, pc, px, py, to)
+	local f = rawget(V, "AnotarCaminata")
+	if type(f) ~= "function" or r.motivo ~= "sinCamino" or not r.alInstante then return end
+	local recto = yardas(pc, px, py, pc, to.wx, to.wy)
+	if not recto or recto < LEJOS_SIN or not (tierraGrande(pc, px, py) and tierraGrande(pc, to.wx, to.wy)) then return end
+	local ok, cambia = pcall(f, pc, px, py, to.wx, to.wy, recto * POR_SIN, "sinCamino")
+	if ok and cambia == true then S.otraVez = true end
 end
 
 -- 1.5.8 (integración, pedido del planificador): mientras la flecha va derecho buscando (o sin camino),
@@ -876,7 +942,7 @@ local function caminoNuevo(leg, pc, px, py, tz, ahora)
 	local to = leg.to
 	local bu = S.busca
 	local ca = S.camino
-	local puede = not S.sinBuscar and not P.EnCombate()
+	local puede = not S.sinBuscar
 	if not bu then
 		if not puede then return end
 		local r = pedirNuevo(pc, px, py, to, tz)
@@ -924,7 +990,10 @@ local function caminoNuevo(leg, pc, px, py, tz, ahora)
 		if e == "listo" and fuente == "senderos" then anotarCaminata(leg, ca, pc, px, py, dx, dy) end
 	elseif e == "fallo" then
 		-- (un camino que ya iba bien se sigue aunque rehacerlo desde ti falle)
-		if not (ca and ca.pts) then sinCamino(pc, px, py, r.motivo) end
+		if not (ca and ca.pts) then
+			sinCamino(pc, px, py, r.motivo)
+			anotarSinCamino(r, pc, px, py, to)
+		end
 	elseif ca == false then
 		-- (se volvió a buscar tras el fallo: «buscando» otra vez)
 		S.camino = nil

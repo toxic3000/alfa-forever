@@ -10,4 +10,3 @@
 ## Category: Alfa
 
 Pasos1.lua
-Pasos2.lua

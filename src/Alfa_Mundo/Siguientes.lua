@@ -43,15 +43,19 @@ function Sg.Lista()
 	local vivo = tonumber((llamar(G.PasoVivo)))
 	if not vivo then return out end
 	local total = tonumber(type(G.Total) == "function" and llamar(G.Total)) or (vivo + MIRAR)
-	local i = vivo + 1
-	while i <= total and i <= vivo + MIRAR and #out < CUANTOS do
+	-- 1.5.9: en una guía que te sigue, lo que viene de verdad (lo mismo que dice el rastreador)
+	local sig = type(G.Proximos) == "function" and llamar(G.Proximos, CUANTOS + 3) or nil
+	local i, s = vivo + 1, 1
+	if sig then i = sig[1] end
+	while i and i <= total and (sig or i <= vivo + MIRAR) and #out < CUANTOS do
 		local p = llamar(G.Vista, i)
 		local e = type(p) == "table" and p.estado
 		if e ~= "hecho" and e ~= "omitido" and e ~= "na" and type(p) == "table"
 			and tonumber(p.mapa) and tonumber(p.x) and tonumber(p.y) then
 			out[#out + 1] = { i = i, paso = p }
 		end
-		i = i + 1
+		s = s + 1
+		if sig then i = sig[s] else i = i + 1 end
 	end
 	return out
 end

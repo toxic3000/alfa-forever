@@ -533,7 +533,7 @@ local function bloqueClan(ui, padre)
 		K.Escribir(self.Oficiales, #nombres > 0 and format(L["Oficiales: %s"], table.concat(nombres, ", ")) or "")
 		local rechaza = N.Ajuste and N.Ajuste("qol.declineGuildInvites") and true or false
 		K.Escribir(self.Aviso, rechaza
-			and L["Tienes activado «Rechazar invitaciones a hermandad» en Ajustes > Comodidades > Social: apágalo para que te llegue la invitación."] or "")
+			and L["Tienes activado «Rechazar invitaciones a hermandad» en Ajustes > Ayudas automáticas > Social: apágalo para que te llegue la invitación."] or "")
 		for _, x in ipairs({ self.Linea2, self.UnirseT, self.Unirse, self.Estado, self.Oficiales, self.Aviso }) do x:SetShown(self.alfaUnirse) end
 		self.Apagar:SetShown(self.alfaUnirse and rechaza or false)
 		if not self.alfaUnirse then for _, bt in ipairs(self.escribir) do bt:Hide() end end

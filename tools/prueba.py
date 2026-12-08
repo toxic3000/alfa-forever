@@ -466,7 +466,8 @@ def main() -> int:
     # 1.4.8 (R71/R72): claves de ajustes, del reloj y migraciones (tools/claves.py) y
     # eventos y funciones del juego que existen en referencia/ (tools/juego.py).
     # Lo que ya estaba (sus .json) no falla; uno nuevo sí.
-    for herramienta, etiqueta in (("claves", "CLAVES"), ("juego", "JUEGO")):
+    for herramienta, etiqueta in (("claves", "CLAVES"), ("juego", "JUEGO"),
+                                  ("ajustes_vivos", "AJUSTES VIVOS"), ("mensajes", "MENSAJES")):
         try:
             mod = __import__(herramienta)
             nuevas_h, viejas_h = mod.nuevas()

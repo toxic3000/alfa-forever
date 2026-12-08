@@ -162,8 +162,18 @@ function IsModifiedClick() return false end
 function GetCVar() return "0" end
 function GetCVarBool() return false end
 function SetCVar() end
-function PlaySound() end
-function PlaySoundFile() end
+-- 1.5.9: el juego tiene dos timbres y no avisa si te equivocas. PlaySound toca
+-- un SOUNDKIT (números chicos) y PlaySoundFile un archivo (su ruta o su FileDataID,
+-- que pasa del medio millón). Pedido al que no es, no suena nada. Lo que se pide
+-- queda en SONIDOS ({ id, canal, suena }): así una prueba oye si algo quedó mudo.
+SONIDOS = {}
+function SONIDO_PEDIDO(id, canal, suena)
+  if #SONIDOS < 2000 then SONIDOS[#SONIDOS + 1] = { id = id, canal = canal, suena = suena and true or false } end
+  if suena then return true, #SONIDOS end
+  return nil
+end
+function PlaySound(id, canal) return SONIDO_PEDIDO(id, canal, type(id) == "number" and id > 0 and id < 500000) end
+function PlaySoundFile(id, canal) return SONIDO_PEDIDO(id, canal, type(id) == "string" or (type(id) == "number" and id >= 500000)) end
 function GetBindingKey() return nil end
 function GetCurrentKeyBoardFocus() return nil end
 function debugstack() return "" end

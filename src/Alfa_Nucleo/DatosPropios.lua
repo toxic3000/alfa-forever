@@ -119,18 +119,51 @@ local crudo = {}   -- tipo -> { bloque, ... } (cada línea que vale empieza con 
 -- últimos TOPE_REGISTROS se sujetan en un anillo: 1.5.0 (basura) antes cada vuelta
 -- de la basura vaciaba la caché y el mapa de Alfa volvía a leer las mismas misiones y
 -- PNJ de su zona cada vez (~4 MB por zona).
+-- 1.5.9 (memoria): por PESO, no solo por cuenta. Con 3 000 registros de lo que fuera (los lugares de una
+-- criatura común, 141 KB; las fuentes de un objeto, 345) sujetaba 11 MB en cuanto usabas la Enciclopedia: en
+-- las sesiones de Toxic, el Núcleo de 12 a 24-35 MB. Ahora, a lo más TOPE_PESO (el más viejo se va con la
+-- basura y se rearma al pedirlo, como antes el 3 001); uno de más de TOPE_UNO no se sujeta.
 local TOPE_REGISTROS = 3000
+local TOPE_PESO, TOPE_UNO = 2 * 1024 * 1024, 256 * 1024 -- bytes, a ojo
+-- Lo que pesa un registro, a ojo. Una lista larga (los lugares de una criatura) pesa lo de su primero por
+-- cuántos son: recorrerla entera costaría casi lo mismo que armarla.
+local function pesoDe(v)
+	local n, p = #v, 56
+	if n > 4 then
+		local x = v[1]
+		local t = type(x)
+		return p + n * (16 + (t == "table" and pesoDe(x) or t == "string" and 25 + #x or 0))
+	end
+	for _, x in next, v do
+		p = p + 48
+		local t = type(x)
+		if t == "string" then p = p + 25 + #x elseif t == "table" then p = p + pesoDe(x) end
+	end
+	return p
+end
+local sujeto = { n = 0, peso = 0 } -- (cuántos sujeta y cuánto pesan)
 local function nuevaCache()
-	local anillo, i = {}, 0
+	local anillo, pesos, viejo, ultimo = {}, {}, 1, 0
+	local s = { n = 0, peso = 0 }
+	sujeto = s
 	return setmetatable({}, { __mode = "v", __newindex = function(t, k, v)
 		rawset(t, k, v)
-		if v ~= nil then
-			i = i % TOPE_REGISTROS + 1
-			anillo[i] = v
+		if type(v) ~= "table" then return end
+		local p = pesoDe(v)
+		if p > TOPE_UNO then return end
+		ultimo = ultimo + 1
+		anillo[ultimo], pesos[ultimo] = v, p
+		s.peso, s.n = s.peso + p, s.n + 1
+		while s.peso > TOPE_PESO or s.n > TOPE_REGISTROS do
+			s.peso, s.n = s.peso - pesos[viejo], s.n - 1
+			anillo[viejo], pesos[viejo] = nil, nil
+			viejo = viejo + 1
 		end
 	end })
 end
 local cache = nuevaCache()
+-- (para el banco) -> registros sujetos, KB a ojo, su tope en KB
+function AD.CacheRegistros() return sujeto.n, sujeto.peso / 1024, TOPE_PESO / 1024 end
 local lineas = {}  -- tipo -> { [id] = posición | false } (con tope: TOPE_LINEAS)
 local nLineas = {} -- tipo -> cuántas hay en lineas[tipo]
 local anillos = {} -- tipo -> { i = la última puesta, [1..TOPE_LINEAS] = id }
@@ -160,7 +193,7 @@ AD.ESQUEMA = 5
 AD.TIPOS = { "misiones", "pnj", "objetos_mundo", "objetos", "botin", "encuentros", "pnj_info", "objetos_info", "vende",
 	"pnj_fiesta", "obj_fiesta", "mazmorras", "pesca", "pools", "obj_info", "historia", "poi", "alreves", "roles",
 	"planos", "encuentros_juego", "bestias", "habilidades_mascota", "armas", "bolsas", "especialidades", "rep_muerte",
-	"mision_fiesta" }
+	"mision_fiesta", "caza" } -- 1.5.9: «caza», los lugares de «Hacer oro»
 local function faltan()
 	local out = {}
 	for _, t in ipairs(AD.TIPOS) do if not crudo[t] then out[#out + 1] = t end end
@@ -1707,6 +1740,11 @@ end
 --     Sin saber dónde estás: comprarlo (el primer comerciante de tu lado con lugar) y si no, lo de más %.
 --     desde = { c, wx, wy } (de fábrica, tú); op = { lado, viaje } como AD.MasCercano. La forma de antes
 --     ({ tipo, id, pct }) sigue igual para quien solo mira eso (Comercio, Pesca, Rutas).
+--     1.5.9: primero lo de tu nivel (AD.Alto) y fuera de la tierra del otro bando (AD.TierraAjena); de eso,
+--     lo que menos tarda. Si no hay, lo de menos nivel, con alto = su nivel. op.nivel = false: sin la regla.
+--     op.pesca = true: si solo hay de lo alto y tú lo puedes pescar, { tipo = "pesca", id = área | -banco, pct, lugar }.
+--   AD.Alto(npc, nivel) -> nivel, élite | nil     una criatura más de AD.ARRIBA niveles arriba de ti, o de élite
+--   AD.TierraAjena(uiMapID | área) -> "A" | "H" | nil   el otro bando, si esa zona es suya (AD.BandoZona)
 ---------------------------------------------------------------------------
 AD.RODEO = 1.25           -- lo que se camina por cada yarda en recta (como N.Viaje)
 AD.A_PIE = 7              -- yardas por segundo a pie
@@ -1715,6 +1753,8 @@ AD.CANDIDATOS = 4         -- cuántos de los más cercanos en recta se miden por
 AD.POR_INTENTO = 20       -- segundos por enemigo o por cofre (pelear o abrir y saquear; como la Enciclopedia)
 AD.COMPRAR = 5            -- segundos en el comerciante
 AD.POR_LANCE = 15         -- segundos por lance de caña (lanzar, esperar y sacar)
+AD.ARRIBA = 2             -- niveles arriba de ti que siguen siendo «de tu nivel» (1.5.9)
+AD.PACIENCIA = 3600       -- segundos: lo que tarda más que esto en caer no es una opción de tu nivel
 
 local function miLugar()
 	local C = N.Cliente
@@ -1736,6 +1776,33 @@ local function ladoDe(ref)
 	local ok, i = pcall(AD.Info, ref)
 	return ok and type(i) == "table" and i.lado or nil
 end
+-- 1.5.9: la regla de nivel, una sola para todo Alfa.
+local ELITE = { [1] = true, [2] = true, [3] = true } -- élite, raro de élite y jefe
+local ELITE_FACIL = 10 -- una de élite así de abajo de ti ya no es peligro
+local function miNivel()
+	local f = rawget(_G, "UnitLevel")
+	local ok, v = pcall(f, "player")
+	v = ok and N.LeerNumero(v) or nil
+	return v and v > 0 and v or nil
+end
+function AD.Alto(npc, nivel)
+	nivel = tonumber(nivel) or miNivel()
+	npc = tonumber(npc)
+	if not (nivel and npc and npc > 0) then return nil end
+	local ok, i = pcall(AD.Info, npc)
+	if not (ok and type(i) == "table" and (i.nivelMin or 0) > 0) then return nil end
+	local elite = ELITE[i.rango or 0] or false
+	if i.nivelMin > nivel + AD.ARRIBA or (elite and i.nivelMin > nivel - ELITE_FACIL) then return i.nivelMin, elite end
+	return nil
+end
+function AD.TierraAjena(zona)
+	local b = zona and AD.BandoZona and AD.BandoZona(zona)
+	local yo = b and miLado()
+	return yo and b ~= yo and b or nil
+end
+-- (afuera: lo de adentro de una mazmorra solo si no hay en otra parte)
+local function puntoAfuera(p) return p.c == 0 or p.c == 1 or p.zona ~= nil end
+local function puntoMio(p) return puntoAfuera(p) and not AD.TierraAjena(p.zona) end
 -- 1.5.5 (NAV11): yardas en línea recta -> segundos, con la cuenta única de N.Viaje (V.Segundos:
 -- × su rodeo, a tu paso de verdad); sin N.Viaje, × AD.RODEO / AD.A_PIE como antes.
 -- (V.Segundos es lineal: los segundos por yarda se preguntan una vez por cuadro, no por cada PNJ)
@@ -1780,7 +1847,9 @@ function AD.MasCercano(refs, op)
 			if not (l and l ~= lado) then
 				local mejor, dm
 				for _, p in ipairs(AD.Mundo(ref)) do
-					if desde and p.c == desde.c then
+					if op.punto and not op.punto(p, ref) then
+						-- (1.5.9: ese lugar no, p. ej. tierra del otro bando)
+					elseif desde and p.c == desde.c then
 						local d = sqrt((p.wx - desde.wx) ^ 2 + (p.wy - desde.wy) ^ 2)
 						if not dm or d < dm then mejor, dm = p, d end
 					elseif not mejor then
@@ -1922,6 +1991,9 @@ function AD.MejorFuente(item, desde, op)
 	local lado = op.lado
 	if lado == nil then lado = miLado() end
 	local yo = type(desde) == "table" and desde or miLugar()
+	local nivel = op.nivel
+	if nivel == nil then nivel = miNivel() end
+	local function alto(npc) return nivel and AD.Alto(npc, nivel) or nil end
 	-- Sin saber dónde estás: comprarlo es seguro (el primero de tu lado con lugar); si no, lo de más %.
 	if not yo then
 		for _, npc in ipairs(f.vende) do
@@ -1930,10 +2002,13 @@ function AD.MejorFuente(item, desde, op)
 		end
 		local mejor
 		for _, p in ipairs(f.pnj) do
-			if not mejor or (p.pct or 0) > mejor.pct then mejor = { tipo = "pnj", id = p.id, pct = p.pct or 0 } end
+			local a = alto(p.id)
+			if not mejor or (a or 0) < (mejor.alto or 0) or ((a or 0) == (mejor.alto or 0) and (p.pct or 0) > mejor.pct) then
+				mejor = { tipo = "pnj", id = p.id, pct = p.pct or 0, alto = a }
+			end
 		end
 		for _, o in ipairs(f.obj) do
-			if not mejor or (o.pct or 0) > mejor.pct then mejor = { tipo = "objeto", id = o.id, pct = o.pct or 0 } end
+			if not mejor or mejor.alto or (o.pct or 0) > mejor.pct then mejor = { tipo = "objeto", id = o.id, pct = o.pct or 0 } end
 		end
 		if not mejor and f.vende[1] then mejor = { tipo = "vende", id = f.vende[1], pct = 100 } end
 		return mejor
@@ -1954,28 +2029,70 @@ function AD.MejorFuente(item, desde, op)
 	end
 	local m = #vende > 0 and AD.MasCercano(vende, { desde = desdeOp, viaje = op.viaje, lado = false, espera = esperaDe_ }) or nil
 	local tope = m and m.total or math.huge
-	local caen = {}
+	-- 1.5.9: bien = de tu nivel y en un rato razonable; resto = lo alto, lo que casi no cae y lo que
+	-- solo está en tierra del otro bando (si de lo tuyo no hay nada).
+	local bien, resto = {}, {}
 	for _, p in ipairs(f.pnj) do
 		local l = ladoDe(p.id)
 		local e = esperaDe(p.pct)
 		if not info[p.id] and not (lado and l and l == lado) and (p.pct or 0) > 0 and e < tope then
-			caen[#caen + 1] = p.id
-			info[p.id] = { tipo = "pnj", id = p.id, pct = p.pct, espera = e }
+			local a = alto(p.id)
+			local t = (a or (nivel and e > AD.PACIENCIA)) and resto or bien
+			t[#t + 1] = p.id
+			info[p.id] = { tipo = "pnj", id = p.id, pct = p.pct, espera = e, alto = a }
 		end
 	end
 	for _, o in ipairs(f.obj) do
 		local e = esperaDe(o.pct)
 		if (o.pct or 0) > 0 and not info[-o.id] and e < tope then
-			caen[#caen + 1] = -o.id
+			local t = nivel and e > AD.PACIENCIA and resto or bien
+			t[#t + 1] = -o.id
 			info[-o.id] = { tipo = "objeto", id = o.id, pct = o.pct, espera = e }
 		end
 	end
-	local mc = #caen > 0 and AD.MasCercano(caen, { desde = desdeOp, viaje = op.viaje, lado = false, espera = esperaDe_ }) or nil
+	local function cerca(refs, punto)
+		return #refs > 0 and AD.MasCercano(refs, { desde = desdeOp, viaje = op.viaje, lado = false, espera = esperaDe_, punto = punto }) or nil
+	end
+	local mc = cerca(bien, nivel and puntoMio or nil)
+	-- Nada de tu nivel: si tú lo puedes pescar, eso; si no, lo que casi no cae o está del otro lado, y
+	-- de lo alto, lo de menos nivel.
+	if not (mc or m) and op.pesca and type(AD.DondePescar) == "function" then
+		local ok, aguas = pcall(AD.DondePescar, item, { desde = desdeOp })
+		for _, w in ipairs(ok and type(aguas) == "table" and aguas or {}) do
+			local lg = w.puedes and w.lugar
+			if lg and lg.map and lg.x and not AD.TierraAjena(lg.map) then
+				return { tipo = "pesca", id = w.area or (w.banco and -w.banco), pct = w.pct, lugar = lg, yardas = w.yardas, segundos = w.segundos, total = w.segundos }
+			end
+		end
+	end
+	if not (mc or m) then
+		for _, ref in ipairs(bien) do resto[#resto + 1] = ref end
+		sort(resto, function(a, b)
+			local x, y = info[a], info[b]
+			local nx, ny = x.alto or 0, y.alto or 0
+			if nx ~= ny then return nx < ny end
+			if x.espera ~= y.espera then return x.espera < y.espera end
+			return a < b
+		end)
+		-- (los del nivel más bajo que tengan lugar: casi no cae > alto un poco > muy alto)
+		local i = 1
+		while not mc and i <= #resto do
+			local grupo, n = {}, info[resto[i]].alto or 0
+			while i <= #resto and (info[resto[i]].alto or 0) <= n + 1 do
+				grupo[#grupo + 1] = resto[i]
+				i = i + 1
+			end
+			mc = cerca(grupo, nivel and puntoAfuera or nil)
+			-- algo de tu nivel que casi nunca cae no le gana a una criatura que sí lo suelta
+			if mc and n == 0 and info[mc.ref].espera > AD.PACIENCIA * 4 and i <= #resto then mc = nil end
+		end
+		if not mc then mc = cerca(resto) end
+	end
 	if mc and (not m or (mc.total or math.huge) < (m.total or math.huge)) then m = mc end
 	if not m then return nil end
 	local x = info[m.ref]
 	return { tipo = x.tipo, id = x.id, pct = x.pct, lugar = { map = m.map, x = m.x, y = m.y, c = m.c, wx = m.wx, wy = m.wy },
-		yardas = m.yardas, segundos = m.segundos, espera = m.espera, total = m.total, medido = m.medido }
+		yardas = m.yardas, segundos = m.segundos, espera = m.espera, total = m.total, medido = m.medido, alto = x.alto }
 end
 
 ---------------------------------------------------------------------------
@@ -2937,6 +3054,22 @@ function AD.DesollablesPorConfirmar()
 	if AD.Listo() then derivados.porConfirmar = t end
 	return t
 end
+
+---------------------------------------------------------------------------
+-- 1.5.9: de qué bando es una zona (la tierra de la Alianza o de la Horda; las demás son de los dos).
+--   AD.BandoZona(uiMapID | área) -> "A" | "H" | nil     Sin cargar el paquete: son 17 zonas fijas
+-- (area_template.team de VMaNGOS: 2 Alianza, 4 Horda), cada una con su mapa y su área.
+---------------------------------------------------------------------------
+local BANDO_ZONA = {}
+for _, z in ipairs({
+	{ "A", 1426, 1 }, { "A", 1429, 12 }, { "A", 1432, 38 }, { "A", 1436, 40 }, { "A", 1438, 141 }, { "A", 1439, 148 }, -- Dun Morogh, Elwynn, Loch Modan, Páramos de Poniente, Teldrassil, Costa Oscura
+	{ "A", 1453, 1519 }, { "A", 1455, 1537 }, { "A", 1457, 1657 }, -- Ventormenta, Forjaz, Darnassus
+	{ "H", 1411, 14 }, { "H", 1412, 215 }, { "H", 1413, 17 }, { "H", 1420, 85 }, { "H", 1421, 130 }, -- Durotar, Mulgore, Los Baldíos, Tirisfal, Argénteos
+	{ "H", 1454, 1637 }, { "H", 1456, 1638 }, { "H", 1458, 1497 }, -- Orgrimmar, Cima del Trueno, Entrañas
+}) do
+	BANDO_ZONA[z[2]], BANDO_ZONA[z[3]] = z[1], z[1]
+end
+function AD.BandoZona(zona) return BANDO_ZONA[tonumber(zona) or 0] end
 
 ---------------------------------------------------------------------------
 -- 1.5.0 (C8): lo que viste tú. Cuántas veces abriste el botín de ese PNJ u

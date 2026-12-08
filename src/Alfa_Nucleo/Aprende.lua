@@ -2034,6 +2034,8 @@ oir("QUEST_PROGRESS", function() Ap.AlProgreso() end)
 oir("QUEST_COMPLETE", function() Ap.AlCompletar() end)
 oir("QUEST_TURNED_IN", function(_, q, x, o) Ap.AlEntregar(nil, q, x, o) end)
 oir("LOOT_OPENED", function() Ap.AlBotin() end)
+-- 1.5.9: con «Botín rápido» (de fábrica), al abrirse la ventana ya no queda nada que leer: se lee antes.
+oir("LOOT_READY", function() Ap.AlBotin() end)
 oir("UI_ERROR_MESSAGE", function(_, tipo, mensaje) Ap.AlError(nil, tipo, mensaje) end) -- 1.5.5
 -- 1.5.3: tu hechizo de Desuello (solo los del jugador: N.DeUnidad).
 if N.DeUnidad then

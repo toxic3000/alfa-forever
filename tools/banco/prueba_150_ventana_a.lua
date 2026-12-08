@@ -429,7 +429,7 @@ PASO("O14: con la ventana de Alfa abierta y cerrada, cuánto se deja para despu�
   if N.Ventana and N.Ventana.Abrir and N.Ventana.Marco then
     -- La ventana pintada con el cambio a la vista y con el cambio cerrada: igual.
     pcall(N.Ventana.Abrir, "inicio")
-    TIEMPO_CORTO(0.3)
+    TIEMPO(4) -- (1.5.9: que Inicio acabe de mirar qué puedes hacer; si no, «Buscando…» cambia entre una foto y la otra)
     N.PonerAjuste("ui.skin", "fogata")
     local f = N.Ventana.Marco()
     REVISA(f and f:IsShown(), "la ventana no abrió")

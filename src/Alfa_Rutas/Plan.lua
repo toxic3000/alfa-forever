@@ -887,7 +887,7 @@ local function compilar(ruta, plan, ceder)
 	end
 	if #pasos == 0 then return nil end
 	local ultimo = pasos[#pasos]
-	ultimo.goals[#ultimo.goals + 1] = { t = "note", text = L["Fin de tu ruta: arma la siguiente en la página Ruta de Alfa."] }
+	ultimo.goals[#ultimo.goals + 1] = { t = "note", text = L["Fin de tu ruta: arma la siguiente en Misiones, en la ventana de Alfa."] }
 	return { pasos = pasos, avisos = avisos, mapa = primerMapa }
 end
 

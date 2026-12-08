@@ -9,7 +9,7 @@
 -- ahí sola al llegarle el turno.
 --
 -- Metas (tipo y sus datos):
---   objeto  item, kind, cantidad      hecha cuando tus bolsas lo tienen (Compat.GetItemCount)
+--   objeto  item, kind, cantidad      hecha cuando lo tienes (tus bolsas y, 1.5.9, tu banco)
 --           (1.4.3: paso = "juntar" | "fundir" | "fabricar" | "comprar" | "traer" | "conseguir",
 --           veces, oficio, receta, como: un paso de «Un plan para conseguir…», Conseguir.lua)
 --           (1.5.5, PL18: equivale = { [item] = n }, base = { [item] = n }: lo ya fundido o
@@ -425,7 +425,10 @@ local function nombreOficio(linea)
 		return type(n) == "string" and n ~= "" and n or L["Equitación"]
 	end
 	local n = M.Oficios and llamar(M.Oficios.Nombre, linea)
-	return type(n) == "string" and n ~= "" and n ~= "?" and n or tostring(linea)
+	if type(n) == "string" and n ~= "" and n ~= "?" then return n end
+	-- (1.5.9: el nombre de Alfa antes que el puro número)
+	local Of = M.OficiosGuia
+	return Of and Of.Tiene(linea) and Of.Nombre(linea) or tostring(linea)
 end
 Pl.NombreOficio = nombreOficio
 
@@ -442,9 +445,11 @@ local function nivel()
 	return M.num(n, 1)
 end
 
+-- -> en tus bolsas, en tu banco
 local function cuantos(item)
 	local C = Cp()
-	return M.num(C and llamar(C.CuantosObjetos, item, false), 0)
+	local n = M.num(C and llamar(C.CuantosObjetos, item, false), 0)
+	return n, max(0, M.num(C and llamar(C.CuantosObjetos, item, true), n) - n)
 end
 
 function Pl.NombreObjeto(m)
@@ -530,6 +535,7 @@ local function destino(m)
 	end
 	return m.mapa, m.x, m.y, m.f, m.nombre
 end
+Pl.Destino = destino
 
 local function distancia(mapa, x, y, f)
 	local C = Cp()
@@ -541,18 +547,21 @@ local function distancia(mapa, x, y, f)
 end
 
 -- 1.5.5 (PL18): cuántos llevas de una meta de objeto: los de tus bolsas y lo que ya fundiste
--- o hiciste con ellos (m.equivale, menos lo que ya tenías: m.base). -> total, de lo hecho
+-- o hiciste con ellos (m.equivale, menos lo que ya tenías: m.base). -> total, de lo hecho, del banco
+-- 1.5.9: lo del banco también es tuyo y ya no se vuelve a pedir (menos en «sacar del banco», claro).
 function Pl.Cuantos(m)
-	local n = cuantos(m.item)
+	local n, banco = cuantos(m.item)
+	if m.paso == "traer" then banco = 0 end
 	local hecho = 0
 	if type(m.equivale) == "table" then
 		for y, f in pairs(m.equivale) do
-			local extra = cuantos(y) - (type(m.base) == "table" and tonumber(m.base[y]) or 0)
+			local b, g = cuantos(y)
+			local extra = b + g - (type(m.base) == "table" and tonumber(m.base[y]) or 0)
 			if extra > 0 then hecho = hecho + extra * f end
 		end
 	end
 	hecho = floor(hecho + 1e-6)
-	return n + hecho, hecho
+	return n + banco + hecho, hecho, banco
 end
 
 -- Lo que falta de una meta de objeto (con lo ya fundido o hecho). -> n
@@ -562,29 +571,58 @@ function Pl.Falta(m)
 	return max(0, (m.cantidad or 1) - n)
 end
 
+-- 1.5.9: con tu ritmo de verdad (lo que llevas ganado desde que entraste; antes de un cuarto de hora no
+-- se promete nada). -> segundos | nil
+function Pl.TiempoOro(cobre)
+	local Co = rawget(_G, "AlfaComercio")
+	local d = type(Co) == "table" and llamar(Co.OroPorHora)
+	if type(d) ~= "table" or (tonumber(d.segundos) or 0) < 900 or (tonumber(d.porHora) or 0) < 100 then return nil end
+	return cobre / d.porHora * 3600
+end
+function Pl.TiempoNivel()
+	local X = N.Experiencia
+	local r = type(X) == "table" and llamar(X.Ritmo)
+	local xp, tope = UnitXP and N.LeerNumero(UnitXP("player")), UnitXPMax and N.LeerNumero(UnitXPMax("player"))
+	if type(r) ~= "number" or r <= 0 or not xp or not tope or tope <= xp then return nil end
+	return (tope - xp) / r * 3600
+end
+
 -- -> hecha, actual, total, texto del avance
 function Pl.Estado(m)
 	local t = m.tipo
 	if t == "objeto" then
-		local n, hecho = Pl.Cuantos(m)
+		local n, hecho, banco = Pl.Cuantos(m)
 		local txt = format(L["%d de %d en tus bolsas"], min(n, m.cantidad), m.cantidad)
-		if hecho > 0 then txt = format(L["%d de %d, contando lo que ya hiciste con ellos"], min(n, m.cantidad), m.cantidad) end
-		-- 1.4.3: juntar dice dónde, desde la zona en que estás (cambia sola).
-		if n < m.cantidad and m.paso == "juntar" and m.como == "recoleccion" and M.Conseguir then
-			local d = M.Conseguir.DondeCorto(m.item)
+		if hecho > 0 then txt = format(L["%d de %d, contando lo que ya hiciste con ellos"], min(n, m.cantidad), m.cantidad)
+		elseif banco > 0 then txt = format(L["%d de %d, contando los %d de tu banco"], min(n, m.cantidad), m.cantidad, min(banco, m.cantidad)) end
+		-- 1.4.3: dice dónde, desde la zona en que estás. 1.5.9: todas las metas de objeto, con lo que tardas en llegar.
+		if n < m.cantidad and M.Conseguir then
+			local d = M.Conseguir.DondeMeta(m)
 			if d then txt = txt .. " · " .. d end
 		end
 		return n >= m.cantidad, min(n, m.cantidad), m.cantidad, txt
 	elseif t == "oro" then
 		local d = dinero()
-		return d >= m.cobre, min(d, m.cobre), m.cobre, format(L["Tienes %s de %s"], N.Dinero(min(d, m.cobre), true), N.Dinero(m.cobre, true))
+		local txt = format(L["Tienes %s de %s"], N.Dinero(min(d, m.cobre), true), N.Dinero(m.cobre, true))
+		local seg = d < m.cobre and Pl.TiempoOro(m.cobre - d)
+		if seg then txt = txt .. " · " .. format(L["≈ %s a tu ritmo"], N.Duracion(seg, true)) end
+		return d >= m.cobre, min(d, m.cobre), m.cobre, txt
 	elseif t == "prof" then
 		local r = rango(m.linea)
 		if m.nivel <= 1 then return r > 0, r > 0 and 1 or 0, 1, r > 0 and L["Ya la sabes"] or L["Aún no la aprendes"] end
-		return r >= m.nivel, min(r, m.nivel), m.nivel, r > 0 and format(L["Vas en %d de %d"], r, m.nivel) or L["Aún no la aprendes"]
+		local txt = r > 0 and format(L["Vas en %d de %d"], r, m.nivel) or L["Aún no la aprendes"]
+		-- 1.5.9: tu rango ya no sube más sin aprender el siguiente.
+		local Of = M.OficiosGuia
+		local _, tope
+		if Of then _, tope = Of.Habilidad(m.linea) end
+		if r > 0 and r < m.nivel and tope and r >= tope then txt = txt .. " · " .. L["primero aprende el siguiente rango"] end
+		return r >= m.nivel, min(r, m.nivel), m.nivel, txt
 	elseif t == "nivel" then
 		local n = nivel()
-		return n >= m.nivel, min(n, m.nivel), m.nivel, format(L["Eres nivel %d"], n)
+		local txt = format(L["Eres nivel %d"], n)
+		local seg = n < m.nivel and Pl.TiempoNivel()
+		if seg then txt = txt .. " · " .. format(L["≈ %s para el %d"], N.Duracion(seg, true), n + 1) end
+		return n >= m.nivel, min(n, m.nivel), m.nivel, txt
 	elseif t == "rep" then
 		return Pl.EstadoRep(m)
 	elseif t == "mision" then
@@ -603,8 +641,11 @@ function Pl.Estado(m)
 		if d and C and C.EnVuelo and llamar(C.EnVuelo) then
 			return false, 0, 1, L["En vuelo: cuenta al aterrizar"]
 		end
+		if d and d <= Pl.RadioLlegar(m, d) then return true, 1, 1, L["Ya llegaste"] end
+		-- 1.5.9: lejos, la zona y lo que tardas («Tanaris, a 21 min»); de cerca, las yardas.
+		local lejos = (not d or d > 800) and M.Conseguir and M.Conseguir.DondeMeta(m)
+		if lejos then return false, 0, 1, lejos end
 		if d then
-			if d <= Pl.RadioLlegar(m, d) then return true, 1, 1, L["Ya llegaste"] end
 			local txt = type(N.Viaje.Distancia) == "function" and llamar(N.Viaje.Distancia, d) or format("%d yd", floor(d + 0.5))
 			return false, 0, 1, format(L["A %s"], txt)
 		end
@@ -700,49 +741,6 @@ local function flechaA(mapa, x, y, nombre, f, auto)
 	return true
 end
 
--- La guía hacia un objeto (de dónde sale, con los datos de Alfa: Guias.GuiarObjeto).
-local function guiarObjeto(m)
-	if InCombatLockdown and InCombatLockdown() then
-		M.TrasPelea(Pl.Titulo(m), "guiarObjeto", function() guiarObjeto(m) end, "hago")
-		return
-	end
-	-- 1.3.9 (oficios): lo que se recolecta, a la mejor zona con su ruta (Recolección).
-	local AR = rawget(_G, "AlfaRecoleccion")
-	if (m.kind or "item") == "item" and type(AR) == "table" and type(AR.Llevar) == "function" then
-		local okR, si = pcall(AR.Llevar, m.item)
-		if okR and si then
-			M.Empezar()
-			return
-		end
-	end
-	local ok, gid, motivo
-	if (m.kind or "item") == "item" then
-		ok, gid, motivo = pcall(M.Guias.GuiarObjeto, m.item, m.cantidad)
-	else
-		ok, gid, motivo = true, nil, "noguide"
-	end
-	if ok and gid then
-		M.Empezar()
-		M.Aviso(Pl.Titulo(m), L["Guía abierta en una pestaña nueva: sigue la flecha."], { icono = "ic-guia" })
-		return
-	end
-	-- 1.3.7: sin lugar para otra guía, el aviso trae «Ver lo que sigues» (EnCurso.lua).
-	if ok and motivo == "tabs" and M.EnCurso then
-		M.EnCurso.AvisoLleno()
-		return
-	end
-	local textos = {
-		tabs = L["Ya tienes seis guías abiertas: cierra una y vuelve a intentar."],
-		nosource = L["No se conoce de dónde sale."], noguide = L["No hay un camino que Alfa pueda guiar para esto."],
-		pesca = L["Esto se pesca y aún no alcanzas sus aguas: la Enciclopedia te dice dónde y con cuánta Pesca."],
-		datos = L["Ahora no puedo armar la guía. Prueba en un momento; si sigue, cuéntanos con /alfa reportar."],
-		disabled = L["El buscador de Alfa está apagado (Ajustes > Descubrimiento): enciéndelo y te armo la guía."],
-	}
-	local texto = ok and textos[motivo] or L["No pude armar la guía. Prueba otra vez en un momento; si sigue, cuéntanos con /alfa reportar."]
-	M.Aviso(Pl.Titulo(m), texto, { icono = "ic-aviso", tono = "aviso",
-		accion = AlfaEnciclopedia and AlfaEnciclopedia.Abrir and { texto = L["Ver en la Enciclopedia"], alClic = function() AlfaEnciclopedia.Abrir("item", m.item) end } or nil })
-end
-
 -- El lugar de una meta de servicio (lo busca la primera vez).
 local function resolverServicio(m)
 	local Ce = M.Cerca
@@ -767,7 +765,7 @@ end
 
 -- Llévame: lo que acerca a la meta. -> true si hizo algo. auto: la flecha
 -- que va sola al llegarle el turno (no cierra ventanas ni muestra nada).
-function Pl.Ir(m, auto)
+function Pl.Ir(m, auto, boton)
 	local t = m.tipo
 	if t == "lugar" then
 		if m.modo == "servicio" then
@@ -788,13 +786,24 @@ function Pl.Ir(m, auto)
 		return flechaA(m.mapa, m.x, m.y, m.nombre or Pl.Titulo(m), m.f, auto)
 	elseif t == "objeto" then
 		-- 1.4.3: un paso de «Un plan para conseguir…» va a lo suyo (la zona, la forja...).
-		if m.paso and M.Conseguir then return M.Conseguir.Ir(m) end
-		guiarObjeto(m)
-		return true
+		-- 1.5.9: y un objeto suelto, al primer paso de lo que hace falta (Conseguir.lua).
+		return M.Conseguir.Ir(m, boton)
 	elseif t == "prof" then
-		if M.Cerca and m.linea ~= RIDING then return M.Cerca.Ir("trainer", m.linea) end
-		asistente("profesiones")
-		return true
+		-- 1.5.9: si ya la sabes, su guía te dice qué hacer y dónde (antes, siempre al entrenador más cercano,
+		-- aunque estuviera en la capital); si no, a quien te la enseña.
+		if m.linea == RIDING then
+			local e = Pl.Equitacion()
+			if e then return flechaA(e.mapa, e.x, e.y, L["Tu entrenador de equitación"], nil, auto) end
+			asistente("profesiones")
+			return true
+		end
+		local Of = M.OficiosGuia
+		if Of and Of.Tiene(m.linea) and Of.Habilidad(m.linea) then
+			if not Of.Abrir(m.linea) then return false end
+			if not auto then M.Empezar() end
+			return true
+		end
+		return M.Cerca and M.Cerca.Ir("trainer", m.linea) or false
 	elseif t == "mision" then
 		local C = Cp()
 		local en = C and llamar(C.EnMision, m.quest)
@@ -806,6 +815,8 @@ function Pl.Ir(m, auto)
 		end
 		return true
 	elseif t == "oro" then
+		-- 1.5.9: las formas de hacer ese oro, desde donde estás (antes, el asistente de rutas).
+		if M.VistaConseguir then return M.VistaConseguir.AbrirOro(m.cobre) end
 		asistente("oro")
 		return true
 	elseif t == "nivel" then
@@ -825,7 +836,10 @@ function Pl.TextoIr(m)
 		if m.paso and M.Conseguir then return M.Conseguir.TextoIr(m.paso, m.como, m.oficio) end
 		return L["Guíame"]
 	end
-	if t == "prof" then return m.linea ~= RIDING and M.Cerca and L["A su entrenador"] or L["Cómo subirla"] end
+	if t == "prof" then
+		local Of = M.OficiosGuia
+		return m.linea ~= RIDING and Of and Of.Tiene(m.linea) and Of.Habilidad(m.linea) and L["Cómo subirla"] or L["A su entrenador"]
+	end
 	if t == "mision" then return L["Llévame"] end
 	if t == "oro" then return L["Cómo hacer oro"] end
 	if t == "nivel" then return L["Cómo subir"] end
@@ -871,7 +885,7 @@ function Pl.Revisar(desdeReloj)
 		-- Cambió la meta de ahora.
 		if not m then
 			M.Aviso(format(L["¡Terminaste %s!"], pl.nombre), L["Cumpliste todas sus metas. Elige otro plan o arma uno nuevo."],
-				{ lobo = "aullando", accion = { texto = L["Mis planes"], alClic = function() N.Abrir(M.ID) end } })
+				{ lobo = "aullando", accion = { texto = L["Mis planes"], alClic = function() N.Abrir("planes") end } })
 		elseif antes then
 			local n, total = Pl.Avance(pl)
 			M.Aviso(format(L["Meta cumplida (%d de %d)"], n, total), format(L["Sigue: %s"], Pl.Titulo(m)), { icono = Pl.ICONO[m.tipo] or "ic-exito" })
@@ -940,10 +954,11 @@ function Pl.Tarjeta()
 	if not m then
 		d.fin = true
 		d.titulo = total > 0 and L["¡Plan terminado!"] or L["Tu plan no tiene metas"]
-		d.texto = total > 0 and L["Cumpliste todas sus metas."] or L["Agrégale una en Mis planes."]
+		d.texto = total > 0 and L["Cumpliste todas sus metas."] or L["Agrégale una en Planes."]
 		d.icono = "ic-exito"
 		return d
 	end
+	if M.Conseguir then M.Conseguir.PensarMeta(m) end -- (1.5.9: dónde toca, en un momento libre)
 	local _, actual, tope, txt = Pl.Estado(m)
 	d.meta, d.indice = m, i
 	d.titulo, d.texto, d.icono = Pl.Titulo(m), txt, Pl.ICONO[m.tipo] or "ic-huella"
@@ -986,53 +1001,127 @@ local function equitacion()
 	return e, costo
 end
 
+Pl.Equitacion = equitacion
+
 local CANA = 6256 -- Caña de pescar
 local PESCA, COCINA = 356, 185
+-- La misión que enseña el rango de Artesano (de 225 en adelante; de los datos de Alfa, OficiosGuia.MisionRango).
+local ARTESANO = { [COCINA] = 6610, [PESCA] = 6607, [129] = { Alliance = 6624, Horde = 6622 } }
+
+-- Lo que lleva subir un oficio hasta `hasta`, desde donde vas. -> metas
+function Pl.MetasOficio(linea, hasta)
+	local Of = M.OficiosGuia
+	local r, tope
+	if Of then r, tope = Of.Habilidad(linea) end
+	local out = {}
+	if not r then
+		out[1] = { tipo = "prof", linea = linea, nivel = 1 }
+		if linea == PESCA then out[2] = { tipo = "objeto", item = CANA, cantidad = 1, nombre = L["Caña de pescar"] } end
+	end
+	-- (de 225 en adelante el rango lo da una misión, desde el nivel 35)
+	local q = hasta > 225 and r and tope <= 225 and ARTESANO[linea] or nil
+	if type(q) == "table" then q = q[N.Leer(UnitFactionGroup and UnitFactionGroup("player")) or ""] end
+	if q and r >= 200 and nivel() >= 35 then out[#out + 1] = { tipo = "mision", quest = q, verbo = "turnin" } end
+	if hasta > 1 then out[#out + 1] = { tipo = "prof", linea = linea, nivel = hasta } end
+	return out
+end
+
+-- 1.5.9: de donde vas a donde te deja subir tu rango (o, si ya llegaste, hasta el siguiente). -> tienes, hasta | nil
+local function siguiente(linea)
+	local Of = M.OficiosGuia
+	if not Of then return nil end
+	local r, tope = Of.Habilidad(linea)
+	if not r then return 0, 75 end
+	if r < tope then return r, tope end
+	if tope >= 300 then return nil end
+	return r, tope + 75
+end
+
+Pl.Siguiente = siguiente
+
+local function tramo(linea, r, hasta) return format(L["%s de %d a %d"], nombreOficio(linea), r, hasta) end
 
 local PLANTILLAS = {
 	{ clave = "mazmorra", icono = "ic-mazmorra", nombre = L["Preparar la mazmorra"],
-		texto = L["Tu nivel, reparar, comida y bebida, y la entrada de la mazmorra para ti."],
+		texto = L["Reparar, comida y bebida, tu grupo y su entrada."],
 		metas = function()
 			local AM = AlfaMazmorras
 			local reco = AM and AM.Recomendada and llamar(AM.Recomendada)
 			local e = reco and reco.key and M.BD.EntradaMazmorra(reco.key)
 			if not (e and e.map and e.x and e.y) then return nil end
-			local d = { name = reco.nombre }
+			local nombre = reco.nombre or "?"
 			local out = {}
 			if reco.min and reco.min > nivel() then out[#out + 1] = { tipo = "nivel", nivel = reco.min } end
 			out[#out + 1] = { tipo = "lugar", modo = "servicio", servicio = "repair", nombre = L["Reparar tu equipo"] }
 			out[#out + 1] = { tipo = "lugar", modo = "servicio", servicio = "food", nombre = L["Comprar comida y bebida"] }
 			out[#out + 1] = { tipo = "nota", texto = L["Arma tu grupo de 5 (buscador de grupos o tu manada)."] }
-			out[#out + 1] = { tipo = "lugar", modo = "punto", mapa = e.map, x = e.x, y = e.y, f = e.f, nombre = format(L["La entrada de %s"], reco.nombre or d.name or "?"), mazmorra = reco.key }
-			return out, reco.nombre or d.name
+			out[#out + 1] = { tipo = "lugar", modo = "punto", mapa = e.map, x = e.x, y = e.y, f = e.f, nombre = format(L["La entrada de %s"], nombre), mazmorra = reco.key }
+			-- Cuál, de qué nivel, a cuánto te queda y si llevas misiones para ahí.
+			local p = { reco.min and reco.max and format(L["%s, nivel %d a %d"], nombre, reco.min, reco.max) or nombre }
+			local Mn = M.Maneras
+			local seg = Mn and Mn.Viaje(e)
+			if seg then p[1] = format(L["%s, %s"], p[1], Mn.Tiempo(seg)) end
+			p[1] = p[1] .. "."
+			local n = M.num(reco.esperan, 0)
+			if n > 0 then p[2] = M.Plural(n, L["Llevas %d misión para ahí."], L["Llevas %d misiones para ahí."]) end
+			return out, p[2] and (p[1] .. " " .. p[2]) or (p[1] .. " " .. L["Reparar, comida y bebida, tu grupo y su entrada."])
 		end },
 	{ clave = "montura", icono = "ic-lobo", nombre = L["Mi primera montura"],
 		texto = L["Nivel 40, el oro, tu entrenador de equitación y aprender a montar."],
 		metas = function()
 			if rango(RIDING) > 0 then return nil end
 			local e, costo = equitacion()
-			local out = { { tipo = "nivel", nivel = 40 }, { tipo = "oro", cobre = costo } }
+			-- (paladines y brujos: la suya es de clase y no cuesta oro)
+			local clase = UnitClass and select(2, UnitClass("player"))
+			if clase == "PALADIN" or clase == "WARLOCK" then costo = 0 e = nil end
+			local out = {}
+			local faltanN, faltaOro = max(0, 40 - nivel()), max(0, costo - dinero())
+			if faltaOro > 0 then out[#out + 1] = { tipo = "oro", cobre = costo } end
+			if faltanN > 0 then out[#out + 1] = { tipo = "nivel", nivel = 40 } end
+			if costo == 0 then out[#out + 1] = { tipo = "lugar", modo = "servicio", servicio = "class", nombre = L["Tu entrenador de clase"] } end
 			if e then out[#out + 1] = { tipo = "lugar", modo = "punto", mapa = e.mapa, x = e.x, y = e.y, nombre = L["Tu entrenador de equitación"] } end
 			out[#out + 1] = { tipo = "prof", linea = RIDING, nivel = 1 }
-			return out
+			-- Lo que te falta, y en cuánto a tu ritmo.
+			local niveles = faltanN > 0 and M.Plural(faltanN, L["%d nivel"], L["%d niveles"])
+			local oro = faltaOro > 0 and N.DineroTexto(faltaOro, true)
+			local t = (niveles and oro and format(L["Te faltan %s y %s."], niveles, oro)) or (niveles and format(L["El oro ya lo tienes: te faltan %s."], niveles))
+				or (oro and format(L["Ya tienes el nivel: te faltan %s."], oro)) or L["¡Ya puedes! Alfa te lleva a aprender a montar."]
+			local seg = faltaOro > 0 and Pl.TiempoOro(faltaOro)
+			if seg then t = t .. " " .. format(L["El oro, en ≈ %s a tu ritmo."], N.Duracion(seg, true)) end
+			return out, t
 		end },
-	{ clave = "oroMontura", icono = "ic-oro", nombre = L["Oro para la montura"],
-		texto = L["Vende lo que no usas y junta lo que cuesta aprender a montar."],
+	{ clave = "oficios", icono = "ic-oficios", nombre = L["Subir mis profesiones"],
+		texto = L["Cada una hasta donde te deja tu rango, con su guía."],
 		metas = function()
-			if rango(RIDING) > 0 then return nil end
-			local _, costo = equitacion()
-			return { { tipo = "lugar", modo = "servicio", servicio = "vendor", nombre = L["Vender lo que no usas"] }, { tipo = "oro", cobre = costo } }
+			local Of = M.OficiosGuia
+			if not Of then return nil end
+			local out, txt = {}, {}
+			for _, o in ipairs(Of.Mios()) do
+				local linea = o.linea
+				if linea ~= PESCA and linea ~= COCINA then
+					local r, hasta = siguiente(linea)
+					if r then
+						for _, m in ipairs(Pl.MetasOficio(linea, hasta)) do out[#out + 1] = m end
+						txt[#txt + 1] = tramo(linea, r, hasta)
+					end
+				end
+			end
+			if #out == 0 then return nil end
+			return out, format(L["%s, cada una con su guía."], table.concat(txt, ", "))
 		end },
 	{ clave = "cocinaPesca", icono = "ic-pesca", nombre = L["Subir cocina y pesca juntas"],
-		texto = L["Aprende las dos, consigue una caña y cocina lo que pescas hasta 75."],
+		texto = L["Cocinas lo que pescas: suben las dos a la vez."],
 		metas = function()
-			return {
-				{ tipo = "prof", linea = PESCA, nivel = 1 },
-				{ tipo = "prof", linea = COCINA, nivel = 1 },
-				{ tipo = "objeto", item = CANA, cantidad = 1, nombre = L["Caña de pescar"] },
-				{ tipo = "prof", linea = PESCA, nivel = 75 },
-				{ tipo = "prof", linea = COCINA, nivel = 75 },
-			}
+			local out, txt = {}, {}
+			for _, linea in ipairs({ PESCA, COCINA }) do
+				local r, hasta = siguiente(linea)
+				if r then
+					for _, m in ipairs(Pl.MetasOficio(linea, hasta)) do out[#out + 1] = m end
+					txt[#txt + 1] = tramo(linea, r, hasta)
+				end
+			end
+			if #out == 0 then return nil end
+			return out, format(L["%s. Cocinas lo que pescas."], table.concat(txt, ", "))
 		end },
 }
 
@@ -1040,14 +1129,28 @@ local PLANTILLAS = {
 function Pl.Plantillas()
 	local out = {}
 	for _, p in ipairs(PLANTILLAS) do
-		local ok, metas, sub = pcall(p.metas)
+		-- (1.5.9: cada una dice lo tuyo: cuánto te falta, dónde y en cuánto)
+		local ok, metas, texto = N.Intentar("rutas.plantilla." .. p.clave, p.metas)
 		if ok and type(metas) == "table" and #metas > 0 then
-			local texto = p.texto
-			if sub then texto = format(L["%s: %s"], sub, texto) end
-			out[#out + 1] = { clave = p.clave, nombre = p.nombre, texto = texto, icono = p.icono, metas = metas }
+			out[#out + 1] = { clave = p.clave, nombre = p.nombre, texto = texto or p.texto, icono = p.icono, metas = metas }
 		end
 	end
 	return out
+end
+
+-- ¿Ya la tienes como plan, igual y sin terminar? (entonces no se ofrece otra vez)
+function Pl.YaLaTienes(p)
+	for _, pl in ipairs(Pl.Lista()) do
+		if pl.plantilla == p.clave and #pl.metas == #p.metas and Pl.Actual(pl, true) then
+			local igual = true
+			for i, x in ipairs(p.metas) do
+				local m = Pl.NuevaMeta(x)
+				if not m or Pl.Titulo(m) ~= Pl.Titulo(pl.metas[i]) then igual = false break end
+			end
+			if igual then return true end
+		end
+	end
+	return false
 end
 
 -- Una plantilla como plan nuevo (para seguirla o editarla). -> plan
@@ -1156,22 +1259,26 @@ local function cazaRep(AD, faccion, rangoAhora, falta)
 	if not (ok and type(lista) == "table") then return nil end
 	local fac = Cp() and llamar(Cp().Faccion)
 	local mio = fac == "Alliance" and "A" or (fac == "Horde" and "H") or nil
-	local npcs, por = {}, {}
+	local npcs, altos, por = {}, {}, {}
 	for _, x in ipairs(lista) do
 		-- (tope: el rango 0 Odiado ... 7 Exaltado hasta el que da; tu rango es 1 ... 8: da mientras rango - 1 < tope)
 		local tope = tonumber(type(x) == "table" and x.tope) or 7
 		if type(x) == "table" and tonumber(x.npc) and (tonumber(x.valor) or 0) > 0 and rangoAhora - 1 < tope
-			and not (x.bando and mio and x.bando ~= mio) and #npcs < 12 then
-			npcs[#npcs + 1] = x.npc
+			and not (x.bando and mio and x.bando ~= mio) then
+			-- 1.5.9: primero los de tu nivel (antes mandaba a un nivel 22 con enemigos de 40 y tantos)
+			local l = AD.Alto and llamar(AD.Alto, x.npc) and altos or npcs
+			if #l < 12 then l[#l + 1] = x.npc end
 			por[x.npc] = x
 		end
 	end
+	local muyAltos = #npcs == 0
+	if muyAltos then npcs = altos end
 	if #npcs == 0 then return nil end
 	local c
 	if type(AD.MasCercano) == "function" then c = select(2, pcall(AD.MasCercano, npcs, { viaje = false })) end
 	local npc = type(c) == "table" and c.ref or npcs[1]
 	local x = por[npc]
-	local caza = { npc = npc, valor = x.valor, n = math.ceil(falta / x.valor) }
+	local caza = { npc = npc, valor = x.valor, n = math.ceil(falta / x.valor), alto = muyAltos or nil }
 	if type(c) == "table" and c.map then
 		caza.mapa, caza.x, caza.y = c.map, c.x, c.y
 	elseif type(AD.Lugares) == "function" then
@@ -1371,9 +1478,8 @@ function Pl.IrRep(m, auto)
 	local AD = datosRep()
 	if AD and falta > 0 then
 		local caza = cazaRep(AD, m.faccion, r and r.rango or 4, falta)
-		if caza and caza.mapa then
-			return flechaA(caza.mapa, caza.x, caza.y, caza.nombre or Pl.Titulo(m), nil, auto)
-		end
+		local function aCazar() return flechaA(caza.mapa, caza.x, caza.y, caza.nombre or Pl.Titulo(m), nil, auto) end
+		if caza and caza.mapa and not caza.alto then return aCazar() end
 		local metas = Pl.PasosRep(m.faccion, m.rango)
 		for _, x in ipairs(metas) do
 			if x.tipo == "mision" and M.Recoger and M.Recoger.Desbloquear then
@@ -1381,6 +1487,7 @@ function Pl.IrRep(m, auto)
 				return true
 			end
 		end
+		if caza and caza.mapa then return aCazar() end
 	end
 	if not auto then
 		M.Aviso(Pl.Titulo(m), L["Todavía no sé dónde se sube esa reputación. Las misiones de su gente y lo que cazas en su tierra suelen darla."], { icono = "ic-manada" })

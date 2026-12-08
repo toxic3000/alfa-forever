@@ -2936,6 +2936,9 @@ def escribir_extra(dest, cab, extra, d=None):
         (str(v[0]), str(v[1] or ""), lista(v[2]), lista(v[3]), lista(v[4]))).rstrip(";")) + "\n]])\n"
     texto += 'D.Agregar("rep_muerte", [[\n' + _lineas(extra.get("rep_muerte", {}), lambda v: "|".join(lista(x) for x in v)) + "\n]])\n"
     texto += 'D.Agregar("mision_fiesta", [[\n' + _lineas(extra.get("mision_fiesta", {}), lista) + "\n]])\n"
+    # 1.5.9 caza: continente;x;y;zona (uiMapID);nivel mín;nivel máx;cobre por hora;lado (1 Alianza, 2 Horda);tipo;PNJ,PNJ
+    texto += 'D.Agregar("caza", [[\n' + _lineas(extra.get("caza", {}), lambda v: ";".join(
+        [str(x) if x or k < 3 else "" for k, x in enumerate(v[:9])] + [lista(v[9])])) + "\n]])\n"
     escribir(dest / "Contenido.lua", texto)
     # Alfa_Datos_Objetos
     o = PAQUETE_OBJETOS
@@ -3126,6 +3129,154 @@ def comparar(d, fr):
     return "\n".join(L)
 
 
+# ---------------------------------------------------------------------------
+# 1.5.9 («Hacer oro»): los mejores lugares de caza de cada zona
+# ---------------------------------------------------------------------------
+# Un lugar = un radio de 90 yardas con 8 enemigos o más que se pueden cazar solo: rango normal (ningún élite,
+# raro ni jefe cerca), enemigos de todos (nada de guardias ni pueblos), en tierra. Cuánto deja cada enemigo =
+# sus monedas (la media) + lo que suelta, a precio de COMERCIANTE (lo único seguro; nada de misión), con su
+# probabilidad. Por hora = enemigos por hora (uno cada 45 s: buscarlo, pelear, saquear y descansar; nunca más de
+# los que vuelven a salir) por lo que dejan. Solo números; el juego pone los nombres. Es un cálculo, no una promesa.
+CAZA_RADIO = 90.0      # yd
+CAZA_MIN = 8           # enemigos en el lugar
+CAZA_SEGUNDOS = 45.0   # por enemigo
+CAZA_PELIGRO = 110.0   # yd: un élite o la gente de un bando más cerca que esto
+CAZA_SEPARA = 150.0    # yd entre dos lugares de la misma zona
+CAZA_POR_TRAMO = 2     # lugares por zona y por tramo de 3 niveles
+CAZA_ANCHO = 6         # niveles entre el más bajo y el más alto del lugar
+
+
+def oro_por_muerte(r, filas_, ref, precio) -> float:
+    """Cobre esperado al matar uno: la media de sus monedas y lo que suelta a precio de comerciante."""
+    a = r.get("gold_min") or 0
+    total = (a + max(a, r.get("gold_max") or 0)) / 2
+
+    def deja(s):
+        n1, n2 = _cuantos(s)
+        return precio.get(s["item"], 0) * (n1 + n2) / 2
+
+    for f, ch in _probabilidades([x for x in filas_ if (x["chanceorquestchance"] or 0) >= 0]):
+        mc = f["mincountorref"] or 0
+        if mc < 0:
+            dentro_ = sum(sch / 100 * deja(s) for s, sch in _probabilidades(ref.get(-mc, ()))
+                          if (s["mincountorref"] or 0) >= 0 and (s["chanceorquestchance"] or 0) >= 0)
+            total += (ch or 100) / 100 * max(1, f.get("maxcount") or 1) * dentro_
+        else:
+            total += ch / 100 * deja(f)
+    return total
+
+
+def lugares_de_caza(c, ft, fr) -> tuple[dict, dict]:
+    """-> ({n: (continente, x, y, zona, nivel mín, nivel máx, cobre por hora, lado, tipo, [PNJ...])}, cuentas).
+    lado: 1 solo la Alianza (hay gente suya cerca), 2 solo la Horda, 0 los dos; tipo: el de la mayoría."""
+    ct, it = plantillas(c, "creature_template"), plantillas(c, "item_template")
+    precio = {i: (r.get("sell_price") or 0) for i, r in it.items() if r.get("class") != 12}
+    ref, bot = defaultdict(list), defaultdict(list)
+    for r in filas(c, "reference_loot_template"):
+        ref[r["entry"]].append(r)
+    for r in filas(c, "creature_loot_template"):
+        bot[r["entry"]].append(r)
+    aparte = {r["guid"] for r in filas(c, "game_event_creature")} | {r["guid"] for r in filas(c, "pool_creature")}
+    multi = defaultdict(list)
+    if "creature_spawn_entry" in {x[0] for x in c.execute("select name from sqlite_master")}:
+        for r in filas(c, "creature_spawn_entry"):
+            multi[r["guid"]].append(r["entry"])
+
+    def clase(r):
+        """«caza» (se puede cazar), «peligro» (élite hostil), 1 | 2 (gente de la Alianza | Horda), None."""
+        f = ft.get(r.get("faction") or 0)
+        if not f:
+            return None
+        lado = lado_de(f)
+        if lado:
+            return lado
+        nuestra, amiga, hostil = (int(f.get(k) or 0) for k in ("our_mask", "friendly_mask", "hostile_mask"))
+        if (nuestra | amiga) & 7 or (r.get("npc_flags") or 0) != 0 or (r.get("civilian") or 0):
+            return None
+        if hostil & 6 and hostil & 6 != 6 and not hostil & 1:
+            return None
+        if (r.get("rank") or 0) in (1, 2, 3):
+            return "peligro" if hostil & 7 else None
+        if (r.get("rank") or 0) != 0 or (r.get("type") or 0) not in (1, 2, 3, 4, 5, 6, 7, 9):
+            return None
+        # (un humanoide que no ataca a nadie es gente de alguna parte: se deja en paz)
+        if r.get("type") == 7 and not hostil & 1:
+            return None
+        if (r.get("inhabit_type") or 3) & 1 == 0 or (r.get("flags_extra") or 0) & 0x80 or (r.get("loot_id") or 0) <= 0:
+            return None
+        return "caza"
+
+    info = {e: clase(r) for e, r in ct.items()}
+    oro = {e: oro_por_muerte(r, bot.get(r.get("loot_id") or 0, ()), ref, precio) for e, r in ct.items() if info[e] == "caza"}
+    L = CAZA_RADIO
+    celdas = defaultdict(list)  # (mapa, celda, celda) -> [(x, y, z, entrada, clase, segundos para volver)]
+    for r in filas(c, "creature"):
+        if r["map"] not in CONTINENTES or r["guid"] in aparte:
+            continue
+        ids = [r.get(k) or 0 for k in ("id", "id2", "id3", "id4", "id5")]
+        e = next((i for i in ids if i > 0), 0) or next(iter(multi.get(r["guid"], ())), 0)
+        k = info.get(e)
+        if k is None:
+            continue
+        s1, s2 = r.get("spawntimesecsmin") or 300, r.get("spawntimesecsmax") or 300
+        celdas[(r["map"], int(r["position_x"] // L), int(r["position_y"] // L))].append(
+            (r["position_x"], r["position_y"], r["position_z"], e, k, max(60.0, (s1 + s2) / 2)))
+
+    def cerca(m, x, y, radio):
+        n = int(radio // L) + 1
+        cx, cy = int(x // L), int(y // L)
+        for i in range(cx - n, cx + n + 1):
+            for j in range(cy - n, cy + n + 1):
+                for p in celdas.get((m, i, j), ()):
+                    if (p[0] - x) ** 2 + (p[1] - y) ** 2 <= radio * radio:
+                        yield p
+
+    cand, cuentas = [], defaultdict(int)
+    for (m, _i, _j), ps in sorted(celdas.items()):
+        for p in sorted(ps):
+            if p[4] != "caza":
+                continue
+            x, y, z = p[0], p[1], p[2]
+            grupo = [q for q in cerca(m, x, y, CAZA_RADIO) if q[4] == "caza" and abs(q[2] - z) <= 35]
+            if len(grupo) < CAZA_MIN:
+                continue
+            nmin = min(ct[q[3]].get("level_min") or 0 for q in grupo)
+            nmax = max(ct[q[3]].get("level_max") or 0 for q in grupo)
+            if nmax - nmin > CAZA_ANCHO or nmin < 1:
+                cuentas["niveles muy distintos"] += 1
+                continue
+            alrededor = {q[4] for q in cerca(m, x, y, CAZA_PELIGRO) if abs(q[2] - z) <= 60}
+            if "peligro" in alrededor or (1 in alrededor and 2 in alrededor):
+                cuentas["con un élite o los dos bandos cerca"] += 1
+                continue
+            lado = 1 if 1 in alrededor else (2 if 2 in alrededor else 0)
+            vuelven = sum(3600 / q[5] for q in grupo)
+            porhora = min(3600 / CAZA_SEGUNDOS, vuelven) * sum(oro[q[3]] for q in grupo) / len(grupo)
+            cand.append((porhora, m, round(x), round(y), round(z), nmin, nmax, lado, grupo))
+    cand.sort(key=lambda t: (-t[0], t[1], t[2], t[3]))
+    por, salen = defaultdict(list), []
+    for porhora, m, x, y, z, nmin, nmax, lado, grupo in cand:
+        dm = a_mapa(fr, m, x, y, z)
+        zona = dm[0] if dm else 0
+        if not zona or zona in CAPITALES:
+            continue
+        tramo = (zona, (nmin + nmax) // 6)
+        if len(por[tramo]) >= CAZA_POR_TRAMO or any(
+                m == o[0] and math.hypot(x - o[1], y - o[2]) < CAZA_SEPARA for k, v in por.items() if k[0] == zona for o in v):
+            continue
+        por[tramo].append((m, x, y))
+        cuantos = defaultdict(int)
+        for q in grupo:
+            cuantos[q[3]] += 1
+        ids = sorted(cuantos, key=lambda e: (-cuantos[e], e))[:2]
+        tipo = ct[ids[0]].get("type") or 0
+        salen.append((m, x, y, zona, nmin, nmax, int(round(porhora, -2)), lado, tipo, ids))
+    salen.sort(key=lambda t: (t[3], t[4], t[5], -t[6], t[1]))
+    cuentas["lugares"] = len(salen)
+    cuentas["zonas"] = len({t[3] for t in salen})
+    return {n + 1: t for n, t in enumerate(salen)}, dict(cuentas)
+
+
 def main() -> int:
     if hasattr(sys.stdout, "reconfigure"):
         sys.stdout.reconfigure(encoding="utf-8", errors="replace")
@@ -3192,6 +3343,9 @@ def main() -> int:
     n_ent = sumar_entradas_aprendidas(extra, fr)  # 1.5.7 (H5)
     if n_ent:
         print("Entradas de mazmorras aprendidas en Forever:", n_ent)
+    if v:  # 1.5.9: los lugares de caza de "Hacer oro" (solo VMaNGOS trae las plantillas de facción)
+        extra["caza"], c_caza = lugares_de_caza(v, ft, fr)
+        print("Hacer oro (1.5.9):", ", ".join(f"{k} {n}" for k, n in sorted(c_caza.items())))
     SALIDA.mkdir(parents=True, exist_ok=True)
     (SALIDA / "alfa_datos.json").write_text(json.dumps(d, ensure_ascii=False, separators=(",", ":"), default=list), encoding="utf-8")
     historia = historia_forever()  # 1.5.6 (F2)

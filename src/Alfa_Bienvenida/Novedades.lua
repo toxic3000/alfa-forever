@@ -35,6 +35,15 @@ M.NOVEDADES = {
 -- prueba_156_ruido.lua) fallan si la versión de tools/alfa.json no trae la suya.
 ---------------------------------------------------------------------------
 M.NOTAS = {
+	{ version = "1.5.9", titulo = "Menos es más", puntos = {
+		{ "ic-hoy", "Alfa, más sencillo: siete nombres en el menú, y en Inicio marcas lo que quieres hacer (entregar lo listo, misiones cerca, hacer oro o mandados) y sale una sola ruta.", "inicio" },
+		{ "ic-misiones", "Tu guía va contigo: empieza por tu nivel y por donde estás, termina una zona antes de ir a otra y vuelve a tomar y entregar sus misiones sola (con Mayús lo haces tú).", "rutas" },
+		{ "ic-flecha", "La flecha te lleva por el camino sin estrellarte en las esquinas, no se pierde en plena pelea y dice mejor cuánto falta." },
+		{ "ic-ruta", "Planes, con datos precisos: de dónde sale de verdad cada cosa, cuánto tardas y quién te queda más cerca.", "planes" },
+		{ "ic-lobo", "El lobo te recibe cada vez que entras, con su aullido. Y Alfa habla menos: lo que no urge te espera sin saltar." },
+		{ "ic-alerta", "Primero lo de tu nivel: los materiales ya no te mandan con enemigos que no puedes, y si el lugar o el camino es peligroso, te avisa antes de salir.", "rutas" },
+		{ "ic-candado", "El candado de tus objetos se quita y se pone con Alt + clic derecho, y «Hacer lugar» vuelve a responder.", "bolsas" },
+	} },
 	{ version = "1.5.8", titulo = "La navegación, de raíz", puntos = {
 		{ "ic-flecha", "La flecha encuentra el camino en uno o dos segundos y ya no lo pierde al moverte: nada de vueltas por media Kalimdor tras un /reload o al bajar del barco." },
 		{ "ic-mapa", "La línea del mapa y la del minimapa dicen siempre lo mismo que la flecha, y la flecha ya no apunta hacia atrás: si te sales, te devuelve hacia adelante.", "mundo" },

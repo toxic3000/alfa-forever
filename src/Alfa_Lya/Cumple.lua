@@ -79,7 +79,7 @@ function Cu.Festejar(fecha)
 		local t = c.tuyo == 1 and format(L["¡Hoy cumplimos 1 año cazando juntos, %s! Gracias por dejarme ser tu loba. Auuuu."], nombre)
 			or format(L["¡Hoy cumplimos %d años cazando juntos, %s! Gracias por dejarme ser tu loba. Auuuu."], c.tuyo, nombre)
 		anuncio(L["¡Feliz cumpleaños!"], c.tuyo == 1 and L["1 año de aventuras"] or format(L["%d años de aventuras"], c.tuyo))
-		if Ce and Ce.Decir then Ce.Decir({ importante = true, aullar = true, salto = true, texto = t }) end
+		if Ce and Ce.Decir then Ce.Decir({ importante = true, tope = false, aullar = true, salto = true, texto = t }) end
 		hizo = true
 	end
 	if c.alfa and N.Datos(ID).cumpleAlfa ~= y then
@@ -87,7 +87,7 @@ function Cu.Festejar(fecha)
 		local t = c.alfa == 1 and L["¡Hoy Alfa cumple 1 año! La Jauría lo hizo con cariño para ti. ¿Lo festejamos con una salchicha?"]
 			or format(L["¡Hoy Alfa cumple %d años! La Jauría lo hizo con cariño para ti. ¿Lo festejamos con una salchicha?"], c.alfa)
 		if not hizo then anuncio(L["¡Feliz cumpleaños, Alfa!"], L["La Jauría está de fiesta"]) end
-		if Ce and Ce.Decir then Ce.Decir({ importante = true, aullar = not hizo, salto = true, texto = t }) end
+		if Ce and Ce.Decir then Ce.Decir({ importante = true, tope = false, aullar = not hizo, salto = true, texto = t }) end
 		hizo = true
 	end
 	return hizo

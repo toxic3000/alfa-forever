@@ -26,6 +26,8 @@ Montura.lua
 ParaTi.lua
 Inicio.lua
 Franja.lua
+# 1.5.9: la portada de Alfa (la página Inicio)
+Portada.lua
 # 1.5.7 (bolsas): tus armas (C2)
 Armas.lua
 Ficha.lua

@@ -148,7 +148,7 @@ function Mo.Consolar()
 		acciones[#acciones + 1] = { texto = L["Pedir ayuda a la manada"], fn = function() abrir(function() N.Abrir("manada") end) end }
 	end
 	-- Sentadita a tu lado: la pose más suave.
-	return Ce().DecirDe("consuelo", { importante = true, pose = "sentada", segundos = 14, lineas = 4,
+	return Ce().DecirDe("consuelo", { importante = true, tope = false, pose = "sentada", segundos = 14, lineas = 4,
 		acciones = #acciones > 0 and acciones or nil })
 end
 
@@ -165,7 +165,7 @@ function Mo.AlMorir()
 end
 
 function Mo.Festejar(nivel)
-	return Ce().DecirDe("racha", { importante = true, aullar = true, salto = true, segundos = 10 }, nivel)
+	return Ce().DecirDe("racha", { importante = true, tope = false, aullar = true, salto = true, segundos = 10 }, nivel)
 end
 
 -- -> true si es el segundo nivel en 30 minutos.

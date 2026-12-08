@@ -706,7 +706,7 @@ M.EN["Qué es cada marca"] = "What each mark means"
 M.EN["Flecha verde: es mejora para ti.\nCandado: Alfa nunca lo vende ni lo tira.\nBrillo: llegó hace poco.\n«!»: es de una misión (llena si la empieza).\nMoneda: chatarra, para vender.\nCon «Separar»: martillo para la subasta y moneda para el comerciante."] = "Green arrow: an upgrade for you.\nLock: Alfa never sells or destroys it.\nGlow: it arrived recently.\n«!»: it's for a quest (filled if it starts one).\nCoin: junk, to sell.\nWith «Sort out»: hammer for the auction house and coin for the vendor."
 
 -- 1.5.6 (equipo 7, limpieza): la venta única, un solo «Reponer», los globos con página, la pesca y los oficios de Rutas
-M.EN["Para vender desde aquí, prende el módulo Comodidades."] = "To sell from here, turn on the Conveniences module."
+M.EN["Para vender desde aquí, prende el módulo «Ayudas automáticas»."] = "To sell from here, turn on the “Automatic help” module."
 M.EN["Se puede al salir de combate."] = "You can do it after combat."
 
 -- 1.5.7 (bolsas): una sola voz con las bolsas llenas (P1), un solo «Ponte esto» (P3), la pista del candado (P6) y tu siguiente bolsa (C3)

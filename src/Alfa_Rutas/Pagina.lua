@@ -1,18 +1,12 @@
--- Alfa - Rutas: la página Ruta de la ventana de Alfa (toxic3000 / La Jauría).
+-- Alfa - Rutas: la página «Mis misiones» de la ventana de Alfa (toxic3000 / La Jauría).
 -- GPL-3.0.
 --
--- Un Tablero del Kit (docs/KIT.md), de arriba abajo:
---   1. lo que conviene ahora, en grande: entregar tus misiones listas (si
---      tienes varias), seguir tu guía o, sin guía, "¿Qué quieres hacer?";
---   2. las otras opciones en tarjetas: el asistente, cerrar tus misiones,
---      recoger las de cerca, la biblioteca de guías, buscar cerca (Cerca.lua)
---      y tu ruta;
---   3. tu plan de misiones (VistaMisiones.lua);
---   4. tus planes (VistaPlanes.lua: listas de metas propias y plantillas)
---      y tus rutas propias, en árbol (VistaArbol.lua);
---   5. los ajustes de la ruta: solo las misiones de tu ruta, aceptar y
---      entregar solas, evitar las de grupo y cuántos niveles arriba; y los
---      de buscar cerca (el botón del rastreador, la fila de Hoy, el aviso).
+-- 1.5.9 (menos es más): lo que llevas y qué ya puedes entregar, en un Tablero del Kit:
+--   1. «N misiones listas para entregar», con Entregar lo listo (AlfaRuta.Hacer; sin él, la vuelta de siempre);
+--      sin ninguna lista, «Misiones cerca»;
+--   2. Listas y Por terminar: un renglón por misión; un clic y la flecha te lleva;
+--   3. «Más para tus misiones», plegado (M.VerMas): las otras opciones en tarjetas, tu plan de misiones
+--      (VistaMisiones.lua), tus rutas propias (VistaArbol.lua) y los ajustes. (Tus planes: PaginaPlanes.lua.)
 
 -- 1.3.6: «Evitar misiones de grupo» explica qué es un élite (más fuerte, para ir en grupo).
 local ADDON, M = ...
@@ -20,7 +14,7 @@ local L, N = M.L, M.N
 local K = M.K
 local Cr = M.Cerrar
 
-local format, floor, ipairs = string.format, math.floor, ipairs
+local format, concat, ipairs, type, pcall = string.format, table.concat, ipairs, type, pcall
 
 local vista
 local function rehacer() if vista then N.RehacerPagina(vista) end end
@@ -34,55 +28,102 @@ local function guiaActual()
 	return g, done or 0, total or 0
 end
 
--- 1. La acción grande.
+-- El motor de «¿Qué quieres hacer?» (Hacer.lua), si está.
+local function hacer(nombre, ...)
+	local H = AlfaRuta and AlfaRuta.Hacer
+	local fn = type(H) == "table" and H[nombre]
+	if type(fn) ~= "function" then return nil end
+	local ok, a, b, c = pcall(fn, ...)
+	if ok then return a, b, c end
+	if geterrorhandler then geterrorhandler()(a) end
+	return nil
+end
+
+local function cerca()
+	if M.Circuito and N.Ajuste(M.ID .. ".circuito") ~= false then M.Circuito.Ahora() else M.Recoger.Ahora() end
+end
+
+local function entregar()
+	if AlfaRuta and type(AlfaRuta.Hacer) == "table" and type(AlfaRuta.Hacer.Entregar) == "function" then
+		local ok, porque = hacer("Entregar")
+		if not ok and type(porque) == "string" and porque ~= "" then N.Imprimir(porque) end
+		if ok then M.Empezar() end
+		return
+	end
+	M.EntregarListas()
+end
+
+-- 1. Entregar lo listo.
 local function accion()
-	local listas = Cr.ListasAhora()
-	local g, done, total = guiaActual()
-	if listas >= M.Vuelta.MIN and not M.Vuelta.Entregando() then
-		return { icono = "ic-misiones", tono = "exito", sobre = L["Lo que más conviene ahora"],
-			titulo = format(L["Tienes %d misiones listas para entregar"], listas),
-			texto = L["Alfa arma la ruta más corta para cobrarlas, junta por PNJ. La flecha usa vuelos y tu piedra de hogar cuando conviene, y te avisa si una entrega queda lejos."],
-			estado = { texto = format(L["%d listas"], listas), tono = "exito" },
-			accion = { texto = L["Entregarlas ahora"], icono = "ic-seguir", alClic = function() M.EntregarListas() end },
-			secundaria = { texto = L["Cerrar todas mis misiones"], alClic = function() Cr.Ahora() end } }
+	local n, zonas, min = hacer("Listas")
+	if type(n) ~= "number" then n, zonas, min = Cr.ListasAhora(), nil, nil end
+	if n > 0 then
+		local partes = {}
+		if zonas and zonas > 0 then partes[#partes + 1] = M.Plural(zonas, L["%d zona"], L["%d zonas"]) end
+		if min and min > 0 then partes[#partes + 1] = format(L["unos %s"], N.Duracion(min * 60, true)) end
+		local texto = #partes > 0 and (concat(partes, ", ") .. ". " .. L["Solo las listas, ninguna más."]) or L["Solo las listas, ninguna más."]
+		return { icono = "ic-exito", tono = "exito", elegida = true, alto = 60, titulo = M.Plural(n, L["%d misión lista para entregar"], L["%d misiones listas para entregar"]),
+			texto = texto, accion = { texto = L["Entregar lo listo"], icono = "ic-seguir", alClic = entregar } }
 	end
-	if g then
-		local nombre = g.titulo or g.id
-		-- 1.3.7: la guía terminada ya no dice «Faltan 0 pasos» (74): dice
-		-- «¡Terminaste!» y ofrece la que sigue, lo mismo que el rastreador y Hoy.
-		local Rs = M.Rastreador
-		local c = Rs and Rs.Cierre and Rs.Cierre()
-		if c and c.terminada then
-			return { lobo = "aullando", tono = "exito", sobre = L["Tu guía"], titulo = c.cerrar and L["¡Ruta de entregas cumplida!"] or L["¡Terminaste!"],
-				-- 1.3.9 (revisión): el plan de misiones cumplido, con las que te quedan.
-				texto = c.cerrar and M.Plural(c.quedan or 0, L["Te queda %d misión en tu registro: Alfa arma la ruta para cerrarla."],
-					L["Te quedan %d misiones en tu registro: Alfa arma la ruta para cerrarlas."])
-					or c.sig and format(L["%s quedó completa. Lo que sigue para tu nivel: %s."], nombre, c.sig.nombre or "?")
-					or format(L["%s quedó completa. Elige qué sigue y la manada va contigo."], nombre),
-				progreso = total > 0 and { actual = total, total = total, huellas = true, texto = L["Guía completa"] } or nil,
-				accion = { texto = Rs.TextoCierre(c), icono = "ic-ruta", alClic = function() Rs.SeguirCierre(c) end },
-				secundaria = { texto = L["¿Qué quieres hacer?"], alClic = function() M.Asistente.Abrir() end } }
-		end
-		local falta = total - done
-		local textoFalta = M.Plural(falta, L["Falta %d paso"], L["Faltan %d pasos"])
-		-- 1.3.7: cuánto falta en tiempo, como Hoy (122).
-		local min = M.Hora and M.Hora.Estimado and M.Hora.Estimado()
-		if min and falta > 0 then
-			if min >= 60 then min = floor(min / 5 + 0.5) * 5 end
-			textoFalta = textoFalta .. "  \194\183  " .. format(L["unos %s"], N.Duracion(min * 60, true))
-		end
-		return { icono = "ic-huella", tono = "acento", sobre = L["Tu guía"],
-			titulo = nombre,
-			texto = total > 0 and format(L["%d de %d pasos hechos. El rastreador te dice el siguiente y la flecha te lleva."], done, total)
-				or L["El rastreador te dice el siguiente paso y la flecha te lleva."],
-			-- Un solo número, los pasos (como el rastreador): sin un % aparte.
-			progreso = total > 0 and falta > 0 and { actual = done, total = total, huellas = true, texto = textoFalta } or nil,
-			accion = { texto = L["Mostrar mi guía"], icono = "ic-seguir", alClic = function() M.Empezar() end },
-			secundaria = { texto = L["¿Qué quieres hacer?"], alClic = function() M.Asistente.Abrir() end } }
+	return { icono = "ic-misiones", tono = "neutro", alto = 60, titulo = L["Ninguna misión lista para entregar"],
+		texto = L["Te llevo por las de tu nivel que hay cerca."],
+		accion = { texto = L["Misiones cerca"], icono = "ic-seguir", alClic = cerca } }
+end
+
+-- Tus misiones: { listas, faltan }, cada una { qid, titulo, texto, minutos, ir }.
+local function misMisiones()
+	local d = hacer("Misiones")
+	if type(d) == "table" and type(d.listas) == "table" and type(d.faltan) == "table" then return d.listas, d.faltan end
+	local Cp = N.Cliente
+	local listas, faltan = {}, {}
+	for _, q in ipairs(Cp and Cp.MisionesDelDiario and Cp.MisionesDelDiario() or {}) do
+		local t = Cp.ListaParaEntregar(q) and listas or faltan
+		t[#t + 1] = { qid = q, titulo = M.TituloMision(q), texto = t == listas and L["Lista para entregar"] or L["Por terminar"] }
 	end
-	return { lobo = "atento", tono = "acento", sobre = L["Empieza aquí"], titulo = L["¿Qué quieres hacer hoy?"],
-		texto = L["Subir de nivel, profesiones, hacer oro o mazmorras: dos clics y Alfa te lleva."],
-		accion = { texto = L["Elegir mi camino"], icono = "ic-seguir", alClic = function() M.Asistente.Abrir() end } }
+	return listas, faltan
+end
+
+local function renglones(lista, icono, tono)
+	local out = {}
+	for i, m in ipairs(lista) do
+		local qid, ir = m.qid, m.ir
+		out[i] = { variante = "compacta", icono = icono, tono = tono, titulo = m.titulo or "", texto = m.texto,
+			valor = m.minutos and N.Duracion(m.minutos * 60, true) or nil,
+			alClic = function()
+				if type(ir) == "function" then K.Llamar(ir) else AlfaRuta.LlevameMision(qid) end
+			end,
+			ayuda = L["Clic: la flecha te lleva."] }
+	end
+	return out
+end
+
+-- 1.5.9: tu mazmorra (estaba en Hoy; del área Mundo, AlfaMazmorras). Dentro de una va arriba, con su
+-- siguiente jefe y tus misiones de ahí; fuera, la que te toca va en «Más para tus misiones».
+local function mazmorra(dentroDe)
+	local Mz = rawget(_G, "AlfaMazmorras")
+	if type(Mz) ~= "table" or (InCombatLockdown and InCombatLockdown()) then return nil end
+	local dentro = type(Mz.Dentro) == "function" and N.Intentar("rutas.mazmorra", Mz.Dentro) or nil
+	if type(dentro) ~= "table" then dentro = nil end
+	if dentroDe then
+		if not dentro then return nil end
+		local partes = {}
+		if type(dentro.jefe) == "table" and dentro.jefe.nombre then
+			partes[#partes + 1] = format(L["Siguiente jefe: %s (%d de %d)"], dentro.jefe.nombre, dentro.jefe.n or ((dentro.jefe.vencidos or 0) + 1), dentro.jefe.total or 0)
+		elseif dentro.aprendiendo then
+			partes[#partes + 1] = (dentro.vencidos or 0) > 0 and format(L["Alfa aprende sus jefes: llevas %d"], dentro.vencidos)
+				or L["Alfa aprende sus jefes al pelear con ellos"]
+		end
+		if (dentro.faltan or 0) > 0 then partes[#partes + 1] = M.Plural(dentro.faltan, L["Te falta %d misión aquí"], L["Te faltan %d misiones aquí"]) end
+		return { variante = "compacta", icono = "ic-mazmorra", tono = "acento", titulo = dentro.nombre or L["Tu mazmorra"],
+			texto = #partes > 0 and concat(partes, ", ") or L["Ya venciste a todos sus jefes"],
+			alClic = type(dentro.abrir) == "function" and function() K.Llamar(dentro.abrir) end or nil }
+	end
+	local t = not dentro and type(Mz.Tarjeta) == "function" and N.Intentar("rutas.mazmorra", Mz.Tarjeta) or nil
+	if type(t) ~= "table" or not t.titulo then return nil end
+	local acc = type(t.accion) == "table" and t.accion or nil
+	return { icono = "ic-mazmorra", titulo = t.titulo, texto = t.texto, ayuda = acc and acc.texto or nil,
+		alClic = (acc and type(acc.alClic) == "function" and function() K.Llamar(acc.alClic) end)
+			or (type(t.abrir) == "function" and function() K.Llamar(t.abrir) end) or nil }
 end
 
 -- 2. Las otras opciones.
@@ -91,55 +132,31 @@ local function opciones()
 	local enLog = #(Cp and Cp.MisionesDelDiario and Cp.MisionesDelDiario() or {})
 	local listas = Cr.ListasAhora()
 	local out = {}
-	out[#out + 1] = { icono = "ic-lobo", titulo = L["¿Qué quieres hacer?"], texto = L["Subir de nivel, profesiones, oro o mazmorras."],
-		alClic = function() M.Asistente.Abrir() end }
-	-- 1.3.7: «Lo que sigues»: tus guías y tu plan en curso, para verlos y quitarlos.
-	local EC = M.EnCurso
-	if EC then
-		local abiertas, maxi, lleno = EC.Cuantas()
-		local Pl = M.Planes
-		local plan = Pl and Pl.Activo and Pl.Activo()
-		if abiertas > 0 or plan then
-			local texto
-			if lleno then
-				texto = format(L["Tienes %d de %d guías abiertas: quita las que ya no uses para abrir otra."], abiertas, maxi)
-			elseif plan and abiertas == 0 then
-				texto = L["Tu plan en curso: míralo o quítalo."]
-			elseif plan then
-				texto = format(L["%s y tu plan: síguelos o quítalos."], M.Plural(abiertas, L["%d guía"], L["%d guías"]))
-			elseif abiertas == 1 then
-				-- (1.5.6: en singular, no «1 guía: síguelas»)
-				texto = L["1 guía: síguela o quítala."]
-			else
-				texto = format(L["%s: síguelas o quítalas."], M.Plural(abiertas, L["%d guía"], L["%d guías"]))
-			end
-			out[#out + 1] = { icono = "ic-lista", tono = lleno and "aviso" or nil, titulo = L["Lo que sigues"], texto = texto,
-				alClic = function() EC.Abrir() end }
-		end
+	-- 1.5.9: con un paso en marcha, su camino en el mapa de Alfa, ya encuadrado (estaba en Hoy).
+	if guiaActual() then
+		out[#out + 1] = { icono = "ic-mapa", titulo = L["Ver el camino en el mapa"], texto = L["El mapa de Alfa, en el lugar de tu flecha"],
+			alClic = function() M.Rastreador.VerEnMapa() end }
 	end
+	out[#out + 1] = { icono = "ic-lobo", titulo = L["Elegir mi camino"], texto = L["Subir de nivel, profesiones, oro o mazmorras."],
+		alClic = function() M.Asistente.Abrir() end }
 	if enLog > 0 then
-		out[#out + 1] = { icono = "ic-misiones", tono = "exito", titulo = L["Cerrar mis misiones"],
+		out[#out + 1] = { icono = "ic-misiones", tono = "exito", titulo = L["Terminar mis misiones"],
 			texto = listas == 1 and format(L["%d en tu registro, 1 lista: termínalas y entrégalas en el orden más corto."], enLog)
 				or listas > 0 and format(L["%d en tu registro, %d listas: termínalas y entrégalas en el orden más corto."], enLog, listas)
 				or format(L["%d en tu registro: termínalas y entrégalas en el orden más corto."], enLog),
 			alClic = function() Cr.Ahora() end }
 	end
-	out[#out + 1] = { icono = "ic-misiones", titulo = L["Recoger misiones"], texto = L["Toma las mejores de cerca que ya puedes hacer."],
-		alClic = function() M.Recoger.Ahora() end }
-	out[#out + 1] = { icono = "ic-guia", titulo = L["Biblioteca de guías"], texto = L["La recomendada para ti y todas las demás."],
-		alClic = function() M.Biblioteca.Abrir() end }
-	if M.Cerca then
-		out[#out + 1] = { icono = "ic-cerca", titulo = L["Buscar cerca"], texto = L["El maestro de vuelo, la posada, reparar, el banco y más, con la flecha."],
-			alClic = function(tarjeta) M.Cerca.Menu(tarjeta) end }
-	end
-	-- 1.3.0: el circuito de la zona, «Llévame a…» y las grises que puedes soltar.
-	if M.Circuito and N.Ajuste(M.ID .. ".circuito") ~= false then
-		out[#out + 1] = { icono = "ic-ruta", titulo = L["Circuito de la zona"], texto = L["Todas las misiones de aquí en el mejor orden, con la flecha."],
-			alClic = function() M.Circuito.Ahora() end }
-	end
+	-- 1.5.9: una sola «Misiones cerca» (antes «Recoger misiones» y «Circuito de la zona», casi lo mismo).
+	out[#out + 1] = { icono = "ic-misiones", titulo = L["Misiones cerca"], texto = L["Todas las misiones de aquí en el mejor orden, con la flecha."], alClic = cerca }
 	if M.Viaje and N.Ajuste(M.ID .. ".llevame") ~= false then
 		out[#out + 1] = { icono = "ic-huella", titulo = L["Llévame a…"], texto = L["A cualquier lugar: vuelos, barcos, zepelines, portales y a pie."],
 			alClic = function() M.Viaje.Abrir() end }
+	end
+	out[#out + 1] = mazmorra(false)
+	-- 1.2.7: «Una hora de caza»: Alfa elige lo que más rinde cerca de ti (estaba en Hoy).
+	if M.Hora then
+		out[#out + 1] = { icono = "ic-reloj", titulo = L["Una hora de caza"], texto = L["Lo que más rinde cerca de ti"],
+			alClic = function() M.Hora.UnaHora() end }
 	end
 	local grises = M.Grises and M.Grises.Cuantas() or 0
 	if grises > 0 then
@@ -196,38 +213,73 @@ end
 
 -- Los de buscar cerca (Cerca.lua).
 local function ajustesCerca(padre)
-	local g = K.GrupoAjustes(padre, { titulo = L["Buscar cerca y tus planes"] })
-	g:Fila({ titulo = L["Botón «Buscar cerca» en el rastreador"],
+	local g = K.GrupoAjustes(padre, { titulo = L["Llévame a…"] })
+	g:Fila({ titulo = L["Botón «Llévame a…» en el rastreador"],
 		texto = L["La lupa de la cabecera del rastreador abre el menú. También: /alfa cerca o tu tecla."],
 		control = function(f) return K.Interruptor(f, { clave = M.ID .. ".cercaBoton" }) end })
-	g:Fila({ titulo = L["«Buscar cerca» en la página Hoy"],
-		texto = L["Una fila con vuelo, posada, reparar, banco, buzón y tu entrenador, a un clic."],
+	g:Fila({ titulo = L["«Llévame a…» en Inicio"],
+		texto = L["Los lugares de siempre, a un clic: vender, reparar, tu instructor, el banco…"],
 		control = function(f) return K.Interruptor(f, { clave = M.ID .. ".cercaHoy" }) end })
 	g:Fila({ titulo = L["Aviso al poner la flecha"],
 		texto = L["Un aviso corto con el lugar, su zona y el tiempo de camino."],
 		control = function(f) return K.Interruptor(f, { clave = M.ID .. ".cercaAviso" }) end })
-	g:Fila({ titulo = L["Mis planes: la flecha va sola al siguiente lugar"],
-		texto = L["Cuando la meta de ahora de tu plan es un lugar, la flecha lo toma sin que hagas clic."],
-		control = function(f) return K.Interruptor(f, { clave = M.ID .. ".planFlecha" }) end })
 	return g
+end
+
+-- 3. «Más para tus misiones»: plegado al entrar al juego; quien viene por sus rutas lo abre (M.VerPagina).
+local verMas = false
+function M.VerMas(si)
+	if si ~= nil then verMas = si and true or false rehacer() end
+	return verMas
+end
+function M.VerPagina()
+	verMas = true
+	N.Abrir(M.ID)
 end
 
 local function construir(view)
 	vista = view
-	local t = K.Tablero(view, { margen = N.MargenPagina(), accion = "estado", tituloOpciones = L["Otras opciones"], min = 200 })
-	local misiones = t:AgregarBloque(M.BloqueMisiones(t.Extra, rehacer))
-	local planes = t:AgregarBloque(M.BloquePlanes(t.Extra, rehacer), { espacio = K.ESP.xl })
-	local rutas = t:AgregarBloque(M.BloqueRutas(t.Extra, rehacer), { espacio = K.ESP.xl })
-	local grupo = t:AgregarBloque(ajustes(t.Extra), { espacio = K.ESP.xl })
-	local grupoCerca = M.Cerca and t:AgregarBloque(ajustesCerca(t.Extra), { espacio = K.ESP.l }) or nil
+	local t = K.Tablero(view, { margen = N.MargenPagina(), arriba = K.ESP.m })
+	local x = t.Extra
+	local barra = t:AgregarBloque(K.Barra(x))
+	local dentro = t:AgregarBloque(K.Rejilla(x, { min = 600, gap = 6, variante = "compacta" }), { espacio = K.ESP.s })
+	local secListas = t:AgregarBloque(K.Seccion(x, L["Listas"]), { espacio = K.ESP.m })
+	local listas = t:AgregarBloque(K.Rejilla(x, { min = 600, gap = 6, variante = "compacta" }), { espacio = K.ESP.s })
+	local secFaltan = t:AgregarBloque(K.Seccion(x, L["Por terminar"]), { espacio = K.ESP.m })
+	local faltan = t:AgregarBloque(K.Rejilla(x, { min = 600, gap = 6, variante = "compacta" }), { espacio = K.ESP.s })
+	local secMas = t:AgregarBloque(K.Seccion(x, L["Más para tus misiones"]), { espacio = K.ESP.l })
+	local otras = t:AgregarBloque(K.Rejilla(x, { min = 200 }), { espacio = K.ESP.m })
+	-- (lo plegado no se arma hasta que se pide)
+	local bloques
+	M.PaginaUI = { barra = barra, dentro = dentro, listas = listas, faltan = faltan, mas = secMas, otras = otras } -- (para el banco)
 	K.EnPagina(view, t, function()
-		t:SetAccion(accion())
-		t:SetOpciones(opciones(), L["Otras opciones"])
-		misiones:Llenar()
-		planes:Llenar()
-		rutas:Llenar()
-		grupo:Refrescar()
-		if grupoCerca then grupoCerca:Refrescar() end
+		barra:Set(accion())
+		local mz = mazmorra(true)
+		dentro:Llenar({ mz })
+		K.Mostrar(dentro, mz ~= nil)
+		local li, fa = misMisiones()
+		listas:Llenar(renglones(li, "ic-exito", "exito"))
+		faltan:Llenar(renglones(fa, "ic-misiones", "neutro"))
+		K.Mostrar(secListas, #li > 0)
+		K.Mostrar(listas, #li > 0)
+		K.Mostrar(secFaltan, #fa > 0)
+		K.Mostrar(faltan, #fa > 0)
+		secMas:Set(L["Más para tus misiones"], { enlace = { texto = verMas and L["Ocultar"] or L["Ver"], alClic = function() M.VerMas(not verMas) end } })
+		K.Mostrar(otras, verMas)
+		if verMas then
+			otras:Llenar(opciones())
+			if not bloques then
+				bloques = { t:AgregarBloque(M.BloqueMisiones(x, rehacer)), t:AgregarBloque(M.BloqueRutas(x, rehacer), { espacio = K.ESP.xl }),
+					t:AgregarBloque(ajustes(x), { espacio = K.ESP.xl }) }
+				if M.Cerca then bloques[#bloques + 1] = t:AgregarBloque(ajustesCerca(x), { espacio = K.ESP.l }) end
+			end
+		end
+		for _, b in ipairs(bloques or {}) do
+			K.Mostrar(b, verMas)
+			if verMas then
+				if b.Llenar then b:Llenar() else b:Refrescar() end
+			end
+		end
 	end)
 end
 
@@ -241,15 +293,14 @@ end
 N.Evento("QUEST_TURNED_IN", luego)
 N.Evento("QUEST_ACCEPTED", luego)
 N.Evento("QUEST_REMOVED", luego)
+M.AlDiario("pagina", luego) -- 1.5.9: una misión que queda lista pasa a «Listas» con la página abierta
 N.Evento("BAG_UPDATE_DELAYED", luego)
 N.Escuchar("ALFA_GUIA", luego)
 N.Escuchar("ALFA_GUIA_PASO", luego)
-N.Escuchar("ALFA_GUIA_PESTANAS", luego) -- 1.3.7: «Lo que sigues» cuenta tus guías abiertas
+N.Escuchar("ALFA_HACER", luego)
 M.Escuchar("NIVEL", luego)
 M.Escuchar("SEGUIR", luego)
 M.Escuchar("CERRAR", luego)
--- Las tarjetas de Mis planes muestran el avance: una meta cumplida se ve.
-M.Escuchar("PLAN_AVANCE", luego)
 
 -- ruta.soloRuta: el ajuste que lee Comodidades (y el primer arranque).
 N.Fabrica("ruta", { soloRuta = true })
@@ -270,14 +321,12 @@ local CONTROLES = {
 	{ kind = "toggle", key = M.ID .. ".seguimientoCompleto", label = L["Mostrar más en el seguimiento"],
 		help = L["De fábrica el seguimiento muestra solo lo que estás haciendo; encendido, muestra el paso completo con sus notas."],
 		search = "tracker, full step, notes" },
-	{ kind = "toggle", key = M.ID .. ".cercaBoton", label = L["Botón «Buscar cerca» en el rastreador"], needs = hayCerca,
+	{ kind = "toggle", key = M.ID .. ".cercaBoton", label = L["Botón «Llévame a…» en el rastreador"], needs = hayCerca,
 		help = L["La lupa de la cabecera del rastreador abre el menú. También: /alfa cerca o tu tecla."], search = "nearby, search nearby, tracker button" },
-	{ kind = "toggle", key = M.ID .. ".cercaHoy", label = L["«Buscar cerca» en la página Hoy"], needs = hayCerca,
-		help = L["Una fila con vuelo, posada, reparar, banco, buzón y tu entrenador, a un clic."], search = "nearby, today page" },
+	{ kind = "toggle", key = M.ID .. ".cercaHoy", label = L["«Llévame a…» en Inicio"], needs = hayCerca,
+		help = L["Los lugares de siempre, a un clic: vender, reparar, tu instructor, el banco…"], search = "nearby, today page" },
 	{ kind = "toggle", key = M.ID .. ".cercaAviso", label = L["Aviso al poner la flecha"], needs = hayCerca,
 		help = L["Un aviso corto con el lugar, su zona y el tiempo de camino."], search = "nearby, arrow toast" },
-	{ kind = "toggle", key = M.ID .. ".planFlecha", label = L["Mis planes: la flecha va sola al siguiente lugar"], needs = hayCerca,
-		help = L["Cuando la meta de ahora de tu plan es un lugar, la flecha lo toma sin que hagas clic."], search = "plans, arrow, goals" },
 }
 
 -- "Solo las misiones de mi ruta", en Ajustes > Misiones > Misiones (1.2.0).
@@ -295,7 +344,7 @@ end
 do
 	local ok, err = N.Pagina({ page = "questing", key = "questing", tab = "Quests",
 		section = L["En el camino"], controls = {
-			{ kind = "toggle", key = M.ID .. ".vueltaEntregar", label = L["Ofrecer «Vuelta a entregar»"],
+			{ kind = "toggle", key = M.ID .. ".vueltaEntregar", label = L["Ofrecer «Entregar lo listo»"],
 				help = L["Con 2 o más misiones listas, el rastreador ofrece llevarte a entregarlas por el camino más corto."],
 				search = "turn in route, hand in, ready quests" },
 			{ kind = "toggle", key = M.ID .. ".piedraHogar", label = L["Sugerir la piedra de hogar"],
@@ -357,7 +406,7 @@ end
 do
 	local ok, err = N.Pagina({ page = "questing", key = "questing", tab = "Quests",
 		section = L["Tus misiones y tus viajes"], controls = {
-			{ kind = "toggle", key = M.ID .. ".circuito", label = L["Circuito de la zona"],
+			{ kind = "toggle", key = M.ID .. ".circuito", label = L["Misiones cerca"],
 				help = L["Todas las misiones de tu zona (las que llevas y las que puedes tomar) en el mejor orden, como una guía."],
 				search = "zone route, optimal order, all quests, circuit" },
 			{ kind = "toggle", key = M.ID .. ".grises", label = L["Avisar de misiones grises"],
@@ -422,7 +471,7 @@ do
 				help = L["Al acercarte a entregar una misión de tu guía, el minimapa marca al PNJ con su nombre."],
 				search = "turn in npc, minimap, quest giver, entregar, minimapa" },
 			{ kind = "toggle", key = M.ID .. ".cerrarCiudad", label = L["Al final, a la ciudad: entrenar y vender"],
-				help = L["Al cerrar tu ruta de «Cerrar mis misiones», la flecha te lleva a tu entrenador y a quien repara."],
+				help = L["Al acabar tu ruta de «Terminar mis misiones», la flecha te lleva a tu entrenador y a quien repara."],
 				search = "trainer, vendor, repair, city, ciudad, entrenar, vender" },
 			{ kind = "toggle", key = M.ID .. ".comprarFalta", label = L["«Comprar lo que falta» en las guías de oficio"],
 				help = L["En el paso de tus materiales, un botón que pasa lo que te falta a tu lista de compras."],
@@ -446,13 +495,13 @@ N.Evento("PLAYER_LOGIN", function()
 			respuesta = L["Con el mapa de vuelos abierto, marco con una huella el destino más cerca de tu paso de ahora."] },
 		-- 1.3.0
 		{ id = "rutas.circuito", icono = "ic-ruta", pregunta = L["¿En qué orden hago las misiones de mi zona?"],
-			respuesta = L["Pídeme el «Circuito de la zona» (página Ruta o el menú del rastreador): junto las que llevas y las que puedes tomar aquí y te llevo por el camino más corto."] },
+			respuesta = L["Toca «Misiones cerca» (en Misiones o en el menú del rastreador): junto las que llevas y las que puedes tomar aquí y te llevo por el camino más corto."] },
 		{ id = "rutas.grises", icono = "ic-misiones", pregunta = L["¿Qué misiones grises puedo abandonar?"],
-			respuesta = L["Las que ya no te dan casi nada y no abren otra que valga la pena. En la página Ruta, «Misiones grises»: cada una con su «Abandonar»."] },
+			respuesta = L["Las que ya no te dan casi nada y no abren otra que valga la pena. En Misiones, «Misiones grises»: cada una con su «Abandonar»."] },
 		{ id = "rutas.cadena", icono = "ic-ruta", pregunta = L["¿Cómo veo toda la cadena de una misión?"],
 			respuesta = L["Clic derecho en la misión, en tu registro o en el rastreador: «Ver la cadena completa». Te digo cuáles hiciste y el premio del final."] },
 		{ id = "rutas.llevame", icono = "ic-huella", pregunta = L["¿Cómo llego a otro lugar?"],
-			respuesta = L["«Llévame a…» (página Ruta, tu tecla o /alfa llevame): eliges el lugar y te llevo con vuelos, barcos, zepelines y portales, tramo por tramo."] },
+			respuesta = L["«Llévame a…» (en Inicio, tu tecla o /alfa llevame): eliges el lugar y te llevo con vuelos, barcos, zepelines y portales, tramo por tramo."] },
 		{ id = "rutas.barcos", icono = "ic-reloj", pregunta = L["¿Cuándo sale el barco?"],
 			respuesta = L["Abre el mapa: cada muelle dice cuánto falta para que llegue su barco o zepelín."] },
 	}) do
@@ -462,8 +511,8 @@ N.Evento("PLAYER_LOGIN", function()
 end)
 
 N.Modulo({
-	id = M.ID, nombre = L["Ruta"], icono = "ic-ruta", orden = 12,
-	subtitulo = L["Qué hacer ahora, cerrar tus misiones y tus rutas propias."],
+	id = M.ID, nombre = L["Mis misiones"], icono = "ic-misiones", orden = 12,
+	subtitulo = L["Lo que llevas y qué ya puedes entregar."],
 	ajustes = { margen = 2, evitarGrupo = true },
 	controles = CONTROLES,
 	construir = construir,
@@ -495,3 +544,29 @@ do
 		} })
 	if not ok and geterrorhandler then geterrorhandler()(err) end
 end
+
+-- 1.5.9: lo de misiones y lugares, primero en el buscador de Alfa («entregar», «vender», «instructor»...).
+N.AlConectar(function()
+	local V = N.Ventana
+	if not (V and V.Accion) then return end
+	local function poner(clave, texto, icono, palabras, fn, si)
+		V.Accion({ clave = "rutas." .. clave, texto = texto, icono = icono, boton = L["Ir"], palabras = palabras, hacer = fn, si = si })
+	end
+	poner("entregar", L["Entregar lo listo"], "ic-exito", "entregar entrega misiones mision lista listas cobrar completas turn in hand in quests", entregar)
+	poner("cerca", L["Misiones cerca"], "ic-misiones", "misiones mision cerca zona recoger tomar aceptar circuito pickup nearby quests", cerca)
+	poner("terminar", L["Terminar mis misiones"], "ic-misiones", "terminar cerrar misiones mision registro acabar finish quests log", function() AlfaRuta.CerrarTodo("buscador") end)
+	poner("llevame", L["Llévame a…"], "ic-seguir", "llevame ir viajar viaje lugar ciudad travel go take me", function() M.Viaje.Abrir() end,
+		function() return M.Viaje ~= nil and N.Ajuste(M.ID .. ".llevame") ~= false end)
+	poner("guia", L["Seguir mi guía"], "ic-guia", "guia guide seguir subir nivel leveling", function() M.Empezar() end, function() return guiaActual() ~= nil end)
+	poner("otraguia", L["Elegir otra guía"], "ic-guia", "guia guias guide elegir cambiar otra biblioteca leveling", function() N.Emitir("SHOW_PICKER") end)
+	poner("conseguir", L["Conseguir un objeto"], "ic-bolsas", "conseguir objeto item juntar farmear farm plan planes meta metas", function() M.VistaConseguir.Abrir() end,
+		function() return M.VistaConseguir ~= nil end)
+	if not M.Cerca then return end
+	for _, d in ipairs({ { "vendor", "vender vendedor comerciante basura grises sell" }, { "repair", "reparar reparacion equipo armadura repair" },
+		{ "class", "instructor entrenador maestro clase habilidades aprender trainer" }, { "auction", "subasta subastas vender auction house" },
+		{ "bank", "banco bank" }, { "innkeeper", "posada posadero hogar piedra descansar inn" }, { "mailbox", "buzon correo cartas mail" },
+		{ "flight", "vuelo vuelos grifo volar flight" } }) do
+		local tipo = d[1]
+		poner("lugar." .. tipo, function() return format(L["Llévame: %s"], M.Cerca.Nombre(tipo)) end, "ic-seguir", d[2], function() M.Cerca.Ir(tipo) end)
+	end
+end)

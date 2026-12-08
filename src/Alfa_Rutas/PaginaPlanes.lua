@@ -1,12 +1,12 @@
 -- Alfa - Rutas: la sección Planes de la ventana de Alfa (1.3.7, toxic3000 /
 -- La Jauría). GPL-3.0.
 --
--- Va entre Hoy y Aventura (motor/Alfa/UI/Options.lua, SECCIONES) y sale
--- también en Alfa sencillo (N.ESENCIALES). Es «Lo que sigues» (EnCurso.lua)
--- hecho página: cada guía o plan con su nombre, su avance (paso N de M,
--- barra y %), cuándo lo tocaste y «La sigues ahora»; Seguir, Fijar y Quitar
--- (con Deshacer), «Quitar todas menos la actual» y, abajo, tus misiones con
--- «Abandonar una misión…» (con confirmación).
+-- Va después de Misiones (motor/Alfa/UI/Options.lua, SECCIONES). De arriba abajo (1.5.9):
+--   1. «¿Qué quieres conseguir?»: lo escribes y se arma el plan (VistaConseguir.lua);
+--   2. tus planes, el que sigues primero, y las plantillas (VistaPlanes.lua, M.BloquePlanes);
+--   3. las guías que sigues (EnCurso.lua): cada una con su avance (paso N de M, barra y %), cuándo la
+--      tocaste y «La sigues ahora»; Seguir, Fijar y Quitar (con Deshacer), «Quitar todas menos la actual»;
+--   4. tus misiones, con «Abandonar una misión…» (con confirmación).
 
 local ADDON, M = ...
 local L, N = M.L, M.N
@@ -51,30 +51,53 @@ local function filaBotones(p, botones)
 	return f
 end
 
-local function resumen(lista)
-	local guias, plan = 0, nil
-	for _, it in ipairs(lista) do
-		if it.tipo == "guia" then guias = guias + 1 else plan = it end
+-- 1. Lo que quieres conseguir: el buscador y «Armar mi plan», en un renglón.
+local function buscador(p)
+	local f = CreateFrame("Frame", nil, p)
+	local function armar()
+		local texto = f.Campo:Texto()
+		f.Campo.Campo:ClearFocus()
+		if M.VistaConseguir.Abrir(texto) then f.Campo:SetTexto("", true) end
 	end
+	f.Campo = K.Buscador(f, { ayuda = L["Ej.: 40 barras de cobre, 100 de oro, Cocina a 225, nivel 40"], alEnter = armar })
+	f.Boton = K.Boton(f, L["Armar mi plan"], armar, { tipo = "primario", icono = "ic-seguir" })
+	function f:Acomodar(ancho)
+		local w = self.Boton:AnchoNatural()
+		local alto = max(K.num(self.Boton:GetHeight(), 32), K.num(self.Campo:GetHeight(), 32))
+		-- (en una ventana muy angosta, el botón debajo)
+		local junto = ancho - w - K.ESP.s >= 240
+		self.Boton:SetAncho(nil)
+		self.Boton:ClearAllPoints()
+		self.Campo:ClearAllPoints()
+		self.Campo:SetPoint("TOPLEFT", self, "TOPLEFT", 0, 0)
+		self.Campo:SetWidth(junto and (ancho - w - K.ESP.s) or ancho)
+		if junto then self.Boton:SetPoint("TOPRIGHT", self, "TOPRIGHT", 0, 0)
+		else self.Boton:SetPoint("TOPLEFT", self.Campo, "BOTTOMLEFT", 0, -K.ESP.s) end
+		local h = junto and alto or (2 * alto + K.ESP.s)
+		self:SetSize(ancho, h)
+		return h
+	end
+	return f
+end
+
+local function resumen(guias)
 	local maxi = EC.Maximo()
-	local tx = format(L["Sigues %d de %d guías a la vez."], guias, maxi)
-	if plan then tx = tx .. " " .. format(L["Y tu plan «%s»."], plan.nombre) end
-	if guias >= maxi then
+	if #guias == 0 then return L["No sigues ninguna guía ahora."] end
+	local tx = format(L["Puedes seguir hasta %d guías a la vez. La que sigues ahora es la que marca la flecha."], maxi)
+	if #guias >= maxi then
 		tx = tx .. " " .. L["Si abres otra, Alfa quita sola la que tocaste hace más tiempo (nunca la que sigues ni las fijadas)."]
-	elseif guias > 1 then
-		tx = tx .. " " .. L["Quita las que ya no uses: la manada va más ligera."]
+	elseif #guias > 1 then
+		tx = tx .. " " .. L["Arrastra una tarjeta sobre otra para cambiar su orden."]
 	end
 	return tx
 end
 
 local function tarjeta(it)
-	local plan = it.tipo == "plan"
 	local ins = {}
 	if it.activa then ins[#ins + 1] = { L["La sigues ahora"], "exito" } end
 	if it.fijada then ins[#ins + 1] = { L["Fijada"], "acento" } end
-	if plan then ins[#ins + 1] = { L["Tu plan"], "acento" } end
 	local d = {
-		icono = plan and "ic-lista" or "ic-guia",
+		icono = "ic-guia",
 		tono = it.activa and "acento" or "neutro",
 		elegida = it.activa or nil,
 		titulo = it.nombre,
@@ -87,9 +110,7 @@ local function tarjeta(it)
 	-- Cuándo la tocaste, en su propio renglón (se lee mejor que todo junto).
 	local tocada = EC.Linea({ tocada = it.tocada })
 	d.texto = (d.texto ~= "" and (d.texto .. "\n") or "") .. tocada
-	if plan then
-		d.accion = { texto = L["Ver el plan"], alClic = function() EC.Seguir(it) end }
-	elseif not it.activa then
+	if not it.activa then
 		d.accion = { texto = L["Seguir"], icono = "ic-seguir", alClic = function() EC.Seguir(it) end }
 	end
 	return d
@@ -188,17 +209,20 @@ local function misiones()
 end
 
 local function llenar()
-	local lista = EC.Lista()
-	K.Escribir(ui.intro.Texto, format(L["Puedes seguir hasta %d guías a la vez. La que sigues ahora es la que marca la flecha."], EC.Maximo())
-		.. (#lista > 1 and (" " .. L["Arrastra una tarjeta sobre otra para cambiar su orden."]) or ""))
-	K.Escribir(ui.resumen.Texto, #lista > 0 and resumen(lista) or L["No sigues nada ahora. Elige una guía en la Biblioteca o pregúntale al asistente qué hacer."])
+	ui.planes:Llenar()
+	-- (tu plan ya va arriba)
+	local lista = {}
+	for _, it in ipairs(EC.Lista()) do if it.tipo == "guia" then lista[#lista + 1] = it end end
+	ui.secGuias:Set(L["Las guías que sigues"], { cuenta = #lista > 0 and #lista or nil,
+		enlace = { texto = L["Elegir otra guía"], alClic = function() N.Emitir("SHOW_PICKER") end } })
+	K.Escribir(ui.resumen.Texto, resumen(lista))
 	local datos = {}
 	for i, it in ipairs(lista) do datos[i] = tarjeta(it) end
 	ui.rejilla:Llenar(datos)
 	for _, c in ipairs(ui.rejilla.pool) do conFijar(c) end
 	K.Mostrar(ui.rejilla, #lista > 0)
 	local otras = 0
-	for _, it in ipairs(lista) do if it.tipo == "guia" and not it.activa and not it.fijada then otras = otras + 1 end end
+	for _, it in ipairs(lista) do if not it.activa and not it.fijada then otras = otras + 1 end end
 	K.Mostrar(ui.otras, otras > 0)
 	K.Mostrar(ui.deshacer, EC.PuedeDeshacer())
 	K.Mostrar(ui.botones, otras > 0 or EC.PuedeDeshacer())
@@ -210,14 +234,30 @@ local function llenar()
 	K.Mostrar(ui.abandonar, #qs > 0)
 	local Gu = M.Guia
 	K.Mostrar(ui.restablecer, (Gu and Gu.Actual and Gu.Actual()) and true or false)
+	if ui.ajuste then ui.ajuste:Refrescar() end
+end
+
+-- Lo que cambia en tus planes se ve con la página abierta (una vez por ráfaga).
+local pendiente = false
+local function luego()
+	if pendiente or not (vista and vista:IsVisible()) then return end
+	pendiente = true
+	N.Despues(0.3, function()
+		pendiente = false
+		if vista:IsVisible() then N.RehacerPagina(vista) end
+	end)
 end
 
 local function construir(view)
-	t = K.Tablero(view, { margen = N.MargenPagina() })
+	t = K.Tablero(view, { margen = N.MargenPagina(), arriba = K.ESP.m })
 	t:SetAccion(nil)
-	ui.intro = t:AgregarBloque(parrafo(t.Extra, "texto", "texto"))
+	t:AgregarBloque(K.Seccion(t.Extra, L["¿Qué quieres conseguir?"]))
+	ui.buscador = t:AgregarBloque(buscador(t.Extra), { espacio = K.ESP.m })
+	ui.ejemplos = t:AgregarBloque(M.VistaConseguir.FilaEjemplos(t.Extra, M.VistaConseguir.AbrirEjemplo), { espacio = K.ESP.s })
+	ui.planes = t:AgregarBloque(M.BloquePlanes(t.Extra, luego), { espacio = K.ESP.xl })
+	ui.secGuias = t:AgregarBloque(K.Seccion(t.Extra, L["Las guías que sigues"]), { espacio = K.ESP.xl })
 	ui.resumen = t:AgregarBloque(parrafo(t.Extra), { espacio = K.ESP.s })
-	ui.rejilla = t:AgregarBloque(K.Rejilla(t.Extra, { min = 380, gap = K.ESP.base, variante = "normal" }))
+	ui.rejilla = t:AgregarBloque(K.Rejilla(t.Extra, { min = 380, gap = K.ESP.base, variante = "normal" }), { espacio = K.ESP.m })
 	ui.otras = K.Boton(view, L["Quitar todas menos la actual"], function() EC.QuitarOtras() end, { tipo = "peligro" })
 	ui.deshacer = K.Boton(view, L["Deshacer"], function() EC.Deshacer() end, { tipo = "secundario" })
 	ui.botones = t:AgregarBloque(filaBotones(t.Extra, { ui.otras, ui.deshacer }))
@@ -233,6 +273,15 @@ local function construir(view)
 	ui.restablecer = K.Boton(view, L["Restablecer la guía que sigues…"], function() if M.Restablecer then M.Restablecer.Restablecer() end end,
 		{ tipo = "secundario", icono = "ic-ruta" })
 	t:AgregarBloque(filaBotones(t.Extra, { ui.abandonar, ui.restablecer }), { espacio = K.ESP.s })
+	-- (estaba con los ajustes de Mis misiones)
+	if M.Cerca then
+		local g = K.GrupoAjustes(t.Extra)
+		g:Fila({ titulo = L["Mis planes: la flecha va sola al siguiente lugar"],
+			texto = L["Cuando la meta de ahora de tu plan es un lugar, la flecha lo toma sin que hagas clic."],
+			control = function(f) return K.Interruptor(f, { clave = M.ID .. ".planFlecha" }) end })
+		ui.ajuste = t:AgregarBloque(g, { espacio = K.ESP.xl })
+	end
+	M.PlanesUI = ui -- (para el banco)
 	K.EnPagina(view, t, llenar)
 	vista = view
 end
@@ -255,7 +304,7 @@ N.Evento("PLAYER_LOGIN", function()
 	if not (type(Lya) == "table" and type(Lya.Ensenar) == "function") then return end
 	for _, p in ipairs({
 		{ id = "planes.tope", icono = "ic-lista", pregunta = L["¿Cuántas guías puedo seguir a la vez?"],
-			respuesta = L["Hasta 12. Las ves todas en Planes (junto a Hoy): la que sigues ahora es la que marca la flecha. Si abres otra con las 12 ocupadas, quito sola la que tocaste hace más tiempo, y te dejo deshacerlo."] },
+			respuesta = L["Hasta 12. Las ves todas en Planes: la que sigues ahora es la que marca la flecha. Si abres otra con las 12 ocupadas, quito sola la que tocaste hace más tiempo, y te dejo deshacerlo."] },
 		{ id = "planes.fijar", icono = "ic-lista", pregunta = L["¿Cómo hago que una guía no se quite sola?"],
 			respuesta = L["En Planes, «Fijar» en su tarjeta. Las fijadas nunca se quitan solas para hacer lugar."] },
 		{ id = "planes.abandonar", icono = "ic-misiones", pregunta = L["¿Cómo abandono una misión?"],
@@ -268,6 +317,10 @@ end)
 
 N.Modulo({
 	id = ID, nombre = L["Planes"], icono = "ic-lista", orden = 11, seccion = "planes",
-	subtitulo = L["Las guías y planes que sigues, a un clic."],
+	subtitulo = L["Dime qué quieres y te armo el plan, paso a paso."],
+	controles = {
+		{ kind = "toggle", key = M.ID .. ".planFlecha", label = L["Mis planes: la flecha va sola al siguiente lugar"], needs = function() return M.Cerca ~= nil end,
+			help = L["Cuando la meta de ahora de tu plan es un lugar, la flecha lo toma sin que hagas clic."], search = "plans, arrow, goals" },
+	},
 	construir = construir,
 })

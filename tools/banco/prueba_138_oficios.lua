@@ -441,13 +441,11 @@ step("22. modo Zen: solo la flecha y luego todo como estaba", function()
   AlfaZen.Alternar(true)
   N.Ocultar(false)
   check(not AlfaZen.Activo() and not N.OcultoConFlecha(), "mostrar Alfa de otra forma no terminó el Zen")
-  -- El menú de Alfa lo trae.
+  -- 1.5.9: el menú del lobo quedó en ocho renglones; el Zen sale en el buscador.
   local O = A.UI and A.UI.Options
   local hay = false
-  for _, it in ipairs(O and O.MenuItems and O.MenuItems(UIParent) or {}) do
-    if type(it.text) == "string" and it.text:find("Zen", 1, true) then hay = true end
-  end
-  check(hay, "el menú de Alfa no trae el modo Zen")
+  for _, c in ipairs(O.BuscarAcciones("zen")) do hay = hay or c.psAccion == "zen" end
+  check(hay, "el buscador de Alfa no trae el modo Zen")
   check(rawget(_G, "BINDING_NAME_ALFA_ZEN") ~= nil, "falta el nombre de la tecla del Zen")
   N.Ocultar(false) N.OcultarConFlecha(false)
 end)

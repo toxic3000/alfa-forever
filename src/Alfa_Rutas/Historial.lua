@@ -108,7 +108,8 @@ function Hi.Revisar()
 		datos().curso[g.id] = { inicio = ahora(), seg = 0, nivel0 = nivel() }
 		return
 	end
-	if not c.hecha and not vivo and M.GuiaTerminada and M.GuiaTerminada() then Hi.Anotar(g) end
+	local s = M.GuiaP and M.GuiaP.DeGuia(g.id)
+	if not c.hecha and not vivo and not (s and s.completa == false) and M.GuiaTerminada and M.GuiaTerminada() then Hi.Anotar(g) end
 end
 
 -- El tiempo que llevas en la guía de ahora.

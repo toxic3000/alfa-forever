@@ -285,7 +285,7 @@ function Ir.MasCerca(lista)
 	local qids = type(lista) == "table" and lista or (Cp and Cp.MisionesDelDiario and Cp.MisionesDelDiario()) or {}
 	if #qids == 0 then
 		M.Aviso(L["La misión más cerca"], L["Tu registro de misiones está vacío. ¿Buscamos misiones cerca de ti?"], {
-			icono = "ic-misiones", accion = { texto = L["Recoger misiones"], alClic = function() if M.Recoger then M.Recoger.Ahora() end end } })
+			icono = "ic-misiones", accion = { texto = L["Misiones cerca"], alClic = function() if M.Recoger then M.Recoger.Ahora() end end } })
 		return false, "vacio"
 	end
 	local desde = desdeAqui()
@@ -338,8 +338,8 @@ N.Comando("mision", function(resto)
 end, L["La flecha a tu misión más cerca, o a la que nombres (/alfa mision Pieles de jabalí)."])
 
 BINDING_NAME_ALFA_RUTAS_MAS_CERCA = L["La misión más cerca (la flecha a lo más cerca de tu registro)"]
-BINDING_NAME_ALFA_RUTAS_ENTREGAR = L["Vuelta a entregar (tus misiones listas)"]
-BINDING_NAME_ALFA_RUTAS_CERRAR = L["Cerrar mis misiones"]
+BINDING_NAME_ALFA_RUTAS_ENTREGAR = L["Entregar lo listo (tus misiones terminadas)"]
+BINDING_NAME_ALFA_RUTAS_CERRAR = L["Terminar mis misiones"]
 
 AlfaRuta = type(rawget(_G, "AlfaRuta")) == "table" and rawget(_G, "AlfaRuta") or {}
 AlfaRuta.LlevameMision = function(qid) return Ir.Ir(qid) end

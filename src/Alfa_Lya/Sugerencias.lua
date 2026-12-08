@@ -42,7 +42,7 @@ Su.NIVELES = {
 		{ "lya.mazmorras", true, "mi consejo en cada mazmorra" },
 	} },
 	[40] = { titulo = "Camino a tu montura", texto = "¡Ya puedes tener montura!", cambios = {
-		{ "inicio.montura", true, "tu montura en Hoy, con lo que te falta" },
+		{ "inicio.montura", true, "tu montura en «Cómo voy», con lo que te falta" },
 		{ "rutas.grises", true, "las misiones grises que puedes soltar" },
 	} },
 	[60] = { titulo = "Listo para las bandas", texto = "Llegaste a la cima: ahora vienen las bandas.", cambios = {

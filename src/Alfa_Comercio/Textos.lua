@@ -736,7 +736,7 @@ M.EN["Tu guía de oficio no pide una receta en este paso."] = "Your profession g
 M.EN["Llévame a desollar"] = "Take me skinning"
 
 -- 1.5.6 (equipo 7, limpieza): la venta única, un solo «Reponer», los globos con página, la pesca y los oficios de Rutas
-M.EN["Para vender desde aquí, prende el módulo Comodidades."] = "To sell from here, turn on the Conveniences module."
+M.EN["Para vender desde aquí, prende el módulo «Ayudas automáticas»."] = "To sell from here, turn on the “Automatic help” module."
 M.EN["La próxima vez está en el botón «Reponer» bajo el comerciante."] = "Next time it's on the «Restock» button under the vendor."
 M.EN["Es el paso de tu guía de 1 a 300: la receta más barata por punto, dónde comprar y dónde aprender."] = "It's the step of your 1 to 300 guide: the cheapest recipe per point, where to buy and where to learn."
 M.EN["Fabricar y ganar"] = "Craft and earn"
@@ -784,4 +784,23 @@ M.EN["Te enseño los oficios al terminar el combate."] = "I'll show you the prof
 -- 1.5.7 (integración): «¿Qué oficio elijo?» cuenta las piezas aparte (sin tirón al abrir)
 M.EN["Contando las piezas que puedes usar…"] = "Counting the pieces you can use…"
 
+M.EN["Mis oficios"] = "My trades"
+M.EN["Ir"] = "Go"
+M.EN["En Oficios y oro, en «Mis oficios», cada uno tiene su botón «Subir»: abre su guía de 1 a 300, con qué hacer en cada tramo, lo que te falta y dónde aprender el siguiente rango."] = "In Trades and gold, under “My trades”, each has its “Level up” button: it opens its 1–300 guide, with what to make at each stretch, what you're missing and where to learn the next rank."
+M.EN["%s  %d de %d"] = "%s  %d of %d"
+M.EN["Elige uno de abajo y te llevo a aprenderlo."] = "Pick one below and I'll take you to learn it."
+M.EN["Hacer oro cerca de ti"] = "Make gold near you"
+M.EN["Hacer oro cerca de ti: %s"] = "Make gold near you: %s"
+M.EN["Llegaste al tope: falta aprender el siguiente rango."] = "You hit the cap: learn the next rank."
+M.EN["Llegaste al tope: ya puedes aprender el siguiente rango."] = "You hit the cap: you can learn the next rank now."
+M.EN["Otros oficios"] = "Other trades"
+M.EN["Su guía te dice qué hacer, qué te falta y dónde."] = "Its guide tells you what to make, what you need and where."
+M.EN["Sube tus oficios y haz oro, a tu nivel y cerca de ti."] = "Level your trades and make gold, at your level and near you."
+M.EN["Subir [oficio]"] = "Level up"
+M.EN["Todavía no tienes oficios"] = "You have no trades yet"
+M.EN["Tus oficios"] = "Your trades"
+M.EN["Ver su guía"] = "See its guide"
+M.EN["Ver"] = "View"
+M.EN["Ocultar"] = "Hide"
+M.EN["Pesca"] = "Fishing"
 M.L = AlfaNucleo.Textos(M.EN)

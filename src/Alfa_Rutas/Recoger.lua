@@ -3,7 +3,7 @@
 --   Recoger: las mejores misiones que ya puedes tomar cerca de ti (las de tu
 --     nivel, de tu facción y clase, con sus previas hechas, sin pasarte del
 --     espacio de tu registro), en el orden más corto y juntas por PNJ. Solo
---     se toman; después "Cerrar mis misiones" las termina y las entrega.
+--     se toman; después "Terminar mis misiones" las termina y las entrega.
 --   Desbloquear: una misión que aún no puedes tomar, con lo que pide antes:
 --     sus previas en orden, misiones de XP hasta el nivel que pide y el paso
 --     que espera ese nivel (la regla de la ruta: nunca mandarte a una misión
@@ -96,7 +96,7 @@ local function armar(idx, ceder)
 		paso.por = n > 1 and M.Plural(n, L["Junto por PNJ: tomas %d aquí."], L["Junto por PNJ: tomas %d aquí."])
 			or (k == 1 and L["Es lo más cerca de donde estás."]) or L["Sigue en el orden más corto desde la anterior."]
 	end
-	P.Anotar(pasos[1], M.Plural(#paradas, L["%d misión para tomar cerca de ti. Después, ciérrala con «Cerrar mis misiones»."], L["%d misiones para tomar cerca de ti. Después, ciérralas con «Cerrar mis misiones»."]))
+	P.Anotar(pasos[1], M.Plural(#paradas, L["%d misión para tomar cerca de ti. Después, termínala con «Terminar mis misiones»."], L["%d misiones para tomar cerca de ti. Después, termínalas con «Terminar mis misiones»."]))
 	return pasos, nil, #paradas
 end
 
@@ -110,7 +110,7 @@ function R.Armar(alTerminar)
 			return { pasos = pasos, por = por, n = n }
 		end, function(res, err)
 			if not (res and res.pasos) then return alTerminar(nil, err and "error" or (res and res.por) or "nada") end
-			local def = M.Guias.Def(M.Guias.IdEspecial("recoger"), L["Recoger misiones"], res.pasos, {
+			local def = M.Guias.Def(M.Guias.IdEspecial("recoger"), L["Misiones cerca"], res.pasos, {
 				zone = (M.Aqui() or {}).map,
 				pitch = L["Las mejores misiones que ya puedes tomar cerca de ti, en el orden más corto."],
 			})

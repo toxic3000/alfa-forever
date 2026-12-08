@@ -30,6 +30,11 @@
 -- mostrar en la siguiente zona, y si Alfa no anuncia, como cuando la zona se
 -- repite o vas en grifo, sale el del juego): nunca salen dos.
 --
+-- 1.5.9 («Tranquilo», como viene Alfa): los rincones vienen apagados (el juego
+-- ya escribe su nombre) y con anuncios.zonaSoloNueva la zona, la ciudad y lo que
+-- descubres salen solo la primera vez que pisas esa zona. Lo peligroso, las
+-- mazmorras y al llegar en barco o zepelín, siempre.
+--
 --   N.Zonas.Probar(tipo)       un ejemplo de ese tipo (Ajustes)
 --   N.Zonas.Zona() / .Subzona() -> o, clave    lo que diría ahora
 --   N.Zonas.AlMensaje(texto)   un mensaje del juego (descubrir)
@@ -47,6 +52,10 @@ local concat = table.concat
 
 local Z = {}
 N.Zonas = Z
+
+-- 1.5.9: (después de los de Kit/Anuncio.lua, que los prende todos)
+if N.Fabrica then N.Fabrica("anuncios", { subzona = false, zonaSoloNueva = true }) end
+local function soloNueva() return N.Ajuste ~= nil and N.Ajuste("anuncios.zonaSoloNueva") == true end
 
 local REPETIR = 600        -- s: la misma zona (o ciudad)
 local RINCON_REPETIR = 1800 -- s: el mismo rincón (1.5.6, N1)
@@ -394,6 +403,9 @@ function Z.SucesoPeligro(zona)
 	return "peligro:" .. tostring(n or "?")
 end
 
+-- 1.5.9: ¿este anuncio de zona sobra? (ya la conoces y no es peligrosa ni llegaste de viaje)
+local function sobra(o) return soloNueva() and o.estilo ~= "peligro" and not o.viaje and not Z.PrimeraVez(Z.MapaZona()) end
+
 -- Lo que diría al llegar a la zona donde estás: o, clave.
 function Z.Zona()
 	local zona, sub = nombres()
@@ -483,7 +495,7 @@ local function anunciarZona(como)
 	-- (1.3.8 revisión) Si Alfa no anuncia, el nombre del juego ya no se esconde.
 	if enInstancia() then devolverJuego(ZONA_JUEGO) return false end
 	local o, clave, sub = Z.Zona()
-	if not o or repetido(clave) or not puede("zona") then
+	if not o or repetido(clave) or not puede("zona") or sobra(o) then
 		if o and o.sucesoPeligro and not repetido(clave) and N.OlvidarSuceso then N.OlvidarSuceso(o.sucesoPeligro) end
 		devolverJuego(ZONA_JUEGO)
 		return false
@@ -517,7 +529,7 @@ end
 function Z.AlCambiarZona()
 	if enInstancia() then return Z.Mazmorra() end
 	local o, clave = Z.Zona()
-	if not o or repetido(clave) or not puede("zona") then return end
+	if not o or repetido(clave) or not puede("zona") or sobra(o) then return end
 	-- 1.3.8: Alfa va a anunciar: el nombre del juego no sale ni un momento
 	-- antes (si no, salían los dos, uno tras otro). Y si es peligrosa, el
 	-- suceso queda apartado desde ya: el aviso de Rutas (2 s después) espera.
@@ -569,6 +581,7 @@ local function descanso()
 	if not descansando() or enInstancia() then return end
 	-- Llegaste a la ciudad: ya lo dijo la zona.
 	if ahora() - ultimaZona < TRAS_ZONA then return end
+	if soloNueva() then return end -- 1.5.9: la primera vez ya lo dice la zona
 	local zona, sub = nombres()
 	local nombre = sub or zona
 	if not nombre then return end
@@ -617,6 +630,16 @@ function Z.AlMensaje(msg)
 	if repetido("d:" .. nombre, 5) then return true end
 	vistos["d:" .. nombre] = ahora()
 	if not puede("descubrir") then return true end
+	-- 1.5.9: en una zona nueva, lo primero que descubres (y no si la zona acaba de
+	-- salir); los demás rincones los dice el juego.
+	if soloNueva() then
+		local mapa = tonumber(Z.MapaZona())
+		local dz = datos()
+		if type(dz.descubierta) ~= "table" then dz.descubierta = {} end
+		if mapa and dz.descubierta[mapa] then return true end
+		if mapa then dz.descubierta[mapa] = true end
+		if ahora() - ultimaZona < TRAS_ZONA * 5 then return true end
+	end
 	-- El rincón nuevo ya no sale aparte.
 	N.Quitar("anuncios.rincon")
 	local zona = nombres()
@@ -710,7 +733,7 @@ N.Evento("PLAYER_ENTERING_WORLD", function(_, login, recarga)
 	-- 1.3.8: si Alfa lo va a anunciar, el nombre del juego se esconde desde ya.
 	if not enInstancia() then
 		local o, clave = Z.Zona()
-		if o and not repetido(clave) and puede("zona") then -- (1.3.8 revisión: lo de siempre, también combate)
+		if o and not repetido(clave) and puede("zona") and not sobra(o) then -- (1.3.8 revisión: lo de siempre, también combate)
 			ocultarJuego(ZONA_JUEGO, 8)
 		end
 	end
@@ -724,7 +747,7 @@ N.Evento("PLAYER_CONTROL_GAINED", function()
 	vuelo = false
 	-- 1.3.8: el nombre del juego no sale encima del de Alfa al aterrizar.
 	local o, clave = Z.Zona()
-	if o and not repetido(clave) and puede("zona") then ocultarJuego(ZONA_JUEGO, 4) end
+	if o and not repetido(clave) and puede("zona") and not sobra(o) then ocultarJuego(ZONA_JUEGO, 4) end
 	N.Una("anuncios.zona", 1, function() anunciarZona("grifo") end)
 end)
 -- 1.4.3: el lector único del chat del sistema (Sistema.lua carga después de
@@ -837,6 +860,7 @@ K.ProbarAnuncio = function(tipo) return Z.Probar(type(tipo) == "string" and tipo
 ---------------------------------------------------------------------------
 local FILAS = {
 	{ "zona", "Alfa anuncia las zonas", "Al llegar a una zona, su nombre en grande con el color de quién es y sus niveles, y el del juego se esconde para que no salgan dos. Nunca en grifo ni en combate." },
+	{ "zonaSoloNueva", "Solo la primera vez", "El anuncio grande sale la primera vez que pisas una zona; después, el nombre que pone el juego. Las peligrosas, siempre.", hija = true, sinProbar = true },
 	{ "subzona", "Los rincones de cada zona", "Al pasar a un pueblo, una mina o un lago, su nombre. Cada uno una vez cada 10 minutos." },
 	{ "subzonaChica", "Rincones en chico", "Que el de los rincones salga pequeño y sin el lobo.", hija = true, sinProbar = true },
 	{ "descubrir", "Lugares que descubres", "La primera vez que pisas un lugar: un destello dorado, la experiencia que ganaste y algo que Lya sabe de esa zona." },

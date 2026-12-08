@@ -1,7 +1,6 @@
 -- Prueba de la 1.2.8, lo de Rutas y la recompensa (tools/prueba.py la corre con las demás prueba_*.lua):
---   * «Vuelta a entregar»: el orden por el vecino más cercano (otro continente
---     al final), la flecha de una en una con cada entrega, «Entrega 2 de 4»,
---     dejarla y ofrecerla en el rastreador con 2 o más listas;
+--   * «Entregar lo listo»: el orden por el vecino más cercano (otro continente
+--     al final) y ofrecerla en el rastreador con 2 o más listas;
 --   * la piedra de hogar a tiempo: solo con 3 o más listas y el 60 % en tu
 --     pueblo, lejos, con la piedra lista, fuera de combate, cada 20 minutos;
 --     el botón es seguro (type = item) y con Lya a la vista lo dice ella;
@@ -128,7 +127,6 @@ local function punto(map, x, y, id, nombre) return { map = map, x = x, y = y, ki
 -- 5. Vuelta a entregar
 ---------------------------------------------------------------------------
 
-local LOG
 local LISTAS = {
   { qid = 901, titulo = "Pieles de jabalí", p = punto(1440, 52, 50, 11, "Gornek") },
   { qid = 902, titulo = "Cartas perdidas", p = punto(1440, 80, 50, 12, "Zureetha") },
@@ -136,28 +134,6 @@ local LISTAS = {
   { qid = 904, titulo = "Escorpiones", p = punto(1440, 60, 50, 13, "Galgar") },
   { qid = 905, titulo = "Al otro lado del mar", p = punto(1453, 40, 40, 14, "Thrall") },
 }
-
-local function conVuelta(fn)
-  local Vt = Ru.Vuelta
-  local Nav = A.Nav
-  local flecha = { puestas = {}, soltada = 0 }
-  local actual
-  LOG = { [901] = true, [902] = true, [903] = true, [904] = true, [905] = true }
-  con(Vt, { Listas = function() return LISTAS end }, function()
-    con(Cp, { MapToWorld = mundo, IsOnQuest = function(q) return LOG[q] or false end }, function()
-      con(A, { PlayerPoint = function() return { map = 1440, x = 50, y = 50 } end }, function()
-        con(Nav, {
-          SetTarget = function(map, x, y, label) actual = { map = map, x = x, y = y, label = label } flecha.puestas[#flecha.puestas + 1] = actual return actual end,
-          StartTrip = function() return {} end,
-          GetTarget = function() return actual end,
-          Trip = function() return nil end,
-          ReleaseTarget = function() actual = nil flecha.soltada = flecha.soltada + 1 end,
-        }, function() fn(Vt, flecha, function() return actual end) end)
-      end)
-    end)
-  end)
-  Vt.Reiniciar()
-end
 
 step("La vuelta va por el vecino más cercano", function()
   local Vt = Ru.Vuelta
@@ -173,61 +149,7 @@ step("La vuelta va por el vecino más cercano", function()
   end)
 end)
 
-step("La flecha sigue cada entrega: «Entrega 2 de 4»", function()
-  conVuelta(function(Vt, flecha, actual)
-    local avisos = conAvisos(function() check(Vt.Empezar() == true, "no empezó la vuelta") end)
-    local e = Vt.Estado()
-    check(e and e.i == 1 and e.total == 4, "la vuelta no tiene 4 entregas")
-    check(actual() and actual().x == 52, "la flecha no fue a la primera (Gornek)")
-    check(avisos[1] and avisos[1].texto:find("Entrega 1 de 4", 1, true), "no dijo «Entrega 1 de 4»")
-    check(AlfaRuta.Vuelta() and AlfaRuta.Vuelta().i == 1, "AlfaRuta.Vuelta no dice la vuelta")
-    local d = Vt.Aviso()
-    check(d and d.titulo:find("Entrega 1 de 4", 1, true) and d.dos, "el rastreador no dice «Entrega 1 de 4» con «Dejar la vuelta»")
-    -- Entrega a Gornek: a Galgar.
-    LOG[901] = nil
-    conAvisos(function() Vt.AlEntregar(901) end)
-    check(Vt.Estado().i == 2 and actual().x == 60, "tras la primera entrega la flecha no pasó a Galgar")
-    check(Vt.Aviso().titulo:find("Entrega 2 de 4", 1, true), "el rastreador no dice «Entrega 2 de 4»")
-    -- Con el evento del juego, como en el juego.
-    LOG[904] = nil
-    conAvisos(function() FIRE_EVENT("QUEST_TURNED_IN", 904, 0, 0) RUN_TIMERS(2) end)
-    check(Vt.Estado().i == 3 and actual().x == 80, "QUEST_TURNED_IN no movió la flecha a Zureetha")
-    -- Zureetha tiene dos: con una entregada, la flecha sigue ahí.
-    LOG[902] = nil
-    conAvisos(function() Vt.AlEntregar(902) end)
-    check(Vt.Estado().i == 3, "se fue de Zureetha con una misión suya sin entregar")
-    LOG[903] = nil
-    conAvisos(function() Vt.AlEntregar(903) end)
-    check(Vt.Estado().i == 4 and actual().map == 1453, "no pasó a la del otro continente")
-    -- La última: vuelta completa y la flecha suelta.
-    LOG[905] = nil
-    avisos = conAvisos(function() Vt.AlEntregar(905) end)
-    check(Vt.Estado() == nil, "la vuelta siguió después de la última entrega")
-    check(avisos[1] and avisos[1].titulo == "¡Vuelta completa!", "no dijo «¡Vuelta completa!»")
-    check(flecha.soltada >= 1, "no soltó la flecha al terminar")
-  end)
-end)
-
-step("Dejar la vuelta suelta la flecha", function()
-  conVuelta(function(Vt, flecha)
-    conAvisos(function() Vt.Empezar() end)
-    local d = Vt.Aviso()
-    conAvisos(function() d.dos[2]() end)
-    check(Vt.Estado() == nil, "«Dejar la vuelta» no la dejó")
-    check(flecha.soltada == 1, "al dejarla no soltó la flecha")
-    check(AlfaRuta.CancelarVuelta() == false, "dejó dos veces la misma vuelta")
-    -- Con una sola lista no se arma.
-    local una = { LISTAS[1] }
-    con(Vt, { Listas = function() return una end }, function()
-      local avisos = conAvisos(function() check(Vt.Empezar() == false, "armó una vuelta con una sola misión") end)
-      check(avisos[1] and avisos[1].texto:find("al menos 2", 1, true), "no dijo que hacen falta 2")
-    end)
-    -- En combate, tampoco.
-    con(_G, { InCombatLockdown = function() return true end }, function()
-      conAvisos(function() check(Vt.Empezar() == false, "armó la vuelta en combate") end)
-    end)
-  end)
-end)
+-- (1.5.9: la ruta en marcha, «Parada 2 de 4», saltar y terminar: prueba_159_hacer_ruta.lua)
 
 step("El rastreador ofrece la vuelta con 2 o más listas", function()
   local Vt, Cr = Ru.Vuelta, Ru.Cerrar
@@ -238,9 +160,9 @@ step("El rastreador ofrece la vuelta con 2 o más listas", function()
   local n = 3
   con(Cr, { ListasAhora = function() return n end }, function()
     local d = Vt.Aviso()
-    check(d and d.titulo == "Tienes 3 misiones listas" and d.uno[1] == "Vuelta a entregar", "no ofreció «Vuelta a entregar» con 3 listas")
-    d.dos[2]() -- Después
-    check(Vt.Aviso() == nil, "«Después» no la guardó")
+    check(d and d.titulo == "Tienes 3 misiones listas" and d.uno[1] == "Entregar lo listo", "no ofreció «Entregar lo listo» con 3 listas")
+    d.dos[2]() -- Ahora no
+    check(Vt.Aviso() == nil, "«Ahora no» no la guardó")
     n = 4
     check(Vt.Aviso() ~= nil, "con una lista más no la volvió a ofrecer")
     A.Set("rutas.vueltaEntregar", false)

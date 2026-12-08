@@ -44,7 +44,6 @@
  "%d misión de tu clase": "%d задание твоего класса",
  "%d lugar": "%d место",
  "%d tramos": "%d отрезков",
- "%d misión para tomar cerca de ti. Después, ciérrala con «Cerrar mis misiones».": "%d задание рядом с тобой. Потом закрой его через «Закрыть мои задания».",
  "Con %s · Ver todas": "С %s · Показать все",
  "Tu ruta se abre en dos: elige por dónde sigues.": "Твой путь раздваивается: выбери, куда идти.",
  "Recuperaste lo omitido": "Ты вернул пропущенное",
@@ -100,7 +99,6 @@
  "Al pasar el ratón: cuánto te falta para el rango que sigue y unas cuántas misiones son eso.": "При наведении: сколько осталось до следующего уровня отношения и примерно сколько это заданий.",
  "Lo de Alfa en la barra de reputación": "Подсказки Alfa на полосе репутации",
  "Lo de Alfa en la barra de experiencia": "Подсказки Alfa на полосе опыта",
- "Tu tiempo jugado en Hoy": "Время в игре на странице «Сегодня»",
  "En el seguimiento: «+1,250 XP» junto a cada misión por entregar, y si con ella subes de nivel.": "В отслеживании: «+1,250 опыта» рядом с каждым заданием к сдаче и получишь ли ты с ним уровень.",
  "La experiencia de cada entrega": "Опыт за каждую сдачу"
 }

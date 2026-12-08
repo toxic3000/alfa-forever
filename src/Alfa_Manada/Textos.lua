@@ -242,7 +242,7 @@ M.EN = {
 	["Oficiales: %s"] = "Officers: %s",
 	["Escribir a %s"] = "Write to %s",
 	["Abre un susurro con tu mensaje listo. Si no está conectado, el juego te lo dirá."] = "Opens a whisper with your message ready. If they're offline, the game will tell you.",
-	["Tienes activado «Rechazar invitaciones a hermandad» en Ajustes > Comodidades > Social: apágalo para que te llegue la invitación."] = "“Decline guild invitations” is on in Settings > Conveniences > Social: turn it off so the invite reaches you.",
+	["Tienes activado «Rechazar invitaciones a hermandad» en Ajustes > Ayudas automáticas > Social: apágalo para que te llegue la invitación."] = "“Decline guild invites” is on in Settings > Automatic help > Social: turn it off so the invite reaches you.",
 	["Apagarlo"] = "Turn it off",
 
 	["Opcional"] = "Optional",

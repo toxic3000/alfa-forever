@@ -186,7 +186,8 @@ step("67: el saludo de Hoy y el estandarte de la ventana de Alfa", function()
     check(P.saludo and P.saludo:IsShown(), l .. ": Hoy no saluda con tu bando")
     local txt = P.saludo and P.saludo.Titulo:GetText() or ""
     check(txt:find(l == "H" and "Lok'tar" or "Por la Alianza", 1, true), l .. ": el saludo no es el del bando: " .. txt)
-    check(P.tablero.bloques[1] and P.tablero.bloques[1].b == P.saludo, l .. ": el saludo no va arriba de todo")
+    local tb = In.Portada.tablero.Extra -- (1.5.9: Inicio es la portada, Portada.lua)
+    check(tb.bloques[1] and tb.bloques[1].b == P.saludo, l .. ": el saludo no va arriba de todo")
     local s = f and f.alfaSello
     check(s and s.estandarte and s.estandarte:IsShown() and s.estandarte:GetTexture() == t.estandarte, l .. ": la ventana de Alfa no lleva el estandarte")
     limpiarPantalla()

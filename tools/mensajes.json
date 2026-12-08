@@ -1,0 +1,83 @@
+{
+ "_leeme": "Mensajes que se oyen y nadie emite y que ya estaban, con quién los oye (tools/mensajes.py --aceptar): son del motor de antes. Uno nuevo hace fallar tools/prueba.py.",
+ "mensajes": {
+  "ALFA_RAROS": [
+   "src/Alfa_Comodidades/Botones.lua"
+  ],
+  "CATCH_UP": [
+   "motor/Alfa/Nav/Arrow.lua"
+  ],
+  "CODEX_LOADED": [
+   "src/Alfa_Enciclopedia/Pagina.lua",
+   "src/Alfa_Mazmorras/EnVivo.lua",
+   "src/Alfa_Pesca/Guia.lua"
+  ],
+  "GEAR_UPDATED": [
+   "src/Alfa_Bolsas/Ventana.lua",
+   "src/Alfa_Inicio/Clase.lua",
+   "src/Alfa_Inicio/Inicio.lua",
+   "src/Alfa_Mazmorras/Vista.lua",
+   "src/Alfa_Rutas/Recompensa.lua"
+  ],
+  "GUIDE_CHANGED": [
+   "motor/Alfa/UI/Options.lua",
+   "motor/Alfa/Viaje/Viaje.lua",
+   "src/Alfa_Inicio/Inicio.lua",
+   "src/Alfa_Nucleo/Reloj.lua"
+  ],
+  "GUIDE_COMPLETED": [
+   "motor/Alfa/UI/Options.lua",
+   "src/Alfa_Inicio/Inicio.lua",
+   "src/Alfa_Lya/Festejos.lua",
+   "src/Alfa_Nucleo/Reloj.lua"
+  ],
+  "GUIDE_CONTINUED": [
+   "src/Alfa_Nucleo/Reloj.lua"
+  ],
+  "GUIDE_PLACED": [
+   "src/Alfa_Nucleo/Reloj.lua"
+  ],
+  "HIDE_FRAME": [
+   "motor/Alfa/UI/Interfaz.lua"
+  ],
+  "PINS_CHANGED": [
+   "src/Alfa_Rutas/Rastreador.lua"
+  ],
+  "PLAYER_SKIPPED_QUEST": [
+   "src/Alfa_Nucleo/Reloj.lua"
+  ],
+  "PLAYER_SKIPPED_STEP": [
+   "src/Alfa_Nucleo/Reloj.lua"
+  ],
+  "ROUTE_CHANGED": [
+   "motor/Alfa/Nav/Arrow.lua"
+  ],
+  "ROUTE_CHOICE_HIDDEN": [
+   "motor/Alfa/UI/Bienvenida.lua",
+   "src/Alfa_Bienvenida/Bienvenida.lua"
+  ],
+  "ROUTE_CHOSEN": [
+   "src/Alfa_Nucleo/Reloj.lua"
+  ],
+  "STEP_CHANGED": [
+   "motor/Alfa/UI/Options.lua",
+   "motor/Alfa/Viaje/Viaje.lua",
+   "src/Alfa_Inicio/Inicio.lua",
+   "src/Alfa_Nucleo/Reloj.lua",
+   "src/Alfa_Recoleccion/Junta.lua"
+  ],
+  "STEP_SKIPPED": [
+   "src/Alfa_Nucleo/Reloj.lua"
+  ],
+  "STEP_UPDATED": [
+   "motor/Alfa/Nav/Arrow.lua",
+   "motor/Alfa/UI/Options.lua",
+   "src/Alfa_Nucleo/Reloj.lua"
+  ],
+  "TABS_CHANGED": [
+   "motor/Alfa/UI/Options.lua",
+   "src/Alfa_Inicio/Inicio.lua",
+   "src/Alfa_Nucleo/Reloj.lua"
+  ]
+ }
+}

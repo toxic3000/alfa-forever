@@ -407,6 +407,7 @@ PASO("68. nadie se queda atrás", function()
   if not Rz then return end
   sinMemoria()
   Rz.Olvidar()
+  AlfaNucleo.PonerAjuste("manada.rezagados", true) -- (1.5.9: de fábrica, apagado)
   conRed(function()
     limpiar()
     local antes = { U.PosUnidad, U.Distancia, U.MiPosicion, U.EnInstancia }

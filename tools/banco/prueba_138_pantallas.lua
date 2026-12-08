@@ -477,14 +477,14 @@ end)
 ---------------------------------------------------------------------------
 -- 11. El acceso
 ---------------------------------------------------------------------------
-step("Menú de Alfa, Ajustes, /alfa pantallas, el buscador y Lya", function()
+step("Ajustes, /alfa pantallas, el buscador y Lya", function()
   local O = A.UI and A.UI.Options
+  -- 1.5.9: el menú del lobo quedó en ocho renglones; Dos pantallas sale en Ajustes y en el buscador.
   local esta
-  for _, it in ipairs(O.MenuItems(UIParent)) do if it.text == "Dos pantallas" then esta = it end end
-  check(esta ~= nil, "«Dos pantallas» no está en el menú de Alfa")
-  check(esta and esta.checked == true, "el menú no marca que está puesto")
+  for _, c in ipairs(O.BuscarAcciones("dos pantallas")) do if c.psAccion == "pantallas" then esta = c end end
+  check(esta ~= nil, "«Dos pantallas» no está en el buscador de Alfa")
   if esta then esta.onClick() end
-  check(As.Visible(), "el menú no abrió el asistente")
+  check(As.Visible(), "el buscador no abrió el asistente")
   As.Cerrar()
   check(N.ModuloPorId("pantallas") ~= nil, "no hay página «Dos pantallas»")
   local spec = N.ModuloPorId("pantallas")

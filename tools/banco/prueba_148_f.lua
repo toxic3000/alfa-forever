@@ -268,7 +268,7 @@ PASO("U34: las filas del Kit de una página que no abriste salen en la búsqueda
   for _ = 1, 40 do RUN_TIMERS(1) end
   local pagina, fila
   for _, p in ipairs(V.Paginas()) do
-    if p.key ~= "inicio" then
+    if p.key ~= "inicio" and p.key ~= "dia" then -- (1.5.9: «Tu tiempo de juego», en «dia», ya sale como ajuste)
       local filas = V.FilasKit(p.key)
       if filas and #filas > 0 then
         for _, c in ipairs(filas) do

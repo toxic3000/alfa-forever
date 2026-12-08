@@ -77,7 +77,8 @@ local function normal(w) return ORTOGRAFIA[w] or w end
 
 -- Las palabras de una pregunta que no hacen falta para encontrar.
 local RELLENO = {}
-for w in gmatch("a an the of to in on at and or for my me i is it how do can turn off enable disable toggle set setting settings option options where want", "%S+") do
+for w in gmatch("a an the of to in on at and or for my me i is it how do can turn off enable disable toggle set setting settings option options where want"
+	.. " de la el los las un una unos unas mi mis al del en con por para y o que como donde quiero", "%S+") do
 	RELLENO[w] = true
 end
 

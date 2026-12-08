@@ -24,7 +24,7 @@ faltantes("nav", {
 	hideArrowWithGuide = false, arrivalSound = true, distanceUnit = "yards",
 	arrowColor = false, arrowNearColor = false,
 	-- los pines y la línea en el mapa del juego y el minimapa (Alfa_Mundo)
-	worldPins = true, minimapPins = true, minimapRoute = true, trailDots = true,
+	worldPins = true, minimapPins = true, minimapRoute = true,
 	mapIcons = "skin", minimapIconSize = 1, upcomingPins = false,
 	routeLines = true, lineStyle = "line", lineWidth = 4, dotColor = "route", minimapRouteAlpha = 1,
 	minimapLineSize = 0.5, minimapDotsSize = 0.8, minimapSparkleSize = 1.5, minimapRouteSize = 1,
@@ -34,7 +34,7 @@ faltantes("nav", {
 	mapPlan = true, nearbyMenu = true, nearbyButton = true, castPrompt = true,
 	tomtom = true, useTomTomArrow = false, blizzardWaypoint = false,
 	-- la ruta
-	travel = true, detourCaption = false, teleports = true, shareTransit = false,
+	travel = true, detourCaption = false, teleports = true,
 	navRouting = true, routeStyle = "balanced",
 })
 

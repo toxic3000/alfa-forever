@@ -614,7 +614,7 @@ N.AlConectar(function()
 		{ id = "bienvenida.respaldos", icono = "ic-reloj", pregunta = L["¿Y si pierdo mis ajustes?"],
 			respuesta = L["Cada semana guardo una copia de tus ajustes y perfiles. En Ajustes > Estilo y sonido, en «Respaldos», vuelves a una con un clic."] },
 		{ id = "bienvenida.modo", icono = "ic-huella", pregunta = L["Alfa tiene muchas páginas, ¿se puede más sencillo?"],
-			respuesta = L["Sí: en Ajustes > Estilo y sonido elige «Sencillo» en «Cómo ves Alfa». Dejo a la vista solo lo esencial y te aviso menos."] },
+			respuesta = L["Sí: en Ajustes > Estilo y sonido elige «Sencillo» en «Cómo ves Alfa». Dejo menos ajustes a la vista y te aviso menos."] },
 		{ id = "bienvenida.errores", icono = "ic-alerta", pregunta = L["¿Cómo le mando un error a toxic3000?"],
 			respuesta = L["Con /alfa reportar: yo ya junté los errores que atrapé, con su versión y cuántas veces salieron. Tú solo le das «Enviar»."] },
 	}) do

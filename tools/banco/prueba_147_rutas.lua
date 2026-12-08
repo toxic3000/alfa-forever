@@ -237,7 +237,7 @@ PASO("U44 y U46: la ayuda de los botones y los ejemplos que llenan el buscador",
   REVISA(ejemplos and ejemplos:IsShown(), "no se ven los ejemplos con el buscador vacío")
   local vistos = 0
   for _, b in ipairs(ejemplos and ejemplos.botones or {}) do if b:IsShown() then vistos = vistos + 1 end end
-  REVISA(vistos == 3, "se ven " .. vistos .. " ejemplos (son 3)")
+  REVISA(vistos == 3 or vistos == 4, "se ven " .. vistos .. " ejemplos (son 4; el oficio, si se puede subir)")
   VC.UsarEjemplo(VC.EJEMPLOS[1])
   REVISA(buscador:Texto() == "40 Barra de cobre", "el ejemplo no llenó el buscador: «" .. tostring(buscador:Texto()) .. "»")
   REVISA(VC.Estado().resultados ~= nil, "el ejemplo no buscó")

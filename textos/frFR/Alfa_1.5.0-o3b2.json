@@ -14,7 +14,6 @@
  "Cronómetro de vuelo": "Minuteur de vol",
  "Cuesta %s con tu instructor de equitación.": "Cela coûte %s chez votre maître de l'équitation.",
  "Dentro de una mazmorra o banda, la lista de misiones que sigues se queda con las de ahí. Al salir vuelve la de antes.": "Dans un donjon ou un raid, seules ses quêtes restent suivies. En sortant, la liste d'avant revient.",
- "Dos clics para tirarlo.": "Deux clics pour le détruire.",
  "El objeto que pide el paso brilla en las bolsas de Alfa.": "L'objet demandé par l'étape brille dans les sacs d'Alfa.",
  "En una mazmorra, solo sus misiones": "En donjon, seulement ses quêtes",
  "En vuelo": "En vol",
@@ -38,12 +37,13 @@
  "Si llevas un objeto que empieza una misión que puedes tomar, sale en el botón del objeto, brillando, mientras el paso no pida otro.": "Si vous portez un objet qui commence une quête que vous pouvez prendre, il apparaît sur le bouton d'objet, en brillant, tant que l'étape n'en demande pas d'autre.",
  "Te dice si un botón de tus barras tiene un rango viejo y lo cambia por el nuevo con un clic.": "Vous signale qu'un bouton de vos barres a un ancien rang et le remplace par le nouveau en un clic.",
  "Tiré %s.": "%s détruit.",
- "Toca otra vez para tirarlo": "Appuyez encore pour détruire",
  "Todavía no te alcanza el oro.": "Vous n'avez pas encore assez d'or.",
  "Tu instructor de equitación": "Votre maître de l'équitation",
  "Tu primera montura viene de una misión de tu clase. Pregúntale a tu instructor de clase.": "Votre première monture vient d'une quête de classe. Demandez à votre maître de classe.",
  "Un borde rojo, un sonido y el parpadeo del juego cuando te quedan 10 y 4 segundos de aire.": "Un bord rouge, un son et le clignotement du jeu quand il vous reste 10 et 4 secondes de souffle.",
  "Ya puedes aprender a montar": "Vous pouvez apprendre à monter",
  "Ya puedes aprender equitación de oficial": "Vous pouvez apprendre l'équitation de compagnon",
- "aterrizando": "atterrissage"
+ "aterrizando": "atterrissage",
+ "Dos clics lo ponen en tu cursor: suéltalo fuera de las bolsas y confirma.": "Deux clics le mettent sur votre curseur : lâchez-le hors des sacs et confirmez.",
+ "Toca otra vez para tomarlo": "Appuyez encore pour le prendre"
 }

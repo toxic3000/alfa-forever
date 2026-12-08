@@ -97,7 +97,7 @@ end
 -- El bloque. ui.alCambiar: la página se rehace.
 function M.BloqueMisiones(padre, alCambiar)
 	local b = K.Pila(padre, { espacio = K.ESP.m })
-	b.Seccion = b:Agregar(K.Seccion(b, L["Cerrar mis misiones"]))
+	b.Seccion = b:Agregar(K.Seccion(b, L["Terminar mis misiones"]))
 	-- Arriba: el filtro y la acción.
 	local barra = CreateFrame("Frame", nil, b)
 	b.Filtro = K.Segmentos(barra, { estilo = "segmentos", opciones = FILTROS, valor = Cr.Filtro(), alCambiar = function(f)
@@ -122,7 +122,7 @@ function M.BloqueMisiones(padre, alCambiar)
 	b.filas = {}
 	b.Vacio = b:Agregar(K.Vacio(b, { lobo = "dormido", titulo = L["Tu registro está vacío"],
 		texto = L["Toma unas misiones cerca y Alfa las cierra contigo por el camino más corto."],
-		accion = { texto = L["Recoger misiones cerca"], icono = "ic-misiones", alClic = function() M.Recoger.Ahora() end } }))
+		accion = { texto = L["Misiones cerca"], icono = "ic-misiones", alClic = function() M.Recoger.Ahora() end } }))
 	b.Cargando = b:Agregar(K.Texto(b, "nota", "textoTenue"))
 	function b.Cargando:Acomodar(ancho) self:SetWidth(ancho) return 20 end
 	-- Abajo: abandonar y marcar las que no valen la pena.
@@ -180,13 +180,13 @@ function M.BloqueMisiones(padre, alCambiar)
 			K.Mostrar(self.Lista, false)
 			K.Mostrar(self.Vacio, false)
 			K.Mostrar(self.Pie, false)
-			self.Seccion:Set(L["Cerrar mis misiones"])
+			self.Seccion:Set(L["Terminar mis misiones"])
 			return
 		end
 		K.Mostrar(self.Cargando, false)
 		local c = Cr.Cuentas(lista)
 		local hay = #lista > 0
-		self.Seccion:Set(L["Cerrar mis misiones"], { cuenta = hay and #lista or nil })
+		self.Seccion:Set(L["Terminar mis misiones"], { cuenta = hay and #lista or nil })
 		K.Mostrar(self.Barra, hay)
 		K.Mostrar(self.Resumen, hay)
 		K.Mostrar(self.Lista, hay)

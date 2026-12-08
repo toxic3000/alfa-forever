@@ -85,7 +85,7 @@ local function texto(r)
 	elseif r.estado == "otro" then
 		return L["Lo que Alfa tiene guardado es de antes de tu último juego: viene de un respaldo o de otra PC."]
 	elseif r.estado == "sinDatos" then
-		return L["Alfa aún no tiene con qué comparar: lo sabrá la próxima vez que entres (con «Tu tiempo jugado en Hoy» prendido)."]
+		return L["Alfa aún no tiene con qué comparar: lo sabrá la próxima vez que entres (con «Tiempo jugado» prendido)."]
 	end
 	return L["Alfa lo sabe unos segundos después de entrar, cuando el juego le da tu tiempo jugado."]
 end

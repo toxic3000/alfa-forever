@@ -79,6 +79,9 @@ local mio -- el destino que puso la guía (la tabla que devolvió N.Viaje)
 local ultimo -- "mapa:x:y" de lo último puesto
 function G.EsMiDestino(t) return t ~= nil and t == mio end
 
+-- (la altura de un lugar que no está sobre el terreno, o nil)
+local function altura(p) return type(p) == "table" and tonumber(p.alt) or nil end
+
 local function flechaOn()
 	return N.Get(M.ID, "guiaFlecha") ~= false
 end
@@ -110,14 +113,19 @@ function P.Flecha()
 		mapa, x, y = otro.map or otro.mapa or mapa, otro.x, otro.y
 	end
 	local k = mapa .. ":" .. floor(x * 10) .. ":" .. floor(y * 10)
-	if k == ultimo and mio and actual == mio then return end
+	if k == ultimo and mio and actual == mio then
+		-- 1.5.9b: el mismo lugar, pero ya es otra cosa (le entregas y te da otra): la flecha no se mueve y dice la de
+		-- ahora. Antes decía «La flecha va a: Entrega…» con esa ya entregada.
+		mio.stepIndex, mio.goalIndex = paso, meta and meta.indice
+		if type(etiqueta) == "string" and etiqueta ~= "" and etiqueta ~= mio.label and V.Renombrar then V.Renombrar(mio, etiqueta) end
+		return
+	end
 	-- 1.5.0 (oleada 3): de qué paso y meta es (la placa de llegada: «4 de 6»,
 	-- «Sube al nivel 30») y sus otros lugares, si los tiene (V.OtroPunto -> G.OtroPunto).
 	-- 1.5.8 (destinos): z = la altura de un destino que no está sobre el terreno (un piso de
 	-- Ventormenta, Entrañas o Forjaz: AlfaDatos alt), para que el buscador llegue a ese piso
 	local w = meta and meta.mundo
-	local t = V.Destino(mapa, x, y, etiqueta, { marco = "guia", paso = paso, meta = meta and meta.indice, mundo = w,
-		z = type(w) == "table" and tonumber(w.alt) or nil })
+	local t = V.Destino(mapa, x, y, etiqueta, { marco = "guia", paso = paso, meta = meta and meta.indice, mundo = w, z = altura(w) })
 	if t then
 		mio, ultimo = t, k
 		t.spots = meta and type(meta.spots) == "table" and #meta.spots > 1 and meta.spots or nil
@@ -144,9 +152,10 @@ function G.OtroPunto(t, i)
 	local s = t.spots[k]
 	if not (s and s.x and s.y) then return false end
 	local mapa = s.map or s.mapa or t.map
+	t.z = altura(s) -- 1.5.9b: (la altura era del lugar de antes)
 	if not (V.Mover(t, mapa, s.x, s.y)) then
 		-- (el destino de la guía no es «propio» de N.Viaje: se pone otra vez)
-		local nuevo = V.Destino(mapa, s.x, s.y, t.label, { marco = "guia", paso = t.stepIndex, meta = t.goalIndex })
+		local nuevo = V.Destino(mapa, s.x, s.y, t.label, { marco = "guia", paso = t.stepIndex, meta = t.goalIndex, z = altura(s) })
 		if not nuevo then return false end
 		nuevo.spots, t = t.spots, nuevo
 		mio = nuevo
@@ -162,7 +171,8 @@ function G.ApuntarMeta(i, j)
 	local m = v and v.objetivos[tonumber(j) or 0]
 	local V = N.Viaje
 	if not (m and m.mapa and V and V.Destino) then return false end
-	local t = V.Destino(m.mapa, m.x, m.y, m.texto, { marco = "guia", paso = tonumber(i), meta = tonumber(j), mundo = m.mundo })
+	local t = V.Destino(m.mapa, m.x, m.y, m.texto, { marco = "guia", paso = tonumber(i), meta = tonumber(j), mundo = m.mundo,
+		z = altura(m.mundo) }) -- (1.5.9b: con su altura, como P.Flecha)
 	if t then
 		mio, ultimo = t, m.mapa .. ":" .. floor(m.x * 10) .. ":" .. floor(m.y * 10)
 		-- (una meta del paso vivo: la flecha se queda en ella hasta que se cumpla o cambie el paso)
@@ -178,6 +188,7 @@ N.Escuchar("WAYPOINT_CHANGED", function()
 end)
 N.Escuchar("SETTING_CHANGED", function(ruta)
 	if ruta == M.ID .. ".guiaFlecha" then P.Flecha() end
+	if ruta == "behavior.skipGrey" and G.Actual() then P.Olvidar() P.Pedir() end
 end)
 -- 1.5.0 (serie de pruebas, escenario 2): G.Abrir evalúa el primer paso antes de cargar los
 -- datos de Alfa (sin ellos, la meta aún no tiene lugar); cuando llegan, nada más cambiaba
@@ -259,6 +270,8 @@ function P.AlMoverte()
 	local a = G.Actual()
 	local i = a and P.ev and P.ev.vivo
 	if not i or P.EnCombate() then return false end
+	-- 1.5.9b: algo de la guía te queda a un brinco (o ya no)
+	if M.AlDia and M.AlDia.AlMoverte(a) then P.Pedir(true) return true end
 	local v = P.vistas[i]
 	if not v then return false end -- (aún no se arma: se armará donde estés)
 	local c, x, y = P.Aqui()
@@ -410,10 +423,18 @@ function G.Cerca()
 	local c, x, y = P.Aqui()
 	if c and not P.EnCombate() then
 		local g = P.DeGuia(a.id)
-		for i = vivo + 1, math.min(a.total, vivo + CERCA_PASOS) do
+		local desde, hasta = vivo + 1, math.min(a.total, vivo + CERCA_PASOS)
+		-- 1.5.9b: una guía que te sigue: lo de su estancia (lo demás, cuando toque)
+		local Ad = M.AlDia
+		if Ad and Ad.DeNivel(a.id) and Ad.Sigue(g) then
+			local E = Ad.Estancias(a)
+			local e = E.lista[E.de[vivo]]
+			desde, hasta = e.ini, e.fin
+		end
+		for i = desde, hasta do
 			local paso = a.pasos[i]
 			for j, o in ipairs(paso.objetivos) do
-				if (o.tipo == "aceptar" or o.tipo == "hacer") and P.EstadoObjetivo(o, g, paso, j) == "abierta" then
+				if i ~= vivo and (o.tipo == "aceptar" or o.tipo == "hacer") and P.EstadoObjetivo(o, g, paso, j) == "abierta" then
 					local p = P.Lugar(o, c, x, y)
 					local d = p and P.Dist(c, x, y, p)
 					if d and d <= CERCA_YD then

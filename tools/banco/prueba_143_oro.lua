@@ -99,6 +99,14 @@ do
   CI.GetItemNameByID = function(id) return NOMBRES[tonumber(id) or 0] or (porId and porId(id)) end
 end
 
+-- 1.5.9: un plan ya no manda a juntar ni a fundir con un oficio que no tienes (eso, en prueba_159b_planes.lua):
+-- aquí sabe Minería.
+do
+  local OfG = Ru.OficiosGuia
+  local hab = OfG.Habilidad
+  OfG.Habilidad = function(l, ...) if l == 186 then return 150, 150 end return hab(l, ...) end
+end
+
 local function esperarRuta()
   local Ruta = Rc.Ruta
   for _ = 1, 200 do if not Ruta.Calculando() then break end RUN_TIMERS(0.05) FIRE(UIParent, "OnUpdate", 0.05) end
@@ -140,7 +148,7 @@ PASO("2. El plan del bronce: cobre y estaño, dónde y lo que ya tienes", functi
   REVISA(por["traer:" .. ESTANO], "no dice que saques el estaño del banco")
   -- Dónde: no solo cuántas.
   local t = Cs.TextoPaso(jc)
-  REVISA(t:find("Cerca de ti", 1, true) or t:find("recomendado", 1, true), "el paso de juntar no dice dónde: " .. t)
+  REVISA(t:find("Se junta en Durotar", 1, true) and t:find("nodos, ≈", 1, true), "el paso de juntar no dice dónde ni en cuánto: " .. t) -- (1.5.9)
   local ops = Cs.Donde(COBRE)
   REVISA(#ops >= 2, "no hay al menos dos lugares para elegir el cobre")
   local modos = {}
@@ -184,6 +192,7 @@ PASO("3. Seguirlo como un plan: el rastreador dice el paso y dónde, y avanza so
   plan = Cs.Armar(B_COBRE, 5)
   local pl = Cs.Seguir(plan)
   REVISA(pl and Pl.Activo() and Pl.Activo().id == pl.id, "no quedó como el plan que sigues")
+  Pl.Tarjeta() RUN_TIMERS(3) -- (1.5.9: dónde, en cuanto hay un momento libre)
   local d = Pl.Tarjeta()
   REVISA(d and d.titulo == Cs.TituloPaso("juntar", 5, Ru.NombreObjeto(COBRE)), "el rastreador no dice «Juntar 5 × Mena de cobre»: " .. tostring(d and d.titulo))
   REVISA(d and tostring(d.texto):find("·", 1, true), "el rastreador no dice dónde: " .. tostring(d and d.texto))

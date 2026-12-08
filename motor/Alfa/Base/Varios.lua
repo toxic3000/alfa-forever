@@ -33,12 +33,23 @@ function B.Sonido(sonido, canal, flecha)
 	elseif oculto then
 		return false
 	end
-	if type(sonido) == "string" then
-		if not PlaySoundFile then return false end
-		return PlaySoundFile(sonido, canal)
-	end
-	if not PlaySound then return false end
-	return PlaySound(sonido, canal)
+	return B.TocarSonido(sonido, canal)
+end
+
+-- 1.5.9: el juego tiene dos timbres. Un archivo (por su ruta o por su número
+-- de archivo, que siempre pasa del medio millón: el aullido, la campana del
+-- muelle) suena con PlaySoundFile; un SOUNDKIT (números chicos), con PlaySound.
+-- Un archivo pedido a PlaySound no suena ni avisa: así se quedó mudo el lobo.
+local PRIMER_ARCHIVO = 500000
+function B.EsArchivoDeSonido(sonido)
+	return type(sonido) == "string" or (type(sonido) == "number" and sonido >= PRIMER_ARCHIVO)
+end
+
+function B.TocarSonido(sonido, canal)
+	local tocar = PlaySound
+	if B.EsArchivoDeSonido(sonido) then tocar = PlaySoundFile end
+	if not tocar then return false end
+	return tocar(sonido, canal)
 end
 
 -- Las comillas de cada idioma vienen en la traducción «quote marks: “%s”»

@@ -308,7 +308,7 @@ function AlfaBienvenida.Teclas() return Tc.Abrir() end
 -- 1.3.9 (36): «Cerrar mis misiones» con una tecla: el mismo plan que el botón
 -- de Hoy y de Ruta (AlfaRuta.CerrarTodo; sin él, AlfaRuta.Liberar). En combate
 -- espera a que termine la pelea.
-BINDING_NAME_ALFA_CERRAR_MISIONES = L["Cerrar mis misiones (todas, en el mejor orden)"]
+BINDING_NAME_ALFA_CERRAR_MISIONES = L["Terminar mis misiones (todas, en el mejor orden)"]
 function AlfaBienvenida.CerrarMisiones()
 	local function ir()
 		local R = rawget(_G, "AlfaRuta")

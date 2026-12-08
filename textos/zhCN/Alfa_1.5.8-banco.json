@@ -3,7 +3,6 @@
  "Tu última salida se guardó bien: el tiempo jugado del juego y el que guardó Alfa difieren %d s.": "你上次退出已正常保存：游戏的游戏时间与 Alfa 保存的相差 %d 秒。",
  "Alfa no vio %s de juego de este personaje: la última vez el juego se cerró sin guardar (se cayó, se cerró a la fuerza o se apagó la PC) o jugaste sin Alfa.": "Alfa 没有看到这个角色 %s 的游戏时间：上次游戏没有保存就关闭了（崩溃、被强制关闭或电脑关机），或者你在没有 Alfa 的情况下游玩。",
  "Lo que Alfa tiene guardado es de antes de tu último juego: viene de un respaldo o de otra PC.": "Alfa 保存的内容早于你上次的游戏：来自备份或另一台电脑。",
- "Alfa aún no tiene con qué comparar: lo sabrá la próxima vez que entres (con «Tu tiempo jugado en Hoy» prendido).": "Alfa 还没有可以比较的数据：下次登录时就会知道（需开启“在“今天”显示游戏时间”）。",
  "Alfa lo sabe unos segundos después de entrar, cuando el juego le da tu tiempo jugado.": "登录几秒后，游戏告诉 Alfa 你的游戏时间时，Alfa 就会知道。",
  "1. Juega unos minutos y sal del juego como siempre.\n2. Entra otra vez y abre /alfa confirmar.\nFunciona si: este punto dice que tu última salida se guardó bien. Si cierras el juego a la fuerza (Administrador de tareas), al volver dice cuántos minutos no vio.": "1. 玩几分钟，然后像平常一样退出游戏。\n2. 再次登录并打开 /alfa confirmar。\n成功的标准：此项显示你上次退出已正常保存。如果强制关闭游戏（任务管理器），回来时它会说有多少分钟没看到。",
  "Lo que Alfa guarda está sano: %d valores, %d KB.": "Alfa 保存的内容正常：%d 个值，%d KB。",

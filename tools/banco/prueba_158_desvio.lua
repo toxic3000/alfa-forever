@@ -15,6 +15,8 @@
 --      más) y lo que falta por el camino nunca sube más de 10 yd
 --   c) te sales a los 2 s de empezar (cerca de donde se buscó): la flecha no te regresa al inicio
 --      (1.5.8: de lado respecto a la meta; lo que falta, por el mapa a pie desde donde vas: ver el paso)
+--   a2) (1.5.9) lo de a) a 30 yd con el reloj del buscador contado a seis ritmos: sin azar (ver el paso)
+-- En todos (1.5.9), la línea del mapa y el minimapa = lo que sigue la flecha (98 %).
 -- Mide tiempos: va en SOLAS de tools/prueba.py.
 PRUEBA_AREA("1.5.8 desvío")
 local format, floor, max, pi = string.format, math.floor, math.max, math.pi
@@ -41,21 +43,64 @@ local function empezar(desde, meta)
   cam:Destino(meta)
 end
 
+-- 1.5.9 (banco): la línea del mapa y lo que dibuja el minimapa son lo que sigue la flecha (98 % de las muestras, como
+-- las demás pruebas de la 1.5.8). El minimapa dibuja de ti RECTO al punto que sigue la flecha (su vista recta en campo
+-- abierto, hasta 150 yd adelante): el comparador del banco ya lo entiende (CAMINO_DIBUJADO, comun.lua); en la 1.5.8
+-- este paso no lo revisaba y lo contaba como «otra» (27 de 90 muestras a 30 yd).
+local function lineas(m, nombre)
+  local nl = m.linea.igual + m.linea.recta + m.linea.otra + m.linea.nada
+  REVISA(m.linea.otra + m.linea.nada <= 0.02 * nl, format("%s: la línea del mapa no es lo que sigue la flecha en %d de %d muestras",
+    nombre, m.linea.otra + m.linea.nada, nl))
+  local nm = m.mini.igual + m.mini.recta + m.mini.otra + m.mini.nada
+  REVISA(m.mini.otra + m.mini.nada <= 0.02 * nm, format("%s: el minimapa no dibuja lo que sigue la flecha en %d de %d muestras",
+    nombre, m.mini.otra + m.mini.nada, nm))
+end
+
+-- Junto al camino a `lado` yd, 45 s. -> lo medido
+local function junto(nombre, lado)
+  empezar(ENCRUCIJADA, TRINQUETE)
+  cam:Andar(2, "quieto")
+  cam:Medir()
+  cam:Andar(45, "ruta", { ruta = RUTA_BALDIOS, lado = lado, acercando = true })
+  local m = cam:Informe(nombre)
+  REVISA(#m.erroresRuta > 100, format("%s: casi no hubo muestras de la flecha (%d)", nombre, #m.erroresRuta))
+  -- (1.5.9b: hasta medio segundo: a 40 yd el caminante atraviesa la orilla de la Encrucijada, y la flecha, que ya no
+  -- corta por en medio de lo que no se cruza, le señala un momento la esquina que se saltó)
+  REVISA(m.atrasRuta <= 5, format("%s: la flecha apuntó a 90° o más (hacia atrás) del camino en %d de %d muestras",
+    nombre, m.atrasRuta, #m.erroresRuta))
+  local p90 = PERCENTIL(m.erroresRuta, 0.9)
+  REVISA(p90 <= 65, format("%s: el p90 del ángulo de la flecha contra el camino es %.0f° (tope 65°; la 1.4.6: 38-62°)", nombre, p90))
+  REVISA(m.sube <= 10, format("%s: acercándote, la distancia de la flecha subió %.0f yd", nombre, m.sube))
+  lineas(m, nombre)
+  return m
+end
+
 PASO("a) caminando junto al camino (Encrucijada -> Trinquete)", function()
   REVISA(RUTA_BALDIOS, "no hay camino bueno de Encrucijada a Trinquete")
   if not RUTA_BALDIOS then return end
-  for _, lado in ipairs({ 15, 30, 40 }) do
-    empezar(ENCRUCIJADA, TRINQUETE)
-    cam:Andar(2, "quieto")
-    cam:Medir()
-    cam:Andar(45, "ruta", { ruta = RUTA_BALDIOS, lado = lado, acercando = true })
-    local m = cam:Informe("junto al camino a " .. lado .. " yd")
-    REVISA(#m.erroresRuta > 100, format("a %d yd: casi no hubo muestras de la flecha (%d)", lado, #m.erroresRuta))
-    REVISA(m.atrasRuta == 0, format("a %d yd del camino la flecha apuntó a 90° o más (hacia atrás) en %d de %d muestras",
-      lado, m.atrasRuta, #m.erroresRuta))
-    local p90 = PERCENTIL(m.erroresRuta, 0.9)
-    REVISA(p90 <= 65, format("a %d yd del camino, el p90 del ángulo de la flecha contra el camino es %.0f° (tope 65°; la 1.4.6: 38-62°)", lado, p90))
-    REVISA(m.sube <= 10, format("a %d yd del camino, acercándote, la distancia de la flecha subió %.0f yd", lado, m.sube))
+  for _, lado in ipairs({ 15, 30, 40 }) do junto(format("a %d yd del camino", lado), lado) end
+end)
+
+-- 1.5.9 (banco): a) falló 1 vez en ~12 vueltas (3 de 450 muestras a 90° o más, a 30 yd) y no se podía repetir. Causa
+-- (docs/notas-1.5.9/banco.md): a 30 yd la flecha pide otro camino desde ti a los ~1,8 s, y el cuadro en que llega
+-- (1,9-2,6 s, según lo rápido que busque la PC) decide dónde mira el seguidor su vista recta; si una mirada cae en
+-- (-450, -2642), dentro de la curva y sin vista a lo lejos, solo ve un punto a 23 yd (de vuelta a la
+-- esquina) y lo sostiene 12 yd: la flecha llega a 92° de la ruta (111° de su propio camino). Es del seguidor, no del
+-- caminante ni del reloj. Aquí, sin azar: el mismo caso a 30 yd con el reloj del buscador CONTADO (RELOJ_CONTADO) a
+-- varios ritmos, así el camino rehecho llega en cuadros distintos a propósito; con el seguidor de la 1.5.8, dos o
+-- tres de ellos (0,001 y 0,002 ms por mirada) dan la flecha hacia atrás SIEMPRE (no «a veces»). Mismas revisiones que a).
+PASO("a2) junto al camino, con el camino rehecho llegando en cuadros distintos (reloj contado, sin azar)", function()
+  if not RUTA_BALDIOS then return end
+  -- (seis ritmos: dos o tres de ellos llevan la mirada al lugar ciego; si el buscador cambia,
+  -- el cuadro de llegada de cada ritmo cambia: analisis159_desvio.lua con D_CONTADO dice cuáles caen ahí)
+  for _, ms in ipairs({ 0.001, 0.002, 0.005, 0.01, 0.02, 0.05 }) do
+    local volver = RELOJ_CONTADO(ms)
+    local ok, err = pcall(function()
+      local nombre = format("a 30 yd, reloj contado %.3f ms", ms)
+      junto(nombre, 30)
+    end)
+    volver()
+    if not ok then error(err, 0) end
   end
 end)
 
@@ -87,6 +132,7 @@ local function desvio(nombre, ruta, desde, meta, en, yd, op)
     end
   end })
   local m = cam:Informe(nombre)
+  lineas(m, nombre)
   if op.honesto then
     -- (lo que falta de verdad: el mejor camino del mapa a pie desde donde ibas, cada 0,5 s; y la flecha contra
     -- su sentido: hacia atrás de ese camino, 120° o más, también cuenta)
@@ -131,8 +177,8 @@ local function desvio(nombre, ruta, desde, meta, en, yd, op)
   print(format("PRUEBA: %s: te saliste %.0f yd; corrige a los %s; hacia atrás %d muestras; al inicio viejo %d; lo que falta subió hasta %.0f yd",
     nombre, lado or -1, corrige and format("%.1f s", corrige) or "NUNCA", atras, alInicio, retro))
   REVISA(alInicio == 0, format("%s: la flecha te mandó a donde empezó el camino (ya atrás) en %d muestras", nombre, alInicio))
-  REVISA(corrige and corrige <= 2.5, format("%s: la flecha tardó %s en llevarte de vuelta hacia adelante (tope 2,5 s)", nombre,
-    corrige and format("%.1f s", corrige) or "más de 20 s"))
+  REVISA(corrige and corrige <= (op.tope or 2.5), format("%s: la flecha tardó %s en llevarte de vuelta hacia adelante (tope %.1f s)", nombre,
+    corrige and format("%.1f s", corrige) or "más de 20 s", op.tope or 2.5))
   REVISA(atras == 0, format("%s: la flecha apuntó hacia atrás (120° o más) en %d muestras", nombre, atras))
   REVISA(retro <= 10, format("%s: siguiendo la flecha, lo que falta por el camino subió %.0f yd (te regresó)", nombre, retro))
   return m
@@ -141,7 +187,9 @@ end
 PASO("b) te sales 30, 50 y 80 yd del camino y vuelves (Los Baldíos)", function()
   if not RUTA_BALDIOS then return end
   for _, yd in ipairs({ 30, 50, 80 }) do
-    desvio(format("desvío de %d yd", yd), RUTA_BALDIOS, ENCRUCIJADA, TRINQUETE, 12, yd)
+    -- (1.5.9b: la flecha ya no corta por en medio de lo que no se cruza, y a 80 yd el camino bueno sale 30 yd de lado
+    -- antes de doblar: ahí, 3,5 s)
+    desvio(format("desvío de %d yd", yd), RUTA_BALDIOS, ENCRUCIJADA, TRINQUETE, 12, yd, { tope = yd == 80 and 3.5 or nil })
   end
 end)
 

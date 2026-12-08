@@ -10,8 +10,8 @@
 --   * hablas con un maestro de vuelo (TAXIMAP_OPENED);
 --   * empiezas a usar tu piedra de hogar (UNIT_SPELLCAST_START del jugador
 --     con el hechizo 8690: su lanzamiento dura 10 s, da tiempo de cancelar);
---   * la flecha arma un camino que sale de la zona en vuelo, barco, zepelín,
---     tranvía, portal o con la piedra (ROUTE_CHANGED, Nav.GetRoute).
+--   * pides un viaje tuyo (no el de la guía) y el camino sale de la zona en
+--     vuelo, barco, zepelín, tranvía, portal o con la piedra (ALFA_VIAJE_RUTA).
 -- Cuáles: las listas para entregar bajo el encabezado de esta zona en tu
 -- registro (así las agrupa el juego), sin cargar nada. Las que tu guía entrega
 -- (AlfaRuta.EsDeMiRuta) no cuentan: la guía ya te lleva. Una vez por zona
@@ -143,15 +143,18 @@ do
 	ev:SetScript("OnEvent", alLanzar)
 end
 
--- La flecha armó un camino que sale de la zona.
+-- Pediste un viaje y el camino sale de la zona. 1.5.9: oye la ruta de Alfa (antes un
+-- mensaje que ya nadie mandaba). El camino de la guía no cuenta: cambia a cada paso, y
+-- antes de irte de verdad ya avisan el maestro de vuelo y la piedra.
 local ultimo
-N.Escuchar("ROUTE_CHANGED", function()
+N.Escuchar("ALFA_VIAJE_RUTA", function(legs, ci)
 	local Nav = N.Viaje
-	if not (Nav and type(Nav.Tramos) == "function") then return end
-	local ok, legs, ci = pcall(Nav.Tramos)
-	if not (ok and Sz.SaleDeLaZona(legs, ci)) then ultimo = nil return end
-	local t = Nav.DestinoActual and Nav.DestinoActual()
-	if t == ultimo then return end -- el mismo destino: ya se miró
+	local t = Nav and Nav.DestinoActual and Nav.DestinoActual()
+	if t == nil or t == ultimo then return end -- el mismo destino: ya se miró
+	local G = rawget(_G, "AlfaGuia")
+	if not (Nav.DestinoPropio and Nav.DestinoPropio()) or (type(G) == "table" and G.EsMiDestino and G.EsMiDestino(t)) then return end
+	if type(legs) ~= "table" then return end
 	ultimo = t
+	if not Sz.SaleDeLaZona(legs, ci) then return end
 	if N.Una then N.Una("rutas.salirZona", 1, function() Sz.Revisar("camino") end) else Sz.Revisar("camino") end
 end)

@@ -54,7 +54,7 @@ end
 function M.Vender(lista, op)
 	local C = M.Comodidades()
 	if not (C and type(C.Vender) == "function") then
-		N.Imprimir(L["Para vender desde aquí, prende el módulo Comodidades."])
+		N.Imprimir(L["Para vender desde aquí, prende el módulo «Ayudas automáticas»."])
 		return false
 	end
 	return C.Vender(lista, op) and true or false

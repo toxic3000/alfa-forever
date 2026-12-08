@@ -201,7 +201,7 @@ local DATOS = {
 			local d = I.OroSesion() or 0
 			local t = sesion.inicio and N.Duracion((GetTime and GetTime() or 0) - sesion.inicio) or ""
 			local linea = d >= 0 and format(L["Ganaste %s en %s."], N.Dinero(d), t) or format(L["Gastaste %s en %s."], N.Dinero(-d), t)
-			return linea .. "\n" .. L["Clic: abre Hoy."]
+			return linea .. "\n" .. L["Clic: abre Inicio."]
 		end },
 	{ id = "durabilidad", pagina = "inicio", titulo = L["Durabilidad"],
 		texto = function()
@@ -209,7 +209,7 @@ local DATOS = {
 			if not p then return nil end
 			return K.Tenir("textoTenue", L["Equipo"]) .. " " .. K.Tenir(tono(p, 50, 25, true), p .. " %")
 		end,
-		detalle = function() return L["La pieza más gastada de lo que llevas puesto. Con poca, toca reparar. Clic: abre Hoy."] end },
+		detalle = function() return L["La pieza más gastada de lo que llevas puesto. Con poca, toca reparar. Clic: abre Inicio."] end },
 	{ id = "bolsas", pagina = "bolsas", titulo = L["Bolsas"],
 		texto = function()
 			local n = I.Libres()
@@ -231,7 +231,7 @@ local DATOS = {
 		end },
 	{ id = "hora", pagina = "inicio", titulo = L["Hora"],
 		texto = function() return I.Hora() end,
-		detalle = function() return L["La hora de tu computadora. Clic: abre Hoy."] end },
+		detalle = function() return L["La hora de tu computadora. Clic: abre Inicio."] end },
 }
 I.DATOS = DATOS
 

@@ -216,7 +216,7 @@ end
 
 function Ci.Ahora()
 	if enCombate() then
-		M.TrasPelea(L["Circuito de la zona"], "circuito", function() Ci.Ahora() end, "hago")
+		M.TrasPelea(L["Misiones cerca"], "circuito", function() Ci.Ahora() end, "hago")
 		return false
 	end
 	M.Aviso(L["Armando el circuito de la zona…"], L["Alfa junta tus misiones y las de aquí y busca el camino más corto."], { icono = "ic-ruta" })
@@ -245,4 +245,4 @@ end
 
 -- 1.4.3 (31): a un clic desde donde estés: una tecla (Atajos > Alfa), el
 -- menú de la flecha (Flecha.lua) y /alfa rutas circuito.
-BINDING_NAME_ALFA_RUTAS_CIRCUITO = L["Circuito de la zona (todas sus misiones en un recorrido)"]
+BINDING_NAME_ALFA_RUTAS_CIRCUITO = L["Misiones cerca (todas las de la zona, en el mejor orden)"]

@@ -332,7 +332,9 @@ local function desvio(nombre, desde, meta, en, por, luego, llegar)
     nombre, lado0 or -1, corrige and format("%.1f", corrige) or "NUNCA", atras, sube, tostring(m.est == "arrived")))
   REVISA(corrige and corrige <= 2, format("%s: tras desviarte, la flecha tardó %s en llevarte adelante (tope 2 s)", nombre,
     corrige and format("%.1f s", corrige) or "más de " .. luego .. " s"))
-  REVISA(atras == 0, format("%s: fuera del camino, la flecha apuntó de regreso por el camino en %d muestras", nombre, atras))
+  -- (1.5.9b: hasta 1 s: el caminante del banco atraviesa lo que no se cruza y el camino nuevo puede empezar rodeándolo,
+  -- unos pasos de lado; la flecha ya no corta por en medio)
+  REVISA(atras <= 10, format("%s: fuera del camino, la flecha apuntó de regreso por el camino en %d muestras", nombre, atras))
   REVISA(sube <= 5, format("%s: siguiendo la flecha tras desviarte, te regresó %.0f yd por el camino", nombre, sube))
   if llegar then REVISA(m.est == "arrived", nombre .. ": siguiendo la flecha tras desviarte no llegaste") end
   lineaIgual(m, nombre)

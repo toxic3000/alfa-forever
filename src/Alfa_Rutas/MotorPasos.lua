@@ -164,18 +164,20 @@ end
 -- Los pasos de un texto de guía: una línea por paso.
 function P.LeerTexto(texto)
 	local pasos, seccion, raros = {}, nil, 0
+	local nivel -- 1.5.9b: el nivel al que el plan llega a esa zona («Z1440 20»)
 	for linea in texto:gmatch("[^\r\n]+") do
 		linea = linea:match("^%s*(.-)%s*$")
 		if linea ~= "" and linea:sub(1, 2) ~= "--" then
-			local z = linea:match("^Z(%d+)")
+			local z, n = linea:match("^Z(%d+)%s*(%d*)")
 			if z then
-				seccion = tonumber(z)
+				seccion, nivel = tonumber(z), tonumber(n)
 			else
-				local paso = { objetivos = {}, seccion = seccion }
+				local paso = { objetivos = {}, seccion = seccion, nivelPlan = nivel }
 				for tok in linea:gmatch("%S+") do
 					local o = P.LeerObjetivo(tok)
 					if o then
 						if o.raro then raros = raros + 1 end
+						if o.lugar then o.lugar.zona = seccion end -- (dos mapas se enciman en su orilla: manda la zona de la guía)
 						paso.objetivos[#paso.objetivos + 1] = o
 					else
 						raros = raros + 1
@@ -482,6 +484,101 @@ end
 -- nil y se mira en el momento, como antes.
 local CX = { d = false, marcas = false, omitidos = false, omitidas = false }
 
+-- 1.5.9: misiones que piden algo que solo fabrica un oficio (nadie lo vende ni lo suelta). Sin
+-- ese oficio, y sin traerlo ya, no son para ti: ni esa ni las que siguen de ella. Antes la guía
+-- 30–40 de los humanos empezaba por una capa de peletería. Son todas las de las guías de nivel
+-- (lo vigila prueba_159_bugs_fabrica.lua).
+-- [misión] = { objeto, cuántos, oficio, habilidad } | la misión de la que depende
+local SOLO_FABRICA = {
+	[565] = { 3719, 1, 165, 150 }, -- una capa (Peletería 150)
+	[515] = { 3388, 1, 171, 125 }, -- una poción (Alquimia 125)
+	[517] = 515, [524] = 515,
+}
+P.SOLO_FABRICA = SOLO_FABRICA
+local function laPuedeFabricar(q)
+	local s = SOLO_FABRICA[q]
+	if type(s) == "number" then q, s = s, SOLO_FABRICA[s] end
+	if hecha(q) or lista(q) or cuantos(s[1]) >= s[2] then return true end
+	local r = rango(s[3])
+	return r ~= nil and r >= s[4]
+end
+
+-- 1.5.9: «Saltar las misiones grises» (behavior.skipGrey, apagado de fábrica) no hacía nada. De tu
+-- guía de nivel, las que ya no dan experiencia quedan fuera, menos las de tu clase, las que ya
+-- llevas o hiciste (aplica) y las que otra que no es gris pide antes.
+local grises -- { [misión] = true } | nil (P.Evaluar lo pone al día)
+local grisesDe = {}
+local function ponerGrises(a, d)
+	grises = nil
+	if not d or not d.NivelGris or N.Ajuste("behavior.skipGrey") ~= true or P.OficioDe(a.id)
+		or (M.Guias and M.Guias.Especial and M.Guias.Especial(a.id)) then return end
+	if grisesDe.pasos == a.pasos and grisesDe.nivel == juego.nivel then grises = grisesDe.t return end
+	local tope, t, piden = d.NivelGris(juego.nivel), {}, {}
+	for q in pairs(P.IndiceMisiones(a)) do
+		local m = mision(d, q)
+		local nv = m and tonumber(m.nivel)
+		if nv and nv > 0 and nv <= tope and not (m.clases and m.clases > 0) then t[q] = true else piden[#piden + 1] = q end
+	end
+	-- (lo que piden las que se quedan, y lo que piden esas)
+	local i = 1
+	while piden[i] do
+		local m = mision(d, piden[i])
+		local function pide(q)
+			if t[q] then t[q] = nil piden[#piden + 1] = q end
+		end
+		for _, q in ipairs(m and m.antes or {}) do pide(q < 0 and -q or q) end
+		for _, q in ipairs(m and m.activaAntes or {}) do pide(q) end
+		for _, l in ipairs(m and m.antesUna or {}) do for _, q in ipairs(l) do pide(q) end end
+		i = i + 1
+	end
+	grisesDe.pasos, grisesDe.nivel, grisesDe.t = a.pasos, juego.nivel, t
+	grises = t
+end
+
+-- 1.5.9b: una guía de nivel sigue al jugador (AlDia.lua). Lo que ya no puedes o no te conviene hacer queda fuera
+-- solo, sin preguntar: una misión gris (o casi) que no llevas, y la que depende de otra que no hiciste y que esta
+-- guía no toma. Si la tomas por tu cuenta, vuelve. Se mira misión por misión y se guarda lo que dura una evaluación.
+local camino = { memo = {} } -- { idx, pasos, omitidos, omitidas, gris, d } mientras la guía activa te sigue
+local function alcanzable(q)
+	local v = camino.memo[q]
+	if v ~= nil then return v end
+	if hecha(q) then return true end
+	local memo, d = camino.memo, camino.d
+	local m = mision(d, q)
+	local nv = m and tonumber(m.nivel)
+	if not (nv and nv > 0) or (m.clases and m.clases > 0) then nv = nil end -- (las de tu clase, siempre)
+	if enMision(q) then
+		v = (nv and nv <= camino.gris and not lista(q)) and "gris" or true
+		memo[q] = v
+		return v
+	end
+	memo[q] = "previas" -- (mientras se mira: una cadena en círculo no da vueltas)
+	v = "previas"
+	if not camino.omitidas[q] and misionParaTi(q, d) == true and (not SOLO_FABRICA[q] or laPuedeFabricar(q)) then
+		for _, r in ipairs(camino.idx[q] or {}) do
+			local clave = r[2] == "aceptar" and camino.pasos[r[1]].clave
+			if clave and not (camino.omitidos and (camino.omitidos[clave] or camino.omitidos[clave .. "#" .. r[3]])) then
+				v = true
+				break
+			end
+		end
+	end
+	if v == true and nv and nv <= camino.gris + (juego.nivel >= 10 and 1 or 0) then v = "gris" end -- (al empezar, nada sobra: cada cadena abre la que sigue)
+	if v == true and m then
+		for _, a in ipairs(m.antes or {}) do
+			if alcanzable(a < 0 and -a or a) ~= true then v = "previas" break end
+		end
+		for _, l in ipairs(v == true and m.antesUna or {}) do
+			local una = false
+			for _, a in ipairs(l) do if alcanzable(a) == true then una = true break end end
+			if not una then v = "previas" break end
+		end
+	end
+	memo[q] = v
+	return v
+end
+P.Alcanzable = function(q) return not camino.idx or alcanzable(q) == true end
+
 -- -> true | false, motivo
 local function aplica(o, cx)
 	if o.razas and not razaParaTi(o.razas) then return false, "raza" end
@@ -500,6 +597,12 @@ local function aplica(o, cx)
 		if v ~= true and not hecha(q) and not enMision(q) then
 			if v == nil then v = misionParaTi(q, cx and cx.d) end
 			if v ~= true then return false, v end
+		end
+		if SOLO_FABRICA[q] and not hecha(q) and not laPuedeFabricar(q) then return false, "oficio" end
+		if grises and grises[q] and not hecha(q) and not enMision(q) then return false, "gris" end
+		if camino.idx and not hecha(q) and not camino.omitidas[q] then
+			local a = alcanzable(q)
+			if a ~= true then return false, a end
 		end
 	end
 	return true
@@ -540,8 +643,7 @@ local function estadoObjetivo(o, g, paso, j, cx)
 	if not ok then return "na", nil, nil, motivo end
 	local conMarcas
 	if cx then conMarcas = cx.marcas
-	else conMarcas = g and (next(g.marcas) or next(g.omitidos) or (type(g.juntado) == "table" and next(g.juntado))
-		or (type(g.fuera) == "table" and next(g.fuera))) end
+	else conMarcas = g and (next(g.marcas) or next(g.omitidos) or (type(g.juntado) == "table" and next(g.juntado))) end
 	if conMarcas then
 		local ks = paso.ks
 		if not ks then ks = {} paso.ks = ks end
@@ -549,10 +651,6 @@ local function estadoObjetivo(o, g, paso, j, cx)
 		if not k then k = paso.clave .. "#" .. j ks[j] = k end
 		if g.marcas[k] then return "hecha" end
 		if g.omitidos[k] then return "omitida" end
-		-- 1.5.6 (G2, «Ponerte al día»): fuera de tu camino (no se puede dentro de esta guía); si
-		-- tomas la misión o ya la entregaste, el objetivo vuelve solo
-		local fu = type(g.fuera) == "table" and g.fuera[k]
-		if fu and not (o.mision and (hecha(o.mision) or enMision(o.mision))) then return "omitida", nil, nil, "fuera" end
 		-- 1.5.5 (PL1): un material que ya juntaste cuando su paso quedó hecho sigue hecho
 		-- mientras sigas avanzando (gastarlo al fabricar no regresa la guía a ese paso)
 		local jt = type(g.juntado) == "table" and g.juntado[k]
@@ -650,7 +748,50 @@ local function esMaterial(o)
 end
 P.EsMaterial = esMaterial
 
--- -> estado del paso ("hecho" | "omitido" | "na" | "pendiente"), firme, porMetas
+-- 1.5.9b: el viaje no es una meta. Volar, tomar el barco o usar la piedra es cómo llegas a lo que sigue, y eso ya lo
+-- planea N.Viaje desde donde estás: no detiene la guía ni es el paso de ahora (antes un «Vuela a Forjaz» seguía ahí
+-- aunque lo de Forjaz ya estuviera hecho). En una guía de nivel tampoco detiene el maestro de vuelo ni la posada: si
+-- te quedan de paso, se ofrecen (AlDia.lua, G.Cerca).
+local VIAJE = { volar = true, barco = true, piedra = true }
+local function deViaje(o, deNivel)
+	if o.tipo == "ir" then return deNivel end
+	if not VIAJE[o.tipo] then return false end
+	return deNivel or not o.fijar
+end
+P.DeViaje = deViaje
+local function soloViaje(paso)
+	local v = paso.soloViaje
+	if v == nil then
+		v = true
+		for _, o in ipairs(paso.objetivos) do if not deViaje(o, true) then v = false break end end
+		paso.soloViaje = v
+	end
+	return v
+end
+P.SoloViaje = soloViaje
+
+-- 1.5.9b: qué tan a la mano está una meta que falta en una guía que te sigue (AlDia.lua escoge con esto):
+--   5 se puede ya y es de tu nivel; 4 igual, pero sus criaturas te quedan altas; 3 se puede, pero ya casi no da;
+--   2 subir de nivel cazando; 1 espera a que subas, o a que termines su misión; 0 espera a otra cosa
+P.DIF_BAJA, P.DIF_ALTA, P.DIF_TOPE = 7, 2, 4 -- niveles
+local function aLaMano(o, e, motivo, d)
+	local t, q = o.tipo, o.mision
+	if t == "subir" then return 2 end
+	if not (q and DE_MISION[t]) then return 5 end
+	if e == "pendiente" then
+		return (motivo == "nivel" or (t == "entregar" and enMision(q))) and 1 or 0
+	end
+	local m = mision(d or nil, q)
+	local nv = m and tonumber(m.nivel)
+	if not (nv and nv > 0) then return 5 end
+	local dif = juego.nivel - nv
+	if dif > P.DIF_BAJA and not (m.clases and m.clases > 0) then return 3 end
+	if t == "entregar" then return 5 end
+	if dif < -P.DIF_TOPE then return 1 end
+	return (t == "hacer" and dif < -P.DIF_ALTA) and 4 or 5
+end
+
+-- -> estado del paso ("hecho" | "omitido" | "na" | "pendiente"), firme, porMetas, cuántas metas hechas, qué tan a la mano
 -- (porMetas, 1.5.5: hecho porque sus metas se cumplieron, no por tu habilidad ni el rango)
 -- (los pasos ya revisados una vez: tabla con su lista de metas; no se vuelve a mirar el tipo)
 -- (sig: el paso que sigue, para la nota que abre un tramo: PL1)
@@ -688,6 +829,7 @@ local function estadoPaso(paso, g, cx, sig)
 		if cx.omitidos and cx.omitidos[paso.clave] then return "omitido" end
 	elseif g and g.omitidos[paso.clave] then return "omitido" end
 	local aplican, abiertas, omitidas, requeridas, hechas, firme = 0, 0, 0, 0, 0, true
+	local mano, deNivel = 0, cx ~= nil and cx.deNivel
 	local hayNoNota = paso.hayNoNota
 	if hayNoNota == nil then
 		hayNoNota = false
@@ -707,20 +849,26 @@ local function estadoPaso(paso, g, cx, sig)
 	end
 	for j = 1, #objs do
 		local o = objs[j]
-		local e = estadoObjetivo(o, g, paso, j, cx)
+		local e, _, _, motivo = estadoObjetivo(o, g, paso, j, cx)
 		if e ~= "na" then
 			aplican = aplican + 1
 			if e == "omitida" then omitidas = omitidas + 1 elseif e == "hecha" then hechas = hechas + 1 end
 			-- una nota junto a otras metas no detiene el paso
-			local requerida = not o.opcional and not (o.tipo == "nota" and hayNoNota)
+			local requerida = not o.opcional and not (o.tipo == "nota" and hayNoNota) and (o.mision or not ((sig or deNivel) and deViaje(o, deNivel)))
 			if requerida then requeridas = requeridas + 1 end
-			if not HECHA[e] and requerida then abiertas = abiertas + 1 end
+			if not HECHA[e] and requerida then
+				abiertas = abiertas + 1
+				if deNivel and mano < 5 then
+					local k = aLaMano(o, e, motivo, cx.d)
+					if k > mano then mano = k end
+				end
+			end
 		end
 		if firme and not (o.mision and DE_MISION[o.tipo] and hecha(o.mision)) then firme = false end
 	end
 	if aplican == 0 then return "na", false end
 	-- (1.5.5: cuántas metas ya están hechas: si cambia en el paso vivo, la flecha se mira)
-	if abiertas > 0 then return "pendiente", false, nil, hechas + omitidas end
+	if abiertas > 0 then return "pendiente", false, nil, hechas + omitidas, mano end
 	-- solo metas opcionales y ninguna hecha: no detiene ni cuenta
 	if requeridas == 0 and hechas == 0 and omitidas < aplican then return "opcional", false end
 	if omitidas == aplican then return "omitido", false end
@@ -753,7 +901,7 @@ end
 ---------------------------------------------------------------------------
 -- Evaluar la guía activa
 ---------------------------------------------------------------------------
-local ev = { id = nil, version = nil, estados = {}, firmes = {}, vivo = nil, hechos = 0, total = 0, gen = 0 }
+local ev = { id = nil, version = nil, estados = {}, firmes = {}, mano = {}, vivo = nil, hechos = 0, total = 0, gen = 0 }
 P.ev = ev
 
 -- 1.5.5: la línea del oficio de una guía de oficio (Oficios.lua le pone `oficio`), o nil.
@@ -846,36 +994,66 @@ function P.Evaluar()
 	local vivo, hechos, total = nil, 0, 0
 	local vivoMetas -- (1.5.5: cuántas metas del paso vivo están hechas)
 	local cambio = false
+	local eraAntes -- (1.5.9b: el estado del que era el paso de ahora, por si deja de serlo)
 	local cx = CX
 	cx.d = AD() or false
-	cx.marcas = (g and (next(g.marcas) or next(g.omitidos) or (type(g.juntado) == "table" and next(g.juntado))
-		or (type(g.fuera) == "table" and next(g.fuera)))) and true or false
+	ponerGrises(a, cx.d)
+	cx.marcas = (g and (next(g.marcas) or next(g.omitidos) or (type(g.juntado) == "table" and next(g.juntado)))) and true or false
 	cx.omitidos = (g and next(g.omitidos)) and g.omitidos or false
 	cx.omitidas = P.estado.omitidas
 	cx.oficio = oficio or false
-	local firmes, estados = ev.firmes, ev.estados
+	-- 1.5.9b: una guía de nivel sigue al jugador: el paso de ahora no es el primero que falta, sino el que te toca por
+	-- dónde estás, tu nivel y lo que llevas (P.ElegirPaso, AlDia.lua). Las demás (un plan, una ruta), en su orden.
+	local Ad = M.AlDia
+	cx.deNivel = Ad ~= nil and Ad.DeNivel(a.id)
+	local sigue = cx.deNivel and Ad.Sigue(g)
+	vaciar(camino.memo)
+	if sigue and cx.d and cx.d.NivelGris then
+		camino.idx, camino.pasos, camino.d = P.IndiceMisiones(a), a.pasos, cx.d
+		camino.omitidos, camino.omitidas = cx.omitidos, cx.omitidas
+		camino.gris = cx.d.NivelGris(juego.nivel) or 0
+	else
+		camino.idx = nil
+	end
+	local firmes, estados, mano = ev.firmes, ev.estados, ev.mano
 	for i, paso in ipairs(a.pasos) do
-		local e
+		local e, m
 		if firmes[i] then
 			e = "hecho"
 		else
 			local firme, porMetas, nHechas
-			e, firme, porMetas, nHechas = estadoPaso(paso, g, cx, a.pasos[i + 1])
+			e, firme, porMetas, nHechas, m = estadoPaso(paso, g, cx, a.pasos[i + 1])
 			if firme then firmes[i] = true end
 			-- (un paso que ya pasaste en orden: lo juntado para él queda juntado)
-			if porMetas and not vivo then guardarJuntado(a, paso, g) end
-			if e == "pendiente" and not vivo then vivoMetas = nHechas end
+			if porMetas and (sigue or not vivo) then guardarJuntado(a, paso, g) end
+			if e == "pendiente" and not vivo and (not sigue or i == antes) then vivoMetas = nHechas end
 		end
-		if e ~= "na" and e ~= "opcional" then
+		mano[i] = e == "pendiente" and m or nil
+		-- (1.5.9b: el viaje no cuenta, ni lo que una guía que te sigue dejó atrás por tu nivel: si lo haces, suma)
+		local cuenta = e ~= "na" and e ~= "opcional" and not (cx.deNivel and soloViaje(paso))
+		if cuenta and e == "pendiente" and sigue and Ad.Atras(paso) then cuenta = false end
+		if cuenta then
 			total = total + 1
 			if e == "hecho" or e == "omitido" then hechos = hechos + 1 end
 		end
-		if e == "pendiente" and not vivo then vivo = i e = "vivo" end
+		if sigue then
+			if i == antes and (e == "pendiente" or e == "opcional") then eraAntes, e = e, "vivo" end
+		elseif e == "pendiente" and not vivo then
+			vivo = i e = "vivo"
+		end
 		if estados[i] ~= e then cambio = true end
 		estados[i] = e
 	end
-	cx.d, cx.omitidos, cx.omitidas, cx.oficio = false, false, false, false
-	for i = #a.pasos + 1, #ev.estados do ev.estados[i] = nil end
+	if sigue then
+		vivo = Ad.ElegirPaso(a, antes)
+		if vivo ~= antes then
+			if eraAntes then estados[antes] = eraAntes end
+			if vivo then estados[vivo] = "vivo" end
+			cambio = true
+		end
+	end
+	cx.d, cx.omitidos, cx.omitidas, cx.oficio, cx.deNivel = false, false, false, false, false
+	for i = #a.pasos + 1, #ev.estados do ev.estados[i], mano[i] = nil, nil end
 	ev.vivo, ev.hechos, ev.total = vivo, hechos, total
 	ev.gen = ev.gen + 1
 	P.vistas = {}
@@ -902,6 +1080,16 @@ function P.Evaluar()
 		local gg = P.DeGuia(a.id, true)
 		if not gg.fin then
 			gg.fin = true
+			-- 1.5.9: ¿la hiciste, o solo la pasaste de nivel? (lo gris queda fuera solo: sin esto, abrir una guía vieja
+			-- la daba por «terminada de principio a fin»)
+			local suyos, si, no = 0, 0, 0
+			for i, paso in ipairs(a.pasos) do
+				if not soloViaje(paso) then
+					suyos = suyos + 1
+					if estados[i] == "hecho" then si = si + 1 elseif estados[i] == "omitido" then no = no + 1 end
+				end
+			end
+			gg.completa = no == 0 and si > 0 and (not sigue or si >= suyos / 2)
 			N.Emitir("ALFA_GUIA_FIN", a.id)
 		end
 	elseif vivo then
@@ -921,22 +1109,78 @@ function P.Evaluar()
 	end
 end
 
--- Qué pasos tocan cada misión (para QuiereMision): { [q] = { { i, tipo }, ... } }
+-- Qué pasos tocan cada misión (para QuiereMision): { [q] = { { i, tipo, meta }, ... } }
 function P.IndiceMisiones(a)
 	local idx = P.idxMisiones
 	if idx and idx.pasos == a.pasos then return idx.t end
 	local t = {}
 	for i, paso in ipairs(a.pasos) do
-		for _, o in ipairs(paso.objetivos) do
+		for j, o in ipairs(paso.objetivos or {}) do
 			if o.mision then
 				local l = t[o.mision]
 				if not l then l = {} t[o.mision] = l end
-				l[#l + 1] = { i, o.tipo }
+				l[#l + 1] = { i, o.tipo, j }
 			end
 		end
 	end
 	P.idxMisiones = { pasos = a.pasos, t = t }
 	return t
+end
+
+-- 1.5.9: ¿Alfa toma esta misión por ti, hablando con quien la da? (behavior.autoAccept, en
+-- Alfa_Comodidades/Misiones.lua) La del paso de ahora y las que tu guía toma en los
+-- P.ADELANTE pasos que siguen (el resto del pueblo). Una de más adelante no: llenaría tu
+-- bitácora; y tampoco, antes de su paso, una con tiempo, de élite o con tu bitácora casi llena.
+P.ADELANTE, P.LIBRES = 25, 4
+local function bitacoraJusta()
+	local C = Cl()
+	if not (C and C.MisionesDelDiario and C.TopeDiario) then return false end
+	local l, tope = C.MisionesDelDiario(), tonumber(C.TopeDiario())
+	return type(l) == "table" and tope ~= nil and tope - #l < P.LIBRES
+end
+P.BitacoraJusta = bitacoraJusta
+
+-- ¿El paso i ya quedó atrás? (1.5.9b: una guía de nivel sigue al jugador y no va en orden: ahí, lo que no está hecho
+-- sigue adelante)
+local function atras(a, i, vivo)
+	return i < vivo and not (M.AlDia and M.AlDia.DeNivel(a.id) and M.AlDia.Sigue(P.DeGuia(a.id)))
+end
+
+-- ¿Tu guía te lleva a tomar esa misión más adelante? (1.5.9: no hace falta avisarla)
+function G.TraeMision(q)
+	q = tonumber(q)
+	local a = q and G.Actual()
+	local vivo = a and P.Vivo()
+	if not vivo or G.MisionOmitida(q) then return false end
+	for _, r in ipairs(P.IndiceMisiones(a)[q] or {}) do
+		if r[2] == "aceptar" and not atras(a, r[1], vivo) and P.Estado_(r[1]) ~= "na" then return true end
+	end
+	return false
+end
+
+function G.TomaMision(q)
+	q = tonumber(q)
+	local a = q and G.Actual()
+	if not a or G.MisionOmitida(q) then return false end
+	local vivo = P.Vivo()
+	if not vivo then return false end
+	for _, r in ipairs(P.IndiceMisiones(a)[q] or {}) do
+		local i, j = r[1], r[3]
+		local est = r[2] == "aceptar" and not atras(a, i, vivo) and P.Estado_(i)
+		if est then
+			local e = estadoObjetivo(a.pasos[i].objetivos[j], P.DeGuia(a.id), a.pasos[i], j)
+			if e == "omitida" or e == "na" or e == "hecha" then est = false end -- (saltada o marcada a mano)
+		end
+		if i == vivo and est then
+			return not (N.Ajuste("behavior.groupQuests") == "skip" and P.Grupo(q))
+		elseif est and ((i > vivo and i <= vivo + P.ADELANTE) or (i < vivo and M.AlDia.MismaEstancia(i, vivo)))
+			and (est == "pendiente" or est == "opcional") then
+			local d = AD()
+			local m = d and mision(d, q)
+			return not ((m and (m.limite or 0) > 0) or P.Grupo(q) or bitacoraJusta()) and true or false
+		end
+	end
+	return false
 end
 
 ---------------------------------------------------------------------------
@@ -1141,16 +1385,18 @@ local function puntosVende(d, item, uno)
 end
 
 -- Los puntos de donde sale un objeto: quien lo suelta y los objetos del mundo que lo traen
--- (con su %), y quien lo vende. Sin lo que casi nunca cae si hay algo mejor (< 2 %), sin
--- élites ni criaturas muy arriba de tu nivel si hay otras; un pez (se pesca) solo de una
--- fuente buena (25 %+): el agua donde se pesca va aparte (puntosPesca). Se guardan por objeto.
+-- (con su %), y quien lo vende. Sin lo que casi nunca cae si hay algo mejor (< 2 %); un pez (se
+-- pesca) solo de una fuente buena (25 %+): el agua donde se pesca va aparte (puntosPesca).
+-- 1.5.9: de criaturas de hasta 2 niveles arriba del tuyo, sin élites (antes hasta 8, y sin
+-- ninguna así, cualquiera); si no hay, se compra; y si nadie lo vende, la más baja que haya.
+-- Se guardan por objeto.
 local fuentesPuntos = {}
-local NIVEL_ARRIBA, UMBRAL, UMBRAL_PEZ = 8, 2, 25
+local NIVEL_ARRIBA, UMBRAL, UMBRAL_PEZ = 2, 2, 25
 -- 1.5.8 (destinos): cada nivel de la criatura sobre el tuyo más SOBRE_NIVEL_LIBRE cuenta POR_NIVEL s
 -- más: entre dos fuentes parecidas gana la de tu nivel; si todas son de más arriba, la menos alta.
 local SOBRE_NIVEL_LIBRE, POR_NIVEL = 2, 30
--- (deMision: un objeto que pide una misión: de quien lo suelta, aunque sea élite, sin lo que
--- casi nunca cae; 1.5.8: de tu nivel si hay, nunca un PNJ de tu bando, y quien lo vende siempre)
+-- (deMision: un objeto que pide una misión: sin la exigencia de los peces; 1.5.8: nunca un PNJ de
+-- tu bando, y quien lo vende cuenta siempre)
 local function puntosFuentes(d, item, deMision)
 	-- (1.5.8: sin una evaluación antes, tu nivel del juego; antes «1» y todo quedaba fuera de tu nivel)
 	local nivel = juego.nivel or N.LeerNumero(UnitLevel and UnitLevel("player"), nil) or 1
@@ -1178,23 +1424,24 @@ local function puntosFuentes(d, item, deMision)
 	-- 1.5.8 (destinos): a los PNJ de tu bando no se les puede matar: nunca son «de dónde sale»
 	-- (el queso de Alterac lo «soltaba» un general de Ventormenta)
 	local function deTuBando(i) return i ~= nil and lado ~= nil and i.lado == lado end
-	local function noTuBando(s) return not deTuBando(info(s)) end
-	-- sin élites ni criaturas muy arriba de tu nivel (si hay otras)
 	local function apto(s)
 		local i = info(s)
 		if not i then return true end
 		if deTuBando(i) or (i.rango or 0) ~= 0 then return false end
 		return (i.nivelMin or 0) <= nivel + NIVEL_ARRIBA
 	end
-	-- 1.5.8 (destinos): lo que pide una misión, de tu nivel (élites sí: hay misiones de grupo; los
-	-- raros no, casi nunca están). Antes cualquiera: «Completa» de la Sorpresa de almejate (nivel
-	-- 35) mandaba desde Ventormenta a las Sombras celestes de nivel 55.
-	local function aptoMision(s)
-		local i = info(s)
-		if not i then return true end
-		local r = i.rango or 0
-		if deTuBando(i) or r == 2 or r == 4 then return false end
-		return (i.nivelMin or 0) <= nivel + NIVEL_ARRIBA
+	-- 1.5.9: sin nadie apto, los más bajos (los élites y los raros, al final)
+	local function orden(i) return ((i.rango or 0) ~= 0 and 100 or 0) + (i.nivelMin or 0) end
+	local function losMasBajos(umbral)
+		local tope
+		for _, s in ipairs(pnj) do
+			local i = info(s)
+			if i and (s.pct or 0) >= umbral and not deTuBando(i) and (not tope or orden(i) < tope) and #d.Mundo(s.id) > 0 then tope = orden(i) end
+		end
+		return function(s)
+			local i = info(s)
+			return not i or (not deTuBando(i) and tope ~= nil and orden(i) <= tope)
+		end
 	end
 	local function sobreNivel(s)
 		local i = info(s)
@@ -1213,23 +1460,16 @@ local function puntosFuentes(d, item, deMision)
 			end
 		end
 	end
-	if deMision then
-		juntar(UMBRAL, aptoMision)
-		if #l == 0 then juntar(UMBRAL, noTuBando) end
-		if #l == 0 then juntar(0, noTuBando) end
-		-- 1.5.8: quien lo vende cuenta siempre (comprarlo es lo más rápido: el queso de Alterac)
-		for _, p in ipairs(puntosVende(d, item, false)) do l[#l + 1] = p end
-		fuentesPuntos[clave] = l
-		return l
-	end
-	if pez then
+	-- 1.5.8: quien lo vende cuenta siempre (comprarlo es lo más rápido: el queso de Alterac)
+	local vende = puntosVende(d, item, false)
+	if pez and not deMision then
 		juntar(UMBRAL_PEZ, apto)
 	else
 		juntar(UMBRAL, apto)
-		if #l == 0 then juntar(UMBRAL, noTuBando) end
-		if #l == 0 then juntar(0, noTuBando) end
+		if #l == 0 and #vende == 0 then juntar(UMBRAL, losMasBajos(UMBRAL)) end
+		if #l == 0 and #vende == 0 then juntar(0, losMasBajos(0)) end
 	end
-	for _, p in ipairs(puntosVende(d, item, false)) do l[#l + 1] = p end
+	for _, p in ipairs(vende) do l[#l + 1] = p end
 	fuentesPuntos[clave] = l
 	return l
 end
@@ -1500,7 +1740,7 @@ function P.EnMapa(p)
 	if p.mapa and p.x and p.y then return p.mapa, p.x, p.y end
 	local d = rawget(_G, "AlfaDatos")
 	if d and d.EnMapa then
-		local m, x, y = d.EnMapa(p.c, p.wx, p.wy)
+		local m, x, y = d.EnMapa(p.c, p.wx, p.wy, nil, p.zona)
 		if m then return m, x, y end
 	end
 	return nil
@@ -1654,7 +1894,8 @@ local function texto(o, mapa)
 		local V = N.Viaje
 		local nd = o.nodo and V and V.Nodo and V.Nodo(o.nodo)
 		local n = nd and (nd.nombre or nd.name)
-		return (type(n) == "string" and n ~= "") and format(L["Vuela a %s"], n) or L["Vuela al punto marcado"]
+		if not (type(n) == "string" and n ~= "") then n = nombreZona(mapa or (nd and nd.map)) end
+		return n and format(L["Vuela a %s"], n) or L["Toma el grifo"]
 	elseif tipo == "barco" then
 		local z = nombreZona(mapa)
 		return z and format(L["Toma el barco a %s"], z) or L["Toma el barco"]
@@ -1903,7 +2144,8 @@ function G.Vista(i)
 		-- (los otros lugares de un objetivo de área, como los puso Rutas: { x, y, r } en su mapa)
 		m.spots = type(o.spots) == "table" and o.spots or nil
 		m.ticked = g and g.marcas[paso.clave .. "#" .. j] or nil
-		m.unavailableText = (e == "na" and motivo == "raza" and L["No es para tu raza"]) or (e == "na" and motivo == "clase" and L["No es para tu clase"]) or nil
+		m.unavailableText = (e == "na" and motivo == "raza" and L["No es para tu raza"]) or (e == "na" and motivo == "clase" and L["No es para tu clase"])
+			or (e == "na" and motivo == "gris" and L["Ya no da experiencia"]) or nil
 		metas[j] = m
 	end
 	if fallidaEn then actual = fallidaEn end
@@ -1991,7 +2233,13 @@ function G.ResponderPerdida(q, respuesta)
 	local g = a and P.DeGuia(a.id)
 	if not (q and g and type(g.tomadas) == "table") then return false end
 	g.tomadas[q] = nil
-	if respuesta == "sacar" then G.OmitirMision(q, true) end
+	if respuesta == "sacar" then
+		G.OmitirMision(q, true)
+	else
+		-- 1.5.9: «La tomo otra vez»: Alfa vuelve a tomarla sola (la abandonaste y la había soltado)
+		local Co = rawget(_G, "AlfaComodidades")
+		if type(Co) == "table" and Co.OlvidarRechazo then Co.OlvidarRechazo(q) end
+	end
 	P.Pedir(true)
 	return true
 end

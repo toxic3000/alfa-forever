@@ -93,7 +93,7 @@ local function esencial(lista)
 	local pend = lya("EsencialPendiente")
 	if not (pend and llamar(pend)) then return end
 	lista[#lista + 1] = { clave = "esencial", icono = "ic-lobo", tono = "acento", titulo = L["Lo esencial en un minuto"],
-		texto = L["Lya te enseña la flecha, Hoy, a ella misma y tu mapa: cuatro cositas y a cazar."],
+		texto = L["Lya te enseña la flecha, Inicio, a ella misma y tu mapa: cuatro cositas y a cazar."],
 		accion = { texto = L["Enséñame"], icono = "ic-seguir", alClic = function() N.CerrarVentana() llamar(lya("Esencial")) end },
 		descartar = descartar("hoy.esencial") }
 end

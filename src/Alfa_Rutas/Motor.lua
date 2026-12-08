@@ -443,6 +443,7 @@ function G.AbrirPestana(id, activar, en)
 			i = #e.pestanas
 		end
 		for k = #e.cerradas, 1, -1 do if e.cerradas[k] == id then table.remove(e.cerradas, k) end end
+		P.DeGuia(id, true).va = nil -- 1.5.9b: al abrirla, escoge otra vez por dónde te toca (AlDia.lua)
 		if not e.activa then activar = true end
 	end
 	if activar and e.activa ~= i then
@@ -782,6 +783,8 @@ function G.QuiereMision(q, verbo)
 	if not a then return false end
 	local idx = P.IndiceMisiones(a)
 	local desde = P.Vivo() or (a.total + 1)
+	-- 1.5.9b: una guía de nivel sigue al jugador (AlDia.lua): su orden no es el de la lista
+	if M.AlDia and M.AlDia.DeNivel(a.id) and M.AlDia.Sigue(P.DeGuia(a.id)) then desde = 1 end
 	for _, r in ipairs(idx[q] or {}) do
 		local i, tipo = r[1], r[2]
 		if i >= desde and (verbo == nil or verbo == tipo) then

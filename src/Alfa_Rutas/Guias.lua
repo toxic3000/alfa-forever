@@ -32,7 +32,7 @@ local function AG() return M.Guia end
 
 -- Las guías que no son rutas del árbol: cerrar tus misiones, recoger las de
 -- cerca y desbloquear una misión (lo que pide antes). Se guardan aparte.
-local ESPECIALES = { liberar = true, recoger = true, desbloquear = true, circuito = true, objeto = true } -- circuito: 1.3.0 (Circuito.lua); objeto: 1.5.0 (G.GuiarObjeto)
+local ESPECIALES = { liberar = true, recoger = true, desbloquear = true, circuito = true, objeto = true, hacer = true } -- circuito: 1.3.0 (Circuito.lua); objeto: 1.5.0 (G.GuiarObjeto)
 
 function G.IdRuta(rutaId) return PACK .. "/" .. tostring(rutaId) end
 function G.IdLiberar() return LIBERAR end
@@ -441,7 +441,7 @@ function G.PasosObjeto(item, cantidad)
 	-- o en comprar); sin respuesta, comprar si alguien lo vende.
 	local mejor
 	if type(AD.MejorFuente) == "function" then
-		local ok, r = pcall(AD.MejorFuente, item)
+		local ok, r = pcall(AD.MejorFuente, item, nil, { pesca = true })
 		mejor = ok and type(r) == "table" and r or nil
 	end
 	local comprar = (mejor and mejor.tipo == "vende") or (not mejor and vende > 0)
@@ -453,12 +453,12 @@ function G.PasosObjeto(item, cantidad)
 		meta = { t = "collect", item = item, itemName = nombre, count = cantidad }
 		nota = L["La flecha te lleva a donde sale más cerca de ti."]
 	end
-	return { { title = nombre, note = nota, goals = { meta } } }
+	return { { title = nombre, note = nota, goals = { meta } } }, nil, mejor
 end
 
 -- Abre la guía hacia un objeto. -> id | nil, motivo ("datos" | "nosource" | "tabs" | "login")
 function G.GuiarObjeto(item, cantidad)
-	local pasos, motivo = G.PasosObjeto(item, cantidad)
+	local pasos, motivo, mejor = G.PasosObjeto(item, cantidad)
 	if not pasos then return nil, motivo end
 	local id = G.IdEspecial("objeto")
 	local def = G.Def(id, pasos[1].title, pasos, {})
@@ -466,6 +466,12 @@ function G.GuiarObjeto(item, cantidad)
 	if not G.Instalar(def) then return nil, "noguide" end
 	local i, m = G.Abrir(id)
 	if not i then return nil, m end
+	-- 1.5.9: si no es de tu nivel, lo dice antes de salir (Peligro.lua).
+	local lg = mejor and mejor.lugar
+	if lg and lg.map and M.Peligro and M.Peligro.AvisarRiesgo then
+		N.Intentar("rutas.peligro", M.Peligro.AvisarRiesgo, { { mapa = lg.map, x = lg.x, y = lg.y, npc = mejor.tipo == "pnj" and mejor.id or nil } },
+			{ clave = "objeto:" .. item, otra = M.Peligro.SinOtra })
+	end
 	return id
 end
 

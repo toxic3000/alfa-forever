@@ -93,8 +93,8 @@ end
 local function armarVentana()
 	ventana = M.VentanaSimple({
 		nombre = "AlfaRutasNuevasNivel", titulo = L["Misiones nuevas"], icono = "ic-misiones", ancho = 440, alto = 460,
-		vacio = { lobo = "atento", titulo = L["Nada nuevo cerca"], texto = L["Con este nivel no se abre ninguna misión cerca de ti. «Recoger misiones» busca las mejores que ya puedes tomar."] },
-		boton = { texto = L["Recoger misiones"], alClic = function() if M.Recoger then M.Recoger.Ahora() end end },
+		vacio = { lobo = "atento", titulo = L["Nada nuevo cerca"], texto = L["Con este nivel no se abre ninguna misión cerca de ti. «Misiones cerca» busca las mejores que ya puedes tomar."] },
+		boton = { texto = L["Misiones cerca"], alClic = function() if M.Recoger then M.Recoger.Ahora() end end },
 		crear = function(fila)
 			fila.Icono = K.Icono(fila, "ic-misiones", 14, "acento")
 			fila.Icono:SetPoint("LEFT", fila, "LEFT", 10, 0)
@@ -122,7 +122,7 @@ function Su.Abrir(nivel)
 			return
 		end
 		if not ventana then armarVentana() end
-		ventana:Boton(#lista == 0 and L["Recoger misiones"] or nil)
+		ventana:Boton(#lista == 0 and L["Misiones cerca"] or nil)
 		ventana:Llenar(lista, format(L["Nivel %d: misiones nuevas"], nivel), M.Plural(#lista, L["%d misión"], L["%d misiones"]),
 			#lista > 0 and L["Se abren con tu nivel. Haz clic en una y la flecha te lleva con quien la da."] or nil)
 	end)
@@ -142,7 +142,7 @@ function Su.AlSubir(nivel)
 	local function decir(n)
 		local texto = n and format(L["Se abren %s cerca de ti. ¿Te enseño cuáles?"], M.Plural(n, L["%d misión"], L["%d misiones"]))
 			or L["Con tu nivel se abren misiones nuevas. ¿Te enseño cuáles tienes cerca?"]
-		M.Aviso(format(L["Nivel %d: misiones nuevas"], nivel), texto, { icono = "ic-misiones", prioridad = 3, caduca = 300,
+		M.Aviso(format(L["Nivel %d: misiones nuevas"], nivel), texto, { icono = "ic-misiones", prioridad = 3, caduca = 300, menor = true,
 			acciones = { { texto = L["Ver cuáles"], alClic = function() Su.Abrir(nivel) end } } })
 	end
 	-- Con el índice ya armado se sabe cuántas: ninguna, ningún aviso.

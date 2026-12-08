@@ -176,7 +176,7 @@ local function opciones(camino)
 		end
 		out[#out + 1] = { icono = "ic-ruta", tono = "acento", titulo = L["Mi ruta: subir rápido"], texto = L["Alfa elige las misiones que más XP dan cerca de ti, en tres tandas."],
 			alClic = hacer(rutaDePlantilla("rapido")) }
-		out[#out + 1] = { icono = "ic-misiones", tono = "acento", titulo = L["Recoger misiones cerca"], texto = L["Toma las mejores misiones de por aquí y después ciérralas juntas."],
+		out[#out + 1] = { icono = "ic-misiones", tono = "acento", titulo = L["Misiones cerca"], texto = L["Toma las mejores misiones de por aquí y después ciérralas juntas."],
 			alClic = hacer(function() M.Recoger.Ahora() end) }
 		out[#out + 1] = { icono = "ic-guia", tono = "neutro", titulo = L["Ver todas las guías"], texto = L["Elige tú la zona."],
 			alClic = hacer(function() M.Biblioteca.Abrir() end) }
@@ -253,7 +253,7 @@ local function opciones(camino)
 					if AM and AM.Abrir then AM.Abrir() elseif N.Emitir then N.Emitir("SHOW_DUNGEON") end
 				end) }
 		end
-		out[#out + 1] = { icono = "ic-misiones", tono = "acento", titulo = L["Cerrar mis misiones antes"], texto = L["Entra con el registro limpio: entrega lo que ya tienes."],
+		out[#out + 1] = { icono = "ic-misiones", tono = "acento", titulo = L["Terminar mis misiones antes"], texto = L["Entra con el registro limpio: entrega lo que ya tienes."],
 			alClic = hacer(function() M.Cerrar.Ahora("listas") end) }
 	elseif camino == "planes" then
 		-- Mis planes (Planes.lua): seguir el tuyo, armar uno o empezar una plantilla.
@@ -267,7 +267,7 @@ local function opciones(camino)
 				accion = { texto = L["Ver mi plan"], icono = "ic-seguir" }, alClic = hacer(function() VP.Abrir(activo.id) end) }
 		end
 		if M.VistaConseguir then
-			out[#out + 1] = { icono = "ic-lista", tono = "acento", titulo = L["Un plan para conseguir…"],
+			out[#out + 1] = { icono = "ic-lista", tono = "acento", titulo = L["Conseguir un objeto"],
 				texto = L["Dices qué y cuánto; Alfa arma los pasos con dónde juntar, fundir o comprar."],
 				alClic = hacer(function() M.VistaConseguir.Abrir() end) }
 		end

@@ -484,7 +484,7 @@ function F.Objeto(id)
 	end
 	if type(AlfaRuta) == "table" and type(AlfaRuta.AgregarObjeto) == "function" and (not conPlanes or tienesRuta()) then
 		f.acciones.ruta = function() return AlfaRuta.AgregarObjeto(id) end
-		f.acciones.rutaAyuda = L["Un tramo más en la ruta que armas en la página Ruta: Alfa elige el camino para conseguirlo."]
+		f.acciones.rutaAyuda = L["Un tramo más en la ruta que armas en Misiones: Alfa elige el camino para conseguirlo."]
 	end
 	-- 1.2.9: a la lista de compras de Alfa_Comercio (si está).
 	local C = rawget(_G, "AlfaComercio")
@@ -959,9 +959,9 @@ function F.Mision(id)
 		local okP, enPlan = pcall(function() return type(R.EnPlan) == "function" and R.EnPlan(id) end)
 		enPlan = okP and enPlan
 		if enPlan and type(R.QuitarMision) == "function" then
-			f.acciones.ruta, f.acciones.rutaTexto = function() return R.QuitarMision(id) end, L["Quitar de Cerrar mis misiones"]
+			f.acciones.ruta, f.acciones.rutaTexto = function() return R.QuitarMision(id) end, L["Quitar de Terminar mis misiones"]
 		elseif not enPlan then
-			f.acciones.ruta, f.acciones.rutaTexto = function() return R.AgregarMision(id) end, L["Agregar a Cerrar mis misiones"]
+			f.acciones.ruta, f.acciones.rutaTexto = function() return R.AgregarMision(id) end, L["Agregar a Terminar mis misiones"]
 			f.acciones.rutaAyuda = L["Entra en el plan que termina y entrega tus misiones por el camino más corto, con lo que pide antes."]
 		end
 	end
@@ -1321,6 +1321,15 @@ function F.Guiar(kind, id, fila, dueno, porOmision)
 	local V = M.V
 	if V and V.Flecha then V.Flecha({ map = r.map, x = r.x, y = r.y, f = r.f, z = r.z, nombre = nombre }, true) end
 	empezar()
+	-- 1.5.9: si no es de tu nivel, lo avisa antes de salir (Alfa_Rutas/Peligro.lua).
+	local R = rawget(_G, "AlfaRuta")
+	if type(R) == "table" and type(R.AvisarRiesgo) == "function" then
+		N.Intentar("enciclopedia.riesgo", R.AvisarRiesgo, { { mapa = r.map, x = r.x, y = r.y, npc = r.type == "drop" and type(r.src) == "table" and r.src.npc or nil } },
+			{ clave = (M.ES_OBJETO[kind] and "objeto" or tostring(kind)) .. ":" .. tostring(id), otra = M.ES_OBJETO[kind] and function()
+				local m = L2.BestSource(L2.Sources(kind, id))
+				if m and m.alta == 0 and m.map and (m.map ~= r.map or m.x ~= r.x) then F.Guiar(kind, id, m) else R.SinOtra() end
+			end or nil })
+	end
 	return true, format(L["Te llevo a %s: sigue la flecha."], nombre)
 end
 

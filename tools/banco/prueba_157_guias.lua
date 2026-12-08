@@ -77,6 +77,9 @@ local function directos(id0, de, a)
           local l = tok:sub(1, 1)
           if l == "V" or l == "B" or l == "P" then salto = true end
         end
+        -- (1.5.9: el viaje va ya bajo la zona a la que llegas: si el primer paso de la zona es el grifo, no fue a pie)
+        local u = out[#out]
+        if salto and u and u.id == id and u.paso == k then out[#out] = nil end
       end
     end
   end

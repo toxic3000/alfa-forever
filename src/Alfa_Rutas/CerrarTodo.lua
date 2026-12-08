@@ -184,7 +184,7 @@ local FILTROS = {
 }
 
 local function armarVentana()
-	v = K.Ventana({ nombre = "AlfaRutasCerrarTodo", titulo = L["Cerrar mis misiones"], icono = "ic-misiones",
+	v = K.Ventana({ nombre = "AlfaRutasCerrarTodo", titulo = L["Terminar mis misiones"], icono = "ic-misiones",
 		ancho = ANCHO, alto = ALTO, desplazar = true,
 		alCerrar = function() if st.fase ~= "resumen" then st.cancelado = true end end })
 	local c = v.Cuerpo
@@ -414,7 +414,7 @@ local function porQueVacio(info)
 	for _, it in ipairs(lista) do if it.enLog then enLog = enLog + 1 end end
 	if enLog == 0 then
 		return L["Tu registro está vacío"], L["Toma unas misiones cerca y Alfa las cierra contigo por el camino más corto."],
-			{ texto = L["Recoger misiones cerca"], alClic = function() if v then v:Cerrar() end M.Recoger.Ahora() end }, "dormido"
+			{ texto = L["Misiones cerca"], alClic = function() if v then v:Cerrar() end M.Recoger.Ahora() end }, "dormido"
 	end
 	local f = Cr.Filtro()
 	if not st.opts.solo and f ~= "todas" then
@@ -572,6 +572,7 @@ function Ct.MeterElegidas(empezar)
 			if st.opts.solo then st.opts.solo[qid] = true end
 			pj().incluir[qid] = true
 			pj().marcas[qid] = nil
+			Cr.AMano(qid)
 			n = n + 1
 		end
 	end
@@ -597,6 +598,7 @@ function Ct.Meter(qid)
 	if st.opts.solo then st.opts.solo[qid] = true end
 	pj().incluir[qid] = true
 	pj().marcas[qid] = nil
+	Cr.AMano(qid)
 	M.Avisar("CERRAR")
 	Ct.Rehacer()
 end
@@ -611,6 +613,8 @@ function Ct.Abrir(opts)
 	st.elegidas, st.elegidasPuestas, st.empezarAlArmar = {}, false, nil
 	st.yaEmpezo = false
 	st.fase = "preparando"
+	-- (1.5.9: lo que metiste a mano en otro plan no se queda para este; desde la página, sus casillas sí)
+	if opts.origen ~= "pagina" then Cr.OlvidarAMano() end
 	if opts.filtro then
 		Cr.SetFiltro(opts.filtro)
 	elseif opts.origen ~= "pagina" and not opts.solo then
@@ -623,10 +627,10 @@ function Ct.Abrir(opts)
 		local marcas = pj().marcas
 		for qid, m in pairs(marcas) do if m == "fuera" then marcas[qid] = nil end end
 	end
-	if v then v:SetTitulo(opts.titulo or L["Cerrar mis misiones"], nil, "ic-misiones") end
+	if v then v:SetTitulo(opts.titulo or L["Terminar mis misiones"], nil, "ic-misiones") end
 	st.grande, st.linea, st.lobo, st.avance = L["Preparando tu ruta…"], L["Reviso tu registro y cargo la base de misiones."], "atento", 0.02
 	mostrar()
-	if v then v:SetTitulo(opts.titulo or L["Cerrar mis misiones"], nil, "ic-misiones") end
+	if v then v:SetTitulo(opts.titulo or L["Terminar mis misiones"], nil, "ic-misiones") end
 	armar()
 	return true
 end
@@ -676,10 +680,10 @@ local function festejar(c)
 	local seg = max(60, (time and time() or 0) - (c.inicio or 0))
 	local partes = { M.Plural(c.n, L["%d misión cerrada"], L["%d misiones cerradas"]) }
 	if c.xp > 0 then partes[#partes + 1] = format(L["+%s XP"], M.Miles(c.xp)) end
-	partes[#partes + 1] = format(L["en %s"], M.Minutos(seg))
+	if seg < 6 * 3600 then partes[#partes + 1] = format(L["en %s"], M.Minutos(seg)) end -- (1.5.9: una ruta de hace días no dice «en 39 h»)
 	local linea = concat(partes, DOT)
 	if K.Anuncio then
-		pcall(K.Anuncio, { estilo = "llegada", lobo = "aullando", sobre = L["Cerrar mis misiones"], titulo = L["¡Cerraste tu ruta!"],
+		pcall(K.Anuncio, { estilo = "llegada", lobo = "aullando", sobre = L["Terminar mis misiones"], titulo = L["¡Cerraste tu ruta!"],
 			texto = linea, segundos = 7, prioridad = 2, clave = "rutas.cerrarFin" })
 	end
 	local Lya = rawget(_G, "AlfaLya")
@@ -787,7 +791,7 @@ function Ct.Pines()
 						tip:SetText(format(L["%d. %s"], n, titulo), K.Color("texto"))
 						local z = M.Zona(g.map)
 						if z then tip:AddLine(z, K.Color("textoSuave")) end
-						tip:AddLine(L["Parada de «Cerrar mis misiones»"], K.Color("acento"))
+						tip:AddLine(L["Parada de «Terminar mis misiones»"], K.Color("acento"))
 					end }
 				-- El camino desde la parada de antes, en puntitos.
 				if antes and puntos < MAX_PUNTOS then
@@ -858,7 +862,7 @@ for _, msg in ipairs({ "ALFA_GUIA_PASO", "ALFA_GUIA", "ALFA_GUIA_PESTANAS" }) do
 N.AlConectar(function()
 	local Mu = rawget(_G, "AlfaMundo")
 	if type(Mu) == "table" and type(Mu.RegistrarCapa) == "function" then
-		pcall(Mu.RegistrarCapa, { id = CAPA, grupo = L["Viajes"], nombre = L["Tu ruta de «Cerrar mis misiones»"],
+		pcall(Mu.RegistrarCapa, { id = CAPA, grupo = L["Viajes"], nombre = L["Tu ruta de «Terminar mis misiones»"],
 			ayuda = L["Las paradas que faltan, numeradas, con el camino en puntitos."], color = "acento", activa = on("cerrarMapa"),
 			esencial = true, zoom = 1, -- la ruta cruza zonas: se ve desde el continente
 			alCambiar = function(activa) N.PonerAjuste(M.ID .. ".cerrarMapa", activa and true or false) firma = nil Ct.PintarMapa() end })

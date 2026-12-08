@@ -248,7 +248,7 @@ local function menuCerca(_, raiz)
 	local ok, tipos = pcall(G.Tipos)
 	if not (ok and type(tipos) == "table" and #tipos > 0) then return end
 	if type(raiz.CreateDivider) == "function" then raiz:CreateDivider() end
-	local sub = raiz:CreateButton(L["Buscar cerca"])
+	local sub = raiz:CreateButton(L["Llévame a…"])
 	for _, t in ipairs(tipos) do
 		if type(t) == "table" and t.tipo and t.nombre and not t.pagina then
 			sub:CreateButton(t.nombre, function() G.Ir(t.tipo) end)

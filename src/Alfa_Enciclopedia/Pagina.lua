@@ -134,6 +134,8 @@ if N.ClicObjeto then
 	N.ClicObjeto("Alfa_Enciclopedia", function(enlace, id)
 		if not (IsAltKeyDown and IsAltKeyDown()) or IsShiftKeyDown and IsShiftKeyDown() or IsControlKeyDown and IsControlKeyDown() then return end
 		if N.Ajuste and N.Ajuste("lookup.altClick") == false then return end
+		-- 1.5.9: con el derecho es el candado de tus bolsas (Alfa_Bolsas/Candado.lua): la ficha lo tapaba.
+		if GetMouseButtonClicked and GetMouseButtonClicked() == "RightButton" then return end
 		id = tonumber(id) or (type(enlace) == "string" and tonumber(enlace:match("item:(%d+)")))
 		if not id then return end
 		-- (una sola vez por clic, aunque llegue por dos lados)

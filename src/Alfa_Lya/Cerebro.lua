@@ -263,8 +263,7 @@ end
 ---------------------------------------------------------------------------
 -- (1.3.3) La entrada en silencio: mientras entras (N.Entrando, del núcleo)
 -- Lya no habla sola; lo que diría lo guarda (N.GuardarAlEntrar, origen
--- "lya") y te lo cuenta cuando le das clic o, pasada la entrada, uno por
--- latido. Sin N.Entrando (un núcleo viejo), Lya habla como siempre; sin
+-- "lya") y te lo cuenta cuando le das clic (1.5.9: ya nunca sola). Sin N.Entrando (un núcleo viejo), Lya habla como siempre; sin
 -- N.GuardarAlEntrar/N.AlEntrar, una lista igual aquí mismo (la reserva).
 ---------------------------------------------------------------------------
 local entrada = { lista = {}, porId = {} } -- la reserva
@@ -489,6 +488,19 @@ function Ce.Decir(c)
 		if #cola < MAX_COLA then cola[#cola + 1] = { c = c, hasta = ahora() + ESPERA_IMPORTANTE } end
 		N.Una("lya.cola", 3, sacarCola) -- por si acaso: lo normal es al callarse
 		return "espera", "cola"
+	end
+	-- 1.5.9: en «Tranquilo» (N.TopeCalla, del núcleo), lo importante que no urge
+	-- sale uno cada rato; lo demás queda en la campanita. c.tope = false: siempre.
+	if c.importante and not c.pedido and c.tope ~= false and not (c.enMazmorra or c.alEntrar or c.importante == "siempre") and N.TopeCalla then
+		local a = type(c.acciones) == "table" and c.acciones[1] or nil
+		local o = { titulo = L["Lya"], texto = c.texto, icono = "ic-lobo", alfaFirma = "lya",
+			accion = a and not a.seguro and type(a.fn) == "function" and { texto = a.texto, alClic = a.fn } or nil }
+		if N.TopeCalla(o, 3) then
+			if c.voz then Ce.Anotar(c.voz) end
+			if type(c.alDecir) == "function" then K.Llamar(c.alDecir) end
+			return "espera", "tranquilo"
+		end
+		N.TopeAnotar(o, 3)
 	end
 	-- 1.3.7 (35, 36): un solo aullido a la vez: lo que llega a los pocos segundos
 	-- de otro aullido (un reto cumplido al subir de nivel) salta en vez de aullar.
@@ -791,8 +803,8 @@ function Ce.SiguienteAccion()
 		return { clave = "ruta", texto = format(L["Todo en orden. Sigue tu ruta: %s"], paso),
 			acciones = { { texto = L["Ver mi ruta"], fn = function() N.Abrir("rutas") end } } }
 	end
-	return { clave = "hoy", texto = L["Todo en orden. En Hoy te digo qué te conviene: una ruta, una mazmorra o tus oficios."],
-		acciones = { { texto = L["Abrir Hoy"], fn = function() N.Abrir("inicio") end } } }
+	return { clave = "hoy", texto = L["Todo en orden. En Inicio te digo qué te conviene: una ruta, una mazmorra o tus oficios."],
+		acciones = { { texto = L["Abrir Inicio"], fn = function() N.Abrir("inicio") end } } }
 end
 
 -- Una sola voz con Hoy: lo que Lya ya dijo no lo repite otro (1.3.3).
@@ -1013,11 +1025,9 @@ end
 
 local function latido()
 	if not UI.Visible() then N.Quitar("lya.latido") return end
-	-- 1.3.3: pasada la entrada, lo que guardó lo dice una vez, uno por latido.
-	if not Ce.Entrando() and Ce.AlEntrar()[1] and not enCombate() and not UI.Hablando() and not Ce.Silenciada()
-		and not (UI.Dormida and UI.Dormida()) then
-		if Ce.QueHayDeNuevo(true) then return end
-	end
+	-- 1.5.9: lo que guardó al entrar ya no lo suelta sola (hacía fila, uno por
+	-- minuto, hasta en «Cuando la llame»): te espera en Hoy («Mientras entrabas»)
+	-- y con un clic en ella («¿Qué hay de nuevo?»).
 	revisarSueno()
 	if not UI.Dormida() and not enCombate() then
 		-- 1.4.3: lo de los módulos nuevos (el descanso, tus logros, lo esencial,
@@ -1077,7 +1087,7 @@ local presentarPendiente = false
 local function presentarse()
 	local d = datos()
 	if d.presentada or not UI.Visible() then return false end
-	return Ce.Decir({ id = "presentacion1", texto = L[F.presentacion[1]], importante = true, salto = true, segundos = 12,
+	return Ce.Decir({ id = "presentacion1", texto = L[F.presentacion[1]], importante = true, tope = false, salto = true, segundos = 12,
 		alDecir = function() datos().presentada = true end })
 end
 
@@ -1127,8 +1137,17 @@ local function introVisible()
 	return type(intro) == "table" and intro.IsShown and intro:IsShown() or false
 end
 
+local TRAS_PANTALLA = 0.8 -- s después de que se quita la pantalla de carga
 local function llegar()
 	if not llegada.pendiente then return end
+	-- 1.5.9: nunca detrás de la pantalla de carga (nadie la vería correr).
+	if N.PantallaDeCarga and N.PantallaDeCarga() then
+		if not llegada.espera then
+			llegada.espera = true
+			N.TrasPantalla(function() llegada.espera = nil if not introVisible() then llegar() end end, TRAS_PANTALLA)
+		end
+		return
+	end
 	llegada.pendiente = false
 	local saludo = llegada.saludo
 	llegada.saludo = nil
@@ -1158,10 +1177,14 @@ N.Evento("PLAYER_ENTERING_WORLD", function(_, esLogin, esRecarga)
 	local function saludoDeEntrada()
 		local nombre = nombreJugador()
 		if antes and reloj() - antes > 3 * 86400 then
-			decirDe("volver", { salto = true, acciones = N.ModuloPorId("inicio") and { { texto = L["Abrir Hoy"], fn = function() N.Abrir("inicio") end } } or nil }, nombre)
+			decirDe("volver", { salto = true, acciones = N.ModuloPorId("inicio") and { { texto = L["Abrir Inicio"], fn = function() N.Abrir("inicio") end } } or nil }, nombre)
 		elseif llegada.corrio then
+			-- 1.5.9: te saluda al llegar, no se lo guarda. Si no es buen momento
+			-- (peleas, la callaste, «Cuando la llame»), no saluda: luego ya no viene al caso.
+			if motivo({ importante = true }) then return end
 			local cat = M.HoraReal and M.HoraReal.Llegada() or "llegada" -- 1.3.8: según tu hora
-			if not decirDe(cat, { cara = "atenta" }, nombre) and cat ~= "llegada" then decirDe("llegada", { cara = "atenta" }, nombre) end
+			local function saluda(cual) return decirDe(cual, { cara = "atenta", importante = true, alEntrar = true }, nombre) end
+			if not saluda(cat) and cat ~= "llegada" then saluda("llegada") end
 		else
 			saludar(nombre)
 		end
@@ -1174,8 +1197,10 @@ N.Evento("PLAYER_ENTERING_WORLD", function(_, esLogin, esRecarga)
 			llegada.saludada = true
 			saludoDeEntrada()
 		end
-		N.Despues(9, function() if llegada.pendiente and not introVisible() then llegar() end end)
-		N.Despues(30, llegar)
+		-- (1.5.9: contando desde que se quita la pantalla de carga: el lobo sale 1,5 s después)
+		local function tras(s, fn) if N.TrasPantalla then N.TrasPantalla(fn, s) else fn() end end
+		N.Despues(9, function() tras(3, function() if llegada.pendiente and not introVisible() then llegar() end end) end)
+		N.Despues(30, function() tras(9, llegar) end)
 	end
 	-- Después de los avisos del motor y de Hoy al entrar.
 	N.Despues(18, function()
@@ -1227,7 +1252,7 @@ local HITOS = {
 -- hitos solo dice los que traen un botón (Talentos, Mazmorras, montura).
 local function alSubir(nivel, racha)
 	local Mo = M.Momentos
-	local c = { importante = true, aullar = true, segundos = 10 }
+	local c = { importante = true, tope = false, aullar = true, segundos = 10 }
 	local Cubre = rawget(N, "FestejoNivelCubre")
 	local cubre = false
 	if type(Cubre) == "function" then
@@ -1247,7 +1272,7 @@ local function alSubir(nivel, racha)
 		c.acciones = HITOS[nivel]()
 		if decirDe("hito" .. nivel, c) then return end
 	end
-	decirDe("nivel", { importante = true, aullar = true }, nivel)
+	decirDe("nivel", { importante = true, tope = false, aullar = true }, nivel)
 end
 N.Evento("PLAYER_LEVEL_UP", function(_, nivel)
 	nivel = num(nivel)
@@ -1261,7 +1286,10 @@ N.Evento("PLAYER_LEVEL_UP", function(_, nivel)
 end)
 
 N.Evento("PLAYER_DEAD", function()
-	decirDe("muerte", { importante = true, cara = "atenta", segundos = 10 })
+	-- 1.5.9: una caída, un mensaje: en «Tranquilo» solo el que sirve, dónde quedó
+	-- tu cuerpo (Muerte.lua, al liberar el espíritu).
+	if N.Tranquilo and N.Tranquilo() and N.Get(ID, "muerte") ~= false then return end
+	decirDe("muerte", { importante = true, tope = false, cara = "atenta", segundos = 10 })
 end)
 
 -- Misiones entregadas hoy: 10 y 25 son un logro.

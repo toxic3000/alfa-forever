@@ -73,9 +73,13 @@ PASO("las migraciones 6 a 9: hechas, una sola vez", function()
   end
 end)
 
+-- 1.5.9 («menos es más», pedido de Toxic): la migración 14 deja a todos en «Tranquilo», una sola vez; lo que
+-- tenían queda guardado y «Déjalo como estaba» lo regresa exacto (prueba_159_calma_mensajes).
+local RUIDO = { ["nucleo.tope"] = true, ["anuncios.subzona"] = true, ["anuncios.zonaSoloNueva"] = true, ["manada.rezagados"] = true, ["lya.frecuencia"] = true }
 PASO("cada ajuste que eligió el jugador sigue igual", function()
   local despues = S.Hojas(AlfaDB.settings or {})
   local cambiados = {}
+  for ruta in pairs(RUIDO) do antes.ajustes[ruta] = nil end
   for ruta, v in pairs(antes.ajustes) do
     if despues[ruta] ~= v then cambiados[#cambiados + 1] = ruta .. ": " .. tostring(v) .. " -> " .. tostring(despues[ruta]) end
   end
@@ -133,7 +137,14 @@ end)
 PASO("Lya habla lo que el jugador eligió", function()
   local Ce = NS_OF("Alfa_Lya").Cerebro
   REVISA(Ce and Ce.Frecuencia, "no hay el cerebro de Lya")
-  if Ce and Ce.Frecuencia then REVISA(Ce.Frecuencia() == LYA_ELEGIDA, "Lya quedó en «" .. tostring(Ce.Frecuencia()) .. "» (elegido: " .. LYA_ELEGIDA .. ")") end
+  -- (1.5.9: callada por la migración 14, y con «Déjalo como estaba» lo que eligió)
+  if not (Ce and Ce.Frecuencia) then return end
+  REVISA(Ce.Frecuencia() == "importantes", "tras la 1.5.9 Lya no quedó en «importantes»: " .. tostring(Ce.Frecuencia()))
+  local r = N.RuidoAntes and N.RuidoAntes()
+  REVISA(r and r.antes["lya.frecuencia"] == LYA_ELEGIDA, "lo que eligió de Lya no quedó guardado")
+  if FASE ~= "2" then return end
+  REVISA(N.DejarComoEstaba() == true, "«Déjalo como estaba» no hizo nada")
+  REVISA(Ce.Frecuencia() == LYA_ELEGIDA, "con «Déjalo como estaba», Lya quedó en «" .. tostring(Ce.Frecuencia()) .. "» (elegido: " .. LYA_ELEGIDA .. ")")
 end)
 
 PASO("nada se bloqueó en toda la entrada", function()

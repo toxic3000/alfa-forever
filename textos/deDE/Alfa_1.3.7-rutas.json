@@ -44,7 +44,6 @@
  "%d misión de tu clase": "%d Quest deiner Klasse",
  "%d lugar": "%d Ort",
  "%d tramos": "%d Abschnitte",
- "%d misión para tomar cerca de ti. Después, ciérrala con «Cerrar mis misiones».": "%d Quest zum Annehmen in deiner Nähe. Danach schließ sie mit „Meine Quests abschließen“ ab.",
  "Con %s · Ver todas": "Mit %s · Alle zeigen",
  "Tu ruta se abre en dos: elige por dónde sigues.": "Deine Route teilt sich: wähle, wo es weitergeht.",
  "Recuperaste lo omitido": "Du hast das Übersprungene zurückgeholt",
@@ -100,7 +99,6 @@
  "Al pasar el ratón: cuánto te falta para el rango que sigue y unas cuántas misiones son eso.": "Beim Darüberfahren: wie viel dir bis zum nächsten Rang fehlt und etwa wie viele Quests das sind.",
  "Lo de Alfa en la barra de reputación": "Alfas Hinweise an der Rufleiste",
  "Lo de Alfa en la barra de experiencia": "Alfas Hinweise an der Erfahrungsleiste",
- "Tu tiempo jugado en Hoy": "Deine Spielzeit in Heute",
  "En el seguimiento: «+1,250 XP» junto a cada misión por entregar, y si con ella subes de nivel.": "In der Verfolgung: „+1,250 EP“ neben jeder abzugebenden Quest und ob du damit aufsteigst.",
  "La experiencia de cada entrega": "Die Erfahrung jeder Abgabe"
 }

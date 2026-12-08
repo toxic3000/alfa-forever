@@ -18,6 +18,8 @@
 --   N.OlvidarAlEntrar(id)      borra uno (sin id: todos)
 --   A.Fire("ALFA_ALENTRAR")    cuando cambia la lista, y al terminar la entrada
 --   N.EntradaTermina() -> GetTime en que termina (math.huge: esperando la intro)
+--   N.PantallaDeCarga() -> bool   (1.5.9) la pantalla de carga sigue puesta
+--   N.TrasPantalla(fn, espera)    fn() cuando lleve `espera` s quitada (ya pasaron: ahora)
 --
 -- K.Aviso (Kit/Ventanas.lua) y N.Imprimir (Nucleo.lua) lo respetan.
 
@@ -96,8 +98,39 @@ end
 local CLIC_VALE = 0.5
 local clicAlfa = -math.huge
 function N.ClicEnAlfa() clicAlfa = ahora() end -- (también para el banco)
+-- 1.5.9: ¿tocaste algo de Alfa en los últimos `seg` s? Un clic en cualquier
+-- cosa suya (la flecha, el rastreador, un botón en una ventana del juego, el
+-- mapa) o un /alfa: lo que conteste un momento después no se calla (N.TopeCalla).
+local tocoEn = -math.huge
+function N.TocoAlfa(seg) return pidiendo > 0 or ahora() - tocoEn <= (tonumber(seg) or 10) end
+function N.Toque() tocoEn = ahora() end -- (también para el banco)
+local function deAlfa(f)
+	for _ = 1, 14 do
+		if type(f) ~= "table" then return false end
+		if type(f.IsForbidden) == "function" and f:IsForbidden() then return false end
+		local nombre = type(f.GetName) == "function" and f:GetName()
+		if type(nombre) == "string" and (nombre:sub(1, 4) == "Alfa" or nombre == "WorldMapFrame") then return true end
+		f = type(f.GetParent) == "function" and f:GetParent() or nil
+	end
+	return false
+end
+local function bajoElRaton()
+	if GetMouseFoci then
+		for _, f in ipairs(GetMouseFoci() or {}) do if deAlfa(f) then return true end end
+		return false
+	end
+	return GetMouseFocus ~= nil and deAlfa(GetMouseFocus())
+end
 if N.Evento then
-	local function alClic() if enVentanaAlfa() then clicAlfa = ahora() end end
+	local function alClic()
+		if enVentanaAlfa() then
+			clicAlfa = ahora()
+			tocoEn = clicAlfa
+			return
+		end
+		local ok, si = pcall(bajoElRaton)
+		if ok and si == true then tocoEn = ahora() end
+	end
 	N.Evento("GLOBAL_MOUSE_DOWN", alClic)
 	N.Evento("GLOBAL_MOUSE_UP", alClic)
 end
@@ -171,6 +204,58 @@ local function hayIntro(esLogin, esRecarga)
 	return not (N.Ajuste and N.Ajuste("bienvenida.introSiempre") == false)
 end
 
+---------------------------------------------------------------------------
+-- 1.5.9: la pantalla de carga de verdad. El juego ya corre detrás de ella
+-- (PLAYER_ENTERING_WORLD llega antes de que se quite): lo que es para verse (el
+-- lobo de la entrada, Lya que llega corriendo) espera a LOADING_SCREEN_DISABLED.
+-- Si ese aviso no llega, a los SIN_PANTALLA s de entrar se da por quitada.
+---------------------------------------------------------------------------
+local SIN_PANTALLA = 25
+-- al cargar Alfa la pantalla está puesta (el banco no tiene: la pone la escena)
+local pantalla = rawget(_G, "FIRE_EVENT") == nil
+local quitada = -huge
+local trasPantalla = {}
+
+function N.PantallaDeCarga() return pantalla end
+
+local function correrTras()
+	if pantalla or not trasPantalla[1] then return end
+	local t, quedan = ahora(), {}
+	local listas = trasPantalla
+	trasPantalla = quedan
+	local prox
+	for _, x in ipairs(listas) do
+		local falta = quitada + x.espera - t
+		if falta <= 0.01 then
+			N.Intentar("entrada.pantalla", x.fn)
+		else
+			quedan[#quedan + 1] = x
+			if not prox or falta < prox then prox = falta end
+		end
+	end
+	if prox and N.Una then N.Una("nucleo.trasPantalla", prox, correrTras) end
+end
+
+function N.TrasPantalla(fn, espera)
+	if type(fn) ~= "function" then return end
+	trasPantalla[#trasPantalla + 1] = { fn = fn, espera = tonumber(espera) or 0 }
+	correrTras()
+end
+
+local function quitarPantalla()
+	if not pantalla then return end
+	pantalla, quitada = false, ahora()
+	correrTras()
+end
+
+if N.Evento then
+	N.Evento("LOADING_SCREEN_ENABLED", function() pantalla = true end)
+	N.Evento("LOADING_SCREEN_DISABLED", quitarPantalla)
+	N.Evento("PLAYER_ENTERING_WORLD", function()
+		if pantalla and N.Una then N.Una("nucleo.sinPantalla", SIN_PANTALLA, quitarPantalla) end
+	end)
+end
+
 if N.Evento then
 	N.Evento("PLAYER_ENTERING_WORLD", function(_, esLogin, esRecarga)
 		if entro then return end
@@ -196,5 +281,8 @@ end
 -- cuando el comando termina (aunque falle).
 N.Base.AntesDeComando(function()
 	pidiendo = pidiendo + 1
-	return function() pidiendo = pidiendo - 1 end
+	return function()
+		pidiendo = pidiendo - 1
+		N.Toque()
+	end
 end)

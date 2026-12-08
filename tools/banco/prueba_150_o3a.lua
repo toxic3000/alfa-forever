@@ -23,8 +23,8 @@ PASO("los valores de fábrica de siempre, sin el motor", function()
     ["ui.shown"] = true, ["ui.combat"] = "show", ["ui.instance"] = "hide", ["ui.compact"] = false,
     ["ui.skin"] = "alfa", ["ui.scheme"] = "dusk", ["ui.bgOpacity"] = 0.94, ["ui.menuScale"] = 1,
     ["ui.launcher"] = false, ["ui.upcoming"] = 2, ["ui.width"] = 340, ["ui.newInForever"] = true,
-    ["update.card"] = true, ["behavior.whileHere"] = true, ["behavior.whileHereRadius"] = 180,
-    ["behavior.trainReminder"] = "2", ["behavior.autoAccept"] = true, ["behavior.suggestFrom"] = "guides",
+    ["update.card"] = true, ["behavior.whileHere"] = true, -- (1.5.9: whileHereRadius y suggestFrom se fueron: nadie los leía)
+    ["behavior.trainReminder"] = "2", ["behavior.autoAccept"] = true,
   }
   for ruta, v in pairs(esperados) do
     REVISA(B.AjusteDeFabrica(ruta) == v, ruta .. " de fábrica es " .. tostring(B.AjusteDeFabrica(ruta)) .. ", no " .. tostring(v))

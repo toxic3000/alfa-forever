@@ -392,7 +392,7 @@ step("En Hoy: el plan en marcha va arriba, con su avance", function()
   local P = I.Pagina
   conPlan(function()
     A.Set("inicio.horaMin", 60)
-    A.Fire("SHOW_OPTIONS", "inicio")
+    A.Fire("SHOW_OPTIONS", "dia") --[[ 1.5.9: «Cómo voy» ]]
     RUN_TIMERS(3)
     check(P.hora and P.hora:IsShown(), "no está «¿Cuánto tiempo tienes?» en Hoy")
     if not (P.hora and P.hora:IsShown()) then return end
@@ -411,11 +411,11 @@ step("En Hoy: el plan en marcha va arriba, con su avance", function()
     P.hora.Pie.Boton:Click()
     RUN_TIMERS(3)
     check(TM.Actual() ~= nil and (llamadas[1] == "vuelta" or llamadas[1] == "entregar"), "«Empezar» de Hoy no empezó el plan")
-    A.Fire("SHOW_OPTIONS", "inicio")
+    A.Fire("SHOW_OPTIONS", "dia") --[[ 1.5.9: «Cómo voy» ]]
     RUN_TIMERS(3)
     -- (1.4.0, 82: la portada de Hoy va siempre arriba de todo; el plan, justo debajo.)
-    local primero = P.tablero.bloques[1]
-    if primero and primero.b == P.saludo then primero = P.tablero.bloques[2] end
+    local primero = P.tablero.Extra.bloques[1]
+    -- (1.5.9: en «Cómo voy» la portada ya no va arriba)
     check(primero and primero.b == P.hora, "con el plan en marcha, no va hasta arriba de Hoy")
     check(P.hora.Ahora:IsShown() and not P.hora.Elegir:IsShown(), "en marcha no muestra el paso de ahora")
     local s = P.hora.Seccion
@@ -500,7 +500,7 @@ step("Camino al 60: lo que falta, tu ritmo y tus tramos", function()
       check(t[2] and t[2].mazmorras[1] and t[2].mazmorras[1].key == "sm", "el Monasterio no quedó en su tramo")
       -- La tarjeta y la ventana.
       local P = I.Pagina
-      A.Fire("SHOW_OPTIONS", "inicio")
+      A.Fire("SHOW_OPTIONS", "dia") --[[ 1.5.9: «Cómo voy» ]]
       RUN_TIMERS(3)
       check(P.camino and P.camino:IsShown(), "no está «Camino al 60» en Hoy")
       local tx = P.camino and P.camino.Tarjeta and P.camino.Tarjeta.Texto and P.camino.Tarjeta.Texto:GetText() or ""

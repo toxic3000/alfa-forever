@@ -237,6 +237,7 @@ local function hacerDesde(paso)
 	-- Los de antes quedan atrás (omitidos, sin borrar lo que ya hiciste).
 	local i = vivo()
 	if i and i < paso then G().SaltarHasta(paso) end
+	if M.AlDia then M.AlDia.Pedir(paso) end -- 1.5.9b: una guía de nivel sigue desde ahí (no va en orden)
 	G().Ir(paso)
 	local v = G().Vista(paso)
 	avisoConDeshacer(L["La guía sigue desde aquí"], v and type(v.texto) == "string" and v.texto ~= "" and v.texto or format(L["Paso %d"], paso))

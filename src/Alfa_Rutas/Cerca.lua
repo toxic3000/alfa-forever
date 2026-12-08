@@ -393,11 +393,11 @@ function Ce.Ir(tipo, linea, auto)
 	local t = resolver(tipo)
 	local nb = cerca()
 	if not nb then
-		M.Aviso(L["Buscar cerca"], motivoLargo(t, linea, "motor"), conArreglo("motor", { icono = "ic-aviso", tono = "aviso" }))
+		M.Aviso(L["Llévame a…"], motivoLargo(t, linea, "motor"), conArreglo("motor", { icono = "ic-aviso", tono = "aviso" }))
 		return false
 	end
 	if not t or not claseMotor(t) then
-		M.Aviso(L["Buscar cerca"], motivoLargo(t, linea, "kind"), { icono = "ic-aviso", tono = "aviso" })
+		M.Aviso(L["Llévame a…"], motivoLargo(t, linea, "kind"), { icono = "ic-aviso", tono = "aviso" })
 		return false
 	end
 	linea = tonumber(linea)
@@ -489,6 +489,11 @@ local function filasInicio()
 			if f then out[#out + 1] = f end
 		end
 	end
+	-- 1.5.9: «Llévame a…» es una sola cosa: los de siempre y, abajo, cualquier ciudad o zona (Viaje.lua).
+	if M.Viaje and N.Ajuste(M.ID .. ".llevame") ~= false then
+		out[#out + 1] = { separador = true }
+		out[#out + 1] = { nombre = L["Una ciudad o una zona…"], icono = "ic-huella", nota = L["Vuelos, barcos y a pie"], accion = function() M.Viaje.Abrir() end }
+	end
 	return out
 end
 
@@ -530,7 +535,7 @@ local function filasVendedor()
 end
 
 local PAGINAS = {
-	inicio = { titulo = L["Buscar cerca"], filas = filasInicio },
+	inicio = { titulo = L["Llévame a…"], filas = filasInicio },
 	oficios = { titulo = L["Entrenadores de profesión"], filas = filasOficios },
 	vendedor = { titulo = L["Vendedor"], filas = filasVendedor },
 	misiones = { titulo = L["Misiones para ti"], filas = function() return M.CercaMisiones and M.CercaMisiones.Filas() or {} end },
@@ -791,7 +796,7 @@ end
 ---------------------------------------------------------------------------
 
 local function ayuda()
-	N.Escribir(L["Buscar cerca:"])
+	N.Escribir(L["Llévame a:"])
 	N.Escribir("  /alfa cerca  \194\183  " .. L["abre el menú"])
 	N.Escribir("  /alfa cerca vuelo | posada | reparar | banco | buzon | subasta  \194\183  " .. L["la flecha al más cercano"])
 	N.Escribir("  /alfa cerca entrenador | vendedor | comida | componentes | establo  \194\183  " .. L["lo mismo"])
@@ -813,7 +818,7 @@ N.Comando("cerca", function(resto)
 		if t == "trainer" and mas ~= "" then
 			linea = oficioDe(mas)
 			if not linea then
-				M.Aviso(L["Buscar cerca"], format(L["No conozco la profesión «%s»."], mas), { icono = "ic-aviso", tono = "aviso" })
+				M.Aviso(L["Llévame a…"], format(L["No conozco la profesión «%s»."], mas), { icono = "ic-aviso", tono = "aviso" })
 				return
 			end
 		end
@@ -827,7 +832,7 @@ N.Comando("cerca", function(resto)
 end, L["El maestro de vuelo, la posada, reparar, el banco… el más cercano (/alfa cerca ayuda)."])
 
 -- La tecla (Bindings.xml).
-BINDING_NAME_ALFA_RUTAS_CERCA = L["Buscar cerca (vuelo, posada, reparar…)"]
+BINDING_NAME_ALFA_RUTAS_CERCA = L["Llévame a… (vuelo, posada, reparar…)"]
 
 ---------------------------------------------------------------------------
 -- AlfaCerca (global)

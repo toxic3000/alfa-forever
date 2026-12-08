@@ -1842,6 +1842,23 @@ function pintarCompacta(K, f, d, abajo)
 end
 end
 
+-- 1.5.9: lo que toca hacer ahora en un viaje (vuelo, barco, zepelín, tranvía, portal, elevador), con las palabras de
+-- la tarjeta, para quien lo diga en otro lado (el rastreador). Sin viaje, o ya en la última caminata: nil.
+--   { haz = «Ve con el maestro de vuelo» | «Habla con el maestro de vuelo», toma = «Vuelo a Costasur», kind,
+--     caminando = true mientras vas hacia él (la distancia y el tiempo: V.UltimaMuestra) }
+function V.TramoAhora()
+	local T = V.Seguimiento()
+	if not (V.DestinoActual() and T.Active()) then return nil end
+	local leg = T.CurrentLeg()
+	local camina = leg.kind == "walk"
+	if camina then leg = T.NextLeg() end
+	local v = leg and TARJETA[leg.kind]
+	if not v then return nil end
+	local lugar = destino(leg)
+	return { haz = Tx(camina and v.ir or v.espera), toma = lugar and Tx(v.titulo):format(lugar) or leg.label, kind = leg.kind,
+		caminando = camina or nil }
+end
+
 -- Pinta la tarjeta. -> true si se pudo (sin el Kit, false: el texto de antes).
 local function pintarTarjeta(d, abajo)
 	local K = kit()

@@ -44,7 +44,6 @@
  "%d misión de tu clase": "%d 个职业任务",
  "%d lugar": "%d 个地点",
  "%d tramos": "%d 段路",
- "%d misión para tomar cerca de ti. Después, ciérrala con «Cerrar mis misiones».": "附近有 %d 个任务可接。之后用“完成我的任务”把它做完。",
  "Con %s · Ver todas": "含 %s · 查看全部",
  "Tu ruta se abre en dos: elige por dónde sigues.": "你的路线分成两条：选一条继续。",
  "Recuperaste lo omitido": "你恢复了跳过的内容",
@@ -100,7 +99,6 @@
  "Al pasar el ratón: cuánto te falta para el rango que sigue y unas cuántas misiones son eso.": "鼠标移上去：离下一个声望等级还差多少，大约相当于几个任务。",
  "Lo de Alfa en la barra de reputación": "声望条上的 Alfa 信息",
  "Lo de Alfa en la barra de experiencia": "经验条上的 Alfa 信息",
- "Tu tiempo jugado en Hoy": "在“今天”显示游戏时间",
  "En el seguimiento: «+1,250 XP» junto a cada misión por entregar, y si con ella subes de nivel.": "在追踪里：每个要交的任务旁显示“+1,250 经验”，以及交了能否升级。",
  "La experiencia de cada entrega": "每次交任务的经验"
 }

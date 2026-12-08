@@ -34,7 +34,7 @@ F.bienvenida = {
 
 -- Al entrar después de varios días (%s: tu nombre).
 F.volver = {
-	"¡%s! Hace días que no te veía. En Hoy te digo dónde íbamos.",
+	"¡%s! Hace días que no te veía. En Inicio te digo dónde íbamos.",
 	"¡Te extrañé, %s! Tu ruta sigue donde la dejaste.",
 	"Mucho tiempo sin verte, %s. Repasa tus misiones antes de salir.",
 }
@@ -336,12 +336,12 @@ local function llamar(nombre, fn, ...)
 end
 
 M.SABIAS = {
-	{ t = "¿Sabías que…? Buscar cerca te lleva al herrero, al banco o al vuelo más cercano.",
+	{ t = "¿Sabías que…? «Llévame a…» te lleva al herrero, al banco o al vuelo más cercano.",
 		cond = function() return hay("AlfaCerca", "Menu") end,
-		accion = { "Buscar cerca", function(ancla) llamar("AlfaCerca", "Menu", ancla) end } },
+		accion = { "Llévame a…", function(ancla) llamar("AlfaCerca", "Menu", ancla) end } },
 	{ t = "¿Sabías que…? En Mis planes armas tu propia lista de metas y la flecha te guía.",
 		cond = function() return hay("AlfaPlanes") and modulo("rutas") end,
-		accion = { "Ver mis planes", function() N.Abrir("rutas") end } },
+		accion = { "Ver mis planes", function() N.Abrir("planes") end } },
 	{ t = "¿Sabías que…? La Enciclopedia te dice dónde sale cada objeto, PNJ o misión.",
 		cond = function() return hay("AlfaEnciclopedia", "Abrir") end,
 		accion = { "Abrir la Enciclopedia", function() llamar("AlfaEnciclopedia", "Abrir") end } },
@@ -356,9 +356,9 @@ M.SABIAS = {
 	{ t = "¿Sabías que…? Alfa junta tus misiones listas en una sola ruta corta.",
 		cond = function() return hay("AlfaRuta", "Entregar") and modulo("rutas") end,
 		accion = { "Ver mi ruta", function() N.Abrir("rutas") end } },
-	{ t = "¿Sabías que…? La página Hoy te dice qué hacer ahora y lo urgente de tu personaje.",
+	{ t = "¿Sabías que…? En Inicio marcas qué quieres hacer y te armo la ruta.",
 		cond = function() return modulo("inicio") end,
-		accion = { "Abrir Hoy", function() N.Abrir("inicio") end } },
+		accion = { "Abrir Inicio", function() N.Abrir("inicio") end } },
 	{ t = "¿Sabías que…? En Talentos ves qué talento poner ahora y por qué.",
 		cond = function() return modulo("builds") end,
 		accion = { "Ver Talentos", function() N.Abrir("builds") end } },

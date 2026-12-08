@@ -498,7 +498,7 @@ do
 end
 
 N.Modulo({
-	id = ID, nombre = L["Comodidades"], icono = "ic-comodidades", orden = 70, seccion = "ajustes",
+	id = ID, nombre = L["Ayudas automáticas"], icono = "ic-comodidades", orden = 70, seccion = "ajustes",
 	-- 1.3.6: subtítulo corto (el largo casi nunca se veía); el detalle está en
 	-- cada grupo de la página.
 	subtitulo = L["Detalles que hacen el juego más cómodo"],

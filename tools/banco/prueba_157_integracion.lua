@@ -179,7 +179,8 @@ PASO("3. Al terminar la intro de una cuenta nueva, el asistente no arma las nota
 end)
 
 ---------------------------------------------------------------------------
-PASO("4. Abrir Rutas rehace la página una sola vez al terminar de revisar tus misiones", function()
+-- (1.5.9: Mis misiones mira tu registro con «¿Qué quieres hacer?» (Hacer.lua), ya no con «Cerrar mis misiones»)
+PASO("4. Abrir Mis misiones rehace la página una sola vez al terminar de mirarlas", function()
   local Ru = NS_OF("Alfa_Rutas")
   local Cr = Ru and Ru.Cerrar
   if not REVISA(Cr and Cr.Revisar, "falta «Cerrar mis misiones»") then return end
@@ -189,18 +190,18 @@ PASO("4. Abrir Rutas rehace la página una sola vez al terminar de revisar tus m
   if o0 and o0.Hide then o0:Hide() end
   FIRE_EVENT("QUEST_REMOVED", 99999)
   RUN_TIMERS(2)
-  REVISA(Cr.Lista() == nil, "(la revisión vieja no se olvidó: la prueba no mide la primera)")
+  NOW = NOW + 200 -- (lo que se miró antes ya no vale: 90 s)
   CON(N, { RehacerPagina = (function(f) return function(...) if enRevision then veces = veces + 1 end return f(...) end end)(N.RehacerPagina) }, function()
     enRevision = true
     A.Fire("SHOW_OPTIONS", "rutas")
-    REVISA(Ru.Tareas.Corriendo("cerrar:revisar"), "abrir Rutas no revisó tus misiones")
+    REVISA(Ru.Tareas.Corriendo("hacer:mirar"), "abrir Mis misiones no miró tu registro")
     local marco = marcoDe("Alfa_Rutas[/\\]Tareas%.lua")
-    if marco then cuadros(marco, function() return Ru.Tareas.Corriendo("cerrar:revisar") end) end
+    if marco then cuadros(marco, function() return Ru.Tareas.Corriendo("hacer:mirar") end) end
     for _ = 1, 10 do TIEMPO_CORTO(0.1) RUN_TIMERS(1) end
     enRevision = false
   end)
   print(format("   RUTAS: la página se rehízo %d vez/veces al terminar la revisión (antes 2)", veces))
-  REVISA(Cr.Lista() ~= nil, "la revisión de tus misiones no terminó")
+  REVISA(not Ru.Tareas.Corriendo("hacer:mirar"), "la mirada a tus misiones no terminó")
   REVISA(veces == 1, format("al terminar la revisión la página se rehízo %d veces (debe ser una)", veces))
   local o = A.UI and A.UI.Options and A.UI.Options.frame
   if o and o.Hide then o:Hide() end

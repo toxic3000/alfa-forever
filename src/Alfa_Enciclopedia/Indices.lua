@@ -433,6 +433,9 @@ local function pasoRaros()
 		if not C then return true end
 		local hasta = min(#lista, i + 100)
 		for j = i + 1, hasta do
+			-- 1.5.9 (tirones): cada registro trae todos sus lugares (los de un cofre común, 141 KB): los 100 de un
+			-- paso, sin mirar el reloj, eran los trozos de fondo de 44-57 ms del juego de Toxic.
+			if j - i > 1 and not M.Sigue() then hasta = j - 1 break end
 			local kind, id = lista[j][1], lista[j][2]
 			local rec = kind == "rare" and C.Npc(id) or C.Object(id)
 			if rec then
@@ -504,6 +507,7 @@ local function pasoServicios()
 		if not C then return true end
 		local hasta = min(#trabajo, i + 120)
 		for j = i + 1, hasta do
+			if j - i > 1 and not M.Sigue() then hasta = j - 1 break end -- (1.5.9: como los raros)
 			local rol, id = trabajo[j][1], trabajo[j][2]
 			local npc = C.Npc(id)
 			if npc then

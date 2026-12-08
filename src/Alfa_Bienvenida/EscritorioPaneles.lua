@@ -280,7 +280,7 @@ local function ocultarTodo(lista) for _, x in ipairs(lista) do if x then x:Hide(
 ---------------------------------------------------------------------------
 -- Hoy: lo que conviene ahora y tus números
 ---------------------------------------------------------------------------
-Es.Registrar({ id = "hoy", titulo = "Hoy", icono = "ic-hoy", texto = "Lo que conviene ahora y tus números del día.",
+Es.Registrar({ id = "hoy", titulo = "Inicio", icono = "ic-hoy", texto = "Lo que conviene ahora y tus números del día.",
 	forma = "cifras", tam = { 6, 8 }, ritmo = 5,
 	abrir = function() N.Abrir("inicio") end,
 	crear = function(p, c)
@@ -298,7 +298,7 @@ Es.Registrar({ id = "hoy", titulo = "Hoy", icono = "ic-hoy", texto = "Lo que con
 		if type(cerrarTxt) == "string" then
 			botones[#botones + 1] = { texto = cerrarTxt, alClic = function() llamar(G("AlfaRuta"), "CerrarTodo", "escritorio") end }
 		end
-		botones[#botones + 1] = { texto = L["Abrir Hoy"], alClic = function() N.Abrir("inicio") end }
+		botones[#botones + 1] = { texto = L["Abrir Inicio"], alClic = function() N.Abrir("inicio") end }
 		local abajo = p.botones:Poner(botones, w)
 		local alto = h - (abajo > 0 and abajo + ESP.s or 0)
 		local y = 0
@@ -1376,7 +1376,7 @@ Es.Registrar({ id = "misiones", titulo = "Tus misiones", icono = "ic-misiones", 
 	end,
 	pintar = function(p, c, w, h, tam)
 		local lista = diario()
-		local abajo = p.botones:Poner(#lista > 0 and { { texto = L["Cerrar mis misiones"], alClic = cerrarMisiones } } or {}, w)
+		local abajo = p.botones:Poner(#lista > 0 and { { texto = L["Terminar mis misiones"], alClic = cerrarMisiones } } or {}, w)
 		if #lista == 0 then
 			p.filas:Ocultar()
 			p.vacio:Poner(w, h - abajo, L["Tu diario está vacío"], L["Toma misiones y aquí ves cuánto te falta de cada una."], "dormido")
@@ -1395,7 +1395,7 @@ Es.Registrar({ id = "misiones", titulo = "Tus misiones", icono = "ic-misiones", 
 		p.filas:Poner(filas, w, 0, h - (abajo > 0 and abajo + ESP.s or 0))
 	end })
 
-Es.Registrar({ id = "cerrar", titulo = "Cerrar mis misiones", icono = "ic-misiones", texto = "Tus misiones en el mejor orden, con un clic.",
+Es.Registrar({ id = "cerrar", titulo = "Terminar mis misiones", icono = "ic-misiones", texto = "Tus misiones en el mejor orden, con un clic.",
 	forma = "cifras", tam = { 6, 5 }, ritmo = 5,
 	abrir = cerrarMisiones,
 	crear = function(p, c)
@@ -1409,7 +1409,7 @@ Es.Registrar({ id = "cerrar", titulo = "Cerrar mis misiones", icono = "ic-mision
 		for _, q in ipairs(lista) do if q.lista then listas = listas + 1 end end
 		local R = G("AlfaRuta")
 		local abajo = p.botones:Poner({
-			{ texto = L["Cerrar mis misiones"], alClic = cerrarMisiones, activo = #lista > 0 },
+			{ texto = L["Terminar mis misiones"], alClic = cerrarMisiones, activo = #lista > 0 },
 			{ texto = L["Solo las listas"], alClic = function() llamar(R, "Entregar") end, activo = listas > 0 },
 		}, w)
 		local alto = h - (abajo > 0 and abajo + ESP.s or 0)

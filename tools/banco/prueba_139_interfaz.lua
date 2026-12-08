@@ -100,7 +100,7 @@ step("51: la bienvenida corta tiene 3 pantallas; «Ajustar más» lleva a las de
   c:Ir(3) RUN_TIMERS(1)
   local t3 = textosDe(v)
   check(t3:find("¿Qué hacemos primero?", 1, true), "la pantalla 3 no pregunta por la primera acción")
-  check(t3:find("Ver Hoy y decidir después", 1, true), "falta la opción de ver Hoy")
+  check(t3:find("Ver Inicio y decidir después", 1, true), "falta la opción de ver Hoy")
   check(c.Saltar and c.Saltar:IsShown(), "no está «Ajustar más» en la pantalla 3")
   SNAP("bienvenida-3", v)
   -- 52: la primera acción de fábrica (nivel 23 con misiones: subir de nivel)
@@ -245,24 +245,14 @@ end)
 local P = In.Pagina
 local Ac = In.Acomodo
 local function abrirHoy()
-  A.Fire("SHOW_OPTIONS", "inicio") RUN_TIMERS(2)
+  A.Fire("SHOW_OPTIONS", "dia") RUN_TIMERS(2) -- (1.5.9: lo de Hoy vive en «Cómo voy»)
   if P.view and P.view.Refresh then P.view.alfaSucio = true pcall(N.RehacerPagina, P.view) end
   RUN_TIMERS(1)
   return O.frame or rawget(_G, "AlfaOptions")
 end
 
-step("34: sin guía, una sola «Siguiente acción» grande con lo urgente", function()
-  local lista = { { clave = "bolsas", tono = "peligro", icono = "ic-bolsas", titulo = "Tus bolsas están llenas", texto = "0 de 16",
-    accion = { texto = "Llévame a un vendedor", alClic = function() end } } }
-  local d = P.SiguienteAccion(lista)
-  check(d and d.titulo == "Tus bolsas están llenas" and d.sobre, "lo urgente no va arriba en grande")
-  -- Con misiones listas y nada urgente: entregarlas.
-  local R = rawget(_G, "AlfaRuta")
-  con(R, { XPListas = function() return { n = 3, xp = 4200 } end, Liberar = function() end }, function()
-    local d2 = P.SiguienteAccion({})
-    check(d2 and d2.titulo == "Entrega tus misiones listas" and d2.descartar, "con misiones listas no propone entregarlas")
-  end)
-end)
+-- 34 (1.5.9): la «Siguiente acción» grande la reemplazó la portada («Sigue tu guía», las casillas y lo urgente):
+-- prueba_159_menu_portada.
 
 step("37: una alerta oculta con su × ya no sale en Hoy", function()
   K.OlvidarDescartes()
@@ -283,7 +273,7 @@ step("75: en la ciudad suben las alertas y Buscar cerca; en una mazmorra, tus mi
   con(_G, { IsResting = function() return true end }, function()
     check(Ac.Contexto() == "ciudad", "con descanso no es la ciudad")
     local o = Ac.Orden()
-    check(o[1] == "alertas" and o[2] == "cerca", "en la ciudad no suben alertas y cerca: " .. table.concat(o, ","))
+    check(o[1] == "alertas", "en la ciudad no suben las alertas: " .. table.concat(o, ","))
   end)
   con(_G, { IsInInstance = function() return true, "party" end }, function()
     check(Ac.Contexto() == "mazmorra", "en una mazmorra no lo nota")

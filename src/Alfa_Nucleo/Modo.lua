@@ -1,23 +1,20 @@
 -- Alfa - Núcleo: Alfa sencillo o completo (1.2.9). toxic3000 / La Jauría.
 -- GPL-3.0.
 --
--- «Sencillo» deja a la vista lo esencial: Hoy, Ruta, Mapa (Mundo), Bolsas,
--- Talentos y Lya, más Ajustes. Lo demás sigue funcionando: solo no sale en las
--- secciones de la ventana de Alfa (se abre con su comando, la búsqueda o un
--- enlace). Y salen menos avisos: los marcados K.Aviso({ detalle = true }).
+-- 1.5.9 (pedido de Toxic): «Sencillo» trae el menú completo. Esconde ajustes
+-- (las páginas de N.AVANZADAS, que siguen en el buscador y con su comando),
+-- nunca actividades: antes quitaba Oficios, Mazmorras y Manada a quien
+-- empezaba. Y salen menos avisos: los marcados K.Aviso({ detalle = true }).
 -- «Completo» es todo Alfa. El ajuste es bienvenida.modo (Alfa_Bienvenida lo
 -- registra; sin ella, Alfa es completo).
 --
 --   N.Modo() -> "sencillo" | "completo"     N.Sencillo() -> bool
---   N.ESENCIALES[clave de página] = true      N.PaginaVisible(clave) -> bool
+--   N.AVANZADAS[clave de página] = true       N.PaginaVisible(clave) -> bool
 --
 -- La barra del motor pregunta N.PaginaVisible por cada página (listed, en
 -- motor/Alfa/UI/Options.lua); con «Completo» todas salen.
 
 local _, N = ...
-
--- 1.3.3: también Talentos (builds).
-N.ESENCIALES = { inicio = true, planes = true, rutas = true, mundo = true, bolsas = true, builds = true, lya = true }
 
 function N.Modo()
 	local m = N.Ajuste and N.Ajuste("bienvenida.modo")
@@ -39,12 +36,7 @@ N.AVANZADAS = { recorder = true, guidepacks = true, integrations = true, gamepad
 
 function N.PaginaVisible(clave)
 	if not N.Sencillo() or type(clave) ~= "string" then return true end
-	if N.ESENCIALES[clave] then return true end
-	if N.AVANZADAS[clave] then return false end
-	local O = opciones()
-	local sec = O and O.SectionOf and O.SectionOf(clave)
-	-- Ajustes (y lo que no tiene sección) siempre a la vista.
-	return sec == nil or sec == "ajustes"
+	return not N.AVANZADAS[clave]
 end
 
 -- La barra de la ventana de Alfa pregunta N.PaginaVisible por cada página

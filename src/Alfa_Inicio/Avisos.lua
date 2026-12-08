@@ -304,11 +304,20 @@ function Aviso.Mostrar(spec)
 			return
 		end
 	end
+	-- 1.5.9: en «Tranquilo», lo que no urge no salta: ya está en Hoy (y en la campanita).
+	if spec.clave ~= "prueba" and spec.tipo ~= "peligro" and not spec.alEntrar and N.TopeCalla then
+		local b1 = type(spec.botones) == "table" and spec.botones[1] or nil
+		if N.TopeCalla({ titulo = spec.titulo, texto = spec.linea or spec.texto, icono = spec.icono or "ic-hoy", menor = true,
+			accion = b1 and type(b1.fn) == "function" and { texto = b1.texto, alClic = b1.fn } or nil }, 3) then
+			avisarCierre(spec)
+			return
+		end
+	end
 	-- 1.2.6: con Lya a la vista lo dice ella (también los de al entrar), con
 	-- sus botones; «Probar» sigue mostrando este aviso.
 	if spec.clave ~= "prueba" and K.PorLya and K.PorLya({ titulo = spec.titulo,
 		texto = (spec.linea and spec.linea ~= "" and (spec.linea .. " ") or "") .. (spec.texto or ""),
-		acciones = spec.botones, duracion = spec.segundos }) then
+		acciones = spec.botones, duracion = spec.segundos, alfaTope = true }) then
 		-- 1.5.6 (N8): lo urgente dicho por Lya conserva su sonido («¡Repara tu
 		-- equipo!» salía mudo y con la misma cara que un chiste de salchichas).
 		if spec.sonido and N.Get("inicio", "sonido") and N.Sonar then

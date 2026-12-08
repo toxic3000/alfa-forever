@@ -262,16 +262,15 @@ step("con Details cargado, el automático no sale (verías dos)", function()
   if sale or porque ~= "otroMedidor" then falla("con Details salió igual (" .. tostring(porque) .. ")") end
 end)
 
-step("está en el menú de Alfa", function()
+-- 1.5.9: el menú del lobo quedó en ocho renglones; el medidor sale en el buscador (y en Combate).
+step("está en el buscador de Alfa", function()
   local O = A.UI and A.UI.Options
-  if not (O and O.MenuItems) then falla("no hay menú de Alfa") return end
-  local items = O.MenuItems(UIParent)
   local esta
-  for _, it in ipairs(items) do if it.text == "Medidor de daño" then esta = it end end
-  if not esta then falla("el medidor no está en el menú de Alfa") return end
+  for _, c in ipairs(O.BuscarAcciones("medidor")) do if c.psAccion == "medidor" then esta = c end end
+  if not esta then falla("el medidor no está en el buscador de Alfa") return end
   local antes = aLaVista()
   esta.onClick()
-  if aLaVista() == antes then falla("el menú no lo abrió ni lo cerró") end
+  if aLaVista() == antes then falla("el buscador no lo abrió ni lo cerró") end
 end)
 
 ---------------------------------------------------------------------------

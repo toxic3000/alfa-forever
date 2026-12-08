@@ -122,12 +122,13 @@ elseif FASE == "1" then
     local mi = O.Estructura("questing")
     local enMisiones = {}
     for _, t in ipairs(mi.tabs) do for k in pairs(t.keys) do enMisiones[k] = true end end
-    for _, k in ipairs({ "behavior.autoAccept", "behavior.autoTurnin", "behavior.closeSkipped", "behavior.skipGrey",
+    -- (1.5.9: behavior.closeSkipped se fue: nadie lo leía desde la 1.5.0)
+    for _, k in ipairs({ "behavior.autoAccept", "behavior.autoTurnin", "behavior.skipGrey",
         "comodidades.misiones", "comodidades.misionesDiarias", "ruta.soloRuta" }) do
       if not enMisiones[k] then error("falta " .. k .. " en Misiones") end
     end
     for _, t in ipairs(O.Estructura("guide").tabs) do
-      if t.keys["behavior.closeSkipped"] then error("la automatización de misiones sigue en Guía") end
+      if t.keys["behavior.autoAccept"] then error("la automatización de misiones sigue en Guía") end
     end
     for k in pairs(co.tabs[1].keys) do
       if k:find("^comodidades%.misiones") then error("las misiones siguen en la pestaña de Comodidades: " .. k) end

@@ -23,7 +23,6 @@
  "%s para subir": "레벨업까지 %s",
  "%d muerte": "%d마리",
  "descanso %s": "휴식 %s",
- "La cuenta de experiencia está apagada (Ajustes > Comodidades).": "경험치 기록이 꺼져 있어요 (설정 > 편의 기능).",
  "Por ahora la cuenta de experiencia la lleva la ventana de la guía.": "지금은 가이드 창이 경험치를 기록해요.",
  "Sesión: %s XP en %s (%s XP/h), %s, %s": "이번 접속: 경험치 %s, %s 동안 (시간당 %s), %s, %s",
  "Nivel %d: %s, %s, %s%s": "%d레벨: %s, %s, %s%s",

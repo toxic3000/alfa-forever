@@ -124,17 +124,17 @@ local function tarjetasVisibles()
   return n
 end
 
-step("La sección Planes está entre Hoy y Aventura, con su número y las 12", function()
+-- 1.5.9b: Planes vuelve al menú, después de Misiones, con su número.
+step("Planes está en el menú, después de Misiones, con su número y las 12", function()
   local S = O.SECCIONES
-  check(S[1].key == "hoy" and S[2].key == "planes" and S[3].key == "aventura", "Planes no va entre Hoy y Aventura")
+  check(S[1].key == "hoy" and S[2].key == "aventura" and S[3].key == "planes", "Planes no va después de Misiones")
   ns.UI.ShowOptions("planes")
   correr(2)
   check(O.page and O.page.key == "planes", "no abrió la página Planes")
-  check(O.SectionOf("planes") == "planes", "la página no vive en su sección")
+  check(O.SectionOf("planes") == "planes" and O.PageLabel(O.page) == "Planes", "la página no se llama Planes")
   local b = botonSeccion("planes")
   check(b ~= nil, "no hay botón Planes en la barra")
-  -- En orden: Hoy, Planes, Aventura (de izquierda a derecha).
-  local bh, ba = botonSeccion("hoy"), botonSeccion("aventura")
+  local bh, ba = botonSeccion("aventura"), botonSeccion("oficios")
   if b and bh and ba then
     -- (1.4.0, 82: con la barra lateral, de arriba abajo.)
     if O.frame and O.frame.psLateral then
@@ -145,12 +145,9 @@ step("La sección Planes está entre Hoy y Aventura, con su número y las 12", f
   end
   check(b and b.psPlanes and b.psPlanes:IsShown() and b.psPlanes.Texto:GetText() == "12/12", "la sección no dice «12/12»")
   check(tarjetasVisibles() == 12, "la página no enseña las 12 guías: " .. tarjetasVisibles())
-  -- Ctrl+2 es Planes; el menú de Alfa la trae; Sencillo también.
+  -- Ctrl+3 es Planes; Sencillo también la trae.
   local Vt = NS_OF("Alfa_Bienvenida").Ventana
-  check(Vt and Vt.Secciones()[2] == "planes", "Ctrl+2 no es Planes")
-  local hay
-  for _, it in ipairs(O.MenuItems(UIParent)) do if it.seccion == "planes" then hay = it end end
-  check(hay ~= nil, "el menú de Alfa no trae Planes")
+  check(Vt and Vt.Secciones()[3] == "planes", "Ctrl+3 no es Planes")
   A.Set("bienvenida.modo", "sencillo")
   check(N.PaginaVisible("planes"), "Planes no sale en Alfa sencillo")
   A.Set("bienvenida.modo", nil)

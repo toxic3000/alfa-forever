@@ -327,11 +327,10 @@ M.EN = {
 	["Misión de clase"] = "Class quest",
 	["Te enseña %s."] = "It teaches you %s.",
 	["Te da %s."] = "It gives you %s.",
-	["Ya la tienes: entrégala a %s."] = "You have it: hand it in to %s.",
-	["Ya la tienes: tu guía te lleva a entregarla."] = "You have it: your guide takes you to hand it in.",
 	["Te la da %s, en %s."] = "%s gives it to you, in %s.",
 	["Te la da %s."] = "%s gives it to you.",
-	["Tu guía te lleva a tomarla."] = "Your guide takes you to pick it up.",
+	["Empieza en %s."] = "It starts in %s.",
+	["Tienes una misión de clase"] = "You have a class quest",
 	["Misión de clase: %s"] = "Class quest: %s",
 	-- Builds.lua (Talentos 1.0)
 	["Qué hace: %s"] = "What it does: %s",

@@ -1,9 +1,9 @@
--- Alfa - Rutas: Mis planes en pantalla, la sección de la página Ruta y el
+-- Alfa - Rutas: Mis planes en pantalla, sus bloques de la página Planes y el
 -- editor de un plan (toxic3000 / La Jauría). GPL-3.0.
 --
--- La sección (página Ruta): tus planes en tarjetas (el que sigues marcado,
--- cuántas metas llevas y cuál sigue), "Nuevo plan" y las plantillas, cada una
--- con Empezar (la sigue ya) y Copiar y editar.
+-- En la página Planes: tus planes en tarjetas (el que sigues primero, con la
+-- meta de ahora, dónde y cuánto llevas; Seguir, Ver y Quitar), "Nuevo plan" y
+-- las plantillas, cada una con Empezar (la sigue ya) y Copiar y editar.
 --
 -- El editor (una ventana del Kit) tiene tres vistas:
 --   plan   el nombre, las metas en orden (subir, bajar, editar, marcar,
@@ -665,7 +665,7 @@ FORMAS.lugar = function(p)
 		elseif modo == "mazmorra" and #self.mazmorra.opciones == 0 then
 			self.aqui:Set(L["Los datos de las mazmorras no están cargados."])
 		elseif modo == "servicio" and #self.servicio.opciones == 0 then
-			self.aqui:Set(L["Buscar cerca no está disponible."])
+			self.aqui:Set(L["«Llévame a…» no está disponible."])
 		end
 		K.Mostrar(self.filaMarcador, modo == "marcador" and #self.marcador.opciones > 0)
 		K.Mostrar(self.filaMazmorra, modo == "mazmorra" and #self.mazmorra.opciones > 0)
@@ -910,8 +910,7 @@ local function construir()
 	ui.borrar = K.Boton(v, L["Borrar"], function()
 		local pl = plan()
 		if not pl then return end
-		K.Dialogo({ titulo = L["¿Borrar este plan?"], texto = format(L["%s se borra de todos tus personajes. No se puede deshacer."], pl.nombre),
-			aceptar = L["Borrar"], peligro = true, alAceptar = function() Pl.Borrar(pl.id) v:Cerrar() end })
+		VP.Borrar(pl)
 	end, { tipo = "peligro", tam = "chico" })
 	ui.duplicar = K.Boton(v, L["Duplicar"], function()
 		local c = Pl.Duplicar(est.plan)
@@ -926,6 +925,16 @@ local function construir()
 	v.alAcomodar = function() acomodar() end
 	M.Escuchar("PLANES", function() if v:IsShown() and est.vista == "plan" then pintar() end end)
 	M.Escuchar("PLAN_AVANCE", function() if v:IsShown() and est.vista == "plan" then pintar() end end)
+end
+
+-- Con su pregunta; el editor, si lo enseñaba, se cierra.
+function VP.Borrar(pl)
+	K.Dialogo({ titulo = L["¿Borrar este plan?"], texto = format(L["%s se borra de todos tus personajes. No se puede deshacer."], pl.nombre),
+		aceptar = L["Borrar"], peligro = true, alAceptar = function()
+			local abierto = VP.Mostrando(pl.id)
+			Pl.Borrar(pl.id)
+			if abierto then v:Cerrar() end
+		end })
 end
 
 -- Abre el editor de un plan (sin id: uno nuevo).
@@ -947,56 +956,85 @@ function VP.Alternar(id)
 end
 
 function VP.Nuevo(nombre)
-	local pl = Pl.Nuevo(nombre or L["Mi plan"])
+	local pl
+	-- (1.5.9: uno vacío que ya empezaste sirve: nada de tres «Mi plan» iguales)
+	if not nombre then
+		for _, x in ipairs(Pl.Lista()) do if #x.metas == 0 and x.nombre == L["Mi plan"] then pl = x break end end
+	end
+	pl = pl or Pl.Nuevo(nombre or L["Mi plan"])
 	VP.Abrir(pl.id)
 	mostrar("tipo")
 	return pl
 end
 
 ---------------------------------------------------------------------------
--- La sección de la página Ruta
+-- La página Planes (PaginaPlanes.lua): tus planes y las plantillas
 ---------------------------------------------------------------------------
 
+-- 1.5.9: el que sigues dice lo de ahora: la meta, cuánto llevas, dónde es y cuánto tardas en llegar.
 local function tarjetaPlan(pl, activo)
 	local n, total = Pl.Avance(pl)
 	local m = Pl.Actual(pl, true)
-	local sigo = activo and activo.id == pl.id
-	local texto
-	if total == 0 then
-		texto = L["Sin metas todavía: ábrelo y agrégale una."]
-	elseif not m then
-		texto = L["Terminado: cumpliste todas sus metas."]
-	else
-		texto = format(L["Sigue: %s"], Pl.Titulo(m))
-	end
 	local id = pl.id
-	local accion
-	if sigo then
-		-- Plan activo: dejar de seguirlo (cerrar el seguimiento) con una X.
-		accion = { texto = L["Dejar de seguir"], icono = "ic-cerrar", tono = "peligro",
-			alClic = function()
-				K.Dialogo({ titulo = L["¿Dejar de seguir este plan?"],
-					texto = format(L["Dejarás de seguir «%s» y la flecha dejará de guiarte. ¿Estás seguro?"], pl.nombre),
-					aceptar = L["Dejar de seguir"], peligro = true,
-					alAceptar = function() Pl.Dejar() end })
-			end }
-	elseif total > 0 and m then
-		accion = { texto = L["Seguir"], icono = "ic-seguir", alClic = function() Pl.Seguir(id) end }
-	end
-	return {
-		icono = "ic-lista", tono = sigo and "acento" or "neutro", titulo = pl.nombre, texto = texto,
-		estado = sigo and { texto = L["Lo sigues"], tono = "exito" } or nil, elegida = sigo,
-		progreso = total > 0 and { actual = n, total = total, texto = format(L["%d de %d metas"], n, total), huellas = total <= 12 } or nil,
-		-- 1.5.7 (oficios, P5): la tarjeta alterna (abre su plan o, si ya está abierto, lo
-		-- cierra) y «Editar», que hacía lo mismo que la tarjeta, ahora es «Duplicar».
+	local sigo = activo ~= nil and activo.id == id
+	local d = {
+		icono = "ic-lista", tono = sigo and "acento" or "neutro", titulo = pl.nombre, elegida = sigo or nil,
+		insignias = sigo and { { L["Lo sigues"], "exito" } } or nil,
+		progreso = total > 1 and { actual = n, total = total, texto = format(L["%d de %d metas"], n, total), huellas = total <= 12 } or nil,
+		-- 1.5.7 (oficios, P5): la tarjeta alterna (abre su plan o, si ya está abierto, lo cierra).
 		alClic = function() VP.Alternar(id) end,
 		ayuda = L["Clic: abrir el plan para editarlo (otro clic lo cierra)."],
-		accion = accion,
-		secundaria = { texto = L["Duplicar"], alClic = function()
-			local c = Pl.Duplicar(id)
-			if c then VP.Abrir(c.id) end
-		end },
+		secundaria = { texto = L["Ver"], alClic = function() VP.Alternar(id) end },
 	}
+	if total == 0 then
+		d.texto = L["Sin metas todavía: ábrelo y agrégale una."]
+	elseif not m then
+		d.texto = L["Terminado: cumpliste todas sus metas."]
+	elseif sigo then
+		local x = Pl.Tarjeta()
+		d.texto = format(L["Ahora: %s"], x.titulo) .. "\n" .. (x.texto or "")
+		-- (una sola meta: su propio avance)
+		if total == 1 and x.frac then d.progreso = { actual = x.frac, total = 1 } end
+		local ir = Pl.TextoIr(m)
+		d.accion = ir and { texto = ir, icono = "ic-seguir", alClic = function(b) Pl.Ir(m, nil, b) end }
+			or { texto = L["Ya la hice"], icono = "ic-exito", alClic = function() Pl.MarcarHecha(pl, m, true) end }
+	else
+		d.texto = format(L["Sigue: %s"], Pl.Titulo(m))
+		d.accion = { texto = L["Seguir"], icono = "ic-seguir", alClic = function() Pl.Seguir(id) end }
+	end
+	if sigo then
+		-- (con «Deshacer», como las guías)
+		d.tercera = { texto = L["Dejar de seguir"], alClic = function() M.EnCurso.Quitar({ tipo = "plan", id = id, nombre = pl.nombre }) end }
+	else
+		d.tercera = { texto = L["Quitar"], alClic = function() VP.Borrar(pl) end }
+	end
+	return d
+end
+
+-- El tercer botón de la tarjeta de un plan («Quitar» o «Dejar de seguir»), al lado de «Ver».
+local function conTercera(c)
+	if c.Tercera then return end
+	c.Tercera = K.Boton(c, "", function(b)
+		local d = b:GetParent().alfaDatos
+		if d and d.tercera then K.Llamar(d.tercera.alClic) end
+	end, { tipo = "fantasma", tam = "chico" })
+	local base = c.Acomodar
+	function c:Acomodar(ancho, altoMin)
+		local h = base(self, ancho, altoMin)
+		local x = self.alfaDatos and self.alfaDatos.tercera
+		K.Mostrar(self.Tercera, x ~= nil)
+		-- (los chicos, al centro del grande)
+		if self.Accion and self.Accion:IsShown() and self.Secundaria and self.Secundaria:IsShown() then
+			self.Secundaria:ClearAllPoints()
+			self.Secundaria:SetPoint("LEFT", self.Accion, "RIGHT", ESP.s, 0)
+		end
+		if x then
+			self.Tercera:SetTexto(x.texto)
+			self.Tercera:ClearAllPoints()
+			self.Tercera:SetPoint("LEFT", self.Secundaria, "RIGHT", ESP.s, 0)
+		end
+		return h
+	end
 end
 
 local function tarjetaPlantilla(p)
@@ -1018,40 +1056,40 @@ end
 function M.BloquePlanes(padre, alCambiar)
 	local b = K.Pila(padre, { espacio = ESP.m })
 	b.Seccion = b:Agregar(K.Seccion(b, L["Mis planes"]))
-	b.Nota = b:Agregar(nota(b), { espacio = ESP.s })
-	b.Rejilla = b:Agregar(K.Rejilla(b, { min = 280, gap = ESP.m }), { espacio = ESP.s })
-	b.Primero = b:Agregar(K.Tarjeta(b, { variante = "estado" }), { espacio = ESP.s })
-	b.SecPlantillas = b:Agregar(K.Seccion(b, L["Plantillas"]), { espacio = ESP.l })
-	b.Plantillas = b:Agregar(K.Rejilla(b, { min = 280, gap = ESP.m }), { espacio = ESP.s })
+	b.Rejilla = b:Agregar(K.Rejilla(b, { min = 380, gap = ESP.base }), { espacio = ESP.m })
+	b.Primero = b:Agregar(nota(b), { espacio = ESP.s })
+	b.SecPlantillas = b:Agregar(K.Seccion(b, L["Plantillas"]), { espacio = ESP.xl })
+	b.Plantillas = b:Agregar(K.Rejilla(b, { min = 340, gap = ESP.base }), { espacio = ESP.m })
+	local plantillas, cuando -- (miden viajes: no en cada repintado)
 	function b:Llenar()
 		local lista = Pl.Lista()
 		local activo = Pl.Activo()
 		self.Seccion:Set(L["Mis planes"], { cuenta = #lista > 0 and #lista or nil,
 			enlace = { texto = L["Nuevo plan"], alClic = function() VP.Nuevo() end } })
-		self.Nota:Set(L["Tu propia lista de metas, en el orden que quieras: un objeto, oro, una profesión, un lugar, una misión, un nivel o una nota. Alfa las mide solas y te lleva a cada una."])
+		-- El que sigues, primero.
 		local datos = {}
-		for _, pl in ipairs(lista) do datos[#datos + 1] = tarjetaPlan(pl, activo) end
+		if activo then datos[1] = tarjetaPlan(activo, activo) end
+		for _, pl in ipairs(lista) do
+			if not (activo and activo.id == pl.id) then datos[#datos + 1] = tarjetaPlan(pl, activo) end
+		end
 		self.Rejilla:Llenar(datos)
+		for _, c in ipairs(self.Rejilla.pool) do conTercera(c) end
 		K.Mostrar(self.Rejilla, #datos > 0)
-		if #datos == 0 then
-			self.Primero:Set({ lobo = "atento", tono = "acento", titulo = L["Arma tu primer plan"],
-				texto = L["Por ejemplo: primero un objeto, luego 10 de oro, luego subir cocina y al final el banco."],
-				accion = { texto = L["Nuevo plan"], icono = "ic-mas", alClic = function() VP.Nuevo() end } })
-		end
+		self.Primero:Set(#datos == 0 and L["Aún no tienes ninguno. Escribe arriba lo que quieres, empieza una plantilla o arma el tuyo."] or "")
 		K.Mostrar(self.Primero, #datos == 0)
-		local pls = Pl.Plantillas()
+		local ahora = GetTime and GetTime() or 0
+		if not plantillas or not cuando or ahora - cuando > 30 then plantillas, cuando = Pl.Plantillas(), ahora end
 		local pd = {}
-		-- 1.4.3: «Un plan para conseguir…» (Conseguir.lua), primero.
-		if M.VistaConseguir then
-			pd[1] = { icono = "ic-lista", tono = "acento", titulo = L["Un plan para conseguir…"],
-				texto = L["Dices qué y cuánto («40 barras de cobre», «100 de oro»); Alfa arma los pasos y te dice dónde."],
-				accion = { texto = L["Armar mi plan"], icono = "ic-seguir", alClic = function() M.VistaConseguir.Abrir() end } }
+		for _, p in ipairs(plantillas) do
+			if not Pl.YaLaTienes(p) then pd[#pd + 1] = tarjetaPlantilla(p) end
 		end
-		for _, p in ipairs(pls) do pd[#pd + 1] = tarjetaPlantilla(p) end
 		self.Plantillas:Llenar(pd)
+		for _, c in ipairs(self.Plantillas.pool) do conTercera(c) end
 		K.Mostrar(self.SecPlantillas, #pd > 0)
 		K.Mostrar(self.Plantillas, #pd > 0)
 	end
 	M.Escuchar("PLANES", function() K.Llamar(alCambiar) end)
+	-- 1.5.9: el avance y dónde toca, al saberlo.
+	M.Escuchar("PLAN_AVANCE", function() K.Llamar(alCambiar) end)
 	return b
 end

@@ -34,7 +34,7 @@ end
 
 local PASOS = {
 	{ icono = "ic-flecha", texto = "Primero, la flecha del lobo: te lleva a cada paso de tu guía. Síguela y llegas. Si le das clic, te ofrece otro lugar cercano." },
-	{ icono = "ic-hoy", texto = "Luego, Hoy: escribe /alfa o dale clic al lobo del minimapa. Ahí está lo que sigue, lo urgente y tus caminos.", hoy = true },
+	{ icono = "ic-hoy", texto = "Luego, Inicio: escribe /alfa o dale clic al lobo del minimapa. Ahí está lo que sigue, lo urgente y tus caminos.", hoy = true },
 	{ icono = "ic-lobo", texto = "Y yo: dame clic y te doy un consejo; clic derecho y ves mis opciones. Si hablo mucho, ahí me bajas el volumen." },
 	{ icono = "ic-mapa", texto = "Por último, tu mapa (tecla M): ahí ves tu ruta, tus misiones y tus marcas. ¡Eso es todo! Lo demás lo vamos viendo en el camino." },
 }
@@ -58,7 +58,7 @@ function Es.Paso(n)
 	else
 		acciones[1] = { texto = L["Siguiente"], fn = function() Es.Paso(n + 1) end }
 		if p.hoy then
-			acciones[2] = { texto = L["Abrir Hoy"], fn = function() N.Abrir("inicio") Es.Paso(n + 1) end }
+			acciones[2] = { texto = L["Abrir Inicio"], fn = function() N.Abrir("inicio") Es.Paso(n + 1) end }
 		else
 			acciones[2] = { texto = L["Saltar"], fn = function() if M.UI then M.UI.Callar() end end }
 		end

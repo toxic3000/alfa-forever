@@ -194,6 +194,9 @@ PASO("3. PL18: lo ya fundido cuenta como mena (no juntas de más)", function()
   }
   local bolsas = {}
   local Of = Ru.OficiosGuia
+  -- (1.5.9: con Minería; sin el oficio, un plan dice «cómpralo»)
+  local hab = Of.Habilidad
+  Of.Habilidad = function(l, ...) if l == 186 then return 150, 150 end return hab(l, ...) end
   local function armar(id, n)
     local plan
     CON(Cs, { Receta = function(x) return RECETAS[x] end, Tienes = function(x) return bolsas[x] or 0, 0 end,

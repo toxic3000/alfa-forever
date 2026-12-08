@@ -161,8 +161,8 @@ end)
 PASO("P5e: la tarjeta de un plan alterna y «Editar» ya no repite lo mismo", function()
   local Pl, VP = Ru.Planes, Ru.VistaPlanes
   local pl = Pl.Nuevo("Plan de prueba 157", { { tipo = "nivel", nivel = 60 } })
-  -- («Mis planes» va en la página de Rutas)
-  A.Fire("SHOW_OPTIONS", "rutas")
+  -- (1.5.9b: «Mis planes» va en la página Planes)
+  A.Fire("SHOW_OPTIONS", "planes")
   TIEMPO(1)
   local b = botonCon("Plan de prueba 157")
   if not b then

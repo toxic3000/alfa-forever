@@ -143,8 +143,8 @@ local REGISTRO = {
 			N.Datos("rutas").rastreador = nil
 			ponerEn(f, "TOPRIGHT", "TOPRIGHT", -72, -220)
 		end } },
-	{ "AlfaInicioAviso", "avisoHoy", { orden = 31, nombre = "Los avisos de Hoy", mayus = false,
-		muestra = "Así sale un aviso de Hoy.", tam = { 300, 72 },
+	{ "AlfaInicioAviso", "avisoHoy", { orden = 31, nombre = "Los avisos de Inicio", mayus = false,
+		muestra = "Así sale un aviso de Inicio.", tam = { 300, 72 },
 		guardar = porDragStop(),
 		volver = function(f)
 			N.Set("inicio", "avisoPos", nil)

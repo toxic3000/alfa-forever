@@ -1216,7 +1216,7 @@ end
 
 -- 1.2.6: ¿lo dijo Lya? Para quien arma su aviso aparte (usa la ventanita):
 -- si Lya lo dice, no hace falta el aviso. Nunca con un botón seguro.
-function K.PorLya(o)
+local function porLya(o)
 	if type(o) ~= "table" or (o.accion and o.accion.seguro) or type(K.AvisoPorLya) ~= "function" then return false end
 	local ok, dijo = pcall(K.AvisoPorLya, o)
 	return ok and dijo == true
@@ -1269,6 +1269,23 @@ local function esSeguro(o)
 		for _, b in ipairs(o.acciones) do if type(b) == "table" and b.seguro then return true end end
 	end
 	return false
+end
+
+-- 1.5.9: quien le pregunta a Lya directo también respeta «Tranquilo»
+-- (N.TopeCalla, Momentos.lua): callado, queda en la campanita y aquí cuenta
+-- como dicho (quien lo pidió no saca su propio aviso).
+function K.PorLya(o)
+	if type(o) ~= "table" then return false end
+	if o.alfaTope or esSeguro(o) or not N.TopeCalla then return porLya(o) end
+	if o.alfaFirma == nil and K.FirmaDe then
+		local _, clave = K.FirmaDe(o)
+		o.alfaFirma = clave or false
+	end
+	local prio = prioridadDe(o)
+	if N.TopeCalla(o, prio) then return true end
+	local dijo = porLya(o)
+	if dijo then N.TopeAnotar(o, prio) end
+	return dijo
 end
 
 -- Cada aviso dura según lo largo de su texto: de 5 a 15 s.
@@ -1508,7 +1525,16 @@ function K.Aviso(o)
 			o = N.AvisoCallado(o, clave)
 		end
 	end
-	if o.lya ~= false and not seguro and K.PorLya(o) then
+	-- 1.5.9: en «Tranquilo», lo que no urge sale uno cada rato; lo demás queda en
+	-- la campanita (N.TopeCalla, Momentos.lua). -> true, como si lo dijera Lya.
+	if not pedido and not seguro and not juntado and N.TopeCalla then
+		if N.TopeCalla(o, prio) then
+			if o.lya == false then return nil end
+			return true
+		end
+		N.TopeAnotar(o, prio)
+	end
+	if o.lya ~= false and not seguro and porLya(o) then
 		-- 1.3.7: lo que dijo Lya también queda en «Avisos» (la campanita), como visto.
 		if N.AvisoReciente then pcall(N.AvisoReciente, o, "lya") end
 		if N.Visto then N.Visto(textoDe(o), "aviso") end

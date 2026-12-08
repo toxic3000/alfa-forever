@@ -5,9 +5,7 @@
 --   SPELL_CARDS   los avisos de hechizos nuevos al subir de nivel y de rangos
 --                 viejos en tus barras: un aviso del Kit que dice qué aprender,
 --                 cuánto cuesta y con qué entrenador, con «Llévame».
---   CLASS_CARD    la tarjeta de misión de clase de la ventana de guía: un aviso
---                 del Kit (una vez por misión y por etapa) con lo que te enseña,
---                 quién te la da y «Llévame».
+-- Y las misiones de tu clase (1.5.9): al subir de nivel, la que se te abrió, con «Llévame».
 -- El motor sigue decidiendo cuándo y cuál; aquí solo se dice con las frases de
 -- Alfa. Un aviso de SPELL_CARDS que se va (lo cierras, vence o lo usas) le
 -- avisa al motor (pedido.Cerrar) para que pase el siguiente.
@@ -261,10 +259,19 @@ mostrarTarjeta = function(p)
 end
 
 ---------------------------------------------------------------------------
--- CLASS_CARD
+-- 1.5.9: las misiones de tu clase (antes las ofrecía el motor retirado, CLASS_CARD, y desde la
+-- 1.5.0 nadie). Al subir de nivel, UN aviso con la que se te abrió y «Llévame»; una vez por
+-- escalón (10, 20, 30...) y por personaje. Ajuste behavior.offerClassQuests.
+--   * Solo las de una clase, de nivel 4 a 57 (las de 58 a 60 son de banda y de reputación).
+--   * Si ya hiciste o llevas alguna del escalón, o tu guía te lleva a ella, no hace falta decirla.
 ---------------------------------------------------------------------------
+local Mc = {}
+M.MisionClase = Mc
 
-local vistas = {} -- guía:misión -> etapa ya avisada ("aceptar" | "tomada")
+local DESDE, HASTA = 4, 57 -- el nivel que pide la misión
+local MARGEN = 10          -- niveles: la de un escalón más viejo ya no se avisa
+local HOLGURA = 5          -- la misión no puede ser mucho más alta que el nivel que pide: es el medio de una cadena
+local ESPERA, PACIENCIA = 90, 1200 -- s tras subir (el festejo y el instructor van antes)
 
 -- Lo que da una misión de clase, en tu idioma: el hechizo que enseña (C_Spell) o
 -- los objetos (C_Item; varios a elegir: «A o B»). -> nombre, enseña (bool) | nil
@@ -301,53 +308,110 @@ local function nombrePremio(r)
 end
 M.NombrePremio = nombrePremio
 
-local function llevarA(goal, quien)
+local deClase -- { { id, min } } de tu clase (se lee una vez)
+local function misionesDeClase(AD)
+	if deClase then return deClase end
+	local clase = N.LeerNumero((select(3, UnitClass("player"))))
+	if not clase then return {} end
+	local bitClase, out = 2 ^ (clase - 1), {}
+	AD.Recorrer("misiones", function(id, blq, desde, hasta)
+		local pide, clases = AD.CamposEn(blq, desde, hasta, 2, 4)
+		if clases == bitClase and pide and pide >= DESDE and pide <= HASTA then out[#out + 1] = { id = id, min = pide } end
+	end)
+	deClase = out
+	return out
+end
+
+function Mc.Olvidar() deClase = nil end -- (para el banco)
+
+-- La misión de clase que se te abrió. -> { id, min, lugar = { ref, map, x, y } } | nil
+function Mc.Buscar(lv)
+	local AD = rawget(_G, "AlfaDatos")
+	if not (lv and type(AD) == "table" and AD.Recorrer and AD.MasCercano and AD.Cargar and AD.Cargar(true)) then return nil end
+	local Cl, Gu = N.Cliente, rawget(_G, "AlfaGuia")
+	local escalon, andando, cand = nil, {}, {}
+	for _, r in ipairs(misionesDeClase(AD)) do
+		if r.min <= lv and r.min > lv - MARGEN then
+			local si, por = AD.Elegible(r.id)
+			local ya = por == "hecha" or (Cl.EnMision and Cl.EnMision(r.id))
+				or (type(Gu) == "table" and Gu.TraeMision and Gu.TraeMision(r.id))
+			if ya then
+				andando[r.min] = true
+				if not escalon or r.min > escalon then escalon = r.min end
+			elseif si then
+				local m = AD.Mision(r.id)
+				local lugar = not m.repetible and #(m.inicio or {}) > 0 and (m.nivel or r.min) - r.min <= HOLGURA
+					and AD.MasCercano(m.inicio, { viaje = false })
+				if lugar and lugar.map then
+					cand[#cand + 1] = { id = r.id, min = r.min, nivel = m.nivel or r.min, lugar = lugar }
+					if not escalon or r.min > escalon then escalon = r.min end
+				end
+			end
+		end
+	end
+	if not escalon or andando[escalon] then return nil end
+	local mejor
+	for _, x in ipairs(cand) do
+		if x.min == escalon and (not mejor or x.nivel < mejor.nivel
+			or (x.nivel == mejor.nivel and (x.lugar.segundos or 0) < (mejor.lugar.segundos or 0))) then mejor = x end
+	end
+	return mejor
+end
+
+local function llevarA(x, quien)
 	local Nv = N.Viaje
-	if not (goal and goal.map and goal.x and goal.y and Nv and Nv.Destino) then return end
-	local t = Nv.Destino(goal.map, goal.x, goal.y, quien or L["Misión de clase"], goal.f, nil, goal.z)
+	if not (Nv and Nv.Destino) then return end
+	local t = Nv.Destino(x.lugar.map, x.lugar.x, x.lugar.y, quien or L["Misión de clase"])
 	if t and Nv.Empezar then Nv.Empezar(t, nil, L["Misión de clase"]) end
 	if t and N.EmpezarRuta then N.EmpezarRuta() end -- cierra las ventanas de Alfa y muestra el seguimiento
 end
 
-N.Reemplazar("CLASS_CARD", function(p)
-	local m = p.modelo
-	if not m then return end
-	local clave = tostring(p.guia and p.guia.id) .. ":" .. tostring(m.mision)
-	local etapa = m.tomada and "tomada" or "aceptar"
-	if vistas[clave] == etapa then return end
-	vistas[clave] = etapa
-	-- Lo que enseña o da la cadena (1.5.0: con los nombres del juego, sin UI.ClassCard).
-	local premio, aprende = nombrePremio(m.recompensa)
-	if not premio and type(m.nombreRecompensa) == "string" and m.nombreRecompensa ~= "" then premio = m.nombreRecompensa end
-	local partes = {}
-	if premio then partes[#partes + 1] = aprende and format(L["Te enseña %s."], premio) or format(L["Te da %s."], premio) end
-	-- Quién te la da (la meta de aceptar del paso).
-	local step = p.guia and p.guia.steps and p.guia.steps[p.indice]
-	local goal = step and m.aceptar and step.goals[m.aceptar] or nil
-	local quien
-	if goal then
-		local AD = rawget(_G, "AlfaDatos")
-		quien = (AD and AD.Nombre and goal.npc and AD.Nombre("pnj", goal.npc)) or goal.npcName or goal.objName
+-- Los nombres son del juego y a veces tardan: se piden y se espera un poco.
+local function nombres(x)
+	local AD = rawget(_G, "AlfaDatos")
+	local quien = x.lugar.ref > 0 and AD.Nombre("pnj", x.lugar.ref) or nil
+	local titulo = AD.Nombre("mision", x.id)
+	if not titulo then AD.PedirNombre("mision", x.id) end
+	if not quien and x.lugar.ref > 0 then AD.PedirNombre("pnj", x.lugar.ref) end
+	return titulo, quien
+end
+
+local function decir(x, vez)
+	local titulo, quien = nombres(x)
+	if not (titulo and quien) and vez < 3 then
+		N.Una("builds.misionClase", 4, function() decir(x, vez + 1) end)
+		return
 	end
-	local accion
-	if m.tomada then
-		partes[#partes + 1] = m.entregaA and format(L["Ya la tienes: entrégala a %s."], m.entregaA) or L["Ya la tienes: tu guía te lleva a entregarla."]
-	else
-		local zona = goal and goal.map and N.Cliente.NombreMapa(goal.map)
-		if quien then
-			partes[#partes + 1] = zona and format(L["Te la da %s, en %s."], quien, zona) or format(L["Te la da %s."], quien)
-		else
-			partes[#partes + 1] = L["Tu guía te lleva a tomarla."]
-		end
-		if goal and goal.map and goal.x then
-			accion = { texto = L["Llévame"], alClic = function() llevarA(goal, quien) end }
-		end
+	local dp = N.DatosPersonaje(M.ID)
+	dp.misionClase = type(dp.misionClase) == "table" and dp.misionClase or {}
+	if dp.misionClase[x.min] then return end
+	dp.misionClase[x.min] = x.id
+	local zona = N.Cliente.NombreMapa and N.Cliente.NombreMapa(x.lugar.map)
+	local texto
+	if quien then texto = zona and format(L["Te la da %s, en %s."], quien, zona) or format(L["Te la da %s."], quien)
+	elseif zona then texto = format(L["Empieza en %s."], zona) end
+	K.Aviso({ id = "builds.misionClase", titulo = titulo and format(L["Misión de clase: %s"], titulo) or L["Tienes una misión de clase"],
+		texto = texto, icono = "ic-misiones", tono = "clase", duracion = 20, tope = false,
+		accion = { texto = L["Llévame"], alClic = function() llevarA(x, quien) end } })
+end
+
+local function revisar(desde)
+	local dentro = IsInInstance and N.Leer(IsInInstance()) == true
+	local oc = N.Ocupado and N.Ocupado("aviso", 3)
+	local van = (GetTime and GetTime() or 0) - desde
+	if van < ESPERA or oc or dentro or (InCombatLockdown and InCombatLockdown()) then
+		if van < PACIENCIA then N.Una("builds.misionClase", 15, function() revisar(desde) end) end
+		return
 	end
-	local o = {
-		titulo = format(L["Misión de clase: %s"], m.titulo or ""), texto = concat(partes, " "),
-		icono = "ic-misiones", tono = "clase", duracion = 12, accion = accion, lya = false,
-	}
-	if K.PorLya(o) then return end
-	local a = K.Aviso(o)
-	M.IconoEnAviso(a, m.icono)
+	local x = Mc.Buscar(N.LeerNumero(UnitLevel("player")))
+	if not x then return end
+	local dichas = N.DatosPersonaje(M.ID).misionClase
+	if type(dichas) == "table" and dichas[x.min] then return end
+	decir(x, 1)
+end
+
+N.Evento("PLAYER_LEVEL_UP", function()
+	if N.Ajuste("behavior.offerClassQuests") == false then return end
+	local desde = GetTime and GetTime() or 0
+	N.Una("builds.misionClase", ESPERA, function() revisar(desde) end)
 end)

@@ -75,17 +75,17 @@ function Fl.Opciones()
 	local listas = 0
 	if Ca then for _ in pairs(Ca.Listas()) do listas = listas + 1 end end
 	if listas >= 2 and N.Ajuste(M.ID .. ".vueltaEntregar") ~= false then
-		op[#op + 1] = { valor = function() M.EntregarListas() end, texto = format(L["Vuelta a entregar (%d)"], listas), icono = "ic-misiones" }
+		op[#op + 1] = { valor = function() M.EntregarListas() end, texto = format(L["Entregar lo listo (%d)"], listas), icono = "ic-misiones" }
 	end
-	if M.Viaje and N.Ajuste(M.ID .. ".llevame") ~= false then
-		op[#op + 1] = { valor = function() M.Viaje.Abrir() end, texto = L["Llévame a…"], icono = "ic-huella" }
-	end
+	-- 1.5.9: un solo «Llévame a…» (los lugares de cerca; su última fila abre las ciudades y zonas).
 	if M.Cerca then
-		op[#op + 1] = { valor = function() M.Cerca.Menu(marco()) end, texto = L["Buscar cerca…"], icono = "ic-cerca" }
+		op[#op + 1] = { valor = function() M.Cerca.Menu(marco()) end, texto = L["Llévame a…"], icono = "ic-huella" }
+	elseif M.Viaje and N.Ajuste(M.ID .. ".llevame") ~= false then
+		op[#op + 1] = { valor = function() M.Viaje.Abrir() end, texto = L["Llévame a…"], icono = "ic-huella" }
 	end
 	-- 1.4.3 (31): el circuito de la zona a un clic (Circuito.lua).
 	if M.Circuito and N.Ajuste(M.ID .. ".circuito") ~= false then
-		op[#op + 1] = { valor = function() M.Circuito.Ahora() end, texto = L["Circuito de la zona"], icono = "ic-ruta" }
+		op[#op + 1] = { valor = function() M.Circuito.Ahora() end, texto = L["Misiones cerca"], icono = "ic-ruta" }
 	end
 	-- 1.4.3 (36): el camino pensado a pie o en montura (Montura.lua); el clic pasa al siguiente modo.
 	local Mt = M.Montura

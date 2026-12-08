@@ -76,8 +76,9 @@ if N.Fabrica then
 	-- 1.3.9: callarRepetidos (68) y avisos.<firma> = false para apagar un tipo (67).
 	local avisos = {}
 	for c in pairs(K and K.FIRMAS or {}) do avisos[c] = true end
+	-- 1.5.9: tope = minutos entre dos avisos que no son urgentes («Tranquilo», N.Tope; 0: sin tope).
 	N.Fabrica("nucleo", { sonidos = "todos", respetarDnd = true, resumenNivel = true, callarRepetidos = true,
-		avisos = avisos })
+		avisos = avisos, tope = 10 })
 end
 
 N.PRIORIDAD = { urgente = 1, importante = 2, util = 3, detalle = 4 }
@@ -777,8 +778,9 @@ end
 
 -- Su botón: el que traía el aviso (en esta sesión) o, si no, la página de
 -- Alfa de donde salió (por su ícono o su o.pagina).
-local MISMO_ICONO = { ["ic-huella"] = "ic-ruta", ["ic-guia"] = "ic-ruta", ["ic-misiones"] = "ic-ruta", ["ic-seguir"] = "ic-ruta",
-	["ic-flecha"] = "ic-ruta", ["ic-oro"] = "ic-comercio", ["ic-oficios"] = "ic-comercio", ["ic-raros"] = "ic-mundo",
+-- (1.5.9: la página de tus misiones lleva ic-misiones y tus oficios la suya, ic-oficios)
+local MISMO_ICONO = { ["ic-huella"] = "ic-misiones", ["ic-guia"] = "ic-misiones", ["ic-ruta"] = "ic-misiones", ["ic-seguir"] = "ic-misiones",
+	["ic-flecha"] = "ic-misiones", ["ic-oro"] = "ic-comercio", ["ic-raros"] = "ic-mundo",
 	["ic-mapa"] = "ic-mundo", ["ic-nivel"] = "ic-hoy", ["ic-reloj"] = "ic-hoy" }
 -- 1.3.7: el módulo de Alfa de un aviso (su página, o el dueño de su ícono), o nil.
 function N.ModuloDeAviso(e)
@@ -908,7 +910,8 @@ end
 -- botón de cada aviso.
 local ventana, ui = nil, {}
 local DE_DONDE = { calma = "Mientras tenías la calma", entrada = "Mientras entrabas", lya = "Te lo dijo Lya",
-	apagado = "Apagado en el Centro de avisos", callado = "Callado: se repetía mucho" } -- (1.3.9)
+	apagado = "Apagado en el Centro de avisos", callado = "Callado: se repetía mucho", -- (1.3.9)
+	tranquilo = "Callado: Alfa está en Tranquilo" } -- (1.5.9)
 -- 1.3.7: los filtros de arriba: «Todos», «Sin ver» y uno por módulo con avisos
 -- (los 4 con más), más «Otros» para los que no son de ninguno.
 local filtro = "todos"
@@ -1501,6 +1504,135 @@ function N.AvisoApagado(o)
 	if type(f) ~= "string" or not (N.Ajuste) then return false end
 	if N.Ajuste("nucleo.avisos." .. f) ~= false then return false end
 	return prioridadAviso(o) > 1
+end
+
+---------------------------------------------------------------------------
+-- 1.5.9: «Tranquilo», como viene Alfa. Toxic: «hay muchos mensajes». Salta lo
+-- urgente, lo que pediste y lo que es ahora o nunca; de lo demás, uno cada
+-- nucleo.tope minutos (10) y lo que sobre, a la campanita. Nada se borra.
+--   N.Tope() -> segundos (0: sin tope)    N.Tranquilo() -> bool
+--   N.TopeCalla(o, p) -> true si este aviso se calla (ya quedó en la campanita)
+--   N.TopeAnotar(o, p)   salió uno de los que cuentan
+-- Un aviso puede traer: menor = true (en Tranquilo nunca salta: ya está en Hoy,
+-- en el rastreador o en el chat) o tope = false (siempre salta).
+-- No cuentan: lo importante (prioridad 1 y 2), lo que pediste (un clic en Alfa
+-- o un /alfa hace menos de 10 s), el peligro, lo que contesta Rutas (casi todo
+-- lo suyo responde a un clic o a una tecla) y lo que te piden tus amigos.
+---------------------------------------------------------------------------
+local TOCO = 10
+local RESPONDEN = { alfa = true, errores = true, enciclopedia = true }
+local SIEMPRE = { bolsasLlenas = true }
+local topeEn = -huge
+
+function N.Tope()
+	if banco() then return 0 end
+	return max(0, num(N.Ajuste and N.Ajuste("nucleo.tope")) or 0) * 60
+end
+function N.Tranquilo() return N.Tope() > 0 end
+
+local function cuentaTope(o, p)
+	if p <= 2 or o.importante or o.pedido == true or o.alfaPedido or o.tope == false then return false end
+	if o.tono == "peligro" or (o.id ~= nil and SIEMPRE[o.id]) then return false end
+	if o.menor then return true end
+	local f = o.alfaFirma
+	if type(f) ~= "string" or RESPONDEN[f] then return false end
+	if f == "ruta" then return p >= 4 end
+	if f == "manada" and p < 4 and not o.detalle and (o.accion or o.acciones) then return false end
+	return true
+end
+
+function N.TopeCalla(o, p)
+	local tope = N.Tope()
+	if tope <= 0 or type(o) ~= "table" then return false end
+	p = prioridad(p)
+	if not cuentaTope(o, p) then return false end
+	if (N.PidioJugador and N.PidioJugador()) or (N.TocoAlfa and N.TocoAlfa(TOCO)) then return false end
+	local detalle = p >= 4 or o.detalle == true
+	if not (o.menor or detalle) and ahora() - topeEn >= tope then return false end
+	if detalle and not o.menor then
+		pcall(N.AvisoReciente, o, "tranquilo")
+	else
+		pcall(N.Perdido, { titulo = o.titulo, texto = o.texto, icono = o.icono or (o.lobo and "ic-lobo") or nil, origen = "tranquilo",
+			accion = type(o.accion) == "table" and o.accion or (type(o.acciones) == "table" and o.acciones[1]) or nil,
+			pagina = o.pagina })
+	end
+	return true
+end
+
+function N.TopeAnotar(o, p)
+	if type(o) == "table" and cuentaTope(o, prioridad(p)) then topeEn = ahora() end
+end
+function N.TopeOlvidar() topeEn = -huge end -- (para el banco)
+
+-- La migración 14: quien ya tenía Alfa también queda en Tranquilo. Lo que tenía
+-- (lo que guardó o lo que venía de fábrica en la 1.5.8) queda en
+-- AlfaDB.alfaRuido.antes, y UN aviso se lo dice con «Déjalo como estaba», que lo
+-- regresa exacto. «Cuando la llame» no se toca: ya es más callado.
+--   N.RuidoAntes() -> { antes = { [ruta] = valor } } | nil   N.DejarComoEstaba() -> bool
+local ANTES_159 = {
+	{ "nucleo", "tope", 0 }, { "anuncios", "subzona", true }, { "anuncios", "zonaSoloNueva", false },
+	{ "manada", "rezagados", true }, { "lya", "frecuencia", "importantes" },
+}
+function N.Migracion159(db, o)
+	local s = type(db) == "table" and type(db.settings) == "table" and db.settings or nil
+	if not s or type(db.alfaRuido) == "table" then return end
+	if (type(o) == "table" and o.vieja) or (N.CuentaNueva and N.CuentaNueva()) then return end
+	local antes = {}
+	for _, x in ipairs(ANTES_159) do
+		local sec = type(s[x[1]]) == "table" and s[x[1]] or nil
+		local v
+		if sec then v = sec[x[2]] end
+		local queda = x[2] == "frecuencia" and v == "llamada"
+		if not queda then
+			if v == nil then v = x[3] end
+			antes[x[1] .. "." .. x[2]] = v
+			if sec then sec[x[2]] = nil end
+		end
+	end
+	db.alfaRuido = { antes = antes }
+end
+if N.Migracion then N.Migracion(14, N.Migracion159) end
+
+function N.RuidoAntes()
+	local db = N.BaseAjustes and N.BaseAjustes()
+	local r = type(db) == "table" and db.alfaRuido
+	return type(r) == "table" and type(r.antes) == "table" and r or nil
+end
+function N.DejarComoEstaba()
+	local r = N.RuidoAntes()
+	if not r then return false end
+	for ruta, v in pairs(r.antes) do N.PonerAjuste(ruta, v) end
+	N.BaseAjustes().alfaRuido = { visto = true }
+	if K and K.Aviso then
+		K.Aviso({ titulo = L["Listo: Alfa habla como antes"], icono = "ic-exito", tono = "exito", pedido = true, lya = false,
+			texto = L["Si cambias de idea: Ajustes, Estilo y sonido, «¿Cuánto ruido?»."] })
+	end
+	return true
+end
+
+-- Ya eligió él cuánto ruido: el aviso único y «Déjalo como estaba» sobran.
+function N.RuidoElegido()
+	if N.RuidoAntes() then N.BaseAjustes().alfaRuido = { visto = true } end
+end
+
+local function hablaMenos()
+	local r = N.RuidoAntes()
+	if not r or r.visto or not (K and K.Aviso) then return end
+	-- pasada la entrada y sin nada en medio; si no, en un rato
+	if not ((N.Entrando and N.Entrando()) or enCombate() or N.EnCalma() or N.Ocupado("aviso", 2)) then
+		local a = K.Aviso({ id = "nucleo.hablaMenos", titulo = L["Alfa ahora habla menos"], icono = "ic-aviso", pedido = true, lya = false,
+			queEs = false, sonido = false, duracion = 30,
+			texto = L["Te avisa lo urgente, lo que pides y lo que es ahora o nunca. Lo demás te espera en Inicio y en la campanita."],
+			accion = { texto = L["Déjalo como estaba"], alClic = N.DejarComoEstaba } })
+		if type(a) == "table" then
+			r.visto = true
+			return
+		end
+	end
+	N.Una("nucleo.hablaMenos", 15, hablaMenos)
+end
+if N.AlConectar and N.Una then
+	N.AlConectar(function() if not banco() then N.Una("nucleo.hablaMenos", 20, hablaMenos) end end)
 end
 
 -- El orden del Centro: los módulos, y al final Alfa y sus errores.

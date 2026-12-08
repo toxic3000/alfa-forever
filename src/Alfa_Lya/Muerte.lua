@@ -189,7 +189,7 @@ function Mu.Aconsejar()
 		acciones = { { texto = L["Vuelve a tu cuerpo"], fn = function() if esEspiritu() then Mu.Flecha(c) end end } }
 	end
 	local Ce = M.Cerebro
-	local ok = Ce and Ce.Decir({ texto = texto(c), importante = true, cara = "atenta", segundos = 16, lineas = 5, ancho = 360,
+	local ok = Ce and Ce.Decir({ texto = texto(c), importante = true, tope = false, cara = "atenta", segundos = 16, lineas = 5, ancho = 360,
 		clase = "muerte", acciones = acciones })
 	if ok == true or ok == "espera" then dicho = true return true end
 	return false

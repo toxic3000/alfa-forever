@@ -25,7 +25,7 @@ local type, rawget, pcall, tostring = type, rawget, pcall, tostring
 -- se lee igual en los tres estilos).
 local FIRMAS = {
 	ruta = { nombre = "Ruta", color = "acento", icono = "ic-ruta", sonido = "IG_QUEST_LIST_SELECT", id = 877 },
-	hoy = { nombre = "Hoy", color = "oro", icono = "ic-hoy", sonido = "IG_QUEST_LOG_OPEN", id = 844 },
+	hoy = { nombre = "Inicio", color = "oro", icono = "ic-hoy", sonido = "IG_QUEST_LOG_OPEN", id = 844 },
 	bolsas = { nombre = "Bolsas", color = { 0.86, 0.66, 0.4, 1 }, icono = "ic-bolsas", sonido = "IG_BACKPACK_OPEN", id = 862 },
 	pesca = { nombre = "Pesca", color = { 0.36, 0.72, 0.95, 1 }, icono = "ic-pesca", sonido = "FISHING_REEL_IN", id = 3407 },
 	-- 1.3.9 (70): el de combate era el «aggro» del juego, mucho más fuerte que los demás.
@@ -38,7 +38,7 @@ local FIRMAS = {
 	mundo = { nombre = "Mundo", color = "lugar", icono = "ic-mundo", sonido = "IG_MINIMAP_OPEN", id = 821 },
 	mazmorras = { nombre = "Mazmorras", color = "mazmorra", icono = "ic-mazmorra", sonido = "IG_SPELLBOOK_OPEN", id = 829 },
 	talentos = { nombre = "Talentos", color = { 0.95, 0.8, 0.35, 1 }, icono = "ic-talentos", sonido = "IG_ABILITY_PAGE_TURN", id = 836 },
-	comodidades = { nombre = "Comodidades", color = "pnj", icono = "ic-comodidades", sonido = "U_CHAT_SCROLL_BUTTON", id = 1115 },
+	comodidades = { nombre = "Ayudas automáticas", color = "pnj", icono = "ic-comodidades", sonido = "U_CHAT_SCROLL_BUTTON", id = 1115 },
 	recoleccion = { nombre = "Recolección", color = { 0.55, 0.8, 0.45, 1 }, icono = "ic-recoleccion", sonido = "IG_INVENTORY_ROTATE_CHARACTER", id = 861 },
 	enciclopedia = { nombre = "Enciclopedia", color = "objeto", icono = "ic-enciclopedia", sonido = "IG_ABILITY_PAGE_TURN", id = 836 },
 	alfa = { nombre = "Alfa", color = "acento", icono = "ic-lobo", sonido = "IG_QUEST_LIST_OPEN", id = 875 },
@@ -60,7 +60,7 @@ local POR_CARPETA = {
 }
 K.FIRMA_POR_CARPETA = POR_CARPETA
 -- El id de una página de Alfa (N.modulos) -> su firma.
-local POR_PAGINA = { rutas = "ruta", inicio = "hoy", builds = "talentos", bienvenida = "alfa" }
+local POR_PAGINA = { rutas = "ruta", inicio = "hoy", dia = "hoy", builds = "talentos", bienvenida = "alfa" }
 -- Su ícono -> su firma (lo que no se pudo saber de otro modo).
 local POR_ICONO = {
 	["ic-ruta"] = "ruta", ["ic-huella"] = "ruta", ["ic-guia"] = "ruta", ["ic-misiones"] = "ruta", ["ic-seguir"] = "ruta",

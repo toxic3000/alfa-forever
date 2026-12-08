@@ -113,7 +113,7 @@ step("Al entrar Lya no habla sola: lo guarda y lo cuenta al clic", function()
     local c3 = dicho[3]
     check(c3 and c3.texto == "La última vez cazamos 3 raros." and c3.acciones and c3.acciones[1].texto == "Ver tu día", "lo segundo no salió con su botón")
     check(#N.AlEntrar() == 0, "lo contado sigue guardado")
-    -- Pasada la entrada: lo que quedó, uno por latido, una vez.
+    -- Pasada la entrada: lo que quedó te espera (1.5.9: ya no lo suelta sola, uno por minuto).
     N.EmpezarCuentaEntrada()
     Ce.Decir({ id = "fiesta", texto = "Hoy hay fiesta." })
     Ce.Decir({ id = "nuevo", texto = "Hay algo nuevo en Alfa." })
@@ -121,13 +121,9 @@ step("Al entrar Lya no habla sola: lo guarda y lo cuenta al clic", function()
     check(not N.Entrando(), "la entrada no terminó")
     dicho = {}
     check(latido(), "no hay latido de Lya")
-    check(#dicho == 1 and dicho[1].texto == "Hoy hay fiesta.", "el latido no dijo lo guardado: " .. #dicho)
     latido()
-    check(#dicho == 2 and dicho[2].texto == "Hay algo nuevo en Alfa." and #N.AlEntrar() == 0, "el segundo latido no dijo lo siguiente")
-    latido()
-    local repetido = false
-    for _, x in ipairs(dicho) do if x.texto == "Hoy hay fiesta." and x ~= dicho[1] then repetido = true end end
-    check(not repetido, "repitió lo guardado")
+    for _, x in ipairs(dicho) do check(x.texto ~= "Hoy hay fiesta." and x.texto ~= "Hay algo nuevo en Alfa.", "soltó sola lo guardado: " .. x.texto) end
+    check(#N.AlEntrar() == 2, "lo guardado se perdió: " .. #N.AlEntrar())
   end)
   N.OlvidarAlEntrar()
   NOW = NOW + 61

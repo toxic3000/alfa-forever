@@ -270,8 +270,11 @@ Pf.PREFIJO = "JAURIA-"
 
 ---------------------------------------------------------------------------
 -- 1.4.9 (U6): «¿Cuánto ruido?» Tranquilo, Normal o Todo, de un clic. Cambia
--- solo los ajustes de avisos, anuncios, sonidos y charla de la lista; Normal
--- es como viene Alfa (los de fábrica). Siempre con «Deshacer» (N.ConDeshacer).
+-- solo los ajustes de avisos, anuncios, sonidos y charla de la lista. Siempre
+-- con «Deshacer» (N.ConDeshacer). 1.5.9: Tranquilo es como viene Alfa
+-- (Alfa_Nucleo/Momentos.lua, nucleo.tope); Normal habla como la 1.5.8. Lo que tú
+-- callaste de más (los anuncios, los sonidos, Lya «Cuando la llame») no se prende
+-- al elegir Tranquilo o Normal; solo Todo prende todo.
 --   Pf.RUIDO[nivel] = { [ruta] = valor | FABRICA }   Pf.Ruido(nivel) -> ok, cuántos
 --   Pf.RuidoActual() -> "tranquilo" | "normal" | "todo" | nil (a tu manera)
 --   /alfa ruido tranquilo | normal | todo
@@ -280,16 +283,17 @@ local FABRICA = {} -- marca: el valor de fábrica de esa ruta
 Pf.FABRICA = FABRICA
 Pf.RUIDO_ORDEN = { "tranquilo", "normal", "todo" }
 Pf.RUIDO = {
-	tranquilo = { ["bienvenida.anuncios"] = false, ["anuncios.sonido"] = false, ["bienvenida.alEntrar"] = "silencio",
-		["nucleo.sonidos"] = "importantes", ["lya.frecuencia"] = "llamada", ["lya.festejos"] = false, ["lya.aullidoMision"] = false,
-		["manada.saludo"] = false, ["manada.lobosCerca"] = false, ["nucleo.callarRepetidos"] = true },
-	normal = { ["bienvenida.anuncios"] = FABRICA, ["anuncios.sonido"] = FABRICA, ["bienvenida.alEntrar"] = FABRICA,
-		["nucleo.sonidos"] = FABRICA, ["lya.frecuencia"] = FABRICA, ["lya.festejos"] = FABRICA, ["lya.aullidoMision"] = FABRICA,
-		["manada.saludo"] = FABRICA, ["manada.lobosCerca"] = FABRICA, ["nucleo.callarRepetidos"] = FABRICA },
-	todo = { ["bienvenida.anuncios"] = true, ["anuncios.sonido"] = true, ["bienvenida.alEntrar"] = "avisos",
-		["nucleo.sonidos"] = "todos", ["lya.frecuencia"] = "muchos", ["lya.festejos"] = true, ["lya.aullidoMision"] = true,
+	tranquilo = { ["nucleo.tope"] = FABRICA, ["anuncios.subzona"] = FABRICA, ["anuncios.zonaSoloNueva"] = FABRICA,
+		["manada.rezagados"] = FABRICA, ["bienvenida.alEntrar"] = FABRICA, ["lya.frecuencia"] = FABRICA, ["nucleo.callarRepetidos"] = FABRICA },
+	normal = { ["nucleo.tope"] = 0, ["anuncios.subzona"] = true, ["anuncios.zonaSoloNueva"] = false,
+		["bienvenida.alEntrar"] = FABRICA, ["lya.frecuencia"] = FABRICA, ["nucleo.callarRepetidos"] = FABRICA },
+	todo = { ["nucleo.tope"] = 0, ["anuncios.subzona"] = true, ["anuncios.zonaSoloNueva"] = false, ["manada.rezagados"] = true,
+		["bienvenida.anuncios"] = true, ["anuncios.sonido"] = true, ["bienvenida.alEntrar"] = "avisos",
+		["nucleo.sonidos"] = "todos", ["lya.frecuencia"] = "muchos", ["lya.festejos"] = true,
 		["manada.saludo"] = true, ["manada.lobosCerca"] = true, ["nucleo.callarRepetidos"] = true },
 }
+-- Lo que ya es más callado que lo que pide el nivel también vale (y no se toca).
+Pf.RUIDO_VALE = { ["lya.frecuencia"] = { tranquilo = "llamada", normal = "llamada" } }
 Pf.RUIDO_NOMBRE = { tranquilo = "Tranquilo", normal = "Normal", todo = "Todo" }
 
 function Pf.OpcionesRuido()
@@ -307,6 +311,11 @@ local function valorRuido(ruta, v)
 	return v
 end
 
+local function vale(ruta, nivel, v)
+	local t = Pf.RUIDO_VALE[ruta]
+	return t ~= nil and t[nivel] ~= nil and t[nivel] == v
+end
+
 function Pf.RuidoActual()
 	for _, k in ipairs(Pf.RUIDO_ORDEN) do
 		local igual, alguno = true, false
@@ -314,7 +323,8 @@ function Pf.RuidoActual()
 			local quiere = valorRuido(ruta, v)
 			if quiere ~= nil then
 				alguno = true
-				if N.Ajuste(ruta) ~= quiere then igual = false break end
+				local tiene = N.Ajuste(ruta)
+				if tiene ~= quiere and not vale(ruta, k, tiene) then igual = false break end
 			end
 		end
 		if igual and alguno then return k end
@@ -328,9 +338,11 @@ function Pf.Ruido(nivel)
 	local _, n = N.ConDeshacer({ titulo = format(L["Ruido: %s"], L[Pf.RUIDO_NOMBRE[nivel]]), icono = "ic-ajustes" }, function()
 		for ruta, v in pairs(t) do
 			local quiere = valorRuido(ruta, v)
-			if quiere ~= nil and N.Ajuste(ruta) ~= quiere then N.PonerAjuste(ruta, quiere) end
+			local tiene = N.Ajuste(ruta)
+			if quiere ~= nil and tiene ~= quiere and not vale(ruta, nivel, tiene) then N.PonerAjuste(ruta, quiere) end
 		end
 	end)
+	if N.RuidoElegido then N.RuidoElegido() end -- ya lo eligió: «Déjalo como estaba» sobra
 	return true, n or 0
 end
 

@@ -12,7 +12,6 @@
  "Los grifos (o dragones) a los lados de la barra principal. «Del color del estilo» necesita el estilo de las barras; «Ocultos» funciona siempre.": "주 행동 단축바 양옆의 그리핀(또는 와이번). «스타일 색상»은 바 스타일이 필요하고, «숨김»은 언제나 작동합니다.",
  "Misiones automáticas": "자동 퀘스트",
  "Quienes usan Alfa y comparten te ven en su mapa y pueden seguirte, y tú a ellos. Se envía tu zona, tu posición, tu nivel y tu clase cada 10 segundos mientras te mueves (cada 4 minutos si estás quieto), nunca dentro de mazmorras. Va por un canal oculto de Alfa: no sale en el chat, pero alguien que entre a ese canal con otro addon podría leerlo.": "Alfa를 쓰고 위치를 공유하는 사람은 지도에서 나를 보고 따라올 수 있고, 나도 그들을 따라갈 수 있습니다. 움직이는 동안 10초마다(멈춰 있으면 4분마다) 지역, 위치, 레벨, 직업이 전송되며, 던전 안에서는 전송되지 않습니다. Alfa의 숨은 채널로 전달됩니다. 채팅에는 보이지 않지만, 다른 애드온으로 그 채널에 들어온 사람은 읽을 수 있습니다.",
- "Tienes activado «Rechazar invitaciones a hermandad» en Ajustes > Comodidades > Social: apágalo para que te llegue la invitación.": "설정 > 편의 기능 > 소셜에서 «길드 초대 거절»이 켜져 있습니다. 초대를 받으려면 끄세요.",
  "Tu personaje aparece en el mapa de quienes también se dejan ver. Solo su lugar en el juego y nunca dentro de mazmorras; va por un canal oculto que alguien con otro addon podría leer.": "똑같이 위치를 보여 주는 사람들의 지도에 내 캐릭터가 보입니다. 게임 안의 위치만, 던전 안에서는 보이지 않습니다. 다른 애드온을 쓰는 사람이 읽을 수 있는 숨은 채널로 전달됩니다.",
  "¡De vuelta en la manada, %s!": "무리로 돌아온 걸 환영해요, %s!",
  "Alfa estable: en orden y en manada": "안정판 Alfa: 정돈된 설정, 함께하는 무리",

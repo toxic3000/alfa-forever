@@ -162,12 +162,7 @@ step("«Te perdiste esto»: los últimos 30, con hora, el contador y el menú", 
   local item = N.MenuPerdidos()
   -- 1.3.7 (la campanita): «Lo que me perdí» ahora es «Avisos».
   check(item and item.text:find("Avisos", 1, true) and item.text:find("2", 1, true), "el menú no dice «Avisos (2)»")
-  local O = A.UI and A.UI.Options
-  if O and O.MenuItems then
-    local hayMenu = false
-    for _, it in ipairs(O.MenuItems(UIParent)) do if type(it.text) == "string" and it.text:find("Avisos", 1, true) then hayMenu = true end end
-    check(hayMenu, "el menú de Alfa no trae «Avisos»")
-  end
+  -- (1.5.9: en el menú del lobo ya no; «Avisos» va en el menú de la ventana, abajo: prueba_159_menu_ventana)
   N.VerPerdidos()
   check(_G.AlfaPerdidos and _G.AlfaPerdidos:IsShown(), "no se abrió «Lo que me perdí»")
   NOW = NOW + 1
@@ -220,6 +215,8 @@ step("Lya: lo importante que espera es una lista con prioridad", function()
   check(Ce and Ce.Esperas, "falta la lista de lo que espera Lya")
   if not (Ce and Ce.Esperas) then return end
   local activa, vis = Ce.Activa, Ly.UI.Visible
+  local tope = N.Ajuste("nucleo.tope")
+  N.PonerAjuste("nucleo.tope", 0) -- (1.5.9: sin «Tranquilo», que deja salir una cosa cada 10 min)
   Ce.Activa = function() return true end
   Ly.UI.Visible = function() return true end
   local dichos = {}
@@ -234,6 +231,7 @@ step("Lya: lo importante que espera es una lista con prioridad", function()
   local uno, dos = false, false
   for _, t in ipairs(dichos) do if t == "Primero importante" then uno = true elseif t == "Segundo importante" then dos = true end end
   check(uno and dos, "Lya no dijo las dos cosas importantes que esperaban")
+  N.PonerAjuste("nucleo.tope", tope)
   Ly.UI.Hablar, Ce.Activa, Ly.UI.Visible = h, activa, vis
 end)
 

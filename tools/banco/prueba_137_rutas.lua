@@ -5,9 +5,7 @@
 --      vacío; «Recuperar lo omitido»;
 --   3. la Biblioteca: «Guías con esta misión» filtra de verdad, recientes,
 --      favoritas, el detalle y el estado de cada guía;
---   4. la Vuelta a entregar cuenta igual al ofrecerla y al empezarla, dice
---      cuáles quedaron fuera, no se ofrece si ya entregas, se guarda para
---      /reload y suma la misión que terminas a medio camino;
+--   4. entregar lo listo se ofrece con 2 o más misiones (1.5.9: Hacer.lua);
 --   5. el aviso de nivel: la barra hacia la meta y «unos N jabalíes»;
 --   6. las notas en inglés se esconden también en francés y en ruso;
 --   7. el ritmo no cuenta el vuelo; las capitales cuentan sus misiones;
@@ -159,11 +157,12 @@ step("Con pasos omitidos la guía no está terminada; terminada, «¡Terminaste!
     end)
     check(vistas[2].estado == "hecho", "el paso sigue omitido")
     check(AlfaRuta.GuiaTerminada() == true, "con todo hecho no dice que terminó")
-    -- La página Ruta: «¡Terminaste!», no «Faltan 0 pasos».
+    -- 1.5.9: tu guía va en Inicio (la portada): «¡Terminaste!», no «Faltan 0 pasos».
     con(Ru.Siguiente, { Proponer = function() return { id = "otra", nombre = "Los Baldíos (10-20)" } end }, function()
-      local d = Ru.AccionPagina and Ru.AccionPagina()
-      check(d and d.titulo == "¡Terminaste!", "la página Ruta no dice «¡Terminaste!»: " .. tostring(d and d.titulo))
-      check(d and not ((d.progreso and d.progreso.texto or ""):find("Faltan 0", 1, true)), "la página Ruta dice «Faltan 0 pasos»")
+      local Po = NS_OF("Alfa_Inicio") and NS_OF("Alfa_Inicio").Portada
+      local d = Po and Po.BarraGuia()
+      check(d and tostring(d.titulo):find("¡Terminaste", 1, true), "Inicio no dice «¡Terminaste!»: " .. tostring(d and d.titulo))
+      check(d and not tostring(d.texto):find("Faltan 0", 1, true), "Inicio dice «Faltan 0 pasos»")
       check(d and d.accion and d.accion.texto == "Seguir con Los Baldíos (10-20)", "no ofrece «Seguir con X»: " .. tostring(d and d.accion and d.accion.texto))
     end)
   end)
@@ -244,56 +243,18 @@ end)
 local Vt = Ru.Vuelta
 local Cp = COMPAT
 
-step("La Vuelta: cuenta igual, dice cuáles quedaron fuera, se guarda y suma", function()
+-- 1.5.9: la vuelta es la ruta de «¿Qué quieres hacer?» con solo lo listo (prueba_159_hacer_*.lua: cuáles
+-- quedan fuera, /reload y que nada se suma a medio camino). Y se ofrece aunque sigas «Cerrar mis misiones».
+step("La Vuelta: se ofrece con 2, también con «Cerrar mis misiones»", function()
   Vt.Reiniciar()
-  local listas = { [101] = true, [102] = true }
-  local enLog = { 101, 102 }
-  local puntos = { [101] = { map = 1411, x = 50, y = 50, id = 3143, name = "Gornek" } } -- la 102: no se sabe dónde
-  local Cr = Ru.Cerrar
-  con(Cp, { GetLogQuests = function() return enLog end, IsQuestReadyForTurnIn = function(q) return listas[q] == true end,
-    IsOnQuest = function(q) for _, x in ipairs(enLog) do if x == q then return true end end return false end }, function()
-    con(Cr, { ListasAhora = function() local n = 0 for _, q in ipairs(enLog) do if listas[q] then n = n + 1 end end return n end }, function()
-      con(Vt, { Listas = function() local o = {} for _, q in ipairs(enLog) do if listas[q] then o[#o + 1] = { qid = q, titulo = "Misión " .. q, p = puntos[q] } end end return o end }, function()
-        con(Nav, { SetTarget = function() return {} end, StartTrip = function() end }, function()
-          con(Ru, { Empezar = function() end }, function()
-            local ofrece = Vt.Aviso()
-            check(ofrece and ofrece.uno, "con 2 listas no ofrece la vuelta")
-            conAvisos(function()
-              local ok = Vt.Empezar()
-              check(ok, "la ofreció y al empezarla dijo que no (la 102 no tiene lugar de entrega)")
-              local t = ultimo() and ultimo().texto or ""
-              check(t:find("Misión 102", 1, true), "no dice cuál quedó fuera: " .. t)
-            end)
-            -- Se guarda para /reload.
-            local g = Ru.Personaje().vuelta
-            check(type(g) == "table" and #g.paradas == 1, "la vuelta no se guardó")
-            -- Terminas otra a medio camino: se suma.
-            enLog[#enLog + 1] = 103
-            listas[103] = true
-            puntos[103] = { map = 1411, x = 60, y = 40, id = 3144, name = "Thrall" }
-            conAvisos(function() check(Vt.Sumar() == 1, "la que terminaste a medio camino no se sumó") end)
-            check(Vt.Estado().total == 2, "la vuelta no tiene la parada nueva")
-            -- /reload: vuelve con lo de antes.
-            Vt.Reiniciar()
-            Ru.Personaje().vuelta = g
-            g.paradas[#g.paradas + 1] = { clave = "npc:3144", p = puntos[103], nombre = "Thrall", misiones = { 103 }, titulos = { "Misión 103" } }
-            check(Vt.Retomar(), "después de /reload la vuelta no siguió")
-            check(Vt.Estado() and Vt.Estado().total == 2, "la vuelta retomada no trae sus paradas")
-            Vt.Cancelar(true)
-            check(Ru.Personaje().vuelta == nil, "al dejarla quedó guardada")
-          end)
-        end)
-      end)
-      -- Ya entregando con «Cerrar mis misiones»: no se ofrece otra vez.
-      -- puente 1.5.0: la guía activa del motor propio (AlfaGuia.Actual)
-      con(AlfaGuia, { Actual = function() return { id = "mis-rutas/liberar" } end }, function()
-        check(Vt.Entregando(), "con «Cerrar mis misiones» abierta no sabe que ya entregas")
-        check(Vt.Aviso() == nil, "la Vuelta se ofrece aunque ya estás entregando")
-      end)
+  con(Ru.Cerrar, { ListasAhora = function() return 2 end }, function()
+    local ofrece = Vt.Aviso()
+    check(ofrece and ofrece.uno, "con 2 listas no ofrece entregar")
+    con(AlfaGuia, { Actual = function() return { id = "mis-rutas/liberar" } end }, function()
+      check(Vt.Aviso() ~= nil, "con «Cerrar mis misiones» abierta ya no ofrece entregar")
     end)
   end)
-  -- Con menos de 2 listas, el mismo número en todos lados.
-  check(Vt.MIN == 2, "el mínimo de la vuelta no es 2")
+  check(Vt.MIN == 2, "el mínimo para ofrecerla no es 2")
   Vt.Reiniciar()
 end)
 

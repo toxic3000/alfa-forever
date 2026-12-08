@@ -236,4 +236,17 @@ N.LLEGADAS = {
 		"nucleo.escalaJunta",
 		"rutas.guiaFlecha",
 	},
+	["1.5.1"] = {
+		"mundo.recordarVista",
+		"rutas.rastreadorAncho",
+		"rutas.rastreadorEscala",
+		"rutas.rastreadorOpacidad",
+	},
+	["1.5.5"] = {
+		"manada.guaridasMinimapa",
+		"rutas.rutaGrupoMinimapa",
+	},
+	["1.5.7"] = {
+		"mazmorras.brujulaVuelta",
+	},
 }

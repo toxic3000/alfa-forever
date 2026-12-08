@@ -169,7 +169,7 @@ function Gr.Hacer(reparar)
 		return false
 	end
 	if not C then
-		N.Imprimir(L["Para vender desde aquí, prende el módulo Comodidades."])
+		N.Imprimir(L["Para vender desde aquí, prende el módulo «Ayudas automáticas»."])
 		return false
 	end
 	local cola = Gr.Grises()

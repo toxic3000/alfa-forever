@@ -498,21 +498,11 @@ end)
 ---------------------------------------------------------------------------
 -- 7. El mismo botón en todos lados
 ---------------------------------------------------------------------------
-step("El mismo «Cerrar mis misiones» en el menú de Alfa, el rastreador y el Escritorio", function()
-  local O = A.UI and A.UI.Options or nil
-  local Opt = rawget(_G, "AlfaOpciones") or O
-  local items
-  local okM = pcall(function()
-    local mod = A.Options or (A.UI and A.UI.Options)
-    if mod and mod.MenuItems then items = mod.MenuItems(UIParent) end
-  end)
-  if okM and items then
-    local hay = false
-    for _, it in ipairs(items) do if it.text == "Cerrar mis misiones" then hay = true end end
-    check(hay, "el menú de Alfa no tiene «Cerrar mis misiones»")
-  else
-    print("AVISO: no encontré O.MenuItems en el banco")
-  end
+step("El mismo «Terminar mis misiones» en el buscador, el rastreador y el Escritorio", function()
+  -- 1.5.9: se llama «Terminar mis misiones»; en el menú del lobo ya no (ocho renglones): buscador y página Misiones.
+  local hay = false
+  for _, c in ipairs(A.UI.Options.BuscarAcciones("terminar misiones")) do hay = hay or c.psAccion == "rutas.terminar" end
+  check(hay, "el buscador de Alfa no tiene «Terminar mis misiones»")
   -- El del rastreador y el de AlfaRuta abren la misma ventana.
   if ventana then ventana:Cerrar() end
   AlfaRuta.CerrarTodo("escritorio")
@@ -520,11 +510,11 @@ step("El mismo «Cerrar mis misiones» en el menú de Alfa, el rastreador y el E
   correr()
   ventana:Cerrar()
   Ru.Cerrar.Ahora()
-  check(ventana:IsShown(), "el «Cerrar mis misiones» del rastreador no abre el mismo resumen")
+  check(ventana:IsShown(), "el «Terminar mis misiones» del rastreador no abre el mismo resumen")
   correr()
   ventana:Cerrar()
   -- Un filtro dado («Una hora de caza») sigue directo, sin resumen.
-  check(type(AlfaRuta.TextoCerrar) == "function" and AlfaRuta.TextoCerrar() == "Cerrar mis misiones", "falta AlfaRuta.TextoCerrar")
+  check(type(AlfaRuta.TextoCerrar) == "function" and AlfaRuta.TextoCerrar() == "Terminar mis misiones", "falta AlfaRuta.TextoCerrar")
 end)
 
 ---------------------------------------------------------------------------

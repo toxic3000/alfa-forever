@@ -54,12 +54,12 @@ local function hay(id) return N.ModuloPorId and N.ModuloPorId(id) ~= nil end
 -- Las de fábrica. Los textos son claves (se traducen al mostrarlos).
 local BASE = {
 	{ id = "empezar", icono = "ic-hoy", modulo = "inicio", pregunta = "¿Por dónde empiezo?",
-		respuesta = "Abre Hoy: ahí te digo lo más útil para este momento en grande, y tu camino a un par de clics." },
+		respuesta = "Abre Inicio: ahí sigues tu guía con un clic, o marcas qué quieres hacer y la flecha te lleva." },
 	-- 1.3.6: «rastreador» (decía «rastrador»).
 	{ id = "guia", icono = "ic-ruta", modulo = "rutas", pregunta = "¿Cómo sigo una guía para subir de nivel?",
 		respuesta = "En Ruta eliges a dónde ir y yo te armo el camino. La flecha te lleva paso a paso y el rastreador te dice qué toca." },
 	{ id = "cerrar", icono = "ic-misiones", modulo = "rutas", pregunta = "Tengo muchas misiones a medias, ¿qué hago?",
-		respuesta = "Pide «Cerrar mis misiones» en Ruta: te llevo a terminar las que llevas y luego a entregarlas, en el mejor orden." },
+		respuesta = "Pide «Terminar mis misiones» en Misiones: te llevo a terminar las que llevas y luego a entregarlas, en el mejor orden." },
 	{ id = "buscar", icono = "ic-enciclopedia", modulo = "enciclopedia", pregunta = "¿Dónde consigo un objeto o encuentro a alguien?",
 		respuesta = "Búscalo en la Enciclopedia: objetos, PNJ, misiones, zonas y raros, con dónde están y el botón «Guíame»." },
 	{ id = "talentos", icono = "ic-talentos", modulo = "builds", pregunta = "¿Qué talentos pongo?",

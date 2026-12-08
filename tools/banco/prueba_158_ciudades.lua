@@ -137,7 +137,10 @@ PASO("Toxic camina del Distrito de Mercaderes al instructor de Cocina (Ventormen
   cam:Destino({ c = 0, wx = d.wx, wy = d.wy, z = d.z, nombre = "Instructor de Cocina", pnj = 5482 })
   local llego = cam:Andar(90, "flecha")
   local m = cam:Informe("Ventormenta: a la Cocina")
-  local zLlega = select(4, V.SenderoMeta())
+  -- (1.5.9b: la llegada del camino de la flecha; V.SenderoMeta es la del último hallado, y el plan mide otros en el fondo)
+  local busca = P.S and P.S.busca
+  local meta = busca and busca.r and busca.r.meta
+  local zLlega = meta and P.Senderos.AlturaDe(meta[1], meta[2], meta[3], meta[4]) or nil
   REVISA(llego, "Toxic no llegó al instructor de Cocina en 90 s siguiendo la flecha")
   REVISA(zLlega and zCocina and zLlega >= 75, format("el camino a la Cocina llega por el suelo escondido (z %s; el PNJ está a %.0f)",
     tostring(zLlega and floor(zLlega)), zCocina or 0))

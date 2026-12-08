@@ -149,7 +149,8 @@ step("La lista: lo perdido y lo reciente, cada uno con hora y su botón", functi
   local uno
   for _, e in ipairs(N.Avisos()) do if e.titulo == "Aviso uno" then uno = e end end
   local ir = uno and N.IrDeAviso(uno)
-  check(ir and ir.texto:find("Ruta", 1, true), "el aviso de misiones no ofrece ir a Ruta: " .. tostring(ir and ir.texto))
+  -- (1.5.9: la página Ruta se llama Misiones)
+  check(ir and ir.texto:find("misiones", 1, true), "el aviso de misiones no ofrece ir a Misiones: " .. tostring(ir and ir.texto))
   check(type(uno and uno.hora) == "string" and uno.hora ~= "", "el aviso no trae su hora")
   -- La campanita abre la lista.
   local b = campana()
@@ -199,14 +200,9 @@ step("«Marcar todo como visto» baja la campanita y el minimapa", function()
   N.OlvidarAvisos()
   check(#N.Avisos() == 0 and N.AvisosSinVer() == 0, "«Borrar» no vació la lista")
   if v then v:Hide() end
-  -- El menú de Alfa trae «Avisos» y Planes (1.3.7e: «Lo que sigues» es la sección Planes).
-  local hayA, hayS = false, false
-  for _, it in ipairs(ns.UI.Options.MenuItems(UIParent)) do
-    if type(it.text) == "string" and it.text:find("Avisos", 1, true) then hayA = true end
-    if it.seccion == "planes" then hayS = true end
-  end
-  check(hayA, "el menú de Alfa no trae «Avisos»")
-  check(hayS, "el menú de Alfa no trae Planes")
+  -- 1.5.9: «Avisos» va en el menú de la ventana, abajo; «Lo que sigo», en Misiones.
+  check(campana():IsShown(), "el menú de la ventana no trae «Avisos»")
+  check(ns.UI.Options.SectionOf("planes") == "planes", "Planes no está en el menú") -- (1.5.9b: otra vez con su nombre)
   ns.UI.Options.frame:Hide()
 end)
 
@@ -285,12 +281,16 @@ step("Doce guías abiertas y tu plan: Planes las enseña todas", function()
   AlfaRuta.EnCurso()
   RUN_TIMERS(2)
   check(O.frame and O.frame:IsShown() and O.page and O.page.key == "planes", "no se abrió Planes")
-  check(tarjetasPlanes() == MAXI + 1, "Planes no enseña " .. (MAXI + 1) .. " tarjetas: " .. tarjetasPlanes())
+  -- (1.5.9b: tu plan va arriba, en «Mis planes»; en «Las guías que sigues», solo las guías)
+  check(tarjetasPlanes() == MAXI, "Planes no enseña " .. MAXI .. " guías: " .. tarjetasPlanes())
+  local miPlan
+  for _, c in ipairs(Ru.PlanesUI.planes.Rejilla.pool) do
+    if c:IsShown() and c.alfaDatos and c.alfaDatos.titulo == "Plan de prueba" then miPlan = c end
+  end
+  check(miPlan and miPlan.alfaDatos.elegida, "Planes no enseña arriba el plan que sigues")
   check(EC.Cuantas() == MAXI and select(3, EC.Cuantas()), "no sabe que está lleno")
-  -- La tarjeta de la página Ruta.
-  local hay
-  for _, o in ipairs(Ru.OpcionesPagina()) do if o.titulo == "Lo que sigues" then hay = o end end
-  check(hay and hay.tono == "aviso" and hay.texto:find(MAXI .. " de " .. MAXI, 1, true), "la página Ruta no trae «Lo que sigues» lleno: " .. tostring(hay and hay.texto))
+  -- (1.5.9b: lo de planes vive en Planes; en Misiones ya no se repite)
+  for _, o in ipairs(Ru.OpcionesPagina()) do check(o.titulo ~= "Lo que sigues", "Misiones repite «Lo que sigues»") end
 end)
 
 step("Quitar una guía y deshacer: vuelve a su lugar y sigues con la tuya", function()

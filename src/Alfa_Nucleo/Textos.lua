@@ -106,7 +106,7 @@ M.EN = {
 	["Mundo"] = "World",
 	["Mazmorras"] = "Dungeons",
 	["Talentos"] = "Talents",
-	["Comodidades"] = "Comforts",
+	["Ayudas automáticas"] = "Automatic help",
 	["Recolección"] = "Gathering",
 	["Enciclopedia"] = "Encyclopedia",
 	-- Piezas
@@ -347,11 +347,11 @@ M.EN = {
 	["La Horda"] = "The Horde",
 	["La Alianza"] = "The Alliance",
 	["¿Vestimos a Alfa de tu bando?"] = "Shall we dress Alfa in your faction's colours?",
-	["Los colores, el emblema y los adornos de %s en las ventanas, los anuncios, Hoy y el marcador de La Jauría. Lo cambias en Estilo y sonido."] = "The colours, emblem and trimmings of %s on the windows, the announcements, Today and La Jauría's scoreboard. You can change it in Style and sound.",
+	["Los colores, el emblema y los adornos de %s en las ventanas, los anuncios, Inicio y el marcador de La Jauría. Lo cambias en Estilo y sonido."] = "The colours, emblem and trimmings of %s on the windows, the announcements, Home and La Jauría's scoreboard. You can change it in Style and sound.",
 	["Sí, vístelo"] = "Yes, dress it",
 	["Temática de tu bando"] = "Your faction's theme",
-	["Alfa se viste de %s: colores, emblema y adornos en las ventanas, los anuncios, Hoy y el marcador."] = "Alfa dresses as %s: colours, emblem and trimmings on the windows, the announcements, Today and the scoreboard.",
-	["Alfa se viste de tu bando: colores, emblema y adornos en las ventanas, los anuncios, Hoy y el marcador."] = "Alfa dresses in your faction's colours: emblem and trimmings on the windows, the announcements, Today and the scoreboard.",
+	["Alfa se viste de %s: colores, emblema y adornos en las ventanas, los anuncios, Inicio y el marcador."] = "Alfa dresses as %s: colours, emblem and trimmings on the windows, the announcements, Home and the scoreboard.",
+	["Alfa se viste de tu bando: colores, emblema y adornos en las ventanas, los anuncios, Inicio y el marcador."] = "Alfa dresses in your faction's colours: emblem and trimmings on the windows, the announcements, Home and the scoreboard.",
 }
 
 -- 1.3.9 (interfaz): textos nuevos
@@ -635,8 +635,19 @@ M.EN["¿Se guardó tu última salida?"] = "Was your last logout saved?"
 M.EN["Tu última salida se guardó bien: el tiempo jugado del juego y el que guardó Alfa difieren %d s."] = "Your last logout was saved fine: the game's played time and the one Alfa saved differ by %d s."
 M.EN["Alfa no vio %s de juego de este personaje: la última vez el juego se cerró sin guardar (se cayó, se cerró a la fuerza o se apagó la PC) o jugaste sin Alfa."] = "Alfa missed %s of play on this character: last time the game closed without saving (it crashed, was force-closed or the PC shut down) or you played without Alfa."
 M.EN["Lo que Alfa tiene guardado es de antes de tu último juego: viene de un respaldo o de otra PC."] = "What Alfa has saved is older than your last session: it comes from a backup or another PC."
-M.EN["Alfa aún no tiene con qué comparar: lo sabrá la próxima vez que entres (con «Tu tiempo jugado en Hoy» prendido)."] = "Alfa has nothing to compare with yet: it will know next time you log in (with \"Your played time in Today\" on)."
+M.EN["Alfa aún no tiene con qué comparar: lo sabrá la próxima vez que entres (con «Tiempo jugado» prendido)."] = "Alfa has nothing to compare with yet: it will know next time you log in (with \"Your played time in My progress\" on)."
 M.EN["Alfa lo sabe unos segundos después de entrar, cuando el juego le da tu tiempo jugado."] = "Alfa knows a few seconds after you log in, when the game gives it your played time."
 M.EN["1. Juega unos minutos y sal del juego como siempre.\n2. Entra otra vez y abre /alfa confirmar.\nFunciona si: este punto dice que tu última salida se guardó bien. Si cierras el juego a la fuerza (Administrador de tareas), al volver dice cuántos minutos no vio."] = "1. Play a few minutes and log out as usual.\n2. Log in again and open /alfa confirmar.\nWorks if: this item says your last logout was saved fine. If you force-close the game (Task Manager), when you come back it says how many minutes it missed."
 M.EN["Lo que Alfa guarda está sano: %d valores, %d KB."] = "What Alfa saves is healthy: %d values, %d KB."
 M.EN["Alfa tiene %d cosas que el juego no puede guardar (la primera: %s, %s). Escribe /alfa errores para copiarlas."] = "Alfa has %d things the game can't save (the first: %s, %s). Type /alfa errores to copy them."
+
+-- 1.5.9 (calma): Tranquilo, como viene Alfa
+M.EN["Callado: Alfa está en Tranquilo"] = "Silenced: Alfa is on Quiet"
+M.EN["Solo la primera vez"] = "Only the first time"
+M.EN["El anuncio grande sale la primera vez que pisas una zona; después, el nombre que pone el juego. Las peligrosas, siempre."] = "The big announcement shows the first time you set foot in a zone; after that, the game's own name. Dangerous ones, always."
+M.EN["Alfa ahora habla menos"] = "Alfa talks less now"
+M.EN["Te avisa lo urgente, lo que pides y lo que es ahora o nunca. Lo demás te espera en Inicio y en la campanita."] = "It tells you what's urgent, what you ask for and what's now or never. The rest waits for you in Home and under the bell."
+M.EN["Déjalo como estaba"] = "Leave it as it was"
+M.EN["Listo: Alfa habla como antes"] = "Done: Alfa talks like before"
+M.EN["Si cambias de idea: Ajustes, Estilo y sonido, «¿Cuánto ruido?»."] = "If you change your mind: Settings, Style and sound, «How much noise?»."
+M.EN["Inicio"] = "Home"

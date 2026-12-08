@@ -23,7 +23,7 @@ local ESP = K.ESP
 
 local v
 local ui = {}
-local est = { texto = "", resultados = nil, elegido = nil, plan = nil, oro = nil }
+local est = { texto = "", resultados = nil, elegido = nil, plan = nil, oro = nil, metas = nil }
 
 local function enCombate() return InCombatLockdown and InCombatLockdown() and true or false end
 
@@ -70,6 +70,10 @@ acomodar = acomodarYa
 ---------------------------------------------------------------------------
 
 local function tarjetaPaso(p, i, total)
+	if p.tipo == "oficio" then
+		return { icono = "ic-oficios", tono = "aviso", sobre = format(L["Paso %d de %d"], i, total), titulo = Cs.TituloOficio(p.linea, p.nivel), texto = Cs.TextoPaso(p),
+			accion = { texto = Cs.TextoIr("oficio"), icono = "ic-flecha", alClic = function() Cs.Ir(p) end } }
+	end
 	local nombre = M.NombreObjeto(p.item)
 	local n = p.tipo == "traer" and (p.meta - p.bolsas) or (p.tipo == "fundir" or p.tipo == "fabricar") and (p.hace or p.falta) or p.falta
 	local bolsas = Cs.Tienes(p.item)
@@ -79,12 +83,12 @@ local function tarjetaPaso(p, i, total)
 		titulo = Cs.TituloPaso(p.tipo, max(1, n), nombre),
 		texto = Cs.TextoPaso(p),
 		progreso = p.meta and p.meta > 1 and { actual = math.min(bolsas, p.meta), total = p.meta, texto = format(L["%d de %d en tus bolsas"], math.min(bolsas, p.meta), p.meta) } or nil,
-		accion = { texto = Cs.TextoIr(p.tipo, p.como, p.receta and p.receta.linea, p.item), icono = "ic-flecha", alClic = function(b) Cs.Ir(p, b) end },
+		accion = { texto = Cs.TextoIr(p.tipo, p.como, p.receta and p.receta.linea, p.item, p.manera), icono = "ic-flecha", alClic = function(b) Cs.Ir(p, b) end },
 	}
 	if bolsas >= (p.meta or 1) then d.estado = { texto = L["Hecho"], tono = "exito" } end
 	-- 1.4.5 (plan 14): lo que Alfa no sabe cómo se hace, a tu manada.
 	local Co = rawget(_G, "AlfaComercio")
-	if p.como == "botin" and type(Co) == "table" and type(Co.PreguntarMateriales) == "function" then
+	if p.como == "botin" and not (p.manera and p.manera.clase ~= "nada") and type(Co) == "table" and type(Co.PreguntarMateriales) == "function" then
 		d.secundaria = { texto = L["Preguntar a mi manada"], alClic = function()
 			local ok, _, texto = Co.PreguntarMateriales(p.item)
 			if ok then
@@ -105,7 +109,9 @@ local function pintarPlan()
 	if plan.listo then
 		partes[1] = format(L["¡Ya tienes los %d entre tus bolsas, tu banco y tus personajes!"], plan.cantidad)
 	else
-		partes[1] = L["Los pasos, de lo primero a lo último. Cada «Llévame» te dice a dónde y la flecha te guía."]
+		-- 1.5.9: cuánto tardas en todo (los viajes, juntarlo y hacerlo)
+		partes[1] = plan.tiempo and format(L["Todo, en ≈ %s desde aquí: los viajes y el trabajo."], N.Duracion(max(60, plan.tiempo), true))
+			or L["Los pasos, de lo primero a lo último. Cada «Llévame» te dice a dónde y la flecha te guía."]
 		if plan.costo then partes[#partes + 1] = format(L["Comprar los materiales (comerciante o subasta, lo más barato): ≈ %s."], N.DineroTexto(plan.costo, true)) end
 		if plan.precioHecho then partes[#partes + 1] = format(L["Comprarlo ya hecho: ≈ %s."], N.DineroTexto(plan.precioHecho, true)) end
 	end
@@ -161,16 +167,19 @@ local function pintarOro()
 		return
 	end
 	local resumen = format(L["Te faltan %s. Lo que más oro por hora te deja, lo mejor primero (tiempos aproximados):"], N.DineroTexto(r.falta, true))
+	if r.ritmo then resumen = resumen .. " " .. format(L["A tu ritmo de hoy, ≈ %s."], N.Duracion(r.ritmo, true)) end
 	if (r.lentas or 0) > 0 then
 		resumen = resumen .. " " .. M.Plural(r.lentas, L["Dejé fuera %d forma que te llevaría más de 8 horas."], L["Dejé fuera %d formas que te llevarían más de 8 horas."])
 	end
 	ui.resumen:Set(resumen)
 	local datos = {}
+	local mejor
 	for i, o in ipairs(r.opciones) do
 		local ins = {}
 		if o.porHora then ins[#ins + 1] = { format(L["≈ %s por hora"], N.DineroTexto(o.porHora, true)), "oro" } end
-		if o.minutos then ins[#ins + 1] = { format(L["≈ %d min"], o.minutos), "neutro" } end
-		datos[#datos + 1] = { icono = o.icono, tono = i == 1 and "oro" or "neutro", sobre = i == 1 and o.porHora and L["Lo mejor para ti"] or nil,
+		if o.minutos then ins[#ins + 1] = { format("≈ %s", N.Duracion(o.minutos * 60, true)), "neutro" } end
+		mejor = mejor or (o.porHora and i) or nil
+		datos[#datos + 1] = { icono = o.icono, tono = i == 1 and "oro" or "neutro", sobre = mejor == i and L["Lo mejor para ti"] or nil,
 			titulo = o.titulo, texto = o.texto, insignias = ins,
 			accion = { texto = o.metas and L["Seguir este plan"] or L["Empezar"], icono = "ic-seguir", alClic = function()
 				if Cs.SeguirOro(o, r.meta) ~= false then v:Cerrar() end
@@ -198,6 +207,28 @@ local function elegir(id, cantidad)
 	est.plan = Cs.Armar(id, cantidad)
 	est.oro = nil
 	VC.Pintar()
+end
+
+-- 1.5.9: «Cocina a 225» o «nivel 40»: las metas, y «Seguir este plan».
+local function pintarMetas()
+	local Pl = M.Planes
+	local ms = est.metas
+	ui.seccion:Set(Pl.Titulo(ms[#ms]))
+	K.Mostrar(ui.seccion, true)
+	local hecha, _, _, txt = Pl.Estado(ms[#ms])
+	ui.resumen:Set(hecha and L["¡Ya lo tienes!"] or txt)
+	K.Mostrar(ui.resumen, true)
+	local datos = {}
+	for i, m in ipairs(hecha and {} or ms) do
+		local si, _, _, t = Pl.Estado(m)
+		if not si then
+			datos[#datos + 1] = { icono = Pl.ICONO[m.tipo], tono = "neutro", sobre = #ms > 1 and format(L["Paso %d de %d"], i, #ms) or nil, titulo = Pl.Titulo(m), texto = t,
+				accion = { texto = Pl.TextoIr(m), icono = "ic-flecha", alClic = function() Pl.Ir(m) end } }
+		end
+	end
+	ui.rejilla:Llenar(datos)
+	K.Mostrar(ui.rejilla, #datos > 0)
+	pie(not hecha)
 end
 
 local function pintarLista()
@@ -237,10 +268,11 @@ end
 function VC.Pintar()
 	if not (v and v:IsShown()) then return end
 	if est.oro then pintarOro()
+	elseif est.metas then pintarMetas()
 	elseif est.plan then pintarPlan()
 	else pintarLista() end
 	-- 1.4.7 (U46): los ejemplos, solo con el buscador vacío.
-	if ui.ejemplos then K.Mostrar(ui.ejemplos, not est.oro and not est.plan and not est.resultados) end
+	if ui.ejemplos then K.Mostrar(ui.ejemplos, not VC.HayAtras()) end
 	if ui.volver then K.Mostrar(ui.volver, VC.HayAtras()) end
 	acomodar()
 end
@@ -248,9 +280,13 @@ end
 local function alEscribir(texto)
 	est.texto = texto or ""
 	local q = Cs.Interpretar(est.texto)
-	est.plan, est.oro, est.resultados, est.cantidad = nil, nil, nil, nil
+	est.plan, est.oro, est.resultados, est.cantidad, est.metas = nil, nil, nil, nil, nil
 	if q and q.oro then
 		est.oro = Cs.Oro(q.oro > 0 and q.oro or 100 * 10000)
+	elseif q and q.prof then
+		est.metas = M.Planes.MetasOficio(q.prof.linea, q.prof.nivel)
+	elseif q and q.nivel then
+		est.metas = { { tipo = "nivel", nivel = q.nivel } }
 	elseif q and q.consulta then
 		est.cantidad = q.cantidad
 		est.resultados = Cs.Buscar(q.consulta, 6)
@@ -270,7 +306,8 @@ end
 -- de los objetos los da el juego en tu idioma (así lo que se escribe es lo que
 -- el buscador entiende); uno que el juego aún no trae espera a la siguiente vez.
 ---------------------------------------------------------------------------
-VC.EJEMPLOS = { { item = 2840, cantidad = 40 }, { item = 4306, cantidad = 20 }, { oro = 100 } }
+-- 1.5.9: y un oficio («Cocina a 225»), hasta donde te toca subirlo.
+VC.EJEMPLOS = { { item = 2840, cantidad = 40 }, { item = 4306, cantidad = 20 }, { oro = 100 }, { oficio = 185 } }
 
 local function nombreDelJuego(id)
 	local D = rawget(_G, "AlfaDatos")
@@ -284,6 +321,10 @@ end
 -- -> el texto que va en el buscador | nil (el juego aún no da el nombre)
 function VC.TextoEjemplo(e)
 	if e.oro then return format(L["%d de oro"], e.oro) end
+	if e.oficio then
+		local Of, _, hasta = M.OficiosGuia, M.Planes.Siguiente(e.oficio)
+		return Of and hasta and format(L["%s a %d"], Of.Nombre(e.oficio), hasta) or nil
+	end
 	local nombre = nombreDelJuego(e.item)
 	return nombre and (e.cantidad .. " " .. nombre) or nil
 end
@@ -295,7 +336,7 @@ local function usarEjemplo(e)
 	if e.oro then
 		-- «100 de oro» se dice distinto en cada idioma: el plan se arma directo.
 		est.texto = texto
-		est.plan, est.resultados, est.cantidad = nil, nil, nil
+		est.plan, est.resultados, est.cantidad, est.metas = nil, nil, nil, nil
 		est.oro = Cs.Oro(e.oro * 10000)
 		VC.Pintar()
 	else
@@ -304,7 +345,8 @@ local function usarEjemplo(e)
 end
 VC.UsarEjemplo = usarEjemplo
 
-local function filaEjemplos(padre)
+-- alElegir: fn(ejemplo); sin ella, lo escribe en el buscador de la ventana.
+local function filaEjemplos(padre, alElegir)
 	local f = CreateFrame("Frame", nil, padre)
 	f.botones = {}
 	function f:Acomodar(ancho)
@@ -312,8 +354,8 @@ local function filaEjemplos(padre)
 		for i, e in ipairs(VC.EJEMPLOS) do
 			local b = self.botones[i]
 			if not b then
-				b = K.Boton(self, "", function() usarEjemplo(e) end, { tipo = "secundario", tam = "chico",
-					ayuda = L["Clic: lo escribo arriba por ti."] })
+				b = K.Boton(self, "", function() (alElegir or usarEjemplo)(e) end, { tipo = "secundario", tam = "chico",
+					ayuda = not alElegir and L["Clic: lo escribo arriba por ti."] or L["Clic: armar el plan."] })
 				self.botones[i] = b
 			end
 			local texto = VC.TextoEjemplo(e)
@@ -337,24 +379,30 @@ local function filaEjemplos(padre)
 	end
 	return f
 end
+VC.FilaEjemplos = filaEjemplos
 
 ---------------------------------------------------------------------------
 -- La ventana
 ---------------------------------------------------------------------------
 
 local function construir()
-	v = K.Ventana({ nombre = "AlfaConseguir", titulo = L["Un plan para conseguir…"], subtitulo = L["Tú dices qué y cuánto; Alfa arma los pasos"],
+	v = K.Ventana({ nombre = "AlfaConseguir", titulo = L["Conseguir un objeto"], subtitulo = L["Tú dices qué y cuánto; Alfa arma los pasos"],
 		icono = "ic-lista", ancho = 560, alto = 600, desplazar = true })
 	v.alAcomodar = function() acomodar() end
 	ui.pila = K.Pila(v.Cuerpo, { espacio = ESP.m })
 	-- 1.4.7 (U44): cada botón dice qué hace con el plan que ya sigues.
-	ui.agregar = K.Boton(v, L["Agregar a mi plan"], function() if est.plan then Cs.Agregar(est.plan) v:Cerrar() end end, { tipo = "secundario",
+	ui.agregar = K.Boton(v, L["Agregar a mi plan"], function()
+		if est.plan then Cs.Agregar(est.plan) v:Cerrar()
+		elseif est.metas then VC.SeguirMetas(true) v:Cerrar() end
+	end, { tipo = "secundario",
 		ayudaTitulo = L["Agregar a mi plan"],
 		ayuda = L["Suma estos pasos al final del plan que ya sigues, sin quitarle nada. Si no sigues ninguno, empieza uno nuevo con ellos."] })
-	ui.seguir = K.Boton(v, L["Seguir este plan"], function() if est.plan and Cs.Seguir(est.plan) then v:Cerrar() end end, { tipo = "primario", icono = "ic-seguir",
+	ui.seguir = K.Boton(v, L["Seguir este plan"], function()
+		if (est.plan and Cs.Seguir(est.plan)) or (est.metas and VC.SeguirMetas()) then v:Cerrar() end
+	end, { tipo = "primario", icono = "ic-seguir",
 		ayudaTitulo = L["Seguir este plan"],
 		ayuda = L["Arma un plan nuevo con estos pasos y lo sigues ya: la flecha y el rastreador te llevan al primero. Tu plan de antes no se borra."] })
-	ui.buscador = ui.pila:Agregar(K.Buscador(ui.pila, { ayuda = L["Ej.: 40 barras de cobre, 20 tela de seda, 100 de oro"], alCambiar = alEscribir, alEnter = alEnter, retraso = 0.3 }))
+	ui.buscador = ui.pila:Agregar(K.Buscador(ui.pila, { ayuda = L["Ej.: 40 barras de cobre, 100 de oro, Cocina a 225, nivel 40"], alCambiar = alEscribir, alEnter = alEnter, retraso = 0.3 }))
 	-- 1.4.7 (U46): los ejemplos son botones que llenan el buscador.
 	ui.ejemplos = ui.pila:Agregar(filaEjemplos(ui.pila), { espacio = ESP.s })
 	ui.seccion = ui.pila:Agregar(K.Seccion(ui.pila, ""), { espacio = ESP.l })
@@ -372,19 +420,21 @@ end
 -- que: texto («40 barras de cobre») o un itemID (con su cantidad).
 function VC.Abrir(que, cantidad)
 	if enCombate() then
-		M.TrasPelea(L["Un plan para conseguir…"], "conseguir", function() VC.Abrir(que, cantidad) end)
+		M.TrasPelea(L["Conseguir un objeto"], "conseguir", function() VC.Abrir(que, cantidad) end)
 		return false
 	end
 	if not v then construir() end
 	v:Abrir()
 	if v.Desplazable then v.Desplazable:IrArriba() end
-	est.plan, est.oro, est.resultados, est.cantidad = nil, nil, nil, nil
+	est.plan, est.oro, est.resultados, est.cantidad, est.metas = nil, nil, nil, nil, nil
 	if tonumber(que) then
 		ui.buscador:SetTexto("", true)
 		elegir(tonumber(que), tonumber(cantidad) or 20)
 	else
 		ui.buscador:SetTexto(type(que) == "string" and que or "", true)
 		alEscribir(type(que) == "string" and que or "")
+		-- (1.5.9: si solo hay uno, su plan de una vez)
+		if est.resultados and #est.resultados == 1 then alEnter() end
 	end
 	K.Mostrar(ui.volver, VC.HayAtras())
 	acomodar()
@@ -394,17 +444,46 @@ end
 
 -- 1.5.7 (oficios, P5): ¿hay a dónde volver? (un plan, oro o una lista de resultados;
 -- en las ideas, «‹ Otra cosa» no tendría a dónde ir y no se enseña).
-function VC.HayAtras() return (est.plan or est.oro or est.resultados) and true or false end
+function VC.HayAtras() return (est.plan or est.oro or est.resultados or est.metas) and true or false end
+
+function VC.AbrirEjemplo(e)
+	if not VC.Abrir("") then return false end
+	usarEjemplo(e)
+	return true
+end
+
+-- 1.5.9: la ventana con las formas de juntar ese oro (cobre): la meta de oro de un plan la abre.
+function VC.AbrirOro(cobre)
+	if not VC.Abrir("") then return false end
+	est.oro = Cs.Oro(tonumber(cobre) or 0)
+	VC.Pintar()
+	return true
+end
+
+-- 1.5.9: las metas de «Cocina a 225» a un plan nuevo (o al que ya sigues). -> plan
+function VC.SeguirMetas(agregar)
+	local Pl = M.Planes
+	local ms = est.metas
+	local pl = agregar and Pl.Activo()
+	if pl then
+		for _, m in ipairs(ms) do Pl.AgregarMeta(pl.id, m) end
+		M.Aviso(L["Agregado a tu plan"], format(L["%s, en %s."], Pl.Titulo(ms[#ms]), pl.nombre), { icono = "ic-lista" })
+		return pl
+	end
+	pl = Pl.Nuevo(Pl.Titulo(ms[#ms]), ms)
+	if pl then Pl.Seguir(pl.id) end
+	return pl
+end
 
 function VC.OtraCosa()
 	local texto = ui.buscador and ui.buscador:Texto() or ""
-	local q = (est.plan or est.oro) and Cs.Interpretar(texto or "") or nil
+	local q = (est.plan or est.oro or est.metas) and Cs.Interpretar(texto or "") or nil
 	-- De un plan que salió de buscar algo, a esa lista; de todo lo demás, a las ideas.
 	if not (q and q.consulta) then
 		texto = ""
 		if ui.buscador then ui.buscador:SetTexto("", true) end
 	end
-	est.plan, est.oro, est.elegido = nil, nil, nil
+	est.plan, est.oro, est.elegido, est.metas = nil, nil, nil, nil
 	alEscribir(texto)
 end
 

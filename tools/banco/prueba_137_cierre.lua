@@ -193,46 +193,12 @@ step("Consejos callados de Lya: se ve el tope y los que no caben (161)", functio
 end)
 
 ---------------------------------------------------------------------------
--- 6. Ver el camino en el mapa desde Hoy
+-- 6. Ver el camino en el mapa (105). 1.5.9: Hoy ya no trae la fila de misiones («menos es más»);
+-- sigue en el clic derecho de la flecha, en el menú del rastreador y en Mis misiones.
 ---------------------------------------------------------------------------
 
-step("«Ver el camino en el mapa» desde Hoy (105)", function()
-  local In = NS_OF("Alfa_Inicio")
-  local P = In.Pagina
-  local E = A.Engine
-  local function buscar(lista, titulo)
-    for _, x in ipairs(lista or {}) do if x.titulo == titulo then return x end end
-    return nil
-  end
-  local abrio = false
-  local motor = {
-    GetGuide = function() return { id = "prueba-cierre", title = "Durotar", steps = { {}, {}, {} } } end,
-    GetProgress = function() return 1, 3 end,
-    GetLiveStep = function() return 2 end,
-    GetStepIndex = function() return 2 end,
-    GetStepView = function() return { title = "Mata jabalíes", goals = {} } end,
-  }
-  -- puente 1.5.0: Hoy lee la guía del motor propio (N.Guia).
-  local propia = GUIA_FALSA({ id = "prueba-cierre", titulo = "Durotar", total = 3, hechos = 1, vivo = 2, pasos = {
-    {}, { texto = "Mata jabalíes", tipo = "hacer", metas = {} }, {} } })
-  CON(_G, { AlfaGuia = propia }, function()
-  con(E, motor, function()
-    con(AlfaRuta, { VerEnMapa = function() abrio = true return true end }, function()
-      local d = P.TarjetaPaso()
-      check(d and d.titulo, "no salió la tarjeta del paso")
-      local c = buscar(P.Misiones(), "Ver el camino en el mapa")
-      check(c, "Hoy no ofrece «Ver el camino en el mapa» con un paso en marcha")
-      if c and c.alClic then c.alClic() end
-      check(abrio, "«Ver el camino en el mapa» no abrió el mapa")
-    end)
-  end)
-  end)
-  CON(_G, { AlfaGuia = GUIA_FALSA({}) }, function()
-  con(E, { GetGuide = function() return nil end }, function()
-    P.TarjetaPaso()
-    check(not buscar(P.Misiones(), "Ver el camino en el mapa"), "sin guía sale «Ver el camino en el mapa»")
-  end)
-  end)
+step("«Ver el camino en el mapa» sigue a la mano (105)", function()
+  check(type(AlfaRuta.VerEnMapa) == "function", "AlfaRuta.VerEnMapa ya no existe")
 end)
 
 ---------------------------------------------------------------------------

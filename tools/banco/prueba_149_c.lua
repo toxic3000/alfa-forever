@@ -234,23 +234,27 @@ PASO("U6: «¿Cuánto ruido?» Tranquilo, Normal y Todo, con Deshacer", function
   local Pf = MB.Perfiles
   REVISA(Pf.Ruido and Pf.RuidoActual, "no está «¿Cuánto ruido?»")
   if not Pf.Ruido then return end
-  REVISA(Pf.RuidoActual() == "normal", "de fábrica no es «Normal»: " .. tostring(Pf.RuidoActual()))
-  local ok, n = Pf.Ruido("tranquilo")
-  REVISA(ok and n > 0 and N.Ajuste("bienvenida.anuncios") == false and N.Ajuste("lya.frecuencia") == "llamada", "«Tranquilo» no calló a Alfa (1.5.0, U7: Lya en «Cuando la llame»)")
-  REVISA(Pf.RuidoActual() == "tranquilo", "no reconoce «Tranquilo» puesto")
-  REVISA(N.PuedeDeshacer and N.PuedeDeshacer(), "«Tranquilo» no se puede deshacer")
+  -- (1.5.9: de fábrica es «Tranquilo», y «Normal» habla como la 1.5.8)
+  REVISA(Pf.RuidoActual() == "tranquilo", "de fábrica no es «Tranquilo»: " .. tostring(Pf.RuidoActual()))
+  local ok, n = Pf.Ruido("normal")
+  REVISA(ok and n > 0 and N.Ajuste("nucleo.tope") == 0 and N.Ajuste("anuncios.subzona") == true, "«Normal» no quitó el tope de avisos")
+  REVISA(Pf.RuidoActual() == "normal", "no reconoce «Normal» puesto")
+  REVISA(N.PuedeDeshacer and N.PuedeDeshacer(), "«Normal» no se puede deshacer")
   if N.Deshacer then N.Deshacer() end
-  REVISA(N.Ajuste("bienvenida.anuncios") == true and Pf.RuidoActual() == "normal", "Deshacer no volvió a «Normal»")
+  REVISA(N.Ajuste("nucleo.tope") == 10 and Pf.RuidoActual() == "tranquilo", "Deshacer no volvió a «Tranquilo»")
   Pf.Ruido("todo")
   REVISA(N.Ajuste("bienvenida.alEntrar") == "avisos" and Pf.RuidoActual() == "todo", "«Todo» no prendió los avisos al entrar")
   Pf.Ruido("normal")
-  REVISA(Pf.RuidoActual() == "normal" and N.Ajuste("bienvenida.alEntrar") == "silencio", "«Normal» no volvió a como viene Alfa")
+  REVISA(Pf.RuidoActual() == "normal" and N.Ajuste("bienvenida.alEntrar") == "silencio", "«Normal» no quitó los avisos al entrar")
+  Pf.Ruido("tranquilo")
 end)
 
 PASO("U11: la intro del lobo una vez al día (y lo que la espera no se queda esperando)", function()
   REVISA(MB.IntroToca and MB.HoyDia, "la intro no sabe de «una vez al día»")
   if not MB.IntroToca then return end
-  REVISA(N.Ajuste("bienvenida.introCada") == "dia", "de fábrica no es una vez al día")
+  -- (1.5.9: de fábrica, en cada entrada)
+  REVISA(N.Ajuste("bienvenida.introCada") == "siempre", "de fábrica no es en cada entrada")
+  N.Set("bienvenida", "introCada", "dia")
   local d = N.Datos("bienvenida")
   local antes = d.introDia
   d.introDia = nil
@@ -259,7 +263,7 @@ PASO("U11: la intro del lobo una vez al día (y lo que la espera no se queda esp
   REVISA(not MB.IntroToca(), "ya salió hoy y vuelve a tocar")
   N.Set("bienvenida", "introCada", "siempre")
   REVISA(MB.IntroToca(), "con «Cada vez que entras» no toca")
-  N.Set("bienvenida", "introCada", nil)
+  N.Set("bienvenida", "introCada", "dia")
   N.Set("bienvenida", "introSiempre", false)
   d.introDia = nil
   REVISA(not MB.IntroToca(), "apagada, igual toca")
@@ -280,6 +284,7 @@ PASO("U11: la intro del lobo una vez al día (y lo que la espera no se queda esp
   REVISA(fin == "hoy", "sin intro hoy, lo que espera a la intro no se enteró: " .. tostring(fin))
   d.introDia = antes
   d.versionVista = vistaAntes
+  N.Set("bienvenida", "introCada", nil)
 end)
 
 PASO("U15: Acomodar con Ctrl+Z y «Cancelar»", function()
@@ -444,7 +449,7 @@ end)
 
 PASO("U42: «Tus avisos» de Hoy es un enlace", function()
   N.Set("inicio", "verAjustes", nil)
-  N.Abrir("inicio")
+  N.Abrir("dia") -- (1.5.9: lo de Hoy vive en «Cómo voy»)
   TIEMPO(1)
   local P = MI.Pagina
   local b = P and P.ajustes

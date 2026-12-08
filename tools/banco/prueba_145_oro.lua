@@ -320,7 +320,7 @@ PASO("12. Alfa aprende la forja al fundir y «A la forja» va a la más cercana"
   local f = AlfaComercio.ForjaCercana("forja")
   REVISA(f and f.mapa == 1411, "no da la forja más cercana")
   txt = Cs.TextoPaso({ tipo = "fundir", item = 2840, falta = 4, pedido = 4, veces = 4, bolsas = 0, banco = 0, otros = 0 })
-  REVISA(txt:find("la más cercana que ya usaste", 1, true), "el paso no dice cuál forja: " .. txt)
+  REVISA(txt:find("la más cercana está en Durotar", 1, true), "el paso no dice cuál forja: " .. txt) -- (1.5.9: la zona y a cuánto)
   flechas = {}
   Cs.Ir({ tipo = "fundir", item = 2840, falta = 4 })
   REVISA(flechas[1] and flechas[1].mapa == 1411 and flechas[1].nombre == "Forja", "«A la forja» no fue a la forja aprendida")

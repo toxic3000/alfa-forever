@@ -512,35 +512,32 @@ function COMPARAR_LINEA(fc, linea, x, y, hacia)
     tostring(fc.fuente), a * 100, LARGO(rl), b * 100)
 end
 
+-- 1.5.9 (banco): el camino de la flecha como lo dibujan sus líneas (Trayecto.Avance y LineaJuego: «de ti al punto
+-- que sigue, y de ahí en adelante»): de ti RECTO al punto `fc.sigue` (el que sigue a tu proyección o, en campo
+-- abierto, a la vista recta de la flecha: hasta 150 yd adelante) y de ahí el camino. Ese primer tramo recto es parte
+-- del camino de la flecha (es a donde apunta); la 1.5.8 lo contaba como «otra» (27 de 90 muestras a 30 yd del
+-- camino en prueba_158_desvio a). Sin `sigue` (la flecha de antes), el camino desde tu proyección. -> polilínea
+function CAMINO_DIBUJADO(fc, x, y)
+  local pts = fc and fc.pts
+  if type(pts) ~= "table" or #pts < 4 then return {} end
+  local k = tonumber(fc.sigue)
+  if not k or k < 1 or 2 * k > #pts then return RESTO_DESDE(pts, x, y) or {} end
+  local out = { x, y }
+  for i = 2 * k - 1, #pts do out[#out + 1] = pts[i] end
+  return out
+end
+
 -- Lo que dibujó el minimapa contra la flecha (solo lo que cabe en el minimapa). Mismos estados.
-function COMPARAR_MINIMAPA(fc, x, y, hacia, despues)
-  local piezas, n, radio = LINEA_MINIMAPA()
-  if not conCamino(fc) then
-    if not piezas then return "recta", "sin línea" end
-    local pts = puntosMini(piezas)
-    if hacia and puntosCerca(pts, { x, y, hacia.wx, hacia.wy }, 30) >= 0.9 then return "recta", "recta" end
-    return "otra", format("la flecha va derecho y el minimapa dibuja %d pedazos", n)
-  end
-  if not piezas then return "nada", "el minimapa no dibuja nada" end
-  local pts = puntosMini(piezas)
-  -- (lo que dibuja de los tramos que siguen, el vuelo o el barco, también vale: es el plan)
-  local a
-  if despues and #despues > 0 then
-    local rejas = { rejilla(fc.pts, 20) }
-    for _, q in ipairs(despues) do rejas[#rejas + 1] = rejilla(q, 20) end
-    local si = 0
-    for i = 1, #pts - 1, 2 do
-      for _, cerca in ipairs(rejas) do
-        if cerca(pts[i], pts[i + 1]) then si = si + 1 break end
-      end
-    end
-    a = si / max(1, #pts / 2)
-  else
-    a = puntosCerca(pts, fc.pts, 20)
-  end
-  -- (lo del camino de la flecha que cabe en el minimapa, ¿está dibujado?)
-  local rf = RESTO_DESDE(fc.pts, x, y) or {}
-  local lim = (radio or 150) * 0.8
+-- 1.5.9 (banco): contra CAMINO_DIBUJADO (con el tramo recto de ti al punto que sigue), no solo contra los
+-- puntos del camino: lo dibujado vale si está sobre el camino de la flecha o sobre ese tramo, y lo que cabe en
+-- el minimapa de ese camino (el tramo incluido) tiene que estar dibujado. Sigue siendo «otra» si dibuja otro
+-- camino, uno viejo, la recta a la meta o solo un pedazo (prueba_159_banco.lua).
+-- `recientes` (opcional): otros `sigue` del MISMO camino (misma versión) que la flecha tuvo hace un momento. El
+-- minimapa se redibuja cada 1/15 s y solo si te moviste 1 yd (LineaJuego.lua, INTERVALO y MOVIDO2): a pie va
+-- hasta ~0,2 s detrás cuando la vista de la flecha salta a otro punto del mismo camino, y la muestra del banco
+-- mueve al seguidor justo antes de comparar. Un camino nuevo (otra versión) no tiene esa holgura: se dibuja en el
+-- mismo cuadro (Lj.Redibujar, prueba_158_navegacion paso 3).
+local function cubreMini(pts, rf, x, y, lim)
   local muestras = {}
   for k = 1, #rf - 3, 2 do
     local l = sqrt((rf[k + 2] - rf[k]) ^ 2 + (rf[k + 3] - rf[k + 1]) ^ 2)
@@ -550,36 +547,72 @@ function COMPARAR_MINIMAPA(fc, x, y, hacia, despues)
       if (mx - x) ^ 2 + (my - y) ^ 2 <= lim * lim then muestras[#muestras + 1] = mx muestras[#muestras + 1] = my end
     end
   end
-  local b = 1
-  if #muestras >= 2 then
-    -- (los puntos dibujados en celdas de 20 yd: cada muestra mira su celda y las 8 de al lado)
-    local cel = {}
-    for j = 1, #pts - 1, 2 do
-      local key = floor(pts[j] / 20) * 100003 + floor(pts[j + 1] / 20)
-      local l = cel[key]
-      if not l then l = {} cel[key] = l end
-      l[#l + 1] = j
-    end
-    local si = 0
-    for i = 1, #muestras - 1, 2 do
-      local mx, my = muestras[i], muestras[i + 1]
-      local cx, cy, ok = floor(mx / 20), floor(my / 20), false
-      for ax = cx - 1, cx + 1 do
-        for ay = cy - 1, cy + 1 do
-          local l = not ok and cel[ax * 100003 + ay]
-          if l then
-            for _, j in ipairs(l) do
-              if (pts[j] - mx) ^ 2 + (pts[j + 1] - my) ^ 2 <= 400 then ok = true break end
-            end
+  if #muestras < 2 then return 1 end
+  -- (los puntos dibujados en celdas de 20 yd: cada muestra mira su celda y las 8 de al lado)
+  local cel = {}
+  for j = 1, #pts - 1, 2 do
+    local key = floor(pts[j] / 20) * 100003 + floor(pts[j + 1] / 20)
+    local l = cel[key]
+    if not l then l = {} cel[key] = l end
+    l[#l + 1] = j
+  end
+  local si = 0
+  for i = 1, #muestras - 1, 2 do
+    local mx, my = muestras[i], muestras[i + 1]
+    local cx, cy, ok = floor(mx / 20), floor(my / 20), false
+    for ax = cx - 1, cx + 1 do
+      for ay = cy - 1, cy + 1 do
+        local l = not ok and cel[ax * 100003 + ay]
+        if l then
+          for _, j in ipairs(l) do
+            if (pts[j] - mx) ^ 2 + (pts[j + 1] - my) ^ 2 <= 400 then ok = true break end
           end
         end
       end
-      if ok then si = si + 1 end
     end
-    b = si / (#muestras / 2)
+    if ok then si = si + 1 end
   end
-  if a >= 0.9 and b >= 0.8 then return "igual", format("%.0f%%/%.0f%%", a * 100, b * 100) end
-  return "otra", format("lo dibujado sobre el camino de la flecha: %.0f%%; el camino dibujado: %.0f%%", a * 100, b * 100)
+  return si / (#muestras / 2)
+end
+
+function COMPARAR_MINIMAPA(fc, x, y, hacia, despues, recientes)
+  local piezas, n, radio = LINEA_MINIMAPA()
+  if not conCamino(fc) then
+    if not piezas then return "recta", "sin línea" end
+    local pts = puntosMini(piezas)
+    if hacia and puntosCerca(pts, { x, y, hacia.wx, hacia.wy }, 30) >= 0.9 then return "recta", "recta" end
+    return "otra", format("la flecha va derecho y el minimapa dibuja %d pedazos", n)
+  end
+  if not piezas then return "nada", "el minimapa no dibuja nada" end
+  local pts = puntosMini(piezas)
+  local lim = (radio or 150) * 0.8
+  -- (el `sigue` de ahora primero; luego los de hace un momento, del mismo camino)
+  local candidatos = { fc.sigue or false }
+  for _, k in ipairs(recientes or {}) do
+    if k ~= fc.sigue then candidatos[#candidatos + 1] = k end
+  end
+  local primero
+  for _, k in ipairs(candidatos) do
+    local dib = CAMINO_DIBUJADO({ pts = fc.pts, sigue = k or nil }, x, y)
+    -- (lo dibujado, ¿sobre el camino de la flecha o su tramo recto? Lo de los tramos que siguen, el vuelo o el
+    -- barco, también vale: es el plan)
+    local rejas = { rejilla(fc.pts, 20), rejilla(dib, 20) }
+    for _, q in ipairs(despues or {}) do rejas[#rejas + 1] = rejilla(q, 20) end
+    local si = 0
+    for i = 1, #pts - 1, 2 do
+      for _, cerca in ipairs(rejas) do
+        if cerca(pts[i], pts[i + 1]) then si = si + 1 break end
+      end
+    end
+    local a = si / max(1, #pts / 2)
+    -- (lo del camino de la flecha que cabe en el minimapa, ¿está dibujado? Desde ti: el tramo recto incluido)
+    local b = cubreMini(pts, dib, x, y, lim)
+    if a >= 0.9 and b >= 0.8 then
+      return "igual", format("%.0f%%/%.0f%%%s", a * 100, b * 100, k ~= fc.sigue and " (el punto que seguía hace un momento)" or "")
+    end
+    primero = primero or format("lo dibujado sobre el camino de la flecha: %.0f%%; el camino dibujado: %.0f%%", a * 100, b * 100)
+  end
+  return "otra", primero
 end
 
 -- Las búsquedas de la flecha: -> empezadas, halladas, dejadas (las que se tiraron sin terminar)
@@ -657,6 +690,23 @@ function OLVIDAR_CAMINOS()
   if v and type(rawget(v, "OlvidarCaminos")) == "function" then pcall(v.OlvidarCaminos)
   elseif p and p.Senderos and p.Senderos.Olvidar then pcall(p.Senderos.Olvidar, true) end
   RUN_TIMERS(3)
+end
+
+-- 1.5.9 (banco): el reloj del buscador CONTADO, sin azar. Con el reloj fiel, cuántos nodos busca la flecha en sus
+-- 3 ms depende de la PC y de lo ocupada que esté: el camino rehecho desde ti llega uno o dos cuadros antes o después
+-- y lo que depende de ese cuadro sale «a veces» (prueba_158_desvio a: 1 vez en ~12; con la máquina ocupada, 8 de 21).
+-- RELOJ_CONTADO(ms) pone el reloj de los presupuestos del mapa a pie (P.Reloj de Viaje.lua: Buscador, Senderos,
+-- Puertas) a sumar `ms` cada vez que se mira: los mismos nodos por cuadro en cualquier PC. Cambiar `ms` mueve el
+-- cuadro en que llega cada búsqueda (así una prueba recorre varios a propósito, prueba_158_desvio a2). Lo demás de
+-- Alfa sigue con el reloj fiel. -> una función que devuelve el reloj de antes. Solo para lo que no mide segundos.
+function RELOJ_CONTADO(ms)
+  local p = VP()
+  if not p then return function() end end
+  local antes = rawget(p, "Reloj")
+  local cuenta = 0
+  ms = tonumber(ms) or 0.01
+  p.Reloj = function() cuenta = cuenta + ms return cuenta end
+  return function() p.Reloj = antes end
 end
 
 ---------------------------------------------------------------------------
@@ -890,6 +940,29 @@ function Cam:Cuadro()
   CUADRO_JUEGO(1 / self.fps, antes)
   self.t = NOW - self.t0
   seguirBusquedas()
+  self:_anotarSigue()
+end
+
+-- 1.5.9 (banco): el punto que sigue la flecha (V.CaminoFlecha().sigue) en cada cuadro y en cada muestra, con la
+-- versión de su camino: para el minimapa, que puede ir hasta ~0,2 s detrás DEL MISMO camino (COMPARAR_MINIMAPA).
+local RECIENTE_SIGUE = 0.3 -- s
+function Cam:_anotarSigue()
+  local g = FLECHA_CAMINO()
+  if not (g and tonumber(g.sigue)) then return end
+  local h = self.sigues
+  if not h then h = {} self.sigues = h end
+  local u = h[#h]
+  if u and u.v == g.version and u.k == g.sigue then u.t = NOW return end
+  h[#h + 1] = { t = NOW, v = g.version, k = g.sigue }
+  if #h > 16 then table.remove(h, 1) end
+end
+-- Los `sigue` de hace un momento (RECIENTE_SIGUE s) del camino con esa versión
+function Cam:_recientes(version)
+  local out = {}
+  for _, u in ipairs(self.sigues or {}) do
+    if u.v == version and NOW - u.t <= RECIENTE_SIGUE + 1e-6 then out[#out + 1] = u.k end
+  end
+  return out
 end
 
 function Cam:RumboFlecha() return self.f and self.f.rumbo end
@@ -907,6 +980,7 @@ end
 function Cam:_muestra(op)
   local m = self.m
   local est, yd, rumbo, medido = FLECHA()
+  self:_anotarSigue()
   self.f = { est = est, yd = yd, rumbo = rumbo, medido = medido }
   m.muestras = m.muestras + 1
   local fc = FLECHA_CAMINO()
@@ -967,7 +1041,7 @@ function Cam:_linea()
     local L = lm.todos or LARGO(lm.pts)
     if L > m.maxLinea then m.maxLinea = L end
   end
-  local e2, det2 = COMPARAR_MINIMAPA(fc, self.x, self.y, h, lm and lm.despues)
+  local e2, det2 = COMPARAR_MINIMAPA(fc, self.x, self.y, h, lm and lm.despues, fc and self:_recientes(fc.version))
   m.mini[e2] = (m.mini[e2] or 0) + 1
   if (e2 == "otra" or e2 == "nada") and #m.miniOtra < 6 then m.miniOtra[#m.miniOtra + 1] = format("t=%.1f %s: %s", self.t, e2, det2) end
 end

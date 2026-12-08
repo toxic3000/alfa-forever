@@ -30,6 +30,7 @@
 --   V.Empezar(d, nombre, etiqueta, termina) -> viaje | nil   V.Terminar(llegaste) -> bool
 --   V.ViajeActual() -> { target, name, label, ends, inside } | nil   V.VolverALaGuia() -> bool
 --   V.Tramos() -> tramos, actual   (los que sigue la flecha ahora)
+--   V.TramoAhora() -> { haz, toma, kind, caminando } | nil   (1.5.9, Nav/Arrow.lua: lo que dice la tarjeta del viaje)
 --   V.EnCamino([t]) -> bool   (1.5.5: vas hacia lo puesto a mano; la guía no lo suelta)
 --   V.UltimaMuestra() / V.SegundosFlecha(yd, medido) / V.FlechaEnsena(yd, s)   (1.5.5, Seguir.lua:
 --       lo que dice la flecha, para Hoy y el mapa)   V.Segundos / V.SegundosEntre (Velocidad.lua)
@@ -257,14 +258,15 @@ end
 --   2. La guía avanza y vas en camino (un «Llévame» en curso): se queda. Al llegar, termina
 --      («En X: la flecha vuelve a la guía.»); si dejas de ir (EN_CAMINO s sin acercarte),
 --      también («La flecha vuelve a la guía.»).
---   3. Si la guía no avanza, nada cambia: lo puesto a mano se queda aunque llegues (una ruta
---      para juntar, «Siguiente lugar», un punto del mapa siguen como siempre).
+--   3. Si la guía no avanza, lo puesto a mano se queda aunque llegues (una ruta para juntar,
+--      «Siguiente lugar»). 1.5.9: hasta que te vas: ya llegaste y te alejas SE_VA yd (o tomas un
+--      vuelo), se suelta callado. Antes un punto del mapa te llamaba de regreso para siempre.
 -- «Acercarte» se mide con lo que dice la flecha (V.UltimaMuestra): ACERCA yd menos que lo
 -- mejor del tramo de ahora; pasar al tramo siguiente, ir en vuelo o esperar en el muelle
 -- también cuentan. Se mira en el repaso de cada segundo (unas restas).
 --   V.EnCamino([t]) -> bool   (lo puesto a mano de ahora, si no se da otro)
 ---------------------------------------------------------------------------
-local EN_CAMINO, ACERCA = 120, 15 -- s; yardas
+local EN_CAMINO, ACERCA, SE_VA = 120, 15, 80 -- s; yardas
 local marcha = setmetatable({}, { __mode = "k" }) -- destino -> { puesto, mejor, tramo, acercoEn, llego, guiaAvanzo }
 
 function P.Marcha(t, crear)
@@ -344,7 +346,11 @@ function P.SeguirMarcha()
 			m.mejor, m.acercoEn = yd, ahora
 		end
 	end
-	if m.guiaAvanzo and not t.persistent and not P.EnCamino(t) then P.SoltarAMano(t, m.llego and "llegaste" or "dejaste") end
+	if t.persistent then return end
+	if m.guiaAvanzo and not P.EnCamino(t) then P.SoltarAMano(t, m.llego and "llegaste" or "dejaste") return end
+	-- (un viaje tiene su propio final: V.Empezar)
+	if m.llego and not (viaje and viaje.target == t)
+		and (est == "taxi" or (est == "travel" and type(yd) == "number" and yd > SE_VA)) then P.SoltarAMano(t) end
 end
 if B.AlConectar then
 	B.AlConectar(function()

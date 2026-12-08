@@ -3,7 +3,6 @@
   "%s para ti de jefes por descubrir.": "來自尚未發現的首領、適合你的%s。",
   "%s y de jefes por descubrir": "%s以及尚未發現的首領",
   "1. Entra a una mazmorra y vence a dos jefes.\n2. Escribe /alfa mazmorras estado.\nFunciona si: dice lo que el juego sabe de tu copia (cuántos jefes cayeron) y, tras dos jefes, que Alfa ya confía en él. Si dice que el juego no dice nada, Alfa sigue contando solo.": "1. 進入一個地城並擊敗兩個首領。\n2. 輸入 /alfa mazmorras estado。\n成功的標準：它說出遊戲對你這份副本知道什麼（倒下了幾個首領），並在兩個首領之後說 Alfa 已經信任它。如果它說遊戲什麼都沒說，Alfa 會自己繼續計數。",
-  "1. Termina una mazmorra (o vence a unos jefes), sal y reiníciala.\n2. Vuelve a entrar.\nFunciona si: la tarjeta de entrada, la brújula y Hoy dicen 0 vencidos y el primer jefe; al salir a la mitad, la vuelta queda en la página de la mazmorra, en «Tus vueltas».": "1. 完成一個地城（或擊敗幾個首領），出去並重置它。\n2. 再次進入。\n成功的標準：入口卡片、指南針和今日都顯示 0 個已擊敗和第一個首領；中途離開的話，這一趟會留在地城頁面的「你的趟數」裡。",
   "1. Termina una mazmorra y recoge algo verde o mejor.\nFunciona si: la tarjeta del final enseña sus íconos y cuenta todo lo que recogiste; en Tu progreso, el botín del grupo no trae cosas grises.": "1. 完成一個地城並拾取綠色或更好的物品。\n成功的標準：結束卡片顯示它們的圖示並計算你拾取的所有東西；在你的進度裡，隊伍的戰利品沒有灰色物品。",
   "Alfa aprende sus jefes: llevas %d": "Alfa 正在學習首領：目前 %d 個",
   "Alfa aprende sus jefes al pelear con ellos": "Alfa 在與首領戰鬥時學習它們",

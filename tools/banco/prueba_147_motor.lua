@@ -115,26 +115,26 @@ local function enMenu(texto)
   end
 end
 
+-- 1.5.9: un solo renglón, «30 min sin avisos», con su palomita: otro clic la quita.
 PASO("U27: la calma desde el menú de Alfa", function()
   REVISA(type(N.Calma) == "function" and type(N.EnCalma) == "function", "no está la calma del núcleo")
   if type(N.Calma) ~= "function" then return end
   N.Calma("no")
   REVISA(not N.EnCalma(), "la calma ya estaba puesta")
-  local poner = enMenu("30 min de calma")
-  REVISA(poner and poner.onClick, "el menú de Alfa no trae «30 min de calma»")
-  REVISA(not enMenu("Quitar la calma"), "sin calma, el menú ya ofrece «Quitar la calma»")
+  local poner = enMenu("30 min sin avisos")
+  REVISA(poner and poner.onClick, "el menú de Alfa no trae «30 min sin avisos»")
+  REVISA(poner and not poner.checked, "sin calma, el renglón ya lleva palomita")
   if not (poner and poner.onClick) then return end
   poner.onClick()
   local en, modo = N.EnCalma()
   REVISA(en and modo == "tiempo", "«30 min de calma» no puso la calma (" .. tostring(modo) .. ")")
   local falta = (N.CalmaHasta and N.CalmaHasta() or 0) - ((GetServerTime and GetServerTime()) or time())
   REVISA(falta > 25 * 60 and falta <= 30 * 60 + 1, "la calma no es de 30 min (faltan " .. falta .. " s)")
-  local quitar = enMenu("Quitar la calma")
-  REVISA(quitar and quitar.onClick, "con la calma puesta el menú no trae «Quitar la calma»")
-  REVISA(not enMenu("30 min de calma"), "con la calma puesta el menú sigue ofreciendo «30 min de calma»")
+  local quitar = enMenu("30 min sin avisos")
+  REVISA(quitar and quitar.checked, "con la calma puesta el renglón no lleva palomita")
   if quitar and quitar.onClick then quitar.onClick() end
-  REVISA(not N.EnCalma(), "«Quitar la calma» no la quitó")
-  REVISA(enMenu("30 min de calma") ~= nil, "tras quitarla, el menú no vuelve a ofrecer «30 min de calma»")
+  REVISA(not N.EnCalma(), "otro clic no quitó la calma")
+  REVISA(enMenu("30 min sin avisos") and not enMenu("30 min sin avisos").checked, "tras quitarla sigue la palomita")
 end)
 
 -- Siempre al final: nada de Alfa se queda tapando el ratón.

@@ -212,7 +212,7 @@ PASO("2. «La misión más cerca» de todo tu registro (y el registro vacío tie
   conDatos(function()
     local av = conAvisos(function() Ir.MasCerca() end)
     local a = av[1]
-    REVISA(a and a.accion and a.accion.texto == "Recoger misiones", "con el registro vacío no ofreció «Recoger misiones»")
+    REVISA(a and a.accion and a.accion.texto == "Misiones cerca", "con el registro vacío no ofreció «Misiones cerca»")
   end)
   LOG, ORDEN, LISTA, OBJ = guardado[1], guardado[2], guardado[3], guardado[4]
 end)
@@ -240,7 +240,7 @@ PASO("3. «¡Lista para entregar!» de una misión que tu guía no entrega", fun
       local b = a and a.acciones and a.acciones[1]
       REVISA(b and b.texto == "Llévame a entregarla", "el aviso no trae «Llévame a entregarla»")
       if b then b.alClic() REVISA(flecha.actual and flecha.actual.x == 60, "«Llévame a entregarla» no puso la flecha con Zureetha") end
-      REVISA(a and a.acciones[2] and a.acciones[2].texto:find("Vuelta a entregar", 1, true), "con 2 listas no ofreció «Vuelta a entregar»")
+      REVISA(a and a.acciones[2] and a.acciones[2].texto:find("Entregar lo listo", 1, true), "con 2 listas no ofreció «Entregar lo listo»")
       -- La de tu guía: la guía ya te lleva, nada.
       tomar(105, "De la guía")
       av = conAvisos(function()

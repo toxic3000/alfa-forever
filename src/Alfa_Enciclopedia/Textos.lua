@@ -332,8 +332,8 @@ M.EN = {
 	["Antes necesitas"] = "You need first",
 	["Después sigue"] = "Comes next",
 	["Para empezar"] = "To start",
-	["Quitar de Cerrar mis misiones"] = "Remove from Close my quests",
-	["Agregar a Cerrar mis misiones"] = "Add to Close my quests",
+	["Quitar de Terminar mis misiones"] = "Remove from Finish my quests",
+	["Agregar a Terminar mis misiones"] = "Add to Finish my quests",
 	["Entra en el plan que termina y entrega tus misiones por el camino más corto, con lo que pide antes."] = "Joins the plan that finishes and turns in your quests by the shortest way, with what it needs first.",
 
 	-- Ficha de una zona
@@ -404,7 +404,7 @@ M.EN = {
 	["Pone el enlace en el chat."] = "Puts the link in chat.",
 	["Quitar del mapa"] = "Remove from map",
 	["Tu ruta no pudo agregarlo."] = "Your route could not add it.",
-	["Un tramo más en la ruta que armas en la página Ruta: Alfa elige el camino para conseguirlo."] = "One more leg in the route you build on the Route page: Alfa picks the way to get it.",
+	["Un tramo más en la ruta que armas en Misiones: Alfa elige el camino para conseguirlo."] = "One more stretch in the route you build in Quests: Alfa picks the way to get it.",
 	["Poner la flecha aquí"] = "Set the arrow here",
 	["Guíame aquí"] = "Guide me here",
 	["Ver menos"] = "Show less",

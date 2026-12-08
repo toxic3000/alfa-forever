@@ -30,8 +30,6 @@
   "Alfa_Inicio/Inicio.lua | Tu sesión / # min": "a propósito: la tarjeta «Tu sesión» solo muestra su globo (ya no se ilumina; equipo 3)",
   "Alfa_Mundo/Mundo.lua | Ir al mapa del juego": "banco: no trae el mapa del juego (C_Map.OpenWorldMap); en el juego abre la M",
   "Alfa_Mundo/Ventana.lua | –": "banco: «Ver el camino» abre el mapa con zoom 1 y el tope es 0,9; ese último alejón se anima en el OnUpdate de la vista, que la recorrida no corre. Ya en el tope, «–» va apagado con su porqué (1.5.7, pintarZoom; prueba_157_oficios P5f)",
-  "Alfa_Rutas/VistaPlanes.lua | Mi primera montura / Sigue: Llegar a nivel #": "banco: «Copiar y editar» se repite en cada vuelta y deja dos copias iguales de la plantilla; la tarjeta abre la otra copia (lo mismo a la vista). Con su plan ya abierto, la tarjeta lo cierra (1.5.7, VP.Alternar; prueba_157_oficios P5e)",
-  "Alfa_Rutas/VistaPlanes.lua | Oro para la montura / Sigue: Ir a: Vender lo que no usas": "banco: «Copiar y editar» se repite en cada vuelta y deja dos copias iguales de la plantilla; la tarjeta abre la otra copia (lo mismo a la vista). Con su plan ya abierto, la tarjeta lo cierra (1.5.7, VP.Alternar; prueba_157_oficios P5e)",
-  "Alfa_Rutas/VistaPlanes.lua | Subir cocina y pesca juntas / Sigue: Aprender #": "banco: «Copiar y editar» se repite en cada vuelta y deja dos copias iguales de la plantilla; la tarjeta abre la otra copia (lo mismo a la vista). Con su plan ya abierto, la tarjeta lo cierra (1.5.7, VP.Alternar; prueba_157_oficios P5e)"
+  "Alfa_Nucleo/Momentos.lua | Seguir avisando": "a propósito: vuelve a prender ese aviso (N.Reactivar); se nota la próxima vez que toque"
  }
 }

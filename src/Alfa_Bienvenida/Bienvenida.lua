@@ -52,9 +52,9 @@
 -- del lobo te recibe sola, cuando se puede (fuera de combate, de instancias y
 -- de cinemáticas). Con la configuración pendiente o con notas nuevas no hace
 -- falta: la intro ya sale con ellas.
--- 1.4.9 (U11): de fábrica, una vez al día (bienvenida.introCada = "dia"; la
--- primera entrada de cada día, por cuenta: datos().introDia). "siempre" es
--- como antes. bienvenida.introSiempre sigue mandando: apagado, nunca sale
+-- 1.4.9 (U11): bienvenida.introCada, "dia" (la primera entrada de cada día, por
+-- cuenta: datos().introDia) o "siempre" (1.5.9: de fábrica, el lobo te recibe
+-- cada vez que entras). bienvenida.introSiempre sigue mandando: apagado, nunca sale
 -- (así quien lo apagó sigue igual y no hizo falta migrar). Si hoy ya saliste,
 -- se avisa ALFA_INTRO_FIN al momento: lo que espera a la intro (los avisos de
 -- la entrada, Lya que llega corriendo) no se queda esperando.
@@ -431,11 +431,22 @@ function M.IntroToca()
 	return datos().introDia ~= M.HoyDia()
 end
 
-local function saludar()
+local TRAS_PANTALLA = 1.5 -- s después de que se quita la pantalla de carga
+local esperaPantalla = false
+local saludar
+function saludar()
 	if not saludoPendiente then return end
 	-- la configuración o las notas ya traen la intro: el saludo sobra
 	if M.Pendiente() or notasPendientes or (M.NotasVisibles and M.NotasVisibles()) or (M.Visible and M.Visible()) then
 		saludoPendiente = false
+		return
+	end
+	-- 1.5.9: detrás de la pantalla de carga no se vería
+	if N.PantallaDeCarga and N.PantallaDeCarga() then
+		if not esperaPantalla then
+			esperaPantalla = true
+			N.TrasPantalla(function() esperaPantalla = false saludar() end, TRAS_PANTALLA)
+		end
 		return
 	end
 	if not libre("login") then return end -- espera: combate, cinemática o instancia

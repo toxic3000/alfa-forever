@@ -11,8 +11,8 @@
 -- 1.5.0: solo de ellos (lo de Forever que aún no aprendieron no sale: nil).
 --
 --   Ligero.Listo() -> bool
---   Ligero.Entrega(qid, desde) -> punto { map, x, y, f, kind, id, name } | nil
---       (sin desde: desde tu lugar; 1.4.8)
+--   Ligero.Entrega(qid, desde, todo) -> punto { map, x, y, f, kind, id, name } | nil
+--       (sin desde: desde tu lugar; 1.4.8. todo, 1.5.9: lo de Lg.DelJuego)
 --   Ligero.Enemigos(qid) -> { { npc | obj, nombre, spawns = { { map, x, y, f } } }, ... }
 --       (obj: un objeto del mundo que suelta lo que pide o que pide usar; 1.4.7)
 --   Ligero.Nivel(qid) -> nivel de la misión | nil
@@ -122,7 +122,7 @@ local function aqui()
 end
 Lg.Aqui = aqui
 
-function Lg.Entrega(qid, desde)
+function Lg.Entrega(qid, desde, todo)
 	if desde == nil then desde = aqui() end
 	local m, D = propia(qid)
 	if m and #m.fin > 0 then
@@ -133,7 +133,7 @@ function Lg.Entrega(qid, desde)
 	-- (la vuelta para entregar, Vuelta.lua, y la piedra a tiempo, Hogar.lua)
 	local Cp = CP()
 	local okL, lista = pcall(function() return Cp and Cp.ListaParaEntregar and Cp.ListaParaEntregar(tonumber(qid)) end)
-	if okL and lista and Lg.DelJuego then return Lg.DelJuego(qid) end
+	if okL and lista and Lg.DelJuego then return Lg.DelJuego(qid, todo) end
 	return nil
 end
 
@@ -197,6 +197,10 @@ end
 --       2) C_QuestLog.GetQuestsOnMap del mapa donde estás (y del que lo
 --          contiene): la marca de la misión en el mapa (su zona de objetivos
 --          o, lista, quien la recibe).
+--       3) 1.5.9, con todo (lo que pides con un clic: «Entregar lo listo»): su marca en los
+--          mapas de las demás zonas, y lo que Alfa sabe de las historias de Forever. Antes, una
+--          lista para entregar en otra zona se quedaba fuera: «no sé dónde se entrega».
+--       El punto trae fijo = true si es de verdad su lugar (una marca), no una parada del camino (1).
 --   Lg.OlvidarJuego()  (lo llaman los cambios del registro, de zona y de puntos)
 -- Costo: una pregunta por misión y una lista por mapa, guardadas 30 s (o hasta
 -- que el juego avisa que algo cambió); lo que no tiene punto también se guarda.
@@ -255,7 +259,7 @@ local function preguntar(qid)
 		local vistos = 0
 		while mapa and vistos < 2 do
 			local p = marcasDe(QL, mapa)[qid]
-			if p then return { map = p.map, x = p.x, y = p.y } end
+			if p then return { map = p.map, x = p.x, y = p.y, fijo = true } end
 			vistos = vistos + 1
 			-- (y el mapa que lo contiene: de un pueblo a su zona)
 			local info = type(CM.GetMapInfo) == "function" and select(2, pcall(CM.GetMapInfo, mapa)) or nil
@@ -266,19 +270,66 @@ local function preguntar(qid)
 	return nil
 end
 
-function Lg.DelJuego(qid)
+-- 1.5.9: los mapas de zona de los continentes (una vez).
+local mapasZona
+local function zonas()
+	if mapasZona then return mapasZona end
+	local CM = rawget(_G, "C_Map")
+	if type(CM) ~= "table" or type(CM.GetMapChildrenInfo) ~= "function" then return {} end
+	local out, ya = {}, {}
+	local function hijos(mapa, tipo)
+		local ok, l = pcall(CM.GetMapChildrenInfo, mapa, tipo)
+		local ids = {}
+		for _, i in ipairs(ok and type(l) == "table" and l or {}) do
+			local id = type(i) == "table" and leer(i.mapID)
+			if id and not ya[id] then ya[id] = true ids[#ids + 1] = id end
+		end
+		return ids
+	end
+	local conts = hijos(947, 2)
+	for _, c in ipairs({ 1414, 1415 }) do if not ya[c] then ya[c] = true conts[#conts + 1] = c end end
+	for _, c in ipairs(conts) do
+		for _, z in ipairs(hijos(c, 3)) do out[#out + 1] = z end
+	end
+	if #out > 0 then mapasZona = out end
+	return out
+end
+
+local function enOtraZona(qid)
+	local QL = rawget(_G, "C_QuestLog")
+	if type(QL) == "table" and type(QL.GetQuestsOnMap) == "function" then
+		for _, z in ipairs(zonas()) do
+			local p = marcasDe(QL, z)[qid]
+			if p then return { map = p.map, x = p.x, y = p.y, fijo = true } end
+		end
+	end
+	-- Las historias de Forever que Alfa leyó del juego (dónde se entregan).
+	local D = AD()
+	if D and D.ZonasMision and D.EnMapa then
+		for _, z in ipairs(D.ZonasMision(qid)) do
+			if z.objetivo == "entrega" then
+				local m, x, y = D.EnMapa(z.c, z.wx, z.wy, nil, z.mapa)
+				if m then return { map = m, x = x, y = y, fijo = true } end
+			end
+		end
+	end
+	return nil
+end
+
+function Lg.DelJuego(qid, todo)
 	qid = tonumber(qid)
 	if not qid or enInstancia() then return nil end
 	local e = porMision[qid]
 	local t = ahora()
-	if e and t - e.t < DURA_JUEGO then
-		if not e.p then return nil end
-		return { map = e.p.map, x = e.p.x, y = e.p.y }
+	if not (e and t - e.t < DURA_JUEGO and (not todo or e.todo)) then
+		local p = preguntar(qid)
+		if todo and not (p and p.fijo) then p = enOtraZona(qid) or p end
+		e = { t = t, p = p or false, todo = todo and true or nil }
+		porMision[qid] = e
 	end
-	local p = preguntar(qid)
-	porMision[qid] = { t = t, p = p or false }
+	local p = e.p
 	if not p then return nil end
-	return { map = p.map, x = p.x, y = p.y }
+	return { map = p.map, x = p.x, y = p.y, fijo = p.fijo }
 end
 
 if AlfaNucleo and AlfaNucleo.Evento then

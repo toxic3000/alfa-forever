@@ -1,0 +1,781 @@
+-- Alfa - Rutas: «¿Qué quieres hacer?», el motor (1.5.9). toxic3000 / La Jauría. GPL-3.0.
+--
+-- Marcas una o varias casillas (entregar lo listo, misiones cerca, hacer oro, mandados) y Alfa arma
+-- UNA ruta con todo, en el mejor orden desde donde estás (vuelos y barcos incluidos: Cr.Medidor).
+-- La ruta es una guía especial («hacer», Guias.lua): la flecha, el rastreador y /reload son los de
+-- siempre. El rastreador dice «Parada 2 de 4», con Saltar y Terminar; al acabar, un solo mensaje y
+-- la flecha vuelve a la guía que seguías. Lo que no marcaste no entra, y nada se mete solo a media
+-- ruta: lo que tomes o termines en el camino se queda para la siguiente.
+--
+-- El contrato con las páginas (docs/notas-1.5.9/CONTRATO.md), AlfaRuta.Hacer:
+--   H.Opciones() -> { { clave = "entregar"|"cerca"|"oro"|"mandados", titulo, texto, icono, tono, puede, porque }, ... }
+--   H.Elegida(clave) -> bool ; H.Elegir(clave, si)   (por personaje)
+--   H.Resumen() -> nil | { estado = "pensando"|"lista"|"nada", titulo, texto, peligro }
+--   H.Empezar() -> true | false, por qué
+--   H.Oro() -> nil | { titulo, texto, minutos, porHora, ir }
+--   H.Entregar() -> true | false, por qué ; H.Listas() -> n, zonas, minutos | nil
+--   H.Misiones() -> { listas = { { qid, titulo, texto, minutos, ir } }, faltan = { ... } }
+--   mensaje ALFA_HACER: cambió algo (quien lo pinta, repinta)
+-- y para el rastreador (Vuelta.lua):
+--   H.Ruta() -> { i, total, titulo } | nil ; H.Saltar() ; H.Terminar(callado)
+--
+-- Todo lo que se llama al pintar es barato: lo que mide caminos corre aparte (Tareas.lua), solo si
+-- alguien lo está mirando, nunca en combate, y avisa con ALFA_HACER.
+
+local ADDON, M = ...
+local L, N = M.L, M.N
+local I, T, P, D, Cr, Vt = M.Indice, M.Tareas, M.Plan, M.Disp, M.Cerrar, M.Vuelta
+local H = {}
+M.Hacer = H
+
+local type, ipairs, pairs, next, pcall, rawget, tostring = type, ipairs, pairs, next, pcall, rawget, tostring
+local floor, max, min, format, concat, sort = math.floor, math.max, math.min, string.format, table.concat, table.sort
+
+local ID = M.Guias.IdEspecial("hacer")
+local CLAVES = { "entregar", "cerca", "oro", "mandados" }
+
+local DURA_MIRADA, DURA_PLAN = 90, 120 -- segundos que vale lo que se miró y la ruta que se armó
+local MAX_CERCA, MAX_NUEVAS = 10, 6 -- misiones de «cerca» en una ruta; de ellas, por tomar
+local CERCA_SEG = 480 -- una de tu registro en otra zona, pero así de cerca, también es «cerca»
+local RECTA = 240 -- segundos: lo que está así de cerca se mide en línea recta
+local MANDADO_SEG = 60
+local INSTRUCTOR_SEG = 600 -- más lejos que esto, ir con tu instructor no es un mandado
+
+local function CP() return N.Cliente end
+local function enCombate() return InCombatLockdown and InCombatLockdown() or false end
+local function ahora() return GetTime and GetTime() or 0 end
+local function emitir() N.Emitir("ALFA_HACER") end
+
+local function datos()
+	local p = M.Personaje()
+	if type(p.hacer) ~= "table" then p.hacer = {} end
+	if type(p.hacer.elegidas) ~= "table" then p.hacer.elegidas = {} end
+	return p.hacer
+end
+
+-- La ruta en marcha: { antes = la guía que seguías, misiones = { [qid] = ya la llevabas } } | nil
+local function ruta()
+	local r = datos().ruta
+	return type(r) == "table" and type(r.misiones) == "table" and r or nil
+end
+
+---------------------------------------------------------------------------
+-- Lo que hay (se mira aparte, y solo si alguien lo pinta)
+---------------------------------------------------------------------------
+
+local mirada -- { firma, t, de = { [qid] = { lista, zona, seg, despues } }, zonas, segListas, mias, nuevas, oro, entrenar }
+local intento = -1e9
+
+local function misDelDiario()
+	local Cp = CP()
+	return Cp and Cp.MisionesDelDiario and Cp.MisionesDelDiario() or {}
+end
+
+local function firma()
+	local aqui = M.Aqui()
+	local f = { tostring(aqui and aqui.map), tostring(I.Jugador().level) }
+	local Cp = CP()
+	for _, q in ipairs(misDelDiario()) do f[#f + 1] = q .. (Cp.ListaParaEntregar(q) and "!" or "") end
+	return concat(f, " ")
+end
+
+-- Lo que se tarda de un punto a otro (como la flecha) | nil si no se sabe.
+local function medir(a, b, ceder)
+	local s = I.Viaje(a, b)
+	if s > RECTA then
+		local V = N.Viaje
+		if V and type(V.Estimar) == "function" then
+			local ok, t = pcall(V.Estimar, a, b)
+			if ok and type(t) == "number" then s = s < I.LEJOS and min(s, t) or t end
+			ceder()
+		end
+	end
+	return s < I.LEJOS and s or nil
+end
+
+-- Tu instructor, si te toca aprender algo y te queda a la mano: { map, x, y, pnj } | nil
+local function instructor(desde, ceder)
+	local e = M.Guia.Entrenar()
+	if not (e and e.mapa and e.x) then return nil end
+	local p = { map = e.mapa, x = e.x, y = e.y, pnj = e.pnj }
+	return (medir(desde, p, ceder) or I.LEJOS) <= INSTRUCTOR_SEG and p or nil
+end
+
+local function esCerca(desde, p) return not p.map or p.map == desde.map or I.Viaje(desde, p) <= CERCA_SEG end
+
+-- Las misiones de por aquí: las tuyas sin terminar y las que puedes tomar, de tu nivel y sin grupo.
+-- -> mías, nuevas ({ { qid, pm, seg } }, la más cercana primero), tu registro revisado
+local function deCerca(desde, ceder)
+	local revisadas = Cr.RevisarAhora(ceder)
+	local marcas = M.Personaje().marcas
+	local mias, nuevas = {}, {}
+	for _, it in ipairs(revisadas) do
+		local seg = M.num(it.viaje, I.LEJOS)
+		if it.enLog and it.pm and not it.listo and not it.fallida and not it.despues and not marcas[it.id]
+			and (not it.otraZona or seg <= CERCA_SEG) then
+			mias[#mias + 1] = { qid = it.id, pm = it.pm, seg = seg }
+		end
+	end
+	local AD = rawget(_G, "AlfaDatos")
+	local nivel = I.Jugador().level
+	local gris = AD.NivelGris(nivel)
+	for _, qid in ipairs(AD.MisionesDeZona(desde.map)) do
+		local m = AD.Mision(qid)
+		if m and m.nivel and m.nivel > gris and m.nivel <= nivel + 2 and not m.repetible and m.xp ~= 0 then
+			local ok, motivo = D.Estado(qid)
+			if ok and not motivo then
+				local q = M.BD.Mision(qid)
+				local pm = q and I.PasosMision(q, desde)
+				local va = pm and pm.aceptar and pm.dador and not (pm.dentro or pm.grupo or pm.sinCargar) and not I.EtiquetaMazmorra(qid)
+					and esCerca(desde, pm.fin)
+					and (#pm.objetivos > 0 or pm.fin.id ~= pm.dador.id) -- (sin saber qué pide, y se entrega ahí mismo)
+				for _, g in ipairs(va and pm.objetivos or {}) do va = va and esCerca(desde, g) end
+				if va then
+					pm.q = q
+					nuevas[#nuevas + 1] = { qid = qid, pm = pm, seg = I.Viaje(desde, pm.dador) }
+				end
+			end
+			ceder()
+		end
+	end
+	local function porCerca(a, b)
+		if a.seg ~= b.seg then return a.seg < b.seg end
+		return a.qid < b.qid
+	end
+	sort(mias, porCerca)
+	sort(nuevas, porCerca)
+	return mias, nuevas, revisadas
+end
+
+local function mirar(ceder)
+	local out = { de = {}, zonas = 0, mias = {}, nuevas = {}, firma = firma(), t = ahora() }
+	local desde = M.Aqui()
+	if not (desde and I.CodexListo()) then return out end
+	out.desde = desde
+	-- Lo listo: dónde, a cuánto está cada una y lo que toma entregarlas todas.
+	local listas = Vt.Listas() or {}
+	local zonas = {}
+	for _, it in ipairs(listas) do
+		local p = it.p
+		if p and p.map then
+			out.de[it.qid] = { lista = true, zona = M.Zona(p.map), seg = medir(desde, p, ceder) }
+			if not zonas[p.map] then zonas[p.map] = true out.zonas = out.zonas + 1 end
+		end
+	end
+	local antes, seg = desde, 0
+	for _, pa in ipairs(Vt.Ordenar(desde, Vt.Paradas(listas))) do
+		local s = seg and medir(antes, pa.p, ceder)
+		seg, antes = s and seg + s or nil, pa.p
+		out.segListas = seg
+	end
+	-- Lo de cerca y lo que te falta de tu registro.
+	local revisadas
+	out.mias, out.nuevas, revisadas = deCerca(desde, ceder)
+	for _, it in ipairs(revisadas) do
+		if it.enLog and not it.listo then
+			local s = M.num(it.viaje, I.LEJOS)
+			out.de[it.id] = { lista = false, despues = it.despues, seg = s < I.LEJOS and s or nil }
+		end
+	end
+	out.oro = M.Oro.Mejor(desde, ceder)
+	out.entrenar = instructor(desde, ceder)
+	return out
+end
+
+local function pedirMirada()
+	if enCombate() or T.Corriendo("hacer:mirar") then return end
+	local t = ahora()
+	if t - intento < 2 then return end
+	if mirada and t - mirada.t < DURA_MIRADA and mirada.firma == firma() then return end
+	intento = t
+	T.Lanzar("hacer:mirar", mirar, function(res)
+		if not res then return end
+		mirada = res
+		emitir()
+	end)
+end
+
+---------------------------------------------------------------------------
+-- Las casillas
+---------------------------------------------------------------------------
+
+local function cuantasCerca() return mirada and (#mirada.mias + #mirada.nuevas) or nil end
+
+local function enMinutos(seg) return N.Duracion(max(1, floor(seg / 60 + 0.5)) * 60, true) end
+
+function H.Listas()
+	pedirMirada()
+	local n = Cr.ListasAhora()
+	if n == 0 or not mirada then return n, 0, nil end
+	return n, mirada.zonas, mirada.segListas and max(1, floor(mirada.segListas / 60 + 0.5)) or nil
+end
+
+local function textoOro(o)
+	local nombre = M.Oro.Conocidos(o, 1) or M.Zona(o.map)
+	if o.segundos < 60 then return format(L["%s, aquí cerca"], nombre) end
+	return format(L["%s, a %s"], nombre, enMinutos(o.segundos))
+end
+
+function H.Opciones()
+	local n, zonas = H.Listas()
+	local entregar = M.Plural(n, L["%d misión"], L["%d misiones"])
+	if zonas > 0 then entregar = entregar .. ", " .. M.Plural(zonas, L["%d zona"], L["%d zonas"]) end
+	local c = cuantasCerca()
+	local o = mirada and mirada.oro
+	return {
+		{ clave = "entregar", titulo = L["Entregar lo listo"], texto = entregar, icono = "ic-exito", tono = "exito",
+			puede = n > 0, porque = L["Ninguna está lista todavía."] },
+		{ clave = "cerca", titulo = L["Misiones cerca"], icono = "ic-misiones", tono = "neutro",
+			texto = c and M.Plural(c, L["%d de tu nivel aquí"], L["%d de tu nivel aquí"]) or L["Buscando…"],
+			puede = c == nil or c > 0, porque = L["Aquí no hay de tu nivel."] },
+		{ clave = "oro", titulo = L["Hacer oro"], icono = "ic-oro", tono = "oro", texto = o and textoOro(o) or L["Buscando…"],
+			puede = mirada == nil or o ~= nil, porque = L["Desde aquí no sé dónde."] },
+		{ clave = "mandados", titulo = L["Mandados"], icono = "ic-comercio", tono = "neutro",
+			texto = mirada and mirada.entrenar and L["Vender, reparar e instructor"] or L["Vender y reparar"], puede = true },
+	}
+end
+
+function H.Elegida(clave) return datos().elegidas[clave] == true end
+
+function H.Elegir(clave, si)
+	for _, k in ipairs(CLAVES) do
+		if k == clave then
+			datos().elegidas[k] = si and true or nil
+			emitir()
+			return
+		end
+	end
+end
+
+-- Lo marcado que hoy sí se puede.
+local function marcadas()
+	local out = {}
+	for _, o in ipairs(H.Opciones()) do
+		if o.puede and H.Elegida(o.clave) then out[o.clave] = true end
+	end
+	return next(out) and out or nil
+end
+
+---------------------------------------------------------------------------
+-- Armar la ruta
+---------------------------------------------------------------------------
+
+-- Una misión lista: una sola parada, donde se entrega.
+local function parteEntrega(it)
+	local p = it.p
+	local g = { t = "turnin", quest = it.qid, title = it.titulo }
+	if p.kind == "object" then g.object, g.objName = p.id, p.name elseif p.id then g.npc, g.npcName = p.id, p.name end
+	-- (de una parada del camino del juego, sin ser su lugar, la flecha lo pregunta cada vez: MotorPasos.lua)
+	if p.id or p.fijo then g.map, g.x, g.y, g.f, g.z = p.map, p.x, p.y, p.f, p.z end
+	return { q = { id = it.qid, title = it.titulo }, objetivos = {}, listo = true, entregar = g, fin = p }
+end
+
+-- Un mandado: un lugar a donde ir, que entra al orden como una parada más.
+local function parteMandado(id, titulo, p, meta)
+	meta.map, meta.x, meta.y, meta.f = p.map, p.x, p.y, p.f
+	return { q = { id = id, title = titulo }, objetivos = {}, listo = true, entregar = meta, fin = p, mandado = true }
+end
+
+-- Una parada que se queda abierta hasta que la pases: un lugar y qué hacer ahí.
+local function pasoNota(titulo, texto, p, nota, mandado)
+	return { titulo = titulo, nota = nota, objetivos = { { tipo = "nota", texto = texto, mapa = p.map, x = p.x, y = p.y, marco = p.f, mandado = mandado } } }
+end
+
+local function destinosDe(pasos)
+	local out = {}
+	for _, s in ipairs(pasos) do
+		for _, g in ipairs(s.goals or s.objetivos or {}) do
+			local mapa = g.map or g.mapa
+			if mapa and g.x and g.y then
+				out[#out + 1] = { mapa = mapa, x = g.x, y = g.y, npc = g.npc }
+				break
+			end
+		end
+	end
+	return out
+end
+
+-- El peligro de ir (Peligro.lua): una zona que no es de tu nivel, o del otro bando.
+local function riesgo(destinos)
+	local f = AlfaRuta.Riesgo
+	if type(f) ~= "function" or #destinos == 0 then return nil end
+	local ok, r = pcall(f, destinos)
+	return ok and type(r) == "table" and type(r.texto) == "string" and r or nil
+end
+
+-- seguras: sin las entregas que están en una zona peligrosa.
+-- -> { pasos, misiones, fuera, titulo, texto, riesgo, destinos } | { porque }
+local function armar(claves, ceder, seguras)
+	local desde = M.Aqui()
+	if not desde then return { porque = L["Aquí adentro no puedo: al salir te la armo."] } end
+	local ok, motivo = I.CodexListo()
+	if not ok then return { porque = I.TextoMotivo(motivo) } end
+	local partes, misiones, fuera, que = {}, {}, {}, {}
+	local segundos = 0
+	if claves.entregar then
+		local n = 0
+		for _, it in ipairs(Vt.Listas() or {}) do
+			local p = it.p
+			if not (p and p.map and p.x) then
+				fuera[#fuera + 1] = M.Citar(it.titulo)
+			elseif not (seguras and riesgo({ { mapa = p.map, x = p.x, y = p.y } })) then
+				partes[#partes + 1] = parteEntrega(it)
+				misiones[it.qid] = true
+				n = n + 1
+			end
+			ceder()
+		end
+		if n > 0 then que[#que + 1] = M.Plural(n, L["%d entrega"], L["%d entregas"]) end
+	end
+	if claves.cerca then
+		local mias, nuevas
+		if mirada and mirada.desde and mirada.firma == firma() then mias, nuevas = mirada.mias, mirada.nuevas
+		else mias, nuevas = deCerca(desde, ceder) end
+		local n = 0
+		local function meter(l, tope, llevas)
+			for i = 1, min(#l, tope) do
+				if n < MAX_CERCA then
+					n = n + 1
+					partes[#partes + 1] = l[i].pm
+					misiones[l[i].qid] = llevas
+				end
+			end
+		end
+		meter(mias, MAX_CERCA, true)
+		meter(nuevas, MAX_NUEVAS, false)
+		if n > 0 then que[#que + 1] = M.Plural(n, L["%d misión cerca"], L["%d misiones cerca"]) end
+	end
+	if claves.mandados then
+		local p = M.CercaBuscar.Find("repair")
+		ceder()
+		if p then
+			partes[#partes + 1] = parteMandado(-1, L["Vende y repara"], p, { t = "note", alfaMandado = "vender",
+				text = p.name and format(L["Vende y repara con %s"], p.name) or L["Vende y repara aquí"] })
+			que[#que + 1] = L["vender y reparar"]
+			segundos = segundos + MANDADO_SEG
+		end
+		local e = instructor(desde, ceder)
+		if e then
+			partes[#partes + 1] = parteMandado(-2, L["Tu instructor"], e, { t = "train", npc = e.pnj })
+			que[#que + 1] = L["tu instructor"]
+			segundos = segundos + MANDADO_SEG
+		end
+	end
+	local pasos, fin = {}, desde
+	if #partes > 0 then
+		local puntos = { desde }
+		for _, pm in ipairs(partes) do
+			for _, k in ipairs({ "dador", "objetivo", "fin" }) do if pm[k] then puntos[#puntos + 1] = pm[k] end end
+		end
+		local costo = Cr.Medidor(puntos, desde, ceder)
+		local calc = { segundos = 0, zonas = {}, vistas = {} }
+		local ordenar = Cr.OrdenCerrar(calc)
+		pasos, fin = P.PasosDe(partes, desde, costo, function(paradas, d, c)
+			-- (un mandado va donde quede de paso; las entregas, al final de su zona)
+			for _, s in ipairs(paradas) do if s.pm.mandado then s.tipoDeVerdad, s.tipo = s.tipo, "A" end end
+			local orden = ordenar(paradas, d, c)
+			for _, s in ipairs(paradas) do if s.pm.mandado then s.tipo = s.tipoDeVerdad end end
+			return orden
+		end, Cr.FINAS)
+		pasos = Cr.JuntarCercanos(pasos)
+		segundos = segundos + calc.segundos
+		for i, s in ipairs(pasos) do
+			local g = s.goals[#s.goals]
+			if g.alfaMandado then pasos[i] = pasoNota(L["Vende y repara"], g.text, g, nil, g.alfaMandado) end
+		end
+	end
+	if claves.oro then
+		local o = M.Oro.Mejor(fin, ceder)
+		if o then
+			pasos[#pasos + 1] = pasoNota(L["Hacer oro"], format(L["Caza aquí: %s"], M.Oro.Nombre(o)), o,
+				format(L["Cálculo: %s. Cuando acabes, toca Terminar."], M.Oro.Cifra(o.porHora)))
+			que[#que + 1] = L["hacer oro"]
+			segundos = segundos + o.segundos
+		end
+	end
+	if #pasos == 0 then
+		return { porque = #fuera > 0 and format(L["No sé dónde se entregan: %s."], concat(fuera, ", ")) or L["No encontré nada de eso por aquí."] }
+	end
+	local destinos = destinosDe(pasos)
+	return { pasos = pasos, misiones = misiones, fuera = fuera, destinos = destinos, riesgo = riesgo(destinos),
+		titulo = M.Plural(#pasos, L["%d parada"], L["%d paradas"]) .. ", " .. format(L["unos %s"], enMinutos(segundos)),
+		texto = concat(que, " \194\183 ") }
+end
+H.Armar = armar -- (para el banco)
+
+---------------------------------------------------------------------------
+-- La ruta en marcha
+---------------------------------------------------------------------------
+
+local function pestana()
+	for i, t in ipairs((M.Guia.Pestanas())) do if t.id == ID then return i end end
+	return nil
+end
+
+-- La guía de ahora, si es la ruta.
+local function laMia()
+	local a = M.Guia.Actual()
+	return a and a.id == ID and ruta() and a or nil
+end
+
+-- La flecha es de la ruta: lo que pusiste antes a mano (o un «Llévame») se suelta.
+local function soltarDestino()
+	local V = N.Viaje
+	if not (V and V.DestinoActual and V.Soltar) then return end
+	local t = V.DestinoActual()
+	if not t or M.Guia.EsMiDestino(t) or (V.DestinoPropio and not V.DestinoPropio()) then return end
+	local viaje = V.ViajeActual and V.ViajeActual()
+	V.Soltar()
+	if viaje then N.Emitir("NAV_TRIP", nil) end
+end
+
+local instalando = false
+
+local function instalar(res)
+	local Gu = M.Guia
+	local r, a = ruta(), Gu.Actual()
+	local antes = (a and a.id ~= ID and a.id) or (r and r.antes) or nil
+	-- Pedida con un clic: empieza limpia, sin lo que saltaste en otra (y lo omitido de sus misiones, vuelve).
+	M.Guias.Olvidar(ID)
+	for q in pairs(res.misiones) do
+		if Gu.MisionOmitida(q) then Gu.OmitirMision(q, false) end
+	end
+	instalando = true
+	local def = M.Guias.Def(ID, L["Tu ruta"], res.pasos, { zone = res.destinos[1] and res.destinos[1].mapa or nil })
+	local ok = M.Guias.Instalar(def)
+	local i, por
+	if ok then
+		datos().ruta = { antes = antes, misiones = M.Copia(res.misiones) }
+		i, por = M.Guias.Abrir(ID)
+	end
+	instalando = false
+	if not i then
+		datos().ruta = nil
+		if por == "tabs" then
+			M.EnCurso.AvisoLleno(L["Es el máximo a la vez. Quita una que ya no uses y vuelve a tocar Empezar."])
+			return false
+		end
+		return false, L["No pude abrir tu ruta. Prueba en un momento."]
+	end
+	soltarDestino()
+	if M.GuiaP.Flecha then M.GuiaP.Flecha() end
+	M.Empezar()
+	if #res.fuera > 0 then
+		M.Aviso(L["Tu ruta"], format(L["No sé dónde se entregan: %s."], concat(res.fuera, ", ")), { icono = "ic-info", tono = "aviso" })
+	end
+	Vt.Repintar()
+	emitir()
+	return true
+end
+
+function H.Ruta()
+	if not laMia() then return nil end
+	local i, v = M.Guia.PasoVivo()
+	if not i then return nil end
+	local hechas, total = M.Guia.Avance()
+	return { i = min(hechas + 1, total), total = total, titulo = v and v.texto or nil, paso = i }
+end
+
+-- Saltar la parada de ahora. Lo que dependía de ella (entregar una misión que saltaste) se salta también.
+function H.Saltar()
+	local a = laMia()
+	local Gu = M.Guia
+	local k = a and Gu.PasoVivo()
+	if not k then return false end
+	local Cp = CP()
+	local saltadas = {}
+	for _, o in ipairs(a.pasos[k].objetivos) do
+		local q = o.mision
+		if q and not I.Hecha(q) and not Cp.ListaParaEntregar(q) and (o.tipo ~= "aceptar" or not Cp.EnMision(q)) then saltadas[q] = true end
+	end
+	for i = k + 1, #a.pasos do
+		local objs, suyas = a.pasos[i].objetivos, 0
+		for _, o in ipairs(objs) do if o.mision and saltadas[o.mision] then suyas = suyas + 1 end end
+		if suyas > 0 and suyas == #objs then
+			Gu.Omitir(i)
+		elseif suyas > 0 then
+			for j, o in ipairs(objs) do if o.mision and saltadas[o.mision] then Gu.OmitirMeta(i, j) end end
+		end
+	end
+	Gu.Omitir(k)
+	return true
+end
+
+-- hecha: se acabó sola (o la cerraste en la última parada). Un solo mensaje, y la flecha vuelve a tu guía.
+function H.Terminar(callado, hecha)
+	local r, va = ruta(), H.Ruta()
+	if not r then return false end
+	hecha = hecha or (va and va.i == va.total)
+	local Gu = M.Guia
+	local activa = laMia() ~= nil
+	datos().ruta = nil
+	local i = pestana()
+	if i then Gu.CerrarPestana(i, true) end
+	if activa and r.antes then
+		for k, t in ipairs((Gu.Pestanas())) do
+			if t.id == r.antes then Gu.ElegirPestana(k) break end
+		end
+	end
+	Vt.Repintar()
+	emitir()
+	if not callado then
+		M.Aviso(hecha and L["¡Listo! Acabaste tu ruta"] or L["Dejaste tu ruta"], Gu.Actual() and L["La flecha vuelve a tu guía."] or nil,
+			hecha and { lobo = "aullando", tono = "exito" } or { icono = "ic-ruta" })
+	end
+	return true
+end
+
+local function acabarSiToca()
+	if laMia() and M.Guia.Terminada(ID) then H.Terminar(false, true) end
+end
+N.Escuchar("ALFA_GUIA_FIN", function(id)
+	if id == ID and ruta() then N.Despues(0.5, acabarSiToca) end -- (el motor aún está contando)
+end)
+
+-- La cerraste tú (la X de su pestaña): ya no hay ruta.
+local function revisarPestana()
+	if ruta() and not instalando and N.Conectado() and not pestana() then
+		datos().ruta = nil
+		Vt.Repintar()
+		emitir()
+	end
+end
+N.Escuchar("ALFA_GUIA_PESTANAS", revisarPestana)
+
+-- Una misión que dejaste (o una que se entrega y no queda como hecha): sus paradas salen de la ruta.
+local function sinMisiones(quitar)
+	local g = type(M.Personaje().especiales) == "table" and M.Personaje().especiales.hacer
+	if type(g) ~= "table" or type(g.steps) ~= "table" then return end
+	local pasos = {}
+	for _, s in ipairs(g.steps) do
+		if type(s.goals) == "table" then
+			local metas, tenia = {}, false
+			for _, m in ipairs(s.goals) do
+				if m.quest and quitar[m.quest] then tenia = true else metas[#metas + 1] = m end
+			end
+			if tenia then s = #metas > 0 and { title = s.title, note = s.note, goals = metas } or nil end
+		end
+		if s then pasos[#pasos + 1] = s end
+	end
+	local gg = M.GuiaP.DeGuia(ID)
+	for q in pairs(quitar) do
+		ruta().misiones[q] = nil
+		if gg and type(gg.tomadas) == "table" then gg.tomadas[q] = nil end
+	end
+	if #pasos == 0 then return H.Terminar(false, true) end
+	M.Guias.Instalar(M.Guias.Def(ID, L["Tu ruta"], pasos, { zone = g.zone }))
+	Vt.Repintar()
+end
+
+function H.Revisar()
+	local r = ruta()
+	if not r then return end
+	local Cp = CP()
+	local quitar
+	for q, llevabas in pairs(r.misiones) do
+		if Cp.EnMision(q) then
+			r.misiones[q] = true
+		elseif llevabas and not I.Hecha(q) then
+			quitar = quitar or {}
+			quitar[q] = true
+		end
+	end
+	if quitar then sinMisiones(quitar) end
+	acabarSiToca()
+end
+local function revisarLuego() if ruta() then N.Una("rutas.hacerRevisar", 1, H.Revisar) end end
+for _, ev in ipairs({ "QUEST_ACCEPTED", "QUEST_REMOVED", "QUEST_TURNED_IN" }) do N.Evento(ev, revisarLuego) end
+N.AlConectar(function()
+	N.Despues(5, function()
+		revisarPestana()
+		H.Revisar()
+	end)
+end)
+
+-- El mandado queda hecho al cerrar la ventana de alguien que repara.
+local repara = false
+N.Evento("MERCHANT_SHOW", function()
+	repara = type(CanMerchantRepair) ~= "function" or N.Si(CanMerchantRepair()) or false
+end)
+N.Evento("MERCHANT_CLOSED", function()
+	local a = repara and laMia()
+	repara = false
+	if not a then return end
+	for i, s in ipairs(a.pasos) do
+		for j, o in ipairs(s.objetivos) do
+			if o.mandado == "vender" and not M.Guia.MetaMarcada(i, j) then M.Guia.MarcarMeta(i, j, true) end
+		end
+	end
+end)
+
+---------------------------------------------------------------------------
+-- Pensar y empezar
+---------------------------------------------------------------------------
+
+local plan -- { firma, t, res }
+local armando -- la firma de la que se está armando
+local empezar = false -- tocaste Empezar antes de que estuviera lista
+
+local function firmaPlan(claves)
+	local l = {}
+	for _, k in ipairs(CLAVES) do if claves[k] then l[#l + 1] = k end end
+	return concat(l, ",") .. "|" .. firma()
+end
+
+local function alFallar(por)
+	if por then M.Aviso(L["Tu ruta"], por, { icono = "ic-info", tono = "info" }) end
+end
+
+-- La ruta de lo marcado, si ya está; si no, se arma aparte.
+local function pedirPlan(claves)
+	local f = firmaPlan(claves)
+	local mia = plan and plan.firma == f and plan or nil
+	if mia and ahora() - mia.t < DURA_PLAN then return mia end
+	if not enCombate() and not (armando == f and T.Corriendo("hacer:armar")) then
+		armando = f
+		T.Lanzar("hacer:armar", function(ceder) return armar(claves, ceder) end, function(res)
+			armando = nil
+			plan = { firma = f, t = ahora(), res = res or { porque = L["No pude armar tu ruta. Prueba otra vez."] } }
+			if empezar then
+				empezar = false
+				if plan.res.pasos then
+					local ok, por = instalar(plan.res)
+					if not ok then alFallar(por) end
+				else
+					alFallar(plan.res.porque)
+				end
+			end
+			emitir()
+		end)
+	end
+	return mia
+end
+
+function H.Resumen()
+	local claves = marcadas()
+	if not claves then return nil end
+	local pl = pedirPlan(claves)
+	if not pl then
+		return { estado = "pensando", titulo = enCombate() and L["Armo tu ruta al terminar la pelea."] or L["Armando tu ruta…"],
+			texto = not enCombate() and L["Mido los caminos desde donde estás."] or nil }
+	end
+	local r = pl.res
+	if not r.pasos then return { estado = "nada", titulo = r.porque } end
+	return { estado = "lista", titulo = r.titulo, texto = r.texto, peligro = r.riesgo and format(L["Ojo: %s"], r.riesgo.texto) or nil }
+end
+
+function H.Empezar()
+	local claves = marcadas()
+	if not claves then return false, L["Marca primero qué quieres hacer."] end
+	if enCombate() then
+		M.TrasPelea(L["Tu ruta"], "hacer", function()
+			local ok, por = H.Empezar()
+			if not ok then alFallar(por) end
+		end, "hago")
+		return false
+	end
+	local pl = pedirPlan(claves)
+	if not pl then
+		empezar = true
+		return true
+	end
+	if not pl.res.pasos then return false, pl.res.porque end
+	return instalar(pl.res)
+end
+
+-- Solo lo listo, con un clic.
+function H.Entregar()
+	if Cr.ListasAhora() == 0 then return false, L["Ninguna misión está lista para entregar."] end
+	if enCombate() then
+		M.TrasPelea(L["Entregar lo listo"], "hacer", function() M.EntregarListas() end, "hago")
+		return false
+	end
+	local function arma(seguras)
+		T.Lanzar("hacer:entregar", function(ceder) return armar({ entregar = true }, ceder, seguras) end, function(res)
+			if not (res and res.pasos) then return alFallar(res and res.porque or L["No pude armar tu ruta. Prueba otra vez."]) end
+			local function salir()
+				local ok, por = instalar(res)
+				if not ok then alFallar(por) end
+			end
+			-- Con peligro en el camino, primero lo dice (Peligro.lua); «Buscar otra» es la ruta sin esas.
+			local r = not seguras and res.riesgo
+			if r and type(AlfaRuta.AvisarRiesgo) == "function" then
+				local ok, aviso = pcall(AlfaRuta.AvisarRiesgo, r, { clave = "hacer:" .. tostring(r.zona), seguir = salir, otra = function() arma(true) end })
+				if ok and aviso then return end
+			end
+			salir()
+		end)
+	end
+	arma()
+	return true
+end
+
+---------------------------------------------------------------------------
+-- Para las páginas Misiones y Oficios y oro
+---------------------------------------------------------------------------
+
+function H.Oro()
+	pedirMirada()
+	local o = mirada and mirada.oro
+	if not o then return nil end
+	local cifra = M.Oro.Cifra(o.porHora)
+	local nombre = M.Oro.Nombre(o, 2)
+	return { titulo = nombre, minutos = max(1, floor(o.segundos / 60 + 0.5)), porHora = o.porHora,
+		texto = o.segundos < 60 and format(L["Aquí cerca, de tu nivel. Cálculo: %s."], cifra)
+			or format(L["A %s de aquí, de tu nivel. Cálculo: %s."], enMinutos(o.segundos), cifra),
+		ir = function() AlfaRuta.Llevame({ map = o.map, x = o.x, y = o.y, nombre = nombre }) end }
+end
+
+-- Lo primero que falta, como lo dice el juego («Pantera joven: 7/10»).
+local function loQueFalta(qid)
+	local Cp = CP()
+	local ok, objs = pcall(Cp.ObjetivosMision, qid)
+	for _, o in ipairs(ok and type(objs) == "table" and objs or {}) do
+		local t = N.Leer(o.text)
+		if not N.Si(o.finished) and type(t) == "string" and t ~= "" then return t end
+	end
+	return nil
+end
+
+function H.Misiones()
+	pedirMirada()
+	local Cp = CP()
+	local out = { listas = {}, faltan = {} }
+	for _, qid in ipairs(misDelDiario()) do
+		local lista = Cp.ListaParaEntregar(qid) and true or false
+		local m = mirada and mirada.de[qid]
+		if m and m.lista ~= lista then m = nil end
+		local l = lista and out.listas or out.faltan
+		l[#l + 1] = { qid = qid, titulo = M.TituloMision(qid), seg = m and m.seg or I.LEJOS,
+			minutos = m and m.seg and max(1, floor(m.seg / 60 + 0.5)) or nil,
+			texto = lista and (m and m.zona and format(L["Se entrega en %s"], m.zona) or L["Lista para entregar"])
+				or (not lista and (m and m.despues or loQueFalta(qid) or L["Por terminar"])) or nil,
+			ir = function() AlfaRuta.LlevameMision(qid) end }
+	end
+	for _, l in pairs(out) do
+		sort(l, function(a, b)
+			if a.seg ~= b.seg then return a.seg < b.seg end
+			return a.qid < b.qid
+		end)
+	end
+	return out
+end
+
+-- Tu registro cambió, o el juego ya dijo cómo se llaman los enemigos: quien lo pinta, repinta.
+local function luego() N.UnaSiNo("rutas.hacer", 1, emitir) end
+M.AlDiario("hacer", luego)
+do
+	local AD = rawget(_G, "AlfaDatos")
+	if type(AD) == "table" and type(AD.AlNombre) == "function" then
+		AD.AlNombre(function(tipo, id)
+			local o = tipo == "pnj" and mirada and mirada.oro
+			for _, x in ipairs(o and o.pnj or {}) do if x == id then luego() end end
+		end)
+	end
+end
+
+-- Para el banco.
+function H.Olvidar() mirada, plan, armando, empezar, intento = nil, nil, nil, false, -1e9 end
+function H.Mirada() return mirada end
+
+AlfaRuta.Hacer = H

@@ -174,6 +174,10 @@ Ln.PUNTOS = {
 	{ version = "1.5.8", icono = "ic-flecha", texto = "Ahora mi flecha encuentra el camino en un par de segundos y no lo suelta aunque te muevas; si te sales, te regreso hacia adelante.", peso = 7 },
 	{ version = "1.5.8", icono = "ic-mapa", modulo = "mundo", texto = "La línea del mapa ya dice lo mismo que mi flecha, y en las ciudades te llevo por las calles al piso correcto.", peso = 6 },
 	{ version = "1.5.8", icono = "ic-ruta", modulo = "rutas", texto = "Ya anoto tus vuelos de verdad y conozco los vuelos nuevos de Forever: tu viaje cuenta lo que de verdad caminas.", peso = 5 },
+	-- 1.5.9: menos es más.
+	{ version = "1.5.9", icono = "ic-hoy", modulo = "inicio", texto = "En Inicio me dices qué quieres hacer, una cosa o varias, y te armo una sola ruta desde donde estás.", peso = 7 },
+	{ version = "1.5.9", icono = "ic-lobo", texto = "Vuelvo a recibirte aullando cada vez que entras, y ahora te hablo menos: lo que no urge te espera.", peso = 6 },
+	{ version = "1.5.9", icono = "ic-alerta", modulo = "rutas", texto = "Si el lugar al que vas no es de tu nivel, te lo digo antes de que salgas corriendo.", peso = 5 },
 }
 for _, p in ipairs(Ln.PUNTOS) do p.version = p.version or "1.4.3" p.propio = true end
 

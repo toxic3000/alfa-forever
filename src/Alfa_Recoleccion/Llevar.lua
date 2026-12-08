@@ -180,6 +180,7 @@ end
 Ll.NivelesZona = nivelesDe -- (1.5.2: Desuello.lua)
 Ll.DatosListos = function() return datosListos() end
 
+Ll.ARRIBA = 2 -- (1.5.9, la regla de nivel de Alfa: AlfaDatos.ARRIBA)
 -- Cuánto vale una zona por tu nivel: muy por encima de ti casi nada; gris, un poco menos.
 function Ll.FactorNivel(zmin, zmax, nivel)
 	if not (zmin and nivel) then return 1 end
@@ -304,10 +305,13 @@ function Ll.Zonas(op)
 		local dens = (z.densidad and densMax > 0) and z.densidad / densMax or 0.5
 		-- 1.4.0: lo cerca que está el nodo más cercano de esa zona.
 		if pos and Ll.FactorFaccion(z.mapa, fac) > 0.1 then z.distancia = Ll.Distancia(todas, z.mapa, pos[1], pos[2], pos[3]) end
+		-- 1.5.9: de tu nivel (hasta 2 arriba de ti) va primero; más arriba, solo si no hay otra
+		z.alta = (z.min and z.min > nivel + Ll.ARRIBA) or false
 		z.puntaje = z.efectivo * Ll.FactorFaccion(z.mapa, fac) * Ll.FactorNivel(z.min, z.max, nivel) * (0.7 + 0.3 * dens)
 			* (z.mapa == actual and 1.15 or 1) * Ll.FactorCerca(z.distancia, pos ~= nil)
 	end
 	table.sort(lista, function(a, b)
+		if a.alta ~= b.alta then return b.alta end
 		if a.puntaje ~= b.puntaje then return a.puntaje > b.puntaje end
 		return a.mapa < b.mapa
 	end)

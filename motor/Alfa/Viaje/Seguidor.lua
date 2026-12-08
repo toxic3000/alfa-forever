@@ -9,10 +9,10 @@
 --     adelante gana solo si está HISTERESIS yd más cerca (las dos patas de una horquilla no se
 --     pelean) o si es el que sigue al que ya pasaste. Nunca hacia atrás: lo caminado no vuelve.
 --   * la MIRA: el punto más lejano del camino a MIRA_LEJOS yd de ti o menos y MIRA_ADELANTE yd
---     de tu proyección o menos, mientras el camino hasta ahí quede dentro de un PASILLO alrededor
---     de la recta hacia él (los zigzags no la mueven). En una esquina de verdad (más de ESQUINA
---     grados, medida sobre ESQUINA_TRAMO yd de cada lado) se queda en la esquina hasta que estás
---     a CORTE yd de ella.
+--     de tu proyección o menos, mientras el camino de tu proyección a él sea casi una recta (PASILLO;
+--     1.5.9: el camino ya viene alisado y cada esquina suya rodea algo, una casa o un barranco: cortarla
+--     es mandarte a la pared). En una esquina de verdad (más de ESQUINA grados, medida sobre
+--     ESQUINA_TRAMO yd de cada lado) se queda en la esquina hasta que estás a CORTE yd de ella.
 --   * fuera del camino (más de FUERA_MIRA yd): adelante de tu proyección, en diagonal (tanto como lo
 --     que te separa del camino, entre ADELANTE_FUERA y FUERA_TOPE yd). A un lado del camino la mira se
 --     aleja contigo (DIAGONAL): la flecha te devuelve a unos 45° hacia adelante, nunca de lado.
@@ -46,9 +46,12 @@ local VENTANA = 60          -- yd de camino adelante donde se busca tu proyecci�
 local HISTERESIS = 4        -- yd: un tramo más adelante (no el que sigue) gana solo si está así de más cerca
 local MIRA_LEJOS = 35       -- yd: la mira, a lo más así de lejos de ti
 local MIRA_ADELANTE = 45    -- yd: y a lo más así de adelante de tu proyección
-local PASILLO = 20          -- yd: el camino hasta la mira, así de cerca de la recta hacia ella
+local PASILLO = 2           -- yd: (1.5.9) el camino de tu proyección a la mira, así de derecho: la flecha no corta esquinas
+local PASILLO_ANCHO = 20    -- yd: y si vas a APARTE yd o más del camino, así de cerca de la recta de ti a la mira (hasta la
+local APARTE = 12           -- 1.5.8, siempre: cortaba la esquina de cada casa, cueva y barranco y apuntaba a la pared)
 local ESQUINA = 60          -- grados: una esquina de verdad
 local ESQUINA_TRAMO = 15    -- yd de cada lado para medir el giro (la escalera de celdas de 8,3 yd no cuenta)
+local LLEGA_MIRA = 3         -- yd: (1.5.9) así de cerca de la mira, ya llegaste a ella
 local CORTE = 10            -- yd: en una esquina, la mira la pasa cuando estás así de cerca
 local FUERA_MIRA = 35       -- yd: más lejos del camino, la mira va ADELANTE_FUERA yd adelante de tu proyección
 local ADELANTE_FUERA = 10
@@ -60,7 +63,9 @@ local VISTA_ADELANTE = 150  -- yd de camino adelante, a lo más
 local VISTA_PASO = 25       -- yd entre los puntos que se prueban (de lejos a cerca)
 local VISTA_SOSTEN = 12     -- yd que caminas sin volver a mirar
 local VISTA_CADA = 0.5      -- s entre una mirada y otra
+local VISTA_GANA = 10       -- yd: (1.5.9) la vista guía solo si llega así de más adelante que la mira deslizante
 local ALCANZAR_TOL = 6      -- yd: al alcanzarte, el tramo más adelantado así de cerca del más cercano
+local FALTA_MENOS = 0.95    -- y derecho, a lo menos esta parte de lo que es por el camino
 local FALTA_ATAJO = 150     -- yd de camino adelante que cuentan para «lo que falta» (de ti derecho a uno de sus puntos)
 Sg.PEDIR, Sg.VENTANA, Sg.FUERA_MIRA, Sg.MIRA_LEJOS = PEDIR, VENTANA, FUERA_MIRA, MIRA_LEJOS
 
@@ -134,6 +139,20 @@ local function esquinas(st)
 	return esq
 end
 
+-- Los tramos que te regresan (doblan más de 100° respecto al de antes): las dos patas de una horquilla.
+local COS_VUELTA = math.cos(100 * math.pi / 180)
+local function vueltas(st)
+	local vu = {}
+	local pts = st.pts
+	for j = 2, st.n - 1 do
+		local ax, ay = pts[2 * j - 1] - pts[2 * j - 3], pts[2 * j] - pts[2 * j - 2]
+		local bx, by = pts[2 * j + 1] - pts[2 * j - 1], pts[2 * j + 2] - pts[2 * j]
+		local l = sqrt((ax * ax + ay * ay) * (bx * bx + by * by))
+		if l <= 0 or (ax * bx + ay * by) / l < COS_VUELTA then vu[j] = true end
+	end
+	return vu
+end
+
 ---------------------------------------------------------------------------
 -- Un camino
 ---------------------------------------------------------------------------
@@ -146,6 +165,7 @@ function Sg.Nuevo(pts)
 	local st = { pts = pts, n = n, ac = ac, total = ac[n] or 0, k = 1, s = 0, sigue = n >= 2 and 2 or 1,
 		qx = pts[1], qy = pts[2], d = 0, mu = 0, vistaEn = -huge }
 	st.esq = esquinas(st)
+	st.vuelta = vueltas(st)
 	return st
 end
 
@@ -197,7 +217,8 @@ local function proyectar(st, x, y)
 		if ac[j] - s > VENTANA then break end
 		local tj, dj, xj, yj = sobreTramo(pts, j, x, y)
 		-- (el tramo que sigue al que ya pasaste gana con estar igual de cerca; uno más allá, con HISTERESIS)
-		local falta = (j == bj + 1 and bt >= 0.999) and 0 or HISTERESIS
+		-- (1.5.9: o si dobla sin regresarte: cortaste la esquina, ya vas por el que sigue)
+		local falta = (j == bj + 1 and (bt >= 0.999 or not st.vuelta[j])) and 0 or HISTERESIS
 		if dj + falta <= bd then
 			bj, bt, bd, bx, by = j, tj, dj, xj, yj
 			bu = ac[j] + tj * (ac[j + 1] - ac[j])
@@ -206,12 +227,15 @@ local function proyectar(st, x, y)
 	st.k, st.s, st.qx, st.qy, st.d = bj, bu, bx, by, bd
 end
 
--- ¿El camino de tu proyección a la mira (a u yardas, en (cx, cy)) cabe en el pasillo de la recta
--- de ti a ella? Los puntos del camino entre tu proyección y la mira.
+-- ¿El camino de tu proyección a la mira (a u yardas, en (cx, cy)) cabe en el pasillo? Los puntos del
+-- camino entre tu proyección y la mira: cerca de él, a PASILLO yd de la recta de tu proyección a ella
+-- (por donde va el camino: nada de cortar esquinas); aparte, a PASILLO_ANCHO yd de la recta de ti a ella.
 local function enPasillo(st, x, y, cx, cy, hastaV)
 	local pts = st.pts
+	local ax, ay, tope = st.qx, st.qy, PASILLO
+	if st.d >= APARTE then ax, ay, tope = x, y, PASILLO_ANCHO end
 	for w = st.k + 1, hastaV do
-		if aSegmento(pts[2 * w - 1], pts[2 * w], x, y, cx, cy) > PASILLO then return false end
+		if aSegmento(pts[2 * w - 1], pts[2 * w], ax, ay, cx, cy) > tope then return false end
 	end
 	return true
 end
@@ -284,7 +308,7 @@ function Sg.Paso(st, x, y, vista, ahora)
 	proyectar(st, x, y)
 	local d = st.d
 	local mx, my, mu
-	local conVista = false
+	local conVista, porMira = false, false
 	-- En campo abierto, cerca del camino pero no encima: lo más lejos adelante que se ve.
 	if vista and d >= VISTA_MIN and d <= VISTA_MAX and st.n >= 2 then
 		local vh = st.vista
@@ -297,6 +321,10 @@ function Sg.Paso(st, x, y, vista, ahora)
 			if cx then
 				vh = vh or {}
 				vh.x, vh.y, vh.u, vh.k, vh.x0, vh.y0 = cx, cy, cu, kk, x, y
+				-- (1.5.9: una vista corta, que no llega más adelante que la mira deslizante, no guía: sostenida
+				-- VISTA_SOSTEN yd se queda de lado o atrás. Sí vale para no pedir otro camino: lo ves.)
+				local _, _, mu0 = mirar(st, x, y)
+				vh.corta = d <= FUERA_MIRA and cu < mu0 + VISTA_GANA
 				st.vista = vh
 				conVista = true
 			else
@@ -306,11 +334,15 @@ function Sg.Paso(st, x, y, vista, ahora)
 			-- (entre una mirada y otra, la de antes)
 			conVista = true
 		end
-		if conVista then mx, my, mu = vh.x, vh.y, vh.u end
+		if conVista and vh.corta and d <= FUERA_MIRA then
+			porMira = true
+		elseif conVista then
+			mx, my, mu = vh.x, vh.y, vh.u
+		end
 	else
 		st.vista = nil
 	end
-	if conVista then
+	if conVista and not porMira then
 		st.sigue = min(st.n, (st.vista.k or st.k) + 1)
 	elseif d > FUERA_MIRA then
 		-- lejos del camino: adelante de tu proyección en diagonal (tanto como lo que te separa de él,
@@ -320,6 +352,14 @@ function Sg.Paso(st, x, y, vista, ahora)
 		st.sigue = min(st.n, st.k + 1)
 	else
 		mx, my, mu = mirar(st, x, y)
+		-- (1.5.9: la mira quedó encima de ti con camino por delante —un camino que va y vuelve: una escalera, un
+		-- zigzag—: ya llegaste a ella, tu proyección avanza hasta ahí. Antes la flecha se quedaba en ese punto.)
+		if mu > st.s + 1 and mu < st.total and dist(x, y, mx, my) < LLEGA_MIRA then
+			local _, _, k = puntoEn(st, mu, st.k)
+			st.k, st.s, st.qx, st.qy, st.d = k, mu, mx, my, dist(x, y, mx, my)
+			d = st.d
+			mx, my, mu = mirar(st, x, y)
+		end
 		st.sigue = min(st.n, st.k + 1)
 	end
 	st.mu = mu
@@ -331,7 +371,9 @@ function Sg.Paso(st, x, y, vista, ahora)
 	local yardas = d + (total - st.s)
 	for v = st.k + 1, st.n do
 		if ac[v] - st.s > FALTA_ATAJO then break end
-		local c = dist(x, y, pts[2 * v - 1], pts[2 * v]) + (total - ac[v])
+		-- (1.5.9: derecho, pero nunca mucho menos que por el camino: doblando una esquina o bajando una escalera
+		-- decía la mitad de lo que faltaba, la recta a través de la pared)
+		local c = max(dist(x, y, pts[2 * v - 1], pts[2 * v]), (ac[v] - st.s) * FALTA_MENOS) + (total - ac[v])
 		if c < yardas then yardas = c end
 	end
 	return mx, my, yardas, d, (d > PEDIR and not conVista)

@@ -5,7 +5,8 @@
 --   1. tu estilo de ahora, con "Mi configuración" (el asistente, en su resumen);
 --   2. los estilos para cambiar en un clic (y, salvo en Alfa y Clásico WoW,
 --      el acento);
---   3. el sonido: el aullido al abrir Alfa y un botón para escucharlo;
+--   3. «¿Cuánto ruido?» (1.5.9: lo único a la vista; el aullido, los anuncios y
+--      los tipos de aviso, cosa por cosa, con «Más»);
 --   4. (1.3.0) para leer mejor (letra grande, colores para daltonismo,
 --      «¿Qué es esto?»), la pantalla limpia y tus atajos (Teclas.lua);
 --   5. la configuración, lo nuevo de la versión y "Reportar".
@@ -50,15 +51,14 @@ local function bloqueEstilos(ui, padre)
 end
 
 local function grupos(ui, padre)
+	-- 1.5.9: a la vista queda solo «¿Cuánto ruido?»; lo demás, cosa por cosa, con «Más».
+	local ruido = K.GrupoAjustes(padre, { titulo = L["Avisos y sonido"] })
 	local sonido = K.GrupoAjustes(padre, { titulo = L["Sonido"] })
-	sonido:Fila({ titulo = L["Aullido al abrir Alfa"],
-		texto = L["Un aullido de lobo, del propio juego, la primera vez que abres Alfa en cada sesión."],
-		control = function(fila) return K.Interruptor(fila, { clave = ID .. ".aullido" }) end })
 	-- 1.4.9 (U6): cuánto ruido hace Alfa, de un clic y con «Deshacer» (Perfiles.lua).
 	local Pf = M.Perfiles
 	if Pf and Pf.RUIDO then
-		sonido:Fila({ titulo = L["¿Cuánto ruido?"],
-			texto = L["Tranquilo: sin anuncios grandes ni sonidos de más, y Lya solo habla cuando la llamas. Normal: como viene Alfa. Todo: los avisos también al entrar y Lya te acompaña platicando y aúlla con tus misiones. Lo puedes deshacer."],
+		ruido:Fila({ titulo = L["¿Cuánto ruido?"],
+			texto = L["Tranquilo, como viene Alfa: solo salta lo urgente, lo que pides y lo que es ahora o nunca; lo demás te espera en Inicio y en la campanita. Normal: también los avisos de cada día y el nombre de cada lugar. Todo: además los avisos al entrar, y Lya te acompaña platicando. Lo puedes deshacer."],
 			control = function(fila)
 				local s = K.Segmentos(fila, { estilo = "segmentos", opciones = Pf.OpcionesRuido(), valor = Pf.RuidoActual(),
 					alCambiar = function(v) N.FueraDeCombate("bienvenida.ruido", function() Pf.Ruido(v) end) end })
@@ -67,10 +67,36 @@ local function grupos(ui, padre)
 				return s
 			end })
 	end
+	-- Tras actualizar a la 1.5.9 (Alfa_Nucleo/Momentos.lua, migración 14): lo de antes, de un clic.
+	local filaAntes = ruido:Fila({ titulo = L["Alfa ahora habla menos"], hija = true,
+		texto = L["¿Lo quieres como lo tenías antes de actualizar?"],
+		control = function(fila) return K.Boton(fila, L["Déjalo como estaba"], function()
+			if N.DejarComoEstaba then N.DejarComoEstaba() end
+			M.alCambiar()
+		end, { tipo = "secundario" }) end })
+	local botonMas
+	ruido:Fila({ titulo = L["Cosa por cosa"],
+		texto = L["El aullido, el lobo que te recibe, los anuncios de las zonas y qué partes de Alfa te avisan."],
+		control = function(fila)
+			botonMas = K.Boton(fila, L["Más"], function()
+				M.masRuido = not M.masRuido
+				M.alCambiar()
+			end, { tipo = "secundario" })
+			return botonMas
+		end })
+	local refrescarRuido = ruido.Refrescar
+	function ruido:Refrescar()
+		K.Mostrar(filaAntes, N.RuidoAntes ~= nil and N.RuidoAntes() ~= nil)
+		botonMas:SetTexto(M.masRuido and L["Menos"] or L["Más"])
+		refrescarRuido(self)
+	end
+	sonido:Fila({ titulo = L["Aullido al abrir Alfa"],
+		texto = L["Un aullido de lobo, del propio juego, la primera vez que abres Alfa en cada sesión."],
+		control = function(fila) return K.Interruptor(fila, { clave = ID .. ".aullido" }) end })
 	sonido:Fila({ titulo = L["El lobo te recibe al entrar"],
 		texto = L["La intro del lobo y la luna te da la bienvenida al entrar al juego. Un clic o Esc la saltan."],
 		control = function(fila) return K.Interruptor(fila, { clave = ID .. ".introSiempre" }) end })
-	-- 1.4.9 (U11): una vez al día de fábrica.
+	-- 1.5.9: cada vez que entras, de fábrica.
 	sonido:Fila({ titulo = L["Cuándo te recibe"], hija = true, activa = function() return N.Get(ID, "introSiempre") ~= false end,
 		control = function(fila) return K.Desplegable(fila, { clave = ID .. ".introCada", ancho = 200, opciones = {
 			{ valor = "dia", texto = L["Una vez al día"] }, { valor = "siempre", texto = L["Cada vez que entras"] } } }) end })
@@ -227,7 +253,7 @@ local function grupos(ui, padre)
 	local bienvenida = K.GrupoAjustes(padre, { titulo = L["Configuración y ayuda"] })
 	-- 1.2.9: Alfa sencillo o completo (Alfa_Nucleo/Modo.lua).
 	-- 1.3.6: dice «Mundo», como la página.
-	bienvenida:Fila({ titulo = L["Cómo ves Alfa"], texto = L["Sencillo: solo Hoy, Ruta, Mundo, Bolsas, Talentos y Lya a la vista, y menos avisos. Completo: todo Alfa. Lo demás sigue funcionando."],
+	bienvenida:Fila({ titulo = L["Cómo ves Alfa"], texto = L["Sencillo: todo el menú, con menos ajustes y menos avisos. Completo: todo a la vista."],
 		control = function(fila) return K.Desplegable(fila, { opciones = M.OPCIONES_MODO(), clave = ID .. ".modo", ancho = 150 }) end })
 	-- 1.4.3 (23): «Solo lo básico» de un clic (Alfa_Nucleo/Seguro.lua), con Deshacer.
 	bienvenida:Fila({ titulo = L["Solo lo básico"], hija = true,
@@ -416,9 +442,18 @@ local function grupos(ui, padre)
 	if M.Usados then lista[1] = M.Usados.Grupo(padre) end
 	lista[#lista + 1] = bienvenida
 	lista.ayuda = bienvenida
-	lista[#lista + 1] = sonido
-	if N.GrupoAnuncios then lista[#lista + 1] = N.GrupoAnuncios(padre) end
-	if centro then lista[#lista + 1] = centro end
+	lista[#lista + 1] = ruido
+	-- 1.5.9: cosa por cosa, solo con «Más».
+	for _, g in ipairs({ sonido, N.GrupoAnuncios and N.GrupoAnuncios(padre) or false, centro or false }) do
+		if g then
+			lista[#lista + 1] = g
+			local refrescar = g.Refrescar
+			function g:Refrescar()
+				K.Mostrar(self, M.masRuido == true)
+				if M.masRuido then refrescar(self) end
+			end
+		end
+	end
 	for _, g in ipairs({ leer, limpia, atajos, perfiles, respaldos, errores }) do lista[#lista + 1] = g end
 	return lista
 end
@@ -474,7 +509,7 @@ local CONTROLES = {
 		search = "intro, once a day, every login, daily, una vez al día" },
 	-- 1.3.3: la entrada en silencio (Alfa_Nucleo/Entrada.lua).
 	{ kind = "dropdown", key = ID .. ".alEntrar", label = L["Al entrar al juego"],
-		help = L["Solo la animación: lo demás (tu sesión anterior, avisos, lo nuevo) te espera en Hoy y con Lya. Animación y avisos: como antes."],
+		help = L["Solo la animación: lo demás (tu sesión anterior, avisos, lo nuevo) te espera en Inicio y con Lya. Animación y avisos: como antes."],
 		choices = function()
 			return { { value = "silencio", label = L["Solo la animación"] }, { value = "avisos", label = L["Animación y avisos"] } }
 		end, search = "login, startup, silent, quiet, notifications, popups, entrada, silencio, avisos al entrar" },
@@ -493,7 +528,7 @@ local CONTROLES = {
 		onClick = function() M.AbrirReporte() end, search = "bug report, feedback, suggestion, discord, reportar, ayuda, help" },
 	-- 1.3.2: noReset: «Restablecer página» no lo toca (lo de fábrica, sencillo, es para quien empieza).
 	{ kind = "dropdown", key = ID .. ".modo", label = L["Cómo ves Alfa"], noReset = true,
-		help = L["Sencillo: solo Hoy, Ruta, Mundo, Bolsas, Talentos y Lya a la vista, y menos avisos. Completo: todo Alfa. Lo demás sigue funcionando."],
+		help = L["Sencillo: todo el menú, con menos ajustes y menos avisos. Completo: todo a la vista."],
 		choices = function()
 			local out = {}
 			for i, o in ipairs(M.OPCIONES_MODO()) do out[i] = { value = o.valor, label = o.texto } end
@@ -518,7 +553,7 @@ local CONTROLES = {
 		search = "holiday, seasonal, halloween, winter veil, christmas, love is in the air, midsummer, temporada, fiesta, navidad" },
 	-- 1.3.9 (Kit/Bando.lua)
 	{ kind = "toggle", key = "nucleo.bando", label = L["Temática de tu bando"],
-		help = L["Alfa se viste de tu bando: colores, emblema y adornos en las ventanas, los anuncios, Hoy y el marcador."],
+		help = L["Alfa se viste de tu bando: colores, emblema y adornos en las ventanas, los anuncios, Inicio y el marcador."],
 		search = "faction theme, horde, alliance, red, blue, emblem, bando, horda, alianza, facción" },
 	{ kind = "button", label = L["Modo Zen"], button = L["Probar"], icon = "info",
 		help = L["Una tecla esconde todo Alfa menos la flecha, para explorar o tomar capturas. Otra pulsación lo devuelve. También con /alfa zen."],
@@ -611,8 +646,8 @@ N.Modulo({
 	subtitulo = L["Tu estilo, el sonido, la ayuda y tus atajos."],
 	comando = "estilo",
 	ajustes = { aullido = true, idioma = "", introSiempre = true,
-		-- 1.4.9 (U11): "dia" (la primera entrada de cada día) | "siempre"
-		introCada = "dia",
+		-- "siempre" (1.5.9, de fábrica: cada vez que entras) | "dia" (la primera entrada de cada día)
+		introCada = "siempre",
 		-- 1.3.3: "silencio" (al entrar, solo la animación) | "avisos" (como antes)
 		alEntrar = "silencio",
 		-- 1.2.7: los avisos de viaje y de raros como un anuncio animado (Kit/Anuncio.lua)

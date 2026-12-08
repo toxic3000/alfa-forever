@@ -199,9 +199,9 @@ PASO("U7: Lya en tres niveles, «Lo importante» de fábrica, y la migración 9"
     REVISA(db.settings.lya == nil or db.settings.lya.frecuencia == nil, "en una cuenta nueva la migración 9 cambió el de fábrica")
   end)
   N.PonerAjuste("lya.frecuencia", antes)
-  -- «Tranquilo» deja a Lya «Cuando la llame».
+  -- 1.5.9: «Tranquilo» (como viene Alfa) deja a Lya en «Lo importante»; «Cuando la llame» también vale y no se toca.
   local Pf = MB.Perfiles
-  REVISA(Pf.RUIDO.tranquilo["lya.frecuencia"] == "llamada", "«Tranquilo» no deja a Lya hablar solo cuando la llamas")
+  REVISA(Pf.RUIDO.tranquilo["lya.frecuencia"] == Pf.FABRICA and N.AjusteDeFabrica("lya.frecuencia") == "importantes", "«Tranquilo» no deja a Lya en «Lo importante»")
 end)
 
 ---------------------------------------------------------------------------
@@ -293,14 +293,14 @@ PASO("U43: los lugares de «Buscar cerca» en Hoy los eliges tú", function()
   REVISA(P.RapidosElegidos and P.ElegirRapido and P.MenuRapidos, "faltan los lugares elegibles (Inicio.lua)")
   if not P.ElegirRapido then return end
   local antes = N.Get("inicio", "cercaRapidos")
-  REVISA(N.AjusteDeFabrica("inicio.cercaRapidos") == "flight,innkeeper,repair,bank,mailbox,class", "los de fábrica no son los de siempre")
+  REVISA(N.AjusteDeFabrica("inicio.cercaRapidos") == "vendor,repair,class,bank,innkeeper,mailbox", "los de fábrica no son los de la portada (1.5.9)")
   REVISA(P.ElegirRapido("auction") == true, "no puso la subasta")
   local l = P.RapidosElegidos()
   REVISA(l[#l] == "auction" and #l == 7, "la subasta no quedó al final")
-  REVISA(P.ElegirRapido("flight") == false, "no quitó el vuelo")
+  REVISA(P.ElegirRapido("vendor") == false, "no quitó el vendedor")
   l = P.RapidosElegidos()
-  REVISA(l[1] == "innkeeper" and #l == 6, "quitar el vuelo no lo quitó")
-  for _, t in ipairs({ "vendor", "food", "stable" }) do P.ElegirRapido(t) end
+  REVISA(l[1] == "repair" and #l == 6, "quitar el vendedor no lo quitó")
+  for _, t in ipairs({ "flight", "food", "stable" }) do P.ElegirRapido(t) end
   REVISA(P.ElegirRapido("arrows") == false and #P.RapidosElegidos() == 8, "pasó de 8 lugares")
   N.Set("inicio", "cercaRapidos", "bank")
   REVISA(P.ElegirRapido("bank") == true and P.RapidosElegidos()[1] == "bank", "dejó la fila vacía")
@@ -428,21 +428,11 @@ end)
 ---------------------------------------------------------------------------
 -- O69 O70
 ---------------------------------------------------------------------------
-PASO("O69/O70: la firma del paso no arma tablas y las alertas se arman solo si algo cambió", function()
+PASO("O70: las alertas se arman solo si algo cambió", function()
   local P = MI.Pagina
-  REVISA(P.FirmaPaso and P.OlvidarAlertas, "faltan P.FirmaPaso / P.OlvidarAlertas")
-  if not P.FirmaPaso then return end
-  local d = { titulo = "Ve a Rasganorte", texto = "120 yd", sobre = "Tu siguiente paso", insignias = { { "a" }, { "b" } } }
-  local f1 = P.FirmaPaso(d)
-  REVISA(P.FirmaPaso(d) == f1, "la misma tarjeta cambió de firma")
-  d.texto = "90 yd"
-  REVISA(P.FirmaPaso(d) ~= f1, "un cambio de la distancia no cambió la firma")
-  -- Sin tablas nuevas: muchas firmas no hacen basura de tablas.
-  collectgarbage("collect")
-  local antes = collectgarbage("count")
-  for _ = 1, 2000 do P.FirmaPaso(d) end
-  local crece = collectgarbage("count") - antes
-  REVISA(crece < 30, "2000 firmas iguales dejaron " .. string.format("%.1f", crece) .. " KB de basura")
+  -- (1.5.9: la firma del paso (O69) se fue con la tarjeta grande de Hoy; la portada compara una sola firma, Po.Revisar)
+  REVISA(P.OlvidarAlertas, "falta P.OlvidarAlertas")
+  if not P.OlvidarAlertas then return end
   -- Las alertas: sin cambios, la misma lista; con un cambio, otra.
   P.OlvidarAlertas()
   local a1 = AlfaInicio.Alertas()

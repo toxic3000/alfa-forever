@@ -24,7 +24,7 @@
 -- Avisa BAG_SPACE cuando cambia lo que muestra.
 --
 --   EB.Libres() -> libres, total      EB.MasBarato() -> { bolsa, ranura, id, cuantos, valor, enlace } | nil
---   EB.Tocar() -> "listo" | "cursor" | "nada" | "ocupado" | "apagado"
+--   EB.Tocar() -> "listo" | "cursor" | "nada" | "ocupado" | "combate" | "apagado"
 --   EB.HacerLugar(id) -> "cursor" | "nada" | "ocupado" | "combate"   (1.5.7: el botón del aviso
 --                        de Bolsas, «Hacer lugar»: los dos toques de una vez sobre ese objeto)
 
@@ -203,14 +203,14 @@ local function globo(_, T)
 	local j = barato
 	if type(dice) == "string" and dice ~= "" and j and j.deBolsas then
 		T:AddLine(dice, 1, 1, 1, true)
-		T:AddLine(L["Dos clics para tirarlo."], 0.6, 0.6, 0.6)
+		T:AddLine(L["Dos clics lo ponen en tu cursor: suéltalo fuera de las bolsas y confirma."], 0.6, 0.6, 0.6)
 		return
 	end
 	T:AddLine(format(L["Casillas libres: %d de %d"], libres, total), 1, 1, 1)
 	if j then
 		local v = j.valor < huge and (N.Dinero and N.Dinero(j.valor, true) or tostring(j.valor)) or "?"
 		T:AddLine(format(L["Lo que menos vale: %s (%s)"], texto(j), v), 1, 1, 1)
-		T:AddLine(L["Dos clics para tirarlo."], 0.6, 0.6, 0.6)
+		T:AddLine(L["Dos clics lo ponen en tu cursor: suéltalo fuera de las bolsas y confirma."], 0.6, 0.6, 0.6)
 	end
 end
 
@@ -223,7 +223,7 @@ local function pintarBoton()
 	end
 	boton.Icono:SetDesaturated(not estaListo())
 	boton.Cuenta:SetText(tostring(libres))
-	boton.Etiqueta:SetText(estaListo() and L["Toca otra vez para tirarlo"] or "")
+	boton.Etiqueta:SetText(estaListo() and L["Toca otra vez para tomarlo"] or "")
 end
 
 local function mostrar()
@@ -287,13 +287,23 @@ end
 
 -- Lo pone en tu cursor (PickupContainerItem no tiene restricciones); tirarlo es
 -- del juego: al soltarlo fuera de las bolsas sale su cuadro de confirmar.
+-- 1.5.9: siempre contesta: en tu cursor, o por qué no. -> "cursor" | "ocupado" | "combate"
 local function levantar(j)
 	local C = cont()
-	if not (C and C.PickupContainerItem) then return false end
-	if GetCursorInfo and GetCursorInfo() then return false end
-	if enCombate() then return false end
-	C.PickupContainerItem(j.bolsa, j.ranura)
-	return (CursorHasItem and CursorHasItem()) or (GetCursorInfo and GetCursorInfo() == "item") or false
+	if enCombate() then
+		N.Imprimir(L["En combate no: hazlo al terminar la pelea."])
+		return "combate"
+	end
+	local libre = not (GetCursorInfo and GetCursorInfo())
+	if libre and C and C.PickupContainerItem then
+		C.PickupContainerItem(j.bolsa, j.ranura)
+		if (CursorHasItem and CursorHasItem()) or (GetCursorInfo and GetCursorInfo() == "item") then
+			N.Imprimir(format(L["%s está en tu cursor: suéltalo fuera de las bolsas y el juego te pide confirmar para tirarlo."], texto(j)))
+			return "cursor"
+		end
+	end
+	N.Imprimir(L["Suelta lo que llevas en el cursor y toca otra vez."])
+	return "ocupado"
 end
 
 -- 1.5.7 (P1): «Hacer lugar» del aviso de Bolsas: el aviso ya nombra el objeto
@@ -309,11 +319,11 @@ function EB.HacerLugar(id)
 	libres, total = l or libres, t or total
 	local j = C and (tonumber(id) and deBolsas(C, tonumber(id)) or EB.Buscar()) or nil
 	if not j then return "nada" end
-	if not levantar(j) then return "ocupado" end
-	N.Imprimir(format(L["%s está en tu cursor: suéltalo fuera de las bolsas y el juego te pide confirmar para tirarlo."], texto(j)))
+	local r = levantar(j)
+	if r ~= "cursor" then return r end
 	listo = nil
 	EB.Pronto()
-	return "cursor"
+	return r
 end
 
 function EB.Tocar()
@@ -327,14 +337,9 @@ function EB.Tocar()
 	local ahora = GetTime and GetTime() or 0
 	if estaListo() and ahora - listo.en <= LISTO then
 		listo = nil
-		local C = cont()
-		local ok, info = false, nil
-		if C and C.GetContainerItemInfo then ok, info = pcall(C.GetContainerItemInfo, j.bolsa, j.ranura) end
-		local r = "ocupado"
-		if ok and type(info) == "table" and num(info.itemID) == j.id and sirve(info, j.bolsa, j.ranura) and levantar(j) then
-			N.Imprimir(format(L["%s está en tu cursor: suéltalo fuera de las bolsas y el juego te pide confirmar para tirarlo."], texto(j)))
-			r = "cursor"
-		end
+		-- (j es de ahora: EB.Repasar acaba de mirar que siga ahí y que se pueda tirar. 1.5.9:
+		-- antes se volvía a mirar con otra regla y, si no era gris, el segundo clic no hacía nada.)
+		local r = levantar(j)
 		EB.Repasar()
 		return r
 	end

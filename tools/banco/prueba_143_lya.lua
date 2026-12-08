@@ -329,7 +329,7 @@ PASO("Hoy: «Para ti ahora» se ve y nada se corta", function()
   local ul = UnitLevel
   UnitLevel = function() return 38 end
   In.ParaTi.Olvidar()
-  N.Abrir("inicio")
+  N.Abrir("dia") -- (1.5.9: lo de Hoy vive en «Cómo voy»)
   TIEMPO(1)
   local P = In.Pagina
   REVISA(P.paraTi and P.paraTi:IsShown(), "«Para ti ahora» no se ve en Hoy")

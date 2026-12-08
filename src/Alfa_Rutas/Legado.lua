@@ -283,7 +283,7 @@ N.Escuchar("ALFA_DATOS_LISTOS", function() Le.Olvidar() end)
 if N.Confirmar then
 	N.Confirmar("rutas", {
 		{ id = "legadoCamino", area = L["Reto del Legado"], titulo = L["Los retos del Legado en tu camino"],
-			texto = L["1. Con un personaje de nivel 15 o más, abre Hoy.\n2. Mira «Para ti ahora».\nFunciona si: sale «Reto del Legado» con lo que te falta (por ejemplo, los jefes de las mazmorras de tu nivel) y «Guíame» pone la flecha en el más cercano. Si no sale nada, escribe /dump GetAchievementCriteriaInfo(id, 1) con el id de un reto y cuéntanos qué tipo dice."],
+			texto = L["1. Con un personaje de nivel 15 o más, abre «Cómo voy».\n2. Mira «Para ti ahora».\nFunciona si: sale «Reto del Legado» con lo que te falta (por ejemplo, los jefes de las mazmorras de tu nivel) y «Guíame» pone la flecha en el más cercano. Si no sale nada, escribe /dump GetAchievementCriteriaInfo(id, 1) con el id de un reto y cuéntanos qué tipo dice."],
 			abrir = function() if N.Abrir then N.Abrir("inicio") end end },
 	})
 end

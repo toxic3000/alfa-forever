@@ -44,7 +44,6 @@
  "%d misión de tu clase": "직업 퀘스트 %d개",
  "%d lugar": "장소 %d곳",
  "%d tramos": "구간 %d개",
- "%d misión para tomar cerca de ti. Después, ciérrala con «Cerrar mis misiones».": "근처에서 받을 퀘스트 %d개. 그다음 \"내 퀘스트 마무리\"로 끝내세요.",
  "Con %s · Ver todas": "%s 포함 · 모두 보기",
  "Tu ruta se abre en dos: elige por dónde sigues.": "경로가 두 갈래로 나뉩니다. 갈 길을 고르세요.",
  "Recuperaste lo omitido": "건너뛴 것을 되돌렸습니다",
@@ -100,7 +99,6 @@
  "Al pasar el ratón: cuánto te falta para el rango que sigue y unas cuántas misiones son eso.": "마우스를 올리면: 다음 평판 등급까지 남은 양과 대략 몇 개의 퀘스트인지.",
  "Lo de Alfa en la barra de reputación": "평판 바에 Alfa 정보",
  "Lo de Alfa en la barra de experiencia": "경험치 바에 Alfa 정보",
- "Tu tiempo jugado en Hoy": "오늘 페이지에 플레이 시간",
  "En el seguimiento: «+1,250 XP» junto a cada misión por entregar, y si con ella subes de nivel.": "추적기에서: 보고할 퀘스트마다 \"+1,250 경험치\"와 그걸로 레벨이 오르는지.",
  "La experiencia de cada entrega": "보고마다 받는 경험치"
 }

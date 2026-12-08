@@ -49,6 +49,9 @@ if AlfaBienvenida then AlfaBienvenida.Pendiente = function() return false end en
 
 local A = Alfa
 local K = N.Kit
+-- (1.5.9: de fábrica Alfa viene en «Tranquilo»; aquí se prueba con todos los anuncios)
+N.PonerAjuste("anuncios.zonaSoloNueva", false)
+N.PonerAjuste("anuncios.subzona", true)
 local Z = N.Zonas
 local ns = NS_OF("Alfa")
 local Nav = ns.Nav

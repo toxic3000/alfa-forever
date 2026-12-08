@@ -12,7 +12,6 @@
  "Los grifos (o dragones) a los lados de la barra principal. «Del color del estilo» necesita el estilo de las barras; «Ocultos» funciona siempre.": "主快捷列兩側的獅鷲（或雙足飛龍）。「風格顏色」需要開啟快捷列風格；「隱藏」始終有效。",
  "Misiones automáticas": "自動任務",
  "Quienes usan Alfa y comparten te ven en su mapa y pueden seguirte, y tú a ellos. Se envía tu zona, tu posición, tu nivel y tu clase cada 10 segundos mientras te mueves (cada 4 minutos si estás quieto), nunca dentro de mazmorras. Va por un canal oculto de Alfa: no sale en el chat, pero alguien que entre a ese canal con otro addon podría leerlo.": "使用 Alfa 並分享位置的人能在地圖上看到你並跟隨你，你也能跟隨他們。移動時每 10 秒（靜止時每 4 分鐘）傳送你的區域、位置、等級和職業，在地城中從不傳送。它透過 Alfa 的隱藏頻道傳送：不會顯示在聊天中，但用其他插件加入該頻道的人可以讀取。",
- "Tienes activado «Rechazar invitaciones a hermandad» en Ajustes > Comodidades > Social: apágalo para que te llegue la invitación.": "你在「設定 > 便利功能 > 社交」中開啟了「拒絕公會邀請」：請將它關閉，才能收到邀請。",
  "Tu personaje aparece en el mapa de quienes también se dejan ver. Solo su lugar en el juego y nunca dentro de mazmorras; va por un canal oculto que alguien con otro addon podría leer.": "你的角色會出現在同樣公開位置的人的地圖上。只有在遊戲中的位置，在地城中不會顯示；它透過一個隱藏頻道傳送，使用其他插件的人可能讀取。",
  "¡De vuelta en la manada, %s!": "歡迎回到狼群，%s！",
  "Alfa estable: en orden y en manada": "穩定版 Alfa：井然有序，結伴同行",

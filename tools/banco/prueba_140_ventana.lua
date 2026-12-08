@@ -218,7 +218,8 @@ step("82: la portada de Hoy", function()
   end
   local f = abrir("inicio")
   local s = P and P.saludo
-  check(s and s:IsShown() and P.tablero.bloques[1].b == s, "la portada no va arriba de todo en Hoy")
+  check(s and s:IsShown() and NS_OF("Alfa_Inicio").Portada.tablero.Extra.bloques[1].b == s, -- (1.5.9: Portada.lua)
+    "la portada no va arriba de todo en Hoy")
   check(s and (s.Titulo:GetText() or ""):find("Lobato", 1, true), "la portada no te saluda por tu nombre")
   check(s and (s.Linea:GetText() or "") ~= "", "la portada no dice tu personaje")
   check(s and s.alfaN == 3, "la portada no trae sus tres cifras: " .. tostring(s and s.alfaN))

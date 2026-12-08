@@ -300,7 +300,7 @@ step("Mientras entras: el aviso de Hoy se guarda para «Mientras entrabas», con
   I.Aviso.Ocultar(true)
   entrando = false
   -- La fila en Hoy: cada cosa con su acción y su «Listo».
-  AlfaNucleo.Abrir("inicio")
+  AlfaNucleo.Abrir("dia") --[[ 1.5.9: lo de Hoy vive en «Cómo voy» ]]
   RUN_TIMERS(3)
   local P = I.Pagina
   check(P.alEntrar and P.alEntrar:IsShown(), "con algo guardado, la fila «Mientras entrabas» no sale en Hoy")
@@ -377,7 +377,7 @@ step("El plan de una hora que vence deja su nota en Hoy", function()
   check(v and v.hechos == 1 and v.pasos == 3, "el plan vencido no dejó cuántos pasos llevabas")
   check(TM.TextoVencido() == "Tu plan de 1 h quedó sin terminar: llevabas 1 de 3 pasos.", "la nota no dice lo que llevabas: " .. tostring(TM.TextoVencido()))
   A.Set("inicio.horaPlan", true)
-  AlfaNucleo.Abrir("inicio")
+  AlfaNucleo.Abrir("dia") --[[ 1.5.9: lo de Hoy vive en «Cómo voy» ]]
   RUN_TIMERS(3)
   local P = I.Pagina
   check(P.hora and P.hora.Vencido and P.hora.Vencido:IsShown(), "la nota del plan vencido no sale en Hoy")

@@ -14,7 +14,6 @@
  "Cronómetro de vuelo": "飞行计时器",
  "Cuesta %s con tu instructor de equitación.": "在骑术训练师处需要 %s。",
  "Dentro de una mazmorra o banda, la lista de misiones que sigues se queda con las de ahí. Al salir vuelve la de antes.": "在地下城或团队副本中，追踪列表只保留该副本的任务。离开后恢复原来的列表。",
- "Dos clics para tirarlo.": "点两下即可摧毁。",
  "El objeto que pide el paso brilla en las bolsas de Alfa.": "步骤需要的物品会在 Alfa 背包中发光。",
  "En una mazmorra, solo sus misiones": "在地下城中只追踪它的任务",
  "En vuelo": "飞行中",
@@ -38,12 +37,13 @@
  "Si llevas un objeto que empieza una misión que puedes tomar, sale en el botón del objeto, brillando, mientras el paso no pida otro.": "如果你带着能开始可接任务的物品，它会在物品按钮上发光显示，只要当前步骤不需要别的物品。",
  "Te dice si un botón de tus barras tiene un rango viejo y lo cambia por el nuevo con un clic.": "当动作条上的按钮是旧等级时提醒你，点一下即可换成新等级。",
  "Tiré %s.": "已摧毁 %s。",
- "Toca otra vez para tirarlo": "再按一次即可摧毁",
  "Todavía no te alcanza el oro.": "你的金币还不够。",
  "Tu instructor de equitación": "你的骑术训练师",
  "Tu primera montura viene de una misión de tu clase. Pregúntale a tu instructor de clase.": "你的第一匹坐骑来自职业任务。去问问你的职业训练师。",
  "Un borde rojo, un sonido y el parpadeo del juego cuando te quedan 10 y 4 segundos de aire.": "呼吸剩 10 秒和 4 秒时，屏幕边缘变红、播放声音并闪烁任务栏。",
  "Ya puedes aprender a montar": "现在可以学习骑术了",
  "Ya puedes aprender equitación de oficial": "现在可以学习中级骑术了",
- "aterrizando": "即将降落"
+ "aterrizando": "即将降落",
+ "Dos clics lo ponen en tu cursor: suéltalo fuera de las bolsas y confirma.": "点两下会放到你的鼠标上：在背包外松开并确认。",
+ "Toca otra vez para tomarlo": "再按一次即可拿起"
 }

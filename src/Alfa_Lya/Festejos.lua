@@ -170,7 +170,11 @@ function Fe.AlTerminarGuia(id)
 	if type(id) ~= "string" or id == "" or guiasFestejadas[id] then return false end
 	if id:sub(1, 10) == "mis-rutas/" then return false end
 	local R = rawget(_G, "AlfaRuta")
-	if type(R) == "table" and type(R.GuiaTerminada) == "function" then
+	-- (1.5.9: por su id; para entonces ya puedes ir en la que sigue)
+	local completa
+	if type(R) == "table" and type(R.GuiaCompleta) == "function" then completa = R.GuiaCompleta(id) end
+	if completa == false then return false end
+	if completa == nil and type(R) == "table" and type(R.GuiaTerminada) == "function" then
 		local ok, si = pcall(R.GuiaTerminada)
 		if not (ok and si) then return false end
 	end

@@ -89,7 +89,7 @@ function Pe.Revisar()
 	acciones[#acciones + 1] = { texto = L["Cerrarlas"], alClic = function() M.Cerrar.Ahora("zona") end }
 	M.Aviso(format(L["Tienes %s aquí"], M.Plural(#lista, L["%d misión sin terminar"], L["%d misiones sin terminar"])),
 		concat(nombres, ", ") .. (#lista > 3 and "…" or ""),
-		{ icono = "ic-misiones", acciones = acciones, prioridad = 3, caduca = 180 })
+		{ icono = "ic-misiones", acciones = acciones, prioridad = 3, caduca = 180, menor = true })
 	return true
 end
 

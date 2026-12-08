@@ -9,8 +9,7 @@
 --   4. los precios de la subasta (al día o no, y escanear);
 --   5. tus recetas que dejan ganancia;
 --   6. cómo decide Alfa y los ajustes.
--- 1.2.9: tu lista de compras (Lista.lua) va tras los precios, y Oficios
--- (de 1 a 300, la ventana de VentanaOficios.lua) tras tus recetas.
+-- 1.2.9: tu lista de compras (Lista.lua) va tras los precios. Tus oficios tienen su página (PaginaOficios.lua, 1.5.9).
 -- Todo es información: Alfa nunca vende, compra ni publica nada por ti.
 --
 -- Bolsas: C_Container.GetContainerNumSlots / GetContainerItemInfo
@@ -768,68 +767,6 @@ local function bloqueSemana(padre)
 end
 
 ---------------------------------------------------------------------------
--- 1.2.9: Oficios de 1 a 300
----------------------------------------------------------------------------
-
-local function bloqueOficios(padre)
-	local b = K.Pila(padre, { espacio = ESP.m })
-	b.Seccion = b:Agregar(K.Seccion(b, L["Oficios: de 1 a 300"]))
-	-- 1.5.7 (oficios, C9): ¿Qué oficio elijo? (Elegir.lua), con nivel 5 y menos de dos oficios.
-	b.Elegir = b:Agregar(K.Tarjeta(b, { variante = "accion" }), { espacio = ESP.s })
-	b.Rejilla = b:Agregar(K.Rejilla(b, { min = 240, gap = ESP.s, variante = "compacta" }))
-	function b:Llenar()
-		local Of = M.Oficios
-		local el = M.Elegir and M.Elegir.Tarjeta() or nil
-		if el then
-			el.descartar = { clave = M.Elegir.OCULTO, alDescartar = function() if pagina then N.RehacerPagina(pagina) end end }
-			self.Elegir:Set(el)
-		end
-		K.Mostrar(self.Elegir, el ~= nil)
-		local conocidos, otros = {}, {}
-		for _, o in ipairs(Of.Lista()) do
-			if o.conocido then conocidos[#conocidos + 1] = o else otros[#otros + 1] = o end
-		end
-		for _, o in ipairs(otros) do conocidos[#conocidos + 1] = o end
-		local tarjetas = {}
-		for _, o in ipairs(conocidos) do
-			local linea = o.linea
-			local texto
-			if o.conocido then
-				-- 1.5.6 (L4): con la guía de Rutas, lo que dice ella (nunca los tramos viejos).
-				local guia = M.GuiaRutas(linea)
-				local AR = rawget(_G, "AlfaRuta")
-				local viva = guia and type(AR.RecetaOficioViva) == "function" and AR.RecetaOficioViva(linea) or nil
-				local p = not guia and Of.PasoActual(linea, o.rank) or nil
-				if o.rank >= 300 then texto = L["¡Al máximo!"]
-				elseif viva and viva.titulo then texto = format(L["Ahora: %s"], viva.titulo)
-				elseif p and p.o then texto = format(L["Ahora: %s"], nombreObjeto(p.o))
-				elseif p and p.da then texto = format(L["Ahora: %s"], nombreObjeto(p.da[1]))
-				else texto = L["Sigue con los pasos de la guía"] end
-				-- 1.5.7 (oficios, C4): la especialización que ya puedes elegir manda sobre el paso de ahora.
-				local esp = AR and type(AR.Especialidad) == "function" and select(2, pcall(AR.Especialidad, linea)) or nil
-				if type(esp) == "table" and esp.puede and not esp.elegida and type(AR.NombresEspecialidad) == "function" then
-					texto = format(L["Es hora de elegir: %s"], AR.NombresEspecialidad(esp))
-				end
-			else
-				texto = o.guia.secundario and L["Secundario: no cuenta en tus dos"] or L["Aún no lo aprendes"]
-			end
-			local icono = iconoObjeto(o.guia.icono)
-			tarjetas[#tarjetas + 1] = {
-				icono = icono or "ic-oficios", tenir = icono and false or nil,
-				titulo = L[o.guia.nombre], texto = texto,
-				valor = o.conocido and format(L["%d/%d"], o.rank, o.max) or nil,
-				alClic = function() M.AbrirOficio(linea) end, ayuda = L["Clic: abrir su guía de 1 a 300."],
-			}
-		end
-		-- 1.5.6 (L4): los oficios abren su guía (la de Rutas); aquí, lo que solo tiene Comercio.
-		self.Seccion:Set(L["Oficios: de 1 a 300"], { enlace = { texto = L["Fabricar y ganar"], alClic = function() M.VentanaOficios.Abrir() end } })
-		self.Rejilla:Llenar(tarjetas)
-		K.Mostrar(self, M.Ajuste("oficios") ~= false)
-	end
-	return b
-end
-
----------------------------------------------------------------------------
 -- 6. Cómo decide Alfa y los ajustes
 ---------------------------------------------------------------------------
 
@@ -1070,8 +1007,6 @@ local function grupos(padre)
 	-- 1.3.8: lo de tus otros personajes (ListaCuenta.lua).
 	compras:Fila({ titulo = L["Contar lo de tus otros personajes"], control = function(f) return K.Interruptor(f, { clave = ruta("listaCuenta") }) end,
 		texto = L["Lo que ya tienen en sus bolsas y su banco no sale como «falta», y cada material dice quién lo tiene."] })
-	compras:Fila({ titulo = L["Oficios de 1 a 300 en esta página"], control = function(f) return K.Interruptor(f, { clave = ruta("oficios") }) end,
-		texto = L["Tus oficios con su paso de ahora y la guía de cada uno. La guía también se abre con /alfa comercio oficios."] })
 	compras:Fila({ titulo = L["Avisar cuando una receta pasa a verde"], control = function(f) return K.Interruptor(f, { clave = ruta("avisoVerde") }) end,
 		texto = L["Mientras subes un oficio, un aviso cuando la receta que haces ya solo da puntos a veces, y cuál sigue."] })
 	compras:Fila({ titulo = L["Tu semana en la subasta"], control = function(f) return K.Interruptor(f, { clave = ruta("semana") }) end,
@@ -1131,7 +1066,6 @@ local function construir(view)
 	ui.reponer = t:AgregarBloque(bloqueReponer(t.Extra)) -- 1.4.2
 	ui.buscadas = t:AgregarBloque(bloqueRecetasBuscadas(t.Extra)) -- 1.4.3
 	ui.recetas = t:AgregarBloque(bloqueRecetas(t.Extra))
-	ui.oficios = t:AgregarBloque(bloqueOficios(t.Extra))
 	ui.subastas = t:AgregarBloque(bloqueSubastas(t.Extra)) -- 1.4.2
 	ui.semana = t:AgregarBloque(bloqueSemana(t.Extra))
 	ui.como = t:AgregarBloque(bloqueComo(t.Extra))
@@ -1147,7 +1081,6 @@ local function construir(view)
 		ui.reponer:Llenar()
 		ui.buscadas:Llenar()
 		ui.recetas:Llenar()
-		ui.oficios:Llenar()
 		ui.subastas:Llenar()
 		ui.semana:Llenar()
 		ui.como:Llenar()
@@ -1245,9 +1178,6 @@ local CONTROLES = {
 	{ kind = "toggle", key = ruta("fabricar"), label = L["Qué fabricar con lo que tienes"],
 		help = L["En tus recetas que dejan ganancia, primero las que ya puedes hacer con lo que llevas, y cuánto ganarías haciéndolas todas."],
 		search = "crafting profit, what to craft, profession gold" },
-	{ kind = "toggle", key = ruta("oficios"), label = L["Oficios de 1 a 300 en esta página"],
-		help = L["Tus oficios con su paso de ahora y la guía de cada uno. La guía también se abre con /alfa comercio oficios."],
-		search = "professions, leveling guide, 1-300, crafting" },
 	{ kind = "slider", key = ruta("comision"), label = L["Comisión de la subasta"], min = 0, max = 15, step = 1,
 		format = function(v) return ("%d %%"):format(floor((v or 0) + 0.5)) end,
 		help = L["Lo que se queda la subasta de cada venta. Suele ser 5 % en la de tu facción y 15 % en la neutral. Es un estimado."],
@@ -1272,7 +1202,7 @@ N.Modulo({
 	ajustes = {
 		tooltip = true, boton = true, busquedas = true, buzon = true, buzonVence = true,
 		comision = 5, desencantar = "auto", diasViejo = 3,
-		vender = true, precioBajo = 30, listaAviso = true, oficios = true,
+		vender = true, precioBajo = 30, listaAviso = true,
 		fabricar = true, -- 1.3.0: Fabricar.lua
 		gangas = true, -- 1.3.7: Gangas.lua
 		buzonAlt = true, -- 1.3.7: Envios.lua
@@ -1379,14 +1309,14 @@ N.AlConectar(function()
 	for _, p in ipairs({
 		{ id = "comercio.lista", icono = "ic-lista", pregunta = L["¿Qué me falta para una receta?"],
 			respuesta = L["En Comercio, en «Tu lista de compras», agrega una receta o un oficio: te digo cuánto tienes, cuánto te falta y de dónde sale. Se va llenando sola mientras juntas."] },
-		{ id = "comercio.oficios", icono = "ic-oficios", pregunta = L["¿Cómo subo mi oficio de 1 a 300?"],
-			respuesta = L["En Comercio, en «Oficios», cada uno tiene su guía de 1 a 300: qué hacer en cada tramo, lo que te falta y dónde aprender el siguiente rango."] },
+		{ id = "comercio.oficios", icono = "ic-oficios", pregunta = L["¿Cómo subo mi oficio de 1 a 300?"], modulo = "oficios",
+			respuesta = L["En Oficios y oro, en «Mis oficios», cada uno tiene su botón «Subir»: abre su guía de 1 a 300, con qué hacer en cada tramo, lo que te falta y dónde aprender el siguiente rango."] },
 		{ id = "comercio.fabricar", icono = "ic-oficios", pregunta = L["¿Qué fabrico para ganar oro?"],
 			respuesta = L["En Comercio, «Tus recetas que dejan ganancia» te dice cuánto deja cada receta con los precios de tu reino, y primero las que ya puedes hacer con lo que llevas."] },
 		{ id = "comercio.vender", icono = "ic-oro", pregunta = L["¿A cuánto vendo en la subasta?"],
 			respuesta = L["Pon tu objeto en la pestaña de vender: a un lado te digo su precio sugerido, cómo le fue estos días y te aviso si lo das muy barato. El precio lo pones tú."] },
 	}) do
-		p.modulo = M.ID
+		p.modulo = p.modulo or M.ID
 		pcall(Lya.Ensenar, p)
 	end
 end)

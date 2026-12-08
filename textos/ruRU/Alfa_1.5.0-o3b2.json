@@ -14,7 +14,6 @@
  "Cronómetro de vuelo": "Таймер полёта",
  "Cuesta %s con tu instructor de equitación.": "Стоит %s у учителя верховой езды.",
  "Dentro de una mazmorra o banda, la lista de misiones que sigues se queda con las de ahí. Al salir vuelve la de antes.": "В подземелье или рейде отслеживаются только его задания. При выходе возвращается прежний список.",
- "Dos clics para tirarlo.": "Два щелчка, чтобы выбросить.",
  "El objeto que pide el paso brilla en las bolsas de Alfa.": "Предмет, нужный шагу, светится в сумках Alfa.",
  "En una mazmorra, solo sus misiones": "В подземелье — только его задания",
  "En vuelo": "В полёте",
@@ -38,12 +37,13 @@
  "Si llevas un objeto que empieza una misión que puedes tomar, sale en el botón del objeto, brillando, mientras el paso no pida otro.": "Если у вас есть предмет, начинающий доступное задание, он появится на кнопке предмета и будет светиться, пока шаг не попросит другой.",
  "Te dice si un botón de tus barras tiene un rango viejo y lo cambia por el nuevo con un clic.": "Сообщает, если на панели старый ранг, и меняет его на новый одним щелчком.",
  "Tiré %s.": "Выброшено: %s.",
- "Toca otra vez para tirarlo": "Нажмите ещё раз, чтобы выбросить",
  "Todavía no te alcanza el oro.": "Пока не хватает золота.",
  "Tu instructor de equitación": "Ваш учитель верховой езды",
  "Tu primera montura viene de una misión de tu clase. Pregúntale a tu instructor de clase.": "Первое ездовое животное даёт классовое задание. Спросите у учителя своего класса.",
  "Un borde rojo, un sonido y el parpadeo del juego cuando te quedan 10 y 4 segundos de aire.": "Красная рамка экрана, звук и мигание на панели задач, когда воздуха остаётся 10 и 4 секунды.",
  "Ya puedes aprender a montar": "Теперь можно научиться верховой езде",
  "Ya puedes aprender equitación de oficial": "Теперь можно изучить верховую езду подмастерья",
- "aterrizando": "посадка"
+ "aterrizando": "посадка",
+ "Dos clics lo ponen en tu cursor: suéltalo fuera de las bolsas y confirma.": "Два щелчка — и предмет на курсоре: отпустите его вне сумок и подтвердите.",
+ "Toca otra vez para tomarlo": "Нажмите ещё раз, чтобы взять"
 }

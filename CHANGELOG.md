@@ -1,5 +1,73 @@
 # Cambios de Alfa
 
+## 1.5.9 — Menos es más (08/12/2026)
+
+La versión más tranquila de Alfa: menos ventanas, menos avisos, rutas que de verdad te llevan y más cosas que funcionan como deben.
+
+**Español**
+
+*Mejores rutas*
+- **Tu guía va contigo:** empieza por tu nivel y por donde estás, termina una zona antes de ir a otra y deja atrás lo que ya no te da experiencia. Ya no te manda a volar de balde.
+- **Rutas nuevas del 1 al 60:** por zonas, como las haría un jugador: llegas, tomas lo del pueblo, lo haces, entregas y te vas. Cambias de zona menos de la mitad de veces y caminas una cuarta parte menos.
+- **El rastreador dice lo que toca:** qué hacer ahora, cómo llegas y qué sigue.
+- **La flecha va por el camino:** ya no te estrella en las esquinas, no se pierde en plena pelea, no cambia de idea a medio viaje y dice mejor cuánto falta.
+- **Planes, con datos precisos:** de dónde sale de verdad cada cosa, cuánto tardas y quién te queda más cerca: el comerciante, la forja o los enemigos de tu nivel.
+
+*Más sencillo*
+- **Un menú de siete nombres:** Inicio, Misiones, Planes, Oficios y oro, Mi personaje, Mapa y Manada. «Mapa» abre el mapa de una vez, y el clic derecho en el lobo del minimapa trae ocho renglones sin listas dentro de listas.
+- **¿Qué quieres hacer?** En Inicio marcas una cosa o varias (entregar lo listo, misiones cerca, hacer oro o mandados) y Alfa arma una sola ruta desde donde estás. Lo que no marcas, no entra.
+- **Entregar lo listo** lleva solo a las misiones listas, aunque sea una, y también a las nuevas de Forever.
+- **Hacer oro** te dice dónde cazar según tu lugar y tu nivel.
+- **El buscador** pone primero lo que puedes hacer: escribe «entregar», «oro» o «candado» y Enter.
+
+*Más tranquilo*
+- **El lobo te recibe cada vez que entras,** y su aullido vuelve a sonar.
+- **Alfa habla menos:** lo que no urge te espera sin saltar. Si te gustaba como antes, un clic en «Déjalo como estaba».
+
+*Más cuidado*
+- **Primero lo de tu nivel:** los materiales ya no te mandan con enemigos que no puedes, y si el lugar o el camino es peligroso te lo dice antes de salir.
+- **Tu guía vuelve a tomar y entregar sus misiones** (con Mayús lo haces tú) y ya no se atora con lo que solo fabrica un oficio que no tienes.
+- Al terminar una guía sigues con la que toca a tu nivel; si es por una misión que todavía no puedes tomar, te pregunta.
+- Al subir de nivel te recuerda al instructor y tu misión de clase, una sola vez y con «Llévame».
+
+*Arreglos*
+- **El candado** de tus objetos se quita con Alt + clic derecho (antes se abría la Enciclopedia encima, y en los de misión no se quitaba nunca).
+- **La flecha** ya no se queda clavada en escaleras y caminos que van y vuelven.
+- «Hacer lugar», «Saltar las grises», «Seguir solo» y el aviso de «antes de irte de la zona» vuelven a funcionar.
+- La Enciclopedia ocupa casi la mitad de memoria y da menos tirones.
+
+**English**
+
+*Better routes*
+- **Your guide goes with you:** it starts at your level and where you are, finishes a zone before moving to another, and leaves behind what no longer gives you experience. No more pointless flights.
+- **New routes from 1 to 60:** zone by zone, the way a player would: arrive, pick up the town's quests, do them, turn them in and move on. Less than half the zone changes and a quarter less travel.
+- **The tracker says what's next:** what to do now, how to get there and what comes after.
+- **The arrow follows the path:** it no longer runs you into corners, doesn't get lost in the middle of a fight, doesn't change its mind halfway, and is better at telling how long is left.
+- **Plans, with accurate data:** where each thing really comes from, how long it takes and who is nearest: the vendor, the forge or the enemies of your level.
+
+*Simpler*
+- **A menu with seven names:** Home, Quests, Plans, Trades and gold, My character, Map and Pack. "Map" opens the map right away, and right-clicking the minimap wolf shows eight lines with no lists inside lists.
+- **What do you want to do?** On Home, tick one thing or several (turn in what's ready, nearby quests, make gold or errands) and Alfa builds a single route from where you are. What you don't tick stays out.
+- **Turn in what's ready** only takes you to finished quests, even just one, including Forever's new ones.
+- **Make gold** tells you where to hunt, based on where you are and your level.
+- **The search box** puts what you can do first: type "turn in", "gold" or "padlock" and press Enter.
+
+*Calmer*
+- **The wolf greets you every time you log in,** and its howl is back.
+- **Alfa talks less:** what isn't urgent waits for you quietly. Liked it before? One click on "Leave it as it was".
+
+*Safer*
+- **Your level first:** materials no longer send you to enemies you can't handle, and if the place or the way is dangerous it tells you before you go.
+- **Your guide accepts and turns in its quests again** (hold Shift to do it yourself), and no longer gets stuck on things only a profession you don't have can make.
+- When a guide ends you continue with the one for your level; if it's about a quest you can't take yet, it asks.
+- When you level up it reminds you of your trainer and your class quest, just once and with "Take me".
+
+*Fixes*
+- **The padlock** on your items comes off with Alt + right-click (the Encyclopedia used to open on top of it, and on quest items it never came off).
+- **The arrow** no longer gets stuck on stairs and paths that double back.
+- "Make room", "Skip grey quests", "Continue on its own" and the "before you leave the zone" notice work again.
+- The Encyclopedia uses almost half the memory and stutters less.
+
 ## 1.5.8 — La navegación, de raíz (02/12/2026)
 
 Una versión para lo más importante de Alfa: que la flecha y la línea del mapa te lleven bien. Seis análisis midieron, cuadro a cuadro y con el jugador caminando de verdad, qué fallaba desde la 1.4.6; el mapa a pie de Alfa resultó bueno, y lo que se rehízo es todo lo que lo rodea: cómo se pide el camino, cómo se espera, cómo se sigue, qué se dibuja y qué pasa cuando falla.

@@ -414,6 +414,7 @@ local function terminarListo(r, c, cadena, x1, y1, fuente, enemigo)
 	local pts, largo = Se.Puntos(c, cadena, x1, y1, r.tx, r.ty, enemigo)
 	local mR, mC, mK = deId(cadena[#cadena])
 	ultimaMeta = { c, mR, mC, mK }
+	r.meta = ultimaMeta
 	r.desde = { x = x1, y = y1 }
 	r.caminado = 1
 	med.halladas = med.halladas + 1
@@ -748,8 +749,8 @@ tick = function()
 					-- (ya tuvo su pedazo en este cuadro, al pedirse)
 				elseif job.franja or job.puertas then
 					cargarEspera(job)
-				elseif pelea and not job.empezado then
-					-- (nada empieza en pelea: espera a salir)
+				elseif pelea and not job.empezado and not urg then
+					-- (en pelea solo empieza la de la flecha, MS_PELEA ms por cuadro; lo demás espera a salir)
 					job.r.motivo = "combate"
 				else
 					local ms

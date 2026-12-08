@@ -14,7 +14,6 @@
  "Cronómetro de vuelo": "Cronômetro de voo",
  "Cuesta %s con tu instructor de equitación.": "Custa %s com seu instrutor de montaria.",
  "Dentro de una mazmorra o banda, la lista de misiones que sigues se queda con las de ahí. Al salir vuelve la de antes.": "Dentro de uma masmorra ou raide, a lista de missões que você segue fica só com as de lá. Ao sair, volta a anterior.",
- "Dos clics para tirarlo.": "Dois cliques para destruir.",
  "El objeto que pide el paso brilla en las bolsas de Alfa.": "O item que o passo pede brilha nas bolsas do Alfa.",
  "En una mazmorra, solo sus misiones": "Na masmorra, só as missões dela",
  "En vuelo": "Em voo",
@@ -38,12 +37,13 @@
  "Si llevas un objeto que empieza una misión que puedes tomar, sale en el botón del objeto, brillando, mientras el paso no pida otro.": "Se você leva um item que inicia uma missão que pode pegar, ele aparece no botão do item, brilhando, enquanto o passo não pedir outro.",
  "Te dice si un botón de tus barras tiene un rango viejo y lo cambia por el nuevo con un clic.": "Avisa se um botão das suas barras tem um grau antigo e troca pelo novo com um clique.",
  "Tiré %s.": "%s destruído.",
- "Toca otra vez para tirarlo": "Toque de novo para destruir",
  "Todavía no te alcanza el oro.": "Você ainda não tem ouro suficiente.",
  "Tu instructor de equitación": "Seu instrutor de montaria",
  "Tu primera montura viene de una misión de tu clase. Pregúntale a tu instructor de clase.": "Sua primeira montaria vem de uma missão de classe. Pergunte ao seu instrutor de classe.",
  "Un borde rojo, un sonido y el parpadeo del juego cuando te quedan 10 y 4 segundos de aire.": "Uma borda vermelha, um som e o piscar do jogo quando restam 10 e 4 segundos de fôlego.",
  "Ya puedes aprender a montar": "Você já pode aprender a montar",
  "Ya puedes aprender equitación de oficial": "Você já pode aprender montaria de artesão",
- "aterrizando": "pousando"
+ "aterrizando": "pousando",
+ "Dos clics lo ponen en tu cursor: suéltalo fuera de las bolsas y confirma.": "Dois cliques o colocam no cursor: solte-o fora das bolsas e confirme.",
+ "Toca otra vez para tomarlo": "Toque de novo para pegar"
 }

@@ -1,41 +1,15 @@
--- Alfa - Inicio: la página Hoy, la portada de Alfa (toxic3000 / La Jauría). GPL-3.0.
+-- Alfa - Inicio: la página «Cómo voy» (Mi personaje) y las piezas de la portada (toxic3000 / La Jauría). GPL-3.0.
 --
--- Hecha con el Kit (docs/KIT.md, K.Tablero). De arriba abajo, y cada pieza
--- solo si tiene algo útil o una acción (lo vacío no se muestra):
---   1. ¿Qué hacemos hoy?: el título grande y los cuatro caminos (Subir de
---      nivel, Profesiones, Hacer oro, Mazmorras). Cada uno abre el asistente
---      de la ruta (AlfaRuta.Asistente(camino)); sin él, la página Rutas (o
---      Mazmorras). En el nivel máximo, subir de nivel no sale.
---      Con una guía o un plan en marcha, lo que sigues va primero y los
---      caminos bajan a una fila compacta («¿Otra cosa hoy?», ordenar()).
---   2. Tu siguiente paso (la tarjeta grande): el paso vivo de tu guía, sus
---      metas, la distancia y el rumbo hasta la flecha, cuántos pasos llevas,
---      Seguir y Ver pasos. Sin guía no sale: los caminos de arriba la eligen.
---      Al terminar una guía: elegir qué sigue.
---   3. Cerrar mis misiones y Recoger misiones a un clic (AlfaRuta.Liberar() y
---      AlfaRuta.Recoger(), si la ruta los tiene; Cerrar, si tienes misiones),
---      y «Una hora de caza» (AlfaRuta.UnaHora(), 1.2.7). El avance de la
---      tarjeta dice cuánto falta por tu ritmo (AlfaRuta.Estimado(), 1.2.7).
---      Tu plan: la meta de ahora del plan que sigues (AlfaPlanes.Tarjeta()).
---      1.2.9: «¿Cuánto tiempo tienes?» (M.Tiempo): eliges 30 min, 1 h, 2 h u
---      otro y Alfa arma el plan en pasos con sus minutos; con el plan en
---      marcha, su tarjeta (paso, avance, Llévame y Siguiente) va arriba.
---   4. Alertas: equipo gastado, bolsas casi llenas, habilidades por
---      entrenar, tu buff y, si curas, preparar tus marcos de curación.
---      Debajo, Buscar cerca: vuelo, posada, reparar, banco, buzón y tu
---      entrenador a un clic (AlfaCerca, de la ruta; con rutas.cercaHoy).
---   5. Para tu <clase>: el talento que toca (AlfaBuilds.SiguienteTalento) y
---      tres tarjetas de tu clase (M.Clase), cada una abre su módulo.
---   6. Hoy en números: XP por hora, para subir, oro de hoy, esta sesión.
---      1.2.9: Camino al 60 (M.Camino), con su ventana aparte (las guías y
---      mazmorras por tramos y tus días de caza).
---   7. Abajo y compacto: la revisión rápida en una fila, tu diario (lo de
---      ahora, desde los 5 minutos de sesión; las sesiones pasadas al
---      pedirlas) y los ajustes de tus avisos (plegados). Los módulos ya están
---      en la barra lateral: Hoy no los repite.
--- Mientras la página se ve, los números, la distancia y la clase se
--- repintan una vez por segundo (un temporizador que se apaga al ocultarla);
--- lo demás se acomoda solo cuando algo cambia.
+-- 1.5.9 (menos es más): la portada de Alfa es Portada.lua (la franja del lobo, tu guía, «¿Qué quieres hacer?» y
+-- «Llévame a…»); aquí están sus piezas (P.NuevoSaludo, P.TarjetaPaso, AlfaInicio.Paso, AlfaInicio.Alertas, P.Rapidos)
+-- y la página «Cómo voy», de arriba abajo y cada parte solo si tiene algo útil:
+--   1. tu plan por tiempo si está en marcha y el plan que sigues (AlfaPlanes.Tarjeta());
+--   2. Hoy en números: XP por hora, para subir, oro de hoy, esta sesión; y Camino al 60 (M.Camino);
+--   3. «¿Cuánto tiempo tienes?» (M.Tiempo);
+--   4. Alertas, Para ti ahora y lo de tu clase (M.Clase);
+--   5. Mientras entrabas, la revisión rápida, tu diario y los ajustes de tus avisos (plegados).
+-- El orden y lo que ocultas, en Acomodo.lua. Mientras se ve, los números se repintan una vez por segundo (un
+-- temporizador que se apaga al ocultarla); lo demás se acomoda solo cuando algo cambia.
 
 local ADDON, M = ...
 local N = AlfaNucleo
@@ -169,7 +143,7 @@ local C = {
 		help = L["Las sesiones guardadas de este personaje."], onClick = function() S.Borrar() end,
 		search = "diario, borrar, historial, clear, journal" },
 	-- 1.2.9
-	horaPlan = { kind = "toggle", key = "inicio.horaPlan", label = L["«¿Cuánto tiempo tienes?» en Hoy"],
+	horaPlan = { kind = "toggle", key = "inicio.horaPlan", label = L["¿Cuánto tiempo tienes?"],
 		help = L["Dices cuánto vas a jugar y Alfa arma tu plan: entregar, cerrar misiones, una mazmorra si cabe y lo demás."],
 		search = "tiempo, hora, plan, una hora, minutos, time, hour, plan, minutes" },
 	horaMin = { kind = "slider", key = "inicio.horaMin", label = L["Tu tiempo de juego"], min = 15, max = 240, step = 15,
@@ -178,7 +152,7 @@ local C = {
 	horaAuto = { kind = "toggle", key = "inicio.horaAuto", label = L["Pasar solo al siguiente paso"],
 		help = L["Cuando ya entregaste todo o cerraste tu zona, te dice qué sigue (la flecha la pones tú con «Llévame»)."],
 		child = true, disabled = apagado("horaPlan"), search = "siguiente, paso, plan, next, step" },
-	camino = { kind = "toggle", key = "inicio.camino", label = L["«Camino al 60» en Hoy"],
+	camino = { kind = "toggle", key = "inicio.camino", label = L["Camino al 60"],
 		help = L["Cuánto te falta para el 60 a tu ritmo, qué guías y mazmorras te tocan y cuánto avanzas cada día."],
 		search = "camino, 60, nivel máximo, horas, ritmo, road, level 60, max level, hours, pace" },
 	-- 1.3.7
@@ -188,10 +162,10 @@ local C = {
 	barraRep = { kind = "toggle", key = "inicio.barraRep", label = L["Lo de Alfa en la barra de reputación"],
 		help = L["Al pasar el ratón: cuánto te falta para el rango que sigue y unas cuántas misiones son eso."],
 		search = "reputación, facción, rango, reputation, faction" },
-	portada = { kind = "toggle", key = "inicio.portada", label = L["Portada de Hoy"],
-		help = L["Arriba de Hoy: tu saludo, tu personaje y dónde estás, con tu sesión, tu guía y la manada a la vista."],
+	portada = { kind = "toggle", key = "inicio.portada", label = L["Portada de Inicio"],
+		help = L["Arriba de Inicio: tu saludo, tu personaje y dónde estás, con tu sesión, tu guía y la manada a la vista."],
 		search = "portada, saludo, inicio, sesión, guía, manada, banner, greeting, home" },
-	jugado = { kind = "toggle", key = "inicio.jugado", label = L["Tu tiempo jugado en Hoy"],
+	jugado = { kind = "toggle", key = "inicio.jugado", label = L["Tiempo jugado"],
 		help = L["Alfa lo pregunta al entrar sin escribir en tu chat."],
 		search = "tiempo jugado, played, horas" },
 	listoAuto = { kind = "toggle", key = "inicio.listoAuto", label = L["Revisar sola al entrar a una mazmorra"],
@@ -245,11 +219,6 @@ local COLOR = { success = "exito", warning = "aviso", danger = "peligro", textMu
 	textDim = "textoSuave", text = "texto", accent = "acento" }
 local TONO = { exito = "exito", aviso = "aviso", peligro = "peligro", textoTenue = "neutro", acento = "acento" }
 
-local function maximo()
-	local lv, mx = num(UnitLevel and UnitLevel("player")), num(GetMaxPlayerLevel and GetMaxPlayerLevel())
-	return lv ~= nil and mx ~= nil and lv >= mx
-end
-
 -- Una tarjeta compacta que lleva un ícono del juego (hechizo u objeto): sin
 -- teñir y recortado; el valor con su color.
 local function retocar(card, d)
@@ -277,65 +246,8 @@ end
 local function cerrarVentana() N.CerrarVentana() end
 
 ---------------------------------------------------------------------------
--- 1. ¿Qué hacemos hoy?
+-- 1. La franja del lobo (arriba de Inicio: Portada.lua)
 ---------------------------------------------------------------------------
-
-local CAMINOS = {
-	{ camino = "nivel", icono = "ic-nivel", titulo = L["Subir de nivel"], texto = L["La ruta más rápida desde tu nivel, misión por misión."] },
-	{ camino = "profesiones", icono = "ic-oficios", titulo = L["Profesiones"], texto = L["Sube tus oficios con lo que tienes cerca."] },
-	{ camino = "oro", icono = "ic-oro", titulo = L["Hacer oro"], texto = L["Qué recolectar, fabricar o vender hoy."] },
-	{ camino = "mazmorras", icono = "ic-mazmorra", titulo = L["Mazmorras"], texto = L["La que te toca, con sus misiones y su botín."] },
-}
-
-local function abrirCamino(camino)
-	local fn = deRuta("Asistente")
-	if fn then
-		K.Llamar(fn, camino)
-		return
-	end
-	if camino == "mazmorras" and hay("mazmorras") then N.Abrir("mazmorras") return end
-	if hay("rutas") then N.Abrir("rutas") return end
-	N.Emitir("SHOW_PICKER")
-end
-
-local function caminos()
-	local lista = {}
-	local tope = maximo()
-	for _, c in ipairs(CAMINOS) do
-		if not (tope and c.camino == "nivel") then
-			local camino = c.camino
-			local abrir = function() abrirCamino(camino) end
-			lista[#lista + 1] = { variante = "normal", icono = c.icono, titulo = c.titulo, texto = c.texto,
-				alClic = abrir, secundaria = { texto = L["Empezar"], alClic = abrir } }
-		end
-	end
-	return lista
-end
-
-local function nuevaPortada(padre)
-	local b = CreateFrame("Frame", nil, padre)
-	b.Titulo = K.Texto(b, "portada", "texto")
-	b.Sub = K.Texto(b, "nota", "textoSuave")
-	b.Rejilla = K.Rejilla(b, { min = 188, gap = ESP.m })
-	K.Escribir(b.Titulo, L["¿Qué hacemos hoy?"])
-	K.Escribir(b.Sub, L["Elige un camino: Alfa arma tu plan y te guía paso a paso."])
-	function b:Llenar() self.Rejilla:Llenar(caminos()) end
-	function b:Acomodar(ancho)
-		self.Titulo:ClearAllPoints()
-		self.Titulo:SetPoint("TOPLEFT", self, "TOPLEFT", 0, 0)
-		local y = K.Parrafo(self.Titulo, ancho, 2)
-		y = y + 4
-		self.Sub:ClearAllPoints()
-		self.Sub:SetPoint("TOPLEFT", self, "TOPLEFT", 0, -y)
-		y = y + K.Parrafo(self.Sub, ancho, 2) + ESP.base
-		self.Rejilla:ClearAllPoints()
-		self.Rejilla:SetPoint("TOPLEFT", self, "TOPLEFT", 0, -y)
-		y = y + self.Rejilla:Acomodar(ancho)
-		self:SetSize(ancho, y)
-		return y
-	end
-	return b
-end
 
 -- 1.4.0 (82): la portada de Hoy, arriba de todo. A la izquierda el saludo
 -- (el de tu bando con la temática, Kit/Bando.lua; si no, el de la hora del
@@ -343,7 +255,7 @@ end
 -- tu sesión, tu guía y la manada. Con la temática, la madera o la piedra de
 -- tu bando detrás; sin ella, un brillo del acento que se apaga a la derecha
 -- (nunca un verde liso). Se quita en los ajustes de Hoy (inicio.portada).
--- (Era el saludo del bando de la 1.4.0, n.º 67: P.saludo sigue siendo él.)
+-- (Era el saludo del bando de la 1.4.0, n.º 67: P.saludo sigue siendo él, hoy en Portada.lua.)
 local PORTADA_CIFRA_W, PORTADA_CIFRA_H = 106, 64
 -- 1.4.2 (Toxic: «el tiempo sale del recuadro»): cada cifra mide lo que pide
 -- su dato (de PORTADA_CIFRA_W a PORTADA_CIFRA_MAX, todas iguales) y, si aun
@@ -659,51 +571,6 @@ function P.PistaFicha()
 	return false
 end
 
--- Con una guía o un plan en marcha: los mismos caminos en una fila de
--- botones chicos, debajo de lo que sigues.
-local function nuevaOtra(padre)
-	local b = CreateFrame("Frame", nil, padre)
-	b.Seccion = K.Seccion(b, L["¿Otra cosa hoy?"])
-	b.botones = {}
-	function b:Llenar()
-		local lista = caminos()
-		for i, c in ipairs(lista) do
-			local bt = self.botones[i]
-			if not bt then
-				bt = K.Boton(self, "", nil, { tipo = "secundario", tam = "chico", conIcono = true })
-				self.botones[i] = bt
-			end
-			bt:SetTexto(c.titulo)
-			bt:SetIcono(c.icono)
-			bt.alClic = c.alClic
-			K.ConInfo(bt, c.titulo, c.texto)
-			bt:Show()
-		end
-		for i = #lista + 1, #self.botones do self.botones[i]:Hide() end
-		self.alfaN = #lista
-	end
-	function b:Acomodar(ancho)
-		self.Seccion:ClearAllPoints()
-		self.Seccion:SetPoint("TOPLEFT", self, "TOPLEFT", 0, 0)
-		self.Seccion:SetWidth(ancho)
-		local y = self.Seccion:Acomodar(ancho) + ESP.s
-		local x, fila = 0, y
-		for i = 1, self.alfaN or 0 do
-			local bt = self.botones[i]
-			bt:SetAncho(nil)
-			local w = bt:AnchoNatural()
-			if x > 0 and x + w > ancho then x, fila = 0, fila + K.ALTO.botonChico + ESP.s end
-			bt:ClearAllPoints()
-			bt:SetPoint("TOPLEFT", self, "TOPLEFT", x, -fila)
-			x = x + w + ESP.s
-		end
-		local alto = fila + K.ALTO.botonChico
-		self:SetSize(ancho, alto)
-		return alto
-	end
-	return b
-end
-
 ---------------------------------------------------------------------------
 -- 2. Tu siguiente paso
 ---------------------------------------------------------------------------
@@ -920,10 +787,6 @@ local function tiempoQueFalta()
 	return format(L["unos %s"], N.Duracion(m * 60, true))
 end
 
--- 1.3.6: la última tarjeta de un paso en marcha y su paso, para que el reloj
--- de cada segundo solo vuelva a medir la distancia (distanciaPaso).
-local pasoVivo
-
 -- 1.5.5 (equipo H1): en un viaje de varios tramos (un barco, un vuelo, un portal), el tramo
 -- de ahora. Antes «Hacia: X» decía el destino final aunque la distancia fuera la del camino
 -- al muelle: ahora «Hacia: Puerto de Menethil · luego Auberdine». -> aquí, luego | nil (un
@@ -992,7 +855,6 @@ P.InsigniasPaso = insigniasPaso -- (1.5.5: para el banco)
 -- Los datos de la tarjeta grande, o nil (sin guía: los caminos de arriba la eligen).
 -- fin = true: la guía ya terminó (no cuenta como una guía en marcha).
 local function tarjetaPaso()
-	pasoVivo = nil
 	local info = pasoActual()
 	if not info then return nil end
 	-- 1.2.6: «Desbloquear» terminada: ya puedes tomar la misión.
@@ -1099,144 +961,7 @@ local function tarjetaPaso()
 		local falta = tiempoQueFalta()
 		if falta then d.progreso.texto = d.progreso.texto .. DOT .. falta end
 	end
-	pasoVivo = { d = d, info = info }
 	return d
-end
-
--- 1.3.6: la misma tarjeta de la última vez con la distancia de ahora (lo
--- único que cambia cada segundo), o nil si no hay un paso en marcha.
-local function distanciaPaso()
-	if not pasoVivo then return nil end
-	pasoVivo.d.insignias = insigniasPaso(pasoVivo.info)
-	return pasoVivo.d
-end
-
--- Una firma de lo que la tarjeta dice: si no cambió, no se vuelve a acomodar.
--- 1.5.0 (O69): sin armar tablas cada segundo: la firma es un número que sube
--- solo cuando algo de lo que se ve cambió (lo de antes se guarda campo por
--- campo en una sola tabla, la misma siempre).
-local vistoPaso = { n = 0, version = 0, ins = {} }
-local function firmaPaso(d)
-	local v = vistoPaso
-	if not d then
-		if v.hay then v.hay = false v.version = v.version + 1 end
-		return v.version
-	end
-	local cambio = not v.hay or v.titulo ~= (d.titulo or "") or v.texto ~= (d.texto or "") or v.sobre ~= (d.sobre or "")
-	local pa, pt = d.progreso and d.progreso.actual, d.progreso and d.progreso.total
-	if v.pa ~= pa or v.pt ~= pt then cambio = true end
-	local ins = d.insignias
-	local n = type(ins) == "table" and #ins or 0
-	if n ~= v.n then cambio = true end
-	for i = 1, n do
-		local x = ins[i]
-		local s = type(x) == "table" and x[1] or nil
-		if v.ins[i] ~= s then cambio = true v.ins[i] = s end
-	end
-	if cambio then
-		v.hay, v.titulo, v.texto, v.sobre, v.pa, v.pt, v.n = true, d.titulo or "", d.texto or "", d.sobre or "", pa, pt, n
-		for i = n + 1, #v.ins do v.ins[i] = nil end
-		v.version = v.version + 1
-	end
-	return v.version
-end
-P.FirmaPaso = firmaPaso
-
----------------------------------------------------------------------------
--- 3. Cerrar y recoger misiones
----------------------------------------------------------------------------
-
-local function misionesAbiertas()
-	local Q = C_QuestLog
-	if not (Q and Q.GetNumQuestLogEntries) then return nil end
-	local ok, _, n = pcall(Q.GetNumQuestLogEntries)
-	return ok and num(n) or nil
-end
-
-local function misiones()
-	local lista = {}
-	-- 1.3.7 (105): con un paso en marcha, su camino en el mapa de Alfa, ya encuadrado.
-	local verMapa = deRuta("VerEnMapa")
-	if verMapa and pasoVivo then
-		lista[#lista + 1] = { variante = "compacta", icono = "ic-mapa", titulo = L["Ver el camino en el mapa"],
-			texto = L["El mapa de Alfa, en el lugar de tu flecha"],
-			alClic = function() K.Llamar(verMapa) end,
-			ayuda = L["Abre el mapa de Alfa encuadrado donde apunta la flecha, con el camino de tu guía."] }
-	end
-	local liberar, recoger = deRuta("Liberar"), deRuta("Recoger")
-	local n = misionesAbiertas()
-	if liberar and n ~= 0 then
-		-- 1.3.7: «12 · 4 listas», como la página Ruta (123), y lo que dan tus
-		-- listas juntas, y si con ellas subes de nivel (98).
-		local fx = deRuta("XPListas")
-		local xl = fx and select(2, pcall(fx)) or nil
-		if type(xl) ~= "table" then xl = nil end
-		local listas = xl and xl.n or (deRuta("Listas") and num((select(2, pcall(deRuta("Listas")))))) or 0
-		local valor = n and tostring(n) or nil
-		if valor and listas and listas > 0 then valor = valor .. DOT .. N.Plural(listas, L["%d lista"], L["%d listas"]) end
-		local textoC = L["Completa o entrega las que tienes abiertas"]
-		if xl and xl.n > 0 and xl.xp > 0 then
-			textoC = xl.n == 1 and format(L["Tu misión lista da unos %s XP"], miles(xl.xp))
-				or format(L["Tus %d misiones listas dan unos %s XP"], xl.n, miles(xl.xp))
-			if xl.subes then textoC = textoC .. DOT .. L["¡con eso subes de nivel!"] end
-		end
-		lista[#lista + 1] = { variante = "compacta", icono = "ic-exito", titulo = L["Cerrar mis misiones"],
-			texto = textoC, valor = valor,
-			-- 1.3.9 (1): con todas tus misiones y su resumen antes de salir (AlfaRuta.CerrarTodo).
-			alClic = function()
-				local todo = deRuta("CerrarTodo")
-				if todo then K.Llamar(todo, "hoy") else K.Llamar(liberar) end
-			end,
-			ayuda = L["Arma el plan para cerrar las misiones de tu registro y te lleva a cada una."] }
-	end
-	if recoger then
-		lista[#lista + 1] = { variante = "compacta", icono = "ic-misiones", titulo = L["Recoger misiones"],
-			texto = L["Toma las de tu ruta que tienes cerca"],
-			alClic = function() K.Llamar(recoger) end,
-			ayuda = L["Te lleva a las misiones de tu ruta que ya puedes tomar."] }
-	end
-	-- 1.3.7: tu mazmorra (110) y, dentro de una, su siguiente jefe y tus
-	-- misiones de ahí (111). Del área Mundo (AlfaMazmorras), protegido; solo
-	-- se pide con Hoy a la vista (Tarjeta carga el Codex).
-	local Mz = rawget(_G, "AlfaMazmorras")
-	if type(Mz) == "table" and not (InCombatLockdown and InCombatLockdown()) then
-		local dentro = type(Mz.Dentro) == "function" and select(2, pcall(Mz.Dentro)) or nil
-		if type(dentro) == "table" then
-			local partes = {}
-			-- 1.5.7 (vuelta): el número del jefe (jefe.n) y la cuenta de ESTA vuelta; sin saber cuántos
-			-- tiene (una de Forever), «Alfa aprende sus jefes», nunca «ya venciste a todos».
-			if type(dentro.jefe) == "table" and dentro.jefe.nombre then
-				partes[#partes + 1] = format(L["Siguiente jefe: %s (%d de %d)"], dentro.jefe.nombre, dentro.jefe.n or ((dentro.jefe.vencidos or 0) + 1), dentro.jefe.total or 0)
-			elseif dentro.aprendiendo then
-				partes[#partes + 1] = (dentro.vencidos or 0) > 0 and format(L["Alfa aprende sus jefes: llevas %d"], dentro.vencidos)
-					or L["Alfa aprende sus jefes al pelear con ellos"]
-			end
-			if (dentro.faltan or 0) > 0 then partes[#partes + 1] = N.Plural(dentro.faltan, L["Te falta %d misión aquí"], L["Te faltan %d misiones aquí"]) end
-			lista[#lista + 1] = { variante = "compacta", icono = "ic-mazmorra", titulo = dentro.nombre or L["Tu mazmorra"],
-				texto = #partes > 0 and table.concat(partes, DOT) or L["Ya venciste a todos sus jefes"],
-				alClic = type(dentro.abrir) == "function" and function() pcall(dentro.abrir) end or nil }
-		else
-			local t = type(Mz.Tarjeta) == "function" and select(2, pcall(Mz.Tarjeta)) or nil
-			if type(t) == "table" and t.titulo then
-				local acc = type(t.accion) == "table" and t.accion or nil
-				lista[#lista + 1] = { variante = "compacta", icono = "ic-mazmorra", titulo = t.titulo, texto = t.texto,
-					-- (la acción va en el cuadro del ratón: «Llévame a la entrada» no cabe a la derecha)
-					ayuda = acc and acc.texto or nil,
-					alClic = (acc and type(acc.alClic) == "function" and function() pcall(acc.alClic) end)
-						or (type(t.abrir) == "function" and function() pcall(t.abrir) end) or nil }
-			end
-		end
-	end
-	-- 1.2.7: «Una hora de caza»: Alfa elige lo que más rinde cerca de ti.
-	-- 1.2.9: con «¿Cuánto tiempo tienes?» a la vista, ese plan ya lo incluye.
-	local unaHora = deRuta("UnaHora")
-	if unaHora and not N.Get("inicio", "horaPlan") then
-		lista[#lista + 1] = { variante = "compacta", icono = "ic-reloj", titulo = L["Una hora de caza"],
-			texto = L["Lo que más rinde cerca de ti"],
-			alClic = function() K.Llamar(unaHora) end,
-			ayuda = L["Alfa elige por ti: entregar las que tienes listas, cerrar las de esta zona o recoger misiones nuevas."] }
-	end
-	return lista
 end
 
 ---------------------------------------------------------------------------
@@ -1486,13 +1211,13 @@ local function nuevoPlan(padre)
 end
 
 ---------------------------------------------------------------------------
--- 4b. Buscar cerca: los lugares de siempre, a un clic (AlfaCerca, de la ruta)
+-- 4b. Llévame a…: los lugares de siempre, a un clic (AlfaCerca, de la ruta); los pinta Portada.lua
 ---------------------------------------------------------------------------
 
 -- Los de la fila, en este orden y con su nombre corto; el menú tiene los demás.
-local RAPIDOS = { "flight", "innkeeper", "repair", "bank", "mailbox", "class" }
-local CORTO = { flight = L["Vuelo"], innkeeper = L["Posada"], repair = L["Reparar"], bank = L["Banco"],
-	mailbox = L["Buzón"], class = L["Mi entrenador"] }
+local RAPIDOS = { "vendor", "repair", "class", "bank", "innkeeper", "mailbox" }
+local CORTO = { vendor = L["Vender"], flight = L["Vuelo"], innkeeper = L["Posada"], repair = L["Reparar"], bank = L["Banco"],
+	mailbox = L["Buzón"], class = L["Instructor"] }
 
 -- 1.5.0 (U43): los de la fila los eliges tú (inicio.cercaRapidos: sus tipos,
 -- separados por comas, en su orden); de fábrica, los de siempre.
@@ -1547,6 +1272,8 @@ local function rapidos()
 	end
 	return out
 end
+P.Rapidos = rapidos
+function P.NombreCorto(t) return CORTO[t.tipo] or tostring(t.nombre or t.tipo) end
 
 -- El menú para elegir los de la fila: cada lugar con su palomita si ya está.
 local function menuRapidos(boton)
@@ -1575,7 +1302,8 @@ end
 P.MenuRapidos = menuRapidos
 
 -- Lo que dice al pasar el ratón: el más cercano si ya se sabe (sin buscar).
-local function infoCerca(tipo, nombre)
+function P.InfoLugar(tipo)
+	local nombre = CORTO[tipo] or tipo
 	return function()
 		local Ce = cercaApi()
 		local ok, ya = false, nil
@@ -1583,71 +1311,6 @@ local function infoCerca(tipo, nombre)
 		if ok and type(ya) == "string" and ya ~= "" then return nombre, format(L["El más cercano: %s"], ya) end
 		return nombre, L["Clic: la flecha te lleva al más cercano, por tiempo de camino."]
 	end
-end
-
-local function nuevoCerca(padre)
-	local b = CreateFrame("Frame", nil, padre)
-	b.Seccion = K.Seccion(b, L["Buscar cerca"])
-	b.botones = {}
-	function b:Llenar()
-		local lista = rapidos()
-		self.Seccion:Set(L["Buscar cerca"], { enlace = { texto = L["Más lugares"], alClic = function(boton)
-			local Ce = cercaApi()
-			if Ce and type(Ce.Menu) == "function" then K.Llamar(Ce.Menu, boton) end
-		end } })
-		for i, t in ipairs(lista) do
-			local bt = self.botones[i]
-			if not bt then
-				bt = K.Boton(self, "", nil, { tipo = "secundario", tam = "chico", conIcono = true })
-				self.botones[i] = bt
-			end
-			local tipo = t.tipo
-			bt:SetTexto(CORTO[tipo] or tostring(t.nombre or tipo))
-			bt:SetIcono(type(t.icono) == "string" and t.icono or "ic-flecha")
-			bt.alClic = function()
-				local Ce = cercaApi()
-				if Ce then K.Llamar(Ce.Ir, tipo) end
-			end
-			K.ConInfo(bt, infoCerca(tipo, tostring(t.nombre or CORTO[tipo] or tipo)))
-			bt:Show()
-		end
-		for i = #lista + 1, #self.botones do self.botones[i]:Hide() end
-		self.alfaN = #lista
-		-- 1.5.0 (U43): elegir los de la fila.
-		if not self.Elegir then
-			self.Elegir = K.BotonIcono(self, "ic-ajustes", function(bt) menuRapidos(bt) end,
-				{ tam = K.ALTO.botonChico, ayuda = L["Elegir los lugares de esta fila"],
-					ayudaTexto = L["Pon o quita lugares de «Buscar cerca» en Hoy. «Más lugares» tiene todos."] })
-		end
-		K.Mostrar(self.Elegir, #lista > 0)
-		K.Mostrar(self, #lista > 0)
-	end
-	function b:Acomodar(ancho)
-		self.Seccion:ClearAllPoints()
-		self.Seccion:SetPoint("TOPLEFT", self, "TOPLEFT", 0, 0)
-		self.Seccion:SetWidth(ancho)
-		local y = self.Seccion:Acomodar(ancho) + ESP.s
-		local x, fila = 0, y
-		for i = 1, self.alfaN or 0 do
-			local bt = self.botones[i]
-			bt:SetAncho(nil)
-			local w = bt:AnchoNatural()
-			if x > 0 and x + w > ancho then x, fila = 0, fila + K.ALTO.botonChico + ESP.s end
-			bt:ClearAllPoints()
-			bt:SetPoint("TOPLEFT", self, "TOPLEFT", x, -fila)
-			x = x + w + ESP.s
-		end
-		if self.Elegir and self.Elegir:IsShown() then
-			local w = K.ALTO.botonChico
-			if x > 0 and x + w > ancho then x, fila = 0, fila + K.ALTO.botonChico + ESP.s end
-			self.Elegir:ClearAllPoints()
-			self.Elegir:SetPoint("TOPLEFT", self, "TOPLEFT", x, -fila)
-		end
-		local alto = fila + K.ALTO.botonChico
-		self:SetSize(ancho, alto)
-		return alto
-	end
-	return b
 end
 
 ---------------------------------------------------------------------------
@@ -2248,8 +1911,8 @@ local function nuevosAjustes(padre)
 	-- 1.3.9 (76, 37): acomodar Hoy a tu gusto y recuperar lo que ocultaste.
 	b.Acciones = CreateFrame("Frame", nil, b)
 	b.Acciones:SetHeight(K.ALTO.botonChico)
-	b.BotonAcomodar = K.Boton(b.Acciones, L["Acomodar Hoy"], function() if M.Acomodo then M.Acomodo.Abrir() end end,
-		{ tipo = "secundario", tam = "chico", icono = "ic-rejilla", ayuda = L["Sube, baja u oculta las partes de Hoy."] })
+	b.BotonAcomodar = K.Boton(b.Acciones, L["Acomodar «Cómo voy»"], function() if M.Acomodo then M.Acomodo.Abrir() end end,
+		{ tipo = "secundario", tam = "chico", icono = "ic-rejilla", ayuda = L["Sube, baja u oculta las partes de «Cómo voy»."] })
 	-- 1.4.9 (U42): plegado, «Tus avisos» es un enlace en esta misma fila (sin el párrafo).
 	b.Enlace = K.Boton(b.Acciones, L["Tus avisos: elige cuáles y cuándo"], function() N.Set("inicio", "verAjustes", true) end,
 		{ tipo = "fantasma", tam = "chico", icono = "ic-ajustes", ayuda = L["Alfa te avisa del equipo gastado, las bolsas llenas, lo que puedes entrenar, la mejora de tu clase, tu descanso, tu comida y lo que te falta para una mazmorra. Aquí eliges cuáles y cuándo."] })
@@ -2259,7 +1922,11 @@ local function nuevosAjustes(padre)
 		if K.OlvidarDescartes then K.OlvidarDescartes() end
 		if P.Relayout then P.Relayout() end
 	end, { tipo = "fantasma", tam = "chico", icono = "reset", ayuda = L["Las sugerencias y alertas que ocultaste con «No volver a mostrar» vuelven a salir."] })
-	b.Recuperar:SetPoint("LEFT", b.BotonAcomodar, "RIGHT", ESP.s, 0)
+	-- 1.5.0 (U43): los lugares de «Llévame a…» de Inicio los eliges tú.
+	b.Lugares = K.Boton(b.Acciones, L["Lugares de «Llévame a…»"], function(bt) menuRapidos(bt) end,
+		{ tipo = "secundario", tam = "chico", icono = "ic-mapa", ayuda = L["Elige qué lugares salen en «Llévame a…», en Inicio."] })
+	b.Lugares:SetPoint("LEFT", b.BotonAcomodar, "RIGHT", ESP.s, 0)
+	b.Recuperar:SetPoint("LEFT", b.Lugares, "RIGHT", ESP.s, 0)
 	b:Agregar(b.Acciones, { espacio = ESP.s })
 	function b:Llenar()
 		local n = K.Descartes and K.Descartes() or 0
@@ -2344,7 +2011,7 @@ local function nuevaHora(padre)
 	local pie = CreateFrame("Frame", nil, b)
 	pie.Texto = K.Texto(pie, "nota", "textoSuave")
 	pie.Boton = K.Boton(pie, L["Empezar"], function() if P.planHora then TM.Empezar(P.planHora) end end, { tipo = "primario", icono = "ic-seguir" })
-	K.ConInfo(pie.Boton, L["Empezar"], L["La flecha te lleva al primer paso. En Hoy ves cuánto llevas y «Siguiente» pasa al que sigue."])
+	K.ConInfo(pie.Boton, L["Empezar"], L["La flecha te lleva al primer paso. En Inicio ves cuánto llevas y «Siguiente» pasa al que sigue."])
 	function pie:Acomodar(ancho)
 		local bw = self.Boton:AnchoNatural()
 		self.Boton:SetAncho(bw)
@@ -2604,92 +2271,19 @@ P.AbrirCamino = function() abrirCamino() end
 -- La página
 ---------------------------------------------------------------------------
 
--- Una guía que no terminó (la de "¡Terminaste tu guía!" ya no está en marcha).
-local function enGuia(paso) return paso ~= nil and not paso.fin end
-
--- El orden de arriba de la pila del tablero. Sin guía ni plan: los caminos
--- en grande primero (la portada). Con una guía: tu siguiente paso, tus
--- misiones y tu plan; con solo un plan, tu plan primero. En los dos casos
--- los caminos bajan a la fila compacta. Lo de abajo (t.Extra) no se mueve.
--- 1.2.9: «¿Cuánto tiempo tienes?» va junto a tus misiones; con su plan en
--- marcha, hasta arriba (es lo que estás haciendo).
-local ORDEN = {
-	guia = { "accion", "opciones", "hora", "rejilla", "plan", "otra", "portada" },
-	plan = { "plan", "accion", "opciones", "hora", "rejilla", "otra", "portada" },
-	nada = { "portada", "accion", "opciones", "hora", "rejilla", "plan", "otra" },
-	hora = { "hora", "accion", "opciones", "rejilla", "plan", "otra", "portada" },
-	-- 1.3.9 (75): dentro de una mazmorra, tu mazmorra y tus misiones primero.
-	mazmorra = { "opciones", "rejilla", "accion", "hora", "plan", "otra", "portada" },
-}
-
-local function ordenar(guia, plan, hora)
-	local E = P.entradas
-	local orden, ya = {}, {}
-	local cual = hora and "hora" or (guia and "guia" or (plan and "plan" or "nada"))
-	-- 1.3.9 (75): en una mazmorra (con el orden por lugar prendido) sube lo de ahí.
-	local Ac = M.Acomodo
-	if Ac and N.Ajuste("inicio.contexto") ~= false and Ac.Contexto() == "mazmorra" and not hora then cual = "mazmorra" end
-	for _, k in ipairs(ORDEN[cual]) do
-		if E[k] then orden[#orden + 1] = E[k] ya[E[k]] = true end
-	end
-	-- Lo que el Kit tenga además no se pierde; lo de abajo (t.Extra) al final.
-	for _, e in ipairs(P.tablero.bloques) do
-		if not ya[e] and e ~= E.extra then orden[#orden + 1] = e ya[e] = true end
-	end
-	if E.extra then orden[#orden + 1] = E.extra end
-	-- 1.4.0 (67): el saludo de tu bando, siempre arriba de todo.
-	-- (Sin la temática no está en la lista: lo de arriba sigue siendo tu plan o tu guía.)
-	if E.saludo then
-		for i = #orden, 1, -1 do if orden[i] == E.saludo then table.remove(orden, i) end end
-		if P.saludo and P.saludo.alfaListo then table.insert(orden, 1, E.saludo) else K.Mostrar(P.saludo, false) end
-	end
-	-- 1.5.6 (EXP-H1): la franja de lo nuevo (Franja.lua), arriba de todo y a la vista sin bajar.
-	if E.franja then
-		for i = #orden, 1, -1 do if orden[i] == E.franja then table.remove(orden, i) end end
-		if P.franja and P.franja.alfaVisible then table.insert(orden, 1, E.franja) else K.Mostrar(P.franja, false) end
-	end
-	P.tablero.bloques = orden
-	K.Mostrar(P.portada, not (guia or plan or hora))
-	K.Mostrar(P.otra, (guia or plan or hora) and true or false)
-end
+-- 1.5.9 (menos es más): esta página es «Cómo voy» (Mi personaje): tus números, tu camino al 60, tu tiempo, tu
+-- clase y tu diario. La portada de Alfa (la franja del lobo, tu guía, «¿Qué quieres hacer?» y «Llévame a…») es
+-- Inicio (Portada.lua); tus misiones, Misiones > Mis misiones (Alfa_Rutas/Pagina.lua).
 
 local function llenarTodo()
 	R.Leer()
-	local paso = tarjetaPaso()
-	local plan = P.plan:Llenar()
-	local hora = P.hora:Llenar()
-	P.enGuia = enGuia(paso)
-	P.enHora = hora
-	if P.saludo then P.saludo:Llenar() end
-	if P.franja then P.franja:Llenar() end
-	ordenar(P.enGuia, plan, hora)
-	P.portada:Llenar()
-	P.otra:Llenar()
-	P.firmaPaso = firmaPaso(paso)
-	-- 1.3.9 (34): sin guía ni plan, una sola «Siguiente acción» grande arriba
-	-- (lo urgente o tus misiones listas); los caminos bajan a la fila chica.
+	P.plan:Llenar()
+	P.enHora = P.hora:Llenar()
 	local lista = alertas()
-	local sig = (not paso and not plan and not hora) and P.SiguienteAccion(lista) or nil
-	if sig then
-		K.Mostrar(P.portada, false)
-		K.Mostrar(P.otra, true)
-		paso = sig
-	end
-	P.tablero:SetAccion(paso)
-	-- Con solo un plan arriba, tus misiones llevan su título (si no, se verían
-	-- como parte del plan); junto a la tarjeta del paso no lo necesitan.
-	P.tablero:SetOpciones(misiones(), (plan and not P.enGuia) and L["Tus misiones"] or false)
 	P.firmaAlertas = firmaAlertas(lista)
-	-- La alerta que ya va arriba en grande no se repite abajo.
-	if sig and sig.alfaClave then
-		local quedan = {}
-		for _, a in ipairs(lista) do if a.clave ~= sig.alfaClave then quedan[#quedan + 1] = a end end
-		lista = quedan
-	end
 	P.alEntrar:Llenar()
 	P.alertas:Llenar(lista)
-	if P.paraTi then P.paraTi:Llenar() end
-	P.cerca:Llenar()
+	P.paraTi:Llenar()
 	P.clase:Llenar()
 	P.numeros:Llenar()
 	P.camino:Llenar()
@@ -2701,16 +2295,25 @@ end
 
 -- 1.3.9 (75, 76): las partes de abajo en tu orden (y lo urgente según dónde
 -- estés), sin las que ocultaste. Los ajustes de tus avisos, siempre al final.
+-- El plan que sigues va arriba («¿Cuánto tiempo tienes?» también, si está en marcha).
 function P.AcomodarAbajo()
 	local Ac, t = M.Acomodo, P.tablero
 	if not (Ac and t and P.abajo) then return end
 	local orden, ya = {}, {}
+	local function poner(e)
+		if e and not ya[e] then
+			orden[#orden + 1] = e
+			ya[e] = true
+		end
+	end
+	if P.enHora then poner(P.abajo.hora) end
+	poner(P.abajo.plan)
 	for _, id in ipairs(Ac.Orden()) do
 		local e = P.abajo[id]
 		if e then
-			orden[#orden + 1] = e
-			ya[e] = true
+			poner(e)
 			if Ac.Oculta(id) then K.Mostrar(e.b, false) end
+			if id == "camino" then poner(P.abajo.hora) end
 		end
 	end
 	for _, e in ipairs(t.Extra.bloques) do
@@ -2724,77 +2327,25 @@ function P.AcomodarAbajo()
 	t.Extra.bloques = orden
 end
 
--- 1.3.9 (34): sin guía ni plan, lo que más conviene hacer ahora, en la
--- tarjeta grande: una alerta urgente (equipo por romperse, bolsas llenas) o
--- entregar tus misiones listas. nil si no hay nada así (salen los caminos).
-function P.SiguienteAccion(lista)
-	for _, a in ipairs(lista or {}) do
-		if a.tono == "peligro" and a.accion then
-			return { alfaClave = a.clave, icono = a.icono, tono = "peligro", sobre = L["Lo primero ahora"], titulo = a.titulo, texto = a.texto,
-				accion = a.accion, secundaria = a.secundaria, descartar = a.descartar }
-		end
-	end
-	local liberar = deRuta("Liberar")
-	local fx = deRuta("XPListas")
-	local xl = fx and select(2, pcall(fx)) or nil
-	local oculta = K.Descartado and K.Descartado("hoy.accion.listas")
-	if liberar and not oculta and type(xl) == "table" and (tonumber(xl.n) or 0) > 0 then
-		local texto = xl.n == 1 and L["Tienes 1 misión lista: entrégala y cobra lo tuyo."]
-			or format(L["Tienes %d misiones listas: entrégalas y cobra lo tuyo."], xl.n)
-		if (tonumber(xl.xp) or 0) > 0 then texto = texto .. DOT .. format(L["unos %s XP"], miles(xl.xp)) end
-		if xl.subes then texto = texto .. DOT .. L["¡con eso subes de nivel!"] end
-		return { icono = "ic-exito", tono = "acento", sobre = L["Lo primero ahora"], titulo = L["Entrega tus misiones listas"], texto = texto,
-			accion = { texto = L["Cerrar mis misiones"], icono = "ic-seguir", tecla = "ALFA_CERRAR_MISIONES", alClic = function() K.Llamar(liberar) end },
-			descartar = { clave = "hoy.accion.listas", alDescartar = function() if P.Relayout then P.Relayout() end end } }
-	end
-	return nil
-end
-
 local function construir(view)
 	P.view = view
-	local t = K.Tablero(view, { margen = N.MargenPagina(), accion = "accion", min = 256 })
+	local t = K.Tablero(view, { margen = N.MargenPagina() })
 	P.tablero = t
-	-- 1.3.9: la temática de tu bando (Kit/Bando.lua): el emblema tenue arriba
-	-- a la derecha de Hoy y el sello de la ventana de Alfa.
-	if K.SelloBando then
-		-- (1.4.0, 67: el emblema tenue cedió su lugar al saludo y al estandarte
-		-- de la ventana de Alfa; el sello queda para quien lo busca.)
-		K.SelloBando(view, { tira = false, nivel = 0 })
-		if K.SelloVentanaAlfa then K.SelloVentanaAlfa() end
-	end
-	-- La portada, tu plan y la fila compacta de los caminos van en la pila
-	-- del tablero, junto a la tarjeta grande: ordenar() los acomoda.
-	P.portada = nuevaPortada(t)
-	P.saludo = nuevoSaludo(t)
-	P.plan = nuevoPlan(t)
-	P.otra = nuevaOtra(t)
-	P.hora = nuevaHora(t)
-	P.franja = P.NuevaFranja and P.NuevaFranja(t) or nil -- 1.5.6 (Franja.lua)
-	local E = { portada = { b = P.portada, sangria = 0 }, plan = { b = P.plan, sangria = 0 }, otra = { b = P.otra, sangria = 0 },
-		hora = { b = P.hora, sangria = 0 }, saludo = { b = P.saludo, sangria = 0 },
-		franja = P.franja and { b = P.franja, sangria = 0 } or nil }
-	for _, e in ipairs(t.bloques) do
-		if e.b == t.Accion then E.accion = e
-		elseif e.b == t.Opciones then E.opciones = e
-		elseif e.b == t.Rejilla then E.rejilla = e
-		elseif e.b == t.Extra then E.extra = e end
-	end
-	P.entradas = E
-	ordenar(false, false, false)
-	P.alEntrar = t:AgregarBloque(nuevoAlEntrar(t.Extra))
-	P.alertas = t:AgregarBloque(nuevoAlertas(t.Extra))
-	P.paraTi = t:AgregarBloque(nuevoParaTi(t.Extra))
-	P.cerca = t:AgregarBloque(nuevoCerca(t.Extra))
-	P.clase = t:AgregarBloque(nuevaClase(t.Extra))
+	P.hora = t:AgregarBloque(nuevaHora(t.Extra))
+	P.plan = t:AgregarBloque(nuevoPlan(t.Extra))
 	P.numeros = t:AgregarBloque(nuevoNumeros(t.Extra))
 	P.camino = t:AgregarBloque(nuevoCamino(t.Extra))
+	P.alertas = t:AgregarBloque(nuevoAlertas(t.Extra))
+	P.paraTi = t:AgregarBloque(nuevoParaTi(t.Extra))
+	P.clase = t:AgregarBloque(nuevaClase(t.Extra))
+	P.alEntrar = t:AgregarBloque(nuevoAlEntrar(t.Extra))
 	P.revision = t:AgregarBloque(nuevaRevision(t.Extra), { espacio = ESP.xl })
 	P.diario = t:AgregarBloque(nuevoDiario(t.Extra))
 	P.ajustes = t:AgregarBloque(nuevosAjustes(t.Extra))
-	-- 1.3.9 (76): cada parte de abajo con su id (Acomodo.lua: orden y ocultas).
+	-- 1.3.9 (76): cada parte con su id (Acomodo.lua: orden y ocultas).
 	P.abajo = {}
 	for _, e in ipairs(t.Extra.bloques) do
-		for _, id in ipairs({ "alEntrar", "alertas", "paraTi", "cerca", "clase", "numeros", "camino", "revision", "diario", "ajustes" }) do
+		for _, id in ipairs({ "hora", "plan", "alEntrar", "alertas", "paraTi", "clase", "numeros", "camino", "revision", "diario", "ajustes" }) do
 			if e.b == P[id] then P.abajo[id] = e end
 		end
 	end
@@ -2819,6 +2370,7 @@ end
 
 local pendiente = false
 local function relayoutPronto()
+	if M.Portada then M.Portada.Relayout() end -- (la portada, si es la que está a la vista)
 	if pendiente or not (P.view and P.view:IsVisible()) then return end
 	pendiente = true
 	N.Despues(0.3, function()
@@ -2829,41 +2381,22 @@ end
 P.Relayout = relayoutPronto
 
 -- Cada segundo (y cuando un recordatorio cambia algo): lo que se mueve solo.
--- Si algo cambió de forma (una alerta nueva, otro paso), se acomoda todo.
--- 1.3.6: las alertas y la tarjeta del paso completa se revisan cada 3 s
--- (CADA_COMPLETO); en los otros segundos solo la distancia de la tarjeta. Un
--- paso nuevo o una guía nueva ya rehacen la página por su mensaje (STEP_CHANGED...).
+-- Si algo cambió de forma (una alerta nueva), se acomoda todo.
+-- 1.3.6: las alertas se revisan cada 3 s (CADA_COMPLETO).
 -- P.Pintar() (lo llama Recordatorios.lua cuando cambia algo) revisa todo.
 local CADA_COMPLETO = 3
 local function pintar(completo)
 	local view = P.view
 	if not (view and view:IsVisible()) or P.acomodando or not P.tablero then return end
-	local paso, mirar
-	if completo then
-		local lista = alertas()
-		if firmaAlertas(lista) ~= P.firmaAlertas then return relayoutPronto() end
-		paso, mirar = tarjetaPaso(), true
-	elseif pasoVivo then
-		paso, mirar = distanciaPaso(), true
-	end
-	-- Una guía que empieza o termina cambia el orden de arriba.
-	if mirar and enGuia(paso) ~= P.enGuia then return relayoutPronto() end
-	local firma = mirar and firmaPaso(paso) or P.firmaPaso
-	if firma ~= P.firmaPaso then
-		-- Solo cambió la distancia: la tarjeta se acomoda sola si su alto no cambia.
-		local t = P.tablero
-		local antes = K.num(t.Accion:GetHeight(), 0)
-		P.firmaPaso = firma
-		if not paso or not t.Accion:IsShown() then return relayoutPronto() end
-		t.Accion:Set(paso)
-		if t.Accion:Acomodar(K.num(t.Accion:GetWidth(), N.AnchoPagina())) ~= antes then return relayoutPronto() end
-	end
-	if P.saludo and P.saludo:Repintar() then return relayoutPronto() end
+	if completo and firmaAlertas(alertas()) ~= P.firmaAlertas then return relayoutPronto() end
 	if P.numeros:Repintar() or P.clase:Repintar() or P.diario:Repintar() or P.hora:Repintar() or P.camino:Repintar() then return relayoutPronto() end
 end
-function P.Pintar() return pintar(true) end
--- 1.3.7: las piezas de Hoy, para el banco.
-P.TarjetaPaso, P.Misiones, P.Numeros = tarjetaPaso, misiones, numeros
+function P.Pintar()
+	if M.Portada then M.Portada.Revisar() end
+	return pintar(true)
+end
+-- 1.3.7: lo que dice tu guía (Portada.lua) y tus números (para el banco).
+P.TarjetaPaso, P.Numeros = tarjetaPaso, numeros
 
 -- 1.3.6: el latido de cada segundo; uno de cada CADA_COMPLETO revisa todo.
 local function latido()
@@ -2886,7 +2419,7 @@ function P.AlOcultar()
 end
 
 N.Escuchar("ALFA_MODULO", function(spec)
-	if type(spec) == "table" and type(spec.id) == "string" and spec.id ~= "inicio" then relayoutPronto() end
+	if type(spec) == "table" and type(spec.id) == "string" and spec.id ~= "inicio" and spec.id ~= "dia" then relayoutPronto() end
 end)
 -- (1.5.5, NAV6: desde la 1.5.0 la guía propia avisa con ALFA_GUIA*; STEP_CHANGED y los demás
 -- del motor viejo ya nadie los manda: Hoy esperaba su revisión de cada 3 s)
@@ -2930,11 +2463,19 @@ N.Evento("QUEST_REMOVED", relayoutPronto)
 -- El módulo
 ---------------------------------------------------------------------------
 
+-- Inicio, la portada (Portada.lua). Sus ajustes siguen en «inicio» (nadie pierde los suyos) y se ven en «Cómo voy».
 N.Modulo({
-	id = "inicio", nombre = L["Hoy"], icono = "ic-hoy", orden = 5, seccion = "hoy",
-	subtitulo = L["Tu día con la manada: el plan, lo urgente y tu clase."],
+	id = "inicio", nombre = L["Inicio"], icono = "ic-hoy", orden = 5, seccion = "hoy",
+	subtitulo = L["Sigue con lo tuyo o dime qué quieres hacer."],
 	comando = "inicio",
 	ajustes = AJUSTES,
+	construir = function(view) return M.Portada.Construir(view) end,
+})
+
+-- «Cómo voy» (Mi personaje): lo que traía Hoy además de la portada.
+N.Modulo({
+	id = "dia", nombre = L["Cómo voy"], icono = "ic-reloj", orden = 6, seccion = "personaje",
+	subtitulo = L["Tu nivel, tu sesión, tu clase y tus avisos."],
 	controles = CONTROLES,
 	construir = construir,
 })
@@ -2976,9 +2517,9 @@ N.AlConectar(function()
 	if type(Lya) ~= "table" or type(Lya.Ensenar) ~= "function" then return end
 	for _, q in ipairs({
 		{ id = "inicio.hora", icono = "ic-reloj", pregunta = L["Tengo poco tiempo, ¿qué hago?"],
-			respuesta = L["En Hoy, en «¿Cuánto tiempo tienes?», elige 30 minutos, 1 hora, 2 o los que quieras. Armo tu plan con tu ritmo y, con «Empezar», la flecha te lleva paso por paso."] },
+			respuesta = L["En «Cómo voy», en «¿Cuánto tiempo tienes?», elige 30 minutos, 1 hora, 2 o los que quieras. Armo tu plan con tu ritmo y, con «Empezar», la flecha te lleva paso por paso."] },
 		{ id = "inicio.camino", icono = "ic-nivel", pregunta = L["¿Cuánto me falta para el 60?"],
-			respuesta = L["Mira «Camino al 60» en Hoy: cuántas horas te faltan a tu ritmo y cuánto avanzaste hoy. «Ver el camino» te dice qué guías y mazmorras te tocan."] },
+			respuesta = L["Mira «Camino al 60» en «Cómo voy»: cuántas horas te faltan a tu ritmo y cuánto avanzaste hoy. «Ver el camino» te dice qué guías y mazmorras te tocan."] },
 		{ id = "inicio.listo", icono = "ic-mazmorra", pregunta = L["¿Estoy listo para la mazmorra?"],
 			respuesta = L["Al entrar o al juntarse tu grupo reviso tu equipo, tus bolsas, tu comida y lo de tu clase. Si falta algo te digo qué y te llevo a conseguirlo. También con /alfa listo."] },
 		{ id = "inicio.comida", icono = "ic-comercio", pregunta = L["¿Qué comida y agua compro?"],

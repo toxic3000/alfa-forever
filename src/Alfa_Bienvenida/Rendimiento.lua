@@ -40,9 +40,9 @@ local function esDatos(n)
 		or n == "Alfa_Ingles" or n == "Alfa_Recoleccion_Nodos" or n == "Alfa_Mazmorras_Consejos"
 end
 
-local NOMBRES = { Alfa = "Motor (guías y flecha)", Alfa_Nucleo = "Núcleo", Alfa_Inicio = "Hoy", Alfa_Rutas = "Ruta",
+local NOMBRES = { Alfa = "Motor (guías y flecha)", Alfa_Nucleo = "Núcleo", Alfa_Inicio = "Inicio", Alfa_Rutas = "Ruta",
 	Alfa_Builds = "Talentos", Alfa_Bienvenida = "Estilo y sonido", Alfa_Manada = "La Jauría", Alfa_Mundo = "Mundo",
-	Alfa_Bolsas = "Bolsas", Alfa_Combate = "Combate", Alfa_Comercio = "Comercio", Alfa_Comodidades = "Comodidades",
+	Alfa_Bolsas = "Bolsas", Alfa_Combate = "Combate", Alfa_Comercio = "Comercio", Alfa_Comodidades = "Ayudas automáticas",
 	Alfa_Curacion = "Curación", Alfa_Enciclopedia = "Enciclopedia", Alfa_Mazmorras = "Mazmorras", Alfa_Pesca = "Pesca",
 	Alfa_Recoleccion = "Recolección", Alfa_Lya = "Lya", Alfa_Vista = "Vista", Alfa_Idioma = "Idioma" }
 function Rd.Nombre(n)

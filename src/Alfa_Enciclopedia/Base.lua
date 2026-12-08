@@ -56,8 +56,13 @@ local function reloj()
 end
 
 local tick
+-- 1.5.9 (tirones): lo que espera a que una tarea termine (pintar la lista, volver a buscar: hasta 20 ms) corre solo,
+-- en el cuadro que sigue, si el de ahora ya gastó FIN_APARTE ms. Antes iba encima: en el juego de Toxic, trozos
+-- de fondo de 44 a 57 ms. Mientras, la tarea sigue en M.tareas y la cola no avanza.
+local FIN_APARTE = 3
+local terminadas = {}
 local function programar()
-	if programado or #cola == 0 then return end
+	if programado or #cola == 0 or #terminadas > 0 then return end
 	programado = true
 	C_Timer.After(0, tick)
 end
@@ -95,6 +100,14 @@ function M.Pausadas()
 	return n
 end
 
+local function avisarFin()
+	local t = table.remove(terminadas, 1)
+	if not t then return end
+	if M.tareas[t.nombre] == t then M.tareas[t.nombre] = nil end
+	for _, fn in ipairs(t.fin) do M.K.Llamar(fn, not t.fallo) end
+	programar()
+end
+
 tick = function()
 	programado = false
 	if InCombatLockdown() then pausado = true return end
@@ -118,6 +131,12 @@ tick = function()
 		if listo == "espera" then esperan[t] = true listo = false end
 		if listo then
 			for j = 1, #cola do if cola[j] == t then table.remove(cola, j) break end end
+			local a = reloj()
+			if t.fin and #t.fin > 0 and a and a - t0 >= FIN_APARTE then
+				terminadas[#terminadas + 1] = t
+				C_Timer.After(0, avisarFin)
+				break
+			end
 			M.tareas[t.nombre] = nil
 			if t.fin then for _, fn in ipairs(t.fin) do M.K.Llamar(fn, not t.fallo) end end
 		end

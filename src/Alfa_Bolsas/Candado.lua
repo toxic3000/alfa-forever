@@ -263,6 +263,20 @@ local function misionDe(bolsa, casilla)
 	return (M.Num(q.questID) or 0) > 0
 end
 
+-- 1.5.9: lo que solo sabe la casilla (si el juego lo da por objeto de misión, su calidad), para quien llega
+-- con el puro enlace: sin esto, el menú no sabía que tenía candado y quitarlo no lo quitaba.
+local function deTusCasillas(id)
+	for _, bolsa in ipairs(BOLSAS) do
+		for casilla = 1, M.Num(M.Llamar(M.CC.GetContainerNumSlots, bolsa)) or 0 do
+			local info = M.Llamar(M.CC.GetContainerItemInfo, bolsa, casilla)
+			if type(info) == "table" and M.Num(info.itemID) == id then
+				return { q = M.Num(info.quality), mision = misionDe(bolsa, casilla) }
+			end
+		end
+	end
+	return nil
+end
+
 function Cd.TieneCasilla(bolsa, casilla)
 	if not encendido() then return false end
 	local info = M.Llamar(M.CC.GetContainerItemInfo, bolsa, casilla)
@@ -313,6 +327,7 @@ function Cd.Poner(id, link, si, o)
 	if not id then return false end
 	local k = Cd.Clave(id, link)
 	local idk = tostring(id)
+	o = o or deTusCasillas(id)
 	local antes = Cd.Tiene(id, link, o)
 	if si then
 		local destino = (lista(true)[k] == true or M.Get("candadoCuenta")) and true or false
@@ -352,6 +367,7 @@ function Cd.EnCuenta(id, link, si)
 end
 
 function Cd.Alternar(id, link, o)
+	o = o or deTusCasillas(M.Num(id))
 	return Cd.Poner(id, link, not Cd.Tiene(id, link, o), o)
 end
 
@@ -388,6 +404,7 @@ function Cd.Menu(id, link, dueno, o)
 		N.Imprimir(L["El candado de objetos está apagado (Bolsas > Candado de objetos)."])
 		return
 	end
+	o = o or deTusCasillas(id)
 	-- En combate, sin menú (el menú atrapa clics): cambia y ya.
 	if enCombate() or not (K and K.Menu) then return Cd.Alternar(id, link, o) end
 	local tiene, motivo = Cd.Tiene(id, link, o)
@@ -568,7 +585,7 @@ end
 function Cd.AlBorrar()
 	if not encendido() then return false end
 	local id, link = delCursor()
-	if not id or not Cd.Tiene(id, link) then return false end
+	if not id or not Cd.Tiene(id, link, deTusCasillas(id)) then return false end
 	local limpiar = rawget(_G, "ClearCursor")
 	if type(limpiar) == "function" then pcall(limpiar) end
 	-- El cuadro del juego, si ya salió: apagado (y se cierra solo sin el objeto en el cursor).

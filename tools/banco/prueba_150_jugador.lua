@@ -199,7 +199,9 @@ end
 -- Moverse (el viaje se suma: a pie en el mismo continente, un cruce entre continentes)
 ---------------------------------------------------------------------------
 local function ir(c, wx, wy, volando)
-  if not (c and wx and wy) then return end
+  -- (1.5.9: solo los continentes cuentan como cruce; entrar a una mazmorra por un objeto -el tubo de
+  -- bronce de la misión 174, en las Minas- no es cambiar de continente)
+  if not (c and wx and wy) or (c ~= yo.c and c ~= 0 and c ~= 1 and c ~= 2991) then return end
   if volando then
     r.vuelo = r.vuelo + sqrt((wx - yo.wx) ^ 2 + (wy - yo.wy) ^ 2)
   elseif c == yo.c then

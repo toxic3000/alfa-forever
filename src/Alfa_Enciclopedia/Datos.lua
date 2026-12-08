@@ -851,14 +851,27 @@ function Lk.Puntaje(r)
 	return r.travel + Lk.Espera(r)
 end
 
+-- 1.5.9 (la regla de nivel de Alfa, AlfaDatos.Alto): 0 de tu nivel; el nivel de la criatura si te queda
+-- alta o es de élite; 1 en tierra del otro bando y 100 si casi nunca cae (van después de lo tuyo).
+function Lk.Alta(r)
+	local D = AD()
+	if type(r) ~= "table" or not (D and D.Alto) or (r.type ~= "drop" and r.type ~= "object") or r.instance then return 0 end
+	local n = r.type == "drop" and type(r.src) == "table" and llamar(D.Alto, r.src.npc) or nil
+	if n then return n end
+	if Lk.Espera(r) > (D.PACIENCIA or 3600) then return 100 end
+	return r.map and llamar(D.TierraAjena, r.map) and 1 or 0
+end
+
 local function ordenar(lista)
 	local pos = {}
 	for k, r in ipairs(lista) do
 		pos[r] = k
 		r.score = Lk.Puntaje(r)
+		r.alta = Lk.Alta(r)
 	end
 	sort(lista, function(a, b)
 		if a.available ~= b.available then return a.available end
+		if a.alta ~= b.alta then return a.alta < b.alta end
 		local ta, tb = a.score, b.score
 		if ta and tb and ta ~= tb then return ta < tb end
 		if (ta ~= nil) ~= (tb ~= nil) then return ta ~= nil end

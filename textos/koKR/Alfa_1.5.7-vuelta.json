@@ -3,7 +3,6 @@
   "%s para ti de jefes por descubrir.": "아직 발견하지 못한 우두머리에게서 당신을 위한 %s.",
   "%s y de jefes por descubrir": "%s, 그리고 아직 발견하지 못한 우두머리",
   "1. Entra a una mazmorra y vence a dos jefes.\n2. Escribe /alfa mazmorras estado.\nFunciona si: dice lo que el juego sabe de tu copia (cuántos jefes cayeron) y, tras dos jefes, que Alfa ya confía en él. Si dice que el juego no dice nada, Alfa sigue contando solo.": "1. 던전에 들어가 우두머리 둘을 처치하세요.\n2. /alfa mazmorras estado 를 입력하세요.\n작동 조건: 게임이 당신의 인스턴스에 대해 아는 것(쓰러진 우두머리 수)을 말하고, 우두머리 둘 뒤에는 Alfa가 이제 그것을 믿는다고 말합니다. 게임이 아무것도 말하지 않는다고 나오면 Alfa가 혼자 계속 셉니다.",
-  "1. Termina una mazmorra (o vence a unos jefes), sal y reiníciala.\n2. Vuelve a entrar.\nFunciona si: la tarjeta de entrada, la brújula y Hoy dicen 0 vencidos y el primer jefe; al salir a la mitad, la vuelta queda en la página de la mazmorra, en «Tus vueltas».": "1. 던전을 끝내고(또는 우두머리 몇을 처치하고) 나와서 초기화하세요.\n2. 다시 들어가세요.\n작동 조건: 입장 카드, 나침반, 오늘이 0명 처치와 첫 우두머리를 보여 줍니다. 중간에 나가면 그 회차가 던전 페이지의 «나의 회차»에 남습니다.",
   "1. Termina una mazmorra y recoge algo verde o mejor.\nFunciona si: la tarjeta del final enseña sus íconos y cuenta todo lo que recogiste; en Tu progreso, el botín del grupo no trae cosas grises.": "1. 던전을 끝내고 녹색 이상 물건을 주우세요.\n작동 조건: 마지막 카드가 그 아이콘을 보여 주고 주운 것을 모두 셉니다. 나의 진행에서 파티 전리품에 회색 물건이 없습니다.",
   "Alfa aprende sus jefes: llevas %d": "Alfa가 우두머리를 배우는 중: 지금까지 %d",
   "Alfa aprende sus jefes al pelear con ellos": "Alfa는 싸우면서 우두머리를 배웁니다",

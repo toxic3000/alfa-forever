@@ -2,7 +2,7 @@
 -- opciones de Polestar (GPL-3.0, The Polestar authors); reescrita por toxic3000 /
 -- La Jauria. Arriba, en el armazon W.Shell({ top = true }): el lobo, ALFA, tu
 -- personaje con su barra de experiencia y el buscador de ajustes; debajo, las
--- seis secciones (Hoy, Aventura, Personaje, Mundo, Oficios, Manada) y Ajustes;
+-- secciones (SECCIONES) y Ajustes;
 -- bajo la seccion, sus paginas en pildoras, y las pestanas de la pagina si
 -- tiene varias. Cada pagina (de un modulo o del motor) vive en una seccion
 -- (SECCIONES, abajo); las que no estan en ninguna van a Ajustes.
@@ -97,13 +97,6 @@ function Pr.alternarFlecha()
 	if ahora and B.Escribir then B.Escribir(T("La flecha quedó oculta. La vuelves a ver desde el menú de Alfa.")) end
 end
 
--- El engrane junto a «Líneas de ruta»: la ventana de su estilo, si quien
--- dibuja las líneas la trae (AlfaBase.LineasRuta.Ventana); si no, sin engrane.
-function Pr.engraneLinea()
-	local R = B.LineasRuta
-	if not (type(R) == "table" and type(R.Ventana) == "function") then return nil end
-	return { tip = T("Estilo de la línea"), onClick = function() R.Ventana() end }
-end
 -- Una fila de tecla ({ kind = "binding", action, label, help }): la del mando
 -- si la trae; si no, la del Kit (clic y pulsa la tecla; clic derecho la quita).
 function Pr.filaTecla(parent, c)
@@ -231,12 +224,6 @@ function O.SchemeLabel()
 		if not nombre and e.value == actual then nombre = e.text end
 	end
 	return nombre or actual
-end
-
--- A Hardcore character (C_GameRules): deathskips are off for good.
-function O.Hardcore()
-	local rules = C_GameRules
-	return rules and rules.IsHardcoreActive and rules.IsHardcoreActive() and true or false
 end
 
 -- La clave estable de una página: su nombre en minúsculas, solo letras y números.
@@ -480,30 +467,6 @@ local BUILTIN = {
 		{ kind = "toggle", key = "behavior.whileHere", label = T("Mientras estás aquí"),
 			help = T("Te sugiere metas de pasos de más adelante cuando pasas cerca, de tu registro de misiones y de lo que hay alrededor. Salen bajo el paso, en «Mientras estás aquí»: clic para que la flecha vaya ahí; clic derecho para quitarla de aquí (quitada dos veces, no vuelve en esta zona)."),
 			search = "while you're here, nearby objective, grab it now, on the way, later step, opportunistic, detour" },
-		{ kind = "slider", key = "behavior.whileHereRadius", label = T("Qué tan cerca"), min = 60, max = 400, step = 10,
-			format = function(v) return Pr.distancia(v) end,
-			help = T("Lo cerca que debes estar de donde sale algo para que te lo sugiera. Se quita un poco más lejos."),
-			child = true, disabled = function() return not B.Ajuste("behavior.whileHere") end },
-		{ kind = "toggle", key = "behavior.whileHereTurnins", label = T("También entregas cercanas"),
-			help = T("También una misión lista para entregar cuyo PNJ te queda un poco fuera del camino, si la guía la entrega más adelante."),
-			child = true, disabled = function() return not B.Ajuste("behavior.whileHere") end },
-		{ kind = "slider", key = "behavior.whileHereTurninSeconds", label = T("Entregas: cuánto desvío"), min = 0, max = 60, step = 5,
-			format = function(v) return T("%d s"):format(v) end,
-			help = T("Los segundos de camino de más que puede costar una entrega, ir al PNJ y volver. Las del pueblo donde estás salen siempre; con 0, solo esas."),
-			search = "hand in, turn in, detour, out of the way, seconds, nearby hand-ins",
-			child = true, disabled = function() return not (B.Ajuste("behavior.whileHere") and B.Ajuste("behavior.whileHereTurnins")) end },
-		{ kind = "toggle", key = "behavior.whileHereFlights", label = T("Vuelos por los que pasas"),
-			help = T("También un maestro de vuelo amigo cerca cuyo vuelo aún no aprendes. Al aprenderlo, el paso de la guía que lo pide también queda hecho."),
-			search = "flight path, flight master, taxi, learn, discover, getfp",
-			child = true, disabled = function() return not B.Ajuste("behavior.whileHere") end },
-		{ kind = "toggle", key = "behavior.whileHereSound", label = T("Sonido con cada sugerencia"),
-			help = T("Un tintineo suave con cada sugerencia nueva (uno solo si llegan varias juntas), al volumen de los efectos del juego."),
-			search = "chime, sound, audio, ding, alert",
-			child = true, disabled = function() return not B.Ajuste("behavior.whileHere") end },
-		{ kind = "toggle", key = "behavior.whileHereStepKey", label = T("La tecla del paso también los selecciona"),
-			help = T("La tecla del paso también selecciona a los enemigos de las sugerencias, el más cercano primero, después de los del paso. Cambia solo fuera de combate."),
-			search = "step key, target, targetexact, keybind, binding",
-			child = true, disabled = function() return not B.Ajuste("behavior.whileHere") end },
 	} },
 	{ page = GUIDE, tab = T("Ventana"), section = T("Combate"), controls = {
 		{ kind = "dropdown", key = "ui.combat", label = T("En combate"), help = T("Lo que hace la guía mientras peleas."), search = "hide in combat, fade in combat, fighting",
@@ -568,15 +531,12 @@ local BUILTIN = {
 		{ kind = "toggle", key = "nav.navRouting", label = T("Caminar por caminos de verdad"), help = "La flecha sigue caminos por el suelo alrededor de acantilados, agua y muros, con los mapas para caminar de Alfa. Apagado: apunta directo a cada parada.",
 			search = "pathfinding, pathing, router, walking, avoid cliffs, mountains, fps, frame rate, performance, lag, stutter, cpu, slow" },
 		{ kind = "toggle", key = "nav.routeLines", label = T("Líneas de ruta"), help = "El camino a la meta en el mapa del mundo y el minimapa: una línea o puntos donde caminas, líneas donde vuelas, navegas o montas, y los tramos que siguen más tenues.",
-			search = "path line, route on map, sparkles, dots",
-			gear = Pr.engraneLinea() },
+			search = "path line, route on map, sparkles, dots" },
 		{ kind = "dropdown", key = "nav.lineStyle", label = T("Estilo de la línea"),
 			help = T("Cómo se dibujan las líneas de ruta: una línea seguida, los puntos de Alfa o chispas que avanzan hacia la meta (puntos mientras «Menos movimiento» esté prendido)."),
 			search = "route style, solid line, path line, dots, sparkles, breadcrumbs",
 			choices = { { value = "line", label = T("Línea") }, { value = "dots", label = T("Puntos") }, { value = "sparkle", label = T("Chispas") } },
 			child = true, disabled = function() return not B.Ajuste("nav.routeLines") end },
-		{ kind = "toggle", key = "nav.shareTransit", label = T("Compartir los horarios de barcos"), help = T("Al subir a un barco, zepelín, tranvía o elevador, Alfa toma su horario; tu hermandad y tu grupo reciben los tuyos y tú los suyos, así la flecha te dice cuándo sale el siguiente."),
-			search = "boat, zeppelin, tram, ship, transport, schedule" },
 	} },
 	{ page = GUIDE, tab = T("Flecha y rutas"), section = T("Otros puntos"), controls = {
 		{ kind = "toggle", key = "nav.blizzardWaypoint", label = T("Punto del juego"), help = T("También pone el marcador del propio juego en el mapa."), search = "map pin, waypoint, user waypoint, supertrack" },
@@ -595,10 +555,6 @@ local BUILTIN = {
 		{ kind = "toggle", key = "behavior.autoTurnin", label = T("Entregar las misiones de la guía"),
 			help = T("Entrega sola las misiones de tus guías. Mantén Mayús para no entregar."),
 			search = "auto turn in, hand in, complete quests automatically, autoturnin, entregar" },
-		{ kind = "toggle", key = "behavior.closeSkipped", label = T("Cerrar lo que la guía no toma"), help = T("Después de que Alfa acepte o entregue una misión, cierra la ventana que abre el PNJ si la guía no toma sus misiones. Mantén Mayús para dejarla abierta."),
-			search = "close quest window, auto close, skip quests" },
-		{ kind = "toggle", key = "behavior.warnClosing", label = T("Avisar de misiones que se pierden"), help = T("Antes de tomar una misión que cierra otra para siempre, te dice cuál en el chat y te deja aceptarla a ti."),
-			search = "missable, exclusive quests, breadcrumb, warning" },
 		{ kind = "toggle", key = "behavior.skipGrey", label = T("Saltar las misiones grises"), help = T("Deja fuera las misiones grises y sus entregas, salvo que una de más adelante las pida antes."),
 			search = "gray quests, low level quests, trivial, skip easy quests" },
 		-- The answer at a group quest (`when group`) not answered one by one
@@ -607,27 +563,14 @@ local BUILTIN = {
 			help = T("Las de élite y de escolta que la guía marca para grupo. Que te pregunte en cada una, o una sola respuesta para todas: hacerlas en grupo (si suben juntos) o saltarlas (si vas solo)."),
 			choices = { { value = "ask", label = T("Preguntarme en cada una") }, { value = "do", label = T("Hacerlas en grupo") }, { value = "skip", label = T("Saltarlas") } },
 			needs = function() local AG = Pr.alfaGuia() return AG ~= nil and type(AG.GruposPendientes) == "function" and #AG.GruposPendientes() > 0 end },
-		-- A quest the route had passed that leaves the log (Engine Own.holdLost,
-		-- #1365): the guide window asks, or the answer is always the same.
-		{ kind = "dropdown", key = "behavior.lostQuests", label = T("Si abandonas una misión de la guía"),
-			help = T("Preguntarme: la guía se queda en su paso, te lleva de vuelta a quien la da y te pregunta. O siempre volver por ella, o siempre saltarla junto con las que siguen de ella; el chat te dice cuáles."),
-			choices = { { value = "ask", label = T("Preguntarme") }, { value = "back", label = T("Volver siempre por ella") }, { value = "skip", label = T("Saltarla siempre") } },
-			search = "abandon, abandoned quest, dropped quest, failed quest, quest log, go back, skip" },
 	} },
 	{ page = GUIDE, tab = T("Automático"), section = T("Guías"), controls = {
 		{ kind = "toggle", key = "behavior.autoSelectGuide", label = T("Elegir una guía por mí"), help = T("Si no tienes ninguna abierta, abre la que Alfa te sugiere."), search = "auto guide, choose guide, suggested guide" },
 		{ kind = "dropdown", key = "behavior.guideEnd", label = T("Al terminar una guía de nivel"), help = T("Preguntarme: un aviso te dice que la terminaste y te ofrece la siguiente. Seguir solo: la siguiente se abre en la misma pestaña."),
 			choices = { { value = "ask", label = T("Preguntarme") }, { value = "continue", label = T("Seguir solo") } } },
-		{ kind = "dropdown", key = "behavior.routeChoice", label = T("Dónde seguir"), help = T("Cuando una guía te ofrece más de una zona para seguir."),
-			choices = { { value = "ask", label = T("Déjame elegir") }, { value = "recommended", label = T("Ir a la recomendada") } } },
-		-- `die` steps (Core/Engine.lua, Own.deathskips): the player's choice, never in Hardcore.
-		{ kind = "toggle", key = "behavior.deathskips", label = T("Morir a propósito"), search = "death skip, die on purpose, corpse run, spirit healer",
-			help = T("Donde morir a propósito y revivir con el ángel te deja antes en tu destino, la guía te pone un paso para eso. Cuesta durabilidad y, desde el nivel 11, el malestar de resurrección. Siempre apagado en personajes Hardcore."),
-			get = function() return B.Ajuste("behavior.deathskips") and not O.Hardcore() end,
-			disabled = function() return O.Hardcore() end },
 		trainReminder(),
 		{ kind = "toggle", key = "behavior.offerClassQuests", label = T("Ofrecer las misiones de clase"),
-			help = T("Cuando una misión de tu clase se abre para ti (por tu nivel), Alfa te ofrece seguirla en una pestaña.") },
+			help = T("Cuando una misión de tu clase se abre para ti (por tu nivel), Alfa te avisa y te lleva con quien la da.") },
 		{ kind = "button", icon = "reset", button = T("Restablecer"), danger = true, label = T("Restablecer el avance de la guía"), help = T("Lo que marcaste y omitiste a mano en la guía que sigues, desde tu último avance de misiones."), confirm = true,
 			confirmTitle = T("¿Restablecer el avance de la guía?"), confirmAction = T("Restablecer el avance"),
 			confirmText = function()
@@ -691,9 +634,6 @@ local BUILTIN = {
 			help = T("El tamaño de las letras de Alfa, aparte de la escala de la ventana. Cambia al momento. Clic derecho: como venía.") },
 		{ kind = "toggle", key = "ui.reduceMotion", label = T("Menos movimiento"), help = T("Sin deslizar ni rebotar; los desvanecidos, cortos."),
 			search = "animations, motion sickness, fps, frame rate, performance, lag, stutter, cpu, slow" },
-		{ kind = "toggle", key = "ui.classCardSound", label = T("Sonido de las misiones de clase"),
-			disabled = function() return not Pr.sonidoDelJuego() end,
-			help = T("Un tintineo corto la primera vez que sale el aviso de una cadena de tu clase. Callado si los efectos de sonido del juego están apagados.") },
 	} },
 	{ page = LOOK, tab = T("Ventanas"), section = T("Marco"), controls = {
 		{ kind = "dropdown", key = "ui.skin", label = T("Aspecto"), search = "theme, look, style, frame",
@@ -755,6 +695,9 @@ local BUILTIN = {
 	-- Rares and Maps modules register their controls into them by name.
 	{ page = MAP, key = "map", icon = "icon-explore", order = 30, tab = T("Guía y misiones"), section = T("Guía"),
 		subtitle = T("Lo que Alfa dibuja en el mapa del mundo y en el minimapa. Los íconos de misiones, raros y viajes vienen apagados."), controls = {
+		-- 1.5.9: «Mapa» del menú abre el mapa; su página (capas, marcadores y ajustes) sale de aquí.
+		{ kind = "button", icon = "ic-mapa", button = T("Abrir"), label = T("El mapa de Alfa"), help = T("Sus capas, tus marcadores y sus ajustes."),
+			search = "alfa map, layers, markers", needs = function() return rawget(_G, "AlfaMundo") ~= nil end, onClick = function() O.Select("mundo") end },
 		{ kind = "toggle", key = "nav.worldPins", label = T("Marcas de la guía en el mapa del mundo"), search = "map pins, icons, markers, waypoint, world map",
 			help = T("La meta de la flecha, las paradas de su viaje, las otras metas del paso, las zonas donde salen sus enemigos y objetos, y las líneas de ruta.") },
 		{ kind = "toggle", key = "nav.minimapPins", label = T("Marca de la guía en el minimapa"), help = T("La meta de la flecha, las zonas donde sale y la línea de ruta."), search = "map pins, icons, markers, waypoint, minimap" },
@@ -764,9 +707,6 @@ local BUILTIN = {
 			disabled = function() return not B.Ajuste("nav.minimapPins") end },
 		{ kind = "toggle", key = "nav.upcomingPins", label = T("Números de los pasos que siguen"),
 			help = T("Una marquita con su número donde te lleva cada uno de los cinco pasos que siguen, más tenue entre más adelante.") },
-		{ kind = "toggle", key = "nav.trailDots", label = T("Puntos por el camino del viaje"),
-			help = T("Puntos que avanzan de ti a la meta en el mapa del mundo y el minimapa, por el camino del viaje, mientras las líneas de ruta estén apagadas."),
-			disabled = function() return B.Ajuste("nav.routeLines") end },
 	} },
 	{ page = MAP, tab = T("Guía y misiones"), section = T("Marcas de misiones"), controls = {} },
 	{ page = MAP, tab = T("Raros y viajes"), section = T("Raros y tesoros"), controls = {} },
@@ -932,13 +872,6 @@ add({ page = T("Otros addons"), section = "EllesmereUI", controls = {
 		help = T("Sigue al momento la letra de EllesmereUI. Si eliges otra letra, esto se apaga."),
 		needs = function() return (K.AspectoExterno() ~= nil) end },
 } }, true)
-add({ page = T("Otros addons"), section = "Spoken", controls = {
-	{ kind = "toggle", key = "behavior.spokenDelay", label = T("Esperar a Spoken"),
-		help = T("Espera 200 ms antes de aceptar, entregar o elegir recompensa solo, para que Spoken alcance a leer la ventana."),
-		search = "voice, narration, read aloud, dialogue, delay",
-		needs = function() return loaded("Spoken_Quests") end },
-} }, true)
-
 ---------------------------------------------------------------------------
 -- Custom pages: About
 ---------------------------------------------------------------------------
@@ -1342,7 +1275,7 @@ local function buildGuide(view)
 			if win and O.view == view then Ar.Cuerpo(win, h) end
 		end
 	end
-	for _, msg in ipairs({ "GUIDE_CHANGED", "STEP_CHANGED", "STEP_UPDATED", "GUIDE_COMPLETED", "ALFA_HIDDEN" }) do B.Escuchar(msg, again) end
+	for _, msg in ipairs({ "ALFA_GUIA", "ALFA_GUIA_PASO", "ALFA_GUIA_FIN", "ALFA_HIDDEN" }) do B.Escuchar(msg, again) end
 	B.Escuchar("SETTING_CHANGED", function(path) if path == "ui.shown" or path == "ui" or path == "" then again() end end)
 end
 
@@ -1806,7 +1739,8 @@ local function palabrasDe(c)
 	g = Ba().Palabras({
 		{ nombre, C.NOMBRE, true }, { c.search, C.TERMINOS, true }, { clave, C.CLAVE, true },
 		{ englishOf(nombre), C.TERMINOS, true }, { T(c.section), C.LUGAR, true }, { T(c.tab), C.LUGAR, true },
-		{ c.page and O.PageLabel(c.page), C.LUGAR, true }, { helpOf(c), C.AYUDA, false },
+		{ c.page and O.PageLabel(c.page), C.LUGAR, true }, { c.page and T(c.page.label or c.page.name), C.LUGAR, true },
+		{ helpOf(c), C.AYUDA, false },
 	})
 	g.label = nombre
 	c.psFind = g
@@ -1990,7 +1924,7 @@ function O.Search(q)
 				end)
 				local nombre = O.PageLabel(pg)
 				local titulo = t.name ~= "" and (nombre .. "  \194\183  " .. T(t.name)) or nombre
-				local bono = placeBonus(nil, nombre, T(t.name))
+				local bono = placeBonus(nil, nombre, T(pg.label or pg.name), T(t.name))
 				if bonoSec > bono then bono, titulo = bonoSec, titulo .. "  \226\128\186  " .. secNombre end
 				grupos[#grupos + 1] = { title = titulo,
 					controls = lista, best = mejor + bono, order = #grupos + 1,
@@ -2296,6 +2230,40 @@ local function preguntasLya(q)
 end
 O.PreguntasLya = preguntasLya
 
+---------------------------------------------------------------------------
+-- 1.5.9: lo que se puede HACER, primero en el buscador (antes «entregar» daba
+-- 30 interruptores y «candado», nada). Cada módulo trae las suyas:
+--   O.Accion({ clave, texto (o función), icono, boton, palabras, hacer, si?, ayuda? })
+-- palabras: con qué otras palabras se busca (español e inglés). si() -> ¿se puede ahora?
+---------------------------------------------------------------------------
+local ACCIONES_MAX = 5
+local acciones, accionDe = {}, {}
+function O.Accion(a)
+	if type(a) ~= "table" or type(a.clave) ~= "string" or type(a.hacer) ~= "function" then return false end
+	local c = { kind = "button", icon = a.icono or "ic-seguir", label = a.texto, button = a.boton or T("Ir"), search = a.palabras, help = a.ayuda,
+		psAccion = a.clave, psSi = a.si, onClick = function() return B.Intentar("buscador." .. a.clave, a.hacer) end }
+	if accionDe[a.clave] then acciones[accionDe[a.clave]] = c return true end
+	acciones[#acciones + 1] = c
+	accionDe[a.clave] = #acciones
+	return true
+end
+
+function O.BuscarAcciones(q)
+	local out = {}
+	if parseQuery(q) == 0 then return out end
+	local puntos = {}
+	for i, c in ipairs(acciones) do
+		local v = Ba().Puntaje(consulta, palabrasDe(c))
+		if v > 0 and (not c.psSi or B.Intentar("buscador.si", c.psSi)) then
+			out[#out + 1] = c
+			puntos[c] = v - i / 1000
+		end
+	end
+	table.sort(out, function(x, y) return puntos[x] > puntos[y] end)
+	for i = #out, ACCIONES_MAX + 1, -1 do out[i] = nil end
+	return out
+end
+
 renderSearch = function()
 	if not searchView then
 		searchView = Pr.vistaNueva()
@@ -2327,13 +2295,16 @@ renderSearch = function()
 	-- Alfa (1.3.2): unos pocos por grupo (los que más coinciden) y «N más».
 	if searchView.psQuery ~= query then searchView.psQuery, searchView.psOpen = query, {} end
 	local sections = {}
-	-- 1.3.6: primero las páginas que se llaman como lo que buscas («pesca»,
-	-- «talentos»), con un botón que las abre.
+	-- 1.5.9: primero lo que puedes hacer.
+	local hacer = corta and {} or O.BuscarAcciones(query)
+	if #hacer > 0 then sections[1] = { name = T("Acciones"), controls = hacer } end
+	-- 1.3.6: las páginas que se llaman como lo que buscas («pesca», «talentos»),
+	-- con un botón que las abre.
 	local paginas = corta and {} or O.SearchPages()
 	if #paginas > 0 then
 		local fila = {}
 		for i, p in ipairs(paginas) do fila[i] = O.PageControl(p) end
-		sections[1] = { name = T("Páginas de Alfa"), controls = fila }
+		sections[#sections + 1] = { name = T("Páginas de Alfa"), controls = fila }
 	end
 	for _, g in ipairs(groups) do
 		local i = #sections + 1
@@ -2345,8 +2316,8 @@ renderSearch = function()
 		end
 		sections[i] = { name = g.title, controls = list }
 	end
-	-- 1.3.6: «nada» es sin ajustes y sin páginas.
-	local nada = count == 0 and #paginas == 0
+	-- 1.3.6: «nada» es sin ajustes, sin páginas y sin nada que hacer.
+	local nada = count == 0 and #paginas == 0 and #hacer == 0
 	-- 1.4.8 (U35): las preguntas de Lya, al final de lo que hay (sin nada, abajo
 	-- de «Preguntarle a Lya», como enlaces).
 	local lya = corta and {} or preguntasLya(query)
@@ -2458,11 +2429,11 @@ renderSearch = function()
 	searchView.psEnBusqueda = true
 	if O.LyaHelp then O.LyaHelp(nil) end
 	if Ar.IconoPagina then Ar.IconoPagina(win, "search") end
-	Ar.Titulo(win, T("Buscar"), count == 1 and T("1 ajuste coincide") or string.format(T("%d ajustes coinciden"), count))
+	Ar.Titulo(win, T("Buscar"), count == 0 and "" or count == 1 and T("1 ajuste coincide") or string.format(T("%d ajustes coinciden"), count))
 	Ar.Pestanas(win, nil)
 	searchView:Show()
 	Ar.Cuerpo(win, y + 16)
-	O.results = { groups = groups, count = count, suggestions = suggestions }
+	O.results = { groups = groups, count = count, suggestions = suggestions, acciones = hacer }
 	if not corta then
 		prepararFilas(function()
 			if win and win:IsShown() and query ~= "" and searchView and searchView:IsShown() then
@@ -2532,26 +2503,49 @@ end
 -- mecenas de Polestar) no se muestra en la navegacion.
 ---------------------------------------------------------------------------
 
+-- 1.5.9 (el menú simple que aprobó Toxic, y Planes, que él pidió de vuelta): siete nombres. Las claves de sección y de página son las
+-- de siempre (enlaces, /alfa, la pestaña recordada y el buscador siguen igual); solo cambia dónde
+-- sale cada página y cómo se llama en el menú (nombres: clave de página -> su nombre aquí).
+--   abre     = fn() -> true: un clic en la sección hace eso en vez de abrir su página (el mapa)
+--   acciones = pastillas que no son páginas (Elegir otra guía)
+local function abrirMapaAlfa()
+	local Mu = rawget(_G, "AlfaMundo")
+	if type(Mu) ~= "table" or type(Mu.Abrir) ~= "function" then return false end
+	if InCombatLockdown and InCombatLockdown() then return false end
+	if win then win:Hide() end
+	B.Intentar("ventana.mapa", Mu.Abrir)
+	return true
+end
+O.AbrirMapaAlfa = abrirMapaAlfa
 local SECCIONES = {
-	{ key = "hoy", label = "Hoy", icon = "sec-hoy", pages = { "inicio" } },
-	-- 1.3.7: las guías y planes que sigues (Alfa_Rutas/PaginaPlanes.lua), con su número cuando está casi llena.
+	{ key = "hoy", label = "Inicio", icon = "sec-hoy", pages = { "inicio" } },
+	{ key = "aventura", label = "Misiones", icon = "ic-misiones", pages = { "rutas", "mazmorras" },
+		nombres = { rutas = "Mis misiones" },
+		acciones = { { key = "elegirGuia", label = "Elegir otra guía", icon = "ic-guia", alClic = function() B.Emitir("SHOW_PICKER") end } } },
 	{ key = "planes", label = "Planes", icon = "ic-lista", pages = { "planes" } },
-	{ key = "aventura", label = "Aventura", icon = "sec-aventura", pages = { "rutas", "mazmorras", "enciclopedia" } },
-	{ key = "personaje", label = "Personaje", icon = "sec-personaje", pages = { "builds", "combate", "curacion", "bolsas" } },
-	{ key = "mundo", label = "Mundo", icon = "sec-mundo", pages = { "mundo", "recoleccion" } },
-	{ key = "oficios", label = "Oficios", icon = "sec-oficios", pages = { "comercio", "pesca" } },
-	{ key = "manada", label = "Manada", icon = "sec-manada", pages = { "manada" } },
+	{ key = "oficios", label = "Oficios y oro", icon = "sec-oficios", pages = { "oficios", "recoleccion", "pesca", "comercio" },
+		nombres = { recoleccion = "Juntar", pesca = "Pescar", comercio = "Vender y subastar" } },
+	{ key = "personaje", label = "Mi personaje", icon = "sec-personaje", pages = { "builds", "combate", "curacion", "bolsas", "dia" } },
+	{ key = "mundo", label = "Mapa", icon = "ic-mapa", pages = { "mundo" }, nombres = { mundo = "Mapa" }, abre = abrirMapaAlfa },
+	{ key = "manada", label = "Manada", icon = "sec-manada", pages = { "manada", "lya" }, nombres = { manada = "Mi manada" } },
 }
 local AJUSTES = { key = "ajustes", label = "Ajustes", icon = "sec-ajustes", right = true }
 local CAMPANA = "avisos" -- 1.3.7: la campanita de la barra (no es una sección: abre «Avisos»)
 O.SECCIONES, O.AJUSTES = SECCIONES, AJUSTES
 local OCULTAS = { thanks = true, guia = true } -- "Tu guia" quedo en Ruta (src/Alfa_Rutas)
+-- 1.5.9: fuera del menú pero a la mano (el buscador, su comando, su tecla y un enlace en Mis misiones).
+local FUERA = { enciclopedia = true }
 local seccionDe, posicion = {}, {} -- page key -> section key, its place in the section
+local nombreEn = {} -- 1.5.9: page key -> su nombre en el menú
 local porSeccion = { [AJUSTES.key] = AJUSTES }
 for _, s in ipairs(SECCIONES) do
 	porSeccion[s.key] = s
 	for i, k in ipairs(s.pages) do seccionDe[k], posicion[k] = s.key, i end
+	for k, nombre in pairs(s.nombres or {}) do nombreEn[k] = nombre end
 end
+nombreEn.comodidades, nombreEn.discovery = "Ayudas automáticas", "Mazmorras y raros"
+seccionDe.vista = AJUSTES.key -- (Paisaje y gráficos: es un ajuste del juego, no un lugar del mapa)
+seccionDe.enciclopedia = "aventura"
 -- Ajustes, en un orden que junta lo que se parece: tu estilo (Alfa_Bienvenida)
 -- y la apariencia fina del motor; las comodidades de Alfa y la calidad de vida
 -- del motor; luego la guía, sus misiones, el mapa y lo demás. Una página que
@@ -2565,8 +2559,9 @@ local ultima = {} -- section key -> the page last shown in it
 
 -- The name a page shows: its own label, else its name, through the
 -- interface's texts (a module's Spanish name gets the client's language).
+-- 1.5.9: en el menú manda el nombre de SECCIONES (nombres); el de su módulo sigue en el buscador.
 function O.PageLabel(p)
-	return T(p.label or p.name)
+	return T(nombreEn[p.key] or p.label or p.name)
 end
 
 -- Put a page (its key) in a section ("hoy", "aventura", "personaje", "mundo",
@@ -2580,8 +2575,10 @@ end
 
 local function sectionOf(p)
 	if not p then return AJUSTES.key end
+	-- 1.5.9: primero el menú (SECCIONES y AsignarSeccion); luego la que pide el registro de la página.
+	if seccionDe[p.key] then return seccionDe[p.key] end
 	if p.seccion and porSeccion[p.seccion] then return p.seccion end
-	return seccionDe[p.key] or AJUSTES.key
+	return AJUSTES.key
 end
 O.SectionOf = function(key)
 	for _, p in ipairs(pageList) do if p.key == key then return sectionOf(p) end end
@@ -2604,7 +2601,7 @@ local function listed(p)
 	if p == current then return true end
 	local N = rawget(_G, "AlfaNucleo")
 	if N and N.PaginaVisible and not N.PaginaVisible(p.key) then return false end
-	return pageShown(p) and not OCULTAS[p.key]
+	return pageShown(p) and not OCULTAS[p.key] and not FUERA[p.key]
 end
 
 -- 1.3.6: las páginas cuyo nombre o subtítulo tiene lo que buscas (como el
@@ -2616,7 +2613,7 @@ function O.SearchPages()
 	local nw = parseQuery(query)
 	if nw == 0 then return out end
 	for _, p in ipairs(pageList) do
-		if pageShown(p) and not OCULTAS[p.key] and placeBonus(nw, O.PageLabel(p), T(p.subtitle)) > 0 then
+		if pageShown(p) and not OCULTAS[p.key] and placeBonus(nw, O.PageLabel(p), T(p.subtitle), T(p.label or p.name)) > 0 then
 			out[#out + 1] = p
 			if #out == PAGINAS_MAX then break end
 		end
@@ -2664,7 +2661,7 @@ local function sectionItems()
 			local dot = false
 			for _, p in ipairs(pages) do if p.dot and p.dot() then dot = true end end
 			items[#items + 1] = { key = s.key, label = T(s.label), icon = s.icon, dot = dot }
-			-- 1.3.7: Planes trae «10/12» cuando está casi llena (AlfaRuta.CuentaPlanes).
+			-- 1.3.7: «10/12» cuando sigues casi todas las guías que caben (AlfaRuta.CuentaPlanes).
 			local Ru = s.key == "planes" and rawget(_G, "AlfaRuta")
 			if type(Ru) == "table" and type(Ru.CuentaPlanes) == "function" then
 				local ok, txt, tono = pcall(Ru.CuentaPlanes)
@@ -2785,6 +2782,9 @@ local function renderNav()
 			if type(Nu) == "table" and type(Nu.VerAvisos) == "function" then Nu.VerAvisos() end
 			return
 		end
+		-- 1.5.9: «Mapa» abre el mapa, sin página en medio (en pelea, su página).
+		local s = porSeccion[k]
+		if s and s.abre and s.abre() then return end
 		O.SelectSection(k)
 	end)
 	pintarCampana(items)
@@ -2793,7 +2793,8 @@ local function renderNav()
 		return
 	end
 	local pages = pagesOf(active)
-	if #pages <= 1 then
+	local acciones = porSeccion[active] and porSeccion[active].acciones or nil
+	if #pages <= 1 and not acciones then
 		Ar.Pildoras(win, nil)
 		return
 	end
@@ -2801,7 +2802,16 @@ local function renderNav()
 	for i, p in ipairs(pages) do
 		pills[i] = { key = p.key, label = O.PageLabel(p), icon = p.icon, dot = p.dot and p.dot() or nil }
 	end
-	Ar.Pildoras(win, pills, current.key, function(k) O.Select(k) end)
+	-- 1.5.9: pastillas que no son páginas («Elegir otra guía» abre la biblioteca).
+	local porClave = {}
+	for _, a in ipairs(acciones or {}) do
+		pills[#pills + 1] = { key = a.key, label = T(a.label), icon = a.icon }
+		porClave[a.key] = a
+	end
+	Ar.Pildoras(win, pills, current.key, function(k)
+		if porClave[k] then return B.Intentar("ventana.pastilla", porClave[k].alClic) end
+		O.Select(k)
+	end)
 end
 
 -- Alfa 1.2.5: un «?» junto al título de cada página. Lya (AlfaLya.Guia)
@@ -3266,6 +3276,12 @@ function O.IrAlAjuste(c, pageKey, tabName)
 end
 
 function O.IrAlMejor(q)
+	-- 1.5.9: si hay algo que hacer con ese nombre, es lo primero de la lista: Enter lo hace.
+	local primera = O.BuscarAcciones(q or query)[1]
+	if primera then
+		primera.onClick()
+		return true
+	end
 	local groups = O.Search(q or query)
 	local g = groups and groups[1]
 	local c = g and g.controls and g.controls[1]
@@ -3342,7 +3358,7 @@ local function build()
 		end,
 	})
 	O.frame = win
-	-- Alfa 1.4.0 (60): Enter en el buscador va directo al mejor ajuste.
+	-- Alfa 1.4.0 (60): Enter en el buscador va directo a lo primero que salió.
 	if win.Search and win.Search.HookScript then
 		win.Search:HookScript("OnEnterPressed", function(self)
 			local q = self.GetText and self:GetText() or ""
@@ -3460,10 +3476,7 @@ end)
 
 ---------------------------------------------------------------------------
 -- 1.3.2: el menú de Alfa, uno solo para el clic derecho del ícono del
--- minimapa, la lista de addons y el botón Alfa del menú Esc. Trae las mismas
--- secciones de la ventana (nombre, ícono y orden) y respeta Sencillo/Completo
--- (listed). Una sección de varias páginas abre su lista en el mismo menú,
--- con «‹ Volver» arriba; abajo, unas acciones rápidas.
+-- minimapa, la lista de addons y el botón Alfa del menú Esc.
 ---------------------------------------------------------------------------
 
 -- Por el mismo mensaje que el clic del ícono: la puerta de Alfa_Nucleo manda
@@ -3487,132 +3500,47 @@ end
 
 local MENU_OPTS = { point = "TOPRIGHT", relPoint = "BOTTOMLEFT", x = 4, y = 4 }
 
-local function menuSeccion(anchor, s, opts)
-	local items = { { text = "‹ " .. T("Volver"), sub = true, onClick = function() O.MenuAlfa(anchor, opts, true) end }, { separator = true } }
-	for _, p in ipairs(pagesOf(s.key)) do
-		items[#items + 1] = { text = O.PageLabel(p), icon = p.icon or s.icon, onClick = abrirPagina(p.key) }
-	end
-	P.Menu(anchor, O.SalirDelEsc(items), opts)
-end
-
--- Lo que trae el menú, en orden (también para las pruebas): una tabla de
--- filas como las de W.ShowMenu.
-function O.MenuItems(anchor, opts)
-	opts = opts or MENU_OPTS
+-- Lo que trae el menú, en orden (también para las pruebas): una tabla de filas como las de W.ShowMenu.
+-- 1.5.9 (Toxic, «menos es más»): ocho renglones, sin listas dentro de listas. Lo demás, en la ventana: las
+-- secciones en su barra; Acomodar la pantalla, Zen y Dos pantallas en Ajustes; y todo, en el buscador (O.Accion).
+function O.MenuItems()
 	local items = {}
-	local shown = win and win:IsShown()
-	items[#items + 1] = { text = shown and T("Cerrar la ventana de Alfa") or T("Abrir la ventana de Alfa"), icon = "emblem",
-		onClick = function()
-			if shown then win:Hide() else abrirPagina(nil)() end
-		end }
-	items[#items + 1] = { separator = true }
-	local todas = {}
-	for _, s in ipairs(SECCIONES) do todas[#todas + 1] = s end
-	todas[#todas + 1] = AJUSTES
-	for _, s in ipairs(todas) do
-		local pages = pagesOf(s.key)
-		if #pages == 1 then
-			items[#items + 1] = { text = T(s.label), icon = s.icon, seccion = s.key, onClick = abrirPagina(pages[1].key) }
-		elseif #pages > 1 then
-			items[#items + 1] = { text = T(s.label) .. "  ›", icon = s.icon, seccion = s.key, sub = true,
-				onClick = function() menuSeccion(anchor, s, opts) end }
+	local function fila(texto, icono, fn, palomita)
+		items[#items + 1] = { text = texto, icon = icono, checked = palomita or nil, onClick = fn }
+	end
+	local function conAlfa(fn)
+		return function()
+			if B.Oculto and B.Oculto() then B.Ocultar(false) end
+			return fn()
 		end
 	end
-	items[#items + 1] = { separator = true }
-	local Lya = rawget(_G, "AlfaLya")
-	if type(Lya) == "table" and type(Lya.Guia) == "function" then
-		items[#items + 1] = { text = T("Pregúntale a Lya"), icon = "ic-info", onClick = function()
-			if B.Oculto and B.Oculto() then B.Ocultar(false) end
-			Lya.Guia()
-		end }
+	local Ruta, Nu = rawget(_G, "AlfaRuta"), rawget(_G, "AlfaNucleo")
+	fila(T("Mostrar o esconder mi guía"), "ic-guia", conAlfa(function() B.Emitir("TOGGLE_FRAME") end))
+	fila(T("Abrir Alfa"), "ic-lobo", abrirPagina(nil))
+	fila(T("¿Qué quieres hacer?"), "ic-ruta", abrirPagina("inicio"))
+	if type(Ruta) == "table" and type(Ruta.AbrirLlevame) == "function" then
+		fila(T("Llévame a…"), "ic-seguir", conAlfa(function() Ruta.AbrirLlevame() end))
 	end
-	-- 1.3.9: «Cerrar mis misiones» con su resumen antes de salir (Alfa_Rutas/CerrarTodo.lua).
-	local Ruta = rawget(_G, "AlfaRuta")
-	if type(Ruta) == "table" and type(Ruta.CerrarTodo) == "function" and type(Ruta.TextoCerrar) == "function" then
-		items[#items + 1] = { text = Ruta.TextoCerrar(), icon = "ic-misiones", onClick = function()
-			if B.Oculto and B.Oculto() then B.Ocultar(false) end
-			Ruta.CerrarTodo("menu")
-		end }
+	fila(T("Mapa"), "ic-mapa", conAlfa(function() if not O.AbrirMapaAlfa() then abrirPagina("mundo")() end end))
+	if B.AjusteDeFabrica and B.AjusteDeFabrica("nav.arrow") ~= nil then
+		fila(T("Mostrar u ocultar la flecha"), "ic-flecha", Pr.alternarFlecha)
 	end
-	-- 1.3.7: «Avisos» (la campanita, Alfa_Nucleo/Momentos.lua), con cuántos no viste.
-	local Nu = rawget(_G, "AlfaNucleo")
-	local menuAvisos = type(Nu) == "table" and (Nu.MenuAvisos or Nu.MenuPerdidos) or nil
-	local perdi = type(menuAvisos) == "function" and menuAvisos() or nil
-	if type(perdi) == "table" then items[#items + 1] = perdi end
-	-- 1.4.7 (U27): la calma (/alfa calma, Alfa_Nucleo/Momentos.lua) a un clic:
-	-- «30 min de calma», o «Quitar la calma» si ya la tienes. Con el /dnd del
-	-- juego no sale nada: esa calma se quita en el chat, no aquí.
+	-- (con el /dnd del juego no sale: esa calma se quita en el chat, no aquí)
 	if type(Nu) == "table" and type(Nu.Calma) == "function" and type(Nu.EnCalma) == "function" then
 		local enCalma, modo = Nu.EnCalma()
-		if enCalma and modo ~= "dnd" then
-			items[#items + 1] = { text = T("Quitar la calma"), icon = "ic-aviso", onClick = function() Nu.Calma("no") end }
-		elseif not enCalma then
-			items[#items + 1] = { text = T("30 min de calma"), icon = "ic-aviso", onClick = function() Nu.Calma("30") end }
+		if not enCalma or modo ~= "dnd" then
+			fila(T("30 min sin avisos"), "ic-aviso", function() Nu.Calma(enCalma and "no" or "30") end, enCalma)
 		end
 	end
-	-- 1.3.7: «Lo que sigues» ya es la sección Planes (arriba, con las demás).
-	local Acomodar = rawget(_G, "AlfaAcomodar")
-	if type(Acomodar) == "table" and type(Acomodar.Abrir) == "function" then
-		items[#items + 1] = { text = T("Acomodar la pantalla"), icon = "compact", onClick = function()
-			if B.Oculto and B.Oculto() then B.Ocultar(false) end
-			Acomodar.Abrir()
-		end }
-	end
-	-- 1.3.8: Alfa en tu segundo monitor (Alfa_Bienvenida/Escritorio.lua).
-	local Escritorio = rawget(_G, "AlfaEscritorio")
-	if type(Escritorio) == "table" and type(Escritorio.Abrir) == "function" then
-		local puesto = type(Escritorio.Activo) == "function" and Escritorio.Activo() or nil
-		items[#items + 1] = { text = T("Dos pantallas"), icon = "window", checked = puesto or nil, onClick = function()
-			if B.Oculto and B.Oculto() then B.Ocultar(false) end
-			Escritorio.Abrir()
-		end }
-		-- 1.4.0: «Reparar mi pantalla», solo si usaste Dos pantallas.
-		if type(Escritorio.OfrecerReparar) == "function" and Escritorio.OfrecerReparar() and type(Escritorio.Reparar) == "function" then
-			items[#items + 1] = { text = T("Reparar mi pantalla"), icon = "window", onClick = function() Escritorio.Reparar() end }
-		end
-	end
-	items[#items + 1] = { text = T("Ventana de guía"), icon = "window", checked = B.GuiaVisible and B.GuiaVisible() or nil,
-		onClick = function() B.Emitir("TOGGLE_FRAME") end }
-	-- 1.3.7: el medidor de daño (Alfa_Combate), a la vista o fuera.
-	local Combate = rawget(_G, "AlfaCombate")
-	if type(Combate) == "table" and type(Combate.AlternarMedidor) == "function" then
-		items[#items + 1] = { text = T("Medidor de daño"), icon = "window",
-			checked = (type(Combate.MedidorAbierto) == "function" and Combate.MedidorAbierto()) or nil,
-			onClick = function()
-				if B.Oculto and B.Oculto() then B.Ocultar(false) end
-				Combate.AlternarMedidor()
-			end }
-	end
-	if B.AjusteDeFabrica and B.AjusteDeFabrica("nav.arrow") ~= nil then
-		items[#items + 1] = { text = B.Ajuste("nav.arrow") and T("Ocultar la flecha") or T("Mostrar la flecha"), icon = "dart", onClick = Pr.alternarFlecha }
-	end
-	-- 1.3.6: «Esconder todo Alfa» (no solo cerrar la ventana) y, al hacerlo,
-	-- cómo volver: quien lo usaba para cerrar la ventana se quedaba sin Alfa.
-	items[#items + 1] = { text = (B.Oculto and B.Oculto()) and T("Mostrar Alfa") or T("Esconder todo Alfa"), icon = "emblem",
-		onClick = function()
-			local estaba = B.Oculto and B.Oculto()
-			B.Ocultar(not B.Oculto())
-			if not estaba and B.Escribir then B.Escribir(T("Alfa quedó escondido. Para volver: clic en el lobo del minimapa o escribe /alfa.")) end
-		end }
-	-- 1.3.8: el modo Zen (Alfa_Bienvenida/Zen.lua): todo Alfa fuera menos la flecha.
-	local Zen = rawget(_G, "AlfaZen")
-	if type(Zen) == "table" and type(Zen.Alternar) == "function" and type(Zen.TextoMenu) == "function" then
-		items[#items + 1] = { text = Zen.TextoMenu(), icon = "dart", checked = Zen.Activo() or nil, onClick = function() Zen.Alternar() end }
-	end
-	items[#items + 1] = { text = T("Reportar un problema"), icon = "bug", onClick = function()
-		if B.Oculto and B.Oculto() then B.Ocultar(false) end
-		B.Emitir("SHOW_REPORT")
-	end }
+	fila(T("Reportar un problema"), "ic-alerta", conAlfa(function() B.Emitir("SHOW_REPORT") end))
 	return items
 end
 
 -- Abre el menú junto a `anchor` (o lo cierra si ya está abierto ahí).
--- volver: viene de «‹ Volver» y se abre aunque el menú esté a la vista.
-function O.MenuAlfa(anchor, opts, volver)
+function O.MenuAlfa(anchor, opts)
 	if not (P.Menu and anchor) then return end
-	if not volver and P.MenuAbierto(anchor) then return P.CerrarMenu() end
-	opts = opts or MENU_OPTS
-	return P.Menu(anchor, O.SalirDelEsc(O.MenuItems(anchor, opts)), opts)
+	if P.MenuAbierto(anchor) then return P.CerrarMenu() end
+	return P.Menu(anchor, O.SalirDelEsc(O.MenuItems()), opts or MENU_OPTS)
 end
 
 -- A new font measures every label, value and description anew: the
@@ -3636,8 +3564,8 @@ B.AlConectar(function() P.AlCambiarLetra(alCambiarLetra) end)
 B.Escuchar("ALFA_MODULO", function() if win and win:IsShown() then renderNav() end end)
 -- 1.3.7: la cuenta de la campanita sigue a la lista de avisos.
 B.Escuchar("ALFA_AVISOS", function() if win and win:IsShown() then renderNav() end end)
--- 1.3.7: y el número de Planes («10/12») a las pestañas de guías.
-B.Escuchar("TABS_CHANGED", function() if win and win:IsShown() then renderNav() end end)
+-- 1.3.7: y el número de Misiones («10/12») a las pestañas de guías.
+B.Escuchar("ALFA_GUIA_PESTANAS", function() if win and win:IsShown() then renderNav() end end)
 
 -- What a page holds (tests): { custom = bool, tabs = { { name, keys = { key = true } } } },
 -- or nil if there is no such page (an alias counts). 1.2.0.
@@ -3810,6 +3738,48 @@ do
 	B.Ventana = V
 	B.Publicar("Ventana")
 end
+
+-- 1.5.9: lo que se hace con la ventana y la pantalla, para el buscador (las misiones y los lugares los pone
+-- Alfa_Rutas; los oficios y el oro, Alfa_Comercio). Al entrar: T() ya tiene el idioma del jugador.
+B.AlConectar(function()
+	local function G(nombre) return rawget(_G, nombre) end
+	local function con(global, campo)
+		return function()
+			local t = G(global)
+			return type(t) == "table" and type(t[campo]) == "function"
+		end
+	end
+	local function llamar(global, campo)
+		return function()
+			if B.Oculto and B.Oculto() then B.Ocultar(false) end
+			return G(global)[campo]()
+		end
+	end
+	local function hayPagina(clave) return function() return pageByKey(clave) ~= nil end end
+	local function ir(clave) return function() return O.Select(clave) end end
+	local function anadir(clave, texto, icono, boton, palabras, hacer, si, ayuda)
+		O.Accion({ clave = clave, texto = texto, icono = icono, boton = T(boton), palabras = palabras, hacer = hacer, si = si, ayuda = ayuda and T(ayuda) })
+	end
+	anadir("mapa", "Abrir el mapa de Alfa", "ic-mapa", "Abrir", "mapa map mundo world zona donde estoy", function() if not O.AbrirMapaAlfa() then O.Select("mundo") end end,
+		hayPagina("mundo"))
+	anadir("talentos", "Ver qué talento sigue", "ic-talentos", "Abrir", "talentos talento build puntos talents spec rama", ir("builds"), hayPagina("builds"))
+	anadir("candado", "Poner o quitar el candado a un objeto", "ic-candado", "Abrir", "candado quitar poner bloquear desbloquear proteger objeto lock unlock item",
+		ir("bolsas"), hayPagina("bolsas"), "En tus bolsas: Alt + clic derecho sobre el objeto.")
+	anadir("flecha", "Mostrar u ocultar la flecha", "ic-flecha", "Cambiar", "flecha arrow mostrar ocultar esconder quitar poner", Pr.alternarFlecha)
+	anadir("verguia", "Mostrar o esconder mi guía", "ic-guia", "Cambiar", "guia seguimiento rastreador tracker guide mostrar ocultar quitar poner", function() B.Emitir("TOGGLE_FRAME") end)
+	anadir("medidor", "Mostrar u ocultar el medidor de daño", "ic-jefe", "Cambiar", "medidor dano dps meter damage details recount", llamar("AlfaCombate", "AlternarMedidor"),
+		con("AlfaCombate", "AlternarMedidor"))
+	anadir("calma", "30 min sin avisos", "ic-aviso", "Listo", "calma silencio callar menos avisos mensajes molestar quiet mute silence lya", function() G("AlfaNucleo").Calma("30") end,
+		con("AlfaNucleo", "Calma"))
+	anadir("acomodar", "Acomodar la pantalla", "ic-ventana", "Abrir", "mover acomodar pantalla ventanas lugar move layout", llamar("AlfaAcomodar", "Abrir"), con("AlfaAcomodar", "Abrir"))
+	anadir("zen", "Modo Zen: esconder todo menos la flecha", "ic-flecha", "Cambiar", "zen limpio esconder ocultar clean hide", llamar("AlfaZen", "Alternar"), con("AlfaZen", "Alternar"))
+	anadir("esconder", "Esconder todo Alfa", "ic-lobo", "Esconder", "esconder ocultar apagar quitar alfa hide disable", function()
+		B.Ocultar(true)
+		if B.Escribir then B.Escribir(T("Alfa quedó escondido. Para volver: clic en el lobo del minimapa o escribe /alfa.")) end
+	end)
+	anadir("pantallas", "Dos pantallas", "ic-ventana", "Abrir", "dos pantallas monitor segundo second screen", llamar("AlfaEscritorio", "Abrir"), con("AlfaEscritorio", "Abrir"))
+	anadir("reportar", "Reportar un problema", "ic-alerta", "Abrir", "reportar problema error bug fallo report", function() B.Emitir("SHOW_REPORT") end)
+end)
 
 ---------------------------------------------------------------------------
 -- 1.5.0 (U10): el control de verdad con el que empieza la página a la vista

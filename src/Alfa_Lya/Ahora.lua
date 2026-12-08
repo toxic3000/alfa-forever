@@ -292,7 +292,7 @@ function Ah.LoDeLaFiesta()
 	local _, n = ruta("FiestaResumen")
 	n = tonumber(n) or 0
 	if n <= 0 then return nil end
-	return N.Plural(n, L["Te dejé en Hoy %d misión de la fiesta a tu nivel."], L["Te dejé en Hoy %d misiones de la fiesta a tu nivel."])
+	return N.Plural(n, L["Te dejé en «Cómo voy» %d misión de la fiesta a tu nivel."], L["Te dejé en «Cómo voy» %d misiones de la fiesta a tu nivel."])
 end
 
 -- (C7) La historia de Forever que llevas, para la plática del momento (una vez

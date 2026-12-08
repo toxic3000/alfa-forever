@@ -192,32 +192,8 @@ PASO("C30: Mis planes guarda el id y el nombre sale al pintar", function()
 end)
 
 ---------------------------------------------------------------------------
-PASO("O25: una ráfaga de QUEST_LOG_UPDATE no aplaza sin fin la Vuelta", function()
-  local Vt = R.Vuelta
-  local d = R.Personaje()
-  d.vuelta = { i = 1, paradas = { { clave = "npc:1", p = { map = 1429, x = 50, y = 50 }, nombre = "Uno", misiones = { 990101 }, titulos = { "Una" } } } }
-  local sumas = 0
-  BANCO_RELOJ_REAL = true
-  local Re = N.Reloj
-  local function tic(seg) NOW = NOW + seg Re.Tic() end
-  local enLog = function(q) return q == 990101 end
-  con(Cl, { EnMision = enLog }, function()
-  con(A.Compat, { IsOnQuest = enLog }, function() -- (también el de antes, para probar solo el plazo)
-    REVISA(Vt.Retomar(), "la vuelta guardada no se retomó")
-    con(Vt, { Sumar = function() sumas = sumas + 1 return 0 end }, function()
-      -- Un evento cada 0,4 s: con N.Una el plazo de 1 s se reiniciaba sin fin.
-      for _ = 1, 3 do FIRE_EVENT("QUEST_LOG_UPDATE") tic(0.4) end
-      REVISA(sumas == 1, "a 1,2 s de una ráfaga la Vuelta no se sumó (" .. sumas .. ")")
-      for _ = 1, 3 do FIRE_EVENT("QUEST_LOG_UPDATE") tic(0.4) end
-      tic(1.5)
-      REVISA(sumas == 2, "una ráfaga de 2,4 s debía sumar 2 veces (una por segundo de plazo): " .. sumas)
-    end)
-    Vt.Cancelar(true)
-  end)
-  end)
-  BANCO_RELOJ_REAL = nil
-  Vt.Reiniciar()
-end)
+-- (O25, la Vuelta que sumaba sola lo que terminabas: desde la 1.5.9 nada se suma a media ruta;
+-- prueba_159_hacer_ruta.lua)
 
 ---------------------------------------------------------------------------
 PASO("O27: el botón del objeto de misión se pinta por eventos", function()

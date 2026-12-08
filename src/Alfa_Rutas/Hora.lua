@@ -329,11 +329,19 @@ H.DeOficio = deOficio
 local function alCambiarPaso()
 	local okG, g = pcall(G().Actual)
 	local okV, vivo = pcall(G().PasoVivo)
+	local Ad = M.AlDia
+	-- 1.5.9b: una guía que te sigue no va en orden: se mide el paso de antes, si quedó hecho
+	local sigue = Ad and okG and type(g) == "table" and Ad.DeNivel(g.id) and Ad.Sigue(M.GuiaP.DeGuia(g.id))
 	local id = okG and type(g) == "table" and g.id or nil
 	vivo = okV and tonumber(vivo) or nil
 	local ahora = GetTime()
 	if not (id and vivo) or deOficio(g) then marca = nil return end
-	if marca and marca.guia == id and vivo > marca.paso and omitidoEn ~= ahora then
+	if sigue and marca and marca.guia == id and vivo ~= marca.paso then
+		if omitidoEn ~= ahora and G().EstadoPaso(marca.paso) == "hecho" then
+			local seg = G().Segundos and G().Segundos(id)
+			H.Muestra(max(0, ahora - marca.t - (H.Pausa() - (marca.p or H.Pausa()))), seg and seg[marca.paso] or nil)
+		end
+	elseif marca and marca.guia == id and vivo > marca.paso and omitidoEn ~= ahora then
 		local pasos = vivo - marca.paso
 		local fuera = H.Pausa() - (marca.p or H.Pausa())
 		if pasos <= MAX_SALTO then
@@ -424,6 +432,7 @@ end
 
 -- 1.5.6 (G4): los segundos planeados de los pasos que te faltan (el vivo y los
 -- pendientes) y cuántos de ellos son de caza. Se guarda por evaluación de la guía.
+-- (1.5.9b: en una guía que te sigue no cuenta lo que dejó atrás; el viaje cuenta si falta aquello a lo que lleva)
 local planCache = { id = nil, gen = nil }
 function H.Planeado(g, seg)
 	local P = M.GuiaP
@@ -431,9 +440,18 @@ function H.Planeado(g, seg)
 	if planCache.id == g.id and planCache.gen == gen and gen ~= nil then return planCache.falta, planCache.caza end
 	local falta, caza = 0, 0
 	local Gu = G()
-	for i, paso in ipairs(g.pasos or {}) do
+	local Ad = M.AlDia
+	local deNivel = Ad ~= nil and Ad.DeNivel(g.id)
+	local sigue = deNivel and Ad.Sigue(P.DeGuia(g.id))
+	local pasos = g.pasos or {}
+	local despues = false -- (lo que sigue en la lista, ¿te falta?)
+	for i = #pasos, 1, -1 do
+		local paso = pasos[i]
 		local e = Gu.EstadoPaso(i)
-		if e == "vivo" or e == "pendiente" then
+		local viaje = deNivel and P.SoloViaje(paso)
+		local si = e == "vivo" or (e == "pendiente" and not (sigue and Ad.Atras(paso)))
+		if viaje then si = despues and e ~= "omitido" else despues = si end
+		if si then
 			local s = seg[i] or 0
 			falta = falta + s
 			local o = paso.objetivos and paso.objetivos[1]

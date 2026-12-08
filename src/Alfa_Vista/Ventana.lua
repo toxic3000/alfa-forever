@@ -259,7 +259,7 @@ local function textoFila(def)
 		partes[#partes + 1] = K.Tenir("aviso", format(L["Pediste %s; el juego lo dejó en %s."], textoDe(def, lim[1]), textoDe(def, lim[2])))
 	end
 	if def.cvar == "cameraDistanceMaxZoomFactor" and M.CamaraDeComodidades() then
-		partes[#partes + 1] = K.Tenir("aviso", L["«Alejar más la cámara» de Comodidades está encendido y manda sobre este valor al entrar."])
+		partes[#partes + 1] = K.Tenir("aviso", L["«Alejar más la cámara» de Ayudas automáticas está encendido y manda sobre este valor al entrar."])
 	end
 	return concat(partes, " ")
 end

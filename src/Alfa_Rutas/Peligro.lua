@@ -177,9 +177,9 @@ end
 -- Los vuelos no cuentan (no te tocan). La zona de un punto: la del motor
 -- (Nav.danger.ZoneAt, el mapa de caminos) o, sin ella, la del planificador
 -- (Nav.travel.ZoneOf). Se mira una vez por destino y versión de la ruta, y
--- solo al pintar el rastreador. «Entendido» lo calla para ese destino. Sin
--- el rastreador a la vista, un aviso una vez por zona y sesión. Ajuste
--- rutas.peligroCamino.
+-- solo al pintar el rastreador. «Entendido» lo calla para ese destino. Ajuste
+-- rutas.peligroCamino. 1.5.9: ya no solo en el rastreador (su único renglón casi
+-- siempre lo ganaba otra cosa): sale en un aviso, antes de salir (abajo).
 --
 --   Peligro.Camino() -> { zona, nombre, rango, destino = bool } | nil, motivo
 --   Peligro.AvisoCamino() -> el aviso del rastreador | nil
@@ -330,7 +330,6 @@ function Pg.Camino()
 end
 
 local calladas = {} -- destino -> true («Entendido»)
-local dichasCamino = {} -- zona -> true: el aviso flotante ya salió
 
 local function textoCamino(r)
 	local titulo = r.destino and format(L["Tu destino está en %s"], r.nombre) or format(L["Tu camino pasa por %s"], r.nombre)
@@ -339,7 +338,7 @@ end
 
 function Pg.AvisoCamino()
 	local r = Pg.Camino()
-	if not r then return nil end
+	if not r or Pg.Dicho("zona:" .. r.zona) or Pg.porMirar then return nil end -- (1.5.9: ya lo dijo, o lo va a decir, el aviso)
 	local t = N.Viaje.DestinoActual and N.Viaje.DestinoActual()
 	local clave = type(t) == "table" and claveCamino(t) .. ":" .. r.zona or nil
 	if clave and calladas[clave] then return nil end
@@ -352,28 +351,232 @@ function Pg.AvisoCamino()
 		end } }
 end
 
--- Sin el rastreador a la vista: un aviso, una vez por zona en la sesión.
-function Pg.RevisarCamino()
-	if enCombate() then return false, "combate" end
-	if M.Rastreador and M.Rastreador.Visible and M.Rastreador.Visible() then return false, "rastreador" end
-	local r = Pg.Camino()
-	if not r or dichasCamino[r.zona] or dichas[r.zona] then return false, "nada" end
-	dichasCamino[r.zona] = true
-	local titulo, texto = textoCamino(r)
-	M.Aviso(titulo, texto, { icono = "ic-aviso", tono = "aviso", duracion = 12, donde = "rastreador" })
+---------------------------------------------------------------------------
+-- 1.5.9: el aviso antes de salir. Toxic: «me mandas a zonas altas y no me
+-- avisas». Al abrir una guía, en «Guíame», «Llévame» o un plan, si el destino
+-- no es de tu nivel o es del otro bando (o si el camino pasa por una zona muy
+-- alta), un aviso aparte del rastreador, una vez por ruta, con «Ir de todos
+-- modos» y «Buscar otra». La flecha no espera: si lo ignoras, sigue.
+-- La regla (la misma de «Guíame»: AlfaDatos.Alto): hasta MAS niveles arriba de
+-- ti es lo normal. Una zona que en parte es de tu nivel no es peligro (si allá
+-- cazas algo más alto, sí: npc). Donde ya estás no se dice.
+--
+--   AlfaRuta.Riesgo(destinos, op) -> nil | { texto, razon = "nivel" | "bando", indice, zona }
+--       destinos = { { mapa = uiMapID, x = 0..100, y = 0..100, npc = id | nil }, ... }; op = { nivel }
+--   AlfaRuta.AvisarRiesgo(destinos, op) -> true si avisó (una vez por op.clave)
+--       op = { clave, otra = fn | nil, seguir = fn | nil }   seguir: para quien espera la respuesta;
+--       se llama una vez, con «Ir de todos modos» o si el aviso se va solo (nunca con «Buscar otra»)
+--   AlfaRuta.SinOtra()   lo que dice «Buscar otra» cuando a tu nivel no hay
+---------------------------------------------------------------------------
+local MAS = 2                  -- niveles arriba de ti que siguen siendo de tu nivel
+local VALE = 12 * 3600         -- s: lo dicho no se repite en este rato
+local VALE_GUIA = 14 * 86400   -- (la misma guía a la misma zona)
+local PUEBLO = 300             -- yardas: un pueblo tuyo o neutral en tierra del otro bando
+
+local function ahora() return type(time) == "function" and time() or 0 end
+local function dichos()
+	local p = M.Personaje()
+	if type(p.riesgo) ~= "table" then p.riesgo = {} end
+	return p.riesgo
+end
+function Pg.Dicho(clave, rato)
+	local t = tonumber(dichos()[clave])
+	return t ~= nil and ahora() - t < (rato or (clave:sub(1, 5) == "guia:" and VALE_GUIA or VALE))
+end
+local function anotar(clave)
+	local d, viejas = dichos(), {}
+	for k, t in pairs(d) do
+		if ahora() - (tonumber(t) or 0) > VALE_GUIA then viejas[#viejas + 1] = k end
+	end
+	for _, k in ipairs(viejas) do d[k] = nil end
+	d[clave] = ahora()
+end
+
+local function datosAlfa()
+	local d = rawget(_G, "AlfaDatos")
+	return type(d) == "table" and d or nil
+end
+
+-- ¿Un pueblo tuyo o neutral (su maestro de vuelo) ahí? (Trinquete, en Los Baldíos)
+local function enPueblo(d)
+	local V = N.Viaje
+	if not (type(V) == "table" and type(V.LugaresDeViaje) == "function" and d.x and d.y) then return false end
+	local c, wx, wy = mundo({ map = d.mapa or d.map, x = d.x, y = d.y })
+	local ok, l = pcall(V.LugaresDeViaje)
+	for _, n in ipairs(c and ok and type(l) == "table" and l.vuelos or {}) do
+		if n.c == c and n.wx and (n.wx - wx) ^ 2 + (n.wy - wy) ^ 2 <= PUEBLO * PUEBLO then return true end
+	end
+	return false
+end
+
+-- De quién es esa tierra, si es del otro bando ("A" | "H").
+local function tierraAjena(mapa, zona)
+	local D = datosAlfa()
+	local f = D and rawget(D, "TierraAjena")
+	if type(f) ~= "function" then return nil end
+	local ok, b = pcall(f, mapa)
+	if ok and b then return b end
+	ok, b = pcall(f, zona)
+	return ok and b or nil
+end
+
+-- El nivel de una criatura que te queda alta (nil: de tu nivel, o no es de pelear).
+local function criaturaAlta(npc, nivel)
+	local D = datosAlfa()
+	if not (npc and D and type(rawget(D, "Alto")) == "function" and D.Info) then return nil end
+	local okI, i = pcall(D.Info, npc)
+	if not (okI and type(i) == "table") then return nil end
+	local okF, mio = pcall(UnitFactionGroup, "player")
+	if okF and i.lado and i.lado == (mio == "Horde" and "H" or "A") then return nil end -- (de los tuyos)
+	for _, sirve in pairs(i.es or {}) do if sirve then return nil end end -- (vende, entrena, da misiones...)
+	local ok, n, elite = pcall(D.Alto, npc, nivel)
+	if ok then return n, elite end
+	return nil
+end
+
+function Pg.Riesgo(destinos, op)
+	op = type(op) == "table" and op or {}
+	if type(destinos) ~= "table" then return nil end
+	if destinos.mapa or destinos.map then destinos = { destinos } end
+	local nivel = num(op.nivel) or nivelJugador()
+	if not nivel then return nil end
+	local miMapa = mapaJugador()
+	local _, _, aqui = Pg.Niveles(miMapa)
+	for i, d in ipairs(destinos) do
+		local mapa = type(d) == "table" and num(d.mapa or d.map)
+		if mapa then
+			local lo, hi, zona = Pg.Niveles(mapa)
+			zona = zona or mapa
+			if mapa ~= miMapa and zona ~= aqui then
+				local b = tierraAjena(mapa, zona)
+				if b and not enPueblo(d) then
+					return { razon = "bando", indice = i, zona = zona,
+						texto = format(b == "H" and L["%s es territorio de la Horda."] or L["%s es territorio de la Alianza."], nombreDe(zona)) }
+				end
+				if lo and lo > nivel + MAS then
+					return { razon = "nivel", indice = i, zona = zona,
+						texto = format(L["%s es nivel %s y eres %d."], nombreDe(zona), lo == hi and tostring(lo) or (lo .. "–" .. hi), nivel) }
+				end
+			end
+			local n, elite = criaturaAlta(num(d.npc), nivel)
+			if n then
+				return { razon = "nivel", indice = i, zona = zona,
+					texto = format(elite and L["Ahí los enemigos son de élite, nivel %d, y eres %d."] or L["Ahí los enemigos son nivel %d y eres %d."], n, nivel) }
+			end
+		end
+	end
+	return nil
+end
+
+function Pg.SinOtra()
+	local V = N.Viaje
+	local t = V and V.DestinoActual and V.DestinoActual()
+	if t and V.DestinoPropio and V.DestinoPropio() and not M.Guia.EsMiDestino(t) and V.Soltar then V.Soltar() end
+	M.Aviso(L["A tu nivel no hay otra"], L["Compra lo que falta en la subasta o vuelve cuando subas de nivel."],
+		{ icono = "ic-info", pedido = true, lya = false, modulo = "ruta" })
+end
+
+-- «Buscar otra» de un destino cualquiera: en una guía de subir de nivel (o una ruta
+-- tuya), la que te queda; en una de oficio u objeto, la verdad: no hay; en un «Llévame»,
+-- la lista de lugares.
+local function buscarOtra(t)
+	local g = t and M.Guia.EsMiDestino(t) and M.Guia.Actual() or nil
+	if not g then
+		local V = N.Viaje
+		if V and V.Soltar then V.Soltar() end
+		if not (M.Viaje and M.Viaje.Abrir and M.Viaje.Abrir()) then Pg.SinOtra() end
+		return
+	end
+	local f = M.Guia.Ficha(g.id)
+	local oficio = (type(f) == "table" and f.categoria == "oficio") or (M.Guias and g.id == M.Guias.IdEspecial("objeto"))
+	if oficio then Pg.SinOtra() else Pg.Salida() end
+end
+
+function Pg.AvisarRiesgo(destinos, op)
+	op = type(op) == "table" and op or {}
+	if N.Ajuste(M.ID .. ".peligroCamino") == false or enInstancia() or enCombate() then return false end
+	local r = type(destinos) == "table" and (destinos.texto and destinos or Pg.Riesgo(destinos, op)) or nil
+	if not r then return false end
+	local clave = tostring(op.clave or ("zona:" .. tostring(r.zona)))
+	if Pg.Dicho(clave) then return false end
+	anotar(clave)
+	if r.zona then
+		anotar("zona:" .. r.zona)
+		dichas[r.zona] = true -- (al llegar ya no lo repite)
+	end
+	local V = N.Viaje
+	local t = V and V.DestinoActual and V.DestinoActual()
+	local resuelto = false
+	local function seguir()
+		if resuelto then return end
+		resuelto = true
+		if type(op.seguir) == "function" then M.K.Llamar(op.seguir) end
+	end
+	M.K.Aviso({ id = "rutas.peligro", modulo = "ruta", titulo = L["Ojo antes de salir"], texto = r.texto, icono = "ic-alerta",
+		importante = true, lya = false, queEs = false, agrupar = false, duracion = 30, alCerrar = seguir,
+		acciones = {
+			{ texto = L["Buscar otra"], alClic = function()
+				resuelto = true
+				local otra = type(op.otra) == "function" and op.otra or function() buscarOtra(t) end
+				N.FueraDeCombate("rutas.peligro.otra", function() M.K.Llamar(otra) end)
+			end },
+			{ texto = L["Ir de todos modos"], alClic = seguir },
+		} })
 	return true
 end
 
-function Pg.ReiniciarCamino() camino, calladas, dichasCamino = { clave = nil }, {}, {} end
-
-if N.Escuchar then
-	N.Escuchar("ROUTE_CHANGED", function()
-		N.Despues(1.5, function() pcall(Pg.RevisarCamino) end)
-	end)
-	N.Escuchar("WAYPOINT_CHANGED", function()
-		N.Despues(1.5, function() pcall(Pg.RevisarCamino) end)
-	end)
+-- A dónde va la flecha ahora (la guía que abriste, «Llévame», un plan...): una vez por ruta.
+function Pg.RevisarCamino()
+	Pg.porMirar = nil
+	if enCombate() then return false, "combate" end
+	if N.Entrando and N.Entrando() then Pg.Luego(20) return false, "entrando" end
+	local V = N.Viaje
+	local t = V and V.DestinoActual and V.DestinoActual()
+	if type(t) ~= "table" then return false, "nada" end
+	if V.Retenido and V.Retenido() then return false, "retenido" end -- (el camino a tu cuerpo)
+	local vj = V.ViajeActual and V.ViajeActual()
+	if type(vj) == "table" and vj.ends == "follow" then return false, "siguiendo" end
+	local r = Pg.Riesgo({ { mapa = t.map, x = t.x, y = t.y, npc = t.npc } })
+	if not r then
+		local c = Pg.Camino()
+		if c and not dichas[c.zona] then
+			r = { razon = "nivel", zona = c.zona, texto = format(L["El camino pasa por %s, nivel %s, y eres %d."], c.nombre, c.rango, nivelJugador() or 0) }
+		end
+	end
+	if not r then return false, "nada" end
+	local g = M.Guia.EsMiDestino(t) and M.Guia.Actual() or nil
+	local clave = g and ("guia:" .. g.id .. ":" .. r.zona) or ("zona:" .. r.zona)
+	if g and Pg.Dicho("zona:" .. r.zona, 600) then
+		anotar(clave) -- (lo acaba de decir «Guíame»)
+		return false, "dicho"
+	end
+	if Pg.AvisarRiesgo(r, { clave = clave }) then return true end
+	return false, "dicho"
 end
+
+-- (la ruta se rehace seguido: se mira un momento después de la última vez)
+function Pg.Luego(seg)
+	if not (N.Viaje and N.Viaje.DestinoActual and N.Viaje.DestinoActual()) then return end
+	Pg.porMirar = seg == nil or nil
+	N.Una("rutas.peligro.camino", seg or 1.5, function() N.Intentar("rutas.peligro", Pg.RevisarCamino) end)
+end
+
+function Pg.ReiniciarCamino()
+	camino, calladas = { clave = nil }, {}
+	Pg.porMirar = nil
+	M.Personaje().riesgo = nil
+end
+
+-- 1.5.9: la ruta de Alfa ya lista (antes ROUTE_CHANGED, que ya nadie manda), un destino nuevo
+-- o el final de una pelea.
+if N.Escuchar then
+	N.Escuchar("ALFA_VIAJE_RUTA", function() Pg.Luego() end)
+	N.Escuchar("WAYPOINT_CHANGED", function() Pg.Luego() end)
+end
+N.Evento("PLAYER_REGEN_ENABLED", function() Pg.Luego(3) end)
+
+AlfaRuta = type(rawget(_G, "AlfaRuta")) == "table" and rawget(_G, "AlfaRuta") or {}
+AlfaRuta.Riesgo, AlfaRuta.AvisarRiesgo, AlfaRuta.SinOtra = Pg.Riesgo, Pg.AvisarRiesgo, Pg.SinOtra
 
 N.Evento("ZONE_CHANGED_NEW_AREA", function() pronto(2) end)
 N.Evento("ZONE_CHANGED", function() pronto(2) end)

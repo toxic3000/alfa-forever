@@ -136,12 +136,10 @@ function B.OcultarConFlecha(si)
 end
 
 -- Los sonidos del motor (PlaySound/PlaySoundFile con su tercer valor «flecha»),
--- callados como los de Alfa: número = PlaySound, texto = PlaySoundFile.
+-- callados como los de Alfa (B.TocarSonido: un archivo o un SOUNDKIT).
 function B.SonidoDelMotor(sonido, canal, flecha)
 	if (flecha and B.FlechaOculta()) or (not flecha and oculto) then return false end
-	local f = type(sonido) == "string" and PlaySoundFile or PlaySound
-	if not f then return false end
-	return f(sonido, canal)
+	return B.TocarSonido(sonido, canal)
 end
 
 -- Al cargar lo guardado, el estado del personaje (sin avisar: así era).

@@ -40,6 +40,7 @@ Kit\Armazon.lua
 Kit\Anuncio.lua
 Kit\Firmas.lua
 Kit\Plantillas.lua
+Kit\Barra.lua
 Kit\Estilos.lua
 Kit\Bando.lua
 Momentos.lua

@@ -7,7 +7,7 @@
 --   AlfaRuta.Recoger()               toma las mejores misiones de cerca
 --   AlfaRuta.AgregarObjeto(itemID)   un tramo para conseguir ese objeto en tu ruta (la Enciclopedia: "Agregar a mi ruta")
 -- y además:
---   AlfaRuta.Entregar()              solo las listas para entregar (1.3.7: la Vuelta a entregar; sin ella, Liberar("listas"))
+--   AlfaRuta.Entregar()              solo las listas para entregar
 --   AlfaRuta.AgregarMision(questID)  a tu plan de misiones (con lo que pide antes) -> ok, por qué
 --   AlfaRuta.QuitarMision(questID)   fuera de tu plan
 --   AlfaRuta.EnPlan(questID) -> bool
@@ -29,10 +29,10 @@
 --   AlfaRuta.Estimado() -> minutos | nil  (1.2.7) lo que te falta de tu guía, por tu ritmo
 --       (los pasos que quedan por lo que tardas en cada uno); nil con muy pocas medidas
 --   AlfaRuta.GrisValiosa(questID) -> motivo | nil  (1.2.7) «Vale la pena: …» de una misión gris
---   AlfaRuta.VueltaEntregar() -> ok, motivo  (1.2.8) «Vuelta a entregar»: tus misiones listas
---       por el camino más corto (vecino más cercano), la flecha de una en una (Vuelta.lua)
+--   AlfaRuta.Hacer                   (1.5.9) «¿Qué quieres hacer?»: casillas y una sola ruta (Hacer.lua)
+--   AlfaRuta.VueltaEntregar() -> ok, por qué   solo tus misiones listas (Hacer.Entregar)
 --   AlfaRuta.CancelarVuelta()        la deja
---   AlfaRuta.Vuelta() -> { i, total, parada } | nil   la vuelta en curso («Entrega 2 de 4»)
+--   AlfaRuta.Vuelta() -> { i, total, titulo } | nil   la ruta en marcha («Parada 2 de 4»)
 --   1.3.0:
 --   AlfaRuta.Circuito()              el circuito de la zona: tus misiones y las de aquí en el mejor orden (Circuito.lua)
 --   AlfaRuta.Grises() -> { { qid, titulo, nivel } } | nil   grises que no valen la pena (Grises.lua)
@@ -74,7 +74,7 @@ end
 function R.Liberar(filtro) Cr.Ahora(filtro) end
 -- 1.3.9 (12): un solo botón para «Cerrar mis misiones» (el resumen antes de salir).
 function R.CerrarTodo(origen) return M.CerrarTodo.Abrir({ origen = type(origen) == "string" and origen or "otro" }) end
-function R.TextoCerrar() return L["Cerrar mis misiones"] end
+function R.TextoCerrar() return L["Terminar mis misiones"] end
 -- 1.3.9: restablecer la guía que sigues y empezar desde un paso (Restablecer.lua).
 function R.Restablecer(sinPreguntar) return M.Restablecer.Restablecer(sinPreguntar) end
 function R.EmpezarDesde(paso) return M.Restablecer.EmpezarDesde(paso) end
@@ -101,7 +101,7 @@ function R.AgregarObjeto(itemID) return M.AgregarObjeto(itemID) end
 function R.AgregarMision(qid)
 	local ok, por = Cr.Agregar(qid)
 	if ok then
-		M.Aviso(L["Agregada a Cerrar mis misiones"], M.TituloMision(qid), {
+		M.Aviso(L["Agregada a Terminar mis misiones"], M.TituloMision(qid), {
 			icono = "ic-misiones", accion = { texto = L["Armar mi plan"], alClic = function() Cr.Ahora() end } })
 	else
 		M.Aviso(L["No la agregué"], por, { icono = "ic-aviso", tono = "aviso" })
@@ -111,7 +111,7 @@ end
 
 function R.QuitarMision(qid)
 	local ok = Cr.Quitar(qid, true)
-	if ok then M.Aviso(L["Fuera de Cerrar mis misiones"], M.TituloMision(qid), { icono = "ic-misiones" }) end
+	if ok then M.Aviso(L["Fuera de Terminar mis misiones"], M.TituloMision(qid), { icono = "ic-misiones" }) end
 	return ok
 end
 
@@ -156,6 +156,11 @@ function R.FinGuia() return M.Rastreador.Fin and M.Rastreador.Fin() or nil end
 --   AlfaRuta.Distancia() -> texto, tono, a qué | nil   la distancia y el rumbo de la flecha
 --   AlfaRuta.VerEnMapa()   el mapa de Alfa encuadrado en la flecha
 function R.GuiaTerminada() return M.GuiaTerminada and M.GuiaTerminada() or false end
+--   AlfaRuta.GuiaCompleta(id) -> bool | nil   1.5.9: la acabaste haciéndola (no solo pasándola de nivel); nil: no se sabe
+function R.GuiaCompleta(id)
+	local g = M.GuiaP and M.GuiaP.DeGuia(id)
+	return g and g.completa
+end
 function R.Distancia() return M.Rastreador.Distancia() end
 -- 1.3.9 (74): el tiempo de camino con el formato de la flecha («1 min 20 s», «12 min»).
 function R.Tiempo(seg) return M.Rastreador.Tiempo(seg) end
@@ -257,9 +262,9 @@ local function agregarAlMenu(root, qid)
 		root:CreateButton(lista and L["Alfa: llévame a entregarla"] or L["Alfa: llévame"], function() Ir.Ir(qid) end)
 	end
 	if Cr.EnPlan(qid) then
-		root:CreateButton(L["Alfa: quitar de Cerrar mis misiones"], function() R.QuitarMision(qid) end)
+		root:CreateButton(L["Alfa: quitar de Terminar mis misiones"], function() R.QuitarMision(qid) end)
 	else
-		root:CreateButton(L["Alfa: agregar a Cerrar mis misiones"], function() R.AgregarMision(qid) end)
+		root:CreateButton(L["Alfa: agregar a Terminar mis misiones"], function() R.AgregarMision(qid) end)
 	end
 	root:CreateButton(L["Alfa: cerrar mis misiones"], function() Cr.Ahora() end)
 	-- 1.3.0: la cadena completa (Cadena.lua).

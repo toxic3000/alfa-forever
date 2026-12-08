@@ -514,8 +514,9 @@ local function pildorasVistas()
   return out, n
 end
 
-step("Sencillo: solo lo esencial en la barra, lo demás sigue abriendo", function()
-  check(type(N.Modo) == "function" and N.ESENCIALES, "faltan N.Modo / N.ESENCIALES")
+-- 1.5.9 (Toxic: el menú simple): Sencillo trae el menú completo; lo que esconde son los ajustes avanzados.
+step("Sencillo: el menú completo; esconde ajustes, no actividades", function()
+  check(type(N.Modo) == "function", "falta N.Modo")
   A.Set("bienvenida.modo", "completo")
   N.Abrir("inicio")
   T(2)
@@ -526,14 +527,13 @@ step("Sencillo: solo lo esencial en la barra, lo demás sigue abriendo", functio
   check(N.Sencillo(), "N.Sencillo no lo sabe")
   s = seccionesVistas()
   check(s.hoy and s.aventura and s.personaje and s.mundo and s.ajustes, "en sencillo falta una sección esencial")
-  check(not s.oficios and not s.manada, "en sencillo siguen Oficios o Manada en la barra")
-  -- Personaje: Bolsas, Talentos (1.3.3) y Lya, sin Combate.
+  check(s.oficios and s.manada, "en sencillo faltan Oficios o Manada en el menú")
   A.UI.Options.SelectSection("personaje")
   T(1)
-  local p, n = pildorasVistas()
-  check(p.bolsas and p.lya and p.builds and not p.combate and n == 3, "Personaje en sencillo no muestra solo Bolsas, Talentos y Lya")
-  check(not N.PaginaVisible("pesca") and N.PaginaVisible("bolsas") and N.PaginaVisible("comodidades"), "N.PaginaVisible no sigue la lista")
-  -- Una página escondida sigue abriendo (su comando, la búsqueda, un enlace).
+  local p = pildorasVistas()
+  check(p.bolsas and p.builds and p.combate, "Mi personaje en sencillo no trae Talentos, Combate y Bolsas")
+  check(N.PaginaVisible("pesca") and N.PaginaVisible("bolsas") and N.PaginaVisible("comodidades"), "sencillo esconde una actividad")
+  -- (y cada página sigue abriendo: su comando, la búsqueda, un enlace)
   N.Abrir("pesca")
   T(1)
   local O = A.UI.Options

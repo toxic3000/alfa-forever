@@ -31,7 +31,7 @@ B.Fabrica("ui", {
 	style = "standard", backing = "soft", barShown = false,
 	scale = 1, opacity = 1, width = 340, maxHeight = 0.5, wholeStep = false,
 	upcoming = 2, upcomingOpen = true, notesOpen = false,
-	bgOpacity = 0.94, reduceMotion = false, classCardSound = true,
+	bgOpacity = 0.94, reduceMotion = false,
 	skin = "alfa", font = "skin", textSize = 1, scheme = "dusk",
 	accent = false, bgColor = false, brightness = 0,
 	matchAccent = true, classAccent = false, matchFont = false,
@@ -43,12 +43,9 @@ B.Fabrica("update", { card = true, probe = true })
 -- Lo que la guía hace por ti (antes los registraba el motor de guías viejo;
 -- los leen Rutas, Comodidades, Inicio y la ventana de Alfa).
 B.Fabrica("behavior", {
-	autoAccept = true, autoTurnin = true, autoSelectGuide = true, closeSkipped = true,
-	deathskips = false, skipGrey = false, warnClosing = false, spokenDelay = true,
-	groupQuests = "ask", guideEnd = "ask", lostQuests = "ask", routeChoice = "ask",
-	offerClassQuests = true, suggestFrom = "guides", trainReminder = "2",
-	whileHere = true, whileHereFlights = true, whileHereRadius = 180, whileHereSound = true,
-	whileHereStepKey = true, whileHereTurninSeconds = 20, whileHereTurnins = true,
+	autoAccept = true, autoTurnin = true, autoSelectGuide = true,
+	skipGrey = false, groupQuests = "ask", guideEnd = "ask",
+	offerClassQuests = true, trainReminder = "2", whileHere = true,
 })
 
 local Gi = {}

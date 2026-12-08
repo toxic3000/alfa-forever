@@ -44,3 +44,5 @@ VentanaOficios.lua
 Elegir.lua
 SiguienteGuia.lua
 Pagina.lua
+# 1.5.9: «Mis oficios», la primera página de Oficios y oro
+PaginaOficios.lua

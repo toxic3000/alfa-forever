@@ -1,11 +1,10 @@
 -- Prueba de la 1.3.2: un solo menú de Alfa.
 --   * el clic derecho del ícono del minimapa, la lista de addons, el botón
---     flotante y el botón «Alfa» del menú Esc abren el MISMO menú: las
---     secciones de la ventana (mismo nombre, ícono y orden) y unas acciones;
+--     flotante y el botón «Alfa» del menú Esc abren el MISMO menú (1.5.9, Toxic
+--     «menos es más»: ocho renglones, sin listas dentro de listas);
 --   * el clic de cualquiera de ellos abre la ventana de Alfa (el del Esc ya no
 --     abre el selector de guías), en la última página que viste;
---   * una sección de varias páginas abre su lista con «‹ Volver»;
---   * en Sencillo el menú no trae páginas que la ventana esconde.
+--   * en Sencillo el menú de la ventana no trae páginas que la ventana esconde.
 SNAPSHOTS = {}
 local pasos = 0
 local function step(nombre, fn, ...)
@@ -75,7 +74,7 @@ local function seccionesVentana()
 end
 
 local mini, firmaMini
-step("El ícono del minimapa: clic derecho abre el menú de Alfa por secciones", function()
+step("El ícono del minimapa: clic derecho abre el menú de Alfa", function()
   mini = rawget(_G, "AlfaMinimapButton")
   check(mini, "no hay botón del minimapa")
   if not mini then return end
@@ -86,24 +85,10 @@ step("El ícono del minimapa: clic derecho abre el menú de Alfa por secciones",
   local t = textos(fs)
   check(not t:find("Lookup", 1, true) and not t:find("Guides", 1, true) and not t:find("Options", 1, true),
     "el menú trae filas viejas en inglés: " .. t)
-  -- Cada sección de la ventana, con su nombre e ícono, en el mismo orden.
-  local i = 0
-  for _, s in ipairs(seccionesVentana()) do
-    local nombre = ns.T(s.label)
-    local hallada
-    for j, it in ipairs(fs) do
-      if it.seccion == s.key then hallada = j break end
-    end
-    check(hallada, "falta la sección " .. nombre .. " en el menú")
-    if hallada then
-      check(hallada > i, "la sección " .. nombre .. " sale fuera de orden")
-      check(fs[hallada].icon == s.icon, "la sección " .. nombre .. " trae otro ícono: " .. tostring(fs[hallada].icon))
-      check(tostring(fs[hallada].text):find(nombre, 1, true), "la sección " .. s.key .. " se llama distinto: " .. tostring(fs[hallada].text))
-      i = hallada
-    end
-  end
-  check(fila("Reportar un problema"), "falta «Reportar un problema»")
-  check(fila("Esconder todo Alfa"), "falta «Esconder todo Alfa»")
+  -- 1.5.9: ocho renglones, cada uno con su ícono y sin abrir otra lista (qué hace cada uno: prueba_159_menu_ventana).
+  check(#fs == 8, "el menú trae " .. #fs .. " renglones")
+  for _, it in ipairs(fs) do check(it.icon and not it.sub, "«" .. tostring(it.text) .. "» sin ícono o con otra lista dentro") end
+  check(fila("Abrir Alfa") and fila("Reportar un problema"), "falta «Abrir Alfa» o «Reportar un problema»")
   firmaMini = firma()
   print("  menú: " .. t)
   -- Un segundo clic derecho lo cierra.
@@ -112,40 +97,6 @@ step("El ícono del minimapa: clic derecho abre el menú de Alfa por secciones",
   cerrarTodo()
 end)
 
-step("Una sección de varias páginas abre su lista con «‹ Volver»", function()
-  FIRE(mini, "OnClick", "RightButton")
-  local multi
-  for _, s in ipairs(seccionesVentana()) do
-    if #O.PagesOf(s.key) > 1 then multi = s break end
-  end
-  check(multi, "ninguna sección con varias páginas")
-  if not multi then return end
-  local r = fila(ns.T(multi.label))
-  check(r, "no está la fila de " .. multi.key)
-  if not r then return end
-  FIRE(r, "OnClick", "LeftButton")
-  local fs = filas()
-  check(fs[1] and tostring(fs[1].text):find(ns.T("Volver"), 1, true), "la lista de la sección no empieza con «‹ Volver»: " .. textos(fs))
-  local paginas = O.PagesOf(multi.key)
-  check(#fs == #paginas + 1, ("la sección trae %d filas y la ventana %d páginas"):format(#fs - 1, #paginas))
-  check(not ventana(), "abrir la lista de una sección abrió la ventana")
-  -- Elegir una página abre la ventana ahí.
-  local ultima = paginas[#paginas]
-  local rp = fila(O.PageLabel(ultima))
-  check(rp, "no está la página " .. ultima.key .. " en la lista")
-  if rp then
-    FIRE(rp, "OnClick", "LeftButton")
-    check(ventana(), "elegir una página no abrió la ventana")
-    check(O.Current and O.Current() == ultima.key or (O.view and true), "la ventana no abrió en la página elegida")
-  end
-  -- «‹ Volver» regresa a las secciones.
-  cerrarTodo()
-  FIRE(mini, "OnClick", "RightButton")
-  FIRE(fila(ns.T(multi.label)), "OnClick", "LeftButton")
-  FIRE(fila(ns.T("Volver")), "OnClick", "LeftButton")
-  check(firma() == firmaMini, "«‹ Volver» no regresó al menú de secciones")
-  cerrarTodo()
-end)
 
 step("El clic del ícono abre la ventana en la última página que viste", function()
   cerrarTodo()
@@ -211,8 +162,8 @@ step("Elegir una fila desde el menú de Alfa no toca el menú Esc del juego", fu
   if not esc then esc = CreateFrame("Frame", "GameMenuFrame", UIParent) end
   esc:Show()
   O.MenuAlfa(UIParent)
-  local r = fila(ns.T(O.SECCIONES[1].label))
-  check(r, "no está la primera sección")
+  local r = fila("Abrir Alfa")
+  check(r, "no está «Abrir Alfa»")
   if r then FIRE(r, "OnClick", "LeftButton") end
   check(esc:IsShown(), "Alfa cerró el menú Esc del juego con su código")
   check(ventana(), "no se abrió la ventana")
@@ -256,7 +207,7 @@ step("Sin terminar la configuración, el menú lleva a la configuración", funct
   local orig = B.Abrir
   B.Abrir = function() abierta = true end
   O.MenuAlfa(UIParent)
-  local r = fila(ns.T(O.SECCIONES[1].label))
+  local r = fila("Abrir Alfa")
   if r then FIRE(r, "OnClick", "LeftButton") end
   check(abierta, "el menú no llevó a la configuración")
   check(not ventana(), "el menú abrió la ventana sin terminar la configuración")

@@ -410,7 +410,7 @@ function Vj.Abrir()
 	return true
 end
 
-N.Escuchar("ROUTE_CHANGED", function() if ventana and ventana:IsShown() and ventana.modo ~= "destinos" then N.Despues(0.1, llenar) end end)
+N.Escuchar("ALFA_VIAJE_RUTA", function() if ventana and ventana:IsShown() and ventana.modo ~= "destinos" then N.Despues(0.1, llenar) end end)
 
 BINDING_NAME_ALFA_RUTAS_LLEVAME = L["Llévame a… (el camino a cualquier lugar)"]
 

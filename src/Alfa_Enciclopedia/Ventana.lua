@@ -1771,7 +1771,7 @@ M.alNombresOrden = function(tipo)
 	if #(est.resultados[tipo] or {}) == 0 then return filtrar() end
 	-- 1.5.0: con el ratón sobre la lista (leyendo, bajando), las filas no se mueven
 	-- debajo de él: el orden nuevo entra con la siguiente búsqueda o en el siguiente
-	-- reordenar (Nombres.lua, cada 30 s mientras llegan nombres).
+	-- reordenar (Nombres.lua, cada 2 min mientras llegan nombres).
 	if ui.zona and ui.zona.IsMouseOver and ui.zona:IsMouseOver() then return actualizarCuentas() end
 	local lista = ui.lf.Lista
 	local _, elegido = lista:Elegida()

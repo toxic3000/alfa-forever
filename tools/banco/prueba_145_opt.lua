@@ -16,7 +16,12 @@
 PRUEBA_AREA("1.4.5 optimización")
 
 local TOPE_PINTADAS = 3      -- veces que se pinta el rastreador en 10 s de entrada (1.4.4: 10; hoy 2)
-local TOPE_FLECHA_KB = 60    -- basura de Alfa por minuto en la flecha caminando (1.4.4: 382 KB; hoy ~16)
+-- 1.5.9 (banco): antes un solo tope de 60 KB para el minuto, que juntaba caminar (~24 KB) con rehacer el plan del viaje
+-- (Seguir.lua, cada 30 s y 50 yd: 28-38 KB cada vez). En ese minuto cae UN plan (al siguiente, dos: ~85 KB), y lo que
+-- cuesta cambia 4 KB con solo agregar cinco funciones vacías al banco (dónde caen las cosas en la memoria): 58 u 62 KB.
+-- Ahora cada cosa con su tope, y cuántos planes: caminar no se esconde tras el plan ni el plan tras caminar.
+local TOPE_FLECHA_KB = 30    -- basura de Alfa por minuto en la flecha caminando, sin rehacer el plan (1.4.4: 382 KB; hoy ~24)
+local TOPE_PLAN_KB, TOPE_PLANES = 45, 2 -- cada vez que se rehace el plan (hoy 28-38), y cuántas por minuto
 local TOPE_EVITAR_KB = 2     -- basura de Alfa por minuto al mirar si hay una ventana debajo (1.4.4: 150 KB; hoy 0)
 local TOPE_LATIDO_KB = 8     -- basura de Alfa por minuto en la línea de la flecha del rastreador caminando (hoy ~6 KB: textos nuevos)
 local TOPE_MOMENTOS_KB = 4   -- basura por minuto de la cola de momentos esperando (1.4.4: 49 KB; hoy 0)
@@ -208,12 +213,25 @@ PASO("16: la flecha caminando un minuto deja poca basura", function()
   local V = AlfaNucleo and AlfaNucleo.Viaje
   local m0 = V and V.SenderosMedidas and V.SenderosMedidas()
   local b0, f0 = m0 and m0.buscadas or 0, m0 and (m0.fallos or 0) or 0
+  local planes, planKB, planPeor = 0, 0, 0
   local kb, banco, ms = medir(function()
-    for _ = 1, 3600 do cuadro(1 / 60) alCuadro(flecha, 1 / 60) end
+    local Sv = VP and VP.S
+    for _ = 1, 3600 do
+      local plan, antes, antesBanco = Sv and Sv.planEn, collectgarbage("count"), bancoKB
+      cuadro(1 / 60) alCuadro(flecha, 1 / 60)
+      if Sv and Sv.planEn ~= plan then
+        local d = (collectgarbage("count") - antes) - (bancoKB - antesBanco)
+        planes, planKB, planPeor = planes + 1, planKB + d, math.max(planPeor, d)
+      end
+    end
   end)
+  kb = kb - planKB
   if m0 then print(("SENDEROS en el minuto: %d búsquedas, %d sin camino, fuente %s, paquete %s"):format(
     m0.buscadas - b0, (m0.fallos or 0) - f0, tostring(V.FuenteCamino()), tostring(V.SenderosListos(1)))) end
   print(("FLECHA 1 min caminando (3600 cuadros): Alfa %.0f KB (tope %d), banco %.0f KB, %.1f ms"):format(kb, TOPE_FLECHA_KB, banco, ms))
+  print(("PLAN rehecho %d veces en el minuto: la peor %.0f KB (tope %d)"):format(planes, planPeor, TOPE_PLAN_KB))
+  REVISA(planes <= TOPE_PLANES, ("en un minuto caminando el plan se rehizo %d veces (tope %d)"):format(planes, TOPE_PLANES))
+  REVISA(planPeor <= TOPE_PLAN_KB, ("rehacer el plan dejó %.0f KB de basura (tope %d)"):format(planPeor, TOPE_PLAN_KB))
   REVISA(kb <= TOPE_FLECHA_KB, ("la flecha dejó %.0f KB de basura en un minuto (tope %d)"):format(kb, TOPE_FLECHA_KB))
   -- Lo de mirar si hay una ventana debajo (cuatro veces por segundo).
   local Ar = Nav.arrow

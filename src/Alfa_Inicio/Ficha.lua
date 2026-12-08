@@ -728,7 +728,7 @@ local function pintarYo(x0, y0, ancho)
 			(d.libres and d.libres <= 4) and "aviso" or (not d.espacio and "textoTenue") or nil },
 		-- 1.4.3 (UX-A13): como en Hoy («3 d 4 h») y, sin dato, cómo tenerlo.
 		{ "ic-reloj", L["Tiempo jugado"], jugadoTexto or "—", not jugadoTexto and "textoTenue" or nil,
-			not jugadoTexto and L["Escribe /played en el chat y aquí aparece (o prende «Tiempo jugado» en la página Hoy)."] or nil },
+			not jugadoTexto and L["Escribe /played en el chat y aquí aparece (o prende «Tiempo jugado» en «Cómo voy»)."] or nil },
 	}
 	local porFila = w >= 4 * CIFRA_MIN + 3 * ESP.s and 4 or 2
 	local cw = floor((w - (porFila - 1) * ESP.s) / porFila)

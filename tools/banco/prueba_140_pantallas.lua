@@ -165,11 +165,8 @@ step("Reparar mi pantalla", function()
   RestartGx()
   check(cerca(UIParent:GetScale(), 1, 0.001), "la simulación del bug no subió la escala")
   check(Rp.Ofrecer(), "no se ofrece reparar a quien usó Dos pantallas")
-  -- El menú de Alfa lo trae.
+  -- (1.5.9: el menú del lobo quedó en ocho renglones; se ofrece en la página Dos pantallas y con su comando)
   local O = A.UI and A.UI.Options
-  local item
-  for _, it in ipairs(O.MenuItems(UIParent)) do if it.text == "Reparar mi pantalla" then item = it end end
-  check(item ~= nil, "«Reparar mi pantalla» no está en el menú de Alfa")
   -- En combate no.
   combate = true
   check(not Rp.Preguntar(), "en combate se preguntó")
@@ -182,8 +179,8 @@ step("Reparar mi pantalla", function()
   check(reinicios == r0 and cv.gxMaximize == "0", "cambió algo antes de decir que sí")
   cu.No:Click()
   check(not cu:IsShown() and reinicios == r0, "«Ahora no» hizo algo")
-  if item then item.onClick() end
-  check(cu:IsShown(), "el menú no preguntó")
+  SlashCmdList.ALFA("pantallas reparar")
+  check(cu:IsShown(), "otra vez el comando no preguntó")
   cu.Si:Click()
   volverGraficos()
   check(cv.gxWindow == "1" and cv.gxMaximize == "1" and cv.useUiScale == "0", "sin lo de antes no quedó en pantalla completa con escala automática")

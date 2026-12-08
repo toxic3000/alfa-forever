@@ -292,7 +292,15 @@ local function cambio()
 end
 
 if N.Escuchar then
-	N.Escuchar("ROUTE_CHANGED", cambio)
+	-- 1.5.9: la ruta de Alfa ya lista (antes ROUTE_CHANGED, que ya nadie manda), una vez por destino
+	local ultimo
+	N.Escuchar("ALFA_VIAJE_RUTA", function()
+		local Nav = N.Viaje
+		local t = Nav and Nav.DestinoActual and Nav.DestinoActual()
+		if t == ultimo then return end
+		ultimo = t
+		cambio()
+	end)
 	N.Escuchar("WAYPOINT_CHANGED", cambio)
 	N.Escuchar("SETTING_CHANGED", function(ruta)
 		if ruta == M.ID .. ".tomaGrifo" or ruta == "nav.travel" then cambio() end

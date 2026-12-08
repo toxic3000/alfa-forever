@@ -92,13 +92,10 @@ def puntos(con_caza=True) -> list:
             a = [float(v) for v in cm[k].split(",")]
             pts.add((int(a[0]), a[1], a[2]))
     if con_caza:
-        # los lugares de caza de las rutas de hoy (el planificador los elige al jugar)
-        t0 = time.time()
-        for r in G.rutas(w):
-            for a in r["jugador"].acciones:
-                if a["tipo"] == "S" and a.get("lugar"):
-                    pts.add(tuple(a["lugar"][:3]))
-        print(f"  (rutas para los lugares de caza: {time.time() - t0:.0f} s)", flush=True)
+        # los lugares de caza de las guías de hoy (1.5.9: de lo generado; el planificador tarda minutos)
+        for _paq, texto, _seg in G.leer_generado()[1].values():
+            for x in re.finditer(r"(?:^|\s)S\d+\S*?=(-?\d+),(-?[\d.]+),(-?[\d.]+)", texto):
+                pts.add((int(x.group(1)), float(x.group(2)), float(x.group(3))))
     return sorted((int(p[0]), float(p[1]), float(p[2])) for p in pts if int(p[0]) in PAQUETES)
 
 

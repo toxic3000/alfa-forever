@@ -67,6 +67,9 @@ local VUELO = 30           -- yd/s por la ruta del grifo
 local ESCALA = 2           -- s por escala (despegar, aterrizar)
 local PORTAL = 5           -- s: la pantalla de carga
 local PIEDRA, PIEDRA_AHORRO, PIEDRA_MINIMO = 15, 120, 180
+-- 1.5.9: lo que pesa subirse a un grifo (hablarle al maestro, escoger, bajarte): no cuenta como tiempo, pero un
+-- vuelo que ahorra menos que esto no vale la pena y se camina.
+local SUBIR = 30
 local HECHIZO, HECHIZO_AHORRO, HECHIZO_PARTE = 10, 60, 0.2
 local VIAJE_PERIODO = 0.33 -- el viaje de un barco: un tercio de su período (si nadie lo midió)
 local CORTO = 15           -- yardas: un primer tramo a pie más corto se quita
@@ -100,6 +103,7 @@ local MEDIDAS_TOPE = 8
 local MEDIDA_IGUAL = 50    -- yardas: una medida nueva así de parecida a la que ya estaba no cambia nada
 local CAMBIA_YD, CAMBIA_PARTE = 300, 0.25 -- lo medido es «muy distinto» de lo supuesto: vale volver a planear
 local SIN_CAMINO = 3       -- veces la recta: una caminata que el buscador dice que no se une (otra zona)
+local SIN_CAMINO_SALE = 2500 -- yardas: que de aquí no se camina allá vale para todo lo de aquí (la copa entera de Teldrassil)
 local MEDIR_YD = 4000      -- yardas: lo que el buscador mide en el fondo hacia ti y hacia el destino (V.MedirCaminatas)
 local MEDIR_TOPE = 40      -- lugares por medida
 local MEDIR_OTRA, MEDIR_LEJOS = 60, 500 -- s y yardas: otra medida hacia ti, a lo más cada minuto y si te moviste
@@ -114,7 +118,7 @@ end
 local medidas = {}
 P.Medidas_ = medidas -- (para el banco y /alfa viaje)
 
--- Una medida que sirve para la caminata de (x1, y1) a (x2, y2) en `lista`. -> yardas | nil
+-- Una medida que sirve para la caminata de (x1, y1) a (x2, y2) en `lista`. -> yardas, fuente | nil
 local function medidaEn(lista, c, x1, y1, x2, y2, rec, ahora)
 	if not lista then return nil end
 	local mejor, md
@@ -124,13 +128,14 @@ local function medidaEn(lista, c, x1, y1, x2, y2, rec, ahora)
 			if lista == medidas then table.remove(lista, i) end
 		elseif m.c == c then
 			local ds, dl = recta(x1, y1, m.x1, m.y1), recta(x2, y2, m.x2, m.y2)
-			if ds <= MEDIDA_SALE and dl <= MEDIDA_LLEGA and (not md or ds + dl < md) then mejor, md = m, ds + dl end
+			local sale = m.fuente == "sinCamino" and SIN_CAMINO_SALE or MEDIDA_SALE
+			if ds <= sale and dl <= MEDIDA_LLEGA and (not md or ds + dl < md) then mejor, md = m, ds + dl end
 		end
 	end
 	if not mejor then return nil end
 	-- (saliendo un poco más cerca o más lejos: el mismo rodeo, más lo que cambió la recta)
 	local y = mejor.yardas + (rec - mejor.recta)
-	return y > rec and y or rec
+	return (y > rec and y or rec), mejor.fuente
 end
 
 -- La tabla (Andar.lua, armada en pedazos por Datos.lua: P.Anclas() = { x, y, c, porC, clave, d[i][j] = yardas }).
@@ -225,8 +230,9 @@ end
 local function caminata(red, c, x1, y1, x2, y2, A1, e1, A2, e2, rapido, extra, ahora)
 	local rec = recta(x1, y1, x2, y2)
 	ahora = ahora or P.Ahora()
-	local y = medidaEn(extra, c, x1, y1, x2, y2, rec, ahora) or medidaEn(medidas, c, x1, y1, x2, y2, rec, ahora)
-	if y then return y, "medido", rec end
+	local y, de = medidaEn(extra, c, x1, y1, x2, y2, rec, ahora)
+	if not y then y, de = medidaEn(medidas, c, x1, y1, x2, y2, rec, ahora) end
+	if y then return y, de == "sinCamino" and de or "medido", rec end
 	if rapido then
 		y = deLaFlecha(c, x1, y1, x2, y2, rec)
 		if y then return y, "flecha", rec end
@@ -398,11 +404,12 @@ local function planear(red, q)
 			local nd = vref[u]
 			local salen = vuelos[nd.id]
 			local m = medidos[nd.id]
+			local subir = via[s] ~= VUELA and SUBIR or nil -- (una escala del mismo vuelo no es subirse otra vez)
 			if salen then
 				for b, y in pairs(salen) do
 					local v = taxiV[b]
 					if v and not aprender[v] and not listo[v] then
-						relajar(s, v, (m and m[b]) or (y / VUELO + ESCALA), nil, VUELA)
+						relajar(s, v, (m and m[b]) or (y / VUELO + ESCALA), subir, VUELA)
 					end
 				end
 			end
@@ -410,7 +417,7 @@ local function planear(red, q)
 			if m then
 				for b, sg in pairs(m) do
 					local v = taxiV[b]
-					if v and not aprender[v] and not listo[v] and not (salen and salen[b]) then relajar(s, v, sg, nil, VUELA) end
+					if v and not aprender[v] and not listo[v] and not (salen and salen[b]) then relajar(s, v, sg, subir, VUELA) end
 				end
 			end
 		elseif viajaA[u] then
@@ -812,12 +819,12 @@ function P.RutaPropia() return P.rutaPropia end
 -- 1.5.8 (planificador): lo que se camina, para quien lo pregunte (la flecha mientras busca,
 -- el rastreador, Hoy), con la misma cuenta que el plan; y lo que mide la flecha, para el plan.
 ---------------------------------------------------------------------------
-function V.Caminata(desde, hasta)
+function V.Caminata(desde, hasta, alFinal)
 	local c, x1, y1 = P.Mundo(desde)
 	local hc, x2, y2 = P.Mundo(hasta)
 	if not (c and hc) or c ~= hc then return nil end
 	local red = V.Listo and V.Listo() and P.Red() or nil
-	local y, m = caminata(red, c, x1, y1, x2, y2, nil, nil, nil, nil, desde == nil, nil)
+	local y, m = caminata(red, c, x1, y1, x2, y2, nil, nil, nil, nil, desde == nil or alFinal and "fin" or false, nil)
 	return y, m
 end
 

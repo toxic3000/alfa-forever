@@ -343,9 +343,21 @@ function Li.Llevar(tipo, id)
 		local ini = ok and type(m) == "table" and m.inicio and m.inicio[1]
 		return ini and alMasCercano(AD, ini, AD.Nombre and AD.Nombre("mision", id) or nil) or false
 	end
-	local f = AD.MejorFuente and AD.MejorFuente(id)
+	local f = AD.MejorFuente and AD.MejorFuente(id, nil, { pesca = true })
 	if not f then return false end
 	local nombre = nombreObjeto(id)
+	-- 1.5.9: al lugar que eligió (de tu nivel, si hay); y si no es de tu nivel, lo avisa Rutas antes de salir.
+	local lg, V = f.lugar, N.Viaje
+	if type(lg) == "table" and lg.map and lg.x and V and V.Destino then
+		local okD, si = pcall(V.Destino, lg.map, lg.x, lg.y, nombre)
+		if not okD or si == false then return false end
+		local R = rawget(_G, "AlfaRuta")
+		if type(R) == "table" and type(R.AvisarRiesgo) == "function" then
+			N.Intentar("comercio.riesgo", R.AvisarRiesgo, { { mapa = lg.map, x = lg.x, y = lg.y, npc = f.tipo == "pnj" and f.id or nil } },
+				{ clave = "objeto:" .. id, otra = R.SinOtra })
+		end
+		return true
+	end
 	if f.tipo == "objeto" then return alMasCercano(AD, -f.id, nombre) end
 	return alMasCercano(AD, f.id, nombre)
 end

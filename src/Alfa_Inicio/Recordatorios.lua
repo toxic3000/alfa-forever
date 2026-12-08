@@ -10,13 +10,13 @@
 --   * Bolsas: con bolsasLibres espacios o menos. Cuenta las bolsas con el
 --     contador del motor (Alfa.QoL.Space), que deja fuera carcajes, bolsas de
 --     profesión y la de componentes.
---   * Entrenar: lo decide el motor. Su tarjeta de habilidades nuevas
---     (qol.levelUpSpells) sale al subir de nivel y su nota en la ventana de la
---     guía (behavior.trainReminder, TRAIN_DUE) cada 2 niveles. Inicio no las
---     repite: avisa cuando llegas a una ciudad o posada con entrenarMin
---     habilidades o más por aprender (Alfa.QoL.Spells.NewAt, una vez por
---     nivel), y repite la nota de la guía en un aviso solo si la ventana de la
---     guía está oculta.
+--   * Entrenar: un solo mensaje por nivel ("entrenador:<nivel>", N.YaDicho).
+--     Al subir lo dice el festejo de nivel (Nivel.lua) o la tarjeta de hechizos
+--     (Builds); si ninguno lo dijo (Alfa aún no conoce a tu instructor, o los
+--     apagaste), lo dice este recordatorio: cada nivel o cada 2, según
+--     behavior.trainReminder (1.5.9: lo mandaba el motor retirado y no salía).
+--     Y al llegar a una ciudad o posada con entrenarMin habilidades o más por
+--     aprender, una vez por nivel.
 --   * Buff propio fuera de combate: una lista mínima por clase (BUFFS). Se
 --     busca por nombre (cualquier rango, también si te lo dio otro jugador).
 --     Grito de batalla solo se recuerda con 10 de furia o más: sin furia no
@@ -416,30 +416,24 @@ end
 
 -- Dónde entrenar. 1.5.0: si tu guía (N.Guia) pasa por el entrenador en los
 -- próximos pasos, lo dice; si no, el más cercano de «Buscar cerca».
-local function dondeEntrenar(trainer)
-	local pasos = not trainer and R.PasosAEntrenar() or nil
+local function dondeEntrenar()
+	local pasos = R.PasosAEntrenar()
 	if pasos then
 		if pasos <= 1 then return L["El paso de ahora de tu guía te lleva a entrenar."], false end
 		return format(L["La guía te lleva a entrenar en %d pasos."], pasos), false
 	end
-	if not trainer then
-		local Ce = rawget(_G, "AlfaCerca")
-		local t = type(Ce) == "table" and type(Ce.Texto) == "function" and Ce.Texto("class")
-		if type(t) == "string" and t ~= "" then return format(L["Tu entrenador: %s."], t), true end
-	end
-	if type(trainer) == "table" and texto(trainer.npcName) then
-		local zona = type(N.Cliente.NombreMapaJuego) == "function" and num(trainer.map) and N.Cliente.NombreMapaJuego(trainer.map)
-		if type(zona) == "string" then return format(L["Tu entrenador: %s (%s)."], trainer.npcName, zona), true end
-		return format(L["Tu entrenador: %s."], trainer.npcName), true
-	end
+	local Ce = rawget(_G, "AlfaCerca")
+	local t = type(Ce) == "table" and type(Ce.Texto) == "function" and Ce.Texto("class")
+	if type(t) == "string" and t ~= "" then return format(L["Tu entrenador: %s."], t), true end
 	return L["Busca al entrenador de tu clase en la ciudad."], true
 end
 
-local function avisarEntrenar(trainer)
+-- alSubir: el recordatorio que pediste (behavior.trainReminder): sale aunque Alfa esté en Tranquilo.
+local function avisarEntrenar(alSubir)
 	-- 1.3.7: una sola voz: el entrenador se dice una vez por nivel (Talentos, Lya y el resumen de nivel lo anotan).
 	if N.YaDicho and N.YaDicho("entrenador:" .. tostring(nivel())) then return end
 	if N.Anotar then N.Anotar("entrenador:" .. tostring(nivel())) end
-	local donde, boton = dondeEntrenar(trainer)
+	local donde, boton = dondeEntrenar()
 	local n = entrenar.n
 	local linea
 	if n > 0 then
@@ -448,13 +442,18 @@ local function avisarEntrenar(trainer)
 	else
 		linea = L["Tu entrenador tiene algo nuevo para ti"]
 	end
+	N.DatosPersonaje("inicio").entrenarAvisado = nivel()
+	if alSubir and N.Kit and N.Kit.Aviso then
+		N.Kit.Aviso({ id = "inicio.entrenar", titulo = L["Tienes habilidades nuevas"], texto = linea .. ". " .. donde, icono = "ic-nivel",
+			tope = false, accion = boton and { texto = L["Llévame con mi entrenador"], alClic = function() irA("class") end } or nil })
+		return
+	end
 	Aviso.Mostrar({
 		clave = "entrenar", tipo = "info", icono = "ic-nivel",
 		titulo = L["Tienes habilidades nuevas"],
 		linea = linea, texto = donde,
 		botones = boton and { { texto = L["Llévame con mi entrenador"], fn = function() irA("class") end } } or nil,
 	})
-	N.DatosPersonaje("inicio").entrenarAvisado = nivel()
 end
 
 local function yaAvisado()
@@ -471,13 +470,42 @@ local revisarEntrenarPronto = juntar(2, revisarEntrenar)
 N.Evento("LEARNED_SPELL_IN_SKILL_LINE", revisarEntrenarPronto)
 N.Evento("SPELLS_CHANGED", revisarEntrenarPronto)
 N.Evento("PLAYER_LEVEL_UP", (N.TrasNivel or function(_, f) return f end)("inicio.entrenar", function() N.Despues(1, revisarEntrenar) end)) -- 1.3.7
-N.Escuchar("CLASS_TRAINED", revisarEntrenarPronto)
 
--- La nota de entrenar del motor, solo si la ventana de la guía no se ve.
-N.Escuchar("TRAIN_DUE", function(_level, trainer)
-	if not on("recEntrenar") or guiaAlaVista() then return end
+-- 1.5.9: al subir de nivel, el instructor (behavior.trainReminder: "2" de fábrica, "1" u "off").
+-- Espera al festejo: si él u otro ya lo dijo en este nivel, se calla.
+local ESPERA_FESTEJO = 25 -- s tras subir
+local PACIENCIA = 600     -- s: si sigues ocupado, se olvida (queda el de la ciudad)
+
+local function tocaInstructor(lv)
+	local cada = N.Ajuste("behavior.trainReminder")
+	if not lv or cada == "off" or cada == false then return false end
+	return cada == "1" or lv % 2 == 0
+end
+
+local function recordarInstructor(pistas, desde)
+	local oc, motivo
+	if N.Ocupado then oc, motivo = N.Ocupado("hoy", 3) end
+	local van = ahora() - desde
+	if van < ESPERA_FESTEJO or (oc and motivo ~= "calma") or (N.Esperando and N.Esperando("inicio.nivel")) then
+		if van < PACIENCIA then N.Una("inicio.recordarInstructor", 5, function() recordarInstructor(pistas, desde) end) end
+		return
+	end
+	if yaAvisado() then return end
+	-- El festejo ya te invitó a visitarlo (Nivel.lua, dos veces por cuenta): eso fue el mensaje de este nivel.
+	if (num(N.Datos("inicio").pistaInstructor) or 0) > pistas then
+		N.Anotar("entrenador:" .. tostring(nivel()))
+		return
+	end
 	contarEntrenar()
-	avisarEntrenar(type(trainer) == "table" and trainer or nil)
+	if entrenar.listo and entrenar.n == 0 then return end
+	avisarEntrenar(true)
+end
+
+N.Evento("PLAYER_LEVEL_UP", function(_, lv)
+	if not tocaInstructor(num(lv) or nivel()) then return end
+	local pistas = num(N.Datos("inicio").pistaInstructor) or 0
+	local desde = ahora()
+	N.Una("inicio.recordarInstructor", ESPERA_FESTEJO, function() recordarInstructor(pistas, desde) end)
 end)
 
 ---------------------------------------------------------------------------
@@ -823,7 +851,7 @@ end)
 N.Evento("PLAYER_UPDATE_RESTING", function()
 	if not listoTodo or not (on("recEntrenar") and IsResting and IsResting() == true) or combate() or yaAvisado() then return end
 	contarEntrenar()
-	if entrenar.listo and entrenar.n >= valor("entrenarMin", 1) then avisarEntrenar(nil) end
+	if entrenar.listo and entrenar.n >= valor("entrenarMin", 1) then avisarEntrenar() end
 end)
 
 N.Escuchar("SETTING_CHANGED", function(path)

@@ -106,16 +106,8 @@ end)
 -- 2. Cerrar mis misiones
 ---------------------------------------------------------------------------
 
-step("«Cerrar mis misiones» dice «12 · 4 listas» y lo que dan", function()
-  con(C_QuestLog, { GetNumQuestLogEntries = function() return 14, 12 end }, function()
-    con(AlfaRuta, { XPListas = function() return { n = 4, xp = 3200, conocidas = 4, subes = true } end }, function()
-      local c = buscar(P.Misiones(), "Cerrar mis misiones")
-      check(c, "no salió «Cerrar mis misiones»")
-      check(c and c.valor == "12  \194\183  4 listas", "el número no dice «12 · 4 listas»: " .. tostring(c and c.valor))
-      check(c and (c.texto or ""):find("3,200", 1, true) and c.texto:find("subes de nivel", 1, true), "no dice lo que dan tus listas: " .. tostring(c and c.texto))
-    end)
-  end)
-end)
+-- 1.5.9 («menos es más»): Hoy ya no trae la fila de misiones; cuántas llevas y cuántas están listas lo dicen la casilla
+-- «Entregar lo listo» de Inicio y la página Mis misiones (prueba_159_hacer_entregar, prueba_159_menu_portada).
 
 ---------------------------------------------------------------------------
 -- 3. Subir de nivel, descanso, reputación y tiempo jugado
@@ -222,21 +214,14 @@ step("Tu mazmorra en Hoy y en el rastreador", function()
   local preparada = false
   local fuera = { titulo = "Tu mazmorra", texto = "Minas de la Muerte · 3 misiones para recoger", accion = { texto = "Prepárame", alClic = function() preparada = true end } }
   con(_G, { AlfaMazmorras = { Tarjeta = function() return fuera end, Dentro = function() return nil end } }, function()
-    local c = buscar(P.Misiones(), "Tu mazmorra")
-    check(c and c.ayuda == "Prepárame" and c.alClic, "Hoy no enseña tu mazmorra con «Prepárame»")
-    if c and c.alClic then c.alClic() end
-    check(preparada, "«Prepárame» no hizo nada")
+    -- (1.5.9: en Hoy ya no sale; va en Misiones > Mazmorras)
   end)
   local dentro = { nombre = "Minas de la Muerte", jefe = { nombre = "Rhahk'Zor", vencidos = 0, total = 6 }, faltan = 2, misiones = {} }
   con(_G, { AlfaMazmorras = { Tarjeta = function() return nil end, Dentro = function() return dentro end } }, function()
-    local c = buscar(P.Misiones(), "Minas de la Muerte")
-    check(c and c.texto:find("Siguiente jefe: Rhahk'Zor (1 de 6)", 1, true), "Hoy no dice el siguiente jefe: " .. tostring(c and c.texto))
     RUN_TIMERS(6)
     local a = Ru.Rastreador.AvisoMazmorra()
     check(a and a.texto:find("Te faltan 2 misiones aquí", 1, true), "el rastreador no dice lo que te falta ahí: " .. tostring(a and a.texto))
   end)
-  -- Sin el área de mazmorras, nada se rompe.
-  con(_G, { AlfaMazmorras = NADA }, function() P.Misiones() end)
 end)
 
 ---------------------------------------------------------------------------

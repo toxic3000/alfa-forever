@@ -40,6 +40,9 @@ local K = N.Kit
 local Z = N.Zonas
 local ns = NS_OF("Alfa")
 A.Set("bienvenida.anuncios", true)
+-- (1.5.9: de fábrica, sin rincones y la zona solo la primera vez: aquí, como en «Normal»)
+N.PonerAjuste("anuncios.subzona", true)
+N.PonerAjuste("anuncios.zonaSoloNueva", false)
 if N.Entrando then N.Entrando = function() return false end end
 
 local function anuncio() return rawget(_G, "AlfaAnuncio") end

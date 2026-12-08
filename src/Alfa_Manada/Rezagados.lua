@@ -9,7 +9,8 @@
 -- Una vez por persona cada OTRA_VEZ segundos. Nunca en combate, en una banda ni
 -- dentro de una instancia (ahí el juego no da posiciones). Solo lee tu grupo
 -- (UnitIsDeadOrGhost, UnitIsConnected y la posición del grupo en el mapa del
--- juego); nada se envía. Ajuste manada.rezagados (de fábrica, sí).
+-- juego); nada se envía. Ajuste manada.rezagados (1.5.9: de fábrica, no: avisaba
+-- cada 5 minutos de amigos que nunca iban contigo, hasta en otra zona).
 --
 --   Rz.Revisar() -> avisos dados ; Rz.Estado(unidad) -> { nombre, dist, muerto } | nil
 
@@ -27,8 +28,8 @@ Rz.LEJOS_ATRAS = 200
 Rz.ATRAS_SEG = 30
 Rz.OTRA_VEZ = 300
 
-N.Fabrica(ID, { rezagados = true })
-local function activo() return N.Get(ID, "rezagados") ~= false end
+N.Fabrica(ID, { rezagados = false })
+local function activo() return N.Get(ID, "rezagados") == true end
 
 local lejosDesde = {} -- clave -> GetTime: desde cuándo está lejos
 local avisado = {}    -- clave .. tipo -> GetTime
