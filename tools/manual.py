@@ -73,24 +73,24 @@ IDIOMAS = {
 # Si la versión de tools/alfa.json ya llegó a esa versión, la caja dice "Lo nuevo
 # desde la X" en lugar de "Lo que llega con la X". Para quitarla, borra su bloque
 # {"t": "novedad", ...} de los JSON (o la entrada de aquí: entonces no sale).
-NOVEDADES = {"mapa": "1.5.8"}
+NOVEDADES = {"mapa": "1.5.9"}
 
 # Capturas: id -> (archivo de origen, recorte (x0, y0, x1, y1) o None).
 # Con --capturas se copian a docs/manual/imagenes/<id>.png.
 VENTANA = (0, 4, 1425, 875)   # 1.4.0: ventana con barra lateral (1425 de ancho); el banco deja una rayita verde arriba
 CAPTURAS = {
     "intro": ("tools/banco/shot-intro.png", (680, 40, 1720, 1010)),
-    "inicio": ("tools/banco/shot-g-inicio.png", VENTANA),
-    "rutas": ("tools/banco/shot-g-rutas.png", VENTANA),
+    "inicio": ("tools/banco/shot-159-manual-inicio.png", VENTANA),
+    "rutas": ("tools/banco/shot-159-manual-rutas.png", VENTANA),
     "builds": ("tools/banco/shot-g-builds.png", VENTANA),
     "bolsas": ("tools/banco/shot-g-bolsas.png", VENTANA),
-    "manada": ("tools/banco/shot-g-manada.png", VENTANA),
-    "mazmorras": ("tools/banco/shot-g-mazmorras.png", VENTANA),
-    "mundo": ("tools/banco/shot-g-mundo.png", VENTANA),
+    "manada": ("tools/banco/shot-159-manual-manada.png", VENTANA),
+    "mazmorras": ("tools/banco/shot-159-manual-mazmorras.png", VENTANA),
+    "mundo": ("tools/banco/shot-159-manual-mundo.png", VENTANA),
     "asistente": ("tools/banco/shot-v-asistente.png", None),
     "biblioteca": ("tools/banco/shot-v-biblioteca.png", None),
     "enciclopedia": ("tools/banco/shot-v-enciclopedia.png", None),
-    "rastreador": ("tools/banco/shot-v-rastreador.png", None),
+    "rastreador": ("tools/banco/shot-159-manual-rastreador.png", None),
     "monturas": ("tools/banco/shot-monturas.png", None),
     "planes": ("tools/banco/shot-planes.png", None),
     "cerca": ("tools/banco/shot-cerca.png", None),
@@ -116,12 +116,12 @@ CAPTURAS = {
 # Llamadas numeradas sobre una captura: (id, juego) -> [(x, y)] en pixeles del
 # archivo de ORIGEN (antes del recorte). El JSON trae la leyenda en el mismo orden.
 MARCAS = {
-    # 1.4.0: ventana con barra lateral (personaje, buscador, secciones, Avisos, Ajustes, Restablecer/Recargar)
-    ("inicio", "ventana"): [(600, 39), (1300, 49), (210, 246), (200, 768), (200, 836), (487, 841)],
-    # Hoy: saludo, cifras, tu siguiente paso, ¿Cuánto tiempo tienes?
-    ("inicio", "hoy"): [(840, 290), (1150, 192), (1000, 440), (660, 640)],
+    # 1.5.9: personaje, buscador, menú, Avisos, Ajustes, versión (galeria159_menu.lua con BANCO_159_MANUAL=1)
+    ("inicio", "ventana"): [(640, 39), (1300, 49), (210, 246), (200, 779), (200, 832), (1110, 841)],
+    # Inicio: saludo, cifras, tu guía, ¿Qué quieres hacer?
+    ("inicio", "hoy"): [(850, 300), (1150, 212), (1000, 393), (700, 456)],
     # Guía en pantalla: cabecera, Buscar cerca, + y ×, la meta, hacia dónde, el pie (al pasar el ratón)
-    ("rastreador", "partes"): [(228, 59), (347, 62), (391, 62), (370, 150), (252, 207), (400, 207)],
+    ("rastreador", "partes"): [(240, 34), (318, 29), (391, 47), (340, 103), (340, 141), (372, 167)],
 }
 
 # Íconos de Alfa por nombre corto -> archivo ic-*.tga del motor

@@ -32,17 +32,18 @@ TENUE = (150, 165, 150)
 
 # (archivo del banco, título, línea en español, línea en inglés)
 VISTAS = [
-    ("shot-g-inicio.png", "¿Qué hacemos hoy?", "Tu siguiente paso, tus misiones listas y tu clase en una sola página.",
-     "Your next step, ready quests and your class on one page."),
+    # 1.5.9: las «159-manual» salen de tools/banco/galeria159_menu.lua con BANCO_159_MANUAL=1
+    ("shot-159-manual-inicio.png", "¿Qué quieres hacer?", "Sigue tu guía, o marca una cosa o varias y Alfa arma una sola ruta.",
+     "Follow your guide, or tick one thing or several and Alfa builds a single route."),
     ("shot-v-asistente.png", "Dos clics y Alfa te lleva", "Elige subir de nivel, profesiones, oro o mazmorras y Alfa arma el plan.",
      "Pick leveling, professions, gold or dungeons and Alfa builds the plan."),
-    ("shot-g-rutas.png", "Tu ruta", "La guía que te toca, tu plan de misiones y entregar todas las que tienes listas.",
-     "Your guide, your quest plan and a route to turn in every ready quest."),
+    ("shot-159-manual-rutas.png", "Mis misiones", "Lo que llevas, lo que ya puedes entregar y una vuelta que lo entrega todo.",
+     "What you carry, what's ready and one run that turns it all in."),
     ("shot-v-biblioteca.png", "Biblioteca de guías", "La recomendada para tu nivel y zona, y todas las demás.",
      "The guide that fits your level and zone, and all the others."),
     ("shot-v-enciclopedia.png", "Enciclopedia", "Todos los objetos, PNJ, misiones, zonas y raros, aunque no los tengas.",
      "Every item, NPC, quest, zone and rare, even if you don't own it."),
-    ("shot-g-mazmorras.png", "Mazmorras", "La que te toca, qué misiones llevar y cómo llegar a la entrada.",
+    ("shot-159-manual-mazmorras.png", "Mazmorras", "La que te toca, qué misiones llevar y cómo llegar a la entrada.",
      "The dungeon for your level, which quests to bring and how to get there."),
     ("shot-g-bolsas.png", "Bolsas y banco", "Tres vistas, banco desde cualquier lugar y qué vender cuando se llenan.",
      "Three views, your bank from anywhere and what to sell when they fill up."),
@@ -86,9 +87,9 @@ VISTAS = [
      "Which talent to take now, your talent plan and your gear."),
     ("shot-manual-curacion.png", "Curación con un clic", "Marcos de grupo y banda: cura, selecciona y quita perjuicios con tus clics.",
      "Party and raid frames: heal, target and cleanse with your clicks."),
-    ("shot-g-mundo.png", "Mundo", "El mapa de Alfa: el mundo entero, tus marcadores y un solo control de capas.",
+    ("shot-159-manual-mundo.png", "Mapa", "El mapa de Alfa: el mundo entero, tus marcadores y un solo control de capas.",
      "Alfa's map: the whole world, your markers and one layer control."),
-    ("shot-v-rastreador.png", "Tu rastreador", "Tu paso de ahora, la flecha y lo que sigue, siempre a la vista y compacto.",
+    ("shot-159-manual-rastreador.png", "Tu rastreador", "Tu paso de ahora, la flecha y lo que sigue, siempre a la vista y compacto.",
      "Your current step, the arrow and what's next, always in view and compact."),
     ("shot-manual-comercio.png", "Comercio", "¿Vender, subastar o transformar? Lo que más oro te deja con cada objeto.",
      "Vendor, auction or craft? What makes you the most gold with each item."),
@@ -289,6 +290,7 @@ AMPLIAR.update({"shot-143-banco.png": 1.25, "shot-143-brujula.png": 2.2})
 AMPLIAR.update({"shot-146-botin-vancleef.png": 1.6})
 # 1.5.0: los avisos son chicos; se agrandan para que se lean.
 AMPLIAR.update({"shot-150-avisos.png": 1.4})
+AMPLIAR.update({"shot-159-manual-rastreador.png": 2.4})
 
 
 def modelo_ficha(v):
@@ -413,7 +415,7 @@ def banner():
 def nombre_de(archivo: str) -> str:
     """shot-g-inicio.png -> inicio.png (el nombre de la imagen sin su número)."""
     nombre = archivo[len("shot-"):]
-    for prefijo in ("g-", "v-"):
+    for prefijo in ("g-", "v-", "159-manual-"):
         if nombre.startswith(prefijo):
             nombre = nombre[len(prefijo):]
     return nombre

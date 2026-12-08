@@ -16,12 +16,20 @@ Hecho por **toxic3000** y La Jauría — [Discord](https://discord.gg/hUNjA6BJwh
 
 <p align="center"><em>Cada entrada empieza con el lobo y la luna.</em></p>
 
+## Lo nuevo de la 1.5.9: menos es más
+
+- **Tu guía va contigo:** rutas nuevas del 1 al 60, por zonas. Empieza por tu nivel y por donde estás, termina una zona antes de ir a otra y deja atrás lo que ya no te da experiencia.
+- **La flecha va por el camino:** no te estrella en las esquinas, no se pierde en plena pelea y no cambia de idea a medio viaje.
+- **Un menú de siete nombres y «¿Qué quieres hacer?»:** marcas entregar lo listo, misiones cerca, hacer oro o mandados, y Alfa arma una sola ruta desde donde estás.
+- **Planes, con datos precisos:** de dónde sale de verdad cada cosa, cuánto tardas y quién te queda más cerca.
+- **Más tranquilo:** el lobo te recibe cada vez que entras y Alfa habla menos. Y si el lugar es peligroso para tu nivel, te lo dice antes. [Todas las notas](CHANGELOG.md).
+
 ## Lo nuevo de la 1.5.8: la navegación, de raíz
 
 - **La flecha encuentra el camino en uno o dos segundos** y ya no lo pierde al moverte: nada de vueltas por media Kalimdor tras un /reload o al bajar del barco.
 - **La línea del mapa y la del minimapa dicen siempre lo mismo que la flecha**, y la flecha ya no apunta hacia atrás.
 - **En las ciudades, por las calles y al piso correcto**: Ventormenta, Forjaz y Entrañas.
-- **El viaje cuenta lo que de verdad caminas**, con los vuelos de Forever y los tuyos anotados; y la costa del mapa de Alfa, sin cuadros negros. [Todas las notas](CHANGELOG.md).
+- **El viaje cuenta lo que de verdad caminas**, con los vuelos de Forever y los tuyos anotados; y la costa del mapa de Alfa, sin cuadros negros.
 
 ## Lo nuevo de la 1.5.7: mazmorras a fondo
 
@@ -106,10 +114,10 @@ El motor de Alfa se renueva: guías, mapa a pie, flecha, ventanas, datos y arte 
 
 | | |
 |---|---|
-| ![Hoy](curseforge/galeria/01-inicio.png) | ![Tu ruta](curseforge/galeria/03-rutas.png) |
-| **Hoy** — tu siguiente paso, tus misiones listas y tu clase. | **Tu ruta** — la guía que te toca y entregar todo lo listo. |
-| ![Mundo](curseforge/galeria/25-mundo.png) | ![Mazmorras](curseforge/galeria/06-mazmorras.png) |
-| **Mundo** — todo Azeroth en un mapa, con tus marcadores y capas. | **Mazmorras** — la de tu nivel, con «Prepárame». |
+| ![Inicio](curseforge/galeria/01-inicio.png) | ![Mis misiones](curseforge/galeria/03-rutas.png) |
+| **Inicio** — sigue tu guía o marca qué quieres hacer. | **Mis misiones** — lo que llevas y entregar todo lo listo. |
+| ![Mapa](curseforge/galeria/25-mundo.png) | ![Mazmorras](curseforge/galeria/06-mazmorras.png) |
+| **Mapa** — todo Azeroth en un mapa, con tus marcadores y capas. | **Mazmorras** — la de tu nivel, con «Prepárame». |
 | ![Talentos](curseforge/galeria/23-builds.png) | ![Curación](curseforge/galeria/24-manual-curacion.png) |
 | **Talentos** — qué poner ahora y por qué, con un clic. | **Curación** — cura, selecciona y quita perjuicios con tus clics. |
 | ![Reingeniería de la pesca](curseforge/galeria/11-pesca-diario.png) | ![Enciclopedia](curseforge/galeria/05-enciclopedia.png) |
@@ -129,10 +137,10 @@ A mano: descarga `Alfa-<versión>.zip` de [Releases](https://github.com/toxic300
 
 | Comando | Módulo | Qué hace |
 |---|---|---|
-| `/alfa` | Ventana principal | Barra lateral con Hoy, Planes, Aventura, Personaje, Mundo, Oficios y Manada, más Avisos y Ajustes; el ícono del minimapa y el botón Alfa del menú Esc abren lo mismo (clic derecho: el mismo menú); 3 estilos (Alfa, Clásico WoW, Cristal) que también visten el chat, el minimapa y las barras |
+| `/alfa` | Ventana principal | Menú de siete nombres (Inicio, Misiones, Planes, Oficios y oro, Mi personaje, Mapa y Manada), más Avisos y Ajustes; el ícono del minimapa y el botón Alfa del menú Esc abren lo mismo (clic derecho: ocho renglones a la mano); 3 estilos (Alfa, Clásico WoW, Cristal) que también visten el chat, el minimapa y las barras |
 | `/alfa bienvenida` | Bienvenida | Intro del lobo, idioma de Alfa (10 idiomas), qué es Alfa y cada opción automática como una pregunta |
 | `/alfa ficha` | Tu ficha | Tu personaje en 3D, tu oro, tu equipo, tus oficios, lo que sigue y todos tus personajes |
-| `/alfa inicio` | Hoy | "¿Qué hacemos hoy?", tu siguiente paso, entregar o recoger misiones, alertas, tu clase y tus números |
+| `/alfa inicio` | Inicio | Sigue tu guía o marca qué quieres hacer (entregar lo listo, misiones cerca, hacer oro o mandados) y Alfa arma una sola ruta |
 | `/alfa rutas` | Ruta | Guías propias del 1 al 60 para cada raza, asistente de 4 caminos, seguimiento compacto con detalle aparte, biblioteca de guías, **Mis planes**, misiones previas agregadas solas, solo misiones que sí puedes hacer, vuelta a entregar y la mejor recompensa marcada |
 | `/alfa mision` | Tus misiones | La flecha a la misión más cercana de tu registro (o a la que nombres) |
 | `/alfa conseguir` | Un plan para conseguir… | Dices qué y cuánto («40 lingotes de cobre», «100 de oro») y Alfa arma los pasos: lo que ya tienes, dónde juntarlo y si conviene comprarlo |
@@ -154,7 +162,7 @@ A mano: descarga `Alfa-<versión>.zip` de [Releases](https://github.com/toxic300
 | `/alfa encargo` · `/alfa semana` | La Jauría | «¿Quién me hace esto?» a quien tiene la receta, y lo que pasó en tu semana |
 | `/alfa logros` | Logros de Alfa | 24 logros propios de Alfa, con lo que llevas de cada uno |
 | `/alfa plano` | Cambiar de plano | Te pasa al plano de un lobo de la manada con su guarida abierta cuando el tuyo está lleno |
-| `/alfa camino` · `/alfa listo` | Hoy | El camino al 60 a tu ritmo y la revisión antes de la mazmorra |
+| `/alfa camino` · `/alfa listo` | Cómo voy | El camino al 60 a tu ritmo y la revisión antes de la mazmorra |
 | `/alfa diagnostico` | Diagnóstico | Revisa choques con otros addons, partes apagadas y ajustes raros, con arreglo de un clic |
 | `/alfa llevame` · `/way` | Llévame a… | El viaje completo a cualquier lugar con vuelos, barcos, zepelines y a pie por Senderos, el mapa a pie de Alfa (`/way` le queda a TomTom si lo tienes) |
 | `/alfa limpia` · `/alfa teclas` | Interfaz | Pantalla limpia con una tecla y todos tus atajos de Alfa en una pantalla |

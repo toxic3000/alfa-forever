@@ -14,7 +14,17 @@
 
 ---
 
-## 🆕 New in 1.5.8 — navigation, from the ground up / Lo nuevo: la navegación, de raíz
+## 🆕 New in 1.5.9 — less is more / Lo nuevo: menos es más
+
+- **🐾 Your guide goes with you / Tu guía va contigo** — new routes from 1 to 60, zone by zone: it starts at your level and where you are, finishes a zone before moving on and leaves behind what no longer gives you experience. · Rutas nuevas del 1 al 60, por zonas: empieza por tu nivel y por donde estás, termina una zona antes de ir a otra y deja atrás lo que ya no te da experiencia.
+- **🧭 The arrow follows the path / La flecha va por el camino** — it doesn't run you into corners, get lost mid-fight or change its mind halfway. · No te estrella en las esquinas, no se pierde en plena pelea y no cambia de idea a medio viaje.
+- **✅ What do you want to do? / ¿Qué quieres hacer?** — tick turn-ins, nearby quests, gold or errands and Alfa builds a single route from where you are; and the whole menu is now seven names. · Marca entregar, misiones cerca, hacer oro o mandados y Alfa arma una sola ruta desde donde estás; y todo el menú son siete nombres.
+- **📋 Plans, with accurate data / Planes, con datos precisos** — where each thing really comes from, how long it takes and who is nearest. · De dónde sale de verdad cada cosa, cuánto tardas y quién te queda más cerca.
+- **🌙 Calmer and safer / Más tranquilo y más cuidado** — the wolf greets you every time, Alfa talks less, and it tells you before sending you somewhere dangerous for your level. · El lobo te recibe cada vez, Alfa habla menos y te dice antes si el lugar es peligroso para tu nivel.
+
+---
+
+## 1.5.8 — navigation, from the ground up / la navegación, de raíz
 
 - **🧭 The arrow finds the way in a second or two / La flecha encuentra el camino en uno o dos segundos** — and no longer loses it while you move: no more detours across half of Kalimdor after a /reload or getting off a boat. · Y ya no lo pierde al moverte: nada de vueltas por media Kalimdor tras un /reload o al bajar del barco.
 - **🗺️ One truth / Una sola verdad** — the map line and the minimap line always match the arrow, and the arrow no longer points backwards. · La línea del mapa y la del minimapa dicen siempre lo mismo que la flecha, y la flecha ya no apunta hacia atrás.
@@ -154,13 +164,13 @@ The dungeon map, **A plan to get…** (`/alfa conseguir`: "40 copper bars" or "1
 
 ### Your adventure / Tu aventura
 
-![Today](https://raw.githubusercontent.com/toxic3000/alfa-forever/main/curseforge/galeria/01-inicio.png)
+![Home](https://raw.githubusercontent.com/toxic3000/alfa-forever/main/curseforge/galeria/01-inicio.png)
 
-**Today / Hoy** — "What do we do today?": your next step, your ready quests and your class, on one page. · Tu siguiente paso, tus misiones listas y tu clase en una sola página.
+**Home / Inicio** — follow your guide, or tick what you want to do and Alfa builds a single route. · Sigue tu guía, o marca qué quieres hacer y Alfa arma una sola ruta.
 
-![Your route](https://raw.githubusercontent.com/toxic3000/alfa-forever/main/curseforge/galeria/03-rutas.png)
+![My quests](https://raw.githubusercontent.com/toxic3000/alfa-forever/main/curseforge/galeria/03-rutas.png)
 
-**Route / Ruta** — the guide that fits you, only quests you can really do, and one run that turns in everything ready. · La guía que te toca, solo misiones que sí puedes hacer y una vuelta que entrega todo lo listo.
+**My quests / Mis misiones** — what you carry, what's ready, and one run that turns it all in. · Lo que llevas, lo que ya puedes entregar y una vuelta que lo entrega todo.
 
 ![Your tracker](https://raw.githubusercontent.com/toxic3000/alfa-forever/main/curseforge/galeria/26-rastreador.png)
 
@@ -230,13 +240,13 @@ The dungeon map, **A plan to get…** (`/alfa conseguir`: "40 copper bars" or "1
 
 Tired of a pile of addons stepping on each other and filling your map with icons? Alfa puts it all in one, tidy and guided, and it adapts to your class. **It needs no other addon.**
 
-Open everything with `/alfa`, the minimap icon or the **Alfa** button in the Esc menu — all three open the same window, and right-click gives the same menu. The main window has seven sections in its sidebar: **Today, Plans, Adventure, Character, World, Professions and Pack**, plus **Notices** and **Settings**. Move Lya, your guide, the arrow and your frames with the mouse with **Arrange your screen** (`/alfa acomodar`). Pick one of 3 styles (Alfa, Classic WoW and Crystal), which also dress the chat, the minimap and, if you like, the action bars. Can't find something? The search box at the top searches **all of Alfa**, and Lya answers the rest (`/alfa ayuda`). On a modest computer, turn on **Light mode** (Settings > Style and sound).
+Open everything with `/alfa`, the minimap icon or the **Alfa** button in the Esc menu — all three open the same window, and right-click gives eight handy lines. The main window has a menu with seven names: **Home, Quests, Plans, Trades and gold, My character, Map and Pack**, plus **Notices** and **Settings**. Move Lya, your guide, the arrow and your frames with the mouse with **Arrange your screen** (`/alfa acomodar`). Pick one of 3 styles (Alfa, Classic WoW and Crystal), which also dress the chat, the minimap and, if you like, the action bars. Can't find something? The search box at the top searches **all of Alfa**, and Lya answers the rest (`/alfa ayuda`). On a modest computer, turn on **Light mode** (Settings > Style and sound).
 
 It doesn't switch your brain off: Alfa backs you up and you decide. The first time, it asks one by one what you want it to do for you and whether you want the arrow and the path on screen.
 
 - **Welcome** — a wolf intro, Alfa's language (10 languages, even if the game uses another) and every automatic option as a question. Always opt-in.
 - **Lya** — a black companion she-wolf: tips, encouragement, stories about your quests and fun facts about each zone. She says Alfa's alerts, answers "How do I...?" (`/alfa ayuda`), keeps the story of your adventure and tells you when to train your professions. In memory of a great little dog.
-- **Today** — "What do we do today?": your next step, "An hour of hunting", turn in or pick up quests, alerts (durability, full bags, spells to train), your class, your session numbers and how long your guide has left.
+- **Home** — follow your guide with one click, or tick what you want to do (turn in what's ready, quests nearby, make gold or errands) and Alfa builds a single route from where you are. **My progress** keeps your session, your road to 60 and your class.
 - **Your card** (`/alfa ficha`) — your character in 3D with your gold, gear, bags, time played, professions and what's next, plus every character on your account and their profession cooldowns.
 - **Route** — Alfa's own 1–60 guides for every race, a two-click assistant (leveling, professions, gold or dungeons), Alfa's own tracker with an arrow, a guide library, **a route that turns in every ready quest**, a quest plan you build yourself, and only quests you can actually do: missing prerequisites are added for you. A compact tracker with details apart, and **My plans** for your own goals. A **turn-in run** by the shortest way, the best quest reward marked, the hearthstone at the right time and a warning before dangerous zones. "Alfa: take me there" on any quest in your log, "Nearest quest" (`/alfa mision`), "Ready to turn in!", new quests when you level up, quest objects pointed out in the world, and your trip survives `/reload`. **A plan to get…** (`/alfa conseguir`): say what and how much, and Alfa builds the steps and tells you where.
 - **Find nearby** — flight master, inn, repair, bank, mailbox, auction house, trainers, food, arrows for your faction and «Quests for you», with arrow and route.
@@ -264,7 +274,7 @@ It doesn't switch your brain off: Alfa backs you up and you decide. The first ti
 
 ¿Cansado de tener un montón de addons que se enciman y te llenan el mapa de marcas? Alfa los junta en uno solo, ordenado y guiado, que se adapta a tu clase. **No necesita ningún otro addon.**
 
-Abre todo con `/alfa`, el ícono del minimapa o el botón **Alfa** del menú Esc: los tres abren la misma ventana y, con clic derecho, el mismo menú. La ventana principal tiene siete secciones en su barra lateral: **Hoy, Planes, Aventura, Personaje, Mundo, Oficios y Manada**, más **Avisos** y **Ajustes**. Mueve a Lya, tu guía, la flecha y tus marcos con el ratón con **Acomodar la pantalla** (`/alfa acomodar`). Elige entre 3 estilos (Alfa, Clásico WoW y Cristal), que también visten el chat, el minimapa y, si quieres, las barras de acción. ¿No encuentras algo? El buscador de arriba busca en **todo Alfa** y Lya te responde lo demás (`/alfa ayuda`). En una computadora modesta, prende el **Modo ligero** (Ajustes > Estilo y sonido).
+Abre todo con `/alfa`, el ícono del minimapa o el botón **Alfa** del menú Esc: los tres abren la misma ventana y, con clic derecho, ocho renglones a la mano. La ventana principal tiene un menú de siete nombres: **Inicio, Misiones, Planes, Oficios y oro, Mi personaje, Mapa y Manada**, más **Avisos** y **Ajustes**. Mueve a Lya, tu guía, la flecha y tus marcos con el ratón con **Acomodar la pantalla** (`/alfa acomodar`). Elige entre 3 estilos (Alfa, Clásico WoW y Cristal), que también visten el chat, el minimapa y, si quieres, las barras de acción. ¿No encuentras algo? El buscador de arriba busca en **todo Alfa** y Lya te responde lo demás (`/alfa ayuda`). En una computadora modesta, prende el **Modo ligero** (Ajustes > Estilo y sonido).
 
 No busca apagarte el cerebro: Alfa te apoya, y tú decides. La primera vez te pregunta, una por una, qué quieres que haga solo y si quieres la flecha y el camino en pantalla.
 
@@ -272,7 +282,7 @@ No busca apagarte el cerebro: Alfa te apoya, y tú decides. La primera vez te pr
 |---|---|
 | **Bienvenida** | Intro del lobo, el idioma de Alfa (10 idiomas, aunque el juego esté en otro) y cada opción automática como una pregunta. Siempre con tu permiso. |
 | **Lya** `/alfa lya` · `/alfa ayuda` | Una loba negra compañera: consejos, ánimo, historias de tus misiones y datos curiosos de cada zona, sin estorbar. Te dice los avisos de Alfa, te responde «¿Cómo hago...?», lleva la historia de tu aventura y te avisa cuándo entrenar tus oficios. En memoria de una gran perrita. |
-| **Hoy** `/alfa inicio` | "¿Qué hacemos hoy?": tu siguiente paso, «Una hora de caza», entregar o recoger misiones, alertas (durabilidad, bolsas llenas, habilidades por entrenar), tu clase, tus números de la sesión y cuánto te falta de tu guía. |
+| **Inicio** `/alfa inicio` | Sigue tu guía con un clic, o marca qué quieres hacer (entregar lo listo, misiones cerca, hacer oro o mandados) y Alfa arma una sola ruta desde donde estás. En **Cómo voy** están tu sesión, tu camino al 60 y tu clase. |
 | **Tu ficha** `/alfa ficha` | Tu personaje en 3D con tu oro, tu equipo, tus bolsas, tu tiempo jugado, tus oficios y lo que sigue, más cada personaje de tu cuenta y sus recargas de oficio. |
 | **Ruta** `/alfa rutas` · `/alfa mision` · `/alfa conseguir` | Un asistente de dos clics (subir de nivel, profesiones, oro o mazmorras), un rastreador propio con flecha, una biblioteca de guías, **una ruta que entrega todas tus misiones listas**, un plan de misiones que armas tú y solo misiones que de verdad puedes hacer: si falta una previa, Alfa la agrega sola. Seguimiento compacto con el detalle aparte y **Mis planes** para armar tus propias metas. **Vuelta a entregar** por el camino más corto, la mejor recompensa marcada, la piedra de hogar a tiempo y aviso antes de zonas peligrosas. «Alfa: llévame» en cualquier misión de tu registro, «La misión más cerca», «¡Lista para entregar!», misiones nuevas al subir de nivel, los objetos de misión señalados y tu viaje sigue después de `/reload`. **Un plan para conseguir…**: dices qué y cuánto, y Alfa arma los pasos y te dice dónde. |
 | **Buscar cerca** `/alfa cerca` | Maestro de vuelo, posada, reparar, banco, buzón, subastas y entrenadores, con flecha y ruta. |
