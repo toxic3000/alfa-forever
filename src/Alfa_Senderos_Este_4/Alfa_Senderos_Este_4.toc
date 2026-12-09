@@ -12,3 +12,4 @@
 ## X-Filas: 50-61
 
 Mapa0_4.lua
+Saltos0_4.lua

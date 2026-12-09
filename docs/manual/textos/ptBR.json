@@ -3132,12 +3132,12 @@
   },
   "novedades": {
     "mapa": {
-      "titulo": "A 1.5.9: menos é mais",
+      "titulo": "A 1.5.10: por onde dá para passar",
       "items": [
-        "**Seu guia vai com você:** rotas novas do 1 ao 60, por zonas; começa pelo seu nível e por onde você está, e deixa para trás o que não dá mais experiência.",
-        "**A seta vai pelo caminho:** não faz você bater nos cantos, não se perde no meio da luta e não muda de ideia no meio da viagem.",
-        "**Um menu de sete nomes e «O que você quer fazer?»:** marque entregar, missões por perto, fazer ouro ou afazeres, e o Alfa monta uma única rota.",
-        "**Mais tranquilo e mais cuidadoso:** menos avisos, Planos com dados precisos e, se o lugar for perigoso para seu nível, o Alfa avisa antes."
+        "**A seta já sabe descer:** se o que você busca está logo abaixo (de uma ponte ou de um barranco), ela leva até onde dá para pular e diz «Pule na água» ou «Deixe-se cair aqui».",
+        "**Se ali você não pode pular,** ela busca outro lugar. Só propõe quedas curtas que não machucam ou em água funda.",
+        "**Cada coisa no seu andar:** não confunde a ponte com a água embaixo e, em torres e cidades, vai ao andar certo.",
+        "**Numa viagem, diz a qual ir:** o nome do cais, da torre ou do mestre de voo."
       ]
     }
   },

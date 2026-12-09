@@ -3198,12 +3198,12 @@
   },
   "novedades": {
     "mapa": {
-      "titulo": "Die 1.5.9: weniger ist mehr",
+      "titulo": "Die 1.5.10: wo man wirklich durchkommt",
       "items": [
-        "**Dein Guide geht mit dir:** neue Routen von 1 bis 60, Gebiet für Gebiet; er beginnt bei deiner Stufe und dort, wo du bist, und lässt weg, was dir keine Erfahrung mehr bringt.",
-        "**Der Pfeil folgt dem Weg:** Er lässt dich nicht gegen Ecken laufen, verirrt sich nicht mitten im Kampf und überlegt es sich unterwegs nicht anders.",
-        "**Ein Menü mit sieben Einträgen und „Was willst du tun?“:** Hak Abgeben, Quests in der Nähe, Gold machen oder Besorgungen an, und Alfa baut eine einzige Route.",
-        "**Ruhiger und vorsichtiger:** weniger Hinweise, Pläne mit genauen Daten und, wenn ein Ort für deine Stufe gefährlich ist, eine Warnung vorab."
+        "**Der Pfeil kann nach unten:** Liegt dein Ziel direkt unter dir (unter einer Brücke oder einem Hang), führt er dich zur Absprungstelle und sagt „Spring ins Wasser“ oder „Lass dich hier fallen“.",
+        "**Kannst du dort nicht springen,** sucht er eine andere Stelle. Er schlägt nur kurze, harmlose Sprünge oder solche in tiefes Wasser vor.",
+        "**Alles auf seiner Ebene:** Er verwechselt die Brücke nicht mit dem Wasser darunter und führt in Türmen und Städten zur richtigen Etage.",
+        "**Auf Reisen sagt er, wohin genau:** der Name des Anlegers, des Turms oder des Flugmeisters."
       ]
     }
   },

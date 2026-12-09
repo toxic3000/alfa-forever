@@ -69,12 +69,15 @@ def senderos_a_pedido() -> dict:
     if not indice.is_file():
         return out
     texto = indice.read_text(encoding="utf-8")
+    bajadas = next((l for l in texto.splitlines() if l.startswith("AlfaSenderos.BAJADAS")), "")
     for mapa, cuerpo in re.findall(r"\[(\d+)\] = \{(.*?)\},\n", texto):
         for k, (paquete, _, _) in enumerate(re.findall(r'\{ "(\w+)", (\d+), (\d+) \}', cuerpo), 1):
             archivos = [f"{paquete}.toc", f"Mapa{mapa}_{k}.lua", "LEEME.md"]
             if mapa != "2991":
                 archivos.append("LICENSE-VMaNGOS.txt")
                 archivos.append("LICENSE-CMaNGOS.md")  # -- 1.5.8 (senderos): zonas que no se pisan y pendiente
+            if f"[{mapa}]" in bajadas:
+                archivos.append(f"Saltos{mapa}_{k}.lua")  # -- 1.5.10: por dónde se salta o se deja uno caer
             out[paquete] = archivos
     # -- 1.5.8 (senderos): el grafo de puertas de cada continente (AlfaSenderos.PUERTAS, del mismo índice)
     m = re.search(r"AlfaSenderos\.PUERTAS = \{([^}]*)\}", texto)

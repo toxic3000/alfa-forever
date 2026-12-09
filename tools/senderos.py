@@ -451,6 +451,11 @@ def archivos_lua(mapa):
     return out
 
 
+def archivos_saltos(mapa):
+    """1.5.10: las bajadas de un mapa (tools/senderos_saltos.py), una por franja."""
+    return [os.path.join(c, n) for _, c in carpetas_partes(mapa) for n in sorted(os.listdir(c)) if n.startswith("Saltos")]
+
+
 INDICE = os.path.join(RAIZ, "motor", "Alfa", "Viaje", "SenderosPartes.lua")
 INDICE_CABECERA = """-- Alfa - Viaje: las franjas del mapa a pie (1.5.7). toxic3000 / La Jauría. GPL-3.0.
 --
@@ -516,6 +521,15 @@ def texto_indice():
     texto += "AlfaSenderos.FORMATO = %d\n" % E.FORMATO
     texto += "AlfaSenderos.COSTO = { %s }\n" % ", ".join("[%d] = %s" % (k, _num(v)) for k, v in sorted(SL.COSTO.items()))
     texto += "AlfaSenderos.PENDIENTE = { %s }\n" % ", ".join("[%d] = %s" % (k, _num(v)) for k, v in sorted(PE.MULT.items()))
+    # 1.5.10: las zonas a las que solo se llega dejándose caer (tools/senderos_saltos.py empacar)
+    ruta = os.path.join(AQUI, "senderos_bajadas.json")
+    if os.path.exists(ruta):
+        import json
+        with open(ruta, encoding="utf-8") as f:
+            baj = {int(k): v for k, v in json.load(f).items() if v}
+        if baj:
+            texto += "AlfaSenderos.BAJADAS = { %s }\n" % ", ".join(
+                "[%d] = { %s }" % (m, ", ".join("{ %d, %d }" % tuple(p) for p in v)) for m, v in sorted(baj.items()))
     return texto
 
 
@@ -615,6 +629,12 @@ def empacar_paquete(mapas):
         # 1.5.8: el grafo de puertas (HPA*), de los pedazos tal como los lee el juego, en su paquete
         empacar_puertas(mapa, salida, licencia if hay_elevadores else None)
     escribir_indice()
+    # 1.5.10: las bajadas (dejarse caer, saltar al agua) encima de lo recién empacado
+    import senderos_saltos as SS
+    for mapa in mapas:
+        if os.path.exists(os.path.join(SALIDA, str(mapa), "saltos.pkl")):
+            SS.escoger(mapa)
+            SS.empacar(mapa)
     print("índice: %s" % os.path.relpath(INDICE, RAIZ), flush=True)
 
 CIERRES = os.path.join(AQUI, "senderos_cierres.json")
@@ -755,16 +775,17 @@ class Lua:
                     cargar(f.read(), n)
         # (1.5.7: todas las franjas de cada mapa, src/<paquete> y src/<paquete>_2...; 1.5.8: y su grafo de puertas)
         for mapa in mapas:
-            for ruta in archivos_lua(mapa):
+            for ruta in archivos_lua(mapa) + archivos_saltos(mapa):
                 with open(ruta, encoding="utf-8") as f:
                     self.lua.execute(f.read())
             for carpeta in sorted(os.listdir(os.path.join(RAIZ, "src"))):
                 if not carpeta.endswith("_Puertas"):
                     continue
-                ruta = os.path.join(RAIZ, "src", carpeta, "Puertas%d.lua" % mapa)
-                if os.path.exists(ruta):
-                    with open(ruta, encoding="utf-8") as f:
-                        self.lua.execute(f.read())
+                for n in ("Puertas%d.lua", "Atajos%d.lua"):
+                    ruta = os.path.join(RAIZ, "src", carpeta, n % mapa)
+                    if os.path.exists(ruta):
+                        with open(ruta, encoding="utf-8") as f:
+                            self.lua.execute(f.read())
 
     def camino(self, mapa, x1, y1, x2, y2, z2=None):
         r = self.lua.eval("function(m, a, b, c, d, z) local p, y = AlfaViaje.Sendero(m, a, b, c, d, nil, nil, z) return p, y end")(mapa, x1, y1, x2, y2, z2)

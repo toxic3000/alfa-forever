@@ -1512,6 +1512,12 @@ M.EN["En Ventormenta, Forjaz y Entrañas la flecha te lleva por las calles al pi
 M.EN["El viaje cuenta lo que de verdad caminas, con los vuelos nuevos de Forever y los tuyos anotados de verdad: el plan, la flecha y el rastreador dicen el mismo tiempo."] = "Travel counts what you really walk, with Forever's new flights and yours really recorded: the plan, the arrow and the tracker say the same time."
 M.EN["Destinos correctos: instructores de tu bando, lo que pide una misión entre criaturas de tu nivel, y Gadgetzan ya no es «pueblo enemigo»."] = "The right destinations: trainers of your own faction, what a quest needs from creatures of your level, and Gadgetzan is no longer a \"hostile town\"."
 M.EN["La costa del mapa de Alfa, limpia: la tierra llega al agua con una orilla suave, sin cuadros negros en escalones."] = "Alfa's map has a clean coastline: the land meets the water with a soft shore, with no stepped black squares."
+-- 1.5.10: las notas de la versión
+M.EN["Por donde sí se pasa"] = "The way through"
+M.EN["La flecha ya sabe bajar: si lo tuyo está justo debajo, te lleva a donde se puede saltar y te lo dice, en vez de mandarte a dar toda la vuelta."] = "The arrow can go down: if your target is right below, it takes you to where you can jump and tells you so, instead of sending you all the way around."
+M.EN["Si ahí no puedes o no quieres saltar, busca otro camino. Y solo propone caídas cortas o al agua honda."] = "If you can't or won't jump there, it finds another way. And it only suggests short drops or jumps into deep water."
+M.EN["Cada cosa en su piso: no confunde el puente con el agua de abajo, y en torres y ciudades va al piso donde está lo que buscas."] = "Everything on its floor: it doesn't mix up the bridge with the water below, and in towers and cities it goes to the floor your target is on."
+M.EN["En un viaje te dice a cuál ir: el nombre del muelle, la torre o el maestro de vuelo."] = "On a trip it says which one to go to: the name of the dock, the tower or the flight master."
 -- 1.5.9: las notas de la versión (coordinador)
 M.EN["Menos es más"] = "Less is more"
 M.EN["Alfa, más sencillo: siete nombres en el menú, y en Inicio marcas lo que quieres hacer (entregar lo listo, misiones cerca, hacer oro o mandados) y sale una sola ruta."] = "A simpler Alfa: seven names in the menu, and on Home you tick what you want to do (turn in what's ready, nearby quests, make gold or errands) and get a single route."

@@ -3207,12 +3207,12 @@
   },
   "novedades": {
     "mapa": {
-      "titulo": "La 1.5.9 : moins, c'est plus",
+      "titulo": "La 1.5.10 : le bon passage",
       "items": [
-        "**Votre guide vous suit :** de nouveaux itinéraires du niveau 1 au 60, zone par zone ; il commence à votre niveau et là où vous êtes, et laisse de côté ce qui ne vous donne plus d'expérience.",
-        "**La flèche suit le chemin :** elle ne vous envoie pas dans les coins, ne se perd pas en plein combat et ne change pas d'avis en cours de route.",
-        "**Un menu de sept entrées et « Que veux-tu faire ? » :** cochez rendre, quêtes proches, faire de l'or ou courses, et Alfa prépare un seul itinéraire.",
-        "**Plus calme et plus prudent :** moins d'alertes, des Plans aux données précises et, si un endroit est dangereux pour votre niveau, Alfa vous prévient avant."
+        "**La flèche sait descendre :** si ton but est juste en dessous (sous un pont ou une butte), elle te mène là où l'on peut sauter et dit « Saute dans l'eau » ou « Laisse-toi tomber ici ».",
+        "**Si tu ne peux pas sauter là,** elle cherche un autre endroit. Elle ne propose que de petites chutes sans danger ou des sauts en eau profonde.",
+        "**Chaque chose à son étage :** elle ne confond pas le pont avec l'eau en dessous et, dans les tours et les villes, elle va au bon étage.",
+        "**En voyage, elle dit lequel :** le nom du quai, de la tour ou du maître de vol."
       ]
     }
   },

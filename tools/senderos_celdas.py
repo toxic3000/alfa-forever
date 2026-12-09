@@ -208,6 +208,7 @@ def celdas(r):
         for lado, cond, k in (("E", cc == N - 1, rr), ("O", cc == 0, rr), ("S", rr == N - 1, cc), ("N", rr == 0, cc)):
             if cond:
                 borde[lado].setdefault(k, []).append((p[1], p[2], p[3], nodo_de[i]))
+    r["nodo_de"] = nodo_de  # (1.5.10: senderos_saltos.py)
     return {"nodos": salida, "lados": sorted(nl), "borde": borde}
 
 

@@ -3,10 +3,10 @@ Jesus GPT (el mismo de ToxicHost).
 
 Uso:
   python -I tools/anunciar.py activo [--vista]       Alfa ya está activo (la 1.0.0)
-  python -I tools/anunciar.py version 1.1.0 [--vista] Salió una versión: su sección del CHANGELOG
+  python -I tools/anunciar.py version 1.1.0 [--vista] Salió una versión: su póster (tools/cartel.py)
   python -I tools/anunciar.py curseforge [--vista]   CurseForge ya aprobó Alfa: el enlace
 
---vista imprime la tarjeta sin publicarla; --editar ID corrige un aviso ya publicado;
+--vista enseña el aviso sin publicarlo (el póster queda en paquetes/anuncio-<versión>.png); --editar ID corrige un aviso ya publicado;
 --borrar ID publica el nuevo y borra el anterior.
 
 Lee tools/anunciar_local.json (no se sube a git):
@@ -17,10 +17,10 @@ Nunca menciona a nadie (sin @everyone).
 """
 import json
 import pathlib
-import re
 import sys
 import time
 import urllib.request
+import uuid
 
 RAIZ = pathlib.Path(__file__).resolve().parent.parent
 LOCAL = RAIZ / "tools" / "anunciar_local.json"
@@ -33,22 +33,25 @@ VERDE = 0x8BE04E
 API = "https://discord.com/api/v10"
 
 
-def _api(token, metodo, ruta, datos=None):
-    req = urllib.request.Request(API + ruta, method=metodo,
-                                 data=json.dumps(datos).encode("utf-8") if datos is not None else None,
-                                 headers={"Authorization": "Bot " + token, "Content-Type": "application/json",
+def _multiparte(datos, imagen):
+    """El mensaje con su imagen adentro, como lo pide Discord (multipart/form-data)."""
+    raya = "alfa" + uuid.uuid4().hex
+    partes = (f'--{raya}\r\nContent-Disposition: form-data; name="payload_json"\r\n'
+              f'Content-Type: application/json\r\n\r\n').encode() + json.dumps(datos).encode("utf-8")
+    partes += (f'\r\n--{raya}\r\nContent-Disposition: form-data; name="files[0]"; filename="{imagen.name}"\r\n'
+               f'Content-Type: image/png\r\n\r\n').encode() + imagen.read_bytes()
+    return partes + f"\r\n--{raya}--\r\n".encode(), f"multipart/form-data; boundary={raya}"
+
+
+def _api(token, metodo, ruta, datos=None, imagen=None):
+    cuerpo, clase = json.dumps(datos).encode("utf-8") if datos is not None else None, "application/json"
+    if imagen:
+        cuerpo, clase = _multiparte(datos, imagen)
+    req = urllib.request.Request(API + ruta, method=metodo, data=cuerpo,
+                                 headers={"Authorization": "Bot " + token, "Content-Type": clase,
                                           "User-Agent": f"DiscordBot ({REPO}, 1.0)"})
-    with urllib.request.urlopen(req, timeout=20) as r:
+    with urllib.request.urlopen(req, timeout=60) as r:
         return json.load(r)
-
-
-def _cambios(version: str) -> list:
-    texto = (RAIZ / "CHANGELOG.md").read_text(encoding="utf-8")
-    m = re.search(rf"^## {re.escape(version)}\b.*?\n(.*?)(?=^## |\Z)", texto, re.S | re.M)
-    if not m:
-        raise SystemExit(f"No hay sección {version} en CHANGELOG.md")
-    es = re.split(r"^\*\*English\*\*", m.group(1), flags=re.M)[0]
-    return [l.rstrip() for l in es.splitlines() if l.lstrip().startswith("- ")]
 
 
 def _instalar():
@@ -92,25 +95,7 @@ def tarjeta(tipo: str, version: str, ayuda=None) -> dict:
                        _falla(ayuda)],
         }
     else:
-        resumen = RAIZ / "docs" / "anuncios" / f"{version}.md"  # el resumen hecho a mano, si lo hay
-        if resumen.exists():
-            cuerpo = resumen.read_text(encoding="utf-8").strip()
-        else:
-            cuerpo = ""
-            for l in _cambios(version):
-                if len(cuerpo) + len(l) + 1 > 1500:
-                    cuerpo += "\n…y más en las notas completas."
-                    break
-                cuerpo += ("\n" if cuerpo else "") + l
-        embed = {
-            "title": f"🔄 Salió Alfa {version}",
-            "url": f"{REPO}/releases/tag/v{version}",
-            "description": cuerpo,
-            "fields": [_instalar(), _falla(ayuda),
-                       {"name": "💛 Apoya a Alfa",
-                        "value": "Alfa es gratis y lo seguirá siendo. Donar es opcional: es una forma de "
-                                 "agradecer el trabajo de toxic3000 y no desbloquea nada.", "inline": False}],
-        }
+        raise ValueError(tipo)
     embed.update(color=VERDE, thumbnail={"url": LOGO},
                  timestamp=time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()))
     return embed
@@ -128,11 +113,23 @@ def botones(version: str, tipo: str = "version") -> list:
             enlace("Donar con PayPal", DONAR, "💛"),
         ]}]
     return [{"type": 1, "components": [
-        enlace("CurseForge", CURSEFORGE, "🔥"),
         enlace("Instalar Alfa", INSTALADOR, "📥"),
-        enlace("Notas completas", f"{REPO}/releases/tag/v{version}", "📜"),
-        enlace("Donar con PayPal", DONAR, "💛"),
+        enlace("CurseForge", CURSEFORGE, "🔥"),
+        enlace("Novedades", f"{REPO}/releases/tag/v{version}", "📜"),
+        enlace("Donar", DONAR, "💛"),
     ]}]
+
+
+def aviso_version(version: str):
+    """El aviso de una versión: una línea, el póster y los botones. Devuelve (mensaje, imagen)."""
+    sys.path.insert(0, str(RAIZ / "tools"))  # con python -I la carpeta no viene sola
+    import cartel
+    d, imagen = cartel.leer(version), cartel.dibujar(version)
+    alt = f"Alfa {version}: {d['tema']}. " + ", ".join(t for _, t in d["puntos"]) + "."
+    # embeds y attachments van siempre: así --editar también quita la tarjeta o la imagen de antes
+    return {"content": f"🐺 **Alfa {version} ya está aquí.**", "embeds": [],
+            "attachments": [{"id": 0, "filename": imagen.name, "description": alt}],
+            "allowed_mentions": {"parse": []}, "components": botones(version)}, imagen
 
 
 def main(argv) -> int:
@@ -143,10 +140,19 @@ def main(argv) -> int:
     cfg_alfa = json.loads((RAIZ / "tools" / "alfa.json").read_text(encoding="utf-8"))
     version = argv[1] if tipo in ("version", "activo") and len(argv) > 1 and not argv[1].startswith("--") else cfg_alfa["version"]
     local = json.loads(LOCAL.read_text(encoding="utf-8"))
-    embed = tarjeta(tipo, version, local.get("ayuda"))
+    cuerpo = imagen = embed = None
+    if tipo == "version":
+        cuerpo, imagen = aviso_version(version)
+        if "--vista" in argv:
+            sys.stdout.reconfigure(encoding="utf-8")
+            print(json.dumps(cuerpo, ensure_ascii=False, indent=2))
+            print(f"Póster: {imagen}")
+            return 0
+    else:
+        embed = tarjeta(tipo, version, local.get("ayuda"))
     bot = json.loads(pathlib.Path(local["bot"]).read_text(encoding="utf-8"))
     token, canal = bot["token"], str(local["canal"])
-    if bot.get("guild_id"):  # el pie con el nombre y el icono del servidor, como las tarjetas de ToxicHost
+    if embed and bot.get("guild_id"):  # el pie con el nombre y el icono del servidor, como las tarjetas de ToxicHost
         g = _api(token, "GET", f"/guilds/{bot['guild_id']}")
         pie = {"text": f"{g['name']} · Alfa {version}"}
         if g.get("icon"):
@@ -156,13 +162,13 @@ def main(argv) -> int:
         sys.stdout.reconfigure(encoding="utf-8")
         print(json.dumps(embed, ensure_ascii=False, indent=2))
         return 0
-    cuerpo = {"embeds": [embed], "allowed_mentions": {"parse": []}, "components": botones(version, tipo)}
+    cuerpo = cuerpo or {"embeds": [embed], "allowed_mentions": {"parse": []}, "components": botones(version, tipo)}
     if "--editar" in argv:  # corrige un aviso ya publicado en vez de mandar otro
         mid = argv[argv.index("--editar") + 1]
-        msg = _api(token, "PATCH", f"/channels/{canal}/messages/{mid}", cuerpo)
+        msg = _api(token, "PATCH", f"/channels/{canal}/messages/{mid}", cuerpo, imagen)
         print(f"Editado en el canal {canal}: mensaje {msg['id']}")
     else:
-        msg = _api(token, "POST", f"/channels/{canal}/messages", cuerpo)
+        msg = _api(token, "POST", f"/channels/{canal}/messages", cuerpo, imagen)
         print(f"Publicado en el canal {canal}: mensaje {msg['id']}")
         if "--borrar" in argv:  # reemplaza un aviso anterior: se borra después de publicar el nuevo
             viejo = argv[argv.index("--borrar") + 1]

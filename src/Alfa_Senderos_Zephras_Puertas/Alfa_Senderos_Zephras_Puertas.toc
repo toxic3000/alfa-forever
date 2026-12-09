@@ -11,3 +11,4 @@
 ## X-Puertas: 1
 
 Puertas2991.lua
+Atajos2991.lua

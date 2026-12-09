@@ -267,6 +267,51 @@ function Se.Cargar(mapa, k)
 	if Se.AlCargar then Se.AlCargar(mapa, k) end
 	return franjaLista(mapa, k)
 end
+
+---------------------------------------------------------------------------
+-- 1.5.10: las bajadas (tools/senderos_saltos.py): dejarte caer o saltar al agua
+---------------------------------------------------------------------------
+-- Hasta la 1.5.9 todo paso era de ida y vuelta: lo que no se sube tampoco se bajaba (en el Puente Thandol, 734 yd de
+-- vuelta para llegar al agua de abajo). Una bajada va en UN sentido, dentro de un pedazo: el texto de cada pedazo son
+-- números en base 36 (nodo de arriba * 131072 + nodo de abajo * 4 + clase; nodo = celda * 8 + capa).
+-- Clase: 0 al suelo (sin daño), 1 al agua, 2 de muy alto al agua honda (pesa más: solo si ahorra de verdad).
+local vetadas = {}          -- [mapa] = { [id del nodo de arriba] = true } (Se.VetarBajadas)
+local saltosCrudo = {}      -- [mapa] = { { [clave] = texto }, ... }
+local COSTO_SALTO = { [0] = 60, 50, 60 } -- yardas (tools/senderos_saltos.py COSTO): solo si de veras ahorra
+Se.COSTO_SALTO = COSTO_SALTO
+function AlfaSenderos.AgregarSaltos(mapa, t)
+	if type(mapa) ~= "number" or type(t) ~= "table" then return end
+	local m = saltosCrudo[mapa]
+	if not m then m = {} saltosCrudo[mapa] = m end
+	m[#m + 1] = t
+end
+-- Las bajadas de un pedazo leído -> ida { [nodo] = { nodo2, clase, ... } }, vuelta (al revés) | nil
+local function saltosDe(p, mapa, clave)
+	local ida = p.sIda
+	if ida ~= nil then return ida or nil, p.sVuelta end
+	ida = false
+	local vuelta
+	for _, t in ipairs(saltosCrudo[mapa] or {}) do
+		local s = t[clave]
+		if s then
+			ida, vuelta = ida or {}, vuelta or {}
+			for w in s:gmatch("%w+") do
+				local v = tonumber(w, 36)
+				local k = v % 4
+				local b = floor(v / 4) % 32768
+				local a = floor(v / 131072)
+				local l = ida[a]
+				if not l then l = {} ida[a] = l end
+				l[#l + 1], l[#l + 2] = b, k
+				l = vuelta[b]
+				if not l then l = {} vuelta[b] = l end
+				l[#l + 1], l[#l + 2] = a, k
+			end
+		end
+	end
+	p.sIda, p.sVuelta = ida, vuelta
+	return ida or nil, vuelta
+end
 -- ¿Ya se pidió esa franja? (cargada o no)
 function Se.Pedida(mapa, k)
 	local pd = pedidas[mapa]
@@ -1085,6 +1130,61 @@ local function mismaZona(mapa, ini, fin)
 end
 Se.MismaZona = mismaZona
 
+-- 1.5.10: zonas que no se unen a pie pero de una se baja a la otra (AlfaSenderos.BAJADAS[mapa] = { { de, a }, ... }).
+-- -> ini, fin (los que se alcanzan) | nil
+local alcances = {} -- [mapa] = { [zona] = { [zona] = true } } (se arma una vez)
+local function alcanza(mapa, za)
+	local S = rawget(_G, "AlfaSenderos")
+	local lista = type(S) == "table" and type(S.BAJADAS) == "table" and S.BAJADAS[mapa]
+	if not lista then return nil end
+	local m = alcances[mapa]
+	if not m or m.de ~= lista then m = { de = lista } alcances[mapa] = m end
+	local set = m[za]
+	if set then return set end
+	set = { [za] = true }
+	local cambio = true
+	while cambio do
+		cambio = false
+		for _, par in ipairs(lista) do
+			if set[par[1]] and not set[par[2]] then set[par[2]] = true cambio = true end
+		end
+	end
+	m[za] = set
+	return set
+end
+function Se.ZonaAlcanza(mapa, ini, fin, soloA)
+	local i2, f2, dichos = {}, {}, {}
+	for _, n in ipairs(ini) do
+		local za = zonaDe(mapa, n[1], n[2], n[3])
+		local set = za and alcanza(mapa, za)
+		local llega = false
+		for k, m in ipairs(set and fin or {}) do
+			local zb = zonaDe(mapa, m[1], m[2], m[3])
+			if zb and set[zb] and (not soloA or zb == soloA) then
+				llega = true
+				if not dichos[k] then dichos[k] = true f2[#f2 + 1] = m end
+			end
+		end
+		if llega then i2[#i2 + 1] = n end
+	end
+	if #i2 == 0 then return nil end
+	return i2, f2
+end
+
+-- 1.5.10: nadas o no nadas: de unos nodos, los que calzan (sobre un puente no estás en el agua de abajo)
+function Se.SegunNado(mapa, lista)
+	local f = rawget(_G, "IsSwimming")
+	if #lista < 2 or type(f) ~= "function" then return lista end
+	local ok, v = pcall(f)
+	if not ok or (issecretvalue and issecretvalue(v)) then return lista end
+	local out = {}
+	for _, n in ipairs(lista) do
+		local fl = bandera(mapa, n[1], n[2], n[3])
+		if fl and (claseDe(fl) == 2) == (v and true or false) then out[#out + 1] = n end
+	end
+	return #out > 0 and out or lista
+end
+
 -- 1.5.5: de unos pisos, los de la altura `z` (a PISO yd o menos) o, si ninguno, el más cercano a
 -- ella; los de altura desconocida (celdas de un solo piso) se quedan.
 local function cercaEnAltura(mapa, lista, z)
@@ -1230,6 +1330,8 @@ Se.CostoPaso = costoPaso
 --   o.parar = true (lo pone quien la suelta: se deja en el siguiente nodo)
 -- Deja o.G (costo) y o.DE (de dónde) para la cadena.
 -- -> id hallado, nil, vistos | nil, motivo ("sinCamino" | "lejos" | "parada" | "dejada"), vistos
+--   o.alReves (1.5.10): se busca de la llegada hacia atrás (las bajadas van en un solo sentido)
+local SALTO_D = 1000 -- (relajar: una «dirección» de 1000 o más es una bajada y su costo)
 function Se.Buscar(o)
 	leerCostos()
 	local mapa = o.mapa
@@ -1250,7 +1352,7 @@ function Se.Buscar(o)
 		if not fl then return end
 		local id2 = (R2 * 4096 + C2) * CAPAS + capa2
 		local paso = (d == 2 or d == 3 or d == 6 or d == 7) and DIAG or CEL
-		local nc = uG + paso * (uCosto + cv) * 0.5
+		local nc = uG + (d >= SALTO_D and d - SALTO_D or paso * (uCosto + cv) * 0.5)
 		if enemigo and enemigo[floor(R2 / BLOQUE) * 1024 + floor(C2 / BLOQUE)] then nc = nc + paso * ENEMIGO_EXTRA end
 		local viejo = G[id2]
 		if not viejo or nc < viejo - 1e-6 then
@@ -1265,6 +1367,7 @@ function Se.Buscar(o)
 			empujar(h, nc + est, id2)
 		end
 	end
+	local function relajarA(R2, C2, capa2, costo) relajar(R2, C2, capa2, SALTO_D + costo) end
 	for _, n in ipairs(o.ini) do
 		local id = idDe(n[1], n[2], n[3])
 		local g = n[4] or 0
@@ -1299,6 +1402,25 @@ function Se.Buscar(o)
 			local _, cu = nodoCosto(mapa, R, C, capa)
 			uCosto = cu or 1
 			vecinos(mapa, R, C, capa, relajar, dentro)
+			-- (1.5.10: y si de aquí te puedes dejar caer; al revés, desde dónde se cae aquí)
+			local p, cel = pedazoDe(mapa, R, C)
+			if p and p.sIda ~= false then
+				local ida, vuelta = saltosDe(p, mapa, claveDe(R, C))
+				local l = ida and (o.alReves and vuelta or ida)[cel * CAPAS + capa]
+				local vet = vetadas[mapa]
+				if l and not (vet and not o.alReves and vet[u]) then
+					local R0, C0 = R - R % 64, C - C % 64
+					for q = 1, #l, 2 do
+						local v = l[q]
+						local k2 = v % CAPAS
+						local c2 = (v - k2) / CAPAS
+						local R2, C2 = R0 + floor(c2 / 64), C0 + c2 % 64
+						if not (vet and o.alReves and vet[(R2 * 4096 + C2) * CAPAS + k2]) then
+							relajarA(R2, C2, k2, COSTO_SALTO[l[q + 1]] or 60)
+						end
+					end
+				end
+			end
 			-- (un pedazo por cuadro: los ms de Ri; sin reloj fino, POR_CUADRO nodos)
 			if vistos % 16 == 0 and enLaBusqueda() then
 				if sinReloj then
@@ -1478,16 +1600,73 @@ local function alisar(mapa, celdas, out, enemigo)
 end
 Se.Alisar = alisar
 
+-- 1.5.10: ¿de a se baja (se cae o se salta) a b? -> clase | nil
+function Se.SaltoEntre(mapa, a, b)
+	if not (a and b) then return nil end
+	local R, C, k = deId(a)
+	local R2, C2, k2 = deId(b)
+	local clave = claveDe(R, C)
+	if clave ~= claveDe(R2, C2) then return nil end
+	local p, cel = pedazoDe(mapa, R, C)
+	local ida = p and p.sIda ~= false and saltosDe(p, mapa, clave)
+	local l = ida and ida[cel * CAPAS + k]
+	if not l then return nil end
+	local nb = ((R2 % 64) * 64 + C2 % 64) * CAPAS + k2
+	for q = 1, #l, 2 do if l[q] == nb then return l[q + 1] end end
+	return nil
+end
+-- 1.5.10: las bajadas de un nodo: f(R, C, capa, clase) (el banco: el caminante que choca también salta)
+function Se.BajadasDeNodo(mapa, R, C, k, f)
+	local p, cel = pedazoDe(mapa, R, C)
+	local ida = p and p.sIda ~= false and saltosDe(p, mapa, claveDe(R, C))
+	local l = ida and ida[cel * CAPAS + k]
+	if not l then return end
+	for q = 1, #l, 2 do
+		local k2 = l[q] % CAPAS
+		local c2 = (l[q] - k2) / CAPAS
+		f(R - R % 64 + floor(c2 / 64), C - C % 64 + c2 % 64, k2, l[q + 1])
+	end
+end
+-- 1.5.10: en esta sesión no se vuelve a mandar por las bajadas de aquí (no se pudo: una cerca, una pared invisible)
+function Se.VetarBajadas(mapa, x, y, radio)
+	local R0, C0 = celda(x, y)
+	local m = vetadas[mapa] or {}
+	vetadas[mapa] = m
+	for R = R0 - radio, R0 + radio do
+		for C = C0 - radio, C0 + radio do
+			for k = 0, CAPAS - 1 do m[(R * 4096 + C) * CAPAS + k] = true end
+		end
+	end
+end
+-- 1.5.10: en qué puntos de un camino (la tabla pts) hay que bajar -> { [índice del punto] = clase } | nil
+local saltosDePts = setmetatable({}, { __mode = "k" })
+function V.BajadasDe(pts) return pts and saltosDePts[pts] or nil end
+
 -- Los puntos de una cadena: alisada, del punto (x1, y1) al (x2, y2) -> pts, yardas
 function Se.Puntos(mapa, celdas, x1, y1, x2, y2, enemigo)
 	local idx = alisar(mapa, celdas, {}, enemigo)
 	local pts = { x1, y1 }
+	local bajadas
+	local function mirar(k)
+		local i = idx[k]
+		local s = i and Se.SaltoEntre(mapa, celdas[i], celdas[i + 1])
+		if s then
+			bajadas = bajadas or {}
+			bajadas[#pts / 2] = s
+		end
+	end
+	mirar(1)
 	for k = 2, #idx - 1 do
 		local R, C = deId(celdas[idx[k]])
 		local x, y = centro(R, C)
-		pts[#pts + 1] = x
-		pts[#pts + 1] = y
+		-- (bajar dentro de la misma celda: el mismo punto, una vez)
+		if x ~= pts[#pts - 1] or y ~= pts[#pts] then
+			pts[#pts + 1] = x
+			pts[#pts + 1] = y
+		end
+		mirar(k)
 	end
+	if bajadas then saltosDePts[pts] = bajadas end
 	pts[#pts + 1] = x2
 	pts[#pts + 1] = y2
 	local yd = 0
@@ -1542,6 +1721,7 @@ function Se.Olvidar(soloBusquedas)
 	if soloBusquedas then return end
 	crudo, intentado = {}, {}
 	listas, pedidas = {}, {}
+	saltosCrudo, vetadas = {}, {}
 end
 
 function V.SenderosMedidas() return Se.medidas end

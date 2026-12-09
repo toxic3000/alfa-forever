@@ -1763,7 +1763,32 @@ def fuera_del_terreno(mapa, x, y, z, ter=None):
     t = ter.en(mapa, x, y)
     if not t:
         return None
-    return t[1] is None or abs(z - t[1]) > FUERA_TERRENO
+    return t[1] is None or abs(z - t[1]) > FUERA_TERRENO or varios_pisos(mapa, x, y)
+
+
+_FINO = {}
+
+
+def varios_pisos(mapa, x, y):
+    """1.5.10: ¿hay varios pisos ahí en el mapa a pie (algo bajo un puente, en una casa de dos pisos)? Entonces el lugar
+    lleva su altura aunque esté sobre el terreno: sin ella, la flecha puede acabar en el piso que no es."""
+    if mapa not in _FINO:
+        sys.path.insert(0, str(RAIZ / "tools"))
+        import senderos
+        import senderos_leer
+        rutas = senderos.archivos_lua(mapa) if mapa in senderos.PAQUETES else []
+        _FINO[mapa] = (senderos, senderos_leer.Fino.de_archivos(mapa, rutas)) if rutas else None
+    if not _FINO[mapa]:
+        return False
+    sd, fino = _FINO[mapa]
+    R, C = int(math.floor(2048 - x / sd.CEL)), int(math.floor(2048 - y / sd.CEL))
+    for dr in (-1, 0, 1):
+        for dc in (-1, 0, 1):
+            zs = [fino.info(R + dr, C + dc, k)[0] for k in fino.capas(R + dr, C + dc)]
+            zs = [v for v in zs if v is not None]
+            if len(zs) > 1 and max(zs) - min(zs) > FUERA_TERRENO:
+                return True
+    return False
 
 
 def marcos_del_juego(ter) -> dict:

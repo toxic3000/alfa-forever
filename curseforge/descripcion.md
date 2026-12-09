@@ -14,7 +14,16 @@
 
 ---
 
-## 🆕 New in 1.5.9 — less is more / Lo nuevo: menos es más
+## 🆕 New in 1.5.10 — the way through / Lo nuevo: por donde sí se pasa
+
+- **🧭 The arrow can go down / La flecha ya sabe bajar** — if your target is right below you (under a bridge, a walkway or a ledge), it takes you to where you can jump and says "jump into the water" or "drop down here" instead of sending you all the way around. · Si lo tuyo está justo debajo, te lleva a donde se puede saltar y te dice «salta al agua» o «déjate caer aquí», en vez de mandarte a dar toda la vuelta.
+- **🐾 Only safe jumps / Solo saltos seguros** — short, harmless drops or jumps into deep water; if you can't jump there, it finds another spot. · Caídas cortas que no lastiman o al agua honda; si ahí no puedes saltar, busca otro lugar.
+- **🏰 Everything on its floor / Cada cosa en su piso** — it doesn't mix up the bridge with the water below, and in towers and cities it goes to your target's floor. · No confunde el puente con el agua de abajo, y en torres y ciudades va al piso correcto.
+- **⛵ It says which one / Te dice a cuál ir** — on a trip, the name of the dock, the tower or the flight master. · En un viaje, el nombre del muelle, la torre o el maestro de vuelo.
+
+---
+
+## 1.5.9 — less is more / menos es más
 
 - **🐾 Your guide goes with you / Tu guía va contigo** — new routes from 1 to 60, zone by zone: it starts at your level and where you are, finishes a zone before moving on and leaves behind what no longer gives you experience. · Rutas nuevas del 1 al 60, por zonas: empieza por tu nivel y por donde estás, termina una zona antes de ir a otra y deja atrás lo que ya no te da experiencia.
 - **🧭 The arrow follows the path / La flecha va por el camino** — it doesn't run you into corners, get lost mid-fight or change its mind halfway. · No te estrella en las esquinas, no se pierde en plena pelea y no cambia de idea a medio viaje.

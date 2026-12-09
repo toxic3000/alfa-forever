@@ -11,3 +11,4 @@
 ## X-Puertas: 1
 
 Puertas0.lua
+Atajos0.lua

@@ -3131,12 +3131,12 @@
   },
   "novedades": {
     "mapa": {
-      "titulo": "La 1.5.9: menos es más",
+      "titulo": "La 1.5.10: por donde sí se pasa",
       "items": [
-        "**Tu guía va contigo:** rutas nuevas del 1 al 60, por zonas; empieza por tu nivel y por donde estás, y deja atrás lo que ya no te da experiencia.",
-        "**La flecha va por el camino:** no te estrella en las esquinas, no se pierde en plena pelea y no cambia de idea a medio viaje.",
-        "**Un menú de siete nombres y «¿Qué quieres hacer?»:** marca entregar, misiones cerca, hacer oro o mandados, y Alfa arma una sola ruta.",
-        "**Más tranquilo y más cuidado:** menos avisos, Planes con datos precisos y, si el lugar es peligroso para tu nivel, te lo dice antes."
+        "**La flecha ya sabe bajar:** si lo tuyo está justo debajo (de un puente o de un cerrito), te lleva a donde se puede saltar y te dice «salta al agua» o «déjate caer aquí».",
+        "**Si ahí no puedes saltar,** busca otro lugar. Solo propone caídas cortas que no lastiman o al agua honda.",
+        "**Cada cosa en su piso:** no confunde el puente con el agua de abajo, y en torres y ciudades va al piso donde está lo que buscas.",
+        "**En un viaje te dice a cuál ir:** el nombre del muelle, la torre o el maestro de vuelo."
       ]
     }
   },

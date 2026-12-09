@@ -1,0 +1,21 @@
+{
+  "tema": "Por donde sí se pasa",
+  "puntos": [
+    [
+      "flecha",
+      "Saltos seguros"
+    ],
+    [
+      "mapa",
+      "Cada piso"
+    ],
+    [
+      "ruta",
+      "Muelle y grifo"
+    ],
+    [
+      "huella",
+      "Sin rodeos"
+    ]
+  ]
+}

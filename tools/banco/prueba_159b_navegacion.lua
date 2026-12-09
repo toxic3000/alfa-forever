@@ -73,7 +73,22 @@ local function pasa(c, x, y)
     if R == cu.R and C == cu.C then return true, R, C, cu.S end
     if not cu.S then return true, R, C, capasEn(c, R, C) end
     local S2
+    -- (1.5.10: y se deja caer por las bajadas del mapa a pie)
+    local S1 = {}
     for k in pairs(cu.S) do
+      S1[k] = true
+      if Se.BajadasDeNodo then
+        Se.BajadasDeNodo(c, cu.R, cu.C, k, function(R2, C2, k2)
+          if R2 == cu.R and C2 == cu.C then S1[k2] = true
+          elseif R2 == R and C2 == C then S2 = S2 or {} S2[k2] = true
+          elseif max(abs(R2 - R), abs(C2 - C)) < max(abs(R2 - cu.R), abs(C2 - cu.C)) then
+            S2 = S2 or {}
+            for q in pairs(capasEn(c, R, C) or {}) do S2[q] = true end
+          end
+        end)
+      end
+    end
+    for k in pairs(S1) do
       Se.Vecinos(c, cu.R, cu.C, k, function(R2, C2, k2) if R2 == R and C2 == C then S2 = S2 or {} S2[k2] = true end end)
     end
     return S2 ~= nil, R, C, S2

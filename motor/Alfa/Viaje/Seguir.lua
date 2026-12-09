@@ -611,6 +611,8 @@ local MIRAR_PEDIDO = 0.25   -- s: (con el buscador de antes) cada cuánto se mir
 local ESPERA_PAQUETE = 4    -- s: con el paquete del mapa a pie por llegar (al entrar), se vuelve a pedir
 local RED_MAX = 1.6         -- la red de los bots, solo si mide así de veces la recta o menos
 local FUERA_RED = 160       -- yd: con la red de los bots (burda), más holgado antes de pedir otro camino
+local BAJA_AVISO = 30       -- yd: (1.5.10) así de cerca de donde se salta, la flecha lo dice
+local BAJA_JUNTO, BAJA_TOPE = 12, 8 -- yd, s: caminando junto a una bajada todo esto sin bajar, no se puede
 local CAMBIO_YD = 1         -- yd: un fin de caminata así de cerca es la misma caminata
 -- (1.5.0, Senderos: «fuera» se mide contra el tramo del camino, no contra su punto)
 local SIN_CAMINO = { lejos = true, sinDatos = true, punto = true, sinCamino = true }
@@ -1187,6 +1189,31 @@ local function porCamino(leg, pc, px, py)
 	local g = geo
 	S.geoTocada = true
 	g.sigue, g.miraX, g.miraY, g.yardas, g.fuera = ca.sg.sigue, mx, my, yd, fuera
+	-- 1.5.10: aquí adelante se baja (saltar al agua, dejarte caer): la flecha lo dice (avisoCamino en Arrow.lua)
+	local bajas = V.BajadasDe and V.BajadasDe(ca.pts)
+	g.baja = nil
+	if bajas then
+		for k = max(1, ca.sg.sigue - 1), min(ca.sg.n, ca.sg.sigue + 3) do
+			if bajas[k] and yardas(pc, px, py, pc, ca.pts[2 * k - 1], ca.pts[2 * k]) <= BAJA_AVISO then
+				g.baja = bajas[k]
+				-- (y si llevas BAJA_TOPE s caminando junto a ella sin bajar, no se puede: otro camino)
+				local bx, by = ca.pts[2 * k - 1], ca.pts[2 * k]
+				if yardas(pc, px, py, pc, bx, by) <= BAJA_JUNTO then
+					local dt = ahora - (ca.bajaEn or ahora)
+					if ca.bajaX and dt > 0 and dt < 1 and yardas(pc, px, py, pc, ca.bajaX, ca.bajaY) / dt > 1 then
+						ca.bajaSeg = (ca.bajaSeg or 0) + dt
+					end
+					ca.bajaEn, ca.bajaX, ca.bajaY = ahora, px, py
+					if (ca.bajaSeg or 0) > BAJA_TOPE and P.Senderos and P.Senderos.VetarBajadas then
+						P.Senderos.VetarBajadas(pc, bx, by, 3)
+						if ca.r and V.SoltarCamino then V.SoltarCamino(ca.r) end
+						S.camino, S.busca = nil, nil
+					end
+				end
+				break
+			end
+		end
+	end
 	return mx, my, yd
 end
 S.PorCamino = porCamino

@@ -87,6 +87,19 @@ local function pasaDe(c, R0, C0, S0, x, y)
   if R == R0 and C == C0 then return true, R0, C0, S0 end
   if not S0 then return true, R, C, capasEn(c, R, C) end
   local S2
+  -- (1.5.10: y se deja caer por las bajadas del mapa a pie)
+  if Se.BajadasDeNodo then
+    local ant, S1 = S0, {}
+    for k in pairs(ant) do S1[k] = true end
+    for k in pairs(ant) do
+      Se.BajadasDeNodo(c, R0, C0, k, function(R2, C2, k2)
+        if R2 == R0 and C2 == C0 then S1[k2] = true
+        elseif R2 == R and C2 == C then S2 = S2 or {} S2[k2] = true
+        elseif max(abs(R2 - R), abs(C2 - C)) < max(abs(R2 - R0), abs(C2 - C0)) then S2 = S2 or {} for q in pairs(capasEn(c, R, C) or {}) do S2[q] = true end end
+      end)
+    end
+    S0 = S1
+  end
   for k in pairs(S0) do
     Se.Vecinos(c, R0, C0, k, function(R2, C2, k2) if R2 == R and C2 == C then S2 = S2 or {} S2[k2] = true end end)
   end

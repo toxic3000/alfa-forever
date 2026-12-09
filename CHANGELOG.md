@@ -1,5 +1,31 @@
 # Cambios de Alfa
 
+## 1.5.10 — Por donde sí se pasa (08/12/2026)
+
+Solo navegación: la flecha ya sabe que también se puede bajar de un salto, y cada viaje dice a dónde ir.
+
+**Español**
+
+*La flecha*
+- **Ya sabe bajar:** si lo tuyo está justo debajo (de un puente, una pasarela o un cerrito), te lleva al lugar donde se puede saltar y dice «salta al agua» o «déjate caer aquí», en vez de mandarte a dar toda la vuelta. Solo por caídas cortas que no lastiman o al agua honda.
+- **Si ahí no puedes o no quieres saltar,** busca otro lugar por dónde pasar.
+- **No confunde el puente con el agua:** sabe si vas caminando arriba o nadando abajo.
+- **Cada destino en su piso:** en torres, puentes y ciudades de varios pisos, la flecha va al piso donde está lo que buscas.
+
+*Los viajes*
+- **Dice a cuál ir:** la tarjeta del viaje trae el nombre del muelle, la torre o el maestro de vuelo, no solo las yardas.
+
+**English**
+
+*The arrow*
+- **It can go down:** when your target is right below you (under a bridge, a walkway or a ledge), it takes you to the spot where you can jump and says "jump into the water" or "drop down here" instead of sending you all the way around. Only short, harmless drops or jumps into deep water.
+- **If you can't or won't jump there,** it finds another way.
+- **It no longer mixes up the bridge and the water:** it knows whether you are walking above or swimming below.
+- **Every target on its own floor:** in towers, bridges and multi-level cities, the arrow goes to the floor your target is on.
+
+*Travel*
+- **It says which one:** the travel card names the dock, the tower or the flight master, not just the yards.
+
 ## 1.5.9 — Menos es más (08/12/2026)
 
 La versión más tranquila de Alfa: menos ventanas, menos avisos, rutas que de verdad te llevan y más cosas que funcionan como deben.

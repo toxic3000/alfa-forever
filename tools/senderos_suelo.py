@@ -228,6 +228,7 @@ def pisos_de_pedazo(casc, mapa, A, B, ped, cache_obj=None):
     pisos = []
     patr = []   # 1.5.8: el atributo de cada piso (área * 2 + de adentro), junto a `pisos`
     por_col = [None] * (N * N)
+    tapas_col = [None] * (N * N)  # 1.5.10: los sólidos de cada columna (por dónde se puede caer: senderos_saltos.py)
     for r in range(N):
         for c in range(N):
             col = r * N + c
@@ -243,6 +244,7 @@ def pisos_de_pedazo(casc, mapa, A, B, ped, cache_obj=None):
             if not lst:
                 continue
             tapas = _tapas(lst)
+            tapas_col[col] = tapas
             w = agua.get(col)
             mios = []
             for i, (a, b, pis, at) in enumerate(tapas):
@@ -292,7 +294,7 @@ def pisos_de_pedazo(casc, mapa, A, B, ped, cache_obj=None):
                             lados.append((i, j))
     diagonales = _diagonales(pisos, por_col)
     return {"pisos": pisos, "lados": lados, "diagonales": diagonales, "por_col": por_col, "A": A, "B": B, "fino": fino,
-            "atributos": patr}
+            "atributos": patr, "tapas": tapas_col, "agua": agua}
 
 
 def _diagonales(pisos, por_col):

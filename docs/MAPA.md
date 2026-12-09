@@ -40,7 +40,7 @@ lo de «Si pasa esto, mira aquí» vive en `tools/mapa.py`). `tools/prueba.py` r
 
 ## Los módulos
 
-### `src/Alfa_Bienvenida/` — 30 archivos. 17.205 líneas
+### `src/Alfa_Bienvenida/` — 30 archivos. 17.217 líneas
 Pruebas que lo usan (55): `prueba_156_ruido.lua`, `prueba_157_bolsas.lua`, `prueba_157_integracion.lua`, `prueba_157_jauria.lua`, `prueba_157_plano.lua`, `prueba_159_calma_lobo.lua`, `prueba_159_calma_mensajes.lua`, `prueba_159_menu_ajustes.lua` y más
 
 - `Acomodar.lua` — acomodar la pantalla (1.3.1; 1.4.0: todo se mueve)
@@ -786,56 +786,69 @@ Pruebas que lo usan (98): `prueba_159b_planes_horda.lua`, `prueba_159b_planes_pa
 - `Vuelo.lua` — vuelo listo 1.2.9
 - `Vuelta.lua` — entregar lo listo 1.2.8; 1.5.9: la ruta es la de «¿Qué quieres hacer?» (Hacer.lua) con solo lo listo
 
-### `src/Alfa_Senderos_Este/` — 1 archivos. 215 líneas
+### `src/Alfa_Senderos_Este/` — 2 archivos. 338 líneas
 
 - `Mapa0_1.lua` — el mapa a pie de Alfa (mapa 0). Lo arma tools/senderos.py desde el terreno del juego instalado (alturas, agua, edificios y objetos con los que choca tu…
+- `Saltos0_1.lua` — las bajadas del mapa a pie (mapa 0). Lo arma tools/senderos_saltos.py empacar desde el terreno del juego instalado. No se edita a mano
 
-### `src/Alfa_Senderos_Este_2/` — 1 archivos. 193 líneas
+### `src/Alfa_Senderos_Este_2/` — 2 archivos. 314 líneas
 
 - `Mapa0_2.lua` — el mapa a pie de Alfa (mapa 0). Lo arma tools/senderos.py desde el terreno del juego instalado (alturas, agua, edificios y objetos con los que choca tu…
+- `Saltos0_2.lua` — las bajadas del mapa a pie (mapa 0). Lo arma tools/senderos_saltos.py empacar desde el terreno del juego instalado. No se edita a mano
 
-### `src/Alfa_Senderos_Este_3/` — 1 archivos. 163 líneas
+### `src/Alfa_Senderos_Este_3/` — 2 archivos. 276 líneas
 
 - `Mapa0_3.lua` — el mapa a pie de Alfa (mapa 0). Lo arma tools/senderos.py desde el terreno del juego instalado (alturas, agua, edificios y objetos con los que choca tu…
+- `Saltos0_3.lua` — las bajadas del mapa a pie (mapa 0). Lo arma tools/senderos_saltos.py empacar desde el terreno del juego instalado. No se edita a mano
 
-### `src/Alfa_Senderos_Este_4/` — 1 archivos. 189 líneas
+### `src/Alfa_Senderos_Este_4/` — 2 archivos. 286 líneas
 
 - `Mapa0_4.lua` — el mapa a pie de Alfa (mapa 0). Lo arma tools/senderos.py desde el terreno del juego instalado (alturas, agua, edificios y objetos con los que choca tu…
+- `Saltos0_4.lua` — las bajadas del mapa a pie (mapa 0). Lo arma tools/senderos_saltos.py empacar desde el terreno del juego instalado. No se edita a mano
 
-### `src/Alfa_Senderos_Este_Puertas/` — 1 archivos. 742 líneas
+### `src/Alfa_Senderos_Este_Puertas/` — 2 archivos. 1.019 líneas
 
+- `Atajos0.lua` — los atajos del grafo de puertas (con bajadas) (mapa 0). Lo arma tools/senderos_saltos.py empacar desde el terreno del juego instalado. No se edita a mano
 - `Puertas0.lua` — el grafo de puertas del mapa a pie (mapa 0). Lo arma tools/senderos.py empacar (tools/senderos_puertas.py) desde los pedazos del mapa a pie. No se edita a…
 
-### `src/Alfa_Senderos_Kalimdor/` — 1 archivos. 333 líneas
+### `src/Alfa_Senderos_Kalimdor/` — 2 archivos. 478 líneas
 
 - `Mapa1_1.lua` — el mapa a pie de Alfa (mapa 1). Lo arma tools/senderos.py desde el terreno del juego instalado (alturas, agua, edificios y objetos con los que choca tu…
+- `Saltos1_1.lua` — las bajadas del mapa a pie (mapa 1). Lo arma tools/senderos_saltos.py empacar desde el terreno del juego instalado. No se edita a mano
 
-### `src/Alfa_Senderos_Kalimdor_2/` — 1 archivos. 146 líneas
+### `src/Alfa_Senderos_Kalimdor_2/` — 2 archivos. 251 líneas
 
 - `Mapa1_2.lua` — el mapa a pie de Alfa (mapa 1). Lo arma tools/senderos.py desde el terreno del juego instalado (alturas, agua, edificios y objetos con los que choca tu…
+- `Saltos1_2.lua` — las bajadas del mapa a pie (mapa 1). Lo arma tools/senderos_saltos.py empacar desde el terreno del juego instalado. No se edita a mano
 
-### `src/Alfa_Senderos_Kalimdor_3/` — 1 archivos. 175 líneas
+### `src/Alfa_Senderos_Kalimdor_3/` — 2 archivos. 301 líneas
 
 - `Mapa1_3.lua` — el mapa a pie de Alfa (mapa 1). Lo arma tools/senderos.py desde el terreno del juego instalado (alturas, agua, edificios y objetos con los que choca tu…
+- `Saltos1_3.lua` — las bajadas del mapa a pie (mapa 1). Lo arma tools/senderos_saltos.py empacar desde el terreno del juego instalado. No se edita a mano
 
-### `src/Alfa_Senderos_Kalimdor_4/` — 1 archivos. 132 líneas
+### `src/Alfa_Senderos_Kalimdor_4/` — 2 archivos. 236 líneas
 
 - `Mapa1_4.lua` — el mapa a pie de Alfa (mapa 1). Lo arma tools/senderos.py desde el terreno del juego instalado (alturas, agua, edificios y objetos con los que choca tu…
+- `Saltos1_4.lua` — las bajadas del mapa a pie (mapa 1). Lo arma tools/senderos_saltos.py empacar desde el terreno del juego instalado. No se edita a mano
 
-### `src/Alfa_Senderos_Kalimdor_5/` — 1 archivos. 232 líneas
+### `src/Alfa_Senderos_Kalimdor_5/` — 2 archivos. 336 líneas
 
 - `Mapa1_5.lua` — el mapa a pie de Alfa (mapa 1). Lo arma tools/senderos.py desde el terreno del juego instalado (alturas, agua, edificios y objetos con los que choca tu…
+- `Saltos1_5.lua` — las bajadas del mapa a pie (mapa 1). Lo arma tools/senderos_saltos.py empacar desde el terreno del juego instalado. No se edita a mano
 
-### `src/Alfa_Senderos_Kalimdor_Puertas/` — 1 archivos. 994 líneas
+### `src/Alfa_Senderos_Kalimdor_Puertas/` — 2 archivos. 1.356 líneas
 
+- `Atajos1.lua` — los atajos del grafo de puertas (con bajadas) (mapa 1). Lo arma tools/senderos_saltos.py empacar desde el terreno del juego instalado. No se edita a mano
 - `Puertas1.lua` — el grafo de puertas del mapa a pie (mapa 1). Lo arma tools/senderos.py empacar (tools/senderos_puertas.py) desde los pedazos del mapa a pie. No se edita a…
 
-### `src/Alfa_Senderos_Zephras/` — 1 archivos. 34 líneas
+### `src/Alfa_Senderos_Zephras/` — 2 archivos. 58 líneas
 
 - `Mapa2991_1.lua` — el mapa a pie de Alfa (mapa 2991). Lo arma tools/senderos.py desde el terreno del juego instalado (alturas, agua, edificios y objetos con los que choca tu…
+- `Saltos2991_1.lua` — las bajadas del mapa a pie (mapa 2991). Lo arma tools/senderos_saltos.py empacar desde el terreno del juego instalado. No se edita a mano
 
-### `src/Alfa_Senderos_Zephras_Puertas/` — 1 archivos. 34 líneas
+### `src/Alfa_Senderos_Zephras_Puertas/` — 2 archivos. 47 líneas
 
+- `Atajos2991.lua` — los atajos del grafo de puertas (con bajadas) (mapa 2991). Lo arma tools/senderos_saltos.py empacar desde el terreno del juego instalado. No se edita a mano
 - `Puertas2991.lua` — el grafo de puertas del mapa a pie (mapa 2991). Lo arma tools/senderos.py empacar (tools/senderos_puertas.py) desde los pedazos del mapa a pie. No se edita…
 
 ### `src/Alfa_Viajes/` — 9 archivos. 4.834 líneas
@@ -891,7 +904,7 @@ Pruebas que lo usan (6): `prueba_132_hoy.lua`, `prueba_137_oficios.lua`, `prueba
 
 - `MinimapButton.lua` — el lobo del minimapa
 
-### `motor/Alfa/Nav/` — 2 archivos. 3.882 líneas
+### `motor/Alfa/Nav/` — 2 archivos. 3.899 líneas
 
 - `Alerts.lua` — los avisos de transporte (1.5.0, escrito de cero)
 - `Arrow.lua` — la flecha que te lleva (motor/Alfa/Nav/Arrow.lua)
@@ -917,7 +930,7 @@ Pruebas que lo usan (6): `prueba_132_hoy.lua`, `prueba_137_oficios.lua`, `prueba
 - `Options.lua` — La ventana principal de Alfa (docs/INTERFAZ.md). Basada en la ventana de opciones de Polestar (, The Polestar authors); reescrita por Arriba, en el armazon…
 - `Teclas.lua` — los atajos de teclado del addon Alfa
 
-### `motor/Alfa/Viaje/` — 16 archivos. 10.135 líneas
+### `motor/Alfa/Viaje/` — 16 archivos. 10.413 líneas
 
 - `Aprende.lua` — lo que Alfa aprende del juego al viajar (1.4.9)
 - `Buscador.lua` — el buscador de caminos a pie (1.5.8)

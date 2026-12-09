@@ -200,6 +200,34 @@ local function decodificar(mapa, clave, s)
 	return g
 end
 
+-- 1.5.10: los atajos de un pedazo (lo que cuesta ir de una puerta a otra dejándote caer en medio): un solo sentido.
+-- AlfaSenderos.AgregarAtajos(mapa, { [clave] = "de:a.costo,a.costo ..." }) (base 36: nodos de la puerta; costo en yardas)
+local atajos = {}
+function AlfaSenderos.AgregarAtajos(mapa, t)
+	if type(mapa) == "number" and type(t) == "table" then atajos[mapa] = t end
+end
+local function conAtajos(g, mapa, clave)
+	local s = g and atajos[mapa] and atajos[mapa][clave]
+	if not s then return g end
+	local function id(w)
+		local v = tonumber(w, 36)
+		local capa = v % CAPAS
+		local cel = (v - capa) / CAPAS
+		return Se.IdDe(floor(clave / 64) * 64 + floor(cel / 64), clave % 64 * 64 + cel % 64, capa)
+	end
+	for a, resto in s:gmatch("(%w+):(%S+)") do
+		local i = g.idx[id(a)]
+		if i then
+			local l = g.ady[i]
+			for b, costo in resto:gmatch("(%w+)%.(%w+)") do
+				local ib = id(b)
+				if g.idx[ib] then l[#l + 1], l[#l + 2] = ib, tonumber(costo, 36) end
+			end
+		end
+	end
+	return g
+end
+
 local function olvidarMitad()
 	local ids = {}
 	for k, v in pairs(leidos) do if v then ids[#ids + 1] = k end end
@@ -230,7 +258,7 @@ function Pu.De(mapa, clave)
 		if llego then s = textoDe(mapa, clave) end
 	end
 	if s then
-		g = decodificar(mapa, clave, s)
+		g = conAtajos(decodificar(mapa, clave, s), mapa, clave)
 	elseif crudoP[mapa] and not Pu.armarSiFalta and not Pu.soloArmados[mapa] then
 		-- (con el paquete: un pedazo que no sale no tiene puertas)
 		g = nuevo(mapa, clave)
@@ -281,7 +309,7 @@ function Pu.Soltar()
 end
 Se.AlOlvidar[#Se.AlOlvidar + 1] = function(solo)
 	Pu.Soltar()
-	if not solo then crudoP, pedido = {}, {} Pu.armadosTabla = nil Pu.soloArmados = {} end
+	if not solo then atajos = {} crudoP, pedido = {}, {} Pu.armadosTabla = nil Pu.soloArmados = {} end
 end
 
 ---------------------------------------------------------------------------

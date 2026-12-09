@@ -16,6 +16,13 @@ Hecho por **toxic3000** y La Jauría — [Discord](https://discord.gg/hUNjA6BJwh
 
 <p align="center"><em>Cada entrada empieza con el lobo y la luna.</em></p>
 
+## Lo nuevo de la 1.5.10: por donde sí se pasa
+
+- **La flecha ya sabe bajar:** si lo tuyo está justo debajo (de un puente, una pasarela o un cerrito), te lleva a donde se puede saltar y te dice «salta al agua» o «déjate caer aquí», en vez de mandarte a dar toda la vuelta.
+- **Si ahí no puedes saltar,** busca otro lugar. Solo propone caídas cortas que no lastiman o al agua honda.
+- **Cada cosa en su piso:** no confunde el puente con el agua de abajo, y en torres y ciudades va al piso donde está lo que buscas.
+- **En un viaje te dice a cuál ir:** el nombre del muelle, la torre o el maestro de vuelo. [Todas las notas](CHANGELOG.md).
+
 ## Lo nuevo de la 1.5.9: menos es más
 
 - **Tu guía va contigo:** rutas nuevas del 1 al 60, por zonas. Empieza por tu nivel y por donde estás, termina una zona antes de ir a otra y deja atrás lo que ya no te da experiencia.

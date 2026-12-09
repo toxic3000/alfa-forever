@@ -35,6 +35,12 @@ M.NOVEDADES = {
 -- prueba_156_ruido.lua) fallan si la versión de tools/alfa.json no trae la suya.
 ---------------------------------------------------------------------------
 M.NOTAS = {
+	{ version = "1.5.10", titulo = "Por donde sí se pasa", puntos = {
+		{ "ic-flecha", "La flecha ya sabe bajar: si lo tuyo está justo debajo, te lleva a donde se puede saltar y te lo dice, en vez de mandarte a dar toda la vuelta." },
+		{ "ic-ruta", "Si ahí no puedes o no quieres saltar, busca otro camino. Y solo propone caídas cortas o al agua honda." },
+		{ "ic-cerca", "Cada cosa en su piso: no confunde el puente con el agua de abajo, y en torres y ciudades va al piso donde está lo que buscas." },
+		{ "ic-mapa", "En un viaje te dice a cuál ir: el nombre del muelle, la torre o el maestro de vuelo." },
+	} },
 	{ version = "1.5.9", titulo = "Menos es más", puntos = {
 		{ "ic-hoy", "Alfa, más sencillo: siete nombres en el menú, y en Inicio marcas lo que quieres hacer (entregar lo listo, misiones cerca, hacer oro o mandados) y sale una sola ruta.", "inicio" },
 		{ "ic-misiones", "Tu guía va contigo: empieza por tu nivel y por donde estás, termina una zona antes de ir a otra y vuelve a tomar y entregar sus misiones sola (con Mayús lo haces tú).", "rutas" },

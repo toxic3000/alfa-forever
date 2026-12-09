@@ -1626,6 +1626,7 @@ function Arrow.DatosTarjeta(leg, estado, secsTotal, yardas)
 	if type(muelle) ~= "string" or muelle == "" or (issecretvalue and issecretvalue(muelle)) then muelle = Tx(v.lugar) end
 	muelle = muelle:match("^([^,]+)") or muelle
 	d.puntos = { Tx("Tú"), muelle, lugar }
+	if muelle ~= Tx(v.lugar) then d.muelle = muelle end -- (1.5.10: cuál muelle, torre o maestro de vuelo)
 	-- A bordo la cuenta ya dice cuándo llegas: «llegas en» solo si después hay más camino.
 	if secsTotal and not (d.llegaEn and secsTotal < d.llegaEn + 60) then d.llegas = Tx("llegas en %s"):format(duracionRedonda(secsTotal)) end
 	return d
@@ -1802,11 +1803,18 @@ function pintarCompacta(K, f, d, abajo)
 	-- Corto y completo: «Maestro de vuelo · 1066 yd», no «Habla con el…».
 	local v = TARJETA[d.kind]
 	if v and v.corto and (dos == Tx(v.ir) or (d.kind == "fly" and dos == Tx(v.espera))) then dos = Tx(v.corto) end
+	local anchoDos = TJ_COMPACTA - x - TJ_PAD - anchoCuenta
+	letra(K, f.Sobre, "pequeno")
+	-- 1.5.10: caminando, a CUÁL («320 yd · Al muelle: Puerto Menethil»), si cabe; Toxic: «que diga claro a dónde ir»
+	if d.estado == "camino" and d.muelle and Arrow.AcortarA then
+		local pre = d.distancia and (d.distancia .. "  \194\183  ") or ""
+		for _, t in ipairs({ dos .. ": " .. d.muelle, d.muelle }) do
+			if Arrow.AcortarA(f.Sobre, pre .. t, anchoDos) == pre .. t then dos = t break end
+		end
+	end
 	if d.distancia and d.estado == "camino" then dos = d.distancia .. "  \194\183  " .. dos
 	elseif d.distancia then dos = dos .. "  \194\183  " .. d.distancia end
 	if d.deLaManada and d.estado ~= "camino" then dos = Tx("Horario medido por %s, de La Jauría"):format(d.deLaManada) end
-	local anchoDos = TJ_COMPACTA - x - TJ_PAD - anchoCuenta
-	letra(K, f.Sobre, "pequeno")
 	f.Sobre:SetTextColor(K.Color("textoSuave"))
 	f.Sobre:SetWidth(anchoDos)
 	f.Sobre:SetWordWrap(false)
@@ -2523,11 +2531,20 @@ end
 -- (V.CaminoFlecha: la misma verdad que la línea). Solo escribe cuando cambia el tiempo o el aviso.
 local AVISO_CAMINO = { buscando = { "buscando el camino…", "Buscando el camino…" },
 	sinCamino = { "sin camino a pie", "Sin camino a pie: ve derecho" } }
+-- 1.5.10: el camino sigue abajo (V.BajadasDe: 0 al suelo, 1 y 2 al agua)
+local AVISO_BAJA = { [0] = { "déjate caer aquí", "Déjate caer aquí" }, { "salta al agua", "Salta al agua" }, { "salta al agua", "Salta al agua" } }
 local AVISO_SEP = "  \194\183  "
 local aviso158 = { visto = nil, base = nil, puesto = nil } -- el aviso, el texto del tiempo y lo que se escribió
 local function avisoCamino(medido)
-	local g = not medido and V.CaminoFlecha and V.CaminoFlecha() or nil
-	local par = type(g) == "table" and g.fuente == "recta" and AVISO_CAMINO[g.estado] or nil
+	local g = V.CaminoFlecha and V.CaminoFlecha() or nil
+	local par
+	if type(g) == "table" then
+		if g.baja then
+			par = AVISO_BAJA[g.baja]
+		elseif not medido and g.fuente == "recta" then
+			par = AVISO_CAMINO[g.estado]
+		end
+	end
 	local av = aviso158
 	if not par then
 		-- (se fue el aviso: el tiempo queda solo)

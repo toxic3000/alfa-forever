@@ -37,6 +37,13 @@ local function sembrar(c, R, C)
 	local n = Se.CapasDe(c, R, C, capas)
 	if n == 0 then return nil end
 	if n == 1 then return capas[1] end
+	-- 1.5.10: parado en un puente no estás en el agua de abajo (ni nadando, en el puente de arriba)
+	local todos = {}
+	for q = 1, n do todos[q] = { R, C, capas[q] } end
+	todos = Se.SegunNado(c, todos)
+	n = #todos
+	for q = 1, n do capas[q] = todos[q][3] end
+	if n == 1 then return capas[1] end
 	local adentro = Se.Adentro()
 	-- (primero la zona más grande: la 1 es la mayor; el suelo escondido bajo una ciudad es una zona
 	-- chica. Luego, de esa zona, el de adentro/afuera: en Ventormenta las calles son del edificio de
@@ -119,6 +126,18 @@ local function caer(c, R, C, z0)
 	return mejor or sembrar(c, R, C)
 end
 
+local function nadando()
+	local f = rawget(_G, "IsSwimming")
+	if type(f) ~= "function" then return nil end
+	local ok, v = pcall(f)
+	if not ok or (issecretvalue and issecretvalue(v)) then return nil end -- (no se sabe)
+	return v and true or false
+end
+local function aNado(c, R, C, k)
+	local fl = Se.Bandera(c, R, C, k)
+	return fl ~= nil and Se.ClaseDe(fl) == 2
+end
+
 -- Mira tu nodo en (c, x, y) -> R, C, k | nil
 function Pi.Actualizar(c, x, y)
 	if not (c and x and y) or not V.SenderosListos(c) then return nil end
@@ -149,6 +168,17 @@ function Pi.Actualizar(c, x, y)
 		else
 			k = caer(c, R, C, st.z)
 			Pi.medidas.caidas = Pi.medidas.caidas + 1
+		end
+		-- 1.5.10: ya nadas (saltaste al agua) y lo seguido es un piso seco con agua abajo: el agua
+		-- (y al revés: no nadas y lo seguido es el agua de abajo del puente donde estás parado)
+		if k then
+			local nado = nadando()
+			if nado ~= nil and nado ~= aNado(c, R, C, k) then
+				local n = Se.CapasDe(c, R, C, capas)
+				for q = 1, n do
+					if aNado(c, R, C, capas[q]) == nado then k = capas[q] break end
+				end
+			end
 		end
 	end
 	Ri.noCeder = antes

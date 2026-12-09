@@ -207,6 +207,11 @@ local EN = {
 	["buscando el camino…"] = "finding the way…",
 	["Sin camino a pie: ve derecho"] = "No walking path: head straight",
 	["sin camino a pie"] = "no walking path",
+	-- 1.5.10: el camino sigue abajo
+	["salta al agua"] = "jump into the water",
+	["Salta al agua"] = "Jump into the water",
+	["déjate caer aquí"] = "drop down here",
+	["Déjate caer aquí"] = "Drop down here",
 	-- 1.5.8 (planificador): /alfa viaje (de dónde salen las yardas de cada caminata, tus vuelos) y /alfa confirmar
 	["A pie, %s (%s)"] = "On foot, %s (%s)",
 	["lo que camina la flecha"] = "what the arrow walks",

@@ -282,7 +282,7 @@ local function nodosSalida(c, x1, y1)
 			return { { R, C, k, yd(x1, y1, cx, cy) } }, true
 		end
 	end
-	return Se.Cercanos(c, x1, y1, 4, nil, Se.Adentro()), false
+	return Se.SegunNado(c, Se.Cercanos(c, x1, y1, 4, nil, Se.Adentro())), false
 end
 
 -- Lo de la llegada (una vez por pedido): sus nodos (sin zonas escondidas) -> fin | nil
@@ -304,12 +304,12 @@ end
 
 -- Un árbol dentro de un pedazo (Dijkstra) desde unos nodos: el costo a cada puerta del pedazo
 -- (y si llega, a una meta). -> { [id de puerta] = costo }, o (sus tablas), metaHallada, costoMeta
-local function arbol(c, ini, clave, g, metas, enemigo)
+local function arbol(c, ini, clave, g, metas, enemigo, alReves)
 	local puertas = {}
 	local faltan = g and g.n or 0
 	local metaId, metaG
 	local idx = g and g.idx
-	local o = { mapa = c, ini = ini, W = 0, dentro = clave, enemigo = enemigo }
+	local o = { mapa = c, ini = ini, W = 0, dentro = clave, enemigo = enemigo, alReves = alReves }
 	o.alCerrar = function(id, gc)
 		if metas and metas[id] and not metaId then metaId, metaG = id, gc end
 		if idx and idx[id] and not puertas[id] then
@@ -469,6 +469,12 @@ local function buscarDesde(job)
 	if #ini == 0 or #fin == 0 then return terminarFallo(r, "sinDatos", true) end
 	local i2, f2 = Se.MismaZona(c, ini, fin)
 	if not i2 and conPiso then
+		-- (1.5.10: a pie no se une, pero de tu piso te puedes dejar caer hasta allá)
+		-- (solo hacia la zona grande: en Forjaz, la celda del PNJ es la montaña de encima, una zona chica; lo resuelve
+		-- «otra llegada», abajo)
+		i2, f2 = Se.ZonaAlcanza(c, ini, fin, 1)
+	end
+	if not i2 and conPiso then
 		-- (tu piso seguido no se une: pudo perderse; los cercanos por adentro/afuera)
 		i2, f2 = Se.MismaZona(c, Se.Cercanos(c, x1, y1, 4, nil, Se.Adentro()), fin)
 	end
@@ -497,6 +503,7 @@ local function buscarDesde(job)
 			if i2 then job.otraLlegada = true med.otraLlegada = (med.otraLlegada or 0) + 1 end
 		end
 	end
+	if not i2 then i2, f2 = Se.ZonaAlcanza(c, ini, fin) end -- (1.5.10)
 	if not i2 then
 		med.alInstante = (med.alInstante or 0) + 1
 		return terminarFallo(r, "sinCamino", true)
@@ -533,7 +540,7 @@ local function buscarDesde(job)
 			local finIni = {}
 			for _, n in ipairs(fin) do finIni[#finIni + 1] = { n[1], n[2], n[3], 0 } end
 			local vistosM
-			hasta, vistosM = arbol(c, finIni, cg, gg, nil, enemigo)
+			hasta, vistosM = arbol(c, finIni, cg, gg, nil, enemigo, true)
 			r.puertasMeta, r.puertasClave = hasta, cg
 			local nh = 0
 			for _ in pairs(hasta) do nh = nh + 1 end
