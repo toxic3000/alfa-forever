@@ -33,3 +33,10 @@ EN["Objetos"] = "Items"
 -- 1.5.7 (memoria): lo que más pesaba de Alfa en cada entrada (Alfa_Nucleo/Medidas.lua, H5)
 EN["lo que más pesaba: %s"] = "what weighed the most: %s"
 EN["lo que más pesaba: %s; al salir, %.1f MB en total"] = "what weighed the most: %s; on logout, %.1f MB in total"
+
+-- 1.5.9 (memoria): la memoria a lo largo de la sesión y los tirones (Alfa_Nucleo/Medidas.lua)
+EN["su memoria en la sesión: %s"] = "its memory over the session: %s"
+EN["lo que más creció: %s, de %.1f a %.1f MB"] = "what grew the most: %s, from %.1f to %.1f MB"
+EN["su trabajo de fondo más largo: %d ms (%s)"] = "its longest background job: %d ms (%s)"
+EN["%d ms (%s) a los %d min"] = "%d ms (%s) at %d min"
+EN["sus tirones: %s"] = "its hitches: %s"

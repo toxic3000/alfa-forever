@@ -302,7 +302,10 @@ function AD.Cargar(sinIndices_)
 	local C = rawget(_G, "C_AddOns")
 	local f = (C and C.LoadAddOn) or rawget(_G, "LoadAddOn")
 	if type(f) ~= "function" then motivo = "SIN_API" return false end
+	local reloj = rawget(_G, "debugprofilestop")
+	local t0 = type(reloj) == "function" and reloj() or nil
 	local ok, cargo, razon = pcall(f, AD.ADDON)
+	if N.Tarea and N.Tarea.Carga then N.Tarea.Carga(AD.ADDON, t0) end -- (1.6.1: cuánto tardó, para /alfa rendimiento)
 	if cargado then
 		motivo = nil
 		alCargarPaquete()
@@ -359,7 +362,10 @@ function AD.CargarObjetos()
 	local C = rawget(_G, "C_AddOns")
 	local f = (C and C.LoadAddOn) or rawget(_G, "LoadAddOn")
 	if type(f) ~= "function" then obj.motivo = "SIN_API" return false end
+	local reloj = rawget(_G, "debugprofilestop")
+	local t0 = type(reloj) == "function" and reloj() or nil
 	local ok, cargo, razon = pcall(f, AD.ADDON_OBJETOS)
+	if N.Tarea and N.Tarea.Carga then N.Tarea.Carga(AD.ADDON_OBJETOS, t0) end -- (1.6.1)
 	if obj.cargado then
 		obj.motivo = nil
 	elseif not ok then
@@ -2989,11 +2995,14 @@ local function indiceInstructores()
 	if derivados.instructores then return derivados.instructores end
 	local t = {}
 	if not AD.Cargar() then return t end
+	-- 1.6.1: solo el id y el 4.º campo (las banderas) con un patrón; partir en campos las ~7 900 líneas de pnj_info
+	-- de un jalón eran 74-78 ms en el banco y 105-113 ms en el juego (el «trabajo de fondo» más largo del 07/12,
+	-- al abrir Inicio). Las líneas con menos de 4 campos no tienen banderas: no casan, como antes (0 = sin bandera).
 	for _, b in ipairs(crudo.pnj_info or {}) do
-		for id, resto in gmatch(b, "\n(%d+)\t([^\n]*)") do
-			local c = campos(resto)
-			if conBandera(num(c[4]) or 0, BANDERAS.entrena) then
-				t[#t + 1] = { id = tonumber(id), tipo = num(c[5]) or 0, clase = num(c[6]) }
+		for id, f, resto in gmatch(b, "\n(%d+)\t[^;\n]*;[^;\n]*;[^;\n]*;([^;\n]*)([^\n]*)") do
+			if conBandera(num(f) or 0, BANDERAS.entrena) then
+				local tipo, clase = match(resto, "^;([^;]*);?([^;]*)")
+				t[#t + 1] = { id = tonumber(id), tipo = num(tipo) or 0, clase = num(clase) }
 			end
 		end
 	end

@@ -9,6 +9,9 @@
 -- turno a los que siguen. Quitar uno mientras se reparte solo lo marca; la
 -- lista se limpia al terminar el reparto más de afuera, así nadie se salta.
 -- B.AlRepartir (opcional, lo pone el puente) corre antes de cada reparto.
+-- 1.5.9 (memoria): B.AlLento (opcional, lo pone Alfa_Nucleo/Medidas.lua): B.AlLento(ev, i, ms) tras un
+-- oyente que tardó B.LENTO ms o más (i = su lugar en la lista de ese evento): así un tirón
+-- del juego real dice qué lo causó.
 
 local B = AlfaBase
 local llamar = B.LlamarProtegido
@@ -16,6 +19,10 @@ local pcall, type = pcall, type
 
 local marco = CreateFrame("Frame")
 B.marcoEventos = marco
+
+local reloj = type(debugprofilestop) == "function" and debugprofilestop or function() return 0 end
+local LENTO = 6 -- ms
+B.LENTO = LENTO
 
 local oyentes = {} -- ev -> { { fn = fn, vivo = true }, ... }
 local repartiendo, sucio = 0, false
@@ -92,9 +99,18 @@ marco:SetScript("OnEvent", function(_, ev, ...)
 	repartiendo = repartiendo + 1
 	-- (los que se agregan durante el reparto esperan al siguiente)
 	local n = #lista
+	local lento = B.AlLento
+	local t0 = lento and reloj() or nil
 	for i = 1, n do
 		local o = lista[i]
-		if o and o.vivo then llamar(o.fn, ev, ...) end
+		if o and o.vivo then
+			llamar(o.fn, ev, ...)
+			if t0 then
+				local t1 = reloj()
+				if t1 - t0 >= LENTO then lento(ev, i, t1 - t0) end
+				t0 = t1
+			end
+		end
 	end
 	repartiendo = repartiendo - 1
 	if repartiendo == 0 and sucio then

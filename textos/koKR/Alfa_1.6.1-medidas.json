@@ -1,0 +1,7 @@
+{
+ "su memoria en la sesión: %s": "접속 중 메모리: %s",
+ "lo que más creció: %s, de %.1f a %.1f MB": "가장 많이 늘어난 것: %s, %.1f MB에서 %.1f MB로",
+ "su trabajo de fondo más largo: %d ms (%s)": "가장 길었던 배경 작업: %d ms (%s)",
+ "%d ms (%s) a los %d min": "%d ms (%s), %d분째",
+ "sus tirones: %s": "끊김: %s"
+}

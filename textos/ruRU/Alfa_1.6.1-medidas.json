@@ -1,0 +1,7 @@
+{
+ "su memoria en la sesión: %s": "память за сеанс: %s",
+ "lo que más creció: %s, de %.1f a %.1f MB": "больше всего выросло: %s, с %.1f до %.1f МБ",
+ "su trabajo de fondo más largo: %d ms (%s)": "самая долгая фоновая работа: %d мс (%s)",
+ "%d ms (%s) a los %d min": "%d мс (%s) на %d-й мин",
+ "sus tirones: %s": "подтормаживания: %s"
+}

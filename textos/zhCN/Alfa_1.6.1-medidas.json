@@ -1,0 +1,7 @@
+{
+ "su memoria en la sesión: %s": "本次游戏的内存：%s",
+ "lo que más creció: %s, de %.1f a %.1f MB": "增长最多的：%s，从 %.1f 到 %.1f MB",
+ "su trabajo de fondo más largo: %d ms (%s)": "最长的后台工作：%d ms（%s）",
+ "%d ms (%s) a los %d min": "%d ms（%s），第 %d 分钟",
+ "sus tirones: %s": "卡顿：%s"
+}

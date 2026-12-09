@@ -254,11 +254,11 @@ function Se.Cargar(mapa, k)
 	pd[k] = true
 	intentado[mapa] = true
 	local Tr = tarea()
-	local tt = Tr and Tr.Abrir()
 	local t0 = P.Reloj()
 	pcall(f, p[1]) -- trampa: ok (LoadAddOn, del juego)
 	local dt = P.Reloj() - t0
-	if Tr then Tr.Cerrar(tt) end
+	-- 1.6.1: gasta el cuadro de fondo, pero se mide como paquete (N.Tarea.Carga), no como trabajo que se pasó
+	if Tr and Tr.Carga then Tr.Carga(p[1], t0) end
 	local med = Se.medidas
 	med.cargar = (med.cargar or 0) + dt
 	med.franjas = (med.franjas or 0) + 1

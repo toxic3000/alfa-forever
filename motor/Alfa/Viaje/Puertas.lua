@@ -82,11 +82,11 @@ function Pu.Cargar(mapa)
 	if type(f) ~= "function" then return false end
 	pedido[mapa] = true
 	local Tr = Se.Tarea()
-	local tt = Tr and Tr.Abrir()
 	local t0 = P.Reloj()
 	pcall(f, paq) -- trampa: ok (LoadAddOn, del juego)
 	local dt = P.Reloj() - t0
-	if Tr then Tr.Cerrar(tt) end
+	-- 1.6.1: se mide como paquete (N.Tarea.Carga), no como trabajo de fondo que se pasó
+	if Tr and Tr.Carga then Tr.Carga(paq, t0) end
 	Pu.medidas.cargas = Pu.medidas.cargas + 1
 	Pu.medidas.msCargar = (Pu.medidas.msCargar or 0) + dt
 	Se.calma = P.Ahora() + 0.5

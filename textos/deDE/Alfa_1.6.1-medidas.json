@@ -1,0 +1,7 @@
+{
+ "su memoria en la sesión: %s": "sein Speicher in der Sitzung: %s",
+ "lo que más creció: %s, de %.1f a %.1f MB": "am stärksten gewachsen: %s, von %.1f auf %.1f MB",
+ "su trabajo de fondo más largo: %d ms (%s)": "seine längste Hintergrundarbeit: %d ms (%s)",
+ "%d ms (%s) a los %d min": "%d ms (%s) nach %d Min.",
+ "sus tirones: %s": "seine Ruckler: %s"
+}

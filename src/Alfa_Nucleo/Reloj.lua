@@ -187,7 +187,11 @@ local function correr(t, now)
 	local ok, err = N.Correr(t.fn, now - (t.ultima or now))
 	actual = antes
 	local t1 = medir()
-	if t0 and t1 and t1 >= t0 then t.ms = t.ms + (t1 - t0) end
+	if t0 and t1 and t1 >= t0 then
+		t.ms = t.ms + (t1 - t0)
+		-- 1.5.9 (memoria): una tarea del reloj que tarda, por si ese cuadro fue un tirón (Medidas.lua)
+		if t1 - t0 >= 6 and N.Medidas and N.Medidas.Causa then N.Medidas.Causa("tarea " .. t.clave, t1 - t0) end
+	end
 	t.veces = t.veces + 1
 	t.ultima = now
 	if ok then
@@ -368,36 +372,75 @@ end
 --                                   (una corrutina que mira su propio reloj): lo que queda del
 --                                   cuadro, hasta `propio`, y nunca menos de `minimo` (para que
 --                                   nadie se quede sin avanzar)
---   N.Tarea.TOPE = 8                ms por cuadro entre todos (la mitad en modo ligero)
+--   N.Tarea.TOPE = 8                ms por cuadro entre todos (la mitad en modo ligero). 1.6.1: se queda en 8;
+--                                   los cuadros largos del juego real son pedazos sueltos de 41-113 ms, no el
+--                                   tope: primero se mide quién los corre (peor/quien) y luego se arregla ese.
+-- (1.6.1: lo de «1.5.9» de abajo es el parche aparcado de la 1.5.9, docs/notas-1.5.9/memoria.md, que entró aquí)
 -- 1.5.7 (H3): todo el trabajo de fondo de Alfa pasa por aquí (antes seis repartidores con su propio
 -- presupuesto se sumaban: hasta 25 ms en un cuadro): Rutas (Tareas.lua), la flecha (Senderos.lua),
 -- Comercio (Precios.lua), las entradas del mapa (Entradas.lua), la red a pie (Viaje/Datos.lua) y la
 -- ruta de recolección (Recoleccion/Ruta.lua), además de los de antes.
---   N.Tarea.Medidas() -> { cuadros, ms, max, pedazos }   (para el banco y /alfa rendimiento)
+--   N.Tarea.Medidas() -> { cuadros, ms, max, pedazos, peor, quien, cargas }   (para el banco y /alfa rendimiento)
+--                                   1.5.9: peor/quien = el pedazo más largo y el archivo que lo corrió; cargas =
+--                                   los paquetes a pedido y sus ms ({ { nombre, ms }, ... })
+--   N.Tarea.Carga(nombre, t0)       1.5.9 (memoria): un paquete a pedido acabó de cargar (t0 = debugprofilestop()
+--                                   antes de LoadAddOn). Gasta el cuadro (los demás ceden), pero no cuenta
+--                                   como trabajo que se pasó: un LoadAddOn no se puede partir.
 -- Para que nadie se quede sin avanzar, cada pedazo hace siempre al menos UNA
 -- cosa aunque el cuadro ya esté gastado (Sigue se pregunta después de hacerla).
 -- Un cuadro es lo que dura un GetTime(): el juego lo cambia una vez por cuadro.
 do
 	local T = { TOPE = 8 }
 	N.Tarea = T
+	local LARGO = 12 -- ms: de un pedazo así se anota quién lo corrió
+	local MAX_CARGAS = 12
 	local cuadro, gastado, pedazos = nil, 0, 0
-	local medidas = { cuadros = 0, ms = 0, max = 0, pedazos = 0 }
+	local trabajo = 0 -- (lo gastado en este cuadro sin los paquetes cargados: lo que se mide)
+	local medidas = { cuadros = 0, ms = 0, max = 0, pedazos = 0, peor = 0, quien = nil }
+	local cargas, cargado = {}, 0 -- (los paquetes a pedido; sus ms desde que entraste)
+	local abiertos, alAbrir = 0, {} -- (pedazos abiertos, uno dentro de otro; lo cargado al abrir cada uno)
 	local function tope() return N.Ligero() and T.TOPE / 2 or T.TOPE end
 	local function alDia()
 		local c = ahora()
 		if c ~= cuadro then
 			if cuadro ~= nil and gastado > 0 then
 				medidas.cuadros = medidas.cuadros + 1
-				if gastado > medidas.max then medidas.max = gastado end
+				if trabajo > medidas.max then medidas.max = trabajo end
 			end
-			cuadro, gastado = c, 0
+			cuadro, gastado, trabajo, abiertos = c, 0, 0, 0
 		end
+	end
+	-- El archivo de Alfa que llamó a T.Cerrar (solo tras un pedazo largo: pocas veces por sesión)
+	local function quienLlama()
+		local f = rawget(_G, "debugstack")
+		if type(f) ~= "function" then return nil end
+		local ok, s = pcall(f, 1, 10, 0)
+		if not (ok and type(s) == "string") then return nil end
+		for mod, archivo, linea in s:gmatch("(Alfa[%w_]*)[/\\]([^%]:\"\n]+%.lua)[%]\"]*:(%d+)") do
+			if not (mod == "Alfa_Nucleo" and archivo == "Reloj.lua") then
+				return mod .. "/" .. (archivo:gsub("\\", "/")) .. ":" .. linea
+			end
+		end
+		return nil
 	end
 	function T.Abrir()
 		alDia()
 		pedazos = pedazos + 1
 		medidas.pedazos = medidas.pedazos + 1
+		abiertos = abiertos + 1
+		alAbrir[abiertos] = cargado
 		return medir() or 0
+	end
+	function T.Carga(nombre, t0)
+		local t1 = medir()
+		if not (t1 and t0) or t1 < t0 then return end
+		alDia()
+		cargado = cargado + (t1 - t0)
+		-- (dentro de un pedazo abierto, ese pedazo ya lo gasta al cerrarse)
+		if abiertos == 0 then gastado = gastado + (t1 - t0) end
+		if #cargas < MAX_CARGAS then cargas[#cargas + 1] = { tostring(nombre), t1 - t0 } end
+		local Me = N.Medidas
+		if Me and Me.Causa then Me.Causa("paquete " .. tostring(nombre), t1 - t0) end
 	end
 	function T.Sigue(t0)
 		local t1 = medir()
@@ -407,9 +450,22 @@ do
 	function T.Cerrar(t0)
 		local t1 = medir()
 		if not (t1 and t0) or t1 < t0 then return end
+		local estaba = abiertos
 		alDia()
-		gastado = gastado + (t1 - t0)
-		medidas.ms = medidas.ms + (t1 - t0)
+		local d = t1 - t0
+		gastado = gastado + d
+		medidas.ms = medidas.ms + d
+		-- 1.5.9: lo medido, sin los paquetes cargados adentro
+		if estaba > 0 and abiertos == estaba then
+			d = math.max(0, d - (cargado - (alAbrir[estaba] or cargado)))
+			abiertos = estaba - 1
+		end
+		trabajo = trabajo + d
+		if d > LARGO and d > medidas.peor then
+			medidas.peor, medidas.quien = d, quienLlama() or medidas.quien
+			local Me = N.Medidas
+			if Me and Me.Causa then Me.Causa("fondo " .. tostring(medidas.quien or "?"), d) end
+		end
 	end
 	function T.Queda()
 		alDia()
@@ -422,9 +478,14 @@ do
 		return q
 	end
 	function T.Medidas()
-		return { cuadros = medidas.cuadros, ms = medidas.ms, max = math.max(medidas.max, gastado), pedazos = medidas.pedazos }
+		return { cuadros = medidas.cuadros, ms = medidas.ms, max = math.max(medidas.max, trabajo), pedazos = medidas.pedazos,
+			peor = medidas.peor, quien = medidas.quien, cargas = cargas }
 	end
-	function T.Reiniciar() cuadro, gastado, pedazos = nil, 0, 0 medidas = { cuadros = 0, ms = 0, max = 0, pedazos = 0 } end
+	function T.Reiniciar()
+		cuadro, gastado, pedazos, trabajo, abiertos, cargado = nil, 0, 0, 0, 0, 0
+		cargas = {}
+		medidas = { cuadros = 0, ms = 0, max = 0, pedazos = 0, peor = 0, quien = nil }
+	end
 end
 
 ---------------------------------------------------------------------------
