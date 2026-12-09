@@ -60,9 +60,39 @@ Lo que se arregló son vetas y hierbas en minas y cuevas: antes la flecha llevab
 
 Prueba: `tools/banco/prueba_162_pisos.lua`. Falla con la 1.6.1 en los 4 casos («sin camino» o el cerro); pasa ahora.
 
+## La altura de los datos de Alfa
+- **H:** de 6 417 destinos con altura, en 43 la de Alfa no era la del lugar (de 9 a 76 yd).
+- **Causa (H, VMaNGOS):** no eran datos malos. Dos apariciones de lo mismo a 10–25 yd en el mapa, una en la mina y otra
+  en el cerro de encima, se juntaban en un solo lugar (`grupos()` en `tools/datos.py` solo mira x, y). Ese lugar llevaba
+  una sola altura, la del punto más cercano al centro, y a la otra le tocaba la que no era.
+- **Arreglo:** `grupos(puntos, piso)`: con `piso_de(zs)`, un punto solo se junta con un grupo del mismo piso. Son del
+  mismo piso los dos sobre el terreno, o los dos fuera a `ALTURA_GRUPO = 15` yd o menos. Lo usan `lugares()` y la zona
+  de cada misión (las dos ven los mismos grupos).
+- **Segundo orden:** el paquete crece 3 467 lugares (+62 KB, 4 %: `Pnj.lua` 857→895 KB, `ObjetosMundo.lua`
+  758→782 KB). Los lugares con altura pasan de 22 043 a 24 869 porque un grupo de un solo piso ya puede llevarla.
+
+| | Antes | Ahora |
+|---|---|---|
+| Destinos con la altura de Alfa | 6 417 | 7 547 |
+| Con la altura de Alfa a más de 8 yd de la de verdad | 43 | 22 |
+| Con altura y llegada a otro piso | 160 (2,5 %) | 154 (2,0 %) |
+
+Los 22 que quedan son parejas a 10–15 yd de altura. Caben en el margen con el que la flecha escoge el piso
+(`PISO_LLEGADA = 15`), así que no se parten más.
+
+Prueba: paso 3 de `prueba_162_pisos.lua` (tres parejas de vetas, mina y cerro). Falla con la 1.6.1: «z 178, Alfa 102».
+
+Al rearmar: `tools/niveles.py` (NivelesDatos.lua sale de los lugares) y `legal.py --huellas`. Los caminos cambian un poco y
+el orco de `serie150_primeros` camina 7 s menos: el paso 5 buscaba la tarjeta de nivel 2 en pantalla, y la tarjeta
+(8 s) sale al subir, en medio del paso 4. Ahora vale también si ya salió (`encima`). Sin relación: el juego instalado trae
+4 encuentros nuevos (3758–3761) que `datos.py` escribe en `Mazmorras.lua`; se dejaron fuera de este cambio.
+
 ## Pendiente
-- 26–28 destinos con la altura de AlfaDatos mal por más de 8 yd (`AD.Altura`): revisar de dónde sale.
 - Los pisos equivocados que quedan. De los 315 pisos equivocados de la 1.5.10 (con y sin altura): 80
   sin piso a esa altura en el mapa (como el puente de MacKreel, 2696), 138 con el piso en una isla suelta y 97 con el piso
   en la red pero mal elegido (lo que arregla esta versión).
 - En el juego: caminar a una veta dentro de una mina con «Llévame» de Recolección.
+- **Hallazgo (09/12):** el Valle de Pruebas del orco: la flecha a Gornek (3143) y a la cueva de 4402 hace ~400 yd para
+  50–80 yd en recta (`prueba_159_recorrido`, «largos»; con la 1.6.1 ya eran 2, ahora 3 porque el orco llega desde otro
+  punto). Con la PC cargada, el paso 14 se queda sin tiempo (38 s); suelta pasa 3 de 3. Revisar en el juego si la
+  entrada de la guarida está de verdad del otro lado.

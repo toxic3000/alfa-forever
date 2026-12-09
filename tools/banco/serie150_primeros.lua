@@ -255,6 +255,9 @@ PASO("5. sube a nivel 2 con su tarjeta", function()
   TIEMPO_CORTO(1)
   local vista = S.Textos()
   local t = S.Hay(vista, "Nivel 2") or S.Hay(vista, "nivel 2")
+  -- 1.6.2: o ya salió y se fue (dura 8 s): el anuncio sale al subir, en medio del paso 4, y con otros datos de
+  -- caminos el paso 4 dura más o menos después de subir (antes pasaba o fallaba según cuánto se caminaba)
+  for _, x in ipairs(encima) do if x:find("Nivel 2", 1, true) then t = true end end
   REVISA(t, "no salió la tarjeta de nivel 2 (textos: " .. table.concat(vista, " | ", 1, math.min(#vista, 25)) .. ")")
   for _ = 1, 10 do TIEMPO(1) end
 end)

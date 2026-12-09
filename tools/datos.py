@@ -1914,20 +1914,29 @@ def _partir(m, pts, hondo=0):
     return _partir(m, lado_a, hondo + 1) + _partir(m, lado_b, hondo + 1)
 
 
-def grupos(puntos):
+ALTURA_GRUPO = 15  # yd (1.6.2): dos puntos fuera del terreno a más altura que esto son otro piso, otro lugar
+
+
+def grupos(puntos, piso=None):
     """Junta puntos cercanos (yardas del mundo): [(mapa, x, y, radio, n)].
     1.4.9 (C20): los de radio mayor que 2·RADIO (una cadena de puntos que fue
-    arrastrando el centro) se parten (_partir)."""
+    arrastrando el centro) se parten (_partir).
+    1.6.2: con `piso(m, x, y)` -> altura si el punto no está sobre el terreno (una mina, una cueva, un
+    piso), si no None: un punto solo se junta con un grupo del mismo piso (los dos sobre el terreno, o
+    los dos fuera a ALTURA_GRUPO yd o menos). Antes la veta de la mina y la del cerro de encima, a 20 yd,
+    eran un solo lugar con una sola altura, y la flecha llevaba a una de las dos al piso que no era."""
     out = []
     for m, x, y in puntos:
+        z = piso(m, x, y) if piso else None
         for g in out:
-            if g[0] == m and math.hypot(g[1] / g[4] - x, g[2] / g[4] - y) <= RADIO:
+            if g[0] == m and math.hypot(g[1] / g[4] - x, g[2] / g[4] - y) <= RADIO and (
+                    (z is None) == (g[6] is None) and (z is None or abs(z - g[6]) <= ALTURA_GRUPO)):
                 g[1] += x; g[2] += y; g[4] += 1; g[5].append((x, y))
                 break
         else:
-            out.append([m, x, y, 0, 1, [(x, y)]])
+            out.append([m, x, y, 0, 1, [(x, y)], z])
     res = []
-    for m, sx, sy, _, n, pts in out:
+    for m, sx, sy, _, n, pts, _z in out:
         res += _partir(m, pts)
     return res
 
@@ -2069,6 +2078,17 @@ afiliadas a Blizzard.
 """
 
 
+def piso_de(zs):
+    """1.6.2: para grupos(): la altura de un punto de un continente si no está sobre el terreno, si no None."""
+    if not zs:
+        return None
+
+    def piso(m, x, y):
+        z = zs.get((m, x, y)) if m in CONTINENTES else None
+        return z if z is not None and fuera_del_terreno(m, x, y, z) else None
+    return piso
+
+
 def lugares(puntos, zs=None, fr=None):
     """Grupos en coordenadas del mundo: «mapa,x,y,radio|...» (el juego los pasa a cada mapa).
     1.5.0 (C22): fuera de los continentes, «mapa,x,y,radio,altura»: la altura del punto más
@@ -2082,7 +2102,7 @@ def lugares(puntos, zs=None, fr=None):
     «mapa,x,y,radio,altura[,zona]» (el mismo 5.º número que en las instancias; ESQUEMA 5 igual)."""
     out = []
     ultima = None  # la zona va solo cuando cambia (la mayoría de los PNJ viven en una sola)
-    for m, x, y, r, n in grupos(puntos):
+    for m, x, y, r, n in grupos(puntos, piso_de(zs)):
         z = None
         if zs:
             cerca = [(math.hypot(px - x, py - y), pz) for (pm, px, py), pz in zs.items() if pm == m]
@@ -2136,7 +2156,7 @@ def zona_de_mision(d, r, fr, zs=None):
             pts = d["pnj"].get(ref) if ref > 0 else d["objetos_mundo"].get(-ref)
             if not pts:
                 continue
-            m, x, y, _r, _n = grupos(pts)[0]
+            m, x, y, _r, _n = grupos(pts, piso_de((zs or {}).get(ref)))[0]  # (1.6.2: como lugares())
             if fr and m in CONTINENTES:
                 zi = (zs or {}).get(ref)
                 cerca = [(math.hypot(px - x, py - y), pz) for (pm, px, py), pz in (zi or {}).items() if pm == m]

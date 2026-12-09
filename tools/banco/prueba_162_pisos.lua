@@ -60,4 +60,27 @@ PASO("sin terreno encima nada cambia: Forjaz sigue llegando al cuarto del PNJ", 
   REVISA(zLlega and abs(zLlega - 509.5) <= 15, format("Forjaz: llega a z %s (el PNJ está a 509)", tostring(zLlega)))
 end)
 
+-- 3. La altura de los datos (tools/datos.py, grupos con `piso`): dos vetas a 20 yd, una en la mina y otra en el cerro,
+-- eran un solo lugar con una sola altura, y AlfaDatos.Altura le daba a una la de la otra (de 34 a 76 yd de error).
+-- { mapa, objeto, x, y, z de verdad (VMaNGOS) } por pareja
+local PAREJAS = {
+  { 0, -2047, { 405.8, -3779.9, 178.1 }, { 423.7, -3795.0, 101.6 }, "veta en la mina y en el cerro (1)" },
+  { 0, -1735, { -11553.7, -919.2, 70.9 }, { -11542.6, -919.2, 27.9 }, "veta en la mina y en el cerro (2)" },
+  { 0, -3719, { -9572.9, -718.3, 64.7 }, { -9555.3, -718.8, 99.1 }, "veta en la mina y en el cerro (3)" },
+}
+PASO("cada veta trae su altura, no la de la otra veta de encima o de abajo", function()
+  local AD = AlfaDatos
+  AD.Cargar()
+  local malos = {}
+  for _, k in ipairs(PAREJAS) do
+    for i = 3, 4 do
+      local x, y, z = k[i][1], k[i][2], k[i][3]
+      local h = AD.Altura(k[2], k[1], x, y)
+      print(format("MIDE [alturas] %s (%d) en %.0f, %.0f: z %.0f, Alfa %s", k[5], k[2], x, y, z, tostring(h)))
+      if h and abs(h - z) > 8 then malos[#malos + 1] = format("%s: z %.0f, Alfa %.0f", k[5], z, h) end
+    end
+  end
+  REVISA(#malos == 0, format("%d vetas con la altura de otra (la primera: %s)", #malos, tostring(malos[1])))
+end)
+
 PRUEBA_FIN()
