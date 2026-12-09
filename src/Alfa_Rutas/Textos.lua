@@ -2412,3 +2412,6 @@ M.EN["Ya seguías %d planes: guardé el que tocaste hace más tiempo (su avance 
 M.EN["Ya sigues %d planes"] = "You're already following %d plans"
 M.EN["Ya sigues %d planes y todos están fijados. Suelta uno en Planes y vuelve a intentar."] = "You're already following %d plans and all are pinned. Unpin one in Plans and try again."
 -- (fin de planes 1.5.11)
+-- 1.6.1: cuánto se usa cada botón de Planes (/alfa rendimiento)
+M.EN["Planes, desde el %s: %d de %d botones usados"] = "Plans, since %s: %d of %d buttons used"
+M.EN["sin usar: %s"] = "never used: %s"

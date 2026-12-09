@@ -301,10 +301,21 @@ end
 
 -- Las líneas para el chat (las últimas `n`, la más nueva primero).
 local function corto(nombre) return type(nombre) == "string" and (nombre:gsub("^Alfa_", "")) or "?" end
+-- 1.6.1: otros módulos agregan sus líneas al final (Planes: cuánto se usa cada botón).
+local extras = {}
+function M.AgregarLineas(fn) if type(fn) == "function" then extras[#extras + 1] = fn end end
+local function conExtras(out)
+	for _, fn in ipairs(extras) do
+		local ok, l = pcall(fn)
+		if ok and type(l) == "table" then for _, x in ipairs(l) do if type(x) == "string" then out[#out + 1] = x end end end
+	end
+	return out
+end
+
 function M.Texto(n)
 	local l = M.Entradas()
 	local out = {}
-	if #l == 0 then return out end
+	if #l == 0 then return conExtras(out) end
 	out[1] = T("Tus últimas entradas, medidas por el juego:")
 	for i = #l, math.max(1, #l - (n or 5) + 1), -1 do
 		local e = l[i]
@@ -362,7 +373,7 @@ function M.Texto(n)
 			if #tr > 0 then out[#out + 1] = "    " .. format(T("sus tirones: %s"), table.concat(tr, " · ")) end
 		end
 	end
-	return out
+	return conExtras(out)
 end
 
 -- /alfa rendimiento: al terminar lo de siempre (Alfa_Bienvenida/Perfiles.lua), estas líneas.

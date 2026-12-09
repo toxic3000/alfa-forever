@@ -16,9 +16,10 @@ local ADDON, M = ...
 local L, N = M.L, M.N
 local K = M.K
 local EC = M.EnCurso
+local Up = M.UsoPlanes -- (1.6.1: cuánto se usa cada botón)
 local ESP = K.ESP
 
-local format, ipairs, max, min, floor, type, pcall = string.format, ipairs, math.max, math.min, math.floor, type, pcall
+local pairs, format, ipairs, max, min, floor, type, pcall = pairs, string.format, ipairs, math.max, math.min, math.floor, type, pcall
 
 local ID = "planes"
 local vista, t, ui = nil, nil, {}
@@ -54,6 +55,7 @@ end
 local function buscador(p)
 	local f = CreateFrame("Frame", nil, p)
 	local function armar()
+		Up.Anotar("armar")
 		local texto = f.Campo:Texto()
 		f.Campo.Campo:ClearFocus()
 		if M.VistaConseguir.Abrir(texto) then f.Campo:SetTexto("", true) end
@@ -82,7 +84,7 @@ end
 -- Las plantillas como ideas de un clic: la empieza y la sigue ya (luego se edita con «…»).
 local function ideas(p)
 	local f = filaBotones(p, {})
-	f.Blanco = K.Boton(f, L["Un plan en blanco"], function() M.VistaPlanes.Nuevo() end, { tipo = "secundario", tam = "chico", icono = "ic-mas" })
+	f.Blanco = K.Boton(f, L["Un plan en blanco"], Up.Con("blanco", function() M.VistaPlanes.Nuevo() end), { tipo = "secundario", tam = "chico", icono = "ic-mas" })
 	K.ConInfo(f.Blanco, L["Un plan en blanco"], L["Tus metas en tu orden: un objeto, oro, una profesión, un lugar…"])
 	local plantillas, cuando -- (miden viajes: no en cada repintado)
 	function f:Llenar()
@@ -99,6 +101,7 @@ local function ideas(p)
 			local b = self.ideas[i]
 			if not b then
 				b = K.Boton(self, "", function(bt)
+					Up.Anotar("idea")
 					local pl = bt.alfaClave and Pl.DesdePlantilla(bt.alfaClave)
 					if pl then Pl.Seguir(pl.id) end
 				end, { tipo = "secundario", tam = "chico", conIcono = true })
@@ -161,13 +164,13 @@ local function tarjetaGuia(it)
 		titulo = it.nombre,
 		texto = ahora and (format(L["Ahora: %s"], ahora) .. aCuanto()) or nil,
 		progreso = (it.total and it.total > 0) and { actual = it.hechos or 0, total = it.total, huellas = it.total <= 12, texto = EC.Linea(it, true) } or nil,
-		accion = { texto = L["Ver en el mapa"], icono = "ic-mapa", alClic = function() M.VerPlanEnMapa(it) end },
-		tercera = { texto = L["Ya no lo quiero"], alClic = function() EC.Quitar(it) end },
+		accion = { texto = L["Ver en el mapa"], icono = "ic-mapa", alClic = Up.Con("guia.mapa", function() M.VerPlanEnMapa(it) end) },
+		tercera = { texto = L["Ya no lo quiero"], alClic = Up.Con("guia.yaNo", function() EC.Quitar(it) end) },
 		insignias = { { L["De Alfa"], "acento" } },
 	}
 	if not d.progreso then d.texto = (d.texto and (d.texto .. "\n") or "") .. EC.Linea(it, true) end
 	if ahora and M.Rastreador and M.Rastreador.Omitir then
-		d.secundaria = { texto = L["Saltar este paso"], alClic = function() M.Rastreador.Omitir() end }
+		d.secundaria = { texto = L["Saltar este paso"], alClic = Up.Con("guia.saltar", function() M.Rastreador.Omitir() end) }
 	end
 	return d
 end
@@ -183,12 +186,13 @@ local function filaEspera(p)
 	f.Insignia = K.Insignia(f, L["Tuyo"], "neutro")
 	f.Pct = K.Texto(f, "pequeno", "textoTenue")
 	f.Pct:SetJustifyH("RIGHT")
-	f.Seguir = K.Boton(f, L["Seguir"], function(b) K.Llamar(b:GetParent().alfaDatos.seguir) end, { tipo = "secundario", tam = "chico" })
+	f.Seguir = K.Boton(f, L["Seguir"], function(b) Up.Anotar("espera.seguir") K.Llamar(b:GetParent().alfaDatos.seguir) end, { tipo = "secundario", tam = "chico" })
 	f.Mas = K.Boton(f, MAS, function(b)
+		Up.Anotar("espera.mas")
 		local d = b:GetParent().alfaDatos
 		local op = {}
 		for i, x in ipairs(d.menu) do op[i] = { valor = i, texto = x.texto, icono = x.icono } end
-		K.Menu(b, op, nil, function(i) local x = d.menu[i] if x then K.Llamar(x.alClic) end end, 220)
+		K.Menu(b, op, nil, function(i) local x = d.menu[i] if x then Up.Anotar(x.uso) K.Llamar(x.alClic) end end, 220)
 	end, { tipo = "fantasma", tam = "chico" })
 	K.ConInfo(f.Mas, L["Más opciones"], nil)
 	f.Linea = K.Plano(f, "linea", "BORDER")
@@ -291,9 +295,9 @@ local function filaGuia(it)
 		icono = "ic-guia", titulo = it.nombre, texto = sub, pct = pct(it.hechos, it.total), alfaIt = it,
 		seguir = function() EC.Seguir(it) end,
 		menu = {
-			{ texto = L["Ver en el mapa"], icono = "ic-mapa", alClic = function() M.VerPlanEnMapa(it) end },
-			{ texto = it.fijada and L["Soltar"] or L["Fijar"], icono = "ic-candado", alClic = function() EC.Fijar(it.id) end },
-			{ texto = L["Quitar"], icono = "ic-cerrar", alClic = function() EC.Quitar(it) end },
+			{ texto = L["Ver en el mapa"], icono = "ic-mapa", uso = "espera.mapa", alClic = function() M.VerPlanEnMapa(it) end },
+			{ texto = it.fijada and L["Soltar"] or L["Fijar"], icono = "ic-candado", uso = "espera.fijar", alClic = function() EC.Fijar(it.id) end },
+			{ texto = L["Quitar"], icono = "ic-cerrar", uso = "espera.quitar", alClic = function() EC.Quitar(it) end },
 		},
 	}
 end
@@ -311,8 +315,8 @@ local function filaPlan(pl)
 		icono = "ic-lista", titulo = pl.nombre, texto = sub, tuyo = true, pct = pct(n, total), alfaPlan = pl,
 		seguir = function() Pl.Seguir(id) end,
 		menu = {
-			{ texto = L["Editar"], icono = "ic-lista", alClic = function() VP.Abrir(id) end },
-			{ texto = L["Quitar"], icono = "ic-cerrar", alClic = function() VP.Borrar(pl) end },
+			{ texto = L["Editar"], icono = "ic-lista", uso = "espera.editar", alClic = function() VP.Abrir(id) end },
+			{ texto = L["Quitar"], icono = "ic-cerrar", uso = "espera.quitar", alClic = function() VP.Borrar(pl) end },
 		},
 	}
 end
@@ -336,6 +340,9 @@ local function llenar()
 	if activo then
 		local d = VP.TarjetaPlan(activo, activo)
 		d.insignias = { { L["Tuyo"], "neutro" } }
+		for campo, clave in pairs({ accion = "plan.accion", secundaria = "plan.ver", tercera = "plan.tercera" }) do
+			if type(d[campo]) == "table" then d[campo].alClic = Up.Con(clave, d[campo].alClic) end
+		end
 		grandes[#grandes + 1] = d
 	end
 	ui.ahora:Llenar(grandes)
@@ -351,7 +358,7 @@ local function llenar()
 	local sueltas = 0
 	for _, it in ipairs(guias) do if not it.fijada then sueltas = sueltas + 1 end end
 	ui.secEspera:Set(L["En espera"], { cuenta = #filas,
-		enlace = sueltas > 1 and { texto = L["Quitar los planes que no sigo"], alClic = function() EC.QuitarOtras() end } or nil })
+		enlace = sueltas > 1 and { texto = L["Quitar los planes que no sigo"], alClic = Up.Con("espera.quitarOtras", function() EC.QuitarOtras() end) } or nil })
 	ui.espera:Llenar(filas)
 	K.Mostrar(ui.secEspera, #filas > 0)
 	K.Mostrar(ui.espera, #filas > 0)
@@ -374,11 +381,11 @@ local function construir(view)
 	ui.buscador = t:AgregarBloque(buscador(t.Extra))
 	ui.ideas = t:AgregarBloque(ideas(t.Extra), { espacio = ESP.s })
 	ui.secAhora = t:AgregarBloque(K.Seccion(t.Extra, L["Ahora sigues"]), { espacio = ESP.xl })
-	ui.secAhora:Set(L["Ahora sigues"], { enlace = { texto = L["Elegir otro plan de Alfa"], alClic = function() M.Biblioteca.Abrir() end } })
+	ui.secAhora:Set(L["Ahora sigues"], { enlace = { texto = L["Elegir otro plan de Alfa"], alClic = Up.Con("otroPlan", function() M.Biblioteca.Abrir() end) } })
 	ui.ahora = t:AgregarBloque(K.Rejilla(t.Extra, { min = 560, gap = ESP.base, variante = "normal" }), { espacio = ESP.m })
 	ui.vacio = t:AgregarBloque(K.Vacio(t.Extra, { lobo = "dormido", titulo = L["Todavía no sigues nada"],
 		texto = L["Elige un plan de Alfa o escribe arriba lo que quieres conseguir."],
-		accion = { texto = L["Elegir un plan de Alfa"], icono = "ic-guia", alClic = function() M.Biblioteca.Abrir() end } }), { espacio = ESP.m })
+		accion = { texto = L["Elegir un plan de Alfa"], icono = "ic-guia", alClic = Up.Con("vacio.elegir", function() M.Biblioteca.Abrir() end) } }), { espacio = ESP.m })
 	ui.secEspera = t:AgregarBloque(K.Seccion(t.Extra, L["En espera"]), { espacio = ESP.xl })
 	ui.espera = t:AgregarBloque(listaEspera(t.Extra), { espacio = ESP.m })
 	M.Escuchar("PLANES", luego)
@@ -386,6 +393,9 @@ local function construir(view)
 	M.PlanesUI = ui -- (para el banco)
 	K.EnPagina(view, t, llenar)
 	vista = view
+	-- (cada vez que la abres; repintarla abierta no cuenta)
+	view:HookScript("OnShow", function() Up.Anotar("pagina") end)
+	if view:IsVisible() then Up.Anotar("pagina") end
 end
 
 EC.alCambiar = function()

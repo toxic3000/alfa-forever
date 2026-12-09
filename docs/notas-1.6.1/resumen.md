@@ -15,15 +15,17 @@ Leídos del WTF de Toxic (solo lectura) con `lupa`: `AlfaNucleoDB.medidas` (10 s
 |---|---|---|---|
 | 1 | Los tirones con su causa, el pedazo de fondo más largo con su archivo, la memoria a lo largo de la sesión y lo que tarda cada paquete a pedido (lo aparcado de la 1.5.9, sin bajar el tope de 8 ms) | `motor/Alfa/Base/Eventos.lua` (`B.AlLento`), `src/Alfa_Nucleo/Medidas.lua`, `src/Alfa_Nucleo/Reloj.lua` (`N.Tarea.Carga`, `peor/quien/cargas`), `motor/Alfa/Viaje/Senderos.lua` y `Puertas.lua` (sus cargas ya no cuentan como pedazo), `DatosPropios.lua` (`AD.Cargar/CargarObjetos`), textos EN en `TextosCalidad.lua` y 7 idiomas en `textos/<loc>/Alfa_1.6.1-medidas.json` | `prueba_161_medidas.lua` |
 | 2 | Índice de instructores con un patrón (mismos 485; banco 16 → 5 ms) | `src/Alfa_Nucleo/DatosPropios.lua` (`indiceInstructores`) | `prueba_161_instructores.lua` |
+| 3 | Cuánto se usa cada botón de Planes: su propia cuenta (no «Lo más usado»), 19 claves fijas, por cuenta, sin salir de tu PC; `/alfa rendimiento` dice cuáles se usan y cuáles no (`N.Medidas.AgregarLineas`) | `src/Alfa_Rutas/UsoPlanes.lua` (`M.UsoPlanes`: `Anotar/Con/Datos/Linea`, `N.Datos("rutas").usoPlanes`), `PaginaPlanes.lua`, `src/Alfa_Nucleo/Medidas.lua`, textos en `textos/<loc>/Alfa_1.6.1-planes.json` | `prueba_161_planes_uso.lua` |
 
 Sin ajustes, migraciones ni textos para el jugador nuevos (solo los de `/alfa rendimiento`).
 
 ## Para probar en el juego
 1. Instalar la 1.6.1, jugar una sesión normal (abrir Inicio, la Enciclopedia, caminar con la flecha) y **salir normal**.
-2. `/alfa rendimiento`: debe decir «su trabajo de fondo más largo: N ms (archivo:línea)», «sus tirones: …» con su causa y
+2. `/alfa rendimiento`: al final, «Planes, desde el …: N de 19 botones usados (…); sin usar: …». También debe decir «su trabajo de fondo más largo: N ms (archivo:línea)», «sus tirones: …» con su causa y
    «su memoria en la sesión: …». Eso decide los siguientes arreglos de la rama 4.
 
 ## Pendiente (de `PLAN-1.6.1.md`)
 - Rama 4: arreglar lo que digan las medidas nuevas.
-- Rama 2: subidas, MacKreel/2878, viajes de la Horda (falta la lista `NAV_LISTA`).
-- Rama 3: un contador de uso para Planes (`Usados.lua` es de ajustes: no sirve sin ensuciar «Lo más usado»).
+- Rama 2: rodeos ya clasificados (09/12): el 90 % son desniveles reales; quedan 448 a la misma altura en 175 focos
+  (ver `PLAN-1.6.1.md`, rama 2.2). Falta verlos en el juego. MacKreel/2878 y viajes de la Horda (falta `NAV_LISTA`).
+- Rama 3: con el contador ya puesto, jugar unos días y quitar lo que diga «sin usar» en `/alfa rendimiento`.

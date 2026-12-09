@@ -84,3 +84,5 @@ PASO("los mismos instructores, sin el tirón", function()
 end)
 
 PASO("el ratón sigue siendo del jugador", function() RATON_LIMPIO("al final") end)
+
+PRUEBA_FIN()

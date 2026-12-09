@@ -90,6 +90,7 @@ Asistente.lua
 VistaMisiones.lua
 VistaArbol.lua
 EnCurso.lua
+UsoPlanes.lua
 PaginaPlanes.lua
 Pagina.lua
 Contrato.lua

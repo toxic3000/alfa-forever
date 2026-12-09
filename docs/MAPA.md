@@ -579,7 +579,7 @@ Pruebas que lo usan (49): `prueba_155_seguir.lua`, `prueba_156_mapa.lua`, `prueb
 - `Ventana.lua` — la ventana del mapa continuo
 - `VueloCerca.lua` — «Aquí cerca hay un vuelo que no conoces» 1.4.0 (diario, 99)
 
-### `src/Alfa_Nucleo/` — 55 archivos. 37.061 líneas
+### `src/Alfa_Nucleo/` — 55 archivos. 37.072 líneas
 Pruebas que lo usan (1): `prueba_121.lua`
 
 - `Aprende.lua` — Alfa aprende Forever (1.4.7): quién da y recibe cada misión, dónde están los PNJ y qué sueltan
@@ -691,8 +691,8 @@ Pruebas que lo usan (28): `prueba_153_desuello.lua`, `prueba_154_caza.lua`, `pru
 
 - `BaseAlfa.lua` — los puntos de la base de nodos propia (1.4.7; 1.5.0 a pedido)
 
-### `src/Alfa_Rutas/` — 91 archivos. 44.097 líneas
-Pruebas que lo usan (99): `prueba_159b_planes_pagina.lua`, `prueba_159b_seguimiento.lua`, `prueba_159b_seguimiento_jugadores.lua`, `prueba_160_planes.lua`, `prueba_botones.lua`, `prueba_humedales.lua`, `prueba_letras.lua`, `prueba_rutas.lua` y más
+### `src/Alfa_Rutas/` — 92 archivos. 44.193 líneas
+Pruebas que lo usan (100): `prueba_159b_seguimiento.lua`, `prueba_159b_seguimiento_jugadores.lua`, `prueba_160_planes.lua`, `prueba_161_planes_uso.lua`, `prueba_botones.lua`, `prueba_humedales.lua`, `prueba_letras.lua`, `prueba_rutas.lua` y más
 
 - `AlDia.lua` — una guía de nivel sigue al jugador 1.5.6 (G2) «Ponerte al día»; 1.5.9b: ya no se pregunta, va sola
 - `AlSubir.lua` — las misiones que se abren al subir de nivel (1.4.2)
@@ -777,6 +777,7 @@ Pruebas que lo usan (99): `prueba_159b_planes_pagina.lua`, `prueba_159b_seguimie
 - `Siguiente.lua` — la siguiente guía, sola 1.2.9
 - `Tareas.lua` — trabajo en segundo plano. Leer miles de misiones u objetos de una vez congelaría el juego, así que cada trabajo corre en una corrutina que se reparte en…
 - `Textos.lua` — textos en inglés (el español es el idioma principal)
+- `UsoPlanes.lua` — cuántas veces usas cada botón de Planes (1.6.1,
 - `VentanaSimple.lua` — una ventana sencilla con una línea de arriba y una lista 1.3.0: la usan las misiones grises, la cadena completa y «Llévame a…»
 - `Viaje.lua` — «Llévame a…», de donde estés a donde quieras 1.3.0
 - `VistaArbol.lua` — el bloque "Mis rutas" de la página Ruta

@@ -70,13 +70,26 @@ Fuente: `WTF/.../SavedVariables/Alfa_Nucleo.lua` (`medidas`) y `Alfa.lua` (`alfa
 1. **Vuelos: ya están bien (H).** 51 vuelos reales: error mediano 0,4 %; 34 directos a 29,8–30,2 yd/s. Lo único que
    falla son vuelos con escalas que el juego hace por otra ruta (26→80: 712 s reales, 437 estimados), y esos ya se
    corrigen solos al volarlos una vez. **No se toca** (Inversión: cambiar el modelo arriesga lo que ya está bien).
-2. **Subidas:** cerca de la mitad de los ~2 400 rodeos por continente son de abajo hacia arriba. Medir cuáles son vuelta
-   real y cuáles una rampa que Senderos no conoce (`tools/senderos_medir.py rodeos 0 1`).
+2. **Rodeos: medido (09/12), el KPI estaba mal planteado.** De 4 996 rodeos (`fuentes/senderos/<0|1>/rodeos.json`),
+   por la altura entre el destino y el punto desde donde se mide (**H**):
+
+   | | Reinos del Este | Kalimdor |
+   |---|---|---|
+   | Subida de más de 8 yd | 1 068 | 1 031 |
+   | Bajada de más de 12 yd (lastima: no se propone) | 1 047 | 1 298 |
+   | Bajada de 8-12 yd | 50 | 54 |
+   | **A la misma altura (±8 yd)** | **258** (31 sin camino en 1 500 yd) | **190** (29) |
+
+   Los desniveles van de 13 a 256 yd (barrancos, ciudades con pisos): la vuelta es real (**I**, muy probable). Los
+   únicos que pueden ser un paso que Senderos no conoce son los **448 a la misma altura**, en 175 focos. Los más
+   grandes: Ventormenta (-8500,500 y -8750,750: 37 destinos, canales y murallas), (-14500,500) y Durotar (1000,-4750).
+   **KPI nuevo:** rodeos a la misma altura — base 448 → meta: revisar los 5 focos mayores en el juego antes de tocar
+   nada (Mapa ≠ Territorio: un rodeo en el mapa a pie puede ser una muralla de verdad).
 3. **Sin resolver:** MacKreel (2696) y 2878.
 4. **Viajes de la Horda:** no se han medido (`tools/banco/analisis159b_nav_planes.lua` con `NAV_BANDO=Horda`; falta
    armar la lista de viajes `NAV_LISTA`).
 
-## Rama 3 — Planes
+## Rama 3 — Planes — CONTADOR HECHO
 1. **Qué se usa:** `bienvenida.usados` hoy no registra nada de Planes (**H**: 10 claves, ninguna de Planes). Primero que
    cuente sus botones; luego, quitar lo que no se use. **KPI:** botones de Planes con uso registrado — base 0.
 2. No mover Planes de lugar ni de nombre (Segundo orden).

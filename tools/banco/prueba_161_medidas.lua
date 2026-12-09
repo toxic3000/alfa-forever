@@ -110,3 +110,5 @@ PASO("/alfa rendimiento: la memoria a lo largo de la sesión y los tirones con s
 end)
 
 PASO("el ratón sigue siendo del jugador", function() RATON_LIMPIO("al final") end)
+
+PRUEBA_FIN()
