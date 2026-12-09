@@ -3207,12 +3207,11 @@
   },
   "novedades": {
     "mapa": {
-      "titulo": "La 1.6.0 : le chemin, plus clair",
+      "titulo": "La 1.6.1 : plus légère, et avec de la mémoire",
       "items": [
-        "**La flèche sait descendre :** si ton but est juste en dessous (sous un pont ou une butte), elle te mène là où l'on peut sauter et dit « Saute dans l'eau » ou « Laisse-toi tomber ici ». Seulement des chutes sans danger.",
-        "**Chaque chose à son étage, et elle dit lequel :** elle ne confond pas le pont avec l'eau en dessous et, en voyage, elle nomme le quai, la tour ou le maître de vol.",
-        "**Plans, plus clair :** ce que tu suis va en haut, en grand, avec un seul bouton ; le reste attend en lignes courtes. En haut, des idées en un clic.",
-        "**Tout est un plan :** ceux d'Alfa et les tiens, jusqu'à 5 à la fois ; et « Choisir un autre guide », d'où que ce soit, te mène à Plans."
+        "**Ouvrir l'Accueil ne saccade plus :** la liste des maîtres se prépare en un tiers du temps, avec les mêmes maîtres.",
+        "**Alfa note ce qui l'a ralentie :** quand le jeu a saccadé, pourquoi et combien de mémoire elle a utilisé pendant ta session. À voir avec `/alfa rendimiento`.",
+        "**Plans compte les boutons que tu utilises,** seulement sur ton PC, pour retirer ce que personne n'utilise dans la prochaine version."
       ]
     }
   },

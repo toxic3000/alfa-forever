@@ -3113,12 +3113,11 @@
   },
   "novedades": {
     "mapa": {
-      "titulo": "1.6.0: the way, made clearer",
+      "titulo": "1.6.1: lighter, and it remembers",
       "items": [
-        "**The arrow can go down:** if your target is right below you (under a bridge or a ledge), it takes you to where you can jump and says \"jump into the water\" or \"drop down here\". Only harmless drops.",
-        "**Everything on its floor, and it says which one:** it doesn't mix up the bridge with the water below, and on a trip it names the dock, the tower or the flight master.",
-        "**Plans, made clearer:** what you follow goes on top, large, with a single button; the rest waits in short rows. On top, one-click ideas.",
-        "**Everything is a plan:** Alfa's and yours, up to 5 at once; and \"Pick another guide\", from anywhere, takes you to Plans."
+        "**Opening Home no longer stutters:** the trainer list is built in a third of the time, with the same trainers.",
+        "**Alfa writes down what slowed it down:** when the game stuttered, why, and how much memory it used in your session. See it with `/alfa rendimiento`.",
+        "**Plans counts which buttons you use,** only on your PC, to remove what nobody uses in the next version."
       ]
     }
   },

@@ -3198,12 +3198,11 @@
   },
   "novedades": {
     "mapa": {
-      "titulo": "Die 1.6.0: der Weg, klarer",
+      "titulo": "Die 1.6.1: leichter und mit Gedächtnis",
       "items": [
-        "**Der Pfeil kann nach unten:** Liegt dein Ziel direkt unter dir (unter einer Brücke oder einem Hang), führt er dich zur Absprungstelle und sagt „Spring ins Wasser“ oder „Lass dich hier fallen“. Nur harmlose Sprünge.",
-        "**Alles auf seiner Ebene, und er sagt, wohin:** Er verwechselt die Brücke nicht mit dem Wasser darunter und nennt auf Reisen den Anleger, den Turm oder den Flugmeister.",
-        "**Pläne, klarer:** Was du verfolgst, steht oben und groß, mit einem einzigen Knopf; der Rest wartet in kurzen Zeilen. Oben: Ideen mit einem Klick.",
-        "**Alles ist ein Plan:** die von Alfa und deine, bis zu 5 gleichzeitig; und „Anderen Guide wählen“ führt dich von überall zu Pläne."
+        "**Home öffnen ruckelt nicht mehr:** die Lehrerliste entsteht in einem Drittel der Zeit, mit denselben Lehrern.",
+        "**Alfa notiert, was es gebremst hat:** wann das Spiel geruckelt hat, warum und wie viel Speicher es in deiner Sitzung brauchte. Zu sehen mit `/alfa rendimiento`.",
+        "**Pläne zählt, welche Knöpfe du benutzt,** nur auf deinem PC, um in der nächsten Version Ungenutztes zu entfernen."
       ]
     }
   },

@@ -3132,12 +3132,11 @@
   },
   "novedades": {
     "mapa": {
-      "titulo": "A 1.6.0: o caminho, mais claro",
+      "titulo": "A 1.6.1: mais leve e com memória",
       "items": [
-        "**A seta já sabe descer:** se o que você busca está logo abaixo (de uma ponte ou de um barranco), ela leva até onde dá para pular e diz «Pule na água» ou «Deixe-se cair aqui». Só quedas que não machucam.",
-        "**Cada coisa no seu andar, e diz a qual ir:** não confunde a ponte com a água embaixo e, numa viagem, diz o cais, a torre ou o mestre de voo.",
-        "**Planos, mais claro:** o que você segue fica no alto, grande, com um só botão; o resto espera em linhas curtas. No alto, ideias de um clique.",
-        "**Tudo é um plano:** os do Alfa e os seus, até 5 ao mesmo tempo; e «Escolher outro guia», de onde for, leva você a Planos."
+        "**Abrir o Início não dá mais tranco:** a lista de instrutores fica pronta em um terço do tempo, com os mesmos instrutores.",
+        "**O Alfa anota o que o deixou lento:** quando o jogo travou, por quê e quanta memória usou na sua sessão. Veja com `/alfa rendimiento`.",
+        "**Planos conta quais botões você usa,** só no seu PC, para tirar o que ninguém usa na próxima versão."
       ]
     }
   },

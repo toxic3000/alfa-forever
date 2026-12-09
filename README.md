@@ -16,6 +16,12 @@ Hecho por **toxic3000** y La Jauría — [Discord](https://discord.gg/hUNjA6BJwh
 
 <p align="center"><em>Cada entrada empieza con el lobo y la luna.</em></p>
 
+## Lo nuevo de la 1.6.1: más ligera y con memoria
+
+- **Abrir Inicio ya no da un jalón:** la lista de instructores se arma en una tercera parte del tiempo, con los mismos instructores.
+- **Alfa anota qué la hizo ir lenta:** cuándo se trabó el juego, por qué y cuánta memoria usó en tu sesión. Lo ves con `/alfa rendimiento`.
+- **Planes cuenta qué botones usas,** solo en tu PC, para quitar lo que nadie usa en la próxima versión. [Todas las notas](CHANGELOG.md).
+
 ## Lo nuevo de la 1.6.0: el camino, más claro
 
 - **La flecha ya sabe bajar:** si lo tuyo está justo debajo (de un puente, una pasarela o un cerrito), te lleva a donde se puede saltar y te dice «salta al agua» o «déjate caer aquí», en vez de mandarte a dar toda la vuelta. Solo caídas cortas que no lastiman o al agua honda.

@@ -14,7 +14,15 @@
 
 ---
 
-## 🆕 New in 1.6.0 — the way, made clearer / Lo nuevo: el camino, más claro
+## 🆕 New in 1.6.1 — lighter, and it remembers / Lo nuevo: más ligera y con memoria
+
+- **⚡ Opening Home no longer stutters / Abrir Inicio ya no da un jalón** — the trainer list is built in a third of the time. · La lista de instructores se arma en una tercera parte del tiempo.
+- **🩺 Alfa writes down what slowed it down / Alfa anota qué la hizo ir lenta** — when the game stuttered, why, and how much memory it used; see it with `/alfa rendimiento`. · Cuándo se trabó, por qué y cuánta memoria usó; lo ves con `/alfa rendimiento`.
+- **📋 Plans counts which buttons you use / Planes cuenta qué botones usas** — only on your PC, to remove what nobody uses next time. · Solo en tu PC, para quitar lo que nadie usa en la próxima versión.
+
+---
+
+## 1.6.0 — the way, made clearer / el camino, más claro
 
 - **🧭 The arrow can go down / La flecha ya sabe bajar** — if your target is right below you (under a bridge, a walkway or a ledge), it takes you to where you can jump and says "jump into the water" or "drop down here" instead of sending you all the way around; only harmless drops or deep water. · Si lo tuyo está justo debajo, te lleva a donde se puede saltar y te dice «salta al agua» o «déjate caer aquí», en vez de mandarte a dar toda la vuelta; solo caídas que no lastiman o al agua honda.
 - **⛵ Every floor, every dock / Cada piso, cada muelle** — it doesn't mix up the bridge with the water below, and on a trip it names the dock, the tower or the flight master. · No confunde el puente con el agua de abajo, y en un viaje nombra el muelle, la torre o el maestro de vuelo.

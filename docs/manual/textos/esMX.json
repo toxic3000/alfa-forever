@@ -3131,12 +3131,11 @@
   },
   "novedades": {
     "mapa": {
-      "titulo": "La 1.6.0: el camino, más claro",
+      "titulo": "La 1.6.1: más ligera y con memoria",
       "items": [
-        "**La flecha ya sabe bajar:** si lo tuyo está justo debajo (de un puente o de un cerrito), te lleva a donde se puede saltar y te dice «salta al agua» o «déjate caer aquí». Solo caídas que no lastiman.",
-        "**Cada cosa en su piso, y te dice a cuál ir:** no confunde el puente con el agua de abajo, y en un viaje nombra el muelle, la torre o el maestro de vuelo.",
-        "**Planes, más claro:** lo que sigues va arriba y en grande, con un solo botón; lo demás espera en filas cortas. Arriba, ideas de un clic.",
-        "**Todo es un plan:** los de Alfa y los tuyos, hasta 5 a la vez; y «Elegir otra guía», desde donde sea, te lleva a Planes."
+        "**Abrir Inicio ya no da un jalón:** la lista de instructores se arma en una tercera parte del tiempo, con los mismos instructores.",
+        "**Alfa anota qué la hizo ir lenta:** cuándo se trabó el juego, por qué y cuánta memoria usó en tu sesión. Lo ves con `/alfa rendimiento`.",
+        "**Planes cuenta qué botones usas,** solo en tu PC, para quitar lo que nadie usa en la próxima versión."
       ]
     }
   },
