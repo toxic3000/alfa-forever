@@ -51,6 +51,7 @@ local E = {
   OpenTab = function(id, activar) return G.AbrirPestana(id, activar) end,
 }
 local EC = Ru.EnCurso
+local MAXI = G.MAX_PESTANAS -- (1.6.0: 5; antes 12)
 
 ---------------------------------------------------------------------------
 -- 1. Las 12 guardadas de la sesión anterior vuelven al entrar
@@ -67,7 +68,7 @@ check(#ids >= 14, "el banco no tiene 14 guías de subir de nivel: " .. #ids)
 do
   AlfaCharDB = type(AlfaCharDB) == "table" and AlfaCharDB or {}
   AlfaCharDB.guia = { v = 1, pestanas = {}, activa = 5, cerradas = {}, guias = {}, omitidas = {}, fijadas = {}, heredado = 1 }
-  for i = 1, 12 do AlfaCharDB.guia.pestanas[i] = ids[i] end
+  for i = 1, MAXI do AlfaCharDB.guia.pestanas[i] = ids[i] end
 end
 
 FIRE_EVENT("PLAYER_LOGIN")
@@ -84,20 +85,20 @@ local function abiertas()
 end
 local function abierta(id) for _, x in ipairs(abiertas()) do if x == id then return true end end return false end
 
-step("Guardar y restaurar 12 guías tras un /reload", function()
-  check(G.MAX_PESTANAS == 12, "el tope del motor no es 12: " .. tostring(G.MAX_PESTANAS))
+step("Guardar y restaurar 5 guías tras un /reload", function()
+  check(G.MAX_PESTANAS == 5, "el tope del motor no es 5 (1.6.0): " .. tostring(G.MAX_PESTANAS))
   local ab = abiertas()
-  check(#ab == 12, "no se restauraron las 12 pestañas: " .. #ab)
-  for i = 1, 12 do check(ab[i] == ids[i], "la pestaña " .. i .. " no volvió en su lugar") end
+  check(#ab == MAXI, "no se restauraron las 5 pestañas: " .. #ab)
+  for i = 1, MAXI do check(ab[i] == ids[i], "la pestaña " .. i .. " no volvió en su lugar") end
   check(E.GetGuide() and E.GetGuide().id == ids[5], "la activa no volvió (la 5.ª)")
   local s = AlfaCharDB.guia
-  check(type(s.pestanas) == "table" and #s.pestanas == 12, "no se guardan las 12: " .. tostring(s.pestanas and #s.pestanas))
+  check(type(s.pestanas) == "table" and #s.pestanas == MAXI, "no se guardan las 5: " .. tostring(s.pestanas and #s.pestanas))
   check(s.activa == 5, "no se guarda cuál sigues: " .. tostring(s.activa))
-  -- Reabrir una cerrada con 11 abiertas (el tope viejo era 6).
-  local cerrada = ids[9]
-  E.CloseTab(9)
-  check(#abiertas() == 11, "no se cerró")
-  check(E.ReopenClosedTab(cerrada) ~= nil and abiertas()[9] == cerrada, "no se reabrió en su lugar con 11")
+  -- Reabrir una cerrada con una menos (1.6.0: el tope es 5).
+  local cerrada = ids[4]
+  E.CloseTab(4)
+  check(#abiertas() == MAXI - 1, "no se cerró")
+  check(E.ReopenClosedTab(cerrada) ~= nil and abiertas()[4] == cerrada, "no se reabrió en su lugar")
   E.SelectTab(5)
 end)
 
@@ -125,7 +126,7 @@ local function tarjetasVisibles()
 end
 
 -- 1.5.9b: Planes vuelve al menú, después de Misiones, con su número.
-step("Planes está en el menú, después de Misiones, con su número y las 12", function()
+step("Planes está en el menú, después de Misiones, con su número y las 5", function()
   local S = O.SECCIONES
   check(S[1].key == "hoy" and S[2].key == "aventura" and S[3].key == "planes", "Planes no va después de Misiones")
   ns.UI.ShowOptions("planes")
@@ -143,8 +144,8 @@ step("Planes está en el menú, después de Misiones, con su número y las 12", 
       check(bh:GetLeft() < b:GetLeft() and b:GetLeft() < ba:GetLeft(), "la barra no los pone en orden")
     end
   end
-  check(b and b.psPlanes and b.psPlanes:IsShown() and b.psPlanes.Texto:GetText() == "12/12", "la sección no dice «12/12»")
-  check(tarjetasVisibles() == 12, "la página no enseña las 12 guías: " .. tarjetasVisibles())
+  check(b and b.psPlanes and b.psPlanes:IsShown() and b.psPlanes.Texto:GetText() == MAXI .. "/" .. MAXI, "la sección no dice «5/5»")
+  check(tarjetasVisibles() == MAXI, "la página no enseña las 5 guías: " .. tarjetasVisibles())
   -- Ctrl+3 es Planes; Sencillo también la trae.
   local Vt = NS_OF("Alfa_Bienvenida").Ventana
   check(Vt and Vt.Secciones()[3] == "planes", "Ctrl+3 no es Planes")
@@ -170,16 +171,16 @@ end)
 ---------------------------------------------------------------------------
 step("Seguir cambia la activa; Quitar y Deshacer; Fijar", function()
   local it
-  for _, x in ipairs(EC.Lista()) do if x.tipo == "guia" and x.id == ids[8] then it = x end end
-  check(it and not it.activa, "no encontré la 8.ª")
-  check(EC.Seguir(it) and E.GetGuide().id == ids[8], "Seguir no la puso como activa")
+  for _, x in ipairs(EC.Lista()) do if x.tipo == "guia" and x.id == ids[4] then it = x end end
+  check(it and not it.activa, "no encontré la 4.ª")
+  check(EC.Seguir(it) and E.GetGuide().id == ids[4], "Seguir no la puso como activa")
   E.SelectTab(5)
   local antes = abiertas()
   for _, x in ipairs(EC.Lista()) do if x.id == ids[3] then it = x end end
   check(EC.Quitar(it) and not abierta(ids[3]), "Quitar no la quitó")
   check(EC.PuedeDeshacer() and EC.Deshacer(), "no se pudo deshacer")
   local d = abiertas()
-  for i = 1, 12 do check(d[i] == antes[i], "Deshacer no la devolvió a su lugar (" .. i .. ")") end
+  for i = 1, MAXI do check(d[i] == antes[i], "Deshacer no la devolvió a su lugar (" .. i .. ")") end
   check(E.GetGuide().id == ids[5], "después de deshacer no sigues con la de antes")
   check(EC.Fijar(ids[2], true) and EC.Fijada(ids[2]), "no se fijó")
 end)
@@ -194,22 +195,22 @@ local function ultimoDicho() return dichos[#dichos] end
 local function tocarTodas(base)
   local d = Ru.Personaje()
   d.tocadas = d.tocadas or {}
-  for i = 1, 12 do d.tocadas[ids[i]] = base + i * 100 end
+  for i = 1, MAXI do d.tocadas[ids[i]] = base + i * 100 end
 end
 
-step("Abrir la 13.ª quita sola la más vieja que no sigues ni fijaste; Deshacer la devuelve", function()
+step("Abrir la 6.ª quita sola la más vieja que no sigues ni fijaste; Deshacer la devuelve", function()
   -- La 1.ª es la que sigues (la más vieja), la 2.ª está fijada: se va la 3.ª.
   E.SelectTab(1)
   tocarTodas(1000)
   Ru.Personaje().tocadas[ids[1]] = 1
   dichos = {}
   check(EC.Candidata() and EC.Candidata().id == ids[3], "la candidata no es la 3.ª: " .. tostring(EC.Candidata() and EC.Candidata().id))
-  local i = E.OpenTab(ids[13], true)
-  check(i ~= nil, "la 13.ª no se abrió")
-  check(#abiertas() == 12, "no quedaron 12: " .. #abiertas())
+  local i = E.OpenTab(ids[MAXI + 1], true)
+  check(i ~= nil, "la 6.ª no se abrió")
+  check(#abiertas() == MAXI, "no quedaron 5: " .. #abiertas())
   check(not abierta(ids[3]), "no quitó la más vieja (la 3.ª)")
   check(abierta(ids[1]) and abierta(ids[2]), "quitó la que sigues o la fijada")
-  check(E.GetGuide().id == ids[13], "la nueva no es la activa")
+  check(E.GetGuide().id == ids[MAXI + 1], "la nueva no es la activa")
   local o = ultimoDicho()
   local textos = {}
   for _, a in ipairs(o and o.acciones or {}) do textos[a.texto] = a end
@@ -224,7 +225,7 @@ step("Abrir la 13.ª quita sola la más vieja que no sigues ni fijaste; Deshacer
   end
   check(otros == 0, "salió otro aviso de pestaña cerrada encima: " .. otros)
   if textos["Deshacer"] then textos["Deshacer"].alClic() end
-  check(abierta(ids[3]) and not abierta(ids[13]), "Deshacer no devolvió la 3.ª")
+  check(abierta(ids[3]) and not abierta(ids[MAXI + 1]), "Deshacer no devolvió la 3.ª")
   check(abiertas()[3] == ids[3], "la 3.ª no volvió a su lugar")
   check(E.GetGuide().id == ids[1], "Deshacer no volvió a la que seguías")
   if textos["Ver Planes"] then
@@ -236,7 +237,7 @@ end)
 
 step("A igual antigüedad, se va la que da menos experiencia", function()
   tocarTodas(5000)
-  for i = 1, 12 do Ru.Personaje().tocadas[ids[i]] = 5000 end
+  for i = 1, MAXI do Ru.Personaje().tocadas[ids[i]] = 5000 end
   -- Una guía de un objeto (casi no da experiencia) entre las abiertas.
   -- (1.5.0: una guía de juntar un objeto, sin misiones: no da experiencia)
   local gid = "prueba137e/objeto"
@@ -244,14 +245,14 @@ step("A igual antigüedad, se va la que da menos experiencia", function()
     pasos = { { objetivos = { { tipo = "juntar", objeto = 6256, cuantos = 1 } } } } })
   E.OpenTab(gid, true)
   check(type(gid) == "string" and abierta(gid), "no se abrió la guía de la caña")
-  check(#abiertas() == 12, "al abrir la de la caña no se hizo lugar")
+  check(#abiertas() == MAXI, "al abrir la de la caña no se hizo lugar")
   Ru.Personaje().tocadas[gid] = 5000
   E.SelectTab(1)
   local c = EC.Candidata()
   check(c and c.id == gid, "la candidata no es la que da menos experiencia: " .. tostring(c and c.id))
   -- Volver a las 12 de siempre.
   EC.Quitar({ tipo = "guia", id = gid, nombre = "caña" })
-  for i = 1, 12 do if not abierta(ids[i]) then E.OpenTab(ids[i], false) end end
+  for i = 1, MAXI do if not abierta(ids[i]) then E.OpenTab(ids[i], false) end end
   E.SelectTab(1)
 end)
 
@@ -271,23 +272,23 @@ local function filasElegir()
   return out, v
 end
 
-step("Con las 12 fijadas, el cuadro de elegir: al elegir, la nueva arranca", function()
-  check(#abiertas() == 12, "no hay 12 abiertas: " .. #abiertas())
-  for i = 1, 12 do EC.Fijar(abiertas()[i], true) end
+step("Con las 5 fijadas, el cuadro de elegir: al elegir, la nueva arranca", function()
+  check(#abiertas() == MAXI, "no hay 5 abiertas: " .. #abiertas())
+  for i = 1, MAXI do EC.Fijar(abiertas()[i], true) end
   check(EC.Candidata() == nil, "con todas fijadas aún hay candidata")
   check(not (AlfaRuta.PuedeAbrir()), "dice que cabe otra")
-  check(E.OpenTab(ids[14], true) == nil, "el motor abrió una 13.ª con todas fijadas")
+  check(E.OpenTab(ids[MAXI + 2], true) == nil, "el motor abrió una 6.ª con todas fijadas")
   AlfaRuta.AvisoLleno()
   correr(1)
   local filas, v = filasElegir()
   check(v and v:IsShown(), "no salió el cuadro de elegir")
-  check(#filas == 12, "el cuadro no lista las 12: " .. #filas)
+  check(#filas == MAXI, "el cuadro no lista las 5: " .. #filas)
   SNAP("elegir", v)
   local cual = abiertas()[4]
   if filas[4] then FIRE(filas[4].Boton, "OnClick", "LeftButton") end
   correr(1)
   check(not abierta(cual), "no quitó la elegida")
-  check(abierta(ids[14]) and E.GetGuide().id == ids[14], "la nueva no arrancó")
+  check(abierta(ids[MAXI + 2]) and E.GetGuide().id == ids[MAXI + 2], "la nueva no arrancó")
   check(not (v and v:IsShown()), "el cuadro no se cerró")
   check(not EC.Fijada(cual), "la quitada sigue fijada")
   for _, id in ipairs(abiertas()) do EC.Fijar(id, false) end
@@ -360,9 +361,9 @@ end)
 ---------------------------------------------------------------------------
 -- 1.5.0: la ventana de guía del motor ya no se usa; las pestañas van en el
 -- menú del rastreador (Rastreador.lua, menuGuia): las 12, la activa marcada.
-step("El menú del rastreador lista las 12 guías abiertas", function()
-  for _, id in ipairs(ids) do if #abiertas() < 12 and not abierta(id) then E.OpenTab(id, false) end end
-  check(#abiertas() == 12, "no hay 12")
+step("El menú del rastreador lista las 5 guías abiertas", function()
+  for _, id in ipairs(ids) do if #abiertas() < MAXI and not abierta(id) then E.OpenTab(id, false) end end
+  check(#abiertas() == MAXI, "no hay 5")
   A.Set("ui.shown", true)
   Ru.Rastreador.Mostrar()
   correr(2)
@@ -374,14 +375,14 @@ step("El menú del rastreador lista las 12 guías abiertas", function()
   K.Menu = menuOrig
   local guias, activa = 0, 0
   local nombres = {}
-  for i = 1, 12 do nombres[G.Titulo(abiertas()[i]) or "?"] = true end
+  for i = 1, MAXI do nombres[G.Titulo(abiertas()[i]) or "?"] = true end
   for _, o in ipairs(op or {}) do
     if type(o.texto) == "string" and nombres[o.texto] then
       guias = guias + 1
       if o.icono == "ic-huella" then activa = activa + 1 end
     end
   end
-  check(guias == 12, "el menú del rastreador no lista las 12: " .. guias)
+  check(guias == MAXI, "el menú del rastreador no lista las 5: " .. guias)
   check(activa == 1, "el menú no marca la que sigues")
 end)
 
@@ -415,21 +416,13 @@ step("Abandonar una misión pide confirmación (Planes y el rastreador)", functi
   check(K.DialogoAbierto(), "abandonar no pidió confirmación")
   check(abandonada == nil, "abandonó sin confirmar")
   K.CerrarDialogo()
-  -- Desde Planes: su menú de misiones.
-  ns.UI.ShowOptions("planes")
-  correr(2)
+  -- Desde Mis misiones (1.5.11: «Más para tus misiones»; antes estaba en Planes): su menú de misiones.
   local qs
   K.Menu = function(_, op, _, alElegir) qs = { op = op, fn = alElegir } end
   local b
-  local function buscar(f)
-    for _, c in ipairs({ f:GetChildren() }) do
-      if not b and c.Texto and c.alClic and c:IsVisible() and c.Texto:GetText() == "Abandonar una misión…" then b = c end
-      buscar(c)
-    end
-  end
-  for _, v in ipairs(O.Views("planes")) do buscar(v) end
-  check(b ~= nil, "Planes no tiene «Abandonar una misión…»")
-  if b then FIRE(b, "OnClick", "LeftButton") end
+  for _, o in ipairs(Ru.OpcionesPagina()) do if o.titulo == "Abandonar una misión…" then b = o end end
+  check(b ~= nil, "Mis misiones no tiene «Abandonar una misión…»")
+  if b then b.alClic(UIParent) end
   K.Menu = menuOrig
   check(qs and #qs.op == 1 and qs.op[1].valor == 4321, "el menú no lista tu misión")
   if qs then qs.fn(4321) end

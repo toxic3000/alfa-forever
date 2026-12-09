@@ -281,10 +281,10 @@ step("Doce guías abiertas y tu plan: Planes las enseña todas", function()
   AlfaRuta.EnCurso()
   RUN_TIMERS(2)
   check(O.frame and O.frame:IsShown() and O.page and O.page.key == "planes", "no se abrió Planes")
-  -- (1.5.9b: tu plan va arriba, en «Mis planes»; en «Las guías que sigues», solo las guías)
+  -- (1.5.11: la que sigues en «Ahora sigues» y las otras 11 en «En espera»: 12 con su guía)
   check(tarjetasPlanes() == MAXI, "Planes no enseña " .. MAXI .. " guías: " .. tarjetasPlanes())
   local miPlan
-  for _, c in ipairs(Ru.PlanesUI.planes.Rejilla.pool) do
+  for _, c in ipairs(Ru.PlanesUI.ahora.pool) do -- (1.5.11: tu plan va en «Ahora sigues»)
     if c:IsShown() and c.alfaDatos and c.alfaDatos.titulo == "Plan de prueba" then miPlan = c end
   end
   check(miPlan and miPlan.alfaDatos.elegida, "Planes no enseña arriba el plan que sigues")
@@ -304,7 +304,7 @@ step("Quitar una guía y deshacer: vuelve a su lugar y sigues con la tuya", func
   check(EC.Quitar(it), "no la quitó")
   check(#abiertas() == MAXI - 1, "no quedaron " .. (MAXI - 1))
   for _, id in ipairs(abiertas()) do check(id ~= it.id, "la guía quitada sigue abierta") end
-  local o = ultimoDicho("Guía quitada")
+  local o = ultimoDicho("Plan quitado")
   check(o and o.acciones and o.acciones[1] and o.acciones[1].texto == "Deshacer", "el aviso de quitar no trae «Deshacer»")
   check(EC.Deshacer(), "Deshacer no hizo nada")
   local despues = abiertas()

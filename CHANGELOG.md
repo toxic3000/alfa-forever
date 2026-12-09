@@ -1,8 +1,8 @@
 # Cambios de Alfa
 
-## 1.5.10 — Por donde sí se pasa (08/12/2026)
+## 1.6.0 — El camino, más claro (09/12/2026)
 
-Solo navegación: la flecha ya sabe que también se puede bajar de un salto, y cada viaje dice a dónde ir.
+La flecha ya sabe por dónde sí se pasa, y Planes se volvió más claro: menos cosas a la vez, una sola palabra y una sola puerta.
 
 **Español**
 
@@ -15,6 +15,16 @@ Solo navegación: la flecha ya sabe que también se puede bajar de un salto, y c
 *Los viajes*
 - **Dice a cuál ir:** la tarjeta del viaje trae el nombre del muelle, la torre o el maestro de vuelo, no solo las yardas.
 
+*Planes*
+- **Ahora sigues:** tu guía y tu plan van arriba, en grande, con el paso de ahora, cuánto llevas y un solo botón principal («Ver en el mapa» o el que te lleva a tu meta). La guía trae también «Saltar este paso» y «Ya no la quiero».
+- **En espera:** las otras guías abiertas y tus otros planes, una fila cada uno con su avance, «Seguir» y «…» (ver en el mapa, fijar, editar o quitar). Tus planes dicen «Tuyo».
+- **Ideas de un clic:** debajo de «¿Qué quieres conseguir?»: preparar la mazmorra, tu primera montura, subir tus profesiones o un plan en blanco. Un clic y ya lo sigues.
+- **Una sola palabra y una sola puerta:** todo es un plan, los de Alfa (con su insignia «De Alfa») y los tuyos («Tuyo»). Sigues hasta 5 a la vez; si traías más, Alfa guarda los que no tocabas, con su avance. Y «Elegir otra guía», desde Inicio, Misiones o el rastreador, te lleva a Planes.
+- **Menos botones:** de más de 15 a unos 8 a la vista. Lo demás se lo puedes preguntar a Lya.
+
+*Mis misiones*
+- **Abandonar una misión y Restablecer la guía** se mudaron aquí, a «Más para tus misiones»: no son planes.
+
 **English**
 
 *The arrow*
@@ -25,6 +35,16 @@ Solo navegación: la flecha ya sabe que también se puede bajar de un salto, y c
 
 *Travel*
 - **It says which one:** the travel card names the dock, the tower or the flight master, not just the yards.
+
+*Plans*
+- **You're following:** your guide and your plan go on top, large, with the current step, your progress and a single main button ("See on the map" or the one that takes you to your goal). The guide also has "Skip this step" and "I don't want it anymore".
+- **On hold:** your other open guides and plans, one row each with its progress, "Follow" and "…" (see on the map, pin, edit or remove). Your plans say "Yours".
+- **One-click ideas:** under "What do you want to get?": get ready for the dungeon, your first mount, level your professions or a blank plan. One click and you're following it.
+- **One word and one door:** everything is a plan, Alfa's (with its "Alfa's" badge) and yours ("Yours"). You follow up to 5 at once; if you had more, Alfa puts away the ones you weren't using, progress and all. And "Pick another guide", from Home, Quests or the tracker, takes you to Plans.
+- **Fewer buttons:** from more than 15 down to about 8 in sight. You can ask Lya about the rest.
+
+*My quests*
+- **Abandon a quest and Reset the guide** moved here, to "More for your quests": they're not plans.
 
 ## 1.5.9 — Menos es más (08/12/2026)
 

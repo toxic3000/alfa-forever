@@ -3207,12 +3207,12 @@
   },
   "novedades": {
     "mapa": {
-      "titulo": "La 1.5.10 : le bon passage",
+      "titulo": "La 1.6.0 : le chemin, plus clair",
       "items": [
-        "**La flèche sait descendre :** si ton but est juste en dessous (sous un pont ou une butte), elle te mène là où l'on peut sauter et dit « Saute dans l'eau » ou « Laisse-toi tomber ici ».",
-        "**Si tu ne peux pas sauter là,** elle cherche un autre endroit. Elle ne propose que de petites chutes sans danger ou des sauts en eau profonde.",
-        "**Chaque chose à son étage :** elle ne confond pas le pont avec l'eau en dessous et, dans les tours et les villes, elle va au bon étage.",
-        "**En voyage, elle dit lequel :** le nom du quai, de la tour ou du maître de vol."
+        "**La flèche sait descendre :** si ton but est juste en dessous (sous un pont ou une butte), elle te mène là où l'on peut sauter et dit « Saute dans l'eau » ou « Laisse-toi tomber ici ». Seulement des chutes sans danger.",
+        "**Chaque chose à son étage, et elle dit lequel :** elle ne confond pas le pont avec l'eau en dessous et, en voyage, elle nomme le quai, la tour ou le maître de vol.",
+        "**Plans, plus clair :** ce que tu suis va en haut, en grand, avec un seul bouton ; le reste attend en lignes courtes. En haut, des idées en un clic.",
+        "**Tout est un plan :** ceux d'Alfa et les tiens, jusqu'à 5 à la fois ; et « Choisir un autre guide », d'où que ce soit, te mène à Plans."
       ]
     }
   },

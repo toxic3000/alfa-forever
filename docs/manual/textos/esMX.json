@@ -3131,12 +3131,12 @@
   },
   "novedades": {
     "mapa": {
-      "titulo": "La 1.5.10: por donde sí se pasa",
+      "titulo": "La 1.6.0: el camino, más claro",
       "items": [
-        "**La flecha ya sabe bajar:** si lo tuyo está justo debajo (de un puente o de un cerrito), te lleva a donde se puede saltar y te dice «salta al agua» o «déjate caer aquí».",
-        "**Si ahí no puedes saltar,** busca otro lugar. Solo propone caídas cortas que no lastiman o al agua honda.",
-        "**Cada cosa en su piso:** no confunde el puente con el agua de abajo, y en torres y ciudades va al piso donde está lo que buscas.",
-        "**En un viaje te dice a cuál ir:** el nombre del muelle, la torre o el maestro de vuelo."
+        "**La flecha ya sabe bajar:** si lo tuyo está justo debajo (de un puente o de un cerrito), te lleva a donde se puede saltar y te dice «salta al agua» o «déjate caer aquí». Solo caídas que no lastiman.",
+        "**Cada cosa en su piso, y te dice a cuál ir:** no confunde el puente con el agua de abajo, y en un viaje nombra el muelle, la torre o el maestro de vuelo.",
+        "**Planes, más claro:** lo que sigues va arriba y en grande, con un solo botón; lo demás espera en filas cortas. Arriba, ideas de un clic.",
+        "**Todo es un plan:** los de Alfa y los tuyos, hasta 5 a la vez; y «Elegir otra guía», desde donde sea, te lleva a Planes."
       ]
     }
   },

@@ -59,7 +59,7 @@ local type, pairs, ipairs, tonumber, tostring, next = type, pairs, ipairs, tonum
 local format, concat, sort, wipe = string.format, table.concat, table.sort, wipe or function(t) for k in pairs(t) do t[k] = nil end end
 
 G.ESQUEMA = 1
-G.MAX_PESTANAS = 12 -- (las de siempre desde la 1.3.7)
+G.MAX_PESTANAS = 5 -- (1.6.0: eran 12 desde la 1.3.7; uno arriba y cuatro en espera. EnCurso.lua guarda las de sobra)
 G.MAX_CERRADAS = 5
 
 N.Fabrica(M.ID, { guiaFlecha = true })

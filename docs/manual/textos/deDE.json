@@ -3198,12 +3198,12 @@
   },
   "novedades": {
     "mapa": {
-      "titulo": "Die 1.5.10: wo man wirklich durchkommt",
+      "titulo": "Die 1.6.0: der Weg, klarer",
       "items": [
-        "**Der Pfeil kann nach unten:** Liegt dein Ziel direkt unter dir (unter einer Brücke oder einem Hang), führt er dich zur Absprungstelle und sagt „Spring ins Wasser“ oder „Lass dich hier fallen“.",
-        "**Kannst du dort nicht springen,** sucht er eine andere Stelle. Er schlägt nur kurze, harmlose Sprünge oder solche in tiefes Wasser vor.",
-        "**Alles auf seiner Ebene:** Er verwechselt die Brücke nicht mit dem Wasser darunter und führt in Türmen und Städten zur richtigen Etage.",
-        "**Auf Reisen sagt er, wohin genau:** der Name des Anlegers, des Turms oder des Flugmeisters."
+        "**Der Pfeil kann nach unten:** Liegt dein Ziel direkt unter dir (unter einer Brücke oder einem Hang), führt er dich zur Absprungstelle und sagt „Spring ins Wasser“ oder „Lass dich hier fallen“. Nur harmlose Sprünge.",
+        "**Alles auf seiner Ebene, und er sagt, wohin:** Er verwechselt die Brücke nicht mit dem Wasser darunter und nennt auf Reisen den Anleger, den Turm oder den Flugmeister.",
+        "**Pläne, klarer:** Was du verfolgst, steht oben und groß, mit einem einzigen Knopf; der Rest wartet in kurzen Zeilen. Oben: Ideen mit einem Klick.",
+        "**Alles ist ein Plan:** die von Alfa und deine, bis zu 5 gleichzeitig; und „Anderen Guide wählen“ führt dich von überall zu Pläne."
       ]
     }
   },

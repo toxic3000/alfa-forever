@@ -84,9 +84,8 @@ PASO("«Elegir otra guía», en Misiones", function()
   if not REVISA(boton, "no hay «Elegir otra guía» en Misiones") then return end
   FIRE(boton, "OnClick", "LeftButton")
   RUN_TIMERS(2)
-  local Bi = NS_OF("Alfa_Rutas").Biblioteca
-  REVISA(Bi and Bi.Visible(), "«Elegir otra guía» no abrió las guías")
-  if Bi and Bi.Cerrar then Bi.Cerrar() end
+  -- (1.6.0, una sola puerta: «Elegir otra guía» lleva a Planes, y el catálogo se abre desde ahí)
+  REVISA(O.Abierta() and O.page and O.page.key == "planes", "«Elegir otra guía» no llevó a Planes: " .. tostring(O.page and O.page.key))
 end)
 
 PASO("las claves de antes siguen llevando a su página", function()

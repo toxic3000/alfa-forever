@@ -3113,12 +3113,12 @@
   },
   "novedades": {
     "mapa": {
-      "titulo": "1.5.10: the way through",
+      "titulo": "1.6.0: the way, made clearer",
       "items": [
-        "**The arrow can go down:** if your target is right below you (under a bridge or a ledge), it takes you to where you can jump and says \"jump into the water\" or \"drop down here\".",
-        "**If you can't jump there,** it finds another spot. It only suggests short, harmless drops or jumps into deep water.",
-        "**Everything on its floor:** it doesn't mix up the bridge with the water below, and in towers and cities it goes to your target's floor.",
-        "**On a trip it says which one:** the name of the dock, the tower or the flight master."
+        "**The arrow can go down:** if your target is right below you (under a bridge or a ledge), it takes you to where you can jump and says \"jump into the water\" or \"drop down here\". Only harmless drops.",
+        "**Everything on its floor, and it says which one:** it doesn't mix up the bridge with the water below, and on a trip it names the dock, the tower or the flight master.",
+        "**Plans, made clearer:** what you follow goes on top, large, with a single button; the rest waits in short rows. On top, one-click ideas.",
+        "**Everything is a plan:** Alfa's and yours, up to 5 at once; and \"Pick another guide\", from anywhere, takes you to Plans."
       ]
     }
   },

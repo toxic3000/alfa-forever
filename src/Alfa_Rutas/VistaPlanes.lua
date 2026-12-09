@@ -1031,11 +1031,16 @@ local function conTercera(c)
 		if x then
 			self.Tercera:SetTexto(x.texto)
 			self.Tercera:ClearAllPoints()
-			self.Tercera:SetPoint("LEFT", self.Secundaria, "RIGHT", ESP.s, 0)
+			-- (1.5.11: sin la del medio, al lado de la grande)
+			local antes = (self.Secundaria and self.Secundaria:IsShown()) and self.Secundaria or self.Accion
+			self.Tercera:SetPoint("LEFT", antes, "RIGHT", ESP.s, 0)
 		end
 		return h
 	end
 end
+
+-- 1.5.11: la página Planes pone tu plan en «Ahora sigues» con esta misma tarjeta.
+VP.TarjetaPlan, VP.ConTercera = tarjetaPlan, conTercera
 
 local function tarjetaPlantilla(p)
 	local clave = p.clave

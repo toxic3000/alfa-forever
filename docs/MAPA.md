@@ -40,7 +40,7 @@ lo de «Si pasa esto, mira aquí» vive en `tools/mapa.py`). `tools/prueba.py` r
 
 ## Los módulos
 
-### `src/Alfa_Bienvenida/` — 30 archivos. 17.217 líneas
+### `src/Alfa_Bienvenida/` — 30 archivos. 17.229 líneas
 Pruebas que lo usan (55): `prueba_156_ruido.lua`, `prueba_157_bolsas.lua`, `prueba_157_integracion.lua`, `prueba_157_jauria.lua`, `prueba_157_plano.lua`, `prueba_159_calma_lobo.lua`, `prueba_159_calma_mensajes.lua`, `prueba_159_menu_ajustes.lua` y más
 
 - `Acomodar.lua` — acomodar la pantalla (1.3.1; 1.4.0: todo se mueve)
@@ -691,8 +691,8 @@ Pruebas que lo usan (28): `prueba_153_desuello.lua`, `prueba_154_caza.lua`, `pru
 
 - `BaseAlfa.lua` — los puntos de la base de nodos propia (1.4.7; 1.5.0 a pedido)
 
-### `src/Alfa_Rutas/` — 91 archivos. 43.881 líneas
-Pruebas que lo usan (98): `prueba_159b_planes_horda.lua`, `prueba_159b_planes_pagina.lua`, `prueba_159b_seguimiento.lua`, `prueba_159b_seguimiento_jugadores.lua`, `prueba_botones.lua`, `prueba_humedales.lua`, `prueba_letras.lua`, `prueba_rutas.lua` y más
+### `src/Alfa_Rutas/` — 91 archivos. 44.097 líneas
+Pruebas que lo usan (99): `prueba_159b_planes_pagina.lua`, `prueba_159b_seguimiento.lua`, `prueba_159b_seguimiento_jugadores.lua`, `prueba_160_planes.lua`, `prueba_botones.lua`, `prueba_humedales.lua`, `prueba_letras.lua`, `prueba_rutas.lua` y más
 
 - `AlDia.lua` — una guía de nivel sigue al jugador 1.5.6 (G2) «Ponerte al día»; 1.5.9b: ya no se pregunta, va sola
 - `AlSubir.lua` — las misiones que se abren al subir de nivel (1.4.2)

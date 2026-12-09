@@ -88,7 +88,7 @@ end
 -- La lista
 ---------------------------------------------------------------------------
 function EC.Maximo()
-	return tonumber(G().MAX_PESTANAS) or 12
+	return tonumber(G().MAX_PESTANAS) or 5
 end
 
 local function pestanas()
@@ -242,7 +242,7 @@ function EC.Quitar(it)
 		local at = indiceDe(it.id)
 		if not cerrarGuia(it.id) then return false end
 		deshacer = { guias = { { id = it.id, at = at } }, activa = activa ~= it.id and activa or it.id }
-		avisoDeshacer(L["Guía quitada"], it.nombre)
+		avisoDeshacer(L["Plan quitado"], it.nombre)
 	end
 	if refrescar then refrescar() end
 	M.Avisar("SEGUIR", "encurso")
@@ -266,7 +266,7 @@ function EC.QuitarOtras(sinPreguntar)
 		end
 		if #hechas > 0 then
 			deshacer = { guias = hechas, activa = activa }
-			avisoDeshacer(L["Guías quitadas"], N.Plural(#hechas, L["Quitaste %d guía; sigues con la de ahora."], L["Quitaste %d guías; sigues con la de ahora."]))
+			avisoDeshacer(L["Planes quitados"], N.Plural(#hechas, L["Quitaste %d plan; sigues con el de ahora."], L["Quitaste %d planes; sigues con el de ahora."]))
 		end
 		if refrescar then refrescar() end
 		M.Avisar("SEGUIR", "encurso")
@@ -279,8 +279,8 @@ function EC.QuitarOtras(sinPreguntar)
 		nombres[#nombres + 1] = "- " .. it.nombre
 	end
 	K.Dialogo({
-		titulo = N.Plural(#otras, L["¿Quitar %d guía?"], L["¿Quitar %d guías?"]),
-		texto = concat(nombres, "\n") .. "\n\n" .. L["Sigues con la de ahora, con las que fijaste y con tu plan, si tienes. Puedes deshacerlo enseguida."],
+		titulo = N.Plural(#otras, L["¿Quitar %d plan?"], L["¿Quitar %d planes?"]),
+		texto = concat(nombres, "\n") .. "\n\n" .. L["Sigues con el de ahora y con los que fijaste. Puedes deshacerlo enseguida."],
 		aceptar = L["Quitar"], peligro = true, alAceptar = hacer, pedido = true,
 	})
 	return #otras
@@ -367,7 +367,7 @@ function EC.HacerLugar(nuevoId)
 	if not cerrarGuia(it.id) then return false end
 	deshacer = { lugar = { id = it.id, at = at }, nueva = nuevoId, activa = activa }
 	avisoDeshacer(format(L["Quité «%s» para hacer lugar"], it.nombre),
-		format(L["Ya seguías %d guías: quité la que tocaste hace más tiempo. Las que fijas en Planes nunca se quitan solas."], maxi), true)
+		format(L["Ya seguías %d planes: guardé el que tocaste hace más tiempo (su avance se queda). Los que fijas en Planes nunca se quitan solos."], maxi), true)
 	if refrescar then refrescar() end
 	return true
 end
@@ -483,7 +483,7 @@ function EC.Elegir(nuevoId)
 		elegir.alAcomodar = function() if elegir:IsShown() and pendiente then pcall(llenarElegir, pendiente) end end
 	end
 	local nombre = G().Titulo(nuevoId) or nuevoId
-	elegir:SetTitulo(format(L["Ya sigues %d guías"], EC.Maximo()), format(L["¿Cuál quitas para seguir «%s»?"], nombre), "ic-lista")
+	elegir:SetTitulo(format(L["Ya sigues %d planes"], EC.Maximo()), format(L["¿Cuál quitas para seguir «%s»?"], nombre), "ic-lista")
 	elegir:Abrir()
 	local ok, err = pcall(llenarElegir, nuevoId)
 	if not ok and geterrorhandler then geterrorhandler()(err) end
@@ -498,13 +498,13 @@ function EC.AccionLleno()
 end
 
 function EC.TextoLleno()
-	return format(L["Ya sigues %d guías y todas están fijadas. Suelta una en Planes y vuelve a intentar."], EC.Maximo())
+	return format(L["Ya sigues %d planes y todos están fijados. Suelta uno en Planes y vuelve a intentar."], EC.Maximo())
 end
 
 function EC.AvisoLleno(texto)
 	-- La que no cupo se elige ahí mismo: ¿cuál quitas?
 	if pendiente and EC.Elegir(pendiente) then return true end
-	return M.Aviso(format(L["Ya sigues %d guías"], EC.Maximo()), texto or EC.TextoLleno(),
+	return M.Aviso(format(L["Ya sigues %d planes"], EC.Maximo()), texto or EC.TextoLleno(),
 		{ icono = "ic-aviso", tono = "aviso", pedido = true, importante = true, lya = false,
 			acciones = { EC.AccionLleno() } })
 end
@@ -558,6 +558,40 @@ end)
 -- El motor pregunta aquí al abrir una guía con todas las pestañas ocupadas
 -- (AlfaGuia.AbrirPestana llama G.HacerLugar(id) si existe y vuelve a intentar).
 G().HacerLugar = function(id) return EC.HacerLugar(id) end
+
+-- 1.6.0 (la junta: menos cosas a la vez): el tope bajó de 12 a 5. Quien traía
+-- más guarda las de sobra: se cierran como con la X (su avance se queda y
+-- vuelven desde «Elegir otra guía»), primero las que tocaste hace más tiempo;
+-- nunca la que sigues ni las fijadas. Una vez por entrada, fuera de la pelea.
+-- -> cuántas guardó
+function EC.Recortar()
+	local n, maxi = EC.Cuantas()
+	if n <= maxi then return 0 end
+	local hechas = {}
+	while n > maxi do
+		local it = EC.Candidata()
+		if not (it and cerrarGuia(it.id)) then break end
+		hechas[#hechas + 1] = it.nombre
+		n = EC.Cuantas()
+	end
+	if #hechas > 0 then
+		M.Aviso(L["Ahora sigues hasta 5 planes"],
+			N.Plural(#hechas, L["Guardé %d que no tocabas; su avance se queda y lo vuelves a abrir cuando quieras."],
+				L["Guardé %d que no tocabas; su avance se queda y los vuelves a abrir cuando quieras."]),
+			{ icono = "ic-lista", lya = false, acciones = { { texto = L["Ver Planes"], alClic = function() EC.Abrir() end } } })
+		if refrescar then refrescar() end
+		M.Avisar("SEGUIR", "encurso")
+	end
+	return #hechas
+end
+if N.Evento then
+	N.Evento("PLAYER_LOGIN", function()
+		local function hacer() pcall(EC.Recortar) end
+		if N.Despues then N.Despues(3, function()
+			if N.FueraDeCombate then N.FueraDeCombate("rutas.recortar", hacer) else hacer() end
+		end) else hacer() end
+	end)
+end
 
 -- AlfaRuta (Contrato.lua lo completa).
 local R = AlfaRuta or {}

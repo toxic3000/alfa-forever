@@ -557,6 +557,11 @@ end
 function B.Visible() return v ~= nil and v:IsShown() end
 function B.Buscador() return ui.buscar end -- (1.4.3: para el banco)
 
-N.Reemplazar("SHOW_PICKER", function(p) B.Abrir(p) end, B.Visible)
+-- 1.6.0 (la junta: una sola puerta): «Elegir otra guía», venga de donde venga, abre Planes; el catálogo
+-- se abre desde ahí (B.Abrir) o con su tecla (TOGGLE_PICKER llega con alternar).
+N.Reemplazar("SHOW_PICKER", function(p)
+	local EC = M.EnCurso
+	if (type(p) == "table" and p.alternar) or not (EC and EC.Abrir) then B.Abrir(p) else EC.Abrir() end
+end, B.Visible)
 N.Escuchar("ALFA_GUIA_PESTANAS", function() if B.Visible() then B.Pintar() end end)
 N.Escuchar("ALFA_GUIAS", function() textoMisiones = {} if B.Visible() then B.Pintar() end end)

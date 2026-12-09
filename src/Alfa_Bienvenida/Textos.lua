@@ -1624,3 +1624,12 @@ M.EN["Cuadrado y con los botones de tus addons juntos en uno. Apagado: el minima
 M.EN["Inicio"] = "Home"
 M.EN["Oficios y oro"] = "Trades and gold"
 M.EN["Mi personaje"] = "My character"
+
+-- 1.6.0: la nota de la versión (junta la 1.5.10 y la 1.5.11, que no salieron)
+M.EN["El camino, más claro"] = "The way, made clearer"
+M.EN["Todo es un plan: los de Alfa y los tuyos, hasta 5 a la vez; y «Elegir otra guía», desde donde sea, te lleva a Planes."] = "Everything is a plan: Alfa's and yours, up to 5 at once; and \"Pick another guide\", from anywhere, takes you to Plans."
+-- 1.5.11: la nota de la versión
+M.EN["Planes, más claro"] = "Plans, made clearer"
+M.EN["Planes, más claro: lo que sigues va arriba y en grande, con un solo botón principal; lo demás espera en filas cortas con «Seguir» y «…»."] = "Plans, made clearer: what you follow goes on top and large, with a single main button; the rest waits in short rows with «Follow» and «…»."
+M.EN["Ideas de un clic debajo del buscador: preparar la mazmorra, tu primera montura, subir tus profesiones o un plan en blanco."] = "One-click ideas under the search box: get ready for the dungeon, your first mount, level your professions or a blank plan."
+M.EN["Abandonar una misión y restablecer tu guía se mudaron a Mis misiones, en «Más para tus misiones»."] = "Abandon a quest and reset your guide moved to My quests, under «More for your quests»."

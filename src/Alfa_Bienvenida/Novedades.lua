@@ -35,11 +35,14 @@ M.NOVEDADES = {
 -- prueba_156_ruido.lua) fallan si la versión de tools/alfa.json no trae la suya.
 ---------------------------------------------------------------------------
 M.NOTAS = {
-	{ version = "1.5.10", titulo = "Por donde sí se pasa", puntos = {
+	{ version = "1.6.0", titulo = "El camino, más claro", puntos = {
 		{ "ic-flecha", "La flecha ya sabe bajar: si lo tuyo está justo debajo, te lleva a donde se puede saltar y te lo dice, en vez de mandarte a dar toda la vuelta." },
-		{ "ic-ruta", "Si ahí no puedes o no quieres saltar, busca otro camino. Y solo propone caídas cortas o al agua honda." },
 		{ "ic-cerca", "Cada cosa en su piso: no confunde el puente con el agua de abajo, y en torres y ciudades va al piso donde está lo que buscas." },
 		{ "ic-mapa", "En un viaje te dice a cuál ir: el nombre del muelle, la torre o el maestro de vuelo." },
+		{ "ic-lista", "Planes, más claro: lo que sigues va arriba y en grande, con un solo botón principal; lo demás espera en filas cortas con «Seguir» y «…».", "planes" },
+		{ "ic-guia", "Todo es un plan: los de Alfa y los tuyos, hasta 5 a la vez; y «Elegir otra guía», desde donde sea, te lleva a Planes.", "planes" },
+		{ "ic-mas", "Ideas de un clic debajo del buscador: preparar la mazmorra, tu primera montura, subir tus profesiones o un plan en blanco.", "planes" },
+		{ "ic-misiones", "Abandonar una misión y restablecer tu guía se mudaron a Mis misiones, en «Más para tus misiones».", "rutas" },
 	} },
 	{ version = "1.5.9", titulo = "Menos es más", puntos = {
 		{ "ic-hoy", "Alfa, más sencillo: siete nombres en el menú, y en Inicio marcas lo que quieres hacer (entregar lo listo, misiones cerca, hacer oro o mandados) y sale una sola ruta.", "inicio" },

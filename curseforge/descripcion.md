@@ -14,12 +14,12 @@
 
 ---
 
-## 🆕 New in 1.5.10 — the way through / Lo nuevo: por donde sí se pasa
+## 🆕 New in 1.6.0 — the way, made clearer / Lo nuevo: el camino, más claro
 
-- **🧭 The arrow can go down / La flecha ya sabe bajar** — if your target is right below you (under a bridge, a walkway or a ledge), it takes you to where you can jump and says "jump into the water" or "drop down here" instead of sending you all the way around. · Si lo tuyo está justo debajo, te lleva a donde se puede saltar y te dice «salta al agua» o «déjate caer aquí», en vez de mandarte a dar toda la vuelta.
-- **🐾 Only safe jumps / Solo saltos seguros** — short, harmless drops or jumps into deep water; if you can't jump there, it finds another spot. · Caídas cortas que no lastiman o al agua honda; si ahí no puedes saltar, busca otro lugar.
-- **🏰 Everything on its floor / Cada cosa en su piso** — it doesn't mix up the bridge with the water below, and in towers and cities it goes to your target's floor. · No confunde el puente con el agua de abajo, y en torres y ciudades va al piso correcto.
-- **⛵ It says which one / Te dice a cuál ir** — on a trip, the name of the dock, the tower or the flight master. · En un viaje, el nombre del muelle, la torre o el maestro de vuelo.
+- **🧭 The arrow can go down / La flecha ya sabe bajar** — if your target is right below you (under a bridge, a walkway or a ledge), it takes you to where you can jump and says "jump into the water" or "drop down here" instead of sending you all the way around; only harmless drops or deep water. · Si lo tuyo está justo debajo, te lleva a donde se puede saltar y te dice «salta al agua» o «déjate caer aquí», en vez de mandarte a dar toda la vuelta; solo caídas que no lastiman o al agua honda.
+- **⛵ Every floor, every dock / Cada piso, cada muelle** — it doesn't mix up the bridge with the water below, and on a trip it names the dock, the tower or the flight master. · No confunde el puente con el agua de abajo, y en un viaje nombra el muelle, la torre o el maestro de vuelo.
+- **📋 Plans, made clearer / Planes, más claro** — what you follow goes on top, large, with a single button; the rest waits in short rows; and one-click ideas on top. · Lo que sigues va arriba y en grande, con un solo botón; lo demás espera en filas cortas; y arriba, ideas de un clic.
+- **🐾 Everything is a plan / Todo es un plan** — Alfa's and yours, up to 5 at once, and every "Pick another guide" takes you to Plans. · Los de Alfa y los tuyos, hasta 5 a la vez, y todo «Elegir otra guía» te lleva a Planes.
 
 ---
 

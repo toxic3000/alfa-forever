@@ -126,6 +126,18 @@ local function mazmorra(dentroDe)
 			or (type(t.abrir) == "function" and function() K.Llamar(t.abrir) end) or nil }
 end
 
+-- «Abandonar una misión…»: tus misiones en un menú; la elegida, con confirmación (EnCurso.lua).
+function M.MenuAbandonar(dueno)
+	local Cp = N.Cliente
+	local op = {}
+	for _, q in ipairs(Cp and Cp.MisionesDelDiario and Cp.MisionesDelDiario() or {}) do
+		op[#op + 1] = { valor = q, texto = M.TituloMision(q), icono = "ic-misiones" }
+	end
+	if #op == 0 or not dueno then return false end
+	K.Menu(dueno, op, nil, function(q) M.EnCurso.AbandonarMision(q) end, 280)
+	return true
+end
+
 -- 2. Las otras opciones.
 local function opciones()
 	local Cp = N.Cliente
@@ -168,6 +180,17 @@ local function opciones()
 		out[#out + 1] = { icono = "ic-misiones", tono = "aviso", titulo = L["Misiones grises"],
 			texto = L["Tienes misiones grises: mira cuáles ya no valen la pena y suéltalas para hacer espacio."],
 			alClic = function() M.Grises.Abrir() end }
+	end
+	-- 1.5.11: abandonar una misión y restablecer tu guía (estaban en Planes: no son planes).
+	if enLog > 0 and M.EnCurso then
+		out[#out + 1] = { icono = "ic-cerrar", titulo = L["Abandonar una misión…"],
+			texto = L["Elige cuál: te pregunto antes, y se puede volver a pedir."],
+			alClic = function(c) M.MenuAbandonar(c) end }
+	end
+	if guiaActual() and M.Restablecer then
+		out[#out + 1] = { icono = "ic-ruta", titulo = L["Restablecer la guía que sigues…"],
+			texto = L["Te ubica en el paso que te toca, con Deshacer."],
+			alClic = function() M.Restablecer.Restablecer() end }
 	end
 	-- 1.4.0 (32): tus guías terminadas, con fecha y tiempo.
 	local hechas = M.Historial and #M.Historial.Lista() or 0

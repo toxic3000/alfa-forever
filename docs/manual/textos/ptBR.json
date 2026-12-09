@@ -3132,12 +3132,12 @@
   },
   "novedades": {
     "mapa": {
-      "titulo": "A 1.5.10: por onde dá para passar",
+      "titulo": "A 1.6.0: o caminho, mais claro",
       "items": [
-        "**A seta já sabe descer:** se o que você busca está logo abaixo (de uma ponte ou de um barranco), ela leva até onde dá para pular e diz «Pule na água» ou «Deixe-se cair aqui».",
-        "**Se ali você não pode pular,** ela busca outro lugar. Só propõe quedas curtas que não machucam ou em água funda.",
-        "**Cada coisa no seu andar:** não confunde a ponte com a água embaixo e, em torres e cidades, vai ao andar certo.",
-        "**Numa viagem, diz a qual ir:** o nome do cais, da torre ou do mestre de voo."
+        "**A seta já sabe descer:** se o que você busca está logo abaixo (de uma ponte ou de um barranco), ela leva até onde dá para pular e diz «Pule na água» ou «Deixe-se cair aqui». Só quedas que não machucam.",
+        "**Cada coisa no seu andar, e diz a qual ir:** não confunde a ponte com a água embaixo e, numa viagem, diz o cais, a torre ou o mestre de voo.",
+        "**Planos, mais claro:** o que você segue fica no alto, grande, com um só botão; o resto espera em linhas curtas. No alto, ideias de um clique.",
+        "**Tudo é um plano:** os do Alfa e os seus, até 5 ao mesmo tempo; e «Escolher outro guia», de onde for, leva você a Planos."
       ]
     }
   },

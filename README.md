@@ -16,12 +16,12 @@ Hecho por **toxic3000** y La Jauría — [Discord](https://discord.gg/hUNjA6BJwh
 
 <p align="center"><em>Cada entrada empieza con el lobo y la luna.</em></p>
 
-## Lo nuevo de la 1.5.10: por donde sí se pasa
+## Lo nuevo de la 1.6.0: el camino, más claro
 
-- **La flecha ya sabe bajar:** si lo tuyo está justo debajo (de un puente, una pasarela o un cerrito), te lleva a donde se puede saltar y te dice «salta al agua» o «déjate caer aquí», en vez de mandarte a dar toda la vuelta.
-- **Si ahí no puedes saltar,** busca otro lugar. Solo propone caídas cortas que no lastiman o al agua honda.
-- **Cada cosa en su piso:** no confunde el puente con el agua de abajo, y en torres y ciudades va al piso donde está lo que buscas.
-- **En un viaje te dice a cuál ir:** el nombre del muelle, la torre o el maestro de vuelo. [Todas las notas](CHANGELOG.md).
+- **La flecha ya sabe bajar:** si lo tuyo está justo debajo (de un puente, una pasarela o un cerrito), te lleva a donde se puede saltar y te dice «salta al agua» o «déjate caer aquí», en vez de mandarte a dar toda la vuelta. Solo caídas cortas que no lastiman o al agua honda.
+- **Cada cosa en su piso, y te dice a cuál ir:** no confunde el puente con el agua de abajo, y en un viaje nombra el muelle, la torre o el maestro de vuelo.
+- **Planes, más claro:** lo que sigues va arriba y en grande, con un solo botón principal; lo demás espera en filas cortas con «Seguir» y «…». Arriba, ideas de un clic: la mazmorra, tu primera montura, tus profesiones o un plan en blanco.
+- **Todo es un plan:** los de Alfa y los tuyos, hasta 5 a la vez; «Elegir otra guía», desde donde sea, te lleva a Planes; y abandonar una misión o restablecer la guía están en Mis misiones. [Todas las notas](CHANGELOG.md).
 
 ## Lo nuevo de la 1.5.9: menos es más
 
