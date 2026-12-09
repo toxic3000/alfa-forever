@@ -16,7 +16,7 @@ La flecha ya sabe por dónde sí se pasa, y Planes se volvió más claro: menos 
 - **Dice a cuál ir:** la tarjeta del viaje trae el nombre del muelle, la torre o el maestro de vuelo, no solo las yardas.
 
 *Planes*
-- **Ahora sigues:** tu guía y tu plan van arriba, en grande, con el paso de ahora, cuánto llevas y un solo botón principal («Ver en el mapa» o el que te lleva a tu meta). La guía trae también «Saltar este paso» y «Ya no la quiero».
+- **Ahora sigues:** tu guía y tu plan van arriba, en grande, con el paso de ahora, cuánto llevas y un solo botón principal («Ver en el mapa» o el que te lleva a tu meta). La guía trae también «Saltar este paso» y «Ya no lo quiero».
 - **En espera:** las otras guías abiertas y tus otros planes, una fila cada uno con su avance, «Seguir» y «…» (ver en el mapa, fijar, editar o quitar). Tus planes dicen «Tuyo».
 - **Ideas de un clic:** debajo de «¿Qué quieres conseguir?»: preparar la mazmorra, tu primera montura, subir tus profesiones o un plan en blanco. Un clic y ya lo sigues.
 - **Una sola palabra y una sola puerta:** todo es un plan, los de Alfa (con su insignia «De Alfa») y los tuyos («Tuyo»). Sigues hasta 5 a la vez; si traías más, Alfa guarda los que no tocabas, con su avance. Y «Elegir otra guía», desde Inicio, Misiones o el rastreador, te lleva a Planes.
