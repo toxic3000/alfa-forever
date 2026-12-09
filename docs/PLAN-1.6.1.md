@@ -85,6 +85,9 @@ Fuente: `WTF/.../SavedVariables/Alfa_Nucleo.lua` (`medidas`) y `Alfa.lua` (`alfa
    grandes: Ventormenta (-8500,500 y -8750,750: 37 destinos, canales y murallas), (-14500,500) y Durotar (1000,-4750).
    **KPI nuevo:** rodeos a la misma altura — base 448 → meta: revisar los 5 focos mayores en el juego antes de tocar
    nada (Mapa ≠ Territorio: un rodeo en el mapa a pie puede ser una muralla de verdad).
+   **1.6.2 (09/12):** revisado con la recta celda por celda (`docs/notas-1.6.2/rodeos.md`): los 448 son paredes,
+   cercas, escalones y puntos de salida raros (canales). Se cambia el KPI por «llegadas a otro piso», que sí era del
+   buscador (vetas y hierbas en minas: 21 arreglados, 0 empeorados).
 3. **Sin resolver:** MacKreel (2696) y 2878.
 4. **Viajes de la Horda:** no se han medido (`tools/banco/analisis159b_nav_planes.lua` con `NAV_BANDO=Horda`; falta
    armar la lista de viajes `NAV_LISTA`).

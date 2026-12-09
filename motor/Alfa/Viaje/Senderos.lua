@@ -962,10 +962,13 @@ Se.PISO = PISO
 -- 1.5.8: nunca un nodo de una zona escondida si hay otro (se sigue con los anillos).
 local PISO_LLEGADA = 15 -- yardas: con la altura de un destino (la de su PNJ, que puede estar sobre una tarima), su piso
 Se.PISO_LLEGADA = PISO_LLEGADA
+local TERRENO_ESPERA = 1 -- anillos (~8 yd): lo que el terreno de altura desconocida espera a un piso con techo (con 2, la llegada se alejaba en 79 destinos)
+Se.TERRENO_ESPERA = TERRENO_ESPERA
 local function cercanos(mapa, x, y, radio, z, adentro)
 	local R0, C0 = celda(x, y)
 	local out, capas = {}, {}
 	local escondidos, otroPiso, otroD, terreno
+	local tarde -- (1.6.2: los pisos con techo pasado el terreno)
 	-- 1.5.8: con la altura del destino (z, la da el equipo destinos solo para lo que NO está sobre el terreno:
 	-- calles sobre el suelo escondido, Forjaz y Entrañas bajo tierra), primero un piso de altura conocida a
 	-- PISO_LLEGADA yd o menos, anillo por anillo hasta `radio`; si no hay, el terreno (altura desconocida) más
@@ -986,6 +989,21 @@ local function cercanos(mapa, x, y, radio, z, adentro)
 							escondidos[#escondidos + 1] = nodo
 						elseif not z then
 							out[#out + 1] = nodo
+						elseif terreno and d > terreno.d then
+							-- 1.6.2: pasado el terreno, un piso a PISO yd del destino con techo: otro piso de su
+							-- celda a más de PISO_LLEGADA yd encima (el cerro sobre la mina, la montaña sobre Forjaz)
+							if nz and abs(nz - z) <= PISO then
+								for k2 = 1, n do
+									-- (el techo, del terreno: no un puente, un techo de casa ni un árbol)
+									local z2, objeto2
+									if k2 ~= k then z2, objeto2 = alturaDe(mapa, R, C, capas[k2]) end
+									if z2 and not objeto2 and z2 > nz + PISO_LLEGADA then
+										tarde = tarde or {}
+										tarde[#tarde + 1] = nodo
+										break
+									end
+								end
+							end
 						elseif nz and abs(nz - z) <= PISO_LLEGADA then
 							out[#out + 1] = nodo
 						elseif nz then
@@ -999,9 +1017,14 @@ local function cercanos(mapa, x, y, radio, z, adentro)
 			end
 		end
 		-- (sin altura del destino, el primer anillo con algo; con ella, el primero con un piso a su altura, o
-		-- el primero con terreno: la meseta de Kalimdor es terreno, y un piso conocido más lejos no gana)
-		if #out > 0 or (terreno and d >= terreno.d) then break end
+		-- el terreno: la meseta de Kalimdor es terreno, y un piso conocido lejos no gana)
+		-- 1.6.2: el terreno es de altura desconocida (celda de un solo piso). Se miran TERRENO_ESPERA anillos más:
+		-- si ahí hay un piso a la altura del destino con otro piso encima (una mina o una cueva bajo un cerro, el
+		-- cuarto de Forjaz bajo la montaña), el terreno es el cerro y gana ese piso. Si no, el terreno, como antes
+		-- (la meseta de Kalimdor: sus pisos conocidos tienen el otro piso abajo, al pie del risco).
+		if #out > 0 or (terreno and d >= terreno.d + TERRENO_ESPERA) then break end
 	end
+	if #out == 0 and terreno and tarde then out = tarde end
 	if #out == 0 and terreno then for i = 1, #terreno do out[i] = terreno[i] end end
 	if #out == 0 and otroPiso then out[1] = otroPiso end
 	if #out == 0 and escondidos then out = escondidos end
