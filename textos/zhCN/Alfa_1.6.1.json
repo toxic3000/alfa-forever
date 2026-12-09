@@ -1,0 +1,6 @@
+{
+ "Más ligera y con memoria": "更轻快，也更有记性",
+ "Abrir Inicio por primera vez ya no da un jalón: armar la lista de instructores tarda una tercera parte.": "第一次打开主页不再卡顿：生成训练师列表只需原来三分之一的时间。",
+ "Alfa anota qué la hizo ir lenta: escribe /alfa rendimiento y te dice cuándo se trabó, por qué y cuánta memoria usó en tu sesión.": "Alfa 会记下是什么让它变慢：输入 /alfa rendimiento，它会告诉你何时卡顿、原因，以及本次会话用了多少内存。",
+ "Planes cuenta qué botones usas, solo en tu PC, para quitar lo que sobra en la próxima versión; también lo dice /alfa rendimiento.": "计划会统计你用了哪些按钮（只在你的电脑上），以便在下个版本去掉多余的；/alfa rendimiento 也会显示。"
+}

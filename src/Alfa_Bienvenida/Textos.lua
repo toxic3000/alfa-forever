@@ -1625,6 +1625,12 @@ M.EN["Inicio"] = "Home"
 M.EN["Oficios y oro"] = "Trades and gold"
 M.EN["Mi personaje"] = "My character"
 
+-- 1.6.1: la nota de la versión
+M.EN["Más ligera y con memoria"] = "Lighter, and it remembers"
+M.EN["Abrir Inicio por primera vez ya no da un jalón: armar la lista de instructores tarda una tercera parte."] = "Opening Home for the first time no longer stutters: building the trainer list takes a third of the time."
+M.EN["Alfa anota qué la hizo ir lenta: escribe /alfa rendimiento y te dice cuándo se trabó, por qué y cuánta memoria usó en tu sesión."] = "Alfa writes down what slowed it down: type /alfa rendimiento and it tells you when it stuttered, why, and how much memory it used in your session."
+M.EN["Planes cuenta qué botones usas, solo en tu PC, para quitar lo que sobra en la próxima versión; también lo dice /alfa rendimiento."] = "Plans counts which buttons you use, only on your PC, to remove what isn't needed in the next version; /alfa rendimiento shows it too."
+
 -- 1.6.0: la nota de la versión (junta la 1.5.10 y la 1.5.11, que no salieron)
 M.EN["El camino, más claro"] = "The way, made clearer"
 M.EN["Todo es un plan: los de Alfa y los tuyos, hasta 5 a la vez; y «Elegir otra guía», desde donde sea, te lleva a Planes."] = "Everything is a plan: Alfa's and yours, up to 5 at once; and \"Pick another guide\", from anywhere, takes you to Plans."

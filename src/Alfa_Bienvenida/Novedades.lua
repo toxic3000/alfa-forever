@@ -35,6 +35,11 @@ M.NOVEDADES = {
 -- prueba_156_ruido.lua) fallan si la versión de tools/alfa.json no trae la suya.
 ---------------------------------------------------------------------------
 M.NOTAS = {
+	{ version = "1.6.1", titulo = "Más ligera y con memoria", puntos = {
+		{ "ic-hoy", "Abrir Inicio por primera vez ya no da un jalón: armar la lista de instructores tarda una tercera parte." },
+		{ "ic-reloj", "Alfa anota qué la hizo ir lenta: escribe /alfa rendimiento y te dice cuándo se trabó, por qué y cuánta memoria usó en tu sesión." },
+		{ "ic-lista", "Planes cuenta qué botones usas, solo en tu PC, para quitar lo que sobra en la próxima versión; también lo dice /alfa rendimiento.", "planes" },
+	} },
 	{ version = "1.6.0", titulo = "El camino, más claro", puntos = {
 		{ "ic-flecha", "La flecha ya sabe bajar: si lo tuyo está justo debajo, te lleva a donde se puede saltar y te lo dice, en vez de mandarte a dar toda la vuelta." },
 		{ "ic-cerca", "Cada cosa en su piso: no confunde el puente con el agua de abajo, y en torres y ciudades va al piso donde está lo que buscas." },

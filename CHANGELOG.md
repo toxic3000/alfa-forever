@@ -1,5 +1,21 @@
 # Cambios de Alfa
 
+## 1.6.1 — Más ligera y con memoria (09/12/2026)
+
+Una versión chica para medir antes de cambiar: Alfa ahora anota qué la hace ir lenta, y se quitó el jalón más grande que ya conocíamos.
+
+**Español**
+
+- **Abrir Inicio ya no da un jalón:** la primera vez que lo abrías, Alfa armaba la lista de instructores de golpe (más de 100 ms en algunas PC). Ahora tarda una tercera parte y da los mismos instructores.
+- **Alfa anota qué la hizo ir lenta:** si el juego se traba un instante por Alfa, se guarda cuándo y por qué, y también cuánta memoria usó a lo largo de tu sesión. Escribe `/alfa rendimiento` para verlo. Así lo siguiente que se arregle será lo que de verdad pasa en tu juego.
+- **Planes cuenta qué botones usas:** solo en tu PC, sin mandar nada a ningún lado. Sirve para quitar lo que nadie usa en la próxima versión. También sale en `/alfa rendimiento`.
+
+**English**
+
+- **Opening Home no longer stutters:** the first time you opened it, Alfa built the trainer list all at once (over 100 ms on some PCs). Now it takes a third of the time and gives the same trainers.
+- **Alfa writes down what slowed it down:** if the game stutters for a moment because of Alfa, it saves when and why, and how much memory it used over your session. Type `/alfa rendimiento` to see it. That way the next fix will be what really happens in your game.
+- **Plans counts which buttons you use:** only on your PC, nothing is sent anywhere. It helps remove what nobody uses in the next version. It also shows in `/alfa rendimiento`.
+
 ## 1.6.0 — El camino, más claro (09/12/2026)
 
 La flecha ya sabe por dónde sí se pasa, y Planes se volvió más claro: menos cosas a la vez, una sola palabra y una sola puerta.

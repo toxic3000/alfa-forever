@@ -29,3 +29,10 @@ Sin ajustes, migraciones ni textos para el jugador nuevos (solo los de `/alfa re
 - Rama 2: rodeos ya clasificados (09/12): el 90 % son desniveles reales; quedan 448 a la misma altura en 175 focos
   (ver `PLAN-1.6.1.md`, rama 2.2). Falta verlos en el juego. MacKreel/2878 y viajes de la Horda (falta `NAV_LISTA`).
 - Rama 3: con el contador ya puesto, jugar unos días y quitar lo que diga «sin usar» en `/alfa rendimiento`.
+
+## Cierre (09/12)
+- Versión 1.6.1 en `tools/alfa.json`, CHANGELOG (es/en), nota «Más ligera y con memoria» (3 puntos, 10 idiomas).
+- build, revisar, humo y textos: sin errores. `prueba.py`: todo bien salvo dos topes de tiempo (evaluar una guía,
+  `prueba_149_viaje`). `prueba_149_viaje` pasa sola. El de la guía falla igual con la 1.6.0 en el mismo momento
+  (1.6.0: 0,57–0,63 ms; 1.6.1: 0,51–0,71; tope 0,55): es la carga de la PC, no el código.
+- Instalada en el juego con `tools/instalar.py --aplicar`. Falta que Toxic la pruebe.
