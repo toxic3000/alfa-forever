@@ -2,7 +2,8 @@
 --
 -- La primera de «Oficios y oro», como la aprobó Toxic («menos es más»; antes tus oficios estaban en la cuarta
 -- pantalla de Comercio):
---   1. «Hacer oro cerca de ti», con Llévame (AlfaRuta.Hacer.Oro; sin él o sin nada cerca, no sale);
+--   1. 1.7.0 (E6): tres tarjetas, cada una con su cifra y su botón (Puerta.lua): ¿Qué vendo?, ¿Qué compro?
+--      y ¿Dónde hago oro? (con Llévame y «Una vuelta de oro»). Antes: la barra «Hacer oro cerca de ti»;
 --   2. «¿Qué oficio elijo?» si te falta alguno (Elegir.lua);
 --   3. tus oficios, un renglón cada uno: tu habilidad, lo que sigue y «Subir» (su guía);
 --   4. «Otros oficios»: los que no has aprendido, plegados (un clic en su título).
@@ -42,14 +43,6 @@ end
 ---------------------------------------------------------------------------
 -- Los datos de cada renglón
 ---------------------------------------------------------------------------
-
-function Po.Oro()
-	local H = ruta().Hacer
-	local o = type(H) == "table" and llamar(H.Oro) or nil
-	if type(o) ~= "table" then return nil end
-	return { icono = "ic-oro", tono = "oro", elegida = true, alto = 60, titulo = format(L["Hacer oro cerca de ti: %s"], o.titulo or ""), texto = o.texto,
-		accion = type(o.ir) == "function" and { texto = L["Llévame"], icono = "ic-seguir", alClic = function() K.Llamar(o.ir) end } or nil }
-end
 
 -- Lo que dice un oficio tuyo: el peligro primero, luego el rango que ya puedes aprender y lo de su guía.
 local function textoDe(o)
@@ -135,9 +128,9 @@ local function barras(padre)
 end
 
 local function llenar()
-	local oro = Po.Oro()
-	if oro then ui.oro:Set(oro) end
-	K.Mostrar(ui.oro, oro ~= nil)
+	local tarjetas = M.Puerta and M.Puerta.Tarjetas() or {}
+	ui.puerta:Llenar(tarjetas)
+	K.Mostrar(ui.puerta, #tarjetas > 0)
 	local el = M.Elegir and M.Elegir.Tarjeta() or nil
 	if el then
 		el.descartar = { clave = M.Elegir.OCULTO, alDescartar = rehacer }
@@ -163,8 +156,8 @@ local function construir(view)
 	local x = t.Extra
 	ui = {}
 	Po.ui = ui
-	ui.oro = t:AgregarBloque(K.Barra(x))
-	ui.elegir = t:AgregarBloque(K.Tarjeta(x, { variante = "accion" }), { espacio = ESP.m })
+	ui.puerta = t:AgregarBloque(K.Rejilla(x, { min = 210, gap = ESP.s, variante = "accion" })) -- 1.7.0 (E6)
+	ui.elegir = t:AgregarBloque(K.Tarjeta(x, { variante = "accion" }), { espacio = ESP.l })
 	ui.secMios = t:AgregarBloque(K.Seccion(x, L["Tus oficios"]), { espacio = ESP.m })
 	ui.mios = t:AgregarBloque(barras(x), { espacio = ESP.s })
 	ui.vacio = t:AgregarBloque(K.Vacio(x, { lobo = "atento", titulo = L["Todavía no tienes oficios"],
@@ -187,6 +180,8 @@ end
 N.Evento("SKILL_LINES_CHANGED", luego)
 N.Evento("PLAYER_LEVEL_UP", luego)
 N.Escuchar("ALFA_HACER", luego)
+N.Escuchar("ALFA_COMERCIO", luego) -- 1.7.0 (E6): precios, ofertas y bolsas de la portada
+N.Evento("BAG_UPDATE_DELAYED", luego)
 N.Escuchar("ALFA_GUIA_PASO", luego)
 
 N.Modulo({
@@ -205,6 +200,11 @@ N.AlConectar(function()
 			local o = type(H) == "table" and llamar(H.Oro) or nil
 			if type(o) == "table" and type(o.ir) == "function" then return K.Llamar(o.ir) end
 			N.Abrir("oficios")
+		end })
+	V.Accion({ clave = "oficios.vuelta", texto = L["Una vuelta de oro"], icono = "ic-oro", boton = L["Ir"], -- 1.7.0 (E11)
+		palabras = "vuelta rato oro dinero 30 60 minutos ruta farmear farm gold run money", hacer = function()
+			local H = ruta().Hacer
+			if type(H) == "table" and H.Rato then H.Rato(30) else N.Abrir("oficios") end
 		end })
 	for _, o in ipairs(lista()) do
 		V.Accion({ clave = "oficios." .. o.linea, texto = function() return format(L["Subir %s"], L[o.guia.nombre]) end, icono = ICONO[o.linea] or "ic-oficios", boton = L["Ir"],

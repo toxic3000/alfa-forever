@@ -1851,3 +1851,17 @@ AlfaRuta.Conseguir = function(que, cantidad)
 	if M.VistaConseguir then return M.VistaConseguir.Abrir(que, cantidad) end
 end
 AlfaRuta.PlanConseguir = function(id, cantidad) return Cs.Armar(id, cantidad) end
+-- 1.7.0 (E9): lo que tardas en juntar `n` de un objeto tú mismo (la mejor manera de Maneras.lua:
+-- el viaje y el trabajo), para «¿Qué compro?» de Comercio (comprar o juntar).
+-- -> segundos, clase ("botin" | "nodos" | "cuero" | "pesca" | "cofre" | "vende"), manera | nil, clase
+-- (nil si solo sale de la subasta, de una misión o no se sabe; en combate, nil)
+AlfaRuta.Juntar = function(item, n)
+	local Mn = M.Maneras
+	if not (Mn and type(Mn.De) == "function") or (InCombatLockdown and InCombatLockdown()) then return nil end
+	local ok, w = pcall(Mn.De, tonumber(item), math.max(1, tonumber(n) or 1))
+	if not (ok and type(w) == "table") then return nil end
+	if w.clase == "subasta" or w.clase == "mision" or w.clase == "nada" or w.sinOficio then return nil, w.clase end
+	local seg = tonumber(w.total)
+	if not seg or seg <= 0 then return nil, w.clase end
+	return seg, w.clase, w
+end

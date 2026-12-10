@@ -68,8 +68,16 @@ function Us.Clave(b)
 	local s = fs and fs.GetText and fs:GetText()
 	if type(s) == "string" and not (issecretvalue and issecretvalue(s)) and s ~= "" then
 		s = s:gsub("|c%x%x%x%x%x%x%x%x", ""):gsub("|r", ""):gsub("|T.-|t", ""):gsub("|A.-|a", "")
-		s = s:gsub("%d[%d%.,]*", "#"):gsub("%s+", " "):gsub("^ ", ""):gsub(" $", "")
-		if s ~= "" then return s:sub(1, 48) end
+		-- Rangos a mano: «%d» y «%s» pueden tomar un byte de una letra rusa, coreana o
+		-- china; y el corte, siempre antes de una letra entera (nunca a la mitad).
+		s = s:gsub("[0-9][0-9%.,]*", "#"):gsub("[ \t\r\n]+", " "):gsub("^ ", ""):gsub(" $", "")
+		local fin = 48
+		while #s > fin and fin > 0 do
+			local sig = s:byte(fin + 1)
+			if sig < 128 or sig > 191 then break end
+			fin = fin - 1
+		end
+		if s ~= "" then return s:sub(1, fin) end
 	end
 	if type(b.alfaIcono) == "string" then return "[" .. b.alfaIcono .. "]" end
 	return nil

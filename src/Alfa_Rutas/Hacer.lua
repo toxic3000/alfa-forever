@@ -17,7 +17,15 @@
 --   H.Misiones() -> { listas = { { qid, titulo, texto, minutos, ir } }, faltan = { ... } }
 --   mensaje ALFA_HACER: cambió algo (quien lo pinta, repinta)
 -- y para el rastreador (Vuelta.lua):
---   H.Ruta() -> { i, total, titulo } | nil ; H.Saltar() ; H.Terminar(callado)
+--   H.Ruta() -> { i, total, titulo, oro } | nil ; H.Saltar() ; H.Terminar(callado)
+-- 1.7.0 (E11), «Hacer oro un rato» (sin pedirte una cifra):
+--   H.Rato(minutos) -> true | false, por qué      30 o 60 min: de 2 a 4 paradas (caza; los nodos si
+--       recolectas, ordenados por lo que valen; otra caza si alcanza) y se cierra con el comerciante o
+--       la subasta. Antes de salir, el aviso de peligro (AlfaRuta.AvisarRiesgo). Es la misma ruta de
+--       siempre: el rastreador dice «Parada 2 de 4» (Vuelta.lua). Al acabar el rato, un aviso para ir a cerrar.
+--   H.ArmarRato(minutos, ceder) -> res (para el banco) ; H.RATOS = { 30, 60 }
+--   H.VueltasOro() -> { { i (inicio), f (fin), m (minutos), p (paradas), hecha, oro (cobre), calculo, medido }, ... }
+--       el registro de cada vuelta (las últimas 20): su principio y su fin
 --
 -- Todo lo que se llama al pintar es barato: lo que mide caminos corre aparte (Tareas.lua), solo si
 -- alguien lo está mirando, nunca en combate, y avisa con ALFA_HACER.
@@ -387,8 +395,9 @@ local function armar(claves, ceder, seguras)
 	if claves.oro then
 		local o = M.Oro.Mejor(fin, ceder)
 		if o then
-			pasos[#pasos + 1] = pasoNota(L["Hacer oro"], format(L["Caza aquí: %s"], M.Oro.Nombre(o)), o,
-				format(L["Cálculo: %s. Cuando acabes, toca Terminar."], M.Oro.Cifra(o.porHora)))
+			local nota = format(L["Cálculo: %s. Cuando acabes, toca Terminar."], M.Oro.Cifra(o.porHora))
+			local top = M.Oro.TextoTop(o)
+			pasos[#pasos + 1] = pasoNota(L["Hacer oro"], format(L["Caza aquí: %s"], M.Oro.Nombre(o)), o, top and (top .. " " .. nota) or nota)
 			que[#que + 1] = L["hacer oro"]
 			segundos = segundos + o.segundos
 		end
@@ -441,11 +450,11 @@ local function instalar(res)
 		if Gu.MisionOmitida(q) then Gu.OmitirMision(q, false) end
 	end
 	instalando = true
-	local def = M.Guias.Def(ID, L["Tu ruta"], res.pasos, { zone = res.destinos[1] and res.destinos[1].mapa or nil })
+	local def = M.Guias.Def(ID, res.nombre or L["Tu ruta"], res.pasos, { zone = res.destinos[1] and res.destinos[1].mapa or nil })
 	local ok = M.Guias.Instalar(def)
 	local i, por
 	if ok then
-		datos().ruta = { antes = antes, misiones = M.Copia(res.misiones) }
+		datos().ruta = { antes = antes, misiones = M.Copia(res.misiones), oro = res.oro and M.Copia(res.oro) or nil }
 		i, por = M.Guias.Abrir(ID)
 	end
 	instalando = false
@@ -473,7 +482,7 @@ function H.Ruta()
 	local i, v = M.Guia.PasoVivo()
 	if not i then return nil end
 	local hechas, total = M.Guia.Avance()
-	return { i = min(hechas + 1, total), total = total, titulo = v and v.texto or nil, paso = i }
+	return { i = min(hechas + 1, total), total = total, titulo = v and v.texto or nil, paso = i, oro = ruta().oro ~= nil or nil }
 end
 
 -- Saltar la parada de ahora. Lo que dependía de ella (entregar una misión que saltaste) se salta también.
@@ -508,6 +517,7 @@ function H.Terminar(callado, hecha)
 	hecha = hecha or (va and va.i == va.total)
 	local Gu = M.Guia
 	local activa = laMia() ~= nil
+	local vuelta = r.oro and H.AnotarFin(r.oro, hecha, va and va.total) or nil
 	datos().ruta = nil
 	local i = pestana()
 	if i then Gu.CerrarPestana(i, true) end
@@ -519,8 +529,14 @@ function H.Terminar(callado, hecha)
 	Vt.Repintar()
 	emitir()
 	if not callado then
-		M.Aviso(hecha and L["¡Listo! Acabaste tu ruta"] or L["Dejaste tu ruta"], Gu.Actual() and L["La flecha vuelve a tu guía."] or nil,
-			hecha and { lobo = "aullando", tono = "exito" } or { icono = "ic-ruta" })
+		if vuelta then
+			local texto = (vuelta.oro or 0) > 0 and format(L["Ganaste %s en %s."], N.Dinero(vuelta.oro), enMinutos(vuelta.f - vuelta.i)) or nil
+			M.Aviso(hecha and L["¡Listo! Acabaste tu vuelta de oro"] or L["Dejaste tu vuelta de oro"], texto,
+				hecha and { lobo = "aullando", tono = "exito" } or { icono = "ic-oro" })
+		else
+			M.Aviso(hecha and L["¡Listo! Acabaste tu ruta"] or L["Dejaste tu ruta"], Gu.Actual() and L["La flecha vuelve a tu guía."] or nil,
+				hecha and { lobo = "aullando", tono = "exito" } or { icono = "ic-ruta" })
+		end
 	end
 	return true
 end
@@ -597,15 +613,23 @@ local repara = false
 N.Evento("MERCHANT_SHOW", function()
 	repara = type(CanMerchantRepair) ~= "function" or N.Si(CanMerchantRepair()) or false
 end)
-N.Evento("MERCHANT_CLOSED", function()
-	local a = repara and laMia()
-	repara = false
-	if not a then return end
+-- (1.7.0, E11: «cerrar» la vuelta de oro: cualquier comerciante o la subasta)
+local function marcar(a, que)
 	for i, s in ipairs(a.pasos) do
 		for j, o in ipairs(s.objetivos) do
-			if o.mandado == "vender" and not M.Guia.MetaMarcada(i, j) then M.Guia.MarcarMeta(i, j, true) end
+			if que[o.mandado or ""] and not M.Guia.MetaMarcada(i, j) then M.Guia.MarcarMeta(i, j, true) end
 		end
 	end
+end
+N.Evento("MERCHANT_CLOSED", function()
+	local a = laMia()
+	local que = { cerrar = true, vender = repara or nil }
+	repara = false
+	if a then marcar(a, que) end
+end)
+N.Evento("AUCTION_HOUSE_CLOSED", function()
+	local a = laMia()
+	if a then marcar(a, { cerrar = true }) end
 end)
 
 ---------------------------------------------------------------------------
@@ -720,7 +744,9 @@ function H.Oro()
 	if not o then return nil end
 	local cifra = M.Oro.Cifra(o.porHora)
 	local nombre = M.Oro.Nombre(o, 2)
-	return { titulo = nombre, minutos = max(1, floor(o.segundos / 60 + 0.5)), porHora = o.porHora,
+	-- (1.7.0, E10: con los precios de tu reino y lo que más deja)
+	return { titulo = nombre, minutos = max(1, floor(o.segundos / 60 + 0.5)), porHora = o.porHora, cifra = cifra,
+		top = M.Oro.TextoTop(o), conPrecios = o.conPrecios, lugar = o,
 		texto = o.segundos < 60 and format(L["Aquí cerca, de tu nivel. Cálculo: %s."], cifra)
 			or format(L["A %s de aquí, de tu nivel. Cálculo: %s."], enMinutos(o.segundos), cifra),
 		ir = function() AlfaRuta.Llevame({ map = o.map, x = o.x, y = o.y, nombre = nombre }) end }
@@ -772,6 +798,215 @@ do
 			for _, x in ipairs(o and o.pnj or {}) do if x == id then luego() end end
 		end)
 	end
+end
+
+---------------------------------------------------------------------------
+-- 1.7.0 (E11): «Hacer oro un rato»
+---------------------------------------------------------------------------
+
+H.RATOS = { 30, 60 }
+local CIERRE_SEG = 300      -- lo menos que se aparta para ir a cerrar y vender
+local VENDER_SEG = 60       -- vender, ya ahí
+local SUBASTA_PARTE = 0.25  -- la subasta, solo si llegar no se come más de esta parte del rato
+local NODOS_PARTE = 0.3     -- del rato de caza, lo que va a los nodos
+local CAZA_MIN = 300        -- menos de esto de caza no vale la pena (s)
+local OTRA_CAZA_MIN = 1200  -- con 60 min, otra caza si cada una tiene al menos esto (s)
+local SEPARA = 250          -- yardas: dos cazas tan juntas son la misma
+local MAX_VUELTAS = 20
+
+function H.VueltasOro()
+	local d = datos()
+	if type(d.vueltasOro) ~= "table" then d.vueltasOro = {} end
+	return d.vueltasOro
+end
+
+local function ahoraReal() return type(time) == "function" and time() or 0 end
+local function dinero() return N.Oro and N.Oro.Dinero and N.Oro.Dinero() or nil end
+
+-- El principio de una vuelta: se anota al instalarla.
+local function anotarInicio(o)
+	local l = H.VueltasOro()
+	l[#l + 1] = { i = o.inicio, m = o.minutos, p = o.paradas, calculo = o.calculo }
+	while #l > MAX_VUELTAS do table.remove(l, 1) end
+	N.Intentar("rutas.oroInicio", N.Imprimir, format(L["Empezó tu vuelta de oro: %s, %s."], enMinutos(o.minutos * 60),
+		M.Plural(o.paradas, L["%d parada"], L["%d paradas"])))
+end
+
+-- Su fin: lo que ganaste (el oro de ahora menos el del principio) y lo que mide el oro por hora.
+function H.AnotarFin(o, hecha, paradas)
+	local l = H.VueltasOro()
+	local v
+	for k = #l, 1, -1 do if l[k].i == o.inicio then v = l[k] break end end
+	if not v then
+		v = { i = o.inicio, m = o.minutos, p = paradas, calculo = o.calculo }
+		l[#l + 1] = v
+	end
+	v.f, v.hecha = ahoraReal(), hecha and true or false
+	local ya = dinero()
+	if ya and o.dinero then v.oro = ya - o.dinero end
+	local C = rawget(_G, "AlfaComercio")
+	local ok, m = false, nil
+	if C and type(C.OroPorHora) == "function" then ok, m = pcall(C.OroPorHora) end
+	if ok and type(m) == "table" and m.porHora then v.medido = m.porHora end
+	return v
+end
+
+-- La caza: el lugar, cuánto rato y qué decir.
+local function pasoCaza(o, seg, cual)
+	local top = M.Oro.TextoTop(o)
+	local nota = format(L["Unos %s de caza. Cálculo: %s. Luego toca Saltar para seguir."], enMinutos(seg), M.Oro.Cifra(o.porHora))
+	return pasoNota(cual or L["Cazar"], format(L["Caza aquí: %s"], M.Oro.Nombre(o)), o, top and (top .. " " .. nota) or nota)
+end
+
+-- ¿Se vende mejor en la subasta? (la cuenta única: AlfaComercio.Valor)
+function H.EnSubasta(item)
+	local C = rawget(_G, "AlfaComercio")
+	if not (C and type(C.Valor) == "function") then return false end
+	local ok, v = pcall(C.Valor, item)
+	return ok and type(v) == "table" and v.donde == "subasta" or false
+end
+function H.MejorEnSubasta(top)
+	for _, t in ipairs(top or {}) do if t.donde == "subasta" then return true end end
+	return false
+end
+-- Dónde cerrar, desde `punto`: la casa de subastas si ahí se vende mejor y llegar no se come más de la
+-- cuarta parte del rato; si no, el comerciante más cercano. -> lugar (con subasta = true|false), segundos | nil
+function H.Cierre(punto, quiereSubasta, total, ceder)
+	if quiereSubasta then
+		local p, seg = M.CercaBuscar.Find("auction", nil, punto, ceder)
+		if p and (seg or 0) <= total * SUBASTA_PARTE then p.subasta = true return p, seg end
+	end
+	local p, seg = M.CercaBuscar.Find("vendor", nil, punto, ceder)
+	if not p then p, seg = M.CercaBuscar.Find("repair", nil, punto, ceder) end
+	if p then p.subasta = false end
+	return p, seg
+end
+
+-- -> { pasos, misiones = {}, fuera = {}, destinos, riesgo, titulo, texto, nombre, oro } | { porque }
+function H.ArmarRato(minutos, ceder)
+	ceder = ceder or function() end
+	minutos = (minutos == 60) and 60 or 30
+	local desde = M.Aqui()
+	if not desde then return { porque = L["Aquí adentro no puedo: al salir te la armo."] } end
+	local total = minutos * 60
+	local o = M.Oro.Mejor(desde, ceder)
+	if not o then return { porque = L["No encontré dónde cazar a tu nivel por aquí."] } end
+	-- El cierre se busca primero (desde la caza): su viaje sale de tu rato, y la subasta solo si queda a mano.
+	local cierre, viajeCierre = H.Cierre({ map = o.map, x = o.x, y = o.y }, H.MejorEnSubasta(o.top), total, ceder)
+	ceder()
+	local caza = total - o.segundos - max(CIERRE_SEG, min(viajeCierre or 0, total * SUBASTA_PARTE) + VENDER_SEG)
+	if caza < CAZA_MIN then
+		return { porque = format(L["No alcanza: el lugar más cercano para cazar está a %s."], enMinutos(o.segundos)) }
+	end
+	local pasos, que, partes = {}, {}, {}
+	-- Los nodos, si recolectas: los que más valen, cerca de la caza.
+	local nodos
+	local AR = rawget(_G, "AlfaRecoleccion")
+	if AR and type(AR.ParaOro) == "function" and caza >= 2 * CAZA_MIN then
+		-- (sin pcall: en el juego, una tarea no puede ceder desde dentro de uno; si falla, lo dice la tarea)
+		local n = AR.ParaOro({ c = o.c, wx = o.wx, wy = o.wy, mapa = o.map, nivel = I.Jugador().level }, ceder)
+		if type(n) == "table" then nodos = n end
+		ceder()
+	end
+	local segNodos = nodos and floor(caza * NODOS_PARTE) or 0
+	caza = caza - segNodos
+	-- Con 60 min, otra caza (otro lugar bueno, no el mismo) si alcanza para las dos.
+	local otra
+	if minutos == 60 and caza >= 2 * OTRA_CAZA_MIN then
+		for _, x in ipairs(o.lista or {}) do
+			if x ~= o and ((x.wx - o.wx) ^ 2 + (x.wy - o.wy) ^ 2) ^ 0.5 > SEPARA and x.c == o.c then otra = x break end
+		end
+	end
+	local segCaza = otra and floor(caza / 2) or caza
+	partes[#partes + 1] = pasoCaza(o, segCaza)
+	que[#que + 1] = format(L["cazar %s"], enMinutos(segCaza))
+	if nodos then
+		partes[#partes + 1] = pasoNota(L["Recolectar"], format(L["Recolecta: %s, en %s"], nodos.nombre or "?", nodos.zona or ""),
+			{ map = nodos.mapa, x = nodos.x, y = nodos.y },
+			format(L["Unos %s. Es lo que más vale de lo que puedes recolectar aquí. Luego toca Saltar para seguir."], enMinutos(segNodos)))
+		que[#que + 1] = format(L["recolectar %s"], enMinutos(segNodos))
+	end
+	if otra then
+		partes[#partes + 1] = pasoCaza(otra, segCaza, L["Cazar en otro lugar"])
+		que[#que + 1] = L["otra caza"]
+	end
+	-- Cerrar: la subasta si lo que sueltan se vende mejor ahí; si no, el comerciante (desde la última parada).
+	local ultimo = partes[#partes].objetivos[1]
+	local fin = { map = ultimo.mapa, x = ultimo.x, y = ultimo.y }
+	local quiere = H.MejorEnSubasta(o.top) or (nodos and nodos.valor > 0 and H.EnSubasta(nodos.item)) or false
+	local p, subasta = cierre, cierre and cierre.subasta or false
+	if #partes > 1 or quiere ~= subasta then
+		local q = H.Cierre(fin, quiere, total, ceder)
+		if q then p, subasta = q, q.subasta end
+	end
+	ceder()
+	if p then
+		local donde = p.name or (subasta and L["la casa de subastas"] or L["un comerciante"])
+		local nota = L["Al cerrar su ventana, tu vuelta queda lista."]
+		if subasta then nota = L["Pon a la venta lo que vale más ahí; lo demás, al comerciante."]
+		elseif quiere then nota = L["La subasta queda lejos: lo que vale más ahí, guárdalo para cuando pases por una."] end
+		partes[#partes + 1] = pasoNota(L["Cerrar la vuelta"], subasta and format(L["Vende en la subasta: %s"], donde) or format(L["Vende lo que juntaste: %s"], donde),
+			p, nota, "cerrar")
+		que[#que + 1] = subasta and L["cerrar en la subasta"] or L["cerrar con el comerciante"]
+	end
+	-- (el rastreador ya dice «Parada 2 de 4»: Vuelta.lua, Vt.Aviso)
+	for i, s in ipairs(partes) do pasos[i] = s end
+	local destinos = destinosDe(pasos)
+	return { pasos = pasos, misiones = {}, fuera = {}, destinos = destinos, riesgo = riesgo(destinos),
+		nombre = L["Tu vuelta de oro"],
+		titulo = format(L["%s de oro, %s"], enMinutos(total), M.Plural(#pasos, L["%d parada"], L["%d paradas"])),
+		texto = concat(que, " \194\183 "),
+		oro = { minutos = minutos, paradas = #pasos, calculo = o.porHora } }
+end
+
+-- Al acabarse el rato: un aviso para ir a cerrar (si sigues a media vuelta).
+local function alAcabarRato()
+	local r = ruta()
+	local va = H.Ruta()
+	if not (r and r.oro and va and va.i < va.total) then return end
+	M.Aviso(L["Se acabó tu rato de oro"], L["Ve a cerrar: vende lo que juntaste."], {
+		icono = "ic-oro", tono = "info", acciones = { { texto = L["Ir a cerrar"], alClic = function()
+			local a = laMia()
+			if not a then return end
+			for k = (M.Guia.PasoVivo() or 1), #a.pasos - 1 do M.Guia.Omitir(k) end
+		end } } })
+end
+local function relojRato()
+	local r = ruta()
+	if not (r and r.oro and r.oro.inicio) then return end
+	local falta = r.oro.inicio + r.oro.minutos * 60 - ahoraReal()
+	if falta > 0 then N.Una("rutas.oroRato", falta, alAcabarRato) else alAcabarRato() end
+end
+N.AlConectar(function() N.Despues(6, relojRato) end)
+
+function H.Rato(minutos)
+	minutos = (minutos == 60) and 60 or 30
+	if enCombate() then
+		M.TrasPelea(L["Tu vuelta de oro"], "hacerRato", function()
+			local ok, por = H.Rato(minutos)
+			if not ok and por then alFallar(por) end
+		end, "hago")
+		return false
+	end
+	T.Lanzar("hacer:rato", function(ceder) return H.ArmarRato(minutos, ceder) end, function(res)
+		if not (res and res.pasos) then return alFallar(res and res.porque or L["No pude armar tu ruta. Prueba otra vez."]) end
+		local function salir()
+			res.oro.inicio, res.oro.dinero = ahoraReal(), dinero()
+			local ok, por = instalar(res)
+			if not ok then return alFallar(por) end
+			anotarInicio(res.oro)
+			relojRato()
+		end
+		-- Con peligro en el camino, primero lo dice (Peligro.lua).
+		local r = res.riesgo
+		if r and type(AlfaRuta.AvisarRiesgo) == "function" then
+			local ok, aviso = pcall(AlfaRuta.AvisarRiesgo, r, { clave = "hacerRato:" .. tostring(r.zona), seguir = salir,
+				otra = function() alFallar(L["A tu nivel no tengo otra vuelta por aquí: prueba desde otra zona."]) end })
+			if ok and aviso then return end
+		end
+		salir()
+	end)
+	return true
 end
 
 -- Para el banco.

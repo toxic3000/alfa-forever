@@ -73,7 +73,7 @@ local cuentas = {}
 -- al pasar los datos a listos (los cargue quien los cargue) se vuelve a contar.
 local sinDatos = {}
 local datosListos
-function Ll.Puntos(clave)
+function Ll.Puntos(clave, ceder)
 	local t = cuentas[clave]
 	if t and not (sinDatos[clave] and datosListos()) then return t end
 	t = {}
@@ -83,7 +83,7 @@ function Ll.Puntos(clave)
 			if Ll.ZONAS[mapa] and n > 0 then t[mapa] = (t[mapa] or 0) + n end
 		end
 	end
-	for mapa, e in pairs(Ll.Completar(clave)) do
+	for mapa, e in pairs(Ll.Completar(clave, ceder)) do
 		if not t[mapa] then t[mapa] = e.n end
 	end
 	cuentas[clave] = t
@@ -118,7 +118,7 @@ function Ll.PrepararDatos(sinIndices)
 	end
 	return ok and si and true or false
 end
-function Ll.Completar(clave)
+function Ll.Completar(clave, ceder)
 	local c = completas[clave]
 	if c then return c end
 	local AD = datosListos()
@@ -128,7 +128,13 @@ function Ll.Completar(clave)
 	local gr = g and M.GRUPOS[g]
 	for _, oid in ipairs(gr and gr.ids or {}) do
 		local enBase = M.ZONAS_ALFA and M.ZONAS_ALFA[oid] or {}
-		local ok, lugares = pcall(AD.Lugares, -oid)
+		local ok, lugares
+		if not ceder then ok, lugares = pcall(AD.Lugares, -oid)
+		else
+			ok, lugares = true, AD.Lugares(-oid, ceder) -- (sin pcall: en el juego no se cede desde dentro de uno)
+			ceder()
+			if completas[clave] then return completas[clave] end -- (otro la contó mientras esta cedía)
+		end
 		for _, l in ipairs(ok and type(lugares) == "table" and lugares or {}) do
 			local mapa = l.map
 			if mapa and Ll.ZONAS[mapa] and not enBase[mapa] and type(l.x) == "number" and type(l.y) == "number" then
@@ -207,14 +213,20 @@ end
 -- nodo más cercano de esas claves en una zona (los puntos de la base y los
 -- que descubriste). -> yardas | nil (otro continente o sin datos)
 function Ll.Distancia(claves, mapa, c, wx, wy)
+	local d = Ll.Cercano(claves, mapa, c, wx, wy)
+	return d
+end
+
+-- 1.7.0 (E11): lo mismo, y dónde está ese nodo: -> yardas, x, y (0..1 del mapa) | nil
+function Ll.Cercano(claves, mapa, c, wx, wy)
 	local b = c and R.Limites(mapa)
 	if not (b and b.c == c) then return nil end
-	local mejor
+	local mejor, mx, my
 	local function medir(x, y)
 		local _, px, py = R.AlMundo(b, x, y)
 		local dx, dy = px - wx, py - wy
 		local d = dx * dx + dy * dy
-		if not mejor or d < mejor then mejor = d end
+		if not mejor or d < mejor then mejor, mx, my = d, x, y end
 	end
 	for _, clave in ipairs(claves or {}) do
 		local gr = grupo(clave)
@@ -228,8 +240,79 @@ function Ll.Distancia(claves, mapa, c, wx, wy)
 		local e = completas[clave] and completas[clave][mapa]
 		if e then for i = 1, #e.pts - 1, 2 do medir(e.pts[i], e.pts[i + 1]) end end
 	end
-	return mejor and math.sqrt(mejor) or nil
+	if not mejor then return nil end
+	return math.sqrt(mejor), mx, my
 end
+
+---------------------------------------------------------------------------
+-- 1.7.0 (E11): «Hacer oro un rato»: los nodos que te dejan más, cerca de donde cazas.
+-- Los de tus oficios de recolección (Minería, Herboristería) que tu habilidad ya abre, ordenados
+-- por lo que vale lo que dan en tu reino (AlfaComercio.Valor: la subasta si ahí se vende, si no el
+-- comerciante); de los 4 que más valen, el que más deja contando lo lejos que queda su zona.
+--   Ll.ParaOro({ c, wx, wy, mapa, nivel }) -> { clave, item, tipo, valor, mapa, x, y (0-100), nombre, zona } | nil, motivo
+--       motivo: "oficio" (no recolectas) | "nada" (ningún nodo tuyo cerca con lugares conocidos)
+---------------------------------------------------------------------------
+Ll.ORO_CLAVES = 4
+local function valorDe(item)
+	local C = rawget(_G, "AlfaComercio")
+	if not (item and C and type(C.Valor) == "function") then return 0 end
+	local ok, v = pcall(C.Valor, item)
+	return ok and type(v) == "table" and tonumber(v.neto) or 0
+end
+Ll.ValorDe = valorDe
+
+function Ll.ParaOro(op, ceder)
+	op = op or {}
+	ceder = ceder or function() end -- (en una tarea, por pedazos: la base de nodos de un jalón eran 60 ms)
+	local cand = {}
+	for _, tipo in ipairs({ "mineria", "hierbas" }) do
+		local hab = tonumber(R.Habilidad(tipo))
+		if hab and hab > 0 then
+			for _, gr in ipairs(M.GRUPOS) do
+				local pide = type(gr.niveles) == "table" and gr.niveles[1] or nil
+				if gr.tipo == tipo and gr.item and pide and pide <= hab and not gr.aprendido then
+					ceder()
+					cand[#cand + 1] = { clave = gr.clave, item = gr.item, tipo = tipo, valor = valorDe(gr.item), pide = pide, g = gr }
+				end
+			end
+		end
+	end
+	if #cand == 0 then return nil, "oficio" end
+	-- (sin precios, lo de más habilidad suele valer más)
+	table.sort(cand, function(a, b)
+		if a.valor ~= b.valor then return a.valor > b.valor end
+		if a.pide ~= b.pide then return a.pide > b.pide end
+		return a.clave < b.clave
+	end)
+	if R.CargarBase then R.CargarBase(true) end
+	ceder()
+	local pos = op.c and op.wx and { op.c, op.wx, op.wy } or nil
+	local p = jugador()
+	local fac = (p.faction == "Alliance" and "A") or (p.faction == "Horde" and "H") or nil
+	local mejor
+	for i = 1, math.min(Ll.ORO_CLAVES, #cand) do
+		local x = cand[i]
+		local zonas = Ll.Zonas({ claves = { x.clave }, actual = op.mapa, pos = pos, nivel = op.nivel, ceder = ceder })
+		ceder()
+		for _, z in ipairs(zonas) do
+			-- (por los puntos conocidos, no por Ruta.Cuantos: ese solo cuenta las zonas que ya abriste)
+			if not z.alta and (z.propios or 0) >= Ruta.MIN_PARADAS and Ll.FactorFaccion(z.mapa, fac) > 0.1 then
+				local d, nx, ny
+				if pos then d, nx, ny = Ll.Cercano({ x.clave }, z.mapa, pos[1], pos[2], pos[3]) end
+				local puntaje = math.max(1, x.valor) * Ll.FactorCerca(d, pos ~= nil) * (z.mapa == op.mapa and 1.15 or 1)
+				if nx and (not mejor or puntaje > mejor.puntaje) then
+					mejor = { clave = x.clave, item = x.item, tipo = x.tipo, valor = x.valor, mapa = z.mapa, x = nx * 100, y = ny * 100,
+						nombre = R.Nombre(M.porClave[x.clave]), zona = Ll.NombreZona(z.mapa), yardas = d, puntaje = puntaje }
+				end
+				break
+			end
+		end
+		ceder()
+	end
+	if not mejor then return nil, "nada" end
+	return mejor
+end
+AlfaRecoleccion.ParaOro = function(op, ceder) return Ll.ParaOro(op, ceder) end
 
 -- Cuánto vale una zona por lo lejos que está: la tuya (o junto a ti) entera;
 -- a 1,200 yardas, la mitad; en otro continente, poco.
@@ -259,7 +342,9 @@ function Ll.Zonas(op)
 	-- bases que trae del raro, y nada donde el raro ya tiene sus puntos.
 	local function sumar(clave, campo, peso, raro)
 		local esperado = M.ESPERADO_ALFA and M.ESPERADO_ALFA[clave] or nil
-		for mapa, n in pairs(Ll.Puntos(clave)) do
+		local puntos = Ll.Puntos(clave, op.ceder)
+		if op.ceder then op.ceder() end
+		for mapa, n in pairs(puntos) do
 			local z = por[mapa]
 			if not z then
 				z = { mapa = mapa, propios = 0, anfitrion = 0, verde = 0, porClave = {} }
@@ -289,6 +374,7 @@ function Ll.Zonas(op)
 	for _, c in ipairs(op.verdes or {}) do sumar(c, "verde", 0.5) end
 	local lista, densMax = {}, 0
 	for mapa, z in pairs(por) do
+		if op.ceder then op.ceder() end
 		z.puntos = z.propios + z.anfitrion + z.verde
 		local b = R.Limites(mapa)
 		local area = b and (b.ancho * b.alto) / 1e6 or nil
@@ -302,6 +388,7 @@ function Ll.Zonas(op)
 	for _, c in ipairs(op.anfitriones or {}) do todas[#todas + 1] = c end
 	for _, c in ipairs(op.verdes or {}) do todas[#todas + 1] = c end
 	for _, z in ipairs(lista) do
+		if op.ceder then op.ceder() end -- (1.7.0: cada zona lee sus puntos la primera vez)
 		local dens = (z.densidad and densMax > 0) and z.densidad / densMax or 0.5
 		-- 1.4.0: lo cerca que está el nodo más cercano de esa zona.
 		if pos and Ll.FactorFaccion(z.mapa, fac) > 0.1 then z.distancia = Ll.Distancia(todas, z.mapa, pos[1], pos[2], pos[3]) end

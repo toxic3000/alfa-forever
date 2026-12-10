@@ -252,6 +252,30 @@ def mandan_sin_boton(raices=None) -> list:
     return out
 
 
+def caracteres_raros(raices=None) -> list:
+    """1.7.0: caracteres de control o rotos en código y textos (en el juego salen como cuadritos).
+
+    Un «·» guardado con otra codificación quedó como dos caracteres invisibles en DeDonde.lua y
+    nada lo veía: salió al mirar una captura. Los textos no deben traer ninguno; tab y salto sí.
+    """
+    malos = []
+    raro = re.compile("[\x00-\x08\x0b\x0c\x0e-\x1f\x7f-\x9f\ufffd]")
+    for base in raices or (RAIZ / "src", RAIZ / "motor" / "Alfa", RAIZ / "textos"):
+        for ruta in sorted(base.rglob("*")):
+            if ruta.suffix not in (".lua", ".xml", ".toc", ".json") or not ruta.is_file():
+                continue
+            try:
+                texto = ruta.read_bytes().decode("utf-8")
+            except UnicodeDecodeError as e:
+                malos.append(f"{ruta.name}: no es UTF-8 ({e.reason})")
+                continue
+            m = raro.search(texto)
+            if m:
+                linea = texto.count("\n", 0, m.start()) + 1
+                malos.append(f"{ruta.name}:{linea}: carácter U+{ord(m.group()):04X}")
+    return malos
+
+
 def main() -> int:
     sys.stdout.reconfigure(encoding="utf-8", errors="backslashreplace")
     carpetas = [DIST / a for a in sys.argv[1:]] or sorted(p for p in DIST.iterdir() if p.is_dir())
@@ -281,6 +305,7 @@ def main() -> int:
     errores += [f"global: {m}" for m in globales.revisar()]
     # 1.4.5 (30): «local a, b = X and f()» deja solo el primer valor de f.
     errores += [f"valores truncados: {m}" for m in truncados()]
+    errores += [f"carácter raro: {m}" for m in caracteres_raros()]
     # 1.4.7 (U31, U75): solo avisan por ahora (los textos los arregla el coordinador).
     tecnicos = textos_tecnicos()
     for m in tecnicos:

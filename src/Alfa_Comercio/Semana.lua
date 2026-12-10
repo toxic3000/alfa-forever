@@ -12,6 +12,11 @@
 -- (30 días como mucho y 300 movimientos).
 --   M.Semana(dias) -> { vendido, comprado, neto, ventas, compras, lista = { ... } (lo más nuevo primero) }
 --   M.AnotarMovimiento(k, nombre, cantidad, cobre, id)
+--
+-- 1.7.0 (E8): también lo que volvió sin venderse (k = "x"): la carta que la casa de subastas manda
+-- al vencer (su asunto es el del juego, AUCTION_EXPIRED_MAIL_SUBJECT, en tu idioma), al tomar su
+-- objeto. Es la medida del precio sugerido: cuántas de cada 10 vuelven. No sale en la lista.
+--   M.Devueltas(dias) -> { vencidas, ventas, parte (0-1 | nil sin datos) }
 
 local _, M = ...
 local N = AlfaNucleo
@@ -32,7 +37,8 @@ local function ahora() return M.Ahora and M.Ahora() or time() end
 
 function M.AnotarMovimiento(k, nombre, cantidad, cobre, id)
 	cobre = tonumber(cobre)
-	if (k ~= "v" and k ~= "c") or not cobre or cobre <= 0 then return false end
+	if k == "x" then cobre = 0 -- (lo que volvió: sin dinero)
+	elseif (k ~= "v" and k ~= "c") or not cobre or cobre <= 0 then return false end
 	local l = lista()
 	l[#l + 1] = { t = ahora(), k = k, n = type(nombre) == "string" and nombre:sub(1, 80) or nil,
 		id = tonumber(id), q = max(1, floor(tonumber(cantidad) or 1)), c = floor(cobre) }
@@ -44,18 +50,24 @@ end
 
 function M.Semana(dias)
 	local desde = ahora() - (dias or 7) * DIA
-	local out = { vendido = 0, comprado = 0, ventas = 0, compras = 0, lista = {} }
+	local out = { vendido = 0, comprado = 0, ventas = 0, compras = 0, vencidas = 0, lista = {} }
 	local l = lista()
 	for i = #l, 1, -1 do
 		local m = l[i]
 		if type(m) == "table" and (tonumber(m.t) or 0) >= desde then
 			if m.k == "v" then out.vendido, out.ventas = out.vendido + (m.c or 0), out.ventas + 1
 			elseif m.k == "c" then out.comprado, out.compras = out.comprado + (m.c or 0), out.compras + 1 end
-			out.lista[#out.lista + 1] = m
+			if m.k == "x" then out.vencidas = out.vencidas + 1 else out.lista[#out.lista + 1] = m end
 		end
 	end
 	out.neto = out.vendido - out.comprado
 	return out
+end
+
+function M.Devueltas(dias)
+	local s = M.Semana(dias or 30)
+	local n = s.vencidas + s.ventas
+	return { vencidas = s.vencidas, ventas = s.ventas, parte = n > 0 and s.vencidas / n or nil }
 end
 
 ---------------------------------------------------------------------------
@@ -81,11 +93,35 @@ local function idDe(nombre)
 	return ok and id or nil
 end
 
+-- 1.7.0 (E8): la carta de una subasta que venció: -> objeto, cantidad | nil
+-- («Subasta vencida: Tela de lino (20)»: el asunto del juego con el nombre y, si son varias, cuántas)
+local patronVencida
+local function vencida(i)
+	if patronVencida == nil then
+		local t = rawget(_G, "AUCTION_EXPIRED_MAIL_SUBJECT")
+		patronVencida = type(t) == "string" and t:find("%%s") and ("^" .. t:gsub("[%^%$%(%)%.%[%]%*%+%-%?]", "%%%0"):gsub("%%%%?s", "(.+)") .. "$") or false
+	end
+	local f = rawget(_G, "GetInboxHeaderInfo")
+	if not patronVencida or type(f) ~= "function" then return nil end
+	local ok, _, _, _, asunto = pcall(f, i)
+	asunto = ok and leer(asunto) or nil
+	if type(asunto) ~= "string" then return nil end
+	local que = asunto:match(patronVencida)
+	if not que then return nil end
+	local nombre, n = que:match("^(.-)%s*%((%d+)%)$")
+	return nombre or que, tonumber(n) or 1
+end
+M.CartaVencida = vencida
+
 -- Se llama al tomar el dinero o el objeto de la carta i.
 function M.RevisarCarta(i)
 	if type(i) ~= "number" then return end
 	local tipo, objeto, puja, comision, cantidad = factura(i)
-	if not tipo then return end
+	if not tipo then
+		local que, cuantas = vencida(i)
+		if not que then return end
+		tipo, objeto, puja, comision, cantidad = "vencida", que, 0, 0, cuantas
+	end
 	local firma = tostring(tipo) .. "|" .. tostring(objeto) .. "|" .. tostring(puja) .. "|" .. tostring(cantidad) .. "|" .. tostring(i)
 	if vistas[firma] then return end
 	vistas[firma] = true
@@ -93,6 +129,8 @@ function M.RevisarCarta(i)
 		M.AnotarMovimiento("v", objeto, cantidad, puja - comision, idDe(objeto))
 	elseif tipo == "buyer" then
 		M.AnotarMovimiento("c", objeto, cantidad, puja, idDe(objeto))
+	elseif tipo == "vencida" then
+		M.AnotarMovimiento("x", objeto, cantidad, 0, idDe(objeto))
 	end
 end
 

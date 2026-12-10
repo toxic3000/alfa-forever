@@ -17,6 +17,13 @@
 -- El panel cuelga de la capa de Alfa y solo se ancla a la subasta, como la
 -- barra de Subasta.lua. Se mira cada medio segundo mientras la subasta está
 -- abierta (nada corre con ella cerrada).
+--
+-- 1.7.0 (E8): un precio realista para publicar. Antes el sugerido era el más bajo visto, aunque fuera
+-- una subasta suelta a la mitad de lo que piden las demás (un regalo que alguien se lleva en minutos).
+-- Ahora 1 o 2 subastas muy por debajo del resto, y con poca cantidad, no cuentan: se dice el precio de
+-- las demás (Ve.PrecioPublicar, con las 10 más baratas que viste). Y se dice cuánto hay a la venta: con
+-- mucho, puede tardar o volver sin venderse (Alfa nunca dice que algo se vende rápido: no lo sabe).
+--   Ve.PrecioPublicar(id) -> precio | nil, { cuantas, desde (cobre) } | nil (lo que no contó), aLaVenta, fecha
 
 local _, M = ...
 local N = AlfaNucleo
@@ -101,6 +108,37 @@ function Ve.Historial(id)
 	return lista, bajo, floor(suma / #lista + 0.5), alto
 end
 
+Ve.SUELTAS = 2          -- cuántas subastas baratas pueden no contar
+Ve.SALTO = 0.7          -- «muy por debajo»: menos del 70 % de la siguiente
+Ve.SUELTAS_PARTE = 0.25 -- y entre ellas, no más de esta parte de lo que hay en las 10 más baratas
+Ve.MUCHO_PILAS = 10     -- «hay mucho»: 10 pilas o más (10 piezas si no se apila)
+
+function Ve.PrecioPublicar(id)
+	local sug, fecha, cantidad = M.PrecioSubasta(id)
+	if not sug then return nil end
+	local l = M.Escalera(id)
+	local total = 0
+	for _, e in ipairs(l) do total = total + (e[2] or 0) end
+	local aLaVenta = max(tonumber(cantidad) or 0, total)
+	-- (la escalera vale si es de la misma lectura: su primer precio es el sugerido)
+	if #l < 3 or math.abs(l[1][1] - sug) > sug * 0.02 then return sug, nil, aLaVenta, fecha end
+	for k = min(Ve.SUELTAS, #l - 2), 1, -1 do
+		local pocas = 0
+		for i = 1, k do pocas = pocas + (l[i][2] or 0) end
+		if l[k][1] < l[k + 1][1] * Ve.SALTO and pocas <= total * Ve.SUELTAS_PARTE then
+			return l[k + 1][1], { cuantas = pocas, desde = l[1][1] }, aLaVenta, fecha
+		end
+	end
+	return sug, nil, aLaVenta, fecha
+end
+
+-- ¿Hay mucho a la venta? (por pilas de lo que se apila; sin saberlo, por piezas)
+function Ve.HayMucho(id, aLaVenta)
+	local info = M.InfoObjeto and M.InfoObjeto(id)
+	local pila = type(info) == "table" and tonumber(info.pila) or 1
+	return (aLaVenta or 0) >= Ve.MUCHO_PILAS * max(1, pila or 1)
+end
+
 -- El estado del objeto en venta: -> { id, precio, sugerido, fecha, viejo, bajo, historia } | nil
 function Ve.Leer()
 	if not (encendido() and M.SubastaAbierta()) then return nil end
@@ -109,8 +147,10 @@ function Ve.Leer()
 	local id = objetoDe(f)
 	if not id then return nil end
 	local e = { id = id, precio = precioDe(f) }
-	local sug, fecha = M.PrecioSubasta(id)
+	local sug, sueltas, aLaVenta, fecha = Ve.PrecioPublicar(id)
 	e.sugerido, e.fecha = sug, fecha
+	e.sueltas = sueltas
+	if sug and (aLaVenta or 0) > 0 and Ve.HayMucho(id, aLaVenta) then e.mucho = aLaVenta end
 	e.viejo = sug and M.Viejo(fecha) or false
 	e.historia, e.minimo, e.promedio, e.maximo = Ve.Historial(id)
 	-- 1.4.3 (plan 56): sube, baja o estable (tus lecturas de estos días).
@@ -148,6 +188,7 @@ local function crear()
 	panel.Valor = K.Texto(panel, "cifra", "texto")
 	panel.Tendencia = K.Texto(panel, "nota", "textoSuave") -- 1.4.3
 	panel.Detalle = K.Texto(panel, "nota", "textoSuave")
+	panel.Mucho = K.Texto(panel, "nota", "aviso") -- 1.7.0 (E8)
 	panel.Aviso = K.Texto(panel, "nota", "aviso")
 	panel.Ultima = K.Texto(panel, "nota", "textoSuave") -- 1.4.2
 	panel.Historia = K.Texto(panel, "pequeno", "textoTenue")
@@ -202,12 +243,18 @@ local function pintar(e)
 	if e.tendencia then K.ColorTexto(p.Tendencia, e.tonoTendencia or "textoSuave") end
 	local detalle
 	if e.sugerido then
-		detalle = format(L["El más bajo que viste, %s."], M.Hace(e.fecha))
+		if e.sueltas then
+			detalle = format(e.sueltas.cuantas == 1 and L["Lo que piden las demás, %s. Sin contar %d suelta a %s: es mucho más barata."]
+				or L["Lo que piden las demás, %s. Sin contar %d sueltas desde %s: son mucho más baratas."], M.Hace(e.fecha), e.sueltas.cuantas, M.Dinero(e.sueltas.desde))
+		else
+			detalle = format(L["El más bajo que viste, %s."], M.Hace(e.fecha))
+		end
 		if e.viejo then detalle = detalle .. " " .. L["Es viejo: escanea para tenerlo al día."] end
 	else
 		detalle = L["Aún no conozco su precio. Al buscarlo o escanear, Alfa lo aprende."]
 	end
-	poner(p.Detalle, detalle)
+	poner(p.Detalle, detalle, 4)
+	poner(p.Mucho, e.mucho and format(L["Hay %d a la venta: puede tardar en venderse o volver por el buzón."], e.mucho) or nil)
 	-- 1.4.2: «La última vez lo pusiste a 1o 20p c/u, hace 3 d.»
 	poner(p.Ultima, e.ultimo and format(L["La última vez lo pusiste a %s c/u, %s."], M.Dinero(e.ultimo), M.Hace(e.ultimoT)) or nil)
 	if e.bajo then
@@ -256,7 +303,8 @@ end
 function Ve.Refrescar()
 	local e = Ve.Leer()
 	if not e then return ocultar() end
-	local clave = table.concat({ e.id, e.precio or 0, e.sugerido or 0, #(e.historia or {}), e.bajo and 1 or 0, M.version or 0, e.ultimo or 0, e.tendencia or "" }, ":")
+	local clave = table.concat({ e.id, e.precio or 0, e.sugerido or 0, #(e.historia or {}), e.bajo and 1 or 0, M.version or 0, e.ultimo or 0, e.tendencia or "",
+		e.sueltas and e.sueltas.cuantas or 0, e.mucho or 0 }, ":")
 	if estado and estado.clave == clave and panel and panel:IsShown() then return end
 	-- 1.3.8: un objeto con candado (Alfa_Bolsas, Candado.lua) en la subasta: un aviso.
 	if not (estado and estado.id == e.id) and AlfaBolsas and AlfaBolsas.AvisarCandado then

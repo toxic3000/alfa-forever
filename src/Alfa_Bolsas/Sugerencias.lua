@@ -626,3 +626,15 @@ end
 AlfaBolsas.TextoAviso = function() return textoAviso(S.Estado()) end
 AlfaBolsas.Umbral = function() return M.Numero("avisoLibres", 0, 20) end
 AlfaBolsas.Avisa = function() return M.Get("avisoLleno") and true or false end
+-- 1.7.0 (E7, Comercio/AlVender.lua): lo que se puede vender sin perder nada (la lista «vender» de
+-- arriba: ni mejoras, ni lo protegido, ni lo de misiones o de tu guía), para la tarjeta del comerciante.
+--   AlfaBolsas.ParaVender(fresco) -> { { id, nombre, cantidad, casillas, valor, chatarra }, ... }
+AlfaBolsas.ParaVender = function(fresco)
+	if fresco then S.Invalidar() end
+	local out = {}
+	for _, g in ipairs(S.Estado().vender or {}) do
+		out[#out + 1] = { id = g.id, nombre = g.nombre, cantidad = g.cantidad, casillas = g.casillas, valor = g.valor,
+			chatarra = g.chatarra and true or false }
+	end
+	return out
+end

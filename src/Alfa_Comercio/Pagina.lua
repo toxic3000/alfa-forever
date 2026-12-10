@@ -744,6 +744,8 @@ local function bloqueSemana(padre)
 			d.texto = format(L["Vendiste %s (%s) y compraste %s (%s)."],
 				N.Plural(s.ventas, L["%d cosa"], L["%d cosas"]):format(s.ventas), M.Dinero(s.vendido),
 				N.Plural(s.compras, L["%d cosa"], L["%d cosas"]):format(s.compras), M.Dinero(s.comprado))
+			-- 1.7.0 (E8): lo que volvió sin venderse
+			if (s.vencidas or 0) > 0 then d.texto = d.texto .. " " .. N.Plural(s.vencidas, L["%d volvió sin venderse."], L["%d volvieron sin venderse."]) end
 			d.estado = { texto = L["7 días"], tono = "neutro" }
 		end
 		self.Seccion:Set(L["Tu semana en la subasta"], { cuenta = #s.lista > 0 and #s.lista or nil })
@@ -1056,10 +1058,40 @@ end
 -- La página
 ---------------------------------------------------------------------------
 
+-- 1.7.0 (E9): «¿Qué compro?», una sola lista (Comprar.lua): gangas, lo barato de un comerciante y lo
+-- de tu lista (comprar o juntar). Sin nada, no sale.
+local MAX_COMPRAR = 6
+local TONO_FUENTE = { ganga = "exito", reventa = "oro", buscado = "acento" }
+local function bloqueComprar(padre)
+	local b = K.Pila(padre, { espacio = ESP.m })
+	b.Seccion = b:Agregar(K.Seccion(b, L["¿Qué compro?"]))
+	b.Panel = b:Agregar(panelDeFilas(b), { espacio = ESP.s })
+	function b:Llenar()
+		local Co = M.Comprar
+		local lista = Co and Co.Lista() or {}
+		local filas = {}
+		for i = 1, min(#lista, MAX_COMPRAR) do
+			local e = lista[i]
+			filas[i] = {
+				id = e.id, cantidad = e.cuantos, nombre = e.titulo, detalle = e.texto or "",
+				chip = (e.decision == "juntar" and L["Júntalo"]) or (e.decision == "vende" and L["Comerciante"]) or L["Cómpralo"],
+				tono = e.decision == "juntar" and "neutro" or (TONO_FUENTE[e.fuente] or "acento"),
+				valor = (e.gana or 0) > 0 and M.Dinero(e.gana) or nil, extra = (e.gana or 0) > 0 and L["te deja"] or nil, colorExtra = "textoTenue",
+				alClic = e.fuente == "buscado" and M.Lista and M.Lista.Guiar and function() M.Lista.Guiar(e.id) end or nil,
+			}
+		end
+		self.Seccion:Set(L["¿Qué compro?"], { cuenta = #lista > 0 and #lista or nil })
+		self.Panel:Llenar(filas)
+		K.Mostrar(self, #filas > 0)
+	end
+	return b
+end
+
 local function construir(view)
 	pagina = view
 	local ui = {}
 	local t = K.Tablero(view, { margen = N.MargenPagina(), accion = "accion", tituloOpciones = L["Tus números"], min = 240 })
+	ui.comprar = t:AgregarBloque(bloqueComprar(t.Extra)) -- 1.7.0 (E9)
 	ui.lista = t:AgregarBloque(bloqueLista(ui, t.Extra))
 	ui.precios = t:AgregarBloque(bloquePrecios(t.Extra))
 	ui.compras = t:AgregarBloque(bloqueCompras(t.Extra))
@@ -1075,6 +1107,7 @@ local function construir(view)
 		local datos, tot, pendientes = analizar()
 		t:SetAccion(queHacer(datos, tot, pendientes))
 		t:SetOpciones(numeros(tot), L["Tus números"])
+		ui.comprar:Llenar()
 		ui.lista:Llenar(datos, tot)
 		ui.precios:Llenar(tot)
 		ui.compras:Llenar()
@@ -1152,6 +1185,10 @@ local CONTROLES = {
 	{ kind = "toggle", key = ruta("recetasAviso"), label = L["Avisar de las recetas que buscas"],
 		help = L["Cuando una receta que anotaste sale en la subasta o con un comerciante. Anótala con /alfa comercio receta <enlace o nombre>."],
 		search = "recipe wanted, pattern, plans, recipe alert, receta buscada, patrón" },
+	-- 1.7.0 (E7)
+	{ kind = "toggle", key = ruta("alVender"), label = L["Qué vender, al hablar con un comerciante"],
+		help = L["Al abrir un comerciante o la subasta, una sola tarjeta: qué va al comerciante, qué a la subasta y qué guardar para tus oficios, con «Vender lo del comerciante». Nunca en combate."],
+		search = "what to sell, vendor, auction, sell card, qué vender, comerciante" },
 	{ kind = "toggle", key = ruta("reventa"), label = L["Avisar si el comerciante vende barato"],
 		help = L["Si un comerciante vende algo que en la subasta vale mucho más (ya con la comisión), un aviso lo dice. La compra siempre es tuya."],
 		search = "vendor flip, cheap vendor, limited recipe, reventa, barato" },
@@ -1219,6 +1256,7 @@ N.Modulo({
 		recetasAviso = true, -- 1.4.3: las recetas que buscas (RecetasBuscadas.lua)
 		buzonSugerir = true, -- 1.4.3: qué mandar a tus personajes (Envios.lua)
 		reventa = true, -- 1.4.2: lo que el comerciante vende barato (Reventa.lua)
+		alVender = true, -- 1.7.0 (E7): qué vender, al abrir un comerciante o la subasta (AlVender.lua)
 		subastas = true, -- 1.4.2: tus subastas (Subastas.lua)
 	},
 	controles = CONTROLES,

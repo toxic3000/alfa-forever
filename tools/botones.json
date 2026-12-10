@@ -25,6 +25,7 @@
   "Alfa/Base/Base.lua | + / –": "a propósito: es la vista del mapa de Alfa (su OnMouseUp, N.Protegido); un clic suelto sin arrastrar no hace nada (Ctrl+clic: llévame; clic derecho: marcador). 1.5.7: los botones + y – ya se apagan en su tope",
   "Alfa_Enciclopedia/Ventana.lua | Objeto n.º # / # %": "banco: el objeto no tiene nombre ni enlace todavía (botín de un PNJ); con Mayús lo enlaza",
   "Alfa_Enciclopedia/Ventana.lua | Objeto n.º # / #,# %": "banco: el objeto no tiene nombre ni enlace todavía (botín de un PNJ); con Mayús lo enlaza",
+  "Alfa_Enciclopedia/Ventana.lua | Objeto n.º # / ×#-#": "banco: el objeto no tiene nombre ni enlace todavía (botín de un PNJ, 1.7.0: cuántos deja); con Mayús lo enlaza",
   "Alfa_Inicio/Ficha.lua | (sin texto)": "a propósito: el modelo 3D de tu ficha se gira arrastrando",
   "Alfa_Inicio/Ficha.lua | Tomar foto": "banco: no trae Screenshot(); en el juego toma la foto",
   "Alfa_Inicio/Inicio.lua | Tu sesión / # min": "a propósito: la tarjeta «Tu sesión» solo muestra su globo (ya no se ilumina; equipo 3)",

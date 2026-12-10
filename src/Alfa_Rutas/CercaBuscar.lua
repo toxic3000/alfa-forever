@@ -14,7 +14,8 @@
 -- fuera de combate (unos miles de PNJ, una pasada). Los nombres los da el juego.
 --
 --   Cb.KINDS = { { key, label, titled?, uses? }, ... }
---   Cb.Find(tipo, linea) -> lugar, segundos | nil, motivo ("combat" | "missing" | "none")
+--   Cb.Find(tipo, linea, desde, ceder) -> lugar, segundos | nil, motivo ("combat" | "missing" | "none")
+--       desde: de fábrica, donde estás; ceder: el de una tarea (Tareas.lua), para armar el índice por pedazos
 --       lugar = { map, x, y, c, id, kind ("npc" | "object"), name }
 --   Cb.Go(tipo, linea) -> bool         la flecha (y el viaje) al más cercano
 --   Cb.Fits(k) -> bool                 ¿te sirve? (flechas o balas: tu arma a distancia)
@@ -97,9 +98,13 @@ local function queVende(D, npc)
 	return out
 end
 
-local function armar(D)
+local function armar(D, ceder)
 	local t = { clase = {} }
+	local n = 0
 	D.Cada("pnj_info", function(id)
+		-- (1.7.0: dentro de una tarea, por pedazos: de un jalón son unos 0,2 s)
+		n = n + 1
+		if ceder and n % 40 == 0 then ceder() end
 		local i = llamar(D.Info, id)
 		local es = i and i.es
 		if es then
@@ -115,6 +120,8 @@ local function armar(D)
 	-- Los buzones (objetos del mundo).
 	if D.ObjetoMundoInfo then
 		D.Cada("obj_info", function(id)
+			n = n + 1
+			if ceder and n % 40 == 0 then ceder() end
 			local o = llamar(D.ObjetoMundoInfo, id)
 			if o and o.clase == "buzon" then agregar(t, "mailbox", -id) end
 		end)
@@ -122,7 +129,7 @@ local function armar(D)
 	return t
 end
 
-local function listos()
+local function listos(ceder)
 	local D = AD()
 	if not (D and D.Listo) then return nil, "missing" end
 	if not D.Listo() then
@@ -131,7 +138,7 @@ local function listos()
 	end
 	if not indice then
 		if enCombate() then return nil, "combat" end
-		indice = armar(D)
+		indice = armar(D, ceder)
 	end
 	return indice, D
 end
@@ -166,14 +173,16 @@ end
 
 local CANDIDATOS_VIAJE = 4 -- de los más cercanos en línea recta, a cuántos se les mide el viaje
 
-function Cb.Find(tipo, linea)
+function Cb.Find(tipo, linea, desde, ceder)
 	if not KIND[tipo] then return nil, "kind" end
-	local t, D = listos()
+	local t, D = listos(ceder)
 	if not t then return nil, D end
-	local desde = M.Aqui()
+	desde = desde or M.Aqui() -- (1.7.0, E11: desde otro punto, la última parada de una vuelta de oro)
 	local lado = miLado()
 	local lista = {}
-	for _, ref in ipairs(candidatos(t, D, tipo, tonumber(linea))) do
+	-- (1.7.0: en una tarea, por pedazos: los cientos de vendedores de un jalón eran 40 ms)
+	for k, ref in ipairs(candidatos(t, D, tipo, tonumber(linea))) do
+		if ceder and k % 15 == 0 then ceder() end
 		local info = ref > 0 and llamar(D.Info, ref) or nil
 		if not (info and info.lado and lado and info.lado ~= lado) then
 			local mundo = llamar(D.Mundo, ref) or {}
@@ -196,6 +205,7 @@ function Cb.Find(tipo, linea)
 	local V = N.Viaje
 	local mejor, mejorS
 	for i = 1, math.min(#lista, CANDIDATOS_VIAJE) do
+		if ceder then ceder() end
 		local p = lista[i]
 		local s = desde and V and type(V.Estimar) == "function" and llamar(V.Estimar, desde, p) or nil
 		s = type(s) == "number" and s or p.recta

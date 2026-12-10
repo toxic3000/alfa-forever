@@ -41,10 +41,13 @@ Forjas.lua
 RecetasManada.lua
 Reventa.lua
 OroHora.lua
+Comprar.lua
 VentanaOficios.lua
 # 1.5.7 (oficios): ¿Qué oficio elijo? (C9)
 Elegir.lua
 SiguienteGuia.lua
 Pagina.lua
+AlVender.lua
 # 1.5.9: «Mis oficios», la primera página de Oficios y oro
+Puerta.lua
 PaginaOficios.lua

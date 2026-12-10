@@ -14,6 +14,22 @@
 --   Oro.Conocidos(lugar, cuantos) -> "Pantera joven y Tigre joven" (los que el juego ya conoce) | nil
 --   Oro.Nombre(lugar, cuantos) -> lo mismo, o "Enemigos de Tierras Altas de Arathi"
 --   Oro.Cifra(cobre) -> "unas 4 de oro por hora"
+--
+-- 1.7.0 (E10): con los precios de TU reino. La cifra de los datos es lo que deja un rato de caza
+-- vendiéndolo todo al comerciante (monedas, lo que suelta y lo «de todo el mundo»). Ahora se le suma
+-- lo que de verdad vale lo que sueltan sus criaturas (D1: Alfa_Datos_Botin, todo su botín con su %;
+-- nunca se carga en combate) con la cuenta única del valor (AlfaComercio.Valor: la subasta si ahí se
+-- vende, si no el comerciante), y su piel si desuellas y te alcanza la habilidad. Se dicen las 3 cosas
+-- que más dejan. Entre los 3 mejores (los que dejan al menos REPARTIR_CERCA del mejor) se reparte:
+-- cada quien tiene el suyo del día, para no mandar a todos al mismo lugar. Nunca élites (AD.Alto),
+-- tierra del otro bando ni una zona que te queda alta (AlfaRuta.Riesgo).
+--   lugar.porHora = la cifra con tus precios; lugar.base = la de los datos (al comerciante);
+--   lugar.top = { { id, porHora, donde }, ... } (hasta 3) ; lugar.piel = cobre por hora de la piel | nil
+--   lugar.conPrecios = true si algún precio de tu subasta cuenta ; lugar.opciones = cuántos había para repartir
+--   Oro.Valor(lugar, nivel) -> porHora, top, piel, conPrecios   (la cuenta, para el banco)
+--   Oro.TextoTop(lugar) -> "Lo que más deja: Piel ligera y Colmillo" | nil
+--   Oro.Comparar(lugar, medido) -> { calculo, medido, diferencia (fracción), dentro (±30 %) } | nil
+--       medido: lo de AlfaComercio.OroPorHora() (el KPI: el cálculo contra lo que ganas cazando)
 
 local ADDON, M = ...
 local L, N = M.L, M.N
@@ -25,6 +41,7 @@ local floor, max, min, format = math.floor, math.max, math.min, string.format
 
 O.ABAJO, O.ARRIBA = 6, 2 -- niveles: de 6 menos que tú a 2 más
 local MEDIR = 6 -- a cuántos de los mejores se les mide el viaje de verdad
+local MIRAR = 24 -- cuántos se revisan a lo más para encontrar esos
 local RATO = 2700 -- segundos: un rato de caza (45 min)
 local MAS_ALTO = 0.12 -- por cada nivel que te saquen, tardas más en cada uno
 
@@ -72,9 +89,146 @@ function O.Vale(e, nivel, lado)
 end
 
 -- Cuánto te conviene: lo que deja, menos lo que cuesta ir y volver y lo que te saquen de nivel.
-local function valor(e, seg, nivel)
+local function valor(e, seg, nivel, porHora)
 	local arriba = max(0, (e.desde + e.hasta) / 2 - nivel + 1)
-	return e.porHora * (1 - MAS_ALTO * arriba) * max(0.02, 1 - 2 * seg / RATO)
+	return (porHora or e.porHora) * (1 - MAS_ALTO * arriba) * max(0.02, 1 - 2 * seg / RATO)
+end
+
+---------------------------------------------------------------------------
+-- 1.7.0 (E10): con los precios de tu reino
+---------------------------------------------------------------------------
+
+O.MUERTES = 80 -- enemigos por hora (45 s cada uno: la cuenta de tools/datos.py)
+O.REPARTIR, O.REPARTIR_CERCA = 3, 0.8
+O.TOP = 3
+local DESUELLO = 393
+
+-- Lo que vale un objeto para ti y lo que paga el comerciante (lo que ya cuenta la cifra de los datos).
+-- Un objeto que el juego aún no trae: el precio de comerciante del catálogo de Alfa, si está cargado.
+local function precioDe(id)
+	local C = rawget(_G, "AlfaComercio")
+	local ok, v = false, nil
+	if C and type(C.Valor) == "function" then ok, v = pcall(C.Valor, id) end
+	v = ok and type(v) == "table" and v or nil
+	local venta = v and v.conocido and (tonumber(v.venta) or 0) or nil
+	if not venta then
+		local D = AD()
+		local okO, o = false, nil
+		if D and D.ObjetosListos and D.ObjetosListos() and D.Objeto then okO, o = pcall(D.Objeto, id) end
+		venta = okO and type(o) == "table" and tonumber(o.venta) or 0
+		if v and not v.conocido and N.Cliente and N.Cliente.PedirObjeto then pcall(N.Cliente.PedirObjeto, id) end
+	end
+	if v and v.donde == "subasta" then return v.neto, venta, "subasta" end
+	if v and v.conocido then return v.neto, venta, v.donde end
+	return venta, venta, venta > 0 and "comerciante" or nil
+end
+
+-- La habilidad que pide desollar a una criatura de ese nivel (la regla del juego clásico, como Desuello.lua).
+local function pidePiel(nivel)
+	nivel = tonumber(nivel) or 1
+	if nivel < 10 then return 1 end
+	if nivel < 20 then return (nivel - 10) * 10 end
+	return nivel * 5
+end
+
+local function miPiel()
+	local Of = M.OficiosGuia
+	if not (Of and type(Of.Habilidad) == "function") then return nil end
+	local ok, r = pcall(Of.Habilidad, DESUELLO)
+	return ok and tonumber(r) or nil
+end
+
+-- -> porHora (con tus precios), top, piel (cobre/hora | nil), conPrecios
+function O.Valor(lugar, nivel)
+	local base = M.num(lugar.base or lugar.porHora, 0)
+	local D = AD()
+	if not (D and D.SueltaDe and D.BotinListo and D.BotinListo()) then return base, {}, nil, false end
+	local piel = miPiel()
+	local porObjeto, donde = {}, {}
+	local extra, pielHora, cuantos, conPrecios = 0, 0, 0, false
+	for _, npc in ipairs(lugar.pnj or {}) do
+		local ok, r = pcall(D.SueltaDe, npc)
+		if ok and type(r) == "table" then
+			cuantos = cuantos + 1
+			for _, o in ipairs(r.objetos or {}) do
+				if not o.mision then
+					local neto, venta, dd = precioDe(o.id)
+					local pct = (D.PctBotin and D.PctBotin(o) or o.pct or 0) / 100
+					local cuantosCae = ((o.min or 1) + (o.max or 1)) / 2
+					local porMuerte = pct * cuantosCae
+					extra = extra + porMuerte * max(0, neto - venta)
+					if dd == "subasta" then conPrecios = true end
+					porObjeto[o.id] = (porObjeto[o.id] or 0) + porMuerte * neto
+					donde[o.id] = dd
+				end
+			end
+			if piel and r.desuello and #r.desuello > 0 then
+				local okI, info = pcall(D.Info, npc)
+				local nv = okI and type(info) == "table" and (info.nivelMax or info.nivelMin) or lugar.hasta
+				if piel >= pidePiel(nv) then
+					for _, s in ipairs(r.desuello) do
+						local neto, _, dd = precioDe(s.id)
+						local porMuerte = (s.pct or 0) / 100
+						pielHora = pielHora + porMuerte * neto
+						if dd == "subasta" then conPrecios = true end
+						porObjeto[s.id] = (porObjeto[s.id] or 0) + porMuerte * neto
+						donde[s.id] = dd
+					end
+				end
+			end
+		end
+	end
+	if cuantos == 0 then return base, {}, nil, false end
+	-- (el promedio de sus criaturas, como la cifra de los datos)
+	local f = O.MUERTES / cuantos
+	local top = {}
+	for id, c in pairs(porObjeto) do
+		if c > 0 then top[#top + 1] = { id = id, porHora = floor(c * f + 0.5), donde = donde[id] } end
+	end
+	table.sort(top, function(a, b)
+		if a.porHora ~= b.porHora then return a.porHora > b.porHora end
+		return a.id < b.id
+	end)
+	for i = #top, O.TOP + 1, -1 do top[i] = nil end
+	local piel_ = pielHora > 0 and floor(pielHora * f + 0.5) or nil
+	return floor(base + extra * f + (piel_ or 0) + 0.5), top, piel_, conPrecios
+end
+
+-- Para repartir: el mismo para ti todo el día, distinto entre jugadores.
+local function semilla()
+	local n = UnitName and N.Leer(UnitName("player"))
+	local s = 0
+	if type(n) == "string" then for i = 1, #n do s = (s * 31 + n:byte(i)) % 1000003 end end
+	local t = type(time) == "function" and time() or 0
+	return s + floor(t / 86400)
+end
+O.Semilla = semilla
+
+-- De una lista ya ordenada (mejor primero): uno de los REPARTIR que dejan al menos REPARTIR_CERCA del mejor.
+function O.Repartir(lista, s)
+	if #lista == 0 then return nil, 0 end
+	local tope = lista[1].v * O.REPARTIR_CERCA
+	local k = 1
+	for i = 2, min(O.REPARTIR, #lista) do if lista[i].v >= tope then k = i else break end end
+	return lista[(M.num(s, semilla()) % k) + 1], k
+end
+
+-- ¿Peligro de ir? Una zona que te queda alta, del otro bando o con élites (Peligro.lua y AD.Alto).
+local function peligroso(e, map, mx, my, nivel)
+	local D = AD()
+	if D and D.Alto then
+		for _, id in ipairs(e.pnj) do
+			local ok, n = pcall(D.Alto, id, nivel)
+			if ok and n then return true end
+		end
+	end
+	if D and D.TierraAjena and D.TierraAjena(e.zona) then return true end
+	local f = rawget(_G, "AlfaRuta") and AlfaRuta.Riesgo
+	if type(f) == "function" then
+		local ok, r = pcall(f, { { mapa = map, x = mx, y = my, npc = e.pnj[1] } }, { nivel = nivel })
+		if ok and type(r) == "table" then return true end
+	end
+	return false
 end
 
 function O.Mejor(punto, ceder)
@@ -103,26 +257,58 @@ function O.Mejor(punto, ceder)
 	if #cand == 0 then return nil end
 	table.sort(cand, function(a, b) return a.v > b.v end)
 	local D, V = AD(), N.Viaje
-	local mejor
-	for i = 1, min(MEDIR, #cand) do
+	-- (el botín de cada criatura: a pedido, nunca en combate; sin él, la cifra de los datos)
+	if D and D.BotinListo and not D.BotinListo() and D.CargarBotin and not (InCombatLockdown and InCombatLockdown()) then
+		pcall(D.CargarBotin)
+	end
+	local medidos = {}
+	-- (se miden los MEDIR mejores sin peligro, buscando hasta MIRAR: antes, si los primeros eran peligrosos, no salía nada)
+	for i = 1, min(MIRAR, #cand) do
+		if #medidos >= MEDIR then break end
 		local x = cand[i]
 		local e = x.e
 		local map, mx, my = D.EnMapa(e.c, e.wx, e.wy, nil, e.zona)
-		if map then
+		if map and not peligroso(e, map, mx, my, nivel) then
 			local seg = x.seg
 			if V and type(V.Estimar) == "function" then
 				local okE, s = pcall(V.Estimar, punto, { map = map, x = mx, y = my })
 				if okE and type(s) == "number" then seg = s end
 			end
-			local v = valor(e, seg, nivel)
-			if not mejor or v > mejor.v then
-				mejor = { v = v, map = map, x = mx, y = my, c = e.c, wx = e.wx, wy = e.wy, zona = e.zona, porHora = e.porHora,
-					segundos = seg, pnj = e.pnj, desde = e.desde, hasta = e.hasta }
-			end
-			ceder()
+			local lugar = { map = map, x = mx, y = my, c = e.c, wx = e.wx, wy = e.wy, zona = e.zona, base = e.porHora,
+				segundos = seg, pnj = e.pnj, desde = e.desde, hasta = e.hasta }
+			lugar.porHora, lugar.top, lugar.piel, lugar.conPrecios = O.Valor(lugar, nivel)
+			lugar.v = valor(e, seg, nivel, lugar.porHora)
+			medidos[#medidos + 1] = lugar
 		end
+		ceder()
 	end
-	return mejor
+	table.sort(medidos, function(a, b) return a.v > b.v end)
+	local elegido, k = O.Repartir(medidos)
+	if elegido then elegido.opciones, elegido.lista = k, medidos end
+	return elegido
+end
+
+-- Con palabras: «Lo que más deja: Piel ligera y Colmillo» (lo que el juego ya nombra).
+function O.TextoTop(lugar)
+	local nombres = {}
+	for _, t in ipairs(lugar and lugar.top or {}) do
+		local n = M.NombreConocido and M.NombreConocido(t.id)
+		if n then nombres[#nombres + 1] = n end
+	end
+	if #nombres == 0 then return nil end
+	local lista = (#nombres == 1 and nombres[1]) or (#nombres == 2 and format(L["%s y %s"], nombres[1], nombres[2]))
+		or format(L["%s, %s y %s"], nombres[1], nombres[2], nombres[3])
+	return format(L["Lo que más deja: %s."], lista)
+end
+
+-- El KPI (E10): el cálculo contra lo que ganas de verdad cazando (OroHora.lua). ±30 % es «dentro».
+O.TOLERANCIA = 0.30
+function O.Comparar(lugar, medido)
+	local calc = lugar and M.num(lugar.porHora, 0) or 0
+	local real = type(medido) == "table" and M.num(medido.porHora, 0) or M.num(medido, 0)
+	if calc <= 0 or real <= 0 then return nil end
+	local dif = (real - calc) / calc
+	return { calculo = calc, medido = real, diferencia = dif, dentro = math.abs(dif) <= O.TOLERANCIA }
 end
 
 ---------------------------------------------------------------------------

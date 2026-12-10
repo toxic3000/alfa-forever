@@ -151,6 +151,19 @@ PASO("4. /alfa rendimiento dice lo usado y lo que nunca se tocó", function()
     local b = K.Boton(v, "Botón " .. string.char(65 + i % 26) .. string.char(65 + math.floor(i / 26)), function() end)
     clicSinEfecto(b)
   end
+  -- Un texto largo en otro idioma: la clave no parte una letra a la mitad.
+  for _, texto in ipairs({ "Продать то, что возьмёт торговец, и поставить остальное", "상인에게 팔 수 있는 모든 것을 지금 바로 판매하기 버튼", "把商人要的东西全部卖掉并把剩下的放到拍卖行去出售吧" }) do
+    local clave = Us.Clave(K.Boton(v, texto, function() end))
+    REVISA(clave and #clave <= 48, "la clave pasa de 48 bytes: " .. tostring(clave and #clave))
+    -- (el banco no trae la biblioteca utf8, como el juego: se cuenta a mano)
+    local resto = clave and clave:gsub("[\192-\244][\128-\191]+", function(c)
+      local b1 = c:byte()
+      local largo = b1 >= 240 and 4 or b1 >= 224 and 3 or 2
+      return #c == largo and "" or nil
+    end) or "\128"
+    REVISA(not resto:find("[\128-\255]"), "la clave parte una letra: " .. texto)
+    REVISA(clave and texto:sub(1, #clave) == clave, "la clave no es el principio del texto: " .. tostring(clave))
+  end
   local k = 0
   for _ in pairs(Us.Pagina("pesca").b) do k = k + 1 end
   REVISA(k <= Us.TOPE + 1, format("la página de pesca guarda %d claves (tope %d)", k, Us.TOPE))

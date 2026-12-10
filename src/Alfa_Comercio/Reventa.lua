@@ -90,9 +90,12 @@ local function quien()
 end
 
 function Rv.Avisar()
-	if M.Ajuste("reventa") == false or not (K and K.Aviso) then return nil end
+	if not (K and K.Aviso) then return nil end
 	if InCombatLockdown and InCombatLockdown() then return nil end
 	local lista = Rv.Buscar()
+	-- 1.7.0 (E9): lo que encontraste queda un rato en «¿Qué compro?» (Comprar.lua), con o sin aviso.
+	if M.Comprar and M.Comprar.AnotarComerciante then pcall(M.Comprar.AnotarComerciante, quien(), lista) end
+	if M.Ajuste("reventa") == false then return nil end
 	if #lista == 0 then return nil end
 	local clave = tostring(quien()) .. ":" .. floor(M.Ahora() / 86400)
 	if avisados[clave] then return nil end
