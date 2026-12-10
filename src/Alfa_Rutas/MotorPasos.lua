@@ -1200,11 +1200,71 @@ local function dist(c, x, y, p)
 end
 P.Dist = dist
 
--- El más cercano a ti de una lista de puntos del mundo { c, wx, wy, r }.
+-- 1.6.2 (Valle de Pruebas): lo que cuesta subir o bajar a un lugar de otro piso, en yardas. Las Manzanas
+-- de cactus y los escórpidos más cercanos a Galgar están sobre la meseta de la guarida (36 yd más arriba):
+-- 56 yd en recta y ~400 por la rampa, con otros en el suelo a 70. Sin buscar caminos (esto se mira muchas
+-- veces): la diferencia con tu altura (N.Viaje.MiAltura, la de tu último piso conocido) por SUBIDA, solo si
+-- se saben las dos (el lugar la trae si no está sobre el terreno: AlfaDatos alt). Un piso a PISO_IGUAL yd o
+-- menos no cobra (una tarima, una escalera corta).
+-- La referencia, de lo más seguro a lo menos: la altura del lugar de una meta (los datos) junto al que estás
+-- (a ALLI yd o menos: acabas de llegar a él), la de la última así a RECUERDA yd o menos (al caminar por el
+-- llano la elección no cambia a medio camino) y, sin ninguna, la del mapa a pie (V.MiAltura: sigue tu piso
+-- por continuidad y puede quedar en una roca o un techo; en el banco, que camina en recta, la meta iba y
+-- volvía entre los jabalíes del llano y los de la meseta). Se recuerdan los VISTOS últimos lugares.
+local SUBIDA, PISO_IGUAL = 6, 8
+local ALLI, VISTOS, RECUERDA = 25, 8, 300
+P.SUBIDA = SUBIDA
+local vistos = {}
+local ultima -- { z, c, x, y }: el último lugar de una meta junto al que estuviste
+local function verLugar(p)
+	if not (type(p) == "table" and p.c and p.wx and tonumber(p.alt)) then return end
+	for i = #vistos, 1, -1 do if vistos[i] == p then table.remove(vistos, i) end end
+	vistos[#vistos + 1] = p
+	if #vistos > VISTOS then table.remove(vistos, 1) end
+end
+local function miAltura()
+	local c, x, y = aqui()
+	if c and x and y then
+		local mejor, dm
+		for _, p in ipairs(vistos) do
+			if p.c == c then
+				local d = sqrt((p.wx - x) ^ 2 + (p.wy - y) ^ 2)
+				if d <= ALLI and (not dm or d < dm) then mejor, dm = p, d end
+			end
+		end
+		if mejor then
+			ultima = { z = tonumber(mejor.alt), c = c, x = x, y = y }
+			return ultima.z
+		end
+		local u = ultima
+		if u and c == u.c and sqrt((x - u.x) ^ 2 + (y - u.y) ^ 2) <= RECUERDA then return u.z end
+	end
+	local V = N.Viaje
+	if V and V.MiAltura then
+		local ok, v = pcall(V.MiAltura)
+		return ok and tonumber(v) or nil
+	end
+	return nil
+end
+function P.OlvidarAlturas() vistos, ultima = {}, nil end
+P.MiAltura = miAltura
+local function subida(p, zyo)
+	local z = zyo and p and tonumber(p.alt)
+	if not z then return 0 end
+	local dz = z - zyo
+	if dz < 0 then dz = -dz end
+	return dz > PISO_IGUAL and (dz - PISO_IGUAL) * SUBIDA or 0
+end
+P.Subida = subida
+
+-- El más cercano a ti de una lista de puntos del mundo { c, wx, wy, r } (1.6.2: con la subida).
 local function cercano(puntos, c, x, y)
-	local mejor, dm
+	local mejor, dm, zyo
+	local varios = puntos and #puntos > 1
+	if varios then zyo = miAltura() end
 	for _, p in ipairs(puntos or {}) do
 		local d = dist(c, x, y, p)
+		if d and varios then d = d + subida(p, zyo) end
 		if d and (not dm or d < dm) then mejor, dm = p, d end
 	end
 	return mejor or (puntos and puntos[1]) or nil, dm
@@ -1270,11 +1330,15 @@ local function elegir(clave, puntos, c, x, y, enRecta, ancla)
 	local e = clave and eleccion[clave]
 	if e and e.puntos == puntos and e.celda == celda and ahora - e.t < VIGENCIA then return e.p end
 	local lista = {}
+	-- (sin tu altura, la de a dónde lo llevas: lo juntas cerca de quien lo recibe)
+	local zyo = #puntos > 1 and (miAltura() or (ancla and tonumber(ancla.alt))) or nil
 	for _, p in ipairs(puntos) do
 		local d = dist(c, x, y, p)
 		local resto = hastaAncla(p, ancla)
 		if d then
-			lista[#lista + 1] = { p = p, s = d / A_PIE + (p.espera or 0) + resto, resto = resto }
+			-- (1.6.2: la subida a otro piso cuenta también cuando se mira el camino: N.Viaje.Estimar no sabe de pisos)
+			local sube = subida(p, zyo) / A_PIE
+			lista[#lista + 1] = { p = p, s = d / A_PIE + sube + (p.espera or 0) + resto, resto = resto, sube = sube }
 		elseif ancla and ancla.c then
 			lista[#lista + 1] = { p = p, s = CRUCE + (p.espera or 0) + resto, resto = resto }
 		end
@@ -1296,7 +1360,7 @@ local function elegir(clave, puntos, c, x, y, enRecta, ancla)
 		for i = 1, k do
 			local q = lista[i]
 			local ok, s = pcall(V.Estimar, nil, q.p)
-			if ok and type(s) == "number" then q.s = s + (q.p.espera or 0) + (q.resto or 0) else todos = false end
+			if ok and type(s) == "number" then q.s = s + (q.sube or 0) + (q.p.espera or 0) + (q.resto or 0) else todos = false end
 		end
 		local mejores = {}
 		for i = 1, k do mejores[i] = lista[i] end
@@ -1729,7 +1793,7 @@ P.DelJuego = delJuego
 
 function P.Lugar(o, c, x, y)
 	local p, objeto = lugarDatos(o, c, x, y)
-	if p then return p, objeto end
+	if p then verLugar(p) return p, objeto end
 	if o.mision then return delJuego(o) end
 	return nil
 end

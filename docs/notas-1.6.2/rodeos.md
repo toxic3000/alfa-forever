@@ -87,12 +87,41 @@ el orco de `serie150_primeros` camina 7 s menos: el paso 5 buscaba la tarjeta de
 (8 s) sale al subir, en medio del paso 4. Ahora vale también si ya salió (`encima`). Sin relación: el juego instalado trae
 4 encuentros nuevos (3758–3761) que `datos.py` escribe en `Mazmorras.lua`; se dejaron fuera de este cambio.
 
+## El Valle de Pruebas: la guía escogía la meseta
+- **H:** el orco de `prueba_159_recorrido` caminaba ~400 yd para metas a 50–80 yd en recta (3 «largos»: Gornek y
+  Galgar). El mapa a pie estaba bien: del llano a Gornek son 58 yd; las 400 yd son subir a la meseta que tapa la guarida.
+- **Causa (datos de CMaNGOS/VMaNGOS):** los Escórpidos obreros (3124) viven casi todos sobre la meseta (z 73–77), y las
+  Manzanas de cactus (171938) más cercanas a Galgar en recta también (z 77, 56 yd); hay otras en el llano (z 37, 67 yd).
+  Dos errores:
+  1. La guía escoge en recta: «matar» usa el más cercano (`cercano`) y «juntar» `elegir(..., enRecta)`. Ni
+     `N.Viaje.Estimar` sabe de pisos. Mandaba a la meseta.
+  2. El lugar de los escórpidos sobre la guarida es un grupo de 25 yd. En un continente solo llevaban altura los de
+     15 yd o menos, y sin altura la flecha llegaba al piso de la guarida, debajo de ellos.
+- **Arreglo, datos (`tools/datos.py`, `lugares()`):** un grupo de un solo piso fuera del terreno lleva su altura con
+  cualquier radio (`grupos(..., con_piso=True)`; desde la parte anterior ya no junta pisos). Y un lugar sobre el
+  terreno lleva la suya si otro de lo mismo a 150 yd o menos está a más de 25 yd de altura (`DESNIVEL`,
+  `DESNIVEL_YD`): el llano y la meseta. Con altura en todos serían +157 KB; así son +32 KB (2 %): `Pnj.lua` 912 KB,
+  `ObjetosMundo.lua` 797 KB. Lugares de continente con altura: PNJ 6 104→11 165, objetos 11 138→15 600.
+- **Arreglo, guía (`src/Alfa_Rutas/MotorPasos.lua`, `subida`):** al escoger entre varios lugares, la diferencia de
+  altura con la tuya cuesta (diferencia − 8 yd) × 6 yd. Tu altura: la del lugar de la meta junto al que estás (a 25 yd),
+  la de la última así a 300 yd o menos, y si no hay, la del mapa a pie (`N.Viaje.MiAltura`, nueva en `Piso.lua`).
+  Para «juntar», sin tu altura, la de quien recibe la misión (el ancla). Un lugar sin altura no cobra nada.
+  - Con el mapa a pie primero, el caminante del banco (camina en recta) se subía a una roca junto a los jabalíes
+    (z 65) y la meta iba y venía entre el llano y la meseta. Por eso mandan los datos de la meta.
+- **Resultado (`prueba_159_recorrido`, orco, 40 metas):** largos 3 → 0; 7 214 → 6 665 yd caminadas; sin «no llega»
+  ni «brinca». Escórpidos en (-679, -4130) z 36 y manzanas en (-556, -4289) z 37, en el llano.
+- **Segundo orden:** destinos con altura (`senderos_medir.py llegadas`) 7 547 → 7 551; con llegada a otro piso
+  154 → 161 (los lugares que cambiaron de centro mueven la cuenta; la diferencia es ruido).
+- **Prueba:** pasos 4 y 5 de `prueba_162_pisos.lua`. Fallan con el código anterior: «escórpidos sobre la guarida:
+  Alfa nil (z 74)» y «escoge la meseta (-520, -4185)».
+- **Lo que no cubre:** lo exacto sería escoger por el camino a pie de verdad (buscar caminos a varios candidatos);
+  aquí se usa la altura, que es barata. Un lugar sobre el terreno sin otro cerca a otra altura no lleva altura y no
+  cobra subida.
+
 ## Pendiente
 - Los pisos equivocados que quedan. De los 315 pisos equivocados de la 1.5.10 (con y sin altura): 80
   sin piso a esa altura en el mapa (como el puente de MacKreel, 2696), 138 con el piso en una isla suelta y 97 con el piso
   en la red pero mal elegido (lo que arregla esta versión).
 - En el juego: caminar a una veta dentro de una mina con «Llévame» de Recolección.
-- **Hallazgo (09/12):** el Valle de Pruebas del orco: la flecha a Gornek (3143) y a la cueva de 4402 hace ~400 yd para
-  50–80 yd en recta (`prueba_159_recorrido`, «largos»; con la 1.6.1 ya eran 2, ahora 3 porque el orco llega desde otro
-  punto). Con la PC cargada, el paso 14 se queda sin tiempo (38 s); suelta pasa 3 de 3. Revisar en el juego si la
-  entrada de la guarida está de verdad del otro lado.
+- En el juego, con el orco: «Picadura de escórpido» (789) y «Sorpresa de manzana de cactus» (4402) deben mandar al
+  llano, no a la meseta de la guarida.

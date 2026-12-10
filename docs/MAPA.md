@@ -691,7 +691,7 @@ Pruebas que lo usan (28): `prueba_153_desuello.lua`, `prueba_154_caza.lua`, `pru
 
 - `BaseAlfa.lua` — los puntos de la base de nodos propia (1.4.7; 1.5.0 a pedido)
 
-### `src/Alfa_Rutas/` — 92 archivos. 44.193 líneas
+### `src/Alfa_Rutas/` — 92 archivos. 44.257 líneas
 Pruebas que lo usan (100): `prueba_159b_seguimiento.lua`, `prueba_159b_seguimiento_jugadores.lua`, `prueba_160_planes.lua`, `prueba_161_planes_uso.lua`, `prueba_botones.lua`, `prueba_humedales.lua`, `prueba_letras.lua`, `prueba_rutas.lua` y más
 
 - `AlDia.lua` — una guía de nivel sigue al jugador 1.5.6 (G2) «Ponerte al día»; 1.5.9b: ya no se pregunta, va sola
@@ -931,7 +931,7 @@ Pruebas que lo usan (6): `prueba_132_hoy.lua`, `prueba_137_oficios.lua`, `prueba
 - `Options.lua` — La ventana principal de Alfa (docs/INTERFAZ.md). Basada en la ventana de opciones de Polestar (, The Polestar authors); reescrita por Arriba, en el armazon…
 - `Teclas.lua` — los atajos de teclado del addon Alfa
 
-### `motor/Alfa/Viaje/` — 16 archivos. 10.436 líneas
+### `motor/Alfa/Viaje/` — 16 archivos. 10.449 líneas
 
 - `Aprende.lua` — lo que Alfa aprende del juego al viajar (1.4.9)
 - `Buscador.lua` — el buscador de caminos a pie (1.5.8)

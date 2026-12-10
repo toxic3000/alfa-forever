@@ -11,6 +11,7 @@
 --
 --   V.MiPiso() -> R, C, capa | nil       (tu nodo ahora; barato: se puede llamar en cada muestra)
 --   Pi.NodoEn(c, x, y) -> R, C, capa | nil   (tu nodo si (x, y) es tu celda: el buscador lo usa de salida)
+--   V.MiAltura() -> z | nil              (1.6.2: la de tu último piso conocido, cerca de donde estás)
 
 local V, B = AlfaViaje, AlfaBase
 local P = V._p
@@ -185,7 +186,7 @@ function Pi.Actualizar(c, x, y)
 	if not k then return nil end
 	local z = Se.AlturaDe(c, R, C, k)
 	st.c, st.x, st.y, st.R, st.C, st.k, st.en = c, x, y, R, C, k, ahora
-	if z then st.z = z elseif salto then st.z = nil end
+	if z then st.z, st.zx, st.zy = z, x, y elseif salto then st.z = nil end
 	return R, C, k
 end
 
@@ -213,6 +214,18 @@ function V.MiPiso()
 		return st.R, st.C, st.k
 	end
 	return Pi.Actualizar(c, x, y)
+end
+
+-- 1.6.2 (Valle de Pruebas): tu altura, la del último piso conocido de tu camino (en una celda de un
+-- solo piso el mapa a pie no la guarda), si la viste a ALTURA_VALE yd o menos. -> z | nil
+local ALTURA_VALE = 120
+function V.MiAltura()
+	local c, x, y = P.Mundo(nil)
+	if not (c and x and y) then return nil end
+	V.MiPiso()
+	if st.c ~= c or not (st.z and st.zx) then return nil end
+	if sqrt((x - st.zx) ^ 2 + (y - st.zy) ^ 2) > ALTURA_VALE then return nil end
+	return st.z
 end
 
 -- (una pantalla de carga: lo seguido ya no vale)

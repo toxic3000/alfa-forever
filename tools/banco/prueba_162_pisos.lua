@@ -83,4 +83,51 @@ PASO("cada veta trae su altura, no la de la otra veta de encima o de abajo", fun
   REVISA(#malos == 0, format("%d vetas con la altura de otra (la primera: %s)", #malos, tostring(malos[1])))
 end)
 
+-- 4. El Valle de Pruebas (orco): los Escórpidos obreros (3124) sobre la meseta de la guarida, a z 74, en un grupo
+-- de 25 yd, no traían altura (solo los grupos de 15 yd o menos), y la flecha llegaba al piso de la guarida, debajo
+-- de ellos. Ahora un grupo de un solo piso fuera del terreno lleva su altura; y un lugar sobre el terreno, la suya
+-- si otro de lo mismo cerca está a otra altura (el llano y la meseta).
+PASO("los lugares de la meseta del Valle de Pruebas traen su altura", function()
+  local AD = AlfaDatos
+  AD.Cargar()
+  local casos = {
+    { 3124, -591, -4128, 74, "escórpidos sobre la guarida" },
+    { 3124, -679, -4130, 36, "escórpidos del llano" },
+    { -171938, -520, -4185, 77, "Manzanas de cactus de la meseta" },
+    { -171938, -556, -4289, 37, "Manzanas de cactus del llano" },
+  }
+  local malos = {}
+  for _, k in ipairs(casos) do
+    local h = AD.Altura(k[1], 1, k[2], k[3])
+    print(format("MIDE [meseta] %s: z %d, Alfa %s", k[5], k[4], tostring(h)))
+    if not (h and abs(h - k[4]) <= 8) then malos[#malos + 1] = format("%s: Alfa %s (z %d)", k[5], tostring(h), k[4]) end
+  end
+  REVISA(#malos == 0, format("%d lugares sin su altura (el primero: %s)", #malos, tostring(malos[1])))
+end)
+
+-- 5. Escoger el lugar: desde Galgar (9796, z 42), las Manzanas de cactus de la meseta (56 yd en recta, z 77) se
+-- caminan por la rampa (~400 yd) y las del llano (67 yd, z 37) en ~70. La guía escogía las de la meseta: ahora la
+-- subida a otro piso cuenta (MotorPasos.lua, subida), con la altura de la meta donde estás.
+PASO("la guía escoge las Manzanas de cactus del llano, no las de la meseta", function()
+  local G = rawget(_G, "AlfaGuia")
+  local Pg = G and G._p
+  REVISA(Pg and Pg.Lugar and Pg.Elegir, "no hay AlfaGuia")
+  if not (Pg and Pg.Lugar and Pg.Elegir) then return end
+  OLVIDAR_CAMINOS()
+  cam.adentro = false
+  cam:Poner(1, -562, -4222, true)
+  cam:Andar(1, "quieto")
+  local galgar = Pg.Lugar({ tipo = "entregar", pnj = 9796 }, 1, -562, -4222) -- (llegaste con Galgar)
+  REVISA(galgar and galgar.alt, "Galgar sin altura")
+  local meseta = { c = 1, wx = -520, wy = -4185, r = 4, alt = 77, objeto = 171938, espera = 0 }
+  local llano = { c = 1, wx = -556, wy = -4289, r = 0, alt = 37, objeto = 171938, espera = 0 }
+  local p = Pg.Elegir({}, { meseta, llano }, 1, -562, -4222, true, galgar)
+  print(format("MIDE [meseta] desde Galgar escoge (%.0f, %.0f)", p and p.wx or 0, p and p.wy or 0))
+  REVISA(p == llano, format("escoge la meseta (%.0f, %.0f) y no el llano", p and p.wx or 0, p and p.wy or 0))
+  -- (sin altura en la meseta, nada cambia: el más cercano)
+  local cerca = { c = 1, wx = -540, wy = -4200, r = 0, objeto = 171938, espera = 0 }
+  local q = Pg.Elegir({}, { cerca, llano }, 1, -562, -4222, true, galgar)
+  REVISA(q == cerca, "sin altura no debe cobrar subida")
+end)
+
 PRUEBA_FIN()

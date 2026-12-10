@@ -1914,17 +1914,20 @@ def _partir(m, pts, hondo=0):
     return _partir(m, lado_a, hondo + 1) + _partir(m, lado_b, hondo + 1)
 
 
+DESNIVEL, DESNIVEL_YD = 25, 150  # yd (1.6.2): lugares de lo mismo a esta altura y distancia: sobre el terreno llevan su altura
 ALTURA_GRUPO = 15  # yd (1.6.2): dos puntos fuera del terreno a más altura que esto son otro piso, otro lugar
 
 
-def grupos(puntos, piso=None):
+def grupos(puntos, piso=None, con_piso=False):
     """Junta puntos cercanos (yardas del mundo): [(mapa, x, y, radio, n)].
     1.4.9 (C20): los de radio mayor que 2·RADIO (una cadena de puntos que fue
     arrastrando el centro) se parten (_partir).
     1.6.2: con `piso(m, x, y)` -> altura si el punto no está sobre el terreno (una mina, una cueva, un
     piso), si no None: un punto solo se junta con un grupo del mismo piso (los dos sobre el terreno, o
     los dos fuera a ALTURA_GRUPO yd o menos). Antes la veta de la mina y la del cerro de encima, a 20 yd,
-    eran un solo lugar con una sola altura, y la flecha llevaba a una de las dos al piso que no era."""
+    eran un solo lugar con una sola altura, y la flecha llevaba a una de las dos al piso que no era.
+    1.6.2 (Valle de Pruebas): con `con_piso`, cada grupo lleva un 6.º valor: la altura de su piso (la del
+    primer punto) o None si es del terreno."""
     out = []
     for m, x, y in puntos:
         z = piso(m, x, y) if piso else None
@@ -1936,8 +1939,8 @@ def grupos(puntos, piso=None):
         else:
             out.append([m, x, y, 0, 1, [(x, y)], z])
     res = []
-    for m, sx, sy, _, n, pts, _z in out:
-        res += _partir(m, pts)
+    for m, sx, sy, _, n, pts, zg in out:
+        res += [t + (zg,) for t in _partir(m, pts)] if con_piso else _partir(m, pts)
     return res
 
 
@@ -2102,15 +2105,37 @@ def lugares(puntos, zs=None, fr=None):
     «mapa,x,y,radio,altura[,zona]» (el mismo 5.º número que en las instancias; ESQUEMA 5 igual)."""
     out = []
     ultima = None  # la zona va solo cuando cambia (la mayoría de los PNJ viven en una sola)
-    for m, x, y, r, n in grupos(puntos, piso_de(zs)):
+    gs = []
+    for m, x, y, r, n, zg in grupos(puntos, piso_de(zs), con_piso=True):
         z = None
         if zs:
-            cerca = [(math.hypot(px - x, py - y), pz) for (pm, px, py), pz in zs.items() if pm == m]
+            # (1.6.2: de un grupo de un piso, la altura de sus puntos; no la de otro piso más cerca del centro)
+            cerca = [(math.hypot(px - x, py - y), pz) for (pm, px, py), pz in zs.items()
+                     if pm == m and (zg is None or abs(pz - zg) <= ALTURA_GRUPO)]
             if cerca:
                 z = min(cerca)[1]
         # 1.5.8 (destinos): en un continente, la altura solo si el lugar es de un punto y no está sobre
         # el terreno (con el juego instalado; si no, como antes: nunca)
-        alt = z if m not in CONTINENTES else (z if r <= RADIO_ALTURA and fuera_del_terreno(m, x, y, z) else None)
+        # 1.6.2 (Valle de Pruebas): o si todo el grupo es de un piso fuera del terreno (grupos() ya no junta
+        # pisos): los escórpidos sobre la guarida, en un grupo de 25 yd, no traían altura y la flecha
+        # llevaba al piso de la guarida, debajo de ellos.
+        if m not in CONTINENTES:
+            alt = z
+        elif zg is not None:
+            alt = z
+        else:
+            alt = z if r <= RADIO_ALTURA and fuera_del_terreno(m, x, y, z) else None
+        gs.append([m, x, y, r, z, alt])
+    # 1.6.2 (Valle de Pruebas): un lugar sobre el terreno lleva su altura si otro lugar de lo mismo a DESNIVEL_YD
+    # o menos está a más de DESNIVEL de altura (una meseta y su llano): así la guía cobra la subida al escoger
+    # dónde ir (MotorPasos.lua, subida). En todos, +157 KB; así, solo donde cambia la elección.
+    for g in gs:
+        m, x, y, z = g[0], g[1], g[2], g[4]
+        if g[5] is None and z is not None and m in CONTINENTES and any(
+                h is not g and h[0] == m and h[4] is not None and abs(h[4] - z) > DESNIVEL
+                and math.hypot(h[1] - x, h[2] - y) <= DESNIVEL_YD for h in gs):
+            g[5] = round(z)
+    for m, x, y, r, z, alt in gs:
         texto = f"{m},{round(x)},{round(y)},{r}" + (f",{alt}" if alt is not None else "")
         if fr and m in CONTINENTES:
             dm = a_mapa(fr, m, x, y, z)
