@@ -383,6 +383,12 @@ end
 --   N.Tarea.Medidas() -> { cuadros, ms, max, pedazos, peor, quien, cargas }   (para el banco y /alfa rendimiento)
 --                                   1.5.9: peor/quien = el pedazo más largo y el archivo que lo corrió; cargas =
 --                                   los paquetes a pedido y sus ms ({ { nombre, ms }, ... })
+--   N.Tarea.Urgente(clave)          1.7.0: una ventana que el jugador abrió se está armando y él la espera (vale
+--                                   N.Tarea.URGENTE_CUADROS cuadros; quien sigue armando lo vuelve a decir en cada
+--                                   pedazo). En cuadros y no en segundos: no depende de los cuadros por segundo
+--   N.Tarea.Cede() -> bool, clave   1.7.0: ¿hay algo urgente? Lo que se arma en un rato libre (los índices del
+--                                   mapa con el mapa cerrado) lo pregunta y espera: antes se llevaba ~2 ms de
+--                                   cada cuadro mientras la Enciclopedia armaba su lista (analisis170_tarea.lua)
 --   N.Tarea.Carga(nombre, t0)       1.5.9 (memoria): un paquete a pedido acabó de cargar (t0 = debugprofilestop()
 --                                   antes de LoadAddOn). Gasta el cuadro (los demás ceden), pero no cuenta
 --                                   como trabajo que se pasó: un LoadAddOn no se puede partir.
@@ -395,6 +401,7 @@ do
 	local LARGO = 12 -- ms: de un pedazo así se anota quién lo corrió
 	local MAX_CARGAS = 12
 	local cuadro, gastado, pedazos = nil, 0, 0
+	local nCuadros = 0 -- (1.7.0: cuántos cuadros distintos vio este reloj, para lo urgente)
 	local trabajo = 0 -- (lo gastado en este cuadro sin los paquetes cargados: lo que se mide)
 	local medidas = { cuadros = 0, ms = 0, max = 0, pedazos = 0, peor = 0, quien = nil }
 	local cargas, cargado = {}, 0 -- (los paquetes a pedido; sus ms desde que entraste)
@@ -403,6 +410,7 @@ do
 	local function alDia()
 		local c = ahora()
 		if c ~= cuadro then
+			nCuadros = nCuadros + 1
 			if cuadro ~= nil and gastado > 0 then
 				medidas.cuadros = medidas.cuadros + 1
 				if trabajo > medidas.max then medidas.max = trabajo end
@@ -471,6 +479,17 @@ do
 		alDia()
 		return math.max(0, tope() - gastado)
 	end
+	local urgenteEn, urgenteQuien = nil, nil
+	T.URGENTE_CUADROS = 2
+	function T.Urgente(clave)
+		alDia()
+		urgenteEn, urgenteQuien = nCuadros, clave
+	end
+	function T.Cede()
+		alDia()
+		if urgenteEn and nCuadros - urgenteEn <= T.URGENTE_CUADROS then return true, urgenteQuien end
+		return false
+	end
 	function T.Limite(propio, minimo)
 		local q = T.Queda()
 		if propio and q > propio then q = propio end
@@ -483,6 +502,7 @@ do
 	end
 	function T.Reiniciar()
 		cuadro, gastado, pedazos, trabajo, abiertos, cargado = nil, 0, 0, 0, 0, 0
+		urgenteEn, urgenteQuien = nil, nil
 		cargas = {}
 		medidas = { cuadros = 0, ms = 0, max = 0, pedazos = 0, peor = 0, quien = nil }
 	end

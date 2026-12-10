@@ -150,6 +150,10 @@ PASO("R2: abrir la Enciclopedia sin esperar ni tirones (registros e índices hec
   if not (E and E.Cat and E.V) then REVISA(false, "no está la Enciclopedia") return end
   -- (como en el juego tras A1: el catálogo de objetos ya se cargó en segundo plano)
   if AD.CargarObjetos then AD.CargarObjetos() end
+  -- 1.7.0 (docs/notas-1.7.0/ceder.md): el mapa del juego cerrado, como en el juego (en el banco todo marco nace
+  -- a la vista: con «el mapa abierto» sus índices corrían como si lo estuvieras mirando; perfil.lua y
+  -- medir_entrada.lua ya lo cierran). Lo que el mapa se arma en un rato libre cede a la Enciclopedia.
+  if WorldMapFrame and WorldMapFrame:IsShown() then WorldMapFrame:Hide() end
   -- 1.5.8 (integración): y la flecha ya tiene su camino. Con el buscador nuevo la búsqueda de la flecha (el
   -- destino de siempre del banco, una caminata larga en Kalimdor) ya no se rinde a los pocos cuadros («lejos»,
   -- «después»): busca hasta hallarlo, con sus 3 ms por cuadro anotados en N.Tarea (es lo urgente: lo que ves).

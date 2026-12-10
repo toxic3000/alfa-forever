@@ -113,6 +113,8 @@ tick = function()
 	if InCombatLockdown() then pausado = true return end
 	if not siguiente() then return end -- (solo quedan las de la ventana, cerrada: M.Reanudar)
 	local Tr = N.Tarea
+	-- 1.7.0: con la ventana abierta la está esperando el jugador: lo que se arma en un rato libre espera
+	if Tr and Tr.Urgente and abierta() then Tr.Urgente("enciclopedia") end
 	local t0 = Tr and Tr.Abrir and Tr.Abrir() or reloj()
 	T0 = t0
 	local pasos = 0

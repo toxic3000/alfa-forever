@@ -157,6 +157,12 @@ local function paso()
 	-- y sigue al abrir uno (Indexar). Antes seguía detrás de lo que abrías después.
 	-- 1.5.6 (R5): salvo el que se arma en un rato libre (b.libre: Marcas.lua, Mc.PrepararEnLibre).
 	if not b.libre and M.MapaAbierto and not M.MapaAbierto() then b.pausado = true return end
+	-- 1.7.0: lo que se arma en un rato libre, con el mapa cerrado, espera a la ventana que el jugador abrió y
+	-- se está armando (N.Tarea.Cede: la Enciclopedia)
+	if b.libre and not (M.MapaAbierto and M.MapaAbierto()) and N.Tarea and N.Tarea.Cede and N.Tarea.Cede() then
+		N.Despues(0.25, paso)
+		return
+	end
 	if InCombatLockdown and InCombatLockdown() then
 		N.FueraDeCombate("mundo.misionesColor", function() N.Despues(0, paso) end)
 		return
