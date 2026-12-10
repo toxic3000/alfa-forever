@@ -258,7 +258,8 @@ def armar(cfg: dict, dist: pathlib.Path) -> int:
     marca = RAIZ / "marca"
     if marca.is_dir():
         for origen in marca.rglob("*"):
-            if origen.is_file():
+            # 1.7.0 (A2/A3): la letra y los fondos de los carteles (marca/letras, marca/fondos) no viajan en el addon
+            if origen.is_file() and origen.relative_to(marca).parts[0] not in ("letras", "fondos"):
                 destino = dist / origen.relative_to(marca)
                 destino.parent.mkdir(parents=True, exist_ok=True)
                 shutil.copy2(origen, destino)

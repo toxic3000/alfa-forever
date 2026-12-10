@@ -1,0 +1,94 @@
+{
+ "formato": 2,
+ "tema": "Oro, botín y manada",
+ "estilo": "dorado",
+ "tarjetas": [
+  {
+   "etiqueta": "Oro, botín y manada",
+   "titulo": "Juega, junta y gana",
+   "subtitulo": "Alfa te dice dónde hacer oro, qué suelta cada criatura y quién caza contigo.",
+   "fondo": "campo-niebla",
+   "foco": 0.4,
+   "capturas": [
+    {
+     "captura": "159-manual-inicio",
+     "escena": "galeria159_menu.lua",
+     "entorno": {
+      "BANCO_159_MANUAL": "1",
+      "BANCO_159_VER": "inicio,oficios,mazmorras,manada"
+     }
+    }
+   ],
+   "llamada": {
+    "texto": "Busca este botón",
+    "boton": "Hacer oro",
+    "captura": 0
+   },
+   "alt": "Alfa 1.7.0, Oro, botín y manada: la página de inicio de Alfa con el botón «Hacer oro» señalado."
+  },
+  {
+   "etiqueta": "Economía",
+   "titulo": "¿Dónde hago oro?",
+   "subtitulo": "Tres preguntas al abrir tus oficios: qué vendo, qué compro y dónde hago oro, con los precios de tu reino.",
+   "fondo": "forja",
+   "capturas": [
+    {
+     "captura": "159-manual-oficios",
+     "escena": "galeria159_menu.lua",
+     "entorno": {
+      "BANCO_159_MANUAL": "1",
+      "BANCO_159_VER": "inicio,oficios,mazmorras,manada"
+     }
+    }
+   ],
+   "llamada": {
+    "texto": "Te lleva al mejor lugar",
+    "boton": "Llévame",
+    "captura": 0
+   },
+   "alt": "Alfa 1.7.0, economía: la página Mis oficios con la tarjeta «Hacer oro cerca de ti» y su botón «Llévame» señalado."
+  },
+  {
+   "etiqueta": "Mazmorras y botín",
+   "titulo": "Qué suelta cada uno",
+   "subtitulo": "El plano de la mazmorra con sus jefes y todo su botín, y lo que suelta cualquier criatura.",
+   "fondo": "menethil-puerta",
+   "capturas": [
+    {
+     "captura": "170-jefe",
+     "escena": "galeria170.lua",
+     "entorno": {
+      "BANCO_FIEL": "1"
+     }
+    }
+   ],
+   "llamada": {
+    "texto": "Elige lo que te sirve",
+    "boton": "Para mí",
+    "captura": 0
+   },
+   "alt": "Alfa 1.7.0, mazmorras y botín: el plano de Las Minas de la Muerte con sus jefes en orden y, al lado, lo que suelta Edwin VanCleef con su probabilidad y lo que vale."
+  },
+  {
+   "etiqueta": "Grupos",
+   "titulo": "Nunca cazas solo",
+   "subtitulo": "Mira quién hace tu misma misión y a qué distancia está.",
+   "fondo": "bosque-luz",
+   "capturas": [
+    {
+     "captura": "170-cazan",
+     "escena": "galeria170.lua",
+     "entorno": {
+      "BANCO_FIEL": "1"
+     }
+    }
+   ],
+   "llamada": {
+    "texto": "Invita con un clic",
+    "boton": "Invitar",
+    "captura": 0
+   },
+   "alt": "Alfa 1.7.0, grupos: la ventana «Cazan contigo» con los jugadores que llevan tu misma misión, su avance, qué tan lejos están y los botones «Susurrar» e «Invitar»."
+  }
+ ]
+}

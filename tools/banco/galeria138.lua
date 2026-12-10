@@ -271,7 +271,7 @@ R.LineaEnCurso = function(it)
   if it.tipo == "plan" then return "2 de 5 metas" end
   return string.format("Paso %d de %d", it.paso, it.pasos) .. (it.activa and "  ·  la sigues ahora" or "  ·  la tocaste hace 2 h")
 end
-local engine = A.Engine
+local engine = A.Engine or {}   -- 1.7.0: sin el motor de antes (1.5.0), el panel de la guía sale con lo de hoy
 engine.GetLiveStep = function() return 15 end
 local SIG = { [16] = "Mata 8 jabalíes moteados al sur de Aldea Razor", [17] = "Recoge 6 frutos de cactus",
   [18] = "Entrega «Frutos de cactus» a Gadrin", [19] = "Vuela a Orgrimmar", [20] = "Aprende tus habilidades nuevas" }

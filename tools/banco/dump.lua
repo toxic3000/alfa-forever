@@ -39,9 +39,29 @@ local function terminarAnimaciones(root, extra)
   for i = 1, #lista do bajar(lista[i], 0) end
 end
 
+-- 1.7.0 (A4): con BANCO_FOTO_BOTONES=1, cada botón a la vista con su nombre y su texto, para poner el globo
+-- «Busca este botón» de los carteles (tools/cartel.py). Va en una lista aparte (FOTO_BOTONES(entradas)):
+-- las entradas que dibuja render.py no cambian.
+local FOTO_CON_BOTONES = os and os.getenv and os.getenv("BANCO_FOTO_BOTONES")
+local botonesDe = setmetatable({}, { __mode = "k" })
+local function textoDe(f)
+  for _, c in ipairs(rawget(f, "_children") or {}) do
+    if c._kind == "FontString" and c._shown and type(c._text) == "string" and c._text ~= "" then return c._text end
+  end
+  for _, c in ipairs(rawget(f, "_children") or {}) do
+    if c._kind ~= "Texture" and c._kind ~= "FontString" and c._shown then
+      local t = textoDe(c)
+      if t then return t end
+    end
+  end
+end
+function FOTO_BOTONES(entradas) return botonesDe[entradas] end
+
 function DUMP(root, extra)
   terminarAnimaciones(root, extra)
   local out = {}
+  local botones = FOTO_CON_BOTONES and {} or nil
+  if botones then botonesDe[out] = botones end
   local seq = 0
   local function strataOf(f)
     while f do
@@ -105,6 +125,13 @@ function DUMP(root, extra)
           out[#out + 1] = e
         end
       else
+        if botones and c._shown and (k == "Button" or k == "CheckButton" or rawget(c, "alfaBoton") or rawget(c, "alfaTarjeta")) then
+          local l, b, w, h = enPantalla(c)
+          if l and w and w > 0 and h and h > 0 then
+            botones[#botones + 1] = { nombre = rawget(c, "_name"), texto = textoDe(c), uso = rawget(c, "alfaUso"),
+              l = l, b = b, w = w, h = h }
+          end
+        end
         walk(c)
       end
     end

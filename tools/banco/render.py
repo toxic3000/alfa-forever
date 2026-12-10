@@ -155,6 +155,12 @@ def pegar(base, img, caja, color, tc):
 MAPAS_GRANDES = (947, 1414, 1415)  # el mundo y los continentes del banco (api.lua)
 
 
+def es_icono(tex: int, ancho: float, alto: float, escala: float) -> bool:
+    """1.7.0 (A4): el número de un ícono del juego (132000-137999: objetos y hechizos) cae en el rango del arte de
+    mapa del banco (100000 + mapa * 16 + pieza) y salía como un cuadro morado. Un ícono es chico y cuadrado."""
+    return 130000 <= tex < 140000 and ancho <= 72 * escala and alto <= 72 * escala and abs(ancho - alto) <= 2 * escala
+
+
 def arte_mapa(tex: int, caja, tam):
     """Una pieza del arte de mapa del banco, solo la parte que cae en la imagen:
     -> (imagen, x, y) o None. El mundo y los continentes como un pergamino de poca
@@ -465,7 +471,7 @@ def render(entries, rect, out_path, fonts_dir, scale=1.25):
                     a_ = arte.split()[3].point(lambda v: int(v * max(0, min(1, a))))
                     base.paste(arte.convert("RGB"), (ax, ay), a_)
                     d = ImageDraw.Draw(base, "RGBA")
-            elif tex.isdigit() and 100000 <= int(tex) < 200000:
+            elif tex.isdigit() and 100000 <= int(tex) < 200000 and not es_icono(int(tex), x1 - x0, y1 - y0, scale):
                 # 1.5.0 (mapa): arte de mapa del banco (api.lua: 100000 + mapa * 16 + pieza)
                 hecho = arte_mapa(int(tex), (x0, y0, x1, y1), base.size)
                 if hecho is not None:

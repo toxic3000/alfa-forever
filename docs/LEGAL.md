@@ -81,3 +81,16 @@ Hasta la 1.4.9 los glifos, aros, brillos, pines, la flecha (plana, 3D y los dard
 - Las que traía `marca/` (`logo`, `emblem`, `band`, `glow` de UI, `wordmark`, `watermark`) ya eran de Alfa (`tools/marca.py`, `tools/interfaz.py`).
 
 **Máscaras de territorio de Mundo (oleada 3):** `src/Alfa_Mundo/Media/Territorios/<zona>.tga` (49) y `Territorios.lua` las arma `tools/territorios.py` solo con `tools/mapas.json` (lo que el juego contesta a `C_Map.GetMapInfoAtPosition` y `C_Map.GetWorldPosFromMapPos` con `/alfa mapas`): blanco con alfa, obra de Alfa; nada de OpenMap (sus `MapFeather*` ya no viajan) ni arte del juego. No llevan huella: no son de terceros.
+
+## Los carteles (1.7.0)
+
+Los carteles de cada versión (`tools/cartel.py`, Discord) y la galería de CurseForge con su mismo estilo (`tools/galeria.py --estilo`) son diseño propio de Alfa: sus colores, su lobo y su marca. La idea de una tarjeta cuadrada con un fondo del juego, un título grande y un globo que señala un botón salió de ver otros anuncios; nada de ellos se copió (ni su imagen, ni sus textos, ni su acomodo).
+
+Qué puede ir en un cartel:
+
+- **Fondo:** solo capturas propias de Toxic en WoW Forever (`WoWScrnShot_*` de su carpeta `Screenshots`), recortadas y oscurecidas en `marca/fondos/`. `marca/fondos/fondos.json` dice de qué captura y de qué recorte sale cada una y cuándo se revisó a mano que no se vea ningún nombre de jugador, reino, hermandad, chat ni dato personal. Nada de arte oficial, ilustraciones, logos de Blizzard ni texturas sacadas del juego.
+- **Ventanas de Alfa:** pintadas por el banco de pruebas (`tools/banco/render.py`), que solo dibuja las texturas propias del addon; lo que es arte del juego (íconos de objetos, modelos) sale como una ficha sobria o no sale.
+- **Letra del título:** Cormorant Garamond, «Copyright 2015 The Cormorant Project Authors (github.com/CatharsisFonts/Cormorant)», SIL Open Font License 1.1, con su licencia en `marca/letras/CormorantGaramond-OFL.txt` (versión 3.303, tomada de una copia con su OFL que ya estaba en esta computadora, sin bajar nada). Las demás letras son las de Alfa (Inter, OFL). Ni la letra ni los fondos viajan en el addon (`tools/build.py` los salta).
+- **Marca:** World of Warcraft y Blizzard Entertainment son marcas de Blizzard Entertainment, Inc. en Estados Unidos y otros países. En los carteles solo se dice «para WoW Forever», para decir dónde funciona Alfa; Alfa es un addon independiente y no está afiliado a Blizzard ni tiene su respaldo.
+
+`tools/legal.py` (punto 8) revisa todo esto: cada letra con su licencia y su crédito aquí, cada fondo con su captura de origen y su revisión, y que nada de `marca/letras` ni `marca/fondos` viaje en el paquete. Si alguien agrega un fondo: recortarlo sin interfaz, revisarlo a tamaño real y anotarlo en `fondos.json`.

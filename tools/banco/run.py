@@ -305,11 +305,43 @@ def main_una() -> int:
         destino = pathlib.Path(os.environ["BANCO_CAPTURAS"]) if os.environ.get("BANCO_CAPTURAS") else HERE
         destino.mkdir(parents=True, exist_ok=True)
         g.SNAP_UTF8()  # 1.4.1: los textos con bytes rotos, como ERROR
+        # 1.7.0 (A4, carteles): BANCO_FOTO_ESCALA=2 pinta más grande (de fábrica 1,25, como siempre);
+        # BANCO_FOTO_BOTONES=1 deja foto-<captura>.json con la versión, los números de versión que dice
+        # y dónde quedó cada botón en la imagen (tools/cartel.py pone ahí su globo; tools/galeria.py
+        # sabe qué capturas son viejas).
+        escala_foto = float(os.environ.get("BANCO_FOTO_ESCALA") or 1.25)
+        foto_meta = bool(os.environ.get("BANCO_FOTO_BOTONES"))
+        version_build = ""
+        if foto_meta:
+            import re as _re
+            toc = DIST / "Alfa" / "Alfa.toc"
+            mv = _re.search(r"##\s*Version:\s*(\S+)", toc.read_text(encoding="utf-8", errors="replace")) if toc.exists() else None
+            version_build = mv.group(1) if mv else ""
         for name, snap in snaps.items():
             entries = [dict(e.items()) for e in snap.entries.values()]
             rect = (snap.l, snap.b, snap.w, snap.h)
             out = destino / ("shot-%s.png" % name)
-            render.render(entries, rect, out, fonts)
+            render.render(entries, rect, out, fonts, escala_foto)
+            if foto_meta:
+                import json as _json
+                import re as _re
+                import time as _time
+                l0, b0, w0, h0 = rect
+                botones = []
+                lista = g.FOTO_BOTONES(snap.entries)
+                for bt in (lista.values() if lista else []):
+                    x0 = (bt.l - l0) * escala_foto
+                    y0 = (b0 + h0 - (bt.b + bt.h)) * escala_foto
+                    texto = _re.sub(r"\|c[0-9a-fA-F]{8}|\|r|\|T[^|]*\|t|\|A[^|]*\|a", "", str(bt.texto or "")).strip()
+                    botones.append({"nombre": bt.nombre, "texto": texto or None, "uso": bt.uso,
+                                    "caja": [round(x0), round(y0), round(x0 + bt.w * escala_foto), round(y0 + bt.h * escala_foto)]})
+                textos = " ".join(str(e.get("text") or "") for e in entries if e.get("kind") == "FontString")
+                versiones = sorted(set(_re.findall(r"(?<![\d.])(\d+\.\d+\.\d+)(?![\d.])", textos)))
+                (destino / ("foto-%s.json" % name)).write_text(_json.dumps({
+                    "captura": out.name, "escena": pathlib.Path(sys.argv[3]).name if len(sys.argv) > 3 else "",
+                    "version": version_build, "fecha": _time.strftime("%Y-%m-%d %H:%M"), "escala": escala_foto,
+                    "tamano": [round(w0 * escala_foto), round(h0 * escala_foto)], "versiones_en_texto": versiones,
+                    "botones": botones}, ensure_ascii=False, indent=1), encoding="utf-8")
             if os.environ.get('BANCO_VOLCAR'):
                 import json
                 (destino / ('shot-%s.json' % name)).write_text(json.dumps({"rect": rect, "entries": [{k: (dict(v.items()) if hasattr(v, 'items') else v) for k, v in e.items()} for e in entries]} if os.environ.get("BANCO_CAPTURAS") else [{k: (dict(v.items()) if hasattr(v, 'items') else v) for k, v in e.items()} for e in entries], default=str), encoding='utf-8')

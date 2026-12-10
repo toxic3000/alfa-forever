@@ -5,14 +5,36 @@ Uso:
   .venv/Scripts/python -I tools/banco/run.py dist <módulos> galeria.lua   (dibuja tools/banco/shot-*.png)
   .venv/Scripts/python -I tools/galeria.py
 
+1.7.0 (A4/A5):
+  python -I tools/galeria.py --revisar              qué imágenes de la galería son viejas: las publicadas antes de
+                                                    la 1.7.0 (sin versión conocida), las de otra versión y las que
+                                                    dicen otra versión en sus textos. Termina con 1 si hay alguna.
+  python -I tools/galeria.py --repintar [esc,...]   vuelve a pintar las capturas con las escenas de ESCENAS (todas o
+                                                    las nombradas) contra ALFA_DIST (o dist/) en
+                                                    paquetes/galeria-capturas, con dónde quedó cada botón y su versión
+                                                    (foto-*.json); NO toca la galería: deja hojas de «antes / ahora» en
+                                                    paquetes/galeria-comparar para verlas antes de publicar (una escena
+                                                    vieja puede pintar peor que la imagen publicada)
+  python -I tools/galeria.py --capturas paquetes/galeria-capturas [--solo 1,25 | --sin 5,12]
+                                                    arma la galería con lo repintado (--solo: solo esos números;
+                                                    --sin: todas menos esas, que se quedan como están)
+  python -I tools/galeria.py --estilo dorado|verde  la galería con el estilo de los carteles: fondo del juego
+                                                    (marca/fondos), título con serifa y el lobo de Alfa abajo
+  --capturas DIR   lee (y repinta en) otra carpeta en vez de tools/banco (también GALERIA_CAPTURAS)
+  --salida DIR     escribe la galería en otra carpeta (para probar sin tocar curseforge/galeria)
+Lo que se publicó, de qué captura y de qué versión salió, queda en tools/galeria.json.
 Las vistas salen del banco (tools/banco/): el código real de Alfa dibujado
 sobre el cliente simulado, con las texturas propias de Alfa. Lo que es arte
 del juego (íconos de objetos, retratos de mazmorras) se ve como una ficha
 sobria, porque el simulador no lo tiene. En cuanto haya capturas del juego,
 van en curseforge/capturas/ y este script las enmarca igual (ver CAPTURAS).
 """
+import json
+import os
 import pathlib
+import re
 import sys
+import time
 
 from PIL import Image, ImageDraw, ImageFilter, ImageFont
 
@@ -22,8 +44,43 @@ FUENTES = RAIZ / "dist" / "Alfa" / "Media" / "Fonts"
 MARCA = RAIZ / "marca" / "Alfa" / "Media" / "UI"
 SALIDA = RAIZ / "curseforge" / "galeria"
 CAPTURAS = RAIZ / "curseforge" / "capturas"
+# 1.7.0 (A4): de dónde salen las capturas del banco (tools/banco, u otra carpeta) y qué se publicó de qué versión
+ORIGEN = pathlib.Path(os.environ.get("GALERIA_CAPTURAS") or BANCO)
+REGISTRO = RAIZ / "tools" / "galeria.json"
+# las escenas que pintan las vistas de la galería (con lo que cada una necesita para pintar)
+ESCENAS = [
+    ("galeria.lua", {}),
+    ("galeria110.lua", {}),
+    ("galeria120.lua", {}),
+    ("galeria136.lua", {}),
+    ("galeria137.lua", {}),
+    ("galeria138.lua", {}),
+    ("prueba_138_pesca.lua", {}),
+    ("prueba_138_avisos.lua", {"BANCO_FOTOS": "1"}),
+    ("prueba_138_candado.lua", {}),
+    ("prueba_138_curacion.lua", {}),
+    ("prueba_138_enciclopedia.lua", {"BANCO_FOTOS": "1"}),
+    ("prueba_139_interfaz.lua", {"BANCO_FOTOS": "1"}),
+    ("prueba_140_ventana.lua", {"BANCO_FOTOS": "1", "BANCO_ETAPA": "galeria"}),
+    ("prueba_140_social.lua", {"BANCO_FOTOS": "1"}),
+    ("prueba_140_mundo.lua", {}),
+    ("galeria140_pantallas.lua", {}),
+    ("galeria142.lua", {}),
+    ("galeria143.lua", {}),
+    ("prueba_146_podio.lua", {}),
+    ("prueba_146_mapa_botin.lua", {}),
+    ("galeria150_ux.lua", {"BANCO_SUFIJO": "despues"}),
+    ("manual.lua", {}),
+    ("galeria159_menu.lua", {"BANCO_159_MANUAL": "1"}),
+]
 
-ANCHO, ALTO = 1600, 1000
+ANCHO, ALTO = 1600, 1000# capturas de la galería que una escena pinta con otro nombre
+ALIAS = {
+    "shot-138-pantallas.png": "shot-138-aventura.png",
+    "shot-140-pantallas.png": "shot-pantallas-despues-escritorio-aventura.png",
+    "shot-150-avisos.png": "shot-150-avisos-pasto-despues.png",
+}
+
 FONDO = (16, 20, 18)
 PANEL = (24, 32, 27)
 ACENTO = (139, 224, 78)
@@ -293,31 +350,34 @@ AMPLIAR.update({"shot-150-avisos.png": 1.4})
 AMPLIAR.update({"shot-159-manual-rastreador.png": 2.4})
 
 
-def modelo_ficha(v):
+def modelo_ficha(v, escala=1.25):
     """1.4.2: el banco no dibuja modelos 3D; en el recuadro del personaje de la
     ficha va una nota honesta (el lobo de Alfa tenue y «Tu personaje en 3D»)."""
     v = v.convert("RGB")
-    caja = (31, 151, 380, 675)
+    k = escala / 1.25       # 1.7.0: la captura puede venir a 2×
+    caja = tuple(round(c * k) for c in (31, 151, 380, 675))
     if v.width < caja[2] or v.height < caja[3]:
         return v
     d = ImageDraw.Draw(v)
-    lg = logo(150)
+    lg = logo(round(150 * k))
     tenue = lg.copy()
     tenue.putalpha(lg.split()[3].point(lambda a: int(a * 0.35)))
     cx = (caja[0] + caja[2]) // 2
-    v.paste(tenue, (cx - tenue.width // 2, 300), tenue)
-    d.text((cx, 490), "Tu personaje en 3D", font=fuente("Inter-Medium.ttf", 20), fill=TENUE, anchor="mm")
-    d.text((cx, 520), "Your character in 3D", font=fuente("Inter-Regular.ttf", 16), fill=(110, 122, 112), anchor="mm")
+    v.paste(tenue, (cx - tenue.width // 2, round(300 * k)), tenue)
+    d.text((cx, round(490 * k)), "Tu personaje en 3D", font=fuente("Inter-Medium.ttf", round(20 * k)), fill=TENUE, anchor="mm")
+    d.text((cx, round(520 * k)), "Your character in 3D", font=fuente("Inter-Regular.ttf", round(16 * k)), fill=(110, 122, 112),
+           anchor="mm")
     return v
 
 
-def enmarcar(vista, titulo, es, en, ampliar=1.0, noche=False):
+def enmarcar(vista, titulo, es, en, ampliar=1.0, noche=False, escala=None):
     im = fondo_noche() if noche else fondo_marca()
     cabecera(im, titulo, es, en)
     caja_w, caja_h = ANCHO - 160, ALTO - 170 - 80
     v = vista.convert("RGB")
-    f = min(ampliar, caja_w / v.width, caja_h / v.height)
-    if f > 1:
+    # 1.7.0: con la escala de la captura (foto-*.json) el tamaño a la vista es el de siempre (como a 1.25×)
+    f = min(ampliar * 1.25 / (escala or 1.25), caja_w / v.width, caja_h / v.height)
+    if f > 1 or escala:
         v = v.resize((round(v.width * f), round(v.height * f)), Image.LANCZOS)
     v.thumbnail((caja_w, caja_h), Image.LANCZOS)
     x = (ANCHO - v.width) // 2
@@ -396,9 +456,9 @@ def banner():
     # tres ventanas encimadas a la derecha
     capas = [("shot-g-mundo.png", (900, 40, 600)), ("shot-pesca-diario.png", (1000, 230, 520)), ("shot-g-inicio.png", (760, 280, 560))]
     for archivo, (vx, vy, vw) in capas:
-        if not (BANCO / archivo).exists():
+        if not (ORIGEN / archivo).exists():
             continue
-        v = Image.open(BANCO / archivo).convert("RGB")
+        v = Image.open(ORIGEN / archivo).convert("RGB")
         v.thumbnail((vw, 1000), Image.LANCZOS)
         s = sombra(v, 26, 190)
         im.paste(s, (vx - 52, vy - 52), s)
@@ -421,9 +481,221 @@ def nombre_de(archivo: str) -> str:
     return nombre
 
 
-def main() -> int:
-    SALIDA.mkdir(parents=True, exist_ok=True)
-    faltan = [a for a, *_ in VISTAS if not (BANCO / a).exists()]
+def version_actual() -> str:
+    return json.loads((RAIZ / "tools" / "alfa.json").read_text(encoding="utf-8"))["version"]
+
+
+def foto_de(archivo: str, origen: pathlib.Path | None = None) -> dict:
+    """Lo que el banco dejó junto a una captura (1.7.0, BANCO_FOTO_BOTONES=1): su versión y lo que se lee en ella."""
+    meta = (origen or ORIGEN) / ("foto-" + archivo[len("shot-"):-len(".png")] + ".json")
+    if not meta.exists():
+        return {}
+    try:
+        return json.loads(meta.read_text(encoding="utf-8"))
+    except ValueError:
+        return {}
+
+
+def leer_registro() -> dict:
+    try:
+        return json.loads(REGISTRO.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return {}
+
+
+def viejas(version: str | None = None) -> list:
+    """-> [(imagen publicada, por qué es vieja)] de la galería (curseforge/galeria) según tools/galeria.json."""
+    version = version or version_actual()
+    registro = leer_registro()
+    out = []
+    for i, (archivo, *_) in enumerate(VISTAS, 1):
+        imagen = f"{i:02d}-{nombre_de(archivo)}"
+        r = registro.get(imagen)
+        if not r:
+            m = re.match(r"shot-(\d)(\d)(\d+)", archivo)
+            para = f" (se hizo para la {m.group(1)}.{m.group(2)}.{m.group(3)})" if m else ""
+            out.append((imagen, f"publicada antes de la 1.7.0: no se sabe de qué versión es{para}"))
+            continue
+        if r.get("version") != version:
+            out.append((imagen, f"es de la {r.get('version') or '¿?'}"))
+        otras = sorted(set(v for v in r.get("versiones_en_texto") or [] if v != version))
+        if otras:
+            out.append((imagen, f"dice {', '.join(otras)} en sus textos"))
+    return out
+
+
+def repintar(nombres=None, dist=None) -> list:
+    """Pinta otra vez las capturas de la galería con las escenas de ESCENAS (en paralelo). -> problemas"""
+    sys.path.insert(0, str(RAIZ / "tools"))
+    import prueba
+    from concurrent.futures import ThreadPoolExecutor
+    ORIGEN.mkdir(parents=True, exist_ok=True)
+    escenas = [(e, env) for e, env in ESCENAS if not nombres or e in nombres or e.removesuffix(".lua") in nombres]
+    if nombres and len(escenas) != len(nombres):
+        return [f"no conozco la escena: {', '.join(sorted(set(nombres) - {e for e, _ in escenas} - {e.removesuffix('.lua') for e, _ in escenas}))}"]
+    antes = time.time()
+
+    def una(par):
+        escena, env = par
+        salida, cortado = prueba.correr(escena, {**env, "BANCO_CAPTURAS": str(ORIGEN), "BANCO_FOTO_BOTONES": "1",
+                                                "BANCO_FOTO_ESCALA": "2"}, dist=dist)
+        malas = [l for l in salida if l.startswith(("ERROR", "lupa"))]
+        return escena, cortado, malas
+
+    prob = []
+    with ThreadPoolExecutor(max_workers=min(4, len(escenas) or 1)) as hilos:
+        for escena, cortado, malas in hilos.map(una, escenas):
+            if cortado:
+                prob.append(f"{escena}: {cortado}")
+            prob += [f"{escena}: {m[:160]}" for m in malas[:3]]
+            print(f"  {escena}: {'cortada' if cortado else 'lista'}")
+    import shutil
+    for destino, origen in ALIAS.items():
+        o = ORIGEN / origen
+        if o.exists() and o.stat().st_mtime >= antes - 1:
+            shutil.copy2(o, ORIGEN / destino)
+            mo, md = (ORIGEN / ("foto-" + n[len("shot-"):-len(".png")] + ".json") for n in (origen, destino))
+            if mo.exists():
+                shutil.copy2(mo, md)
+    nuevas = [a for a, *_ in VISTAS if (ORIGEN / a).exists() and (ORIGEN / a).stat().st_mtime >= antes - 1]
+    repintar.nuevas = nuevas
+    print(f"Capturas de la galería repintadas: {len(nuevas)} de {len(VISTAS)}")
+    if not nombres:
+        sin = [a for a, *_ in VISTAS if a not in nuevas]
+        if sin:
+            print("Sin escena que las pinte hoy (se queda la imagen publicada): " + ", ".join(sin))
+    return prob
+
+
+def enmarcar_cartel(vista, titulo, es, en, fondo, estilo, ampliar=1.0, escala=None):
+    """1.7.0 (A5): la vista con el estilo de los carteles (tools/cartel.py), en el tamaño de la galería."""
+    sys.path.insert(0, str(RAIZ / "tools"))
+    import cartel
+    S = cartel.S
+    margen = 64
+    ancho_texto = ANCHO - 2 * margen
+    # el título con serifa, en un renglón (baja la letra hasta caber) y el subtítulo en uno o dos
+    tam = 72
+    while cartel.ancho(titulo, cartel.letra("titulo", tam)) > ancho_texto and tam > 44:
+        tam -= 2
+    sub_tam = 26
+    lineas = cartel.renglones(es, cartel.letra("texto", sub_tam), ancho_texto)
+    while len(lineas) > 2 and sub_tam > 20:
+        sub_tam -= 1
+        lineas = cartel.renglones(es, cartel.letra("texto", sub_tam), ancho_texto)
+    plan = {"titulo": {"lineas": [titulo], "tam": tam, "x": margen, "y": 40, "alto": round(tam * 1.04)}}
+    y_sub = 40 + round(tam * 1.04) + 8
+    arriba, abajo = cartel.ESTILOS[estilo]["titulo"]
+    for velo in (0.2, 0.35, 0.5, 0.65, 0.8, 0.95):
+        base = cartel._fondo({"fondo": fondo}, velo, (ANCHO, ALTO))
+        luz_t = cartel._luz_bajo(base, (margen, 40, ANCHO - margen, y_sub))
+        luz_s = cartel._luz_bajo(base, (margen, y_sub, ANCHO - margen, y_sub + 36 * len(lineas)))
+        if (min(cartel.contraste(arriba, luz_t), cartel.contraste(abajo, luz_t)) >= cartel.CONTRASTE_TITULO
+                and cartel.contraste(cartel.TEXTO, luz_s) >= cartel.CONTRASTE_TEXTO):
+            break
+    lienzo = base.convert("RGBA")
+    cartel._titulo(lienzo, plan, estilo)
+    d = ImageDraw.Draw(lienzo)
+    fs = cartel.letra("texto", sub_tam)
+    for k, linea in enumerate(lineas):
+        d.text((margen * S, (y_sub + k * round(sub_tam * 1.32)) * S), linea, font=fs, fill=cartel.TEXTO + (255,))
+    # la vista, con su sombra, entre los textos y el pie
+    zona = (margen, y_sub + round(sub_tam * 1.32) * len(lineas) + 28, ANCHO - margen, ALTO - 96)
+    v, _ = cartel.recortar_borde(vista.convert("RGBA"))
+    zw, zh = zona[2] - zona[0], zona[3] - zona[1]
+    f = min(ampliar * 1.25 / (escala or 1.25), zw / v.width, zh / v.height)
+    w, h = round(v.width * f), round(v.height * f)
+    x, y = zona[0] + (zw - w) / 2, zona[1] + (zh - h) / 2
+    v = v.resize((round(w * S), round(h * S)), Image.LANCZOS)
+    sombra_, m = cartel._sombra(Image, ImageFilter, v.size, 18 * S, 210, 10 * S)
+    lienzo.alpha_composite(sombra_, (round(x * S) - m, round(y * S) - m + 12 * S))
+    mascara = Image.new("L", v.size, 0)
+    ImageDraw.Draw(mascara).rounded_rectangle([0, 0, v.width - 1, v.height - 1], radius=10 * S, fill=255)
+    v.putalpha(mascara)
+    lienzo.alpha_composite(v, (round(x * S), round(y * S)))
+    d = ImageDraw.Draw(lienzo)
+    d.rounded_rectangle([round(x * S), round(y * S), round((x + w) * S) - 1, round((y + h) * S) - 1], radius=10 * S,
+                        outline=ACENTO + (110,), width=S)
+    # el pie: el lobo de Alfa, «ALFA» y el texto en inglés
+    lg = Image.open(cartel.LOGO).convert("RGBA").resize((48 * S, 48 * S), Image.LANCZOS)
+    py = ALTO - 72
+    lienzo.alpha_composite(lg, (margen * S, py * S))
+    cartel._texto_espaciado(d, margen + 62, py + 2, "ALFA", cartel.letra("fuerte", 22), cartel.TEXTO + (255,), 6)
+    d.text(((margen + 62) * S, (py + 30) * S), "para WoW Forever", font=cartel.letra("texto", 14), fill=TENUE + (255,))
+    if en:
+        fe = cartel.letra("texto", 17)
+        tope = ANCHO - 2 * margen - 260
+        lineas_en = cartel.renglones(en, fe, tope)
+        for k, linea in enumerate(lineas_en[:2]):
+            d.text(((ANCHO - margen) * S, (py + 24 + (k - (len(lineas_en[:2]) - 1) / 2) * 22) * S), linea,
+                   font=fe, fill=TENUE + (255,), anchor="rm")
+    return lienzo.convert("RGB").resize((ANCHO, ALTO), Image.LANCZOS)
+
+
+# 1.7.0 (A4): su escena de hoy pinta PEOR que la imagen publicada (los nombres de objetos ya no vienen en Alfa: los da
+# el juego, y la escena no los pone). No se reemplazan solas; con --solo sí, cuando su escena quede bien.
+SE_QUEDAN = {
+    "shot-v-enciclopedia.png": "la lista sale vacía (faltan los nombres)",
+    "shot-pesca-diario.png": "salen «Objeto 118» en vez de peces",
+    "shot-monturas.png": "salen números en vez de monturas",
+    "shot-143-mapa.png": "el plano sale como un cuadro liso",
+    "shot-143-conseguir.png": "sale un solo paso, sin el nombre del objeto",
+    "shot-143-oro.png": "salen dos planes en vez de cuatro",
+}
+
+
+def elegidas(solo=None, sin=None) -> set:
+    """Los archivos de VISTAS que se arman: todos, solo los números de `solo`, o todos menos los de `sin`."""
+    numeros = lambda t: {int(x) for x in t.split(",") if x.strip()} if t else set()
+    s, n = numeros(solo), numeros(sin)
+    return {a for i, (a, *_) in enumerate(VISTAS, 1) if (i in s if s else a not in SE_QUEDAN) and i not in n}
+
+
+def comparar(nuevas, estilo=None) -> list:
+    """Hojas de «antes (publicada) | ahora» de lo repintado, para decidir con los ojos. -> [hojas]"""
+    destino = RAIZ / "paquetes" / "galeria-comparar"
+    destino.mkdir(parents=True, exist_ok=True)
+    for v in destino.glob("*.jpg"):
+        v.unlink()
+    fondos = sorted(p.stem for p in (RAIZ / "marca" / "fondos").glob("*.jpg")) if estilo else []
+    W, H, hojas = 640, 400, []
+    f = fuente("Inter-SemiBold.ttf", 18)
+    lote = [(i, v) for i, v in enumerate(VISTAS, 1) if v[0] in nuevas]
+    for k in range(0, len(lote), 6):
+        hoja = Image.new("RGB", (2 * W + 10, 6 * (H + 30)), (18, 22, 20))
+        d = ImageDraw.Draw(hoja)
+        for fila, (i, (archivo, titulo, es, en)) in enumerate(lote[k:k + 6]):
+            y = fila * (H + 30)
+            nombre = f"{i:02d}-{nombre_de(archivo)}"
+            foto = foto_de(archivo)
+            ahora = imagen_de(archivo, titulo, es, en, i, estilo, fondos)
+            vieja = SALIDA / nombre
+            d.text((8, y + 5), f"{nombre} · antes", font=f, fill=TENUE)
+            d.text((W + 18, y + 5), f"ahora (Alfa {foto.get('version') or '¿?'})", font=f, fill=ACENTO)
+            if vieja.exists():
+                hoja.paste(Image.open(vieja).convert("RGB").resize((W, H), Image.LANCZOS), (0, y + 28))
+            hoja.paste(ahora.resize((W, H), Image.LANCZOS), (W + 10, y + 28))
+        r = destino / f"hoja-{k // 6 + 1:02d}.jpg"
+        hoja.save(r, quality=88)
+        hojas.append(r)
+    return hojas
+
+
+def imagen_de(archivo, titulo, es, en, i, estilo=None, fondos=()):
+    """La imagen armada (marco de siempre o estilo de cartel) de una vista."""
+    vista = Image.open(ORIGEN / archivo)
+    escala = foto_de(archivo).get("escala")
+    if archivo == "shot-142-ficha.png":
+        vista = modelo_ficha(vista, escala or 1.25)
+    if estilo and fondos:
+        return enmarcar_cartel(vista, titulo, es, en, fondos[i % len(fondos)], estilo, AMPLIAR.get(archivo, 1.0), escala)
+    return enmarcar(vista, titulo, es, en, AMPLIAR.get(archivo, 1.0), archivo in NOCHE, escala)
+
+
+def armar(estilo=None, salida=None, elegidas_=None, entera=True) -> int:
+    salida = pathlib.Path(salida) if salida else SALIDA
+    salida.mkdir(parents=True, exist_ok=True)
+    faltan = [a for a, *_ in VISTAS if not (ORIGEN / a).exists()]
     if faltan:
         # 1.3.2: una vista que el banco no dibujó se queda con su imagen de antes.
         print("AVISO: sin vista nueva del banco, se queda la imagen de antes:", ", ".join(faltan))
@@ -432,49 +704,99 @@ def main() -> int:
     desc = SALIDA.parent / "descripcion.md"
     enlazadas = set()
     if desc.exists():
-        import re as _re
-        enlazadas = set(_re.findall(r"galeria/([\w.\-]+\.png)", desc.read_text(encoding="utf-8")))
+        enlazadas = set(re.findall(r"galeria/([\w.\-]+\.png)", desc.read_text(encoding="utf-8")))
     # 1.4.5: también las que enlazan el README, el CHANGELOG, los anuncios y la
     # web (docs/web/img guarda su copia en JPG con el mismo nombre).
-    import re as _re
     otros = [RAIZ / "README.md", RAIZ / "CHANGELOG.md", *(RAIZ / "docs" / "anuncios").glob("*.md"),
              *(RAIZ / "docs" / "web").rglob("*.html")]
     for o in otros:
         if o.exists():
             texto = o.read_text(encoding="utf-8", errors="replace")
-            enlazadas |= {m + ".png" for m in _re.findall(r"(?:galeria|img)/(\d\d-[\w.\-]+?)\.(?:png|jpg)", texto)}
+            enlazadas |= {m + ".png" for m in re.findall(r"(?:galeria|img)/(\d\d-[\w.\-]+?)\.(?:png|jpg)", texto)}
     # 1.4.5 (27): nunca borra nada. Una imagen vieja que ya no sale de VISTAS
     # ni la enlaza la descripción se queda y se avisa (unas notas ya publicadas
     # o el Discord pueden enlazarla; en la 1.4.4 hubo que restaurar 7 a mano).
     nuevas = {"00-portada.png", "00-banner.png"} | {f"{i:02d}-{nombre_de(a)}" for i, (a, *_) in enumerate(VISTAS, 1)}
-    sobran = sorted(v.name for v in SALIDA.glob("*.png")
+    sobran = sorted(v.name for v in salida.glob("*.png")
                     if v.name not in nuevas and v.name not in enlazadas and not v.name.startswith("juego-"))
     if sobran:
         print(f"AVISO: {len(sobran)} imágenes viejas ya no salen de la galería ni las enlaza la descripción, el README, el CHANGELOG ni la web; "
               "se quedan (bórralas a mano si de verdad sobran): " + ", ".join(sobran))
     # 1.4.0 (86): la portada con la ventana nueva, si el banco ya la dibujó.
-    atras = BANCO / "shot-140-ventana-rutas.png"
-    frente = BANCO / "shot-140-ventana-hoy.png"
+    atras = ORIGEN / "shot-140-ventana-rutas.png"
+    frente = ORIGEN / "shot-140-ventana-hoy.png"
     if not (atras.exists() and frente.exists()):
-        atras, frente = BANCO / "shot-g-rutas.png", BANCO / "shot-g-inicio.png"
-    portada([Image.open(atras), Image.open(frente)]).save(SALIDA / "00-portada.png")
-    banner().save(SALIDA / "00-banner.png")
+        atras, frente = ORIGEN / "shot-g-rutas.png", ORIGEN / "shot-g-inicio.png"
+    if not entera:
+        pass   # con --solo o --sin, la portada y el banner se quedan
+    elif atras.exists() and frente.exists():
+        portada([Image.open(atras), Image.open(frente)]).save(salida / "00-portada.png")
+        banner().save(salida / "00-banner.png")
+    else:
+        print(f"AVISO: sin {atras.name} o {frente.name}: se quedan la portada y el banner de antes")
+    fondos = sorted(p.stem for p in (RAIZ / "marca" / "fondos").glob("*.jpg")) if estilo else []
+    if estilo and not fondos:
+        print("No hay fondos en marca/fondos/: la galería sale con el marco de siempre")
+        estilo = None
+    if entera and SE_QUEDAN:
+        print("Se quedan como están (su escena pinta peor; --solo N para cambiarlas igual): "
+              + "; ".join(f"{i} {SE_QUEDAN[v[0]]}" for i, v in enumerate(VISTAS, 1) if v[0] in SE_QUEDAN))
+    registro = leer_registro() if salida == SALIDA else {}
     for i, (archivo, titulo, es, en) in enumerate(VISTAS, 1):
-        if archivo in faltan:
+        if archivo in faltan or (elegidas_ is not None and archivo not in elegidas_):
             continue
-        nombre = nombre_de(archivo)
-        vista = Image.open(BANCO / archivo)
-        if archivo == "shot-142-ficha.png":
-            vista = modelo_ficha(vista)
-        enmarcar(vista, titulo, es, en, AMPLIAR.get(archivo, 1.0), archivo in NOCHE).save(SALIDA / f"{i:02d}-{nombre}")
+        nombre = f"{i:02d}-{nombre_de(archivo)}"
+        foto = foto_de(archivo)
+        imagen_de(archivo, titulo, es, en, i, estilo, fondos).save(salida / nombre)
+        registro[nombre] = {"captura": archivo, "version": foto.get("version"), "fecha": foto.get("fecha"),
+                            "versiones_en_texto": foto.get("versiones_en_texto") or [], "estilo": estilo or "marco"}
+    if salida == SALIDA:
+        REGISTRO.write_text(json.dumps(dict(sorted(registro.items())), ensure_ascii=False, indent=1) + "\n",
+                            encoding="utf-8", newline="\n")
     # capturas del juego, si las hay: curseforge/capturas/<nombre>.png|jpg -> galeria/juego-<nombre>.png
     if CAPTURAS.is_dir():
         for c in sorted(CAPTURAS.iterdir()):
             if c.suffix.lower() in (".png", ".jpg", ".jpeg"):
                 titulo = c.stem.split("-", 1)[-1].replace("_", " ").capitalize()
-                enmarcar(Image.open(c), titulo, "", "").save(SALIDA / f"juego-{c.stem}.png")
-    print(f"OK {SALIDA}: {len(list(SALIDA.glob('*.png')))} imágenes")
+                enmarcar(Image.open(c), titulo, "", "").save(salida / f"juego-{c.stem}.png")
+    print(f"OK {salida}: {len(list(salida.glob('*.png')))} imágenes")
     return 0
+
+
+def main(argv=None) -> int:
+    global ORIGEN
+    argv = sys.argv[1:] if argv is None else argv
+    sys.stdout.reconfigure(encoding="utf-8", errors="backslashreplace")
+
+    def valor(bandera):
+        return argv[argv.index(bandera) + 1] if bandera in argv and argv.index(bandera) + 1 < len(argv) else None
+
+    if valor("--capturas"):
+        ORIGEN = pathlib.Path(valor("--capturas")).resolve()
+    estilo = valor("--estilo")
+    if estilo and estilo not in ("dorado", "verde"):
+        print("--estilo: dorado o verde")
+        return 1
+    if "--revisar" in argv:
+        malas = viejas()
+        for imagen, por in malas:
+            print(f"GALERIA vieja {imagen}: {por}")
+        print(f"GALERIA: {len(malas)} de {len(VISTAS)} imágenes viejas (versión actual {version_actual()})")
+        return 1 if malas else 0
+    if "--repintar" in argv:
+        if not valor("--capturas") and not os.environ.get("GALERIA_CAPTURAS"):
+            ORIGEN = RAIZ / "paquetes" / "galeria-capturas"
+        resto = valor("--repintar")
+        nombres = [n.strip() for n in resto.split(",")] if resto and not resto.startswith("--") else None
+        prob = repintar(nombres, dist=os.environ.get("ALFA_DIST"))
+        for x in prob:
+            print("REPINTAR", x)
+        hojas = comparar(repintar.nuevas, estilo)
+        print(f"Para ver antes de publicar ({len(hojas)} hojas): {RAIZ / 'paquetes' / 'galeria-comparar'}")
+        print(f"Si te gusta: python -I tools/galeria.py --capturas \"{ORIGEN}\" [--solo N,... | --sin N,...]")
+        return 1 if prob else 0
+    parte = bool(valor("--solo") or valor("--sin"))
+    return armar(estilo, valor("--salida"), elegidas(valor("--solo"), valor("--sin")), not parte)
 
 
 if __name__ == "__main__":

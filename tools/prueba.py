@@ -420,6 +420,11 @@ def main() -> int:
         print("LEGAL", m)
     print(f"LEGAL: {len(faltan_legal)} avisos o créditos que faltan")
     malo = bool(faltan_legal) or malo
+    # 1.7.0 (A1): los carteles de docs/anuncios: textos que caben, contraste y archivos (tools/cartel.py).
+    import cartel
+    faltan_cartel = cartel.revisar_todo(dist=DIST)
+    print("\n".join([f"CARTEL {m}" for m in faltan_cartel] + [f"CARTEL: {len(faltan_cartel)} problemas"]))
+    malo = bool(faltan_cartel) or malo
     # 1.4.8 (C68): el paquete de datos real (Alfa_Datos del build): tipos,
     # formato, líneas en orden y sin textos (tools/integridad.py).
     import integridad

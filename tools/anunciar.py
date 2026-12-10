@@ -6,8 +6,11 @@ Uso:
   python -I tools/anunciar.py version 1.1.0 [--vista] Salió una versión: su póster (tools/cartel.py)
   python -I tools/anunciar.py curseforge [--vista]   CurseForge ya aprobó Alfa: el enlace
 
---vista enseña el aviso sin publicarlo (el póster queda en paquetes/anuncio-<versión>.png); --editar ID corrige un aviso ya publicado;
---borrar ID publica el nuevo y borra el anterior.
+--vista enseña el aviso sin publicarlo (el póster queda en paquetes/anuncio-<versión>.png, o una imagen por tarjeta,
+anuncio-<versión>-1.png ..., si el JSON es del formato 2); --vista con «version» no lee anunciar_local.json ni usa la red.
+--editar ID corrige un aviso ya publicado; --borrar ID publica el nuevo y borra el anterior.
+Cada imagen lleva su texto alternativo (para quien no la ve): el formato 2 lo dice por tarjeta («alt») o lo arma
+cartel.py con el título y el subtítulo.
 
 Lee tools/anunciar_local.json (no se sube a git):
   {"bot": "C:/.../toxichost/dist_package/data/discord.json", "canal": "<id del canal>",
@@ -33,13 +36,17 @@ VERDE = 0x8BE04E
 API = "https://discord.com/api/v10"
 
 
-def _multiparte(datos, imagen):
-    """El mensaje con su imagen adentro, como lo pide Discord (multipart/form-data)."""
+def _multiparte(datos, imagenes):
+    """El mensaje con sus imágenes adentro (una o varias, hasta 10), como lo pide Discord (multipart/form-data).
+    La imagen n va como files[n] y su texto alternativo en datos["attachments"][n]."""
+    if isinstance(imagenes, pathlib.Path):
+        imagenes = [imagenes]
     raya = "alfa" + uuid.uuid4().hex
     partes = (f'--{raya}\r\nContent-Disposition: form-data; name="payload_json"\r\n'
               f'Content-Type: application/json\r\n\r\n').encode() + json.dumps(datos).encode("utf-8")
-    partes += (f'\r\n--{raya}\r\nContent-Disposition: form-data; name="files[0]"; filename="{imagen.name}"\r\n'
-               f'Content-Type: image/png\r\n\r\n').encode() + imagen.read_bytes()
+    for n, imagen in enumerate(imagenes):
+        partes += (f'\r\n--{raya}\r\nContent-Disposition: form-data; name="files[{n}]"; filename="{imagen.name}"\r\n'
+                   f'Content-Type: image/png\r\n\r\n').encode() + imagen.read_bytes()
     return partes + f"\r\n--{raya}--\r\n".encode(), f"multipart/form-data; boundary={raya}"
 
 
@@ -121,15 +128,17 @@ def botones(version: str, tipo: str = "version") -> list:
 
 
 def aviso_version(version: str):
-    """El aviso de una versión: una línea, el póster y los botones. Devuelve (mensaje, imagen)."""
+    """El aviso de una versión: una línea, el póster (o sus tarjetas) y los botones. Devuelve (mensaje, imágenes)."""
     sys.path.insert(0, str(RAIZ / "tools"))  # con python -I la carpeta no viene sola
     import cartel
-    d, imagen = cartel.leer(version), cartel.dibujar(version)
-    alt = f"Alfa {version}: {d['tema']}. " + ", ".join(t for _, t in d["puntos"]) + "."
-    # embeds y attachments van siempre: así --editar también quita la tarjeta o la imagen de antes
+    imagenes, alts = cartel.imagenes(version), cartel.textos_alt(version)
+    if len(imagenes) != len(alts) or not 1 <= len(imagenes) <= 10:
+        raise SystemExit(f"El anuncio de la {version} tiene {len(imagenes)} imágenes y {len(alts)} textos alternativos")
+    # embeds y attachments van siempre: así --editar también quita la tarjeta o las imágenes de antes
     return {"content": f"🐺 **Alfa {version} ya está aquí.**", "embeds": [],
-            "attachments": [{"id": 0, "filename": imagen.name, "description": alt}],
-            "allowed_mentions": {"parse": []}, "components": botones(version)}, imagen
+            "attachments": [{"id": n, "filename": im.name, "description": alt[:1024]}
+                            for n, (im, alt) in enumerate(zip(imagenes, alts))],
+            "allowed_mentions": {"parse": []}, "components": botones(version)}, imagenes
 
 
 def main(argv) -> int:
@@ -139,16 +148,17 @@ def main(argv) -> int:
     tipo = argv[0]
     cfg_alfa = json.loads((RAIZ / "tools" / "alfa.json").read_text(encoding="utf-8"))
     version = argv[1] if tipo in ("version", "activo") and len(argv) > 1 and not argv[1].startswith("--") else cfg_alfa["version"]
-    local = json.loads(LOCAL.read_text(encoding="utf-8"))
     cuerpo = imagen = embed = None
     if tipo == "version":
         cuerpo, imagen = aviso_version(version)
-        if "--vista" in argv:
+        if "--vista" in argv:   # sin leer anunciar_local.json ni tocar la red
             sys.stdout.reconfigure(encoding="utf-8")
             print(json.dumps(cuerpo, ensure_ascii=False, indent=2))
-            print(f"Póster: {imagen}")
+            for im in imagen:
+                print(f"Imagen: {im}")
             return 0
-    else:
+    local = json.loads(LOCAL.read_text(encoding="utf-8"))
+    if tipo != "version":
         embed = tarjeta(tipo, version, local.get("ayuda"))
     bot = json.loads(pathlib.Path(local["bot"]).read_text(encoding="utf-8"))
     token, canal = bot["token"], str(local["canal"])

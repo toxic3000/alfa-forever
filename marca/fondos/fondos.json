@@ -1,0 +1,107 @@
+{
+ "bosque-luz": {
+  "captura": "WoWScrnShot_111326_172757.jpg",
+  "recorte": [
+   560,
+   130,
+   1240,
+   440
+  ],
+  "tamano": [
+   680,
+   310
+  ],
+  "que": "Vallefresno: luz entre los árboles",
+  "revisado": "2026-12-10"
+ },
+ "humedales-niebla": {
+  "captura": "WoWScrnShot_111626_161937.jpg",
+  "recorte": [
+   0,
+   0,
+   820,
+   355
+  ],
+  "tamano": [
+   820,
+   355
+  ],
+  "que": "Los Humedales: árboles en la niebla",
+  "revisado": "2026-12-10"
+ },
+ "menethil-puerta": {
+  "captura": "WoWScrnShot_111826_193241.jpg",
+  "recorte": [
+   540,
+   120,
+   1500,
+   465
+  ],
+  "tamano": [
+   960,
+   345
+  ],
+  "que": "Puerto de Menethil: la puerta del castillo al atardecer",
+  "revisado": "2026-12-10"
+ },
+ "campo-niebla": {
+  "captura": "WoWScrnShot_112426_064222.jpg",
+  "recorte": [
+   390,
+   0,
+   1100,
+   430
+  ],
+  "tamano": [
+   710,
+   430
+  ],
+  "que": "Los Humedales: campo con montañas en la niebla",
+  "revisado": "2026-12-10"
+ },
+ "puerto-noche": {
+  "captura": "WoWScrnShot_112426_002241.jpg",
+  "recorte": [
+   0,
+   160,
+   760,
+   550
+  ],
+  "tamano": [
+   760,
+   390
+  ],
+  "que": "Bahía del Botín: el muelle de noche",
+  "revisado": "2026-12-10"
+ },
+ "forja": {
+  "captura": "WoWScrnShot_112526_163945.jpg",
+  "recorte": [
+   800,
+   150,
+   1420,
+   470
+  ],
+  "tamano": [
+   620,
+   320
+  ],
+  "que": "Puerto de Menethil: la forja encendida",
+  "revisado": "2026-12-10"
+ },
+ "forjaz-salon": {
+  "captura": "WoWScrnShot_111526_151129.jpg",
+  "recorte": [
+   160,
+   0,
+   1600,
+   470
+  ],
+  "tamano": [
+   1440,
+   470
+  ],
+  "que": "Forjaz: el salón de la entrada",
+  "revisado": "2026-12-10"
+ }
+}

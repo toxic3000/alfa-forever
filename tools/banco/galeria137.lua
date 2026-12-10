@@ -293,6 +293,12 @@ local function snapAnuncio(nombre, abajo)
 end
 step("anuncios: el mundo", function()
   A.Set("bienvenida.anuncios", true)
+  -- 1.7.0: desde la 1.5.9 Alfa viene «Tranquilo»; para la foto, los anuncios como en «Todo»
+  if N.PonerAjuste then
+    for ruta, v in pairs({ ["nucleo.tope"] = 0, ["anuncios.subzona"] = true, ["anuncios.zonaSoloNueva"] = false }) do
+      pcall(N.PonerAjuste, ruta, v)
+    end
+  end
   if N.Entrando then N.Entrando = function() return false end end
   GetRealZoneText = function() return mundo.zona end
   GetZoneText = function() return mundo.zona end

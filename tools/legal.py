@@ -26,6 +26,11 @@ Revisa:
   7. (1.5.0, oleada 3, E) Que las texturas que eran de Polestar (Media/Map, Nav,
      UI) sean las propias de tools/texturas_alfa.py: en motor/ y en el build, y
      ninguna igual pixel por pixel a una de Polestar (docs/LEGAL.md).
+  8. (1.7.0, A2/A3/A6) Que los carteles usen solo lo propio: cada letra de
+     marca/letras/ con su licencia OFL y su crédito en docs/LEGAL.md; cada fondo
+     de marca/fondos/ con su captura de origen (una captura propia del juego) y
+     su revisión a mano en fondos.json; la sección «Los carteles» de
+     docs/LEGAL.md con el aviso de marcas; y que nada de eso viaje en el addon.
 """
 import fnmatch
 import hashlib
@@ -515,6 +520,55 @@ def revisar_texturas_propias() -> list:
     return faltan
 
 
+CARTELES = RAIZ / "marca"
+
+
+def revisar_carteles() -> list:
+    """1.7.0: las letras y los fondos de los carteles (tools/cartel.py), con su licencia, su origen y su crédito."""
+    faltan = []
+    legal_md = (RAIZ / "docs" / "LEGAL.md").read_text(encoding="utf-8")
+    letras = CARTELES / "letras"
+    if letras.is_dir():
+        fuentes = sorted(f for f in letras.iterdir() if f.suffix.lower() in (".ttf", ".otf", ".woff", ".woff2"))
+        licencias = {f.name for f in letras.iterdir() if f.name.endswith(("-OFL.txt", "-LICENSE.txt"))}
+        usadas = set()
+        for f in fuentes:
+            familia = f.stem.split("-")[0]
+            lic = f"{familia}-OFL.txt"
+            if lic not in licencias:
+                faltan.append(f"marca/letras/{f.name} no tiene su licencia ({lic})")
+                continue
+            usadas.add(lic)
+            texto = (letras / lic).read_text(encoding="utf-8", errors="replace")
+            if "Open Font License" not in texto or "Copyright" not in texto:
+                faltan.append(f"marca/letras/{lic} no es la licencia OFL completa (con su copyright)")
+            nombre = re.sub(r"(?<=[a-z])(?=[A-Z])", " ", familia)   # CormorantGaramond -> Cormorant Garamond
+            if nombre not in legal_md:
+                faltan.append(f"docs/LEGAL.md no da el crédito de la letra «{nombre}»")
+        faltan += [f"marca/letras/{s}: licencia sin su letra" for s in sorted(licencias - usadas)]
+    fondos = CARTELES / "fondos"
+    if fondos.is_dir():
+        indice = fondos / "fondos.json"
+        datos = json.loads(indice.read_text(encoding="utf-8")) if indice.exists() else {}
+        for f in sorted(fondos.iterdir()):
+            if f.suffix.lower() not in (".jpg", ".jpeg", ".png"):
+                continue
+            d = datos.get(f.stem)
+            if not d:
+                faltan.append(f"marca/fondos/{f.name} no está en fondos.json (de qué captura sale y quién la revisó)")
+            elif not re.fullmatch(r"WoWScrnShot_\d{6}_\d{6}\.(jpg|png|tga)", d.get("captura", "")):
+                faltan.append(f"marca/fondos/{f.name}: «{d.get('captura')}» no es una captura propia del juego")
+            elif not d.get("revisado"):
+                faltan.append(f"marca/fondos/{f.name} sin su revisión a mano (nombres, chat, reino): «revisado» en fondos.json")
+        faltan += [f"fondos.json nombra «{n}» y no está en marca/fondos/" for n in datos if not (fondos / f"{n}.jpg").exists()]
+    if "## Los carteles (1.7.0)" not in legal_md or "son marcas de Blizzard Entertainment" not in legal_md:
+        faltan.append("docs/LEGAL.md perdió la sección «Los carteles (1.7.0)» o su aviso de marcas")
+    for carpeta in ("letras", "fondos"):
+        if (DIST / carpeta).exists():
+            faltan.append(f"{DIST.name}/{carpeta} viaja en el addon: los carteles no van en el paquete (tools/build.py)")
+    return faltan
+
+
 def revisar() -> list:
     faltan = []
     avisos = list(AVISOS)
@@ -533,6 +587,7 @@ def revisar() -> list:
     faltan += revisar_creditos()
     faltan += revisar_datos()
     faltan += revisar_texturas_propias()
+    faltan += revisar_carteles()
     return faltan
 
 

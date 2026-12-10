@@ -1,17 +1,50 @@
-"""El póster de cada versión para Discord: el lobo y la luna, el número y cuatro íconos.
+"""El póster de cada versión para Discord (y sus tarjetas, desde la 1.7.0).
 
-Uso:  python -I tools/cartel.py 1.5.9      deja paquetes/anuncio-1.5.9.png
+Uso:
+  python -I tools/cartel.py 1.5.9                  un formato 1: deja paquetes/anuncio-1.5.9.png
+  python -I tools/cartel.py 1.7.0                  un formato 2: deja paquetes/anuncio-1.7.0-1.png ... -N.png
+  python -I tools/cartel.py 1.7.0 --estilo verde   el título con el verde de Alfa (de fábrica, el del JSON)
+  python -I tools/cartel.py 1.7.0 --propuestas     las dos propuestas (dorado y verde) en paquetes/anuncio-1.7.0/
+                                                   y una hoja para compararlas (propuestas.png)
+  python -I tools/cartel.py 1.7.0 --repintar       vuelve a sacar las capturas de Alfa del banco (con el armado
+                                                   de ALFA_DIST o dist/) antes de dibujar
+  python -I tools/cartel.py --revisar [versión]    revisa todos los docs/anuncios/*.json (o uno): textos que no
+                                                   se cortan (medidos con la letra de verdad), contraste, archivos
+                                                   que existen y el globo en su botón. Termina con 1 si algo falla.
 
-Lee docs/anuncios/<versión>.json:
+Formato 1 (hasta la 1.6.x), docs/anuncios/<versión>.json:
   {"tema": "Menos es más", "puntos": [["ruta", "Guías 1-60"], ... cuatro en total]}
-El primer dato de cada punto es un ícono de Alfa (motor/Alfa/Media/UI/ic-<nombre>.tga);
-el segundo, dos o tres palabras. Lo dibuja Microsoft Edge sin abrir ventana.
+El primer dato de cada punto es un ícono de Alfa (motor/Alfa/Media/UI/ic-<nombre>.tga); el segundo, dos o tres
+palabras. Lo dibuja Microsoft Edge sin abrir ventana: el lobo y la luna, el número y cuatro íconos.
+
+Formato 2 (1.7.0, A1/A5): una tarjeta cuadrada de 1080×1080 por frente, para mandar varias en un mensaje.
+  {"formato": 2, "tema": "Oro, botín y manada", "estilo": "dorado" | "verde",
+   "tarjetas": [
+     {"etiqueta": "Economía",                       (la línea chica de arriba; de fábrica, el tema)
+      "titulo": "¿Dónde hago oro?",                 (con serifa, hasta dos renglones)
+      "subtitulo": "Alfa te dice ...",              (uno o dos renglones)
+      "fondo": "forja",                             (marca/fondos/<nombre>.jpg: una captura propia del juego)
+      "foco": 0.5,                                  (opcional: qué parte del fondo se ve, de 0 izquierda a 1 derecha)
+      "capturas": [{"captura": "159-manual-oficios", (una o dos ventanas de Alfa, del banco)
+                    "escena": "galeria159_menu.lua",
+                    "entorno": {"BANCO_159_MANUAL": "1", "BANCO_159_VER": "oficios"},
+                    "recorte": [x0, y0, x1, y1]}],   (opcional, en pixeles de la captura)
+      "llamada": {"texto": "Busca este botón",      (el globo)
+                  "boton": "Llévame",               (nombre del marco o su texto, de foto-<captura>.json)
+                  "captura": 0},
+      "alt": "..."}]}                               (opcional: el texto alternativo de la imagen)
+
+Las capturas salen del banco a 2× (BANCO_FOTO_ESCALA=2) con dónde quedó cada botón (BANCO_FOTO_BOTONES=1:
+foto-<captura>.json); se guardan en paquetes/capturas-carteles/ (CARTEL_CAPTURAS elige otra carpeta). La letra
+del título es Cormorant Garamond (OFL, marca/letras/); los fondos, capturas de Toxic recortadas sin nombres, chat
+ni interfaz (marca/fondos/fondos.json dice de dónde sale cada uno). Diseño propio con los colores de Alfa.
 """
 import html
 import json
 import os
 import pathlib
 import random
+import re
 import subprocess
 import sys
 import tempfile
@@ -23,13 +56,18 @@ INTRO = RAIZ / "src" / "Alfa_Bienvenida" / "Media"
 VERDE, SOMBRA = (139, 224, 78), (4, 10, 5)
 ANCHO, ALTO = 838, 560
 TOPE_TEMA, TOPE_PUNTO = 28, 14  # letras que caben sin cortarse
+ANUNCIOS = RAIZ / "docs" / "anuncios"
 
+
+# ---------------------------------------------------------------- formato 1 (hasta la 1.6.x), sin cambios
 
 def leer(version: str) -> dict:
-    f = RAIZ / "docs" / "anuncios" / f"{version}.json"
+    f = ANUNCIOS / f"{version}.json"
     if not f.exists():
         raise SystemExit(f"Falta {f.relative_to(RAIZ)}: el tema y los cuatro puntos del póster (mira el de la 1.5.9)")
     d = json.loads(f.read_text(encoding="utf-8"))
+    if d.get("formato") == 2:
+        return leer2(version, d)
     fallas = []
     if not d.get("tema") or len(d["tema"]) > TOPE_TEMA:
         fallas.append(f"el tema lleva de 1 a {TOPE_TEMA} letras")
@@ -95,7 +133,10 @@ i{{border-radius:9px;background:#d9ffc0}}
 
 
 def dibujar(version: str) -> pathlib.Path:
+    """Formato 1: el póster de 3:2. (Para el formato 2, `imagenes`.)"""
     d = leer(version)
+    if d.get("formato") == 2:
+        raise SystemExit(f"{version}.json es del formato 2: usa cartel.imagenes()")
     destino = RAIZ / "paquetes" / f"anuncio-{version}.png"
     destino.parent.mkdir(exist_ok=True)
     destino.unlink(missing_ok=True)  # si Edge falla, que no se publique uno viejo
@@ -116,7 +157,682 @@ def dibujar(version: str) -> pathlib.Path:
     return destino
 
 
+# ---------------------------------------------------------------- formato 2 (1.7.0): tarjetas de 1080×1080
+
+LADO = 1080          # la tarjeta, en pixeles de la imagen final
+S = 2                # se dibuja al doble y se achica al final (orillas suaves)
+MARGEN = 72
+MARCA = RAIZ / "marca"
+LETRA_TITULO = MARCA / "letras" / "CormorantGaramond-Regular.ttf"
+FONDOS = MARCA / "fondos"
+LOGO = RAIZ / "curseforge" / "avatar.png"
+CAPTURAS = pathlib.Path(os.environ.get("CARTEL_CAPTURAS") or RAIZ / "paquetes" / "capturas-carteles")
+FONDO_BANCO = (34, 40, 48)   # el gris de fondo de las capturas del banco (tools/banco/render.py)
+NOCHE = (7, 12, 9)
+TEXTO = (238, 242, 234)
+TENUE = (160, 176, 160)
+ESTILOS = {
+    # título: color de arriba y de abajo del degradado; globo: su color y el de su letra
+    "dorado": {"titulo": ((250, 228, 170), (214, 166, 72)), "globo": (233, 190, 96), "globo_letra": (22, 16, 6),
+               "aro": (240, 200, 110)},
+    "verde": {"titulo": ((190, 245, 150), (124, 210, 66)), "globo": VERDE, "globo_letra": (8, 18, 8),
+              "aro": VERDE},
+}
+TITULO_MAX, TITULO_MIN = 100, 64
+SUB_TAM, SUB_MIN = 30, 26
+GLOBO_TAM = 24
+CONTRASTE_TITULO, CONTRASTE_TEXTO = 3.0, 4.5    # WCAG: letra grande y letra normal
+ANCHO_TEXTO = LADO - 2 * MARGEN
+PIE = 116                                        # alto de la franja del lobo y «ALFA» de abajo
+
+
+def _pil():
+    from PIL import Image, ImageDraw, ImageEnhance, ImageFilter, ImageFont
+    return Image, ImageDraw, ImageEnhance, ImageFilter, ImageFont
+
+
+_LETRAS = {}
+
+
+def letra(cual: str, tam: float):
+    """La letra de verdad (la que se dibuja) a `tam` pixeles de la imagen final."""
+    _, _, _, _, ImageFont = _pil()
+    ruta = {"titulo": LETRA_TITULO if LETRA_TITULO.exists() else LETRAS / "Inter-SemiBold.ttf",
+            "texto": LETRAS / "Inter-Regular.ttf", "fuerte": LETRAS / "Inter-SemiBold.ttf"}[cual]
+    clave = (str(ruta), round(tam * S))
+    if clave not in _LETRAS:
+        _LETRAS[clave] = ImageFont.truetype(str(ruta), round(tam * S))
+    return _LETRAS[clave]
+
+
+def ancho(texto: str, f, espacio: float = 0) -> float:
+    """Ancho en pixeles de la imagen final (con `espacio` entre letras, también en pixeles finales)."""
+    return (f.getlength(texto) + espacio * S * max(0, len(texto) - 1)) / S
+
+
+def renglones(texto: str, f, tope: float) -> list:
+    """Parte en renglones por palabras sin pasar de `tope` (pixeles finales). Una palabra sola más ancha se queda
+    en su renglón (y la revisión lo marca)."""
+    out, linea = [], ""
+    for palabra in texto.split():
+        prueba = f"{linea} {palabra}".strip()
+        if linea and ancho(prueba, f) > tope:
+            out.append(linea)
+            linea = palabra
+        else:
+            linea = prueba
+    if linea:
+        out.append(linea)
+    return out
+
+
+def _lum(c) -> float:
+    def canal(v):
+        v = v / 255
+        return v / 12.92 if v <= 0.03928 else ((v + 0.055) / 1.055) ** 2.4
+    return 0.2126 * canal(c[0]) + 0.7152 * canal(c[1]) + 0.0722 * canal(c[2])
+
+
+def contraste(a, b) -> float:
+    la, lb = _lum(a), _lum(b)
+    return (max(la, lb) + 0.05) / (min(la, lb) + 0.05)
+
+
+def leer2(version: str, d: dict | None = None) -> dict:
+    """El JSON del formato 2, con sus valores de fábrica puestos. No revisa (eso es `revisar_version`)."""
+    if d is None:
+        d = json.loads((ANUNCIOS / f"{version}.json").read_text(encoding="utf-8"))
+    d.setdefault("estilo", "dorado")
+    for i, t in enumerate(d.get("tarjetas", []), 1):
+        t.setdefault("etiqueta", d.get("tema", ""))
+        t.setdefault("capturas", [])
+        t.setdefault("llamada", None)
+        t.setdefault("foco", 0.5)
+        if not t.get("alt"):
+            t["alt"] = f"Alfa {version}, {i} de {len(d['tarjetas'])}: {t.get('titulo', '')}. {t.get('subtitulo', '')}"
+    return d
+
+
+# -------- capturas del banco
+
+def _ruta_captura(nombre: str) -> pathlib.Path:
+    return CAPTURAS / f"shot-{nombre}.png"
+
+
+def pintar_capturas(d: dict, todas: bool = False, dist=None) -> list:
+    """Saca del banco las capturas que falten (o todas). -> problemas."""
+    sys.path.insert(0, str(RAIZ / "tools"))
+    import prueba
+    pedidas = {}
+    for t in d.get("tarjetas", []):
+        for c in t.get("capturas", []):
+            if todas or not _ruta_captura(c["captura"]).exists() or not (CAPTURAS / f"foto-{c['captura']}.json").exists():
+                if not c.get("escena"):
+                    continue
+                clave = (c["escena"], json.dumps(c.get("entorno") or {}, sort_keys=True))
+                pedidas.setdefault(clave, []).append(c["captura"])
+    problemas = []
+    CAPTURAS.mkdir(parents=True, exist_ok=True)
+    for (escena, entorno), nombres in pedidas.items():
+        env = {**json.loads(entorno), "BANCO_CAPTURAS": str(CAPTURAS), "BANCO_FOTO_ESCALA": "2", "BANCO_FOTO_BOTONES": "1"}
+        salida, cortado = prueba.correr(escena, env, dist=dist)
+        if cortado:
+            problemas.append(f"el banco cortó {escena}: {cortado}")
+        for l in salida:
+            if l.startswith(("ERROR", "lupa")):
+                problemas.append(f"{escena}: {l[:160]}")
+        for n in nombres:
+            if not _ruta_captura(n).exists():
+                problemas.append(f"{escena} no dibujó la captura «{n}»")
+    return problemas
+
+
+def recortar_borde(im, color=FONDO_BANCO, tolerancia=4):
+    """-> (imagen sin el gris de fondo del banco alrededor, (dx, dy) que se recortó a la izquierda y arriba)."""
+    Image, *_ = _pil()
+    rgb = im.convert("RGB")
+    fondo = Image.new("RGB", rgb.size, color)
+    from PIL import ImageChops
+    dif = ImageChops.difference(rgb, fondo).convert("L").point(lambda v: 255 if v > tolerancia else 0)
+    caja = dif.getbbox()
+    if not caja:
+        return im, (0, 0)
+    return im.crop(caja), (caja[0], caja[1])
+
+
+def version_de_captura(nombre: str):
+    """-> (versión del armado con que se pintó, versiones que se leen en sus textos) o (None, []) si no se sabe."""
+    meta = CAPTURAS / f"foto-{nombre}.json"
+    if not meta.exists():
+        return None, []
+    m = json.loads(meta.read_text(encoding="utf-8"))
+    return m.get("version"), m.get("versiones_en_texto") or []
+
+
+def capturas_viejas(version: str, d: dict) -> list:
+    """Las capturas de un anuncio que no se pintaron con esta versión (o que dicen otra en sus textos)."""
+    out = []
+    for t in d.get("tarjetas", []):
+        for c in t.get("capturas", []):
+            armado, vistas = version_de_captura(c["captura"])
+            otras = sorted(set(v for v in vistas if v != version))
+            if armado != version or otras:
+                out.append(f"la captura {c['captura']} es de la {armado or '¿?'}"
+                           + (f" (se lee {', '.join(otras)})" if otras else "") + ": cartel.py --repintar con el armado nuevo")
+    return sorted(set(out))
+
+
+def _boton(c: dict, llamada: dict):
+    """-> (caja en pixeles de la captura, None) o (None, problema)."""
+    meta = CAPTURAS / f"foto-{c['captura']}.json"
+    if llamada.get("caja"):
+        return llamada["caja"], None
+    if not meta.exists():
+        return None, f"falta {meta.name} (la captura se saca con BANCO_FOTO_BOTONES=1: cartel.py --repintar)"
+    m = json.loads(meta.read_text(encoding="utf-8"))
+    ancho_c, alto_c = m.get("tamano", [10 ** 6, 10 ** 6])
+    quiere = llamada.get("boton", "")
+    visibles = [b for b in m.get("botones", []) if b["caja"][0] >= 0 and b["caja"][1] >= 0
+                and b["caja"][2] <= ancho_c and b["caja"][3] <= alto_c]
+    for prueba_ in (lambda b: b.get("nombre") == quiere, lambda b: (b.get("texto") or "") == quiere,
+                    lambda b: (b.get("texto") or "").startswith(quiere)):
+        for b in visibles:
+            if quiere and prueba_(b):
+                return b["caja"], None
+    return None, f"no encuentro el botón «{quiere}» a la vista en {c['captura']}"
+
+
+# -------- la tarjeta
+
+def _fondo(t: dict, velo: float, tam=(LADO, LADO)):
+    """El fondo al doble (`tam` en pixeles finales; la tarjeta es cuadrada, la galería no): la captura del juego
+    arriba, oscurecida y fundida con la noche de Alfa; `velo` oscurece la parte de los textos (0 a 1)."""
+    Image, ImageDraw, ImageEnhance, ImageFilter, _ = _pil()
+    W, H = tam[0] * S, tam[1] * S
+    lienzo = Image.new("RGB", (W, H), NOCHE)
+    foto = Image.open(FONDOS / f"{t['fondo']}.jpg").convert("RGB")
+    banda = round(H * 0.66)
+    f = max(W / foto.width, banda / foto.height)
+    foto = foto.resize((round(foto.width * f), round(foto.height * f)), Image.LANCZOS)
+    x0 = round((foto.width - W) * max(0.0, min(1.0, float(t.get("foco", 0.5)))))
+    foto = foto.crop((x0, 0, x0 + W, banda)).filter(ImageFilter.GaussianBlur(1.2 * S))
+    foto = ImageEnhance.Brightness(foto).enhance(0.9)
+    # se funde con la noche hacia abajo
+    mascara = Image.new("L", (W, banda), 255)
+    d = ImageDraw.Draw(mascara)
+    inicio = round(banda * 0.5)
+    for y in range(inicio, banda):
+        d.line([(0, y), (W, y)], fill=round(255 * (1 - (y - inicio) / (banda - inicio)) ** 1.6))
+    lienzo.paste(foto, (0, 0), mascara)
+    # un brillo verde suave abajo a la izquierda (la luna de Alfa, de lejos)
+    brillo = Image.new("L", (W, H), 0)
+    ImageDraw.Draw(brillo).ellipse([-W * 0.35, H * 0.72, W * 0.55, H * 1.45], fill=70)
+    brillo = brillo.filter(ImageFilter.GaussianBlur(120 * S))
+    lienzo.paste(Image.new("RGB", (W, H), (34, 66, 30)), (0, 0), brillo)
+    # el velo de arriba para que se lean el título y el subtítulo
+    if velo > 0:
+        capa = Image.new("L", (W, H), 0)
+        d = ImageDraw.Draw(capa)
+        fin = round(H * 0.58)
+        for y in range(fin):
+            d.line([(0, y), (W, y)], fill=round(255 * velo * (1 - y / fin) ** 0.7))
+        lienzo.paste(Image.new("RGB", (W, H), NOCHE), (0, 0), capa)
+    # viñeta
+    vin = Image.new("L", (W, H), 0)
+    ImageDraw.Draw(vin).rectangle([0, 0, W, H], outline=255, width=round(min(W, H) * 0.06))
+    vin = vin.filter(ImageFilter.GaussianBlur(70 * S))
+    lienzo.paste(Image.new("RGB", (W, H), (0, 0, 0)), (0, 0), vin.point(lambda v: v * 0.6))
+    return lienzo
+
+
+def _luz_bajo(lienzo, caja) -> tuple:
+    """El color claro (percentil 90 de la luz) del fondo bajo `caja` (pixeles finales)."""
+    x0, y0, x1, y1 = (round(v * S) for v in caja)
+    trozo = lienzo.crop((max(0, x0), max(0, y0), min(lienzo.width, x1), min(lienzo.height, y1))).convert("RGB")
+    trozo.thumbnail((240, 240))
+    datos = sorted(trozo.getdata(), key=_lum)
+    if not datos:
+        return NOCHE
+    return datos[min(len(datos) - 1, int(len(datos) * 0.9))]
+
+
+def acomodar(version: str, d: dict, t: dict, n: int, total: int) -> dict:
+    """Dónde va cada cosa (pixeles finales) y lo que no cabe. -> {..., 'problemas': [...]}"""
+    prob = []
+    plan = {"problemas": prob}
+    # la línea chica de arriba
+    etiqueta = f"ALFA {version}  ·  {t['etiqueta']}".upper()
+    fk = letra("fuerte", 20)
+    if ancho(etiqueta, fk, 3) > ANCHO_TEXTO - 90:
+        prob.append(f"la etiqueta «{t['etiqueta']}» no cabe en un renglón")
+    plan["etiqueta"] = (etiqueta, MARGEN, MARGEN)
+    # el título: la letra más grande que quepa en dos renglones
+    titulo = (t.get("titulo") or "").strip()
+    if not titulo:
+        prob.append("falta el título")
+    tam = TITULO_MAX
+    while True:
+        ft = letra("titulo", tam)
+        lineas = renglones(titulo, ft, ANCHO_TEXTO)
+        if len(lineas) <= 2 and all(ancho(l, ft) <= ANCHO_TEXTO for l in lineas):
+            break
+        if tam <= TITULO_MIN:
+            prob.append(f"el título «{titulo}» no cabe en dos renglones ni con letra de {TITULO_MIN}")
+            break
+        tam -= 2
+    alto_t = round(tam * 1.04)
+    y = MARGEN + 40
+    plan["titulo"] = {"lineas": lineas, "tam": tam, "x": MARGEN, "y": y, "alto": alto_t}
+    y += alto_t * len(lineas) + 18
+    # el subtítulo: uno o dos renglones
+    sub = (t.get("subtitulo") or "").strip()
+    st = SUB_TAM
+    while True:
+        fs = letra("texto", st)
+        ls = renglones(sub, fs, ANCHO_TEXTO - 40)
+        if len(ls) <= 2 and all(ancho(l, fs) <= ANCHO_TEXTO - 40 for l in ls):
+            break
+        if st <= SUB_MIN:
+            prob.append(f"el subtítulo no cabe en dos renglones: «{sub[:60]}…»")
+            break
+        st -= 1
+    alto_s = round(st * 1.32)
+    plan["subtitulo"] = {"lineas": ls, "tam": st, "x": MARGEN, "y": y, "alto": alto_s}
+    y += alto_s * len(ls)
+    plan["textos"] = (MARGEN, MARGEN, LADO - MARGEN, y)
+    # las capturas: entre los textos y el pie
+    zona = (MARGEN, y + 40, LADO - MARGEN, LADO - PIE - 8)
+    if zona[3] - zona[1] < 260:
+        prob.append("los textos ocupan tanto que no queda lugar para la captura")
+    plan["zona"] = zona
+    plan["pie"] = (MARGEN, LADO - PIE + 28, LADO - MARGEN, LADO - MARGEN + 30)
+    plan["pagina"] = f"{n} / {total}" if total > 1 else ""
+    if len(t["capturas"]) > 2:
+        prob.append("van una o dos capturas por tarjeta")
+    return plan
+
+
+def _sombra(Image, ImageFilter, tam, radio, opacidad, redondeo):
+    w, h = tam
+    m = round(radio * 3)
+    s = Image.new("RGBA", (w + 2 * m, h + 2 * m), (0, 0, 0, 0))
+    from PIL import ImageDraw
+    ImageDraw.Draw(s).rounded_rectangle([m, m, m + w, m + h], radius=redondeo, fill=(0, 0, 0, opacidad))
+    return s.filter(ImageFilter.GaussianBlur(radio)), m
+
+
+def _poner_capturas(lienzo, t: dict, zona) -> tuple:
+    """Pega las capturas en la zona. -> ([(caja final de la captura en pixeles finales, factor, dx, dy, recorte)], problemas)"""
+    Image, ImageDraw, _, ImageFilter, _ = _pil()
+    puestas, prob = [], []
+    zx0, zy0, zx1, zy1 = zona
+    zw, zh = zx1 - zx0, zy1 - zy0
+    lista = t["capturas"]
+    for i, c in enumerate(lista):
+        ruta = _ruta_captura(c["captura"])
+        if not ruta.exists():
+            prob.append(f"falta la captura {ruta.relative_to(RAIZ) if RAIZ in ruta.parents else ruta} (cartel.py --repintar)")
+            puestas.append(None)
+            continue
+        im = Image.open(ruta).convert("RGBA")
+        rx, ry = 0, 0
+        if c.get("recorte"):
+            rx, ry = c["recorte"][0], c["recorte"][1]
+            im = im.crop(tuple(c["recorte"]))
+        im, (bx, by) = recortar_borde(im)
+        rx, ry = rx + bx, ry + by
+        if len(lista) == 1:
+            caja_w, caja_h = zw, zh
+        else:
+            caja_w, caja_h = (zw * 0.80, zh * 0.86) if i == 0 else (zw * 0.50, zh * 0.62)
+        f = min(caja_w / im.width, caja_h / im.height)     # pixeles finales por pixel de la captura
+        w, h = round(im.width * f), round(im.height * f)
+        if len(lista) == 1:
+            x, y = zx0 + (zw - w) / 2, zy0
+        elif i == 0:
+            x, y = zx1 - w, zy0
+        else:
+            x, y = zx0, zy1 - h
+        im = im.resize((round(w * S), round(h * S)), Image.LANCZOS)
+        red = round(10 * S)
+        sombra, m = _sombra(Image, ImageFilter, im.size, 18 * S, 210, red)
+        lienzo.alpha_composite(sombra, (round(x * S) - m, round(y * S) - m + round(12 * S)))
+        mascara = Image.new("L", im.size, 0)
+        ImageDraw.Draw(mascara).rounded_rectangle([0, 0, im.width - 1, im.height - 1], radius=red, fill=255)
+        im.putalpha(mascara)
+        lienzo.alpha_composite(im, (round(x * S), round(y * S)))
+        ImageDraw.Draw(lienzo).rounded_rectangle([round(x * S), round(y * S), round((x + w) * S) - 1, round((y + h) * S) - 1],
+                                                 radius=red, outline=VERDE + (110,), width=max(1, S))
+        puestas.append(((x, y, x + w, y + h), f, rx, ry))
+    return puestas, prob
+
+
+def _choca(a, b, holgura=0) -> bool:
+    return not (a[2] + holgura <= b[0] or b[2] + holgura <= a[0] or a[3] + holgura <= b[1] or b[3] + holgura <= a[1])
+
+
+def _linea_globo(g, aro) -> tuple:
+    """-> (x, y en el aro, x, y en el globo) de la línea que los une."""
+    ax, ay = min(max((g[0] + g[2]) / 2, aro[0]), aro[2]), min(max((g[1] + g[3]) / 2, aro[1]), aro[3])
+    return ax, ay, min(max(ax, g[0]), g[2]), min(max(ay, g[1]), g[3])
+
+
+def _llamada(lienzo, t: dict, puestas, plan, estilo) -> list:
+    """El aro alrededor del botón y el globo «Busca este botón». -> problemas"""
+    Image, ImageDraw, _, ImageFilter, _ = _pil()
+    ll = t.get("llamada")
+    if not ll:
+        return []
+    i = int(ll.get("captura", 0))
+    if i >= len(puestas) or not puestas[i]:
+        return [f"la llamada apunta a la captura {i}, que no está"]
+    c = t["capturas"][i]
+    caja, prob = _boton(c, ll)
+    if not caja:
+        return [prob]
+    (cx0, cy0, cx1, cy1), f, rx, ry = puestas[i]
+    bx0, by0 = cx0 + (caja[0] - rx) * f, cy0 + (caja[1] - ry) * f
+    bx1, by1 = cx0 + (caja[2] - rx) * f, cy0 + (caja[3] - ry) * f
+    if bx0 < cx0 - 1 or by0 < cy0 - 1 or bx1 > cx1 + 1 or by1 > cy1 + 1:
+        return [f"el botón «{ll.get('boton')}» queda fuera de lo que se ve de la captura"]
+    pad = 9
+    aro = (bx0 - pad, by0 - pad, bx1 + pad, by1 + pad)
+    color = ESTILOS[estilo]["aro"]
+    radio = min((aro[3] - aro[1]) / 2, 18)
+    # brillo y aro
+    capa = Image.new("RGBA", lienzo.size, (0, 0, 0, 0))
+    ImageDraw.Draw(capa).rounded_rectangle([v * S for v in aro], radius=radio * S, outline=color + (200,), width=round(9 * S))
+    lienzo.alpha_composite(capa.filter(ImageFilter.GaussianBlur(7 * S)))
+    ImageDraw.Draw(lienzo).rounded_rectangle([v * S for v in aro], radius=radio * S, outline=color + (255,), width=round(4 * S))
+    # el globo
+    texto = ll.get("texto") or "Busca este botón"
+    fg = letra("fuerte", GLOBO_TAM)
+    tw = ancho(texto, fg)
+    prob = []
+    if tw > 460:
+        prob.append(f"el globo «{texto}» pasa de un renglón")
+    gw, gh = tw + 40, GLOBO_TAM + 26
+    libres = [plan["textos"], plan["pie"]]
+    cx, cy = (aro[0] + aro[2]) / 2, (aro[1] + aro[3]) / 2
+    candidatos = []
+    for sep in (34, 60, 90):
+        candidatos += [
+            (aro[0] - sep - gw, cy - gh / 2),       # a la izquierda
+            (aro[2] + sep, cy - gh / 2),            # a la derecha
+            (cx - gw / 2, aro[1] - sep - gh),       # arriba
+            (cx - gw / 2, aro[3] + sep),            # abajo
+            (aro[2] - gw, aro[1] - sep - gh),       # arriba, alineado a la derecha
+            (aro[0], aro[1] - sep - gh),            # arriba, alineado a la izquierda
+            (aro[2] - gw, aro[3] + sep),            # abajo, alineado a la derecha
+            (aro[0], aro[3] + sep),                 # abajo, alineado a la izquierda
+        ]
+    # el que tape menos: se mide cuánto detalle (orillas de letras y bordes) hay debajo de cada lugar posible
+    orillas = lienzo.convert("L").filter(ImageFilter.FIND_EDGES)
+    # los otros botones de la captura (salvo los que contienen al señalado, como su tarjeta): taparlos cuesta más
+    otros = []
+    meta = CAPTURAS / f"foto-{c['captura']}.json"
+    if meta.exists():
+        for b in json.loads(meta.read_text(encoding="utf-8")).get("botones", []):
+            x0_, y0_, x1_, y1_ = b["caja"]
+            if x0_ <= caja[0] and y0_ <= caja[1] and x1_ >= caja[2] and y1_ >= caja[3]:
+                continue
+            h_ = 8   # un poco de aire alrededor de cada botón
+            otros.append((cx0 + (x0_ - rx) * f - h_, cy0 + (y0_ - ry) * f - h_, cx0 + (x1_ - rx) * f + h_,
+                          cy0 + (y1_ - ry) * f + h_))
+    sitio, mejor = None, None
+    for k, (gx, gy) in enumerate(candidatos):
+        g = (gx, gy, gx + gw, gy + gh)
+        if g[0] < 28 or g[1] < 28 or g[2] > LADO - 28 or g[3] > LADO - 28:
+            continue
+        if any(_choca(g, z, 6) for z in libres) or _choca(g, aro, 4):
+            continue
+        trozo = orillas.crop(tuple(round(v * S) for v in g))
+        tapa = sum(1 for v in trozo.getdata() if v > 40) / max(1, trozo.width * trozo.height)
+        # tapar un botón chico cuesta entero; una fila o tarjeta grande, poco (lo que importa de ella ya lo
+        # cuentan las orillas de sus letras)
+        encima = 0.0
+        chicos = [o for o in otros if (o[2] - o[0]) * (o[3] - o[1]) <= 3 * gw * gh]
+        for o in otros:
+            ix = max(0.0, min(g[2], o[2]) - max(g[0], o[0]))
+            iy = max(0.0, min(g[3], o[3]) - max(g[1], o[1]))
+            encima += ix * iy * (1 if o in chicos else 0.15)
+        # la línea del globo al aro tampoco debe cruzar otro botón chico
+        ax_, ay_, px_, py_ = _linea_globo(g, aro)
+        cruza = any(o[0] <= px_ + (ax_ - px_) * u / 20 <= o[2] and o[1] <= py_ + (ay_ - py_) * u / 20 <= o[3]
+                    for o in chicos for u in range(1, 20))
+        puntos = tapa + encima / (gw * gh) + (0.5 if cruza else 0) + k * 0.004   # a igual, el primero (más cerca)
+        if mejor is None or puntos < mejor:
+            sitio, mejor = g, puntos
+    if not sitio:
+        return prob + [f"no hay lugar para el globo «{texto}» junto al botón sin tapar los textos"]
+    gx0, gy0, gx1, gy1 = sitio
+    ax, ay, px, py = _linea_globo(sitio, aro)
+    dib = ImageDraw.Draw(lienzo)
+    dib.line([(px * S, py * S), (ax * S, ay * S)], fill=color + (255,), width=round(3 * S))
+    dib.ellipse([(ax - 5) * S, (ay - 5) * S, (ax + 5) * S, (ay + 5) * S], fill=color + (255,))
+    sombra, m = _sombra(Image, ImageFilter, (round(gw * S), round(gh * S)), 10 * S, 170, round(gh / 2 * S))
+    lienzo.alpha_composite(sombra, (round(gx0 * S) - m, round(gy0 * S) - m + round(5 * S)))
+    dib = ImageDraw.Draw(lienzo)
+    dib.rounded_rectangle([gx0 * S, gy0 * S, gx1 * S, gy1 * S], radius=gh / 2 * S, fill=ESTILOS[estilo]["globo"] + (255,))
+    dib.text(((gx0 + gx1) / 2 * S, (gy0 + gy1) / 2 * S), texto, font=fg, fill=ESTILOS[estilo]["globo_letra"], anchor="mm")
+    return prob
+
+
+def _texto_espaciado(dib, x, y, texto, f, color, espacio):
+    for ch in texto:
+        dib.text((x * S, y * S), ch, font=f, fill=color)
+        x += f.getlength(ch) / S + espacio
+
+
+def _titulo(lienzo, plan, estilo):
+    Image, ImageDraw, _, ImageFilter, _ = _pil()
+    p = plan["titulo"]
+    ft = letra("titulo", p["tam"])
+    mascara = Image.new("L", lienzo.size, 0)
+    dm = ImageDraw.Draw(mascara)
+    grueso = max(1, round(p["tam"] * 0.012 * S))   # la Cormorant regular, un poco más firme
+    for k, linea in enumerate(p["lineas"]):
+        y = p["y"] + k * p["alto"]
+        dm.text((p["x"] * S, y * S), linea, font=ft, fill=255, stroke_width=grueso, stroke_fill=255)
+    caja = mascara.getbbox() or (0, 0, 1, 1)
+    sombra = Image.new("RGBA", lienzo.size, (0, 0, 0, 0))
+    sombra.putalpha(mascara.filter(ImageFilter.GaussianBlur(9 * S)).point(lambda v: min(255, int(v * 1.1))))
+    lienzo.alpha_composite(sombra, (0, round(3 * S)))
+    arriba, abajo = ESTILOS[estilo]["titulo"]
+    grad = Image.new("RGBA", lienzo.size, abajo + (255,))
+    dg = ImageDraw.Draw(grad)
+    alto = max(1, caja[3] - caja[1])
+    for y in range(caja[1], caja[3]):
+        u = (y - caja[1]) / alto
+        dg.line([(0, y), (lienzo.width, y)], fill=tuple(round(arriba[j] + (abajo[j] - arriba[j]) * u) for j in range(3)) + (255,))
+    grad.putalpha(mascara)
+    lienzo.alpha_composite(grad)
+
+
+def tarjeta(version: str, d: dict, n: int, estilo: str | None = None) -> tuple:
+    """-> (imagen de 1080×1080 o None, problemas, medidas) de la tarjeta `n` (desde 1)."""
+    Image, ImageDraw, _, _, _ = _pil()
+    estilo = estilo or d.get("estilo", "dorado")
+    t = d["tarjetas"][n - 1]
+    total = len(d["tarjetas"])
+    plan = acomodar(version, d, t, n, total)
+    prob = list(plan["problemas"])
+    if estilo not in ESTILOS:
+        return None, prob + [f"no hay estilo «{estilo}» (dorado o verde)"], {}
+    if not (FONDOS / f"{t.get('fondo')}.jpg").exists():
+        return None, prob + [f"no hay fondo «{t.get('fondo')}» en marca/fondos/"], {}
+    # el velo: lo justo para que el título y el subtítulo se lean
+    arriba, abajo = ESTILOS[estilo]["titulo"]
+    medidas = {}
+    for velo in (0.2, 0.3, 0.4, 0.5, 0.6, 0.7, 0.8, 0.9):
+        base = _fondo(t, velo)
+        pt, ps = plan["titulo"], plan["subtitulo"]
+        luz_t = _luz_bajo(base, (pt["x"], pt["y"], LADO - MARGEN, pt["y"] + pt["alto"] * len(pt["lineas"])))
+        luz_s = _luz_bajo(base, (ps["x"], ps["y"], LADO - MARGEN, ps["y"] + ps["alto"] * len(ps["lineas"])))
+        medidas = {"velo": velo, "titulo": round(min(contraste(abajo, luz_t), contraste(arriba, luz_t)), 2),
+                   "subtitulo": round(contraste(TEXTO, luz_s), 2)}
+        if medidas["titulo"] >= CONTRASTE_TITULO and medidas["subtitulo"] >= CONTRASTE_TEXTO:
+            break
+    else:
+        prob.append(f"poco contraste aun con el fondo oscurecido: título {medidas['titulo']} (pide {CONTRASTE_TITULO}), "
+                    f"subtítulo {medidas['subtitulo']} (pide {CONTRASTE_TEXTO})")
+    lienzo = base.convert("RGBA")
+    dib = ImageDraw.Draw(lienzo)
+    # arriba: la etiqueta, el título y el subtítulo
+    etiqueta, ex, ey = plan["etiqueta"]
+    _texto_espaciado(dib, ex, ey, etiqueta, letra("fuerte", 20), VERDE + (255,), 3)
+    _titulo(lienzo, plan, estilo)
+    dib = ImageDraw.Draw(lienzo)
+    ps = plan["subtitulo"]
+    fs = letra("texto", ps["tam"])
+    for k, linea in enumerate(ps["lineas"]):
+        dib.text((ps["x"] * S, (ps["y"] + k * ps["alto"]) * S), linea, font=fs, fill=TEXTO + (255,))
+    # las ventanas de Alfa y la llamada
+    puestas, pc = _poner_capturas(lienzo, t, plan["zona"])
+    prob += pc
+    prob += _llamada(lienzo, t, puestas, plan, estilo)
+    # abajo: el lobo de Alfa, «ALFA» y la página
+    dib = ImageDraw.Draw(lienzo)
+    x0, y0, x1, _ = plan["pie"]
+    if LOGO.exists():
+        lg = Image.open(LOGO).convert("RGBA").resize((round(60 * S), round(60 * S)), Image.LANCZOS)
+        lienzo.alpha_composite(lg, (round(x0 * S), round(y0 * S)))
+    else:
+        prob.append(f"falta el lobo de Alfa ({LOGO.relative_to(RAIZ)})")
+    _texto_espaciado(dib, x0 + 76, y0 + 4, "ALFA", letra("fuerte", 28), TEXTO + (255,), 7)
+    dib.text(((x0 + 76) * S, (y0 + 40) * S), "para WoW Forever", font=letra("texto", 17), fill=TENUE + (255,))
+    if plan["pagina"]:
+        dib.text((x1 * S, (y0 + 30) * S), plan["pagina"], font=letra("fuerte", 20), fill=TENUE + (255,), anchor="rm")
+    final = lienzo.convert("RGB").resize((LADO, LADO), Image.LANCZOS)
+    return final, prob, medidas
+
+
+def revisar_version(version: str, d: dict | None = None, estilo: str | None = None) -> list:
+    """-> problemas de todas las tarjetas (sin guardar nada)."""
+    d = leer2(version, d)
+    prob = []
+    if not d.get("tarjetas"):
+        return [f"{version}.json: el formato 2 lleva tarjetas"]
+    if len(d["tarjetas"]) > 10:
+        prob.append(f"{version}.json: Discord acepta hasta 10 imágenes por mensaje")
+    if not LETRA_TITULO.exists():
+        prob.append(f"falta la letra del título ({LETRA_TITULO.relative_to(RAIZ)}): sale con Inter")
+    for n in range(1, len(d["tarjetas"]) + 1):
+        _, p, _ = tarjeta(version, d, n, estilo)
+        prob += [f"{version}.json tarjeta {n}: {x}" for x in p]
+    return prob
+
+
+def imagenes(version: str, estilo: str | None = None, carpeta: pathlib.Path | None = None, repintar: bool = False,
+             estricto: bool = True) -> list:
+    """Dibuja el anuncio de la versión. -> [rutas de las imágenes] (una en el formato 1, una por tarjeta en el 2).
+    `estricto` (lo de publicar): falla también si una captura no se pintó con esta versión."""
+    d = leer(version)
+    if d.get("formato") != 2:
+        return [dibujar(version)]
+    prob = pintar_capturas(d, todas=repintar)
+    if estricto:
+        prob += capturas_viejas(version, d)
+    carpeta = carpeta or RAIZ / "paquetes"
+    carpeta.mkdir(parents=True, exist_ok=True)
+    rutas = []
+    for n in range(1, len(d["tarjetas"]) + 1):
+        destino = carpeta / f"anuncio-{version}-{n}.png"
+        destino.unlink(missing_ok=True)   # nunca se queda una vieja si esta falla
+        im, p, _ = tarjeta(version, d, n, estilo)
+        prob += [f"tarjeta {n}: {x}" for x in p]
+        if im is not None:
+            im.save(destino, optimize=True)
+            rutas.append(destino)
+    if prob:
+        raise SystemExit("El cartel no quedó bien:\n  " + "\n  ".join(prob))
+    return rutas
+
+
+def textos_alt(version: str) -> list:
+    """El texto alternativo de cada imagen (para Discord y quien no ve la imagen)."""
+    d = leer(version)
+    if d.get("formato") != 2:
+        return [f"Alfa {version}: {d['tema']}. " + ", ".join(t for _, t in d["puntos"]) + "."]
+    return [t["alt"] for t in d["tarjetas"]]
+
+
+def propuestas(version: str, repintar: bool = False) -> pathlib.Path:
+    """Las dos propuestas de estilo, lado a lado. -> la hoja para compararlas."""
+    Image, ImageDraw, *_ = _pil()
+    carpeta = RAIZ / "paquetes" / f"anuncio-{version}"
+    filas = {}
+    for i, estilo in enumerate(ESTILOS):
+        sub = carpeta / estilo
+        filas[estilo] = imagenes(version, estilo, sub, repintar=repintar and i == 0, estricto=False)
+    n = max(len(v) for v in filas.values())
+    lado = 540
+    hoja = Image.new("RGB", (lado * n + 20 * (n + 1), (lado + 60) * len(filas) + 20), (14, 18, 15))
+    d = ImageDraw.Draw(hoja)
+    for k, (estilo, rutas) in enumerate(filas.items()):
+        y = 20 + k * (lado + 60)
+        d.text((20, y + 6), f"Título {estilo}", font=letra("fuerte", 13), fill=TEXTO)
+        for j, r in enumerate(rutas):
+            im = Image.open(r).resize((lado, lado), Image.LANCZOS)
+            hoja.paste(im, (20 + j * (lado + 20), y + 44))
+    destino = carpeta / "propuestas.png"
+    hoja.save(destino, optimize=True)
+    return destino
+
+
+def revisar_todo(version: str | None = None, repintar_faltantes: bool = True, dist=None) -> list:
+    """Revisa docs/anuncios/*.json (o el de `version`): el formato 1 con sus topes y el 2 entero."""
+    prob = []
+    archivos = [ANUNCIOS / f"{version}.json"] if version else sorted(ANUNCIOS.glob("*.json"))
+    for f in archivos:
+        v = f.stem
+        try:
+            d = json.loads(f.read_text(encoding="utf-8"))
+        except (OSError, ValueError) as e:
+            prob.append(f"{f.name}: no se pudo leer ({e})")
+            continue
+        if d.get("formato") == 2:
+            d = leer2(v, d)
+            if repintar_faltantes:
+                prob += [f"{f.name}: {x}" for x in pintar_capturas(d, dist=dist)]
+            for estilo in ESTILOS:
+                prob += [f"{x} (estilo {estilo})" for x in revisar_version(v, d, estilo)]
+        else:
+            try:
+                leer(v)
+            except SystemExit as e:
+                prob.append(str(e))
+    return prob
+
+
+def main(argv) -> int:
+    sys.stdout.reconfigure(encoding="utf-8", errors="backslashreplace")
+    if "--revisar" in argv:
+        resto = [a for a in argv if not a.startswith("--")]
+        prob = revisar_todo(resto[0] if resto else None)
+        for p in prob:
+            print("CARTEL", p)
+        # capturas de otra versión: se avisa (se repintan al cerrar la versión; publicar sí falla con ellas)
+        for f in [ANUNCIOS / f"{resto[0]}.json"] if resto else sorted(ANUNCIOS.glob("*.json")):
+            d = json.loads(f.read_text(encoding="utf-8")) if f.exists() else {}
+            if d.get("formato") == 2:
+                for a in capturas_viejas(f.stem, d):
+                    print(f"CARTEL aviso {f.name}: {a}")
+        print(f"CARTEL: {len(prob)} problemas")
+        return 1 if prob else 0
+    resto = [a for a in argv if not a.startswith("--")]
+    if not resto:
+        print(__doc__)
+        return 1
+    version = resto[0]
+    estilo = argv[argv.index("--estilo") + 1] if "--estilo" in argv else None
+    if "--propuestas" in argv:
+        print(propuestas(version, repintar="--repintar" in argv))
+        return 0
+    for r in imagenes(version, estilo, repintar="--repintar" in argv):
+        print(r)
+    return 0
+
+
 if __name__ == "__main__":
-    if len(sys.argv) != 2:
-        raise SystemExit(__doc__)
-    print(dibujar(sys.argv[1]))
+    sys.exit(main(sys.argv[1:]))
