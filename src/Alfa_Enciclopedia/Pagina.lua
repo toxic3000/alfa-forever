@@ -17,6 +17,7 @@
 --   AlfaEnciclopedia.Flecha(tipo, id) -> bool   la flecha al lugar más cercano de un PNJ o
 --       raro ("npc", "rare", "pnj", "raro"); false si los datos no están o no se sabe dónde
 --       (1.2.8, para «Buscar en todo Alfa» de la ventana de Ajustes)
+--   AlfaEnciclopedia.MiBlanco()   (1.7.0: la página de tu blanco, con todo lo que suelta)
 --   AlfaEnciclopedia.Subtitulo(tipo, id) -> «Lo suelta X (20 %)» | nil   (1.5.0: de dónde sale, en corto)
 --   AlfaEnciclopedia.Guiar(tipo, id, dueno) -> ok, texto   (1.5.0: el «Guíame» de su ficha, desde otro módulo)
 -- 1.5.0: Alt+clic en un objeto (bolsas, botín, chat) abre su ficha (N.ClicObjeto,
@@ -54,6 +55,38 @@ function API.Tecla()
 	return V.Abrir({ foco = true })
 end
 BINDING_NAME_ALFA_ENCICLOPEDIA = L["Enciclopedia: ¿dónde se consigue…?"]
+-- 1.7.0 (M7): «Mi blanco» (el botón de la ventana, su tecla y /alfa botin): la página de la criatura
+-- que tienes en el blanco (o bajo el ratón), con todo lo que suelta. Otra vez, la cierra. En combate
+-- no se abre ni se carga nada: llega al salir de la pelea (la que elegiste ahora). Un GUID secreto
+-- (mazmorras, combate) no se lee: no se sabe quién es. -> "abierta" | "cerrada" | "combate" | nil
+local function enCombate() return InCombatLockdown and InCombatLockdown() and true or false end
+function API.MiBlanco()
+	local Bl = M.Blanco
+	local id, unidad
+	for _, u in ipairs({ "target", "mouseover" }) do
+		local x = Bl and Bl.IdDe(u)
+		if x then id, unidad = x, u break end
+	end
+	if not id then
+		N.Imprimir(L["Elige una criatura como blanco (o pon el ratón encima) y otra vez: verás todo lo que suelta."])
+		return nil
+	end
+	-- (el nombre de una que Alfa no tiene en sus datos: lo dice el juego ahora)
+	local nombre = UnitName and UnitName(unidad)
+	if type(nombre) == "string" and not N.Secreto(nombre) and nombre ~= "" and not M.nombresPnj[id] then M.nombresPnj[id] = nombre end
+	if enCombate() then
+		N.FueraDeCombate("enciclopedia.miBlanco", function() V.Abrir({ kind = "npc", id = id }) end)
+		N.Imprimir(L["Al salir de la pelea te enseño lo que suelta."])
+		return "combate"
+	end
+	if V.Visible() then
+		local a = type(V.est) == "table" and V.est.actual or nil
+		if type(a) == "table" and (a.kind == "npc" or a.kind == "rare") and tostring(a.id) == tostring(id) then V.Cerrar() return "cerrada" end
+	end
+	V.Abrir({ kind = "npc", id = id })
+	return "abierta"
+end
+BINDING_NAME_ALFA_BOTIN_BLANCO = L["Lo que suelta mi blanco"]
 function API.Cerrar() return V.Cerrar() end
 function API.Flecha(tipo, id)
 	local kind = M.KindDe(tipo)
@@ -294,7 +327,7 @@ N.Modulo({
 			help = L["Al arrancar la guía se cierra (y la ventana de Alfa, si de ahí vino): queda la flecha y el rastreador."],
 			search = "guide me, close, encyclopedia, guiame, cerrar" },
 		{ kind = "toggle", key = ID .. ".fichaBlanco", label = L["Lo que sabe de un PNJ, en su globo"],
-			help = L["Al pasar el ratón por un PNJ: las misiones que tiene para ti, lo que vende y lo mejor que suelta. Solo con lo que Alfa ya tiene cargado: nunca frena el juego."],
+			help = L["Al pasar el ratón por un PNJ: las misiones que tiene para ti, lo que vende, lo que suelta con su % y lo que deja matarlo. Nunca en combate."],
 			search = "npc tooltip, quests, sells, drops, pnj, globo, vende, suelta" },
 		{ kind = "dropdown", key = ID .. ".cuadro", label = L["Cuadro del objeto al pasar el ratón"],
 			help = L["Cuánto esperar con el ratón quieto antes de enseñarlo. Con Mayús lo ves al momento y comparado con tu equipo; con clic derecho, comparar y más."],
@@ -317,6 +350,11 @@ local function comando(resto)
 end
 N.Comando("enciclopedia", comando, L["abre la Enciclopedia (o busca: /alfa enciclopedia <texto>)"])
 N.Comando("wiki", comando, L["lo mismo que /alfa enciclopedia"])
+N.Comando("botin", function(resto)
+	resto = type(resto) == "string" and resto:gsub("^%s+", ""):gsub("%s+$", "") or ""
+	if resto ~= "" then return V.Abrir({ tipo = "pnj", texto = resto }) end
+	API.MiBlanco()
+end, L["todo lo que suelta tu blanco, con su % (o búscala: /alfa botin <criatura>)"])
 N.Comando("monturas", function() V.Abrir({ tipo = "montura" }) end, L["abre las monturas de la Enciclopedia"])
 N.Comando("mascotas", function() V.Abrir({ tipo = "mascota" }) end, L["abre las mascotas de la Enciclopedia"])
 N.Comando("legado", function() V.Abrir({ kind = "guia", id = "legado" }) end, L["abre la guía de los puntos del legado"])

@@ -46,7 +46,6 @@ Lq.LISTA = {
 	{ ruta = "manada.aprendeCompartir", que = L["lo que Alfa aprende de Forever (misiones, PNJ, vuelos), nunca tu nombre"], a = L["Tu hermandad [a quién]"] },
 	{ ruta = "manada.ignoradosCompartir", que = L["a quién ignoras"], a = L["Tu hermandad [a quién]"] },
 	{ ruta = "lya.manada", que = L["el saludo de tu Lya a las de tu grupo"], a = L["Tu grupo [a quién]"] },
-	{ ruta = "mazmorras.salasManada", que = L["en qué sala de la mazmorra vas"], a = L["Tu grupo [a quién]"] },
 	{ ruta = "party.chat", que = L["tus avisos de misiones en el chat"], a = L["Tu grupo [a quién]"] },
 }
 

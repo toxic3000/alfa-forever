@@ -39,6 +39,7 @@ Mn.LEJOS = 1800      -- segundos: otro continente, si el viaje no se puede medir
 Mn.MUCHO = 8 * 3600  -- más que esto ya no se junta: se dice
 Mn.COFRE_MIN = 20    -- % mínimo de un cofre para ir por él
 Mn.PESCA_MIN = 15    -- % mínimo: lo que sale una de cada diez veces no se va a pescar a propósito
+Mn.HECHO_MIN = 5     -- % mínimo: lo que alguien fabrica y casi no cae no se caza, se compra (1.7.0)
 Mn.POR_COFRE = 90    -- segundos de un cofre al siguiente (no todos están a la vez)
 
 local MINERIA, HERBORISTERIA, DESUELLO, PESCA = 186, 182, 393, 356
@@ -68,6 +69,9 @@ local function datos()
 	local AD = M.Datos()
 	if not (AD and AD.FuentesTodas and AD.MasCercano) then return nil end
 	if AD.ObjetosListos and not AD.ObjetosListos() and AD.CargarObjetos then pcall(AD.CargarObjetos) end
+	-- 1.7.0 (M9): con el botín cargado, AD.FuentesTodas trae todas las criaturas que lo sueltan
+	-- (no solo las 15 de más %): se elige la más cercana de verdad. Fuera de combate, una vez.
+	if AD.BotinListo and not AD.BotinListo() and AD.CargarBotin then pcall(AD.CargarBotin) end
 	return AD
 end
 
@@ -392,7 +396,10 @@ local function calcular(item, cuantos)
 	local f = llamar(AD.FuentesTodas, item) or {}
 	-- muy fuerte para ti, de muchas horas o de ir abriendo cofres, y se puede comprar: se compra
 	local seCompra = Cs.Precio(item) ~= nil or (type(f.fabrica) == "table" and #f.fabrica > 0) -- (o lo hace otro)
-	if mejor and seCompra and (mejor.alto or mejor.clase == "cofre" or (mejor.total or 0) > Mn.MUCHO) then
+	-- 1.7.0 (M9): con todas las criaturas que lo sueltan casi siempre hay una que lo da una de cada treinta
+	-- veces: una poción así (295 peleas para 10) no es una manera de conseguirla si otro la hace.
+	local suerte = mejor and mejor.clase == "botin" and (mejor.pct or 100) < Mn.HECHO_MIN and type(f.fabrica) == "table" and #f.fabrica > 0
+	if mejor and seCompra and (suerte or mejor.alto or mejor.clase == "cofre" or (mejor.total or 0) > Mn.MUCHO) then
 		mejor = { clase = "subasta", tipo = "comprar", como = "subasta" }
 	end
 	if not mejor then

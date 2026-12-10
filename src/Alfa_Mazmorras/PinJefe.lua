@@ -26,6 +26,12 @@
 --     nada sirve, su retrato o la calavera.
 -- Nunca en combate: no abre, y si empieza una pelea se cierra (los datos no se
 -- cargan en combate). Una sola ventanita, dentro del plano que la pidió.
+--
+-- 1.7.0 (M3, C8): la ficha completa. Todo el botín (Alfa_Datos_Botin: AlfaDatos.SueltaConLoVisto,
+-- con lo que viste tú) en una lista que se desplaza (antes 8 filas y «y N más»), con cuántos deja,
+-- lo que vale en tu reino (AlfaComercio.Valor), «ya lo tienes», «te sirve» (N.Equipo, D.Mejora) y
+-- el oro por muerte; filtros Todo / Para mí / De misión. 1.7.0 (M4): también un grupo de enemigos
+-- del plano (pin = { enemigos = { { id, n } }, total }): lo que sueltan todos juntos.
 --   Pj.Alternar(plano, pin) ; Pj.Abrir(plano, pin) ; Pj.Cerrar() ; Pj.Visible()
 --   Pj.Npc(pin) -> npcID, fuente | nil ; Pj.Botin(pin) -> lista | nil, por qué
 --   Pj.Aprender(encuentro, nombre) -> npcID | nil
@@ -43,8 +49,8 @@ local ESP = K.ESP
 local Pj = {}
 M.PinJefe = Pj
 
-local ANCHO, MODELO_ALTO, ICONO = 270, 130, 22
-local FILAS = 8          -- objetos a la vista (el resto: «y N más»)
+local ANCHO, MODELO_ALTO, ICONO = 290, 120, 22
+local W_PCT = 52         -- la columna del %
 local TOPE_APRENDIDOS = 400
 
 local function enCombate() return InCombatLockdown and InCombatLockdown() and true or false end
@@ -313,18 +319,59 @@ end
 -- -> lista { { id, pct, mision } } | nil, por qué ("noSe" | "sinBotin" | "sinDatos"), npc, de dónde ("visto" | nil)
 -- 1.5.6 (F4): un jefe sin botín en los datos (las mazmorras de Forever): lo que le viste
 -- soltar tú en tus vueltas (con su %) y lo que vio tu manada (D.BotinVisto).
+-- 1.7.0 (M3): 5.º valor, el registro completo (AlfaDatos.SueltaConLoVisto: oro, vistos) | nil.
+local function completo(AD, npc)
+	if not (AD and AD.SueltaConLoVisto and AD.BotinListo and AD.BotinListo()) then return nil end
+	local ok, r = pcall(AD.SueltaConLoVisto, npc)
+	return ok and type(r) == "table" and r or nil
+end
 function Pj.Botin(pin)
+	if type(pin) == "table" and type(pin.enemigos) == "table" then return Pj.BotinGrupo(pin) end
 	local npc = Pj.Npc(pin)
 	if not npc then return nil, "noSe" end
 	local AD = datos()
+	local r = completo(AD, npc)
+	if r and #r.objetos > 0 then return r.objetos, nil, npc, r.fuente == "aprendido" and "visto" or nil, r end
 	local b = AD and AD.Botin and AD.Botin(npc)
 	if (not b or #b == 0) and D.BotinVisto then
 		local v = D.BotinVisto(npc)
-		if v then return v, nil, npc, "visto" end
+		if v then return v, nil, npc, "visto", r end
 	end
 	if not AD then return nil, "sinDatos", npc end
-	if not b or #b == 0 then return nil, "sinBotin", npc end
-	return b, nil, npc
+	if not b or #b == 0 then return nil, "sinBotin", npc, nil, r end
+	return b, nil, npc, nil, r
+end
+
+-- 1.7.0 (M4): lo que suelta un grupo de enemigos: cada objeto con el % del que más lo suelta
+-- (y quién es), el oro de todos. -> lista | nil, por qué, npc (el primero), nil, { oro }
+function Pj.BotinGrupo(g)
+	local AD = datos()
+	if not AD then return nil, "sinDatos" end
+	if not (AD.BotinListo and AD.BotinListo()) then return nil, "sinDatos" end
+	local por, lista, oro, primero = {}, {}, nil, nil
+	for _, e in ipairs(g.enemigos or {}) do
+		local id = tonumber(e.id)
+		primero = primero or id
+		local r = id and completo(AD, id)
+		for _, o in ipairs(r and r.objetos or {}) do
+			local x = por[o.id]
+			local pct = AD.PctBotin and AD.PctBotin(o) or o.pct or 0
+			if not x then
+				x = { id = o.id, pct = pct, mision = o.mision, min = o.min, max = o.max, visto = o.visto, de = id }
+				por[o.id] = x
+				lista[#lista + 1] = x
+			elseif pct > (x.pct or 0) then
+				x.pct, x.min, x.max, x.de, x.visto = pct, o.min, o.max, id, o.visto
+			end
+		end
+		if r and r.oro then
+			oro = oro or { min = r.oro.min, max = r.oro.max }
+			oro.min, oro.max = min(oro.min, r.oro.min), max(oro.max, r.oro.max)
+		end
+	end
+	table.sort(lista, function(a, b) if a.pct ~= b.pct then return a.pct > b.pct end return a.id < b.id end)
+	if #lista == 0 then return nil, "sinBotin", primero, nil, { oro = oro } end
+	return lista, nil, primero, nil, { oro = oro }
 end
 
 ---------------------------------------------------------------------------
@@ -389,7 +436,8 @@ function Pj.Esperando() return esperando, fallidos end -- (pruebas)
 local function porcentaje(o)
 	if o.mision then return L["de misión"] end
 	if o.manada and not o.pct then return L["la manada"] end -- 1.5.6 (F4): lo vio tu manada (sin %)
-	local p = tonumber(o.pct) or 0
+	local AD = rawget(_G, "AlfaDatos")
+	local p = tonumber(AD and AD.PctBotin and AD.PctBotin(o) or o.pct) or 0
 	if p >= 10 or p == floor(p) then return format("%d %%", floor(p + 0.5)) end
 	return format("%.1f %%", p)
 end
@@ -413,6 +461,9 @@ local function nuevaFila(p)
 	f.Pct = K.Texto(f, "pequeno", "textoSuave")
 	f.Pct:SetJustifyH("RIGHT")
 	f.Pct:SetWordWrap(false)
+	-- 1.7.0 (M3): cuántos deja, lo que vale, si ya lo tienes o te sirve y lo que viste tú.
+	f.Sub = K.Texto(f, "pequeno", "textoTenue")
+	f.Sub:SetJustifyH("LEFT")
 	return f
 end
 
@@ -469,9 +520,19 @@ local function armar()
 	-- El nombre, lo que suelta y de dónde lo sabe Alfa.
 	panel.Nombre = K.Texto(panel, "subtitulo", "texto")
 	panel.Nombre:SetJustifyH("LEFT")
+	-- 1.7.0 (M3): el oro por muerte (o quiénes van en el grupo) bajo el nombre.
+	panel.Sub = K.Texto(panel, "pequeno", "textoSuave")
+	panel.Sub:SetJustifyH("LEFT")
 	panel.Seccion = K.Texto(panel, "mayus", "textoTenue")
 	panel.Seccion:SetWordWrap(false)
 	K.Escribir(panel.Seccion, L["LO QUE SUELTA"])
+	-- 1.7.0 (M3): los filtros y la lista entera, que se desplaza con la rueda.
+	panel.filtro = "todo"
+	panel.Filtro = K.Segmentos(panel, { estilo = "pildoras", opciones = {
+		{ valor = "todo", texto = L["Todo [botín]"] }, { valor = "mi", texto = L["Para mí"] }, { valor = "mision", texto = L["De misión"] } },
+		alCambiar = function(v) panel.filtro = v if panel.Lista then panel.Lista:IrArriba() end Pj.Pintar() end })
+	panel.Filtro:SetValor("todo")
+	panel.Lista = K.Desplazable(panel)
 	panel.Nota = K.Texto(panel, "pequeno", "textoTenue")
 	panel.Nota:SetJustifyH("LEFT")
 	panel.filas = {}
@@ -527,100 +588,234 @@ local POR_QUE = {
 	sinDatos = L["Lo que suelta se carga al salir de combate."],
 }
 
+-- 1.7.0 (M3): lo que se sabe de cada objeto para ti (una vez por ventanita abierta).
+local function paraTi(id)
+	panel.info = panel.info or {}
+	local x = panel.info[id]
+	if x then return x end
+	x = {}
+	local ok, si, pct, nivel = pcall(D.Mejora, id)
+	if ok then x.mejora, x.pctMejora, x.nivel = si and true or nil, tonumber(pct), tonumber(nivel) end
+	local ok2, tengo = pcall(D.Tengo, id)
+	x.tengo = ok2 and tengo and true or nil
+	local C = rawget(_G, "AlfaComercio")
+	if type(C) == "table" and type(C.Valor) == "function" then
+		local ok3, v = pcall(C.Valor, id)
+		if ok3 and type(v) == "table" and tonumber(v.neto) and v.neto > 0 then x.valor = v.neto end
+	end
+	panel.info[id] = x
+	return x
+end
+Pj.ParaTi = function(id) if not panel then return nil end return paraTi(id) end
+
+local function pasa(o, filtro)
+	if filtro == "mision" then return o.mision and true or false end
+	if filtro == "mi" then
+		local x = paraTi(o.id)
+		return (x.mejora or x.nivel) and true or false
+	end
+	return true
+end
+
+-- «×2-4 · vale 1 o 20 p · ya lo tienes · te sirve (+5 %) · tú: 3 de 8»
+local function lineaSub(o)
+	local x = paraTi(o.id)
+	local partes = {}
+	local a, b = tonumber(o.min) or 1, tonumber(o.max) or 1
+	if b > 1 then partes[#partes + 1] = a == b and format("×%d", a) or format("×%d-%d", a, b) end
+	if x.valor then partes[#partes + 1] = format(L["vale %s"], N.Dinero(x.valor, true)) end
+	if x.tengo then partes[#partes + 1] = K.Tenir("exito", L["ya lo tienes"]) end
+	if x.mejora then partes[#partes + 1] = K.Tenir("acento", x.pctMejora and x.pctMejora > 0 and format(L["te sirve (+%d %%)"], floor(x.pctMejora + 0.5)) or L["te sirve"])
+	elseif x.nivel then partes[#partes + 1] = format(L["te sirve al nivel %d"], x.nivel) end
+	local v = o.visto
+	if type(v) == "table" and (v.k or 0) > 0 then partes[#partes + 1] = format(L["tú: %d de %d"], v.n or 0, v.k) end
+	if o.de and panel.pin and panel.pin.enemigos then
+		local Md = M.MapaDentro
+		local n = Md and Md.NombrePnj and Md.NombrePnj(o.de)
+		if n then partes[#partes + 1] = n end
+	end
+	return table.concat(partes, " · ")
+end
+
+-- 1.7.0 (M3): lo de dentro, siempre sobre la ventanita (al subirla de nivel sobre el plano, ningún
+-- hijo se queda debajo de su fondo: la lista, los filtros, la X).
+local function encima(f)
+	local base = K.num(f:GetFrameLevel(), 1)
+	for _, h in ipairs({ f:GetChildren() }) do
+		if h.GetFrameLevel and K.num(h:GetFrameLevel(), 0) <= base then h:SetFrameLevel(base + 1) end
+		if h.GetChildren then encima(h) end
+	end
+end
+
 local function pintar()
 	if not (panel and panel:IsShown()) then return end
 	local pin = panel.pin or {}
+	local grupo = type(pin.enemigos) == "table"
 	local x0, ancho = ESP.base, ANCHO - 2 * ESP.base
 	local plano = panel:GetParent()
-	local tope = max(160, K.num(plano and plano:GetHeight(), 400) - 2 * ESP.s)
+	local tope = max(200, K.num(plano and plano:GetHeight(), 400) - 2 * ESP.s)
 	-- En un plano chico (el del Escritorio) el modelo se encoge.
-	local alto = floor(min(MODELO_ALTO, max(70, tope * 0.35)))
+	local alto = floor(min(MODELO_ALTO, max(56, tope * 0.22)))
 	panel.Escena:SetHeight(alto)
 	-- El modelo.
-	local lista, porque, npc, fuente = Pj.Botin(pin)
+	local lista, porque, npc, fuente, r = Pj.Botin(pin)
 	panel.npc, panel.porque, panel.fuente = npc, porque, fuente
-	pintarModelo(npc, displayDe(pin), pin.oculto)
-	-- El nombre.
-	local nombre = pin.nombre or "?"
-	if pin.final then nombre = format(L["%s (jefe final)"], nombre) end
+	pintarModelo(npc, not grupo and displayDe(pin) or nil, pin.oculto)
+	-- El nombre (y en un grupo, quiénes van).
+	local nombre
+	if grupo then
+		nombre = N.Plural(pin.total or 1, L["Un grupo de %d enemigo"], L["Un grupo de %d enemigos"])
+	else
+		nombre = pin.nombre or "?"
+		if pin.final then nombre = format(L["%s (jefe final)"], nombre) end
+	end
 	K.Escribir(panel.Nombre, nombre)
 	local y = ESP.s + alto + ESP.s
 	panel.Nombre:ClearAllPoints()
 	panel.Nombre:SetPoint("TOPLEFT", panel, "TOPLEFT", x0, -y)
-	y = y + K.Parrafo(panel.Nombre, ancho, 2) + ESP.s
-	panel.Seccion:ClearAllPoints()
-	panel.Seccion:SetPoint("TOPLEFT", panel, "TOPLEFT", x0, -y)
-	panel.Seccion:Show()
-	y = y + K.num(K.AltoTexto(panel.Seccion), 10) + ESP.xs
-	-- Lo que suelta.
-	local n = 0
-	panel.cargando = 0
-	local wPct = 60
-	local wNombre = ancho - ICONO - ESP.s - wPct - ESP.xs
-	for i, o in ipairs(lista or {}) do
-		if i > FILAS then break end
-		local f = panel.filas[i] or nuevaFila(panel)
-		panel.filas[i] = f
-		f.Icono:SetObjeto(o.id)
-		local nom, q = infoObjeto(o.id)
-		f.dato = o
-		if nom then
-			K.Escribir(f.Nombre, nom)
-			local r, g, b
-			if K.ColorDeCalidad then r, g, b = K.ColorDeCalidad(q) end
-			if r then f.Nombre:SetTextColor(r, g, b) else K.ColorTexto(f.Nombre, "texto") end
-		else
-			panel.cargando = panel.cargando + 1
-			K.Escribir(f.Nombre, fallidos[o.id] and L["Un objeto que el juego no conoce"] or L["Cargando…"])
-			K.ColorTexto(f.Nombre, "textoTenue")
+	y = y + K.Parrafo(panel.Nombre, ancho, 2) + ESP.xs
+	-- 1.7.0 (M3): el oro por muerte; en un grupo, quiénes van.
+	local sub = {}
+	if grupo then
+		local Md = M.MapaDentro
+		-- (los tres tipos que más hay que el juego ya nombra; el globo del punto los dice todos)
+		local dichos = 0
+		for _, e in ipairs(pin.enemigos) do
+			local nom = dichos < 3 and Md and Md.NombrePnj and Md.NombrePnj(e.id)
+			if nom then
+				dichos = dichos + 1
+				sub[#sub + 1] = format("%d × %s", e.n or 1, nom)
+			end
 		end
-		f.nombre = nom
-		K.Escribir(f.Pct, porcentaje(o))
-		K.ColorTexto(f.Pct, o.mision and "aviso" or "textoSuave")
-		f.Nombre:ClearAllPoints()
-		f.Nombre:SetPoint("TOPLEFT", f, "TOPLEFT", ICONO + ESP.s, -1)
-		local h = max(ICONO, K.Parrafo(f.Nombre, wNombre, 2) + 2)
-		-- Que quepa con la nota de abajo dentro del plano (lo demás: «y N más»).
-		if i > 1 and y + h + 48 > tope then break end
-		n = i
-		f.Pct:ClearAllPoints()
-		f.Pct:SetPoint("TOPRIGHT", f, "TOPRIGHT", 0, -1)
-		f.Pct:SetWidth(wPct)
-		f:ClearAllPoints()
-		f:SetPoint("TOPLEFT", panel, "TOPLEFT", x0, -y)
-		f:SetSize(ancho, h)
-		f:Show()
-		y = y + h + ESP.xs
+		if dichos > 0 and dichos < #pin.enemigos then sub[#sub + 1] = format(L["y %d más"], #pin.enemigos - dichos) end
+	end
+	local oro = r and r.oro
+	if oro and (oro.max or 0) > 0 then
+		local d = (oro.min or 0) == oro.max and N.Dinero(oro.max, true) or (N.Dinero(oro.min or 0, true) .. " - " .. N.Dinero(oro.max, true))
+		sub[#sub + 1] = format(L["Deja %s por muerte (aprox.)"], d)
+	end
+	local textoSub = table.concat(sub, grupo and ", " or " · ")
+	if grupo and oro and (oro.max or 0) > 0 and #sub > 1 then
+		textoSub = table.concat(sub, ", ", 1, #sub - 1) .. "\n" .. sub[#sub]
+	end
+	K.Escribir(panel.Sub, textoSub)
+	panel.Sub:SetShown(textoSub ~= "")
+	if textoSub ~= "" then
+		panel.Sub:ClearAllPoints()
+		panel.Sub:SetPoint("TOPLEFT", panel, "TOPLEFT", x0, -y)
+		y = y + K.Parrafo(panel.Sub, ancho, 3) + ESP.s
+	end
+	-- Los filtros (solo con botín).
+	panel.Seccion:Hide()
+	panel.Filtro:SetShown(lista ~= nil)
+	if lista then
+		panel.Filtro:ClearAllPoints()
+		panel.Filtro:SetPoint("TOPLEFT", panel, "TOPLEFT", x0 - 2, -y)
+		if panel.Filtro.Acomodar then panel.Filtro:Acomodar(ancho) end
+		y = y + max(K.num(panel.Filtro:GetHeight(), 22), 18) + ESP.s
+	end
+	-- Lo que suelta: TODO, en la lista que se desplaza.
+	local cont = panel.Lista.Contenido
+	local wLista = ancho
+	local wFila = wLista - 12
+	local wNombre = wFila - ICONO - ESP.s - W_PCT - ESP.xs
+	local n, h = 0, 0
+	panel.cargando = 0
+	local filtro = panel.filtro or "todo"
+	local total = 0
+	for _, o in ipairs(lista or {}) do
+		if pasa(o, filtro) then
+			total = total + 1
+			n = n + 1
+			local f = panel.filas[n] or nuevaFila(cont)
+			panel.filas[n] = f
+			f.Icono:SetObjeto(o.id)
+			local nom, q = infoObjeto(o.id)
+			f.dato = o
+			if nom then
+				K.Escribir(f.Nombre, nom)
+				local cr, cg, cb
+				if K.ColorDeCalidad then cr, cg, cb = K.ColorDeCalidad(q) end
+				if cr then f.Nombre:SetTextColor(cr, cg, cb) else K.ColorTexto(f.Nombre, "texto") end
+			else
+				panel.cargando = panel.cargando + 1
+				K.Escribir(f.Nombre, fallidos[o.id] and L["Un objeto que el juego no conoce"] or L["Cargando…"])
+				K.ColorTexto(f.Nombre, "textoTenue")
+			end
+			f.nombre = nom
+			K.Escribir(f.Pct, porcentaje(o))
+			K.ColorTexto(f.Pct, o.mision and "aviso" or "textoSuave")
+			f.Nombre:ClearAllPoints()
+			f.Nombre:SetPoint("TOPLEFT", f, "TOPLEFT", ICONO + ESP.s, -1)
+			local hN = K.Parrafo(f.Nombre, wNombre, 2)
+			local s = lineaSub(o)
+			K.Escribir(f.Sub, s)
+			f.Sub:SetShown(s ~= "")
+			local hS = 0
+			if s ~= "" then
+				f.Sub:ClearAllPoints()
+				f.Sub:SetPoint("TOPLEFT", f.Nombre, "BOTTOMLEFT", 0, -1)
+				hS = K.Parrafo(f.Sub, wFila - ICONO - ESP.s, 2) + 1
+			end
+			local hf = max(ICONO, hN + hS + 2)
+			f.Pct:ClearAllPoints()
+			f.Pct:SetPoint("TOPRIGHT", f, "TOPRIGHT", 0, -1)
+			f.Pct:SetWidth(W_PCT)
+			f:ClearAllPoints()
+			f:SetPoint("TOPLEFT", cont, "TOPLEFT", 0, -h)
+			f:SetSize(wFila, hf)
+			f:Show()
+			h = h + hf + ESP.xs
+		end
 	end
 	for i = n + 1, #panel.filas do panel.filas[i]:Hide() end
 	panel.vistos = n
+	panel.total = lista and #lista or 0
 	-- (N.Una y no N.UnaSiNo: dentro de la propia espera, UnaSiNo no armaría otra.)
 	if panel.cargando > 0 and N.Una then N.Una("mazmorras.jefeEspera", Pj.ESPERA, Pj.AlEsperar) end
 	-- Lo que falta decir.
 	local nota
 	if not lista then
 		nota = POR_QUE[porque] or POR_QUE.noSe
-	elseif #lista > n then
-		nota = format(L["Y %d cosas más, menos probables."], #lista - n)
+	elseif total == 0 then
+		nota = filtro == "mi" and L["Nada de esto le sirve a tu personaje ahora."] or L["Nada de misión en lo que suelta."]
 	elseif fuente == "visto" then
 		nota = L["Lo que Alfa le vio soltar en tus vueltas y las de tu manada."]
 	else
-		nota = L["Probabilidades de los datos de Alfa: en tu servidor pueden variar."]
+		nota = L["Aproximado: los datos de Alfa y lo que viste tú."]
 	end
 	K.Escribir(panel.Nota, nota)
 	K.ColorTexto(panel.Nota, porque == "noSe" and "aviso" or "textoTenue")
-	panel.Nota:ClearAllPoints()
-	panel.Nota:SetPoint("TOPLEFT", panel, "TOPLEFT", x0, -y)
-	y = y + K.Parrafo(panel.Nota, ancho, 4) + ESP.base
 	-- 1.4.9 (U56): el botín que Alfa no sabe, con su salida.
-	local buscar = not lista and type(rawget(_G, "AlfaEnciclopedia")) == "table" and (npc ~= nil or type(pin.nombre) == "string")
+	local buscar = not lista and not grupo and type(rawget(_G, "AlfaEnciclopedia")) == "table" and (npc ~= nil or type(pin.nombre) == "string")
 	panel.Buscar:SetShown(buscar and true or false)
+	-- La lista: lo que cabe entre lo de arriba y la nota (el resto, con la rueda).
+	panel.Nota:ClearAllPoints()
+	local hN = K.Parrafo(panel.Nota, ancho, 4)
+	local abajo = hN + ESP.base + (buscar and (K.num(panel.Buscar:GetHeight(), 22) + ESP.s) or 0)
+	local hLista = 0
+	if n > 0 then
+		hLista = max(ICONO + 4, min(h, tope - y - abajo))
+		panel.Lista:ClearAllPoints()
+		panel.Lista:SetPoint("TOPLEFT", panel, "TOPLEFT", x0, -y)
+		panel.Lista:Acomodar(wLista, hLista)
+		panel.Lista.Contenido:SetWidth(wFila)
+		panel.Lista:SetAltoContenido(h)
+		panel.Lista:Show()
+		y = y + hLista + ESP.s
+	else
+		panel.Lista:Hide()
+	end
+	panel.Nota:SetPoint("TOPLEFT", panel, "TOPLEFT", x0, -y)
+	y = y + hN + ESP.base
 	if buscar then
 		panel.Buscar:ClearAllPoints()
 		panel.Buscar:SetPoint("TOPLEFT", panel, "TOPLEFT", x0 - ESP.xs, -(y - ESP.s))
 		y = y + K.num(panel.Buscar:GetHeight(), 22) + ESP.s
 	end
 	panel:SetHeight(floor(y + 0.5))
+	encima(panel)
+	if panel.X then panel.X:SetFrameLevel(K.num(panel.Escena:GetFrameLevel(), 1) + 10) end
 end
 Pj.Pintar = pintar
 
@@ -658,6 +853,15 @@ function Pj.Abrir(plano, pin)
 	panel:ClearAllPoints()
 	panel:SetPoint("TOPRIGHT", plano, "TOPRIGHT", -ESP.s, -ESP.s)
 	panel:SetFrameLevel((plano:GetFrameLevel() or 1) + 40)
+	-- 1.7.0 (M3): todo el botín viene del paquete a pedido (aquí nunca hay combate).
+	local AD = rawget(_G, "AlfaDatos")
+	if AD and AD.CargarBotin and not (AD.BotinListo and AD.BotinListo()) then pcall(AD.CargarBotin) end
+	if panel.pin ~= pin then
+		panel.filtro = "todo"
+		panel.Filtro:SetValor("todo")
+		panel.Lista:IrArriba()
+	end
+	panel.info = nil
 	panel.pin = pin
 	panel:Show()
 	pintar()

@@ -31,8 +31,8 @@
 -- "s"). 1Y queda para los saludos entre Lyas (Alfa_Lya). 1.3.8: 1p es la
 -- tabla de pescadores (Alfa_Pesca/Jauria.lua, por la hermandad, con su ajuste
 -- pesca.jauria). Por AlfaManada.Red (de fuera y de aquí): e Encargos.lua, f
--- Alfa_Comercio/RecetasManada.lua, h Ficha.lua, k Censo.lua, r Compartir.lua, s
--- Alfa_Mazmorras/SalasManada.lua, t Alfa_Mundo/Horarios.lua, z Ignorados.lua.
+-- Alfa_Comercio/RecetasManada.lua, h Ficha.lua, k Censo.lua, r Compartir.lua,
+-- t Alfa_Mundo/Horarios.lua, z Ignorados.lua (la s quedó libre en la 1.7.0).
 -- 1.4.7: g en Aprende.lua (lo que Alfa aprende de Forever, por la hermandad,
 -- con su ajuste manada.aprendeCompartir). La prueba 140 usa q como «tipo que
 -- no se conoce» (reservada: tools/red.py, RESERVADAS). 1.7.0: m/n en

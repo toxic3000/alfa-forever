@@ -11,7 +11,7 @@ PRUEBA_AREA("1.4.5 mapa de mazmorra")
 PRUEBA_ENTRAR()
 local A, N = Alfa, AlfaNucleo
 local Mz = NS_OF("Alfa_Mazmorras")
-local D, Md, Bj, Sm, Aj = Mz.D, Mz.MapaDentro, Mz.Brujula, Mz.SalasManada, Mz.AntesDelJefe
+local D, Md, Bj, Aj = Mz.D, Mz.MapaDentro, Mz.Brujula, Mz.AntesDelJefe
 
 SNAPSHOTS = SNAPSHOTS or {}
 local function SNAP(nombre, root)
@@ -140,58 +140,10 @@ PASO("8: con tu rumbo, la rosa gira contigo", function()
   REVISA(y and y > 10, "sin tu rumbo la N no vuelve arriba")
 end)
 
-PASO("7: la entrada se aprende al entrar (tu primera posición)", function()
-  N.Datos(D.ID).entradas = nil
-  pos = { 0.1, 0.9 }
-  FIRE_EVENT("PLAYER_ENTERING_WORLD", false, false)
-  TIEMPO(3)
-  local x, y, de = Bj.Entrada(9101)
-  REVISA(x and math.abs(x - 0.1) < 0.01 and math.abs(y - 0.9) < 0.01 and de == "tu", "la entrada no quedó donde entraste: " .. tostring(x) .. "," .. tostring(y) .. " " .. tostring(de))
-  -- Una recarga dentro NO es la entrada.
-  pos = { 0.5, 0.5 }
-  N.Datos(D.ID).entradas = nil
-  FIRE_EVENT("PLAYER_ENTERING_WORLD", false, true)
-  TIEMPO(3)
-  REVISA(Bj.Entrada(9101) == nil, "una recarga dentro de la mazmorra se tomó como la entrada")
-  pos = nil
-end)
-
-PASO("7: sin tu posición, la sala en la que apareces; y luego tu primer paso", function()
-  N.Datos(D.ID).entradas = nil
-  sala = "La Puerta Vieja"
-  FIRE_EVENT("PLAYER_ENTERING_WORLD", false, false)
-  TIEMPO(3)
-  REVISA(Bj.Entrada(9101) == nil, "sin saber dónde queda la sala, se inventó la entrada")
-  Bj.AprenderSala(9101, "La Puerta Vieja", 0.12, 0.88)
-  local x, _, de = Bj.Entrada(9101)
-  REVISA(x and math.abs(x - 0.12) < 0.01 and de == "sala", "la entrada no usa el lugar de su sala")
-  pos = { 0.11, 0.91 }
-  TIEMPO(4)
-  x, _, de = Bj.Entrada(9101)
-  REVISA(x and math.abs(x - 0.11) < 0.01 and de == "tu", "tu primer paso con posición no quedó como la entrada: " .. tostring(de))
-  pos = nil
-end)
-
-PASO("7: la entrada en el plano y el camino empieza en ella", function()
-  sala = "Un Pasillo Oscuro" -- (en una sala conocida, la sala manda: es más precisa)
-  repintar()
-  local pl = Md.Plano()
-  REVISA(pl.Entrada and pl.Entrada:IsShown(), "la entrada no sale marcada en el mapa")
-  REVISA(pl.Entrada and pl.Entrada.Texto:GetText() == "Entrada", "la marca no dice «Entrada»")
-  local puntos = 0
-  for _, t in ipairs(pl.puntos or {}) do if t:IsShown() then puntos = puntos + 1 end end
-  REVISA(puntos >= 14, "el camino punteado no sale de la entrada: " .. puntos)
-  local r = Bj.Leer()
-  REVISA(r and (r.texto or ""):find("Desde la entrada", 1, true), "sin jefes vencidos la brújula no parte de la entrada: " .. tostring(r and r.texto))
-  SNAP("mapa-entrada", Md.Ventana())
-end)
-
-PASO("7: si el juego da la entrada, esa manda", function()
-  C_EncounterJournal.GetDungeonEntrancesForMap = function(m) if m == 9101 then return { { position = { x = 0.3, y = 0.3 } } } end return {} end
-  local x, _, de = Bj.Entrada(9101)
-  REVISA(x == 0.3 and de == "juego", "no se usó la entrada que da el juego")
-  C_EncounterJournal.GetDungeonEntrancesForMap = function() return {} end
-end)
+-- 1.7.0 (M10): los pasos 3 (el juego no trae jefes), 7 (la entrada por el mapa del juego) y 10 (salas de
+-- la hermandad) se quitaron con su código: en Forever no hay ni un plano de mazmorra del juego, así que
+-- nunca corrían. La entrada y «sube o baja» en el plano de Alfa: prueba_157_plano.lua; la sala de cada
+-- jefe, aprendida en el plano de Alfa: prueba_170_plano_forever.lua.
 
 PASO("9: sube o baja, la flecha al paso y «Ver ese piso»", function()
   CM.GetMapGroupID = function(m) if m == 9101 or m == 9102 then return 77 end return nil end
@@ -215,11 +167,6 @@ PASO("9: sube o baja, la flecha al paso y «Ver ese piso»", function()
   TIEMPO(1)
   local s = Md.Plano() and Md.Plano().mapaArte
   REVISA(Md.Visible() and s == 9102, "«Ver ese piso» no abre el mapa en el piso del jefe: " .. tostring(s))
-  -- El paso marcado por el juego: la flecha apunta a él (desde la entrada, 0.11/0.91).
-  CM.GetMapLinksForMap = function(m) if m == 9101 then return { { linkedUiMapID = 9102, name = "Escalera", position = { x = 0.6, y = 0.2 } } } end return {} end
-  r = Bj.Leer()
-  REVISA(r and r.flecha and (r.texto or ""):find("el paso queda", 1, true), "con el paso marcado la brújula no apunta a él: " .. tostring(r and r.texto))
-  CM.GetMapLinksForMap = function() return {} end
   -- Al revés: el jefe abajo.
   CM.GetMapGroupMembersInfo = function() return { { mapID = 9101, name = "La Cueva", relativeHeightIndex = 2 }, { mapID = 9102, name = "El Sótano", relativeHeightIndex = 1 } } end
   r = Bj.Leer()
@@ -229,25 +176,6 @@ PASO("9: sube o baja, la flecha al paso y «Ver ese piso»", function()
   enPlano[9102] = nil
   repintar()
   REVISA(not Bj.Placa().VerPiso:IsShown(), "en el mismo piso sigue «Ver ese piso»")
-end)
-
-PASO("3: si el juego no trae a los jefes del plano, se anota y se dice", function()
-  local antes = enPlano[9101]
-  enPlano[9101] = {}
-  Bj.OlvidarRevision()
-  repintar()
-  REVISA(errores("GetEncountersOnMap no trae jefes en " .. KEY), "no se anotó en /alfa errores que el juego no trae los jefes")
-  REVISA(Bj.SinJefesDelJuego(9101), "Alfa no sabe que el juego no trae los jefes")
-  local r = Bj.Leer()
-  REVISA(r and (r.texto or ""):find("Alfa los aprende", 1, true), "la brújula no dice que Alfa los aprende al pelear: " .. tostring(r and r.texto))
-  -- Una sola vez por mapa.
-  local e = errores("GetEncountersOnMap no trae jefes")
-  local n = e and e.n
-  repintar()
-  REVISA(errores("GetEncountersOnMap no trae jefes").n == n, "se anota en cada repintado")
-  enPlano[9101] = antes
-  Bj.OlvidarRevision()
-  repintar()
 end)
 
 PASO("4: fuera de la mazmorra la M se devuelve sola si quedó tomada", function()
@@ -323,76 +251,12 @@ PASO("2: el selector de color de Curación sin ShowUIPanel", function()
   CP:Hide()
 end)
 
-PASO("2-4, 7, 9, 10: todo está en /alfa confirmar", function()
+PASO("2, 4, 7, 9: todo está en /alfa confirmar", function()
   local ids = {}
   for _, p in ipairs(N.PuntosConfirmar()) do ids[p.id] = true end
-  for _, id in ipairs({ "mazmorras.jefesPlano", "mazmorras.teclaM", "mazmorras.entrada", "mazmorras.pisos", "mazmorras.salasManada", "curacion.selectorColor" }) do
+  for _, id in ipairs({ "mazmorras.jefesPlano", "mazmorras.teclaM", "mazmorras.entrada", "mazmorras.pisos", "curacion.selectorColor" }) do
     REVISA(ids[id], "falta en /alfa confirmar: " .. id)
   end
-end)
-
-PASO("10: salas de la manada, apagado de fábrica", function()
-  REVISA(Sm ~= nil, "no hay SalasManada.lua")
-  if not Sm then return end
-  REVISA(not Sm.Activo(), "compartir las salas viene prendido de fábrica")
-  local ok = Sm.AlMensaje("lobo-reino", "Lobo", { GetLocale(), "9101", "500", "250", "La Cripta" }, "GUILD")
-  REVISA(not ok and Bj.LugarSala(9101, "La Cripta") == nil, "apagado, igual guardó la sala de otro")
-  REVISA(not Sm.AlAprender(9101, "El Pozo", 0.5, 0.5), "apagado, igual guarda lo tuyo para enviarlo")
-end)
-
-PASO("10: lo que llega se valida antes de guardarse", function()
-  if not Sm then return end
-  N.Set(D.ID, "salasManada", true)
-  local L = GetLocale()
-  REVISA(not Sm.AlMensaje("a-r", "A", { L, "9101", "500", "250", "La Cripta" }, "WHISPER"), "aceptó una sala por susurro")
-  REVISA(not Sm.AlMensaje("a-r", "A", { "deDE", "9101", "500", "250", "Die Krypta" }, "GUILD"), "aceptó una sala de otro idioma")
-  REVISA(not Sm.AlMensaje("a-r", "A", { L, "4242", "500", "250", "La Cripta" }, "GUILD"), "aceptó una sala de un mapa que no es mazmorra")
-  REVISA(not Sm.AlMensaje("a-r", "A", { L, "9101", "1001", "250", "La Cripta" }, "GUILD"), "aceptó una posición fuera del plano")
-  REVISA(not Sm.AlMensaje("a-r", "A", { L, "9101", "0x10", "250", "La Cripta" }, "GUILD"), "aceptó un número raro")
-  REVISA(not Sm.AlMensaje("a-r", "A", { L, "9101", "500", "250", "|cffff0000Roja" }, "GUILD"), "aceptó una sala con códigos de color")
-  REVISA(not Sm.AlMensaje("a-r", "A", { L, "9101", "500", "250", string.rep("x", 60) }, "GUILD"), "aceptó un nombre de sala larguísimo")
-  REVISA(Sm.AlMensaje("a-r", "A", { L, "9101", "500", "250", "La Cripta" }, "GUILD"), "no aceptó una sala buena")
-  local x, y, de = Bj.LugarSala(9101, "La Cripta")
-  REVISA(x == 0.5 and y == 0.25 and de == "manada", "la sala de la manada no quedó en su lugar")
-  -- Un lobo cuenta una vez; otro lejos no la mueve; dos lejos sí.
-  REVISA(not Sm.AlMensaje("a-r", "A", { L, "9101", "900", "900", "La Cripta" }, "GUILD"), "el mismo lobo cuenta dos veces")
-  Sm.AlMensaje("b-r", "B", { L, "9101", "520", "260", "La Cripta" }, "GUILD")
-  Sm.AlMensaje("c-r", "C", { L, "9101", "100", "100", "La Cripta" }, "GUILD")
-  x = Bj.LugarSala(9101, "La Cripta")
-  REVISA(x == 0.5, "un lobo que dice otro lugar movió una sala en la que coinciden dos")
-  -- La tuya siempre gana.
-  Bj.AprenderSala(9101, "La Cripta", 0.7, 0.7)
-  x, _, de = Bj.LugarSala(9101, "La Cripta")
-  REVISA(x == 0.7 and de == "tuya", "la sala de la manada le ganó a la tuya")
-  REVISA(not Sm.AlMensaje("d-r", "D", { L, "9101", "100", "100", "La Cripta" }, "GUILD"), "se guardó la sala de otro sobre una que ya conoces")
-end)
-
-PASO("10: «estás por aquí» desde la primera visita, y lo tuyo sale al dejar la mazmorra", function()
-  if not Sm then return end
-  local L = GetLocale()
-  Sm.AlMensaje("e-r", "E", { L, "9101", "300", "600", "La Galería" }, "GUILD")
-  sala = "La Galería"
-  Md.Abrir()
-  repintar()
-  local pl = Md.Plano()
-  REVISA(pl.donde and pl.donde.fuente == "sala" and pl.donde.manada, "con la sala de la manada no dice «estás por aquí»")
-  REVISA(pl.Aqui and pl.Aqui.Texto:GetText() == "Estás por aquí (según la manada)", "no dice que lo sabe por la manada")
-  -- Lo tuyo: se guarda y sale por la hermandad al salir (nunca dentro).
-  Sm.Olvidar()
-  local enviados = {}
-  local Red = AlfaManada and AlfaManada.Red
-  local antes = Red and Red.EnviarHermandad
-  if Red then Red.EnviarHermandad = function(clave, tipo, texto) enviados[#enviados + 1] = { clave, tipo, texto } return true end end
-  Bj.AprenderSala(9101, "El Puente", 0.25, 0.75)
-  REVISA(Sm.Pendientes() == 1, "lo que aprendes no queda para la manada")
-  REVISA(Sm.Enviar() == 0 and #enviados == 0, "salió algo dentro de la mazmorra")
-  IsInInstance = function() return false end
-  REVISA(Sm.Enviar() == 1, "al salir no se envió lo aprendido")
-  REVISA(enviados[1] and enviados[1][2] == "s" and enviados[1][3] == L .. "|9101|250|750|El Puente", "el mensaje no es el esperado: " .. tostring(enviados[1] and enviados[1][3]))
-  IsInInstance = function() return true, "party" end
-  if Red then Red.EnviarHermandad = antes end
-  N.Set(D.ID, "salasManada", false)
-  sala = "El Vestíbulo"
 end)
 
 PASO("el ratón sigue siendo del jugador", function()

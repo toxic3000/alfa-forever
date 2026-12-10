@@ -9,3 +9,5 @@
 ## Category: Alfa
 
 Botin.lua
+Grupos.lua
+Quien.lua

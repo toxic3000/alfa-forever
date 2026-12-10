@@ -88,10 +88,6 @@ local DIARIO = {
 		search = "world map key, M, dungeon map, tecla" },
 	{ kind = "toggle", key = ID .. ".mapaDentro", label = L["Botón del mapa por dentro en el mapa del juego"],
 		help = L["Dentro de una mazmorra, el mapa del juego trae un botón para abrir su plano con zoom, sus pisos y tu avance por jefes. También con su tecla."] },
-	-- 1.4.5 (10): las salas de la manada (SalasManada.lua). Apagado de fábrica.
-	{ kind = "toggle", key = ID .. ".salasManada", label = L["Compartir las salas que aprendo con mi hermandad"],
-		help = L["Las salas de cada mazmorra que Alfa aprende (para decirte «estás por aquí») van a los lobos de tu hermandad que también lo prendan, y las suyas te llegan a ti. Así sirve desde tu primera visita. Solo el nombre de la sala y su lugar en el plano; nunca dentro de la mazmorra ni a nadie más."],
-		search = "share rooms, guild, dungeon map, salas, compartir, hermandad" },
 	{ kind = "toggle", key = ID .. ".historial", label = L["Anotar el botín de mi grupo"],
 		help = L["Quién se llevó qué y con qué tirada, de lo que el juego ya pone en tu chat. Lo ves en Tu progreso; no se anuncia nada."] },
 	{ kind = "button", label = L["Borrar todo mi progreso"], button = L["Borrar"], icon = "reset", danger = true,

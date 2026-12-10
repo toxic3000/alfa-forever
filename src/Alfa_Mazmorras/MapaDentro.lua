@@ -15,8 +15,8 @@
 --   * C_Map.GetPlayerMapPosition(mapa, "player"): «solo para el jugador y su
 --     grupo»; dentro de las instancias el juego suele no darla (nil). Alfa no
 --     inventa una posición: sin ella lo dice claro y marca tu avance por jefes.
--- Los datos de Alfa no traen dónde está cada jefe dentro de la mazmorra: los
--- jefes van como camino (el de Piezas.lua), no sobre el plano.
+-- (Desde la 1.5.7 los datos de Alfa sí traen dónde está cada jefe por dentro: ver «el plano
+-- propio» abajo; el camino de jefes de Piezas.lua va además, debajo del plano.)
 -- Ligero: el plano se arma al abrir la ventana o al cambiar de piso; la
 -- flecha se mueve con un reloj chico (N.Cada) solo mientras la ventana está a
 -- la vista y el juego da tu posición. En combate el plano no toma clics.
@@ -59,7 +59,12 @@ do
 	local d = type(E) == "table" and tonumber(rawget(E, "Dungeon")) or nil
 	if d and d > 0 then DUNGEON = d end
 end
-local ZOOM_MAX = 4
+-- 1.7.0 (M2): hasta ×8 (antes ×4: en las mazmorras grandes los jefes juntos no se leían).
+local ZOOM_MAX = 8
+-- 1.7.0 (M4): los enemigos en el plano, de fábrica prendidos.
+if N.Fabrica then N.Fabrica(D.ID or "mazmorras", { planoEnemigos = true }) end
+Md.ZOOM_MAX = ZOOM_MAX
+local DOBLE_CLIC = 0.35 -- segundos entre dos clics para que sea doble (acerca ×2 donde está el ratón)
 
 local function leer(v) return D.Legible(v) end
 local function enCombate() return InCombatLockdown and InCombatLockdown() and true or false end
@@ -169,6 +174,7 @@ local TOPE_JEFES, TOPE_INST = 40, 80
 
 local propios = {}       -- key -> pp | false
 local porVista = {}      -- id de vista -> { pp, vista }
+local enemigosDe = {}    -- (1.7.0, M4) id de vista -> sus grupos de enemigos
 
 local function guardadoMundo(campo)
 	local d = N.Datos(D.ID or "mazmorras")
@@ -385,6 +391,15 @@ local function armarPropio(key)
 				wx, wy, z = puntoMundo(AD, inst, tonumber(j.npc))
 				if wx then de = "datos" end
 			end
+			-- 1.7.0 (M5): los que no están desde el principio (los invoca un guion de la visita).
+			if not wx then
+				for _, e in ipairs(M.JEFES_INVOCADOS and M.JEFES_INVOCADOS[inst] or {}) do
+					if (e[1] > 0 and e[1] == tonumber(j.npc)) or (e[2] and e[2] == j.encuentro) then
+						wx, wy, z, de = e[3], e[4], e[5], "invocado"
+						break
+					end
+				end
+			end
 			local a = j.encuentro and aprendidos[j.encuentro]
 			if not wx and type(a) == "table" and tonumber(a.x) and tonumber(a.y) then
 				wx, wy, z, de = tonumber(a.x), tonumber(a.y), tonumber(a.z), "aprendido"
@@ -506,6 +521,22 @@ end
 function Md.OlvidarPropios()
 	propios = {}
 	porVista = {}
+	enemigosDe = {}
+end
+
+-- 1.7.0 (M5): de los jefes de una mazmorra, cuántos tienen lugar (datos, guion o aprendido) -> n, total
+function Md.Cobertura(key)
+	local inst = type(key) == "string" and D.MapaDe and D.MapaDe(key) or nil
+	local aprendidos = type(inst) == "number" and guardadoMundo("jefesMundo")[inst] or nil
+	local pp = Md.PlanoPropio(key)
+	local n, total = 0, 0
+	for _, j in ipairs(type(key) == "string" and D.Jefes(key) or {}) do
+		if not j.rol then
+			total = total + 1
+			if (pp and pp.jefes[j.id]) or (type(aprendidos) == "table" and j.encuentro and aprendidos[j.encuentro]) then n = n + 1 end
+		end
+	end
+	return n, total
 end
 
 -- id de vista -> pp, vista | nil
@@ -518,6 +549,49 @@ end
 function Md.ArtePropio(mapa)
 	local _, v = Md.VistaPropia(mapa)
 	return v and v.arte or nil
+end
+
+-- 1.7.0 (M4): los grupos de enemigos de una vista del plano de Alfa (AlfaDatos.GruposMazmorra: el
+-- paquete del botín, a pedido) -> { { x, y (0-1), z, total, enemigos = { { id, n } } } } (vacía sin
+-- datos). En un plano por niveles, solo los de ese nivel; en uno por partes, los de su recuadro.
+function Md.EnemigosVista(mapa)
+	local c = enemigosDe[mapa]
+	if c then return c end
+	local pp, v = Md.VistaPropia(mapa)
+	local AD = pp and v and rawget(_G, "AlfaDatos")
+	local gs = AD and type(AD.GruposMazmorra) == "function" and AD.GruposMazmorra(pp.inst) or nil
+	if not gs then return {} end
+	local out = {}
+	for _, g in ipairs(gs) do
+		local x, y = aPlano(v.caja, g.wx, g.wy)
+		local si = x >= 0.01 and x <= 0.99 and y >= 0.01 and y <= 0.99
+		if si and pp.comun and v.desde and type(g.z) == "number" then si = g.z >= v.desde and g.z < v.hasta end
+		if si then out[#out + 1] = { x = x, y = y, z = g.z, total = g.total, enemigos = g.enemigos } end
+	end
+	enemigosDe[mapa] = out
+	return out
+end
+
+-- El nombre de un PNJ (lo da el juego; si aún no lo conoce, se le pide y se dice «…»).
+local function nombrePnj(id)
+	local AD = rawget(_G, "AlfaDatos")
+	local n = AD and AD.Nombre and AD.Nombre("pnj", id)
+	if type(n) == "string" and n ~= "" then return n end
+	if AD and AD.PedirNombre then pcall(AD.PedirNombre, "pnj", id) end
+	return nil
+end
+Md.NombrePnj = nombrePnj
+
+-- Lo que dice un grupo al pasar el ratón -> título, texto
+function Md.InfoGrupo(g)
+	if type(g) ~= "table" then return nil end
+	local lineas = {}
+	for _, e in ipairs(g.enemigos or {}) do
+		lineas[#lineas + 1] = format("%d × %s", e.n or 1, nombrePnj(e.id) or L["un enemigo que el juego aún no nombra"])
+	end
+	lineas[#lineas + 1] = K.Tenir("textoTenue", L["Clic: lo que sueltan."])
+	return N.Plural(g.total or 1, L["%d enemigo"], L["%d enemigos"]),
+		table.concat(lineas, "\n")
 end
 
 -- La vista (su índice) donde estás, si el juego da tu posición -> i, wx, wy, z | nil
@@ -644,7 +718,8 @@ function Md.InfoPin(plano, pin)
 	local partes = {}
 	if pin.vencido then partes[#partes + 1] = K.Tenir("exito", L["Ya cayó."])
 	elseif pin.siguiente then partes[#partes + 1] = K.Tenir("acento", L["Es el siguiente."]) end
-	if pin.aprendido then partes[#partes + 1] = L["Alfa aprendió su lugar al pelear con él."] end
+	if pin.aprendido then partes[#partes + 1] = L["Alfa aprendió su lugar al pelear con él."] .. " " .. L["Es aproximado."] end
+	if pin.invocado then partes[#partes + 1] = L["No está desde el principio: aparece aquí durante la visita."] end
 	-- 1.5.7 (H2): en el plano de Alfa, su nivel y si hay que subir o bajar desde el anterior.
 	if pin.nivelNombre then partes[#partes + 1] = format(L["Está en otro nivel: %s."], pin.nivelNombre) end
 	if pin.altura == "sube" then partes[#partes + 1] = L["Desde el jefe anterior, hay que subir."]
@@ -717,6 +792,7 @@ local function ratonPlano(c, si)
 	if c.EnableMouseWheel then c:EnableMouseWheel(si) end
 	-- 1.4.5 (6): los pines de los jefes (su consejo al pasar el ratón) tampoco en combate.
 	for _, m in ipairs(c.jefes or {}) do m:EnableMouse(si) end
+	for _, m in ipairs(c.enemigos or {}) do m:EnableMouse(si) end -- (1.7.0, M4)
 end
 
 local function crearPlano(padre)
@@ -815,6 +891,7 @@ local function crearPlano(padre)
 		end
 		self.Lienzo:Show()
 		self:PonerFlecha()
+		self:PonerEnemigos(lw, lh)
 		self:PonerJefes()
 	end
 	-- 1.4.0 (44): las calaveras de los jefes que Alfa ya conoce en este plano.
@@ -844,7 +921,8 @@ local function crearPlano(padre)
 				m.Nombre = K.Texto(self.Lienzo, "pequeno", "texto")
 				m.Nombre:SetPoint("TOP", m, "BOTTOM", 0, -1)
 				m.Nombre:SetWordWrap(false)
-				m:SetScript("OnShow", function(me) me.Nombre:Show() if me.alfaNum then me.Numero:Show() end end)
+				-- (1.7.0, M2: el nombre puede ir escondido si no cabe sin encimarse: lo dice su globo)
+				m:SetScript("OnShow", function(me) me.Nombre:SetShown(not me.sinNombre) if me.alfaNum then me.Numero:Show() end end)
 				m:SetScript("OnHide", function(me) me.Nombre:Hide() me.Numero:Hide() end)
 				-- 1.4.5 (6): al pasar el ratón, su consejo para tu papel.
 				if K.ConInfo then K.ConInfo(m, function(me) return Md.InfoPin(me.plano, me.pin) end) end
@@ -871,6 +949,8 @@ local function crearPlano(padre)
 			m.pin = j
 			local tam = j.final and 28 or (j.siguiente and 26 or 22)
 			m:SetSize(tam, tam)
+			m.alfaTam = tam
+			m:SetFrameLevel(self.Lienzo:GetFrameLevel() + 4) -- (sobre los puntos de los enemigos)
 			m.Icono:SetSize(tam - 2, tam - 2)
 			-- 1.5.7 (H9): los pendientes en el color del texto (el rojo se leía como peligro);
 			-- el siguiente resaltado, el final dorado y los vencidos apagados con su palomita.
@@ -889,9 +969,15 @@ local function crearPlano(padre)
 			-- (en modo historia, el que aún no vences va sin nombre: su número basta en el plano)
 			local nombre = j.oculto and "" or j.nombre
 			if j.final and not j.oculto then nombre = format(L["%s (jefe final)"], nombre) end
+			-- 1.7.0 (M5): lo que Alfa aprendió al pelear, siempre dicho como aproximado.
+			if j.aprendido and j.propio then nombre = nombre ~= "" and format(L["%s (aprox.)"], nombre) or L["aprox."] end
 			K.Escribir(m.Nombre, nombre)
 			K.ColorTexto(m.Nombre, j.siguiente and "acento" or ((j.vencido or j.oculto) and "textoTenue" or "texto"))
-			K.Ajustar(m.Nombre, 160)
+			-- (un respiro de 3 %: con la ventana a escala, la letra dibujada mide un pelo más de lo
+			-- que dice la medida y el nombre salía «(jefe fin…»)
+			m.alfaAncho = nombre ~= "" and floor(K.Ajustar(m.Nombre, 230) * 1.03 + 2) or 1
+			if m.alfaAncho > 1 then m.Nombre:SetWidth(m.alfaAncho) end
+			m.alfaAlto = K.num(K.AltoTexto(m.Nombre), 12)
 			m.Nombre:SetAlpha(j.tenue and 0.4 or 1)
 			m:Show()
 		end
@@ -909,6 +995,131 @@ local function crearPlano(padre)
 		end
 		self:PonerCamino(ruta, lw, lh)
 		self:PonerAqui(lista, lw, lh)
+		self:AcomodarNombres(lw, lh)
+	end
+	-- 1.7.0 (M2): los nombres de los jefes no se enciman a ningún zoom. Cada nombre busca su
+	-- lugar (abajo, arriba, a un lado o en una esquina de su calavera) sin tapar otro nombre,
+	-- otra calavera, la entrada ni «Estás por aquí»; los que importan más eligen primero (el
+	-- siguiente, el final, los que faltan). Si no cabe en ninguno, ese nombre se esconde (su
+	-- número se queda y el globo lo dice): al acercar, vuelve.
+	local LUGARES = { "abajo", "arriba", "derecha", "izquierda", "abajoDerecha", "abajoIzquierda", "arribaDerecha", "arribaIzquierda" }
+	local function choca(a, b) return a[1] < b[3] and b[1] < a[3] and a[2] < b[4] and b[2] < a[4] end
+	local function prioridad(j)
+		if j.siguiente and not j.tenue then return 1 end
+		if j.final and not j.tenue then return 2 end
+		if j.tenue then return 5 end
+		return j.vencido and 4 or 3
+	end
+	local function caja(lugar, px, py, t, w, h)
+		if lugar == "abajo" then return { px - w / 2, py + t / 2 + 5, px + w / 2, py + t / 2 + 5 + h } end
+		if lugar == "arriba" then return { px - w / 2, py - t / 2 - 5 - h, px + w / 2, py - t / 2 - 5 } end
+		if lugar == "derecha" then return { px + t / 2 + 8, py - h / 2, px + t / 2 + 8 + w, py + h / 2 } end
+		if lugar == "izquierda" then return { px - t / 2 - 3 - w, py - h / 2, px - t / 2 - 3, py + h / 2 } end
+		-- (las esquinas: el nombre empieza o termina en el borde de la calavera)
+		local y0 = (lugar == "abajoDerecha" or lugar == "abajoIzquierda") and py + t / 2 + 5 or py - t / 2 - 5 - h
+		local x0 = (lugar == "abajoDerecha" or lugar == "arribaDerecha") and px - t / 2 or px + t / 2 - w
+		return { x0, y0, x0 + w, y0 + h }
+	end
+	function c:AcomodarNombres(lw, lh)
+		local fijos, pines = {}, {}
+		for _, m in ipairs(self.jefes) do
+			if m:IsShown() and m.pin then
+				local px, py, t = m.pin.x * lw, m.pin.y * lh, m.alfaTam or 22
+				-- (la calavera con su número abajo a la derecha y su palomita arriba)
+				m.alfaCaja = { px - t / 2, py - t / 2 - 4, px + t / 2 + 6, py + t / 2 + 4 }
+				fijos[#fijos + 1] = m.alfaCaja
+				pines[#pines + 1] = m
+			end
+		end
+		for _, f in ipairs({ self.Entrada or false, self.Aqui or false }) do
+			if f and f:IsShown() and f.alfaCajas then
+				for _, b in ipairs(f.alfaCajas) do fijos[#fijos + 1] = b end
+			end
+		end
+		table.sort(pines, function(a, b)
+			local pa, pb = prioridad(a.pin), prioridad(b.pin)
+			if pa ~= pb then return pa < pb end
+			return (tonumber(a.pin.orden) or 0) < (tonumber(b.pin.orden) or 0)
+		end)
+		local puestos = {}
+		self.nombresEscondidos = 0
+		for _, m in ipairs(pines) do
+			local px, py, t = m.pin.x * lw, m.pin.y * lh, m.alfaTam or 22
+			local w, h = m.alfaAncho or 0, m.alfaAlto or 12
+			local elegido, cj
+			if w > 1 then
+				for _, lugar in ipairs(LUGARES) do
+					local b = caja(lugar, px, py, t, w, h)
+					local bien = b[1] >= -2 and b[2] >= -2 and b[3] <= lw + 2 and b[4] <= lh + 2
+					if bien then
+						for _, o in ipairs(fijos) do if o ~= m.alfaCaja and choca(b, o) then bien = false break end end
+					end
+					if bien then
+						for _, o in ipairs(puestos) do if choca(b, o) then bien = false break end end
+					end
+					if bien then elegido, cj = lugar, b break end
+				end
+			end
+			m.alfaLugar = elegido
+			m.sinNombre = (w > 1 and not elegido) or nil
+			if m.sinNombre then self.nombresEscondidos = self.nombresEscondidos + 1 end
+			m.Nombre:ClearAllPoints()
+			if elegido == "abajo" then m.Nombre:SetPoint("TOP", m, "BOTTOM", 0, -5)
+			elseif elegido == "arriba" then m.Nombre:SetPoint("BOTTOM", m, "TOP", 0, 5)
+			elseif elegido == "derecha" then m.Nombre:SetPoint("LEFT", m, "RIGHT", 8, 0)
+			elseif elegido == "abajoDerecha" then m.Nombre:SetPoint("TOPLEFT", m, "BOTTOMLEFT", 0, -5)
+			elseif elegido == "abajoIzquierda" then m.Nombre:SetPoint("TOPRIGHT", m, "BOTTOMRIGHT", 0, -5)
+			elseif elegido == "arribaDerecha" then m.Nombre:SetPoint("BOTTOMLEFT", m, "TOPLEFT", 0, 5)
+			elseif elegido == "arribaIzquierda" then m.Nombre:SetPoint("BOTTOMRIGHT", m, "TOPRIGHT", 0, 5)
+			else m.Nombre:SetPoint("RIGHT", m, "LEFT", -3, 0) end
+			if cj then puestos[#puestos + 1] = cj end
+			m.Nombre:SetShown(elegido ~= nil)
+		end
+	end
+	-- 1.7.0 (M4): los grupos de enemigos (Alfa_Datos_Botin, Grupos.lua: las mismas yardas que los
+	-- jefes) como puntos chicos debajo de las calaveras; clic = lo que sueltan (PinJefe.lua).
+	c.enemigos = {}
+	function c:PonerEnemigos(lw, lh)
+		local lista = (self.propio and N.Get(D.ID, "planoEnemigos") ~= false and Md.EnemigosVista(self.mapaArte)) or {}
+		self.grupos = lista
+		for i, g in ipairs(lista) do
+			local m = self.enemigos[i]
+			if not m then
+				m = CreateFrame("Frame", nil, self.Lienzo)
+				m.Punto = m:CreateTexture(nil, "ARTWORK")
+				m.Punto:SetTexture(K.Ruta("circle"))
+				m.Punto:SetAllPoints()
+				if K.ConInfo then K.ConInfo(m, function(me) return Md.InfoGrupo(me.grupo) end) end
+				-- (como los pines: un clic, no un arrastre del plano; los scripts antes de EnableMouse)
+				m:SetScript("OnMouseDown", function(me, boton)
+					local pl = me.plano
+					me.alfaClic = (boton == "LeftButton" and pl) and { ox = pl.ox or 0, oy = pl.oy or 0 } or nil
+				end)
+				m:SetScript("OnMouseUp", function(me, boton)
+					local cl = me.alfaClic
+					me.alfaClic = nil
+					if not cl or boton ~= "LeftButton" or enCombate() then return end
+					local pl = me.plano
+					if pl and (math.abs((pl.ox or 0) - cl.ox) > 4 or math.abs((pl.oy or 0) - cl.oy) > 4) then return end
+					local Pj = M.PinJefe
+					if Pj and Pj.Alternar then Pj.Alternar(pl, me.grupo) end
+				end)
+				if m.SetPropagateMouseClicks then pcall(m.SetPropagateMouseClicks, m, true) end
+				m:EnableMouse(not enCombate())
+				m.plano = self
+				self.enemigos[i] = m
+			end
+			m.grupo = g
+			local tam = 7 + min(4, (g.total or 1) - 1)
+			m:SetSize(tam, tam)
+			local r, gg, b = K.Color("peligro")
+			m.Punto:SetVertexColor(r or 1, gg or 0.3, b or 0.3, 0.7)
+			m:ClearAllPoints()
+			m:SetPoint("CENTER", self.Lienzo, "TOPLEFT", g.x * lw, -g.y * lh)
+			m:SetFrameLevel(self.Lienzo:GetFrameLevel() + 1)
+			m:Show()
+		end
+		for i = #lista + 1, #self.enemigos do self.enemigos[i]:Hide() end
 	end
 	-- La marca de la entrada (la reja de la mazmorra con «Entrada»).
 	function c:PonerEntrada(lw, lh)
@@ -929,7 +1140,9 @@ local function crearPlano(padre)
 		self.Entrada:ClearAllPoints()
 		self.Entrada:SetPoint("CENTER", self.Lienzo, "TOPLEFT", e.x * lw, -e.y * lh)
 		K.Escribir(self.Entrada.Texto, L["Entrada"])
-		K.Ajustar(self.Entrada.Texto, 120)
+		local w = K.Ajustar(self.Entrada.Texto, 120) + 1
+		local px, py, h = e.x * lw, e.y * lh, K.num(K.AltoTexto(self.Entrada.Texto), 12)
+		self.Entrada.alfaCajas = { { px - 11, py - 11, px + 11, py + 11 }, { px - w / 2, py + 12, px + w / 2, py + 12 + h } }
 		self.Entrada:Show()
 		self.Entrada.Texto:Show()
 	end
@@ -979,8 +1192,16 @@ local function crearPlano(padre)
 		if not d or d.fuente == "tu" or d.fuente == "entrada" then self.Aqui:Hide() self.Aqui.Texto:Hide() return end
 		self.Aqui:ClearAllPoints()
 		self.Aqui:SetPoint("CENTER", self.Lienzo, "TOPLEFT", d.x * lw, -d.y * lh)
-		K.Escribir(self.Aqui.Texto, d.fuente == "sala" and (d.manada and L["Estás por aquí (según la manada)"] or L["Estás por aquí"]) or L["Vas por aquí (aprox.)"])
-		K.Ajustar(self.Aqui.Texto, 160)
+		K.Escribir(self.Aqui.Texto, d.fuente == "sala" and L["Estás por aquí"] or L["Vas por aquí (aprox.)"])
+		local w = K.Ajustar(self.Aqui.Texto, 160) + 1
+		local px, py, h = d.x * lw, d.y * lh, K.num(K.AltoTexto(self.Aqui.Texto), 12)
+		-- (1.7.0: pegado a una orilla, el letrero se recorre hacia dentro: no se sale del plano)
+		local corre = max(0, w / 2 - px) - max(0, px + w / 2 - lw)
+		if w > lw then corre = 0 end
+		self.Aqui.Texto:ClearAllPoints()
+		self.Aqui.Texto:SetPoint("TOP", self.Aqui, "BOTTOM", corre, -1)
+		px = px + corre
+		self.Aqui.alfaCajas = { { d.x * lw - 15, py - 15, d.x * lw + 15, py + 15 }, { px - w / 2, py + 16, px + w / 2, py + 16 + h } }
 		self.Aqui.Texto:Show()
 		self.Aqui:Show()
 	end
@@ -1019,6 +1240,11 @@ local function crearPlano(padre)
 		self.zoom = z
 		self:Colocar()
 	end
+	-- 1.7.0 (M2): «Ver todo»: el plano entero, sin zoom.
+	function c:VerTodo()
+		self.zoom, self.ox, self.oy = 1, 0, 0
+		if self.arte then self:Colocar() end
+	end
 	function c:Centrar()
 		local _, _, lw, lh = self:Medidas()
 		if self.px and self.py then
@@ -1053,9 +1279,27 @@ local function crearPlano(padre)
 			me:Mover()
 		end)
 	end)
-	c:SetScript("OnMouseUp", function(self)
+	-- 1.7.0 (M2): un doble clic (sin arrastrar, no sobre una calavera ni un punto) acerca ×2 donde
+	-- está el ratón.
+	c:SetScript("OnMouseUp", function(self, boton)
+		local a = self.arrastre
 		self.arrastre = nil
 		self:SetScript("OnUpdate", nil)
+		if boton ~= "LeftButton" or not (a and self.arte) or enCombate() then return end
+		local x, y = cursor(self)
+		if math.abs(x - a.x) > 4 or math.abs(y - a.y) > 4 then self.ultimoClic = nil return end
+		for _, l in ipairs({ self.jefes, self.enemigos }) do
+			for _, m in ipairs(l) do
+				if m:IsShown() and m.IsMouseOver and m:IsMouseOver() then self.ultimoClic = nil return end
+			end
+		end
+		local ahora = GetTime and GetTime() or 0
+		if self.ultimoClic and ahora - self.ultimoClic <= DOBLE_CLIC then
+			self.ultimoClic = nil
+			self:Zoom(self.zoom * 2, x, y)
+		else
+			self.ultimoClic = ahora
+		end
 	end)
 	c:SetScript("OnHide", function(self) self.arrastre = nil self:SetScript("OnUpdate", nil) end)
 	-- 1.5.7: lo que lee Md.Leer en este plano (la ventana y el panel del Escritorio):
@@ -1131,6 +1375,21 @@ local function pintar()
 	ui.centrar:SetShown(s.arte ~= nil and (not s.propio or s.x ~= nil))
 	ui.mas:SetShown(s.arte ~= nil)
 	ui.menos:SetShown(s.arte ~= nil)
+	ui.todo:SetShown(s.arte ~= nil)
+	-- 1.7.0 (M4): los enemigos del plano de Alfa vienen del paquete del botín (a pedido, fuera de combate).
+	local conEnemigos = s.propio ~= nil and N.Get(D.ID, "planoEnemigos") ~= false
+	if conEnemigos and not enCombate() then
+		local AD = rawget(_G, "AlfaDatos")
+		if AD and AD.CargarBotin and not (AD.BotinListo and AD.BotinListo()) then pcall(AD.CargarBotin) end
+	end
+	-- (sin grupos en los datos —las de Forever—, ni interruptor ni puntos rojos en la leyenda)
+	local hayEnemigos = false
+	for _, vi in ipairs(s.propio and s.propio.vistas or {}) do
+		if #Md.EnemigosVista(vi.mapa) > 0 then hayEnemigos = true break end
+	end
+	ui.enemigos:SetShown(hayEnemigos)
+	ui.enemigosTexto:SetShown(hayEnemigos)
+	ui.enemigos:SetValor(N.Get(D.ID, "planoEnemigos") ~= false)
 	-- El plano.
 	local p = ui.plano
 	p:Ver(s)
@@ -1152,6 +1411,9 @@ local function pintar()
 			-- 1.5.7 (H1): sin culpar al juego ni prometer un plano: Alfa aún no sabe dónde están sus jefes.
 			titulo, texto = L["Alfa aún no tiene el plano de esta mazmorra"], #camino > 0 and L["Todavía no sabe dónde está cada jefe. Abajo va su camino de jefes, con lo que ya vencieron."]
 				or L["Todavía no sabe dónde está cada jefe: lo aprende al pelear con ellos."]
+			-- 1.7.0 (M5): cuántos lleva aprendidos (las mazmorras de Forever no vienen en las bases).
+			local sabe, total = Md.Cobertura(s.key)
+			if sabe > 0 then texto = texto .. " " .. format(L["Ya aprendió el lugar de %d de %d (aproximado)."], sabe, total) end
 		end
 		p.Vacio:Set({ lobo = s.dentro and "atento" or "dormido", titulo = titulo, texto = texto, accion = accion, accion2 = accion2 })
 		p.Vacio:Show()
@@ -1172,14 +1434,11 @@ local function pintar()
 			partes[#partes + 1] = d and L["Tu lugar en el plano es aproximado."] or L["El juego no dice dónde estás aquí dentro."]
 		end
 		if s.piso and #s.pisos > 1 and (not s.propio or s.real) then partes[#partes + 1] = format(L["Piso: %s."], s.pisos[s.piso].nombre) end
-		-- 1.4.5 (3): si el juego no trae a sus jefes en su plano, que se sepa (no en el de Alfa).
-		if not s.propio and s.arte then
-			if Bj and Bj.RevisarJefesDelJuego then pcall(Bj.RevisarJefesDelJuego, s) end
-			if Bj and Bj.SinJefesDelJuego and Bj.SinJefesDelJuego(s.mapa) then
-				local n = 0
-				for _, pz in ipairs(s.pisos) do n = n + #Md.Jefes(pz.mapa) end
-				local _, t = Bj.Cuenta(s.key)
-				partes[#partes + 1] = format(L["El juego no marca a los jefes de esta mazmorra: Alfa los aprende al pelear con ellos (%d de %d ya en el plano)."], n, t or 0)
+		-- 1.7.0 (M5): en el plano de Alfa, si falta el lugar de alguno, se dice (y cómo llega).
+		if s.propio then
+			local sabe, total = Md.Cobertura(s.key)
+			if sabe < total then
+				partes[#partes + 1] = format(L["En el plano: %d de %d jefes; los que faltan, Alfa los aprende al pelear con ellos."], sabe, total)
 			end
 		end
 		local r = Bj and Bj.Leer(s)
@@ -1192,7 +1451,9 @@ local function pintar()
 	ui.porque:SetShown(porque ~= nil)
 	-- 1.4.9 (U55): qué es cada marca y cómo se maneja, en una línea corta.
 	ui.pista:SetShown(s.arte ~= nil)
-	K.Escribir(ui.pista, s.propio and L["Plano de Alfa, sin paredes · Calavera: un jefe (resaltada: la que sigue; con palomita: vencido) · Rueda: acercar · Arrastra: mover · Clic en un jefe: lo que suelta"]
+	-- (1.7.0, M2/M4: el doble clic y los puntos de los enemigos)
+	K.Escribir(ui.pista, hayEnemigos and L["Plano de Alfa, sin paredes · Calavera: un jefe (resaltada: la que sigue; con palomita: vencido) · Punto rojo: enemigos · Rueda o doble clic: acercar · Arrastra: mover · Clic: lo que suelta"]
+		or s.propio and L["Plano de Alfa, sin paredes · Calavera: un jefe (resaltada: la que sigue; con palomita: vencido) · Rueda: acercar · Arrastra: mover · Clic en un jefe: lo que suelta"]
 		or L["Flecha o huella: tú · Calavera: un jefe (resaltada: la que sigue; con palomita: vencido) · Rueda: acercar · Arrastra: mover · Clic en un jefe: lo que suelta"])
 	ui.jefes:Set(camino)
 	-- La flecha se mueve sola solo si hay posición que mover.
@@ -1213,28 +1474,35 @@ function Md.Acomodar()
 	local ancho, alto = v:AnchoCuerpo(), v:AltoCuerpo()
 	local m = v.margen or ESP.base
 	local y = ESP.base
-	-- La barra: pisos a la izquierda, zoom y centrar a la derecha.
-	ui.centrar:ClearAllPoints()
-	ui.centrar:SetPoint("TOPRIGHT", v.Cuerpo, "TOPRIGHT", -m, -y)
-	ui.mas:ClearAllPoints()
-	ui.mas:SetPoint("RIGHT", ui.centrar, "LEFT", -ESP.s, 0)
-	ui.menos:ClearAllPoints()
-	ui.menos:SetPoint("RIGHT", ui.mas, "LEFT", -ESP.xs, 0)
-	local derecha = (ui.centrar:IsShown() and (K.num(ui.centrar:GetWidth(), 0) + K.num(ui.mas:GetWidth(), 0) + K.num(ui.menos:GetWidth(), 0) + 3 * ESP.s)) or 0
+	-- La barra: pisos a la izquierda; centrar, zoom y «Ver todo» a la derecha (1.7.0: solo los que se
+	-- ven, de derecha a izquierda, sin hueco por el que falta).
+	local derecha, ancla = 0, nil
+	for _, b in ipairs({ ui.centrar, ui.mas, ui.menos, ui.todo }) do
+		b:ClearAllPoints()
+		if b:IsShown() then
+			if ancla then b:SetPoint("RIGHT", ancla, "LEFT", -(b == ui.menos and ESP.xs or ESP.s), 0)
+			else b:SetPoint("TOPRIGHT", v.Cuerpo, "TOPRIGHT", -m, -y) end
+			derecha = derecha + K.num(b:GetWidth(), 0) + ESP.s
+			ancla = b
+		end
+	end
+	if derecha > 0 then derecha = derecha + ESP.s end
 	if ui.pisos:IsShown() then
 		ui.pisos:Acomodar(ancho - derecha - ESP.base)
 		ui.pisos:ClearAllPoints()
 		ui.pisos:SetPoint("TOPLEFT", v.Cuerpo, "TOPLEFT", m, -y)
 	end
-	local barra = (ui.pisos:IsShown() or ui.centrar:IsShown()) and max(K.ALTO.control, K.num(ui.pisos:GetHeight(), 0)) or 0
+	local barra = (ui.pisos:IsShown() or derecha > 0) and max(K.ALTO.control, K.num(ui.pisos:GetHeight(), 0)) or 0
 	if barra > 0 then y = y + barra + ESP.s end
 	-- Abajo: tu avance y el camino de jefes.
 	local hJ = ui.jefes:Acomodar(ancho)
 	local hE = K.Parrafo(ui.estado, ancho, 3)
 	-- 1.4.9 (U55): «¿Por qué aproximado?» y la leyenda, en una fila.
 	local wP = ui.porque:IsShown() and K.num(ui.porque:GetWidth(), 120) or 0
-	local hL = ui.pista:IsShown() and K.Parrafo(ui.pista, ancho - (wP > 0 and (wP + ESP.s) or 0), 3) or 0
-	local hF = max(wP > 0 and K.num(ui.porque:GetHeight(), 22) or 0, hL)
+	-- (1.7.0, M4: el interruptor de los enemigos al final de la leyenda)
+	local wT = ui.enemigos:IsShown() and (K.Ajustar(ui.enemigosTexto) + ESP.xs + K.num(ui.enemigos:GetWidth(), 36) + ESP.s) or 0
+	local hL = ui.pista:IsShown() and K.Parrafo(ui.pista, ancho - (wP > 0 and (wP + ESP.s) or 0) - wT, 3) or 0
+	local hF = max(wP > 0 and K.num(ui.porque:GetHeight(), 22) or 0, hL, wT > 0 and K.num(ui.enemigos:GetHeight(), 18) or 0)
 	local abajo = hJ + (hE > 0 and (hE + ESP.s) or 0) + (hF > 0 and (hF + ESP.s) or 0) + ESP.base
 	local hp = max(140, alto - y - abajo - ESP.base)
 	ui.plano:ClearAllPoints()
@@ -1253,6 +1521,12 @@ function Md.Acomodar()
 		ui.porque:SetPoint("TOPLEFT", v.Cuerpo, "TOPLEFT", m, -y)
 		ui.pista:ClearAllPoints()
 		ui.pista:SetPoint("TOPLEFT", v.Cuerpo, "TOPLEFT", m + (wP > 0 and (wP + ESP.s) or 0), -(y + max(0, floor((hF - hL) / 2))))
+		if wT > 0 then
+			ui.enemigos:ClearAllPoints()
+			ui.enemigos:SetPoint("TOPRIGHT", v.Cuerpo, "TOPRIGHT", -m, -(y + max(0, floor((hF - K.num(ui.enemigos:GetHeight(), 18)) / 2))))
+			ui.enemigosTexto:ClearAllPoints()
+			ui.enemigosTexto:SetPoint("RIGHT", ui.enemigos, "LEFT", -ESP.xs, 0)
+		end
 		y = y + hF + ESP.s
 	end
 	ui.jefes:ClearAllPoints()
@@ -1278,6 +1552,16 @@ local function armar()
 	K.ConInfo(ui.centrar, L["Centrar en mí"])
 	ui.mas = K.Boton(v.Cuerpo, "+", function() ui.plano:Zoom(ui.plano.zoom * 1.25) end, { tipo = "secundario", tam = "chico", ayuda = L["Acercar (también con la rueda del ratón)"] })
 	ui.menos = K.Boton(v.Cuerpo, "-", function() ui.plano:Zoom(ui.plano.zoom * 0.8) end, { tipo = "secundario", tam = "chico", ayuda = L["Alejar"] })
+	-- 1.7.0 (M2): el plano entero de un clic (el zoom llega a ×8).
+	ui.todo = K.Boton(v.Cuerpo, L["Ver todo"], function() ui.plano:VerTodo() end,
+		{ tipo = "secundario", tam = "chico", ayuda = L["El plano entero, sin zoom (doble clic en el plano: acercar ahí)."] })
+	-- 1.7.0 (M4): los enemigos en el plano, con su interruptor en la leyenda (ajuste mazmorras.planoEnemigos).
+	ui.enemigosTexto = K.Texto(v.Cuerpo, "pequeno", "textoSuave")
+	ui.enemigosTexto:SetWordWrap(false)
+	K.Escribir(ui.enemigosTexto, L["Enemigos"])
+	ui.enemigos = K.Interruptor(v.Cuerpo, { get = function() return N.Get(D.ID, "planoEnemigos") ~= false end,
+		set = function(si) N.Set(D.ID, "planoEnemigos", si and true or false) end,
+		alCambiar = function() pintar() end, ayuda = L["Los grupos de enemigos como puntos rojos; clic en uno: lo que sueltan."] })
 	ui.plano = crearPlano(v.Cuerpo)
 	ui.estado = K.Texto(v.Cuerpo, "nota", "textoSuave")
 	-- 1.4.9 (U55): el porqué en su globo, y la leyenda con los controles.

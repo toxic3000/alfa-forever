@@ -252,3 +252,88 @@ function AD.PctBotin(o)
 	if v and (v.k or 0) >= AD.BOTIN_SEGURO then return floor((v.n or 0) * 1000 / v.k + 0.5) / 10 end
 	return o.pct or 0
 end
+
+-- 1.7.0 (M7, M8): lo que deja matarla, en promedio -> { oro, objetos, total (cobre), sabidos, faltan } | nil
+--   oro = el promedio de sus monedas; objetos = lo que sueltas vende en promedio (AlfaComercio.Valor, la
+--   única cuenta: la subasta si conviene, si no el comerciante); faltan = objetos de 5 % o más que el juego
+--   aún no conoce (el total, entonces, se queda corto). Lo de misión no se vende.
+function AD.PorMuerte(npc)
+	local r = AD.SueltaConLoVisto(npc)
+	if not r then return nil end
+	local C = rawget(_G, "AlfaComercio")
+	local valor = type(C) == "table" and type(C.Valor) == "function" and C.Valor or nil
+	local oro = r.oro and ((r.oro.min or 0) + (r.oro.max or 0)) / 2 or 0
+	local obj, sabidos, faltan = 0, 0, 0
+	for _, o in ipairs(r.objetos) do
+		local pct = AD.PctBotin(o)
+		if not o.mision and pct > 0 and valor then
+			local ok, v = pcall(valor, o.id)
+			if ok and type(v) == "table" and v.conocido ~= false then
+				sabidos = sabidos + 1
+				obj = obj + pct / 100 * ((tonumber(o.min) or 1) + (tonumber(o.max) or 1)) / 2 * (tonumber(v.neto) or 0)
+			elseif pct >= 5 then
+				faltan = faltan + 1
+			end
+		end
+	end
+	return { oro = oro, objetos = obj, total = oro + obj, sabidos = sabidos, faltan = faltan }
+end
+
+---------------------------------------------------------------------------
+-- 1.7.0 (M4): los grupos de enemigos de cada mazmorra (Grupos.lua del mismo paquete)
+---------------------------------------------------------------------------
+-- AD.GruposMazmorra(mapa) -> { { wx, wy, z, enemigos = { { id, n }, ... }, total }, ... } | nil
+--   (nil: sin paquete o sin plano). Las yardas son las de la instancia (como los jefes de «planos»
+--   y UnitPosition dentro). Sin los jefes, las alimañas ni los PNJ que no se pelean.
+local grupos = {}
+function AD.GruposMazmorra(mapa)
+	mapa = tonumber(mapa)
+	if not mapa or not (AD.BotinListo() and AD.HayTipo("grupos")) then return nil end
+	local c = grupos[mapa]
+	if c ~= nil then return c or nil end
+	local s = AD.Linea("grupos", mapa)
+	if not s then grupos[mapa] = false return nil end
+	local out = {}
+	for g in gmatch(s, "[^|]+") do
+		local x = nums(g)
+		if #x >= 5 then
+			local r = { wx = x[1], wy = x[2], z = x[3], enemigos = {}, total = 0 }
+			for i = 4, #x - 1, 2 do
+				r.enemigos[#r.enemigos + 1] = { id = x[i], n = x[i + 1] }
+				r.total = r.total + x[i + 1]
+			end
+			out[#out + 1] = r
+		end
+	end
+	grupos[mapa] = out
+	return out
+end
+
+---------------------------------------------------------------------------
+-- 1.7.0 (M9): quién suelta cada objeto, completo (Quien.lua del mismo paquete)
+---------------------------------------------------------------------------
+-- Alfa_Datos guarda las 15 criaturas de más % de cada objeto («fuentes»); este paquete trae, de los
+-- objetos que sueltan más de 15, hasta 100 (tools/botin.py, TOPE_QUIEN). AD.Fuentes las junta solo.
+-- AD.QuienSuelta(objeto) -> { { id, pct }, ... } | nil (nil: sin paquete o el objeto no pasa de 15)
+local quien = {}
+function AD.QuienSuelta(item)
+	item = tonumber(item)
+	if not item or not (AD.BotinListo() and AD.HayTipo("quien")) then return nil end
+	local c = quien[item]
+	if c ~= nil then return c or nil end
+	local s = AD.Linea("quien", item)
+	if not s then quien[item] = false return nil end
+	local r = pares(s)
+	quien[item] = r
+	return r
+end
+
+do
+	local olvidar = AD.OlvidarBotin
+	AD.OlvidarBotin = function(...)
+		grupos, quien = {}, {}
+		return olvidar(...)
+	end
+end
+AD.PAQUETE_DE.grupos = AD.CargarBotin
+AD.PAQUETE_DE.quien = AD.CargarBotin

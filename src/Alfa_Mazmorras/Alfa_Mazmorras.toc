@@ -26,10 +26,10 @@ Resumen.lua
 Consumibles.lua
 BotinGrupo.lua
 Cotejo.lua
+JefesInvocados.lua
 MapaDentro.lua
 Brujula.lua
 PinJefe.lua
-SalasManada.lua
 ParaMi.lua
 AntesDelJefe.lua
 Podio.lua

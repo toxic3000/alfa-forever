@@ -1071,7 +1071,6 @@ M.EN["cuántos llevas de un objeto, solo si te preguntan"] = "how many of an ite
 M.EN["lo que Alfa aprende de Forever (misiones, PNJ, vuelos), nunca tu nombre"] = "what Alfa learns about Forever (quests, NPCs, flights), never your name"
 M.EN["a quién ignoras"] = "who you ignore"
 M.EN["el saludo de tu Lya a las de tu grupo"] = "your Lya's greeting to your group's Lyas"
-M.EN["en qué sala de la mazmorra vas"] = "which room of the dungeon you are in"
 M.EN["tus avisos de misiones en el chat"] = "your quest notices in chat"
 M.EN["No compartes nada con la manada: nada de tu juego sale hacia otros jugadores."] = "You share nothing with the pack: nothing from your game goes out to other players."
 M.EN["Dejaste de compartir"] = "You stopped sharing"

@@ -1082,14 +1082,17 @@ function AD.ZonaQueContiene(c, wx, wy)
 	return mejor
 end
 
-function AD.Lugares(ref)
+-- (1.7.0: `ceder`, el de una tarea: una veta común tiene cientos de puntos y pasarlos al mapa de un
+-- jalón eran 30 ms la primera vez)
+function AD.Lugares(ref, ceder)
 	ref = tonumber(ref)
 	if not ref then return {} end
 	local clave = "l:" .. ref
 	if cache[clave] then return cache[clave] end
 	local out = {}
 	local mundo = AD.Mundo(ref)
-	for _, p in ipairs(mundo) do
+	for i, p in ipairs(mundo) do
+		if ceder and i % 40 == 0 then ceder() end
 		local ui, x, y = AD.EnMapa(p.c, p.wx, p.wy)
 		-- 1.5.0 (C22): dentro de una mazmorra de varios pisos, el piso que dice su
 		-- altura (lo que aprendió la Brújula: AD.PisoDe, de Alfa_Mazmorras).
@@ -1999,7 +2002,13 @@ function AD.FuentesTodas(item)
 	for _, v in ipairs(vende) do ya[v] = true end
 	sumarSin(vende, ya, f.vende)
 	sumarSin(vende, ya, fc.vende)
-	return { pnj = juntarPares(f.pnj, fc.pnj, "id"), obj = juntarPares(f.obj, fc.obj, "id"), vende = vende,
+	local pnj = juntarPares(f.pnj, fc.pnj, "id")
+	-- 1.7.0 (M9): el catálogo guarda las 15 criaturas de más % de cada objeto; con el botín cargado
+	-- (Alfa_Datos_Botin, Quien.lua) van todas las que lo sueltan (hasta 100): la más cercana puede no
+	-- estar entre las 15 de más %. Lo «de todo el mundo» sigue como antes. No carga nada aquí.
+	local todas = not fc.mundo and type(AD.QuienSuelta) == "function" and AD.QuienSuelta(item) or nil
+	if todas and #todas > 0 then pnj = juntarPares(pnj, todas, "id") end
+	return { pnj = pnj, obj = juntarPares(f.obj, fc.obj, "id"), vende = vende, todas = todas and true or nil,
 		pesca = fc.pesca or {}, mision = fc.mision or {}, elegir = fc.elegir or {}, dentro = fc.dentro or {},
 		fabrica = fc.fabrica or {}, mundo = fc.mundo, fuente = f.fuente }
 end
@@ -2009,6 +2018,19 @@ local function esperaDe(pct)
 	if pct <= 0 then return AD.OTRO_CONTINENTE * 10 end
 	if pct >= 100 then return AD.POR_INTENTO end
 	return 100 / pct * AD.POR_INTENTO
+end
+
+-- 1.7.0 (M9): y si son pocos, lo que tardan en volver. Entre todas las que lo sueltan hay raros y
+-- jefecillos de un solo lugar: con un 21 % de uno que tarda cinco minutos en volver no se junta nada
+-- (la misma cuenta de Maneras.lua, porUno). El primero ya está ahí: cuentan los intentos siguientes.
+local function esperaPnj(npc, pct)
+	local e = esperaDe(pct)
+	if (tonumber(pct) or 0) <= 0 or pct >= 100 then return e end
+	local n = #AD.Mundo(npc)
+	if n == 0 then return e end
+	local i = AD.Info(npc)
+	local vuelve = i and (tonumber(i.reaparece) or 0) > 0 and i.reaparece or 300
+	return AD.POR_INTENTO + (100 / pct - 1) * math.max(AD.POR_INTENTO, vuelve / n)
 end
 
 function AD.MejorFuente(item, desde, op)
@@ -2065,6 +2087,7 @@ function AD.MejorFuente(item, desde, op)
 		local l = ladoDe(p.id)
 		local e = esperaDe(p.pct)
 		if not info[p.id] and not (lado and l and l == lado) and (p.pct or 0) > 0 and e < tope then
+			e = esperaPnj(p.id, p.pct)
 			local a = alto(p.id)
 			local t = (a or (nivel and e > AD.PACIENCIA)) and resto or bien
 			t[#t + 1] = p.id

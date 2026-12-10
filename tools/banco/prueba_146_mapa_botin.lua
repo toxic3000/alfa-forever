@@ -163,8 +163,13 @@ PASO("clic en la calavera de VanCleef: su botín, con los nombres que da el jueg
   REVISA(panel().Nombre:GetText() == "Edwin VanCleef", "la ventanita no dice el nombre del jefe")
   -- Nada se sale de su caja.
   local p = panel()
+  -- (1.7.0, M3: la lista entera se desplaza; lo que queda debajo de su recuadro se ve con la rueda,
+  -- así que de esas filas solo se pide que no se corten. El recuadro sí, dentro de la ventanita.)
+  local vista = p.Lista
+  REVISA(not vista or vista:GetBottom() >= p:GetBottom() - 0.5, "la lista del botín se sale de la ventanita")
   for _, x in ipairs(f) do
-    REVISA(x:GetBottom() >= p:GetBottom() - 0.5, "una fila del botín se sale de la ventanita")
+    local aLaVista = not vista or x:GetTop() <= vista:GetTop() + 0.5 and x:GetBottom() >= vista:GetBottom() - 0.5
+    if aLaVista then REVISA(x:GetBottom() >= p:GetBottom() - 0.5, "una fila del botín se sale de la ventanita") end
     REVISA(not (x.Nombre.IsTruncated and x.Nombre:IsTruncated()), "un nombre de objeto se corta")
   end
   REVISA(p:GetBottom() >= Md.Plano():GetBottom() - 0.5, "la ventanita se sale del plano")

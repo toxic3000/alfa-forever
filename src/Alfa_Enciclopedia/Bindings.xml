@@ -4,4 +4,8 @@
 	<Binding name="ALFA_ENCICLOPEDIA" category="Alfa" searchTags="BINDING_TAG_ALFA">
 		if AlfaEnciclopedia and AlfaEnciclopedia.Tecla then AlfaEnciclopedia.Tecla() end
 	</Binding>
+	<!-- 1.7.0 (M7): la página de tu blanco (o de la criatura bajo el ratón) con todo lo que suelta. -->
+	<Binding name="ALFA_BOTIN_BLANCO" category="Alfa" searchTags="BINDING_TAG_ALFA">
+		if AlfaEnciclopedia and AlfaEnciclopedia.MiBlanco then AlfaEnciclopedia.MiBlanco() end
+	</Binding>
 </Bindings>

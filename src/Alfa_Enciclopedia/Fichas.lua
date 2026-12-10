@@ -550,6 +550,77 @@ local function filasSuelta(lista, ref)
 	return out
 end
 
+-- 1.7.0 (M7): todo lo que suelta una criatura (Alfa_Datos_Botin: AlfaDatos.SueltaConLoVisto), no solo
+-- lo que sale al revés de «quién suelta cada objeto»: cada objeto con su %, cuántos deja, lo que vale
+-- y lo que viste tú; lo que cae al azar, por calidad; su piel y lo que se le roba; y, al matarla,
+-- lo que deja. El paquete se carga aquí (nunca en combate: entonces se dice y llega al salir).
+local CALIDAD = { [0] = L["Gris al azar"], L["Blanco al azar"], L["Verde al azar"], L["Azul al azar"], L["Morado al azar"], L["Naranja al azar"] }
+local function valorDe(id)
+	local C = rawget(_G, "AlfaComercio")
+	if not (type(C) == "table" and type(C.Valor) == "function") then return nil end
+	local ok, v = pcall(C.Valor, id)
+	return ok and type(v) == "table" and tonumber(v.neto) and v.neto > 0 and v.neto or nil
+end
+local function filaBotin(o, ref, pct)
+	local a, b = tonumber(o.min) or 1, tonumber(o.max) or 1
+	local cuantos = b > 1 and (a == b and format("×%d", a) or format("×%d-%d", a, b)) or nil
+	local valor = not o.mision and valorDe(o.id) or nil
+	local visto = type(o.visto) == "table" and (o.visto.k or 0) > 0 and format(L["visto por ti: %d de %d"], o.visto.n or 0, o.visto.k)
+		or (ref and vistoTexto(ref, o.id)) or nil
+	local p = pct or (AD().PctBotin and AD().PctBotin(o)) or o.pct
+	return filaObjeto(o.id, unir(o.mision and L["de misión"] or nil, cuantos, valor and format(L["vale %s"], N.Dinero(valor, true)) or nil, visto),
+		M.Porcentaje(p))
+end
+local function seccionesBotin(f, id)
+	local D = AD()
+	if not (D and D.SueltaConLoVisto) then return false end
+	if not (D.BotinListo and D.BotinListo()) and not D.CargarBotin() then
+		if D.MotivoBotin and D.MotivoBotin() == "COMBATE" then
+			f.nota = L["Todo lo que suelta llega al salir de la pelea."]
+			D.ConBotin("enciclopedia.ficha", function() if M.V and M.V.RehacerFicha then M.V.RehacerFicha() end end)
+		end
+		return false
+	end
+	local r = D.SueltaConLoVisto(id)
+	if not r then return false end
+	local filas = {}
+	for _, o in ipairs(r.objetos) do filas[#filas + 1] = filaBotin(o, nil) end
+	seccion(f, "suelta", L["Suelta"], filas)
+	local azar = {}
+	for _, m in ipairs(r.mundo or {}) do
+		azar[#azar + 1] = { icono = { ic = "ic-bolsas", tono = "acento" }, titulo = CALIDAD[m.calidad] or CALIDAD[2],
+			texto = (m.nivelMax or 0) > 0 and (m.nivelMin == m.nivelMax and format(L["Nivel %d"], m.nivelMax) or format(L["de nivel %d a %d"], m.nivelMin, m.nivelMax)) or nil,
+			valor = M.Porcentaje(m.pct) }
+	end
+	seccion(f, "azar", L["Además, al azar (como casi todas de su nivel)"], azar)
+	local piel = {}
+	for _, o in ipairs(r.desuello or {}) do piel[#piel + 1] = filaBotin(o, nil, o.pct) end
+	seccion(f, "desuello", L["Al desollarla"], piel)
+	-- (lo que se roba, solo a quien puede robar)
+	local okC, _, clase = false, nil, nil
+	if UnitClass then okC, _, clase = pcall(UnitClass, "player") end
+	if okC and N.Leer(clase) == "ROGUE" then
+		local robo = {}
+		for _, o in ipairs(r.robo or {}) do robo[#robo + 1] = filaBotin(o, nil, o.pct) end
+		seccion(f, "robo", L["Al robarle"], robo)
+	end
+	-- Al matarla: el promedio y sus monedas (aprox.: las bases), y cuántos cuerpos llevas.
+	local datos = {}
+	local pm = D.PorMuerte and D.PorMuerte(id)
+	if pm and pm.total >= 1 then datos[#datos + 1] = { L["Deja en promedio"], "~" .. N.Dinero(pm.total, true) } end
+	if r.oro and (r.oro.max or 0) > 0 then
+		datos[#datos + 1] = { L["En monedas"], r.oro.min == r.oro.max and N.Dinero(r.oro.max, true)
+			or (N.Dinero(r.oro.min or 0, true) .. " - " .. N.Dinero(r.oro.max, true)) }
+	end
+	if (r.vistos or 0) > 0 then datos[#datos + 1] = { L["Cuerpos que abriste"], tostring(r.vistos) } end
+	if #datos > 0 then f.alMatar = datos end
+	if #filas > 0 or #azar > 0 or #piel > 0 then
+		f.nota = L["Los % son aproximados: de los datos de Alfa y de lo que viste tú."]
+	end
+	return #filas > 0
+end
+F.SeccionesBotin = seccionesBotin
+
 -- 1.5.0: el historial de raros de tu reino (solo se lee: M.Base.HistorialRaros).
 local function ultimaVez(kind, id)
 	local h = M.Base.HistorialRaros()
@@ -567,7 +638,15 @@ end
 function F.Pnj(id, kindPedido)
 	local C = Base()
 	local npc = C and C.Npc(id)
-	if not npc then return nil end
+	-- 1.7.0 (M7): una de Forever que Alfa no tiene en sus datos, pero de la que ya viste el botín (o
+	-- la tienes en el blanco: M.nombresPnj): su ficha corta en vez de «Sin datos».
+	if not npc then
+		local D = AD()
+		local ok, r = false, nil
+		if D and D.SueltaConLoVisto then ok, r = pcall(D.SueltaConLoVisto, id) end
+		if not (ok and r) and not M.nombresPnj[id] then return nil end
+		npc = { id = id, name = M.Nombre("npc", id), spawns = {}, roles = {} }
+	end
 	local kind = npc.rare and "rare" or (kindPedido == "rare" and "rare" or "npc")
 	local f = nueva(kind, id)
 	f.icono = { ic = npc.rare and "ic-raros" or (npc.boss and "ic-mazmorra" or "ic-personajes"), tono = npc.rare and "raro" or (npc.boss and "mazmorra" or "acento") }
@@ -584,6 +663,9 @@ function F.Pnj(id, kindPedido)
 		local n = M.NombreRol(rol)
 		if n and #f.insignias < 5 then f.insignias[#f.insignias + 1] = { n, "acento" } end
 	end
+
+	-- 1.7.0 (M7): primero lo que suelta (es lo que se pregunta de una criatura); debajo, dónde hay más.
+	local conBotin = seccionesBotin(f, id)
 
 	-- Dónde está (M.Lk lo ordena por lo cerca que te queda).
 	local lugares = {}
@@ -630,16 +712,21 @@ function F.Pnj(id, kindPedido)
 		end
 	end
 
-	local conBotin = false
+	if f.alMatar then
+		f.datos = f.datos or { titulo = L["Al matarla"], filas = {} }
+		for _, x in ipairs(f.alMatar) do f.datos.filas[#f.datos.filas + 1] = x end
+		f.alMatar = nil
+	end
+
 	if I.Listo("objetos") then
 		seccion(f, "vende", L["Vende"], filasVende(id))
-		local suelta = I.Suelta(id)
+		local suelta = not conBotin and I.Suelta(id) or {}
 		if #suelta > 0 then
 			seccion(f, "suelta", L["Suelta"], filasSuelta(suelta, id))
 			conBotin = true
 		end
-	else
-		f.nota = L["Preparando lo que vende y suelta… la ficha se completa sola."]
+	elseif not conBotin then
+		f.nota = f.nota or L["Preparando lo que vende y suelta… la ficha se completa sola."]
 	end
 	-- El botín destacado de un raro (el Codex lo trae aunque el índice no esté).
 	if not conBotin and npc.loot and #npc.loot > 0 then

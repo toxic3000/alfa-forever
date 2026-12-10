@@ -1451,7 +1451,16 @@ local function acomodarArriba()
 	ui.tipos:SetPoint("TOPRIGHT", v.Cuerpo, "TOPLEFT", x + w, -y)
 	ui.buscador:ClearAllPoints()
 	ui.buscador:SetPoint("TOPLEFT", v.Cuerpo, "TOPLEFT", x, -y)
-	ui.buscador:SetWidth(max(200, w - sw - ESP.base))
+	-- 1.7.0 (M7): «Mi blanco» al lado del buscador, si deja lugar para escribir (si no, su tecla y /alfa botin).
+	local wb = ui.blanco and K.num(ui.blanco:GetWidth(), 0) or 0
+	local queda = w - sw - ESP.base
+	local cabe = wb > 0 and queda - wb - ESP.s >= 180
+	if ui.blanco then
+		ui.blanco:SetShown(cabe)
+		ui.blanco:ClearAllPoints()
+		ui.blanco:SetPoint("TOPLEFT", v.Cuerpo, "TOPLEFT", x + queda - wb, -y - floor((K.ALTO.control - K.num(ui.blanco:GetHeight(), K.ALTO.control)) / 2))
+	end
+	ui.buscador:SetWidth(max(cabe and 180 or 200, queda - (cabe and (wb + ESP.s) or 0)))
 end
 V.acomodarArriba = acomodarArriba
 
@@ -1604,6 +1613,9 @@ local function crear()
 			filtrar()
 		end,
 		alEnter = function() if ui.lf and #(est.resultados[est.tipo] or {}) > 0 then ui.lf:Elegir(1) end end })
+	-- 1.7.0 (M7): lo que suelta tu blanco, sin escribir su nombre.
+	ui.blanco = K.Boton(cuerpo, L["Mi blanco"], function() AlfaEnciclopedia.MiBlanco() end, { tipo = "secundario", tam = "chico", icono = "ic-raros",
+		ayuda = L["La criatura que tienes en el blanco (o bajo el ratón): todo lo que suelta, con su %, y dónde hay más. También con su tecla o /alfa botin."] })
 	local ops = {}
 	for _, t in ipairs(M.TIPOS) do ops[#ops + 1] = { valor = t.clave, texto = t.texto, icono = t.icono } end
 	ui.tipos = K.Segmentos(cuerpo, { estilo = "segmentos", opciones = ops, valor = est.tipo, alCambiar = function(val) V.SetTipo(val) end })
@@ -1727,6 +1739,8 @@ function V.Abrir(p)
 	if p.foco and ui.buscador and ui.buscador.Foco then ui.buscador:Foco() end
 end
 
+-- 1.7.0 (M7): la ficha a la vista, otra vez (llegó algo que esperaba: el botín al salir de la pelea).
+function V.RehacerFicha() if rehacerFichaActual then rehacerFichaActual() end end
 function V.Cerrar() if v then v:Cerrar() end end
 function V.Visible() return v and v:IsShown() and true or false end
 function V.Alternar(p) if V.Visible() then V.Cerrar() else V.Abrir(p) end end

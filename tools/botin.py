@@ -24,6 +24,18 @@ Lo que va, por criatura (una línea «id<TAB>campos», campos por «;», listas 
 Los % son los de las bases (servidores hechos por la comunidad, no de Blizzard): en el juego se dicen
 «aprox.» y al lado va lo que viste tú (Alfa_Nucleo/Aprende.lua).
 
+1.7.0 (M4, M9), dos archivos más en el mismo paquete:
+  Grupos.lua  (tipo «grupos»)  los grupos de enemigos de cada mazmorra con plano (las mismas yardas de la
+              instancia que los jefes de «planos», como UnitPosition dentro): una línea por mapa,
+              «wx,wy,z,npc,n,npc,n|...» (sin los jefes, las alimañas ni los PNJ amigos o con servicio)
+  Quien.lua   (tipo «quien»)   quién suelta cada objeto que sueltan más de DT.FUENTES_TOPE criaturas (lo que
+              Alfa_Datos corta en 15): «npc,%,...» de más probable a menos, hasta TOPE_QUIEN
+
+y src/Alfa_Mazmorras/JefesInvocados.lua (M5): dónde aparecen los jefes que no están puestos desde el
+principio (los invoca un guion de la visita, o salen de otro PNJ u objeto): por eso «planos» no los trae.
+El lugar sale de los guiones de las bases (*_scripts con la orden 10, invocar) o del PNJ u objeto de
+DONDE_OTRO; solo si cae dentro del recuadro del plano de su mazmorra.
+
 Las cuentas son las de tools/datos.py (grupos, referencias que se tiran `maxcount` veces, el mejor % por
 objeto), más referencias dentro de referencias (hasta HONDO). Solo números: los nombres los da el juego.
 """
@@ -51,6 +63,30 @@ MIN_ROBO = 1.0
 MIN_MUNDO = 0.1     # una calidad del mundo que suma menos que esto no va
 HONDO = 3           # referencias dentro de referencias
 MINIMO = 4000       # criaturas: menos que esto es un paquete roto (las bases traen 4 164 con tabla)
+TOPE_QUIEN = 100    # (M9) criaturas por objeto en «quien»: las de más %; con más, elegir el más cercano cuesta
+GRUPO_YD = 14.0     # (M4) enemigos a menos de esto (en el suelo) y
+GRUPO_Z = 8.0       #      a menos de esto de altura son un mismo grupo
+MIN_QUIEN_MAPAS = 20  # mazmorras con grupos: menos que esto es un paquete roto
+ARCHIVO_GRUPOS = "Grupos.lua"
+ARCHIVO_QUIEN = "Quien.lua"
+ARCHIVO_INVOCADOS = DT.RAIZ / "src" / "Alfa_Mazmorras" / "JefesInvocados.lua"
+# (M5) Jefes que salen de otro PNJ o de un objeto de la mazmorra -> ("npc" | "go", [ids]). El lugar, de las bases.
+DONDE_OTRO = {
+    643: ("npc", [642]),            # Sneed sale de su trituradora
+    7361: ("npc", [7998]),          # Grubbis llega donde Emi pone las cargas
+    7355: ("go", [148917]),         # Tuten'kah, al tocar el gong
+    8443: ("go", [148418, 148419, 148420, 148421]),  # el Avatar, en medio de las llamas eternas
+    10268: ("npc", [10220]),        # Gizrul, al caer Halycon
+    10264: ("go", [175245]),        # Solakar, en la Llama del Padre
+    9537: ("go", [164911]),         # Hurley, por sus barriles
+    10813: ("npc", [10812]),        # Balnazzar es el Gran Cruzado
+    11583: ("npc", [10162]),        # Nefarian, donde Victor
+    12018: ("go", [179703]),        # Mayordomo, junto a su cofre
+    15517: ("npc", [15957]),        # Ouro, de su montón de tierra
+    15989: ("go", [181356]),        # Sapphiron, de sus huesos
+}
+DONDE_OTRO_ENC = {(533, 692): ("npc", [16062])}  # los Cuatro Jinetes (el encuentro no trae PNJ)
+MARGEN_PLANO = 150.0  # yardas: un lugar más lejos que esto del recuadro del plano no es de esa mazmorra
 LICENCIAS = (("vmangos", "LICENSE", "LICENSE-VMaNGOS.txt"), ("cmangos", "LICENSE.md", "LICENSE-CMaNGOS.md"),
              ("cmangos", "COPYRIGHT.md", "COPYRIGHT-CMaNGOS.md"))
 
@@ -65,6 +101,8 @@ TOC = """## Interface: 16001
 ## Category: Alfa
 
 Botin.lua
+Grupos.lua
+Quien.lua
 """
 LEEME = """# Alfa_Datos_Botin
 
@@ -229,6 +267,230 @@ def texto_paquete(d: dict) -> str:
             + 'D.Agregar("suelta", [[\n' + cuerpo + "\n]])\n")
 
 
+CABECERA_EXTRA = ("-- Alfa - Botín de cada criatura (1.7.0): armado por tools/botin.py desde VMaNGOS (GPL-2.0 o posterior)\n"
+                  "-- y CMaNGOS Classic-DB (GPL-3.0); ver LEEME.md. No se edita a mano. Solo números.\n"
+                  "local D = AlfaDatos if not (D and D.Agregar) then return end\n")
+
+
+def _bloque(texto: str, tipo: str) -> list[str]:
+    m = re.search(r'D\.Agregar\("' + tipo + r'", \[\[\n(.*?)\n\]\]\)', texto, re.S)
+    return m.group(1).split("\n") if m else []
+
+
+def mazmorras_con_plano() -> tuple[list, dict]:
+    """(mapas con plano, {mapa: {npc de sus jefes}}) de src/Alfa_Datos/Mazmorras.lua (lo arma tools/datos.py)."""
+    f = DT.RAIZ / "src" / "Alfa_Datos" / "Mazmorras.lua"
+    if not f.exists():
+        return [], {}
+    texto = f.read_bytes().decode("utf-8")
+    mapas = sorted(int(l.split("\t")[0]) for l in _bloque(texto, "planos") if l.split("\t")[0].isdigit())
+    jefes = defaultdict(set)
+    for l in _bloque(texto, "mazmorras"):
+        mp, _, resto = l.partition("\t")
+        c = resto.split(";")
+        if not mp.isdigit() or len(c) < 6:
+            continue
+        for j in c[5].split(","):
+            x = j.split(":")
+            if len(x) == 3 and x[2].isdigit():
+                jefes[int(mp)].add(int(x[2]))
+    return mapas, jefes
+
+
+def es_enemigo(r: dict, ft: dict) -> bool:
+    """Un PNJ que se pelea: sin servicios, no alimaña, no de un bando ni amigo de los jugadores; los neutrales
+    (amarillos) solo si dejan algo."""
+    if not r or int(r.get("npc_flags") or r.get("npcflag") or 0) != 0:
+        return False
+    if DT.tipo_criatura(r) == 8:
+        return False
+    f = ft.get(int(r.get("faction") or r.get("factionalliance") or 0)) or {}
+    nuestro, amigo, hostil = int(f.get("our_mask") or 0), int(f.get("friendly_mask") or 0), int(f.get("hostile_mask") or 0)
+    if amigo & 7 or nuestro & 6:
+        return False
+    if hostil & 1 or nuestro & 8:
+        return True
+    return bool(int(DT._c(r, "loot_id", "lootid") or 0) or int(DT._c(r, "gold_max", "maxlootgold") or 0))
+
+
+def grupos_de(c, mapas: list, jefes: dict) -> dict:
+    """{mapa: [(wx, wy, z, [(npc, n), ...]), ...]}: los enemigos de cada mazmorra, juntados en grupos."""
+    ct = DT.plantillas(c, "creature_template")
+    ft = DT.plantillas_faccion(c)
+    por = defaultdict(list)
+    quiero = set(mapas)
+    for r in DT.filas(c, "creature"):
+        mp = int(r.get("map") or 0)
+        if mp not in quiero:
+            continue
+        e = int(r.get("id") or 0)
+        if e <= 0 or e in jefes.get(mp, ()) or not es_enemigo(ct.get(e), ft):
+            continue
+        por[mp].append((float(r["position_x"]), float(r["position_y"]), float(r["position_z"]), e))
+    out = {}
+    for mp in sorted(por):
+        pts = sorted(por[mp])
+        padre = list(range(len(pts)))
+
+        def raiz(i):
+            while padre[i] != i:
+                padre[i] = padre[padre[i]]
+                i = padre[i]
+            return i
+        celdas = defaultdict(list)
+        for i, p in enumerate(pts):
+            celdas[(int(p[0] // GRUPO_YD), int(p[1] // GRUPO_YD))].append(i)
+        for (cx, cy), l in celdas.items():
+            for dx in (-1, 0, 1):
+                for dy in (-1, 0, 1):
+                    for j in celdas.get((cx + dx, cy + dy), ()):
+                        for i in l:
+                            if i < j and abs(pts[i][2] - pts[j][2]) <= GRUPO_Z and \
+                                    (pts[i][0] - pts[j][0]) ** 2 + (pts[i][1] - pts[j][1]) ** 2 <= GRUPO_YD ** 2:
+                                a, b = raiz(i), raiz(j)
+                                if a != b:
+                                    padre[max(a, b)] = min(a, b)
+        g = defaultdict(list)
+        for i, p in enumerate(pts):
+            g[raiz(i)].append(p)
+        lista = []
+        for ps in g.values():
+            n = defaultdict(int)
+            for p in ps:
+                n[p[3]] += 1
+            lista.append((round(sum(p[0] for p in ps) / len(ps)), round(sum(p[1] for p in ps) / len(ps)),
+                          round(sum(p[2] for p in ps) / len(ps)), sorted(n.items(), key=lambda x: (-x[1], x[0]))))
+        out[mp] = sorted(lista, key=lambda x: (-x[0], -x[1], x[2]))
+    return out
+
+
+def texto_grupos(gr: dict) -> str:
+    cuerpo = "\n".join(f"{mp}\t" + "|".join(f"{x},{y},{z}," + ",".join(f"{e},{n}" for e, n in ms) for x, y, z, ms in gr[mp])
+                       for mp in sorted(gr))
+    return CABECERA_EXTRA + 'D.Agregar("grupos", [[\n' + cuerpo + "\n]])\n"
+
+
+def quien_suelta(d: dict) -> dict:
+    """{objeto: [(npc, %), ...]} de los objetos que sueltan más de DT.FUENTES_TOPE criaturas (con su %
+    de este paquete), las de más % primero, hasta TOPE_QUIEN."""
+    q = defaultdict(list)
+    for e, reg in d.items():
+        for i, p in reg["objetos"]:
+            q[i].append((e, abs(p)))
+    return {i: sorted(l, key=lambda x: (-x[1], x[0]))[:TOPE_QUIEN] for i, l in q.items() if len(l) > DT.FUENTES_TOPE}
+
+
+def texto_quien(q: dict) -> str:
+    cuerpo = "\n".join(f"{i}\t" + ",".join(f"{e},{pct(p)}" for e, p in q[i]) for i in sorted(q))
+    return CABECERA_EXTRA + 'D.Agregar("quien", [[\n' + cuerpo + "\n]])\n"
+
+
+def _puestos(c, tabla: str, ids: list, mapa: int) -> list:
+    cols = DT.columnas(c, tabla)
+    k = "id" if "id" in cols else "entry"
+    return [(float(r["position_x"]), float(r["position_y"]), float(r["position_z"]))
+            for r in DT.filas(c, tabla, f"map = {int(mapa)}") if int(r.get(k) or 0) in ids]
+
+
+def jefes_invocados() -> list:
+    """(M5) [(mapa, npc | 0, encuentro, wx, wy, z, de dónde)] de los jefes sin lugar en «planos»."""
+    f = DT.RAIZ / "src" / "Alfa_Datos" / "Mazmorras.lua"
+    if not f.exists():
+        return []
+    texto = f.read_bytes().decode("utf-8")
+    cajas, con = {}, defaultdict(set)
+    for l in _bloque(texto, "planos"):
+        mp, _, resto = l.partition("\t")
+        c = resto.split(";")
+        for g in c[0].split("|"):
+            x = g.split(",")
+            cajas.setdefault(int(mp), []).append(tuple(float(v) for v in x[:4]))
+        for g in (c[1] if len(c) > 1 else "").split("|"):
+            if g:
+                con[int(mp)].add(int(g.split(",")[0]))
+    faltan = []
+    for l in _bloque(texto, "mazmorras"):
+        mp, _, resto = l.partition("\t")
+        c = resto.split(";")
+        if not mp.isdigit() or int(mp) not in cajas or len(c) < 6:
+            continue
+        for k, j in enumerate(c[5].split(","), 1):
+            x = j.split(":")
+            if len(x) >= 2 and x[0].isdigit() and k not in con[int(mp)]:  # (en «planos», su lugar en esta lista)
+                faltan.append((int(mp), int(x[2]) if len(x) > 2 and x[2].isdigit() else 0, int(x[1] or 0)))
+
+    def dentro(mp, p):
+        return any(su - MARGEN_PLANO <= p[0] <= no + MARGEN_PLANO and es - MARGEN_PLANO <= p[1] <= oe + MARGEN_PLANO
+                   for no, su, oe, es in cajas[mp])
+
+    out = []
+    for mp, npc, enc in sorted(faltan):
+        hallado = None
+        for base in ("vmangos", "cmangos"):
+            c = DT.abrir(base)
+            if not c or hallado:
+                continue
+            if npc:
+                for tabla in sorted(x[0] for x in c.execute("select name from sqlite_master where type='table'")):
+                    if "script" not in tabla:
+                        continue
+                    cols = DT.columnas(c, tabla)
+                    if not {"command", "datalong", "x", "y", "z"} <= set(cols):
+                        continue
+                    for r in DT.filas(c, tabla, f"command = 10 and datalong = {npc}"):
+                        q = (float(r["x"] or 0), float(r["y"] or 0), float(r["z"] or 0))
+                        if (q[0] or q[1]) and dentro(mp, q):
+                            hallado = (*q, f"{base}: {tabla}")
+                            break
+                    if hallado:
+                        break
+            otro = DONDE_OTRO.get(npc) or DONDE_OTRO_ENC.get((mp, enc))
+            if not hallado and otro:
+                l = [q for q in _puestos(c, "creature" if otro[0] == "npc" else "gameobject", otro[1], mp) if dentro(mp, q)]
+                if l:
+                    n = len(l)
+                    hallado = (sum(q[0] for q in l) / n, sum(q[1] for q in l) / n, sum(q[2] for q in l) / n,
+                               f"{base}: {'PNJ' if otro[0] == 'npc' else 'objeto'} {otro[1][0]}")
+        if hallado:
+            out.append((mp, npc, enc, *hallado))
+    return out
+
+
+def texto_invocados(lista: list) -> str:
+    l = ["-- Alfa - Mazmorras: los jefes que no están puestos desde el principio (1.7.0, M5; toxic3000 / La Jauría).",
+         "-- Armado por tools/botin.py desde VMaNGOS (GPL-2.0 o posterior) y CMaNGOS Classic-DB (GPL-3.0): no se edita",
+         "-- a mano. Solo números: dónde los invoca un guion de la visita o el PNJ u objeto del que salen (yardas de",
+         "-- la instancia, como UnitPosition dentro). GPL-3.0.",
+         "--   M.JEFES_INVOCADOS[mapa] = { { npc | 0, encuentro, wx, wy, z }, ... }",
+         "local _, M = ...", "", "M.JEFES_INVOCADOS = {"]
+    por = defaultdict(list)
+    for mp, npc, enc, x, y, z, de in lista:
+        por[mp].append((npc, enc, x, y, z, de))
+    for mp in sorted(por):
+        l.append(f"\t[{mp}] = {{")
+        for npc, enc, x, y, z, de in por[mp]:
+            l.append(f"\t\t{{ {npc}, {enc}, {x:.0f}, {y:.0f}, {z:.0f} }}, -- {de}")
+        l.append("\t},")
+    l += ["}", ""]
+    return "\n".join(l)
+
+
+def armar_extra(d: dict) -> tuple[str, str, dict]:
+    """(texto de Grupos.lua, texto de Quien.lua, cuentas)."""
+    mapas, jefes = mazmorras_con_plano()
+    gr = {}
+    for base in ("vmangos", "cmangos"):
+        c = DT.abrir(base)
+        if not c or not mapas:
+            continue
+        for mp, l in grupos_de(c, [m for m in mapas if m not in gr], jefes).items():
+            gr[mp] = l
+    q = quien_suelta(d)
+    return texto_grupos(gr), texto_quien(q), {"mapas": len(gr), "grupos": sum(len(x) for x in gr.values()),
+                                              "enemigos": sum(n for x in gr.values() for g in x for _, n in g[3]),
+                                              "quien": len(q), "quien_pares": sum(len(x) for x in q.values())}
+
+
 def armar() -> tuple[dict, dict] | None:
     v, cm = DT.abrir("vmangos"), DT.abrir("cmangos")
     if not v and not cm:
@@ -273,6 +535,12 @@ def escribir() -> int:
     dc = cuenta.pop("_dc", {})
     PAQUETE.mkdir(parents=True, exist_ok=True)
     DT.escribir(PAQUETE / ARCHIVO, texto_paquete(d))
+    tg, tq, ce = armar_extra(d)
+    DT.escribir(PAQUETE / ARCHIVO_GRUPOS, tg)
+    DT.escribir(PAQUETE / ARCHIVO_QUIEN, tq)
+    inv = jefes_invocados()
+    DT.escribir(ARCHIVO_INVOCADOS, texto_invocados(inv))
+    print(f"BOTIN: {len(inv)} jefes que no están desde el principio, con su lugar (Alfa_Mazmorras/{ARCHIVO_INVOCADOS.name})")
     DT.escribir(PAQUETE / "Alfa_Datos_Botin.toc", TOC)
     DT.escribir(PAQUETE / "LEEME.md", LEEME)
     for base, archivo, nombre in LICENCIAS:
@@ -288,6 +556,9 @@ def escribir() -> int:
     print("BOTIN: grupos que pasan de 100 % en la base (error de la base, se usan como vienen):",
           cuenta.get("grupos_pasados_v", 0), "VMaNGOS,", cuenta.get("grupos_pasados_c", 0), "CMaNGOS;",
           "referencias sin abrir por hondas:", cuenta.get("hondas_v", 0) + cuenta.get("hondas_c", 0))
+    print(f"BOTIN: grupos de enemigos en {ce['mapas']} mazmorras ({ce['grupos']} grupos, {ce['enemigos']} enemigos, "
+          f"{(PAQUETE / ARCHIVO_GRUPOS).stat().st_size // 1024} KB); quién suelta {ce['quien']} objetos de más de "
+          f"{DT.FUENTES_TOPE} criaturas ({ce['quien_pares']} pares, {(PAQUETE / ARCHIVO_QUIEN).stat().st_size // 1024} KB)")
     if dc:
         b, t = concordancia(d, dc)
         print(f"BOTIN: VMaNGOS y CMaNGOS coinciden (±25 %) en {b} de {t} objetos de 1 % o más"
@@ -370,6 +641,59 @@ def revisar_texto(texto: str) -> tuple[list, int]:
     return problemas, n
 
 
+def revisar_extra(carpeta: pathlib.Path) -> list:
+    """(M4, M9) Grupos.lua y Quien.lua: forma, números, ids en orden, % de 0 a 100 y el tope."""
+    problemas = []
+    for nombre, tipo in ((ARCHIVO_GRUPOS, "grupos"), (ARCHIVO_QUIEN, "quien")):
+        f = carpeta / nombre
+        if not f.exists():
+            problemas.append(f"falta {nombre}")
+            continue
+        lineas = _bloque(f.read_bytes().decode("utf-8"), tipo)
+        if not lineas:
+            problemas.append(f"{nombre} sin su bloque «{tipo}»")
+            continue
+        antes, malas = 0, []
+        for k, l in enumerate(lineas, 1):
+            mm = LINEA.match(l)
+            if not mm:
+                malas.append(f"línea {k}: forma rara")
+                continue
+            e = int(mm.group(1))
+            if e <= antes:
+                malas.append(f"línea {k}: id {e} fuera de orden")
+            antes = e
+            if tipo == "quien":
+                xs = _numeros(mm.group(2))
+                if xs is None or len(xs) % 2 or len(xs) // 2 <= DT.FUENTES_TOPE or len(xs) // 2 > TOPE_QUIEN:
+                    malas.append(f"{e}: lista rara")
+                    continue
+                for i in range(0, len(xs), 2):
+                    if xs[i] <= 0 or xs[i] != int(xs[i]) or not 0 < xs[i + 1] <= 100:
+                        malas.append(f"{e}: par raro ({xs[i]:g},{xs[i + 1]:g})")
+                        break
+            else:
+                for g in mm.group(2).split("|"):
+                    xs = _numeros(g)
+                    if xs is None or len(xs) < 5 or (len(xs) - 3) % 2:
+                        malas.append(f"{e}: grupo raro ({g[:30]})")
+                        break
+                    if any(xs[i] <= 0 or xs[i] != int(xs[i]) or not 1 <= xs[i + 1] <= 400 for i in range(3, len(xs), 2)):
+                        malas.append(f"{e}: enemigo raro en ({g[:30]})")
+                        break
+        if malas:
+            problemas.append(f"{nombre}: {len(malas)} líneas mal (" + "; ".join(malas[:5]) + ")")
+        if tipo == "grupos" and len(lineas) < MIN_QUIEN_MAPAS:
+            problemas.append(f"{nombre} con {len(lineas)} mazmorras (mínimo {MIN_QUIEN_MAPAS})")
+    toc = carpeta / "Alfa_Datos_Botin.toc"
+    if toc.exists():
+        tt = toc.read_text(encoding="utf-8")
+        for nombre in (ARCHIVO_GRUPOS, ARCHIVO_QUIEN):
+            if nombre not in tt:
+                problemas.append(f"el .toc no trae {nombre}")
+    return problemas
+
+
 def revisar(carpeta: pathlib.Path = PAQUETE) -> int:
     problemas = []
     toc = carpeta / "Alfa_Datos_Botin.toc"
@@ -405,6 +729,15 @@ def revisar(carpeta: pathlib.Path = PAQUETE) -> int:
                 cuenta.pop("_dc", None)
                 if texto_paquete(d) != texto:
                     problemas.append("Botin.lua no está al día: corre  python -I tools/botin.py")
+                tg, tq, _ce = armar_extra(d)
+                for nombre, esperado in ((ARCHIVO_GRUPOS, tg), (ARCHIVO_QUIEN, tq)):
+                    f = carpeta / nombre
+                    if f.exists() and f.read_bytes().decode("utf-8") != esperado:
+                        problemas.append(f"{nombre} no está al día: corre  python -I tools/botin.py")
+                f = ARCHIVO_INVOCADOS
+                if not f.exists() or f.read_bytes().decode("utf-8") != texto_invocados(jefes_invocados()):
+                    problemas.append(f"{f.name} no está al día: corre  python -I tools/botin.py")
+    problemas += revisar_extra(carpeta)
     if problemas:
         for x in problemas:
             print("BOTIN:", x)

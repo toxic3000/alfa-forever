@@ -168,7 +168,10 @@ end)
 PASO("H2/H3: la brújula apunta en el plano y dice sube o baja", function()
   local key = D.MazmorraActual()
   local jefes = D.Jefes(key)
-  -- (el 2.º no tiene lugar en los datos: la brújula lo dice y sigue el orden)
+  -- (el 2.º no tiene lugar en los datos: la brújula lo dice y sigue el orden. 1.7.0: ya lo tiene
+  -- —JefesInvocados.lua—: aquí se le quita para probar la brújula con un jefe sin lugar.)
+  Mz.JEFES_INVOCADOS = {}
+  Md.OlvidarPropios()
   vencer(jefes[1])
   Bj.Pintar()
   local r2 = Bj.Leer()
