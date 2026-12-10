@@ -198,14 +198,13 @@ step("Cazar juntos", function()
     llega("1M|101,555", "Elsa Mora")
     local clave = MN.U.Clave("Elsa Mora")
     check(J.Comunes(clave) == 1, "no contó la misión en común")
-    local a = avisos[1]
-    check(a and a.accion and a.accion.texto == "Invitar" and a.texto:find("Lobos de Elwynn", 1, true), "no propuso cazar juntos con «Invitar»")
-    llega("1M|101", "Elsa Mora")
-    check(#avisos == 1, "propuso cazar juntos dos veces con el mismo lobo")
+    -- 1.7.0 (G1): ya no sale el aviso «X también hace Y»; lo dice el rastreador (J.ConMision).
+    check(#avisos == 0, "salió un aviso por la misión en común (ahora va en el rastreador)")
+    check(J.ConMision(101) == 1 and J.ConMision(555) == 1 and J.ConMision(103) == 0, "no contó a los lobos con esa misión")
     -- Sin nada en común, nada.
     llega(("1P|%d|43.00|43.00|12|MAGE"):format(map), "Fede Luna")
     llega("1M|999", "Fede Luna")
-    check(J.Comunes(MN.U.Clave("Fede Luna")) == 0 and #avisos == 1, "contó misiones que no son comunes")
+    check(J.Comunes(MN.U.Clave("Fede Luna")) == 0 and #avisos == 0, "contó misiones que no son comunes")
     -- Basura: se ignora.
     llega("1M|abc,1e9", "Fede Luna")
   end)

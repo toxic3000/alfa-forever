@@ -35,7 +35,9 @@
 -- Alfa_Mazmorras/SalasManada.lua, t Alfa_Mundo/Horarios.lua, z Ignorados.lua.
 -- 1.4.7: g en Aprende.lua (lo que Alfa aprende de Forever, por la hermandad,
 -- con su ajuste manada.aprendeCompartir). La prueba 140 usa q como «tipo que
--- no se conoce». Libres: I, Z y las minúsculas c d j l m n o u v w x y.
+-- no se conoce» (reservada: tools/red.py, RESERVADAS). 1.7.0: m/n en
+-- Buscador.lua («¿quién hace esta misión?», solo al dar clic). Las libres de
+-- hoy las dice docs/RED.md (python -I tools/red.py).
 --
 -- La posición sale cada ENVIO segundos como mínimo y solo si te moviste más
 -- de MOVER yardas; quieto, una vez cada REFRESCO para que tu pin no caduque.

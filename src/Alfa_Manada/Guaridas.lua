@@ -16,7 +16,11 @@
 -- encuentro:
 --   * Quien abre su guarida (manada.guaridaAbierta, apagado de fábrica)
 --     invita a su grupo a quien se la pida (C_PartyInfo.InviteUnit), fuera
---     de combate y si puede invitar.
+--     de combate y si puede invitar. 1.7.0 (C12, regla 7 de REGLAS-BLIZZARD:
+--     nada actúa sin tu clic): ya no invita solo; le sale un aviso «X pide
+--     entrar a tu guarida» con «Invitar» y la invitación es su clic. A quien
+--     pidió se le contesta «1R|no|pregunto» (espera ESPERA_CLIC) y, al clic,
+--     «1R|ok».
 --   * Quien pide entrar acepta la invitación con el botón del juego. Al
 --     llegar, Alfa le avisa con «Salir del grupo» (C_PartyInfo.LeaveParty:
 --     su clic) y la guarida nueva se queda.
@@ -63,6 +67,7 @@ local INTENTOS = 3     -- anfitriones a probar
 local CADA_PERSONA = 60 -- un anfitrión invita a la misma persona una vez por minuto
 local CADA_INVITE = 10  -- y a nadie más seguido que esto
 local LLEGAR = 90       -- segundos para llegar a la guarida pedida
+local ESPERA_CLIC = 30  -- 1.7.0 (C12): segundos que espera quien pidió mientras el anfitrión decide
 local CONFIRMADA = 10   -- (1.4.8, O52) tu guarida vista hace menos que esto no se vuelve a leer
 
 -- Nombres de la manada: uno por capa (el número de la capa elige).
@@ -420,6 +425,8 @@ local MOTIVOS = {
 	otra = "Ya no está en esa guarida.",
 	espera = "Acaba de abrirle la puerta a alguien. Prueba en un momento.",
 }
+-- 1.7.0 (C12): el anfitrión decide con su clic: se espera un poco más antes de probar con otro.
+local PREGUNTO = "pregunto"
 
 M.Red.Oyentes.R = function(clave, remitente, _, f, canal)
 	if canal ~= "WHISPER" then return end
@@ -438,6 +445,16 @@ M.Red.Oyentes.R = function(clave, remitente, _, f, canal)
 					icono = "ic-manada", duracion = 12, accion = { texto = L["Salir del grupo"], alClic = function() Gu.SalirDelGrupo() end } })
 				cambio()
 			end
+		end)
+	elseif f[2] == PREGUNTO then
+		-- 1.7.0 (C12): le salió el aviso con «Invitar»: se le espera ESPERA_CLIC (y luego el siguiente).
+		if p.pregunto then return end
+		p.pregunto = true
+		p.turno = (p.turno or 0) + 1
+		local turno = p.turno
+		U.Decir(format(L["%s ya vio tu pedido: si te abre la puerta, te llega su invitación."], U.Mostrar(remitente)))
+		N.Despues(ESPERA_CLIC, function()
+			if pedido == p and p.turno == turno and not p.invitado then p.pregunto = nil probar() end
 		end)
 	else
 		local por = MOTIVOS[f[2] or ""]
@@ -519,9 +536,8 @@ local function puedoInvitar()
 	return true
 end
 
--- La respuesta a «¿me dejas entrar?»: "ok" (y la invitación) o el motivo.
--- `desde` (1.2.9, 1L): cualquier plano sirve si no es ese.
-function Gu.Responder(clave, remitente, map, capa, desde)
+-- ¿Se le puede abrir la puerta ahora? -> nil (sí) | el motivo
+local function puedeEntrar(clave, map, capa, desde)
 	local mia = Gu.Actual()
 	if not Gu.Abierta() then return "cerrada" end
 	if not mia or mia.map ~= map or (capa and mia.capa ~= capa) or (desde and mia.capa == desde) then return "otra" end
@@ -529,12 +545,57 @@ function Gu.Responder(clave, remitente, map, capa, desde)
 	if not puedoInvitar() then return "lleno" end
 	local ahora = U.Ahora()
 	if (invitadoA[clave] and ahora - invitadoA[clave] < CADA_PERSONA) or ahora - ultimoInvite < CADA_INVITE then return "espera" end
-	if not U.Invitar(remitente) then return "lleno" end
+	return nil
+end
+
+-- 1.7.0 (C12): «Invitar» del aviso: la invitación es tu clic. -> ok, motivo
+local pidiendo = {} -- clave -> { remitente, map, capa, desde, at }
+Gu.pidiendo = pidiendo -- (para el banco)
+function Gu.AbrirPuerta(clave)
+	local pe = pidiendo[clave]
+	if not pe or U.Ahora() - pe.at > ESPERA_CLIC - 2 then -- (quien pidió ya habrá probado con otro)
+		pidiendo[clave] = nil
+		U.Decir(L["Ese pedido ya pasó: si todavía quiere entrar, te lo vuelve a pedir."])
+		return false, "viejo"
+	end
+	local por = puedeEntrar(clave, pe.map, pe.capa, pe.desde)
+	if por then
+		U.Decir(format("%s: %s", U.Mostrar(pe.remitente), L[MOTIVOS[por] or "Su grupo está lleno o no puede invitar."]))
+		return false, por
+	end
+	if not U.Invitar(pe.remitente) then return false, "lleno" end
+	pidiendo[clave] = nil
+	local ahora = U.Ahora()
 	U.Podar(invitadoA, CADA_PERSONA, ahora) -- (1.3.1)
 	invitadoA[clave], ultimoInvite = ahora, ahora
 	if M.Logros and M.Logros.Ayudar then M.Logros.Ayudar("guarida:" .. clave) end -- 1.4.0 (55)
-	U.Decir(format(L["%s pidió entrar a tu guarida: lo invitaste a tu grupo. Saldrá solo al llegar."], U.Mostrar(remitente)))
-	return "ok"
+	U.Decir(format(L["%s pidió entrar a tu guarida: lo invitaste a tu grupo. Saldrá solo al llegar."], U.Mostrar(pe.remitente)))
+	M.Red.Enviar("R:" .. clave, V .. "R|ok", "WHISPER", U.Destino(pe.remitente))
+	return true
+end
+
+-- La respuesta a «¿me dejas entrar?»: el motivo si no se puede; si se puede, "pregunto" y a
+-- ti te sale el aviso con «Invitar» (1.7.0, C12: antes invitaba solo y contestaba "ok").
+-- `desde` (1.2.9, 1L): cualquier plano sirve si no es ese.
+function Gu.Responder(clave, remitente, map, capa, desde)
+	local por = puedeEntrar(clave, map, capa, desde)
+	if por then return por end
+	local ahora = U.Ahora()
+	local vivo = pidiendo[clave]
+	if vivo and ahora - vivo.at < ESPERA_CLIC - 2 then -- (su aviso sigue a la vista)
+		vivo.map, vivo.capa, vivo.desde = map, capa, desde
+		return PREGUNTO
+	end
+	U.Podar(pidiendo, ESPERA_CLIC + 5, ahora, "at")
+	pidiendo[clave] = { remitente = remitente, map = map, capa = capa, desde = desde, at = ahora }
+	local quien = U.Mostrar(remitente)
+	aviso({ de = clave, repetir = true,
+		titulo = format(L["%s pide entrar a tu guarida"], quien),
+		texto = desde and L["Busca otro plano. Con «Invitar» entra a tu grupo, el juego lo pasa a tu plano y sale solo al llegar."]
+			or L["Con «Invitar» entra a tu grupo, el juego lo pasa a tu guarida y sale solo al llegar."],
+		icono = "ic-manada", duracion = ESPERA_CLIC - 2,
+		accion = { texto = L["Invitar"], alClic = function() Gu.AbrirPuerta(clave) end } })
+	return PREGUNTO
 end
 
 M.Red.Oyentes.Q = function(clave, remitente, _, f, canal)
@@ -572,7 +633,7 @@ M.Red.Oyentes.O = function(clave, remitente, _, f, canal)
 	U.Podar(pidieron, CADA_PREGUNTA, ahora) -- (1.3.1)
 	pidieron[clave] = ahora
 	aviso({ titulo = format(L["%s busca otro plano"], U.Mostrar(remitente)),
-		texto = L["Su plano está lleno de gente. Si le abres tu guarida, Alfa lo invita a tu grupo y sale solo al llegar."],
+		texto = L["Su plano está lleno de gente. Si le abres tu guarida, te aviso cuando pida entrar y lo invitas con un clic."],
 		icono = "ic-manada", duracion = 20,
 		accion = { texto = L["Abrir mi guarida"], alClic = function() Gu.Abrir(true) end } })
 end

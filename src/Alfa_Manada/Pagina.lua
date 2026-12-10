@@ -772,7 +772,7 @@ local function bloqueGuaridas(padre)
 	b.Texto = K.Texto(b, "texto", "textoSuave")
 	b.Abrir = K.Boton(b, "", function()
 		Gu.Abrir(not Gu.Abierta())
-		U.Decir(Gu.Abierta() and L["Tu guarida está abierta: si alguien de la manada pide entrar, Alfa lo invita a tu grupo."]
+		U.Decir(Gu.Abierta() and L["Tu guarida está abierta: si alguien de la manada pide entrar, te aviso y lo invitas con un clic."]
 			or L["Cerraste tu guarida."])
 	end, { tipo = "secundario", icono = "ic-manada" })
 	b.AbrirNota = K.Texto(b, "nota", "textoSuave")
@@ -816,7 +816,7 @@ local function bloqueGuaridas(padre)
 		self.Plano:SetActivo(comparte and mia ~= nil and not pedido)
 		K.Escribir(self.PlanoNota, mia and Pl and format(L["Cómo está tu plano: %s."], Pl.Texto())
 			or L["¿Mucha gente? Te paso al plano de un lobo de la manada con su guarida abierta."])
-		K.Escribir(self.AbrirNota, Gu.Abierta() and L["Abierta: si alguien de la manada pide entrar, Alfa lo invita a tu grupo (fuera de combate)."]
+		K.Escribir(self.AbrirNota, Gu.Abierta() and L["Abierta: si alguien de la manada pide entrar, te aviso y lo invitas con un clic (fuera de combate)."]
 			or L["Cerrada: nadie te pide entrar. Ábrela para echarle la mano a la manada."])
 		local lista = {}
 		if comparte then
@@ -1876,7 +1876,7 @@ local function grupos(ui, padre)
 	caza:Fila({ titulo = L["Marcar el raro para todos"], control = interruptor("marcarRaro"),
 		texto = L["En grupo, al seleccionar un raro sin marca, Alfa te ofrece ponerle la calavera con un clic: todo tu grupo la ve. En banda, si eres líder o ayudante."] })
 	caza:Fila({ titulo = L["Cazar juntos"], control = interruptor("cazarJuntos"), activa = function() return on("compartir") end,
-		texto = L["La manada sabe qué misiones llevas (solo cuáles son) y tú las suyas. Si un lobo de tu zona hace una contigo, su tarjeta lo dice y Lya te propone invitarlo."] })
+		texto = L["La manada sabe qué misiones llevas (solo cuáles son) y tú las suyas. El rastreador te dice cuántos lobos llevan cada una y, con tu clic, quién la hace, cómo va y dónde anda."] })
 	caza:Fila({ titulo = L["El saludo de la manada"], control = interruptor("saludo"),
 		texto = L["Al entrar al juego, Lya te dice quién de tu hermandad anda conectado y dónde."] })
 	caza:Fila({ titulo = L["Un lobo de La Jauría anda cerca"], control = interruptor("lobosCerca"),

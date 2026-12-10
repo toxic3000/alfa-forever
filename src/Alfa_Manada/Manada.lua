@@ -69,7 +69,7 @@ N.Modulo({
 		minimapa = true,
 		invitarMenu = true, -- «Invitar al clan» en el clic derecho de un jugador
 		insigniaRetrato = true, -- la insignia de La Jauría en el borde del retrato (1.2.2)
-		guaridaAbierta = false, -- invitar a quien pida entrar a tu guarida (capa) (1.2.4)
+		guaridaAbierta = false, -- avisarte (con «Invitar») cuando alguien pida entrar a tu guarida (capa) (1.2.4; 1.7.0: tu clic invita)
 		rarosManada = true, -- los raros que encuentra la manada, con su guarida (1.2.5)
 		guaridaVisible = true, -- tu guarida en el rastreador y el aviso al cambiar (1.2.5)
 		llamados = true, -- recibir los llamados de ayuda de la manada (1.2.6)

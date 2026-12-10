@@ -27,6 +27,8 @@
 --   RutaGrupo.QueLleva() -> { { nombre, completo, ids = { qid... } }, ... }
 --   RutaGrupo.Aviso() -> el aviso del rastreador | nil
 --   RutaGrupo.AlMensaje(texto, remitente)   (lo que llega; el banco lo llama)
+--   RutaGrupo.TextoMeta(g) -> texto | nil   (1.7.0, G4) tu grupo bajo un objetivo del rastreador:
+--                                           «Ana 3/10 · Leo 10/10» y, si a uno solo le falta, «A Leo le faltan 2»
 
 local ADDON, M = ...
 local L, K, N = M.L, M.K, M.N
@@ -328,6 +330,45 @@ local function teSirve(qid)
 	local p = minimo and I and I.Jugador and I.Jugador()
 	if minimo and p and p.level and p.level < minimo then return false end
 	return true
+end
+
+-- 1.7.0 (G4): el avance de tu grupo en la misión de una meta (AlfaGrupo.Progreso: lo que publica el
+-- grupo de Alfa, solo quien lo usa). Una meta con partes (los objetivos 2 y 3 de la misión) cuenta solo
+-- esos. Nunca en banda. -> «Ana 3/10 · Leo 10/10» [+ «\nA Leo le faltan 2»] | nil
+function RG.TextoMeta(g)
+	local q = type(g) == "table" and tonumber(g.quest) or nil
+	if not q or not enGrupo() then return nil end
+	local G = rawget(_G, "AlfaGrupo")
+	if type(G) ~= "table" or type(G.Progreso) ~= "function" then return nil end
+	local ok, lista = pcall(G.Progreso, q)
+	if not ok or type(lista) ~= "table" or #lista == 0 then return nil end
+	local partes
+	if type(g.partes) == "table" or tonumber(g.parte) then
+		partes = {}
+		for _, k in ipairs(type(g.partes) == "table" and g.partes or { g.parte }) do partes[tonumber(k) or 0] = true end
+	end
+	local trozos, faltan = {}, {}
+	for _, p in ipairs(lista) do
+		local cur, mx = 0, 0
+		for k, c in ipairs(type(p.cuentas) == "table" and p.cuentas or {}) do
+			if not partes or partes[k] then
+				cur, mx = cur + (tonumber(c[1] or c.cur) or 0), mx + (tonumber(c[2] or c.max) or 0)
+			end
+		end
+		local quien = type(p.nombre) == "string" and (p.nombre:match("^(.-)%-[^%-%s]+$") or p.nombre) or nil
+		if quien and mx > 0 then
+			cur = math.min(cur, mx)
+			trozos[#trozos + 1] = format("%s %d/%d", quien, cur, mx)
+			if cur < mx then faltan[#faltan + 1] = { quien = quien, n = mx - cur } end
+		end
+	end
+	if #trozos == 0 then return nil end
+	local texto = concat(trozos, "  \194\183  ")
+	if #faltan == 1 then
+		local f = faltan[1]
+		texto = texto .. "\n" .. (f.n == 1 and format(L["A %s le falta 1"], f.quien) or format(L["A %s le faltan %d"], f.quien, f.n))
+	end
+	return texto
 end
 
 function RG.QueLleva()

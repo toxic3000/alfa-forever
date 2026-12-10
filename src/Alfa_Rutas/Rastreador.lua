@@ -697,8 +697,12 @@ local function menuMeta(fila)
 				if not Gr.Compartir(q) then M.Aviso(L["No la pude compartir"], L["Solo se comparten las misiones de tu registro que se pueden compartir."], { icono = "ic-info" }) end
 			end, texto = L["Compartir con mi grupo"], icono = "ic-manada" }
 		end
-		-- 1.3.8: de élite, de grupo o de mazmorra: «Busco grupo» a tu manada (La Jauría).
+		-- 1.7.0 (G1): siempre: «Buscar quién la hace» (La Jauría, «Cazan contigo»).
 		local Ma = rawget(_G, "AlfaManada")
+		if type(Ma) == "table" and type(Ma.CazanContigo) == "function" and abierta and g.t ~= "turnin" then
+			extra[#extra + 1] = { valor = function() Ma.CazanContigo(q) end, texto = L["Buscar quién la hace"], icono = "ic-manada" }
+		end
+		-- 1.3.8: de élite, de grupo o de mazmorra: «Busco grupo» a tu manada (La Jauría).
 		if type(Ma) == "table" and type(Ma.BuscoGrupo) == "function" and Rs.DeGrupo(g) then
 			local titulo = g.title or M.TituloMision(q)
 			extra[#extra + 1] = { valor = function() Ma.BuscoGrupo(titulo, "q") end, texto = L["Busco grupo para esta misión"], icono = "ic-manada" }
@@ -716,8 +720,9 @@ local function menuMeta(fila)
 			extra[#extra + 1] = { valor = function() M.Cerrar.Agregar(q) end, texto = L["Agregar a Terminar mis misiones"], icono = "ic-misiones" }
 		end
 		-- 1.4.9 (R21): de dónde sale lo que pide juntar (DeDonde.lua).
-		local item = tonumber(g.item)
-		if item and abierta and g.t == "collect" and M.DeDonde then
+		-- 1.7.0 (E12): también en una meta de «hacer la misión» que pide juntar (la línea del %).
+		local item = abierta and M.DeDonde and (M.DeDonde.ObjetoDeMeta and M.DeDonde.ObjetoDeMeta(g) or (g.t == "collect" and tonumber(g.item))) or nil
+		if item then
 			extra[#extra + 1] = { valor = function() M.DeDonde.Menu(fila, item) end, texto = L["¿De dónde sale?"], icono = "ic-bolsas" }
 		end
 		if AlfaEnciclopedia and AlfaEnciclopedia.Abrir then
@@ -783,6 +788,17 @@ Rs.SepararConteo = separarConteo -- (para el banco)
 
 local IZQ_META = 26 -- 1.4.0 (80): el texto de una meta, tras su ficha
 
+-- 1.7.0 (G1): cuántos lobos de la manada llevan la misión de una meta (AlfaManada.LobosEnMision, de 1M).
+-- Una entrega no lo lleva (ya la hiciste).
+function Rs.LobosEnMision(g)
+	local q = type(g) == "table" and tonumber(g.quest) or nil
+	if not q or g.t == "turnin" then return 0 end
+	local Ma = rawget(_G, "AlfaManada")
+	if type(Ma) ~= "table" or type(Ma.LobosEnMision) ~= "function" then return 0 end
+	local ok, n = pcall(Ma.LobosEnMision, q)
+	return ok and tonumber(n) or 0
+end
+
 local function filaMeta(cx, i)
 	local f = cx.metas[i]
 	if f then return f end
@@ -820,6 +836,28 @@ local function filaMeta(cx, i)
 	f.Cuenta:SetWordWrap(false)
 	f.Sub = K.Texto(f, "pequeno", "textoTenue")
 	f.Sub:SetWordWrap(true)
+	-- 1.7.0 (G1): cuántos lobos de la manada llevan esta misión (de 1M); el clic abre «Cazan contigo».
+	-- (Reemplaza el aviso «X también hace Y», que salía solo.)
+	f.Manada = CreateFrame("Button", nil, f)
+	f.Manada:SetSize(32, 16)
+	f.Manada:RegisterForClicks("LeftButtonUp")
+	f.Manada.caja = K.Caja(f.Manada, { fondo = "acento", alfaFondo = 0.10, borde = "acento", alfaBorde = 0.3, corte = K.CORTE.casilla })
+	f.Manada.Icono = K.Icono(f.Manada, "ic-manada", 12, "acento")
+	f.Manada.Icono:SetPoint("LEFT", f.Manada, "LEFT", 3, 0)
+	f.Manada.Num = K.Texto(f.Manada, "pequeno", "acento")
+	f.Manada.Num:SetWordWrap(false)
+	f.Manada.Num:SetPoint("LEFT", f.Manada.Icono, "RIGHT", 2, 0)
+	f.Manada:SetScript("OnClick", function(self)
+		local g = self:GetParent().alfaMeta
+		local Ma = rawget(_G, "AlfaManada")
+		if g and g.quest and type(Ma) == "table" and type(Ma.CazanContigo) == "function" then Ma.CazanContigo(g.quest) end
+	end)
+	K.ConInfo(f.Manada, function(self)
+		local n = tonumber(self.alfaLobos) or 0
+		return L["Cazan contigo"], N.Plural(n, L["%d lobo de la manada lleva esta misión. Clic: quién es, cómo va y dónde está."],
+			L["%d lobos de la manada llevan esta misión. Clic: quiénes son, cómo van y dónde están."])
+	end)
+	f.Manada:Hide()
 	f.Progreso = K.Progreso(f, { alto = 3 })
 	f.velo = K.Velo(f, K.CORTE.control, 0.04)
 	f.velo:Hide()
@@ -956,6 +994,20 @@ local function pintarFila(cx, n, v, g, x, y, ancho, mapa, lineas, conSub, conBar
 		if cuenta then linea = sinCuenta end
 		f.Cuenta:Hide()
 	end
+	-- 1.7.0 (G1): el botón de la manada, a la izquierda del conteo.
+	local lobos = (not hecha and not fuera and not cx.previa) and Rs.LobosEnMision(g) or 0
+	f.Manada.alfaLobos = lobos
+	if lobos > 0 then
+		K.Escribir(f.Manada.Num, tostring(lobos))
+		local w = 3 + 12 + 2 + K.AnchoTexto(f.Manada.Num) + 5
+		f.Manada:SetSize(w, 16)
+		f.Manada:ClearAllPoints()
+		f.Manada:SetPoint("TOPRIGHT", f, "TOPRIGHT", f.Cuenta:IsShown() and -(K.AnchoTexto(f.Cuenta) + K.ESP.xs) or 0, -1)
+		f.Manada:Show()
+		tw = tw - w - K.ESP.xs
+	else
+		f.Manada:Hide()
+	end
 	K.Escribir(f.Texto, linea)
 	K.ColorTexto(f.Texto, (hecha or fuera or cx.previa or sinTerminar(g)) and "textoTenue" or "texto")
 	f.Texto:ClearAllPoints()
@@ -996,6 +1048,17 @@ local function pintarFila(cx, n, v, g, x, y, ancho, mapa, lineas, conSub, conBar
 		and (conSub or actual) then
 		local elige = M.Recompensa.Texto(g)
 		if elige then sub = sub and (sub .. "\n" .. elige) or elige end
+	end
+	-- 1.7.0 (E12): de quién sale lo que pide juntar, con su % («Lo suelta X · aprox. 82 %»; DeDonde.lua);
+	-- en la vista compacta, solo en la meta de ahora.
+	if not hecha and not fuera and (conSub or actual) and M.DeDonde and M.DeDonde.LineaMeta then
+		local suelta = M.DeDonde.LineaMeta(g)
+		if suelta then sub = sub and (sub .. "\n" .. suelta) or suelta end
+	end
+	-- 1.7.0 (G4): tu grupo bajo cada objetivo («Ana 3/10 · Leo 10/10», «A Leo le faltan 2»; RutaGrupo.lua).
+	if not hecha and not fuera and g.quest and g.t ~= "turnin" and M.RutaGrupo and M.RutaGrupo.TextoMeta then
+		local grupo = M.RutaGrupo.TextoMeta(g)
+		if grupo then sub = sub and (sub .. "\n" .. grupo) or grupo end
 	end
 	if sub and sub ~= "" then
 		K.Escribir(f.Sub, sub)
@@ -3399,6 +3462,11 @@ local function luego()
 	N.Despues(0.05, pintarTanda)
 end
 Rs.Luego = luego
+-- 1.7.0 (G1, G4): el número de lobos de cada misión (Juntos.lua) y el avance de tu grupo (Grupo.lua).
+if N.Escuchar then
+	N.Escuchar("ALFA_MANADA_MISIONES", function() luego() end)
+	N.Escuchar("PARTY_PROGRESS", function() luego() end)
+end
 
 ---------------------------------------------------------------------------
 -- Los reemplazos

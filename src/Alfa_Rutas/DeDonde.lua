@@ -10,6 +10,13 @@
 --
 --   DeDonde.Opciones(item) -> { { clave, icono, titulo, texto, ir = fn }, ... }
 --   DeDonde.Menu(dueno, item) -> bool    el menú colgado de `dueno` (una sola opción: directo)
+-- 1.7.0 (E12): la línea del rastreador bajo una meta de juntar, «Lo suelta X · aprox. 82 %»:
+--   DeDonde.ObjetoDeMeta(g) -> item | nil   lo que pide juntar esa meta (juntar, o el objeto de una «hacer»)
+--   DeDonde.Linea(item) -> texto | nil       quién lo suelta (tu continente primero, luego el %) y su %:
+--                                            «aprox.» (de las bases) o «en lo que viste» (tus cuerpos, con
+--                                            AD.BOTIN_SEGURO o más). Se guarda CADA_LINEA s; en combate no se
+--                                            calcula nada nuevo (sale lo de antes)
+--   DeDonde.LineaMeta(g) -> texto | nil
 
 local ADDON, M = ...
 local L, N = M.L, M.N
@@ -162,6 +169,122 @@ function Dd.Opciones(item)
 	end
 	return out
 end
+
+---------------------------------------------------------------------------
+-- 1.7.0 (E12): el % en el rastreador
+---------------------------------------------------------------------------
+Dd.CADA_LINEA = 30
+Dd.CANDIDATOS = 8 -- de los que más lo sueltan, cuántos se miden (sus lugares) para la línea
+local lineas = {} -- item -> { t, texto | false }
+
+local OBJETO = 2 -- (AD.Mision: objetivos de 3 en 3: tipo, id, cuántos; 2 = juntar)
+function Dd.ObjetoDeMeta(g)
+	if type(g) ~= "table" then return nil end
+	local item = tonumber(g.item)
+	if item and (g.t == "collect" or g.t == "loot") then return item end
+	if g.t ~= "complete" or not tonumber(g.quest) then return nil end
+	local m = M.MisionPropia(g.quest)
+	local o = m and m.objetivos
+	if type(o) ~= "table" then return nil end
+	-- (el orden de los objetivos de los datos es el del juego: matar/usar primero, luego juntar)
+	local partes = type(g.partes) == "table" and g.partes or (tonumber(g.parte) and { tonumber(g.parte) }) or nil
+	local quiere
+	if partes then
+		quiere = {}
+		for _, k in ipairs(partes) do quiere[tonumber(k) or 0] = true end
+	end
+	local k = 0
+	for j = 1, #o - 2, 3 do
+		k = k + 1
+		if o[j] == OBJETO and (not quiere or quiere[k]) then return tonumber(o[j + 1]) end
+	end
+	return nil
+end
+
+local function pctLinea(p, visto)
+	if p >= 99.5 then return L["siempre"] end
+	if p < 1 then return L["menos del 1 %"] end
+	if visto then return format(L["%d %% en lo que viste"], floor(p + 0.5)) end
+	return format(L["aprox. %d %%"], floor(p + 0.5))
+end
+
+-- El % de `item` en `npc` con lo que viste (solo si el paquete del botín ya está cargado: aquí no se carga).
+local function pctVisto(AD, npc, item)
+	if not (AD.BotinListo and AD.BotinListo() and AD.SueltaConLoVisto and AD.PctBotin) then return nil end
+	local ok, r = pcall(AD.SueltaConLoVisto, npc)
+	if not (ok and type(r) == "table") then return nil end
+	for _, o in ipairs(r.objetos or {}) do
+		if o.id == item then
+			local v = o.visto
+			if v and (v.k or 0) >= (AD.BOTIN_SEGURO or 10) then return AD.PctBotin(o) end
+			return nil
+		end
+	end
+	return nil
+end
+
+local function calcularLinea(item)
+	local AD = M.Datos()
+	if not (AD and AD.Fuentes) then return nil end
+	local f = AD.Fuentes(item)
+	if not f then return nil end
+	-- Los que más lo sueltan (los CANDIDATOS de más %), y de ellos el de tu continente primero.
+	local cand = {}
+	for _, x in ipairs(f.pnj or {}) do cand[#cand + 1] = { ref = x.id, pct = tonumber(x.pct) or 0 } end
+	for _, x in ipairs(f.obj or {}) do cand[#cand + 1] = { ref = -x.id, pct = tonumber(x.pct) or 0, objeto = true } end
+	if #cand == 0 then return nil end
+	sort(cand, function(a, b) if a.pct ~= b.pct then return a.pct > b.pct end return a.ref < b.ref end)
+	local aqui = M.Aqui()
+	local mejor
+	for i = 1, math.min(#cand, Dd.CANDIDATOS) do
+		local c = cand[i]
+		local l, yd = cercano(AD, c.ref, aqui)
+		if l and yd then mejor = c break end
+		if l and not mejor then mejor = c end
+	end
+	mejor = mejor or cand[1]
+	local id = mejor.ref < 0 and -mejor.ref or mejor.ref
+	local quien = AD.Nombre and AD.Nombre(mejor.objeto and "objeto_mundo" or "pnj", id)
+	if N.Secreto and N.Secreto(quien) then quien = nil end
+	local titulo
+	if mejor.objeto then
+		titulo = quien and format(L["Sale de %s"], quien) or L["Sale de un objeto del mundo"]
+	elseif quien then
+		titulo = format(L["Lo suelta %s"], quien)
+	else
+		local info = AD.Info and AD.Info(id)
+		local lo, hi = info and info.nivelMin, info and info.nivelMax
+		if lo and lo > 0 then
+			titulo = format(L["Lo suelta un enemigo de nivel %s"], (hi and hi > lo) and (lo .. "–" .. hi) or tostring(lo))
+		else
+			titulo = L["Lo suelta un enemigo"]
+		end
+	end
+	local visto = not mejor.objeto and pctVisto(AD, id, item) or nil
+	return titulo .. " · " .. pctLinea(visto or mejor.pct, visto ~= nil)
+end
+
+function Dd.Linea(item)
+	item = tonumber(item)
+	if not item then return nil end
+	local ahora = GetTime and GetTime() or 0
+	local c = lineas[item]
+	if c and ahora - c.t < Dd.CADA_LINEA then return c.texto or nil end
+	-- En combate no se calcula nada nuevo (ni se cargan datos): sale lo de antes.
+	if enCombate() then return c and c.texto or nil end
+	local ok, texto = pcall(calcularLinea, item)
+	texto = ok and texto or nil
+	lineas[item] = { t = ahora, texto = texto or false }
+	return texto
+end
+
+function Dd.LineaMeta(g)
+	local item = Dd.ObjetoDeMeta(g)
+	return item and Dd.Linea(item) or nil
+end
+
+-- (para el banco)
+function Dd.Olvidar() lineas = {} end
 
 function Dd.Menu(dueno, item)
 	if enCombate() then

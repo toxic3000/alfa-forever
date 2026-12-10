@@ -2,9 +2,10 @@
 --
 -- Quien comparte su rastro también dice a la manada qué misiones lleva (solo
 -- sus números, como mucho MAX). Con los lobos de tu zona que hacen alguna
--- misión contigo: su tarjeta en la página dice «Hacen N misiones contigo» y,
--- una vez por lobo en la sesión (si no está en tu grupo), Lya o un aviso:
--- «Ana también hace “X”. ¿Cazan juntos?» con «Invitar» (tu clic).
+-- misión contigo: su tarjeta en la página dice «Hacen N misiones contigo».
+-- 1.7.0 (G1): el aviso que salía solo («Ana también hace “X”. ¿Cazan juntos?»)
+-- ya no sale: lo reemplaza el número de lobos en cada objetivo del rastreador
+-- (J.ConMision) y «Cazan contigo» (CazanContigo.lua), que se abren con tu clic.
 --
 -- Mensaje (Red.lua, prefijo AlfaManada, solo entre quienes comparten):
 --   1M|<id>,<id>,...     tus misiones (vacío: ninguna)
@@ -21,7 +22,9 @@
 --   J.De(nombre) -> { [id] = true } | nil (1.3.1) las que dijo, esté donde esté
 --                                        (AlfaManada.MisionesDe)
 --   J.OfrecerATodos(), J.Cuantos()       (1.3.1) cada 20 s: lo caducado se
---                                        olvida y tu zona se mira una vez
+--                                        olvida (1.7.0: ya no ofrece nada)
+--   J.ConMision(q) -> n, { claves }      (1.7.0, G1) los lobos que llevan `q`
+--                                        (frescos), sin tu grupo ni los silenciados
 -- 1M solo se acepta por el canal o la hermandad, nunca por susurro (1.3.1).
 
 local ADDON, M = ...
@@ -47,6 +50,11 @@ J.version = 0
 local function cambio()
 	J.version = J.version + 1
 	if M.Avisar then M.Avisar() end
+end
+-- 1.7.0 (G1): el rastreador se repinta solo si cambió quién lleva TUS misiones
+-- (no con cada 1M que llega: hay decenas de lobos).
+local function avisarRastreador()
+	if N.Emitir then N.Emitir("ALFA_MANADA_MISIONES") end
 end
 
 ---------------------------------------------------------------------------
@@ -138,51 +146,48 @@ function J.Titulos(ids, tope)
 	return format(L["%s y %s"], concat(t, ", ", 1, tope), format(L["%d más"], #t - tope))
 end
 
-local dichos = {} -- clave -> true: ya se ofreció cazar juntos en esta sesión
-
-
-local function aviso(o)
-	local K = N.Kit
-	if M.U and M.U.Aviso then M.U.Aviso(o) end
-end
-
--- Si un lobo de tu zona hace una misión contigo: la invitación, una vez.
-local function ofrecer(clave, zona)
-	if dichos[clave] then return end
-	local n, lista = J.Comunes(clave, zona)
-	if n == 0 then return end
-	local s = suyas[clave]
-	local remitente = s and s.remitente
-	if not remitente or U.EnMiGrupo(remitente) then return end
-	local titulo = mias[lista[1]]
-	if not titulo or titulo == "" then return end
-	dichos[clave] = true
-	local quien = U.Mostrar(remitente)
-	aviso({
-		de = clave, -- 1.4.0 (56): si lo silenciaste, no sale
-		titulo = L["Cazar juntos"],
-		texto = format(L["%s también hace “%s”. ¿Cazan juntos?"], quien, titulo),
-		icono = "ic-manada", duracion = 15,
-		accion = { texto = L["Invitar"], alClic = function()
-			if U.Invitar(remitente) then U.Decir(format(L["Invitaste a %s a tu grupo."], quien)) end
-		end },
-	})
-end
-J.Ofrecer = ofrecer
-
 -- (1.3.1) A todos los lobos que dijeron sus misiones, de una vez: lo que
--- caducó se olvida (la tabla no crece con cada lobo del reino) y tu zona se
--- calcula una sola vez.
+-- caducó se olvida (la tabla no crece con cada lobo del reino).
+-- 1.7.0 (G1): ya no ofrece nada solo (el aviso «X también hace Y» se fue: lo
+-- reemplaza el número de lobos del rastreador, que abre «Cazan contigo» con tu clic).
 local function ofrecerATodos()
-	local ahora = U.Ahora()
+	local ahora, hubo = U.Ahora(), false
 	for clave, s in pairs(suyas) do
-		if ahora - (s.at or 0) > CADUCA then suyas[clave] = nil end
+		if ahora - (s.at or 0) > CADUCA then
+			-- (si llevaba una de tus misiones, el número del rastreador baja)
+			for id in pairs(s.ids) do if mias[id] then hubo = true break end end
+			suyas[clave] = nil
+		end
 	end
-	if not activo() then return end
-	local zona = miZona()
-	for clave in pairs(suyas) do ofrecer(clave, zona) end
+	if hubo then avisarRastreador() end
 end
 J.OfrecerATodos = ofrecerATodos
+
+-- 1.7.0 (G1): los lobos que dijeron (1M, en los últimos CADUCA segundos) que llevan `q`, sin los
+-- de tu grupo (ya cazan contigo: su avance va bajo el objetivo, G4) ni los que silenciaste.
+-- -> n, { claves } (ordenadas)
+function J.ConMision(q)
+	q = tonumber(q)
+	if not q or not activo() then return 0, {} end
+	local ahora = U.Ahora()
+	local Ca = M.Callados
+	local out = {}
+	for clave, s in pairs(suyas) do
+		if s.ids[q] and ahora - (s.at or 0) <= CADUCA and not (Ca and Ca.Esta and Ca.Esta(clave))
+			and not U.EnMiGrupo(s.remitente) then
+			out[#out + 1] = clave
+		end
+	end
+	sort(out)
+	return #out, out
+end
+
+-- ¿Cambió cuántos de tus misiones lleva ese lobo? (para no repintar el rastreador por nada)
+local function tocaMias(a, b)
+	for id in pairs(a or {}) do if mias[id] and not (b and b[id]) then return true end end
+	for id in pairs(b or {}) do if mias[id] and not (a and a[id]) then return true end end
+	return false
+end
 
 -- Para el banco y /alfa rendimiento: cuántos lobos dijeron sus misiones.
 function J.Cuantos()
@@ -210,9 +215,11 @@ M.Red.Oyentes.M = function(clave, remitente, _, f, canal)
 	if canal == "WHISPER" or N.Get(ID, "cazarJuntos") == false then return end -- (1.3.1) nunca por susurro
 	local ids = numeros(f[1] or "")
 	if not ids then return end
+	local antes = suyas[clave]
 	suyas[clave] = { ids = ids, at = U.Ahora(), remitente = remitente, corta = U.Clave(sinReino(remitente)) }
 	cambio()
-	ofrecer(clave)
+	-- 1.7.0 (G1): sin aviso: el número del rastreador (si toca a tus misiones).
+	if tocaMias(antes and antes.ids, ids) then avisarRastreador() end
 end
 
 -- (1.3.1) Las misiones que dijo un lobo: { [id] = true } (una copia), o nil
@@ -243,7 +250,7 @@ end
 -- Quien deja de compartir se olvida también aquí.
 local olvidarGente = M.Gente.Olvidar
 M.Gente.Olvidar = function(clave, ...)
-	if suyas[clave] then suyas[clave] = nil cambio() end
+	if suyas[clave] then suyas[clave] = nil cambio() avisarRastreador() end
 	return olvidarGente(clave, ...)
 end
 
@@ -285,9 +292,9 @@ local function alDiario()
 	N.FueraDeCombate("manada.juntos", function()
 		mias, ordenMias = leerDiario()
 		J.Enviar()
-		-- Con lo nuevo puede haber alguien con quien cazar.
 		ofrecerATodos()
 		cambio()
+		avisarRastreador() -- (1.7.0: tus misiones cambiaron: el número de cada una también)
 	end)
 end
 J.AlDiario = alDiario
@@ -344,5 +351,5 @@ N.AlConectar(function()
 	end)
 end)
 
--- Para el banco: lo que dijo un lobo y lo ya ofrecido.
-function J.Olvidar() suyas, dichos = {}, {} end
+-- Para el banco: lo que dijo cada lobo.
+function J.Olvidar() suyas = {} end

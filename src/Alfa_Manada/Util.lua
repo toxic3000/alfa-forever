@@ -503,7 +503,9 @@ function U.Aviso(o)
 	local legible = not (N.Secreto and (N.Secreto(titulo) or N.Secreto(texto)))
 	local clave = legible and (tostring(titulo or "") .. "|" .. tostring(texto or "")) or nil
 	local ahora = U.Ahora()
-	if clave then
+	-- (1.7.0: o.repetir = un pedido que se responde con un clic, «X pide entrar a tu guarida»: si lo
+	-- vuelve a pedir, sale otra vez.)
+	if clave and not o.repetir then
 		local antes = dados[clave]
 		if antes and ahora - antes < REPETIDO then return nil end
 		if N.YaSeVio and type(titulo) == "string" and N.YaSeVio(titulo .. (type(texto) == "string" and (" " .. texto) or ""), REPETIDO, "aviso") then return nil end

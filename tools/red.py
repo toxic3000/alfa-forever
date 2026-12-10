@@ -102,6 +102,14 @@ def repetidas(t: dict | None = None) -> list[str]:
     return malas
 
 
+# 1.7.0 (C11): letras que nadie escucha en el juego pero que no están libres: una prueba las usa
+# a propósito. Sin esto, docs/RED.md daba `q` como libre y `prueba_140_social.lua` la usa como «tipo
+# que no se conoce» (si alguien la tomara, esa prueba ya no probaría lo que dice).
+RESERVADAS = {
+    "q": "tools/banco/prueba_140_social.lua: el «tipo que no se conoce» (debe seguir sin oyente)",
+}
+
+
 # 1.5.7 (integración): los subtipos de «1g» (Alfa aprende Forever): «1g|<subtipo>|...», leídos del código
 # de src/Alfa_Manada/Aprende.lua (`tipo == "x"`), para que un subtipo nuevo quede en docs/RED.md.
 APRENDE_LUA = SRC / "Alfa_Manada" / "Aprende.lua"
@@ -130,8 +138,12 @@ def armar(t: dict | None = None) -> str:
         for a, _, como in t[letra]:
             L.append(f"| `{letra}` | `{a}` | {como} |")
     usadas = set(t)
-    libres = [c for c in string.ascii_uppercase + string.ascii_lowercase if c not in usadas]
-    L += ["", f"**Libres ({len(libres)}):** " + " ".join(f"`{c}`" for c in libres), "",
+    libres = [c for c in string.ascii_uppercase + string.ascii_lowercase if c not in usadas and c not in RESERVADAS]
+    L += ["", f"**Libres ({len(libres)}):** " + " ".join(f"`{c}`" for c in libres), ""]
+    if RESERVADAS:
+        L += ["**Reservadas (sin oyente a propósito, no se usan):** "
+              + "; ".join(f"`{c}` ({por})" for c, por in sorted(RESERVADAS.items())), ""]
+    L += [
           "Notas: `1Y` es de Lya (`src/Alfa_Lya/EnGrupo.lua`, por susurro). Los mensajes de grupo de Rutas",
           "(`3S/3W/3P`, `Alfa_Rutas/RutaGrupo.lua`) y los de Lya en el grupo van por otro prefijo y no cuentan aquí.", ""]
     sub = subtipos_aprende()
@@ -142,12 +154,19 @@ def armar(t: dict | None = None) -> str:
     return "\n".join(L)
 
 
+def reservadas_usadas(t: dict | None = None) -> list[str]:
+    """1.7.0 (C11): una letra reservada que ya escucha alguien (la prueba que la usa dejaría de probar)."""
+    t = t if t is not None else tabla()
+    return [f"«{c}» está reservada ({RESERVADAS[c]}) y la escucha " + ", ".join(f"{a}:{n}" for a, n, _ in t[c])
+            for c in sorted(RESERVADAS) if c in t]
+
+
 def revisar() -> tuple[list[str], bool]:
-    """-> (letras repetidas, docs/RED.md atrasado). Para tools/prueba.py."""
+    """-> (letras repetidas o reservadas en uso, docs/RED.md atrasado). Para tools/prueba.py."""
     t = tabla()
     texto = armar(t)
     atrasado = not SALIDA.exists() or SALIDA.read_text(encoding="utf-8") != texto
-    return repetidas(t), atrasado
+    return repetidas(t) + reservadas_usadas(t), atrasado
 
 
 def main() -> int:
@@ -156,6 +175,9 @@ def main() -> int:
     malas = repetidas(t)
     for m in malas:
         print("RED REPETIDA", m)
+    for m in reservadas_usadas(t):
+        print("RED RESERVADA", m)
+        malas.append(m)
     texto = armar(t)
     if "--revisar" in sys.argv:
         atrasado = not SALIDA.exists() or SALIDA.read_text(encoding="utf-8") != texto

@@ -32,6 +32,8 @@ M.LoQueCompartes = Lq
 Lq.LISTA = {
 	{ ruta = "manada.compartir", que = L["dónde anda tu personaje (zona, punto en el mapa, nivel y clase)"], a = L["La manada [a quién]"] },
 	{ ruta = "manada.cazarJuntos", que = L["qué misiones llevas (solo cuáles son)"], a = L["La manada [a quién]"], requiere = "manada.compartir" },
+	-- 1.7.0 (G3): la respuesta a «¿quién hace esta misión?» (Buscador.lua), por susurro a quien preguntó.
+	{ ruta = "manada.cazarJuntos", que = L["tu avance, tu nivel, tu zona y tu idioma en una misión, solo si alguien pregunta quién la hace"], a = L["La manada [a quién]"], requiere = "manada.compartir" },
 	{ ruta = "manada.censo", que = L["tu versión de Alfa (y tu nivel y tu zona si te dejas ver)"], a = L["Tu hermandad [a quién]"] },
 	{ ruta = "manada.ficha", que = L["tu ficha (nivel, oficios y lo que fabricas) cuando te la piden"], a = L["Tu hermandad y tu grupo [a quién]"] },
 	{ ruta = "manada.notasCompartir", que = L["tus notas del mapa"], a = L["Tu hermandad [a quién]"], requiere = "manada.notas" },

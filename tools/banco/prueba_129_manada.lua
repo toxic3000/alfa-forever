@@ -174,9 +174,17 @@ step("Cambiar de plano", function()
     llega("1L|" .. map .. "|8002", "Dani Paz", "WHISPER") -- (de tu mismo plano: no)
     vaciarCola()
     check(#invitados == 0 and salio("^1R|no|otra", "WHISPER"), "invitó a alguien de tu mismo plano")
+    avisos = {}
     llega("1L|" .. map .. "|7994", "Eli Gil", "WHISPER")
     vaciarCola()
-    check(#invitados == 1 and salio("^1R|ok", "WHISPER"), "con la guarida abierta no invitó al de otro plano")
+    -- (1.7.0, C12: regla 7) te avisa; invitar es tu clic.
+    check(#invitados == 0 and salio("^1R|no|pregunto", "WHISPER"), "con la guarida abierta invitó sin tu clic")
+    local pide
+    for _, x in ipairs(avisos) do if x.accion and x.accion.texto == "Invitar" then pide = x end end
+    check(pide and pide.titulo:find("Eli", 1, true), "no te avisó que pide entrar")
+    if pide then pide.accion.alClic() end
+    vaciarCola()
+    check(#invitados == 1 and salio("^1R|ok", "WHISPER"), "tu clic no invitó al de otro plano")
     -- 1O de alguien: con tu guarida abierta, nada (ya te ve).
     avisos = {}
     llega("1O|" .. map .. "|7994", "Fede Luna")

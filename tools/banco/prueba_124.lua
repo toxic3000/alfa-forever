@@ -174,8 +174,11 @@ step("Guaridas: tu capa, las de la manada y pedir entrar", function()
   FIRE_EVENT("NAME_PLATE_UNIT_ADDED", "nameplate1")
   check(Gu.Actual().capa == 8001 and Gu.Pedido() == nil, "al llegar no cerró el pedido")
 
-  -- Anfitrión: cerrada no invita; abierta, invita.
+  -- Anfitrión: cerrada no invita; abierta, te avisa y tu clic invita (1.7.0, C12: regla 7).
   local invitados = {}
+  local pedidos = {}
+  local avisoViejo = MN.U.Aviso
+  MN.U.Aviso = function(o) if o.titulo and o.titulo:find("pide entrar a tu guarida", 1, true) then pedidos[#pedidos + 1] = o end return avisoViejo(o) end
   local inv = C_PartyInfo and C_PartyInfo.InviteUnit
   C_PartyInfo = C_PartyInfo or {}
   C_PartyInfo.InviteUnit = function(n) table.insert(invitados, n) end
@@ -185,11 +188,18 @@ step("Guaridas: tu capa, las de la manada y pedir entrar", function()
   Gu.Abrir(true)
   llega("1Q|" .. map .. "|8001", "WHISPER", "Dani Paz")
   T(3)
-  check(#invitados == 1 and salio("^1R|ok", "WHISPER"), "con la guarida abierta no invitó")
+  check(#invitados == 0 and not salio("^1R|ok", "WHISPER"), "con la guarida abierta invitó sin tu clic (regla 7)")
+  check(salio("^1R|no|pregunto", "WHISPER"), "no le dijo a quien pide que ya te preguntó")
+  local pe = pedidos[1]
+  check(#pedidos == 1 and pe.titulo:find("Dani", 1, true) and pe.accion and pe.accion.texto == "Invitar", "no te avisó con «Invitar»")
+  if pe and pe.accion then pe.accion.alClic() end
+  T(3)
+  check(#invitados == 1 and salio("^1R|ok", "WHISPER"), "tu clic en «Invitar» no invitó")
   llega("1Q|" .. map .. "|7994", "WHISPER", "Eli Gil")
   T(3)
   check(#invitados == 1, "invitó a alguien que pedía otra guarida")
   Gu.Abrir(false)
+  MN.U.Aviso = avisoViejo
 
   C_PartyInfo.InviteUnit = inv
   UnitExists, UnitGUID = ue, ug

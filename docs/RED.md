@@ -29,7 +29,9 @@ dentro de La Jauría) y vuelve a correr esta herramienta. `tools/prueba.py` fall
 | `k` | `src/Alfa_Manada/Censo.lua` | Escuchar |
 | `L` | `src/Alfa_Manada/Guaridas.lua` | oyente |
 | `M` | `src/Alfa_Manada/Juntos.lua` | oyente |
+| `m` | `src/Alfa_Manada/Buscador.lua` | oyente |
 | `N` | `src/Alfa_Manada/Notas.lua` | oyente |
+| `n` | `src/Alfa_Manada/Buscador.lua` | oyente |
 | `O` | `src/Alfa_Manada/Guaridas.lua` | oyente |
 | `P` | `src/Alfa_Manada/Red.lua` | propio de la Red |
 | `p` | `src/Alfa_Pesca/Jauria.lua` | Escuchar |
@@ -37,7 +39,6 @@ dentro de La Jauría) y vuelve a correr esta herramienta. `tools/prueba.py` fall
 | `R` | `src/Alfa_Manada/Guaridas.lua` | oyente |
 | `r` | `src/Alfa_Manada/Compartir.lua` | oyente |
 | `S` | `src/Alfa_Manada/Logros.lua` | oyente |
-| `s` | `src/Alfa_Mazmorras/SalasManada.lua` | Escuchar |
 | `T` | `src/Alfa_Manada/Reloj.lua` | oyente |
 | `t` | `src/Alfa_Mundo/Horarios.lua` | Escuchar |
 | `U` | `src/Alfa_Manada/QuienTiene.lua` | oyente |
@@ -48,7 +49,9 @@ dentro de La Jauría) y vuelve a correr esta herramienta. `tools/prueba.py` fall
 | `Y` | `src/Alfa_Lya/EnGrupo.lua` | Escuchar |
 | `z` | `src/Alfa_Manada/Ignorados.lua` | oyente, libre |
 
-**Libres (14):** `I` `Z` `c` `d` `j` `l` `m` `n` `o` `q` `u` `w` `x` `y`
+**Libres (12):** `I` `Z` `c` `d` `j` `l` `o` `s` `u` `w` `x` `y`
+
+**Reservadas (sin oyente a propósito, no se usan):** `q` (tools/banco/prueba_140_social.lua: el «tipo que no se conoce» (debe seguir sin oyente))
 
 Notas: `1Y` es de Lya (`src/Alfa_Lya/EnGrupo.lua`, por susurro). Los mensajes de grupo de Rutas
 (`3S/3W/3P`, `Alfa_Rutas/RutaGrupo.lua`) y los de Lya en el grupo van por otro prefijo y no cuentan aquí.
