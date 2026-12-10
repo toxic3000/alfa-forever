@@ -153,6 +153,20 @@ local function textoContexto(c)
 end
 N.TextoContextoError = textoContexto
 
+-- 1.6.2: ¿un error del juego en lo que Alfa toca (el mapa del mundo, las bolsas, el banco)? -> "mapa" | "bolsas" | nil
+local DEL_JUEGO = { { "WorldMap", "mapa" }, { "MapCanvas", "mapa" }, { "ContainerFrame", "bolsas" }, { "BankFrame", "bolsas" },
+	{ "Blizzard_Bank", "bolsas" }, { "Blizzard_Container", "bolsas" } }
+function N.ErrorDelJuegoCercano(msg, pila)
+	for _, s in ipairs({ msg, pila }) do
+		if type(s) == "string" then
+			for _, d in ipairs(DEL_JUEGO) do
+				if s:find(d[1], 1, true) then return d[2] end
+			end
+		end
+	end
+	return nil
+end
+
 function N.AnotarError(msg, pila)
 	if issecretvalue and (issecretvalue(msg) or issecretvalue(pila)) then return false end
 	if type(msg) ~= "string" then
@@ -160,7 +174,14 @@ function N.AnotarError(msg, pila)
 		msg = tostring(msg)
 	end
 	local carpeta = carpetaAlfa(msg) or carpetaAlfa(pila)
-	if not carpeta then return false end
+	if not carpeta then
+		-- 1.6.2 (bug de Toxic: «el mapa o las bolsas dejan de funcionar, sin ningún aviso»): un error del mapa o de
+		-- las bolsas DEL JUEGO, sin Alfa en la pila, no se anotaba, y el jugador no lo veía (scriptErrors apagado).
+		-- Alfa toca esas ventanas: se anota aparte, en silencio, para saber qué pasó la próxima vez.
+		local donde = N.ErrorDelJuegoCercano(msg, pila)
+		if donde and N.AnotarSilencio then pcall(N.AnotarSilencio, "juego:" .. donde, msg) end
+		return false
+	end
 	local linea = limpiar(msg)
 	local corta = N.PilaCorta(pila)
 	local okC, ctx = pcall(N.ContextoError)

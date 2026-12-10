@@ -414,9 +414,55 @@ local hojaVista = -1       -- el cuadro de la hoja 3D en pantalla (-1 = ninguno 
 
 -- El aviso del destino mismo (`warning` de V.Destino: una mazmorra que se
 -- entra por tierra enemiga) va bajo la meta mientras sea el destino.
+-- 1.6.2 (cuevas, pedido de Toxic): si el camino de la flecha acaba bajo tierra (V.CuevaDe, Senderos.lua),
+-- la meta lo dice: antes de entrar, que la flecha va a la entrada; ya dentro, que sigas por la cueva.
+-- -> "fuera" | "dentro" | nil
+-- (Forjaz y Entrañas están bajo tierra, pero son ciudades: ahí no se habla de cuevas)
+-- (todo en Arrow.Cueva: el archivo ya está en el tope de 200 locales de Lua)
+Arrow.Cueva = { CAPITALES = { [1453] = true, [1454] = true, [1455] = true, [1456] = true, [1457] = true, [1458] = true } }
+function Arrow.Cueva.EnCiudad(t)
+	local m = t and tonumber(t.map)
+	if not m then return false end
+	if Arrow.Cueva.CAPITALES[m] then return true end
+	local f = C_Map and C_Map.IsCityMap
+	if type(f) ~= "function" then return false end
+	local ok, si = pcall(f, m)
+	return ok and si == true
+end
+function Arrow.Cueva.Estado()
+	if Arrow.Cueva.EnCiudad(V.DestinoActual()) then return nil end
+	local g = V.CaminoFlecha and V.CaminoFlecha()
+	local cv = g and g.pts and V.CuevaDe and V.CuevaDe(g.pts)
+	if not cv then return nil end
+	if cv.dentro then return "dentro" end
+	-- (ya entraste por el camino de antes: tu piso va bajo tierra o por dentro)
+	local Se = V._p and V._p.Senderos
+	local R, C, k
+	if V.MiPiso then R, C, k = V.MiPiso() end
+	if type(R) == "number" and type(C) == "number" and type(k) == "number" and Se and g.c and (Se.BajoTierra(g.c, R, C, k) or Se.InteriorDe(g.c, R, C, k) == true) then return "dentro" end
+	return "fuera"
+end
+-- (cada segundo, mientras hay cueva: lo de «ya dentro» cambia al caminar, sin camino nuevo)
+function Arrow.Cueva.Revisar()
+	if Arrow.Cueva.vista == nil then return end
+	local ahora = GetTime()
+	if ahora < (Arrow.Cueva.prox or 0) then return end
+	Arrow.Cueva.prox = ahora + 1
+	Arrow.Cueva.AlCamino()
+end
+function Arrow.Cueva.Linea()
+	local e = Arrow.Cueva.Estado()
+	if e == "fuera" then return Tx("En una cueva: la flecha va a la entrada") end
+	if e == "dentro" then return Tx("Ya en la cueva: sigue la flecha") end
+	return nil
+end
+Arrow.EstadoCueva, Arrow.LineaCueva = Arrow.Cueva.Estado, Arrow.Cueva.Linea
+
 local function conAvisoDestino(texto)
 	local t = V.DestinoActual()
 	local av = t and t.warning
+	local cv = Arrow.Cueva.Linea()
+	if cv then av = av and (av .. "\n" .. cv) or cv end
 	if not av then return texto end
 	return texto ~= "" and (texto .. "\n" .. av) or av
 end
@@ -2615,6 +2661,7 @@ local function muestraEntera(dt)
 	end
 	local T = V.Seguimiento()
 	local conRuta = T ~= nil and T.Active() or false
+	Arrow.Cueva.Revisar()
 	alDiaMeta(T, conRuta)
 	if MODOS_QUIETOS[est] then
 		ponerModo(est)
@@ -3301,6 +3348,30 @@ Arrow.LlegadaAlDia = llegadaAlDia
 AlfaBase.Escuchar("STEP_UPDATED", llegadaAlDia)
 AlfaBase.Escuchar("ROUTE_CHANGED", function() llegadaAlDia() end) -- 1.3.3: la placa de la piedra
 AlfaBase.Escuchar("ALFA_VIAJE_RUTA", function() llegadaAlDia() end) -- 1.4.9: la ruta de Alfa (Viaje/Seguir.lua)
+
+-- 1.6.2 (cuevas, pedido de Toxic: «que me avise»): con un camino nuevo, la meta se vuelve a escribir si
+-- cambió lo de la cueva, y la primera vez que un destino resulta estar bajo tierra lo dice un aviso, con lo
+-- que falta hasta la entrada (una vez por destino: no en cada camino que se rehace).
+Arrow.Cueva.avisada = setmetatable({}, { __mode = "k" })
+function Arrow.Cueva.AlCamino()
+	local e = Arrow.Cueva.Estado()
+	if e == Arrow.Cueva.vista then return end
+	Arrow.Cueva.vista = e
+	rutaVista = -2
+	local t = V.DestinoActual()
+	if e ~= "fuera" or not t or Arrow.Cueva.avisada[t] then return end
+	Arrow.Cueva.avisada[t] = true
+	local g = V.CaminoFlecha and V.CaminoFlecha()
+	local cv = g and g.pts and V.CuevaDe(g.pts)
+	local K = nucleoKit()
+	if not (cv and K and type(K.Aviso) == "function") then return end
+	local yd = math.floor((cv.yardas or 0) / 10 + 0.5) * 10
+	local texto = yd >= 20 and Tx("Lo que buscas está dentro de una cueva. No vayas por arriba del cerro: la flecha te lleva a la entrada, a unas %d yd."):format(yd)
+		or Tx("Lo que buscas está dentro de una cueva. La entrada está aquí cerca: sigue la flecha.")
+	pcall(K.Aviso, { id = "viaje.cueva", titulo = Tx("Es en una cueva"), texto = texto, icono = "ic-mapa", prioridad = 2, caduca = 30 })
+end
+Arrow.AlCaminoCueva = Arrow.Cueva.AlCamino
+AlfaBase.Escuchar("ALFA_VIAJE_CAMINO", function() Arrow.Cueva.AlCamino() end)
 -- 1.3.1: la bandera de la pelea (ver `pelea`, arriba de la placa).
 AlfaBase.Evento("PLAYER_REGEN_DISABLED", function() pelea = true llegadaAlDia() end)
 AlfaBase.Evento("PLAYER_REGEN_ENABLED", function() pelea = false llegadaAlDia() end)

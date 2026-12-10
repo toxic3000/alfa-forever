@@ -1073,6 +1073,11 @@ function V.Abrir(mapa)
 	if dm.usaMapa ~= true then dm.usaMapa = true end
 	F:SetFrameStrata(estrato())
 	F:Abrir()
+	if sinArte and Lz.Reintentar and Lz.Reintentar() then
+		sinArte = false
+		if F.SinArte then F.SinArte:Hide() end
+		sucio = true
+	end
 	if sinArte then return end
 	Mc.PrepararDatos()
 	if M.Entradas then M.Entradas.Preparar() end

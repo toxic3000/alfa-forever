@@ -943,6 +943,55 @@ end
 N.Evento("PLAYER_REGEN_ENABLED", repartir)
 
 ---------------------------------------------------------------------------
+-- 1.6.2: Alfa se destraba solo (bug de Toxic: «de vez en cuando el mapa o las bolsas dejan de funcionar, sin
+-- avisar; tengo que desactivarlo y volverlo a activar»). Varias piezas esperan el fin de la pelea
+-- (PLAYER_REGEN_ENABLED) para seguir: la cola de N.FueraDeCombate, las bolsas del juego que se prestan en la
+-- pelea, el terreno y los pines del mapa. Si ese aviso no llega (una pantalla de carga en plena pelea, un
+-- /reload, la muerte), se quedaban esperando hasta recargar. Ahora, fuera de pelea, se revisa cada 2 s:
+--   N.Destrabar(clave, atorado, arreglar)   atorado() -> bool; si sigue atorado dos revisiones seguidas
+--                                           (2-4 s fuera de pelea), arreglar() y se anota en «/alfa errores»
+--                                           (Fallas en silencio, «destrabado: clave»), para saber cuál fue.
+--   N.Destrabados() -> { [clave] = veces }  (para el banco)
+-- También al terminar cada pantalla de carga.
+---------------------------------------------------------------------------
+local destrabes, vistosAtorados, destrabados = {}, {}, {}
+function N.Destrabar(clave, atorado, arreglar)
+	if type(clave) ~= "string" or type(atorado) ~= "function" or type(arreglar) ~= "function" then return end
+	destrabes[#destrabes + 1] = { clave = clave, atorado = atorado, arreglar = arreglar }
+end
+function N.Destrabados() return destrabados end
+function N.RevisarAtorados()
+	if enPelea() then
+		for k in pairs(vistosAtorados) do vistosAtorados[k] = nil end
+		return
+	end
+	for i = 1, #destrabes do
+		local d = destrabes[i]
+		local ok, si = pcall(d.atorado)
+		if ok and si then
+			if vistosAtorados[d.clave] then
+				vistosAtorados[d.clave] = nil
+				destrabados[d.clave] = (destrabados[d.clave] or 0) + 1
+				N.Correr(d.arreglar)
+				if N.AnotarSilencio then pcall(N.AnotarSilencio, "destrabado: " .. d.clave, "Alfa lo destrabó solo") end
+			else
+				vistosAtorados[d.clave] = true
+			end
+		else
+			vistosAtorados[d.clave] = nil
+		end
+	end
+end
+-- (la cola de esta misma página)
+N.Destrabar("nucleo.fueraDeCombate", function() return N.PendientesDeCombate() > 0 and not repartiendo end, repartir)
+N.Evento("PLAYER_LOGIN", function()
+	if N.Cada then N.Cada("nucleo.destrabar", 2, N.RevisarAtorados) end
+end)
+N.Evento("LOADING_SCREEN_DISABLED", function()
+	if C_Timer and C_Timer.After then C_Timer.After(2, N.RevisarAtorados) end
+end)
+
+---------------------------------------------------------------------------
 -- Migraciones de los ajustes (1.1.9). Cuando una versión cambia dónde vive
 -- un ajuste (la 1.2.0 reacomoda Ajustes), su módulo registra un paso:
 --   N.Migracion(n, function(db) ... end)   -- db: AlfaDB (sus .settings)

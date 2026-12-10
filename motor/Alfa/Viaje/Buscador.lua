@@ -253,6 +253,7 @@ function V.CaminoDesde(r, px, py, out, lejos)
 		out[#out + 1] = pts[q + 1]
 		if q > sigue then largo = largo + yd(pts[q - 2], pts[q - 1], pts[q], pts[q + 1]) end
 	end
+	if Se.CopiarCueva then Se.CopiarCueva(pts, out) end -- 1.6.2: la entrada de la cueva va con la copia
 	return out, largo, sigue
 end
 

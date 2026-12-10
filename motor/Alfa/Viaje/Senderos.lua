@@ -1665,6 +1665,47 @@ end
 local saltosDePts = setmetatable({}, { __mode = "k" })
 function V.BajadasDe(pts) return pts and saltosDePts[pts] or nil end
 
+-- 1.6.2 (cuevas, pedido de Toxic: «me manda por arriba de la montaña y era una cueva»): ¿un nodo
+-- está bajo tierra? Otro piso de su celda, del terreno (no un puente, un techo ni un árbol), está a
+-- más de PISO_LLEGADA yd encima: el cerro sobre la mina o la cueva.
+local capasBT = {}
+local function bajoTierra(mapa, R, C, capa)
+	local z = alturaDe(mapa, R, C, capa)
+	if not z then return false end
+	local n = capasDe(mapa, R, C, capasBT)
+	for k = 1, n do
+		local k2 = capasBT[k]
+		if k2 ~= capa then
+			local z2, objeto2 = alturaDe(mapa, R, C, k2)
+			if z2 and not objeto2 and z2 > z + PISO_LLEGADA then return true end
+		end
+	end
+	return false
+end
+Se.BajoTierra = bajoTierra
+
+-- 1.6.2 (cuevas): un camino que acaba bajo tierra lleva su entrada: el primer nodo del tramo final que
+-- va bajo tierra o por dentro (lo que IsIndoors() da por adentro, la boca de la cueva). -> { x, y,
+-- dentro (ya empiezas dentro), yardas (por el camino hasta la entrada) } | nil
+local cuevaDePts = setmetatable({}, { __mode = "k" })
+function V.CuevaDe(pts) return pts and cuevaDePts[pts] or nil end
+function Se.CopiarCueva(de, a) if de and a then cuevaDePts[a] = cuevaDePts[de] end end
+local function cuevaDe(mapa, celdas)
+	local n = #celdas
+	if n == 0 then return nil end
+	local R, C, k = deId(celdas[n])
+	if not bajoTierra(mapa, R, C, k) then return nil end
+	local j = n
+	while j > 1 do
+		local R2, C2, k2 = deId(celdas[j - 1])
+		if not (bajoTierra(mapa, R2, C2, k2) or interiorDe(mapa, R2, C2, k2) == true) then break end
+		j = j - 1
+	end
+	local x, y = centro(deId(celdas[j]))
+	return { x = x, y = y, dentro = j == 1 }
+end
+Se.CuevaDeCadena = cuevaDe
+
 -- Los puntos de una cadena: alisada, del punto (x1, y1) al (x2, y2) -> pts, yardas
 function Se.Puntos(mapa, celdas, x1, y1, x2, y2, enemigo)
 	local idx = alisar(mapa, celdas, {}, enemigo)
@@ -1695,6 +1736,20 @@ function Se.Puntos(mapa, celdas, x1, y1, x2, y2, enemigo)
 	local yd = 0
 	for k = 1, #pts - 3, 2 do
 		yd = yd + sqrt((pts[k + 2] - pts[k]) ^ 2 + (pts[k + 3] - pts[k + 1]) ^ 2)
+	end
+	-- 1.6.2 (cuevas): la entrada, y las yardas por el camino hasta ella (hasta el punto del camino más
+	-- cercano a la entrada, y de ahí derecho)
+	local cv = cuevaDe(mapa, celdas)
+	if cv then
+		local mejor, md, hasta, acum = 1, huge, 0, 0
+		for k = 1, #pts - 1, 2 do
+			if k > 1 then acum = acum + sqrt((pts[k] - pts[k - 2]) ^ 2 + (pts[k + 1] - pts[k - 1]) ^ 2) end
+			local d = (pts[k] - cv.x) ^ 2 + (pts[k + 1] - cv.y) ^ 2
+			if d < md then mejor, md, hasta = k, d, acum end
+		end
+		cv.yardas = cv.dentro and 0 or (hasta + sqrt(md))
+		cv.i = mejor
+		cuevaDePts[pts] = cv
 	end
 	return pts, yd
 end

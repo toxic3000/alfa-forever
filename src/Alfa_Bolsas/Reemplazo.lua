@@ -245,6 +245,13 @@ local function soltarLasDelJuego()
 	if R.Activo() then R.Aplicar() end
 end
 N.Evento("PLAYER_REGEN_ENABLED", soltarLasDelJuego)
+-- 1.6.2 (bug de Toxic: las bolsas «dejan de funcionar» hasta recargar): si el fin de la pelea no llegó (una
+-- pantalla de carga en plena pelea), la tecla B se quedaba con las bolsas del juego para siempre.
+if N.Destrabar then
+	N.Destrabar("bolsas.pelea", function()
+		return delJuegoEnPelea and not (InCombatLockdown and InCombatLockdown()) and not algunaVisible(marcosBolsas())
+	end, soltarLasDelJuego)
+end
 
 -- Para comprar otra casilla (C_Bank.PurchaseBankTab es restringida y solo la
 -- llama el juego): el banco de Blizzard abierto vuelve a la vista sin cerrar

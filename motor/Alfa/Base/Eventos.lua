@@ -95,7 +95,9 @@ marco:SetScript("OnEvent", function(_, ev, ...)
 	local lista = oyentes[ev]
 	if not lista then return end
 	local antes = B.AlRepartir
-	if antes then antes() end
+	-- (1.6.2: también protegidos: un error aquí cortaba el reparto de este evento entero, o dejaba
+	-- `repartiendo` sin bajar y la lista sin limpiar para siempre)
+	if antes then llamar(antes) end
 	repartiendo = repartiendo + 1
 	-- (los que se agregan durante el reparto esperan al siguiente)
 	local n = #lista
@@ -107,7 +109,7 @@ marco:SetScript("OnEvent", function(_, ev, ...)
 			llamar(o.fn, ev, ...)
 			if t0 then
 				local t1 = reloj()
-				if t1 - t0 >= LENTO then lento(ev, i, t1 - t0) end
+				if t1 - t0 >= LENTO then llamar(lento, ev, i, t1 - t0) end
 				t0 = t1
 			end
 		end

@@ -785,10 +785,20 @@ function Lz.PicoMosaicos(reiniciar)
 end
 
 -- El terreno de la vista espera a que acabe el combate: al salir, se vuelve a colocar.
-N.Evento("PLAYER_REGEN_ENABLED", function()
+local function salirDePelea()
 	if not esperaCombate then return end
 	esperaCombate = false
 	if M.Ventana and M.Ventana.Repintar then M.Ventana.Repintar() end
+end
+N.Evento("PLAYER_REGEN_ENABLED", salirDePelea)
+-- 1.6.2 (bug de Toxic: el mapa «deja de funcionar» hasta recargar): sin el fin de la pelea, el terreno
+-- esperaba para siempre; y si los primeros mosaicos fallaron (al entrar, cargando el mundo), el terreno
+-- quedaba apagado la sesión entera. Tras cada pantalla de carga se vuelve a probar.
+if N.Destrabar then
+	N.Destrabar("mapa.terreno", function() return esperaCombate end, salirDePelea)
+end
+N.Evento("LOADING_SCREEN_DISABLED", function()
+	if terrenoMalo then terrenoMalo, probados, buenos = false, 0, 0 end
 end)
 
 ---------------------------------------------------------------------------
@@ -897,6 +907,14 @@ function Lz.Crear(padre)
 	Lz.Estilo()
 	if not armarTodo() then return nil end
 	return lienzo
+end
+
+-- 1.6.2: si el arte no estaba al crear la vista (al entrar, el juego aún no lo daba), se vuelve a intentar al
+-- abrir el mapa; antes el mapa de Alfa quedaba vacío hasta recargar. -> el lienzo | nil
+function Lz.Reintentar()
+	if not vista then return nil end
+	if armarTodo() then return lienzo end
+	return nil
 end
 
 function Lz.Tamano() return W, H end

@@ -263,6 +263,12 @@ function Pe.Indexar(listo, libre)
 	if indice then if listo then listo() end return true end
 	if armando then
 		if libre then armando.libre = true end
+		-- (1.6.2: el que pide mientras se arma también se entera al terminar; antes su aviso se perdía y
+		-- los pines de raros esperaban para siempre)
+		if listo then
+			local antes = armando.listo
+			armando.listo = antes and function() pcall(antes) listo() end or listo
+		end
 		if armando.pausado then armando.pausado = nil N.Despues(0, paso) end
 		return false
 	end

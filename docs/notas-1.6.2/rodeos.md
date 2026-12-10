@@ -118,6 +118,26 @@ el orco de `serie150_primeros` camina 7 s menos: el paso 5 buscaba la tarjeta de
   aquí se usa la altura, que es barata. Un lugar sobre el terreno sin otro cerca a otra altura no lleva altura y no
   cobra subida.
 
+## Las cuevas: la flecha avisa y lleva a la entrada (tras jugarla)
+- **Comentario de Toxic:** «en misiones de cavernas me manda rutas que luego son montañas; voy por arriba y eran
+  montañas con cuevas. Que me avise y que sea más preciso».
+- **H:** el camino de Senderos ya llegaba al piso de la mina (paso 1 de `prueba_162_pisos`), pero nada decía que el
+  destino estaba bajo tierra. En los tres casos de prueba la boca de la mina queda de 78 a 280 yd por el camino,
+  y en uno (Páramos de Poniente) estás a 80 yd en recta de la veta, encima del cerro: la flecha te manda a dar la vuelta
+  y parece un error. Ver la recta en el minimapa invita a subir el cerro.
+- **Arreglo:**
+  - `Se.BajoTierra(mapa, R, C, capa)`: otro piso de la celda, de terreno (no puente, techo ni árbol), a más de 15 yd
+    encima. Es la misma regla que el arreglo del piso de llegada.
+  - `Se.Puntos` anota en el camino su cueva (`V.CuevaDe(pts)` → `{ x, y, yardas, dentro }`): el primer nodo del tramo
+    final que va bajo tierra o por dentro (la boca). `V.CaminoDesde` pasa la anotación a su copia.
+  - La flecha (`Arrow.Cueva`, Arrow.lua): bajo la meta, «En una cueva: la flecha va a la entrada»; ya dentro (tu piso va
+    bajo tierra o por dentro, revisado cada segundo), «Ya en la cueva: sigue la flecha». Un aviso, una vez por destino,
+    con las yardas hasta la entrada. En las capitales (Forjaz, Entrañas) no se habla de cuevas.
+- **Segundo orden:** Arrow.lua estaba en el tope de 200 locales de Lua; lo nuevo va en la tabla `Arrow.Cueva`.
+- **Prueba:** `tools/banco/prueba_162_cuevas.lua` (falla con la versión de antes: no había `V.CuevaDe`).
+- **No cubre:** un destino sin altura (lo aprendido de Forever, lo que no trae `alt` en los datos) puede seguir
+  cayendo arriba del cerro; ahí no hay camino que acabe bajo tierra y no se avisa.
+
 ## Pendiente
 - Los pisos equivocados que quedan. De los 315 pisos equivocados de la 1.5.10 (con y sin altura): 80
   sin piso a esa altura en el mapa (como el puente de MacKreel, 2696), 138 con el piso en una isla suelta y 97 con el piso

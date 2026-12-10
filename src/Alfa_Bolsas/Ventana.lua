@@ -175,9 +175,9 @@ local function crearLote(f)
 					if b.SetID then b:SetID(s) end
 					b:Hide()
 					fila[s] = b
-				else
-					fila[s] = false
 				end
+				-- (1.6.2: si no se pudo crear, la casilla queda sin anotar y se vuelve a intentar; antes quedaba
+				-- muerta la sesión entera)
 				hechos = hechos + 1
 			end
 		end

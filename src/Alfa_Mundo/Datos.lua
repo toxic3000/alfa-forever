@@ -177,9 +177,13 @@ end
 ---------------------------------------------------------------------------
 
 local capas = {} -- mapa -> { info, archivos } | false
+local capaFallo = {} -- 1.6.2: mapa -> GetTime() de la falla: se vuelve a preguntar a los 30 s (al entrar, el juego
+                     -- puede no tener el arte todavía, y el mapa de Alfa quedaba sin arte hasta recargar)
 
 function Geo.Capa(mapa)
 	local c = capas[mapa]
+	local ahora = GetTime and GetTime() or 0
+	if c == false and ahora - (capaFallo[mapa] or 0) >= 30 then c = nil end
 	if c == nil then
 		c = false
 		local ok, lista = llamar(api("GetMapArtLayers"), mapa)
@@ -190,6 +194,7 @@ function Geo.Capa(mapa)
 			if ok2 and type(archivos) == "table" and #archivos > 0 then c = { info, archivos } end
 		end
 		capas[mapa] = c
+		if not c then capaFallo[mapa] = ahora end
 	end
 	if c then return c[1], c[2] end
 	return nil

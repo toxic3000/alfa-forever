@@ -576,13 +576,16 @@ local function pinMundo(k)
 	return f
 end
 
-N.Evento("PLAYER_REGEN_ENABLED", function()
+local function salirDePelea()
 	if not pasarPendiente then return end
 	pasarPendiente = false
 	for _, f in ipairs(W.pines) do
 		if not f.amPasa then pasarDerecho(f) end
 	end
-end)
+end
+N.Evento("PLAYER_REGEN_ENABLED", salirDePelea)
+-- 1.6.2: sin el fin de la pelea, los pines nuevos se quedaban sin su clic hasta recargar
+if N.Destrabar then N.Destrabar("mapa.pines", function() return pasarPendiente end, salirDePelea) end
 
 N.Evento("GLOBAL_MOUSE_DOWN", function(_, boton)
 	if boton == "RightButton" then return end

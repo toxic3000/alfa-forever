@@ -162,12 +162,13 @@ function RP.Refrescar()
 				local Pe = M.Peligros
 				if Pe and Pe.Listo and Pe.Listo() then
 					raros = Pe.Raros(zona)
-				elseif Pe and Pe.Indexar and not cargando then
+				elseif Pe and Pe.Indexar and (not cargando or GetTime() - cargando > 30) then
 					local D = rawget(_G, "AlfaDatos")
 					if D and D.Listo and not D.Listo() and D.Cargar and not (InCombatLockdown and InCombatLockdown()) then
 						pcall(D.Cargar)
 					end
-					cargando = true
+					-- (1.6.2: la hora, no true: si el aviso no llega, a los 30 s se vuelve a pedir)
+					cargando = GetTime()
 					Pe.Indexar(function() cargando = false RP.Pronto(0) end)
 				end
 			end

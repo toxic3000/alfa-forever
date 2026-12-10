@@ -227,6 +227,14 @@ local EN = {
 	["La ruta cuenta lo que de verdad caminas"] = "The route counts what you really walk",
 	["1. En Theramore, pon la flecha en Gadgetzan (Dirge Hojágil, el de Cocina).\n2. Escribe /alfa viaje.\nFunciona si: el tramo a pie dice «medido en el mapa a pie» o «lo que camina la flecha», con el mismo tiempo que la flecha (no «10 min»), y llegando a Gadgetzan la flecha no avisa «Pueblo enemigo»."] =
 		"1. In Theramore, set the arrow to Gadgetzan (Dirge Quikcleave, the Cooking one).\n2. Type /alfa viaje.\nIt works if: the walking leg says “measured on the walking map” or “what the arrow walks”, with the same time as the arrow (not “10 min”), and on reaching Gadgetzan the arrow doesn't warn “Hostile town”.",
+	-- 1.6.2 (cuevas): la flecha avisa cuando lo que buscas está bajo tierra (Arrow.lua, Arrow.Cueva)
+	["En una cueva: la flecha va a la entrada"] = "In a cave: the arrow leads to the entrance",
+	["Ya en la cueva: sigue la flecha"] = "Inside the cave: follow the arrow",
+	["Es en una cueva"] = "It's in a cave",
+	["Lo que buscas está dentro de una cueva. No vayas por arriba del cerro: la flecha te lleva a la entrada, a unas %d yd."] =
+		"What you're after is inside a cave. Don't go over the top of the hill: the arrow takes you to the entrance, about %d yd away.",
+	["Lo que buscas está dentro de una cueva. La entrada está aquí cerca: sigue la flecha."] =
+		"What you're after is inside a cave. The entrance is close by: follow the arrow.",
 }
 
 local V = rawget(_G, "AlfaViaje")
