@@ -146,7 +146,11 @@ PASO("Secretos, combate e instancia: no se aprende nada (ni truena)", function()
   local d = Ap.Datos()
   REVISA(not d.m[990003] and not d.p[210003], "aprendió de un valor secreto")
   REVISA(not d.m[990004], "aprendió en combate")
-  REVISA(not d.m[990005] and not d.b[210005], "aprendió dentro de una instancia")
+  REVISA(not d.m[990005], "aprendió dentro de una instancia")
+  -- 1.7.0 (D3): el botín sí se cuenta dentro de una mazmorra (lo que sueltan sus bichos, «visto por ti»),
+  -- pero el lugar no (las coordenadas de dentro son de la instancia).
+  REVISA(d.b[210005] and d.b[210005].k == 1 and d.b[210005][770009] == 1, "no contó el botín dentro de la mazmorra (1.7.0)")
+  REVISA(not (d.p[210005] and d.p[210005][1]), "guardó un lugar de dentro de una instancia")
   REVISA(d.m[990006] and d.m[990006].d == 210006, "con el lugar secreto no aprendió la misión")
   REVISA(not (d.p[210006] and d.p[210006][1]), "guardó un lugar secreto")
   REVISA(Ap.Cuantos().misiones == antes + 1, "las cuentas no cuadran: " .. Ap.Cuantos().misiones .. " vs " .. (antes + 1))

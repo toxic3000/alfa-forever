@@ -50,6 +50,8 @@ DATOS_ARCHIVOS = ["Alfa_Datos.toc", "Misiones.lua", "Pnj.lua", "ObjetosMundo.lua
 LICENCIAS_DATOS = ["LICENSE-VMaNGOS.txt", "LICENSE-CMaNGOS.md", "COPYRIGHT-CMaNGOS.md", "LEEME.md"]
 A_PEDIDO = {
     "Alfa_Datos_Objetos": ["Alfa_Datos_Objetos.toc", "Catalogo.lua", "Fuentes.lua", "Indices.lua"] + LICENCIAS_DATOS,
+    # 1.7.0 (D1): el botín de cada criatura (tools/botin.py)
+    "Alfa_Datos_Botin": ["Alfa_Datos_Botin.toc", "Botin.lua"] + LICENCIAS_DATOS,
     "Alfa_Recoleccion_Nodos": ["Alfa_Recoleccion_Nodos.toc", "BaseAlfa.lua"] + LICENCIAS_DATOS,
     "Alfa_Mazmorras_Consejos": ["Alfa_Mazmorras_Consejos.toc", "Entregar.lua"],
     "Alfa_Ingles": ["Alfa_Ingles.toc", "Alfa_Nucleo.lua"],

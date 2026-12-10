@@ -84,10 +84,10 @@ el paquete se pensó para objetos de misión, no para criaturas (**I**, muy prob
 
 | # | Mejora | KPI (base → meta) | Prueba |
 |---|---|---|---|
-| D1 | **Botín de toda criatura**: paquete nuevo a pedido `Alfa_Datos_Botin` (`tools/datos.py`): cada criatura con su tabla completa (≥ 1 % y lo de misión), cantidad mín./máx., **oro mín./máx.**, desuello y robo aparte; lo «de todo el mundo» en una sola línea por calidad («Un verde al azar de nivel 20-25: 4 %») | Criaturas con tabla completa: 253 → **4 164** (+ las aprendidas de Forever) | `prueba_170_botin_datos.lua` (el jabalí Colmillo de Piedra 113 trae todo; falla hoy) |
-| D2 | **Guardián del botín** `tools/botin.py --revisar` (en `prueba.py`): % entre 0 y 100, grupos que no pasan de 100, referencias anidadas, y concordancia VMaNGOS ↔ CMaNGOS en una muestra | Concordancia: sin medir → reportada en la nota; error si un % sale de rango | El guardián falla con un % inventado |
-| D3 | **Lo que se aprende en el juego**, para todas: anotar también enemigos menores dentro de mazmorras (fuera de combate, sin leer secretos); mostrar siempre «visto por ti: 3 de 12» junto al % de la base | Criaturas de Forever (id ≥ 200000) con botín conocido: medir base → crece sola | `prueba_170_botin_aprende.lua` |
-| D4 | **Peso medido**: el paquete nunca carga en combate ni al entrar; se suelta a los 300 s sin uso (como `Cat.Soltar`) | Texto < 700 KB; carga < 40 ms; memoria extra < 5 MB y solo mientras se usa | `prueba_170_botin_peso.lua` |
+| D1 | **Botín de toda criatura**: paquete nuevo a pedido `Alfa_Datos_Botin` (`tools/botin.py`, aparte de `datos.py` para no rehacer los demás datos): cada criatura con su tabla completa (≥ 1 % y lo de misión), cantidad mín./máx., **oro mín./máx.**, desuello y robo aparte; lo «de todo el mundo» en una sola línea por calidad («Un verde al azar de nivel 20-25: 4 %») | Criaturas con tabla completa: 253 → **4 164** (+ las aprendidas de Forever). **Hecho (10/12): 4 611** (4 373 de VMaNGOS + 238 de CMaNGOS) | `prueba_170_botin_datos.lua` (el jabalí Colmillo de Piedra 113 trae todo; falla con HEAD) |
+| D2 | **Guardián del botín** `tools/botin.py --revisar` (en `prueba.py`): % entre 0 y 100, grupos que no pasan de 100, referencias anidadas, y concordancia VMaNGOS ↔ CMaNGOS en una muestra | Concordancia: sin medir → reportada en la nota; error si un % sale de rango. **Hecho: 91 %** (27 122 de 29 807 objetos de 1 % o más, ±25 %) | `botin.py --revisar` en `prueba.py` (BOTIN) |
+| D3 | **Lo que se aprende en el juego**, para todas: anotar también enemigos menores dentro de mazmorras (sin leer secretos); mostrar siempre «visto por ti: 3 de 12» junto al % de la base. **Hecho:** se cuenta dentro y también en combate (son ~40 escrituras, nada se manda); una ventana con algo secreto no cuenta; el lugar, nunca dentro. `AD.SueltaConLoVisto` | Criaturas de Forever (id ≥ 200000) con botín conocido: medir base → crece sola | `prueba_170_botin_datos.lua` (paso D3) y `prueba_147_aprende.lua` (regla nueva) |
+| D4 | **Peso medido**: el paquete nunca carga en combate ni al entrar. **Cambio honesto:** no se suelta a los 300 s: pesa 642 KB en memoria (menos que lo que se ganaría soltándolo y volviéndolo a leer) | Texto < 700 KB; carga < 40 ms; memoria extra < 5 MB. **Medido en el banco: 643 KB, 4 ms, 642 KB**; en el juego, en la fase 0 con `/alfa rendimiento` | `prueba_170_botin_datos.lua` (pasos de combate y peso) |
 
 **Los cinco modelos**
 - **Mapa ≠ Territorio:** los % de las bases vienen de servidores hechos por la comunidad, no de Blizzard. Forever puede
@@ -268,7 +268,7 @@ Cada una **falla con el código de hoy** antes del arreglo (`tools/falla_antes.p
 
 | Batería | Qué cubre |
 |---|---|
-| `prueba_170_botin_datos`, `_botin_aprende`, `_botin_peso` | D1-D4: tablas completas, lo aprendido, que no cargue en combate, que se suelte |
+| `prueba_170_botin_datos` | D1-D4: tablas completas, lo aprendido (también en mazmorras), que no cargue al entrar ni en combate, su peso |
 | `prueba_170_valor`, `_oro_sesion`, `_precios_peso`, `_usados` | E1-E5: una cifra en todas las pantallas, un contador, peso y tiempo de los precios |
 | `prueba_170_puerta`, `_vender_momento`, `_publicar`, `_comprar`, `_hacer_oro`, `_vuelta_oro`, `_rastreador_pct` | E6-E12 |
 | `prueba_170_plano`, `_plano_forever`, `_ficha_jefe`, `_ficha_criatura`, `_cuadro_criatura`, `_rutas_botin` | M2-M9: cada plano a cada zoom, secretos, combate |

@@ -25,7 +25,7 @@
 --       los de las bases. Si las bases aciertan, no se guarda nada.
 --
 -- Reglas: todo valor del juego se pregunta antes con N.Secreto; nada en
--- combate ni dentro de instancias; topes (MAX); lo guardado es compacto
+-- combate ni dentro de instancias (salvo contar el botín: 1.7.0, Ap.AlBotin); topes (MAX); lo guardado es compacto
 -- (AlfaNucleoDB.aprende) y sin nombres de jugadores.
 --
 -- Lo que llega de la manada (Alfa_Manada/Aprende.lua) entra con
@@ -1095,21 +1095,29 @@ end
 -- El botín
 ---------------------------------------------------------------------------
 local abiertos, nAbiertos = {}, 0 -- GUID -> true: un cuerpo se cuenta una vez
+-- 1.7.0 (D3, docs/PLAN-1.7.0.md): el botín se cuenta también dentro de mazmorras y en combate (lo que
+-- sueltan los bichos de una mazmorra, «visto por ti»: las bases no traen todo y Forever cambia cosas).
+-- Lo demás de esta función (el lugar donde abriste, la piel) sigue solo fuera de las dos: dentro de una
+-- instancia las coordenadas son de la instancia. Una ventana con algo secreto (en una mazmorra el
+-- juego puede esconder los GUID y los enlaces) no cuenta nada: contar la mitad torcería los %.
 function Ap.AlBotin()
-	if not Ap.PuedeAprender() then return end
+	local todo = Ap.PuedeAprender()
 	local n = numero(llamar("GetNumLootItems")) or 0
 	if n <= 0 then return end
 	local d = Ap.Datos()
 	-- 1.5.3: el botín justo después de tu hechizo de Desuello es una piel: esa criatura se desuella.
-	local deDesuello = reloj() - desollado <= Ap.VENTANA_DESUELLO
+	local deDesuello = todo and reloj() - desollado <= Ap.VENTANA_DESUELLO
 	if deDesuello then desollado = -100 end
 	local fuentes = {} -- ref -> { item = true }
 	for slot = 1, math.min(n, 40) do
-		local link = leer(llamar("GetLootSlotLink", slot))
+		local crudo = llamar("GetLootSlotLink", slot)
+		if secreto(crudo) then return end
+		local link = crudo
 		local item = type(link) == "string" and tonumber(link:match("item:(%d+)")) or nil
 		local r = { llamar("GetLootSourceInfo", slot) }
 		for i = 1, #r, 2 do
 			local g = r[i]
+			if secreto(g) then return end
 			local ref = refDeGuid(g)
 			if ref then
 				fuentes[g] = fuentes[g] or { ref = ref }
@@ -1151,8 +1159,9 @@ function Ap.AlBotin()
 					end
 				end
 			end
-			-- Un objeto del mundo (o un PNJ de Forever) se aprende donde lo abriste.
-			if ref < 0 or ref >= Ap.PNJ_FOREVER or not Ap.EnLasBases(ref) then
+			-- Un objeto del mundo (o un PNJ de Forever) se aprende donde lo abriste (fuera de instancias
+			-- y de combate: 1.7.0).
+			if todo and (ref < 0 or ref >= Ap.PNJ_FOREVER or not Ap.EnLasBases(ref)) then
 				if not c then c, wx, wy = Ap.MiLugar() end
 				local tipo = ref > 0 and "pnj" or "objeto"
 				local nuevo = lugarDe(tipo, ref > 0 and ref or -ref, c, wx, wy, nil)

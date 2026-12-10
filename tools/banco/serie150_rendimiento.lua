@@ -128,7 +128,7 @@ PASO("1. lo que carga al entrar", function()
   print("   al entrar: " .. table.concat(justo, ", "))
   print("   unos segundos después: " .. table.concat(luego, ", "))
   REVISA(#mal == 0, "cargó lo que es a pedido: " .. table.concat(mal, ", "))
-  for _, n in ipairs({ "Alfa_Datos_Objetos", "Alfa_Guias_Horda_1", "Alfa_Guias_Alianza_1", "Alfa_Ingles", "Alfa_Mazmorras_Consejos" }) do
+  for _, n in ipairs({ "Alfa_Datos_Objetos", "Alfa_Datos_Botin", "Alfa_Guias_Horda_1", "Alfa_Guias_Alianza_1", "Alfa_Ingles", "Alfa_Mazmorras_Consejos" }) do
     REVISA(not LOADED[n], n .. " cargó al entrar")
   end
   REVISA(LOADED.Alfa_Guias, "el catálogo de guías (Alfa_Guias) no está al entrar")

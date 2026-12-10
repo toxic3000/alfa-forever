@@ -428,6 +428,10 @@ def main() -> int:
         print("DATOS", m)
     print(f"DATOS: {len(problemas_datos)} problemas en el paquete de datos ({sum(cuentas_datos.values())} registros)")
     malo = bool(problemas_datos) or malo
+    # 1.7.0 (D2): el botín de cada criatura (Alfa_Datos_Botin del build): formato, % entre 0 y 100, cuántas
+    # criaturas, .toc, licencias, el formato que lee DatosBotin.lua y, con las bases en disco, al día.
+    import botin
+    malo = botin.revisar(DIST / "Alfa_Datos_Botin") != 0 or malo
     # 1.4.9 (C69): tools/datos.py contra bases de juguete en memoria
     # (tools/prueba_datos.py) y (R75) las cuentas viejas del banco sin nombres.
     try:

@@ -55,6 +55,8 @@ Seguro.lua
 Guardado.lua
 Voz.lua
 DatosPropios.lua
+# 1.7.0 (D1): el botin de cada criatura (paquete a pedido Alfa_Datos_Botin)
+DatosBotin.lua
 Aprende.lua
 Mapas.lua
 Raros.lua

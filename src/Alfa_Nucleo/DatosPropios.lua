@@ -175,6 +175,7 @@ local cubre = {} -- 1.5.6 (R1): tipo -> cuántos de sus bloques cubren los índi
 local cargado, intentado = false, false
 local motivo = nil -- 1.4.7 (C3): por qué no está cargado (lo que dijo LoadAddOn)
 local esquema = nil -- 1.4.8 (C5): el formato del paquete (D.Agregar("esquema", "2"))
+local otrosEsquemas = {} -- 1.7.0 (D1): "esquema_<paquete>" -> su formato (AD.EsquemaDe)
 
 -- 1.4.8 (C5): el formato que sabe leer este Alfa. Un paquete de otro (un zip
 -- viejo mezclado con uno nuevo) no se usa: sus campos dirían otra cosa.
@@ -240,6 +241,12 @@ function AD.Agregar(tipo, texto)
 		revisarObjetos()
 		return
 	end
+	-- 1.7.0 (D1): el formato de los paquetes a pedido nuevos («esquema_botin» de Alfa_Datos_Botin);
+	-- quien lo lee lo pregunta con AD.EsquemaDe.
+	if tipo:sub(1, 8) == "esquema_" then
+		otrosEsquemas[tipo] = tonumber(texto:match("%d+"))
+		return
+	end
 	local b = crudo[tipo]
 	if not b then b = {} crudo[tipo] = b end
 	-- (que cada línea empiece con salto de línea: así "\n<id>\t" vale para todas)
@@ -267,6 +274,12 @@ function AD.Agregar(tipo, texto)
 	if DE_OBJETOS[tipo] then revisarObjetos() else revisarCarga() end
 end
 function AD.Esquema() return esquema end
+-- 1.7.0 (D1): el formato de un paquete a pedido nuevo ("esquema_botin") | nil; si ya llegó un tipo.
+function AD.EsquemaDe(tipo) return otrosEsquemas[tipo] end
+function AD.HayTipo(tipo) return crudo[tipo] ~= nil end
+-- 1.7.0 (D1): tipo -> la función que carga su paquete a pedido (la pone quien lo lee: «suelta» ->
+-- AD.CargarBotin, Alfa_Nucleo/DatosBotin.lua). AD.Ids y AD.Cuantos la usan en vez de AD.Cargar.
+AD.PAQUETE_DE = {}
 
 local function enCombate() return InCombatLockdown and InCombatLockdown() and true or false end
 
@@ -397,6 +410,7 @@ end
 -- Para el banco y para volver a intentar tras un /reload a medias.
 function AD.Olvidar()
 	crudo, cache, cargado, intentado, motivo, esquema = {}, nuevaCache(), false, false, nil, nil
+	otrosEsquemas = {}
 	lineas, nLineas, ids, anillos = {}, {}, {}, {}
 	cubre = {}
 	preparando = {}
@@ -594,6 +608,12 @@ function AD.Campos(tipo, id, ...)
 	return unpack(valores, 1, n)
 end
 function AD.Tiene(tipo, id) return posLinea(tipo, id) and true or false end
+-- 1.7.0 (D1): el texto de la línea de `id` (sin el id), para quien lee un paquete a pedido propio
+-- (Alfa_Nucleo/DatosBotin.lua) | nil. No carga nada: el paquete lo carga quien lo pide.
+function AD.Linea(tipo, id)
+	local s = linea(tipo, id)
+	return s
+end
 
 -- 1.5.6 (R2): leer un tipo entero en orden, línea por línea, sin buscar cada id (la búsqueda
 -- binaria cuesta unos 6 µs por id: armar el catálogo de 17 700 objetos con AD.Campos y AD.Tiene
@@ -741,13 +761,16 @@ function AD.PrepararIds(tipo, sigue)
 end
 
 function AD.Cuantos(tipo)
-	if not AD.Cargar() then return 0 end
+	local cargar = AD.PAQUETE_DE[tipo] or AD.Cargar -- (1.7.0: un tipo de un paquete a pedido, el suyo)
+	if not cargar() then return 0 end
 	return #idsDe(tipo)
 end
 -- 1.5.6: los ids de un tipo, en orden (la lista de AlfaDatos: solo para leer, no se cambia).
 function AD.Ids(tipo)
 	if DE_OBJETOS[tipo] then
 		if not AD.CargarObjetos() then return {} end
+	elseif AD.PAQUETE_DE[tipo] then
+		if not AD.PAQUETE_DE[tipo]() then return {} end
 	elseif not AD.Cargar() then
 		return {}
 	end

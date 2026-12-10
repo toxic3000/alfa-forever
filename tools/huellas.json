@@ -33,6 +33,8 @@
   "src/Alfa_Datos/Objetos.lua": "cbde76bfb1f4ce77232fa02f1c1cf50a985bcdfcc82d4f89e299fc7d4c07cd0b",
   "src/Alfa_Datos/ObjetosMundo.lua": "ad021b1a474e8fd1e58ebdf2fba03bd249a5fd9a4ba0f09949f327c0e9acf252",
   "src/Alfa_Datos/Pnj.lua": "f8565f37e5efb558363f3ae4b74174b7eb76dfd0236c3b5a946cb9c108997070",
+  "src/Alfa_Datos_Botin/Botin.lua": "ca1d3381d78b9feca29673fe78084b85e34ad52c4289de9eb523f64c58fb1158",
+  "src/Alfa_Datos_Botin/LICENSE-VMaNGOS.txt": "b8632c574ee53ddf15ed7dd65b4a36611da50a77dffda62f978a30c076005456",
   "src/Alfa_Datos_Objetos/Catalogo.lua": "a065a3c061a13e4ec6f6a6e517a5526aa8d886eae5f873a4264606bbea3b2e10",
   "src/Alfa_Datos_Objetos/Fuentes.lua": "e94a80f5479b0ec55052185e43c90924d9831de25e9f0f6b3d85439ee54e4d09",
   "src/Alfa_Datos_Objetos/Indices.lua": "0947d56914505cea45b850c4496cab12524efe3cf130ffac1e53220013e35876",

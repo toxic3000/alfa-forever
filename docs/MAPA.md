@@ -298,6 +298,10 @@ Pruebas que lo usan (27): `prueba_147_c.lua`, `prueba_148_e.lua`, `prueba_149_f.
 - `ObjetosMundo.lua` — armado por tools/datos.py desde VMaNGOS (GPL-2.0 o posterior) y CMaNGOS Classic-DB (); ver LEEME.md. No se edita a mano. Solo números: los nombres los da el…
 - `Pnj.lua` — armado por tools/datos.py desde VMaNGOS (GPL-2.0 o posterior) y CMaNGOS Classic-DB (); ver LEEME.md. No se edita a mano. Solo números: los nombres los da el…
 
+### `src/Alfa_Datos_Botin/` — 1 archivos. 4.618 líneas
+
+- `Botin.lua` — armado por tools/botin.py desde VMaNGOS (GPL-2.0 o posterior) y CMaNGOS Classic-DB (); ver LEEME.md. No se edita a mano. Solo números: los nombres los da el…
+
 ### `src/Alfa_Datos_Objetos/` — 3 archivos. 37.969 líneas
 
 - `Catalogo.lua` — armado por tools/datos.py desde VMaNGOS (GPL-2.0 o posterior) y CMaNGOS Classic-DB (); ver LEEME.md. No se edita a mano. Solo números: los nombres los da el…
@@ -579,12 +583,13 @@ Pruebas que lo usan (49): `prueba_155_seguir.lua`, `prueba_156_mapa.lua`, `prueb
 - `Ventana.lua` — la ventana del mapa continuo
 - `VueloCerca.lua` — «Aquí cerca hay un vuelo que no conoces» 1.4.0 (diario, 99)
 
-### `src/Alfa_Nucleo/` — 55 archivos. 37.142 líneas
+### `src/Alfa_Nucleo/` — 56 archivos. 37.428 líneas
 Pruebas que lo usan (1): `prueba_121.lua`
 
 - `Aprende.lua` — Alfa aprende Forever (1.4.7): quién da y recibe cada misión, dónde están los PNJ y qué sueltan
 - `Comandos.lua` — los comandos de /alfa a la mano (1.4.0, 110 y 111)
 - `Confirmar.lua` — lo que cada módulo pide confirmar en el juego (1.4.3, mejora 1)
+- `DatosBotin.lua` — el botín de cada criatura
 - `DatosPropios.lua` — los datos propios de Alfa en el juego (1.4.6)
 - `Diario.lua` — un solo oído del registro de misiones (1.4.9, mejora O8)
 - `Enlaces.lua` — leer los enlaces del juego, los de siempre y los de Forever (1.5.7)

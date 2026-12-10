@@ -88,7 +88,7 @@ end
 local MODULOS = { "Alfa", "Alfa_Nucleo", "Alfa_Bienvenida", "Alfa_Idioma", "Alfa_Inicio", "Alfa_Rutas", "Alfa_Lya",
 	"Alfa_Manada", "Alfa_Bolsas", "Alfa_Builds", "Alfa_Combate", "Alfa_Comercio", "Alfa_Comodidades", "Alfa_Curacion",
 	"Alfa_Enciclopedia", "Alfa_Mazmorras", "Alfa_Mundo", "Alfa_Pesca", "Alfa_Recoleccion", "Alfa_Vista" }
-local DATOS_PROPIOS = { "Alfa_Datos", "Alfa_Datos_Objetos", "Alfa_Viajes", "Alfa_Guias", "Alfa_Recoleccion_Nodos",
+local DATOS_PROPIOS = { "Alfa_Datos", "Alfa_Datos_Objetos", "Alfa_Datos_Botin", "Alfa_Viajes", "Alfa_Guias", "Alfa_Recoleccion_Nodos",
 	"Alfa_Mazmorras_Consejos" }
 local PARTES_VIEJAS = {
 	-- 1.3.6: y los paquetes de datos (guías, Codex, misiones, objetos, caminos):
