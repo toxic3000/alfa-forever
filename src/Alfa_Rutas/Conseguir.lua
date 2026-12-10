@@ -309,25 +309,19 @@ function Cs.Venta(id)
 	return type(venta) == "number" and venta > 0 and venta or nil
 end
 
--- 1.4.7 (C26): lo que de veras te queda al vender en la subasta. La subasta se
--- queda con su comisión (la de Comercio: comercio.comision, 5 % de fábrica) y
--- al publicar pide un depósito (parte de lo que paga el comerciante por él;
--- ESTIMADO: el juego no lo dice sin la ventana abierta, y no vuelve si no se
--- vende). Antes «Junta y vende» y «Haz y vende» contaban el precio entero.
-Cs.DEPOSITO = 0.15
-
-function Cs.Comision()
-	local c = tonumber(N.Ajuste and N.Ajuste("comercio.comision")) or 5
-	if c < 0 then c = 0 elseif c > 50 then c = 50 end
-	return c / 100
-end
-
--- -> cobre por uno, ya sin comisión ni depósito | nil (sin precio de la subasta)
-function Cs.NetoSubasta(id, bruto)
-	bruto = bruto or Cs.Precio(id)
-	if type(bruto) ~= "number" then return nil end
-	local deposito = floor((Cs.Venta(id) or 0) * Cs.DEPOSITO)
-	return max(0, floor(bruto * (1 - Cs.Comision())) - deposito)
+-- 1.4.7 (C26): lo que de veras te queda al vender en la subasta (antes «Junta
+-- y vende» y «Haz y vende» contaban el precio entero). 1.7.0 (E1): la cuenta
+-- es la única de Comercio (AlfaComercio.Valor: sin la comisión y solo con un
+-- precio de estas dos semanas). El depósito ya no se resta: el juego lo
+-- devuelve cuando se vende, y lo que no se vende lo dice la confianza.
+-- -> cobre por uno, ya sin comisión | nil (sin precio de la subasta que cuente)
+function Cs.NetoSubasta(id)
+	local C = rawget(_G, "AlfaComercio")
+	if type(C) ~= "table" or type(C.Valor) ~= "function" then return nil end
+	local v = llamar(C.Valor, id)
+	local sub = type(v) == "table" and v.subasta or nil
+	if not (sub and sub.cuenta) then return nil end
+	return tonumber(sub.neto)
 end
 
 -- 1.4.7 (C27): lo que cuesta comprar un material: lo más barato entre la
@@ -1546,17 +1540,22 @@ Cs.CAZA_PELEA = 25    -- segundos por enemigo: la pelea y un respiro
 Cs.CAZA_TOPE = 400    -- enemigos distintos que se miran como mucho
 Cs.CAZA_ARRIBA = 2    -- niveles por encima del tuyo que aún se proponen
 
+-- 1.7.0 (E1): la cuenta única de Comercio (subasta neta si gana por un 10 %;
+-- si no, el comerciante); sin Comercio o sin el objeto en el juego, lo que
+-- paga el comerciante según los datos. -> cobre c/u, esDeSubasta
 local function valorDe(item)
-	local neto = Cs.NetoSubasta(item)
+	local C = rawget(_G, "AlfaComercio")
+	local val = type(C) == "table" and type(C.Valor) == "function" and llamar(C.Valor, item) or nil
+	if type(val) == "table" and val.donde == "subasta" then return val.neto, true end
 	local v = Cs.Venta(item)
 	if not v then -- (el juego aún no trae el objeto: lo que paga el comerciante, de los datos)
 		local AD = M.Datos()
 		local oi = AD and AD.ObjetoInfo and AD.ObjetoInfo(item)
 		v = oi and tonumber(oi.venta) and oi.venta > 0 and oi.venta or nil
 	end
-	if neto and neto > 0 and (not v or neto > v) then return neto, true end
 	return v or 0, false
 end
+Cs.ValorDe = valorDe
 
 local function nivelJugador()
 	local n = UnitLevel and N.LeerNumero and N.LeerNumero(UnitLevel("player")) or nil
@@ -1708,11 +1707,9 @@ function Cs.Oro(cobre)
 		local lista = R and type(R.LoQueJuntas) == "function" and llamar(R.LoQueJuntas, tipo) or nil
 		local mejor, mp, subasta, mro, mph
 		for _, x in ipairs(type(lista) == "table" and lista or {}) do
-			-- 1.4.7 (C26): de la subasta, lo que queda tras la comisión y el depósito;
-			-- si al comerciante te dan más, al comerciante.
-			local p, s = Cs.NetoSubasta(x.item), true
-			local v = Cs.Venta(x.item)
-			if not p or p <= 0 or (v and v >= p) then p, s = v, false end
+			-- 1.4.7 (C26) / 1.7.0 (E1): lo que vale, con la cuenta única de Comercio.
+			local p, s = valorDe(x.item)
+			if not p or p <= 0 then p, s = nil, false end
 			-- 1.5.5 (PL8): por el oro por hora de ESE objeto (lo que vale × los que
 			-- juntas en una hora), no por el que más vale: un loto negro vale mucho y
 			-- sale poquísimo. Lo que no llega a Cs.NODOS_HORA_MIN de los suyos por hora, no.
@@ -1746,7 +1743,7 @@ function Cs.Oro(cobre)
 	local t = Cs.Indice()
 	local mejor, mg
 	for item, l in pairs(t.recetas) do
-		local pv = Cs.NetoSubasta(item) -- 1.4.7 (C26): sin la comisión ni el depósito
+		local pv = Cs.NetoSubasta(item) -- 1.4.7 (C26): sin la comisión (la cuenta única, 1.7.0)
 		if pv and pv > 0 then
 			for _, rc in ipairs(l) do
 				if rc.sabe then

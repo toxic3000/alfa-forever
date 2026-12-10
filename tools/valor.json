@@ -1,0 +1,19 @@
+{
+  "subasta": {
+    "Alfa_Comercio/Consejo.lua": "publica el precio crudo de la subasta (AlfaComercio.PrecioSubasta/Precio) para quien lo enseña o lo compra",
+    "Alfa_Comercio/Pagina.lua": "enseña el último precio visto de una receta que buscas y si los precios del reino son viejos (no es un valor)",
+    "Alfa_Comercio/Subasta.lua": "dice si el escaneo de la subasta es viejo (para pedir otro), no cuánto vale algo",
+    "Alfa_Comercio/Vender.lua": "el precio para publicar en la subasta (lo bruto, lo que pide la ventana de vender)",
+    "Alfa_Rutas/Oficios.lua": "lo que cuesta comprar un material en la subasta (precio bruto de compra, no lo que vale lo tuyo)"
+  },
+  "dinero": {
+    "Alfa_Bolsas/Datos.lua": "guarda cuánto oro tiene cada personaje (la cabecera) y la compra de espacio del banco; no cuenta lo ganado",
+    "Alfa_Bolsas/Oro.lua": "repinta «Tu oro» con el oro de ahora",
+    "Alfa_Bolsas/Ventana.lua": "repinta el pie de las bolsas con el oro de ahora",
+    "Alfa_Comodidades/Montar.lua": "mira si ya te alcanza para aprender a montar",
+    "Alfa_Inicio/Ficha.lua": "anota el oro de tu personaje en «Tus personajes»",
+    "Alfa_Rutas/Entrenador.lua": "repinta el botón del entrenador (si te alcanza)",
+    "Alfa_Rutas/Planes.lua": "repinta Planes con el oro de ahora",
+    "Alfa_Rutas/VistaConseguir.lua": "repinta la meta de oro con lo que tienes ahora"
+  }
+}

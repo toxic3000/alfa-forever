@@ -39,7 +39,6 @@
  "Sin armar listas: a cada personaje tuyo, lo que usan sus recetas (si tus recetas no lo usan).": "Sans listes : à chacun de tes personnages, ce qu'utilisent ses recettes (si les tiennes ne l'utilisent pas).",
  "Tu lista de %s va hasta %d y se rearma sola al terminar cada tramo.": "Ta liste de %s va jusqu'à %d et se refait seule à chaque palier.",
  "Uso: /alfa comercio tramo <oficio>": "Usage : /alfa comercio tramo <métier>",
- "¿Vender, subastar o transformar? (escanear, precio <objeto>, oficios, gangas, alt, grises, receta, tramo)": "Vendre, mettre aux enchères ou transformer ? (escanear, precio <objet>, oficios, gangas, alt, grises, receta, tramo)",
  "Va subiendo: %d %% sobre lo de estos días": "En hausse : %d %% au-dessus de ces jours-ci",
  "Va bajando: %d %% bajo lo de estos días": "En baisse : %d %% en dessous de ces jours-ci",
  "Estable estos días": "Stable ces jours-ci",
@@ -55,5 +54,6 @@
  "Buscas: ": "Tu cherches : ",
  "Ya no busco %s.": "Je ne cherche plus %s.",
  "Listo: te aviso cuando %s salga en la subasta o con un comerciante.": "C'est noté : je te préviens quand %s apparaît aux enchères ou chez un marchand.",
- "(Hasta tu tope de %s por visita.)": "(Jusqu'à ta limite de %s par visite.)"
+ "(Hasta tu tope de %s por visita.)": "(Jusqu'à ta limite de %s par visite.)",
+ "¿Vender, subastar o transformar? (escanear, precio <objeto>, oficios, gangas, alt, grises, receta, tramo, cifras)": "Vendre, mettre aux enchères ou transformer ? (escanear, precio <objet>, oficios, gangas, alt, grises, receta, tramo)"
 }

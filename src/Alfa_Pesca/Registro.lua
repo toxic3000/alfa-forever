@@ -272,26 +272,30 @@ local function anotarRegistro(r)
 end
 
 ---------------------------------------------------------------------------
--- Valor de una captura: lo que paga el comerciante y, si Comercio sabe, la subasta
+-- Valor de una captura: lo que paga el comerciante y, si Comercio dice que
+-- conviene más, lo que te queda en la subasta. 1.7.0 (E1): la cuenta es la de
+-- Comercio (AlfaComercio.Valor: comisión quitada, precio de estas semanas);
+-- antes aquí la subasta contaba entera y aunque fuera de hace un mes.
+-- -> venta (cobre c/u), subasta (cobre c/u neto, solo si gana) | nil
 ---------------------------------------------------------------------------
 function M.ValorDe(id)
 	id = tonumber(id)
 	if not id then return 0, nil end
-	local venta = 0
-	if C_Item and C_Item.GetItemInfo then
-		local ok, _, _, _, _, _, _, _, _, _, _, precio = pcall(C_Item.GetItemInfo, id)
-		if ok and type(precio) == "number" then venta = precio end
-	elseif GetItemInfo then
-		local ok, _, _, _, _, _, _, _, _, _, _, precio = pcall(GetItemInfo, id)
-		if ok and type(precio) == "number" then venta = precio end
-	end
-	local subasta
 	local C = rawget(_G, "AlfaComercio")
-	if type(C) == "table" and type(C.PrecioSubasta) == "function" then
-		local ok, bruto = pcall(C.PrecioSubasta, id)
-		if ok and type(bruto) == "number" and bruto > 0 then subasta = bruto end
+	if type(C) == "table" and type(C.Valor) == "function" then
+		local ok, v = pcall(C.Valor, id)
+		if ok and type(v) == "table" then
+			return tonumber(v.venta) or 0, v.donde == "subasta" and v.neto or nil
+		end
 	end
-	return venta, subasta
+	local venta = 0
+	local f = (C_Item and C_Item.GetItemInfo) or rawget(_G, "GetItemInfo")
+	if type(f) == "function" then
+		local ok, _, _, _, _, _, _, _, _, _, _, precio = pcall(f, id)
+		precio = ok and N.Leer(precio) or nil
+		if type(precio) == "number" then venta = precio end
+	end
+	return venta, nil
 end
 
 ---------------------------------------------------------------------------

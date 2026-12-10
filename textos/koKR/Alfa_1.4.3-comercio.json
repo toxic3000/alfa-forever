@@ -39,7 +39,6 @@
  "Sin armar listas: a cada personaje tuyo, lo que usan sus recetas (si tus recetas no lo usan).": "목록 없이: 각 캐릭터에게 그 제조법에 쓰는 재료를 (내 제조법에 안 쓰면).",
  "Tu lista de %s va hasta %d y se rearma sola al terminar cada tramo.": "%s 목록은 %d까지이고 구간을 마칠 때마다 다시 만들어져요.",
  "Uso: /alfa comercio tramo <oficio>": "사용법: /alfa comercio tramo <전문 기술>",
- "¿Vender, subastar o transformar? (escanear, precio <objeto>, oficios, gangas, alt, grises, receta, tramo)": "팔까, 경매할까, 가공할까? (escanear, precio <아이템>, oficios, gangas, alt, grises, receta, tramo)",
  "Va subiendo: %d %% sobre lo de estos días": "오르는 중: 최근보다 %d%% 높아요",
  "Va bajando: %d %% bajo lo de estos días": "내리는 중: 최근보다 %d%% 낮아요",
  "Estable estos días": "최근엔 안정적이에요",
@@ -55,5 +54,6 @@
  "Buscas: ": "찾는 중: ",
  "Ya no busco %s.": "이제 %s 안 찾아요.",
  "Listo: te aviso cuando %s salga en la subasta o con un comerciante.": "좋아요. %s 경매장이나 상인에 나오면 알려 줄게요.",
- "(Hasta tu tope de %s por visita.)": "(방문당 한도 %s까지.)"
+ "(Hasta tu tope de %s por visita.)": "(방문당 한도 %s까지.)",
+ "¿Vender, subastar o transformar? (escanear, precio <objeto>, oficios, gangas, alt, grises, receta, tramo, cifras)": "팔까, 경매할까, 가공할까? (escanear, precio <아이템>, oficios, gangas, alt, grises, receta, tramo)"
 }

@@ -163,7 +163,12 @@ function N.Modulo(spec)
 	if spec.ajustes then N.Fabrica(spec.id, spec.ajustes) end
 	local ok, err = N.Pagina({
 		page = spec.nombre, key = spec.id, icon = spec.icono, order = spec.orden,
-		subtitle = spec.subtitulo, custom = spec.construir, controls = spec.controles or {},
+		-- 1.7.0 (E5): la vista sabe de qué página es (N.Uso cuenta sus botones).
+		subtitle = spec.subtitulo, controls = spec.controles or {},
+		custom = spec.construir and function(view, ...)
+			if N.Uso then N.Uso.Vigilar(view, spec.id) end
+			return spec.construir(view, ...)
+		end,
 		seccion = spec.seccion, -- hoy, aventura, personaje, mundo, oficios, manada o ajustes (docs/INTERFAZ.md)
 		-- 1.3.2: { texto = fn(etiquetas) -> el aviso de «Restablecer página», fn = lo que además vuelve }
 		restablecer = spec.restablecer,

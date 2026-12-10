@@ -62,8 +62,10 @@ function Rv.Buscar()
 		local nombre, precio, porCompra, hay, otra = venta(i)
 		if id and precio and precio > 0 and not otra then
 			local unidad = precio / max(1, porCompra or 1)
-			local bruto, fecha = M.PrecioSubasta(id)
-			local vale = bruto and not M.Viejo(fecha) and M.NetoSubasta(bruto) or nil
+			-- 1.7.0 (E1): la cuenta única; para revender, solo un precio de estos días.
+			local v = M.Valor(id)
+			local sub = v and v.subasta
+			local vale = sub and sub.cuenta and not sub.viejo and sub.neto or nil
 			if vale and vale > unidad then
 				local gana = vale - unidad
 				-- Lo que se puede comprar: lo que tiene o, sin límite, una pila.

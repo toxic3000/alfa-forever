@@ -14,8 +14,8 @@
 --
 --   AlfaComercio.OroPorHora() -> { porHora, caza, recoleccion, pesca (cobre por hora),
 --                                  total, segundos } | nil (sin un minuto de juego)
--- Cliente: CHAT_MSG_LOOT (LOOT_ITEM_SELF, LOOT_ITEM_SELF_MULTIPLE), LOOT_OPENED,
--- LOOT_CLOSED, PLAYER_MONEY, GetMoney, QUEST_TURNED_IN (questID, xp, dinero).
+-- Cliente: CHAT_MSG_LOOT (LOOT_ITEM_SELF, LOOT_ITEM_SELF_MULTIPLE), QUEST_TURNED_IN
+-- (questID, xp, dinero); el dinero de los cuerpos, del mensaje ALFA_ORO (N.Oro).
 
 local _, M = ...
 local N = AlfaNucleo
@@ -68,12 +68,9 @@ local function sumar(tipo, cobre)
 end
 Oh.Sumar = sumar
 
--- Lo que vale un objeto recogido (por unidad).
+-- Lo que vale un objeto recogido (por unidad): la cuenta única (Valor.lua).
 function Oh.Valor(id)
-	local sub, fecha = M.PrecioSubasta(id)
-	if sub and not M.Viejo(fecha) then return M.NetoSubasta(sub) or 0 end
-	local info = M.InfoObjeto and M.InfoObjeto(id)
-	return info and info.venta or 0
+	return M.ValorNeto(id)
 end
 
 local function pescando()
@@ -120,16 +117,11 @@ function Oh.AlBotin(texto)
 end
 
 -- El dinero de los cuerpos: lo que sube tu oro con la ventana de botín abierta.
-local botinAbierto, botinCerrado, dinero = false, -10, nil
-local function leerDinero() return N.LeerNumero and N.LeerNumero(GetMoney and GetMoney()) or tonumber(GetMoney and GetMoney()) end
-
-function Oh.AlDinero()
-	local d = leerDinero()
-	if not d then return end
-	local antes = dinero
-	dinero = d
-	if antes and d > antes and (botinAbierto or ahora() - botinCerrado < 1) then
-		sumar(pescando() and "pesca" or "caza", d - antes)
+-- 1.7.0 (E2): quién lo dice es el único contador del oro (N.Oro, mensaje
+-- ALFA_ORO con origen "botin"); antes aquí había otra cuenta con su GetMoney.
+function Oh.AlDinero(d, origen)
+	if origen == "botin" and type(d) == "number" and d > 0 then
+		sumar(pescando() and "pesca" or "caza", d)
 	end
 end
 
@@ -146,7 +138,6 @@ end
 
 N.Evento("PLAYER_ENTERING_WORLD", function(_, inicial)
 	if inicial == true then Oh.Reiniciar() else sesion() end
-	dinero = leerDinero()
 end)
 N.Evento("PLAYER_LOGOUT", function()
 	if s then
@@ -155,16 +146,11 @@ N.Evento("PLAYER_LOGOUT", function()
 	end
 end)
 N.Evento("CHAT_MSG_LOOT", function(_, texto) pcall(Oh.AlBotin, texto) end)
-N.Evento("LOOT_OPENED", function() botinAbierto = true dinero = leerDinero() end)
-N.Evento("LOOT_CLOSED", function() botinAbierto, botinCerrado = false, ahora() end)
-N.Evento("PLAYER_MONEY", function() pcall(Oh.AlDinero) end)
+N.Escuchar("ALFA_ORO", function(d, origen) pcall(Oh.AlDinero, d, origen) end)
+-- El de las misiones, de lo que dice la entrega (su dinero no llega como botín).
 N.Evento("QUEST_TURNED_IN", function(_, _, _, plata)
 	plata = N.LeerNumero(plata)
-	if plata and plata > 0 then
-		sumar("caza", plata)
-		-- (ese dinero también sube tu oro: que no cuente otra vez como botín)
-		dinero = (leerDinero() or 0)
-	end
+	if plata and plata > 0 then sumar("caza", plata) end
 end)
 
 AlfaComercio = type(rawget(_G, "AlfaComercio")) == "table" and rawget(_G, "AlfaComercio") or {}

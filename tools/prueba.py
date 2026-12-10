@@ -432,6 +432,11 @@ def main() -> int:
     # criaturas, .toc, licencias, el formato que lee DatosBotin.lua y, con las bases en disco, al día.
     import botin
     malo = botin.revisar(DIST / "Alfa_Datos_Botin") != 0 or malo
+    # 1.7.0 (E1): lo que vale un objeto se cuenta en un solo lugar (Alfa_Comercio/Valor.lua); quien lea el
+    # precio de la subasta por su cuenta necesita su razón en tools/valor.json.
+    import valor
+    problemas_valor, _, _ = valor.revisar()
+    malo = bool(problemas_valor) or malo
     # 1.4.9 (C69): tools/datos.py contra bases de juguete en memoria
     # (tools/prueba_datos.py) y (R75) las cuentas viejas del banco sin nombres.
     try:

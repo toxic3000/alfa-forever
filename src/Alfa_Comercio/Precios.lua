@@ -46,12 +46,21 @@ local function calcularDesfase(t)
 	if not (okL and okU and type(tl) == "number" and type(tu) == "number") then return 0 end
 	return tl - tu
 end
+-- 1.7.0 (E4): el desfase de cada hora se recuerda (hasta 256 horas): la poda
+-- y el tope leen precios de días distintos uno tras otro y antes se calculaba
+-- otra vez en cada uno (7 000 precios: 41 ms en el banco).
+local desfases, nDesfases = {}, 0
 function M.DiaDe(t)
 	t = tonumber(t) or 0
 	if t < desfaseDesde or t >= desfaseHasta then
-		desfase = calcularDesfase(t)
-		desfaseDesde = t - t % 3600
-		desfaseHasta = desfaseDesde + 3600
+		local desde = t - t % 3600
+		local d = desfases[desde]
+		if not d then
+			if nDesfases >= 256 then desfases, nDesfases = {}, 0 end
+			d = calcularDesfase(t)
+			desfases[desde], nDesfases = d, nDesfases + 1
+		end
+		desfase, desfaseDesde, desfaseHasta = d, desde, desde + 3600
 	end
 	return floor((t + desfase) / DIA)
 end
@@ -354,7 +363,12 @@ M.Mediana = mediana
 function M.Tendencia(id)
 	local r = M.Reino()
 	local s = r.h[id]
-	if type(s) ~= "string" then return nil end
+	if type(s) ~= "string" then
+		-- 1.7.0 (E4): sin historia, contra su precio de costumbre (3 días vistos o más).
+		local precio, _, _, _, _, normal = M.LeerPrecio(r.p[id])
+		if not (precio and normal and normal > 0 and M.DiasVistos(id, r) >= 3) then return nil end
+		return (precio - normal) / normal
+	end
 	local n = leerEn(s)
 	if n < 2 then return nil end
 	local base = mediana(precios, 1, n - 1)
@@ -368,7 +382,8 @@ end
 M.TENDENCIA_MIN = 0.05
 function M.TextoTendencia(id)
 	local r = M.Reino()
-	if #M.LeerHistoria(r.h[id]) < 3 then return nil end
+	-- (1.7.0, E4: sin historia, con 3 días vistos y su precio de costumbre)
+	if #M.LeerHistoria(r.h[id]) < 3 and not (r.h[id] == nil and M.DiasVistos(id, r) >= 3) then return nil end
 	local t = M.Tendencia(id)
 	if not t then return nil end
 	local p = math.floor(math.abs(t) * 100 + 0.5)
@@ -378,21 +393,164 @@ function M.TextoTendencia(id)
 end
 
 -- 1.4.9 (O47): un precio guardado, en cadena (o en tabla, de antes).
--- -> precio, fecha, cantidad, fuente | nil
+-- 1.7.0 (E4): con un quinto campo, los días en que se vio de los últimos 14
+-- (una máscara: el bit 0 es el día de la fecha, el bit k, k días antes). Así
+-- se sabe qué tan seguido sale cualquier objeto sin guardar su historia.
+-- Y un sexto: su precio de costumbre (un promedio que se mueve con el precio
+-- de cada día anterior), para las gangas y la tendencia de lo que no lleva historia.
+-- -> precio, fecha, cantidad, fuente, dias (máscara | nil si es de antes), normal | nil
 function M.LeerPrecio(e)
 	if type(e) == "string" then
-		local a, b, c, d = e:match("^(%d+),(%d+),(%d*),(%d*)$")
+		local a, b, c, d, m, n = e:match("^(%d+),(%d+),(%d*),(%d*),?(%d*),?(%d*)$")
 		if not a then return nil end
-		return tonumber(a), tonumber(b), tonumber(c) or 0, tonumber(d) or 2
+		return tonumber(a), tonumber(b), tonumber(c) or 0, tonumber(d) or 2, tonumber(m), tonumber(n)
 	elseif type(e) == "table" then
 		local a, b = tonumber(e[1]), tonumber(e[2])
 		if not a then return nil end
-		return a, b, tonumber(e[3]) or 0, tonumber(e[4]) or 2
+		return a, b, tonumber(e[3]) or 0, tonumber(e[4]) or 2, tonumber(e[5]), tonumber(e[6])
 	end
 	return nil
 end
-function M.EscribirPrecio(precio, fecha, cantidad, fuente)
-	return floor(precio) .. "," .. floor(tonumber(fecha) or 0) .. "," .. floor(tonumber(cantidad) or 0) .. "," .. floor(tonumber(fuente) or 2)
+function M.EscribirPrecio(precio, fecha, cantidad, fuente, dias, normal)
+	local s = floor(precio) .. "," .. floor(tonumber(fecha) or 0) .. "," .. floor(tonumber(cantidad) or 0) .. "," .. floor(tonumber(fuente) or 2)
+	dias, normal = tonumber(dias), tonumber(normal)
+	if normal and normal > 0 then
+		s = s .. "," .. floor(dias or 1) .. "," .. floor(normal + 0.5)
+	elseif dias and dias > 1 then
+		s = s .. "," .. floor(dias) -- (1 = solo el día de la fecha: no hace falta)
+	end
+	return s
+end
+
+---------------------------------------------------------------------------
+-- 1.7.0 (E4): la historia, solo de lo que te importa
+--
+-- Antes cada objeto con precio llevaba 14 días de historia: tras un escaneo
+-- completo eran 7 000 objetos y lo guardado pasaba de 1 MB. Ahora llevan
+-- historia (la tendencia, el mínimo y el máximo de estos días) solo:
+--   * lo que tienes (bolsas, banco o puesto, de tus personajes de esta facción),
+--   * lo que fabricas (reactivos y productos de tus recetas),
+--   * lo que buscas (la lista de compras, las recetas que buscas) y tus subastas.
+-- Lo demás guarda su último precio, en qué días se vio (la máscara) y, si
+-- se ve seguido, su precio de costumbre (normal): con eso salen las gangas y
+-- la tendencia sin guardar 14 días de cada cosa. Lo guardado queda acotado
+-- por lo que tienes, no por cuántas veces escaneas.
+---------------------------------------------------------------------------
+M.VENTANA_DIAS = 14
+M.RELEVANTES_SEG = 60
+M.NORMAL_PESO = 0.3 -- cuánto pesa cada día nuevo en el precio de costumbre
+local TOPE_MASCARA = 2 ^ M.VENTANA_DIAS
+
+-- La máscara de días movida `dias` días hacia hoy (lo que pasó de 14 se va).
+function M.CorrerDias(mascara, dias)
+	mascara = tonumber(mascara) or 1
+	dias = floor(tonumber(dias) or 0)
+	if dias <= 0 then return mascara end
+	if dias >= M.VENTANA_DIAS then return 0 end
+	return (mascara * 2 ^ dias) % TOPE_MASCARA
+end
+
+-- Cuántos días tiene la máscara.
+function M.ContarDias(mascara)
+	mascara = floor(tonumber(mascara) or 0)
+	local n = 0
+	while mascara > 0 do
+		n = n + mascara % 2
+		mascara = floor(mascara / 2)
+	end
+	return n
+end
+
+-- Lo guardado antes de la 1.7.0 no trae la máscara: sale de su historia
+-- (un punto por día), contada desde el día de su precio. -> máscara | nil
+function M.MascaraDeHistoria(s, diaFecha)
+	if type(s) ~= "string" or not diaFecha then return nil end
+	local n = leerEn(s) -- (llena dias y precios)
+	local m = 0
+	for i = 1, n do
+		local k = diaFecha - dias[i]
+		if k >= 0 and k < M.VENTANA_DIAS then
+			local bit = 2 ^ k
+			if floor(m / bit) % 2 == 0 then m = m + bit end
+		end
+	end
+	return m > 0 and m or nil
+end
+
+-- Días en que se vio el objeto, de los últimos 14 contados desde hoy.
+function M.DiasVistos(id, r)
+	r = r or M.Reino()
+	local _, fecha, _, _, mascara = M.LeerPrecio(r.p[id])
+	if not fecha then return 0 end
+	return M.ContarDias(M.CorrerDias(mascara or 1, M.DiaDe(M.Ahora()) - M.DiaDe(fecha)))
+end
+
+-- Lo que te importa (se arma una vez por minuto como mucho): { [id] = true }
+local relevantes, relevantesEn = nil, -1e9
+function M.OlvidarRelevantes() relevantes = nil end
+function M.Relevantes()
+	local t = GetTime and GetTime() or 0
+	if relevantes and t - relevantesEn < M.RELEVANTES_SEG then return relevantes end
+	local s = {}
+	local B = rawget(_G, "AlfaBolsas")
+	if type(B) == "table" and type(B.IdsCuenta) == "function" then
+		local ok, ids = pcall(B.IdsCuenta)
+		if ok and type(ids) == "table" then
+			for id in pairs(ids) do s[id] = true end
+		end
+	end
+	if M.Personajes then
+		local ok, lista = pcall(M.Personajes)
+		for _, p in ipairs(ok and type(lista) == "table" and lista or {}) do
+			local recetas = type(p.ficha) == "table" and type(p.ficha.r) == "table" and p.ficha.r or {}
+			for _, rec in pairs(recetas) do
+				if type(rec) == "table" then
+					if type(rec.o) == "number" then s[rec.o] = true end
+					if type(rec.r) == "table" then
+						for i = 1, #rec.r, 2 do
+							if type(rec.r[i]) == "number" then s[rec.r[i]] = true end
+						end
+					end
+				end
+			end
+		end
+	end
+	if M.Buscados then
+		local ok, b = pcall(M.Buscados)
+		for id in pairs(ok and type(b) == "table" and b or {}) do s[id] = true end
+	end
+	if M.RecetasBuscadas and M.RecetasBuscadas.Lista then
+		local ok, l = pcall(M.RecetasBuscadas.Lista)
+		for _, e in ipairs(ok and type(l) == "table" and l or {}) do s[e.id] = true end
+	end
+	local r = M.Reino()
+	for id in pairs(type(r.mio) == "table" and r.mio or {}) do s[id] = true end
+	relevantes, relevantesEn = s, t
+	return s
+end
+
+-- ¿Lleva historia? Solo lo que te importa.
+function M.ConHistoria(id)
+	return M.Relevantes()[id] == true
+end
+
+-- El precio de costumbre: de la historia (el promedio de los días antes del
+-- de su precio) o el que guarda el precio. -> cobre | nil (sin 2 días vistos)
+function M.Normal(id, r)
+	r = r or M.Reino()
+	local s = type(r.h) == "table" and r.h[id] or nil
+	local precio, fecha, _, _, _, normal = M.LeerPrecio(r.p[id])
+	if type(s) == "string" then
+		local n = leerEn(s)
+		local hasta = fecha and M.DiaDe(fecha) or math.huge
+		local suma, k = 0, 0
+		for i = 1, n do
+			if dias[i] < hasta and precios[i] > 0 then suma, k = suma + precios[i], k + 1 end
+		end
+		if k >= 2 then return suma / k end
+	end
+	if precio and normal and M.DiasVistos(id, r) >= 2 then return normal end
+	return nil
 end
 
 -- Guarda un precio visto (por unidad, en cobre).
@@ -401,8 +559,26 @@ function M.Anotar(id, precio, cantidad, fuente, fecha, r)
 	r = r or M.Reino()
 	fecha = fecha or M.Ahora()
 	precio = floor(precio)
-	r.p[id] = M.EscribirPrecio(precio, fecha, type(cantidad) == "number" and cantidad or 0, fuente or 2)
-	M.Historia(r, id, precio, fecha)
+	-- 1.7.0 (E4): los días en que se vio, su precio de costumbre (al pasar a
+	-- otro día, el último precio del día de antes entra en el promedio) y la
+	-- historia solo si te importa.
+	local precioAntes, fechaAntes, _, _, mascara, normal = M.LeerPrecio(r.p[id])
+	if fechaAntes then
+		local salto = M.DiaDe(fecha) - M.DiaDe(fechaAntes)
+		mascara = M.CorrerDias(mascara or 1, salto)
+		if mascara % 2 == 0 then mascara = mascara + 1 end
+		if salto > 0 and precioAntes then
+			normal = normal and (normal + (precioAntes - normal) * M.NORMAL_PESO) or precioAntes
+		end
+	else
+		mascara, normal = 1, nil
+	end
+	r.p[id] = M.EscribirPrecio(precio, fecha, type(cantidad) == "number" and cantidad or 0, fuente or 2, mascara, normal)
+	if M.ConHistoria(id) then
+		M.Historia(r, id, precio, fecha)
+	elseif r.h[id] ~= nil then
+		r.h[id] = nil
+	end
 end
 
 -- 1.4.9 (C58): las 10 subastas más baratas que viste (por unidad) y cuánto hay de cada una.
@@ -520,6 +696,69 @@ local function podarResto(d, ahora, limite)
 	return quitados
 end
 
+-- 1.7.0 (E4): el tope de objetos por reino, sin ordenar los objetos. Cada
+-- precio tiene un grado (te importa, días vistos de 14, día de su precio): se
+-- cuentan los de cada grado y se van primero los de grado más bajo; del grado
+-- donde cae el tope, los que falten (dan igual: se ven igual de seguido y son
+-- del mismo día). Antes: una tabla por objeto y un orden con función sobre
+-- todos (el pedazo más largo de Comercio, 12,8 ms en el juego).
+-- ceder(): se llama cada tanto (dentro de M.Tarea). -> cuántos se fueron
+local function clavesDe(t)
+	local lista = {}
+	if type(t) == "table" then
+		for k in pairs(t) do lista[#lista + 1] = k end
+	end
+	return lista
+end
+function M.Recortar(r, ceder, tope)
+	tope = tope or TOPE_OBJETOS
+	ceder = ceder or function() end
+	if type(r) ~= "table" or type(r.p) ~= "table" then return 0 end
+	local ids = clavesDe(r.p)
+	if #ids <= tope then return 0 end
+	local hoy = M.DiaDe(M.Ahora())
+	local rel = M.Relevantes()
+	local grados, cuantos = {}, {}
+	for i, id in ipairs(ids) do
+		local _, fecha, _, _, m = M.LeerPrecio(r.p[id])
+		local g = -1 -- (sin precio que se lea: se va primero)
+		if fecha then
+			local dia = M.DiaDe(fecha)
+			local vistos = M.ContarDias(M.CorrerDias(m or 1, hoy - dia))
+			g = (rel[id] and 2 ^ 20 or 0) + vistos * 2 ^ 15 + math.max(0, math.min(dia, 32767))
+		end
+		grados[i] = g
+		cuantos[g] = (cuantos[g] or 0) + 1
+		if i % 25 == 0 then ceder() end
+	end
+	local orden = {}
+	for g in pairs(cuantos) do orden[#orden + 1] = g end
+	table.sort(orden) -- (unos cuantos grados, no miles de objetos)
+	local sobran, todo, corte, delCorte = #ids - tope, {}, nil, 0
+	for _, g in ipairs(orden) do
+		if sobran <= 0 then break end
+		if cuantos[g] <= sobran then
+			todo[g], sobran = true, sobran - cuantos[g]
+		else
+			corte, delCorte, sobran = g, sobran, 0
+		end
+	end
+	local fuera = 0
+	for i, id in ipairs(ids) do
+		local g = grados[i]
+		local va = todo[g]
+		if not va and g == corte and delCorte > 0 then va, delCorte = true, delCorte - 1 end
+		if va and r.p[id] ~= nil then
+			r.p[id] = nil
+			if type(r.h) == "table" then r.h[id] = nil end
+			if type(r.b) == "table" then r.b[id] = nil end
+			fuera = fuera + 1
+		end
+		if i % 50 == 0 then ceder() end
+	end
+	return fuera
+end
+
 -- enTarea: dentro de M.Tarea (cede el cuadro cada tanto).
 function M.Podar(ahora, enTarea)
 	local d = M.Datos()
@@ -528,9 +767,10 @@ function M.Podar(ahora, enTarea)
 	local desdeDia = M.DiaDe(ahora - HISTORIA_DIAS * DIA)
 	local quitados = 0
 	local vuelta = 0
+	-- 1.7.0 (E4): mira el reloj cada 25 (antes cada 200: un pedazo pasaba del cuadro).
 	local function ceder()
 		vuelta = vuelta + 1
-		if enTarea and vuelta % 200 == 0 then M.Ceder() end
+		if enTarea and vuelta % 25 == 0 then M.Ceder() end
 	end
 	-- 1.4.4: las claves se toman antes de recorrer. La poda cede el cuadro
 	-- (M.Ceder) y mientras tanto la subasta anota precios nuevos (M.Anotar):
@@ -550,10 +790,9 @@ function M.Podar(ahora, enTarea)
 			d.reinos[clave] = nil
 		else
 			local quedan = 0
-			local vivos = {}
 			for _, id in ipairs(claves(r.p)) do
 				local e = type(r.p) == "table" and r.p[id] or nil
-				local precio, fecha, cantidad, fuente = M.LeerPrecio(e)
+				local precio, fecha, cantidad, fuente, dias, normal = M.LeerPrecio(e)
 				if e == nil then
 					-- ya no está (se borró mientras cedía)
 				elseif not fecha or fecha < limite then
@@ -562,10 +801,15 @@ function M.Podar(ahora, enTarea)
 					if type(r.b) == "table" then r.b[id] = nil end
 					quitados = quitados + 1
 				else
-					-- 1.4.9 (O47): lo de antes (en tabla) pasa a cadena.
-					if type(e) == "table" then r.p[id] = M.EscribirPrecio(precio, fecha, cantidad, fuente) end
+					-- 1.4.9 (O47): lo de antes (en tabla) pasa a cadena. 1.7.0 (E4): y lo
+					-- de antes sin días vistos los saca de su historia (una vez).
+					local sinDias = dias == nil and type(r.h) == "table" and r.h[id] ~= nil
+					if sinDias then
+						dias = M.MascaraDeHistoria(r.h[id], M.DiaDe(fecha))
+						normal = normal or M.Normal(id, r)
+					end
+					if type(e) == "table" or (sinDias and dias) then r.p[id] = M.EscribirPrecio(precio, fecha, cantidad, fuente, dias, normal) end
 					quedan = quedan + 1
-					vivos[#vivos + 1] = { id, fecha }
 				end
 				ceder()
 			end
@@ -578,20 +822,15 @@ function M.Podar(ahora, enTarea)
 			if type(r.h) == "table" then
 				for _, id in ipairs(claves(r.h)) do
 					local s = r.h[id]
-					local nueva = type(r.p) == "table" and r.p[id] ~= nil and historiaReciente(s, desdeDia) or nil
+					-- 1.7.0 (E4): solo de lo que te importa o se ve seguido.
+					local sigue = type(r.p) == "table" and r.p[id] ~= nil and M.ConHistoria(id)
+					local nueva = sigue and historiaReciente(s, desdeDia) or nil
 					if nueva ~= s then r.h[id] = nueva end
 					ceder()
 				end
 			end
 			if quedan > TOPE_OBJETOS then
-				table.sort(vivos, function(a, b) return a[2] > b[2] end)
-				for i = TOPE_OBJETOS + 1, #vivos do
-					local id = vivos[i][1]
-					r.p[id] = nil
-					if type(r.h) == "table" then r.h[id] = nil end
-					if type(r.b) == "table" then r.b[id] = nil end
-					quitados = quitados + 1
-				end
+				quitados = quitados + M.Recortar(r, enTarea and M.Ceder or nil)
 				quedan = TOPE_OBJETOS
 			end
 			if quedan == 0 and not (type(r.pedido) == "number" and r.pedido >= limite) then d.reinos[clave] = nil end

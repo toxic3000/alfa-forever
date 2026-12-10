@@ -1,0 +1,20 @@
+{
+ "Su precio de la subasta es de hace más de dos semanas: escanea la subasta.": "Его цена на аукционе старше двух недель: просканируй аукцион.",
+ "Las cifras de la subasta de Forever": "Цифры аукциона Forever",
+ "Las cifras de la subasta de Forever, medidas al jugar:": "Цифры аукциона Forever, измеренные во время игры:",
+ "Comisión: aún no; vende algo en la subasta y abre el buzón.": "Комиссия: пока нет; продай что-нибудь на аукционе и открой почту.",
+ "Comisión: %s en %d ventas (Alfa usa %s): %s": "Комиссия: %s за %d продаж (Alfa берёт %s): %s",
+ "coincide": "совпадает",
+ "no coincide": "не совпадает",
+ "Depósito: aún no; vende algo en la subasta y abre el buzón.": "Залог: пока нет; продай что-нибудь на аукционе и открой почту.",
+ "Depósito: devuelto al vender en %d de %d cartas: coincide": "Залог: возвращён при продаже в %d из %d писем: совпадает",
+ "Depósito: devuelto al vender solo en %d de %d cartas: no coincide": "Залог: возвращён при продаже лишь в %d из %d писем: не совпадает",
+ "Espera entre escaneos: aún no; escanea la subasta.": "Ожидание между сканами: пока нет; просканируй аукцион.",
+ "Espera entre escaneos: %d escaneos llegaron bien con 15 min entre uno y otro: coincide": "Ожидание между сканами: %d сканов пришли нормально с интервалом 15 мин: совпадает",
+ "Espera entre escaneos: %d escaneos no llegaron aunque pasaron 15 min: no coincide": "Ожидание между сканами: %d сканов не пришли даже через 15 мин: не совпадает",
+ "Desencantar: aún no; desencanta algo verde o mejor.": "Распыление: пока нет; распыли что-нибудь зелёное или лучше.",
+ "Desencantar: %d de %d como en la tabla de Alfa: coincide": "Распыление: %d из %d как в таблице Alfa: совпадает",
+ "Desencantar: %d de %d dieron algo que no está en la tabla de Alfa (el último, del objeto %s): no coincide": "Распыление: %d из %d дали то, чего нет в таблице Alfa (последний — от предмета %s): не совпадает",
+ "1. Vende algo en la subasta y abre el buzón cuando llegue la carta.\n2. Escanea la subasta dos veces, con 15 minutos o más entre una y otra.\n3. Desencanta tres cosas verdes o mejores.\n4. Escribe /alfa comercio cifras.\nFunciona si: cada cifra dice «coincide». Si una dice «no coincide», Alfa ya anotó lo que midió: cuéntalo con /alfa reportar.": "1. Продай что-нибудь на аукционе и открой почту, когда придёт письмо.\n2. Просканируй аукцион дважды с перерывом не меньше 15 минут.\n3. Распыли три зелёных или лучших предмета.\n4. Введи /alfa comercio figures.\nРаботает, если: каждая цифра говорит «совпадает». Если какая-то говорит «не совпадает», Alfa уже записал то, что измерил: сообщи через /alfa reportar.",
+ "%s, desde el %s: %d visitas; %d de %d botones usados": "%s, с %s: %d посещений; использовано кнопок: %d из %d"
+}

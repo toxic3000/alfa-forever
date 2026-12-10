@@ -1,0 +1,20 @@
+{
+ "Su precio de la subasta es de hace más de dos semanas: escanea la subasta.": "경매장 가격이 2주보다 오래되었습니다: 경매장을 검색하세요.",
+ "Las cifras de la subasta de Forever": "Forever 경매장 수치",
+ "Las cifras de la subasta de Forever, medidas al jugar:": "Forever 경매장 수치, 플레이하며 측정:",
+ "Comisión: aún no; vende algo en la subasta y abre el buzón.": "수수료: 아직 없음. 경매장에서 무언가를 팔고 우편함을 여세요.",
+ "Comisión: %s en %d ventas (Alfa usa %s): %s": "수수료: %s, 판매 %d건 (Alfa는 %s 사용): %s",
+ "coincide": "일치",
+ "no coincide": "불일치",
+ "Depósito: aún no; vende algo en la subasta y abre el buzón.": "보증금: 아직 없음. 경매장에서 무언가를 팔고 우편함을 여세요.",
+ "Depósito: devuelto al vender en %d de %d cartas: coincide": "보증금: 판매 시 우편 %d/%d통에서 돌려받음: 일치",
+ "Depósito: devuelto al vender solo en %d de %d cartas: no coincide": "보증금: 판매 시 우편 %d/%d통에서만 돌려받음: 불일치",
+ "Espera entre escaneos: aún no; escanea la subasta.": "검색 간 대기: 아직 없음. 경매장을 검색하세요.",
+ "Espera entre escaneos: %d escaneos llegaron bien con 15 min entre uno y otro: coincide": "검색 간 대기: 15분 간격으로 %d번 정상 도착: 일치",
+ "Espera entre escaneos: %d escaneos no llegaron aunque pasaron 15 min: no coincide": "검색 간 대기: 15분이 지나도 %d번 도착하지 않음: 불일치",
+ "Desencantar: aún no; desencanta algo verde o mejor.": "마력 추출: 아직 없음. 녹색 이상 아이템을 마력 추출하세요.",
+ "Desencantar: %d de %d como en la tabla de Alfa: coincide": "마력 추출: %d/%d번 Alfa 표와 같음: 일치",
+ "Desencantar: %d de %d dieron algo que no está en la tabla de Alfa (el último, del objeto %s): no coincide": "마력 추출: %d/%d번 Alfa 표에 없는 것이 나옴 (마지막은 아이템 %s): 불일치",
+ "1. Vende algo en la subasta y abre el buzón cuando llegue la carta.\n2. Escanea la subasta dos veces, con 15 minutos o más entre una y otra.\n3. Desencanta tres cosas verdes o mejores.\n4. Escribe /alfa comercio cifras.\nFunciona si: cada cifra dice «coincide». Si una dice «no coincide», Alfa ya anotó lo que midió: cuéntalo con /alfa reportar.": "1. 경매장에서 무언가를 팔고 우편이 오면 우편함을 여세요.\n2. 경매장을 15분 이상 간격으로 두 번 검색하세요.\n3. 녹색 이상 아이템 세 개를 마력 추출하세요.\n4. /alfa comercio figures 를 입력하세요.\n작동 조건: 모든 수치가 «일치»라고 합니다. «불일치»가 있으면 Alfa가 측정한 값을 이미 기록했습니다: /alfa reportar 로 알려 주세요.",
+ "%s, desde el %s: %d visitas; %d de %d botones usados": "%s, %s부터: 방문 %d회; 버튼 %d/%d개 사용"
+}

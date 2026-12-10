@@ -35,10 +35,12 @@ local gangas = {} -- [itemID] = { id, precio, tipo = "barato" | "desencantar", n
 function M.GangasActivas() return M.Ajuste("gangas") ~= false end
 
 -- Lo que suele valer: el promedio de los días anteriores a hoy (nil sin 2 días).
+-- 1.7.0 (E4): lo que no lleva historia (no lo tienes, ni lo fabricas ni lo
+-- buscas), con su precio de costumbre (Precios.lua, M.Normal).
 function M.ValorNormal(id, r, hoy)
 	r = r or M.Reino()
 	local s = type(r.h) == "table" and r.h[id] or nil
-	if type(s) ~= "string" then return nil end
+	if type(s) ~= "string" then return M.Normal and M.Normal(id, r) or nil end
 	hoy = hoy or M.DiaDe(M.Ahora()) -- 1.5.0 (C60): tu día
 	local suma, n = 0, 0
 	for _, e in ipairs(M.LeerHistoria(s)) do

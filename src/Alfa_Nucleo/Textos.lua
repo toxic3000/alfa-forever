@@ -651,3 +651,6 @@ M.EN["Déjalo como estaba"] = "Leave it as it was"
 M.EN["Listo: Alfa habla como antes"] = "Done: Alfa talks like before"
 M.EN["Si cambias de idea: Ajustes, Estilo y sonido, «¿Cuánto ruido?»."] = "If you change your mind: Settings, Style and sound, «How much noise?»."
 M.EN["Inicio"] = "Home"
+-- 1.7.0 (frente E: economía)
+M.EN["%s, desde el %s: %d visitas; %d de %d botones usados"] = "%s, since %s: %d visits; %d of %d buttons used"
+M.EN["sin usar: %s"] = "never used: %s"

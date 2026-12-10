@@ -39,7 +39,6 @@
  "Sin armar listas: a cada personaje tuyo, lo que usan sus recetas (si tus recetas no lo usan).": "Без списков: каждому персонажу — то, что нужно для его рецептов (если вашим не нужно).",
  "Tu lista de %s va hasta %d y se rearma sola al terminar cada tramo.": "Список (%s) до %d; обновится сам после каждого отрезка.",
  "Uso: /alfa comercio tramo <oficio>": "Использование: /alfa comercio tramo <профессия>",
- "¿Vender, subastar o transformar? (escanear, precio <objeto>, oficios, gangas, alt, grises, receta, tramo)": "Продать, выставить или переработать? (escanear, precio <предмет>, oficios, gangas, alt, grises, receta, tramo)",
  "Va subiendo: %d %% sobre lo de estos días": "Растёт: на %d %% выше, чем в эти дни",
  "Va bajando: %d %% bajo lo de estos días": "Падает: на %d %% ниже, чем в эти дни",
  "Estable estos días": "Стабильно в эти дни",
@@ -55,5 +54,6 @@
  "Buscas: ": "Ищете: ",
  "Ya no busco %s.": "Больше не ищу %s.",
  "Listo: te aviso cuando %s salga en la subasta o con un comerciante.": "Готово: скажу, когда %s появится на аукционе или у торговца.",
- "(Hasta tu tope de %s por visita.)": "(В пределах %s за визит.)"
+ "(Hasta tu tope de %s por visita.)": "(В пределах %s за визит.)",
+ "¿Vender, subastar o transformar? (escanear, precio <objeto>, oficios, gangas, alt, grises, receta, tramo, cifras)": "Продать, выставить или переработать? (escanear, precio <предмет>, oficios, gangas, alt, grises, receta, tramo)"
 }

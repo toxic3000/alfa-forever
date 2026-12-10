@@ -770,6 +770,19 @@ function D.Sumas(id)
 	return banco, otros
 end
 
+-- 1.7.0 (E4): todo lo que tiene la cuenta (bolsas, banco y puesto de tus
+-- personajes de esta facción), para que Comercio guarde la historia de su
+-- precio. -> { [id] = true } (una tabla nueva)
+function D.IdsCuenta()
+	local s = {}
+	for k, r in pairs(D.Raiz().personajes) do
+		if type(k) == "string" and type(r) == "table" and not D.OtraFaccion(r) then
+			for id in pairs(indice(r)) do s[id] = true end
+		end
+	end
+	return s
+end
+
 -- 1.4.2: lo que tienes a la venta en la subasta (Alfa_Comercio, Subastas.lua).
 function D.EnSubasta(id)
 	local C = rawget(_G, "AlfaComercio")
@@ -940,6 +953,7 @@ function D.EnBanco(id)
 end
 
 AlfaBolsas = type(rawget(_G, "AlfaBolsas")) == "table" and rawget(_G, "AlfaBolsas") or {}
+AlfaBolsas.IdsCuenta = function() return D.IdsCuenta() end
 AlfaBolsas.EnBanco = function(id)
 	local ok, n, quien = pcall(D.EnBanco, id)
 	if not ok then return 0, {} end

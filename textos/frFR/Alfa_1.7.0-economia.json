@@ -1,0 +1,20 @@
+{
+ "Su precio de la subasta es de hace más de dos semanas: escanea la subasta.": "Son prix à l'hôtel des ventes date de plus de deux semaines : analyse l'hôtel des ventes.",
+ "Las cifras de la subasta de Forever": "Les chiffres de l'hôtel des ventes de Forever",
+ "Las cifras de la subasta de Forever, medidas al jugar:": "Les chiffres de l'hôtel des ventes de Forever, mesurés en jouant :",
+ "Comisión: aún no; vende algo en la subasta y abre el buzón.": "Commission : pas encore ; vends quelque chose à l'hôtel des ventes et ouvre ta boîte aux lettres.",
+ "Comisión: %s en %d ventas (Alfa usa %s): %s": "Commission : %s sur %d ventes (Alfa utilise %s) : %s",
+ "coincide": "correspond",
+ "no coincide": "ne correspond pas",
+ "Depósito: aún no; vende algo en la subasta y abre el buzón.": "Dépôt : pas encore ; vends quelque chose à l'hôtel des ventes et ouvre ta boîte aux lettres.",
+ "Depósito: devuelto al vender en %d de %d cartas: coincide": "Dépôt : rendu à la vente dans %d lettres sur %d : correspond",
+ "Depósito: devuelto al vender solo en %d de %d cartas: no coincide": "Dépôt : rendu à la vente dans seulement %d lettres sur %d : ne correspond pas",
+ "Espera entre escaneos: aún no; escanea la subasta.": "Attente entre analyses : pas encore ; analyse l'hôtel des ventes.",
+ "Espera entre escaneos: %d escaneos llegaron bien con 15 min entre uno y otro: coincide": "Attente entre analyses : %d analyses bien arrivées à 15 min d'écart : correspond",
+ "Espera entre escaneos: %d escaneos no llegaron aunque pasaron 15 min: no coincide": "Attente entre analyses : %d analyses ne sont pas arrivées malgré 15 min : ne correspond pas",
+ "Desencantar: aún no; desencanta algo verde o mejor.": "Désenchantement : pas encore ; désenchante un objet vert ou mieux.",
+ "Desencantar: %d de %d como en la tabla de Alfa: coincide": "Désenchantement : %d sur %d comme dans la table d'Alfa : correspond",
+ "Desencantar: %d de %d dieron algo que no está en la tabla de Alfa (el último, del objeto %s): no coincide": "Désenchantement : %d sur %d ont donné quelque chose absent de la table d'Alfa (le dernier, de l'objet %s) : ne correspond pas",
+ "1. Vende algo en la subasta y abre el buzón cuando llegue la carta.\n2. Escanea la subasta dos veces, con 15 minutos o más entre una y otra.\n3. Desencanta tres cosas verdes o mejores.\n4. Escribe /alfa comercio cifras.\nFunciona si: cada cifra dice «coincide». Si una dice «no coincide», Alfa ya anotó lo que midió: cuéntalo con /alfa reportar.": "1. Vends quelque chose à l'hôtel des ventes et ouvre ta boîte aux lettres quand la lettre arrive.\n2. Analyse l'hôtel des ventes deux fois, à 15 minutes ou plus d'écart.\n3. Désenchante trois objets verts ou mieux.\n4. Tape /alfa comercio figures.\nÇa marche si : chaque chiffre dit « correspond ». Si l'un dit « ne correspond pas », Alfa a déjà noté ce qu'il a mesuré : signale-le avec /alfa reportar.",
+ "%s, desde el %s: %d visitas; %d de %d botones usados": "%s, depuis le %s : %d visites ; %d boutons utilisés sur %d"
+}

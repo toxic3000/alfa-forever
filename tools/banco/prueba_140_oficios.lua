@@ -502,10 +502,14 @@ step("48. la sesión de recolección dice su oro estimado y por hora", function(
   s.inicio = time() - 1800
   s.total = 12
   R.AnotarBotin({ [2771] = 20, [2836] = 4 })
-  local real = AlfaComercio.PrecioSubasta
-  AlfaComercio.PrecioSubasta = function(id) return id == 2771 and 300 or nil end
+  -- 1.7.0 (E1): el valor sale de la cuenta única de Comercio (un precio de la
+  -- subasta de hoy, sin la comisión): 20 × (300 − 5 %) = 5 700.
+  local r = Co.Reino()
+  local antesP, antesH = r.p[2771], r.h[2771]
+  r.p[2771], r.h[2771] = nil, nil
+  Co.Anotar(2771, 300, 30, 1)
   local v = R.ValorSesion(R.Sesion())
-  check(v >= 6000, "el oro de la sesión: " .. tostring(v))
+  check(v >= 5700, "el oro de la sesión: " .. tostring(v))
   N.Abrir("recoleccion")
   T(2)
   local F = A.UI and A.UI.Options and A.UI.Options.frame
@@ -518,7 +522,7 @@ step("48. la sesión de recolección dice su oro estimado y por hora", function(
   end
   if F then buscar(F) SNAP("recoleccion-oro", F) end
   check(hay, "la página no enseña el oro estimado")
-  AlfaComercio.PrecioSubasta = real
+  r.p[2771], r.h[2771] = antesP, antesH
 end)
 
 ---------------------------------------------------------------------------

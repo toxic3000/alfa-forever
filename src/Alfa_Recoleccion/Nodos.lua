@@ -949,15 +949,17 @@ function R.AnotarBotin(objetos)
 	R.Avisar("historial")
 end
 
--- 1.4.0 (plan 48): lo que vale un objeto: el precio de la subasta (Comercio)
--- o, si no hay, lo que paga el comerciante. -> cobre por unidad
+-- 1.4.0 (plan 48): lo que vale un objeto. 1.7.0 (E1): la cuenta de Comercio
+-- (AlfaComercio.ValorNeto: la subasta sin la comisión y solo con un precio de
+-- estas semanas; antes aquí contaba entera y de cuando fuera); sin Comercio,
+-- lo que paga el comerciante. -> cobre por unidad
 function R.ValorObjeto(id)
 	id = tonumber(id)
 	if not id then return 0 end
 	local C = rawget(_G, "AlfaComercio")
-	if type(C) == "table" and type(C.PrecioSubasta) == "function" then
-		local ok, p = pcall(C.PrecioSubasta, id)
-		if ok and type(p) == "number" and p > 0 then return p end
+	if type(C) == "table" and type(C.ValorNeto) == "function" then
+		local ok, p = pcall(C.ValorNeto, id)
+		if ok and type(p) == "number" then return p end
 	end
 	local CI = rawget(_G, "C_Item")
 	local f = (type(CI) == "table" and CI.GetItemInfo) or rawget(_G, "GetItemInfo")

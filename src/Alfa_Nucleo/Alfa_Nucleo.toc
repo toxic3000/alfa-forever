@@ -65,5 +65,7 @@ Mando.lua
 Medidas.lua
 # 1.5.7 (bolsas): una sola XP por hora y las pistas de los gestos
 Experiencia.lua
+Oro.lua
+Uso.lua
 Pista.lua
 Sistema.lua

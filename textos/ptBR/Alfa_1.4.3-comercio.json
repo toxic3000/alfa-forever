@@ -39,7 +39,6 @@
  "Sin armar listas: a cada personaje tuyo, lo que usan sus recetas (si tus recetas no lo usan).": "Sem montar listas: a cada personagem seu, o que as receitas dele usam (se as suas não usam).",
  "Tu lista de %s va hasta %d y se rearma sola al terminar cada tramo.": "Sua lista de %s vai até %d e se refaz sozinha a cada trecho.",
  "Uso: /alfa comercio tramo <oficio>": "Uso: /alfa comercio tramo <profissão>",
- "¿Vender, subastar o transformar? (escanear, precio <objeto>, oficios, gangas, alt, grises, receta, tramo)": "Vender, leiloar ou transformar? (escanear, precio <item>, oficios, gangas, alt, grises, receta, tramo)",
  "Va subiendo: %d %% sobre lo de estos días": "Subindo: %d %% acima destes dias",
  "Va bajando: %d %% bajo lo de estos días": "Caindo: %d %% abaixo destes dias",
  "Estable estos días": "Estável nestes dias",
@@ -55,5 +54,6 @@
  "Buscas: ": "Procurando: ",
  "Ya no busco %s.": "Não procuro mais %s.",
  "Listo: te aviso cuando %s salga en la subasta o con un comerciante.": "Pronto: aviso quando %s aparecer no leilão ou num mercador.",
- "(Hasta tu tope de %s por visita.)": "(Até seu limite de %s por visita.)"
+ "(Hasta tu tope de %s por visita.)": "(Até seu limite de %s por visita.)",
+ "¿Vender, subastar o transformar? (escanear, precio <objeto>, oficios, gangas, alt, grises, receta, tramo, cifras)": "Vender, leiloar ou transformar? (escanear, precio <item>, oficios, gangas, alt, grises, receta, tramo)"
 }

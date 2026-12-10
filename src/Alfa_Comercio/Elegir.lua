@@ -124,7 +124,9 @@ local function ganas(p)
 		local g = M.OFICIOS_GUIA and M.OFICIOS_GUIA[linea]
 		local paso = g and g.tipo == "juntar" and g.pasos and g.pasos[1]
 		for _, it in ipairs(paso and paso.da or {}) do
-			local precio = M.PrecioSubasta and llamar(M.PrecioSubasta, it) or nil
+			-- 1.7.0 (E1): lo que te queda al subastarlo (la cuenta única de Valor.lua).
+			local v = M.Valor and llamar(M.Valor, it) or nil
+			local precio = type(v) == "table" and v.subasta and v.subasta.cuenta and v.subasta.neto or nil
 			if precio then con = con + 1 end
 			out[#out + 1] = { item = it, precio = precio }
 		end

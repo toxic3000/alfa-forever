@@ -20,7 +20,7 @@ local function num(v) return tonumber(v) or 0 end
 
 local function hayComercio()
 	local C = rawget(_G, "AlfaComercio")
-	return type(C) == "table" and type(C.PrecioSubasta) == "function"
+	return type(C) == "table" and type(C.Valor) == "function"
 end
 
 -- Las tarjetas compactas de una sesión, del historial o de la vida.

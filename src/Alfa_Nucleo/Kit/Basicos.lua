@@ -356,7 +356,9 @@ function K.Boton(padre, texto, alClic, opts)
 	if opts.icono or opts.conIcono then b.Icono = K.Icono(b, opts.icono or "ic-mas", t.icono) end
 	K.Escribir(b.Texto, texto or "")
 	b.alClic = alClic
+	b.alfaBoton, b.alfaUso = true, opts.uso -- (1.7.0, E5: N.Uso cuenta sus clics en las páginas vigiladas)
 	b:SetScript("OnClick", function(self, boton)
+		if N.Uso then N.Intentar("uso.clic", N.Uso.Clic, self) end
 		if self.alClic then K.Llamar(self.alClic, self, boton) end
 	end)
 	b:SetScript("OnEnter", function(self) self.alfaSobre = true pintarBoton(self) end)
@@ -780,7 +782,11 @@ function K.BotonIcono(padre, icono, alClic, opts)
 	b.Icono = K.Icono(b, icono, opts.icono or floor(tam * 0.57 + 0.5))
 	b.Icono:SetPoint("CENTER")
 	b.alClic = alClic
-	b:SetScript("OnClick", function(self, boton) if self.alClic then K.Llamar(self.alClic, self, boton) end end)
+	b.alfaBoton, b.alfaUso = true, opts.uso -- (1.7.0, E5)
+	b:SetScript("OnClick", function(self, boton)
+		if N.Uso then N.Intentar("uso.clic", N.Uso.Clic, self) end
+		if self.alClic then K.Llamar(self.alClic, self, boton) end
+	end)
 	b:SetScript("OnEnter", function(self) self.alfaSobre = true pintarBotonIcono(self) end)
 	b:SetScript("OnLeave", function(self) self.alfaSobre = nil pintarBotonIcono(self) end)
 	if opts.ayuda then K.ConInfo(b, opts.ayuda, opts.ayudaTexto) end

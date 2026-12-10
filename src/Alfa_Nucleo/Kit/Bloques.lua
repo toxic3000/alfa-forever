@@ -324,9 +324,13 @@ function K.Tarjeta(padre, opts)
 	c.Valor = K.Texto(c, "numero", "texto")
 	c.Valor:SetJustifyH("RIGHT")
 	c.insignias = {}
+	c.alfaTarjeta = true -- (1.7.0, E5: con alClic es un botón más para N.Uso)
 	c:SetScript("OnClick", function(self)
 		local d = self.alfaDatos
-		if d and d.alClic then K.Llamar(d.alClic, self) end
+		if d and d.alClic then
+			if N.Uso then N.Intentar("uso.clic", N.Uso.Clic, self) end
+			K.Llamar(d.alClic, self)
+		end
 	end)
 	c:SetScript("OnEnter", function(self) self.alfaSobre = true pintarTarjeta(self) end)
 	c:SetScript("OnLeave", function(self) self.alfaSobre = nil pintarTarjeta(self) end)

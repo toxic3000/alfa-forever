@@ -1275,6 +1275,11 @@ local function comando(resto)
 		N.Imprimir(L["Uso: /alfa comercio tramo <oficio>"])
 		return
 	end
+	-- 1.7.0 (E3): las cifras de Forever, medidas al jugar (Sondas.lua).
+	if verbo == "cifras" or verbo == "figures" then
+		M.Sondas.Imprimir()
+		return
+	end
 	-- 1.4.0: tu semana en la subasta (Semana.lua).
 	if verbo == "semana" or verbo == "week" then
 		M.ImprimirSemana()
@@ -1300,7 +1305,7 @@ local function comando(resto)
 	end
 	N.Abrir(M.ID)
 end
-N.Comando(M.ID, comando, L["¿Vender, subastar o transformar? (escanear, precio <objeto>, oficios, gangas, alt, grises, receta, tramo)"])
+N.Comando(M.ID, comando, L["¿Vender, subastar o transformar? (escanear, precio <objeto>, oficios, gangas, alt, grises, receta, tramo, cifras)"])
 
 -- 1.2.9: Lya sabe contar lo nuevo de Comercio (Pregúntale a Lya).
 N.AlConectar(function()

@@ -6,7 +6,8 @@
 --           (lo que hay que usar y de dónde sale lo que hay que juntar).
 --   C25     «Cierra misiones de esta zona» cuenta por la zona de cada misión
 --           (sus datos), no por el encabezado del registro.
---   C26     «Junta y vende» y «Haz y vende» descuentan la comisión y el depósito de la subasta.
+--   C26     «Junta y vende» y «Haz y vende» descuentan la comisión de la subasta (1.7.0: con la
+--           cuenta única de Comercio, AlfaComercio.Valor; el depósito ya no se resta: vuelve al vender).
 --   C27     un material que solo vende un comerciante ya no sale gratis.
 --   U44     «Agregar a mi plan» y «Seguir este plan» dicen qué hacen.
 --   U46     los ejemplos de Conseguir son botones que llenan el buscador.
@@ -162,9 +163,18 @@ PASO("C25: las misiones de esta zona se cuentan por sus datos, no por el encabez
 end)
 
 local Cs = R.Conseguir
+local PRECIO
 local function conParches(t, fn)
   local antes = {}
   for k, v in pairs(t) do antes[k] = Cs[k] Cs[k] = v end
+  -- 1.7.0 (E1): lo que vale sale de Comercio (AlfaComercio.Valor): los precios van ahí.
+  local Co = NS_OF("Alfa_Comercio")
+  local rp = Co and Co.Reino and Co.Reino()
+  local preciosAntes = {}
+  for id, p in pairs(rp and PRECIO or {}) do
+    preciosAntes[id] = { rp.p[id], rp.h and rp.h[id] }
+    Co.Anotar(id, p, 50, 1)
+  end
   local m0 = GetMoney
   GetMoney = function() return 0 end
   local Re = rawget(_G, "AlfaRecoleccion")
@@ -172,13 +182,14 @@ local function conParches(t, fn)
   if Re then Re.LoQueJuntas = function(tipo) return tipo == "mineria" and { { item = 2770 } } or {} end end
   local ok, err = pcall(fn)
   if Re then Re.LoQueJuntas = lj end
+  for id, a in pairs(preciosAntes) do rp.p[id] = a[1] if rp.h then rp.h[id] = a[2] end end
   GetMoney = m0
   for k in pairs(t) do Cs[k] = antes[k] end
   REVISA(ok, "Conseguir tronó: " .. tostring(err))
 end
-local PRECIO = { [2770] = 10000, [999001] = 10000 }
+PRECIO = { [2770] = 10000, [999001] = 10000 }
 
-PASO("C26: «Junta y vende» descuenta la comisión y el depósito", function()
+PASO("C26: «Junta y vende» descuenta la comisión de la subasta", function()
   REVISA(Cs and Cs.Oro, "no existe Conseguir.Oro")
   if not (Cs and Cs.Oro) then return end
   conParches({
@@ -192,9 +203,9 @@ PASO("C26: «Junta y vende» descuenta la comisión y el depósito", function()
     local juntar
     for _, o in ipairs(r.opciones) do if o.clave == "juntar-mineria" then juntar = o end end
     REVISA(juntar, "no salió «Junta y vende»")
-    -- 1 de oro c/u - 5 % - depósito (15 % de lo que paga el comerciante, 100) = 9485 -> 106 menas, no 100.
+    -- 1 de oro c/u - 5 % = 9500 -> 106 menas, no 100 (1.7.0: el depósito vuelve al vender).
     local n = juntar and juntar.metas and juntar.metas[1] and juntar.metas[1].cantidad
-    REVISA(n == 106, "«Junta y vende» pide " .. tostring(n) .. " menas para 100 de oro (con la comisión y el depósito son 106)")
+    REVISA(n == 106, "«Junta y vende» pide " .. tostring(n) .. " menas para 100 de oro (con la comisión son 106)")
   end)
 end)
 
@@ -217,8 +228,8 @@ PASO("C27: un material de comerciante cuesta lo que cobra el comerciante", funct
     if not hacer then return end
     local veces = hacer.minutos - 10
     local cada = veces > 0 and hacer.gana / veces or 0
-    -- 9485 (lo que te queda de la subasta) - 2 × 2000 (el comerciante) = 5485 cada vez.
-    REVISA(math.abs(cada - 5485) < 1, format("«Haz y vende» cree que deja %d cada vez (con el material del comerciante y la comisión son 5485)", floor(cada)))
+    -- 9500 (lo que te queda de la subasta) - 2 × 2000 (el comerciante) = 5500 cada vez.
+    REVISA(math.abs(cada - 5500) < 1, format("«Haz y vende» cree que deja %d cada vez (con el material del comerciante y la comisión son 5500)", floor(cada)))
   end)
 end)
 

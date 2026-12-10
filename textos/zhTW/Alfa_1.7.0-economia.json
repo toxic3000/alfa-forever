@@ -1,0 +1,20 @@
+{
+ "Su precio de la subasta es de hace más de dos semanas: escanea la subasta.": "它的拍賣價格已超過兩週：請掃描拍賣場。",
+ "Las cifras de la subasta de Forever": "Forever 拍賣場的數字",
+ "Las cifras de la subasta de Forever, medidas al jugar:": "Forever 拍賣場的數字，在遊戲中測得：",
+ "Comisión: aún no; vende algo en la subasta y abre el buzón.": "手續費：還沒有；在拍賣場賣點東西，然後打開信箱。",
+ "Comisión: %s en %d ventas (Alfa usa %s): %s": "手續費：%s，共 %d 筆銷售（Alfa 使用 %s）：%s",
+ "coincide": "相符",
+ "no coincide": "不相符",
+ "Depósito: aún no; vende algo en la subasta y abre el buzón.": "保證金：還沒有；在拍賣場賣點東西，然後打開信箱。",
+ "Depósito: devuelto al vender en %d de %d cartas: coincide": "保證金：售出時在 %d/%d 封信中退還：相符",
+ "Depósito: devuelto al vender solo en %d de %d cartas: no coincide": "保證金：售出時僅在 %d/%d 封信中退還：不相符",
+ "Espera entre escaneos: aún no; escanea la subasta.": "掃描間隔：還沒有；請掃描拍賣場。",
+ "Espera entre escaneos: %d escaneos llegaron bien con 15 min entre uno y otro: coincide": "掃描間隔：%d 次掃描在間隔 15 分鐘時正常到達：相符",
+ "Espera entre escaneos: %d escaneos no llegaron aunque pasaron 15 min: no coincide": "掃描間隔：%d 次掃描過了 15 分鐘仍未到達：不相符",
+ "Desencantar: aún no; desencanta algo verde o mejor.": "分解：還沒有；分解一件綠色或更好的物品。",
+ "Desencantar: %d de %d como en la tabla de Alfa: coincide": "分解：%d/%d 次與 Alfa 的表相同：相符",
+ "Desencantar: %d de %d dieron algo que no está en la tabla de Alfa (el último, del objeto %s): no coincide": "分解：%d/%d 次得到了 Alfa 表中沒有的東西（最後一次來自物品 %s）：不相符",
+ "1. Vende algo en la subasta y abre el buzón cuando llegue la carta.\n2. Escanea la subasta dos veces, con 15 minutos o más entre una y otra.\n3. Desencanta tres cosas verdes o mejores.\n4. Escribe /alfa comercio cifras.\nFunciona si: cada cifra dice «coincide». Si una dice «no coincide», Alfa ya anotó lo que midió: cuéntalo con /alfa reportar.": "1. 在拍賣場賣點東西，信到了就打開信箱。\n2. 掃描拍賣場兩次，間隔 15 分鐘或更久。\n3. 分解三件綠色或更好的物品。\n4. 輸入 /alfa comercio figures。\n成功的標誌：每個數字都顯示«相符»。如果有一個顯示«不相符»，Alfa 已經記下了測得的值：請用 /alfa reportar 告訴我們。",
+ "%s, desde el %s: %d visitas; %d de %d botones usados": "%s，自 %s 起：造訪 %d 次；使用了 %d/%d 個按鈕"
+}

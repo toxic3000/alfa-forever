@@ -39,7 +39,6 @@
  "Sin armar listas: a cada personaje tuyo, lo que usan sus recetas (si tus recetas no lo usan).": "不用建清單：給每個角色寄其配方要用的材料（你的配方不用的話）。",
  "Tu lista de %s va hasta %d y se rearma sola al terminar cada tramo.": "你的%s清單到%d，每完成一段會自動更新。",
  "Uso: /alfa comercio tramo <oficio>": "用法：/alfa comercio tramo <專業>",
- "¿Vender, subastar o transformar? (escanear, precio <objeto>, oficios, gangas, alt, grises, receta, tramo)": "出售、拍賣還是加工？（escanear、precio <物品>、oficios、gangas、alt、grises、receta、tramo）",
  "Va subiendo: %d %% sobre lo de estos días": "在漲：比這幾天高%d%%",
  "Va bajando: %d %% bajo lo de estos días": "在跌：比這幾天低%d%%",
  "Estable estos días": "這幾天很穩定",
@@ -55,5 +54,6 @@
  "Buscas: ": "在找：",
  "Ya no busco %s.": "不再尋找%s。",
  "Listo: te aviso cuando %s salga en la subasta o con un comerciante.": "好了：%s出現在拍賣場或商人那時我會告訴你。",
- "(Hasta tu tope de %s por visita.)": "（以每次%s為上限。）"
+ "(Hasta tu tope de %s por visita.)": "（以每次%s為上限。）",
+ "¿Vender, subastar o transformar? (escanear, precio <objeto>, oficios, gangas, alt, grises, receta, tramo, cifras)": "出售、拍賣還是加工？（escanear、precio <物品>、oficios、gangas、alt、grises、receta、tramo）"
 }

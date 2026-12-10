@@ -148,18 +148,11 @@ end
 -- Lo que se cuenta
 ---------------------------------------------------------------------------
 
-local dinero
-local function leerDinero()
-	if not GetMoney then return nil end
-	local ok, m = pcall(GetMoney)
-	return ok and num(m) or nil
-end
-
-N.Evento("PLAYER_ENTERING_WORLD", function() dinero = leerDinero() end)
-N.Evento("PLAYER_MONEY", function()
-	local m = leerDinero()
-	if m and dinero and m > dinero then sumar("oro", m - dinero) end
-	dinero = m or dinero
+-- 1.7.0 (E2): el oro del día, del único contador del oro (N.Oro, ALFA_ORO) y
+-- con su regla: lo del buzón no es ganado (antes aquí sí, y Lya te felicitaba
+-- por el oro que te mandó tu otro personaje).
+N.Escuchar("ALFA_ORO", function(d, origen)
+	if N.Oro.Que(d, origen) == "ganado" then sumar("oro", d) end
 end)
 N.Evento("PLAYER_LEVEL_UP", function() sumar("niveles") end)
 N.Evento("PLAYER_DEAD", function() sumar("muertes") end)

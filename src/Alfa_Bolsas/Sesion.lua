@@ -7,7 +7,8 @@
 -- 1.3.2: el oro que sale del buzón (de tu otro personaje, de la subasta) no
 -- es «ganado»: va aparte (correo) y no cuenta en lo que ganas por hora. El
 -- oro del buzón llega un momento después de tomarlo, así que se cuenta como
--- del correo hasta CORREO_GRACIA segundos después de cerrarlo.
+-- del correo hasta CORREO_GRACIA segundos después de cerrarlo (1.7.0: lo dice
+-- N.Oro, el único contador del oro; aquí solo se suma).
 -- 1.3.7: la sesión se guarda (N.DatosPersonaje("bolsas").sesion) y sigue
 -- después de un /reload: antes volvía a cero y el «por hora» salía mal. Una
 -- entrada nueva al juego (isInitialLogin) empieza otra; si no se sabe (la
@@ -30,7 +31,6 @@ local Se = {}
 M.Sesion = Se
 
 local MIN_SEG = 60 -- antes de un minuto no se calcula por hora
-local CORREO_GRACIA = 3
 local RECARGA = 3600 -- una sesión guardada sigue tras un /reload si es de hace menos de esto
 local RECIENTE = 120 -- ... y sin saber si es /reload, si es de hace menos de esto
 local ZONA_MIN = 300 -- para «tu mejor zona», al menos 5 minutos en ella
@@ -40,7 +40,6 @@ local inicio      -- GetTime() al empezar (o al recargar) en esta carga de la in
 local seg0 = 0    -- segundos de la sesión antes de esta carga (tras un /reload)
 local vistoPEW = false
 local nuevaPendiente = false -- entraste al juego pero el dinero aún no se podía leer
-local buzon, buzonHasta = false, 0 -- el buzón abierto / cerrado hace poco
 local zonaDesde   -- GetTime() desde que estás en la zona actual
 
 local function dinero() return M.Num(GetMoney and GetMoney()) end
@@ -131,21 +130,23 @@ local function empezar(recarga)
 	return nueva()
 end
 
-local function alCambiar()
-	local d = dinero()
-	if not d then return end
+-- 1.7.0 (E2): el cambio y de dónde vino los dice el único contador del oro
+-- (N.Oro, mensaje ALFA_ORO); aquí solo se suma a la sesión con su regla
+-- (N.Oro.Que). Antes había aquí otra cuenta con su GetMoney y su buzón.
+local function alCambiar(delta, origen, d)
+	d = tonumber(d) or dinero()
+	if not d or type(delta) ~= "number" then return end
 	if not inicio and not empezar() then return end
 	local s = guardado()
 	local ultimo = tonumber(s.ultimo)
 	if not ultimo then nueva() return end
-	local delta = d - ultimo
-	local delCorreo = buzon or ahora() <= buzonHasta
-	if delta > 0 and delCorreo then s.correo = (tonumber(s.correo) or 0) + delta
-	elseif delta > 0 then
+	local que = N.Oro.Que(delta, origen)
+	if que == "correo" then s.correo = (tonumber(s.correo) or 0) + delta
+	elseif que == "ganado" then
 		s.ganado = (tonumber(s.ganado) or 0) + delta
 		local z = zona(s)
 		if z then z.oro = (tonumber(z.oro) or 0) + delta end
-	elseif delta < 0 then s.gastado = (tonumber(s.gastado) or 0) - delta end
+	elseif que == "gastado" then s.gastado = (tonumber(s.gastado) or 0) - delta end
 	s.ultimo = d
 	s.t = reloj()
 	s.seg = floor(segundos())
@@ -168,7 +169,15 @@ local function misInicios()
 	return inicios
 end
 
+-- 1.7.0 (E1): lo que vale, con la cuenta de Comercio si está (la misma cifra
+-- que el oro por hora y el cuadro del objeto); si no, el comerciante.
 local function precioVenta(link)
+	local C = rawget(_G, "AlfaComercio")
+	local id = N.IdDeEnlace and N.IdDeEnlace(link)
+	if id and type(C) == "table" and type(C.ValorNeto) == "function" then
+		local ok, v = pcall(C.ValorNeto, id)
+		if ok and type(v) == "number" then return v end
+	end
 	local CI = rawget(_G, "C_Item")
 	local fn = (type(CI) == "table" and CI.GetItemInfo) or rawget(_G, "GetItemInfo")
 	if type(fn) ~= "function" then return 0 end
@@ -318,12 +327,7 @@ N.Evento("PLAYER_ENTERING_WORLD", function(_, login, recarga)
 	end
 	if not inicio then empezar() end
 end)
-N.Evento("PLAYER_MONEY", alCambiar)
-N.Evento("MAIL_SHOW", function() buzon = true end)
-N.Evento("MAIL_CLOSED", function()
-	buzon = false
-	buzonHasta = ahora() + CORREO_GRACIA
-end)
+N.Escuchar("ALFA_ORO", alCambiar)
 N.Evento("PLAYER_LEAVING_WORLD", guardar)
 N.Evento("PLAYER_LOGOUT", guardar)
 N.Evento("ZONE_CHANGED_NEW_AREA", function()

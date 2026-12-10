@@ -356,11 +356,17 @@ step("Subastar fácil: precio sugerido, historial y aviso de precio bajo", funct
   AH.ItemSellFrame:Hide()
   function AH.CommoditiesSellFrame:GetItem() return enVenta end
   function AH.CommoditiesSellFrame:GetUnitPrice() return precio end
-  -- El historial: cinco días de precios.
+  -- El historial: cinco días de precios. (1.7.0, E4: lo que vendes está en tus
+  -- bolsas; solo lo que tienes, fabricas, buscas o se ve seguido lleva historia.)
+  local idsAntes = AlfaBolsas and AlfaBolsas.IdsCuenta
+  if AlfaBolsas then AlfaBolsas.IdsCuenta = function() return { [ID] = true } end end
+  if C.OlvidarRelevantes then C.OlvidarRelevantes() end
   local r = C.Reino()
   local hoy = time()
   for i, p in ipairs({ 900, 1100, 1000, 1200, 1000 }) do C.Anotar(ID, p, 10, 1, hoy - (5 - i) * 86400, r) end
   local lista, bajo, prom, alto = Ve.Historial(ID)
+  if AlfaBolsas then AlfaBolsas.IdsCuenta = idsAntes end
+  if C.OlvidarRelevantes then C.OlvidarRelevantes() end
   check(#lista == 5 and bajo == 900 and alto == 1200 and prom == 1040, "el historial no sale bien (" .. #lista .. ", " .. tostring(prom) .. ")")
   FIRE_EVENT("AUCTION_HOUSE_SHOW")
   RUN_TIMERS(3)

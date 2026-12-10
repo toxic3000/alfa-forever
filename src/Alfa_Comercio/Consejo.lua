@@ -19,7 +19,7 @@ local _, M = ...
 local N = AlfaNucleo
 local L = M.L
 
-local type, floor, max = type, math.floor, math.max
+local type, floor = type, math.floor
 
 M.MARGEN = 0.10
 
@@ -40,15 +40,13 @@ function M.InfoObjeto(id)
 	}
 end
 
--- Lo que te dan por un objeto ya hecho (producto o material): lo mejor entre
--- el comerciante y la subasta neta.
+-- Lo que te dan por un objeto ya hecho (producto o material): la cuenta de
+-- Valor.lua (1.7.0: antes, aquí la subasta contaba aunque fuera de hace un mes).
+-- -> cobre por unidad, conPrecio (hay precio de subasta que cuenta) | nil
 function M.ValorVenta(id)
-	local info = M.InfoObjeto(id)
-	local venta = info and info.venta or 0
-	local bruto = M.PrecioSubasta(id)
-	local neto = bruto and M.NetoSubasta(bruto) or 0
-	if not info and not bruto then return nil end
-	return max(venta, neto), bruto ~= nil
+	local v = M.Valor(id)
+	if not v or (not v.conocido and not v.subasta) then return nil end
+	return v.neto, v.subasta ~= nil and v.subasta.cuenta == true
 end
 
 ---------------------------------------------------------------------------
@@ -84,6 +82,8 @@ local function resultados(info)
 	end
 	return out
 end
+
+M.ResultadosDesencantar = resultados -- (1.7.0, E3: la sonda de Sondas.lua)
 
 -- Se puede desencantar (por clase y calidad, sin mirar quién).
 function M.Desencantable(info)
@@ -205,17 +205,15 @@ function M.Consejo(id, opts)
 		c.mejor, c.valor, c.motivo = "guardar", 0, L["Es de una misión."]
 		return c
 	end
-	if not ligado then
-		local bruto, fecha, cantidad, fuente = M.PrecioSubasta(id)
-		if bruto then
-			c.subasta = { bruto = bruto, neto = M.NetoSubasta(bruto), fecha = fecha, cantidad = cantidad, fuente = fuente, viejo = M.Viejo(fecha) }
-		end
-	end
+	-- 1.7.0 (E1): la subasta, de la cuenta única (Valor.lua). Un precio de
+	-- hace más de dos semanas se enseña, pero ya no manda a subastar.
+	c.v = M.Valor(id, { ligado = ligado })
+	c.subasta = c.v and c.v.subasta or nil
 	c.desencantar = M.Desencantar(id, info, ligado)
 	c.receta = M.MejorReceta(id, ligado)
 	-- La mejor alternativa a vender.
 	local alt, altValor = nil, 0
-	if c.subasta and c.subasta.neto > altValor then alt, altValor = "subastar", c.subasta.neto end
+	if c.subasta and c.subasta.cuenta and c.subasta.neto > altValor then alt, altValor = "subastar", c.subasta.neto end
 	if c.desencantar and not c.desencantar.incompleto and c.desencantar.valor > altValor then
 		alt, altValor = "desencantar", c.desencantar.valor
 	end
@@ -231,6 +229,8 @@ function M.Consejo(id, opts)
 			c.motivo = L["No se puede vender."]
 		elseif c.desencantar and c.desencantar.incompleto then
 			c.motivo = L["Faltan precios de sus materiales: escanea la subasta."]
+		elseif c.subasta and not c.subasta.cuenta then
+			c.motivo = L["Su precio de la subasta es de hace más de dos semanas: escanea la subasta."]
 		else
 			c.motivo = L["Sin precio todavía: escanea la subasta."]
 		end

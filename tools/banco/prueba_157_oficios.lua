@@ -398,10 +398,15 @@ PASO("C9: con nivel 5 y menos de dos oficios, «¿Qué oficio elijo?» en Hoy y 
     REVISA(metal and metal.piezas and metal.piezas > 0, "Herrería no cuenta piezas que un guerrero puede usar: " .. tostring(metal and metal.piezas))
     -- Con precio de tu reino lo dice; sin precio, pide escanear (nada inventado).
     local sin = El.Ganas(El.PAREJAS[1])
-    CON(Co, { PrecioSubasta = function(id) if id == 2770 then return 25 end end }, function()
-      local _, con = El.Ganas(El.PAREJAS[1])
-      REVISA(con >= 1, "con el precio del cobre en tu reino, no lo usa")
-    end)
+    -- 1.7.0 (E1): el precio de tu reino, en la cuenta única de Comercio.
+    local CoM = NS_OF("Alfa_Comercio")
+    local rr = CoM.Reino()
+    local antesP, antesH = rr.p[2770], rr.h[2770]
+    rr.p[2770], rr.h[2770] = nil, nil
+    CoM.Anotar(2770, 25, 30, 1)
+    local _, con = El.Ganas(El.PAREJAS[1])
+    REVISA(con >= 1, "con el precio del cobre en tu reino, no lo usa")
+    rr.p[2770], rr.h[2770] = antesP, antesH
     REVISA(#sin > 0, "Minería no dice qué juntas al empezar")
     if El.Ventana() then El.Ventana():Cerrar() end
   end)

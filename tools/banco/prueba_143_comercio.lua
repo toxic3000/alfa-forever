@@ -409,6 +409,12 @@ PASO("12. Precios: el historial ocupa menos y se lee igual; lo del reino «?» s
     r.h[100000 + i] = table.concat(partes, ",")
   end
   d.reinos = { ["Forever-" .. f] = r }
+  -- (1.7.0, E4: solo lo que te importa lleva historia; aquí, los 3000 son tuyos)
+  local idsAntes = AlfaBolsas and AlfaBolsas.IdsCuenta
+  local mios = {}
+  for i = 1, 3000 do mios[100000 + i] = true end
+  if AlfaBolsas then AlfaBolsas.IdsCuenta = function() return mios end end
+  if Co.OlvidarRelevantes then Co.OlvidarRelevantes() end
   local antes = pesa(r.h)
   local viejo = Co.LeerHistoria(r.h[100001])
   Co.Podar(ahora)
@@ -420,6 +426,8 @@ PASO("12. Precios: el historial ocupa menos y se lee igual; lo del reino «?» s
     "el historial compacto no se lee igual que el viejo")
   local _, bajo, prom, alto = Co.Vender.Historial(100001)
   REVISA(bajo and alto and prom, "la ayuda al subastar no lee el historial compacto")
+  if AlfaBolsas then AlfaBolsas.IdsCuenta = idsAntes end
+  if Co.OlvidarRelevantes then Co.OlvidarRelevantes() end
   -- El reino llega tarde: lo de «?» se junta al abrir la subasta.
   d.reinos = { ["?-" .. f] = { p = { [2589] = { 77, ahora, 5, 1 } }, h = { [2589] = hoy .. ":77" } } }
   local real = N.Reino

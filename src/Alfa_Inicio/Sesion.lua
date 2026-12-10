@@ -6,7 +6,7 @@
 -- S.SEGUIR segundos sigue). Todo se guarda por personaje en
 -- N.DatosPersonaje("inicio"):
 --   actual   = { inicio, visto, nivel0, nivel, xp, bono, oro0, oro, ganado,
---                gastado, misiones, niveles, muertes }
+--                gastado, correo, misiones, niveles, muertes }
 --   sesiones = { { inicio, fin, dur, xp, bono, oro, ganado, gastado, misiones,
 --                  niveles, muertes, nivel0, nivel }, ... }  (la más nueva al final)
 --
@@ -267,6 +267,7 @@ local function cerrar(a)
 		inicio = a.inicio, fin = fin, dur = dur, xp = xp, bono = min(xp, num(a.bono) or 0), -- 1.4.8 (C35)
 		oro = (num(a.oro) or 0) - (num(a.oro0) or 0),
 		ganado = num(a.ganado) or 0, gastado = num(a.gastado) or 0,
+		correo = (num(a.correo) or 0) > 0 and num(a.correo) or nil, -- 1.7.0 (E2)
 		misiones = mis, niveles = nv, muertes = num(a.muertes) or 0,
 		nivel0 = num(a.nivel0), nivel = num(a.nivel),
 		pausa = min(dur, num(a.pausa) or 0), -- 1.3.7
@@ -381,19 +382,21 @@ N.Evento("UPDATE_EXHAUSTION", function()
 	if empezado then alCambiarDescanso() end
 end)
 
-N.Evento("PLAYER_MONEY", function()
-	if not empezado then return end
+-- 1.7.0 (E2): el cambio y de dónde vino, del único contador del oro (N.Oro,
+-- ALFA_ORO), con su regla: el oro del buzón ya no es «ganado» (va en a.correo),
+-- igual que en tus bolsas. Antes aquí se contaba aparte y salía otra cifra.
+N.Escuchar("ALFA_ORO", function(d, origen, m)
+	if not empezado or type(d) ~= "number" then return end
 	local a = S.Actual()
-	local m = dinero()
-	if not m then return end
-	local prev = num(a.oro) or m
-	local d = m - prev
-	if d > 0 then
+	local que = N.Oro.Que(d, origen)
+	if que == "ganado" then
 		a.ganado = (num(a.ganado) or 0) + d
-	elseif d < 0 then
+	elseif que == "correo" then
+		a.correo = (num(a.correo) or 0) + d
+	elseif que == "gastado" then
 		a.gastado = (num(a.gastado) or 0) - d
 	end
-	a.oro = m
+	a.oro = num(m) or dinero() or a.oro
 end)
 
 N.Evento("QUEST_TURNED_IN", function()
@@ -473,6 +476,7 @@ function S.Estado()
 	local m = dinero() or num(a.oro) or 0
 	e.oro = m - (num(a.oro0) or m)
 	e.ganado, e.gastado = num(a.ganado) or 0, num(a.gastado) or 0
+	e.correo = num(a.correo) or 0 -- 1.7.0 (E2): lo del buzón, aparte
 	e.misiones, e.niveles, e.muertes = num(a.misiones) or 0, num(a.niveles) or 0, num(a.muertes) or 0
 	e.nivel0 = num(a.nivel0)
 

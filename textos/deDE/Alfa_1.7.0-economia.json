@@ -1,0 +1,20 @@
+{
+ "Su precio de la subasta es de hace más de dos semanas: escanea la subasta.": "Sein Auktionspreis ist über zwei Wochen alt: Scanne das Auktionshaus.",
+ "Las cifras de la subasta de Forever": "Die Zahlen des Auktionshauses von Forever",
+ "Las cifras de la subasta de Forever, medidas al jugar:": "Die Zahlen des Auktionshauses von Forever, beim Spielen gemessen:",
+ "Comisión: aún no; vende algo en la subasta y abre el buzón.": "Gebühr: noch nicht; verkaufe etwas im Auktionshaus und öffne deinen Briefkasten.",
+ "Comisión: %s en %d ventas (Alfa usa %s): %s": "Gebühr: %s bei %d Verkäufen (Alfa nimmt %s): %s",
+ "coincide": "stimmt",
+ "no coincide": "stimmt nicht",
+ "Depósito: aún no; vende algo en la subasta y abre el buzón.": "Anzahlung: noch nicht; verkaufe etwas im Auktionshaus und öffne deinen Briefkasten.",
+ "Depósito: devuelto al vender en %d de %d cartas: coincide": "Anzahlung: beim Verkauf zurückerstattet in %d von %d Briefen: stimmt",
+ "Depósito: devuelto al vender solo en %d de %d cartas: no coincide": "Anzahlung: beim Verkauf nur in %d von %d Briefen zurückerstattet: stimmt nicht",
+ "Espera entre escaneos: aún no; escanea la subasta.": "Wartezeit zwischen Scans: noch nicht; scanne das Auktionshaus.",
+ "Espera entre escaneos: %d escaneos llegaron bien con 15 min entre uno y otro: coincide": "Wartezeit zwischen Scans: %d Scans kamen mit 15 Min. Abstand gut an: stimmt",
+ "Espera entre escaneos: %d escaneos no llegaron aunque pasaron 15 min: no coincide": "Wartezeit zwischen Scans: %d Scans kamen trotz 15 Min. nicht an: stimmt nicht",
+ "Desencantar: aún no; desencanta algo verde o mejor.": "Entzaubern: noch nicht; entzaubere etwas Grünes oder Besseres.",
+ "Desencantar: %d de %d como en la tabla de Alfa: coincide": "Entzaubern: %d von %d wie in Alfas Tabelle: stimmt",
+ "Desencantar: %d de %d dieron algo que no está en la tabla de Alfa (el último, del objeto %s): no coincide": "Entzaubern: %d von %d ergaben etwas, das nicht in Alfas Tabelle steht (das letzte, von Gegenstand %s): stimmt nicht",
+ "1. Vende algo en la subasta y abre el buzón cuando llegue la carta.\n2. Escanea la subasta dos veces, con 15 minutos o más entre una y otra.\n3. Desencanta tres cosas verdes o mejores.\n4. Escribe /alfa comercio cifras.\nFunciona si: cada cifra dice «coincide». Si una dice «no coincide», Alfa ya anotó lo que midió: cuéntalo con /alfa reportar.": "1. Verkaufe etwas im Auktionshaus und öffne deinen Briefkasten, wenn der Brief ankommt.\n2. Scanne das Auktionshaus zweimal, mit 15 Minuten oder mehr dazwischen.\n3. Entzaubere drei grüne oder bessere Gegenstände.\n4. Gib /alfa comercio figures ein.\nEs klappt, wenn: jede Zahl «stimmt» sagt. Sagt eine «stimmt nicht», hat Alfa schon notiert, was es gemessen hat: melde es mit /alfa reportar.",
+ "%s, desde el %s: %d visitas; %d de %d botones usados": "%s, seit %s: %d Besuche; %d von %d Knöpfen benutzt"
+}

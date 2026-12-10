@@ -259,10 +259,13 @@ PASO("5. «Quiero 100 de oro»: lo que más te deja, con tiempos", function()
   local hab = { mineria = 80 }
   local realHab = Rc.R.Habilidad
   Rc.R.Habilidad = function(t) return hab[t] end
-  local Co = AlfaComercio
-  local realPrecio = Co.PrecioSubasta
-  local precio = 60
-  Co.PrecioSubasta = function(id) if id == COBRE then return precio end if id == ESTANO then return 45 end end
+  -- 1.7.0 (E1): los precios van a la cuenta única de Comercio (de hoy, en tu reino).
+  local CoM = NS_OF("Alfa_Comercio")
+  local rr = CoM.Reino()
+  local guardados = { [COBRE] = { rr.p[COBRE], rr.h[COBRE] }, [ESTANO] = { rr.p[ESTANO], rr.h[ESTANO] } }
+  local function fijar(id, c) rr.p[id], rr.h[id] = nil, nil CoM.Anotar(id, c, 30, 1) end
+  fijar(COBRE, 60)
+  fijar(ESTANO, 45)
   -- 5a. Con el cobre a 60c, juntar 100 de oro son más de 100 h: eso no se ofrece.
   local r = Cs.Oro(1000000)
   REVISA(r.falta > 0, "dice que ya tienes 100 de oro")
@@ -276,9 +279,10 @@ PASO("5. «Quiero 100 de oro»: lo que más te deja, con tiempos", function()
   REVISA(por.vender and por.vender.metas, "no ofrece vender lo que no usas")
   REVISA(por.misiones, "no ofrece la ruta de misiones de oro")
   -- 5b. Con el cobre a 50 de plata sí conviene, y va por oro por hora: lo mejor primero.
-  precio = 5000
+  fijar(COBRE, 5000)
   r = Cs.Oro(1000000)
-  B.Venta, Rc.R.Habilidad, Co.PrecioSubasta = realVenta, realHab, realPrecio
+  B.Venta, Rc.R.Habilidad = realVenta, realHab
+  for id, g in pairs(guardados) do rr.p[id], rr.h[id] = g[1], g[2] end
   por = {}
   local antes
   for i, o in ipairs(r.opciones) do

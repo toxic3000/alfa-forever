@@ -28,6 +28,7 @@ local type, floor, max, min, tonumber, tostring = type, math.floor, math.max, ma
 local ESPERA = 15 * 60
 local SIN_RESPUESTA = 90
 local LOTE = 200
+local LOTE_ESCRIBIR = 20
 
 local estado = "listo" -- "listo" | "esperando" | "procesando"
 local progreso, mensaje = 0, nil
@@ -94,6 +95,14 @@ local function terminar(texto, bien)
 	M.Cambio()
 end
 
+-- 1.7.0 (E3): la sonda de la espera (Sondas.lua): si llegó y cuánto pasó desde el último que llegó.
+local function sonda(ok)
+	if not M.Sondas then return end
+	local e = M.Reino().escaneo
+	local antes = type(e) == "table" and tonumber(e[1]) or nil
+	M.Sondas.Escaneo(ok, antes and (M.Ahora() - antes) or nil)
+end
+
 -- Lee la lista replicada por lotes y guarda el mínimo por unidad de cada objeto.
 local function procesar()
 	local AH = api()
@@ -105,6 +114,7 @@ local function procesar()
 	M.Tarea("escaneo", function()
 		local n = AH.GetNumReplicateItems()
 		if type(n) ~= "number" or n <= 0 then
+			sonda(false)
 			return terminar(L["La subasta no envió subastas. Intenta de nuevo más tarde."])
 		end
 		local minimo, cantidad = {}, {}
@@ -125,14 +135,23 @@ local function procesar()
 		local r = M.Reino()
 		local ahora = M.Ahora()
 		local k = 0
+		if M.OlvidarRelevantes then M.OlvidarRelevantes() end -- (1.7.0, E4: lo que te importa, de ahora)
+		local total = 0
+		for _ in pairs(minimo) do total = total + 1 end
 		for id, p in pairs(minimo) do
 			M.Anotar(id, p, cantidad[id], 1, ahora, r)
 			k = k + 1
-			if k % LOTE == 0 then
-				progreso = 0.85 + 0.15 * min(1, k / max(1, n))
+			-- 1.7.0 (E4): mira el reloj cada LOTE_ESCRIBIR (antes cada 200 precios
+			-- con su historia: un pedazo pasaba del cuadro, 12,8 ms en el juego).
+			if k % LOTE_ESCRIBIR == 0 then
+				progreso = 0.85 + 0.1 * min(1, k / max(1, total))
 				M.Ceder()
 			end
 		end
+		-- 1.7.0 (E4): el tope de objetos, ya (antes esperaba a la siguiente
+		-- sesión y lo guardado pasaba de 1 MB tras un escaneo).
+		if M.Recortar then M.Recortar(r, M.Ceder) end
+		sonda(true)
 		r.escaneo = { ahora, k, n }
 		terminar(L["¡Listo! %s precios guardados."]:format(miles(k)), true)
 		N.Imprimir(L["Escaneo completo: %s objetos con precio (%s subastas)."]:format(miles(k), miles(n)))
@@ -169,6 +188,7 @@ function M.Escanear()
 	temporizador = N.Una("comercio.sinRespuesta", SIN_RESPUESTA, function()
 		temporizador = nil
 		if estado == "esperando" then
+			sonda(false)
 			terminar(L["La subasta no respondió. Puede que aún esté en espera: intenta en unos minutos."])
 		end
 	end)

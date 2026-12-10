@@ -1,0 +1,20 @@
+{
+ "Su precio de la subasta es de hace más de dos semanas: escanea la subasta.": "O preço dele na casa de leilões tem mais de duas semanas: escaneie a casa de leilões.",
+ "Las cifras de la subasta de Forever": "Os números da casa de leilões de Forever",
+ "Las cifras de la subasta de Forever, medidas al jugar:": "Os números da casa de leilões de Forever, medidos enquanto você joga:",
+ "Comisión: aún no; vende algo en la subasta y abre el buzón.": "Comissão: ainda não; venda algo na casa de leilões e abra sua caixa de correio.",
+ "Comisión: %s en %d ventas (Alfa usa %s): %s": "Comissão: %s em %d vendas (o Alfa usa %s): %s",
+ "coincide": "confere",
+ "no coincide": "não confere",
+ "Depósito: aún no; vende algo en la subasta y abre el buzón.": "Depósito: ainda não; venda algo na casa de leilões e abra sua caixa de correio.",
+ "Depósito: devuelto al vender en %d de %d cartas: coincide": "Depósito: devolvido na venda em %d de %d cartas: confere",
+ "Depósito: devuelto al vender solo en %d de %d cartas: no coincide": "Depósito: devolvido na venda só em %d de %d cartas: não confere",
+ "Espera entre escaneos: aún no; escanea la subasta.": "Espera entre escaneamentos: ainda não; escaneie a casa de leilões.",
+ "Espera entre escaneos: %d escaneos llegaron bien con 15 min entre uno y otro: coincide": "Espera entre escaneamentos: %d escaneamentos chegaram bem com 15 min de intervalo: confere",
+ "Espera entre escaneos: %d escaneos no llegaron aunque pasaron 15 min: no coincide": "Espera entre escaneamentos: %d escaneamentos não chegaram mesmo depois de 15 min: não confere",
+ "Desencantar: aún no; desencanta algo verde o mejor.": "Desencantar: ainda não; desencante algo verde ou melhor.",
+ "Desencantar: %d de %d como en la tabla de Alfa: coincide": "Desencantar: %d de %d como na tabela do Alfa: confere",
+ "Desencantar: %d de %d dieron algo que no está en la tabla de Alfa (el último, del objeto %s): no coincide": "Desencantar: %d de %d deram algo que não está na tabela do Alfa (o último, do item %s): não confere",
+ "1. Vende algo en la subasta y abre el buzón cuando llegue la carta.\n2. Escanea la subasta dos veces, con 15 minutos o más entre una y otra.\n3. Desencanta tres cosas verdes o mejores.\n4. Escribe /alfa comercio cifras.\nFunciona si: cada cifra dice «coincide». Si una dice «no coincide», Alfa ya anotó lo que midió: cuéntalo con /alfa reportar.": "1. Venda algo na casa de leilões e abra sua caixa de correio quando a carta chegar.\n2. Escaneie a casa de leilões duas vezes, com 15 minutos ou mais de intervalo.\n3. Desencante três itens verdes ou melhores.\n4. Digite /alfa comercio figures.\nFunciona se: cada número diz «confere». Se um disser «não confere», o Alfa já anotou o que mediu: conte com /alfa reportar.",
+ "%s, desde el %s: %d visitas; %d de %d botones usados": "%s, desde %s: %d visitas; %d de %d botões usados"
+}
