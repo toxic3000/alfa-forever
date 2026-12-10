@@ -249,4 +249,11 @@ N.LLEGADAS = {
 	["1.5.7"] = {
 		"mazmorras.brujulaVuelta",
 	},
+	["1.5.9"] = {
+		"anuncios.zonaSoloNueva",
+	},
+	["1.7.0"] = {
+		"comercio.alVender",
+		"mazmorras.planoEnemigos",
+	},
 }

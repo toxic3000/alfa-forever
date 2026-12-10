@@ -555,7 +555,8 @@ def _llamada(lienzo, t: dict, puestas, plan, estilo) -> list:
     libres = [plan["textos"], plan["pie"]]
     cx, cy = (aro[0] + aro[2]) / 2, (aro[1] + aro[3]) / 2
     candidatos = []
-    for sep in (34, 60, 90):
+    fijo = ll.get("globo")   # [x, y] del centro del globo, en puntos de la tarjeta: si lo automático tapa un texto
+    for sep in (() if fijo else (34, 60, 90)):
         candidatos += [
             (aro[0] - sep - gw, cy - gh / 2),       # a la izquierda
             (aro[2] + sep, cy - gh / 2),            # a la derecha
@@ -566,6 +567,8 @@ def _llamada(lienzo, t: dict, puestas, plan, estilo) -> list:
             (aro[2] - gw, aro[3] + sep),            # abajo, alineado a la derecha
             (aro[0], aro[3] + sep),                 # abajo, alineado a la izquierda
         ]
+    if fijo:
+        candidatos = [(fijo[0] - gw / 2, fijo[1] - gh / 2)]
     # el que tape menos: se mide cuánto detalle (orillas de letras y bordes) hay debajo de cada lugar posible
     orillas = lienzo.convert("L").filter(ImageFilter.FIND_EDGES)
     # los otros botones de la captura (salvo los que contienen al señalado, como su tarjeta): taparlos cuesta más

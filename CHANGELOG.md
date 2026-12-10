@@ -1,5 +1,83 @@
 # Cambios de Alfa
 
+## 1.7.0 — Oro, botín y manada (10/12/2026)
+
+Qué vender, qué comprar y dónde hacer oro en una sola pantalla; lo que suelta cada criatura con su porcentaje; los mapas de mazmorra de cerca; y encontrar con quién hacer tu misión en dos clics.
+
+**Español**
+
+*Oro*
+- **Mis oficios empieza con tres preguntas:** qué vendo, qué compro y dónde hago oro, cada una con su cifra y su botón.
+- **Al hablar con un comerciante o abrir la subasta, una sola tarjeta** te dice qué venderle, qué guardar para la subasta y qué guardar para tus oficios. «Vender lo del comerciante» lo hace con tu clic; nada se vende solo. Se apaga en Ajustes.
+- **Precio para publicar más realista:** si hay una o dos subastas sueltas muy baratas, ya no te copia ese precio y te dice por qué. También avisa si ya hay mucho a la venta.
+- **Las ofertas, en una lista:** lo barato de la subasta, lo que conviene de un comerciante y lo que te falta, con un consejo claro: cómpralo o júntalo tú.
+- **Hacer oro usa los precios de tu reino** y dice los tres objetos que más dejan en cada lugar.
+- **Una vuelta de oro de 30 o 60 minutos:** de 2 a 4 paradas, con el cierre para vender, avisando antes si el camino es peligroso.
+- **Una sola cuenta:** un objeto vale lo mismo en todas las pantallas de Alfa, ya sin la comisión. Y lo que «ganaste» en la sesión ya no cuenta el oro que sacas del correo: ese sale aparte.
+
+*Mazmorras y botín*
+- **El plano se acerca al doble que antes** (rueda o doble clic, donde está tu ratón), sin nombres encimados, y «Ver todo» regresa.
+- **Los enemigos también salen en el plano,** como puntos rojos: un clic dice lo que sueltan. Se apagan con su interruptor.
+- **La ficha del jefe, completa:** todo su botín con porcentaje, cantidad y valor, y filtros «Para mí» y «De misión».
+- **Lo que suelta cualquier criatura:** selecciónala y escribe `/alfa botin`, o usa el botón «Mi blanco» de la Enciclopedia o su tecla. Son más de 4,600 criaturas.
+- **Su cuadro te lo adelanta:** hasta tres objetos con su porcentaje y lo que deja matarla en promedio.
+- **Dónde conseguir algo, más preciso:** Alfa escoge entre todas las criaturas que lo sueltan, no solo entre unas cuantas, y ya no te manda con una que aparece en un solo lugar si hay otras.
+- **El rastreador dice de dónde sale** lo que te pide juntar una misión, con su porcentaje.
+
+*Grupos*
+- **Busca quién hace tu misión:** la huella en tu rastreador (o el clic derecho) pregunta a quienes usan Alfa y abre «Cazan contigo»: nombre, nivel, idioma, qué tan cerca está y cuánto lleva. De ahí escribes o invitas con un clic.
+- **En grupo, el avance de cada quien** sale bajo cada objetivo, y a quién le falta.
+- **Para el líder:** «¿Todos listos?» y «Pasar el mando», con un clic.
+- **Solo si tú quieres:** nada se pregunta, se manda ni se contesta si no compartes, y nunca dice tu lugar exacto. Alfa no escribe en canales por ti: si quieres anunciarlo, te deja el texto listo y tú lo envías.
+- **Tu guarida ya no invita sola:** cuando alguien pide entrar, te pregunta.
+
+*La flecha*
+- **Cuevas y minas:** te avisa que lo tuyo está adentro y te lleva a la entrada, no al cerro de encima; y llega al piso correcto de la mina.
+- **Cada veta a su altura,** la de la mina y la del cerro.
+- **Si hay lo mismo en el llano y en la meseta,** escoge el llano cuando queda más cerca caminando.
+
+*Más ligera*
+- **Si algo se atora al salir de una pelea, Alfa se destraba solo** y lo anota en `/alfa errores`.
+- **Abrir el mapa, las bolsas o la subasta va primero:** lo que Alfa hace de fondo espera.
+- **Los precios guardados pesan menos de la mitad.**
+
+**English**
+
+*Gold*
+- **My trades starts with three questions:** what to sell, what to buy and where to make gold, each with its number and its button.
+- **When you talk to a vendor or open the auction house, a single card** tells you what to sell there, what to keep for the auction house and what to keep for your trades. "Sell the vendor items" does it with your click; nothing sells itself. You can turn it off in Settings.
+- **A more realistic posting price:** if one or two stray auctions are very cheap, it no longer copies that price and tells you why. It also warns you when there is already a lot for sale.
+- **Deals in one list:** bargains at the auction house, what is worth buying from a vendor and what you are missing, with clear advice: buy it or gather it yourself.
+- **Make gold uses your realm's prices** and shows the three items that pay the most at each spot.
+- **A gold round of 30 or 60 minutes:** 2 to 4 stops, ending where you sell, with a warning first if the way is dangerous.
+- **One number everywhere:** an item is worth the same on every Alfa screen, after the auction cut. And what you "earned" in a session no longer counts gold you take from the mail: that shows separately.
+
+*Dungeons and loot*
+- **The floor plan zooms in twice as far** (wheel or double click, right where your mouse is) with no overlapping names, and "See all" takes you back.
+- **Enemies show on the plan too,** as red dots: one click tells you what they drop. They have their own switch.
+- **The full boss card:** all its loot with chance, amount and value, and "For me" and "Quest" filters.
+- **What any creature drops:** target it and type `/alfa botin`, or use the Encyclopedia's "My target" button or its key. Over 4,600 creatures.
+- **Its tooltip gives you a preview:** up to three items with their chance and what a kill is worth on average.
+- **Where to get something, more precise:** Alfa picks from every creature that drops it, not just a few, and no longer sends you to one that appears in a single spot when there are others.
+- **The tracker says where it comes from** when a quest asks you to collect something, with its chance.
+
+*Groups*
+- **Find who is on your quest:** the paw print in your tracker (or right click) asks other Alfa users and opens "Hunting with you": name, level, language, how close they are and their progress. From there you whisper or invite with one click.
+- **In a group, everyone's progress** shows under each objective, and who is still missing some.
+- **For the leader:** "Everyone ready?" and "Make leader", one click each.
+- **Only if you want to:** nothing is asked, sent or answered unless you share, and it never tells your exact location. Alfa doesn't write in channels for you: if you want to announce it, it leaves the text ready and you send it.
+- **Your den no longer invites by itself:** when someone asks to join, it asks you.
+
+*The arrow*
+- **Caves and mines:** it tells you your target is inside and takes you to the entrance, not the hill above it, and it reaches the right floor of the mine.
+- **Each vein at its own height,** the one in the mine and the one on the hill.
+- **If the same thing is on the lowland and on the plateau,** it picks the lowland when it is a shorter walk.
+
+*Lighter*
+- **If something gets stuck after a fight, Alfa frees itself** and writes it down in `/alfa errores`.
+- **Opening the map, your bags or the auction house comes first:** Alfa's background work waits.
+- **Saved prices take less than half the space.**
+
 ## 1.6.1 — Más ligera y con memoria (09/12/2026)
 
 Una versión chica para medir antes de cambiar: Alfa ahora anota qué la hace ir lenta, y se quitó el jalón más grande que ya conocíamos.

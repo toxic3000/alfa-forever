@@ -1625,6 +1625,16 @@ M.EN["Inicio"] = "Home"
 M.EN["Oficios y oro"] = "Trades and gold"
 M.EN["Mi personaje"] = "My character"
 
+-- 1.7.0: la nota de la versión
+M.EN["Oro, botín y manada"] = "Gold, loot and the pack"
+M.EN["Mis oficios empieza con tres preguntas: qué vendo, qué compro y dónde hago oro. Cada una con su cifra y su botón, con los precios de tu reino."] = "My trades starts with three questions: what to sell, what to buy and where to make gold. Each with its number and its button, at your realm's prices."
+M.EN["Al hablar con un comerciante o abrir la subasta, una tarjeta te dice qué vender ahí y qué guardar. Nada se vende sin tu clic."] = "When you talk to a vendor or open the auction house, a card tells you what to sell there and what to keep. Nothing sells without your click."
+M.EN["¿Qué suelta esa criatura? Selecciónala y escribe /alfa botin: todo su botín con su porcentaje y lo que deja matarla."] = "What does that creature drop? Target it and type /alfa botin: all its loot with its chance and what a kill is worth."
+M.EN["El plano de la mazmorra se acerca el doble, enseña a los enemigos y, con un clic en el jefe, todo lo que suelta."] = "The dungeon plan zooms in twice as far, shows the enemies and, with one click on a boss, everything it drops."
+M.EN["La huella junto a tu misión busca quién más la está haciendo: ves su nivel, su avance y qué tan cerca anda, y lo invitas con un clic."] = "The paw print next to your quest finds who else is on it: you see their level, their progress and how close they are, and invite them with one click."
+M.EN["Si lo tuyo está en una cueva o una mina, la flecha te lo dice y te lleva a la entrada, no al cerro de encima."] = "If your target is in a cave or a mine, the arrow tells you and takes you to the entrance, not the hill above it."
+M.EN["Más ligera: abrir el mapa, las bolsas o la subasta va primero, y si algo se atora al salir de una pelea, Alfa se destraba solo."] = "Lighter: opening the map, your bags or the auction house comes first, and if something gets stuck after a fight, Alfa frees itself."
+
 -- 1.6.1: la nota de la versión
 M.EN["Más ligera y con memoria"] = "Lighter, and it remembers"
 M.EN["Abrir Inicio por primera vez ya no da un jalón: armar la lista de instructores tarda una tercera parte."] = "Opening Home for the first time no longer stutters: building the trainer list takes a third of the time."

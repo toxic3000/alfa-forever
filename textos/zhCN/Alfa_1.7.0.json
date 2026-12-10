@@ -1,0 +1,10 @@
+{
+ "Oro, botín y manada": "金币、战利品与狼群",
+ "Mis oficios empieza con tres preguntas: qué vendo, qué compro y dónde hago oro. Cada una con su cifra y su botón, con los precios de tu reino.": "“我的专业”从三个问题开始：卖什么、买什么、去哪里赚金币。每个问题都有数字和按钮，按你所在服务器的价格计算。",
+ "Al hablar con un comerciante o abrir la subasta, una tarjeta te dice qué vender ahí y qué guardar. Nada se vende sin tu clic.": "和商人对话或打开拍卖行时，一张卡片告诉你该在这里卖什么、该留下什么。没有你的点击，什么都不会卖出。",
+ "¿Qué suelta esa criatura? Selecciónala y escribe /alfa botin: todo su botín con su porcentaje y lo que deja matarla.": "这个生物会掉什么？选中它并输入 /alfa botin：全部掉落、几率，以及击杀它的平均收益。",
+ "El plano de la mazmorra se acerca el doble, enseña a los enemigos y, con un clic en el jefe, todo lo que suelta.": "地下城平面图可以放大两倍，会显示敌人，点击首领即可看到它的全部掉落。",
+ "La huella junto a tu misión busca quién más la está haciendo: ves su nivel, su avance y qué tan cerca anda, y lo invitas con un clic.": "任务旁边的爪印会寻找还有谁在做这个任务：你能看到等级、进度和距离，点一下就能邀请。",
+ "Si lo tuyo está en una cueva o una mina, la flecha te lo dice y te lleva a la entrada, no al cerro de encima.": "如果目标在洞穴或矿井里，箭头会告诉你，并带你到入口，而不是上方的山坡。",
+ "Más ligera: abrir el mapa, las bolsas o la subasta va primero, y si algo se atora al salir de una pelea, Alfa se destraba solo.": "更轻快：打开地图、背包或拍卖行优先处理；如果战斗结束后有东西卡住，Alfa 会自己恢复。"
+}

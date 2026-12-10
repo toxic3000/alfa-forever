@@ -35,6 +35,15 @@ M.NOVEDADES = {
 -- prueba_156_ruido.lua) fallan si la versión de tools/alfa.json no trae la suya.
 ---------------------------------------------------------------------------
 M.NOTAS = {
+	{ version = "1.7.0", titulo = "Oro, botín y manada", puntos = {
+		{ "ic-oro", "Mis oficios empieza con tres preguntas: qué vendo, qué compro y dónde hago oro. Cada una con su cifra y su botón, con los precios de tu reino.", "oficios" },
+		{ "ic-comercio", "Al hablar con un comerciante o abrir la subasta, una tarjeta te dice qué vender ahí y qué guardar. Nada se vende sin tu clic.", "comercio" },
+		{ "ic-enciclopedia", "¿Qué suelta esa criatura? Selecciónala y escribe /alfa botin: todo su botín con su porcentaje y lo que deja matarla.", "enciclopedia" },
+		{ "ic-mazmorra", "El plano de la mazmorra se acerca el doble, enseña a los enemigos y, con un clic en el jefe, todo lo que suelta.", "mazmorras" },
+		{ "ic-manada", "La huella junto a tu misión busca quién más la está haciendo: ves su nivel, su avance y qué tan cerca anda, y lo invitas con un clic.", "manada" },
+		{ "ic-flecha", "Si lo tuyo está en una cueva o una mina, la flecha te lo dice y te lleva a la entrada, no al cerro de encima." },
+		{ "ic-reloj", "Más ligera: abrir el mapa, las bolsas o la subasta va primero, y si algo se atora al salir de una pelea, Alfa se destraba solo." },
+	} },
 	{ version = "1.6.1", titulo = "Más ligera y con memoria", puntos = {
 		{ "ic-hoy", "Abrir Inicio por primera vez ya no da un jalón: armar la lista de instructores tarda una tercera parte." },
 		{ "ic-reloj", "Alfa anota qué la hizo ir lenta: escribe /alfa rendimiento y te dice cuándo se trabó, por qué y cuánta memoria usó en tu sesión." },

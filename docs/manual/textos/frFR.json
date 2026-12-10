@@ -389,7 +389,7 @@
                 {
                   "icono": "oro",
                   "titulo": "Faire de l'or",
-                  "texto": "Où chasser selon l'endroit et votre niveau, avec une estimation de l'or par heure."
+                  "texto": "Où chasser selon l'endroit et votre niveau, avec une estimation de l'or par heure aux prix de votre royaume."
                 },
                 {
                   "icono": "bolsas",
@@ -547,6 +547,7 @@
               "items": [
                 "**Ascenseurs.** Elle monte et descend par l'ascenseur des Pitons-du-Tonnerre, celui de Fossoyeuse et le Grand ascenseur, comme vous le feriez.",
                 "**Le bon étage.** Avec la hauteur de la destination, elle choisit l'étage : la ville de Forgefer et non le sommet de sa montagne.",
+                "**Grottes et mines.** Si votre objectif est dedans, la flèche vous le dit et vous mène à l'entrée, pas à la colline au-dessus.",
                 "**Légère.** Seule la carte du continent où vous êtes se charge, et la recherche se fait par petits morceaux pour que le jeu ne rame pas."
               ]
             },
@@ -838,6 +839,8 @@
                 {"icono": "mas", "titulo": "Ajouter à Mes plans", "texto": "Faites-en un objectif de votre plan."}
               ]
             },
+            {"t": "h", "texto": "Ce que lâche chaque créature"},
+            {"t": "p", "texto": "Ciblez une créature et cliquez sur **Ma cible** (ou écrivez `/alfa botin`) : vous voyez tout ce qu'elle lâche, avec son pourcentage, et ce que rapporte sa mort en moyenne. Vous pouvez aussi lui donner une touche : **Le butin de ma cible**. Et au survol de la créature, son infobulle annonce jusqu'à trois objets."},
             {"t": "h", "texto": "Montures et mascottes"},
             {
               "t": "img",
@@ -920,21 +923,21 @@
             {
               "t": "lista",
               "items": [
-                "**Une carte d'aventure.** Les boss à leur place sur le plan, numérotés dans l'ordre : le suivant ressort, ceux qui sont tombés s'estompent avec une coche et le boss final est plus grand. Entre eux, le chemin en pointillés.",
+                "**Une carte d'aventure.** Les boss à leur place sur le plan, numérotés dans l'ordre : le suivant ressort, ceux qui sont tombés s'estompent avec une coche et le boss final est plus grand. Entre eux, le chemin en pointillés. Zoomez avec la molette ou un double clic ; **Tout voir** revient en arrière.",
                 "**« Vous êtes par ici ».** Dans les donjons, le jeu ne donne à aucun addon votre position exacte, et Alfa ne l'invente pas : il marque la salle où vous êtes (il l'apprend seul en combattant chaque boss) ou le tronçon entre le dernier boss tombé et le suivant. Si le jeu donne votre position, votre flèche apparaît.",
                 "**La boussole.** Une petite plaque avec le boss suivant, combien sont tombés, votre salle et la direction (« au nord-est »). Un clic ouvre la carte. Elle se déplace avec **Arranger** et ne prend aucun clic en combat.",
                 "**Le conseil de chaque boss.** Passez la souris sur un boss de la carte : il vous donne le conseil pour votre rôle.",
                 "**L'entrée.** Elle est marquée par sa grille, et le chemin en pointillés part de là.",
                 "**L'anneau de la boussole.** Avec ses N, S, E et O, il tourne avec vous ; et la flèche est maintenant plus grande.",
                 "**Monter ou descendre.** Si le boss suivant est à un autre étage, la boussole dit « Monte » ou « Descends », avec **Voir cet étage**.",
-                "**Salles partagées avec votre guilde.** Si vous l'activez dans **Réglages > Donjons** (désactivé par défaut), les salles que la meute apprend vous servent aussi, et « Vous êtes par ici » marche dès votre première visite.",
+                "**Les ennemis.** Ils apparaissent en points rouges, et un clic dit ce qu'ils lâchent. Ils se masquent avec **Ennemis**, sous le plan.",
                 "**Votre touche de carte.** Dans un donjon, [[M]] ouvre la carte d'Alfa et [[Alt]]+[[M]] celle du jeu. Dehors, tout comme d'habitude. Les deux se désactivent dans **Réglages > Donjons**."
               ]
             },
             {"t": "h", "texto": "Ce que lâche chaque boss"},
             {
               "t": "p",
-              "texto": "Sur la carte du donjon, un clic sur un boss ouvre une petite fenêtre avec le boss en 3D (faites-le glisser pour le tourner), son nom et ce qu'il lâche, avec son % ; les objets de quête indiquent « quête ». Un autre clic sur le même boss la ferme, et elle ne s'ouvre jamais en combat. Le butin vient des données propres d'Alfa."
+              "texto": "Sur la carte du donjon, un clic sur un boss ouvre sa fiche : le boss en 3D (faites-le glisser pour le tourner) et tout son butin, avec pourcentage, quantité et valeur. Les filtres **Pour moi** et **De quête** ne gardent que ce que vous cherchez. Un autre clic sur le même boss la ferme, et elle ne s'ouvre jamais en combat. Le butin vient des données propres d'Alfa."
             },
             {"t": "h", "texto": "Le podium de la meute"},
             {
@@ -2056,17 +2059,17 @@
         {
           "id": "comercio",
           "titulo": "Commerce",
-          "lema": "Je le vends, je le mets aux enchères ou je le transforme ?",
+          "lema": "Quoi vendre, quoi acheter et où faire de l'or ?",
           "icono": "comercio",
           "bloques": [
             {
               "t": "intro",
-              "texto": "Commerce répond à une seule question pour chaque objet : je le vends au marchand, je le mets aux enchères ou je le transforme en quelque chose qui vaut plus ? Aux enchères, il ne fait qu'informer : il n'achète, ne vend et ne met jamais rien en vente à votre place. Et à la boîte aux lettres, il vous prévient des lettres qui vont expirer."
+              "texto": "**Mes métiers**, dans **Métiers et or**, commence par trois questions : **Quoi vendre ?**, **Quoi acheter ?** et **Où faire de l'or ?**, chacune avec son chiffre et son bouton. Aux enchères, Alfa ne fait qu'informer : il n'achète, ne vend et ne met jamais rien en vente à votre place. Et à la boîte aux lettres, il vous prévient des lettres qui vont expirer."
             },
             {
               "t": "img",
               "img": "comercio",
-              "pie": "La page Commerce : que faire de ce que vous portez et les prix de l'hôtel des ventes."
+              "pie": "**Vendre et enchères** : que faire de ce que vous portez et les prix de l'hôtel des ventes."
             },
             {
               "t": "pasos",
@@ -2074,7 +2077,7 @@
                 "Allez à l'hôtel des ventes : sous sa fenêtre apparaît la barre d'Alfa.",
                 "Appuyez sur **Scanner avec Alfa**. Il garde le prix le plus bas de chaque objet (il faut attendre 15 minutes entre deux scans).",
                 "Survolez n'importe quel objet : deux lignes vous donnent son prix et la meilleure chose à en faire.",
-                "Dans **Métiers > Commerce**, vous voyez combien vous gagnez en suivant les conseils et ce qu'il vaut mieux vendre, mettre aux enchères, transformer ou garder."
+                "Dans **Métiers et or > Vendre et enchères**, vous voyez combien vous gagnez en suivant les conseils et ce qu'il vaut mieux vendre, mettre aux enchères, transformer ou garder."
               ]
             },
             {
@@ -2125,7 +2128,7 @@
                 {
                   "icono": "oro",
                   "titulo": "Enchères faciles",
-                  "texto": "En mettant un objet aux enchères : le prix suggéré et l'historique de son prix. Publier reste votre clic."
+                  "texto": "En mettant un objet aux enchères : le prix suggéré et son historique. Une ou deux enchères isolées très basses ne le font plus baisser, et Alfa vous prévient s'il y en a déjà beaucoup. Publier reste votre clic."
                 }
               ]
             },
@@ -2134,6 +2137,8 @@
               "cols": 2,
               "titulo": "Plus d'aide pour votre or",
               "items": [
+                {"icono": "comercio", "titulo": "Chez un marchand ou aux enchères", "texto": "Une seule carte vous dit quoi y vendre et quoi garder. **Vendre au marchand** s'en charge, avec votre clic."},
+                {"icono": "ruta", "titulo": "Tour d'or", "texto": "30 ou 60 minutes : de 2 à 4 arrêts, et la vente pour finir. Si le chemin est dangereux, Alfa vous prévient avant."},
                 {
                   "icono": "nivel",
                   "titulo": "Où va le prix",
@@ -2247,7 +2252,7 @@
               "t": "lista",
               "items": [
                 "**Demander à entrer.** Un clic (ou clic droit sur le loup) et Alfa frappe à la porte de quelqu'un dont la tanière est ouverte : il vous invite dans son groupe, vous acceptez, le jeu vous passe dans sa tanière et, tant que vous êtes encore dans son groupe, Lya vous rappelle d'en sortir avec **Quitter le groupe** (la tanière reste avec vous).",
-                "**Ouvrir ma tanière** (désactivé par défaut). Si quelqu'un de la meute demande à entrer, Alfa l'invite dans votre groupe, hors combat.",
+                "**Ouvrir ma tanière** (désactivé par défaut). Si quelqu'un de la meute demande à entrer, Alfa vous prévient et vous l'invitez d'un clic.",
                 "**Rares de la meute.** Quand un loup trouve un rare ou un trésor dans votre zone, vous recevez une alerte avec sa tanière : « Partir en chasse » si c'est la vôtre, « Demander à entrer » si c'est une autre.",
                 "**Appeler la meute.** Un élite ou un rare trop coriace ? Demandez de l'aide (ou `/alfa manada llamar`) : les loups de votre zone reçoivent votre position, appuient sur « J’arrive ! » et vous êtes prévenu de qui vient. Votre appel reste 3 minutes sur leur carte."
               ]
@@ -2264,9 +2269,11 @@
                 },
                 {
                   "icono": "misiones",
-                  "titulo": "Chasser ensemble",
-                  "texto": "Si un loup de votre zone a votre quête, sa carte le dit et Lya vous propose de l'inviter. Seule la liste de vos quêtes est partagée."
+                  "titulo": "Qui fait votre quête",
+                  "texto": "La patte à côté de votre quête, dans le suivi, ouvre **Chassent avec toi** : nom, niveau, progression et proximité de chacun. Vous les invitez d'un clic. Seuls ceux qui partagent apparaissent, jamais leur position exacte."
                 },
+                {"icono": "lista", "titulo": "La progression de votre groupe", "texto": "En groupe, sous chaque objectif du suivi, on voit où en est chacun et à qui il en manque."},
+                {"icono": "lobo", "titulo": "Si vous dirigez", "texto": "**Tout le monde est prêt ?** et **Passer le commandement**, chacun avec votre clic."},
                 {
                   "icono": "manada",
                   "titulo": "Le salut de la meute",
@@ -2751,6 +2758,7 @@
                   "cmd": "/alfa enciclopedia",
                   "texto": "L'Encyclopédie (aussi `/alfa monturas`, `/alfa mascotas` et `/alfa legado`)."
                 },
+                {"cmd": "/alfa botin", "texto": "Tout ce que lâche la créature que vous ciblez."},
                 {"cmd": "/alfa mazmorras", "texto": "Donjons (`progreso` : votre progression)."},
                 {"cmd": "/alfa listo", "texto": "Vérifie que vous avez le nécessaire pour le donjon."},
                 {"cmd": "/alfa talentos", "texto": "Talents."},
@@ -3100,6 +3108,7 @@
           },
           {"quiero": "Savoir si le boss suivant est en haut ou en bas", "cap": "mazmorras"},
           {"quiero": "Voir ce que lâche chaque boss du donjon", "cap": "mazmorras"},
+          {"quiero": "Savoir ce que lâche une créature", "cap": "enciclopedia", "como": "`/alfa botin`"},
           {"quiero": "Voir le podium de votre groupe à la fin du donjon", "cap": "mazmorras", "como": "`/alfa podio`"}
         ]
       },
@@ -3119,6 +3128,7 @@
         "titulo": "Métiers et or",
         "items": [
           {"quiero": "Savoir quoi vendre, mettre aux enchères ou garder", "cap": "comercio"},
+          {"quiero": "Faire de l'or en 30 ou 60 minutes", "cap": "comercio"},
           {
             "quiero": "Récolter minerais et herbes en suivant une route",
             "cap": "recoleccion",
@@ -3168,6 +3178,7 @@
             "cap": "jauria",
             "como": "`/alfa manada`"
           },
+          {"quiero": "Trouver avec qui faire votre quête", "cap": "jauria"},
           {"quiero": "Voir ce qui s'est passé cette semaine dans la meute", "cap": "jauria", "como": "`/alfa semana`"},
           {"quiero": "Voir ce que vous partagez avec la meute, ou arrêter de partager", "cap": "jauria"}
         ]
@@ -3207,11 +3218,12 @@
   },
   "novedades": {
     "mapa": {
-      "titulo": "La 1.6.1 : plus légère, et avec de la mémoire",
+      "titulo": "La 1.7.0 : or, butin et meute",
       "items": [
-        "**Ouvrir l'Accueil ne saccade plus :** la liste des maîtres se prépare en un tiers du temps, avec les mêmes maîtres.",
-        "**Alfa note ce qui l'a ralentie :** quand le jeu a saccadé, pourquoi et combien de mémoire elle a utilisé pendant ta session. À voir avec `/alfa rendimiento`.",
-        "**Plans compte les boutons que tu utilises,** seulement sur ton PC, pour retirer ce que personne n'utilise dans la prochaine version."
+        "**Trois questions pour votre or :** quoi vendre, quoi acheter et où faire de l'or, chacune avec son chiffre et son bouton, dans **Mes métiers**.",
+        "**Ce que lâche chaque créature :** ciblez-la et écrivez `/alfa botin`. Et le plan du donjon, deux fois plus près et avec ses ennemis.",
+        "**Qui fait votre quête :** la patte de votre suivi le cherche pour vous, et vous l'invitez d'un clic.",
+        "**Grottes et mines :** la flèche vous mène à l'entrée, pas à la colline au-dessus."
       ]
     }
   },

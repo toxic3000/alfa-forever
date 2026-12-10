@@ -381,7 +381,7 @@
                 {
                   "icono": "oro",
                   "titulo": "Make gold",
-                  "texto": "Where to hunt based on where you are and your level, with an estimate of the gold per hour."
+                  "texto": "Where to hunt based on where you are and your level, with an estimate of the gold per hour at your realm’s prices."
                 },
                 {"icono": "bolsas", "titulo": "Errands", "texto": "Sell, repair and, if they’re close, your trainer."}
               ]
@@ -535,6 +535,7 @@
               "items": [
                 "**Lifts.** It rides up and down the Thunder Bluff and Undercity lifts and the Great Lift, just like you would.",
                 "**The right floor.** It uses the destination’s height to pick the floor: the city of Ironforge, not the top of its mountain.",
+                "**Caves and mines.** If your target is inside, the arrow tells you and takes you to the entrance, not the hill above it.",
                 "**Light.** Only the map of the continent you’re on is loaded, and the search is split into small pieces so the game doesn’t stutter."
               ]
             },
@@ -826,6 +827,8 @@
                 {"icono": "mas", "titulo": "Add to My plans", "texto": "Turn it into a goal in your plan."}
               ]
             },
+            {"t": "h", "texto": "What each creature drops"},
+            {"t": "p", "texto": "Target a creature and press **My target** (or type `/alfa botin`): you get everything it drops, with its chance, and what a kill is worth on average. You can also give it a key: **What my target drops**. And when you hover over the creature, its tooltip previews up to three items."},
             {"t": "h", "texto": "Mounts and pets"},
             {
               "t": "img",
@@ -904,21 +907,21 @@
             {
               "t": "lista",
               "items": [
-                "**An adventure map.** The bosses in their spot on the map, numbered in order: the next one stands out, the fallen ones dim with a check mark and the final boss is bigger. Between them, the dotted path.",
+                "**An adventure map.** The bosses in their spot on the map, numbered in order: the next one stands out, the fallen ones dim with a check mark and the final boss is bigger. Between them, the dotted path. Zoom in with the wheel or a double click; **See all** takes you back.",
                 "**“You’re around here.”** Inside dungeons the game doesn’t tell any addon exactly where you are, and Alfa doesn’t make it up: it marks the room you’re in (learned on its own as you fight each boss) or the stretch between the last fallen boss and the next. If the game does give your position, your arrow shows.",
                 "**The compass.** A small plate with the next boss, how many are down, your room and which way it is (“to the northeast”). A click opens the map. Move it with **Arrange**; it takes no clicks in combat.",
                 "**Each boss’s tip.** Hover a boss on the map and it tells you the tip for your role.",
                 "**The entrance.** It’s marked with its gate, and the dotted path starts there.",
                 "**The compass ring.** With its N, S, E and W, it turns with you; and the arrow is bigger now.",
                 "**Up or down.** If the next boss is on another floor, the compass says “Go up” or “Go down”, with **See that floor**.",
-                "**Rooms shared with your guild.** If you turn it on in **Settings > Dungeons** (it comes off), the rooms the pack learns work for you too, and “You’re around here” works from your very first visit.",
+                "**The enemies.** They show as red dots, and one click tells you what they drop. Turn them off with **Enemies**, below the plan.",
                 "**Your map key.** Inside a dungeon, [[M]] opens Alfa’s map and [[Alt]]+[[M]] the game’s. Outside, everything as always. Both can be turned off in **Settings > Dungeons**."
               ]
             },
             {"t": "h", "texto": "What each boss drops"},
             {
               "t": "p",
-              "texto": "On the dungeon map, clicking a boss opens a small window with the boss in 3D (drag it to turn it), its name and what it drops, with its %; quest items say “quest”. Another click on the same boss closes it, and it never opens in combat. The drops come from Alfa’s own data."
+              "texto": "On the dungeon map, clicking a boss opens its card: the boss in 3D (drag it to turn it) and all its loot, with chance, amount and value. The **For me** and **Quest** filters leave only what you’re after. Another click on the same boss closes it, and it never opens in combat. The drops come from Alfa’s own data."
             },
             {"t": "h", "texto": "The pack’s podium"},
             {
@@ -2017,17 +2020,17 @@
         {
           "id": "comercio",
           "titulo": "Trade",
-          "lema": "Vendor it, auction it or craft it?",
+          "lema": "What do I sell, what do I buy and where do I make gold?",
           "icono": "comercio",
           "bloques": [
             {
               "t": "intro",
-              "texto": "Trade answers a single question for every item: should I sell it to a vendor, auction it or turn it into something worth more? At the auction house it only informs: it never buys, sells or posts anything for you. And at the mailbox it warns you about letters about to expire."
+              "texto": "**My trades**, in **Trades and gold**, starts with three questions: **What do I sell?**, **What do I buy?** and **Where do I make gold?**, each with its number and its button. At the auction house it only informs: it never buys, sells or posts anything for you. And at the mailbox it warns you about letters about to expire."
             },
             {
               "t": "img",
               "img": "comercio",
-              "pie": "The Trade page: what to do with what you carry, and auction house prices."
+              "pie": "**Sell and auction**: what to do with what you carry, and auction house prices."
             },
             {
               "t": "pasos",
@@ -2035,7 +2038,7 @@
                 "Go to the auction house: Alfa’s bar appears below its window.",
                 "Press **Scan with Alfa**. It saves the lowest price of every item (you have to wait 15 minutes between scans).",
                 "Hover over any item: two lines tell you its price and the best thing you can do with it.",
-                "In **Trades > Trade** you see how much you earn if you follow the advice, and what’s worth vendoring, auctioning, crafting or keeping."
+                "In **Trades and gold > Sell and auction** you see how much you earn if you follow the advice, and what’s worth vendoring, auctioning, crafting or keeping."
               ]
             },
             {
@@ -2086,7 +2089,7 @@
                 {
                   "icono": "oro",
                   "titulo": "Easy auctions",
-                  "texto": "When you list something at the auction house, the suggested price and its price history. Posting is still your click."
+                  "texto": "When you list something, the suggested price and its history. One or two stray cheap auctions no longer drag it down, and it warns you if there is a lot for sale. Posting is still your click."
                 }
               ]
             },
@@ -2095,6 +2098,8 @@
               "cols": 2,
               "titulo": "More help with your gold",
               "items": [
+                {"icono": "comercio", "titulo": "At a vendor or the auction house", "texto": "A single card tells you what to sell there and what to keep. **Sell the vendor items** does it with your click."},
+                {"icono": "ruta", "titulo": "A gold round", "texto": "30 or 60 minutes: 2 to 4 stops, ending where you sell. If the way is dangerous, it warns you first."},
                 {
                   "icono": "nivel",
                   "titulo": "Where the price is going",
@@ -2208,7 +2213,7 @@
               "t": "lista",
               "items": [
                 "**Ask to enter.** One click (or right-click on the wolf) and Alfa knocks on the door of someone with an open den: they invite you to their group, you accept, the game moves you to their den and, while you’re still in their group, Lya reminds you to leave with **Leave group** (the den stays with you).",
-                "**Open my den** (off by default). If someone from the pack asks to enter, Alfa invites them to your group, out of combat.",
+                "**Open my den** (off by default). If someone from the pack asks to enter, Alfa lets you know and you invite them with one click.",
                 "**Pack rares.** When a wolf finds a rare or a treasure in your zone, you get a notice with their den: “Go hunt” if it’s yours, “Ask to enter” if it’s another.",
                 "**Call the pack.** An elite or a really tough rare? Ask for help (or `/alfa manada llamar`): the wolves in your zone get your location, press “On my way!” and you’re told who’s coming. Your call shows on their map for 3 minutes."
               ]
@@ -2225,9 +2230,11 @@
                 },
                 {
                   "icono": "misiones",
-                  "titulo": "Hunt together",
-                  "texto": "If a wolf in your zone has your quest, their card says so and Lya suggests inviting them. Only which quests you have is shared."
+                  "titulo": "Who is on your quest",
+                  "texto": "The paw print next to your quest in the tracker opens **Hunting with you**: name, level, progress and how close each one is. You invite them with one click. Only those who share show up, never their exact spot."
                 },
+                {"icono": "lista", "titulo": "Your group’s progress", "texto": "In a group, each objective in the tracker shows how far everyone is and who still needs some."},
+                {"icono": "lobo", "titulo": "If you lead", "texto": "**Everyone ready?** and **Make leader**, each with one click of yours."},
                 {
                   "icono": "manada",
                   "titulo": "The pack’s greeting",
@@ -2703,6 +2710,7 @@
                   "cmd": "/alfa enciclopedia",
                   "texto": "The Encyclopedia (also `/alfa monturas`, `/alfa mascotas` and `/alfa legado`)."
                 },
+                {"cmd": "/alfa botin", "texto": "Everything your targeted creature drops."},
                 {"cmd": "/alfa mazmorras", "texto": "Dungeons (`progreso`: your progress)."},
                 {"cmd": "/alfa listo", "texto": "Checks whether you carry what you need for the dungeon."},
                 {"cmd": "/alfa talentos", "texto": "Talents."},
@@ -3030,6 +3038,7 @@
           },
           {"quiero": "Know if the next boss is upstairs or downstairs", "cap": "mazmorras"},
           {"quiero": "See what each dungeon boss drops", "cap": "mazmorras"},
+          {"quiero": "Know what a creature drops", "cap": "enciclopedia", "como": "`/alfa botin`"},
           {"quiero": "See your group’s podium when the dungeon ends", "cap": "mazmorras", "como": "`/alfa podio`"}
         ]
       },
@@ -3049,6 +3058,7 @@
         "titulo": "Professions and gold",
         "items": [
           {"quiero": "Know what to sell, auction or keep", "cap": "comercio"},
+          {"quiero": "Make gold in 30 or 60 minutes", "cap": "comercio"},
           {"quiero": "Gather ore and herbs along a route", "cap": "recoleccion", "como": "`/alfa recoleccion`"},
           {"quiero": "Fish with a single key", "cap": "pesca", "como": "`/alfa pesca`"},
           {"quiero": "Gather 40 copper bars (or whatever you need)", "cap": "ruta", "como": "`/alfa conseguir`"},
@@ -3082,6 +3092,7 @@
         "titulo": "With the pack",
         "items": [
           {"quiero": "See your group on the map and invite to the guild", "cap": "jauria", "como": "`/alfa manada`"},
+          {"quiero": "Find someone to do your quest with", "cap": "jauria"},
           {"quiero": "See what happened in the pack this week", "cap": "jauria", "como": "`/alfa semana`"},
           {"quiero": "See what you share with the pack, or stop sharing", "cap": "jauria"}
         ]
@@ -3113,11 +3124,12 @@
   },
   "novedades": {
     "mapa": {
-      "titulo": "1.6.1: lighter, and it remembers",
+      "titulo": "1.7.0: gold, loot and the pack",
       "items": [
-        "**Opening Home no longer stutters:** the trainer list is built in a third of the time, with the same trainers.",
-        "**Alfa writes down what slowed it down:** when the game stuttered, why, and how much memory it used in your session. See it with `/alfa rendimiento`.",
-        "**Plans counts which buttons you use,** only on your PC, to remove what nobody uses in the next version."
+        "**Three questions for your gold:** what to sell, what to buy and where to make gold, each with its number and its button, in **My trades**.",
+        "**What each creature drops:** target it and type `/alfa botin`. And the dungeon plan, twice as close and with its enemies.",
+        "**Who is on your quest:** the paw print in your tracker finds them, and you invite them with one click.",
+        "**Caves and mines:** the arrow takes you to the entrance, not the hill above it."
       ]
     }
   },

@@ -292,20 +292,31 @@ Cada una **falla con el código de hoy** antes del arreglo (`tools/falla_antes.p
 | Más avisos | Toxic: «hay mucho» | G1 reemplaza un aviso; E7 es uno por visita y se apaga |
 | Legal en carteles | Captura con datos, arte oficial | A6 + revisión a mano |
 
+## Cómo quedó (10/12/2026)
+
+Los cuatro frentes están hechos y probados en el banco. Detalle y medidas: `docs/notas-1.7.0/` (`economia.md`, `oro.md`,
+`mazmorras.md`, `grupos.md`, `carteles.md`). Lo que no se hizo como decía el plan:
+
+- **M6 (paredes):** sigue aparcado. Lo decide Toxic después de entrar a una mazmorra.
+- **M10 (limpieza):** se quitaron 435 líneas, no 1 500. El resto lo usan `Aprender.lua`, `Vuelta.lua` y siete pruebas.
+- **G7 (buscador de grupos del juego):** solo la sonda; se decide con lo que diga el juego (T4).
+- **E3, M1, T1 a T4:** esperan el juego (`docs/notas-1.7.0/pruebas-juego.md`).
+- **A4:** 12 imágenes de la galería no tienen reemplazo nuevo.
+
 ## KPI de la versión (resumen)
 | KPI | Base (10/12) | Meta |
 |---|---|---|
 | Dudas de diseño resueltas en el juego (T) | 0 de 4 | 4 de 4 |
-| Criaturas con botín completo | 253 | 4 164 + aprendidas |
-| Fórmulas del valor / contadores de oro | 4 / 4 | 1 / 1 |
-| Precios guardados / pedazo de fondo más largo | 646 KB / 12,8 ms | < 300 KB / < 8 ms |
-| Estimado de «Hacer oro» contra lo medido | sin medir | ±30 % |
-| Vueltas de oro terminadas | no se anota | la mayoría |
-| Objetos a la vista por jefe | 8 | todos |
-| Clics de «quiero grupo» a invitar | no existe | 2 |
-| Acciones bloqueadas / mensajes solos en canales públicos | 0 / 0 | 0 / 0 |
+| Criaturas con botín completo | 253 | 4 164 + aprendidas. **Hecho: 4 611** |
+| Fórmulas del valor / contadores de oro | 4 / 4 | 1 / 1. **Hecho: 1 / 1** |
+| Precios guardados / pedazo de fondo más largo | 646 KB / 12,8 ms | < 300 KB / < 8 ms. **Banco: 184 KB / 3 ms** (los precios); armar una vuelta de oro, 10 ms la primera vez. En el juego, por medir |
+| Estimado de «Hacer oro» contra lo medido | sin medir | ±30 %. **Por medir en el juego**: cada vuelta guarda su cálculo y lo que ganaste |
+| Vueltas de oro terminadas | no se anota | la mayoría. **Ya se anota** (las últimas 20) |
+| Objetos a la vista por jefe | 8 | todos. **Hecho: 3 258 entre los 253** |
+| Clics de «quiero grupo» a invitar | no existe | 2. **Hecho: 2** |
+| Acciones bloqueadas / mensajes solos en canales públicos | 0 / 0 | 0 / 0. **Banco: 0 / 0**; los botones seguros, por confirmar en el juego |
 | Pico de Alfa en la sesión | 158,7 ms | ≤ 158,7 ms |
-| Tarjetas de anuncio por versión | 1 | 4 |
+| Tarjetas de anuncio por versión | 1 | 4. **Hecho: 4** |
 
 ## Orden de trabajo
 | Fase | Qué | Quién / cuándo |

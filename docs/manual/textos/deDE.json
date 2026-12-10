@@ -396,7 +396,7 @@
                 {
                   "icono": "oro",
                   "titulo": "Gold machen",
-                  "texto": "Wo sich die Jagd lohnt, je nach Ort und Stufe, mit einer Schätzung des Goldes pro Stunde."
+                  "texto": "Wo sich die Jagd lohnt, je nach Ort und Stufe, mit einer Schätzung des Goldes pro Stunde zu den Preisen deines Realms."
                 },
                 {
                   "icono": "bolsas",
@@ -554,6 +554,7 @@
               "items": [
                 "**Aufzüge.** Er fährt mit dem Aufzug von Donnerfels, dem von Unterstadt und dem Großen Aufzug hinauf und hinunter, so wie du auch.",
                 "**Die richtige Ebene.** Anhand der Höhe des Ziels wählt er die Ebene: die Stadt Eisenschmiede und nicht den Gipfel ihres Berges.",
+                "**Höhlen und Minen.** Liegt dein Ziel darin, sagt es dir der Pfeil und führt dich zum Eingang, nicht auf den Hügel darüber.",
                 "**Leicht.** Geladen wird nur die Karte des Kontinents, auf dem du bist, und die Suche wird in kleine Häppchen aufgeteilt, damit das Spiel nicht hakt."
               ]
             },
@@ -849,6 +850,8 @@
                 }
               ]
             },
+            {"t": "h", "texto": "Was jede Kreatur fallen lässt"},
+            {"t": "p", "texto": "Wähle eine Kreatur an und drücke **Mein Ziel** (oder schreib `/alfa botin`): Du siehst alles, was sie fallen lässt, mit Chance, und was ein Kill im Schnitt wert ist. Eine eigene Taste geht auch: **Beute meines Ziels**. Und fährst du mit der Maus über die Kreatur, nennt ihr Tooltip schon bis zu drei Gegenstände."},
             {"t": "h", "texto": "Reittiere und Haustiere"},
             {
               "t": "img",
@@ -931,21 +934,21 @@
             {
               "t": "lista",
               "items": [
-                "**Eine Abenteuerkarte.** Die Bosse an ihrem Platz, in ihrer Reihenfolge nummeriert: der nächste leuchtet, besiegte werden blass mit Häkchen und der Endboss ist größer. Dazwischen der gepunktete Weg.",
+                "**Eine Abenteuerkarte.** Die Bosse an ihrem Platz, in ihrer Reihenfolge nummeriert: der nächste leuchtet, besiegte werden blass mit Häkchen und der Endboss ist größer. Dazwischen der gepunktete Weg. Näher heran geht es mit Mausrad oder Doppelklick; **Alles ansehen** führt zurück.",
                 "**„Du bist ungefähr hier.“** In Dungeons verrät das Spiel keinem Addon deine genaue Position, und Alfa erfindet sie nicht: Es markiert den Raum, in dem du bist (das lernt es beim Kampf gegen jeden Boss), oder den Abschnitt zwischen dem letzten besiegten Boss und dem nächsten. Gibt das Spiel deine Position doch, erscheint dein Pfeil.",
                 "**Der Kompass.** Eine kleine Tafel mit dem nächsten Boss, wie viele gefallen sind, deinem Raum und der Richtung („im Nordosten“). Ein Klick öffnet die Karte. Du verschiebst ihn mit **Einrichten**; im Kampf nimmt er keine Klicks an.",
                 "**Der Tipp jedes Bosses.** Fahr mit der Maus über einen Boss auf der Karte, und er zeigt dir den Tipp für deine Rolle.",
                 "**Der Eingang.** Er ist mit seinem Gitter markiert, und der gepunktete Weg beginnt dort.",
                 "**Der Kompassring.** Mit N, S, O und W dreht er sich mit dir; und der Pfeil ist jetzt größer.",
                 "**Hoch oder runter.** Liegt der nächste Boss auf einer anderen Etage, sagt der Kompass „Nach oben“ oder „Nach unten“, mit **Etage zeigen**.",
-                "**Räume mit deiner Gilde teilen.** Schaltest du es unter **Einstellungen > Dungeons** ein (ab Werk aus), helfen dir auch die Räume, die das Rudel lernt, und „Du bist ungefähr hier“ klappt schon beim ersten Besuch.",
+                "**Die Gegner.** Sie erscheinen als rote Punkte, und ein Klick sagt, was sie fallen lassen. Aus geht es mit **Gegner** unter dem Plan.",
                 "**Deine Kartentaste.** In einem Dungeon öffnet [[M]] Alfas Karte und [[Alt]]+[[M]] die des Spiels. Draußen alles wie immer. Beides lässt sich in **Einstellungen > Dungeons** ausschalten."
               ]
             },
             {"t": "h", "texto": "Was jeder Boss fallen lässt"},
             {
               "t": "p",
-              "texto": "Auf der Dungeonkarte öffnet ein Klick auf einen Boss ein kleines Fenster mit dem Boss in 3D (zum Drehen ziehen), seinem Namen und dem, was er fallen lässt, mit Prozent; Questgegenstände zeigen „Quest“. Ein weiterer Klick auf denselben Boss schließt es, und im Kampf öffnet es sich nie. Die Beute stammt aus Alfas eigenen Daten."
+              "texto": "Auf der Dungeonkarte öffnet ein Klick auf einen Boss seinen Steckbrief: der Boss in 3D (zum Drehen ziehen) und seine ganze Beute mit Chance, Menge und Wert. Die Filter **Für mich** und **Questgegenstände** zeigen nur, was du suchst. Ein weiterer Klick auf denselben Boss schließt ihn, und im Kampf öffnet er sich nie. Die Beute stammt aus Alfas eigenen Daten."
             },
             {"t": "h", "texto": "Das Podest des Rudels"},
             {
@@ -2059,17 +2062,17 @@
         {
           "id": "comercio",
           "titulo": "Handel",
-          "lema": "Verkaufen, versteigern oder umwandeln?",
+          "lema": "Was verkaufe ich, was kaufe ich und wo verdiene ich Gold?",
           "icono": "comercio",
           "bloques": [
             {
               "t": "intro",
-              "texto": "„Handel“ beantwortet für jeden Gegenstand eine einzige Frage: Verkaufe ich ihn an den Händler, versteigere ich ihn oder mache ich daraus etwas Wertvolleres? Im Auktionshaus informiert es nur: Es kauft, verkauft oder stellt nie etwas für dich ein. Und am Briefkasten warnt es dich vor Briefen, die bald ablaufen."
+              "texto": "**Meine Berufe** unter **Berufe und Gold** beginnt mit drei Fragen: **Was verkaufe ich?**, **Was kaufe ich?** und **Wo verdiene ich Gold?**, jede mit ihrer Zahl und ihrem Button. Im Auktionshaus informiert Alfa nur: Es kauft, verkauft oder stellt nie etwas für dich ein. Und am Briefkasten warnt es dich vor Briefen, die bald ablaufen."
             },
             {
               "t": "img",
               "img": "comercio",
-              "pie": "Die Seite „Handel“: was du mit deinen Sachen machst und die Preise im Auktionshaus."
+              "pie": "**Verkaufen und Auktion**: was du mit deinen Sachen machst und die Preise im Auktionshaus."
             },
             {
               "t": "pasos",
@@ -2077,7 +2080,7 @@
                 "Geh zum Auktionshaus: Unter seinem Fenster erscheint Alfas Leiste.",
                 "Drück **Mit Alfa scannen**. Es speichert den niedrigsten Preis jedes Gegenstands (zwischen zwei Scans musst du 15 Minuten warten).",
                 "Fahr mit der Maus über einen Gegenstand: Zwei Zeilen sagen dir seinen Preis und das Beste, was du damit machen kannst.",
-                "Unter **Berufe > Handel** siehst du, wie viel du verdienst, wenn du den Tipps folgst, und was du am besten verkaufst, versteigerst, umwandelst oder behältst."
+                "Unter **Berufe und Gold > Verkaufen und Auktion** siehst du, wie viel du verdienst, wenn du den Tipps folgst, und was du am besten verkaufst, versteigerst, umwandelst oder behältst."
               ]
             },
             {
@@ -2128,7 +2131,7 @@
                 {
                   "icono": "oro",
                   "titulo": "Einfach versteigern",
-                  "texto": "Stellst du etwas ins Auktionshaus, der empfohlene Preis und sein Preisverlauf. Einstellen bleibt dein Klick."
+                  "texto": "Stellst du etwas ein, der empfohlene Preis und sein Verlauf. Ein oder zwei einzelne Billigauktionen drücken ihn nicht mehr, und du erfährst, wenn schon viel angeboten wird. Einstellen bleibt dein Klick."
                 }
               ]
             },
@@ -2137,6 +2140,8 @@
               "cols": 2,
               "titulo": "Mehr Hilfe für dein Gold",
               "items": [
+                {"icono": "comercio", "titulo": "Beim Händler oder im Auktionshaus", "texto": "Eine einzige Karte sagt dir, was du dort verkaufst und was du behältst. **Händlerware verkaufen** erledigt es mit deinem Klick."},
+                {"icono": "ruta", "titulo": "Goldrunde", "texto": "30 oder 60 Minuten: 2 bis 4 Stopps, am Ende der Verkauf. Ist der Weg gefährlich, warnt Alfa dich vorher."},
                 {
                   "icono": "nivel",
                   "titulo": "Wohin der Preis geht",
@@ -2250,7 +2255,7 @@
               "t": "lista",
               "items": [
                 "**Um Einlass bitten.** Ein Klick (oder Rechtsklick auf den Wolf), und Alfa klopft bei jemandem mit offenem Bau an: Er lädt dich in seine Gruppe ein, du nimmst an, das Spiel bringt dich in seinen Bau, und solange du noch in seiner Gruppe bist, erinnert dich Lya mit **Gruppe verlassen** daran, sie zu verlassen (der Bau bleibt bei dir).",
-                "**Meinen Bau öffnen** (standardmäßig aus). Bittet jemand aus dem Rudel um Einlass, lädt Alfa ihn außerhalb des Kampfes in deine Gruppe ein.",
+                "**Meinen Bau öffnen** (standardmäßig aus). Bittet jemand aus dem Rudel um Einlass, sagt dir Alfa Bescheid, und du lädst mit einem Klick ein.",
                 "**Rares des Rudels.** Findet ein Wolf in deinem Gebiet einen Rare oder einen Schatz, bekommst du einen Hinweis mit seinem Bau: „Auf die Jagd“, wenn es deiner ist, „Um Einlass bitten“, wenn es ein anderer ist.",
                 "**Das Rudel rufen.** Ein Elite oder ein sehr harter Rare? Bitte um Hilfe (oder `/alfa manada llamar`): Die Wölfe deines Gebiets bekommen deinen Ort, drücken „Komme!“, und du erfährst, wer kommt. Dein Ruf steht 3 Minuten auf ihrer Karte."
               ]
@@ -2267,9 +2272,11 @@
                 },
                 {
                   "icono": "misiones",
-                  "titulo": "Zusammen jagen",
-                  "texto": "Hat ein Wolf deines Gebiets deine Quest, steht es auf seiner Karte, und Lya schlägt vor, ihn einzuladen. Geteilt wird nur, welche Quests du hast."
+                  "titulo": "Wer deine Quest auch macht",
+                  "texto": "Die Pfote neben deiner Quest in der Questanzeige öffnet **Jagen mit dir**: Name, Stufe, Fortschritt und wie nah jeder ist. Eingeladen wird mit einem Klick. Nur wer teilt, erscheint, nie mit dem genauen Ort."
                 },
+                {"icono": "lista", "titulo": "Der Fortschritt deiner Gruppe", "texto": "In der Gruppe steht unter jedem Ziel der Questanzeige, wie weit jeder ist und wem noch etwas fehlt."},
+                {"icono": "lobo", "titulo": "Wenn du führst", "texto": "**Alle bereit?** und **Anführer übergeben**, jeweils mit einem Klick von dir."},
                 {
                   "icono": "manada",
                   "titulo": "Der Gruß des Rudels",
@@ -2751,6 +2758,7 @@
                   "cmd": "/alfa enciclopedia",
                   "texto": "Die Enzyklopädie (auch `/alfa monturas`, `/alfa mascotas` und `/alfa legado`)."
                 },
+                {"cmd": "/alfa botin", "texto": "Alles, was die angewählte Kreatur fallen lässt."},
                 {"cmd": "/alfa mazmorras", "texto": "Dungeons (`progreso`: dein Fortschritt)."},
                 {"cmd": "/alfa listo", "texto": "Prüft, ob du alles Nötige für den Dungeon dabeihast."},
                 {"cmd": "/alfa talentos", "texto": "Talente."},
@@ -3099,6 +3107,7 @@
           },
           {"quiero": "Wissen, ob der nächste Boss oben oder unten ist", "cap": "mazmorras"},
           {"quiero": "Sehen, was jeder Dungeonboss fallen lässt", "cap": "mazmorras"},
+          {"quiero": "Wissen, was eine Kreatur fallen lässt", "cap": "enciclopedia", "como": "`/alfa botin`"},
           {"quiero": "Das Podest deiner Gruppe am Ende des Dungeons sehen", "cap": "mazmorras", "como": "`/alfa podio`"}
         ]
       },
@@ -3118,6 +3127,7 @@
         "titulo": "Berufe und Gold",
         "items": [
           {"quiero": "Wissen, was du verkaufst, versteigerst oder behältst", "cap": "comercio"},
+          {"quiero": "In 30 oder 60 Minuten Gold verdienen", "cap": "comercio"},
           {"quiero": "Erze und Kräuter auf einer Route sammeln", "cap": "recoleccion", "como": "`/alfa recoleccion`"},
           {"quiero": "Mit einer einzigen Taste angeln", "cap": "pesca", "como": "`/alfa pesca`"},
           {"quiero": "40 Kupferbarren sammeln (oder was du brauchst)", "cap": "ruta", "como": "`/alfa conseguir`"},
@@ -3163,6 +3173,7 @@
             "cap": "jauria",
             "como": "`/alfa manada`"
           },
+          {"quiero": "Jemanden für deine Quest finden", "cap": "jauria"},
           {"quiero": "Sehen, was diese Woche im Rudel passiert ist", "cap": "jauria", "como": "`/alfa semana`"},
           {"quiero": "Sehen, was du mit dem Rudel teilst, oder das Teilen beenden", "cap": "jauria"}
         ]
@@ -3198,11 +3209,12 @@
   },
   "novedades": {
     "mapa": {
-      "titulo": "Die 1.6.1: leichter und mit Gedächtnis",
+      "titulo": "Die 1.7.0: Gold, Beute und das Rudel",
       "items": [
-        "**Home öffnen ruckelt nicht mehr:** die Lehrerliste entsteht in einem Drittel der Zeit, mit denselben Lehrern.",
-        "**Alfa notiert, was es gebremst hat:** wann das Spiel geruckelt hat, warum und wie viel Speicher es in deiner Sitzung brauchte. Zu sehen mit `/alfa rendimiento`.",
-        "**Pläne zählt, welche Knöpfe du benutzt,** nur auf deinem PC, um in der nächsten Version Ungenutztes zu entfernen."
+        "**Drei Fragen zu deinem Gold:** was du verkaufst, was du kaufst und wo du Gold verdienst, jede mit ihrer Zahl und ihrem Button, unter **Meine Berufe**.",
+        "**Was jede Kreatur fallen lässt:** Wähle sie an und schreib `/alfa botin`. Und der Dungeonplan, doppelt so nah und mit seinen Gegnern.",
+        "**Wer deine Quest auch macht:** Die Pfote in deiner Questanzeige findet es heraus, und du lädst mit einem Klick ein.",
+        "**Höhlen und Minen:** Der Pfeil führt dich zum Eingang, nicht auf den Hügel darüber."
       ]
     }
   },

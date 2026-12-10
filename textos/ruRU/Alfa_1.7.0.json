@@ -1,0 +1,10 @@
+{
+ "Oro, botín y manada": "Золото, добыча и стая",
+ "Mis oficios empieza con tres preguntas: qué vendo, qué compro y dónde hago oro. Cada una con su cifra y su botón, con los precios de tu reino.": "«Мои профессии» начинаются с трёх вопросов: что продать, что купить и где заработать золото. У каждого своя цифра и кнопка, по ценам твоего мира.",
+ "Al hablar con un comerciante o abrir la subasta, una tarjeta te dice qué vender ahí y qué guardar. Nada se vende sin tu clic.": "Когда говоришь с торговцем или открываешь аукцион, карточка подскажет, что продать здесь, а что оставить. Ничего не продаётся без твоего щелчка.",
+ "¿Qué suelta esa criatura? Selecciónala y escribe /alfa botin: todo su botín con su porcentaje y lo que deja matarla.": "Что падает с этого существа? Выбери его и напиши /alfa botin: вся добыча с процентами и сколько приносит убийство.",
+ "El plano de la mazmorra se acerca el doble, enseña a los enemigos y, con un clic en el jefe, todo lo que suelta.": "План подземелья приближается вдвое сильнее, показывает врагов и по щелчку на боссе — всё, что с него падает.",
+ "La huella junto a tu misión busca quién más la está haciendo: ves su nivel, su avance y qué tan cerca anda, y lo invitas con un clic.": "Лапа рядом с заданием ищет, кто ещё его выполняет: видно уровень, успехи и насколько близко игрок, а пригласить можно одним щелчком.",
+ "Si lo tuyo está en una cueva o una mina, la flecha te lo dice y te lleva a la entrada, no al cerro de encima.": "Если цель в пещере или шахте, стрелка скажет об этом и приведёт ко входу, а не на холм над ней.",
+ "Más ligera: abrir el mapa, las bolsas o la subasta va primero, y si algo se atora al salir de una pelea, Alfa se destraba solo.": "Легче: карта, сумки и аукцион открываются в первую очередь, а если после боя что-то зависло, Alfa исправит это сама."
+}

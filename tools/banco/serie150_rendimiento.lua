@@ -161,11 +161,17 @@ PASO("2. evaluar una guía cuesta menos de " .. TOPE_EVALUAR_MS .. " ms", functi
   debugprofilestop = function() return os.clock() * 1000 end
   P.Pedir(true)
   local m = P.medida
-  local n0, ms0 = m.n, m.ms
-  for _ = 1, 300 do P.Pedir(true) end
-  local n, ms = m.n - n0, m.ms - ms0
+  -- (1.7.0: la mejor de 5 tandas de 60. Con la PC ocupada, una sola tanda de 300 daba de 0,48 a 0,71 ms con
+  -- el mismo código, y la 1.6.1 daba lo mismo; un retroceso de verdad sube también la mejor tanda)
+  local n, cada = 0, 999
+  for _ = 1, 5 do
+    local n0, ms0 = m.n, m.ms
+    for _ = 1, 60 do P.Pedir(true) end
+    local dn, dms = m.n - n0, m.ms - ms0
+    n = n + dn
+    if dn > 0 then cada = math.min(cada, dms / dn) end
+  end
   debugprofilestop = dps
-  local cada = n > 0 and ms / n or 999
   print(("   %d vueltas, %.3f ms cada una (tope %.2f)"):format(n, cada, TOPE_EVALUAR_MS))
   REVISA(n >= 300, "no se midieron las vueltas")
   REVISA(cada < TOPE_EVALUAR_MS, ("evaluar la guía cuesta %.3f ms (tope %.2f)"):format(cada, TOPE_EVALUAR_MS))

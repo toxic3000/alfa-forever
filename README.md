@@ -16,6 +16,14 @@ Hecho por **toxic3000** y La Jauría — [Discord](https://discord.gg/hUNjA6BJwh
 
 <p align="center"><em>Cada entrada empieza con el lobo y la luna.</em></p>
 
+## Lo nuevo de la 1.7.0: oro, botín y manada
+
+- **Tres preguntas para tu oro:** qué vendo, qué compro y dónde hago oro, cada una con su cifra y su botón, en **Mis oficios**. Al abrir un comerciante o la subasta, una sola tarjeta te dice qué vender ahí y qué guardar; nada se vende solo.
+- **Una vuelta de oro de 30 o 60 minutos:** de 2 a 4 paradas con los precios de tu reino y el cierre para vender, avisando antes si el camino es peligroso.
+- **Lo que suelta cada criatura:** selecciónala y escribe `/alfa botin`. El plano de la mazmorra se acerca al doble y enseña a sus enemigos, y la ficha del jefe trae todo su botín con porcentaje, cantidad y valor.
+- **Busca quién hace tu misión:** la huella de tu rastreador abre «Cazan contigo» y lo invitas con un clic. En grupo ves el avance de cada quien. Solo si tú compartes, y nunca dice tu lugar exacto.
+- **La flecha entra a las cuevas:** te lleva a la entrada y al piso correcto de la mina, no al cerro de encima. [Todas las notas](CHANGELOG.md).
+
 ## Lo nuevo de la 1.6.1: más ligera y con memoria
 
 - **Abrir Inicio ya no da un jalón:** la lista de instructores se arma en una tercera parte del tiempo, con los mismos instructores.
@@ -134,7 +142,7 @@ El motor de Alfa se renueva: guías, mapa a pie, flecha, ventanas, datos y arte 
 | ![Talentos](curseforge/galeria/23-builds.png) | ![Curación](curseforge/galeria/24-manual-curacion.png) |
 | **Talentos** — qué poner ahora y por qué, con un clic. | **Curación** — cura, selecciona y quita perjuicios con tus clics. |
 | ![Reingeniería de la pesca](curseforge/galeria/11-pesca-diario.png) | ![Enciclopedia](curseforge/galeria/05-enciclopedia.png) |
-| **Pesca** — una tecla para todo, diario, logros y guía de 1 a 300. | **Enciclopedia** — todo el juego, aunque no lo tengas, con "Guíame". |
+| **Pesca** — una tecla para todo, diario, logros y guía de 1 a 300. | **Enciclopedia** — todo el juego, aunque no lo tengas, con "Guíame" y lo que suelta cada criatura. |
 | ![Busca en todo Alfa](curseforge/galeria/20-136-buscador.png) | ![Paisaje y gráficos](curseforge/galeria/13-vista.png) |
 | **Busca en todo Alfa** — y si no lo encuentra, te responde Lya. | **Paisaje** — los gráficos explicados, con preajustes. |
 
@@ -158,19 +166,19 @@ A mano: descarga `Alfa-<versión>.zip` de [Releases](https://github.com/toxic300
 | `/alfa mision` | Tus misiones | La flecha a la misión más cercana de tu registro (o a la que nombres) |
 | `/alfa conseguir` | Un plan para conseguir… | Dices qué y cuánto («40 lingotes de cobre», «100 de oro») y Alfa arma los pasos: lo que ya tienes, dónde juntarlo y si conviene comprarlo |
 | `/alfa cerca` | Buscar cerca | Maestro de vuelo, posada, reparar, banco, buzón, subastas, instructores, comida, flechas de tu bando y «Misiones para ti», con flecha y ruta |
-| `/alfa enciclopedia` | Enciclopedia | Objetos, PNJ, misiones, zonas, raros, monturas y mascotas, con sus fuentes y "Guíame"; guía de los puntos del Legado |
-| `/alfa mazmorras` | Mazmorras | Para tu nivel con "Prepárame"; jefes, botín, misiones y consejos; dentro, el mapa con los jefes y el camino, la brújula y el resumen al terminar (`/alfa mazmorras listo` antes de entrar) |
+| `/alfa enciclopedia` · `/alfa botin` | Enciclopedia | Objetos, PNJ, misiones, zonas, raros, monturas y mascotas, con sus fuentes y "Guíame"; todo lo que suelta la criatura que seleccionaste, con su porcentaje; guía de los puntos del Legado |
+| `/alfa mazmorras` | Mazmorras | Para tu nivel con "Prepárame"; jefes, botín, misiones y consejos; dentro, el mapa con los jefes, los enemigos y el camino, que se acerca con la rueda, la ficha de cada jefe con todo su botín, la brújula y el resumen al terminar (`/alfa mazmorras listo` antes de entrar) |
 | `/alfa builds` | Talentos | Qué poner ahora y por qué, con un clic; equipo y compartir |
 | `/alfa combate` · `/alfa dps` | Combate | Ayuda de rotación para las 27 especializaciones, objetivos de misión resaltados, avisos de reacción, medidor (daño, recibido, evitable, cortes y limpiezas) y «¿Qué me tumbó?» (`/alfa combate caida`) |
 | `/alfa curacion` | Curación | Marcos para curar con clic, asistente de 3 pasos y «Faltan por revivir» |
 | `/alfa bolsas` | Bolsas | Tres vistas, banco con depositar rápido, objetos de misión que brillan, qué vender, tu oro por hora (el del buzón aparte), el aviso de cartas por vencer, bolsas por uso, «Banco del juego» (`/alfa banco juego`) y buscar en el banco de todos tus personajes (`/alfa banco <texto>`) |
 | `/alfa mapa` (o M) | Mundo | Mapa de todo el mundo con el terreno real, puntos de vuelo, entradas y salidas, marcadores propios y capas; «Limpiar mapa» en la M |
 | `/alfa recoleccion` | Recolección | Nodos, pines y rutas para juntar; «Subir Minería» (`/alfa recoleccion subir`) |
-| `/alfa comercio` | Comercio | Precios de la subasta, qué hacer con cada objeto, Siempre a la mano (`/alfa comercio reponer`), tus subastas y gangas |
+| `/alfa comercio` | Comercio | Qué vendes, qué compras y dónde haces oro; precios de la subasta, qué hacer con cada objeto, una vuelta de oro de 30 o 60 minutos, Siempre a la mano (`/alfa comercio reponer`), tus subastas y gangas |
 | `/alfa pesca` | Pesca | Modo pesca de una tecla (equipo, cebo, lanzar y recoger), barra, diario, logros, guía de 1 a 300, cocina y «Qué pica aquí» (`/alfa pesca aqui`) |
 | `/alfa paisaje` | Paisaje y gráficos | Ajustes gráficos explicados, preajustes, deshacer y filtros de pantalla |
 | `/alfa lya` · `/alfa ayuda` | Lya | Una loba negra compañera: consejos, ánimo e historias de tus misiones y zonas; te dice los avisos, te responde «¿Cómo hago...?», lleva tu historia y te avisa de tus oficios. En memoria de una gran perrita |
-| `/alfa manada` · `/alfa cita` · `/alfa nota` | La Jauría | Tu grupo y quienes usan Alfa y aceptan que la manada los vea en el mapa; Seguir; llamar a la manada; guaridas; raros con reloj; citas; «¿Quién va?»; notas en tu mapa; «Un lobo de La Jauría anda cerca»; insignia y el clan |
+| `/alfa manada` · `/alfa cita` · `/alfa nota` | La Jauría | Tu grupo y quienes usan Alfa y aceptan que la manada los vea en el mapa; quién hace tu misión («Cazan contigo») y el avance de cada quien; Seguir; llamar a la manada; guaridas; raros con reloj; citas; «¿Quién va?»; notas en tu mapa; «Un lobo de La Jauría anda cerca»; insignia y el clan |
 | `/alfa companeros` · `/alfa avisame` | Tu gente | Con quién cazaste, para volver a invitarlos, y un aviso cuando alguien se conecta |
 | `/alfa encargo` · `/alfa semana` | La Jauría | «¿Quién me hace esto?» a quien tiene la receta, y lo que pasó en tu semana |
 | `/alfa logros` | Logros de Alfa | 24 logros propios de Alfa, con lo que llevas de cada uno |

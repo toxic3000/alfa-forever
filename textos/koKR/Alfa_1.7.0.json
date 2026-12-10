@@ -1,0 +1,10 @@
+{
+ "Oro, botín y manada": "골드, 전리품, 그리고 무리",
+ "Mis oficios empieza con tres preguntas: qué vendo, qué compro y dónde hago oro. Cada una con su cifra y su botón, con los precios de tu reino.": "내 전문 기술은 세 가지 질문으로 시작합니다: 무엇을 팔까, 무엇을 살까, 어디서 골드를 벌까. 각 질문에 내 서버 시세로 계산한 숫자와 버튼이 있습니다.",
+ "Al hablar con un comerciante o abrir la subasta, una tarjeta te dice qué vender ahí y qué guardar. Nada se vende sin tu clic.": "상인과 대화하거나 경매장을 열면, 여기서 팔 것과 간직할 것을 카드 한 장이 알려 줍니다. 클릭하지 않으면 아무것도 팔리지 않습니다.",
+ "¿Qué suelta esa criatura? Selecciónala y escribe /alfa botin: todo su botín con su porcentaje y lo que deja matarla.": "이 생물은 무엇을 떨어뜨릴까요? 대상으로 잡고 /alfa botin 을 입력하세요: 모든 전리품과 확률, 처치할 때의 가치가 나옵니다.",
+ "El plano de la mazmorra se acerca el doble, enseña a los enemigos y, con un clic en el jefe, todo lo que suelta.": "던전 도면이 두 배 더 확대되고, 적이 표시되며, 우두머리를 한 번 클릭하면 떨어뜨리는 모든 것이 나옵니다.",
+ "La huella junto a tu misión busca quién más la está haciendo: ves su nivel, su avance y qué tan cerca anda, y lo invitas con un clic.": "퀘스트 옆의 발자국이 같은 퀘스트를 하는 사람을 찾아 줍니다: 레벨, 진행도, 얼마나 가까운지 보고 클릭 한 번으로 초대하세요.",
+ "Si lo tuyo está en una cueva o una mina, la flecha te lo dice y te lleva a la entrada, no al cerro de encima.": "목표가 동굴이나 광산 안에 있으면 화살표가 알려 주고, 위쪽 언덕이 아니라 입구로 안내합니다.",
+ "Más ligera: abrir el mapa, las bolsas o la subasta va primero, y si algo se atora al salir de una pelea, Alfa se destraba solo.": "더 가벼워졌습니다: 지도, 가방, 경매장 열기가 먼저이고, 전투 뒤에 무언가 멈추면 Alfa가 스스로 풀어 줍니다."
+}

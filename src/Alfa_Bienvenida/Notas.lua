@@ -85,7 +85,7 @@ M.IR_NOTA = {
 	end,
 }
 -- (y cada página por su id: el 3.er campo de un punto también es su módulo en «Lo nuevo para ti»)
-for _, id in ipairs({ "inicio", "rutas", "planes", "mundo", "mazmorras", "comercio", "recoleccion", "lya", "bolsas", "comodidades" }) do
+for _, id in ipairs({ "inicio", "rutas", "planes", "mundo", "mazmorras", "comercio", "recoleccion", "lya", "bolsas", "comodidades", "oficios" }) do
 	if not M.IR_NOTA[id] then M.IR_NOTA[id] = function() N.Abrir(id) end end
 end
 

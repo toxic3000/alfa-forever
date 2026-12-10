@@ -374,7 +374,7 @@
                 {
                   "icono": "oro",
                   "titulo": "Fazer ouro",
-                  "texto": "Onde caçar conforme seu lugar e seu nível, com um cálculo do ouro por hora."
+                  "texto": "Onde caçar conforme seu lugar e seu nível, com um cálculo do ouro por hora nos preços do seu reino."
                 },
                 {
                   "icono": "bolsas",
@@ -528,6 +528,7 @@
               "items": [
                 "**Elevadores.** Sobe e desce no elevador do Penhasco do Trovão, no da Cidade Baixa e no Grande Elevador, como você faria.",
                 "**O andar certo.** Com a altura do destino, escolhe o andar: a cidade de Altaforja, e não o topo da montanha dela.",
+                "**Cavernas e minas.** Se o que você busca está dentro, a seta avisa e leva você à entrada, não ao morro de cima.",
                 "**Leve.** Só o mapa do continente onde você está é carregado, e a busca é dividida em pedacinhos para o jogo não travar."
               ]
             },
@@ -819,6 +820,8 @@
                 {"icono": "mas", "titulo": "Adicionar a Meus planos", "texto": "Transforme em uma meta do seu plano."}
               ]
             },
+            {"t": "h", "texto": "O que cada criatura derruba"},
+            {"t": "p", "texto": "Selecione uma criatura e clique em **Meu alvo** (ou escreva `/alfa botin`): aparece tudo o que ela derruba, com a porcentagem, e quanto rende matá-la em média. Você também pode dar uma tecla: **O que meu alvo larga**. E ao passar o mouse pela criatura, o quadro dela adianta até três itens."},
             {"t": "h", "texto": "Montarias e mascotes"},
             {
               "t": "img",
@@ -901,21 +904,21 @@
             {
               "t": "lista",
               "items": [
-                "**Um mapa de aventura.** Os chefes no seu lugar no mapa, numerados na ordem: o próximo se destaca, os que caíram se apagam com um visto e o chefe final é maior. Entre eles, o caminho pontilhado.",
+                "**Um mapa de aventura.** Os chefes no seu lugar no mapa, numerados na ordem: o próximo se destaca, os que caíram se apagam com um visto e o chefe final é maior. Entre eles, o caminho pontilhado. Aproxime com a roda ou com dois cliques; **Ver tudo** volta.",
                 "**«Você está por aqui».** Dentro das masmorras o jogo não diz a nenhum addon onde você está exatamente, e o Alfa não inventa: marca a sala onde você está (aprende sozinho ao lutar com cada chefe) ou o trecho entre o último chefe que caiu e o próximo. Se o jogo der sua posição, aparece sua seta.",
                 "**A bússola.** Uma placa pequena com o próximo chefe, quantos já caíram, sua sala e para onde fica («a nordeste»). Um clique abre o mapa. Ela se move com **Arrumar** e não pega cliques em combate.",
                 "**A dica de cada chefe.** Passe o mouse sobre um chefe no mapa e ele mostra a dica para o seu papel.",
                 "**A entrada.** Aparece marcada com sua grade, e o caminho pontilhado começa ali.",
                 "**O aro da bússola.** Com seus N, S, L e O, ele gira com você; e a seta agora é maior.",
                 "**Suba ou desça.** Se o próximo chefe está em outro andar, a bússola diz «Suba» ou «Desça», com **Ver esse andar**.",
-                "**Salas compartilhadas com sua guilda.** Se você ligar em **Opções > Masmorras** (vem desligado), as salas que a matilha aprende também servem para você, e «Você está por aqui» funciona desde a primeira visita.",
+                "**Os inimigos.** Aparecem como pontos vermelhos, e um clique diz o que derrubam. Desligam-se em **Inimigos**, abaixo do mapa.",
                 "**Sua tecla do mapa.** Dentro de uma masmorra, a [[M]] abre o mapa do Alfa e [[Alt]]+[[M]] o do jogo. Fora, tudo como sempre. As duas coisas se desligam em **Opções > Masmorras**."
               ]
             },
             {"t": "h", "texto": "O que cada chefe derruba"},
             {
               "t": "p",
-              "texto": "No mapa da masmorra, um clique em um chefe abre uma janelinha com o chefe em 3D (arraste para girar), o nome dele e o que ele derruba, com a %; itens de missão dizem “de missão”. Outro clique no mesmo chefe fecha, e ela nunca abre em combate. O que ele derruba vem dos dados próprios do Alfa."
+              "texto": "No mapa da masmorra, um clique em um chefe abre a ficha dele: o chefe em 3D (arraste para girar) e todo o saque, com porcentagem, quantidade e valor. Os filtros **Para mim** e **De missão** deixam só o que você procura. Outro clique no mesmo chefe fecha, e ela nunca abre em combate. O que ele derruba vem dos dados próprios do Alfa."
             },
             {"t": "h", "texto": "O pódio da matilha"},
             {
@@ -2018,17 +2021,17 @@
         {
           "id": "comercio",
           "titulo": "Comércio",
-          "lema": "Vendo, leiloo ou transformo?",
+          "lema": "O que eu vendo, o que eu compro e onde faço ouro?",
           "icono": "comercio",
           "bloques": [
             {
               "t": "intro",
-              "texto": "Comércio responde uma só pergunta para cada item: vendo para o mercador, leiloo ou transformo em algo que valha mais? No leilão ele só informa: nunca compra, vende nem anuncia nada por você. E na caixa de correio avisa das cartas que estão para vencer."
+              "texto": "**Minhas profissões**, em **Profissões e ouro**, começa com três perguntas: **O que eu vendo?**, **O que eu compro?** e **Onde faço ouro?**, cada uma com seu número e seu botão. No leilão o Alfa só informa: nunca compra, vende nem anuncia nada por você. E na caixa de correio avisa das cartas que estão para vencer."
             },
             {
               "t": "img",
               "img": "comercio",
-              "pie": "A página de Comércio: o que fazer com o que você leva e os preços do leilão."
+              "pie": "**Vender e leiloar**: o que fazer com o que você leva e os preços do leilão."
             },
             {
               "t": "pasos",
@@ -2036,7 +2039,7 @@
                 "Vá à casa de leilões: embaixo da janela dela aparece a barra do Alfa.",
                 "Aperte **Escanear com o Alfa**. Ele guarda o preço mais baixo de cada item (entre um escaneamento e outro é preciso esperar 15 minutos).",
                 "Passe o mouse sobre qualquer item: duas linhas dizem o preço dele e o melhor que você pode fazer com ele.",
-                "Em **Profissões > Comércio** você vê quanto ganha se seguir as dicas e o que vale a pena vender, leiloar, transformar ou guardar."
+                "Em **Profissões e ouro > Vender e leiloar** você vê quanto ganha se seguir as dicas e o que vale a pena vender, leiloar, transformar ou guardar."
               ]
             },
             {
@@ -2087,7 +2090,7 @@
                 {
                   "icono": "oro",
                   "titulo": "Leiloar fácil",
-                  "texto": "Ao pôr algo no leilão, o preço sugerido e o histórico do preço. Publicar continua sendo o seu clique."
+                  "texto": "Ao pôr algo no leilão, o preço sugerido e seu histórico. Um ou dois leilões soltos muito baratos não o derrubam mais, e ele avisa se já há muito à venda. Publicar continua sendo o seu clique."
                 }
               ]
             },
@@ -2096,6 +2099,8 @@
               "cols": 2,
               "titulo": "Mais ajuda para o seu ouro",
               "items": [
+                {"icono": "comercio", "titulo": "Ao abrir um mercador ou o leilão", "texto": "Um só cartão diz o que vender ali e o que guardar. **Vender ao comerciante** faz isso com o seu clique."},
+                {"icono": "ruta", "titulo": "Volta de ouro", "texto": "De 30 ou 60 minutos: de 2 a 4 paradas e, no fim, a venda. Se o caminho for perigoso, avisa antes."},
                 {
                   "icono": "nivel",
                   "titulo": "Para onde vai o preço",
@@ -2209,7 +2214,7 @@
               "t": "lista",
               "items": [
                 "**Pedir para entrar.** Um clique (ou clique direito no lobo) e o Alfa bate na porta de alguém com a toca aberta: ele convida você para o grupo, você aceita, o jogo leva você para a toca dele e, enquanto você continuar no grupo, a Lya lembra de sair com **Sair do grupo** (a toca fica com você).",
-                "**Abrir minha toca** (desativado por padrão). Se alguém da matilha pedir para entrar, o Alfa convida para seu grupo, fora de combate.",
+                "**Abrir minha toca** (desativado por padrão). Se alguém da matilha pedir para entrar, o Alfa avisa e você convida com um clique.",
                 "**Raros da matilha.** Quando um lobo encontra um raro ou um tesouro na sua zona, chega um aviso com a toca dele: «Ir caçar» se é a sua, «Pedir para entrar» se é outra.",
                 "**Chamar a matilha.** Um elite ou um raro muito duro? Peça ajuda (ou `/alfa manada llamar`): os lobos da sua zona recebem sua posição, tocam «Estou indo!» e você é avisado de quem vem. Seu chamado fica 3 minutos no mapa deles."
               ]
@@ -2226,9 +2231,11 @@
                 },
                 {
                   "icono": "misiones",
-                  "titulo": "Caçar juntos",
-                  "texto": "Se um lobo da sua zona tem a sua missão, o cartão dele mostra e a Lya sugere convidá-lo. Só se compartilha quais missões você tem."
+                  "titulo": "Quem faz a sua missão",
+                  "texto": "A pegada ao lado da sua missão, no rastreador, abre **Caçam com você**: nome, nível, progresso e se cada um está perto. Você convida com um clique. Só aparece quem compartilha, e nunca o lugar exato."
                 },
+                {"icono": "lista", "titulo": "O progresso do seu grupo", "texto": "Em grupo, embaixo de cada objetivo do rastreador aparece quanto cada um já tem e a quem falta."},
+                {"icono": "lobo", "titulo": "Se você lidera", "texto": "**Todos prontos?** e **Passar a liderança**, cada um com um clique seu."},
                 {
                   "icono": "manada",
                   "titulo": "A saudação da matilha",
@@ -2706,6 +2713,7 @@
                   "cmd": "/alfa enciclopedia",
                   "texto": "A Enciclopédia (também `/alfa monturas`, `/alfa mascotas` e `/alfa legado`)."
                 },
+                {"cmd": "/alfa botin", "texto": "Tudo o que a criatura selecionada derruba."},
                 {"cmd": "/alfa mazmorras", "texto": "Masmorras (`progreso`: seu progresso)."},
                 {"cmd": "/alfa listo", "texto": "Confere se você leva o necessário para a masmorra."},
                 {"cmd": "/alfa talentos", "texto": "Talentos."},
@@ -3045,6 +3053,7 @@
           },
           {"quiero": "Saber se o próximo chefe está em cima ou embaixo", "cap": "mazmorras"},
           {"quiero": "Ver o que cada chefe da masmorra derruba", "cap": "mazmorras"},
+          {"quiero": "Saber o que uma criatura derruba", "cap": "enciclopedia", "como": "`/alfa botin`"},
           {"quiero": "Ver o pódio do seu grupo ao terminar a masmorra", "cap": "mazmorras", "como": "`/alfa podio`"}
         ]
       },
@@ -3064,6 +3073,7 @@
         "titulo": "Profissões e ouro",
         "items": [
           {"quiero": "Saber o que vender, leiloar ou guardar", "cap": "comercio"},
+          {"quiero": "Fazer ouro em 30 ou 60 minutos", "cap": "comercio"},
           {"quiero": "Coletar minérios e ervas seguindo uma rota", "cap": "recoleccion", "como": "`/alfa recoleccion`"},
           {"quiero": "Pescar com uma só tecla", "cap": "pesca", "como": "`/alfa pesca`"},
           {"quiero": "Juntar 40 barras de cobre (ou o que precisar)", "cap": "ruta", "como": "`/alfa conseguir`"},
@@ -3097,6 +3107,7 @@
         "titulo": "Com a matilha",
         "items": [
           {"quiero": "Ver seu grupo no mapa e convidar para a guilda", "cap": "jauria", "como": "`/alfa manada`"},
+          {"quiero": "Encontrar com quem fazer a sua missão", "cap": "jauria"},
           {"quiero": "Saber o que aconteceu na semana na matilha", "cap": "jauria", "como": "`/alfa semana`"},
           {"quiero": "Ver o que você compartilha com a matilha, ou parar de compartilhar", "cap": "jauria"}
         ]
@@ -3132,11 +3143,12 @@
   },
   "novedades": {
     "mapa": {
-      "titulo": "A 1.6.1: mais leve e com memória",
+      "titulo": "A 1.7.0: ouro, saque e matilha",
       "items": [
-        "**Abrir o Início não dá mais tranco:** a lista de instrutores fica pronta em um terço do tempo, com os mesmos instrutores.",
-        "**O Alfa anota o que o deixou lento:** quando o jogo travou, por quê e quanta memória usou na sua sessão. Veja com `/alfa rendimiento`.",
-        "**Planos conta quais botões você usa,** só no seu PC, para tirar o que ninguém usa na próxima versão."
+        "**Três perguntas para o seu ouro:** o que vender, o que comprar e onde fazer ouro, cada uma com seu número e seu botão, em **Minhas profissões**.",
+        "**O que cada criatura derruba:** selecione-a e escreva `/alfa botin`. E o mapa da masmorra, duas vezes mais perto e com os inimigos.",
+        "**Quem está fazendo a sua missão:** a pegada do seu rastreador procura, e você convida com um clique.",
+        "**Cavernas e minas:** a seta leva você à entrada, não ao morro de cima."
       ]
     }
   },
