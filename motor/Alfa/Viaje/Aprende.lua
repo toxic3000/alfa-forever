@@ -120,7 +120,10 @@ end
 P.Reino = reino
 
 -- La espera y el viaje de un transporte desde un lado, llegando ahí `despues` segundos desde ahora.
+-- 1.7.0: del tranvía no se aprende ni se usa nada medido: su puerta no es el andén (es otro mapa), así
+-- que lo que se medía era cuándo cruzabas la puerta y tu espera adentro, no la salida del tren.
 function P.Espera(t, lado, despues)
+	if t and t.tipo == "tranvia" then return nil, nil end
 	local d = cuenta()
 	local b = d and t and d.barcos[t.id] and d.barcos[t.id][lado]
 	-- 1.5.4: en una ronda (Menethil > Costasur > Auberdine) la salida de un muelle es la
@@ -889,7 +892,7 @@ function P.Muestra()
 		muelle = nil
 	elseif yl and yl <= LLEGA_MUELLE then
 		local viaje = ahora - muelle.en
-		if viaje > 5 and viaje < 900 then
+		if viaje > 5 and viaje < 900 and muelle.t.tipo ~= "tranvia" then
 			V.Anotar("barco", { id = muelle.t.id, lado = muelle.lado, salida = muelle.en, viaje = viaje })
 			confirmarRonda(muelle.t) -- (1.5.5: paró en la de en medio: la ronda es de verdad)
 			usada(muelle.t)

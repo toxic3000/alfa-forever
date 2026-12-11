@@ -424,7 +424,7 @@ do
     local id = idDe(x)
     if not id then return nil end
     if not (listos[id] or siempre) then pedir(id) return nil end
-    local nombre = "Objeto " .. id
+    local nombre = (rawget(_G, "FIEL_NOMBRES") or {})[id] or "Objeto " .. id -- (las capturas para el público, con nombre)
     local q = id % 5
     return nombre, "|cff9d9d9d|Hitem:" .. id .. "::::::::|h[" .. nombre .. "]|h|r", q, 10 + id % 50, 1 + id % 50,
       "Varios", "Basura", 20, "", 134400, id % 1000, 15, 0

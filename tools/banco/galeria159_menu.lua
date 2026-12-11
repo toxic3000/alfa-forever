@@ -23,6 +23,7 @@ QL.IsQuestFlaggedCompleted = function() return false end
 QL.GetTitleForQuestID = function(q) return porId[q] and LOG[porId[q]][2] or nil end
 QL.GetQuestDifficultyLevel = function() return 35 end
 if ENV("BANCO_159_MANUAL") then
+  FIEL_NOMBRES = { [1686] = "Bigote erizado", [1687] = "Garra retráctil", [12202] = "Carne de tigre" }
   local titulo = QL.GetTitleForQuestID
   local MUESTRA = { "Cazadores en la espesura", "Provisiones para el campamento", "El rastro de la pantera", "Una carta para el puerto", "Los troles del río" }
   QL.GetTitleForQuestID = function(q) return titulo(q) or (tonumber(q) and MUESTRA[q % #MUESTRA + 1]) or nil end

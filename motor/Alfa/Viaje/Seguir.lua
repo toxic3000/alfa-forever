@@ -405,6 +405,7 @@ local function planear(t)
 	S.para, S.sucio, S.otraVez, S.pver = t, false, nil, P.version
 	S.planEn, S.revisado = P.Ahora(), P.Ahora()
 	S.abordo, S.limite, S.salioEn, S.despegue = false, nil, nil, nil
+	S.avance, S.enTunel, S.paso, S.dejo, S.carga = nil, nil, nil, nil, nil
 	local antes = S.legs
 	S.legs, S.ci, S.motivo = nil, 1, nil
 	if not t then
@@ -438,6 +439,7 @@ S.Planear = function() planear(V.DestinoActual()) end
 local function avanzar()
 	S.ci = S.ci + 1
 	S.abordo, S.limite, S.salioEn, S.despegue = false, nil, nil, nil
+	S.avance, S.enTunel, S.paso, S.dejo, S.carga = nil, nil, nil, nil, nil
 	S.desde = P.Ahora()
 	avisar()
 	guardar()
@@ -495,7 +497,8 @@ function S.Revisar(t)
 	if t == nil then t = V.DestinoActual() end
 	-- 1.5.9: en combate no se planea (V.Ruta no contesta): el plan que llevas se queda hasta que termine. Antes un
 	-- aturdimiento (PLAYER_CONTROL_GAINED) o una medida del fondo a media pelea te dejaban sin viaje.
-	local espera = t == S.para and S.legs and P.EnCombate()
+	-- (1.7.0: ni en el túnel del tranvía, que es otro mapa: desde ahí no hay ruta y la flecha soltaba el viaje)
+	local espera = t == S.para and S.legs and (P.EnCombate() or S.enTunel)
 	if t ~= S.para or (S.sucio and not espera) then return planear(t) end
 	if (S.pver ~= P.version or S.otraVez) and not S.salioEn and not espera then
 		S.otraVez = nil
@@ -574,7 +577,7 @@ function S.Remaining(dist, medido)
 		-- 1.5.1: ya en camino, lo que falta del viaje (sin la espera)
 		local viaje = tonumber(leg.viaje)
 		if not (viaje and viaje > 0) then viaje = aqui end
-		aqui = viaje - (P.Ahora() - S.salioEn)
+		aqui = S.avance and viaje * (1 - S.avance) or viaje - (P.Ahora() - S.salioEn)
 	else
 		aqui = aqui - (P.Ahora() - (S.desde or P.Ahora()))
 	end
@@ -1239,6 +1242,128 @@ local function piedraOlvidada(leg, pc, px, py)
 	return true
 end
 
+---------------------------------------------------------------------------
+-- 1.7.0: ¿ya vas en él o sigues esperando? Antes bastaba con estar lejos del muelle: en el
+-- andén del tranvía (otro mapa del juego, el 369, que no cuenta como instancia) Alfa te daba
+-- por zarpado al cruzar la puerta y al minuto anunciaba «Ya casi llegamos: Ventormenta» con
+-- Toxic todavía esperando en Forjaz. Igual al irte caminando del muelle, o con la piedra.
+--   * el tranvía: por dónde vas del túnel (tu lugar en el mapa 369); el andén no es ir en él
+--   * un barco o un zepelín: te alejas del muelle más rápido de lo que caminas (tu velocidad
+--     no cuenta la del barco), o ya pasó la pantalla de carga a la mitad del mar
+--   * si te alejas con tus pies (o tu montura), no zarpaste: el viaje se vuelve a planear
+---------------------------------------------------------------------------
+local TUNEL = { mapa = 369, forjaz = 10, ventormenta = 2490, anden = 150 } -- el mapa, sus dos andenes (wy) y hasta dónde es andén
+local AJENO, VECES, SALTO, SIN_LEER = 4, 3, 45, 17 -- yd/s de más que no son tuyas; segundos seguidos; un brinco; sin leer tu velocidad
+local CARGA_MAR = 3000 -- yd: la pantalla de carga de un barco te deja así de cerca del otro muelle
+
+local function soltarMuelle()
+	S.abordo, S.abordoEn, S.limite, S.salioEn, S.avance, S.enTunel = false, nil, nil, nil, nil, nil
+	S.sucio = true
+end
+
+local function zarpo(v)
+	if S.salioEn == v then return end
+	S.salioEn = v
+	guardar()
+end
+
+local function tuVelocidad()
+	local f = rawget(_G, "GetUnitSpeed")
+	if type(f) ~= "function" then return nil end
+	local ok, v = pcall(f, "player")
+	return ok and P.Numero(v) or nil
+end
+
+local function llegasteAlMuelle(leg)
+	S.abordo, S.abordoEn = true, P.Ahora()
+	S.limite = P.Ahora() + 2 * ((leg.seconds or 0) + 60)
+	guardar()
+end
+
+-- Dónde vas del túnel: 0 en el andén de salida, 1 en el de llegada.
+local function delTunel(leg, py)
+	local largo = TUNEL.ventormenta - TUNEL.forjaz
+	local deVentormenta = (leg.from.wx or 0) < -6600
+	local va = (deVentormenta and TUNEL.ventormenta - py or py - TUNEL.forjaz) / largo
+	return max(0, min(1, va)), va * largo > TUNEL.anden
+end
+
+-- Quién te mueve, de un segundo a otro: true (el barco), false (tú) o nil (todavía no se sabe).
+local function pisar(px, py)
+	local m = S.paso or {}
+	m.en, m.x, m.y, m.v, m.si, m.no = P.Ahora(), px, py, tuVelocidad(), 0, 0
+	S.paso = m
+end
+local function teMueve(px, py)
+	local ahora, v = P.Ahora(), tuVelocidad()
+	local m = S.paso
+	if not m then pisar(px, py) return nil end
+	if v and (not m.v or v > m.v) then m.v = v end
+	local dt = ahora - m.en
+	local dx, dy = px - m.x, py - m.y
+	local d = sqrt(dx * dx + dy * dy)
+	if d > 2 * SALTO and d > SALTO * dt then return true end
+	if dt < 1 then return nil end
+	local r = d / dt
+	if m.v and r > m.v + AJENO or not m.v and r > SIN_LEER then m.si, m.no = m.si + 1, 0
+	elseif m.v and m.v > 1 and r > 1 then m.si, m.no = 0, m.no + 1
+	else m.si, m.no = 0, 0 end
+	m.en, m.x, m.y, m.v = ahora, px, py, v
+	if m.si >= VECES then return true end
+	if m.no >= VECES then return false end
+	return nil
+end
+
+-- En el tramo de un barco, un zepelín o el tranvía, a d yardas del muelle de salida.
+local function enElMuelle(leg, pc, px, py, d)
+	local carga = S.carga
+	S.carga, S.enTunel = nil, nil
+	if leg.kind == "tram" then
+		if pc == TUNEL.mapa then
+			if not S.abordo then llegasteAlMuelle(leg) end
+			S.enTunel = true
+			local va, lejos = delTunel(leg, py)
+			S.avance = va
+			zarpo(lejos and (S.salioEn or P.Ahora()) or nil)
+			return
+		end
+		S.avance = nil
+		zarpo(nil)
+		if d <= BOARD then
+			if not S.abordo then llegasteAlMuelle(leg) end
+		elseif d > LEAVE or S.abordo and P.Ahora() > (S.limite or huge) then
+			soltarMuelle()
+		end
+		return
+	end
+	if carga and d > LEAVE then
+		-- Tras una pantalla de carga: el barco te deja en el mar del otro continente, cerca de su muelle.
+		local to = leg.to
+		if pc == leg.from.c or yardas(pc, px, py, to.c, to.wx, to.wy) > CARGA_MAR then return soltarMuelle() end
+		zarpo(S.salioEn or P.Ahora())
+	end
+	if d <= BOARD then
+		-- (de vuelta en el muelle: el barco no había salido)
+		S.dejo = nil
+		pisar(px, py)
+		zarpo(nil)
+		if not S.abordo then llegasteAlMuelle(leg)
+		elseif P.Ahora() > (S.limite or huge) then S.sucio = true end
+	elseif not S.abordo then
+		if d > LEAVE then S.sucio = true end
+	elseif P.Ahora() > (S.limite or huge) then
+		S.sucio = true
+	elseif not S.salioEn then
+		S.dejo = S.dejo or P.Ahora()
+		local mueve = teMueve(px, py)
+		if mueve and d > LEAVE then
+			zarpo(S.dejo)
+		elseif mueve == false and d > 2 * LEAVE then
+			soltarMuelle()
+		end
+	end
+end
+
 function S.Apuntar(pc, px, py)
 	if not S.Active() then return nil end
 	local legs = S.legs
@@ -1266,7 +1391,9 @@ function S.Apuntar(pc, px, py)
 			else
 				local from = leg.from
 				local d = yardas(pc, px, py, from.c, from.wx, from.wy)
-				if not S.abordo and d <= BOARD then
+				if RIDES[kind] then
+					enElMuelle(leg, pc, px, py, d)
+				elseif not S.abordo and d <= BOARD then
 					S.abordo = true
 					S.abordoEn = P.Ahora()
 					S.limite = P.Ahora() + 2 * ((leg.seconds or 0) + 60)
@@ -1712,6 +1839,7 @@ function X.Riding(now)
 	if not (type(viaje) == "number" and viaje > 0) then viaje = leg.seconds or 0 end
 	local pasado = P.Ahora() - S.salioEn
 	local falta = viaje - pasado
+	if leg.kind == "tram" and S.avance then falta = viaje * (1 - S.avance) end -- (1.7.0: por dónde vas del túnel)
 	if falta < 0 then falta = 0 end
 	local id = leg.transport and leg.transport.id
 	return { kind = leg.kind, route = id, dock = leg.to and leg.to.name or nil, arriveIn = falta }
@@ -1870,7 +1998,7 @@ B.AlCargar(function()
 	B.Evento("PLAYER_CONTROL_GAINED", function() S.sucio = true end)
 	B.Evento("PLAYER_ENTERING_WORLD", function()
 		local leg = S.legs and S.legs[S.ci]
-		if not (S.abordo and leg and RIDES[leg.kind]) then S.sucio = true end
+		if S.abordo and leg and RIDES[leg.kind] then S.carga = true else S.sucio = true end -- (1.7.0: enElMuelle mira si fue el barco)
 	end)
 end)
 

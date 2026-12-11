@@ -1,6 +1,6 @@
 # Cambios de Alfa
 
-## 1.7.0 — Oro, botín y manada (10/12/2026)
+## 1.7.0 — Oro, botín y manada (11/12/2026)
 
 Tus misiones por la ruta más corta y en un solo recuadro; qué vender, qué comprar y dónde hacer oro en una sola pantalla; lo que suelta cada criatura con su porcentaje; los mapas de mazmorra de cerca; y encontrar con quién hacer tu misión en dos clics.
 
@@ -47,6 +47,7 @@ Tus misiones por la ruta más corta y en un solo recuadro; qué vender, qué com
 - **Cuevas y minas:** te avisa que lo tuyo está adentro y te lleva a la entrada, no al cerro de encima; y llega al piso correcto de la mina.
 - **Cada veta a su altura,** la de la mina y la del cerro.
 - **Si hay lo mismo en el llano y en la meseta,** escoge el llano cuando queda más cerca caminando.
+- **Esperar no es ir a bordo:** en el andén del tranvía ya no te anuncia la llegada a Ventormenta o a Forjaz antes de salir. Tampoco si te alejas caminando del muelle o usas tu piedra ahí.
 
 *Más ligera*
 - **Si algo se atora al salir de una pelea, Alfa se destraba solo** y lo anota en `/alfa errores`.
@@ -98,6 +99,7 @@ Tus misiones por la ruta más corta y en un solo recuadro; qué vender, qué com
 - **Caves and mines:** it tells you your target is inside and takes you to the entrance, not the hill above it, and it reaches the right floor of the mine.
 - **Each vein at its own height,** the one in the mine and the one on the hill.
 - **If the same thing is on the lowland and on the plateau,** it picks the lowland when it is a shorter walk.
+- **Waiting is not riding:** on the tram platform it no longer announces your arrival in Stormwind or Ironforge before you leave. Nor if you walk away from the dock or use your hearthstone there.
 
 *Lighter*
 - **If something gets stuck after a fight, Alfa frees itself** and writes it down in `/alfa errores`.

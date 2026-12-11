@@ -145,3 +145,15 @@ Cada prueba falla con el código de antes (`tools/falla_antes.py`).
    «Dejar de seguirlo» están en su clic derecho.
 8. Si dices «Ahora no» a una entrega lejana, **no te pregunta por las que quedan más lejos**; al acabar la ruta te las
    recuerda.
+
+## Tras la segunda prueba de Toxic (11/12): el tranvía y los carteles
+
+**La bienvenida falsa.** Esperando el tranvía en Forjaz salió la llegada a Ventormenta. El andén es otro mapa del juego (369, con InstanceType 0 en Map.db2: `IsInInstance` dice que no). Alfa contaba «zarpó» en cuanto estabas lejos del muelle, y otro mapa es lejos: al cruzar la puerta empezaba la cuenta y al minuto anunciaba la llegada.
+
+- El tranvía cuenta por dónde vas del túnel (de 10 a 2490 en el mapa 369); las primeras 150 yd son andén (`enElMuelle` en `motor/Alfa/Viaje/Seguir.lua`).
+- Un barco o un zepelín zarpó si te alejas más rápido de lo que caminas tres segundos seguidos, o si pasó la pantalla de carga hacia el otro continente. Irte con tus pies, tu montura o la piedra suelta el muelle y el viaje se planea otra vez.
+- En el andén no se planea nada: desde el 369 no hay ruta y la flecha soltaba el viaje.
+- Del tranvía ya no se aprende ni se usa una salida medida: lo que se medía era la puerta.
+- Prueba: `tools/banco/prueba_170_tranvia_espera.lua` (10 errores con el código de antes, 0 ahora).
+
+**Los carteles.** La primera cara (título con serifa arriba a la izquierda, captura y globo dorado) se parecía a la de otro addon. La de ahora: medallón del lobo y una huella por tarjeta arriba, la ventana entre escuadras verdes, y abajo la placa de esquinas cortadas con el título en Fira Sans y el lobo aullando (`tools/cartel.py`). Se quedan el dorado del título y los 7 fondos que Toxic aprobó.

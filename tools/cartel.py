@@ -21,7 +21,7 @@ Formato 2 (1.7.0, A1/A5): una tarjeta cuadrada de 1080×1080 por frente, para ma
   {"formato": 2, "tema": "Oro, botín y manada", "estilo": "dorado" | "verde",
    "tarjetas": [
      {"etiqueta": "Economía",                       (la línea chica de arriba; de fábrica, el tema)
-      "titulo": "¿Dónde hago oro?",                 (con serifa, hasta dos renglones)
+      "titulo": "¿Dónde hago oro?",                 (en la placa, hasta dos renglones)
       "subtitulo": "Alfa te dice ...",              (uno o dos renglones)
       "fondo": "forja",                             (marca/fondos/<nombre>.jpg: una captura propia del juego)
       "foco": 0.5,                                  (opcional: qué parte del fondo se ve, de 0 izquierda a 1 derecha)
@@ -31,12 +31,16 @@ Formato 2 (1.7.0, A1/A5): una tarjeta cuadrada de 1080×1080 por frente, para ma
                     "recorte": [x0, y0, x1, y1]}],   (opcional, en pixeles de la captura)
       "llamada": {"texto": "Busca este botón",      (el globo)
                   "boton": "Llévame",               (nombre del marco o su texto, de foto-<captura>.json)
-                  "captura": 0},
+                  "captura": 0,
+                  "globo": [790, 494]},             (opcional: el centro del globo, si solo tapa algo)
       "alt": "..."}]}                               (opcional: el texto alternativo de la imagen)
 
 Las capturas salen del banco a 2× (BANCO_FOTO_ESCALA=2) con dónde quedó cada botón (BANCO_FOTO_BOTONES=1:
-foto-<captura>.json); se guardan en paquetes/capturas-carteles/ (CARTEL_CAPTURAS elige otra carpeta). La letra
-del título es Cormorant Garamond (OFL, marca/letras/); los fondos, capturas de Toxic recortadas sin nombres, chat
+foto-<captura>.json); se guardan en paquetes/capturas-carteles/ (CARTEL_CAPTURAS elige otra carpeta). La cara es la
+de Alfa (Toxic, 11/12/2026: la primera, título con serifa arriba, se parecía a la de otro addon): el medallón del
+lobo y una huella por tarjeta arriba, la ventana entre escuadras verdes en medio y, abajo, la placa de esquinas
+cortadas con el título y el lobo aullando. La letra es Fira Sans, la de los títulos de Alfa (la galería con
+--estilo usa Cormorant Garamond, OFL, marca/letras/); los fondos, capturas de Toxic recortadas sin nombres, chat
 ni interfaz (marca/fondos/fondos.json dice de dónde sale cada uno). Diseño propio con los colores de Alfa.
 """
 import html
@@ -161,7 +165,6 @@ def dibujar(version: str) -> pathlib.Path:
 
 LADO = 1080          # la tarjeta, en pixeles de la imagen final
 S = 2                # se dibuja al doble y se achica al final (orillas suaves)
-MARGEN = 72
 MARCA = RAIZ / "marca"
 LETRA_TITULO = MARCA / "letras" / "CormorantGaramond-Regular.ttf"
 FONDOS = MARCA / "fondos"
@@ -178,12 +181,15 @@ ESTILOS = {
     "verde": {"titulo": ((190, 245, 150), (124, 210, 66)), "globo": VERDE, "globo_letra": (8, 18, 8),
               "aro": VERDE},
 }
-TITULO_MAX, TITULO_MIN = 100, 64
-SUB_TAM, SUB_MIN = 30, 26
-GLOBO_TAM = 24
+TITULO_MAX, TITULO_UNO, TITULO_MIN = 76, 60, 52   # el más grande, el más chico a un renglón y el más chico
+SUB_TAM, SUB_MIN = 28, 24
+GLOBO_TAM = 23
+BORDE = 48                                       # de la orilla a la marca y a la placa
+PLACA_IZQ = 48                                   # de la placa a sus textos
+LOBO_HUECO = 200                                 # el lugar del lobo, a la derecha de la placa
+MEDALLA = 84                                     # el medallón del lobo, arriba
+CORTE = 30                                       # las esquinas cortadas de la placa
 CONTRASTE_TITULO, CONTRASTE_TEXTO = 3.0, 4.5    # WCAG: letra grande y letra normal
-ANCHO_TEXTO = LADO - 2 * MARGEN
-PIE = 116                                        # alto de la franja del lobo y «ALFA» de abajo
 
 
 def _pil():
@@ -198,7 +204,8 @@ def letra(cual: str, tam: float):
     """La letra de verdad (la que se dibuja) a `tam` pixeles de la imagen final."""
     _, _, _, _, ImageFont = _pil()
     ruta = {"titulo": LETRA_TITULO if LETRA_TITULO.exists() else LETRAS / "Inter-SemiBold.ttf",
-            "texto": LETRAS / "Inter-Regular.ttf", "fuerte": LETRAS / "Inter-SemiBold.ttf"}[cual]
+            "texto": LETRAS / "Inter-Regular.ttf", "medio": LETRAS / "FiraSans-Medium.ttf",
+            "marca": LETRAS / "FiraSans-SemiBold.ttf", "fuerte": LETRAS / "Inter-SemiBold.ttf"}[cual]
     clave = (str(ruta), round(tam * S))
     if clave not in _LETRAS:
         _LETRAS[clave] = ImageFont.truetype(str(ruta), round(tam * S))
@@ -224,6 +231,23 @@ def renglones(texto: str, f, tope: float) -> list:
     if linea:
         out.append(linea)
     return out
+
+
+def parejos(texto: str, f, tope: float) -> list:
+    """Como `renglones`, pero en dos renglones parecidos: que no quede una palabra sola abajo."""
+    mejor = renglones(texto, f, tope)
+    if len(mejor) != 2:
+        return mejor
+    t = tope
+    while t > tope * 0.5:
+        t -= 8
+        otra = renglones(texto, f, t)
+        if len(otra) != 2:
+            break
+        mejor = otra
+        if ancho(otra[1], f) >= ancho(otra[0], f) * 0.55:
+            break
+    return mejor
 
 
 def _lum(c) -> float:
@@ -344,19 +368,19 @@ def _boton(c: dict, llamada: dict):
 
 # -------- la tarjeta
 
-def _fondo(t: dict, velo: float, tam=(LADO, LADO)):
+def _fondo(t: dict, velo: float, tam=(LADO, LADO), alto: float = 0.66, luz: float = 0.9):
     """El fondo al doble (`tam` en pixeles finales; la tarjeta es cuadrada, la galería no): la captura del juego
     arriba, oscurecida y fundida con la noche de Alfa; `velo` oscurece la parte de los textos (0 a 1)."""
     Image, ImageDraw, ImageEnhance, ImageFilter, _ = _pil()
     W, H = tam[0] * S, tam[1] * S
     lienzo = Image.new("RGB", (W, H), NOCHE)
     foto = Image.open(FONDOS / f"{t['fondo']}.jpg").convert("RGB")
-    banda = round(H * 0.66)
+    banda = round(H * alto)     # (la tarjeta deja ver más juego que la galería)
     f = max(W / foto.width, banda / foto.height)
     foto = foto.resize((round(foto.width * f), round(foto.height * f)), Image.LANCZOS)
     x0 = round((foto.width - W) * max(0.0, min(1.0, float(t.get("foco", 0.5)))))
     foto = foto.crop((x0, 0, x0 + W, banda)).filter(ImageFilter.GaussianBlur(1.2 * S))
-    foto = ImageEnhance.Brightness(foto).enhance(0.9)
+    foto = ImageEnhance.Brightness(foto).enhance(luz)
     # se funde con la noche hacia abajo
     mascara = Image.new("L", (W, banda), 255)
     d = ImageDraw.Draw(mascara)
@@ -396,57 +420,75 @@ def _luz_bajo(lienzo, caja) -> tuple:
     return datos[min(len(datos) - 1, int(len(datos) * 0.9))]
 
 
+def _corte(x0, y0, x1, y1, c) -> list:
+    """La placa de Alfa: una caja con dos esquinas cortadas (arriba a la derecha y abajo a la izquierda), al doble."""
+    return [(a * S, b * S) for a, b in ((x0, y0), (x1 - c, y0), (x1, y0 + c), (x1, y1), (x0 + c, y1), (x0, y1 - c))]
+
+
+def _tinte(ruta: pathlib.Path, tam: float, color, opacidad: float = 1.0):
+    """Una textura de Alfa (su silueta) del color que se pida, de `tam` pixeles finales."""
+    Image, *_ = _pil()
+    a = Image.open(ruta).convert("RGBA").getchannel("A").resize((round(tam * S), round(tam * S)), Image.LANCZOS)
+    im = Image.new("RGBA", a.size, color + (255,))
+    im.putalpha(a.point(lambda v: round(v * opacidad)))
+    return im
+
+
 def acomodar(version: str, d: dict, t: dict, n: int, total: int) -> dict:
-    """Dónde va cada cosa (pixeles finales) y lo que no cabe. -> {..., 'problemas': [...]}"""
+    """Dónde va cada cosa (pixeles finales) y lo que no cabe. -> {..., 'problemas': [...]}
+
+    La tarjeta de Alfa: arriba, el medallón del lobo con la versión y las huellas (una por tarjeta); en medio, la
+    ventana; abajo, la placa con la etiqueta, el título y el subtítulo, y el lobo aullando asomado en ella."""
     prob = []
     plan = {"problemas": prob}
-    # la línea chica de arriba
-    etiqueta = f"ALFA {version}  ·  {t['etiqueta']}".upper()
-    fk = letra("fuerte", 20)
-    if ancho(etiqueta, fk, 3) > ANCHO_TEXTO - 90:
+    tope = LADO - 2 * BORDE - PLACA_IZQ - 36
+    etiqueta = t["etiqueta"].upper()
+    if ancho(etiqueta, letra("fuerte", 19), 2) > tope - LOBO_HUECO - 40:
         prob.append(f"la etiqueta «{t['etiqueta']}» no cabe en un renglón")
-    plan["etiqueta"] = (etiqueta, MARGEN, MARGEN)
-    # el título: la letra más grande que quepa en dos renglones
+    # el título: la letra más grande que quepa (a un renglón deja su hueco al lobo)
     titulo = (t.get("titulo") or "").strip()
     if not titulo:
         prob.append("falta el título")
     tam = TITULO_MAX
     while True:
-        ft = letra("titulo", tam)
-        lineas = renglones(titulo, ft, ANCHO_TEXTO)
-        if len(lineas) <= 2 and all(ancho(l, ft) <= ANCHO_TEXTO for l in lineas):
+        ft = letra("marca", tam)
+        lineas = renglones(titulo, ft, tope - LOBO_HUECO)
+        if len(lineas) <= (1 if tam > TITULO_UNO else 2) and all(ancho(l, ft) <= tope - LOBO_HUECO for l in lineas):
             break
         if tam <= TITULO_MIN:
             prob.append(f"el título «{titulo}» no cabe en dos renglones ni con letra de {TITULO_MIN}")
             break
         tam -= 2
-    alto_t = round(tam * 1.04)
-    y = MARGEN + 40
-    plan["titulo"] = {"lineas": lineas, "tam": tam, "x": MARGEN, "y": y, "alto": alto_t}
-    y += alto_t * len(lineas) + 18
     # el subtítulo: uno o dos renglones
     sub = (t.get("subtitulo") or "").strip()
     st = SUB_TAM
     while True:
-        fs = letra("texto", st)
-        ls = renglones(sub, fs, ANCHO_TEXTO - 40)
-        if len(ls) <= 2 and all(ancho(l, fs) <= ANCHO_TEXTO - 40 for l in ls):
+        fs = letra("medio", st)
+        ls = parejos(sub, fs, tope - LOBO_HUECO)
+        if len(ls) <= 2 and all(ancho(l, fs) <= tope - LOBO_HUECO for l in ls):
             break
         if st <= SUB_MIN:
             prob.append(f"el subtítulo no cabe en dos renglones: «{sub[:60]}…»")
             break
         st -= 1
-    alto_s = round(st * 1.32)
-    plan["subtitulo"] = {"lineas": ls, "tam": st, "x": MARGEN, "y": y, "alto": alto_s}
-    y += alto_s * len(ls)
-    plan["textos"] = (MARGEN, MARGEN, LADO - MARGEN, y)
-    # las capturas: entre los textos y el pie
-    zona = (MARGEN, y + 40, LADO - MARGEN, LADO - PIE - 8)
+    alto_t, alto_s = round(tam * 1.16), round(st * 1.36)
+    alto = 30 + 34 + 16 + alto_t * len(lineas) + 10 + alto_s * len(ls) + 32
+    x0, y0, x1, y1 = BORDE, LADO - BORDE - alto, LADO - BORDE, LADO - BORDE
+    plan["placa"] = (x0, y0, x1, y1)
+    x, y = x0 + PLACA_IZQ, y0 + 30
+    plan["etiqueta"] = (etiqueta, x, y)
+    y += 34 + 16
+    plan["titulo"] = {"lineas": lineas, "tam": tam, "x": x, "y": y, "alto": alto_t}
+    y += alto_t * len(lineas) + 10
+    plan["subtitulo"] = {"lineas": ls, "tam": st, "x": x, "y": y, "alto": alto_s}
+    plan["textos"] = plan["placa"]
+    plan["marca"] = (BORDE, 40, LADO - BORDE, 40 + MEDALLA)
+    # la captura: entre la marca y la placa
+    zona = (BORDE, 40 + MEDALLA + 26, LADO - BORDE, y0 - 34)
     if zona[3] - zona[1] < 260:
         prob.append("los textos ocupan tanto que no queda lugar para la captura")
     plan["zona"] = zona
-    plan["pie"] = (MARGEN, LADO - PIE + 28, LADO - MARGEN, LADO - MARGEN + 30)
-    plan["pagina"] = f"{n} / {total}" if total > 1 else ""
+    plan["pagina"] = (n, total) if total > 1 else None
     if len(t["capturas"]) > 2:
         prob.append("van una o dos capturas por tarjeta")
     return plan
@@ -494,15 +536,18 @@ def _poner_capturas(lienzo, t: dict, zona) -> tuple:
         else:
             x, y = zx0, zy1 - h
         im = im.resize((round(w * S), round(h * S)), Image.LANCZOS)
-        red = round(10 * S)
-        sombra, m = _sombra(Image, ImageFilter, im.size, 18 * S, 210, red)
-        lienzo.alpha_composite(sombra, (round(x * S) - m, round(y * S) - m + round(12 * S)))
+        red = round(6 * S)
+        sombra, m = _sombra(Image, ImageFilter, im.size, 20 * S, 225, red)
+        lienzo.alpha_composite(sombra, (round(x * S) - m, round(y * S) - m + round(10 * S)))
         mascara = Image.new("L", im.size, 0)
         ImageDraw.Draw(mascara).rounded_rectangle([0, 0, im.width - 1, im.height - 1], radius=red, fill=255)
         im.putalpha(mascara)
         lienzo.alpha_composite(im, (round(x * S), round(y * S)))
-        ImageDraw.Draw(lienzo).rounded_rectangle([round(x * S), round(y * S), round((x + w) * S) - 1, round((y + h) * S) - 1],
-                                                 radius=red, outline=VERDE + (110,), width=max(1, S))
+        # cuatro escuadras verdes, separadas de la ventana (no un marco entero)
+        dib, a, l = ImageDraw.Draw(lienzo), 10, 44
+        for ex, ey, sx, sy in ((x - a, y - a, 1, 1), (x + w + a, y - a, -1, 1), (x - a, y + h + a, 1, -1), (x + w + a, y + h + a, -1, -1)):
+            dib.line([((ex + sx * l) * S, ey * S), (ex * S, ey * S), (ex * S, (ey + sy * l) * S)], fill=VERDE + (255,),
+                     width=round(3 * S), joint="curve")
         puestas.append(((x, y, x + w, y + h), f, rx, ry))
     return puestas, prob
 
@@ -535,10 +580,10 @@ def _llamada(lienzo, t: dict, puestas, plan, estilo) -> list:
     bx1, by1 = cx0 + (caja[2] - rx) * f, cy0 + (caja[3] - ry) * f
     if bx0 < cx0 - 1 or by0 < cy0 - 1 or bx1 > cx1 + 1 or by1 > cy1 + 1:
         return [f"el botón «{ll.get('boton')}» queda fuera de lo que se ve de la captura"]
-    pad = 9
+    pad = 8
     aro = (bx0 - pad, by0 - pad, bx1 + pad, by1 + pad)
-    color = ESTILOS[estilo]["aro"]
-    radio = min((aro[3] - aro[1]) / 2, 18)
+    color = VERDE
+    radio = 8
     # brillo y aro
     capa = Image.new("RGBA", lienzo.size, (0, 0, 0, 0))
     ImageDraw.Draw(capa).rounded_rectangle([v * S for v in aro], radius=radio * S, outline=color + (200,), width=round(9 * S))
@@ -551,8 +596,9 @@ def _llamada(lienzo, t: dict, puestas, plan, estilo) -> list:
     prob = []
     if tw > 460:
         prob.append(f"el globo «{texto}» pasa de un renglón")
-    gw, gh = tw + 40, GLOBO_TAM + 26
-    libres = [plan["textos"], plan["pie"]]
+    pata = GLOBO_TAM + 5     # la huella de Alfa, antes del texto
+    gw, gh = tw + pata + 50, GLOBO_TAM + 29
+    libres = [plan["textos"], plan["marca"]]
     cx, cy = (aro[0] + aro[2]) / 2, (aro[1] + aro[3]) / 2
     candidatos = []
     fijo = ll.get("globo")   # [x, y] del centro del globo, en puntos de la tarjeta: si lo automático tapa un texto
@@ -613,11 +659,14 @@ def _llamada(lienzo, t: dict, puestas, plan, estilo) -> list:
     dib = ImageDraw.Draw(lienzo)
     dib.line([(px * S, py * S), (ax * S, ay * S)], fill=color + (255,), width=round(3 * S))
     dib.ellipse([(ax - 5) * S, (ay - 5) * S, (ax + 5) * S, (ay + 5) * S], fill=color + (255,))
-    sombra, m = _sombra(Image, ImageFilter, (round(gw * S), round(gh * S)), 10 * S, 170, round(gh / 2 * S))
+    sombra, m = _sombra(Image, ImageFilter, (round(gw * S), round(gh * S)), 12 * S, 220, round(6 * S))
     lienzo.alpha_composite(sombra, (round(gx0 * S) - m, round(gy0 * S) - m + round(5 * S)))
     dib = ImageDraw.Draw(lienzo)
-    dib.rounded_rectangle([gx0 * S, gy0 * S, gx1 * S, gy1 * S], radius=gh / 2 * S, fill=ESTILOS[estilo]["globo"] + (255,))
-    dib.text(((gx0 + gx1) / 2 * S, (gy0 + gy1) / 2 * S), texto, font=fg, fill=ESTILOS[estilo]["globo_letra"], anchor="mm")
+    puntos = _corte(gx0, gy0, gx1, gy1, 12)
+    dib.polygon(puntos, fill=VERDE + (255,))
+    tinta = ESTILOS["verde"]["globo_letra"]
+    lienzo.alpha_composite(_tinte(UI / "ic-huella.tga", pata, tinta), (round((gx0 + 18) * S), round(((gy0 + gy1) / 2 - pata / 2) * S)))
+    ImageDraw.Draw(lienzo).text(((gx0 + 18 + pata + 9) * S, (gy0 + gy1) / 2 * S), texto, font=fg, fill=tinta, anchor="lm")
     return prob
 
 
@@ -630,10 +679,11 @@ def _texto_espaciado(dib, x, y, texto, f, color, espacio):
 def _titulo(lienzo, plan, estilo):
     Image, ImageDraw, _, ImageFilter, _ = _pil()
     p = plan["titulo"]
-    ft = letra("titulo", p["tam"])
+    ft = letra(p.get("letra", "titulo"), p["tam"])
     mascara = Image.new("L", lienzo.size, 0)
     dm = ImageDraw.Draw(mascara)
-    grueso = max(1, round(p["tam"] * 0.012 * S))   # la Cormorant regular, un poco más firme
+    # (la Cormorant regular de la galería, un poco más firme; la de las tarjetas ya lo es)
+    grueso = 0 if p.get("letra") else max(1, round(p["tam"] * 0.012 * S))
     for k, linea in enumerate(p["lineas"]):
         y = p["y"] + k * p["alto"]
         dm.text((p["x"] * S, y * S), linea, font=ft, fill=255, stroke_width=grueso, stroke_fill=255)
@@ -654,7 +704,7 @@ def _titulo(lienzo, plan, estilo):
 
 def tarjeta(version: str, d: dict, n: int, estilo: str | None = None) -> tuple:
     """-> (imagen de 1080×1080 o None, problemas, medidas) de la tarjeta `n` (desde 1)."""
-    Image, ImageDraw, _, _, _ = _pil()
+    Image, ImageDraw, _, ImageFilter, _ = _pil()
     estilo = estilo or d.get("estilo", "dorado")
     t = d["tarjetas"][n - 1]
     total = len(d["tarjetas"])
@@ -664,48 +714,81 @@ def tarjeta(version: str, d: dict, n: int, estilo: str | None = None) -> tuple:
         return None, prob + [f"no hay estilo «{estilo}» (dorado o verde)"], {}
     if not (FONDOS / f"{t.get('fondo')}.jpg").exists():
         return None, prob + [f"no hay fondo «{t.get('fondo')}» en marca/fondos/"], {}
-    # el velo: lo justo para que el título y el subtítulo se lean
     arriba, abajo = ESTILOS[estilo]["titulo"]
+    fondo = _fondo(t, 0.12, alto=0.86, luz=1.12).convert("RGBA")
+    # la franja de la marca, más oscura: el lobo, la versión y las huellas se leen sobre cualquier fondo
+    franja = Image.new("L", fondo.size, 0)
+    df = ImageDraw.Draw(franja)
+    for y in range(round(190 * S)):
+        df.line([(0, y), (fondo.width, y)], fill=round(190 * (1 - y / (190 * S)) ** 0.6))
+    fondo.paste(Image.new("RGBA", fondo.size, NOCHE + (255,)), (0, 0), franja)
+    px0, py0, px1, py1 = plan["placa"]
+    pt, ps = plan["titulo"], plan["subtitulo"]
+    pt["letra"] = "marca"
     medidas = {}
-    for velo in (0.2, 0.3, 0.4, 0.5, 0.6, 0.7, 0.8, 0.9):
-        base = _fondo(t, velo)
-        pt, ps = plan["titulo"], plan["subtitulo"]
-        luz_t = _luz_bajo(base, (pt["x"], pt["y"], LADO - MARGEN, pt["y"] + pt["alto"] * len(pt["lineas"])))
-        luz_s = _luz_bajo(base, (ps["x"], ps["y"], LADO - MARGEN, ps["y"] + ps["alto"] * len(ps["lineas"])))
+    # la placa: tan opaca como haga falta para que se lean el título y el subtítulo
+    for velo in (0.80, 0.86, 0.92, 0.97):
+        capa = Image.new("RGBA", fondo.size, (0, 0, 0, 0))
+        ImageDraw.Draw(capa).polygon(_corte(px0, py0, px1, py1, CORTE), fill=(9, 17, 11, round(255 * velo)))
+        base = Image.alpha_composite(fondo, capa)
+        luz_t = _luz_bajo(base, (pt["x"], pt["y"], px1 - LOBO_HUECO, pt["y"] + pt["alto"] * len(pt["lineas"])))
+        luz_s = _luz_bajo(base, (ps["x"], ps["y"], px1 - LOBO_HUECO, ps["y"] + ps["alto"] * len(ps["lineas"])))
         medidas = {"velo": velo, "titulo": round(min(contraste(abajo, luz_t), contraste(arriba, luz_t)), 2),
                    "subtitulo": round(contraste(TEXTO, luz_s), 2)}
         if medidas["titulo"] >= CONTRASTE_TITULO and medidas["subtitulo"] >= CONTRASTE_TEXTO:
             break
     else:
-        prob.append(f"poco contraste aun con el fondo oscurecido: título {medidas['titulo']} (pide {CONTRASTE_TITULO}), "
+        prob.append(f"poco contraste aun con la placa cerrada: título {medidas['titulo']} (pide {CONTRASTE_TITULO}), "
                     f"subtítulo {medidas['subtitulo']} (pide {CONTRASTE_TEXTO})")
-    lienzo = base.convert("RGBA")
+    lienzo = base
     dib = ImageDraw.Draw(lienzo)
-    # arriba: la etiqueta, el título y el subtítulo
+    orilla = _corte(px0, py0, px1, py1, CORTE)
+    dib.line(orilla + orilla[:1], fill=VERDE + (150,), width=round(1.5 * S), joint="curve")
+    dib.rectangle([px0 * S, (py0 + 30) * S, (px0 + 6) * S, (py1 - CORTE - 14) * S], fill=VERDE + (255,))
+    # la luna y el lobo aullando, asomados en la placa
+    luna, lado = 190, 218
+    lx, ly = px1 - 26 - luna, py1 - 24 - luna
+    halo = Image.new("RGBA", lienzo.size, (0, 0, 0, 0))
+    ImageDraw.Draw(halo).ellipse([lx * S, ly * S, (lx + luna) * S, (ly + luna) * S], fill=VERDE + (46,))
+    lienzo.alpha_composite(halo.filter(ImageFilter.GaussianBlur(16 * S)))
+    ImageDraw.Draw(lienzo).ellipse([lx * S, ly * S, (lx + luna) * S, (ly + luna) * S], fill=(44, 74, 34, 255))
+    for ruta, color in ((INTRO / "intro-lobo.tga", SOMBRA), (INTRO / "intro-lobo-borde.tga", VERDE)):
+        lobo = _tinte(ruta, lado, color)
+        ox, oy = lx + luna / 2 - lado / 2, py1 - 2 - lado
+        lienzo.paste(lobo, (round(ox * S), round(oy * S)), lobo.getchannel("A"))
+    # los textos de la placa
     etiqueta, ex, ey = plan["etiqueta"]
-    _texto_espaciado(dib, ex, ey, etiqueta, letra("fuerte", 20), VERDE + (255,), 3)
+    dib = ImageDraw.Draw(lienzo)
+    fe = letra("fuerte", 19)
+    dib.polygon(_corte(ex, ey, ex + ancho(etiqueta, fe, 2) + 32, ey + 34, 9), fill=VERDE + (255,))
+    _texto_espaciado(dib, ex + 16, ey + 5, etiqueta, fe, ESTILOS["verde"]["globo_letra"] + (255,), 2)
     _titulo(lienzo, plan, estilo)
     dib = ImageDraw.Draw(lienzo)
-    ps = plan["subtitulo"]
-    fs = letra("texto", ps["tam"])
+    fs = letra("medio", ps["tam"])
     for k, linea in enumerate(ps["lineas"]):
         dib.text((ps["x"] * S, (ps["y"] + k * ps["alto"]) * S), linea, font=fs, fill=TEXTO + (255,))
-    # las ventanas de Alfa y la llamada
+    # arriba: el medallón del lobo, «ALFA» con la versión y una huella por tarjeta
+    mx, my = plan["marca"][0], plan["marca"][1]
+    if LOGO.exists():
+        lg = Image.open(LOGO).convert("RGBA").resize((round(MEDALLA * S),) * 2, Image.LANCZOS)
+        lienzo.alpha_composite(lg, (round(mx * S), round(my * S)))
+    else:
+        prob.append(f"falta el lobo de Alfa ({LOGO.relative_to(RAIZ)})")
+    dib = ImageDraw.Draw(lienzo)
+    _texto_espaciado(dib, mx + MEDALLA + 18, my + 8, "ALFA", letra("marca", 38), TEXTO + (255,), 6)
+    dib.text(((mx + MEDALLA + 19) * S, (my + 54) * S), f"{version}  ·  para WoW Forever", font=letra("fuerte", 18), fill=VERDE + (255,))
+    if plan["pagina"]:
+        va, total_ = plan["pagina"]
+        paso = 42
+        for k in range(1, total_ + 1):
+            tam = 38 if k == va else 28
+            cx = LADO - BORDE - (total_ - k) * paso - 19
+            h = _tinte(UI / "ic-huella.tga", tam, VERDE if k == va else TEXTO, 1.0 if k == va else 0.45)
+            lienzo.alpha_composite(h, (round((cx - tam / 2) * S), round((my + MEDALLA / 2 - tam / 2) * S)))
+    # la ventana de Alfa y la llamada
     puestas, pc = _poner_capturas(lienzo, t, plan["zona"])
     prob += pc
     prob += _llamada(lienzo, t, puestas, plan, estilo)
-    # abajo: el lobo de Alfa, «ALFA» y la página
-    dib = ImageDraw.Draw(lienzo)
-    x0, y0, x1, _ = plan["pie"]
-    if LOGO.exists():
-        lg = Image.open(LOGO).convert("RGBA").resize((round(60 * S), round(60 * S)), Image.LANCZOS)
-        lienzo.alpha_composite(lg, (round(x0 * S), round(y0 * S)))
-    else:
-        prob.append(f"falta el lobo de Alfa ({LOGO.relative_to(RAIZ)})")
-    _texto_espaciado(dib, x0 + 76, y0 + 4, "ALFA", letra("fuerte", 28), TEXTO + (255,), 7)
-    dib.text(((x0 + 76) * S, (y0 + 40) * S), "para WoW Forever", font=letra("texto", 17), fill=TENUE + (255,))
-    if plan["pagina"]:
-        dib.text((x1 * S, (y0 + 30) * S), plan["pagina"], font=letra("fuerte", 20), fill=TENUE + (255,), anchor="rm")
     final = lienzo.convert("RGB").resize((LADO, LADO), Image.LANCZOS)
     return final, prob, medidas
 
