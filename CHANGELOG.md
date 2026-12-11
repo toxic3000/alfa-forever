@@ -1,5 +1,19 @@
 # Cambios de Alfa
 
+## 1.7.1 — (título) (11/12/2026)
+
+(Una línea de qué trae.)
+
+**Español**
+
+*Arreglos de lo que viste en el juego*
+- 
+
+**English**
+
+*Fixes for what you saw in the game*
+- 
+
 ## 1.7.0 — Oro, botín y manada (11/12/2026)
 
 Tus misiones por la ruta más corta y en un solo recuadro; qué vender, qué comprar y dónde hacer oro en una sola pantalla; lo que suelta cada criatura con su porcentaje; los mapas de mazmorra de cerca; y encontrar con quién hacer tu misión en dos clics.
