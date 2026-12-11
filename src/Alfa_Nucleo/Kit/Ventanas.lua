@@ -218,9 +218,10 @@ end
 -- opts.fija (la configuración obligatoria, un reporte a medio escribir) ni
 -- las de la capa MEDIUM (piezas que acompañan al jugar, como el medidor).
 K.VENTANAS = K.VENTANAS or {}
-function K.CerrarLasQueTapan()
+-- 1.7.0: con desde (GetTime), las que el jugador abrió después se quedan.
+function K.CerrarLasQueTapan(desde)
 	for _, v in ipairs(K.VENTANAS) do
-		if v.alfaTapa and v:IsShown() then v:Cerrar() end
+		if v.alfaTapa and v:IsShown() and not (desde and v.alfaAbierta and v.alfaAbierta > desde) then v:Cerrar() end
 	end
 end
 
@@ -360,6 +361,7 @@ function K.Ventana(opts)
 	end
 	function v:Abrir()
 		if not self:IsShown() then ponerEnSuLugar(self) end
+		self.alfaAbierta = GetTime and GetTime() or 0
 		self:Show()
 		self:Raise()
 	end
@@ -563,9 +565,11 @@ local function armarDialogo()
 	-- 1.4.0 (118): Enter acepta (salvo en uno de peligro: ahí solo el clic).
 	-- Las demás teclas siguen al juego (caminar, Esc...). Nunca en combate:
 	-- el velo no sale en una pelea y, si llegara una tecla, pasa de largo.
+	-- (1.7.0: la primera pregunta también puede armarse en plena pelea, esperando a que acabe: ahí el juego bloquea
+	-- tocar el teclado; al salir el velo, ya sin pelea, se pone.)
 	if d.EnableKeyboard and d.SetPropagateKeyboardInput then
 		d:EnableKeyboard(true)
-		d:SetPropagateKeyboardInput(true)
+		propagar(d, true)
 		d:SetScript("OnKeyDown", function(self, tecla)
 			if InCombatLockdown and InCombatLockdown() then return end
 			local enter = tecla == "ENTER" or tecla == "NUMPADENTER"

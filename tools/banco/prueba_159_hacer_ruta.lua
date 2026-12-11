@@ -4,6 +4,7 @@
 --
 --   vuelta 1  marcas Entregar lo listo, Mandados y Hacer oro; sale UNA ruta; a medio camino tomas y
 --             terminas misiones (no se meten), mueres, cambias de zona, entregas fuera de orden y /reload
+--             (1.7.0: de entrada vienen marcadas Entregar y Misiones cerca; sin «cerca», lo que tomas se ofrece)
 --   vuelta 2  la ruta sigue donde iba; abandonas una misión, vendes, saltas una parada y acabas:
 --             un solo mensaje y la flecha vuelve a la guía de antes. Luego otra, que dejas con Terminar.
 PRUEBA_AREA("1.5.9 tu ruta")
@@ -128,6 +129,9 @@ if VUELTA == 1 then
     end
     local o1 = H.Oro()
     print("PRUEBA:   oro: " .. tostring(o1 and o1.titulo) .. " / " .. tostring(o1 and o1.texto))
+    REVISA(H.Elegida("entregar") and H.Elegida("cerca") and not H.Elegida("oro") and not H.Elegida("mandados"), "de entrada no vienen marcadas entregar y cerca")
+    H.Elegir("entregar", false)
+    H.Elegir("cerca", false)
     REVISA(H.Resumen() == nil, "sin nada marcado hay resumen")
     local ok, por = H.Empezar()
     REVISA(ok == false and type(por) == "string", "sin nada marcado, Empezar no dice por qué")
@@ -154,8 +158,9 @@ if VUELTA == 1 then
     REVISA(misiones() == "187,323,6612", "entraron otras misiones: " .. misiones())
     local e = H.Ruta()
     REVISA(e and e.i == 1 and e.total == #G.Actual().pasos, "no va en la primera parada: " .. tostring(e and e.i) .. " de " .. tostring(e and e.total))
-    local d = Vt.Aviso()
-    REVISA(d and d.titulo == ("Parada 1 de %d"):format(e.total) and d.uno[1] == "Saltar" and d.dos[1] == "Terminar", "el rastreador no dice «Parada 1 de " .. tostring(e and e.total) .. "»: " .. tostring(d and d.titulo))
+    -- (1.7.0: la parada va en la cabecera del recuadro, y Saltar y Terminar en su pie; ya no hay tarjeta encima)
+    local dice = Ru.Rastreador.AvanceTexto()
+    REVISA(Vt.Aviso() == nil and tostring(dice):find(("Parada 1 de %d"):format(e.total), 1, true), "el rastreador no dice «Parada 1 de " .. tostring(e and e.total) .. "»: " .. tostring(dice))
     local t = N.Viaje.DestinoActual()
     REVISA(t and t.map, "la flecha no va a la primera parada")
     REVISA(paradas():find("nota:vender", 1, true), "no entró el mandado de vender y reparar")
@@ -252,7 +257,7 @@ PASO("vender y reparar se marca solo; saltar; y al acabar, un solo mensaje", fun
   end
   RUN_TIMERS(5)
   REVISA(actual() == antes, "al acabar no volvió a tu guía: " .. tostring(actual()) .. " (era " .. tostring(antes) .. ")")
-  REVISA(H.Ruta() == nil and not (Vt.Aviso() and Vt.Aviso().titulo:find("Parada", 1, true)), "el rastreador sigue en la ruta")
+  REVISA(H.Ruta() == nil and not tostring(Ru.Rastreador.AvanceTexto(G.Avance())):find("[Pp]arada"), "el rastreador sigue en la ruta")
   local l = deLaRuta()
   REVISA(#l == 1 and l[1] == "¡Listo! Acabaste tu ruta", #l .. " mensajes al acabar: " .. table.concat(l, " / "))
   for _, t in ipairs((G.Pestanas())) do REVISA(t.id ~= MIA, "la pestaña de la ruta se quedó abierta") end
@@ -268,7 +273,12 @@ PASO("otra ruta, que dejas con Terminar", function()
   REVISA(actual() == MIA and misiones() == "187,1199,1275" or misiones() == "1199,1275", "la segunda ruta trae: " .. misiones())
   REVISA(H.Ruta() and H.Ruta().i == 1, "la segunda ruta no empezó limpia")
   dichos = {}
-  Vt.Aviso().dos[2]()
+  local Rs = Ru.Rastreador
+  Rs.Mostrar() Rs.Encima(true) Rs.Pintar()
+  local boton = Rs.Piezas().terminar
+  REVISA(boton and boton:IsVisible() and Rs.Piezas().saltar:IsVisible(), "el pie no trae Saltar y Terminar")
+  boton.alClic(boton)
+  Rs.Encima(false)
   RUN_TIMERS(5)
   REVISA(actual() == antes, "Terminar no volvió a tu guía: " .. tostring(actual()))
   local l = deLaRuta()

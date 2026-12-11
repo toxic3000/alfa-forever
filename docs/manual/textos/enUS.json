@@ -496,12 +496,14 @@
               "marcas": "partes",
               "pie": "The tracker: compact, with only what you’re doing right now.",
               "leyenda": [
-                "Your guide, how far along you are and how much time is left. Click the header to fold or unfold it.",
+                "Your guide or your route: how far along you are and how much time is left, travel included. Click the header to fold or unfold it.",
                 "Find nearby: flight, inn, repair, bank and more.",
                 "**+**: your guides and plans (open another guide and more). The **×** hides the guide.",
-                "**Now**: which zone and what’s up. Click: the arrow; right-click: mark it, skip it or see it in the Encyclopedia.",
-                "How you get there: on foot, by flight or by boat, and where to.",
-                "**Next**: what comes after. And when you hover over your guide, **See details**, **Skip** (for a minute you can **Undo**) and **See the next one** show up below."
+                "**Now**: which zone, what’s up and how many of each thing you have. Click: the arrow; right-click: mark it, skip it or see it in the Encyclopedia.",
+                "The buttons for what you’re doing, no longer floating around: target the creature, use the quest item or start another quest with something you looted.",
+                "How you get there and which way. **Then**: what comes next.",
+                "A suggestion, on one line. Accept it and the whole tracker becomes that route; the **×** sends it away.",
+                "When you hover: **See details**, **Read my progress**, **Skip** (for a minute you can **Undo**) and **‹ ›** to look at other steps."
               ]
             },
             {
@@ -618,7 +620,7 @@
                 {
                   "icono": "exito",
                   "titulo": "The quest item",
-                  "texto": "Its button says which item it is and your progress (“Torch · 2 of 5”) and pulses when you can use it."
+                  "texto": "Its button shows up in your guide’s tracker: hover over it to see which item it is and your progress (“Torch · 2 of 5”), and it pulses when you can use it."
                 },
                 {
                   "icono": "lista",
@@ -701,7 +703,7 @@
             {"t": "h", "texto": "Finish my quests and Quests nearby"},
             {
               "t": "p",
-              "texto": "**Finish my quests** works out the best order to turn in what you already have ready (and finish what’s left), counting flights, boats and your Hearthstone. **Quests nearby** gathers the best ones you can take nearby, without going over your quest log limit. You’ll find both in **Quests** and in your guide."
+              "texto": "**Finish my quests** works out the best order to turn in what you already have ready (and finish what’s left), counting flights, boats and your Hearthstone. **Quests nearby** gathers the best ones you can take nearby, without going over your quest log limit. You can ask for both at once: Alfa mixes accepting, doing and turning in, in whatever order takes you the least time, all together or in batches. If something is far away, it tells you how many minutes it adds and you decide. You’ll find both in **Quests** and in your guide."
             },
             {"t": "h", "texto": "When turning in"},
             {
@@ -726,7 +728,7 @@
               "bloques": [
                 {
                   "t": "p",
-                  "texto": "Build a list of goals: get an item, save up gold, level a profession, go somewhere, do a quest, reach a level or write a free note. Goals check themselves off when you complete them, and the arrow takes you to the next one. They’re all in **Plans**, in the menu."
+                  "texto": "Build a list of goals: get an item, save up gold, level a profession, go somewhere, do a quest, reach a level or write a free note. Goals check themselves off when you complete them, and the arrow takes you to the next one. The current one shows up in your guide’s tracker, with how far along you are and its button. They’re all in **Plans**, in the menu."
                 },
                 {
                   "t": "p",
@@ -2847,6 +2849,10 @@
                   "a": "Outside dungeons, check on the map’s page (`/alfa mundo`) that “Open Alfa’s map with the map key” is on. Inside a dungeon, [[M]] opens Alfa’s dungeon map and [[Alt]]+[[M]] the game’s; you can change that in **Settings > Dungeons**."
                 },
                 {
+                  "q": "I already turned in a quest and it still shows up. What do I do?",
+                  "a": "Hover over your guide’s tracker and click **Read my progress**: Alfa asks the game which quests this character has already done and leaves only what’s missing."
+                },
+                {
                   "q": "Do I lose my settings when I update?",
                   "a": "No. Alfa keeps everything, and if a version moves something, it migrates it by itself, just once. It also backs up your settings every week (**Settings > Style and sound > Backups**)."
                 },
@@ -3126,6 +3132,7 @@
     "mapa": {
       "titulo": "1.7.0: gold, loot and the pack",
       "items": [
+        "**The shortest route, in a single tracker:** Alfa mixes accepting, doing and turning in so it takes you less time. What you’re doing, how to get there and what’s next, with the buttons inside; nothing floats around.",
         "**Three questions for your gold:** what to sell, what to buy and where to make gold, each with its number and its button, in **My trades**.",
         "**What each creature drops:** target it and type `/alfa botin`. And the dungeon plan, twice as close and with its enemies.",
         "**Who is on your quest:** the paw print in your tracker finds them, and you invite them with one click.",

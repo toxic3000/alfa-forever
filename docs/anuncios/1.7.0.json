@@ -27,6 +27,27 @@
    "alt": "Alfa 1.7.0, Oro, botín y manada: la página de inicio de Alfa con el botón «Hacer oro» señalado."
   },
   {
+   "etiqueta": "Tu ruta",
+   "titulo": "La ruta más corta",
+   "subtitulo": "Toma, haz y entrega en el orden que menos tiempo te lleva, todo en un solo recuadro.",
+   "fondo": "humedales-niebla",
+   "capturas": [
+    {
+     "captura": "170-recuadro-ruta",
+     "escena": "galeria170_recuadro.lua",
+     "entorno": {
+      "BANCO_FIEL": "1"
+     }
+    }
+   ],
+   "llamada": {
+    "texto": "Súmala con un clic",
+    "boton": "Sumar",
+    "captura": 0
+   },
+   "alt": "Alfa 1.7.0, tu ruta: el recuadro de Alfa con la parada en la que vas, qué matar y cuánto llevas, cómo llegar, lo que sigue y una misión que puedes sumar con un clic."
+  },
+  {
    "etiqueta": "Economía",
    "titulo": "¿Dónde hago oro?",
    "subtitulo": "Tres preguntas al abrir tus oficios: qué vendo, qué compro y dónde hago oro, con los precios de tu reino.",

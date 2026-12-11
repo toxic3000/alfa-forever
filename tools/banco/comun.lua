@@ -191,6 +191,16 @@ function RETIRADO(que, cubre)
   print(("RETIRADO 1.5.0: %s%s"):format(tostring(que), cubre and (" (lo cubre: " .. tostring(cubre) .. ")") or ""))
 end
 
+-- 1.7.0 (R8): Alfa recuerda lo que entregaste en la sesión (N.Cliente.Entregadas). Una escena que empieza otro
+-- mundo, u otro personaje, sin recargar la interfaz (en el juego no pasa) lo olvida con esto.
+function OLVIDAR_ENTREGADAS()
+  local C = type(AlfaBase) == "table" and AlfaBase.Cliente
+  for q in pairs(C and C.Entregadas or {}) do C.Entregadas[q] = nil end
+  -- (y la lista del juego que el motor de guías guarda: solo la relee al entregar otra)
+  local Ru = NS_OF("Alfa_Rutas")
+  if Ru and Ru.GuiaP and Ru.GuiaP.OlvidarCompletas then Ru.GuiaP.OlvidarCompletas() end
+end
+
 -- 1.5.6 (R8): la posición del jugador una vez por cuadro (motor/Alfa/Base/Cliente.lua,
 -- N.MiPosicion) y UnitPosition afuera de instancias. En el banco las escenas mueven al
 -- jugador sin mover NOW, así que está apagado salvo BANCO_POSICION_CUADRO (global o

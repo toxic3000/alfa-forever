@@ -72,6 +72,7 @@ ESCENAS = [
     ("galeria150_ux.lua", {"BANCO_SUFIJO": "despues"}),
     ("manual.lua", {}),
     ("galeria159_menu.lua", {"BANCO_159_MANUAL": "1"}),
+    ("galeria170_recuadro.lua", {}),
 ]
 
 ANCHO, ALTO = 1600, 1000# capturas de la galería que una escena pinta con otro nombre
@@ -79,6 +80,7 @@ ALIAS = {
     "shot-138-pantallas.png": "shot-138-aventura.png",
     "shot-140-pantallas.png": "shot-pantallas-despues-escritorio-aventura.png",
     "shot-150-avisos.png": "shot-150-avisos-pasto-despues.png",
+    "shot-159-manual-rastreador.png": "shot-170-recuadro-guia.png",   # 1.7.0: el recuadro nuevo
 }
 
 FONDO = (16, 20, 18)
@@ -146,8 +148,8 @@ VISTAS = [
      "Party and raid frames: heal, target and cleanse with your clicks."),
     ("shot-159-manual-mundo.png", "Mapa", "El mapa de Alfa: el mundo entero, tus marcadores y un solo control de capas.",
      "Alfa's map: the whole world, your markers and one layer control."),
-    ("shot-159-manual-rastreador.png", "Tu rastreador", "Tu paso de ahora, la flecha y lo que sigue, siempre a la vista y compacto.",
-     "Your current step, the arrow and what's next, always in view and compact."),
+    ("shot-159-manual-rastreador.png", "Tu ruta, en un solo recuadro", "Qué hacer, cuánto llevas, cómo llegar y qué sigue, con sus botones adentro.",
+     "What to do, how far along you are, how to get there and what's next, with the buttons inside."),
     ("shot-manual-comercio.png", "Comercio", "¿Vender, subastar o transformar? Lo que más oro te deja con cada objeto.",
      "Vendor, auction or craft? What makes you the most gold with each item."),
     ("shot-manual-recoleccion.png", "Recolección", "Minas, hierbas, pesca y tesoros, con rutas para juntar.",

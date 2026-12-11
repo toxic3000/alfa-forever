@@ -220,7 +220,8 @@ step("rutas: Siguiente al paso de la entrega no manda al PNJ", function()
   if not rastreadorDice("La flecha te lleva a este paso") then error("el aviso no dice que la flecha va al paso que miras") end
   if not rastreadorDice("Vista previa: paso") then error("el aviso no dice que es una vista previa") end
   if not rastreadorDice("Tu paso de ahora es el") then error("el aviso no dice cuál es el paso de ahora") end
-  if not rastreadorDice("Ver el siguiente") then error("el botón «Siguiente» no dice que solo es para mirar") end
+  local sig = Ru.Rastreador.Piezas().siguiente -- (1.7.0: una flechita; su globo dice que solo es para mirar)
+  if not (sig:IsVisible() and sig.alfaInfo[1] == "Ver el siguiente" and tostring(sig.alfaInfo[2]):find("Solo para mirar", 1, true)) then error("el botón «Siguiente» no dice que solo es para mirar") end
   if rastreadorDice("Omitir") then error("en la vista previa, «Omitir» saltaría el paso que miras") end
   E.Goto(live) T(2)
   if not rastreadorDice("Omitir") then error("en el paso de ahora no está «Omitir»") end

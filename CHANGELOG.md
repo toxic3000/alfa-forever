@@ -2,9 +2,21 @@
 
 ## 1.7.0 — Oro, botín y manada (10/12/2026)
 
-Qué vender, qué comprar y dónde hacer oro en una sola pantalla; lo que suelta cada criatura con su porcentaje; los mapas de mazmorra de cerca; y encontrar con quién hacer tu misión en dos clics.
+Tus misiones por la ruta más corta y en un solo recuadro; qué vender, qué comprar y dónde hacer oro en una sola pantalla; lo que suelta cada criatura con su porcentaje; los mapas de mazmorra de cerca; y encontrar con quién hacer tu misión en dos clics.
 
 **Español**
+
+*Tus misiones*
+- **La ruta más corta:** Alfa mezcla aceptar, hacer y entregar en el orden que te lleva menos tiempo, contando lo que se camina de verdad y los vuelos. En las pruebas, sus rutas quedan a un 2 % de la mejor posible (antes, 12 %).
+- **Te dice lo que cuesta:** si una entrega queda lejos, no se mete sola: te la ofrece con su zona y los minutos que suma, empezando por la que menos. La que queda cerca de tu camino sí entra, aunque te quede cerca más adelante.
+- **Se acomoda sola** cuando tomas, terminas, entregas o saltas algo, y solo cambia el orden si de verdad te ahorra tiempo.
+- **Un solo recuadro:** qué haces ahora, cómo llegas y qué sigue, con un solo tiempo que ya cuenta el viaje. Una sugerencia es una línea abajo; si la aceptas, el recuadro entero pasa a ser esa ruta.
+- **Tu plan, en el mismo recuadro:** tu montura, un oficio, un objeto o el oro que juntas: qué toca, cuánto llevas, en cuánto lo tienes a tu ritmo y su botón. Si es lo único que sigues, todo el recuadro es tu plan. Lo que cumples se va, y su flecha también.
+- **Qué matar o juntar, con su cuenta:** cada misión sale una sola vez y, debajo, lo que pide y cuánto llevas (3/8 de unas, 2/6 de otras), sin pasar el ratón.
+- **Nada cortado ni repetido,** con cualquier guía y en cualquier ancho. También en la vista amplia («Mostrar más en el seguimiento»): una nota larga termina en su punto, un mismo lugar sale una vez y lo que ya hiciste se va.
+- **Nada flotando:** los botones de apuntar a tu objetivo, del objeto de misión, del objeto que empieza una misión y del raro ahora van dentro del recuadro. Si los prefieres sueltos, se elige en Ajustes > Misiones > Botones.
+- **Lo que entregas desaparece al momento,** y lo que ya hiciste no sale en ninguna ruta, aunque el personaje no sea nuevo.
+- **«Leer mi avance»:** si algo no cuadra, un clic vuelve a leer tu diario y lo que ya hiciste, y te dice qué te toca. En una guía de oficio te deja en lo primero que le falta a tu habilidad (antes, «Restablecer» podía mandarte mucho más adelante).
 
 *Oro*
 - **Mis oficios empieza con tres preguntas:** qué vendo, qué compro y dónde hago oro, cada una con su cifra y su botón.
@@ -39,9 +51,23 @@ Qué vender, qué comprar y dónde hacer oro en una sola pantalla; lo que suelta
 *Más ligera*
 - **Si algo se atora al salir de una pelea, Alfa se destraba solo** y lo anota en `/alfa errores`.
 - **Abrir el mapa, las bolsas o la subasta va primero:** lo que Alfa hace de fondo espera.
+- **Las rutas se arman en pedacitos más cortos,** para no trabar el juego.
 - **Los precios guardados pesan menos de la mitad.**
+- **Abrir el plano de una mazmorra a media pelea** ya no hace que el juego avise de una acción bloqueada.
 
 **English**
+
+*Your quests*
+- **The shortest route:** Alfa mixes accepting, doing and turning in, in the order that takes you the least time, counting the real walking and the flights. In our tests its routes are within 2% of the best possible one (12% before).
+- **It tells you what it costs:** if a turn-in is far away, it doesn't sneak in: it's offered with its zone and the minutes it adds, starting with the one that adds the least. One that's close to your path does go in, even if it only gets close later on.
+- **It rearranges itself** when you pick up, finish, turn in or skip something, and only changes the order if it really saves you time.
+- **A single tracker:** what you're doing, how to get there and what comes next, with one time that already counts the trip. A suggestion is one line at the bottom; if you accept it, the whole tracker becomes that route.
+- **Your plan, in the same tracker:** your mount, a profession, an item or the gold you're saving: what's next, how much you have, when you'll get there at your pace, and its button. If it's the only thing you follow, the whole tracker is your plan. What you complete goes away, and so does its arrow.
+- **What to kill or collect, with its count:** each quest shows up once, with what it asks and how far along you are right below (3/8 of one, 2/6 of another), no hovering needed.
+- **Nothing cut off or repeated,** with any guide and at any width. In the wide view too ("Show more in the tracker"): a long note ends at its full stop, the same place shows up once and what you've already done goes away.
+- **Nothing floating:** the buttons to target your objective, use the quest item, start a quest from an item and target a rare now live inside the tracker. If you'd rather have them loose, choose it in Settings > Quests > Buttons.
+- **What you turn in disappears right away,** and what you already did doesn't show up in any route, even if your character isn't new.
+- **"Read my progress":** if something doesn't add up, one click reads your quest log and what you've already done again, and tells you what's next. In a profession guide it puts you at the first thing your skill is missing (before, "Reset" could send you much further ahead).
 
 *Gold*
 - **My trades starts with three questions:** what to sell, what to buy and where to make gold, each with its number and its button.
@@ -76,7 +102,9 @@ Qué vender, qué comprar y dónde hacer oro en una sola pantalla; lo que suelta
 *Lighter*
 - **If something gets stuck after a fight, Alfa frees itself** and writes it down in `/alfa errores`.
 - **Opening the map, your bags or the auction house comes first:** Alfa's background work waits.
+- **Routes are worked out in smaller pieces,** so they don't hold up the game.
 - **Saved prices take less than half the space.**
+- **Opening a dungeon's floor plan in the middle of a fight** no longer makes the game report a blocked action.
 
 ## 1.6.1 — Más ligera y con memoria (09/12/2026)
 

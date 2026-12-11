@@ -53,6 +53,7 @@ Ca.FABRICA = {
 	itemButton = true, targetButton = true, targetPlate = true, targetAnnounce = false,
 	rareButton = true, hearthButton = true, markTarget = false, pingTarget = false,
 	markMob = "8", markNpc = "1", buttonScale = 1, buttonTextSide = "right",
+	buttonDock = true, -- 1.7.0: los botones del paso, dentro del recuadro de tu guía
 	xpTracker = true, xpTargetMark = true, boostedRest = true,
 	buyGoals = false, restock = true,
 	rewardHighlight = true, rewardAutoPick = false, rewardEquip = false, wearOffer = true,
@@ -101,7 +102,7 @@ Ca.PROPIAS = {
 	-- 1.5.0
 	itemButton = true, targetButton = true, targetPlate = true, targetAnnounce = true,
 	rareButton = true, hearthButton = true, markTarget = true, pingTarget = true,
-	markMob = true, markNpc = true, buttonScale = true, buttonTextSide = true,
+	markMob = true, markNpc = true, buttonScale = true, buttonTextSide = true, buttonDock = true,
 	xpTargetMark = true, boostedRest = true,
 	buyGoals = true, restock = true,
 	rewardHighlight = true, rewardAutoPick = true, rewardEquip = true, wearOffer = true,

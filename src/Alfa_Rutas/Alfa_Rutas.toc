@@ -19,6 +19,7 @@ Tareas.lua
 Disponible.lua
 Indice.lua
 Ligero.lua
+Optimo.lua
 Plan.lua
 Guias.lua
 OficiosDatos.lua
@@ -96,6 +97,7 @@ Pagina.lua
 Contrato.lua
 Oro.lua
 Hacer.lua
+Ajustar.lua
 Historias.lua
 Legado.lua
 Fiesta.lua

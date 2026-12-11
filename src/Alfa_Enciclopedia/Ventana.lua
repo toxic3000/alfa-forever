@@ -1607,7 +1607,7 @@ local function crear()
 		end })
 	V.ArmarAsa()
 	local cuerpo = v.Cuerpo
-	ui.buscador = K.Buscador(cuerpo, { ayuda = L["Busca cualquier cosa por su nombre…"], retraso = 0.25,
+	ui.buscador = K.Buscador(cuerpo, { ayuda = L["Busca por su nombre…"], retraso = 0.25,
 		alCambiar = function(t)
 			est.texto = t or ""
 			filtrar()

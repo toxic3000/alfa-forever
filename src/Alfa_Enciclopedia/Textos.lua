@@ -747,7 +747,7 @@ M.EN["unos %d min para tenerlo"] = "about %d min to get it"
 -- 1.5.6 (A2): la tecla, los textos del buscador sin prometer el inglés y los nombres que aún no llegan
 M.EN["Enciclopedia: ¿dónde se consigue…?"] = "Encyclopedia: where do I get…?"
 M.EN["Prueba con otra palabra o quita un filtro."] = "Try another word or remove a filter."
-M.EN["Busca cualquier cosa por su nombre…"] = "Look up anything by its name…"
+M.EN["Busca por su nombre…"] = "Search by name…"
 M.EN["Todavía estoy aprendiendo los nombres del juego (%s de %s): puede que aparezca en un momento."] = "I'm still learning the game's names (%s of %s): it may show up in a moment."
 
 -- 1.5.7 (jauria): el reto del Legado en tu camino (C6, Legado.lua)

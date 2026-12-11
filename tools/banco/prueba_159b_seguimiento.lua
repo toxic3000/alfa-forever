@@ -107,6 +107,7 @@ local function entregar(q) log[q], hechas[q] = nil, true FIRE_EVENT("QUEST_TURNE
 local function limpio(n)
   for q in pairs(log) do log[q] = nil end
   for q in pairs(hechas) do hechas[q] = nil end
+  OLVIDAR_ENTREGADAS()
   nivel = n or 35
   for i = #G.Pestanas(), 1, -1 do G.CerrarPestana(i, true) end
   P.estado.guias["zz/seg/1"], P.estado.guias["zz/seg/2"] = nil, nil

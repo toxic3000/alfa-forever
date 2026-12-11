@@ -332,7 +332,45 @@ function Frame:IsVisible()
   end
   return true
 end
-function Frame:SetAlpha(a) self._alpha = a end
+-- 1.7.0: como el juego, la opacidad de una textura o de un texto es UNA: la de SetAlpha y la de su color son el
+-- mismo valor (la documentacion del juego da a GetTextColor y a GetAlpha el mismo aspecto, Alpha). Por eso volver a
+-- pintar un color le quita la opacidad a quien la puso con SetAlpha: lo escondido (0) queda solido. El banco las
+-- guardaba aparte y no lo veia (la banda clara sobre la meta, 10/12). OPACIDAD_PERDIDA, si es una tabla, anota
+-- quien lo hace: { [archivo:linea] = veces }, y OPACIDAD_A_MANO(region) dice si la suya la puso SetAlpha (solo con
+-- esa tabla: una marca en cada una de miles de texturas se comia el techo de memoria de los modulos).
+local REGIONES = { Texture = true, FontString = true, Line = true, MaskTexture = true }
+local OPACIDAD_ARCHIVO = os and os.getenv and os.getenv("BANCO_OPACIDAD")
+if OPACIDAD_ARCHIVO == "" then OPACIDAD_ARCHIVO = nil end
+if OPACIDAD_ARCHIVO then OPACIDAD_PERDIDA = {} end
+local aMano = setmetatable({}, { __mode = "k" })
+function OPACIDAD_A_MANO(f) return aMano[f] == true end
+function Frame:SetAlpha(a) self._alpha = a; if rawget(_G, "OPACIDAD_PERDIDA") and REGIONES[self._kind] then aMano[self] = true end end
+local function opacidadDelColor(self, a)
+  if a ~= nil and type(a) ~= "number" then note("SetVertexColor", "opacidad que no es un numero: " .. type(a) .. "\n" .. debug.traceback()) a = nil end
+  a = a or 1
+  local vigila = rawget(_G, "OPACIDAD_PERDIDA")
+  if vigila and aMano[self] and math.abs((tonumber(self._alpha) or 1) - a) > 0.004 then
+    local sitio
+    for n = 3, 12 do
+      local i = debug.getinfo(n, "Sl")
+      if not i then break end
+      local f = tostring(i.source):gsub("^@", "")
+      if not f:find("mock.lua", 1, true) then
+        local uno = f:match("[^/\\]+$") .. ":" .. tostring(i.currentline)
+        sitio = sitio and (sitio .. " < " .. uno) or uno
+        if n >= 6 then break end
+      end
+    end
+    vigila[sitio or "?"] = (vigila[sitio or "?"] or 0) + 1
+    -- BANCO_OPACIDAD=<archivo>: cada sitio, una vez por escena, para revisarlos juntos tras la bateria.
+    if OPACIDAD_ARCHIVO and vigila[sitio or "?"] == 1 and not (sitio or ""):find("Tokens.lua", 1, true) then
+      local f = io.open(OPACIDAD_ARCHIVO, "a")
+      if f then f:write((sitio or "?") .. "\n") f:close() end
+    end
+  end
+  if self._alpha ~= a then self._alpha = a end
+  if vigila then aMano[self] = nil end
+end
 function Frame:GetAlpha() return self._alpha end
 -- Como el juego: el alfa propio por el de cada padre (1.4.1).
 function Frame:GetEffectiveAlpha()
@@ -460,14 +498,43 @@ function Frame:CreateAnimationGroup()
   return g
 end
 -- Textures
-function Frame:SetTexture(t) self._tex = t; return true end
+function Frame:SetTexture(t)
+  if self._tex == "color" then -- (ya no es la de SetColorTexture: queda el color que la tiñe, si tenia)
+    local v = rawget(self, "_vt")
+    self._vc = v and { v[1], v[2], v[3], 1 } or nil
+    if v then self._ct, self._vt = nil, nil end
+  end
+  self._tex = t
+  return true
+end
 function Frame:GetTexture() return self._tex end
-function Frame:SetColorTexture(r, g, b, a) self._tex = "color"; self._vc = { r, g, b, a or 1 } end
+-- (El color de SetColorTexture es la textura misma, con su propia opacidad; el de SetVertexColor la multiplica.)
+-- (_vc: lo que se ve; _vt: el color que la tiñe; _ct: el de la textura, si no es blanca. Las del Kit son blancas y
+-- teñidas, y son miles: ahi _vt y _vc son la misma tabla, que la memoria de cada modulo se mide)
+function Frame:SetColorTexture(r, g, b, a)
+  self._tex = "color"; self._vc = { r, g, b, a or 1 }
+  if rawget(self, "_vt") then self._ct, self._vt = nil, nil end
+end
 function Frame:SetVertexColor(r, g, b, a)
   if type(r) ~= "number" or type(g) ~= "number" or type(b) ~= "number" then note("SetVertexColor", "bad colour " .. tostring(r) .. "," .. tostring(g) .. "," .. tostring(b) .. "\n" .. debug.traceback()) end
-  self._vc = { r, g, b, a or 1 }
+  if self._tex == "color" then
+    local ct = rawget(self, "_ct")
+    if not ct and not rawget(self, "_vt") then ct = self._vc end
+    if ct and not (ct[1] == 1 and ct[2] == 1 and ct[3] == 1) then
+      self._ct, self._vt, self._vc = ct, { r, g, b }, { ct[1] * r, ct[2] * g, ct[3] * b, ct[4] }
+    else
+      self._vc = { r, g, b, (ct or self._vc)[4] }
+      self._vt = self._vc
+    end
+  else
+    self._vc = { r, g, b, 1 }
+  end
+  opacidadDelColor(self, a)
 end
-function Frame:GetVertexColor() local c = self._vc or { 1, 1, 1, 1 } return c[1], c[2], c[3], c[4] end
+function Frame:GetVertexColor()
+  local c = rawget(self, "_vt") or self._tex ~= "color" and self._vc or { 1, 1, 1 }
+  return c[1], c[2], c[3], self._alpha
+end
 function Frame:SetTexCoord(...) self._tc4 = { ... } end
 function Frame:GetTexCoord() return 0, 0, 0, 1, 1, 0, 1, 1 end
 function Frame:SetGradient(orient, c1, c2)
@@ -522,14 +589,21 @@ function Frame:GetFont() local f = self._font or { "Fonts\\FRIZQT__.TTF", 12, ""
 function Frame:SetFontObject(o) if o ~= nil then self._letra = true end end
 function Frame:SetTextColor(r, g, b, a)
   if type(r) ~= "number" or type(g) ~= "number" or type(b) ~= "number" then note("SetTextColor", "bad colour\n" .. debug.traceback()) end
-  self._tc = { r, g, b, a or 1 }
+  if self._kind ~= "FontString" then self._tc = { r, g, b, a or 1 } return end
+  self._tc = { r, g, b, 1 }
+  opacidadDelColor(self, a)
 end
-function Frame:GetTextColor() local c = self._tc or { 1, 1, 1, 1 } return c[1], c[2], c[3], c[4] end
+function Frame:GetTextColor()
+  local c = self._tc or { 1, 1, 1, 1 }
+  return c[1], c[2], c[3], self._kind == "FontString" and self._alpha or c[4]
+end
 function Frame:SetShadowColor() end
 function Frame:SetShadowOffset(x, y) self._sombra = { x or 0, y or 0 } end
 function Frame:GetShadowOffset() local s = self._sombra or { 0, 0 } return s[1], s[2] end
 function Frame:SetJustifyH(j) self._jh = j end
 function Frame:SetJustifyV(j) self._jv = j end
+function Frame:GetJustifyH() return self._jh or "CENTER" end -- (como el juego: sin tocarlo, centrado)
+function Frame:GetJustifyV() return self._jv or "MIDDLE" end
 function Frame:SetWordWrap(on) self._wrap = on and true or false end
 function Frame:SetNonSpaceWrap() end
 function Frame:SetMaxLines(n) self._max = n end
@@ -809,3 +883,21 @@ for k in pairs(FUNCIONES_PROTEGIDAS) do
     return r1, r2, r3
   end
 end
+-- 1.7.0 (lo guardo el juego de Toxic: «AlfaKitDialogo:SetPropagateKeyboardInput()»): a estas cuatro el juego las bloquea
+-- en pelea en CUALQUIER marco, no solo en los protegidos (HasRestrictions en SimpleFrameAPIDocumentation.lua y
+-- SimpleScriptRegionAPIDocumentation.lua). Lo puesto se lee en _teclasAlJuego, _clicsAlJuego, _ratonAlJuego, _botonesAlJuego.
+RESTRINGIDAS_EN_PELEA = { SetPropagateKeyboardInput = "_teclasAlJuego", SetPropagateMouseClicks = "_clicsAlJuego",
+  SetPropagateMouseMotion = "_ratonAlJuego", SetPassThroughButtons = "_botonesAlJuego" }
+for k, campo in pairs(RESTRINGIDAS_EN_PELEA) do
+  Frame[k] = function(self, si, ...)
+    if antesDePelea == 0 and enPeleaBanco() and llamaAlfa() then
+      local que = k .. " en pelea (" .. tostring(rawget(self, "_name") or rawget(self, "_origen")) .. ")"
+      BLOQUEOS_BANCO[#BLOQUEOS_BANCO + 1] = que
+      note("ADDON_ACTION_BLOCKED", que .. debug.traceback("", 2))
+      return
+    end
+    if k == "SetPassThroughButtons" then rawset(self, campo, si ~= nil and { si, ... } or false)
+    else rawset(self, campo, si and true or false) end
+  end
+end
+function Frame:GetPropagateKeyboardInput() return rawget(self, "_teclasAlJuego") == true end

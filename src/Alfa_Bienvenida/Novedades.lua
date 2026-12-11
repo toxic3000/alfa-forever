@@ -36,10 +36,10 @@ M.NOVEDADES = {
 ---------------------------------------------------------------------------
 M.NOTAS = {
 	{ version = "1.7.0", titulo = "Oro, botín y manada", puntos = {
-		{ "ic-oro", "Mis oficios empieza con tres preguntas: qué vendo, qué compro y dónde hago oro. Cada una con su cifra y su botón, con los precios de tu reino.", "oficios" },
-		{ "ic-comercio", "Al hablar con un comerciante o abrir la subasta, una tarjeta te dice qué vender ahí y qué guardar. Nada se vende sin tu clic.", "comercio" },
-		{ "ic-enciclopedia", "¿Qué suelta esa criatura? Selecciónala y escribe /alfa botin: todo su botín con su porcentaje y lo que deja matarla.", "enciclopedia" },
-		{ "ic-mazmorra", "El plano de la mazmorra se acerca el doble, enseña a los enemigos y, con un clic en el jefe, todo lo que suelta.", "mazmorras" },
+		{ "ic-ruta", "Tus misiones, por la ruta más corta: Alfa mezcla aceptar, hacer y entregar para que tardes menos. Si algo queda lejos, te dice cuánto suma antes de meterlo.", "rutas" },
+		{ "ic-guia", "Un solo recuadro: qué hacer, cómo llegar y qué sigue, con sus botones adentro. Tu plan (tu montura, un oficio, oro) va ahí mismo, con cuánto llevas. Lo que entregas desaparece al momento, y «Leer mi avance» lo pone al día.", "rutas" },
+		{ "ic-oro", "Hacer oro, más claro: Mis oficios empieza con tres preguntas (qué vendo, qué compro y dónde hago oro), y con un comerciante una tarjeta te dice qué venderle. Nada se vende sin tu clic.", "oficios" },
+		{ "ic-enciclopedia", "Qué suelta cada uno, con su porcentaje: selecciona una criatura y escribe /alfa botin, o dale clic a un jefe en el plano de su mazmorra, que ahora se acerca el doble.", "enciclopedia" },
 		{ "ic-manada", "La huella junto a tu misión busca quién más la está haciendo: ves su nivel, su avance y qué tan cerca anda, y lo invitas con un clic.", "manada" },
 		{ "ic-flecha", "Si lo tuyo está en una cueva o una mina, la flecha te lo dice y te lleva a la entrada, no al cerro de encima." },
 		{ "ic-reloj", "Más ligera: abrir el mapa, las bolsas o la subasta va primero, y si algo se atora al salir de una pelea, Alfa se destraba solo." },

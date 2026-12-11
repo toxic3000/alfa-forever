@@ -1,6 +1,6 @@
 -- Alfa - Rutas: el planificador. Elige las misiones de cada tramo, las
--- ordena por el camino más corto (el vecino más cercano, con el costo de
--- cada tramo) y las convierte en pasos de guía. toxic3000 / La Jauría. GPL-3.0.
+-- ordena por el camino más corto (Optimo.lua, 1.7.0) y las convierte en pasos
+-- de guía. toxic3000 / La Jauría. GPL-3.0.
 --
 --   Plan.De(ruta) -> plan | nil          -- el plan guardado de este personaje, si sigue al día
 --   Plan.Armar(ruta, fn(plan | nil, motivo), alAvanzar?)
@@ -102,7 +102,8 @@ local function candidatas(ctx, modo, quitar, idx, ceder, cuantas)
 	local piso = modo == "oro" and 1 or floor(nivel) - 9
 	local pre = {}
 	for i, e in ipairs(idx.lista) do
-		if e.lvl <= techo and e.lvl >= piso and not quitar[e.id] and I.Disponible(e, ctx.usadas, ctx.real) then
+		local vale = e.lvl <= techo and e.lvl >= piso and not quitar[e.id]
+		if vale and I.Disponible(e, ctx.usadas, ctx.real) then
 			local pts = puntosDe(ctx, e)
 			if pts then
 				local d = pts.dador or ctx.pos
@@ -111,7 +112,7 @@ local function candidatas(ctx, modo, quitar, idx, ceder, cuantas)
 				if v > 0 then pre[#pre + 1] = { e = e, s = v / (t + 30), dador = pts.dador, fin = pts.fin } end
 			end
 		end
-		if i % 30 == 0 then ceder() end
+		if vale or i % 30 == 0 then ceder() end -- (1.7.0: después de cada una que se estudia, no de 30 en 30)
 	end
 	table.sort(pre, function(a, b) return a.s > b.s end)
 	local evitar = ajuste("evitarGrupo") ~= false
@@ -119,7 +120,7 @@ local function candidatas(ctx, modo, quitar, idx, ceder, cuantas)
 	for k = 1, min(cuantas or 10, #pre) do
 		local c = pre[k]
 		local d = c.dador or ctx.pos
-		local obj, grupo, dentro, sinCargar = I.Objetivo(c.e, d)
+		local obj, grupo, dentro, sinCargar = I.Objetivo(c.e, d, ceder)
 		if not dentro and not sinCargar then
 			local tiempo = I.Viaje(ctx.pos, d) + I.Viaje(d, obj or d) + I.Viaje(obj or d, c.fin) + I.Esfuerzo(c.e)
 			local v = valor(c.e, modo, nivel, true)
@@ -482,18 +483,23 @@ end
 -- De misiones a pasos de guía
 ---------------------------------------------------------------------------
 
-local MAX_PARADAS = 15
+-- Hasta cuántas paradas finas (tomar, hacer y entregar por separado) de una vez; con más, una parada por
+-- misión entera. 1.7.0: 48 (eran 15): con el orden de Optimo.lua, por separado siempre sale más corto.
+local MAX_PARADAS = 48
 
--- La guarda de una entrega: la meta "complete" de su misión, en el lugar de
--- sus objetivos. Se cumple sola cuando la misión queda lista; mientras no,
--- es la meta de ahora del paso y la flecha va a lo que falta, nunca al PNJ
--- de la entrega: así pasa al mirar el paso antes de tiempo (Siguiente, la
--- lista de pasos), al omitir o marcar a mano el paso de los objetivos y con
--- un plan viejo que se quedó atrás.
+-- La guarda de una entrega: la meta "complete" de su misión. Se cumple sola
+-- cuando la misión queda lista; mientras no, es la meta de ahora del paso y la
+-- flecha va a lo que falta, nunca al PNJ de la entrega: así pasa al mirar el
+-- paso antes de tiempo (Siguiente, la lista de pasos), al omitir o marcar a
+-- mano el paso de los objetivos y con un plan viejo que se quedó atrás.
+-- 1.7.0: sin lugar fijo, lo busca el motor: el primer objetivo sin terminar (antes, siempre el primero, aunque ya
+-- lo llevaras hecho). Solo lo lleva lo que los datos no ubican: la entrada de una mazmorra y los sucesos.
 local function guarda(pm)
 	local g = { t = "complete", quest = pm.q.id, title = pm.q.title }
 	local o = pm.objetivo
-	if o and o.map and o.x and o.y then g.map, g.x, g.y, g.f = o.map, o.x, o.y, o.f end
+	local fijo = pm.mazmorra
+	for _, x in ipairs(pm.objetivos or {}) do if x.map then fijo = fijo or x.t == "complete" break end end
+	if fijo and o and o.map and o.x and o.y then g.map, g.x, g.y, g.f = o.map, o.x, o.y, o.f end
 	return g
 end
 P.Guarda = guarda
@@ -504,152 +510,18 @@ local function claveNpc(g)
 	return nil
 end
 
--- 1.5.0: el orden propio de las paradas (antes el planificador del motor).
---   1. Por zonas: se termina la zona donde estás y se pasa a la más cercana con
---      algo listo para hacer; nunca se vuelve a una zona ya dejada si se puede evitar.
---   2. Dentro de una zona, lo más cercano listo (sus dependencias hechas), y las
---      entregas («T») después de lo que falta hacer ahí (tomar «A», hacer «O»).
---   3. Luego se mejora moviendo cada parada a otro lugar del recorrido mientras
---      ahorre camino sin romper una dependencia ni lo de arriba (pocas vueltas).
-local MEJORAR_VUELTAS, MEJORAR_TOPE = 3, 25
-local function zonaDe(s) return s.inP and s.inP.map or nil end
-
-local function ordenSimple(paradas, desde, costo)
-	costo = costo or I.Viaje
-	local n = #paradas
-	local orden, hechas, aqui, zona = {}, {}, desde, nil
-	local function lista(s)
-		for _, d in ipairs(s.deps) do if not hechas[d] then return false end end
-		return true
-	end
-	for _ = 1, n do
-		local bi, bc, bt
-		-- lo de esta zona primero (y en ella, lo que no es entrega primero)
-		for i, s in ipairs(paradas) do
-			if not hechas[i] and lista(s) and zona ~= nil and zonaDe(s) == zona then
-				local t = s.tipo == "T" and 1 or 0
-				local c = costo(aqui, s.inP)
-				if not bi or t < bt or (t == bt and c < bc) then bi, bc, bt = i, c, t end
-			end
-		end
-		-- La zona siguiente: la que menos paradas tiene esperando algo de otra zona
-		-- (así no hay que volver), luego lo que no es entrega, luego lo más cerca.
-		if not bi then
-			local esperan = {}
-			for _, s in ipairs(paradas) do
-				local z = zonaDe(s)
-				if z and not esperan[z] then
-					local nz = 0
-					for k, x in ipairs(paradas) do
-						if not hechas[k] and zonaDe(x) == z then
-							for _, d in ipairs(x.deps) do
-								if not hechas[d] and zonaDe(paradas[d]) ~= z then nz = nz + 1 break end
-							end
-						end
-					end
-					esperan[z] = nz
-				end
-			end
-			local be
-			for i, s in ipairs(paradas) do
-				if not hechas[i] and lista(s) then
-					local e = esperan[zonaDe(s) or false] or 0
-					local t = s.tipo == "T" and 1 or 0
-					local c = costo(aqui, s.inP)
-					if not bi or e < be or (e == be and (t < bt or (t == bt and c < bc))) then bi, bc, bt, be = i, c, t, e end
-				end
-			end
-		end
-		if not bi then break end
-		hechas[bi] = true
-		orden[#orden + 1] = bi
-		aqui = paradas[bi].outP or aqui
-		zona = zonaDe(paradas[bi]) or zona
-	end
-	if #orden < 3 or #orden > MEJORAR_TOPE or #orden ~= n then return orden end
-	-- (cada costo una sola vez: el buscador de caminos es lo caro)
-	local ini, entre = {}, {}
-	for i, s in ipairs(paradas) do
-		ini[i] = costo(desde, s.inP) or 0
-		entre[i] = {}
-		for j, t in ipairs(paradas) do
-			if i ~= j then entre[i][j] = costo(s.outP or s.inP, t.inP) or 0 end
-		end
-	end
-	local function total(o)
-		local t = ini[o[1]]
-		for k = 2, #o do t = t + entre[o[k - 1]][o[k]] end
-		return t
-	end
-	-- Lo que no se rompe al mejorar: las dependencias, cada zona de una vez y,
-	-- en cada zona, ninguna parada por hacer después de una entrega (salvo si
-	-- depende de ella: una cadena).
-	local function malas(o)
-		local pos, cuenta = {}, 0
-		for k, i in ipairs(o) do pos[i] = k end
-		for k, i in ipairs(o) do
-			for _, d in ipairs(paradas[i].deps) do if (pos[d] or 0) >= k then return nil end end
-		end
-		local vistas, ultima = {}, nil
-		for _, i in ipairs(o) do
-			local z = zonaDe(paradas[i])
-			if z ~= ultima then
-				if z and vistas[z] then cuenta = cuenta + 1 end
-				if z then vistas[z] = true end
-				ultima = z
-			end
-		end
-		for k, i in ipairs(o) do
-			if paradas[i].tipo == "T" then
-				local z = zonaDe(paradas[i])
-				for k2 = k + 1, #o do
-					local j = o[k2]
-					if zonaDe(paradas[j]) == z and paradas[j].tipo == "O" then
-						local depende = false
-						for _, d in ipairs(paradas[j].deps) do if pos[d] >= k then depende = true end end
-						if not depende then cuenta = cuenta + 1 end
-					end
-				end
-			end
-		end
-		return cuenta
-	end
-	local mejor, malasAhora = total(orden), malas(orden) or 0
-	for _ = 1, MEJORAR_VUELTAS do
-		local cambio = false
-		for a = 1, #orden do
-			for b = 1, #orden do
-				if a ~= b then
-					local prueba = {}
-					for k, i in ipairs(orden) do if k ~= a then prueba[#prueba + 1] = i end end
-					table.insert(prueba, b, orden[a])
-					local m = malas(prueba)
-					if m and m <= malasAhora then
-						local t = total(prueba)
-						if t < mejor - 1 or m < malasAhora then orden, mejor, malasAhora, cambio = prueba, t, m, true end
-					end
-				end
-			end
-		end
-		if not cambio then break end
-	end
-	return orden
-end
-P.OrdenSimple = ordenSimple
-
 -- costo(a, b) -> segundos: el camino entre dos puntos (por omisión, en
 -- línea recta; Cerrar.lua le da uno con vuelos y la piedra de hogar).
-local function ordenar(paradas, desde, costo)
-	if #paradas == 0 then return {} end
-	return ordenSimple(paradas, desde, costo)
-end
+-- 1.7.0 (R1): el que menos tarda de verdad, mezclando tomar, hacer y entregar (Optimo.lua). op: { ceder, cupo }.
+local function ordenar(paradas, desde, costo, op) return M.Optimo.Ordenar(paradas, desde, costo or I.Viaje, op) end
 P.Ordenar = ordenar
 
--- partes: { { q, aceptar?, objetivos, entregar, dador, objetivo, fin, listo? } }
+-- partes: { { q, aceptar?, objetivos, entregar, dador, objetivo, fin, listo? } } (o paso: una parada suelta, tal cual)
 -- -> pasos, punto final. finas: una parada por aceptar, hacer y entregar
 -- (se aceptan juntas las de un mismo PNJ y se entregan juntas); si son
 -- muchas, una parada por misión entera.
--- ordenFn(paradas, desde, costo) -> orden (1.3.0: el circuito de la zona da el suyo).
+-- (con los caminos medidos, los minutos y el mejor sitio para cada cosa: Cr.EnOrden, Cerrar.lua)
+
 -- U50 (1.5.0): por qué va ahí cada paso del plan, en una línea.
 function P.PorQue(paso, k)
 	local a, t, o = 0, 0, 0
@@ -659,40 +531,80 @@ function P.PorQue(paso, k)
 	if t > 1 and a == 0 then return M.Plural(t, L["Junto por PNJ: entregas %d aquí."], L["Junto por PNJ: entregas %d aquí."]) end
 	if a > 1 and t == 0 then return M.Plural(a, L["Junto por PNJ: tomas %d aquí."], L["Junto por PNJ: tomas %d aquí."]) end
 	if a + t > 1 then return format(L["Junto por PNJ: entregas %d y tomas %d aquí."], t, a) end
-	if k == 1 then return L["Es lo más cerca de donde estás."] end
+	if k == 1 then return L["Por aquí empieza el camino más corto."] end
 	if o > 0 and a + t == 0 then return L["Sus objetivos te quedan de camino a la entrega."] end
 	return L["Sigue en el orden más corto desde la anterior."]
 end
 
-local function pasosDe(partes, desde, costo, ordenFn, maxFinas)
+-- Lo que falta hacer de una misión, junto por lugar: { { metas, p }, ... }. 1.7.0 (R1): con objetivos en dos
+-- lados, cada lado es una parada (antes toda la misión era una, en el primero); lo que ya llevas hecho no sale.
+-- Si de nada se sabe el lugar, no hay parada: lo dice su entrega («Completa...»), y la flecha va a donde lo marque el juego.
+local JUNTO = 120 -- yardas: objetivos así de cerca se hacen en la misma parada
+local function porHacer(pm)
+	if pm.hacer then return pm.hacer end
+	local l = {}
+	if not pm.listo then
+		local Cp = CP()
+		local lleva = I.EnRegistro(pm.q.id) and Cp and Cp.ObjetivosMision and Cp.ObjetivosMision(pm.q.id) or nil
+		local sueltas = {}
+		local function meter(todas)
+			for _, g in ipairs(pm.objetivos) do
+				local o = lleva and lleva[g.oi or 0]
+				if todas or not (o and o.finished) then
+					local en
+					if g.map and g.x and g.y then
+						for _, h in ipairs(l) do if (M.YardasMapa(h.p, g) or 1e9) <= JUNTO then en = h break end end
+						if not en then
+							en = { metas = {}, p = { map = g.map, x = g.x, y = g.y, f = g.f } }
+							l[#l + 1] = en
+						end
+					end
+					local metas = en and en.metas or sueltas
+					metas[#metas + 1] = g
+				end
+			end
+		end
+		meter()
+		if #l + #sueltas == 0 then meter(true) end -- (todo hecho y el juego aún no la da por lista)
+		for _, g in ipairs(l[1] and sueltas or {}) do l[1].metas[#l[1].metas + 1] = g end -- (sin lugar: con las del primero)
+	end
+	pm.hacer = l
+	return l
+end
+
+-- Las paradas de unas misiones: una por tomar (A), una por cada lugar donde se hace algo (O) y una por entregar
+-- (T); si son muchas, una por misión entera (Q).
+local function paradasDe(partes, maxFinas)
 	local paradas, porQuest = {}, {}
 	local finas = 0
 	for _, pm in ipairs(partes) do
-		local aceptar = pm.aceptar and not I.EnRegistro(pm.q.id)
-		finas = finas + (aceptar and 1 or 0) + ((#pm.objetivos > 0 and not pm.listo) and 1 or 0) + 1
+		finas = finas + (pm.aceptar and not I.EnRegistro(pm.q.id) and 1 or 0) + #porHacer(pm) + 1
 	end
 	finas = finas <= (maxFinas or MAX_PARADAS) -- 1.3.9: Cerrar pide más (las entregas al final de cada zona)
 	for _, pm in ipairs(partes) do
 		local enLog = I.EnRegistro(pm.q.id)
-		local hacer = #pm.objetivos > 0 and not pm.listo
+		local hacer = porHacer(pm)
 		if finas then
-			local a, o
+			local a, antes = nil, {}
 			if pm.aceptar and not enLog then
 				local pt = pm.dador or pm.objetivo or pm.fin
-				paradas[#paradas + 1] = { tipo = "A", pm = pm, inP = pt, outP = pt, deps = {} }
+				paradas[#paradas + 1] = { tipo = "A", pm = pm, inP = pt, outP = pt, deps = {}, ocupa = 1 }
 				a = #paradas
+				antes[1] = a
 			end
-			if hacer then
-				local pt = pm.objetivo or pm.dador or pm.fin
-				paradas[#paradas + 1] = { tipo = "O", pm = pm, inP = pt, outP = pt, deps = a and { a } or {} }
-				o = #paradas
+			for k, h in ipairs(hacer) do
+				paradas[#paradas + 1] = { tipo = "O", pm = pm, inP = h.p, outP = h.p, deps = a and { a } or {}, metas = h.metas }
+				antes[k] = #paradas
 			end
-			local antes = o or a
 			-- guarda: la entrega lleva antes "Completa la misión" (Plan.Guarda).
-			paradas[#paradas + 1] = { tipo = "T", pm = pm, inP = pm.fin, outP = pm.fin, deps = antes and { antes } or {}, guarda = hacer }
+			-- pm.sinEntregar (R3): se entrega lejos: aquí se hace y la entrega se ofrece aparte (Hacer.lua).
+			if not pm.sinEntregar then
+				paradas[#paradas + 1] = { tipo = "T", pm = pm, inP = pm.fin, outP = pm.fin, deps = antes,
+					guarda = not pm.listo and #(pm.objetivos or {}) > 0, ocupa = not pm.paso and -1 or nil }
+			end
 			porQuest[pm.q.id] = { a = a, t = #paradas }
 		else
-			local entra = (not enLog and pm.dador) or (hacer and pm.objetivo) or pm.fin
+			local entra = (not enLog and pm.dador) or (hacer[1] and hacer[1].p) or pm.fin
 			paradas[#paradas + 1] = { tipo = "Q", pm = pm, inP = entra, outP = pm.fin, deps = {} }
 			porQuest[pm.q.id] = { a = #paradas, t = #paradas }
 		end
@@ -712,7 +624,12 @@ local function pasosDe(partes, desde, costo, ordenFn, maxFinas)
 			for _, pid in ipairs(pm.q.preAny or {}) do pide(pid) end
 		end
 	end
-	local orden = (ordenFn or ordenar)(paradas, desde, costo)
+	return paradas
+end
+P.Paradas = paradasDe
+
+-- Las paradas, en su orden, hechas pasos de guía -> pasos, punto final
+local function pasosEnOrden(paradas, orden, desde)
 	local pasos, ultimo, aqui = {}, nil, desde
 	local function conPnj(meta, tituloPaso)
 		local k = claveNpc(meta)
@@ -733,27 +650,43 @@ local function pasosDe(partes, desde, costo, ordenFn, maxFinas)
 	for _, i in ipairs(orden) do
 		local s = paradas[i]
 		local pm = s.pm
+		local paso
 		if s.tipo == "A" then
-			conPnj(M.Copia(pm.aceptar), pm.q.title)
+			paso = conPnj(M.Copia(pm.aceptar), pm.q.title)
 		elseif s.tipo == "O" then
-			pasos[#pasos + 1] = { title = pm.q.title, goals = M.Copia(pm.objetivos) }
+			paso = { title = pm.q.title, goals = M.Copia(s.metas) }
+			-- (su clave dice qué partes son: la misma misión puede tener otra parada en otro lado, y saltar una no
+			-- es saltar las dos)
+			local partes = {}
+			for k, g in ipairs(s.metas) do partes[k] = tostring(g.oi or "") end
+			paso.clave = "h" .. pm.q.id .. "." .. concat(partes, ",")
+			pasos[#pasos + 1] = paso
+			ultimo = nil
+		elseif pm.paso then
+			-- (una parada que no es de misión: un mandado de Hacer.lua; su paso, tal cual)
+			paso = M.Copia(pm.paso)
+			pasos[#pasos + 1] = paso
 			ultimo = nil
 		elseif s.tipo == "T" then
-			local paso = conPnj(M.Copia(pm.entregar), pm.q.title)
+			paso = conPnj(M.Copia(pm.entregar), pm.q.title)
 			-- Justo antes de su entrega: "Completa" (hecha sola al quedar lista).
 			if s.guarda then table.insert(paso.goals, #paso.goals, guarda(pm)) end
 			notar(paso, pm)
 		else
 			local goals = {}
 			if pm.aceptar and not I.EnRegistro(pm.q.id) then goals[#goals + 1] = M.Copia(pm.aceptar) end
-			if not pm.listo then
-				for _, g in ipairs(pm.objetivos) do goals[#goals + 1] = M.Copia(g) end
+			for _, h in ipairs(porHacer(pm)) do
+				for _, g in ipairs(h.metas) do goals[#goals + 1] = M.Copia(g) end
 			end
 			goals[#goals + 1] = M.Copia(pm.entregar)
-			pasos[#pasos + 1] = { title = pm.q.title, goals = goals }
-			notar(pasos[#pasos], pm)
+			paso = { title = pm.q.title, goals = goals }
+			pasos[#pasos + 1] = paso
+			notar(paso, pm)
 			ultimo = nil
 		end
+		-- (1.7.0: lo que tarda, si quien ordenó lo midió: Cerrar.lua.
+		-- seg: todo; hace: solo lo que se hace ahí, sin el camino)
+		if s.seg then paso.seg, paso.hace = (paso.seg or 0) + s.seg, (paso.hace or 0) + (s.hace or 0) end
 		aqui = s.outP or aqui
 	end
 	for k, paso in ipairs(pasos) do
@@ -761,9 +694,16 @@ local function pasosDe(partes, desde, costo, ordenFn, maxFinas)
 	end
 	return pasos, aqui
 end
+P.PasosEnOrden = pasosEnOrden
+
+local function pasosDe(partes, desde, costo)
+	local paradas = paradasDe(partes)
+	return pasosEnOrden(paradas, (ordenar(paradas, desde, costo)), desde)
+end
 P.PasosDe = pasosDe
 
-local function pasosMisiones(ids, desde, ceder, notas, costo)
+-- (1.7.0: por el camino de verdad y sin pasarse de lo que cabe en tu diario, como toda ruta: Cr.EnOrden)
+local function pasosMisiones(ids, desde, ceder, notas)
 	local C = CX()
 	local partes = {}
 	for _, qid in ipairs(ids) do
@@ -779,7 +719,7 @@ local function pasosMisiones(ids, desde, ceder, notas, costo)
 		end
 		ceder()
 	end
-	return pasosDe(partes, desde, costo)
+	return M.Cerrar.EnOrden(partes, desde, ceder, { cupo = M.Cupo() })
 end
 P.PasosMisiones = pasosMisiones
 

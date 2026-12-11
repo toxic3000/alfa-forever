@@ -7,6 +7,8 @@ Pedido de Toxic (10/12/2026), todo en **una sola versión**:
 3. **Grupos:** que sea más fácil armarlos y llevarlos; idea tomada de un buscador por misión de otro addon (solo la
    idea: código, arte y textos propios).
 4. **Anuncios:** carteles con fondo del juego, un título grande, una captura de Alfa con su llamada y el logo abajo.
+5. **Ruta y recuadro** (sumado el 10/12, tras jugarla): la ruta más corta para aceptar, hacer y entregar; un solo
+   recuadro claro, con los botones dentro; y que lo ya entregado no regrese (frente **R**).
 
 Con la vara de siempre: pulcro, probado, con baterías nuevas y con Toxic jugándola antes de publicar.
 
@@ -19,7 +21,7 @@ El mismo de la 1.6.1 (`docs/PLAN-1.6.1.md`):
 3. **Un KPI con línea base y meta** por mejora, medido en el juego cuando se puede (`/alfa rendimiento`,
    `AlfaNucleoDB`).
 
-Cada mejora lleva un número (**T**, **D**, **E**, **M**, **G**, **A**, **C**) para seguirla en commits, notas y pruebas.
+Cada mejora lleva un número (**T**, **D**, **E**, **M**, **G**, **R**, **A**, **C**) para seguirla en commits, notas y pruebas.
 
 ## El mapa
 ```
@@ -217,6 +219,53 @@ Hipótesis de causa (**I**): la red se pensó para «estar cerca», no para «ha
 
 ---
 
+## Frente R — La ruta más corta y un solo recuadro (pedido el 10/12, tras jugarla)
+
+**Problema.** Proceso: aceptas, haces y entregas misiones siguiendo el recuadro de la derecha. Síntoma (**H**): la ruta
+iba a lo más cercano en línea recta, metía lo que estaba listo sin decir cuánto costaba, y el recuadro enseñaba cuatro
+cosas a la vez, con botones sueltos encima. Evidencia: tu captura (una entrega a 8 minutos por 725 de experiencia, una
+tarjeta encima de la misión y dos tiempos que no cuadraban) y 48 rutas simuladas: 12,2 % más lentas que la mejor
+posible. Impacto (**I**): de cada hora de ruta, unos 6 minutos de camino de más, y un recuadro que se deja de leer.
+Solución actual y límite: el orden iba por zonas y se retocaba; los avisos del recuadro se fueron sumando, uno por
+versión, en el mismo lugar (14 en fila). Hipótesis de causa: los dos nacieron para una lista corta de una sola zona.
+
+| # | Mejora | KPI (antes → meta → quedó) | Prueba |
+|---|---|---|---|
+| R1 | **El mejor orden** de aceptar, hacer y entregar, mezclados (`Alfa_Rutas/Optimo.lua`); lo usan todas las rutas de Alfa | +12,2 % → ≤ 2 % → **+2,2 %** sobre la mejor posible | `prueba_170_optimo` |
+| R2 | **Medir por el camino**: a pie por el mapa de Alfa, y vuelos | 0 → ≥ 95 % → **13 de 13** tramos a pie | `prueba_170_optimo` |
+| R3 | **Qué entra y cuánto cuesta**: lo que suma más de 5 min en otra zona se ofrece aparte, con su precio | Rutas que esconden su costo: sí → no → **no** | `prueba_170_ruta_mixta` |
+| R4 | **Se acomoda sola** al aceptar, terminar, entregar o saltar; nunca por menos de 45 s | Cambios que ahorran menos de 45 s: 0 → **0** | `prueba_170_ruta_mixta` |
+| R5 | **Un solo recuadro**: qué hago, cómo llego, qué sigue; una sugerencia es una línea abajo y, si la aceptas, el recuadro entero es eso | Tarjetas encima de la misión: 1 → 0 → **0** | `prueba_170_recuadro` |
+| R6 | **Los botones, dentro** (apuntar al objetivo, objeto que empieza una misión, objeto de misión, raro) | Sueltos: 1 a 4 → 0 → **0** | `prueba_170_acciones` |
+| R7 | **Un solo tiempo**, con el viaje | 2 → 1 → **1** | `prueba_170_recuadro` |
+| R8 | **Lo entregado desaparece al momento** | Hasta la siguiente entrega → < 1 s → **< 1 s** | `prueba_170_avance` |
+| R9 | **«Leer mi avance»**: un clic vuelve a leer tu diario y lo que ya hiciste | 2 clics → 1 → **1** | `prueba_170_avance` |
+| R10 | **Nada ya hecho** en ninguna ruta (subir, entregar, recoger, circuito) | Pasos con misiones hechas → 0 → **0** | `prueba_170_avance` |
+| R11 | **Nada tapado por un repintado** (la banda blanca de tu captura era un error) | 4 lugares → 0 → **0** | `prueba_170_opacidad` |
+| R12 | **Nada bloqueado en una pelea**: un diálogo o el plano abiertos por primera vez peleando | 34 → 0 → **0** | `prueba_170_en_pelea` |
+| R13 | **La ruta se piensa en pedacitos** | 2 222 lecturas seguidas → ≤ 300 → **109** | `prueba_170_tareas` |
+| R14 | **Qué matar o juntar, con su cuenta**; cada misión, un solo renglón | Misma misión: 2 veces → 1 → **1**; objetivos a la vista: 0 de 2 → **todos** | `prueba_170_recuadro` |
+| R15 | **En una guía de oficio, dónde vas lo dice tu habilidad**, no tu nivel («Restablecer» y «Leer mi avance») | 129 de 168 casos mal → 0 → **0** | `prueba_170_avance` |
+| R16 | **El recuadro cumple en todas partes** (las dos vistas, cada ancho, cada guía): nada cortado, nada repetido, nada ya hecho | 249 textos cortados → 0 → **0** en 31 772 recuadros | `prueba_170_recuadro`, `prueba_170_azar` |
+| R17 | **Tus metas largas (montura, oficio, objeto, oro) en el mismo recuadro**: qué toca, cuánto llevas, cuánto falta y su botón | 102 px de más → ≤ 75 → **61 px**; metas sin decir cuánto llevas → 0 → **0** | `prueba_170_plan`, `prueba_170_azar` |
+| R18 | **Lo lejano, zona por zona**: lo que queda cerca de tu camino entra; lo demás se ofrece con su zona y sus minutos de ahora (entra solo si llegas a tenerlo de paso), y lo que dejaste no regresa | Entregas a 5 min o menos que se quedaban fuera: 1 → 0 → **0** | `prueba_170_ruta_mixta`, `prueba_170_azar` |
+
+El análisis completo (sesgos, medidas y lo que decidí por ti): `docs/notas-1.7.0/ruta-y-recuadro.md`.
+
+**Los cinco modelos**
+- **Mapa ≠ Territorio:** el tiempo que dice Alfa es un mapa. Se mide por el camino (puertas, rampas, grifos) y no en
+  línea recta, y la cifra de arriba es la misma del viaje. Tu ritmo real lo corrige mientras juegas.
+- **Primeros principios:** H: una misión tiene tres momentos (tomarla, hacerla, entregarla) y un orden obligado entre
+  ellos; lo demás es en qué orden pasas por los lugares. Eso se puede resolver casi exacto: no hace falta adivinar.
+- **Segundo orden:** una ruta que se rearma a cada rato marea → solo cambia si ahorra 45 s o más, y lo dice. Si todo
+  entra al recuadro, el recuadro crece → entran los botones y sale la tarjeta: hay menos cosas que antes.
+- **Inversión:** falla si un botón se mueve en plena pelea (el juego lo bloquea), si una misión hecha regresa, si te
+  manda 8 minutos por nada o si el recuadro brinca de tamaño. Cada caso tiene su prueba.
+- **Círculo de competencia:** sabemos dónde está cada quien y cuánto se camina. No sabemos cuánto tardas en hacer una
+  misión: se estima por lo que pide y se corrige con tu ritmo.
+
+---
+
 ## Frente A — Anuncios con cara profesional
 
 **Problema.** Proceso: anunciar cada versión en Discord y CurseForge. Síntoma (**H**): el cartel es el mismo dibujo con
@@ -273,6 +322,7 @@ Cada una **falla con el código de hoy** antes del arreglo (`tools/falla_antes.p
 | `prueba_170_puerta`, `_vender_momento`, `_publicar`, `_comprar`, `_hacer_oro`, `_vuelta_oro`, `_rastreador_pct` | E6-E12 |
 | `prueba_170_plano`, `_plano_forever`, `_ficha_jefe`, `_ficha_criatura`, `_cuadro_criatura`, `_rutas_botin` | M2-M9: cada plano a cada zoom, secretos, combate |
 | `prueba_170_rastreador_manada`, `_buscador`, `_grupo_rastreador`, `_lider` | G1-G6: 5 lobos simulados, facción, callados, permisos, instancias, freno, nada sin clic |
+| `prueba_170_optimo`, `_ruta_mixta`, `_recuadro`, `_plan`, `_acciones`, `_avance`, `_opacidad`, `_en_pelea`, `_tareas`, `_azar` | R1-R18: el orden contra todas las combinaciones, lo que entra y lo que se ofrece, cada estado del recuadro en cada ancho y escala, lo entregado, la pelea |
 | `tools/botin.py --revisar` (nuevo, en `prueba.py`) | D2: los % de botín |
 | Guardián del valor (en `prueba.py`) | E1: falla si aparece otra fórmula del valor |
 | `cartel.py --revisar`, `galeria.py --revisar` | A1, A4 |
@@ -294,8 +344,8 @@ Cada una **falla con el código de hoy** antes del arreglo (`tools/falla_antes.p
 
 ## Cómo quedó (10/12/2026)
 
-Los cuatro frentes están hechos y probados en el banco. Detalle y medidas: `docs/notas-1.7.0/` (`economia.md`, `oro.md`,
-`mazmorras.md`, `grupos.md`, `carteles.md`). Lo que no se hizo como decía el plan:
+Los cinco frentes están hechos y probados en el banco. Detalle y medidas: `docs/notas-1.7.0/` (`economia.md`, `oro.md`,
+`mazmorras.md`, `grupos.md`, `ruta-y-recuadro.md`, `carteles.md`). Lo que no se hizo como decía el plan:
 
 - **M6 (paredes):** sigue aparcado. Lo decide Toxic después de entrar a una mazmorra.
 - **M10 (limpieza):** se quitaron 435 líneas, no 1 500. El resto lo usan `Aprender.lua`, `Vuelta.lua` y siete pruebas.
@@ -316,7 +366,10 @@ Los cuatro frentes están hechos y probados en el banco. Detalle y medidas: `doc
 | Clics de «quiero grupo» a invitar | no existe | 2. **Hecho: 2** |
 | Acciones bloqueadas / mensajes solos en canales públicos | 0 / 0 | 0 / 0. **Banco: 0 / 0**; los botones seguros, por confirmar en el juego |
 | Pico de Alfa en la sesión | 158,7 ms | ≤ 158,7 ms |
-| Tarjetas de anuncio por versión | 1 | 4. **Hecho: 4** |
+| Tarjetas de anuncio por versión | 1 | 4. **Hecho: 5** (una más, de la ruta) |
+| Tiempo de más de una ruta contra la mejor posible | +12,2 % | ≤ 2 %. **Banco: +2,2 %** |
+| Botones sueltos y tarjetas encima de tu misión | 1 a 4 / 1 | 0 / 0. **Hecho: 0 / 0** |
+| Lo entregado sigue saliendo | hasta la siguiente entrega | < 1 s. **Hecho** |
 
 ## Orden de trabajo
 | Fase | Qué | Quién / cuándo |
@@ -327,7 +380,8 @@ Los cuatro frentes están hechos y probados en el banco. Detalle y medidas: `doc
 | 3 | M2-M10 según T1 | Yo; punto de juego (entrar a una mazmorra) |
 | 4 | G1-G7 según T3/T4 | Yo; punto de juego (con alguien que use Alfa) |
 | 5 | A1-A6 (solo herramientas; puede ir en paralelo) | Yo arma; Toxic elige fondos y estilo |
-| 6 | Cierre: `prueba.py` en «todo bien», rendimiento contra la base, textos en 10 idiomas (`textos.py generar`), manual, nota en `Novedades.lua`, CHANGELOG en los dos idiomas, cartel nuevo | Toxic la juega completa → publicar |
+| 6 | R1-R18 (ruta y recuadro), pedidos tras jugarla | Yo; punto de juego al instalarla |
+| 7 | Cierre: `prueba.py` en «todo bien», rendimiento contra la base, textos en 10 idiomas (`textos.py generar`), manual, nota en `Novedades.lua`, CHANGELOG en los dos idiomas, cartel nuevo | Toxic la juega completa → publicar |
 
 ## Prueba MAPA
 - **Mis hechos:** todo lo marcado **H** sale del código revisado el 10/12 y de `Alfa_Nucleo.lua` de ese día.
@@ -339,6 +393,9 @@ Los cuatro frentes están hechos y probados en el banco. Detalle y medidas: `doc
   problema principal es que lo que existe está repartido y no cuadra entre pantallas.
 
 ## Dudas para Toxic
+**Contestadas el 10/12:** 4, título **dorado**; 5, los **7 fondos** de tus capturas. Quedan la letra más gruesa y el marco de
+la galería (`docs/notas-1.7.0/pruebas-juego.md`, al final).
+
 1. **Número:** la 1.6.2 (destrabar y vetas en minas) ya está hecha y no se ha publicado. ¿Sale sola primero, después de
    que la juegues, y esto es la 1.7.0? (Recomendado: así la 1.6.2 no espera semanas ni carga con el riesgo de esta.)
 2. **Grupos:** ¿qué es lo más difícil hoy al estar en grupo: encontrar gente, invitar, saber cómo va cada quien o

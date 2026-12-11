@@ -4,20 +4,29 @@
 -- (reemplazos GUIDE_FRAME, GUIDE_END y ROUTE_CHOICE, docs/KIT.md).
 --
 -- Compacta de fábrica: solo lo que está en curso, para no estorbar al jugar.
---   cabecera   la huella, la guía, "Paso 12 de 80 · 15 %", y buscar cerca (Cerca.lua,
---              si rutas.cercaBoton), el menú y cerrar
---   mi plan    la meta de ahora de tu plan (Planes.lua), con Llévame y Hecha
---   aviso      lo único que pide tu atención ahora (uno a la vez): terminaste la
---              guía, una misión que dejó tu registro, una de grupo sin responder,
---              una misión que aún no puedes tomar (con "Armar lo que falta"),
---              o que estás mirando otro paso
---   el paso    su título; la meta de ahora y hasta dos más, una línea cada una
---              (clic: la flecha va ahí; clic derecho: marcar, omitir,
---              Enciclopedia, a tu plan de misiones) y "y N más"
+--   cabecera   la huella, la guía, «Paso 12 de 80 · 15 %» (en «Tu ruta», «Parada 2 de 5 · ≈ 12 min
+--              más»), y buscar cerca (Cerca.lua, si rutas.cercaBoton), el menú y cerrar
+--   ahora      dónde es lo de ahora y, a su derecha, los botones del paso (apuntar, su objeto, lo que
+--              empieza una misión: Comodidades/Botones.lua), con lo que hace el más útil
+--   el paso    su título; la meta de ahora y hasta dos más (una misión, una fila), cada una con lo que
+--              pide y su cuenta: «3/8 Arpía del cañón» (clic: la flecha va ahí; clic derecho: marcar,
+--              omitir, Enciclopedia, a tu plan de misiones) y "y N más"
 --   flecha     la distancia y el rumbo hasta la flecha (se repinta cada segundo
 --              mientras se ve)
---   cerca      una línea de "Mientras estás aquí"
---   pie        Ver detalle · Omitir · Siguiente
+--   aviso      lo que pide tu respuesta sobre lo de ahora (uno a la vez): una misión que dejó tu
+--              registro, una de grupo sin responder, una que aún no puedes tomar, la entrega que
+--              aún no está lista, que estás mirando otro paso
+--   luego      lo que sigue, en una línea (dos en «Tu ruta»)
+--   mi plan    tu meta a largo plazo (Planes.lua: tu montura, un objeto, oro, un oficio): su nombre, lo que
+--              toca ahora con su cuenta («Juntar 100 de oro · 18/100») y un botón para hacerlo. Sin guía,
+--              el recuadro entero es tu plan
+--   sugerencia una sola y en una línea: «Tienes 3 misiones listas · Entregar lo listo». Si la
+--              aceptas, es todo el recuadro el que cambia
+--   lo demás   al pasar el ratón, abajo de todo: «Mientras estás aquí» y el pie (Ver detalle, Leer mi
+--              avance, Omitir, ‹ ›; en «Tu ruta», Saltar, Leer mi avance, Terminar)
+-- 1.7.0 (Toxic: «ese recuadro te confunde más que ayudar»): lo que haces ahora va arriba y todo
+-- lo demás abajo, en una línea. Nada se pinta entre la cabecera y «Ahora»: antes, ahí salían la
+-- sugerencia, el plan y «Parada 1 de 4», y empujaban lo que sí estabas haciendo.
 -- Con "Mostrar más en el seguimiento" (rutas.seguimientoCompleto) vuelve la
 -- vista amplia: las huellas, la nota del paso, todas sus metas con sus
 -- grupos y notas, el objeto de misión y hasta tres de "Mientras estás aquí".
@@ -343,18 +352,9 @@ local function metaSinNota(g)
 	return p
 end
 
--- La línea de abajo de una meta: los objetivos de la misión (del juego), su
--- nota y la zona, si es otra que la tuya.
+-- La línea de abajo de una meta: su nota y la zona, si es otra que la tuya.
 local function sublinea(g, mapa)
 	local partes = {}
-	if type(g.lineas) == "table" and #g.lineas > 1 then
-		for _, l in ipairs(g.lineas) do
-			if type(l.texto) == "string" and l.texto ~= "" then
-				-- (1.5.1: el gris del Kit, no uno fijo: sigue al tema y al alto contraste)
-				partes[#partes + 1] = l.hecho and K.Tenir("textoTenue", l.texto) or l.texto
-			end
-		end
-	end
 	local nota = metaSinNota(g).note
 	if type(nota) == "string" and nota ~= "" then partes[#partes + 1] = nota end
 	if g.mapa and mapa and g.mapa ~= mapa then
@@ -367,9 +367,10 @@ local function sublinea(g, mapa)
 end
 
 -- La línea de una meta, con su cuenta al final («Lobos  3/8»: SepararConteo la pone a la derecha).
-local function lineaMeta(g)
+-- (a: la cuenta que va con ella, si no es la suya; false = ninguna)
+local function lineaMeta(g, a)
 	local t = g.texto or g.text or ""
-	local a = g.avance
+	if a == nil then a = g.avance end
 	if type(a) == "table" and tonumber(a.max) and a.max > 1 and g.estado ~= "hecha" then
 		t = t .. "  " .. K.Tenir("texto", format("%d/%d", tonumber(a.cur) or 0, a.max))
 	end
@@ -378,8 +379,8 @@ end
 Rs.LineaMeta = lineaMeta
 
 -- Lo hecho de una meta que cuenta (0-1), o nil.
-local function barraMeta(g)
-	local a = g.avance
+local function barraMeta(g, a)
+	a = a or g.avance
 	if type(a) ~= "table" or not (tonumber(a.max) and a.max > 1) then return nil end
 	return min(1, max(0, (tonumber(a.cur) or 0) / a.max))
 end
@@ -512,9 +513,18 @@ end
 -- Lugar en la pantalla
 ---------------------------------------------------------------------------
 
+-- La esquina de abajo a la izquierda del juego, en unidades del recuadro. Con «Dos pantallas»
+-- (Bienvenida/Escritorio.lua) no es el cero, y GetLeft y GetTop cuentan desde el cero: guardado así, al
+-- volver a entrar el recuadro salía corrido (1.7.0).
+local function esquina()
+	local e = F:GetEffectiveScale() / UIParent:GetEffectiveScale()
+	return (UIParent:GetLeft() or 0) / e, (UIParent:GetBottom() or 0) / e
+end
 local function guardarLugar()
 	local l, t = F:GetLeft(), F:GetTop()
-	if l and t then datos().rastreador = { floor(l + 0.5), floor(t + 0.5) } end
+	if not (l and t) then return end
+	local ox, oy = esquina()
+	datos().rastreador = { floor(l - ox + 0.5), floor(t - oy + 0.5) }
 end
 
 local function ponerEnSuLugar()
@@ -559,6 +569,8 @@ local function menuGuia(dueno)
 	local op = {}
 	local e = Gu.Actual()
 	if e then
+		-- 1.7.0: lo que ya hiciste sale de aquí (Restablecer.lua).
+		if M.Restablecer then op[#op + 1] = { valor = function() M.Restablecer.LeerAvance() end, texto = L["Leer mi avance"], icono = "ic-exito" } end
 		op[#op + 1] = { valor = function() Rs.AbrirDetalle() end, texto = L["Ver detalle"], icono = "ic-lista" }
 		op[#op + 1] = { valor = function() N.PonerAjuste(M.ID .. ".seguimientoCompleto", compacto()) end,
 			texto = compacto() and L["Mostrar más en el seguimiento"] or L["Mostrar menos en el seguimiento"], icono = "ic-ventana" }
@@ -573,13 +585,12 @@ local function menuGuia(dueno)
 				op[#op + 1] = { valor = function() M.Restablecer.Deshacer() end, texto = L["Deshacer el restablecer"], icono = "ic-cerrar" }
 			end
 		end
-		-- 1.5.6 (G2): ponerte al día (salta lo que ya no puedes hacer en esta guía)
-		if M.AlDia then
+		-- 1.5.9b: una guía de nivel te sigue sola; quien la quiera en el orden de su lista, aquí, y aquí vuelve a
+		-- seguirte (1.7.0: solo la que cambia algo; las dos a la vez, junto a «Leer mi avance», sonaban a lo mismo).
+		if M.AlDia and M.AlDia.PuedeDeshacer() then
+			op[#op + 1] = { valor = function() M.AlDia.Deshacer() end, texto = L["Seguirla en su orden"], icono = "ic-lista" }
+		elseif M.AlDia and M.AlDia.DeNivel(e.id) then
 			op[#op + 1] = { valor = function() M.AlDia.Aplicar() end, texto = L["Ponerte al día"], icono = "ic-huella" }
-			-- 1.5.9b: una guía de nivel te sigue sola; quien la quiera en el orden de su lista
-			if M.AlDia.PuedeDeshacer() then
-				op[#op + 1] = { valor = function() M.AlDia.Deshacer() end, texto = L["Seguirla en su orden"], icono = "ic-lista" }
-			end
 		end
 		op[#op + 1] = { separador = true }
 	end
@@ -680,10 +691,14 @@ local function menuMeta(fila)
 	end
 	local extra = {}
 	if g.tickable then
-		extra[#extra + 1] = { valor = function() Gu.MarcarMeta(s, g.index) end, texto = g.ticked and L["Desmarcar"] or L["Marcar como hecha"], icono = "ic-exito" }
+		extra[#extra + 1] = { valor = function() Rs.MarcarFila(s, g) end, texto = g.ticked and L["Desmarcar"] or L["Marcar como hecha"], icono = "ic-exito" }
 	end
 	if q and g.optional and abierta then
-		extra[#extra + 1] = { valor = function() Gu.OmitirMeta(s, g.index) end, texto = L["Omitir esta meta"], icono = "ic-cerrar" }
+		extra[#extra + 1] = { valor = function() for _, o in ipairs(g.juntas or { g }) do Gu.OmitirMeta(s, o.index) end end, texto = L["Omitir esta meta"], icono = "ic-cerrar" }
+	end
+	-- 1.7.0: «esa ya la entregué»: se vuelve a leer del juego.
+	if q and abierta and M.Restablecer then
+		extra[#extra + 1] = { valor = function() M.Restablecer.LeerAvance() end, texto = L["Ya la hice: leer mi avance"], icono = "ic-exito" }
 	end
 	-- 1.3.9: que la guía siga desde este paso (con Deshacer).
 	if M.Restablecer and s ~= vivo() then
@@ -814,7 +829,7 @@ local function filaMeta(cx, i)
 		local g, s = fila.alfaMeta, fila.alfaPaso
 		if boton == "RightButton" then return menuMeta(fila) end
 		if g and s and g.tickable then
-			Gu.MarcarMeta(s, g.index)
+			Rs.MarcarFila(s, g)
 		elseif g and s then
 			Rs.Apuntar(s, g)
 		end
@@ -834,6 +849,8 @@ local function filaMeta(cx, i)
 	f.Cuenta = K.Texto(f, "numero", "texto")
 	f.Cuenta:SetJustifyH("RIGHT")
 	f.Cuenta:SetWordWrap(false)
+	f.Pide = K.Texto(f, "nota", "textoSuave") -- (lo que pide, con su cuenta: Rs.LoQuePide)
+	f.Pide:SetWordWrap(true)
 	f.Sub = K.Texto(f, "pequeno", "textoTenue")
 	f.Sub:SetWordWrap(true)
 	-- 1.7.0 (G1): cuántos lobos de la manada llevan esta misión (de 1M); el clic abre «Cazan contigo».
@@ -941,12 +958,112 @@ local function destellar(f, v, g)
 	local clave = tostring(guia and guia.id) .. ":" .. tostring(v.index) .. ":" .. tostring(g.index)
 	local antes = f.alfaCuentaClave == clave and f.alfaCuenta or nil
 	f.alfaCuentaClave, f.alfaCuenta = clave, cur
+	-- 1.7.0: la fila ya es de otra meta, o su destello se quedó a medias (el recuadro se escondió): apagado.
+	if antes == nil or not f.Destello.ag:IsPlaying() then
+		f.Destello.ag:Stop()
+		f.Destello:SetAlpha(0)
+	end
 	if not (cur and antes and cur > antes) or g.status == "done" then return end
 	if K.MenosMovimiento and K.MenosMovimiento() then return end
 	f.alfaDestellos = (f.alfaDestellos or 0) + 1
 	f.Destello.ag:Stop()
 	f.Destello:SetAlpha(0.28)
 	f.Destello.ag:Play()
+end
+
+-- 1.7.0 (R7): lo que pide una misión aquí, como lo lleva el juego: «3/8 Arpía del cañón», una línea por cosa; con
+-- una sola, la cuenta va a la derecha, como siempre. (El recuadro compacto decía «Completa “X”  3/8»: ¿tres de qué?)
+--   op.compacta = sin lo que ya juntaste   op.tope = cuántas cosas   op.tenue = la estás mirando, no es la de ahora
+--   op.linea, op.bajo = de dónde sale la cosa número `bajo`
+-- -> texto | nil, la cuenta de la única que pide | false (cada una trae la suya) | nil (nada que decir)
+function Rs.LoQuePide(g, op)
+	local Cp = N.Cliente
+	if g.t ~= "complete" or g.fallida or type(g.lineas) ~= "table" or not (Cp and Cp.EtiquetaObjetivo) then return nil end
+	local cuales = type(g.partes) == "table" and g.partes or (tonumber(g.parte) and { tonumber(g.parte) }) or nil
+	local van, sinNombre = {}, 0
+	for k, o in ipairs(g.lineas) do
+		local si = cuales == nil
+		for _, c in ipairs(cuales or {}) do if c == k then si = true end end
+		if si and not (op.compacta and o.hecho) then
+			local nombre = Cp.EtiquetaObjetivo(o.texto)
+			if nombre == "" and cuales and #cuales == 1 then nombre = g.nombre or "" end -- (el juego aún no lo dice)
+			if nombre ~= "" then van[#van + 1] = { k = k, o = o, nombre = nombre } else sinNombre = sinNombre + 1 end
+		end
+	end
+	if #van == 0 then return nil end
+	local sola = #van == 1 and sinNombre == 0 and van[1].o or nil
+	local out, mas = {}, 0
+	for i, x in ipairs(van) do
+		local o = x.o
+		if i > op.tope then
+			mas = mas + 1
+		else
+			local tenue = op.tenue or o.hecho
+			local t = K.Tenir(tenue and "textoTenue" or "textoSuave", x.nombre)
+			if not sola and o.max > 1 and not x.nombre:find("%d+%s*/%s*%d+") then
+				t = K.Tenir(tenue and "textoTenue" or "texto", format("%d/%d", o.cur, o.max)) .. "  " .. t
+			end
+			-- (una misión que se llama como lo que pide: no se dice dos veces)
+			if not (sola and x.nombre == M.TituloMision(g.quest)) then out[#out + 1] = t end
+			if op.linea and op.bajo == x.k then out[#out + 1] = K.Tenir("textoTenue", op.linea) end
+		end
+	end
+	if mas > 0 then out[#out + 1] = K.Tenir("textoTenue", format(L["y %d más"], mas)) end
+	return #out > 0 and table.concat(out, "\n") or nil, sola and { cur = sola.cur, max = sola.max } or false
+end
+
+-- 1.7.0 (R7): una misión, una fila. Las guías y las rutas traen una meta por cada cosa que pide, y salía «Completa
+-- “Arpías del cañón”» dos veces, con dos cuentas y sin decir de qué. La fila es la de la flecha (`primera`) o la
+-- primera que falta, con las partes de todas (`juntas`).
+local CERRADA = { done = true, skipped = true }
+local function unirMetas(j, primera)
+	local base, partes, cur, mx
+	for _, g in ipairs(j) do if g.index == primera then base = g end end
+	for _, g in ipairs(j) do if not base and not CERRADA[g.status] then base = g end end
+	base, partes, cur, mx = base or j[1], {}, 0, 0
+	for _, g in ipairs(j) do
+		local p = type(g.partes) == "table" and g.partes or (tonumber(g.parte) and { tonumber(g.parte) }) or nil
+		if not p then partes = nil end
+		for _, k in ipairs(partes and p or {}) do partes[#partes + 1] = k end
+		if type(g.avance) == "table" then cur, mx = cur + (tonumber(g.avance.cur) or 0), mx + (tonumber(g.avance.max) or 0) end
+	end
+	return setmetatable({ juntas = j, partes = partes or false, parte = false, avance = mx > 0 and { cur = cur, max = mx } or false }, { __index = base })
+end
+function Rs.UnaPorMision(l, primera)
+	local por, hay = {}, false
+	for _, g in ipairs(l) do
+		local q = g.t == "complete" and g.quest
+		if q and por[q] then por[q][#por[q] + 1], hay = g, true elseif q then por[q] = { g } end
+	end
+	if not hay then return l end
+	local out = {}
+	for _, g in ipairs(l) do
+		local j = g.t == "complete" and g.quest and por[g.quest]
+		if not j or #j == 1 then out[#out + 1] = g elseif j[1] == g then out[#out + 1] = unirMetas(j, primera) end
+	end
+	return out
+end
+-- La casilla de una fila marca (o desmarca) todas sus partes.
+function Rs.MarcarFila(s, g)
+	if not g.juntas then return Gu.MarcarMeta(s, g.index) end
+	local si = not g.ticked
+	for _, o in ipairs(g.juntas) do Gu.MarcarMeta(s, o.index, si) end
+end
+
+-- 1.7.0: «Entrega “X” a Fulano · +720 XP»: juntos si caben en un renglón; si no, la experiencia en el de abajo, sin un
+-- punto colgando al final del de arriba. -> los renglones que añade
+function Rs.ConExperiencia(fs, linea, xp, ancho)
+	K.Escribir(fs, linea .. "  \194\183  " .. xp)
+	if K.AnchoTexto(fs) <= ancho then return 0 end
+	K.Escribir(fs, linea .. "\n" .. xp)
+	return 2 -- (dos: «+2,850 XP · ¡Con esta subes de nivel!» puede doblarse)
+end
+-- 1.7.0: ¿«Completa “X”» de la misión q es otra fila de este paso? Ella ya dice lo que falta, con sus cuentas.
+function Rs.SeCompletaAqui(v, q)
+	for _, o in ipairs(v.goals or {}) do
+		if o.t == "complete" and o.quest == q and not o.folded and o.status ~= "na" and o.status ~= "done" and o.status ~= "skipped" then return true end
+	end
+	return false
 end
 
 local function pintarFila(cx, n, v, g, x, y, ancho, mapa, lineas, conSub, conBarra)
@@ -966,7 +1083,19 @@ local function pintarFila(cx, n, v, g, x, y, ancho, mapa, lineas, conSub, conBar
 	K.SetIcono(f.Marca.Ok, hecha and "ic-exito" or Rs.IconoMeta(g), tonoMarca)
 	f.Marca.Ok:Show()
 	f.Barra:SetShown(actual)
-	local linea = lineaMeta(g)
+	-- 1.7.0 (E12): de quién sale lo que pide juntar, con su % («Lo suelta X · aprox. 82 %»; DeDonde.lua);
+	-- en la vista compacta, solo en la meta de ahora.
+	local suelta, deCual
+	if not hecha and not fuera and (conSub or actual) and M.DeDonde and M.DeDonde.LineaMeta then
+		suelta, deCual = M.DeDonde.LineaMeta(g)
+	end
+	local pide, cuentaSola
+	if not hecha and not fuera then
+		pide, cuentaSola = Rs.LoQuePide(g, { compacta = not conSub, tenue = cx.previa, tope = conSub and 8 or (n == 1 and 4 or 2),
+			linea = suelta, bajo = deCual })
+		if pide then suelta = nil end
+	end
+	local linea = lineaMeta(g, cuentaSola)
 	-- 1.3.7: lo que da una entrega («+1,250 XP») y si con ella subes (97).
 	local xpTexto
 	if g.t == "turnin" and g.quest and not hecha and N.Ajuste(M.ID .. ".xpEntrega") ~= false then
@@ -978,7 +1107,6 @@ local function pintarFila(cx, n, v, g, x, y, ancho, mapa, lineas, conSub, conBar
 			if mx > 0 and xp >= mx - x then xpTexto = xpTexto .. "  \194\183  " .. L["¡Con esta subes de nivel!"] end
 		end
 	end
-	if xpTexto and not conSub then linea = linea .. "  \194\183  " .. xpTexto end
 	local tw = ancho - IZQ_META
 	-- 1.4.0 (80): el conteo («0/7») a la derecha, en su columna.
 	local sinCuenta, cuenta, lleno = separarConteo(linea)
@@ -1009,11 +1137,20 @@ local function pintarFila(cx, n, v, g, x, y, ancho, mapa, lineas, conSub, conBar
 		f.Manada:Hide()
 	end
 	K.Escribir(f.Texto, linea)
+	if xpTexto and not conSub then lineas = lineas + Rs.ConExperiencia(f.Texto, linea, xpTexto, tw) end
 	K.ColorTexto(f.Texto, (hecha or fuera or cx.previa or sinTerminar(g)) and "textoTenue" or "texto")
 	f.Texto:ClearAllPoints()
 	f.Texto:SetPoint("TOPLEFT", f, "TOPLEFT", IZQ_META, -2)
 	local h = 2 + K.Parrafo(f.Texto, tw, lineas)
 	tw = ancho - IZQ_META
+	if pide then
+		K.Escribir(f.Pide, pide)
+		f.Pide:ClearAllPoints()
+		f.Pide:SetPoint("TOPLEFT", f, "TOPLEFT", IZQ_META, -(h + 1))
+		local _, saltos = pide:gsub("\n", "")
+		h = h + 1 + K.Parrafo(f.Pide, tw, saltos + 3)
+	end
+	f.Pide:SetShown(pide ~= nil)
 	local sub
 	if conSub and (not hecha or fuera) then
 		sub = sublinea(g, mapa)
@@ -1025,8 +1162,11 @@ local function pintarFila(cx, n, v, g, x, y, ancho, mapa, lineas, conSub, conBar
 		if fuera then sub = format(L["No disponible: %s"], g.noDisponible) end
 		-- 1.5.1: fallida: cuál es (la línea de arriba dice qué hacer)
 		if g.fallida and type(g.textoMision) == "string" then sub = g.textoMision end
-		-- Una entrega de una misión que aún no terminas: qué le falta.
-		if not fuera and sinTerminar(g) then
+		-- Una entrega de una misión que aún no terminas: qué le falta (1.7.0: una sola vez; si su «Completa» está aquí o
+		-- la pregunta de abajo es sobre ella, ya lo dicen).
+		if not fuera and sinTerminar(g) and (cx.pregunta == g.quest or Rs.SeCompletaAqui(v, g.quest)) then
+			sub = nil
+		elseif not fuera and sinTerminar(g) then
 			local falta = faltaDe(g.quest)
 			sub = falta and format(L["Aún no está terminada: te falta %s."], falta) or L["Aún no está terminada: termínala antes de entregarla."]
 		end
@@ -1049,12 +1189,7 @@ local function pintarFila(cx, n, v, g, x, y, ancho, mapa, lineas, conSub, conBar
 		local elige = M.Recompensa.Texto(g)
 		if elige then sub = sub and (sub .. "\n" .. elige) or elige end
 	end
-	-- 1.7.0 (E12): de quién sale lo que pide juntar, con su % («Lo suelta X · aprox. 82 %»; DeDonde.lua);
-	-- en la vista compacta, solo en la meta de ahora.
-	if not hecha and not fuera and (conSub or actual) and M.DeDonde and M.DeDonde.LineaMeta then
-		local suelta = M.DeDonde.LineaMeta(g)
-		if suelta then sub = sub and (sub .. "\n" .. suelta) or suelta end
-	end
+	if suelta then sub = sub and (sub .. "\n" .. suelta) or suelta end -- (una meta de juntar, sin misión)
 	-- 1.7.0 (G4): tu grupo bajo cada objetivo («Ana 3/10 · Leo 10/10», «A Leo le faltan 2»; RutaGrupo.lua).
 	if not hecha and not fuera and g.quest and g.t ~= "turnin" and M.RutaGrupo and M.RutaGrupo.TextoMeta then
 		local grupo = M.RutaGrupo.TextoMeta(g)
@@ -1065,14 +1200,14 @@ local function pintarFila(cx, n, v, g, x, y, ancho, mapa, lineas, conSub, conBar
 		f.Sub:ClearAllPoints()
 		f.Sub:SetPoint("TOPLEFT", f, "TOPLEFT", IZQ_META, -(h + 2))
 		-- 1.3.7: con «Antes», el lugar y «Vale la pena» juntos ya no se corta
-		-- (79): una línea por parte y una de holgura por si alguna se dobla.
+		-- (79): una línea por parte y holgura por si alguna se dobla (1.7.0: tres, «te falta…» es larga).
 		local _, partes = sub:gsub("\n", "")
-		h = h + 2 + K.Parrafo(f.Sub, tw, max(3, partes + 2))
+		h = h + 2 + K.Parrafo(f.Sub, tw, partes + 4)
 		f.Sub:Show()
 	else
 		f.Sub:Hide()
 	end
-	local frac = conBarra and not fuera and barraMeta(g)
+	local frac = conBarra and not fuera and barraMeta(g, cuentaSola)
 	if frac and not hecha then
 		f.Progreso:ClearAllPoints()
 		f.Progreso:SetPoint("TOPLEFT", f, "TOPLEFT", IZQ_META, -(h + 4))
@@ -1094,6 +1229,87 @@ local function pintarFila(cx, n, v, g, x, y, ancho, mapa, lineas, conSub, conBar
 	f:SetSize(ancho, h)
 	f:Show()
 	return y + h + 2
+end
+
+-- 1.7.0: de una nota larga, las frases enteras que caben en `tope` renglones (la primera, siempre); salía cortada a
+-- media palabra. Lo demás está en «Ver detalle». -> alto
+local function finDeFrase(texto, desde) -- -> dónde acaba la frase que empieza en `desde` | nil
+	local i = desde
+	while i <= #texto do
+		local b = texto:byte(i)
+		if b == 10 then -- (un renglón nuevo)
+			if i > desde then return i - 1, i + 1 end
+		elseif b == 46 or b == 33 or b == 63 then -- . ! ?  (y luego una mayúscula: «aprox. 82 %» no es el final)
+			local j = texto:match("^[ \n]+()", i + 1)
+			local c = j and texto:byte(j)
+			if not c and i == #texto then return i, i + 1 end
+			-- (ni «Sr. Smite» ni «1. Haz esto» acaban ahí)
+			local palabra = texto:sub(desde, i - 1):match("(%S+)$") or ""
+			local abrevia = #palabra <= 3 and palabra:find("^%u") or i - desde < 3
+			if c and (c >= 65 and c <= 90 or c >= 194) and not abrevia then return i, j end
+		elseif b == 227 or b == 239 then -- 。！？
+			local s = texto:sub(i, i + 2)
+			if s == "\227\128\130" or s == "\239\188\129" or s == "\239\188\159" then return i + 2, i + 3 end
+		end
+		i = i + 1
+	end
+	return #texto, #texto + 1
+end
+function Rs.Frases(fs, texto, ancho, tope)
+	local m = fs.alfaFrases
+	if m and m[1] == texto and m[2] == ancho then
+		K.Escribir(fs, m[3])
+		return K.Parrafo(fs, ancho, 0)
+	end
+	K.Escribir(fs, texto)
+	local h = K.Parrafo(fs, ancho, 0)
+	local queda = texto
+	if fs:GetNumLines() > tope then
+		local hasta, sigue = nil, 1
+		while sigue <= #texto do
+			local fin, otra = finDeFrase(texto, sigue)
+			if hasta then
+				K.Escribir(fs, texto:sub(1, fin))
+				K.Parrafo(fs, ancho, 0)
+				if fs:GetNumLines() > tope then break end
+			end
+			hasta, sigue = fin, otra
+		end
+		queda = texto:sub(1, hasta or #texto)
+		K.Escribir(fs, queda)
+		h = K.Parrafo(fs, ancho, 0)
+	end
+	fs.alfaFrases = { texto, ancho, queda }
+	return h
+end
+
+-- 1.7.0: las filas de la vista amplia (y del detalle). Lo mismo dicho varias veces («Ve a Filón de plata», una por
+-- cada lugar) va una vez: la de la flecha o la primera. En el recuadro, lo que ya hiciste se va: una misión entregada
+-- no sigue ahí con su palomita (en el detalle, y al mirar otro paso, sí).
+--   soloAbiertas = es el recuadro y su paso es el de ahora
+--   mapa = es el detalle: ahí, lo mismo en otra zona es otra fila (cada una dice la suya)
+function Rs.FilasDe(v, primera, soloAbiertas, mapa)
+	local l, abiertas = {}, false
+	for _, g in ipairs(v and v.goals or {}) do
+		if g.status ~= "na" and not g.folded and not g.header and not notaEnIngles(g) then
+			l[#l + 1] = g
+			if not CERRADA[g.status] then abiertas = true end
+		end
+	end
+	local out, dicho = {}, {}
+	for _, g in ipairs(Rs.UnaPorMision(l, primera)) do -- (una misión a medias enseña todas sus partes)
+		if not (soloAbiertas and abiertas and CERRADA[g.status]) then
+			local linea = not g.quest and (CERRADA[g.status] and "\1" or "") .. lineaMeta(g) .. "\1" .. (mapa and sublinea(g, mapa) or "") or nil
+			local k = linea and dicho[linea]
+			if not k then
+				out[#out + 1] = g
+				if linea then dicho[linea] = #out end
+			elseif g.index == primera then
+				out[k] = g
+			end
+		end
+	end
+	return out
 end
 
 -- Todas las metas del paso, con sus grupos (la persona o el lugar) y notas.
@@ -1119,9 +1335,7 @@ local function pintarMetas(cx, v, x, y, ancho, mapa)
 			end
 		end
 	else
-		for _, g in ipairs(v and v.goals or {}) do
-			if g.status ~= "na" and not g.folded and not g.header and not notaEnIngles(g) then orden[#orden + 1] = { g = g } end
-		end
+		for _, g in ipairs(Rs.FilasDe(v, cx.flechaMeta or (v and v.current), cx.soloAbiertas, cx ~= cxR and mapa or nil)) do orden[#orden + 1] = { g = g } end
 	end
 	for _, o in ipairs(orden) do
 		if o.nuevoGrupo then y = y + K.ESP.xs end
@@ -1168,7 +1382,7 @@ local function metasAbiertas(v, primera)
 		if not espera and not (linea and dicho[linea]) then l[#l + 1] = g end
 		if linea then dicho[linea] = true end
 	end
-	return l
+	return Rs.UnaPorMision(l, primera)
 end
 
 -- Compacta: la meta de ahora y hasta dos más, una línea cada una, sin grupos
@@ -1180,8 +1394,8 @@ local function pintarMetasCompacto(cx, v, x, y, ancho)
 	local n = 0
 	for k = 1, min(MAX_COMPACTO, #abiertas) do
 		n = n + 1
-		-- Hasta dos renglones: "Consigue la ruta de vuelo en Puesto del…" no se corta.
-		y = pintarFila(cx, n, v, abiertas[k], x, y, ancho, nil, 2, false, k == 1)
+		-- Hasta tres renglones: un título de misión largo no se corta.
+		y = pintarFila(cx, n, v, abiertas[k], x, y, ancho, nil, 3, false, k == 1)
 	end
 	ocultarDesde(cx.metas, n + 1)
 	for k = 1, #cx.grupos do cx.grupos[k]:Hide() end
@@ -1530,7 +1744,9 @@ Rs.MetaDeLaFlecha = metaDeLaFlecha
 local function textoFlecha(v)
 	local t, tono, label, seg = Rs.Distancia()
 	local ajeno
-	if t and v and not metaDeLaFlecha(v) and type(label) == "string" and label ~= "" then ajeno = label end
+	if t and type(label) == "string" and label ~= "" then
+		if v and not metaDeLaFlecha(v) or not v and cxR and cxR.solo and not Rs.FlechaAlPlan() then ajeno = label end
+	end
 	if t and tono == "neutro" and seg and seg >= 60 then
 		-- (1.5.5: «distancia · tiempo» en un solo texto solo si no caben en su columna, al
 		-- escribirlo: armarlo cada segundo era basura de más con el tiempo a la vista)
@@ -1610,6 +1826,7 @@ end
 
 local function latido()
 	if not (F and F:IsShown() and ui.flecha) then return end
+	if ui.acciones and Rs.Acoplar then Rs.Acoplar() end -- (otra escala, otra resolución: los botones, en su sitio)
 	-- (parado frente al mismo destino: nada que medir ni escribir, ni un texto nuevo)
 	if ui.flecha:IsShown() and sinCambio() then return end
 	local t, dist, tiempo, ajeno
@@ -1671,8 +1888,9 @@ function Rs.AplicarTamano()
 		local l, t = F:GetLeft(), F:GetTop()
 		F:SetScale(e)
 		if l and t and type(datos().rastreador) == "table" then
+			local ox, oy = esquina()
 			F:ClearAllPoints()
-			F:SetPoint("TOPLEFT", UIParent, "BOTTOMLEFT", l * antes / e, t * antes / e)
+			F:SetPoint("TOPLEFT", UIParent, "BOTTOMLEFT", l * antes / e - ox, t * antes / e - oy)
 			guardarLugar()
 		end
 	end
@@ -1689,10 +1907,15 @@ end
 -- rueda (pasan al mundo: la cámara, los enemigos); al terminar la pelea vuelve lo
 -- que tenía cada pieza. Nada protegido: son marcos de Alfa.
 local ATENUADO = 0.35
+-- (1.7.0: se anota aquí, antes que nadie: PLAYER_REGEN_DISABLED llega un poco antes del candado
+-- del juego y en ese momento InCombatLockdown() todavía dice que no; «Ocultar en combate» no ocultaba)
 local pelea = false
+N.Evento("PLAYER_REGEN_DISABLED", function() pelea = true end)
+N.Evento("PLAYER_REGEN_ENABLED", function() pelea = false end)
+local function enPelea() return pelea or (InCombatLockdown and InCombatLockdown()) or false end
 local apagados, ruedas = {}, {}
 function Rs.Atenuado()
-	return (pelea or (InCombatLockdown and InCombatLockdown()) or false) and N.Ajuste("ui.combat") == "fade"
+	return enPelea() and N.Ajuste("ui.combat") == "fade"
 end
 local function bajarRaton(fr)
 	if fr.IsProtected and fr:IsProtected() then return end
@@ -1712,11 +1935,141 @@ function Rs.Atenuar()
 	end
 end
 
+-- 1.7.0: «Tu ruta» en marcha (Hacer.lua) -> { i, total, paso, ... } | nil
+local function enRuta()
+	local H = M.Hacer
+	return H and H.Ruta and H.Ruta() or nil
+end
+
 ---------------------------------------------------------------------------
--- 1.5.1: «Lo que sigue»: los 1-2 pasos que vienen, tenues bajo el pie, con clic
+-- 1.7.0: la fila «Ahora», con los botones del paso dentro
 ---------------------------------------------------------------------------
--- (ui.upcoming: cuántos, de 0 a 2; ui.upcomingOpen en falso los quita). Solo con
--- el pie a la vista: en lo esencial, al pasar el ratón.
+-- Toxic: «integrarlo en el mismo recuadro, para que no esté flotando todo por todos lados». Los
+-- botones (apuntar, el objeto del paso, lo que empieza una misión, la piedra, el raro) los arma
+-- Comodidades/Botones.lua; esta fila les da su lugar y dice en palabras qué hace el más útil (o
+-- el que tiene el ratón encima). En la pelea el juego no deja mover un botón seguro: la fila se
+-- queda a su altura y el recuadro clavado donde está hasta que termina.
+local FILA_AHORA, FILA_BOTONES = 16, 32
+local BOTON, ENTRE = 28, 4 -- (los de Comodidades/Botones.lua: TAM_DENTRO, SEP_DENTRO)
+
+local function comodidades()
+	local C = rawget(_G, "AlfaComodidades")
+	return type(C) == "table" and type(C.Acoplar) == "function" and C or nil
+end
+
+-- ¿Hay botones del paso dentro del recuadro? -> las acciones (Bt.Acciones) | nil
+function Rs.Botones() return ui.acciones end
+
+local function acoplar()
+	local C = comodidades()
+	if not (C and F and F:IsVisible() and ui.yAhora) then return nil end
+	return C.Acoplar(F, PAD, ui.yAhora)
+end
+-- En la pelea, con botones: la fila no se mueve, así que nada de arriba puede crecer ni aparecer.
+local function filaFija() return ui.acciones ~= nil and ui.yAhora ~= nil and enPelea() end
+-- Sin el recuadro a la vista, sueltos en su lugar de siempre. Escondido solo por la pelea
+-- (ui.combat = «hide»), se quedan donde están: ahí es donde los usas.
+local function desacoplar()
+	local C = comodidades()
+	if not C then return end
+	if enPelea() and N.Ajuste("ui.shown") ~= false then return end
+	C.Acoplar(nil)
+end
+
+local function textoAccion(ac)
+	for _, a in ipairs(ac) do if a.boton == ui.sobreBoton then return a.texto end end
+	return (ac.primera or ac[1]).texto
+end
+
+-- sobre: lo que dice la fila («Ahora · Costasur»), o nil sin paso; conMenu: con el «···»;
+-- soloBotones: sin botones, sin fila (plegada). -> la y de abajo
+local function pintarAhora(sobre, x, y, ancho, conMenu, soloBotones)
+	if not filaFija() then ui.yAhora = y end
+	local ac = acoplar()
+	ui.acciones = ac
+	if ac then y = max(y, ui.yAhora) end
+	local n = ac and #ac or 0
+	if n == 0 and (soloBotones or not sobre) then
+		ui.sobrePaso:Hide()
+		ui.accion:Hide()
+		ui.pasoMenu:Hide()
+		return y
+	end
+	local wb = n * (BOTON + ENTRE)
+	K.Escribir(ui.sobrePaso, K.Mayus(sobre or L["A la mano"]))
+	ui.sobrePaso:ClearAllPoints()
+	ui.sobrePaso:SetPoint("TOPLEFT", F, "TOPLEFT", x, -(y + 2))
+	-- 1.4.8 (U49): «⋯» en la misma línea, a la derecha (sin encimarse al texto).
+	ui.sobrePaso:SetWidth(ancho - wb - (conMenu and 22 or 0))
+	ui.sobrePaso:Show()
+	ui.pasoMenu:ClearAllPoints()
+	ui.pasoMenu:SetPoint("TOPRIGHT", F, "TOPLEFT", x + ancho - wb, -y)
+	ui.pasoMenu:SetShown(conMenu and true or false)
+	if n == 0 then
+		ui.accion:Hide()
+		return y + FILA_AHORA
+	end
+	-- (el alto, el del texto más largo: al pasar el ratón de un botón a otro, nada brinca)
+	local h = 0
+	for _, a in ipairs(ac) do
+		K.Escribir(ui.accion, a.texto)
+		h = max(h, K.Parrafo(ui.accion, ancho - wb - 4, 2))
+	end
+	K.Escribir(ui.accion, textoAccion(ac))
+	ui.accion:ClearAllPoints()
+	ui.accion:SetPoint("TOPLEFT", F, "TOPLEFT", x, -(y + FILA_AHORA))
+	ui.accion:Show()
+	return y + max(FILA_BOTONES, FILA_AHORA + h + 4)
+end
+
+-- El ratón sobre uno de los botones: la fila dice qué hace ese.
+N.Escuchar("ALFA_BOTON_SOBRE", function(b)
+	ui.sobreBoton = b
+	if F and F:IsShown() and ui.acciones then K.Escribir(ui.accion, textoAccion(ui.acciones)) end
+end)
+N.Escuchar("ALFA_BOTONES", function() if F and F:IsShown() and Rs.Luego then Rs.Luego() end end)
+
+Rs.Acoplar = acoplar
+
+-- Mover el recuadro: los botones van con él. En la pelea no se pueden mover, así que él tampoco.
+local function moverRecuadro(c)
+	if N.ArrastreBloqueado and N.ArrastreBloqueado() then return end
+	if ui.acciones and enPelea() then return end
+	F:StartMoving()
+	if ui.acciones then c:SetScript("OnUpdate", acoplar) end
+end
+local function soltarRecuadro(c)
+	c:SetScript("OnUpdate", nil)
+	F:StopMovingOrSizing()
+	guardarLugar()
+	acoplar()
+end
+-- Y clavado: pegado al borde de abajo de la pantalla, al crecer se subía solo y se apartaba de ellos.
+local clavado = false
+N.Evento("PLAYER_REGEN_DISABLED", function()
+	if not (F and F:IsShown() and ui.acciones) or clavado then return end
+	if ui.cab:GetScript("OnUpdate") then soltarRecuadro(ui.cab) end
+	local l, t = F:GetLeft(), F:GetTop()
+	if not (l and t) then return end
+	clavado = true
+	local ox, oy = esquina()
+	F:ClearAllPoints()
+	F:SetPoint("TOPLEFT", UIParent, "BOTTOMLEFT", l - ox, t - oy)
+	F:SetClampedToScreen(false)
+end)
+N.Evento("PLAYER_REGEN_ENABLED", function()
+	if not clavado then return end
+	clavado = false
+	F:SetClampedToScreen(true)
+	ponerEnSuLugar()
+	if Rs.Luego then Rs.Luego() end -- (y los botones, a su fila)
+end)
+
+---------------------------------------------------------------------------
+-- 1.5.1: «Lo que sigue»: los 1-2 pasos que vienen, tenues, con clic
+---------------------------------------------------------------------------
+-- (ui.upcoming: cuántos, de 0 a 2; ui.upcomingOpen en falso los quita). 1.7.0: los mismos con el
+-- ratón encima y sin él, para que nada se mueva: uno, o dos en la vista amplia y en «Tu ruta».
 local function filaSiguiente(i)
 	local b = ui.siguientes[i]
 	if b then return b end
@@ -1737,7 +2090,38 @@ local function filaSiguiente(i)
 	return b
 end
 
--- 1.5.9b: en una guía que te sigue, lo que viene de verdad (AlDia.Proximos); y la primera también sin el pie (tope).
+-- 1.7.0: qué vas a hacer en ese paso, no solo cómo se llama (en «Tu ruta», un paso se llama como quien te atiende o
+-- como su misión: «Luego: Grimand Elmore» no decía a qué vas) -> { la más completa, ..., la más corta }
+local SIN_QUIEN = { aceptar = L["Acepta %s"], entregar = L["Entrega %s"] }
+-- antes: las misiones que ya habrás hecho al llegar: de esas solo queda entregarla (1.7.0: decía «Luego: Completa “X”
+-- y 1 más» de la misma que estás haciendo).
+local function loQueViene(v, antes)
+	local meta, n, visto = nil, 0, {}
+	for _, g in ipairs(v and v.objetivos or {}) do
+		if antes and g.tipo == "entregar" and g.mision and antes[g.mision] then visto["hacer" .. g.mision] = true end
+	end
+	for _, g in ipairs(v and v.objetivos or {}) do
+		-- (las partes de una misión son una sola cosa; y lo mismo dicho por cada lugar, «Ve a Filón de plata», también)
+		local clave = g.tipo .. (g.mision or ":" .. (type(g.texto) == "string" and g.texto or tostring(g.indice)))
+		if g.estado ~= "na" and g.estado ~= "hecha" and g.estado ~= "omitida" and g.tipo ~= "nota" and not visto[clave] then
+			visto[clave] = true
+			n = n + 1
+			meta = meta or g
+		end
+	end
+	local titulo = tituloPaso(v)
+	local s = meta and meta.texto
+	if type(s) ~= "string" or s == "" or Rs.SinTraducir(s) then return { titulo } end
+	local corta = SIN_QUIEN[meta.tipo] and meta.mision and format(SIN_QUIEN[meta.tipo], M.Citar(M.TituloMision(meta.mision))) or s
+	-- (si nada cabe entero, el título; cuando es solo el nombre de un personaje, «Habla con X»)
+	local quien = meta.nombre == titulo and format(L["Habla con %s"], titulo) or titulo
+	if n == 1 then return { s, corta, quien, titulo } end
+	return { format(L["%s y %d más"], s, n - 1), format(L["%s y %d más"], corta, n - 1), corta, quien, titulo }
+end
+
+function Rs.QueHacer(v) return loQueViene(v)[1] end -- (Restablecer.lua lo dice al leer tu avance)
+
+-- 1.5.9b: en una guía que te sigue, lo que viene de verdad (AlDia.Proximos).
 local function pintarSiguientes(v, x, y, ancho, tope)
 	local n = 0
 	if v and N.Ajuste("ui.upcomingOpen") ~= false then
@@ -1745,7 +2129,10 @@ local function pintarSiguientes(v, x, y, ancho, tope)
 		local total = Gu.Total() or 0
 		local sig = quiere > 0 and v.index == vivo() and teSigue(Gu.Actual()) and M.AlDia.Proximos(quiere) or nil
 		local k, s = v.index, 0
-		local dicho = tituloPaso(v)
+		local dicho = loQueViene(v)[1]
+		local antes = {}
+		local function haras(p) for _, g in ipairs(p and p.objetivos or {}) do if g.tipo == "hacer" and g.mision then antes[g.mision] = true end end end
+		haras(v)
 		while n < quiere do
 			s = s + 1
 			k = sig and sig[s] or (not sig and k + 1) or nil
@@ -1753,13 +2140,17 @@ local function pintarSiguientes(v, x, y, ancho, tope)
 			local e = estadoPaso(k)
 			if e == "pendiente" or e == "vivo" then
 				local vk = Gu.Vista(k)
-				local titulo = vk and tituloPaso(vk) or ""
-				if titulo ~= "" and titulo ~= dicho then
-					dicho = titulo
+				local textos = vk and loQueViene(vk, antes) or {}
+				haras(vk)
+				if textos[1] and textos[1] ~= "" and textos[1] ~= dicho then
+					dicho = textos[1]
 					n = n + 1
 					local b = filaSiguiente(n)
 					b.alfaPaso = k
-					K.Escribir(b.Texto, format(L["Luego: %s"], titulo))
+					for _, t in ipairs(textos) do -- (la que quepa entera)
+						K.Escribir(b.Texto, format(L["Luego: %s"], t))
+						if K.AnchoTexto(b.Texto) <= ancho - IZQ_META then break end
+					end
 					b:ClearAllPoints()
 					b:SetPoint("TOPLEFT", F, "TOPLEFT", x, -y)
 					b:SetWidth(ancho)
@@ -1806,8 +2197,8 @@ local function construir()
 	end
 	c:EnableMouse(true)
 	c:RegisterForDrag("LeftButton")
-	c:SetScript("OnDragStart", function() c.alfaArrastre = true if not (N.ArrastreBloqueado and N.ArrastreBloqueado()) then F:StartMoving() end end)
-	c:SetScript("OnDragStop", function() F:StopMovingOrSizing() guardarLugar() end)
+	c:SetScript("OnDragStart", function() c.alfaArrastre = true moverRecuadro(c) end)
+	c:SetScript("OnDragStop", function() soltarRecuadro(c) end)
 	-- 1.3.7c: un clic (sin arrastrar) en la cabecera pliega o despliega la guía.
 	c:SetScript("OnMouseDown", function() c.alfaArrastre = false end)
 	c:SetScript("OnMouseUp", function(_, boton)
@@ -1858,10 +2249,13 @@ local function construir()
 
 	ui.huellas = K.Huellas(F, { tam = 11, max = 16, gap = 4 })
 
-	-- El aviso de arriba
+	-- El aviso sobre lo de ahora o, abajo, la sugerencia (la misma pieza: nunca hay dos a la vez)
 	local b = CreateFrame("Frame", nil, F)
 	ui.aviso = b
 	b.caja = K.Caja(b, { fondo = "panel", borde = "linea", corte = K.CORTE.control })
+	b.Linea = K.Linea(b, "linea")
+	b.Linea:SetPoint("TOPLEFT", b, "TOPLEFT", 0, 0)
+	b.Linea:SetPoint("TOPRIGHT", b, "TOPRIGHT", 0, 0)
 	b.Barra = K.Progreso(b, { alto = 4, tono = "exito" })
 	b.Barra:Hide()
 	b.Franja = K.Plano(b, "acento", "ARTWORK", 1)
@@ -1887,10 +2281,16 @@ local function construir()
 			if d.menu then K.Menu(self, d.menu, nil, function(fn) if type(fn) == "function" then fn() end end, 240) end
 			return
 		end
-		if type(d.cerrar) == "function" then d.cerrar() end
+		local cerrar = b.alfaCerrar or d.cerrar
+		if type(cerrar) == "function" then cerrar() end
 		-- 1.4.0: `luego` es local más abajo; aquí era un global nil y la X tronaba.
 		if Rs.Luego then Rs.Luego() end
-	end, { tam = 18, ayuda = L["Cerrar"], ayudaTexto = L["No te lo vuelvo a sugerir en esta sesión."] })
+	end, { tam = 18, ayuda = function()
+		-- (1.7.0: la X de una sugerencia que traía «Ahora no» hace eso: vuelve si hay algo nuevo)
+		local d = b.alfaDatos
+		if d and b.alfaCerrar and b.alfaCerrar ~= d.cerrar then return L["Ahora no"], L["Te lo vuelvo a decir si hay algo nuevo."] end
+		return L["Cerrar"], L["No te lo vuelvo a sugerir en esta sesión."]
+	end })
 	b.Cerrar:RegisterForClicks("LeftButtonUp", "RightButtonUp")
 	b.Cerrar:SetPoint("TOPRIGHT", b, "TOPRIGHT", -5, -5)
 	b.Cerrar:Hide()
@@ -1902,30 +2302,76 @@ local function construir()
 		end
 	end)
 	b:EnableMouse(false)
+	-- 1.7.0: lo largo de una sugerencia, al pasar el ratón.
+	K.ConInfo(b, function(self)
+		local d = self.alfaDatos
+		if not (d and self.alfaFina and type(d.texto) == "string" and d.texto ~= "") then return nil end
+		return d.titulo, d.texto
+	end)
 
-	-- Mi plan: la meta de ahora
+	-- Mi plan (Rs.PlanDeAhora; pintarPlan)
 	local pl = CreateFrame("Button", nil, F)
 	ui.plan = pl
-	pl:RegisterForClicks("LeftButtonUp")
-	pl.caja = K.Caja(pl, { fondo = "panel", borde = "acento", corte = K.CORTE.control })
-	pl.caja:Estilo({ alfaBorde = 0.45 })
+	pl:RegisterForClicks("LeftButtonUp", "RightButtonUp")
+	pl.Linea = K.Linea(pl, "linea")
+	pl.Linea:SetPoint("TOPLEFT", pl, "TOPLEFT", 0, 0)
+	pl.Linea:SetPoint("TOPRIGHT", pl, "TOPRIGHT", 0, 0)
 	pl.Icono = K.Icono(pl, "ic-lista", 16, "acento")
-	pl.Icono:SetPoint("TOPLEFT", pl, "TOPLEFT", 10, -10)
-	pl.Sobre = K.Texto(pl, "mayus", "acento")
-	pl.Titulo = K.Texto(pl, "etiqueta", "texto")
-	pl.Titulo:SetWordWrap(true)
-	pl.Texto = K.Texto(pl, "pequeno", "textoSuave")
-	pl.Progreso = K.Progreso(pl, { alto = 4 })
-	pl.Ir = K.Boton(pl, "", nil, { tipo = "acento", tam = "chico", icono = "ic-flecha" })
-	pl.Hecha = K.Boton(pl, L["Ya la hice"], nil, { tipo = "fantasma", tam = "chico" })
-	pl:SetScript("OnClick", function() if M.VistaPlanes then local d = M.Planes.Tarjeta() if d then M.VistaPlanes.Abrir(d.plan.id) end end end)
-	K.ConInfo(pl, L["Mi plan"], L["Clic: abre tu plan para verlo o cambiarlo."])
+	pl.Nombre = K.Texto(pl, "pequeno", "textoSuave")
+	pl.Titulo = K.Texto(pl, "cuerpo", "texto")
+	pl.Cuenta = K.Texto(pl, "numero", "texto")
+	pl.Cuenta:SetJustifyH("RIGHT")
+	pl.Cuenta:SetWordWrap(false)
+	pl.Texto = K.Texto(pl, "pequeno", "textoTenue")
+	pl.Progreso = K.Progreso(pl, { alto = 3 })
+	-- Lo que puedes hacer con él, al lado de su nombre: con su texto si cabe; si no, su ícono (y lo dice el globo).
+	local pb = CreateFrame("Button", nil, pl)
+	pl.Boton = pb
+	pb:SetHeight(18)
+	pb.Icono = K.Icono(pb, "ic-flecha", 10, "acento")
+	pb.Icono:SetPoint("LEFT", pb, "LEFT", 4, 0)
+	pb.Texto = K.Texto(pb, "pequeno", "acento")
+	pb.Texto:SetWordWrap(false)
+	pb.Texto:SetPoint("RIGHT", pb, "RIGHT", 0, 0)
+	pb:SetScript("OnClick", function() local a = Rs.AccionPlan() if a then a[2]() end end)
+	pb:SetScript("OnEnter", function(self) K.ColorTexto(self.Texto, "texto") end)
+	pb:SetScript("OnLeave", function(self) K.ColorTexto(self.Texto, "acento") end)
+	K.ConInfo(pb, function() local a = Rs.AccionPlan() return a and a[1] end)
+	K.ZonaClic(pb)
+	-- «Luego», cuando es lo único que sigues
+	local ps = CreateFrame("Frame", nil, F)
+	ui.planLuego = ps
+	ps.Icono = K.Icono(ps, "ic-huella", 10, "textoTenue")
+	ps.Icono:SetPoint("TOPLEFT", ps, "TOPLEFT", 4, -2)
+	ps.Texto = K.Texto(ps, "pequeno", "textoTenue")
+	ps.Texto:SetPoint("TOPLEFT", ps, "TOPLEFT", IZQ_META, 0)
+	ps:Hide()
+	pl.Uno = K.Boton(pl, "", nil, { tipo = "acento", tam = "chico", icono = "ic-flecha" })
+	pl.Dos = K.Boton(pl, "", nil, { tipo = "fantasma", tam = "chico" })
+	pl.velo = K.Velo(pl, K.CORTE.control, 0.04)
+	pl.velo:Hide()
+	pl:SetScript("OnEnter", function(self) self.velo:Show() end)
+	pl:SetScript("OnLeave", function(self) self.velo:Hide() end)
+	pl:SetScript("OnClick", function(self, boton) if boton == "RightButton" then Rs.MenuPlan(self) else Rs.VerPlan() end end)
+	K.ConInfo(pl, function()
+		local d = cxR.plan
+		if not d then return nil end
+		local l = { d.texto ~= "" and d.texto or nil }
+		if d.total > 0 then l[#l + 1] = format(L["%d de %d metas"], d.hechas, d.total) end
+		l[#l + 1] = L["Clic: abre tu plan para verlo o cambiarlo."]
+		l[#l + 1] = L["Clic derecho: más opciones."]
+		return d.nombre, table.concat(l, "\n")
+	end)
+	pl:Hide()
 
 	-- El paso (1.4.0, 80: con su sobretítulo «PASO 4 · AHORA»)
 	ui.sobrePaso = K.Texto(F, "mayus", "acento")
 	ui.sobrePaso:SetJustifyH("LEFT")
 	ui.sobrePaso:SetWordWrap(false)
 	ui.sobrePaso:Hide()
+	ui.accion = K.Texto(F, "pequeno", "textoSuave") -- 1.7.0: lo que hace el botón del paso
+	ui.accion:SetJustifyH("LEFT")
+	ui.accion:Hide()
 	ui.paso = K.Texto(F, "subtitulo", "texto")
 	ui.paso:SetWordWrap(true)
 	-- 1.3.9 (73): clic derecho en el título del paso: el mismo menú que en sus metas.
@@ -2023,11 +2469,19 @@ local function construir()
 
 	-- El pie
 	ui.detalle = K.Boton(F, L["Ver detalle"], function() Rs.AlternarDetalle() end,
-		{ tipo = "fantasma", tam = "chico", icono = "ic-lista", ayuda = L["Todas las metas, notas y pasos de esta guía en otra ventana."] })
+		{ tipo = "fantasma", tam = "chico", ayuda = L["Todas las metas, notas y pasos de esta guía en otra ventana."] })
+	-- 1.7.0: lo que ya hiciste, según el juego, sale de la ruta (Restablecer.lua).
+	ui.leer = K.Boton(F, L["Leer mi avance"], function() if M.Restablecer then M.Restablecer.LeerAvance() end end,
+		{ tipo = "fantasma", tam = "chico", ayuda = L["Le pregunto al juego qué misiones ya entregaste y cuáles llevas, y quito de aquí lo que ya hiciste."] })
+	-- «Tu ruta»: antes iban en una tarjeta arriba del paso.
+	ui.saltar = K.Boton(F, L["Saltar"], function() M.Hacer.Saltar() end,
+		{ tipo = "fantasma", tam = "chico", ayuda = L["Salta esta parada: tu ruta sigue con la siguiente."] })
+	ui.terminar = K.Boton(F, L["Terminar"], function() M.Hacer.Terminar() end,
+		{ tipo = "fantasma", tam = "chico", ayuda = L["Cierra esta ruta: la flecha vuelve a tu guía."] })
 	ui.omitir = K.Boton(F, L["Omitir"], function() Rs.Omitir() end, { tipo = "fantasma", tam = "chico", ayuda = L["Omite este paso: la guía sigue con el siguiente. Puedes volver a él desde «Ver detalle»."] })
 	-- Engine.Next solo deja mirar el paso que sigue (la guía avanza sola).
-	ui.siguiente = K.Boton(F, L["Ver el siguiente"], function() Gu.Siguiente() end,
-		{ tipo = "secundario", tam = "chico", ayuda = L["Solo para mirar: tu paso de ahora no cambia. Alfa avanza sola cuando lo cumples."] })
+	ui.siguiente = K.BotonIcono(F, "chevron-right", function() Gu.Siguiente() end,
+		{ tam = K.ALTO.botonChico, ayuda = L["Ver el siguiente"], ayudaTexto = L["Solo para mirar: tu paso de ahora no cambia. Alfa avanza sola cuando lo cumples."] })
 	-- 1.5.0 (oleada 3): mirar el paso de antes, aquí mismo (también con la rueda).
 	ui.anterior = K.BotonIcono(F, "chevron-left", function() Gu.Anterior() end,
 		{ tam = K.ALTO.botonChico, ayuda = L["Ver el anterior"], ayudaTexto = L["Solo para mirar. También con la rueda del ratón sobre la guía."] })
@@ -2042,6 +2496,7 @@ local function construir()
 	end)
 	F:SetScript("OnHide", function()
 		if ui.reloj then ui.reloj:Cancel() ui.reloj = nil end
+		desacoplar()
 	end)
 	F:Hide()
 	ui.siguientes = {}
@@ -2050,8 +2505,10 @@ local function construir()
 end
 
 ---------------------------------------------------------------------------
--- El aviso de arriba: lo que pide atención, uno a la vez
+-- Lo que pide atención, uno a la vez
 ---------------------------------------------------------------------------
+-- 1.7.0: d.ahora = true es una pregunta sobre lo que haces ahora (va bajo la flecha, con su texto
+-- y sus botones); lo demás son sugerencias: una línea, abajo de todo.
 
 -- Una misión del paso de ahora que el motor manda a tomar pero que todavía
 -- no se puede tomar (la regla de la ruta). -> qid, texto | nil
@@ -2124,7 +2581,7 @@ local function preguntaGrupo(v, live)
 		if q and (g.t == "complete" or g.t == "accept") and (g.status == "active" or g.status == "pending")
 			and not Rs.RespuestaGrupo(q) and not (Gu.MisionOmitida and Gu.MisionOmitida(q)) and Rs.DeGrupo(g) then
 			local titulo = M.TituloMision(q)
-			return { tono = "mazmorra", icono = "ic-manada", clave = "grupo:" .. q,
+			return { ahora = true, tono = "mazmorra", icono = "ic-manada", clave = "grupo:" .. q,
 				titulo = format(L["%s pide grupo"], M.Citar(titulo)), texto = L["¿La haces con tu manada o la saltas?"],
 				uno = { L["La haré"], function() Rs.ResponderGrupo(q, "hacer") if Rs.Luego then Rs.Luego() end end },
 				dos = { L["Saltarla"], function() Rs.ResponderGrupo(q, "saltar") Rs.OmitirMision(q, titulo) if Rs.Luego then Rs.Luego() end end } }
@@ -2150,7 +2607,7 @@ local function aviso(v, live)
 		-- 1.3.8: el nombre de la que sigue va en el texto: si el botón no cabe, dice «Seguir con la siguiente».
 		local cual = (m.next and (m.nextLabel or nombreGuia(m.next))) or (sig and sig.nombre)
 		if type(cual) == "string" and cual ~= "" then texto = texto .. " " .. format(L["Lo que sigue para tu nivel: %s."], cual) end
-		return { tono = m.complete and "exito" or "acento", icono = m.complete and "ic-exito" or "ic-huella",
+		return { ahora = true, tono = m.complete and "exito" or "acento", icono = m.complete and "ic-exito" or "ic-huella",
 			titulo = format(m.complete and L["¡Bien hecho! %s"] or L["Final de %s"], m.label or ""), texto = texto,
 			uno = { uno, function()
 				est.fin = nil
@@ -2160,14 +2617,11 @@ local function aviso(v, live)
 	end
 	local q, titulo = Gu.Perdida()
 	if q then
-		return { tono = "aviso", icono = "ic-aviso", titulo = format(L["%s ya no está en tu registro"], M.Citar(titulo or M.TituloMision(q))),
+		return { ahora = true, tono = "aviso", icono = "ic-aviso", titulo = format(L["%s ya no está en tu registro"], M.Citar(titulo or M.TituloMision(q))),
 			texto = L["¿La vuelves a tomar o la sacas de la ruta?"],
 			uno = { L["La tomo otra vez"], function() Gu.ResponderPerdida(q, "volver") end },
 			dos = { L["Sacarla"], function() Gu.ResponderPerdida(q, "sacar") end } }
 	end
-	-- 1.2.8: la vuelta a entregar en curso («Entrega 2 de 4», Vuelta.lua).
-	local Vt = M.Vuelta
-	if Vt and Vt.Estado() then return Vt.Aviso() end
 	if v and live and v.index == live then
 		local bq, texto, imposible = aceptarBloqueado(v)
 		if bq and imposible then
@@ -2181,7 +2635,7 @@ local function aviso(v, live)
 			-- 1.5.9: lo que le falta se arma solo si tú lo pides. Antes Alfa te cambiaba la guía sin
 			-- preguntar (por un nivel de menos, la flecha se iba a otra zona a medio camino).
 			local nombre = M.TituloMision(bq)
-			local d = Rs.Sugerencia({ tono = "aviso", icono = "ic-aviso", clave = "falta:" .. bq,
+			local d = Rs.Sugerencia({ ahora = true, tono = "aviso", icono = "ic-aviso", clave = "falta:" .. bq,
 				titulo = format(L["Aún no puedes tomar %s"], M.Citar(nombre)), texto = texto,
 				uno = { L["Llévame a lo que falta"], function()
 					resueltas[bq] = "armando"
@@ -2198,7 +2652,7 @@ local function aviso(v, live)
 	local sin, falta = entregaSinTerminar(v)
 	if sin then
 		local obra = pasoDeLaObra(sin.quest, v.index)
-		local d = { tono = "aviso", icono = "ic-aviso", titulo = format(L["%s aún no está terminada"], M.Citar(sin.title or M.TituloMision(sin.quest))),
+		local d = { ahora = true, mision = sin.quest, tono = "aviso", icono = "ic-aviso", titulo = format(L["%s aún no está terminada"], M.Citar(sin.title or M.TituloMision(sin.quest))),
 			texto = falta and format(L["Antes de entregarla te falta: %s."], falta) or L["Termínala antes de entregarla."] }
 		local volver = live and format(L["Volver al paso %d"], numeroPaso(live))
 		if obra then
@@ -2216,7 +2670,7 @@ local function aviso(v, live)
 		local nombre = ahora and tituloPaso(ahora) or ""
 		local cual = nombre ~= "" and format(L["Tu paso de ahora es el %d: %s."], numeroPaso(live), nombre)
 			or format(L["Tu paso de ahora es el %d."], numeroPaso(live))
-		return { tono = "neutro", icono = "ic-info", titulo = format(L["Vista previa: paso %d"], numeroPaso(v.index)),
+		return { ahora = true, tono = "neutro", icono = "ic-info", titulo = format(L["Vista previa: paso %d"], numeroPaso(v.index)),
 			texto = cual .. " " .. L["La flecha te lleva a este paso, no al de ahora."],
 			uno = { format(L["Volver al paso %d"], numeroPaso(live)), function() Gu.Ir(live) end } }
 	end
@@ -2227,6 +2681,14 @@ local function aviso(v, live)
 	do
 		local d = preguntaGrupo(v, live)
 		if d then return d end
+	end
+	-- 1.7.0: mientras haces «Tu ruta», solo lo que de verdad te ahorra tiempo en ella (Ajustar.lua:
+	-- «Tomaste X: +3 min · Sumar»); lo demás espera a que acabes.
+	local Vt = M.Vuelta
+	if enRuta() then
+		local o = M.Hacer.Oferta and M.Hacer.Oferta()
+		return o and Rs.Sugerencia({ tono = "exito", icono = o.icono, clave = o.clave, titulo = o.texto,
+			uno = { o.si, o.alSi }, cerrar = o.alNo }) or nil
 	end
 	if not (M.Foco and M.Foco.Activo()) then
 		local d = Rs.Sugerencia(M.Grupo and M.Grupo.Aviso(v, live))
@@ -2250,13 +2712,13 @@ local function aviso(v, live)
 	-- 1.3.8: tu camino pasa por una zona peligrosa (Peligro.lua) y un vuelo
 	-- que te ahorra camino (Grifo.lua).
 	d = Rs.Sugerencia(M.Peligro and M.Peligro.AvisoCamino and M.Peligro.AvisoCamino() or nil)
-	if d then return d end
+	if d then d.ahora = true return d end
 	-- (1.5.9b: si el viaje ya dice «Vuela a…», no se propone lo mismo)
 	d = Rs.Sugerencia(M.Grifo and not Rs.ComoLlego() and M.Grifo.Aviso() or nil)
 	if d then return d end
 	-- 1.2.9: un paso de nivel, claro: lo que falta y dónde rinde más (Nivel.lua).
 	d = Rs.Sugerencia(M.Nivel and M.Nivel.Aviso(v, live) or nil)
-	if d then return d end
+	if d then d.ahora = true return d end
 	-- 1.3.7: dentro de una mazmorra, su siguiente jefe y lo que te falta ahí (111).
 	return Rs.Sugerencia(Rs.AvisoMazmorra()) or nil
 end
@@ -2300,7 +2762,7 @@ function Rs.AvisoMazmorra()
 	end
 	if (m.faltan or 0) > 0 then partes[#partes + 1] = M.Plural(m.faltan, L["Te falta %d misión aquí"], L["Te faltan %d misiones aquí"]) end
 	if #partes == 0 then return nil end
-	return { tono = "mazmorra", icono = "ic-mazmorra", titulo = m.nombre or L["Tu mazmorra"], texto = table.concat(partes, "\n"),
+	return { ahora = true, tono = "mazmorra", icono = "ic-mazmorra", titulo = m.nombre or L["Tu mazmorra"], texto = table.concat(partes, "\n"),
 		uno = type(m.abrir) == "function" and { L["Ver la mazmorra"], function() pcall(m.abrir) end } or nil }
 end
 
@@ -2312,124 +2774,21 @@ function Rs.AvisoDeAhora()
 	return aviso(i and Gu.Vista(i), live)
 end
 
--- La meta de ahora de tu plan, si sigues uno. comp: compacta (el título en
--- una línea, sin su texto). -> alto
-local function pintarPlan(ancho, comp)
-	local b = ui.plan
-	local d = M.Planes and M.Planes.Tarjeta()
-	if not d then b:Hide() return 0 end
-	local x = 34
-	local tw = ancho - x - 10
-	K.Escribir(b.Sobre, K.Mayus(d.total > 0 and format(L["Mi plan · %s · %d de %d"], d.nombre, d.hechas, d.total) or format(L["Mi plan · %s"], d.nombre)))
-	b.Sobre:ClearAllPoints()
-	b.Sobre:SetPoint("TOPLEFT", b, "TOPLEFT", x, -9)
-	b.Sobre:SetWidth(tw)
-	K.SetIcono(b.Icono, d.icono or "ic-lista", "acento")
-	K.Escribir(b.Titulo, d.titulo or "")
-	b.Titulo:ClearAllPoints()
-	b.Titulo:SetPoint("TOPLEFT", b, "TOPLEFT", x, -24)
-	local y = 24 + K.Parrafo(b.Titulo, tw, comp and 1 or 2)
-	if not comp and d.texto and d.texto ~= "" then
-		K.Escribir(b.Texto, d.texto)
-		b.Texto:ClearAllPoints()
-		b.Texto:SetPoint("TOPLEFT", b, "TOPLEFT", x, -(y + 2))
-		y = y + 2 + K.Parrafo(b.Texto, tw, 2)
-		b.Texto:Show()
-	else
-		b.Texto:Hide()
-	end
-	if d.frac then
-		b.Progreso:ClearAllPoints()
-		b.Progreso:SetPoint("TOPLEFT", b, "TOPLEFT", x, -(y + 5))
-		b.Progreso:Acomodar(tw)
-		b.Progreso:Set(d.frac)
-		b.Progreso:Show()
-		y = y + 9
-	else
-		b.Progreso:Hide()
-	end
-	local bx = x
-	if d.ir then
-		b.Ir:SetTexto(d.ir[1])
-		b.Ir.alClic = d.ir[2]
-		b.Ir:ClearAllPoints()
-		b.Ir:SetPoint("TOPLEFT", b, "TOPLEFT", bx, -(y + 8))
-		bx = bx + b.Ir:AnchoNatural() + K.ESP.s
-		b.Ir:Show()
-	else
-		b.Ir:Hide()
-	end
-	if d.hecha then
-		b.Hecha.alClic = d.hecha
-		b.Hecha:ClearAllPoints()
-		b.Hecha:SetPoint("TOPLEFT", b, "TOPLEFT", bx, -(y + 8))
-		b.Hecha:Show()
-	else
-		b.Hecha:Hide()
-	end
-	if d.ir or d.hecha then y = y + 8 + K.ALTO.botonChico end
-	local h = y + 10
-	b:SetSize(ancho, h)
-	b:Show()
-	return h
-end
-
-local function pintarAviso(d, ancho)
-	local b = ui.aviso
-	if not d then b.alfaDatos = nil b:Hide() return 0 end
-	b.alfaDatos = d
-	local relleno = K.Tono(d.tono or "aviso")
-	b.caja:Estilo({ borde = relleno, alfaBorde = 0.5 })
-	K.ColorPlano(b.Franja, relleno)
-	K.SetIcono(b.Icono, d.icono or "ic-aviso", relleno)
-	local x = 34
-	-- 1.3.8: con la X, el título y el texto dejan su lugar (nunca se enciman).
-	local conX = type(d.cerrar) == "function"
-	local tw = ancho - x - 10 - (conX and 20 or 0)
-	local libre = not (InCombatLockdown and InCombatLockdown())
-	b.Cerrar:SetShown(conX)
-	b.Cerrar:EnableMouse(conX and libre)
-	b:EnableMouse((d.menu ~= nil) and libre)
-	K.Escribir(b.Titulo, d.titulo or "")
-	b.Titulo:ClearAllPoints()
-	b.Titulo:SetPoint("TOPLEFT", b, "TOPLEFT", x, -9)
-	local y = 9 + K.Parrafo(b.Titulo, tw, 2)
-	if d.texto and d.texto ~= "" then
-		K.Escribir(b.Texto, d.texto)
-		b.Texto:ClearAllPoints()
-		b.Texto:SetPoint("TOPLEFT", b, "TOPLEFT", x, -(y + 2))
-		y = y + 2 + K.Parrafo(b.Texto, tw, 4)
-		b.Texto:Show()
-	else
-		b.Texto:Hide()
-	end
-	-- 1.2.9: una barrita (la experiencia de un paso de nivel).
-	if d.barra and b.Barra then
-		b.Barra:ClearAllPoints()
-		b.Barra:SetPoint("TOPLEFT", b, "TOPLEFT", x, -(y + 6))
-		b.Barra:Acomodar(tw)
-		b.Barra:SetTono(d.tono or "exito")
-		b.Barra:Set(d.barra)
-		b.Barra:Show()
-		y = y + 6 + K.num(b.Barra:GetHeight(), 4)
-	elseif b.Barra then
-		b.Barra:Hide()
-	end
-	-- 1.3.8: los botones nunca salen de la tarjeta: el que no cabe baja a otra
-	-- fila, y uno solo más ancho («Seguir con <nombre largo>») va en dos renglones.
-	local bx, by, alto = x, y + 8, 0
-	local bw = ancho - x - 10
+-- 1.7.0: los botones del aviso, en fila desde (x, y): el que no cabe baja a otra fila, y uno solo más
+-- ancho («Seguir con <nombre largo>») va en dos renglones (1.3.8). -> la y de abajo
+local function botonesAviso(b, uno, dos, x, y, bw)
+	local bx, alto = x, 0
 	for _, k in ipairs({ "Uno", "Dos" }) do
-		local bt, dd = b[k], d[k == "Uno" and "uno" or "dos"]
+		local bt, dd = b[k], (k == "Uno" and uno) or (k == "Dos" and dos) or nil
 		if dd then
 			bt.alClic = dd[2]
 			local h1, w1 = K.BotonQueQuepa(bt, dd[1], dd[3], bw)
 			if bx > x and bx + w1 > x + bw then
-				by = by + alto + K.ESP.xs
+				y = y + alto + K.ESP.xs
 				bx, alto = x, 0
 			end
 			bt:ClearAllPoints()
-			bt:SetPoint("TOPLEFT", b, "TOPLEFT", bx, -by)
+			bt:SetPoint("TOPLEFT", b, "TOPLEFT", bx, -y)
 			bx = bx + w1 + K.ESP.s
 			alto = max(alto, h1)
 			bt:Show()
@@ -2437,11 +2796,309 @@ local function pintarAviso(d, ancho)
 			bt:Hide()
 		end
 	end
-	if d.uno or d.dos then y = by + alto end
-	local h = y + 10
-	b:SetSize(ancho, h)
+	return y + alto
+end
+
+-- 1.7.0: tu plan (tu montura, un objeto, oro, un oficio, una mazmorra…). Antes era otra tarjeta con marco y dos
+-- botones debajo de lo que haces, y no decía cuánto llevas. Ahora es una fila como las demás: su nombre, lo que toca
+-- con su cuenta y su barra, y un botón chico para hacerlo (marcarla o dejar el plan, con clic derecho). Cumplido, se
+-- va. Si es lo único que sigues (cxR.solo), el recuadro entero es él, como una guía: su nombre en la cabecera,
+-- «Ahora», la flecha, «Luego» y sus botones con su texto.
+
+-- (otro clic lo cierra, como en Planes; queda: desde el menú, que solo abre)
+function Rs.VerPlan(queda)
+	local d = cxR and cxR.plan
+	if d and M.VistaPlanes then M.VistaPlanes[queda == true and "Abrir" or "Alternar"](d.plan.id) end
+end
+
+-- El plan que sigues, si tiene algo que decir aquí (Planes.Tarjeta) | nil
+function Rs.PlanDeAhora()
+	local d = M.Planes and M.Planes.Tarjeta()
+	if not d or (d.fin and d.total > 0) then return nil end
+	if d.fin then d.ir = { L["Ver mi plan"], Rs.VerPlan } end -- (sin metas: agrégale una)
+	return d
+end
+
+-- Lo que puedes hacer con la meta de ahora: { texto, fn } | nil (una nota solo se marca)
+function Rs.AccionPlan()
+	local d = cxR and cxR.plan
+	if not d then return nil end
+	return d.ir or (d.hecha and { L["Ya la hice"], d.hecha }) or nil
+end
+
+function Rs.MenuPlan(dueno)
+	local d = cxR and cxR.plan
+	if not d then return end
+	local op = {}
+	if d.ir and not d.fin then op[#op + 1] = { valor = d.ir[2], texto = d.ir[1], icono = "ic-flecha" } end
+	if d.hecha then op[#op + 1] = { valor = d.hecha, texto = L["Ya la hice"], icono = "ic-exito" } end
+	op[#op + 1] = { valor = function() Rs.VerPlan(true) end, texto = L["Ver mi plan"], icono = "ic-lista" }
+	op[#op + 1] = { valor = function() M.EnCurso.Quitar({ tipo = "plan", id = d.plan.id, nombre = d.nombre }) end,
+		texto = L["Dejar de seguirlo"], icono = "ic-cerrar" }
+	K.Menu(dueno, op, nil, function(fn) if type(fn) == "function" then fn() end end, 220)
+end
+
+-- Lo que llevas: «18/100» (el oro, en monedas de oro) | nil si esa meta no se cuenta
+function Rs.CuentaPlan(d)
+	local m, a, tope = d.meta, tonumber(d.actual), tonumber(d.tope)
+	if not (m and a and tope and tope > 1) or m.tipo == "rep" then return nil end
+	if m.tipo == "oro" then
+		if tope % 10000 ~= 0 then return nil end
+		a, tope = a / 10000, tope / 10000
+	end
+	return M.Miles(floor(a)) .. "/" .. M.Miles(tope)
+end
+
+function Rs.SobrePlan() -- «Ahora · Tanaris»
+	local m = cxR.plan.meta
+	local mapa = m and M.Planes.Destino(m)
+	local z = mapa and M.Zona(mapa)
+	return L["Ahora"] .. (z and ("  \194\183  " .. z) or "")
+end
+
+-- ¿La flecha va a lo de ahora de tu plan? (por el lugar: con el mismo nombre no basta, y «Reparar» es «Reparar tu equipo»)
+function Rs.FlechaAlPlan()
+	local m = cxR.plan and cxR.plan.meta
+	local V = N.Viaje
+	local t = m and V and V.DestinoActual and V.DestinoActual()
+	if not t then return false end
+	local mapa, px, py = M.Planes.Destino(m)
+	return mapa ~= nil and t.map == mapa and math.abs((tonumber(t.x) or 0) - px) < 0.3 and math.abs((tonumber(t.y) or 0) - py) < 0.3
+end
+
+-- La meta que sigue en tu plan: la primera sin cumplir después de la de ahora | nil
+function Rs.LuegoDelPlan(d)
+	local metas = d.plan.metas
+	for i = (d.indice or #metas) + 1, #metas do
+		local m = metas[i]
+		if not M.Planes.EstaHecha(d.plan, m) and (m.tipo == "nota" or not M.Planes.Estado(m)) then return m end
+	end
+	return nil
+end
+
+-- -> la y de abajo, el alto de la fila (0: no sigues un plan)
+local function pintarPlan(x, y, ancho, comp)
+	local b, d, solo = ui.plan, cxR.plan, cxR.solo
+	ui.planLuego:Hide()
+	if not d then b:Hide() return y, 0 end
+	b.Uno:Hide()
+	b.Dos:Hide()
+	local h = solo and 2 or 8
+	if not solo then y = y + K.ESP.xs end
+	b:ClearAllPoints()
+	b:SetPoint("TOPLEFT", F, "TOPLEFT", x, -y)
+	b.Linea:SetShown(not solo)
+	K.SetIcono(b.Icono, d.icono or "ic-lista", "acento")
+	b.Icono:ClearAllPoints()
+	b.Icono:SetPoint("TOPLEFT", b, "TOPLEFT", 2, -h)
+	-- Su nombre (solo, lo dice la cabecera) y, a su derecha, lo que puedes hacer.
+	local accion = not solo and Rs.AccionPlan() or nil
+	b.Boton:SetShown(accion ~= nil)
+	b.Nombre:SetShown(not solo)
+	if not solo then
+		K.Escribir(b.Nombre, d.nombre or "")
+		b.Nombre:SetWidth(0)
+		local libre = ancho - IZQ_META
+		if accion then
+			local pb = b.Boton
+			K.SetIcono(pb.Icono, d.ir and "ic-flecha" or "ic-exito", "acento")
+			K.Escribir(pb.Texto, accion[1])
+			local w = 4 + 10 + 4 + K.AnchoTexto(pb.Texto)
+			if K.AnchoTexto(b.Nombre) + K.ESP.base + w > libre then
+				w = 18
+				K.Escribir(pb.Texto, "")
+			end
+			pb:SetWidth(w)
+			pb:ClearAllPoints()
+			pb:SetPoint("TOPRIGHT", b, "TOPRIGHT", 0, -5)
+			libre = libre - w - K.ESP.s
+		end
+		b.Nombre:ClearAllPoints()
+		b.Nombre:SetPoint("TOPLEFT", b, "TOPLEFT", IZQ_META, -h)
+		h = h + K.Parrafo(b.Nombre, libre, 2) + 2
+	end
+	-- Lo que toca, con su cuenta en la columna de los conteos.
+	local tw, cuenta = ancho - IZQ_META, Rs.CuentaPlan(d)
+	b.Cuenta:SetShown(cuenta ~= nil)
+	if cuenta then
+		K.Escribir(b.Cuenta, cuenta)
+		b.Cuenta:ClearAllPoints()
+		b.Cuenta:SetPoint("TOPRIGHT", b, "TOPRIGHT", 0, -h)
+		tw = tw - K.AnchoTexto(b.Cuenta) - K.ESP.s
+	end
+	K.Escribir(b.Titulo, d.titulo or "")
+	b.Titulo:ClearAllPoints()
+	b.Titulo:SetPoint("TOPLEFT", b, "TOPLEFT", IZQ_META, -h)
+	h = h + K.Parrafo(b.Titulo, tw, 3)
+	-- Dónde o cuánto falta (lo que la cuenta no dice). Si la flecha ya va ahí, la distancia la dice ella.
+	tw = ancho - IZQ_META
+	local sub
+	if cuenta then sub = d.extra else sub = d.texto end
+	if solo then ui.conFlecha = comp or Rs.Plegada() end
+	if ui.conFlecha and d.meta and d.meta.tipo == "lugar" and Rs.FlechaAlPlan() and textoFlecha(cxR.vista) then sub = nil end
+	local conSub = type(sub) == "string" and sub ~= ""
+	b.Texto:SetShown(conSub)
+	if conSub then
+		K.Escribir(b.Texto, sub)
+		b.Texto:ClearAllPoints()
+		b.Texto:SetPoint("TOPLEFT", b, "TOPLEFT", IZQ_META, -(h + 1))
+		h = h + 1 + K.Parrafo(b.Texto, tw, 4)
+	end
+	b.Progreso:SetShown(d.frac ~= nil)
+	if d.frac then
+		b.Progreso:ClearAllPoints()
+		b.Progreso:SetPoint("TOPLEFT", b, "TOPLEFT", IZQ_META, -(h + 4))
+		b.Progreso:Acomodar(tw)
+		b.Progreso:Set(d.frac)
+		h = h + 4 + 3
+	end
+	-- Lo único que sigues: sus botones, con su texto, junto a lo que hacen (plegado, no).
+	if solo and not Rs.Plegada() and (d.ir or d.hecha) then
+		local ya = d.hecha and { L["Ya la hice"], d.hecha } or nil
+		b.Uno:SetIcono(d.ir and "ic-flecha" or "ic-exito")
+		h = botonesAviso(b, d.ir or ya, d.ir and ya or nil, IZQ_META, h + K.ESP.s, tw)
+	end
+	b:SetSize(ancho, h + 4)
 	b:Show()
-	return h
+	if not solo then return y + h + K.ESP.s + 2, h end
+	-- Y, como en una guía, la flecha y lo que sigue.
+	y = ponerFlecha(nil, x, y + h + 2, ancho)
+	local sig = not Rs.Plegada() and Rs.LuegoDelPlan(d) or nil
+	if sig then
+		local s = ui.planLuego
+		K.Escribir(s.Texto, format(L["Luego: %s"], M.Planes.Titulo(sig)))
+		local hs = K.Parrafo(s.Texto, tw, 3)
+		s:SetSize(ancho, hs)
+		s:ClearAllPoints()
+		s:SetPoint("TOPLEFT", F, "TOPLEFT", x, -(y + K.ESP.xs))
+		s:Show()
+		y = y + K.ESP.xs + hs
+	end
+	return y + K.ESP.s + 2, h
+end
+
+-- 1.7.0: lo que traía «Ahora no» ahora lo hace la X. -> la segunda respuesta de verdad | nil, la X
+local function sinAhoraNo(d)
+	if type(d.dos) == "table" and d.dos[1] == L["Ahora no"] then return nil, d.dos[2] end
+	return d.dos, d.cerrar
+end
+
+-- Una sugerencia: su ícono, su título y su botón en una línea (si no caben, el botón abajo) y la X.
+-- Lo demás que sabe, al pasar el ratón. -> alto
+local function pintarSugerencia(b, d, ancho, relleno)
+	local dos, cerrar = sinAhoraNo(d)
+	b.alfaCerrar = cerrar
+	local conX = type(cerrar) == "function"
+	b.Cerrar:SetShown(conX)
+	b.Texto:Hide()
+	b.Barra:Hide()
+	b.Franja:Hide()
+	b.caja:Estilo({ alfaFondo = 0, alfaBorde = 0 })
+	b.Linea:Show()
+	K.SetIcono(b.Icono, d.icono or "ic-info", relleno)
+	local x, derecha = IZQ_META, conX and 24 or 0
+	K.Escribir(b.Titulo, d.titulo or "")
+	b.Titulo:SetWidth(0)
+	local uno, wt = d.uno, K.AnchoTexto(b.Titulo)
+	local libre = ancho - x - derecha
+	b.Titulo:ClearAllPoints()
+	b.Icono:ClearAllPoints()
+	b.Cerrar:ClearAllPoints()
+	local alto
+	if uno and not dos then
+		-- ¿En una línea? Con su texto entero o, si no, con el corto.
+		local bt = b.Uno
+		for _, texto in ipairs({ uno[1], uno[3] or uno[1] }) do
+			local h1, w1 = K.BotonQueQuepa(bt, texto, nil, ancho)
+			if wt + K.ESP.s + w1 <= libre then
+				bt.alClic = uno[2]
+				alto = h1 + 2 * 7
+				bt:ClearAllPoints()
+				bt:SetPoint("RIGHT", b, "RIGHT", -derecha, 0)
+				bt:Show()
+				b.Dos:Hide()
+				b.Titulo:SetPoint("LEFT", b, "LEFT", x, 0)
+				b.Icono:SetPoint("LEFT", b, "LEFT", 2, 0)
+				b.Cerrar:SetPoint("RIGHT", b, "RIGHT", 0, 0)
+				break
+			end
+		end
+	end
+	if not alto then
+		local y = 9 + K.Parrafo(b.Titulo, libre, 3)
+		b.Titulo:SetPoint("TOPLEFT", b, "TOPLEFT", x, -9)
+		b.Icono:SetPoint("TOPLEFT", b, "TOPLEFT", 2, -8)
+		b.Cerrar:SetPoint("TOPRIGHT", b, "TOPRIGHT", 0, -6)
+		if uno or dos then y = botonesAviso(b, uno, dos, x, y + 6, ancho - x) else b.Uno:Hide() b.Dos:Hide() end
+		alto = y + 7
+	end
+	return alto
+end
+
+-- La pregunta sobre lo de ahora, entera: su título, su porqué y sus respuestas. -> alto
+local function pintarPregunta(b, d, ancho, relleno)
+	b.alfaCerrar = nil
+	b.caja:Estilo({ borde = relleno, alfaBorde = 0, alfaFondo = 1 })
+	b.Linea:Hide()
+	b.Franja:Show()
+	K.ColorPlano(b.Franja, relleno)
+	K.SetIcono(b.Icono, d.icono or "ic-aviso", relleno)
+	b.Icono:ClearAllPoints()
+	b.Icono:SetPoint("TOPLEFT", b, "TOPLEFT", 10, -10)
+	b.Cerrar:ClearAllPoints()
+	b.Cerrar:SetPoint("TOPRIGHT", b, "TOPRIGHT", -5, -5)
+	local x = 34
+	-- 1.3.8: con la X, el título y el texto dejan su lugar (nunca se enciman).
+	local conX = type(d.cerrar) == "function"
+	local tw = ancho - x - 10 - (conX and 20 or 0)
+	b.Cerrar:SetShown(conX)
+	K.Escribir(b.Titulo, d.titulo or "")
+	b.Titulo:ClearAllPoints()
+	b.Titulo:SetPoint("TOPLEFT", b, "TOPLEFT", x, -9)
+	local y = 9 + K.Parrafo(b.Titulo, tw, 3)
+	if d.texto and d.texto ~= "" then
+		K.Escribir(b.Texto, d.texto)
+		b.Texto:ClearAllPoints()
+		b.Texto:SetPoint("TOPLEFT", b, "TOPLEFT", x, -(y + 2))
+		y = y + 2 + K.Parrafo(b.Texto, tw, 6)
+		b.Texto:Show()
+	else
+		b.Texto:Hide()
+	end
+	-- 1.2.9: una barrita (la experiencia de un paso de nivel).
+	if d.barra then
+		b.Barra:ClearAllPoints()
+		b.Barra:SetPoint("TOPLEFT", b, "TOPLEFT", x, -(y + 6))
+		b.Barra:Acomodar(tw)
+		b.Barra:SetTono(d.tono or "exito")
+		b.Barra:Set(d.barra)
+		b.Barra:Show()
+		y = y + 6 + K.num(b.Barra:GetHeight(), 4)
+	else
+		b.Barra:Hide()
+	end
+	if d.uno or d.dos then y = botonesAviso(b, d.uno, d.dos, x, y + 8, ancho - x - 10) else b.Uno:Hide() b.Dos:Hide() end
+	return y + 10
+end
+
+-- -> la y de abajo
+local function pintarAviso(d, x, y, ancho)
+	local b = ui.aviso
+	b.alfaDatos, b.alfaCerrar = d, nil
+	if not d then b:Hide() return y end
+	b.alfaFina = not d.ahora
+	local relleno = K.Tono(d.tono or "aviso")
+	b:SetWidth(ancho)
+	local h = (d.ahora and pintarPregunta or pintarSugerencia)(b, d, ancho, relleno)
+	b:SetHeight(h)
+	-- En la pelea no toma el ratón.
+	local libre = not enPelea()
+	b.Cerrar:EnableMouse(b.Cerrar:IsShown() and libre)
+	b:EnableMouse(libre and (d.menu ~= nil or (b.alfaFina and type(d.texto) == "string" and d.texto ~= "")))
+	b:ClearAllPoints()
+	b:SetPoint("TOPLEFT", F, "TOPLEFT", x, -y)
+	b:Show()
+	return y + h + K.ESP.s
 end
 
 ---------------------------------------------------------------------------
@@ -2450,8 +3107,27 @@ end
 
 -- 1.4.0 (25): «12 de 80 pasos · 15 % · ≈ 40 min» (largo) y sin el tiempo
 -- (medio). El tiempo sale de tu ritmo (Hora.Estimado: nil hasta que hay 5
--- medidas). Ajuste rutas.avanceTiempo. -> largo, medio | nil
+-- medidas). Ajuste rutas.avanceTiempo. -> largo, medio, sin los pasos («75 % · ≈ 1 h más») | nil
+local function tiempoMas(medio, m)
+	if not m then return medio, medio end
+	if m >= 180 then m = floor(m / 60 + 0.5) * 60 elseif m >= 60 then m = floor(m / 5 + 0.5) * 5 end
+	return medio .. "  \194\183  " .. format(L["≈ %s más"], N.Duracion(m * 60, true)), medio
+end
+-- 1.7.0: «Tu ruta» se cuenta en paradas: «Parada 2 de 5 · ≈ 12 min más». En la última (o la única), el tiempo solo
+-- si ahí hay algo que hacer: en una entrega sería el mismo que ya dice la línea de la flecha.
+local HACER_AHI = 120 -- segundos
+local function avanceRuta(va)
+	local sola, ultima = va.total <= 1, va.i >= va.total
+	local medio = (sola and L["Una sola parada"]) or (ultima and L["Última parada"]) or format(L["Parada %d de %d"], va.i, va.total)
+	if N.Ajuste(M.ID .. ".avanceTiempo") == false then return medio, medio end
+	local g = Gu.Actual()
+	local paso = g and g.pasos and g.pasos[va.paso]
+	if ultima and M.num(paso and paso.extra and paso.extra.hace, 0) < HACER_AHI then return medio, medio end
+	return tiempoMas(medio, M.Hora and M.Hora.Estimado and M.Hora.Estimado() or nil)
+end
 function Rs.AvanceTexto(done, total)
+	local va = enRuta()
+	if va then return avanceRuta(va) end
 	done, total = M.num(done, 0), M.num(total, 0)
 	if total <= 0 or N.Ajuste(M.ID .. ".avanceTiempo") == false then return nil end
 	local pct = floor(min(1, max(0, done / total)) * 100 + 0.0001)
@@ -2462,11 +3138,11 @@ function Rs.AvanceTexto(done, total)
 	if type(po) == "number" then pct = po end
 	if done < total and pct >= 100 then pct = 99 end
 	-- 1.5.9b: donde el número del paso sobra, solo el %.
-	local medio = sinNumero(Gu.Actual()) and format("%d %%", pct) or format(L["%d de %d pasos  ·  %d %%"], done, total, pct)
-	local m = done < total and H and H.Estimado and H.Estimado() or nil
-	if not m then return medio, medio end
-	if m >= 180 then m = floor(m / 60 + 0.5) * 60 elseif m >= 60 then m = floor(m / 5 + 0.5) * 5 end
-	return medio .. "  \194\183  " .. format(L["≈ %s más"], N.Duracion(m * 60, true)), medio
+	local solo = format("%d %%", pct)
+	local medio = sinNumero(Gu.Actual()) and solo or format(L["%d de %d pasos  ·  %d %%"], done, total, pct)
+	local falta = done < total and H and H.Estimado and H.Estimado() or nil
+	local largo = tiempoMas(medio, falta)
+	return largo, medio, falta and medio ~= solo and (tiempoMas(solo, falta)) or nil
 end
 
 -- El nombre de la guía y "Paso 12 de 80 · 15 %". -> nombre, línea, hechos, total
@@ -2479,7 +3155,7 @@ local function resumenGuia(g, v)
 	-- 1.4.0 (25): el % y lo que te falta por tu ritmo (Hora.lua): «12 de 80
 	-- pasos · 15 % · ≈ 40 min». Lo que no quepa se quita (primero el tiempo).
 	local base = linea
-	local largo, medio = Rs.AvanceTexto(done, total)
+	local largo, medio, sinPasos = Rs.AvanceTexto(done, total)
 	if largo then linea, base = largo, medio end
 	-- Tu guarida (1.2.5, La Jauría): «· Guarida Colmillo» al final.
 	local Ma = rawget(_G, "AlfaManada")
@@ -2488,8 +3164,9 @@ local function resumenGuia(g, v)
 	if type(guarida) == "string" and guarida ~= "" then
 		linea = linea ~= "" and (linea .. "  \194\183  " .. guarida) or guarida
 	end
-	-- Las que se prueban si no cabe: sin la guarida, sin el tiempo, solo los pasos.
+	-- Las que se prueban si no cabe: sin la guarida, sin los pasos (1.7.0: sobran antes que el tiempo), sin el tiempo, solo los pasos.
 	local cortas = { corta }
+	if sinPasos then cortas[#cortas + 1] = sinPasos end
 	if medio and medio ~= corta then cortas[#cortas + 1] = medio end
 	if base ~= corta and base ~= medio then cortas[#cortas + 1] = base end
 	return nombre, linea, done, total, corta, cortas
@@ -2498,6 +3175,11 @@ end
 local function cabecera(g, v, hecha)
 	local c = ui.cab
 	local nombre, linea, done, total, corta, cortas = resumenGuia(g, v)
+	if cxR.solo then -- (1.7.0: lo único que sigues es tu plan)
+		local d = cxR.plan
+		corta = d.total > 0 and format(L["%d de %d metas"], d.hechas, d.total) or ""
+		nombre, linea, done, total, cortas = d.nombre, corta, d.hechas, d.total, nil
+	end
 	-- 1.3.8: terminada, la cabecera lo dice (también con su tarjeta cerrada).
 	if hecha then
 		-- 1.4.0: terminada, sin el % ni el tiempo que falta (solo los pasos).
@@ -2506,12 +3188,12 @@ local function cabecera(g, v, hecha)
 		linea = corta
 		cortas = nil
 	end
-	c.alfaNombre = g and nombre or nil
+	c.alfaNombre = (g or cxR.solo) and nombre or nil
 	linea = linea or ""
 	K.Escribir(c.Titulo, nombre or "")
 	K.Escribir(c.Sub, linea)
-	-- Con la guarida, solo si cabe entera (nada de textos cortados); 1.4.0: y
-	-- si aún no cabe, sin el tiempo y luego sin el %.
+	-- Con la guarida, solo si cabe entera (nada de textos cortados); y si aún no
+	-- cabe, sin los pasos, sin el tiempo y luego sin el %.
 	local tope = c.alfaAnchoTitulo or (ANCHO - 120)
 	for _, otra in ipairs(cortas or { corta }) do
 		if K.AnchoTexto(c.Sub) <= tope then break end
@@ -2528,7 +3210,13 @@ local function cabecera(g, v, hecha)
 	-- El nombre en hasta dos renglones; la cabecera crece con él.
 	local ht = K.Parrafo(c.Titulo, c.alfaAnchoTitulo or (ANCHO - 120), 2)
 	local hs = linea ~= "" and K.AltoTexto(c.Sub) or 0
-	ui.altoCab = max(CAB, 7 + ht + (hs > 0 and (2 + hs) or 0) + 7)
+	local function alto() return max(CAB, 7 + ht + (hs > 0 and (2 + hs) or 0) + 7) end
+	ui.altoCab = alto()
+	-- (1.7.0: en la pelea y con botones, no empuja su fila: el nombre en un renglón)
+	if filaFija() and ui.altoCab + K.ESP.s > ui.yAhora then
+		ht = K.Parrafo(c.Titulo, c.alfaAnchoTitulo or (ANCHO - 120), 1)
+		ui.altoCab = min(alto(), max(CAB, ui.yAhora - K.ESP.s))
+	end
 	c:SetHeight(ui.altoCab)
 	if c.Banda then c.Banda:Acomodar(ui.altoCab) end
 	if c.Tira then c.Tira:Pintar() end
@@ -2994,6 +3682,53 @@ function Rs.Encima(si)
 	end)
 end
 
+-- 1.7.0: el pie. En una guía: Ver detalle, Leer mi avance, Omitir y ‹ ›; en «Tu ruta»: Saltar, Leer mi avance y
+-- Terminar. De izquierda a derecha; el que no cabe baja.
+local function botonesPie() return { ui.detalle, ui.leer, ui.omitir, ui.saltar, ui.terminar, ui.anterior, ui.siguiente, ui.pieLinea } end
+local function ocultarPie() for _, b in ipairs(botonesPie()) do b:Hide() end end
+
+-- lista: los de la izquierda; fin: los que van pegados a la derecha de la primera fila. -> la y de abajo
+local function pintarPie(lista, fin, x, y, ancho)
+	ocultarPie()
+	ui.pieLinea:ClearAllPoints()
+	ui.pieLinea:SetPoint("TOPLEFT", F, "TOPLEFT", x, -y)
+	ui.pieLinea:SetPoint("TOPRIGHT", F, "TOPLEFT", x + ancho, -y)
+	ui.pieLinea:Show()
+	local margen = floor((PIE - K.ALTO.botonChico) / 2)
+	y = y + margen
+	local derecha = x + ancho + 4
+	for k = #fin, 1, -1 do
+		local b = fin[k]
+		b:ClearAllPoints()
+		b:SetPoint("TOPRIGHT", F, "TOPLEFT", derecha, -y)
+		b:Show()
+		derecha = derecha - K.num(b:GetWidth(), K.ALTO.botonChico) - K.ESP.xs
+	end
+	local bx, tope = x - 4, derecha
+	for _, b in ipairs(lista) do
+		local w = K.num(b:GetWidth(), 0)
+		if bx > x - 4 and bx + w > tope then
+			y = y + K.ALTO.botonChico + K.ESP.xs
+			bx, tope = x - 4, x + ancho + 4
+		end
+		b:ClearAllPoints()
+		b:SetPoint("TOPLEFT", F, "TOPLEFT", bx, -y)
+		b:Show()
+		bx = bx + w + K.ESP.xs
+	end
+	return y + K.ALTO.botonChico + margen
+end
+
+-- Lo que dice la fila de ahora: «PASO 4 · AHORA» (o «solo mirando») sobre el paso, que va grande (1.4.0, 80).
+-- 1.5.9b: una guía que te sigue no va en orden: en vez del número del paso, dónde es.
+local function sobreElPaso(g, v, previa)
+	local num = numeroPaso(v.index)
+	return (previa and format(L["Paso %d · solo mirando"], num)) or (sinNumero(g) and zonaPaso(v)) or format(L["Paso %d · ahora"], num)
+end
+
+-- De arriba abajo: la cabecera; la fila «Ahora» con sus botones; el paso, sus metas y la flecha; la pregunta sobre
+-- lo de ahora, si hay una; «Luego»; tu plan; una sugerencia. Con el ratón encima se suma lo demás, siempre abajo de
+-- todo: lo que ibas a tocar no se mueve al acercarte (1.7.0).
 local function pintarTodo()
 	if not (F and F:IsShown()) then return end
 	local comp = compacto()
@@ -3008,11 +3743,11 @@ local function pintarTodo()
 	cxR.vista = v
 	cxR.flechaMeta = metaDeLaFlecha(v) -- 1.5.5: la meta a la que va la flecha (va primero, con su raya)
 	-- 1.3.9 (71): en la vista compacta, solo lo esencial (el paso, sus metas y
-	-- la flecha); el pie, «y N más», «Antes» y «Mientras estás aquí», al
-	-- pasar el ratón (rutas.rastreadorEsencial).
+	-- la flecha); el pie, «Antes» y «Mientras estás aquí», al pasar el ratón
+	-- (rutas.rastreadorEsencial).
 	local esencial = comp and N.Ajuste(M.ID .. ".rastreadorEsencial") ~= false and not Rs.EstaEncima()
 	if ui.pasoClic then
-		ui.pasoClic:EnableMouse(not (InCombatLockdown and InCombatLockdown()))
+		ui.pasoClic:EnableMouse(not enPelea())
 		ui.pasoClic:SetShown(v ~= nil)
 	end
 	-- 1.3.8: otra guía: la tarjeta del cierre que cerraste vuelve a valer.
@@ -3020,32 +3755,37 @@ local function pintarTodo()
 	if est.finCerrada and est.finCerrada ~= gid then est.finCerrada = nil end
 	if est.finPedida and est.finPedida ~= gid then est.finPedida = nil end
 	local hecha = g ~= nil and v == nil and terminada()
-	local conAvance = cabecera(g, v, hecha)
+	-- 1.7.0: tu plan. Sin otra cosa que seguir, el recuadro entero es él.
+	cxR.plan = Rs.PlanDeAhora()
+	cxR.solo = cxR.plan ~= nil and not (g and v) and not est.fin
+	local conAvance = cabecera(g, v, hecha and not cxR.solo)
 	local y = (ui.altoCab or CAB) + K.ESP.s
-	-- 1.3.7c: plegada, solo el paso de ahora y la flecha.
+	-- 1.3.7c: plegada, solo el paso de ahora y la flecha (1.7.0: y sus botones).
 	if Rs.Plegada() and g and v then
-		for _, f in ipairs({ ui.huellas, ui.plan, ui.aviso, ui.vacio, ui.nota, ui.mas, ui.antes, ui.flecha,
-			ui.detalle, ui.omitir, ui.siguiente, ui.anterior, ui.pieLinea, ui.sobrePaso, ui.pasoMenu }) do f:Hide() end
+		for _, f in ipairs({ ui.huellas, ui.plan, ui.planLuego, ui.aviso, ui.vacio, ui.fin, ui.nota, ui.mas, ui.antes, ui.flecha }) do f:Hide() end
+		ocultarPie()
 		ocultarPaso(cxR)
 		pintarSiguientes(nil)
+		y = pintarAhora(sobreElPaso(g, v, previa), x, y, ancho, false, true)
 		-- La meta de ahora, como en la compacta (con su clic); sin metas, el título.
 		local abiertas = metasAbiertas(v, cxR.flechaMeta)
 		if abiertas[1] then
 			ui.paso:Hide()
-			y = pintarFila(cxR, 1, v, abiertas[1], x, y + 2, ancho, nil, 2, false, true)
+			y = pintarFila(cxR, 1, v, abiertas[1], x, y + 2, ancho, nil, 3, false, true)
 		else
 			K.Escribir(ui.paso, tituloPaso(v))
 			ui.paso:ClearAllPoints()
 			ui.paso:SetPoint("TOPLEFT", F, "TOPLEFT", x, -y)
 			ui.paso:Show()
-			y = y + K.Parrafo(ui.paso, ancho, 2) + 4
+			y = y + K.Parrafo(ui.paso, ancho, 3) + 4
 		end
 		ui.conFlecha = live ~= nil
 		y = ponerFlecha(v, x, y, ancho)
 		F:SetHeight(y + K.ESP.s)
+		acoplar()
 		return
 	end
-	if conAvance and not comp then
+	if conAvance and not comp and not (filaFija() and y + 20 > ui.yAhora) then
 		ui.huellas:ClearAllPoints()
 		ui.huellas:SetPoint("TOPLEFT", F, "TOPLEFT", x, -y)
 		ui.huellas:Show()
@@ -3054,50 +3794,18 @@ local function pintarTodo()
 		ui.huellas:Hide()
 	end
 	local vacio = not (g and v)
-	-- Mi plan
-	local hp = pintarPlan(ancho, comp)
-	if hp > 0 then
-		ui.plan:ClearAllPoints()
-		ui.plan:SetPoint("TOPLEFT", F, "TOPLEFT", x, -y)
-		y = y + hp + K.ESP.m
-	end
-	-- 1.3.8: terminada, la tarjeta propia (o nada, si la cerraste) en vez del cuadro vacío.
-	local fin = vacio and not est.fin and hp == 0 and hecha
-	local dFin = fin and finPermitida(g) and datosFin(g) or nil
-	local conVacio = vacio and not est.fin and hp == 0 and not fin
-	if conVacio then ponerVacio(ui.vacio, g) end
-	ui.vacio:SetShown(conVacio)
-	if not dFin then ui.fin:Hide() end
-	-- El aviso
-	local h = pintarAviso(aviso(v, live), ancho)
-	if h > 0 then
-		ui.aviso:ClearAllPoints()
-		ui.aviso:SetPoint("TOPLEFT", F, "TOPLEFT", x, -y)
-		y = y + h + K.ESP.m
-	end
+	local d = aviso(v, live)
+	cxR.soloAbiertas, cxR.pregunta = not previa, d and d.ahora and d.mision or nil
 	ui.paso:SetShown(not vacio)
-	ui.sobrePaso:SetShown(not vacio)
-	ui.pasoMenu:Hide()
 	ui.nota:Hide()
 	ui.mas:Hide()
 	ui.flecha:Hide()
 	ui.conFlecha = false
 	ui.antes:Hide()
+	-- 1.7.0: los botones del paso, a la derecha de «Ahora» (también sin paso: «A la mano»).
+	y = pintarAhora(not vacio and sobreElPaso(g, v, previa) or cxR.solo and Rs.SobrePlan() or nil, x, y, ancho, not vacio and not esencial)
+	local antes -- lo que la ruta agregó antes de la meta de ahora
 	if not vacio then
-		-- 1.4.0 (80): «PASO 4 · AHORA» (o «solo mirando») sobre el paso, que va grande.
-		-- 1.5.9b: una guía que te sigue no va en orden: en vez del número del paso, dónde es
-		local num = numeroPaso(v.index)
-		local sobre = (previa and format(L["Paso %d · solo mirando"], num)) or (sinNumero(g) and zonaPaso(v)) or format(L["Paso %d · ahora"], num)
-		K.Escribir(ui.sobrePaso, K.Mayus(sobre))
-		ui.sobrePaso:ClearAllPoints()
-		ui.sobrePaso:SetPoint("TOPLEFT", F, "TOPLEFT", x, -(y + 2))
-		-- 1.4.8 (U49): «⋯» en la misma línea, a la derecha (sin encimarse al texto).
-		local conMenu = not esencial
-		ui.sobrePaso:SetWidth(conMenu and (ancho - 22) or ancho)
-		ui.pasoMenu:ClearAllPoints()
-		ui.pasoMenu:SetPoint("TOPRIGHT", F, "TOPLEFT", x + ancho, -y)
-		ui.pasoMenu:SetShown(conMenu)
-		y = y + 16
 		local titulo = tituloPaso(v)
 		if tituloRepetido(v, titulo) then
 			ui.paso:Hide()
@@ -3105,13 +3813,14 @@ local function pintarTodo()
 			K.Escribir(ui.paso, titulo)
 			ui.paso:ClearAllPoints()
 			ui.paso:SetPoint("TOPLEFT", F, "TOPLEFT", x, -y)
-			y = y + K.Parrafo(ui.paso, ancho, 2) + 4
+			y = y + K.Parrafo(ui.paso, ancho, 3) + 4
 		end
 		if comp then
 			y = y + 2
-			local resto, antes
+			local resto
 			y, resto, antes = pintarMetasCompacto(cxR, v, x, y, ancho)
-			if resto > 0 and not esencial then
+			-- (1.7.0: «y N más» siempre: salía solo con el ratón encima y empujaba la flecha)
+			if resto > 0 then
 				K.Escribir(ui.mas.Texto, format(L["y %d más"], resto))
 				ui.mas:ClearAllPoints()
 				ui.mas:SetPoint("TOPLEFT", F, "TOPLEFT", x, -y)
@@ -3123,43 +3832,53 @@ local function pintarTodo()
 			-- flecha va al paso que se ve (el motor), sea el de ahora u otro.
 			ui.conFlecha = live ~= nil
 			y = ponerFlecha(v, x, y, ancho)
-			-- 1.3.9 (30): el objeto de misión, cuando estás cerca de su objetivo.
-			local yo = pintarObjeto(cxR, x, y + 2, ancho, true)
-			if yo ~= y + 2 then y = yo end
-			-- Una sola línea de contexto: lo que la ruta agregó antes, o
-			-- lo que hay cerca.
-			if esencial then
-				pintarCerca(cxR, x, y, ancho, 0, false)
-			elseif antes then
-				K.Escribir(ui.antes.Texto, format(L["Antes: %s"], antes))
-				ui.antes:ClearAllPoints()
-				ui.antes:SetPoint("TOPLEFT", F, "TOPLEFT", x, -(y + 2))
-				ui.antes:SetWidth(ancho)
-				ui.antes:Show()
-				y = y + 20
-				pintarCerca(cxR, x, y, ancho, 0, false)
-			else
-				y = pintarCerca(cxR, x, y + 2, ancho, 1, false)
-			end
 		else
 			local nota = N.Ajuste("ui.showNotes") ~= false and notaPaso(v) or nil
 			if nota then
-				K.Escribir(ui.nota, nota)
+				-- (1.7.0: «Lo que lleva X, con lo que ya tienes descontado:» y su lista; aquí la lista son las filas)
+				nota = nota:match("^([^\n]-:)%s*\n\226\128\162") or nota:match("^([^\n]-\239\188\154)%s*\n\226\128\162") or nota
 				ui.nota:ClearAllPoints()
 				ui.nota:SetPoint("TOPLEFT", F, "TOPLEFT", x, -y)
-				y = y + K.Parrafo(ui.nota, ancho, 4) + K.ESP.s
+				y = y + Rs.Frases(ui.nota, nota, ancho, 4) + K.ESP.s
 				ui.nota:Show()
 			end
 			y = y + 2
 			local here = M.Aqui()
 			y = pintarMetas(cxR, v, x, y, ancho, here and here.map)
 			y = y + K.ESP.xs
-			y = pintarObjeto(cxR, x, y, ancho)
-			y = pintarCerca(cxR, x, y, ancho, MAX_CERCA, true)
 		end
+		-- El objeto de misión (1.3.9: en la compacta, cuando estás cerca de su objetivo). 1.7.0: solo si su
+		-- botón anda suelto en la pantalla; dentro del recuadro, la fila «Ahora» ya lo tiene y dice qué hace.
+		if ui.acciones then
+			if cxR.objeto then cxR.objeto:Hide() end
+		elseif comp then
+			local yo = pintarObjeto(cxR, x, y + 2, ancho, true)
+			if yo ~= y + 2 then y = yo end
+		else
+			y = pintarObjeto(cxR, x, y, ancho)
+		end
+		if not comp then y = pintarCerca(cxR, x, y, ancho, MAX_CERCA, true) end
 	else
 		ocultarPaso(cxR)
 	end
+	-- La pregunta sobre lo que haces ahora (el fin de la guía, una misión perdida, una que aún no puedes tomar).
+	if d and d.ahora then y = pintarAviso(d, x, y + K.ESP.xs, ancho) end
+	-- «Luego»: en «Tu ruta», las dos paradas que siguen.
+	if not vacio then
+		y = pintarSiguientes(not previa and v or nil, x, y + K.ESP.xs, ancho, (not comp or enRuta()) and 2 or 1)
+	else
+		pintarSiguientes(nil)
+	end
+	-- Mi plan
+	local hp
+	y, hp = pintarPlan(x, y, ancho, comp)
+	-- 1.3.8: terminada, la tarjeta propia (o nada, si la cerraste) en vez del cuadro vacío.
+	local fin = vacio and not est.fin and hp == 0 and hecha
+	local dFin = fin and finPermitida(g) and datosFin(g) or nil
+	local conVacio = vacio and not est.fin and hp == 0 and not fin
+	if conVacio then ponerVacio(ui.vacio, g) end
+	ui.vacio:SetShown(conVacio)
+	if not dFin then ui.fin:Hide() end
 	if conVacio then
 		local vh = ui.vacio:Acomodar(ancho)
 		ui.vacio:ClearAllPoints()
@@ -3173,46 +3892,49 @@ local function pintarTodo()
 		ui.fin:SetPoint("TOPLEFT", F, "TOPLEFT", x, -y)
 		y = y + fh + K.ESP.s
 	end
+	-- Una sugerencia, en una línea y abajo de todo: si la aceptas, es el recuadro entero el que cambia.
+	if not (d and d.ahora) then y = pintarAviso(d, x, y + (d and K.ESP.xs or 0), ancho) end
 	-- Cerrada la tarjeta y sin nada más: solo la cabecera.
-	if fin and not dFin and h == 0 then
-		for _, b in ipairs({ ui.detalle, ui.omitir, ui.siguiente, ui.anterior, ui.pieLinea }) do b:Hide() end
-		pintarSiguientes(nil)
+	if fin and not dFin and not d and not ui.acciones then
+		ocultarPie()
 		F:SetHeight(ui.altoCab or CAB)
 		return
 	end
-	-- El pie: Ver detalle · Omitir · Siguiente
-	local conPie = not vacio and not esencial
-	for _, b in ipairs({ ui.detalle, ui.omitir, ui.siguiente, ui.anterior, ui.pieLinea }) do b:SetShown(conPie) end
-	-- Omitir salta el paso que se ve (Engine.Skip): en la vista previa no se
-	-- ofrece aquí (el detalle dice cuál omite).
-	if previa then ui.omitir:Hide() end
-	-- 1.5.7 (integración): «Ver el siguiente» y «‹» apagados, con su porqué, si no hay otro paso a
-	-- donde mirar (antes clicables y mudos en el último paso de la guía: lo vio prueba_botones).
-	if conPie then
-		activoConPorque(ui.siguiente, hayOtroPaso(1), L["Es el último paso de esta guía."])
-		activoConPorque(ui.anterior, hayOtroPaso(-1), L["Es el primer paso de esta guía."])
+	-- Lo demás, al pasar el ratón: lo que hay cerca (o lo que la ruta agregó antes) y el pie.
+	if not vacio and comp then
+		if esencial then
+			pintarCerca(cxR, x, y, ancho, 0, false)
+		elseif antes then
+			K.Escribir(ui.antes.Texto, format(L["Antes: %s"], antes))
+			ui.antes:ClearAllPoints()
+			ui.antes:SetPoint("TOPLEFT", F, "TOPLEFT", x, -(y + 2))
+			ui.antes:SetWidth(ancho)
+			ui.antes:Show()
+			y = y + 20
+			pintarCerca(cxR, x, y, ancho, 0, false)
+		else
+			y = pintarCerca(cxR, x, y + 2, ancho, 1, false)
+		end
 	end
-	if conPie then
-		y = y + K.ESP.xs
-		ui.pieLinea:ClearAllPoints()
-		ui.pieLinea:SetPoint("TOPLEFT", F, "TOPLEFT", x, -y)
-		ui.pieLinea:SetPoint("TOPRIGHT", F, "TOPLEFT", x + ancho, -y)
-		local by = y + floor((PIE - K.ALTO.botonChico) / 2)
-		ui.detalle:ClearAllPoints()
-		ui.detalle:SetPoint("TOPLEFT", F, "TOPLEFT", x - 4, -by)
-		ui.siguiente:ClearAllPoints()
-		ui.siguiente:SetPoint("TOPRIGHT", F, "TOPLEFT", x + ancho + 4, -by)
-		ui.omitir:ClearAllPoints()
-		ui.omitir:SetPoint("TOPRIGHT", ui.siguiente, "TOPLEFT", -K.ESP.xs, 0)
-		ui.anterior:ClearAllPoints()
-		ui.anterior:SetPoint("TOPRIGHT", previa and ui.siguiente or ui.omitir, "TOPLEFT", -K.ESP.xs, 0)
-		y = y + PIE
-		y = pintarSiguientes(v, x, y, ancho)
+	if not vacio and not esencial then
+		if enRuta() and not previa then
+			y = pintarPie({ ui.saltar, ui.leer }, { ui.terminar }, x, y, ancho)
+		else
+			-- Omitir salta el paso que se ve (Engine.Skip): en la vista previa no se
+			-- ofrece aquí (el detalle dice cuál omite).
+			local lista = { ui.detalle, ui.leer }
+			if not previa then lista[#lista + 1] = ui.omitir end
+			y = pintarPie(lista, { ui.anterior, ui.siguiente }, x, y, ancho)
+			-- 1.5.7 (integración): «Ver el siguiente» y «‹» apagados, con su porqué, si no hay otro paso a
+			-- donde mirar (antes clicables y mudos en el último paso de la guía: lo vio prueba_botones).
+			activoConPorque(ui.siguiente, hayOtroPaso(1), L["Es el último paso de esta guía."])
+			activoConPorque(ui.anterior, hayOtroPaso(-1), L["Es el primer paso de esta guía."])
+		end
 	else
-		y = y + K.ESP.xs
-		y = pintarSiguientes(not vacio and not previa and v or nil, x, y, ancho, 1)
+		ocultarPie()
 	end
 	F:SetHeight(y)
+	acoplar() -- (al crecer, el juego pudo subirlo para que quepa en la pantalla)
 end
 
 function Rs.Pintar()
@@ -3439,7 +4161,9 @@ end
 function Rs.DetalleVisible() return D ~= nil and D:IsShown() end
 -- 1.3.8 (para el banco): la tarjeta del cierre, el aviso y los cuadros vacíos.
 function Rs.Piezas() return { fin = ui.fin, aviso = ui.aviso, vacio = ui.vacio, vacioDetalle = dui.vacio, cab = ui.cab, pasoMenu = ui.pasoMenu,
-	siguientes = ui.siguientes, flecha = ui.flecha } end
+	siguientes = ui.siguientes, flecha = ui.flecha, ahora = ui.sobrePaso, accion = ui.accion, paso = ui.paso, plan = ui.plan, planLuego = ui.planLuego, mas = ui.mas,
+	antes = ui.antes, detalle = ui.detalle, leer = ui.leer, omitir = ui.omitir, saltar = ui.saltar, terminar = ui.terminar,
+	anterior = ui.anterior, siguiente = ui.siguiente, pieLinea = ui.pieLinea, huellas = ui.huellas } end
 function Rs.FilasMeta() return cxR and cxR.metas or {} end -- 1.5.1 (para el banco)
 
 -- Muchas cosas cambian seguido (cada bicho muerto, cada paso): se pinta una
@@ -3479,8 +4203,7 @@ end
 local adentroAbierto = false
 function Rs.DebeVerse()
 	if N.Ajuste("ui.shown") == false then return false end
-	local pelea = InCombatLockdown and InCombatLockdown()
-	if pelea and N.Ajuste("ui.combat") == "hide" then return false end
+	if enPelea() and N.Ajuste("ui.combat") == "hide" then return false end
 	local Cp = N.Cliente
 	local dentro = Cp and Cp.EnInstancia and Cp.EnInstancia()
 	if dentro and not adentroAbierto and (N.Ajuste("ui.instance") or "hide") == "hide" then return false end
@@ -3656,8 +4379,8 @@ N.Evento("BAG_UPDATE_DELAYED", luego)
 -- Al salir de combate: lo que se dejó para después (agregar lo que falta).
 N.Evento("PLAYER_REGEN_ENABLED", luego)
 -- 1.5.1: «Atenuar» en combate (Rs.Atenuar).
-N.Evento("PLAYER_REGEN_DISABLED", function() pelea = true Rs.Atenuar() end)
-N.Evento("PLAYER_REGEN_ENABLED", function() pelea = false Rs.Atenuar() end)
+N.Evento("PLAYER_REGEN_DISABLED", function() Rs.Atenuar() end)
+N.Evento("PLAYER_REGEN_ENABLED", function() Rs.Atenuar() end)
 N.Escuchar("SETTING_CHANGED", function(ruta)
 	if ruta == "ui.combat" or ruta == "" then Rs.Atenuar() end
 	if ruta == M.ID .. ".rastreadorAncho" or ruta == M.ID .. ".rastreadorEscala" or ruta == M.ID .. ".rastreadorOpacidad"
@@ -3712,7 +4435,7 @@ do
 				help = L["Qué tan oscuro es el fondo del rastreador. Más bajo, se ve más el juego detrás."],
 				search = "tracker opacity, background, transparent, alpha, opacidad, fondo" },
 			{ kind = "toggle", key = "ui.upcomingOpen", label = L["«Lo que sigue» bajo el rastreador"],
-				help = L["Al pasar el ratón por el rastreador, los dos pasos que vienen, con un clic para mirarlos."],
+				help = L["Una o dos líneas con lo que sigue después de lo de ahora. Clic: mira ese paso."],
 				search = "upcoming steps, next steps, preview, lo que sigue" },
 		} })
 	if not ok and geterrorhandler then geterrorhandler()(err) end

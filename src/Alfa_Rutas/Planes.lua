@@ -49,6 +49,17 @@ N.Fabrica(M.ID, { planFlecha = true })
 local LLEGAR = 25 -- yardas: "llegaste"
 local RIDING = 762
 
+-- 1.7.0: la flecha que puso una meta se va con ella: al marcarla, dejar el plan o seguir otro, seguía llevándote a lo que
+-- ya no ibas a hacer. (Al llegar a un lugar no se toca: la flecha se va sola, con su aviso de llegada.)
+local flechaMeta -- { uid, tipo, t = el destino que puso } (lo anota Pl.Ir)
+local function soltarFlecha(uid)
+	local f = flechaMeta
+	if not f or (uid and f.uid ~= uid) then return end
+	flechaMeta = nil
+	local V = N.Viaje
+	if type(V) == "table" and V.SoltarEste then V.SoltarEste(f.t) end
+end
+
 local ticker  -- revisa la meta de lugar mientras le toca
 local ultima  -- uid de la meta de ahora en la última revisión (false: plan terminado)
 local olvidarLugar -- adelante: el lugar ya buscado de una meta de servicio
@@ -314,7 +325,7 @@ function Pl.Borrar(id)
 	for i = #p.orden, 1, -1 do if p.orden[i] == id then table.remove(p.orden, i) end end
 	local c = personaje()
 	c.planHechas[id] = nil
-	if c.planActivo == id then c.planActivo = nil end
+	if c.planActivo == id then c.planActivo = nil soltarFlecha() end
 	cambio(nil)
 end
 
@@ -356,6 +367,7 @@ function Pl.CambiarMeta(id, uid, meta)
 	if hechas then hechas[uid] = nil end
 	-- El lugar que se buscó era del servicio de antes (otro tipo, otra profesión).
 	if olvidarLugar then olvidarLugar(uid) end
+	soltarFlecha(uid)
 	cambio(pl)
 	revisarCallado()
 	return t
@@ -372,6 +384,7 @@ function Pl.QuitarMeta(id, uid, avisar)
 	local hechas = personaje().planHechas[id]
 	quitada = { id = id, meta = m, pos = i, hecha = hechas and hechas[uid] or nil }
 	table.remove(pl.metas, i)
+	soltarFlecha(uid)
 	cambio(pl)
 	revisarCallado()
 	if avisar then
@@ -487,7 +500,10 @@ function Pl.Titulo(m)
 	elseif t == "lugar" then
 		if m.modo == "servicio" then
 			local Ce = M.Cerca
-			return format(L["Ir a: %s"], m.nombre or (Ce and Ce.Nombre(m.servicio, m.linea)) or m.servicio)
+			local n = m.nombre or (Ce and Ce.Nombre(m.servicio, m.linea)) or m.servicio
+			-- (1.7.0: estos ya dicen qué hacer; «Ir a: Reparar tu equipo» no se entendía)
+			if n == L["Reparar tu equipo"] or n == L["Comprar comida y bebida"] or n == L["Reparar"] then return n end
+			return format(L["Ir a: %s"], n)
 		end
 		return format(L["Ir a: %s"], m.nombre or M.Zona(m.mapa) or L["un lugar"])
 	elseif t == "mision" then
@@ -587,7 +603,8 @@ function Pl.TiempoNivel()
 	return (tope - xp) / r * 3600
 end
 
--- -> hecha, actual, total, texto del avance
+-- -> hecha, actual, total, texto del avance, lo que el conteo no dice (dónde, cuánto falta: el recuadro lo pone
+--    junto a «18/100») | nil
 function Pl.Estado(m)
 	local t = m.tipo
 	if t == "objeto" then
@@ -596,17 +613,19 @@ function Pl.Estado(m)
 		if hecho > 0 then txt = format(L["%d de %d, contando lo que ya hiciste con ellos"], min(n, m.cantidad), m.cantidad)
 		elseif banco > 0 then txt = format(L["%d de %d, contando los %d de tu banco"], min(n, m.cantidad), m.cantidad, min(banco, m.cantidad)) end
 		-- 1.4.3: dice dónde, desde la zona en que estás. 1.5.9: todas las metas de objeto, con lo que tardas en llegar.
+		local d
 		if n < m.cantidad and M.Conseguir then
-			local d = M.Conseguir.DondeMeta(m)
+			d = M.Conseguir.DondeMeta(m)
 			if d then txt = txt .. " · " .. d end
 		end
-		return n >= m.cantidad, min(n, m.cantidad), m.cantidad, txt
+		return n >= m.cantidad, min(n, m.cantidad), m.cantidad, txt, d or nil
 	elseif t == "oro" then
 		local d = dinero()
 		local txt = format(L["Tienes %s de %s"], N.Dinero(min(d, m.cobre), true), N.Dinero(m.cobre, true))
 		local seg = d < m.cobre and Pl.TiempoOro(m.cobre - d)
-		if seg then txt = txt .. " · " .. format(L["≈ %s a tu ritmo"], N.Duracion(seg, true)) end
-		return d >= m.cobre, min(d, m.cobre), m.cobre, txt
+		local falta = seg and format(L["≈ %s a tu ritmo"], N.Duracion(seg, true)) or nil
+		if falta then txt = txt .. " · " .. falta end
+		return d >= m.cobre, min(d, m.cobre), m.cobre, txt, falta
 	elseif t == "prof" then
 		local r = rango(m.linea)
 		if m.nivel <= 1 then return r > 0, r > 0 and 1 or 0, 1, r > 0 and L["Ya la sabes"] or L["Aún no la aprendes"] end
@@ -615,14 +634,19 @@ function Pl.Estado(m)
 		local Of = M.OficiosGuia
 		local _, tope
 		if Of then _, tope = Of.Habilidad(m.linea) end
-		if r > 0 and r < m.nivel and tope and r >= tope then txt = txt .. " · " .. L["primero aprende el siguiente rango"] end
-		return r >= m.nivel, min(r, m.nivel), m.nivel, txt
+		local falta = r <= 0 and txt or nil
+		if r > 0 and r < m.nivel and tope and r >= tope then
+			falta = L["primero aprende el siguiente rango"]
+			txt = txt .. " · " .. falta
+		end
+		return r >= m.nivel, min(r, m.nivel), m.nivel, txt, falta
 	elseif t == "nivel" then
 		local n = nivel()
 		local txt = format(L["Eres nivel %d"], n)
 		local seg = n < m.nivel and Pl.TiempoNivel()
-		if seg then txt = txt .. " · " .. format(L["≈ %s para el %d"], N.Duracion(seg, true), n + 1) end
-		return n >= m.nivel, min(n, m.nivel), m.nivel, txt
+		local falta = seg and format(L["≈ %s para el %d"], N.Duracion(seg, true), n + 1) or nil
+		if falta then txt = txt .. " · " .. falta end
+		return n >= m.nivel, min(n, m.nivel), m.nivel, txt, falta
 	elseif t == "rep" then
 		return Pl.EstadoRep(m)
 	elseif t == "mision" then
@@ -705,6 +729,7 @@ end
 
 function Pl.MarcarHecha(pl, m, si)
 	hechas(pl)[m.uid] = si and true or nil
+	if si then soltarFlecha(m.uid) end
 	cambio(pl)
 	if si then Pl.Revisar() else revisarCallado() end
 end
@@ -765,7 +790,7 @@ end
 
 -- Llévame: lo que acerca a la meta. -> true si hizo algo. auto: la flecha
 -- que va sola al llegarle el turno (no cierra ventanas ni muestra nada).
-function Pl.Ir(m, auto, boton)
+local function irA(m, auto, boton)
 	local t = m.tipo
 	if t == "lugar" then
 		if m.modo == "servicio" then
@@ -828,6 +853,15 @@ function Pl.Ir(m, auto, boton)
 	return false
 end
 
+function Pl.Ir(m, auto, boton)
+	local V = N.Viaje
+	local antes = type(V) == "table" and V.DestinoActual and V.DestinoActual()
+	local ok = irA(m, auto, boton)
+	local t = type(V) == "table" and V.DestinoPropio and V.DestinoPropio() and V.DestinoActual()
+	if m.uid and t and t ~= antes then flechaMeta = { uid = m.uid, tipo = m.tipo, t = t } end
+	return ok
+end
+
 -- El texto del botón de Llévame (o nil si la meta no tiene).
 function Pl.TextoIr(m)
 	local t = m.tipo
@@ -883,6 +917,7 @@ function Pl.Revisar(desdeReloj)
 	relojLugar(m)
 	if antes ~= nil and antes ~= ultima then
 		-- Cambió la meta de ahora.
+		if flechaMeta and flechaMeta.uid == antes and flechaMeta.tipo ~= "lugar" then soltarFlecha(antes) end
 		if not m then
 			M.Aviso(format(L["¡Terminaste %s!"], pl.nombre), L["Cumpliste todas sus metas. Elige otro plan o arma uno nuevo."],
 				{ lobo = "aullando", accion = { texto = L["Mis planes"], alClic = function() N.Abrir("planes") end } })
@@ -919,6 +954,7 @@ N.AlConectar(function() N.Despues(2, function() if Pl.Activo() then ultima = nil
 function Pl.Seguir(id)
 	local pl = Pl.De(id)
 	if not pl then return false end
+	soltarFlecha()
 	personaje().planActivo = pl.id
 	ultima = nil
 	cambio(pl)
@@ -933,6 +969,7 @@ function Pl.Seguir(id)
 end
 
 function Pl.Dejar()
+	soltarFlecha()
 	personaje().planActivo = nil
 	ultima = nil
 	relojLugar(nil)
@@ -944,7 +981,7 @@ end
 -- Lo que muestran el rastreador y Hoy: la meta de ahora
 ---------------------------------------------------------------------------
 
--- -> { plan, meta, indice, hechas, total, titulo, texto, frac, icono, ir = { texto, fn }, hecha = fn, fin } | nil
+-- -> { plan, meta, indice, hechas, total, titulo, texto, extra, actual, tope, frac, icono, ir = { texto, fn }, hecha = fn, fin } | nil
 function Pl.Tarjeta()
 	local pl = Pl.Activo()
 	if not pl then return nil end
@@ -959,8 +996,8 @@ function Pl.Tarjeta()
 		return d
 	end
 	if M.Conseguir then M.Conseguir.PensarMeta(m) end -- (1.5.9: dónde toca, en un momento libre)
-	local _, actual, tope, txt = Pl.Estado(m)
-	d.meta, d.indice = m, i
+	local _, actual, tope, txt, extra = Pl.Estado(m)
+	d.meta, d.indice, d.actual, d.tope, d.extra = m, i, actual, tope, extra
 	d.titulo, d.texto, d.icono = Pl.Titulo(m), txt, Pl.ICONO[m.tipo] or "ic-huella"
 	if (m.tipo == "objeto" or m.tipo == "oro" or m.tipo == "prof" or m.tipo == "nivel" or m.tipo == "rep") and tope and tope > 1 then d.frac = actual / tope end
 	-- Una misión: lo que Llévame agrega antes, o por qué no se puede (Disp.Resumen).

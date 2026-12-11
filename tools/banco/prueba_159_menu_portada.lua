@@ -78,6 +78,11 @@ PASO("marcas casillas y sale tu ruta con Empezar", function()
   local por = {}
   for _, c in ipairs(Po.ui.casillas.pool) do if c:IsShown() then por[c.alfaClave] = c end end
   REVISA(por.entregar and por.cerca and por.oro and por.mandados, "faltan casillas")
+  -- (1.7.0: de entrada vienen marcadas Entregar lo listo y Misiones cerca; sin ninguna, no hay ruta)
+  REVISA(H.Elegida("entregar") and H.Elegida("cerca") and Po.ui.ruta:IsShown(), "de entrada no sale tu ruta")
+  FIRE(por.cerca, "OnClick", "LeftButton")
+  FIRE(por.entregar, "OnClick", "LeftButton")
+  pensar()
   REVISA(not Po.ui.ruta:IsShown(), "sin nada marcado ya hay ruta")
   FIRE(por.entregar, "OnClick", "LeftButton")
   pensar()

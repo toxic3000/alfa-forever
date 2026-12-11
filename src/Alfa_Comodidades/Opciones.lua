@@ -60,6 +60,8 @@ function Op.Secciones()
 	local Bt = M.Botones
 	return {
 		{ "questing", L["Botones"], L["Botones de acción"], {
+			{ kind = "toggle", key = "qol.buttonDock", label = L["Dentro del recuadro de tu guía"],
+				help = L["Apuntar, usar el objeto y lo que empieza una misión van en el recuadro, en la línea «Ahora». Apagado (o con el recuadro cerrado), sueltos en la pantalla."] },
 			{ kind = "toggle", key = "qol.itemButton", label = L["Botón del objeto de misión"],
 				help = L["Un botón con el objeto que pide el paso, con su cuenta, su recarga y si estás a su alcance. Puedes ponerle tecla."] },
 			{ kind = "toggle", key = "qol.targetButton", label = L["Botón para apuntar"],
@@ -85,7 +87,7 @@ function Op.Secciones()
 			{ kind = "dropdown", key = "qol.markMob", label = L["Ícono en los bichos"], choices = iconos, disabled = apagado("markTarget") },
 			{ kind = "dropdown", key = "qol.markNpc", label = L["Ícono en los PNJ"], choices = iconos, disabled = apagado("markTarget") },
 			{ kind = "slider", key = "qol.buttonScale", label = L["Tamaño de los botones"], min = 0.6, max = 1.6, step = 0.05,
-				format = function(v) return math.floor(v * 100 + 0.5) .. " %" end, help = L["Arrastra uno para moverlos todos."] },
+				format = function(v) return math.floor(v * 100 + 0.5) .. " %" end, help = L["Cuando van sueltos. Arrastra uno para moverlos todos."] },
 			{ kind = "dropdown", key = "qol.buttonTextSide", label = L["Dónde va el nombre"],
 				choices = { { value = "right", label = L["Derecha"] }, { value = "left", label = L["Izquierda"] }, { value = "above", label = L["Arriba"] }, { value = "below", label = L["Abajo"] } } },
 			{ kind = "button", icon = "reset", button = L["Restablecer"], label = L["Los botones a su lugar"],
@@ -322,6 +324,9 @@ C.Botones = function()
 	return { item = Bt.item, piedra = Bt.piedra, blanco = Bt.blanco, raro = Bt.raro, tecla = Bt.tecla }
 end
 C.ObjetoDelPaso = function() return M.Botones.Objeto() end
+-- 1.7.0: los botones del paso dentro del recuadro de tu guía (Rutas/Rastreador.lua).
+C.Acoplar = function(marco, x, y) return M.Botones.Acoplar(marco, x, y) end
+C.Acciones = function() return M.Botones.Acciones() end
 C.TeclaDe = function(b) return M.Botones.TeclaDe(b) end
 C.Reponer = {
 	Cantidad = function(t) return M.Compras.Cantidad(t) end, PonerCantidad = function(t, n) M.Compras.PonerCantidad(t, n) end,

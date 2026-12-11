@@ -411,6 +411,7 @@ local function correr(def)
   nivel, X = 1, 0
   for k in pairs(log) do log[k] = nil end
   for k in pairs(hechas) do hechas[k] = nil end
+  OLVIDAR_ENTREGADAS()
   for k in pairs(bolsa) do bolsa[k] = nil end
   r = { raza = raza .. "/" .. faccion, mision = 0, muertes = 0, caza = 0, viaje = 0, vuelo = 0, cruces = 0, pasos = 0, guias = 0, tomadas = 0,
     entregadas = 0, sinLugar = {}, atorados = {}, bajoNivel = {}, fuera = {}, previas = {}, sinHacer = {}, vuelos = 0, piedras = 0, subir = 0,

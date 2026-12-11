@@ -51,12 +51,7 @@ end
 
 local function terminada(q, r)
 	if r and r.c then return true end
-	local QL = C_QuestLog
-	if QL and QL.IsQuestFlaggedCompleted then
-		local ok, si = pcall(QL.IsQuestFlaggedCompleted, q)
-		return ok and verdad(si)
-	end
-	return false
+	return N.Cliente.MisionHecha(q) -- (1.7.0: y lo que acabas de entregar)
 end
 
 -- 1.4.9 (O67): la zona y quién la recibe se guardan una sola vez (Historias.lua).

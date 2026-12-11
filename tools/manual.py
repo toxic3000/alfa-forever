@@ -90,7 +90,7 @@ CAPTURAS = {
     "asistente": ("tools/banco/shot-v-asistente.png", None),
     "biblioteca": ("tools/banco/shot-v-biblioteca.png", None),
     "enciclopedia": ("tools/banco/shot-v-enciclopedia.png", None),
-    "rastreador": ("tools/banco/shot-159-manual-rastreador.png", None),
+    "rastreador": ("tools/banco/shot-170-recuadro-guia.png", None),   # 1.7.0: galeria170_recuadro.lua (al doble)
     "monturas": ("tools/banco/shot-monturas.png", None),
     "planes": ("tools/banco/shot-planes.png", None),
     "cerca": ("tools/banco/shot-cerca.png", None),
@@ -120,8 +120,8 @@ MARCAS = {
     ("inicio", "ventana"): [(640, 39), (1300, 49), (210, 246), (200, 779), (200, 832), (1110, 841)],
     # Inicio: saludo, cifras, tu guía, ¿Qué quieres hacer?
     ("inicio", "hoy"): [(850, 300), (1150, 212), (1000, 393), (700, 456)],
-    # Guía en pantalla: cabecera, Buscar cerca, + y ×, la meta, hacia dónde, el pie (al pasar el ratón)
-    ("rastreador", "partes"): [(240, 34), (318, 29), (391, 47), (340, 103), (340, 141), (372, 167)],
+    # 1.7.0: cabecera, Buscar cerca, + y ×, la misión, sus botones, cómo llegas y luego, la sugerencia, el pie (al pasar el ratón)
+    ("rastreador", "partes"): [(400, 46), (510, 46), (626, 84), (480, 216), (592, 196), (262, 338), (379, 452), (530, 550)],
 }
 
 # Íconos de Alfa por nombre corto -> archivo ic-*.tga del motor
@@ -754,7 +754,9 @@ CSS = r"""
   --cuerpo: 'Inter', VAR_CJK 'Segoe UI', sans-serif;
   --titulos: 'Fira Sans', 'Inter', VAR_CJK 'Segoe UI', sans-serif;
 }
-@page{ size:A4; margin:15mm 17mm 18mm 17mm;
+/* (18,2104 mm abajo: el contenido mide 997 px justos. Con 18 mm medía 997,8 y el primer trazo de un título que pasaba
+   a la hoja siguiente asomaba al final de esta: la «À» de la página 21 en francés, 1.7.0) */
+@page{ size:A4; margin:15mm 17mm 18.2104mm 17mm;
   @top-left{ content:"ALFA"; font:600 7pt/1 var(--cuerpo); letter-spacing:.32em; color:#9aa79f; vertical-align:bottom; padding-bottom:4mm }
   @bottom-right{ content:counter(page); font:600 8.5pt/1 var(--cuerpo); color:#2f6a12; vertical-align:top; padding-top:5mm }
   @bottom-left{ font:500 7.5pt/1 var(--cuerpo); color:#8a968e; vertical-align:top; padding-top:5mm }

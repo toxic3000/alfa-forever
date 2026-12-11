@@ -164,9 +164,9 @@ PASO("se instala: el rastreador dice Parada 1 de N, Saltar y cerrar", function()
   local va = H.Ruta()
   local total = va and va.total or 0
   REVISA(va and va.i == 1 and total >= 2 and va.oro, "la ruta no dice que es una vuelta de oro")
-  local av = Vt.Aviso()
-  print("PRUEBA: en el rastreador: «" .. tostring(av and av.titulo) .. "», " .. tostring(va and va.titulo))
-  REVISA(av and av.titulo == format("Parada 1 de %d", total), "el rastreador no dice la parada: " .. tostring(av and av.titulo))
+  local av = Ru.Rastreador.AvanceTexto()
+  print("PRUEBA: en el rastreador: «" .. tostring(av) .. "», " .. tostring(va and va.titulo))
+  REVISA(Vt.Aviso() == nil and tostring(av):find(format("Parada 1 de %d", total), 1, true), "el rastreador no dice la parada: " .. tostring(av))
   local l = H.VueltasOro()
   local v = l[#l]
   REVISA(v and v.i == reloj and v.f == nil and v.p == total and v.m == 30, "no anotó el principio de la vuelta")

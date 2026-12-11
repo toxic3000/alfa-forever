@@ -16,6 +16,8 @@
 
 ## 🆕 New in 1.7.0 — gold, loot and the pack / Lo nuevo: oro, botín y manada
 
+- **🧭 Your quests, by the shortest route / Tus misiones por la ruta más corta** — Alfa mixes accepting, doing and turning in, in the order that takes you the least time, along the path you'll really walk. If something is far away it tells you how many minutes it adds before including it, and it rearranges itself as you go. · Alfa mezcla aceptar, hacer y entregar en el orden que te lleva menos tiempo, por el camino de verdad. Si algo queda lejos, te dice cuántos minutos suma antes de meterlo, y se acomoda sola mientras avanzas.
+- **📜 One tracker, nothing floating / Un solo recuadro, sin nada flotando** — what you're doing, how to get there and what comes next, with the target and item buttons inside. What you turn in disappears right away, what you've already done never shows up in a route, and **Read my progress** brings it up to date with one click. · Qué haces, cómo llegas y qué sigue, con los botones de apuntar y de objetos adentro. Lo que entregas desaparece al momento, lo ya hecho no sale en ninguna ruta y **Leer mi avance** lo pone al día con un clic.
 - **💰 Three questions for your gold / Tres preguntas para tu oro** — what to sell, what to buy and where to make gold, each with its number and its button. Open a vendor or the auction house and a single card tells you what to sell there and what to keep; nothing sells itself. · Qué vendo, qué compro y dónde hago oro, cada una con su cifra y su botón. Al abrir un comerciante o la subasta, una sola tarjeta te dice qué vender ahí y qué guardar; nada se vende solo.
 - **🪙 A gold round of 30 or 60 minutes / Una vuelta de oro de 30 o 60 minutos** — 2 to 4 stops at your realm's prices, ending where you sell, with a warning first if the way is dangerous. · De 2 a 4 paradas con los precios de tu reino y el cierre para vender, avisando antes si el camino es peligroso.
 - **🎁 What every creature drops / Lo que suelta cada criatura** — target it and type `/alfa botin`: over 4,600 creatures, with their chances. · Selecciónala y escribe `/alfa botin`: más de 4,600 criaturas, con su porcentaje.
@@ -202,7 +204,7 @@ The dungeon map, **A plan to get…** (`/alfa conseguir`: "40 copper bars" or "1
 
 ![Your tracker](https://raw.githubusercontent.com/toxic3000/alfa-forever/main/curseforge/galeria/26-rastreador.png)
 
-**Tracker / Rastreador** — your step, the arrow and what's next, always in sight and compact. · Tu paso, la flecha y lo que sigue, siempre a la vista y compacto.
+**Tracker / Rastreador** — your step, the arrow, what's next and your buttons, all in one compact box. · Tu paso, la flecha, lo que sigue y tus botones, todo en un solo recuadro compacto.
 
 ![Guide library](https://raw.githubusercontent.com/toxic3000/alfa-forever/main/curseforge/galeria/04-biblioteca.png)
 

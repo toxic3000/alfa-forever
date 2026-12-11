@@ -120,8 +120,10 @@ local function pt(x, y) return { map = 1440, x = x, y = y } end
 ---------------------------------------------------------------------------
 
 step("El orden del circuito: más corto que el vecino más cercano y sin romper las reglas", function()
-  local Ci = Ru.Circuito
-  check(Ci and Ci.Ordenar, "falta Circuito.lua")
+  -- (1.7.0: el de todas las rutas, Optimo.lua; el circuito ya no tiene uno propio)
+  local Op = Ru.Optimo
+  check(Op and Op.Ordenar, "falta Optimo.lua")
+  local function costo(a, b) return ((a.x - b.x) ^ 2 + (a.y - b.y) ^ 2) ^ 0.5 * 100 end
   con(Cp, { MapToWorld = mundo }, function()
     -- En línea: 10, 20, 30 ... el vecino más cercano desde 21 va a 20, luego 30 y vuelve: 2-opt lo arregla.
     local paradas = {
@@ -132,24 +134,23 @@ step("El orden del circuito: más corto que el vecino más cercano y sin romper 
       { inP = pt(22, 50), outP = pt(22, 50), deps = {} },
     }
     local desde = pt(21, 50)
-    local orden = Ci.Ordenar(paradas, desde)
+    local orden = Op.Ordenar(paradas, desde, costo)
     check(#orden == 5, "el circuito perdió paradas")
-    check(Ci.Valido(orden, paradas), "el circuito entrega antes de tomar")
+    check(Op.Cumple(orden, paradas), "el circuito entrega antes de tomar")
     local pos = {}
     for k, i in ipairs(orden) do pos[i] = k end
     check(pos[1] < pos[4], "la entrega (4) va antes de tomarla (1)")
     -- El vecino más cercano solo (sin 2-opt), para comparar.
     local greedy = { 5, 2, 1, 3, 4 }
-    local cG = Ci.Costo(greedy, paradas, { c = 1, wx = 5000, wy = 2100 })
-    local cC = Ci.Costo(orden, paradas, { c = 1, wx = 5000, wy = 2100 })
-    check(cC <= cG + 1, "el 2-opt no dejó el camino más corto: " .. cC .. " contra " .. cG)
+    local cG = Op.Segundos(greedy, paradas, desde, costo)
+    local cC = Op.Segundos(orden, paradas, desde, costo)
+    check(cC <= cG + 1, "no dejó el camino más corto: " .. cC .. " contra " .. cG)
     -- Un caso que el vecino más cercano hace mal: zigzag.
     local zz = {}
     for i, x in ipairs({ 50, 48, 56, 44, 62, 38, 70 }) do zz[i] = { inP = pt(x, 50), outP = pt(x, 50), deps = {} } end
-    local o2 = Ci.Ordenar(zz, pt(50, 50))
+    local o2 = Op.Ordenar(zz, pt(50, 50), costo)
     local soloNN = { 1, 2, 3, 4, 5, 6, 7 }
-    check(Ci.Costo(o2, zz, { c = 1, wx = 5000, wy = 5000 }) < Ci.Costo(soloNN, zz, { c = 1, wx = 5000, wy = 5000 }),
-      "el 2-opt no mejoró el zigzag")
+    check(Op.Segundos(o2, zz, pt(50, 50), costo) < Op.Segundos(soloNN, zz, pt(50, 50), costo), "no mejoró el zigzag")
   end)
 end)
 

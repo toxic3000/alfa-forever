@@ -786,13 +786,24 @@ end
 -- Todos los planos (el de la ventana y los del Escritorio): en combate
 -- ninguno toma el ratón (1.3.9, revisión 11).
 local planos = setmetatable({}, { __mode = "k" })
+-- 1.7.0: el clic de un punto también llega al plano (para arrastrarlo). Esto el juego no lo deja tocar en pelea en
+-- ningún marco: el punto que se arma peleando lo recibe al salir de la pelea (ratonPlano).
+local function pasarClics(m)
+	if m.alfaPasa or enCombate() or not m.SetPropagateMouseClicks then return end
+	pcall(m.SetPropagateMouseClicks, m, true)
+	m.alfaPasa = true
+end
 local function ratonPlano(c, si)
 	if not si then c.arrastre = nil if c.SetScript then c:SetScript("OnUpdate", nil) end end
 	c:EnableMouse(si)
 	if c.EnableMouseWheel then c:EnableMouseWheel(si) end
 	-- 1.4.5 (6): los pines de los jefes (su consejo al pasar el ratón) tampoco en combate.
-	for _, m in ipairs(c.jefes or {}) do m:EnableMouse(si) end
-	for _, m in ipairs(c.enemigos or {}) do m:EnableMouse(si) end -- (1.7.0, M4)
+	for _, l in ipairs({ c.jefes or {}, c.enemigos or {} }) do -- (los enemigos: 1.7.0, M4)
+		for _, m in ipairs(l) do
+			if si then pasarClics(m) end
+			m:EnableMouse(si)
+		end
+	end
 end
 
 local function crearPlano(padre)
@@ -941,7 +952,7 @@ local function crearPlano(padre)
 					local Pj = M.PinJefe
 					if Pj and Pj.Alternar then Pj.Alternar(pl, me.pin) end
 				end)
-				if m.SetPropagateMouseClicks then pcall(m.SetPropagateMouseClicks, m, true) end
+				pasarClics(m)
 				m:EnableMouse(not enCombate())
 				m.plano = self
 				self.jefes[i] = m
@@ -1104,7 +1115,7 @@ local function crearPlano(padre)
 					local Pj = M.PinJefe
 					if Pj and Pj.Alternar then Pj.Alternar(pl, me.grupo) end
 				end)
-				if m.SetPropagateMouseClicks then pcall(m.SetPropagateMouseClicks, m, true) end
+				pasarClics(m)
 				m:EnableMouse(not enCombate())
 				m.plano = self
 				self.enemigos[i] = m

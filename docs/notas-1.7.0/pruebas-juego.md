@@ -2,7 +2,7 @@
 
 La 1.7.0 junta la 1.6.2 (que no salió) con lo nuevo de oro, botín, mazmorras y grupos. Todo pasó el banco, pero el
 banco no es el juego: aquí va lo que solo el juego dice. Ve en orden; cada parte dice cuánto tarda y cuándo
-«funciona». Si no tienes tiempo para todo, las partes 1, 4, 5 y 6 son las importantes.
+«funciona». Si no tienes tiempo para todo, las partes 1, 2, 5 y 7 son las importantes.
 
 **Antes de empezar:** el paquete ya está instalado. Entra con tu personaje de siempre y escribe `/alfa errores borrar`.
 
@@ -20,7 +20,31 @@ de la parte y del paso. Eso basta para reproducirlo en el banco antes de arregla
 
 **Funciona si:** ningún error en `/alfa errores` y el fondo más largo es menor que 12,8 ms.
 
-## 2. Lo de la 1.6.2 (10 min)
+## 2. Tu ruta y el recuadro de la derecha (15 min; lo que pediste el 10/12)
+
+1. **Sin nada suelto:** ya no hay botones flotando. El de apuntar al objetivo y el del objeto que empieza una misión
+   están dentro del recuadro, en la fila de «AHORA». Pásales el ratón: dicen qué hacen. Dales clic.
+2. **Qué matar o juntar:** toma una misión que pida dos cosas. Sale **una vez**, y debajo cada cosa con su cuenta («3/8
+   Arpía del cañón»). Mata una: la cuenta cambia sola.
+3. **Una sugerencia es una línea abajo**, con su ×. Acéptala («Entregar lo listo»): el recuadro entero pasa a ser esa
+   ruta. Al terminar, vuelve tu guía.
+4. **La ruta más corta:** en Inicio, «¿Qué quieres hacer?», deja marcadas «Entregar lo listo» y «Misiones cerca» y dale
+   a empezar. Arriba dice «Parada 1 de N» y cuánto falta en total. Puede mezclar: tomar dos, entregar una, tomar otra…
+   Si algo queda muy lejos, no entra callado: te lo ofrece abajo con su zona y lo que suma («Brazo bendito, en
+   Ventormenta: +9 min»). Si dices que sí, entra donde menos alarga.
+5. **Entrega una misión:** debe desaparecer al momento y la ruta sigue con lo que falta.
+6. **«Leer mi avance»:** pasa el ratón por el recuadro y dale clic abajo. Dice cuántas ya hiciste y qué te toca. Úsalo
+   si algún día sale una que ya entregaste (y dime cuál). Pruébalo también en una guía de oficio: te deja en lo que le
+   falta a tu habilidad.
+7. **Otro personaje** que ya tenga misiones hechas: abre su guía y mira que ninguna de las hechas salga.
+8. **En una pelea:** los botones se quedan en su lugar y sirven igual.
+9. **Una meta larga:** en Planes, sigue «Mi primera montura». En el recuadro sale un renglón con tu plan: qué toca
+   («Juntar 100»), cuánto llevas y, si ya ganaste oro en esta sesión, en cuánto lo juntas a tu ritmo. Su clic derecho
+   tiene «Ya la hice» y «Dejar de seguirlo». Cierra tu guía un momento: el recuadro entero pasa a ser tu plan.
+
+**Funciona si:** de un vistazo sabes qué hacer, cómo llegar y qué sigue. Si algo sigue confundiendo, mándame captura.
+
+## 3. Lo de la 1.6.2 (10 min)
 
 1. **Se destraba solo:** pelea con algo, y al terminar abre las bolsas (B) y el mapa (M). Si algún día «se traba
    todo», ya no debería quedarse así: escribe `/alfa errores` y dime si dice algo de «juego:mapa» o «juego:bolsas».
@@ -31,7 +55,7 @@ de la parte y del paso. Eso basta para reproducirlo en el banco antes de arregla
 
 **Funciona si:** la flecha nunca te deja arriba de una mina cuando lo tuyo está adentro.
 
-## 3. Oro: las cifras de siempre (15 min, con la subasta)
+## 4. Oro: las cifras de siempre (15 min, con la subasta)
 
 1. **Una sola cifra:** pasa el ratón por una tela o mena que tengas. Abre Oficios y oro > Vender y subastar y busca la
    misma: **el valor dice lo mismo** en el cuadro y en la página.
@@ -47,7 +71,7 @@ de la parte y del paso. Eso basta para reproducirlo en el banco antes de arregla
 
 **Funciona si:** cada cifra dice «coincide» y los precios guardados quedan por debajo de 300 KB.
 
-## 4. Oro: lo nuevo (10 min)
+## 5. Oro: lo nuevo (10 min)
 
 1. Abre **Mis oficios**: tres tarjetas (qué vendo, qué compro, dónde hago oro), cada una con su cifra y su botón.
 2. Habla con un comerciante llevando cosas en la bolsa: sale **una** tarjeta. «Vender lo del comerciante» vende solo lo
@@ -59,7 +83,7 @@ de la parte y del paso. Eso basta para reproducirlo en el banco antes de arregla
 
 **Funciona si:** la cifra de «oro por hora» se parece a lo que ganaste de verdad (dime las dos).
 
-## 5. Lo que suelta una criatura (5 min)
+## 6. Lo que suelta una criatura (5 min)
 
 1. Pasa el ratón por un jabalí o un lobo. La primera vez quizá no diga nada; un par de segundos después, dice hasta tres
    objetos con su porcentaje y lo que deja matarlo.
@@ -68,7 +92,7 @@ de la parte y del paso. Eso basta para reproducirlo en el banco antes de arregla
 
 **Funciona si:** los porcentajes se parecen a lo que ves caer.
 
-## 6. Una mazmorra por dentro (15 min; T1, lo más importante)
+## 7. Una mazmorra por dentro (15 min; T1)
 
 Entra a las Minas de la Muerte, o a la que te toque por nivel.
 
@@ -82,7 +106,7 @@ Entra a las Minas de la Muerte, o a la que te toque por nivel.
 **Funciona si:** con el plano sabes hacia dónde va el siguiente jefe. Si no se entiende sin paredes, dímelo: ahí
 decidimos si las dibujo.
 
-## 7. Grupos (10 min; hace falta otra persona con esta misma versión)
+## 8. Grupos (10 min; hace falta otra persona con esta misma versión)
 
 1. Los dos con la misma misión: clic en la huella del rastreador, o clic derecho en la misión y «Buscar quién la hace».
    En unos 5 segundos sale su nombre, nivel y avance. «Invitar» la mete a tu grupo.
@@ -96,12 +120,12 @@ decidimos si las dibujo.
 Si hoy no hay nadie contigo, haz solo el paso 5 y escribe `/alfa lobos` a una hora de mucha gente (T3): dime cuántos
 con Alfa se ven.
 
-## 8. El buscador de grupos del juego (2 min; T4)
+## 9. El buscador de grupos del juego (2 min; T4)
 
 Abre el buscador de grupos del juego, busca cualquier cosa y escribe `/alfa confirmar`. Pulsa «El
 buscador de grupos de Forever» y dime qué dice: con eso se decide si Alfa puede usarlo.
 
-## 9. Al final
+## 10. Al final
 
 `/alfa errores` (debe estar vacío) y `/alfa rendimiento`. Dime el pico, el fondo más largo y la memoria.
 
@@ -109,9 +133,9 @@ buscador de grupos de Forever» y dime qué dice: con eso se decide si Alfa pued
 
 ## Lo que tú decides (no hace falta el juego)
 
-Los carteles están en `paquetes/anuncio-1.7.0/` y las dos propuestas juntas, en `propuestas.png`.
+Los cinco carteles están en `paquetes/` (de `anuncio-1.7.0-1.png` a `anuncio-1.7.0-5.png`).
 
-1. ¿Título **dorado** o **verde**?
-2. ¿Te gustan los 7 fondos (salen de tus capturas; ninguno trae nombres ni chat)?
-3. ¿Quieres una letra más gruesa en el título? Hay que bajar una fuente libre de 650 KB: dime sí o no.
-4. ¿La galería de CurseForge se queda con su marco de siempre o usa el estilo de los carteles?
+Ya decidido (10/12): título **dorado** y los **7 fondos**.
+
+1. ¿Quieres una letra más gruesa en el título? Hay que bajar una fuente libre de 650 KB: dime sí o no.
+2. ¿La galería de CurseForge se queda con su marco de siempre o usa el estilo de los carteles?

@@ -27,11 +27,16 @@
 -- mueve el juego entero; el lugar es por personaje (AlfaCharDB.qol.buttonPos,
 -- el de siempre).
 --
+-- 1.7.0: con el recuadro de tu guía a la vista van dentro de él, en su fila
+-- «Ahora» (qol.buttonDock, de fábrica); sin él, sueltos en su lugar.
+--
 --   Bt.Nombres() -> { nombre, ... }          los del botón de blanco (solo leer)
 --   Bt.Macro(lista, primero, marca, ping) -> texto | nil
 --   Bt.Objeto() -> itemID | nil              lo que lleva el botón del objeto
 --   Bt.QuierePiedra() -> bool
 --   Bt.Restablecer()                         los botones a su lugar de fábrica
+--   Bt.Acoplar(marco, x, y) -> acciones | nil   dentro del recuadro (nil: sueltos)
+--   Bt.Acciones() -> { { clave, boton, texto }, ... } | nil   los que se ven ahí, de derecha a izquierda
 
 local ADDON, M = ...
 local N, L = M.N, M.L
@@ -300,20 +305,160 @@ local function ponerEtiqueta(b)
 	b.Etiqueta:SetPoint(a[1], b, a[2], a[3], a[4])
 end
 
+---------------------------------------------------------------------------
+-- 1.7.0: dentro del recuadro de tu guía
+---------------------------------------------------------------------------
+-- Toxic: «que no esté flotando todo por todos lados». Con el recuadro a la
+-- vista van en su fila «Ahora», de derecha a izquierda y sin huecos; sin él
+-- (lo cerraste, o en una mazmorra con la guía guardada), sueltos en tu lugar de
+-- siempre. Siguen siendo hijos de la pantalla: un botón seguro dentro del
+-- recuadro lo volvería protegido, y en la pelea el juego no lo dejaría ni
+-- estirarse. El recuadro (Rutas/Rastreador.lua) dice dónde va su fila y aquí se
+-- ponen, siempre fuera de combate: lo que cambie en la pelea se acomoda al salir.
+local TAM_DENTRO, SEP_DENTRO, NIVEL_DENTRO = 28, 4, 25
+Bt.TAM_DENTRO, Bt.SEP_DENTRO = TAM_DENTRO, SEP_DENTRO
+local orden = {}              -- de derecha a izquierda: apuntar, el objeto, la piedra, el raro
+local dentro = nil            -- { marco, x, y }: donde los quiere el recuadro
+local adentro = false         -- ¿ya están ahí? (lo de verdad: en combate puede ir atrasado)
+local puesto = {}             -- lo último que se puso, para no volver a ponerlo igual
+
+local function sueltos()
+	local p, s = lugarGuardado(), escala()
+	base:SetScale(s)
+	base:ClearAllPoints()
+	base:SetPoint(p[1], UIParent, p[2], p[3], p[4])
+	for _, b in ipairs(juego_) do
+		b:SetScale(s)
+		b:SetSize(TAM, TAM)
+		b:ClearAllPoints()
+		b:SetPoint("CENTER", base, "CENTER", 0, (FILA[b:GetName()] or 0) * ESPACIO)
+	end
+end
+
+-- -> true si cambió algo
+local function enElRecuadro(F, der, arr)
+	local e, nivel = F:GetEffectiveScale() / UIParent:GetEffectiveScale(), F:GetFrameLevel() + NIVEL_DENTRO
+	local vistos, bit = 0, 1
+	for _, b in ipairs(orden) do
+		if b:IsShown() then vistos = vistos + bit end
+		bit = bit * 2
+	end
+	local p = puesto
+	if adentro and p.der == der and p.arr == arr and p.e == e and p.nivel == nivel and p.vistos == vistos
+		and p.x == dentro.x and p.y == dentro.y then return false end
+	p.der, p.arr, p.e, p.nivel, p.vistos, p.x, p.y = der, arr, e, nivel, vistos, dentro.x, dentro.y
+	local k = 0
+	-- (con «Dos pantallas» la esquina de la pantalla no es el cero: Bienvenida/Escritorio.lua)
+	local ox, oy = (UIParent:GetLeft() or 0) / e, (UIParent:GetBottom() or 0) / e
+	for _, b in ipairs(orden) do
+		b:SetScale(e)
+		b:SetSize(TAM_DENTRO, TAM_DENTRO)
+		b:SetFrameLevel(nivel)
+		b:ClearAllPoints()
+		b:SetPoint("TOPRIGHT", UIParent, "BOTTOMLEFT", der - ox - dentro.x - k * (TAM_DENTRO + SEP_DENTRO), arr - oy - dentro.y)
+		if b:IsShown() then k = k + 1 end
+	end
+	return true
+end
+
+local function ponerLugar()
+	if not base then return end
+	local F = dentro and dentro.marco
+	local der, arr = F and F:GetRight(), F and F:GetTop()
+	local va = der ~= nil and arr ~= nil
+	if va then
+		if not enElRecuadro(F, der, arr) then return end
+	else
+		sueltos()
+	end
+	adentro = va
+	for _, b in ipairs(juego_) do
+		b.alfaDentro = va or nil
+		b.Etiqueta:SetShown(not va) -- (en el recuadro, lo que hace lo dice la fila)
+		ponerEtiqueta(b)
+	end
+end
+
 local function acomodar()
 	if not base then return end
-	N.FueraDeCombate("comodidades.botones.lugar", function()
-		local p, s = lugarGuardado(), escala()
-		base:SetScale(s)
-		base:ClearAllPoints()
-		base:SetPoint(p[1], UIParent, p[2], p[3], p[4])
-		for _, b in ipairs(juego_) do
-			b:SetScale(s)
-			b:ClearAllPoints()
-			b:SetPoint("CENTER", base, "CENTER", 0, (FILA[b:GetName()] or 0) * ESPACIO)
+	N.FueraDeCombate("comodidades.botones.lugar", ponerLugar)
+end
+
+-- El recuadro dice dónde: la esquina de arriba a la derecha de la fila, a `x` de su lado
+-- derecho y a `y` de su borde de arriba. Sin marco, sueltos. Se llama en cada pintada: si nada
+-- cambió, no cuesta nada. -> las acciones que ya están ahí (Bt.Acciones) | nil
+function Bt.Acoplar(marco, x, y)
+	if marco and not Ca.On("buttonDock") then marco = nil end
+	if marco then
+		if not dentro then dentro = {} end
+		dentro.marco, dentro.x, dentro.y = marco, x or 0, y or 0
+		acomodar()
+	elseif dentro then
+		dentro = nil
+		acomodar()
+	end
+	return Bt.Acciones()
+end
+
+-- Lo que hace cada botón, en palabras.
+local function nombreObjeto(id)
+	local f = Cl().NombreObjeto
+	local ok, s = false, nil
+	if f and id then ok, s = pcall(f, id) end
+	return ok and type(s) == "string" and s ~= "" and s or nil
+end
+local function dice(b)
+	if b.alfaClave == "objeto" then
+		-- (la etiqueta ya trae «Antorcha · 2 de 5»: Rutas/ObjetoMision.lua)
+		local t = b.Etiqueta:GetText()
+		if b.alfaEmpieza or type(t) ~= "string" or t == "" then t = nombreObjeto(b.id) end
+		if b.alfaEmpieza then return t and format(L["Empieza una misión: %s"], t) or L["Empieza una misión"] end
+		return t and format(L["Usar: %s"], t) or L["El objeto del paso"]
+	elseif b.alfaClave == "piedra" then
+		return L["Usa tu piedra de hogar"]
+	end
+	local t = b.Etiqueta:GetText() or ""
+	if b.alfaClave == "raro" then return format(L["Raro cerca: %s"], t) end
+	return format(L["Apuntar a %s"], t)
+end
+
+-- El que mejor explica la fila: lo que no esperabas va primero.
+local PESO = { raro = 3, piedra = 2, objeto = 1, blanco = 0 }
+local acciones = {}
+function Bt.Acciones()
+	if not adentro then return nil end
+	local n, primera, peso = 0, nil, -1
+	for _, b in ipairs(orden) do
+		if b:IsShown() then
+			n = n + 1
+			local a = acciones[n]
+			if not a then
+				a = {}
+				acciones[n] = a
+			end
+			a.boton, a.clave, a.texto = b, b.alfaClave, dice(b)
+			local p = b.alfaEmpieza and 4 or PESO[b.alfaClave] or 0
+			if p > peso then primera, peso = a, p end
 		end
-	end)
-	for _, b in ipairs(juego_) do ponerEtiqueta(b) end
+	end
+	for k = #acciones, n + 1, -1 do acciones[k] = nil end
+	acciones.primera = primera
+	return n > 0 and acciones or nil
+end
+function Bt.Dentro() return adentro end
+
+-- Cambió qué botones se ven o qué dicen: se acomodan y el recuadro se entera (ALFA_BOTONES).
+local firmaVista = ""
+local function cambioLoQueSeVe()
+	if not base then return end
+	local s = ""
+	for _, b in ipairs(orden) do
+		if b:IsShown() then s = s .. b.alfaClave .. "\1" .. tostring(b.id or b.Etiqueta:GetText()) .. (b.alfaEmpieza and "!" or "") .. "\2" end
+	end
+	if s == firmaVista then return end
+	firmaVista = s
+	acomodar()
+	N.Emitir("ALFA_BOTONES")
 end
 
 local moviendo
@@ -402,19 +547,23 @@ local function nuevo(nombre, globo)
 		if T and globo then
 			T:SetOwner(self, "ANCHOR_RIGHT")
 			globo(self, T)
-			local fijo = N.Ajuste("ui.lockHud")
-			T:AddLine(fijo and L["Mayús y arrastra para moverlos."] or L["Arrastra para moverlos."], 0.6, 0.6, 0.6)
+			if not self.alfaDentro then
+				local fijo = N.Ajuste("ui.lockHud")
+				T:AddLine(fijo and L["Mayús y arrastra para moverlos."] or L["Arrastra para moverlos."], 0.6, 0.6, 0.6)
+			end
 			T:Show()
 		end
+		if self.alfaDentro then N.Emitir("ALFA_BOTON_SOBRE", self) end
 	end)
 	b:SetScript("OnLeave", function(self)
 		self.encima = nil
 		pintar(self)
 		local T = rawget(_G, "GameTooltip")
 		if T and T.GetOwner and T:GetOwner() == self then T:Hide() end
+		if self.alfaDentro then N.Emitir("ALFA_BOTON_SOBRE", nil) end
 	end)
-	b:SetScript("OnDragStart", function()
-		if enCombate() then return end
+	b:SetScript("OnDragStart", function(self)
+		if enCombate() or self.alfaDentro then return end -- (en el recuadro se mueven con él)
 		if N.ArrastreBloqueado and N.ArrastreBloqueado() then return end
 		moviendo = base
 		base:StartMoving()
@@ -482,6 +631,7 @@ local function ponerObjeto(b, id)
 		b:SetAttribute("item", x and ("item:" .. x) or nil)
 		b.id, b.itemID, b.lejos, b.tint = x, x, nil, nil
 		if x then pintarObjeto(b) b:Show() else b:Hide() end
+		cambioLoQueSeVe()
 	end)
 	if b.id then pintarObjeto(b) end
 end
@@ -493,6 +643,35 @@ end
 local estado = { lista = {}, tipos = {}, firma = nil, ciclo = 1 }
 local raros = { lista = {}, firma = nil, ciclo = 1 }
 local pasoTecla = { tipo = nil, valor = nil, lista = {}, firma = nil, ciclo = 1 }
+
+-- 1.7.0: el de apuntar, solo donde sirve. A quien está al otro lado del mapa no se le puede apuntar, y su
+-- ícono ahí nada más estorbaba: un PNJ, cerca de donde está; un bicho, en su zona. Sin saber dónde están
+-- (o dentro de una mazmorra), como siempre. Su tecla sigue sirviendo en todos lados.
+local ALCANCE = { npc = 200, mob = 400 } -- yardas
+local function sirveAhora()
+	local Cc = Cl()
+	local c, x, y
+	if N.MiPosicionMundo and not (Cc.EnInstancia and Cc.EnInstancia()) then c, x, y = N.MiPosicionMundo() end
+	c, x, y = num(c), num(x), num(y)
+	if not (c and x and y) then return true end
+	local mapa = N.MiPosicion and num((N.MiPosicion())) or nil
+	local lejos = false
+	for _, o in ipairs(Pa.Abiertos()) do
+		local tipo = (o.tipo == "hacer" and "mob") or (VERBO_PNJ[o.tipo] and "npc") or nil
+		if tipo and (tipo == estado.tipos[1]) then
+			local p = o.mundo
+			local wx, wy = type(p) == "table" and num(p.wx), type(p) == "table" and num(p.wy)
+			if not (wx and wy and p.c) then return true end
+			if p.c == c then
+				if tipo == "mob" and mapa and o.mapa == mapa then return true end
+				local d = ALCANCE[tipo] + (num(p.r) or 0)
+				if (wx - x) * (wx - x) + (wy - y) * (wy - y) <= d * d then return true end
+			end
+			lejos = true
+		end
+	end
+	return not lejos
+end
 
 local COLOR_TIPO = { mob = "peligro", npc = "exito" }
 local function ponerBlanco(b)
@@ -506,8 +685,16 @@ local function ponerBlanco(b)
 		local plato = Ca.On("targetPlate")
 		b.colorEtiqueta = plato and COLOR_TIPO[tipo] or nil
 		if b.colorEtiqueta then b.Etiqueta:SetTextColor(N.Kit.Color(b.colorEtiqueta)) else b.Etiqueta:SetTextColor(N.Kit.Color("textoSuave")) end
-		if texto then b:Show() else b:Hide() end
+		b.sirve = sirveAhora()
+		if texto and b.sirve then b:Show() else b:Hide() end
+		cambioLoQueSeVe()
 	end)
+end
+-- Mientras haya a quién apuntar, cada 2 s: ¿ya llegaste (o ya te fuiste)?
+local function revisarAlcance()
+	if #estado.lista == 0 then N.Quitar("comodidades.blanco") return end
+	if enCombate() or not Bt.blanco then return end
+	if sirveAhora() ~= Bt.blanco.sirve then ponerBlanco(Bt.blanco) end
 end
 
 local function globoBlanco(b, T)
@@ -577,6 +764,7 @@ local function ponerRaro(b)
 		b:SetAttribute("macrotext", texto)
 		b.Etiqueta:SetText(raros.lista[raros.ciclo] or "")
 		if texto then b:Show() else b:Hide() end
+		cambioLoQueSeVe()
 	end)
 end
 local function globoRaro(b, T)
@@ -685,11 +873,14 @@ local function armar()
 		end
 	end)
 	juego_ = { piedra, item, blanco, raro }
+	piedra.alfaClave, item.alfaClave, blanco.alfaClave, raro.alfaClave = "piedra", "objeto", "blanco", "raro"
+	orden[1], orden[2], orden[3], orden[4] = blanco, item, piedra, raro
 	for _, b in ipairs(juego_) do
 		b:HookScript("OnShow", function() for _, o in ipairs(juego_) do ponerEtiqueta(o) end end)
 	end
 	Bt.item, Bt.piedra, Bt.blanco, Bt.raro, Bt.tecla = item, piedra, blanco, raro, tecla
 	acomodar()
+	N.Emitir("ALFA_BOTONES") -- (el recuadro, ya pintado, les da su lugar)
 end
 
 local function firmaMarca()
@@ -742,6 +933,9 @@ function Bt.Repasar()
 		end
 		estado.lista, estado.tipos, estado.ciclo = cl, ct, 1
 		ponerBlanco(blanco)
+		if #cl > 0 then N.Cada("comodidades.blanco", 2, revisarAlcance) else N.Quitar("comodidades.blanco") end
+	else
+		revisarAlcance() -- (el mismo nombre en otro lugar)
 	end
 
 	local r = (Ca.Activa("rareButton") and visible) and rarosCerca() or {}
@@ -802,6 +996,10 @@ N.Escuchar("ALFA_HIDDEN", Bt.Pronto)
 N.Escuchar("SETTING_CHANGED", function(ruta)
 	if type(ruta) ~= "string" then return end
 	if ruta == "" or ruta == "qol" or ruta == "qol.buttonScale" or ruta == "qol.buttonTextSide" then acomodar() end
+	if ruta == "" or ruta == "qol" or ruta == "qol.buttonDock" then
+		if not Ca.On("buttonDock") then Bt.Acoplar(nil) end
+		N.Emitir("ALFA_BOTONES") -- (prendido, el recuadro los vuelve a pedir)
+	end
 	if ruta == "" or ruta == "qol" or ruta:sub(1, 4) == "qol." then
 		estado.firma, pasoTecla.firma = nil, nil
 		Bt.Pronto()

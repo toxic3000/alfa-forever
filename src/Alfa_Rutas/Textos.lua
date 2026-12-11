@@ -61,7 +61,6 @@ M.EN = {
 	["Junto por PNJ: entregas %d aquí."] = "Grouped by NPC: you turn in %d here.",
 	["Junto por PNJ: tomas %d aquí."] = "Grouped by NPC: you pick up %d here.",
 	["Junto por PNJ: entregas %d y tomas %d aquí."] = "Grouped by NPC: you turn in %d and pick up %d here.",
-	["Es lo más cerca de donde estás."] = "It's the closest to where you are.",
 	["Sigue en el orden más corto desde la anterior."] = "Next in the shortest order from the previous one.",
 	["Sus objetivos te quedan de camino a la entrega."] = "Its objectives are on your way to the turn-in.",
 	["Lo que sigue pide nivel %d: estas misiones te lo dan."] = "What comes next needs level %d: these quests get you there.",
@@ -1974,7 +1973,6 @@ M.EN["Qué tan ancho es el rastreador de la guía. Más ancho, menos renglones p
 M.EN["Agranda o achica el rastreador entero, con su letra. Se suma al tamaño de las ventanas de Alfa."] = "Makes the whole tracker bigger or smaller, text included. It adds to the size of Alfa's windows."
 M.EN["Qué tan oscuro es el fondo del rastreador. Más bajo, se ve más el juego detrás."] = "How dark the tracker's background is. Lower lets you see more of the game behind it."
 M.EN["«Lo que sigue» bajo el rastreador"] = "«What's next» under the tracker"
-M.EN["Al pasar el ratón por el rastreador, los dos pasos que vienen, con un clic para mirarlos."] = "When you hover the tracker, the next two steps, one click to look at them."
 
 M.EN["Otra meta de este paso"] = "Another goal of this step"
 M.EN["El lugar lo da el juego."] = "The game gives this place."
@@ -2458,3 +2456,30 @@ M.EN["A tu nivel no tengo otra vuelta por aquí: prueba desde otra zona."] = "I 
 M.EN["%s, %s y %s"] = "%s, %s and %s"
 M.EN["Lo que más deja: %s."] = "What pays most: %s."
 -- (fin de oro 1.7.0)
+
+-- 1.7.0: la ruta más corta para aceptar, hacer y entregar, el recuadro y «Leer mi avance»
+M.EN["Sumé %s a tu ruta."] = "I added %s to your route."
+M.EN["Acomodé tu ruta: ahorras %s."] = "I rearranged your route: you save %s."
+M.EN[", en %s"] = ", in %s"
+M.EN["%s: +%s"] = "%s: +%s"
+M.EN["Sumar"] = "Add"
+M.EN["aparte, %s: +%s"] = "left apart, %s: +%s"
+M.EN["lo de otras zonas"] = "what's in other zones"
+M.EN["lo lejano"] = "what's far away"
+M.EN["Por aquí empieza el camino más corto."] = "The shortest way starts here."
+M.EN["Leer mi avance"] = "Read my progress"
+M.EN["Ya la hice: leer mi avance"] = "Already done: read my progress"
+M.EN["A la mano"] = "At hand"
+M.EN["Te lo vuelvo a decir si hay algo nuevo."] = "I'll tell you again if there's something new."
+M.EN["Le pregunto al juego qué misiones ya entregaste y cuáles llevas, y quito de aquí lo que ya hiciste."] = "I ask the game which quests you've already turned in and which ones you have, and take out of here what you've already done."
+M.EN["Salta esta parada: tu ruta sigue con la siguiente."] = "Skips this stop: your route goes on with the next one."
+M.EN["Cierra esta ruta: la flecha vuelve a tu guía."] = "Closes this route: the arrow goes back to your guide."
+M.EN["Una sola parada"] = "Just one stop"
+M.EN["Última parada"] = "Last stop"
+M.EN["Una o dos líneas con lo que sigue después de lo de ahora. Clic: mira ese paso."] = "One or two lines with what comes after what you're doing now. Click: look at that step."
+M.EN["De las %d misiones de aquí, ya entregaste %d y llevas %d en tu registro."] = "Of the %d quests here, you've already turned in %d and have %d in your log."
+M.EN["De las %d misiones de aquí, ya entregaste %d."] = "Of the %d quests here, you've already turned in %d."
+M.EN["De las %d misiones de aquí, llevas %d en tu registro."] = "Of the %d quests here, you have %d in your log."
+M.EN["De las %d misiones de aquí, todavía no llevas ninguna."] = "Of the %d quests here, you don't have any yet."
+M.EN["Ahora te toca: %s."] = "Now it's: %s."
+M.EN["Leí tu avance"] = "I read your progress"

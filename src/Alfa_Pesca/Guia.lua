@@ -64,14 +64,7 @@ local function vendenDe(C, item)
 	return ok and type(f) == "table" and f.vende or {}
 end
 
-local function hecha(q)
-	local C = C_QuestLog
-	if C and C.IsQuestFlaggedCompleted then
-		local ok, si = pcall(C.IsQuestFlaggedCompleted, q)
-		if ok then return si == true end
-	end
-	return false
-end
+local function hecha(q) return N.Cliente.MisionHecha(q) end -- (1.7.0: y lo que acabas de entregar)
 
 ---------------------------------------------------------------------------
 -- Datos del Codex: instructores, vendedores, fuentes

@@ -322,7 +322,8 @@ end
 
 -- Dónde se junta un objeto de misión: la fuente con más probabilidad que
 -- tenga lugar conocido. -> spawn, registro, tipo, id, lista de spawns, sinCargar
-local function fuenteObjeto(itemId, desde)
+-- (1.7.0: desde una tarea, ceder: un objeto que sueltan cien criaturas eran 22 ms de un jalón)
+local function fuenteObjeto(itemId, desde, ceder)
 	local C, Lk = CX(), LK()
 	-- 1.5.0: sin lugar en los datos de Alfa no es «dentro de una mazmorra»: solo
 	-- lo es lo que tiene sus lugares en una (r.instance). Lo demás: no se sabe (falta).
@@ -346,6 +347,7 @@ local function fuenteObjeto(itemId, desde)
 				mejor, mejorC, rec, tipo, fid, spawns = s, c, r, k, id, r.spawns
 			end
 		end
+		if ceder then ceder() end
 	end
 	return mejor, rec, tipo, fid, spawns, (mejor == nil and not adentro)
 end
@@ -381,7 +383,7 @@ end
 -- de una mazmorra (sin lugar en el mundo). 1.4.0: el cuarto valor, sinCargar,
 -- dice que no se sabe dónde está algo porque los datos no están leídos
 -- (no es «dentro»).
-function I.Objetivo(e, desde)
+function I.Objetivo(e, desde, ceder)
 	local C, Lk = CX(), LK()
 	local q = C and C.Mision(e.id)
 	-- una misión de mazmorra: dentro, con la entrada como lugar
@@ -406,7 +408,7 @@ function I.Objetivo(e, desde)
 			end
 		elseif o.type == "item" and o.id then
 			local rec
-			s, rec, _, _, _, falta = fuenteObjeto(o.id, desde)
+			s, rec, _, _, _, falta = fuenteObjeto(o.id, desde, ceder)
 			if rec and grupoDe(rec) then grupo = true end
 		elseif o.type == "object" and o.id then
 			local obj = C.ObjetoMundo(o.id)
@@ -493,6 +495,21 @@ local function en(meta, s)
 	return meta
 end
 
+-- 1.7.0 (R1): dónde más se puede hacer una meta (su criatura u objeto sale en varios lados) | nil
+function I.Sitios(g)
+	local r
+	if g.t == "kill" then r = g.npc and CX().Pnj(g.npc)
+	elseif g.t == "interact" then r = g.object and CX().ObjetoMundo(g.object)
+	elseif g.t == "collect" and g.fromId then r = g.fromKind == "npc" and CX().Pnj(g.fromId) or g.fromKind == "object" and CX().ObjetoMundo(g.fromId) or nil end
+	local l = r and not r.instance and r.spawns
+	return type(l) == "table" and #l > 1 and l or nil
+end
+-- La meta, en otro de sus sitios (y sus lugares cercanos, desde ahí).
+function I.Mover(g, s)
+	g.spots, g.spread = nil, nil
+	return lugares(en(g, s), I.Sitios(g))
+end
+
 local function metaNpc(t, q, pt)
 	local g = { t = t, quest = q.id, title = q.title }
 	if pt.kind == "object" then g.object, g.objName = pt.id, pt.name else g.npc, g.npcName = pt.id, pt.name end
@@ -528,7 +545,7 @@ function I.PasosMision(q, desde)
 		out.aceptar.minLevel = q.minLevel
 		-- (1.5.0: lo que pide antes lo lleva el orden de la ruta; AlfaGuia no usa preAll/preAny)
 	end
-	local aqui = dador or desde
+	local aqui = enLog and desde or dador or desde -- (1.7.0: si ya la llevas, quien la dio ya no cuenta)
 	local evento
 	for oi, o in ipairs(q.objectives or {}) do
 		local n = M.num(o.count, 1)
@@ -547,7 +564,7 @@ function I.PasosMision(q, desde)
 			local s, rec, tipo, fid, spawns
 			s, rec, tipo, fid, spawns, falta = fuenteObjeto(o.id, aqui)
 			g = en({ t = "collect", item = o.id, itemName = nombre, quest = q.id, oi = oi, count = n, title = q.title, group = grupoDe(tipo == "npc" and rec or nil) }, s)
-			if rec and rec.name then g.from, g.fromId, g.fromKind = rec.name, fid, tipo end
+			if rec then g.from, g.fromId, g.fromKind = rec.name, fid, tipo end
 			lugares(g, spawns)
 			if g.group then out.grupo = true end
 		elseif o.type == "talk" and o.id then

@@ -152,7 +152,7 @@ end
 -- Todos los textos a la vista de una fila del rastreador.
 function T.TextoFila(f)
   local t = {}
-  for _, k in ipairs({ "Texto", "Cuenta", "Sub" }) do if f[k] and f[k]:IsShown() then t[#t + 1] = f[k]:GetText() or "" end end
+  for _, k in ipairs({ "Texto", "Cuenta", "Pide", "Sub" }) do if f[k] and f[k]:IsShown() then t[#t + 1] = f[k]:GetText() or "" end end
   return table.concat(t, " | ")
 end
 

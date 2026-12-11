@@ -17,7 +17,7 @@ end
 
 PASO("la 33 pide juntar carne de lobo: dice quién la suelta y con cuánto", function()
   local f = fila(33)
-  local t = f and f.Sub:IsShown() and f.Sub:GetText() or ""
+  local t = f and T.TextoFila(f) or "" -- (va bajo su objetivo: f.Pide)
   REVISA(t:find("Lo suelta", 1, true) and t:find("%d %%"), "no dice quién lo suelta ni el %: " .. t)
   REVISA(t:find("aprox.", 1, true), "el % de las bases se dice sin «aprox.»: " .. t)
   REVISA(not t:find("%d%%"), "el % va pegado al número: " .. t)

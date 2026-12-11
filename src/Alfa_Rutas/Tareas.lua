@@ -7,8 +7,12 @@
 --     una tarea por clave: lanzar otra con la misma clave cancela la anterior.
 --     Dentro de fn se llama ceder() a menudo (nunca dentro de pcall ni de
 --     funciones de comparación de table.sort: Lua 5.1 no deja ceder ahí).
+--   Tareas.Esperar(listo, segundos) -> bool   1.7.0: desde fn, soltar el cuadro hasta que listo() sea
+--     cierto (algo que Alfa mide aparte) o pasen esos segundos. Fuera de una tarea no espera nada.
 --   Tareas.Corriendo(clave) -> bool
 --   Tareas.Avance(clave, fraccion)  -- desde fn, para la barra de progreso
+--   Tareas.Pedida() -> GetTime | nil   1.7.0: dentro de alTerminar, cuándo se lanzó (lo que pasó mientras
+--     pensaba, el jugador lo hizo después); si de ahí se lanza otra, cuenta desde la primera.
 --
 -- 1.5.7 (H3): el cuadro de trabajo de fondo es uno para todo Alfa (N.Tarea, Alfa_Nucleo/Reloj.lua):
 -- cada pedazo toma lo que queda del cuadro, hasta PRESUPUESTO ms (antes 8 ms propios que se sumaban
@@ -52,6 +56,19 @@ local function ceder()
 end
 T.Ceder = ceder
 
+local pedida -- (mientras corre el final de una tarea: cuándo se lanzó)
+local actual -- (la tarea que corre ahora: solo ella puede esperar)
+function T.Esperar(listo, segundos)
+	if listo() then return true end
+	if not actual or co_running() ~= actual.co then return false end
+	local hasta = (GetTime and GetTime() or 0) + (segundos or 0)
+	while not listo() do
+		if (GetTime and GetTime() or 0) >= hasta then return false end
+		co_yield()
+	end
+	return true
+end
+
 local function paso()
 	-- En combate se espera (1.2.0): el cuadro es de la pelea. La tarea sigue
 	-- donde iba al terminar.
@@ -61,11 +78,15 @@ local function paso()
 		limite = Tr and Tr.Limite and Tr.Limite(PRESUPUESTO, MINIMO) or PRESUPUESTO
 		local tt = Tr and Tr.Abrir()
 		inicio, cuenta = reloj and reloj() or 0, 0
+		actual = t
 		local ok, res = co_resume(t.co, ceder)
+		actual = nil
 		if co_status(t.co) == "dead" then
 			if tareas[clave] == t then tareas[clave] = nil end
 			if t.fin then
+				pedida = t.pedida
 				local bien, err = pcall(t.fin, ok and res or nil, not ok and res or nil)
+				pedida = nil
 				if not bien and geterrorhandler then geterrorhandler()(err) end
 			end
 			if not ok and geterrorhandler then geterrorhandler()(res) end
@@ -78,13 +99,15 @@ local function paso()
 	if next(tareas) == nil and marco then marco:Hide() end
 end
 
+function T.Pedida() return pedida end
+
 function T.Lanzar(clave, fn, alTerminar, alAvanzar)
 	if not marco then
 		marco = CreateFrame("Frame")
 		marco:Hide()
 		marco:SetScript("OnUpdate", paso)
 	end
-	tareas[clave] = { co = co_create(fn), fin = alTerminar, avance = alAvanzar }
+	tareas[clave] = { co = co_create(fn), fin = alTerminar, avance = alAvanzar, pedida = pedida or (GetTime and GetTime() or nil) }
 	marco:Show()
 end
 

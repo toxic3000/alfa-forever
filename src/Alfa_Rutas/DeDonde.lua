@@ -178,6 +178,7 @@ Dd.CANDIDATOS = 8 -- de los que más lo sueltan, cuántos se miden (sus lugares)
 local lineas = {} -- item -> { t, texto | false }
 
 local OBJETO = 2 -- (AD.Mision: objetivos de 3 en 3: tipo, id, cuántos; 2 = juntar)
+-- Lo que pide juntar una meta (lo que aún te falta) -> objeto, cuál de las cosas que pide la misión es | nil
 function Dd.ObjetoDeMeta(g)
 	if type(g) ~= "table" then return nil end
 	local item = tonumber(g.item)
@@ -194,9 +195,10 @@ function Dd.ObjetoDeMeta(g)
 		for _, k in ipairs(partes) do quiere[tonumber(k) or 0] = true end
 	end
 	local k = 0
+	local lleva = type(g.lineas) == "table" and g.lineas or {}
 	for j = 1, #o - 2, 3 do
 		k = k + 1
-		if o[j] == OBJETO and (not quiere or quiere[k]) then return tonumber(o[j + 1]) end
+		if o[j] == OBJETO and (not quiere or quiere[k]) and not (lleva[k] and lleva[k].hecho) then return tonumber(o[j + 1]), k end
 	end
 	return nil
 end
@@ -278,9 +280,10 @@ function Dd.Linea(item)
 	return texto
 end
 
+-- -> texto | nil, bajo cuál de las cosas que pide va
 function Dd.LineaMeta(g)
-	local item = Dd.ObjetoDeMeta(g)
-	return item and Dd.Linea(item) or nil
+	local item, k = Dd.ObjetoDeMeta(g)
+	return item and Dd.Linea(item) or nil, k
 end
 
 -- (para el banco)

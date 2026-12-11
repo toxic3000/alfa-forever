@@ -452,14 +452,14 @@ step("Barcos: «4 min» hasta el último minuto, el texto exacto al pasar el rat
   N.Viaje.Horarios = horariosAntes
 end)
 
-step("El circuito cede mientras ordena (el 2-opt no traba el juego)", function()
-  local Ci = Ru.Circuito
+step("El circuito cede mientras ordena (no traba el juego)", function()
   local paradas = {}
   for i = 1, 12 do paradas[i] = { inP = pt(1440, 10 + i * 3 % 37, 50), outP = pt(1440, 10 + i * 3 % 37, 50), deps = {} } end
   local veces = 0
   local orden
   con(Cp, { MapToWorld = mundo }, function()
-    orden = Ci.Ordenar(paradas, pt(1440, 50, 50), function() veces = veces + 1 end)
+    orden = Ru.Optimo.Ordenar(paradas, pt(1440, 50, 50), function(a, b) return math.abs(a.x - b.x) * 100 end,
+      { ceder = function() veces = veces + 1 end })
   end)
   check(orden and #orden == 12, "el circuito perdió paradas")
   check(veces >= 12, "el circuito no cedió al ordenar (" .. veces .. " veces)")

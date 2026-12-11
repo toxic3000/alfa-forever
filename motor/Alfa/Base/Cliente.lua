@@ -71,7 +71,15 @@ end
 ---------------------------------------------------------------------------
 local function QL() return C_QuestLog end
 
+-- 1.7.0: lo que entregaste en esta sesión, dicho por el juego en el momento (QUEST_TURNED_IN). A veces tarda unos
+-- segundos en ponerla entre las completadas (y hay unas que nunca pone): mientras, la guía la volvía a pedir. Al
+-- tomarla otra vez deja de contar. { [misión] = true | "repite" } («repite»: se puede volver a tomar; para una guía
+-- ya está, pero no cuenta como hecha: sigue saliendo entre las que puedes tomar)
+local entregadas = {}
+Cl.Entregadas = entregadas
+
 function Cl.MisionHecha(id)
+	if entregadas[id] == true then return true end
 	local q = QL()
 	if not (q and q.IsQuestFlaggedCompleted) then return false end
 	local ok, v = pcall(q.IsQuestFlaggedCompleted, id)
@@ -84,6 +92,24 @@ function Cl.EnMision(id)
 	local ok, v = pcall(q.IsOnQuest, id)
 	return ok and si(v)
 end
+
+local function repetible(id)
+	local q = QL()
+	if not (q and q.IsRepeatableQuest) then return false end
+	local ok, v = pcall(q.IsRepeatableQuest, id)
+	return ok and not secreto(v) and v == true
+end
+
+-- (aquí, en la base, para enterarse antes que nadie: los demás módulos preguntan en ese mismo evento)
+B.Evento("QUEST_TURNED_IN", function(_, q)
+	q = numero(q)
+	if q then entregadas[q] = repetible(q) and "repite" or true end
+end)
+-- (QUEST_ACCEPTED trae la misión en Forever; su renglón y la misión en los clientes viejos)
+B.Evento("QUEST_ACCEPTED", function(_, a, b)
+	local q = numero(b) or numero(a)
+	if q then entregadas[q] = nil end
+end)
 
 -- En el diario y lista para entregar (ReadyForTurnIn; si no, IsComplete).
 function Cl.ListaParaEntregar(id)
@@ -139,6 +165,7 @@ end
 function Cl.EtiquetaObjetivo(texto)
 	if type(texto) ~= "string" or secreto(texto) then return "" end
 	local s = texto:gsub("|4[^|;]*;", ""):gsub("\194\160", " ")
+	s = s:gsub("\239\188\154(%s*%d+%s*/%s*%d+%s*)$", ":%1") -- (los dos puntos anchos del chino)
 	s = s:gsub("%s*:%s*%d+%s*/%s*%d+%s*$", "")
 	s = s:gsub("^%s*%d+%s*/%s*%d+%s+", "")
 	s = s:match("^%s*(.-)%s*$") or ""

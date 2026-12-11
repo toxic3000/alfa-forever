@@ -1673,9 +1673,10 @@ local function jugadorDelJuego()
 	if UnitRace then raza = N.LeerNumero((select(3, UnitRace("player")))) end
 	if UnitClass then clase = N.LeerNumero((select(3, UnitClass("player")))) end
 	local Q = rawget(_G, "C_QuestLog")
-	local hecha = Q and Q.IsQuestFlaggedCompleted and function(q) return N.Si(Q.IsQuestFlaggedCompleted(q)) end
-	-- 1.4.8 (C17): en tu diario (para las que solo se toman con otra activa).
 	local Cl = N.Cliente
+	-- (1.7.0: por N.Cliente, que también sabe de lo que acabas de entregar)
+	local hecha = Cl and Cl.MisionHecha or (Q and Q.IsQuestFlaggedCompleted and function(q) return N.Si(Q.IsQuestFlaggedCompleted(q)) end)
+	-- 1.4.8 (C17): en tu diario (para las que solo se toman con otra activa).
 	local activa = (Cl and Cl.EnMision) and function(q) return Cl.EnMision(q) and true or false end
 		or (Q and Q.IsOnQuest and function(q) return N.Si(Q.IsOnQuest(q)) end) or nil
 	local faccion = UnitFactionGroup and UnitFactionGroup("player") or nil

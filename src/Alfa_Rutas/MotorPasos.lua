@@ -265,6 +265,7 @@ local function leerJuego()
 	juego.gen = juego.gen + 1
 	vaciar(juego.hecha) vaciar(juego.en) vaciar(juego.lista) vaciar(juego.obj) vaciar(juego.falla)
 	juego.completas = leerCompletas()
+	juego.entregadas = C and C.Entregadas or nil -- (1.7.0: lo recién entregado, aunque el juego aún no lo marque)
 	local Q = rawget(_G, "C_QuestLog")
 	juego.estaEn = Q and type(Q.IsOnQuest) == "function" and Q.IsOnQuest or nil
 	-- (tu registro se pregunta misión por misión, IsOnQuest: el diario con una zona
@@ -298,7 +299,10 @@ P.RazaParaTi = razaParaTi
 
 local function hecha(q)
 	local cs = juego.completas
-	if cs then return cs[q] == true end
+	if cs then
+		local e = juego.entregadas
+		return cs[q] == true or (e ~= nil and e[q] ~= nil)
+	end
 	local v = juego.hecha[q]
 	if v == nil then
 		local C = juego.C
@@ -968,7 +972,9 @@ function P.Evaluar()
 	P.estado = P.Estado()
 	local a = G.Actual()
 	if not (a and type(a.pasos) == "table") then
-		if ev.id then ev.id, ev.vivo, ev.hechos, ev.total = nil, nil, 0, 0 end
+		-- (1.7.0: siempre a cero: al cerrar la última guía, P.Olvidar ya le quitó el id y su «4 de 142 pasos» se quedaba)
+		ev.id, ev.pasos, ev.vivo, ev.hechos, ev.total = nil, nil, nil, 0, 0
+		if next(ev.estados) then ev.estados, ev.firmes = {}, {} end
 		sucio = false
 		-- 1.5.0: sin guía (cerraste la última), su flecha se va (antes se quedaba hasta otro destino)
 		if P.SinGuia then P.SinGuia() end
@@ -2179,7 +2185,9 @@ function G.Vista(i)
 			local objs = objetivos(o.mision)
 			if objs then
 				m.lineas = {}
-				for _, ob in ipairs(objs) do m.lineas[#m.lineas + 1] = { texto = ob.text, hecho = ob.finished } end
+				for _, ob in ipairs(objs) do
+					m.lineas[#m.lineas + 1] = { texto = ob.text, hecho = ob.finished, cur = ob.numFulfilled or 0, max = ob.numRequired or 1 }
+				end
 			end
 		end
 		-- (una fallida va primero: hasta tomarla de nuevo no se puede seguir con ella)

@@ -2350,3 +2350,9 @@ M.EN["Le faltan %d misiones."] = "It has %d quests left."
 M.EN["Me muero por saber cómo termina."] = "I'm dying to know how it ends."
 
 M.L = AlfaNucleo.Textos(M.EN)
+
+-- 1.7.0: lo nuevo para ti
+M.EN["Ahora te ordeno las misiones para que tardes lo menos posible: tomar, hacer y entregar, mezclado. Y si algo queda lejos, te digo cuánto suma."] = "Now I order your quests so they take as little time as possible: accept, do and turn in, all mixed. And if something is far away, I tell you what it adds."
+M.EN["Tu recuadro quedó más sencillo: lo que haces ahora, cómo llegar y qué sigue, con sus botones adentro. Si algo no cuadra, dale a «Leer mi avance»."] = "Your tracker is simpler now: what you're doing, how to get there and what comes next, with its buttons inside. If something doesn't add up, hit «Read my progress»."
+M.EN["¿Dónde hago oro? En Mis oficios te digo qué vender, qué comprar y a dónde ir, con los precios de tu reino."] = "Where do I make gold? In My trades I tell you what to sell, what to buy and where to go, at your realm's prices."
+M.EN["Elige una criatura y escribe /alfa botin: te digo todo lo que suelta, con su porcentaje."] = "Pick a creature and type /alfa botin: I'll tell you everything it drops, with its chance."

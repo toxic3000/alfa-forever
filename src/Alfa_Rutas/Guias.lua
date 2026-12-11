@@ -24,6 +24,7 @@ local G = {}
 M.Guias = G
 
 local type, ipairs, pairs, tostring, tonumber = type, ipairs, pairs, tostring, tonumber
+local format = string.format
 
 local PACK = M.PACK
 local LIBERAR = PACK .. "/liberar"
@@ -200,10 +201,13 @@ G.AMeta = meta
 
 function G.AGuia(paso)
 	if type(paso) ~= "table" then return nil end
-	if type(paso.objetivos) == "table" then return paso end -- (ya viene en el formato propio)
+	if type(paso.objetivos) == "table" then -- (ya viene en el formato propio)
+		if paso.hace and not paso.extra then paso.extra = { hace = paso.hace } end
+		return paso
+	end
 	local out = { titulo = type(paso.title) == "string" and paso.title or nil, nota = type(paso.note) == "string" and paso.note or nil,
-		por = type(paso.por) == "string" and paso.por or nil, objetivos = {} }
-	if paso.section ~= nil then out.extra = { tramo = paso.section } end
+		por = type(paso.por) == "string" and paso.por or nil, clave = paso.clave, objetivos = {} }
+	if paso.section ~= nil or paso.hace then out.extra = { tramo = paso.section, hace = paso.hace } end
 	for _, g in ipairs(paso.goals or {}) do
 		local o = meta(g)
 		if o then out.objetivos[#out.objetivos + 1] = o end
@@ -229,10 +233,14 @@ function G.AGuia(paso)
 end
 
 local function convertir(def)
-	local pasos = {}
+	local pasos, seg = {}, {}
 	for _, s in ipairs(def.steps or {}) do
 		local p = G.AGuia(s)
-		if p then pasos[#pasos + 1] = p end
+		if p then
+			pasos[#pasos + 1] = p
+			-- (1.7.0, R7: lo que tarda cada parada, si se midió: AlfaGuia.Segundos)
+			seg[#seg + 1] = tonumber(s.seg) and format("%d", s.seg + 0.5) or nil
+		end
 	end
 	local esp = G.Especial(def.id)
 	return {
@@ -240,7 +248,7 @@ local function convertir(def)
 		autor = def.author, nota = type(def.notes) == "string" and def.notes or nil, especial = esp,
 		-- las especiales (cerrar, recoger, desbloquear, circuito) no salen en la biblioteca
 		oculta = esp ~= nil or nil,
-		pasos = pasos,
+		pasos = pasos, segundos = #pasos > 0 and #seg == #pasos and table.concat(seg, ",") or nil,
 	}
 end
 G.Convertir = convertir

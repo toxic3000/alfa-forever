@@ -947,9 +947,37 @@ local esperando = setmetatable({}, { __mode = "k" })  -- marco oculto -> { [obj]
 local enganchado = setmetatable({}, { __mode = "k" }) -- marco -> true (su OnShow ya avisa)
 local SIEMPRE = { FontString = true, EditBox = true }
 
+-- 1.7.0: en el juego la opacidad de una textura (o de un texto) y la de su color
+-- son una sola: pintarla otra vez dejaba sólido lo que alguien puso tenue o
+-- escondido con SetAlpha (la banda clara que tapaba la meta del rastreador, tras
+-- el color de clase al entrar). Al repintar se le devuelve la suya, si no era la
+-- de su color.
+local REGION = { Texture = true, FontString = true, Line = true }
+local pintada = setmetatable({}, { __mode = "k" }) -- región -> con qué opacidad la dejó su color (sin anotar: 1)
+local function opacidad(obj)
+	-- (lo de K.AntesDeRepintar no pinta a nadie; y hay pintores de marcos, que no tienen color)
+	if type(obj) ~= "table" or type(obj.GetObjectType) ~= "function" or not REGION[obj:GetObjectType()] then return nil end
+	local a = obj:GetAlpha()
+	if issecretvalue and issecretvalue(a) then return nil end
+	return a
+end
+-- La que alguien le puso a mano (nil: la de su color).
+local function opacidadPuesta(obj)
+	local a = opacidad(obj)
+	if a and a ~= (pintada[obj] or 1) then return a end
+	return nil
+end
+local function trasPintar(obj, puesta)
+	if puesta then obj:SetAlpha(puesta) return end
+	local a = opacidad(obj)
+	if a then pintada[obj] = a ~= 1 and a or nil end
+end
+
 local function correr(fn, obj)
+	local puesta = opacidadPuesta(obj)
 	local ok, err = pcall(fn, obj)
 	if not ok and geterrorhandler then geterrorhandler()(err) end
+	trasPintar(obj, puesta)
 end
 
 -- El marco que hace visible a obj (una textura o un texto: su padre). nil = no se sabe.
@@ -1042,7 +1070,9 @@ end
 function K.Pintar(obj, fn)
 	pintores[obj] = fn
 	if dormidos[obj] then dormidos[obj] = nil end
+	local puesta = opacidadPuesta(obj)
 	fn(obj)
+	trasPintar(obj, puesta)
 	return obj
 end
 
@@ -1463,7 +1493,9 @@ if UIParent and UIParent.HookScript then UIParent:HookScript("OnSizeChanged", pa
 
 function K.ColorTexto(fs, color)
 	fs.alfaColor = color
+	local puesta = opacidadPuesta(fs)
 	fs:SetTextColor(K.Color(K.ColorDeTexto(fs)))
+	trasPintar(fs, puesta)
 end
 
 ---------------------------------------------------------------------------
@@ -1749,7 +1781,9 @@ end
 
 function K.ColorPlano(t, color)
 	t.alfaColor = color
+	local puesta = opacidadPuesta(t)
 	pintarIcono(t)
+	trasPintar(t, puesta)
 end
 
 ---------------------------------------------------------------------------

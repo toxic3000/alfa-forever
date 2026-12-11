@@ -724,7 +724,7 @@ local function pedirMedidas(red, q)
 		end
 		return l
 	end
-	local function listo() P.version = (P.version or 0) + 1 end
+	local function listo(_, _, _, bien) if bien ~= false then P.version = (P.version or 0) + 1 end end
 	local h = q.hasta
 	local k = format("%d:%d:%d", h.c, floor(h.wx / CELDA), floor(h.wy / CELDA))
 	if not medidasPedidas[k] then

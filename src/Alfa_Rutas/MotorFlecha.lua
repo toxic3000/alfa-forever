@@ -383,7 +383,14 @@ else
 	N.Evento("QUEST_LOG_UPDATE", pedir)
 end
 -- Al tomar o entregar, ya (no esperar a la ráfaga).
-N.Evento("QUEST_TURNED_IN", function() P.OlvidarCompletas() if G.Actual() then P.Pedir() end end)
+local function releer() P.OlvidarCompletas() if G.Actual() then P.Pedir() end end
+N.Evento("QUEST_TURNED_IN", function()
+	releer()
+	-- 1.7.0: y otra vez en un ratito: con la entregada, el juego puede marcar otras (la variante de tu raza, la que
+	-- quedó cerrada), y no siempre en el momento.
+	N.Una("rutas.guia.releer1", 2, releer)
+	N.Una("rutas.guia.releer2", 6, releer)
+end)
 N.Evento("PLAYER_ENTERING_WORLD", function() P.OlvidarCompletas() end)
 
 ---------------------------------------------------------------------------
@@ -431,20 +438,31 @@ function G.Cerca()
 			local e = E.lista[E.de[vivo]]
 			desde, hasta = e.ini, e.fin
 		end
+		-- 1.7.0: lo que ya estás haciendo no es «mientras»; y una misión con varios lugares, una vez (el más cercano)
+		local function clave(o) return o.mision and o.tipo .. o.mision or nil end
+		local va = {}
+		for _, o in ipairs(a.pasos[vivo].objetivos) do if clave(o) then va[clave(o)] = true end end
+		local todo = {}
 		for i = desde, hasta do
 			local paso = a.pasos[i]
 			for j, o in ipairs(paso.objetivos) do
-				if i ~= vivo and (o.tipo == "aceptar" or o.tipo == "hacer") and P.EstadoObjetivo(o, g, paso, j) == "abierta" then
+				if i ~= vivo and (o.tipo == "aceptar" or o.tipo == "hacer") and not va[clave(o) or 0] and P.EstadoObjetivo(o, g, paso, j) == "abierta" then
 					local p = P.Lugar(o, c, x, y)
 					local d = p and P.Dist(c, x, y, p)
 					if d and d <= CERCA_YD then
 						local mapa, mx, my = P.EnMapa(p)
-						out[#out + 1] = { paso = i, meta = j, texto = P.Texto(o, mapa), mapa = mapa, x = mx, y = my, yardas = d, mision = o.mision }
+						todo[#todo + 1] = { paso = i, meta = j, texto = P.Texto(o, mapa), mapa = mapa, x = mx, y = my, yardas = d, mision = o.mision, clave = clave(o) }
 					end
 				end
 			end
 		end
-		table.sort(out, function(p, q) return p.yardas < q.yardas end)
+		table.sort(todo, function(p, q) return p.yardas < q.yardas end)
+		for _, e in ipairs(todo) do
+			if not va[e.clave or 0] then
+				out[#out + 1] = e
+				if e.clave then va[e.clave] = true end
+			end
+		end
 	end
 	cerca.id, cerca.vivo, cerca.t, cerca.l = a.id, vivo, ahora, out
 	return out

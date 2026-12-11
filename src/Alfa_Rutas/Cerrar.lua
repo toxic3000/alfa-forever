@@ -30,7 +30,7 @@ local type, ipairs, pairs, tonumber, tostring = type, ipairs, pairs, tonumber, t
 local floor, max, min, format, concat = math.floor, math.max, math.min, string.format, table.concat
 
 local LEJOS = 600 -- segundos: una parada a más de 10 minutos de camino "queda lejos"
-local GRUPO_YARDAS = 120 -- puntos así de cerca se miden como uno
+local GRUPO_YARDAS = 120 -- objetivos así de cerca se hacen juntos
 local DIRECTO = 240 -- segundos: lo que está así de cerca se mide en línea recta
 
 local function CX() return M.BD end
@@ -205,6 +205,8 @@ local function revisar(ceder)
 	return out
 end
 Cr.RevisarAhora = revisar -- 1.5.9 (Hacer.lua): tu registro, revisado dentro de su tarea
+-- 1.7.0 (Ajustar.lua): una de tu registro, la que acabas de tomar
+function Cr.RevisarUna(qid, desde) return revisarUna(qid, desde, desde and desde.map, I.Jugador(), true) end
 
 local generacion = 0 -- sube con cada cambio del registro (olvidar)
 
@@ -361,10 +363,43 @@ local function mundo(p)
 	return c, wx, wy
 end
 
--- Un medidor para PlanStops: los puntos cercanos se juntan en grupos, y
--- entre grupos lejanos (otra zona, otro continente) se pregunta al
--- navegador del motor, un camino por cuadro para no trabar el juego.
--- -> costo(a, b), costoDesde(punto) (desde donde estás, con la piedra)
+-- 1.7.0 (R2): lo que se camina de verdad de un lugar a otro, en segundos a tu paso: el buscador de la flecha lo
+-- mide en el fondo (de muchos lugares a uno) y aquí se espera. Antes era la recta × 1,25: contra los caminos
+-- de verdad, el mejor orden por rectas tardaba de más (Astranaar, la mitad más). Lo que no llega a tiempo o
+-- queda a más de 4000 yd sigue con la recta; y lo ya medido se guarda para la siguiente ruta.
+local MEDIR_ESPERA = 8   -- segundos: lo más que se espera
+local MEDIR_LEJOS = 4000 -- yardas en recta: más lejos no se mide a pie
+local MISMO_LUGAR = 35   -- yardas: un mismo lugar (el buscador mide por bloques de 33)
+local PREGUNTAS = 240    -- viajes (vuelos, barcos) que se preguntan para una ruta
+
+local function medirCaminos(grupos, ceder)
+	local V = N.Viaje
+	if not (V and V.MedirCaminatas and V.CostoCaminar) then return end
+	local faltan = 0
+	local function listo() faltan = faltan - 1 end
+	for i = 1, #grupos - 1 do
+		local g = grupos[i]
+		local l = {}
+		for j = i + 1, g.c and #grupos or 0 do -- (la vuelta cuesta lo mismo: una medida vale para los dos sentidos)
+			local o = grupos[j]
+			if o.c == g.c and (o.wx - g.wx) ^ 2 + (o.wy - g.wy) ^ 2 <= MEDIR_LEJOS ^ 2 then
+				local _, como, sin = V.CostoCaminar(g.c, o.wx, o.wy, g.wx, g.wy)
+				if como == false and not sin then l[#l + 1] = { o.wx, o.wy } end
+			end
+		end
+		if #l > 0 then
+			faltan = faltan + 1
+			if not V.MedirCaminatas(g.c, g.wx, g.wy, l, listo) then faltan = faltan - 1 end
+		end
+		ceder()
+	end
+	return T.Esperar(function() return faltan <= 0 end, MEDIR_ESPERA)
+end
+
+-- El medidor de una ruta: los puntos del mismo lugar van juntos; entre lugares, lo que se camina de verdad,
+-- y si queda lejos (otra zona, otro continente) también los vuelos y los barcos del plan de viaje.
+-- -> costo(a, b), costoDesde(punto) (desde donde estás, con la piedra), medido (bool: nada se quedó en línea recta
+-- por falta de tiempo; recién llegado a una zona, el buscador espera a que el juego acabe de cargar)
 local function medidor(puntos, desde, ceder, alAvanzar)
 	local grupos, de = {}, {}
 	for _, p in ipairs(puntos) do
@@ -373,7 +408,7 @@ local function medidor(puntos, desde, ceder, alAvanzar)
 			local g
 			if c then
 				for _, x in ipairs(grupos) do
-					if x.c == c and ((x.wx - wx) ^ 2 + (x.wy - wy) ^ 2) ^ 0.5 <= GRUPO_YARDAS then g = x break end
+					if x.c == c and (x.wx - wx) ^ 2 + (x.wy - wy) ^ 2 <= MISMO_LUGAR ^ 2 then g = x break end
 				end
 			end
 			if not g then
@@ -383,59 +418,69 @@ local function medidor(puntos, desde, ceder, alAvanzar)
 			de[p] = g
 		end
 	end
-	local Nav = N.Viaje
-	local estimar = Nav and Nav.Estimar
+	local V = N.Viaje
+	local estimar = V and V.Estimar
 	local directo = M.LineaRecta
-	local preguntas = 0
-	local total = #grupos * (#grupos + 1) / 2
-	-- Desde donde estás (con la piedra de hogar si está lista).
-	local desdeG = {}
-	for _, g in ipairs(grupos) do
-		local d = desde and directo(desde, g.p)
-		local t = d
-		if estimar and (not d or d > DIRECTO) then
-			local ok, s = pcall(estimar, nil, g.p)
-			if ok and type(s) == "number" then t = d and min(d, s) or s end
-			preguntas = preguntas + 1
-			ceder()
-		end
-		desdeG[g.i] = t or I.LEJOS
-		if alAvanzar then alAvanzar(preguntas / max(1, total)) end
+	local n = #grupos
+	local preguntas, vistas, total = 0, 0, max(1, n * (n + 1) / 2)
+	local medido = medirCaminos(grupos, ceder) ~= false
+	local deLugar = { velocidad = M.Paso() } -- (entre dos lugares, a tu paso: con montura, caminar le gana a más vuelos)
+	local function preguntar(a, b, t)
+		if not (estimar and (not t or t > DIRECTO) and preguntas < PREGUNTAS) then return t end
+		preguntas = preguntas + 1
+		local ok, s = pcall(estimar, a, b, a and deLugar or nil)
+		ceder()
+		if ok and type(s) == "number" then return t and min(t, s) or s end
+		return t
 	end
-	for i = 1, #grupos do
-		local a = grupos[i]
-		for j = i + 1, #grupos do
-			local b = grupos[j]
-			local d = directo(a.p, b.p)
-			local t = d
-			if estimar and (not d or d > DIRECTO) and #grupos <= 18 then
-				local ok, s = pcall(estimar, a.p, b.p)
-				if ok and type(s) == "number" then t = d and min(d, s) or s end
-				preguntas = preguntas + 1
-				ceder()
-				if alAvanzar then alAvanzar(preguntas / max(1, total)) end
-			end
-			t = t or I.LEJOS
-			a.fila[j], b.fila[i] = t, t
+	local function caminando(a, b)
+		if V and V.CostoCaminar and a.c and a.c == b.c then
+			local yd, como = V.CostoCaminar(a.c, a.wx, a.wy, b.wx, b.wy)
+			if como == true then return M.SegundosCamino(yd) end
+			if como == "sinCamino" then return nil end
 		end
+		return directo(a.p, b.p)
+	end
+	local desdeG = {}
+	local mio = desde and de[desde]
+	for i, g in ipairs(grupos) do
+		local t = mio and mio ~= g and caminando(mio, g) or desde and directo(desde, g.p)
+		desdeG[i] = preguntar(nil, g.p, t) or I.LEJOS
+		for j = i + 1, n do
+			local b = grupos[j]
+			t = preguntar(g.p, b.p, caminando(g, b)) or directo(g.p, b.p) or I.LEJOS
+			g.fila[j], b.fila[i] = t, t
+			vistas = vistas + 1
+		end
+		ceder()
+		if alAvanzar then alAvanzar(vistas / total) end
+	end
+	-- Nada queda más lejos que pasando por otro lugar de la ruta.
+	for k, m in ipairs(grupos) do
+		for i, g in ipairs(grupos) do
+			local ik = i ~= k and g.fila[k]
+			if ik then
+				for j = 1, n do
+					if j ~= i and j ~= k and ik + m.fila[j] < g.fila[j] then g.fila[j] = ik + m.fila[j] end
+				end
+				if desdeG[k] + m.fila[i] < desdeG[i] then desdeG[i] = desdeG[k] + m.fila[i] end
+			end
+		end
+		ceder()
 	end
 	local function costo(a, b)
 		if a == nil or b == nil then return I.LEJOS end
 		if a == b then return 0 end
-		if a == desde then
-			local g = de[b]
-			return g and desdeG[g.i] or I.LEJOS
-		end
 		local ga, gb = de[a], de[b]
-		if not (ga and gb) then return I.Viaje(a, b) end
-		if ga == gb then return I.Viaje(a, b) end
+		if a ~= desde and not (ga and gb) or ga and ga == gb then return I.Viaje(a, b) end
+		if a == desde then return gb and desdeG[gb.i] or I.LEJOS end
 		return ga.fila[gb.i] or I.LEJOS
 	end
 	local function costoDesde(p)
 		local g = de[p]
 		return g and desdeG[g.i] or nil
 	end
-	return costo, costoDesde
+	return costo, costoDesde, medido
 end
 Cr.Medidor = medidor
 
@@ -454,123 +499,68 @@ end
 -- 1.3.9 (4): el mejor orden de verdad
 ---------------------------------------------------------------------------
 -- Encima del planificador del motor (el camino más corto entre paradas):
---   * en cada zona, lo que hay que hacer va antes y las entregas al final
---     (juntas por PNJ), si eso no alarga el camino más de un poco;
---   * y lo que tarda: el camino entre paradas (con vuelos y la piedra) más
+--   * lo que tarda: el camino entre paradas (con vuelos y la piedra) más
 --     un rato por cada objetivo, para el resumen («unos 55 min»).
+-- 1.7.0 (R1): el orden es el que menos tarda (Optimo.lua: tomar tres, entregar dos, tomar otras...).
+-- Antes dejaba las entregas al final de cada zona aunque alargara el camino.
 local TRABAJO_MISION = 60 -- segundos por misión por terminar, más...
 local TRABAJO_OBJETIVO = 25 -- ...por cada cosa que pide (matar, juntar, usar)
 local TOPE_TRABAJO = 600
 -- (1.5.5, NAV11: lo que tarda una recta sin camino medido sale de la cuenta de N.Viaje, M.SegundosRecta)
 local OTRO_CONTINENTE = 1200 -- segundos: un barco o un vuelo largo
 local OTRA_ZONA = 480 -- segundos: a otra zona sin camino medido
-local FINAS = 36 -- paradas finas (tomar, hacer y entregar por separado) hasta este número
-local HOLGURA = 1.15 -- reacomodar una zona no puede alargar su camino más de esto (y 60 s)
+local FINAS = 60 -- paradas finas (tomar, hacer y entregar por separado) hasta este número
+local HABLAR = 8 -- segundos: tomar o entregar una, ya con el PNJ
 
 local function zonaDe(s) return s.inP and s.inP.map or nil end
 
-local function costoTramo(orden, paradas, desde, costo, i1, i2)
-	local t, antes = 0, i1 > 1 and paradas[orden[i1 - 1]].outP or desde
-	for k = i1, i2 do
-		local s = paradas[orden[k]]
-		t = t + M.num(costo(antes, s.inP), 0)
-		antes = s.outP or antes
+-- Lo que toma una parada: hablar, o hacer lo que falta de la misión ahí (no lo que pide entera).
+local function trabajo(s)
+	local pm = s.pm
+	local suelta = s.tipo == "T" and s.guarda and pm.hacer and #pm.hacer == 0 -- (no se sabe dónde se hace)
+	if s.tipo ~= "O" and s.tipo ~= "Q" and not suelta then return pm.segundos or HABLAR end
+	local Cp = CP()
+	local lleva = I.EnRegistro(pm.q.id) and Cp and Cp.ObjetivosMision and Cp.ObjetivosMision(pm.q.id) or nil
+	local n = 0
+	for _, g in ipairs(s.metas or pm.objetivos or {}) do
+		local o = lleva and lleva[g.oi or 0]
+		n = n + max(0, o and (o.finished and 0 or o.numRequired - o.numFulfilled) or M.num(g.count, 1))
 	end
-	return t
+	return min(TOPE_TRABAJO, TRABAJO_MISION / max(1, s.metas and pm.hacer and #pm.hacer or 1) + TRABAJO_OBJETIVO * n)
 end
 
--- -> orden nuevo (no toca las dependencias: si una parada de la zona
--- depende de una entrega de la misma zona, esa zona se queda como estaba).
-local function entregasAlFinal(orden, paradas, desde, costo)
-	local out, i = {}, 1
-	while i <= #orden do
-		local z = zonaDe(paradas[orden[i]])
-		local j = i
-		while j < #orden and z ~= nil and zonaDe(paradas[orden[j + 1]]) == z do j = j + 1 end
-		local tramo = {}
-		for k = i, j do tramo[#tramo + 1] = orden[k] end
-		if #tramo > 2 then
-			local enTramo, pide = {}, false
-			for _, p in ipairs(tramo) do enTramo[p] = true end
-			for _, p in ipairs(tramo) do
-				for _, d in ipairs(paradas[p].deps or {}) do
-					if enTramo[d] and paradas[d].tipo == "T" then pide = true end
-				end
-			end
-			if not pide then
-				local hacer, entregar = {}, {}
-				for _, p in ipairs(tramo) do
-					if paradas[p].tipo == "T" then entregar[#entregar + 1] = p else hacer[#hacer + 1] = p end
-				end
-				-- Las entregas, juntas por PNJ (en el orden en que salía la primera de cada uno).
-				local porNpc, grupos = {}, {}
-				for _, p in ipairs(entregar) do
-					local g = paradas[p].pm.entregar
-					local k = g and (g.npc and ("n" .. g.npc) or (g.object and ("o" .. g.object))) or ("p" .. p)
-					if not porNpc[k] then porNpc[k] = {} grupos[#grupos + 1] = porNpc[k] end
-					local l = porNpc[k]
-					l[#l + 1] = p
-				end
-				local nuevo = {}
-				for _, p in ipairs(hacer) do nuevo[#nuevo + 1] = p end
-				for _, l in ipairs(grupos) do for _, p in ipairs(l) do nuevo[#nuevo + 1] = p end end
-				-- Comparar con el camino de antes (el que llega y el que sigue igual).
-				local prueba = {}
-				for k = 1, i - 1 do prueba[k] = out[k] end
-				local base = #prueba
-				for k, p in ipairs(tramo) do prueba[base + k] = p end
-				local antes = costoTramo(prueba, paradas, desde, costo, base + 1, base + #tramo)
-				for k, p in ipairs(nuevo) do prueba[base + k] = p end
-				local despues = costoTramo(prueba, paradas, desde, costo, base + 1, base + #tramo)
-				if despues <= antes * HOLGURA + 60 then tramo = nuevo end
-			end
-		end
-		for _, p in ipairs(tramo) do out[#out + 1] = p end
-		i = j + 1
+-- Lo que toma una ruta ya en orden (para el resumen), y cada parada se lleva los suyos (seg: el camino hasta ella y
+-- lo que se hace ahí; hace: solo eso). -> { segundos, camino, zonas = { map... } }
+local function contar(paradas, orden, desde, costo)
+	local calc, vistas = { segundos = 0, camino = 0, zonas = {} }, {}
+	-- Un tramo sin medida (otra zona sin camino medido) cuenta por su distancia
+	-- en línea recta, no como «lejísimos».
+	local function estimar(a, b2)
+		if not (a and b2) then return 0 end -- (adentro no se sabe dónde estás)
+		local t0 = costo(a, b2)
+		if type(t0) == "number" and t0 < I.LEJOS then return t0 end
+		-- 1.5.5 (NAV11): la recta × 1,25 a tu paso (la cuenta de todo Alfa, M.SegundosRecta);
+		-- sin coordenadas del mundo, en el mismo mapa por su tamaño (antes «1 % ≈ 35 yd»).
+		local yd, otro = M.Yardas(a, b2)
+		if otro then return OTRO_CONTINENTE end
+		yd = yd or M.YardasMapa(a, b2)
+		if yd then return M.SegundosRecta(yd) end
+		return OTRA_ZONA
 	end
-	return out
-end
-Cr.EntregasAlFinal = entregasAlFinal -- (para el banco)
-
--- El orden de Cerrar: el del motor, con las entregas al final de cada zona.
--- calc: { segundos, zonas = { map... } } se llena al ordenar (para el resumen).
-local function ordenCerrar(calc)
-	return function(paradas, desde, costo)
-		local orden = P.Ordenar(paradas, desde, costo)
-		orden = entregasAlFinal(orden, paradas, desde, costo)
-		-- Para el resumen, un tramo sin medida (otra zona sin camino medido)
-		-- cuenta por su distancia en línea recta, no como «lejísimos».
-		local function estimar(a, b2)
-			local t0 = costo(a, b2)
-			if type(t0) == "number" and t0 < I.LEJOS then return t0 end
-			-- 1.5.5 (NAV11): la recta × 1,25 a tu paso (la cuenta de todo Alfa, M.SegundosRecta);
-			-- sin coordenadas del mundo, en el mismo mapa por su tamaño (antes «1 % ≈ 35 yd»).
-			local yd, otro = M.Yardas(a, b2)
-			if otro then return OTRO_CONTINENTE end
-			yd = yd or M.YardasMapa(a, b2)
-			if yd then return M.SegundosRecta(yd) end
-			return OTRA_ZONA
-		end
-		local t = #orden > 0 and costoTramo(orden, paradas, desde, estimar, 1, #orden) or 0
-		local zonas, vistas = {}, {}
-		for _, p in ipairs(orden) do
-			local s = paradas[p]
-			if s.tipo == "O" or s.tipo == "Q" then
-				local n = 0
-				for _, g in ipairs(s.pm.objetivos or {}) do n = n + M.num(g.count, 1) end
-				t = t + min(TOPE_TRABAJO, TRABAJO_MISION + TRABAJO_OBJETIVO * n)
-			end
-			local z = zonaDe(s)
-			if z and not vistas[z] then vistas[z] = true zonas[#zonas + 1] = z end
-		end
-		calc.segundos = (calc.segundos or 0) + t
-		for _, z in ipairs(zonas) do
-			if not calc.vistas[z] then calc.vistas[z] = true calc.zonas[#calc.zonas + 1] = z end
-		end
-		return orden
+	local antes = desde
+	for _, p in ipairs(orden) do
+		local s = paradas[p]
+		local va = estimar(antes, s.inP)
+		s.hace = trabajo(s)
+		s.seg = va + s.hace
+		antes = s.outP or s.inP or antes
+		calc.segundos, calc.camino = calc.segundos + s.seg, calc.camino + va
+		local z = zonaDe(s)
+		if z and not vistas[z] then vistas[z] = true calc.zonas[#calc.zonas + 1] = z end
 	end
+	return calc
 end
-Cr.OrdenCerrar, Cr.FINAS = ordenCerrar, FINAS -- 1.5.9 (Hacer.lua)
+Cr.FINAS = FINAS
 
 -- Dos pasos seguidos de objetivos (matar, juntar, usar...) en el mismo
 -- lugar se hacen uno: «Junto aquí: X y Y». Nunca junta entregas ni tomas.
@@ -600,6 +590,8 @@ local function juntarCercanos(pasos)
 			prev.alfaJuntos = prev.alfaJuntos or { prev.title }
 			prev.alfaJuntos[#prev.alfaJuntos + 1] = s.title
 			prev.title = format(L["Junto aquí: %s"], concat(prev.alfaJuntos, ", "))
+			if prev.clave and s.clave then prev.clave = prev.clave .. "." .. s.clave end
+			if prev.seg and s.seg then prev.seg, prev.hace = prev.seg + s.seg, prev.hace + s.hace end
 			if not prev.note then prev.note = s.note end
 		else
 			out[#out + 1] = s
@@ -609,6 +601,145 @@ local function juntarCercanos(pasos)
 	return out
 end
 Cr.JuntarCercanos = juntarCercanos -- (para el banco)
+
+-- 1.7.0 (R1): lo que se puede hacer en varios lados se hace en el que queda de paso en la ruta, o junto a otra parada
+-- (al armarla era el más cercano a ti, aunque luego te sacara del camino). -> cuántas movió, deshacer()
+local DE_PASO = 25 -- segundos: lo menos que ahorra mover una
+local JUNTAS = 120 -- yardas: lo de una misma parada sigue junto
+local VARIOS = 5 -- si pides cinco o más, que haya de dónde: nunca a un sitio con menos de los que hay donde iba
+-- Cuántos hay en un sitio (hasta `tope`).
+local function vecinos(sitios, p, tope)
+	local n = 0
+	for _, s in ipairs(sitios) do
+		if n >= tope then break end
+		local d = s.map == p.map and M.YardasMapa(p, s)
+		if d and d <= JUNTAS then n = n + 1 end
+	end
+	return n
+end
+local function dePaso(paradas, orden, desde, ceder)
+	local movidas, pos = {}, {}
+	for k, i in ipairs(orden) do pos[i] = k end
+	local function lugar(k) -- (el de la parada k de la ruta; 0: donde estás)
+		local s = paradas[orden[k] or 0]
+		if s then return s.outP or s.inP end
+		return k == 0 and desde or nil
+	end
+	for k, i in ipairs(orden) do
+		local s = paradas[i]
+		local sitios = s.tipo == "O" and not s.fija and I.Sitios(s.metas[1])
+		if sitios then
+			-- Lo que cuesta donde está, y en cada sitio: entre las dos paradas donde menos alargue (después de tomarla
+			-- y antes de entregarla).
+			local resto, desdeK, hastaK = {}, 0, #orden - 1
+			for j = 0, #orden do if j ~= k then resto[#resto + 1] = lugar(j) or false end end
+			for _, d in ipairs(s.deps) do desdeK = max(desdeK, pos[d]) end
+			for j = k + 1, #orden do
+				for _, d in ipairs(paradas[orden[j]].deps) do if d == i then hastaK = min(hastaK, j - 2) end end
+			end
+			local function cuanto(p)
+				local c
+				for j = desdeK + 1, min(hastaK, #resto - 1) + 1 do
+					local a, b = resto[j], resto[j + 1]
+					local x = (a and I.Viaje(a, p) or 0) + (b and I.Viaje(p, b) - (a and I.Viaje(a, b) or 0) or 0)
+					if not c or x < c then c = x end
+				end
+				return c or I.LEJOS
+			end
+			local mejor, cuesta = nil, cuanto(s.inP) - DE_PASO
+			local hay = vecinos(sitios, s.metas[1], min(VARIOS, M.num(s.metas[1].count, 1)))
+			for _, p in ipairs(sitios) do
+				local c = p.map and p.x and p.y and cuanto(p) or I.LEJOS
+				if c < cuesta and vecinos(sitios, p, hay) >= hay then mejor, cuesta = p, c end
+				ceder()
+			end
+			-- (lo demás de esta parada, en su sitio más cercano a ese: si no lo hay, no se mueve)
+			local todas = { mejor }
+			for m = 2, mejor and #s.metas or 0 do
+				local g = s.metas[m]
+				local cerca, yd = nil, JUNTAS
+				for _, p in ipairs(g.map and (I.Sitios(g) or { g }) or {}) do
+					local d = M.YardasMapa(mejor, p)
+					if d and d <= yd then cerca, yd = p, d end
+				end
+				if g.map and not cerca then mejor = nil break end
+				todas[m] = cerca or false
+			end
+			if mejor then
+				local antes = { p = M.Copia(s.inP), metas = {} }
+				for m, g in ipairs(s.metas) do
+					antes.metas[m] = { g.map, g.x, g.y, g.f, g.z, g.spots, g.spread }
+					if todas[m] and todas[m] ~= g then I.Mover(g, todas[m]) end
+				end
+				local p, g = s.inP, s.metas[1]
+				p.map, p.x, p.y, p.f = g.map, g.x, g.y, g.f
+				movidas[#movidas + 1] = { s = s, antes = antes }
+			end
+		end
+	end
+	return #movidas, function()
+		for _, v in ipairs(movidas) do
+			local p, o = v.s.inP, v.antes.p
+			p.map, p.x, p.y, p.f = o.map, o.x, o.y, o.f
+			for m, g in ipairs(v.s.metas) do
+				local l = v.antes.metas[m]
+				g.map, g.x, g.y, g.f, g.z, g.spots, g.spread = l[1], l[2], l[3], l[4], l[5], l[6], l[7]
+			end
+		end
+	end
+end
+Cr.VUELTAS_DE_PASO = 2
+
+-- 1.7.0 (R1): unas misiones (partes: las de I.PasosMision) hechas pasos, en el orden que menos tarda desde donde
+-- estás -> pasos, punto final, { segundos, camino, zonas, ahorra, sinMedir }, costo, deshacer()
+--   op.cupo: las que caben en tu diario      op.costo: los caminos, si ya los mediste (para comparar dos rutas)
+--   op.paradas: las paradas, si ya las tienes
+--   op.antes(paradas, costo) -> orden, segundos: la ruta que ya llevabas; solo se cambia si la nueva ahorra
+--       op.cambia segundos (los que ahorra, en calc.ahorra)
+--   deshacer(): lo que se puede hacer en varios lados vuelve a donde estaba. Va con la ruta que solo se pensó para
+--   comparar: si no, la que sí se usa se quedaba con los lugares que le convenían a la otra.
+function Cr.EnOrden(partes, desde, ceder, op)
+	op = op or {}
+	local paradas = op.paradas or P.Paradas(partes, FINAS)
+	local costo, medido = op.costo, true
+	if not costo then costo, medido = Cr.MedirParadas(paradas, desde, ceder) end
+	local como = { ceder = ceder, cupo = op.cupo }
+	local orden, camino = P.Ordenar(paradas, desde, costo, como)
+	local antes, suyo, costoAntes, movidas = nil, nil, costo, {}
+	local function desandar()
+		for k = #movidas, 1, -1 do movidas[k]() end
+		movidas = {}
+	end
+	if op.antes then antes, suyo = op.antes(paradas, costo) end
+	for _ = 1, Cr.VUELTAS_DE_PASO do
+		local n, deshacer = dePaso(paradas, orden, desde, ceder)
+		if n == 0 then break end
+		local costo2 = Cr.MedirParadas(paradas, desde, ceder)
+		local orden2, camino2 = P.Ordenar(paradas, desde, costo2, como)
+		if camino2 > camino - 1 then deshacer() break end
+		orden, camino, costo, movidas[#movidas + 1] = orden2, camino2, costo2, deshacer
+	end
+	local ahorra = antes and suyo - camino or nil
+	if ahorra and ahorra < (op.cambia or 0) then
+		desandar()
+		orden, costo, ahorra = antes, costoAntes, nil
+	end
+	local calc = contar(paradas, orden, desde, costo)
+	calc.ahorra, calc.sinMedir = ahorra, not medido or nil
+	local pasos, fin = P.PasosEnOrden(paradas, orden, desde)
+	return juntarCercanos(pasos), fin, calc, costo, desandar
+end
+
+-- El medidor de unas paradas -> costo(a, b) entre sus lugares y desde donde estás, medido (ver medidor)
+function Cr.MedirParadas(paradas, desde, ceder)
+	local puntos = { desde }
+	for _, s in ipairs(paradas) do
+		puntos[#puntos + 1] = s.inP
+		if s.outP ~= s.inP then puntos[#puntos + 1] = s.outP end
+	end
+	local costo, _, medido = medidor(puntos, desde, ceder)
+	return costo, medido
+end
 
 ---------------------------------------------------------------------------
 -- Armar la guía
@@ -680,8 +811,9 @@ local function armar(lista, filtro, idx, ceder, alAvanzar)
 	-- Los puntos de todas las paradas, para medir el camino una vez.
 	local puntos = { desde }
 	for _, grupo in ipairs({ ahora, despues }) do
-		for _, pm in ipairs(grupo) do
-			for _, k in ipairs({ "dador", "objetivo", "fin" }) do if pm[k] then puntos[#puntos + 1] = pm[k] end end
+		for _, s in ipairs(P.Paradas(grupo, FINAS)) do
+			puntos[#puntos + 1] = s.inP
+			if s.outP ~= s.inP then puntos[#puntos + 1] = s.outP end
 		end
 	end
 	local costo, costoDesde = medidor(puntos, desde, ceder, alAvanzar)
@@ -708,8 +840,7 @@ local function armar(lista, filtro, idx, ceder, alAvanzar)
 		notas[#notas + 1] = format(lejos == 1 and L["%d parada queda a más de 10 minutos: la flecha te dice si conviene volar o usar tu piedra de hogar."]
 			or L["%d paradas quedan a más de 10 minutos: la flecha te dice si conviene volar o usar tu piedra de hogar."], lejos)
 	end
-	local calc = { segundos = 0, zonas = {}, vistas = {} }
-	local pasos = P.PasosDe(ahora, desde, costo, ordenCerrar(calc), FINAS)
+	local pasos, _, calc = Cr.EnOrden(ahora, desde, ceder, { costo = costo })
 	-- Lo que pide un nivel: misiones de XP para llegar y el paso que lo espera.
 	if #despues > 0 then
 		if nivelExtra > I.Jugador().level then
@@ -725,11 +856,14 @@ local function armar(lista, filtro, idx, ceder, alAvanzar)
 			end
 			pasos[#pasos + 1] = P.PasoNivel(nivelExtra)
 		end
-		local mas = P.PasosDe(despues, desde, costo, ordenCerrar(calc), FINAS)
+		local mas, _, luego = Cr.EnOrden(despues, desde, ceder, { costo = costo })
 		for _, s in ipairs(mas) do pasos[#pasos + 1] = s end
+		calc.segundos = calc.segundos + luego.segundos
+		local vistas = {}
+		for _, z in ipairs(calc.zonas) do vistas[z] = true end
+		for _, z in ipairs(luego.zonas) do if not vistas[z] then calc.zonas[#calc.zonas + 1] = z end end
 	end
 	if #pasos == 0 then return nil, "vacio" end
-	pasos = juntarCercanos(pasos)
 	P.MarcarAntes(pasos, antesDe)
 	local ultimo = pasos[#pasos]
 	-- 1.3.9 (revisión): lo que quedó fuera, en una sola nota (antes, una por

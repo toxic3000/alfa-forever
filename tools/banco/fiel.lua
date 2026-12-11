@@ -495,6 +495,27 @@ do
       nmemo = nmemo + 1
       return m
     end
+    -- 1.7.0: el chino y el japonés no llevan espacios y el juego los parte en cualquier letra (sus
+    -- textos de misión no piden nada aparte). El coreano sí lleva: se parte ahí. -> trozos que no se parten
+    local function trozos(palabra)
+      if not palabra:find("[\226-\239]") then return { palabra } end
+      local out, junto, i, n = {}, "", 1, #palabra
+      while i <= n do
+        local c = palabra:byte(i)
+        local largo = c < 0x80 and 1 or c >= 0xF0 and 4 or c >= 0xE0 and 3 or c >= 0xC0 and 2 or 1
+        local letra = palabra:sub(i, i + largo - 1)
+        local cp = largo == 3 and ((c % 16) * 4096) + ((palabra:byte(i + 1) or 128) % 64) * 64 + ((palabra:byte(i + 2) or 128) % 64) or 0
+        if cp >= 0x2E80 and not (cp >= 0xAC00 and cp <= 0xD7AF) then
+          if junto ~= "" then out[#out + 1] = junto junto = "" end
+          out[#out + 1] = letra
+        else
+          junto = junto .. letra
+        end
+        i = i + largo
+      end
+      if junto ~= "" then out[#out + 1] = junto end
+      return out
+    end
     local renglones0
     local function renglones(self)
       local m = medir(self)
@@ -516,13 +537,15 @@ do
           local esp = ancho(tabla, tam, " ")
           local n = 1
           for palabra in linea:gmatch("%S+") do
-            local wp = ancho(tabla, tam, palabra)
-            if actual > 0 and actual + esp + wp > limite + 0.5 then
-              n = n + 1
-              masAncho = max(masAncho, actual)
-              actual = wp
-            else
-              actual = actual > 0 and (actual + esp + wp) or wp
+            for k, trozo in ipairs(trozos(palabra)) do
+              local wp, sep = ancho(tabla, tam, trozo), k == 1 and esp or 0
+              if actual > 0 and actual + sep + wp > limite + 0.5 then
+                n = n + 1
+                masAncho = max(masAncho, actual)
+                actual = wp
+              else
+                actual = actual > 0 and (actual + sep + wp) or wp
+              end
             end
           end
           masAncho = max(masAncho, actual)

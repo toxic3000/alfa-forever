@@ -279,30 +279,27 @@ end)
 ---------------------------------------------------------------------------
 -- 2. El mejor orden
 ---------------------------------------------------------------------------
-step("El orden: cada zona de una vez y las entregas al final de su zona", function()
+-- (1.7.0: ya no «cada zona de una vez y las entregas al final»: lo que menos tarda, mezclado como salga mejor,
+-- prueba_170_optimo.lua. Aquí, que nada se entregue antes de hacerlo y que el resumen sume lo de sus paradas.)
+step("El orden: cada cosa antes de su entrega, y el tiempo del resumen es el de sus paradas", function()
   local st = Ct.Estado()
   local def = st.def
   check(def and #def.steps >= 8, "el plan no tiene paradas")
   if not def then return end
-  local vistas, antes = {}, nil
-  local porZona = {}
+  local entregada, suma, zonas = {}, 0, {}
   for i, paso in ipairs(def.steps) do
-    local z = zonaDe(paso)
-    if z and z ~= antes then
-      check(not vistas[z], "el plan vuelve a una zona que ya dejó (" .. tostring(z) .. ") en la parada " .. i)
-      vistas[z] = true
-      antes = z
+    for _, g in ipairs(paso.goals) do
+      if g.quest then
+        check(not entregada[g.quest], "la parada " .. i .. " pide algo de " .. g.quest .. ", que ya se entregó antes")
+        if g.t == "turnin" then entregada[g.quest] = true end
+      end
     end
-    local entrega = false
-    for _, g in ipairs(paso.goals) do if g.t == "turnin" then entrega = true end end
-    porZona[z or 0] = porZona[z or 0] or {}
-    local l = porZona[z or 0]
-    l[#l + 1] = entrega and "T" or "O"
+    check(type(paso.seg) == "number" and paso.seg >= (paso.hace or 0), "la parada " .. i .. " no dice lo que tarda")
+    suma = suma + (paso.seg or 0)
+    local z = zonaDe(paso)
+    if z then zonas[z] = true end
   end
-  for z, l in pairs(porZona) do
-    local s = table.concat(l)
-    check(not s:find("TO", 1, true), "en la zona " .. tostring(z) .. " hay una entrega antes de lo que falta hacer: " .. s)
-  end
+  check(math.abs(suma - (st.info.segundos or 0)) < 1, "el resumen no suma lo de sus paradas: " .. suma .. " contra " .. tostring(st.info.segundos))
   -- Juntar en uno lo que está en el mismo lugar.
   local junto = Cr.JuntarCercanos({
     { title = "A", goals = { { t = "kill", quest = 1, map = 1436, x = 50, y = 50 } } },

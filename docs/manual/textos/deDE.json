@@ -515,12 +515,14 @@
               "marcas": "partes",
               "pie": "Der Tracker: kompakt, nur mit dem, was du gerade machst.",
               "leyenda": [
-                "Dein Guide, wie weit du bist und wie viel Zeit noch fehlt. Ein Klick auf die Kopfzeile klappt ihn ein oder aus.",
+                "Dein Guide oder deine Route: wie weit du bist und wie viel Zeit noch fehlt, Weg inklusive. Ein Klick auf die Kopfzeile klappt ihn ein oder aus.",
                 "In der Nähe suchen: Flug, Gasthaus, Reparatur, Bank und mehr.",
                 "**+**: deine Guides und Pläne (einen anderen Guide öffnen und mehr). Das **×** blendet den Guide aus.",
-                "**Jetzt**: in welchem Gebiet und was ansteht. Klick: der Pfeil; Rechtsklick: abhaken, überspringen oder in der Enzyklopädie ansehen.",
-                "Wie du hinkommst: zu Fuß, im Flug oder per Schiff, und wohin.",
-                "**Danach**: was als Nächstes kommt. Fährst du mit der Maus über deinen Guide, erscheinen unten **Details ansehen**, **Überspringen** (eine Minute lang kannst du **Rückgängig** machen) und **Nächsten ansehen**."
+                "**Jetzt**: in welchem Gebiet, was ansteht und wie viel du von allem schon hast. Klick: der Pfeil; Rechtsklick: abhaken, überspringen oder in der Enzyklopädie ansehen.",
+                "Die Knöpfe zu dem, was du gerade tust, nicht mehr frei schwebend: die Kreatur anvisieren, den Questgegenstand benutzen oder mit einem Fundstück eine neue Quest starten.",
+                "Wie du hinkommst und wohin. **Danach**: was als Nächstes kommt.",
+                "Ein Vorschlag, in einer Zeile. Nimmst du ihn an, wird der ganze Tracker zu dieser Route; mit dem **×** verschwindet er.",
+                "Beim Darüberfahren mit der Maus: **Details ansehen**, **Fortschritt lesen**, **Überspringen** (eine Minute lang kannst du **Rückgängig** machen) und **‹ ›** für andere Schritte."
               ]
             },
             {
@@ -637,7 +639,7 @@
                 {
                   "icono": "exito",
                   "titulo": "Der Questgegenstand",
-                  "texto": "Sein Button zeigt, welcher Gegenstand es ist, und deinen Fortschritt („Fackel · 2 von 5“) und pulsiert, sobald du ihn benutzen kannst."
+                  "texto": "Sein Button steht im Tracker deines Guides: Fahr mit der Maus darüber, und er zeigt, welcher Gegenstand es ist und deinen Fortschritt („Fackel · 2 von 5“); er pulsiert, sobald du ihn benutzen kannst."
                 },
                 {
                   "icono": "lista",
@@ -720,7 +722,7 @@
             {"t": "h", "texto": "Meine Quests abschließen und Quests in der Nähe"},
             {
               "t": "p",
-              "texto": "**Meine Quests abschließen** baut die beste Reihenfolge, um abzugeben, was schon fertig ist (und zu erledigen, was noch fehlt), mit Flügen, Schiffen und deinem Ruhestein. **Quests in der Nähe** sammelt die besten, die du in der Nähe annehmen kannst, ohne die Grenze deines Questlogs zu überschreiten. Beide findest du unter **Quests** und in deinem Guide."
+              "texto": "**Meine Quests abschließen** baut die beste Reihenfolge, um abzugeben, was schon fertig ist (und zu erledigen, was noch fehlt), mit Flügen, Schiffen und deinem Ruhestein. **Quests in der Nähe** sammelt die besten, die du in der Nähe annehmen kannst, ohne die Grenze deines Questlogs zu überschreiten. Du kannst beides zusammen wählen: Alfa mischt Annehmen, Erledigen und Abgeben in der Reihenfolge, die am wenigsten Zeit kostet, alles auf einmal oder in Etappen. Liegt etwas weit weg, sagt es dir, wie viele Minuten es kostet, und du entscheidest. Beide findest du unter **Quests** und in deinem Guide."
             },
             {"t": "h", "texto": "Beim Abgeben"},
             {
@@ -745,7 +747,7 @@
               "bloques": [
                 {
                   "t": "p",
-                  "texto": "Stell eine Liste von Zielen zusammen: einen Gegenstand besorgen, Gold sammeln, einen Beruf steigern, an einen Ort gehen, eine Quest machen, eine Stufe erreichen oder eine freie Notiz. Sie haken sich von selbst ab, wenn du sie erfüllst, und der Pfeil bringt dich zum nächsten. Alle findest du im Menü unter **Pläne**."
+                  "texto": "Stell eine Liste von Zielen zusammen: einen Gegenstand besorgen, Gold sammeln, einen Beruf steigern, an einen Ort gehen, eine Quest machen, eine Stufe erreichen oder eine freie Notiz. Sie haken sich von selbst ab, wenn du sie erfüllst, und der Pfeil bringt dich zum nächsten. Das aktuelle steht im Tracker deines Guides, mit deinem Stand und seinem Button. Alle findest du im Menü unter **Pläne**."
                 },
                 {
                   "t": "p",
@@ -2916,6 +2918,10 @@
                   "a": "Außerhalb von Dungeons prüf auf der Seite der Karte (`/alfa mundo`), ob „Alfas Karte mit der Kartentaste öffnen“ an ist. In einem Dungeon öffnet [[M]] Alfas Dungeonkarte und [[Alt]]+[[M]] die des Spiels; das änderst du in **Einstellungen > Dungeons**."
                 },
                 {
+                  "q": "Ich habe eine Quest schon abgegeben und sie wird immer noch angezeigt. Was tun?",
+                  "a": "Fahr mit der Maus über den Tracker deines Guides und klick auf **Fortschritt lesen**: Alfa fragt das Spiel, welche Quests dieser Charakter schon erledigt hat, und lässt nur übrig, was noch fehlt."
+                },
+                {
                   "q": "Gehen meine Einstellungen beim Update verloren?",
                   "a": "Nein. Alfa behält alles, und verschiebt eine Version etwas, zieht Alfa es selbst um, ein einziges Mal. Außerdem sichert es deine Einstellungen jede Woche (**Einstellungen > Stil und Klang > Sicherungen**)."
                 },
@@ -3211,6 +3217,7 @@
     "mapa": {
       "titulo": "Die 1.7.0: Gold, Beute und das Rudel",
       "items": [
+        "**Die kürzeste Route in einem einzigen Tracker:** Alfa mischt Annehmen, Erledigen und Abgeben, damit du weniger Zeit brauchst. Was du tust, wie du hinkommst und was folgt, mit den Knöpfen darin; nichts schwebt mehr herum.",
         "**Drei Fragen zu deinem Gold:** was du verkaufst, was du kaufst und wo du Gold verdienst, jede mit ihrer Zahl und ihrem Button, unter **Meine Berufe**.",
         "**Was jede Kreatur fallen lässt:** Wähle sie an und schreib `/alfa botin`. Und der Dungeonplan, doppelt so nah und mit seinen Gegnern.",
         "**Wer deine Quest auch macht:** Die Pfote in deiner Questanzeige findet es heraus, und du lädst mit einem Klick ein.",

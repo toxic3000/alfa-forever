@@ -181,8 +181,6 @@ local function armarAro(b)
 	aro:Hide()
 	local halo = b:CreateTexture(nil, "BACKGROUND", nil, -2)
 	halo:SetTexture(K.Ruta("ic-huella"))
-	halo:SetPoint("CENTER", b, "CENTER", 0, 0)
-	halo:SetSize(56, 56)
 	halo:SetBlendMode("ADD")
 	halo:Hide()
 	local ag = halo:CreateAnimationGroup()
@@ -194,6 +192,18 @@ local function armarAro(b)
 	aro.Halo, aro.Late = halo, ag
 	b.alfaAro = aro
 	return aro
+end
+
+-- El halo sale un poco del botón; dentro del recuadro de la guía (1.7.0) casi nada: no tapa lo que dice la fila.
+local function acomodarAro(b)
+	local aro = b.alfaAro
+	local sale = b.alfaDentro and 5 or 10
+	if aro.sale == sale then return end
+	aro.sale = sale
+	aro:SetSize(b.alfaDentro and 12 or 16, b.alfaDentro and 12 or 16)
+	aro.Halo:ClearAllPoints()
+	aro.Halo:SetPoint("TOPLEFT", b, "TOPLEFT", -sale, sale)
+	aro.Halo:SetPoint("BOTTOMRIGHT", b, "BOTTOMRIGHT", sale, -sale)
 end
 
 local listoAntes
@@ -230,6 +240,7 @@ function Ob.Pintar()
 		return
 	end
 	armarAro(b)
+	acomodarAro(b)
 	if b.Label and b.itemID then
 		local t = Ob.Texto(b.itemID)
 		if b.Label:GetText() ~= t then b.Label:SetText(t) end

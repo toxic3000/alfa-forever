@@ -1145,7 +1145,7 @@ function V.BuscadorMedidas() return med end
 ---------------------------------------------------------------------------
 -- Costo rápido de caminar (para el planificador)
 ---------------------------------------------------------------------------
-local costos = {}       -- [llave de la llegada] = { en, c, R, C, porBloque = { [bloque] = costo } }
+local costos = {}       -- [llave de la llegada] = { en, c, porBloque = { [bloque] = costo }, sin = { [bloque] = true } }
 local nCostos = 0
 local costosVersion = 0
 local ESTIMADO = 1.3    -- la recta así cuando no se ha medido
@@ -1159,23 +1159,27 @@ local function bloqueDe(x, y)
 	return floor(R / BLOQUE_C) * 4096 + floor(C / BLOQUE_C)
 end
 
+-- -> yardas, true (medido) | yardas a ojo, false, ya se midió y no salió (1.7.0) | nil, motivo
 function V.CostoCaminar(c, x1, y1, x2, y2)
 	c, x1, y1, x2, y2 = tonumber(c), tonumber(x1), tonumber(y1), tonumber(x2), tonumber(y2)
 	if not (c and x1 and y1 and x2 and y2) then return nil, "punto" end
 	local recto = yd(x1, y1, x2, y2)
 	local m = costos[c .. ":" .. bloqueDe(x2, y2)]
 	local v = m and m.porBloque[bloqueDe(x1, y1)]
+	local sin = m and m.sin and m.sin[bloqueDe(x1, y1)] or false
 	if v == nil then
 		-- (la otra dirección también vale: el costo es el mismo)
 		m = costos[c .. ":" .. bloqueDe(x1, y1)]
 		v = m and m.porBloque[bloqueDe(x2, y2)]
+		sin = sin or m and m.sin and m.sin[bloqueDe(x2, y2)] or false
 	end
 	if v == false then return nil, "sinCamino" end
 	if v then return max(v, recto), true end
-	return recto * ESTIMADO, false
+	return recto * ESTIMADO, false, sin
 end
 
--- Muchos a uno: el costo desde cada punto de la lista a (x2, y2), en el fondo.
+-- Muchos a uno: el costo desde cada punto de la lista a (x2, y2), en el fondo. alTerminar(c, x2, y2, bien):
+-- 1.7.0: también si no se pudo (bien = false): quien espera varias medidas ya no se queda esperando esa.
 function V.MedirCaminatas(c, x2, y2, lista, alTerminar)
 	c, x2, y2 = tonumber(c), tonumber(x2), tonumber(y2)
 	if not (c and x2 and y2 and type(lista) == "table") then return false end
@@ -1216,11 +1220,41 @@ function V.MedirCaminatas(c, x2, y2, lista, alTerminar)
 			for id, g0 in pairs(hasta) do G[id] = g0 Se.Empujar(h, g0, id) end
 			local tope = MEDIR_MAX * 1.6
 			local vistos = 0
-			while true do
+			-- 1.7.0: se acaba al tener lo de todos los puntos pedidos (una puerta que falta ya cuesta más que
+			-- lo mejor de cada uno): una ruta de misiones mide 12 lugares de 300 a 1500 yd, no 6400 a la redonda.
+			local espera, faltan = {}, {} -- [pedazo] = { los puntos de ahí }
+			for _, pt in ipairs(lista) do
+				local x, y = tonumber(pt.x or pt[1] or pt.wx), tonumber(pt.y or pt[2] or pt.wy)
+				if x and y then
+					local cs = claveDe(celda(x, y))
+					local g = Pu.De(c, cs)
+					if g and g.n > 0 then
+						local p = { x = x, y = y, mejor = cs == cg and yd(x, y, x2, y2) * 1.1 or huge }
+						local l = espera[cs]
+						if not l then l = {} espera[cs] = l end
+						l[#l + 1], faltan[#faltan + 1] = p, p
+					end
+					Se.CederSiToca()
+				end
+			end
+			while #faltan > 0 do
 				local u, f = Se.Sacar(h)
 				if not u or f > tope then break end
 				if f <= G[u] + 1e-6 then
 					vistos = vistos + 1
+					local Ru, Cu = deId(u)
+					local l = espera[claveDe(Ru, Cu)]
+					if l then
+						local px, py = centro(Ru, Cu)
+						for k = 1, #l do
+							local p = l[k]
+							local v = f + yd(p.x, p.y, px, py) * 1.1
+							if v < p.mejor then p.mejor = v end
+						end
+					end
+					if vistos % 16 == 0 then
+						for k = #faltan, 1, -1 do if faltan[k].mejor <= f then table.remove(faltan, k) end end
+					end
 					local g, i = Pu.DeNodo(c, u)
 					if g then
 						local a = g.ady[i]
@@ -1254,7 +1288,12 @@ function V.MedirCaminatas(c, x2, y2, lista, alTerminar)
 						end
 					end
 				end
-				if mejor < huge then porBloque[bloqueDe(x, y)] = mejor end
+				if mejor < huge then
+					porBloque[bloqueDe(x, y)] = mejor
+				else
+					if not m.sin then m.sin = {} end
+					m.sin[bloqueDe(x, y)] = true
+				end
 				Se.CederSiToca()
 			end
 		end
@@ -1264,9 +1303,8 @@ function V.MedirCaminatas(c, x2, y2, lista, alTerminar)
 		r.listo = true
 	end)
 	job.alFin = function()
-		if not r.listo then return end
-		if alTerminar then B.Intentar("viaje.buscador.medir", alTerminar, c, x2, y2) end
-		if B.Emitir then B.Emitir("ALFA_VIAJE_COSTOS", c, x2, y2) end
+		if alTerminar then B.Intentar("viaje.buscador.medir", alTerminar, c, x2, y2, r.listo == true) end
+		if r.listo and B.Emitir then B.Emitir("ALFA_VIAJE_COSTOS", c, x2, y2) end
 	end
 	-- (no es un pedido de la flecha: no va en la lista de pedidos)
 	r.trabajo = job

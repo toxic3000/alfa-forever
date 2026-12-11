@@ -8,7 +8,7 @@
 --       1.5.9: las de Forever que Alfa no conoce, donde las marca el juego (Lg.DelJuego).
 --   Vuelta.Paradas(lista) -> { { clave, p, nombre, misiones = { qid... } } }
 --       las mismas, juntas por PNJ (dos misiones del mismo PNJ: una parada)
---   Vuelta.Ordenar(desde, paradas) -> paradas en orden (el vecino más cercano)
+--   Vuelta.Ordenar(desde, paradas) -> paradas en el orden que menos camina (Optimo.lua)
 --   Vuelta.Empezar() -> ok, por qué   arma la ruta con solo lo listo (Hacer.Entregar)
 --   Vuelta.Cancelar()                la deja (la flecha vuelve a tu guía)
 --   Vuelta.Estado() -> { i, total, titulo } | nil   la ruta en marcha (Hacer.Ruta)
@@ -25,10 +25,9 @@ M.Vuelta = Vt
 
 N.Fabrica(M.ID, { vueltaEntregar = true })
 
-local type, ipairs, pcall, tostring = type, ipairs, pcall, tostring
-local sqrt, format = math.sqrt, string.format
+local type, ipairs, pairs, next, pcall, tostring, tonumber = type, ipairs, pairs, next, pcall, tostring, tonumber
+local format = string.format
 
-local OTRO = 1e6 -- yardas: otro continente (o sin medida) va después de todo lo de aquí
 -- Desde cuántas la ofrece Alfa por su cuenta en el rastreador (si la pides tú, con una basta).
 Vt.MIN = 2
 
@@ -108,46 +107,11 @@ function Vt.Paradas(lista)
 	return out
 end
 
-local function mundo(p)
-	local Cp = CP()
-	if not (p and p.map and p.x and p.y and Cp and Cp.MapaAMundo) then return nil end
-	local ok, c, wx, wy = pcall(Cp.MapaAMundo, p.map, p.x, p.y, p.f)
-	if ok and c and type(wx) == "number" and type(wy) == "number" then return c, wx, wy end
-	return nil
-end
-
-local function distancia(a, b)
-	if a.c ~= nil and a.c == b.c then
-		local dx, dy = a.wx - b.wx, a.wy - b.wy
-		return sqrt(dx * dx + dy * dy)
-	end
-	return OTRO + I.Viaje(a.p, b.p)
-end
-
+-- 1.7.0: el orden que menos camina (Optimo.lua); antes, siempre a la más cercana.
 function Vt.Ordenar(desde, paradas)
-	local quedan = {}
-	for _, pa in ipairs(paradas or {}) do
-		pa.c, pa.wx, pa.wy = mundo(pa.p)
-		quedan[#quedan + 1] = pa
-	end
-	local aqui
-	if desde then
-		local c, wx, wy = mundo(desde)
-		aqui = { p = desde, c = c, wx = wx, wy = wy }
-	end
-	local out = {}
-	while #quedan > 0 do
-		local mejor, md = 1, nil
-		if aqui then
-			for k, pa in ipairs(quedan) do
-				local d = distancia(aqui, pa)
-				if not md or d < md then mejor, md = k, d end
-			end
-		end
-		local pa = table.remove(quedan, mejor)
-		out[#out + 1] = pa
-		aqui = pa
-	end
+	local l, out = {}, {}
+	for i, pa in ipairs(paradas or {}) do l[i] = { tipo = "T", inP = pa.p, outP = pa.p, deps = {} } end
+	for k, i in ipairs(M.Optimo.Ordenar(l, desde, I.Viaje)) do out[k] = paradas[i] end
 	return out
 end
 
@@ -182,25 +146,52 @@ local function repintar()
 end
 Vt.Repintar = repintar
 
-function Vt.Aviso()
-	local r = Vt.Estado()
-	if r then
-		return { tono = "exito", icono = "ic-ruta", titulo = format(L["Parada %d de %d"], r.i, r.total),
-			uno = { L["Saltar"], function() M.Hacer.Saltar() end },
-			dos = { L["Terminar"], function() M.Hacer.Terminar() end } }
+-- 1.7.0 (R3): las entregas que una ruta dejó aparte por lejanas. Al acabarla (Hacer.lua) se recuerdan, y se ofrecen
+-- aunque sea una sola: antes decía «¡Listo!» y esa se quedaba en tu registro sin que nadie la nombrara.
+local function quedan() return M.Personaje().quedan end
+function Vt.Quedan(lista) -- { [misión] = mapa } | nil
+	M.Personaje().quedan = lista and next(lista) and lista or nil
+end
+local function laQueQueda()
+	local l = quedan()
+	if type(l) ~= "table" then return nil end
+	local Cp = CP()
+	for q, mapa in pairs(l) do
+		if Cp and Cp.ListaParaEntregar(q) then return q, tonumber(mapa) end
+		if Cp and not Cp.EnMision(q) then l[q] = nil end -- (ya la entregaste, o la dejaste)
 	end
-	if not encendida() then return nil end
+	if not next(l) then Vt.Quedan(nil) end
+	return nil
+end
+
+-- La oferta de entregar lo listo (Rastreador.lua la pone abajo, en una línea). Con la ruta en marcha no hay tarjeta
+-- (1.7.0): su parada va en la cabecera del recuadro, y Saltar y Terminar en su pie.
+function Vt.Aviso()
+	if Vt.Estado() or not encendida() then return nil end
 	local n = M.Cerrar and M.Cerrar.ListasAhora() or 0
+	local una, mapa
 	if n < Vt.MIN then
-		despues = 0
-		return nil
+		if n > 0 then una, mapa = laQueQueda() end
+		if not una then
+			if n == 0 then Vt.Quedan(nil) end
+			despues = 0
+			return nil
+		end
 	end
 	if n <= despues then return nil end
-	return { tono = "info", icono = "ic-misiones",
-		titulo = format(L["Tienes %d misiones listas"], n),
+	local titulo = format(L["Tienes %d misiones listas"], n)
+	if una then
+		local zona = M.Zona(mapa)
+		titulo = format(L["%s está lista"], M.Citar(M.TituloMision(una))) .. (zona and format(L[", en %s"], zona) or "")
+	end
+	return { tono = "info", icono = "ic-misiones", titulo = titulo,
 		texto = L["Te llevo a entregarlas por el camino más corto."],
-		uno = { L["Entregar lo listo"], function() M.EntregarListas() end },
-		dos = { L["Ahora no"], function() despues = n repintar() end } }
+		uno = { L["Entregar lo listo"], function() M.EntregarListas() end, L["Entregar"] },
+		dos = { L["Ahora no"], function()
+			despues = n
+			if una then Vt.Quedan(nil) end
+			repintar()
+		end } }
 end
 
 -- Para el banco.

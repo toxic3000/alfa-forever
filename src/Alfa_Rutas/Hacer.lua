@@ -4,8 +4,9 @@
 -- UNA ruta con todo, en el mejor orden desde donde estás (vuelos y barcos incluidos: Cr.Medidor).
 -- La ruta es una guía especial («hacer», Guias.lua): la flecha, el rastreador y /reload son los de
 -- siempre. El rastreador dice «Parada 2 de 4», con Saltar y Terminar; al acabar, un solo mensaje y
--- la flecha vuelve a la guía que seguías. Lo que no marcaste no entra, y nada se mete solo a media
--- ruta: lo que tomes o termines en el camino se queda para la siguiente.
+-- la flecha vuelve a la guía que seguías. Lo que no marcaste no entra.
+-- 1.7.0: el orden es el que menos tarda (Cr.EnOrden) y se acomoda solo en el camino (Ajustar.lua). Si pides
+-- «Misiones cerca», una entrega de otra zona que te sacaría de aquí no entra sola: se ofrece con los minutos que suma.
 --
 -- El contrato con las páginas (docs/notas-1.5.9/CONTRATO.md), AlfaRuta.Hacer:
 --   H.Opciones() -> { { clave = "entregar"|"cerca"|"oro"|"mandados", titulo, texto, icono, tono, puede, porque }, ... }
@@ -48,6 +49,7 @@ local CERCA_SEG = 480 -- una de tu registro en otra zona, pero así de cerca, ta
 local RECTA = 240 -- segundos: lo que está así de cerca se mide en línea recta
 local MANDADO_SEG = 60
 local INSTRUCTOR_SEG = 600 -- más lejos que esto, ir con tu instructor no es un mandado
+local REVISAR_LUEGO = 30 -- segundos: lo que tarda en poderse medir el camino al llegar a una zona (Buscador.lua)
 
 local function CP() return N.Cliente end
 local function enCombate() return InCombatLockdown and InCombatLockdown() or false end
@@ -62,6 +64,8 @@ local function datos()
 end
 
 -- La ruta en marcha: { antes = la guía que seguías, misiones = { [qid] = ya la llevabas } } | nil
+-- 1.7.0: y claves (lo que marcaste), habia = { [qid] = 1 | 2 (lista) } (tu registro al salir), aparte = { { misiones =
+-- { qid... }, mapa, seg } } (lo que se ofrece con su precio) y no = { [qid] = true } (a lo que dijiste que no)
 local function ruta()
 	local r = datos().ruta
 	return type(r) == "table" and type(r.misiones) == "table" and r or nil
@@ -78,10 +82,19 @@ local function misDelDiario()
 	local Cp = CP()
 	return Cp and Cp.MisionesDelDiario and Cp.MisionesDelDiario() or {}
 end
+-- -> { [qid] = 1 | 2 (lista) }
+local function loQueTraes()
+	local out = {}
+	for _, q in ipairs(misDelDiario()) do out[q] = CP().ListaParaEntregar(q) and 2 or 1 end
+	return out
+end
 
+-- (1.7.0: con las entregas: una que tomas y entregas en un minuto deja tu registro igual, y la ruta ya pensada la traía)
+local entregas = 0
+N.Evento("QUEST_TURNED_IN", function() entregas = entregas + 1 end)
 local function firma()
 	local aqui = M.Aqui()
-	local f = { tostring(aqui and aqui.map), tostring(I.Jugador().level) }
+	local f = { tostring(aqui and aqui.map), tostring(I.Jugador().level), entregas }
 	local Cp = CP()
 	for _, q in ipairs(misDelDiario()) do f[#f + 1] = q .. (Cp.ListaParaEntregar(q) and "!" or "") end
 	return concat(f, " ")
@@ -186,6 +199,7 @@ local function mirar(ceder)
 		end
 	end
 	out.oro = M.Oro.Mejor(desde, ceder)
+	ceder() -- (la lista de instructores, la primera vez, va en su propio pedazo)
 	out.entrenar = instructor(desde, ceder)
 	return out
 end
@@ -243,12 +257,20 @@ function H.Opciones()
 	}
 end
 
-function H.Elegida(clave) return datos().elegidas[clave] == true end
+-- (1.7.0: si nunca has elegido, lo de siempre viene marcado: entregar lo listo y lo de cerca)
+local DE_FABRICA = { entregar = true, cerca = true }
+function H.Elegida(clave)
+	local d = datos()
+	if not d.tocadas and next(d.elegidas) == nil then return DE_FABRICA[clave] == true end
+	return d.elegidas[clave] == true
+end
 
 function H.Elegir(clave, si)
 	for _, k in ipairs(CLAVES) do
 		if k == clave then
-			datos().elegidas[k] = si and true or nil
+			local d = datos()
+			if not d.tocadas and next(d.elegidas) == nil then for c in pairs(DE_FABRICA) do d.elegidas[c] = true end end
+			d.tocadas, d.elegidas[k] = true, si and true or nil
 			emitir()
 			return
 		end
@@ -278,15 +300,15 @@ local function parteEntrega(it)
 	return { q = { id = it.qid, title = it.titulo }, objetivos = {}, listo = true, entregar = g, fin = p }
 end
 
--- Un mandado: un lugar a donde ir, que entra al orden como una parada más.
-local function parteMandado(id, titulo, p, meta)
-	meta.map, meta.x, meta.y, meta.f = p.map, p.x, p.y, p.f
-	return { q = { id = id, title = titulo }, objetivos = {}, listo = true, entregar = meta, fin = p, mandado = true }
+-- Un mandado: un lugar a donde ir y su paso, que entra al orden como una parada más.
+local function parteMandado(id, p, paso)
+	return { q = { id = id }, objetivos = {}, listo = true, fin = p, paso = paso, segundos = MANDADO_SEG }
 end
 
--- Una parada que se queda abierta hasta que la pases: un lugar y qué hacer ahí.
-local function pasoNota(titulo, texto, p, nota, mandado)
-	return { titulo = titulo, nota = nota, objetivos = { { tipo = "nota", texto = texto, mapa = p.map, x = p.x, y = p.y, marco = p.f, mandado = mandado } } }
+-- Una parada que se queda abierta hasta que la pases: un lugar y qué hacer ahí. seg: lo que tarda; hace: sin el camino.
+local function pasoNota(titulo, texto, p, nota, mandado, seg, hace)
+	return { titulo = titulo, nota = nota, seg = seg, hace = hace,
+		objetivos = { { tipo = "nota", texto = texto, mapa = p.map, x = p.x, y = p.y, marco = p.f, mandado = mandado } } }
 end
 
 local function destinosDe(pasos)
@@ -311,17 +333,98 @@ local function riesgo(destinos)
 	return ok and type(r) == "table" and type(r.texto) == "string" and r or nil
 end
 
+-- 1.7.0 (R3): una entrega de otra zona que suma más de esto (por misión) no entra sola: 8 minutos de camino por una
+-- entrega no se meten callados. Se queda aparte, y el recuadro la ofrece con lo que suma (H.Oferta, Ajustar.lua).
+-- Si juntas valen el viaje, van todas. Si no, zona por zona: la que queda cerca de tu camino no se pierde porque otra
+-- esté lejísimos, y cada oferta dice su zona y sus minutos.
+local APARTE = 300
+local function laQueMenosSuma(a, b)
+	local x, y = a.seg / #a.misiones, b.seg / #b.misiones
+	if x ~= y then return x < y end
+	return (a.mapa or 0) < (b.mapa or 0)
+end
+-- Qué entra y qué se ofrece (al armar la ruta y en el camino, la misma cuenta): entra la que suma poco, la que menos
+-- primero, y con ella en la ruta las demás se miden otra vez, que pueden quedar de paso.
+-- zonas = { { misiones, mapa } }, medir(z) -> segundos que suma a lo que ya va, entra(z)
+-- -> las que se ofrecen, con su seg, de la que menos suma a la que más
+local function repartir(zonas, medir, entra)
+	local quedan = {}
+	for i, z in ipairs(zonas) do quedan[i] = z end
+	while #quedan > 0 do
+		for _, z in ipairs(quedan) do z.seg = medir(z) end
+		sort(quedan, laQueMenosSuma)
+		if quedan[1].seg > APARTE * #quedan[1].misiones then break end
+		entra(table.remove(quedan, 1))
+	end
+	return quedan
+end
+
+-- todo: no pediste misiones de aquí (o no hay): entregar es a lo que vas, y va todo.
+-- -> pasos, punto final, segundos, aparte = { { misiones, mapa, seg } } (la que menos suma, primero), sinMedir, lo que suman todas
+local function conPrecio(partes, desde, ceder, todo)
+	local op = { cupo = M.Cupo() }
+	local pasos, fin, calc, costo, deshacer = Cr.EnOrden(partes, desde, ceder, op)
+	local sinMedir, conTodas = calc.sinMedir, calc.segundos
+	local pedidas = {} -- (las que piden otra antes: esa se entrega sí o sí)
+	for _, pm in ipairs(partes) do
+		for _, q in ipairs(pm.q.pre or {}) do pedidas[q] = true end
+		for _, q in ipairs(pm.q.preAny or {}) do pedidas[q] = true end
+	end
+	local de, zonas, n = {}, {}, 0
+	for _, pm in ipairs(partes) do
+		local mapa = not todo and not pm.paso and not pedidas[pm.q.id] and pm.fin.map
+		if mapa and mapa ~= desde.map then
+			local z = de[mapa]
+			if not z then
+				z = { mapa = mapa, misiones = {}, partes = {} }
+				de[mapa], zonas[#zonas + 1] = z, z
+			end
+			n = n + 1
+			z.misiones[#z.misiones + 1], z.partes[#z.partes + 1] = pm.q.id, pm
+		end
+	end
+	if n == 0 then return pasos, fin, calc.segundos, {}, sinMedir end
+	op.costo = costo
+	local function entregar(z, si) for _, pm in ipairs(z.partes) do pm.sinEntregar = not si or nil end end
+	local function pensar()
+		deshacer()
+		pasos, fin, calc, costo, deshacer = Cr.EnOrden(partes, desde, ceder, op)
+	end
+	for _, z in ipairs(zonas) do entregar(z, false) end
+	pensar()
+	if #pasos == 0 or conTodas - calc.segundos <= APARTE * n then
+		for _, z in ipairs(zonas) do entregar(z, true) end
+		pensar()
+		return pasos, fin, calc.segundos, {}, sinMedir
+	end
+	local va = calc.segundos -- (lo que tarda con lo que ya entró)
+	local quedan = repartir(zonas, function(z)
+		if #zonas == 1 then return conTodas - va end
+		entregar(z, true)
+		local _, _, c, _, volver = Cr.EnOrden(partes, desde, ceder, op)
+		volver()
+		entregar(z, false)
+		return c.segundos - va
+	end, function(z)
+		entregar(z, true)
+		va = va + z.seg
+	end)
+	if #quedan < #zonas then pensar() end
+	local aparte = {}
+	for i, z in ipairs(quedan) do aparte[i] = { misiones = z.misiones, mapa = z.mapa, seg = z.seg } end
+	return pasos, fin, calc.segundos, aparte, sinMedir, conTodas - calc.segundos
+end
+
 -- seguras: sin las entregas que están en una zona peligrosa.
--- -> { pasos, misiones, fuera, titulo, texto, riesgo, destinos } | { porque }
+-- -> { pasos, misiones, fuera, aparte, claves, titulo, texto, riesgo, destinos, sinMedir } | { porque }
 local function armar(claves, ceder, seguras)
 	local desde = M.Aqui()
 	if not desde then return { porque = L["Aquí adentro no puedo: al salir te la armo."] } end
 	local ok, motivo = I.CodexListo()
 	if not ok then return { porque = I.TextoMotivo(motivo) } end
 	local partes, misiones, fuera, que = {}, {}, {}, {}
-	local segundos = 0
+	local n, c = 0, 0 -- entregas, misiones de cerca
 	if claves.entregar then
-		local n = 0
 		for _, it in ipairs(Vt.Listas() or {}) do
 			local p = it.p
 			if not (p and p.map and p.x) then
@@ -333,17 +436,15 @@ local function armar(claves, ceder, seguras)
 			end
 			ceder()
 		end
-		if n > 0 then que[#que + 1] = M.Plural(n, L["%d entrega"], L["%d entregas"]) end
 	end
 	if claves.cerca then
 		local mias, nuevas
 		if mirada and mirada.desde and mirada.firma == firma() then mias, nuevas = mirada.mias, mirada.nuevas
 		else mias, nuevas = deCerca(desde, ceder) end
-		local n = 0
 		local function meter(l, tope, llevas)
 			for i = 1, min(#l, tope) do
-				if n < MAX_CERCA then
-					n = n + 1
+				if c < MAX_CERCA then
+					c = c + 1
 					partes[#partes + 1] = l[i].pm
 					misiones[l[i].qid] = llevas
 				end
@@ -351,53 +452,43 @@ local function armar(claves, ceder, seguras)
 		end
 		meter(mias, MAX_CERCA, true)
 		meter(nuevas, MAX_NUEVAS, false)
-		if n > 0 then que[#que + 1] = M.Plural(n, L["%d misión cerca"], L["%d misiones cerca"]) end
+		if c > 0 then que[#que + 1] = M.Plural(c, L["%d misión cerca"], L["%d misiones cerca"]) end
 	end
 	if claves.mandados then
 		local p = M.CercaBuscar.Find("repair")
 		ceder()
 		if p then
-			partes[#partes + 1] = parteMandado(-1, L["Vende y repara"], p, { t = "note", alfaMandado = "vender",
-				text = p.name and format(L["Vende y repara con %s"], p.name) or L["Vende y repara aquí"] })
+			partes[#partes + 1] = parteMandado(-1, p, pasoNota(L["Vende y repara"],
+				p.name and format(L["Vende y repara con %s"], p.name) or L["Vende y repara aquí"], p, nil, "vender"))
 			que[#que + 1] = L["vender y reparar"]
-			segundos = segundos + MANDADO_SEG
 		end
 		local e = instructor(desde, ceder)
 		if e then
-			partes[#partes + 1] = parteMandado(-2, L["Tu instructor"], e, { t = "train", npc = e.pnj })
+			partes[#partes + 1] = parteMandado(-2, e, { title = L["Tu instructor"], goals = { { t = "train", npc = e.pnj, map = e.map, x = e.x, y = e.y } } })
 			que[#que + 1] = L["tu instructor"]
-			segundos = segundos + MANDADO_SEG
 		end
 	end
-	local pasos, fin = {}, desde
+	local pasos, fin, segundos, aparte, sinMedir, suman = {}, desde, 0, {}, nil, nil
 	if #partes > 0 then
-		local puntos = { desde }
-		for _, pm in ipairs(partes) do
-			for _, k in ipairs({ "dador", "objetivo", "fin" }) do if pm[k] then puntos[#puntos + 1] = pm[k] end end
+		pasos, fin, segundos, aparte, sinMedir, suman = conPrecio(partes, desde, ceder, c == 0)
+		if #aparte > 0 then
+			que[#que + 1] = format(L["aparte, %s: +%s"], #aparte > 1 and L["lo de otras zonas"] or M.Zona(aparte[1].mapa) or L["lo lejano"], enMinutos(suman))
 		end
-		local costo = Cr.Medidor(puntos, desde, ceder)
-		local calc = { segundos = 0, zonas = {}, vistas = {} }
-		local ordenar = Cr.OrdenCerrar(calc)
-		pasos, fin = P.PasosDe(partes, desde, costo, function(paradas, d, c)
-			-- (un mandado va donde quede de paso; las entregas, al final de su zona)
-			for _, s in ipairs(paradas) do if s.pm.mandado then s.tipoDeVerdad, s.tipo = s.tipo, "A" end end
-			local orden = ordenar(paradas, d, c)
-			for _, s in ipairs(paradas) do if s.pm.mandado then s.tipo = s.tipoDeVerdad end end
-			return orden
-		end, Cr.FINAS)
-		pasos = Cr.JuntarCercanos(pasos)
-		segundos = segundos + calc.segundos
-		for i, s in ipairs(pasos) do
-			local g = s.goals[#s.goals]
-			if g.alfaMandado then pasos[i] = pasoNota(L["Vende y repara"], g.text, g, nil, g.alfaMandado) end
+		for _, pm in ipairs(partes) do
+			if pm.sinEntregar and pm.listo then
+				misiones[pm.q.id] = nil
+				n = n - 1
+			end
 		end
 	end
+	if n > 0 then table.insert(que, 1, M.Plural(n, L["%d entrega"], L["%d entregas"])) end
 	if claves.oro then
 		local o = M.Oro.Mejor(fin, ceder)
 		if o then
 			local nota = format(L["Cálculo: %s. Cuando acabes, toca Terminar."], M.Oro.Cifra(o.porHora))
 			local top = M.Oro.TextoTop(o)
-			pasos[#pasos + 1] = pasoNota(L["Hacer oro"], format(L["Caza aquí: %s"], M.Oro.Nombre(o)), o, top and (top .. " " .. nota) or nota)
+			pasos[#pasos + 1] = pasoNota(L["Hacer oro"], format(L["Caza aquí: %s"], M.Oro.Nombre(o)), o, top and (top .. " " .. nota) or nota,
+				nil, o.segundos, 0)
 			que[#que + 1] = L["hacer oro"]
 			segundos = segundos + o.segundos
 		end
@@ -406,7 +497,8 @@ local function armar(claves, ceder, seguras)
 		return { porque = #fuera > 0 and format(L["No sé dónde se entregan: %s."], concat(fuera, ", ")) or L["No encontré nada de eso por aquí."] }
 	end
 	local destinos = destinosDe(pasos)
-	return { pasos = pasos, misiones = misiones, fuera = fuera, destinos = destinos, riesgo = riesgo(destinos),
+	return { pasos = pasos, misiones = misiones, fuera = fuera, aparte = aparte, claves = claves, destinos = destinos, riesgo = riesgo(destinos),
+		sinMedir = sinMedir,
 		titulo = M.Plural(#pasos, L["%d parada"], L["%d paradas"]) .. ", " .. format(L["unos %s"], enMinutos(segundos)),
 		texto = concat(que, " \194\183 ") }
 end
@@ -454,7 +546,8 @@ local function instalar(res)
 	local ok = M.Guias.Instalar(def)
 	local i, por
 	if ok then
-		datos().ruta = { antes = antes, misiones = M.Copia(res.misiones), oro = res.oro and M.Copia(res.oro) or nil }
+		datos().ruta = { antes = antes, misiones = M.Copia(res.misiones), oro = res.oro and M.Copia(res.oro) or nil,
+			claves = res.claves and M.Copia(res.claves) or nil, aparte = res.aparte and M.Copia(res.aparte) or nil, habia = loQueTraes(), no = {} }
 		i, por = M.Guias.Abrir(ID)
 	end
 	instalando = false
@@ -469,6 +562,8 @@ local function instalar(res)
 	soltarDestino()
 	if M.GuiaP.Flecha then M.GuiaP.Flecha() end
 	M.Empezar()
+	-- (recién llegado, la flecha aún no puede medir los caminos: al ratito se revisa, y se acomoda si ahorra)
+	if res.sinMedir and H.Ajustar then N.Despues(REVISAR_LUEGO, H.Ajustar) end
 	if #res.fuera > 0 then
 		M.Aviso(L["Tu ruta"], format(L["No sé dónde se entregan: %s."], concat(res.fuera, ", ")), { icono = "ic-info", tono = "aviso" })
 	end
@@ -518,6 +613,13 @@ function H.Terminar(callado, hecha)
 	local Gu = M.Guia
 	local activa = laMia() ~= nil
 	local vuelta = r.oro and H.AnotarFin(r.oro, hecha, va and va.total) or nil
+	if hecha then -- (las entregas lejanas que no sumaste ni rechazaste: Vuelta.lua las ofrece después)
+		local quedan, Cp = {}, CP()
+		for _, o in ipairs(r.aparte or {}) do
+			for _, q in ipairs(o.misiones) do if Cp.ListaParaEntregar(q) then quedan[q] = o.mapa or 0 end end
+		end
+		Vt.Quedan(quedan)
+	end
 	datos().ruta = nil
 	local i = pestana()
 	if i then Gu.CerrarPestana(i, true) end
@@ -569,7 +671,12 @@ local function sinMisiones(quitar)
 			for _, m in ipairs(s.goals) do
 				if m.quest and quitar[m.quest] then tenia = true else metas[#metas + 1] = m end
 			end
-			if tenia then s = #metas > 0 and { title = s.title, note = s.note, goals = metas } or nil end
+			if tenia then -- (lo demás del paso —su nombre, lo que tarda, lo que saltaste— sigue)
+				local queda = #metas > 0 and {} or nil
+				for k, v in pairs(queda and s or {}) do queda[k] = v end
+				if queda then queda.goals = metas end
+				s = queda
+			end
 		end
 		if s then pasos[#pasos + 1] = s end
 	end
@@ -949,7 +1056,7 @@ function H.ArmarRato(minutos, ceder)
 			p, nota, "cerrar")
 		que[#que + 1] = subasta and L["cerrar en la subasta"] or L["cerrar con el comerciante"]
 	end
-	-- (el rastreador ya dice «Parada 2 de 4»: Vuelta.lua, Vt.Aviso)
+	-- (el rastreador ya dice «Parada 2 de 4», en su cabecera)
 	for i, s in ipairs(partes) do pasos[i] = s end
 	local destinos = destinosDe(pasos)
 	return { pasos = pasos, misiones = {}, fuera = {}, destinos = destinos, riesgo = riesgo(destinos),
@@ -970,6 +1077,14 @@ local function alAcabarRato()
 			if not a then return end
 			for k = (M.Guia.PasoVivo() or 1), #a.pasos - 1 do M.Guia.Omitir(k) end
 		end } } })
+end
+-- Lo que queda del rato de una vuelta de oro, en segundos | nil (no vas en una, o ya se acabó). 1.7.0: el reloj del
+-- recuadro (Hora.Estimado).
+function H.FaltaRato()
+	local r = laMia() and ruta()
+	if not (r and r.oro and r.oro.inicio) then return nil end
+	local falta = r.oro.inicio + r.oro.minutos * 60 - ahoraReal()
+	return falta > 0 and falta or nil
 end
 local function relojRato()
 	local r = ruta()
@@ -1012,5 +1127,9 @@ end
 -- Para el banco.
 function H.Olvidar() mirada, plan, armando, empezar, intento = nil, nil, nil, false, -1e9 end
 function H.Mirada() return mirada end
+
+-- Para Ajustar.lua (la ruta en marcha).
+H._ = { ID = ID, ruta = ruta, laMia = laMia, parteEntrega = parteEntrega, misDelDiario = misDelDiario, loQueTraes = loQueTraes, enMinutos = enMinutos, repartir = repartir,
+	CERCA_SEG = CERCA_SEG, MANDADO_SEG = MANDADO_SEG, emitir = emitir }
 
 AlfaRuta.Hacer = H

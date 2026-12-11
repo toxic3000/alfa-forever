@@ -468,7 +468,6 @@ M.EN["Le hacen una señal para que tu grupo lo vea. Nunca en una banda en la que
 M.EN["Ícono en los bichos"] = "Icon on mobs"
 M.EN["Ícono en los PNJ"] = "Icon on NPCs"
 M.EN["Tamaño de los botones"] = "Button size"
-M.EN["Arrastra uno para moverlos todos."] = "Drag one to move them all."
 M.EN["Dónde va el nombre"] = "Where the name goes"
 M.EN["Derecha"] = "Right"
 M.EN["Izquierda"] = "Left"
@@ -695,3 +694,13 @@ M.EN["Al hablar con un comerciante, vende solo lo gris de tus bolsas (lo que mar
 M.EN["(Mayús al hablar: esta vez no vende)"] = "(Shift while talking: no selling this time)"
 M.EN["¿Cómo hablo con un comerciante sin que venda lo gris?"] = "How do I talk to a vendor without selling the grey items?"
 M.EN["Mantén presionado Mayús al hablar con él: esa vez no vendo nada ni reparo. La siguiente vuelve a ser como siempre."] = "Hold Shift while talking to them: that time I don't sell or repair anything. The next time it's back to usual."
+
+-- 1.7.0: los botones de apuntar, usar y empezar una misión, dentro del recuadro de tu guía
+M.EN["Empieza una misión: %s"] = "Starts a quest: %s"
+M.EN["Usar: %s"] = "Use: %s"
+M.EN["El objeto del paso"] = "The step's item"
+M.EN["Raro cerca: %s"] = "Rare nearby: %s"
+M.EN["Apuntar a %s"] = "Target %s"
+M.EN["Dentro del recuadro de tu guía"] = "Inside your guide's tracker"
+M.EN["Apuntar, usar el objeto y lo que empieza una misión van en el recuadro, en la línea «Ahora». Apagado (o con el recuadro cerrado), sueltos en la pantalla."] = "Target, use the item and what starts a quest go in the tracker, on the «Now» line. Off (or with the tracker closed), they float on the screen."
+M.EN["Cuando van sueltos. Arrastra uno para moverlos todos."] = "When they float. Drag one to move them all."

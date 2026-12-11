@@ -245,13 +245,7 @@ end
 -- Las que puedes tomar ya
 ---------------------------------------------------------------------------
 
-local function hecha(q)
-	local C = C_QuestLog
-	local f = C and C.IsQuestFlaggedCompleted
-	if type(f) ~= "function" then return false end
-	local ok, v = pcall(f, q)
-	return ok and N.Si(v)
-end
+local function hecha(q) return N.Cliente.MisionHecha(q) end -- (1.7.0: y lo que acabas de entregar)
 
 local function enRegistro(q)
 	local C = C_QuestLog

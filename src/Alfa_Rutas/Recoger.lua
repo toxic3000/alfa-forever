@@ -26,22 +26,13 @@ local CERCA = 420 -- segundos (línea recta): lo que se recoge queda a menos de 
 local MAXIMO = 10
 
 local function CX() return M.BD end
-local function CP() return N.Cliente end
-
--- Cuántas caben en el registro.
-local function espacio()
-	local Cp = CP()
-	local tope = Cp and Cp.TopeDiario and Cp.TopeDiario() or 20
-	local n = #(Cp and Cp.MisionesDelDiario and Cp.MisionesDelDiario() or {})
-	return max(0, tope - n)
-end
 
 local function armar(idx, ceder)
 	local C = CX()
 	local p = I.Jugador()
 	local desde = M.Aqui()
 	if not desde then return nil, "lugar" end
-	local cupo = min(MAXIMO, espacio())
+	local cupo = min(MAXIMO, M.Cupo())
 	if cupo <= 0 then return nil, "lleno" end
 	local AD = rawget(_G, "AlfaDatos")
 	local gris = AD and AD.NivelGris and AD.NivelGris(p.level) or (p.level - 6)
@@ -49,13 +40,14 @@ local function armar(idx, ceder)
 	local usadas = {}
 	local elegidas = {}
 	for i, e in ipairs(idx.lista) do
-		if e.lvl > gris and e.lvl <= p.level + 2 and not I.EnRegistro(e.id) and I.Disponible(e, usadas, p.level) then
+		local vale = e.lvl > gris and e.lvl <= p.level + 2
+		if vale and not I.EnRegistro(e.id) and I.Disponible(e, usadas, p.level) then
 			local q = C.Mision(e.id)
 			local dador = q and I.FinDe(q.start, desde, p)
 			if dador then
 				local t = I.Viaje(desde, dador)
 				if t <= CERCA then
-					local _, grupo, dentro, sinCargar = I.Objetivo(e, dador)
+					local _, grupo, dentro, sinCargar = I.Objetivo(e, dador, ceder)
 					if not dentro and not sinCargar then
 						local v = I.XPPara(e, nivel) / (t + 60)
 						if grupo then v = v * 0.2 end
@@ -64,7 +56,8 @@ local function armar(idx, ceder)
 				end
 			end
 		end
-		if i % 40 == 0 then ceder() end
+		-- (1.7.0: después de cada una que se estudia; de 40 en 40 llegaba a juntar 26 ms seguidos)
+		if vale or i % 40 == 0 then ceder() end
 	end
 	table.sort(elegidas, function(a, b) return a.v > b.v end)
 	local paradas = {}
@@ -77,7 +70,7 @@ local function armar(idx, ceder)
 		ceder()
 	end
 	if #paradas == 0 then return nil, "nada" end
-	local orden = P.Ordenar(paradas, desde)
+	local orden = P.Ordenar(paradas, desde, M.Cerrar.MedirParadas(paradas, desde, ceder), { ceder = ceder })
 	local pasos, ultimo = {}, nil
 	for _, i in ipairs(orden) do
 		local meta = M.Copia(paradas[i].meta)
@@ -94,7 +87,7 @@ local function armar(idx, ceder)
 	for k, paso in ipairs(pasos) do
 		local n = #paso.goals
 		paso.por = n > 1 and M.Plural(n, L["Junto por PNJ: tomas %d aquí."], L["Junto por PNJ: tomas %d aquí."])
-			or (k == 1 and L["Es lo más cerca de donde estás."]) or L["Sigue en el orden más corto desde la anterior."]
+			or (k == 1 and L["Por aquí empieza el camino más corto."]) or L["Sigue en el orden más corto desde la anterior."]
 	end
 	P.Anotar(pasos[1], M.Plural(#paradas, L["%d misión para tomar cerca de ti. Después, termínala con «Terminar mis misiones»."], L["%d misiones para tomar cerca de ti. Después, termínalas con «Terminar mis misiones»."]))
 	return pasos, nil, #paradas

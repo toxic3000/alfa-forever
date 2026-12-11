@@ -210,22 +210,25 @@ local TAPAN = { "AlfaEnciclopediaVentana", "AlfaAsistente", "AlfaBiblioteca", "A
 	"AlfaRutaTexto", "AlfaMundoMapa" }
 -- (1.5.0: cuántas veces se pidió abrir la ventana de Alfa; si la abriste otra vez
 -- entre el clic y el cierre, ya no se cierra: es lo que estás viendo ahora)
-local aperturas = 0
-if N.Escuchar then N.Escuchar("SHOW_OPTIONS", function() aperturas = aperturas + 1 end) end
-function N.EmpezarRuta()
+local aperturas, ultimaApertura = 0, -1
+if N.Escuchar then N.Escuchar("SHOW_OPTIONS", function() aperturas, ultimaApertura = aperturas + 1, GetTime and GetTime() or 0 end) end
+-- 1.7.0: desde = cuándo lo pidió el jugador (GetTime), si Alfa tardó en pensarlo: la ventana que abrió
+-- mientras tanto (v.alfaAbierta, Kit/Ventanas.lua) es lo que está viendo, y se queda.
+function N.EmpezarRuta(desde)
 	if N.PonerAjuste then N.PonerAjuste("ui.shown", true) end
 	local pedida = aperturas
 	local function cerrar()
 		-- 1.5.0: la ventana de Alfa (N.Ventana); la biblioteca de guías va en TAPAN.
-		if aperturas == pedida then N.CerrarVentana() end
+		if aperturas == pedida and not (desde and ultimaApertura > desde) then N.CerrarVentana() end
 		for _, nombre in ipairs(TAPAN) do
 			local f = rawget(_G, nombre)
-			if f and f.IsShown and f:IsShown() then f:Hide() end
+			local nueva = desde and f and type(f.alfaAbierta) == "number" and f.alfaAbierta > desde
+			if f and f.IsShown and f:IsShown() and not nueva then f:Hide() end
 		end
 		-- Y cualquier otra ventana del Kit que tape (Kit/Ventanas.lua): así
 		-- una ventana nueva no tiene que anotarse en TAPAN.
 		local K = N.Kit
-		if K and K.CerrarLasQueTapan then pcall(K.CerrarLasQueTapan) end
+		if K and K.CerrarLasQueTapan then pcall(K.CerrarLasQueTapan, desde) end
 	end
 	-- en el siguiente cuadro: no cerrar la ventana a mitad de su propio clic
 	if C_Timer and C_Timer.After then C_Timer.After(0, cerrar) else cerrar() end

@@ -66,7 +66,7 @@ PASO("U50: cada paso del plan dice por qué va ahí", function()
   local mezcla = { goals = { { t = "turnin", quest = 1 }, { t = "accept", quest = 2 } } }
   REVISA(Pl.PorQue(mezcla, 4) == "Junto por PNJ: entregas 1 y tomas 1 aquí.", "entrega y toma: " .. tostring(Pl.PorQue(mezcla, 4)))
   local uno = { goals = { { t = "accept", quest = 3 } } }
-  REVISA(Pl.PorQue(uno, 1) == "Es lo más cerca de donde estás.", "el primero: " .. tostring(Pl.PorQue(uno, 1)))
+  REVISA(Pl.PorQue(uno, 1) == "Por aquí empieza el camino más corto.", "el primero: " .. tostring(Pl.PorQue(uno, 1)))
   local obj = { goals = { { t = "kill", quest = 3 } } }
   REVISA(Pl.PorQue(obj, 2) == "Sus objetivos te quedan de camino a la entrega.", "objetivos: " .. tostring(Pl.PorQue(obj, 2)))
   local n = Pl.PasoNivel and Pl.PasoNivel(12)

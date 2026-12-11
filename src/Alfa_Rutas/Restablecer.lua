@@ -17,6 +17,7 @@
 -- 1.5.0: sobre el motor propio (AlfaGuia, Motor.lua); lo guardado de cada
 -- guía está en AlfaCharDB.guia.guias[id].
 --
+--   Restablecer.LeerAvance() -> ok          1.7.0: lo que ya hiciste, según el juego, sale de aquí
 --   Restablecer.Restablecer(sinPreguntar) -> ok
 --   Restablecer.Detectar() -> paso | nil      hasta dónde lo de antes queda atrás
 --   Restablecer.EmpezarDesde(paso, sinPreguntar) -> ok
@@ -142,14 +143,33 @@ local function segunElJuego(x, m)
 	elseif (x.tipo == "entregar" or x.tipo == "aceptar") and tonumber(x.mision) then
 		local q = tonumber(x.mision)
 		return hechaLaMision(q) or (x.tipo == "aceptar" and enRegistro(q))
+	elseif x.tipo == "hacer" and tonumber(x.mision) then
+		-- (1.7.0: antes no decía nada: con la misión en tu registro y sin terminar, «hacerla» quedaba atrás y la guía
+		-- te mandaba a entregarla)
+		return hechaLaMision(tonumber(x.mision)) or (m ~= nil and m.estado == "hecha")
 	end
 	return nil
 end
 
+-- 1.7.0: un paso de una guía de oficio -> true (tu habilidad y tu rango ya lo pasaron), false (te falta) o nil (no
+-- habla de eso: los materiales). El nivel que pide un rango no cuenta: con nivel 35, el «Llega a nivel 35» del rango
+-- Artesano daba por hecho todo lo de antes, y con Minería 122 te mandaba al mitril.
+local function pasoDeOficio(paso, v)
+	local r
+	for gi, x in ipairs(paso.objetivos or {}) do
+		local m = v and v.objetivos[gi]
+		if x.tipo ~= "subir" and deHabilidad(x) and not (m and m.estado == "na") then
+			if not (m and m.estado == "hecha") then return false end
+			r = true
+		end
+	end
+	return r
+end
+
 -- Dónde vas: el último paso que el juego ya da por hecho, y lo de antes
 -- queda atrás. -> índice | nil
---   * Guía de oficio: el último con una meta de habilidad, de «craftear
---     hasta N» o de nivel cumplida (tu habilidad no baja).
+--   * Guía de oficio: lo de antes del primero que le falta a tu habilidad o a tu rango
+--     (1.7.0; antes, el último con algo cumplido: un rango aprendido pronto se saltaba lo que faltaba subir).
 --   * Guía de niveles (1.3.9, revisión 5): el paso de antes del primero que
 --     te falta (una misión que no entregaste ni llevas, o un nivel que aún no
 --     tienes). Una misión de mucho más adelante que ya llevas en tu registro
@@ -157,8 +177,15 @@ end
 function Rb.Detectar()
 	local g = guia()
 	if not g then return nil end
-	local oficio = deOficio(g)
 	local ultimo
+	if deOficio(g) then
+		for s, paso in ipairs(g.pasos) do
+			local r = pasoDeOficio(paso, G().Vista(s))
+			if r == false then break end
+			if r then ultimo = s end
+		end
+		return ultimo
+	end
 	for s, paso in ipairs(g.pasos or {}) do
 		local hecho, falta = false, false
 		local v = G().Vista(s)
@@ -169,9 +196,7 @@ function Rb.Detectar()
 				if r == true then hecho = true elseif r == false then falta = true end
 			end
 		end
-		if oficio then
-			if hecho then ultimo = s end
-		elseif falta then
+		if falta then
 			-- El primero que te falta: lo de antes queda atrás.
 			return ultimo and s > 1 and (s - 1) or nil
 		elseif hecho then
@@ -182,9 +207,75 @@ function Rb.Detectar()
 end
 
 ---------------------------------------------------------------------------
--- Restablecer
+-- Leer mi avance (1.7.0, pedido de Toxic: «si entrego una misión ya no me aparezca; y si no la detecta, que
+-- pueda hacer una lectura de la ruta hasta lo que tengo»)
 ---------------------------------------------------------------------------
 local function enCombate() return InCombatLockdown and InCombatLockdown() and true or false end
+
+-- Las misiones de la guía -> cuántas son, cuántas ya entregaste, cuántas llevas
+local function cuenta(g)
+	local n, hechas, llevas = 0, 0, 0
+	for _, q in ipairs(misionesDe(g)) do
+		n = n + 1
+		if hechaLaMision(q) then hechas = hechas + 1 elseif enRegistro(q) then llevas = llevas + 1 end
+	end
+	return n, hechas, llevas
+end
+
+-- Esa cuenta, en palabras: solo lo que hay («ya entregaste 0 y llevas 4» no lo dice nadie)
+function Rb.DiceCuenta(n, hechas, llevas)
+	if hechas > 0 and llevas > 0 then
+		return format(L["De las %d misiones de aquí, ya entregaste %d y llevas %d en tu registro."], n, hechas, llevas)
+	elseif hechas > 0 then
+		return format(L["De las %d misiones de aquí, ya entregaste %d."], n, hechas)
+	elseif llevas > 0 then
+		return format(L["De las %d misiones de aquí, llevas %d en tu registro."], n, llevas)
+	end
+	return format(L["De las %d misiones de aquí, todavía no llevas ninguna."], n)
+end
+
+-- Vuelve a preguntarle al juego qué misiones entregaste y cuáles llevas. No olvida nada tuyo (eso es
+-- «Restablecer»): solo quita lo que ya hiciste y sigue en lo primero que te falta de verdad.
+function Rb.LeerAvance()
+	local g = guia()
+	if not g then
+		M.Aviso(L["Leer mi avance"], L["No sigues ninguna guía ahora."], { icono = "ic-info" })
+		return false
+	end
+	if enCombate() then
+		M.TrasPelea(L["Leer mi avance"], "leerAvance", Rb.LeerAvance, "hago")
+		return false
+	end
+	local Gu, P, H = G(), M.GuiaP, M.Hacer
+	local antes = vivo()
+	local mia = H and H.Ruta and H.Ruta() ~= nil -- (antes de leer: con todo hecho ya no tiene paso)
+	P.OlvidarCompletas()
+	P.Pedir(true)
+	if mia then
+		H.Revisar() -- (lo que ya no llevas sale de la ruta; si era lo último, la cierra y lo dice ella)
+		if not H.Ruta() then return true end
+		H.Ajustar()
+	elseif not (M.AlDia and M.AlDia.DeNivel(g.id) and M.AlDia.Sigue(P.DeGuia(g.id))) then
+		-- (una guía de nivel ya va contigo: con leer basta; una de oficio o en su orden se adelanta hasta donde vas)
+		local hecho = Rb.Detectar()
+		local i = vivo()
+		if hecho and i and i <= hecho then Gu.SaltarHasta(math.min(Gu.Total(), hecho + 1)) end
+	end
+	if M.Rastreador and M.Rastreador.Luego then M.Rastreador.Luego() end
+	local n, hechas, llevas = cuenta(g)
+	local partes = {}
+	if n > 1 then partes[1] = Rb.DiceCuenta(n, hechas, llevas) end
+	local i = vivo()
+	local v = i and Gu.Vista(i)
+	local que = v and M.Rastreador and M.Rastreador.QueHacer and M.Rastreador.QueHacer(v) or ""
+	if que ~= "" then partes[#partes + 1] = format(i ~= antes and L["Ahora te toca: %s."] or L["Sigues en: %s."], que) end
+	M.Aviso(L["Leí tu avance"], table.concat(partes, " "), { icono = "ic-exito" })
+	return true
+end
+
+---------------------------------------------------------------------------
+-- Restablecer
+---------------------------------------------------------------------------
 
 local function hacerRestablecer()
 	local g = guia()
@@ -271,7 +362,10 @@ function Rb.Opciones(paso)
 		op[#op + 1] = { valor = function() Rb.EmpezarDesde(paso) end, texto = L["Empezar desde este paso"], icono = "ic-huella" }
 	end
 	op[#op + 1] = { valor = function() Rb.Restablecer() end, texto = L["Restablecer esta guía"], icono = "ic-ruta" }
-	-- 1.5.6 (G2): saltar lo que ya no puedes hacer en esta guía (AlDia.lua)
-	if M.AlDia then op[#op + 1] = { valor = function() M.AlDia.Aplicar() end, texto = L["Ponerte al día"], icono = "ic-huella" } end
+	-- 1.5.6 (G2): que la guía vuelva a seguirte (AlDia.lua); 1.7.0: solo si la llevas en su orden (si no, ya va contigo)
+	local g = guia()
+	if g and M.AlDia and M.AlDia.DeNivel(g.id) and not M.AlDia.PuedeDeshacer() then
+		op[#op + 1] = { valor = function() M.AlDia.Aplicar() end, texto = L["Ponerte al día"], icono = "ic-huella" }
+	end
 	return op
 end

@@ -13,6 +13,8 @@
 --       tardas de verdad ÷ lo planeado, Hora.Factor); deCaza = cuánto de eso es
 --       «Llega a nivel». En otra guía, los pasos que quedan por lo que tardas en
 --       cada uno (nil con menos de 5 medidas).
+--       1.7.0 (R7): en una ruta de Alfa, lo que dice la flecha hasta esta parada, lo que se hace ahí y
+--       lo de las paradas que siguen (sus segundos: Cr.EnOrden); en una vuelta de oro, lo que queda del rato.
 --   Hora.Factor() -> factor, medidas   (1 con menos de 5 medidas)
 --   Hora.Muestra(segundos, planeados?)   una medida más del ritmo (lo usa el banco)
 --
@@ -36,6 +38,12 @@ local PESO = 0.15     -- cuánto pesa una medida nueva (cuando ya hay varias)
 local FACTOR_MIN, FACTOR_MAX = 0.5, 3 -- (1.5.6) tu ritmo contra el plan, entre estos
 
 local function G() return M.Guia end
+-- Los segundos planeados de una guía de nivel. 1.7.0: los de una ruta de Alfa no: son de tus misiones de hoy,
+-- medidos a tu paso, y movían el factor con que se estima la guía de subir de nivel.
+local function planeados(id)
+	if M.Guias.EsNuestra(id) then return nil end
+	return G().Segundos and G().Segundos(id) or nil
+end
 
 local function secreto(v) return issecretvalue and issecretvalue(v) or false end
 
@@ -338,7 +346,7 @@ local function alCambiarPaso()
 	if not (id and vivo) or deOficio(g) then marca = nil return end
 	if sigue and marca and marca.guia == id and vivo ~= marca.paso then
 		if omitidoEn ~= ahora and G().EstadoPaso(marca.paso) == "hecho" then
-			local seg = G().Segundos and G().Segundos(id)
+			local seg = planeados(id)
 			H.Muestra(max(0, ahora - marca.t - (H.Pausa() - (marca.p or H.Pausa()))), seg and seg[marca.paso] or nil)
 		end
 	elseif marca and marca.guia == id and vivo > marca.paso and omitidoEn ~= ahora then
@@ -346,7 +354,7 @@ local function alCambiarPaso()
 		local fuera = H.Pausa() - (marca.p or H.Pausa())
 		if pasos <= MAX_SALTO then
 			-- 1.5.6 (G4): lo que el plan le daba a esos pasos (si la guía lo trae)
-			local seg = G().Segundos and G().Segundos(id)
+			local seg = planeados(id)
 			local plan
 			if seg then
 				plan = 0
@@ -402,6 +410,31 @@ function H.EstimadoPasos(pasos, id, total)
 	return max(1, floor(pasos * r.prom / 60 + 0.5))
 end
 
+-- 1.7.0 (R7): lo que falta de una ruta de Alfa -> minutos | nil (sin medir). El mismo tiempo que dice la flecha
+-- hasta esta parada, más lo que se hace en ella y lo que sigue: antes, las paradas por tu ritmo medio, y arriba
+-- decía 12 min con la primera a 20.
+local function deRuta(g)
+	local rato = M.Hacer and M.Hacer.FaltaRato and M.Hacer.FaltaRato()
+	if rato then return max(1, floor(rato / 60 + 0.5)) end
+	local seg = G().Segundos and G().Segundos(g.id)
+	if not seg then return nil end
+	local falta, hay = 0, false
+	for i, paso in ipairs(g.pasos or {}) do
+		local e = G().EstadoPaso(i)
+		if e == "vivo" then
+			local hace = paso.extra and tonumber(paso.extra.hace) or 0
+			local V = N.Viaje
+			local est, _, _, va = nil, nil, nil, nil
+			if V and V.UltimaMuestra then est, _, _, va = V.UltimaMuestra() end
+			if est and est ~= "travel" then va = 0 end -- (ya llegaste)
+			falta, hay = falta + (tonumber(va) or max(0, (seg[i] or 0) - hace)) + hace, true
+		elseif e == "pendiente" then
+			falta, hay = falta + (seg[i] or 0), true
+		end
+	end
+	return hay and max(1, floor(falta / 60 + 0.5)) or nil
+end
+
 -- 1.5.5 (PL4): en una guía de oficio, lo que te falta de verdad: la habilidad que te
 -- falta por lo que tarda cada receta (o cada nodo) y lo que falta juntar, pescar,
 -- comprar y los viajes por su ritmo (OficiosGuia.Estimado); no los pasos que quedan
@@ -413,8 +446,14 @@ function H.Estimado()
 		local Of = M.OficiosGuia
 		return Of and Of.Estimado and Of.Estimado(g.id) or nil
 	end
+	if M.Guias.EsNuestra(g.id) then
+		local m = deRuta(g)
+		if m then return m end
+		local va = M.Hacer and M.Hacer.Ruta and M.Hacer.Ruta()
+		if va and va.oro then return nil end -- (se te acabó el rato: lo que falta es cerrar, sin reloj)
+	end
 	-- 1.5.6 (G4): lo planeado de cada paso que falta, por tu factor
-	local seg = G().Segundos and G().Segundos(g.id)
+	local seg = planeados(g.id)
 	if seg then
 		local falta, caza = H.Planeado(g, seg)
 		if not falta or falta <= 0 then return nil end

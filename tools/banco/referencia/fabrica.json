@@ -726,6 +726,7 @@
 "qol.bagsLow": 2,
 "qol.boostedRest": true,
 "qol.breathWarning": false,
+"qol.buttonDock": true,
 "qol.buttonScale": 1,
 "qol.buttonTextSide": "right",
 "qol.buyGoals": false,

@@ -497,12 +497,14 @@
               "marcas": "partes",
               "pie": "El seguimiento: compacto, solo con lo que estás haciendo ahora.",
               "leyenda": [
-                "Tu guía, cuánto llevas y cuánto tiempo te falta. Un clic en la cabecera la pliega o la despliega.",
+                "Tu guía o tu ruta: cuánto llevas y cuánto tiempo te falta, ya con el camino. Un clic en la cabecera la pliega o la despliega.",
                 "Buscar cerca: vuelo, posada, reparar, banco y más.",
                 "**+**: tus guías y planes (abrir otra guía y más). La **×** oculta la guía.",
-                "**Ahora**: en qué zona y qué te toca. Clic: la flecha; clic derecho: marcarla, omitirla o verla en la Enciclopedia.",
-                "Cómo llegas: a pie, en vuelo o en barco, y hacia dónde.",
-                "**Luego**: lo que sigue. Y al pasar el ratón por tu guía, abajo salen **Ver detalle**, **Omitir** (durante un minuto puedes **Deshacer**) y **Ver el siguiente**."
+                "**Ahora**: en qué zona, qué te toca y cuánto llevas de cada cosa. Clic: la flecha; clic derecho: marcarla, omitirla o verla en la Enciclopedia.",
+                "Los botones de lo que haces, ya sin flotar: apuntar a la criatura, usar el objeto de la misión o empezar otra con algo que te ha salido.",
+                "Cómo llegas y hacia dónde. **Luego**: lo que sigue.",
+                "Una sugerencia, en una línea. Si la aceptas, todo el recuadro pasa a ser esa ruta; con la **×** se va.",
+                "Al pasar el ratón: **Ver detalle**, **Leer mi avance**, **Omitir** (durante un minuto puedes **Deshacer**) y **‹ ›** para ver otros pasos."
               ]
             },
             {
@@ -619,7 +621,7 @@
                 {
                   "icono": "exito",
                   "titulo": "El objeto de misión",
-                  "texto": "Su botón dice qué objeto es y tu avance («Antorcha · 2 de 5») y late cuando ya lo puedes usar."
+                  "texto": "Su botón sale en el recuadro de tu guía: al pasar el ratón dice qué objeto es y tu avance («Antorcha · 2 de 5»), y late cuando ya lo puedes usar."
                 },
                 {
                   "icono": "lista",
@@ -702,7 +704,7 @@
             {"t": "h", "texto": "Terminar mis misiones y Misiones cerca"},
             {
               "t": "p",
-              "texto": "**Terminar mis misiones** prepara el mejor orden para entregar lo que ya tienes listo (y terminar lo que falta), contando vuelos, barcos y tu piedra de hogar. **Misiones cerca** reúne las mejores que puedes coger cerca, sin pasarte del límite de tu registro. Las dos están en **Misiones** y en tu guía."
+              "texto": "**Terminar mis misiones** prepara el mejor orden para entregar lo que ya tienes listo (y terminar lo que falta), contando vuelos, barcos y tu piedra de hogar. **Misiones cerca** reúne las mejores que puedes coger cerca, sin pasarte del límite de tu registro. Puedes pedir las dos juntas: Alfa mezcla coger, hacer y entregar en el orden que menos tiempo te lleve, ya sea todas de una vez o por tandas. Si algo queda lejos, te dice cuántos minutos suma y tú decides. Las dos están en **Misiones** y en tu guía."
             },
             {"t": "h", "texto": "Al entregar"},
             {
@@ -727,7 +729,7 @@
               "bloques": [
                 {
                   "t": "p",
-                  "texto": "Haz una lista de metas: conseguir un objeto, reunir oro, subir una profesión, ir a un lugar, hacer una misión, llegar a un nivel o una nota libre. Se marcan solas cuando las cumples y la flecha te lleva a la siguiente. Todos están en **Planes**, en el menú."
+                  "texto": "Haz una lista de metas: conseguir un objeto, reunir oro, subir una profesión, ir a un lugar, hacer una misión, llegar a un nivel o una nota libre. Se marcan solas cuando las cumples y la flecha te lleva a la siguiente. La de ahora sale en el recuadro de tu guía, con cuánto llevas y su botón. Todos están en **Planes**, en el menú."
                 },
                 {
                   "t": "p",
@@ -2861,6 +2863,10 @@
                   "a": "Fuera de las mazmorras, revisa en la página del mapa (`/alfa mundo`) que esté encendido «Abrir el mapa de Alfa con la tecla del mapa». Dentro de una mazmorra, la [[M]] abre el mapa de la mazmorra de Alfa y [[Alt]]+[[M]] el del juego; eso se cambia en **Ajustes > Mazmorras**."
                 },
                 {
+                  "q": "Ya he entregado una misión y me sigue saliendo, ¿qué hago?",
+                  "a": "Pasa el ratón por el recuadro de tu guía y pulsa **Leer mi avance**: Alfa le pregunta al juego qué misiones has hecho ya con este personaje y deja solo lo que te falta."
+                },
+                {
                   "q": "¿Se pierden mis ajustes al actualizar?",
                   "a": "No. Alfa conserva todo, y si una versión cambia algo de lugar, lo muda sola, una sola vez. Además respalda tus ajustes cada semana (**Ajustes > Estilo y sonido > Respaldos**)."
                 },
@@ -3144,6 +3150,7 @@
     "mapa": {
       "titulo": "La 1.7.0: oro, botín y manada",
       "items": [
+        "**La ruta más corta, en un solo recuadro:** Alfa mezcla coger, hacer y entregar para que tardes menos. Lo que haces, cómo llegas y qué sigue, con sus botones dentro; nada flota.",
         "**Tres preguntas para tu oro:** qué vendo, qué compro y dónde hago oro, cada una con su cifra y su botón, en **Mis oficios**.",
         "**Lo que suelta cada criatura:** selecciónala y escribe `/alfa botin`. Y el plano de la mazmorra, el doble de cerca y con sus enemigos.",
         "**Quién hace tu misión:** la huella de tu rastreador te lo busca, y lo invitas con un clic.",

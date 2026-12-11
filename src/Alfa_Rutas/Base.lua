@@ -254,6 +254,8 @@ end
 --       su tamaño (C_Map.GetMapWorldSize; si el juego no lo dice, 1 % ≈ 35 yd, lo de antes)
 --   M.SegundosRecta(yardas[, vigente]) -> segundos   esas yardas en recta, a tu paso (× 1,25);
 --       vigente: tu paso medido hace menos de esos segundos vale (sin él, el de este cuadro)
+--   M.SegundosCamino(yardas) -> segundos   (1.7.0) yardas de camino ya medidas, sin el × 1,25
+--   M.Paso() -> yardas por segundo   (1.7.0) tu paso: para preguntar un viaje entre dos lugares
 M.LEJOS = 3600
 local A_PIE, RODEO = 7, 1.25 -- (sin N.Viaje: lo de siempre)
 local POR_CIENTO = 35        -- yardas por 1 % de un mapa del que el juego no dice su tamaño
@@ -331,6 +333,20 @@ function M.SegundosRecta(yd, vigente)
 	return yd * segundosPorYarda(tonumber(vigente))
 end
 
+function M.SegundosCamino(yd)
+	yd = tonumber(yd)
+	if not yd or yd ~= yd then return nil end
+	return yd * segundosPorYarda() / RODEO
+end
+function M.Paso() return RODEO / segundosPorYarda() end
+
+-- 1.7.0: cuántas misiones más caben en tu diario.
+function M.Cupo()
+	local Cp = N.Cliente
+	local tope = Cp and Cp.TopeDiario and Cp.TopeDiario() or 20
+	return math.max(0, tope - #(Cp and Cp.MisionesDelDiario and Cp.MisionesDelDiario() or {}))
+end
+
 function M.LineaRecta(a, b)
 	local yd, otro = M.Yardas(a, b)
 	if otro then return M.LEJOS end
@@ -376,7 +392,8 @@ end
 -- solo (el paso siguiente, la flecha que avanza sola).
 function M.Empezar()
 	if N.EmpezarRuta then
-		N.EmpezarRuta()
+		-- (1.7.0: si se pensó en el fondo, la ventana que abriste mientras tanto no se cierra)
+		N.EmpezarRuta(M.Tareas and M.Tareas.Pedida() or nil)
 	else
 		N.PonerAjuste("ui.shown", true)
 	end

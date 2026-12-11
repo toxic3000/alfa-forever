@@ -508,12 +508,14 @@
               "marcas": "partes",
               "pie": "Le suivi : compact, avec seulement ce que vous faites maintenant.",
               "leyenda": [
-                "Votre guide, où vous en êtes et combien de temps il reste. Un clic sur l'en-tête le replie ou le déplie.",
-                "Chercher à proximité : vol, auberge, réparation, banque et plus.",
-                "**+** : vos guides et plans (ouvrir un autre guide et plus). La **×** masque le guide.",
-                "**Maintenant** : dans quelle zone et quoi faire. Clic : la flèche ; clic droit : cocher, passer ou voir dans l'Encyclopédie.",
-                "Comment y aller : à pied, en vol ou en bateau, et vers où.",
-                "**Ensuite** : ce qui vient après. Et en passant la souris sur votre guide, en bas apparaissent **Voir le détail**, **Passer** (pendant une minute vous pouvez **Annuler**) et **Voir la suivante**."
+                "Votre guide ou votre itinéraire : où vous en êtes et combien de temps il reste, trajet compris. Un clic sur l'en-tête le replie ou le déplie.",
+                "Chercher à proximité : vol, auberge, réparation, banque et plus.",
+                "**+** : vos guides et plans (ouvrir un autre guide et plus). La **×** masque le guide.",
+                "**Maintenant** : dans quelle zone, quoi faire et combien vous en avez de chaque. Clic : la flèche ; clic droit : cocher, passer ou voir dans l'Encyclopédie.",
+                "Les boutons de ce que vous faites, qui ne flottent plus : cibler la créature, utiliser l'objet de quête ou commencer une quête avec un objet trouvé.",
+                "Comment y aller et vers où. **Ensuite** : ce qui vient après.",
+                "Une suggestion, sur une ligne. Si vous l'acceptez, tout le suivi devient cet itinéraire ; la **×** la fait partir.",
+                "En passant la souris : **Voir le détail**, **Lire ma progression**, **Passer** (pendant une minute vous pouvez **Annuler**) et **‹ ›** pour voir d'autres étapes."
               ]
             },
             {
@@ -630,7 +632,7 @@
                 {
                   "icono": "exito",
                   "titulo": "L'objet de quête",
-                  "texto": "Son bouton indique de quel objet il s'agit et votre avancée (« Torche · 2 sur 5 »), et il bat quand vous pouvez l'utiliser."
+                  "texto": "Son bouton se trouve dans le suivi de votre guide : passez la souris dessus pour voir de quel objet il s'agit et votre avancée (« Torche · 2 sur 5 »), et il bat quand vous pouvez l'utiliser."
                 },
                 {
                   "icono": "lista",
@@ -713,7 +715,7 @@
             {"t": "h", "texto": "Terminer mes quêtes et Quêtes proches"},
             {
               "t": "p",
-              "texto": "**Terminer mes quêtes** trouve le meilleur ordre pour rendre ce qui est déjà prêt (et finir ce qui manque), en comptant les vols, les bateaux et votre pierre de foyer. **Quêtes proches** rassemble les meilleures que vous pouvez prendre à proximité, sans dépasser la limite de votre journal. Les deux se trouvent dans **Quêtes** et dans votre guide."
+              "texto": "**Terminer mes quêtes** trouve le meilleur ordre pour rendre ce qui est déjà prêt (et finir ce qui manque), en comptant les vols, les bateaux et votre pierre de foyer. **Quêtes proches** rassemble les meilleures que vous pouvez prendre à proximité, sans dépasser la limite de votre journal. Vous pouvez demander les deux à la fois : Alfa mélange prendre, faire et rendre dans l'ordre qui prend le moins de temps, d'un coup ou par étapes. Si quelque chose est loin, il vous dit combien de minutes cela ajoute et vous décidez. Les deux se trouvent dans **Quêtes** et dans votre guide."
             },
             {"t": "h", "texto": "Au moment de rendre"},
             {
@@ -738,7 +740,7 @@
               "bloques": [
                 {
                   "t": "p",
-                  "texto": "Créez une liste d'objectifs : obtenir un objet, réunir de l'or, monter un métier, aller à un endroit, faire une quête, atteindre un niveau ou une note libre. Ils se cochent tout seuls quand vous les remplissez et la flèche vous mène au suivant. Ils sont tous dans **Plans**, dans le menu."
+                  "texto": "Créez une liste d'objectifs : obtenir un objet, réunir de l'or, monter un métier, aller à un endroit, faire une quête, atteindre un niveau ou une note libre. Ils se cochent tout seuls quand vous les remplissez et la flèche vous mène au suivant. Celui du moment s'affiche dans le suivi de votre guide, avec votre progression et son bouton. Ils sont tous dans **Plans**, dans le menu."
                 },
                 {
                   "t": "p",
@@ -2913,6 +2915,10 @@
                   "a": "Hors des donjons, vérifiez sur la page de la carte (`/alfa mundo`) que « Ouvrir la carte d'Alfa avec la touche de la carte » est activé. Dans un donjon, [[M]] ouvre la carte du donjon d'Alfa et [[Alt]]+[[M]] celle du jeu ; cela se change dans **Réglages > Donjons**."
                 },
                 {
+                  "q": "J'ai déjà rendu une quête et elle s'affiche encore. Que faire ?",
+                  "a": "Passez la souris sur le suivi de votre guide et cliquez sur **Lire ma progression** : Alfa demande au jeu quelles quêtes ce personnage a déjà faites et ne garde que ce qui manque."
+                },
+                {
                   "q": "Mes réglages se perdent-ils lors d'une mise à jour ?",
                   "a": "Non. Alfa garde tout, et si une version déplace quelque chose, il le déménage tout seul, une seule fois. En plus, il sauvegarde vos réglages chaque semaine (**Réglages > Style et son > Sauvegardes**)."
                 },
@@ -3220,6 +3226,7 @@
     "mapa": {
       "titulo": "La 1.7.0 : or, butin et meute",
       "items": [
+        "**L'itinéraire le plus court, dans un seul suivi :** Alfa mélange prendre, faire et rendre pour que vous mettiez moins de temps. Ce que vous faites, comment y aller et la suite, avec les boutons à l'intérieur ; plus rien ne flotte.",
         "**Trois questions pour votre or :** quoi vendre, quoi acheter et où faire de l'or, chacune avec son chiffre et son bouton, dans **Mes métiers**.",
         "**Ce que lâche chaque créature :** ciblez-la et écrivez `/alfa botin`. Et le plan du donjon, deux fois plus près et avec ses ennemis.",
         "**Qui fait votre quête :** la patte de votre suivi le cherche pour vous, et vous l'invitez d'un clic.",

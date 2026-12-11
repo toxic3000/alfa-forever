@@ -178,6 +178,12 @@ Ln.PUNTOS = {
 	{ version = "1.5.9", icono = "ic-hoy", modulo = "inicio", texto = "En Inicio me dices qué quieres hacer, una cosa o varias, y te armo una sola ruta desde donde estás.", peso = 7 },
 	{ version = "1.5.9", icono = "ic-lobo", texto = "Vuelvo a recibirte aullando cada vez que entras, y ahora te hablo menos: lo que no urge te espera.", peso = 6 },
 	{ version = "1.5.9", icono = "ic-alerta", modulo = "rutas", texto = "Si el lugar al que vas no es de tu nivel, te lo digo antes de que salgas corriendo.", peso = 5 },
+	-- 1.7.0: oro, botín y manada (y la ruta más corta).
+	{ version = "1.7.0", icono = "ic-ruta", modulo = "rutas", texto = "Ahora te ordeno las misiones para que tardes lo menos posible: tomar, hacer y entregar, mezclado. Y si algo queda lejos, te digo cuánto suma.", peso = 8 },
+	{ version = "1.7.0", icono = "ic-guia", modulo = "rutas", texto = "Tu recuadro quedó más sencillo: lo que haces ahora, cómo llegar y qué sigue, con sus botones adentro. Si algo no cuadra, dale a «Leer mi avance».", peso = 7 },
+	{ version = "1.7.0", icono = "ic-oro", modulo = "comercio", texto = "¿Dónde hago oro? En Mis oficios te digo qué vender, qué comprar y a dónde ir, con los precios de tu reino.", peso = 6,
+		ver = abrir(function() N.Abrir("oficios") end) },
+	{ version = "1.7.0", icono = "ic-enciclopedia", modulo = "enciclopedia", texto = "Elige una criatura y escribe /alfa botin: te digo todo lo que suelta, con su porcentaje.", peso = 5 },
 }
 for _, p in ipairs(Ln.PUNTOS) do p.version = p.version or "1.4.3" p.propio = true end
 

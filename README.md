@@ -18,6 +18,8 @@ Hecho por **toxic3000** y La Jauría — [Discord](https://discord.gg/hUNjA6BJwh
 
 ## Lo nuevo de la 1.7.0: oro, botín y manada
 
+- **Tus misiones por la ruta más corta:** Alfa mezcla aceptar, hacer y entregar en el orden que te lleva menos tiempo, por el camino de verdad. Si algo queda lejos, te dice cuántos minutos suma antes de meterlo; y se acomoda sola cuando tomas o entregas algo.
+- **Un solo recuadro, sin nada flotando:** qué haces, cómo llegas y qué sigue, con los botones de apuntar y de objetos adentro. Lo que entregas desaparece al momento, lo ya hecho no sale en ninguna ruta y «Leer mi avance» lo pone al día con un clic.
 - **Tres preguntas para tu oro:** qué vendo, qué compro y dónde hago oro, cada una con su cifra y su botón, en **Mis oficios**. Al abrir un comerciante o la subasta, una sola tarjeta te dice qué vender ahí y qué guardar; nada se vende solo.
 - **Una vuelta de oro de 30 o 60 minutos:** de 2 a 4 paradas con los precios de tu reino y el cierre para vender, avisando antes si el camino es peligroso.
 - **Lo que suelta cada criatura:** selecciónala y escribe `/alfa botin`. El plano de la mazmorra se acerca al doble y enseña a sus enemigos, y la ficha del jefe trae todo su botín con porcentaje, cantidad y valor.

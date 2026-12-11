@@ -8,6 +8,5 @@
  "Qué tan ancho es el rastreador de la guía. Más ancho, menos renglones por meta.": "指南追踪器的宽度。越宽，每个目标的行数越少。",
  "Agranda o achica el rastreador entero, con su letra. Se suma al tamaño de las ventanas de Alfa.": "放大或缩小整个追踪器（含文字）。叠加在 Alfa 窗口大小之上。",
  "Qué tan oscuro es el fondo del rastreador. Más bajo, se ve más el juego detrás.": "追踪器背景的深浅。越低，越能看到后面的游戏画面。",
- "«Lo que sigue» bajo el rastreador": "追踪器下方的「接下来」",
- "Al pasar el ratón por el rastreador, los dos pasos que vienen, con un clic para mirarlos.": "鼠标移到追踪器上时，显示接下来的两个步骤，点击即可查看。"
+ "«Lo que sigue» bajo el rastreador": "追踪器下方的「接下来」"
 }
