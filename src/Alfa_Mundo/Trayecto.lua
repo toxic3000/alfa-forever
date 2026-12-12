@@ -1125,9 +1125,9 @@ function Tr.PonerFicha(nombre, yardas, segs, esVuelo, exacto)
 		ficha.Datos:SetText(datos)
 		-- El nombre se corta antes de que la ficha pase de FICHA_MAX.
 		ficha.Nombre:SetWidth(0)
-		local wd = datos ~= "" and (ficha.Datos:GetStringWidth() or 0) + K.ESP.s or 0
+		local wd = datos ~= "" and (K.AlDia(ficha.Datos):GetStringWidth() or 0) + K.ESP.s or 0
 		local libre = FICHA_MAX - (K.ESP.s + 2 + 14 + K.ESP.s) - wd - K.ESP.m
-		local wn = min(ficha.Nombre:GetStringWidth() or 0, libre)
+		local wn = min(K.AlDia(ficha.Nombre):GetStringWidth() or 0, libre)
 		ficha.Nombre:SetWidth(max(20, wn))
 		ficha:SetWidth(floor(K.ESP.s + 2 + 14 + K.ESP.s + max(20, wn) + wd + K.ESP.m + 0.5))
 	end

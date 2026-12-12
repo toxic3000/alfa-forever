@@ -455,7 +455,7 @@ function Cc.Pintar()
 		f.Nombre:ClearAllPoints()
 		f.Nombre:SetPoint("TOPLEFT", f, "TOPLEFT", 0, -yf)
 		f.Nombre:SetWidth(max(40, ancho - wl - K.ESP.s))
-		yf = yf + K.num(f.Nombre:GetStringHeight(), 14) + 2
+		yf = yf + K.num(K.AlDia(f.Nombre):GetStringHeight(), 14) + 2
 		local cabeza = Cc.Cabeza(r)
 		if cabeza ~= "" then
 			K.Escribir(f.Cabeza, cabeza)
@@ -463,7 +463,7 @@ function Cc.Pintar()
 			f.Cabeza:SetPoint("TOPLEFT", f, "TOPLEFT", 0, -yf)
 			f.Cabeza:SetWidth(ancho)
 			f.Cabeza:Show()
-			yf = yf + K.num(f.Cabeza:GetStringHeight(), 12) + 2
+			yf = yf + K.num(K.AlDia(f.Cabeza):GetStringHeight(), 12) + 2
 		else
 			f.Cabeza:Hide()
 		end
@@ -484,7 +484,7 @@ function Cc.Pintar()
 			f.Mas:SetPoint("TOPLEFT", f, "TOPLEFT", 0, -yf)
 			f.Mas:SetWidth(ancho)
 			f.Mas:Show()
-			yf = yf + K.num(f.Mas:GetStringHeight(), 12) + 2
+			yf = yf + K.num(K.AlDia(f.Mas):GetStringHeight(), 12) + 2
 		else
 			f.Mas:Hide()
 		end

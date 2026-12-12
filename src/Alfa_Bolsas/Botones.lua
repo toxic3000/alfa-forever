@@ -156,9 +156,9 @@ end
 -- Lo que mide un texto sin el ancho que se le haya puesto.
 local function anchoDe(fs)
 	local w
-	if fs.GetUnboundedStringWidth then w = fs:GetUnboundedStringWidth() end
+	if fs.GetUnboundedStringWidth then w = K.AlDia(fs):GetUnboundedStringWidth() end
 	w = tonumber(w)
-	if not w or w <= 0 then w = tonumber(fs:GetStringWidth()) or 0 end
+	if not w or w <= 0 then w = tonumber(K.AlDia(fs):GetStringWidth()) or 0 end
 	return w
 end
 B.AnchoDe = anchoDe

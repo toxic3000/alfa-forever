@@ -3179,6 +3179,9 @@ function O.Select(key, tabName)
 	if Ar.IconoPagina then Ar.IconoPagina(win, O.IconoDePagina(p)) end
 	Ar.Titulo(win, O.PageLabel(p), T(p.subtitle))
 	lyaHelp(p)
+	-- 1.7.2: tras un cambio de estilo lo oculto se pinta en el fondo; los textos de esta página, antes de medirlos.
+	local Ki = AlfaNucleo and AlfaNucleo.Kit
+	if Ki and Ki.DespertarEn then Ki.DespertarEn(view) end
 	local h = view.Refresh()
 	view:SetHeight(h)
 	view:Show()

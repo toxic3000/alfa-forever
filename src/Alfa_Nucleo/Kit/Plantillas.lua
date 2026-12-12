@@ -426,6 +426,7 @@ function K.EnPagina(view, plantilla, antes, opc)
 		return v
 	end
 	view.Refresh = function()
+		if K.DespertarEn then K.DespertarEn(view) end -- (1.7.2: tras un cambio de estilo, sus textos primero)
 		local ancho = N.AnchoPagina()
 		local alto = (plantilla.MostrarFicha or plantilla.BotonSiguiente) and N.AltoPagina() or nil
 		local asp = aspecto()
@@ -443,6 +444,7 @@ function K.EnPagina(view, plantilla, antes, opc)
 		if not sucio and ancho == view.alfaAncho and alto == view.alfaAltoPag then
 			return view.alfaAltoMedido -- 1.3.6: nada cambió
 		end
+		if K.JuntarDespertar then K.JuntarDespertar(true) end
 		if sucio then
 			local ok = true
 			if antes then ok = K.Llamar(antes) end
@@ -457,6 +459,7 @@ function K.EnPagina(view, plantilla, antes, opc)
 		end
 		local h
 		if alto then h = plantilla:Acomodar(ancho, alto) else h = plantilla:Acomodar(ancho) end
+		if K.JuntarDespertar then K.JuntarDespertar(false) end
 		view.alfaAncho, view.alfaAltoPag, view.alfaAltoMedido = ancho, alto, h
 		return h
 	end

@@ -360,16 +360,16 @@ anchoPie = function()
 	local pie = F and F.Pie
 	if not pie then return 0 end
 	local w = K.num(pie:GetWidth(), 0)
-	local cw = F.Coords:GetText() and K.num(F.Coords:GetStringWidth(), 0) or 0
+	local cw = F.Coords:GetText() and K.num(K.AlDia(F.Coords):GetStringWidth(), 0) or 0
 	return floor(max(0, w - ESP.base - 36 - cw - ESP.m))
 end
 
 local function acomodarPie()
 	local libre = anchoPie()
-	local wn = (F.Niveles:GetText() or "") ~= "" and K.num(F.Niveles:GetStringWidth(), 0) + ESP.m or 0
+	local wn = (F.Niveles:GetText() or "") ~= "" and K.num(K.AlDia(F.Niveles):GetStringWidth(), 0) + ESP.m or 0
 	local wz = max(0, libre - wn)
 	F.Zona:SetWidth(0)
-	if K.num(F.Zona:GetStringWidth(), 0) > wz then F.Zona:SetWidth(max(1, wz)) end
+	if K.num(K.AlDia(F.Zona):GetStringWidth(), 0) > wz then F.Zona:SetWidth(max(1, wz)) end
 	F.Niveles:SetShown(wn <= libre)
 end
 

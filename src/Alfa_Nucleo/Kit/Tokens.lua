@@ -942,10 +942,13 @@ K.genPintado = 0
 -- en una ventana o página cerrada se pinta al abrirse (OnShow del marco
 -- oculto más cercano). Los textos se pintan siempre: su letra cambia lo que
 -- miden, y quien acomoda una página al abrirla los mide antes que nadie.
-local dormidos = setmetatable({}, { __mode = "k" })   -- obj -> { [fn] = true } que faltan
+-- 1.7.2 (2): los textos que no se ven, también después (eran 2 900 de una sesión larga, con todo lo demás 426-688 ms en
+-- el clic): en el fondo, unos por cuadro (K.AlFondo); y antes, si alguien los mide (K.AltoTexto, K.AnchoTexto...) o
+-- abre su página (K.DespertarEn).
+local dormidos = setmetatable({}, { __mode = "k" })   -- obj -> { fn, ... } que faltan, en orden
 local esperando = setmetatable({}, { __mode = "k" })  -- marco oculto -> { [obj] = true }
 local enganchado = setmetatable({}, { __mode = "k" }) -- marco -> true (su OnShow ya avisa)
-local SIEMPRE = { FontString = true, EditBox = true }
+local TEXTO = { FontString = true, EditBox = true }
 
 -- 1.7.0: en el juego la opacidad de una textura (o de un texto) y la de su color
 -- son una sola: pintarla otra vez dejaba sólido lo que alguien puso tenue o
@@ -981,46 +984,72 @@ local function correr(fn, obj)
 end
 
 -- El marco que hace visible a obj (una textura o un texto: su padre). nil = no se sabe.
+-- (1.7.2: una caja, una marca: piezas del Kit que son una tabla con su `marco`; antes se pintaban siempre, 1 391 de 1 600 sin verse)
+local tipos = setmetatable({}, { __mode = "k" }) -- obj -> su tipo (no cambia: se pregunta una vez)
 local function duenoDe(obj)
-	if type(obj) ~= "table" or type(obj.GetObjectType) ~= "function" then return nil end
-	local ok, tipo = pcall(obj.GetObjectType, obj)
-	if not ok then return nil end
-	if SIEMPRE[tipo] then return nil end
-	if tipo == "Texture" or tipo == "Line" or tipo == "MaskTexture" then return obj.GetParent and obj:GetParent() or nil end
-	return obj
+	if type(obj) ~= "table" then return nil end
+	local tipo = tipos[obj]
+	if not tipo then
+		if type(obj.GetObjectType) ~= "function" then tipo = "pieza"
+		else
+			local ok, t = pcall(obj.GetObjectType, obj)
+			if not ok then return nil end
+			tipo = t
+		end
+		tipos[obj] = tipo
+	end
+	if tipo == "pieza" then
+		local m = rawget(obj, "marco")
+		return type(m) == "table" and type(m.IsShown) == "function" and m or nil
+	end
+	if tipo == "Texture" or tipo == "Line" or tipo == "MaskTexture" or TEXTO[tipo] then return obj.GetParent and obj:GetParent() or nil, tipo end
+	return obj, tipo
 end
 -- El marco oculto más cercano desde m hacia arriba (nil: todo a la vista).
-local function ocultoDesde(m)
-	local f = m
-	for _ = 1, 64 do
-		if type(f) ~= "table" or type(f.IsShown) ~= "function" then return nil end
-		if not f:IsShown() then return f end
-		f = f.GetParent and f:GetParent() or nil
-	end
-	return nil
+-- 1.7.2: en una pasada por miles de piezas (K.Repintar) cada marco se mira una vez: `visto`.
+local visto -- marco -> el marco oculto que lo tapa | false
+local function ocultoDesde(m, n)
+	n = n or 1
+	if n > 64 or type(m) ~= "table" or type(m.IsShown) ~= "function" then return nil end
+	local v = visto and visto[m]
+	if v ~= nil then return v or nil end
+	v = not m:IsShown() and m or ocultoDesde(m.GetParent and m:GetParent() or nil, n + 1)
+	if visto then visto[m] = v or false end
+	return v
 end
 
+-- Lo que falta en el fondo, del iFondo al nFondo: cola[i] y, si es otra cosa que pintar, su función en colaFn[i] (K.AlFondo).
+local cola, colaFn, iFondo, nFondo, marcoFondo = {}, {}, 1, 0, nil
+
 local despertar
+local function despierta(self) despertar(self) end
+-- obj se pintará con fn cuando se vea `oculto`. 1.7.2: aquí solo se anota (son miles en el clic); de qué marco espera cada uno
+-- (`esperando`) se arma en el fondo, y mientras tanto un marco que se muestra busca entre todos.
 local function dormir(obj, fn, oculto)
 	local d = dormidos[obj]
-	if not d then d = setmetatable({}, { __mode = "k" }) dormidos[obj] = d end
-	d[fn] = true
-	local lista = esperando[oculto]
-	if not lista then lista = setmetatable({}, { __mode = "k" }) esperando[oculto] = lista end
-	lista[obj] = true
+	if d == nil then
+		dormidos[obj] = fn
+		nFondo = nFondo + 1
+		cola[nFondo] = obj
+		if not (marcoFondo and marcoFondo:IsShown()) then K.AndarFondo() end
+	elseif type(d) == "table" then
+		local esta = false
+		for i = 1, #d do esta = esta or d[i] == fn end
+		if not esta then d[#d + 1] = fn end
+	elseif d ~= fn then dormidos[obj] = { d, fn } end
 	if not enganchado[oculto] and oculto.HookScript then
 		enganchado[oculto] = true
-		pcall(oculto.HookScript, oculto, "OnShow", function(self) despertar(self) end)
+		pcall(oculto.HookScript, oculto, "OnShow", despierta)
 	end
 end
 
 -- El marco que tapa a obj, o nil si se ve (o si lo tapa él mismo: un marco
 -- cuyo pintor lo muestra o esconde se pinta siempre, si no nunca despertaría).
 local function quienTapa(obj)
-	local m = duenoDe(obj)
+	local m, tipo = duenoDe(obj)
 	local oculto = m and ocultoDesde(m)
 	if oculto == obj then return nil end
-	return oculto
+	return oculto, tipo
 end
 
 -- Pinta obj con fn ya si se ve; si no, cuando se vea.
@@ -1031,34 +1060,133 @@ function K.PintarCuandoSeVea(obj, fn)
 	return true
 end
 
-local function despertarObj(obj)
-	local d = dormidos[obj]
-	if not d then return end
-	dormidos[obj] = nil
-	for fn in pairs(d) do
-		-- Si sigue sin verse (otro marco más arriba), espera a ese.
-		local oculto = quienTapa(obj)
-		if oculto then dormir(obj, fn, oculto) else correr(fn, obj) end
-	end
-end
-despertar = function(marco)
-	local lista = esperando[marco]
-	esperando[marco] = nil
-	if lista then for obj in pairs(lista) do despertarObj(obj) end end
-	-- Y todo lo que ya se vea aunque esperara a otro marco (uno que se mostró
-	-- por su padre, uno que cambió de padre): nada se queda con el color viejo.
-	local listos = {}
-	for obj in pairs(dormidos) do
-		if not quienTapa(obj) then listos[#listos + 1] = obj end
-	end
-	for i = 1, #listos do despertarObj(listos[i]) end
-end
 -- Pinta ya lo que esperaba de obj (para quien lo va a medir o enseñar a mano).
 function K.Despertar(obj)
 	local d = dormidos[obj]
 	if not d then return end
 	dormidos[obj] = nil
-	for fn in pairs(d) do correr(fn, obj) end
+	if type(d) == "table" then for i = 1, #d do correr(d[i], obj) end else correr(d, obj) end
+end
+local despertarTexto = K.Despertar
+-- fs, con su letra al día: quien mide un texto con las funciones del juego lo pide así (K.AlDia(fs):GetStringWidth()).
+function K.AlDia(fs)
+	if dormidos[fs] then despertarTexto(fs) end
+	return fs
+end
+
+-- Lo que esperaba y ya se ve (uno que se mostró por su padre, uno que cambió de padre): nada se queda con el color viejo.
+local function despertarVisibles()
+	local listos, antes = {}, visto
+	visto = {}
+	for obj in pairs(dormidos) do
+		if not quienTapa(obj) then listos[#listos + 1] = obj end
+	end
+	visto = antes
+	for i = 1, #listos do K.Despertar(listos[i]) end
+end
+local red = false -- (ya se pidió mirarlos todos)
+local function mirarTodos() red = false despertarVisibles() end
+-- Acomodar una página muestra y esconde decenas de marcos: entre K.JuntarDespertar(true) y (false) se anotan y se miran una
+-- vez al final. Vale solo en ese cuadro (si lo de en medio falla, no se queda puesto).
+local juntando, hubo = nil, false
+function K.JuntarDespertar(si)
+	if si then juntando, hubo = GetTime(), false return end
+	juntando = nil
+	if hubo then hubo = false despertarVisibles() end
+end
+despertar = function(marco)
+	if next(dormidos) == nil then return end
+	if juntando and juntando == GetTime() then hubo = true return end
+	if iFondo <= nFondo then return despertarVisibles() end -- (aún no se sabe quién espera a quién)
+	local lista = esperando[marco]
+	esperando[marco] = nil
+	if lista then
+		for obj in pairs(lista) do
+			if dormidos[obj] then
+				local oculto = quienTapa(obj)
+				-- Si sigue sin verse (otro marco más arriba), espera a ese.
+				if oculto then K.AlFondo(obj) if not enganchado[oculto] and oculto.HookScript then enganchado[oculto] = true pcall(oculto.HookScript, oculto, "OnShow", despierta) end
+				else K.Despertar(obj) end
+			end
+		end
+	end
+	-- (los demás, una vez por cuadro: abrir una página muestra decenas de marcos)
+	if not red and N.Despues then red = true N.Despues(0, mirarTodos) elseif not N.Despues then despertarVisibles() end
+end
+
+-- 1.7.2 (2): lo que no se ve y hay que dejar al día de todos modos (los textos, por su letra; las esquinas de Formas.lua):
+-- unos por cuadro, nunca en la pelea.
+--   K.AlFondo(obj, fn?)   fn(obj) en el fondo (sin fn: si ya se ve o es un texto, se pinta; si no, se anota a quién espera)
+--   K.FaltaFondo() -> cuántos faltan ; K.TerminarFondo()  todo ya (pruebas)
+local FONDO_MS, SIN_RELOJ = 4, 40
+local function unoDelFondo()
+	local obj, fn = cola[iFondo], colaFn[iFondo]
+	cola[iFondo], colaFn[iFondo] = nil, nil
+	iFondo = iFondo + 1
+	if fn then
+		local ok, err = pcall(fn, obj)
+		if not ok and geterrorhandler then geterrorhandler()(err) end
+	elseif obj and dormidos[obj] then
+		local oculto, tipo = quienTapa(obj)
+		if not oculto or TEXTO[tipo] then return K.Despertar(obj) end
+		local lista = esperando[oculto]
+		if not lista then lista = setmetatable({}, { __mode = "k" }) esperando[oculto] = lista end
+		lista[obj] = true
+	end
+end
+local function pedazoFondo(self)
+	if InCombatLockdown and InCombatLockdown() then return end
+	local T = N.Tarea
+	if T and T.Cede and T.Cede() then return end
+	local reloj = debugprofilestop
+	local lim = T and T.Limite and T.Limite(FONDO_MS, 0.5) or FONDO_MS
+	local tt = T and T.Abrir and T.Abrir()
+	local t0, n = reloj and reloj(), 0
+	visto = {}
+	while iFondo <= nFondo do
+		unoDelFondo()
+		n = n + 1
+		if t0 then if n % 8 == 0 and reloj() - t0 >= lim then break end
+		elseif n >= SIN_RELOJ then break end
+	end
+	visto = nil
+	if T and T.Cerrar then T.Cerrar(tt, "Kit: repintar lo oculto") end
+	if iFondo > nFondo then cola, colaFn, iFondo, nFondo = {}, {}, 1, 0 self:Hide() end
+end
+function K.AndarFondo()
+	if not marcoFondo then
+		marcoFondo = CreateFrame("Frame")
+		marcoFondo:SetScript("OnUpdate", pedazoFondo)
+	end
+	marcoFondo:Show()
+end
+function K.AlFondo(obj, fn)
+	nFondo = nFondo + 1
+	cola[nFondo], colaFn[nFondo] = obj, fn
+	if not (marcoFondo and marcoFondo:IsShown()) then K.AndarFondo() end
+end
+function K.FaltaFondo() return math.max(0, nFondo - iFondo + 1) end
+function K.TerminarFondo() while iFondo <= nFondo do unoDelFondo() end end
+
+-- 1.7.2 (2): todo lo de una página que se va a acomodar, antes de medirla (sus textos, y sus botones, que se miden solos al
+-- pintarse: si no, la fila queda con el ancho que tenían antes). Una vez por cambio de aspecto.
+local despiertos = setmetatable({}, { __mode = "k" }) -- marco -> K.genPintado
+function K.DespertarEn(marco)
+	if despiertos[marco] == K.genPintado then return end
+	despiertos[marco] = K.genPintado
+	if next(dormidos) == nil then return end
+	local dentro = { [marco] = true }
+	local function esta(m, n)
+		if type(m) ~= "table" or n > 64 then return false end
+		local v = dentro[m]
+		if v == nil then v = esta(m.GetParent and m:GetParent() or nil, n + 1) dentro[m] = v end
+		return v
+	end
+	local l = {}
+	for obj in pairs(dormidos) do
+		if esta((duenoDe(obj)), 1) then l[#l + 1] = obj end
+	end
+	for i = 1, #l do K.Despertar(l[i]) end
 end
 -- Cuántos objetos esperan a verse (pruebas).
 function K.Dormidos()
@@ -1068,8 +1196,14 @@ function K.Dormidos()
 end
 
 function K.Pintar(obj, fn)
+	-- (lo que esperaba de su pintor de antes ya no hace falta; lo demás, como su letra, sí)
+	local d, viejo = dormidos[obj], pintores[obj]
+	if d and d == viejo then dormidos[obj] = nil
+	elseif type(d) == "table" then
+		for i = #d, 1, -1 do if d[i] == viejo then table.remove(d, i) end end
+		if #d == 0 then dormidos[obj] = nil end
+	end
 	pintores[obj] = fn
-	if dormidos[obj] then dormidos[obj] = nil end
 	local puesta = opacidadPuesta(obj)
 	fn(obj)
 	trasPintar(obj, puesta)
@@ -1078,17 +1212,42 @@ end
 
 function K.Repintar()
 	K.genPintado = K.genPintado + 1
+	visto = {}
 	for i = 1, #antes do correr(antes[i]) end
 	for obj, fn in pairs(pintores) do K.PintarCuandoSeVea(obj, fn) end
+	-- (un marco que su propio pintor mostró en esta pasada: lo suyo, ya)
+	local abiertos = false
+	for m, v in pairs(visto) do if v == m and m:IsShown() then abiertos = true break end end
+	visto = nil
+	if abiertos then despertarVisibles() end
 	if K.alRepintar then
 		for i = 1, #K.alRepintar do pcall(K.alRepintar[i]) end
 	end
 end
 
 -- Algo que se rehace tras un cambio de aspecto (una plantilla que mide de nuevo).
-function K.AlRepintar(fn)
+-- 1.7.2 (2): luego = true, si es pesado (acomodar una página entera): en los cuadros que siguen, uno por cuadro; ya está
+-- pintado con lo nuevo y solo le falta acomodarse. Sin reloj (al cargar), como siempre.
+function K.AlRepintar(fn, luego)
 	K.alRepintar = K.alRepintar or {}
-	K.alRepintar[#K.alRepintar + 1] = fn
+	K.alRepintar[#K.alRepintar + 1] = luego and function() K.PorCuadro(fn) end or fn
+end
+local porCuadro, andando = {}, false
+local function unoPorCuadro()
+	local fn = table.remove(porCuadro, 1)
+	andando = #porCuadro > 0
+	if andando then N.Despues(0, unoPorCuadro) end
+	if fn then
+		local ok, err = pcall(fn)
+		if not ok and geterrorhandler then geterrorhandler()(err) end
+	end
+end
+-- fn() en uno de los cuadros que siguen, uno por cuadro (la misma no se apunta dos veces).
+function K.PorCuadro(fn)
+	if not N.Despues then return fn() end
+	for i = 1, #porCuadro do if porCuadro[i] == fn then return end end
+	porCuadro[#porCuadro + 1] = fn
+	if not andando then andando = true N.Despues(0, unoPorCuadro) end
 end
 
 ---------------------------------------------------------------------------
@@ -1605,6 +1764,7 @@ function K.CursorEnUI()
 end
 
 function K.AnchoTexto(fs)
+	if dormidos[fs] then despertarTexto(fs) end -- (1.7.2: con la letra de ahora)
 	local w = fs.GetUnboundedStringWidth and fs:GetUnboundedStringWidth() or fs:GetStringWidth()
 	return ceil(num(w))
 end
@@ -1666,6 +1826,7 @@ function K.Encajar(fs, ancho, roles)
 	ancho = max(1, floor(num(ancho, 1)))
 	roles = type(roles) == "table" and roles or { fs.alfaRol or "cuerpo" }
 	fs:SetWordWrap(false)
+	if dormidos[fs] then despertarTexto(fs) end
 	local texto = fs:GetText()
 	local e = rawget(fs, "alfaEncajado")
 	if e and e.texto == texto and e.ancho == ancho and e.gen == K.genPintado and type(texto) == "string"
@@ -1692,6 +1853,7 @@ end
 
 function K.AltoTexto(fs)
 	if (fs:GetText() or "") == "" then return 0 end
+	if dormidos[fs] then despertarTexto(fs) end
 	return ceil(num(fs:GetStringHeight()))
 end
 

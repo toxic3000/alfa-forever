@@ -83,7 +83,7 @@ local function pintar()
 		F.Texto:SetWordWrap(true)
 	end
 	F.Texto:SetText(concat(l, "\n"))
-	F:SetSize(floor((F.Texto:GetStringWidth() or 100) + MARGEN * 2 + 0.5), floor((F.Texto:GetStringHeight() or 12) + MARGEN * 2 + 0.5))
+	F:SetSize(floor((K.AlDia(F.Texto):GetStringWidth() or 100) + MARGEN * 2 + 0.5), floor((K.AlDia(F.Texto):GetStringHeight() or 12) + MARGEN * 2 + 0.5))
 	anclar()
 	F:Show()
 end

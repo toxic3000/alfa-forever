@@ -108,8 +108,8 @@ local function px(region) return K.Pixel(region) end
 -- El ancho del texto sin atarse a sus anclas (con `t` puesto antes, si viene).
 local function anchoDe(fs, t)
 	if t then fs:SetText(t) end
-	if fs.GetUnboundedStringWidth then return fs:GetUnboundedStringWidth() end
-	return fs:GetStringWidth()
+	if fs.GetUnboundedStringWidth then return K.AlDia(fs):GetUnboundedStringWidth() end
+	return K.AlDia(fs):GetStringWidth()
 end
 
 ---------------------------------------------------------------------------
@@ -552,7 +552,7 @@ end
 
 function P.TextoBoton(b, txt)
 	b.Label:SetText(txt or "")
-	local w = b.Label:GetStringWidth()
+	local w = K.AlDia(b.Label):GetStringWidth()
 	local icono = rawget(b, "Icon")
 	local anchoIcono = icono and 19 or 0
 	if icono then
@@ -609,7 +609,7 @@ end
 -- El texto de un enlace; su zona de clic lo abraza, 20 de alto.
 function P.TextoEnlace(b, txt)
 	b.Label:SetText(txt or "")
-	b:SetSize(floor(b.Label:GetStringWidth() + 0.5), 20)
+	b:SetSize(floor(K.AlDia(b.Label):GetStringWidth() + 0.5), 20)
 end
 
 -- Un botón que solo actúa con un segundo clic antes de 3 s.
@@ -698,7 +698,7 @@ end
 local TONO_CHIP = { success = 0.14, warning = 0.14, dungeon = 0.14 }
 function P.PonerChip(c, txt, tipo)
 	c.Text:SetText(txt)
-	local w = floor(c.Text:GetStringWidth() + 18 + 0.5)
+	local w = floor(K.AlDia(c.Text):GetStringWidth() + 18 + 0.5)
 	c:SetWidth(w)
 	c.Bg:SetSize(w, P.ALTO_CHIP)
 	if tipo == "accent" then
@@ -835,7 +835,7 @@ K.AlCambiarEstilo(function()
 	local clave = tostring(archivo) .. "|" .. tostring(banderas)
 	if clave == letraVista then return end
 	letraVista = clave
-	for _, fn in ipairs(alLetra) do fn() end
+	for _, fn in ipairs(alLetra) do K.PorCuadro(fn) end -- (1.7.2: una por cuadro; todas juntas, 21 ms en el clic)
 end)
 
 -- Igualdad profunda (los números, con redondeo).
@@ -901,7 +901,7 @@ function P.AcomodarFila(fila, ancho)
 	local toma = fila.psSpan and fila.psSpan(fila, ancho) or 22
 	if not fila.psDetails then
 		fila.Label:SetWidth(max(1, ancho - 12 - toma))
-		local h = max(P.ALTO_FILA, ceil(fila.Label:GetStringHeight()) + 16)
+		local h = max(P.ALTO_FILA, ceil(K.AlDia(fila.Label):GetStringHeight()) + 16)
 		fila.psLaidH = h
 		fila:SetHeight(h)
 		return h
@@ -912,13 +912,13 @@ function P.AcomodarFila(fila, ancho)
 	local etiqueta, ayuda = fila.Label, fila.Help
 	etiqueta:ClearAllPoints()
 	etiqueta:SetWidth(anchoEtiqueta)
-	local altoEtiqueta = ceil(etiqueta:GetStringHeight())
+	local altoEtiqueta = ceil(K.AlDia(etiqueta):GetStringHeight())
 	-- 50 al menos en la casa; los otros aspectos guardan su alto de fila.
 	local minimo = Pi.Clave() == "alfa" and MINIMO_FILA or P.AltoFila()
 	local h, arriba
 	if ayuda:IsShown() then
 		ayuda:SetWidth(min(anchoEtiqueta, AYUDA_MAX))
-		local todo = altoEtiqueta + 2 + ceil(ayuda:GetStringHeight())
+		local todo = altoEtiqueta + 2 + ceil(K.AlDia(ayuda):GetStringHeight())
 		h = max(minimo, todo + 2 * RELLENO_FILA)
 		arriba = floor((h - todo) / 2)
 	else
@@ -1535,7 +1535,7 @@ function P.Menu(ancla, cosas, op)
 			f:SetPoint("TOPLEFT", menu, "TOPLEFT", 1, y)
 			f:SetPoint("TOPRIGHT", menu, "TOPRIGHT", -1, y)
 			f:Show()
-			ancho = max(ancho, f.Text:GetStringWidth() + x0 + 36)
+			ancho = max(ancho, K.AlDia(f.Text):GetStringWidth() + x0 + 36)
 			y = y - alto
 		end
 	end
@@ -1847,14 +1847,14 @@ function P.AcomodarMosaico(b, ancho)
 	local w = max(1, ancho - 48 - 12)
 	b.Title:SetWidth(w)
 	b.Desc:SetWidth(w)
-	local altoTitulo = b.Title:GetStringHeight()
+	local altoTitulo = K.AlDia(b.Title):GetStringHeight()
 	if b.psConfirmText then
 		local visto = b.Title:GetText()
 		b.Title:SetText(T("Haz clic otra vez para confirmar"))
-		altoTitulo = max(altoTitulo, b.Title:GetStringHeight())
+		altoTitulo = max(altoTitulo, K.AlDia(b.Title):GetStringHeight())
 		b.Title:SetText(visto)
 	end
-	local altoDesc = (b.Desc:GetText() or "") ~= "" and (5 + b.Desc:GetStringHeight()) or 0
+	local altoDesc = (b.Desc:GetText() or "") ~= "" and (5 + K.AlDia(b.Desc):GetStringHeight()) or 0
 	local h = max(ALTO_MOSAICO, ceil(RELLENO_MOSAICO + altoTitulo + altoDesc + RELLENO_MOSAICO))
 	b:SetHeight(h)
 	return h
@@ -1874,7 +1874,7 @@ local function acomodarPista(e)
 	for i, t in ipairs(lista) do
 		pista:SetWidth(0)
 		pista:SetText(t)
-		if i == #lista or cabe <= 0 or pista:GetStringWidth() <= cabe then break end
+		if i == #lista or cabe <= 0 or K.AlDia(pista):GetStringWidth() <= cabe then break end
 	end
 	if cabe > 0 then pista:SetWidth(cabe) end
 end
@@ -2328,12 +2328,12 @@ function P.Modal(spec)
 		caja.Icon:SetPoint("RIGHT", caja.Title, "LEFT", -10, 0)
 		caja.Icon:SetPoint("TOP", caja.Title, "TOP", 0, 0)
 	end
-	local altoTitulo = ceil(caja.Title:GetStringHeight())
+	local altoTitulo = ceil(K.AlDia(caja.Title):GetStringHeight())
 	caja.Text:ClearAllPoints()
 	caja.Text:SetPoint("TOPLEFT", caja, "TOPLEFT", RELLENO_MODAL, -(RELLENO_MODAL + altoTitulo + 8))
 	caja.Text:SetText(spec.text or "")
 	caja.Text:SetShown((spec.text or "") ~= "")
-	local cuerpo = caja.Text:IsShown() and ceil(caja.Text:GetStringHeight()) + 8 or 0
+	local cuerpo = caja.Text:IsShown() and ceil(K.AlDia(caja.Text):GetStringHeight()) + 8 or 0
 	caja:SetHeight(RELLENO_MODAL + altoTitulo + cuerpo + 20 + PIE_MODAL)
 	local a = caja.Action
 	a.psDanger, a.psPrimary = spec.danger and true or false, not spec.danger

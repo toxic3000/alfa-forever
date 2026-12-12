@@ -397,14 +397,16 @@ function K.TexturaAspecto(padre, capa, medio, color, sub)
 end
 
 -- fn() cada vez que cambia el aspecto (estilo, acento, letra, tamaño de texto).
-function K.AlCambiarEstilo(fn)
-	if type(fn) == "function" then K.AlRepintar(fn) end
+function K.AlCambiarEstilo(fn, luego)
+	if type(fn) == "function" then K.AlRepintar(fn, luego) end
 end
 
 -- Las letras del aspecto se pintan otra vez con cada cambio, antes que las
 -- piezas (K.Pintar): así un pintor que cambia la sombra de un texto manda.
+-- (1.7.2: las de los textos que no se ven, en el fondo o al verse)
+local function suLetra(fs) local rol = conLetra[fs] if rol then pintarLetra(fs, rol) end end
 K.AntesDeRepintar(function()
-	for fs, rol in pairs(conLetra) do pcall(pintarLetra, fs, rol) end
+	for fs in pairs(conLetra) do K.PintarCuandoSeVea(fs, suLetra) end
 end)
 
 -- Los textos del Kit dentro de `marco`, escritos otra vez un cuadro después de
@@ -606,7 +608,7 @@ function K.Copiar(titulo, texto, op)
 	V.Fondo:ClearAllPoints()
 	V.Fondo:SetPoint("TOPLEFT", V.Pista, "BOTTOMLEFT", 0, -K.ESP.m)
 	V.Fondo:SetSize(ANCHO - 2 * K.ESP.l, alto)
-	local pista = K.num(V.Pista.GetStringHeight and V.Pista:GetStringHeight(), 16)
+	local pista = K.num(V.Pista.GetStringHeight and K.AlDia(V.Pista):GetStringHeight(), 16)
 	V:SetTamano(ANCHO, 56 + K.ESP.m + pista + K.ESP.m + alto + K.ESP.l)
 	V.Caja:SetText(texto)
 	V:Show()

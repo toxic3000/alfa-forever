@@ -166,8 +166,8 @@ local function repintar(l)
 		r.Nivel:SetText(t.nivel)
 		r.Paso:SetText(t.paso)
 		r.Paso:SetShown(t.paso ~= "")
-		local h = 6 + (r.Nombre:GetStringHeight() or 13)
-		if t.paso ~= "" then h = h + 2 + (r.Paso:GetStringHeight() or 11) end
+		local h = 6 + (K.AlDia(r.Nombre):GetStringHeight() or 13)
+		if t.paso ~= "" then h = h + 2 + (K.AlDia(r.Paso):GetStringHeight() or 11) end
 		h = floor(h + 4 + 0.5)
 		r:SetHeight(h)
 		r:ClearAllPoints()

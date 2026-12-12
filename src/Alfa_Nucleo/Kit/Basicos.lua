@@ -1015,7 +1015,7 @@ function K.Deslizador(padre, opts)
 			local ok, t = pcall(d.alfaFormato, v)
 			if ok and t then
 				d.Cifra:SetText(t)
-				local w = d.Cifra.GetUnboundedStringWidth and d.Cifra:GetUnboundedStringWidth() or d.Cifra:GetStringWidth()
+				local w = d.Cifra.GetUnboundedStringWidth and K.AlDia(d.Cifra):GetUnboundedStringWidth() or K.AlDia(d.Cifra):GetStringWidth()
 				if w and w + 2 > anchoCifra then anchoCifra = ceil(w + 2) end
 			end
 		end

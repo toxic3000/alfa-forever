@@ -577,7 +577,7 @@ local function mmss(s)
 end
 
 local function alto(fs)
-	local h = fs.GetStringHeight and num(fs:GetStringHeight(), 0) or 0
+	local h = fs.GetStringHeight and num(K.AlDia(fs):GetStringHeight(), 0) or 0
 	if h <= 0 then h = fs.GetHeight and num(fs:GetHeight(), 0) or 0 end
 	return h
 end

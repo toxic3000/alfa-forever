@@ -24,7 +24,7 @@ local LINEAS = { 4, 6, 8, 10 } -- cut-line<n>: la diagonal de un corte de n unid
 -- Las formas y bordes vivos: al cambiar de estilo se cortan otra vez (en
 -- Clásico WoW, rectas).
 local cortables = setmetatable({}, { __mode = "k" })
-local estiloCortado
+local rectas -- (1.7.2: si están cortadas para Clásico WoW: solo entrar o salir de él las cambia)
 
 local function corteEfectivo(tl, br)
 	if K.Clasico() then return 0, 0 end
@@ -46,15 +46,23 @@ local Forma = {}
 Forma.__index = Forma
 
 -- 1.3.6: el color y lo que se ve se recuerdan (cR..cA, vOn/vTl/vBr): pintar
--- otra vez lo mismo no toca las 5 texturas. Corte y el repintado (recortar)
--- lo olvidan, para que nada quede viejo.
+-- otra vez lo mismo no toca las 5 texturas. Corte y el repintado lo olvidan,
+-- para que nada quede viejo (1.7.2: el repintado, sin recorrerlas: cada una
+-- recuerda en qué K.genPintado se pintó).
 local function mismoColor(x, r, g, b, a)
-	return x.cR == r and x.cG == g and x.cB == b and x.cA == a
+	return x.cGen == K.genPintado and x.cR == r and x.cG == g and x.cB == b and x.cA == a
 end
-local function guardarColor(x, r, g, b, a) x.cR, x.cG, x.cB, x.cA = r, g, b, a end
+local function guardarColor(x, r, g, b, a) x.cGen, x.cR, x.cG, x.cB, x.cA = K.genPintado, r, g, b, a end
 local function olvidar(x) x.cR, x.vOn = nil, nil end
+-- 1.7.2 (2): las esquinas de lo que no se ve se cortan después (en el fondo o al pintarse, lo primero).
+local function cortarYa(x)
+	if not x.porCortar then return end
+	x.porCortar = nil
+	x:Corte(x.baseTl, x.baseBr)
+end
 
 function Forma:Color(token, alfa)
+	if self.porCortar then cortarYa(self) end
 	local r, g, b, a = K.Color(token)
 	if alfa then a = alfa end
 	if mismoColor(self, r, g, b, a) then return end -- 1.3.6
@@ -63,6 +71,7 @@ function Forma:Color(token, alfa)
 end
 
 function Forma:RGBA(r, g, b, a)
+	if self.porCortar then cortarYa(self) end
 	a = a or 1
 	if mismoColor(self, r, g, b, a) then return end -- 1.3.6
 	guardarColor(self, r, g, b, a)
@@ -71,9 +80,15 @@ end
 
 function Forma:SetShown(on)
 	self.on = on and true or false
+	if self.porCortar then
+		if self.on then return cortarYa(self) end
+		for i = 1, 5 do self.partes[i]:Hide() end -- (no se ve: sus esquinas, cuando vuelva)
+		self.vOn = nil
+		return
+	end
 	-- 1.3.6: igual que la última vez (mismo on y mismos cortes): nada que hacer.
-	if self.vOn == self.on and self.vTl == self.tl and self.vBr == self.br then return end
-	self.vOn, self.vTl, self.vBr = self.on, self.tl, self.br
+	if self.vGen == K.genPintado and self.vOn == self.on and self.vTl == self.tl and self.vBr == self.br then return end
+	self.vGen, self.vOn, self.vTl, self.vBr = K.genPintado, self.on, self.tl, self.br
 	local p = self.partes
 	p[1]:SetShown(self.on)
 	p[2]:SetShown(self.on and self.tl > 0)
@@ -88,6 +103,7 @@ function Forma:IsShown() return self.on end
 -- El corte de cada esquina, en unidades (0: esquina recta). En Clásico WoW
 -- se recuerda y la forma queda recta.
 function Forma:Corte(tl, br)
+	self.porCortar = nil
 	tl = max(0, floor((tl or 0) + 0.5))
 	br = max(0, floor((br or tl) + 0.5))
 	self.baseTl, self.baseBr = tl, br
@@ -130,6 +146,7 @@ local Borde = {}
 Borde.__index = Borde
 
 function Borde:Color(token, alfa)
+	if self.porCortar then cortarYa(self) end
 	local r, g, b, a = K.Color(token)
 	if alfa then a = alfa end
 	if mismoColor(self, r, g, b, a) then return end -- 1.3.6
@@ -139,9 +156,15 @@ end
 
 function Borde:SetShown(on)
 	self.on = on and true or false
+	if self.porCortar then
+		if self.on then return cortarYa(self) end
+		for i = 1, 6 do self.partes[i]:Hide() end
+		self.vOn = nil
+		return
+	end
 	-- 1.3.6: igual que la última vez: nada que hacer.
-	if self.vOn == self.on and self.vTl == self.tl and self.vBr == self.br then return end
-	self.vOn, self.vTl, self.vBr = self.on, self.tl, self.br
+	if self.vGen == K.genPintado and self.vOn == self.on and self.vTl == self.tl and self.vBr == self.br then return end
+	self.vGen, self.vOn, self.vTl, self.vBr = K.genPintado, self.on, self.tl, self.br
 	for i, t in ipairs(self.partes) do
 		if i == 5 then t:SetShown(self.on and self.tl > 0)
 		elseif i == 6 then t:SetShown(self.on and self.br > 0)
@@ -152,6 +175,7 @@ function Borde:Show() self:SetShown(true) end
 function Borde:Hide() self:SetShown(false) end
 
 function Borde:Corte(tl, br)
+	self.porCortar = nil
 	tl = max(0, floor((tl or 0) + 0.5))
 	br = max(0, floor((br or tl) + 0.5))
 	self.baseTl, self.baseBr = tl, br
@@ -195,19 +219,22 @@ function K.Borde(marco, corte, capa, dueno)
 	return b
 end
 
--- Un cambio de estilo corta de nuevo cada forma y borde (antes de repintar).
+-- Entrar a Clásico WoW (o salir de él) corta de nuevo cada forma y borde
+-- (antes de repintar). 1.7.2: las que se ven; las demás, cuando les toque.
 local function recortar()
-	-- 1.3.6: el repintado olvida el color y lo visible guardados de cada
-	-- forma y borde: se pintan otra vez sí o sí.
-	for x in pairs(cortables) do olvidar(x) end
-	local e = K.Estilo()
-	if e == estiloCortado then return end
-	estiloCortado = e
+	local r = K.Clasico()
+	if r == rectas then return end
+	rectas = r
 	for x in pairs(cortables) do
-		if x.baseTl then x:Corte(x.baseTl, x.baseBr) end
+		if x.baseTl then
+			-- (las de una caja a la vista, al pintarla: en Clásico WoW se esconden y no hace falta cortarlas)
+			if x.deCaja or (x.marco.IsVisible and not x.marco:IsVisible()) then
+				if not x.porCortar then x.porCortar = true K.AlFondo(x, cortarYa) end
+			else x:Corte(x.baseTl, x.baseBr) end
+		end
 	end
 end
-estiloCortado = K.Estilo()
+rectas = K.Clasico()
 K.AntesDeRepintar(recortar)
 
 ---------------------------------------------------------------------------
@@ -423,6 +450,7 @@ function K.Caja(marco, opts)
 	local c = setmetatable({ marco = marco, estilo = {}, rol = rolDe(opts) }, Caja)
 	c.fondo = K.Forma(marco, opts.corte or K.CORTE.panel, "BACKGROUND", -7)
 	c.borde = K.Borde(marco, opts.corte or K.CORTE.panel)
+	c.fondo.deCaja, c.borde.deCaja = true, true
 	c.estilo.fondo = opts.fondo == nil and "panel" or opts.fondo or nil
 	c.estilo.borde = opts.borde == nil and "linea" or opts.borde or nil
 	c.estilo.alfaFondo, c.estilo.alfaBorde = opts.alfaFondo, opts.alfaBorde

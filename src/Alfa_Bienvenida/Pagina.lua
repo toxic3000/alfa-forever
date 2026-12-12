@@ -33,10 +33,13 @@ local function estado()
 	}
 end
 
+-- 1.7.2: 19-38 ms (toda la página): en el cuadro que sigue al clic, y una sola vez.
+local function rehacer() M.alCambiar() end
+
 local function bloqueEstilos(ui, padre)
 	local b = K.Pila(padre, { espacio = ESP.m })
 	b.Seccion = b:Agregar(K.Seccion(b, L["Elige tu estilo"]))
-	b.Selector = b:Agregar(K.SelectorEstilo(b, { min = 220, alCambiar = function() M.alCambiar() end }))
+	b.Selector = b:Agregar(K.SelectorEstilo(b, { min = 220, alCambiar = function() K.PorCuadro(rehacer) end }))
 	b.SecAcento = b:Agregar(K.Seccion(b, L["Tu color de acento"]), { espacio = ESP.l })
 	b.Acento = b:Agregar(K.SelectorAcento(b, {}), { espacio = ESP.s })
 	function b:Refrescar()
@@ -482,7 +485,7 @@ function M.alCambiar()
 	local view = M.vista
 	if view then N.RehacerPagina(view) end
 end
-K.AlRepintar(function() M.alCambiar() end)
+K.AlRepintar(rehacer, true)
 
 -- «¿Qué es esto?»: la tecla que se deja abajo (nucleo.ayudaTecla).
 function M.OPCIONES_AYUDA()

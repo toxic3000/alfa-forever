@@ -496,7 +496,7 @@ function V.Cabecera(f)
 	end
 	-- Lo que necesita: los botones (con sus huecos de verdad), las vistas, el
 	-- ícono y el título entero.
-	local necesita = ESP.s + (PAD + 2) + 18 + ESP.s + K.num(f.Titulo:GetStringWidth(), 60) + ESP.s
+	local necesita = ESP.s + (PAD + 2) + 18 + ESP.s + K.num(K.AlDia(f.Titulo):GetStringWidth(), 60) + ESP.s
 	local iconos = { f.Cerrar, f.Ajustes, f.Personajes, f.Conjuntos or false, f.Separar or false, f.Leyenda or false }
 	for _, w in ipairs(iconos) do
 		if w and w:IsShown() then necesita = necesita + K.num(w:GetWidth(), 28) + 2 end

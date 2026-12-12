@@ -81,7 +81,7 @@ local function textura(padre, capa, medio, color, sub) return K.TexturaAspecto(p
 -- Lo que mide un texto sin límites de ancho (con `t` puesto antes si se da).
 local function medir(fs, t)
 	if t then fs:SetText(t) end
-	local w = fs.GetUnboundedStringWidth and fs:GetUnboundedStringWidth() or fs:GetStringWidth()
+	local w = fs.GetUnboundedStringWidth and K.AlDia(fs):GetUnboundedStringWidth() or K.AlDia(fs):GetStringWidth()
 	return type(w) == "number" and w or 0
 end
 
@@ -1039,9 +1039,9 @@ local function acomodarCabezaPagina(f)
 	f.Subtitle:SetText(f.psSubtitle or "")
 	local hay = (f.psSubtitle or "") ~= ""
 	f.Subtitle:SetShown(hay)
-	local altoTitulo = ceil(f.Title:GetStringHeight() or 22)
+	local altoTitulo = ceil(K.AlDia(f.Title):GetStringHeight() or 22)
 	if altoTitulo < 20 then altoTitulo = 26 end
-	local altoSub = hay and ceil(f.Subtitle:GetStringHeight() or 15) or 0
+	local altoSub = hay and ceil(K.AlDia(f.Subtitle):GetStringHeight() or 15) or 0
 	local linea = ceil((select(2, f.Subtitle:GetFont()) or 12) * 1.35)
 	if hay and altoSub > linea * 2 + 2 then
 		f.Subtitle:Hide()
@@ -1081,7 +1081,7 @@ local function acomodarFilaPastillas(f)
 	f.Subtitle:SetPoint("RIGHT", fila, "RIGHT", -pad, ultima and 0 or -1)
 	if ultima and fila:GetRight() and ultima:GetRight() then
 		local libre = fila:GetRight() - pad - (ultima:GetRight() + 16)
-		local mide = f.Subtitle.GetUnboundedStringWidth and f.Subtitle:GetUnboundedStringWidth() or 0
+		local mide = f.Subtitle.GetUnboundedStringWidth and K.AlDia(f.Subtitle):GetUnboundedStringWidth() or 0
 		if mide > libre then
 			f.Subtitle:Hide()
 			return

@@ -645,7 +645,7 @@ local function acomodarPanel()
 	local pad = K.ESP.m
 	local col = ANCHO_PANEL - pad * 2
 	panel.Texto:SetWidth(col)
-	local y = pad + 20 + K.ESP.s + (K.num and K.num(panel.Texto:GetStringHeight(), 28) or 28) + K.ESP.m
+	local y = pad + 20 + K.ESP.s + (K.num and K.num(K.AlDia(panel.Texto):GetStringHeight(), 28) or 28) + K.ESP.m
 	-- La fila de abajo: el imán a la izquierda, los botones a la derecha.
 	panel.Iman:ClearAllPoints()
 	panel.Iman:SetPoint("TOPLEFT", panel, "TOPLEFT", pad, -(y + (K.ALTO.botonChico - K.ALTO.interruptor) / 2))
