@@ -31,7 +31,7 @@ manada	manada.quienTiene	Contestar «¿Quién tiene…?»	Si un lobo de tu herma
 manada	manada.logros	Festejos de la manada	Lya festeja cuando un lobo de tu hermandad llega al nivel 60, consigue su primera montura o caza un raro.
 manada	manada.logrosCompartir	Compartir mis logros	Tu hermandad se entera cuando llegas al nivel 60, consigues tu primera montura o cazas un raro.
 manada	manada.semanaCompartir	Compartir mi semana	Tus misiones, raros, mazmorras y niveles de la semana suman en «La semana de la manada» de tu hermandad.
-manada	manada.aprendeCompartir	Compartir lo que Alfa aprende	
+manada	manada.aprendeCompartir	Compartir lo que Alfa aprende	Quién da y recibe cada misión, dónde están los PNJ que Alfa aún no conocía, qué suelta cada criatura y cuánto tardan los vuelos y los barcos: lo que ves ayuda a tu hermandad, y lo suyo te ayuda a ti. Nunca tu nombre, y los lugares y el botín salen unos minutos después. También /alfa aprende.
 manada	manada.censo	Lobos con Alfa	Tu versión de Alfa a tu hermandad, para saber quién usa Alfa y quién debe actualizar. Tu nivel y tu zona solo si los compartes.
 manada	manada.bienvenida	Bienvenida a la manada	Una tarjeta al entrar a una hermandad, y otra cuando llega un lobo con Alfa a la tuya, con «Darle la bienvenida».
 manada	manada.semanaLogros	Logros de la semana	Lya festeja cuando tu semana llega a una meta: misiones, peces o lobos ayudados.

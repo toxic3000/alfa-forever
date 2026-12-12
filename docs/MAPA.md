@@ -721,7 +721,7 @@ Pruebas que lo usan (30): `prueba_155_caza.lua`, `prueba_155_datos.lua`, `prueba
 
 - `BaseAlfa.lua` — los puntos de la base de nodos propia (1.4.7; 1.5.0 a pedido)
 
-### `src/Alfa_Rutas/` — 99 archivos. 49.384 líneas
+### `src/Alfa_Rutas/` — 99 archivos. 49.386 líneas
 Pruebas que lo usan (119): `prueba_172_nadie.lua`, `prueba_172_oficios.lua`, `prueba_172_sin_datos.lua`, `prueba_172_trozos.lua`, `prueba_botones.lua`, `prueba_humedales.lua`, `prueba_letras.lua`, `prueba_rutas.lua` y más
 
 - `Ajustar.lua` — «Tu ruta» se acomoda sola (1.7.0, R3 y R4)
