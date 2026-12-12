@@ -15,6 +15,11 @@ Alfa abre y responde sin tirones: las páginas se arman por partes, la ruta sale
 - **Entrar al juego pesa menos:** lo grande se lee durante la pantalla de carga y lo que puede esperar va después, poco a poco.
 - **El archivo que Alfa guarda es un tercio más chico,** con tus precios, tus recetas y las historias de Lya completas.
 
+*El mundo de Forever*
+- **El botín de cada criatura suma lo de tu hermandad:** lo que abre cada quien con Alfa se junta con lo tuyo, así que los porcentajes se vuelven confiables mucho antes. Nunca va tu nombre, sale unos minutos después y se apaga en La Jauría, «Compartir lo que Alfa aprende».
+- **Las misiones propias de Forever** que Alfa ya conoce salen en el mapa y en «Tu ruta». También aprende las que un personaje te ofrece, aunque no las tomes.
+- **Las criaturas propias de Forever** salen entre los enemigos de su zona.
+
 **English**
 
 *Faster*
@@ -25,6 +30,11 @@ Alfa abre y responde sin tirones: las páginas se arman por partes, la ruta sale
 - **Search in Alfa and "What you changed"** no longer prepare every page before answering. That used to double the memory in a long session.
 - **Entering the game is lighter:** the big stuff is read during the loading screen, and what can wait comes later, little by little.
 - **The file Alfa saves is a third smaller,** with your prices, your recipes and Lya's stories complete.
+
+*The world of Forever*
+- **Each creature's loot adds up what your guild sees:** what everyone with Alfa opens joins yours, so the percentages become reliable much sooner. Your name is never sent, it goes out a few minutes later, and you can turn it off in La Jauría, "Share what Alfa learns".
+- **Forever's own quests** that Alfa already knows show on the map and in "Your route". It also learns the ones a character offers you, even if you don't take them.
+- **Forever's own creatures** show among the enemies of their zone.
 
 ## 1.7.1 — Qué cae en tu zona (11/12/2026)
 

@@ -3,5 +3,10 @@
  "Cada página de Alfa abre sin tirones desde la primera vez: se arma por partes mientras el juego sigue. Cambiar de estilo tampoco lo congela.": "Alfa의 모든 페이지가 처음부터 끊김 없이 열립니다. 게임이 계속되는 동안 조금씩 만들어집니다. 스타일을 바꿔도 게임이 멈추지 않습니다.",
  "«¿Qué quieres hacer?» te da tu ruta en cerca de medio segundo. Si al terminar de medir los caminos hay un orden mejor, se acomoda sola.": "\"무엇을 할까요?\"가 약 0.5초 만에 경로를 알려 줍니다. 길을 다 잰 뒤 더 좋은 순서가 있으면 스스로 정리합니다.",
  "Las guías de Cocina, Encantamiento, Herboristería y Pesca abren sin tirones, y Buscar en Alfa ya no llena la memoria en una sesión larga.": "요리, 마법부여, 약초채집, 낚시 안내가 끊김 없이 열리고, Alfa 검색이 오래 플레이해도 더는 메모리를 채우지 않습니다.",
- "Entrar al juego pesa menos: lo grande se lee durante la pantalla de carga, y el archivo que Alfa guarda es un tercio más chico.": "게임 접속이 가벼워졌습니다. 큰 자료는 로딩 화면에서 읽고, Alfa가 저장하는 파일은 3분의 1 작아졌습니다."
+ "Entrar al juego pesa menos: lo grande se lee durante la pantalla de carga, y el archivo que Alfa guarda es un tercio más chico.": "게임 접속이 가벼워졌습니다. 큰 자료는 로딩 화면에서 읽고, Alfa가 저장하는 파일은 3분의 1 작아졌습니다.",
+ "Quién da y recibe cada misión, dónde están los PNJ que Alfa aún no conocía, qué suelta cada criatura y cuánto tardan los vuelos y los barcos: lo que ves ayuda a tu hermandad, y lo suyo te ayuda a ti. Nunca tu nombre, y los lugares y el botín salen unos minutos después. También /alfa aprende.": "각 퀘스트를 누가 주고 받는지, Alfa가 아직 몰랐던 NPC가 어디 있는지, 각 생물이 무엇을 떨어뜨리는지, 비행과 배가 얼마나 걸리는지: 네가 본 것은 길드를 돕고, 길드가 본 것은 너를 도와요. 네 이름은 절대 보내지 않고, 장소와 전리품은 몇 분 뒤에 보내요. /alfa aprende 로도 볼 수 있어요.",
+ "lo que Alfa aprende de Forever (misiones, PNJ, botín, vuelos), nunca tu nombre": "알파가 Forever에서 배운 것(퀘스트, NPC, 전리품, 비행), 이름은 절대 안 보내",
+ "Tu hermandad sumó lo suyo al botín de %d criatura.": "길드가 생물 %d종의 전리품 기록을 보탰어요.",
+ "Tu hermandad sumó lo suyo al botín de %d criaturas.": "길드가 생물 %d종의 전리품 기록을 보탰어요.",
+ "%d %% en lo que vio tu hermandad": "길드가 본 기록 기준 %d %%"
 }

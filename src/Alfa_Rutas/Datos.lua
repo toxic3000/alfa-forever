@@ -267,7 +267,9 @@ function BD.Mision(qid)
 	-- desde tu registro al entrar, antes de saber quién la da o quién la recibe). Guardado, el
 	-- registro de antes se quedaba toda la sesión y «Cerrar mis misiones» decía «No sé dónde se
 	-- entrega» aunque Alfa ya lo hubiera aprendido (prueba_humedales). Se arma cada vez: son pocas.
-	if m.fuente ~= "aprendido" then cache[clave] = r end
+	-- (1.7.2: y las de Forever que ya vienen en el paquete también crecen)
+	local Ap = N.Aprende
+	if m.fuente ~= "aprendido" and qid < (Ap and Ap.MISION_FOREVER or 30000) then cache[clave] = r end
 	return r
 end
 

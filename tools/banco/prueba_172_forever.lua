@@ -134,8 +134,9 @@ PASO("26: la lista de misiones trae las aprendidas con lugar, en orden y sin rep
   REVISA(Ap.IdsMisiones() ~= otra and tiene(AD.Ids("misiones"), 99106), "una recién aprendida no entra")
 end)
 
-PASO("25: a la otra facción no se le ofrece", function()
+PASO("25: a la otra facción no se le ofrece; ni a quien le falta nivel", function()
   local hecha = function() return false end
+  REVISA(not AD.Elegible(99101, { nivel = 10, raza = 1, clase = 1, hecha = hecha }), "una de nivel 23 se le ofrece a uno de nivel 10")
   REVISA(AD.Elegible(99101, { nivel = 24, raza = 1, clase = 1, hecha = hecha }), "a un humano no se le ofrece")
   REVISA(not AD.Elegible(99101, { nivel = 24, raza = 2, clase = 1, hecha = hecha }), "se le ofrece a un orco")
   enElMundo(function() BANDO = "Horde" charla(268, { { questID = 99101, questLevel = 23, title = "x" } }) BANDO = "Alliance" end)
@@ -176,6 +177,22 @@ PASO("26: la aprendida sale en el mapa de misiones por color", function()
     for _, e in ipairs(Mc.Lista(1431, 24) or {}) do if e.q == 99110 then nueva = (nueva or 0) + 1 end end
   end)
   REVISA(nueva == 1, "la que te acaban de ofrecer no entra al mapa sin /reload: " .. tostring(nueva))
+end)
+
+PASO("25: una de Forever que vino en el paquete sin decir qué pide se sigue aprendiendo", function()
+  AD.Agregar("misiones", "99200\t23;18;77;;268;268;;;;;1,0,7")
+  if AD.OlvidarIndices then AD.OlvidarIndices() end
+  Ap.OlvidarIndices()
+  REVISA(AD.Mision(99200) and AD.Mision(99200).nivel == 23, "el banco no la agregó al paquete")
+  REVISA(not Ap.MisionEnLasBases(99200), "da por sabida una misión que no dice qué pide")
+  REVISA(Ap.MisionEnLasBases(96139), "una completa del paquete no cuenta como sabida")
+  REVISA(#AD.ObjetivosDePnj(0) == 0, "el índice tiene un enemigo número 0")
+  Ap.Datos().m[99200] = { f = 1, d = 268, r = 268, n = 23, ob = { 1, 264904, 7 } }
+  Ap.OlvidarIndices()
+  REVISA(AD.Mision(99200).objetivos[2] == 264904, "no usa lo que ya sabes de lo que pide")
+  local veces = 0
+  for _, q in ipairs(AD.Ids("misiones")) do if q == 99200 then veces = veces + 1 end end
+  REVISA(veces == 1, "sale " .. veces .. " veces en la lista")
 end)
 
 PASO("27: los enemigos de la zona traen a los de Forever, aunque aún no los abras", function()

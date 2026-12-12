@@ -3,5 +3,10 @@
  "Cada página de Alfa abre sin tirones desde la primera vez: se arma por partes mientras el juego sigue. Cambiar de estilo tampoco lo congela.": "Alfa 的每個頁面從第一次開啟就不再卡頓：遊戲繼續進行的同時一點點搭好。更換風格也不會再讓遊戲停住。",
  "«¿Qué quieres hacer?» te da tu ruta en cerca de medio segundo. Si al terminar de medir los caminos hay un orden mejor, se acomoda sola.": "「你想做什麼？」大約半秒就給出路線。量完路之後如果有更好的順序，它會自己調整。",
  "Las guías de Cocina, Encantamiento, Herboristería y Pesca abren sin tirones, y Buscar en Alfa ya no llena la memoria en una sesión larga.": "烹飪、附魔、草藥學和釣魚指南開啟時不再卡頓，在 Alfa 中搜尋也不會再在長時間遊戲後佔滿記憶體。",
- "Entrar al juego pesa menos: lo grande se lee durante la pantalla de carga, y el archivo que Alfa guarda es un tercio más chico.": "進入遊戲更輕快：大塊資料在載入畫面時讀取，Alfa 儲存的檔案小了三分之一。"
+ "Entrar al juego pesa menos: lo grande se lee durante la pantalla de carga, y el archivo que Alfa guarda es un tercio más chico.": "進入遊戲更輕快：大塊資料在載入畫面時讀取，Alfa 儲存的檔案小了三分之一。",
+ "Quién da y recibe cada misión, dónde están los PNJ que Alfa aún no conocía, qué suelta cada criatura y cuánto tardan los vuelos y los barcos: lo que ves ayuda a tu hermandad, y lo suyo te ayuda a ti. Nunca tu nombre, y los lugares y el botín salen unos minutos después. También /alfa aprende.": "誰發布和接收每個任務、Alfa 還不認識的 NPC 在哪裡、每種生物掉落什麼、飛行和船要多久：你看到的會幫助你的公會，公會看到的也會幫助你。從不傳送你的名字，地點和掉落會在幾分鐘後才送出。也可用 /alfa aprende。",
+ "lo que Alfa aprende de Forever (misiones, PNJ, botín, vuelos), nunca tu nombre": "阿爾法從 Forever 學到的東西（任務、NPC、掉落、飛行），從不包含你的名字",
+ "Tu hermandad sumó lo suyo al botín de %d criatura.": "你的公會補充了 %d 種生物的掉落記錄。",
+ "Tu hermandad sumó lo suyo al botín de %d criaturas.": "你的公會補充了 %d 種生物的掉落記錄。",
+ "%d %% en lo que vio tu hermandad": "依你公會所見 %d %%"
 }

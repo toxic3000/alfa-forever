@@ -340,6 +340,9 @@ lugarDeTabla = function(l)
 	return { c = l[1], wx = l[2], wy = l[3], r = Ap.JUNTOS, fuente = "aprendido" }
 end
 
+-- 1.7.2 (26): el juego no dice desde qué nivel se puede tomar. En las misiones clásicas, lo normal (la mediana) es cinco
+-- antes que el suyo: sin esto se le ofrecía a cualquiera. tools/datos.py usa lo mismo (NIVEL_ANTES).
+Ap.ANTES_DE_NIVEL = 5
 -- 1.7.2 (26): ¿de verdad va después de otra (m.a)? Una de nivel 23 que se tomó tras entregar una de nivel 30 no es su
 -- continuación: las dos las da el mismo personaje. Tenerla por cadena la escondía a quien no hubiera hecho la otra.
 function Ap.VaDespues(m)
@@ -373,7 +376,7 @@ function Ap.Mision(qid)
 	return {
 		lugaresObjetivo = lugaresObjetivo,
 		id = qid, fuente = "aprendido",
-		nivel = m.n, min = nil, razas = RAZAS_DE_BANDO[tonumber(m.fa) or 0], clases = nil,
+		nivel = m.n, min = m.n and m.n > 0 and math.max(1, m.n - Ap.ANTES_DE_NIVEL) or nil, razas = RAZAS_DE_BANDO[tonumber(m.fa) or 0], clases = nil,
 		inicio = m.d and { m.d } or {}, fin = m.r and { m.r } or {},
 		conObjeto = m.i and { m.i } or {}, antes = Ap.VaDespues(m) and { m.a } or {}, activaAntes = {},
 		exclusiva = nil, objetivos = objetivos, area = nil, oficio = {}, limite = nil, entregaObj = {},
@@ -757,14 +760,17 @@ local idsMision
 function Ap.IdsMisiones()
 	if idsMision then return idsMision end
 	local l = {}
+	local deBases = Ap.Base and Ap.Base.Mision
 	for qid, m in pairs(Ap.Datos().m) do
-		if type(qid) == "number" and type(m) == "table" and (m.d or m.l) and m.re ~= 1 and not Ap.MisionEnLasBases(qid) then
+		if type(qid) == "number" and type(m) == "table" and (m.d or m.l) and m.re ~= 1 and not (deBases and deBases(qid)) then
 			local lugar = m.l and true or (m.d and #Ap.Lugares(m.d) > 0)
 			if lugar then l[#l + 1] = qid end
 		end
 	end
 	sort(l)
-	idsMision = l
+	-- (sin las bases cargadas no se sabe cuáles no traen: esa lista no se guarda)
+	local AD_ = rawget(_G, "AlfaDatos")
+	if AD_ and AD_.Listo and AD_.Listo() then idsMision = l end
 	return l
 end
 function Ap.OlvidarIdsMisiones() idsMision = nil end
@@ -913,9 +919,16 @@ function Ap.MisionEnLasBases(qid)
 	if AD_ and AD_.Listo and AD_.Listo() then
 		local f = (Ap.Base and Ap.Base.Mision) or AD_.Mision
 		local ok, r = pcall(f, qid)
-		return ok and type(r) == "table" and r.fuente ~= "aprendido"
+		if not (ok and type(r) == "table" and r.fuente ~= "aprendido") then return false end
+		-- (1.7.2: una de Forever que vino en el paquete sin saber qué hay que matar o juntar se sigue aprendiendo)
+		return qid < Ap.MISION_FOREVER or not Ap.SinSaber(r.objetivos)
 	end
 	return qid < Ap.MISION_FOREVER
+end
+-- ¿algún objetivo sin su PNJ u objeto? (id 0: Forever no lo dice)
+function Ap.SinSaber(ob)
+	for i = 2, #(ob or {}), 3 do if ob[i] == 0 then return true end end
+	return false
 end
 
 -- Los objetivos del juego -> { { tipo, n, cuantos }, ... } | nil
@@ -1886,6 +1899,12 @@ local function envolver()
 				-- de lo aprendido; en una copia (el registro de las bases no cambia).
 				local sinDa = #(r.inicio or {}) == 0 and #(r.conObjeto or {}) == 0
 				local sinRecibe = #(r.fin or {}) == 0
+				-- 1.7.2 (25): y qué hay que matar o juntar en una de Forever, si tú ya lo sabes.
+				if type(m.ob) == "table" and #m.ob == #(r.objetivos or {}) and Ap.SinSaber(r.objetivos) and not Ap.SinSaber(m.ob) then
+					local c = {}
+					for k, v in pairs(r) do c[k] = v end
+					r, c.objetivos = c, { unpack(m.ob) }
+				end
 				if (sinDa and (m.d or m.i or m.l)) or (sinRecibe and m.r) then
 					local c = {}
 					for k, v in pairs(r) do c[k] = v end

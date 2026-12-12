@@ -26,7 +26,8 @@ Aquí, los puntos 24 a 27.
   paquete). Se suma a lo anterior. `datos.py`, `botin.py` y `guias.py` (por `alfa_datos.json`) lo leen de ahí. Correr
   `aprende.py`, `datos.py`, `botin.py` y `legal.py --huellas` antes de cada versión.
 - **Hallazgo:** el plan contaba 102 personajes anotados; 65 tienen lugar y, de esos, 17 eran tótems, mascotas o compañeros de
-  un jugador, 8 estaban de paso (esbirros, criaturas de un evento) y 25 ya los traen las bases. Entraron de verdad: 6 misiones propias de Forever, 15 personajes y criaturas nuevos, 16 lugares, 1 objeto del mundo, 31 fichas de
+  un jugador, 8 estaban de paso (esbirros, criaturas de un evento) y 25 ya los traen las bases. Entraron de verdad: 1 misión propia de Forever (96139; las otras 5
+  no se sabe quién las da y entran cuando se sepa), 15 personajes y criaturas nuevos, 16 lugares, 1 objeto del mundo, 31 fichas de
   criatura y 10 objetos en venta. Es poco porque es lo de una sola cuenta.
 - En el juego ya no se anotan tótems (tipo 11), mascotas (12), lo que controla un jugador ni el corcho de pescar; lo ya
   anotado se limpia al entrar.

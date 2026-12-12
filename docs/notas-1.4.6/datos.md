@@ -81,21 +81,21 @@ Lugares de PNJ (hasta 4000 en las dos): de cada grupo de VMaNGOS al de CMaNGOS m
 
 ## Misiones
 
-- Polestar: 5410 · nuestras: 4439 · en las dos: 4438 · solo en Polestar: 972 · solo nuestras: 1
+- Polestar: 5410 · nuestras: 4434 · en las dos: 4433 · solo en Polestar: 977 · solo nuestras: 1
 
 | Dato | Igual | Distinto |
 |---|---|---|
-| nivel | 4407 (99.3 %) | 31 |
-| nivel mínimo | 4399 (99.1 %) | 39 |
-| razas | 4415 (99.5 %) | 23 |
-| quién la da | 4333 (97.6 %) | 105 |
-| quién la recibe | 4361 (98.3 %) | 77 |
-| objetivos | 4345 (97.9 %) | 93 |
-| antes | 4070 (91.7 %) | 368 |
+| nivel | 4403 (99.3 %) | 30 |
+| nivel mínimo | 4400 (99.3 %) | 33 |
+| razas | 4411 (99.5 %) | 22 |
+| quién la da | 4333 (97.7 %) | 100 |
+| quién la recibe | 4360 (98.4 %) | 73 |
+| objetivos | 4344 (98.0 %) | 89 |
+| antes | 4067 (91.7 %) | 366 |
 
 Razas: donde el servidor dice «cualquiera» (0) y Polestar pone la facción del que la da, cuenta como igual; la facción se sacará del PNJ en la fase 3.
 
-Solo en Polestar: 966 con id ≥ 30000 (contenido propio de WoW Forever) y 6 de antes.
+Solo en Polestar: 971 con id ≥ 30000 (contenido propio de WoW Forever) y 6 de antes.
 
 Ejemplos de «quién la da» distinto (id, misión, Polestar → nuestra):
 - 236 Awaiting Word: [888] → []

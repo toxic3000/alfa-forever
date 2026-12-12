@@ -1402,7 +1402,8 @@ local function deMision(r, qid)
 	if m.exclusiva and m.exclusiva > 0 then agregar(r.exclusivas, m.exclusiva, qid) end
 	local o = m.objetivos
 	for i = 1, #o - 1, 3 do
-		if o[i] == 1 then agregar(r.pnj, o[i + 1], qid) elseif o[i] == 2 then agregar(r.objeto, o[i + 1], qid) end
+		if o[i + 1] == 0 then -- (1.7.2: una de Forever de la que no se sabe qué pide)
+		elseif o[i] == 1 then agregar(r.pnj, o[i + 1], qid) elseif o[i] == 2 then agregar(r.objeto, o[i + 1], qid) end
 	end
 	for _, it in ipairs(m.conObjeto) do agregar(r.empieza, it, qid) end
 end

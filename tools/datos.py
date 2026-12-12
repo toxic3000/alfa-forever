@@ -1216,6 +1216,7 @@ def revisar(d: dict, ids: dict | None = None) -> tuple[list, list]:
 # Lo que Alfa aprendió en Forever (1.4.7): tools/aprendido.json (1.7.2: en git; antes, fuentes/datos/aprendido.json)
 # ---------------------------------------------------------------------------
 APRENDIDO = RAIZ / "tools" / "aprendido.json"
+NIVEL_ANTES = 5
 PNJ_FOREVER = 200000  # (los números de PNJ propios de Forever; como Alfa_Nucleo/Aprende.lua)
 RAZAS_BANDO = {1: 1 + 4 + 8 + 64, 2: 2 + 16 + 32 + 128}  # (toda la facción, como las máscaras de las bases)
 CAMPOS_MISION = {"nivel": 0, "min": 0, "razas": 0, "clases": 0, "inicio": [], "fin": [], "con_objeto": [], "antes": [],
@@ -1286,6 +1287,11 @@ def sumar_aprendido(d: dict, ruta: pathlib.Path = APRENDIDO) -> dict:
         if not q or q <= 0 or not isinstance(m, dict):
             continue
         nueva = q not in d["misiones"]
+        # 1.7.2 (25): una que las bases no traen entra cuando se sabe quién la da y quién la recibe; a medias no le
+        # sirve a nadie (y el juego de cada quien la sigue aprendiendo).
+        if nueva and not (m.get("inicio") and m.get("fin")):
+            cuenta["misiones a medias (no entran)"] += 1
+            continue
         base = d["misiones"].setdefault(q, {k: (list(v) if isinstance(v, list) else v) for k, v in CAMPOS_MISION.items()})
         for k, vacio in CAMPOS_MISION.items():
             # tools/aprende.py escribe los nombres de AlfaDatos en el juego (conObjeto, entregaObj...)
@@ -1308,6 +1314,9 @@ def sumar_aprendido(d: dict, ruta: pathlib.Path = APRENDIDO) -> dict:
         if nueva and not base.get("razas") and _entero(m.get("bando")) in RAZAS_BANDO:
             base["razas"] = RAZAS_BANDO[_entero(m.get("bando"))]
             cuenta["misiones nuevas con su facción"] += 1
+        # 1.7.2 (26): y desde qué nivel (el juego no lo dice: lo normal en las clásicas; Ap.ANTES_DE_NIVEL)
+        if nueva and not base.get("min") and base.get("nivel"):
+            base["min"] = max(1, base["nivel"] - NIVEL_ANTES)
         # 1.5.6 (pedido del equipo 5, F1): dónde se cumple cada objetivo de una misión aprendida
         # («zonas»: { "<k>": [[c, x, y], ...] }, "0" = donde el mapa del juego pone los objetivos;
         # formato del equipo 6 en docs/notas-1.5.6/forever.md). Solo va a alfa_datos.json (tools/guias.py
@@ -2245,6 +2254,8 @@ def alreves_misiones(d, fr, vende_ids, zs=None) -> tuple[list, list]:
             poner(r["exclusiva"], 5, q)
         ob = r["objetivos"]
         for k in range(0, len(ob) - 1, 3):
+            if not ob[k + 1]:  # 1.7.2: una de Forever de la que no se sabe qué pide
+                continue
             if ob[k] == MATAR:
                 poner(ob[k + 1], 7, q)
             elif ob[k] == OBJETO:
