@@ -10,6 +10,8 @@
 --   * lo que ya hiciste, dejaste o saltaste no regresa, ni lo lejano a lo que dijiste que no;
 --   * lo que se ofrece dice siempre los minutos de ahora, de lo que menos suma a lo que más; lo que entregaste por tu
 --     cuenta o dejaste sale de la lista, y lo que ya queda cerca de tu camino entra solo (la cuenta es H._.repartir).
+--   * (1.7.2, 13) una misión por tomar que da poco por lo que tarda (Rinde.lua) se ofrece al final de todo lo demás, con
+--     sus minutos y su experiencia; si la tomas por tu cuenta, ya es tuya y entra como cualquiera.
 --
 --   H.Ajustar()        pedirlo (se junta: corre a los 2 s del último cambio, nunca en combate ni volando)
 --   H.Oferta() -> nil | { clave, texto, icono, si, alSi, alNo }    lo que se ofrece ahora (Rastreador.lua)
@@ -287,7 +289,23 @@ local function pensar(ceder)
 		for _, q in ipairs(z.misiones) do entran[#entran + 1] = q end
 	end)
 	for _, l in ipairs({ quedan, esperan }) do for _, o in ipairs(l) do aparte[#aparte + 1] = o end end
-	return { hechos = hechos, cola = cola, pasos = va.pasos, cambio = va.cambio, entran = entran, aparte = aparte,
+	-- La que da poco: lo que suma ahora (si ya la tomaste, la hiciste o te fuiste de su zona, se olvida).
+	local poco = r.poco
+	if poco then
+		local q = not (I.Hecha(poco.qid) or CP().EnMision(poco.qid)) and (not poco.mapa or poco.mapa == desde.map) and M.BD.Mision(poco.qid)
+		local pm = q and I.PasosMision(q, desde)
+		if pm then
+			pm.q = q
+			partes[#partes + 1] = pm
+			local con = acomodar(partes, faltan, desde, ceder)
+			con.deshacer()
+			partes[#partes] = nil
+			poco = { qid = poco.qid, mapa = poco.mapa, xp = poco.xp, seg = con.seg - va.seg }
+		else
+			poco = nil
+		end
+	end
+	return { hechos = hechos, cola = cola, pasos = va.pasos, cambio = va.cambio, entran = entran, aparte = aparte, poco = poco,
 		igual = #entran == 0 and firma(va.pasos) == firma(faltan), zona = g.zone }
 end
 
@@ -311,9 +329,9 @@ end
 local function poner(res)
 	local r = ruta()
 	if not (res and r and laMia()) then return end
-	local habia = #(r.aparte or {}) > 0
-	r.sumar, r.aparte = nil, res.aparte
-	if habia or #res.aparte > 0 then Vt.Repintar() end
+	local habia = #(r.aparte or {}) > 0 or r.poco
+	r.sumar, r.aparte, r.poco = nil, res.aparte, res.poco
+	if habia or #res.aparte > 0 or r.poco then Vt.Repintar() end
 	if res.igual then return end
 	local pasos = {}
 	for _, l in ipairs({ res.hechos, res.pasos, res.cola }) do for _, s in ipairs(l) do pasos[#pasos + 1] = s end end
@@ -371,6 +389,10 @@ function H.Sumar(o)
 	local r = ruta()
 	if not r then return end
 	r.sumar = r.sumar or {}
+	if o.poco then
+		local q = o.poco.qid
+		r.misiones[q], r.sumar[#r.sumar + 1], r.poco = CP().EnMision(q) and true or false, q, nil
+	end
 	for _, q in ipairs(o.misiones) do
 		if not seFue(r, q) then r.misiones[q], r.sumar[#r.sumar + 1] = CP().EnMision(q) and true or false, q end
 	end
@@ -392,6 +414,23 @@ local function ahoraNo(o)
 	generacion = generacion + 1 -- (lo que estaba pensando aún la traía)
 end
 
+-- (por tomar, así que el juego no la nombra hasta que se le pide: sin nombre todavía, aún no se ofrece)
+local function laQueDaPoco(r)
+	local p = r and r.poco
+	if not p or CP().EnMision(p.qid) or I.Hecha(p.qid) then return nil end
+	local nombre, si = N.TituloMision(p.qid)
+	if not si then return nil end
+	local o = { poco = p, misiones = {} }
+	return { clave = "hacerPoco" .. p.qid, icono = "ic-misiones",
+		texto = format(L["%s: +%s"], M.Citar(nombre), enMinutos(p.seg)) .. (p.xp > 0 and ", " .. format(L["+%s XP"], M.Miles(p.xp)) or ""),
+		si = L["Sumar"], alSi = function() H.Sumar(o) end, alNo = function() r.poco = nil Vt.Repintar() end }
+end
+
+N.Escuchar("ALFA_TITULO_MISION", function(q)
+	local r = ruta()
+	if r and r.poco and r.poco.qid == q then Vt.Repintar() end
+end)
+
 function H.Oferta()
 	local r = laMia() and ruta()
 	local Cp = CP()
@@ -409,5 +448,5 @@ function H.Oferta()
 				si = L["Sumar"], alSi = function() H.Sumar(o) end, alNo = function() ahoraNo(o) end }
 		end
 	end
-	return nil
+	return laQueDaPoco(r)
 end

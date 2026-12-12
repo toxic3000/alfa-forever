@@ -96,6 +96,7 @@ PaginaPlanes.lua
 Pagina.lua
 Contrato.lua
 Oro.lua
+Rinde.lua
 Hacer.lua
 Seguida.lua
 Previas.lua

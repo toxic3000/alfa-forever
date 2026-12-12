@@ -62,6 +62,8 @@ local function accion()
 		local partes = {}
 		if zonas and zonas > 0 then partes[#partes + 1] = M.Plural(zonas, L["%d zona"], L["%d zonas"]) end
 		if min and min > 0 then partes[#partes + 1] = format(L["unos %s"], N.Duracion(min * 60, true)) end
+		local xp = M.Rinde.Subes() and M.XPListas().xp or 0 -- (1.7.2: y cuánto dan)
+		if xp > 0 then partes[#partes + 1] = format(L["%s de experiencia"], M.Miles(xp)) end
 		local texto = #partes > 0 and (concat(partes, ", ") .. ". " .. L["Solo las listas, ninguna más."]) or L["Solo las listas, ninguna más."]
 		return { icono = "ic-exito", tono = "exito", elegida = true, alto = 60, titulo = M.Plural(n, L["%d misión lista para entregar"], L["%d misiones listas para entregar"]),
 			texto = texto, accion = { texto = L["Entregar lo listo"], icono = "ic-seguir", alClic = entregar } }

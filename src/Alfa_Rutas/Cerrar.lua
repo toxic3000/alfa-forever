@@ -750,6 +750,7 @@ function Cr.EnOrden(partes, desde, ceder, op)
 	end
 	local calc = contar(paradas, orden, desde, costo)
 	calc.ahorra, calc.sinMedir = ahorra, not medido or nil
+	calc.paradas, calc.orden = paradas, orden -- (1.7.2: Rinde.lua, lo que suma cada misión)
 	local pasos, fin = P.PasosEnOrden(paradas, orden, desde)
 	return juntarCercanos(pasos), fin, calc, costo, desandar
 end
