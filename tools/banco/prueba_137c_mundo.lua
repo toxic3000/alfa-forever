@@ -42,6 +42,10 @@ local function con(t, campos, fn)
   if not ok then error(e, 0) end
 end
 
+-- (1.7.2: la guía de prueba es de la Alianza, y Alfa ya sabe que un orco, el personaje de fábrica del banco, no puede tomar
+-- sus misiones: con él, los pasos se omitían solos)
+UnitFactionGroup = function() return "Alliance", "Alianza" end
+UnitRace = function() return "Humano", "Human", 1 end
 Alfa.Hidden = function() return false end
 FIRE_EVENT("PLAYER_LOGIN")
 FIRE_EVENT("PLAYER_ENTERING_WORLD", true, false)

@@ -341,9 +341,11 @@ local function fuenteObjeto(itemId, desde, ceder)
 		elseif src.type == "object" and src.object then r, k, id = C.ObjetoMundo(src.object), "object", src.object end
 		if r and r.instance then adentro = true end
 		local p = math.max(1, src.chance or 1)
-		if r and r.spawns and #r.spawns > 0 and not r.instance then
+		local junta = (100 / p) * (k == "npc" and 25 or 20)
+		-- (1.7.2: si juntarlo ahí ya tarda más que todo lo del mejor, no se miden sus lugares: un agua que sueltan 262 criaturas)
+		if r and r.spawns and #r.spawns > 0 and not r.instance and not (mejor and junta >= mejorC) then
 			local s, t = Lk.Cerca(r.spawns, desde, true)
-			local c = M.num(t, LEJOS) + (100 / p) * (k == "npc" and 25 or 20)
+			local c = M.num(t, LEJOS) + junta
 			if s and (not mejor or c < mejorC) then
 				mejor, mejorC, rec, tipo, fid, spawns = s, c, r, k, id, r.spawns
 			end

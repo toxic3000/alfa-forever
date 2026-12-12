@@ -53,7 +53,8 @@ PASO("«Llévame a lo que falta» sí la arma", function()
   local b = boton("Llévame a lo que falta")
   if not b then return end
   FIRE(b, "OnClick", "LeftButton")
-  esperar(30)
+  -- (se arma en el fondo, a pedacitos por cuadro: con la PC cargada tarda más, y aquí no se mide eso)
+  for _ = 1, 6 do esperar(20) if G.Actual().id ~= "a/humano/1" then break end end
   REVISA(G.Actual().id ~= "a/humano/1", "lo pediste y no armó nada")
   for k, t in ipairs(G.Pestanas()) do if t.id == "a/humano/1" then G.ElegirPestana(k) end end
   esperar(8)

@@ -18,6 +18,7 @@ Alfa abre y responde sin tirones, tus misiones siempre dicen qué hacer y la fle
 *Misiones y rutas*
 - **«Tu ruta» dice cuánta experiencia da.** Y la misión que da poco por lo que tarda ya no entra sola: se te ofrece en una línea, con los minutos que suma y lo que da.
 - **Ninguna misión dice «Sin datos» a secas.** Cerca de 190 más tienen ya su lugar en el mapa, y las demás dicen cómo se consigue lo que piden («Se fabrica con Herrería 125», «Lo da otra misión: …») o a quién preguntarle, con «Llévame».
+- **Los planes para subir de nivel rinden más:** ya cuentan las misiones de llevarle algo a alguien. En 24 lugares de prueba, la mitad gana 15 % o más de experiencia por hora.
 - **«Terminar mis misiones» ya no te manda a entregar** algo que todavía tienes que fabricar o conseguir en otra misión: lo deja en «Para después», con su porqué.
 - **Solo las misiones que de verdad puedes tomar:** fuera las que nadie da en el juego y las que solo da el otro bando.
 - **La guía te recuerda entrenar hasta el nivel 60,** una vez por cada dos niveles y solo si tu instructor te queda de paso.
@@ -54,6 +55,7 @@ Alfa abre y responde sin tirones, tus misiones siempre dicen qué hacer y la fle
 *Quests and routes*
 - **"Your route" says how much experience it gives.** And the quest that gives little for the time it takes no longer joins on its own: it's offered in one line, with the minutes it adds and what it gives.
 - **No quest just says "No data" anymore.** About 190 more now have their place on the map, and the rest say how to get what they ask for ("Crafted with Blacksmithing 125", "Comes from another quest: …") or who to ask, with "Take me there".
+- **Plans to level up give more:** they now count the quests where you bring something to someone. In 24 test spots, half of them gain 15% or more experience per hour.
 - **"Finish my quests" no longer sends you to turn in** something you still have to craft or get from another quest: it stays in "For later", with the reason.
 - **Only the quests you can really take:** no more quests nobody gives in the game, or that only the other faction gives.
 - **The guide reminds you to train up to level 60,** once every two levels and only if your trainer is on your way.

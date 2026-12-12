@@ -35,6 +35,12 @@ ahora se dice exactamente cómo se consigue; de verdad no se sabe en 29.
 criatura de las que pide. A mano: 193 fichas de zona; partes 30, 272, 654, 746, 1195, 2459, 3924, 4513, 5051, 5149; focos 1944, 4201, 5247,
 7029, 7041, 8196, 8243, 8246; de mazmorra 2770, 4867, 5384, 7786, 8560, 8933, 8999 a 9022. Lo que se vio mal está en `POI_NO`.
 
+**Lo que salió de más (medido por el coordinador al cerrar la tanda, `analisis172_subir.lua`):** los planes para subir de nivel ya cuentan las misiones de
+llevarle algo a alguien, que antes se saltaban por «sin datos». En 24 lugares de los dos bandos, niveles 2 a 43: 563 → 615 misiones, 749,218 →
+859,980 de experiencia en casi los mismos minutos (3,182 → 3,055). Por hora, la mitad de los casos gana 15 % o más; 18 mejoran, 5 quedan igual y 1 baja 1 %.
+Armar ese plan toma un 15 % más de cuadros (más paradas que ordenar). De paso, `fuenteObjeto` ya no mide los lugares de quien tarda más que el mejor
+(el agua del 159 la sueltan 262 criaturas): mismo resultado con un tercio de las cuentas.
+
 ## 15. La que no tiene lugar dice qué hacer
 
 En «Mis misiones», en una línea (`src/Alfa_Rutas/SinLugar.lua`), donde antes decía «Sin datos» o «No sé dónde se entrega»:
