@@ -1568,6 +1568,7 @@ function O.Rows(view, controls, y, cache, panel)
 	local arriba = y
 	local ultimo = #controls
 	for i = 1, ultimo do
+		B.Respiro() -- (1.7.2: una página larga se arma en varios cuadros, Base/Pedazos.lua)
 		local fila = filaDe(view, controls[i], cache)
 		fila:ClearAllPoints()
 		fila:SetPoint("TOPLEFT", view, "TOPLEFT", SH.pad, -y)
@@ -1656,6 +1657,7 @@ end
 function Pr.vistaNueva()
 	local cuerpo = win.Body
 	local v = CreateFrame("Frame", nil, cuerpo)
+	if Pr.naceOculta then v:SetAlpha(0) end -- (1.7.2: mientras se arma por partes; luego entra con su fundido)
 	v:SetPoint("TOPLEFT", cuerpo, "TOPLEFT", 0, 0)
 	v:SetPoint("RIGHT", cuerpo, "RIGHT", 0, 0)
 	v.cache, v.headers, v.panels = {}, {}, {}
@@ -1663,8 +1665,8 @@ function Pr.vistaNueva()
 end
 
 -- Una vista = una pestaña de una página en su propio marco (se arma una vez).
-local function buildView(p, t)
-	local view = Pr.vistaNueva()
+local function buildView(p, t, hecha)
+	local view = hecha or Pr.vistaNueva()
 	if p.custom and t.name == "" then
 		p.custom(view)
 		return view
@@ -1797,10 +1799,17 @@ end
 -- página propia (y cada vez que se abre) se anotan sus filas a la vista con su
 -- título, su descripción y la clave de su control; el buscador las puntúa
 -- como cualquier ajuste y su «Ver» lleva a la fila (O.IrAlAjuste). Las
--- páginas propias que aún no abriste se arman ocultas, una por cuadro, la
--- primera vez que buscas: nunca en combate ni en el modo ligero.
+-- filas de las páginas que aún no abriste, del índice (filasDeIndice).
 ---------------------------------------------------------------------------
 local filasKit = setmetatable({}, { __mode = "k" }) -- página -> { control de búsqueda, ... }
+
+local function nuevoDeFila(p, clave, titulo, texto)
+	local c = { kind = "button", icon = "search", label = titulo, button = T("Ver"), page = p, psClave = clave, psFilaKit = true,
+		help = type(texto) == "string" and texto ~= "" and texto or nil,
+		search = clave and (clave:match("[^.]+$"):gsub("(%l)(%u)", "%1 %2")) or nil }
+	c.onClick = function() O.IrAlAjuste({ key = c.psClave, label = c.label }, p.key, "") end
+	return c
+end
 
 -- El control de búsqueda de una fila (el mismo mientras su título no cambie).
 local function controlDeFila(p, fila, d)
@@ -1809,10 +1818,7 @@ local function controlDeFila(p, fila, d)
 	if type(clave) ~= "string" then clave = nil end
 	local c = rawget(fila, "psBuscar")
 	if c and c.label == d.titulo and c.psClave == clave then return c end
-	c = { kind = "button", icon = "search", label = d.titulo, button = T("Ver"), page = p, psClave = clave, psFilaKit = true,
-		help = type(d.texto) == "string" and d.texto ~= "" and d.texto or nil,
-		search = clave and (clave:match("[^.]+$"):gsub("(%l)(%u)", "%1 %2")) or nil }
-	c.onClick = function() O.IrAlAjuste({ key = c.psClave, label = c.label }, p.key, "") end
+	c = nuevoDeFila(p, clave, d.titulo, d.texto)
 	fila.psBuscar = c
 	return c
 end
@@ -1836,46 +1842,36 @@ local function indexarFilas(p, view)
 	filasKit[p] = lista
 	return lista
 end
+
+-- 1.7.2 (memoria): las filas de las páginas propias que no has abierto, del índice ya hecho (UI/IndiceFilas.lua,
+-- tools/indice_ajustes.py). Antes, la primera búsqueda armaba todas las páginas a escondidas para saberlo: ~8 MB que
+-- el juego ya no deja soltar y un cuadro de 25 a 60 ms por página. Al abrir una página mandan sus filas de verdad.
+local indiceLeido = false
+local function filasDeIndice()
+	if indiceLeido or type(ns.IndiceFilas) ~= "string" then return end
+	indiceLeido = true
+	local Nu = rawget(_G, "AlfaNucleo")
+	local tr = type(Nu) == "table" and Nu.TextoDe or T
+	local porPagina = {}
+	for _, p in ipairs(pageList) do if p.custom and not filasKit[p] then porPagina[p.key] = p end end
+	for pagina, clave, titulo, texto in ns.IndiceFilas:gmatch("([^\t\n]+)\t([^\t\n]*)\t([^\t\n]+)\t([^\n]*)") do
+		local p = porPagina[pagina]
+		if p then
+			local juntos = titulo:match("^%+(.+)")
+			if juntos then -- («+Mayús|clic izquierdo»: varios textos en uno)
+				titulo = juntos:gsub("[^|]+", tr):gsub("|", " + "):gsub("^%l", string.upper)
+			else titulo = tr(titulo) end
+			local l = filasKit[p]
+			if not l then l = {} filasKit[p] = l end
+			l[#l + 1] = nuevoDeFila(p, clave ~= "" and clave or nil, titulo, texto ~= "" and tr(texto) or nil)
+		end
+	end
+	ns.IndiceFilas = nil
+end
 O.FilasKit = function(key)
+	filasDeIndice()
 	for _, p in ipairs(pageList) do if p.key == key then return filasKit[p] end end
 	return nil
-end
-
--- Las páginas propias que nunca se abrieron, armadas ocultas una por cuadro.
-local preparandoFilas = false
-local function prepararFilas(alListo)
-	if preparandoFilas or not win then return end
-	local Nu = rawget(_G, "AlfaNucleo")
-	if type(Nu) == "table" and type(Nu.Ligero) == "function" and Nu.Ligero() then return end
-	preparandoFilas = true
-	local function siguiente()
-		if not win or (InCombatLockdown and InCombatLockdown()) then preparandoFilas = false return end
-		for _, p in ipairs(pageList) do
-			if p.custom and not (p.views and p.views[""]) and not p.psSinFilas then
-				p.psSinFilas = true -- (una sola vez: si falla, no se reintenta)
-				B.Intentar("ventana.filasPagina", function()
-					local tab
-					for _, tt in ipairs(p.tabs) do if tt.name == "" then tab = tt end end
-					tab = tab or { name = "", sections = {} }
-					local view = buildView(p, tab)
-					p.views = p.views or {}
-					p.views[""] = view
-					view:Hide()
-					if view.Refresh then
-						local h = view.Refresh()
-						if type(h) == "number" then view:SetHeight(h) end
-					end
-					view:Hide()
-					indexarFilas(p, view)
-				end)
-				B.Despues(0, siguiente)
-				return
-			end
-		end
-		preparandoFilas = false
-		if alListo then B.Intentar("ventana.filasListas", alListo) end
-	end
-	B.Despues(0, siguiente)
 end
 
 -- Lo buscado en todos los ajustes -> grupos { { title = "Página · Pestaña",
@@ -1886,6 +1882,7 @@ end
 function O.Search(q)
 	local grupos, total = {}, 0
 	if parseQuery(q) == 0 then return grupos, 0 end
+	filasDeIndice()
 	local vistos, orden = {}, 0
 	for _, pg in ipairs(pageList) do
 		for _, t in ipairs(pg.tabs) do
@@ -2434,14 +2431,6 @@ renderSearch = function()
 	searchView:Show()
 	Ar.Cuerpo(win, y + 16)
 	O.results = { groups = groups, count = count, suggestions = suggestions, acciones = hacer }
-	if not corta then
-		prepararFilas(function()
-			if win and win:IsShown() and query ~= "" and searchView and searchView:IsShown() then
-				searchView.psRes = nil
-				renderSearch()
-			end
-		end)
-	end
 	return groups, count
 end
 
@@ -2783,7 +2772,7 @@ local function renderNav()
 		-- 1.5.9: «Mapa» abre el mapa, sin página en medio (en pelea, su página).
 		local s = porSeccion[k]
 		if s and s.abre and s.abre() then return end
-		O.SelectSection(k)
+		O.SelectSection(k, true)
 	end)
 	pintarCampana(items)
 	if searching or not current then
@@ -2808,7 +2797,7 @@ local function renderNav()
 	end
 	Ar.Pildoras(win, pills, current.key, function(k)
 		if porClave[k] then return B.Intentar("ventana.pastilla", porClave[k].alClic) end
-		O.Select(k)
+		O.Select(k, nil, true)
 	end)
 end
 
@@ -2872,13 +2861,13 @@ function O.RefreshNav()
 end
 
 -- A section's page: the one last shown there, else its first.
-function O.SelectSection(key)
+function O.SelectSection(key, porPartes)
 	local pages = pagesOf(key)
 	local want = ultima[key]
 	for _, p in ipairs(pages) do
-		if p.key == want then return O.Select(p.key) end
+		if p.key == want then return O.Select(p.key, nil, porPartes) end
 	end
-	if pages[1] then O.Select(pages[1].key) end
+	if pages[1] then O.Select(pages[1].key, nil, porPartes) end
 end
 
 -- -> page, the tab an old page key points at (nil: the page's first). A
@@ -3125,8 +3114,26 @@ end
 function O.PestanaActual() return current and current.key, currentTab and currentTab.name end
 
 -- Show page `key` (and tab name), or the search results when searching.
-function O.Select(key, tabName)
+-- 1.7.2 (4): porPartes (un clic tuyo en la barra, en una pestaña o en el lobo): la página se arma o se llena en varios
+-- cuadros en vez de en uno (la primera vez eran de 25 a 62 ms de un jalón). Lo que quepa en este cuadro se hace ya: una
+-- página corta sale completa aquí mismo. Quien la abre desde el código (N.Abrir, N.Ventana) sigue teniéndola lista al volver.
+Pr.TOPE_PAGINA = 10 -- ms por cuadro
+Pr.TOPE_PREARMAR = 4
+local armando -- el trabajo de la página que se está armando
+local function terminarPagina()
+	local t = armando
+	armando = nil
+	if t then t:Terminar() end
+end
+O.TerminarPagina = terminarPagina
+function O.ArmandoPagina() return armando ~= nil end
+-- (para el banco: la lista de páginas, y los ms por cuadro -> los de antes)
+function O._paginas() return pageList end
+function O._topePagina(ms) local antes = Pr.TOPE_PAGINA Pr.TOPE_PAGINA = ms or antes return antes end
+
+function O.Select(key, tabName, porPartes)
 	if not win then return end
+	terminarPagina()
 	local p, aliasTab = pageByKey(key)
 	p = p or defaultPage()
 	tabName = tabName or aliasTab
@@ -3165,8 +3172,12 @@ function O.Select(key, tabName)
 		u.optionsTabs[p.key] = t.name ~= "" and t.name or nil
 	end
 	p.views = p.views or {}
-	local view = p.views[t.name] or buildView(p, t)
-	p.views[t.name] = view
+	local view = p.views[t.name]
+	local nueva = view == nil
+	if not porPartes then
+		view = view or buildView(p, t)
+		p.views[t.name] = view
+	end
 	hideViews(view)
 	if searchView then searchView.psEnBusqueda, searchView.psRes = false, nil end
 	renderNav()
@@ -3175,34 +3186,75 @@ function O.Select(key, tabName)
 		tabs = {}
 		for i, tt in ipairs(list) do tabs[i] = { key = tt.name, label = tt.name == "" and O.PageLabel(p) or T(tt.name) } end
 	end
-	Ar.Pestanas(win, tabs, t.name, function(name) O.Select(p.key, name) end)
+	Ar.Pestanas(win, tabs, t.name, function(name) O.Select(p.key, name, true) end)
 	if Ar.IconoPagina then Ar.IconoPagina(win, O.IconoDePagina(p)) end
 	Ar.Titulo(win, O.PageLabel(p), T(p.subtitle))
 	lyaHelp(p)
+	local otra = O.page ~= p
+	-- La página ya armada: su alto, dónde la dejaste, el pie y su entrada.
+	local function mostrar(h, conFundido)
+		view:SetHeight(h)
+		view:Show()
+		if p.custom and t.name == "" then B.Intentar("ventana.indexarFilas", indexarFilas, p, view) end
+		Ar.Cuerpo(win, h)
+		-- 1.3.6: al volver a una página, donde la dejaste (si sigue cabiendo); desde
+		-- el buscador o la primera vez, arriba.
+		local visto = not desdeBusqueda and view.psScrollVisto or 0
+		local alto = win.Scroll.GetHeight and win.Scroll:GetHeight() or 0
+		if type(alto) ~= "number" or alto <= 0 or visto > h - alto then visto = 0 end
+		P.DesplazarA(win.Scroll, visto)
+		renderFooter(p)
+		-- Switching pages is frequent: a short fade, no movement.
+		-- Alfa 1.4.0 (82): al cambiar de página, la nueva entra con un fundido y
+		-- un deslizamiento corto desde la derecha (O.Transicion); ui.reduceMotion
+		-- deja solo un fundido breve. Volver a la misma página no se anima.
+		if conFundido then O.Transicion(view, otra) end
+		O.page, O.view = p, view
+		-- Alfa (1.3.9, mejoras 35 y 53): la primera vez en cada página
+		-- (Alfa_Bienvenida/PrimeraVez.lua): su clave, la pestaña y su subtítulo.
+		if B.Emitir then B.Emitir("ALFA_PAGINA", p.key, t.name, T(p.subtitle or "")) end
+	end
 	-- 1.7.2: tras un cambio de estilo lo oculto se pinta en el fondo; los textos de esta página, antes de medirlos.
 	local Ki = AlfaNucleo and AlfaNucleo.Kit
-	if Ki and Ki.DespertarEn then Ki.DespertarEn(view) end
-	local h = view.Refresh()
-	view:SetHeight(h)
-	view:Show()
-	if p.custom and t.name == "" then B.Intentar("ventana.indexarFilas", indexarFilas, p, view) end
-	Ar.Cuerpo(win, h)
-	-- 1.3.6: al volver a una página, donde la dejaste (si sigue cabiendo); desde
-	-- el buscador o la primera vez, arriba.
-	local visto = not desdeBusqueda and view.psScrollVisto or 0
-	local alto = win.Scroll.GetHeight and win.Scroll:GetHeight() or 0
-	if type(alto) ~= "number" or alto <= 0 or visto > h - alto then visto = 0 end
-	P.DesplazarA(win.Scroll, visto)
-	renderFooter(p)
-	-- Switching pages is frequent: a short fade, no movement.
-	-- Alfa 1.4.0 (82): al cambiar de página, la nueva entra con un fundido y
-	-- un deslizamiento corto desde la derecha (O.Transicion); ui.reduceMotion
-	-- deja solo un fundido breve. Volver a la misma página no se anima.
-	O.Transicion(view, O.page ~= p)
-	O.page, O.view = p, view
-	-- Alfa (1.3.9, mejoras 35 y 53): la primera vez en cada página
-	-- (Alfa_Bienvenida/PrimeraVez.lua): su clave, la pestaña y su subtítulo.
-	if B.Emitir then B.Emitir("ALFA_PAGINA", p.key, t.name, T(p.subtitle or "")) end
+	if not porPartes then
+		if Ki and Ki.DespertarEn then Ki.DespertarEn(view) end
+		return mostrar(view.Refresh(), true)
+	end
+	O.page = p
+	-- (una que ya estaba armada se ve desde ya, como la dejaste, mientras se pone al día)
+	local yaVisible = not nueva and (tonumber(view:GetHeight()) or 0) > 1
+	if yaVisible then
+		Ar.Cuerpo(win, view:GetHeight())
+		view:Show()
+		O.Transicion(view, otra)
+		O.view = view
+	end
+	local acabo
+	local trabajo = B.EnPedazos(function()
+		if nueva then
+			Pr.naceOculta = true
+			view = Pr.vistaNueva()
+			Pr.naceOculta = nil
+			view.alfaArmando = true
+			view = buildView(p, t, view)
+			p.views[t.name] = view
+		end
+		-- (mientras se llena, nadie más la llena: N.RehacerPagina lo apunta en alfaOtraVez y se hace al acabar)
+		view.alfaArmando = true
+		B.Llenando(true)
+		if Ki and Ki.DespertarEn then Ki.DespertarEn(view) end
+		return view.Refresh()
+	end, { tope = Pr.TOPE_PAGINA, alAcabar = function(ok, h)
+		acabo, armando = true, nil
+		if view then view.alfaArmando = nil end
+		if not ok then return end
+		mostrar(h, not yaVisible)
+		if view.alfaOtraVez then
+			view.alfaOtraVez = nil
+			B.Despues(0, function() if AlfaNucleo and AlfaNucleo.RehacerPagina then AlfaNucleo.RehacerPagina(view) end end)
+		end
+	end })
+	if not acabo then armando = trabajo end
 end
 
 -- Alfa 1.4.0 (82): la entrada de una página. La vista lleva dos anclas
@@ -3260,6 +3312,16 @@ function O.IrAlAjuste(c, pageKey, tabName)
 		end
 		buscar(view, 0)
 	end
+	-- 1.7.2: una fila que hoy no se ve (depende de otro ajuste): la de arriba en su grupo, casi siempre la que la prende.
+	local filas = w and not w:IsShown() and type(rawget(w, "alfaGrupo")) == "table" and w.alfaGrupo.filas
+	if filas then
+		local antes
+		for _, x in ipairs(filas) do
+			if x == w then break end
+			if x:IsShown() then antes = x end
+		end
+		w = antes or w
+	end
 	if not (w and w.GetTop and view.GetTop) then return false end
 	local dy = (view:GetTop() or 0) - (w:GetTop() or 0)
 	if type(dy) == "number" and dy > 40 then P.DesplazarA(win.Scroll, math.max(0, dy - 40)) end
@@ -3303,6 +3365,7 @@ function O.BuscarDesdeFuera(text)
 end
 
 function O.SetQuery(text)
+	terminarPagina()
 	query = text or ""
 	if not win then return end
 	if query == "" then
@@ -3390,7 +3453,7 @@ end
 
 -- Open the main window at page `section` (its key; an old key or alias
 -- reaches the page that holds it). Without one it opens on Hoy.
-local function mostrarVentana(section)
+local function mostrarVentana(section, porPartes)
 	if not win then build() end
 	win:Show()
 	-- 1.3.2: sin página pedida, la última que viste en esta sesión.
@@ -3401,7 +3464,7 @@ local function mostrarVentana(section)
 	end
 	local last = not section and O.ultimaVista and pageByKey(O.ultimaVista)
 	if last and not listed(last) then last = nil end
-	O.Select(section or (last and last.key) or defaultPage().key)
+	O.Select(section or (last and last.key) or defaultPage().key, nil, porPartes)
 end
 
 ---------------------------------------------------------------------------
@@ -3458,17 +3521,29 @@ function O.Prearmar(intento)
 	if not t then return "nada" end
 	p.views = p.views or {}
 	if p.views[t.name] then return "armada" end
-	local t0 = debugprofilestop and debugprofilestop()
+	if armando then return "espera" end
 	-- (si la página falla al armarse oculta, no se guarda: el primer clic la arma como siempre)
-	local ok = B.Intentar("ventana.prearmar", function()
-		local view = buildView(p, t)
+	-- 1.7.2 (4): de a poco, en varios cuadros (era un jalón de 25 a 60 ms veinte segundos después de entrar). Si la abres a
+	-- medio armar, O.Select la termina primero.
+	local bien
+	local trabajo = B.EnPedazos(function()
+		local view = Pr.vistaNueva()
+		view.alfaArmando = true
+		buildView(p, t, view)
+		B.Llenando(true)
 		view:SetHeight(view.Refresh() or 1)
+		return view
+	end, { tope = Pr.TOPE_PREARMAR, alAcabar = function(ok, view)
+		bien, armando = ok, nil
+		if not ok then return end
+		view.alfaArmando, view.alfaOtraVez = nil, nil
 		view:Hide()
 		p.views[t.name] = view
-	end)
-	O.prearmado = O.prearmado or {}
-	O.prearmado.pagina, O.prearmado.ms = p.key, t0 and debugprofilestop() - t0 or nil
-	return ok and "armada" or "nada"
+		O.prearmado = O.prearmado or {}
+		O.prearmado.pagina = p.key
+	end })
+	if not trabajo.acabado then armando = trabajo return "espera" end
+	return bien and "armada" or "nada"
 end
 B.AlConectar(function()
 	if rawget(_G, "FIRE_EVENT") ~= nil and rawget(_G, "BANCO_PREARMAR") ~= true then return end
@@ -3485,7 +3560,7 @@ end)
 local function abrirPagina(key)
 	return function()
 		if B.Oculto and B.Oculto() then B.Ocultar(false) end
-		B.Emitir("SHOW_OPTIONS", key)
+		B.Emitir("SHOW_OPTIONS", key, true)
 	end
 end
 
@@ -3617,6 +3692,7 @@ end
 
 -- The views of a page that has been drawn (Alfa_Nucleo: N.Repintar). 1.1.9.
 function O.Views(key)
+	if armando and current and current.key == key then terminarPagina() end
 	local p = pageByKey(key)
 	local out = {}
 	for _, view in pairs(p and p.views or {}) do out[#out + 1] = view end
@@ -3882,6 +3958,7 @@ do
 
 	function O.Cambiados()
 		local grupos, claves, vistas = {}, {}, {}
+		filasDeIndice()
 		for _, p in ipairs(pageList) do
 			if p.key ~= "cambios" then
 				for _, t in ipairs(p.tabs) do
@@ -3971,16 +4048,6 @@ do
 		-- (La lista se arma al abrir la página: una fila que vuelves a como venía
 		-- aquí mismo se queda hasta la próxima vez, con su punto apagado, para no
 		-- moverse bajo el ratón.)
-		-- Las filas del Kit de las páginas que no abriste: se arman y la lista se rehace.
-		view:HookScript("OnShow", function()
-			prepararFilas(function()
-				if view:IsShown() and view.Refresh then
-					local h = view.Refresh()
-					view:SetHeight(h)
-					if win and O.view == view then Ar.Cuerpo(win, h) end
-				end
-			end)
-		end)
 	end
 
 	add({ page = "Lo que cambiaste", key = "cambios", icon = "reset", order = 99,
@@ -4059,9 +4126,10 @@ B.AlConectar(registerSettingsCategory)
 -- Abrir y cerrar la ventana por los mensajes de siempre (SHOW_OPTIONS,
 -- TOGGLE_OPTIONS): el lobo del minimapa, su tecla, /alfa y los módulos.
 ---------------------------------------------------------------------------
-B.Escuchar("SHOW_OPTIONS", function(pagina) mostrarVentana(pagina) end)
+-- (1.7.2: porPartes = la abre un clic tuyo y nadie más la espera lista)
+B.Escuchar("SHOW_OPTIONS", function(pagina, porPartes) mostrarVentana(pagina, porPartes) end)
 B.Escuchar("TOGGLE_OPTIONS", function()
-	if win and win:IsShown() then win:Hide() else mostrarVentana() end
+	if win and win:IsShown() then win:Hide() else mostrarVentana(nil, true) end
 end)
 
 ---------------------------------------------------------------------------

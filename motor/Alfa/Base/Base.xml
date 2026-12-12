@@ -8,6 +8,7 @@
 	<Script file="Ciclo.lua"/>
 	<Script file="Comandos.lua"/>
 	<Script file="Tiempos.lua"/>
+	<Script file="Pedazos.lua"/>
 	<Script file="Paginas.lua"/>
 	<Script file="Ganchos.lua"/>
 	<Script file="Varios.lua"/>

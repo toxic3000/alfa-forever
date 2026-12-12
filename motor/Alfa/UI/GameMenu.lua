@@ -72,7 +72,7 @@ end
 
 function Be.Abrir()
 	B.Ocultar(false)
-	B.Emitir("SHOW_OPTIONS")
+	B.Emitir("SHOW_OPTIONS", nil, true)
 end
 
 function Be.Menu(b)

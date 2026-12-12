@@ -53,6 +53,7 @@ function K.Pila(padre, opts)
 		local y, primero = 0, true
 		for _, e in ipairs(self.bloques) do
 			local b = e.b
+			N.Respiro()
 			if b:IsShown() and not b.alfaOculto then
 				if not primero then y = y + (e.espacio or self.alfaEspacio) end
 				primero = false
@@ -297,6 +298,7 @@ local function insignia(c, i)
 end
 
 function K.Tarjeta(padre, opts)
+	N.Respiro(true)
 	opts = opts or {}
 	local v = VARIANTE[opts.variante or "normal"] and (opts.variante or "normal") or "normal"
 	local cfg = VARIANTE[v]
@@ -632,6 +634,7 @@ function K.Rejilla(padre, opts)
 	function r:Llenar(datos)
 		datos = datos or {}
 		for i, d in ipairs(datos) do
+			N.Respiro() -- (antes de mirar si ya existe: entre mirar y crear, nunca)
 			local t = self.pool[i]
 			if not t then
 				t = K.Tarjeta(self, { variante = d.variante or self.alfaVariante })
@@ -667,6 +670,7 @@ function K.Rejilla(padre, opts)
 		if not altos then altos = {} self.alfaAltos = altos end
 		while i <= n do
 			local alto = 0
+			N.Respiro()
 			for c = 0, cols - 1 do
 				local e = self.elementos[i + c]
 				if e then
@@ -1102,6 +1106,7 @@ local function filaClic(self, boton)
 end
 
 function K.FilaAjuste(padre, opts)
+	N.Respiro(true) -- (1.7.2: una página larga se arma en varios cuadros, Base/Pedazos.lua)
 	local f = CreateFrame("Frame", nil, padre)
 	f.alfaDatos = opts
 	f.Titulo = K.Texto(f, "cuerpo", "texto")
@@ -1237,7 +1242,7 @@ function K.GrupoAjustes(padre, opts)
 		return fila
 	end
 	function g:Fila(o) return self:Agregar(K.FilaAjuste(self.Panel, o)) end
-	function g:Refrescar() for _, f in ipairs(self.filas) do f:Refrescar() end end
+	function g:Refrescar() for _, f in ipairs(self.filas) do N.Respiro() f:Refrescar() end end
 	function g:Acomodar(ancho)
 		local y = 0
 		if self.Seccion then
@@ -1272,6 +1277,7 @@ function K.GrupoAjustes(padre, opts)
 					ln:SetPoint("TOPRIGHT", self.Panel, "TOPRIGHT", -ESP.base, -py)
 					ln:Show()
 				end
+				N.Respiro()
 				f:ClearAllPoints()
 				f:SetPoint("TOPLEFT", self.Panel, "TOPLEFT", 0, -py)
 				py = py + f:Acomodar(ancho)

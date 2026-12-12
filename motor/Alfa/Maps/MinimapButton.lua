@@ -139,7 +139,7 @@ end
 function Mm.AbrirAlfa()
 	if B.Oculto() then
 		B.Ocultar(false)
-		B.Emitir("SHOW_OPTIONS")
+		B.Emitir("SHOW_OPTIONS", nil, true)
 	else
 		B.Emitir("TOGGLE_OPTIONS")
 	end

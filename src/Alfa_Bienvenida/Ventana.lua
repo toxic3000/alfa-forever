@@ -69,7 +69,7 @@ function Vt.IrSeccion(n)
 	if not (win and win:IsShown()) then return false end
 	local k = Vt.Secciones()[n]
 	if not k then return false end
-	O.SelectSection(k)
+	O.SelectSection(k, true)
 	return true
 end
 
@@ -92,7 +92,7 @@ function Vt.Paso(delta)
 	local at = 1
 	for i, p in ipairs(lista) do if p.key == O.page.key then at = i end end
 	local to = lista[(at - 1 + (delta or 1)) % #lista + 1]
-	O.Select(to.key)
+	O.Select(to.key, nil, true)
 	return true
 end
 

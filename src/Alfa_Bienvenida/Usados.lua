@@ -120,7 +120,7 @@ function Us.Grupo(padre)
 			control = function(fila)
 				return K.Boton(fila, L["Cambiar"], function()
 					local O = opciones()
-					if O and O.Select and fila.alfaPagina then O.Select(fila.alfaPagina, fila.alfaPestana) end
+					if O and O.Select and fila.alfaPagina then O.Select(fila.alfaPagina, fila.alfaPestana, true) end
 				end, { tipo = "secundario" })
 			end })
 	end

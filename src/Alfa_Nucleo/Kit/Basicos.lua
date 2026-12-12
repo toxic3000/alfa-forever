@@ -345,6 +345,7 @@ local function acomodarBoton(b)
 end
 
 function K.Boton(padre, texto, alClic, opts)
+	N.Respiro(true) -- (1.7.2: entre pieza y pieza, una página larga sigue en el otro cuadro)
 	opts = opts or {}
 	local b = CreateFrame("Button", nil, padre)
 	b:RegisterForClicks("LeftButtonUp")
@@ -771,6 +772,7 @@ local function pintarBotonIcono(b)
 end
 
 function K.BotonIcono(padre, icono, alClic, opts)
+	N.Respiro(true) -- (1.7.2: entre pieza y pieza, una página larga sigue en el otro cuadro)
 	opts = opts or {}
 	local tam = opts.tam or 28
 	local b = CreateFrame("Button", nil, padre)
@@ -931,6 +933,7 @@ function K.InterruptorDeFabrica(s)
 end
 
 function K.Interruptor(padre, opts)
+	N.Respiro(true) -- (1.7.2: entre pieza y pieza, una página larga sigue en el otro cuadro)
 	opts = opts or {}
 	local s = CreateFrame("Button", nil, padre)
 	s:SetSize(36, K.ALTO.interruptor)
@@ -996,6 +999,7 @@ end
 
 -- opts = { min, max, paso, valor, formato = fn(v) -> texto, clave, get, set, alCambiar = fn(v), ancho }
 function K.Deslizador(padre, opts)
+	N.Respiro(true) -- (1.7.2: entre pieza y pieza, una página larga sigue en el otro cuadro)
 	opts = opts or {}
 	local d = CreateFrame("Frame", nil, padre)
 	d:SetSize(opts.ancho or 200, K.ALTO.control)
@@ -1135,6 +1139,7 @@ local function botonSegmento(seg, i)
 end
 
 function K.Segmentos(padre, opts)
+	N.Respiro(true) -- (1.7.2: entre pieza y pieza, una página larga sigue en el otro cuadro)
 	opts = opts or {}
 	local seg = CreateFrame("Frame", nil, padre)
 	seg.botones = {}

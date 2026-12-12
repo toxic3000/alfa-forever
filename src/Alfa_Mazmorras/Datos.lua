@@ -1531,6 +1531,7 @@ function D.RevisarTodo()
 	-- 1.5.7 (H4): los jefes fantasma de antes (migración 13), con los datos ya cargados.
 	if D.JuntarFantasmas then pcall(D.JuntarFantasmas) end
 	for _, d in ipairs(D.Lista()) do
+		N.Respiro() -- (1.7.2: son ~25 ms la primera vez: los jefes y sus misiones de cada una)
 		if D.RevisarMisiones(d.key) then cambio = true end
 	end
 	return cambio

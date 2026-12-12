@@ -42,5 +42,6 @@ UI\Mazmorras.lua
 UI\Bienvenida.lua
 UI\Novedades.lua
 UI\BuscarAjustes.lua
+UI\IndiceFilas.lua
 UI\Options.lua
 Rares\Toast.lua

@@ -426,6 +426,11 @@ function K.EnPagina(view, plantilla, antes, opc)
 		return v
 	end
 	view.Refresh = function()
+		-- 1.7.2: a medio armar, solo quien la arma la llena; lo demás se apunta y se hace al acabar (N.RehacerPagina).
+		if view.alfaArmando and not N.EnTrabajo() then
+			view.alfaSucio, view.alfaOtraVez = true, true
+			return view.alfaAltoMedido or max(1, K.num(view:GetHeight(), 1))
+		end
 		if K.DespertarEn then K.DespertarEn(view) end -- (1.7.2: tras un cambio de estilo, sus textos primero)
 		local ancho = N.AnchoPagina()
 		local alto = (plantilla.MostrarFicha or plantilla.BotonSiguiente) and N.AltoPagina() or nil
@@ -447,7 +452,12 @@ function K.EnPagina(view, plantilla, antes, opc)
 		if K.JuntarDespertar then K.JuntarDespertar(true) end
 		if sucio then
 			local ok = true
-			if antes then ok = K.Llamar(antes) end
+			-- (1.7.2: como K.Llamar, pero llenar también puede seguir en el otro cuadro)
+			if antes then
+				local err
+				ok, err = N.LlamarCediendo(antes)
+				if not ok and geterrorhandler then geterrorhandler()(err) end
+			end
 			view.alfaSucio = false
 			view.alfaGen, view.alfaGenPintado, view.alfaAspecto = genPaginas, K.genPintado, asp
 			-- La firma se toma tras llenar: la de los datos que se muestran.

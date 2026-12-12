@@ -1338,7 +1338,7 @@ function V.Construir(view)
 		sinDatos = K.Vacio(view, { lobo = "dormido" }),
 	}
 	view.Refresh = function()
-		local ok, h = pcall(render)
+		local ok, h = N.LlamarCediendo(render) -- (1.7.2: un pcall que puede seguir en el otro cuadro)
 		if not ok then
 			if geterrorhandler then geterrorhandler()(h) end
 			return 80

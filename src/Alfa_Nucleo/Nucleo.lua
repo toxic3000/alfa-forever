@@ -90,6 +90,7 @@ function N.SiJuego(fn, ...)
 	return N.Si(v)
 end
 
+local inglesas = {} -- (1.7.2) los M.EN de cada módulo, para N.TextoDe (vacía en español)
 function N.Textos(en)
 	-- 1.3.6: cada lectura de L[...] corría un gsub (español) o buscaba en el
 	-- diccionario: el resultado se guarda en la tabla (rawset), y la próxima
@@ -115,6 +116,7 @@ function N.Textos(en)
 	-- como en los otros idiomas. Lo que falta no se guarda (un M.EN que se
 	-- llena más abajo en el mismo módulo todavía puede traerlo).
 	local ingles = N.ingles
+	if type(en) == "table" and inglesas[#inglesas] ~= en then inglesas[#inglesas + 1] = en end
 	return setmetatable({}, { __index = function(t, k)
 		local d = diccionario()
 		local v = (d and d[k]) or (type(en) == "table" and en[k])
@@ -125,6 +127,18 @@ function N.Textos(en)
 		end
 		return sinContexto(k)
 	end })
+end
+
+-- 1.7.2: un texto de cualquier módulo en tu idioma, por su clave en español (el índice de ajustes del buscador).
+function N.TextoDe(k)
+	if N.espanol or type(k) ~= "string" then return sinContexto(k) end
+	local d = diccionario()
+	local v = d and d[k]
+	for i = 1, v == nil and #inglesas or 0 do
+		v = inglesas[i][k]
+		if v ~= nil then break end
+	end
+	return v or sinContexto(k)
 end
 
 -- Un texto suelto que trae su versión en español y en inglés (por ejemplo,
@@ -330,6 +344,8 @@ function N.RehacerPagina(view)
 	-- se llena otra vez al volver (K.EnPagina reusa las páginas limpias).
 	if type(view) == "table" then view.alfaSucio = true end
 	if not (view and view.Refresh and view.IsVisible and view:IsVisible()) then return end
+	-- 1.7.2: a medio armar (UI/Options.lua, O.Select por partes) no se llena encima: se apunta y se hace al acabar.
+	if view.alfaArmando then view.alfaOtraVez = true return end
 	local h = view.Refresh()
 	if type(h) ~= "number" then return end
 	view:SetHeight(h)
