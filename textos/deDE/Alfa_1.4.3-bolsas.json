@@ -17,7 +17,6 @@
  "Ninguno de tus personajes tiene «%s» en el banco.": "Keiner deiner Charaktere hat „%s“ in der Bank.",
  "Olvidé %d personaje que no entraba hace mucho.": "Ich habe %d Charakter vergessen, der lange nicht mehr da war.",
  "Olvidé %d personajes que no entraban hace mucho.": "Ich habe %d Charaktere vergessen, die lange nicht mehr da waren.",
- "Para comprar casillas del banco con el botón del juego. Si el juego no te deja, cierra el banco y vuelve a hablar con el banquero: esa visita sale el banco del juego, sin Alfa de por medio. Después vuelve el de Alfa.": "Um Bankfächer mit dem Knopf des Spiels zu kaufen. Lässt das Spiel dich nicht, schließ die Bank und sprich erneut mit dem Bankier: Dann öffnet sich die Bank des Spiels, ohne Alfa dazwischen. Danach kommt Alfas Bank zurück.",
  "Para equipar": "Zum Anlegen",
  "Para misión": "Für Quests",
  "Para misión, para oficio, para equipar, para usar y para vender.": "Für Quests, für Berufe, zum Anlegen, zum Benutzen und zum Verkaufen.",
@@ -31,5 +30,6 @@
  "Usar el banco del juego": "Die Bank des Spiels benutzen",
  "Ya tienes el banco del juego a la vista": "Du hast die Bank des Spiels schon vor dir",
  "¡Casilla comprada!": "Fach gekauft!",
- "…y %d más: búscalos en Personaje > Bolsas.": "…und %d weitere: such sie unter Charakter > Taschen."
+ "…y %d más: búscalos en Personaje > Bolsas.": "…und %d weitere: such sie unter Charakter > Taschen.",
+ "Para comprar casillas del banco con el botón del juego. Si no te deja, cierra y vuelve a hablar con el banquero: esa visita sale el banco del juego; después vuelve el de Alfa.": "Um Bankfächer mit dem Spielknopf zu kaufen. Geht es nicht, schließ und sprich erneut mit dem Bankier: Dann erscheint die Bank des Spiels; danach kommt Alfas zurück."
 }

@@ -71,6 +71,7 @@ local DISCO, ANCHO, ALTO_TEXTO = 64, 200, 66 -- el disco; el marco entero (el di
 
 AlfaBase.Fabrica("nav", { arrowStyle = "skin", arrowMinimo = false,
 	flechaPorPersonaje = true, viajeCompacto = true }) -- 1.4.0 (33, 69)
+AlfaBase.AjusteLibre("nav", "arrowPos", "placasPos") -- dónde las pusiste
 
 -- Lo de las pieles (halo, hearth): su dardo y su aro (en unidades del disco
 -- de 64), las yardas a las que el dardo toma el color de llegada (40 m), el
@@ -154,43 +155,6 @@ end
 local aro, resplandor, huella, velo, aroPiel, palomita, icoTramo = P.aro, P.resplandor, P.huella, P.velo, P.aroPiel, P.palomita, P.tramo
 local ICONO_TRAMO = { hearth = "icon-hearth", teleport = "icon-use", fly = "icon-fly", boat = "icon-boat", zeppelin = "icon-boat",
 	tram = "icon-boat", portal = "icon-gate", lift = "icon-lift" }
-
--- El reloj de arena mientras la guía se pone al día (Arrow.SetBusy): ocupa el
--- lugar del disco y se voltea una y otra vez, el vidrio en el color del texto
--- y la arena en el de la flecha; los renglones se apagan mientras.
-local RELOJ = { quieto = 0.45, voltea = 0.4, t = 0 } -- segundos derecho, segundos volteándose
-local reloj = CreateFrame("Frame", nil, marco)
-reloj:SetSize(DISCO, DISCO)
-reloj:SetPoint("CENTER", disco, "CENTER")
-reloj:Hide()
-local relojVidrio = reloj:CreateTexture(nil, "ARTWORK", nil, 1)
-relojVidrio:SetTexture(RUTA_UI .. "hourglass")
-relojVidrio:SetSize(DISCO * 0.8, DISCO * 0.8)
-relojVidrio:SetPoint("CENTER")
-local relojArena = reloj:CreateTexture(nil, "ARTWORK")
-relojArena:SetTexture(RUTA_UI .. "hourglass-sand")
-relojArena:SetSize(DISCO * 0.8, DISCO * 0.8)
-relojArena:SetPoint("CENTER")
--- El giro del reloj a los t segundos: quieto un rato, luego media vuelta con
--- entrada y salida suaves (cúbica).
-local function giroReloj(t)
-	local ciclo = RELOJ.quieto + RELOJ.voltea
-	local f = t % ciclo - RELOJ.quieto
-	if f <= 0 then return 0 end
-	local q = 2 * f / RELOJ.voltea
-	if q < 1 then return pi * q * q * q / 2 end
-	q = 2 - q
-	return pi * (1 - q * q * q / 2)
-end
-reloj:SetScript("OnUpdate", AlfaBase.Protegido(function(self, dt)
-	RELOJ.t = RELOJ.t + dt
-	local a = giroReloj(RELOJ.t)
-	-- 1.4.8 (O21): derecho no cambia: no se vuelve a girar en cada cuadro.
-	if a == (self.alfaAngulo or 0) then return end
-	self.alfaAngulo = a
-	relojVidrio:SetRotation(a)
-	relojArena:SetRotation(a)
-end))
 
 -- Los renglones bajo el disco.
 local function renglon(debajoDe, separa)
@@ -326,7 +290,6 @@ local Arrow = {
 	body = P.cuerpo, facet = P.faceta, glow = P.brillo, sheet = P.hoja, sheetSpec = P.hojaLuz, ring = aro, halo = resplandor,
 	dart = P.dardo, dartEdge = P.dardoBorde, skinRing = aroPiel, skinCheck = palomita, skinDisc = velo,
 	wolf = P.lobo, wolfEdge = P.loboBorde, wolfPaw = huella,
-	glass = reloj, glassBody = relojVidrio, glassSand = relojArena,
 }
 V.Flecha = function() return Arrow end
 
@@ -3326,33 +3289,6 @@ function Arrow:Refresh()
 	muestra(0)
 end
 
--- La guía se pone al día (CATCH_UP): el reloj de arena en lugar del disco, o la flecha otra vez.
-function Arrow.SetBusy(si)
-	si = si and true or false
-	if si == reloj:IsShown() then return end
-	if si then
-		RELOJ.t = 0
-		relojVidrio:SetVertexColor(Arrow.RGB("text"))
-		relojArena:SetVertexColor(Arrow.RGB("arrow"))
-	end
-	reloj:SetShown(si)
-	local a = si and 0 or 1
-	for _, r in ipairs({ disco, txtDist, txtMeta, txtEta, txtCuenta }) do r:SetAlpha(a) end
-	if not llegada then return end
-	llegada.alfaVisible = a
-	llegada:SetAlpha(a)
-	-- 1.4.1: con el reloj la placa no se ve: su «Siguiente lugar» tampoco toma
-	-- el ratón (era un botón invisible que cambiaba el destino).
-	local sig = llegada.Siguiente
-	if sig and sig.EnableMouse and not (sig.IsProtected and sig:IsProtected()) then
-		sig:EnableMouse(not si and not (InCombatLockdown and InCombatLockdown()))
-	end
-end
-
-function Arrow.IsBusy() return reloj:IsShown() end
-
-AlfaBase.Escuchar("CATCH_UP", function(si) Arrow.SetBusy(si) end)
-
 -- La llegada al día (1.2.9): el avance cambia mientras estás ahí («4 de 6»
 -- -> «5 de 6») y el botón «Siguiente lugar» toma el ratón solo fuera de combate.
 -- 1.3.1: si la placa ya se fue, solo vuelve cuando lo que dice cambió.
@@ -3366,8 +3302,9 @@ local function llegadaAlDia()
 	end
 end
 Arrow.LlegadaAlDia = llegadaAlDia
-AlfaBase.Escuchar("STEP_UPDATED", llegadaAlDia)
-AlfaBase.Escuchar("ROUTE_CHANGED", function() llegadaAlDia() end) -- 1.3.3: la placa de la piedra
+-- 1.7.2 (44): el avance de la guía propia. Desde la 1.5.0 esto oía a un mensaje que ya nadie mandaba: si lo que
+-- juntabas no daba experiencia, «4 de 6» se quedaba en 4.
+AlfaBase.Escuchar("ALFA_GUIA_AVANCE", function() llegadaAlDia() end)
 AlfaBase.Escuchar("ALFA_VIAJE_RUTA", function() llegadaAlDia() end) -- 1.4.9: la ruta de Alfa (Viaje/Seguir.lua)
 
 -- 1.6.2 (cuevas, pedido de Toxic: «que me avise»): con un camino nuevo, la meta se vuelve a escribir si

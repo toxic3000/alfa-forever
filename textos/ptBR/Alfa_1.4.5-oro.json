@@ -1,8 +1,6 @@
 {
  "Comprar una casilla del banco": "Comprar um espaço do banco",
- "1. Habla con un banquero y toca «Comprar» (o el «+» de la barra) en el banco de Alfa.\n2. Compra la casilla con el botón del juego.\n3. Si el juego no te deja, cierra el banco, vuelve a hablar con el banquero y cómprala en el banco del juego.\nFunciona si: la casilla se compra; y si el juego la bloqueó, /alfa errores dice qué tenía tocado Alfa (cópialo para Toxic).": "1. Fale com um banqueiro e toque em «Comprar» (ou no «+» da barra) no banco do Alfa.\n2. Compre o espaço com o botão do jogo.\n3. Se o jogo não deixar, feche o banco, fale de novo com o banqueiro e compre no banco do jogo.\nFunciona se: o espaço é comprado; e se o jogo bloqueou, /alfa errores diz o que o Alfa tinha mexido (copie para o Toxic).",
  "La barra de la subasta y el buzón con otra escala": "A barra do leilão e a caixa de correio em outra escala",
- "1. En Opciones > Interfaz pon la escala de la interfaz en 0,8 y abre la subasta y el buzón.\n2. Haz lo mismo con 1,2 (o la más grande que deje el juego).\nFunciona si: la barra de Alfa y la placa del buzón quedan bajo las pestañas, sin tapar ninguna pestaña ni botón del juego. Si alguna tapa algo, /alfa errores lo dice con las escalas.": "1. Em Opções > Interface, ponha a escala da interface em 0,8 e abra o leilão e a caixa de correio.\n2. Faça o mesmo com 1,2 (ou a maior que o jogo deixar).\nFunciona se: a barra do Alfa e a placa do correio ficam abaixo das abas, sem cobrir nenhuma aba ou botão do jogo. Se alguma cobrir, /alfa errores diz com as escalas.",
  "Forja": "Forja",
  "Yunque": "Bigorna",
  "Alfa aprende tus forjas y yunques": "O Alfa aprende suas forjas e bigornas",
@@ -28,5 +26,7 @@
  "En la subasta te sale más barato.": "No leilão sai mais barato.",
  "Preguntar a mi manada": "Perguntar à minha matilha",
  "Le pregunté a tu manada qué lleva. Si alguien sabe, el plan se rehace solo.": "Perguntei à sua matilha o que leva. Se alguém souber, o plano se refaz sozinho.",
- "Comprar los materiales (comerciante o subasta, lo más barato): ≈ %s.": "Comprar os materiais (comerciante ou leilão, o mais barato): ≈ %s."
+ "Comprar los materiales (comerciante o subasta, lo más barato): ≈ %s.": "Comprar os materiais (comerciante ou leilão, o mais barato): ≈ %s.",
+ "En el banco de Alfa toca «Comprar»; si el juego no te deja, cierra y vuelve a hablar con el banquero.\nFunciona si: la casilla se compra. Si no, copia lo que dice /alfa errores.": "No banco do Alfa, toque em “Comprar”; se o jogo não deixar, feche e fale de novo com o banqueiro.\nFunciona se: o espaço é comprado. Se não, copie o que /alfa errores diz.",
+ "Abre la subasta y el buzón con la escala de la interfaz en 0,8 y luego en 1,2.\nFunciona si: la barra de Alfa y la placa del buzón quedan bajo las pestañas, sin tapar ningún botón.": "Abra o leilão e a caixa de correio com a escala da interface em 0,8 e depois em 1,2.\nFunciona se: a barra do Alfa e a placa da caixa ficam sob as abas, sem cobrir nenhum botão."
 }

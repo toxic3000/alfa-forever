@@ -1,6 +1,5 @@
 {
  "Tranquilo: sin anuncios grandes ni sonidos de más, y Lya solo habla cuando la llamas. Normal: como viene Alfa. Todo: los avisos también al entrar y Lya te acompaña platicando y aúlla con tus misiones. Lo puedes deshacer.": "Tranquille : pas de grandes annonces ni de sons en trop, et Lya ne parle que quand tu l'appelles. Normal : Alfa tel qu'il vient. Tout : les avis aussi à la connexion, et Lya t'accompagne en bavardant et hurle avec tes quêtes. Tu peux annuler.",
- "Aunque digas que no, Alfa le dice a tu hermandad qué versión de Alfa usas («Lobos con Alfa») y le da tu ficha (nivel, oficios y lo que fabricas) cuando te la piden. Todo lo que compartes está en La Jauría, con «Dejar de compartir todo».": "Même si tu dis non, Alfa indique à ta guilde quelle version d'Alfa tu utilises (« Loups avec Alfa ») et lui donne ta fiche (niveau, métiers et ce que tu fabriques) quand elle la demande. Tout ce que tu partages est dans La Jauría, avec « Ne plus rien partager ».",
  "Lo puse al entrar, como pediste para este personaje. Algunas cosas se ven completas al recargar.": "Je l'ai mis à la connexion, comme tu l'as demandé pour ce personnage. Certaines choses s'affichent en entier après le rechargement.",
  "Tu perfil de este personaje": "Le profil de ce personnage",
  "Tus ajustes cambiaron desde que jugaste con este personaje. ¿Pongo su perfil «%s»?": "Tes réglages ont changé depuis que tu as joué ce personnage. Je mets son profil « %s » ?",
@@ -41,7 +40,6 @@
  "No compartes nada con la manada: nada de tu juego sale hacia otros jugadores.": "Tu ne partages rien avec la meute : rien de ton jeu ne part vers d'autres joueurs.",
  "Dejaste de compartir": "Tu ne partages plus rien",
  "Nada de tu juego sale hacia la manada. Lo vuelves a prender cuando quieras en La Jauría.": "Rien de ton jeu ne part vers la meute. Réactive-le quand tu veux dans La Jauría.",
- "La Red de Alfa son mensajes entre addons: no salen en el chat ni los ve quien no usa Alfa. Lo de la manada va por un canal oculto de tu facción; lo de tu hermandad y tu grupo, por su canal del juego; nada sale dentro de mazmorras.": "Le Réseau d'Alfa, ce sont des messages entre addons : ils n'apparaissent pas dans le chat et ceux qui n'utilisent pas Alfa ne les voient pas. Ce qui va à la meute passe par un canal caché de ta faction ; ce qui va à ta guilde et à ton groupe, par leur canal du jeu ; rien ne sort dans les donjons.",
  "Ahora va por el canal oculto «%s».": "En ce moment, ça passe par le canal caché « %s ».",
  "Ahora va por tu hermandad (el canal oculto no está disponible).": "En ce moment, ça passe par ta guilde (le canal caché n'est pas disponible).",
  "Ahora Alfa está entrando a su canal oculto.": "En ce moment, Alfa rejoint son canal caché.",
@@ -66,5 +64,7 @@
  "canal oculto [vía]": "canal caché",
  "la manada [vía]": "la meute",
  "El último que salió: %s (%s).": "Le dernier envoyé : %s (%s).",
- "El último que llegó: %s (%s).": "Le dernier reçu : %s (%s)."
+ "El último que llegó: %s (%s).": "Le dernier reçu : %s (%s).",
+ "Aunque digas que no, Alfa le dice a tu hermandad tu versión de Alfa y le da tu ficha (nivel, oficios y lo que fabricas) si te la piden. Lo apagas en La Jauría: «Dejar de compartir todo».": "Même si tu dis non, Alfa indique à ta guilde ta version d'Alfa et lui donne ta fiche (niveau, métiers, ce que tu fabriques) si elle la demande. Désactive dans La Jauría : « Ne plus rien partager ».",
+ "La Red de Alfa son mensajes entre addons: no salen en el chat. Lo de la manada va por un canal oculto; lo de tu hermandad y tu grupo, por el suyo del juego; nada sale en mazmorras.": "Le Réseau d'Alfa, ce sont des messages entre addons : rien dans le chat. Ce qui va à la meute passe par un canal caché ; à ta guilde et ton groupe, par leur canal du jeu ; rien ne sort en donjon."
 }

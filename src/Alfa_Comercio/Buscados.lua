@@ -40,11 +40,20 @@ function M.Buscados()
 end
 function M.OlvidarBuscados() buscados = nil end
 
+local esperas = 0
 local function mostrar()
 	local lista = pendientes
-	pendientes = {}
 	if #lista == 0 then return end
 	table.sort(lista, function(a, b) return (a.ahorro or 0) > (b.ahorro or 0) end)
+	-- 1.7.2: el juego tarda en decir el nombre de lo que nunca viste: se le da hasta 3 s (salía «Objeto 16110 a 1 66 c/u»).
+	for i = 1, min(3, #lista) do
+		if esperas < 3 and M.NombreSabido and not M.NombreSabido(lista[i].id) then
+			esperas = esperas + 1
+			N.Una("comercio.buscados", 1, mostrar)
+			return
+		end
+	end
+	pendientes, esperas = {}, 0
 	local lineas = {}
 	for i = 1, min(3, #lista) do
 		local h = lista[i]

@@ -1,8 +1,6 @@
 {
  "Comprar una casilla del banco": "Acheter un emplacement de banque",
- "1. Habla con un banquero y toca «Comprar» (o el «+» de la barra) en el banco de Alfa.\n2. Compra la casilla con el botón del juego.\n3. Si el juego no te deja, cierra el banco, vuelve a hablar con el banquero y cómprala en el banco del juego.\nFunciona si: la casilla se compra; y si el juego la bloqueó, /alfa errores dice qué tenía tocado Alfa (cópialo para Toxic).": "1. Parle à un banquier et touche « Acheter » (ou le « + » de la barre) dans la banque d'Alfa.\n2. Achète l'emplacement avec le bouton du jeu.\n3. Si le jeu refuse, ferme la banque, reparle au banquier et achète-le dans la banque du jeu.\nÇa marche si : l'emplacement est acheté ; et si le jeu l'a bloqué, /alfa errores dit ce qu'Alfa avait touché (copie-le pour Toxic).",
  "La barra de la subasta y el buzón con otra escala": "La barre de l'hôtel des ventes et la boîte aux lettres à une autre échelle",
- "1. En Opciones > Interfaz pon la escala de la interfaz en 0,8 y abre la subasta y el buzón.\n2. Haz lo mismo con 1,2 (o la más grande que deje el juego).\nFunciona si: la barra de Alfa y la placa del buzón quedan bajo las pestañas, sin tapar ninguna pestaña ni botón del juego. Si alguna tapa algo, /alfa errores lo dice con las escalas.": "1. Dans Options > Interface, mets l'échelle de l'interface à 0,8 et ouvre l'hôtel des ventes et la boîte aux lettres.\n2. Fais pareil avec 1,2 (ou la plus grande permise).\nÇa marche si : la barre d'Alfa et le panneau du courrier restent sous les onglets, sans couvrir aucun onglet ni bouton du jeu. Sinon, /alfa errores le dit avec les échelles.",
  "Forja": "Forge",
  "Yunque": "Enclume",
  "Alfa aprende tus forjas y yunques": "Alfa apprend tes forges et enclumes",
@@ -28,5 +26,7 @@
  "En la subasta te sale más barato.": "C'est moins cher à l'hôtel des ventes.",
  "Preguntar a mi manada": "Demander à ma meute",
  "Le pregunté a tu manada qué lleva. Si alguien sabe, el plan se rehace solo.": "J'ai demandé à ta meute ce qu'il faut. Si quelqu'un sait, le plan se refait tout seul.",
- "Comprar los materiales (comerciante o subasta, lo más barato): ≈ %s.": "Acheter les composants (marchand ou HV, le moins cher) : ≈ %s."
+ "Comprar los materiales (comerciante o subasta, lo más barato): ≈ %s.": "Acheter les composants (marchand ou HV, le moins cher) : ≈ %s.",
+ "En el banco de Alfa toca «Comprar»; si el juego no te deja, cierra y vuelve a hablar con el banquero.\nFunciona si: la casilla se compra. Si no, copia lo que dice /alfa errores.": "Dans la banque d'Alfa, touche « Acheter » ; si le jeu refuse, ferme et reparle au banquier.\nÇa marche si : l'emplacement s'achète. Sinon, copie ce que dit /alfa errores.",
+ "Abre la subasta y el buzón con la escala de la interfaz en 0,8 y luego en 1,2.\nFunciona si: la barra de Alfa y la placa del buzón quedan bajo las pestañas, sin tapar ningún botón.": "Ouvre l'hôtel des ventes et la boîte aux lettres avec l'échelle de l'interface à 0,8 puis 1,2.\nÇa marche si : la barre d'Alfa et la plaque de la boîte restent sous les onglets, sans cacher de bouton."
 }

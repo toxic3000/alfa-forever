@@ -1,8 +1,5 @@
 {
   "(intento %d)": "(%d번째 시도)",
-  "1. En una mazmorra con jefes arriba y abajo (por ejemplo, las Cuevas de los Lamentos), vence a un jefe.\n2. Mira la brújula y el plano (sus niveles, arriba).\nFunciona si: la brújula dice «Hay que subir» o «Hay que bajar» bien (no al revés) y el plano marca el nivel del siguiente jefe.": "1. 위아래에 우두머리가 있는 던전(예: 통곡의 동굴)에서 우두머리 하나를 처치하세요.\n2. 나침반과 지도(위쪽의 층)를 보세요.\n작동 기준: 나침반이 「올라가야 해요」나 「내려가야 해요」를 올바르게(반대가 아니라) 말하고, 지도가 다음 우두머리의 층을 표시하면 돼요.",
-  "1. Entra a una mazmorra clásica (por ejemplo, las Minas de la Muerte) y aprieta M.\n2. Mira el plano: los jefes numerados en su lugar, el siguiente resaltado y la entrada.\n3. Pasa el ratón por un jefe y dale clic.\nFunciona si: el plano sale con sus jefes, el globo trae su consejo y el clic enseña lo que suelta. En una de Forever sin plano, la M abre el mapa del juego.": "1. 클래식 던전(예: 죽음의 폐광)에 들어가 M을 누르세요.\n2. 지도를 보세요: 제자리에 번호가 붙은 우두머리, 강조된 다음 우두머리, 그리고 입구.\n3. 우두머리 위에 마우스를 올리고 클릭하세요.\n작동 기준: 지도에 우두머리가 나오고, 툴팁에 조언이 있고, 클릭하면 떨어뜨리는 물건이 보이면 돼요. 지도가 없는 Forever 던전에서는 M이 게임 지도를 열어요.",
-  "1. Entra a una mazmorra y camina un poco.\n2. Abre su mapa (M).\nFunciona si: el plano dice dónde estás con tu flecha y la brújula gira contigo. Si dice «Vas por aquí (aprox.)», el juego no comparte tu posición dentro: Alfa ya lo anotó y sigue con tu avance por jefes. Cualquiera de las dos sirve para saberlo.": "1. 던전에 들어가 조금 걸어 보세요.\n2. 던전 지도(M)를 여세요.\n작동 기준: 지도에 화살표로 내 위치가 나오고 나침반이 함께 돌아요. 「대략 여기」라고 나오면 게임이 안에서 위치를 알려 주지 않는 거예요: Alfa가 이미 기록했고 우두머리 진행으로 안내해요. 둘 중 어느 쪽이든 알 수 있으면 돼요.",
   "Abajo [nivel]": "아래층",
   "Alfa aprende sus jefes al pelear con ellos: llevas %d.": "Alfa는 싸우면서 우두머리를 배워요: 지금까지 %d명.",
   "Alfa aún no conoce a los que faltan: los aprende al pelear con ellos.": "Alfa는 남은 우두머리를 아직 몰라요: 싸우면서 배워요.",
@@ -36,5 +33,8 @@
   "misiones %d de %d": "퀘스트 %d/%d",
   "sigue [jefe]": "다음",
   "vencido [jefe]": "처치함",
-  "¿Alfa sabe dónde estás dentro de una mazmorra?": "Alfa가 던전 안에서 내 위치를 알까요?"
+  "¿Alfa sabe dónde estás dentro de una mazmorra?": "Alfa가 던전 안에서 내 위치를 알까요?",
+  "Entra a una mazmorra clásica y aprieta M; pasa el ratón por un jefe y haz clic.\nFunciona si: salen los jefes numerados y la entrada, con su consejo, y el clic enseña lo que suelta.": "클래식 던전에 들어가 M을 누르고, 우두머리에 마우스를 올려 클릭하세요.\n정상이라면: 번호 붙은 우두머리와 팁이 있는 입구가 보이고, 클릭하면 전리품이 나옵니다.",
+  "Camina un poco dentro de una mazmorra y abre su mapa.\nFunciona si: tu flecha sale en el plano y la brújula gira contigo, o dice «Vas por aquí (aprox.)»: cualquiera de las dos sirve.": "던전 안을 조금 걷고 그 지도를 여세요.\n정상이라면: 내 화살표가 평면도에 보이고 나침반이 같이 돌거나 “대략 여기”가 나옵니다. 둘 중 하나면 됩니다.",
+  "En una mazmorra con jefes arriba y abajo, vence a uno.\nFunciona si: la brújula dice bien «Hay que subir» o «Hay que bajar» y el plano marca el nivel del siguiente jefe.": "위아래에 우두머리가 있는 던전에서 하나를 처치하세요.\n정상이라면: 나침반이 “올라가야 해요” 또는 “내려가야 해요”를 맞게 알리고 평면도에 다음 우두머리의 층이 표시됩니다."
 }

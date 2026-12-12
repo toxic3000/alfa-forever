@@ -52,7 +52,6 @@
  "Aún no buscas grupos en la ventana del juego: busca una vez y vuelve a escribir esto.": "Tu n’as pas encore cherché de groupe dans la fenêtre du jeu : cherche une fois et retape ceci.",
  "Viste %d búsquedas: la última trajo %d grupos; %d grupos decían su misión.": "Tu as vu %d recherches : la dernière a donné %d groupes ; %d groupes indiquaient leur quête.",
  "El buscador de grupos de Forever": "La recherche de groupe de Forever",
- "1. Abre el buscador de grupos del juego (si lo tiene tu cliente) y busca grupos de misiones.\n2. Escribe /alfa confirmar y pulsa este punto.\nFunciona si: dice cuántos grupos viste y cuántos decían su misión. Si no hay buscador, también sirve saberlo: cuéntalo con /alfa reportar.": "1. Ouvre la recherche de groupe du jeu (si ton client l’a) et cherche des groupes de quête.\n2. Tape /alfa confirmar et appuie sur ce point.\nÇa marche si : il dit combien de groupes tu as vus et combien indiquaient leur quête. S’il n’y a pas de recherche de groupe, c’est utile aussi : dis-le avec /alfa reportar.",
  "%s ya vio tu pedido: si te abre la puerta, te llega su invitación.": "%s a vu ta demande : s’il t’ouvre la porte, son invitation arrivera.",
  "Ese pedido ya pasó: si todavía quiere entrar, te lo vuelve a pedir.": "Cette demande a expiré : s’il veut toujours entrer, il redemandera.",
  "%s pide entrar a tu guarida": "%s demande à entrer dans ta tanière",
@@ -69,5 +68,6 @@
  "A %s le faltan %d": "%s : encore %d",
  "Buscar quién la hace": "Chercher qui la fait",
  "%d lobo de la manada lleva esta misión. Clic: quién es, cómo va y dónde está.": "%d loup de la meute a cette quête. Clic : qui c’est, où il en est et où il se trouve.",
- "%d lobos de la manada llevan esta misión. Clic: quiénes son, cómo van y dónde están.": "%d loups de la meute ont cette quête. Clic : qui ils sont, où ils en sont et où ils se trouvent."
+ "%d lobos de la manada llevan esta misión. Clic: quiénes son, cómo van y dónde están.": "%d loups de la meute ont cette quête. Clic : qui ils sont, où ils en sont et où ils se trouvent.",
+ "Busca grupos de misiones en el buscador de grupos del juego y pulsa este punto en /alfa confirmar.\nFunciona si: dice cuántos grupos viste y cuántos decían su misión.": "Cherche des groupes de quêtes dans l'outil de recherche de groupe du jeu et clique ce point dans /alfa confirmar.\nÇa marche si : il indique combien de groupes tu as vus et combien citaient leur quête."
 }

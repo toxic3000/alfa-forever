@@ -51,5 +51,5 @@
  "Si la ventana no empieza en la orilla izquierda de tu otro monitor (el de la izquierda), arrástrala ahí una vez; Windows la recordará.": "如果視窗沒有從你另一台螢幕（左邊那台）的左邊緣開始，就把它拖過去一次；Windows 會記住。",
  "Tu otro monitor está:": "你的另一台螢幕在：",
  "Como el juego, o el orden de Alfa: por tipo (equipo, consumibles, materiales… y la chatarra al final), por calidad o por nombre.": "同遊戲，或 Alfa 的順序：按類型（裝備、消耗品、材料……垃圾放最後）、按品質或按名稱。",
- "Por nombre, tipo o calidad (verde, azul…) y por nivel de objeto: 20, >20, 20-30. También por lo que es (arma, material, comida…) y por lo que Alfa sabe: mejora, nuevo, candado, sin usar, sobra, subasta. Con «-» delante quitas: -gris. Lo que coincide se resalta.": "按名稱、類型或品質（綠色、藍色……）以及物品等級：20、>20、20-30。也可以按它是什麼（武器、材料、食物……）和 Alfa 知道的：提升、新、上鎖、未使用、多餘、拍賣。前面加「-」表示排除：-灰色。符合的會醒目顯示。"
+ "Por nombre, tipo o calidad (verde, azul…), por nivel (20, >20, 20-30) o por lo que Alfa sabe: mejora, nuevo, candado, sin usar, sobra, subasta. Con «-» delante quitas: -gris.": "按名稱、類型或品質（綠色、藍色……）、等級（20、>20、20-30）或 Alfa 知道的：提升、新、上鎖、未使用、多餘、拍賣。前面加「-」排除：-灰色。"
 }

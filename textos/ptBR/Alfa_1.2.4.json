@@ -37,7 +37,6 @@
  "Cerrar mi guarida": "Fechar minha toca",
  "Cerraste tu guarida.": "Você fechou sua toca.",
  "Colmillo": "Presa",
- "Cuando una zona se llena, el juego la parte en guaridas (capas): el mismo lugar con otra gente, otros raros y otros minerales. Pide entrar a la de alguien de la manada y el juego te pasa al unirte a su grupo.": "Quando uma zona enche, o jogo a divide em tocas (camadas): o mesmo lugar com outras pessoas, outros raros e outros minérios. Peça para entrar na de alguém da matilha e o jogo leva você ao entrar no grupo dele.",
  "En una mazmorra no hay guaridas.": "Não há tocas dentro de uma masmorra.",
  "Está en combate. Prueba en un momento.": "Está em combate. Tente daqui a pouco.",
  "Estás en la %s": "Você está na %s",
@@ -161,5 +160,6 @@
  "Lya te guía, un asistente más sencillo y las guaridas": "A Lya guia você, uma configuração mais simples e as tocas",
  "Pregúntale a Lya: clic derecho en ella y «¿En qué te ayudo?». Te explica cada parte de Alfa y te lleva con un clic.": "Pergunte à Lya: botão direito nela e “Em que te ajudo?”. Ela explica cada parte do Alfa e leva você com um clique.",
  "La configuración es más visual: tres tarjetas para decidir cuánto te ayuda Alfa y tus extras en un mosaico.": "A configuração ficou mais visual: três cartões para decidir quanto o Alfa ajuda e seus extras num mosaico.",
- "tocando a la puerta…": "batendo à porta..."
+ "tocando a la puerta…": "batendo à porta...",
+ "Cuando una zona se llena, el juego la parte en guaridas (capas): el mismo lugar con otra gente, raros y minerales. Pide entrar a la de alguien de la manada y pasas al unirte a su grupo.": "Quando uma zona enche, o jogo a divide em tocas (camadas): o mesmo lugar com outras pessoas, raros e minérios. Peça a de alguém da matilha e você passa ao entrar no grupo dele."
 }

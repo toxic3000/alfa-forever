@@ -16,7 +16,6 @@
  "Notas del paso": "Notes d'étape",
  "La nota de cada paso, bajo sus metas.": "La note de chaque étape, sous ses objectifs.",
  "Marcar las misiones nuevas de Forever": "Marquer les quêtes nouvelles de Forever",
- "Te sugiere metas de pasos de más adelante cuando pasas cerca, de tu registro de misiones y de lo que hay alrededor. Salen bajo el paso, en «Mientras estás aquí»: clic para que la flecha vaya ahí; clic derecho para quitarla de aquí (quitada dos veces, no vuelve en esta zona).": "Te propose des objectifs d'étapes plus lointaines quand tu passes à côté, de ton journal de quêtes et de ce qui t'entoure. Ils apparaissent sous l'étape, dans « Tant que tu es là » : clic pour que la flèche y aille ; clic droit pour l'écarter ici (écartée deux fois, elle ne revient plus dans cette zone).",
  "Qué tan cerca": "À quelle distance",
  "Lo cerca que debes estar de donde sale algo para que te lo sugiera. Se quita un poco más lejos.": "La distance à laquelle tu dois être d'un endroit pour qu'Alfa te le propose. Il disparaît un peu plus loin.",
  "También entregas cercanas": "Aussi les rendus proches",
@@ -37,7 +36,6 @@
  "Lo que hacen la guía, sus botones y sus avisos en mazmorras, bandas, campos de batalla y arenas. «Ventana de guía» en el menú del lobo, su tecla o /alfa guia la abren ahí hasta que salgas.": "Ce que font le guide, ses boutons et ses alertes en donjon, raid, champ de bataille et arène. « Fenêtre du guide » dans le menu du loup, sa touche ou /alfa guia l'ouvrent là jusqu'à ta sortie.",
  "Mostrar y ocultar": "Afficher et masquer",
  "Botón flotante": "Bouton flottant",
- "Un botón pequeño con el lobo que pones donde quieras. Clic: abre la ventana de Alfa; clic derecho: el menú; arrástralo para moverlo. Se esconde con la guía en combate y en mazmorras si ahí la tienes en «Ocultar».": "Un petit bouton loup que tu places où tu veux. Clic : ouvre la fenêtre d'Alfa ; clic droit : le menu ; fais-le glisser pour le déplacer. Il se cache avec le guide en combat et en donjon si tu l'y as réglé sur « Masquer ».",
  "Lobo del minimapa": "Loup de la minicarte",
  "El lobo de Alfa en la orilla del minimapa. Clic: abre la ventana de Alfa; clic derecho: el menú; arrástralo para moverlo.": "Le loup d'Alfa au bord de la minicarte. Clic : ouvre la fenêtre d'Alfa ; clic droit : le menu ; fais-le glisser pour le déplacer.",
  "Dejar la flecha al ocultar Alfa": "Garder la flèche si Alfa est masqué",
@@ -330,7 +328,6 @@
  "Ver el avance de mi grupo en la guía": "Voir la progression du groupe dans le guide",
  "Sus cuentas bajo tus metas, y quién no tiene una misión que tú sí, con un botón para compartirla.": "Leurs compteurs sous tes objectifs, et qui n'a pas une quête que tu as, avec un bouton pour la partager.",
  "Panel del grupo": "Panneau du groupe",
- "Se abre solo cuando alguien de tu grupo también usa Alfa: el nivel, el paso y lo que le falta de cada uno; clic en un nombre y la flecha lo sigue. Si lo cierras, se queda cerrado; /alfa party lo abre otra vez.": "S'ouvre tout seul quand quelqu'un de ton groupe utilise aussi Alfa : le niveau, l'étape et ce qui manque à chacun ; clic sur un nom et la flèche le suit. Si tu le fermes, il reste fermé ; /alfa party le rouvre.",
  "Decir quién necesita un botín de misión": "Dire qui a besoin d'un butin de quête",
  "En el botín o en una tirada, una línea bajo el objeto de misión que alguien de tu grupo necesita y tú no. Alfa no tira ni dice nada por ti.": "Au butin ou pendant un jet, une ligne sous l'objet de quête dont quelqu'un de ton groupe a besoin et pas toi. Alfa ne lance pas les dés et ne dit rien à ta place.",
  "En el chat del grupo": "Dans le chat de groupe",
@@ -395,5 +392,8 @@
  "Aceptar las misiones de la guía": "Accepter les quêtes du guide",
  "Solo las de los pasos que siguen en tus guías abiertas. Mantén Mayús para no aceptar.": "Seulement celles des prochaines étapes de tes guides ouverts. Maintiens Maj pour ne pas accepter.",
  "Entregar las misiones de la guía": "Rendre les quêtes du guide",
- "Entrega sola las misiones de tus guías. Mantén Mayús para no entregar.": "Rend toute seule les quêtes de tes guides. Maintiens Maj pour ne pas rendre."
+ "Entrega sola las misiones de tus guías. Mantén Mayús para no entregar.": "Rend toute seule les quêtes de tes guides. Maintiens Maj pour ne pas rendre.",
+ "Te sugiere metas de más adelante cuando pasas cerca. Salen bajo el paso, en «Mientras estás aquí»: clic para ir; clic derecho para quitarla (quitada dos veces, no vuelve en esta zona).": "Te propose des objectifs d'étapes plus loin quand tu passes près. Sous l'étape, dans « Tant que tu es là » : clic pour y aller ; clic droit pour l'écarter (deux fois : plus dans cette zone).",
+ "Un botón pequeño con el lobo. Clic: abre Alfa; clic derecho: el menú; arrástralo a donde quieras. Se esconde con la guía en combate y en mazmorras si ahí la ocultas.": "Un petit bouton loup. Clic : ouvre Alfa ; clic droit : le menu ; fais-le glisser où tu veux. Il se cache avec le guide en combat et en donjon si tu l'y masques.",
+ "Se abre solo cuando alguien de tu grupo usa Alfa: su nivel, su paso y lo que le falta; clic en un nombre y la flecha lo sigue. Si lo cierras, se queda cerrado; /alfa party lo abre.": "S'ouvre seul quand quelqu'un de ton groupe utilise Alfa : niveau, étape et ce qui lui manque ; clic sur un nom et la flèche le suit. Fermé, il reste fermé ; /alfa party le rouvre."
 }

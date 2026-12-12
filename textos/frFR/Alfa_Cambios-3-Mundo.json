@@ -55,7 +55,6 @@
  "La flecha te lleva aquí.": "La flèche vous mène ici.",
  "La ruta te lleva a %s. La flecha está apagada: enciéndela en Ajustes > Guía para verla.": "L'itinéraire vous mène à %s. La flèche est désactivée : activez-la dans Réglages > Guide pour la voir.",
  "La tecla del mapa abre este mapa": "La touche de la carte ouvre cette carte",
- "La tecla que abre el mapa del juego (M) abre el de Alfa; en él, un botón te lleva al del juego. Apágalo y la tecla vuelve a abrir el del juego. También puedes darle una tecla propia en Opciones > Teclado > Alfa.": "La touche qui ouvre la carte du jeu (M) ouvre celle d'Alfa ; dans celle-ci, un bouton mène à celle du jeu. Désactivez cette option et la touche ouvre de nouveau la carte du jeu. Vous pouvez aussi lui donner sa propre touche dans Options > Raccourcis > Alfa.",
  "Las cuentas de prueba no pueden compartir: el juego no lo permite.": "Les comptes d'essai ne peuvent pas partager : le jeu ne le permet pas.",
  "Lavanda": "Lavande",
  "Lo que comparte alguien de tu grupo con Alfa llega a tus marcadores, con su nombre, y te avisa para seguirlo.": "Ce que partage avec Alfa quelqu'un de votre groupe arrive dans vos marqueurs, avec son nom, et vous prévient pour que vous le suiviez.",
@@ -101,5 +100,6 @@
  "¿Borrar todos tus marcadores?": "Effacer tous vos marqueurs ?",
  "Ámbar": "Ambre",
  "Ícono": "Icône",
- "Únete a un grupo para compartir tus marcadores.": "Rejoignez un groupe pour partager vos marqueurs."
+ "Únete a un grupo para compartir tus marcadores.": "Rejoignez un groupe pour partager vos marqueurs.",
+ "La tecla del mapa (M) abre el de Alfa; en él, un botón te lleva al del juego. Apágalo y vuelve a abrir el del juego. También puedes darle su tecla en Opciones > Teclado > Alfa.": "La touche de la carte (M) ouvre celle d'Alfa ; un bouton y mène à celle du jeu. Désactive l'option et elle rouvre celle du jeu. Tu peux aussi lui donner sa touche dans Options > Raccourcis > Alfa."
 }

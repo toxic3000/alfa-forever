@@ -577,6 +577,12 @@ local function bloqueRecetas(padre)
 		local nota
 		if #todas == 0 then
 			nota = { titulo = L["Todavía no conozco tus recetas"], texto = L["Abre la ventana de tu profesión una vez y Alfa leerá tus recetas para decirte cuáles te dejan ganancia."] }
+			-- 1.7.2 (38): con un oficio de crear, la ventana del juego (clic seguro); sin ninguno, a elegirlo.
+			local crea = false
+			for _, o in ipairs(M.Oficios.Lista()) do if o.conocido then crea = true break end end
+			local seguro = crea and K.AbrirJuego("oficios") or nil
+			if seguro then nota.accion = { texto = L["Abrir tus oficios"], icono = "ic-oficios", seguro = seguro }
+			else nota.accion = { texto = L["Ver mis oficios"], icono = "ic-oficios", alClic = function() N.Abrir("oficios") end } end
 		elseif #filas == 0 then
 			nota = { titulo = L["Ninguna receta deja ganancia"], texto = L["Ninguna de tus recetas deja ganancia con los precios que tienes."] }
 		end

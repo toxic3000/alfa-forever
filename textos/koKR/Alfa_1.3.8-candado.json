@@ -27,7 +27,6 @@
  "Ojo: tiene candado": "주의: 잠긴 아이템",
  "Ponerle candado": "잠그기",
  "Quitarle el candado": "잠금 풀기",
- "Ponle candado: Alt+clic derecho sobre el objeto en tus bolsas. Con candado no se borra, no se vende y nada de Alfa lo toca. Lo épico, lo de misiones, tu piedra de hogar y tus conjuntos ya lo traen solos.": "잠가 두세요: 가방에서 아이템을 Alt+우클릭하면 됩니다. 잠긴 아이템은 파괴되지도 팔리지도 않고 Alfa도 건드리지 않아요. 영웅 아이템, 퀘스트 아이템, 귀환석, 장비 세트는 처음부터 잠겨 있어요.",
  "Tiene candado: no se puede borrar": "잠김: 파괴할 수 없음",
  "Tiene candado: no se vende": "잠김: 팔리지 않음",
  "Vendiste algo con candado": "잠긴 아이템을 팔았습니다",
@@ -37,5 +36,6 @@
  "automático: épico o legendario": "자동: 영웅 또는 전설",
  "en toda la cuenta": "계정 전체",
  "¡Este objeto tiene candado!": "이 아이템은 잠겨 있습니다!",
- "¿Cómo evito borrar o vender algo por error?": "실수로 파괴하거나 팔지 않으려면 어떻게 하나요?"
+ "¿Cómo evito borrar o vender algo por error?": "실수로 파괴하거나 팔지 않으려면 어떻게 하나요?",
+ "Ponle candado: Alt+clic derecho en tus bolsas. Con candado no se borra, no se vende y Alfa no lo toca. Lo épico, lo de misiones, tu piedra de hogar y tus conjuntos ya lo traen.": "자물쇠를 거세요: 가방에서 Alt+우클릭. 잠그면 삭제·판매되지 않고 Alfa도 건드리지 않습니다. 에픽 아이템, 퀘스트 아이템, 귀환석, 세트는 이미 잠겨 있습니다."
 }

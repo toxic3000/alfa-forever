@@ -81,7 +81,6 @@
  "Error": "Ошибка",
  "Errores de Lua de Alfa en esta sesión:": "Ошибки Lua в Alfa за этот сеанс:",
  "Errores de Lua de Alfa en esta sesión: ninguno": "Ошибки Lua в Alfa за этот сеанс: нет",
- "Es opcional. Si dices que sí, los lobos de La Jauría que usan Alfa ven a tu personaje en el mapa de WoW, como ves a tu grupo, y pueden llegar a donde estás con la flecha; y tú a ellos. Alfa solo comparte dónde anda tu personaje dentro del juego: la zona, el punto en el mapa, su nivel y su clase. Nada de tu ubicación real, tu computadora ni tu cuenta.": "Это необязательно. Если ты согласишься, волки La Jauría, которые пользуются Alfa, будут видеть твоего персонажа на карте WoW, как ты видишь свою группу, и смогут добраться до тебя по стрелке, а ты — до них. Alfa передает только то, где твой персонаж находится в игре: зону, точку на карте, его уровень и класс. Никогда — твое реальное местоположение, компьютер или учетную запись.",
  "Escribe en el chat del grupo cuando terminas un objetivo de una misión compartida. Viene apagado para no llenar el chat de nadie.": "Пишет в чат группы, когда ты выполняешь цель общего задания. По умолчанию выключено, чтобы ни у кого не засорять чат.",
  "Estilo": "Стиль",
  "Fijar tu hogar en la posada de tu guía": "Делать таверну гайда своим домом",
@@ -222,7 +221,6 @@
  "Además del ícono, un brillo dorado que late alrededor de su barra.": "Кроме значка — пульсирующее золотое свечение вокруг полосы.",
  "Al enemigo le queda poca vida: Quemadura de las Sombras lo remata.": "У противника мало здоровья: Ожог тьмы добьет его.",
  "Al enemigo le queda poca vida: remátalo al instante.": "У противника мало здоровья: добейте его мгновенно.",
- "Alfa sugiere con su prioridad para %s, leyendo solo tu personaje: tu recurso, tus recargas, los efectos que el juego activa y la vida del enemigo cuando se puede leer. Con varios enemigos cambia a las de área. Tú decides qué presionar.": "Alfa подсказывает по своему приоритету (%s), читая только вашего персонажа: ресурс, восстановление способностей, эффекты, которые подсвечивает игра, и здоровье противника, когда его можно прочитать. При нескольких противниках переключается на способности по области. Что нажимать — решаете вы.",
  "Antes de pelear": "Перед боем",
  "Antes de pelear: abre con Piroexplosión, tu hechizo más fuerte.": "Перед боем: начните с Огненной глыбы — вашего самого сильного заклинания.",
  "Así se lee tu ayuda de rotación": "Как читать помощника ротации",
@@ -240,8 +238,10 @@
  "Contra no-muertos y demonios: Exorcismo pega muy fuerte.": "Против нежити и демонов: Экзорцизм бьет очень сильно.",
  "Cortar": "Прерывание",
  "Cólera de las bestias: tu mascota pega mucho más un rato.": "Звериный гнев: ваш питомец какое-то время бьет намного сильнее.",
- "De arriba abajo: la primera que el juego te deja usar es la que sale en el ícono. Lo que el juego hace brillar pasa al frente; las de área salen con varios enemigos peleando. Solo aparecen las que ya aprendiste.": "Сверху вниз: первая способность, которую игра позволяет использовать, показывается на значке. То, что игра подсвечивает, выходит вперед; способности по области появляются, когда сражаются несколько противников. Показываются только изученные.",
  "Deseo de muerte: mucho más daño un rato; úsalo en peleas largas.": "Жажда смерти: намного больше урона на время; используйте в долгих боях.",
  "Efecto activo": "Активный эффект",
- "El enemigo está lanzando un hechizo: Choque de tierra lo corta.": "Противник читает заклинание: Земной шок прервет его."
+ "El enemigo está lanzando un hechizo: Choque de tierra lo corta.": "Противник читает заклинание: Земной шок прервет его.",
+ "Es opcional. Si dices que sí, los lobos con Alfa ven a tu personaje en el mapa del juego y tú a ellos: zona, punto, nivel y clase. Nada de tu ubicación real, tu computadora ni tu cuenta.": "По желанию. Если согласишься, волки с Alfa увидят твоего персонажа на карте игры, а ты — их: зона, точка, уровень и класс. Ничего о реальном местоположении, компьютере или аккаунте.",
+ "Alfa sugiere con su prioridad para %s: tu recurso, tus recargas, tus efectos y la vida del enemigo si se puede leer. Con varios enemigos, las de área. Tú decides qué presionar.": "Alfa подсказывает по своему приоритету для %s: твой ресурс, восстановление, эффекты и здоровье врага, если его видно. При нескольких врагах — по области. Что нажимать, решаешь ты.",
+ "De arriba abajo: la primera que puedes usar sale en el ícono. Lo que el juego hace brillar pasa al frente; las de área, con varios enemigos. Solo aparecen las que ya aprendiste.": "Сверху вниз: первая доступная показывается на значке. То, что подсвечивает игра, идёт вперёд; по области — при нескольких врагах. Показываются только изученные."
 }

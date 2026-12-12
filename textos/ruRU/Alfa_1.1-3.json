@@ -214,7 +214,6 @@
  "Muy pronto": "Скоро",
  "Que la manada vea a mi personaje en el mapa": "Пусть стая видит моего персонажа на карте",
  "Que me vean en el mapa": "Пусть меня видят на карте",
- "Si quieres, tu personaje aparece en el mapa del juego de los lobos que usan Alfa, y ellos en el tuyo: quién anda cerca, dónde y, con un clic, la flecha te lleva. Solo es el lugar de tu personaje dentro de WoW, nunca tu ubicación real. Tu grupo se ve siempre.": "Если хотите, ваш персонаж появится на карте игры у волков, которые пользуются Alfa, а они — на вашей: кто рядом, где, и одним щелчком стрелка ведет к ним. Это только место персонажа в WoW, никогда ваше реальное местоположение. Ваша группа видна всегда.",
  "Sí, que me vean": "Да, пусть видят",
  "que la manada vea a tu personaje en el mapa": "пусть стая видит вашего персонажа на карте",
  "Ajustes del mapa": "Настройки карты",
@@ -238,5 +237,6 @@
  "Terreno, como el minimapa": "Рельеф, как на мини-карте",
  "Terreno: al acercarte se ve el suelo real del minimapa, con sus montañas, ríos y tonos. Clásico: solo el mapa pintado del juego.": "Рельеф: при приближении видна настоящая земля мини-карты с горами, реками и оттенками. Классическая: только нарисованная карта игры.",
  "%d de %d en tus bolsas": "%d из %d в сумках",
- "Tu loba compañera: consejos, ánimo y siempre a tu lado.": "Твоя волчица-спутница: советы, поддержка и всегда рядом."
+ "Tu loba compañera: consejos, ánimo y siempre a tu lado.": "Твоя волчица-спутница: советы, поддержка и всегда рядом.",
+ "Si quieres, tu personaje sale en el mapa de los lobos con Alfa, y ellos en el tuyo; con un clic, la flecha te lleva. Es su lugar dentro de WoW, nunca tu ubicación real. Tu grupo se ve siempre.": "Если хочешь, твой персонаж появится на карте волков с Alfa, а они — на твоей; одним щелчком стрелка ведёт к ним. Это место внутри WoW, никогда не реальное. Твою группу видно всегда."
 }

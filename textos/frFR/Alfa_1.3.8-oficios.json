@@ -69,10 +69,10 @@
  "Una tecla esconde todo Alfa menos la flecha, para explorar o tomar capturas. Otra pulsación lo devuelve. También con /alfa zen.": "Une touche cache tout Alfa sauf la flèche, pour explorer ou faire des captures. Un autre appui le ramène. Aussi avec /alfa zen.",
  "Probar el modo Zen": "Essayer le mode Zen",
  "Para volver: otra vez tu tecla, /alfa zen o el lobo del minimapa.": "Pour revenir : ta touche à nouveau, /alfa zen ou le loup de la minicarte.",
- "Alfa guarda tu última pelea: cuánto duró, tu daño y tu curación por segundo y lo que más te pegó. La ves en Combate o en el menú del medidor («Ver mi última pelea»); si quieres que salga sola, prende «Resumen al terminar cada pelea» en Combate.": "Alfa garde ton dernier combat : sa durée, tes dégâts et tes soins par seconde et ce qui t'a le plus frappé. Tu le vois dans Combat ou dans le menu du compteur (« Voir mon dernier combat ») ; pour qu'il s'affiche seul, active « Résumé après chaque combat » dans Combat.",
  "Ver mi última pelea": "Voir mon dernier combat",
  "A pedido": "À la demande",
  "Resumen al terminar cada pelea": "Résumé après chaque combat",
  "Una tarjeta al terminar: cuánto duró, tu daño y tu curación por segundo y lo que más te pegó. Apagado, tu última pelea se guarda igual y la ves aquí arriba o en el menú del medidor.": "Une carte à la fin : sa durée, tes dégâts et tes soins par seconde et ce qui t'a le plus frappé. Désactivé, ton dernier combat est quand même gardé : tu le vois ici en haut ou dans le menu du compteur.",
- "Con habilidad %d": "Compétence %d"
+ "Con habilidad %d": "Compétence %d",
+ "Alfa guarda tu última pelea: duración, daño, curación y lo que más te pegó. La ves en Combate o en el menú del medidor. Para que salga sola, prende «Resumen al terminar cada pelea».": "Alfa garde ton dernier combat : durée, dégâts, soins et ce qui t'a le plus frappé. Tu le vois dans Combat ou dans le menu du compteur. Pour qu'il s'affiche seul, active « Résumé après chaque combat »."
 }

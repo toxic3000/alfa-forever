@@ -367,7 +367,7 @@ N.Escuchar("ALFA_DATOS_LISTOS", function()
 	end
 	if not (M.Tareas and M.Tareas.Lanzar) then return evaluar() end
 	M.Tareas.Lanzar("guia:leer", function(ceder)
-		for q in pairs(P.IndiceMisiones(a)) do
+		for q in pairs(P.IndiceMisiones(a)) do -- trampa: ok (el índice se arma entero y ya no cambia: si cambia la guía, nace otro)
 			P.Mision(q)
 			ceder()
 		end

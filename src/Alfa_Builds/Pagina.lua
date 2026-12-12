@@ -216,7 +216,7 @@ local function ahora(e)
 	local desviado = fuera > 0 and (fuera >= 3 or fuera > st.hechos)
 	if libres == 0 and desviado then
 		local d = { icono = "ic-aviso", tono = "aviso", sobre = L["Tus talentos"], titulo = L["Tus puntos van por otro camino"],
-			texto = format(L["Tienes %d puntos fuera de %s. Alfa nunca quita talentos: para seguir este plan, reinicia tus talentos con tu entrenador de clase y Alfa te los vuelve a poner con un clic. O elige el plan de la rama que ya llevas."], fuera, b.titulo or ""),
+			texto = format(L["Tienes %d puntos fuera de %s. Alfa nunca quita talentos: reinícialos con tu entrenador de clase y Alfa pone este plan con un clic. O elige el plan de la rama que ya llevas."], fuera, b.titulo or ""),
 			insignias = { { N.Plural(fuera, L["%d punto fuera del plan"], L["%d puntos fuera del plan"]), "aviso" } } }
 		local mia = M.SpecActual()
 		if mia and mia ~= b.spec then

@@ -47,7 +47,6 @@
  "Qué talento poner ahora, tu plan de talentos y tu equipo.": "Welches Talent jetzt, dein Talentplan und deine Ausrüstung.",
  "Es el punto %d de %d de tu plan de talentos.": "Es ist Punkt %d von %d deines Builds.",
  "Ya tienes todos los talentos de este plan. ¡Bien hecho!": "Du hast schon alle Talente dieses Builds. Gut gemacht!",
- "Todos tus puntos ya están gastados y parte de ellos fuera de este plan de talentos. Para cambiarte a este plan, reinicia tus talentos con tu entrenador de clase; después Alfa te los aplica con un clic.": "Alle deine Punkte sind schon verteilt, und ein Teil davon außerhalb dieses Builds. Um zu diesem Build zu wechseln, setz deine Talente bei deinem Klassenlehrer zurück; danach wendet Alfa sie mit einem Klick an.",
  "Los talentos que siguen en el plan no están en tu árbol o no se pueden tomar todavía. Ponlos a mano en la ventana de talentos del juego o elige otro plan de talentos.": "Die nächsten Talente des Plans sind nicht in deinem Baum oder können noch nicht genommen werden. Verteile sie von Hand im Talentfenster des Spiels oder wähle einen anderen Build.",
  "Talentos: qué poner ahora y tu plan de talentos (/alfa builds aplicar | equipo | compartir)": "Talente: was du jetzt nimmst und dein Build (/alfa builds aplicar | equipo | compartir)",
  "Pega primero una cadena de talentos de Alfa.": "Füge zuerst einen Alfa-Build-Text ein.",
@@ -66,7 +65,6 @@
  "Abre la ventana de talentos del juego una vez o espera unos segundos: en cuanto Alfa la lea, te dice qué poner. Mientras, abajo ves tu plan de talentos.": "Öffne einmal das Talentfenster des Spiels oder warte ein paar Sekunden: Sobald Alfa es liest, sagt es dir, was du nehmen sollst. Unten siehst du so lange deinen Build.",
  "Plan completo": "Build komplett",
  "Tus %d puntos están donde tu plan los pide. Lo que sigue es el equipo: piezas con las estadísticas que le sirven a tu plan.": "Deine %d Punkte sind dort, wo dein Build sie will. Als Nächstes kommt die Ausrüstung: Teile mit den Werten, die dein Build braucht.",
- "Tienes %d puntos fuera de %s. Alfa nunca quita talentos: para seguir este plan, reinicia tus talentos con tu entrenador de clase y Alfa te los vuelve a poner con un clic. O elige el plan de la rama que ya llevas.": "Du hast %d Punkte außerhalb von %s. Alfa entfernt nie Talente: Um diesem Build zu folgen, setz deine Talente bei deinem Klassenlehrer zurück, und Alfa verteilt sie dir mit einem Klick neu. Oder wähle den Build des Zweigs, den du schon hast.",
  "Seguir un plan de %s": "Einem Build für %s folgen",
  "Lo que sigue en tu plan no está en tu árbol": "Was als Nächstes in deinem Build kommt, ist nicht in deinem Baum",
  "No hay un plan exacto para %s y %s: este es el que más se parece.": "Es gibt keinen genauen Build für %s und %s: Das ist der ähnlichste.",
@@ -97,5 +95,7 @@
  "Sí: en tus atajos de Alfa ponle una tecla a «Pregúntale a Lya» y otra a «Lo que te ofrece Lya», que hace lo de su botón.": "Ja: Gib in deinen Alfa-Tasten „Frag Lya“ eine Taste und eine weitere „Was Lya anbietet“, die macht, was ihr Knopf tut.",
  "Ver lo que te dije": "Sehen, was ich dir sagte",
  "Abrir tus atajos": "Deine Tasten öffnen",
- "Los datos de la Enciclopedia están apagados. Revisa Alfa: te digo cuáles prender y cómo.": "Die Daten der Enzyklopädie sind ausgeschaltet. Prüfe Alfa: Ich sage dir, welche du einschalten musst und wie."
+ "Los datos de la Enciclopedia están apagados. Revisa Alfa: te digo cuáles prender y cómo.": "Die Daten der Enzyklopädie sind ausgeschaltet. Prüfe Alfa: Ich sage dir, welche du einschalten musst und wie.",
+ "Tienes %d puntos fuera de %s. Alfa nunca quita talentos: reinícialos con tu entrenador de clase y Alfa pone este plan con un clic. O elige el plan de la rama que ya llevas.": "Du hast %d Punkte außerhalb von %s. Alfa entfernt nie Talente: Setz sie beim Klassenlehrer zurück, und Alfa verteilt diesen Plan mit einem Klick. Oder wähle den Plan des Zweigs, den du schon hast.",
+ "Ya gastaste todos tus puntos, y parte de ellos fuera de este plan. Para cambiarte, reinicia tus talentos con tu entrenador de clase; después Alfa los pone con un clic.": "Du hast alle Punkte ausgegeben, einen Teil außerhalb dieses Plans. Zum Wechseln setz deine Talente beim Klassenlehrer zurück; danach verteilt Alfa sie mit einem Klick."
 }

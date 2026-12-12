@@ -39,7 +39,8 @@ local function datos()
 	return l
 end
 
-local function nombreObjeto(id)
+-- El nombre si ya se sabe; si no, nil y se le pide al juego.
+local function nombreSabido(id)
 	local n = N.Cliente.NombreObjeto(id)
 	if type(n) == "string" and n ~= "" then return n end
 	local X = rawget(_G, "AlfaDatos")
@@ -48,8 +49,10 @@ local function nombreObjeto(id)
 		if ok and type(nombre) == "string" and nombre ~= "" then return nombre end
 	end
 	N.Cliente.PedirObjeto(id)
-	return format(L["Objeto %s"], tostring(id))
+	return nil
 end
+M.NombreSabido = nombreSabido
+local function nombreObjeto(id) return nombreSabido(id) or format(L["Objeto %s"], tostring(id)) end
 M.NombreObjeto = nombreObjeto
 
 ---------------------------------------------------------------------------

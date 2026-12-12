@@ -51,5 +51,5 @@
  "Si la ventana no empieza en la orilla izquierda de tu otro monitor (el de la izquierda), arrástrala ahí una vez; Windows la recordará.": "창이 다른 모니터(왼쪽)의 왼쪽 가장자리에서 시작하지 않으면 한 번 그곳으로 끌어 두세요. Windows가 기억합니다.",
  "Tu otro monitor está:": "다른 모니터 위치:",
  "Como el juego, o el orden de Alfa: por tipo (equipo, consumibles, materiales… y la chatarra al final), por calidad o por nombre.": "게임과 같이, 또는 Alfa의 순서: 종류별(장비, 소비용품, 재료... 잡동사니는 마지막), 품질별 또는 이름순.",
- "Por nombre, tipo o calidad (verde, azul…) y por nivel de objeto: 20, >20, 20-30. También por lo que es (arma, material, comida…) y por lo que Alfa sabe: mejora, nuevo, candado, sin usar, sobra, subasta. Con «-» delante quitas: -gris. Lo que coincide se resalta.": "이름, 종류, 품질(녹색, 파란색...)과 아이템 레벨: 20, >20, 20-30. 무엇인지(무기, 재료, 음식...)와 Alfa가 아는 것으로도: 향상, 새것, 잠금, 미사용, 남는것, 경매. 앞에 \"-\"를 붙이면 제외: -회색. 맞는 것이 강조됩니다."
+ "Por nombre, tipo o calidad (verde, azul…), por nivel (20, >20, 20-30) o por lo que Alfa sabe: mejora, nuevo, candado, sin usar, sobra, subasta. Con «-» delante quitas: -gris.": "이름, 종류, 품질(녹색, 파랑…), 레벨(20, >20, 20-30) 또는 Alfa가 아는 것으로: 개선, 새것, 잠금, 미사용, 남는 것, 경매. 앞에 “-”를 붙이면 제외: -회색."
 }

@@ -2074,6 +2074,7 @@ end
 local MICRO = {
 	talentos = { "TalentMicroButton", "PlayerSpellsMicroButton" },
 	hechizos = { "SpellbookMicroButton", "PlayerSpellsMicroButton" },
+	oficios = { "ProfessionMicroButton", "SpellbookMicroButton", "PlayerSpellsMicroButton" }, -- 1.7.2 (38)
 	bolsas = { "MainMenuBarBackpackButton" },
 	legado = { "LegacyMicroButton" },
 	comunidades = { "GuildMicroButton", "CommunitiesMicroButton" }, -- Hermandad y comunidades (1.2.3)

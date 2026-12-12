@@ -95,7 +95,6 @@
  "Alfa no toma misiones que no sirven a tu ruta. Tu registro queda limpio.": "Alfa nimmt keine Quests an, die deine Route nicht braucht. Dein Questlog bleibt sauber.",
  "Alfa se muestra en el idioma que elijas, aunque tu juego esté en otro.": "Alfa erscheint in der Sprache deiner Wahl, auch wenn dein Spiel in einer anderen ist.",
  "Alfa se recarga para cambiar el idioma. La configuración sigue donde la dejaste.": "Alfa lädt neu, um die Sprache zu wechseln. Die Einrichtung geht dort weiter, wo du aufgehört hast.",
- "Alfa sugiere con su prioridad para %s, leyendo solo tu personaje: tu recurso, tus recargas, los efectos que el juego activa y la vida del enemigo cuando se puede leer. Con varios enemigos cambia a las de área. Tú decides qué presionar.": "Alfa schlägt mit seiner Priorität für %s vor und liest nur deinen Charakter: deine Ressource, deine Abklingzeiten, die Effekte, die das Spiel aufleuchten lässt, und die Gesundheit des Gegners, wenn sie lesbar ist. Bei mehreren Gegnern wechselt es zu Flächenfähigkeiten. Was du drückst, entscheidest du.",
  "Alfa usa código y datos de estos proyectos libres, con sus avisos de autor y sus licencias incluidos en cada carpeta:": "Alfa nutzt Code und Daten aus diesen freien Projekten, mit ihren Urheberhinweisen und Lizenzen in jedem Ordner:",
  "Antes de atacar, mira quién está cerca. Pelear con uno a la vez es más seguro.": "Schau vor dem Angriff, wer in der Nähe ist. Einer nach dem anderen ist sicherer.",
  "Antes de empezar, unas palabras de la manada.": "Bevor wir loslegen, ein paar Worte vom Rudel.",
@@ -187,7 +186,6 @@
  "Configuración terminada": "Einrichtung abgeschlossen",
  "Configuración y ayuda": "Einrichtung und Hilfe",
  "Configurar": "Einrichten",
- "Confirmado por Blizzard (su noticia del sistema de Legado de WoW Forever): los 65 retos de 1 punto, el tope de 16 por personaje, los tres árboles, los cuatro premios del registro y lo del modo extremo.": "Von Blizzard bestätigt (ihre News zum Vermächtnis-System von WoW Forever): die 65 Herausforderungen zu je 1 Punkt, die Obergrenze von 16 pro Charakter, die drei Bäume, die vier Belohnungen der Leiste und die Hardcore-Regeln.",
  "Conflagrar: consume tu Inmolar para un golpe fuerte.": "Feuersbrunst: verbraucht deinen Feuerbrand für einen starken Treffer.",
  "Conseguir %d × %s": "%d × %s besorgen",
  "Conseguir un objeto": "Einen Gegenstand besorgen",
@@ -223,7 +221,6 @@
  "Dar a las barras el estilo de Alfa": "Den Leisten Alfas Stil geben",
  "Dar al chat el estilo de Alfa": "Dem Chat Alfas Stil geben",
  "Dar al minimapa el estilo de Alfa": "Der Minikarte Alfas Stil geben",
- "De arriba abajo: la primera que el juego te deja usar es la que sale en el ícono. Lo que el juego hace brillar pasa al frente; las de área salen con varios enemigos peleando. Solo aparecen las que ya aprendiste.": "Von oben nach unten: Die erste, die das Spiel dich einsetzen lässt, erscheint im Symbol. Was das Spiel leuchten lässt, rückt nach vorn; Flächenfähigkeiten erscheinen, wenn du gegen mehrere Gegner kämpfst. Es erscheinen nur die, die du schon erlernt hast.",
  "De clase": "Klasse",
  "De clase: %s": "Klasse: %s",
  "De fábrica el seguimiento muestra solo lo que estás haciendo; encendido, muestra el paso completo con sus notas.": "Standardmäßig zeigt der Tracker nur, was du gerade tust; eingeschaltet zeigt er den ganzen Schritt mit seinen Notizen.",
@@ -234,5 +231,8 @@
  "Dentro de %s (mazmorra)": "In %s (Dungeon)",
  "Desbloquear posición": "Position entsperren",
  "Deseo de muerte: mucho más daño un rato; úsalo en peleas largas.": "Todeswunsch: eine Weile viel mehr Schaden; nutze ihn in langen Kämpfen.",
- "Desmarca las metas hechas de este personaje (las que ya se cumplen se vuelven a marcar solas).": "Hebt die Markierung der erledigten Ziele dieses Charakters auf (bereits erfüllte werden von selbst wieder markiert)."
+ "Desmarca las metas hechas de este personaje (las que ya se cumplen se vuelven a marcar solas).": "Hebt die Markierung der erledigten Ziele dieses Charakters auf (bereits erfüllte werden von selbst wieder markiert).",
+ "Alfa sugiere con su prioridad para %s: tu recurso, tus recargas, tus efectos y la vida del enemigo si se puede leer. Con varios enemigos, las de área. Tú decides qué presionar.": "Alfa schlägt nach seiner Priorität für %s vor: deine Ressource, Abklingzeiten, Effekte und Gegnergesundheit, wenn lesbar. Bei mehreren Gegnern Flächenfähigkeiten. Du entscheidest, was du drückst.",
+ "De arriba abajo: la primera que puedes usar sale en el ícono. Lo que el juego hace brillar pasa al frente; las de área, con varios enemigos. Solo aparecen las que ya aprendiste.": "Von oben nach unten: Die erste nutzbare erscheint im Symbol. Was das Spiel aufleuchten lässt, rückt vor; Flächenfähigkeiten bei mehreren Gegnern. Es erscheinen nur bereits erlernte.",
+ "Confirmado por Blizzard: los 65 retos de 1 punto, el tope de 16 por personaje, los tres árboles, los cuatro premios del registro y lo del modo extremo.": "Von Blizzard bestätigt: die 65 Herausforderungen zu 1 Punkt, die Obergrenze von 16 pro Charakter, die drei Bäume, die vier Belohnungen der Leiste und das Hardcore-Thema."
 }

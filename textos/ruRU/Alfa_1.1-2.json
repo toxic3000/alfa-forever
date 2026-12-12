@@ -152,7 +152,6 @@
  "Cada reto da 1 punto. Al salir Forever hay %d retos, y cada personaje puede gastar hasta %d.": "Каждое испытание дает 1 очко. На запуске Forever испытаний: %d, и каждый персонаж может потратить до %d.",
  "Clases (27): llegar a nivel 25, 45 y 60 con cada una de las 9 clases.": "Классы (27): достичь 25, 45 и 60-го уровня каждым из 9 классов.",
  "Compra tu montura con %s": "Купите транспорт у: %s",
- "Confirmado por Blizzard (su noticia del sistema de Legado de WoW Forever): los 65 retos de 1 punto, el tope de 16 por personaje, los tres árboles, los cuatro premios del registro y lo del modo extremo.": "Подтверждено Blizzard (новость о системе «Наследие» WoW Forever): 65 испытаний по 1 очку, предел 16 на персонажа, три дерева, четыре награды шкалы и правила режима «Хардкор».",
  "Cualquiera": "Любой",
  "Cómo se consigue": "Как получить",
  "Cómo se ganan": "Как заработать",
@@ -196,7 +195,6 @@
  "Lo siguiente para ti": "Дальше для вас",
  "Los dos": "Оба",
  "Los dos bandos": "Обе фракции",
- "Los puntos que ganas en la cuenta también llenan el registro del Legado: premios de aspecto, sin ventaja en el juego. Al salir Forever son un rifle de réplica de Forjaz (juguete), la cría de oso espectral (mascota), el tabardo del oso espectral y las riendas del oso espectral (montura).": "Очки, которые вы зарабатываете на учетной записи, также заполняют шкалу наград «Наследия»: косметические награды без игрового преимущества. На запуске Forever это копия стальгорнского пневматического ружья (игрушка), призрачный медвежонок (питомец), гербовая накидка призрачного медведя и поводья призрачного медведя (транспорт).",
  "Mazmorras (3): derrotar al último jefe de todas las mazmorras de nivel 15-25, 26-45 y 46-60 (un punto por grupo).": "Подземелья (3): победить последнего босса всех подземелий 15–25, 26–45 и 46–60-го уровней (одно очко за группу).",
  "Mi primera montura": "Мой первый транспорт",
  "Mientras, junta el oro: con la equitación y la montura se va casi todo.": "А пока копите золото: верховая езда и транспорт съедят почти все.",
@@ -244,5 +242,7 @@
  "Tu clase la gana con esta cadena de misiones.": "Ваш класс получает его за эту цепочку заданий.",
  "Tu montura de clase": "Ваш классовый транспорт",
  "Alfa todavía no sabe de dónde sale; si ya la tienes, la ves en tu diario de monturas.": "Alfa пока не знает, откуда он берётся; если он у тебя уже есть, он виден в журнале транспорта.",
- "Las ventanas de chat, sus pestañas y la caja para escribir toman el estilo que elijas abajo y cambian con él. Al apagarlo vuelve el chat de siempre, al momento.": "Окна чата, их вкладки и поле ввода получают стиль, выбранный ниже, и меняются вместе с ним. Если выключить, обычный чат вернётся сразу."
+ "Las ventanas de chat, sus pestañas y la caja para escribir toman el estilo que elijas abajo y cambian con él. Al apagarlo vuelve el chat de siempre, al momento.": "Окна чата, их вкладки и поле ввода получают стиль, выбранный ниже, и меняются вместе с ним. Если выключить, обычный чат вернётся сразу.",
+ "Los puntos también llenan el registro del Legado: premios de aspecto, sin ventaja. Hoy son un rifle de réplica de Forjaz, una cría de oso espectral, su tabardo y sus riendas (montura).": "Очки также заполняют шкалу «Наследия»: косметические награды без преимуществ. Сейчас: копия стальгорнского ружья, призрачный медвежонок, его накидка и поводья (транспорт).",
+ "Confirmado por Blizzard: los 65 retos de 1 punto, el tope de 16 por personaje, los tres árboles, los cuatro premios del registro y lo del modo extremo.": "Подтверждено Blizzard: 65 испытаний по 1 очку, предел 16 на персонажа, три дерева, четыре награды шкалы и режим «Хардкор»."
 }

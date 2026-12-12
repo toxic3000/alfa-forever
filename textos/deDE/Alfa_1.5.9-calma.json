@@ -4,7 +4,6 @@
  "Alfa ahora habla menos": "Alfa redet jetzt weniger",
  "¿Lo quieres como lo tenías antes de actualizar?": "Möchtest du es so wie vor dem Update?",
  "Déjalo como estaba": "Wie vorher lassen",
- "Tranquilo, como viene Alfa: solo salta lo urgente, lo que pides y lo que es ahora o nunca; lo demás te espera en Inicio y en la campanita. Normal: también los avisos de cada día y el nombre de cada lugar. Todo: además los avisos al entrar, y Lya te acompaña platicando. Lo puedes deshacer.": "Ruhig, so wie Alfa kommt: Es meldet sich nur Dringendes, was du verlangst und was jetzt oder nie ist; der Rest wartet unter Start und in der Glocke. Normal: auch die alltäglichen Hinweise und der Name jedes Ortes. Alles: dazu die Hinweise beim Einloggen, und Lya plaudert mit dir. Du kannst es rückgängig machen.",
  "Cosa por cosa": "Eins nach dem anderen",
  "Listo: Alfa habla como antes": "Fertig: Alfa redet wie vorher",
  "Callado: Alfa está en Tranquilo": "Stumm: Alfa steht auf Ruhig",
@@ -22,5 +21,6 @@
  "Ahí los enemigos son nivel %d y eres %d.": "Dort sind die Gegner Stufe %d und du bist %d.",
  "%s es nivel %s y eres %d.": "%s ist Stufe %s und du bist %d.",
  "El camino pasa por %s, nivel %s, y eres %d.": "Der Weg führt durch %s, Stufe %s, und du bist %d.",
- "Compra lo que falta en la subasta o vuelve cuando subas de nivel.": "Kauf das Fehlende im Auktionshaus oder komm wieder, wenn du aufgestiegen bist."
+ "Compra lo que falta en la subasta o vuelve cuando subas de nivel.": "Kauf das Fehlende im Auktionshaus oder komm wieder, wenn du aufgestiegen bist.",
+ "Tranquilo (como viene): solo lo urgente, lo que pides y lo que es ahora o nunca. Normal: también los avisos de cada día. Todo: además los avisos al entrar y la plática de Lya. Lo puedes deshacer.": "Ruhig (Standard): nur Dringendes, was du verlangst und was jetzt oder nie ist. Normal: auch alltägliche Hinweise. Alles: dazu Hinweise beim Einloggen und Lyas Plauderei. Rückgängig machbar."
 }

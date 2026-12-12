@@ -23,7 +23,6 @@
  "El medidor del juego está apagado": "Der Schadensmesser des Spiels ist aus",
  "Alfa lee el medidor oficial del juego para mostrarte el daño de tu grupo.": "Alfa liest den offiziellen Schadensmesser des Spiels, um dir den Schaden deiner Gruppe zu zeigen.",
  "¿Dónde veo el daño de mi grupo?": "Wo sehe ich den Schaden meiner Gruppe?",
- "En grupo, en banda o en una mazmorra sale sola una gráfica pequeña abajo a la derecha con el daño de cada quien. Clic derecho sobre ella para cambiar lo que mide o anunciarlo; su X la esconde hasta tu próximo grupo. También con /alfa dps.": "In einer Gruppe, einem Schlachtzug oder einem Dungeon erscheint unten rechts von selbst ein kleines Diagramm mit dem Schaden aller. Rechtsklick darauf, um zu ändern, was es misst, oder es anzusagen; sein X blendet es bis zu deiner nächsten Gruppe aus. Auch mit /alfa dps.",
  "La gráfica de daño de tu grupo": "Das Schadensdiagramm deiner Gruppe",
  "Sale sola en grupo, en banda y en mazmorras, pequeña y abajo a la derecha. Yendo solo, no.": "Erscheint von selbst in Gruppe, Schlachtzug und Dungeons, klein und unten rechts. Allein nicht.",
  "Jefes y mazmorras": "Bosse und Dungeons",
@@ -61,7 +60,6 @@
  "Su próximo ataque": "Sein nächster Angriff",
  "Aliento de fuego": "Feueratem",
  "¿Alfa me avisa lo que va a hacer el jefe?": "Warnt mich Alfa, was der Boss tun wird?",
- "Sí, poco a poco: en cada pelea Alfa aprende cada cuánto lanza el jefe sus ataques. La próxima vez verás una línea chica como «Próximo Aliento en ~15 s». La primera pelea no dice nada: está aprendiendo.": "Ja, nach und nach: In jedem Kampf lernt Alfa, wie oft der Boss seine Angriffe einsetzt. Beim nächsten Mal siehst du eine kleine Zeile wie „Nächster Atem in ~15 s“. Im ersten Kampf sagt es nichts: Es lernt noch.",
  "Tus efectos": "Deine Effekte",
  "Tus efectos a la vista": "Deine Effekte im Blick",
  "Tus venenos, maldiciones, escudos y curas que duran, con lo que les queda, en una fila chica.": "Deine Gifte, Flüche, Schilde und anhaltenden Heilungen mit ihrer Restzeit, in einer kleinen Reihe.",
@@ -69,5 +67,7 @@
  "Se acabó: %s": "Ausgelaufen: %s",
  "un efecto tuyo": "einer deiner Effekte",
  "¿Cuánto le queda a mis efectos?": "Wie lange laufen meine Effekte noch?",
- "Prende «Tus efectos a la vista» en Combate: una fila chica con tus venenos, maldiciones, escudos y curas que duran, con los segundos que les quedan. Si uno se cae en plena pelea, te avisa.": "Schalte in Kampf „Deine Effekte im Blick“ ein: eine kleine Reihe mit deinen Giften, Flüchen, Schilden und anhaltenden Heilungen und ihren Restsekunden. Läuft einer mitten im Kampf aus, warnt es dich."
+ "Prende «Tus efectos a la vista» en Combate: una fila chica con tus venenos, maldiciones, escudos y curas que duran, con los segundos que les quedan. Si uno se cae en plena pelea, te avisa.": "Schalte in Kampf „Deine Effekte im Blick“ ein: eine kleine Reihe mit deinen Giften, Flüchen, Schilden und anhaltenden Heilungen und ihren Restsekunden. Läuft einer mitten im Kampf aus, warnt es dich.",
+ "En grupo o en mazmorra sale sola una gráfica chica, abajo a la derecha, con el daño de cada quien. Clic derecho: cambiar qué mide o anunciarlo. Su X la esconde. También /alfa dps.": "In Gruppe oder Dungeon erscheint unten rechts von selbst ein kleines Diagramm mit dem Schaden aller. Rechtsklick: ändern, was es misst, oder es ansagen. Das X blendet es aus. Auch /alfa dps.",
+ "Sí, poco a poco: en cada pelea Alfa aprende cada cuánto lanza el jefe sus ataques, y la próxima vez verás «Próximo Aliento en ~15 s». En la primera no dice nada.": "Ja, nach und nach: In jedem Kampf lernt Alfa, wie oft der Boss angreift, und beim nächsten Mal siehst du „Nächster Atem in ~15 s“. Im ersten sagt es nichts."
 }

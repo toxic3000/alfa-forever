@@ -343,3 +343,5 @@ M.EN["En %s aún no conozco lugares de esto: te llevo a %s, que sí tiene."] = "
 -- 1.5.7 (memoria): quién te enseña Desuello (P8, Recoleccion.lua y Desuello.lua)
 M.EN["Instructores"] = "Trainers"
 M.EN["Instructor de Desuello"] = "Skinning trainer"
+-- 1.7.2 (38): el botón de cada página vacía
+M.EN["Ver mis oficios"] = "See my professions"

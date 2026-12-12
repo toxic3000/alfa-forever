@@ -10,12 +10,12 @@
  "Otro addon de pesca está activo": "另一个钓鱼插件已启用",
  "Otro addon de pesca está activo. Para que no choquen, la pesca de Alfa queda en pausa: desactiva uno de los dos en la lista de addons.": "另一个钓鱼插件已启用。为避免冲突，Alfa 的钓鱼功能已暂停：请在插件列表中停用其中一个。",
  "Otro addon de recolección sigue activo: Alfa ya hace lo mismo, así que puedes desactivarlo para no ver los nodos dos veces.": "另一个采集插件仍在启用：Alfa 已经能做同样的事，你可以停用它，以免采集点重复显示。",
- "Para que no choquen, Alfa no toma tu tecla ni cambia tus ajustes. Desactiva uno de los dos en la lista de addons (pantalla de personajes) y recarga. Si dejas Alfa, tomará sola la tecla que usabas en el otro addon.": "为避免冲突，Alfa 不会占用你的按键，也不会更改你的设置。请在插件列表（角色选择界面）中停用其中一个，然后重载。如果保留 Alfa，它会自动接管你在其他插件中使用的按键。",
  "Pesca de Alfa encendida, pero en pausa mientras otro addon de pesca esté activo.": "Alfa 钓鱼已开启，但在其他钓鱼插件启用期间暂停。",
  "Precio de la subasta tomado de otro addon de subastas.": "拍卖价格取自其他拍卖插件。",
  "Recolección: se trajeron %d nodos que recolectaste con otro addon.": "采集：已导入你用其他插件采集的 %d 个采集点。",
  "Se trajeron %d nodos de otro addon de recolección.": "已从其他采集插件导入 %d 个采集点。",
  "Si falta un precio, Alfa usa el de tu otro addon de subastas.": "缺少价格时，Alfa 会使用你其他拍卖插件的价格。",
  "Tienes otro addon de bolsas activo: mientras lo esté, Alfa no reemplaza tus bolsas. Igual puedes abrir la ventana de Alfa desde aquí.": "你启用了其他背包插件：在它启用期间，Alfa 不会替换你的背包。你仍可以从这里打开 Alfa 窗口。",
- "Usar los precios de otro addon de subastas si faltan": "缺少价格时使用其他拍卖插件的价格"
+ "Usar los precios de otro addon de subastas si faltan": "缺少价格时使用其他拍卖插件的价格",
+ "Para que no choquen, Alfa no toma tu tecla ni cambia tus ajustes. Desactiva uno de los dos en la lista de addons y recarga. Si dejas Alfa, tomará sola la tecla que usabas.": "为避免冲突，Alfa 不会占用你的按键或更改设置。请在插件列表中停用其中一个并重载。若保留 Alfa，它会自动接管你原来用的按键。"
 }

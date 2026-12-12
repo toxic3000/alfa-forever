@@ -5,7 +5,9 @@
 -- CreateListing y las demás que escriben son restringidas (LFGListInfoDocumentation: HasRestrictions)
 -- y Alfa no las llama. Solo mira lo que el juego ya trae:
 --   * si existe C_LFGList y si el buscador de grupos está prendido (IsPremadeGroupFinderEnabled);
---   * si el juego deja armar un grupo para tus misiones (CanCreateQuestGroup, hasta TOPE_MISIONES);
+--   * si el juego deja armar un grupo para tus misiones (CanCreateQuestGroup). 1.7.2 (42): las de todo tu registro, y se
+--     juntan de una sesión a otra (antes, cinco, y cada vez se borraban las de antes): si ninguna de TOPE_NINGUNA deja,
+--     no hay grupos por misión que enseñar y la duda queda contestada sin que busques nada;
 --   * cuando TÚ buscas en la ventana del juego (LFG_LIST_SEARCH_RESULTS_RECEIVED): cuántos grupos
 --     salieron (GetSearchResults) y cuántos dicen su misión (questID de GetSearchResultInfo).
 -- Lo anota en AlfaNucleoDB (N.Datos("manada").gruposJuego) para el reporte. La parte visible de
@@ -25,7 +27,8 @@ M.GruposJuego = Gj
 local type, pairs, ipairs, tonumber, tostring, pcall, format = type, pairs, ipairs, tonumber, tostring, pcall, string.format
 local min = math.min
 
-Gj.TOPE_MISIONES = 5    -- de tu registro, cuántas se preguntan (CanCreateQuestGroup)
+Gj.TOPE_MISIONES = 40   -- cuántas respuestas se guardan (CanCreateQuestGroup)
+Gj.TOPE_NINGUNA = 15    -- si ninguna de estas deja armar grupo, ya se sabe
 Gj.TOPE_RESULTADOS = 50 -- de una búsqueda, cuántos grupos se leen
 
 local function API() local C = rawget(_G, "C_LFGList") return type(C) == "table" and C or nil end
@@ -46,16 +49,14 @@ local function leer(fn, ...)
 	return U.Leer(v)
 end
 
--- Tus misiones (las que dice Juntos, del diario): hasta TOPE_MISIONES.
-local function tusMisiones()
-	local J = M.Juntos
-	local out = {}
-	for q in pairs(J and J.Mias and J.Mias() or {}) do
-		out[#out + 1] = q
-		if #out >= Gj.TOPE_MISIONES then break end
+-- -> a cuántas misiones se les preguntó, cuántas sí dejan armar grupo
+function Gj.Preguntadas(g)
+	local n, si = 0, 0
+	for _, v in pairs(type(g.puedeCrear) == "table" and g.puedeCrear or {}) do
+		n = n + 1
+		if v then si = si + 1 end
 	end
-	table.sort(out)
-	return out
+	return n, si
 end
 
 function Gj.Medir()
@@ -65,11 +66,17 @@ function Gj.Medir()
 	g.version = N.version or g.version
 	if not C then return g end
 	g.activo = leer(C.IsPremadeGroupFinderEnabled)
-	g.puedeCrear = {}
+	local p = type(g.puedeCrear) == "table" and g.puedeCrear or {}
+	g.puedeCrear = p
 	if type(C.CanCreateQuestGroup) == "function" then
-		for _, q in ipairs(tusMisiones()) do
+		local n = Gj.Preguntadas(g)
+		for q in pairs(M.Juntos and M.Juntos.Mias and M.Juntos.Mias() or {}) do -- (las de tu diario)
 			local si = leer(C.CanCreateQuestGroup, q)
-			if si ~= nil then g.puedeCrear[tostring(q)] = si and true or false end
+			q = tostring(q)
+			if si ~= nil and (p[q] ~= nil or n < Gj.TOPE_MISIONES) then
+				if p[q] == nil then n = n + 1 end
+				p[q] = si and true or false
+			end
 		end
 	end
 	g.medido = U.Reloj()
@@ -119,11 +126,7 @@ function Gj.Texto()
 		return out
 	end
 	out[#out + 1] = g.activo and L["El buscador de grupos del juego está prendido."] or L["El buscador de grupos del juego existe, pero está apagado."]
-	local n, si = 0, 0
-	for _, v in pairs(g.puedeCrear or {}) do
-		n = n + 1
-		if v then si = si + 1 end
-	end
+	local n, si = Gj.Preguntadas(g)
 	if n > 0 then out[#out + 1] = format(L["Deja armar un grupo para %d de %d misiones de tu registro."], si, n) end
 	if (g.busquedas or 0) == 0 then
 		out[#out + 1] = L["Aún no buscas grupos en la ventana del juego: busca una vez y vuelve a escribir esto."]
@@ -149,7 +152,7 @@ end
 if N.Confirmar then
 	N.Confirmar("manada", {
 		{ id = "gruposJuego", area = L["La Jauría"], titulo = L["El buscador de grupos de Forever"],
-			texto = L["1. Abre el buscador de grupos del juego (si lo tiene tu cliente) y busca grupos de misiones.\n2. Escribe /alfa confirmar y pulsa este punto.\nFunciona si: dice cuántos grupos viste y cuántos decían su misión. Si no hay buscador, también sirve saberlo: cuéntalo con /alfa reportar."],
+			texto = L["Busca grupos de misiones en el buscador de grupos del juego y pulsa este punto en /alfa confirmar.\nFunciona si: dice cuántos grupos viste y cuántos decían su misión."],
 			abrir = function() Gj.Imprimir() end },
 	})
 end
@@ -166,6 +169,9 @@ if N.PorProbar then
 				return "no", format(L["Salieron %d grupos y ninguno decía su misión."], g.resultados)
 			end
 			if g.activo == false then return "no", L["El juego lo trae apagado."] end
-			return "falta", (g.busquedas or 0) > 0 and L["buscaste y no salió ningún grupo; prueba otra categoría"] or nil
+			local n, si = Gj.Preguntadas(g)
+			if si == 0 and n >= Gj.TOPE_NINGUNA then return "no", format(L["El juego no deja armar grupo para ninguna de %d misiones tuyas."], n) end
+			return "falta", (g.busquedas or 0) > 0 and L["buscaste y no salió ningún grupo; prueba otra categoría"]
+				or (si == 0 and n > 0 and format(L["%d de %d misiones tuyas, y ninguna deja armar grupo"], n, Gj.TOPE_NINGUNA)) or nil
 		end })
 end

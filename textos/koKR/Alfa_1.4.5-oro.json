@@ -1,8 +1,6 @@
 {
  "Comprar una casilla del banco": "은행 칸 구입",
- "1. Habla con un banquero y toca «Comprar» (o el «+» de la barra) en el banco de Alfa.\n2. Compra la casilla con el botón del juego.\n3. Si el juego no te deja, cierra el banco, vuelve a hablar con el banquero y cómprala en el banco del juego.\nFunciona si: la casilla se compra; y si el juego la bloqueó, /alfa errores dice qué tenía tocado Alfa (cópialo para Toxic).": "1. 은행원과 대화하고 Alfa 은행에서 «구입»(또는 막대의 «+»)을 누르세요.\n2. 게임 버튼으로 칸을 구입하세요.\n3. 게임이 막으면 은행을 닫고 은행원과 다시 대화해 게임 은행에서 구입하세요.\n성공 조건: 칸이 구입됨. 게임이 막았다면 /alfa errores에 Alfa가 건드린 것이 나옵니다(Toxic에게 복사해 주세요).",
  "La barra de la subasta y el buzón con otra escala": "다른 크기 비율에서 경매장 막대와 우편함",
- "1. En Opciones > Interfaz pon la escala de la interfaz en 0,8 y abre la subasta y el buzón.\n2. Haz lo mismo con 1,2 (o la más grande que deje el juego).\nFunciona si: la barra de Alfa y la placa del buzón quedan bajo las pestañas, sin tapar ninguna pestaña ni botón del juego. Si alguna tapa algo, /alfa errores lo dice con las escalas.": "1. 설정 > 인터페이스에서 크기 비율을 0.8로 하고 경매장과 우편함을 여세요.\n2. 1.2(또는 게임이 허용하는 최대)로도 똑같이 하세요.\n성공 조건: Alfa 막대와 우편함 판이 탭 아래에 있고 게임의 탭이나 버튼을 가리지 않음. 가리면 /alfa errores에 크기 비율과 함께 나옵니다.",
  "Forja": "용광로",
  "Yunque": "모루",
  "Alfa aprende tus forjas y yunques": "Alfa가 용광로와 모루를 배웁니다",
@@ -28,5 +26,7 @@
  "En la subasta te sale más barato.": "경매장이 더 쌉니다.",
  "Preguntar a mi manada": "내 무리에게 묻기",
  "Le pregunté a tu manada qué lleva. Si alguien sabe, el plan se rehace solo.": "무리에게 재료를 물었어요. 아는 사람이 있으면 계획이 저절로 다시 짜입니다.",
- "Comprar los materiales (comerciante o subasta, lo más barato): ≈ %s.": "재료 구입(상인 또는 경매장 중 싼 곳): ≈ %s."
+ "Comprar los materiales (comerciante o subasta, lo más barato): ≈ %s.": "재료 구입(상인 또는 경매장 중 싼 곳): ≈ %s.",
+ "En el banco de Alfa toca «Comprar»; si el juego no te deja, cierra y vuelve a hablar con el banquero.\nFunciona si: la casilla se compra. Si no, copia lo que dice /alfa errores.": "Alfa 은행에서 “구매”를 누르고, 게임이 막으면 닫고 은행원과 다시 대화하세요.\n정상이라면: 칸이 구매됩니다. 아니면 /alfa errores의 내용을 복사하세요.",
+ "Abre la subasta y el buzón con la escala de la interfaz en 0,8 y luego en 1,2.\nFunciona si: la barra de Alfa y la placa del buzón quedan bajo las pestañas, sin tapar ningún botón.": "인터페이스 크기를 0.8로, 다음에 1.2로 놓고 경매장과 우편함을 여세요.\n정상이라면: Alfa 바와 우편함 판이 탭 아래에 있고 어떤 버튼도 가리지 않습니다."
 }

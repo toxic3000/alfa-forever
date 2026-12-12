@@ -13,11 +13,20 @@
 -- para cazar: el tiempo de la vuelta menos la ida y, si la cerraste, la ida al comerciante. Los nodos se
 -- cuentan como si dejaran lo mismo que la caza (no hay una cifra por hora de ellos).
 --
+-- 1.7.2 (43): los ratos quieto (QUIETO_SEG o más sin moverte, sin pelear y sin que entre oro: fuiste a comer) se cuentan
+-- aparte y no son de caza. Y lo que Alfa promete aprende de tus vueltas: Oro.lua multiplica su cálculo por Vo.Factor(),
+-- lo que de verdad ganaste contra lo calculado en las últimas ULTIMAS que sirven. Con una pesa a medias (el cálculo vale
+-- como una vuelta más) y nunca menos de la mitad ni más del doble. Se aprende contra el cálculo sin ajustar (`crudo`) y se
+-- juzga contra lo que se te prometió (`estimado`): si no, se mordería la cola.
+--
 --   Vo.Empezar(oro)            apunta lo que ya traías de lo que se vende en la subasta (al salir)
---   Vo.Cerrar(oro, registro)   llena el registro (H.VueltasOro) al acabar: seg (de juego), ganado,
---       gastado, guardado (lo de la subasta), estimado, compara (true: sirve para medir el cálculo)
+--   Vo.Cerrar(oro, registro)   llena el registro (H.VueltasOro) al acabar: seg (de juego), quieto, ganado,
+--       gastado, guardado (lo de la subasta), estimado, crudo, nv (tu nivel), compara (true: sirve para medir el
+--       cálculo). Hacer.lua pone lo demás: i, f, m (minutos que pediste), calculo (lo prometido por hora) y
+--       corte = "hecha" | "dejada" (Terminar) | "pestana" (la X) | "otra" (otra ruta encima)
+--   Vo.Factor() -> por cuánto va lo prometido, con cuántas vueltas
 --   Vo.Tarjeta(registro, hecha)  la dice
---   Vo.Resumen() -> { n, dentro, razon } | nil   cómo va el cálculo contra lo ganado (meta: ±30 %)
+--   Vo.Resumen(ultimas) -> { n, dentro, razon } | nil   cómo va el cálculo contra lo ganado (meta: ±30 %)
 --   Vo.LineaCifras() -> texto    para /alfa comercio cifras
 --
 -- Solo se mide el cálculo con las vueltas que cerraste y vendiste, de Vo.MIN_SEG o más y sin ratos de
@@ -31,11 +40,14 @@ M.VueltaOro = Vo
 AlfaRuta.VueltaOro = Vo
 
 local ruta, enMinutos = H._.ruta, H._.enMinutos
-local pairs, ipairs, type, pcall, rawget = pairs, ipairs, type, pcall, rawget
-local floor, max, abs, format, concat = math.floor, math.max, math.abs, string.format, table.concat
+local pairs, ipairs, type, pcall, rawget, huge = pairs, ipairs, type, pcall, rawget, math.huge
+local floor, max, min, abs, format, concat = math.floor, math.max, math.min, math.abs, string.format, table.concat
 
 Vo.MIN_SEG = 300 -- menos que esto no es una vuelta: sin cifras
 Vo.CASI = 0.05   -- hasta aquí, «casi igual»
+Vo.QUIETO_SEG = 120                -- comer, vender o esperar a que reviva un enemigo es parte de cazar; esto ya no
+Vo.ULTIMAS, Vo.NIVELES = 6, 8      -- de cuáles aprende: las últimas, y de cuando andabas por tu nivel
+Vo.FACTOR_MIN, Vo.FACTOR_MAX = 0.5, 2
 
 local function reloj() return type(time) == "function" and time() or 0 end
 local function enVuelta()
@@ -72,6 +84,28 @@ N.Escuchar("ALFA_ORO", function(d, origen)
 	end
 end)
 
+-- 1.7.2 (43): los ratos quieto. Cada 15 s y solo mientras vas en una.
+local antes
+local function mirarQuieto()
+	local o = enVuelta()
+	if not o then antes = nil N.Quitar("rutas.vueltaOro.quieto") return end
+	local ahora = reloj()
+	local c, x, y = N.MiPosicionMundo()
+	local a = antes
+	-- (sin saber dónde estás, o si el reloj dio un salto, no se dice que estuviste quieto)
+	if not a or not c or a.c ~= c or ahora - a.visto > 60 or abs(x - a.x) + abs(y - a.y) > 5 or a.oro ~= o.ganado
+		or (InCombatLockdown and InCombatLockdown()) then
+		antes = { c = c, x = x, y = y, oro = o.ganado, en = ahora, visto = ahora }
+		return
+	end
+	a.visto = ahora
+	if ahora - a.en >= Vo.QUIETO_SEG then
+		o.quieto = M.num(o.quieto, 0) + ahora - (a.contado or a.en)
+		a.contado = ahora
+	end
+end
+function Vo.Vigilar() antes = nil N.Cada("rutas.vueltaOro.quieto", 15, mirarQuieto) end
+
 -- El rato que estuviste fuera del juego no es de la vuelta.
 N.Evento("PLAYER_LOGOUT", function()
 	local o = enVuelta()
@@ -79,6 +113,7 @@ N.Evento("PLAYER_LOGOUT", function()
 end)
 function Vo.AlVolver()
 	local o = enVuelta()
+	if o then Vo.Vigilar() end
 	if o and o.salio then
 		o.fuera = M.num(o.fuera, 0) + max(0, reloj() - o.salio)
 		o.salio = nil
@@ -121,12 +156,34 @@ function Vo.Cerrar(o, v)
 	local seg = max(0, M.num(v.f, 0) - M.num(v.i, 0) - M.num(o.fuera, 0))
 	v.seg, v.ganado, v.gastado = seg, M.num(o.ganado, 0), M.num(o.gastado, 0)
 	v.guardado = guardado(o)
-	local cazando = max(0, seg - M.num(o.ida, 0) - (v.hecha and M.num(o.cierre, 0) or 0))
-	local est = floor(M.num(o.ritmo, M.num(o.calculo, 0)) * cazando / 3600 + 0.5)
-	v.estimado = est > 0 and est or nil
-	v.compara = (v.hecha and v.estimado and seg >= Vo.MIN_SEG and seg <= 3 * 60 * M.num(v.m, 30)
+	local quieto = min(seg, M.num(o.quieto, 0))
+	local activo = seg - quieto
+	v.quieto, v.nv = quieto > 0 and quieto or nil, UnitLevel and N.LeerNumero(UnitLevel("player")) or nil
+	local cazando = max(0, activo - M.num(o.ida, 0) - (v.hecha and M.num(o.cierre, 0) or 0))
+	local ritmo = M.num(o.ritmo, M.num(o.calculo, 0))
+	local function enEso(porHora) local e = floor(porHora * cazando / 3600 + 0.5) return e > 0 and e or nil end
+	v.estimado, v.crudo = enEso(ritmo), enEso(M.num(o.crudo, ritmo))
+	v.compara = (v.hecha and v.estimado and activo >= Vo.MIN_SEG and activo <= 3 * 60 * M.num(v.m, 30)
 		and (M.num(o.vendido, 0) > 0 or v.guardado > 0)) and true or nil
 	return v
+end
+
+-- Por cuánto va lo prometido, de lo que ganaste en tus últimas vueltas contra lo que Alfa calculaba sin ajustar.
+function Vo.Factor()
+	local n, suma = 0, 0
+	local nivel = UnitLevel and N.LeerNumero(UnitLevel("player")) or 0
+	local l = H.VueltasOro()
+	for k = #l, 1, -1 do
+		local v = l[k]
+		local crudo = v.compara and M.num(v.crudo, M.num(v.estimado, 0)) or 0
+		if crudo > 0 and abs(M.num(v.nv, nivel) - nivel) <= Vo.NIVELES then
+			n = n + 1
+			-- (una vuelta con un golpe de suerte, o una en la que no salió nada, no manda sola)
+			suma = suma + max(0.2, min(3, (M.num(v.ganado, 0) + M.num(v.guardado, 0)) / crudo))
+			if n == Vo.ULTIMAS then break end
+		end
+	end
+	return max(Vo.FACTOR_MIN, min(Vo.FACTOR_MAX, (suma + 1) / (n + 1))), n
 end
 
 local function diferencia(v) return (v.ganado + v.guardado - v.estimado) / v.estimado end
@@ -173,10 +230,13 @@ end
 -- Cómo va el cálculo
 ---------------------------------------------------------------------------
 
-function Vo.Resumen()
+-- (ultimas: solo las más nuevas; nil, todas)
+function Vo.Resumen(ultimas)
 	local n, dentro, real, est = 0, 0, 0, 0
-	for _, v in ipairs(H.VueltasOro()) do
-		if v.compara and v.estimado then
+	local l = H.VueltasOro()
+	for k = #l, 1, -1 do
+		local v = l[k]
+		if v.compara and v.estimado and n < (ultimas or huge) then
 			n = n + 1
 			real, est = real + v.ganado + v.guardado, est + v.estimado
 			if abs(diferencia(v)) <= M.Oro.TOLERANCIA then dentro = dentro + 1 end

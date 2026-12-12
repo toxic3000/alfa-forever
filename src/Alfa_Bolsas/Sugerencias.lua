@@ -510,7 +510,7 @@ local function avisar(est)
 	end
 	-- 1.3.3: id «bolsasLlenas»: el único aviso de bolsas (si Lya está a la vista, lo dice ella).
 	K.Aviso({ id = "bolsasLlenas", titulo = est.libres == 0 and L["Tus bolsas están llenas"] or L["Tus bolsas se están llenando"],
-		texto = texto, icono = "ic-bolsas", tono = "aviso", duracion = 10, accion = accion,
+		texto = texto, icono = "ic-bolsas", tono = "aviso", duracion = 10, accion = accion, sirve = "bolsas",
 		acciones = otra and { otra } or nil })
 	S.avisos = (S.avisos or 0) + 1
 end

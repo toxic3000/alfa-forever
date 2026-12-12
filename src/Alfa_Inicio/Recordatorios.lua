@@ -224,6 +224,17 @@ function R.LeerDurabilidad()
 	return lista
 end
 
+-- 1.7.2 (36): hasta cuándo sirven estos avisos en «Lo que me perdí».
+N.SirveSi("reparar", function()
+	local p = R.LeerDurabilidad()[1]
+	return p ~= nil and p.pct <= valor("durAviso", 30)
+end)
+N.SirveSi("bolsas", function()
+	local libres = R.Bolsas()
+	return libres ~= nil and libres <= R.UmbralBolsas()
+end)
+N.SirveSi("nivel", function(nivel) return UnitLevel("player") == nivel end)
+
 local nivelDur = {} -- slot -> 0 bien, 1 primer aviso, 2 urgente (lo último que se dijo)
 
 -- 1.3.3: una sola voz. Lo que se dice (por Lya o por aquí) queda en
@@ -262,7 +273,7 @@ local function avisarDurabilidad(peor, otras)
 		txt = txt .. "\n" .. (otras == 1 and L["Y 1 pieza más necesita reparación."] or format(L["Y %d piezas más necesitan reparación."], otras))
 	end
 	Aviso.Mostrar({
-		clave = "durabilidad", tipo = urgente and "peligro" or "aviso", icono = "ic-oficios",
+		clave = "durabilidad", tipo = urgente and "peligro" or "aviso", icono = "ic-oficios", sirve = "reparar",
 		titulo = urgente and L["¡Repara tu equipo!"] or L["Tu equipo se está gastando"],
 		linea = linea, texto = txt, sonido = urgente,
 		botones = { { texto = L["Llévame a reparar"], fn = function() irA("repair") end } },
@@ -376,7 +387,7 @@ local function revisarBolsas()
 		table.insert(botones, 1, { texto = L["Abrir bolsas"], fn = function() N.Abrir("bolsas") end })
 	end
 	Aviso.Mostrar({
-		clave = "bolsas", tipo = n == 2 and "peligro" or "aviso", icono = "ic-bolsas",
+		clave = "bolsas", tipo = n == 2 and "peligro" or "aviso", icono = "ic-bolsas", sirve = "bolsas",
 		titulo = n == 2 and L["Tus bolsas están llenas"] or L["Tus bolsas están casi llenas"],
 		linea = libres == 1 and L["Te queda 1 espacio"] or format(L["Te quedan %d de %d espacios"], libres, total or 0),
 		texto = txt, botones = botones,
@@ -445,17 +456,19 @@ local function avisarEntrenar(alSubir)
 	end
 	N.DatosPersonaje("inicio").entrenarAvisado = nivel()
 	if alSubir and N.Kit and N.Kit.Aviso then
-		N.Kit.Aviso({ id = "inicio.entrenar", titulo = L["Tienes habilidades nuevas"], texto = linea .. ". " .. donde, icono = "ic-nivel",
+		N.Kit.Aviso({ id = "inicio.entrenar", titulo = L["Tienes habilidades nuevas"], texto = linea .. ". " .. donde, icono = "ic-nivel", sirve = "entrenar",
 			tope = false, accion = boton and { texto = L["Llévame con mi entrenador"], alClic = function() irA("class") end } or nil })
 		return
 	end
 	Aviso.Mostrar({
-		clave = "entrenar", tipo = "info", icono = "ic-nivel",
+		clave = "entrenar", tipo = "info", icono = "ic-nivel", sirve = "entrenar",
 		titulo = L["Tienes habilidades nuevas"],
 		linea = linea, texto = donde,
 		botones = boton and { { texto = L["Llévame con mi entrenador"], fn = function() irA("class") end } } or nil,
 	})
 end
+
+N.SirveSi("entrenar", function() return not entrenar.listo or entrenar.n > 0 end)
 
 local function yaAvisado()
 	return N.DatosPersonaje("inicio").entrenarAvisado == nivel()
@@ -779,7 +792,7 @@ local function revisarDescanso(entrar)
 			if not sigue then return end
 			local redondo = floor(p + 0.5)
 			Aviso.Mostrar({
-				clave = "descanso", tipo = "exito", icono = "ic-hoy",
+				clave = "descanso", tipo = "exito", icono = "ic-hoy", sirve = false,
 				titulo = L["Estás descansando"],
 				linea = redondo >= 1 and format(L["XP descansada: %d %% de un nivel"], redondo) or L["Empiezas a juntar XP descansada"],
 				texto = redondo >= 1 and L["En posadas y ciudades acumulas XP descansada: ganas el doble de XP por enemigo hasta gastarla. Si cierras sesión aquí, también se acumula."]
@@ -802,7 +815,7 @@ local function revisarDescanso(entrar)
 		end
 		if cruzo then
 			Aviso.Mostrar({
-				clave = "descansoBajo", tipo = "info", icono = "ic-hoy",
+				clave = "descansoBajo", tipo = "info", icono = "ic-hoy", sirve = false,
 				titulo = r <= 0 and L["Se acabó tu XP descansada"] or L["Te queda poca XP descansada"],
 				linea = r <= 0 and L["Ahora ganas la XP normal"] or format(L["%d %% de un nivel"], floor(pct + 0.5)),
 				texto = L["Para volver a acumularla, descansa (o cierra sesión) en una posada o una ciudad."],

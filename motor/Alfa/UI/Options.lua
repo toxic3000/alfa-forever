@@ -465,7 +465,7 @@ local BUILTIN = {
 	-- window's "While you're here" panel. The setting keys keep their behavior.whileHere* names.
 	{ page = GUIDE, tab = T("Ventana"), section = T("Mientras estás aquí"), controls = {
 		{ kind = "toggle", key = "behavior.whileHere", label = T("Mientras estás aquí"),
-			help = T("Te sugiere metas de pasos de más adelante cuando pasas cerca, de tu registro de misiones y de lo que hay alrededor. Salen bajo el paso, en «Mientras estás aquí»: clic para que la flecha vaya ahí; clic derecho para quitarla de aquí (quitada dos veces, no vuelve en esta zona)."),
+			help = T("Te sugiere metas de más adelante cuando pasas cerca. Salen bajo el paso, en «Mientras estás aquí»: clic para ir; clic derecho para quitarla (quitada dos veces, no vuelve en esta zona)."),
 			search = "while you're here, nearby objective, grab it now, on the way, later step, opportunistic, detour" },
 	} },
 	{ page = GUIDE, tab = T("Ventana"), section = T("Combate"), controls = {
@@ -483,7 +483,7 @@ local BUILTIN = {
 	-- Polestar (Core/Init.lua) is per character: so is whether it keeps the arrow.
 	{ page = GUIDE, tab = T("Ventana"), section = T("Mostrar y ocultar"), controls = {
 		{ kind = "toggle", key = "ui.launcher", label = T("Botón flotante"),
-			help = T("Un botón pequeño con el lobo que pones donde quieras. Clic: abre la ventana de Alfa; clic derecho: el menú; arrástralo para moverlo. Se esconde con la guía en combate y en mazmorras si ahí la tienes en «Ocultar»."),
+			help = T("Un botón pequeño con el lobo. Clic: abre Alfa; clic derecho: el menú; arrástralo a donde quieras. Se esconde con la guía en combate y en mazmorras si ahí la ocultas."),
 			search = "launcher, floating icon, floating button, show, hide, toggle, open alfa, quick" },
 		{ kind = "toggle", key = "maps.minimapButton", label = T("Lobo del minimapa"),
 			help = T("El lobo de Alfa en la orilla del minimapa. Clic: abre la ventana de Alfa; clic derecho: el menú; arrástralo para moverlo."),
@@ -637,7 +637,7 @@ local BUILTIN = {
 	} },
 	{ page = LOOK, tab = T("Ventanas"), section = T("Marco"), controls = {
 		{ kind = "dropdown", key = "ui.skin", label = T("Aspecto"), search = "theme, look, style, frame",
-			help = T("Alfa (el de siempre), Clásico WoW (marcos y letras del juego), Cristal (transparente), La Jauría nocturno (azul de noche y plata de luna) o Fogata (carbón y brasas). El modo compacto y tus colores funcionan en todos."),
+			help = T("Alfa, Clásico WoW (marcos y letras del juego), Cristal (transparente), La Jauría nocturno (azul y plata) o Fogata (carbón y brasas). El modo compacto y tus colores funcionan en todos."),
 			choices = function()
 				local list = {}
 				for i, e in ipairs(K.ESTILOS) do list[i] = { value = e.piel, label = K.NombreEstilo(e.id) or T(e.nombre) } end
@@ -828,7 +828,7 @@ do
 		{ kind = "toggle", key = "party.show", label = T("Ver el avance de mi grupo en la guía"),
 			help = T("Sus cuentas bajo tus metas, y quién no tiene una misión que tú sí, con un botón para compartirla.") },
 		{ kind = "toggle", key = "party.panel", label = T("Panel del grupo"),
-			help = T("Se abre solo cuando alguien de tu grupo también usa Alfa: el nivel, el paso y lo que le falta de cada uno; clic en un nombre y la flecha lo sigue. Si lo cierras, se queda cerrado; /alfa party lo abre otra vez.") },
+			help = T("Se abre solo cuando alguien de tu grupo usa Alfa: su nivel, su paso y lo que le falta; clic en un nombre y la flecha lo sigue. Si lo cierras, se queda cerrado; /alfa party lo abre.") },
 		{ kind = "toggle", key = "party.lootNeeds", label = T("Decir quién necesita un botín de misión"),
 			help = T("En el botín o en una tirada, una línea bajo el objeto de misión que alguien de tu grupo necesita y tú no. Alfa no tira ni dice nada por ti.") },
 	} }, true)
@@ -3088,6 +3088,14 @@ function restablecerTodo()
 		end
 		local ok, err = pcall(O.ResetPage, p, GUARDAR_AL_RESTABLECER)
 		if not ok and geterrorhandler then geterrorhandler()(err) end
+	end
+	-- 1.7.2 (45): y lo que moviste o acomodaste (la flecha, Lya, los avisos, el orden de Inicio). No están en ninguna
+	-- página, así que se quedaban donde estaban aunque pidieras restablecer todo.
+	for _, ruta in ipairs(Base.AjustesLibres()) do
+		if Base.Ajuste(ruta) ~= nil then
+			n = n + 1
+			Base.PonerAjuste(ruta, nil)
+		end
 	end
 	-- La escala de Alfa, si un ajuste suelto la quitó, vuelve (Kit/Estilos.lua).
 	local Nu = rawget(_G, "AlfaNucleo")

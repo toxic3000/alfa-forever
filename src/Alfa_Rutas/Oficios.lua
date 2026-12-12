@@ -1599,7 +1599,7 @@ end
 if N.Confirmar then
 	N.Confirmar("rutas", {
 		{ id = "especialidad", area = L["Oficios"], titulo = L["Tu especialización de oficio"],
-			texto = L["1. Con Herrería en 200 (o Peletería en 225, o Ingeniería en 200), abre su guía con /alfa comercio oficios.\n2. Mira el paso «Es hora de elegir» y toca «Guíame» en una de las opciones.\nFunciona si: la flecha te lleva a quien da esa misión y, al elegirla, el paso queda hecho solo."] },
+			texto = L["Con Herrería o Ingeniería en 200, o Peletería en 225, abre su guía y toca «Guíame» en «Es hora de elegir».\nFunciona si: la flecha te lleva a quien da esa misión y, al elegirla, el paso queda hecho."] },
 	})
 end
 

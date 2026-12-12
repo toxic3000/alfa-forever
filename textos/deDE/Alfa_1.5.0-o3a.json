@@ -16,7 +16,6 @@
  "Notas del paso": "Schritt-Notizen",
  "La nota de cada paso, bajo sus metas.": "Die Notiz jedes Schritts, unter seinen Zielen.",
  "Marcar las misiones nuevas de Forever": "Neue Quests von Forever markieren",
- "Te sugiere metas de pasos de más adelante cuando pasas cerca, de tu registro de misiones y de lo que hay alrededor. Salen bajo el paso, en «Mientras estás aquí»: clic para que la flecha vaya ahí; clic derecho para quitarla de aquí (quitada dos veces, no vuelve en esta zona).": "Schlägt dir Ziele aus späteren Schritten vor, wenn du in der Nähe bist, aus deinem Questlog und aus deiner Umgebung. Sie erscheinen unter dem Schritt, bei „Während du hier bist“: Klick, damit der Pfeil dorthin zeigt; Rechtsklick, um es hier zu entfernen (zweimal entfernt, kommt es in dieser Zone nicht wieder).",
  "Qué tan cerca": "Wie nah",
  "Lo cerca que debes estar de donde sale algo para que te lo sugiera. Se quita un poco más lejos.": "Wie nah du an einem Fundort sein musst, damit Alfa ihn vorschlägt. Er verschwindet etwas weiter weg wieder.",
  "También entregas cercanas": "Auch nahe Abgaben",
@@ -37,7 +36,6 @@
  "Lo que hacen la guía, sus botones y sus avisos en mazmorras, bandas, campos de batalla y arenas. «Ventana de guía» en el menú del lobo, su tecla o /alfa guia la abren ahí hasta que salgas.": "Was der Guide, seine Buttons und seine Hinweise in Dungeons, Schlachtzügen, Schlachtfeldern und Arenen machen. „Anleitungsfenster“ im Wolfsmenü, seine Taste oder /alfa guia öffnen ihn dort, bis du gehst.",
  "Mostrar y ocultar": "Ein- und ausblenden",
  "Botón flotante": "Schwebender Button",
- "Un botón pequeño con el lobo que pones donde quieras. Clic: abre la ventana de Alfa; clic derecho: el menú; arrástralo para moverlo. Se esconde con la guía en combate y en mazmorras si ahí la tienes en «Ocultar».": "Ein kleiner Wolfs-Button, den du hinsetzt, wo du willst. Klick: öffnet das Alfa-Fenster; Rechtsklick: das Menü; ziehen, um ihn zu verschieben. Er verschwindet mit dem Guide im Kampf und in Dungeons, wenn du ihn dort auf „Ausblenden“ hast.",
  "Lobo del minimapa": "Minikarten-Wolf",
  "El lobo de Alfa en la orilla del minimapa. Clic: abre la ventana de Alfa; clic derecho: el menú; arrástralo para moverlo.": "Alfas Wolf am Rand der Minikarte. Klick: öffnet das Alfa-Fenster; Rechtsklick: das Menü; ziehen, um ihn zu verschieben.",
  "Dejar la flecha al ocultar Alfa": "Pfeil bleibt, wenn Alfa aus ist",
@@ -330,7 +328,6 @@
  "Ver el avance de mi grupo en la guía": "Fortschritt der Gruppe in der Anleitung zeigen",
  "Sus cuentas bajo tus metas, y quién no tiene una misión que tú sí, con un botón para compartirla.": "Ihre Zähler unter deinen Zielen und wer eine Quest nicht hat, die du hast, mit einem Knopf zum Teilen.",
  "Panel del grupo": "Gruppenfenster",
- "Se abre solo cuando alguien de tu grupo también usa Alfa: el nivel, el paso y lo que le falta de cada uno; clic en un nombre y la flecha lo sigue. Si lo cierras, se queda cerrado; /alfa party lo abre otra vez.": "Öffnet sich von selbst, wenn jemand in deiner Gruppe auch Alfa nutzt: Stufe, Schritt und was jedem noch fehlt; Klick auf einen Namen, und der Pfeil folgt ihm. Schließt du es, bleibt es zu; /alfa party öffnet es wieder.",
  "Decir quién necesita un botín de misión": "Sagen, wer Questbeute braucht",
  "En el botín o en una tirada, una línea bajo el objeto de misión que alguien de tu grupo necesita y tú no. Alfa no tira ni dice nada por ti.": "Bei Beute oder einem Wurf eine Zeile unter dem Questgegenstand, den jemand in deiner Gruppe braucht und du nicht. Alfa würfelt nicht und sagt nichts für dich.",
  "En el chat del grupo": "Im Gruppenchat",
@@ -395,5 +392,8 @@
  "Aceptar las misiones de la guía": "Guide-Quests annehmen",
  "Solo las de los pasos que siguen en tus guías abiertas. Mantén Mayús para no aceptar.": "Nur die aus den nächsten Schritten deiner offenen Guides. Halte Umschalt, um nicht anzunehmen.",
  "Entregar las misiones de la guía": "Guide-Quests abgeben",
- "Entrega sola las misiones de tus guías. Mantén Mayús para no entregar.": "Gibt die Quests deiner Guides von selbst ab. Halte Umschalt, um nicht abzugeben."
+ "Entrega sola las misiones de tus guías. Mantén Mayús para no entregar.": "Gibt die Quests deiner Guides von selbst ab. Halte Umschalt, um nicht abzugeben.",
+ "Te sugiere metas de más adelante cuando pasas cerca. Salen bajo el paso, en «Mientras estás aquí»: clic para ir; clic derecho para quitarla (quitada dos veces, no vuelve en esta zona).": "Schlägt Ziele späterer Schritte vor, wenn du nah bist. Sie stehen unter dem Schritt, bei „Während du hier bist“: Klick zum Hingehen; Rechtsklick entfernt (zweimal: kommt in dieser Zone nicht wieder).",
+ "Un botón pequeño con el lobo. Clic: abre Alfa; clic derecho: el menú; arrástralo a donde quieras. Se esconde con la guía en combate y en mazmorras si ahí la ocultas.": "Ein kleiner Wolfs-Button. Klick: öffnet Alfa; Rechtsklick: das Menü; ziehe ihn, wohin du willst. Er verschwindet mit dem Guide im Kampf und in Dungeons, wenn du ihn dort ausblendest.",
+ "Se abre solo cuando alguien de tu grupo usa Alfa: su nivel, su paso y lo que le falta; clic en un nombre y la flecha lo sigue. Si lo cierras, se queda cerrado; /alfa party lo abre.": "Öffnet sich von selbst, wenn jemand in deiner Gruppe Alfa nutzt: Stufe, Schritt und was fehlt; Klick auf einen Namen, und der Pfeil folgt ihm. Schließt du es, bleibt es zu; /alfa party öffnet es."
 }

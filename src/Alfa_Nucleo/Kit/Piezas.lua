@@ -1337,6 +1337,7 @@ function P.Deslizador(padre, etiqueta, ruta, lo, hi, paso, formato, desc, depend
 	fila.Value:SetPoint("RIGHT", fila, "RIGHT", -12, 0)
 	local s = partesDeslizador(fila, fila, ANCHO_RIEL)
 	s:SetPoint("RIGHT", fila.Value, "LEFT", -8, 0)
+	if K.ConInfo then K.ConInfo(s, etiqueta, desc) end -- 1.7.2 (39)
 	s:SetMinMaxValues(lo, hi)
 	s:SetValueStep(paso)
 	hastaControl(fila, s, tomaDeslizador)

@@ -554,5 +554,5 @@ N.Evento("PLAYER_LOGIN", function()
 	if not (type(Lya) == "table" and type(Lya.Ensenar) == "function") then return end
 	pcall(Lya.Ensenar, { id = "rutas.nombres", icono = "ic-ruta", modulo = M.ID,
 		pregunta = L["¿Qué diferencia hay entre una guía, Mis rutas, Mis planes y la ruta de entregas?"],
-		respuesta = L["Una guía te lleva paso a paso por una zona. Mis rutas son caminos que armas por tramos (subir rápido, oro, tu profesión) y Alfa los sigue como una guía. Mis planes son tus metas en tu orden: un objeto, oro, un lugar. La ruta de entregas junta las misiones de tu registro para cerrarlas por el camino más corto. Todo lo que tienes abierto lo ves en Planes."] })
+		respuesta = L["Una guía te lleva paso a paso por una zona. Mis rutas son caminos que armas por tramos. Mis planes son tus metas: un objeto, oro, un lugar. La ruta de entregas cierra tus misiones. Todo, en Planes."] })
 end)

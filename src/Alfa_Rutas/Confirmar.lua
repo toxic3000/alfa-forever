@@ -688,32 +688,125 @@ AlfaConfirmar.Cuenta = Cf.Cuenta
 AlfaConfirmar.Resumen = Cf.Resumen
 
 -- 1.7.1 (P2): el tranvía de Forjaz (1.7.0: esperar en el andén no es ir a bordo). Lo dice la sonda de
--- motor/Alfa/Viaje/Seguir.lua, una vez por viaje, con el andén de verdad.
+-- motor/Alfa/Viaje/Seguir.lua, una vez por viaje, con el andén de verdad. 1.7.2 (42): y sin la flecha, cualquier viaje en
+-- él: la duda es si el andén y el túnel del juego están donde Alfa cree, y eso se ve igual (cada segundo, solo ahí dentro
+-- y solo mientras no se sepa).
 if N.PorProbar then
-	N.PorProbar({ id = "rutas.tranvia", modulo = M.ID, orden = 10, minutos = 4, sonda = true, titulo = L["El tranvía de Forjaz"],
-		paso = L["En Forjaz, pide «Llévame a…» Ventormenta y toma el tranvía. Esperando en el andén no debe anunciar la llegada."],
+	N.PorProbar({ id = "rutas.tranvia", modulo = M.ID, orden = 10, solo = true, sonda = true, titulo = L["El tranvía de Forjaz"],
+		paso = L["Se marca solo al tomar el tranvía entre Forjaz y Ventormenta, con la flecha o sin ella."],
 		aplica = function()
 			local f = N.Leer(UnitFactionGroup and UnitFactionGroup("player"))
 			return f ~= "Horde", L["El tranvía es de la Alianza."]
-		end })
-	-- Lo del equipo del ruido (U2 y U3): el cuadro lo dice el ojo; la vuelta de oro, la que hagas cuando quieras.
-	N.PorProbar({ id = "ruido.cuadro", modulo = M.ID, orden = 5, minutos = 1, titulo = L["El cuadro de un objeto y de una criatura"],
-		paso = L["Pasa el ratón por un objeto de tus bolsas y por una criatura; luego, sin moverlo, mantén Mayús."],
-		ojo = { pregunta = L["¿Salen dos líneas de Alfa como mucho y, con Mayús, todas?"], si = L["Sí, se ve bien"], no = L["No"] } })
-	N.PorProbar({ id = "ruido.vueltaOro", modulo = M.ID, orden = 45, solo = true, titulo = L["La vuelta de oro contra lo que calculó Alfa"],
-		paso = L["Se marca cuando terminas una vuelta de oro y vendes lo que juntaste."],
-		hecho = function()
-			local Vo = type(AlfaRuta) == "table" and AlfaRuta.VueltaOro
-			local r = type(Vo) == "table" and Vo.Resumen and Vo.Resumen() or nil
-			if type(r) ~= "table" or (tonumber(r.n) or 0) < 1 then return nil end
-			local razon = tonumber(r.razon) or 0
-			return math.abs(razon - 1) <= 0.3 and "si" or "no", format(L["Ganaste el %d %% de lo calculado en %d vueltas."], math.floor(razon * 100 + 0.5), r.n)
 		end })
 	N.Escuchar("ALFA_TRANVIA", function(bien, espera)
 		espera = tonumber(espera) or 0
 		if bien then N.Probado("rutas.tranvia", "si", format(L["Esperaste %d s en el andén y Alfa no te dio por subido hasta que salió."], espera))
 		else N.Probado("rutas.tranvia", "no", L["Parado en el andén, Alfa ya te daba por subido."]) end
 	end)
+	local ESPERA, CORRE = 10, 18 -- s parado en el andén; yd/s: más rápido que cualquier montura
+	local t
+	local function enElTunel()
+		local T = N.Viaje and N.Viaje.TUNEL
+		local c, _, wy = N.MiPosicionMundo()
+		if not T or c ~= T.mapa or not wy or not N.FaltaProbar("rutas.tranvia") then
+			t = nil
+			N.Quitar("confirmar.tranvia")
+			return
+		end
+		local ahora = GetTime()
+		if not t then
+			local de = math.abs(wy - T.ventormenta) < math.abs(wy - T.forjaz) and T.ventormenta or T.forjaz
+			t = { en = ahora, wy = wy, de = de, lejos = math.abs(wy - de) > T.anden }
+		end
+		local espera, pasos = ahora - t.en, math.abs(wy - (t.antes or wy)) / max(0.5, ahora - (t.antesEn or ahora))
+		t.antes, t.antesEn = wy, ahora
+		if t.lejos then
+			-- (recién entraste, parado, y Alfa ya te ve en el túnel: el andén no está donde cree)
+			if espera >= ESPERA and math.abs(wy - t.wy) <= 5 then N.Probado("rutas.tranvia", "no", L["Parado en el andén, Alfa ya te daba por subido."]) end
+		elseif math.abs(wy - t.de) > T.anden then
+			if espera >= ESPERA and pasos >= CORRE then
+				N.Probado("rutas.tranvia", "si", format(L["Esperaste %d s en el andén y el tranvía salió de donde Alfa creía."], math.floor(espera + 0.5)))
+			else t.de = wy end -- (a pie por el túnel: no dice nada)
+		end
+	end
+	N.Evento("PLAYER_ENTERING_WORLD", function(_, inicial, recarga)
+		if inicial or recarga or not N.FaltaProbar("rutas.tranvia") then return end
+		N.Una("confirmar.tunel", 2, function()
+			local T = N.Viaje and N.Viaje.TUNEL
+			if T and N.MiPosicionMundo() == T.mapa then N.Cada("confirmar.tranvia", 1, enElTunel) end
+		end)
+	end)
+
+	-- Lo del equipo del ruido (U2 y U3): el cuadro de dos líneas. 1.7.2 (42): ya no lo dice el ojo: era contar líneas, y
+	-- Alfa las cuenta mejor. Mientras no se sepa, por cada cuadro donde puso algo (motor/Alfa/Base/Ganchos.lua) mira, un
+	-- cuadro de imagen después, lo que quedó a la vista: cuántas suyas hay (más de dos sin Mayús, o repetidas porque el
+	-- juego lo armó dos veces, está mal) y, con Mayús, si están todas. Nunca en combate ni con textos secretos.
+	local CUADROS, DE_CADA = 20, 4
+	local function mirados()
+		local d = N.Datos("confirmar")
+		if type(d.cuadro) ~= "table" then d.cuadro = { n = 0, objeto = 0, unidad = 0, mayus = 0, mal = 0 } end
+		return d.cuadro
+	end
+	local function renglon(globo, i)
+		local nombre = globo.GetName and globo:GetName()
+		local fs = nombre and rawget(_G, nombre .. "TextLeft" .. i)
+		local s = fs and fs.GetText and N.Leer(fs:GetText())
+		return type(s) == "string" and s:find("%S") and s or nil
+	end
+	N.PorProbar({ id = "ruido.cuadro", modulo = M.ID, orden = 5, solo = true, titulo = L["El cuadro de un objeto y de una criatura"],
+		paso = L["Se marca solo al pasar el ratón por objetos y criaturas, y una vez con Mayús."],
+		hecho = function()
+			local c = N.Datos("confirmar").cuadro
+			if type(c) ~= "table" or (c.n or 0) == 0 then return nil end
+			if c.mal >= 2 then return "no", format(L["En %d de %d cuadros no salieron las líneas de Alfa que tocan."], c.mal, c.n) end
+			if c.n >= CUADROS and c.objeto >= DE_CADA and c.unidad >= DE_CADA and c.mayus > 0 then
+				return "si", format(L["En %d cuadros, dos líneas de Alfa como mucho; con Mayús, todas."], c.n)
+			end
+			return nil, format(L["%d de %d cuadros"], min(c.n, CUADROS), CUADROS) .. (c.mayus == 0 and " " .. L["(falta uno con Mayús)"] or "")
+		end })
+	local B = rawget(_G, "AlfaBase")
+	local mirando = false
+	local function alPintar(tipo, globo, antes, despues, habia, fijas, todas)
+		if mirando or (InCombatLockdown and InCombatLockdown()) or tipo ~= "objeto" and tipo ~= "unidad" then return end
+		if not N.FaltaProbar("ruido.cuadro") then B.AlPintarGlobo, N.Datos("confirmar").cuadro = nil, nil return end
+		local puso, suyas, primera = despues - antes, {}, nil
+		for i = antes + 1, despues do
+			local s = renglon(globo, i)
+			if s then suyas[s], primera = true, primera or { i, s } end
+		end
+		if not primera then return end
+		mirando = true
+		N.Despues(0, function()
+			mirando = false
+			-- (otro cuadro, o el juego lo rehízo mientras: no dice nada)
+			if not globo:IsShown() or renglon(globo, primera[1]) ~= primera[2] then return end
+			local vistas = 0
+			for i = 1, M.num(N.Leer(globo:NumLines()), 0) do
+				local s = renglon(globo, i)
+				if s and suyas[s] then vistas = vistas + 1 end
+			end
+			local c = mirados()
+			c.n, c[tipo] = c.n + 1, c[tipo] + 1
+			if todas and IsShiftKeyDown() then c.mayus = c.mayus + 1 end
+			if vistas > puso or (todas and puso < habia) or (not todas and puso - fijas > (B.TOPE_GLOBO or 2)) then c.mal = c.mal + 1 end
+			if c.mal >= 2 or c.n >= CUADROS then N.UnaSiNo("confirmar.cuadro", 2, N.RevisarPorProbar, { fueraDeCombate = true }) end
+		end)
+	end
+	function Cf.MirarCuadros() if B and N.FaltaProbar("ruido.cuadro") then B.AlPintarGlobo = alPintar end end
+	Cf.MirarCuadros()
+	-- La vuelta de oro, la que hagas cuando quieras.
+	N.PorProbar({ id = "ruido.vueltaOro", modulo = M.ID, orden = 45, solo = true, titulo = L["La vuelta de oro contra lo que calculó Alfa"],
+		paso = L["Se marca cuando terminas una vuelta de oro y vendes lo que juntaste."],
+		hecho = function()
+			local Vo = type(AlfaRuta) == "table" and AlfaRuta.VueltaOro
+			-- 1.7.2 (43): las tres más nuevas, y un «no» pide dos: de la primera Alfa aprende, y la que sigue dice si ya acierta.
+			local r = type(Vo) == "table" and Vo.Resumen and Vo.Resumen(3) or nil
+			if type(r) ~= "table" or (tonumber(r.n) or 0) < 1 then return nil end
+			local razon = tonumber(r.razon) or 0
+			local bien = math.abs(razon - 1) <= 0.3
+			return bien and "si" or r.n >= 2 and "no" or "falta",
+				format(r.n == 1 and L["Ganaste el %d %% de lo calculado en %d vuelta."] or L["Ganaste el %d %% de lo calculado en %d vueltas."], math.floor(razon * 100 + 0.5), r.n)
+		end })
 end
 
 -- Lya sabe de esto (Pregúntale a Lya).

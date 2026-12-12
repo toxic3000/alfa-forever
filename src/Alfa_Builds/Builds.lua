@@ -340,7 +340,7 @@ function M.PedirAplicar()
 		elseif not st.siguiente then
 			msg = L["Ya tienes todos los talentos de este plan. ¡Bien hecho!"]
 		elseif (vivo.libres or 0) == 0 and #st.fuera > 0 then
-			msg = L["Todos tus puntos ya están gastados y parte de ellos fuera de este plan de talentos. Para cambiarte a este plan, reinicia tus talentos con tu entrenador de clase; después Alfa te los aplica con un clic."]
+			msg = L["Ya gastaste todos tus puntos, y parte de ellos fuera de este plan. Para cambiarte, reinicia tus talentos con tu entrenador de clase; después Alfa los pone con un clic."]
 		elseif (vivo.libres or 0) == 0 then
 			msg = format(L["No tienes puntos libres. El siguiente talento del plan (%s) te toca en el nivel %d."], T.Nombre(st.siguiente.spell) or st.siguiente.nombre or "?", max(10, nivel() + 1))
 		else

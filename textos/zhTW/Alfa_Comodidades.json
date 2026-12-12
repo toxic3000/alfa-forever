@@ -91,7 +91,6 @@
  "Sonidos de mascotas": "寵物音效",
  "Sonidos en tu lista (%d): %s": "你清單中的聲音（%d）：%s",
  "Tabardo": "外袍",
- "También las que no son de la guía (de esas se encarga \"Aceptar misiones de la guía\"). No toma misiones grises, no entrega las que piden oro, monedas o materiales de oficio, y si hay varias recompensas eliges tú. Mantén presionado Mayús para hacerlo tú.": "也包括不在指南中的任務（指南任務由「接受指南任務」處理）。不會接灰色任務，不會交付需要金錢、代幣或專業材料的任務，有多個獎勵時由你選擇。按住 Shift 可自己操作。",
  "Todas las misiones": "所有任務",
  "Tu lista de sonidos": "你的聲音清單",
  "Tu lista de sonidos está vacía. Agrega uno con /alfa silenciar <número>.": "你的聲音清單是空的。用 /alfa silenciar <編號> 加入一個。",
@@ -107,5 +106,6 @@
  "¡Tú!": "你！",
  "Abajo del modelo, elige lo que hace tu personaje (caminar, bailar, saludar…) y páusalo.": "在模型下方選擇角色的動作（走路、跳舞、揮手...），也可以暫停。",
  "Abrir las comodidades (minimapa, cuadro de información, probador…)": "開啟便利功能（小地圖、滑鼠提示、試衣間...）",
- "Enciende los cambios de abajo; cada uno se puede apagar por separado. Algunos addons acomodan sus botones al cuadrado la próxima vez que entres al juego.": "打開下面的改動；每一項都能單獨關閉。有些插件會在你下次進入遊戲時把按鈕調整成方形。"
+ "Enciende los cambios de abajo; cada uno se puede apagar por separado. Algunos addons acomodan sus botones al cuadrado la próxima vez que entres al juego.": "打開下面的改動；每一項都能單獨關閉。有些插件會在你下次進入遊戲時把按鈕調整成方形。",
+ "También las que no son de la guía. No toma grises ni entrega las que piden oro, monedas o materiales; si hay varias recompensas, eliges tú. Mantén Mayús para hacerlo tú.": "也包括指南以外的任務。不接灰色任務，不交付需要金幣、貨幣或材料的任務；有多個獎勵時由你選。按住 Shift 可手動操作。"
 }

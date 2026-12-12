@@ -1600,7 +1600,7 @@ N.Escuchar("SETTING_CHANGED", function(path)
 		V.RefrescarPronto()
 	end
 end)
-N.Escuchar("GEAR_UPDATED", function() if estado.vista ~= "inicio" then V.RefrescarPronto(0.3) end end)
+N.Escuchar("ALFA_EQUIPO", function() if estado.vista ~= "inicio" then V.RefrescarPronto(0.3) end end)
 N.Evento("GET_ITEM_INFO_RECEIVED", function()
 	if estado.vista ~= "inicio" and (estado.pestana == "botin" or estado.pestana == "jefes" or estado.vista == "progreso") then V.RefrescarPronto(0.5) end
 end)

@@ -19,7 +19,7 @@ M.EN = {
 
 	-- Pagina.lua: Misiones
 	["Aceptar y entregar todas las misiones"] = "Accept and turn in all quests",
-	["También las que no son de la guía (de esas se encarga \"Aceptar misiones de la guía\"). No toma misiones grises, no entrega las que piden oro, monedas o materiales de oficio, y si hay varias recompensas eliges tú. Mantén presionado Mayús para hacerlo tú."] = "Also the ones that are not in the guide (\"Accept guide quests\" handles those). Grey quests are left alone, quests that ask for gold, currency or trade goods are not turned in, and when there are several rewards you choose. Hold Shift to do it yourself.",
+	["También las que no son de la guía. No toma grises ni entrega las que piden oro, monedas o materiales; si hay varias recompensas, eliges tú. Mantén Mayús para hacerlo tú."] = "Also the ones outside your guide. It won't take grey quests or turn in those that ask for gold, currency or materials; if there are several rewards, you choose. Hold Shift to do it yourself.",
 	["Misiones normales"] = "Regular quests",
 	["Las que se hacen una sola vez."] = "The ones you do only once.",
 	["Misiones diarias"] = "Daily quests",
@@ -194,10 +194,10 @@ M.EN = {
 	["Listo: 1 habilidad nueva en tu barra de %s."] = "Done: 1 new ability on your %s bar.",
 	["Listo: %d habilidades nuevas en tu barra de %s."] = "Done: %d new abilities on your %s bar.",
 	["Tu barra de %s está vacía"] = "Your %s bar is empty",
-	["Al cambiar de forma, el juego cambia tu barra de abajo por la de esa forma, y esta todavía no tiene nada: por eso parece que desaparece. Alfa puede poner en sus casillas vacías las habilidades de esa forma que ya sabes."] = "When you change form, the game swaps your bottom bar for that form's bar, and this one has nothing on it yet: that is why it seems to disappear. Alfa can put the abilities of that form you already know in its empty slots.",
+	["Al cambiar de forma, el juego usa otra barra y la de esta forma está vacía: por eso parece que desaparece. Alfa puede llenarla con las habilidades de esa forma que ya sabes."] = "When you change form, the game uses another bar, and this form's is empty: that's why it seems to vanish. Alfa can fill it with the abilities of that form you already know.",
 	["Llenar mi barra"] = "Fill my bar",
 	["Avisar si la barra de una forma está vacía"] = "Warn me if a form's bar is empty",
-	["Al cambiar de forma o de actitud, el juego usa otra barra de abajo. Si está vacía, Alfa te avisa una vez y puede llenar sus casillas vacías con las habilidades de esa forma que ya sabes, fuera de combate y sin tocar lo que ya tienes."] = "When you change form or stance, the game uses another bottom bar. If it is empty, Alfa warns you once and can fill its empty slots with the abilities of that form you already know, out of combat and without touching what you already have.",
+	["Al cambiar de forma o de actitud, el juego usa otra barra. Si está vacía, Alfa te avisa una vez y puede llenarla con sus habilidades, fuera de combate y sin tocar lo que ya tienes."] = "When you change form or stance, the game uses another bar. If it's empty, Alfa tells you once and can fill it with that form's abilities, out of combat and without touching what's there.",
 	-- 1.2.0
 	["Todas las misiones"] = "All quests",
 	["Misiones automáticas"] = "Quest automation",
@@ -279,7 +279,7 @@ M.EN = {
 	-- 1.3.7: la página (Pagina.lua)
 	["Barra de información"] = "Info bar",
 	["Mostrar la barra de información"] = "Show the info bar",
-	["Una franja chica con tus cuadros por segundo y latencia, el oro de esta sesión, tu durabilidad, el espacio en bolsas, la experiencia por hora y la hora. Un clic en cada dato abre su página. Arrástrala a donde quieras."] = "A small strip with your frames per second and latency, this session's gold, your durability, bag space, experience per hour and the time. Click any of them to open its page. Drag it wherever you like.",
+	["Una franja chica con tus cuadros por segundo, latencia, oro de la sesión, durabilidad, bolsas, experiencia por hora y la hora. Un clic en cada dato abre su página. Arrástrala a donde quieras."] = "A small strip with your frame rate, latency, gold this session, durability, bags, experience per hour and the time. Click any of them to open its page. Drag it anywhere.",
 	["Moverla"] = "Move it",
 	["Probar la barra de información"] = "Try the info bar",
 	["Tu chat"] = "Your chat",
@@ -287,7 +287,7 @@ M.EN = {
 	["Cada mensaje de tu chat empieza con la hora a la que llegó. Solo lo ves tú."] = "Every message in your chat starts with the time it arrived. Only you see it.",
 	["Nombres con el color de su clase"] = "Names in their class color",
 	["En tu chat, el nombre de cada jugador sale del color de su clase. Al apagarlo vuelve como lo tenías."] = "In your chat, each player's name shows in their class color. Turning it off puts it back the way you had it.",
-	["Las direcciones (http, www, discord.gg) se vuelven un enlace: un clic abre un cuadro para copiarla. Al pasar el ratón por una ventana de chat, un botón copia sus últimas líneas (también /alfa copiar). Nada se envía."] = "Addresses (http, www, discord.gg) become a link: one click opens a box to copy it. Hovering a chat window shows a button that copies its last lines (also /alfa copiar). Nothing is sent.",
+	["Las direcciones (http, www, discord.gg) se vuelven un enlace: un clic abre un cuadro para copiarla. Otro botón copia las últimas líneas del chat (/alfa copiar). Nada se envía."] = "Addresses (http, www, discord.gg) become a link: click to open a box and copy it. Another button copies the last chat lines (/alfa copiar). Nothing is sent.",
 	["Susurros a la vista"] = "Whispers at a glance",
 	["Guarda tus susurros por persona para leerlos después (/alfa susurros). Solo en tu computadora; Alfa nunca responde por ti."] = "Saves your whispers by person to read later (/alfa susurros). Only on your computer; Alfa never replies for you.",
 	["Ver"] = "View",

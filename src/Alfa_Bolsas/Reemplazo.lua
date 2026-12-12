@@ -581,7 +581,7 @@ N.AlConectar(function() M.Luego(0, R.Aplicar) end)
 if N.Confirmar then
 	N.Confirmar("bolsas", {
 		{ id = "casilla", area = L["Bolsas"], titulo = L["Comprar una casilla del banco"],
-			texto = L["1. Habla con un banquero y toca «Comprar» (o el «+» de la barra) en el banco de Alfa.\n2. Compra la casilla con el botón del juego.\n3. Si el juego no te deja, cierra el banco, vuelve a hablar con el banquero y cómprala en el banco del juego.\nFunciona si: la casilla se compra; y si el juego la bloqueó, /alfa errores dice qué tenía tocado Alfa (cópialo para Toxic)."] },
+			texto = L["En el banco de Alfa toca «Comprar»; si el juego no te deja, cierra y vuelve a hablar con el banquero.\nFunciona si: la casilla se compra. Si no, copia lo que dice /alfa errores."] },
 	})
 end
 

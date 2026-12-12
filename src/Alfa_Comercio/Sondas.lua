@@ -250,7 +250,7 @@ end
 if N.Confirmar then
 	N.Confirmar("comercio", {
 		{ id = "cifras", area = L["Comercio"], titulo = L["Las cifras de la subasta de Forever"],
-			texto = L["1. Vende algo en la subasta y abre el buzón cuando llegue la carta.\n2. Escanea la subasta dos veces, con 15 minutos o más entre una y otra.\n3. Desencanta tres cosas verdes o mejores.\n4. Escribe /alfa comercio cifras.\nFunciona si: cada cifra dice «coincide». Si una dice «no coincide», Alfa ya anotó lo que midió: cuéntalo con /alfa reportar."],
+			texto = L["Vende algo en la subasta, escanéala dos veces con 15 minutos entre una y otra, y desencanta tres cosas.\nFunciona si: en /alfa comercio cifras todo dice «coincide»."],
 			abrir = function() Sd.Imprimir() end },
 	})
 end
@@ -268,7 +268,10 @@ if N.PorProbar then
 			if d.n > 0 then s = s .. " " .. format(L["El depósito volvió en %d de %d cartas."], d.valor, d.n) end
 			return (c.estado == "distinta" or d.estado == "distinta") and "no" or "si", s
 		end })
-	N.PorProbar({ id = "comercio.escaneo", modulo = "comercio", orden = 40, minutos = 2, titulo = L["Escanear la subasta cada 15 minutos"],
+	-- 1.7.2 (42): callada. Nadie escanea dos veces en media hora jugando normal (en una semana, los dos de Toxic llegaron
+	-- 21 y 27 h después del anterior), y pedirlo no cambia nada: si la subasta no responde, Alfa ya lo dice ahí mismo. La
+	-- sonda sigue anotando y /alfa comercio cifras lo enseña; si un escaneo falla con los 15 minutos cumplidos, aquí sale.
+	N.PorProbar({ id = "comercio.escaneo", modulo = "comercio", orden = 40, callado = true, titulo = L["Escanear la subasta cada 15 minutos"],
 		paso = L["Escanea la subasta y vuelve a escanearla entre 15 y 30 minutos después (mientras, juega)."],
 		hecho = function()
 			local e = Sd.Estado().escaneo

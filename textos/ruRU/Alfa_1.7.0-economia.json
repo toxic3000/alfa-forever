@@ -15,6 +15,6 @@
  "Desencantar: aún no; desencanta algo verde o mejor.": "Распыление: пока нет; распыли что-нибудь зелёное или лучше.",
  "Desencantar: %d de %d como en la tabla de Alfa: coincide": "Распыление: %d из %d как в таблице Alfa: совпадает",
  "Desencantar: %d de %d dieron algo que no está en la tabla de Alfa (el último, del objeto %s): no coincide": "Распыление: %d из %d дали то, чего нет в таблице Alfa (последний — от предмета %s): не совпадает",
- "1. Vende algo en la subasta y abre el buzón cuando llegue la carta.\n2. Escanea la subasta dos veces, con 15 minutos o más entre una y otra.\n3. Desencanta tres cosas verdes o mejores.\n4. Escribe /alfa comercio cifras.\nFunciona si: cada cifra dice «coincide». Si una dice «no coincide», Alfa ya anotó lo que midió: cuéntalo con /alfa reportar.": "1. Продай что-нибудь на аукционе и открой почту, когда придёт письмо.\n2. Просканируй аукцион дважды с перерывом не меньше 15 минут.\n3. Распыли три зелёных или лучших предмета.\n4. Введи /alfa comercio figures.\nРаботает, если: каждая цифра говорит «совпадает». Если какая-то говорит «не совпадает», Alfa уже записал то, что измерил: сообщи через /alfa reportar.",
- "%s, desde el %s: %d visitas; %d de %d botones usados": "%s, с %s: %d посещений; использовано кнопок: %d из %d"
+ "%s, desde el %s: %d visitas; %d de %d botones usados": "%s, с %s: %d посещений; использовано кнопок: %d из %d",
+ "Vende algo en la subasta, escanéala dos veces con 15 minutos entre una y otra, y desencanta tres cosas.\nFunciona si: en /alfa comercio cifras todo dice «coincide».": "Продай что-нибудь на аукционе, просканируй дважды с интервалом 15 минут и распыли три предмета.\nРаботает, если: в /alfa comercio cifras везде написано «совпадает»."
 }

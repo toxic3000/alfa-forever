@@ -199,6 +199,6 @@ if N.Confirmar then
 	local L = M.L
 	N.Confirmar("comercio", {
 		{ id = "escala", area = L["Comercio"], titulo = L["La barra de la subasta y el buzón con otra escala"],
-			texto = L["1. En Opciones > Interfaz pon la escala de la interfaz en 0,8 y abre la subasta y el buzón.\n2. Haz lo mismo con 1,2 (o la más grande que deje el juego).\nFunciona si: la barra de Alfa y la placa del buzón quedan bajo las pestañas, sin tapar ninguna pestaña ni botón del juego. Si alguna tapa algo, /alfa errores lo dice con las escalas."] },
+			texto = L["Abre la subasta y el buzón con la escala de la interfaz en 0,8 y luego en 1,2.\nFunciona si: la barra de Alfa y la placa del buzón quedan bajo las pestañas, sin tapar ningún botón."] },
 	})
 end

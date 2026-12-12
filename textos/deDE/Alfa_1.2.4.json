@@ -37,7 +37,6 @@
  "Cerrar mi guarida": "Meinen Bau schließen",
  "Cerraste tu guarida.": "Du hast deinen Bau geschlossen.",
  "Colmillo": "Reißzahn",
- "Cuando una zona se llena, el juego la parte en guaridas (capas): el mismo lugar con otra gente, otros raros y otros minerales. Pide entrar a la de alguien de la manada y el juego te pasa al unirte a su grupo.": "Wenn eine Zone voll wird, teilt das Spiel sie in Baue (Ebenen): derselbe Ort mit anderen Leuten, anderen Rares und anderen Erzen. Bitte um Einlass in den Bau von jemandem aus dem Rudel, und das Spiel bringt dich hin, wenn du seiner Gruppe beitrittst.",
  "En una mazmorra no hay guaridas.": "In einem Dungeon gibt es keine Baue.",
  "Está en combate. Prueba en un momento.": "Ist im Kampf. Versuch es gleich noch mal.",
  "Estás en la %s": "Du bist im %s",
@@ -161,5 +160,6 @@
  "Lya te guía, un asistente más sencillo y las guaridas": "Lya führt dich, eine einfachere Einrichtung und die Baue",
  "Pregúntale a Lya: clic derecho en ella y «¿En qué te ayudo?». Te explica cada parte de Alfa y te lleva con un clic.": "Frag Lya: Rechtsklick auf sie und „Wobei helfe ich dir?“. Sie erklärt jeden Teil von Alfa und bringt dich mit einem Klick hin.",
  "La configuración es más visual: tres tarjetas para decidir cuánto te ayuda Alfa y tus extras en un mosaico.": "Die Einrichtung ist anschaulicher: drei Karten dafür, wie viel Alfa dir hilft, und deine Extras als Kachelraster.",
- "tocando a la puerta…": "klopft an die Tür..."
+ "tocando a la puerta…": "klopft an die Tür...",
+ "Cuando una zona se llena, el juego la parte en guaridas (capas): el mismo lugar con otra gente, raros y minerales. Pide entrar a la de alguien de la manada y pasas al unirte a su grupo.": "Wird eine Zone voll, teilt das Spiel sie in Baue (Ebenen): derselbe Ort mit anderen Leuten, Rares und Erzen. Bitte um den Bau eines Rudelmitglieds, und du wechselst beim Beitritt zu seiner Gruppe."
 }

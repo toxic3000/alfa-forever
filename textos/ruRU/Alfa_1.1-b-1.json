@@ -195,7 +195,6 @@
  "Scholomance, en la isla de Caer Darrow, es la escuela donde la Plaga enseña nigromancia. Antes fue el hogar de la familia Barov.": "Некроситет на острове Каэр Дарроу — школа, где Плеть учит некромантии. Раньше это был дом семьи Баровых.",
  "Se entrega con %s": "Сдать: %s",
  "Según su leyenda, los jabaespines nacieron de la sangre de Agamaggan, el gran jabalí semidiós. Por eso viven entre espinas gigantes.": "По легенде, свинобразы родились из крови Агамаггана, великого полубога-вепря. Поэтому они живут среди гигантских шипов.",
- "Siempre: te ofrece la historia de cada misión y un dato de cada zona nueva. A veces: de las misiones que tomas sin leer, y no siempre. Solo si le pido: con clic derecho, «Cuéntame algo de aquí». Las historias se guardan igual.": "Всегда: предлагает историю каждого задания и факт о каждой новой зоне. Иногда: о заданиях, которые ты берешь не читая, и не каждый раз. Только по просьбе: правый щелчок, «Расскажи что-нибудь об этом месте». Истории сохраняются в любом случае.",
  "Silithus es la puerta de Ahn'Qiraj, donde los silítidos y los qiraji sirven al dios antiguo C'Thun.": "Силитус — врата Ан'Киража, где силитиды и киражи служат Древнему богу К'Туну.",
  "Solo si le pido": "Только по просьбе",
  "Stromgarde, la heredera de Strom, resiste a medias: trols, ogros y el Sindicato se pelean por sus ruinas.": "Стромгард, наследник Строма, едва держится: тролли, огры и Синдикат дерутся за его руины.",
@@ -233,5 +232,6 @@
  "los Hierro Negro": "дворфов Черного Железа",
  "los Renegados": "Отрекшихся",
  "los Roca Negra": "орков Черной горы",
- "los centauros": "кентавров"
+ "los centauros": "кентавров",
+ "Siempre: la historia de cada misión y un dato de cada zona nueva. A veces: solo de las que tomas sin leer. Solo si le pido: clic derecho, «Cuéntame algo de aquí». Las historias se guardan igual.": "Всегда: история каждого задания и факт о каждой новой зоне. Иногда: только о заданиях, взятых без чтения. Только по просьбе: правый клик, «Расскажи что-нибудь об этом месте». Истории сохраняются."
 }

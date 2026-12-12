@@ -166,7 +166,6 @@
  "objetos": "개",
  "si lo vendes": "팔면",
  "¡Listo! Tu escritorio de Alfa queda así. Para volver a una pantalla: /alfa pantallas volver.": "완료! Alfa 데스크톱은 이대로 유지돼요. 한 화면으로 돌아가려면: /alfa pantallas volver.",
- "¡Sí! Estira la ventana del juego sobre tus dos monitores y abre «Dos pantallas»: dejo el juego en el principal y pongo en el otro tu guía, la flecha grande, el mapa, el medidor, tus bolsas y lo que te digo. Con un solo monitor, también va a un lado.": "네! 게임 창을 두 모니터에 걸쳐 늘리고 \"듀얼 화면\"을 여세요: 게임은 주 모니터에 두고, 다른 모니터에 가이드, 큰 화살표, 지도, 측정기, 가방, 제가 하는 말을 놓을게요. 모니터가 하나라도 한쪽 옆에 놓을 수 있어요.",
  "¿Dónde está el otro monitor?": "다른 모니터는 어디에 있나요?",
  "¿Juegas con dos monitores?": "모니터 두 개로 플레이하나요?",
  "¿Puedo usar Alfa en un segundo monitor?": "Alfa를 두 번째 모니터에서 쓸 수 있나요?",
@@ -179,5 +178,6 @@
  "Sí, en un clic": "네, 한 번에",
  "No volver a preguntar": "다시 묻지 않기",
  "Vi que tienes otro monitor. ¿Pongo Alfa ahí?": "다른 모니터가 있네요. Alfa를 거기에 둘까요?",
- "Estiro la ventana del juego a tus dos monitores: el juego se queda en este y tus paneles de Alfa van al otro. Lo pruebas 15 segundos antes de guardar.": "게임 창을 두 모니터에 걸쳐 늘릴게요. 게임은 이 모니터에, Alfa 패널은 다른 모니터에 가요. 저장하기 전에 15초 동안 확인해요."
+ "Estiro la ventana del juego a tus dos monitores: el juego se queda en este y tus paneles de Alfa van al otro. Lo pruebas 15 segundos antes de guardar.": "게임 창을 두 모니터에 걸쳐 늘릴게요. 게임은 이 모니터에, Alfa 패널은 다른 모니터에 가요. 저장하기 전에 15초 동안 확인해요.",
+ "¡Sí! Estira la ventana del juego sobre tus dos monitores y abre «Dos pantallas»: el juego queda en el principal y en el otro pongo tu guía, la flecha grande, el mapa, el medidor y tus bolsas.": "네! 게임 창을 두 모니터에 걸쳐 늘리고 “두 화면”을 여세요. 게임은 주 모니터에 두고 다른 쪽에 가이드, 큰 화살표, 지도, 측정기, 가방을 놓습니다."
 }

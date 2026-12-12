@@ -69,10 +69,10 @@
  "Una tecla esconde todo Alfa menos la flecha, para explorar o tomar capturas. Otra pulsación lo devuelve. También con /alfa zen.": "Одна клавиша прячет весь Alfa, кроме стрелки, — для исследования или скриншотов. Ещё нажатие всё вернёт. Также /alfa zen.",
  "Probar el modo Zen": "Попробовать режим дзен",
  "Para volver: otra vez tu tecla, /alfa zen o el lobo del minimapa.": "Чтобы вернуть: снова твоя клавиша, /alfa zen или волк у миникарты.",
- "Alfa guarda tu última pelea: cuánto duró, tu daño y tu curación por segundo y lo que más te pegó. La ves en Combate o en el menú del medidor («Ver mi última pelea»); si quieres que salga sola, prende «Resumen al terminar cada pelea» en Combate.": "Alfa хранит твой последний бой: сколько длился, урон и исцеление в секунду и что било сильнее всего. Смотри в «Бою» или в меню измерителя («Мой последний бой»); чтобы итог появлялся сам, включи «Итоги после каждого боя» в «Бою».",
  "Ver mi última pelea": "Мой последний бой",
  "A pedido": "По запросу",
  "Resumen al terminar cada pelea": "Итоги после каждого боя",
  "Una tarjeta al terminar: cuánto duró, tu daño y tu curación por segundo y lo que más te pegó. Apagado, tu última pelea se guarda igual y la ves aquí arriba o en el menú del medidor.": "Карточка в конце: сколько длился бой, урон и исцеление в секунду и что било сильнее всего. Если выключено, последний бой всё равно сохраняется — смотри его здесь наверху или в меню измерителя.",
- "Con habilidad %d": "С навыком %d"
+ "Con habilidad %d": "С навыком %d",
+ "Alfa guarda tu última pelea: duración, daño, curación y lo que más te pegó. La ves en Combate o en el menú del medidor. Para que salga sola, prende «Resumen al terminar cada pelea».": "Alfa хранит твой последний бой: длительность, урон, исцеление и что било сильнее всего. Смотри в «Бой» или в меню измерителя. Чтобы итог появлялся сам, включи «Итоги после каждого боя»."
 }

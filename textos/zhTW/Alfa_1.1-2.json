@@ -89,7 +89,6 @@
  "Errores de Lua de Alfa en esta sesión:": "本次遊戲中 Alfa 的 Lua 錯誤：",
  "Errores de Lua de Alfa en esta sesión: ninguno": "本次遊戲中 Alfa 的 Lua 錯誤：無",
  "Es el primer reto: con él se abre el Legado.": "這是第一個挑戰：完成後傳承就會開啟。",
- "Es opcional. Si dices que sí, los lobos de La Jauría que usan Alfa ven a tu personaje en el mapa de WoW, como ves a tu grupo, y pueden llegar a donde estás con la flecha; y tú a ellos. Alfa solo comparte dónde anda tu personaje dentro del juego: la zona, el punto en el mapa, su nivel y su clase. Nada de tu ubicación real, tu computadora ni tu cuenta.": "這是可選的。如果你同意，使用 Alfa 的 La Jauría 狼群成員就能在 WoW 地圖上看到你的角色，就像你看到自己的隊伍一樣，還能用箭頭找到你；你也能找到他們。Alfa 只分享你的角色在遊戲中的位置：地區、地圖上的點、等級與職業。絕不涉及你的真實位置、你的電腦或你的帳號。",
  "Es opcional: tu personaje aparece en el mapa de WoW de los lobos de La Jauría que usan Alfa, y ellos en el tuyo, para encontrarse y llegar con la flecha. Solo se comparte dónde anda tu personaje dentro del juego (zona, punto en el mapa, nivel y clase), nunca tu ubicación real ni nada de tu computadora, y nunca dentro de mazmorras. Tu grupo se ve siempre. Lo cambias cuando quieras en La Jauría.": "這是可選的：你的角色會出現在使用 Alfa 的 La Jauría 狼群成員的 WoW 地圖上，他們也會出現在你的地圖上，方便互相找到並用箭頭前往。只分享你的角色在遊戲中的位置（地區、地圖上的點、等級與職業），絕不分享你的真實位置或你電腦上的任何東西，在地城中也絕不分享。你的隊伍一律可見。隨時可以在 La Jauría 中變更。",
  "Es una montura de tu clase: pregunta a tu instructor de clase cuándo y cómo se consigue.": "這是你職業專屬的坐騎：問問你的職業訓練師何時以及如何取得。",
  "Escribe al menos dos letras.": "請至少輸入兩個字。",
@@ -232,7 +231,6 @@
  "Los lobos que usan Alfa y se dejan ver en el mapa, y tu grupo, que ves ahora.": "使用 Alfa 並允許在地圖上被看到的狼，以及你現在看到的隊伍成員。",
  "Los maestros de vuelo de tu facción y los neutrales: verdes si ya los conoces, ámbar con «?» si te falta descubrirlos. Clic: seguirlo con la flecha.": "你陣營與中立的飛行管理員：已知的顯示為綠色，尚未發現的顯示為琥珀色並帶「?」。點擊：用箭頭跟隨它。",
  "Los portales a pie que puedes usar, con a dónde llevan.": "你可以步行進入的傳送門，以及它們通往哪裡。",
- "Los puntos que ganas en la cuenta también llenan el registro del Legado: premios de aspecto, sin ventaja en el juego. Al salir Forever son un rifle de réplica de Forjaz (juguete), la cría de oso espectral (mascota), el tabardo del oso espectral y las riendas del oso espectral (montura).": "你在帳號上獲得的點數也會填充傳承獎勵進度：外觀獎勵，不影響遊戲平衡。Forever 推出時的獎勵有鐵爐堡氣槍複製品（玩具）、幽靈熊寶寶（寵物）、幽靈熊外袍與幽靈熊韁繩（坐騎）。",
  "Luego cópialo con Ctrl+C.": "然後按 Ctrl+C 複製。",
  "Lugar: %s": "地點：%s",
  "Lya": "Lya",
@@ -248,5 +246,7 @@
  "El maestro de vuelo, la posada, reparar, el banco… el más cercano (/alfa cerca ayuda).": "飛行管理員、旅店、修理、銀行...最近的那個（/alfa cerca ayuda）。",
  "Alfa todavía no sabe de dónde sale; si ya la tienes, la ves en tu diario de monturas.": "Alfa 還不知道它從哪裡來；如果你已經有了，可以在坐騎圖鑑裡看到。",
  "Las ventanas de chat, sus pestañas y la caja para escribir toman el estilo que elijas abajo y cambian con él. Al apagarlo vuelve el chat de siempre, al momento.": "聊天視窗、分頁和輸入框會採用你在下面選的樣式，並隨之變化。關閉後，原來的聊天馬上就回來。",
- "Faltan los datos del mundo de Alfa (la carpeta Alfa_Datos): instala todas las carpetas de Alfa.": "缺少 Alfa 的世界資料（Alfa_Datos 資料夾）：請安裝 Alfa 的所有資料夾。"
+ "Faltan los datos del mundo de Alfa (la carpeta Alfa_Datos): instala todas las carpetas de Alfa.": "缺少 Alfa 的世界資料（Alfa_Datos 資料夾）：請安裝 Alfa 的所有資料夾。",
+ "Es opcional. Si dices que sí, los lobos con Alfa ven a tu personaje en el mapa del juego y tú a ellos: zona, punto, nivel y clase. Nada de tu ubicación real, tu computadora ni tu cuenta.": "可選。選擇同意後，使用 Alfa 的狼能在遊戲地圖上看到你的角色，你也能看到他們：地區、位置、等級和職業。不涉及你的真實位置、電腦或帳號。",
+ "Los puntos también llenan el registro del Legado: premios de aspecto, sin ventaja. Hoy son un rifle de réplica de Forjaz, una cría de oso espectral, su tabardo y sus riendas (montura).": "點數也會填充傳承獎勵進度：外觀獎勵，無優勢。目前有：鐵爐堡氣槍複製品、幽靈熊寶寶、其外袍與韁繩（坐騎）。"
 }

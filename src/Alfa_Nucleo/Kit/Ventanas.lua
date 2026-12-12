@@ -1282,8 +1282,8 @@ local function perdido(a)
 	if leido then return end
 	local ac = accionDe(o)
 	if not o.alfaPedido and N.Perdido then
-		pcall(N.Perdido, { titulo = o.titulo, texto = o.texto, icono = o.icono or (o.lobo and "ic-lobo") or nil,
-			accion = ac, origen = o.origen or "aviso" })
+		pcall(N.Perdido, N.ConVida({ titulo = o.titulo, texto = o.texto, icono = o.icono or (o.lobo and "ic-lobo") or nil,
+			accion = ac, origen = o.origen or "aviso" }, o))
 	end
 	if type(ac) ~= "table" or ac.seguro or type(ac.alClic) ~= "function" then return end
 	if N.Emitir then pcall(N.Emitir, "ALFA_AVISO_PERDIDO", o) end
@@ -1512,7 +1512,7 @@ function K.Aviso(o)
 	local prio = prioridadDe(o)
 	-- No molestar (/alfa calma, /dnd): lo que no es urgente se guarda.
 	if not pedido and prio >= 2 and not seguro and N.EnCalma and N.EnCalma() then
-		if N.Perdido then pcall(N.Perdido, { titulo = o.titulo, texto = o.texto, icono = o.icono, accion = accionDe(o), origen = "calma" }) end
+		if N.Perdido then pcall(N.Perdido, N.ConVida({ titulo = o.titulo, texto = o.texto, icono = o.icono, accion = accionDe(o), origen = "calma" }, o)) end
 		return nil
 	end
 	if not pedido and N.Ocupado and N.AlLibre then
@@ -1531,7 +1531,7 @@ function K.Aviso(o)
 				enTurno[o] = nil
 				if not ok and geterrorhandler then geterrorhandler()(err) end
 			end, prio, { tipo = "aviso", caduca = tonumber(o.caduca) or 900, alCaducar = function()
-				if not pedido and N.Perdido then pcall(N.Perdido, { titulo = o.titulo, texto = o.texto, icono = o.icono, accion = accionDe(o) }) end
+				if not pedido and N.Perdido then pcall(N.Perdido, N.ConVida({ titulo = o.titulo, texto = o.texto, icono = o.icono, accion = accionDe(o) }, o)) end
 			end })
 			return nil
 		end

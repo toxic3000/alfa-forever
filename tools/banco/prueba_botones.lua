@@ -457,7 +457,8 @@ local function tieneAyuda(b)
   return (s and s.OnEnter) or (h and h.OnEnter) and true or false
 end
 local function anotarSinNombre(pagina, b)
-  if tieneTextoVisible(b) or tieneAyuda(b) then return end
+  -- (1.7.2, 39: alfaObvio = lo que se entiende solo: la flecha de una barra, el modelo con su «Arrastra para girar» abajo)
+  if rawget(b, "alfaObvio") or tieneTextoVisible(b) or tieneAyuda(b) then return end
   local fn = rawget(b, "alClic") or (type(rawget(b, "alfaDatos")) == "table" and b.alfaDatos.alClic)
     or (rawget(b, "_scripts") and (b._scripts.OnClick or b._scripts.OnMouseUp))
   local clave = archivoDe(fn) .. " | " .. tostring(rawget(b, "alfaIcono") or rawget(b, "_name") or "(sin ícono)")

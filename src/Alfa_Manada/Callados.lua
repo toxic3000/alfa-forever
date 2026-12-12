@@ -232,7 +232,8 @@ function Ca.Ventana()
 		ui.nota = p:Agregar(nota)
 		ui.rejilla = p:Agregar(nuevaLista(p), { espacio = K.ESP.s })
 		ui.vacio = p:Agregar(K.Vacio(p, { lobo = "dormido", titulo = L["No silenciaste a ningún lobo"],
-			texto = L["Si los avisos de un lobo te cansan, abre su ficha en La Jauría y elige «Silenciar sus avisos». Aquí lo puedes quitar cuando quieras."] }), { espacio = K.ESP.l })
+			texto = L["Si los avisos de un lobo te cansan, abre su ficha en La Jauría y elige «Silenciar sus avisos». Aquí lo puedes quitar cuando quieras."],
+			sinSalida = true }), { espacio = K.ESP.l }) -- (una buena noticia: no hay nada que hacer)
 		ui.todos = K.Boton(v, L["Quitar a todos"], function()
 			K.Dialogo({ titulo = L["¿Quitar el silencio a todos?"], texto = L["Sus avisos te vuelven a salir. Puedes silenciarlos otra vez desde su ficha."],
 				aceptar = L["Quitar a todos"], alAceptar = function() Ca.QuitarTodos() llenarVentana() end })

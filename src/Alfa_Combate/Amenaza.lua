@@ -199,5 +199,5 @@ end
 N.AlConectar(function()
 	M.Ensenar({ id = "combate.amenaza", icono = "ic-manada",
 		pregunta = L["¿Cómo sé si le voy a quitar el enemigo al tanque?"],
-		respuesta = L["En grupo, Alfa muestra una barra pequeña con tu amenaza sobre tu objetivo. Se pone amarilla antes de que se lo quites al tanque y roja si ya te ataca a ti. Si eres tanque, te avisa cuando están por quitártelo."] })
+		respuesta = L["En grupo, una barra chica con tu amenaza: amarilla antes de quitárselo al tanque, roja si ya te ataca a ti. Si eres tanque, te avisa cuando están por quitártelo."] })
 end)

@@ -4,7 +4,6 @@
  "Alfa ahora habla menos": "Теперь Alfa говорит меньше",
  "¿Lo quieres como lo tenías antes de actualizar?": "Вернуть, как было до обновления?",
  "Déjalo como estaba": "Оставить как было",
- "Tranquilo, como viene Alfa: solo salta lo urgente, lo que pides y lo que es ahora o nunca; lo demás te espera en Inicio y en la campanita. Normal: también los avisos de cada día y el nombre de cada lugar. Todo: además los avisos al entrar, y Lya te acompaña platicando. Lo puedes deshacer.": "Тихо, как Alfa приходит: появляется только срочное, то, о чём просишь, и то, что сейчас или никогда; остальное ждёт на Главной и под колокольчиком. Обычно: ещё и повседневные уведомления и название каждого места. Всё: вдобавок уведомления при входе, и Лия болтает с тобой. Это можно отменить.",
  "Cosa por cosa": "По одному",
  "Listo: Alfa habla como antes": "Готово: Alfa говорит как раньше",
  "Callado: Alfa está en Tranquilo": "Без звука: Alfa в режиме «Тихо»",
@@ -22,5 +21,6 @@
  "Ahí los enemigos son nivel %d y eres %d.": "Там враги %d уровня, а у тебя %d.",
  "%s es nivel %s y eres %d.": "%s — уровень %s, а у тебя %d.",
  "El camino pasa por %s, nivel %s, y eres %d.": "Путь идёт через %s, уровень %s, а у тебя %d.",
- "Compra lo que falta en la subasta o vuelve cuando subas de nivel.": "Купи недостающее на аукционе или вернись, когда поднимешь уровень."
+ "Compra lo que falta en la subasta o vuelve cuando subas de nivel.": "Купи недостающее на аукционе или вернись, когда поднимешь уровень.",
+ "Tranquilo (como viene): solo lo urgente, lo que pides y lo que es ahora o nunca. Normal: también los avisos de cada día. Todo: además los avisos al entrar y la plática de Lya. Lo puedes deshacer.": "Тихо (по умолчанию): только срочное, то, о чём просишь, и то, что сейчас или никогда. Обычно: ещё повседневные уведомления. Всё: вдобавок уведомления при входе и болтовня Lya. Можно отменить."
 }

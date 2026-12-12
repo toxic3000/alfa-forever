@@ -157,8 +157,8 @@ local function vencer(mio)
 	local s = actual
 	if s and not f.alfaLeida and s.clave ~= "prueba" and N.Perdido then
 		local b1 = type(s.botones) == "table" and s.botones[1] or nil
-		pcall(N.Perdido, { titulo = s.titulo, texto = s.linea or s.texto, icono = s.icono or "ic-hoy", origen = "hoy",
-			accion = b1 and type(b1.fn) == "function" and { texto = b1.texto, alClic = b1.fn } or nil })
+		pcall(N.Perdido, N.ConVida({ titulo = s.titulo, texto = s.linea or s.texto, icono = s.icono or "ic-hoy", origen = "hoy",
+			accion = b1 and type(b1.fn) == "function" and { texto = b1.texto, alClic = b1.fn } or nil }, s))
 	end
 	f.alfaLeida = nil
 	Aviso.Ocultar()
@@ -291,8 +291,8 @@ function Aviso.Mostrar(spec)
 		local oc, motivo = N.Ocupado("hoy", spec.tipo == "peligro" and 2 or 3)
 		if oc and motivo == "calma" then
 			local b1 = type(spec.botones) == "table" and spec.botones[1] or nil
-			if N.Perdido then N.Perdido({ titulo = spec.titulo, texto = spec.linea or spec.texto, icono = spec.icono or "ic-hoy",
-				accion = b1 and type(b1.fn) == "function" and { texto = b1.texto, alClic = b1.fn } or nil, origen = "hoy" }) end
+			if N.Perdido then N.Perdido(N.ConVida({ titulo = spec.titulo, texto = spec.linea or spec.texto, icono = spec.icono or "ic-hoy",
+				accion = b1 and type(b1.fn) == "function" and { texto = b1.texto, alClic = b1.fn } or nil, origen = "hoy" }, spec)) end
 			avisarCierre(spec)
 			return
 		elseif oc then
@@ -307,8 +307,8 @@ function Aviso.Mostrar(spec)
 	-- 1.5.9: en «Tranquilo», lo que no urge no salta: ya está en Hoy (y en la campanita).
 	if spec.clave ~= "prueba" and spec.tipo ~= "peligro" and not spec.alEntrar and N.TopeCalla then
 		local b1 = type(spec.botones) == "table" and spec.botones[1] or nil
-		if N.TopeCalla({ titulo = spec.titulo, texto = spec.linea or spec.texto, icono = spec.icono or "ic-hoy", menor = true,
-			accion = b1 and type(b1.fn) == "function" and { texto = b1.texto, alClic = b1.fn } or nil }, 3) then
+		if N.TopeCalla(N.ConVida({ titulo = spec.titulo, texto = spec.linea or spec.texto, icono = spec.icono or "ic-hoy", menor = true,
+			accion = b1 and type(b1.fn) == "function" and { texto = b1.texto, alClic = b1.fn } or nil }, spec), 3) then
 			avisarCierre(spec)
 			return
 		end

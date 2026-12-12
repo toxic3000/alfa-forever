@@ -166,7 +166,6 @@
  "objetos": "件物品",
  "si lo vendes": "卖掉可得",
  "¡Listo! Tu escritorio de Alfa queda así. Para volver a una pantalla: /alfa pantallas volver.": "好了！你的 Alfa 桌面就这样保留。要回到单屏：/alfa pantallas volver。",
- "¡Sí! Estira la ventana del juego sobre tus dos monitores y abre «Dos pantallas»: dejo el juego en el principal y pongo en el otro tu guía, la flecha grande, el mapa, el medidor, tus bolsas y lo que te digo. Con un solo monitor, también va a un lado.": "可以！把游戏窗口拉到两台显示器上，再打开「双屏」：游戏留在主显示器，另一台放你的指南、大箭头、地图、统计、背包和我说的话。只有一台显示器的话，也能放在一侧。",
  "¿Dónde está el otro monitor?": "另一台显示器在哪？",
  "¿Juegas con dos monitores?": "你用两台显示器玩吗？",
  "¿Puedo usar Alfa en un segundo monitor?": "我能在第二台显示器上用 Alfa 吗？",
@@ -179,5 +178,6 @@
  "Sí, en un clic": "好，一键完成",
  "No volver a preguntar": "不再询问",
  "Vi que tienes otro monitor. ¿Pongo Alfa ahí?": "我看到你还有一台显示器。要把 Alfa 放到那里吗？",
- "Estiro la ventana del juego a tus dos monitores: el juego se queda en este y tus paneles de Alfa van al otro. Lo pruebas 15 segundos antes de guardar.": "我会把游戏窗口拉伸到两台显示器上：游戏留在这台，Alfa 面板放到另一台。保存前你可以试用 15 秒。"
+ "Estiro la ventana del juego a tus dos monitores: el juego se queda en este y tus paneles de Alfa van al otro. Lo pruebas 15 segundos antes de guardar.": "我会把游戏窗口拉伸到两台显示器上：游戏留在这台，Alfa 面板放到另一台。保存前你可以试用 15 秒。",
+ "¡Sí! Estira la ventana del juego sobre tus dos monitores y abre «Dos pantallas»: el juego queda en el principal y en el otro pongo tu guía, la flecha grande, el mapa, el medidor y tus bolsas.": "可以！把游戏窗口拉到两台显示器上并打开“双屏幕”：游戏留在主显示器，另一台放指南、大箭头、地图、统计和背包。"
 }

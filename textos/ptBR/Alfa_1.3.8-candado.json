@@ -27,7 +27,6 @@
  "Ojo: tiene candado": "Atenção: está com cadeado",
  "Ponerle candado": "Pôr cadeado",
  "Quitarle el candado": "Tirar o cadeado",
- "Ponle candado: Alt+clic derecho sobre el objeto en tus bolsas. Con candado no se borra, no se vende y nada de Alfa lo toca. Lo épico, lo de misiones, tu piedra de hogar y tus conjuntos ya lo traen solos.": "Ponha um cadeado: Alt+clique direito no item nas suas bolsas. Com cadeado ele não é destruído, não é vendido e o Alfa nunca mexe nele. O épico, os itens de missão, sua pedra de regresso e seus conjuntos já vêm com cadeado.",
  "Tiene candado: no se puede borrar": "Com cadeado: não pode ser destruído",
  "Tiene candado: no se vende": "Com cadeado: não é vendido",
  "Vendiste algo con candado": "Você vendeu algo com cadeado",
@@ -37,5 +36,6 @@
  "automático: épico o legendario": "automático: épico ou lendário",
  "en toda la cuenta": "na conta toda",
  "¡Este objeto tiene candado!": "Este item está com cadeado!",
- "¿Cómo evito borrar o vender algo por error?": "Como evito destruir ou vender algo por engano?"
+ "¿Cómo evito borrar o vender algo por error?": "Como evito destruir ou vender algo por engano?",
+ "Ponle candado: Alt+clic derecho en tus bolsas. Con candado no se borra, no se vende y Alfa no lo toca. Lo épico, lo de misiones, tu piedra de hogar y tus conjuntos ya lo traen.": "Ponha um cadeado: Alt+clique direito nas suas bolsas. Com cadeado não é destruído nem vendido e o Alfa não mexe. O épico, itens de missão, sua pedra de regresso e seus conjuntos já vêm assim."
 }

@@ -20,7 +20,6 @@
  "Tu hermandad ve tu clase, tu nivel, tu semana y tus logros, y te pueden preguntar «¿Quién tiene…?». Nunca dónde estás.": "Гильдия видит твой класс, уровень, неделю и достижения и может спросить «У кого есть...?». Никогда — где ты.",
  "Tu hermandad solo ve tu versión de Alfa.": "Гильдия видит только твою версию Alfa.",
  "¿Compartes con tu hermandad tu clase, nivel, semana y logros?": "Делиться с гильдией классом, уровнем, неделей и достижениями?",
- "Así la manada sabe a quién regalarle lo que le sirve, suma tu semana con la suya, festeja tus logros y te puede preguntar si llevas un objeto. Solo a tu hermandad y por mensajes ocultos de Alfa: nada sale en el chat. Nunca dónde estás.": "Так стая знает, кому подарить полезную добычу, прибавляет твою неделю к своей, празднует твои достижения и может спросить, есть ли у тебя предмет. Только гильдии и через скрытые сообщения Alfa: в чате ничего не появляется. Никогда — где ты.",
  "Solo mi versión de Alfa": "Только мою версию Alfa",
  "Tu hermandad sabe que usas Alfa y cuál versión. Nada más.": "Гильдия знает, что ты пользуешься Alfa и какой версией. Больше ничего.",
  "Tu clase y nivel, tu semana y tus logros, y contestas «¿Quién tiene…?» con cuántos llevas. Nunca dónde estás.": "Твой класс и уровень, неделя и достижения, и ты отвечаешь на «У кого есть...?», сколько у тебя есть. Никогда — где ты.",
@@ -99,5 +98,6 @@
  "¿Qué son las historias de Forever?": "Что такое истории Forever?",
  "¿Qué reto del Legado me queda de camino?": "Какое испытание «Наследия» мне по пути?",
  "¿Qué hay en la fiesta de hoy?": "Что есть на сегодняшнем празднике?",
- "1. Escribe /alfa historias.\n2. Mira las historias y su avance.\nFunciona si: cada historia sale con su nombre del juego (no «Una historia de Forever»), «5 de 11» cuadra con lo que hiciste y «Llévame» pone la flecha donde empieza la siguiente. Al terminar una, Lya lo festeja.": "1. Введи /alfa historias.\n2. Посмотри истории и их прогресс.\nРаботает, если: каждая история показана с названием из игры (не «История Forever»), «5 из 11» совпадает с тем, что ты сделал, а «Отведи меня» направляет стрелку туда, где начинается следующее задание. Когда завершишь историю, Лия порадуется."
+ "1. Escribe /alfa historias.\n2. Mira las historias y su avance.\nFunciona si: cada historia sale con su nombre del juego (no «Una historia de Forever»), «5 de 11» cuadra con lo que hiciste y «Llévame» pone la flecha donde empieza la siguiente. Al terminar una, Lya lo festeja.": "1. Введи /alfa historias.\n2. Посмотри истории и их прогресс.\nРаботает, если: каждая история показана с названием из игры (не «История Forever»), «5 из 11» совпадает с тем, что ты сделал, а «Отведи меня» направляет стрелку туда, где начинается следующее задание. Когда завершишь историю, Лия порадуется.",
+ "Así la manada sabe a quién regalarle algo, suma tu semana, festeja tus logros y te pregunta si llevas un objeto. Solo a tu hermandad, por mensajes ocultos; nunca dónde estás.": "Так стая знает, кому что-то подарить, суммирует твою неделю, празднует достижения и спрашивает, есть ли у тебя предмет. Только гильдии, скрытыми сообщениями; никогда — где ты."
 }

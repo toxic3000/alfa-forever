@@ -24,7 +24,6 @@
  "tu ficha: tu personaje en 3D, tus cifras, tus oficios y todos tus personajes": "你的档案：3D 角色、你的数据、专业和你所有的角色",
  "Tu personaje en 3D, tus cifras, tus oficios y todos tus personajes. También con /alfa ficha.": "3D 角色、你的数据、专业和你所有的角色。也可用 /alfa ficha。",
  "Señalar los objetos de tus misiones": "标出任务物品",
- "Mientras una misión te pide tocar algo (unas cajas, una planta), el juego marca con su ícono el objeto que tienes enfrente y tu tecla de interactuar lo toma. Al terminar, tu configuración vuelve como estaba.": "当任务要你触碰某物（箱子、植物）时，游戏会在你面前的物体上显示图标，互动键可拿取。结束后你的设置会恢复原样。",
  "Hace %d días": "%d 天前",
  "%s ya se puede usar": "%s 已可使用",
  "%s: ya puedes": "%s 就绪",
@@ -32,5 +31,6 @@
  "Limpiar mapa": "清理地图",
  "Ver todo": "全部显示",
  "Escondí %d tipos de íconos de Alfa. Un clic y vuelven como estaban.": "我隐藏了 %d 种 Alfa 图标。点一下就恢复原样。",
- "Esconde los íconos de Alfa que no son esenciales: quedan tú, tu grupo, tus marcadores y la guía. Un clic más y vuelven.": "隐藏非必要的 Alfa 图标：保留你、你的小队、你的标记和指南。再点一下就恢复。"
+ "Esconde los íconos de Alfa que no son esenciales: quedan tú, tu grupo, tus marcadores y la guía. Un clic más y vuelven.": "隐藏非必要的 Alfa 图标：保留你、你的小队、你的标记和指南。再点一下就恢复。",
+ "Mientras una misión te pide tocar algo, el juego marca con su ícono el objeto de enfrente y tu tecla de interactuar lo toma. Al terminar, tu configuración vuelve como estaba.": "当任务要你触碰某物时，游戏会在你面前的物体上显示图标，互动键即可拿取。结束后设置恢复原样。"
 }

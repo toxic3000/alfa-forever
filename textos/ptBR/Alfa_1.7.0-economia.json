@@ -15,6 +15,6 @@
  "Desencantar: aún no; desencanta algo verde o mejor.": "Desencantar: ainda não; desencante algo verde ou melhor.",
  "Desencantar: %d de %d como en la tabla de Alfa: coincide": "Desencantar: %d de %d como na tabela do Alfa: confere",
  "Desencantar: %d de %d dieron algo que no está en la tabla de Alfa (el último, del objeto %s): no coincide": "Desencantar: %d de %d deram algo que não está na tabela do Alfa (o último, do item %s): não confere",
- "1. Vende algo en la subasta y abre el buzón cuando llegue la carta.\n2. Escanea la subasta dos veces, con 15 minutos o más entre una y otra.\n3. Desencanta tres cosas verdes o mejores.\n4. Escribe /alfa comercio cifras.\nFunciona si: cada cifra dice «coincide». Si una dice «no coincide», Alfa ya anotó lo que midió: cuéntalo con /alfa reportar.": "1. Venda algo na casa de leilões e abra sua caixa de correio quando a carta chegar.\n2. Escaneie a casa de leilões duas vezes, com 15 minutos ou mais de intervalo.\n3. Desencante três itens verdes ou melhores.\n4. Digite /alfa comercio figures.\nFunciona se: cada número diz «confere». Se um disser «não confere», o Alfa já anotou o que mediu: conte com /alfa reportar.",
- "%s, desde el %s: %d visitas; %d de %d botones usados": "%s, desde %s: %d visitas; %d de %d botões usados"
+ "%s, desde el %s: %d visitas; %d de %d botones usados": "%s, desde %s: %d visitas; %d de %d botões usados",
+ "Vende algo en la subasta, escanéala dos veces con 15 minutos entre una y otra, y desencanta tres cosas.\nFunciona si: en /alfa comercio cifras todo dice «coincide».": "Venda algo no leilão, escaneie duas vezes com 15 minutos entre elas e desencante três itens.\nFunciona se: em /alfa comercio cifras tudo diz “confere”."
 }

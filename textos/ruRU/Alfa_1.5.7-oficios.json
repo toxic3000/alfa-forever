@@ -32,7 +32,6 @@
  "Se elige con una misión desde %d de habilidad y nivel %d. Piénsalo bien: el juego no te deja cambiarla sin olvidar el oficio (y sus recetas).": "Выбирается заданием с навыка %d и уровня %d. Подумайте: игра не даст её сменить, не забыв профессию (и её рецепты).",
  "Es hora de elegir: %s": "Пора выбрать: %s",
  "Tu especialización de oficio": "Ваша специализация профессии",
- "1. Con Herrería en 200 (o Peletería en 225, o Ingeniería en 200), abre su guía con /alfa comercio oficios.\n2. Mira el paso «Es hora de elegir» y toca «Guíame» en una de las opciones.\nFunciona si: la flecha te lleva a quien da esa misión y, al elegirla, el paso queda hecho solo.": "1. С кузнечным делом 200 (или кожевничеством 225, или инженерным делом 200) откройте руководство командой /alfa comercio oficios.\n2. Найдите шаг «Пора выбрать» и нажмите «Веди меня» у одного из вариантов.\nРаботает, если: стрелка ведёт к тому, кто выдаёт задание, а после выбора шаг сам отмечается выполненным.",
  "Armero": "Бронник",
  "Forjador de armas": "Оружейник",
  "Peletería de escamas de dragón": "Кожевничество: драконья чешуя",
@@ -73,7 +72,6 @@
  "Crea lo que usa tu clase": "Делает то, что носит ваш класс",
  "Sirve a cualquier clase": "Пригодится любому классу",
  "Ya los tienes": "Уже есть",
- "Cada personaje puede tener dos oficios principales (y además Cocina, Pesca y Primeros auxilios). Estas parejas se ayudan: lo que juntas con uno, lo usa el otro. Ninguna es mala: con tus datos, así se ve.": "У каждого персонажа может быть две основные профессии (и ещё кулинария, рыбная ловля и первая помощь). Эти пары помогают друг другу: что собирает одна, использует другая. Плохих нет: по вашим данным выходит так.",
  "Ya tienes uno: las parejas que lo llevan te piden solo el otro.": "Одна у вас уже есть: парам с ней нужна только вторая.",
  "Las parejas que se ayudan, con tus números": "Пары, которые помогают друг другу, по вашим данным",
  "Te enseño los oficios al terminar el combate.": "Покажу профессии, когда бой закончится.",
@@ -87,5 +85,7 @@
  "La sabe %s: dómala y aprendes ese rango.": "Её знает %s: приручите — и выучите этот ранг.",
  "Lo que tu mascota puede aprender": "Чему может научиться питомец",
  "1. Con tu cazador y tu mascota a la vista, abre Talentos.\n2. Mira «Lo que tu mascota puede aprender» y toca «Llévame» en una.\nFunciona si: no te ofrece lo que tu mascota ya sabe y la flecha te lleva a esa bestia.": "1. С охотником и питомцем на виду откройте «Таланты».\n2. Найдите «Чему может научиться питомец» и нажмите «Отведи меня» у одного.\nРаботает, если: не предлагает того, что питомец уже знает, а стрелка ведёт к этому зверю.",
- "Tu mascota aprende un rango nuevo si domas una bestia que ya lo sabe y la tienes contigo un rato; luego se lo enseñas a tu mascota de siempre. Estas son las de tu nivel o menos, la más cerca de ti.": "Питомец выучит новый ранг, если приручить зверя, который его знает, и подержать его при себе; потом вы научите своего обычного питомца. Здесь звери вашего уровня или ниже, ближайшие к вам."
+ "Tu mascota aprende un rango nuevo si domas una bestia que ya lo sabe y la tienes contigo un rato; luego se lo enseñas a tu mascota de siempre. Estas son las de tu nivel o menos, la más cerca de ti.": "Питомец выучит новый ранг, если приручить зверя, который его знает, и подержать его при себе; потом вы научите своего обычного питомца. Здесь звери вашего уровня или ниже, ближайшие к вам.",
+ "Cada personaje puede tener dos oficios principales (y además Cocina, Pesca y Primeros auxilios). Estas parejas se ayudan: lo que juntas con uno lo usa el otro.": "У каждого персонажа может быть две основные профессии (и ещё кулинария, рыбная ловля и первая помощь). Эти пары помогают друг другу: что собирает одна, использует другая.",
+ "Con Herrería o Ingeniería en 200, o Peletería en 225, abre su guía y toca «Guíame» en «Es hora de elegir».\nFunciona si: la flecha te lleva a quien da esa misión y, al elegirla, el paso queda hecho.": "При кузнечном деле или инженерии 200 либо кожевничестве 225 открой гайд и нажми «Веди меня» в «Пора выбрать».\nРаботает, если: стрелка ведёт к выдающему задание, а выбор завершает шаг."
 }

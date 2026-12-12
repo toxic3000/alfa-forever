@@ -23,7 +23,6 @@
  "El medidor del juego está apagado": "게임의 피해 미터가 꺼져 있습니다",
  "Alfa lee el medidor oficial del juego para mostrarte el daño de tu grupo.": "Alfa는 파티의 피해량을 보여 주려고 게임 공식 미터를 읽습니다.",
  "¿Dónde veo el daño de mi grupo?": "파티의 피해량은 어디서 보나요?",
- "En grupo, en banda o en una mazmorra sale sola una gráfica pequeña abajo a la derecha con el daño de cada quien. Clic derecho sobre ella para cambiar lo que mide o anunciarlo; su X la esconde hasta tu próximo grupo. También con /alfa dps.": "파티, 공격대 또는 던전에서는 오른쪽 아래에 모두의 피해량을 보여 주는 작은 그래프가 자동으로 나타납니다. 오른쪽 클릭으로 측정 항목을 바꾸거나 알릴 수 있고, X를 누르면 다음 파티까지 숨겨집니다. /alfa dps로도 가능합니다.",
  "La gráfica de daño de tu grupo": "파티 피해량 그래프",
  "Sale sola en grupo, en banda y en mazmorras, pequeña y abajo a la derecha. Yendo solo, no.": "파티, 공격대, 던전에서 오른쪽 아래에 작게 자동으로 나타납니다. 혼자일 때는 아닙니다.",
  "Jefes y mazmorras": "우두머리와 던전",
@@ -61,7 +60,6 @@
  "Su próximo ataque": "다음 공격",
  "Aliento de fuego": "화염 숨결",
  "¿Alfa me avisa lo que va a hacer el jefe?": "Alfa가 우두머리가 할 일을 알려 주나요?",
- "Sí, poco a poco: en cada pelea Alfa aprende cada cuánto lanza el jefe sus ataques. La próxima vez verás una línea chica como «Próximo Aliento en ~15 s». La primera pelea no dice nada: está aprendiendo.": "네, 조금씩요. 전투마다 Alfa가 우두머리가 공격을 얼마나 자주 쓰는지 배웁니다. 다음에는 “다음 숨결 ~15초 후” 같은 작은 줄이 보입니다. 첫 전투에서는 배우는 중이라 아무 말도 하지 않습니다.",
  "Tus efectos": "내 효과",
  "Tus efectos a la vista": "내 효과 표시",
  "Tus venenos, maldiciones, escudos y curas que duran, con lo que les queda, en una fila chica.": "내 독, 저주, 보호막, 지속 치유와 남은 시간을 작은 줄로 보여 줍니다.",
@@ -69,5 +67,7 @@
  "Se acabó: %s": "끝남: %s",
  "un efecto tuyo": "내 효과 하나",
  "¿Cuánto le queda a mis efectos?": "내 효과는 얼마나 남았나요?",
- "Prende «Tus efectos a la vista» en Combate: una fila chica con tus venenos, maldiciones, escudos y curas que duran, con los segundos que les quedan. Si uno se cae en plena pelea, te avisa.": "전투에서 “내 효과 표시”를 켜세요. 내 독, 저주, 보호막, 지속 치유와 남은 초를 작은 줄로 보여 줍니다. 전투 중에 하나가 사라지면 알려 줍니다."
+ "Prende «Tus efectos a la vista» en Combate: una fila chica con tus venenos, maldiciones, escudos y curas que duran, con los segundos que les quedan. Si uno se cae en plena pelea, te avisa.": "전투에서 “내 효과 표시”를 켜세요. 내 독, 저주, 보호막, 지속 치유와 남은 초를 작은 줄로 보여 줍니다. 전투 중에 하나가 사라지면 알려 줍니다.",
+ "En grupo o en mazmorra sale sola una gráfica chica, abajo a la derecha, con el daño de cada quien. Clic derecho: cambiar qué mide o anunciarlo. Su X la esconde. También /alfa dps.": "파티나 던전에서는 오른쪽 아래에 작은 그래프가 자동으로 나와 각자의 피해를 보여 줍니다. 우클릭: 측정 항목 변경 또는 알림. X로 숨깁니다. /alfa dps도 있습니다.",
+ "Sí, poco a poco: en cada pelea Alfa aprende cada cuánto lanza el jefe sus ataques, y la próxima vez verás «Próximo Aliento en ~15 s». En la primera no dice nada.": "네, 조금씩: 전투마다 Alfa가 우두머리의 공격 주기를 배워, 다음엔 “다음 숨결 ~15초 후”가 보입니다. 첫 전투에서는 아무 말도 하지 않습니다."
 }

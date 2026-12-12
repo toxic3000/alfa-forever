@@ -214,7 +214,6 @@
  "Muy pronto": "곧 공개",
  "Que la manada vea a mi personaje en el mapa": "무리가 지도에서 내 캐릭터를 보게 하기",
  "Que me vean en el mapa": "지도에서 나를 보게 하기",
- "Si quieres, tu personaje aparece en el mapa del juego de los lobos que usan Alfa, y ellos en el tuyo: quién anda cerca, dónde y, con un clic, la flecha te lleva. Solo es el lugar de tu personaje dentro de WoW, nunca tu ubicación real. Tu grupo se ve siempre.": "원하면 Alfa를 쓰는 늑대들의 게임 지도에 내 캐릭터가 나타나고, 내 지도에도 그들이 나타납니다. 누가 어디 근처에 있는지 보이고, 클릭 한 번이면 화살표가 안내합니다. WoW 안의 캐릭터 위치일 뿐, 실제 위치는 절대 아닙니다. 파티는 항상 보입니다.",
  "Sí, que me vean": "예, 보게 할게요",
  "que la manada vea a tu personaje en el mapa": "무리가 지도에서 내 캐릭터를 보게 하기",
  "Ajustes del mapa": "지도 설정",
@@ -238,5 +237,6 @@
  "Terreno, como el minimapa": "지형(미니맵처럼)",
  "Terreno: al acercarte se ve el suelo real del minimapa, con sus montañas, ríos y tonos. Clásico: solo el mapa pintado del juego.": "지형: 확대하면 산, 강, 색조가 있는 미니맵의 실제 땅이 보입니다. 클래식: 게임의 그림 지도만.",
  "%d de %d en tus bolsas": "가방에 %d / %d",
- "Tu loba compañera: consejos, ánimo y siempre a tu lado.": "당신의 늑대 동료: 조언과 응원, 언제나 곁에."
+ "Tu loba compañera: consejos, ánimo y siempre a tu lado.": "당신의 늑대 동료: 조언과 응원, 언제나 곁에.",
+ "Si quieres, tu personaje sale en el mapa de los lobos con Alfa, y ellos en el tuyo; con un clic, la flecha te lleva. Es su lugar dentro de WoW, nunca tu ubicación real. Tu grupo se ve siempre.": "원하면 내 캐릭터가 Alfa를 쓰는 늑대의 지도에 보이고 그들도 내 지도에 보이며, 클릭하면 화살표가 안내합니다. WoW 안의 위치일 뿐 실제 위치가 아닙니다. 파티는 항상 보입니다."
 }

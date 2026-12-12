@@ -91,7 +91,6 @@
  "Sonidos de mascotas": "Sons de mascotes",
  "Sonidos en tu lista (%d): %s": "Sons na sua lista (%d): %s",
  "Tabardo": "Tabardo",
- "También las que no son de la guía (de esas se encarga \"Aceptar misiones de la guía\"). No toma misiones grises, no entrega las que piden oro, monedas o materiales de oficio, y si hay varias recompensas eliges tú. Mantén presionado Mayús para hacerlo tú.": "Também as que não são do guia (dessas cuida \"Aceitar missões do guia\"). Não pega missões cinza, não entrega as que pedem ouro, moedas ou materiais de profissão e, se houver várias recompensas, quem escolhe é você. Segure Shift para fazer você mesmo.",
  "Todas las misiones": "Todas as missões",
  "Tu lista de sonidos": "Sua lista de sons",
  "Tu lista de sonidos está vacía. Agrega uno con /alfa silenciar <número>.": "Sua lista de sons está vazia. Adicione um com /alfa silenciar <número>.",
@@ -107,5 +106,6 @@
  "¡Tú!": "Você!",
  "Abajo del modelo, elige lo que hace tu personaje (caminar, bailar, saludar…) y páusalo.": "Embaixo do modelo, escolha o que seu personagem faz (andar, dançar, acenar...) e pause.",
  "Abrir las comodidades (minimapa, cuadro de información, probador…)": "Abrir as comodidades (minimapa, dica, provador...)",
- "Enciende los cambios de abajo; cada uno se puede apagar por separado. Algunos addons acomodan sus botones al cuadrado la próxima vez que entres al juego.": "Ligue as mudanças abaixo; cada uma pode ser desligada separadamente. Alguns addons ajustam seus botões ao quadrado na próxima vez que você entrar no jogo."
+ "Enciende los cambios de abajo; cada uno se puede apagar por separado. Algunos addons acomodan sus botones al cuadrado la próxima vez que entres al juego.": "Ligue as mudanças abaixo; cada uma pode ser desligada separadamente. Alguns addons ajustam seus botões ao quadrado na próxima vez que você entrar no jogo.",
+ "También las que no son de la guía. No toma grises ni entrega las que piden oro, monedas o materiales; si hay varias recompensas, eliges tú. Mantén Mayús para hacerlo tú.": "Também as que não são do guia. Não pega cinzas nem entrega as que pedem ouro, moedas ou materiais; se houver várias recompensas, você escolhe. Segure Shift para fazer você mesmo."
 }

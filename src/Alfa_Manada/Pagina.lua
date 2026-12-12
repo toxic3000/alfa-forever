@@ -169,7 +169,7 @@ local function accion(ui, gente)
 		return {
 			lobo = "atento", tono = "acento", sobre = U.Mayus(L["La Jauría"]),
 			titulo = L["Deja que la manada te vea en el mapa"],
-			texto = L["Si quieres, tu personaje aparece en el mapa del juego de los lobos que usan Alfa, y ellos en el tuyo: quién anda cerca, dónde y, con un clic, la flecha te lleva. Solo es el lugar de tu personaje dentro de WoW, nunca tu ubicación real. Tu grupo se ve siempre."],
+			texto = L["Si quieres, tu personaje sale en el mapa de los lobos con Alfa, y ellos en el tuyo; con un clic, la flecha te lleva. Es su lugar dentro de WoW, nunca tu ubicación real. Tu grupo se ve siempre."],
 			accion = { texto = L["Que me vean en el mapa"], icono = "ic-manada", alClic = function() P.Preguntar() end },
 		}
 	end
@@ -204,7 +204,7 @@ local function accion(ui, gente)
 		local ins = { { f.tipo == "grupo" and L["Tu grupo"] or L["La Jauría"], f.tipo == "grupo" and "clase" or "acento" } }
 		return {
 			icono = "ic-huella", tono = "acento", sobre = U.Mayus(L["Lo más cerca"]), titulo = titulo, texto = texto, insignias = ins,
-			accion = { texto = format(L["Seguir a %s"], M.Mapa.Corto(f.nombre)), icono = "ic-seguir", alClic = function() seguir(f) end },
+			accion = { texto = format(L["Seguir a %s"], M.Mapa.Corto(f.nombre)), icono = "ic-seguir", uso = L["Seguir"], alClic = function() seguir(f) end },
 			secundaria = invitable(f) and { texto = L["Invitar al grupo"], alClic = function() invitar(f) end } or nil,
 		}
 	end
@@ -309,7 +309,7 @@ local function datoPersona(f)
 	return {
 		variante = "normal", icono = "ic-huella",
 		sobre = U.Mayus(siguiendo and L["Siguiendo"] or (f.seccion and L[P.SECCIONES[f.seccion]]) or (f.tipo == "grupo" and L["Tu grupo"] or L["La Jauría"])),
-		titulo = conInsignia(f, f.nombre),
+		titulo = conInsignia(f, f.nombre), uso = L["La Jauría"], -- (1.7.2, 47: un solo botón para N.Uso, no uno por lobo)
 		-- Al pasar el ratón por la tarjeta: qué es el lobo junto al nombre.
 		ayuda = ins and (M.Insignias.Linea(ins)) or nil,
 		texto = (nc ~= "" and (nc .. "\n") or "") .. lugar(f) .. (juntos and ("\n" .. juntos) or ""),
@@ -807,7 +807,7 @@ local function bloqueGuaridas(padre)
 		K.Escribir(self.Sobre, U.Mayus(L["Guaridas"]))
 		K.Escribir(self.Titulo, mia and format(L["Estás en la %s"], Gu.Etiqueta(mia.capa))
 			or L["Mira a una criatura y Alfa te dice en qué guarida estás"])
-		K.Escribir(self.Texto, L["Cuando una zona se llena, el juego la parte en guaridas (capas): el mismo lugar con otra gente, otros raros y otros minerales. Pide entrar a la de alguien de la manada y el juego te pasa al unirte a su grupo."])
+		K.Escribir(self.Texto, L["Cuando una zona se llena, el juego la parte en guaridas (capas): el mismo lugar con otra gente, raros y minerales. Pide entrar a la de alguien de la manada y pasas al unirte a su grupo."])
 		self.Abrir:SetTexto(Gu.Abierta() and L["Cerrar mi guarida"] or L["Abrir mi guarida"])
 		self.Abrir:SetActivo(comparte)
 		self.Llamar:SetActivo(comparte)
@@ -1814,7 +1814,7 @@ end
 
 -- Lo que dice la fila de compartir: qué se envía y por dónde va ahora.
 local function textoCompartir()
-	local t = L["Quienes usan Alfa y comparten te ven en su mapa y pueden seguirte, y tú a ellos. Se envía tu zona, tu posición, tu nivel y tu clase cada 10 segundos mientras te mueves (cada 4 minutos si estás quieto), nunca dentro de mazmorras. Va por un canal oculto de Alfa: no sale en el chat, pero alguien que entre a ese canal con otro addon podría leerlo."]
+	local t = L["Quienes usan Alfa y comparten te ven en su mapa, y tú a ellos: zona, posición, nivel y clase, nunca en mazmorras. Va por un canal oculto: no sale en el chat, pero otro addon podría leerlo."]
 	if not on("compartir") then return t end
 	local via = M.Red.Via()
 	local ahora
@@ -1861,7 +1861,7 @@ local function grupos(ui, padre)
 		texto = L["Las marcas de la manada también en el minimapa, no solo en el mapa del mundo."] })
 	local invitar = K.GrupoAjustes(padre, { titulo = L["Invitar"] })
 	invitar:Fila({ titulo = L["«Invitar al clan» en el clic derecho"], control = interruptor("invitarMenu"),
-		texto = L["Clic derecho en un jugador (su retrato, su nombre en el chat o tu grupo) y elige tu hermandad: la invitación le llega sin escribir su nombre. Para una comunidad, Alfa te deja el nombre listo para pegar en la ventana del juego."] })
+		texto = L["Clic derecho en un jugador y elige tu hermandad: la invitación le llega sin escribir su nombre. Para una comunidad, Alfa te deja el nombre listo para pegar en la ventana del juego."] })
 	invitar:Fila({ titulo = L["Tu insignia en los retratos"], control = interruptor("insigniaRetrato"),
 		texto = L["Quien lleva la insignia de La Jauría la luce en el borde de su retrato: en el tuyo, el de tu objetivo y el de tu foco."] })
 	local guaridas = K.GrupoAjustes(padre, { titulo = L["Guaridas"] })
@@ -1909,7 +1909,7 @@ local function grupos(ui, padre)
 	-- 1.4.7: lo que Alfa aprende de Forever (Aprende.lua).
 	juntos:Fila({ titulo = L["Compartir lo que Alfa aprende"], control = interruptor("aprendeCompartir"),
 		-- 1.4.9: también los vuelos y barcos que mides (Viajes.lua).
-		texto = L["Quién da y recibe cada misión, dónde están los PNJ que Alfa aún no conocía, qué suelta cada criatura y cuánto tardan los vuelos y los barcos: lo que ves ayuda a tu hermandad, y lo suyo te ayuda a ti. Nunca tu nombre, y los lugares y el botín salen unos minutos después. También /alfa aprende."] })
+		texto = L["Quién da cada misión, dónde están los PNJ nuevos, qué suelta cada criatura y cuánto tardan los viajes: lo tuyo ayuda a tu hermandad y lo suyo a ti. Nunca tu nombre. También /alfa aprende."] })
 	-- 1.3.9: el censo de la hermandad (Censo.lua).
 	juntos:Fila({ titulo = L["Lobos con Alfa"], control = interruptor("censo"),
 		texto = L["Tu versión de Alfa a tu hermandad, para saber quién usa Alfa y quién debe actualizar. Tu nivel y tu zona solo si los compartes."] })
@@ -2028,7 +2028,7 @@ function P.Preguntar(opts)
 		K.Dialogo({
 			lobo = "aullando", ancho = 480,
 			titulo = L["¿Quieres que la manada te vea en el mapa del juego?"],
-			texto = L["Es opcional: tu personaje aparece en el mapa de WoW de los lobos de La Jauría que usan Alfa, y ellos en el tuyo, para encontrarse y llegar con la flecha. Solo se comparte dónde anda tu personaje dentro del juego (zona, punto en el mapa, nivel y clase), nunca tu ubicación real ni nada de tu computadora, y nunca dentro de mazmorras. Va por un canal oculto que no sale en el chat, aunque alguien que entre a él con otro addon podría verlo. Tu grupo se ve siempre. Lo cambias cuando quieras en La Jauría."],
+			texto = L["Es opcional: los lobos con Alfa ven a tu personaje en su mapa, y tú a ellos. Va su zona, punto, nivel y clase; nunca tu ubicación real ni en mazmorras. Es un canal oculto: otro addon podría leerlo."],
 			aceptar = L["Sí, que me vean"],
 			cancelar = L["Ahora no"],
 			alAceptar = function() terminar(true) end,

@@ -629,6 +629,7 @@ local function pintarLya(x)
 	x.Sombra:SetVertexColor(1, 1, 1, K.Cristal() and 0.6 or 0.85)
 end
 
+N.AjusteLibre("lya", "pos")
 local function lugar()
 	local p = N.Get(ID, "pos")
 	if type(p) ~= "table" or type(p[1]) ~= "string" then p = DEFAULT end

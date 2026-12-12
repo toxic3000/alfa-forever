@@ -16,7 +16,6 @@
  "Notas del paso": "Заметки шага",
  "La nota de cada paso, bajo sus metas.": "Заметка каждого шага, под его целями.",
  "Marcar las misiones nuevas de Forever": "Отмечать новые задания Forever",
- "Te sugiere metas de pasos de más adelante cuando pasas cerca, de tu registro de misiones y de lo que hay alrededor. Salen bajo el paso, en «Mientras estás aquí»: clic para que la flecha vaya ahí; clic derecho para quitarla de aquí (quitada dos veces, no vuelve en esta zona).": "Подсказывает цели из следующих шагов, когда ты проходишь рядом, а также из журнала заданий и того, что вокруг. Они появляются под шагом, в «Пока ты здесь»: клик — стрелка ведёт туда; правый клик — убрать отсюда (убранное дважды больше не появится в этой зоне).",
  "Qué tan cerca": "Насколько близко",
  "Lo cerca que debes estar de donde sale algo para que te lo sugiera. Se quita un poco más lejos.": "Как близко нужно быть к месту, чтобы Alfa это подсказал. Подсказка уходит чуть дальше.",
  "También entregas cercanas": "И сдачи рядом",
@@ -37,7 +36,6 @@
  "Lo que hacen la guía, sus botones y sus avisos en mazmorras, bandas, campos de batalla y arenas. «Ventana de guía» en el menú del lobo, su tecla o /alfa guia la abren ahí hasta que salgas.": "Что делают гайд, его кнопки и уведомления в подземельях, рейдах, на полях боя и аренах. «Окно гайда» в меню волка, его клавиша или /alfa guia открывают его там, пока ты не выйдешь.",
  "Mostrar y ocultar": "Показ и скрытие",
  "Botón flotante": "Плавающая кнопка",
- "Un botón pequeño con el lobo que pones donde quieras. Clic: abre la ventana de Alfa; clic derecho: el menú; arrástralo para moverlo. Se esconde con la guía en combate y en mazmorras si ahí la tienes en «Ocultar».": "Маленькая кнопка с волком, которую можно поставить куда угодно. Клик — окно Alfa; правый клик — меню; перетащи, чтобы сдвинуть. Прячется вместе с гайдом в бою и в подземельях, если там выбрано «Скрыть».",
  "Lobo del minimapa": "Волк у миникарты",
  "El lobo de Alfa en la orilla del minimapa. Clic: abre la ventana de Alfa; clic derecho: el menú; arrástralo para moverlo.": "Волк Alfa на краю миникарты. Клик — окно Alfa; правый клик — меню; перетащи, чтобы сдвинуть.",
  "Dejar la flecha al ocultar Alfa": "Оставлять стрелку, когда Alfa скрыт",
@@ -330,7 +328,6 @@
  "Ver el avance de mi grupo en la guía": "Прогресс группы в гиде",
  "Sus cuentas bajo tus metas, y quién no tiene una misión que tú sí, con un botón para compartirla.": "Их счётчики под твоими целями и у кого нет задания, которое есть у тебя, с кнопкой, чтобы поделиться им.",
  "Panel del grupo": "Панель группы",
- "Se abre solo cuando alguien de tu grupo también usa Alfa: el nivel, el paso y lo que le falta de cada uno; clic en un nombre y la flecha lo sigue. Si lo cierras, se queda cerrado; /alfa party lo abre otra vez.": "Открывается сама, когда кто-то в группе тоже пользуется Alfa: уровень, шаг и что ещё нужно каждому; клик по имени — и стрелка идёт за ним. Если закроешь, она останется закрытой; /alfa party откроет её снова.",
  "Decir quién necesita un botín de misión": "Говорить, кому нужна добыча для задания",
  "En el botín o en una tirada, una línea bajo el objeto de misión que alguien de tu grupo necesita y tú no. Alfa no tira ni dice nada por ti.": "При добыче или броске — строка под предметом задания, который нужен кому-то из группы, а тебе нет. Alfa не бросает кости и ничего не говорит за тебя.",
  "En el chat del grupo": "В чате группы",
@@ -395,5 +392,8 @@
  "Aceptar las misiones de la guía": "Брать задания гайда",
  "Solo las de los pasos que siguen en tus guías abiertas. Mantén Mayús para no aceptar.": "Только из следующих шагов открытых гайдов. Удерживай Shift, чтобы не брать.",
  "Entregar las misiones de la guía": "Сдавать задания гайда",
- "Entrega sola las misiones de tus guías. Mantén Mayús para no entregar.": "Сам сдаёт задания твоих гайдов. Удерживай Shift, чтобы не сдавать."
+ "Entrega sola las misiones de tus guías. Mantén Mayús para no entregar.": "Сам сдаёт задания твоих гайдов. Удерживай Shift, чтобы не сдавать.",
+ "Te sugiere metas de más adelante cuando pasas cerca. Salen bajo el paso, en «Mientras estás aquí»: clic para ir; clic derecho para quitarla (quitada dos veces, no vuelve en esta zona).": "Подсказывает цели из следующих шагов, когда проходишь рядом. Они под шагом, в «Пока ты здесь»: клик — идти; правый клик — убрать (убранное дважды не вернётся в этой зоне).",
+ "Un botón pequeño con el lobo. Clic: abre Alfa; clic derecho: el menú; arrástralo a donde quieras. Se esconde con la guía en combate y en mazmorras si ahí la ocultas.": "Маленькая кнопка с волком. Клик — открыть Alfa; правый клик — меню; перетащи куда хочешь. Прячется с гайдом в бою и в подземельях, если там гайд скрыт.",
+ "Se abre solo cuando alguien de tu grupo usa Alfa: su nivel, su paso y lo que le falta; clic en un nombre y la flecha lo sigue. Si lo cierras, se queda cerrado; /alfa party lo abre.": "Открывается само, когда кто-то из группы использует Alfa: уровень, шаг и что ещё нужно; клик по имени — и стрелка ведёт за ним. Закроешь — останется закрытым; /alfa party откроет."
 }

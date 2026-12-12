@@ -10,12 +10,12 @@
  "Otro addon de pesca está activo": "다른 낚시 애드온 활성화됨",
  "Otro addon de pesca está activo. Para que no choquen, la pesca de Alfa queda en pausa: desactiva uno de los dos en la lista de addons.": "다른 낚시 애드온이 활성화되어 있습니다. 서로 충돌하지 않도록 Alfa 낚시는 일시 정지됩니다. 애드온 목록에서 둘 중 하나를 끄세요.",
  "Otro addon de recolección sigue activo: Alfa ya hace lo mismo, así que puedes desactivarlo para no ver los nodos dos veces.": "다른 채집 애드온이 아직 활성화되어 있습니다. Alfa가 같은 일을 하므로, 채집 지점이 두 번 보이지 않게 그 애드온을 꺼도 됩니다.",
- "Para que no choquen, Alfa no toma tu tecla ni cambia tus ajustes. Desactiva uno de los dos en la lista de addons (pantalla de personajes) y recarga. Si dejas Alfa, tomará sola la tecla que usabas en el otro addon.": "서로 충돌하지 않도록 Alfa는 단축키를 가져가지 않고 설정도 바꾸지 않습니다. 애드온 목록(캐릭터 선택 화면)에서 둘 중 하나를 끄고 UI를 다시 불러오세요. Alfa를 남기면 다른 애드온에서 쓰던 키를 알아서 가져옵니다.",
  "Pesca de Alfa encendida, pero en pausa mientras otro addon de pesca esté activo.": "Alfa 낚시 켜짐. 단, 다른 낚시 애드온이 활성화된 동안은 일시 정지됩니다.",
  "Precio de la subasta tomado de otro addon de subastas.": "다른 경매장 애드온에서 가져온 경매장 가격입니다.",
  "Recolección: se trajeron %d nodos que recolectaste con otro addon.": "채집: 다른 애드온으로 채집한 지점 %d곳을 가져왔습니다.",
  "Se trajeron %d nodos de otro addon de recolección.": "다른 채집 애드온에서 채집 지점 %d곳을 가져왔습니다.",
  "Si falta un precio, Alfa usa el de tu otro addon de subastas.": "가격이 없으면 Alfa가 다른 경매장 애드온의 가격을 씁니다.",
  "Tienes otro addon de bolsas activo: mientras lo esté, Alfa no reemplaza tus bolsas. Igual puedes abrir la ventana de Alfa desde aquí.": "다른 가방 애드온이 활성화되어 있습니다. 그 애드온이 켜져 있는 동안 Alfa는 가방을 바꾸지 않습니다. 그래도 여기서 Alfa 창을 열 수 있습니다.",
- "Usar los precios de otro addon de subastas si faltan": "가격이 없으면 다른 경매장 애드온 가격 사용"
+ "Usar los precios de otro addon de subastas si faltan": "가격이 없으면 다른 경매장 애드온 가격 사용",
+ "Para que no choquen, Alfa no toma tu tecla ni cambia tus ajustes. Desactiva uno de los dos en la lista de addons y recarga. Si dejas Alfa, tomará sola la tecla que usabas.": "충돌하지 않도록 Alfa는 내 키를 가져가거나 설정을 바꾸지 않습니다. 애드온 목록에서 둘 중 하나를 끄고 다시 불러오세요. Alfa를 쓰면 쓰던 키를 알아서 가져갑니다."
 }

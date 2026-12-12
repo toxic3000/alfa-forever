@@ -143,7 +143,7 @@ function Su.AlSubir(nivel)
 	local function decir(n)
 		local texto = n and format(L["Se abren %s cerca de ti. ¿Te enseño cuáles?"], M.Plural(n, L["%d misión"], L["%d misiones"]))
 			or L["Con tu nivel se abren misiones nuevas. ¿Te enseño cuáles tienes cerca?"]
-		M.Aviso(format(L["Nivel %d: misiones nuevas"], nivel), texto, { icono = "ic-misiones", prioridad = 3, caduca = 300, menor = true,
+		M.Aviso(format(L["Nivel %d: misiones nuevas"], nivel), texto, { icono = "ic-misiones", prioridad = 3, caduca = 300, menor = true, sirve = "nivel", dato = nivel,
 			acciones = { { texto = L["Ver cuáles"], alClic = function() Su.Abrir(nivel) end } } })
 	end
 	-- Con el índice ya armado se sabe cuántas: ninguna, ningún aviso.

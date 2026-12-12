@@ -20,7 +20,6 @@
  "Tu hermandad ve tu clase, tu nivel, tu semana y tus logros, y te pueden preguntar «¿Quién tiene…?». Nunca dónde estás.": "公會能看到你的職業、等級、這一週和成就，也能問你「誰有…？」。絕不會是你在哪裡。",
  "Tu hermandad solo ve tu versión de Alfa.": "公會只看到你的 Alfa 版本。",
  "¿Compartes con tu hermandad tu clase, nivel, semana y logros?": "要和公會分享你的職業、等級、這一週和成就嗎？",
- "Así la manada sabe a quién regalarle lo que le sirve, suma tu semana con la suya, festeja tus logros y te puede preguntar si llevas un objeto. Solo a tu hermandad y por mensajes ocultos de Alfa: nada sale en el chat. Nunca dónde estás.": "這樣狼群就知道該把有用的戰利品送給誰，把你的一週加進大家的，慶祝你的成就，還能問你有沒有某件物品。只給你的公會，透過 Alfa 的隱藏訊息：聊天裡什麼都不會出現。絕不會是你在哪裡。",
  "Solo mi versión de Alfa": "只分享我的 Alfa 版本",
  "Tu hermandad sabe que usas Alfa y cuál versión. Nada más.": "公會知道你在用 Alfa 以及版本，僅此而已。",
  "Tu clase y nivel, tu semana y tus logros, y contestas «¿Quién tiene…?» con cuántos llevas. Nunca dónde estás.": "你的職業和等級、這一週和成就，並回答「誰有…？」你帶了幾個。絕不會是你在哪裡。",
@@ -99,5 +98,6 @@
  "¿Qué son las historias de Forever?": "Forever 的故事是什麼？",
  "¿Qué reto del Legado me queda de camino?": "哪個傳承挑戰順路？",
  "¿Qué hay en la fiesta de hoy?": "今天的節日有什麼？",
- "1. Escribe /alfa historias.\n2. Mira las historias y su avance.\nFunciona si: cada historia sale con su nombre del juego (no «Una historia de Forever»), «5 de 11» cuadra con lo que hiciste y «Llévame» pone la flecha donde empieza la siguiente. Al terminar una, Lya lo festeja.": "1. 輸入 /alfa historias。\n2. 查看故事和進度。\n成功的標誌：每段故事都顯示遊戲裡的名字（不是「一段 Forever 的故事」），「5/11」和你做過的一致，「帶我去」把箭頭指向下一個任務開始的地方。完成一段時，Lya 會慶祝。"
+ "1. Escribe /alfa historias.\n2. Mira las historias y su avance.\nFunciona si: cada historia sale con su nombre del juego (no «Una historia de Forever»), «5 de 11» cuadra con lo que hiciste y «Llévame» pone la flecha donde empieza la siguiente. Al terminar una, Lya lo festeja.": "1. 輸入 /alfa historias。\n2. 查看故事和進度。\n成功的標誌：每段故事都顯示遊戲裡的名字（不是「一段 Forever 的故事」），「5/11」和你做過的一致，「帶我去」把箭頭指向下一個任務開始的地方。完成一段時，Lya 會慶祝。",
+ "Así la manada sabe a quién regalarle algo, suma tu semana, festeja tus logros y te pregunta si llevas un objeto. Solo a tu hermandad, por mensajes ocultos; nunca dónde estás.": "這樣狼群就知道該送禮給誰，合計你的一週，慶祝你的成就，並詢問你是否帶著某件物品。只傳給你的公會，透過隱藏訊息；絕不傳送你在哪裡。"
 }

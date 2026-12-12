@@ -194,7 +194,8 @@ function Se.Abrir()
 		end
 		p:Agregar(r)
 		ui.vacio = p:Agregar(K.Vacio(p, { lobo = "dormido", titulo = L["Una semana tranquila"],
-			texto = L["Cuando un lobo de tu hermandad cace un raro, venza a un jefe o suba de nivel (y lo comparta), sale aquí. Lo tuyo también."] }))
+			texto = L["Cuando un lobo de tu hermandad cace un raro, venza a un jefe o suba de nivel (y lo comparta), sale aquí. Lo tuyo también."],
+			accion = { texto = L["Ver quién está"], icono = "ic-manada", alClic = function() v:Cerrar() N.Abrir("manada") end } })) -- 1.7.2 (38)
 		ui.secs, ui.rejs = {}, {}
 		for i = 1, #GRUPOS do
 			ui.secs[i] = p:Agregar(K.Seccion(p, ""))

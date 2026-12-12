@@ -34,7 +34,7 @@ local function cvarDe(k)
 end
 
 -- La ayuda de "Aceptar y entregar todas las misiones" (en Ajustes > Misiones).
-local TEXTO_MISIONES = L["También las que no son de la guía (de esas se encarga \"Aceptar misiones de la guía\"). No toma misiones grises, no entrega las que piden oro, monedas o materiales de oficio, y si hay varias recompensas eliges tú. Mantén presionado Mayús para hacerlo tú."]
+local TEXTO_MISIONES = L["También las que no son de la guía. No toma grises ni entrega las que piden oro, monedas o materiales; si hay varias recompensas, eliges tú. Mantén Mayús para hacerlo tú."]
 
 local function textoEstilo()
 	return L["«Igual que Alfa» sigue el estilo de Ajustes > Apariencia y cambia con él."]
@@ -71,7 +71,7 @@ local GRUPOS = {
 		{ k = "chatClase", titulo = L["Nombres con el color de su clase"],
 			texto = L["En tu chat, el nombre de cada jugador sale del color de su clase. Al apagarlo vuelve como lo tenías."], buscar = "class colored names, chat class colors" },
 		{ k = "chatCopiar", titulo = L["Copiar del chat"],
-			texto = L["Las direcciones (http, www, discord.gg) se vuelven un enlace: un clic abre un cuadro para copiarla. Al pasar el ratón por una ventana de chat, un botón copia sus últimas líneas (también /alfa copiar). Nada se envía."],
+			texto = L["Las direcciones (http, www, discord.gg) se vuelven un enlace: un clic abre un cuadro para copiarla. Otro botón copia las últimas líneas del chat (/alfa copiar). Nada se envía."],
 			buscar = "copy chat, copy url, links, chat copy, url copy" },
 		{ k = "susurros", titulo = L["Susurros a la vista"],
 			texto = L["Guarda tus susurros por persona para leerlos después (/alfa susurros). Solo en tu computadora; Alfa nunca responde por ti."],
@@ -114,7 +114,7 @@ local GRUPOS = {
 	-- 1.3.7: la barra de información (Info.lua).
 	{ k = "info", titulo = L["Barra de información"], filas = {
 		{ k = "info", titulo = L["Mostrar la barra de información"],
-			texto = L["Una franja chica con tus cuadros por segundo y latencia, el oro de esta sesión, tu durabilidad, el espacio en bolsas, la experiencia por hora y la hora. Un clic en cada dato abre su página. Arrástrala a donde quieras."],
+			texto = L["Una franja chica con tus cuadros por segundo, latencia, oro de la sesión, durabilidad, bolsas, experiencia por hora y la hora. Un clic en cada dato abre su página. Arrástrala a donde quieras."],
 			boton = { texto = L["Moverla"], alClic = function()
 				if not M.Get("info") then N.Set(ID, "info", true) end
 				local Ac = rawget(_G, "AlfaAcomodar")
@@ -158,7 +158,7 @@ local GRUPOS = {
 			texto = L["Los grifos (o dragones) a los lados de la barra principal. «Del color del estilo» necesita el estilo de las barras; «Ocultos» funciona siempre."],
 			existe = function() return M.Remates() ~= nil end, buscar = "gryphons, wyverns, end caps, action bar art, hide gryphons" },
 		{ k = "barraForma", titulo = L["Avisar si la barra de una forma está vacía"],
-			texto = L["Al cambiar de forma o de actitud, el juego usa otra barra de abajo. Si está vacía, Alfa te avisa una vez y puede llenar sus casillas vacías con las habilidades de esa forma que ya sabes, fuera de combate y sin tocar lo que ya tienes."],
+			texto = L["Al cambiar de forma o de actitud, el juego usa otra barra. Si está vacía, Alfa te avisa una vez y puede llenarla con sus habilidades, fuera de combate y sin tocar lo que ya tienes."],
 			existe = function() return M.ClaseConFormas and M.ClaseConFormas() end,
 			buscar = "empty stance bar, form bar, cat form, bear form, stealth bar, action bar disappears, druid, warrior, rogue" },
 	} },

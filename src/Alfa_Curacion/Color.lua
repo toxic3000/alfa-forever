@@ -339,13 +339,13 @@ end)
 -- 1.4.5 (plan 1.4.4, mejora 2): lo que se confirma en el juego (/alfa confirmar).
 if type(M.EN) == "table" then
 	M.EN["Selector de color de Curación"] = "Healing color picker"
-	M.EN["1. En Curación > Color elige «Un solo color» y toca «Elegir color».\n2. Elige un color y cierra el selector.\n3. Abre el banco y compra una casilla (o cualquier botón del juego que pida un clic tuyo).\n4. Escribe /alfa errores.\nFunciona si: el color se pone, el juego no bloquea nada después y /alfa errores no dice «ShowUIPanel». Si lo dice, Alfa ya cambió solo a la forma segura: prueba otra vez."] = "1. In Healing > Color pick «One color» and tap «Pick color».\n2. Pick a color and close the picker.\n3. Open the bank and buy a slot (or any game button that needs your click).\n4. Type /alfa errores.\nIt works if: the color applies, the game blocks nothing afterwards and /alfa errores doesn't say «ShowUIPanel». If it does, Alfa already switched to the safe way on its own: try again."
+	M.EN["En Curación > Color pon «Un solo color» y elige uno; luego compra una casilla del banco.\nFunciona si: el color se pone, el juego no bloquea nada y /alfa errores no dice «ShowUIPanel»."] = "In Healing > Color pick «One colour» and choose it; then buy a bank slot.\nIt works if: the color is set, the game blocks nothing and /alfa errores doesn't mention «ShowUIPanel»."
 	M.EN["Curación"] = M.EN["Curación"] or "Healing"
 end
 if N.Confirmar then
 	N.Confirmar("curacion", {
 		{ id = "selectorColor", area = L["Curación"], titulo = L["Selector de color de Curación"],
-			texto = L["1. En Curación > Color elige «Un solo color» y toca «Elegir color».\n2. Elige un color y cierra el selector.\n3. Abre el banco y compra una casilla (o cualquier botón del juego que pida un clic tuyo).\n4. Escribe /alfa errores.\nFunciona si: el color se pone, el juego no bloquea nada después y /alfa errores no dice «ShowUIPanel». Si lo dice, Alfa ya cambió solo a la forma segura: prueba otra vez."],
+			texto = L["En Curación > Color pon «Un solo color» y elige uno; luego compra una casilla del banco.\nFunciona si: el color se pone, el juego no bloquea nada y /alfa errores no dice «ShowUIPanel»."],
 			abrir = function() N.Abrir(ID) end },
 	})
 end

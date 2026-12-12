@@ -24,7 +24,6 @@
  "tu ficha: tu personaje en 3D, tus cifras, tus oficios y todos tus personajes": "твоя карточка: персонаж в 3D, твои цифры, профессии и все твои персонажи",
  "Tu personaje en 3D, tus cifras, tus oficios y todos tus personajes. También con /alfa ficha.": "Твой персонаж в 3D, твои цифры, профессии и все персонажи. Также через /alfa ficha.",
  "Señalar los objetos de tus misiones": "Отмечать предметы заданий",
- "Mientras una misión te pide tocar algo (unas cajas, una planta), el juego marca con su ícono el objeto que tienes enfrente y tu tecla de interactuar lo toma. Al terminar, tu configuración vuelve como estaba.": "Пока задание просит что-то взять (ящики, растение), игра отмечает значком предмет перед тобой, а клавиша взаимодействия берёт его. Потом твои настройки возвращаются.",
  "Hace %d días": "%d дн. назад",
  "%s ya se puede usar": "%s готово",
  "%s: ya puedes": "%s готово",
@@ -32,5 +31,6 @@
  "Limpiar mapa": "Очистить карту",
  "Ver todo": "Показать всё",
  "Escondí %d tipos de íconos de Alfa. Un clic y vuelven como estaban.": "Я скрыла %d типов значков Alfa. Один клик — и они вернутся.",
- "Esconde los íconos de Alfa que no son esenciales: quedan tú, tu grupo, tus marcadores y la guía. Un clic más y vuelven.": "Скрывает лишние значки Alfa: остаются ты, твоя группа, метки и гайд. Ещё один клик — и они вернутся."
+ "Esconde los íconos de Alfa que no son esenciales: quedan tú, tu grupo, tus marcadores y la guía. Un clic más y vuelven.": "Скрывает лишние значки Alfa: остаются ты, твоя группа, метки и гайд. Ещё один клик — и они вернутся.",
+ "Mientras una misión te pide tocar algo, el juego marca con su ícono el objeto de enfrente y tu tecla de interactuar lo toma. Al terminar, tu configuración vuelve como estaba.": "Пока задание просит что-то взять, игра отмечает значком предмет перед тобой, а клавиша взаимодействия берёт его. Потом твои настройки возвращаются."
 }

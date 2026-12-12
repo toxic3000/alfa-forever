@@ -408,7 +408,7 @@ function Cp.Tarjetas(texto, orden)
 		local est = Cp.TextoEstrellas(x.estrellas)
 		local nombre = x.nombre
 		out[#out + 1] = { variante = "compacta", icono = "ic-manada", tono = (x.nota or x.estrellas > 0) and "acento" or "neutro",
-			titulo = (color ~= "" and (color .. x.nombre .. "|r") or x.nombre) .. (est ~= "" and ("  " .. est) or ""),
+			titulo = (color ~= "" and (color .. x.nombre .. "|r") or x.nombre) .. (est ~= "" and ("  " .. est) or ""), uso = L["La Jauría"],
 			texto = table.concat(partes, "  \194\183  ") .. (x.nota and ("\n«" .. x.nota .. "»") or ""),
 			alClic = function() Cp.Elegir(nombre) end, ayuda = L["Clic: tu nota y tus estrellas para esta persona."],
 			valor = x.veces > 1 and format(L["%d veces"], x.veces) or nil,

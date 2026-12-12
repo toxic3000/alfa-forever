@@ -1,6 +1,5 @@
 {
  "Tranquilo: sin anuncios grandes ni sonidos de más, y Lya solo habla cuando la llamas. Normal: como viene Alfa. Todo: los avisos también al entrar y Lya te acompaña platicando y aúlla con tus misiones. Lo puedes deshacer.": "安靜：沒有大型公告和多餘的聲音，莉婭只在你叫她時說話。普通：阿爾法的預設樣子。全部：登入時也有提醒，莉婭陪著你聊天，並隨你的任務嚎叫。可以復原。",
- "Aunque digas que no, Alfa le dice a tu hermandad qué versión de Alfa usas («Lobos con Alfa») y le da tu ficha (nivel, oficios y lo que fabricas) cuando te la piden. Todo lo que compartes está en La Jauría, con «Dejar de compartir todo».": "即使你說不，阿爾法也會告訴你的公會你用的阿爾法版本（「使用阿爾法的狼」），並在他們要求時提供你的資料（等級、專業和你製作的東西）。你分享的一切都在拉豪里亞裡，還有「全部停止分享」。",
  "Lo puse al entrar, como pediste para este personaje. Algunas cosas se ven completas al recargar.": "我在登入時就為這個角色設好了，就像你要求的那樣。有些內容要重新載入才會完整顯示。",
  "Tu perfil de este personaje": "這個角色的設定檔",
  "Tus ajustes cambiaron desde que jugaste con este personaje. ¿Pongo su perfil «%s»?": "自從你用這個角色玩過以後，你的設定變了。要套用它的設定檔「%s」嗎？",
@@ -41,7 +40,6 @@
  "No compartes nada con la manada: nada de tu juego sale hacia otros jugadores.": "你沒有和狼群分享任何東西：你遊戲裡的任何內容都不會送給其他玩家。",
  "Dejaste de compartir": "你已停止分享",
  "Nada de tu juego sale hacia la manada. Lo vuelves a prender cuando quieras en La Jauría.": "你遊戲裡的任何內容都不會送給狼群。隨時可以在拉豪里亞裡重新開啟。",
- "La Red de Alfa son mensajes entre addons: no salen en el chat ni los ve quien no usa Alfa. Lo de la manada va por un canal oculto de tu facción; lo de tu hermandad y tu grupo, por su canal del juego; nada sale dentro de mazmorras.": "阿爾法的網路是插件之間的訊息：不會出現在聊天裡，不用阿爾法的人也看不到。送給狼群的內容走你陣營的隱藏頻道；送給公會和隊伍的內容走遊戲裡的對應頻道；在地城裡不會送出任何內容。",
  "Ahora va por el canal oculto «%s».": "現在走隱藏頻道「%s」。",
  "Ahora va por tu hermandad (el canal oculto no está disponible).": "現在走你的公會（隱藏頻道無法使用）。",
  "Ahora Alfa está entrando a su canal oculto.": "現在阿爾法正在加入它的隱藏頻道。",
@@ -66,5 +64,7 @@
  "canal oculto [vía]": "隱藏頻道",
  "la manada [vía]": "狼群",
  "El último que salió: %s (%s).": "最後送出的：%s（%s）。",
- "El último que llegó: %s (%s).": "最後收到的：%s（%s）。"
+ "El último que llegó: %s (%s).": "最後收到的：%s（%s）。",
+ "Aunque digas que no, Alfa le dice a tu hermandad tu versión de Alfa y le da tu ficha (nivel, oficios y lo que fabricas) si te la piden. Lo apagas en La Jauría: «Dejar de compartir todo».": "即使你選擇不，Alfa 也會告訴公會你的 Alfa 版本，並在被請求時提供你的資料（等級、專業和製作物）。可在 La Jauría 中用「全部停止分享」關閉。",
+ "La Red de Alfa son mensajes entre addons: no salen en el chat. Lo de la manada va por un canal oculto; lo de tu hermandad y tu grupo, por el suyo del juego; nada sale en mazmorras.": "Alfa 網路是插件之間的訊息：不會出現在聊天裡。狼群的走隱藏頻道；公會和隊伍的走遊戲自己的頻道；在地城中不傳送任何內容。"
 }

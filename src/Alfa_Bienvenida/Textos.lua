@@ -274,7 +274,7 @@ M.EN = {
 
 	-- 8. La Jauría
 	["¿Quieres que la manada te vea en el mapa del juego?"] = "Want the pack to see you on the game map?",
-	["Es opcional. Si dices que sí, los lobos de La Jauría que usan Alfa ven a tu personaje en el mapa de WoW, como ves a tu grupo, y pueden llegar a donde estás con la flecha; y tú a ellos. Alfa solo comparte dónde anda tu personaje dentro del juego: la zona, el punto en el mapa, su nivel y su clase. Nada de tu ubicación real, tu computadora ni tu cuenta."] = "It's optional. If you say yes, La Jauría wolves who use Alfa see your character on the WoW map, like you see your group, and can reach you with the arrow; and you them. Alfa only shares where your character is inside the game: the zone, the spot on the map, its level and class. Never your real location, your computer or your account.",
+	["Es opcional. Si dices que sí, los lobos con Alfa ven a tu personaje en el mapa del juego y tú a ellos: zona, punto, nivel y clase. Nada de tu ubicación real, tu computadora ni tu cuenta."] = "Optional. If you say yes, wolves with Alfa see your character on the game map and you see theirs: zone, spot, level and class. Nothing about your real location, your computer or your account.",
 	["No, por ahora"] = "Not for now",
 	["Tu personaje no aparece en el mapa de nadie de La Jauría. Lo cambias cuando quieras en la página de La Jauría."] = "Your character doesn't show on anyone's map in La Jauría. Change it any time on the La Jauría page.",
 	["Sí, que la manada me vea"] = "Yes, let the pack see me",
@@ -980,7 +980,7 @@ M.EN = {
 	["El juego y su interfaz vuelven a toda la ventana, como siempre."] = "The game and its interface go back to the whole window, as always.",
 	["Alfa en tu segundo monitor, con paneles en vivo."] = "Alfa on your second monitor, with live panels.",
 	["¿Puedo usar Alfa en un segundo monitor?"] = "Can I use Alfa on a second monitor?",
-	["¡Sí! Estira la ventana del juego sobre tus dos monitores y abre «Dos pantallas»: dejo el juego en el principal y pongo en el otro tu guía, la flecha grande, el mapa, el medidor, tus bolsas y lo que te digo. Con un solo monitor, también va a un lado."] = "Yes! Stretch the game window across your two monitors and open \"Two screens\": I keep the game on the main one and put your guide, the big arrow, the map, the meter, your bags and what I tell you on the other. With one monitor, it goes on one side too.",
+	["¡Sí! Estira la ventana del juego sobre tus dos monitores y abre «Dos pantallas»: el juego queda en el principal y en el otro pongo tu guía, la flecha grande, el mapa, el medidor y tus bolsas."] = "Yes! Stretch the game window over your two monitors and open «Two screens»: the game stays on the main one, and on the other I put your guide, the big arrow, the map, the meter and your bags.",
 	["Una hora de caza"] = "An hour of hunting",
 	["Lo que conviene ahora"] = "What's best right now",
 	["Todo en orden: a cazar"] = "All good: let's hunt",
@@ -1377,7 +1377,7 @@ M.EN["Puedes verlo otra vez cuando quieras con /alfa recorrido."] = "You can see
 M.EN["Nuevo en Ajustes: «%s»."] = "New in Settings: \"%s\"."
 M.EN["Ventana de Alfa"] = "Alfa's window"
 M.EN["Los menús con el teclado"] = "Menus with the keyboard"
-M.EN["1. Abre un menú de Alfa (un desplegable en Ajustes, o el clic derecho de Lya).\n2. Muévete con las flechas y elige con Enter; prueba también Esc.\n3. Con el menú abierto, camina con W y usa una tecla de tu barra.\nFunciona si: las flechas y Enter manejan el menú, Esc lo cierra y las demás teclas siguen siendo del juego. Al cerrarlo, las flechas vuelven a mover la cámara."] = "1. Open an Alfa menu (a dropdown in Settings, or Lya's right-click).\n2. Move with the arrow keys and pick with Enter; try Esc too.\n3. With the menu open, walk with W and press a key on your action bar.\nIt works if: the arrows and Enter drive the menu, Esc closes it and every other key still belongs to the game. Once it's closed, the arrows move the camera again."
+M.EN["Abre un menú de Alfa (por ejemplo, el clic derecho de Lya) y camina con W.\nFunciona si: las flechas y Enter manejan el menú, Esc lo cierra y las demás teclas siguen siendo del juego."] = "Open an Alfa menu (for example, right-click Lya) and walk with W.\nIt works if: the arrow keys and Enter drive the menu, Esc closes it and every other key still belongs to the game."
 M.EN["«¡Copiado!» con Ctrl+C"] = "\"Copied!\" with Ctrl+C"
 M.EN["1. Abre «Reportar a Toxic» y escribe algo, o «Compartir» de tu temporada.\n2. En un cuadro para copiar, pulsa Ctrl+C.\n3. Pégalo en el chat del juego con Ctrl+V.\nFunciona si: sale «¡Copiado!» un momento arriba del cuadro y lo pegado es el texto completo."] = "1. Open \"Report to Toxic\" and type something, or \"Share\" from your season.\n2. In a box to copy from, press Ctrl+C.\n3. Paste it in the game chat with Ctrl+V.\nIt works if: \"Copied!\" shows for a moment above the box and what you pasted is the whole text."
 M.EN["Esc en el buscador"] = "Esc in the search box"
@@ -1444,7 +1444,7 @@ M.EN["Pregúntale a Lya"] = "Ask Lya"
 
 -- 1.5.9 (calma)
 M.EN["Avisos y sonido"] = "Notices and sound"
-M.EN["Tranquilo, como viene Alfa: solo salta lo urgente, lo que pides y lo que es ahora o nunca; lo demás te espera en Inicio y en la campanita. Normal: también los avisos de cada día y el nombre de cada lugar. Todo: además los avisos al entrar, y Lya te acompaña platicando. Lo puedes deshacer."] = "Quiet, the way Alfa comes: only what's urgent, what you ask for and what's now or never pops up; the rest waits for you in Home and under the bell. Normal: also the everyday notices and the name of each place. Everything: plus the notices when you log in, and Lya keeps you company chatting. You can undo it."
+M.EN["Tranquilo (como viene): solo lo urgente, lo que pides y lo que es ahora o nunca. Normal: también los avisos de cada día. Todo: además los avisos al entrar y la plática de Lya. Lo puedes deshacer."] = "Quiet (the default): only what's urgent, what you ask for and what's now or never. Normal: everyday notices too. Everything: also notices when you enter, and Lya's chatter. You can undo it."
 M.EN["Alfa ahora habla menos"] = "Alfa talks less now"
 M.EN["¿Lo quieres como lo tenías antes de actualizar?"] = "Want it the way you had it before updating?"
 M.EN["Déjalo como estaba"] = "Leave it as it was"
@@ -1475,7 +1475,7 @@ M.EN["Aligerar"] = "Lighten"
 
 -- 1.5.0 (paquete social)
 M.EN["Tranquilo: sin anuncios grandes ni sonidos de más, y Lya solo habla cuando la llamas. Normal: como viene Alfa. Todo: los avisos también al entrar y Lya te acompaña platicando y aúlla con tus misiones. Lo puedes deshacer."] = "Quiet: no big announcements or extra sounds, and Lya only talks when you call her. Normal: Alfa as it comes. Everything: notices also when you log in, and Lya keeps you company chatting and howls with your quests. You can undo it."
-M.EN["Aunque digas que no, Alfa le dice a tu hermandad qué versión de Alfa usas («Lobos con Alfa») y le da tu ficha (nivel, oficios y lo que fabricas) cuando te la piden. Todo lo que compartes está en La Jauría, con «Dejar de compartir todo»."] = "Even if you say no, Alfa tells your guild which Alfa version you use (\"Wolves with Alfa\") and gives them your sheet (level, professions and what you craft) when they ask. Everything you share is in La Jauría, with \"Stop sharing everything\"."
+M.EN["Aunque digas que no, Alfa le dice a tu hermandad tu versión de Alfa y le da tu ficha (nivel, oficios y lo que fabricas) si te la piden. Lo apagas en La Jauría: «Dejar de compartir todo»."] = "Even if you say no, Alfa tells your guild your Alfa version and gives them your card (level, professions, what you craft) if they ask. Turn it off in La Jauría: «Stop sharing everything»."
 M.EN["Lo puse al entrar, como pediste para este personaje. Algunas cosas se ven completas al recargar."] = "I set it when you logged in, as you asked for this character. Some things show in full after reloading."
 M.EN["Tu perfil de este personaje"] = "This character's profile"
 M.EN["Tus ajustes cambiaron desde que jugaste con este personaje. ¿Pongo su perfil «%s»?"] = "Your settings changed since you played this character. Shall I put on its profile \"%s\"?"

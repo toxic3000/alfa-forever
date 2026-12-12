@@ -597,6 +597,12 @@ local function bloqueHistorial(padre)
 		lobo = "dormido", titulo = L["Todavía no recolectas nada"],
 		texto = L["Mina, herboriza, pesca en un banco o abre un cofre: aquí verás cuánto, qué te dio cada nodo y en qué zona."],
 	}))
+	-- 1.7.2 (38): lo mismo que ofrece la tarjeta de arriba (tu ruta, el instructor…); si no ofrece nada, tus oficios.
+	local function salida()
+		local ok, d = pcall(tarjetaRuta)
+		return ok and type(d) == "table" and d.accion
+			or { texto = L["Ver mis oficios"], icono = "ic-oficios", alClic = function() N.Abrir("oficios") end }
+	end
 	function b:Llenar()
 		local s, P = R.Sesion(), R.Personaje()
 		V.esperaObjetos = false
@@ -606,6 +612,11 @@ local function bloqueHistorial(padre)
 			par[1]:Set(par[2])
 			K.Mostrar(par[1], #par[2] > 0)
 			if #par[2] > 0 then hay = true end
+		end
+		if not hay then
+			local o = self.Vacio.alfaDatos
+			o.accion = salida()
+			self.Vacio:Set(o)
 		end
 		K.Mostrar(self.Vacio, not hay)
 	end

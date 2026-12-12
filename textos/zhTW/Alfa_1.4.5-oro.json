@@ -1,8 +1,6 @@
 {
  "Comprar una casilla del banco": "購買銀行欄位",
- "1. Habla con un banquero y toca «Comprar» (o el «+» de la barra) en el banco de Alfa.\n2. Compra la casilla con el botón del juego.\n3. Si el juego no te deja, cierra el banco, vuelve a hablar con el banquero y cómprala en el banco del juego.\nFunciona si: la casilla se compra; y si el juego la bloqueó, /alfa errores dice qué tenía tocado Alfa (cópialo para Toxic).": "1. 與銀行行員對話，在 Alfa 的銀行裡點「購買」（或列上的「+」）。\n2. 用遊戲的按鈕購買欄位。\n3. 如果遊戲不讓買，關閉銀行，再與銀行行員對話，在遊戲的銀行裡購買。\n成功：欄位買到；若遊戲阻止了，/alfa errores 會寫出 Alfa 動過什麼（複製給 Toxic）。",
  "La barra de la subasta y el buzón con otra escala": "其他縮放下的拍賣場列和郵箱",
- "1. En Opciones > Interfaz pon la escala de la interfaz en 0,8 y abre la subasta y el buzón.\n2. Haz lo mismo con 1,2 (o la más grande que deje el juego).\nFunciona si: la barra de Alfa y la placa del buzón quedan bajo las pestañas, sin tapar ninguna pestaña ni botón del juego. Si alguna tapa algo, /alfa errores lo dice con las escalas.": "1. 在 選項 > 介面 中把介面縮放設為 0.8，打開拍賣場和郵箱。\n2. 再用 1.2（或遊戲允許的最大值）試一次。\n成功：Alfa 的列和郵箱的牌子在標籤下方，不擋住遊戲的任何標籤或按鈕。若擋住了，/alfa errores 會連同縮放寫出來。",
  "Forja": "熔爐",
  "Yunque": "鐵砧",
  "Alfa aprende tus forjas y yunques": "Alfa 記住你的熔爐和鐵砧",
@@ -28,5 +26,7 @@
  "En la subasta te sale más barato.": "拍賣場更便宜。",
  "Preguntar a mi manada": "問我的狼群",
  "Le pregunté a tu manada qué lleva. Si alguien sabe, el plan se rehace solo.": "我問了你的狼群需要什麼。有人知道的話，計畫會自己重建。",
- "Comprar los materiales (comerciante o subasta, lo más barato): ≈ %s.": "購買材料（商人或拍賣場，取便宜的）：≈ %s。"
+ "Comprar los materiales (comerciante o subasta, lo más barato): ≈ %s.": "購買材料（商人或拍賣場，取便宜的）：≈ %s。",
+ "En el banco de Alfa toca «Comprar»; si el juego no te deja, cierra y vuelve a hablar con el banquero.\nFunciona si: la casilla se compra. Si no, copia lo que dice /alfa errores.": "在 Alfa 的銀行點「購買」；如果遊戲不讓買，關閉後再和銀行職員對話。\n正常的話：欄位購買成功。否則請複製 /alfa errores 顯示的內容。",
+ "Abre la subasta y el buzón con la escala de la interfaz en 0,8 y luego en 1,2.\nFunciona si: la barra de Alfa y la placa del buzón quedan bajo las pestañas, sin tapar ningún botón.": "把介面縮放設為 0.8，再設為 1.2，分別開啟拍賣場和郵箱。\n正常的話：Alfa 的列和郵箱底板位於標籤頁下方，不遮擋任何按鈕。"
 }

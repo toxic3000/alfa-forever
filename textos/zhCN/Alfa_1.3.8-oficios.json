@@ -69,10 +69,10 @@
  "Una tecla esconde todo Alfa menos la flecha, para explorar o tomar capturas. Otra pulsación lo devuelve. También con /alfa zen.": "一个按键隐藏除箭头外的整个 Alfa，方便探索或截图。再按一次恢复。也可用 /alfa zen。",
  "Probar el modo Zen": "试试禅模式",
  "Para volver: otra vez tu tecla, /alfa zen o el lobo del minimapa.": "恢复方法：再按你的按键、/alfa zen 或小地图上的狼。",
- "Alfa guarda tu última pelea: cuánto duró, tu daño y tu curación por segundo y lo que más te pegó. La ves en Combate o en el menú del medidor («Ver mi última pelea»); si quieres que salga sola, prende «Resumen al terminar cada pelea» en Combate.": "Alfa 会保存你上一场战斗：持续多久、每秒伤害与治疗、打你最疼的是什么。在“战斗”或统计菜单（“查看我上一场战斗”）中查看；想让它自动弹出，请在“战斗”中开启“每场战斗结束后总结”。",
  "Ver mi última pelea": "查看我上一场战斗",
  "A pedido": "按需",
  "Resumen al terminar cada pelea": "每场战斗结束后总结",
  "Una tarjeta al terminar: cuánto duró, tu daño y tu curación por segundo y lo que más te pegó. Apagado, tu última pelea se guarda igual y la ves aquí arriba o en el menú del medidor.": "战斗结束时的一张卡片：持续多久、每秒伤害与治疗、打你最疼的是什么。关闭时上一场战斗仍会保存，可在上方或统计菜单中查看。",
- "Con habilidad %d": "技能 %d"
+ "Con habilidad %d": "技能 %d",
+ "Alfa guarda tu última pelea: duración, daño, curación y lo que más te pegó. La ves en Combate o en el menú del medidor. Para que salga sola, prende «Resumen al terminar cada pelea».": "Alfa 会保存你上一场战斗：时长、伤害、治疗和对你伤害最大的东西。在“战斗”或统计菜单中查看；想自动弹出，请开启“每场战斗结束后总结”。"
 }

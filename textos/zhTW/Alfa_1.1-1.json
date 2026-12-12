@@ -95,7 +95,6 @@
  "Alfa no toma misiones que no sirven a tu ruta. Tu registro queda limpio.": "Alfa 不會接對你路線沒用的任務。你的任務日誌保持整潔。",
  "Alfa se muestra en el idioma que elijas, aunque tu juego esté en otro.": "即使遊戲是其他語言，Alfa 也會以你選擇的語言顯示。",
  "Alfa se recarga para cambiar el idioma. La configuración sigue donde la dejaste.": "Alfa 正在重新載入以切換語言。設定會從你離開的地方繼續。",
- "Alfa sugiere con su prioridad para %s, leyendo solo tu personaje: tu recurso, tus recargas, los efectos que el juego activa y la vida del enemigo cuando se puede leer. Con varios enemigos cambia a las de área. Tú decides qué presionar.": "Alfa 依其針對%s的優先順序給出建議，只讀取你的角色：你的資源、冷卻、遊戲觸發的效果，以及可讀取時的敵人生命力。敵人多時會切換為範圍技能。按什麼由你決定。",
  "Alfa usa código y datos de estos proyectos libres, con sus avisos de autor y sus licencias incluidos en cada carpeta:": "Alfa 使用了以下自由專案的程式碼與資料，每個資料夾中都附有其著作權聲明與授權條款：",
  "Antes de atacar, mira quién está cerca. Pelear con uno a la vez es más seguro.": "攻擊之前，先看看附近有誰。一次只打一個比較安全。",
  "Antes de empezar, unas palabras de la manada.": "開始之前，狼群有幾句話要說。",
@@ -187,7 +186,6 @@
  "Configuración terminada": "設定完成",
  "Configuración y ayuda": "設定與說明",
  "Configurar": "設定",
- "Confirmado por Blizzard (su noticia del sistema de Legado de WoW Forever): los 65 retos de 1 punto, el tope de 16 por personaje, los tres árboles, los cuatro premios del registro y lo del modo extremo.": "經 Blizzard 確認（其 WoW Forever 傳承系統公告）：65 個各 1 點的挑戰、每個角色 16 點上限、三棵樹、進度的四個獎勵，以及專家模式的規則。",
  "Conflagrar: consume tu Inmolar para un golpe fuerte.": "燃燒：消耗你的獻祭，打出一記重擊。",
  "Conseguir %d × %s": "取得 %d × %s",
  "Consejos vistos": "已看過的建議",
@@ -222,7 +220,6 @@
  "Dar a las barras el estilo de Alfa": "讓快捷列使用 Alfa 風格",
  "Dar al chat el estilo de Alfa": "讓聊天使用 Alfa 風格",
  "Dar al minimapa el estilo de Alfa": "讓小地圖使用 Alfa 風格",
- "De arriba abajo: la primera que el juego te deja usar es la que sale en el ícono. Lo que el juego hace brillar pasa al frente; las de área salen con varios enemigos peleando. Solo aparecen las que ya aprendiste.": "由上到下：遊戲允許你使用的第一個就是圖示上顯示的那個。遊戲點亮的技能會排到最前面；多個敵人參戰時會出現範圍技能。只顯示你已學會的技能。",
  "De clase": "職業",
  "De clase: %s": "職業：%s",
  "De fábrica el seguimiento muestra solo lo que estás haciendo; encendido, muestra el paso completo con sus notas.": "預設情況下追蹤器只顯示你正在做的事；開啟後會顯示完整步驟及其備註。",
@@ -237,5 +234,8 @@
  "Despojar más rápido": "更快拾取",
  "Después del combate": "戰鬥結束後",
  "Detalle de la guía": "指南詳情",
- "Dibuja la ruta hasta tu objetivo: por dónde caminar, volar o navegar.": "繪製前往目標的路線：在哪裡步行、飛行或搭船。"
+ "Dibuja la ruta hasta tu objetivo: por dónde caminar, volar o navegar.": "繪製前往目標的路線：在哪裡步行、飛行或搭船。",
+ "Alfa sugiere con su prioridad para %s: tu recurso, tus recargas, tus efectos y la vida del enemigo si se puede leer. Con varios enemigos, las de área. Tú decides qué presionar.": "Alfa 按針對%s的優先級給出建議：你的資源、冷卻、效果，以及可讀取時的敵人生命值。敵人多時用範圍技能。按什麼由你決定。",
+ "De arriba abajo: la primera que puedes usar sale en el ícono. Lo que el juego hace brillar pasa al frente; las de área, con varios enemigos. Solo aparecen las que ya aprendiste.": "從上到下：第一個可用的顯示在圖示上。遊戲點亮的技能排在前面；敵人多時出現範圍技能。只顯示你已學會的。",
+ "Confirmado por Blizzard: los 65 retos de 1 punto, el tope de 16 por personaje, los tres árboles, los cuatro premios del registro y lo del modo extremo.": "經暴雪確認：65 個各 1 點的挑戰、每個角色 16 點上限、三棵樹、進度的四個獎勵以及硬核模式的部分。"
 }

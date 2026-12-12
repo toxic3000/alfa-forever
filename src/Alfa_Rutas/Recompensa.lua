@@ -239,7 +239,6 @@ Rc.Juzgar = juzgar -- (el banco)
 Rc.Elegir = elegir
 
 function Rc.Olvidar() cache = {} end
-N.Escuchar("GEAR_UPDATED", Rc.Olvidar)
 N.Escuchar("ALFA_EQUIPO", Rc.Olvidar)
 N.Escuchar("SETTING_CHANGED", function(ruta)
 	if ruta == M.ID .. ".recompensaGuia" or ruta == "gear.rewards" or ruta == "" then Rc.Olvidar() end

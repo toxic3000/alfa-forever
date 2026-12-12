@@ -52,7 +52,6 @@
  "Aún no buscas grupos en la ventana del juego: busca una vez y vuelve a escribir esto.": "Você ainda não buscou grupos na janela do jogo: busque uma vez e digite isto de novo.",
  "Viste %d búsquedas: la última trajo %d grupos; %d grupos decían su misión.": "Você viu %d buscas: a última trouxe %d grupos; %d grupos diziam sua missão.",
  "El buscador de grupos de Forever": "O localizador de grupos do Forever",
- "1. Abre el buscador de grupos del juego (si lo tiene tu cliente) y busca grupos de misiones.\n2. Escribe /alfa confirmar y pulsa este punto.\nFunciona si: dice cuántos grupos viste y cuántos decían su misión. Si no hay buscador, también sirve saberlo: cuéntalo con /alfa reportar.": "1. Abra o localizador de grupos do jogo (se o seu cliente tiver) e busque grupos de missão.\n2. Digite /alfa confirmar e aperte este item.\nFunciona se: diz quantos grupos você viu e quantos diziam sua missão. Se não houver localizador, também é útil saber: conte com /alfa reportar.",
  "%s ya vio tu pedido: si te abre la puerta, te llega su invitación.": "%s viu seu pedido: se abrir a porta, o convite chega.",
  "Ese pedido ya pasó: si todavía quiere entrar, te lo vuelve a pedir.": "Esse pedido já passou: se ainda quiser entrar, ele pede de novo.",
  "%s pide entrar a tu guarida": "%s pede para entrar na sua toca",
@@ -69,5 +68,6 @@
  "A %s le faltan %d": "%s: faltam %d",
  "Buscar quién la hace": "Buscar quem está fazendo",
  "%d lobo de la manada lleva esta misión. Clic: quién es, cómo va y dónde está.": "%d lobo da matilha está com esta missão. Clique: quem é, como vai e onde está.",
- "%d lobos de la manada llevan esta misión. Clic: quiénes son, cómo van y dónde están.": "%d lobos da matilha estão com esta missão. Clique: quem são, como vão e onde estão."
+ "%d lobos de la manada llevan esta misión. Clic: quiénes son, cómo van y dónde están.": "%d lobos da matilha estão com esta missão. Clique: quem são, como vão e onde estão.",
+ "Busca grupos de misiones en el buscador de grupos del juego y pulsa este punto en /alfa confirmar.\nFunciona si: dice cuántos grupos viste y cuántos decían su misión.": "Procure grupos de missões no buscador de grupos do jogo e clique neste ponto em /alfa confirmar.\nFunciona se: diz quantos grupos você viu e quantos diziam a missão."
 }

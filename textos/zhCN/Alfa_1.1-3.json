@@ -179,7 +179,6 @@
  "Si hoy cuesta, mañana sale. Aquí sigo contigo.": "今天不顺，明天就会好。我还在这里陪着你。",
  "Si lo que te dan mejora tu equipo, te lo pones al salir de combate.": "如果得到的东西能提升你的装备，脱离战斗后就会自动装备。",
  "Si no tienes ninguna abierta, abre la recomendada para tu nivel.": "如果你没有打开任何指南，就打开适合你等级的推荐指南。",
- "Si quieres, tu personaje aparece en el mapa del juego de los lobos que usan Alfa, y ellos en el tuyo: quién anda cerca, dónde y, con un clic, la flecha te lleva. Solo es el lugar de tu personaje dentro de WoW, nunca tu ubicación real. Tu grupo se ve siempre.": "如果你愿意，你的角色会出现在使用 Alfa 的狼的游戏地图上，他们也会出现在你的地图上：谁在附近、在哪里，点一下箭头就会带你过去。这只是你的角色在 WoW 中的位置，绝不是你的真实位置。你的队伍总是可见。",
  "Si tienes poco tiempo, si no tienes con quién jugar o quién te ayude, puedes apoyarte en Alfa y en Lya en tu travesía.": "如果你时间不多，或者没人一起玩、没人帮你，可以在旅途中依靠 Alfa 和 Lya。",
  "Si tu rango lo permite, la hermandad paga y tu dinero pone el resto.": "如果你的公会级别允许，就由公会支付，不足部分用你自己的钱。",
  "Si una misión se pone difícil, pide ayuda en el chat. En manada todo pesa menos.": "任务变难时，就在聊天里求助。在狼群中，一切都会轻松些。",
@@ -248,5 +247,6 @@
  "Todas las metas, notas y pasos de esta guía en otra ventana.": "在另一个窗口中显示这份指南的所有目标、备注和步骤。",
  "Todas las monturas: cómo se consigue cada una, qué pide y si ya la tienes.": "所有坐骑：每一匹如何获得、需要什么，以及你是否已拥有。",
  "Todas las profesiones": "所有专业",
- "Todo con tu estilo": "一切都用你的风格"
+ "Todo con tu estilo": "一切都用你的风格",
+ "Si quieres, tu personaje sale en el mapa de los lobos con Alfa, y ellos en el tuyo; con un clic, la flecha te lleva. Es su lugar dentro de WoW, nunca tu ubicación real. Tu grupo se ve siempre.": "如果你愿意，你的角色会出现在使用 Alfa 的狼的地图上，他们也出现在你的地图上；点一下，箭头就带你过去。这只是 WoW 内的位置，绝不是真实位置。你的队伍始终可见。"
 }

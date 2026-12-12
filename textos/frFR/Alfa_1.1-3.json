@@ -187,7 +187,6 @@
  "Si hoy cuesta, mañana sale. Aquí sigo contigo.": "Si c'est dur aujourd'hui, ça ira demain. Je suis toujours là avec toi.",
  "Si lo que te dan mejora tu equipo, te lo pones al salir de combate.": "Si ce que tu reçois améliore ton équipement, tu l'équipes en sortant du combat.",
  "Si no tienes ninguna abierta, abre la recomendada para tu nivel.": "Si tu n'en as aucun d'ouvert, ouvre celui recommandé pour ton niveau.",
- "Si quieres, tu personaje aparece en el mapa del juego de los lobos que usan Alfa, y ellos en el tuyo: quién anda cerca, dónde y, con un clic, la flecha te lleva. Solo es el lugar de tu personaje dentro de WoW, nunca tu ubicación real. Tu grupo se ve siempre.": "Si vous le voulez, votre personnage apparaît sur la carte du jeu des loups qui utilisent Alfa, et eux sur la vôtre : qui est dans le coin, où, et d'un clic la flèche vous y mène. C'est seulement l'emplacement de votre personnage dans WoW, jamais votre position réelle. Votre groupe est toujours visible.",
  "Si tienes poco tiempo, si no tienes con quién jugar o quién te ayude, puedes apoyarte en Alfa y en Lya en tu travesía.": "Si tu as peu de temps, personne avec qui jouer ou pour t'aider, tu peux compter sur Alfa et Lya pendant ton périple.",
  "Si tu rango lo permite, la hermandad paga y tu dinero pone el resto.": "Si ton rang le permet, la guilde paie et ton argent complète le reste.",
  "Si una misión se pone difícil, pide ayuda en el chat. En manada todo pesa menos.": "Si une quête devient difficile, demande de l'aide dans la discussion. En meute, tout pèse moins lourd.",
@@ -244,5 +243,6 @@
  "Termina la configuración para usar Alfa (2 minutos).": "Terminez la configuration pour utiliser Alfa (2 minutes).",
  "Terminado: cumpliste todas sus metas.": "Terminé : vous avez rempli tous ses objectifs.",
  "Terreno, como el minimapa": "Terrain, comme la minicarte",
- "Terreno: al acercarte se ve el suelo real del minimapa, con sus montañas, ríos y tonos. Clásico: solo el mapa pintado del juego.": "Terrain : en zoomant, on voit le vrai sol de la minicarte, avec ses montagnes, ses rivières et ses teintes. Classique : seulement la carte peinte du jeu."
+ "Terreno: al acercarte se ve el suelo real del minimapa, con sus montañas, ríos y tonos. Clásico: solo el mapa pintado del juego.": "Terrain : en zoomant, on voit le vrai sol de la minicarte, avec ses montagnes, ses rivières et ses teintes. Classique : seulement la carte peinte du jeu.",
+ "Si quieres, tu personaje sale en el mapa de los lobos con Alfa, y ellos en el tuyo; con un clic, la flecha te lleva. Es su lugar dentro de WoW, nunca tu ubicación real. Tu grupo se ve siempre.": "Si tu veux, tu vois les loups avec Alfa sur ta carte, et eux toi ; un clic, la flèche t'y mène. C'est l'endroit dans WoW, jamais ta position réelle. Ton groupe est toujours visible."
 }

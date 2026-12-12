@@ -81,7 +81,6 @@
  "Error": "오류",
  "Errores de Lua de Alfa en esta sesión:": "이번 세션의 Alfa Lua 오류:",
  "Errores de Lua de Alfa en esta sesión: ninguno": "이번 세션의 Alfa Lua 오류: 없음",
- "Es opcional. Si dices que sí, los lobos de La Jauría que usan Alfa ven a tu personaje en el mapa de WoW, como ves a tu grupo, y pueden llegar a donde estás con la flecha; y tú a ellos. Alfa solo comparte dónde anda tu personaje dentro del juego: la zona, el punto en el mapa, su nivel y su clase. Nada de tu ubicación real, tu computadora ni tu cuenta.": "선택 사항입니다. 동의하면 Alfa를 쓰는 La Jauría의 늑대들이 파티원을 보듯 WoW 지도에서 내 캐릭터를 보고 화살표를 따라 내게 올 수 있으며, 나도 그들에게 갈 수 있습니다. Alfa는 게임 안에서 캐릭터가 있는 곳만 공유합니다: 지역, 지도 위 지점, 레벨, 직업. 실제 위치, 컴퓨터, 계정은 절대 공유하지 않습니다.",
  "Escribe en el chat del grupo cuando terminas un objetivo de una misión compartida. Viene apagado para no llenar el chat de nadie.": "공유 퀘스트의 목표를 마치면 파티 대화에 씁니다. 누구의 대화창도 도배하지 않도록 기본적으로 꺼져 있습니다.",
  "Estilo": "스타일",
  "Fijar tu hogar en la posada de tu guía": "가이드 여관을 귀환 장소로 설정",
@@ -222,7 +221,6 @@
  "Además del ícono, un brillo dorado que late alrededor de su barra.": "아이콘과 함께 바 주위에 깜빡이는 금색 빛.",
  "Al enemigo le queda poca vida: Quemadura de las Sombras lo remata.": "적의 생명력이 얼마 남지 않았습니다. 어둠의 연소로 마무리합니다.",
  "Al enemigo le queda poca vida: remátalo al instante.": "적의 생명력이 얼마 남지 않았습니다. 즉시 마무리하세요.",
- "Alfa sugiere con su prioridad para %s, leyendo solo tu personaje: tu recurso, tus recargas, los efectos que el juego activa y la vida del enemigo cuando se puede leer. Con varios enemigos cambia a las de área. Tú decides qué presionar.": "Alfa는 %s 우선순위로 추천하며 내 캐릭터만 읽습니다: 자원, 재사용 대기시간, 게임이 활성화하는 효과, 그리고 읽을 수 있을 때 적의 생명력. 적이 여럿이면 광역 기술로 바꿉니다. 무엇을 누를지는 직접 정합니다.",
  "Antes de pelear": "전투 전",
  "Antes de pelear: abre con Piroexplosión, tu hechizo más fuerte.": "전투 전: 가장 강한 주문인 불덩이 작렬로 시작하세요.",
  "Así se lee tu ayuda de rotación": "로테이션 도우미 읽는 법",
@@ -240,8 +238,10 @@
  "Contra no-muertos y demonios: Exorcismo pega muy fuerte.": "언데드와 악마에게: 퇴마술이 매우 강하게 들어갑니다.",
  "Cortar": "차단",
  "Cólera de las bestias: tu mascota pega mucho más un rato.": "야수의 격노: 잠시 소환수의 공격이 훨씬 강해집니다.",
- "De arriba abajo: la primera que el juego te deja usar es la que sale en el ícono. Lo que el juego hace brillar pasa al frente; las de área salen con varios enemigos peleando. Solo aparecen las que ya aprendiste.": "위에서부터: 게임이 쓸 수 있게 해 주는 첫 기술이 아이콘에 나옵니다. 게임이 빛나게 하는 기술은 앞으로 오고, 광역 기술은 여러 적과 싸울 때 나옵니다. 배운 기술만 나타납니다.",
  "Deseo de muerte: mucho más daño un rato; úsalo en peleas largas.": "죽음의 소원: 잠시 피해가 크게 늘어납니다. 긴 전투에서 쓰세요.",
  "Efecto activo": "활성 효과",
- "El enemigo está lanzando un hechizo: Choque de tierra lo corta.": "적이 주문을 시전 중입니다. 대지 충격으로 끊으세요."
+ "El enemigo está lanzando un hechizo: Choque de tierra lo corta.": "적이 주문을 시전 중입니다. 대지 충격으로 끊으세요.",
+ "Es opcional. Si dices que sí, los lobos con Alfa ven a tu personaje en el mapa del juego y tú a ellos: zona, punto, nivel y clase. Nada de tu ubicación real, tu computadora ni tu cuenta.": "선택 사항입니다. 동의하면 Alfa를 쓰는 늑대와 지도에서 서로 보입니다: 지역, 지점, 레벨, 직업. 실제 위치, 컴퓨터, 계정 정보는 없습니다.",
+ "Alfa sugiere con su prioridad para %s: tu recurso, tus recargas, tus efectos y la vida del enemigo si se puede leer. Con varios enemigos, las de área. Tú decides qué presionar.": "Alfa가 %s용 우선순위로 제안합니다: 자원, 재사용 대기시간, 효과, 읽을 수 있다면 적의 생명력. 적이 여럿이면 광역기. 무엇을 누를지는 직접 정합니다.",
+ "De arriba abajo: la primera que puedes usar sale en el ícono. Lo que el juego hace brillar pasa al frente; las de área, con varios enemigos. Solo aparecen las que ya aprendiste.": "위에서 아래로: 쓸 수 있는 첫 번째가 아이콘에 표시됩니다. 게임이 빛나게 하는 것이 앞서고, 적이 여럿이면 광역기가 나옵니다. 이미 배운 것만 나옵니다."
 }

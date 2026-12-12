@@ -320,7 +320,7 @@ local function llenar()
 	local conocidos = principales()
 	local n = 0
 	for _ in pairs(conocidos) do n = n + 1 end
-	ui.intro:Set(L["Cada personaje puede tener dos oficios principales (y además Cocina, Pesca y Primeros auxilios). Estas parejas se ayudan: lo que juntas con uno, lo usa el otro. Ninguna es mala: con tus datos, así se ve."]
+	ui.intro:Set(L["Cada personaje puede tener dos oficios principales (y además Cocina, Pesca y Primeros auxilios). Estas parejas se ayudan: lo que juntas con uno lo usa el otro."]
 		.. (n > 0 and (" " .. L["Ya tienes uno: las parejas que lo llevan te piden solo el otro."]) or ""))
 	-- 1.5.7 (integración): con las piezas ya contadas; las que faltan, en su tarea (y se vuelve a llenar).
 	local datos, falta = {}, false

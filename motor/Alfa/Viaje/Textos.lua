@@ -225,8 +225,8 @@ local EN = {
 	["1. Vuela de un maestro de vuelo a otro.\n2. Al bajar, escribe /alfa viaje.\nFunciona si: «Vuelos medidos» sube en uno y el cronómetro de vuelo dice ese tiempo la próxima vez."] =
 		"1. Fly from one flight master to another.\n2. When you land, type /alfa viaje.\nIt works if: “Flights measured” goes up by one and the flight timer shows that time next time.",
 	["La ruta cuenta lo que de verdad caminas"] = "The route counts what you really walk",
-	["1. En Theramore, pon la flecha en Gadgetzan (Dirge Hojágil, el de Cocina).\n2. Escribe /alfa viaje.\nFunciona si: el tramo a pie dice «medido en el mapa a pie» o «lo que camina la flecha», con el mismo tiempo que la flecha (no «10 min»), y llegando a Gadgetzan la flecha no avisa «Pueblo enemigo»."] =
-		"1. In Theramore, set the arrow to Gadgetzan (Dirge Quikcleave, the Cooking one).\n2. Type /alfa viaje.\nIt works if: the walking leg says “measured on the walking map” or “what the arrow walks”, with the same time as the arrow (not “10 min”), and on reaching Gadgetzan the arrow doesn't warn “Hostile town”.",
+	["En Theramore, pon la flecha en Gadgetzan y escribe /alfa viaje.\nFunciona si: el tramo a pie dice el mismo tiempo que la flecha y al llegar no avisa «Pueblo enemigo»."] =
+		"In Theramore, point the arrow to Gadgetzan and type /alfa viaje.\nIt works if: the walking stretch gives the same time as the arrow and on arrival it doesn't warn «Enemy town».",
 	-- 1.6.2 (cuevas): la flecha avisa cuando lo que buscas está bajo tierra (Arrow.lua, Arrow.Cueva)
 	["En una cueva: la flecha va a la entrada"] = "In a cave: the arrow leads to the entrance",
 	["Ya en la cueva: sigue la flecha"] = "Inside the cave: follow the arrow",

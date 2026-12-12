@@ -70,7 +70,6 @@ end)
 
 B.Evento("PLAYER_REGEN_ENABLED", intentar)
 B.Evento("CINEMATIC_STOP", function() B.Despues(1, intentar) end)
-B.Escuchar("ROUTE_CHOICE_HIDDEN", intentar)
 -- Sin la bienvenida de Alfa (nadie tomó SHOW_WELCOME): nada que mostrar.
 B.Escuchar("SHOW_WELCOME", function()
 	local Rz = B.Reemplazos

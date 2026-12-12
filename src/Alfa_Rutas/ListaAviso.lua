@@ -86,8 +86,15 @@ local function avisar(nuevas)
 	end
 	M.Aviso(titulo, texto, { icono = "ic-misiones", tono = "exito", acciones = acciones, prioridad = 3, caduca = 120,
 		menor = true, -- 1.5.9: en «Tranquilo» solo el renglón del chat
+		sirve = "rutas.listas", dato = quedan, -- 1.7.2 (36): mientras alguna siga sin entregar
 		suceso = "rutas.lista." .. tostring(quedan[1]) })
 end
+
+N.SirveSi("rutas.listas", function(ids)
+	local Cp = CP()
+	for _, qid in ipairs(ids) do if Cp.EnMision(qid) and Cp.ListaParaEntregar(qid) then return true end end
+	return false
+end)
 
 function La.Revisar()
 	local Cp = CP()

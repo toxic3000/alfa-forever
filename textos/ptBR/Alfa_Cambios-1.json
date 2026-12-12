@@ -10,12 +10,12 @@
  "Otro addon de pesca está activo": "Outro addon de pesca está ativo",
  "Otro addon de pesca está activo. Para que no choquen, la pesca de Alfa queda en pausa: desactiva uno de los dos en la lista de addons.": "Outro addon de pesca está ativo. Para eles não entrarem em conflito, a pesca do Alfa fica em pausa: desative um dos dois na lista de addons.",
  "Otro addon de recolección sigue activo: Alfa ya hace lo mismo, así que puedes desactivarlo para no ver los nodos dos veces.": "Outro addon de coleta continua ativo: o Alfa já faz a mesma coisa, então você pode desativá-lo para não ver os pontos duas vezes.",
- "Para que no choquen, Alfa no toma tu tecla ni cambia tus ajustes. Desactiva uno de los dos en la lista de addons (pantalla de personajes) y recarga. Si dejas Alfa, tomará sola la tecla que usabas en el otro addon.": "Para eles não entrarem em conflito, o Alfa não pega sua tecla nem muda suas opções. Desative um dos dois na lista de addons (tela de personagens) e recarregue. Se ficar com o Alfa, ele vai pegar sozinho a tecla que você usava no outro addon.",
  "Pesca de Alfa encendida, pero en pausa mientras otro addon de pesca esté activo.": "Pesca do Alfa ativada, mas em pausa enquanto outro addon de pesca estiver ativo.",
  "Precio de la subasta tomado de otro addon de subastas.": "Preço de leilão tirado de outro addon de leilão.",
  "Recolección: se trajeron %d nodos que recolectaste con otro addon.": "Coleta: foram trazidos %d pontos que você coletou com outro addon.",
  "Se trajeron %d nodos de otro addon de recolección.": "Foram trazidos %d pontos de outro addon de coleta.",
  "Si falta un precio, Alfa usa el de tu otro addon de subastas.": "Se faltar um preço, o Alfa usa o do seu outro addon de leilão.",
  "Tienes otro addon de bolsas activo: mientras lo esté, Alfa no reemplaza tus bolsas. Igual puedes abrir la ventana de Alfa desde aquí.": "Você tem outro addon de bolsas ativo: enquanto ele estiver ativo, o Alfa não substitui suas bolsas. Mesmo assim, você pode abrir a janela do Alfa por aqui.",
- "Usar los precios de otro addon de subastas si faltan": "Usar os preços de outro addon de leilão se faltarem"
+ "Usar los precios de otro addon de subastas si faltan": "Usar os preços de outro addon de leilão se faltarem",
+ "Para que no choquen, Alfa no toma tu tecla ni cambia tus ajustes. Desactiva uno de los dos en la lista de addons y recarga. Si dejas Alfa, tomará sola la tecla que usabas.": "Para não conflitarem, o Alfa não pega sua tecla nem muda suas opções. Desative um dos dois na lista de addons e recarregue. Se ficar com o Alfa, ele pega sozinho a tecla que você usava."
 }

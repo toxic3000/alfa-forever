@@ -66,7 +66,7 @@ M.EN = {
 	["Clic en uno: el mapa de Alfa va hasta él. «Seguir» pone la flecha y la ruta."] = "Click one: Alfa's map goes to it. \"Follow\" sets the arrow and the route.",
 	["El mapa de Alfa"] = "Alfa's map",
 	["Abrir el mapa de Alfa con la tecla del mapa"] = "Open Alfa's map with the map key",
-	["La tecla que abre el mapa del juego (M) abre el de Alfa; en él, un botón te lleva al del juego. Apágalo y la tecla vuelve a abrir el del juego. También puedes darle una tecla propia en Opciones > Teclado > Alfa."] = "The key that opens the game's map (M) opens Alfa's; in it, a button takes you to the game's. Turn it off and the key opens the game's map again. You can also give it its own key in Options > Keybindings > Alfa.",
+	["La tecla del mapa (M) abre el de Alfa; en él, un botón te lleva al del juego. Apágalo y vuelve a abrir el del juego. También puedes darle su tecla en Opciones > Teclado > Alfa."] = "The map key (M) opens Alfa's map; a button there takes you to the game's. Turn it off and M opens the game's again. You can also give it its own key in Options > Keybindings > Alfa.",
 	["Botones de Alfa en el mapa del juego"] = "Alfa's buttons on the game's map",
 	["Junto a la lupa del mapa del juego: las capas, el modo limpio y «Mapa de Alfa» para cambiar al de Alfa."] = "Next to the game map's magnifying glass: layers, clean mode and \"Alfa's map\" to switch to Alfa's.",
 	["Marcadores con Mayús+clic derecho en el mapa del juego"] = "Markers with Shift-right-click on the game's map",
@@ -468,4 +468,6 @@ M.EN["Ya está lo más lejos: ves todo el mundo."] = "It's already as far as it 
 M.EN["Aquí estás: el mapa ya está centrado en ti."] = "Here you are: the map is already centered on you."
 -- 1.5.8 (bordes): la costa del mapa en /alfa confirmar (Lienzo.lua)
 M.EN["La costa del mapa, sin cuadros negros"] = "The map's coast, with no black squares"
-M.EN["1. Abre el mapa de Alfa sobre Kalimdor y aléjalo hasta ver de Vallefresno a Tanaris.\n2. Acércate a la costa de Feralas y a las islas frente al Marjal Revolcafango.\nFunciona si: la tierra llega al agua de Alfa con una orilla suave, sin bloques negros en escalones ni rayas rectas en el agua; de cerca, sin rayas entre los cuadros del terreno."] = "1. Open Alfa's map over Kalimdor and zoom out until you see from Ashenvale to Tanaris.\n2. Zoom in on the Feralas coast and the islands off Dustwallow Marsh.\nIt works if: the land meets Alfa's water with a soft shore, with no stepped black blocks or straight lines in the water; up close, no lines between the terrain squares."
+M.EN["En el mapa de Alfa, mira Kalimdor de lejos y luego la costa de Feralas de cerca.\nFunciona si: la orilla es suave, sin bloques negros ni rayas rectas en el agua o entre los cuadros."] = "On Alfa's map, look at Kalimdor from afar and then at Feralas' coast up close.\nIt works if: the shore is smooth, with no black blocks or straight lines in the water or between the tiles."
+-- 1.7.2 (38): el botón de cada página vacía
+M.EN["Marcar donde estoy"] = "Mark where I am"

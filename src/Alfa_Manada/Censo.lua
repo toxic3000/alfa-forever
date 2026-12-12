@@ -551,11 +551,16 @@ Ce.VECES = 5  -- o, si nunca son tantos, las veces que se midió
 
 local function conHermandad() return type(IsInGuild) == "function" and N.Leer(IsInGuild()) and true or false end
 
+local intentos = 0
 function Ce.Medir()
 	if not conHermandad() or type(GetNumGuildMembers) ~= "function" then return nil end
 	local ok, _, linea = pcall(GetNumGuildMembers)
 	local de = ok and N.LeerNumero(linea) or nil
-	if not de or de < 1 then return nil end -- (la lista de la hermandad aún no llega)
+	if not de or de < 1 then -- (la lista de la hermandad aún no llega: 1.7.2, se vuelve a ver al minuto; antes se perdía la entrada)
+		intentos = intentos + 1
+		if intentos <= 5 then N.UnaSiNo("manada.censo.medir", 60, Ce.Medir, { fueraDeCombate = true }) end
+		return nil
+	end
 	local con = #Ce.Conectados()
 	local d = N.Datos(ID)
 	local m = type(d.censoMedida) == "table" and d.censoMedida or { con = 0, de = 0, veces = 0 }

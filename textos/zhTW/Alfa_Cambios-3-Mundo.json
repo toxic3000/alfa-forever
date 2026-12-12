@@ -55,7 +55,6 @@
   "La flecha te lleva aquí.": "箭頭會帶你到這裡。",
   "La ruta te lleva a %s. La flecha está apagada: enciéndela en Ajustes > Guía para verla.": "路線會帶你去%s。箭頭已關閉：請在「設定 > 指南」中開啟才能看到。",
   "La tecla del mapa abre este mapa": "地圖鍵開啟此地圖",
-  "La tecla que abre el mapa del juego (M) abre el de Alfa; en él, un botón te lleva al del juego. Apágalo y la tecla vuelve a abrir el del juego. También puedes darle una tecla propia en Opciones > Teclado > Alfa.": "開啟遊戲地圖的按鍵（M）會開啟 Alfa 地圖；其中有一個按鈕可前往遊戲地圖。關閉此選項，按鍵會恢復開啟遊戲地圖。你也可以在「選項 > 按鍵設定 > Alfa」中為它設定專屬按鍵。",
   "Las cuentas de prueba no pueden compartir: el juego no lo permite.": "試玩帳號無法分享：遊戲不允許。",
   "Lavanda": "薰衣草色",
   "Lo que comparte alguien de tu grupo con Alfa llega a tus marcadores, con su nombre, y te avisa para seguirlo.": "隊伍中有人用 Alfa 分享的內容會進入你的標記，附帶其名稱，並提醒你跟隨。",
@@ -101,5 +100,6 @@
   "¿Borrar todos tus marcadores?": "刪除你的所有標記？",
   "Ámbar": "琥珀色",
   "Ícono": "圖示",
-  "Únete a un grupo para compartir tus marcadores.": "加入隊伍才能分享你的標記。"
+  "Únete a un grupo para compartir tus marcadores.": "加入隊伍才能分享你的標記。",
+  "La tecla del mapa (M) abre el de Alfa; en él, un botón te lleva al del juego. Apágalo y vuelve a abrir el del juego. También puedes darle su tecla en Opciones > Teclado > Alfa.": "地圖鍵（M）會開啟 Alfa 的地圖；其中有按鈕可前往遊戲地圖。關閉此項即恢復開啟遊戲地圖。也可在「選項 > 按鍵設定 > Alfa」中設定專屬按鍵。"
 }

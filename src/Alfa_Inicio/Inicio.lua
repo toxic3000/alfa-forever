@@ -2430,16 +2430,10 @@ end
 N.Escuchar("ALFA_MODULO", function(spec)
 	if type(spec) == "table" and type(spec.id) == "string" and spec.id ~= "inicio" and spec.id ~= "dia" then relayoutPronto() end
 end)
--- (1.5.5, NAV6: desde la 1.5.0 la guía propia avisa con ALFA_GUIA*; STEP_CHANGED y los demás
--- del motor viejo ya nadie los manda: Hoy esperaba su revisión de cada 3 s)
-for _, msg in ipairs({ "STEP_CHANGED", "GUIDE_CHANGED", "GUIDE_COMPLETED", "TABS_CHANGED", "INICIO_DIARIO", "ALFA_REEMPLAZO", "ALFA_CURACION_ASISTENTE", "ALFA_PLAN", "INICIO_HORA",
+for _, msg in ipairs({ "INICIO_DIARIO", "ALFA_REEMPLAZO", "ALFA_CURACION_ASISTENTE", "ALFA_PLAN", "INICIO_HORA",
 	"ALFA_ALENTRAR", "ALFA_DATOS_LISTOS", "ALFA_GUIA", "ALFA_GUIA_PASO", "ALFA_GUIA_FIN" }) do
 	N.Escuchar(msg, relayoutPronto)
 end
--- Otra rama (o nivel) cambia el rol y las tarjetas de la clase.
-N.Escuchar("GEAR_UPDATED", function(what)
-	if what == "spec" or what == "level" then relayoutPronto() end
-end)
 N.Escuchar("SETTING_CHANGED", function(path)
 	if type(path) ~= "string" then return end
 	if path == "inicio.verDiario" or path == "inicio.verAjustes" or path == "curacion.activo" or path == "manada.compartir"

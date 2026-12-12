@@ -95,6 +95,14 @@ function Es.Ofrecer()
 	return ok == true
 end
 
+-- 1.7.2 (50): si la configuración acaba de presentarla (su paso «Te presento a Lya»), no vuelve a decir
+-- «¡Hola! Soy Lya» tres segundos después: a quien empieza le ofrece lo esencial y ya (un globo, no dos).
+if N.Escuchar then
+	N.Escuchar("ALFA_CONFIGURADO", function()
+		if Es.Pendiente() then datos().presentada = true end
+	end)
+end
+
 local Cer = M.Cerebro
 if Cer and Cer.EnLatido then Cer.EnLatido("esencial", function() return Es.Ofrecer() end) end
 if Cer and Cer.Comandos then Cer.Comandos.esencial = function() Es.Empezar() end end

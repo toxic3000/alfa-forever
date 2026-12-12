@@ -7,7 +7,6 @@
  "Ayuda de los botones": "Подсказки кнопок",
  "Clic: la flecha te lleva con esa persona.": "Щелчок: стрелка приведёт вас к этому игроку.",
  "Compartir con tu grupo está apagado: préndelo en Ajustes > Misiones > Grupo.": "Обмен с группой выключен: включите его в Настройки > Задания > Группа.",
- "Con una ventana de Alfa abierta, la cruceta se mueve por ella, A elige, B cierra, LB y RB cambian de pestaña e Y devuelve un ajuste a su valor de fábrica. Fuera de combate; al cerrar la ventana, el juego recupera todos los botones.": "Пока открыто окно Alfa, крестовина перемещается по нему, A выбирает, B закрывает, LB и RB переключают вкладки, Y возвращает настройку по умолчанию. Вне боя; когда окно закрывается, игра получает все кнопки обратно.",
  "Cruceta abajo": "Крестовина вниз",
  "Cruceta arriba": "Крестовина вверх",
  "Cruceta derecha": "Крестовина вправо",
@@ -40,5 +39,6 @@
  "Una barra bajo la ventana dice qué hace cada botón.": "Полоса под окном показывает, что делает каждая кнопка.",
  "Usarlo también con teclado y ratón": "Использовать и с клавиатурой и мышью",
  "Xbox (A, B, X, Y)": "Xbox (A, B, X, Y)",
- "muestra o esconde el panel del grupo": "показывает или скрывает панель группы"
+ "muestra o esconde el panel del grupo": "показывает или скрывает панель группы",
+ "Con una ventana de Alfa abierta: la cruceta se mueve, A elige, B cierra, LB y RB cambian de pestaña, Y vuelve a lo de fábrica. Al cerrarla, el juego recupera los botones. Fuera de combate.": "Пока открыто окно Alfa: крестовина двигает, A выбирает, B закрывает, LB и RB переключают вкладки, Y — по умолчанию. После закрытия игра получает кнопки обратно. Вне боя."
 }

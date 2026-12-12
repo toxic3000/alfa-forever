@@ -91,7 +91,6 @@
  "Sonidos de mascotas": "소환수 소리",
  "Sonidos en tu lista (%d): %s": "내 목록의 소리 (%d): %s",
  "Tabardo": "휘장",
- "También las que no son de la guía (de esas se encarga \"Aceptar misiones de la guía\"). No toma misiones grises, no entrega las que piden oro, monedas o materiales de oficio, y si hay varias recompensas eliges tú. Mantén presionado Mayús para hacerlo tú.": "가이드에 없는 퀘스트도 처리합니다(가이드 퀘스트는 \"가이드 퀘스트 수락\"이 맡습니다). 회색 퀘스트는 받지 않고, 골드, 화폐, 전문 기술 재료가 필요한 퀘스트는 제출하지 않으며, 보상이 여러 개면 직접 고릅니다. 직접 하려면 Shift를 누르고 있으세요.",
  "Todas las misiones": "모든 퀘스트",
  "Tu lista de sonidos": "내 소리 목록",
  "Tu lista de sonidos está vacía. Agrega uno con /alfa silenciar <número>.": "소리 목록이 비어 있습니다. /alfa silenciar <번호>로 추가하세요.",
@@ -107,5 +106,6 @@
  "¡Tú!": "당신!",
  "Abajo del modelo, elige lo que hace tu personaje (caminar, bailar, saludar…) y páusalo.": "모델 아래에서 캐릭터의 동작(걷기, 춤추기, 손 흔들기...)을 고르고 일시 정지할 수 있습니다.",
  "Abrir las comodidades (minimapa, cuadro de información, probador…)": "편의 기능 열기 (미니맵, 툴팁, 미리보기 창...)",
- "Enciende los cambios de abajo; cada uno se puede apagar por separado. Algunos addons acomodan sus botones al cuadrado la próxima vez que entres al juego.": "아래 변경 사항을 켜세요. 하나씩 따로 끌 수 있어요. 일부 애드온은 다음에 접속할 때 버튼을 사각형에 맞춰요."
+ "Enciende los cambios de abajo; cada uno se puede apagar por separado. Algunos addons acomodan sus botones al cuadrado la próxima vez que entres al juego.": "아래 변경 사항을 켜세요. 하나씩 따로 끌 수 있어요. 일부 애드온은 다음에 접속할 때 버튼을 사각형에 맞춰요.",
+ "También las que no son de la guía. No toma grises ni entrega las que piden oro, monedas o materiales; si hay varias recompensas, eliges tú. Mantén Mayús para hacerlo tú.": "가이드에 없는 퀘스트도 처리합니다. 회색 퀘스트는 받지 않고 골드, 화폐, 재료를 요구하는 퀘스트는 제출하지 않으며, 보상이 여럿이면 직접 고릅니다. Shift를 누르면 직접 합니다."
 }

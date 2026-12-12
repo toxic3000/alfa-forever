@@ -243,7 +243,6 @@ local function ponerCapas(on)
 end
 
 N.AlConectar(function() registrar() end)
-N.Escuchar("CODEX_LOADED", function() pintarCapas() end)
 N.Escuchar("ALFA_DATOS_LISTOS", function() pnjs = {} pintarCapas() end)
 
 -- Los bancos de peces en el mapa: la capa de Recolección, si está.

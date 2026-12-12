@@ -37,7 +37,6 @@
  "Cerrar mi guarida": "Fermer ma tanière",
  "Cerraste tu guarida.": "Tu as fermé ta tanière.",
  "Colmillo": "Croc",
- "Cuando una zona se llena, el juego la parte en guaridas (capas): el mismo lugar con otra gente, otros raros y otros minerales. Pide entrar a la de alguien de la manada y el juego te pasa al unirte a su grupo.": "Quand une zone se remplit, le jeu la divise en tanières (couches) : le même endroit avec d’autres gens, d’autres rares et d’autres minerais. Demande à entrer dans celle d’un membre de la meute et le jeu t’y emmène quand tu rejoins son groupe.",
  "En una mazmorra no hay guaridas.": "Il n’y a pas de tanières dans un donjon.",
  "Está en combate. Prueba en un momento.": "Il est en combat. Réessaie dans un instant.",
  "Estás en la %s": "Tu es dans la %s",
@@ -161,5 +160,6 @@
  "Lya te guía, un asistente más sencillo y las guaridas": "Lya te guide, une configuration plus simple et les tanières",
  "Pregúntale a Lya: clic derecho en ella y «¿En qué te ayudo?». Te explica cada parte de Alfa y te lleva con un clic.": "Demande à Lya : clic droit sur elle et « Je t’aide pour quoi ? ». Elle t’explique chaque partie d’Alfa et t’y emmène en un clic.",
  "La configuración es más visual: tres tarjetas para decidir cuánto te ayuda Alfa y tus extras en un mosaico.": "La configuration est plus visuelle : trois cartes pour décider combien Alfa t’aide, et tes extras en mosaïque.",
- "tocando a la puerta…": "on frappe à la porte..."
+ "tocando a la puerta…": "on frappe à la porte...",
+ "Cuando una zona se llena, el juego la parte en guaridas (capas): el mismo lugar con otra gente, raros y minerales. Pide entrar a la de alguien de la manada y pasas al unirte a su grupo.": "Quand une zone se remplit, le jeu la divise en tanières (couches) : même endroit, autres gens, rares et minerais. Demande celle d'un membre de la meute et tu y passes en rejoignant son groupe."
 }

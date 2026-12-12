@@ -229,5 +229,5 @@ N.Evento("PLAYER_REGEN_ENABLED", function() if pelea and not encuentro then J.Te
 N.AlConectar(function()
 	M.Ensenar({ id = "combate.jefes", icono = "ic-reloj",
 		pregunta = L["¿Alfa me avisa lo que va a hacer el jefe?"],
-		respuesta = L["Sí, poco a poco: en cada pelea Alfa aprende cada cuánto lanza el jefe sus ataques. La próxima vez verás una línea chica como «Próximo Aliento en ~15 s». La primera pelea no dice nada: está aprendiendo."] })
+		respuesta = L["Sí, poco a poco: en cada pelea Alfa aprende cada cuánto lanza el jefe sus ataques, y la próxima vez verás «Próximo Aliento en ~15 s». En la primera no dice nada."] })
 end)

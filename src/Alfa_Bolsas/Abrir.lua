@@ -166,12 +166,15 @@ local function avisar(tipo, lista)
 	local av = K.Aviso({
 		id = "bolsas.porAbrir." .. tipo, titulo = L[tx.titulo], texto = t, icono = "ic-bolsas",
 		textura = (type(e.icono) == "number" or type(e.icono) == "string") and e.icono or nil,
-		tono = "acento", duracion = 12, prioridad = "util", lya = false,
+		tono = "acento", duracion = 12, prioridad = "util", lya = false, sirve = "bolsas.tienes", dato = id,
 		acciones = { { texto = L[tx.boton], seguro = { type = "macro", macrotext = "/use [nocombat] item:" .. id },
 			trasClic = function() seguir[tipo] = true end } },
 	})
 	actual[tipo] = type(av) == "table" and av or nil
 end
+
+-- 1.7.2 (36): el aviso que no viste sirve mientras lo lleves.
+N.SirveSi("bolsas.tienes", function(id) return (M.Num(M.Llamar(C_Item and C_Item.GetItemCount, id)) or 0) > 0 end)
 
 local function revisar()
 	if not encendido() or M.EnCombate() then return end

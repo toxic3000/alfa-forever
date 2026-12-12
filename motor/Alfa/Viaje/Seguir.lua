@@ -53,6 +53,7 @@ local PIEDRA_ID = 6948
 local RIDES = { boat = true, zeppelin = true, tram = true }
 local TWO_PI = 2 * pi
 local TUNEL = { mapa = 369, forjaz = 10, ventormenta = 2490, anden = 150 } -- el del tranvía: sus dos andenes (wy) y hasta dónde es andén
+V.TUNEL = TUNEL -- (1.7.2: /alfa confirmar, con o sin flecha)
 
 -- (version empieza lejos de las del motor: la flecha compara versiones al pasar de una a otra)
 local S = { version = 1000000, ci = 1, revisado = 0, planEn = -huge }

@@ -12,7 +12,7 @@ if not N.Confirmar then return end
 
 N.Confirmar("bienvenida", {
 	{ id = "menuTeclado", area = L["Ventana de Alfa"], titulo = L["Los menús con el teclado"],
-		texto = L["1. Abre un menú de Alfa (un desplegable en Ajustes, o el clic derecho de Lya).\n2. Muévete con las flechas y elige con Enter; prueba también Esc.\n3. Con el menú abierto, camina con W y usa una tecla de tu barra.\nFunciona si: las flechas y Enter manejan el menú, Esc lo cierra y las demás teclas siguen siendo del juego. Al cerrarlo, las flechas vuelven a mover la cámara."],
+		texto = L["Abre un menú de Alfa (por ejemplo, el clic derecho de Lya) y camina con W.\nFunciona si: las flechas y Enter manejan el menú, Esc lo cierra y las demás teclas siguen siendo del juego."],
 		abrir = function() N.Abrir("bienvenida") end },
 	{ id = "copiado", area = L["Ventana de Alfa"], titulo = L["«¡Copiado!» con Ctrl+C"],
 		texto = L["1. Abre «Reportar a Toxic» y escribe algo, o «Compartir» de tu temporada.\n2. En un cuadro para copiar, pulsa Ctrl+C.\n3. Pégalo en el chat del juego con Ctrl+V.\nFunciona si: sale «¡Copiado!» un momento arriba del cuadro y lo pegado es el texto completo."] },

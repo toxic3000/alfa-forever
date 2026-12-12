@@ -69,10 +69,10 @@
  "Una tecla esconde todo Alfa menos la flecha, para explorar o tomar capturas. Otra pulsación lo devuelve. También con /alfa zen.": "키 하나로 화살표만 빼고 Alfa를 모두 숨겨요. 탐험하거나 스크린샷 찍을 때 좋아요. 다시 누르면 돌아와요. /alfa zen도 돼요.",
  "Probar el modo Zen": "젠 모드 해 보기",
  "Para volver: otra vez tu tecla, /alfa zen o el lobo del minimapa.": "돌아오려면: 키를 다시 누르거나 /alfa zen, 또는 미니맵의 늑대.",
- "Alfa guarda tu última pelea: cuánto duró, tu daño y tu curación por segundo y lo que más te pegó. La ves en Combate o en el menú del medidor («Ver mi última pelea»); si quieres que salga sola, prende «Resumen al terminar cada pelea» en Combate.": "Alfa가 마지막 전투를 기억해요: 전투 시간, 초당 피해량과 치유량, 가장 아프게 때린 것. 전투 또는 미터기 메뉴('마지막 전투 보기')에서 봐요. 자동으로 보려면 전투에서 '전투마다 요약'을 켜세요.",
  "Ver mi última pelea": "마지막 전투 보기",
  "A pedido": "요청 시",
  "Resumen al terminar cada pelea": "전투마다 요약",
  "Una tarjeta al terminar: cuánto duró, tu daño y tu curación por segundo y lo que más te pegó. Apagado, tu última pelea se guarda igual y la ves aquí arriba o en el menú del medidor.": "전투가 끝나면 카드: 전투 시간, 초당 피해량과 치유량, 가장 아프게 때린 것. 꺼 두어도 마지막 전투는 저장되어 여기 위나 미터기 메뉴에서 볼 수 있어요.",
- "Con habilidad %d": "숙련도 %d부터"
+ "Con habilidad %d": "숙련도 %d부터",
+ "Alfa guarda tu última pelea: duración, daño, curación y lo que más te pegó. La ves en Combate o en el menú del medidor. Para que salga sola, prende «Resumen al terminar cada pelea».": "Alfa가 마지막 전투를 저장합니다: 시간, 피해, 치유, 가장 아프게 맞은 것. 전투 또는 측정기 메뉴에서 보며, 자동으로 띄우려면 “전투마다 요약”을 켜세요."
 }

@@ -27,7 +27,6 @@
  "Ojo: tiene candado": "Achtung: gesperrt",
  "Ponerle candado": "Sperren",
  "Quitarle el candado": "Entsperren",
- "Ponle candado: Alt+clic derecho sobre el objeto en tus bolsas. Con candado no se borra, no se vende y nada de Alfa lo toca. Lo épico, lo de misiones, tu piedra de hogar y tus conjuntos ya lo traen solos.": "Sperr ihn: Alt+Rechtsklick auf den Gegenstand in deinen Taschen. Gesperrt wird er weder gelöscht noch verkauft, und Alfa rührt ihn nicht an. Episches, Questgegenstände, dein Ruhestein und deine Sets sind schon von selbst gesperrt.",
  "Tiene candado: no se puede borrar": "Gesperrt: kann nicht gelöscht werden",
  "Tiene candado: no se vende": "Gesperrt: wird nicht verkauft",
  "Vendiste algo con candado": "Du hast etwas Gesperrtes verkauft",
@@ -37,5 +36,6 @@
  "automático: épico o legendario": "automatisch: episch oder legendär",
  "en toda la cuenta": "für den ganzen Account",
  "¡Este objeto tiene candado!": "Dieser Gegenstand ist gesperrt!",
- "¿Cómo evito borrar o vender algo por error?": "Wie verhindere ich, dass ich etwas aus Versehen lösche oder verkaufe?"
+ "¿Cómo evito borrar o vender algo por error?": "Wie verhindere ich, dass ich etwas aus Versehen lösche oder verkaufe?",
+ "Ponle candado: Alt+clic derecho en tus bolsas. Con candado no se borra, no se vende y Alfa no lo toca. Lo épico, lo de misiones, tu piedra de hogar y tus conjuntos ya lo traen.": "Sperr ihn: Alt+Rechtsklick in deinen Taschen. Gesperrt wird er nicht gelöscht oder verkauft, und Alfa rührt ihn nicht an. Episches, Questgegenstände, Ruhestein und Sets sind schon gesperrt."
 }

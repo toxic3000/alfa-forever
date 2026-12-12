@@ -28,8 +28,6 @@
  "Las historias de Forever en «Cómo voy»": "내 진행에 나오는 Forever 이야기",
  "Son las misiones propias de Forever, en cadena. En «Cómo voy» te digo cuál llevas y cuántas te faltan, con «Llévame»; todas están en /alfa historias.": "Forever만의 연속 퀘스트야. 내 진행에서 어떤 걸 하는 중이고 몇 개 남았는지 '길 안내'와 함께 알려 줄게. 전부 /alfa historias에 있어.",
  "Alfa aún no tiene con qué comparar: lo sabrá la próxima vez que entres (con «Tiempo jugado» prendido).": "Alfa는 아직 비교할 것이 없습니다: 다음 접속 때 알게 됩니다(「내 진행 페이지에 플레이 시간」을 켜 두세요).",
- "1. Con un personaje de nivel 15 o más, abre «Cómo voy».\n2. Mira «Para ti ahora».\nFunciona si: sale «Reto del Legado» con lo que te falta (por ejemplo, los jefes de las mazmorras de tu nivel) y «Guíame» pone la flecha en el más cercano. Si no sale nada, escribe /dump GetAchievementCriteriaInfo(id, 1) con el id de un reto y cuéntanos qué tipo dice.": "1. 레벨 15 이상 캐릭터로 내 진행을 열어.\n2. '지금 나를 위해'를 봐.\n성공 조건: '유산 도전'에 남은 것(예: 네 레벨 던전의 우두머리들)이 나오고 '안내 시작'이 가장 가까운 곳을 가리키면 돼. 아무것도 안 나오면 도전 id로 /dump GetAchievementCriteriaInfo(id, 1)를 입력하고 어떤 유형이 나오는지 알려 줘.",
- "1. Un día de fiesta del juego (mira el calendario del juego), abre «Cómo voy».\n2. Mira «Para ti ahora».\nFunciona si: sale «La fiesta de hoy» con el nombre de la fiesta, sus misiones a tu nivel y sus comerciantes cerca, y «Guíame» pone la flecha con quien da la primera. Sin fiesta no sale nada.": "1. 게임 축제 날(게임 달력을 확인해)에 내 진행을 열어.\n2. '지금 나를 위해'를 봐.\n성공 조건: '오늘의 축제'에 축제 이름, 네 레벨의 퀘스트와 근처 상인이 나오고 '안내 시작'이 첫 퀘스트를 주는 곳을 가리키면 돼. 축제가 없으면 아무것도 안 나와.",
  "Te dejé en «Cómo voy» %d misiones de la fiesta a tu nivel.": "내 진행에 네 레벨의 축제 퀘스트 %d개를 남겨 뒀어.",
  "Te dejé en «Cómo voy» %d misión de la fiesta a tu nivel.": "내 진행에 네 레벨의 축제 퀘스트 %d개를 남겨 뒀어.",
  "tu montura en «Cómo voy», con lo que te falta": "내 진행의 탈것 (부족한 것 포함)",
@@ -172,5 +170,7 @@
  "Cuando una misión de tu clase se abre para ti (por tu nivel), Alfa te avisa y te lleva con quien la da.": "내 직업 퀘스트가 (레벨에 맞춰) 열리면, Alfa가 알려 주고 퀘스트를 주는 이에게 데려다줘요.",
  "Cuando se abre una misión de clase para ti, te avisa y te lleva.": "직업 퀘스트가 열리면 알려 주고 데려다줍니다.",
  "Mientras entrabas: %d cosa": "접속하는 동안: %d가지",
- "Mientras entrabas: %d cosas": "접속하는 동안: %d가지"
+ "Mientras entrabas: %d cosas": "접속하는 동안: %d가지",
+ "Con un personaje de nivel 15 o más, mira «Para ti ahora» en «Cómo voy».\nFunciona si: sale «Reto del Legado» con lo que te falta y «Guíame» lleva la flecha al más cercano.": "레벨 15 이상 캐릭터로 “내 진행”의 “지금 나를 위해”를 보세요.\n정상이라면: 부족한 것과 함께 “유산 도전”이 나오고, “안내 시작”이 화살표를 가장 가까운 곳으로 보냅니다.",
+ "Un día de fiesta del juego, mira «Para ti ahora» en «Cómo voy».\nFunciona si: sale «La fiesta de hoy» con sus misiones y «Guíame» te lleva con quien da la primera. Sin fiesta no sale nada.": "게임 축제일에 “내 진행”의 “지금 나를 위해”를 보세요.\n정상이라면: “오늘의 축제”와 그 퀘스트가 나오고 “안내 시작”이 첫 퀘스트를 주는 곳으로 안내합니다. 축제가 없으면 아무것도 안 나옵니다."
 }

@@ -16,7 +16,6 @@
  "Notas del paso": "Notas da etapa",
  "La nota de cada paso, bajo sus metas.": "A nota de cada etapa, abaixo das metas.",
  "Marcar las misiones nuevas de Forever": "Marcar as missões novas do Forever",
- "Te sugiere metas de pasos de más adelante cuando pasas cerca, de tu registro de misiones y de lo que hay alrededor. Salen bajo el paso, en «Mientras estás aquí»: clic para que la flecha vaya ahí; clic derecho para quitarla de aquí (quitada dos veces, no vuelve en esta zona).": "Sugere metas de etapas mais adiante quando você passa perto, do seu registro de missões e do que há em volta. Aparecem abaixo da etapa, em “Enquanto você está aqui”: clique para a seta ir até lá; clique direito para tirá-la daqui (tirada duas vezes, não volta nesta zona).",
  "Qué tan cerca": "Quão perto",
  "Lo cerca que debes estar de donde sale algo para que te lo sugiera. Se quita un poco más lejos.": "Quão perto você precisa estar de onde algo aparece para que o Alfa sugira. Some um pouco mais longe.",
  "También entregas cercanas": "Entregas próximas também",
@@ -37,7 +36,6 @@
  "Lo que hacen la guía, sus botones y sus avisos en mazmorras, bandas, campos de batalla y arenas. «Ventana de guía» en el menú del lobo, su tecla o /alfa guia la abren ahí hasta que salgas.": "O que o guia, seus botões e seus avisos fazem em masmorras, raides, campos de batalha e arenas. “Janela do guia” no menu do lobo, a tecla dela ou /alfa guia a abrem lá até você sair.",
  "Mostrar y ocultar": "Mostrar e ocultar",
  "Botón flotante": "Botão flutuante",
- "Un botón pequeño con el lobo que pones donde quieras. Clic: abre la ventana de Alfa; clic derecho: el menú; arrástralo para moverlo. Se esconde con la guía en combate y en mazmorras si ahí la tienes en «Ocultar».": "Um botãozinho com o lobo que você põe onde quiser. Clique: abre a janela do Alfa; clique direito: o menu; arraste para movê-lo. Ele se esconde com o guia em combate e em masmorras se lá estiver em “Ocultar”.",
  "Lobo del minimapa": "Lobo do minimapa",
  "El lobo de Alfa en la orilla del minimapa. Clic: abre la ventana de Alfa; clic derecho: el menú; arrástralo para moverlo.": "O lobo do Alfa na borda do minimapa. Clique: abre a janela do Alfa; clique direito: o menu; arraste para movê-lo.",
  "Dejar la flecha al ocultar Alfa": "Manter a seta ao ocultar o Alfa",
@@ -330,7 +328,6 @@
  "Ver el avance de mi grupo en la guía": "Ver o progresso do grupo no guia",
  "Sus cuentas bajo tus metas, y quién no tiene una misión que tú sí, con un botón para compartirla.": "As contagens deles sob seus objetivos, e quem não tem uma missão que você tem, com um botão para compartilhá-la.",
  "Panel del grupo": "Painel do grupo",
- "Se abre solo cuando alguien de tu grupo también usa Alfa: el nivel, el paso y lo que le falta de cada uno; clic en un nombre y la flecha lo sigue. Si lo cierras, se queda cerrado; /alfa party lo abre otra vez.": "Abre sozinho quando alguém do seu grupo também usa o Alfa: o nível, o passo e o que falta para cada um; clique num nome e a seta o segue. Se você fechar, fica fechado; /alfa party abre de novo.",
  "Decir quién necesita un botín de misión": "Dizer quem precisa de um saque de missão",
  "En el botín o en una tirada, una línea bajo el objeto de misión que alguien de tu grupo necesita y tú no. Alfa no tira ni dice nada por ti.": "No saque ou numa rolagem, uma linha sob o item de missão que alguém do seu grupo precisa e você não. O Alfa não rola nem diz nada por você.",
  "En el chat del grupo": "No chat do grupo",
@@ -395,5 +392,8 @@
  "Aceptar las misiones de la guía": "Aceitar missões do guia",
  "Solo las de los pasos que siguen en tus guías abiertas. Mantén Mayús para no aceptar.": "Só as dos próximos passos dos seus guias abertos. Segure Shift para não aceitar.",
  "Entregar las misiones de la guía": "Entregar missões do guia",
- "Entrega sola las misiones de tus guías. Mantén Mayús para no entregar.": "Entrega sozinho as missões dos seus guias. Segure Shift para não entregar."
+ "Entrega sola las misiones de tus guías. Mantén Mayús para no entregar.": "Entrega sozinho as missões dos seus guias. Segure Shift para não entregar.",
+ "Te sugiere metas de más adelante cuando pasas cerca. Salen bajo el paso, en «Mientras estás aquí»: clic para ir; clic derecho para quitarla (quitada dos veces, no vuelve en esta zona).": "Sugere metas de etapas adiante quando você passa perto. Aparecem abaixo da etapa, em “Enquanto você está aqui”: clique para ir; clique direito para tirar (tirada duas vezes, não volta nesta zona).",
+ "Un botón pequeño con el lobo. Clic: abre Alfa; clic derecho: el menú; arrástralo a donde quieras. Se esconde con la guía en combate y en mazmorras si ahí la ocultas.": "Um botãozinho com o lobo. Clique: abre o Alfa; clique direito: o menu; arraste para onde quiser. Esconde-se com o guia em combate e em masmorras se lá você o ocultar.",
+ "Se abre solo cuando alguien de tu grupo usa Alfa: su nivel, su paso y lo que le falta; clic en un nombre y la flecha lo sigue. Si lo cierras, se queda cerrado; /alfa party lo abre.": "Abre sozinho quando alguém do seu grupo usa o Alfa: nível, passo e o que falta; clique num nome e a seta o segue. Se fechar, fica fechado; /alfa party abre."
 }

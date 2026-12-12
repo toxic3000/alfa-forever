@@ -76,7 +76,7 @@ local function estado()
 		else
 			local rama = P.Rama()
 			local quien = rama and rama.nombre and format("%s (%s)", nombreClase(), rama.nombre) or nombreClase()
-			d.texto = format(L["Alfa sugiere con su prioridad para %s, leyendo solo tu personaje: tu recurso, tus recargas, los efectos que el juego activa y la vida del enemigo cuando se puede leer. Con varios enemigos cambia a las de área. Tú decides qué presionar."], quien)
+			d.texto = format(L["Alfa sugiere con su prioridad para %s: tu recurso, tus recargas, tus efectos y la vida del enemigo si se puede leer. Con varios enemigos, las de área. Tú decides qué presionar."], quien)
 		end
 		d.estado = { texto = L["Lista"], tono = "exito" }
 		d.accion = { texto = L["Mover marcos"], icono = "ic-seguir",
@@ -316,7 +316,8 @@ local function bloqueMedidor(padre)
 		K.Mostrar(self.Nota, nota ~= "")
 		if n == 0 then
 			local titulo, texto, boton = M.EstadoMedidor(r)
-			self.Vacio:Set({ lobo = boton and "atento" or "dormido", titulo = titulo, texto = texto, accion = boton })
+			self.Vacio:Set({ lobo = boton and "atento" or "dormido", titulo = titulo, texto = texto, accion = boton,
+				sinSalida = not r.ok }) -- (1.7.2, 38: si tu cliente no trae el medidor, no hay nada que pulsar)
 		end
 		K.Mostrar(self.Vacio, n == 0)
 		local aparte = n > 0 and r.filas[n].aparte and "a" or ""
@@ -410,7 +411,7 @@ local function bloquePrioridad(padre)
 			local _, origen = P.Rama()
 			local de = origen == "ajuste" and L["Elegida por ti en los ajustes."]
 				or origen == "talentos" and L["Elegida por tus talentos."] or L["La de tu clase mientras subes: cambia sola cuando pongas talentos."]
-			self.Nota:SetText(de .. " " .. L["De arriba abajo: la primera que el juego te deja usar es la que sale en el ícono. Lo que el juego hace brillar pasa al frente; las de área salen con varios enemigos peleando. Solo aparecen las que ya aprendiste."])
+			self.Nota:SetText(de .. " " .. L["De arriba abajo: la primera que puedes usar sale en el ícono. Lo que el juego hace brillar pasa al frente; las de área, con varios enemigos. Solo aparecen las que ya aprendiste."])
 		elseif fuente == "blizzard" then
 			for i, id in ipairs(R.Hechizos()) do
 				datos[#datos + 1] = { orden = i, id = id, nombre = M.NombreHechizo(id) }

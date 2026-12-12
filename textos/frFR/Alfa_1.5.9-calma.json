@@ -4,7 +4,6 @@
  "Alfa ahora habla menos": "Alfa parle moins maintenant",
  "¿Lo quieres como lo tenías antes de actualizar?": "Tu le veux comme avant la mise à jour ?",
  "Déjalo como estaba": "Laisser comme avant",
- "Tranquilo, como viene Alfa: solo salta lo urgente, lo que pides y lo que es ahora o nunca; lo demás te espera en Inicio y en la campanita. Normal: también los avisos de cada día y el nombre de cada lugar. Todo: además los avisos al entrar, y Lya te acompaña platicando. Lo puedes deshacer.": "Calme, tel qu'Alfa arrive : seuls surgissent l'urgent, ce que tu demandes et ce qui est maintenant ou jamais ; le reste t'attend dans Accueil et sous la cloche. Normal : aussi les avis de tous les jours et le nom de chaque lieu. Tout : en plus les avis à la connexion, et Lya te tient compagnie en bavardant. Tu peux l'annuler.",
  "Cosa por cosa": "Un par un",
  "Listo: Alfa habla como antes": "Voilà : Alfa parle comme avant",
  "Callado: Alfa está en Tranquilo": "Muet : Alfa est sur Calme",
@@ -22,5 +21,6 @@
  "Ahí los enemigos son nivel %d y eres %d.": "Là-bas, les ennemis sont niveau %d et tu es %d.",
  "%s es nivel %s y eres %d.": "%s est niveau %s et tu es %d.",
  "El camino pasa por %s, nivel %s, y eres %d.": "Le chemin passe par %s, niveau %s, et tu es %d.",
- "Compra lo que falta en la subasta o vuelve cuando subas de nivel.": "Achète ce qui manque à l'hôtel des ventes ou reviens quand tu auras monté de niveau."
+ "Compra lo que falta en la subasta o vuelve cuando subas de nivel.": "Achète ce qui manque à l'hôtel des ventes ou reviens quand tu auras monté de niveau.",
+ "Tranquilo (como viene): solo lo urgente, lo que pides y lo que es ahora o nunca. Normal: también los avisos de cada día. Todo: además los avisos al entrar y la plática de Lya. Lo puedes deshacer.": "Calme (par défaut) : seulement l'urgent, ce que tu demandes et ce qui est maintenant ou jamais. Normal : aussi les avis du quotidien. Tout : en plus les avis à la connexion et les bavardages de Lya."
 }

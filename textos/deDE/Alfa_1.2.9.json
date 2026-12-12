@@ -276,7 +276,6 @@
  "Elige una receta o un oficio y Alfa te dice qué materiales te faltan y de dónde sale cada uno. También desde la Enciclopedia.": "Wähle ein Rezept oder einen Beruf, und Alfa sagt dir, welche Materialien fehlen und woher sie kommen. Auch aus der Enzyklopädie.",
  "Elwynn de día es pura paz: el río, los campos y el olor a pan de Villadorada.": "Elwynn bei Tag ist reiner Frieden: der Fluss, die Felder und der Brotduft aus Goldhain.",
  "Empieza de cero, por ejemplo después de mandar tu reporte.": "Fang von vorn an, zum Beispiel nachdem du deine Meldung geschickt hast.",
- "En Bolsas, «Qué guardar» te dice lo que sirve más en el banco: materiales de las recetas de tus otros personajes, lo que piden sus misiones y equipo que tu clase no usa. Con un banquero, «Al banco» y listo.": "In Taschen zeigt „Was einlagern“, was in der Bank mehr nützt: Materialien für Rezepte deiner anderen Charaktere, was ihre Quests verlangen und Ausrüstung, die deine Klasse nicht nutzt. Beim Bankier: „Zur Bank“, fertig.",
  "En Comercio, en «Oficios», cada uno tiene su guía de 1 a 300: qué hacer en cada tramo, lo que te falta y dónde aprender el siguiente rango.": "In Handel unter „Berufe“ hat jeder seinen Guide von 1 bis 300: was in jedem Abschnitt zu tun ist, was dir fehlt und wo du den nächsten Rang lernst.",
  "En Comercio, en «Tu lista de compras», agrega una receta o un oficio: te digo cuánto tienes, cuánto te falta y de dónde sale. Se va llenando sola mientras juntas.": "Füge in Handel unter „Deine Einkaufsliste“ ein Rezept oder einen Beruf hinzu: Ich sage dir, wie viel du hast, wie viel fehlt und woher es kommt. Sie füllt sich beim Sammeln von selbst.",
  "En Cuna del Invierno la nieve no se acaba. Los osos y los yetis andan de buen humor.": "In Winterquell hört der Schnee nie auf. Die Bären und Yetis sind gut gelaunt.",
@@ -819,5 +818,6 @@
  "¿Quién tiene…?": "Wer hat...?",
  "¿Qué buscas? Un objeto, un material…": "Was suchst du? Einen Gegenstand, ein Material...",
  "Sube al nivel %d: te falta %d %%": "Erreiche Stufe %d: noch %d%%",
- "No pude restaurar": "Wiederherstellen nicht möglich"
+ "No pude restaurar": "Wiederherstellen nicht möglich",
+ "En Bolsas, «Qué guardar» te dice lo que sirve más en el banco: materiales y misiones de tus otros personajes y equipo que tu clase no usa. Con un banquero, «Al banco» y listo.": "In Taschen sagt dir „Was einlagern“, was in der Bank mehr nützt: Material und Quests deiner anderen Charaktere und Ausrüstung, die deine Klasse nicht nutzt. Beim Bankier: „Zur Bank“, fertig."
 }

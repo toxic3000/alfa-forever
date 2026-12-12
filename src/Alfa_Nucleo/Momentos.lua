@@ -667,6 +667,52 @@ local function quitarIgual(l, titulo, texto)
 		if type(x) ~= "table" or (x.titulo == titulo and x.texto == texto) then tremove(l, i) end
 	end
 end
+
+-- 1.7.2 (36): hasta cuándo sirve un aviso que se fue sin verse (o.sirve). De las
+-- listas de verdad que se revisaron, 5 de cada 6 ya no servían al abrirlas.
+--   false      solo servía en su momento («Estás descansando»): no se guarda
+--   número     tantos segundos
+--   "clave"    mientras lo diga N.SirveSi(clave, fn(dato) -> ¿sigue?), también otro
+--              día (o.dato: la misión, el objeto…). Dos con la misma clave y dato son el mismo
+--   (nada)     una hora
+-- o.primero: va arriba de todo mientras sirva (el dinero que te espera en el buzón).
+-- N.YaNoSirve(clave): ya se hizo, se quita.
+local UNA_HORA = 3600
+local siguen, repasoEn = {}, -huge
+function N.SirveSi(clave, fn) siguen[clave] = fn end
+-- Pasa a un aviso rearmado lo que dice el original sobre esto. -> el aviso
+function N.ConVida(e, o) e.sirve, e.dato, e.primero = o.sirve, o.dato, o.primero return e end
+local function mismoDato(a, b)
+	if type(a) == "table" and type(b) == "table" then return concat(a, ",") == concat(b, ",") end
+	return a == b
+end
+local function sirve(e)
+	local s = e.sirve
+	if type(s) ~= "string" then return reloj() - (tonumber(e.t) or 0) < (tonumber(s) or UNA_HORA) end
+	local fn = siguen[s]
+	if not fn then return true end
+	local ok, si = pcall(fn, e.dato)
+	return not ok or si ~= false
+end
+-- -> true si quitó algo. Cada 5 s como mucho (la cuenta de la campanita la pide mucho).
+local function repasar(ya)
+	if not ya and ahora() - repasoEn < 5 then return false end
+	repasoEn = ahora()
+	local l, quito = lista(), false
+	for i = #l, 1, -1 do
+		if type(l[i]) ~= "table" or not sirve(l[i]) then tremove(l, i) quito = true end
+	end
+	for _, e in ipairs(recientes()) do if e.primero and not sirve(e) then e.primero = nil end end
+	return quito
+end
+function N.YaNoSirve(clave)
+	local l, quito = lista(), false
+	for i = #l, 1, -1 do if type(l[i]) == "table" and l[i].sirve == clave then tremove(l, i) quito = true end end
+	for _, e in ipairs(recientes()) do if e.sirve == clave then e.primero = nil end end
+	if quito then avisarCambio() end
+end
+if N.Cada then N.Cada("momentos.sirve", 60, function() if #lista() > 0 and repasar(true) then avisarCambio() end end) end
+
 local function guardarAccion(e, ac)
 	if type(ac) == "table" and type(ac.alClic or ac.fn) == "function" and not ac.seguro and type(ac.texto) == "string" then
 		acciones[e] = { texto = ac.texto, alClic = ac.alClic or ac.fn }
@@ -674,11 +720,15 @@ local function guardarAccion(e, ac)
 end
 
 function N.Perdido(o)
-	if type(o) ~= "table" then return nil end
+	if type(o) ~= "table" or o.sirve == false then return nil end
 	local titulo, texto = textosDe(o)
 	if not titulo then return nil end
+	repasar(true)
 	local l = lista()
 	quitarIgual(l, titulo, texto)
+	if type(o.sirve) == "string" then
+		for i = #l, 1, -1 do if l[i].sirve == o.sirve and mismoDato(l[i].dato, o.dato) then tremove(l, i) end end
+	end
 	-- 1.4.3: lo mismo con otros datos («Sigue la cadena: te faltan 4 de 5»,
 	-- luego «3 de 4») es el mismo aviso puesto al día: queda solo el último.
 	-- Antes cada vuelta sumaba uno nuevo (prueba_137c_bugs.lua: datos que crecen).
@@ -694,6 +744,7 @@ function N.Perdido(o)
 	local e = { titulo = titulo, texto = texto, icono = type(o.icono) == "string" and o.icono or nil,
 		origen = type(o.origen) == "string" and o.origen or nil, t = reloj(),
 		hora = date and date("%H:%M") or "", pagina = type(o.pagina) == "string" and o.pagina or nil }
+	N.ConVida(e, o)
 	guardarAccion(e, o.accion)
 	tinsert(l, 1, e)
 	while #l > MAX_PERDIDOS do tremove(l) end
@@ -709,9 +760,14 @@ function N.AvisoReciente(o, por)
 	if not titulo then return nil end
 	local l = recientes()
 	quitarIgual(l, titulo, texto)
+	-- 1.7.2 (36): el mismo aviso puesto al día («Tus bolsas están llenas» cinco veces) es uno.
+	if titulo ~= "" then
+		for i = #l, 1, -1 do if l[i].titulo == titulo and l[i].icono == (o.icono or (o.lobo and "ic-lobo") or nil) then tremove(l, i) end end
+	end
 	local e = { titulo = titulo, texto = texto, icono = type(o.icono) == "string" and o.icono or (o.lobo and "ic-lobo") or nil,
 		origen = type(por) == "string" and por or "aviso", t = reloj(), hora = date and date("%H:%M") or "",
 		visto = true, reciente = true, pagina = type(o.pagina) == "string" and o.pagina or nil }
+	if o.primero then N.ConVida(e, o) end
 	local ac = type(o.accion) == "table" and o.accion or (type(o.acciones) == "table" and o.acciones[1]) or nil
 	guardarAccion(e, ac)
 	tinsert(l, 1, e)
@@ -720,7 +776,7 @@ function N.AvisoReciente(o, por)
 	return e
 end
 
-function N.Perdidos() return lista() end
+function N.Perdidos() repasar() return lista() end
 function N.AccionPerdido(e) return e and acciones[e] or nil end
 function N.OlvidarPerdido(e)
 	local l = lista()
@@ -732,6 +788,7 @@ function N.OlvidarPerdidos()
 	avisarCambio()
 end
 function N.PerdidosSinVer()
+	repasar()
 	local n = 0
 	for _, e in ipairs(lista()) do if type(e) == "table" and not e.visto then n = n + 1 end end
 	return n
@@ -750,7 +807,8 @@ end
 
 -- Todo junto, lo más nuevo primero (lo perdido gana si son del mismo segundo).
 function N.Avisos()
-	local a, b, out = lista(), recientes(), {}
+	repasar(true)
+	local a, b, out, arriba = lista(), recientes(), {}, {}
 	local i, j = 1, 1
 	while a[i] or b[j] do
 		local x, y = a[i], b[j]
@@ -762,6 +820,9 @@ function N.Avisos()
 			j = j + 1
 		end
 	end
+	-- 1.7.2 (37): tu dinero del buzón, antes que nada.
+	for k = #out, 1, -1 do if out[k].primero then tinsert(arriba, 1, tremove(out, k)) end end
+	for k = #arriba, 1, -1 do tinsert(out, 1, arriba[k]) end
 	return out
 end
 function N.OlvidarAviso(e)
@@ -883,8 +944,8 @@ end
 function N.LineasSinVer(cuantos)
 	cuantos = tonumber(cuantos) or 3
 	local renglones, n = {}, 0
-	for _, e in ipairs(lista()) do
-		if type(e) == "table" and not e.visto then
+	for _, e in ipairs(N.Avisos()) do -- (1.7.2: en el orden de la ventana)
+		if not e.visto then
 			n = n + 1
 			if n <= cuantos then
 				local t = (e.titulo ~= "" and e.titulo) or e.texto or ""
@@ -1145,7 +1206,7 @@ local function llenarVentana()
 	K.Mostrar(ui.resumen, #todos > 0)
 	if ui.vacio.Set then
 		ui.vacio:Set({ lobo = "dormido", titulo = L["Todo tranquilo"],
-			texto = L["No hay avisos. Aquí quedan los últimos que te dio Alfa y los que se fueron sin que los vieras."] })
+			texto = L["No hay avisos. Aquí quedan los últimos que te dio Alfa y los que se fueron sin que los vieras."], sinSalida = true })
 	end
 	K.Mostrar(ui.vacio, #todos == 0)
 	K.Mostrar(ui.rejilla, #todos > 0)
@@ -1552,9 +1613,9 @@ function N.TopeCalla(o, p)
 	if detalle and not o.menor then
 		pcall(N.AvisoReciente, o, "tranquilo")
 	else
-		pcall(N.Perdido, { titulo = o.titulo, texto = o.texto, icono = o.icono or (o.lobo and "ic-lobo") or nil, origen = "tranquilo",
+		pcall(N.Perdido, N.ConVida({ titulo = o.titulo, texto = o.texto, icono = o.icono or (o.lobo and "ic-lobo") or nil, origen = "tranquilo",
 			accion = type(o.accion) == "table" and o.accion or (type(o.acciones) == "table" and o.acciones[1]) or nil,
-			pagina = o.pagina })
+			pagina = o.pagina }, o))
 	end
 	return true
 end

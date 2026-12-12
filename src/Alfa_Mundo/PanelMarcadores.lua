@@ -183,6 +183,12 @@ local function construir()
 	F.Vacio = K.Vacio(F.Cuerpo, {
 		lobo = "dormido", titulo = L["Todavía no tienes marcadores"],
 		texto = L["Haz clic derecho (o Mayús+clic) en el mapa donde quieras uno: le pones nombre, ícono y color, y la flecha te lleva cuando quieras."],
+		-- 1.7.2 (38): el primero, aquí mismo.
+		accion = { texto = L["Marcar donde estoy"], icono = "ic-huella", alClic = function()
+			local mapa, x, y = N.MiPosicion()
+			if not (mapa and x and y) then N.Imprimir(L["Aquí el juego no da tu posición (por ejemplo, dentro de una mazmorra)."]) return end
+			M.Editor.Abrir({ nuevo = { mapa = mapa, x = x, y = y }, ancla = F })
+		end },
 	})
 	F.Pista = K.Texto(F.Cuerpo, "pequeno", "textoTenue")
 	K.Escribir(F.Pista, L["Clic en uno: el mapa va hasta él. Clic derecho en el mapa: uno nuevo."])

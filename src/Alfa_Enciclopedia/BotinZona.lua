@@ -254,10 +254,52 @@ function Z.Ordenados(r, tope)
 end
 
 -- Lo que hay que ver en el juego (/alfa confirmar): se marca solo la primera vez que una zona trae su botín.
+-- 1.7.2 (42): o sin abrir nada, jugando: de las criaturas que abres, ¿cuántas están en la lista de la zona donde andas? Es
+-- la misma duda (que la zona del juego sea la de los datos) y la contesta mejor. No carga nada a propósito, y lo que
+-- las bases no traen (lo de Forever) no cuenta ni a favor ni en contra.
+Z.MIRA, Z.SALEN = 8, 0.7 -- criaturas distintas; la parte que debe salir en su zona
 if N.PorProbar then
 	N.PorProbar({ id = "enciclopedia.zona", modulo = M.ID, orden = 25, solo = true, sonda = true,
 		titulo = L["Lo que sueltan los enemigos de tu zona"],
-		paso = L["En la Enciclopedia, abre Mis búsquedas y elige «Lo que cae donde estoy»."] })
+		paso = L["Se marca solo al abrir el botín de los enemigos, o en la Enciclopedia con «Lo que cae donde estoy»."] })
+
+	local abiertas
+	local function comparar()
+		local l, D = abiertas, AD()
+		abiertas = nil
+		if not (l and D and D.BotinListo and D.BotinListo()) then return end
+		local d = N.Datos(M.ID)
+		local t = type(d.zonaVista) == "table" and d.zonaVista or {}
+		local ref, lista = nil, nil
+		for npc in pairs(l) do
+			if t[npc] == nil and not (N.Aprende and N.Aprende.EnLasBases and not N.Aprende.EnLasBases(npc)) then
+				if not lista then
+					ref = Z.Aqui()
+					lista = ref and D.EnemigosDeZona(ref) or nil
+					if not lista then return end
+				end
+				t[npc] = false
+				for _, e in ipairs(lista) do if e.id == npc then t[npc] = true break end end
+			end
+		end
+		local n, si = 0, 0
+		for _, sale in pairs(t) do n, si = n + 1, si + (sale and 1 or 0) end
+		d.zonaVista = t
+		if n < Z.MIRA then return end
+		d.zonaVista = nil
+		N.Probado("enciclopedia.zona", si / n >= Z.SALEN and "si" or "no", format(L["%d de %d criaturas que venciste salen en la lista de su zona."], si, n))
+	end
+	N.Evento("LOOT_OPENED", function()
+		local de = rawget(_G, "GetLootSourceInfo")
+		if type(de) ~= "function" or not N.FaltaProbar("enciclopedia.zona") then return end
+		local ok, guid = pcall(de, 1)
+		guid = ok and N.Leer(guid) or nil
+		local npc = type(guid) == "string" and tonumber(guid:match("^Creature%-%d+%-%d+%-%d+%-%d+%-(%d+)%-")) or nil
+		if not npc then return end
+		abiertas = abiertas or {}
+		abiertas[npc] = true
+		N.UnaSiNo("enciclopedia.zonaVista", 2, comparar, { fueraDeCombate = true })
+	end)
 end
 
 -- «Fauce de cieno · 12 en la zona», para la fila de un objeto.

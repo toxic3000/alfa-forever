@@ -276,7 +276,6 @@
  "Elige una receta o un oficio y Alfa te dice qué materiales te faltan y de dónde sale cada uno. También desde la Enciclopedia.": "Choisis une recette ou un métier et Alfa te dit quels composants il te manque et d'où vient chacun. Aussi depuis l'Encyclopédie.",
  "Elwynn de día es pura paz: el río, los campos y el olor a pan de Villadorada.": "Elwynn de jour, c'est la paix : la rivière, les champs et l'odeur du pain de Comté-de-l'Or.",
  "Empieza de cero, por ejemplo después de mandar tu reporte.": "Repars de zéro, par exemple après avoir envoyé ton signalement.",
- "En Bolsas, «Qué guardar» te dice lo que sirve más en el banco: materiales de las recetas de tus otros personajes, lo que piden sus misiones y equipo que tu clase no usa. Con un banquero, «Al banco» y listo.": "Dans Sacs, « Quoi ranger » te dit ce qui sert plus à la banque : composants des recettes de tes autres personnages, ce que demandent leurs quêtes et l'équipement que ta classe n'utilise pas. Chez un banquier, « À la banque » et c'est fait.",
  "En Comercio, en «Oficios», cada uno tiene su guía de 1 a 300: qué hacer en cada tramo, lo que te falta y dónde aprender el siguiente rango.": "Dans Commerce, dans « Métiers », chacun a son guide de 1 à 300 : quoi faire à chaque étape, ce qu'il te manque et où apprendre le rang suivant.",
  "En Comercio, en «Tu lista de compras», agrega una receta o un oficio: te digo cuánto tienes, cuánto te falta y de dónde sale. Se va llenando sola mientras juntas.": "Dans Commerce, dans « Ta liste de courses », ajoute une recette ou un métier : je te dis combien tu en as, combien il en manque et d'où ça vient. Elle se remplit toute seule pendant que tu récoltes.",
  "En Cuna del Invierno la nieve no se acaba. Los osos y los yetis andan de buen humor.": "À Berceau-de-l'Hiver, la neige ne s'arrête jamais. Les ours et les yétis sont de bonne humeur.",
@@ -819,5 +818,6 @@
  "¿Quién tiene…?": "Qui a... ?",
  "¿Qué buscas? Un objeto, un material…": "Que cherches-tu ? Un objet, un composant...",
  "Sube al nivel %d: te falta %d %%": "Atteins le niveau %d : encore %d%%",
- "No pude restaurar": "Je n'ai pas pu restaurer"
+ "No pude restaurar": "Je n'ai pas pu restaurer",
+ "En Bolsas, «Qué guardar» te dice lo que sirve más en el banco: materiales y misiones de tus otros personajes y equipo que tu clase no usa. Con un banquero, «Al banco» y listo.": "Dans Sacs, « Quoi ranger » te dit ce qui sert plus à la banque : matériaux et quêtes de tes autres personnages et équipement inutile à ta classe. Chez un banquier, « À la banque » et c'est fait."
 }

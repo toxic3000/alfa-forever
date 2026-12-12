@@ -91,7 +91,6 @@
  "Sonidos de mascotas": "Tiergeräusche",
  "Sonidos en tu lista (%d): %s": "Sounds in deiner Liste (%d): %s",
  "Tabardo": "Wappenrock",
- "También las que no son de la guía (de esas se encarga \"Aceptar misiones de la guía\"). No toma misiones grises, no entrega las que piden oro, monedas o materiales de oficio, y si hay varias recompensas eliges tú. Mantén presionado Mayús para hacerlo tú.": "Auch die, die nicht zum Guide gehören (um die kümmert sich „Guide-Quests annehmen“). Graue Quests bleiben liegen, Quests, die Gold, Währung oder Handwerkswaren verlangen, werden nicht abgegeben, und bei mehreren Belohnungen wählst du. Halte Umschalt gedrückt, um es selbst zu machen.",
  "Todas las misiones": "Alle Quests",
  "Tu lista de sonidos": "Deine Soundliste",
  "Tu lista de sonidos está vacía. Agrega uno con /alfa silenciar <número>.": "Deine Soundliste ist leer. Füge einen mit /alfa silenciar <Nummer> hinzu.",
@@ -107,5 +106,6 @@
  "¡Tú!": "Du!",
  "Abajo del modelo, elige lo que hace tu personaje (caminar, bailar, saludar…) y páusalo.": "Unter dem Modell wählst du, was dein Charakter tut (gehen, tanzen, winken...), und kannst es pausieren.",
  "Abrir las comodidades (minimapa, cuadro de información, probador…)": "Komfort öffnen (Minikarte, Tooltip, Anprobe...)",
- "Enciende los cambios de abajo; cada uno se puede apagar por separado. Algunos addons acomodan sus botones al cuadrado la próxima vez que entres al juego.": "Schalte die Änderungen unten ein; jede lässt sich einzeln ausschalten. Manche Addons passen ihre Knöpfe beim nächsten Einloggen an das Quadrat an."
+ "Enciende los cambios de abajo; cada uno se puede apagar por separado. Algunos addons acomodan sus botones al cuadrado la próxima vez que entres al juego.": "Schalte die Änderungen unten ein; jede lässt sich einzeln ausschalten. Manche Addons passen ihre Knöpfe beim nächsten Einloggen an das Quadrat an.",
+ "También las que no son de la guía. No toma grises ni entrega las que piden oro, monedas o materiales; si hay varias recompensas, eliges tú. Mantén Mayús para hacerlo tú.": "Auch Quests außerhalb des Guides. Graue nimmt es nicht an, solche, die Gold, Währung oder Material verlangen, gibt es nicht ab; bei mehreren Belohnungen wählst du. Mit Umschalt machst du es selbst."
 }

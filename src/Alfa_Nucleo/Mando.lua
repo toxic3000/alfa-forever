@@ -683,7 +683,7 @@ N.AlConectar(function()
 				} },
 			{ kind = "toggle", key = "gamepad.navigate", label = L["Llevar las ventanas de Alfa con el mando"],
 				search = "mando, control, gamepad, steam deck, consola",
-				help = L["Con una ventana de Alfa abierta, la cruceta se mueve por ella, A elige, B cierra, LB y RB cambian de pestaña e Y devuelve un ajuste a su valor de fábrica. Fuera de combate; al cerrar la ventana, el juego recupera todos los botones."] },
+				help = L["Con una ventana de Alfa abierta: la cruceta se mueve, A elige, B cierra, LB y RB cambian de pestaña, Y vuelve a lo de fábrica. Al cerrarla, el juego recupera los botones. Fuera de combate."] },
 			{ kind = "toggle", key = "gamepad.hints", label = L["Ayuda de los botones"],
 				help = L["Una barra bajo la ventana dice qué hace cada botón."] },
 			{ kind = "toggle", key = "gamepad.withMouse", label = L["Usarlo también con teclado y ratón"],

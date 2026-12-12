@@ -273,7 +273,7 @@ local alNivel = function(_, unit)
 	if not antes or nivel <= antes or not N.Get(ID, "aullarGrupo") then return end
 	local nombre = texto(UnitName and UnitName(unit))
 	if not nombre or not M.Cerebro then return end
-	M.Cerebro.Decir({ importante = true, aullar = true,
+	M.Cerebro.Decir({ importante = true, aullar = true, sirve = 600,
 		texto = format(L["¡%s subió a nivel %d! Auuuu, felicidades."], nombre, nivel),
 		acciones = { { texto = L["Felicitar en el grupo"], fn = function() felicitar(nombre, nivel) end } } })
 end

@@ -152,7 +152,6 @@
  "Cada reto da 1 punto. Al salir Forever hay %d retos, y cada personaje puede gastar hasta %d.": "도전 하나에 1점입니다. Forever 출시 시점의 도전 수: %d. 캐릭터마다 최대 사용 가능: %d.",
  "Clases (27): llegar a nivel 25, 45 y 60 con cada una de las 9 clases.": "직업 (27): 9개 직업 각각으로 25, 45, 60레벨 달성.",
  "Compra tu montura con %s": "탈것 구매: %s",
- "Confirmado por Blizzard (su noticia del sistema de Legado de WoW Forever): los 65 retos de 1 punto, el tope de 16 por personaje, los tres árboles, los cuatro premios del registro y lo del modo extremo.": "Blizzard 확인(WoW Forever 유산 시스템 소식): 1점짜리 도전 65개, 캐릭터당 최대 16점, 세 가지 트리, 보상 트랙의 보상 네 개, 하드코어 규칙.",
  "Cualquiera": "모두",
  "Cómo se consigue": "얻는 방법",
  "Cómo se ganan": "얻는 방법",
@@ -196,7 +195,6 @@
  "Lo siguiente para ti": "나를 위한 다음 할 일",
  "Los dos": "둘 다",
  "Los dos bandos": "양 진영",
- "Los puntos que ganas en la cuenta también llenan el registro del Legado: premios de aspecto, sin ventaja en el juego. Al salir Forever son un rifle de réplica de Forjaz (juguete), la cría de oso espectral (mascota), el tabardo del oso espectral y las riendas del oso espectral (montura).": "계정에서 얻은 점수는 유산 보상 트랙도 채웁니다. 외형 보상이며 게임 내 이점은 없습니다. Forever 출시 시점에는 아이언포지 공기총 모형(장난감), 유령 새끼 곰(애완동물), 유령 곰 휘장, 유령 곰 고삐(탈것)입니다.",
  "Mazmorras (3): derrotar al último jefe de todas las mazmorras de nivel 15-25, 26-45 y 46-60 (un punto por grupo).": "던전 (3): 15-25, 26-45, 46-60레벨 모든 던전의 마지막 우두머리 처치(묶음마다 1점).",
  "Mi primera montura": "내 첫 탈것",
  "Mientras, junta el oro: con la equitación y la montura se va casi todo.": "그동안 골드를 모으세요. 타기 숙련과 탈것에 거의 다 들어갑니다.",
@@ -244,5 +242,7 @@
  "Tu clase la gana con esta cadena de misiones.": "이 연계 퀘스트로 내 직업이 얻습니다.",
  "Tu montura de clase": "내 직업 탈것",
  "Alfa todavía no sabe de dónde sale; si ya la tienes, la ves en tu diario de monturas.": "Alfa는 아직 어디서 얻는지 모릅니다. 이미 가지고 있다면 탈것 도감에서 볼 수 있습니다.",
- "Las ventanas de chat, sus pestañas y la caja para escribir toman el estilo que elijas abajo y cambian con él. Al apagarlo vuelve el chat de siempre, al momento.": "채팅 창, 탭, 입력 상자가 아래에서 고른 스타일을 따르고 함께 바뀌어요. 끄면 원래 채팅이 바로 돌아와요."
+ "Las ventanas de chat, sus pestañas y la caja para escribir toman el estilo que elijas abajo y cambian con él. Al apagarlo vuelve el chat de siempre, al momento.": "채팅 창, 탭, 입력 상자가 아래에서 고른 스타일을 따르고 함께 바뀌어요. 끄면 원래 채팅이 바로 돌아와요.",
+ "Los puntos también llenan el registro del Legado: premios de aspecto, sin ventaja. Hoy son un rifle de réplica de Forjaz, una cría de oso espectral, su tabardo y sus riendas (montura).": "점수는 유산 보상 트랙도 채웁니다. 외형 보상이며 이점은 없습니다. 현재: 아이언포지 소총 모형, 유령 새끼 곰, 그 휘장과 고삐(탈것).",
+ "Confirmado por Blizzard: los 65 retos de 1 punto, el tope de 16 por personaje, los tres árboles, los cuatro premios del registro y lo del modo extremo.": "블리자드 확인: 1점짜리 도전 65개, 캐릭터당 최대 16점, 세 갈래 트리, 트랙 보상 4개, 하드코어 모드 관련 내용."
 }

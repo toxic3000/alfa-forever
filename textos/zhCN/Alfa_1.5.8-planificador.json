@@ -9,5 +9,5 @@
   "Alfa anota tus vuelos": "Alfa 记录你的飞行",
   "1. Vuela de un maestro de vuelo a otro.\n2. Al bajar, escribe /alfa viaje.\nFunciona si: «Vuelos medidos» sube en uno y el cronómetro de vuelo dice ese tiempo la próxima vez.": "1. 从一个飞行管理员飞到另一个。\n2. 降落后输入 /alfa viaje。\n成功的标志：“已测航班”加一，下次飞行计时器显示这个时间。",
   "La ruta cuenta lo que de verdad caminas": "路线按你真正要走的路计算",
-  "1. En Theramore, pon la flecha en Gadgetzan (Dirge Hojágil, el de Cocina).\n2. Escribe /alfa viaje.\nFunciona si: el tramo a pie dice «medido en el mapa a pie» o «lo que camina la flecha», con el mismo tiempo que la flecha (no «10 min»), y llegando a Gadgetzan la flecha no avisa «Pueblo enemigo».": "1. 在塞拉摩把箭头指向加基森（烹饪专家迪尔格）。\n2. 输入 /alfa viaje。\n成功的标志：步行路段显示“按步行地图测得”或“箭头走的路”，时间与箭头一致（不是“10 分钟”），到达加基森时箭头不提示“敌方城镇”。"
+  "En Theramore, pon la flecha en Gadgetzan y escribe /alfa viaje.\nFunciona si: el tramo a pie dice el mismo tiempo que la flecha y al llegar no avisa «Pueblo enemigo».": "在塞拉摩把箭头设到加基森，然后输入 /alfa viaje。\n正常的话：步行段的时间与箭头一致，到达时不提示“敌对城镇”。"
 }

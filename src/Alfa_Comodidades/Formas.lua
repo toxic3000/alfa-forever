@@ -339,7 +339,7 @@ revisar = function()
 	vistas[clave] = true
 	Kit.Aviso({
 		titulo = format(L["Tu barra de %s está vacía"], forma.nombre),
-		texto = L["Al cambiar de forma, el juego cambia tu barra de abajo por la de esa forma, y esta todavía no tiene nada: por eso parece que desaparece. Alfa puede poner en sus casillas vacías las habilidades de esa forma que ya sabes."],
+		texto = L["Al cambiar de forma, el juego usa otra barra y la de esta forma está vacía: por eso parece que desaparece. Alfa puede llenarla con las habilidades de esa forma que ya sabes."],
 		icono = "ic-rejilla", tono = "acento", duracion = 25,
 		accion = { texto = L["Llenar mi barra"], alClic = function() M.Seguro(llenar, clave, pagina) end },
 	})

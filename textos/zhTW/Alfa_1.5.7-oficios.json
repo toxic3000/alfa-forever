@@ -32,7 +32,6 @@
  "Se elige con una misión desde %d de habilidad y nivel %d. Piénsalo bien: el juego no te deja cambiarla sin olvidar el oficio (y sus recetas).": "技能 %d、等級 %d 起用一個任務來選。想清楚：不忘掉這個專業（和它的配方）就不能換。",
  "Es hora de elegir: %s": "該選擇了：%s",
  "Tu especialización de oficio": "你的專業專精",
- "1. Con Herrería en 200 (o Peletería en 225, o Ingeniería en 200), abre su guía con /alfa comercio oficios.\n2. Mira el paso «Es hora de elegir» y toca «Guíame» en una de las opciones.\nFunciona si: la flecha te lleva a quien da esa misión y, al elegirla, el paso queda hecho solo.": "1. 鍛造到 200（或製皮到 225、工程學到 200）時，用 /alfa comercio oficios 打開它的指南。\n2. 看「該選擇了」這一步，在一個選項上點「帶我去」。\n成功的標誌：箭頭帶你去給任務的人，選好後這一步自己完成。",
  "Armero": "護甲鍛造師",
  "Forjador de armas": "武器鍛造師",
  "Peletería de escamas de dragón": "龍鱗製皮",
@@ -73,7 +72,6 @@
  "Crea lo que usa tu clase": "做你的職業用的東西",
  "Sirve a cualquier clase": "任何職業都用得上",
  "Ya los tienes": "你已經有了",
- "Cada personaje puede tener dos oficios principales (y además Cocina, Pesca y Primeros auxilios). Estas parejas se ayudan: lo que juntas con uno, lo usa el otro. Ninguna es mala: con tus datos, así se ve.": "每個角色可以有兩個主專業（另外還有烹飪、釣魚和急救）。這些組合互相幫襯：一個採集的東西，另一個能用。沒有不好的：按你的資料，情況是這樣。",
  "Ya tienes uno: las parejas que lo llevan te piden solo el otro.": "你已經有一個了：包含它的組合只需要另一個。",
  "Las parejas que se ayudan, con tus números": "互相幫襯的組合，按你的資料",
  "Te enseño los oficios al terminar el combate.": "戰鬥結束後我給你看專業。",
@@ -87,5 +85,7 @@
  "La sabe %s: dómala y aprendes ese rango.": "%s會它：馴服它就能學會這一級。",
  "Lo que tu mascota puede aprender": "你的寵物能學會什麼",
  "1. Con tu cazador y tu mascota a la vista, abre Talentos.\n2. Mira «Lo que tu mascota puede aprender» y toca «Llévame» en una.\nFunciona si: no te ofrece lo que tu mascota ya sabe y la flecha te lleva a esa bestia.": "1. 帶著你的獵人和寵物，打開天賦頁。\n2. 看「你的寵物能學會什麼」，在其中一個上點「帶我去」。\n成功的標誌：不推薦寵物已經會的，箭頭帶你去那隻野獸。",
- "Tu mascota aprende un rango nuevo si domas una bestia que ya lo sabe y la tienes contigo un rato; luego se lo enseñas a tu mascota de siempre. Estas son las de tu nivel o menos, la más cerca de ti.": "馴服一隻已經會這一級的野獸並帶在身邊一陣子，就能學會新的一級；然後教給你平常的寵物。這些是你等級或以下、離你最近的。"
+ "Tu mascota aprende un rango nuevo si domas una bestia que ya lo sabe y la tienes contigo un rato; luego se lo enseñas a tu mascota de siempre. Estas son las de tu nivel o menos, la más cerca de ti.": "馴服一隻已經會這一級的野獸並帶在身邊一陣子，就能學會新的一級；然後教給你平常的寵物。這些是你等級或以下、離你最近的。",
+ "Cada personaje puede tener dos oficios principales (y además Cocina, Pesca y Primeros auxilios). Estas parejas se ayudan: lo que juntas con uno lo usa el otro.": "每個角色可以有兩個主專業（另外還有烹飪、釣魚和急救）。這些組合互相幫襯：一個採集的東西，另一個能用。",
+ "Con Herrería o Ingeniería en 200, o Peletería en 225, abre su guía y toca «Guíame» en «Es hora de elegir».\nFunciona si: la flecha te lleva a quien da esa misión y, al elegirla, el paso queda hecho.": "鍛造或工程學達到 200，或製皮達到 225 後，開啟其指南，在「該選擇了」裡點「帶我去」。\n正常的話：箭頭帶你找到發布該任務的人，選擇後該步驟完成。"
 }

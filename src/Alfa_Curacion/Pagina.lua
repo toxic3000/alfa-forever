@@ -898,9 +898,9 @@ N.AlConectar(function()
 	if type(Lya) ~= "table" or type(Lya.Ensenar) ~= "function" then return end
 	for _, p in ipairs({
 		{ id = "curacion.seleccionar", icono = "ic-curacion", pregunta = L["¿Cómo curo y selecciono a la vez?"],
-			respuesta = L["En Curación, «Curar y seleccionar» viene prendido: cada clic que cura en tus marcos también deja a ese compañero como tu objetivo, para seguir con un buff o quitarle una maldición. En «Tus clics» eliges qué hace cada clic."] },
+			respuesta = L["En Curación, «Curar y seleccionar» viene prendido: cada clic que cura también deja a ese compañero como tu objetivo. En «Tus clics» eliges qué hace cada clic."] },
 		{ id = "curacion.perjuicios", icono = "ic-curacion", pregunta = L["¿Cómo le quito un veneno o una maldición a alguien?"],
-			respuesta = L["Si tu clase lo puede quitar, su marco se pinta del color del perjuicio y sale su ícono arriba a la derecha. Pasa el ratón y te digo con qué clic se quita; si ningún clic lo hace, elígelo en «Tus clics»."] },
+			respuesta = L["Si tu clase lo puede quitar, su marco se pinta del color del perjuicio y sale su ícono. Pasa el ratón y te digo con qué clic se quita; si ninguno lo hace, elígelo en «Tus clics»."] },
 		-- 1.3.6: sin «buff».
 		{ id = "curacion.buffs", icono = "ic-curacion", pregunta = L["¿Qué es el punto azul en mis marcos?"],
 			respuesta = L["Que a ese compañero le falta tu hechizo de apoyo (el que le das antes de pelear). Pasa el ratón sobre su marco: te digo con qué clic se lo das."] },

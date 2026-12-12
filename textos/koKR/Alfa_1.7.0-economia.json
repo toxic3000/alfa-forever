@@ -15,6 +15,6 @@
  "Desencantar: aún no; desencanta algo verde o mejor.": "마력 추출: 아직 없음. 녹색 이상 아이템을 마력 추출하세요.",
  "Desencantar: %d de %d como en la tabla de Alfa: coincide": "마력 추출: %d/%d번 Alfa 표와 같음: 일치",
  "Desencantar: %d de %d dieron algo que no está en la tabla de Alfa (el último, del objeto %s): no coincide": "마력 추출: %d/%d번 Alfa 표에 없는 것이 나옴 (마지막은 아이템 %s): 불일치",
- "1. Vende algo en la subasta y abre el buzón cuando llegue la carta.\n2. Escanea la subasta dos veces, con 15 minutos o más entre una y otra.\n3. Desencanta tres cosas verdes o mejores.\n4. Escribe /alfa comercio cifras.\nFunciona si: cada cifra dice «coincide». Si una dice «no coincide», Alfa ya anotó lo que midió: cuéntalo con /alfa reportar.": "1. 경매장에서 무언가를 팔고 우편이 오면 우편함을 여세요.\n2. 경매장을 15분 이상 간격으로 두 번 검색하세요.\n3. 녹색 이상 아이템 세 개를 마력 추출하세요.\n4. /alfa comercio figures 를 입력하세요.\n작동 조건: 모든 수치가 «일치»라고 합니다. «불일치»가 있으면 Alfa가 측정한 값을 이미 기록했습니다: /alfa reportar 로 알려 주세요.",
- "%s, desde el %s: %d visitas; %d de %d botones usados": "%s, %s부터: 방문 %d회; 버튼 %d/%d개 사용"
+ "%s, desde el %s: %d visitas; %d de %d botones usados": "%s, %s부터: 방문 %d회; 버튼 %d/%d개 사용",
+ "Vende algo en la subasta, escanéala dos veces con 15 minutos entre una y otra, y desencanta tres cosas.\nFunciona si: en /alfa comercio cifras todo dice «coincide».": "경매장에서 무언가 팔고, 15분 간격으로 두 번 스캔한 뒤 세 가지를 마력 추출하세요.\n정상이라면: /alfa comercio cifras의 모든 항목이 “일치”입니다."
 }

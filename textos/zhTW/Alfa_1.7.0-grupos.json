@@ -52,7 +52,6 @@
  "Aún no buscas grupos en la ventana del juego: busca una vez y vuelve a escribir esto.": "你還沒在遊戲視窗中搜尋過隊伍：搜尋一次後再輸入這個。",
  "Viste %d búsquedas: la última trajo %d grupos; %d grupos decían su misión.": "你看過 %d 次搜尋：最近一次有 %d 個隊伍；有 %d 個隊伍註明了任務。",
  "El buscador de grupos de Forever": "Forever 的隊伍搜尋器",
- "1. Abre el buscador de grupos del juego (si lo tiene tu cliente) y busca grupos de misiones.\n2. Escribe /alfa confirmar y pulsa este punto.\nFunciona si: dice cuántos grupos viste y cuántos decían su misión. Si no hay buscador, también sirve saberlo: cuéntalo con /alfa reportar.": "1. 打開遊戲的隊伍搜尋器（如果你的用戶端有）並搜尋任務隊伍。\n2. 輸入 /alfa confirmar 並點擊此項。\n正常情況：會顯示你看到了多少隊伍、其中多少註明了任務。如果沒有搜尋器，也請告訴我們：使用 /alfa reportar。",
  "%s ya vio tu pedido: si te abre la puerta, te llega su invitación.": "%s 已看到你的請求：如果他開門，你會收到邀請。",
  "Ese pedido ya pasó: si todavía quiere entrar, te lo vuelve a pedir.": "該請求已過期：如果他仍想進來，會再次請求。",
  "%s pide entrar a tu guarida": "%s 想進你的巢穴",
@@ -69,5 +68,6 @@
  "A %s le faltan %d": "%s 還差 %d 個",
  "Buscar quién la hace": "查找誰在做",
  "%d lobo de la manada lleva esta misión. Clic: quién es, cómo va y dónde está.": "狼群中有 %d 隻狼在做這個任務。點擊：是誰、進度如何、在哪裡。",
- "%d lobos de la manada llevan esta misión. Clic: quiénes son, cómo van y dónde están.": "狼群中有 %d 隻狼在做這個任務。點擊：是誰、進度如何、在哪裡。"
+ "%d lobos de la manada llevan esta misión. Clic: quiénes son, cómo van y dónde están.": "狼群中有 %d 隻狼在做這個任務。點擊：是誰、進度如何、在哪裡。",
+ "Busca grupos de misiones en el buscador de grupos del juego y pulsa este punto en /alfa confirmar.\nFunciona si: dice cuántos grupos viste y cuántos decían su misión.": "在遊戲的隊伍搜尋器裡搜尋任務隊伍，並在 /alfa confirmar 中點這一項。\n正常的話：會顯示你看到了多少隊伍，以及其中多少寫明了任務。"
 }

@@ -27,7 +27,6 @@
  "Ojo: tiene candado": "Attention : verrouillé",
  "Ponerle candado": "Verrouiller",
  "Quitarle el candado": "Déverrouiller",
- "Ponle candado: Alt+clic derecho sobre el objeto en tus bolsas. Con candado no se borra, no se vende y nada de Alfa lo toca. Lo épico, lo de misiones, tu piedra de hogar y tus conjuntos ya lo traen solos.": "Mets-lui un cadenas : Alt+clic droit sur l'objet dans tes sacs. Verrouillé, il ne se détruit pas, ne se vend pas et Alfa n'y touche jamais. L'épique, les objets de quête, ta pierre de foyer et tes ensembles sont déjà verrouillés tout seuls.",
  "Tiene candado: no se puede borrar": "Verrouillé : impossible à détruire",
  "Tiene candado: no se vende": "Verrouillé : ne se vend pas",
  "Vendiste algo con candado": "Tu as vendu un objet verrouillé",
@@ -37,5 +36,6 @@
  "automático: épico o legendario": "automatique : épique ou légendaire",
  "en toda la cuenta": "pour tout le compte",
  "¡Este objeto tiene candado!": "Cet objet est verrouillé !",
- "¿Cómo evito borrar o vender algo por error?": "Comment éviter de détruire ou de vendre quelque chose par erreur ?"
+ "¿Cómo evito borrar o vender algo por error?": "Comment éviter de détruire ou de vendre quelque chose par erreur ?",
+ "Ponle candado: Alt+clic derecho en tus bolsas. Con candado no se borra, no se vende y Alfa no lo toca. Lo épico, lo de misiones, tu piedra de hogar y tus conjuntos ya lo traen.": "Mets-lui un cadenas : Alt+clic droit dans tes sacs. Verrouillé, il n'est ni détruit ni vendu et Alfa n'y touche pas. L'épique, les objets de quête, ta pierre de foyer et tes ensembles le sont déjà."
 }

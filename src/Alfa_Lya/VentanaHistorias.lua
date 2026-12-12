@@ -452,7 +452,9 @@ end
 
 local function crear()
 	VACIO = { lobo = "dormido", titulo = L["Aún no hay historias"],
-		texto = L["Lya guarda la historia de cada misión que tomas, aunque la aceptes sin leerla. Tú sigue la flecha: ella se acuerda de todo."] }
+		texto = L["Lya guarda la historia de cada misión que tomas, aunque la aceptes sin leerla. Tú sigue la flecha: ella se acuerda de todo."],
+		-- 1.7.2 (38): la primera historia llega con la primera misión.
+		accion = { texto = L["Buscar misiones"], icono = "ic-misiones", alClic = function() N.Abrir("rutas") end } }
 	v = K.Ventana({ nombre = "AlfaLyaHistorias", titulo = L["Historias"], subtitulo = L["Lo que cuentan las misiones que vas tomando"],
 		icono = "ic-misiones", ancho = ANCHO, alto = ALTO })
 	local cuerpo = v.Cuerpo
@@ -472,7 +474,8 @@ local function crear()
 		crear = crearFila, pintar = pintarFila, ficha = llenarFicha, cuenta = cuentaTexto,
 		elegirPrimero = false,
 		vacio = VACIO,
-		vacioFicha = { lobo = "atento", titulo = L["Elige una misión"], texto = L["Aquí la lees completa: cómo empieza, qué te piden y cómo termina."] },
+		vacioFicha = { lobo = "atento", titulo = L["Elige una misión"], texto = L["Aquí la lees completa: cómo empieza, qué te piden y cómo termina."],
+			sinSalida = true }, -- (la salida es la lista de al lado)
 	})
 	v.alAcomodar = function() acomodar() end
 	v:SetPie({ K.Boton(v, L["Cerrar"], function() v:Cerrar() end, { tipo = "fantasma" }) },

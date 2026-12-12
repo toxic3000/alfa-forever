@@ -16,7 +16,6 @@
  "Notas del paso": "단계 메모",
  "La nota de cada paso, bajo sus metas.": "각 단계의 메모를 목표 아래에.",
  "Marcar las misiones nuevas de Forever": "Forever 새 퀘스트 표시",
- "Te sugiere metas de pasos de más adelante cuando pasas cerca, de tu registro de misiones y de lo que hay alrededor. Salen bajo el paso, en «Mientras estás aquí»: clic para que la flecha vaya ahí; clic derecho para quitarla de aquí (quitada dos veces, no vuelve en esta zona).": "가까이 지나갈 때 뒤쪽 단계의 목표, 퀘스트 목록, 주변에 있는 것을 제안해 줘요. 단계 아래 '여기 있는 동안'에 나와요: 클릭하면 화살표가 그쪽으로, 오른쪽 클릭하면 여기서 치워요(두 번 치우면 이 지역에서는 다시 안 나와요).",
  "Qué tan cerca": "얼마나 가까이",
  "Lo cerca que debes estar de donde sale algo para que te lo sugiera. Se quita un poco más lejos.": "무언가가 나오는 곳에 얼마나 가까워야 제안해 줄지. 조금 더 멀어지면 사라져요.",
  "También entregas cercanas": "근처 완료도",
@@ -37,7 +36,6 @@
  "Lo que hacen la guía, sus botones y sus avisos en mazmorras, bandas, campos de batalla y arenas. «Ventana de guía» en el menú del lobo, su tecla o /alfa guia la abren ahí hasta que salgas.": "던전, 공격대, 전장, 투기장에서 가이드와 버튼, 알림이 하는 일. 늑대 메뉴의 '가이드 창', 단축키, /alfa guia로 나갈 때까지 거기서 열 수 있어요.",
  "Mostrar y ocultar": "보이기와 숨기기",
  "Botón flotante": "떠 있는 버튼",
- "Un botón pequeño con el lobo que pones donde quieras. Clic: abre la ventana de Alfa; clic derecho: el menú; arrástralo para moverlo. Se esconde con la guía en combate y en mazmorras si ahí la tienes en «Ocultar».": "원하는 곳에 둘 수 있는 작은 늑대 버튼. 클릭: Alfa 창 열기, 오른쪽 클릭: 메뉴, 끌어서 옮기기. 전투 중이나 던전에서 '숨기기'로 해 두면 가이드와 함께 숨어요.",
  "Lobo del minimapa": "미니맵 늑대",
  "El lobo de Alfa en la orilla del minimapa. Clic: abre la ventana de Alfa; clic derecho: el menú; arrástralo para moverlo.": "미니맵 가장자리의 Alfa 늑대. 클릭: Alfa 창 열기, 오른쪽 클릭: 메뉴, 끌어서 옮기기.",
  "Dejar la flecha al ocultar Alfa": "Alfa를 숨겨도 화살표 남기기",
@@ -330,7 +328,6 @@
  "Ver el avance de mi grupo en la guía": "가이드에 파티 진행 보기",
  "Sus cuentas bajo tus metas, y quién no tiene una misión que tú sí, con un botón para compartirla.": "내 목표 아래 그들의 수치, 그리고 내가 가진 퀘스트가 없는 사람과 공유 버튼.",
  "Panel del grupo": "파티 패널",
- "Se abre solo cuando alguien de tu grupo también usa Alfa: el nivel, el paso y lo que le falta de cada uno; clic en un nombre y la flecha lo sigue. Si lo cierras, se queda cerrado; /alfa party lo abre otra vez.": "파티원 중 누군가 Alfa를 쓰면 저절로 열려요: 각자의 레벨, 단계, 남은 것; 이름을 클릭하면 화살표가 따라가요. 닫으면 닫힌 채로 있고, /alfa party로 다시 열어요.",
  "Decir quién necesita un botín de misión": "퀘스트 전리품이 필요한 사람 알려 주기",
  "En el botín o en una tirada, una línea bajo el objeto de misión que alguien de tu grupo necesita y tú no. Alfa no tira ni dice nada por ti.": "전리품이나 주사위 굴림 때, 파티원은 필요하지만 나는 필요 없는 퀘스트 아이템 아래에 한 줄. Alfa는 대신 굴리거나 말하지 않아요.",
  "En el chat del grupo": "파티 채팅에서",
@@ -395,5 +392,8 @@
  "Aceptar las misiones de la guía": "가이드 퀘스트 받기",
  "Solo las de los pasos que siguen en tus guías abiertas. Mantén Mayús para no aceptar.": "열린 가이드의 다음 단계에 있는 퀘스트만 받아요. Shift를 누르고 있으면 받지 않아요.",
  "Entregar las misiones de la guía": "가이드 퀘스트 완료하기",
- "Entrega sola las misiones de tus guías. Mantén Mayús para no entregar.": "가이드의 퀘스트를 알아서 완료해요. Shift를 누르고 있으면 완료하지 않아요."
+ "Entrega sola las misiones de tus guías. Mantén Mayús para no entregar.": "가이드의 퀘스트를 알아서 완료해요. Shift를 누르고 있으면 완료하지 않아요.",
+ "Te sugiere metas de más adelante cuando pasas cerca. Salen bajo el paso, en «Mientras estás aquí»: clic para ir; clic derecho para quitarla (quitada dos veces, no vuelve en esta zona).": "근처를 지나면 이후 단계의 목표를 제안합니다. 단계 아래 “여기 있는 동안”에 나오며, 클릭하면 이동하고 우클릭하면 제거합니다(두 번 제거하면 이 지역에서 다시 나오지 않음).",
+ "Un botón pequeño con el lobo. Clic: abre Alfa; clic derecho: el menú; arrástralo a donde quieras. Se esconde con la guía en combate y en mazmorras si ahí la ocultas.": "늑대가 그려진 작은 버튼입니다. 클릭: Alfa 열기, 우클릭: 메뉴, 원하는 곳으로 끌 수 있습니다. 전투나 던전에서 가이드를 숨기면 같이 숨습니다.",
+ "Se abre solo cuando alguien de tu grupo usa Alfa: su nivel, su paso y lo que le falta; clic en un nombre y la flecha lo sigue. Si lo cierras, se queda cerrado; /alfa party lo abre.": "파티원 중 누군가 Alfa를 쓰면 저절로 열립니다: 레벨, 단계, 남은 것. 이름을 클릭하면 화살표가 따라갑니다. 닫으면 닫힌 채로 있고 /alfa party로 엽니다."
 }

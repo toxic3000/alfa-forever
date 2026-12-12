@@ -32,7 +32,6 @@
  "Se elige con una misión desde %d de habilidad y nivel %d. Piénsalo bien: el juego no te deja cambiarla sin olvidar el oficio (y sus recetas).": "Elle se choisit avec une quête à partir de la compétence %d et du niveau %d. Réfléchis bien : le jeu ne te laisse pas la changer sans oublier le métier (et ses recettes).",
  "Es hora de elegir: %s": "C'est l'heure de choisir : %s",
  "Tu especialización de oficio": "Ta spécialisation de métier",
- "1. Con Herrería en 200 (o Peletería en 225, o Ingeniería en 200), abre su guía con /alfa comercio oficios.\n2. Mira el paso «Es hora de elegir» y toca «Guíame» en una de las opciones.\nFunciona si: la flecha te lleva a quien da esa misión y, al elegirla, el paso queda hecho solo.": "1. Avec la Forge à 200 (ou le Travail du cuir à 225, ou l'Ingénierie à 200), ouvre son guide avec /alfa comercio oficios.\n2. Regarde l'étape « C'est l'heure de choisir » et touche « Guide-moi » sur une option.\nÇa marche si : la flèche te mène à qui donne la quête et, une fois choisie, l'étape se valide seule.",
  "Armero": "Fabricant d'armures",
  "Forjador de armas": "Fabricant d'armes",
  "Peletería de escamas de dragón": "Travail du cuir d'écailles de dragon",
@@ -73,7 +72,6 @@
  "Crea lo que usa tu clase": "Fabrique ce que ta classe utilise",
  "Sirve a cualquier clase": "Utile à toutes les classes",
  "Ya los tienes": "Tu les as déjà",
- "Cada personaje puede tener dos oficios principales (y además Cocina, Pesca y Primeros auxilios). Estas parejas se ayudan: lo que juntas con uno, lo usa el otro. Ninguna es mala: con tus datos, así se ve.": "Chaque personnage peut avoir deux métiers principaux (plus Cuisine, Pêche et Secourisme). Ces paires s'entraident : ce que tu récoltes avec l'un, l'autre s'en sert. Aucune n'est mauvaise : avec tes chiffres, voilà ce que ça donne.",
  "Ya tienes uno: las parejas que lo llevan te piden solo el otro.": "Tu en as déjà un : les paires qui le contiennent ne demandent que l'autre.",
  "Las parejas que se ayudan, con tus números": "Les paires qui s'entraident, avec tes chiffres",
  "Te enseño los oficios al terminar el combate.": "Je te montre les métiers à la fin du combat.",
@@ -87,5 +85,7 @@
  "La sabe %s: dómala y aprendes ese rango.": "%s la connaît : apprivoise-la et tu apprends ce rang.",
  "Lo que tu mascota puede aprender": "Ce que ton familier peut apprendre",
  "1. Con tu cazador y tu mascota a la vista, abre Talentos.\n2. Mira «Lo que tu mascota puede aprender» y toca «Llévame» en una.\nFunciona si: no te ofrece lo que tu mascota ya sabe y la flecha te lleva a esa bestia.": "1. Avec ton chasseur et ton familier en vue, ouvre Talents.\n2. Regarde « Ce que ton familier peut apprendre » et touche « Emmène-moi » sur une.\nÇa marche si : ça ne propose pas ce que ton familier sait déjà et la flèche te mène à cette bête.",
- "Tu mascota aprende un rango nuevo si domas una bestia que ya lo sabe y la tienes contigo un rato; luego se lo enseñas a tu mascota de siempre. Estas son las de tu nivel o menos, la más cerca de ti.": "Ton familier apprend un nouveau rang si tu apprivoises une bête qui le connaît et la gardes un moment ; ensuite tu l'enseignes à ton familier habituel. Voici celles de ton niveau ou moins, les plus proches de toi."
+ "Tu mascota aprende un rango nuevo si domas una bestia que ya lo sabe y la tienes contigo un rato; luego se lo enseñas a tu mascota de siempre. Estas son las de tu nivel o menos, la más cerca de ti.": "Ton familier apprend un nouveau rang si tu apprivoises une bête qui le connaît et la gardes un moment ; ensuite tu l'enseignes à ton familier habituel. Voici celles de ton niveau ou moins, les plus proches de toi.",
+ "Cada personaje puede tener dos oficios principales (y además Cocina, Pesca y Primeros auxilios). Estas parejas se ayudan: lo que juntas con uno lo usa el otro.": "Chaque personnage peut avoir deux métiers principaux (plus Cuisine, Pêche et Secourisme). Ces paires s'entraident : ce que tu récoltes avec l'un sert à l'autre.",
+ "Con Herrería o Ingeniería en 200, o Peletería en 225, abre su guía y toca «Guíame» en «Es hora de elegir».\nFunciona si: la flecha te lleva a quien da esa misión y, al elegirla, el paso queda hecho.": "Avec Forge ou Ingénierie à 200, ou Travail du cuir à 225, ouvre son guide et touche « Me guider » dans « C'est l'heure de choisir ».\nÇa marche si : la flèche te mène à qui donne cette quête et choisir termine l'étape."
 }

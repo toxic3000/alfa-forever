@@ -108,7 +108,7 @@ end
 function Hm.Pregunta()
 	return {
 		titulo = L["¿Compartes con tu hermandad tu clase, nivel, semana y logros?"],
-		texto = L["Así la manada sabe a quién regalarle lo que le sirve, suma tu semana con la suya, festeja tus logros y te puede preguntar si llevas un objeto. Solo a tu hermandad y por mensajes ocultos de Alfa: nada sale en el chat. Nunca dónde estás."],
+		texto = L["Así la manada sabe a quién regalarle algo, suma tu semana, festeja tus logros y te pregunta si llevas un objeto. Solo a tu hermandad, por mensajes ocultos; nunca dónde estás."],
 		opciones = {
 			-- (ya traducidas: el asistente las pinta tal cual, con `tal = true`)
 			{ valor = false, icono = "ic-cerrar", titulo = L["Solo mi versión de Alfa"],

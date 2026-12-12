@@ -47,7 +47,6 @@
  "Qué talento poner ahora, tu plan de talentos y tu equipo.": "Que talento pegar agora, seu plano de talentos e seu equipamento.",
  "Es el punto %d de %d de tu plan de talentos.": "É o ponto %d de %d da sua build.",
  "Ya tienes todos los talentos de este plan. ¡Bien hecho!": "Você já tem todos os talentos desta build. Muito bem!",
- "Todos tus puntos ya están gastados y parte de ellos fuera de este plan de talentos. Para cambiarte a este plan, reinicia tus talentos con tu entrenador de clase; después Alfa te los aplica con un clic.": "Todos os seus pontos já estão gastos, e parte deles fora desta build. Para mudar para esta build, redefina seus talentos com o seu instrutor de classe; depois o Alfa aplica tudo com um clique.",
  "Los talentos que siguen en el plan no están en tu árbol o no se pueden tomar todavía. Ponlos a mano en la ventana de talentos del juego o elige otro plan de talentos.": "Os próximos talentos do plano não estão na sua árvore ou ainda não podem ser pegos. Coloque-os à mão na janela de talentos do jogo ou escolha outra build.",
  "Talentos: qué poner ahora y tu plan de talentos (/alfa builds aplicar | equipo | compartir)": "Talentos: o que pegar agora e sua build (/alfa builds aplicar | equipo | compartir)",
  "Pega primero una cadena de talentos de Alfa.": "Primeiro cole um código de build do Alfa.",
@@ -66,7 +65,6 @@
  "Abre la ventana de talentos del juego una vez o espera unos segundos: en cuanto Alfa la lea, te dice qué poner. Mientras, abajo ves tu plan de talentos.": "Abra a janela de talentos do jogo uma vez ou espere uns segundos: assim que o Alfa ler, ele diz o que pegar. Enquanto isso, sua build aparece abaixo.",
  "Plan completo": "Build completa",
  "Tus %d puntos están donde tu plan los pide. Lo que sigue es el equipo: piezas con las estadísticas que le sirven a tu plan.": "Seus %d pontos estão onde sua build pede. O próximo é o equipamento: peças com os atributos que servem para sua build.",
- "Tienes %d puntos fuera de %s. Alfa nunca quita talentos: para seguir este plan, reinicia tus talentos con tu entrenador de clase y Alfa te los vuelve a poner con un clic. O elige el plan de la rama que ya llevas.": "Você tem %d pontos fora de %s. O Alfa nunca remove talentos: para seguir esta build, reinicie seus talentos com o instrutor da sua classe e o Alfa os coloca de volta com um clique. Ou escolha a build do ramo que você já tem.",
  "Seguir un plan de %s": "Seguir uma build de %s",
  "Lo que sigue en tu plan no está en tu árbol": "O próximo da sua build não está na sua árvore",
  "No hay un plan exacto para %s y %s: este es el que más se parece.": "Não há uma build exata para %s e %s: esta é a mais parecida.",
@@ -97,5 +95,7 @@
  "Sí: en tus atajos de Alfa ponle una tecla a «Pregúntale a Lya» y otra a «Lo que te ofrece Lya», que hace lo de su botón.": "Sim: nos seus atalhos do Alfa, dê uma tecla a “Pergunte à Lya” e outra a “O que a Lya oferece”, que faz o que o botão dela faz.",
  "Ver lo que te dije": "Ver o que eu te disse",
  "Abrir tus atajos": "Abrir seus atalhos",
- "Los datos de la Enciclopedia están apagados. Revisa Alfa: te digo cuáles prender y cómo.": "Os dados da Enciclopédia estão desligados. Revise o Alfa: eu digo quais ligar e como."
+ "Los datos de la Enciclopedia están apagados. Revisa Alfa: te digo cuáles prender y cómo.": "Os dados da Enciclopédia estão desligados. Revise o Alfa: eu digo quais ligar e como.",
+ "Tienes %d puntos fuera de %s. Alfa nunca quita talentos: reinícialos con tu entrenador de clase y Alfa pone este plan con un clic. O elige el plan de la rama que ya llevas.": "Você tem %d pontos fora de %s. O Alfa nunca remove talentos: reinicie-os com o instrutor de classe e o Alfa aplica este plano com um clique. Ou escolha o plano do ramo que você já tem.",
+ "Ya gastaste todos tus puntos, y parte de ellos fuera de este plan. Para cambiarte, reinicia tus talentos con tu entrenador de clase; después Alfa los pone con un clic.": "Você já gastou todos os pontos, parte deles fora deste plano. Para mudar, reinicie seus talentos com o instrutor de classe; depois o Alfa os aplica com um clique."
 }

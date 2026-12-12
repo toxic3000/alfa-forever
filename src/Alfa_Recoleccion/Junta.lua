@@ -100,5 +100,5 @@ function Ju.Olvidar() hecha = nil end -- (para el banco)
 
 if N.Escuchar then
 	N.Escuchar("WAYPOINT_CHANGED", function() Ju.Revisar() end)
-	N.Escuchar("STEP_CHANGED", function() hecha = nil Ju.Revisar() end)
+	N.Escuchar("ALFA_GUIA_PASO", function() hecha = nil Ju.Revisar() end)
 end

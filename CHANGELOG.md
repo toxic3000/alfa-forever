@@ -41,6 +41,17 @@ Alfa abre y responde sin tirones, tus misiones siempre dicen qué hacer y la fle
 - **Todos los nombres de los jefes se leen en el plano de la mazmorra,** sin acercarte: el que no cabe junto a su jefe va a un lado, con una línea.
 - **Tu ficha dice cuál es tu pieza más floja** y de dónde sale la siguiente que de verdad puedes conseguir, con su botón para ir.
 
+*Oro*
+- **La vuelta de oro aprende de las tuyas:** si ganas menos de lo que Alfa calculó, la siguiente ya promete algo más cercano. El rato que te vas a comer no cuenta como caza.
+- **Un escaneo de la subasta que se corta a la mitad** guarda los precios que sí leyó y te lo dice, en lugar de darse por completo.
+
+*Menos ruido*
+- **«Lo que me perdí» guarda solo lo que todavía te sirve.** «Bolsas llenas» se va cuando haces lugar, «Lista para entregar» cuando la entregas, y el mismo aviso es un solo renglón.
+- **Tu dinero, primero:** lo que vendiste en la subasta sale arriba, con el total por cobrar, y se quita al abrir el buzón.
+- **Cada página vacía tiene un botón para empezar** (abrir tus oficios, pescar, marcar donde estás…), y las explicaciones largas son más cortas.
+- **La flecha cuenta también lo que juntas sin ganar experiencia:** «4 de 6» ya no se queda atorado.
+- **«Restablecer todos los ajustes» regresa también lo que moviste:** la flecha, Lya, los avisos y el orden de Inicio.
+
 **English**
 
 *Faster*
@@ -77,6 +88,17 @@ Alfa abre y responde sin tirones, tus misiones siempre dicen qué hacer y la fle
 - **"Revealed" shows every zone,** Forever's new ones too; before, only what your characters had walked. The map pieces that looked stretched now look right.
 - **Every boss name is readable on the dungeon plan,** without zooming in: the ones that don't fit next to their boss go to the side, with a line.
 - **Your sheet says which is your weakest piece** and where the next one you can really get comes from, with a button to go.
+
+*Gold*
+- **The gold run learns from yours:** if you earn less than Alfa estimated, the next one already promises something closer. The time you're away eating doesn't count as hunting.
+- **An auction scan that gets cut short** keeps the prices it did read and tells you, instead of calling itself complete.
+
+*Less noise*
+- **"What I missed" keeps only what's still useful.** "Bags full" goes away when you make room, "Ready to turn in" when you turn it in, and the same notice is a single line.
+- **Your money first:** what you sold at the auction house shows on top, with the total to collect, and goes away when you open the mailbox.
+- **Every empty page has a button to get started** (open your professions, fish, mark where you are…), and long explanations are shorter.
+- **The arrow also counts what you gather without gaining experience:** "4 of 6" no longer gets stuck.
+- **"Reset all settings" also brings back what you moved:** the arrow, Lya, the notices and the order of Home.
 
 ## 1.7.1 — Qué cae en tu zona (11/12/2026)
 

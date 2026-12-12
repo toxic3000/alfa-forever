@@ -55,7 +55,6 @@
  "La flecha te lleva aquí.": "화살표가 이곳으로 안내합니다.",
  "La ruta te lleva a %s. La flecha está apagada: enciéndela en Ajustes > Guía para verla.": "경로가 %s(으)로 안내합니다. 화살표가 꺼져 있습니다. 보려면 설정 > 가이드에서 켜세요.",
  "La tecla del mapa abre este mapa": "지도 키로 이 지도 열기",
- "La tecla que abre el mapa del juego (M) abre el de Alfa; en él, un botón te lleva al del juego. Apágalo y la tecla vuelve a abrir el del juego. También puedes darle una tecla propia en Opciones > Teclado > Alfa.": "게임 지도를 여는 키(M)로 Alfa 지도가 열리고, 그 안의 버튼으로 게임 지도로 갈 수 있습니다. 끄면 키가 다시 게임 지도를 엽니다. 설정 > 단축키 설정 > Alfa에서 따로 키를 지정할 수도 있습니다.",
  "Las cuentas de prueba no pueden compartir: el juego no lo permite.": "체험판 계정은 공유할 수 없습니다. 게임이 허용하지 않습니다.",
  "Lavanda": "라벤더색",
  "Lo que comparte alguien de tu grupo con Alfa llega a tus marcadores, con su nombre, y te avisa para seguirlo.": "파티원이 Alfa로 공유한 것은 이름과 함께 내 마커에 들어오고, 따라갈 수 있게 알려 줍니다.",
@@ -101,5 +100,6 @@
  "¿Borrar todos tus marcadores?": "마커를 모두 삭제할까요?",
  "Ámbar": "호박색",
  "Ícono": "아이콘",
- "Únete a un grupo para compartir tus marcadores.": "마커를 공유하려면 파티에 들어가세요."
+ "Únete a un grupo para compartir tus marcadores.": "마커를 공유하려면 파티에 들어가세요.",
+ "La tecla del mapa (M) abre el de Alfa; en él, un botón te lleva al del juego. Apágalo y vuelve a abrir el del juego. También puedes darle su tecla en Opciones > Teclado > Alfa.": "지도 키(M)가 Alfa 지도를 열고, 거기서 버튼으로 게임 지도로 갑니다. 끄면 다시 게임 지도가 열립니다. 옵션 > 키 설정 > Alfa에서 전용 키도 줄 수 있습니다."
 }

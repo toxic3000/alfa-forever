@@ -1,8 +1,6 @@
 {
  "Comprar una casilla del banco": "Ein Bankfach kaufen",
- "1. Habla con un banquero y toca «Comprar» (o el «+» de la barra) en el banco de Alfa.\n2. Compra la casilla con el botón del juego.\n3. Si el juego no te deja, cierra el banco, vuelve a hablar con el banquero y cómprala en el banco del juego.\nFunciona si: la casilla se compra; y si el juego la bloqueó, /alfa errores dice qué tenía tocado Alfa (cópialo para Toxic).": "1. Sprich mit einem Bankier und tippe in Alfas Bank auf «Kaufen» (oder das «+» der Leiste).\n2. Kauf das Fach mit dem Knopf des Spiels.\n3. Lässt das Spiel dich nicht, schließ die Bank, sprich erneut mit dem Bankier und kauf es in der Bank des Spiels.\nKlappt, wenn: das Fach gekauft wird; und hat das Spiel es blockiert, sagt /alfa errores, was Alfa berührt hatte (kopier es für Toxic).",
  "La barra de la subasta y el buzón con otra escala": "Die Auktionsleiste und der Briefkasten mit anderer Skalierung",
- "1. En Opciones > Interfaz pon la escala de la interfaz en 0,8 y abre la subasta y el buzón.\n2. Haz lo mismo con 1,2 (o la más grande que deje el juego).\nFunciona si: la barra de Alfa y la placa del buzón quedan bajo las pestañas, sin tapar ninguna pestaña ni botón del juego. Si alguna tapa algo, /alfa errores lo dice con las escalas.": "1. Stell unter Optionen > Interface die UI-Skalierung auf 0,8 und öffne Auktionshaus und Briefkasten.\n2. Dasselbe mit 1,2 (oder dem Größten, was das Spiel zulässt).\nKlappt, wenn: Alfas Leiste und die Briefkasten-Tafel unter den Reitern liegen und keinen Reiter oder Knopf des Spiels verdecken. Verdeckt eine etwas, sagt /alfa errores es mit den Skalierungen.",
  "Forja": "Schmiede",
  "Yunque": "Amboss",
  "Alfa aprende tus forjas y yunques": "Alfa lernt deine Schmieden und Ambosse",
@@ -28,5 +26,7 @@
  "En la subasta te sale más barato.": "Im Auktionshaus ist es billiger.",
  "Preguntar a mi manada": "Mein Rudel fragen",
  "Le pregunté a tu manada qué lleva. Si alguien sabe, el plan se rehace solo.": "Ich habe dein Rudel gefragt, was es braucht. Weiß es jemand, baut sich der Plan von selbst neu.",
- "Comprar los materiales (comerciante o subasta, lo más barato): ≈ %s.": "Die Materialien kaufen (Händler oder Auktion, was billiger ist): ≈ %s."
+ "Comprar los materiales (comerciante o subasta, lo más barato): ≈ %s.": "Die Materialien kaufen (Händler oder Auktion, was billiger ist): ≈ %s.",
+ "En el banco de Alfa toca «Comprar»; si el juego no te deja, cierra y vuelve a hablar con el banquero.\nFunciona si: la casilla se compra. Si no, copia lo que dice /alfa errores.": "Klick in Alfas Bank auf „Kaufen“; lässt das Spiel dich nicht, schließ und sprich erneut mit dem Bankier.\nFunktioniert, wenn: das Fach gekauft wird. Wenn nicht, kopiere, was /alfa errores sagt.",
+ "Abre la subasta y el buzón con la escala de la interfaz en 0,8 y luego en 1,2.\nFunciona si: la barra de Alfa y la placa del buzón quedan bajo las pestañas, sin tapar ningún botón.": "Öffne Auktionshaus und Briefkasten mit UI-Skalierung 0,8 und dann 1,2.\nFunktioniert, wenn: Alfas Leiste und die Briefkasten-Plakette unter den Reitern bleiben und keinen Knopf verdecken."
 }

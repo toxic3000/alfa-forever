@@ -47,7 +47,6 @@
  "Qué talento poner ahora, tu plan de talentos y tu equipo.": "지금 찍을 특성, 특성 계획, 장비.",
  "Es el punto %d de %d de tu plan de talentos.": "내 빌드의 %d/%d번째 포인트입니다.",
  "Ya tienes todos los talentos de este plan. ¡Bien hecho!": "이 빌드의 특성을 모두 찍었습니다. 잘했어요!",
- "Todos tus puntos ya están gastados y parte de ellos fuera de este plan de talentos. Para cambiarte a este plan, reinicia tus talentos con tu entrenador de clase; después Alfa te los aplica con un clic.": "포인트를 이미 모두 썼고 일부는 이 빌드 밖에 있습니다. 이 빌드로 바꾸려면 직업 상급자에게 특성을 초기화하세요. 그다음 Alfa가 클릭 한 번으로 적용해 줍니다.",
  "Los talentos que siguen en el plan no están en tu árbol o no se pueden tomar todavía. Ponlos a mano en la ventana de talentos del juego o elige otro plan de talentos.": "계획의 다음 특성이 내 트리에 없거나 아직 찍을 수 없습니다. 게임의 특성 창에서 직접 찍거나 다른 빌드를 고르세요.",
  "Talentos: qué poner ahora y tu plan de talentos (/alfa builds aplicar | equipo | compartir)": "특성: 지금 찍을 것과 내 빌드 (/alfa builds aplicar | equipo | compartir)",
  "Pega primero una cadena de talentos de Alfa.": "먼저 Alfa 빌드 문자열을 붙여 넣으세요.",
@@ -66,7 +65,6 @@
  "Abre la ventana de talentos del juego una vez o espera unos segundos: en cuanto Alfa la lea, te dice qué poner. Mientras, abajo ves tu plan de talentos.": "게임의 특성 창을 한 번 열거나 몇 초 기다리세요. Alfa가 읽는 즉시 무엇을 찍을지 알려 줍니다. 그동안 아래에서 내 빌드를 볼 수 있습니다.",
  "Plan completo": "빌드 완성",
  "Tus %d puntos están donde tu plan los pide. Lo que sigue es el equipo: piezas con las estadísticas que le sirven a tu plan.": "포인트 %d개가 모두 빌드대로 찍혀 있습니다. 다음은 장비입니다. 내 빌드에 맞는 능력치가 붙은 장비를 찾으세요.",
- "Tienes %d puntos fuera de %s. Alfa nunca quita talentos: para seguir este plan, reinicia tus talentos con tu entrenador de clase y Alfa te los vuelve a poner con un clic. O elige el plan de la rama que ya llevas.": "포인트 %d개가 %s 계열 밖에 있습니다. Alfa는 특성을 절대 초기화하지 않습니다. 이 빌드를 따르려면 직업 상급자에게서 특성을 초기화하세요. Alfa가 클릭 한 번으로 다시 찍어 줍니다. 아니면 지금 찍은 계열의 빌드를 고르세요.",
  "Seguir un plan de %s": "%s 빌드 따라가기",
  "Lo que sigue en tu plan no está en tu árbol": "빌드의 다음 특성이 내 트리에 없음",
  "No hay un plan exacto para %s y %s: este es el que más se parece.": "%s, %s에 딱 맞는 빌드가 없어 가장 비슷한 빌드를 보여 줍니다.",
@@ -97,5 +95,7 @@
  "Sí: en tus atajos de Alfa ponle una tecla a «Pregúntale a Lya» y otra a «Lo que te ofrece Lya», que hace lo de su botón.": "네: Alfa 단축키에서 「리아에게 묻기」에 키 하나, 리아 버튼과 같은 일을 하는 「리아의 제안」에 또 하나를 지정하세요.",
  "Ver lo que te dije": "내가 한 말 보기",
  "Abrir tus atajos": "단축키 열기",
- "Los datos de la Enciclopedia están apagados. Revisa Alfa: te digo cuáles prender y cómo.": "백과사전 데이터가 꺼져 있습니다. Alfa 점검: 무엇을 어떻게 켜야 하는지 알려 드립니다."
+ "Los datos de la Enciclopedia están apagados. Revisa Alfa: te digo cuáles prender y cómo.": "백과사전 데이터가 꺼져 있습니다. Alfa 점검: 무엇을 어떻게 켜야 하는지 알려 드립니다.",
+ "Tienes %d puntos fuera de %s. Alfa nunca quita talentos: reinícialos con tu entrenador de clase y Alfa pone este plan con un clic. O elige el plan de la rama que ya llevas.": "%d 포인트가 %s 밖에 있습니다. Alfa는 특성을 절대 지우지 않습니다. 직업 훈련사에게 초기화하면 Alfa가 이 계획을 한 번에 적용합니다. 또는 이미 쓰는 계열의 계획을 고르세요.",
+ "Ya gastaste todos tus puntos, y parte de ellos fuera de este plan. Para cambiarte, reinicia tus talentos con tu entrenador de clase; después Alfa los pone con un clic.": "포인트를 모두 썼고 일부는 이 계획 밖입니다. 바꾸려면 직업 훈련사에게 특성을 초기화하세요. 그 뒤 Alfa가 한 번에 적용합니다."
 }

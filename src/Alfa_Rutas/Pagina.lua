@@ -91,6 +91,7 @@ local function renglones(lista, icono, tono)
 	for i, m in ipairs(lista) do
 		local qid, ir = m.qid, m.ir
 		out[i] = { variante = "compacta", icono = icono, tono = tono, titulo = m.titulo or "", texto = m.texto,
+			uso = L["Tus misiones"], -- (1.7.2, 47: N.Uso cuenta un solo botón, no uno por misión)
 			valor = m.minutos and N.Duracion(m.minutos * 60, true) or nil,
 			alClic = function()
 				if type(ir) == "function" then K.Llamar(ir) else AlfaRuta.LlevameMision(qid) end
@@ -107,7 +108,7 @@ local function delGrupo()
 	local out = {}
 	for i, m in ipairs(M.Previas.DelGrupo()) do
 		local ya = m.que == "ya"
-		out[i] = { variante = "compacta", icono = ya and "ic-manada" or "ic-ruta", tono = ya and "acento" or "neutro", titulo = m.titulo,
+		out[i] = { variante = "compacta", icono = ya and "ic-manada" or "ic-ruta", tono = ya and "acento" or "neutro", titulo = m.titulo, uso = L["Misiones de tu grupo"],
 			texto = ya and format(L["%s la lleva. Ya la puedes tomar."], m.quien)
 				or format(#m.previas == 1 and L["%s la lleva. Te falta 1 misión antes."] or L["%s la lleva. Te faltan %d misiones antes."], m.quien, #m.previas),
 			ayuda = ya and L["Clic: se la pides."] or L["Clic: Alfa arma el plan con las que pide antes y lleva la cuenta."],
@@ -133,14 +134,14 @@ local function mazmorra(dentroDe)
 				or L["Alfa aprende sus jefes al pelear con ellos"]
 		end
 		if (dentro.faltan or 0) > 0 then partes[#partes + 1] = M.Plural(dentro.faltan, L["Te falta %d misión aquí"], L["Te faltan %d misiones aquí"]) end
-		return { variante = "compacta", icono = "ic-mazmorra", tono = "acento", titulo = dentro.nombre or L["Tu mazmorra"],
+		return { variante = "compacta", icono = "ic-mazmorra", tono = "acento", titulo = dentro.nombre or L["Tu mazmorra"], uso = L["Tu mazmorra"],
 			texto = #partes > 0 and concat(partes, ", ") or L["Ya venciste a todos sus jefes"],
 			alClic = type(dentro.abrir) == "function" and function() K.Llamar(dentro.abrir) end or nil }
 	end
 	local t = not dentro and type(Mz.Tarjeta) == "function" and N.Intentar("rutas.mazmorra", Mz.Tarjeta) or nil
 	if type(t) ~= "table" or not t.titulo then return nil end
 	local acc = type(t.accion) == "table" and t.accion or nil
-	return { icono = "ic-mazmorra", titulo = t.titulo, texto = t.texto, ayuda = acc and acc.texto or nil,
+	return { icono = "ic-mazmorra", titulo = t.titulo, texto = t.texto, uso = L["Tu mazmorra"], ayuda = acc and acc.texto or nil,
 		alClic = (acc and type(acc.alClic) == "function" and function() K.Llamar(acc.alClic) end)
 			or (type(t.abrir) == "function" and function() K.Llamar(t.abrir) end) or nil }
 end
@@ -467,7 +468,7 @@ do
 				search = "quest item button, use item, keybind" },
 			-- 1.4.2 (Senalar.lua)
 			{ kind = "toggle", key = M.ID .. ".senalarObjetos", label = L["Señalar los objetos de tus misiones"],
-				help = L["Mientras una misión te pide tocar algo (unas cajas, una planta), el juego marca con su ícono el objeto que tienes enfrente y tu tecla de interactuar lo toma. Al terminar, tu configuración vuelve como estaba."],
+				help = L["Mientras una misión te pide tocar algo, el juego marca con su ícono el objeto de enfrente y tu tecla de interactuar lo toma. Al terminar, tu configuración vuelve como estaba."],
 				search = "quest objects, glow, highlight, sparkle, interact, soft target" },
 			-- 1.4.2 (IrMision.lua, ListaAviso.lua, AlSubir.lua, Pendientes.lua)
 			{ kind = "toggle", key = M.ID .. ".llevameMision", label = L["«Alfa: llévame» en tu registro de misiones"],

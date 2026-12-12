@@ -17,7 +17,6 @@
  "Ninguno de tus personajes tiene «%s» en el banco.": "Ни у кого из твоих персонажей нет «%s» в банке.",
  "Olvidé %d personaje que no entraba hace mucho.": "Забыт %d персонаж, который давно не заходил.",
  "Olvidé %d personajes que no entraban hace mucho.": "Забыто персонажей, которые давно не заходили: %d.",
- "Para comprar casillas del banco con el botón del juego. Si el juego no te deja, cierra el banco y vuelve a hablar con el banquero: esa visita sale el banco del juego, sin Alfa de por medio. Después vuelve el de Alfa.": "Чтобы купить ячейки банка кнопкой игры. Если игра не даёт, закрой банк и снова поговори с банкиром: тогда откроется банк игры, без Alfa. Потом вернётся банк Alfa.",
  "Para equipar": "Надеть",
  "Para misión": "Для заданий",
  "Para misión, para oficio, para equipar, para usar y para vender.": "Для заданий, для профессий, надеть, использовать и продать.",
@@ -31,5 +30,6 @@
  "Usar el banco del juego": "Использовать банк игры",
  "Ya tienes el banco del juego a la vista": "Банк игры уже перед тобой",
  "¡Casilla comprada!": "Ячейка куплена!",
- "…y %d más: búscalos en Personaje > Bolsas.": "…и ещё %d: ищи в Персонаж > Сумки."
+ "…y %d más: búscalos en Personaje > Bolsas.": "…и ещё %d: ищи в Персонаж > Сумки.",
+ "Para comprar casillas del banco con el botón del juego. Si no te deja, cierra y vuelve a hablar con el banquero: esa visita sale el banco del juego; después vuelve el de Alfa.": "Чтобы купить ячейки банка кнопкой игры. Если не даёт, закрой и снова поговори с банкиром: тогда откроется банк игры; потом вернётся банк Alfa."
 }

@@ -187,7 +187,7 @@ local function construir(padre)
 				accion = conFiltro and { texto = L["Ver todas"], icono = "ic-cerrar", alClic = function()
 					estado.filtro, estado.lugar = "todas", ""
 					V.Acomodar()
-				end } or nil })
+				end } or V.EmpezarAPescar(), sinSalida = not conFiltro and M.Modo() and true or nil }) -- 1.7.2 (38)
 		end
 		K.Mostrar(ui.vacio, #datos == 0)
 		local partes = { N.Plural(peces, L["%d pez"], L["%d peces"]) }

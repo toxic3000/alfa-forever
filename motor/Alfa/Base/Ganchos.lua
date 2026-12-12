@@ -268,11 +268,15 @@ local function decorar(tipo, globo, clave, ...)
 	local n = j.n
 	local ok, err = pcall(pintarJunta, globo, j, sueltas)
 	if not ok then B.Error(err) end
+	local fijas = j.fijas
 	soltarJunta(j)
 	if n > 0 or sueltas > 0 then decorados[globo] = conMayus() and 2 or 1 end
 	local despues = lineas(globo)
 	if despues and antes and despues > antes then
 		puestas[globo] = { tipo = tipo, clave = clave, lineas = despues }
+		-- 1.7.2 (42): mientras /alfa confirmar no sepa si en el juego salen las que tocan, mira lo que quedó a la vista
+		-- (AlPintarGlobo(tipo, globo, antes, despues, cuántas había, fijas, si iban todas); nil en cuanto lo sabe).
+		if B.AlPintarGlobo then B.Intentar("globo.mirar", B.AlPintarGlobo, tipo, globo, antes, despues, n + sueltas, fijas, verTodo()) end
 		return despues - antes
 	end
 	puestas[globo] = nil

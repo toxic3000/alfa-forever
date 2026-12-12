@@ -523,7 +523,7 @@ M.EN = {
 	["A veces"] = "Sometimes",
 	["Solo si le pido"] = "Only when I ask",
 	["Nunca"] = "Never",
-	["Siempre: te ofrece la historia de cada misión y un dato de cada zona nueva. A veces: de las misiones que tomas sin leer, y no siempre. Solo si le pido: con clic derecho, «Cuéntame algo de aquí». Las historias se guardan igual."] = "Always: she offers the story of every quest and a fact about every new zone. Sometimes: for the quests you take without reading, and not every time. Only when I ask: right-click, “Tell me something about this place”. Stories are saved either way.",
+	["Siempre: la historia de cada misión y un dato de cada zona nueva. A veces: solo de las que tomas sin leer. Solo si le pido: clic derecho, «Cuéntame algo de aquí». Las historias se guardan igual."] = "Always: the story of every quest and a fact about each new zone. Sometimes: only for quests you take without reading. Only when asked: right-click, «Tell me something about this place». Stories are kept anyway.",
 	["Minutos entre historias"] = "Minutes between stories",
 	["Lo menos que espera Lya entre una historia y otra. Nunca en combate ni en mazmorras."] = "The least Lya waits between one story and the next. Never in combat or dungeons.",
 	["El final de cada misión"] = "Each quest's ending",
@@ -2356,3 +2356,5 @@ M.EN["Ahora te ordeno las misiones para que tardes lo menos posible: tomar, hace
 M.EN["Tu recuadro quedó más sencillo: lo que haces ahora, cómo llegar y qué sigue, con sus botones adentro. Si algo no cuadra, dale a «Leer mi avance»."] = "Your tracker is simpler now: what you're doing, how to get there and what comes next, with its buttons inside. If something doesn't add up, hit «Read my progress»."
 M.EN["¿Dónde hago oro? En Mis oficios te digo qué vender, qué comprar y a dónde ir, con los precios de tu reino."] = "Where do I make gold? In My trades I tell you what to sell, what to buy and where to go, at your realm's prices."
 M.EN["Elige una criatura y escribe /alfa botin: te digo todo lo que suelta, con su porcentaje."] = "Pick a creature and type /alfa botin: I'll tell you everything it drops, with its chance."
+-- 1.7.2 (38): el botón de cada página vacía
+M.EN["Buscar misiones"] = "Find quests"

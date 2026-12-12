@@ -214,7 +214,7 @@ N.AlConectar(function()
 		{ id = "bolsas.ponteEsto", icono = "ic-nivel", pregunta = L["¿Cómo sé si lo que me cayó es mejor?"],
 			respuesta = L["Si te llega equipo mejor que lo que llevas, te aviso con «Ponte esto» y un botón para ponértelo. Solo con tu clic, y nunca en combate."] },
 		{ id = "bolsas.guardar", icono = "ic-bolsas", pregunta = L["¿Qué guardo en el banco?"],
-			respuesta = L["En Bolsas, «Qué guardar» te dice lo que sirve más en el banco: materiales de las recetas de tus otros personajes, lo que piden sus misiones y equipo que tu clase no usa. Con un banquero, «Al banco» y listo."] },
+			respuesta = L["En Bolsas, «Qué guardar» te dice lo que sirve más en el banco: materiales y misiones de tus otros personajes y equipo que tu clase no usa. Con un banquero, «Al banco» y listo."] },
 		-- 1.3.0
 		{ id = "bolsas.conjuntos", icono = "ic-personaje", pregunta = L["¿Cómo cambio de equipo rápido?"],
 			respuesta = L["Guarda lo que llevas como un conjunto (curar, daño, pesca…) desde el botón de tus bolsas o en Bolsas, y póntelo con un clic. En combate te lo pongo al terminar."] },

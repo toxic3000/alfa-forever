@@ -138,7 +138,7 @@ local function estado(ui)
 	local abrir = function() M.AbrirModo() end
 	if E.otro then
 		d.titulo, d.tono = L["Otro addon de pesca está activo"], "aviso"
-		d.texto = L["Para que no choquen, Alfa no toma tu tecla ni cambia tus ajustes. Desactiva uno de los dos en la lista de addons (pantalla de personajes) y recarga. Si dejas Alfa, tomará sola la tecla que usabas en el otro addon."]
+		d.texto = L["Para que no choquen, Alfa no toma tu tecla ni cambia tus ajustes. Desactiva uno de los dos en la lista de addons y recarga. Si dejas Alfa, tomará sola la tecla que usabas."]
 		d.estado = { texto = L["En pausa"], tono = "aviso" }
 	elseif not M.Opt("activo") then
 		d.titulo, d.tono = L["La pesca de Alfa está apagada"], "neutro"

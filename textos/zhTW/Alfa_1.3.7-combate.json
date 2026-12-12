@@ -23,7 +23,6 @@
  "El medidor del juego está apagado": "遊戲的傷害統計已關閉",
  "Alfa lee el medidor oficial del juego para mostrarte el daño de tu grupo.": "Alfa 讀取遊戲官方的傷害統計來顯示你隊伍的傷害。",
  "¿Dónde veo el daño de mi grupo?": "在哪裡看我隊伍的傷害？",
- "En grupo, en banda o en una mazmorra sale sola una gráfica pequeña abajo a la derecha con el daño de cada quien. Clic derecho sobre ella para cambiar lo que mide o anunciarlo; su X la esconde hasta tu próximo grupo. También con /alfa dps.": "在隊伍、團隊或地城中，右下角會自動出現一個小圖表，顯示每個人的傷害。右鍵點擊可以更改統計內容或通報；點 X 會隱藏到你下一次組隊。也可用 /alfa dps。",
  "La gráfica de daño de tu grupo": "你隊伍的傷害圖表",
  "Sale sola en grupo, en banda y en mazmorras, pequeña y abajo a la derecha. Yendo solo, no.": "在隊伍、團隊和地城中自動顯示，小巧地位於右下角。單人時不顯示。",
  "Jefes y mazmorras": "首領與地城",
@@ -61,7 +60,6 @@
  "Su próximo ataque": "它的下一次攻擊",
  "Aliento de fuego": "火焰吐息",
  "¿Alfa me avisa lo que va a hacer el jefe?": "Alfa 會提醒我首領要做什麼嗎？",
- "Sí, poco a poco: en cada pelea Alfa aprende cada cuánto lanza el jefe sus ataques. La próxima vez verás una línea chica como «Próximo Aliento en ~15 s». La primera pelea no dice nada: está aprendiendo.": "會的，慢慢來：每場戰鬥 Alfa 都會學習首領多久使用一次技能。下一次你會看到一行小字，例如「下一次吐息約 15 秒後」。第一場戰鬥什麼也不說：它正在學習。",
  "Tus efectos": "你的效果",
  "Tus efectos a la vista": "顯示你的效果",
  "Tus venenos, maldiciones, escudos y curas que duran, con lo que les queda, en una fila chica.": "你的毒藥、詛咒、護盾和持續治療，以及剩餘時間，排成一小列。",
@@ -69,5 +67,7 @@
  "Se acabó: %s": "已結束：%s",
  "un efecto tuyo": "你的一個效果",
  "¿Cuánto le queda a mis efectos?": "我的效果還剩多久？",
- "Prende «Tus efectos a la vista» en Combate: una fila chica con tus venenos, maldiciones, escudos y curas que duran, con los segundos que les quedan. Si uno se cae en plena pelea, te avisa.": "在戰鬥中開啟「顯示你的效果」：一小列顯示你的毒藥、詛咒、護盾和持續治療，以及剩餘秒數。戰鬥中如果有一個消失，會提醒你。"
+ "Prende «Tus efectos a la vista» en Combate: una fila chica con tus venenos, maldiciones, escudos y curas que duran, con los segundos que les quedan. Si uno se cae en plena pelea, te avisa.": "在戰鬥中開啟「顯示你的效果」：一小列顯示你的毒藥、詛咒、護盾和持續治療，以及剩餘秒數。戰鬥中如果有一個消失，會提醒你。",
+ "En grupo o en mazmorra sale sola una gráfica chica, abajo a la derecha, con el daño de cada quien. Clic derecho: cambiar qué mide o anunciarlo. Su X la esconde. También /alfa dps.": "在隊伍或地城中，右下角會自動出現一個小圖表，顯示每個人的傷害。右鍵：更改統計內容或通報。點 X 隱藏。也可用 /alfa dps。",
+ "Sí, poco a poco: en cada pelea Alfa aprende cada cuánto lanza el jefe sus ataques, y la próxima vez verás «Próximo Aliento en ~15 s». En la primera no dice nada.": "會的，慢慢來：每場戰鬥 Alfa 都會學習首領使用技能的間隔，下次你會看到「下一次吐息約 15 秒後」。第一場戰鬥不會提示。"
 }

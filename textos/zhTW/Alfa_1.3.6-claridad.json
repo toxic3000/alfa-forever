@@ -47,7 +47,6 @@
  "Qué talento poner ahora, tu plan de talentos y tu equipo.": "現在該點哪個天賦、你的天賦方案和裝備。",
  "Es el punto %d de %d de tu plan de talentos.": "這是你配點的第 %d/%d 點。",
  "Ya tienes todos los talentos de este plan. ¡Bien hecho!": "你已經點齊這個配點的所有天賦。做得好！",
- "Todos tus puntos ya están gastados y parte de ellos fuera de este plan de talentos. Para cambiarte a este plan, reinicia tus talentos con tu entrenador de clase; después Alfa te los aplica con un clic.": "你的點數已全部分配，其中有一部分不在此配點中。若要改用此配點，請找職業訓練師重置天賦；之後 Alfa 一鍵就能幫你點好。",
  "Los talentos que siguen en el plan no están en tu árbol o no se pueden tomar todavía. Ponlos a mano en la ventana de talentos del juego o elige otro plan de talentos.": "配點中接下來的天賦不在你的天賦樹中，或暫時無法點。請在遊戲的天賦視窗中手動點，或選擇其他配點。",
  "Talentos: qué poner ahora y tu plan de talentos (/alfa builds aplicar | equipo | compartir)": "天賦：現在該點什麼與你的配點（/alfa builds aplicar | equipo | compartir）",
  "Pega primero una cadena de talentos de Alfa.": "請先貼上 Alfa 的配點字串。",
@@ -66,7 +65,6 @@
  "Abre la ventana de talentos del juego una vez o espera unos segundos: en cuanto Alfa la lea, te dice qué poner. Mientras, abajo ves tu plan de talentos.": "開啟一次遊戲的天賦視窗或稍等幾秒：Alfa 一讀取到，就會告訴你該點什麼。在此期間，下方會顯示你的配點。",
  "Plan completo": "配點已完成",
  "Tus %d puntos están donde tu plan los pide. Lo que sigue es el equipo: piezas con las estadísticas que le sirven a tu plan.": "你的 %d 點都依配點點好了。接下來是裝備：帶有你配點所需屬性的裝備。",
- "Tienes %d puntos fuera de %s. Alfa nunca quita talentos: para seguir este plan, reinicia tus talentos con tu entrenador de clase y Alfa te los vuelve a poner con un clic. O elige el plan de la rama que ya llevas.": "你有 %d 點不在%s中。Alfa 絕不會移除天賦：要跟隨這個配點，請找職業訓練師重置天賦，Alfa 會一鍵幫你重新點好。或者選擇你已點的天賦系的配點。",
  "Seguir un plan de %s": "跟隨一個%s配點",
  "Lo que sigue en tu plan no está en tu árbol": "你配點接下來的部分不在你的天賦樹中",
  "No hay un plan exacto para %s y %s: este es el que más se parece.": "沒有完全符合%s與%s的配點：這是最接近的。",
@@ -97,5 +95,7 @@
  "Sí: en tus atajos de Alfa ponle una tecla a «Pregúntale a Lya» y otra a «Lo que te ofrece Lya», que hace lo de su botón.": "可以：在你的 Alfa 快捷鍵裡，給「問問莉婭」設一個鍵，再給「莉婭的提議」設一個，它會執行她按鈕的操作。",
  "Ver lo que te dije": "看看我說過的",
  "Abrir tus atajos": "開啟你的快捷鍵",
- "Los datos de la Enciclopedia están apagados. Revisa Alfa: te digo cuáles prender y cómo.": "百科的資料已關閉。檢查 Alfa：我會告訴你要開啟哪些、怎麼開啟。"
+ "Los datos de la Enciclopedia están apagados. Revisa Alfa: te digo cuáles prender y cómo.": "百科的資料已關閉。檢查 Alfa：我會告訴你要開啟哪些、怎麼開啟。",
+ "Tienes %d puntos fuera de %s. Alfa nunca quita talentos: reinícialos con tu entrenador de clase y Alfa pone este plan con un clic. O elige el plan de la rama que ya llevas.": "你有 %d 點不在%s中。Alfa 絕不會移除天賦：請找職業訓練師重置，Alfa 一鍵套用此方案。或者選擇你已點的天賦系的方案。",
+ "Ya gastaste todos tus puntos, y parte de ellos fuera de este plan. Para cambiarte, reinicia tus talentos con tu entrenador de clase; después Alfa los pone con un clic.": "你已用完所有點數，其中一部分不在此方案中。想切換，請找職業訓練師重置天賦；之後 Alfa 一鍵幫你點好。"
 }

@@ -340,7 +340,7 @@ local function construir(view)
 end
 
 M.alRecientes = function() if vista then N.RehacerPagina(vista) end end
-N.Escuchar("CODEX_LOADED", function() if vista then N.RehacerPagina(vista) end end)
+N.Escuchar("ALFA_DATOS_LISTOS", function() if vista then N.RehacerPagina(vista) end end)
 
 N.Modulo({
 	id = ID, nombre = L["Enciclopedia"], icono = "ic-enciclopedia", orden = 25, seccion = "aventura",

@@ -287,7 +287,7 @@ N.Escuchar("ALFA_DATOS_LISTOS", function() Fi.Olvidar() end)
 if N.Confirmar then
 	N.Confirmar("rutas", {
 		{ id = "fiestaHoy", area = L["La fiesta de hoy"], titulo = L["La fiesta de hoy en «Cómo voy»"],
-			texto = L["1. Un día de fiesta del juego (mira el calendario del juego), abre «Cómo voy».\n2. Mira «Para ti ahora».\nFunciona si: sale «La fiesta de hoy» con el nombre de la fiesta, sus misiones a tu nivel y sus comerciantes cerca, y «Guíame» pone la flecha con quien da la primera. Sin fiesta no sale nada."],
+			texto = L["Un día de fiesta del juego, mira «Para ti ahora» en «Cómo voy».\nFunciona si: sale «La fiesta de hoy» con sus misiones y «Guíame» te lleva con quien da la primera. Sin fiesta no sale nada."],
 			abrir = function() if N.Abrir then N.Abrir("inicio") end end },
 	})
 end

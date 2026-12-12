@@ -196,19 +196,6 @@ CON(V, {
       REVISA(pt == "TOP" and rp == "TOP" and y == -140, "sin lugar guardado, la flecha no volvió arriba al centro")
     end)
 
-    PASO("7. el reloj de arena", function()
-      Arrow.SetBusy(true)
-      REVISA(Arrow.IsBusy() and Arrow.dial:GetAlpha() == 0 and Arrow.distText:GetAlpha() == 0, "con el reloj, el disco o la distancia siguen")
-      FIRE(Arrow.glass, "OnUpdate", 0.3)
-      REVISA((Arrow.glassBody._rot or 0) == 0, "el reloj giró antes de tiempo")
-      FIRE(Arrow.glass, "OnUpdate", 0.35) -- 0.65 s: la mitad del volteo
-      REVISA(cerca(Arrow.glassBody._rot, pi / 2, 1e-6) and cerca(Arrow.glassSand._rot, pi / 2, 1e-6), "a la mitad del volteo no va en media vuelta: " .. tostring(Arrow.glassBody._rot))
-      FIRE(Arrow.glass, "OnUpdate", 0.199)
-      REVISA(Arrow.glassBody._rot > pi * 0.99, "al final del volteo no llegó a la vuelta")
-      Arrow.SetBusy(false)
-      REVISA(not Arrow.IsBusy() and Arrow.dial:GetAlpha() == 1, "sin el reloj, el disco no volvió")
-    end)
-
     PASO("8. girar no deja basura", function()
       -- El giro y la hoja mismos: nada.
       collectgarbage("collect") collectgarbage("stop")

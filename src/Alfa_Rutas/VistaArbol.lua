@@ -548,7 +548,8 @@ function M.BloqueRutas(padre, alCambiar)
 	b.Estado = b:Agregar(K.Tarjeta(b, { variante = "estado" }), { espacio = K.ESP.base })
 	-- Sin rutas: las plantillas.
 	b.Vacio = b:Agregar(K.Vacio(b, { lobo = "dormido", titulo = L["Todavía no tienes rutas propias"],
-		texto = L["Una ruta es tu árbol de tramos: misiones de XP, de oro, de clase, materiales u objetos. Elige una de estas para empezar:"] }))
+		texto = L["Una ruta es tu árbol de tramos: misiones de XP, de oro, de clase, materiales u objetos. Elige una de estas para empezar:"],
+		sinSalida = true })) -- (la salida son las plantillas de abajo)
 	b.Plantillas = b:Agregar(K.Rejilla(b, { min = 240, gap = K.ESP.s, variante = "normal" }))
 
 	function b:Llenar()

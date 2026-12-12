@@ -170,7 +170,7 @@ M.EN = {
 	["Vas tras %s"] = "You're tracking %s",
 	["La flecha se mueve con su rastro y se detiene al llegar."] = "The arrow moves with their trail and stops when you arrive.",
 	["Deja que la manada te vea en el mapa"] = "Let the pack see you on the map",
-	["Si quieres, tu personaje aparece en el mapa del juego de los lobos que usan Alfa, y ellos en el tuyo: quién anda cerca, dónde y, con un clic, la flecha te lleva. Solo es el lugar de tu personaje dentro de WoW, nunca tu ubicación real. Tu grupo se ve siempre."] = "If you want, your character shows on the game map of the wolves who use Alfa, and theirs on yours: who's nearby, where and, in one click, the arrow takes you. It's only your character's place inside WoW, never your real location. Your group always shows.",
+	["Si quieres, tu personaje sale en el mapa de los lobos con Alfa, y ellos en el tuyo; con un clic, la flecha te lleva. Es su lugar dentro de WoW, nunca tu ubicación real. Tu grupo se ve siempre."] = "If you like, your character shows on the map of wolves with Alfa, and theirs on yours; one click and the arrow takes you. It's the spot inside WoW, never your real location. Your group always shows.",
 	["Que me vean en el mapa"] = "Let them see me on the map",
 	["Tu rastro"] = "Your trail",
 	["En pausa"] = "Paused",
@@ -222,7 +222,7 @@ M.EN = {
 	["Invitación a %s para %s enviada. Si no puede unirse, el juego te dirá por qué."] = "Invitation to %s sent to %s. If they can't join, the game will tell you why.",
 	["No se pudo enviar la invitación a %s. Prueba desde la ventana de Hermandad y comunidades."] = "Couldn't send the invitation to %s. Try from the Guild & Communities window.",
 	["«Invitar al clan» en el clic derecho"] = "\"Invite to guild or community\" on right-click",
-	["Clic derecho en un jugador (su retrato, su nombre en el chat o tu grupo) y elige tu hermandad: la invitación le llega sin escribir su nombre. Para una comunidad, Alfa te deja el nombre listo para pegar en la ventana del juego."] = "Right-click a player (their portrait, their name in chat or your group) and pick your guild: the invitation reaches them without typing their name. For a community, Alfa gives you the name ready to paste in the game's window.",
+	["Clic derecho en un jugador y elige tu hermandad: la invitación le llega sin escribir su nombre. Para una comunidad, Alfa te deja el nombre listo para pegar en la ventana del juego."] = "Right-click a player and pick your guild: the invite reaches them without typing their name. For a community, Alfa leaves the name ready to paste in the game's window.",
 	["Invitaste a %s a tu grupo."] = "You invited %s to your group.",
 
 	-- El clan
@@ -250,7 +250,7 @@ M.EN = {
 
 	-- Ajustes
 	["Que la manada vea a mi personaje en el mapa"] = "Let the pack see my character on the map",
-	["Quienes usan Alfa y comparten te ven en su mapa y pueden seguirte, y tú a ellos. Se envía tu zona, tu posición, tu nivel y tu clase cada 10 segundos mientras te mueves (cada 4 minutos si estás quieto), nunca dentro de mazmorras. Va por un canal oculto de Alfa: no sale en el chat, pero alguien que entre a ese canal con otro addon podría leerlo."] = "People who use Alfa and share see you on their map and can follow you, and you them. Your zone, position, level and class go out every 10 seconds while you move (every 4 minutes while you stand still), never inside dungeons. It goes through a hidden Alfa channel: it doesn't show in chat, but someone who joins that channel with another addon could read it.",
+	["Quienes usan Alfa y comparten te ven en su mapa, y tú a ellos: zona, posición, nivel y clase, nunca en mazmorras. Va por un canal oculto: no sale en el chat, pero otro addon podría leerlo."] = "People who use Alfa and share see you on their map, and you see them: zone, position, level and class, never in dungeons. It's a hidden channel: not shown in chat, but another addon could read it.",
 	["Ahora va por el canal oculto de Alfa."] = "It's going through Alfa's hidden channel now.",
 	["Ahora va por tu hermandad: el canal oculto de Alfa no está disponible, así que solo te ven quienes comparten en tu hermandad."] = "It's going through your guild now: Alfa's hidden channel isn't available, so only those sharing in your guild see you.",
 	["Ahora no sale: Alfa busca cómo unirse a la manada."] = "It isn't going out now: Alfa is looking for a way to reach the pack.",
@@ -264,7 +264,7 @@ M.EN = {
 
 	-- La pregunta
 	["¿Quieres que la manada te vea en el mapa del juego?"] = "Want the pack to see you on the game map?",
-	["Es opcional: tu personaje aparece en el mapa de WoW de los lobos de La Jauría que usan Alfa, y ellos en el tuyo, para encontrarse y llegar con la flecha. Solo se comparte dónde anda tu personaje dentro del juego (zona, punto en el mapa, nivel y clase), nunca tu ubicación real ni nada de tu computadora, y nunca dentro de mazmorras. Va por un canal oculto que no sale en el chat, aunque alguien que entre a él con otro addon podría verlo. Tu grupo se ve siempre. Lo cambias cuando quieras en La Jauría."] = "It's optional: your character shows on the WoW map of La Jauría wolves who use Alfa, and theirs on yours, to find each other and reach them with the arrow. Only where your character is inside the game is shared (zone, spot on the map, level and class), never your real location or anything from your computer, and never inside dungeons. It goes through a hidden channel that doesn't show in chat, though someone who joins it with another addon could see it. Your group always shows. Change it any time in La Jauría.",
+	["Es opcional: los lobos con Alfa ven a tu personaje en su mapa, y tú a ellos. Va su zona, punto, nivel y clase; nunca tu ubicación real ni en mazmorras. Es un canal oculto: otro addon podría leerlo."] = "Optional: wolves with Alfa see your character on their map, and you see theirs. Zone, spot, level and class only; never your real location, never in dungeons. It's a hidden channel another addon could read.",
 	["Sí, que me vean"] = "Yes, let them see me",
 	["Ahora no"] = "Not now",
 	["La manada ya ve a tu personaje en el mapa del juego. Lo cambias cuando quieras en /alfa manada."] = "The pack now sees your character on the game map. Change it any time with /alfa manada.",
@@ -345,7 +345,7 @@ M.EN = {
 	["Guaridas"] = "Dens",
 	["Estás en la %s"] = "You're in %s",
 	["Mira a una criatura y Alfa te dice en qué guarida estás"] = "Look at a creature and Alfa tells you which den you're in",
-	["Cuando una zona se llena, el juego la parte en guaridas (capas): el mismo lugar con otra gente, otros raros y otros minerales. Pide entrar a la de alguien de la manada y el juego te pasa al unirte a su grupo."] = "When a zone fills up, the game splits it into dens (layers): the same place with other people, other rares and other ore. Ask to enter a pack member's den and the game moves you there when you join their group.",
+	["Cuando una zona se llena, el juego la parte en guaridas (capas): el mismo lugar con otra gente, raros y minerales. Pide entrar a la de alguien de la manada y pasas al unirte a su grupo."] = "When a zone fills up, the game splits it into dens (layers): the same place with other people, rares and ore. Ask to join a packmate's and you move there when you join their group.",
 	["Cerrar mi guarida"] = "Close my den",
 	["Abrir mi guarida"] = "Open my den",
 	["Cerrada: nadie te pide entrar. Ábrela para echarle la mano a la manada."] = "Closed: nobody asks to come in. Open it to lend the pack a hand.",
@@ -1054,7 +1054,7 @@ M.EN["Viajes: mediste %d vuelos y %d salidas de barco; tu hermandad te enseñó 
 M.EN["De antes de recargar: lo confirmo en cuanto vuelva a dar su rastro."] = "From before you reloaded: I'll confirm it as soon as they share their trail again."
 M.EN["La semana y tus compañeros"] = "The week and your companions"
 M.EN["Ocultar"] = "Hide"
-M.EN["Quién da y recibe cada misión, dónde están los PNJ que Alfa aún no conocía, qué suelta cada criatura y cuánto tardan los vuelos y los barcos: lo que ves ayuda a tu hermandad, y lo suyo te ayuda a ti. Nunca tu nombre, y los lugares y el botín salen unos minutos después. También /alfa aprende."] = "Who gives and takes each quest, where the NPCs Alfa didn't know yet are, what each creature drops and how long flights and boats take: what you see helps your guild, and what they see helps you. Never your name, and places and loot go out a few minutes later. Also /alfa aprende."
+M.EN["Quién da cada misión, dónde están los PNJ nuevos, qué suelta cada criatura y cuánto tardan los viajes: lo tuyo ayuda a tu hermandad y lo suyo a ti. Nunca tu nombre. También /alfa aprende."] = "Who gives each quest, where new NPCs are, what each creature drops and how long trips take: yours helps your guild, theirs helps you. Never your name. Also /alfa aprende."
 
 -- 1.5.0 (paquete social)
 M.EN["Alfa está oculto y la flecha con él: muéstralo desde el botón del minimapa para ver el rastro."] = "Alfa is hidden and the arrow with it: show it from the minimap button to see the trail."
@@ -1079,7 +1079,7 @@ M.EN["No compartes nada con la manada: nada de tu juego sale hacia otros jugador
 M.EN["Dejaste de compartir"] = "You stopped sharing"
 M.EN["Nada de tu juego sale hacia la manada. Lo vuelves a prender cuando quieras en La Jauría."] = "Nothing from your game goes out to the pack. Turn it back on whenever you like in La Jauría."
 M.EN["Lo hago en cuanto termine la pelea."] = "I'll do it as soon as the fight is over."
-M.EN["La Red de Alfa son mensajes entre addons: no salen en el chat ni los ve quien no usa Alfa. Lo de la manada va por un canal oculto de tu facción; lo de tu hermandad y tu grupo, por su canal del juego; nada sale dentro de mazmorras."] = "Alfa's Network is messages between addons: they don't show in chat and nobody without Alfa sees them. What goes to the pack travels through a hidden channel for your faction; what goes to your guild and group, through their game channel; nothing goes out inside dungeons."
+M.EN["La Red de Alfa son mensajes entre addons: no salen en el chat. Lo de la manada va por un canal oculto; lo de tu hermandad y tu grupo, por el suyo del juego; nada sale en mazmorras."] = "The Alfa Network is addon messages: nothing shows in chat. The pack's go through a hidden channel; your guild's and group's, through their own game channel; nothing is sent in dungeons."
 M.EN["Ahora va por el canal oculto «%s»."] = "Right now it goes through the hidden channel \"%s\"."
 M.EN["Ahora va por el canal oculto de Alfa."] = "Right now it goes through Alfa's hidden channel."
 M.EN["Ahora va por tu hermandad (el canal oculto no está disponible)."] = "Right now it goes through your guild (the hidden channel isn't available)."
@@ -1144,7 +1144,7 @@ M.EN["Ya no compartes con tu hermandad"] = "You no longer share with your guild"
 M.EN["Tu hermandad ve tu clase, tu nivel, tu semana y tus logros, y te pueden preguntar «¿Quién tiene…?». Nunca dónde estás."] = "Your guild sees your class, your level, your week and your achievements, and can ask you “Who has…?”. Never where you are."
 M.EN["Tu hermandad solo ve tu versión de Alfa."] = "Your guild only sees your Alfa version."
 M.EN["¿Compartes con tu hermandad tu clase, nivel, semana y logros?"] = "Share your class, level, week and achievements with your guild?"
-M.EN["Así la manada sabe a quién regalarle lo que le sirve, suma tu semana con la suya, festeja tus logros y te puede preguntar si llevas un objeto. Solo a tu hermandad y por mensajes ocultos de Alfa: nada sale en el chat. Nunca dónde estás."] = "That way the pack knows who to give useful loot to, adds your week to theirs, celebrates your achievements and can ask if you carry an item. Only to your guild and through Alfa's hidden messages: nothing shows in chat. Never where you are."
+M.EN["Así la manada sabe a quién regalarle algo, suma tu semana, festeja tus logros y te pregunta si llevas un objeto. Solo a tu hermandad, por mensajes ocultos; nunca dónde estás."] = "That way the pack knows who could use a gift, adds up your week, celebrates your achievements and can ask if you carry an item. Guild only, by hidden messages; never where you are."
 M.EN["Solo mi versión de Alfa"] = "Just my Alfa version"
 M.EN["Tu hermandad sabe que usas Alfa y cuál versión. Nada más."] = "Your guild knows you use Alfa and which version. Nothing else."
 M.EN["Sí, con mi hermandad"] = "Yes, with my guild"
@@ -1238,7 +1238,7 @@ M.EN["Deja armar un grupo para %d de %d misiones de tu registro."] = "It lets yo
 M.EN["Aún no buscas grupos en la ventana del juego: busca una vez y vuelve a escribir esto."] = "You haven't searched for groups in the game's window yet: search once and type this again."
 M.EN["Viste %d búsquedas: la última trajo %d grupos; %d grupos decían su misión."] = "You saw %d searches: the last one brought %d groups; %d groups showed their quest."
 M.EN["El buscador de grupos de Forever"] = "Forever's group finder"
-M.EN["1. Abre el buscador de grupos del juego (si lo tiene tu cliente) y busca grupos de misiones.\n2. Escribe /alfa confirmar y pulsa este punto.\nFunciona si: dice cuántos grupos viste y cuántos decían su misión. Si no hay buscador, también sirve saberlo: cuéntalo con /alfa reportar."] = "1. Open the game's group finder (if your client has it) and search for quest groups.\n2. Type /alfa confirmar and press this item.\nIt works if: it says how many groups you saw and how many showed their quest. If there's no finder, that's useful to know too: tell us with /alfa reportar."
+M.EN["Busca grupos de misiones en el buscador de grupos del juego y pulsa este punto en /alfa confirmar.\nFunciona si: dice cuántos grupos viste y cuántos decían su misión."] = "Search for quest groups in the game's group finder and click this item in /alfa confirmar.\nIt works if: it says how many groups you saw and how many named their quest."
 M.EN["%s ya vio tu pedido: si te abre la puerta, te llega su invitación."] = "%s saw your request: if they open the door, their invite will reach you."
 M.EN["Ese pedido ya pasó: si todavía quiere entrar, te lo vuelve a pedir."] = "That request has expired: if they still want in, they'll ask again."
 M.EN["%s pide entrar a tu guarida"] = "%s asks to enter your den"
@@ -1263,3 +1263,8 @@ M.EN["Hace falta una hermandad."] = "You need a guild."
 M.EN["%d con Alfa entre %d conectados."] = "%d with Alfa out of %d online."
 M.EN["Nadie más con Alfa entre %d conectados."] = "Nobody else with Alfa among %d online."
 -- (fin de 1.7.1 confirmar)
+-- 1.7.2 (38): el botón de cada página vacía
+M.EN["Ver quién está"] = "See who's on"
+-- 1.7.2 (42)
+M.EN["El juego no deja armar grupo para ninguna de %d misiones tuyas."] = "The game won't let you form a group for any of %d of your quests."
+M.EN["%d de %d misiones tuyas, y ninguna deja armar grupo"] = "%d of %d of your quests, and none lets you form a group"

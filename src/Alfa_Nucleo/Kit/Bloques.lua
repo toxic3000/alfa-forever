@@ -391,6 +391,7 @@ function K.Tarjeta(padre, opts)
 			self.Accion:SetTexto(d.accion.texto)
 			self.Accion:SetIcono(d.accion.icono)
 			self.Accion.alClic = d.accion.alClic
+			self.Accion.alfaUso = d.accion.uso -- (1.7.2, 47: «Seguir a Fulano» es un solo botón)
 			-- 1.4.0 (58): la tecla de su acción, en el globo del botón.
 			self.Accion.alfaTecla = d.accion.tecla
 			if d.accion.tecla and not rawget(self.Accion, "alfaConInfo") then

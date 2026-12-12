@@ -888,6 +888,7 @@ local function botonCerrar(f, host, tam, punto, x, y)
 			local c = rawget(f, "Close")
 			if c and c.Click then c:Click() else f:Hide() end
 		end)
+		if K.ConInfo then K.ConInfo(b, K.L["Cerrar"]) end -- 1.7.2 (39)
 		b.alfaListo = true
 	end
 	arteCerrar(b, tam)
@@ -1239,6 +1240,7 @@ function JUEGO_PINTA.scrollbar(bar)
 		dibujar(t, nombre)
 		t:SetAllPoints(b)
 		if not b.alfaListo then
+			b.alfaObvio = true -- (1.7.2, 39: la flecha de una barra de desplazamiento; un globo ahí solo estorba)
 			b:SetScript("OnClick", function()
 				if sf then
 					sf:SetVerticalScroll(max(0, sf:GetVerticalScroll() + dir * 40))

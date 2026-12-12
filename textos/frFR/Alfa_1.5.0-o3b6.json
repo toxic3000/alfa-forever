@@ -7,7 +7,6 @@
  "Ayuda de los botones": "Aide des boutons",
  "Clic: la flecha te lleva con esa persona.": "Clic : la flèche vous mène à cette personne.",
  "Compartir con tu grupo está apagado: préndelo en Ajustes > Misiones > Grupo.": "Le partage avec le groupe est désactivé : activez-le dans Réglages > Quêtes > Groupe.",
- "Con una ventana de Alfa abierta, la cruceta se mueve por ella, A elige, B cierra, LB y RB cambian de pestaña e Y devuelve un ajuste a su valor de fábrica. Fuera de combate; al cerrar la ventana, el juego recupera todos los botones.": "Avec une fenêtre d'Alfa ouverte, la croix s'y déplace, A choisit, B ferme, LB et RB changent d'onglet et Y remet un réglage par défaut. Hors combat ; à la fermeture, le jeu récupère tous les boutons.",
  "Cruceta abajo": "Croix directionnelle bas",
  "Cruceta arriba": "Croix directionnelle haut",
  "Cruceta derecha": "Croix directionnelle droite",
@@ -40,5 +39,6 @@
  "Una barra bajo la ventana dice qué hace cada botón.": "Une barre sous la fenêtre indique ce que fait chaque bouton.",
  "Usarlo también con teclado y ratón": "L'utiliser aussi avec clavier et souris",
  "Xbox (A, B, X, Y)": "Xbox (A, B, X, Y)",
- "muestra o esconde el panel del grupo": "affiche ou masque le panneau du groupe"
+ "muestra o esconde el panel del grupo": "affiche ou masque le panneau du groupe",
+ "Con una ventana de Alfa abierta: la cruceta se mueve, A elige, B cierra, LB y RB cambian de pestaña, Y vuelve a lo de fábrica. Al cerrarla, el juego recupera los botones. Fuera de combate.": "Avec une fenêtre d'Alfa ouverte : la croix se déplace, A choisit, B ferme, LB et RB changent d'onglet, Y remet par défaut. À la fermeture, le jeu récupère les boutons. Hors combat."
 }

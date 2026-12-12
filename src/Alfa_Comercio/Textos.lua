@@ -701,7 +701,7 @@ M.EN["Llévame al buzón"] = "Take me to the mailbox"
 
 -- 1.4.5 (oro)
 M.EN["La barra de la subasta y el buzón con otra escala"] = "The auction bar and the mailbox at another scale"
-M.EN["1. En Opciones > Interfaz pon la escala de la interfaz en 0,8 y abre la subasta y el buzón.\n2. Haz lo mismo con 1,2 (o la más grande que deje el juego).\nFunciona si: la barra de Alfa y la placa del buzón quedan bajo las pestañas, sin tapar ninguna pestaña ni botón del juego. Si alguna tapa algo, /alfa errores lo dice con las escalas."] = "1. In Options > Interface set the UI scale to 0.8 and open the auction house and the mailbox.\n2. Do the same with 1.2 (or the largest the game allows).\nIt works if: Alfa's bar and the mailbox plate sit below the tabs, covering no game tab or button. If one covers something, /alfa errores says so with the scales."
+M.EN["Abre la subasta y el buzón con la escala de la interfaz en 0,8 y luego en 1,2.\nFunciona si: la barra de Alfa y la placa del buzón quedan bajo las pestañas, sin tapar ningún botón."] = "Open the auction house and the mailbox with the UI scale at 0.8 and then at 1.2.\nIt works if: Alfa's bar and the mail plate stay under the tabs, without covering any button."
 M.EN["Alfa aprende tus forjas y yunques"] = "Alfa learns your forges and anvils"
 M.EN["1. Funde una barra en una forja (o forja algo en un yunque).\n2. Vete lejos, escribe /alfa conseguir 10 barras de cobre y toca «A la forja».\nFunciona si: la flecha te lleva a esa forja (la más cercana que ya usaste) y no al instructor de Minería."] = "1. Smelt a bar at a forge (or craft something at an anvil).\n2. Go far away, type /alfa conseguir 10 copper bars and tap \"To the forge\".\nIt works if: the arrow takes you to that forge (the nearest one you've used) and not to the Mining trainer."
 M.EN["Nadie de tu manada con Alfa conectado sabe esa receta. Ábrela una vez en tu oficio (con cualquiera de tus personajes) y Alfa la aprende."] = "Nobody online in your pack with Alfa knows that recipe. Open it once in your profession (with any of your characters) and Alfa learns it."
@@ -777,7 +777,7 @@ M.EN["Crea lo que usa tu clase"] = "Makes what your class uses"
 M.EN["Sirve a cualquier clase"] = "Useful to any class"
 M.EN["Ya los tienes"] = "You already have them"
 M.EN["Aprender %s"] = "Learn %s"
-M.EN["Cada personaje puede tener dos oficios principales (y además Cocina, Pesca y Primeros auxilios). Estas parejas se ayudan: lo que juntas con uno, lo usa el otro. Ninguna es mala: con tus datos, así se ve."] = "Each character can have two main professions (plus Cooking, Fishing and First Aid). These pairs help each other: what you gather with one, the other uses. None is bad: with your numbers, this is how it looks."
+M.EN["Cada personaje puede tener dos oficios principales (y además Cocina, Pesca y Primeros auxilios). Estas parejas se ayudan: lo que juntas con uno lo usa el otro."] = "Each character can have two main professions (plus Cooking, Fishing and First Aid). These pairs help each other: what you gather with one, the other uses."
 M.EN["Ya tienes uno: las parejas que lo llevan te piden solo el otro."] = "You already have one: the pairs that include it only ask for the other."
 M.EN["Las parejas que se ayudan, con tus números"] = "The pairs that help each other, with your numbers"
 M.EN["Te enseño los oficios al terminar el combate."] = "I'll show you the professions when the fight ends."
@@ -819,7 +819,7 @@ M.EN["Espera entre escaneos: %d escaneos no llegaron aunque pasaron 15 min: no c
 M.EN["Desencantar: aún no; desencanta algo verde o mejor."] = "Disenchanting: not yet; disenchant something green or better."
 M.EN["Desencantar: %d de %d como en la tabla de Alfa: coincide"] = "Disenchanting: %d of %d as in Alfa's table: matches"
 M.EN["Desencantar: %d de %d dieron algo que no está en la tabla de Alfa (el último, del objeto %s): no coincide"] = "Disenchanting: %d of %d gave something not in Alfa's table (the last one, from item %s): doesn't match"
-M.EN["1. Vende algo en la subasta y abre el buzón cuando llegue la carta.\n2. Escanea la subasta dos veces, con 15 minutos o más entre una y otra.\n3. Desencanta tres cosas verdes o mejores.\n4. Escribe /alfa comercio cifras.\nFunciona si: cada cifra dice «coincide». Si una dice «no coincide», Alfa ya anotó lo que midió: cuéntalo con /alfa reportar."] = "1. Sell something at the auction house and open your mailbox when the letter arrives.\n2. Scan the auction house twice, 15 minutes or more apart.\n3. Disenchant three green or better items.\n4. Type /alfa comercio figures.\nIt works if: every figure says «matches». If one says «doesn't match», Alfa already noted what it measured: tell us with /alfa reportar."
+M.EN["Vende algo en la subasta, escanéala dos veces con 15 minutos entre una y otra, y desencanta tres cosas.\nFunciona si: en /alfa comercio cifras todo dice «coincide»."] = "Sell something at the auction house, scan it twice 15 minutes apart, and disenchant three items.\nIt works if: everything in /alfa comercio cifras says «matches»."
 -- 1.7.0 (frente E: oro, E6-E11)
 M.EN["%s y %d más"] = "%s and %d more"
 M.EN["Al comerciante: %s (%s)."] = "To the vendor: %s (%s)."
@@ -893,4 +893,9 @@ M.EN["%d de %d dieron algo que no está en la tabla de Alfa."] = "%d of %d gave 
 M.EN["%d de %d salieron como en la tabla de Alfa."] = "%d of %d matched Alfa's table."
 M.EN["%d de 3"] = "%d of 3"
 -- (fin de 1.7.1 confirmar)
+-- 1.7.2
+M.EN["El escaneo se cortó a la mitad: se guardaron %s precios."] = "The scan was cut short: %s prices were saved."
 M.L = AlfaNucleo.Textos(M.EN)
+-- 1.7.2 (38): el botón de cada página vacía
+M.EN["Abrir tus oficios"] = "Open your professions"
+M.EN["Ver mis oficios"] = "See my professions"

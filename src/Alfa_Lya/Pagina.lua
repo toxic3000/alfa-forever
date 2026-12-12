@@ -215,7 +215,7 @@ local function grupos(padre)
 	local historias = K.GrupoAjustes(padre, { titulo = L["Historias y datos curiosos"] })
 	local function cuenta() return visible() and Hi and Hi.Modo() ~= "pedir" and Hi.Modo() ~= "nunca" end
 	historias:Fila({ titulo = L["Lya cuenta historias"], activa = visible,
-		texto = L["Siempre: te ofrece la historia de cada misión y un dato de cada zona nueva. A veces: de las misiones que tomas sin leer, y no siempre. Solo si le pido: con clic derecho, «Cuéntame algo de aquí». Las historias se guardan igual."],
+		texto = L["Siempre: la historia de cada misión y un dato de cada zona nueva. A veces: solo de las que tomas sin leer. Solo si le pido: clic derecho, «Cuéntame algo de aquí». Las historias se guardan igual."],
 		control = function(fila) return K.Desplegable(fila, { opciones = MODOS_HISTORIA, clave = ID .. ".historias", ancho = 200 }) end })
 	historias:Fila({ titulo = L["Minutos entre historias"], hija = true, activa = cuenta,
 		control = deslizador("minutosHistoria", 3, 60, 1, function(v) return format(L["%d min"], floor(v + 0.5)) end),
@@ -504,7 +504,7 @@ local CONTROLES = {
 		help = L["Cada frase sale tres veces como mucho. Con esto vuelven a salir desde el principio."],
 		onClick = function() Ce.OlvidarVistos() end, search = "seen tips, show again" },
 	{ kind = "dropdown", key = clave("historias"), label = L["Lya cuenta historias"], choices = elegir(MODOS_HISTORIA), disabled = no(visible),
-		help = L["Siempre: te ofrece la historia de cada misión y un dato de cada zona nueva. A veces: de las misiones que tomas sin leer, y no siempre. Solo si le pido: con clic derecho, «Cuéntame algo de aquí». Las historias se guardan igual."],
+		help = L["Siempre: la historia de cada misión y un dato de cada zona nueva. A veces: solo de las que tomas sin leer. Solo si le pido: clic derecho, «Cuéntame algo de aquí». Las historias se guardan igual."],
 		search = "quest stories, lore, fun facts" },
 	{ kind = "slider", key = clave("minutosHistoria"), label = L["Minutos entre historias"], min = 3, max = 60, step = 1, format = minutos,
 		child = true, disabled = no(cuentaHistorias),

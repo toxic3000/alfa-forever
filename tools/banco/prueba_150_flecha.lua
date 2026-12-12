@@ -56,12 +56,14 @@ PASO("2. el destino de Alfa, en capas; el motor le pide a N.Viaje", function()
   local guia2 = { map = 1411, x = 31, y = 31, label = "Otro punto", kind = "goto", stepIndex = 3, goalIndex = 2 }
   B.Emitir("WAYPOINT_CHANGED", guia2)
   REVISA(V.DestinoActual() == mio, "el punto nuevo de la guía pisó lo puesto a mano")
-  -- Otro paso: lo puesto a mano se suelta.
-  B.Emitir("STEP_CHANGED", 4)
+  -- Otro paso y hace más de 2 minutos que no te acercas: lo puesto a mano se suelta (1.5.5, NAV6).
+  NOW = NOW + 200
+  B.Emitir("ALFA_GUIA_PASO", 4, "paso")
   REVISA(V.DestinoActual() == guia2, "al cambiar de paso no volvió a la guía: " .. tostring(V.DestinoActual() and V.DestinoActual().label))
   -- Retenido: sigue aunque cambie el paso.
   local ret = V.Destino(1411, 41, 41, "Retenido", { retener = true })
-  B.Emitir("STEP_CHANGED", 5)
+  NOW = NOW + 200
+  B.Emitir("ALFA_GUIA_PASO", 5, "paso")
   REVISA(V.DestinoActual() == ret, "lo retenido se soltó al cambiar de paso")
   -- Borrar: la guía queda apartada hasta que diga otro punto.
   V.Borrar()

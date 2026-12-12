@@ -68,7 +68,7 @@ M.EN = {
 	["Lo vende un comerciante: la flecha te lleva al más cercano."] = "A vendor sells it: the arrow takes you to the nearest one.",
 	["La flecha te lleva a donde sale más cerca de ti."] = "The arrow takes you to where it drops closest to you.",
 	["¿Qué diferencia hay entre una guía, Mis rutas, Mis planes y la ruta de entregas?"] = "What's the difference between a guide, My routes, My plans and the turn-in route?",
-	["Una guía te lleva paso a paso por una zona. Mis rutas son caminos que armas por tramos (subir rápido, oro, tu profesión) y Alfa los sigue como una guía. Mis planes son tus metas en tu orden: un objeto, oro, un lugar. La ruta de entregas junta las misiones de tu registro para cerrarlas por el camino más corto. Todo lo que tienes abierto lo ves en Planes."] = "A guide takes you step by step through a zone. My routes are paths you build in stretches (level fast, gold, your profession) and Alfa follows them like a guide. My plans are your goals in your order: an item, gold, a place. The turn-in route gathers the quests in your log to finish them by the shortest way. Everything you have open is in Plans.",
+	["Una guía te lleva paso a paso por una zona. Mis rutas son caminos que armas por tramos. Mis planes son tus metas: un objeto, oro, un lugar. La ruta de entregas cierra tus misiones. Todo, en Planes."] = "A guide takes you step by step through a zone. My routes are paths you build in stretches. My plans are your goals: an item, gold, a place. The turn-in route closes your quests. It's all in Plans.",
 	-- 1.4.0 (diario): mejoras del día a día
 	["Aprender todo"] = "Learn all",
 	["Aprender todo (%d · %s)"] = "Learn all (%d · %s)",
@@ -1616,7 +1616,7 @@ M.EN["Abajo dice por qué no entran solas. Deja marcadas las que sí quieras hac
 M.EN["Ver todas"] = "See all" -- 1.4.1
 -- 1.4.2: señalar los objetos de tus misiones (Senalar.lua)
 M.EN["Señalar los objetos de tus misiones"] = "Point out your quest objects"
-M.EN["Mientras una misión te pide tocar algo (unas cajas, una planta), el juego marca con su ícono el objeto que tienes enfrente y tu tecla de interactuar lo toma. Al terminar, tu configuración vuelve como estaba."] = "While a quest asks you to touch something (some crates, a plant), the game marks the object in front of you with its icon and your interact key takes it. When you are done, your settings go back to how they were."
+M.EN["Mientras una misión te pide tocar algo, el juego marca con su ícono el objeto de enfrente y tu tecla de interactuar lo toma. Al terminar, tu configuración vuelve como estaba."] = "While a quest asks you to touch something, the game marks the object in front of you with its icon and your interact key picks it up. When you finish, your settings go back as they were."
 -- 1.4.2 (rutas): Llévame a tu misión, la más cerca, lista para entregar, misiones nuevas, pendientes de la zona, el menú de la flecha
 M.EN["Esa misión ya no está en tu registro."] = "That quest is no longer in your log."
 M.EN["Se hace dentro de una mazmorra: busca su entrada en el mapa."] = "It's done inside a dungeon: look for its entrance on the map."
@@ -1885,7 +1885,7 @@ M.EN["Comprar los materiales (comerciante o subasta, lo más barato): ≈ %s."] 
 
 -- 1.4.5 (opt): /alfa confirmar
 M.EN["La flecha y el rastreador, más ligeros"] = "A lighter arrow and tracker"
-M.EN["1. Entra al juego (o recarga la interfaz) con una guía puesta.\n2. Mira el rastreador los primeros segundos y luego mata un bicho de una misión.\n3. Camina hacia la flecha hasta llegar; abre tus bolsas debajo de la flecha.\nFunciona si: el rastreador sale al entrar y su cuenta se pone al día en unos 3 segundos; la flecha cambia de color al acercarte y sube encima de las bolsas con su placa oscura."] = "1. Log in (or reload the UI) with a guide set.\n2. Watch the tracker for the first seconds, then kill a quest mob.\n3. Walk toward the arrow until you arrive; open your bags under the arrow.\nIt works if: the tracker shows up when you log in and its count catches up within about 3 seconds; the arrow changes colour as you get close and rises above your bags with its dark backing."
+M.EN["Entra con una guía puesta, mata un bicho de una misión y camina a la flecha.\nFunciona si: la cuenta sube en unos 3 s y, al abrir las bolsas, la flecha queda encima con su placa."] = "Enter with a guide on, kill a quest mob and walk to the arrow.\nIt works if: the count goes up in about 3 s and, when you open your bags, the arrow stays on top with its plate."
 -- 1.4.7: Conseguir (ayuda de los botones y ejemplos)
 M.EN["Suma estos pasos al final del plan que ya sigues, sin quitarle nada. Si no sigues ninguno, empieza uno nuevo con ellos."] = "Adds these steps to the end of the plan you're already following, without removing anything. If you aren't following one, it starts a new one with them."
 M.EN["Arma un plan nuevo con estos pasos y lo sigues ya: la flecha y el rastreador te llevan al primero. Tu plan de antes no se borra."] = "Builds a new plan with these steps and you follow it right away: the arrow and the tracker take you to the first one. Your previous plan isn't deleted."
@@ -2100,7 +2100,7 @@ M.EN["el más cercano: %s"] = "the closest: %s"
 M.EN["Los retos del Legado dan puntos a toda tu cuenta. Este es el que tienes más a la mano."] = "Legacy challenges give points to your whole account. This is the one closest at hand."
 M.EN["¡Uno menos para «%s»! Llevas %d de %d de ese reto del Legado."] = "One more for “%s”! You have %d of %d of that Legacy challenge."
 M.EN["Los retos del Legado en tu camino"] = "Legacy challenges on your way"
-M.EN["1. Con un personaje de nivel 15 o más, abre «Cómo voy».\n2. Mira «Para ti ahora».\nFunciona si: sale «Reto del Legado» con lo que te falta (por ejemplo, los jefes de las mazmorras de tu nivel) y «Guíame» pone la flecha en el más cercano. Si no sale nada, escribe /dump GetAchievementCriteriaInfo(id, 1) con el id de un reto y cuéntanos qué tipo dice."] = "1. With a level 15+ character, open My progress.\n2. Look at “For you now”.\nWorks if: “Legacy challenge” shows what you're missing (for example, the bosses of the dungeons at your level) and “Guide me” points the arrow at the closest one. If nothing shows, type /dump GetAchievementCriteriaInfo(id, 1) with a challenge's id and tell us which type it says."
+M.EN["Con un personaje de nivel 15 o más, mira «Para ti ahora» en «Cómo voy».\nFunciona si: sale «Reto del Legado» con lo que te falta y «Guíame» lleva la flecha al más cercano."] = "With a level 15 or higher character, look at «For you now» in «My progress».\nIt works if: «Legacy challenge» shows what you're missing and «Guide me» points the arrow to the closest one."
 M.EN["La fiesta de hoy"] = "Today's festival"
 M.EN["Todavía no sé dónde queda: el juego lo marca en tu mapa durante la fiesta."] = "I don't know where it is yet: the game marks it on your map during the festival."
 M.EN["Vamos con %s. Sigue la flecha."] = "Let's go to %s. Follow the arrow."
@@ -2118,7 +2118,7 @@ M.EN["Lo que solo hay en esta fiesta, a tu nivel"] = "What's only around during 
 M.EN["Hoy no hay fiesta"] = "No festival today"
 M.EN["Cuando el calendario del juego diga que hay fiesta, aquí salen sus misiones a tu nivel y sus comerciantes."] = "When the game's calendar says there's a festival, its quests at your level and its vendors show up here."
 M.EN["La fiesta de hoy en «Cómo voy»"] = "Today's festival in My progress"
-M.EN["1. Un día de fiesta del juego (mira el calendario del juego), abre «Cómo voy».\n2. Mira «Para ti ahora».\nFunciona si: sale «La fiesta de hoy» con el nombre de la fiesta, sus misiones a tu nivel y sus comerciantes cerca, y «Guíame» pone la flecha con quien da la primera. Sin fiesta no sale nada."] = "1. On a game festival day (check the game's calendar), open My progress.\n2. Look at “For you now”.\nWorks if: “Today's festival” shows the festival's name, its quests at your level and its vendors nearby, and “Guide me” points the arrow at whoever gives the first one. With no festival, nothing shows."
+M.EN["Un día de fiesta del juego, mira «Para ti ahora» en «Cómo voy».\nFunciona si: sale «La fiesta de hoy» con sus misiones y «Guíame» te lleva con quien da la primera. Sin fiesta no sale nada."] = "On an in-game festival day, look at «For you now» in «My progress».\nIt works if: «Today's festival» shows its quests and «Guide me» takes you to who gives the first. No festival, nothing shows."
 M.EN["el Festival del Fuego del Solsticio de Verano"] = "the Midsummer Fire Festival"
 M.EN["Halloween de Azeroth"] = "Hallow's End"
 M.EN["el Festival de Invierno"] = "the Feast of Winter Veil"
@@ -2168,7 +2168,7 @@ M.EN["%s: %s."] = "%s: %s."
 M.EN["Se elige con una misión desde %d de habilidad y nivel %d. Piénsalo bien: el juego no te deja cambiarla sin olvidar el oficio (y sus recetas)."] = "You choose it with a quest from skill %d and level %d. Think it over: the game won't let you change it without unlearning the profession (and its recipes)."
 M.EN["Es hora de elegir: %s"] = "Time to choose: %s"
 M.EN["Tu especialización de oficio"] = "Your profession specialization"
-M.EN["1. Con Herrería en 200 (o Peletería en 225, o Ingeniería en 200), abre su guía con /alfa comercio oficios.\n2. Mira el paso «Es hora de elegir» y toca «Guíame» en una de las opciones.\nFunciona si: la flecha te lleva a quien da esa misión y, al elegirla, el paso queda hecho solo."] = "1. With Blacksmithing at 200 (or Leatherworking at 225, or Engineering at 200), open its guide with /alfa comercio oficios.\n2. Look at the “Time to choose” step and tap “Guide me” on one of the options.\nWorks if: the arrow takes you to whoever gives that quest and, once you choose it, the step completes on its own."
+M.EN["Con Herrería o Ingeniería en 200, o Peletería en 225, abre su guía y toca «Guíame» en «Es hora de elegir».\nFunciona si: la flecha te lleva a quien da esa misión y, al elegirla, el paso queda hecho."] = "With Blacksmithing or Engineering at 200, or Leatherworking at 225, open its guide and press «Guide me» in «Time to choose».\nIt works if: the arrow takes you to the quest giver and choosing completes the step."
 M.EN["Oficios"] = "Professions"
 M.EN["Armero"] = "Armorsmith"
 M.EN["Forjador de armas"] = "Weaponsmith"
@@ -2513,14 +2513,11 @@ M.EN["Todo lo demás"] = "Everything else"
 M.EN["Te abro la lista al terminar la pelea."] = "I'll open the list when the fight ends."
 M.EN["lo que falta probar de esta versión: cinco cosas como mucho"] = "what's left to test in this version: five things at most"
 M.EN["El tranvía de Forjaz"] = "The Ironforge tram"
-M.EN["En Forjaz, pide «Llévame a…» Ventormenta y toma el tranvía. Esperando en el andén no debe anunciar la llegada."] = "In Ironforge, ask «Take me to…» Stormwind and take the tram. While you wait on the platform it must not announce the arrival."
 M.EN["El tranvía es de la Alianza."] = "The tram belongs to the Alliance."
 M.EN["Esperaste %d s en el andén y Alfa no te dio por subido hasta que salió."] = "You waited %d s on the platform and Alfa didn't count you as aboard until it left."
 M.EN["Parado en el andén, Alfa ya te daba por subido."] = "Standing on the platform, Alfa already counted you as aboard."
 M.EN["Escribe /alfa confirmar: te enseño lo que falta probar de esta versión, cinco cosas como mucho. Casi todas se marcan solas mientras juegas, y va en tu reporte."] = "Type /alfa confirmar: I'll show you what's left to test in this version, five things at most. Almost all of them tick themselves as you play, and it goes in your report."
 M.EN["El cuadro de un objeto y de una criatura"] = "The tooltip of an item and of a creature"
-M.EN["Pasa el ratón por un objeto de tus bolsas y por una criatura; luego, sin moverlo, mantén Mayús."] = "Hover over an item in your bags and over a creature; then, without moving, hold Shift."
-M.EN["¿Salen dos líneas de Alfa como mucho y, con Mayús, todas?"] = "Are there two Alfa lines at most and, with Shift, all of them?"
 M.EN["La vuelta de oro contra lo que calculó Alfa"] = "The gold round against Alfa's estimate"
 M.EN["Se marca cuando terminas una vuelta de oro y vendes lo que juntaste."] = "It ticks itself when you finish a gold round and sell what you gathered."
 M.EN["Ganaste el %d %% de lo calculado en %d vueltas."] = "You made %d %% of the estimate over %d rounds."
@@ -2585,3 +2582,13 @@ M.EN["Se entrega dentro de %s"] = "You turn it in inside %s"
 M.EN["Pregunta a quien la da, en %s"] = "Ask whoever gives it, in %s"
 M.EN["no entra en la ruta"] = "it can't go in the route"
 M.EN["No sé dónde se hace %s. Te llevo a preguntarle a %s."] = "I don't know where %s is done. I'll take you to ask %s."
+-- 1.7.2 (42): lo que se marca solo en /alfa confirmar
+M.EN["Se marca solo al tomar el tranvía entre Forjaz y Ventormenta, con la flecha o sin ella."] = "It marks itself when you take the tram between Ironforge and Stormwind, with the arrow or without it."
+M.EN["Esperaste %d s en el andén y el tranvía salió de donde Alfa creía."] = "You waited %d s on the platform and the tram left from where Alfa thought."
+M.EN["Se marca solo al pasar el ratón por objetos y criaturas, y una vez con Mayús."] = "It marks itself as you hover over items and creatures, and once with Shift."
+M.EN["En %d de %d cuadros no salieron las líneas de Alfa que tocan."] = "In %d of %d tooltips, the Alfa lines weren't the right ones."
+M.EN["En %d cuadros, dos líneas de Alfa como mucho; con Mayús, todas."] = "In %d tooltips, two Alfa lines at most; with Shift, all of them."
+M.EN["%d de %d cuadros"] = "%d of %d tooltips"
+M.EN["(falta uno con Mayús)"] = "(one with Shift still missing)"
+M.EN["quien la recibe"] = "the one who takes it"
+M.EN["Ganaste el %d %% de lo calculado en %d vuelta."] = "You earned %d %% of the estimate in %d round."

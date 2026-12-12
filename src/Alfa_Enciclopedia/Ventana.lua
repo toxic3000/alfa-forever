@@ -1089,9 +1089,9 @@ end
 ---------------------------------------------------------------------------
 -- (1.5.6, A2: desde la 1.5.0 el catálogo guarda solo el nombre en tu idioma: ya no se promete el inglés)
 local VACIO_SIN = { lobo = "vacio", titulo = L["No encontramos nada"], texto = L["Prueba con otra palabra o quita un filtro."] }
-local VACIO_PREP = { lobo = "atento", titulo = L["Preparando la enciclopedia…"], texto = L["Juntando todo lo del juego. Es solo la primera vez que la abres."] }
+local VACIO_PREP = { lobo = "atento", titulo = L["Preparando la enciclopedia…"], texto = L["Juntando todo lo del juego. Es solo la primera vez que la abres."], sinSalida = true }
 -- 1.5.7 (H5): la volvemos a armar porque se guardó mientras no la usabas (Catalogo.lua, Cat.Soltar).
-local VACIO_REPREP = { lobo = "atento", titulo = L["Preparando la enciclopedia…"], texto = L["La guardé mientras no la usabas para dejarle memoria al juego. Vuelve en un momento."] }
+local VACIO_REPREP = { lobo = "atento", titulo = L["Preparando la enciclopedia…"], texto = L["La guardé mientras no la usabas para dejarle memoria al juego. Vuelve en un momento."], sinSalida = true }
 
 local filtrar, filtrarDeFondo
 local reloj -- el temporizador del avance mientras algo se prepara
@@ -1111,6 +1111,8 @@ local function vacioSin(tipo, conFiltros)
 		o.accion = { texto = L["Quitar los filtros"], icono = "ic-cerrar", alClic = function() V.QuitarFiltrosDe(tipo) end }
 	elseif (est.texto or "") ~= "" and ui.buscador then
 		o.accion = { texto = L["Borrar la búsqueda"], icono = "ic-cerrar", alClic = function() ui.buscador:SetTexto("") end }
+	else
+		o.accion = { texto = L["Intentar otra vez"], icono = "ic-seguir", alClic = function() filtrar() end } -- 1.7.2 (38)
 	end
 	-- 1.5.6 (A2): sin nada y con nombres que el juego aún no dice, que se sepa por qué (con un
 	-- cliente nuevo, «Hogger» puede no salir hasta que el juego cuente su nombre)
@@ -1836,8 +1838,9 @@ local function crear()
 		margen = 0, arriba = 0, abajo = 0, anchoFicha = 470, alto = FILA,
 		crear = crearFila, pintar = pintarFila, alClic = alClicFila,
 		ficha = llenarFicha, cuenta = cuentaTexto,
-		vacio = VACIO_SIN,
-		vacioFicha = { lobo = "atento", titulo = L["Elige algo de la lista"], texto = L["Verás de dónde sale, dónde está, cómo llegar y qué hacer después."] },
+		vacio = VACIO_PREP, -- (1.7.2, 38: antes de la primera lista no se dice «No encontramos nada»)
+		vacioFicha = { lobo = "atento", titulo = L["Elige algo de la lista"], texto = L["Verás de dónde sale, dónde está, cómo llegar y qué hacer después."],
+			sinSalida = true }, -- (la salida es la lista de al lado)
 	})
 	ui.lf.Lista.alEntrar = alEntrarFila
 	-- 1.3.9: «Guíame» siempre a la mano: si bajas en la ficha y sus botones

@@ -23,7 +23,6 @@
  "El medidor del juego está apagado": "O medidor do jogo está desligado",
  "Alfa lee el medidor oficial del juego para mostrarte el daño de tu grupo.": "O Alfa lê o medidor oficial do jogo para mostrar o dano do seu grupo.",
  "¿Dónde veo el daño de mi grupo?": "Onde vejo o dano do meu grupo?",
- "En grupo, en banda o en una mazmorra sale sola una gráfica pequeña abajo a la derecha con el daño de cada quien. Clic derecho sobre ella para cambiar lo que mide o anunciarlo; su X la esconde hasta tu próximo grupo. También con /alfa dps.": "Em grupo, em raide ou numa masmorra aparece sozinho um gráfico pequeno embaixo à direita com o dano de cada um. Clique direito nele para mudar o que mede ou anunciar; o X esconde até o seu próximo grupo. Também com /alfa dps.",
  "La gráfica de daño de tu grupo": "O gráfico de dano do seu grupo",
  "Sale sola en grupo, en banda y en mazmorras, pequeña y abajo a la derecha. Yendo solo, no.": "Aparece sozinho em grupo, em raide e em masmorras, pequeno e embaixo à direita. Jogando sozinho, não.",
  "Jefes y mazmorras": "Chefes e masmorras",
@@ -61,7 +60,6 @@
  "Su próximo ataque": "O próximo ataque dele",
  "Aliento de fuego": "Sopro de fogo",
  "¿Alfa me avisa lo que va a hacer el jefe?": "O Alfa me avisa o que o chefe vai fazer?",
- "Sí, poco a poco: en cada pelea Alfa aprende cada cuánto lanza el jefe sus ataques. La próxima vez verás una línea chica como «Próximo Aliento en ~15 s». La primera pelea no dice nada: está aprendiendo.": "Sim, aos poucos: em cada luta o Alfa aprende de quanto em quanto tempo o chefe usa seus ataques. Da próxima vez você verá uma linha pequena como “Próximo Sopro em ~15 s”. Na primeira luta não diz nada: está aprendendo.",
  "Tus efectos": "Seus efeitos",
  "Tus efectos a la vista": "Seus efeitos na tela",
  "Tus venenos, maldiciones, escudos y curas que duran, con lo que les queda, en una fila chica.": "Seus venenos, maldições, escudos e curas contínuas, com o tempo que falta, numa linha pequena.",
@@ -69,5 +67,7 @@
  "Se acabó: %s": "Acabou: %s",
  "un efecto tuyo": "um efeito seu",
  "¿Cuánto le queda a mis efectos?": "Quanto tempo falta para os meus efeitos?",
- "Prende «Tus efectos a la vista» en Combate: una fila chica con tus venenos, maldiciones, escudos y curas que duran, con los segundos que les quedan. Si uno se cae en plena pelea, te avisa.": "Ligue “Seus efeitos na tela” em Combate: uma linha pequena com seus venenos, maldições, escudos e curas contínuas, com os segundos que faltam. Se um cair no meio da luta, ele avisa."
+ "Prende «Tus efectos a la vista» en Combate: una fila chica con tus venenos, maldiciones, escudos y curas que duran, con los segundos que les quedan. Si uno se cae en plena pelea, te avisa.": "Ligue “Seus efeitos na tela” em Combate: uma linha pequena com seus venenos, maldições, escudos e curas contínuas, com os segundos que faltam. Se um cair no meio da luta, ele avisa.",
+ "En grupo o en mazmorra sale sola una gráfica chica, abajo a la derecha, con el daño de cada quien. Clic derecho: cambiar qué mide o anunciarlo. Su X la esconde. También /alfa dps.": "Em grupo ou masmorra aparece sozinho um gráfico pequeno embaixo à direita com o dano de cada um. Clique direito: mudar o que mede ou anunciar. O X esconde. Também /alfa dps.",
+ "Sí, poco a poco: en cada pelea Alfa aprende cada cuánto lanza el jefe sus ataques, y la próxima vez verás «Próximo Aliento en ~15 s». En la primera no dice nada.": "Sim, aos poucos: em cada luta o Alfa aprende de quanto em quanto tempo o chefe ataca, e da próxima vez verá “Próximo Sopro em ~15 s”. Na primeira, nada."
 }

@@ -202,6 +202,10 @@ step("La llegada de un área: «Busca por aquí», la acción, «4 de 6» y «Si
     vista.goals[1].progress.cur = 5
     FIRE_EVENT("PLAYER_XP_UPDATE")
     check(Arrow.Llegada().avance == "5 de 6", "el avance no se puso al día: " .. tostring(Arrow.Llegada().avance))
+    -- 1.7.2 (44): y al juntar algo, que no da experiencia, con el aviso de la guía (antes se quedaba en el de antes).
+    vista.goals[1].progress.cur = 6
+    AlfaBase.Emitir("ALFA_GUIA_AVANCE")
+    check(Arrow.Llegada().avance == "6 de 6", "al juntar sin ganar experiencia, el avance no subió: " .. tostring(Arrow.Llegada().avance))
   end)
 end)
 

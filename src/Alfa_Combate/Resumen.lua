@@ -572,7 +572,7 @@ end
 N.AlConectar(function()
 	M.Ensenar({ id = "combate.resumen", icono = "ic-lista",
 		pregunta = L["¿Cómo me fue en la pelea?"],
-		respuesta = L["Alfa guarda tu última pelea: cuánto duró, tu daño y tu curación por segundo y lo que más te pegó. La ves en Combate o en el menú del medidor («Ver mi última pelea»); si quieres que salga sola, prende «Resumen al terminar cada pelea» en Combate."] })
+		respuesta = L["Alfa guarda tu última pelea: duración, daño, curación y lo que más te pegó. La ves en Combate o en el menú del medidor. Para que salga sola, prende «Resumen al terminar cada pelea»."] })
 end)
 
 ---------------------------------------------------------------------------

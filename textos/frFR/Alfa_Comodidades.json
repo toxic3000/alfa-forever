@@ -91,7 +91,6 @@
  "Sonidos de mascotas": "Sons des familiers",
  "Sonidos en tu lista (%d): %s": "Sons de ta liste (%d) : %s",
  "Tabardo": "Tabard",
- "También las que no son de la guía (de esas se encarga \"Aceptar misiones de la guía\"). No toma misiones grises, no entrega las que piden oro, monedas o materiales de oficio, y si hay varias recompensas eliges tú. Mantén presionado Mayús para hacerlo tú.": "Aussi celles qui ne viennent pas du guide (« Accepter les quêtes du guide » s'occupe de celles-là). Les quêtes grises sont ignorées, celles qui demandent de l'or, des monnaies ou des matériaux d'artisanat ne sont pas rendues, et s'il y a plusieurs récompenses, c'est toi qui choisis. Maintiens Maj enfoncée pour le faire toi-même.",
  "Todas las misiones": "Toutes les quêtes",
  "Tu lista de sonidos": "Ta liste de sons",
  "Tu lista de sonidos está vacía. Agrega uno con /alfa silenciar <número>.": "Ta liste de sons est vide. Ajoutes-en un avec /alfa silenciar <numéro>.",
@@ -107,5 +106,6 @@
  "¡Tú!": "Toi !",
  "Abajo del modelo, elige lo que hace tu personaje (caminar, bailar, saludar…) y páusalo.": "Sous le modèle, choisis ce que fait ton personnage (marcher, danser, saluer...) et mets-le en pause.",
  "Abrir las comodidades (minimapa, cuadro de información, probador…)": "Ouvrir les commodités (minicarte, infobulle, cabine d'essayage...)",
- "Enciende los cambios de abajo; cada uno se puede apagar por separado. Algunos addons acomodan sus botones al cuadrado la próxima vez que entres al juego.": "Active les changements ci-dessous ; chacun peut se désactiver séparément. Certains addons adaptent leurs boutons au carré à ta prochaine connexion."
+ "Enciende los cambios de abajo; cada uno se puede apagar por separado. Algunos addons acomodan sus botones al cuadrado la próxima vez que entres al juego.": "Active les changements ci-dessous ; chacun peut se désactiver séparément. Certains addons adaptent leurs boutons au carré à ta prochaine connexion.",
+ "También las que no son de la guía. No toma grises ni entrega las que piden oro, monedas o materiales; si hay varias recompensas, eliges tú. Mantén Mayús para hacerlo tú.": "Aussi celles hors du guide. Il ignore les grises et ne rend pas celles qui demandent or, monnaies ou matériaux ; s'il y a plusieurs récompenses, tu choisis. Maintiens Maj pour le faire toi-même."
 }

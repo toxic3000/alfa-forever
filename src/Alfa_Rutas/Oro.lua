@@ -270,6 +270,7 @@ function O.Mejor(punto, ceder)
 		ceder(true)
 	end
 	local medidos = {}
+	local ajuste = M.VueltaOro and M.VueltaOro.Factor() or 1 -- (1.7.2, 43: lo que se promete aprende de tus vueltas)
 	-- (se miden los MEDIR mejores sin peligro, buscando hasta MIRAR: antes, si los primeros eran peligrosos, no salía nada)
 	for i = 1, min(MIRAR, #cand) do
 		if #medidos >= MEDIR then break end
@@ -287,6 +288,7 @@ function O.Mejor(punto, ceder)
 			local lugar = { map = map, x = mx, y = my, c = e.c, wx = e.wx, wy = e.wy, zona = e.zona, base = e.porHora,
 				segundos = seg, pnj = e.pnj, desde = e.desde, hasta = e.hasta }
 			lugar.porHora, lugar.top, lugar.piel, lugar.conPrecios = O.Valor(lugar, nivel, ceder)
+			lugar.crudo, lugar.porHora = lugar.porHora, floor(lugar.porHora * ajuste + 0.5)
 			lugar.v = valor(e, seg, nivel, lugar.porHora)
 			medidos[#medidos + 1] = lugar
 		end

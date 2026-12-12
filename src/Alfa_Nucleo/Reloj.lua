@@ -590,8 +590,7 @@ do
 	function N.Reloj.AlDiario() olvidosDiario = olvidosDiario + 1 olvidar() end
 	function N.Reloj.OlvidosPorDiario() return olvidosDiario end
 	if N.Escuchar then
-		for _, m in ipairs({ "STEP_CHANGED", "STEP_UPDATED", "GUIDE_CHANGED", "GUIDE_PLACED", "GUIDE_CONTINUED", "GUIDE_COMPLETED",
-			"PLAYER_SKIPPED_STEP", "PLAYER_SKIPPED_QUEST", "STEP_SKIPPED", "ROUTE_CHOSEN", "WAYPOINT_CHANGED", "TABS_CHANGED",
+		for _, m in ipairs({ "WAYPOINT_CHANGED",
 			-- 1.5.0: los del motor de guías propio (AlfaGuia, Alfa_Rutas/Motor.lua)
 			"ALFA_GUIA", "ALFA_GUIA_PASO", "ALFA_GUIA_AVANCE", "ALFA_GUIA_VISTA", "ALFA_GUIA_PESTANAS", "ALFA_GUIA_OMITIDO",
 			"ALFA_GUIA_FIN", "ALFA_GUIAS" }) do

@@ -3,7 +3,6 @@
  "Nuevo en Ajustes: «%s».": "设置中的新内容：“%s”。",
  "Ventana de Alfa": "Alfa 窗口",
  "Los menús con el teclado": "用键盘操作菜单",
- "1. Abre un menú de Alfa (un desplegable en Ajustes, o el clic derecho de Lya).\n2. Muévete con las flechas y elige con Enter; prueba también Esc.\n3. Con el menú abierto, camina con W y usa una tecla de tu barra.\nFunciona si: las flechas y Enter manejan el menú, Esc lo cierra y las demás teclas siguen siendo del juego. Al cerrarlo, las flechas vuelven a mover la cámara.": "1. 打开 Alfa 的一个菜单（设置里的下拉列表，或 Lya 的右键）。\n2. 用方向键移动，按 Enter 选择；也试试 Esc。\n3. 菜单开着时，用 W 走路，再按一下动作条上的键。\n成功的话：方向键和 Enter 操作菜单，Esc 关闭它，其他键照常交给游戏。关闭后方向键又能转动镜头。",
  "«¡Copiado!» con Ctrl+C": "Ctrl+C 显示“已复制！”",
  "1. Abre «Reportar a Toxic» y escribe algo, o «Compartir» de tu temporada.\n2. En un cuadro para copiar, pulsa Ctrl+C.\n3. Pégalo en el chat del juego con Ctrl+V.\nFunciona si: sale «¡Copiado!» un momento arriba del cuadro y lo pegado es el texto completo.": "1. 打开“向 Toxic 报告”并写点什么，或打开你赛季的“分享”。\n2. 在可复制的框里按 Ctrl+C。\n3. 用 Ctrl+V 粘贴到游戏聊天里。\n成功的话：框上方会短暂出现“已复制！”，粘贴的文字是完整的。",
  "Esc en el buscador": "搜索框里的 Esc",
@@ -18,5 +17,6 @@
  "1. Abre La Jauría y haz clic en el campo de «Encargos de oficio».\n2. Abre tus bolsas y haz Mayús+clic en un objeto.\nFunciona si: su enlace queda en el campo (no en el chat) y «Preguntar» busca ese objeto. Con el chat abierto, el enlace va al chat como siempre.": "1. 打开 La Jauría，点击“制作委托”的输入框。\n2. 打开背包，Shift+点击一个物品。\n成功的话：它的链接进入输入框（不是聊天），“询问”会查找这个物品。聊天框开着时，链接照常进入聊天。",
  "Misión gris en el registro": "任务日志里的灰色任务",
  "1. Ten en tu registro una misión gris (de nivel muy bajo para ti).\n2. Abre el registro de misiones (L) y pasa el ratón por ella.\nFunciona si: su cuadro dice «Misión gris: ya casi no te da experiencia» y que el clic derecho la suelta; en una misión normal no sale nada.": "1. 让任务日志里有一个灰色任务（远低于你的等级）。\n2. 打开任务日志（L），把鼠标移到它上面。\n成功的话：它的提示写着“灰色任务：几乎不给经验了”以及右键可以放弃；普通任务什么也不显示。",
- "Clic derecho para soltarla con Alfa.": "右键用 Alfa 放弃它。"
+ "Clic derecho para soltarla con Alfa.": "右键用 Alfa 放弃它。",
+ "Abre un menú de Alfa (por ejemplo, el clic derecho de Lya) y camina con W.\nFunciona si: las flechas y Enter manejan el menú, Esc lo cierra y las demás teclas siguen siendo del juego.": "打开 Alfa 菜单（例如右键点击 Lya）并用 W 行走。\n正常的话：方向键和 Enter 可操作菜单，Esc 关闭它，其他按键仍归游戏使用。"
 }

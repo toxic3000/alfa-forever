@@ -10,12 +10,12 @@
  "Otro addon de pesca está activo": "Ein anderes Angel-Addon ist aktiv",
  "Otro addon de pesca está activo. Para que no choquen, la pesca de Alfa queda en pausa: desactiva uno de los dos en la lista de addons.": "Ein anderes Angel-Addon ist aktiv. Damit sie sich nicht in die Quere kommen, pausiert Alfas Angeln: Deaktiviere eines der beiden in der AddOn-Liste.",
  "Otro addon de recolección sigue activo: Alfa ya hace lo mismo, así que puedes desactivarlo para no ver los nodos dos veces.": "Ein anderes Sammel-Addon ist noch aktiv: Alfa macht dasselbe, du kannst es also deaktivieren, damit du die Vorkommen nicht doppelt siehst.",
- "Para que no choquen, Alfa no toma tu tecla ni cambia tus ajustes. Desactiva uno de los dos en la lista de addons (pantalla de personajes) y recarga. Si dejas Alfa, tomará sola la tecla que usabas en el otro addon.": "Damit sie sich nicht in die Quere kommen, übernimmt Alfa weder deine Taste noch ändert es deine Einstellungen. Deaktiviere eines der beiden in der AddOn-Liste (Charakterauswahl) und lade neu. Behältst du Alfa, übernimmt es von selbst die Taste, die du im anderen Addon benutzt hast.",
  "Pesca de Alfa encendida, pero en pausa mientras otro addon de pesca esté activo.": "Alfas Angeln ist an, aber pausiert, solange ein anderes Angel-Addon aktiv ist.",
  "Precio de la subasta tomado de otro addon de subastas.": "Auktionspreis aus einem anderen Auktions-Addon übernommen.",
  "Recolección: se trajeron %d nodos que recolectaste con otro addon.": "Sammeln: %d Vorkommen übernommen, die du mit einem anderen Addon gesammelt hast.",
  "Se trajeron %d nodos de otro addon de recolección.": "%d Vorkommen aus einem anderen Sammel-Addon übernommen.",
  "Si falta un precio, Alfa usa el de tu otro addon de subastas.": "Fehlt ein Preis, nutzt Alfa den aus deinem anderen Auktions-Addon.",
  "Tienes otro addon de bolsas activo: mientras lo esté, Alfa no reemplaza tus bolsas. Igual puedes abrir la ventana de Alfa desde aquí.": "Du hast ein anderes Taschen-Addon aktiv: Solange es aktiv ist, ersetzt Alfa deine Taschen nicht. Du kannst Alfas Fenster trotzdem von hier öffnen.",
- "Usar los precios de otro addon de subastas si faltan": "Preise eines anderen Auktions-Addons nutzen, wenn welche fehlen"
+ "Usar los precios de otro addon de subastas si faltan": "Preise eines anderen Auktions-Addons nutzen, wenn welche fehlen",
+ "Para que no choquen, Alfa no toma tu tecla ni cambia tus ajustes. Desactiva uno de los dos en la lista de addons y recarga. Si dejas Alfa, tomará sola la tecla que usabas.": "Damit sie nicht kollidieren, nimmt Alfa weder deine Taste noch ändert es Einstellungen. Deaktiviere eines von beiden in der Addon-Liste und lade neu. Behältst du Alfa, übernimmt es die Taste selbst."
 }

@@ -1000,7 +1000,7 @@ N.AlConectar(function()
 	if type(Lya) ~= "table" or type(Lya.Ensenar) ~= "function" then return end
 	pcall(Lya.Ensenar, { id = "bolsas.candado", icono = ICONO, modulo = M.ID,
 		pregunta = L["¿Cómo evito borrar o vender algo por error?"],
-		respuesta = L["Ponle candado: Alt+clic derecho sobre el objeto en tus bolsas. Con candado no se borra, no se vende y nada de Alfa lo toca. Lo épico, lo de misiones, tu piedra de hogar y tus conjuntos ya lo traen solos."] })
+		respuesta = L["Ponle candado: Alt+clic derecho en tus bolsas. Con candado no se borra, no se vende y Alfa no lo toca. Lo épico, lo de misiones, tu piedra de hogar y tus conjuntos ya lo traen."] })
 end)
 
 N.Escuchar("SETTING_CHANGED", function(ruta)

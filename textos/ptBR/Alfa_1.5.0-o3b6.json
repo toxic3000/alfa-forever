@@ -7,7 +7,6 @@
  "Ayuda de los botones": "Dicas dos botões",
  "Clic: la flecha te lleva con esa persona.": "Clique: a seta leva você até essa pessoa.",
  "Compartir con tu grupo está apagado: préndelo en Ajustes > Misiones > Grupo.": "Compartilhar com o grupo está desligado: ligue em Ajustes > Missões > Grupo.",
- "Con una ventana de Alfa abierta, la cruceta se mueve por ella, A elige, B cierra, LB y RB cambian de pestaña e Y devuelve un ajuste a su valor de fábrica. Fuera de combate; al cerrar la ventana, el juego recupera todos los botones.": "Com uma janela do Alfa aberta, o direcional se move por ela, A escolhe, B fecha, LB e RB trocam de aba e Y volta um ajuste ao padrão. Fora de combate; ao fechar a janela, o jogo recupera todos os botões.",
  "Cruceta abajo": "Direcional para baixo",
  "Cruceta arriba": "Direcional para cima",
  "Cruceta derecha": "Direcional para a direita",
@@ -40,5 +39,6 @@
  "Una barra bajo la ventana dice qué hace cada botón.": "Uma barra embaixo da janela diz o que cada botão faz.",
  "Usarlo también con teclado y ratón": "Usar também com teclado e mouse",
  "Xbox (A, B, X, Y)": "Xbox (A, B, X, Y)",
- "muestra o esconde el panel del grupo": "mostra ou esconde o painel do grupo"
+ "muestra o esconde el panel del grupo": "mostra ou esconde o painel do grupo",
+ "Con una ventana de Alfa abierta: la cruceta se mueve, A elige, B cierra, LB y RB cambian de pestaña, Y vuelve a lo de fábrica. Al cerrarla, el juego recupera los botones. Fuera de combate.": "Com uma janela do Alfa aberta: o direcional move, A escolhe, B fecha, LB e RB trocam de aba, Y volta ao padrão. Ao fechar, o jogo recupera os botões. Fora de combate."
 }

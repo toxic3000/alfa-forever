@@ -55,7 +55,6 @@
  "La flecha te lleva aquí.": "Стрелка ведет вас сюда.",
  "La ruta te lleva a %s. La flecha está apagada: enciéndela en Ajustes > Guía para verla.": "Маршрут ведет вас к %s. Стрелка выключена: включите ее в Настройки > Гайд, чтобы видеть.",
  "La tecla del mapa abre este mapa": "Клавиша карты открывает эту карту",
- "La tecla que abre el mapa del juego (M) abre el de Alfa; en él, un botón te lleva al del juego. Apágalo y la tecla vuelve a abrir el del juego. También puedes darle una tecla propia en Opciones > Teclado > Alfa.": "Клавиша, открывающая карту игры (M), открывает карту Alfa; в ней кнопка ведет к карте игры. Выключите, и клавиша снова будет открывать карту игры. Можно также назначить ей свою клавишу в Настройки > Назначение клавиш > Alfa.",
  "Las cuentas de prueba no pueden compartir: el juego no lo permite.": "Пробные учетные записи не могут делиться: игра этого не позволяет.",
  "Lavanda": "Лавандовый",
  "Lo que comparte alguien de tu grupo con Alfa llega a tus marcadores, con su nombre, y te avisa para seguirlo.": "То, чем делится кто-то из группы через Alfa, попадает в ваши маркеры с его именем, и вы получаете оповещение, чтобы следовать.",
@@ -101,5 +100,6 @@
  "¿Borrar todos tus marcadores?": "Удалить все ваши маркеры?",
  "Ámbar": "Янтарный",
  "Ícono": "Значок",
- "Únete a un grupo para compartir tus marcadores.": "Вступите в группу, чтобы делиться маркерами."
+ "Únete a un grupo para compartir tus marcadores.": "Вступите в группу, чтобы делиться маркерами.",
+ "La tecla del mapa (M) abre el de Alfa; en él, un botón te lleva al del juego. Apágalo y vuelve a abrir el del juego. También puedes darle su tecla en Opciones > Teclado > Alfa.": "Клавиша карты (M) открывает карту Alfa; в ней кнопка ведёт к карте игры. Выключи — и она снова откроет карту игры. Свою клавишу можно задать в Настройки > Назначение клавиш > Alfa."
 }

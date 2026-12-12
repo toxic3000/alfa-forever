@@ -163,6 +163,7 @@ function Ir.Punto(qid, desde, sinCargar)
 		local p, motivo = entrega(qid, desde, sinCargar)
 		if not p and motivo ~= "combat" then p = delJuego(qid) end
 		if not p then return nil, motivo end
+		p.sinNombre = not p.nombre
 		p.nombre = p.nombre or L["Quien recibe la misión"]
 		return p, "entrega"
 	end
@@ -176,6 +177,7 @@ function Ir.Punto(qid, desde, sinCargar)
 		if seSabe then return nil, "sinLugar", que end
 		p = entrega(qid, desde, sinCargar)
 		if p then
+			p.sinNombre = not p.nombre
 			p.nombre = p.nombre or L["Quien recibe la misión"]
 			return p, "pregunta"
 		end
@@ -272,10 +274,12 @@ end)
 
 local function avisoIr(qid, p, que)
 	local titulo = M.Citar(M.TituloMision(qid))
+	-- 1.7.2: sin saber su nombre, dicho a media frase («…con Quien recibe la misión» salía con mayúscula)
+	local quien = p.sinNombre and L["quien la recibe"] or p.nombre
 	if que == "entrega" then
-		M.Aviso(L["Llévame"], format(L["Vamos a entregar %s con %s: sigue la flecha."], titulo, p.nombre), { icono = "ic-flecha" })
+		M.Aviso(L["Llévame"], format(L["Vamos a entregar %s con %s: sigue la flecha."], titulo, quien), { icono = "ic-flecha" })
 	elseif que == "pregunta" then
-		M.Aviso(L["Llévame"], format(L["No sé dónde se hace %s. Te llevo a preguntarle a %s."], titulo, p.nombre), { icono = "ic-flecha" })
+		M.Aviso(L["Llévame"], format(L["No sé dónde se hace %s. Te llevo a preguntarle a %s."], titulo, quien), { icono = "ic-flecha" })
 	else
 		M.Aviso(L["Llévame"], format(L["Vamos a %s: %s. Sigue la flecha."], titulo, p.nombre), { icono = "ic-flecha" })
 	end

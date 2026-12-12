@@ -107,8 +107,7 @@ local function construir(padre)
 	ui.semana = pila:Agregar(K.Tarjeta(pila, { variante = "normal" }), { espacio = ESP.m })
 	ui.secRec = pila:Agregar(K.Seccion(pila, L["Tus récords"]))
 	ui.rec = pila:Agregar(K.Rejilla(pila, { min = 340, gap = ESP.s, variante = "compacta" }), { espacio = ESP.m })
-	ui.recVacio = pila:Agregar(K.Vacio(pila, { lobo = "dormido", titulo = L["Todavía no tienes récords"],
-		texto = L["Cada pez que sacas tiene su tamaño: el más grande de cada especie queda aquí."] }), { espacio = ESP.m })
+	ui.recVacio = pila:Agregar(K.Vacio(pila, {}), { espacio = ESP.m })
 	ui.secXp = pila:Agregar(K.Seccion(pila, L["Cómo se gana experiencia"]))
 	ui.xp = pila:Agregar(V.Parrafo(pila, "nota", "textoSuave"), { espacio = ESP.xs })
 	p.antes = function()
@@ -120,6 +119,11 @@ local function construir(padre)
 		local datos, total = tarjetasRecords(ui.todos)
 		ui.rec:Llenar(datos)
 		K.Mostrar(ui.rec, #datos > 0)
+		if #datos == 0 then
+			ui.recVacio:Set({ lobo = "dormido", titulo = L["Todavía no tienes récords"],
+				texto = L["Cada pez que sacas tiene su tamaño: el más grande de cada especie queda aquí."],
+				accion = V.EmpezarAPescar(), sinSalida = M.Modo() and true or nil }) -- 1.7.2 (38)
+		end
 		K.Mostrar(ui.recVacio, #datos == 0)
 		ui.secRec:Set(L["Tus récords"], { cuenta = total > 0 and total or nil,
 			enlace = total > VISIBLES and { texto = ui.todos and L["Ver menos"] or format(L["Ver todos (%d)"], total), alClic = function()

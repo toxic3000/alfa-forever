@@ -593,5 +593,5 @@ end
 N.AlConectar(function()
 	M.Ensenar({ id = "combate.medidor", icono = "ic-manada",
 		pregunta = L["¿Dónde veo el daño de mi grupo?"],
-		respuesta = L["En grupo, en banda o en una mazmorra sale sola una gráfica pequeña abajo a la derecha con el daño de cada quien. Clic derecho sobre ella para cambiar lo que mide o anunciarlo; su X la esconde hasta tu próximo grupo. También con /alfa dps."] })
+		respuesta = L["En grupo o en mazmorra sale sola una gráfica chica, abajo a la derecha, con el daño de cada quien. Clic derecho: cambiar qué mide o anunciarlo. Su X la esconde. También /alfa dps."] })
 end)

@@ -828,7 +828,11 @@ function B.Refrescar()
 		end
 	end
 	if M.Barra and M.Barra.Refrescar then M.Barra.Refrescar() end
-	-- Y un instante después: un texto puesto en el mismo cuadro puede quedarse como estaba.
+	B.LetrasLuego()
+end
+
+-- Un instante después: un texto puesto en el mismo cuadro puede quedarse como estaba (y al abrir: Ventana.lua).
+function B.LetrasLuego()
 	if N.Una then N.Una("bolsas.letras", 0.1, B.OtraVezTodo) end
 end
 

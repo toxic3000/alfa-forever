@@ -42,6 +42,8 @@
 --     sonda = true,            sin `hecho`: la marca N.Probado desde una sonda
 --     solo = true,             no hay nada que hacer: se marca jugando (no
 --                              cuenta entre las cinco)
+--     callado = true,          (1.7.2) nadie la provoca jugando normal y no hace
+--                              falta pedirla: solo sale cuando su sonda ya la vio
 --     aplica = function() return true | false, "por qué no" end,
 --                              ¿este personaje puede probarlo?
 --     abrir = function() … end, abrirTexto = "Llévame",   (si Alfa ayuda)
@@ -49,12 +51,14 @@
 --   N.Probado(id, "si" | "no" | nil, detalle)   se marca a mano (una sonda que
 --     ve pasar algo que luego no se puede volver a leer; o el botón del ojo)
 --   N.RevisarPorProbar() -> cuántas cambiaron   (pregunta cada `hecho`)
+--   N.FaltaProbar(id) -> true si sigue sin saberse   (1.7.2: una sonda deja de mirar al saberlo)
 --   N.PuntosPorProbar() -> { punto, ... } por orden; cada uno con lo suyo y
 --     estado, detalle, t, aplica, porque
 -- Lo visto se guarda en N.Datos("confirmar").pv[id] = { e, t, v, d, ojo? } y no
 -- se borra si luego `hecho` ya no lo ve. `hecho` corre al abrir la lista, un
--- minuto después de entrar y cuando una sonda lo pide; nunca en combate ni al
--- salir del juego (ahí el juego ya da ceros). Sin avisos: solo la lista. El
+-- minuto después de entrar, mientras juegas cada diez (1.7.2: lo que solo se ve
+-- a media sesión se perdía si no abrías la lista) y cuando una sonda lo pide;
+-- nunca en combate ni al salir del juego (ahí el juego ya da ceros). Sin avisos: solo la lista. El
 -- mensaje ALFA_PROBADO (id) dice que algo se marcó.
 
 local _, N = ...
@@ -141,6 +145,7 @@ function N.PorProbar(p)
 	end
 	punto.id, punto.titulo, punto.paso = p.id, p.titulo, cadena(p.paso) or ""
 	punto.hecho, punto.ojo, punto.solo = funcion(p.hecho), ojo, p.solo == true and not ojo or nil
+	punto.callado = p.callado == true and not ojo or nil
 	punto.aplicaFn, punto.abrir, punto.abrirTexto = funcion(p.aplica), funcion(p.abrir), cadena(p.abrirTexto)
 	punto.minutos, punto.orden, punto.modulo = tonumber(p.minutos), tonumber(p.orden) or 50, cadena(p.modulo)
 	return true
@@ -172,6 +177,11 @@ function N.Probado(id, e, detalle, deOjo)
 	return true
 end
 
+function N.FaltaProbar(id)
+	local x = marcas()[id]
+	return POR_PROBAR_ID[id] ~= nil and not (type(x) == "table" and ESTADO[x.e])
+end
+
 function N.RevisarPorProbar()
 	if enCombate() then return 0 end
 	local n = 0
@@ -189,18 +199,20 @@ function N.PuntosPorProbar()
 	local out = {}
 	for _, p in ipairs(POR) do
 		local x = type(m[p.id]) == "table" and ESTADO[m[p.id].e] and m[p.id] or nil
-		local copia = {}
-		for k, v in pairs(p) do copia[k] = v end
-		copia.estado, copia.t, copia.detalle = x and x.e, x and x.t, x and x.d
-		-- (todavía sin marcar, o del ojo: lo que Alfa ya vio hasta ahora)
-		if p.hecho and not enCombate() and (not x or p.ojo) then
-			local _, d = preguntar(p, p.hecho)
-			copia.detalle = cadena(d) or copia.detalle
+		if x or not p.callado then
+			local copia = {}
+			for k, v in pairs(p) do copia[k] = v end
+			copia.estado, copia.t, copia.detalle = x and x.e, x and x.t, x and x.d
+			-- (todavía sin marcar, o del ojo: lo que Alfa ya vio hasta ahora)
+			if p.hecho and not enCombate() and (not x or p.ojo) then
+				local _, d = preguntar(p, p.hecho)
+				copia.detalle = cadena(d) or copia.detalle
+			end
+			local si, porque = true, nil
+			if p.aplicaFn then si, porque = preguntar(p, p.aplicaFn) end
+			copia.aplica, copia.porque = si ~= false, cadena(porque)
+			out[#out + 1] = copia
 		end
-		local si, porque = true, nil
-		if p.aplicaFn then si, porque = preguntar(p, p.aplicaFn) end
-		copia.aplica, copia.porque = si ~= false, cadena(porque)
-		out[#out + 1] = copia
 	end
 	sort(out, function(a, b)
 		if a.orden ~= b.orden then return a.orden < b.orden end
@@ -209,8 +221,9 @@ function N.PuntosPorProbar()
 	return out
 end
 
-if N.Evento then
-	N.Evento("PLAYER_ENTERING_WORLD", function()
-		if N.Una then N.Una("confirmar.revisar", 60, N.RevisarPorProbar, { fueraDeCombate = true }) end
-	end)
+if N.Evento and N.Una then
+	local FUERA = { fueraDeCombate = true }
+	N.Evento("PLAYER_ENTERING_WORLD", function() N.Una("confirmar.revisar", 60, N.RevisarPorProbar, FUERA) end)
+	-- (1.7.2, 42: y otra vez mientras juegas, al recoger un botín, cada diez minutos como mucho)
+	N.Evento("LOOT_CLOSED", function() N.UnaSiNo("confirmar.revisar", 600, N.RevisarPorProbar, FUERA) end)
 end

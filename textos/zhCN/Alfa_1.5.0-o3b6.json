@@ -7,7 +7,6 @@
  "Ayuda de los botones": "按钮提示",
  "Clic: la flecha te lleva con esa persona.": "点击：箭头会带你去找这个人。",
  "Compartir con tu grupo está apagado: préndelo en Ajustes > Misiones > Grupo.": "与队伍共享已关闭：在 设置 > 任务 > 队伍 中开启。",
- "Con una ventana de Alfa abierta, la cruceta se mueve por ella, A elige, B cierra, LB y RB cambian de pestaña e Y devuelve un ajuste a su valor de fábrica. Fuera de combate; al cerrar la ventana, el juego recupera todos los botones.": "打开 Alfa 窗口时，方向键在其中移动，A 选择，B 关闭，LB 和 RB 切换标签页，Y 将设置恢复默认。仅限非战斗中；关闭窗口后，游戏会收回所有按钮。",
  "Cruceta abajo": "方向键下",
  "Cruceta arriba": "方向键上",
  "Cruceta derecha": "方向键右",
@@ -40,5 +39,6 @@
  "Una barra bajo la ventana dice qué hace cada botón.": "窗口下方的提示栏会说明每个按钮的作用。",
  "Usarlo también con teclado y ratón": "也在键盘鼠标模式下使用",
  "Xbox (A, B, X, Y)": "Xbox（A、B、X、Y）",
- "muestra o esconde el panel del grupo": "显示或隐藏队伍面板"
+ "muestra o esconde el panel del grupo": "显示或隐藏队伍面板",
+ "Con una ventana de Alfa abierta: la cruceta se mueve, A elige, B cierra, LB y RB cambian de pestaña, Y vuelve a lo de fábrica. Al cerrarla, el juego recupera los botones. Fuera de combate.": "打开 Alfa 窗口时：方向键移动，A 选择，B 关闭，LB 和 RB 切换标签页，Y 恢复默认。关闭后游戏收回按钮。仅限非战斗中。"
 }

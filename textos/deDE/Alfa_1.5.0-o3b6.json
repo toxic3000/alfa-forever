@@ -7,7 +7,6 @@
  "Ayuda de los botones": "Tastenhinweise",
  "Clic: la flecha te lleva con esa persona.": "Klick: Der Pfeil führt dich zu dieser Person.",
  "Compartir con tu grupo está apagado: préndelo en Ajustes > Misiones > Grupo.": "Teilen mit der Gruppe ist aus: schalte es unter Einstellungen > Quests > Gruppe ein.",
- "Con una ventana de Alfa abierta, la cruceta se mueve por ella, A elige, B cierra, LB y RB cambian de pestaña e Y devuelve un ajuste a su valor de fábrica. Fuera de combate; al cerrar la ventana, el juego recupera todos los botones.": "Ist ein Alfa-Fenster offen, bewegt das Steuerkreuz darin, A wählt, B schließt, LB und RB wechseln den Reiter und Y stellt eine Einstellung auf Standard zurück. Außerhalb des Kampfes; beim Schließen bekommt das Spiel alle Tasten zurück.",
  "Cruceta abajo": "Steuerkreuz unten",
  "Cruceta arriba": "Steuerkreuz oben",
  "Cruceta derecha": "Steuerkreuz rechts",
@@ -40,5 +39,6 @@
  "Una barra bajo la ventana dice qué hace cada botón.": "Eine Leiste unter dem Fenster zeigt, was jede Taste tut.",
  "Usarlo también con teclado y ratón": "Auch mit Tastatur und Maus verwenden",
  "Xbox (A, B, X, Y)": "Xbox (A, B, X, Y)",
- "muestra o esconde el panel del grupo": "zeigt oder versteckt die Gruppenleiste"
+ "muestra o esconde el panel del grupo": "zeigt oder versteckt die Gruppenleiste",
+ "Con una ventana de Alfa abierta: la cruceta se mueve, A elige, B cierra, LB y RB cambian de pestaña, Y vuelve a lo de fábrica. Al cerrarla, el juego recupera los botones. Fuera de combate.": "Bei offenem Alfa-Fenster: Steuerkreuz bewegt, A wählt, B schließt, LB/RB wechseln den Reiter, Y setzt auf Standard. Beim Schließen bekommt das Spiel die Tasten zurück. Nur außerhalb des Kampfes."
 }

@@ -27,7 +27,6 @@
  "Ojo: tiene candado": "注意：已上鎖",
  "Ponerle candado": "上鎖",
  "Quitarle el candado": "解鎖",
- "Ponle candado: Alt+clic derecho sobre el objeto en tus bolsas. Con candado no se borra, no se vende y nada de Alfa lo toca. Lo épico, lo de misiones, tu piedra de hogar y tus conjuntos ya lo traen solos.": "幫它上鎖吧：在背包裡 Alt+右鍵點擊物品。上鎖後不會被摧毀或賣掉，Alfa 也不會動它。史詩物品、任務物品、爐石和你的裝備組合會自動上鎖。",
  "Tiene candado: no se puede borrar": "已上鎖：無法摧毀",
  "Tiene candado: no se vende": "已上鎖：不會賣掉",
  "Vendiste algo con candado": "你賣掉了上鎖的物品",
@@ -37,5 +36,6 @@
  "automático: épico o legendario": "自動：史詩或傳說",
  "en toda la cuenta": "整個帳號",
  "¡Este objeto tiene candado!": "這件物品已上鎖！",
- "¿Cómo evito borrar o vender algo por error?": "怎樣避免誤刪或誤賣東西？"
+ "¿Cómo evito borrar o vender algo por error?": "怎樣避免誤刪或誤賣東西？",
+ "Ponle candado: Alt+clic derecho en tus bolsas. Con candado no se borra, no se vende y Alfa no lo toca. Lo épico, lo de misiones, tu piedra de hogar y tus conjuntos ya lo traen.": "給它上鎖：在背包中 Alt+右鍵。上鎖後不會被刪除或出售，Alfa 也不會動它。史詩物品、任務物品、爐石和套裝已自動上鎖。"
 }

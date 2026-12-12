@@ -99,7 +99,7 @@ local function festejar(m)
 	end
 	if not dijo and K and K.Aviso then
 		K.Aviso({ id = "pesca.dia", icono = M.ICONO and M.ICONO.meta or "ic-pesca", tono = "exito", duracion = 6,
-			titulo = L["Meta de pesca del día cumplida"], texto = Md.Texto(m), lya = false })
+			titulo = L["Meta de pesca del día cumplida"], texto = Md.Texto(m), lya = false, sirve = false })
 	end
 	Md.festejada = m.dia
 end

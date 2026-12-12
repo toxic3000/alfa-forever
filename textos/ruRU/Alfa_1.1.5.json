@@ -14,8 +14,6 @@
  "Actitud rabiosa": "Стойка берсерка",
  "Activar el medidor de daño": "Включить измеритель урона",
  "Agregar a Mis planes": "Добавить в «Мои планы»",
- "Al cambiar de forma o de actitud, el juego usa otra barra de abajo. Si está vacía, Alfa te avisa una vez y puede llenar sus casillas vacías con las habilidades de esa forma que ya sabes, fuera de combate y sin tocar lo que ya tienes.": "При смене облика или стойки игра использует другую нижнюю панель. Если она пуста, Alfa один раз предупредит тебя и может заполнить ее пустые ячейки уже известными тебе способностями этого облика — вне боя и не трогая то, что у тебя уже есть.",
- "Al cambiar de forma, el juego cambia tu barra de abajo por la de esa forma, y esta todavía no tiene nada: por eso parece que desaparece. Alfa puede poner en sus casillas vacías las habilidades de esa forma que ya sabes.": "При смене облика игра заменяет твою нижнюю панель панелью этого облика, а на ней пока ничего нет — поэтому кажется, что панель исчезает. Alfa может поставить в ее пустые ячейки уже известные тебе способности этого облика.",
  "Al pasar el ratón por un objeto: «Tienes 12 (Lobato: 7 en bolsas, Alt: 5 en banco)», con todos tus personajes.": "В подсказке предмета: «У вас 12 (Lobato: 7 в сумках, Alt: 5 в банке)», по всем вашим персонажам.",
  "Antes de entregarla te falta: %s.": "Перед сдачей осталось: %s.",
  "Apagarlo": "Выключить",
@@ -112,5 +110,7 @@
  "Ábrela con su botón en la barra de menú del juego: la fila de botones pequeños de abajo a la derecha.": "Откройте его кнопкой на панели меню игры — это ряд маленьких кнопок справа внизу.",
  "Ábrela con tu tecla de talentos (%s) o desde el menú del juego.": "Откройте его клавишей талантов (%s) или через меню игры.",
  "Ábrela con tu tecla de talentos o desde el menú del juego.": "Откройте его клавишей талантов или через меню игры.",
- "Ábrela con tu tecla del Legado (%s) o con su botón en la barra de menú del juego.": "Откройте его клавишей «Наследия» (%s) или кнопкой на панели меню игры."
+ "Ábrela con tu tecla del Legado (%s) o con su botón en la barra de menú del juego.": "Откройте его клавишей «Наследия» (%s) или кнопкой на панели меню игры.",
+ "Al cambiar de forma o de actitud, el juego usa otra barra. Si está vacía, Alfa te avisa una vez y puede llenarla con sus habilidades, fuera de combate y sin tocar lo que ya tienes.": "При смене облика или стойки игра использует другую панель. Если она пуста, Alfa один раз предупредит и может заполнить её способностями — вне боя и не трогая то, что уже стоит.",
+ "Al cambiar de forma, el juego usa otra barra y la de esta forma está vacía: por eso parece que desaparece. Alfa puede llenarla con las habilidades de esa forma que ya sabes.": "При смене облика игра использует другую панель, а панель этого облика пуста — поэтому кажется, что она исчезает. Alfa может заполнить её известными тебе способностями этого облика."
 }

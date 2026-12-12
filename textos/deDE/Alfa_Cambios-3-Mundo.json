@@ -55,7 +55,6 @@
  "La flecha te lleva aquí.": "Der Pfeil führt dich hierher.",
  "La ruta te lleva a %s. La flecha está apagada: enciéndela en Ajustes > Guía para verla.": "Die Route führt dich zu %s. Der Pfeil ist aus: Schalte ihn unter Einstellungen > Guide ein, um ihn zu sehen.",
  "La tecla del mapa abre este mapa": "Die Kartentaste öffnet diese Karte",
- "La tecla que abre el mapa del juego (M) abre el de Alfa; en él, un botón te lleva al del juego. Apágalo y la tecla vuelve a abrir el del juego. También puedes darle una tecla propia en Opciones > Teclado > Alfa.": "Die Taste, die die Spielkarte öffnet (M), öffnet Alfas Karte; darin bringt dich ein Knopf zur Spielkarte. Schalte es aus, und die Taste öffnet wieder die Spielkarte. Du kannst ihr auch eine eigene Taste geben unter Optionen > Tastaturbelegung > Alfa.",
  "Las cuentas de prueba no pueden compartir: el juego no lo permite.": "Testaccounts können nicht teilen: Das Spiel erlaubt es nicht.",
  "Lavanda": "Lavendel",
  "Lo que comparte alguien de tu grupo con Alfa llega a tus marcadores, con su nombre, y te avisa para seguirlo.": "Was jemand aus deiner Gruppe mit Alfa teilt, landet mit seinem Namen in deinen Markierungen, und du bekommst Bescheid, um ihm zu folgen.",
@@ -101,5 +100,6 @@
  "¿Borrar todos tus marcadores?": "Alle deine Markierungen löschen?",
  "Ámbar": "Bernstein",
  "Ícono": "Symbol",
- "Únete a un grupo para compartir tus marcadores.": "Tritt einer Gruppe bei, um deine Markierungen zu teilen."
+ "Únete a un grupo para compartir tus marcadores.": "Tritt einer Gruppe bei, um deine Markierungen zu teilen.",
+ "La tecla del mapa (M) abre el de Alfa; en él, un botón te lleva al del juego. Apágalo y vuelve a abrir el del juego. También puedes darle su tecla en Opciones > Teclado > Alfa.": "Die Kartentaste (M) öffnet Alfas Karte; darin führt ein Knopf zur Spielkarte. Schalte es aus, und sie öffnet wieder die Spielkarte. Eine eigene Taste gibt es unter Optionen > Tastaturbelegung > Alfa."
 }

@@ -195,7 +195,6 @@
  "Scholomance, en la isla de Caer Darrow, es la escuela donde la Plaga enseña nigromancia. Antes fue el hogar de la familia Barov.": "카엘 다로우 섬의 스칼로맨스는 스컬지가 강령술을 가르치는 학교예요. 원래는 바로브 가문의 집이었어요.",
  "Se entrega con %s": "제출: %s",
  "Según su leyenda, los jabaespines nacieron de la sangre de Agamaggan, el gran jabalí semidiós. Por eso viven entre espinas gigantes.": "전설에 따르면 가시멧돼지는 위대한 멧돼지 반신 아가마간의 피에서 태어났어요. 그래서 거대한 가시덤불 속에 살아요.",
- "Siempre: te ofrece la historia de cada misión y un dato de cada zona nueva. A veces: de las misiones que tomas sin leer, y no siempre. Solo si le pido: con clic derecho, «Cuéntame algo de aquí». Las historias se guardan igual.": "항상: 모든 퀘스트의 이야기와 새 지역마다 사실 하나를 들려줍니다. 가끔: 읽지 않고 받은 퀘스트의 이야기를, 매번은 아니고요. 요청할 때만: 오른쪽 클릭 후 «여기에 대해 들려줘». 이야기는 어느 쪽이든 저장됩니다.",
  "Silithus es la puerta de Ahn'Qiraj, donde los silítidos y los qiraji sirven al dios antiguo C'Thun.": "실리더스는 안퀴라즈의 관문이에요. 그곳에서 실리시드와 퀴라지가 고대 신 쑨을 섬겨요.",
  "Solo si le pido": "요청할 때만",
  "Stromgarde, la heredera de Strom, resiste a medias: trols, ogros y el Sindicato se pelean por sus ruinas.": "스트롬의 후계자 스트롬가드는 간신히 버티고 있어요. 트롤, 오우거, 비밀결사단이 폐허를 두고 싸워요.",
@@ -233,5 +232,6 @@
  "los Hierro Negro": "검은무쇠",
  "los Renegados": "포세이큰",
  "los Roca Negra": "검은바위",
- "los centauros": "켄타우로스"
+ "los centauros": "켄타우로스",
+ "Siempre: la historia de cada misión y un dato de cada zona nueva. A veces: solo de las que tomas sin leer. Solo si le pido: clic derecho, «Cuéntame algo de aquí». Las historias se guardan igual.": "항상: 모든 퀘스트의 이야기와 새 지역마다 한 가지 정보. 가끔: 읽지 않고 받은 퀘스트만. 요청할 때만: 우클릭, “여기에 대해 들려줘”. 이야기는 어쨌든 저장됩니다."
 }

@@ -719,7 +719,7 @@ function Rs.Perder()
 	if t then t.alfaPerdible = nil end
 	Rs.Ocultar()
 	if type(x) ~= "table" or type(N.Perdido) ~= "function" then return false end
-	N.Perdido({ titulo = x.titulo, texto = x.texto, icono = "ic-mazmorra", origen = "mazmorras",
+	N.Perdido({ titulo = x.titulo, texto = x.texto, icono = "ic-mazmorra", origen = "mazmorras", sirve = 86400,
 		accion = { texto = L["Ver la mazmorra"], alClic = function() if M.V and M.V.AbrirMazmorra then M.V.AbrirMazmorra(x.key) end end } })
 	return true
 end

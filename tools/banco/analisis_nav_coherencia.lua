@@ -172,12 +172,8 @@ PASO("un destino puesto por otro módulo («Llévame», clic en el mapa) y la gu
   local P = G._p
   if P and P.RevisarLlegada then P.RevisarLlegada() end
   RUN_TIMERS(3)
-  MIDE("la guía va en el paso %s; la flecha sigue en «%s» (puesto a mano: %s) -> nadie emite STEP_CHANGED desde la 1.5.0",
+  MIDE("la guía va en el paso %s; la flecha sigue en «%s» (puesto a mano: %s)",
     tostring(G.PasoVivo()), tostring(V.DestinoActual() and V.DestinoActual().label), tostring(V.DestinoPropio()))
-  AlfaBase.Emitir("STEP_CHANGED")
-  RUN_TIMERS(3)
-  MIDE("con STEP_CHANGED (el mensaje del motor viejo) se suelta: la flecha va a «%s» (puesto a mano: %s)",
-    tostring(V.DestinoActual() and V.DestinoActual().label), tostring(V.DestinoPropio()))
   yo.wx, yo.wy = -8619.0, 397.2
 end)
 

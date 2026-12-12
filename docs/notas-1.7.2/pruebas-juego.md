@@ -32,3 +32,18 @@ Se publica cuando las cuatro tandas estén jugadas. Cada punto dice qué hacer y
 4. **Una mazmorra:** entra por su puerta, abre el plano (los nombres de los jefes se leen todos), vence a un jefe y al salir escribe
    `/alfa confirmar`: lee «El plano y tu lugar coinciden».
 5. **Una misión de Forever:** habla con alguien que ofrezca una que no tienes y no la tomes: debe salir en el mapa.
+
+## Tanda 4 (menos ruido, oro y limpieza)
+
+1. **«Lo que me perdí» (`/alfa perdi`):** con las bolsas llenas sale; haz lugar y ábrelo otra vez: ya no está. Entrega una misión que
+   decía «Lista para entregar»: también se va.
+2. **Vende algo en la subasta:** al entrar, el primer renglón dice cuánto hay por cobrar; se quita al abrir el buzón.
+3. **La flecha, juntando cosas de una misión que no dan experiencia:** la placa sube («4 de 6», «5 de 6»…) con cada una.
+4. **Páginas vacías:** Lya > Historias, Mi manada > Esta semana, Pescar, Juntar y Tus marcadores: cada una ofrece un botón y lleva
+   a donde dice. «Abrir tus oficios» abre la ventana de oficios del juego.
+5. **Ajustes > «Restablecer todos los ajustes»** (solo si quieres: guarda antes una copia): la flecha y Lya vuelven a su lugar.
+6. **`/alfa confirmar`, al final de una noche normal:** pasa el ratón por varias cosas (una vez con Mayús) y caza un rato. «El cuadro de un
+   objeto…» y «Lo que sueltan los enemigos de tu zona» deben salir ya marcados, con su dato. Deben quedar cuatro o menos.
+7. **Una vuelta de oro completa** (¿Qué quieres hacer? > Oro), cerrada vendiendo: la lista dice qué parte de lo calculado ganaste. Haz
+   otra: debe prometer algo más cercano.
+8. **En una mazmorra,** abre el plano y contesta en `/alfa confirmar` si se entiende sin paredes.

@@ -102,7 +102,7 @@ function K.ListaFicha(padre, opts)
 	t.FichaDesp:SetPoint("TOPLEFT", t.Ficha, "TOPLEFT", ESP.base, -ESP.base)
 	t.FichaPila = K.Pila(t.FichaDesp.Contenido, { espacio = ESP.base })
 	t.FichaPila:SetPoint("TOPLEFT", t.FichaDesp.Contenido, "TOPLEFT", 0, 0)
-	t.FichaVacia = K.Vacio(t.Ficha, opts.vacioFicha or { lobo = "atento", titulo = L["Elige algo de la lista"], texto = L["Aquí ves todo lo que hay que saber, con qué hacer después."] })
+	t.FichaVacia = K.Vacio(t.Ficha, opts.vacioFicha or { lobo = "atento", titulo = L["Elige algo de la lista"], texto = L["Aquí ves todo lo que hay que saber, con qué hacer después."], sinSalida = true })
 
 	function t:SetDatos(lista, conservar)
 		lista = lista or {}

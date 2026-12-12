@@ -61,7 +61,7 @@ local function grupos(ui, padre)
 	local Pf = M.Perfiles
 	if Pf and Pf.RUIDO then
 		ruido:Fila({ titulo = L["¿Cuánto ruido?"],
-			texto = L["Tranquilo, como viene Alfa: solo salta lo urgente, lo que pides y lo que es ahora o nunca; lo demás te espera en Inicio y en la campanita. Normal: también los avisos de cada día y el nombre de cada lugar. Todo: además los avisos al entrar, y Lya te acompaña platicando. Lo puedes deshacer."],
+			texto = L["Tranquilo (como viene): solo lo urgente, lo que pides y lo que es ahora o nunca. Normal: también los avisos de cada día. Todo: además los avisos al entrar y la plática de Lya. Lo puedes deshacer."],
 			control = function(fila)
 				local s = K.Segmentos(fila, { estilo = "segmentos", opciones = Pf.OpcionesRuido(), valor = Pf.RuidoActual(),
 					alCambiar = function(v) N.FueraDeCombate("bienvenida.ruido", function() Pf.Ruido(v) end) end })

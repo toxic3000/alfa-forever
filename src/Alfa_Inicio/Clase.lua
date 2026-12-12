@@ -258,7 +258,7 @@ end
 N.Evento("BAG_UPDATE_DELAYED", K.Sucio)
 N.Evento("PLAYER_EQUIPMENT_CHANGED", K.Sucio)
 N.Evento("PLAYER_LEVEL_UP", K.Sucio)
-N.Escuchar("GEAR_UPDATED", K.Sucio)
+N.Escuchar("ALFA_EQUIPO", K.Sucio) -- (1.7.2, 44: al llegar los datos de un objeto o cambiar los pesos)
 
 ---------------------------------------------------------------------------
 -- Las mini tarjetas

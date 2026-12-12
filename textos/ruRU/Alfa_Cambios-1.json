@@ -10,12 +10,12 @@
  "Otro addon de pesca está activo": "Включен другой аддон рыбалки",
  "Otro addon de pesca está activo. Para que no choquen, la pesca de Alfa queda en pausa: desactiva uno de los dos en la lista de addons.": "Включен другой аддон рыбалки. Чтобы они не конфликтовали, рыбалка Alfa приостановлена: отключите один из двух аддонов в списке модификаций.",
  "Otro addon de recolección sigue activo: Alfa ya hace lo mismo, así que puedes desactivarlo para no ver los nodos dos veces.": "Другой аддон сбора все еще включен: Alfa делает то же самое, так что его можно отключить, чтобы не видеть узлы дважды.",
- "Para que no choquen, Alfa no toma tu tecla ni cambia tus ajustes. Desactiva uno de los dos en la lista de addons (pantalla de personajes) y recarga. Si dejas Alfa, tomará sola la tecla que usabas en el otro addon.": "Чтобы они не конфликтовали, Alfa не берет вашу клавишу и не меняет настройки. Отключите один из двух аддонов в списке модификаций (на экране выбора персонажа) и перезагрузите интерфейс. Если оставите Alfa, он сам возьмет клавишу, которую вы использовали в другом аддоне.",
  "Pesca de Alfa encendida, pero en pausa mientras otro addon de pesca esté activo.": "Рыбалка Alfa включена, но на паузе, пока включен другой аддон рыбалки.",
  "Precio de la subasta tomado de otro addon de subastas.": "Аукционная цена взята из другого аддона аукциона.",
  "Recolección: se trajeron %d nodos que recolectaste con otro addon.": "Сбор: перенесено узлов, собранных с другим аддоном: %d.",
  "Se trajeron %d nodos de otro addon de recolección.": "Перенесено узлов из другого аддона сбора: %d.",
  "Si falta un precio, Alfa usa el de tu otro addon de subastas.": "Если цены нет, Alfa берет цену из вашего другого аддона аукциона.",
  "Tienes otro addon de bolsas activo: mientras lo esté, Alfa no reemplaza tus bolsas. Igual puedes abrir la ventana de Alfa desde aquí.": "Включен другой аддон сумок: пока он включен, Alfa не заменяет ваши сумки. Окно Alfa все равно можно открыть отсюда.",
- "Usar los precios de otro addon de subastas si faltan": "Брать цены из другого аддона аукциона, если их нет"
+ "Usar los precios de otro addon de subastas si faltan": "Брать цены из другого аддона аукциона, если их нет",
+ "Para que no choquen, Alfa no toma tu tecla ni cambia tus ajustes. Desactiva uno de los dos en la lista de addons y recarga. Si dejas Alfa, tomará sola la tecla que usabas.": "Чтобы не конфликтовали, Alfa не берёт твою клавишу и не меняет настройки. Отключи один из двух в списке аддонов и перезагрузи. Если оставишь Alfa, он сам возьмёт твою клавишу."
 }

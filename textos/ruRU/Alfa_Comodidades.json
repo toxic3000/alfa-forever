@@ -91,7 +91,6 @@
  "Sonidos de mascotas": "Звуки питомцев",
  "Sonidos en tu lista (%d): %s": "Звуки в твоем списке (%d): %s",
  "Tabardo": "Гербовая накидка",
- "También las que no son de la guía (de esas se encarga \"Aceptar misiones de la guía\"). No toma misiones grises, no entrega las que piden oro, monedas o materiales de oficio, y si hay varias recompensas eliges tú. Mantén presionado Mayús para hacerlo tú.": "Также те, что не входят в гайд (ими занимается «Принимать задания гайда»). Серые задания не берутся, задания, требующие золото, валюту или материалы для профессий, не сдаются, а если наград несколько, выбираешь ты. Удерживай Shift, чтобы сделать все самому.",
  "Todas las misiones": "Все задания",
  "Tu lista de sonidos": "Твой список звуков",
  "Tu lista de sonidos está vacía. Agrega uno con /alfa silenciar <número>.": "Твой список звуков пуст. Добавь звук командой /alfa silenciar <номер>.",
@@ -107,5 +106,6 @@
  "¡Tú!": "Ты!",
  "Abajo del modelo, elige lo que hace tu personaje (caminar, bailar, saludar…) y páusalo.": "Под моделью выбери, что делает твой персонаж (идет, танцует, машет...), и ставь на паузу.",
  "Abrir las comodidades (minimapa, cuadro de información, probador…)": "Открыть удобства (мини-карта, подсказка, примерочная...)",
- "Enciende los cambios de abajo; cada uno se puede apagar por separado. Algunos addons acomodan sus botones al cuadrado la próxima vez que entres al juego.": "Включите изменения ниже; каждое можно выключить отдельно. Некоторые аддоны подгонят свои кнопки под квадрат при следующем входе в игру."
+ "Enciende los cambios de abajo; cada uno se puede apagar por separado. Algunos addons acomodan sus botones al cuadrado la próxima vez que entres al juego.": "Включите изменения ниже; каждое можно выключить отдельно. Некоторые аддоны подгонят свои кнопки под квадрат при следующем входе в игру.",
+ "También las que no son de la guía. No toma grises ni entrega las que piden oro, monedas o materiales; si hay varias recompensas, eliges tú. Mantén Mayús para hacerlo tú.": "Также задания вне гайда. Серые не берёт и не сдаёт те, что требуют золото, валюту или материалы; если наград несколько, выбираешь ты. Удерживай Shift, чтобы сделать самому."
 }

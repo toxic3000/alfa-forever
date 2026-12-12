@@ -47,7 +47,6 @@
  "Qué talento poner ahora, tu plan de talentos y tu equipo.": "Quel talent prendre maintenant, ton plan de talents et ton équipement.",
  "Es el punto %d de %d de tu plan de talentos.": "C'est le point %d sur %d de votre build.",
  "Ya tienes todos los talentos de este plan. ¡Bien hecho!": "Vous avez déjà tous les talents de ce build. Bien joué !",
- "Todos tus puntos ya están gastados y parte de ellos fuera de este plan de talentos. Para cambiarte a este plan, reinicia tus talentos con tu entrenador de clase; después Alfa te los aplica con un clic.": "Tous vos points sont déjà dépensés, dont une partie hors de ce build. Pour passer à ce build, réinitialisez vos talents auprès de votre maître de classe ; ensuite, Alfa vous les applique en un clic.",
  "Los talentos que siguen en el plan no están en tu árbol o no se pueden tomar todavía. Ponlos a mano en la ventana de talentos del juego o elige otro plan de talentos.": "Les prochains talents du plan ne sont pas dans votre arbre ou ne peuvent pas encore être pris. Placez-les à la main dans la fenêtre des talents du jeu ou choisissez un autre build.",
  "Talentos: qué poner ahora y tu plan de talentos (/alfa builds aplicar | equipo | compartir)": "Talents : quoi prendre maintenant et votre build (/alfa builds aplicar | equipo | compartir)",
  "Pega primero una cadena de talentos de Alfa.": "Collez d'abord une chaîne de build d'Alfa.",
@@ -66,7 +65,6 @@
  "Abre la ventana de talentos del juego una vez o espera unos segundos: en cuanto Alfa la lea, te dice qué poner. Mientras, abajo ves tu plan de talentos.": "Ouvrez une fois la fenêtre des talents du jeu ou attendez quelques secondes : dès qu'Alfa l'aura lue, il vous dira quoi prendre. En attendant, votre build est plus bas.",
  "Plan completo": "Build complet",
  "Tus %d puntos están donde tu plan los pide. Lo que sigue es el equipo: piezas con las estadísticas que le sirven a tu plan.": "Vos %d points sont là où votre build les veut. La suite, c'est l'équipement : des pièces avec les caractéristiques utiles à votre build.",
- "Tienes %d puntos fuera de %s. Alfa nunca quita talentos: para seguir este plan, reinicia tus talentos con tu entrenador de clase y Alfa te los vuelve a poner con un clic. O elige el plan de la rama que ya llevas.": "Vous avez %d points hors de %s. Alfa ne retire jamais de talents : pour suivre ce build, réinitialisez vos talents auprès de votre maître de classe et Alfa les replace en un clic. Ou choisissez le build de la branche que vous avez déjà.",
  "Seguir un plan de %s": "Suivre un build %s",
  "Lo que sigue en tu plan no está en tu árbol": "La suite de votre build n'est pas dans votre arbre",
  "No hay un plan exacto para %s y %s: este es el que más se parece.": "Il n'y a pas de build exact pour %s et %s : voici le plus proche.",
@@ -97,5 +95,7 @@
  "Sí: en tus atajos de Alfa ponle una tecla a «Pregúntale a Lya» y otra a «Lo que te ofrece Lya», que hace lo de su botón.": "Oui : dans tes raccourcis d'Alfa, donne une touche à « Demande à Lya » et une autre à « Ce que Lya te propose », qui fait ce que fait son bouton.",
  "Ver lo que te dije": "Voir ce que je t'ai dit",
  "Abrir tus atajos": "Ouvrir tes raccourcis",
- "Los datos de la Enciclopedia están apagados. Revisa Alfa: te digo cuáles prender y cómo.": "Les données de l'Encyclopédie sont désactivées. Vérifie Alfa : je te dis lesquelles activer et comment."
+ "Los datos de la Enciclopedia están apagados. Revisa Alfa: te digo cuáles prender y cómo.": "Les données de l'Encyclopédie sont désactivées. Vérifie Alfa : je te dis lesquelles activer et comment.",
+ "Tienes %d puntos fuera de %s. Alfa nunca quita talentos: reinícialos con tu entrenador de clase y Alfa pone este plan con un clic. O elige el plan de la rama que ya llevas.": "Tu as %d points hors de %s. Alfa ne retire jamais de talents : réinitialise-les chez ton maître de classe et Alfa applique ce plan en un clic. Ou choisis le plan de la branche que tu as déjà.",
+ "Ya gastaste todos tus puntos, y parte de ellos fuera de este plan. Para cambiarte, reinicia tus talentos con tu entrenador de clase; después Alfa los pone con un clic.": "Tu as dépensé tous tes points, dont une partie hors de ce plan. Pour changer, réinitialise tes talents chez ton maître de classe ; ensuite Alfa les replace en un clic."
 }

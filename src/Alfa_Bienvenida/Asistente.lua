@@ -674,13 +674,13 @@ end
 -- 8. La Jauría: siempre un sí explícito
 ---------------------------------------------------------------------------
 -- 1.5.0 (U59): lo que se comparte aunque no te dejes ver en el mapa.
-function M.NotaComparte() return L["Aunque digas que no, Alfa le dice a tu hermandad qué versión de Alfa usas («Lobos con Alfa») y le da tu ficha (nivel, oficios y lo que fabricas) cuando te la piden. Todo lo que compartes está en La Jauría, con «Dejar de compartir todo»."] end
+function M.NotaComparte() return L["Aunque digas que no, Alfa le dice a tu hermandad tu versión de Alfa y le da tu ficha (nivel, oficios y lo que fabricas) si te la piden. Lo apagas en La Jauría: «Dejar de compartir todo»."] end
 
 local function pasoJauria()
 	return {
 		id = "jauria", corto = "La Jauría",
 		titulo = L["¿Quieres que la manada te vea en el mapa del juego?"],
-		texto = L["Es opcional. Si dices que sí, los lobos de La Jauría que usan Alfa ven a tu personaje en el mapa de WoW, como ves a tu grupo, y pueden llegar a donde estás con la flecha; y tú a ellos. Alfa solo comparte dónde anda tu personaje dentro del juego: la zona, el punto en el mapa, su nivel y su clase. Nada de tu ubicación real, tu computadora ni tu cuenta."],
+		texto = L["Es opcional. Si dices que sí, los lobos con Alfa ven a tu personaje en el mapa del juego y tú a ellos: zona, punto, nivel y clase. Nada de tu ubicación real, tu computadora ni tu cuenta."],
 		construir = function(pila)
 			lyaDice(pila, L["Así la manada se encuentra para cazar juntos. Es tu decisión, y la cambias cuando quieras."], "atento")
 			ui.opJauria = eleccion(pila, {

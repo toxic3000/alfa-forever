@@ -46,17 +46,6 @@ local function cuadros(f, seg, dt)
   while t < seg do fn(f, dt) t = t + dt end
 end
 
-PASO("O21: el reloj de arena derecho no se gira cada cuadro", function()
-  REVISA(Arrow and Arrow.glass, "falta el reloj de arena de la flecha")
-  local n = contar(Arrow.glassBody, "SetRotation", function()
-    -- 0.4 s: el reloj sigue derecho (HOURGLASS_HOLD = 0.45).
-    cuadros(Arrow.glass, 0.4, 0.05)
-  end)
-  REVISA(n == 0, "el reloj de arena se giró " .. n .. " veces estando derecho")
-  local m = contar(Arrow.glassBody, "SetRotation", function() cuadros(Arrow.glass, 0.5, 0.05) end)
-  REVISA(m > 0, "el reloj de arena ya no se voltea")
-end)
-
 local function enFlecha(estado, dist, fn, extra)
   local campos = {
     Sample = function() return estado, dist(), 0.5 end,

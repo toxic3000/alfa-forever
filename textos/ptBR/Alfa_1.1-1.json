@@ -95,7 +95,6 @@
  "Alfa no toma misiones que no sirven a tu ruta. Tu registro queda limpio.": "O Alfa não pega missões que sua rota não precisa. Seu registro de missões fica limpo.",
  "Alfa se muestra en el idioma que elijas, aunque tu juego esté en otro.": "O Alfa aparece no idioma que você escolher, mesmo que seu jogo esteja em outro.",
  "Alfa se recarga para cambiar el idioma. La configuración sigue donde la dejaste.": "O Alfa recarrega para trocar o idioma. A configuração continua de onde você parou.",
- "Alfa sugiere con su prioridad para %s, leyendo solo tu personaje: tu recurso, tus recargas, los efectos que el juego activa y la vida del enemigo cuando se puede leer. Con varios enemigos cambia a las de área. Tú decides qué presionar.": "O Alfa sugere com a prioridade dele para %s, lendo só o seu personagem: seu recurso, suas recargas, os efeitos que o jogo destaca e a vida do inimigo quando dá para ler. Com vários inimigos, troca para as de área. Você decide o que apertar.",
  "Alfa usa código y datos de estos proyectos libres, con sus avisos de autor y sus licencias incluidos en cada carpeta:": "O Alfa usa código e dados destes projetos livres, com seus avisos de autoria e licenças incluídos em cada pasta:",
  "Antes de atacar, mira quién está cerca. Pelear con uno a la vez es más seguro.": "Antes de atacar, veja quem está por perto. Lutar com um de cada vez é mais seguro.",
  "Antes de empezar, unas palabras de la manada.": "Antes de começar, umas palavras da matilha.",
@@ -187,7 +186,6 @@
  "Configuración terminada": "Configuração concluída",
  "Configuración y ayuda": "Configuração e ajuda",
  "Configurar": "Configurar",
- "Confirmado por Blizzard (su noticia del sistema de Legado de WoW Forever): los 65 retos de 1 punto, el tope de 16 por personaje, los tres árboles, los cuatro premios del registro y lo del modo extremo.": "Confirmado pela Blizzard (a notícia dela sobre o sistema de Legado do WoW Forever): os 65 desafios de 1 ponto, o limite de 16 por personagem, as três árvores, as quatro recompensas da trilha e as regras do Hardcore.",
  "Conflagrar: consume tu Inmolar para un golpe fuerte.": "Conflagrar: consome seu Imolar para um golpe forte.",
  "Conseguir %d × %s": "Conseguir %d × %s",
  "Conseguir un objeto": "Conseguir um item",
@@ -223,7 +221,6 @@
  "Dar a las barras el estilo de Alfa": "Dar às barras o estilo do Alfa",
  "Dar al chat el estilo de Alfa": "Dar ao chat o estilo do Alfa",
  "Dar al minimapa el estilo de Alfa": "Dar ao minimapa o estilo do Alfa",
- "De arriba abajo: la primera que el juego te deja usar es la que sale en el ícono. Lo que el juego hace brillar pasa al frente; las de área salen con varios enemigos peleando. Solo aparecen las que ya aprendiste.": "De cima para baixo: a primeira que o jogo deixa você usar é a que aparece no ícone. O que o jogo faz brilhar passa para a frente; as de área aparecem lutando contra vários inimigos. Só aparecem as que você já aprendeu.",
  "De clase": "De classe",
  "De clase: %s": "De classe: %s",
  "De fábrica el seguimiento muestra solo lo que estás haciendo; encendido, muestra el paso completo con sus notas.": "Por padrão, o rastreador mostra só o que você está fazendo; ligado, mostra o passo inteiro com as notas.",
@@ -234,5 +231,8 @@
  "Dentro de %s (mazmorra)": "Dentro de %s (masmorra)",
  "Desbloquear posición": "Destravar posição",
  "Deseo de muerte: mucho más daño un rato; úsalo en peleas largas.": "Desejo de Morte: muito mais dano por um tempo; use em lutas longas.",
- "Desmarca las metas hechas de este personaje (las que ya se cumplen se vuelven a marcar solas).": "Desmarca as metas feitas deste personagem (as que já estão cumpridas voltam a ser marcadas sozinhas)."
+ "Desmarca las metas hechas de este personaje (las que ya se cumplen se vuelven a marcar solas).": "Desmarca as metas feitas deste personagem (as que já estão cumpridas voltam a ser marcadas sozinhas).",
+ "Alfa sugiere con su prioridad para %s: tu recurso, tus recargas, tus efectos y la vida del enemigo si se puede leer. Con varios enemigos, las de área. Tú decides qué presionar.": "O Alfa sugere com a prioridade dele para %s: seu recurso, recargas, efeitos e a vida do inimigo se der para ler. Com vários inimigos, as de área. Você decide o que apertar.",
+ "De arriba abajo: la primera que puedes usar sale en el ícono. Lo que el juego hace brillar pasa al frente; las de área, con varios enemigos. Solo aparecen las que ya aprendiste.": "De cima para baixo: a primeira que você pode usar aparece no ícone. O que o jogo faz brilhar vai à frente; as de área, com vários inimigos. Só aparecem as que você já aprendeu.",
+ "Confirmado por Blizzard: los 65 retos de 1 punto, el tope de 16 por personaje, los tres árboles, los cuatro premios del registro y lo del modo extremo.": "Confirmado pela Blizzard: os 65 desafios de 1 ponto, o limite de 16 por personagem, as três árvores, as quatro recompensas da trilha e o modo Hardcore."
 }

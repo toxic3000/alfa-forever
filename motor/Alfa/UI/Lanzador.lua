@@ -27,6 +27,7 @@ B.Lanzador = La
 local LADO = 32
 -- De fábrica: arriba a la derecha, junto a donde empieza el rastreador.
 local X0, Y0 = -440, -256
+B.AjusteLibre("ui", "launcherPos")
 
 local boton
 

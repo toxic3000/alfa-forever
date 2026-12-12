@@ -166,7 +166,6 @@
  "objetos": "itens",
  "si lo vendes": "se vender",
  "¡Listo! Tu escritorio de Alfa queda así. Para volver a una pantalla: /alfa pantallas volver.": "Pronto! Sua área de trabalho do Alfa fica assim. Para voltar a uma tela: /alfa pantallas volver.",
- "¡Sí! Estira la ventana del juego sobre tus dos monitores y abre «Dos pantallas»: dejo el juego en el principal y pongo en el otro tu guía, la flecha grande, el mapa, el medidor, tus bolsas y lo que te digo. Con un solo monitor, también va a un lado.": "Sim! Estique a janela do jogo sobre seus dois monitores e abra \"Duas telas\": deixo o jogo no principal e ponho no outro seu guia, a seta grande, o mapa, o medidor, suas bolsas e o que eu digo. Com um só monitor, também fica de lado.",
  "¿Dónde está el otro monitor?": "Onde fica o outro monitor?",
  "¿Juegas con dos monitores?": "Você joga com dois monitores?",
  "¿Puedo usar Alfa en un segundo monitor?": "Posso usar o Alfa em um segundo monitor?",
@@ -179,5 +178,6 @@
  "Sí, en un clic": "Sim, em um clique",
  "No volver a preguntar": "Não perguntar de novo",
  "Vi que tienes otro monitor. ¿Pongo Alfa ahí?": "Vi que você tem outro monitor. Coloco o Alfa lá?",
- "Estiro la ventana del juego a tus dos monitores: el juego se queda en este y tus paneles de Alfa van al otro. Lo pruebas 15 segundos antes de guardar.": "Estico a janela do jogo nos seus dois monitores: o jogo fica neste e seus painéis do Alfa vão para o outro. Você testa por 15 segundos antes de salvar."
+ "Estiro la ventana del juego a tus dos monitores: el juego se queda en este y tus paneles de Alfa van al otro. Lo pruebas 15 segundos antes de guardar.": "Estico a janela do jogo nos seus dois monitores: o jogo fica neste e seus painéis do Alfa vão para o outro. Você testa por 15 segundos antes de salvar.",
+ "¡Sí! Estira la ventana del juego sobre tus dos monitores y abre «Dos pantallas»: el juego queda en el principal y en el otro pongo tu guía, la flecha grande, el mapa, el medidor y tus bolsas.": "Sim! Estique a janela do jogo sobre seus dois monitores e abra “Duas telas”: o jogo fica no principal e no outro ponho seu guia, a seta grande, o mapa, o medidor e suas bolsas."
 }

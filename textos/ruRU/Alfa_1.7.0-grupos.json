@@ -52,7 +52,6 @@
  "Aún no buscas grupos en la ventana del juego: busca una vez y vuelve a escribir esto.": "Ты ещё не искал группы в окне игры: поищи один раз и снова введи это.",
  "Viste %d búsquedas: la última trajo %d grupos; %d grupos decían su misión.": "Поисков: %d; в последнем групп: %d; групп с заданием: %d.",
  "El buscador de grupos de Forever": "Поиск групп в Forever",
- "1. Abre el buscador de grupos del juego (si lo tiene tu cliente) y busca grupos de misiones.\n2. Escribe /alfa confirmar y pulsa este punto.\nFunciona si: dice cuántos grupos viste y cuántos decían su misión. Si no hay buscador, también sirve saberlo: cuéntalo con /alfa reportar.": "1. Открой поиск групп игры (если он есть в твоём клиенте) и найди группы для заданий.\n2. Введи /alfa confirmar и нажми этот пункт.\nРаботает, если: показано, сколько групп ты видел и у скольких было задание. Если поиска групп нет, это тоже полезно знать: расскажи через /alfa reportar.",
  "%s ya vio tu pedido: si te abre la puerta, te llega su invitación.": "%s видит твою просьбу: если откроет дверь, придёт приглашение.",
  "Ese pedido ya pasó: si todavía quiere entrar, te lo vuelve a pedir.": "Эта просьба устарела: если всё ещё хочет войти, попросит снова.",
  "%s pide entrar a tu guarida": "%s просится в твоё логово",
@@ -69,5 +68,6 @@
  "A %s le faltan %d": "%s: осталось %d",
  "Buscar quién la hace": "Найти, кто его выполняет",
  "%d lobo de la manada lleva esta misión. Clic: quién es, cómo va y dónde está.": "Это задание есть у %d волка из стаи. Щелчок: кто это, как продвигается и где.",
- "%d lobos de la manada llevan esta misión. Clic: quiénes son, cómo van y dónde están.": "Это задание есть у %d волков из стаи. Щелчок: кто они, как продвигаются и где."
+ "%d lobos de la manada llevan esta misión. Clic: quiénes son, cómo van y dónde están.": "Это задание есть у %d волков из стаи. Щелчок: кто они, как продвигаются и где.",
+ "Busca grupos de misiones en el buscador de grupos del juego y pulsa este punto en /alfa confirmar.\nFunciona si: dice cuántos grupos viste y cuántos decían su misión.": "Найди группы для заданий в поиске групп игры и нажми этот пункт в /alfa confirmar.\nРаботает, если: показано, сколько групп ты видел и сколько называли своё задание."
 }

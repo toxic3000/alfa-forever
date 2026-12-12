@@ -274,7 +274,7 @@ function Ca.Ver(pedido)
 	end
 	local t = Ca.Texto(u)
 	if not t then return false end
-	K.Aviso({ id = "combate.caida", titulo = L["Lo que te tumbó"], texto = t, icono = "ic-alerta", tono = "aviso",
+	K.Aviso({ id = "combate.caida", titulo = L["Lo que te tumbó"], texto = t, icono = "ic-alerta", tono = "aviso", sirve = 600,
 		duracion = 16, pedido = pedido and true or nil, prioridad = 3, agrupar = false,
 		donde = L["Combate > Tu última caída"],
 		-- 1.4.3 (UX-B24): «Ver en Combate» abre la página con tu caída (si no estás peleando).

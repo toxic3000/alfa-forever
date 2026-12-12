@@ -555,7 +555,7 @@ function Rs.OcultarConAviso()
 	Rs.Ocultar()
 	if not (K and K.Aviso) then return end
 	K.Aviso({ titulo = L["Guardé tu guía"], texto = L["Sigue donde la dejaste. Vuelve con /alfa guia o desde Inicio."],
-		icono = "ic-guia", duracion = 7, lya = false, clave = "rutas.ocultar",
+		icono = "ic-guia", duracion = 7, lya = false, clave = "rutas.ocultar", sirve = false,
 		accion = { texto = L["Mostrarla"], alClic = function() Rs.Mostrar() end } })
 end
 
@@ -4431,7 +4431,7 @@ for _, msg in ipairs({ "ALFA_GUIA_FIN", "ALFA_GUIA_PASO", "ALFA_GUIA_AVANCE" }) 
 N.Evento("QUEST_TURNED_IN", function() N.Despues(1, revisarDesbloqueo) end)
 
 for _, msg in ipairs({ "ALFA_GUIA", "ALFA_GUIA_PASO", "ALFA_GUIA_AVANCE", "ALFA_GUIA_VISTA", "ALFA_GUIA_PESTANAS",
-	"ALFA_GUIA_FIN", "ALFA_GUIA_OMITIDO", "WAYPOINT_CHANGED", "PINS_CHANGED", "QUEST_TIMER" }) do
+	"ALFA_GUIA_FIN", "ALFA_GUIA_OMITIDO", "WAYPOINT_CHANGED", "QUEST_TIMER" }) do
 	N.Escuchar(msg, luego)
 end
 -- 1.4.9 (O29): el registro de misiones, una vez por ráfaga y solo si cambió (N.AlDiario).
@@ -4507,6 +4507,6 @@ end
 if N and N.Confirmar then
 	N.Confirmar("rutas", {
 		{ id = "ligeros", titulo = L["La flecha y el rastreador, más ligeros"],
-			texto = L["1. Entra al juego (o recarga la interfaz) con una guía puesta.\n2. Mira el rastreador los primeros segundos y luego mata un bicho de una misión.\n3. Camina hacia la flecha hasta llegar; abre tus bolsas debajo de la flecha.\nFunciona si: el rastreador sale al entrar y su cuenta se pone al día en unos 3 segundos; la flecha cambia de color al acercarte y sube encima de las bolsas con su placa oscura."] },
+			texto = L["Entra con una guía puesta, mata un bicho de una misión y camina a la flecha.\nFunciona si: la cuenta sube en unos 3 s y, al abrir las bolsas, la flecha queda encima con su placa."] },
 	})
 end

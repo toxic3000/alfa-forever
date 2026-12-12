@@ -69,10 +69,10 @@
  "Una tecla esconde todo Alfa menos la flecha, para explorar o tomar capturas. Otra pulsación lo devuelve. También con /alfa zen.": "Eine Taste blendet ganz Alfa außer dem Pfeil aus, zum Erkunden oder für Screenshots. Nochmal drücken holt es zurück. Auch mit /alfa zen.",
  "Probar el modo Zen": "Zen-Modus ausprobieren",
  "Para volver: otra vez tu tecla, /alfa zen o el lobo del minimapa.": "Zurück: nochmal deine Taste, /alfa zen oder der Wolf an der Minikarte.",
- "Alfa guarda tu última pelea: cuánto duró, tu daño y tu curación por segundo y lo que más te pegó. La ves en Combate o en el menú del medidor («Ver mi última pelea»); si quieres que salga sola, prende «Resumen al terminar cada pelea» en Combate.": "Alfa merkt sich deinen letzten Kampf: wie lange er dauerte, deinen Schaden und deine Heilung pro Sekunde und was dich am härtesten traf. Du siehst ihn unter Kampf oder im Menü der Anzeige („Meinen letzten Kampf ansehen“); soll er von selbst erscheinen, schalte unter Kampf „Zusammenfassung nach jedem Kampf“ ein.",
  "Ver mi última pelea": "Meinen letzten Kampf ansehen",
  "A pedido": "Auf Wunsch",
  "Resumen al terminar cada pelea": "Zusammenfassung nach jedem Kampf",
  "Una tarjeta al terminar: cuánto duró, tu daño y tu curación por segundo y lo que más te pegó. Apagado, tu última pelea se guarda igual y la ves aquí arriba o en el menú del medidor.": "Eine Karte am Ende: wie lange er dauerte, dein Schaden und deine Heilung pro Sekunde und was dich am härtesten traf. Aus, wird dein letzter Kampf trotzdem gespeichert und du siehst ihn hier oben oder im Menü der Anzeige.",
- "Con habilidad %d": "Ab Fertigkeit %d"
+ "Con habilidad %d": "Ab Fertigkeit %d",
+ "Alfa guarda tu última pelea: duración, daño, curación y lo que más te pegó. La ves en Combate o en el menú del medidor. Para que salga sola, prende «Resumen al terminar cada pelea».": "Alfa merkt sich deinen letzten Kampf: Dauer, Schaden, Heilung und was dich am härtesten traf. Du siehst ihn unter Kampf oder im Anzeigemenü. Von selbst: „Zusammenfassung nach jedem Kampf“ einschalten."
 }

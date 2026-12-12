@@ -276,7 +276,6 @@
  "Elige una receta o un oficio y Alfa te dice qué materiales te faltan y de dónde sale cada uno. También desde la Enciclopedia.": "Выбери рецепт или профессию, и Alfa скажет, каких материалов не хватает и откуда каждый берется. Также из «Энциклопедии».",
  "Elwynn de día es pura paz: el río, los campos y el olor a pan de Villadorada.": "Элвиннский лес днем — сама безмятежность: река, поля и запах хлеба из Златоземья.",
  "Empieza de cero, por ejemplo después de mandar tu reporte.": "Начать с чистого листа, например после отправки отчета.",
- "En Bolsas, «Qué guardar» te dice lo que sirve más en el banco: materiales de las recetas de tus otros personajes, lo que piden sus misiones y equipo que tu clase no usa. Con un banquero, «Al banco» y listo.": "В «Сумках» раздел «Что убрать в банк» подскажет, что полезнее хранить в банке: материалы для рецептов других твоих персонажей, то, что просят их задания, и снаряжение, которое твой класс не носит. У банкира — «В банк», и готово.",
  "En Comercio, en «Oficios», cada uno tiene su guía de 1 a 300: qué hacer en cada tramo, lo que te falta y dónde aprender el siguiente rango.": "В «Торговле», в «Профессиях», у каждой есть гид с 1 до 300: что делать на каждом отрезке, чего не хватает и где учить следующую ступень.",
  "En Comercio, en «Tu lista de compras», agrega una receta o un oficio: te digo cuánto tienes, cuánto te falta y de dónde sale. Se va llenando sola mientras juntas.": "В «Торговле», в «Твоем списке покупок», добавь рецепт или профессию: я скажу, сколько у тебя есть, сколько не хватает и откуда это берется. Список заполняется сам, пока ты собираешь.",
  "En Cuna del Invierno la nieve no se acaba. Los osos y los yetis andan de buen humor.": "В Зимних Ключах снег никогда не кончается. Медведи и йети в хорошем настроении.",
@@ -819,5 +818,6 @@
  "¿Quién tiene…?": "У кого есть...?",
  "¿Qué buscas? Un objeto, un material…": "Что ищешь? Предмет, материал...",
  "Sube al nivel %d: te falta %d %%": "Уровень %d: осталось %d%%",
- "No pude restaurar": "Не удалось восстановить"
+ "No pude restaurar": "Не удалось восстановить",
+ "En Bolsas, «Qué guardar» te dice lo que sirve más en el banco: materiales y misiones de tus otros personajes y equipo que tu clase no usa. Con un banquero, «Al banco» y listo.": "В «Сумках» «Что убрать в банк» подскажет, что полезнее хранить в банке: материалы и задания других персонажей и снаряжение, которое твой класс не носит. У банкира — «В банк», и готово."
 }

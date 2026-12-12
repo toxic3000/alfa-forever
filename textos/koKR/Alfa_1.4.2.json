@@ -24,7 +24,6 @@
  "tu ficha: tu personaje en 3D, tus cifras, tus oficios y todos tus personajes": "내 카드: 3D 캐릭터, 수치, 전문 기술, 모든 캐릭터",
  "Tu personaje en 3D, tus cifras, tus oficios y todos tus personajes. También con /alfa ficha.": "3D 캐릭터, 수치, 전문 기술, 모든 캐릭터. /alfa ficha 로도 열려요.",
  "Señalar los objetos de tus misiones": "퀘스트 물체 표시",
- "Mientras una misión te pide tocar algo (unas cajas, una planta), el juego marca con su ícono el objeto que tienes enfrente y tu tecla de interactuar lo toma. Al terminar, tu configuración vuelve como estaba.": "퀘스트가 무언가(상자, 식물)를 만지라고 할 때, 게임이 앞에 있는 물체에 아이콘을 표시하고 상호작용 키로 집을 수 있어요. 끝나면 설정이 원래대로 돌아와요.",
  "Hace %d días": "%d일 전",
  "%s ya se puede usar": "%s 사용 가능",
  "%s: ya puedes": "%s 준비됨",
@@ -32,5 +31,6 @@
  "Limpiar mapa": "지도 정리",
  "Ver todo": "모두 보기",
  "Escondí %d tipos de íconos de Alfa. Un clic y vuelven como estaban.": "Alfa 아이콘 %d종류를 숨겼어요. 클릭하면 원래대로 돌아와요.",
- "Esconde los íconos de Alfa que no son esenciales: quedan tú, tu grupo, tus marcadores y la guía. Un clic más y vuelven.": "필수가 아닌 Alfa 아이콘을 숨겨요: 나, 파티, 표시, 가이드는 남아요. 한 번 더 클릭하면 돌아와요."
+ "Esconde los íconos de Alfa que no son esenciales: quedan tú, tu grupo, tus marcadores y la guía. Un clic más y vuelven.": "필수가 아닌 Alfa 아이콘을 숨겨요: 나, 파티, 표시, 가이드는 남아요. 한 번 더 클릭하면 돌아와요.",
+ "Mientras una misión te pide tocar algo, el juego marca con su ícono el objeto de enfrente y tu tecla de interactuar lo toma. Al terminar, tu configuración vuelve como estaba.": "퀘스트가 무언가를 만지라고 하는 동안 게임이 앞의 대상을 아이콘으로 표시하고 상호작용 키로 집습니다. 끝나면 설정은 원래대로 돌아갑니다."
 }

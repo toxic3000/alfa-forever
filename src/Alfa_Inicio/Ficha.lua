@@ -625,6 +625,7 @@ local function armar()
 		modelo:SetPoint("BOTTOMRIGHT", ui.escena, "BOTTOMRIGHT", -4, 26)
 		ui.giro = 0
 		-- Arrastra para girarlo (solo mientras arrastras corre algo por cuadro).
+		modelo.alfaObvio = true -- (1.7.2, 39: «Arrastra para girar» está escrito abajo)
 		modelo:EnableMouse(true)
 		modelo:SetScript("OnMouseDown", function(self) self.alfaX = GetCursorPosition and GetCursorPosition() or 0 end)
 		modelo:SetScript("OnMouseUp", function(self) self.alfaX = nil end)

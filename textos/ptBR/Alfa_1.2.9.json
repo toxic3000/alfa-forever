@@ -276,7 +276,6 @@
  "Elige una receta o un oficio y Alfa te dice qué materiales te faltan y de dónde sale cada uno. También desde la Enciclopedia.": "Escolha uma receita ou uma profissão e o Alfa diz quais materiais faltam e de onde vem cada um. Também pela Enciclopédia.",
  "Elwynn de día es pura paz: el río, los campos y el olor a pan de Villadorada.": "Elwynn de dia é pura paz: o rio, os campos e o cheiro de pão de Vila d'Ouro.",
  "Empieza de cero, por ejemplo después de mandar tu reporte.": "Comece do zero, por exemplo depois de mandar seu relatório.",
- "En Bolsas, «Qué guardar» te dice lo que sirve más en el banco: materiales de las recetas de tus otros personajes, lo que piden sus misiones y equipo que tu clase no usa. Con un banquero, «Al banco» y listo.": "Em Bolsas, «O que guardar» diz o que serve mais no banco: materiais das receitas dos seus outros personagens, o que as missões deles pedem e equipamento que sua classe não usa. Com um bancário, «Para o banco» e pronto.",
  "En Comercio, en «Oficios», cada uno tiene su guía de 1 a 300: qué hacer en cada tramo, lo que te falta y dónde aprender el siguiente rango.": "Em Comércio, em «Profissões», cada uma tem seu guia de 1 a 300: o que fazer em cada trecho, o que falta e onde aprender o próximo posto.",
  "En Comercio, en «Tu lista de compras», agrega una receta o un oficio: te digo cuánto tienes, cuánto te falta y de dónde sale. Se va llenando sola mientras juntas.": "Em Comércio, em «Sua lista de compras», adicione uma receita ou uma profissão: digo quanto você tem, quanto falta e de onde vem. Ela vai se completando sozinha enquanto você junta.",
  "En Cuna del Invierno la nieve no se acaba. Los osos y los yetis andan de buen humor.": "Em Hibérnia a neve nunca acaba. Os ursos e os yetis estão de bom humor.",
@@ -819,5 +818,6 @@
  "¿Quién tiene…?": "Quem tem...?",
  "¿Qué buscas? Un objeto, un material…": "O que você procura? Um item, um material...",
  "Sube al nivel %d: te falta %d %%": "Chegue ao nível %d: faltam %d%%",
- "No pude restaurar": "Não consegui restaurar"
+ "No pude restaurar": "Não consegui restaurar",
+ "En Bolsas, «Qué guardar» te dice lo que sirve más en el banco: materiales y misiones de tus otros personajes y equipo que tu clase no usa. Con un banquero, «Al banco» y listo.": "Em Bolsas, “O que guardar” diz o que serve mais no banco: materiais e missões dos seus outros personagens e equipamento que sua classe não usa. Com um banqueiro, “Para o banco” e pronto."
 }

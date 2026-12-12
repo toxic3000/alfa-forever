@@ -3953,7 +3953,7 @@ end
 if N.Confirmar then
 	N.Confirmar("nucleo", {
 		{ id = "instructorOficio", area = L["Los datos de Alfa"], titulo = L["¿Quién enseña Cocina Artesano en Forever?"],
-			texto = L["1. Con Cocina en 225, habla con el instructor de Cocina de tu capital y abre su lista (con sus filtros en «todo»).\n2. Escribe /alfa datos instructor.\nFunciona si: dice qué rangos enseña. Si alguno pide 200 o más de Cocina, Forever lo cambió: avísale a Toxic, la guía no tendría que mandarte con Dirge a Gadgetzan."] },
+			texto = L["Con Cocina en 225, abre la lista completa del instructor de tu capital y escribe /alfa datos instructor.\nFunciona si: dice qué rangos enseña. Si alguno pide 200 o más, cuéntanoslo."] },
 	})
 end
 

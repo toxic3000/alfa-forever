@@ -52,7 +52,6 @@
  "Aún no buscas grupos en la ventana del juego: busca una vez y vuelve a escribir esto.": "아직 게임 창에서 파티를 찾지 않았어요. 한 번 찾아본 뒤 다시 입력하세요.",
  "Viste %d búsquedas: la última trajo %d grupos; %d grupos decían su misión.": "검색 %d번: 마지막 검색에서 파티 %d개, 퀘스트가 표시된 파티 %d개.",
  "El buscador de grupos de Forever": "Forever의 파티 찾기",
- "1. Abre el buscador de grupos del juego (si lo tiene tu cliente) y busca grupos de misiones.\n2. Escribe /alfa confirmar y pulsa este punto.\nFunciona si: dice cuántos grupos viste y cuántos decían su misión. Si no hay buscador, también sirve saberlo: cuéntalo con /alfa reportar.": "1. 게임의 파티 찾기를 열고 (클라이언트에 있다면) 퀘스트 파티를 검색하세요.\n2. /alfa confirmar를 입력하고 이 항목을 누르세요.\n정상이라면: 본 파티 수와 퀘스트가 표시된 파티 수를 알려 줘요. 파티 찾기가 없다면 그것도 알려 주세요: /alfa reportar.",
  "%s ya vio tu pedido: si te abre la puerta, te llega su invitación.": "%s님이 요청을 봤어요. 문을 열어 주면 초대가 와요.",
  "Ese pedido ya pasó: si todavía quiere entrar, te lo vuelve a pedir.": "그 요청은 지났어요. 아직 들어오고 싶다면 다시 요청할 거예요.",
  "%s pide entrar a tu guarida": "%s님이 굴에 들어오고 싶어 해요",
@@ -69,5 +68,6 @@
  "A %s le faltan %d": "%s님은 %d개 남았어요",
  "Buscar quién la hace": "누가 하는지 찾기",
  "%d lobo de la manada lleva esta misión. Clic: quién es, cómo va y dónde está.": "무리의 늑대 %d마리가 이 퀘스트를 하고 있어요. 클릭: 누구인지, 진행도와 위치.",
- "%d lobos de la manada llevan esta misión. Clic: quiénes son, cómo van y dónde están.": "무리의 늑대 %d마리가 이 퀘스트를 하고 있어요. 클릭: 누구인지, 진행도와 위치."
+ "%d lobos de la manada llevan esta misión. Clic: quiénes son, cómo van y dónde están.": "무리의 늑대 %d마리가 이 퀘스트를 하고 있어요. 클릭: 누구인지, 진행도와 위치.",
+ "Busca grupos de misiones en el buscador de grupos del juego y pulsa este punto en /alfa confirmar.\nFunciona si: dice cuántos grupos viste y cuántos decían su misión.": "게임 파티 찾기에서 퀘스트 파티를 찾고 /alfa confirmar의 이 항목을 누르세요.\n정상이라면: 본 파티 수와 퀘스트를 밝힌 파티 수가 나옵니다."
 }

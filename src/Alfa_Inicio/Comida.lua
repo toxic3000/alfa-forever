@@ -218,9 +218,16 @@ local function avisar(faltan, nada, cuantos)
 	end
 	local txt = format(L["A tu nivel te conviene %s: lo vende el posadero o un vendedor de comida."], Co.QueComprar(faltan))
 	if cuantos and cuantos > 0 then txt = (cuantos == 1 and L["Te queda 1."] or format(L["Te quedan %d."], cuantos)) .. " " .. txt end
-	K.Aviso({ titulo = titulo, texto = txt, icono = "ic-comercio", tono = "aviso", duracion = 10,
+	K.Aviso({ titulo = titulo, texto = txt, icono = "ic-comercio", tono = "aviso", duracion = 10, sirve = "comida",
 		accion = { texto = L["Llévame a comprar"], alClic = Co.Ir } })
 end
+
+-- 1.7.2 (36): el aviso que no viste sirve mientras te siga faltando.
+N.SirveSi("comida", function()
+	local comida, agua = Co.Contar()
+	local umbral = tonumber(N.Get("inicio", "comidaMin")) or 5
+	return grado(comida, umbral) > 0 or (Co.NecesitaAgua() and grado(agua, umbral) > 0) or false
+end)
 
 function Co.Revisar(silencio)
 	if combate() then

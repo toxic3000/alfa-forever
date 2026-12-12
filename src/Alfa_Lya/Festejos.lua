@@ -186,7 +186,6 @@ end
 if N.Escuchar then
 	-- (un momento después: el rastreador ya sabe si quedó algo omitido)
 	N.Escuchar("ALFA_GUIA_FIN", function(id) N.Despues(1, function() Fe.AlTerminarGuia(id) end) end)
-	N.Escuchar("GUIDE_COMPLETED", function(id) Fe.AlTerminarGuia(id) end)
 end
 
 ---------------------------------------------------------------------------

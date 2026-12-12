@@ -3,6 +3,10 @@
 --   N.Fabrica(seccion, t)            los valores de fábrica de una sección ("bolsas", {...})
 --   N.Ajuste(ruta) -> valor          "bolsas.orden": lo guardado, o el de fábrica
 --   N.AjusteDeFabrica(ruta) -> valor
+--   N.AjusteLibre(seccion, ...)       ajustes que de fábrica no tienen nada guardado: dónde
+--                                    pusiste una ventana, el orden que elegiste (1.7.2, 45).
+--                                    nil = «en su lugar de siempre»
+--   N.AjustesLibres() -> { ruta, ... }   para que «Restablecer todos los ajustes» también los regrese
 --   N.PonerAjuste(ruta, valor)       guarda y avisa SETTING_CHANGED(ruta, valor de ahora)
 --   N.RestablecerAjustes(seccion)    olvida lo guardado de una sección (nil: todas)
 --   N.BaseAjustes() -> AlfaDB        (la crea si el juego la devolvió en nil)
@@ -25,7 +29,7 @@
 -- (hecha): seguir con ella al cargar quiere decir que la cuenta es nueva.
 
 local B = AlfaBase
-local type, pairs, pcall = type, pairs, pcall
+local type, pairs, pcall, select = type, pairs, pcall, select
 
 local fabrica = {}
 local partes = {} -- "ui.scale" -> { "ui", "scale" }
@@ -86,6 +90,12 @@ function B.AjusteDeFabrica(ruta)
 	return buscar(fabrica, claves(ruta))
 end
 
+local vacios = {}
+function B.AjusteLibre(seccion, ...)
+	for i = 1, select("#", ...) do vacios[#vacios + 1] = seccion .. "." .. select(i, ...) end
+end
+function B.AjustesLibres() return vacios end
+
 -- Todo lo de fábrica (tools/fabrica.py lo vuelca): de solo lectura.
 function B.Fabricas() return fabrica end
 
@@ -134,4 +144,4 @@ function B.RestablecerAjustes(seccion)
 	B.Emitir("SETTING_CHANGED", seccion or "", nil)
 end
 
-B.Publicar("Fabrica", "Ajuste", "AjusteDeFabrica", "PonerAjuste", "RestablecerAjustes", "BaseAjustes")
+B.Publicar("Fabrica", "AjusteLibre", "AjustesLibres", "Ajuste", "AjusteDeFabrica", "PonerAjuste", "RestablecerAjustes", "BaseAjustes")

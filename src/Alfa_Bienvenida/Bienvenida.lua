@@ -491,7 +491,6 @@ N.Evento("PLAYER_ENTERING_WORLD", function()
 	if pendiente and C_Timer and C_Timer.After then C_Timer.After(ESPERA, intentar) end
 	if notasPendientes and C_Timer and C_Timer.After then C_Timer.After(ESPERA_NOTAS, intentarNotas) end
 end)
-N.Escuchar("ROUTE_CHOICE_HIDDEN", function() intentarTodo() end)
 
 ---------------------------------------------------------------------------
 -- Comando y contrato

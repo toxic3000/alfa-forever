@@ -220,7 +220,6 @@
  "Si te quedas sin lanzar": "如果你停止抛竿",
  "Si tu caña no tiene cebo, tu tecla pone el mejor que tengas (o el que prefieras) antes de lanzar.": "如果鱼竿上没有鱼饵，你的按键会在抛竿前装上你最好的鱼饵（或你偏好的那种）。",
  "Siempre con cebo": "始终带饵",
- "Siempre: te ofrece la historia de cada misión y un dato de cada zona nueva. A veces: de las misiones que tomas sin leer, y no siempre. Solo si le pido: con clic derecho, «Cuéntame algo de aquí». Las historias se guardan igual.": "总是：她会提出讲每个任务的故事，以及每个新区域的一则趣闻。有时：针对你没读就接下的任务，而且不是每次都讲。只在我要求时：右键点击“跟我讲讲这里”。无论如何故事都会被保存。",
  "Sigue subiendo: %d de %d": "继续提升：%d / %d",
  "Sigues con tu equipo de pesca.": "你还穿着钓鱼装备。",
  "Siguiente: %s (%d de %d)": "下一个：%s（%d / %d）",
@@ -248,5 +247,6 @@
  "Su final no alcanzó a guardarse.": "它的结局没来得及保存。",
  "Suave": "柔和",
  "Los datos del mundo no están disponibles: faltan los bancos, las misiones y de dónde sale cada cosa.": "世界数据不可用：缺少鱼群、任务以及各种东西的来源。",
- "Lo que te pasa a ti: curación recibida, esquivas, recursos. La primera vez puede pedir que vuelvas a entrar al juego.": "发生在你身上的事：受到的治疗、躲闪、资源。第一次可能需要重新进入游戏。"
+ "Lo que te pasa a ti: curación recibida, esquivas, recursos. La primera vez puede pedir que vuelvas a entrar al juego.": "发生在你身上的事：受到的治疗、躲闪、资源。第一次可能需要重新进入游戏。",
+ "Siempre: la historia de cada misión y un dato de cada zona nueva. A veces: solo de las que tomas sin leer. Solo si le pido: clic derecho, «Cuéntame algo de aquí». Las historias se guardan igual.": "总是：每个任务的故事和每个新区域的一则趣闻。有时：只针对你没读就接下的任务。只在我要求时：右键“跟我讲讲这里”。无论如何故事都会保存。"
 }

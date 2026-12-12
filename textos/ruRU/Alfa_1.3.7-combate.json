@@ -23,7 +23,6 @@
  "El medidor del juego está apagado": "Измеритель урона игры выключен",
  "Alfa lee el medidor oficial del juego para mostrarte el daño de tu grupo.": "Alfa читает официальный измеритель игры, чтобы показать тебе урон группы.",
  "¿Dónde veo el daño de mi grupo?": "Где посмотреть урон моей группы?",
- "En grupo, en banda o en una mazmorra sale sola una gráfica pequeña abajo a la derecha con el daño de cada quien. Clic derecho sobre ella para cambiar lo que mide o anunciarlo; su X la esconde hasta tu próximo grupo. También con /alfa dps.": "В группе, рейде или подземелье внизу справа сам появляется небольшой график с уроном каждого. Правый клик по нему — изменить, что он измеряет, или объявить; его крестик скрывает его до следующей группы. Также через /alfa dps.",
  "La gráfica de daño de tu grupo": "График урона твоей группы",
  "Sale sola en grupo, en banda y en mazmorras, pequeña y abajo a la derecha. Yendo solo, no.": "Появляется сам в группе, в рейде и в подземельях — небольшой, внизу справа. В одиночку нет.",
  "Jefes y mazmorras": "Боссы и подземелья",
@@ -61,7 +60,6 @@
  "Su próximo ataque": "Его следующая атака",
  "Aliento de fuego": "Огненное дыхание",
  "¿Alfa me avisa lo que va a hacer el jefe?": "Alfa предупредит, что сделает босс?",
- "Sí, poco a poco: en cada pelea Alfa aprende cada cuánto lanza el jefe sus ataques. La próxima vez verás una línea chica como «Próximo Aliento en ~15 s». La primera pelea no dice nada: está aprendiendo.": "Да, понемногу: в каждом бою Alfa узнаёт, как часто босс применяет свои атаки. В следующий раз ты увидишь маленькую строку вроде «Следующее Дыхание через ~15 с». В первом бою он молчит: он учится.",
  "Tus efectos": "Твои эффекты",
  "Tus efectos a la vista": "Твои эффекты на экране",
  "Tus venenos, maldiciones, escudos y curas que duran, con lo que les queda, en una fila chica.": "Твои яды, проклятия, щиты и длительные исцеления с оставшимся временем, в маленьком ряду.",
@@ -69,5 +67,7 @@
  "Se acabó: %s": "Закончилось: %s",
  "un efecto tuyo": "один из твоих эффектов",
  "¿Cuánto le queda a mis efectos?": "Сколько осталось моим эффектам?",
- "Prende «Tus efectos a la vista» en Combate: una fila chica con tus venenos, maldiciones, escudos y curas que duran, con los segundos que les quedan. Si uno se cae en plena pelea, te avisa.": "Включи «Твои эффекты на экране» в разделе «Бой»: маленький ряд с твоими ядами, проклятиями, щитами и длительными исцелениями и оставшимися секундами. Если один спадёт посреди боя, он предупредит."
+ "Prende «Tus efectos a la vista» en Combate: una fila chica con tus venenos, maldiciones, escudos y curas que duran, con los segundos que les quedan. Si uno se cae en plena pelea, te avisa.": "Включи «Твои эффекты на экране» в разделе «Бой»: маленький ряд с твоими ядами, проклятиями, щитами и длительными исцелениями и оставшимися секундами. Если один спадёт посреди боя, он предупредит.",
+ "En grupo o en mazmorra sale sola una gráfica chica, abajo a la derecha, con el daño de cada quien. Clic derecho: cambiar qué mide o anunciarlo. Su X la esconde. También /alfa dps.": "В группе или подземелье внизу справа сам появляется небольшой график урона каждого. Правый клик — сменить, что он измеряет, или объявить. Крестик скрывает его. Также /alfa dps.",
+ "Sí, poco a poco: en cada pelea Alfa aprende cada cuánto lanza el jefe sus ataques, y la próxima vez verás «Próximo Aliento en ~15 s». En la primera no dice nada.": "Да, понемногу: в каждом бою Alfa узнаёт, как часто босс атакует, и в следующий раз ты увидишь «Следующее Дыхание через ~15 с». В первом бою ничего не скажет."
 }

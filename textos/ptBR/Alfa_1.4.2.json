@@ -24,7 +24,6 @@
  "tu ficha: tu personaje en 3D, tus cifras, tus oficios y todos tus personajes": "sua ficha: seu personagem em 3D, seus números, suas profissões e todos os seus personagens",
  "Tu personaje en 3D, tus cifras, tus oficios y todos tus personajes. También con /alfa ficha.": "Seu personagem em 3D, seus números, suas profissões e todos os seus personagens. Também com /alfa ficha.",
  "Señalar los objetos de tus misiones": "Indicar os objetos das suas missões",
- "Mientras una misión te pide tocar algo (unas cajas, una planta), el juego marca con su ícono el objeto que tienes enfrente y tu tecla de interactuar lo toma. Al terminar, tu configuración vuelve como estaba.": "Enquanto uma missão pede para tocar algo (caixas, uma planta), o jogo marca com seu ícone o objeto à sua frente e sua tecla de interagir o pega. Depois, sua configuração volta como estava.",
  "Hace %d días": "Há %d dias",
  "%s ya se puede usar": "%s já pode ser usado",
  "%s: ya puedes": "%s pronto",
@@ -32,5 +31,6 @@
  "Limpiar mapa": "Limpar mapa",
  "Ver todo": "Ver tudo",
  "Escondí %d tipos de íconos de Alfa. Un clic y vuelven como estaban.": "Escondi %d tipos de ícones do Alfa. Um clique e eles voltam como estavam.",
- "Esconde los íconos de Alfa que no son esenciales: quedan tú, tu grupo, tus marcadores y la guía. Un clic más y vuelven.": "Esconde os ícones não essenciais do Alfa: ficam você, seu grupo, seus marcadores e o guia. Mais um clique e eles voltam."
+ "Esconde los íconos de Alfa que no son esenciales: quedan tú, tu grupo, tus marcadores y la guía. Un clic más y vuelven.": "Esconde os ícones não essenciais do Alfa: ficam você, seu grupo, seus marcadores e o guia. Mais um clique e eles voltam.",
+ "Mientras una misión te pide tocar algo, el juego marca con su ícono el objeto de enfrente y tu tecla de interactuar lo toma. Al terminar, tu configuración vuelve como estaba.": "Enquanto uma missão pede para tocar algo, o jogo marca com seu ícone o objeto à frente e sua tecla de interagir o pega. Depois, sua configuração volta como estava."
 }

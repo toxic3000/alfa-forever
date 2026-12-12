@@ -478,7 +478,7 @@ function Ce.Decir(c)
 	end
 	-- 1.3.7: con No molestar, lo importante queda en «Lo que me perdí».
 	if por == "calma" and c.importante and N.Perdido then
-		pcall(N.Perdido, { titulo = L["Lya"], texto = c.texto, icono = "ic-lobo", origen = "lya" })
+		pcall(N.Perdido, N.ConVida({ titulo = L["Lya"], texto = c.texto, icono = "ic-lobo", origen = "lya" }, c))
 		if type(c.alDecir) == "function" then K.Llamar(c.alDecir) end
 		return "espera", por
 	end
@@ -493,8 +493,8 @@ function Ce.Decir(c)
 	-- sale uno cada rato; lo demás queda en la campanita. c.tope = false: siempre.
 	if c.importante and not c.pedido and c.tope ~= false and not (c.enMazmorra or c.alEntrar or c.importante == "siempre") and N.TopeCalla then
 		local a = type(c.acciones) == "table" and c.acciones[1] or nil
-		local o = { titulo = L["Lya"], texto = c.texto, icono = "ic-lobo", alfaFirma = "lya",
-			accion = a and not a.seguro and type(a.fn) == "function" and { texto = a.texto, alClic = a.fn } or nil }
+		local o = N.ConVida({ titulo = L["Lya"], texto = c.texto, icono = "ic-lobo", alfaFirma = "lya",
+			accion = a and not a.seguro and type(a.fn) == "function" and { texto = a.texto, alClic = a.fn } or nil }, c)
 		if N.TopeCalla(o, 3) then
 			if c.voz then Ce.Anotar(c.voz) end
 			if type(c.alDecir) == "function" then K.Llamar(c.alDecir) end

@@ -325,10 +325,6 @@ PASO("7. NAV6: lo que dejaste de seguir se suelta; lo retenido (seguir a un lobo
   llegarAMeta(-9200, -100)
   REVISA(V.DestinoActual() == lobo, "lo retenido (seguir a un lobo) se soltó al avanzar la guía")
   V.Soltar()
-  -- los mensajes del motor viejo siguen soltando todo, como antes (prueba_150_flecha)
-  local mano = V.Destino(1429, 41, 41, "A mano")
-  B.Emitir("STEP_CHANGED", 9)
-  REVISA(V.DestinoActual() ~= mano, "STEP_CHANGED ya no suelta lo puesto a mano")
   RUN_TIMERS(3)
   if G.CerrarPestana then while G.Pestanas and #G.Pestanas() > 0 do G.CerrarPestana(1, true) end end
   RUN_TIMERS(3)

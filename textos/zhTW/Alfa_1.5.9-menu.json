@@ -28,8 +28,6 @@
  "Las historias de Forever en «Cómo voy»": "「我的進度」裡的 Forever 故事",
  "Son las misiones propias de Forever, en cadena. En «Cómo voy» te digo cuál llevas y cuántas te faltan, con «Llévame»; todas están en /alfa historias.": "這是 Forever 自己的連續任務。在「我的進度」裡我會告訴你在做哪一段、還剩幾個，並有「帶我去」；全部都在 /alfa historias。",
  "Alfa aún no tiene con qué comparar: lo sabrá la próxima vez que entres (con «Tiempo jugado» prendido).": "Alfa 還沒有可以比較的資料：下次登入時就會知道（需開啟「在「我的進度」顯示遊戲時間」）。",
- "1. Con un personaje de nivel 15 o más, abre «Cómo voy».\n2. Mira «Para ti ahora».\nFunciona si: sale «Reto del Legado» con lo que te falta (por ejemplo, los jefes de las mazmorras de tu nivel) y «Guíame» pone la flecha en el más cercano. Si no sale nada, escribe /dump GetAchievementCriteriaInfo(id, 1) con el id de un reto y cuéntanos qué tipo dice.": "1. 用 15 級以上的角色打開「我的進度」。\n2. 查看「你現在適合的」。\n成功的標誌：出現「傳承挑戰」，顯示你還缺的（例如你等級的地城首領），「帶我去」把箭頭指向最近的。如果什麼都沒有，輸入 /dump GetAchievementCriteriaInfo(id, 1)（填一個挑戰的 id），告訴我們它顯示的類型。",
- "1. Un día de fiesta del juego (mira el calendario del juego), abre «Cómo voy».\n2. Mira «Para ti ahora».\nFunciona si: sale «La fiesta de hoy» con el nombre de la fiesta, sus misiones a tu nivel y sus comerciantes cerca, y «Guíame» pone la flecha con quien da la primera. Sin fiesta no sale nada.": "1. 在遊戲的節日當天（查看遊戲行事曆）打開「我的進度」。\n2. 查看「你現在適合的」。\n成功的標誌：出現「今天的節日」，顯示節日名稱、適合你等級的任務和附近的商人，「帶我去」把箭頭指向發布第一個任務的人。沒有節日時什麼都不出現。",
  "Te dejé en «Cómo voy» %d misiones de la fiesta a tu nivel.": "我在「我的進度」裡給你留了 %d 個適合你等級的節日任務。",
  "Te dejé en «Cómo voy» %d misión de la fiesta a tu nivel.": "我在「我的進度」裡給你留了 %d 個適合你等級的節日任務。",
  "tu montura en «Cómo voy», con lo que te falta": "「我的進度」裡的坐騎和還差什麼",
@@ -172,5 +170,7 @@
  "Cuando una misión de tu clase se abre para ti (por tu nivel), Alfa te avisa y te lleva con quien la da.": "當你的職業任務為你開放時（依等級），Alfa 會提醒你，並帶你去找發布者。",
  "Cuando se abre una misión de clase para ti, te avisa y te lleva.": "有適合你的職業任務開放時，提醒你並帶你前往。",
  "Mientras entrabas: %d cosa": "在你登入時：%d 件事",
- "Mientras entrabas: %d cosas": "在你登入時：%d 件事"
+ "Mientras entrabas: %d cosas": "在你登入時：%d 件事",
+ "Con un personaje de nivel 15 o más, mira «Para ti ahora» en «Cómo voy».\nFunciona si: sale «Reto del Legado» con lo que te falta y «Guíame» lleva la flecha al más cercano.": "用 15 級或以上的角色，查看「我的進度」裡的「你現在適合的」。\n正常的話：出現「傳承挑戰」及你還差的內容，「帶我去」會讓箭頭指向最近的一個。",
+ "Un día de fiesta del juego, mira «Para ti ahora» en «Cómo voy».\nFunciona si: sale «La fiesta de hoy» con sus misiones y «Guíame» te lleva con quien da la primera. Sin fiesta no sale nada.": "在遊戲節日當天，查看「我的進度」裡的「你現在適合的」。\n正常的話：出現「今天的節日」及其任務，「帶我去」會帶你找到第一個任務的發布者。沒有節日就不顯示。"
 }

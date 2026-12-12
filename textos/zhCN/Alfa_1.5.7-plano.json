@@ -1,8 +1,5 @@
 {
   "(intento %d)": "（第%d次尝试）",
-  "1. En una mazmorra con jefes arriba y abajo (por ejemplo, las Cuevas de los Lamentos), vence a un jefe.\n2. Mira la brújula y el plano (sus niveles, arriba).\nFunciona si: la brújula dice «Hay que subir» o «Hay que bajar» bien (no al revés) y el plano marca el nivel del siguiente jefe.": "1. 在上下都有首领的地下城（例如哀嚎洞穴）击败一个首领。\n2. 看看罗盘和地图（上方的楼层）。\n正常的话：罗盘正确地说「要往上走」或「要往下走」（不是反过来），地图标出下一个首领所在的楼层。",
-  "1. Entra a una mazmorra clásica (por ejemplo, las Minas de la Muerte) y aprieta M.\n2. Mira el plano: los jefes numerados en su lugar, el siguiente resaltado y la entrada.\n3. Pasa el ratón por un jefe y dale clic.\nFunciona si: el plano sale con sus jefes, el globo trae su consejo y el clic enseña lo que suelta. En una de Forever sin plano, la M abre el mapa del juego.": "1. 进入一个经典地下城（例如死亡矿井）并按 M。\n2. 看地图：首领按编号标在各自的位置，下一个高亮显示，还有入口。\n3. 把鼠标移到一个首领上并点击。\n正常的话：地图显示首领，提示里有建议，点击会显示掉落。在没有地图的 Forever 地下城，M 会打开游戏地图。",
-  "1. Entra a una mazmorra y camina un poco.\n2. Abre su mapa (M).\nFunciona si: el plano dice dónde estás con tu flecha y la brújula gira contigo. Si dice «Vas por aquí (aprox.)», el juego no comparte tu posición dentro: Alfa ya lo anotó y sigue con tu avance por jefes. Cualquiera de las dos sirve para saberlo.": "1. 进入一个地下城并走几步。\n2. 打开它的地图（M）。\n正常的话：地图用你的箭头显示你在哪里，罗盘随你转动。如果显示「大约在这里」，说明游戏在里面不提供你的位置：Alfa 已经记下，会按首领进度带你走。两种结果都能告诉我们需要知道的。",
   "Abajo [nivel]": "下层",
   "Alfa aprende sus jefes al pelear con ellos: llevas %d.": "Alfa 会在你与首领战斗时认识它们：目前 %d 个。",
   "Alfa aún no conoce a los que faltan: los aprende al pelear con ellos.": "Alfa 还不认识剩下的首领：会在战斗中认识它们。",
@@ -36,5 +33,8 @@
   "misiones %d de %d": "任务 %d/%d",
   "sigue [jefe]": "下一个",
   "vencido [jefe]": "已击败",
-  "¿Alfa sabe dónde estás dentro de una mazmorra?": "Alfa 知道你在地下城里的位置吗？"
+  "¿Alfa sabe dónde estás dentro de una mazmorra?": "Alfa 知道你在地下城里的位置吗？",
+  "Entra a una mazmorra clásica y aprieta M; pasa el ratón por un jefe y haz clic.\nFunciona si: salen los jefes numerados y la entrada, con su consejo, y el clic enseña lo que suelta.": "进入一个经典地下城并按 M；鼠标移到首领上点击。\n正常的话：显示编号的首领和带提示的入口，点击会显示它的掉落。",
+  "Camina un poco dentro de una mazmorra y abre su mapa.\nFunciona si: tu flecha sale en el plano y la brújula gira contigo, o dice «Vas por aquí (aprox.)»: cualquiera de las dos sirve.": "在地下城里走一小段并打开它的地图。\n正常的话：你的箭头出现在平面图上且指南针随你转动，或显示“大约在这里”：任一种都行。",
+  "En una mazmorra con jefes arriba y abajo, vence a uno.\nFunciona si: la brújula dice bien «Hay que subir» o «Hay que bajar» y el plano marca el nivel del siguiente jefe.": "在首领分布于上下层的地下城里击败一个。\n正常的话：指南针正确提示“要往上走”或“要往下走”，平面图标出下一个首领所在的层。"
 }

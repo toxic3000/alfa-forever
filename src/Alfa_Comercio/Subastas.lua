@@ -310,14 +310,34 @@ function Su.Enganchar()
 	end
 end
 
+-- 1.7.2 (37): lo vendido que te espera en el buzón, junto (antes cada visita a la subasta contaba solo lo suyo).
+-- Al abrir el buzón ya lo ves ahí: empieza de cero.
+local function porCobrar()
+	local d = N.DatosPersonaje("comercio")
+	if type(d.porCobrar) ~= "table" then d.porCobrar = { n = 0, cobre = 0 } end
+	return d.porCobrar
+end
+Su.PorCobrar = porCobrar
+N.SirveSi("comercio.porCobrar", function() return porCobrar().n > 0 end)
+N.Evento("MAIL_SHOW", function()
+	local p = porCobrar()
+	if p.n == 0 then return end
+	p.n, p.cobre = 0, 0
+	N.YaNoSirve("comercio.porCobrar")
+end)
+
 local function alLlegar()
 	if not encendido() then return end
 	local _, nuevas, cobre = Su.Leer()
 	M.Cambio()
+	local p = porCobrar()
+	p.n, p.cobre = p.n + nuevas, p.cobre + cobre
 	if nuevas > 0 and not avisada and K and K.Aviso then
 		avisada = true
+		nuevas, cobre = p.n, p.cobre
 		K.Aviso({
 			id = "comercio.subastasVendidas", icono = "ic-oro", tono = "exito", duracion = 10, prioridad = "util",
+			sirve = "comercio.porCobrar", primero = true,
 			titulo = N.Plural(nuevas, L["¡Se vendió %d de tus subastas!"], L["¡Se vendieron %d de tus subastas!"]),
 			texto = (cobre > 0 and format(L["Unos %s, menos la comisión."], M.Dinero(cobre)) .. " " or "") .. L["El dinero te espera en el buzón."],
 			donde = L["Comercio > Tus subastas"],

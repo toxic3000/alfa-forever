@@ -31,6 +31,7 @@ M.Acomodo = Ac
 
 if N.Fabrica then
 	N.Fabrica("inicio", { contexto = true })
+	N.AjusteLibre("inicio", "orden", "ocultas", "avisoPos") -- tu orden, lo que ocultaste y dónde pusiste los avisos
 end
 
 -- Las partes de «Cómo voy», en su orden de fábrica (los ajustes de tus

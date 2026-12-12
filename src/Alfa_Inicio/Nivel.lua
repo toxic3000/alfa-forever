@@ -457,7 +457,7 @@ function Nv.AlSubir(nivel, vida, poder, talentos, _pvp, fue, agi, agu, int, esp)
 				f.mostrado = ahora()
 				completar(f)
 				if N.Perdido then
-					N.Perdido({ titulo = format(L["¡Nivel %d!"], nivel), texto = Nv.Linea(f) or "", icono = "ic-nivel", origen = "inicio.nivel",
+					N.Perdido({ titulo = format(L["¡Nivel %d!"], nivel), texto = Nv.Linea(f) or "", icono = "ic-nivel", origen = "inicio.nivel", sirve = "nivel", dato = nivel,
 						accion = { texto = L["Ver lo que ganaste"], alClic = abrirDe(nivel) } })
 				end
 			end })

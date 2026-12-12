@@ -17,7 +17,6 @@
  "Si te quedas sin lanzar": "Wenn du nicht mehr auswirfst",
  "Si tu caña no tiene cebo, tu tecla pone el mejor que tengas (o el que prefieras) antes de lanzar.": "Hat deine Angel keinen Köder, bringt deine Taste vor dem Auswerfen den besten an, den du hast (oder deinen bevorzugten).",
  "Siempre con cebo": "Immer mit Köder",
- "Siempre: te ofrece la historia de cada misión y un dato de cada zona nueva. A veces: de las misiones que tomas sin leer, y no siempre. Solo si le pido: con clic derecho, «Cuéntame algo de aquí». Las historias se guardan igual.": "Immer: Sie bietet dir die Geschichte jeder Quest und einen Fakt zu jeder neuen Zone an. Manchmal: zu den Quests, die du ungelesen annimmst, und nicht jedes Mal. Nur auf Nachfrage: mit Rechtsklick „Erzähl mir etwas über diesen Ort“. Die Geschichten werden so oder so gespeichert.",
  "Sigue subiendo: %d de %d": "Steig weiter: %d von %d",
  "Sigues con tu equipo de pesca.": "Du trägst noch deine Angelausrüstung.",
  "Siguiente: %s (%d de %d)": "Nächster: %s (%d von %d)",
@@ -229,5 +228,6 @@
  "Árboles, rocas, cercas y adornos: más alto, se ven completos desde más lejos.": "Bäume, Felsen, Zäune und Dekoration: Höher zeigt sie aus größerer Entfernung vollständig.",
  "Éxito": "Erfolg",
  "×%d": "×%d",
- "Última: %s ×%d · %d en la sesión": "Zuletzt: %s ×%d · %d in der Sitzung"
+ "Última: %s ×%d · %d en la sesión": "Zuletzt: %s ×%d · %d in der Sitzung",
+ "Siempre: la historia de cada misión y un dato de cada zona nueva. A veces: solo de las que tomas sin leer. Solo si le pido: clic derecho, «Cuéntame algo de aquí». Las historias se guardan igual.": "Immer: Geschichte jeder Quest und ein Fakt zu jeder neuen Zone. Manchmal: nur bei ungelesen angenommenen Quests. Nur auf Nachfrage: Rechtsklick, „Erzähl mir etwas über diesen Ort“. Immer gespeichert."
 }

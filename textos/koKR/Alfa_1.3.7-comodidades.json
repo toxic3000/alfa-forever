@@ -51,7 +51,6 @@
  "ID de misión": "퀘스트 ID",
  "Barra de información": "정보 막대",
  "Mostrar la barra de información": "정보 막대 표시",
- "Una franja chica con tus cuadros por segundo y latencia, el oro de esta sesión, tu durabilidad, el espacio en bolsas, la experiencia por hora y la hora. Un clic en cada dato abre su página. Arrástrala a donde quieras.": "초당 프레임과 지연 시간, 이번 접속의 골드, 내구도, 가방 공간, 시간당 경험치와 시간을 보여주는 작은 막대예요. 각 항목을 클릭하면 해당 페이지가 열려요. 원하는 곳으로 끌어 옮기세요.",
  "Moverla": "옮기기",
  "Probar la barra de información": "정보 막대 써보기",
  "Tu chat": "내 채팅",
@@ -59,7 +58,6 @@
  "Cada mensaje de tu chat empieza con la hora a la que llegó. Solo lo ves tú.": "채팅의 모든 메시지 앞에 도착한 시간이 붙어요. 나만 볼 수 있어요.",
  "Nombres con el color de su clase": "이름을 직업 색으로",
  "En tu chat, el nombre de cada jugador sale del color de su clase. Al apagarlo vuelve como lo tenías.": "채팅에서 플레이어 이름이 직업 색으로 나와요. 끄면 원래대로 돌아가요.",
- "Las direcciones (http, www, discord.gg) se vuelven un enlace: un clic abre un cuadro para copiarla. Al pasar el ratón por una ventana de chat, un botón copia sus últimas líneas (también /alfa copiar). Nada se envía.": "주소(http, www, discord.gg)가 링크가 돼요: 클릭하면 복사할 수 있는 상자가 열려요. 채팅 창에 마우스를 올리면 마지막 줄들을 복사하는 버튼이 나와요(/alfa copiar도 가능). 아무것도 보내지 않아요.",
  "Susurros a la vista": "귓속말 한눈에",
  "Guarda tus susurros por persona para leerlos después (/alfa susurros). Solo en tu computadora; Alfa nunca responde por ti.": "귓속말을 사람별로 저장해 나중에 읽을 수 있어요(/alfa susurros). 내 컴퓨터에만 저장되고, Alfa는 대신 답하지 않아요.",
  "Ver": "보기",
@@ -80,5 +78,7 @@
  "Ver el ID con Mayús": "Shift로 ID 보기",
  "Con Mayús presionada, el cuadro de un objeto, hechizo, PNJ o misión dice su número (ID), útil para reportar un error.": "Shift를 누르고 있으면 아이템, 주문, NPC, 퀘스트 툴팁에 번호(ID)가 나와요. 오류를 알릴 때 좋아요.",
  "Verlo siempre": "항상 보기",
- "El ID sale siempre, sin presionar Mayús.": "Shift를 누르지 않아도 ID가 항상 나와요."
+ "El ID sale siempre, sin presionar Mayús.": "Shift를 누르지 않아도 ID가 항상 나와요.",
+ "Una franja chica con tus cuadros por segundo, latencia, oro de la sesión, durabilidad, bolsas, experiencia por hora y la hora. Un clic en cada dato abre su página. Arrástrala a donde quieras.": "프레임, 지연 시간, 이번 접속의 골드, 내구도, 가방, 시간당 경험치, 시각을 보여 주는 작은 띠입니다. 항목을 클릭하면 해당 페이지가 열리고, 원하는 곳으로 끌 수 있습니다.",
+ "Las direcciones (http, www, discord.gg) se vuelven un enlace: un clic abre un cuadro para copiarla. Otro botón copia las últimas líneas del chat (/alfa copiar). Nada se envía.": "주소(http, www, discord.gg)는 링크가 되어 클릭하면 복사 창이 열립니다. 다른 버튼은 채팅 마지막 줄을 복사합니다(/alfa copiar). 아무것도 전송되지 않습니다."
 }

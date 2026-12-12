@@ -17,7 +17,6 @@
  "Ninguno de tus personajes tiene «%s» en el banco.": "어떤 캐릭터의 은행에도 「%s」이(가) 없어요.",
  "Olvidé %d personaje que no entraba hace mucho.": "오랫동안 접속하지 않은 캐릭터 %d명을 잊었어요.",
  "Olvidé %d personajes que no entraban hace mucho.": "오랫동안 접속하지 않은 캐릭터 %d명을 잊었어요.",
- "Para comprar casillas del banco con el botón del juego. Si el juego no te deja, cierra el banco y vuelve a hablar con el banquero: esa visita sale el banco del juego, sin Alfa de por medio. Después vuelve el de Alfa.": "게임의 버튼으로 은행 칸을 사기 위한 것이에요. 게임이 막으면 은행을 닫고 은행원에게 다시 말을 걸어요. 그때는 Alfa 없이 게임 은행이 열려요. 그 뒤에는 Alfa 은행이 돌아와요.",
  "Para equipar": "착용용",
  "Para misión": "퀘스트용",
  "Para misión, para oficio, para equipar, para usar y para vender.": "퀘스트용, 전문 기술용, 착용용, 사용용, 판매용.",
@@ -31,5 +30,6 @@
  "Usar el banco del juego": "게임 은행 사용",
  "Ya tienes el banco del juego a la vista": "이미 게임 은행이 보이고 있어요",
  "¡Casilla comprada!": "칸을 샀어요!",
- "…y %d más: búscalos en Personaje > Bolsas.": "…그리고 %d개 더: 캐릭터 > 가방에서 찾아보세요."
+ "…y %d más: búscalos en Personaje > Bolsas.": "…그리고 %d개 더: 캐릭터 > 가방에서 찾아보세요.",
+ "Para comprar casillas del banco con el botón del juego. Si no te deja, cierra y vuelve a hablar con el banquero: esa visita sale el banco del juego; después vuelve el de Alfa.": "게임 버튼으로 은행 칸을 구매할 때 씁니다. 안 되면 닫고 은행원과 다시 대화하세요. 그때는 게임의 은행이 열리고, 이후 Alfa의 은행이 돌아옵니다."
 }

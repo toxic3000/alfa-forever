@@ -8,6 +8,7 @@ Tres cosas que ya dieron sustos y el juego no avisa:
   * un ajuste que se lee o se guarda (N.Get("id", "clave"), N.Ajuste("id.clave"),
     N.Set, N.PonerAjuste, A.Get/A.Set) sin valor de fábrica (RegisterDefaults /
     N.Fabrica / `ajustes` de N.Modulo): lee nil, y un `== false` nunca se cumple.
+    El que a propósito no trae nada (dónde pusiste algo) lo dice: N.AjusteLibre.
     La lista de fábrica es tools/banco/referencia/fabrica.json (tools/fabrica.py).
   * una clave del reloj (N.Cada, N.Una, N.UnaSiNo, N.Antirrebote, N.Ticker) con el
     mismo nombre en dos archivos: la segunda reemplaza a la primera sin decir nada.
@@ -32,6 +33,7 @@ OK = "claves: ok"
 GET2 = re.compile(r"\bN\.(?:Get|Set)\(\s*\"(\w+)\"\s*,\s*\"(\w+)\"\s*[,)]")
 GET1 = re.compile(r"\b(?:N\.Ajuste|N\.PonerAjuste|N\.AjusteDeFabrica|A\.Get|A\.Set|AlfaNucleo\.Ajuste)\(\s*\"([\w.]+)\"\s*[,)]")
 RELOJ = re.compile(r"\bN\.(?:Cada|Una|UnaSiNo|Antirrebote|Ticker)\(\s*\"([^\"]+)\"")
+VACIO = re.compile(r"\b(?:N|B|AlfaBase|AlfaNucleo)\.AjusteLibre\(\s*\"(\w+)\"((?:\s*,\s*\"\w+\")+)\s*\)")
 MIGRA = re.compile(r"\bN\.Migracion\(\s*(\d+)\s*,")
 TIPOS = ("ajuste sin fábrica", "reloj repetida", "migración repetida")
 
@@ -67,6 +69,11 @@ def revisar() -> dict:
     """-> {tipo: {clave: ["archivo:línea", ...]}}"""
     rutas = fabrica()
     prefijos = set()
+    # 1.7.2 (45): los que de fábrica no guardan nada lo dicen (N.AjusteLibre): «Restablecer todo» también los regresa.
+    for p in archivos():
+        for _, l in lineas(p):
+            for seccion, resto in VACIO.findall(l):
+                rutas |= {f"{seccion}.{c}" for c in re.findall(r"\w+", resto)}
     for r in rutas:
         partes = r.split(".")
         for i in range(1, len(partes)):

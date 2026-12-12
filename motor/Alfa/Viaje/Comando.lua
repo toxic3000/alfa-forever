@@ -88,7 +88,7 @@ B.AlConectar(function()
 		{ id = "vuelosAnotados", area = T("Viajes"), titulo = T("Alfa anota tus vuelos"),
 			texto = T("1. Vuela de un maestro de vuelo a otro.\n2. Al bajar, escribe /alfa viaje.\nFunciona si: «Vuelos medidos» sube en uno y el cronómetro de vuelo dice ese tiempo la próxima vez.") },
 		{ id = "caminataDeVerdad", area = T("Viajes"), titulo = T("La ruta cuenta lo que de verdad caminas"),
-			texto = T("1. En Theramore, pon la flecha en Gadgetzan (Dirge Hojágil, el de Cocina).\n2. Escribe /alfa viaje.\nFunciona si: el tramo a pie dice «medido en el mapa a pie» o «lo que camina la flecha», con el mismo tiempo que la flecha (no «10 min»), y llegando a Gadgetzan la flecha no avisa «Pueblo enemigo».") },
+			texto = T("En Theramore, pon la flecha en Gadgetzan y escribe /alfa viaje.\nFunciona si: el tramo a pie dice el mismo tiempo que la flecha y al llegar no avisa «Pueblo enemigo».") },
 	})
 end)
 

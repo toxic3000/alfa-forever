@@ -131,6 +131,12 @@ for m = 4, 28, 4 do en(m, 10, function() rincon = RINCONES[(m / 4) % #RINCONES +
 en(12, 30, function() poner(303, LOG[303].t, true) FIRE_EVENT("QUEST_LOG_UPDATE") FIRE_EVENT("UNIT_QUEST_LOG_CHANGED", "player") end)
 en(22, 30, function() poner(294, LOG[294].t, true) FIRE_EVENT("QUEST_LOG_UPDATE") FIRE_EVENT("UNIT_QUEST_LOG_CHANGED", "player") end)
 en(20, 0, function() grupo = true FIRE_EVENT("GROUP_ROSTER_UPDATE") end)
+local ENLISTADAS = "" -- lo que guardaba la campanita antes de entregarlas
+en(24, 30, function()
+  local t = {}
+  for _, e in ipairs(N.Avisos()) do t[#t + 1] = tostring(e.titulo) end
+  ENLISTADAS = table.concat(t, " ; ")
+end)
 en(25, 0, function() for _, q in ipairs({ 303, 294 }) do quitar(q) HECHAS[q] = true FIRE_EVENT("QUEST_REMOVED", q) FIRE_EVENT("QUEST_TURNED_IN", q, 2450, 900) end FIRE_EVENT("QUEST_LOG_UPDATE") end)
 en(26, 0, function() poner(289, "La tripulación maldita", false) FIRE_EVENT("QUEST_ACCEPTED", 289) FIRE_EVENT("QUEST_LOG_UPDATE") end)
 en(30, 0, function() zona, rincon = "Loch Modan", "" FIEL_POSICION(0, -5000, -2700) FIRE_EVENT("ZONE_CHANGED_NEW_AREA") end)
@@ -199,7 +205,9 @@ PASO("nada se pierde: lo callado queda en la campanita", function()
   local titulos = {}
   for _, e in ipairs(N.Avisos()) do titulos[#titulos + 1] = tostring(e.titulo) end
   REVISA(#titulos >= 1, "la campanita está vacía")
-  REVISA(table.concat(titulos, " ; "):find("Lista para entregar", 1, true), "«¡Lista para entregar!» no quedó en la campanita: " .. table.concat(titulos, " ; "):sub(1, 300))
+  REVISA(ENLISTADAS:find("Lista para entregar", 1, true), "«¡Lista para entregar!» no quedó en la campanita: " .. ENLISTADAS:sub(1, 300))
+  -- 1.7.2 (36): ya las entregaste: el renglón se va solo
+  REVISA(not table.concat(titulos, " ; "):find("Lista para entregar", 1, true), "ya las entregaste y la campanita lo sigue diciendo")
 end)
 
 PASO("lo urgente, lo que pides y lo que contesta a un clic salen siempre", function()

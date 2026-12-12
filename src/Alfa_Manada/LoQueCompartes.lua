@@ -124,7 +124,7 @@ local CANALES = { GUILD = L["hermandad [vía]"], PARTY = L["grupo [vía]"], RAID
 
 function Lq.TextoRed()
 	local R = M.Red
-	local partes = { L["La Red de Alfa son mensajes entre addons: no salen en el chat ni los ve quien no usa Alfa. Lo de la manada va por un canal oculto de tu facción; lo de tu hermandad y tu grupo, por su canal del juego; nada sale dentro de mazmorras."] }
+	local partes = { L["La Red de Alfa son mensajes entre addons: no salen en el chat. Lo de la manada va por un canal oculto; lo de tu hermandad y tu grupo, por el suyo del juego; nada sale en mazmorras."] }
 	local via, porque = R.Via()
 	if via == "canal" then
 		local C = M.Canal

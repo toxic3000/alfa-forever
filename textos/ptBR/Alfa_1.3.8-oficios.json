@@ -69,10 +69,10 @@
  "Una tecla esconde todo Alfa menos la flecha, para explorar o tomar capturas. Otra pulsación lo devuelve. También con /alfa zen.": "Uma tecla esconde todo o Alfa menos a seta, para explorar ou tirar capturas. Outro toque volta tudo. Também com /alfa zen.",
  "Probar el modo Zen": "Testar o modo Zen",
  "Para volver: otra vez tu tecla, /alfa zen o el lobo del minimapa.": "Para voltar: sua tecla de novo, /alfa zen ou o lobo do minimapa.",
- "Alfa guarda tu última pelea: cuánto duró, tu daño y tu curación por segundo y lo que más te pegó. La ves en Combate o en el menú del medidor («Ver mi última pelea»); si quieres que salga sola, prende «Resumen al terminar cada pelea» en Combate.": "O Alfa guarda sua última luta: quanto durou, seu dano e sua cura por segundo e o que mais te acertou. Veja em Combate ou no menu do medidor (\"Ver minha última luta\"); para aparecer sozinho, ligue \"Resumo ao terminar cada luta\" em Combate.",
  "Ver mi última pelea": "Ver minha última luta",
  "A pedido": "Sob pedido",
  "Resumen al terminar cada pelea": "Resumo ao terminar cada luta",
  "Una tarjeta al terminar: cuánto duró, tu daño y tu curación por segundo y lo que más te pegó. Apagado, tu última pelea se guarda igual y la ves aquí arriba o en el menú del medidor.": "Um cartão ao terminar: quanto durou, seu dano e cura por segundo e o que mais te acertou. Desligado, sua última luta é guardada mesmo assim e você a vê aqui em cima ou no menu do medidor.",
- "Con habilidad %d": "Com habilidade %d"
+ "Con habilidad %d": "Com habilidade %d",
+ "Alfa guarda tu última pelea: duración, daño, curación y lo que más te pegó. La ves en Combate o en el menú del medidor. Para que salga sola, prende «Resumen al terminar cada pelea».": "O Alfa guarda sua última luta: duração, dano, cura e o que mais te acertou. Veja em Combate ou no menu do medidor. Para aparecer sozinho, ligue “Resumo ao terminar cada luta”."
 }

@@ -32,7 +32,6 @@
  "Se elige con una misión desde %d de habilidad y nivel %d. Piénsalo bien: el juego no te deja cambiarla sin olvidar el oficio (y sus recetas).": "Du wählst sie mit einer Quest ab Fertigkeit %d und Stufe %d. Überleg es dir gut: Das Spiel lässt dich sie nur ändern, wenn du den Beruf (und seine Rezepte) verlernst.",
  "Es hora de elegir: %s": "Zeit zu wählen: %s",
  "Tu especialización de oficio": "Deine Berufsspezialisierung",
- "1. Con Herrería en 200 (o Peletería en 225, o Ingeniería en 200), abre su guía con /alfa comercio oficios.\n2. Mira el paso «Es hora de elegir» y toca «Guíame» en una de las opciones.\nFunciona si: la flecha te lleva a quien da esa misión y, al elegirla, el paso queda hecho solo.": "1. Mit Schmiedekunst auf 200 (oder Lederverarbeitung auf 225 oder Ingenieurskunst auf 200) öffne die Anleitung mit /alfa comercio oficios.\n2. Sieh dir den Schritt „Zeit zu wählen“ an und tippe bei einer Option auf „Führe mich“.\nKlappt, wenn: der Pfeil dich zu dem bringt, der die Quest gibt, und der Schritt nach der Wahl von selbst erledigt ist.",
  "Armero": "Rüstungsschmied",
  "Forjador de armas": "Waffenschmied",
  "Peletería de escamas de dragón": "Drachenschuppenlederverarbeitung",
@@ -73,7 +72,6 @@
  "Crea lo que usa tu clase": "Stellt her, was deine Klasse nutzt",
  "Sirve a cualquier clase": "Für jede Klasse nützlich",
  "Ya los tienes": "Du hast sie schon",
- "Cada personaje puede tener dos oficios principales (y además Cocina, Pesca y Primeros auxilios). Estas parejas se ayudan: lo que juntas con uno, lo usa el otro. Ninguna es mala: con tus datos, así se ve.": "Jeder Charakter kann zwei Hauptberufe haben (dazu Kochkunst, Angeln und Erste Hilfe). Diese Paare helfen sich: Was du mit dem einen sammelst, nutzt der andere. Keins ist schlecht: Mit deinen Zahlen sieht es so aus.",
  "Ya tienes uno: las parejas que lo llevan te piden solo el otro.": "Du hast schon einen: Die Paare, die ihn enthalten, brauchen nur noch den anderen.",
  "Las parejas que se ayudan, con tus números": "Die Paare, die sich helfen, mit deinen Zahlen",
  "Te enseño los oficios al terminar el combate.": "Ich zeige dir die Berufe, wenn der Kampf vorbei ist.",
@@ -87,5 +85,7 @@
  "La sabe %s: dómala y aprendes ese rango.": "%s kann sie: Zähme es, dann lernst du diesen Rang.",
  "Lo que tu mascota puede aprender": "Was dein Begleiter lernen kann",
  "1. Con tu cazador y tu mascota a la vista, abre Talentos.\n2. Mira «Lo que tu mascota puede aprender» y toca «Llévame» en una.\nFunciona si: no te ofrece lo que tu mascota ya sabe y la flecha te lleva a esa bestia.": "1. Öffne mit deinem Jäger und deinem Begleiter in Sicht die Talente.\n2. Sieh dir „Was dein Begleiter lernen kann“ an und tippe bei einem auf „Bring mich hin“.\nKlappt, wenn: Es bietet nicht an, was dein Begleiter schon kann, und der Pfeil bringt dich zu diesem Wildtier.",
- "Tu mascota aprende un rango nuevo si domas una bestia que ya lo sabe y la tienes contigo un rato; luego se lo enseñas a tu mascota de siempre. Estas son las de tu nivel o menos, la más cerca de ti.": "Dein Begleiter lernt einen neuen Rang, wenn du ein Wildtier zähmst, das ihn schon kann, und es eine Weile behältst; dann bringst du ihn deinem üblichen Begleiter bei. Das sind die auf deiner Stufe oder darunter, die nächsten zu dir."
+ "Tu mascota aprende un rango nuevo si domas una bestia que ya lo sabe y la tienes contigo un rato; luego se lo enseñas a tu mascota de siempre. Estas son las de tu nivel o menos, la más cerca de ti.": "Dein Begleiter lernt einen neuen Rang, wenn du ein Wildtier zähmst, das ihn schon kann, und es eine Weile behältst; dann bringst du ihn deinem üblichen Begleiter bei. Das sind die auf deiner Stufe oder darunter, die nächsten zu dir.",
+ "Cada personaje puede tener dos oficios principales (y además Cocina, Pesca y Primeros auxilios). Estas parejas se ayudan: lo que juntas con uno lo usa el otro.": "Jeder Charakter kann zwei Hauptberufe haben (dazu Kochkunst, Angeln und Erste Hilfe). Diese Paare helfen sich: Was du mit dem einen sammelst, nutzt der andere.",
+ "Con Herrería o Ingeniería en 200, o Peletería en 225, abre su guía y toca «Guíame» en «Es hora de elegir».\nFunciona si: la flecha te lleva a quien da esa misión y, al elegirla, el paso queda hecho.": "Öffne mit Schmiedekunst/Ingenieurskunst 200 oder Lederverarbeitung 225 die Anleitung und klick bei „Zeit zu wählen“ auf „Führ mich“.\nFunktioniert, wenn: der Pfeil dich zum Questgeber führt und die Wahl den Schritt abschließt."
 }

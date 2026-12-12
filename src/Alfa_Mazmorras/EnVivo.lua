@@ -507,7 +507,7 @@ N.Evento("PLAYER_ENTERING_WORLD", function()
 	N.Despues(5, function() N.FueraDeCombate("mazmorras.envivo", function() pcall(Ev.Indexar) end) end)
 end)
 
-N.Escuchar("CODEX_LOADED", function() if actual then actual.porNpc = {} end end)
+N.Escuchar("ALFA_DATOS_LISTOS", function() if actual then actual.porNpc = {} end end)
 -- 1.5.6 (F4): Alfa aprendió un jefe de esta mazmorra (Aprender.lua): el índice se rehace
 -- la próxima vez que haga falta (fuera de combate).
 D.AlCambiar(function(que) if que == "jefes" and actual and not enCombate() then actual = nil end end)

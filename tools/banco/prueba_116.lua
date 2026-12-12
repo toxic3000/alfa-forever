@@ -40,7 +40,8 @@ step("Seguir: un destino que se queda no se suelta al cambiar de paso", function
   if not Nav.KeepTarget then error("falta Nav.KeepTarget (parche de tools/parches.py)") end
   local t = Nav.SetTarget(1429, 0.5, 0.5, "Ana")
   if not Nav.KeepTarget(t) then error("Nav.KeepTarget no aceptó el destino puesto") end
-  A.Fire("STEP_CHANGED")
+  NOW = NOW + 200 -- 1.7.2: el paso nuevo lo manda la guía propia (ALFA_GUIA_PASO)
+  AlfaNucleo.Emitir("ALFA_GUIA_PASO", 2, "paso")
   T(2)
   if Nav.GetTarget() ~= t then error("el paso nuevo le quitó la flecha a un destino que se queda") end
   Nav.ReleaseTarget()
@@ -48,9 +49,10 @@ step("Seguir: un destino que se queda no se suelta al cambiar de paso", function
   if Nav.GetTarget() == t then error("ReleaseTarget no soltó el destino") end
 end)
 
-step("Un destino normal sí se suelta al cambiar de paso (como siempre)", function()
+step("Un destino normal al que ya no vas sí se suelta al cambiar de paso (1.5.5, NAV6)", function()
   local t = Nav.SetTarget(1429, 0.4, 0.4, "Punto")
-  A.Fire("STEP_CHANGED")
+  NOW = NOW + 200 -- más de 2 minutos sin acercarte
+  AlfaNucleo.Emitir("ALFA_GUIA_PASO", 3, "paso")
   T(2)
   if Nav.GetTarget() == t then error("un destino normal ya no se suelta al cambiar de paso") end
   if Nav.KeepTarget({}) then error("Nav.KeepTarget aceptó algo que no es el destino puesto") end
@@ -61,7 +63,7 @@ step("Seguir: camino a tu cuerpo la flecha espera y luego vuelve", function()
   Nav.KeepTarget(t)
   local h = Nav.Hold(1429, 0.6, 0.6, "Tu cuerpo")
   if Nav.GetTarget() ~= h then error("Nav.Hold no tomó la flecha") end
-  A.Fire("STEP_CHANGED")
+  AlfaNucleo.Emitir("ALFA_GUIA_PASO", 4, "paso")
   T(2)
   Nav.Unhold()
   if Nav.GetTarget() ~= t then error("al soltar el Hold no volvió el destino de Seguir") end

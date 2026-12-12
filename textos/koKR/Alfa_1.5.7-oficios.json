@@ -32,7 +32,6 @@
  "Se elige con una misión desde %d de habilidad y nivel %d. Piénsalo bien: el juego no te deja cambiarla sin olvidar el oficio (y sus recetas).": "숙련도 %d, 레벨 %d부터 퀘스트로 골라요. 잘 생각해요: 전문 기술(과 제조법)을 잊지 않으면 바꿀 수 없어요.",
  "Es hora de elegir: %s": "고를 때예요: %s",
  "Tu especialización de oficio": "전문 기술 특화",
- "1. Con Herrería en 200 (o Peletería en 225, o Ingeniería en 200), abre su guía con /alfa comercio oficios.\n2. Mira el paso «Es hora de elegir» y toca «Guíame» en una de las opciones.\nFunciona si: la flecha te lleva a quien da esa misión y, al elegirla, el paso queda hecho solo.": "1. 대장기술 200 (또는 가죽세공 225, 기계공학 200)일 때 /alfa comercio oficios 로 안내서를 열어요.\n2. 「고를 때예요」 단계를 보고 한 선택지에서 「안내해 줘」를 눌러요.\n작동 조건: 화살표가 그 퀘스트를 주는 사람에게 데려가고, 고르면 단계가 저절로 완료돼요.",
  "Armero": "방어구제작",
  "Forjador de armas": "무기제작",
  "Peletería de escamas de dragón": "용비늘 가죽세공",
@@ -73,7 +72,6 @@
  "Crea lo que usa tu clase": "당신의 직업이 쓰는 걸 만들어요",
  "Sirve a cualquier clase": "어떤 직업에도 쓸모 있어요",
  "Ya los tienes": "이미 있어요",
- "Cada personaje puede tener dos oficios principales (y además Cocina, Pesca y Primeros auxilios). Estas parejas se ayudan: lo que juntas con uno, lo usa el otro. Ninguna es mala: con tus datos, así se ve.": "캐릭터마다 주 전문 기술을 두 개 가질 수 있어요 (요리, 낚시, 응급치료는 따로). 이 조합들은 서로 도와요: 하나로 모은 걸 다른 하나가 써요. 나쁜 건 없어요: 당신의 숫자로는 이렇게 보여요.",
  "Ya tienes uno: las parejas que lo llevan te piden solo el otro.": "이미 하나 있어요: 그걸 포함한 조합은 나머지 하나만 필요해요.",
  "Las parejas que se ayudan, con tus números": "서로 돕는 조합, 당신의 숫자로",
  "Te enseño los oficios al terminar el combate.": "전투가 끝나면 전문 기술을 보여 줄게요.",
@@ -87,5 +85,7 @@
  "La sabe %s: dómala y aprendes ese rango.": "%s이 알고 있어요: 길들이면 그 등급을 배워요.",
  "Lo que tu mascota puede aprender": "야수가 배울 수 있는 것",
  "1. Con tu cazador y tu mascota a la vista, abre Talentos.\n2. Mira «Lo que tu mascota puede aprender» y toca «Llévame» en una.\nFunciona si: no te ofrece lo que tu mascota ya sabe y la flecha te lleva a esa bestia.": "1. 사냥꾼과 야수가 보이는 상태로 특성을 열어요.\n2. 「야수가 배울 수 있는 것」을 보고 하나에서 「데려가 줘」를 눌러요.\n작동 조건: 야수가 이미 아는 건 권하지 않고, 화살표가 그 야수에게 데려가요.",
- "Tu mascota aprende un rango nuevo si domas una bestia que ya lo sabe y la tienes contigo un rato; luego se lo enseñas a tu mascota de siempre. Estas son las de tu nivel o menos, la más cerca de ti.": "그 등급을 아는 야수를 길들여 한동안 데리고 다니면 새 등급을 배워요; 그다음 늘 쓰는 야수에게 가르쳐요. 당신의 레벨 이하, 가장 가까운 것들이에요."
+ "Tu mascota aprende un rango nuevo si domas una bestia que ya lo sabe y la tienes contigo un rato; luego se lo enseñas a tu mascota de siempre. Estas son las de tu nivel o menos, la más cerca de ti.": "그 등급을 아는 야수를 길들여 한동안 데리고 다니면 새 등급을 배워요; 그다음 늘 쓰는 야수에게 가르쳐요. 당신의 레벨 이하, 가장 가까운 것들이에요.",
+ "Cada personaje puede tener dos oficios principales (y además Cocina, Pesca y Primeros auxilios). Estas parejas se ayudan: lo que juntas con uno lo usa el otro.": "캐릭터는 주 전문 기술을 둘 가질 수 있습니다(요리, 낚시, 응급 처치 별도). 이 조합들은 서로 돕습니다: 하나로 모은 것을 다른 하나가 씁니다.",
+ "Con Herrería o Ingeniería en 200, o Peletería en 225, abre su guía y toca «Guíame» en «Es hora de elegir».\nFunciona si: la flecha te lleva a quien da esa misión y, al elegirla, el paso queda hecho.": "대장기술이나 기계공학 200, 또는 가죽 세공 225에서 가이드를 열고 “고를 때예요”의 “안내 시작”을 누르세요.\n정상이라면: 화살표가 퀘스트를 주는 이에게 안내하고, 선택하면 단계가 완료됩니다."
 }

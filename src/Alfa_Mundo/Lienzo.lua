@@ -1350,7 +1350,7 @@ if N.Confirmar and N.Textos then
 	local L = N.Textos(M.EN)
 	N.Confirmar("mundo", {
 		{ id = "costa", area = L["Mapa de Alfa"], titulo = L["La costa del mapa, sin cuadros negros"],
-			texto = L["1. Abre el mapa de Alfa sobre Kalimdor y aléjalo hasta ver de Vallefresno a Tanaris.\n2. Acércate a la costa de Feralas y a las islas frente al Marjal Revolcafango.\nFunciona si: la tierra llega al agua de Alfa con una orilla suave, sin bloques negros en escalones ni rayas rectas en el agua; de cerca, sin rayas entre los cuadros del terreno."],
+			texto = L["En el mapa de Alfa, mira Kalimdor de lejos y luego la costa de Feralas de cerca.\nFunciona si: la orilla es suave, sin bloques negros ni rayas rectas en el agua o entre los cuadros."],
 			abrir = function() if M.Ventana and M.Ventana.IrAZona then M.Ventana.IrAZona(1444) end end },
 	})
 end

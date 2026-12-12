@@ -879,14 +879,6 @@ def reloj():
     return en_pixeles(128, fn, ss=4)
 
 
-def reloj_arena():
-    def fn(l):
-        l.lleno((50, 38), (78, 38), (64, 58))
-        l.linea((64, 62), (64, 94), w=2.4)
-        l.lleno((48, 106), (52, 96), (64, 91), (76, 96), (80, 106))
-    return en_pixeles(128, fn, ss=4)
-
-
 # ---------------------------------------------------------------------------
 # A color: las medallas del mapa y el emblema del fundador
 # ---------------------------------------------------------------------------
@@ -982,7 +974,7 @@ def emblema_fundador():
 
 # Las que no salen de una tabla de glifos (todo() las dibuja una por una).
 FIJAS = ["UI/white", "UI/shadow", "UI/veil-soft", "UI/founder-emblem", "UI/dart", "UI/dart-edge", "UI/dart-gold",
-         "UI/skin-ring", "UI/skin-check", "UI/hourglass", "UI/hourglass-sand", "Map/badge", "Map/edge", "Map/glow",
+         "UI/skin-ring", "UI/skin-check", "UI/hourglass", "Map/badge", "Map/edge", "Map/glow",
          "Map/ring", "Map/ring-dashed", "Map/medallion-alfa", "Map/medallion-halo", "Map/medallion-hearth", "Nav/glow",
          "Nav/ring", "Nav/pin-fill", "Nav/pin", "Nav/area", "Nav/sparkle", "Nav/edge", "Nav/line-soft", "Nav/arrived",
          "Nav/arrow", "Nav/arrow-facet", "Nav/arrow-glow", "Nav/arrow3d", "Nav/arrow3d-spec"]
@@ -990,7 +982,7 @@ FIJAS = ["UI/white", "UI/shadow", "UI/veil-soft", "UI/founder-emblem", "UI/dart"
 
 # Las que el juego tiñe y no llevan contorno: blancas con alfa.
 BLANCAS = {f"{n}.tga" for n in ("UI/white", "UI/shadow", "UI/veil-soft", "UI/dart", "UI/dart-edge", "UI/skin-ring",
-                                "UI/skin-check", "UI/hourglass", "UI/hourglass-sand", "Map/badge", "Map/edge", "Map/glow",
+                                "UI/skin-check", "UI/hourglass", "Map/badge", "Map/edge", "Map/glow",
                                 "Map/ring", "Map/ring-dashed", "Nav/glow", "Nav/ring", "Nav/pin-fill", "Nav/area",
                                 "Nav/sparkle", "Nav/line-soft", "Nav/arrow-glow", "Nav/arrow3d-spec")}
 
@@ -1028,7 +1020,6 @@ def todo() -> dict:
         "UI/skin-ring.tga": aro_aspecto(),
         "UI/skin-check.tga": palomita_aspecto(),
         "UI/hourglass.tga": reloj(),
-        "UI/hourglass-sand.tga": reloj_arena(),
     })
     for n, fn in MAPA_GLIFOS.items():
         out[f"Map/{n}.tga"] = con_contorno(fn, 64, borde=2.4, margen=2.5, escala=ESCALA.get(f"Map/{n}", 1.0))

@@ -342,5 +342,5 @@ end)
 N.AlConectar(function()
 	M.Ensenar({ id = "combate.corte", icono = "ic-alerta",
 		pregunta = L["¿Cómo sé cuándo cortar un hechizo?"],
-		respuesta = L["Cuando tu objetivo o tu foco empieza a lanzar algo que se puede cortar, Alfa te avisa con tu habilidad para cortar, su tecla y si ya está lista. En mazmorras el juego a veces lo oculta: ahí avisa igual que está lanzando."] })
+		respuesta = L["Cuando tu objetivo o tu foco lanza algo que se puede cortar, Alfa te dice con qué, su tecla y si está lista. En mazmorras el juego a veces lo oculta: ahí solo avisa que está lanzando."] })
 end)

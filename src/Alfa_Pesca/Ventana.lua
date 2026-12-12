@@ -299,6 +299,16 @@ end
 
 function V.Porcentaje(f) return f and format(L["%d %%"], floor(f * 100 + 0.5)) or "—" end
 
+-- 1.7.2 (38): el botón de una página de pesca vacía: pescar o, si aún no sabes, dónde se aprende.
+-- Con el modo pesca abierto no hace falta ninguno (-> nil).
+function V.EmpezarAPescar()
+	if M.Modo() then return nil end
+	if M.SabePesca and M.SabePesca() == false then
+		return { texto = L["Abrir la guía"], icono = "ic-guia", alClic = function() V.Abrir("guia") end }
+	end
+	return { texto = L["Abrir el modo pesca"], icono = "ic-pesca", alClic = function() M.AbrirModo() end }
+end
+
 ---------------------------------------------------------------------------
 -- La ventana
 ---------------------------------------------------------------------------

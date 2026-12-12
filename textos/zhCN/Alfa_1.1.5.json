@@ -14,8 +14,6 @@
  "Actitud rabiosa": "狂暴姿态",
  "Activar el medidor de daño": "启用伤害统计",
  "Agregar a Mis planes": "加入我的计划",
- "Al cambiar de forma o de actitud, el juego usa otra barra de abajo. Si está vacía, Alfa te avisa una vez y puede llenar sus casillas vacías con las habilidades de esa forma que ya sabes, fuera de combate y sin tocar lo que ya tienes.": "切换形态或姿态时，游戏会改用下方的另一条动作条。如果它是空的，Alfa 会提醒你一次，并可以在非战斗状态下，用你已学会的该形态技能填满它的空格，不会动你已经放好的东西。",
- "Al cambiar de forma, el juego cambia tu barra de abajo por la de esa forma, y esta todavía no tiene nada: por eso parece que desaparece. Alfa puede poner en sus casillas vacías las habilidades de esa forma que ya sabes.": "切换形态时，游戏会把你下方的动作条换成该形态的动作条，而它还是空的：所以看起来像是消失了。Alfa 可以把你已学会的该形态技能放进它的空格。",
  "Al pasar el ratón por un objeto: «Tienes 12 (Lobato: 7 en bolsas, Alt: 5 en banco)», con todos tus personajes.": "鼠标指向物品时显示：“你有 12 个（Lobato：背包中 7、Alt：银行中 5）”，统计你所有角色。",
  "Antes de entregarla te falta: %s.": "交付前还差：%s。",
  "Apagarlo": "关闭",
@@ -112,5 +110,7 @@
  "Druidas, guerreros y pícaros: si tu barra de forma o de actitud está vacía, Alfa te avisa y la llena con un clic.": "德鲁伊、战士和潜行者：如果你的形态或姿态动作条是空的，Alfa 会提醒你，并一键帮你填满。",
  "Se acabó el aviso «Alfa_Builds se ha bloqueado…»: la ventana de talentos, el clic para lanzar y el Legado ahora los abre el juego, y tus hechizos se lanzan sin problema desde el libro.": "不会再出现“Alfa_Builds 已被阻止……”的警告了：天赋窗口、点击施法和传承现在都由游戏自己打开，你的法术也能从法术书正常施放。",
  "Tu guía ya no te manda a entregar misiones sin terminar: primero te lleva a lo que falta, y «Cerrar mis misiones» se pone al día sola.": "你的指南不会再让你去交付没完成的任务：会先带你去完成剩下的部分，“完成我的任务”也会自动保持最新。",
- "Sin bloqueos y más claro": "不再被阻止，也更清楚"
+ "Sin bloqueos y más claro": "不再被阻止，也更清楚",
+ "Al cambiar de forma o de actitud, el juego usa otra barra. Si está vacía, Alfa te avisa una vez y puede llenarla con sus habilidades, fuera de combate y sin tocar lo que ya tienes.": "切换形态或姿态时，游戏会改用另一条动作条。若为空，Alfa 会提醒你一次，并可在非战斗时用对应技能填满，不动你已有的东西。",
+ "Al cambiar de forma, el juego usa otra barra y la de esta forma está vacía: por eso parece que desaparece. Alfa puede llenarla con las habilidades de esa forma que ya sabes.": "切换形态时游戏会改用另一条动作条，而该形态的是空的：所以看起来像消失了。Alfa 可以用你已学会的该形态技能填满它。"
 }

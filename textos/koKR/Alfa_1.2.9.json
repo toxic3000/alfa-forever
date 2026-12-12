@@ -276,7 +276,6 @@
  "Elige una receta o un oficio y Alfa te dice qué materiales te faltan y de dónde sale cada uno. También desde la Enciclopedia.": "제조법이나 전문 기술을 고르면 Alfa가 부족한 재료와 각각 어디서 나는지 알려 줘요. 백과사전에서도 돼요.",
  "Elwynn de día es pura paz: el río, los campos y el olor a pan de Villadorada.": "낮의 엘윈 숲은 평화 그 자체예요. 강, 들판, 그리고 골드샤이어의 빵 냄새.",
  "Empieza de cero, por ejemplo después de mandar tu reporte.": "처음부터 다시 시작해요. 예를 들어 보고를 보낸 뒤에요.",
- "En Bolsas, «Qué guardar» te dice lo que sirve más en el banco: materiales de las recetas de tus otros personajes, lo que piden sus misiones y equipo que tu clase no usa. Con un banquero, «Al banco» y listo.": "가방의 '은행에 맡길 것'은 은행에 두는 게 더 나은 걸 알려 줘요. 다른 캐릭터의 제조법 재료, 그 캐릭터 퀘스트에 필요한 것, 내 직업이 쓰지 않는 장비요. 은행원 앞에서 '은행으로'를 누르면 끝.",
  "En Comercio, en «Oficios», cada uno tiene su guía de 1 a 300: qué hacer en cada tramo, lo que te falta y dónde aprender el siguiente rango.": "거래의 '전문 기술'에서 각각 1~300 가이드가 있어요. 구간마다 할 일, 부족한 것, 다음 단계를 어디서 배우는지.",
  "En Comercio, en «Tu lista de compras», agrega una receta o un oficio: te digo cuánto tienes, cuánto te falta y de dónde sale. Se va llenando sola mientras juntas.": "거래의 '장보기 목록'에 제조법이나 전문 기술을 추가하세요. 얼마나 있고, 얼마나 부족하고, 어디서 나는지 알려 줘요. 모으는 동안 저절로 채워져요.",
  "En Cuna del Invierno la nieve no se acaba. Los osos y los yetis andan de buen humor.": "여명의 설원은 눈이 그치지 않아요. 곰과 설인들은 기분이 좋아요.",
@@ -819,5 +818,6 @@
  "¿Quién tiene…?": "누가 ... 있나요?",
  "¿Qué buscas? Un objeto, un material…": "무엇을 찾나요? 아이템, 재료...",
  "Sube al nivel %d: te falta %d %%": "%d레벨: %d%% 남음",
- "No pude restaurar": "복원할 수 없었어요"
+ "No pude restaurar": "복원할 수 없었어요",
+ "En Bolsas, «Qué guardar» te dice lo que sirve más en el banco: materiales y misiones de tus otros personajes y equipo que tu clase no usa. Con un banquero, «Al banco» y listo.": "가방의 “은행에 맡길 것”은 은행에 두면 좋은 것을 알려 줍니다: 다른 캐릭터의 재료와 퀘스트, 내 직업이 못 쓰는 장비. 은행원 앞에서 “은행으로”를 누르면 끝입니다."
 }

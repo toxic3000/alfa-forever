@@ -187,6 +187,7 @@ do
 		local d = { sonido = true, subzonaChica = true, fondo = "placa" }
 		for _, e in ipairs(K.ORDEN_ANUNCIOS) do d[e] = true end
 		N.Fabrica("anuncios", d)
+		N.AjusteLibre("anuncios", "pos") -- dónde los pusiste
 	end
 end
 
@@ -490,7 +491,8 @@ local function perdidoAnuncio(o)
 		ac = { texto = (o.pista:gsub("^[^:]+:%s*", "")), alClic = o.alClic }
 	end
 	pcall(Pe, { titulo = o.titulo, texto = o.texto or o.sobre, icono = o.icono or (est and est.icono) or "ic-lobo",
-		accion = ac, origen = "anuncio" })
+		-- (1.7.2: un raro se va pronto; un barco, antes)
+		accion = ac, origen = "anuncio", sirve = o.sirve or ((o.estilo == "raro" or o.estilo == "tesoro") and 600 or 120) })
 end
 K.AnuncioPerdido = perdidoAnuncio -- (para el banco)
 

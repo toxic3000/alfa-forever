@@ -1157,26 +1157,28 @@ if N.Confirmar then
 	N.Confirmar("mazmorras", {
 		-- 1.5.7 (H2): el plano lo dibuja Alfa (Forever no trae ninguno).
 		{ id = "jefesPlano", area = L["Mapa de la mazmorra"], titulo = L["El plano de Alfa de la mazmorra"],
-			texto = L["1. Entra a una mazmorra clásica (por ejemplo, las Minas de la Muerte) y aprieta M.\n2. Mira el plano: los jefes numerados en su lugar, el siguiente resaltado y la entrada.\n3. Pasa el ratón por un jefe y dale clic.\nFunciona si: el plano sale con sus jefes, el globo trae su consejo y el clic enseña lo que suelta. En una de Forever sin plano, la M abre el mapa del juego."],
+			texto = L["Entra a una mazmorra clásica y aprieta M; pasa el ratón por un jefe y haz clic.\nFunciona si: salen los jefes numerados y la entrada, con su consejo, y el clic enseña lo que suelta."],
 			abrir = function() if M.MapaDentro then M.MapaDentro.Abrir() end end },
 		-- 1.5.7 (H7): lo que dice la sonda.
 		{ id = "posicion", area = L["Mapa de la mazmorra"], titulo = L["¿Alfa sabe dónde estás dentro de una mazmorra?"],
-			texto = L["1. Entra a una mazmorra y camina un poco.\n2. Abre su mapa (M).\nFunciona si: el plano dice dónde estás con tu flecha y la brújula gira contigo. Si dice «Vas por aquí (aprox.)», el juego no comparte tu posición dentro: Alfa ya lo anotó y sigue con tu avance por jefes. Cualquiera de las dos sirve para saberlo."],
+			texto = L["Camina un poco dentro de una mazmorra y abre su mapa.\nFunciona si: tu flecha sale en el plano y la brújula gira contigo, o dice «Vas por aquí (aprox.)»: cualquiera de las dos sirve."],
 			abrir = function() if M.MapaDentro then M.MapaDentro.Abrir() end end },
 		{ id = "teclaM", area = L["Mapa de la mazmorra"], titulo = L["La tecla M al salir de la mazmorra"],
-			texto = L["1. Dentro de una mazmorra, la M abre el mapa de Alfa.\n2. Sal de la mazmorra y aprieta M; luego recarga la interfaz (o vuelve a entrar al juego) y otra vez M.\n3. Dentro, cambia tu tecla del mapa en el menú de teclas del juego.\nFunciona si: fuera siempre abre el mapa del juego, y dentro la tecla nueva abre el de Alfa. Si algo quedó tomado, /alfa errores lo dice y ya se devolvió."] },
+			texto = L["Aprieta M dentro de una mazmorra y otra vez al salir; cambia tu tecla del mapa y repite.\nFunciona si: dentro sale el mapa de Alfa, fuera el del juego, y la tecla nueva también sirve."] },
 		{ id = "entrada", area = L["Mapa de la mazmorra"], titulo = L["La entrada marcada en el plano"],
 			texto = L["1. Entra a una mazmorra por su puerta (no recargando la interfaz ya dentro).\n2. Abre su mapa.\nFunciona si: la entrada sale marcada y el camino punteado empieza en ella (si el juego no da tu posición, sale cuando Alfa ya conoce la sala de la entrada)."],
 			abrir = function() if M.MapaDentro then M.MapaDentro.Abrir() end end },
 		{ id = "pisos", area = L["Mapa de la mazmorra"], titulo = L["Sube o baja en la brújula"],
-			texto = L["1. En una mazmorra con jefes arriba y abajo (por ejemplo, las Cuevas de los Lamentos), vence a un jefe.\n2. Mira la brújula y el plano (sus niveles, arriba).\nFunciona si: la brújula dice «Hay que subir» o «Hay que bajar» bien (no al revés) y el plano marca el nivel del siguiente jefe."] },
+			texto = L["En una mazmorra con jefes arriba y abajo, vence a uno.\nFunciona si: la brújula dice bien «Hay que subir» o «Hay que bajar» y el plano marca el nivel del siguiente jefe."] },
 	})
 end
 
 -- 1.7.1 (P2, T1): lo que falta probar de esta versión. El lugar lo dice la sonda, sola; si el plano se
 -- entiende sin paredes (M6), solo lo dice el ojo del jugador.
 if N.PorProbar then
-	N.PorProbar({ id = "mazmorras.lugar", modulo = "mazmorras", orden = 21, solo = true, titulo = L["¿Alfa sabe dónde estás dentro de una mazmorra?"],
+	-- 1.7.2 (42): callada: se contesta en la misma visita que «El plano y tu lugar coinciden» (Contraste.lua), que ya dice si
+	-- el juego no da tu lugar. Una sola pendiente para las dos; las dos respuestas salen en lo ya visto.
+	N.PorProbar({ id = "mazmorras.lugar", modulo = "mazmorras", orden = 21, callado = true, titulo = L["¿Alfa sabe dónde estás dentro de una mazmorra?"],
 		paso = L["Se marca al entrar a una mazmorra."],
 		hecho = function()
 			local s = Bj.LeerSonda()

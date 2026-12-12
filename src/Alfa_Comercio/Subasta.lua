@@ -104,6 +104,15 @@ local function sonda(ok)
 end
 
 -- Lee la lista replicada por lotes y guarda el mínimo por unidad de cada objeto.
+-- 1.7.2 (46): entre lote y lote pasan cuadros (y una pelea entera), y la lista es del juego: puede crecer, vaciarse
+-- porque cerraste la subasta, o fallar. Antes, vaciarse daba «¡Listo!» con los precios que alcanzó, como si fuera la
+-- subasta completa, y un fallo tiraba todo lo leído. Ahora lo leído se guarda siempre, y solo cuenta como escaneo
+-- completo (su fecha, «Precios de hoy») si se leyó toda. Lo de un escaneo cortado es «a lo más»: pudo quedar una más
+-- barata sin leer, así que solo entra si baja el precio que ya había, si no había o si era viejo.
+local function cuantas(AH)
+	local ok, n = pcall(AH.GetNumReplicateItems)
+	return ok and type(n) == "number" and n or 0
+end
 local function procesar()
 	local AH = api()
 	if not AH then return terminar(L["Esta subasta no permite el escaneo completo."]) end
@@ -112,46 +121,60 @@ local function procesar()
 	estado, progreso, mensaje = "procesando", 0, nil
 	if refrescarBarra then refrescarBarra() end
 	M.Tarea("escaneo", function()
-		local n = AH.GetNumReplicateItems()
-		if type(n) ~= "number" or n <= 0 then
+		local n = cuantas(AH)
+		if n <= 0 then
 			sonda(false)
 			return terminar(L["La subasta no envió subastas. Intenta de nuevo más tarde."])
 		end
-		local minimo, cantidad = {}, {}
-		for i = 0, n - 1 do
-			local _, _, count, _, _, _, _, _, _, buyout, _, _, _, _, _, _, itemID = AH.GetReplicateItemInfo(i)
+		local ids, minimo, cantidad = {}, {}, {}
+		local i, entera = 0, true
+		while i < n do
+			local ok, _, _, count, _, _, _, _, _, _, buyout, _, _, _, _, _, _, itemID = pcall(AH.GetReplicateItemInfo, i)
+			if not ok or (not abierta and (type(itemID) ~= "number" or itemID <= 0)) then entera = false break end
 			if type(itemID) == "number" and type(count) == "number" and count > 0
 				and type(buyout) == "number" and buyout > 0 then
 				local u = buyout / count
 				local m = minimo[itemID]
+				if not m then ids[#ids + 1] = itemID end
 				if not m or u < m then minimo[itemID] = u end
 				cantidad[itemID] = (cantidad[itemID] or 0) + count
 			end
 			if i % LOTE == 0 then
 				progreso = 0.85 * i / n
 				M.Ceder()
+				local hay = cuantas(AH)
+				if hay <= i then entera = i + 1 >= n break end
+				n = hay
 			end
+			i = i + 1
 		end
 		local r = M.Reino()
 		local ahora = M.Ahora()
 		local k = 0
 		if M.OlvidarRelevantes then M.OlvidarRelevantes() end -- (1.7.0, E4: lo que te importa, de ahora)
-		local total = 0
-		for _ in pairs(minimo) do total = total + 1 end
-		for id, p in pairs(minimo) do
-			M.Anotar(id, p, cantidad[id], 1, ahora, r)
-			k = k + 1
+		for j, id in ipairs(ids) do
+			local p, antes, fecha = minimo[id], nil, nil
+			if not entera then antes, fecha = M.LeerPrecio(r.p[id]) end
+			if entera or not antes or p < antes or M.Viejo(fecha) then
+				M.Anotar(id, p, cantidad[id], 1, ahora, r)
+				k = k + 1
+			end
 			-- 1.7.0 (E4): mira el reloj cada LOTE_ESCRIBIR (antes cada 200 precios
 			-- con su historia: un pedazo pasaba del cuadro, 12,8 ms en el juego).
-			if k % LOTE_ESCRIBIR == 0 then
-				progreso = 0.85 + 0.1 * min(1, k / max(1, total))
+			if j % LOTE_ESCRIBIR == 0 then
+				progreso = 0.85 + 0.1 * j / #ids
 				M.Ceder()
 			end
 		end
 		-- 1.7.0 (E4): el tope de objetos, ya (antes esperaba a la siguiente
 		-- sesión y lo guardado pasaba de 1 MB tras un escaneo).
 		if M.Recortar then M.Recortar(r, M.Ceder) end
-		sonda(true)
+		sonda(true) -- (la lista sí llegó, aunque se cortara después)
+		if not entera then
+			local s = L["El escaneo se cortó a la mitad: se guardaron %s precios."]:format(miles(k))
+			N.Imprimir(s)
+			return terminar(s)
+		end
 		r.escaneo = { ahora, k, n }
 		terminar(L["¡Listo! %s precios guardados."]:format(miles(k)), true)
 		N.Imprimir(L["Escaneo completo: %s objetos con precio (%s subastas)."]:format(miles(k), miles(n)))

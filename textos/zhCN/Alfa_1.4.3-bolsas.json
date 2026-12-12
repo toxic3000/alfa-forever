@@ -17,7 +17,6 @@
  "Ninguno de tus personajes tiene «%s» en el banco.": "你的角色的银行里都没有“%s”。",
  "Olvidé %d personaje que no entraba hace mucho.": "我忘掉了 %d 个很久没上线的角色。",
  "Olvidé %d personajes que no entraban hace mucho.": "我忘掉了 %d 个很久没上线的角色。",
- "Para comprar casillas del banco con el botón del juego. Si el juego no te deja, cierra el banco y vuelve a hablar con el banquero: esa visita sale el banco del juego, sin Alfa de por medio. Después vuelve el de Alfa.": "用游戏的按钮购买银行栏位。如果游戏不让买，关闭银行再和银行职员说话：那次会打开游戏的银行，Alfa 不插手。之后 Alfa 的银行会回来。",
  "Para equipar": "装备用",
  "Para misión": "任务用",
  "Para misión, para oficio, para equipar, para usar y para vender.": "任务用、专业用、装备用、使用和出售。",
@@ -31,5 +30,6 @@
  "Usar el banco del juego": "使用游戏的银行",
  "Ya tienes el banco del juego a la vista": "游戏的银行已经在你面前了",
  "¡Casilla comprada!": "栏位已购买！",
- "…y %d más: búscalos en Personaje > Bolsas.": "……还有 %d 个：在 角色 > 背包 里找。"
+ "…y %d más: búscalos en Personaje > Bolsas.": "……还有 %d 个：在 角色 > 背包 里找。",
+ "Para comprar casillas del banco con el botón del juego. Si no te deja, cierra y vuelve a hablar con el banquero: esa visita sale el banco del juego; después vuelve el de Alfa.": "用游戏的按钮购买银行栏位。如果不行，关闭后再和银行职员对话：那次会显示游戏的银行；之后 Alfa 的银行会恢复。"
 }

@@ -17,7 +17,6 @@
  "Si te quedas sin lanzar": "Se você parar de lançar",
  "Si tu caña no tiene cebo, tu tecla pone el mejor que tengas (o el que prefieras) antes de lanzar.": "Se sua vara não tiver isca, sua tecla coloca a melhor que você tiver (ou a preferida) antes de lançar.",
  "Siempre con cebo": "Sempre com isca",
- "Siempre: te ofrece la historia de cada misión y un dato de cada zona nueva. A veces: de las misiones que tomas sin leer, y no siempre. Solo si le pido: con clic derecho, «Cuéntame algo de aquí». Las historias se guardan igual.": "Sempre: ela oferece a história de cada missão e uma curiosidade de cada zona nova. Às vezes: das missões que você pega sem ler, e nem sempre. Só se eu pedir: com clique direito, «Me conte algo deste lugar». As histórias são guardadas do mesmo jeito.",
  "Sigue subiendo: %d de %d": "Continue subindo: %d de %d",
  "Sigues con tu equipo de pesca.": "Você continua com seu equipamento de pesca.",
  "Siguiente: %s (%d de %d)": "Próximo: %s (%d de %d)",
@@ -229,5 +228,6 @@
  "Árboles, rocas, cercas y adornos: más alto, se ven completos desde más lejos.": "Árvores, rochas, cercas e enfeites: mais alto, aparecem completos de mais longe.",
  "Éxito": "Sucesso",
  "×%d": "×%d",
- "Última: %s ×%d · %d en la sesión": "Última: %s ×%d · %d na sessão"
+ "Última: %s ×%d · %d en la sesión": "Última: %s ×%d · %d na sessão",
+ "Siempre: la historia de cada misión y un dato de cada zona nueva. A veces: solo de las que tomas sin leer. Solo si le pido: clic derecho, «Cuéntame algo de aquí». Las historias se guardan igual.": "Sempre: a história de cada missão e uma curiosidade de cada zona nova. Às vezes: só das que você pega sem ler. Só se eu pedir: clique direito, “Me conte algo deste lugar”. Histórias guardadas igual."
 }

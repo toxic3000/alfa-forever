@@ -18,6 +18,9 @@ Cada trampa salió en el juego de verdad (CLAUDE.md, «Trampas que salieron»):
   * `pairs(` en un bucle que cede    (M.Ceder / coroutine.yield dentro de un `for ... in pairs`):
                                      otro escribe en la tabla mientras la tarea duerme y
                                      `next` truena; saca la lista de claves antes
+                                     (1.7.2, 46: también `in next,`, ceder(), N.Respiro, LlamarCediendo
+                                     y pasarle `ceder` a otra función; una tabla local que nació en la
+                                     misma función no cuenta: nadie más la puede tocar)
 Lo que es a propósito lleva `-- trampa: ok` en la misma línea.
 """
 import pathlib
@@ -29,6 +32,13 @@ BASES = ("src", "motor/Alfa")
 OK = "trampa: ok"
 
 
+# (1.7.2, 49: saltos con re en vez de mirar letra por letra; lo que sale es lo mismo)
+_INTERESA = re.compile(r"--|\[=*\[|[\"']")
+_LARGO = re.compile(r"\[(=*)\[")
+_LARGO_COMENTADO = re.compile(r"--\[(=*)\[")
+_FIN_TEXTO = {c: re.compile(r"(?:[^%s\\\n]|\\.)*" % c, re.S) for c in "\"'"}
+
+
 def limpiar(texto: str) -> str:
     """El código sin comentarios ni textos (cada uno cambia por espacios, conservando los saltos de línea)."""
     out = []
@@ -36,9 +46,14 @@ def limpiar(texto: str) -> str:
     def blanco(s):
         return "".join("\n" if c == "\n" else " " for c in s)
     while i < n:
+        m = _INTERESA.search(texto, i)
+        if not m:
+            break
+        out.append(texto[i:m.start()])
+        i = m.start()
         c = texto[i]
         if texto.startswith("--", i):
-            m = re.match(r"--\[(=*)\[", texto[i:])
+            m = _LARGO_COMENTADO.match(texto, i)
             if m:
                 fin = texto.find("]" + m.group(1) + "]", i + len(m.group(0)))
                 fin = n if fin < 0 else fin + len(m.group(1)) + 2
@@ -48,22 +63,17 @@ def limpiar(texto: str) -> str:
             out.append(blanco(texto[i:fin]))
             i = fin
             continue
-        m = re.match(r"\[(=*)\[", texto[i:])
+        m = _LARGO.match(texto, i)
         if m:
             fin = texto.find("]" + m.group(1) + "]", i + len(m.group(0)))
             fin = n if fin < 0 else fin + len(m.group(1)) + 2
             out.append('""' + blanco(texto[i + 2:fin]))
             i = fin
             continue
-        if c in "\"'":
-            j = i + 1
-            while j < n and texto[j] != c and texto[j] != "\n":
-                j += 2 if texto[j] == "\\" else 1
-            out.append('""' + blanco(texto[i + 2:j + 1]))
-            i = j + 1
-            continue
-        out.append(c)
-        i += 1
+        j = _FIN_TEXTO[c].match(texto, i + 1).end()
+        out.append('""' + blanco(texto[i + 2:j + 1]))
+        i = j + 1
+    out.append(texto[i:])
     return "".join(out)
 
 
@@ -101,8 +111,47 @@ _SHOWUIPANEL = re.compile(r"(?<![\w.:])ShowUIPanel\s*\(")
 _ABRE = re.compile(r"\b(function|do|then|repeat|elseif)\b")
 _CIERRA = re.compile(r"\b(end|until)\b")
 _PALABRA = re.compile(r"\b(function|do|then|repeat|elseif|end|until)\b")
-_FOR_PAIRS = re.compile(r"\bfor\b[^\n]*?\bin\s+pairs\s*\(")
-_CEDE = re.compile(r"(?:\bCeder\s*\(|coroutine\.yield\s*\()")
+_FOR_PAIRS = re.compile(r"\bfor\b[^\n]*?\bin\s+(?:pairs\s*\(|next\s*,)")
+_CEDE = re.compile(r"\b[cC]eder\s*[(,)]|\b(?:coroutine\.|co_)yield\s*\(|\bRespiro\s*\(|\bLlamarCediendo\s*\(")
+_RESUME = re.compile(r"\b(?:coroutine\.|co_)resume\s*\([^()\n]*\)")  # (ahí `ceder` se entrega, no se llama)
+_RECORRE = re.compile(r"\s*(\w+)\s*\)?\s*do\b")
+_FUNCION = re.compile(r"\bfunction\b")
+
+
+def _nacio_aqui(limpio: str, ini: int, nombre: str) -> bool:
+    """¿`nombre` es una tabla local que nació ({...}) en la función donde está el bucle (que empieza en ini)?"""
+    abiertos = []  # los bloques abiertos hasta el bucle: [(palabra, dónde)]
+    salta = False
+    for p in _PALABRA.finditer(limpio, 0, ini):
+        w = p.group(1)
+        if w == "elseif":
+            salta = True
+        elif w == "then" and salta:
+            salta = False
+        elif w in ("end", "until"):
+            if abiertos:
+                abiertos.pop()
+        else:
+            abiertos.append((w, p.start()))
+    fn = max((d for w, d in abiertos if w == "function"), default=None)
+    if fn is None:
+        return False
+    for m in re.finditer(r"\blocal\s+([\w\s,]+?)=([^\n]*)", limpio[fn:ini]):
+        nombres = [x.strip() for x in m.group(1).split(",")]
+        if nombre in nombres:
+            valores, d, v = [], 0, ""
+            for c in m.group(2):
+                d += (c in "([{") - (c in ")]}")
+                if c == "," and d == 0:
+                    valores.append(v)
+                    v = ""
+                else:
+                    v += c
+            valores.append(v)
+            i = nombres.index(nombre)
+            if i < len(valores) and valores[i].strip().startswith("{"):
+                return True
+    return False
 
 
 def bucles_que_ceden(limpio: str) -> list[int]:
@@ -132,7 +181,10 @@ def bucles_que_ceden(limpio: str) -> list[int]:
             if nivel == 0:
                 fin = p.start()
                 break
-        if _CEDE.search(limpio, do.end(), fin):
+        if not _CEDE.search(_RESUME.sub("", limpio[do.end():fin])):
+            continue
+        sola = _RECORRE.match(limpio, m.end())
+        if not (sola and _nacio_aqui(limpio, m.start(), sola.group(1))):
             out.append(limpio.count("\n", 0, m.start()) + 1)
     return out
 

@@ -14,8 +14,6 @@
  "Actitud rabiosa": "Berserkerhaltung",
  "Activar el medidor de daño": "Schadensmesser aktivieren",
  "Agregar a Mis planes": "Zu „Meine Pläne“ hinzufügen",
- "Al cambiar de forma o de actitud, el juego usa otra barra de abajo. Si está vacía, Alfa te avisa una vez y puede llenar sus casillas vacías con las habilidades de esa forma que ya sabes, fuera de combate y sin tocar lo que ya tienes.": "Wenn du Gestalt oder Haltung wechselst, nutzt das Spiel eine andere untere Leiste. Ist sie leer, warnt Alfa dich einmal und kann ihre freien Plätze mit den Fähigkeiten dieser Gestalt füllen, die du schon kennst, außerhalb des Kampfes und ohne anzurühren, was du schon hast.",
- "Al cambiar de forma, el juego cambia tu barra de abajo por la de esa forma, y esta todavía no tiene nada: por eso parece que desaparece. Alfa puede poner en sus casillas vacías las habilidades de esa forma que ya sabes.": "Wenn du die Gestalt wechselst, tauscht das Spiel deine untere Leiste gegen die dieser Gestalt aus, und die ist noch leer: Deshalb scheint sie zu verschwinden. Alfa kann die Fähigkeiten dieser Gestalt, die du schon kennst, auf ihre freien Plätze legen.",
  "Al pasar el ratón por un objeto: «Tienes 12 (Lobato: 7 en bolsas, Alt: 5 en banco)», con todos tus personajes.": "Im Tooltip eines Gegenstands: „Du hast 12 (Lobato: 7 in Taschen, Alt: 5 in der Bank)“, über alle deine Charaktere hinweg.",
  "Antes de entregarla te falta: %s.": "Vor der Abgabe fehlt dir noch: %s.",
  "Apagarlo": "Ausschalten",
@@ -112,5 +110,7 @@
  "Ábrela con su botón en la barra de menú del juego: la fila de botones pequeños de abajo a la derecha.": "Öffne es mit seinem Knopf in der Menüleiste des Spiels: die Reihe kleiner Knöpfe unten rechts.",
  "Ábrela con tu tecla de talentos (%s) o desde el menú del juego.": "Öffne es mit deiner Talent-Taste (%s) oder über das Spielmenü.",
  "Ábrela con tu tecla de talentos o desde el menú del juego.": "Öffne es mit deiner Talent-Taste oder über das Spielmenü.",
- "Ábrela con tu tecla del Legado (%s) o con su botón en la barra de menú del juego.": "Öffne es mit deiner Vermächtnis-Taste (%s) oder mit seinem Knopf in der Menüleiste des Spiels."
+ "Ábrela con tu tecla del Legado (%s) o con su botón en la barra de menú del juego.": "Öffne es mit deiner Vermächtnis-Taste (%s) oder mit seinem Knopf in der Menüleiste des Spiels.",
+ "Al cambiar de forma o de actitud, el juego usa otra barra. Si está vacía, Alfa te avisa una vez y puede llenarla con sus habilidades, fuera de combate y sin tocar lo que ya tienes.": "Beim Wechsel von Gestalt oder Haltung nutzt das Spiel eine andere Leiste. Ist sie leer, warnt Alfa einmal und kann sie mit deren Fähigkeiten füllen, außerhalb des Kampfes, ohne Vorhandenes anzutasten.",
+ "Al cambiar de forma, el juego usa otra barra y la de esta forma está vacía: por eso parece que desaparece. Alfa puede llenarla con las habilidades de esa forma que ya sabes.": "Beim Gestaltwechsel nutzt das Spiel eine andere Leiste, und die dieser Gestalt ist leer: darum scheint sie zu verschwinden. Alfa kann sie mit den Fähigkeiten dieser Gestalt füllen, die du kennst."
 }

@@ -1498,7 +1498,7 @@ local function crear(tipo)
 	etiquetar(f.Conjuntos, L["Conjuntos"])
 	etiquetar(f.Separar, L["Separar"])
 	f.Leyenda = K.BotonIcono(cab, "ic-info", nil, { tam = 28, icono = 14 })
-	K.ConInfo(f.Leyenda, L["Qué es cada marca"], L["Flecha verde: es mejora para ti.\nCandado: Alfa nunca lo vende ni lo tira.\nBrillo: llegó hace poco.\n«!»: es de una misión (llena si la empieza).\nMoneda: chatarra, para vender.\nCon «Separar»: martillo para la subasta y moneda para el comerciante."])
+	K.ConInfo(f.Leyenda, L["Qué es cada marca"], L["Flecha verde: mejora para ti.\nCandado: no se vende ni se tira.\nBrillo: llegó hace poco.\n«!»: de una misión.\nMoneda: chatarra, para vender.\nMartillo: para la subasta."])
 	f.Leyenda:SetPoint("RIGHT", ultimo, "LEFT", -2, 0)
 	ultimo = f.Leyenda
 	-- Las tres vistas, como un grupo de segmentos de ícono.
@@ -1532,7 +1532,7 @@ local function crear(tipo)
 	f.Franja = fr
 	f.Busca = K.Buscador(fr, { ayuda = L["Buscar"], alCambiar = function(texto) V.Buscar(f, texto) end })
 	-- 1.3.9: también lo que es (arma, material, comida...) y lo que Alfa sabe (candado, sin usar, sobra, subasta).
-	K.ConInfo(f.Busca, L["Buscar"], L["Por nombre, tipo o calidad (verde, azul…) y por nivel de objeto: 20, >20, 20-30. También por lo que es (arma, material, comida…) y por lo que Alfa sabe: mejora, nuevo, candado, sin usar, sobra, subasta. Con «-» delante quitas: -gris. Lo que coincide se resalta."])
+	K.ConInfo(f.Busca, L["Buscar"], L["Por nombre, tipo o calidad (verde, azul…), por nivel (20, >20, 20-30) o por lo que Alfa sabe: mejora, nuevo, candado, sin usar, sobra, subasta. Con «-» delante quitas: -gris."])
 	f.Coinciden = K.Texto(f.Busca, "pequeno", "textoTenue")
 	f.Coinciden:SetPoint("RIGHT", f.Busca, "RIGHT", -30, 0)
 	f.Coinciden:SetJustifyH("RIGHT")
@@ -1551,7 +1551,7 @@ local function crear(tipo)
 			if R and R.PedirJuego then R.PedirJuego() end
 			if f:IsShown() then franja(f) end
 		end, { tipo = "fantasma" })
-		K.ConInfo(f.BancoJuego, L["Usar el banco del juego"], L["Para comprar casillas del banco con el botón del juego. Si el juego no te deja, cierra el banco y vuelve a hablar con el banquero: esa visita sale el banco del juego, sin Alfa de por medio. Después vuelve el de Alfa."])
+		K.ConInfo(f.BancoJuego, L["Usar el banco del juego"], L["Para comprar casillas del banco con el botón del juego. Si no te deja, cierra y vuelve a hablar con el banquero: esa visita sale el banco del juego; después vuelve el de Alfa."])
 	end
 	if tipo == "bolsas" then
 		-- 1.3.0: «Acomodar»: vende la chatarra o guarda los materiales (Acomodar.lua).
@@ -1630,7 +1630,7 @@ local function crear(tipo)
 		if K.Animar then K.Animar(self, "alpha", 0, 1, K.RAPIDO, "out") end
 		-- 1.4.0 (bug 1): los números de las casillas otra vez, un instante después
 		-- de abrir (Forever deja algunos con la medida de antes).
-		if N.Una then N.Una("bolsas.letras", 0.1, B.OtraVezTodo) end
+		B.LetrasLuego()
 	end)
 	f:SetScript("OnHide", function(self)
 		self:SetScript("OnUpdate", nil)
@@ -2067,14 +2067,13 @@ N.Evento("BANK_TABS_CHANGED", function()
 	if f and f:IsShown() and f.esVivo then todo(f, true) end
 end)
 
--- Las flechas de mejora cambian: el motor (GEAR_UPDATED) o el equipo de Alfa
+-- Las flechas de mejora cambian: el equipo de Alfa
 -- (ALFA_EQUIPO, N.Equipo de Alfa_Builds, al llegar los datos de un objeto o
 -- cambiar los pesos).
 local function reacomodar(f)
 	f.reacomodar = true
 	despertar(f)
 end
-N.Escuchar("GEAR_UPDATED", function() enCada(reacomodar) end)
 N.Escuchar("ALFA_EQUIPO", function() enCada(reacomodar) end)
 
 N.Escuchar("ITEM_MARKS", function()

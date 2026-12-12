@@ -10,12 +10,12 @@
  "Otro addon de pesca está activo": "Un autre addon de pêche est activé",
  "Otro addon de pesca está activo. Para que no choquen, la pesca de Alfa queda en pausa: desactiva uno de los dos en la lista de addons.": "Un autre addon de pêche est activé. Pour éviter les conflits, la pêche d'Alfa est en pause : désactivez l'un des deux dans la liste des addons.",
  "Otro addon de recolección sigue activo: Alfa ya hace lo mismo, así que puedes desactivarlo para no ver los nodos dos veces.": "Un autre addon de récolte est toujours activé : Alfa fait la même chose, vous pouvez donc le désactiver pour ne pas voir les nœuds en double.",
- "Para que no choquen, Alfa no toma tu tecla ni cambia tus ajustes. Desactiva uno de los dos en la lista de addons (pantalla de personajes) y recarga. Si dejas Alfa, tomará sola la tecla que usabas en el otro addon.": "Pour éviter les conflits, Alfa ne prend pas votre touche et ne modifie pas vos réglages. Désactivez l'un des deux dans la liste des addons (écran de sélection des personnages) et rechargez. Si vous gardez Alfa, il reprendra tout seul la touche que vous utilisiez dans l'autre addon.",
  "Pesca de Alfa encendida, pero en pausa mientras otro addon de pesca esté activo.": "Pêche d'Alfa activée, mais en pause tant qu'un autre addon de pêche est actif.",
  "Precio de la subasta tomado de otro addon de subastas.": "Prix de l'hôtel des ventes tiré d'un autre addon d'hôtel des ventes.",
  "Recolección: se trajeron %d nodos que recolectaste con otro addon.": "Récolte : %d nœuds récoltés avec un autre addon ont été importés.",
  "Se trajeron %d nodos de otro addon de recolección.": "%d nœuds importés d'un autre addon de récolte.",
  "Si falta un precio, Alfa usa el de tu otro addon de subastas.": "S'il manque un prix, Alfa utilise celui de votre autre addon d'hôtel des ventes.",
  "Tienes otro addon de bolsas activo: mientras lo esté, Alfa no reemplaza tus bolsas. Igual puedes abrir la ventana de Alfa desde aquí.": "Un autre addon de sacs est activé : tant qu'il l'est, Alfa ne remplace pas vos sacs. Vous pouvez quand même ouvrir la fenêtre d'Alfa d'ici.",
- "Usar los precios de otro addon de subastas si faltan": "Utiliser les prix d'un autre addon d'hôtel des ventes s'il en manque"
+ "Usar los precios de otro addon de subastas si faltan": "Utiliser les prix d'un autre addon d'hôtel des ventes s'il en manque",
+ "Para que no choquen, Alfa no toma tu tecla ni cambia tus ajustes. Desactiva uno de los dos en la lista de addons y recarga. Si dejas Alfa, tomará sola la tecla que usabas.": "Pour éviter les conflits, Alfa ne prend pas ta touche et ne change pas tes réglages. Désactive l'un des deux dans la liste des addons et recharge. Si tu gardes Alfa, il reprendra seul ta touche."
 }

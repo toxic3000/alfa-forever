@@ -573,7 +573,7 @@ local cerrarOro -- (1.7.1, abajo)
 local function limpiarAntes(res)
 	local Gu = M.Guia
 	local r, a = ruta(), Gu.Actual()
-	cerrarOro()
+	cerrarOro("otra")
 	local id = M.Seguida.Antes(a and a.id) -- (1.7.1: de una misión elegida, la guía de abajo)
 	local antes = (id ~= ID and id) or (r and r.antes) or nil
 	M.Guias.Olvidar(ID)
@@ -703,16 +703,16 @@ end)
 
 -- 1.7.1 (U3): una vuelta de oro que dejaste sin «Terminar» (la X de su pestaña, u otra ruta encima) también
 -- se anota y dice cómo salió.
-cerrarOro = function()
+cerrarOro = function(corte) -- (1.7.2, 43: "otra" ruta encima, o la X de su "pestana")
 	local r = ruta()
 	if not (r and r.oro and r.oro.inicio) then return end
-	M.VueltaOro.Tarjeta(H.AnotarFin(r.oro, false, r.oro.paradas), false)
+	M.VueltaOro.Tarjeta(H.AnotarFin(r.oro, false, r.oro.paradas, corte), false)
 end
 
 -- La cerraste tú (la X de su pestaña): ya no hay ruta.
 local function revisarPestana()
 	if ruta() and not instalando and N.Conectado() and not pestana() then
-		cerrarOro()
+		cerrarOro("pestana")
 		datos().ruta = nil
 		Vt.Repintar()
 		emitir()
@@ -1004,7 +1004,7 @@ local function anotarInicio(o)
 end
 
 -- Su fin: lo que ganaste (el oro de ahora menos el del principio) y lo que mide el oro por hora.
-function H.AnotarFin(o, hecha, paradas)
+function H.AnotarFin(o, hecha, paradas, corte)
 	local l = H.VueltasOro()
 	local v
 	for k = #l, 1, -1 do if l[k].i == o.inicio then v = l[k] break end end
@@ -1013,6 +1013,7 @@ function H.AnotarFin(o, hecha, paradas)
 		l[#l + 1] = v
 	end
 	v.f, v.hecha = ahoraReal(), hecha and true or false
+	v.corte = hecha and "hecha" or corte or "dejada"
 	local ya = dinero()
 	if ya and o.dinero then v.oro = ya - o.dinero end
 	local C = rawget(_G, "AlfaComercio")
@@ -1137,7 +1138,7 @@ function H.ArmarRato(minutos, ceder)
 		titulo = format(L["%s de oro, %s"], enMinutos(total), M.Plural(#pasos, L["%d parada"], L["%d paradas"])),
 		texto = concat(que, " \194\183 "),
 		oro = { minutos = minutos, paradas = #pasos, calculo = o.porHora, guardar = guardar,
-			ritmo = otra and (o.porHora + otra.porHora) / 2 or o.porHora, ida = o.segundos, cierre = total - o.segundos - productivo } }
+			ritmo = otra and (o.porHora + otra.porHora) / 2 or o.porHora, crudo = otra and (o.crudo + otra.crudo) / 2 or o.crudo, ida = o.segundos, cierre = total - o.segundos - productivo } }
 end
 
 -- Al acabarse el rato: un aviso para ir a cerrar (si sigues a media vuelta).
@@ -1185,6 +1186,7 @@ function H.Rato(minutos)
 			instalarLuego(res, function(ok, por)
 				if not ok then return alFallar(por) end
 				anotarInicio(res.oro)
+				M.VueltaOro.Vigilar()
 				relojRato()
 			end)
 		end

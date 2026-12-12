@@ -24,7 +24,6 @@
  "tu ficha: tu personaje en 3D, tus cifras, tus oficios y todos tus personajes": "dein Steckbrief: dein Charakter in 3D, deine Werte, deine Berufe und alle deine Charaktere",
  "Tu personaje en 3D, tus cifras, tus oficios y todos tus personajes. También con /alfa ficha.": "Dein Charakter in 3D, deine Werte, deine Berufe und alle deine Charaktere. Auch mit /alfa ficha.",
  "Señalar los objetos de tus misiones": "Questobjekte anzeigen",
- "Mientras una misión te pide tocar algo (unas cajas, una planta), el juego marca con su ícono el objeto que tienes enfrente y tu tecla de interactuar lo toma. Al terminar, tu configuración vuelve como estaba.": "Solange eine Quest dich etwas berühren lässt (Kisten, eine Pflanze), markiert das Spiel das Objekt vor dir mit seinem Symbol und deine Interaktionstaste nimmt es. Danach sind deine Einstellungen wieder wie vorher.",
  "Hace %d días": "Vor %d Tagen",
  "%s ya se puede usar": "%s ist bereit",
  "%s: ya puedes": "%s bereit",
@@ -32,5 +31,6 @@
  "Limpiar mapa": "Karte aufräumen",
  "Ver todo": "Alles zeigen",
  "Escondí %d tipos de íconos de Alfa. Un clic y vuelven como estaban.": "Ich habe %d Arten von Alfa-Symbolen ausgeblendet. Ein Klick und sie sind wieder da.",
- "Esconde los íconos de Alfa que no son esenciales: quedan tú, tu grupo, tus marcadores y la guía. Un clic más y vuelven.": "Blendet unwichtige Alfa-Symbole aus: du, deine Gruppe, deine Markierungen und der Guide bleiben. Noch ein Klick und sie sind zurück."
+ "Esconde los íconos de Alfa que no son esenciales: quedan tú, tu grupo, tus marcadores y la guía. Un clic más y vuelven.": "Blendet unwichtige Alfa-Symbole aus: du, deine Gruppe, deine Markierungen und der Guide bleiben. Noch ein Klick und sie sind zurück.",
+ "Mientras una misión te pide tocar algo, el juego marca con su ícono el objeto de enfrente y tu tecla de interactuar lo toma. Al terminar, tu configuración vuelve como estaba.": "Verlangt eine Quest, etwas zu berühren, markiert das Spiel das Objekt vor dir mit seinem Symbol, und deine Interaktionstaste nimmt es. Danach sind deine Einstellungen wieder wie vorher."
 }

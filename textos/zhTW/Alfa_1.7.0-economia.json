@@ -15,6 +15,6 @@
  "Desencantar: aún no; desencanta algo verde o mejor.": "分解：還沒有；分解一件綠色或更好的物品。",
  "Desencantar: %d de %d como en la tabla de Alfa: coincide": "分解：%d/%d 次與 Alfa 的表相同：相符",
  "Desencantar: %d de %d dieron algo que no está en la tabla de Alfa (el último, del objeto %s): no coincide": "分解：%d/%d 次得到了 Alfa 表中沒有的東西（最後一次來自物品 %s）：不相符",
- "1. Vende algo en la subasta y abre el buzón cuando llegue la carta.\n2. Escanea la subasta dos veces, con 15 minutos o más entre una y otra.\n3. Desencanta tres cosas verdes o mejores.\n4. Escribe /alfa comercio cifras.\nFunciona si: cada cifra dice «coincide». Si una dice «no coincide», Alfa ya anotó lo que midió: cuéntalo con /alfa reportar.": "1. 在拍賣場賣點東西，信到了就打開信箱。\n2. 掃描拍賣場兩次，間隔 15 分鐘或更久。\n3. 分解三件綠色或更好的物品。\n4. 輸入 /alfa comercio figures。\n成功的標誌：每個數字都顯示«相符»。如果有一個顯示«不相符»，Alfa 已經記下了測得的值：請用 /alfa reportar 告訴我們。",
- "%s, desde el %s: %d visitas; %d de %d botones usados": "%s，自 %s 起：造訪 %d 次；使用了 %d/%d 個按鈕"
+ "%s, desde el %s: %d visitas; %d de %d botones usados": "%s，自 %s 起：造訪 %d 次；使用了 %d/%d 個按鈕",
+ "Vende algo en la subasta, escanéala dos veces con 15 minutos entre una y otra, y desencanta tres cosas.\nFunciona si: en /alfa comercio cifras todo dice «coincide».": "在拍賣場賣點東西，間隔 15 分鐘掃描兩次，並分解三件物品。\n正常的話：/alfa comercio cifras 中全部顯示「相符」。"
 }

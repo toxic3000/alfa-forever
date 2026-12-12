@@ -108,7 +108,6 @@ end
 
 B.Escuchar("TOGGLE_FRAME", function() if not delMotor() then Gi.Alternar() end end)
 B.Escuchar("SHOW_FRAME", function() if not delMotor() then Gi.Mostrar() end end)
-B.Escuchar("HIDE_FRAME", function() if not delMotor() then Gi.Ocultar() end end)
 
 ---------------------------------------------------------------------------
 -- Los comandos de la guía (/alfa show, hide, guides, options, next, prev, skip,

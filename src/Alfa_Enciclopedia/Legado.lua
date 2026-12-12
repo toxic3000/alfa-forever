@@ -238,13 +238,13 @@ local PARRAFOS = {
 		L["Recursos: comida que dura más, menos desgaste al morir, más honor, más reputación, beneficios que duran más y algunos componentes de clase gratis."],
 	} },
 	{ titulo = L["El registro del Legado"], textos = {
-		L["Los puntos que ganas en la cuenta también llenan el registro del Legado: premios de aspecto, sin ventaja en el juego. Al salir Forever son un rifle de réplica de Forjaz (juguete), la cría de oso espectral (mascota), el tabardo del oso espectral y las riendas del oso espectral (montura)."],
+		L["Los puntos también llenan el registro del Legado: premios de aspecto, sin ventaja. Hoy son un rifle de réplica de Forjaz, una cría de oso espectral, su tabardo y sus riendas (montura)."],
 	} },
 	{ titulo = L["Modo extremo"], textos = {
 		L["No está al salir Forever. Cuando llegue, lo que ganes ahí cuenta en los otros modos, pero no al revés, y los retos de JcJ no se pueden hacer ahí."],
 	} },
 	{ titulo = L["Qué está confirmado"], textos = {
-		L["Confirmado por Blizzard (su noticia del sistema de Legado de WoW Forever): los 65 retos de 1 punto, el tope de 16 por personaje, los tres árboles, los cuatro premios del registro y lo del modo extremo."],
+		L["Confirmado por Blizzard: los 65 retos de 1 punto, el tope de 16 por personaje, los tres árboles, los cuatro premios del registro y lo del modo extremo."],
 		L["Cuántos puntos pide cada premio y cada rango de los árboles lo dice el juego: míralo en la ventana del Legado."],
 		L["Fuente: Blizzard (su noticia del sistema de Legado). Lo que ves arriba con tus números sale del juego."],
 	} },

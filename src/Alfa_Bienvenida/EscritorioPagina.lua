@@ -174,6 +174,6 @@ N.AlConectar(function()
 	if type(Lya) ~= "table" or type(Lya.Ensenar) ~= "function" then return end
 	pcall(Lya.Ensenar, { id = "pantallas", icono = "ic-ventana", modulo = ID,
 		pregunta = L["¿Puedo usar Alfa en un segundo monitor?"],
-		respuesta = L["¡Sí! Estira la ventana del juego sobre tus dos monitores y abre «Dos pantallas»: dejo el juego en el principal y pongo en el otro tu guía, la flecha grande, el mapa, el medidor, tus bolsas y lo que te digo. Con un solo monitor, también va a un lado."],
+		respuesta = L["¡Sí! Estira la ventana del juego sobre tus dos monitores y abre «Dos pantallas»: el juego queda en el principal y en el otro pongo tu guía, la flecha grande, el mapa, el medidor y tus bolsas."],
 		palabras = "monitor, monitores, pantalla, pantallas, segundo, ultrawide, escritorio, offhand" })
 end)

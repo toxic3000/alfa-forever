@@ -212,19 +212,7 @@ if B.Escuchar then
 		end
 		V.PonerGuia(p)
 	end)
-	-- Otro paso u otra guía: lo puesto a mano se suelta (salvo retenido) y lo
-	-- apartado vuelve; el punto nuevo llega con el WAYPOINT_CHANGED que sigue.
-	-- (los mensajes del motor viejo: desde la 1.5.0 nadie los manda; si alguien los
-	-- manda, sueltan todo como antes. Los de la guía propia, abajo: P.GuiaAvanzo)
-	local function otroPaso()
-		local antes = actual
-		if propio and not propio.persistent then propio = nil end
-		apartado = false
-		if calcular() ~= antes then aplicar(true) end
-	end
-	B.Escuchar("STEP_CHANGED", otroPaso)
-	B.Escuchar("GUIDE_CHANGED", otroPaso)
-	-- 1.5.5 (NAV6): la guía propia (AlfaGuia, Alfa_Rutas/MotorPasos.lua y Motor.lua)
+	-- Otro paso u otra guía (AlfaGuia, Alfa_Rutas/MotorPasos.lua y Motor.lua): P.GuiaAvanzo, abajo (NAV6).
 	B.Escuchar("ALFA_GUIA_PASO", function() P.GuiaAvanzo() end)
 	B.Escuchar("ALFA_GUIA", function() P.GuiaAvanzo() end)
 	-- Llegaste a donde ibas de viaje: la flecha vuelve a la guía (ya pintada la llegada).

@@ -276,7 +276,6 @@
  "Elige una receta o un oficio y Alfa te dice qué materiales te faltan y de dónde sale cada uno. También desde la Enciclopedia.": "選一個配方或專業，Alfa 會告訴你缺哪些材料以及每種從哪來。也可以從百科裡加。",
  "Elwynn de día es pura paz: el río, los campos y el olor a pan de Villadorada.": "白天的艾爾文森林一片寧靜：河流、田野，還有閃金鎮飄來的麵包香。",
  "Empieza de cero, por ejemplo después de mandar tu reporte.": "從頭開始，例如在傳送回報之後。",
- "En Bolsas, «Qué guardar» te dice lo que sirve más en el banco: materiales de las recetas de tus otros personajes, lo que piden sus misiones y equipo que tu clase no usa. Con un banquero, «Al banco» y listo.": "在背包的「存什麼」裡會告訴你哪些放銀行更有用：你其他角色配方用的材料、他們任務需要的東西，以及你職業用不到的裝備。在銀行職員旁，點「存入銀行」就好。",
  "En Comercio, en «Oficios», cada uno tiene su guía de 1 a 300: qué hacer en cada tramo, lo que te falta y dónde aprender el siguiente rango.": "在交易的「專業」裡，每個專業都有 1 到 300 的指南：每一段做什麼、還缺什麼、去哪學下一個等級。",
  "En Comercio, en «Tu lista de compras», agrega una receta o un oficio: te digo cuánto tienes, cuánto te falta y de dónde sale. Se va llenando sola mientras juntas.": "在交易的「你的購物清單」裡加入一個配方或專業：我會告訴你有多少、還缺多少、從哪裡來。你採集時它會自動更新。",
  "En Cuna del Invierno la nieve no se acaba. Los osos y los yetis andan de buen humor.": "冬泉谷的雪永遠下不完。熊和雪人心情都不錯。",
@@ -819,5 +818,6 @@
  "¿Quién tiene…?": "誰有…？",
  "¿Qué buscas? Un objeto, un material…": "你在找什麼？物品、材料…",
  "Sube al nivel %d: te falta %d %%": "升到 %d 級：還差 %d%%",
- "No pude restaurar": "無法還原"
+ "No pude restaurar": "無法還原",
+ "En Bolsas, «Qué guardar» te dice lo que sirve más en el banco: materiales y misiones de tus otros personajes y equipo que tu clase no usa. Con un banquero, «Al banco» y listo.": "在背包的「存什麼」會告訴你哪些放銀行更有用：其他角色的材料和任務物品，以及你職業用不上的裝備。在銀行職員旁點「存入銀行」即可。"
 }

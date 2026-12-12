@@ -37,7 +37,6 @@
  "Cerrar mi guarida": "关闭我的巢穴",
  "Cerraste tu guarida.": "你关闭了巢穴。",
  "Colmillo": "獠牙",
- "Cuando una zona se llena, el juego la parte en guaridas (capas): el mismo lugar con otra gente, otros raros y otros minerales. Pide entrar a la de alguien de la manada y el juego te pasa al unirte a su grupo.": "区域人多时，游戏会把它分成巢穴（位面）：同一个地方，但人、稀有怪和矿都不同。请求进入狼群伙伴的巢穴，加入他的队伍后游戏就会带你过去。",
  "En una mazmorra no hay guaridas.": "地下城里没有巢穴。",
  "Está en combate. Prueba en un momento.": "他正在战斗。稍后再试。",
  "Estás en la %s": "你在%s",
@@ -161,5 +160,6 @@
  "Lya te guía, un asistente más sencillo y las guaridas": "莉娅带路、更简单的设置和巢穴",
  "Pregúntale a Lya: clic derecho en ella y «¿En qué te ayudo?». Te explica cada parte de Alfa y te lleva con un clic.": "问问莉娅：右键她选“我能帮你什么？”。她讲解 Alfa 的每个部分，一点就带你过去。",
  "La configuración es más visual: tres tarjetas para decidir cuánto te ayuda Alfa y tus extras en un mosaico.": "设置更直观了：用三张卡片决定 Alfa 帮多少，额外功能用拼图选。",
- "tocando a la puerta…": "正在敲门..."
+ "tocando a la puerta…": "正在敲门...",
+ "Cuando una zona se llena, el juego la parte en guaridas (capas): el mismo lugar con otra gente, raros y minerales. Pide entrar a la de alguien de la manada y pasas al unirte a su grupo.": "区域人多时，游戏会把它分成巢穴（位面）：同一个地方，人、稀有怪和矿都不同。请求进入狼群伙伴的巢穴，加入他的队伍后就会过去。"
 }

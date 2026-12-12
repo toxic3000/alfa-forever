@@ -16,7 +16,6 @@
  "Notas del paso": "步驟備註",
  "La nota de cada paso, bajo sus metas.": "每個步驟的備註，放在目標下方。",
  "Marcar las misiones nuevas de Forever": "標記 Forever 新增任務",
- "Te sugiere metas de pasos de más adelante cuando pasas cerca, de tu registro de misiones y de lo que hay alrededor. Salen bajo el paso, en «Mientras estás aquí»: clic para que la flecha vaya ahí; clic derecho para quitarla de aquí (quitada dos veces, no vuelve en esta zona).": "你經過附近時，會從後面的步驟、任務日誌和周圍的東西中推薦目標。它們出現在步驟下方的「你在這裡時」裡：點擊讓箭頭指過去；右鍵從這裡移除（移除兩次後，本區域不再出現）。",
  "Qué tan cerca": "多近才推薦",
  "Lo cerca que debes estar de donde sale algo para que te lo sugiera. Se quita un poco más lejos.": "離東西出現的地方多近才推薦給你。稍微走遠一點就會消失。",
  "También entregas cercanas": "附近的交任務",
@@ -37,7 +36,6 @@
  "Lo que hacen la guía, sus botones y sus avisos en mazmorras, bandas, campos de batalla y arenas. «Ventana de guía» en el menú del lobo, su tecla o /alfa guia la abren ahí hasta que salgas.": "指南、它的按鈕和提醒在地城、團隊副本、戰場和競技場裡會怎麼做。狼的選單裡的「指南視窗」、它的按鍵或 /alfa guia 可以在那裡打開它，直到你離開。",
  "Mostrar y ocultar": "顯示與隱藏",
  "Botón flotante": "浮動按鈕",
- "Un botón pequeño con el lobo que pones donde quieras. Clic: abre la ventana de Alfa; clic derecho: el menú; arrástralo para moverlo. Se esconde con la guía en combate y en mazmorras si ahí la tienes en «Ocultar».": "一個小小的狼按鈕，想放哪就放哪。點擊：打開 Alfa 視窗；右鍵：選單；拖曳即可移動。如果你把戰鬥中和地城裡設為「隱藏」，它會和指南一起隱藏。",
  "Lobo del minimapa": "小地圖上的狼",
  "El lobo de Alfa en la orilla del minimapa. Clic: abre la ventana de Alfa; clic derecho: el menú; arrástralo para moverlo.": "小地圖邊緣的 Alfa 狼。點擊：打開 Alfa 視窗；右鍵：選單；拖曳即可移動。",
  "Dejar la flecha al ocultar Alfa": "隱藏 Alfa 時保留箭頭",
@@ -330,7 +328,6 @@
  "Ver el avance de mi grupo en la guía": "在指南中顯示隊伍進度",
  "Sus cuentas bajo tus metas, y quién no tiene una misión que tú sí, con un botón para compartirla.": "他們的計數顯示在你的目標下，還會顯示誰缺少你有的任務，並附帶分享按鈕。",
  "Panel del grupo": "隊伍面板",
- "Se abre solo cuando alguien de tu grupo también usa Alfa: el nivel, el paso y lo que le falta de cada uno; clic en un nombre y la flecha lo sigue. Si lo cierras, se queda cerrado; /alfa party lo abre otra vez.": "隊伍裡有人也用 Alfa 時自動打開：每個人的等級、步驟和還差什麼；點擊名字，箭頭就跟著他。關掉後會保持關閉；/alfa party 可以再打開。",
  "Decir quién necesita un botín de misión": "說出誰需要任務戰利品",
  "En el botín o en una tirada, una línea bajo el objeto de misión que alguien de tu grupo necesita y tú no. Alfa no tira ni dice nada por ti.": "拾取或擲骰時，在隊伍裡有人需要而你不需要的任務物品下顯示一行。Alfa 不會替你擲骰或說話。",
  "En el chat del grupo": "在隊伍聊天中",
@@ -395,5 +392,8 @@
  "Aceptar las misiones de la guía": "接受指南任務",
  "Solo las de los pasos que siguen en tus guías abiertas. Mantén Mayús para no aceptar.": "只接受你開啟的指南接下來步驟中的任務。按住 Shift 則不接受。",
  "Entregar las misiones de la guía": "交付指南任務",
- "Entrega sola las misiones de tus guías. Mantén Mayús para no entregar.": "自動交付你的指南任務。按住 Shift 則不交付。"
+ "Entrega sola las misiones de tus guías. Mantén Mayús para no entregar.": "自動交付你的指南任務。按住 Shift 則不交付。",
+ "Te sugiere metas de más adelante cuando pasas cerca. Salen bajo el paso, en «Mientras estás aquí»: clic para ir; clic derecho para quitarla (quitada dos veces, no vuelve en esta zona).": "你路過時會推薦之後步驟的目標。它們出現在步驟下方的「你在這裡時」：點擊前往；右鍵移除（移除兩次後，本地區不再出現）。",
+ "Un botón pequeño con el lobo. Clic: abre Alfa; clic derecho: el menú; arrástralo a donde quieras. Se esconde con la guía en combate y en mazmorras si ahí la ocultas.": "一個小狼按鈕。點擊：開啟 Alfa；右鍵：選單；可拖到任意位置。如果在戰鬥或地城中隱藏指南，它也會一起隱藏。",
+ "Se abre solo cuando alguien de tu grupo usa Alfa: su nivel, su paso y lo que le falta; clic en un nombre y la flecha lo sigue. Si lo cierras, se queda cerrado; /alfa party lo abre.": "隊伍中有人使用 Alfa 時自動開啟：等級、步驟和還差什麼；點擊名字，箭頭就跟隨他。關閉後保持關閉；/alfa party 可再開啟。"
 }

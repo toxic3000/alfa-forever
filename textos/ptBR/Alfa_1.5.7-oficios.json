@@ -32,7 +32,6 @@
  "Se elige con una misión desde %d de habilidad y nivel %d. Piénsalo bien: el juego no te deja cambiarla sin olvidar el oficio (y sus recetas).": "Você escolhe com uma missão a partir da habilidade %d e do nível %d. Pense bem: o jogo não deixa trocar sem esquecer a profissão (e as receitas).",
  "Es hora de elegir: %s": "Hora de escolher: %s",
  "Tu especialización de oficio": "Sua especialização de profissão",
- "1. Con Herrería en 200 (o Peletería en 225, o Ingeniería en 200), abre su guía con /alfa comercio oficios.\n2. Mira el paso «Es hora de elegir» y toca «Guíame» en una de las opciones.\nFunciona si: la flecha te lleva a quien da esa misión y, al elegirla, el paso queda hecho solo.": "1. Com Ferraria em 200 (ou Couraria em 225, ou Engenharia em 200), abra o guia com /alfa comercio oficios.\n2. Veja o passo “Hora de escolher” e toque em “Me guie” numa das opções.\nFunciona se: a seta leva você a quem dá a missão e, ao escolher, o passo fica feito sozinho.",
  "Armero": "Armeiro",
  "Forjador de armas": "Armeiro de armas",
  "Peletería de escamas de dragón": "Couraria de Escamas de Dragão",
@@ -73,7 +72,6 @@
  "Crea lo que usa tu clase": "Faz o que a sua classe usa",
  "Sirve a cualquier clase": "Serve a qualquer classe",
  "Ya los tienes": "Você já tem",
- "Cada personaje puede tener dos oficios principales (y además Cocina, Pesca y Primeros auxilios). Estas parejas se ayudan: lo que juntas con uno, lo usa el otro. Ninguna es mala: con tus datos, así se ve.": "Cada personagem pode ter duas profissões principais (além de Culinária, Pesca e Primeiros Socorros). Estes pares se ajudam: o que você coleta com uma, a outra usa. Nenhum é ruim: com os seus números, é assim que fica.",
  "Ya tienes uno: las parejas que lo llevan te piden solo el otro.": "Você já tem uma: os pares que a incluem só pedem a outra.",
  "Las parejas que se ayudan, con tus números": "Os pares que se ajudam, com os seus números",
  "Te enseño los oficios al terminar el combate.": "Mostro as profissões quando a luta acabar.",
@@ -87,5 +85,7 @@
  "La sabe %s: dómala y aprendes ese rango.": "%s sabe: dome e você aprende essa categoria.",
  "Lo que tu mascota puede aprender": "O que seu mascote pode aprender",
  "1. Con tu cazador y tu mascota a la vista, abre Talentos.\n2. Mira «Lo que tu mascota puede aprender» y toca «Llévame» en una.\nFunciona si: no te ofrece lo que tu mascota ya sabe y la flecha te lleva a esa bestia.": "1. Com o seu caçador e o seu mascote à vista, abra Talentos.\n2. Veja “O que seu mascote pode aprender” e toque em “Me leve” em uma.\nFunciona se: não oferece o que o seu mascote já sabe e a seta leva você até essa fera.",
- "Tu mascota aprende un rango nuevo si domas una bestia que ya lo sabe y la tienes contigo un rato; luego se lo enseñas a tu mascota de siempre. Estas son las de tu nivel o menos, la más cerca de ti.": "Seu mascote aprende uma categoria nova se você domar uma fera que já sabe e ficar com ela um tempo; depois você ensina ao seu mascote de sempre. Estas são as do seu nível ou menos, a mais perto de você."
+ "Tu mascota aprende un rango nuevo si domas una bestia que ya lo sabe y la tienes contigo un rato; luego se lo enseñas a tu mascota de siempre. Estas son las de tu nivel o menos, la más cerca de ti.": "Seu mascote aprende uma categoria nova se você domar uma fera que já sabe e ficar com ela um tempo; depois você ensina ao seu mascote de sempre. Estas são as do seu nível ou menos, a mais perto de você.",
+ "Cada personaje puede tener dos oficios principales (y además Cocina, Pesca y Primeros auxilios). Estas parejas se ayudan: lo que juntas con uno lo usa el otro.": "Cada personagem pode ter duas profissões principais (além de Culinária, Pesca e Primeiros Socorros). Estes pares se ajudam: o que você coleta com uma, a outra usa.",
+ "Con Herrería o Ingeniería en 200, o Peletería en 225, abre su guía y toca «Guíame» en «Es hora de elegir».\nFunciona si: la flecha te lleva a quien da esa misión y, al elegirla, el paso queda hecho.": "Com Ferraria ou Engenharia em 200, ou Couraria em 225, abra o guia e toque em “Me guie” em “Hora de escolher”.\nFunciona se: a seta leva a quem dá a missão e, ao escolher, o passo é concluído."
 }
