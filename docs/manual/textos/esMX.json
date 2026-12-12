@@ -513,6 +513,7 @@
               "items": [
                 "**«‹»** te regresa al paso anterior, y la **rueda del ratón** sobre tu guía avanza o regresa un paso.",
                 "**Reabrir la pestaña** vuelve a abrir la última pestaña de guía que cerraste, en su lugar.",
+                "**Elige una misión** en Misiones y es la que sigues: el recuadro cambia a ella, te manda a entregarla y después vuelves a lo que llevabas, donde ibas.",
                 "**Fijar** una misión hace que tu guía te lleve a ella aunque su paso ya haya pasado; **soltarla** la deja como antes."
               ]
             },
@@ -524,6 +525,7 @@
                 "Arriba dice **LLEGASTE** (o **BUSCA POR AQUÍ**, si lo que buscas anda por la zona) y, abajo, qué toca hacer ahí en palabras llanas.",
                 "Tu avance va como un rastro de huellas («4 de 6»); la experiencia, como una barra con su porcentaje: «Sube al nivel 30: te falta 20%».",
                 "**Siguiente lugar**, dentro de la misma placa, te lleva al próximo punto con un clic.",
+                "**Clic en la flecha:** te lleva al enemigo u objeto más cercano que te falta, y otro clic al que sigue. Si ya estás cerca de un enemigo, también lo selecciona (en combate el juego no lo permite: solo se mueve la flecha).",
                 "Si la placa trae tu avance («1 de 10»), se queda mientras dure; si no, se va sola a los pocos segundos.",
                 "Cuando tu ruta te pide usar la piedra de hogar, la placa dice **USA TU PIEDRA DE HOGAR**: a dónde vuelves, cuántas misiones entregas allá, cuánto te ahorras y si tu piedra está lista, con el botón **Usar la piedra**."
               ]
@@ -688,6 +690,7 @@
               "items": [
                 "Si tu compañero lleva misiones y tú no, **Seguir su ruta** pone tu flecha y tu mapa a donde va él.",
                 "Alfa te dice cuáles de sus misiones te sirven; con **Pedírselas**, a tu compañero le sale **Compartir** (el clic es suyo, como pide el juego).",
+                "**¿Aún no puedes tomar la que te comparten?** Alfa te dice cuáles te faltan y, con **Hacer lo que falta**, arma el plan para llegar a ella y lleva la cuenta («1 de 3 metas»).",
                 "**Dejar de seguir** lo termina cuando quieras. En banda no se activa."
               ]
             },

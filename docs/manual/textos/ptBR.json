@@ -505,6 +505,7 @@
               "items": [
                 "**«‹»** volta você ao passo anterior, e a **roda do mouse** sobre seu guia avança ou volta um passo.",
                 "**Reabrir a aba** abre de novo a última aba de guia que você fechou, no mesmo lugar.",
+                "**Escolha uma missão** em Missões e é ela que você segue: o rastreador muda para ela, manda você entregá-la e depois você volta ao que estava fazendo, de onde parou.",
                 "**Fixar** uma missão faz seu guia levar você até ela mesmo que o passo dela já tenha passado; **soltá-la** deixa tudo como antes."
               ]
             },
@@ -516,6 +517,7 @@
                 "Em cima diz **VOCÊ CHEGOU** (ou **PROCURE POR AQUI**, se o que você busca anda pela área) e, embaixo, o que fazer ali em palavras simples.",
                 "Seu avanço aparece como um rastro de pegadas («4 de 6»); a experiência, como uma barra com a porcentagem: «Suba ao nível 30: faltam 20%».",
                 "**Próximo lugar**, dentro da mesma placa, leva você ao próximo ponto com um clique.",
+                "**Clique na seta:** ela leva você ao inimigo ou objeto mais próximo que falta, e outro clique ao seguinte. Se você já está perto de um inimigo, ela também o seleciona (em combate o jogo não permite: só a seta se move).",
                 "Se a placa mostra seu avanço («1 de 10»), ela fica enquanto durar; se não, some sozinha depois de alguns segundos.",
                 "Quando sua rota pede para usar a pedra de regresso, a placa diz **USE SUA PEDRA DE REGRESSO**: para onde você volta, quantas missões entrega lá, quanto tempo economiza e se a pedra está pronta, com o botão **Usar a pedra**."
               ]
@@ -680,6 +682,7 @@
               "items": [
                 "Se seu companheiro tem missões e você não, **Seguir a rota** aponta sua seta e seu mapa para onde ele vai.",
                 "O Alfa diz quais missões dele servem para você; com **Pedir a ela**, seu companheiro vê **Compartilhar** (o clique é dele, como o jogo pede).",
+                "**Ainda não pode pegar a que compartilharam?** O Alfa diz quais faltam e, com **Fazer o que falta**, monta o plano para chegar a ela e mantém a conta («1 de 3 metas»).",
                 "**Parar de seguir** encerra quando você quiser. Em raide não liga."
               ]
             },

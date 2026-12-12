@@ -524,6 +524,7 @@
               "items": [
                 "**« ‹ »** vous ramène à l'étape précédente, et la **molette de la souris** sur votre guide avance ou recule d'une étape.",
                 "**Rouvrir l'onglet** rouvre à sa place le dernier onglet de guide que vous avez fermé.",
+                "**Choisissez une quête** dans Quêtes et c'est celle que vous suivez : le cadre de suivi passe à elle, vous envoie la rendre, puis vous reprenez là où vous en étiez.",
                 "**Épingler** une quête fait que votre guide vous y mène même si son étape est déjà passée ; la **désépingler** la remet comme avant."
               ]
             },
@@ -535,6 +536,7 @@
                 "En haut, elle indique **VOUS Y ÊTES** (ou **CHERCHEZ PAR ICI**, si ce que vous cherchez se trouve dans le coin) et, en dessous, ce qu'il faut faire sur place, en mots simples.",
                 "Votre avancée s'affiche comme une piste d'empreintes (« 4 sur 6 ») ; l'expérience, comme une barre avec son pourcentage : « Monte au niveau 30 : il te manque 20 % ».",
                 "**Lieu suivant**, dans la même plaque, vous emmène au prochain point d'un clic.",
+                "**Clic sur la flèche :** elle vous mène à l'ennemi ou à l'objet le plus proche qu'il vous manque, et un autre clic au suivant. Si vous êtes déjà près d'un ennemi, elle le cible aussi (en combat, le jeu ne le permet pas : seule la flèche bouge).",
                 "Si la plaque montre votre avancée (« 1 sur 10 »), elle reste tant qu'elle dure ; sinon, elle s'en va toute seule au bout de quelques secondes.",
                 "Quand votre itinéraire vous demande d'utiliser votre pierre de foyer, la plaque affiche **UTILISE TA PIERRE DE FOYER** : où vous retournez, combien de quêtes vous y rendez, combien de temps vous gagnez et si votre pierre est prête, avec le bouton **Utiliser la pierre**."
               ]
@@ -699,6 +701,7 @@
               "items": [
                 "Si votre compagnon a des quêtes et pas vous, **Suivre sa route** dirige votre flèche et votre carte vers sa destination.",
                 "Alfa vous dit lesquelles de ses quêtes vous servent ; avec **Les lui demander**, votre compagnon voit **Partager** (le clic est le sien, comme l'exige le jeu).",
+                "**Vous ne pouvez pas encore prendre la quête partagée ?** Alfa vous dit lesquelles il vous manque et, avec **Faire ce qui manque**, prépare le plan pour y arriver et tient le compte (« 1 objectif sur 3 »).",
                 "**Ne plus suivre** l'arrête quand vous voulez. Ça ne s'active pas en raid."
               ]
             },

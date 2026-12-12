@@ -512,6 +512,7 @@
               "items": [
                 "**“‹”** takes you back to the previous step, and the **mouse wheel** over your guide moves one step forward or back.",
                 "**Reopen the tab** opens the last guide tab you closed again, right where it was.",
+                "**Pick a quest** in Quests and it’s the one you follow: the tracker switches to it, sends you to turn it in, and then you go back to what you were doing, right where you were.",
                 "**Pin** a quest and your guide takes you to it even if its step has already gone by; **unpin** it and it goes back to how it was."
               ]
             },
@@ -523,6 +524,7 @@
                 "At the top it says **YOU MADE IT** (or **SEARCH AROUND HERE**, if what you want is somewhere in the area) and, below, what to do there in plain words.",
                 "Your progress shows as a trail of paw prints (“4 of 6”); experience, as a bar with its percentage: “Reach level 30: 20% to go”.",
                 "**Next spot**, inside the same plate, takes you to the next point with one click.",
+                "**Click the arrow:** it takes you to the nearest enemy or object you still need, and another click to the next one. If you’re already close to an enemy, it targets it too (in combat the game doesn’t allow that: only the arrow moves).",
                 "If the plate shows your progress (“1 of 10”), it stays while it lasts; if not, it goes away on its own after a few seconds.",
                 "When your route asks you to use your Hearthstone, the plate says **USE YOUR HEARTHSTONE**: where you go back to, how many quests you turn in there, how much time you save and whether your stone is ready, with the **Use the stone** button."
               ]
@@ -687,6 +689,7 @@
               "items": [
                 "If your companion has quests and you don’t, **Follow their route** points your arrow and your map to where they’re going.",
                 "Alfa tells you which of their quests are useful to you; with **Ask for them**, your companion gets **Share** (the click is theirs, as the game requires).",
+                "**Can’t take the quest they’re sharing yet?** Alfa tells you which ones you need first and, with **Do what's missing**, builds the plan to get there and keeps count (“1 of 3 goals”).",
                 "**Stop following** ends it whenever you like. It doesn’t turn on in a raid."
               ]
             },

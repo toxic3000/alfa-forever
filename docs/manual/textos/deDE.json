@@ -531,6 +531,7 @@
               "items": [
                 "**„‹“** bringt dich zum vorherigen Schritt zurück, und das **Mausrad** über deinem Guide geht einen Schritt vor oder zurück.",
                 "**Tab wieder öffnen** öffnet den letzten Guide-Tab, den du geschlossen hast, wieder an seinem Platz.",
+                "**Wähl eine Quest** unter Quests aus, und du folgst ihr: Das Verfolgungsfenster wechselt zu ihr, schickt dich zur Abgabe, und danach geht es weiter, wo du warst.",
                 "Mit **Anheften** führt dich dein Guide zu einer Quest, auch wenn ihr Schritt schon vorbei ist; **Lösen** macht es wieder wie vorher."
               ]
             },
@@ -542,6 +543,7 @@
                 "Oben steht **DU BIST DA** (oder **SUCH HIER IN DER NÄHE**, wenn das Gesuchte irgendwo im Gebiet ist) und darunter in einfachen Worten, was dort zu tun ist.",
                 "Dein Fortschritt erscheint als Spur aus Pfotenabdrücken („4 von 6“), die Erfahrung als Leiste mit Prozentangabe: „Erreiche Stufe 30: dir fehlen 20 %“.",
                 "**Nächster Ort**, in derselben Plakette, bringt dich mit einem Klick zum nächsten Punkt.",
+                "**Klick auf den Pfeil:** Er führt dich zum nächsten Gegner oder Gegenstand, der dir noch fehlt, ein weiterer Klick zum übernächsten. Bist du schon nah an einem Gegner, wählt er ihn auch an (im Kampf erlaubt das Spiel das nicht: Dann bewegt sich nur der Pfeil).",
                 "Zeigt die Plakette deinen Fortschritt („1 von 10“), bleibt sie, solange er läuft; sonst verschwindet sie nach ein paar Sekunden von selbst.",
                 "Will deine Route, dass du den Ruhestein benutzt, steht auf der Plakette **BENUTZE DEINEN RUHESTEIN**: wohin du zurückkehrst, wie viele Quests du dort abgibst, wie viel Zeit du sparst und ob dein Stein bereit ist, mit dem Button **Stein benutzen**."
               ]
@@ -706,6 +708,7 @@
               "items": [
                 "Hat dein Gefährte Quests und du nicht, richtet **Ihrer Route folgen** deinen Pfeil und deine Karte auf sein Ziel aus.",
                 "Alfa sagt dir, welche seiner Quests dir nützen; mit **Darum bitten** bekommt dein Gefährte **Teilen** (der Klick ist seiner, wie das Spiel es verlangt).",
+                "**Du kannst die geteilte Quest noch nicht annehmen?** Alfa sagt dir, welche dir fehlen, und stellt mit **Fehlendes erledigen** den Plan dorthin auf und zählt mit („1 von 3 Zielen“).",
                 "**Nicht mehr folgen** beendet es, wann du willst. Im Schlachtzug schaltet es sich nicht ein."
               ]
             },
