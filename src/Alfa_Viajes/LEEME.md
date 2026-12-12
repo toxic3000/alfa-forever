@@ -13,7 +13,8 @@ los nombres los da el juego. Los barcos y naves nuevos de WoW Forever (la Isla Z
 Ventormenta-Auberdine, Menethil-Costasur-Auberdine, Tanaris-el puerto del este) y, desde la
 1.5.8, los maestros de vuelo y los vuelos (dónde está cada maestro de vuelo, los de Forever y
 las yardas de cada vuelo) salen del juego instalado (TaxiNodes, TaxiPath y TaxiPathNode, con
-tools/casc.py). Lo demás que el juego no trae en sus datos (horarios, lo que dura cada vuelo)
+tools/casc.py); desde la 1.7.2, también cada cuánto sale el tranvía de Forjaz y lo que tarda
+(TransportAnimation). Lo demás que el juego no trae en sus datos (horarios, lo que dura cada vuelo)
 lo aprende Alfa al jugar. Andar.lua (1.5.8, `python -I tools/andar.py`) es lo que se camina
 entre los lugares de esta red, medido en el mapa a pie de Alfa (del terreno del juego instalado).
 World of Warcraft es marca de Blizzard Entertainment; ni Alfa ni estas bases están

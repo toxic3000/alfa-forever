@@ -1077,6 +1077,52 @@ local function cercanos(mapa, x, y, radio, z, adentro)
 end
 Se.Cercanos = cercanos
 
+-- 1.7.2: a dónde se llega a pie a un destino. La altura sola engaña en unos 300 lugares (una repisa, un puente roto, el
+-- fondo de un lago, un cuarto sin más puerta que un portal): esos van en LlegadasPie.lua, decididos de antemano con todo el
+-- mapa a la vista (tools/senderos_pisos.py). Lo demás, el piso de siempre. El renglón dice la celda y la altura del
+-- piso, no su número: si el mapa a pie se vuelve a armar y ahí ya no hay nada a esa altura, no cuenta.
+-- -> lista de { R, C, capa, yardas }, por qué ("p" "c" "a" "t", solo de la tabla)
+local LLEGADA_RADIO = 6 -- celdas alrededor del destino
+local llegadasDe = {}   -- [mapa] = { [R * 4096 + C] = { { altura | false, R, C, z, clase }, ... } }
+local function tablaLlegadas(mapa)
+	local S = rawget(_G, "AlfaSenderos")
+	local texto = type(S) == "table" and type(S.LLEGADAS) == "table" and S.LLEGADAS[mapa]
+	if type(texto) ~= "string" then return nil end
+	local t = llegadasDe[mapa]
+	if not t then
+		t = {}
+		for R, C, alt, R2, C2, z2, clase in texto:gmatch("(%d+),(%d+),(%-?%d*),(%d+),(%d+),(%-?%d+),(%a)") do
+			local k = R * 4096 + C
+			t[k] = t[k] or {}
+			t[k][#t[k] + 1] = { tonumber(alt) or false, tonumber(R2), tonumber(C2), tonumber(z2), clase }
+		end
+		llegadasDe[mapa] = t
+	end
+	return t
+end
+
+function Se.Llegada(mapa, x, y, z)
+	local t = tablaLlegadas(mapa)
+	local R0, C0 = celda(x, y)
+	for _, e in ipairs(t and t[R0 * 4096 + C0] or {}) do
+		if (z and e[1] and abs(z - e[1]) <= 2) or (not z and not e[1]) then
+			local R, C, capas = e[2], e[3], {}
+			local k, dk
+			for i = 1, capasDe(mapa, R, C, capas) do
+				-- (una celda de un solo piso no dice su altura: es ese)
+				local nz = alturaDe(mapa, R, C, capas[i])
+				local d = nz and abs(nz - e[4]) or 0
+				if d <= PISO / 2 and (not dk or d < dk) then k, dk = capas[i], d end
+			end
+			if k then
+				local cx, cy = centro(R, C)
+				return { { R, C, k, sqrt((cx - x) ^ 2 + (cy - y) ^ 2) } }, e[5]
+			end
+		end
+	end
+	return cercanos(mapa, x, y, LLEGADA_RADIO, z)
+end
+
 -- 1.5.8: ¿la celda del destino ya tiene un piso de altura conocida a la suya (a PISO_LLEGADA yd)? Entonces, si no se une
 -- con tu salida, es una zona cerrada de verdad (Dalaran, tras la Muralla de Cringris): «sin camino», sin buscar
 -- otra llegada cerca (docs/notas-1.5.8/senderos.md §5).

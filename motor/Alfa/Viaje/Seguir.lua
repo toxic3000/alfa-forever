@@ -52,6 +52,7 @@ local GUARDA = 1800     -- s: un viaje guardado vale tras un /reload si es así 
 local PIEDRA_ID = 6948
 local RIDES = { boat = true, zeppelin = true, tram = true }
 local TWO_PI = 2 * pi
+local TUNEL = { mapa = 369, forjaz = 10, ventormenta = 2490, anden = 150 } -- el del tranvía: sus dos andenes (wy) y hasta dónde es andén
 
 -- (version empieza lejos de las del motor: la flecha compara versiones al pasar de una a otra)
 local S = { version = 1000000, ci = 1, revisado = 0, planEn = -huge }
@@ -396,6 +397,33 @@ local function soloCaminar()
 		yardas = floor(d * 1.25 + 0.5), recta = floor(d + 0.5), segundos = seg, seconds = seg, resto = 0, rest = 0, final = true } }
 end
 
+-- 1.7.2 (23): ya estás en el túnel del tranvía (otro mapa del juego) y el plan no lo traía: la flecha decía «vuela» y tú
+-- te subiste. Desde ahí solo se le ocurría mandarte a salir por la puerta más cercana, la de donde venías. Ahora el viaje
+-- es el tranvía, desde el andén donde estás, y lo que sigue del otro lado. Si lo tuyo queda más cerca saliendo por donde
+-- entraste, la puerta de siempre. (Cruzar la puerta es una pantalla de carga: S.sucio ya pide pensar otra vez.)
+-- -> tramos | nil
+local function desdeElTunel(t)
+	local pc, _, py = P.Mundo(nil)
+	if pc ~= TUNEL.mapa or not py or (B.Ajuste and B.Ajuste("nav.travel") == false) then return nil end
+	local red, tr = P.Red and P.Red(), nil
+	for _, x in ipairs(red and red.transportes or {}) do if x.tipo == "tranvia" then tr = x end end
+	if not tr then return nil end
+	local enVentormenta = abs(py - TUNEL.ventormenta) < abs(py - TUNEL.forjaz)
+	local lado = (tr.a.wx < -6600) == enVentormenta and "a" or "b"
+	local aqui, alla = tr[lado], tr[lado == "a" and "b" or "a"]
+	local function de(p) return V.Ruta({ c = p.c, wx = p.wx, wy = p.wy }, t, { real = true }) end
+	local r, aca = de(alla), de(aqui)
+	if not (r and r[1]) then return nil end
+	local falta = P.Total(r)
+	if aca and P.Total(aca) <= falta then return nil end
+	local espera = floor(tr.periodo / 2 + 0.5)
+	local seg = espera + (P.ViajeDe(tr, lado) or floor(tr.periodo + 0.5))
+	local out = { { tipo = "tranvia", kind = "tram", transporte = tr.id, lado = lado, desde = aqui, hasta = alla, espera = espera,
+		segundos = seg, seconds = seg, resto = falta, rest = falta } }
+	for _, x in ipairs(r) do out[#out + 1] = x end
+	return out
+end
+
 local function planear(t)
 	S.planes = (S.planes or 0) + 1
 	S.enPelea = nil
@@ -424,6 +452,7 @@ local function planear(t)
 		r = soloCaminar()
 		S.enPelea = r ~= nil or nil
 	end
+	r = desdeElTunel(t) or r
 	if r then
 		S.legs = adaptar(r, t)
 		ahorro(S.legs, t)
@@ -437,6 +466,10 @@ end
 S.Planear = function() planear(V.DestinoActual()) end
 
 local function avanzar()
+	-- (1.7.2: bajas de un transporte en un lugar de altura sabida: ese es tu piso. Saliendo del tranvía en Ventormenta, la
+	-- flecha te creía en el techo de la estación; bajando de un zepelín, al pie de la torre)
+	local deja = S.legs and S.legs[S.ci]
+	if deja and RIDES[deja.kind] and deja.to and deja.to.z and P.Piso and P.Piso.Bajaste then P.Piso.Bajaste(deja.to) end
 	S.ci = S.ci + 1
 	S.abordo, S.limite, S.salioEn, S.despegue = false, nil, nil, nil
 	S.avance, S.enTunel, S.paso, S.dejo, S.carga = nil, nil, nil, nil, nil
@@ -477,12 +510,25 @@ end
 -- 1.5.9: a medio camino se toma otro solo si ahorra CAMBIAR segundos contra seguir con el que llevas. Antes bastaba
 -- un segundo: «vuela a…», a los 30 s «a pie» y a los 60 s otra vez «vuela a…».
 local CAMBIAR = 45
+-- 1.7.2 (21): el mismo camino con las caminatas ya medidas. Antes el plan se quedaba con lo supuesto al empezar («1499 yd
+-- a pie» al aterrizar, cuando la medida de un segundo después decía otra cosa) hasta llegar a ese tramo.
+local function refrescar(legs, i, r)
+	if #legs - i + 1 ~= #r then return end
+	for k = 1, #r do if legs[i + k - 1].kind ~= r[k].kind then return end end
+	for k = 1, #r do
+		local a, b = legs[i + k - 1], r[k]
+		if b.kind == "walk" then
+			a.yardas, a.recta, a.medida, a.segundos, a.seconds = b.yardas, b.recta, b.medida, b.segundos, b.seconds
+		end
+		a.resto, a.rest = b.resto, b.rest
+	end
+end
 local function rehacer(t, pc, px, py)
 	S.rehechos = (S.rehechos or 0) + 1
 	local r = V.Ruta()
 	if not r then return end
 	S.planEn, S.planC, S.planX, S.planY = P.Ahora(), pc, px, py
-	if mismoCamino(S.legs, S.ci, r) then return end
+	if mismoCamino(S.legs, S.ci, r) then return refrescar(S.legs, S.ci, r) end
 	local nuevo = 0
 	for _, x in ipairs(r) do nuevo = nuevo + (x.segundos or x.seconds or 0) end
 	if S.legs[S.ci] and faltaCon(S.legs, S.ci) - nuevo < CAMBIAR then return end
@@ -876,12 +922,21 @@ local function alCambiar() S.caminoEn = nil end
 -- plan cuenta esas yardas para esa caminata, y si difieren mucho de lo que suponía (300 yd y 25 %) se
 -- rehace una vez (S.sucio): así un vuelo o un barco puede ganarle a una caminata que resultó larga, y el
 -- plan, la flecha, el rastreador y Hoy dicen el mismo tiempo.
+-- 1.7.2 (21): «lo que suponía» es lo que dice el plan (leg.yardas), no solo la recta: con un costo rápido que se quedó
+-- corto (1358 yd por 1958), la recta se parecía a lo medido y el plan seguía diciendo lo corto.
+local DIFIERE_YD, DIFIERE, SALES = 300, 0.25, 60
 local function anotarCaminata(leg, ca, pc, px, py, dx, dy)
 	local f = rawget(V, "AnotarCaminata")
 	if type(f) ~= "function" or not ca or ca.anotada or not ca.largo then return end
 	ca.anotada = true
 	local to = leg.to
 	local ok, cambia = pcall(f, pc, dx or px, dy or py, to.wx, to.wy, ca.largo, "flecha")
+	local de, dice = leg.from, leg.yardas
+	if ok and not cambia and de and dice and leg == (S.legs and S.legs[S.ci])
+		and yardas(pc, dx or px, dy or py, de.c, de.wx, de.wy) <= SALES then
+		local dif = abs(ca.largo - dice)
+		cambia = dif >= DIFIERE_YD and dif >= dice * DIFIERE
+	end
 	if ok and cambia == true then S.otraVez = true end
 end
 
@@ -1252,7 +1307,6 @@ end
 --     no cuenta la del barco), o ya pasó la pantalla de carga a la mitad del mar
 --   * si te alejas con tus pies (o tu montura), no zarpaste: el viaje se vuelve a planear
 ---------------------------------------------------------------------------
-local TUNEL = { mapa = 369, forjaz = 10, ventormenta = 2490, anden = 150 } -- el mapa, sus dos andenes (wy) y hasta dónde es andén
 local AJENO, VECES, SALTO, SIN_LEER = 4, 3, 45, 17 -- yd/s de más que no son tuyas; segundos seguidos; un brinco; sin leer tu velocidad
 local CARGA_MAR = 3000 -- yd: la pantalla de carga de un barco te deja así de cerca del otro muelle
 

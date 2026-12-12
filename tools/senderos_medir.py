@@ -12,6 +12,8 @@ destino (misiones, servicios), con su altura de verdad (VMaNGOS y CMaNGOS: solo 
      de 3 veces la recta y más de 150 yd de más.
 
     .venv/Scripts/python -I tools/senderos_medir.py llegadas [0|1]     -> fuentes/senderos/<mapa>/llegadas.json
+         (1.7.2: --sin-tabla, sin motor/Alfa/Viaje/LlegadasPie.lua: lo que pide tools/senderos_pisos.py)
+    python -I tools/senderos_medir.py pisos [0|1]                      (1.7.2: cuántos llegan al piso equivocado, y por qué)
     python -I tools/senderos_medir.py rodeos [0|1] [--sin-saltos]      -> fuentes/senderos/<mapa>/rodeos.json
 """
 import json
@@ -86,7 +88,7 @@ def lugares_alfa(mapa, refs):
     return out
 
 
-def llegadas(mapa):
+def llegadas(mapa, con_tabla=True):
     con = sqlite3.connect(os.path.join(RAIZ, "fuentes", "vmangos", "mundo.sqlite"))
     refs = refs_de_interes(con, True)
     ap = apariciones(mapa, refs)
@@ -94,19 +96,26 @@ def llegadas(mapa):
     cerc = L.lua.eval("""function(m, x, y, z)
         local Se = AlfaViaje._p.Senderos
         local t = {}
-        for _, n in ipairs(Se.Cercanos(m, x, y, 6, z)) do
+        local fin, clase
+        if Se.Llegada then fin, clase = Se.Llegada(m, x, y, z) else fin = Se.Cercanos(m, x, y, 6, z) end
+        for _, n in ipairs(fin) do
             t[#t + 1] = n[1] .. "," .. n[2] .. "," .. n[3] .. "," .. (Se.ZonaDe(m, n[1], n[2], n[3]) or 0)
         end
-        return table.concat(t, ";")
+        return table.concat(t, ";"), clase
     end""")
+    if not con_tabla:
+        L.lua.execute("AlfaSenderos.LLEGADAS = nil")
     out = []
     for ref, x, y, r, alt in lugares_alfa(mapa, refs):
         # (la altura de verdad: la de su aparición más cercana a ese lugar)
         mejor = min(ap.get(ref, ()), key=lambda p: (p[0] - x) ** 2 + (p[1] - y) ** 2, default=None)
         if not mejor or math.hypot(mejor[0] - x, mejor[1] - y) > r + 4 or r > 15:
             continue
-        nodos = [tuple(map(int, t.split(","))) for t in cerc(mapa, x, y, alt).split(";") if t]
+        texto, clase = cerc(mapa, x, y, alt)
+        nodos = [tuple(map(int, t.split(","))) for t in texto.split(";") if t]
         out.append({"ref": ref, "que": refs[ref], "x": x, "y": y, "z": round(mejor[2], 1), "alt": alt, "nodos": nodos})
+        if clase:
+            out[-1]["tabla"] = clase
     with open(os.path.join(SD.SALIDA, str(mapa), "llegadas.json"), "w", encoding="utf-8") as f:
         json.dump(out, f)
     print("mapa %d: %d destinos" % (mapa, len(out)))
@@ -123,6 +132,51 @@ def paquete(mapa):
     quedan = getattr(E, "islas_que_van", None)
     capa, por_celda = E.capas_de(red, fuera=fuera, **({"islas": quedan(red)} if quedan else {}))
     return red, capa, por_celda
+
+
+def clase(mp, d):
+    """1.7.2: ¿a dónde llega este destino? (mp: senderos_pisos.Mapa) -> (clase, yardas de altura de más):
+    bien (su piso) · agua (la superficie justo encima: te zambulles, a lo hondo que esté) · tabla (la orilla o el portal de
+    LlegadasPie.lua) · mal (hay piso a su altura a 2 celdas y llega a otro) · sin suelo (nada a su altura a 1 celda) ·
+    suelto (su piso es una isla) · sin nodo."""
+    n, comp = mp.n, mp.comp
+    mios = [mp.empacados[(R, C)][k] for (R, C, k, _z) in d["nodos"] if k < len(mp.empacados.get((R, C), ()))]
+    if not mios:
+        return "sin nodo", 0
+    cerca = [i for i in mios if comp[i] == mp.grande] or mios
+    dz = min(abs(n[i][4] - d["z"]) for i in cerca)
+    if dz <= PISO:
+        return "bien", dz
+    if d.get("tabla") in ("c", "t"):
+        return "tabla", dz
+    if any(n[i][5] and -2 <= n[i][4] - d["z"] for i in cerca):
+        return "agua", dz
+    if mp.de_la_grande(mp.a_su_altura(d["x"], d["y"], d["z"], 2)):
+        return "mal", dz
+    return ("suelto" if mp.a_su_altura(d["x"], d["y"], d["z"], 1, tabla=mp.todos) else "sin suelo"), dz
+
+
+def pisos(mapa):
+    import senderos_pisos as SP
+    mp = SP.Mapa(mapa)
+    with open(os.path.join(SD.SALIDA, str(mapa), "llegadas.json"), encoding="utf-8") as f:
+        dest = json.load(f)
+    cuenta, hondo, quedan = Counter(), 0, []
+    for d in dest:
+        c, dz = clase(mp, d)
+        cuenta[c] += 1
+        if c == "agua" and dz > AGUA:
+            hondo += 1
+        elif c in ("mal", "sin suelo", "suelto", "sin nodo"):
+            quedan.append((c, d["ref"], round(d["x"]), round(d["y"]), d["z"], d["alt"], round(dz, 1)))
+        if c != "sin nodo" and not any(z == 1 for *_n, z in d["nodos"]):
+            cuenta["(de esos, en otra zona: sin camino a pie)"] += 1
+    print("mapa %d: %d destinos | %s | agua a más de %d yd: %d" % (
+        mapa, len(dest), ", ".join("%s %d" % t for t in sorted(cuenta.items())), AGUA, hondo), flush=True)
+    if "--lista" in sys.argv:
+        for q in sorted(quedan):
+            print("   ", *q)
+    return cuenta
 
 
 def grafo(red, capa, saltos=None):
@@ -252,7 +306,9 @@ if __name__ == "__main__":
     mapas = [int(a) for a in sys.argv[2:] if a.isdigit()] or [0, 1]
     for m in mapas:
         if cmd == "llegadas":
-            llegadas(m)
+            llegadas(m, "--sin-tabla" not in sys.argv)
+        elif cmd == "pisos":
+            pisos(m)
         elif cmd == "rodeos":
             rodeos(m, "--sin-saltos" not in sys.argv)
         else:

@@ -6,6 +6,8 @@
 	<Script file="Textos.lua"/>
 	<Script file="Datos.lua"/>
 	<Script file="SenderosPartes.lua"/>
+	<!-- 1.7.2: a qué piso se llega cuando la altura sola engaña (tools/senderos_pisos.py) -->
+	<Script file="LlegadasPie.lua"/>
 	<Script file="Senderos.lua"/>
 	<!-- 1.5.8 (buscador): las puertas entre pedazos, tu piso y el buscador (una búsqueda por destino) -->
 	<Script file="Puertas.lua"/>

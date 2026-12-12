@@ -89,7 +89,12 @@ TRANSPORTES = {
 PORTALES_AFUERA = (527, 542)
 TRANVIA_ENTRADAS = (2173, 2175)  # areatrigger: Ventormenta y Forjaz (entradas al mapa 369)
 TRANVIA_ID = 176080              # un carro del tranvía (para nombrarlo)
-TRANVIA_PERIODO = 120000         # ms entre carros en un mismo andén (se aprende al jugar)
+# 1.7.2 (23): lo dice el juego instalado (TransportAnimation de ese carro): la vuelta completa dura 143,3 s y hay dos trenes,
+# uno por vía, que salen a la vez de cada lado: de cada andén sale uno cada media vuelta, y el viaje son 58,6 s. Antes iban
+# 120 s entre trenes y 82 de viaje, a ojo: Alfa decía 2 min 22 s de puerta a puerta y son unos 2 min.
+TRANVIA_PERIODO, TRANVIA_VIAJE = 71667, 58.6   # ms entre trenes en un mismo andén; s de andén a andén (sin el juego)
+TRANVIA_ANDAR = 68 / 7 + 71 / 7  # s: de la puerta (x 69) a la vía (x 4,5) y de la vía a la salida (x 76), a pie
+TRANVIA_CARGA = 10               # s: las dos pantallas de carga
 # Hechizos de viaje de clase (la piedra de hogar no: va a la posada).
 HECHIZOS = (3561, 3562, 3563, 3565, 3566, 3567, 18960)
 
@@ -297,11 +302,36 @@ def transportes(v, nodos, tramos, plantillas):
                     "za": ends[0][1], "zb": ends[1][1]})
     # El tranvía (dos portales que se juntan).
     a, b = (plantillas.get(i) for i in TRANVIA_ENTRADAS)
-    viaje = max((t["extra_cost"] for t in tramos if t["type"] == 3 and t["object"] == TRANVIA_ID), default=72)
     if a and b:
-        out.append({"id": TRANVIA_ID, "tipo": 3, "periodo": TRANVIA_PERIODO, "f": 1, "a": a, "b": b,
-                    "viaje": round(viaje + 10)})
+        periodo, viaje = tranvia_del_juego()
+        # (1.7.2: con la altura de cada puerta, como los muelles: llegando a Ventormenta por fuera, la flecha iba al techo)
+        za, zb = (v.execute("select z from areatrigger_template where id = ? and build <= ? order by build desc", (i, BUILD)).fetchone()["z"]
+                  for i in TRANVIA_ENTRADAS)
+        out.append({"id": TRANVIA_ID, "tipo": 3, "periodo": periodo, "f": 1, "a": a, "b": b,
+                    "viaje": round(viaje + TRANVIA_ANDAR + TRANVIA_CARGA), "za": za, "zb": zb})
     return out
+
+
+def tranvia_del_juego():
+    """1.7.2: -> (ms entre trenes en un andén, s de andén a andén) de TransportAnimation del juego instalado; sin él
+    (o con --sin-juego), lo mismo ya leído."""
+    if "--sin-juego" in sys.argv:
+        return TRANVIA_PERIODO, TRANVIA_VIAJE
+    try:
+        sys.path.insert(0, str(RAIZ / "tools"))
+        import casc
+        filas = sorted((r[2], casc.flotante(r[0][1])) for r in casc.tabla_completa(casc.Casc(), "TransportAnimation").values()
+                       if r[-1] == TRANVIA_ID)
+        vuelta = filas[-1][0]
+        lejos = max(abs(y) for _, y in filas)
+        llega = min(t for t, y in filas if abs(abs(y) - lejos) < 1)
+        sale = max(t for t, y in filas if abs(y) < 1 and t < llega)
+        if not (60000 < vuelta < 300000 and 20000 < llega - sale < vuelta / 2):
+            raise ValueError(f"vuelta {vuelta}, viaje {llega - sale}")
+        return round(vuelta / 2), (llega - sale) / 1000
+    except Exception as e:  # noqa: BLE001 (sin el juego, lo ya leído)
+        print(f"  (sin el tranvía del juego: {e})")
+        return TRANVIA_PERIODO, TRANVIA_VIAJE
 
 
 def plantillas_de(v):
@@ -433,7 +463,8 @@ los nombres los da el juego. Los barcos y naves nuevos de WoW Forever (la Isla Z
 Ventormenta-Auberdine, Menethil-Costasur-Auberdine, Tanaris-el puerto del este) y, desde la
 1.5.8, los maestros de vuelo y los vuelos (dónde está cada maestro de vuelo, los de Forever y
 las yardas de cada vuelo) salen del juego instalado (TaxiNodes, TaxiPath y TaxiPathNode, con
-tools/casc.py). Lo demás que el juego no trae en sus datos (horarios, lo que dura cada vuelo)
+tools/casc.py); desde la 1.7.2, también cada cuánto sale el tranvía de Forjaz y lo que tarda
+(TransportAnimation). Lo demás que el juego no trae en sus datos (horarios, lo que dura cada vuelo)
 lo aprende Alfa al jugar. Andar.lua (1.5.8, `python -I tools/andar.py`) es lo que se camina
 entre los lugares de esta red, medido en el mapa a pie de Alfa (del terreno del juego instalado).
 World of Warcraft es marca de Blizzard Entertainment; ni Alfa ni estas bases están

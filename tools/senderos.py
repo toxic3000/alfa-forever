@@ -768,7 +768,8 @@ class Lua:
             with open(INDICE, encoding="utf-8") as f:
                 self.lua.execute(f.read())
         cargar = self.lua.eval("function(s, n) local f, e = loadstring(s, '@' .. n) if not f then error(e) end return f() end")
-        for n in ("Senderos.lua", "Puertas.lua", "Piso.lua", "Buscador.lua"):
+        # (1.7.2: LlegadasPie.lua, a qué piso se llega cuando la altura sola engaña)
+        for n in ("LlegadasPie.lua", "Senderos.lua", "Puertas.lua", "Piso.lua", "Buscador.lua"):
             ruta = os.path.join(RAIZ, "motor", "Alfa", "Viaje", n)
             if os.path.exists(ruta):
                 with open(ruta, encoding="utf-8") as f:

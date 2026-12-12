@@ -216,7 +216,7 @@ Pruebas que lo usan (55): `prueba_170_puerta.lua`, `prueba_170_valor.lua`, `prue
 - `Vender.lua` — subastar fácil 1.2.9
 - `VentanaOficios.lua` — la ventana de oficios de 1 a 300 1.2.9
 
-### `src/Alfa_Comodidades/` — 54 archivos. 16.289 líneas
+### `src/Alfa_Comodidades/` — 54 archivos. 16.290 líneas
 Pruebas que lo usan (23): `prueba_150_o3b_misiones.lua`, `prueba_151_bugs_visual.lua`, `prueba_156_limpieza.lua`, `prueba_157_bolsas.lua`, `prueba_158_planificador.lua`, `prueba_170_acciones.lua`, `prueba_171_cuadro.lua`, `prueba_171_tiron.lua` y más
 
 - `Aire.lua` — el aviso de que se te acaba el aire (1.5.0)
@@ -293,13 +293,14 @@ Pruebas que lo usan (28): `prueba_148_e.lua`, `prueba_149_f.lua`, `prueba_150_co
 - `Tamanos.lua` — las medidas de tus marcos según el tamaño del grupo (1.4.0, mejora 40)
 - `Textos.lua` — textos en inglés para clientes que no son esMX/esES. El español es el idioma principal: aquí solo va su traducción
 
-### `src/Alfa_Datos/` — 9 archivos. 44.813 líneas
+### `src/Alfa_Datos/` — 10 archivos. 45.386 líneas
 
 - `Botin.lua` — armado por tools/datos.py desde VMaNGOS (GPL-2.0 o posterior) y CMaNGOS Classic-DB (); ver LEEME.md. No se edita a mano. Solo números: los nombres los da el…
 - `Contenido.lua` — armado por tools/datos.py desde VMaNGOS (GPL-2.0 o posterior) y CMaNGOS Classic-DB (); ver LEEME.md. No se edita a mano. Solo números: los nombres los da el…
 - `Historia.lua` — armado por tools/datos.py del juego instalado (tools/casc.py: QuestLineXQuest, QuestPOIBlob, QuestPOIPoint); solo ids y coordenadas. No se edita a mano.…
 - `Indices.lua` — armado por tools/datos.py desde VMaNGOS (GPL-2.0 o posterior) y CMaNGOS Classic-DB (); ver LEEME.md. No se edita a mano. Solo números: los nombres los da el…
 - `Mazmorras.lua` — armado por tools/datos.py desde VMaNGOS (GPL-2.0 o posterior) y CMaNGOS Classic-DB (); ver LEEME.md. No se edita a mano. Solo números: los nombres los da el…
+- `Metas.lua` — armado por tools/datos.py desde VMaNGOS (GPL-2.0 o posterior) y CMaNGOS Classic-DB (); ver LEEME.md. No se edita a mano. Solo números: los nombres los da el…
 - `Misiones.lua` — armado por tools/datos.py desde VMaNGOS (GPL-2.0 o posterior) y CMaNGOS Classic-DB (); ver LEEME.md. No se edita a mano. Solo números: los nombres los da el…
 - `Objetos.lua` — armado por tools/datos.py desde VMaNGOS (GPL-2.0 o posterior) y CMaNGOS Classic-DB (); ver LEEME.md. No se edita a mano. Solo números: los nombres los da el…
 - `ObjetosMundo.lua` — armado por tools/datos.py desde VMaNGOS (GPL-2.0 o posterior) y CMaNGOS Classic-DB (); ver LEEME.md. No se edita a mano. Solo números: los nombres los da el…
@@ -346,28 +347,28 @@ Pruebas que lo usan (33): `prueba_170_ceder.lua`, `prueba_170_cuadro_criatura.lu
 
 - `Catalogo.lua` — el catálogo de las guías de subir de nivel (se lee al entrar; los pasos van a pedido). Armado por tools/guias.py desde los datos propios de Alfa (VMaNGOS,…
 
-### `src/Alfa_Guias_Alianza_1/` — 1 archivos. 1.896 líneas
+### `src/Alfa_Guias_Alianza_1/` — 1 archivos. 1.913 líneas
 
 - `Pasos1.lua` — los pasos de las guías de subir de nivel (Alianza, 1-20), parte 1. Armado por tools/guias.py desde los datos propios de Alfa (VMaNGOS, GPL-2.0 o posterior,…
 
-### `src/Alfa_Guias_Alianza_2/` — 1 archivos. 3.455 líneas
+### `src/Alfa_Guias_Alianza_2/` — 1 archivos. 3.494 líneas
 
 - `Pasos1.lua` — los pasos de las guías de subir de nivel (Alianza, 20-40), parte 1. Armado por tools/guias.py desde los datos propios de Alfa (VMaNGOS, GPL-2.0 o posterior,…
 
-### `src/Alfa_Guias_Alianza_3/` — 2 archivos. 3.959 líneas
+### `src/Alfa_Guias_Alianza_3/` — 2 archivos. 3.998 líneas
 
 - `Pasos1.lua` — los pasos de las guías de subir de nivel (Alianza, 40-60), parte 1. Armado por tools/guias.py desde los datos propios de Alfa (VMaNGOS, GPL-2.0 o posterior,…
 - `Pasos2.lua` — los pasos de las guías de subir de nivel (Alianza, 40-60), parte 2. Armado por tools/guias.py desde los datos propios de Alfa (VMaNGOS, GPL-2.0 o posterior,…
 
-### `src/Alfa_Guias_Horda_1/` — 1 archivos. 1.583 líneas
+### `src/Alfa_Guias_Horda_1/` — 1 archivos. 1.589 líneas
 
 - `Pasos1.lua` — los pasos de las guías de subir de nivel (Horda, 1-20), parte 1. Armado por tools/guias.py desde los datos propios de Alfa (VMaNGOS, GPL-2.0 o posterior, y…
 
-### `src/Alfa_Guias_Horda_2/` — 1 archivos. 2.677 líneas
+### `src/Alfa_Guias_Horda_2/` — 1 archivos. 2.715 líneas
 
 - `Pasos1.lua` — los pasos de las guías de subir de nivel (Horda, 20-40), parte 1. Armado por tools/guias.py desde los datos propios de Alfa (VMaNGOS, GPL-2.0 o posterior, y…
 
-### `src/Alfa_Guias_Horda_3/` — 2 archivos. 3.961 líneas
+### `src/Alfa_Guias_Horda_3/` — 2 archivos. 4.004 líneas
 
 - `Pasos1.lua` — los pasos de las guías de subir de nivel (Horda, 40-60), parte 1. Armado por tools/guias.py desde los datos propios de Alfa (VMaNGOS, GPL-2.0 o posterior, y…
 - `Pasos2.lua` — los pasos de las guías de subir de nivel (Horda, 40-60), parte 2. Armado por tools/guias.py desde los datos propios de Alfa (VMaNGOS, GPL-2.0 o posterior, y…
@@ -376,8 +377,8 @@ Pruebas que lo usan (33): `prueba_170_ceder.lua`, `prueba_170_cuadro_criatura.lu
 
 - `Idioma.lua` — el idioma de Alfa, aunque el juego esté en otro
 
-### `src/Alfa_Inicio/` — 23 archivos. 11.565 líneas
-Pruebas que lo usan (42): `prueba_157_bolsas.lua`, `prueba_157_integracion.lua`, `prueba_157_oficios.lua`, `prueba_159_calma_mensajes.lua`, `prueba_159_menu_portada.lua`, `prueba_170_oro_sesion.lua`, `prueba_171_contadores.lua`, `prueba_172_pieza_floja.lua` y más
+### `src/Alfa_Inicio/` — 23 archivos. 11.566 líneas
+Pruebas que lo usan (43): `prueba_157_integracion.lua`, `prueba_157_oficios.lua`, `prueba_159_calma_mensajes.lua`, `prueba_159_menu_portada.lua`, `prueba_170_oro_sesion.lua`, `prueba_171_contadores.lua`, `prueba_172_entrenar.lua`, `prueba_172_pieza_floja.lua` y más
 
 - `Acomodo.lua` — cómo se acomoda Hoy (1.3.9)
 - `Armas.lua` — tus armas (1.5.7, C2)
@@ -604,7 +605,7 @@ Pruebas que lo usan (55): `prueba_158_seguidor.lua`, `prueba_159_menu_ventana.lu
 - `Ventana.lua` — la ventana del mapa continuo
 - `VueloCerca.lua` — «Aquí cerca hay un vuelo que no conoces» 1.4.0 (diario, 99)
 
-### `src/Alfa_Nucleo/` — 59 archivos. 39.393 líneas
+### `src/Alfa_Nucleo/` — 59 archivos. 39.473 líneas
 Pruebas que lo usan (1): `prueba_121.lua`
 
 - `Aprende.lua` — Alfa aprende Forever (1.4.7): quién da y recibe cada misión, dónde están los PNJ y qué sueltan
@@ -720,8 +721,8 @@ Pruebas que lo usan (30): `prueba_155_caza.lua`, `prueba_155_datos.lua`, `prueba
 
 - `BaseAlfa.lua` — los puntos de la base de nodos propia (1.4.7; 1.5.0 a pedido)
 
-### `src/Alfa_Rutas/` — 97 archivos. 48.781 líneas
-Pruebas que lo usan (116): `prueba_171_uso.lua`, `prueba_171_vuelta_oro.lua`, `prueba_172_oficios.lua`, `prueba_172_trozos.lua`, `prueba_botones.lua`, `prueba_humedales.lua`, `prueba_letras.lua`, `prueba_rutas.lua` y más
+### `src/Alfa_Rutas/` — 99 archivos. 49.384 líneas
+Pruebas que lo usan (119): `prueba_172_nadie.lua`, `prueba_172_oficios.lua`, `prueba_172_sin_datos.lua`, `prueba_172_trozos.lua`, `prueba_botones.lua`, `prueba_humedales.lua`, `prueba_letras.lua`, `prueba_rutas.lua` y más
 
 - `Ajustar.lua` — «Tu ruta» se acomoda sola (1.7.0, R3 y R4)
 - `AlDia.lua` — una guía de nivel sigue al jugador 1.5.6 (G2) «Ponerte al día»; 1.5.9b: ya no se pregunta, va sola
@@ -802,12 +803,14 @@ Pruebas que lo usan (116): `prueba_171_uso.lua`, `prueba_171_vuelta_oro.lua`, `p
 - `Recoger.lua` — dos guías al momento
 - `Recompensa.lua` — qué recompensa elegir en cada misión de tu guía 1.4.0 (28)
 - `Restablecer.lua` — restablecer una guía y empezar desde un paso 1.3.9 (pedido de Toxic)
+- `Rinde.lua` — lo que rinde cada misión de «Tu ruta» (1.7.2, puntos 12 y 13)
 - `RutaGrupo.lua` — seguir la ruta de alguien de tu grupo 1.3.3
 - `Rutas.lua` — las acciones de tus rutas propias (seguir una, agregarle un objeto) y el comando /alfa rutas
 - `SalirZona.lua` — «Antes de irte: tienes misiones por entregar aquí» (1.4.3, 38)
 - `Seguida.lua` — la misión que eliges es la que sigues (1.7.1)
 - `Senalar.lua` — señalar los objetos de tus misiones (1.4.2)
 - `Siguiente.lua` — la siguiente guía, sola 1.2.9
+- `SinLugar.lua` — lo que pide una misión y nadie del mapa lo da (1.7.2)
 - `Tareas.lua` — trabajo en segundo plano. Leer miles de misiones u objetos de una vez congelaría el juego, así que cada trabajo corre en una corrutina que se reparte en…
 - `Textos.lua` — textos en inglés (el español es el idioma principal)
 - `UsoPlanes.lua` — qué botones de Planes usas (1.6.1; 1.7.1, U1: con la cuenta de toda Alfa)
@@ -886,7 +889,7 @@ Pruebas que lo usan (116): `prueba_171_uso.lua`, `prueba_171_vuelta_oro.lua`, `p
 - `Atajos2991.lua` — los atajos del grafo de puertas (con bajadas) (mapa 2991). Lo arma tools/senderos_saltos.py empacar desde el terreno del juego instalado. No se edita a mano
 - `Puertas2991.lua` — el grafo de puertas del mapa a pie (mapa 2991). Lo arma tools/senderos.py empacar (tools/senderos_puertas.py) desde los pedazos del mapa a pie. No se edita…
 
-### `src/Alfa_Viajes/` — 9 archivos. 4.834 líneas
+### `src/Alfa_Viajes/` — 9 archivos. 5.028 líneas
 
 - `Andar.lua` — armado por tools/andar.py (1.5.8) con el mapa a pie de Alfa (Senderos, del terreno del juego instalado; su pendiente y lo que no se pisa usan VMaNGOS y…
 - `Caminos.lua` — armado por tools/viajes.py desde VMaNGOS (GPL-2.0 o posterior) y CMaNGOS Classic-DB (); ver LEEME.md. No se edita a mano. Solo números: los nombres los da…
@@ -967,13 +970,14 @@ Pruebas que lo usan (6): `prueba_132_hoy.lua`, `prueba_137_oficios.lua`, `prueba
 - `Options.lua` — La ventana principal de Alfa (docs/INTERFAZ.md). Basada en la ventana de opciones de Polestar (, The Polestar authors); reescrita por Arriba, en el armazon…
 - `Teclas.lua` — los atajos de teclado del addon Alfa
 
-### `motor/Alfa/Viaje/` — 16 archivos. 10.760 líneas
+### `motor/Alfa/Viaje/` — 17 archivos. 10.950 líneas
 
 - `Aprende.lua` — lo que Alfa aprende del juego al viajar (1.4.9)
 - `Buscador.lua` — el buscador de caminos a pie (1.5.8)
 - `Comando.lua` — /alfa viaje (1.4.9)
 - `Datos.lua` — la red de viaje propia (1.4.9)
 - `Fabrica.lua` — los valores de fábrica de la flecha, la ruta y el mapa (1.5.0)
+- `LlegadasPie.lua` — a qué piso se llega cuando la altura sola engaña (1.7.2)
 - `Piso.lua` — tu piso en el mapa a pie, seguido por continuidad (1.5.8)
 - `Puentes.lua` — el destino de la flecha, también en TomTom y en el punto del juego (1.5.0)
 - `Puertas.lua` — las puertas entre pedazos del mapa a pie (1.5.8)

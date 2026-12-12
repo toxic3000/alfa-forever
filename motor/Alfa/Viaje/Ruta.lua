@@ -138,7 +138,7 @@ local function medidaEn(lista, c, x1, y1, x2, y2, rec, ahora)
 	return (y > rec and y or rec), mejor.fuente
 end
 
--- La tabla (Andar.lua, armada en pedazos por Datos.lua: P.Anclas() = { x, y, c, porC, clave, d[i][j] = yardas }).
+-- La tabla (Andar.lua, armada en pedazos por Datos.lua: P.Anclas() = { x, y, c, porC, clave, d[i][j] = yardas, i < j }).
 local function claveDe(c, x, y) return format("%d:%d:%d", c, floor(x * 10 + 0.5), floor(y * 10 + 0.5)) end
 P.ClaveAncla = claveDe
 
@@ -167,12 +167,19 @@ local function anclasCerca(an, c, x, y)
 	return out[1] and out or false, false
 end
 
+-- Lo medido entre dos lugares (va una sola vez, en el de número menor)
+local function entre(d, a, b)
+	if a > b then a, b = b, a end
+	local da = d[a]
+	return da and da[b]
+end
+
 -- Las yardas de (x1, y1) a (x2, y2) por la tabla. -> yardas | nil
 local function porTabla(an, A1, e1, A2, e2, x1, y1, x2, y2, rec)
 	if not (A1 and A2) then return nil end
 	local d = an.d
 	if e1 and e2 then
-		local y = d[A1[1]] and d[A1[1]][A2[1]]
+		local y = entre(d, A1[1], A2[1])
 		if y then return y > rec and y or rec end
 	end
 	if rec < CORTA then return nil end
@@ -184,12 +191,11 @@ local function porTabla(an, A1, e1, A2, e2, x1, y1, x2, y2, rec)
 	if lim < CERCA_MIN then lim = CERCA_MIN elseif lim > CERCA_ANCLA then lim = CERCA_ANCLA end
 	local f, md = nil, nil
 	for _, a in ipairs(A1) do
-		local da = d[a]
 		local ax, ay = an.x[a], an.y[a]
 		local dsa = recta(x1, y1, ax, ay)
-		if da and dsa <= lim then
+		if dsa <= lim then
 			for _, b in ipairs(A2) do
-				local y = a ~= b and da[b]
+				local y = a ~= b and entre(d, a, b)
 				local bx, by = an.x[b], an.y[b]
 				local dsb = recta(x2, y2, bx, by)
 				if y and dsb <= lim then
@@ -233,6 +239,7 @@ local function caminata(red, c, x1, y1, x2, y2, A1, e1, A2, e2, rapido, extra, a
 	local y, de = medidaEn(extra, c, x1, y1, x2, y2, rec, ahora)
 	if not y then y, de = medidaEn(medidas, c, x1, y1, x2, y2, rec, ahora) end
 	if y then return y, de == "sinCamino" and de or "medido", rec end
+	local alMenos = 0 -- (1.7.2: el buscador midió hasta ahí y no llegó)
 	if rapido then
 		y = deLaFlecha(c, x1, y1, x2, y2, rec)
 		if y then return y, "flecha", rec end
@@ -240,9 +247,10 @@ local function caminata(red, c, x1, y1, x2, y2, A1, e1, A2, e2, rapido, extra, a
 		-- llegada (V.MedirCaminatas); lo que sale de ti se le pregunta hacia ti (caminar es de ida y vuelta).
 		local f = rawget(V, "CostoCaminar")
 		if type(f) == "function" then
-			local ok, r, exacto
-			if rapido == "ini" then ok, r, exacto = pcall(f, c, x2, y2, x1, y1)
-			else ok, r, exacto = pcall(f, c, x1, y1, x2, y2) end
+			local ok, r, exacto, sin
+			if rapido == "ini" then ok, r, exacto, sin = pcall(f, c, x2, y2, x1, y1)
+			else ok, r, exacto, sin = pcall(f, c, x1, y1, x2, y2) end
+			if ok and type(sin) == "number" then alMenos = sin end
 			if ok and type(r) == "number" and exacto == true and r >= 0 and r < huge then
 				return (r > rec and r or rec), "rapido", rec
 			elseif ok and r == nil and exacto == "sinCamino" and rec >= CORTA then
@@ -256,9 +264,9 @@ local function caminata(red, c, x1, y1, x2, y2, A1, e1, A2, e2, rapido, extra, a
 		if A1 == nil then A1, e1 = anclasCerca(an, c, x1, y1) end
 		if A2 == nil then A2, e2 = anclasCerca(an, c, x2, y2) end
 		y = porTabla(an, A1, e1, A2, e2, x1, y1, x2, y2, rec)
-		if y then return y, "tabla", rec end
+		if y then return (y > alMenos and y or alMenos), "tabla", rec end
 	end
-	return rec * RODEO, "recta", rec
+	return (rec * RODEO > alMenos and rec * RODEO or alMenos), "recta", rec
 end
 P.Caminata = caminata
 

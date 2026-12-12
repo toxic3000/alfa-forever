@@ -34,10 +34,25 @@ end
 
 -- Sembrar: los nodos de tu celda, el de «adentro/afuera», nunca escondido -> k | nil
 local capas = {}
+local BAJAS_YD, BAJAS_S = 60, 20 -- (1.7.2) lo que vale saber la altura donde te dejó un transporte
 local function sembrar(c, R, C)
 	local n = Se.CapasDe(c, R, C, capas)
 	if n == 0 then return nil end
 	if n == 1 then return capas[1] end
+	-- 1.7.2: te acaba de dejar un transporte en un lugar de altura sabida: el piso más cercano a ella
+	local b = Pi.baja
+	if b and b.c == c and P.Ahora() <= b.hasta then
+		local cx, cy = Se.Centro(R, C)
+		if sqrt((cx - b.x) ^ 2 + (cy - b.y) ^ 2) <= BAJAS_YD then
+			local k, dk
+			for q = 1, n do
+				local z = Se.AlturaDe(c, R, C, capas[q])
+				local d = z and abs(z - b.z)
+				if d and d <= Se.PISO and (not dk or d < dk) and not Se.Escondida(c, Se.ZonaDe(c, R, C, capas[q])) then k, dk = capas[q], d end
+			end
+			if k then return k end
+		end
+	end
 	-- 1.5.10: parado en un puente no estás en el agua de abajo (ni nadando, en el puente de arriba)
 	local todos = {}
 	for q = 1, n do todos[q] = { R, C, capas[q] } end
@@ -137,6 +152,13 @@ end
 local function aNado(c, R, C, k)
 	local fl = Se.Bandera(c, R, C, k)
 	return fl ~= nil and Se.ClaseDe(fl) == 2
+end
+
+-- 1.7.2: un transporte te dejó en p (c, wx, wy, z): lo seguido hasta ahora no vale y se siembra con esa altura.
+function Pi.Bajaste(p)
+	if not (p and p.c and p.wx and p.wy and p.z) then return end
+	Pi.baja = { c = p.c, x = p.wx, y = p.wy, z = p.z, hasta = P.Ahora() + BAJAS_S }
+	st.k = nil
 end
 
 -- Mira tu nodo en (c, x, y) -> R, C, k | nil

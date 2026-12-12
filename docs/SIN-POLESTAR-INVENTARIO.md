@@ -11,7 +11,7 @@ Es un conteo por texto: sirve para ver cuánto falta de una versión a otra, no 
 | Usos del motor (`ns.*`) desde los archivos propios de `motor/` | 0 |
 | Parches a archivos de Polestar (`tools/parches.py`: PARCHES + AGREGADOS) | 0 + 0 |
 | Archivos de `motor/` que reescriben uno de Polestar | 0 |
-| Archivos de `motor/` nuevos de Alfa (pero cargados dentro del motor) | 51 |
+| Archivos de `motor/` nuevos de Alfa (pero cargados dentro del motor) | 52 |
 | **Total (lo que `prueba.py` dice como «POLESTAR: N usos»)** | **0** |
 
 ## Desde `src/`, por parte del motor
@@ -204,6 +204,7 @@ Archivos de Alfa que viven dentro del motor (se cargan con su `.toc` y usan `ns`
 | `motor/Alfa/Viaje/Comando.lua` | nuevo de Alfa | 0 |
 | `motor/Alfa/Viaje/Datos.lua` | nuevo de Alfa | 0 |
 | `motor/Alfa/Viaje/Fabrica.lua` | nuevo de Alfa | 0 |
+| `motor/Alfa/Viaje/LlegadasPie.lua` | nuevo de Alfa | 0 |
 | `motor/Alfa/Viaje/Piso.lua` | nuevo de Alfa | 0 |
 | `motor/Alfa/Viaje/Puentes.lua` | nuevo de Alfa | 0 |
 | `motor/Alfa/Viaje/Puertas.lua` | nuevo de Alfa | 0 |

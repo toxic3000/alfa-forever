@@ -495,7 +495,8 @@ end
 -- de pocos ms por cuadro, como la red a pie (y nunca en combate). Mientras, el plan usa la recta x1,25;
 -- al terminar sube P.version (el plan se vuelve a preguntar; el mismo camino conserva su avance).
 --   P.Anclas([ya]) -> { c, x, y = { [id] }, porC = { [c] = { id... } }, clave = { [P.ClaveAncla] = id },
---                       d = { [id] = { [otro] = yardas } } (de ida y vuelta) } | nil (todavía no, o no hay)
+--                       d = { [id] = { [otro] = yardas } } (id < otro: es lo mismo de ida que de vuelta; 1.7.2, la mitad
+--                       de memoria al entrar) } | nil (todavía no, o no hay)
 --   ya = true: de una vez (el banco, las herramientas); P.sincrono también.
 ---------------------------------------------------------------------------
 local anclas -- false: el paquete no las trae
@@ -524,12 +525,7 @@ local function armarAnclas(enPedazos)
 	lineas(crudo.andar, function(a, s)
 		local da = d[a]
 		if not da then da = {} d[a] = da end
-		for b, y in gmatch(s, "(%d+),(%d+)") do
-			b, y = tonumber(b), tonumber(y)
-			local db = d[b]
-			if not db then db = {} d[b] = db end
-			da[b], db[a] = y, y
-		end
+		for b, y in gmatch(s, "(%d+),(%d+)") do da[tonumber(b)] = tonumber(y) end -- (b > a: así lo escribe andar.py)
 		ceder()
 	end)
 	return an
@@ -582,7 +578,36 @@ function P.Anclas(ya)
 	return nil
 end
 
-function P.OlvidarAnclas() anclas, P.armandoAnclas = nil, nil end
+-- 1.7.2 (21): lo que cuesta ir de un lugar de la red (maestro de vuelo, muelle, portal) a cada puerta de su pedazo del
+-- mapa a pie, medido fuera del juego (Andar.lua, bloque «puertas»). Para V.MedirCaminatas, que antes contaba la recta a la
+-- puerta aunque hubiera una sierra en medio. -> { [i de la puerta en g.ids] = costo, n = puertas } | nil (no es un lugar)
+local PUERTAS_PASO = 2 -- (lo mismo que tools/andar.py)
+local puertasDe
+function P.PuertasDe(c, x, y)
+	if not (V.Listo() and crudo.puertas) then return nil end
+	if not puertasDe then
+		puertasDe = {}
+		-- (solo dónde empieza el de cada uno: se usan unos pocos)
+		for pc, px, py, en in gmatch(crudo.puertas, "%d+\t(%d+),(%-?[%d%.]+),(%-?[%d%.]+);()") do
+			puertasDe[P.ClaveAncla(tonumber(pc), tonumber(px), tonumber(py))] = en
+		end
+	end
+	local k = P.ClaveAncla(c, x, y)
+	local t = puertasDe[k]
+	if type(t) == "number" then
+		local s = match(crudo.puertas, "^[^\n]*", t)
+		t = { n = 0 }
+		for v in gmatch(s .. ",", "([^,]*),") do
+			t.n = t.n + 1
+			local v2 = tonumber(v)
+			t[t.n] = v2 and v2 * PUERTAS_PASO or false
+		end
+		puertasDe[k] = t
+	end
+	return t
+end
+
+function P.OlvidarAnclas() anclas, P.armandoAnclas, puertasDe = nil, nil, nil end
 
 -- El punto de la red a pie más cerca de (c, x, y) | nil
 local function masCerca(g, c, x, y)

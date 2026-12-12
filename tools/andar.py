@@ -4,6 +4,7 @@ Uso (desde la raíz, después de `python -I tools/viajes.py`):
   python -I tools/andar.py            mide y escribe src/Alfa_Viajes/Andar.lua (y lo agrega a su .toc)
   python -I tools/andar.py --ver      mide y cuenta, sin escribir
   python -I tools/andar.py --mapa 1   solo un continente (para probar; no escribe)
+  python -I tools/andar.py --puertas  (1.7.2) solo lo de cada lugar a las puertas de su pedazo (un minuto)
   python -I tools/andar.py --revisar  Andar.lua al día con los lugares de Alfa_Viajes (sin medir; lo corre prueba.py)
 
 Hasta la 1.5.7 el plan del viaje (motor/Alfa/Viaje/Ruta.lua) contaba toda caminata como la recta x1,25:
@@ -20,6 +21,11 @@ cercanas o la recta).
 Sale Andar.lua (lo lee motor/Alfa/Viaje/Datos.lua: red.anclas y red.andar):
   anclas  id<TAB>continente,x,y      (el lugar, con los mismos números que su archivo de Alfa_Viajes)
   andar   id<TAB>otro,yardas,...     (de ida y vuelta: cada pareja una vez, otro > id)
+  puertas id<TAB>continente,x,y;a,b,...   (1.7.2) lo que cuesta ir de cada maestro de vuelo, muelle y portal a
+          cada puerta de su pedazo del mapa a pie (Alfa_Senderos_*_Puertas, en su orden; vacío: no se llega sin
+          salir del pedazo). El juego mide el resto hasta tu destino (V.MedirCaminatas) sin leer el mapa fino de
+          cada lugar; antes contaba la recta a la puerta, aunque hubiera una sierra en medio, y mandaba a
+          volar a Flama Cresta para caminar 4078 yd que decía que eran 1499.
 
 Solo números y derivados del terreno (como los Senderos); nada de otros addons ni de webs. Necesita numpy y
 scipy (el python del sistema los trae; el .venv no). Cuando cambie el mapa a pie (tools/senderos*.py) o su
@@ -270,6 +276,57 @@ def medir(mapa, anclas, ver=print):
     return out
 
 
+PUERTAS_DE = "ntp"    # maestros de vuelo, transportes y portales: los que el plan manda medir (Ruta.lua, pedirMedidas)
+PUERTAS_PASO = 2     # yardas-costo por unidad (basta: son para comparar planes)
+
+
+def puertas_de_lugares(ids, todos):
+    """1.7.2: {id: "a,b,..."}: de cada lugar a cada puerta de su pedazo, con los textos empacados (lo que lee el juego)."""
+    sys.path.insert(0, str(RAIZ / "tools"))
+    import senderos_leer as SL
+    import senderos_pendiente as PE
+    import senderos_puertas as SP
+    out = {}
+    for mapa in CONTINENTES:
+        fino = SL.Fino.de_archivos(mapa, pendiente=PE.MULT)
+        textos = SP.textos_puertas(mapa)
+        for k, (c, xs, ys, z) in ids.items():
+            if c != mapa or todos[k - 1][4][0] not in PUERTAS_DE:
+                continue
+            x, y = float(xs), float(ys)
+            R0, C0 = SL.celda(x, y)
+            # su celda, o la más cercana: de la zona grande si la hay; con altura, la de su piso
+            cerca = []
+            for dr in range(-5, 6):
+                for dc in range(-5, 6):
+                    for capa in fino.capas(R0 + dr, C0 + dc):
+                        cx, cy = SL.centro(R0 + dr, C0 + dc)
+                        alto = fino.info(R0 + dr, C0 + dc, capa)[0] if z is not None else None
+                        cerca.append((alto is not None and abs(alto - z) > PEGAR_Z, fino.zona(R0 + dr, C0 + dc, capa) != 1,
+                                      math.hypot(cx - x, cy - y), SP._id(R0 + dr, C0 + dc, capa)))
+            if not cerca:
+                continue
+            _, _, d, nodo = min(cerca)
+            R, C, _capa = SP._de_id(nodo)
+            clave = SP._clave(R, C)
+            if clave != SP._clave(R0, C0) or clave not in textos:
+                continue   # (su pedazo no tiene puertas, o el lugar cae justo en la orilla del de al lado: la recta de siempre)
+            g = SP.leer_grafo(textos[clave], clave)
+            orden = [i for l in g["grupos"] for i in l]
+            hay = SP._dijkstra_pedazo(fino, {nodo: d}, clave, set(orden))
+            if hay:
+                out[k] = ",".join(str(round(hay[i] / PUERTAS_PASO)) if i in hay else "" for i in orden)
+    return out
+
+
+def bloque_puertas(ids, todos):
+    t0 = time.time()
+    p = puertas_de_lugares(ids, todos)
+    filas = [f"{k}\t{ids[k][0]},{ids[k][1]},{ids[k][2]};{p[k]}" for k in sorted(p)]
+    print(f"puertas: {len(p)} lugares, {sum(map(len, filas)) / 1024:.1f} KB, {time.time() - t0:.0f} s")
+    return bloque("puertas", filas)
+
+
 def huella():
     """La huella del mapa a pie empacado (la de tools/guias.py: cada pedazo de src/Alfa_Senderos_*), para saber si
     cambió desde que se midieron las caminatas. -> texto | None"""
@@ -315,6 +372,8 @@ def revisar():
         out.append(f"Andar.lua no está al día con Alfa_Viajes ({len(faltan)} lugares sin medir, {len(sobran)} que ya no "
                    "están): python -I tools/andar.py")
     toc = (PAQUETE / "Alfa_Viajes.toc").read_text(encoding="utf-8")
+    if 'V.Agregar("puertas"' not in texto:
+        out.append("Andar.lua no trae lo de cada lugar a sus puertas: python -I tools/andar.py --puertas")
     if "Andar.lua" not in toc:
         out.append("Alfa_Viajes.toc no carga Andar.lua: python -I tools/andar.py")
     return out
@@ -341,6 +400,12 @@ def main() -> int:
     for k, (c, xs, ys, z, que) in enumerate(todos, 1):
         ids[k] = (c, xs, ys, z if z is not None else (zs.get(int(que[1:])) if que.startswith("n") else None))
         filas_anclas.append(f"{k}\t{c},{xs},{ys}")
+    if "--puertas" in sys.argv:
+        p = PAQUETE / "Andar.lua"
+        texto = re.sub(r'V\.Agregar\("puertas", \[\[\n.*?\n\]\]\)\n', "", p.read_text(encoding="utf-8"), flags=re.S)
+        p.write_bytes((texto + bloque_puertas(ids, todos)).encode("utf-8"))
+        print(f"Andar.lua: {p.stat().st_size / 1024:.1f} KB")
+        return 0
     for mapa in CONTINENTES:
         if solo is not None and mapa != solo:
             continue
@@ -379,7 +444,8 @@ def main() -> int:
               f"mediana {rodeos[len(rodeos) // 2]:.2f}, p90 {rodeos[9 * len(rodeos) // 10]:.2f}, máx {rodeos[-1]:.2f}")
     andar = [f"{i}\t" + ",".join(f"{j},{yd}" for j, yd in sorted(l)) for i, l in sorted(filas_andar.items())]
     h = huella()
-    texto = (CABECERA + (f"-- senderos: {h}\n" if h else "") + bloque("anclas", filas_anclas) + bloque("andar", andar))
+    texto = (CABECERA + (f"-- senderos: {h}\n" if h else "") + bloque("anclas", filas_anclas) + bloque("andar", andar)
+             + (bloque_puertas(ids, todos) if escribir else ""))
     print(f"Andar.lua: {len(texto.encode('utf-8')) / 1024:.1f} KB")
     if escribir:
         (PAQUETE / "Andar.lua").write_bytes(texto.encode("utf-8"))
