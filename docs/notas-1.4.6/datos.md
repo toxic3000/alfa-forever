@@ -18,7 +18,7 @@ Lo escribe `python -I tools/datos.py`; no se edita a mano.
 | encuentros | 0 | 240 |
 | botin | 250 | 3 |
 
-Paquete (`src/Alfa_Datos/`, viaja con Alfa y se carga al pedirlo): Botin.lua 36 KB, Contenido.lua 35 KB, Historia.lua 2 KB, Indices.lua 172 KB, Mazmorras.lua 88 KB, Misiones.lua 299 KB, Objetos.lua 458 KB, ObjetosMundo.lua 778 KB, Pnj.lua 891 KB.
+Paquete (`src/Alfa_Datos/`, viaja con Alfa y se carga al pedirlo): Botin.lua 36 KB, Contenido.lua 35 KB, Historia.lua 2 KB, Indices.lua 172 KB, Mazmorras.lua 88 KB, Metas.lua 16 KB, Misiones.lua 299 KB, Objetos.lua 458 KB, ObjetosMundo.lua 778 KB, Pnj.lua 891 KB.
 
 Del mundo al mapa con tools/mapas.json (medidos por Alfa en el juego, con la zona de cada punto).
 
@@ -88,8 +88,8 @@ Lugares de PNJ (hasta 4000 en las dos): de cada grupo de VMaNGOS al de CMaNGOS m
 | nivel | 4403 (99.3 %) | 30 |
 | nivel mínimo | 4400 (99.3 %) | 33 |
 | razas | 4411 (99.5 %) | 22 |
-| quién la da | 4333 (97.7 %) | 100 |
-| quién la recibe | 4360 (98.4 %) | 73 |
+| quién la da | 4338 (97.9 %) | 95 |
+| quién la recibe | 4366 (98.5 %) | 67 |
 | objetivos | 4344 (98.0 %) | 89 |
 | antes | 4067 (91.7 %) | 366 |
 

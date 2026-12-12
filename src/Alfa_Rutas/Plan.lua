@@ -708,7 +708,7 @@ local function pasosMisiones(ids, desde, ceder, notas)
 	local partes = {}
 	for _, qid in ipairs(ids) do
 		local q = C and C.Mision(qid)
-		local pm = q and I.PasosMision(q, desde)
+		local pm = q and I.PasosMision(q, desde, ceder)
 		if pm and not I.Hecha(qid) then
 			pm.q = q
 			local Cp = CP()

@@ -111,7 +111,8 @@ function R.PasosAEntrenar()
 	for k = i, i + 14 do
 		local v = N.VistaPaso(k)
 		if type(v) ~= "table" then return nil end
-		if ENTRENA[v.tipo] then return k - i + 1 end
+		-- (1.7.2: uno opcional solo te toca si tu instructor te queda de paso: no se promete)
+		if ENTRENA[v.tipo] and v.estado ~= "opcional" then return k - i + 1 end
 	end
 	return nil
 end

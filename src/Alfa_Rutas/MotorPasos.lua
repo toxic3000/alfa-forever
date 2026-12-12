@@ -1657,7 +1657,8 @@ end
 -- no hay ninguno del tuyo. La lista sale del índice de instructores (AD.Instructores), no de
 -- recorrer todos los PNJ.
 local entrenadores
-local function deEntrenador(d, c, x, y)
+-- -> sus puntos, de los datos (1.7.2: aparte, para saber si te queda de paso: AlDia.lua) | nil
+local function puntosEntrenador(d)
 	local clase
 	if UnitClass then clase = N.LeerNumero((select(3, UnitClass("player"))), nil) end
 	if not clase then return nil end
@@ -1681,8 +1682,13 @@ local function deEntrenador(d, c, x, y)
 		end
 		if #entrenadores.puntos == 0 then entrenadores.puntos = otros end
 	end
+	return entrenadores.puntos
+end
+P.PuntosEntrenador = puntosEntrenador
+local function deEntrenador(d, c, x, y)
+	local puntos = puntosEntrenador(d)
 	-- 1.5.5 (NAV10): el más cercano por el camino, no en recta (Villanorte por encima de la muralla)
-	return elegir(entrenadores, entrenadores.puntos, c, x, y)
+	return puntos and elegir(entrenadores, puntos, c, x, y)
 end
 P.OlvidarEntrenadores = function() entrenadores = nil end
 
@@ -1704,6 +1710,23 @@ local function deRefs(d, refs, c, x, y)
 		end
 	end
 	return mejor or otro
+end
+
+-- 1.7.2 (14): nadie del mapa lo da, pero el juego marca dónde se hace (AlfaDatos.MetaMundo: solo lo de los continentes).
+local function puntosMeta(d, q, k)
+	local l = {}
+	for _, p in ipairs(d.MetaMundo and d.MetaMundo(q, k) or {}) do
+		if d.CONTINENTE[p.c] then l[#l + 1] = { c = p.c, wx = p.wx, wy = p.wy, r = p.r, alt = p.alt } end
+	end
+	return l
+end
+local function deMeta(d, q, k, c, x, y)
+	local mejor, dm
+	for _, p in ipairs(puntosMeta(d, q, k)) do
+		local dd = dist(c, x, y, p)
+		if not mejor or (dd and (not dm or dd < dm)) then mejor, dm = p, dd end
+	end
+	return mejor
 end
 
 -- -> { c, wx, wy, r, pnj? } del objetivo, o nil (sin datos: sin flecha, el paso sigue)
@@ -1781,6 +1804,7 @@ local function lugarDatos(o, c, x, y)
 						p = deRef(d, -id, c, x, y)
 						if p and not o.cerca then return p, id end -- (un objeto del mundo que hay que usar: Senalar.lua)
 					end
+					p = p or deMeta(d, q, k, c, x, y)
 					if p and not o.cerca then return p end
 					if p then
 						local dd = dist(c, x, y, p)
@@ -1818,7 +1842,7 @@ function P.PuntosAbiertos(o)
 			k = k + 1
 			local si = not o.partes
 			for _, n in ipairs(o.partes or {}) do if n == k then si = true end end
-			if si and not (objs and objs[k] and objs[k].finished) then piezas[#piezas + 1] = { lst[i], lst[i + 1] } end
+			if si and not (objs and objs[k] and objs[k].finished) then piezas[#piezas + 1] = { lst[i], lst[i + 1], k } end
 		end
 	elseif (tipo == "juntar" or tipo == "comprar") and o.objeto then
 		piezas[1] = { 2, o.objeto }
@@ -1830,9 +1854,11 @@ function P.PuntosAbiertos(o)
 	if e and e.firma == firma then return e.lista end
 	local l = {}
 	for _, z in ipairs(piezas) do
+		local antes = #l
 		if z[1] == 1 then sumarPuntos(d, l, z[2], { pnj = z[2] })
 		elseif z[1] == 2 then for _, p in ipairs(puntosFuentes(d, z[2], tipo == "hacer")) do l[#l + 1] = p end
 		elseif z[1] == 3 then sumarPuntos(d, l, -z[2], { objeto = z[2] }) end
+		if #l == antes and z[3] then for _, p in ipairs(puntosMeta(d, o.mision, z[3])) do l[#l + 1] = p end end -- (1.7.2)
 	end
 	abiertosDe[o] = { firma = firma, lista = l }
 	return l

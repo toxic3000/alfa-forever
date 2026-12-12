@@ -17,7 +17,8 @@ local T = R170
 local UNO, DOS, TRES, LIBRE = 651, 652, 653, 690 -- LIBRE: sin nada antes
 T.TITULOS[UNO], T.TITULOS[DOS], T.TITULOS[TRES], T.TITULOS[LIBRE] = "Piedras de atadura", "Romper la piedra angular", "Los aliados de Myzrael", "La carta de Malin"
 -- (una entregada se queda entregada: cada escena, con su cadena; todas de tu nivel y de la Alianza)
-local TROLL, KURZEN, NAGA, VUELTA = { 207, 205, 206 }, { 533, 503, 506 }, { 581, 582, 584 }, { 606, 607, 609 }
+-- (1.7.2: las de antes de KURZEN y NAGA, 533 y 581, solo las da la Horda, y Alfa ya lo sabe: estas sí son de la Alianza)
+local TROLL, KURZEN, NAGA, VUELTA = { 207, 205, 206 }, { 1396, 1421, 1398 }, { 536, 559, 560 }, { 606, 607, 609 }
 for nombre, c in pairs({ Troll = TROLL, Kurzen = KURZEN, Naga = NAGA, Vuelta = VUELTA }) do for i, q in ipairs(c) do T.TITULOS[q] = nombre .. " " .. i end end
 local RECARGA = BANCO_FASE_RECARGA
 T.hechas[642] = true -- («La princesa atrapada», la que va antes de las tres)

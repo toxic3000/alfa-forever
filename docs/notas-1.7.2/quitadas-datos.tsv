@@ -1,0 +1,2353 @@
+# 1.7.2 (16): misiones que Alfa ya no da por disponibles y por qué (las que los datos ya cerraban por raza no están).
+# nadie = nadie la da ni la empieza un objeto. solo Alianza / solo Horda = quien la da, o quien la recibe, es solo de
+# ese bando: se quita para el otro. Quién: PNJ, o -objeto del mundo.
+misión	nivel	motivo	quién la da	quién la recibe
+1	4	nadie		
+73	1	nadie		
+108	1	nadie		
+137	8	nadie		
+236	21	nadie		
+241	1	nadie		
+242	30	nadie		
+259	0	nadie		
+260	10	nadie		
+316	1	nadie		
+352	1	nadie		
+390	1	nadie		
+406	1	nadie		
+462	1	nadie		
+490	7	nadie		
+497	22	nadie		
+534	34	nadie		
+548	35	nadie		
+614	47	nadie		
+615	45	nadie		
+618	50	nadie		
+620	45	nadie		
+636	35	nadie		
+774	4	nadie		
+785	8	nadie		
+796	1	nadie		
+797	1	nadie		
+798	1	nadie		
+799	1	nadie		
+800	1	nadie		
+801	1	nadie		
+802	1	nadie		
+803	1	nadie		
+810	5	nadie		
+811	1	nadie		
+814	6	nadie		
+839	1	nadie		
+856	12	nadie		
+904	1	nadie		
+908	27	nadie		
+909	30	nadie		12736
+912	12	nadie		
+946	0	nadie		
+987	30	nadie		
+999	25	nadie		
+1005	20	nadie		
+1006	18	nadie		
+1099	1	nadie		
+1155	55	nadie		
+1156	58	nadie		
+1157	57	nadie		
+1158	58	nadie		
+1161	58	nadie		
+1162	58	nadie		
+1163	58	nadie		
+1174	1	nadie		
+1263	35	nadie		
+1277	40	nadie		
+1278	45	nadie		
+1279	0	nadie		
+1280	0	nadie		
+1281	35	nadie		
+1283	35	nadie		
+1289	38	nadie		
+1293	0	nadie		
+1294	0	nadie		
+1295	0	nadie		
+1296	0	nadie		
+1297	0	nadie		
+1299	0	nadie		
+1300	0	nadie		
+1318	60	nadie		
+1390	60	nadie		
+1441	33	nadie		
+1460	37	nadie		
+1461	37	nadie		
+1500	25	nadie		
+1659	30	nadie		
+1660	30	nadie		
+2868	50	nadie		
+2971	32	nadie		
+3064	45	nadie		
+3111	1	nadie		
+3241	11	nadie		
+3366	25	nadie		8418
+3383	55	nadie		
+3384	55	nadie		
+3401	48	nadie		
+3403	48	nadie		
+3404	48	nadie		
+3405	48	nadie		
+3422	45	nadie		
+3423	45	nadie		
+3424	45	nadie		
+3425	48	nadie		
+3482	35	nadie		
+3515	42	nadie		
+3516	10	nadie		
+3529	52	nadie		
+3581	60	nadie		
+3622	41	nadie		
+3885	55	nadie		
+3911	54	nadie		
+4299	50	nadie		
+4323	26	nadie		
+4905	0	nadie		
+5053	1	nadie		
+5101	5	nadie		
+5205	49	nadie		
+5207	49	nadie		
+5208	49	nadie		
+5209	49	nadie		
+5383	60	nadie		
+5506	56	nadie		
+5512	56	nadie		
+5516	58	nadie		
+5520	58	nadie		
+5523	58	nadie		
+5530	60	nadie		
+5532	58	nadie		
+5659	10	nadie		
+6000	50	nadie		
+6131	48	nadie		11554
+6165	58	nadie		
+6201	65	nadie		
+6221	55	nadie		11554
+6241	56	nadie		11556
+6841	55	nadie		
+6842	58	nadie		
+7069	0	nadie		
+7221	60	nadie		13816
+7222	60	nadie		13817
+7487	60	nadie		
+7521	60	nadie		
+7681	10	nadie		
+7682	10	nadie		
+7790	0	nadie		
+7797	1	nadie		
+7904	60	nadie		
+7908	55	nadie		
+7961	1	nadie		
+7962	1	nadie		
+8001	3	nadie		
+8237	50	nadie		
+8274	5	nadie		
+8290	15	nadie		
+8295	15	nadie		
+8444	58	nadie		
+8445	58	nadie		
+8458	33	nadie		
+8459	1	nadie		
+8530	60	nadie		
+8617	60	nadie		
+8856	0	nadie		
+8869	60	nadie		
+8971	10	nadie		
+8972	10	nadie		
+8973	10	nadie		
+8974	10	nadie		
+8975	10	nadie		
+8976	10	nadie		
+9030	60	nadie		
+9065	4	nadie		
+9249	60	nadie		
+9296	60	nadie		
+9297	60	nadie		
+9298	60	nadie		
+9378	60	nadie		
+9411	60	nadie		
+9412	60	nadie		
+9413	60	nadie		
+9414	60	nadie		
+9458	60	nadie		
+9459	60	nadie		
+9477	60	nadie		
+9478	60	nadie		
+9479	60	nadie		
+9480	60	nadie		
+9481	60	nadie		
+9482	60	nadie		
+9556	60	nadie		
+5	20	solo Alianza	288	272
+6	5	solo Alianza	823	823
+7	2	solo Alianza	197	197
+9	15	solo Alianza	233	233
+11	10	solo Alianza	963	963
+12	12	solo Alianza	234	234
+13	14	solo Alianza	234	234
+14	17	solo Alianza	234	234
+15	3	solo Alianza	197	197
+16	1	solo Alianza	255	255
+17	42	solo Alianza	1470	1470
+18	4	solo Alianza	823	823
+19	25	solo Alianza	382	382
+20	21	solo Alianza	382	382
+21	5	solo Alianza	197	197
+22	12	solo Alianza	235	235
+33	2	solo Alianza	196	196
+34	24	solo Alianza	342	342
+35	10	solo Alianza	240	261
+36	10	solo Alianza	238	235
+37	10	solo Alianza	261	-55
+38	13	solo Alianza	235	235
+39	10	solo Alianza	261	240
+40	10	solo Alianza	241	240
+46	10	solo Alianza	261	261
+47	7	solo Alianza	241	241
+48	44	solo Alianza	239	239
+49	44	solo Alianza	239	239
+50	44	solo Alianza	239	239
+51	44	solo Alianza	239	239
+52	10	solo Alianza	261	261
+53	44	solo Alianza	239	239
+54	5	solo Alianza	197	240
+55	32	solo Alianza	311	311
+56	24	solo Alianza	264	264
+57	26	solo Alianza	264	264
+58	30	solo Alianza	264	264
+59	10	solo Alianza	240	278
+60	7	solo Alianza	253	253
+61	7	solo Alianza	253	279
+62	7	solo Alianza	240	240
+64	12	solo Alianza	237	237
+65	18	solo Alianza	234	266
+66	28	solo Alianza	265	267
+67	28	solo Alianza	267	-3643
+68	28	solo Alianza	-3643	267
+69	28	solo Alianza	267	295
+70	28	solo Alianza	295	297
+71	10	solo Alianza	-56	261
+72	28	solo Alianza	297	-1561
+74	28	solo Alianza	-1561	294
+75	28	solo Alianza	294	294
+76	10	solo Alianza	240	240
+78	28	solo Alianza	294	273
+79	28	solo Alianza	273	264
+80	28	solo Alianza	264	267
+83	9	solo Alianza	278	278
+84	6	solo Alianza	246	247
+85	6	solo Alianza	246	247
+86	6	solo Alianza	247	246
+87	8	solo Alianza	247	246
+88	9	solo Alianza	244	244
+89	20	solo Alianza	341	341
+90	25	solo Alianza	272	272
+91	23	solo Alianza	900	900
+92	18	solo Alianza	343	343
+93	20	solo Alianza	272	272
+94	21	solo Alianza	313	-31
+95	25	solo Alianza	311	-59
+97	28	solo Alianza	267	264
+98	35	solo Alianza	264	265
+101	25	solo Alianza	265	265
+102	14	solo Alianza	821	821
+106	6	solo Alianza	251	252
+107	6	solo Alianza	248	253
+109	10	solo Alianza	233 237 240 261 294 963	234
+111	6	solo Alianza	252	248
+112	7	solo Alianza	253	253
+114	7	solo Alianza	253	251
+115	23	solo Alianza	382	382
+116	15	solo Alianza	346	346
+117	15	solo Alianza	239	239
+118	18	solo Alianza	415	514
+119	18	solo Alianza	514	415
+120	14	solo Alianza	344	466
+121	14	solo Alianza	466	344
+122	18	solo Alianza	415	415
+124	20	solo Alianza	415	415
+125	16	solo Alianza	341	341
+126	25	solo Alianza	415	415
+127	21	solo Alianza	381	381
+128	25	solo Alianza	903	903
+129	15	solo Alianza	379	464
+130	15	solo Alianza	464	342
+131	15	solo Alianza	342	379
+132	18	solo Alianza	266	234
+133	27	solo Alianza	289	289
+134	30	solo Alianza	289	289
+135	18	solo Alianza	234	332
+141	18	solo Alianza	332	234
+142	18	solo Alianza	234	234
+143	14	solo Alianza	344	234
+144	14	solo Alianza	234	344
+145	18	solo Alianza	344	263
+146	18	solo Alianza	263	344
+147	10	solo Alianza	240	240
+148	24	solo Alianza	289	265
+149	24	solo Alianza	265	302
+150	20	solo Alianza	381	381
+151	14	solo Alianza	238	238
+153	15	solo Alianza	878	878
+154	24	solo Alianza	302	265
+155	18	solo Alianza	467	234
+156	24	solo Alianza	273	273
+157	24	solo Alianza	265	289
+158	24	solo Alianza	289	273
+159	24	solo Alianza	273	289
+160	30	solo Alianza	289	263
+161	18	solo Alianza	1093	1073
+163	20	solo Alianza	633	288
+164	23	solo Alianza	633	311
+165	25	solo Alianza	633	289
+166	22	solo Alianza	234	234
+167	20	solo Alianza	656	656
+168	18	solo Alianza	656	656
+169	26	solo Alianza	-60	344
+170	2	solo Alianza	713	713
+173	28	solo Alianza	663	663
+174	25	solo Alianza	276	276
+175	25	solo Alianza	276	302
+177	25	solo Alianza	302	276
+179	1	solo Alianza	658	658
+180	26	solo Alianza	-47	344
+181	30	solo Alianza	276	276
+182	4	solo Alianza	786	786
+183	3	solo Alianza	714	714
+199	18	solo Alianza	-257	1093
+200	35	solo Alianza	469	-287
+202	40	solo Alianza	469	469
+203	33	solo Alianza	733	733
+204	34	solo Alianza	733	733
+205	40	solo Alianza	739	739
+206	46	solo Alianza	739	739
+207	38	solo Alianza	739	739
+210	37	solo Alianza	770	773
+211	60	solo Alianza	10838	10838
+212	40	solo Alianza	1141	1141
+214	17	solo Alianza	820	820
+215	33	solo Alianza	738	469
+217	17	solo Alianza	1092	1092
+218	5	solo Alianza	786	786
+219	25	solo Alianza	349	382
+221	29	solo Alianza	663	663
+222	31	solo Alianza	663	663
+223	31	solo Alianza	663	661
+224	12	solo Alianza	1089	1089
+225	35	solo Alianza	-61	268
+226	21	solo Alianza	893	893
+227	35	solo Alianza	268	264
+228	35	solo Alianza	264	264
+229	35	solo Alianza	264	576
+230	25	solo Alianza	-59	311
+231	35	solo Alianza	576	-61
+233	3	solo Alianza	658	714
+234	4	solo Alianza	714	786
+237	15	solo Alianza	1091	1091
+239	10	solo Alianza	240	963
+240	20	solo Alianza	272	288
+244	16	solo Alianza	464	1070
+245	21	solo Alianza	888	888
+246	17	solo Alianza	1070	1070
+249	27	solo Alianza	-31 313	313
+250	18	solo Alianza	1093	-257
+251	30	solo Alianza	263	268
+252	30	solo Alianza	268	263
+253	30	solo Alianza	263	263
+255	19	solo Alianza	1139	1139
+256	22	solo Alianza	-256	1139
+257	16	solo Alianza	1187	1187
+258	17	solo Alianza	1187	1187
+261	39	solo Alianza	1182	1182
+262	25	solo Alianza	311	265
+263	15	solo Alianza	1090	1090
+265	25	solo Alianza	265	267
+266	25	solo Alianza	267	273
+267	12	solo Alianza	1092	1092
+268	25	solo Alianza	288	311
+269	29	solo Alianza	311	1212
+270	29	solo Alianza	1212	1217
+271	20	solo Alianza	1156	1187
+273	15	solo Alianza	1105	2057
+274	18	solo Alianza	1073	1093
+275	26	solo Alianza	1244	1244
+276	21	solo Alianza	1244	1244
+277	23	solo Alianza	1244	1244
+278	18	solo Alianza	1093	1093
+279	22	solo Alianza	1242	1242
+280	18	solo Alianza	1093	-1585
+281	25	solo Alianza	1242	-261
+282	5	solo Alianza	786	1965
+283	20	solo Alianza	-1585	1093
+286	25	solo Alianza	-259	1242
+287	9	solo Alianza	1252	1252
+288	27	solo Alianza	1239	1239
+289	29	solo Alianza	1239	1239
+290	30	solo Alianza	1239	-112948
+291	10	solo Alianza	1252	1274
+292	30	solo Alianza	-112948	1217
+293	30	solo Alianza	1217	1284
+294	24	solo Alianza	1078	1078
+295	27	solo Alianza	1078	1078
+296	29	solo Alianza	1078	1078
+297	18	solo Alianza	1345	1345
+298	15	solo Alianza	1344	1105
+299	28	solo Alianza	1077	1077
+301	15	solo Alianza	1105	1356
+302	15	solo Alianza	1356	1105
+303	30	solo Alianza	1074	1074
+304	34	solo Alianza	1071	1071
+305	24	solo Alianza	2096	1076
+306	24	solo Alianza	1076	2096
+307	15	solo Alianza	1343	1343
+308	7	solo Alianza	1373	1373
+309	15	solo Alianza	1379	1344
+310	6	solo Alianza	1375	-270
+311	7	solo Alianza	-270	1375
+312	12	solo Alianza	1266	1266
+313	7	solo Alianza	1377	1377
+314	12	solo Alianza	1265	1265
+315	9	solo Alianza	1374	1374
+317	6	solo Alianza	1378	1378
+318	7	solo Alianza	1378	1374
+319	8	solo Alianza	1374	1374
+320	8	solo Alianza	1374	1378
+321	29	solo Alianza	1217	-2734
+322	29	solo Alianza	1217	1416
+323	28	solo Alianza	311	311
+324	29	solo Alianza	-2734	1217
+325	29	solo Alianza	1416	311
+329	37	solo Alianza	-288	469
+330	37	solo Alianza	469	1422
+331	37	solo Alianza	1422	469
+332	2	solo Alianza	1432	1431
+333	2	solo Alianza	1427	1428
+334	2	solo Alianza	1428	1429
+335	30	solo Alianza	1435	1435
+336	30	solo Alianza	1435	1439
+343	24	solo Alianza	1444	1440
+344	24	solo Alianza	1440	951
+345	24	solo Alianza	951	341
+346	24	solo Alianza	951	1444
+347	24	solo Alianza	341	951
+350	31	solo Alianza	332	482
+353	15	solo Alianza	1416	1343
+377	26	solo Alianza	270	270
+378	27	solo Alianza	1074	1074
+384	7	solo Alianza	1267	1267
+385	15	solo Alianza	1154	1154
+386	25	solo Alianza	859	859
+387	26	solo Alianza	1719	1719
+388	26	solo Alianza	1721	1721
+389	22	solo Alianza	1646	1719
+391	29	solo Alianza	1719	1719
+392	29	solo Alianza	1719	1646
+393	29	solo Alianza	1646	332
+394	31	solo Alianza	482	332
+395	31	solo Alianza	332	1646
+396	31	solo Alianza	1646	1749
+397	30	solo Alianza	1435	1733
+399	15	solo Alianza	1646	1646
+400	5	solo Alianza	1872	1376
+401	30	solo Alianza	268	268
+412	10	solo Alianza	1269	1269
+413	10	solo Alianza	1374	1959
+414	10	solo Alianza	1959	1340
+415	10	solo Alianza	1378 1872	1374
+416	11	solo Alianza	1340	1340
+417	11	solo Alianza	-2059	1960
+418	11	solo Alianza	1963	1963
+419	10	solo Alianza	1960	-2059
+420	5	solo Alianza	1965	1252
+432	9	solo Alianza	1254	1254
+433	11	solo Alianza	1977	1977
+434	31	solo Alianza	7766	482
+436	18	solo Alianza	1105	1345
+453	25	solo Alianza	273	288
+454	15	solo Alianza	2057	1379
+455	21	solo Alianza	1342	2086
+456	2	solo Alianza	2079	2079
+457	3	solo Alianza	2079	2079
+458	1	solo Alianza	2077	1992
+459	3	solo Alianza	1992	1992
+463	21	solo Alianza	1239	1244
+464	28	solo Alianza	2104	2104
+465	31	solo Alianza	2104	-1609
+466	22	solo Alianza	1377	1377
+467	23	solo Alianza	1340 2092	1377
+468	21	solo Alianza	1340	1342
+469	21	solo Alianza	2093	2094
+470	24	solo Alianza	2111	2111
+471	26	solo Alianza	2094	2094
+472	25	solo Alianza	2097	1071
+473	28	solo Alianza	2086	2104
+474	32	solo Alianza	-1609	2104
+475	6	solo Alianza	2078	2107
+476	6	solo Alianza	2107	2078
+483	9	solo Alianza	2078	2078
+484	22	solo Alianza	2094	2094
+486	12	solo Alianza	2078	2078
+487	8	solo Alianza	2151	2151
+488	5	solo Alianza	2150	2150
+489	7	solo Alianza	2083	2150
+500	36	solo Alianza	2263	2263
+504	40	solo Alianza	2263	2263
+511	34	solo Alianza	-1740 -1739 -1738	2277
+514	34	solo Alianza	2277	1356
+525	34	solo Alianza	1356	2276
+526	29	solo Alianza	1217	1217
+531	20	solo Alianza	1187	1156
+536	30	solo Alianza	2228	2228
+538	38	solo Alianza	1440	2277
+540	38	solo Alianza	2277	2277
+542	38	solo Alianza	2277	1440
+543	40	solo Alianza	2285	2285
+554	40	solo Alianza	2277	1356
+555	31	solo Alianza	2430	2430
+559	32	solo Alianza	2228	2228
+560	32	solo Alianza	2228	2263
+561	32	solo Alianza	2263	2228
+562	32	solo Alianza	2228	2228
+563	32	solo Alianza	2228	2439
+564	34	solo Alianza	2382	2382
+565	34	solo Alianza	2438	2438
+574	38	solo Alianza	733	469
+579	1	solo Alianza	2504	2504
+622	37	solo Alianza	773	770
+631	31	solo Alianza	1075	-2652
+632	31	solo Alianza	-2652	1075
+633	31	solo Alianza	1075	1075
+634	31	solo Alianza	1075	2700
+647	30	solo Alianza	2696	2705
+657	36	solo Alianza	2712	2713
+658	36	solo Alianza	2712	2712
+659	33	solo Alianza	2711	2712
+660	37	solo Alianza	2713	2712
+661	37	solo Alianza	2712	2711
+681	31	solo Alianza	2700	2700
+682	37	solo Alianza	2700	2700
+683	30	solo Alianza	2695	2784
+684	39	solo Alianza	-2713	2700
+685	40	solo Alianza	-2713	2700
+686	30	solo Alianza	2784	2790
+689	31	solo Alianza	2790	2790
+690	32	solo Alianza	2708	2789
+691	36	solo Alianza	2788	2788
+693	39	solo Alianza	2789	2789
+694	39	solo Alianza	2789	2788
+695	39	solo Alianza	2788	2789
+696	39	solo Alianza	2789	2789
+697	39	solo Alianza	2789	2708
+700	31	solo Alianza	2790	2784
+704	38	solo Alianza	1344	1344
+706	45	solo Alianza	2860	2860
+707	37	solo Alianza	1356	1344
+718	38	solo Alianza	2860	2860
+719	35	solo Alianza	2910	2910
+720	35	solo Alianza	-2868	2910
+721	35	solo Alianza	2910	2909
+722	40	solo Alianza	2909	2909
+723	40	solo Alianza	2909	2910
+724	40	solo Alianza	2910	2916
+725	40	solo Alianza	2916	2918
+726	40	solo Alianza	2918	2916
+729	20	solo Alianza	2913	2917
+730	14	solo Alianza	2912	2913
+731	20	solo Alianza	2917	2913
+733	40	solo Alianza	2860	2860
+738	38	solo Alianza	1344	-2875
+739	42	solo Alianza	-2875	1344
+741	20	solo Alianza	2913	2912
+762	44	solo Alianza	2916	2918
+783	1	solo Alianza	823	197
+916	4	solo Alianza	2082	2082
+917	5	solo Alianza	2082	2082
+918	7	solo Alianza	2080	2080
+919	7	solo Alianza	2080	2080
+920	5	solo Alianza	2082	3514
+921	5	solo Alianza	3514	3514
+922	7	solo Alianza	2080	3517
+923	9	solo Alianza	3517	3517
+928	5	solo Alianza	3514	3515
+929	5	solo Alianza	3515	3515
+930	10	solo Alianza	-6751	2080
+931	10	solo Alianza	-6752	2080
+932	7	solo Alianza	3567	3567
+933	9	solo Alianza	3515	3515
+934	11	solo Alianza	3515	3515
+935	11	solo Alianza	3515	3516
+937	11	solo Alianza	3519	3519
+938	12	solo Alianza	3568	3519
+940	11	solo Alianza	3519	3516
+941	12	solo Alianza	2080	-7923
+942	20	solo Alianza	2912	2911
+943	24	solo Alianza	2911	2911
+944	17	solo Alianza	3616	-10076
+945	18	solo Alianza	3584	3585
+947	17	solo Alianza	3583	3583
+948	17	solo Alianza	3583	3616
+950	17	solo Alianza	-12666	3616
+951	20	solo Alianza	3616	3616
+952	11	solo Alianza	3516	3616
+953	12	solo Alianza	3639	3639
+954	12	solo Alianza	3649	3650
+955	12	solo Alianza	3650	3650
+956	13	solo Alianza	3650	3650
+957	13	solo Alianza	3650	3650
+958	12	solo Alianza	3649	3649
+960	1	solo Alianza	3616	3616
+961	1	solo Alianza	3616	3616
+963	16	solo Alianza	3644	3644
+965	18	solo Alianza	3657	3661
+966	18	solo Alianza	3661	3661
+967	18	solo Alianza	3661	3663
+970	21	solo Alianza	3663	3663
+971	23	solo Alianza	2786	2786
+973	24	solo Alianza	3663	3663
+976	24	solo Alianza	4484	3663
+978	55	solo Alianza	7916	7916
+979	57	solo Alianza	7916	10300
+981	31	solo Alianza	3661	3663
+982	17	solo Alianza	6301	6301
+983	10	solo Alianza	3666	-17182
+984	14	solo Alianza	3693	3693
+985	14	solo Alianza	3693	3693
+986	20	solo Alianza	3693	3693
+990	19	solo Alianza	3694	3691
+991	19	solo Alianza	3691	3891
+993	20	solo Alianza	3693	3692
+994	22	solo Alianza	3692	3693
+995	20	solo Alianza	3692	3693
+997	5	solo Alianza	2083	2080
+1007	20	solo Alianza	3846	3846
+1008	19	solo Alianza	3845	3845
+1009	25	solo Alianza	3846	3846
+1010	20	solo Alianza	3847	3847
+1011	29	solo Alianza	3848	3848
+1012	32	solo Alianza	3848	3848
+1015	55	solo Alianza	2198	3516
+1016	24	solo Alianza	3885	3885
+1017	25	solo Alianza	3885	3885
+1019	55	solo Alianza	10877	3516
+1020	20	solo Alianza	3847	3894
+1021	32	solo Alianza	3901	3920
+1022	30	solo Alianza	3880	3880
+1023	21	solo Alianza	3891	3691
+1024	21	solo Alianza	3691	3916
+1025	24	solo Alianza	3691	3691
+1026	27	solo Alianza	3916	3916
+1027	28	solo Alianza	3916	3916
+1028	28	solo Alianza	3916	-19024
+1029	28	solo Alianza	3916	3691
+1030	28	solo Alianza	3691	3897
+1031	32	solo Alianza	3920	3901
+1032	32	solo Alianza	3901	3901
+1033	22	solo Alianza	3894	3894
+1034	23	solo Alianza	3894	3894
+1035	30	solo Alianza	3894	3894
+1037	30	solo Alianza	3880	8026
+1038	30	solo Alianza	8026	8026
+1039	30	solo Alianza	8026	3453
+1041	30	solo Alianza	3945	267
+1042	30	solo Alianza	267	661
+1043	30	solo Alianza	661	661
+1044	30	solo Alianza	661	8026
+1046	30	solo Alianza	3897	3691
+1047	55	solo Alianza	10878	3516
+1050	38	solo Alianza	3979	3979
+1052	40	solo Alianza	1182	3980
+1053	40	solo Alianza	3980	3980
+1054	25	solo Alianza	3691	3691
+1055	28	solo Alianza	-19024	3916
+1056	18	solo Alianza	3996	3994
+1057	27	solo Alianza	3994	3994
+1059	27	solo Alianza	3994	4048
+1070	21	solo Alianza	4079	4080
+1071	21	solo Alianza	4077	4077
+1072	21	solo Alianza	4077	4081
+1073	21	solo Alianza	4081	4081
+1074	21	solo Alianza	4081	4077
+1075	21	solo Alianza	4077	4078
+1076	21	solo Alianza	4078	4078
+1077	21	solo Alianza	4078	4077
+1078	26	solo Alianza	4078	4078
+1079	22	solo Alianza	4077	4077
+1080	22	solo Alianza	4077	4077
+1081	28	solo Alianza	4079	7999
+1082	22	solo Alianza	4080	4079
+1083	26	solo Alianza	4080	4080
+1084	28	solo Alianza	4080	4080
+1085	21	solo Alianza	4080	4077
+1091	22	solo Alianza	4077	4080
+1097	15	solo Alianza	415 514	1416
+1101	34	solo Alianza	4048	4048
+1132	20	solo Alianza	4455	4456
+1133	20	solo Alianza	4456	3845
+1134	21	solo Alianza	3845	3845
+1135	30	solo Alianza	4456	4456
+1138	17	solo Alianza	10216	10216
+1139	45	solo Alianza	2918	2918
+1140	28	solo Alianza	3663	3663
+1141	14	solo Alianza	10216	10216
+1142	30	solo Alianza	4510	4521
+1143	31	solo Alianza	3661	3661
+1167	28	solo Alianza	3663	3661
+1179	30	solo Alianza	2092	4453
+1204	38	solo Alianza	4794	4794
+1220	35	solo Alianza	4947	4944
+1241	28	solo Alianza	4960	4959
+1242	28	solo Alianza	4959	482
+1243	28	solo Alianza	482	840
+1244	30	solo Alianza	840	840
+1245	30	solo Alianza	840	482
+1246	31	solo Alianza	482	4961
+1247	31	solo Alianza	4961	482
+1248	33	solo Alianza	482	4963
+1249	33	solo Alianza	4963	4963
+1250	33	solo Alianza	4962	4963
+1258	40	solo Alianza	4794	4794
+1259	40	solo Alianza	4944	4948
+1260	38	solo Alianza	1141	4794
+1264	33	solo Alianza	4963	4964
+1265	35	solo Alianza	4964	4967
+1266	36	solo Alianza	4967	4966
+1267	38	solo Alianza	4968	4968
+1271	37	solo Alianza	1141	1141
+1274	28	solo Alianza	4982	4960
+1275	24	solo Alianza	8997	8997
+1282	35	solo Alianza	4921	4944
+1285	38	solo Alianza	4948	4944
+1286	38	solo Alianza	4944	5089
+1287	38	solo Alianza	5089	4944
+1288	38	solo Alianza	4944	4968
+1301	35	solo Alianza	5081	5082
+1302	35	solo Alianza	5082	5083
+1319	35	solo Alianza	4944	4941
+1320	35	solo Alianza	4941	4944
+1324	38	solo Alianza	4966	4967
+1338	14	solo Alianza	1343	5413
+1339	15	solo Alianza	1340	1343
+1360	43	solo Alianza	6294	6294
+1363	41	solo Alianza	338	5386
+1364	41	solo Alianza	5386	5385
+1382	35	solo Alianza	5396	5397
+1385	35	solo Alianza	5396	5398
+1387	31	solo Alianza	5752	5752
+1395	45	solo Alianza	5464	5393
+1396	37	solo Alianza	5476	5476
+1398	42	solo Alianza	5476	5476
+1421	35	solo Alianza	5476	5476
+1425	42	solo Alianza	5476	5393
+1437	33	solo Alianza	5642	-50961
+1438	33	solo Alianza	5642	5644
+1440	33	solo Alianza	5644	5642
+1442	22	solo Alianza	3649	3649
+1447	31	solo Alianza	4961	4961
+1448	43	solo Alianza	5384	5384
+1449	43	solo Alianza	5384	5635
+1450	43	solo Alianza	5635	5636
+1451	43	solo Alianza	5636	5634
+1453	33	solo Alianza	5637	5638
+1454	39	solo Alianza	5638	-35251
+1455	39	solo Alianza	-35251	5638
+1456	39	solo Alianza	5638	5638
+1457	39	solo Alianza	5638	5637
+1458	33	solo Alianza	5638	5638
+1459	35	solo Alianza	5638	5638
+1465	33	solo Alianza	-50961	5642
+1466	40	solo Alianza	5638	5638
+1467	40	solo Alianza	5638	5637
+1469	43	solo Alianza	5634	5384
+1475	50	solo Alianza	5384	5384
+1477	45	solo Alianza	5694	5464
+1578	12	solo Alianza	6031	6030
+1579	12	solo Alianza	3666	3666
+1580	12	solo Alianza	3666	3666
+1581	8	solo Alianza	2083	2083
+1582	18	solo Alianza	6034	6034
+1618	16	solo Alianza	6031	415
+1638	10	solo Alianza	913 5480	6089
+1639	10	solo Alianza	6089	6090
+1640	10	solo Alianza	6090	6090
+1649	20	solo Alianza		6171
+1650	23	solo Alianza	6171	6182
+1652	25	solo Alianza	6182	6171
+1653	21	solo Alianza	6171	6181
+1654	22	solo Alianza	6181	6181
+1655	22	solo Alianza	6241	6241
+1658	60	solo Alianza	15199	15199
+1661	40	solo Alianza	6171	6171
+1665	10	solo Alianza	6090	6089
+1666	10	solo Alianza	6089	294
+1667	10	solo Alianza	294	294
+1678	11	solo Alianza	6114	6114
+1679	10	solo Alianza	1229	6114
+1680	11	solo Alianza	6114	6031
+1681	11	solo Alianza	6031	6031
+1682	10	solo Alianza	6031	6031
+1683	10	solo Alianza	4088	4088
+1684	10	solo Alianza	2151 3598 3657	4088
+1685	10	solo Alianza	6121	6122
+1686	10	solo Alianza	4088	4088
+1688	10	solo Alianza	6122	6122
+1689	10	solo Alianza	6122	6122
+1692	10	solo Alianza	4088	6142
+1693	10	solo Alianza	6142	6142
+1698	20	solo Alianza	5479 7315	6166
+1699	22	solo Alianza	6166	6166
+1701	28	solo Alianza	5413	5413
+1702	22	solo Alianza	6166	5413
+1705	28	solo Alianza	1416	1416
+1706	30	solo Alianza	1416	1416
+1708	29	solo Alianza	6169	6169
+1709	30	solo Alianza	6169	6169
+1710	30	solo Alianza	6142	6142
+1711	30	solo Alianza	6142	6142
+1715	10	solo Alianza	6120	6122
+1716	20	solo Alianza	6122	6244
+1717	20	solo Alianza	6120	6122
+1738	20	solo Alianza	6244	6122
+1739	20	solo Alianza	6122	6122
+1782	28	solo Alianza	5413	5413
+1793	20	solo Alianza	6171	6171
+1794	20	solo Alianza	6179	6179
+1798	30	solo Alianza	6122	6251
+1802	30	solo Alianza	6294	6294
+1804	30	solo Alianza	6294	6251
+1806	22	solo Alianza	6181	6181
+1860	10	solo Alianza	328	5497
+1861	10	solo Alianza	5497	5497
+1879	10	solo Alianza	1228	5144
+1880	10	solo Alianza	5144	5144
+1919	15	solo Alianza	328 1228 7312	5497
+1920	16	solo Alianza	5497	5497
+1921	15	solo Alianza	5497	1309
+1938	28	solo Alianza	5694	5694
+1939	26	solo Alianza	5144 5497	5694
+1940	26	solo Alianza	5694	1309
+1941	15	solo Alianza	1309	1309
+1942	26	solo Alianza	1309	1309
+2038	15	solo Alianza	6577	6577
+2039	15	solo Alianza	6569	6577
+2040	20	solo Alianza	6579	6579
+2041	15	solo Alianza	6569	6579
+2078	20	solo Alianza	6667	6667
+2098	20	solo Alianza	6667	6667
+2118	14	solo Alianza	3701	3701
+2138	16	solo Alianza	3701	3701
+2139	18	solo Alianza	3701	3701
+2158	5	solo Alianza	6774	295
+2159	5	solo Alianza	6780	6736
+2160	5	solo Alianza	6782	6806
+2178	12	solo Alianza	3702	3702
+2238	10	solo Alianza	5165	6886
+2240	40	solo Alianza	6906	1356
+2259	16	solo Alianza	3599	4214
+2260	16	solo Alianza	4214	6946
+2281	16	solo Alianza	6946	6966
+2282	20	solo Alianza	6966	6966
+2298	16	solo Alianza	5165	6946
+2299	16	solo Alianza	1234	5165
+2300	16	solo Alianza	917	6946
+2359	24	solo Alianza	7024	332
+2360	20	solo Alianza	332	7024
+2361	44	solo Alianza	6826	6826
+2398	40	solo Alianza	1356	6906
+2438	6	solo Alianza	3567	3567
+2439	47	solo Alianza	5387	7292
+2459	8	solo Alianza	3567	3567
+2498	9	solo Alianza	3517	2080
+2499	9	solo Alianza	2080	2080
+2500	39	solo Alianza	1470	1470
+2501	44	solo Alianza	1470	1470
+2518	12	solo Alianza	7313	7313
+2519	10	solo Alianza	7316	7313
+2520	12	solo Alianza	7313	7313
+2541	8	solo Alianza	7317	7317
+2561	10	solo Alianza	7317	7317
+2607	20	solo Alianza	332	7207
+2608	20	solo Alianza	7207	7207
+2609	20	solo Alianza	7207	7207
+2745	31	solo Alianza	482	7766
+2746	31	solo Alianza	7766	7766
+2758	40	solo Alianza	7798	7798
+2759	40	solo Alianza	7798	7794
+2769	46	solo Alianza	6169	4453
+2821	46	solo Alianza	7852	7852
+2844	49	solo Alianza	7765	7774
+2845	49	solo Alianza	7774	7765
+2847	45	solo Alianza	7852	7852
+2848	45	solo Alianza	7852	7852
+2849	45	solo Alianza	7852	7852
+2850	45	solo Alianza	7852	7852
+2851	45	solo Alianza	7852	7852
+2852	45	solo Alianza	7852	7852
+2853	45	solo Alianza	7852	4212
+2866	43	solo Alianza	3936	-142179
+2867	43	solo Alianza	-142179	3936
+2869	43	solo Alianza	7877	7877
+2870	45	solo Alianza	7877	7877
+2871	45	solo Alianza	7877	7878
+2877	48	solo Alianza	7884	7884
+2879	50	solo Alianza	7764	-144063
+2880	45	solo Alianza	7884	7884
+2881	45	solo Alianza	7884	7884
+2922	26	solo Alianza	7944	7944
+2923	26	solo Alianza	7917	7944
+2924	30	solo Alianza	6169	6169
+2925	30	solo Alianza	6142	6169
+2926	27	solo Alianza	1268	1268
+2927	27	solo Alianza	6569	1268
+2928	30	solo Alianza	6579	6579
+2929	35	solo Alianza	7937	7937
+2930	30	solo Alianza	7950	7950
+2931	28	solo Alianza	4077	7950
+2939	47	solo Alianza	7764	7907
+2940	47	solo Alianza	-142958	7907
+2941	48	solo Alianza	7907	7763
+2942	50	solo Alianza	-144063	7764
+2943	48	solo Alianza	7907	7764
+2944	48	solo Alianza	7763	7907
+2946	50	solo Alianza	2916	-142343
+2948	35	solo Alianza	6826	6826
+2962	30	solo Alianza	1268	1268
+2963	50	solo Alianza	5387	2916
+2964	50	solo Alianza	2916	5387
+2969	47	solo Alianza	7956	7956
+2970	47	solo Alianza	7957	7957
+2972	47	solo Alianza	7957	7999
+2982	44	solo Alianza	7900	7900
+2988	45	solo Alianza	5636	5636
+2989	48	solo Alianza	5636	5636
+2990	47	solo Alianza	5636	8022
+2991	47	solo Alianza	8022	8022
+2992	47	solo Alianza	8022	8022
+2993	47	solo Alianza	8022	5636
+3130	43	solo Alianza	3936	7877
+3182	48	solo Alianza	3836	8256
+3201	48	solo Alianza	8256	3836
+3361	3	solo Alianza	8416	8416
+3364	5	solo Alianza	12738	836
+3365	5	solo Alianza	836	12738
+3368	48	solo Alianza	-175704	8256
+3371	55	solo Alianza	8256	8417
+3375	42	solo Alianza	6826	6826
+3378	50	solo Alianza	8436	4090
+3445	51	solo Alianza	7900	7771
+3448	52	solo Alianza	2916	8507
+3449	52	solo Alianza	8507	8392
+3450	52	solo Alianza	8507	8517
+3451	52	solo Alianza	8517	8517
+3461	52	solo Alianza	8392	8507
+3483	52	solo Alianza	8517	8517
+3519	4	solo Alianza	8584	8583
+3521	4	solo Alianza	8583	8583
+3522	4	solo Alianza	8583	8584
+3524	13	solo Alianza	10219	10219
+3566	52	solo Alianza	8417	8256
+3629	47	solo Alianza	5174	8126
+3630	47	solo Alianza	5518	7944
+3632	47	solo Alianza	5174	7944
+3636	42	solo Alianza	1284	1284
+3640	47	solo Alianza	7944	7944
+3641	47	solo Alianza	7944	7944
+3645	47	solo Alianza	7944	7944
+3661	47	solo Alianza	7916	7916
+3701	54	solo Alianza	8879	8879
+3702	54	solo Alianza	8879	8879
+3763	50	solo Alianza	6735	3516
+3764	50	solo Alianza	3516	9047
+3765	24	solo Alianza	4984	8997
+3781	50	solo Alianza	3516	4217
+3785	50	solo Alianza	4217	4217
+3787	50	solo Alianza	5566	7879
+3788	50	solo Alianza	7736	7879
+3789	50	solo Alianza	6740	3516
+3790	50	solo Alianza	5111	3516
+3791	50	solo Alianza	7879	7879
+3792	55	solo Alianza	7879	7879
+3803	55	solo Alianza	4217	4217
+3823	52	solo Alianza	9177	9177
+3824	53	solo Alianza	9177	9177
+3825	53	solo Alianza	9177	9177
+3841	47	solo Alianza	7956	9238
+3842	47	solo Alianza	9238	9238
+3843	47	solo Alianza	9238	9660
+3903	4	solo Alianza	823	9296
+3904	4	solo Alianza	9296	9296
+3905	4	solo Alianza	9296	952
+4124	43	solo Alianza	7877	7880
+4125	43	solo Alianza	7880	-164909
+4126	55	solo Alianza	1267	1267
+4127	44	solo Alianza	-164909	7880
+4128	55	solo Alianza	9540	1267
+4129	44	solo Alianza	7880	7879
+4130	44	solo Alianza	7879	7880
+4131	44	solo Alianza	7880	-164953
+4141	52	solo Alianza	9119	9119
+4142	52	solo Alianza	9119	7775
+4143	52	solo Alianza	7775	9119
+4144	53	solo Alianza	9119	9119
+4161	7	solo Alianza	6286	6286
+4181	47	solo Alianza	5518	8126
+4182	54	solo Alianza	9562	9562
+4183	54	solo Alianza	9562	344
+4184	54	solo Alianza	344	1748
+4185	54	solo Alianza	1748	1748
+4186	54	solo Alianza	1748	344
+4223	54	solo Alianza	344	9560
+4224	54	solo Alianza	9560	9560
+4241	54	solo Alianza	9560	9023
+4242	54	solo Alianza	9023	9560
+4261	56	solo Alianza	9598	3848
+4262	52	solo Alianza	9561	9561
+4263	56	solo Alianza	9561	9561
+4265	46	solo Alianza	-164954	7880
+4266	46	solo Alianza	7880	3936
+4267	46	solo Alianza	3936	7740
+4281	44	solo Alianza		4048
+4283	56	solo Alianza	9177	9177
+4286	56	solo Alianza	9177	9177
+4297	47	solo Alianza	9660	9660
+4298	48	solo Alianza	9660	9660
+4322	58	solo Alianza	9023	9560
+4341	59	solo Alianza	2784	9021
+4361	59	solo Alianza	9021	2784
+4362	59	solo Alianza	2784	8929
+4363	59	solo Alianza	8929	2784
+4485	40	solo Alianza	5491	6171
+4486	40	solo Alianza	5149	6171
+4487	40	solo Alianza	5172	6251
+4488	40	solo Alianza	461	6251
+4493	53	solo Alianza	7740	5594
+4495	4	solo Alianza	8583	8584
+4510	54	solo Alianza	7740	4155
+4512	52	solo Alianza	9616	9616
+4513	54	solo Alianza	9616	9616
+4581	29	solo Alianza	3845	3848
+4681	14	solo Alianza	10219	10219
+4701	59	solo Alianza	9562	9562
+4722	13	solo Alianza	-176190	10219
+4723	13	solo Alianza	-175233	10219
+4725	15	solo Alianza	-176197	10219
+4727	15	solo Alianza	-176196	10219
+4728	14	solo Alianza	-175226	10219
+4730	16	solo Alianza	-175227	10219
+4731	19	solo Alianza	-176198	10219
+4732	19	solo Alianza	-176191	10219
+4733	19	solo Alianza	-175230	10219
+4736	31	solo Alianza	5172	6266
+4738	31	solo Alianza	461	6266
+4740	18	solo Alianza	-175320	2930
+4761	15	solo Alianza	3693	3649
+4762	15	solo Alianza	3649	3649
+4763	18	solo Alianza	3649	3649
+4764	60	solo Alianza	9565	9565
+4765	60	solo Alianza	9565	2285
+4766	60	solo Alianza	2285	9565
+4811	14	solo Alianza	2930	2930
+4812	14	solo Alianza	2930	-175524
+4813	14	solo Alianza	-175524	2930
+4861	59	solo Alianza	10301	-175587
+4864	59	solo Alianza	-175586	10301
+4901	59	solo Alianza	10300	7916
+4902	57	solo Alianza	7916	3516
+4965	35	solo Alianza	5172	6266
+4968	35	solo Alianza	461	6266
+4970	60	solo Alianza	10618	10618
+5002	59	solo Alianza	10257	9560
+5048	52	solo Alianza	10782	3520
+5066	50	solo Alianza	2198	10838
+5081	60	solo Alianza	9560	9560
+5090	50	solo Alianza	10877	10838
+5091	50	solo Alianza	10878	10838
+5092	52	solo Alianza	10838	10838
+5097	56	solo Alianza	10838	10838
+5102	60	solo Alianza	9560	9560
+5141	55	solo Alianza	7866	7866
+5143	55	solo Alianza	7870	7870
+5144	55	solo Alianza	7868	7868
+5201	60	solo Alianza	10618	10618
+5215	53	solo Alianza	10838	11053
+5216	53	solo Alianza	11053	-176361
+5217	53	solo Alianza	-176361	11053
+5219	55	solo Alianza	11053	-177289
+5220	55	solo Alianza	-177289	11053
+5222	55	solo Alianza	11053	-176393
+5223	55	solo Alianza	-176393	11053
+5225	58	solo Alianza	11053	-176392
+5226	58	solo Alianza	-176392	11053
+5237	58	solo Alianza	10838	10838
+5244	56	solo Alianza	11079	10301
+5245	56	solo Alianza	10301	10304
+5248	58	solo Alianza	10304	10684
+5250	56	solo Alianza	7907	11079
+5252	58	solo Alianza	10684	11079
+5253	58	solo Alianza	11079	3516
+5261	2	solo Alianza	823	196
+5283	40	solo Alianza	5164	5164
+5284	40	solo Alianza	11146	11146
+5321	20	solo Alianza	11218	11219
+5343	60	solo Alianza	11023	11023
+5344	60	solo Alianza	11023	11023
+5505	60	solo Alianza	11056	11056
+5533	55	solo Alianza	10838	11056
+5537	57	solo Alianza	11056	11056
+5538	57	solo Alianza	11056	5411
+5541	6	solo Alianza	1694	1243
+5545	9	solo Alianza	10616	10616
+5801	57	solo Alianza	5411	11056
+5803	60	solo Alianza	11056	11056
+5805	1	solo Alianza		11940
+5841	1	solo Alianza		11941
+5842	1	solo Alianza		11942
+5892	55	solo Alianza	12096	12096
+5903	55	solo Alianza	11616	11616
+5904	55	solo Alianza	11616	-177491
+5981	60	solo Alianza	10618	10618
+6085	10	solo Alianza	1231	1231
+6124	14	solo Alianza	3702	11802
+6141	39	solo Alianza	12336	1182
+6182	60	solo Alianza	1748	332
+6183	60	solo Alianza	332	332
+6184	60	solo Alianza	332	12425
+6185	60	solo Alianza	12425	12425
+6186	60	solo Alianza	12425	1748
+6187	60	solo Alianza	1748	1748
+6261	10	solo Alianza	1323	352
+6281	10	solo Alianza	523	1323
+6285	10	solo Alianza	352	491
+6342	10	solo Alianza	3838	4200
+6343	10	solo Alianza	4200	10118
+6388	10	solo Alianza	4256	1573
+6389	55	solo Alianza	-177491	11616
+6391	10	solo Alianza	1572	4256
+6392	10	solo Alianza	1573	1681
+6402	60	solo Alianza	9560	12580
+6403	60	solo Alianza	12580	1748
+6501	60	solo Alianza	1748	10929
+6609	45	solo Alianza	5161	12919
+6612	45	solo Alianza	5159	8125
+6624	45	solo Alianza	12939	12939
+6625	45	solo Alianza	5150	12939
+6661	12	solo Alianza	12997	12997
+6662	12	solo Alianza	12997	13018
+6761	55	solo Alianza	3516	4217
+6762	55	solo Alianza	4217	11801
+6781	60	solo Alianza	13257	13257
+6846	60	solo Alianza	13446	13446
+6881	60	solo Alianza	13442	13442
+6941	60	solo Alianza	13439	13439
+6942	60	solo Alianza	13438	13438
+6943	60	solo Alianza	13437	13437
+6982	55	solo Alianza	12096	12096
+7026	60	solo Alianza	13577	13577
+7027	60	solo Alianza	13617	13617
+7041	47	solo Alianza	11715	11715
+7045	60	solo Alianza	13433	13444
+7062	60	solo Alianza	1365	2916
+7063	60	solo Alianza	2916	2784
+7070	42	solo Alianza	4967	4967
+7081	60	solo Alianza	13777	13777
+7102	60	solo Alianza	13777	13777
+7121	60	solo Alianza	13797	12096
+7122	60	solo Alianza	13777	13777
+7141	60	solo Alianza	13816	13816
+7162	60	solo Alianza	13841	13841
+7168	60	solo Alianza	13841	13841
+7169	60	solo Alianza	13841	13841
+7170	60	solo Alianza	13841	13841
+7171	60	solo Alianza	13841	13841
+7172	60	solo Alianza	13841	13841
+7202	60	solo Alianza	13841	13841
+7223	60	solo Alianza	13257	13257
+7261	60	solo Alianza	13843	13841
+7282	60	solo Alianza	13320	13320
+7301	60	solo Alianza	13319	13319
+7342	60	solo Alianza	14183	14183
+7367	60	solo Alianza	13598	13598
+7383	11	solo Alianza	3515	3515
+7386	60	solo Alianza	13442	13442
+7482	60	solo Alianza	14374	14374
+7488	57	solo Alianza	7877	7877
+7494	57	solo Alianza	2198 10877 10878	7877
+7495	60	solo Alianza		1748
+7496	60	solo Alianza	1748	14394
+7497	60	solo Alianza	14394	14394
+7637	60	solo Alianza	928	11406
+7638	60	solo Alianza	6171	928
+7639	60	solo Alianza	11406	928
+7640	60	solo Alianza	928	928
+7641	60	solo Alianza	928	1416
+7642	60	solo Alianza	1416	1416
+7643	60	solo Alianza	928	14566
+7644	60	solo Alianza	14566	928
+7645	60	solo Alianza	2357	2357
+7646	60	solo Alianza	928	928
+7647	60	solo Alianza	928	14568
+7648	60	solo Alianza	1416	928
+7666	60	solo Alianza	928	928
+7670	60	solo Alianza	5149	928
+7733	48	solo Alianza	7852	7852
+7735	48	solo Alianza		7852
+7781	60	solo Alianza		1748
+7782	60	solo Alianza	1748	14721
+7791	60	solo Alianza	14722	14722
+7792	60	solo Alianza	14725	14725
+7793	60	solo Alianza	14722	14722
+7794	60	solo Alianza	14722	14722
+7795	60	solo Alianza	14722	14722
+7796	60	solo Alianza	14722	14722
+7798	60	solo Alianza	14725	14725
+7799	60	solo Alianza	14725	14725
+7800	60	solo Alianza	14725	14725
+7801	60	solo Alianza	14725	14725
+7802	60	solo Alianza	14723	14723
+7803	60	solo Alianza	14723	14723
+7804	60	solo Alianza	14723	14723
+7805	60	solo Alianza	14723	14723
+7806	60	solo Alianza	14723	14723
+7807	60	solo Alianza	14724	14724
+7808	60	solo Alianza	14724	14724
+7809	60	solo Alianza	14724	14724
+7811	60	solo Alianza	14724	14724
+7812	60	solo Alianza	14724	14724
+7864	44	solo Alianza	14753	14753
+7865	60	solo Alianza	14753	14753
+8105	55	solo Alianza	14983	14983
+8114	60	solo Alianza	14983	14983
+8115	60	solo Alianza	14983	14983
+8149	60	solo Alianza	15011	15011
+8166	45	solo Alianza	14983	14983
+8167	35	solo Alianza	14983	14983
+8168	25	solo Alianza	14983	14983
+8228	60	solo Alianza	15119	15119
+8262	60	solo Alianza	15127	15127
+8271	60	solo Alianza	13816	13816
+8289	15	solo Alianza	14733	14733
+8296	15	solo Alianza	14733	14733
+8311	60	solo Alianza	15310	15310
+8353	60	solo Alianza	5111	5111
+8355	60	solo Alianza	6826	6826
+8356	60	solo Alianza	6740	6740
+8357	60	solo Alianza	6735	6735
+8371	60	solo Alianza	15351	15351
+8372	19	solo Alianza	15351	15351
+8373	60	solo Alianza	15199	15199
+8374	29	solo Alianza	15351	15351
+8375	60	solo Alianza	15351	15351
+8383	60	solo Alianza	15351	15351
+8384	29	solo Alianza	15351	15351
+8385	60	solo Alianza	15351	15351
+8386	19	solo Alianza	15351	15351
+8391	39	solo Alianza	15351	15351
+8392	49	solo Alianza	15351	15351
+8393	39	solo Alianza	15351	15351
+8394	49	solo Alianza	15351	15351
+8395	59	solo Alianza	15351	15351
+8396	60	solo Alianza	15351	15351
+8397	59	solo Alianza	15351	15351
+8398	60	solo Alianza	15351	15351
+8399	29	solo Alianza	15351	15351
+8400	39	solo Alianza	15351	15351
+8401	49	solo Alianza	15351	15351
+8402	59	solo Alianza	15351	15351
+8403	60	solo Alianza	15351	15351
+8404	29	solo Alianza	15351	15351
+8405	39	solo Alianza	15351	15351
+8406	49	solo Alianza	15351	15351
+8407	59	solo Alianza	15351	15351
+8408	60	solo Alianza	15351	15351
+8414	52	solo Alianza	10838	1854
+8415	52	solo Alianza	928 5149	10838
+8416	52	solo Alianza	1854	10838
+8418	52	solo Alianza	10838	10838
+8492	60	solo Alianza	15383	15383
+8493	60	solo Alianza	15383	15383
+8494	60	solo Alianza	15431	15431
+8495	60	solo Alianza	15431	15431
+8499	60	solo Alianza	15432	15432
+8500	60	solo Alianza	15432	15432
+8503	60	solo Alianza	15434	15434
+8504	60	solo Alianza	15434	15434
+8505	60	solo Alianza	15437	15437
+8506	60	solo Alianza	15437	15437
+8509	60	solo Alianza	15445	15445
+8510	60	solo Alianza	15445	15445
+8511	60	solo Alianza	15446	15446
+8512	60	solo Alianza	15446	15446
+8513	60	solo Alianza	15448	15448
+8514	60	solo Alianza	15448	15448
+8515	60	solo Alianza	15450	15450
+8516	60	solo Alianza	15450	15450
+8517	60	solo Alianza	15451	15451
+8518	60	solo Alianza	15451	15451
+8520	60	solo Alianza	15452	15452
+8521	60	solo Alianza	15452	15452
+8522	60	solo Alianza	15453	15453
+8523	60	solo Alianza	15453	15453
+8524	60	solo Alianza	15455	15455
+8525	60	solo Alianza	15455	15455
+8526	60	solo Alianza	15456	15456
+8527	60	solo Alianza	15456	15456
+8528	60	solo Alianza	15457	15457
+8529	60	solo Alianza	15457	15457
+8565	1	solo Alianza	15351	15351
+8567	1	solo Alianza	15351	15351
+8569	1	solo Alianza	15351	15351
+8778	60	solo Alianza		15444
+8780	60	solo Alianza		15443
+8781	60	solo Alianza		15443
+8795	60	solo Alianza	15707 15708 15709	15701
+8796	60	solo Alianza	15708	15701
+8797	60	solo Alianza	15709	15701
+8811	60	solo Alianza	15762	15762
+8812	60	solo Alianza	15763	15763
+8813	60	solo Alianza	15764	15764
+8814	60	solo Alianza	15766	15766
+8819	60	solo Alianza	15762	15762
+8820	60	solo Alianza	15763	15763
+8821	60	solo Alianza	15764	15764
+8822	60	solo Alianza	15766	15766
+8830	60	solo Alianza	15731	15731
+8831	60	solo Alianza	15731	15731
+8834	60	solo Alianza	15734	15734
+8835	60	solo Alianza	15734	15734
+8836	60	solo Alianza	15735	15735
+8837	60	solo Alianza	15735	15735
+8838	60	solo Alianza	15733	15733
+8839	60	solo Alianza	15733	15733
+8846	19	solo Alianza	15701	15701
+8847	29	solo Alianza	15701	15701
+8848	39	solo Alianza	15701	15701
+8849	49	solo Alianza	15701	15701
+8850	60	solo Alianza	15701	15701
+8905	60	solo Alianza	16013	16013
+8906	60	solo Alianza	16013	16013
+8907	60	solo Alianza	16013	16013
+8908	60	solo Alianza	16013	16013
+8909	60	solo Alianza	16013	16013
+8910	60	solo Alianza	16013	16013
+8911	60	solo Alianza	16013	16013
+8912	60	solo Alianza	16013	16013
+8922	60	solo Alianza	16013	16014
+8926	60	solo Alianza	16013	16013
+8931	60	solo Alianza	16013	16013
+8932	60	solo Alianza	16013	16013
+8933	60	solo Alianza	16013	16013
+8934	60	solo Alianza	16013	16013
+8935	60	solo Alianza	16013	16013
+8936	60	solo Alianza	16013	16013
+8937	60	solo Alianza	16013	16013
+8960	60	solo Alianza	16013	16033
+9000	60	solo Alianza	16013	16013
+9001	60	solo Alianza	16013	16013
+9004	60	solo Alianza	16013	16013
+9006	60	solo Alianza	16013	16013
+9024	60	solo Alianza	16105	279
+9025	60	solo Alianza	279	16105
+9026	60	solo Alianza	16105	6740
+9027	60	solo Alianza	6740	16106
+9028	60	solo Alianza	16106	16107
+9367	60	solo Alianza	16817	16817
+9419	60	solo Alianza	17080	17080
+8	5	solo Horda	6784	5688
+25	25	solo Horda	12737	12737
+81	48	solo Horda	7801	6986
+99	15	solo Horda	1938	1938
+105	60	solo Horda	10837	10837
+216	24	solo Horda	12757	12757
+220	23	solo Horda	5899	5901
+232	45	solo Horda	5204	7683
+235	20	solo Horda	10880	12696
+238	45	solo Horda	7683	5204
+243	46	solo Horda	5204	7407
+247	30	solo Horda	12696	12696
+264	15	solo Horda	5543	-24776
+354	11	solo Horda	1500	1500
+355	10	solo Horda	1500	1499
+356	11	solo Horda	1495	1495
+357	8	solo Horda	1498	1498
+358	8	solo Horda	1499	1499
+359	9	solo Horda	1499	1495
+360	9	solo Horda	1495	1499
+362	10	solo Horda	1500	1500
+364	2	solo Horda	1569	1569
+365	7	solo Horda	1519	1518
+366	8	solo Horda	1498	1497
+367	6	solo Horda	1518	1518
+368	9	solo Horda	1518	1518
+369	11	solo Horda	1518	1518
+370	9	solo Horda	1515	1515
+371	10	solo Horda	1515	1515
+372	12	solo Horda	1515	1515
+374	7	solo Horda	1652	1652
+375	8	solo Horda	1521	1521
+376	2	solo Horda	1661	1661
+380	4	solo Horda	1570	1570
+381	4	solo Horda	1570	1570
+382	5	solo Horda	1570	1570
+383	5	solo Horda	1570	1515
+398	10	solo Horda	-711	1515
+404	6	solo Horda	1496	1496
+405	8	solo Horda	1499	1498
+407	7	solo Horda	1518	1931
+408	13	solo Horda	1499	1499
+409	12	solo Horda	1497	1497
+411	12	solo Horda	1497	1498
+421	10	solo Horda	1938	1938
+422	11	solo Horda	1938	1938
+423	14	solo Horda	1938	1938
+424	15	solo Horda	1938	1938
+425	12	solo Horda	1950	1950
+426	8	solo Horda	1496	1496
+427	8	solo Horda	1515	1515
+428	12	solo Horda	1952	1950
+429	11	solo Horda	1950	1937
+430	11	solo Horda	1937	1951
+435	11	solo Horda	1978	1950
+437	14	solo Horda	1952	1952
+438	16	solo Horda	1952	-1593
+439	16	solo Horda	-1593	1952
+440	16	solo Horda	1952	1499
+441	16	solo Horda	1499	2050
+442	24	solo Horda	1952	1952
+443	17	solo Horda	1952	1937
+444	17	solo Horda	1937	1498
+445	10	solo Horda	1518	1937
+446	16	solo Horda	1498	1937
+447	12	solo Horda	1937	2055
+448	16	solo Horda	1937	1952
+449	11	solo Horda	1950	1952
+450	15	solo Horda	2055	1937
+451	18	solo Horda	1937	2055
+452	15	solo Horda	2058	2058
+477	14	solo Horda	2121	-1627
+478	14	solo Horda	-1627	2121
+479	16	solo Horda	2121	2121
+480	22	solo Horda	2121	2121
+481	14	solo Horda	2121	1938
+482	14	solo Horda	1938	2121
+491	18	solo Horda	-112888	1498
+492	11	solo Horda	1518	2211
+493	20	solo Horda	1937	2216
+494	20	solo Horda	2214	2215
+495	39	solo Horda	2227	2278
+496	22	solo Horda	2216	2216
+498	22	solo Horda	2229	2229
+499	22	solo Horda	2216	2230
+501	24	solo Horda	2216	2216
+502	24	solo Horda	2216	2274
+503	36	solo Horda	2229	2316
+506	36	solo Horda	2316	2229
+507	42	solo Horda	2229	2317
+508	40	solo Horda	2317	2229
+509	28	solo Horda	2216	2216
+513	28	solo Horda	2216	2055
+515	30	solo Horda	2055	2216
+516	21	solo Horda	2121	2121
+517	30	solo Horda	2216	2216
+518	39	solo Horda	2278	2278
+519	41	solo Horda	2278	2278
+520	43	solo Horda	2278	2278
+521	43	solo Horda	2278	2227
+524	30	solo Horda	2216	-1728
+527	24	solo Horda	2215	2215
+528	25	solo Horda	2215	2215
+529	26	solo Horda	2215	2215
+530	20	solo Horda	2050	2050
+532	26	solo Horda	2215	2215
+533	34	solo Horda	2229	2229
+535	34	solo Horda	2333	2333
+539	28	solo Horda	2215	2215
+541	30	solo Horda	2215	2215
+544	34	solo Horda	2410	2410
+545	35	solo Horda	2410	2410
+546	25	solo Horda	2418	2418
+547	30	solo Horda	2419	2419
+549	22	solo Horda	-1763	2215
+550	32	solo Horda	2215	2425
+552	33	solo Horda	2429	2429
+553	33	solo Horda	2429	-1767
+556	32	solo Horda	2437	2437
+557	34	solo Horda	2437	2437
+566	40	solo Horda	-1763	2215
+567	28	solo Horda	-2008	2215
+568	36	solo Horda	2464	2464
+569	37	solo Horda	2464	2464
+570	38	solo Horda	2465	2465
+571	41	solo Horda	2465	2465
+572	41	solo Horda	2465	2465
+573	44	solo Horda	2465	2465
+581	34	solo Horda	2497	2497
+582	37	solo Horda	2497	2497
+584	41	solo Horda	2497	-2076
+588	45	solo Horda	-2076	2519
+589	45	solo Horda	2519	2519
+590	5	solo Horda	6784	6784
+591	46	solo Horda	2519	2519
+592	46	solo Horda	2519	2497
+596	37	solo Horda	2519	2519
+598	42	solo Horda	2519	2519
+629	37	solo Horda	2519	2519
+649	48	solo Horda	6986	6987
+650	48	solo Horda	6987	7801
+676	32	solo Horda	2770	2771
+677	32	solo Horda	2771	2771
+678	38	solo Horda	2771	2771
+679	40	solo Horda	2771	2771
+680	40	solo Horda	2772	2772
+698	40	solo Horda	5591	5592
+699	42	solo Horda	5592	5592
+742	20	solo Horda	10881	12696
+743	8	solo Horda	2985	2985
+744	11	solo Horda	2987	2987
+745	6	solo Horda	2993	2993
+746	8	solo Horda	2993	2993
+747	2	solo Horda	2980	2980
+749	8	solo Horda	2988	-2908
+750	3	solo Horda	2980	2980
+751	8	solo Horda	-2908	2988
+752	2	solo Horda	2981	2991
+753	3	solo Horda	2991	2981
+754	6	solo Horda	2948	2948
+755	3	solo Horda	2981	2982
+757	4	solo Horda	2982	2981
+758	8	solo Horda	2948	2948
+760	10	solo Horda	2948	2948
+761	6	solo Horda	2947	2947
+763	5	solo Horda	2981	2993
+764	10	solo Horda	2988	2988
+765	12	solo Horda	2988	2988
+766	8	solo Horda	3055	3055
+767	6	solo Horda	2993	3054
+768	8	solo Horda	3050	3050
+769	10	solo Horda	3050	3050
+771	7	solo Horda	3054	3054
+772	7	solo Horda	3054	2984
+773	10	solo Horda	2984	2994
+775	10	solo Horda	2994	3057
+776	14	solo Horda	3057	3057
+780	4	solo Horda	2980	2980
+782	43	solo Horda	1068	1068
+784	7	solo Horda	3139	3139
+786	8	solo Horda	3140	3140
+787	1	solo Horda	3144	3143
+788	2	solo Horda	3143	3143
+789	3	solo Horda	3143	3143
+790	5	solo Horda	3287	3287
+791	7	solo Horda	3147	3147
+792	4	solo Horda	3145	3145
+793	50	solo Horda	1068	1068
+794	5	solo Horda	3145	3145
+804	5	solo Horda	3287	3143
+805	5	solo Horda	3145	3188
+806	12	solo Horda	3142	3142
+808	9	solo Horda	3188	3188
+809	13	solo Horda	3216	3521
+812	9	solo Horda	3190	3190
+813	9	solo Horda	3189	3189
+815	8	solo Horda	3191	3191
+816	11	solo Horda	3193	3193
+817	8	solo Horda	3194	3194
+818	7	solo Horda	3304	3304
+821	15	solo Horda	3292	3292
+822	24	solo Horda	3292	3292
+823	7	solo Horda	3188	3142
+824	27	solo Horda	12737	12736
+825	8	solo Horda	3139	3139
+826	10	solo Horda	3188	3188
+827	12	solo Horda	3208	3208
+828	12	solo Horda	3142	3208
+829	12	solo Horda	3208	3216
+831	7	solo Horda	3139	3230
+833	10	solo Horda	3233	3233
+837	10	solo Horda	3139	3139
+838	55	solo Horda	10837	11057
+840	12	solo Horda	3336	3337
+842	12	solo Horda	3337	3338
+843	23	solo Horda	3341	3341
+844	12	solo Horda	3338	3338
+845	13	solo Horda	3338	3338
+846	26	solo Horda	3341	3341
+847	37	solo Horda	2792	2706
+848	15	solo Horda	3390	3390
+849	26	solo Horda	3341	3341
+850	16	solo Horda	3389	3389
+851	18	solo Horda	3389	3389
+852	19	solo Horda	3389	3389
+853	15	solo Horda	3390	3419
+855	14	solo Horda	3389	3389
+857	30	solo Horda	3421	3421
+860	10	solo Horda	3441	3338
+861	10	solo Horda	3052	3441
+862	23	solo Horda	3443	3443
+864	46	solo Horda	7407	5204
+867	15	solo Horda	3449	3449
+868	22	solo Horda	3428	3428
+869	13	solo Horda	3464	3464
+870	13	solo Horda	3448	3448
+871	12	solo Horda	3429	3429
+872	15	solo Horda	3429	3429
+874	27	solo Horda	3387	3388
+875	16	solo Horda	3449	3449
+876	20	solo Horda	3449	3449
+877	16	solo Horda	3448	3448
+878	21	solo Horda	3430	3430
+879	25	solo Horda	3430	3430
+880	16	solo Horda	3448	3448
+881	16	solo Horda	3338	3338
+882	19	solo Horda	3387	3387
+886	10	solo Horda	5769	3448
+889	20	solo Horda	3430	3430
+893	24	solo Horda	3433	3433
+899	20	solo Horda	3432	3432
+903	15	solo Horda	3338	3338
+905	17	solo Horda	3338	3338
+906	25	solo Horda	3430	3429
+907	18	solo Horda	3387	3387
+913	20	solo Horda	3387	3387
+914	22	solo Horda	5770	5770
+924	14	solo Horda	3521	3521
+936	50	solo Horda	6929	5769
+962	18	solo Horda	3419	3419
+964	57	solo Horda	11057	11057
+1000	55	solo Horda	10881	5769
+1004	55	solo Horda	10879	5769
+1013	26	solo Horda	2934	2934
+1014	27	solo Horda	1938	1938
+1018	55	solo Horda	10880	5769
+1048	42	solo Horda	2425	2425
+1051	33	solo Horda	3981	3982
+1058	26	solo Horda	3995	3995
+1060	20	solo Horda	3449	3995
+1061	17	solo Horda	4047	4049
+1062	19	solo Horda	4049	4049
+1063	18	solo Horda	4049	4046
+1064	18	solo Horda	4046	3419
+1065	18	solo Horda	3419	2216
+1066	23	solo Horda	2216	2216
+1067	23	solo Horda	2216	3419
+1068	23	solo Horda	4049	4049
+1086	23	solo Horda	3419	3419
+1087	25	solo Horda	4198	4198
+1088	29	solo Horda	4198	4198
+1089	29	solo Horda	4198	-19599
+1098	25	solo Horda	1952	4444
+1102	34	solo Horda	4451	4451
+1103	23	solo Horda	7007	7007
+1109	33	solo Horda	2055	2055
+1113	33	solo Horda	2055	2055
+1123	55	solo Horda	5769	11801
+1130	30	solo Horda	3387	3441
+1131	30	solo Horda	3441	3441
+1136	37	solo Horda	3441	3441
+1145	33	solo Horda	3428	4485
+1146	33	solo Horda	4485	4483
+1147	35	solo Horda	4483	4483
+1149	26	solo Horda	2986	2986
+1150	30	solo Horda	2986	2986
+1151	30	solo Horda	2986	2986
+1152	30	solo Horda	2986	4489
+1153	29	solo Horda	3433	3433
+1154	30	solo Horda	4489	4489
+1159	30	solo Horda	4489	4488
+1160	36	solo Horda	4488	4488
+1164	36	solo Horda	4486	4486
+1166	43	solo Horda	4500	4500
+1168	43	solo Horda	4502	4502
+1169	43	solo Horda	4501	4501
+1170	43	solo Horda	4501	4500
+1171	43	solo Horda	4500	4501
+1172	45	solo Horda	4501	4501
+1173	45	solo Horda	4500	4501
+1184	35	solo Horda	3428	4485
+1195	25	solo Horda	4721	4721
+1196	29	solo Horda	4721	4722
+1197	29	solo Horda	4722	4722
+1201	35	solo Horda	4791	4791
+1202	35	solo Horda	4791	4791
+1205	45	solo Horda	3441	3441
+1239	35	solo Horda	-20985	4791
+1240	35	solo Horda	4791	2519
+1261	40	solo Horda	-2076	4791
+1262	40	solo Horda	4791	4047
+1273	37	solo Horda	4983	4926
+1276	37	solo Horda	4926	4943
+1321	35	solo Horda	4926	5087
+1322	37	solo Horda	5087	5087
+1323	37	solo Horda	5087	4926
+1358	15	solo Horda	5204	3390
+1359	15	solo Horda	1937	5204
+1361	32	solo Horda	2229 4485	3389
+1362	32	solo Horda	3389	5395
+1365	35	solo Horda	5395	5395
+1366	31	solo Horda	5395	5395
+1367	33	solo Horda	5412	5398
+1368	33	solo Horda	5412	5397
+1372	42	solo Horda	5418	5414
+1383	42	solo Horda	5414	5414
+1388	42	solo Horda	5414	5418
+1391	42	solo Horda	5418	5416
+1394	36	solo Horda	4488	2986
+1418	35	solo Horda	1442	5394
+1419	40	solo Horda	5394	5394
+1420	40	solo Horda	5394	1442
+1422	45	solo Horda	5592	5593
+1424	43	solo Horda	1443	1443
+1426	43	solo Horda	5593	5593
+1427	43	solo Horda	5593	5592
+1428	45	solo Horda	5593	5593
+1429	44	solo Horda	1443	5598
+1430	44	solo Horda	5591	5591
+1431	30	solo Horda	5639	5640
+1432	30	solo Horda	5640	5641
+1433	33	solo Horda	5641	4498
+1434	33	solo Horda	5641	5641
+1435	33	solo Horda	4498	4498
+1436	33	solo Horda	5641	5640
+1444	44	solo Horda	5598	1443
+1445	50	solo Horda	1443	1443
+1462	4	solo Horda	5888	5888
+1463	4	solo Horda	5887	5887
+1464	13	solo Horda	5900	5900
+1471	10	solo Horda	5675	5675
+1472	20	solo Horda	5675	5693
+1473	10	solo Horda	5675	5675
+1474	20	solo Horda	5675	5675
+1476	20	solo Horda	5693	5675
+1478	10	solo Horda	5724	5675
+1481	33	solo Horda	4498	4498
+1482	35	solo Horda	4498	4498
+1484	33	solo Horda	4498	5641
+1488	40	solo Horda	5641	5641
+1489	16	solo Horda	3448	5769
+1490	16	solo Horda	5769	5770
+1492	11	solo Horda	3390	3453
+1498	10	solo Horda	5810	5810
+1501	11	solo Horda	5875	5875
+1502	10	solo Horda	5810	5878
+1503	10	solo Horda	5878	5878
+1504	11	solo Horda	5875	5875
+1505	10	solo Horda	3063 3169 3354	5810
+1506	10	solo Horda	3294	5875
+1507	20	solo Horda	5875	5909
+1508	20	solo Horda	5909	5910
+1509	20	solo Horda	5910	3464
+1510	20	solo Horda	3464	4197
+1511	20	solo Horda	4197	5911
+1512	20	solo Horda	5908	5875
+1513	20	solo Horda	5875	5875
+1515	20	solo Horda	5911	5908
+1516	4	solo Horda	5887	5887
+1517	4	solo Horda	5887	5891
+1518	4	solo Horda	5891	5887
+1519	4	solo Horda	5888	5888
+1520	4	solo Horda	5888	5891
+1521	4	solo Horda	5891	5888
+1522	10	solo Horda	5892	5907
+1523	10	solo Horda	5906	5907
+1524	11	solo Horda	5907	5900
+1525	12	solo Horda	5900	5900
+1526	13	solo Horda	5900	-61934
+1527	13	solo Horda	-61934	5907
+1528	20	solo Horda	5892	5901
+1529	20	solo Horda	5906	5901
+1530	22	solo Horda	5901	5899
+1531	30	solo Horda	5892	5905
+1532	30	solo Horda	5906	5905
+1534	23	solo Horda	5899	5899
+1535	22	solo Horda	5899	5899
+1536	22	solo Horda	5899	5899
+1656	5	solo Horda	6775	6747
+1657	60	solo Horda	15197	15197
+1803	30	solo Horda	6293	6293
+1805	30	solo Horda	6293	6251
+1818	10	solo Horda	2131	1496
+1819	10	solo Horda	1496	1496
+1820	10	solo Horda	1496	1500
+1821	11	solo Horda	1500	1500
+1822	11	solo Horda	1500	1500
+1823	20	solo Horda	3041 3354 4595	6394
+1824	20	solo Horda	6394	6394
+1825	20	solo Horda	6394	5878
+1838	30	solo Horda	5878	5878
+1839	30	solo Horda	5878	6408
+1840	30	solo Horda	5878	6410
+1841	30	solo Horda	5878	6411
+1842	30	solo Horda	6408	6408
+1843	30	solo Horda	6408	6408
+1844	30	solo Horda	6410	6410
+1845	30	solo Horda	6410	6410
+1846	30	solo Horda	6411	6411
+1847	30	solo Horda	6411	6411
+1848	30	solo Horda	5878	5878
+1881	10	solo Horda	2128	4568
+1882	10	solo Horda	4568	4568
+1883	10	solo Horda	3049 7311	5880
+1884	10	solo Horda	5880	5880
+1918	27	solo Horda		12737
+1943	26	solo Horda	4568	5885
+1944	26	solo Horda	5885	5885
+1945	26	solo Horda	5885	3484
+1946	26	solo Horda	3484	3484
+1959	15	solo Horda	3049 7311	4568
+1960	16	solo Horda	4568	4568
+1961	15	solo Horda	4568	4576
+1962	15	solo Horda	4576	4576
+2161	5	solo Horda	6786	6928
+2283	41	solo Horda	6986	6986
+2284	41	solo Horda	6986	6912
+2318	42	solo Horda	6912	6868
+2338	42	solo Horda	6868	6868
+2339	44	solo Horda	6868	6868
+2340	44	solo Horda	6868	6986
+2341	44	solo Horda	6986	6868
+2342	43	solo Horda	5651	5651
+2378	16	solo Horda	6467	3401
+2379	16	solo Horda	3401	3402
+2380	16	solo Horda	3170	3401
+2382	16	solo Horda	3402	7161
+2440	47	solo Horda	3978	3009
+2458	20	solo Horda	3401	7233
+2460	20	solo Horda	3401	3401
+2478	24	solo Horda	7233	3401
+2479	26	solo Horda	3401	2391
+2480	20	solo Horda	2391	2391
+2622	50	solo Horda	7623	7643
+2623	55	solo Horda	7643	7572
+2742	47	solo Horda	7780	-142127
+2751	32	solo Horda	7790	7790
+2752	32	solo Horda	7790	7790
+2753	36	solo Horda	7790	7790
+2754	36	solo Horda	7790	7790
+2755	36	solo Horda	7790	7790
+2756	40	solo Horda	7792	7792
+2757	40	solo Horda	7793	7794
+2782	47	solo Horda	-142127	7825
+2822	46	solo Horda	7854	7854
+2841	35	solo Horda	3412	3412
+2842	35	solo Horda	3413	7853
+2854	45	solo Horda	7854	7854
+2855	45	solo Horda	7854	7854
+2856	45	solo Horda	7854	7854
+2857	45	solo Horda	7854	7854
+2858	45	solo Horda	7854	7854
+2859	45	solo Horda	7854	7854
+2860	45	solo Horda	7854	3007
+2862	42	solo Horda	7875	7875
+2863	43	solo Horda	7875	7875
+2902	43	solo Horda	7875	-142195
+2903	43	solo Horda	-142195	7875
+2932	42	solo Horda	2497	2497
+2933	43	solo Horda	-142714 -142713 -142712 -142711 -142710 -142708 -142707 -142706 -142705 -142704 -142703 -142702	2216
+2934	45	solo Horda	2216	2216
+2935	45	solo Horda	2216	3188
+2936	45	solo Horda	3188	-142715 3188
+2937	55	solo Horda	3188	2216
+2938	55	solo Horda	2216	2055
+2950	35	solo Horda	3412	3412
+2965	50	solo Horda	3978	5770
+2966	50	solo Horda	5770	-142343
+2968	50	solo Horda	5770	3978
+2973	45	solo Horda	4544	4544
+2974	45	solo Horda	4544	4544
+2975	43	solo Horda	7777	7777
+2976	45	solo Horda	4544	4485
+2978	43	solo Horda		7777
+2979	46	solo Horda	7777	7777
+2980	44	solo Horda	7777	7777
+2981	43	solo Horda	4485	7777
+2983	10	solo Horda	3173	5907
+2984	10	solo Horda	3066	5907
+2985	20	solo Horda	3173	5901
+2986	20	solo Horda	3066	5901
+2987	43	solo Horda	8021	8021
+2995	47	solo Horda	7825	7825
+2996	30	solo Horda	5875	6251
+3001	30	solo Horda	5675	6251
+3002	47	solo Horda	7777	7311
+3062	50	solo Horda	7776	7776
+3063	50	solo Horda	7776	7776
+3121	45	solo Horda	8115	3216
+3122	45	solo Horda	3216	8115
+3123	47	solo Horda	8115	8115
+3124	47	solo Horda	8115	8115
+3125	45	solo Horda	8115	8115
+3126	50	solo Horda	8115	8115
+3127	50	solo Horda	8115	8115
+3128	50	solo Horda	8115	8115
+3129	50	solo Horda	8115	8115
+3221	12	solo Horda	1952	1937
+3261	18	solo Horda	3338	3387
+3281	18	solo Horda	3464	3464
+3301	15	solo Horda	3448	8385
+3341	42	solo Horda	2308	2308
+3376	5	solo Horda	3209	3209
+3380	51	solo Horda	8115	7771
+3504	53	solo Horda	4485	8576
+3505	53	solo Horda	8576	-151286
+3506	56	solo Horda	-151286	8576
+3507	56	solo Horda	8576	4485
+3513	25	solo Horda		8582
+3514	29	solo Horda	8582	8582
+3517	52	solo Horda	8587	8587
+3518	52	solo Horda	8587	4046
+3526	47	solo Horda	4586	8126
+3541	52	solo Horda	8587	8659
+3542	52	solo Horda	8587	6522
+3561	52	solo Horda	8587	8379
+3562	52	solo Horda	4046	8587
+3563	52	solo Horda	8659	8587
+3564	52	solo Horda	6522	8587
+3565	52	solo Horda	8379	8587
+3568	52	solo Horda	8390	8390
+3569	52	solo Horda	8390	8393
+3570	52	solo Horda	8390	8390
+3631	40	solo Horda	3326	6251
+3635	47	solo Horda	4586	7406
+3761	50	solo Horda	5769	9076
+3762	50	solo Horda	6746	5769
+3782	50	solo Horda	5769	9087
+3784	50	solo Horda	6741	5769
+3786	50	solo Horda	9087	9087
+3804	55	solo Horda	9087	9087
+3821	52	solo Horda	9082	9136
+3822	53	solo Horda	9136	9082
+3901	3	solo Horda	1569	1569
+3902	3	solo Horda	1740	1740
+3906	52	solo Horda	9084	9084
+3907	56	solo Horda	9084	9084
+3923	18	solo Horda	9316	9317
+3924	19	solo Horda	9317	9317
+3981	52	solo Horda	9081	9020
+4001	54	solo Horda	9020	4949
+4002	54	solo Horda	4949	4949
+4003	59	solo Horda	4949	8929
+4004	60	solo Horda	8929	4949
+4021	20	solo Horda	3389	3389
+4061	54	solo Horda	9079	9079
+4062	54	solo Horda	9079	2921
+4081	52	solo Horda	-164867	9077
+4082	54	solo Horda	-164868	9077
+4120	52	solo Horda	7776	7776
+4121	58	solo Horda	9520	9080
+4122	58	solo Horda	9080	9520
+4132	58	solo Horda	9077	9077
+4133	55	solo Horda	5204	9078
+4134	55	solo Horda	9078	9078
+4145	52	solo Horda	9118	9118
+4146	52	solo Horda	8496	9118
+4147	52	solo Horda	9118	8496
+4148	53	solo Horda	9118	9118
+4293	52	solo Horda	10136	10136
+4294	56	solo Horda	10136	10136
+4300	52	solo Horda	8659	8659
+4402	3	solo Horda	9796	9796
+4489	40	solo Horda	4563	6251
+4494	53	solo Horda	7010	5594
+4505	54	solo Horda	9996	9996
+4506	54	solo Horda	9996	9996
+4511	54	solo Horda	7010	3309
+4521	56	solo Horda	10306	10306
+4542	25	solo Horda	10079	10537
+4641	1	solo Horda	10176	3143
+4642	55	solo Horda	10136	10136
+4721	59	solo Horda	10306	10306
+4724	59	solo Horda	9081	9081
+4737	31	solo Horda	3326	6266
+4739	31	solo Horda	4563	6266
+4741	58	solo Horda	10306	10306
+4767	29	solo Horda	10377	10377
+4768	60	solo Horda	9078	9078
+4769	60	solo Horda	5204	9078
+4770	29	solo Horda	10427	10428
+4821	26	solo Horda	10539	10539
+4841	25	solo Horda	10537	10537
+4865	26	solo Horda	10539	10428
+4881	28	solo Horda		10638
+4882	59	solo Horda		10306
+4883	59	solo Horda	10306	5770
+4903	60	solo Horda		9077
+4904	29	solo Horda	10646	10645
+4921	20	solo Horda	3432	3432
+4941	60	solo Horda	9077	4949
+4966	28	solo Horda	10638	10638
+4967	35	solo Horda	3326	6266
+4969	35	solo Horda	4563	6266
+4974	60	solo Horda	4949	4949
+4981	59	solo Horda	9080	10257
+4983	59	solo Horda	10257	9080
+5041	14	solo Horda	3429	3429
+5042	20	solo Horda	3430	3430
+5043	20	solo Horda	3430	3430
+5044	20	solo Horda	3430	3430
+5045	20	solo Horda	3430	3430
+5046	20	solo Horda	3430	3430
+5049	52	solo Horda	10781	8403
+5052	21	solo Horda	3430	3430
+5054	56	solo Horda	10303	10303
+5055	58	solo Horda	10303	10303
+5056	60	solo Horda	10303	10303
+5057	60	solo Horda	10303	10303
+5062	27	solo Horda	10428	4046
+5064	28	solo Horda	10537	10537
+5088	28	solo Horda	4046	10428
+5093	50	solo Horda	10880	10837
+5094	50	solo Horda	10879	10837
+5095	50	solo Horda	10881	10837
+5096	53	solo Horda	10837	10837
+5098	56	solo Horda	10837	10837
+5145	55	solo Horda	7867	7867
+5146	55	solo Horda	7869	7869
+5148	55	solo Horda	7871	7871
+5151	30	solo Horda	10941	10941
+5228	53	solo Horda	10837	11055
+5229	53	solo Horda	11055	-176361
+5230	53	solo Horda	-176361	11055
+5231	55	solo Horda	11055	-177289
+5232	55	solo Horda	-177289	11055
+5233	55	solo Horda	11055	-176393
+5234	55	solo Horda	-176393	11055
+5235	58	solo Horda	11055	-176392
+5236	58	solo Horda	-176392	11055
+5238	58	solo Horda	10837	10837
+5301	40	solo Horda	11177	11177
+5302	40	solo Horda	11178	11178
+5341	60	solo Horda	11022	11022
+5342	60	solo Horda	11022	11022
+5361	35	solo Horda	10537	11259
+5381	38	solo Horda	11624	11624
+5386	37	solo Horda	11259	11259
+5421	25	solo Horda	11317	11317
+5441	4	solo Horda	11378	11378
+5481	5	solo Horda	10666	10665
+5482	6	solo Horda	10665	10665
+5511	60	solo Horda	11057	11057
+5514	57	solo Horda	11057	5411
+5581	38	solo Horda	11624	11624
+5722	16	solo Horda	11833	11834
+5723	15	solo Horda	11833	11833
+5724	16	solo Horda	11834	11833
+5725	16	solo Horda	2425	2425
+5726	12	solo Horda	4949	4949
+5727	12	solo Horda	4949	4949
+5728	16	solo Horda	4949	4949
+5729	15	solo Horda	4949	3216
+5730	16	solo Horda	3216	4949
+5761	16	solo Horda	3216	3216
+5763	31	solo Horda	11877	715
+5802	57	solo Horda	5411	11057
+5804	60	solo Horda	11057	11057
+5843	1	solo Horda		11943
+5844	1	solo Horda		11944
+5847	1	solo Horda		11945
+5881	28	solo Horda	11860	12576
+5893	55	solo Horda	12097	12097
+5901	55	solo Horda	11615	11615
+5902	55	solo Horda	11615	-177491
+5961	56	solo Horda	10181	11878
+6022	58	solo Horda	11878	11878
+6042	58	solo Horda	11878	11878
+6133	60	solo Horda	11878	11878
+6135	60	solo Horda	11878	11878
+6136	60	solo Horda	11878	11878
+6142	35	solo Horda	12031	12031
+6143	36	solo Horda	12340	12340
+6144	60	solo Horda	11878	2425
+6145	60	solo Horda	2425	11878
+6146	60	solo Horda	11878	11898
+6147	60	solo Horda	11898	11878
+6148	60	solo Horda	11878	11878
+6162	51	solo Horda	9620	9620
+6163	60	solo Horda	11878	11878
+6282	26	solo Horda	11860	11860
+6283	26	solo Horda	11860	11860
+6301	23	solo Horda	11864	11864
+6322	10	solo Horda	4556	4551
+6323	10	solo Horda	2226	4556
+6324	10	solo Horda	4551	6389
+6362	10	solo Horda	3615	8359
+6363	10	solo Horda	8359	2995
+6364	10	solo Horda	2995	3483
+6381	25	solo Horda	11864	11864
+6382	20	solo Horda	3387	12696
+6383	20	solo Horda	12696	12696
+6384	10	solo Horda	3615	6929
+6385	10	solo Horda	6929	3310
+6386	10	solo Horda	3310	3489
+6390	55	solo Horda	-177491	11615
+6394	4	solo Horda	11378	11378
+6395	5	solo Horda	1661	1661
+6401	18	solo Horda	11857	11864
+6421	18	solo Horda	11861	11861
+6441	26	solo Horda	12724	12724
+6442	19	solo Horda	12719	12719
+6461	19	solo Horda	12816	12816
+6462	24	solo Horda	12721	12721
+6481	20	solo Horda	11861	11861
+6482	24	solo Horda	12818	12837
+6503	24	solo Horda	12867	12867
+6504	30	solo Horda	12718	12718
+6521	36	solo Horda	2425	2425
+6522	36	solo Horda		2425
+6523	18	solo Horda	11856	11857
+6541	19	solo Horda	3429	8582
+6542	19	solo Horda	11821	8582
+6543	19	solo Horda	8582	8582
+6544	24	solo Horda	12858	12877
+6545	19	solo Horda	12863	12863
+6546	25	solo Horda	12864	12864
+6547	21	solo Horda	12862	12862
+6548	18	solo Horda	11857	11857
+6562	22	solo Horda	11862	12736
+6563	22	solo Horda	12736	12736
+6564	22	solo Horda		12736
+6565	26	solo Horda	12736	12736
+6566	60	solo Horda	4949	4949
+6567	60	solo Horda	4949	10182
+6568	60	solo Horda	10182	11872
+6571	27	solo Horda	11820	11820
+6581	27	solo Horda	12724	12724
+6601	60	solo Horda	10321	10182
+6602	60	solo Horda	10182	10182
+6608	45	solo Horda	3332	12919
+6611	45	solo Horda	3399	8125
+6621	26	solo Horda	12757	12757
+6622	45	solo Horda	12920	12920
+6623	45	solo Horda	3373	12920
+6627	30	solo Horda	4489	4489
+6628	30	solo Horda	4488	4488
+6629	18	solo Horda	11857	11857
+6641	23	solo Horda	12717	12863
+6741	60	solo Horda	13176	13176
+6801	60	solo Horda	13236	13236
+6825	60	solo Horda	13179	13179
+6826	60	solo Horda	13180	13180
+6827	60	solo Horda	13181	13181
+6921	27	solo Horda	12736	12736
+6964	60	solo Horda	9550	13417
+6984	60	solo Horda	13418	13445
+6985	55	solo Horda	12097	12097
+7001	60	solo Horda	13616	13616
+7002	60	solo Horda	13441	13441
+7029	47	solo Horda	11823	11823
+7061	60	solo Horda	13417	3057
+7068	42	solo Horda	7311	7311
+7082	60	solo Horda	13776	13776
+7101	60	solo Horda	13776	13776
+7123	60	solo Horda	13798	12097
+7124	60	solo Horda	13776	13776
+7142	60	solo Horda	13817	13817
+7161	60	solo Horda	13840	13840
+7163	60	solo Horda	13840	13840
+7164	60	solo Horda	13840	13840
+7165	60	solo Horda	13840	13840
+7166	60	solo Horda	13840	13840
+7167	60	solo Horda	13840	13840
+7181	60	solo Horda	13840	13840
+7201	54	solo Horda	9078	9078
+7224	60	solo Horda	13176	13176
+7241	60	solo Horda	13842	13840
+7281	60	solo Horda	13154	13154
+7302	60	solo Horda	13153	13153
+7321	31	solo Horda	2393	2393
+7341	60	solo Horda	14182	14182
+7368	60	solo Horda	13597	13597
+7385	60	solo Horda	13236	13236
+7481	60	solo Horda	14373	14373
+7489	57	solo Horda	7776	7776
+7490	60	solo Horda		4949
+7491	60	solo Horda	4949	14392
+7492	57	solo Horda	10879 10880 10881	7776
+7493	60	solo Horda	14392	14392
+7541	40	solo Horda	4047	4047
+7667	60	solo Horda	13417	13417
+7668	60	solo Horda	13417	13417
+7669	60	solo Horda	13417	13417
+7730	45	solo Horda	7875	7875
+7731	47	solo Horda	7875	7875
+7732	48	solo Horda	7875	7010
+7734	48	solo Horda	7854	7854
+7738	48	solo Horda		7854
+7783	60	solo Horda		4949
+7784	60	solo Horda	4949	14720
+7813	60	solo Horda	14729	14729
+7814	60	solo Horda	14729	14729
+7815	50	solo Horda	14740	14740
+7816	48	solo Horda	14740	14740
+7817	60	solo Horda	14729	14729
+7818	60	solo Horda	14729	14729
+7819	60	solo Horda	14729	14729
+7820	60	solo Horda	14728	14728
+7821	60	solo Horda	14728	14728
+7822	60	solo Horda	14728	14728
+7823	60	solo Horda	14728	14728
+7824	60	solo Horda	14726	14726
+7825	60	solo Horda	14728	14728
+7826	60	solo Horda	14726	14726
+7827	60	solo Horda	14726	14726
+7828	48	solo Horda	14741	14741
+7829	48	solo Horda	14741	14741
+7830	48	solo Horda	14741	14741
+7831	60	solo Horda	14726	14726
+7832	60	solo Horda	14726	14726
+7833	60	solo Horda	14727	14727
+7834	60	solo Horda	14727	14727
+7835	60	solo Horda	14727	14727
+7836	60	solo Horda	14727	14727
+7837	60	solo Horda	14727	14727
+7839	48	solo Horda	14737	14737
+7840	49	solo Horda	14731	14731
+7841	48	solo Horda	14738	14738
+7842	48	solo Horda	14738	14738
+7843	50	solo Horda	14738	14738
+7844	48	solo Horda	14739	14739
+7845	51	solo Horda	14736	14757
+7846	51	solo Horda	14757	14757
+7847	51	solo Horda	14757	14736
+7849	50	solo Horda	14741	14741
+7850	50	solo Horda	14736	14736
+7861	51	solo Horda	-179913	14736
+7862	51	solo Horda	-179913	14736
+7866	34	solo Horda	14754	14754
+7867	44	solo Horda	14754	14754
+7868	60	solo Horda	14754	14754
+8120	55	solo Horda	15021	15021
+8121	60	solo Horda	15021	15021
+8122	60	solo Horda	15021	15021
+8150	60	solo Horda	15012	15012
+8169	45	solo Horda	15021	15021
+8170	35	solo Horda	15021	15021
+8171	25	solo Horda	15021	15021
+8229	60	solo Horda	15116	15116
+8258	60	solo Horda	13417	13417
+8259	60	solo Horda	13417	13417
+8263	34	solo Horda	15126	15126
+8264	44	solo Horda	15126	15126
+8265	60	solo Horda	15126	15126
+8272	60	solo Horda	13817	13817
+8273	47	solo Horda	7825	7825
+8312	60	solo Horda	15309	15309
+8322	60	solo Horda	15197	-180570
+8354	60	solo Horda	6741	6741
+8358	60	solo Horda	11814	11814
+8359	60	solo Horda	6929	6929
+8360	60	solo Horda	6746	6746
+8367	60	solo Horda	15350	15350
+8368	19	solo Horda	15350	15350
+8369	60	solo Horda	15350	15350
+8370	29	solo Horda	15350	15350
+8387	60	solo Horda	15350	15350
+8388	60	solo Horda	15350	15350
+8389	19	solo Horda	15350	15350
+8390	29	solo Horda	15350	15350
+8409	60	solo Horda	-180570	15197
+8410	52	solo Horda	3032 13417	6176
+8426	29	solo Horda	15350	15350
+8427	39	solo Horda	15350	15350
+8428	49	solo Horda	15350	15350
+8429	59	solo Horda	15350	15350
+8430	60	solo Horda	15350	15350
+8431	29	solo Horda	15350	15350
+8432	39	solo Horda	15350	15350
+8433	49	solo Horda	15350	15350
+8434	59	solo Horda	15350	15350
+8435	60	solo Horda	15350	15350
+8436	39	solo Horda	15350	15350
+8437	49	solo Horda	15350	15350
+8438	59	solo Horda	15350	15350
+8439	60	solo Horda	15350	15350
+8440	39	solo Horda	15350	15350
+8441	49	solo Horda	15350	15350
+8442	59	solo Horda	15350	15350
+8443	60	solo Horda	15350	15350
+8532	60	solo Horda	15459	15459
+8533	60	solo Horda	15459	15459
+8542	60	solo Horda	15460	15460
+8543	60	solo Horda	15460	15460
+8545	60	solo Horda	15469	15469
+8546	60	solo Horda	15469	15469
+8549	60	solo Horda	15477	15477
+8550	60	solo Horda	15477	15477
+8566	1	solo Horda	15350	15350
+8568	1	solo Horda	15350	15350
+8570	1	solo Horda	15350	15350
+8580	60	solo Horda	15508	15508
+8581	60	solo Horda	15508	15508
+8582	60	solo Horda	15512	15512
+8583	60	solo Horda	15512	15512
+8588	60	solo Horda	15515	15515
+8589	60	solo Horda	15515	15515
+8590	60	solo Horda	15522	15522
+8591	60	solo Horda	15522	15522
+8600	60	solo Horda	15525	15525
+8601	60	solo Horda	15525	15525
+8604	60	solo Horda	15528	15528
+8605	60	solo Horda	15528	15528
+8607	60	solo Horda	15529	15529
+8608	60	solo Horda	15529	15529
+8609	60	solo Horda	15532	15532
+8610	60	solo Horda	15532	15532
+8611	60	solo Horda	15533	15533
+8612	60	solo Horda	15533	15533
+8613	60	solo Horda	15534	15534
+8614	60	solo Horda	15534	15534
+8615	60	solo Horda	15535	15535
+8616	60	solo Horda	15535	15535
+8785	60	solo Horda		15615
+8786	60	solo Horda		15613
+8787	60	solo Horda		15613
+8792	60	solo Horda	15702 15703 15704	15700
+8793	60	solo Horda	15703	15700
+8794	60	solo Horda	15704	15700
+8815	60	solo Horda	15765	15765
+8816	60	solo Horda	15761	15761
+8817	60	solo Horda	15768	15768
+8818	60	solo Horda	15767	15767
+8823	60	solo Horda	15765	15765
+8824	60	solo Horda	15761	15761
+8825	60	solo Horda	15767	15767
+8826	60	solo Horda	15768	15768
+8832	60	solo Horda	15738	15738
+8833	60	solo Horda	15738	15738
+8840	60	solo Horda	15736	15736
+8841	60	solo Horda	15736	15736
+8842	60	solo Horda	15739	15739
+8843	60	solo Horda	15739	15739
+8844	60	solo Horda	15737	15737
+8845	60	solo Horda	15737	15737
+8851	19	solo Horda	15700	15700
+8852	29	solo Horda	15700	15700
+8853	39	solo Horda	15700	15700
+8854	49	solo Horda	15700	15700
+8855	60	solo Horda	15700	15700
+8900	60	solo Horda	16007	16004
+8901	60	solo Horda	16008	16004
+8902	60	solo Horda	16003	16004
+8923	60	solo Horda	16012	16014
+8927	60	solo Horda	16012	16012
+8938	60	solo Horda	16012	16012
+8939	60	solo Horda	16012	16012
+8940	60	solo Horda	16012	16012
+8941	60	solo Horda	16012	16012
+8943	60	solo Horda	16012	16012
+8944	60	solo Horda	16012	16012
+8979	60	solo Horda	16108	5204
+8980	60	solo Horda	5204	16108
+8982	60	solo Horda	16108	6741
+8983	60	solo Horda	6741	16109
+8984	60	solo Horda	16109	16107
+9008	60	solo Horda	16012	16012
+9010	60	solo Horda	16012	16012
+9011	60	solo Horda	16012	16012
+9012	60	solo Horda	16012	16012
+9013	60	solo Horda	16012	16012
+9032	60	solo Horda	16012	16033
+9368	60	solo Horda	16818	16818
+9422	60	solo Horda	17079	17079

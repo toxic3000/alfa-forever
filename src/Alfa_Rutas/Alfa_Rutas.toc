@@ -17,6 +17,7 @@ VentanaSimple.lua
 Banda.lua
 Tareas.lua
 Disponible.lua
+SinLugar.lua
 Indice.lua
 Ligero.lua
 Optimo.lua

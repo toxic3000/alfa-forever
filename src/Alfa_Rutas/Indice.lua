@@ -18,7 +18,8 @@
 --   Indice.Puntos(e, desde) -> dador, fin      -- puntos { map, x, y, f, kind, id, name }
 --   Indice.Objetivo(e, desde) -> punto, grupo, dentro
 --   Indice.Viaje(a, b) -> segundos
---   Indice.PasosMision(q, desde) -> partes | nil   -- metas aceptar / objetivos / entregar
+--   Indice.PasosMision(q, desde) -> partes | nil   -- metas aceptar / objetivos / entregar (1.7.2: sinCargar = no se
+--                                                  -- sabe dónde: SinLugar.lua dice qué hacer; campo = campo de batalla)
 --   Indice.Recoleccion(itemId, desde) -> lugar | nil
 --   Indice.MaterialSugerido() -> itemId | nil, Indice.HayClase() -> bool
 
@@ -349,6 +350,18 @@ local function fuenteObjeto(itemId, desde, ceder)
 		end
 		if ceder then ceder() end
 	end
+	-- 1.7.2 (14): nadie lo suelta en el mapa, pero alguien de tu bando lo vende (el más cerca).
+	if not mejor and not adentro then
+		for _, src in ipairs(item.sources or {}) do
+			local r = src.type == "vendor" and C.Pnj(src.npc)
+			if r and r.spawns and #r.spawns > 0 and M.BD.LadoBien(r.faction, I.Jugador()) then
+				local s, t = Lk.Cerca(r.spawns, desde, true)
+				local c = M.num(t, LEJOS)
+				if s and (not mejor or c < mejorC) then mejor, mejorC, rec, tipo, fid, spawns = s, c, r, "vendor", src.npc, r.spawns end
+			end
+			if ceder then ceder() end
+		end
+	end
 	return mejor, rec, tipo, fid, spawns, (mejor == nil and not adentro)
 end
 
@@ -394,9 +407,11 @@ function I.Objetivo(e, desde, ceder)
 	end
 	if not q then return nil, nil, nil, not I.Cargado("quest") end
 	local lugar, grupo, dentro, sinCargar
-	for _, o in ipairs(q.objectives or {}) do
+	for oi, o in ipairs(q.objectives or {}) do
 		local s, falta
-		if (o.type == "kill" or o.type == "talk") and o.id then
+		if o.type == "item" and M.SinLugar.YaLoTienes(e.id, o.id) then -- (1.7.2: te lo dan al tomarla)
+			s = nil
+		elseif (o.type == "kill" or o.type == "talk") and o.id then
 			local npc = C.Pnj(o.id)
 			if npc then
 				if npc.instance then dentro = true end
@@ -407,7 +422,7 @@ function I.Objetivo(e, desde, ceder)
 				falta = true
 			end
 		elseif o.type == "item" and o.id then
-			local rec
+			local rec, _
 			s, rec, _, _, _, falta = fuenteObjeto(o.id, desde, ceder)
 			if rec and grupoDe(rec) then grupo = true end
 		elseif o.type == "object" and o.id then
@@ -417,11 +432,17 @@ function I.Objetivo(e, desde, ceder)
 		elseif o.map then
 			s = o
 		end
+		local aparte
+		if falta and not s then -- 1.7.2 (14): la zona que marca el juego
+			local l
+			l, aparte = M.SinLugar.Lugares(e.id, oi)
+			s = l and Lk.Cerca(l, desde, true)
+		end
 		if s and s.map then
 			lugar = lugar or punto(s)
-		elseif falta then
+		elseif falta and not aparte then
 			sinCargar = true
-		elseif o.type ~= "event" then
+		elseif aparte or falta == false then
 			dentro = true
 		end
 	end
@@ -500,8 +521,9 @@ function I.Sitios(g)
 	local r
 	if g.t == "kill" then r = g.npc and CX().Pnj(g.npc)
 	elseif g.t == "interact" then r = g.object and CX().ObjetoMundo(g.object)
-	elseif g.t == "collect" and g.fromId then r = g.fromKind == "npc" and CX().Pnj(g.fromId) or g.fromKind == "object" and CX().ObjetoMundo(g.fromId) or nil end
+	elseif g.t == "collect" and g.fromId then r = (g.fromKind == "npc" or g.fromKind == "vendor") and CX().Pnj(g.fromId) or g.fromKind == "object" and CX().ObjetoMundo(g.fromId) or nil end
 	local l = r and not r.instance and r.spawns
+	if g.deMeta then l = M.SinLugar.Lugares(g.quest, g.oi) end
 	return type(l) == "table" and #l > 1 and l or nil
 end
 -- La meta, en otro de sus sitios (y sus lugares cercanos, desde ahí).
@@ -524,7 +546,8 @@ end
 
 -- q: registro de M.BD.Mision. -> { aceptar = meta | nil, objetivos = { meta... }, entregar = meta,
 --   dador, objetivo, fin (puntos), grupo, dentro } | nil (sin entrega conocida)
-function I.PasosMision(q, desde)
+-- (1.7.2: ceder, desde una tarea: lo que sueltan o venden cincuenta se lee en pedacitos)
+function I.PasosMision(q, desde, ceder)
 	local C, Lk = CX(), LK()
 	if not (q and C and Lk) then return nil end
 	local p = I.Jugador()
@@ -550,7 +573,11 @@ function I.PasosMision(q, desde)
 	for oi, o in ipairs(q.objectives or {}) do
 		local n = M.num(o.count, 1)
 		local g, falta
-		if o.type == "kill" and o.id then
+		if o.type == "item" and M.SinLugar.YaLoTienes(q.id, o.id) then
+			-- 1.7.2 (14): te lo dan al tomarla: no hay nada que buscar, solo entregarla. Si lleva reloj y aún no la tomas,
+			-- como antes: no entra sola a una ruta (con otras paradas en medio se te vence).
+			if q.limit and not enLog then out.sinCargar = true end
+		elseif o.type == "kill" and o.id then
 			local npc = C.Pnj(o.id)
 			falta = not (npc and npc.instance)
 			local nombre = (npc and npc.name) or o.text or format(L["PNJ %d"], o.id)
@@ -562,7 +589,7 @@ function I.PasosMision(q, desde)
 		elseif o.type == "item" and o.id then
 			local nombre = (C.Nombre("item", o.id)) or o.text or M.NombreObjeto(o.id)
 			local s, rec, tipo, fid, spawns
-			s, rec, tipo, fid, spawns, falta = fuenteObjeto(o.id, aqui)
+			s, rec, tipo, fid, spawns, falta = fuenteObjeto(o.id, aqui, ceder)
 			g = en({ t = "collect", item = o.id, itemName = nombre, quest = q.id, oi = oi, count = n, title = q.title, group = grupoDe(tipo == "npc" and rec or nil) }, s)
 			if rec then g.from, g.fromId, g.fromKind = rec.name, fid, tipo end
 			lugares(g, spawns)
@@ -582,9 +609,21 @@ function I.PasosMision(q, desde)
 			evento = evento or o
 		end
 		if g then
+			-- 1.7.2 (14): nadie del mapa lo da, pero el juego marca dónde se hace
+			if falta and not g.map then
+				local l, aparte = M.SinLugar.Lugares(q.id, oi)
+				if l then
+					g.deMeta = true
+					lugares(en(g, Lk.Cerca(l, aqui, true)), l)
+				elseif aparte then
+					g.dentroDe, out.campo = M.SinLugar.NombreMapa(aparte)
+					if out.campo then out.campo = g.dentroDe else out.mazmorra = g.dentroDe end
+					falta = false
+				end
+			end
 			-- sin lugar: dentro de una mazmorra, salvo que falten datos por leer (1.4.0)
 			if not g.map then
-				if falta then out.sinCargar = true else out.dentro = true end
+				if falta then out.sinCargar, g.sinLugar = true, true else out.dentro = true end
 			end
 			out.objetivos[#out.objetivos + 1] = g
 			if g.map and not out.objetivo then out.objetivo = { map = g.map, x = g.x, y = g.y, f = g.f } end

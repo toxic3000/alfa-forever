@@ -19,9 +19,10 @@
   "Botin.lua": 37328,
   "Contenido.lua": 36229,
   "Historia.lua": 2652,
-  "Indices.lua": 176483,
+  "Indices.lua": 176543,
   "Mazmorras.lua": 90972,
-  "Misiones.lua": 306403,
+  "Metas.lua": 16631,
+  "Misiones.lua": 306457,
   "Objetos.lua": 469707,
   "ObjetosMundo.lua": 796809,
   "Pnj.lua": 912765

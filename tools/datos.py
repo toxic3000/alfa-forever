@@ -99,6 +99,8 @@ patch 10); lo que no tenga, de CMaNGOS.
     especializaciones (C4), reputación por muerte (C5) y misiones de fiesta (C8); misiones con
     «repetible» (campo 23), catálogo con casillas y hechizo que pide (25-26), recetas con la
     especialización que piden (14).
+1.7.2 (14 a 16): Metas.lua (tools/metas.py): dónde se hace, o cómo se consigue, lo que pide una misión y
+  ninguna otra tabla decía. Tipos nuevos «metas» y «maneras» (AD.TIPOS); ningún ESQUEMA cambia.
 """
 from __future__ import annotations
 
@@ -2092,6 +2094,7 @@ Objetos.lua
 Botin.lua
 Mazmorras.lua
 Contenido.lua
+Metas.lua
 Historia.lua
 Indices.lua
 """
@@ -2112,7 +2115,8 @@ de Forever y las zonas de sus misiones (solo ids y coordenadas; tools/casc.py).
 En Mazmorras.lua (1.5.7), «encuentros_juego» y los jefes de las mazmorras de Forever
 también salen del juego instalado (DungeonEncounter: solo números de encuentro, mapa y
 orden); «planos» y Contenido.lua (domar, armas, bolsas, especializaciones, reputación,
-fiestas) salen de las bases.
+fiestas) salen de las bases. Metas.lua (1.7.2, tools/metas.py) también: dónde se hace, o cómo
+se consigue, lo que pide una misión y los demás archivos no dicen.
 World of Warcraft es marca de Blizzard Entertainment; ni Alfa ni estas bases están
 afiliadas a Blizzard.
 """
@@ -2872,7 +2876,7 @@ def alreves_objetos(extra, objetos) -> tuple[list, list]:
     return lineas, [f"1\t{lista(monturas)}", f"2\t{lista(mascotas)}"]
 
 
-def escribir_paquete(d, fr=None, zs=None, extra=None, historia=None):
+def escribir_paquete(d, fr=None, zs=None, extra=None, historia=None, metas=None):
     dest = PAQUETE
     dest.mkdir(parents=True, exist_ok=True)
     cab = ("-- Alfa - Datos: armado por tools/datos.py desde VMaNGOS (GPL-2.0 o posterior) y CMaNGOS\n"
@@ -2948,6 +2952,9 @@ def escribir_paquete(d, fr=None, zs=None, extra=None, historia=None):
              + 'D.Agregar("encuentros", [[\n' + "\n".join(en) + "\n]])\n")
     if extra is not None:
         escribir_extra(dest, cab, extra, d)
+    if metas is not None:  # 1.7.2: misión*10 + objetivo -> lugares; objeto -> código;quién,... (tools/metas.py)
+        escribir(dest / "Metas.lua", cab + 'D.Agregar("metas", [[\n' + "\n".join(metas[0]) + "\n]])\n"
+                 + 'D.Agregar("maneras", [[\n' + "\n".join(metas[1]) + "\n]])\n")
     # 1.5.6 (R1, idea A): los índices al revés, hechos (al final del .toc: cubren todo lo de arriba)
     vende_ids = {v for i in d["objetos"] if i in de_mision for v in d["objetos"][i]["vende"]}
     al, ro = alreves_misiones(d, fr, vende_ids, zs)
@@ -3412,6 +3419,13 @@ def main() -> int:
         dc = armar(cm, jefes, ft)
         bases = comparar_bases(d, dc) if d and "--sin-comparar" not in sys.argv else ""  # C18 (antes de juntar)
         d, cuenta = juntar(d, dc) if d else (dc, {k: (0, len(dc[k])) for k in dc})
+        # 1.7.2 (16): a quién da o recibe una misión le falta a VMaNGOS en unas cuantas (2986, 7462, 7704): de CMaNGOS
+        completas = [(q, k) for q, r in d["misiones"].items() for k in ("inicio", "fin")
+                     if not r[k] and (dc["misiones"].get(q) or {}).get(k)]
+        for q, k in completas:
+            d["misiones"][q][k] = list(dc["misiones"][q][k])
+        if completas:
+            print("Quién la da o la recibe, solo en CMaNGOS:", ", ".join(f"{q} {k}" for q, k in completas))
     else:
         cuenta = {k: (len(d[k]), 0) for k in d}
     zs = d.pop("z", {})  # 1.5.0 (C22): las alturas no van al json (claves de tupla)
@@ -3459,7 +3473,11 @@ def main() -> int:
     (SALIDA / "alfa_datos.json").write_text(json.dumps(d, ensure_ascii=False, separators=(",", ":"), default=list), encoding="utf-8")
     historia = historia_forever()  # 1.5.6 (F2)
     print("Forever, del juego: %d líneas de historia, %d misiones con zonas" % (len(historia.get("lineas", {})), len(historia.get("zonas", {}))))
-    tam = escribir_paquete(d, fr, zs, extra, historia)
+    sys.path.insert(0, str(RAIZ / "tools"))
+    import metas as sin_lugar  # 1.7.2 (14 a 16)
+    metas = sin_lugar.armar(d, extra, [v, cm], plantillas, lugares, zs, fr)
+    print("Sin lugar (1.7.2):", ", ".join(f"{k} {len(x)}" for k, x in sorted(metas[2].items(), key=lambda x: -len(x[1]))))
+    tam = escribir_paquete(d, fr, zs, extra, historia, metas)
     resumen = ["| Datos | De VMaNGOS | Añadidos de CMaNGOS |", "|---|---|---|"]
     for k, (a, b) in cuenta.items():
         resumen.append(f"| {k} | {a} | {b} |")

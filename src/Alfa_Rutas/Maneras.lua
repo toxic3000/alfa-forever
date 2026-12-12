@@ -361,7 +361,7 @@ local function misionDe(AD, f)
 		for _, q in ipairs(l) do
 			local ok, por = true, nil
 			if AD.Elegible then ok, por = llamar(AD.Elegible, q) end
-			if ok or (por ~= "hecha" and por ~= "raza" and por ~= "clase" and por ~= "excluida") then return q end
+			if ok or (por ~= "hecha" and por ~= "raza" and por ~= "clase" and por ~= "excluida" and por ~= "nadie" and por ~= "faccion") then return q end
 		end
 	end
 	return nil

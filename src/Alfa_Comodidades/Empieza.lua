@@ -63,7 +63,8 @@ local function sePuedeTomar(q)
 	local AD = rawget(_G, "AlfaDatos")
 	if type(AD) == "table" and AD.Elegible and AD.Listo and AD.Listo() then
 		local ok, si, por = pcall(AD.Elegible, q)
-		if ok and si == false and por ~= "sinDatos" then return false end -- (lo de Forever que no traen los datos sí cuenta)
+		-- (lo de Forever que no traen los datos sí cuenta; y si nadie la da, la da esto que traes)
+		if ok and si == false and por ~= "sinDatos" and por ~= "nadie" then return false end
 	end
 	return true
 end

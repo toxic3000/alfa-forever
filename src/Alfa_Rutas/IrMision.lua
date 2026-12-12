@@ -17,6 +17,7 @@
 -- base de misiones (Ligero.lua) sirve para entregar y para los enemigos.
 --
 --   Ir.Punto(qid, desde, sinCargar) -> punto { map, x, y, f, z, nombre }, que ("objetivo" | "entrega") | nil, motivo
+--       (1.7.2: que "pregunta": no se sabe dónde se hace; el punto es quien la recibe, para preguntarle)
 --   Ir.Ir(qid) -> ok, motivo         a esa misión. 1.7.1: pasa a ser la que sigues (Seguida.lua): el recuadro es ella, la
 --                                    flecha va a lo más cerca de lo que falta y, al terminarla, con quien la recibe
 --   Ir.MasCerca(lista) -> ok, qid    la más cerca de tu registro (o de `lista`), igual
@@ -167,12 +168,27 @@ function Ir.Punto(qid, desde, sinCargar)
 	end
 	local p, motivo = objetivo(qid, desde, sinCargar)
 	if not p and motivo ~= "combat" and motivo ~= "dentro" then p = delJuego(qid) end
+	-- 1.7.2 (15): no se sabe dónde: si se sabe cómo se consigue, se dice; si no, te llevo a preguntarle a quien la recibe.
+	if not p and motivo == "sinLugar" and not sinCargar then
+		local q = codexCargado() and CX().Mision(qid)
+		local ok, pm = N.Intentar("mision.pasos", I().PasosMision, q, desde)
+		local que, _, seSabe = M.SinLugar.Que(qid, ok and pm or nil)
+		if seSabe then return nil, "sinLugar", que end
+		p = entrega(qid, desde, sinCargar)
+		if p then
+			p.nombre = p.nombre or L["Quien recibe la misión"]
+			return p, "pregunta"
+		end
+		return nil, motivo, que
+	end
 	if not p then return nil, motivo end
 	p.nombre = p.nombre or M.TituloMision(qid)
 	return p, "objetivo"
 end
 
-local function textoMotivo(m)
+-- (que, 1.7.2: lo que sí se sabe de una sin lugar: SinLugar.lua)
+local function textoMotivo(m, que)
+	if que then return que .. "." end
 	if m == "combat" then return L["Espera a salir de combate."] end
 	if m == "noEsta" then return L["Esa misión ya no está en tu registro."] end
 	if m == "dentro" then return L["Se hace dentro de una mazmorra: busca su entrada en el mapa."] end
@@ -258,6 +274,8 @@ local function avisoIr(qid, p, que)
 	local titulo = M.Citar(M.TituloMision(qid))
 	if que == "entrega" then
 		M.Aviso(L["Llévame"], format(L["Vamos a entregar %s con %s: sigue la flecha."], titulo, p.nombre), { icono = "ic-flecha" })
+	elseif que == "pregunta" then
+		M.Aviso(L["Llévame"], format(L["No sé dónde se hace %s. Te llevo a preguntarle a %s."], titulo, p.nombre), { icono = "ic-flecha" })
 	else
 		M.Aviso(L["Llévame"], format(L["Vamos a %s: %s. Sigue la flecha."], titulo, p.nombre), { icono = "ic-flecha" })
 	end
@@ -271,10 +289,14 @@ end
 
 function Ir.Ir(qid)
 	qid = tonumber(qid)
-	local p, que = Ir.Punto(qid)
-	if que ~= "noEsta" and seguir(qid, p) and p then Ir.Olvidar() return true end
+	local p, que, porque = Ir.Punto(qid)
+	if que ~= "noEsta" and seguir(qid, p) and p then
+		Ir.Olvidar()
+		if que == "pregunta" then avisoIr(qid, p, que) end
+		return true
+	end
 	if not p then
-		M.Aviso(L["Llévame"], textoMotivo(que), { icono = "ic-aviso", tono = "aviso" })
+		M.Aviso(L["Llévame"], textoMotivo(que, porque), { icono = "ic-aviso", tono = "aviso" })
 		return false, que
 	end
 	local t = Ir.Viajar(p, p.nombre, que == "entrega" and L["Entregar"] or L["Tu misión"], qid)
@@ -301,7 +323,7 @@ function Ir.MasCerca(lista)
 	for _, qid in ipairs(qids) do
 		if not (Cp.MisionFallida and Cp.MisionFallida(qid)) then
 			local p, que = Ir.Punto(qid, desde)
-			if p then
+			if p and que ~= "pregunta" then
 				local c = costo(desde, p)
 				if not mc or c < mc then mejor, mq, mque, mc = p, qid, que, c end
 			elseif que == "combat" or que == "missing" or que == "disabled" then

@@ -12,6 +12,9 @@
 --     compromiso se guarda (g.va): después de un /reload sigue el mismo paso.
 --   * Dentro de la estancia manda el orden de la guía, entre lo que ya se puede hacer. Lo que te queda a un brinco
 --     (entregar, aceptar o un maestro de vuelo que no conoces, a menos de 60 yd) va primero.
+--   * 1.7.2: cada dos niveles, los pasos de entrenar de la guía (opcionales: antes nunca salían) te tocan cuando el
+--     instructor de TU clase te queda de paso: cerca y sin desviarte de lo que sigue. Una vez por cada dos niveles: si
+--     lo omites o sigues de largo, ya no insiste.
 --   * Lo gris y lo que ya no se puede tomar queda atrás solo (MotorPasos.lua, `alcanzable`).
 --   * Lo que el jugador pide manda (g.pide: «Empezar desde este paso»).
 -- «Seguirla en su orden» (menú de la guía) la deja en el orden de la lista (g.alDiaNo); «Ponerte al día» vuelve a
@@ -314,9 +317,11 @@ end
 -- A un brinco
 ---------------------------------------------------------------------------
 Ad.CERCA, Ad.SUELTA = 60, 120          -- yd: entregar, aceptar o un maestro de vuelo que no conoces
+Ad.ENTRENA, Ad.RODEO, Ad.LARGO = 300, 300, 75 -- tu instructor: a cuántas yd, cuánto te desvía (yd) y por el camino (s)
 local base                             -- el paso escogido, sin contar el brinco
 local salto                            -- { id, i }
-local soltados = {}                    -- [clave] = true: un maestro de vuelo del que te fuiste sin hablarle (esta sesión)
+local soltados = {}                    -- [clave] = true: un maestro de vuelo del que te fuiste sin hablarle (esta sesión);
+                                       -- [nivel par] = true: entrenar, lo omitiste o seguiste de largo
 local lugares = setmetatable({}, { __mode = "k" })
 local cerca                            -- los que se pueden hacer (se rehace en cada evaluación)
 
@@ -341,6 +346,42 @@ local function puntos(o)
 	end
 	lugares[o] = l
 	return l
+end
+
+-- 1.7.2 (17): los puntos de los instructores de tu clase. La lista se lee la primera vez, en pedacitos y fuera de combate.
+local function misInstructores(a)
+	local Pm = P()
+	local d = Pm.AD()
+	if not (d and d.Instructores) then return nil end
+	if d.InstructoresListos and not d.InstructoresListos() then
+		local T = M.Tareas
+		if T and not T.Corriendo("guia:instructores") and not Pm.EnCombate() then
+			T.Lanzar("guia:instructores", function(ceder) d.PrepararInstructores(ceder) return true end, function(ok)
+				cerca = nil
+				if ok and G().Actual() and Ad.AlMoverte(G().Actual()) then Pm.Pedir(true) end
+			end)
+		end
+		return nil
+	end
+	return Pm.PuntosEntrenador(d)
+end
+
+-- El paso de entrenar que toca: el que ya te tocó o el más cercano al de ahora. -> i | nil
+local function pasoEntrenar(a)
+	local Pm = P()
+	local estados, g = Pm.ev.estados, Pm.DeGuia(a.id)
+	local cual
+	for i, paso in ipairs(a.pasos) do
+		if estados[i] == "opcional" or estados[i] == "vivo" then
+			for j, o in ipairs(paso.objetivos) do
+				if o.tipo == "entrenar" and not o.oficio and Pm.EstadoObjetivo(o, g, paso, j) == "abierta" then
+					if salto and salto.i == i then return i end
+					if not cual or math.abs(i - (base or 1)) < math.abs(cual - (base or 1)) then cual = i end
+				end
+			end
+		end
+	end
+	return cual
 end
 
 local function candidatos(a)
@@ -372,6 +413,10 @@ local function candidatos(a)
 			end
 		end
 	end
+	local par = G().TocaEntrenar()
+	local i = par and not soltados[par] and pasoEntrenar(a)
+	local l = i and misInstructores(a)
+	if l and #l > 0 then cerca[#cerca + 1] = { i = i, puntos = l, entrena = par } end
 	return cerca
 end
 
@@ -384,10 +429,35 @@ local function aCuanto(l, c, x, y)
 	return dm
 end
 
+-- 1.7.2 (17): ¿tu instructor te queda de paso? Sin desviarte más de RODEO yd de lo que sigue (p) y a menos de LARGO s por el
+-- camino (los de Entrañas quedan abajo, los de una ciudad detrás de su muralla). El camino se pide una vez por lugar.
+local largo = {}
+local function dePaso(l, c, x, y, p)
+	local Pm = P()
+	local q, dq
+	for _, r in ipairs(l) do
+		local d = Pm.Dist(c, x, y, r)
+		if d and (not dq or d < dq) then q, dq = r, d end
+	end
+	if not q then return false end
+	local directo = p and Pm.Dist(c, x, y, p)
+	local resto = directo and Pm.Dist(q.c, q.wx, q.wy, p)
+	if resto and dq + resto - directo > Ad.RODEO then return false end
+	local celda = format("%d:%d:%d", c, x / Pm.CELDA_LUGAR, y / Pm.CELDA_LUGAR)
+	if largo.celda ~= celda or largo.q ~= q then
+		local V = N.Viaje
+		local ok, s = false, nil
+		if V and V.Estimar then ok, s = N.Intentar("guia.instructor", V.Estimar, nil, q) end
+		largo = { celda = celda, q = q, s = ok and type(s) == "number" and s or 0 }
+	end
+	return largo.s <= Ad.LARGO
+end
+
 -- -> el paso a un brinco | nil
 local function brinco(a)
 	local Pm = P()
 	if salto and salto.id ~= a.id then salto = nil end
+	if salto and salto.entrena and Pm.ev.estados[salto.i] == "omitido" then soltados[salto.entrena], cerca = true, nil end
 	local C, V = N.Cliente, N.Viaje
 	if Pm.EnCombate() or (C and C.EnVuelo and C.EnVuelo()) then
 		local e = salto and Pm.ev.estados[salto.i]
@@ -397,15 +467,18 @@ local function brinco(a)
 	-- vas a otro lado por tu cuenta: la guía no te distrae
 	local t = V and V.DestinoActual and V.DestinoActual()
 	local c, x, y = Pm.Aqui()
-	if not c or (t and not G().EsMiDestino(t)) then salto = nil return nil end
-	local cual, dm
+	-- (1.7.2: con un destino tuyo no empieza otro brinco; el de entrenar se queda mientras estés cerca: si cambiara de paso,
+	-- tu destino se soltaría al llegar, como cuando la guía avanza)
+	local tuyo = t ~= nil and not G().EsMiDestino(t)
+	if not c or (tuyo and not (salto and salto.entrena)) then salto = nil return nil end
+	local cual, dm, entrena
 	for _, q in ipairs(candidatos(a)) do
 		local d = aCuanto(q.puntos, c, x, y)
 		if salto and salto.i == q.i then
-			if d and d <= Ad.SUELTA then return q.i end
-			if q.vuelo then soltados[q.vuelo], cerca = true, nil end
-		elseif d and d <= Ad.CERCA and q.i ~= base and (not dm or d < dm) then
-			cual, dm = q.i, d
+			if d and d <= (q.entrena and Ad.ENTRENA * 1.5 or Ad.SUELTA) then return q.i end
+			if not tuyo and (q.vuelo or q.entrena) then soltados[q.vuelo or q.entrena], cerca = true, nil end
+		elseif not tuyo and d and d <= (q.entrena and Ad.ENTRENA or Ad.CERCA) and q.i ~= base and (not dm or d < dm) then
+			cual, dm, entrena = q.i, d, q.entrena
 		end
 	end
 	salto = nil
@@ -414,7 +487,10 @@ local function brinco(a)
 	local p = base and lugarDe(a, base, c, x, y)
 	local d = p and Pm.Dist(c, x, y, p)
 	if d and d <= max(Ad.CERCA, dm) then return nil end
-	salto = { id = a.id, i = cual }
+	if entrena and not dePaso(misInstructores(a), c, x, y, p) then return nil end
+	salto = { id = a.id, i = cual, entrena = entrena }
+	-- (una sola voz: si la guía te lleva, Lya, Hoy y Talentos ya no te lo recuerdan en este nivel)
+	if entrena and N.Anotar then N.Anotar("entrenador:" .. tostring(N.LeerNumero(UnitLevel("player"), entrena))) end
 	return cual
 end
 
@@ -437,9 +513,12 @@ function Ad.Proximos(n)
 	if not vivo then return {} end
 	if proximos.gen == Pm.ev.gen and proximos.vivo == vivo and proximos.n >= n then return proximos.l end
 	local E, mano, estados = Ad.Estancias(a), Pm.ev.mano, Pm.ev.estados
-	local g, k = Pm.DeGuia(a.id), E.de[vivo]
-	local e = E.lista[k]
 	local out, toma = {}, {}
+	-- (1.7.2: mientras vas a entrenar, lo que sigue es lo que dejaste)
+	local va = vivo
+	if salto and salto.entrena and salto.i == vivo and base and base ~= vivo then va, out[1] = base, base end
+	local g, k = Pm.DeGuia(a.id), E.de[va]
+	local e = E.lista[k]
 	local function mirar(i)
 		if #out >= n or i == vivo or estados[i] ~= "pendiente" then return end
 		local si = (mano[i] or 0) >= 4
@@ -458,8 +537,8 @@ function Ad.Proximos(n)
 			end
 		end
 	end
-	for i = vivo + 1, e.fin do mirar(i) end
-	for i = e.ini, vivo - 1 do if (mano[i] or 0) >= 4 then mirar(i) end end
+	for i = va + 1, e.fin do mirar(i) end
+	for i = e.ini, va - 1 do if (mano[i] or 0) >= 4 then mirar(i) end end
 	if #out < n then
 		local q = siguiente(a, E, k, k)
 		for i = q and E.lista[q].ini or 1, q and E.lista[q].fin or 0 do if (mano[i] or 0) >= 4 then mirar(i) end end

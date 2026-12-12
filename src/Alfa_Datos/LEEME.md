@@ -15,6 +15,7 @@ de Forever y las zonas de sus misiones (solo ids y coordenadas; tools/casc.py).
 En Mazmorras.lua (1.5.7), «encuentros_juego» y los jefes de las mazmorras de Forever
 también salen del juego instalado (DungeonEncounter: solo números de encuentro, mapa y
 orden); «planos» y Contenido.lua (domar, armas, bolsas, especializaciones, reputación,
-fiestas) salen de las bases.
+fiestas) salen de las bases. Metas.lua (1.7.2, tools/metas.py) también: dónde se hace, o cómo
+se consigue, lo que pide una misión y los demás archivos no dicen.
 World of Warcraft es marca de Blizzard Entertainment; ni Alfa ni estas bases están
 afiliadas a Blizzard.

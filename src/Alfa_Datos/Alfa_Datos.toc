@@ -15,5 +15,6 @@ Objetos.lua
 Botin.lua
 Mazmorras.lua
 Contenido.lua
+Metas.lua
 Historia.lua
 Indices.lua

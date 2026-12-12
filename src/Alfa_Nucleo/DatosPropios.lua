@@ -194,7 +194,8 @@ AD.ESQUEMA = 5
 AD.TIPOS = { "misiones", "pnj", "objetos_mundo", "objetos", "botin", "encuentros", "pnj_info", "objetos_info", "vende",
 	"pnj_fiesta", "obj_fiesta", "mazmorras", "pesca", "pools", "obj_info", "historia", "poi", "alreves", "roles",
 	"planos", "encuentros_juego", "bestias", "habilidades_mascota", "armas", "bolsas", "especialidades", "rep_muerte",
-	"mision_fiesta", "caza" } -- 1.5.9: «caza», los lugares de «Hacer oro»
+	"mision_fiesta", "caza", -- 1.5.9: «caza», los lugares de «Hacer oro»
+	"metas", "maneras" } -- 1.7.2 (14): dónde se hace, o cómo se consigue, lo que pide una misión y lo demás no dice
 local function faltan()
 	local out = {}
 	for _, t in ipairs(AD.TIPOS) do if not crudo[t] then out[#out + 1] = t end end
@@ -957,12 +958,8 @@ local anotarZona -- (abajo, con AD.EnMapa)
 -- `z == nil` para saber «afuera», como Comercio/RecetasZona.lua, no cambia). AD.Altura lee las dos.
 local CONTINENTE = { [0] = true, [1] = true }
 AD.CONTINENTE = CONTINENTE
-function AD.Mundo(ref)
-	ref = tonumber(ref)
-	if not ref or ref == 0 then return {} end
-	local clave = "w:" .. ref
-	if cache[clave] then return cache[clave] end
-	local s = linea(ref > 0 and "pnj" or "objetos_mundo", ref > 0 and ref or -ref)
+-- (1.7.2: aparte, porque «metas» viene escrito igual)
+local function leerLugares(s)
 	local out = {}
 	if s then
 		-- 1.5.0 (C22): dentro de una instancia el punto trae su altura (5.º número).
@@ -999,6 +996,14 @@ function AD.Mundo(ref)
 			p = corte + 1
 		end
 	end
+	return out
+end
+function AD.Mundo(ref)
+	ref = tonumber(ref)
+	if not ref or ref == 0 then return {} end
+	local clave = "w:" .. ref
+	if cache[clave] then return cache[clave] end
+	local out = leerLugares(linea(ref > 0 and "pnj" or "objetos_mundo", ref > 0 and ref or -ref))
 	cache[clave] = out
 	return out
 end
@@ -1176,6 +1181,48 @@ function AD.Lugares(ref, ceder)
 	-- no pasa puntos a mapas (C_Map no responde al entrar): no se guarda, así
 	-- la próxima vez se vuelve a preguntar.
 	if #out > 0 or #mundo == 0 then cache[clave] = out end
+	return out
+end
+
+-- 1.7.2 (14): lo que pide una misión y nadie del mapa lo da (tools/metas.py).
+--   AD.Meta(qid, k) -> { lugares... } como los de AD.Lugares, del objetivo k de la misión (1, 2, 3...: el orden de
+--     AD.Mision(qid).objetivos) | nil. `mapa` (en la lista) = está en ese campo de batalla o esa mazmorra (su número del
+--     juego; la lista va vacía): AD.Nombre("instancia", mapa).
+--   AD.Manera(objeto) -> { forma = AD.MANERA.X, quien... } | nil   cómo se consigue un objeto que no tiene lugar
+AD.MANERA = { FABRICA = 1, OTRA_MISION = 2, BATALLA = 3, DESENCANTA = 4, DESUELLA = 5, USA = 6, SUELTA = 7, ROBA = 8,
+	CLASE = 9, DENTRO = 10, VENDE = 11, PESCA = 12 }
+function AD.MetaMundo(qid, k)
+	qid, k = tonumber(qid), tonumber(k)
+	if not (qid and k and k >= 1 and k <= 9) then return nil end
+	local clave = "mm:" .. qid .. ":" .. k
+	if cache[clave] == nil then
+		local s = linea("metas", qid * 10 + k)
+		cache[clave] = s and leerLugares(s) or false
+	end
+	return cache[clave] or nil
+end
+function AD.Meta(qid, k)
+	local mundo = AD.MetaMundo(qid, k)
+	if not mundo then return nil end
+	local clave = "ml:" .. qid .. ":" .. k
+	if cache[clave] then return cache[clave] end
+	local out = {}
+	for _, p in ipairs(mundo) do
+		if not CONTINENTE[p.c] then
+			out.mapa = p.c
+		else
+			local ui, x, y = AD.EnMapa(p.c, p.wx, p.wy)
+			if ui then out[#out + 1] = { map = ui, x = x, y = y, r = p.r, c = p.c, wx = p.wx, wy = p.wy, alt = p.alt } end
+		end
+	end
+	if #out > 0 or out.mapa then cache[clave] = out end -- (vacía: el juego aún no pasa puntos a mapas; se vuelve a preguntar)
+	return out
+end
+function AD.Manera(item)
+	local s = linea("maneras", tonumber(item) or 0)
+	if not s then return nil end
+	local out = { forma = tonumber(s:match("^%d+")) }
+	for n in (s:match(";(.*)$") or ""):gmatch("%d+") do out[#out + 1] = tonumber(n) end
 	return out
 end
 
@@ -1750,6 +1797,36 @@ local function jugadorDelJuego()
 	return { nivel = nivel, raza = raza, clase = clase, faccion = faccion, hecha = hecha, activa = activa }
 end
 
+-- 1.7.2 (16): ¿hay quien la dé? Las bases traen unas 180 misiones que nadie da ni empieza ningún objeto (pruebas y versiones
+-- que el juego ya cambió), y ~2 000 sin bando escrito que solo da (o solo recibe) gente de uno. lado: "A" | "H" (el tuyo)
+-- | nil. -> true | false, "nadie" | false, "faccion". Lo que no se sabe cuenta como que sí: las de Forever, quien no tiene
+-- bando, lo aprendido jugando (AD.Mision ya lo trae) y las que empieza un objeto (menos si nadie la recibe ni ese objeto
+-- sale de ningún lado: la 1, la 1155 y la 3482, de prueba).
+local FOREVER = 30000
+local function soloDelOtro(refs, lado)
+	for _, ref in ipairs(refs) do
+		local i = ref > 0 and AD.Info(ref) or nil
+		if not (i and i.lado) or i.lado == lado then return false end
+	end
+	return #refs > 0
+end
+function AD.HayQuienLaDe(qid, lado)
+	local m = AD.Mision(qid)
+	if not m then return true end
+	local da, recibe, conObjeto = m.inicio or {}, m.fin or {}, m.conObjeto or {}
+	local empieza = #conObjeto > 0 or m.lugarInicio
+	if (tonumber(qid) or 0) < FOREVER and #da == 0 then
+		if not empieza then return false, "nadie" end
+		if #recibe == 0 and not m.lugarInicio then
+			local sale
+			for _, item in ipairs(conObjeto) do sale = sale or linea("objetos", item) end
+			if not sale then return false, "nadie" end
+		end
+	end
+	if lado and ((not empieza and soloDelOtro(da, lado)) or soloDelOtro(recibe, lado)) then return false, "faccion" end
+	return true
+end
+
 function AD.Elegible(qid, jugador)
 	local m = AD.Mision(qid)
 	if not m then return false, "sinDatos" end
@@ -1762,6 +1839,8 @@ function AD.Elegible(qid, jugador)
 		if not (f and bit.band(m.razas, f) == f) then return false, "raza" end
 	end
 	if bit and m.clases and m.clases > 0 and j.clase and not tiene(m.clases, 2 ^ (j.clase - 1)) then return false, "clase" end
+	local hay, porque = AD.HayQuienLaDe(qid, j.faccion == "Alliance" and "A" or j.faccion == "Horde" and "H" or nil)
+	if not hay then return false, porque end
 	if j.hecha then
 		for _, a in ipairs(m.antes) do
 			if a > 0 and not j.hecha(a) then return false, "antes" end
@@ -3158,6 +3237,7 @@ local function indiceInstructores(ceder)
 	return t, papeles
 end
 function AD.PrepararInstructores(ceder) indiceInstructores(ceder) end
+function AD.InstructoresListos() return derivados.instructores ~= nil end -- (1.7.2: ¿ya se leyó la lista?)
 -- 1.7.1: AD.Papel(nombre, ceder) -> { id, ... } | nil: los PNJ del paquete con ese papel (los nombres de AD.BANDERAS:
 -- "vende", "repara", "banco", "vuelos"...), por id. La lista es la guardada: no se cambia. En combate, si todavía no se
 -- había leído, nil (nada pesado en una pelea).

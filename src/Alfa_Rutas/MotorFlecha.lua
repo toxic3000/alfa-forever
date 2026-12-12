@@ -577,12 +577,16 @@ N.Evento("PLAYER_ENTERING_WORLD", function() P.OlvidarCompletas() end)
 ---------------------------------------------------------------------------
 -- -> { nivel, pnj, mapa, x, y } | nil
 -- 1.7.1 (L1): `ceder` (opcional), desde una tarea de fondo: la lista de instructores, la primera vez, en pedacitos
-function G.Entrenar(ceder)
+-- 1.7.2 (17): G.TocaEntrenar() -> el nivel par de los hechizos que te faltan | nil (la guía también lo pregunta: AlDia.lua)
+function G.TocaEntrenar()
 	local nivel = N.LeerNumero(UnitLevel and UnitLevel("player"), nil)
 	if not nivel or nivel < 2 then return nil end
-	local e = P.Estado()
 	local par = nivel - nivel % 2
-	if (tonumber(e.entrenado) or 1) >= par then return nil end
+	return (tonumber(P.Estado().entrenado) or 1) < par and par or nil
+end
+function G.Entrenar(ceder)
+	local par = G.TocaEntrenar()
+	if not par then return nil end
 	local out = { nivel = par }
 	local c, x, y = P.Aqui()
 	if not P.EnCombate() then

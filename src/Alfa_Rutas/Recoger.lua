@@ -63,7 +63,7 @@ local function armar(idx, ceder)
 	local paradas = {}
 	for k = 1, min(cupo, #elegidas) do
 		local c = elegidas[k]
-		local pm = I.PasosMision(c.q, desde)
+		local pm = I.PasosMision(c.q, desde, ceder)
 		if pm and pm.aceptar then
 			paradas[#paradas + 1] = { inP = c.dador, outP = c.dador, deps = {}, meta = pm.aceptar }
 		end

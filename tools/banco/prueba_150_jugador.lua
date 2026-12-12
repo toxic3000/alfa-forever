@@ -16,7 +16,9 @@
 -- nivel mínimo o sin sus previas, si cazar pasa del 35 % de la experiencia o si cruza de
 -- continente más de 14 veces (los topes de tools/guias.py).
 -- Falla con HEAD: no hay guías generadas (ni Alfa_Guias ni AlfaGuia).
--- Solo unas razas: BANCO_RAZAS=Human,Orc (de fábrica, todas).
+-- Solo unas razas: BANCO_RAZAS=Human,Orc (de fábrica, todas). Otra clase: BANCO_CLASE=8 (de fábrica, guerrero).
+-- 1.7.2 (17): JUGADOR_INFORME (una tabla global, si existe) recibe el informe de cada raza, con los niveles en que pasó junto
+-- a su instructor y en los que la guía lo mandó a entrenar (prueba_172_entrenar.lua).
 PRUEBA_AREA("1.5.0 guias: jugador 1-60")
 PRUEBA_ENTRAR()
 local N = AlfaNucleo
@@ -39,7 +41,7 @@ local RAZAS = {
   -- Skyborne: su número de raza no está en las bases (12 aquí: ninguna máscara de raza lo incluye)
   { "Skyborne", 12, "Alliance", 0, -9465.6, 16.8 }, { "Skyborne", 12, "Horde", 1, -2366.7, -346.0 },
 }
-local CLASE = 1 -- guerrero (todas las razas clásicas lo tienen)
+local CLASE = tonumber(os.getenv("BANCO_CLASE")) or 1 -- guerrero (todas las razas clásicas lo tienen)
 
 PASO("existen el motor propio y las guías generadas", function()
   REVISA(type(G) == "table" and type(G.Catalogo) == "function", "no hay AlfaGuia")
@@ -105,7 +107,7 @@ local bolsa = {}
 Cl.CuantosObjetos = function(id) return bolsa[id] or 0 end
 local raza, razaId, faccion, nivel, X = "Human", 1, "Alliance", 1, 0
 UnitRace = function() return raza, raza, razaId end
-UnitClass = function() return "Guerrero", "WARRIOR", CLASE end
+UnitClass = function() return "Guerrero", ({ [2] = "PALADIN", [3] = "HUNTER", [4] = "ROGUE", [5] = "PRIEST", [7] = "SHAMAN", [8] = "MAGE", [9] = "WARLOCK", [11] = "DRUID" })[CLASE] or "WARRIOR", CLASE end
 UnitFactionGroup = function() return faccion, faccion end
 UnitLevel = function() return nivel end
 UnitXP = function() return floor(X) end
@@ -239,6 +241,12 @@ local function revisarBando(o, p)
 end
 
 local function evaluar() P.OlvidarCompletas() P.Pedir(true) end
+-- 1.7.2 (17): ¿aquí pasa junto a un instructor de su clase? (en recta, de su bando)
+local function mirarInstructor()
+  for _, p in ipairs(r.instructores) do
+    if p.c == yo.c and sqrt((p.wx - yo.wx) ^ 2 + (p.wy - yo.wy) ^ 2) <= 300 then r.junto[nivel - nivel % 2] = true return end
+  end
+end
 
 local function tomar(q, i, o)
   local m = AD.Mision(q) or {}
@@ -377,6 +385,7 @@ local function trabajar(i, paso)
       elseif t == "entrenar" then
         revisarBando(o, irA(o))
         FIRE_EVENT("TRAINER_SHOW") FIRE_EVENT("TRAINER_CLOSED")
+        if not o.oficio then r.entreno[nivel - nivel % 2] = (r.entreno[nivel - nivel % 2] or 0) + 1 end
         hizo = true
       elseif t == "comprar" then
         revisarBando(o, irA(o))
@@ -415,7 +424,13 @@ local function correr(def)
   for k in pairs(bolsa) do bolsa[k] = nil end
   r = { raza = raza .. "/" .. faccion, mision = 0, muertes = 0, caza = 0, viaje = 0, vuelo = 0, cruces = 0, pasos = 0, guias = 0, tomadas = 0,
     entregadas = 0, sinLugar = {}, atorados = {}, bajoNivel = {}, fuera = {}, previas = {}, sinHacer = {}, vuelos = 0, piedras = 0, subir = 0,
-    otroBando = {}, otroBandoMision = {} } -- (1.5.8, destinos)
+    otroBando = {}, otroBandoMision = {}, junto = {}, entreno = {}, instructores = {} } -- (1.5.8, destinos)
+  for _, npc in ipairs(AD.Instructores(0, CLASE)) do
+    local i = AD.Info(npc)
+    if not i.lado or i.lado == (faccion == "Alliance" and "A" or "H") then
+      for _, p in ipairs(AD.Mundo(npc)) do r.instructores[#r.instructores + 1] = p end
+    end
+  end
   AlfaCharDB = {}
   P.Olvidar() P.OlvidarParaTi() P.OlvidarCompletas() P.OlvidarEntrenadores()
   local id = primera(raza, faccion)
@@ -439,6 +454,7 @@ local function correr(def)
       vueltas = vueltas + 1
       if i ~= ultimo then r.pasos = r.pasos + 1 quietas = 0 ultimo = i end
       local hizo = trabajar(i, paso)
+      mirarInstructor()
       evaluar()
       if G.PasoVivo() == i then
         -- (cada vuelta hace una meta: solo cuenta la que no hizo nada, o un paso que no acaba)
@@ -496,6 +512,18 @@ for _, def in ipairs(RAZAS) do
       -- 1.5.8 (destinos): el instructor y el comerciante a los que lleva la flecha son de su bando
       REVISA(#x.otroBando == 0, x.raza .. ": la flecha lleva con un instructor o comerciante del otro bando: " .. lista(x.otroBando))
       REVISA(#x.otroBandoMision == 0, x.raza .. ": la flecha lleva a tomar o entregar con un PNJ del otro bando: " .. lista(x.otroBandoMision))
+      do -- 1.7.2 (17)
+        local j1, j2, e1, e2, doble = 0, 0, 0, 0, 0
+        for par = 4, 60, 2 do
+          local j, e = x.junto[par] and 1 or 0, x.entreno[par] and 1 or 0
+          if par <= 20 then j1, e1 = j1 + j, e1 + e else j2, e2 = j2 + j, e2 + e end
+          if (x.entreno[par] or 0) > 1 then doble = doble + 1 end
+        end
+        x.entrena = { junto20 = j1, junto60 = j2, fue20 = e1, fue60 = e2, doble = doble }
+        print(format("   entrenar (clase %d): junto a su instructor en %d de 9 pares de niveles hasta el 20 y en %d de 20 después; la guía lo mandó en %d y %d; dos veces en el mismo par: %d",
+          CLASE, j1, j2, e1, e2, doble))
+        if type(rawget(_G, "JUGADOR_INFORME")) == "table" then table.insert(JUGADOR_INFORME, x) end
+      end
       if #x.fuera > 0 then print("   fuera de ventana (más de 4 niveles arriba): " .. lista(x.fuera, 8)) end
       if #x.sinHacer > 0 then print("   entregas sin paso de hacer: " .. lista(x.sinHacer, 8)) end
     end)

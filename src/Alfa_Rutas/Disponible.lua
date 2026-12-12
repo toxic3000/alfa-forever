@@ -23,7 +23,7 @@
 --   Disp.Estado(qid, opts) -> ok, motivo, info opts = { usadas = { [qid] = true }, nivel = n }
 --       motivo: "registro" (ya la tienes; ok) | "hecha" | "nivel" | "previas" | "excluida"
 --               | "profesion" | "reputacion" | "faccion" | "raza" | "clase" | "fiesta"
---               | "gris" | "desconocida"
+--               | "gris" | "desconocida" | "nadie" (1.7.2: nadie la da ni la empieza ningún objeto)
 --       info:   { nivel = mínimo, faltan = { qid, ... }, linea = profesión, rep = { faccion, nivel } }
 --   Disp.Texto(motivo, info) -> "Disponible a nivel 20", "Antes: ...", ...
 --   Disp.Imposible(motivo) -> bool             no se arregla haciendo algo (facción, clase...)
@@ -145,6 +145,12 @@ local function deAlfa(qid)
 	f.exclusiva = (m.exclusiva and m.exclusiva > 0) and m.exclusiva or nil
 	local of = m.oficio or {}
 	if (of[1] or 0) > 0 then f.skill = of[1] end
+	-- 1.7.2 (16): ¿hay quien la dé, en tu bando?
+	if d.HayQuienLaDe then
+		local hay, porque = d.HayQuienLaDe(qid, "A")
+		if porque == "nadie" then f.nadie = true
+		else f.soloDe = not hay and "Horde" or not d.HayQuienLaDe(qid, "H") and "Alliance" or nil end
+	end
 	-- de una fiesta del año: quien la da solo sale en la fiesta
 	if d.EsDeFiesta and #(m.inicio or {}) > 0 then
 		local todas = true
@@ -161,7 +167,7 @@ local function ficha(qid)
 	if f ~= nil then return f or nil end
 	f = deAlfa(qid)
 	if f then
-		fichas[qid] = f
+		if not f.nadie then fichas[qid] = f end -- (en cuanto alguien la aprenda, deja de ser cierto)
 	elseif datosListos() and qid < FOREVER then
 		fichas[qid] = false
 	end
@@ -212,6 +218,8 @@ local function cerrada(f, p, usadas)
 	end
 	local c = tonumber(f.clases)
 	if c and c > 0 and p.clase and band(c, 2 ^ (p.clase - 1)) == 0 then return "clase", {} end
+	if f.nadie then return "nadie", {} end
+	if f.soloDe and p.faction and f.soloDe ~= p.faction then return "faccion", {} end
 	if f.fiesta then return "fiesta", {} end
 	local x = excluidaPor(f, usadas)
 	if x then return "excluida", { por = x ~= true and x or nil } end
@@ -263,7 +271,7 @@ end
 -- reputación). "desconocida" (los datos no cargaron o no está la misión) no
 -- es ninguna de las dos: no se omite ni se bloquea por eso.
 local IMPOSIBLE = { faccion = true, raza = true, clase = true, hecha = true, excluida = true, fiesta = true,
-	profesion = true, reputacion = true }
+	profesion = true, reputacion = true, nadie = true }
 function D.Imposible(motivo) return IMPOSIBLE[motivo] or false end
 
 local function nombreProfesion(linea)
@@ -328,6 +336,7 @@ function D.Texto(motivo, info)
 	if motivo == "fiesta" then return L["Solo en una fiesta del año"] end
 	if motivo == "gris" then return L["Ya no da experiencia"] end
 	if motivo == "registro" then return L["Ya está en tu registro"] end
+	if motivo == "nadie" then return L["Nadie la da en el juego"] end
 	return L["No sé si se puede tomar"]
 end
 

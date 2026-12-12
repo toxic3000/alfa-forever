@@ -42,7 +42,7 @@ local function partes(idx, desde, ceder)
 	-- Las que llevas: lo que falta o su entrega, aquí.
 	for _, qid in ipairs(Cp.MisionesDelDiario and Cp.MisionesDelDiario() or {}) do
 		local q = C.Mision(qid)
-		local pm = q and I.PasosMision(q, desde)
+		local pm = q and I.PasosMision(q, desde, ceder)
 		if pm and not pm.dentro and not pm.sinCargar then
 			pm.q = q
 			pm.listo = Cp.ListaParaEntregar and Cp.ListaParaEntregar(qid) or false
@@ -73,7 +73,7 @@ local function partes(idx, desde, ceder)
 		for _, c in ipairs(nuevas) do
 			if n >= MAX_TOMAR then break end
 			local q = C.Mision(c.e.id)
-			local pm = q and I.PasosMision(q, desde)
+			local pm = q and I.PasosMision(q, desde, ceder)
 			if pm and not pm.dentro and not pm.sinCargar and not (evitar and pm.grupo) and pm.aceptar and enMapa(pm.fin, map) then
 				pm.q = q
 				out[#out + 1] = pm

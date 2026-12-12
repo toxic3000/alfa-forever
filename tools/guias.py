@@ -177,6 +177,7 @@ CAZAR_SI = 1.0             # solo se caza si lo que hay en este continente no ll
 RONDAS = 4                 # veces que se vuelve a mirar un cubo (lo que no llegó al siguiente)
 CAZAR_SEGUIDOS = 3         # niveles cazados seguidos, a lo más (si hay otra cosa)
 JUNTOS_YD, OBJETIVO_YD = 30, 150
+ENTRENA_YD = 300           # 1.7.2: a qué distancia un instructor queda de paso (la misma de Alfa_Rutas/AlDia.lua)
 PIEDRA_S = 3600
 POR_MUERTE_S, POR_CHARLA_S = 25, 10
 CAZA_S = 30                # segundos por criatura al cazar
@@ -1193,6 +1194,7 @@ class Jugador:
         self.saltadas = frozenset()  # (lo que no valió el viaje en la estancia de ahora)
         self.cazadas = 0             # niveles cazados seguidos
         self.acciones, self.piernas = [], []
+        self.entrenado = 0           # (1.7.2) el nivel par del último paso de entrenar
 
     def copia(self):
         c = object.__new__(Jugador)
@@ -1266,6 +1268,7 @@ class Jugador:
             self._aprender()
         self._mover(b)
         self._aprender()
+        self._entrenar()
 
     def _aprender(self):
         """El maestro de vuelo a VUELO_YD de aquí que todavía no conoces: hablas con él."""
@@ -1294,11 +1297,16 @@ class Jugador:
         while self.L < 60 and self.X >= self.w.xp_nivel[self.L]:
             self.X -= self.w.xp_nivel[self.L]
             self.L += 1
-            if self.grabar and self.L % 2 == 0 and self.L >= 4 and self._entrenadores_cerca() >= 3:
-                self.accion("T", 0, opcional=True)
+            self._entrenar()
 
-    def _entrenadores_cerca(self):
-        return sum(1 for p in self.p.entrenadores if dist(p, self.pos) <= 400)
+    def _entrenar(self):
+        """1.7.2 (17): un paso de entrenar por cada dos niveles, la primera vez que la ruta pasa junto a un instructor de
+        clase (antes, solo si subías de nivel con tres alrededor: 34 pasos del 1 al 20 y 3 del 20 al 60). Opcional y sin
+        moverte: en el juego (AlDia.lua) solo se ofrece si el de TU clase te queda de paso."""
+        par = self.L - self.L % 2
+        if self.grabar and par >= 4 and par > self.entrenado and any(dist(p, self.pos) <= ENTRENA_YD for p in self.p.entrenadores):
+            self.entrenado = par
+            self.accion("T", 0, opcional=True)
 
     def accion(self, tipo, num, **k):
         k.update(tipo=tipo, num=num, nivel=self.L, pos=k.get("lugar") or self.pos, t=self.t)
@@ -2558,12 +2566,15 @@ def lineas(acciones, plan: Plan, w: Mundo) -> list:
     el segundo del plan en que termina el paso; caza = los segundos de cazar que trae."""
     out = []
     grupo, gpos, gtipo = [], None, None
+    luego = []  # (1.7.2: un paso de entrenar nunca parte en dos lo que se hace junto: va detrás)
     def cerrar():
         nonlocal grupo
         if grupo:
             out.append((grupo[0][0], grupo[0][1], " ".join(tok for g in grupo for tok in g[2]),
                         max(g[5] for g in grupo), sum(g[6] for g in grupo)))
         grupo = []
+        out.extend(luego)
+        luego.clear()
     # 1.5.9: la zona de cada paso; lo que es solo viaje (vuelo, barco, piedra) va en la zona a la que te lleva
     sig = None
     for a in reversed(acciones):
@@ -2577,6 +2588,9 @@ def lineas(acciones, plan: Plan, w: Mundo) -> list:
             continue
         clase = "AE" if a["tipo"] in ("A", "E") else a["tipo"]
         z = a["zona"]
+        if clase == "T" and grupo:
+            luego.append((z, a["nivel"], toks[0], a.get("t") or 0.0, 0.0))
+            continue
         junto = (grupo and clase == gtipo and clase in ("AE", "H") and gpos and dist(gpos, a["pos"]) <= (JUNTOS_YD if clase == "AE" else OBJETIVO_YD)
                  and len(grupo) < 6 and not (a["tipo"] == "A" and gtipo == "AE" and any(g[3] == "A" and g[4] == a["num"] for g in grupo)))
         if not junto:

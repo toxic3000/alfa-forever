@@ -88,7 +88,7 @@ end
 -- Una misión así de niveles arriba de ti (roja) va a «Para después».
 Cr.NIVEL_ALTO = 5
 
-local function revisarUna(qid, desde, aqui, p, enLog)
+local function revisarUna(qid, desde, aqui, p, enLog, ceder)
 	local C, Cp = CX(), CP()
 	local q = C.Mision(qid)
 	local it = { id = qid, titulo = M.TituloMision(qid), enLog = enLog, extra = esExtra(qid), razones = {} }
@@ -113,7 +113,7 @@ local function revisarUna(qid, desde, aqui, p, enLog)
 	if not q then
 		it.sinDatos = true
 	else
-		local pm = I.PasosMision(q, desde)
+		local pm = I.PasosMision(q, desde, ceder)
 		if not pm then
 			it.sinEntrega = true
 		else
@@ -122,7 +122,7 @@ local function revisarUna(qid, desde, aqui, p, enLog)
 			-- dentro de una mazmorra: por la lista del motor o por la etiqueta del juego
 			local dentro = pm.dentro or I.EtiquetaMazmorra(it.id)
 			it.grupo, it.dentro = (pm.grupo or dentro or it.elite) and not it.listo, dentro and not it.listo
-			it.mazmorra = pm.mazmorra
+			it.mazmorra, it.campo = pm.mazmorra, pm.campo
 			-- 1.4.0: sin lugar porque su parte del Codex no está leída: «Sin datos», no «En mazmorra».
 			if pm.sinCargar and not dentro and not it.listo then it.sinDatos, it.sinCargar = true, true end
 			local destino = puntoDe(pm, it.listo)
@@ -139,9 +139,21 @@ local function revisarUna(qid, desde, aqui, p, enLog)
 	if it.gris then r[#r + 1] = L["Ya no da XP"] end
 	if it.grupo then r[#r + 1] = it.elite and L["De élite: mejor en grupo"] or L["Pide grupo"] end
 	if it.alto then r[#r + 1] = format(L["Nivel %d: aún te queda grande"], it.nivel) end
-	if it.dentro then r[#r + 1] = it.mazmorra and format(L["Dentro de %s (mazmorra)"], it.mazmorra) or L["En mazmorra"] end
-	if it.sinDatos then r[#r + 1] = L["Sin datos"] end
-	if it.sinEntrega then r[#r + 1] = L["No sé dónde se entrega"] end
+	local dentro = it.dentro and (it.campo and format(L["En %s (campo de batalla)"], it.campo)
+		or it.mazmorra and format(L["Dentro de %s (mazmorra)"], it.mazmorra) or L["En mazmorra"])
+	if dentro then r[#r + 1] = dentro end
+	-- 1.7.2 (15): nunca «Sin datos» a secas: cómo se consigue lo que pide o, si no se sabe, a quién preguntarle.
+	if it.sinDatos or it.sinEntrega then
+		it.que, it.faltaNombre, it.seSabe = M.SinLugar.Que(qid, it.pm)
+		r[#r + 1] = it.que
+		-- Se fabrica, se desencanta, la da otra misión...: en la ruta no hay dónde hacerla y solo podía mandarte a entregarla
+		-- sin nada. Va a «Para después». La que de verdad no se sabe (las nuevas de Forever) sí entra: te lleva con quien la
+		-- recibe.
+		if it.sinCargar and it.seSabe then
+			it.soloEntregar = true
+			for _, g in ipairs(it.pm.objetivos) do if g.map then it.soloEntregar = nil end end
+		end
+	end
 	-- Lo que no vale la pena: fallida, gris o muy lejos sin estar lista.
 	if enLog and (it.fallida or (not it.listo and it.gris)) then
 		it.sugerencia = "abandonar"
@@ -157,7 +169,7 @@ local function revisarUna(qid, desde, aqui, p, enLog)
 		-- El porqué más útil primero: lo que la saca de la ruta.
 		-- (en mazmorra antes que «pide grupo»: dice más; y si además es gris, también)
 		local por
-		if it.dentro then por = it.mazmorra and format(L["Dentro de %s (mazmorra)"], it.mazmorra) or L["En mazmorra"]
+		if dentro then por = dentro
 		elseif it.grupo then por = it.elite and L["De élite: mejor en grupo"] or L["Pide grupo"]
 		elseif it.alto then por = format(L["Nivel %d: aún te queda grande"], it.nivel)
 		elseif it.grisSinValor then por = L["Ya no te da experiencia: suéltala o métela si quieres"]
@@ -178,7 +190,7 @@ local function revisar(ceder)
 	local out, vistos = {}, {}
 	for _, qid in ipairs(Cp.MisionesDelDiario() or {}) do
 		vistos[qid] = true
-		out[#out + 1] = revisarUna(qid, desde, aqui, p, true)
+		out[#out + 1] = revisarUna(qid, desde, aqui, p, true, ceder)
 		ceder()
 	end
 	-- Las agregadas a mano que no están en el registro (ya entregadas: fuera).
@@ -189,7 +201,7 @@ local function revisar(ceder)
 			table.remove(lista, i)
 		elseif not vistos[qid] then
 			vistos[qid] = true
-			out[#out + 1] = revisarUna(qid, desde, aqui, p, false)
+			out[#out + 1] = revisarUna(qid, desde, aqui, p, false, ceder)
 			ceder()
 		end
 	end
@@ -224,12 +236,38 @@ end
 
 function Cr.Lista() return revision end
 
+-- 1.7.2 (15): el juego da algunos nombres un momento después: la línea de una sin lugar se completa al llegar.
+local function completar()
+	local cambio = false
+	for _, it in ipairs(revision or {}) do
+		if it.faltaNombre then
+			local s, falta = M.SinLugar.Que(it.id, it.pm)
+			if s ~= it.que then
+				for i, x in ipairs(it.razones) do if x == it.que then it.razones[i] = s end end
+				if it.despues == it.que then it.despues = s end
+				it.que, it.faltaNombre, cambio = s, falta, true
+			end
+		end
+	end
+	if cambio then M.Avisar("CERRAR") end
+end
+do
+	local AD = rawget(_G, "AlfaDatos")
+	if type(AD) == "table" and type(AD.AlNombre) == "function" then
+		AD.AlNombre(function()
+			for _, it in ipairs(revision or {}) do
+				if it.faltaNombre then N.UnaSiNo("rutas.cerrar.nombres", 1, completar) return end
+			end
+		end)
+	end
+end
+
 ---------------------------------------------------------------------------
 -- Qué entra al plan
 ---------------------------------------------------------------------------
 
 -- Con el filtro, lo que marcaste a mano y lo que tiene sentido: una de
--- mazmorra o de grupo queda fuera salvo que la pongas tú.
+-- mazmorra o de grupo, o una que se fabrica o la da otra misión, queda fuera salvo que la pongas tú.
 function Cr.Entra(it, filtro)
 	if not it then return false end
 	local marca = pj().marcas[it.id]
@@ -244,7 +282,7 @@ function Cr.Entra(it, filtro)
 		filtro = nil
 	end
 	if pj().incluir[it.id] then return true end
-	if it.dentro or it.grupo or it.alto or it.grisSinValor then return false end
+	if it.dentro or it.grupo or it.alto or it.grisSinValor or it.soloEntregar then return false end
 	filtro = filtro or Cr.Filtro()
 	if filtro == "listas" then return it.listo and true or false end
 	if filtro == "zona" then return not it.otraZona end
@@ -809,7 +847,7 @@ local function armar(lista, filtro, idx, ceder, alAvanzar)
 							usadas[qid] = true
 							local C = CX()
 							local q = C and C.Mision(qid)
-							local pm = q and I.PasosMision(q, desde)
+							local pm = q and I.PasosMision(q, desde, ceder)
 							if pm then
 								pm.q = q
 								destino[#destino + 1] = pm

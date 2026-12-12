@@ -353,7 +353,8 @@ function Ct.PintarYa()
 			for _, d in ipairs(despues) do
 				-- 1.4.1: una casilla para elegirla; la que no se ubica no puede entrar (sin casilla).
 				local sub = d.por
-				if d.puede == false then sub = (sub and (sub .. DOT) or "") .. L["no sé dónde se hace: no puede entrar"] end
+				-- (1.7.2: el porqué ya dice a dónde ir a preguntar)
+				if d.puede == false then sub = sub and (sub .. DOT .. L["no entra en la ruta"]) or L["no sé dónde se hace: no puede entrar"] end
 				local casilla
 				if d.puede ~= false then casilla = st.elegidas[d.id] == true end
 				l2[#l2 + 1] = { id = d.id, titulo = d.titulo, sub = sub, icono = "ic-reloj", tono = "aviso", despues = true, casilla = casilla }
