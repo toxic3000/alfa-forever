@@ -18,13 +18,14 @@
 --   prof    linea, nivel              hecha con el nivel de esa línea (nivel 1: aprenderla)
 --   lugar   modo = "servicio" (servicio, linea) | "punto" (mapa, x, y, f, nombre)
 --           | "marcador" (marcador + su mapa, x, y, nombre)      hecha al llegar
---   mision  quest, verbo = "accept" | "complete" | "turnin", titulo
+--   mision  quest, verbo = "accept" | "complete" | "turnin" | "hacer" (1.7.1: de principio a fin; Previas.lua), titulo
 --   nivel   nivel                     hecha con tu nivel
 --   rep     faccion, rango, nombre, desde   (1.5.7) hecha con tu reputación en esa facción (5 Amistoso ... 8 Exaltado)
 --   nota    texto                     la marcas tú
 --
 -- Datos de la cuenta (N.Datos("rutas").misPlanes):
---   { seq, orden = { id, ... }, lista = { [id] = { id, nombre, metas = { meta, ... }, creado, plantilla? } } }
+--   { seq, orden = { id, ... }, lista = { [id] = { id, nombre, metas = { meta, ... }, creado, plantilla?, mision? } } }
+--   (mision, 1.7.1: el plan es para llegar a esa misión; su nombre sale de ella. Previas.lua)
 -- Datos del personaje (N.DatosPersonaje("rutas")): planActivo = id,
 --   planHechas = { [id] = { [uid] = true } }.
 --
@@ -157,6 +158,17 @@ function Pl.NombrePlan(pl)
 			pedirNombre(o.item)
 		end
 	end
+	-- 1.7.1: el de un plan para llegar a una misión, con el título que da el juego.
+	if tonumber(pl.mision) then
+		local C = N.Cliente
+		local t = C and C.TituloMision and C.TituloMision(pl.mision)
+		if type(t) == "string" and t ~= "" then
+			local nombre = format(L["Llegar a %s"], M.Citar(t))
+			if pl.nombre ~= nombre then pl.nombre = nombre end
+		elseif pl.nombre == L["Mi plan"] then
+			pl.nombre = format(L["Llegar a %s"], M.Citar(M.TituloMision(pl.mision)))
+		end
+	end
 	return type(pl.nombre) == "string" and pl.nombre or L["Mi plan"]
 end
 
@@ -227,7 +239,7 @@ function Pl.NuevaMeta(m)
 	elseif m.tipo == "mision" then
 		t.quest = tonumber(m.quest)
 		if not t.quest then return nil end
-		t.verbo = (m.verbo == "accept" or m.verbo == "complete") and m.verbo or "turnin"
+		t.verbo = (m.verbo == "accept" or m.verbo == "complete" or m.verbo == "hacer") and m.verbo or "turnin"
 		t.titulo = type(m.titulo) == "string" and m.titulo or nil
 	elseif m.tipo == "nivel" then
 		t.nivel = max(2, min(80, floor(M.num(tonumber(m.nivel), 2))))
@@ -510,6 +522,7 @@ function Pl.Titulo(m)
 		local q = M.Citar(tituloMision(m))
 		if m.verbo == "accept" then return format(L["Tomar %s"], q) end
 		if m.verbo == "complete" then return format(L["Completar %s"], q) end
+		if m.verbo == "hacer" then return format(L["Hacer %s"], q) end
 		return format(L["Entregar %s"], q)
 	elseif t == "nivel" then
 		return format(L["Llegar a nivel %d"], m.nivel)
@@ -830,6 +843,11 @@ local function irA(m, auto, boton)
 		end
 		return M.Cerca and M.Cerca.Ir("trainer", m.linea) or false
 	elseif t == "mision" then
+		-- 1.7.1: una de un plan para llegar a otra: su guía es la del plan entero.
+		local act = Pl.Activo()
+		if act and act.mision and m.verbo == "hacer" then
+			for _, x in ipairs(act.metas) do if x.uid == m.uid then M.Recoger.Desbloquear(act.mision) return true end end
+		end
 		local C = Cp()
 		local en = C and llamar(C.EnMision, m.quest)
 		if en then
@@ -921,9 +939,16 @@ function Pl.Revisar(desdeReloj)
 		if not m then
 			M.Aviso(format(L["¡Terminaste %s!"], pl.nombre), L["Cumpliste todas sus metas. Elige otro plan o arma uno nuevo."],
 				{ lobo = "aullando", accion = { texto = L["Mis planes"], alClic = function() N.Abrir("planes") end } })
+			if pl.mision then M.Previas.AlTerminar(pl) end
 		elseif antes then
-			local n, total = Pl.Avance(pl)
-			M.Aviso(format(L["Meta cumplida (%d de %d)"], n, total), format(L["Sigue: %s"], Pl.Titulo(m)), { icono = Pl.ICONO[m.tipo] or "ic-exito" })
+			local titulo, texto, op
+			if pl.mision then titulo, texto, op = M.Previas.AlPlan(pl, m) end -- (1.7.1: solo queda la que querías)
+			if titulo then
+				M.Aviso(titulo, texto, op)
+			else
+				local n, total = Pl.Avance(pl)
+				M.Aviso(format(L["Meta cumplida (%d de %d)"], n, total), format(L["Sigue: %s"], Pl.Titulo(m)), { icono = Pl.ICONO[m.tipo] or "ic-exito" })
+			end
 		end
 		alLlegarTurno(m)
 		N.Emitir("ALFA_PLAN")
@@ -951,7 +976,8 @@ for _, ev in ipairs({ "BAG_UPDATE_DELAYED", "PLAYER_MONEY", "SKILL_LINES_CHANGED
 end
 N.AlConectar(function() N.Despues(2, function() if Pl.Activo() then ultima = nil Pl.Revisar() end end) end)
 
-function Pl.Seguir(id)
+-- (callado, 1.7.1: sin su aviso; quien lo llama da el suyo)
+function Pl.Seguir(id, callado)
 	local pl = Pl.De(id)
 	if not pl then return false end
 	soltarFlecha()
@@ -962,7 +988,7 @@ function Pl.Seguir(id)
 	local m = Pl.Actual(pl, true)
 	M.Empezar()
 	if m then
-		M.Aviso(format(L["Plan en marcha: %s"], pl.nombre), format(L["Primero: %s"], Pl.Titulo(m)), { lobo = "aullando" })
+		if not callado then M.Aviso(format(L["Plan en marcha: %s"], pl.nombre), format(L["Primero: %s"], Pl.Titulo(m)), { lobo = "aullando" }) end
 		alLlegarTurno(m)
 	end
 	return true

@@ -82,12 +82,23 @@ PASO("R46: el alt guardado dos veces sale una sola", function()
   for _, k in ipairs({ "Brisa-Forever", "Duo-", "Duo-Uno", "Duo-Dos", "Otro", "Otro-Forever" }) do lista[k] = nil end
 end)
 
-PASO("U26: «Ver bolsas» en combate las abre al terminar", function()
+PASO("U26: «Ver bolsas» en combate: ahí mismo; si el juego no deja, al terminar", function()
   V.MostrarBolsas(false)
   TIEMPO(1)
   impresos = {}
   local icl = InCombatLockdown
   InCombatLockdown = function() return true end
+  -- 1.7.1: las casillas no son protegidas, así que abren en plena pelea.
+  S.VerBolsas()
+  TIEMPO(1)
+  REVISA(V.BolsasVisibles(), "en combate «Ver bolsas» no las abrió")
+  V.MostrarBolsas(false)
+  TIEMPO(1)
+  REVISA(not V.BolsasVisibles(), "en combate no se cerraron")
+  impresos = {}
+  local Bt = NS_OF("Alfa_Bolsas").Botones
+  local protegidas = Bt.Protegidas
+  Bt.Protegidas = function() return true end
   S.VerBolsas()
   REVISA(dijo("Lo abro en cuanto termine la pelea."), "no dijo que las abre al terminar")
   REVISA(not V.BolsasVisibles(), "las abrió en combate")
@@ -95,6 +106,7 @@ PASO("U26: «Ver bolsas» en combate las abre al terminar", function()
   FIRE_EVENT("PLAYER_REGEN_ENABLED")
   RUN_TIMERS(2)
   REVISA(V.BolsasVisibles(), "al terminar la pelea no abrió las bolsas")
+  Bt.Protegidas = protegidas
   V.MostrarBolsas(false)
   TIEMPO(1)
 end)

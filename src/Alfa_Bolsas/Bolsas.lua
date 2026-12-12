@@ -345,6 +345,9 @@ function M.Vista()
 end
 
 function M.EnCombate() return InCombatLockdown and InCombatLockdown() and true or false end
+-- 1.7.1: ¿el juego impide ahora mismo mover, mostrar u ocultar las casillas en vivo (y la ventana que las lleva)?
+-- Solo en pelea y solo si el juego las trata como protegidas (Botones.lua, B.Protegidas: se le pregunta a él).
+function M.Bloqueado() return M.EnCombate() and M.Botones.Protegidas() end
 
 -- Un número del ajuste, dentro de [lo, hi].
 function M.Numero(clave, lo, hi)

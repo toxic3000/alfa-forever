@@ -40,7 +40,7 @@ lo de «Si pasa esto, mira aquí» vive en `tools/mapa.py`). `tools/prueba.py` r
 
 ## Los módulos
 
-### `src/Alfa_Bienvenida/` — 30 archivos. 17.276 líneas
+### `src/Alfa_Bienvenida/` — 30 archivos. 17.278 líneas
 Pruebas que lo usan (55): `prueba_156_ruido.lua`, `prueba_157_bolsas.lua`, `prueba_157_integracion.lua`, `prueba_157_jauria.lua`, `prueba_157_plano.lua`, `prueba_159_calma_lobo.lua`, `prueba_159_calma_mensajes.lua`, `prueba_159_menu_ajustes.lua` y más
 
 - `Acomodar.lua` — acomodar la pantalla (1.3.1; 1.4.0: todo se mueve)
@@ -74,8 +74,8 @@ Pruebas que lo usan (55): `prueba_156_ruido.lua`, `prueba_157_bolsas.lua`, `prue
 - `Ventana.lua` — la ventana de Alfa, más cómoda (1.3.7)
 - `Zen.lua` — el modo Zen (1.3.8)
 
-### `src/Alfa_Bolsas/` — 35 archivos. 14.261 líneas
-Pruebas que lo usan (41): `prueba_150_ventana_e.lua`, `prueba_156_limpieza.lua`, `prueba_157_bolsas.lua`, `prueba_159_candado.lua`, `prueba_162_destrabar.lua`, `prueba_170_oro_sesion.lua`, `prueba_170_valor.lua`, `prueba_171_cuadro.lua` y más
+### `src/Alfa_Bolsas/` — 35 archivos. 14.318 líneas
+Pruebas que lo usan (42): `prueba_156_limpieza.lua`, `prueba_157_bolsas.lua`, `prueba_159_candado.lua`, `prueba_162_destrabar.lua`, `prueba_170_oro_sesion.lua`, `prueba_170_valor.lua`, `prueba_171_cuadro.lua`, `prueba_171_pelea.lua` y más
 
 - `Abrir.lua` — «Abrir» y «Aprender» en el momento 1.4.0 (diario, 92 y 93)
 - `Acomodar.lua` — acomodar con un clic 1.3.0
@@ -215,11 +215,12 @@ Pruebas que lo usan (54): `prueba_170_publicar.lua`, `prueba_170_puerta.lua`, `p
 - `Vender.lua` — subastar fácil 1.2.9
 - `VentanaOficios.lua` — la ventana de oficios de 1 a 300 1.2.9
 
-### `src/Alfa_Comodidades/` — 53 archivos. 16.118 líneas
+### `src/Alfa_Comodidades/` — 54 archivos. 16.286 líneas
 Pruebas que lo usan (23): `prueba_150_o3b_misiones.lua`, `prueba_151_bugs_visual.lua`, `prueba_156_limpieza.lua`, `prueba_157_bolsas.lua`, `prueba_158_planificador.lua`, `prueba_170_acciones.lua`, `prueba_171_cuadro.lua`, `prueba_171_tiron.lua` y más
 
 - `Aire.lua` — el aviso de que se te acaba el aire (1.5.0)
 - `Barras.lua` — las barras de abajo con el estilo de Alfa
+- `BlancoFlecha.lua` — el clic en la flecha también selecciona (1.7.1)
 - `Botones.lua` — los botones del paso, con código propio (1.5.0)
 - `Calidad.lua` — las comodidades del juego, con código propio (1.4.8)
 - `Charla.lua` — tu chat, más a la mano (1.3.7)
@@ -549,8 +550,8 @@ Pruebas que lo usan (33): `prueba_157_mazmorras.lua`, `prueba_157_plano.lua`, `p
 - `Consejos/ZahurdaRajacieno.lua` — consejos por jefe para principiantes Zahúrda Rajacieno (razorfen-downs). Formato en LEEME.md
 - `Entregar.lua` — se los da a Alfa_Mazmorras al cargar (1.5.0, O57). Va al final del .toc: para entonces cada archivo de Consejos/ ya puso lo suyo en M.Consejos
 
-### `src/Alfa_Mundo/` — 43 archivos. 20.126 líneas
-Pruebas que lo usan (51): `prueba_156_recursos.lua`, `prueba_157_memoria.lua`, `prueba_157_oficios.lua`, `prueba_158_bordes.lua`, `prueba_158_seguidor.lua`, `prueba_159_menu_ventana.lua`, `prueba_170_ceder.lua`, `prueba_171_primera_entrada.lua` y más
+### `src/Alfa_Mundo/` — 43 archivos. 20.100 líneas
+Pruebas que lo usan (52): `prueba_157_memoria.lua`, `prueba_157_oficios.lua`, `prueba_158_bordes.lua`, `prueba_158_seguidor.lua`, `prueba_159_menu_ventana.lua`, `prueba_170_ceder.lua`, `prueba_171_pelea.lua`, `prueba_171_primera_entrada.lua` y más
 
 - `BotonViaje.lua` — el botón del hechizo de viaje bajo la flecha (1.5.0)
 - `Buscar.lua` — buscar un lugar por su nombre y la leyenda de las capas (1.3.9, mejora 78)
@@ -596,7 +597,7 @@ Pruebas que lo usan (51): `prueba_156_recursos.lua`, `prueba_157_memoria.lua`, `
 - `Ventana.lua` — la ventana del mapa continuo
 - `VueloCerca.lua` — «Aquí cerca hay un vuelo que no conoces» 1.4.0 (diario, 99)
 
-### `src/Alfa_Nucleo/` — 58 archivos. 38.575 líneas
+### `src/Alfa_Nucleo/` — 58 archivos. 38.608 líneas
 Pruebas que lo usan (1): `prueba_121.lua`
 
 - `Aprende.lua` — Alfa aprende Forever (1.4.7): quién da y recibe cada misión, dónde están los PNJ y qué sueltan
@@ -711,7 +712,7 @@ Pruebas que lo usan (30): `prueba_155_caza.lua`, `prueba_155_datos.lua`, `prueba
 
 - `BaseAlfa.lua` — los puntos de la base de nodos propia (1.4.7; 1.5.0 a pedido)
 
-### `src/Alfa_Rutas/` — 95 archivos. 47.583 líneas
+### `src/Alfa_Rutas/` — 97 archivos. 48.508 líneas
 Pruebas que lo usan (114): `prueba_171_primera_entrada.lua`, `prueba_171_tiron.lua`, `prueba_171_uso.lua`, `prueba_171_vuelta_oro.lua`, `prueba_botones.lua`, `prueba_humedales.lua`, `prueba_letras.lua`, `prueba_rutas.lua` y más
 
 - `Ajustar.lua` — «Tu ruta» se acomoda sola (1.7.0, R3 y R4)
@@ -788,6 +789,7 @@ Pruebas que lo usan (114): `prueba_171_primera_entrada.lua`, `prueba_171_tiron.l
 - `Pendientes.lua` — «Tienes misiones aquí» al volver a una zona (1.4.2)
 - `Plan.lua` — el planificador. Elige las misiones de cada tramo, las ordena por el camino más corto (Optimo.lua, 1.7.0) y las convierte en pasos de guía
 - `Planes.lua` — Mis planes, listas de metas que arma el jugador
+- `Previas.lua` — las misiones que te faltan para llegar a otra (1.7.1)
 - `Rastreador.lua` — el rastreador de pasos
 - `Recoger.lua` — dos guías al momento
 - `Recompensa.lua` — qué recompensa elegir en cada misión de tu guía 1.4.0 (28)
@@ -795,6 +797,7 @@ Pruebas que lo usan (114): `prueba_171_primera_entrada.lua`, `prueba_171_tiron.l
 - `RutaGrupo.lua` — seguir la ruta de alguien de tu grupo 1.3.3
 - `Rutas.lua` — las acciones de tus rutas propias (seguir una, agregarle un objeto) y el comando /alfa rutas
 - `SalirZona.lua` — «Antes de irte: tienes misiones por entregar aquí» (1.4.3, 38)
+- `Seguida.lua` — la misión que eliges es la que sigues (1.7.1)
 - `Senalar.lua` — señalar los objetos de tus misiones (1.4.2)
 - `Siguiente.lua` — la siguiente guía, sola 1.2.9
 - `Tareas.lua` — trabajo en segundo plano. Leer miles de misiones u objetos de una vez congelaría el juego, así que cada trabajo corre en una corrutina que se reparte en…
@@ -916,7 +919,7 @@ Pruebas que lo usan (6): `prueba_132_hoy.lua`, `prueba_137_oficios.lua`, `prueba
 
 - `Reemplazos.lua` — qué ventanas y avisos del motor toma Alfa
 
-### `motor/Alfa/Interfaz/` — 5 archivos. 1.073 líneas
+### `motor/Alfa/Interfaz/` — 5 archivos. 1.076 líneas
 
 - `Textos.lua` — Textos de la interfaz propia del motor
 - `TextosAjustes.lua` — Textos de la ventana de Alfa y de la interfaz de la guía (1.5.0, oleada 3). Mismo formato que Textos.lua: la clave es el texto en español y aquí va su…
@@ -928,7 +931,7 @@ Pruebas que lo usan (6): `prueba_132_hoy.lua`, `prueba_137_oficios.lua`, `prueba
 
 - `MinimapButton.lua` — el lobo del minimapa
 
-### `motor/Alfa/Nav/` — 2 archivos. 3.969 líneas
+### `motor/Alfa/Nav/` — 2 archivos. 3.991 líneas
 
 - `Alerts.lua` — los avisos de transporte (1.5.0, escrito de cero)
 - `Arrow.lua` — la flecha que te lleva (motor/Alfa/Nav/Arrow.lua)
@@ -954,7 +957,7 @@ Pruebas que lo usan (6): `prueba_132_hoy.lua`, `prueba_137_oficios.lua`, `prueba
 - `Options.lua` — La ventana principal de Alfa (docs/INTERFAZ.md). Basada en la ventana de opciones de Polestar (, The Polestar authors); reescrita por Arriba, en el armazon…
 - `Teclas.lua` — los atajos de teclado del addon Alfa
 
-### `motor/Alfa/Viaje/` — 16 archivos. 10.706 líneas
+### `motor/Alfa/Viaje/` — 16 archivos. 10.717 líneas
 
 - `Aprende.lua` — lo que Alfa aprende del juego al viajar (1.4.9)
 - `Buscador.lua` — el buscador de caminos a pie (1.5.8)

@@ -1743,6 +1743,10 @@ local function lugarDatos(o, c, x, y)
 			for _, n in ipairs(o.partes or {}) do partes[n] = true end
 			-- 1.5.8 (destinos): lo que juntas se elige pensando en a dónde lo llevas (quien la recibe)
 			local ancla
+			-- 1.7.1 (Seguida.lua, o.cerca): la misión que elegiste: de todo lo que le falta, lo más cerca de ti (en los datos va
+			-- en el orden del juego, y la flecha te cruzaba la zona con lo otro al lado)
+			local mejor, mc, mobj
+			local zyo = o.cerca and miAltura() or nil
 			for i = 1, #lst - 1, 3 do
 				k = k + 1
 				local t, id = lst[i], lst[i + 1]
@@ -1755,13 +1759,18 @@ local function lugarDatos(o, c, x, y)
 						p = deObjeto(d, id, c, x, y, o, true, ancla or nil)
 					elseif t == 3 then
 						p = deRef(d, -id, c, x, y)
-						if p then return p, id end -- (un objeto del mundo que hay que usar: Senalar.lua)
+						if p and not o.cerca then return p, id end -- (un objeto del mundo que hay que usar: Senalar.lua)
 					end
-					if p then return p end
+					if p and not o.cerca then return p end
+					if p then
+						local dd = dist(c, x, y, p)
+						local s = dd and (dd + subida(p, zyo)) / A_PIE + (p.espera or 0) or CRUCE * 10
+						if not mc or s < mc then mejor, mc, mobj = p, s, t == 3 and id or nil end
+					end
 				end
 			end
-			-- un suceso (ir a un lugar) sin punto en la base: donde se entrega
-			return nil
+			-- (un suceso, ir a un lugar, sin punto en la base: donde se entrega)
+			return mejor, mobj
 		end
 	end
 	-- 1.5.5 (PL2): juntar: de quien lo suelta, los objetos del mundo que lo traen y quien
@@ -1772,6 +1781,41 @@ local function lugarDatos(o, c, x, y)
 	end
 	if tipo == "entrenar" and not o.oficio and not P.EnCombate() then return deEntrenador(d, c, x, y) end
 	return nil
+end
+
+-- 1.7.1 (el clic en la flecha, MotorFlecha.lua): TODOS los lugares de lo que le falta a una meta de matar, juntar o
+-- usar, cada uno con su `pnj` u `objeto` -> lista | nil. Se guarda mientras no cambie lo que falta: el registro lo rehace.
+local abiertosDe = setmetatable({}, { __mode = "k" }) -- objetivo -> { firma, lista }
+function P.PuntosAbiertos(o)
+	local d = AD()
+	if not (d and type(o) == "table") or o.mapa then return nil end
+	local tipo = o.tipo
+	local piezas = {} -- { t, id }: lo que falta
+	if tipo == "hacer" and o.mision then
+		local m = mision(d, o.mision)
+		local objs, lst, k = objetivos(o.mision), m and m.objetivos or {}, 0
+		for i = 1, #lst - 1, 3 do
+			k = k + 1
+			local si = not o.partes
+			for _, n in ipairs(o.partes or {}) do if n == k then si = true end end
+			if si and not (objs and objs[k] and objs[k].finished) then piezas[#piezas + 1] = { lst[i], lst[i + 1] } end
+		end
+	elseif (tipo == "juntar" or tipo == "comprar") and o.objeto then
+		piezas[1] = { 2, o.objeto }
+	end
+	if #piezas == 0 then return nil end
+	local firma = catalogo(d)
+	for _, z in ipairs(piezas) do firma = firma .. z[1] .. ":" .. z[2] .. ";" end
+	local e = abiertosDe[o]
+	if e and e.firma == firma then return e.lista end
+	local l = {}
+	for _, z in ipairs(piezas) do
+		if z[1] == 1 then sumarPuntos(d, l, z[2], { pnj = z[2] })
+		elseif z[1] == 2 then for _, p in ipairs(puntosFuentes(d, z[2], tipo == "hacer")) do l[#l + 1] = p end
+		elseif z[1] == 3 then sumarPuntos(d, l, -z[2], { objeto = z[2] }) end
+	end
+	abiertosDe[o] = { firma = firma, lista = l }
+	return l
 end
 
 -- 1.5.5: una misión de tu registro que los datos de Alfa no traen (las propias de

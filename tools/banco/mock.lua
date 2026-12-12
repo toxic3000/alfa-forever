@@ -730,7 +730,9 @@ function Frame:IsIgnoringParentScale() return rawget(self, "_sinEscalaPadre") an
 function Frame:SetFixedFrameStrata() end
 function Frame:SetFixedFrameLevel() end
 function Frame:SetPropagateKeyboardInput() end
-function Frame:EnableKeyboard() end
+-- 1.7.1: el teclado cuenta (un marco con el teclado y sin dejar pasar las teclas se las queda todas: TECLAS_ATRAPADAS)
+function Frame:EnableKeyboard(si) rawset(self, "_teclado", si and true or false) end
+function Frame:IsKeyboardEnabled() return rawget(self, "_teclado") == true end
 function Frame:SetHitRectInsets() end
 function Frame:SetAttribute(k, v) self._attr = self._attr or {}; self._attr[k] = v end
 function Frame:GetAttribute(k) return self._attr and self._attr[k] end
@@ -785,14 +787,16 @@ function ALL_FRAMES() return allFrames end
 -- que cada escena puede cambiar), llama una función protegida (las que la
 -- documentación del juego marca IsProtectedFunction, Simple*APIDocumentation.lua de
 -- referencia/) sobre un marco protegido:
---   * de forma explícita: una plantilla Secure* o una protegida de Blizzard, como
---     ContainerFrameItemButtonTemplate (los botones de las casillas de las bolsas);
+--   * de forma explícita: una plantilla Secure* (en el juego, solo SecureFrameTemplate lleva
+--     protected="true", y lo que hereda de ella). 1.7.1: las casillas de las bolsas
+--     (ContainerFrameItemButtonTemplate) NO lo son (Mainline/ContainerFrame.xml); darlas por
+--     protegidas dejaba las bolsas de Alfa sin abrir en pelea. Con BANCO_BOLSAS_PROTEGIDAS=1, como si lo fueran;
 --   * de forma implícita: todo marco que tiene adentro uno protegido (su padre, el
 --     padre de su padre...: la ventana de las bolsas, su «porta»), como IsProtected
 --     del juego. UIParent y WorldFrame no cuentan (los protege serie150_comun.lua).
 -- PLAYER_REGEN_DISABLED llega justo antes del candado (ahí todavía se puede).
-PLANTILLAS_PROTEGIDAS = { ContainerFrameItemButtonTemplate = true, BankItemButtonGenericTemplate = true,
-  ReagentBankItemButtonGenericTemplate = true }
+PLANTILLAS_PROTEGIDAS = os.getenv("BANCO_BOLSAS_PROTEGIDAS") == "1" and { ContainerFrameItemButtonTemplate = true,
+  BankItemButtonGenericTemplate = true, ReagentBankItemButtonGenericTemplate = true } or {}
 BLOQUEOS_BANCO = {}
 FUNCIONES_PROTEGIDAS = {}
 for _, k in ipairs({
@@ -901,3 +905,14 @@ for k, campo in pairs(RESTRINGIDAS_EN_PELEA) do
   end
 end
 function Frame:GetPropagateKeyboardInput() return rawget(self, "_teclasAlJuego") == true end
+-- 1.7.1: los marcos de Alfa a la vista que se quedan con todas las teclas (ni caminar, ni pelear, ni Esc).
+function TECLAS_ATRAPADAS()
+  local out = {}
+  for _, f in ipairs(allFrames) do
+    if rawget(f, "_teclado") and f._kind ~= "EditBox" and not f:GetPropagateKeyboardInput() and f:IsVisible()
+      and tostring(rawget(f, "_origen") or ""):find("Alfa", 1, true) then
+      out[#out + 1] = tostring(rawget(f, "_name") or rawget(f, "_origen"))
+    end
+  end
+  return out
+end

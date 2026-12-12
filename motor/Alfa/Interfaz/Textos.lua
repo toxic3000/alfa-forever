@@ -8,6 +8,9 @@
 local _, M = ...
 
 M.EN = {
+	-- 1.7.1: el clic en la flecha (Nav/Arrow.lua)
+	["Al más cercano"] = "To the nearest",
+	["Clic: va a lo más cercano. Otro clic, a lo que sigue."] = "Click: goes to the nearest one. Click again for the next one.",
 	-- 1.7.1 (ruido): el cuadro de un objeto o una criatura, con dos líneas de Alfa (Base/Ganchos.lua)
 	["Mayús: más"] = "Shift: more",
 	-- 1.4.1: el elevador con la voz y la tarjeta de Alfa (Nav/Arrow.lua)

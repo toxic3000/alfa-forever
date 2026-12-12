@@ -505,6 +505,13 @@ C_Timer = {
 }
 if os and os.getenv and os.getenv("BANCO_TEMPORIZADORES_REALES") then RELOJ_FIEL() end
 
+-- 1.7.1: las teclas de las bolsas (B, Mayús+B...) existen al cargar, como en el juego: así Alfa las sigue
+-- (Alfa_Bolsas/Reemplazo.lua) y una escena puede pulsarlas. Las de mentira de mancha.lua van aparte.
+for _, n in ipairs({ "ToggleAllBags", "ToggleBackpack", "ToggleBag", "OpenAllBags", "OpenAllBagsMatchingContext",
+  "OpenBackpack", "OpenBag", "CloseAllBags", "CloseBackpack" }) do
+  if rawget(_G, n) == nil then rawset(_G, n, function() end) end
+end
+
 -- hooksecurefunc(table?, name, fn)
 function hooksecurefunc(t, name, fn)
   if type(t) == "string" then t, name, fn = _G, t, name end

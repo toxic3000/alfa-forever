@@ -586,10 +586,21 @@ function V.DistanciaDestino()
 	return sqrt(dn * dn + dw * dw)
 end
 
--- Otro lugar de un área (un punto de la guía con varios `spots`): lo decide la guía.
+-- Otro lugar de lo que hace falta (un área con varios `spots` o, desde la 1.7.1, cualquier bicho u objeto de la meta): lo
+-- decide la guía. V.HayOtroPunto() -> bool, sin mover nada.
+function V.HayOtroPunto()
+	local t = actual
+	if not t then return false end
+	if t.spots then return true end
+	local G = deGuia(t)
+	local f = G and G.HayOtroPunto
+	if type(f) ~= "function" then return false end
+	local ok, si = pcall(f, t)
+	return ok and si and true or false
+end
 function V.OtroPunto(i)
 	local t = actual
-	if not (t and t.spots) then return false end
+	if not t then return false end
 	local G = deGuia(t)
 
 	local f = G and G.OtroPunto

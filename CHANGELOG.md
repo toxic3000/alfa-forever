@@ -2,7 +2,7 @@
 
 ## 1.7.1 — Qué cae en tu zona (11/12/2026)
 
-La Enciclopedia vuelve al menú y te dice qué sueltan los enemigos de cada zona; guardas tus búsquedas con un clic; y Alfa habla menos y va más ligera.
+La Enciclopedia vuelve al menú y te dice qué sueltan los enemigos de cada zona; la misión que eliges es la que sigues, en el recuadro y en la flecha; un plan te lleva a las misiones que aún no puedes tomar; y el mapa y las bolsas abren bien en plena pelea.
 
 **Español**
 
@@ -15,6 +15,12 @@ La Enciclopedia vuelve al menú y te dice qué sueltan los enemigos de cada zona
 - **La ficha de una zona** dice quiénes son sus enemigos y qué sueltan, con los que puedes cazar primero.
 - **Más corto:** `/alfa botin zona` abre lo que cae donde estás.
 
+*Tus misiones*
+- **La misión que eliges es la que sigues:** el recuadro cambia a ella en el momento, con lo que pide y cuánto llevas; al completarla te manda a entregarla, y después vuelves a la guía o la ruta que llevabas, donde ibas.
+- **Clic en la flecha, a lo más cercano:** va al enemigo, la persona o el objeto más cercano de lo que te falta, y otro clic va al que sigue. Si es alguien a quien se puede seleccionar y ya estás cerca, también lo selecciona. En combate el juego no deja que un addon seleccione por ti: ahí el clic solo mueve la flecha.
+- **¿No puedes tomar la misión que te comparten?** Alfa te dice cuáles te faltan antes y, con un clic, arma el plan para llegar a ella: en orden, paso a paso en el recuadro y con su cuenta («1 de 3 metas»). Cuando solo queda ella, te avisa y se la pides a quien la lleva.
+- **Lo que lleva tu grupo,** en Mis misiones: cuáles ya puedes tomar y a cuáles les falta algo antes. Para verlo, tu compañero también necesita Alfa.
+
 *Menos ruido*
 - **El cuadro de un objeto o una criatura, en dos líneas:** las dos que más te sirven. Con Mayús salen todas, y en Ajustes puedes pedirlas siempre.
 - **Al terminar una vuelta de oro, una sola tarjeta** compara lo que Alfa calculó con lo que ganaste, sin contar el correo.
@@ -25,6 +31,8 @@ La Enciclopedia vuelve al menú y te dice qué sueltan los enemigos de cada zona
 - **Entrar por primera vez con una versión nueva** cuesta menos.
 
 *Arreglos*
+- **El mapa en combate** se ve igual que fuera de la pelea, sin quedar borroso ni con parches, y ya no se come tus teclas si lo abres por primera vez peleando.
+- **Las bolsas en combate:** abren, cierran y se acomodan como siempre, y lo que saqueas aparece al momento.
 - **Tu ficha ya no se queda en 0 de oro** ni sin oficios al salir del juego.
 - **«La última vez…»** vuelve a decir las misiones que dejaste listas para entregar.
 - **`/alfa confirmar` es más corto:** pocas cosas que probar, y casi todas se marcan solas mientras juegas.
@@ -40,6 +48,12 @@ La Enciclopedia vuelve al menú y te dice qué sueltan los enemigos de cada zona
 - **A zone's card** tells you who its enemies are and what they drop, with the ones you can hunt first.
 - **Shorter:** `/alfa botin zona` opens what drops where you are.
 
+*Your quests*
+- **The quest you pick is the one you follow:** the tracker switches to it right away, with what it asks for and your progress; once it's done it sends you to turn it in, and then you go back to the guide or route you were on, right where you were.
+- **Click the arrow, go to the nearest:** it points to the nearest enemy, person or object you still need, and another click goes to the next one. If it's someone you can target and you're already close, it targets them too. In combat the game doesn't let an addon target for you, so there the click only moves the arrow.
+- **Can't take the quest they're sharing?** Alfa tells you which ones you need first and, with one click, builds the plan to get there: in order, step by step in the tracker and keeping count ("1 of 3 goals"). When only that quest is left, it lets you know and you ask whoever has it.
+- **What your group has,** in My quests: which ones you can take now and which ones need something first. Your companion needs Alfa too for this.
+
 *Less noise*
 - **An item or creature tooltip, in two lines:** the two that help you most. Hold Shift to see them all, or ask for all of them always in Settings.
 - **When you finish a gold round, a single card** compares what Alfa estimated with what you earned, not counting the mail.
@@ -50,6 +64,8 @@ La Enciclopedia vuelve al menú y te dice qué sueltan los enemigos de cada zona
 - **Logging in for the first time with a new version** costs less.
 
 *Fixes*
+- **The map in combat** looks the same as out of a fight, no longer blurry or patchy, and it no longer swallows your keys if you open it for the first time while fighting.
+- **Your bags in combat:** they open, close and arrange themselves as always, and what you loot shows up right away.
 - **Your card no longer stays at 0 gold** or without professions when you leave the game.
 - **"Last time…"** tells you again which quests you left ready to turn in.
 - **`/alfa confirmar` is shorter:** few things to try, and almost all of them check themselves off while you play.

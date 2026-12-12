@@ -107,6 +107,22 @@ local function dentroDeAlgoVisible(f)
   return false
 end
 
+-- 1.7.1: el botón seguro que va encima de la flecha (f.alfaSobre) no se dibuja: vale solo si de verdad está sobre algo de
+-- Alfa que se ve (su mismo lugar y tamaño, con 3 px de margen). Suelto, es una pared como cualquier otra.
+local function sobreAlgoVisible(f)
+  if not rawget(f, "alfaSobre") then return false end
+  local l, b, w, h = f:GetRect()
+  for _, x in ipairs(ALL_FRAMES()) do
+    local k = rawget(x, "_kind")
+    if x ~= f and k ~= "Texture" and k ~= "FontString" and k ~= "Line" and k ~= "MaskTexture" and RATON_DE_ALFA(x) and x:IsVisible() then
+      local pl, pb, pw, ph = x:GetRect()
+      if pw and math.abs(pl - l) <= 3 and math.abs(pb - b) <= 3 and math.abs(pw - w) <= 3 and math.abs(ph - h) <= 3
+        and alfaEfectiva(x) > 0.05 and seVe(x) then return true end
+    end
+  end
+  return false
+end
+
 local function tomaClic(f)
   if not rawget(f, "_mouse") then return false end
   local c = rawget(f, "_clic")
@@ -159,7 +175,7 @@ local function paredes(permitidos)
         -- (una × que se asoma al pasar el ratón, dentro de un anuncio que se ve, no estorba)
         if a < 0.05 and not dentroDeAlgoVisible(f) then
           out[#out + 1] = ("%s toma el %s con alfa %.2f (%dx%d)"):format(n, que, a, w, h)
-        elseif not seVe(f) and not dentroDeAlgoVisible(f) then
+        elseif not seVe(f) and not dentroDeAlgoVisible(f) and not sobreAlgoVisible(f) then
           out[#out + 1] = ("%s toma el %s sin dibujar nada (%dx%d)"):format(n, que, w, h)
         end
       end
@@ -189,7 +205,7 @@ function RATON_BARRIDO(momento, permitidos)
           local f = RATON_ARRIBA(W * gx, H * gy, que)
           if f and RATON_DE_ALFA(f) and not vistos[f] then
             vistos[f] = true
-            if alfaEfectiva(f) < 0.05 or not (seVe(f) or dentroDeAlgoVisible(f)) then
+            if alfaEfectiva(f) < 0.05 or not (seVe(f) or dentroDeAlgoVisible(f) or sobreAlgoVisible(f)) then
               if not (permitidos and permitidos(f, nombreDe(f))) then
                 out[#out + 1] = ("%s: en (%d,%d) el %s va a %s, que no se ve"):format(momento, W * gx, H * gy, que, nombreDe(f))
               end

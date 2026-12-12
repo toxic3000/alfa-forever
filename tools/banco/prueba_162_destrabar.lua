@@ -46,12 +46,16 @@ PASO("las bolsas vuelven a ser de Alfa aunque el juego no avise el fin de la pel
     print("MIDE [destrabar] sin el reemplazo de bolsas activo en esta escena: se salta")
     return
   end
+  -- (1.7.1: las bolsas pasan al juego en pelea solo si él protege las casillas)
+  local protegidas = Bo.Botones.Protegidas
+  Bo.Botones.Protegidas = function() return true end
   enPelea = true
   FIRE_EVENT("PLAYER_REGEN_DISABLED")
   REVISA(R.DelJuegoEnPelea(), "en pelea, las bolsas no pasaron al juego")
   enPelea = false
   TIEMPO(6)
   REVISA(not R.DelJuegoEnPelea(), "la tecla B se quedó con las bolsas del juego (hay que recargar)")
+  Bo.Botones.Protegidas = protegidas
 end)
 
 PASO("sin nada atorado, nada se toca ni se anota", function()

@@ -448,8 +448,8 @@ end
 S.Dicho = dicho
 
 function S.VerBolsas()
-	if M.EnCombate() then
-		-- 1.4.8 (U26): las bolsas se abren al terminar la pelea.
+	if M.Bloqueado() then
+		-- 1.4.8 (U26): si el juego no deja ahora, se abren al terminar la pelea.
 		N.Imprimir(L["Lo abro en cuanto termine la pelea."])
 		N.FueraDeCombate("bolsas.verBolsas", S.VerBolsas)
 		return

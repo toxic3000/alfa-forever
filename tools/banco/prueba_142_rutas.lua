@@ -53,6 +53,9 @@ local A, N = Alfa, AlfaNucleo
 local K = N.Kit
 local Ru = NS_OF("Alfa_Rutas")
 local Ix = Ru and Ru.Indice
+-- 1.7.1: la misión que eliges pasa al recuadro (Seguida.lua, prueba_171_seguida). Aquí, con misiones y flecha de mentira, se
+-- prueba la salida de cuando no se puede: la flecha sola, con su aviso y su viaje.
+if Ru and Ru.Seguida then Ru.Seguida.Seguir = function() return false end end
 
 -- Cambia campos de una tabla mientras corre fn.
 -- puente 1.4.9: lo que la prueba pone en el motor (A.PlayerPoint, A.DirectTravelCost,

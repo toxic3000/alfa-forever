@@ -450,7 +450,7 @@ FORMAS.mision = function(p)
 		self.res:Set({})
 		self.elegido = m and { id = m.quest, titulo = m.titulo or M.TituloMision(m.quest) } or nil
 		self.estado:Set(self.elegido and format(L["Elegiste: %s"], self.elegido.titulo) or L["Escribe al menos dos letras."])
-		self.verbo:SetValor(m and m.verbo or "turnin")
+		self.verbo:SetValor(m and m.verbo ~= "hacer" and m.verbo or "turnin")
 	end
 	function f:Leer()
 		if not self.elegido then return nil, L["Busca y elige una misión."] end

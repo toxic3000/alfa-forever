@@ -20,6 +20,7 @@ Su propia página, hecha con el Kit (`Pagina.lua`): **Ajustes > Comodidades** (`
 | Estilo de las barras | **Dar a las barras el estilo de Alfa**: barra principal, botones de acción, barras extra, experiencia y reputación, menú y bolsas; grifos como están, del color del estilo u ocultos |
 | Marcos y barra | Colores de clase en tu marco y en el del objetivo · ocultar los grifos · **avisar si la barra de una forma está vacía** (druida, guerrero, pícaro) y llenarla |
 | Cuadro de información | A quién apunta, rango de tu hermandad, ocultarlo en combate y verlo con Mayús |
+| Flecha (`BlancoFlecha.lua`, 1.7.1) | El clic en la flecha también **selecciona** al más cercano: un botón seguro sin dibujo encima de la flecha, solo con alguien cerca y fuera de combate |
 | Probador | Botones de objetos y control de animación |
 | Cámara | Alejar más la cámara |
 | Silenciar sonidos | Voces de error, diálogos, mascotas, gestos y tu lista (con "Ver tu lista") |

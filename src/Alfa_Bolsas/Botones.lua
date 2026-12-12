@@ -269,9 +269,9 @@ function B.Medir(b, tam)
 	-- Otra generación de pantalla o de letra: forzar (Forever guarda la de antes).
 	local forzar = (p.tam or 0) > 0
 	p.tam, p.gen, p.cara = tam, B.gen, cara
-	-- 1.5.0: una casilla en vivo es protegida (ContainerFrameItemButtonTemplate):
-	-- en pelea su tamaño no se toca (la pelea lo bloquea); lo de adentro, sí.
-	if p.vivo and M.EnCombate() then
+	-- 1.5.0: si el juego protege las casillas en vivo, en pelea su tamaño no se toca
+	-- (la pelea lo bloquea); lo de adentro, sí.
+	if p.vivo and M.Bloqueado() then
 		if K.num(b:GetWidth(), 0) ~= tam then
 			p.tam = nil
 			N.FueraDeCombate("bolsas.refrescar", B.Refrescar)
@@ -313,9 +313,31 @@ local function ocultarAjenas(b)
 	if nt then nt:SetAlpha(0) end
 end
 
+-- 1.7.1 (Toxic: «las bolsas en combate están bugueadas»): la 1.5.0 dio por hecho que las casillas en vivo son
+-- protegidas y en pelea dejaba las bolsas del juego en su lugar. La plantilla no lo es (Mainline/ContainerFrame.xml no
+-- lleva protected="true", ni nada de lo que hereda), pero en vez de suponerlo otra vez se le pregunta al juego con la
+-- primera que se crea. Si un día dijera que sí, en pelea se queda lo de la 1.5.0.
+local protegidas
+local function preguntar(b)
+	if protegidas == nil and b and b.IsProtected then
+		local ok, si = pcall(b.IsProtected, b)
+		protegidas = ok and si and true or false
+	end
+end
+function B.Protegidas()
+	if protegidas == nil then
+		local oculto = CreateFrame("Frame")
+		oculto:Hide()
+		local ok, b = pcall(CreateFrame, "ItemButton", nil, oculto, "ContainerFrameItemButtonTemplate")
+		if ok then preguntar(b) end
+	end
+	return protegidas == true
+end
+
 function B.Vivo(porta)
 	local ok, b = pcall(CreateFrame, "ItemButton", nil, porta, "ContainerFrameItemButtonTemplate")
 	if not ok or not b then return nil end
+	preguntar(b)
 	b:SetFrameLevel(porta:GetFrameLevel() + 1)
 	local cd = b.Cooldown
 	if type(cd) == "table" and cd.SetFrameLevel then cd:SetFrameLevel(b:GetFrameLevel() + 1) end
@@ -791,8 +813,8 @@ function B.OtraVezTodo()
 end
 
 function B.Refrescar()
-	-- 1.5.0: en pelea, al terminar (las casillas en vivo son protegidas).
-	if M.EnCombate() then
+	-- 1.5.0: si el juego protege las casillas en vivo, al terminar la pelea.
+	if M.Bloqueado() then
 		N.FueraDeCombate("bolsas.refrescar", B.Refrescar)
 		return
 	end

@@ -377,6 +377,14 @@ function P.EnPestana(id)
 	return nil
 end
 
+-- 1.7.1: las pestañas que cuentan para el tope: la misión que elegiste (Seguida.lua) está de paso y no ocupa lugar.
+G.SIN_CUPO = {}
+function P.Ocupadas()
+	local n = 0
+	for _, id in ipairs(P.Estado().pestanas) do if not G.SIN_CUPO[id] then n = n + 1 end end
+	return n
+end
+
 function G.Actual()
 	local e = P.Estado()
 	local id = e.activa and e.pestanas[e.activa]
@@ -420,9 +428,9 @@ function G.AbrirPestana(id, activar, en)
 	local e = P.Estado()
 	local i = P.EnPestana(id)
 	if not i then
-		if #e.pestanas >= G.MAX_PESTANAS then
+		if not G.SIN_CUPO[id] and P.Ocupadas() >= G.MAX_PESTANAS then
 			-- quien lleva las pestañas (EnCurso.lua) puede hacer lugar (la más vieja sin usar)
-			if not (type(G.HacerLugar) == "function" and G.HacerLugar(id) == true and #e.pestanas < G.MAX_PESTANAS) then
+			if not (type(G.HacerLugar) == "function" and G.HacerLugar(id) == true and P.Ocupadas() < G.MAX_PESTANAS) then
 				return nil, "pestanas"
 			end
 		end

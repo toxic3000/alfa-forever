@@ -707,7 +707,7 @@ local function enCombate() return pelea or (InCombatLockdown and InCombatLockdow
 -- V.OtroLugar = { disponible = fn() -> bool, ir = fn() -> bool }.
 local function hayOtroLugar()
 	local t = V.DestinoActual()
-	if t and t.spots then return true end
+	if t and (t.spots or V.HayOtroPunto and V.HayOtroPunto()) then return true end
 	local o = V.OtroLugar
 	if type(o) == "table" and type(o.disponible) == "function" then
 		local ok, si = pcall(o.disponible)
@@ -726,6 +726,21 @@ local function irOtroLugar()
 	return false
 end
 Arrow.OtroLugar, Arrow.HayOtroLugar = irOtroLugar, hayOtroLugar
+
+-- 1.7.1: dónde se le puede hacer clic a la flecha ahora: la placa de llegada si trae a dónde más ir; si no, la flecha.
+-- nil en combate, escondida o encima de una ventana. -> el marco | nil   (Comodidades/BlancoFlecha.lua)
+function Arrow.AlMasCerca() -- ¿el clic va a lo más cercano (un bicho, un objeto) y no a «el siguiente lugar» de una lista?
+	local t = V.DestinoActual()
+	return t and not t.spots and V.HayOtroPunto and V.HayOtroPunto() or false
+end
+function Arrow.ZonaClic()
+	if enCombate() or not marco:IsVisible() or (marco:GetEffectiveAlpha() or 1) < 0.05 then return nil end
+	if llegada and llegada:IsVisible() then
+		local b = llegada.Siguiente
+		return not llegada.alfaOculta and b and b:IsShown() and b:IsMouseEnabled() and llegada or nil
+	end
+	return marco:IsMouseEnabled() and disco:IsVisible() and marco or nil
+end
 
 -- La letra de Alfa para un rol del Kit, con la sombra del tema (la placa ya
 -- da el fondo: sin contorno grueso).
@@ -1049,6 +1064,8 @@ local function pintarLlegada(m)
 		if otro then
 			b:ClearAllPoints()
 			b:SetPoint("TOPLEFT", f, "TOPLEFT", x, -(y + 8))
+			local dice = Arrow.AlMasCerca() and Tx("Al más cercano") or Tx("Siguiente lugar") -- (1.7.1)
+			if b.alfaDice ~= dice then b.alfaDice = dice b:SetText(dice) end
 			local peleando = enCombate()
 			b:EnableMouse(not peleando)
 			b:SetAlpha(peleando and 0.5 or 1)
@@ -3136,32 +3153,40 @@ end
 
 -- Arrastrar la flecha (con ui.lockHud, solo con Mayús: AlfaBase.ArrastreBloqueado)
 -- y el clic que no fue arrastre (lleva al siguiente lugar de un área).
+-- 1.7.1: en una tabla (Arrow.Raton): el botón seguro que va encima (Comodidades/BlancoFlecha.lua, para que el clic también
+-- seleccione) le pasa aquí lo que le hacen con el ratón.
 local arrastre = { va = false, hubo = false }
-marco:SetScript("OnMouseDown", function() arrastre.hubo = false end)
-marco:SetScript("OnDragStart", function(self)
-	arrastre.hubo = true
-	if AlfaBase.ArrastreBloqueado() then return end
-	arrastre.va = true
-	self:StartMoving()
-end)
-marco:SetScript("OnDragStop", function(self)
-	if not arrastre.va then return end
-	arrastre.va = false
-	self:StopMovingOrSizing()
-	local punto, _, relativo, x, y = self:GetPoint(1)
-	if punto then AlfaBase.PonerAjuste("nav.arrowPos", { point = punto, relPoint = relativo, x = x, y = y }) end
-end)
-marco:SetScript("OnMouseUp", function(_, boton)
-	if boton == "LeftButton" and not arrastre.hubo then irOtroLugar() end
-end)
-
-marco:SetScript("OnEnter", function(self)
-	local B = AlfaBase
+Arrow.Raton = {
+	OnMouseDown = function() arrastre.hubo = false end,
+	OnDragStart = function()
+		arrastre.hubo = true
+		if AlfaBase.ArrastreBloqueado() then return end
+		arrastre.va = true
+		marco:StartMoving()
+	end,
+	OnDragStop = function()
+		if not arrastre.va then return end
+		arrastre.va = false
+		marco:StopMovingOrSizing()
+		local punto, _, relativo, x, y = marco:GetPoint(1)
+		if punto then AlfaBase.PonerAjuste("nav.arrowPos", { point = punto, relPoint = relativo, x = x, y = y }) end
+	end,
+	OnMouseUp = function(_, boton)
+		if boton == "LeftButton" and not arrastre.hubo then irOtroLugar() end
+	end,
+	OnLeave = function()
+		lavado:Hide()
+		GameTooltip:Hide()
+	end,
+}
+function Arrow.Raton.OnEnter()
+	local self, B = marco, AlfaBase
 	lavado:SetShown(not B.ArrastreBloqueado())
 	GameTooltip:SetOwner(self, "ANCHOR_BOTTOM")
 	GameTooltip:SetText(Tx("Flecha de Alfa"))
 	GameTooltip:AddLine(B.Ajuste("ui.lockHud") and Tx("Mayús+arrastrar para moverla.") or Tx("Arrastra para moverla."), Arrow.RGB("text"))
-	if hayOtroLugar() then GameTooltip:AddLine(Tx("Haz clic para ir al siguiente lugar."), Arrow.RGB("text")) end
+	if hayOtroLugar() then GameTooltip:AddLine(Arrow.AlMasCerca() and Tx("Clic: va a lo más cercano. Otro clic, a lo que sigue.")
+		or Tx("Haz clic para ir al siguiente lugar."), Arrow.RGB("text")) end
 	-- 1.4.0 (2): la meta entera, si en la flecha va acortada.
 	if Meta.entera ~= "" and Meta.entera ~= Meta.mostrada and txtMeta:IsShown() then
 		GameTooltip:AddLine(" ")
@@ -3169,11 +3194,8 @@ marco:SetScript("OnEnter", function(self)
 		GameTooltip:AddLine(Meta.entera, r, g, b, true)
 	end
 	GameTooltip:Show()
-end)
-marco:SetScript("OnLeave", function()
-	lavado:Hide()
-	GameTooltip:Hide()
-end)
+end
+for script, fn in pairs(Arrow.Raton) do marco:SetScript(script, fn) end
 
 local function acotar(v, bajo, alto, fabrica)
 	v = tonumber(v) or fabrica

@@ -24,7 +24,8 @@
 --   RutaGrupo.Seguir(nombre) -> ok     RutaGrupo.Dejar()
 --   RutaGrupo.Siguiendo() -> nombre | nil
 --   RutaGrupo.Pedir(nombre, ids) -> ok
---   RutaGrupo.QueLleva() -> { { nombre, completo, ids = { qid... } }, ... }
+--   RutaGrupo.QueLleva() -> { { nombre, completo, ids = { qid... } }, ... }   las que no tienes y ya puedes tomar
+--   RutaGrupo.LeFaltan() -> lo mismo, las que piden otras antes (1.7.1; Previas.lua: pedírselas no servía)
 --   RutaGrupo.Aviso() -> el aviso del rastreador | nil
 --   RutaGrupo.AlMensaje(texto, remitente)   (lo que llega; el banco lo llama)
 --   RutaGrupo.TextoMeta(g) -> texto | nil   (1.7.0, G4) tu grupo bajo un objetivo del rastreador:
@@ -371,7 +372,8 @@ function RG.TextoMeta(g)
 	return texto
 end
 
-function RG.QueLleva()
+-- que: "ya" (o no se sabe qué pide: se puede probar) | "faltan" (Disp.Faltan)
+local function repartir(que)
 	local out = {}
 	local P = party()
 	if not (activo() and P and type(P.Members) == "function") then return out end
@@ -383,7 +385,11 @@ function RG.QueLleva()
 				local ids = {}
 				for qid in pairs(pm.quests) do
 					qid = tonumber(qid)
-					if qid and teSirve(qid) then ids[#ids + 1] = qid end
+					if qid and teSirve(qid) then
+						local e = M.Disp.Faltan(qid)
+						if e == "nose" then e = "ya" end
+						if e == que then ids[#ids + 1] = qid end
+					end
 				end
 				table.sort(ids)
 				if #ids > 0 then out[#out + 1] = { nombre = m.corto, completo = m.completo, ids = ids } end
@@ -392,6 +398,8 @@ function RG.QueLleva()
 	end
 	return out
 end
+function RG.QueLleva() return repartir("ya") end
+function RG.LeFaltan() return repartir("faltan") end
 
 -- 1.3.9 (29): las misiones que llevan los dos (tú y cada compañero).
 -- -> { { nombre, completo, ids = { qid... } }, ... }
@@ -484,7 +492,7 @@ function RG.Aviso()
 				dos = { L["Seguir su ruta"], function() pedidas[c.completo] = true RG.Seguir(c.completo) end } }
 		end
 	end
-	return nil
+	return M.Previas.Aviso() -- (1.7.1: las que aún no puedes tomar, con el plan para llegar a ellas)
 end
 
 -- 1.3.8: cerrada con la X: no vuelve para ese compañero en la sesión. Si

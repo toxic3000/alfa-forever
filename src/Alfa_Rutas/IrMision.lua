@@ -17,8 +17,9 @@
 -- base de misiones (Ligero.lua) sirve para entregar y para los enemigos.
 --
 --   Ir.Punto(qid, desde, sinCargar) -> punto { map, x, y, f, z, nombre }, que ("objetivo" | "entrega") | nil, motivo
---   Ir.Ir(qid) -> ok, motivo         la flecha a esa misión (con su aviso)
---   Ir.MasCerca(lista) -> ok, qid    la más cerca de tu registro (o de `lista`)
+--   Ir.Ir(qid) -> ok, motivo         a esa misión. 1.7.1: pasa a ser la que sigues (Seguida.lua): el recuadro es ella, la
+--                                    flecha va a lo más cerca de lo que falta y, al terminarla, con quien la recibe
+--   Ir.MasCerca(lista) -> ok, qid    la más cerca de tu registro (o de `lista`), igual
 --   Ir.Viajar(p, nombre, etiqueta, qid) -> objetivo de la flecha | nil
 --   Ir.Recordar(t, datos)  Ir.Olvidar()  Ir.Retomar() -> bool   el viaje tras /reload
 -- Ajuste: rutas.llevameMision (de fábrica, sí). Comando: /alfa mision [nombre].
@@ -262,9 +263,16 @@ local function avisoIr(qid, p, que)
 	end
 end
 
+-- 1.7.1: la misión que eliges es la que sigues: el recuadro ya lo dice, sin aviso. Si no se puede (sin motor, en plena
+-- pelea con los datos sin leer) o apagaste la flecha de la guía, la flecha sola, como antes.
+local function seguir(qid, p)
+	return M.Seguida.Seguir(qid, p) and N.Ajuste(M.ID .. ".guiaFlecha") ~= false
+end
+
 function Ir.Ir(qid)
 	qid = tonumber(qid)
 	local p, que = Ir.Punto(qid)
+	if que ~= "noEsta" and seguir(qid, p) and p then Ir.Olvidar() return true end
 	if not p then
 		M.Aviso(L["Llévame"], textoMotivo(que), { icono = "ic-aviso", tono = "aviso" })
 		return false, que
@@ -307,6 +315,7 @@ function Ir.MasCerca(lista)
 			icono = "ic-aviso", tono = "aviso" })
 		return false, motivo or "sinLugar"
 	end
+	if seguir(mq, mejor) then Ir.Olvidar() return true, mq end
 	local t = Ir.Viajar(mejor, mejor.nombre, mque == "entrega" and L["Entregar"] or L["Tu misión"], mq)
 	if not t then return false, "flecha" end
 	M.Empezar()

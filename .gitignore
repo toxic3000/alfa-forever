@@ -20,6 +20,7 @@ fuentes/
 # Armados de prueba de los agentes (1.5.0).
 dist15*/
 dist170*/
+dist171*/
 
 # 1.7.0 (A4): lo que deja BANCO_FOTO_BOTONES=1 junto a cada captura del banco
 tools/banco/foto-*.json

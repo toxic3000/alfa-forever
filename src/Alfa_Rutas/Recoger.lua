@@ -112,14 +112,14 @@ function R.Armar(alTerminar)
 	end)
 end
 
-local function instalarYAbrir(def, exito)
+local function instalarYAbrir(def, exito, texto)
 	if not M.Guias.Instalar(def) then
 		M.Aviso(L["No armé la guía"], L["No pude abrir la guía. Prueba en un momento; si sigue, cuéntanos con /alfa reportar."], { icono = "ic-aviso", tono = "aviso" })
 		return false
 	end
 	local i, por = M.Guias.Abrir(def.id)
 	if i then
-		M.Aviso(exito, L["Sigue la flecha."], { lobo = "aullando" })
+		M.Aviso(exito, texto or L["Sigue la flecha."], { lobo = "aullando" })
 	elseif por == "tabs" then
 		M.EnCurso.AvisoLleno()
 	end
@@ -146,7 +146,8 @@ end
 -- Desbloquear una misión
 ---------------------------------------------------------------------------
 
-function R.Desbloquear(qid, alTerminar)
+-- dice (1.7.1, Previas.lua): { titulo, texto } de su aviso, en lugar de «Guía para desbloquearla en marcha»
+function R.Desbloquear(qid, alTerminar, dice)
 	qid = tonumber(qid)
 	alTerminar = alTerminar or function() end
 	if not qid then return alTerminar(false) end
@@ -208,7 +209,8 @@ function R.Desbloquear(qid, alTerminar)
 			-- 1.2.6: de qué guía venías, para regresarte a ella al terminar
 			-- (Rastreador.lua: antes te quedabas en «no tiene un paso para ti»).
 			M.Guias.RecordarVuelta()
-			alTerminar(instalarYAbrir(def, L["Guía para desbloquearla en marcha"]))
+			M.Personaje().desbloqueando = qid -- (1.7.1: de cuál es esta guía)
+			alTerminar(instalarYAbrir(def, dice and dice.titulo or L["Guía para desbloquearla en marcha"], dice and dice.texto))
 		end)
 	end)
 end

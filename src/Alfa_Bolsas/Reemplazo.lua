@@ -204,9 +204,9 @@ end
 function R.BancoTomado() return bancoTomado end
 
 ---------------------------------------------------------------------------
--- 1.5.0 (bolsas en pelea): la ventana de Alfa lleva dentro las casillas en vivo
--- (ContainerFrameItemButtonTemplate, protegidas), así que en pelea el juego no deja
--- mostrarla ni ocultarla. Si está cerrada al empezar la pelea, las bolsas del juego
+-- 1.7.1: en pelea abren las bolsas de Alfa, como siempre. Lo de abajo (1.5.0) queda solo
+-- por si el juego protegiera las casillas en vivo (Botones.lua, B.Protegidas): entonces no
+-- dejaría mostrar ni ocultar la ventana que las lleva dentro en pelea. Si está cerrada al empezar, las bolsas del juego
 -- vuelven a su lugar (PLAYER_REGEN_DISABLED: justo antes del candado) y la tecla B
 -- abre las del juego, con sus objetos a un clic; al terminar, si quedaron abiertas,
 -- se cambian por la ventana de Alfa. Solo si ninguna del juego se cree abierta (así
@@ -223,7 +223,7 @@ local function algunaAbierta(lista)
 end
 
 N.Evento("PLAYER_REGEN_DISABLED", function()
-	if delJuegoEnPelea or not R.Activo() or V.BolsasVisibles() then return end
+	if delJuegoEnPelea or not R.Activo() or V.BolsasVisibles() or not M.Botones.Protegidas() then return end
 	local lista = marcosBolsas()
 	if algunaAbierta(lista) then return end
 	for _, f in ipairs(lista) do devolver(f) end

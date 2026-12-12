@@ -419,9 +419,13 @@ local function teSigue(g)
 	return Ad ~= nil and type(g) == "table" and Ad.DeNivel(g.id) and Ad.Sigue(M.GuiaP.DeGuia(g.id))
 end
 
--- 1.5.9b: ¿sobra el número del paso? En una guía que te sigue (no va en orden) y en «Tu ruta» (ya dice «Parada 2 de 4»).
+-- 1.7.1: ¿lo que sigues es una misión que elegiste (Seguida.lua)?
+function Rs.EsMision(g) return type(g) == "table" and M.Guias.Especial(g.id) == "mision" end
+
+-- 1.5.9b: ¿sobra el número del paso? En una guía que te sigue (no va en orden), en «Tu ruta» (ya dice «Parada 2 de 4») y
+-- en una misión sola.
 local function sinNumero(g)
-	return teSigue(g) or (type(g) == "table" and M.Guias ~= nil and M.Guias.Especial ~= nil and M.Guias.Especial(g.id) == "hacer")
+	return teSigue(g) or Rs.EsMision(g) or (type(g) == "table" and M.Guias.Especial(g.id) == "hacer")
 end
 
 -- «Ahora · Costasur» (la zona de su meta, con el nombre que le da el juego).
@@ -627,7 +631,14 @@ local function menuGuia(dueno)
 		op[#op + 1] = { valor = function() M.Cerca.Menu(dueno) end, texto = L["Llévame a un lugar cerca…"], icono = "ic-cerca" }
 	end
 	if activa and e then
-		op[#op + 1] = { valor = function() Gu.CerrarPestana(activa) end, texto = L["Cerrar esta pestaña"], icono = "ic-cerrar" }
+		-- (1.7.1: la de tu plan para llegar a una misión se va con él, y se puede deshacer)
+		local pl = M.Previas.DeLaGuia(e.id)
+		if pl then
+			op[#op + 1] = { valor = function() M.VistaPlanes.Abrir(pl.id) end, texto = L["Ver mi plan"], icono = "ic-lista" }
+			op[#op + 1] = { valor = function() M.EnCurso.Quitar({ tipo = "plan", id = pl.id, nombre = pl.nombre }) end, texto = L["Dejar de seguirlo"], icono = "ic-cerrar" }
+		else
+			op[#op + 1] = { valor = function() Gu.CerrarPestana(activa) end, texto = L["Cerrar esta pestaña"], icono = "ic-cerrar" }
+		end
 	end
 	op[#op + 1] = { valor = function() N.Abrir(M.ID) end, texto = L["Mis misiones"], icono = "ic-ruta" }
 	-- 1.5.1: buscar algo de la guía y avisar de un problema, sin salir del rastreador.
@@ -2478,6 +2489,9 @@ local function construir()
 		{ tipo = "fantasma", tam = "chico", ayuda = L["Salta esta parada: tu ruta sigue con la siguiente."] })
 	ui.terminar = K.Boton(F, L["Terminar"], function() M.Hacer.Terminar() end,
 		{ tipo = "fantasma", tam = "chico", ayuda = L["Cierra esta ruta: la flecha vuelve a tu guía."] })
+	-- 1.7.1: una misión que elegiste (Seguida.lua).
+	ui.dejar = K.Boton(F, L["Dejar de seguirla"], function() M.Seguida.Dejar() end,
+		{ tipo = "fantasma", tam = "chico", ayuda = L["La misión sigue en tu registro. El recuadro y la flecha vuelven a lo que seguías antes."] })
 	ui.omitir = K.Boton(F, L["Omitir"], function() Rs.Omitir() end, { tipo = "fantasma", tam = "chico", ayuda = L["Omite este paso: la guía sigue con el siguiente. Puedes volver a él desde «Ver detalle»."] })
 	-- Engine.Next solo deja mirar el paso que sigue (la guía avanza sola).
 	ui.siguiente = K.BotonIcono(F, "chevron-right", function() Gu.Siguiente() end,
@@ -2576,6 +2590,7 @@ end
 local function preguntaGrupo(v, live)
 	if not (v and live and v.index == live) or N.Ajuste("behavior.groupQuests") ~= "ask" then return nil end
 	if enGrupo() or (M.Grupo and M.Grupo.EnPelea and M.Grupo.EnPelea()) or (M.Foco and M.Foco.Activo()) then return nil end
+	if Rs.EsMision(Gu.Actual()) then return nil end -- (1.7.1: la elegiste tú: no se pregunta si la haces)
 	for _, g in ipairs(v.goals or {}) do
 		local q = tonumber(g.quest)
 		if q and (g.t == "complete" or g.t == "accept") and (g.status == "active" or g.status == "pending")
@@ -2694,6 +2709,8 @@ local function aviso(v, live)
 		local d = Rs.Sugerencia(M.Grupo and M.Grupo.Aviso(v, live))
 		if d then return d end
 	end
+	-- 1.7.1: elegiste una misión: lo demás que hay por hacer espera a que la entregues.
+	if Rs.EsMision(Gu.Actual()) then return nil end
 	-- 1.4.0: la guía va atrás de tu nivel (MiNivel.lua, 26) y, en una guía de
 	-- oficio, lo que te falta para el tramo (Comprar.lua, 31).
 	do
@@ -2815,6 +2832,8 @@ end
 function Rs.PlanDeAhora()
 	local d = M.Planes and M.Planes.Tarjeta()
 	if not d or (d.fin and d.total > 0) then return nil end
+	local g = d.plan.mision and Gu.Actual()
+	if g and M.Previas.DeLaGuia(g.id) then return nil end -- (1.7.1: es lo que ya haces; su nombre y su cuenta, arriba)
 	if d.fin then d.ir = { L["Ver mi plan"], Rs.VerPlan } end -- (sin metas: agrégale una)
 	return d
 end
@@ -3148,6 +3167,21 @@ end
 -- El nombre de la guía y "Paso 12 de 80 · 15 %". -> nombre, línea, hechos, total
 local function resumenGuia(g, v)
 	local nombre = g and nombreGuia(g) or L["Alfa"]
+	-- 1.7.1: una misión que elegiste: su nombre ya es el renglón de abajo; aquí, qué sigues y a dónde vuelves.
+	if Rs.EsMision(g) then
+		local antes = M.Seguida.Antes(g.id)
+		local vuelve = antes and nombreGuia(antes)
+		local linea = vuelve and format(L["Después, %s"], vuelve) or ""
+		local done, total = Gu.Avance()
+		return L["Tu misión"], linea, done, total, linea, { linea }
+	end
+	-- 1.7.1: la guía de tu plan para llegar a una misión: el plan y su cuenta (cada misión, una).
+	local pl = g and M.Previas.DeLaGuia(g.id)
+	if pl then
+		local done, total = M.Planes.Avance(pl)
+		local linea = format(L["%d de %d metas"], done, total)
+		return pl.nombre, linea, done, total, linea, { linea }
+	end
 	-- Un solo número: los pasos hechos (el número del paso que miras lo dice
 	-- la vista previa; "Paso 2" junto a "54 %" se contradecía).
 	local done, total = Gu.Avance()
@@ -3407,8 +3441,10 @@ local function volverDeDesbloquear()
 	volviendo = true
 	N.Despues(1.5, function()
 		volviendo = false
+		local g = Gu.Actual()
+		local suyo = g and M.Previas.DeLaGuia(g.id)
 		if not (M.Guias and M.Guias.Volver and M.Guias.Volver()) then return end
-		if M.Aviso then M.Aviso(L["¡Ya la desbloqueaste!"], L["Volvemos a tu guía: la misión que esperabas ya está lista para ti."], { lobo = "aullando" }) end
+		if M.Aviso and not suyo then M.Aviso(L["¡Ya la desbloqueaste!"], L["Volvemos a tu guía: la misión que esperabas ya está lista para ti."], { lobo = "aullando" }) end
 	end)
 end
 
@@ -3684,7 +3720,7 @@ end
 
 -- 1.7.0: el pie. En una guía: Ver detalle, Leer mi avance, Omitir y ‹ ›; en «Tu ruta»: Saltar, Leer mi avance y
 -- Terminar. De izquierda a derecha; el que no cabe baja.
-local function botonesPie() return { ui.detalle, ui.leer, ui.omitir, ui.saltar, ui.terminar, ui.anterior, ui.siguiente, ui.pieLinea } end
+local function botonesPie() return { ui.detalle, ui.leer, ui.omitir, ui.saltar, ui.terminar, ui.dejar, ui.anterior, ui.siguiente, ui.pieLinea } end
 local function ocultarPie() for _, b in ipairs(botonesPie()) do b:Hide() end end
 
 -- lista: los de la izquierda; fin: los que van pegados a la derecha de la primera fila. -> la y de abajo
@@ -3919,6 +3955,8 @@ local function pintarTodo()
 	if not vacio and not esencial then
 		if enRuta() and not previa then
 			y = pintarPie({ ui.saltar, ui.leer }, { ui.terminar }, x, y, ancho)
+		elseif Rs.EsMision(g) and not previa then
+			y = pintarPie({ ui.detalle }, { ui.dejar }, x, y, ancho)
 		else
 			-- Omitir salta el paso que se ve (Engine.Skip): en la vista previa no se
 			-- ofrece aquí (el detalle dice cuál omite).
@@ -4162,7 +4200,7 @@ function Rs.DetalleVisible() return D ~= nil and D:IsShown() end
 -- 1.3.8 (para el banco): la tarjeta del cierre, el aviso y los cuadros vacíos.
 function Rs.Piezas() return { fin = ui.fin, aviso = ui.aviso, vacio = ui.vacio, vacioDetalle = dui.vacio, cab = ui.cab, pasoMenu = ui.pasoMenu,
 	siguientes = ui.siguientes, flecha = ui.flecha, ahora = ui.sobrePaso, accion = ui.accion, paso = ui.paso, plan = ui.plan, planLuego = ui.planLuego, mas = ui.mas,
-	antes = ui.antes, detalle = ui.detalle, leer = ui.leer, omitir = ui.omitir, saltar = ui.saltar, terminar = ui.terminar,
+	antes = ui.antes, detalle = ui.detalle, leer = ui.leer, omitir = ui.omitir, saltar = ui.saltar, terminar = ui.terminar, dejar = ui.dejar,
 	anterior = ui.anterior, siguiente = ui.siguiente, pieLinea = ui.pieLinea, huellas = ui.huellas } end
 function Rs.FilasMeta() return cxR and cxR.metas or {} end -- 1.5.1 (para el banco)
 

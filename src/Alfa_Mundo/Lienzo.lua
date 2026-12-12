@@ -48,8 +48,9 @@
 -- rectángulo en 947 (Geo.Rect). Los de la orilla se recortan al rectángulo del
 -- continente con SetTexCoord. Las imágenes son las del cliente (por su fileID):
 -- Alfa solo guarda los números. Solo se cargan los que se ven (por la cola de
--- POR_CUADRO, con su fundido) y se sueltan los que quedan lejos. En combate no
--- se arma ni se pide nada del terreno: se espera a salir (lo de la vista se queda).
+-- POR_CUADRO, con su fundido) y se sueltan los que quedan lejos. En combate, igual pero
+-- de menos en menos (POR_CUADRO_PELEA): hasta la 1.7.0 no se pedía nada y el mapa abierto
+-- en pelea era la pintura del continente, borrosa, con parches.
 --
 -- La costa (1.5.8, «mira cómo se ve el borde»): el minimapa pinta el mar hondo casi
 -- negro, y sobre el agua de Alfa la costa salía con bloques negros en escalones de un
@@ -105,6 +106,7 @@ local DETALLE = { 2.4, 3.6 }    -- ... y el de las zonas
 local CIUDAD = { 0.08, 0.2 }    -- parte del ancho de la vista que llena una ciudad para mostrarse (1.5.0: antes 0,16-0,36; con la vista en su zona ya se ve: si no, quedaba un hueco donde la ciudad sale del dibujo de su zona)
 local MARGEN = 0.12             -- parte de la vista que se arma de más a cada lado
 local POR_CUADRO = 40           -- archivos que se piden por cuadro
+local POR_CUADRO_PELEA = 12     -- ... en combate
 local ZONAS_POR_CUADRO = 3      -- zonas que se arman por cuadro
 local FUNDIDO = 0.25            -- s
 local ESPERA = 2                -- s que una tanda espera a su último archivo
@@ -228,7 +230,8 @@ end
 
 local function cargar()
 	local cuando, n = reloj(), 0
-	while siguiente <= #cola and n < POR_CUADRO do
+	local cuantos = enCombate() and POR_CUADRO_PELEA or POR_CUADRO
+	while siguiente <= #cola and n < cuantos do
 		local t = cola[siguiente]
 		siguiente = siguiente + 1
 		local archivo = t.alfaArchivo
@@ -470,7 +473,6 @@ local terrenoMalo = false -- ningún mosaico cargó: la capa queda apagada
 local probados, buenos = 0, 0
 local activos, nActivos = {}, 0 -- texturas de mosaico con su archivo puesto o pedido
 local vuelta = 0          -- sube en cada Colocar: qué mosaicos se vieron
-local esperaCombate = false -- algo del terreno de la vista espera a que acabe el combate
 
 local function hayDatosTerreno()
 	return type(M.TERRENO) == "table" and next(M.TERRENO) ~= nil and N.Cliente ~= nil and type(N.Cliente.MarcoDeMapa) == "function"
@@ -530,14 +532,9 @@ end
 --   x = ax + bx * col, y = ay + by * fila (la esquina de arriba a la izquierda)
 -- (la fórmula de la 1.4.6, con el marco del continente de N.Cliente: top/bottom son la
 -- X del mundo (norte) en el borde de arriba y de abajo; left/right, la Y (oeste)).
--- En combate no se arma: -> {} sin recordar (se arma al salir).
 local function armarTerreno()
 	if terreno then return terreno end
 	if not (listo and hayDatosTerreno()) then return {} end
-	if enCombate() then
-		esperaCombate = true
-		return {}
-	end
 	terreno = {}
 	local Cl = N.Cliente
 	for cont, lista in pairs(M.TERRENO) do
@@ -643,7 +640,7 @@ function Lz.RectMascara(x0, y0, x1, y1, lado)
 end
 
 -- El mosaico en la vista: su textura se arma la primera vez (recortada al rectángulo
--- del continente) y su archivo se pide por la cola (en combate, nada: espera).
+-- del continente) y su archivo se pide por la cola.
 --
 -- Sin rayas entre mosaicos: cada lado que da a un vecino se mete ENCIMA texeles bajo
 -- él, leyendo el texel de su orilla (CLAMP: la textura no se estira ni se mueve contra
@@ -699,11 +696,6 @@ local function ponerMosaico(reg, k, nuevos)
 	end
 	t.alfaVisto = vuelta
 	if not t.alfaCargado then
-		if enCombate() then
-			-- (en combate no se pide nada: al salir, la vista se vuelve a colocar)
-			esperaCombate = true
-			return
-		end
 		t.alfaCargado = true
 		activos[t] = true
 		nActivos = nActivos + 1
@@ -784,19 +776,9 @@ function Lz.PicoMosaicos(reiniciar)
 	return p
 end
 
--- El terreno de la vista espera a que acabe el combate: al salir, se vuelve a colocar.
-local function salirDePelea()
-	if not esperaCombate then return end
-	esperaCombate = false
-	if M.Ventana and M.Ventana.Repintar then M.Ventana.Repintar() end
-end
-N.Evento("PLAYER_REGEN_ENABLED", salirDePelea)
--- 1.6.2 (bug de Toxic: el mapa «deja de funcionar» hasta recargar): sin el fin de la pelea, el terreno
--- esperaba para siempre; y si los primeros mosaicos fallaron (al entrar, cargando el mundo), el terreno
--- quedaba apagado la sesión entera. Tras cada pantalla de carga se vuelve a probar.
-if N.Destrabar then
-	N.Destrabar("mapa.terreno", function() return esperaCombate end, salirDePelea)
-end
+-- 1.6.2 (bug de Toxic: el mapa «deja de funcionar» hasta recargar): si los primeros mosaicos fallaron
+-- (al entrar, cargando el mundo), el terreno quedaba apagado la sesión entera. Tras cada pantalla de
+-- carga se vuelve a probar.
 N.Evento("LOADING_SCREEN_DISABLED", function()
 	if terrenoMalo then terrenoMalo, probados, buenos = false, 0, 0 end
 end)
@@ -949,10 +931,9 @@ end
 -- La tapa: lo de encima (las zonas o el terreno) sobre el arte del mundo y el continente
 ---------------------------------------------------------------------------
 -- Todo lo de la vista ya llegó y apareció (lo que se arma de más, oculto, no cuenta:
--- las vecinas que se cargan antes no retrasan la tapa). Un mosaico que espera al fin
--- del combate tampoco llegó.
+-- las vecinas que se cargan antes no retrasan la tapa).
 local function cargado()
-	if quedan or esperaCombate then return false end
+	if quedan then return false end
 	for i = siguiente, #cola do
 		local t = cola[i]
 		if t.alfaArchivo and t:IsVisible() then return false end
@@ -1161,8 +1142,7 @@ function Lz.Colocar(cu, cv, k, vw, vh, z)
 		atMeta = at
 		if motor then motor:Show() end
 	end
-	-- Terreno: encima de las zonas, debajo de las ciudades (antes de la tapa: un mosaico
-	-- que en combate no se puede pedir deja ver el continente, aunque se vea estirado)
+	-- Terreno: encima de las zonas, debajo de las ciudades
 	capa.terreno:SetAlpha(atVista)
 	capa.terreno:SetShown(atVista > 0.003 or at > 0.003)
 	local gx, gy = (tx1 - tx0) * GUARDAR, (ty1 - ty0) * GUARDAR
@@ -1178,18 +1158,12 @@ function Lz.Colocar(cu, cv, k, vw, vh, z)
 		tapaMeta = detalle() and az or 0
 	end
 	if tapaMeta < tapaVista then tapaVista = tapaMeta end
-	-- (en combate, un mosaico que no se pudo pedir deja ver lo pintado debajo, no el agua)
-	if conT and esperaCombate then tapaVista = 0 end
 	-- 1.5.0 (tercera ronda, paridad): el arte del mundo y el de cada continente se van
 	-- cuando se verían a más de ESTIRADO píxeles por texel (de cerca, antes de que llegue lo
 	-- de encima, salía un pergamino borroso). Sin «Más detalle» ni terreno no hay nada
 	-- que lo cubra: se queda. Con el terreno, el continente se queda hasta que el terreno
 	-- ya entró (ESTIRADO_TERRENO, nunca a más de 2 píxeles por texel).
-	if conT and esperaCombate then
-		-- (en combate, lo que no se pudo pedir no deja un hueco: se queda lo pintado)
-		ahora.limpioMundo = 1
-		for _, f in pairs(continentes) do if f then f.alfaLimpio = 1 end end
-	elseif conT then
+	if conT then
 		ahora.limpioMundo = 1 - rampa(k * px, ESTIRADO)
 		for _, f in pairs(continentes) do
 			if f then f.alfaLimpio = 1 - rampa(k * px / (f.alfaDensidadMin or f.alfaDensidad or 1), ESTIRADO_TERRENO) end

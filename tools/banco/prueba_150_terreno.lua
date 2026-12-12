@@ -15,7 +15,7 @@
 --      escalón) y la tierra de la vista (la rejilla que midió el juego) queda cubierta;
 --   4. solo se cargan los de la vista (más un margen) y los lejanos se sueltan;
 --   5. se piden unos pocos por cuadro (POR_CUADRO), con su fundido;
---   6. en combate no se arma ni se pide nada del terreno (al salir, sí) y no queda un hueco;
+--   6. en combate también se carga (1.7.1), de menos en menos por cuadro, y no queda un hueco;
 --   7. nada estirado: ni el mundo, ni el continente (a ningún zoom), ni un mosaico (el tope del zoom);
 --   8. el estilo clásico sigue (el arte de las zonas, sin mosaicos);
 --   9. las ciudades encima del terreno, con su tono;
@@ -287,7 +287,8 @@ PASO("5. unos pocos por cuadro, con su fundido", function()
 end)
 
 ---------------------------------------------------------------------------
-PASO("6. en combate no se pide nada del terreno (y no queda un hueco)", function()
+PASO("6. en combate el terreno también llega, de menos en menos", function()
+  -- (hasta la 1.7.0 no se pedía nada: el mapa abierto en pelea era la pintura del continente, borrosa)
   local pelea = InCombatLockdown
   InCombatLockdown = function() return true end
   local function enVista()
@@ -302,23 +303,33 @@ PASO("6. en combate no se pide nada del terreno (y no queda un hueco)", function
   Mu.Ventana.IrAZona(1420)
   TIEMPO(1.5)
   local ok, e = pcall(function()
-    local antes = Lz.Mosaicos()
     -- Vallefresno: nada cargado ahí; el mapa va hasta allá en pleno combate
-    Mu.Ventana.IrAZona(1440)
-    TIEMPO(1.5)
-    local nuevos = enVista()
-    REVISA(nuevos == 0, nuevos .. " mosaicos pedidos en combate")
-    REVISA(Lz.Mosaicos() <= antes, "en combate se cargaron mosaicos")
-    local tapa = Lz.Tapa()
-    REVISA(tapa < 0.99, "en combate, sin el terreno de la vista, el continente se fue igual (tapa " .. tostring(tapa) .. ")")
-    REVISA(Lz.Agua() < 0.99, "en combate, sin el terreno de la vista, se ve solo el agua (un hueco)")
+    local l, t, w, h = Lz.RectZona(1440)
+    local a = Lz.Ahora()
+    Lz.Colocar(l + w / 2, t + h / 2, a.k, a.vw, a.vh, a.z)
+    local function faltan() -- (los que esperan su archivo en la cola)
+      local n = 0
+      for _, m in ipairs(cargados()) do if rawget(m.t, "alfaArchivo") then n = n + 1 end end
+      return n
+    end
+    local peor, cola = 0, faltan()
+    local cuadros, antes = 0, cola
+    while antes > 0 and cuadros < 200 do
+      Lz.Prueba.Cargar()
+      cuadros = cuadros + 1
+      local n = faltan()
+      peor = math.max(peor, antes - n)
+      antes = n
+    end
+    TIEMPO(2)
+    print(("MIDE [terreno] en combate: %d mosaicos en la cola, %d cuadros, hasta %d por cuadro"):format(cola, cuadros, peor))
+    REVISA(cola > 0 and antes == 0, ("en combate el terreno de la vista no llega: %d en la cola, %d sin poner"):format(cola, antes))
+    REVISA(enVista() > 0, "en combate no hay terreno en la vista")
+    REVISA(peor > 0 and peor <= 12, "en combate se piden " .. peor .. " mosaicos en un cuadro (tope 12)")
+    REVISA(Lz.Tapa() > 0.99, "en combate el terreno no terminó de tapar al continente (tapa " .. tostring(Lz.Tapa()) .. ")")
   end)
   InCombatLockdown = pelea
   if not ok then error(e, 0) end
-  FIRE_EVENT("PLAYER_REGEN_ENABLED")
-  TIEMPO(2)
-  REVISA(enVista() > 0, "al salir del combate el terreno de la vista no se pidió")
-  REVISA(Lz.Tapa() > 0.99, "al salir del combate el terreno no terminó de tapar al continente")
 end)
 
 ---------------------------------------------------------------------------

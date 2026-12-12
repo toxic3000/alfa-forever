@@ -169,6 +169,9 @@ PASO("3. desde las bolsas del juego con Alfa cargado (sin reemplazarlas)", funct
 end)
 
 PASO("4. las bolsas del juego en la pelea (B) y la pelea que acaba con ellas abiertas", function()
+  -- (1.7.1: solo si el juego protegiera las casillas; si no, en pelea abren las de Alfa: prueba_171_pelea.lua)
+  local protegidas = B.Botones.Protegidas
+  B.Botones.Protegidas = function() return true end
   local n0 = #Mn.prohibidos
   V.MostrarBolsas(false)
   R.Aplicar()
@@ -189,6 +192,7 @@ PASO("4. las bolsas del juego en la pelea (B) y la pelea que acaba con ellas abi
   ToggleAllBags()
   TIEMPO(2)
   sinProhibir("las bolsas del juego tras la pelea", n0)
+  B.Botones.Protegidas = protegidas
 end)
 
 PASO("5. «Abrir bolsas» del Escritorio sin las bolsas de Alfa", function()

@@ -32,6 +32,7 @@ local function miNivel() return tonumber(UnitLevel and UnitLevel("player")) or 1
 -- ¿Vas siguiendo una guía que aún no terminas?
 local function enGuia()
 	local ok, g = pcall(M.Guia.Actual)
+	if ok and g and not M.Seguida.Antes(g.id) then return false end -- (1.7.1: solo sigues una misión suelta)
 	if not (ok and g) then return false end
 	return not (M.GuiaTerminada and M.GuiaTerminada())
 end

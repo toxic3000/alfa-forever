@@ -109,6 +109,8 @@ function P.Flecha()
 	-- ese lugar. Antes la vista daba siempre el primero y el destino regresaba.
 	local otro = mio and actual == mio and mio.spotIndex and meta and meta.spots ~= nil and meta.spots == mio.spots
 		and mio.spots[mio.spotIndex] or nil
+	-- (1.7.1: o el que elegiste con un clic en la flecha, mientras falte lo de ese lugar)
+	otro = otro or P.Pedido(meta, paso)
 	if otro and otro.x and otro.y then
 		mapa, x, y = otro.map or otro.mapa or mapa, otro.x, otro.y
 	end
@@ -124,7 +126,7 @@ function P.Flecha()
 	-- «Sube al nivel 30») y sus otros lugares, si los tiene (V.OtroPunto -> G.OtroPunto).
 	-- 1.5.8 (destinos): z = la altura de un destino que no está sobre el terreno (un piso de
 	-- Ventormenta, Entrañas o Forjaz: AlfaDatos alt), para que el buscador llegue a ese piso
-	local w = meta and meta.mundo
+	local w = otro and otro.c and otro or meta and meta.mundo
 	local t = V.Destino(mapa, x, y, etiqueta, { marco = "guia", paso = paso, meta = meta and meta.indice, mundo = w, z = altura(w) })
 	if t then
 		mio, ultimo = t, k
@@ -141,11 +143,170 @@ function P.SinGuia()
 	mio, ultimo = nil, nil
 end
 
+---------------------------------------------------------------------------
+-- 1.7.1: el clic en la flecha, al más cercano
+---------------------------------------------------------------------------
+-- Toxic: «si ya llegué a la zona donde hay que matar a los monstruos, que me seleccione el bicho o el objeto más
+-- cercano: le daba un clic y se reseteaba». Las metas de la guía no traen `spots`, así que el clic no hacía nada.
+-- Ahora cada clic mira dónde estás y va al lugar más cercano de lo que falta (cualquiera de los bichos u objetos de la
+-- misión). Si ya ibas a ese, o estás encima y no hay nada, pasa al que sigue; los que saltaste vuelven a contar a los
+-- SALTO s. Lo que elegiste se queda hasta que llegues y sigas de largo, se complete o cambie el paso.
+local ENCIMA, CAMPO, LEJOS, SALTO, DE_LARGO = 8, 80, 250, 120, 40 -- yd, yd, yd, s, yd
+local pedido   -- { id, paso, meta, p = el punto, mapa, x, y, llego }
+local saltados = {} -- clave de un punto -> hasta cuándo no se ofrece
+
+-- (la lista de puntos se rehace al completar una parte de la misión: un punto se reconoce por su lugar)
+local function claveP(p)
+	local k = p.alfaClave
+	if not k then
+		k = (p.pnj or -(p.objeto or 0)) .. ":" .. p.c .. ":" .. floor(p.wx) .. ":" .. floor(p.wy)
+		p.alfaClave = k
+	end
+	return k
+end
+
+local function reloj() return GetTime and GetTime() or 0 end
+
+-- El objetivo (la meta de la guía) al que va la flecha, si es de los que están en muchos lugares.
+local function objetivoDe(t)
+	local a = t and t == mio and G.Actual()
+	local i = a and P.Vivo()
+	if not (i and t.stepIndex == i and t.goalIndex) then return nil end
+	return a.pasos[i].objetivos[t.goalIndex], a.id, i
+end
+
+-- -> { x, y, map, c, wx, wy, alt, pnj } de lo que elegiste con un clic, si aún vale para esa meta.
+function P.Pedido(meta, paso)
+	local e = pedido
+	if not e then return nil end
+	local a = G.Actual()
+	if a and meta and e.id == a.id and e.paso == paso and e.meta == meta.indice then
+		for _, p in ipairs(P.PuntosAbiertos(a.pasos[paso].objetivos[e.meta]) or {}) do
+			if claveP(p) == e.p then return e.lugar end
+		end
+	end
+	pedido = nil
+	return nil
+end
+
+-- ¿Ya llegaste a lo que pediste y te fuiste? La flecha vuelve a elegir sola. (P.AlMoverte, cada 2 s.)
+local function soltarPedido(c, x, y)
+	local e = pedido
+	local d = e and P.Dist(c, x, y, e.lugar)
+	if not d then return false end
+	if d <= ENCIMA * 2 then e.llego = true return false end
+	if not (e.llego and d > DE_LARGO) then return false end
+	pedido = nil
+	return true
+end
+
+-- -> el punto más cercano a ti de lo que falta, sin los que saltaste ni el que pisas | nil
+local function masCercano(puntos, c, x, y)
+	local ahora, zyo = reloj(), P.MiAltura()
+	local mejor, dm
+	for _, p in ipairs(puntos) do
+		local d = P.Dist(c, x, y, p)
+		if d and d > ENCIMA and not ((saltados[claveP(p)] or 0) > ahora) then
+			d = d + P.Subida(p, zyo)
+			if not dm or d < dm then mejor, dm = p, d end
+		end
+	end
+	return mejor, dm
+end
+
+-- Saltarse un lugar: de lejos, el campamento entero (si no, el clic cambiaba de un bicho al de junto).
+local function saltar(puntos, p, d)
+	local hasta, r = reloj() + SALTO, d > LEJOS and CAMPO or 0
+	saltados[claveP(p)] = hasta
+	if r == 0 then return end
+	for _, q in ipairs(puntos) do
+		local e = P.Dist(p.c, p.wx, p.wy, q)
+		if e and e <= r then saltados[claveP(q)] = hasta end
+	end
+end
+
+local function alMasCercano(t)
+	local V = N.Viaje
+	local o, id, paso = objetivoDe(t)
+	local puntos = o and P.PuntosAbiertos(o)
+	local c, x, y = P.Aqui()
+	if not (puntos and #puntos > 1 and c and x and V and V.Destino) then return false end
+	local function esElDeAhora(p)
+		local m, px, py = P.EnMapa(p)
+		return m == t.map and px and floor(px * 10) == floor(t.x * 10) and floor(py * 10) == floor(t.y * 10)
+	end
+	-- (en el que estás parado y no hay nada: tampoco se ofrece por un rato)
+	for _, p in ipairs(puntos) do
+		local d = P.Dist(c, x, y, p)
+		if d and d <= ENCIMA then saltados[claveP(p)] = reloj() + SALTO end
+	end
+	local p, d = masCercano(puntos, c, x, y)
+	if p and esElDeAhora(p) then
+		saltar(puntos, p, d)
+		p = masCercano(puntos, c, x, y)
+	end
+	if not p then -- (se acabaron: otra vuelta)
+		for k in pairs(saltados) do saltados[k] = nil end
+		p = masCercano(puntos, c, x, y)
+	end
+	local mapa, px, py = P.EnMapa(p)
+	if not mapa then return false end
+	pedido = { id = id, paso = paso, meta = t.goalIndex, p = claveP(p),
+		lugar = { map = mapa, x = px, y = py, c = p.c, wx = p.wx, wy = p.wy, r = p.r, alt = p.alt, pnj = p.pnj, objeto = p.objeto } }
+	ultimo = nil
+	P.Flecha()
+	return true
+end
+
+-- ¿El clic en la flecha tiene a dónde ir? (la placa de llegada lo pregunta en cada pintada: barato)
+function G.HayOtroPunto(t)
+	if not t or t ~= mio then return false end
+	if type(t.spots) == "table" then return #t.spots > 1 end
+	local puntos = P.PuntosAbiertos(objetivoDe(t))
+	return puntos ~= nil and #puntos > 1
+end
+
+-- A quién selecciona el clic (Comodidades/BlancoFlecha.lua): los PNJ de lo que falta, del que te queda más cerca al más
+-- lejano y el de la flecha primero; en una meta de hablar, aceptar o entregar, esa persona.
+-- -> { id, ... }, yardas al más cercano de todos, "mob" | "npc"
+function G.PnjCerca()
+	local o, _, paso = objetivoDe(mio)
+	local c, x, y = P.Aqui()
+	local out, cerca = {}, {}
+	if not (o and c and x) then return out end
+	local puntos = P.PuntosAbiertos(o)
+	if not puntos then
+		local v = G.Vista(paso)
+		local m = v and v.objetivos[mio.goalIndex]
+		if m and m.pnj and m.mundo and not m.lineas then return { m.pnj }, P.Dist(c, x, y, m.mundo), "npc" end
+		return out
+	end
+	local ahora, minimo = reloj(), nil
+	for _, p in ipairs(puntos) do
+		local d = p.pnj and not p.vende and P.Dist(c, x, y, p)
+		if d then
+			if not minimo or d < minimo then minimo = d end
+			if (saltados[claveP(p)] or 0) > ahora then d = d + CAMPO end
+			if pedido and pedido.p == claveP(p) then cerca.va = p.pnj end
+			if not cerca[p.pnj] then out[#out + 1] = p.pnj end
+			if not cerca[p.pnj] or d < cerca[p.pnj] then cerca[p.pnj] = d end
+		end
+	end
+	table.sort(out, function(a, b)
+		if a == b then return false end
+		if a == cerca.va or b == cerca.va then return a == cerca.va end
+		if cerca[a] ~= cerca[b] then return cerca[a] < cerca[b] end
+		return a < b
+	end)
+	return out, minimo, "mob"
+end
+
 -- 1.5.0 (oleada 3): otro lugar del objetivo de ahora (clic en «Siguiente lugar»
 -- de la flecha: N.Viaje.OtroPunto). t: el destino de la guía; i: el lugar que
 -- se pide (nil: el siguiente). -> bool
 function G.OtroPunto(t, i)
 	local V = N.Viaje
+	if t and t == mio and i == nil and type(t.spots) ~= "table" then return alMasCercano(t) end -- (1.7.1)
 	if not (t and t == mio and type(t.spots) == "table" and #t.spots > 1 and V and V.Mover) then return false end
 	local n = #t.spots
 	local k = tonumber(i) or ((tonumber(t.spotIndex) or 1) % n + 1)
@@ -293,14 +454,15 @@ function P.AlMoverte()
 	if not v then return false end -- (aún no se arma: se armará donde estés)
 	local c, x, y = P.Aqui()
 	if not (c and x and y) then return false end
-	local d = v.desde
+	local suelto = soltarPedido(c, x, y) -- (1.7.1: ya pasaste por el que elegiste)
+	local d = not suelto and v.desde
 	if d and d.c == c and (x - d.x) ^ 2 + (y - d.y) ^ 2 < MOVIDO * MOVIDO then return false end
 	local antes = v.flecha
 	local ka = claveMeta(antes and v.objetivos[antes])
 	P.vistas[i] = nil
 	local nv = G.Vista(i)
 	if not nv then return false end
-	if nv.flecha ~= antes or claveMeta(nv.flecha and nv.objetivos[nv.flecha]) ~= ka then
+	if suelto or nv.flecha ~= antes or claveMeta(nv.flecha and nv.objetivos[nv.flecha]) ~= ka then
 		P.Flecha()
 		N.Emitir("ALFA_GUIA_AVANCE")
 		return true

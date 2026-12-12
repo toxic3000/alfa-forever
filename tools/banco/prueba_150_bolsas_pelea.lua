@@ -1,12 +1,17 @@
 -- Prueba de la 1.5.0: las bolsas abiertas en plena pelea (bug del juego real).
+-- banco: BANCO_BOLSAS_PROTEGIDAS=1
+--
+-- (1.7.1) Las casillas en vivo NO son protegidas en el juego (Mainline/ContainerFrame.xml) y en pelea las bolsas de
+-- Alfa abren como siempre (prueba_171_pelea.lua). Esta escena se queda con el otro caso: si un día el juego las
+-- protegiera (B.Protegidas le pregunta), Alfa no toca nada protegido y deja las del juego a la mano.
 --
 -- Toxic, en la Granja de Addle (Páramos de Poniente), peleando con los Defias con
 -- las bolsas de Alfa abiertas (secciones, «9 nuevos»): saqueó una poción, paño de
 -- lana y monedas y el juego dijo «Alfa_Bolsas se ha bloqueado de una acción
 -- disponible solo para la interfaz del usuario de Blizzard». Los botones de las
--- casillas en vivo son ContainerFrameItemButtonTemplate (protegidos): en pelea
--- Alfa no puede crearlos, moverlos, mostrarlos ni ocultarlos. El banco marca eso
--- en todas las escenas (mock.lua, PLANTILLAS_PROTEGIDAS); aquí se reproduce el
+-- casillas en vivo son ContainerFrameItemButtonTemplate (aquí, como si fueran
+-- protegidos): en pelea Alfa no puede crearlos, moverlos, mostrarlos ni ocultarlos.
+-- El banco lo marca (mock.lua, PLANTILLAS_PROTEGIDAS); se reproduce el
 -- camino exacto: botín que llega en plena pelea con la ventana abierta, objetos
 -- nuevos que cambian las secciones y una bolsa que crece (botones nuevos).
 PRUEBA_AREA("1.5.0 bolsas en pelea")

@@ -114,21 +114,28 @@ function Fl.Menu()
 	return true
 end
 
+function Fl.Globo()
+	local f = marco()
+	if GameTooltip and GameTooltip.IsOwned and GameTooltip:IsOwned(f) then
+		local r, g, b = K.Color("textoSuave")
+		GameTooltip:AddLine(L["Clic derecho: más opciones."], r, g, b)
+		GameTooltip:Show()
+	end
+end
+
 local enganchada = false
 local function enganchar()
 	local f = marco()
 	if enganchada or not (f and K and K.Enganchar) then return end
 	enganchada = true
 	K.Enganchar(f, "OnMouseUp", function(_, boton) if boton == "RightButton" then Fl.Menu() end end)
-	K.Enganchar(f, "OnEnter", function()
-		if GameTooltip and GameTooltip.IsOwned and GameTooltip:IsOwned(f) then
-			local r, g, b = K.Color("textoSuave")
-			GameTooltip:AddLine(L["Clic derecho: más opciones."], r, g, b)
-			GameTooltip:Show()
-		end
-	end)
+	K.Enganchar(f, "OnEnter", Fl.Globo)
 end
 Fl.Enganchar = enganchar
+
+-- 1.7.1: el botón seguro que va encima de la flecha (Comodidades/BlancoFlecha.lua) también los usa.
+AlfaRuta = type(rawget(_G, "AlfaRuta")) == "table" and rawget(_G, "AlfaRuta") or {}
+AlfaRuta.FlechaMenu, AlfaRuta.FlechaGlobo = Fl.Menu, Fl.Globo
 
 enganchar()
 N.AlConectar(enganchar)

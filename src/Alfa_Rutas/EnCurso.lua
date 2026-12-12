@@ -106,9 +106,9 @@ local function nombreDe(t)
 end
 
 function EC.Cuantas()
-	local tabs = pestanas(false)
-	local maxi = EC.Maximo()
-	return #tabs, maxi, #tabs >= maxi
+	local n, maxi = 0, EC.Maximo()
+	for _, t in ipairs((pestanas(false))) do if not G().SIN_CUPO[t.id] then n = n + 1 end end -- (1.7.1: la misión elegida está de paso)
+	return n, maxi, n >= maxi
 end
 
 -- El número de la sección Planes: «10/12» cuando está casi llena (te faltan
@@ -121,6 +121,7 @@ end
 
 function EC.Lista()
 	local out = {}
+	local suyo -- (1.7.1: el plan para llegar a una misión y su guía son un solo renglón: Previas.lua)
 	local tabs, activa = pestanas(true)
 	local toc, fij = tocadas(), fijadas()
 	for i, t in ipairs(tabs) do
@@ -130,11 +131,17 @@ function EC.Lista()
 				fijada = fij[t.id] == true,
 				paso = tonumber(paso), pasos = (i == activa) and G().Total() or nil, hechos = tonumber(t.hechos), total = tonumber(t.total),
 				tocada = tonumber(toc[t.id]) }
+			local pl = M.Previas.DeLaGuia(t.id)
+			if pl then
+				local it = out[#out]
+				suyo, it.plan, it.nombre = pl.id, pl.id, pl.nombre
+				it.hechos, it.total = M.Planes.Avance(pl)
+			end
 		end
 	end
 	local Pl = M.Planes
 	local pl = Pl and Pl.Activo and Pl.Activo()
-	if pl then
+	if pl and pl.id ~= suyo then
 		local n, total = Pl.Avance(pl)
 		out[#out + 1] = { tipo = "plan", id = pl.id, nombre = pl.nombre or L["Mi plan"], hechos = n, total = total,
 			tocada = tonumber(toc["plan:" .. tostring(pl.id)]) }
@@ -155,7 +162,7 @@ local function hace(t)
 end
 function EC.Linea(it, sinTocada)
 	local partes = {}
-	if it.tipo == "plan" then
+	if it.tipo == "plan" or it.plan then
 		partes[#partes + 1] = format(L["%d de %d metas"], it.hechos or 0, it.total or 0)
 	-- 1.4.0 (83): primero lo hecho, como el rastreador y Hoy («12 de 22 pasos
 	-- hechos»); con pasos hechos fuera de orden «Paso 2 de 22 · 55 %» confundía.
@@ -234,14 +241,24 @@ function EC.Quitar(it)
 	if it.tipo == "plan" then
 		local Pl = M.Planes
 		if not (Pl and Pl.Dejar) then return false end
+		-- (1.7.1: el de llegar a una misión se va con su guía)
+		local g = guiaActiva()
+		local suya = M.Previas.DeLaGuia(g)
+		local at = suya and suya.id == it.id and indiceDe(g)
 		Pl.Dejar()
 		deshacer = { plan = it.id }
+		if at and cerrarGuia(g) then deshacer.guias, deshacer.activa = { { id = g, at = at } }, g end
 		avisoDeshacer(L["Dejaste de seguir tu plan"], it.nombre)
 	else
 		local activa = guiaActiva()
 		local at = indiceDe(it.id)
+		local suyo = M.Previas.DeLaGuia(it.id)
 		if not cerrarGuia(it.id) then return false end
 		deshacer = { guias = { { id = it.id, at = at } }, activa = activa ~= it.id and activa or it.id }
+		if suyo then
+			deshacer.plan = suyo.id
+			M.Planes.Dejar()
+		end
 		avisoDeshacer(L["Plan quitado"], it.nombre)
 	end
 	if refrescar then refrescar() end
@@ -296,7 +313,7 @@ function EC.Deshacer()
 	local hizo = false
 	if d.plan then
 		local Pl = M.Planes
-		if Pl and Pl.Seguir then hizo = Pl.Seguir(d.plan) and true or false end
+		if Pl and Pl.Seguir then hizo = Pl.Seguir(d.plan, d.guias ~= nil) and true or false end
 	end
 	local Gu = G()
 	-- La que se quitó para hacer lugar: se va la nueva y vuelve ella.

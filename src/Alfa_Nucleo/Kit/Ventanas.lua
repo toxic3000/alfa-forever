@@ -504,11 +504,43 @@ function K.TeclaVentana(v, tecla)
 	return false
 end
 
+-- 1.7.1 (Toxic: «el mapa en combate está bugueado»): un marco con el teclado se queda TODAS las teclas hasta que se
+-- le dice que las deje pasar, y en pelea el juego no deja decirlo. Una ventana armada en plena pelea (el mapa, la
+-- primera vez) te dejaba sin caminar ni pelear, y ni su tecla la cerraba: ahora toma el teclado al terminar.
+-- Y si la pelea llega con una tecla a medias, las teclas vuelven al juego antes del candado.
+local conTeclado = setmetatable({}, { __mode = "k" }) -- marco -> true | "espera"
+local oidoTeclado
+local function tomarTeclado(v)
+	conTeclado[v] = true
+	v:EnableKeyboard(true)
+	propagar(v, true)
+end
+local function oirPeleas()
+	if oidoTeclado then return end
+	oidoTeclado = CreateFrame("Frame")
+	oidoTeclado:RegisterEvent("PLAYER_REGEN_DISABLED")
+	oidoTeclado:RegisterEvent("PLAYER_REGEN_ENABLED")
+	oidoTeclado:SetScript("OnEvent", function(_, evento)
+		for v, como in pairs(conTeclado) do
+			if evento == "PLAYER_REGEN_DISABLED" then
+				if como == true then propagar(v, true) end
+			elseif como == "espera" then
+				tomarTeclado(v)
+			end
+		end
+	end)
+end
+
 function K.Teclado(v)
 	if not v or rawget(v, "alfaTeclado") or not v.EnableKeyboard then return end
 	v.alfaTeclado = true
-	v:EnableKeyboard(true)
-	propagar(v, true)
+	oirPeleas()
+	if InCombatLockdown and InCombatLockdown() then
+		conTeclado[v] = "espera"
+		v:EnableKeyboard(false)
+	else
+		tomarTeclado(v)
+	end
 	v:HookScript("OnKeyDown", function(self, tecla)
 		local mia = K.TeclaVentana(self, tecla)
 		if not mia then propagar(self, true) return end

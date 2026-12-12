@@ -156,8 +156,9 @@ local function porta(f, bolsa)
 	return h
 end
 
--- Crea los botones en vivo que faltan, a lo sumo TOPE_CREAR. -> true si ya están todos.
-local function crearLote(f)
+-- Crea los botones en vivo que faltan, a lo sumo `tope` (TOPE_CREAR). -> true si ya están todos.
+local function crearLote(f, tope)
+	tope = tope or TOPE_CREAR
 	local hechos = 0
 	for _, bolsa in ipairs(contenedores(f)) do
 		local t = f.vivo[bolsa]
@@ -169,7 +170,7 @@ local function crearLote(f)
 		end
 		for s = 1, n do
 			if fila[s] == nil then
-				if hechos >= TOPE_CREAR then return false end
+				if hechos >= tope then return false end
 				local b = B.Vivo(porta(f, bolsa))
 				if b then
 					if b.SetID then b:SetID(s) end
@@ -1137,12 +1138,10 @@ local function trabajar(f)
 	end
 	local vivo = enVivo(f)
 	local completos = true
-	-- 1.5.0 (bug del juego real: «Alfa_Bolsas se ha bloqueado...» al saquear en plena
-	-- pelea con las bolsas abiertas): las casillas en vivo son
-	-- ContainerFrameItemButtonTemplate, protegidas. En pelea no se crean, ni se
-	-- mueven, ni se muestran u ocultan: cada una se repinta donde está (como con el
-	-- ratón encima) y el acomodo espera al final de la pelea (V.TrasPelea).
-	if vivo and M.EnCombate() then
+	-- 1.5.0: si el juego protege las casillas en vivo (1.7.1: se le pregunta, M.Bloqueado), en
+	-- pelea no se crean, ni se mueven, ni se muestran u ocultan: cada una se repinta donde está
+	-- (como con el ratón encima) y el acomodo espera al final de la pelea (V.TrasPelea).
+	if vivo and M.Bloqueado() then
 		completos = faltanBotones(f) == 0
 		if next(f.porEscanear) then
 			for bolsa in pairs(f.porEscanear) do escanearVivo(f, bolsa) end
@@ -1461,7 +1460,6 @@ local function crear(tipo)
 	f.Icono = K.Icono(cab, "ic-bolsas", 18, "acento")
 	f.Icono:SetPoint("LEFT", cab, "LEFT", PAD + 2, 0)
 
-	-- 1.5.0: en pelea la ventana (con sus casillas protegidas) no se oculta: se cierra al terminar.
 	f.Cerrar = K.BotonIcono(cab, "ic-cerrar", function()
 		if f.tipo == "bolsas" then V.MostrarBolsas(false) else V.CerrarBanco() end
 	end, { tam = 28, icono = 14, ayuda = L["Cerrar"] })
@@ -1699,13 +1697,14 @@ function V.BolsasVisibles()
 	return f and f:IsShown() or false
 end
 
--- 1.5.0 (bolsas en pelea): la ventana lleva dentro las casillas en vivo, protegidas,
--- y el juego la protege con ellas: en pelea no se muestra ni se oculta. Lo pedido se
--- hace al terminar (lo último que pediste) y se dice una vez; mientras, la tecla B
--- abre las bolsas del juego (Reemplazo.lua, R.DelJuegoEnPelea).
+-- 1.7.1 (Toxic: «si abres las bolsas en combate están bugueadas»): en pelea abren, cierran y
+-- se acomodan como siempre. Solo si el juego protegiera las casillas en vivo (M.Bloqueado), la
+-- ventana que las lleva dentro tampoco se podría mostrar ni ocultar: lo pedido se hace al
+-- terminar (lo último que pediste) y se dice una vez; mientras, la tecla B abre las bolsas del
+-- juego (Reemplazo.lua, R.DelJuegoEnPelea).
 local pedidoEnPelea
 function V.MostrarBolsas(si)
-	if M.EnCombate() then
+	if M.Bloqueado() then
 		si = si and true or false
 		if si == V.BolsasVisibles() then
 			pedidoEnPelea = nil
@@ -1752,8 +1751,8 @@ end
 
 function V.CerrarBanco()
 	local f = ventanas.banco
-	-- 1.5.0: en pelea, al terminar (sus casillas en vivo son protegidas).
-	if f and f:IsShown() and f.colocados and M.EnCombate() then
+	-- 1.5.0: si el juego protege sus casillas en vivo, al terminar la pelea.
+	if f and f:IsShown() and f.colocados and M.Bloqueado() then
 		N.Imprimir(L["Lo hago en cuanto termine la pelea."])
 		N.FueraDeCombate("bolsas.cerrarBanco", V.CerrarBanco)
 		return
@@ -1988,9 +1987,39 @@ function V.TrasPelea()
 	enCada(function(f) if enVivo(f) then todo(f, true) end end)
 end
 
--- PLAYER_REGEN_DISABLED llega justo antes del candado de la pelea: todavía se
--- pueden crear y acomodar las casillas protegidas. Una ventana abierta queda lista
--- (todo lo pendiente, de una vez) para que en pelea solo se repinte donde está.
+-- 1.7.1: las casillas se crean antes de la primera pelea, con las bolsas cerradas: un botón del
+-- juego creado en plena pelea puede no servir para usar el objeto, y así la primera vez que abres
+-- tus bolsas peleando ya está todo. Al seleccionar al primer enemigo, unas pocas por paso (al entrar
+-- no: pesaban 2.6 MB para quien aún no abre sus bolsas); las que falten, justo antes del candado.
+-- -> true si ya no falta ninguna
+function V.Preparar(tope)
+	local R = M.Reemplazo
+	if not (R and R.Activo()) then return true end
+	local f = ventana("bolsas")
+	if f:IsShown() then return true end
+	for _, bolsa in ipairs(contenedores(f)) do
+		local t = f.vivo[bolsa]
+		if not t then
+			t = {}
+			f.vivo[bolsa] = t
+		end
+		t.n = M.Num(M.Llamar(CC and CC.GetContainerNumSlots, bolsa)) or 0 -- (lo de adentro se lee al abrir)
+	end
+	return crearLote(f, tope)
+end
+local preparadas = false
+N.Evento("PLAYER_TARGET_CHANGED", function()
+	if preparadas or M.EnCombate() or not M.Leer(M.Llamar(UnitCanAttack, "player", "target")) then return end
+	preparadas = true
+	N.Cada("bolsas.casillas", 0.1, function()
+		if V.Preparar(6) then N.Quitar("bolsas.casillas") end
+	end, { fueraDeCombate = true })
+end)
+
+-- PLAYER_REGEN_DISABLED llega justo antes del candado de la pelea: todavía se puede
+-- crear y acomodar todo. Cerradas, que no les falte ninguna casilla (una bolsa recién puesta,
+-- o la pelea llegó antes de acabar de crearlas). Abiertas, y si el juego las protege, quedan
+-- listas (todo lo pendiente, de una vez) para que en pelea solo se repinten donde están.
 local function listaParaPelea(f)
 	if not (f and f:IsShown() and enVivo(f)) then return end
 	if not f.colocados then
@@ -2007,7 +2036,10 @@ local function listaParaPelea(f)
 end
 
 N.Evento("PLAYER_REGEN_DISABLED", function()
-	for _, f in pairs(ventanas) do K.Llamar(listaParaPelea, f) end
+	K.Llamar(V.Preparar, 200)
+	if M.Botones.Protegidas() then
+		for _, f in pairs(ventanas) do K.Llamar(listaParaPelea, f) end
+	end
 	enCada(franja)
 end)
 N.Evento("PLAYER_REGEN_ENABLED", function() enCada(franja) end)

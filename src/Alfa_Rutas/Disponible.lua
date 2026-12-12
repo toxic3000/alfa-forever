@@ -35,6 +35,9 @@
 --   Disp.TextoAntes(cadena, nivel) -> "«A», «B», nivel 20" | nil (sin la misión misma)
 --   Disp.Bloqueo(qid) -> texto | nil           lo que la cierra sin remedio
 --   Disp.Resumen(qid) -> antes | nil, noDisponible | nil   (para Mis planes)
+--   Disp.Faltan(qid) -> que, d                 1.7.1 (Previas.lua), con memoria hasta que algo cambie:
+--       "ya" (la puedes tomar, o la llevas) | "faltan" (d.previas = las que van antes, en orden, sin ella)
+--       | "nivel" (d.nivel) | "no" (d.texto: no es para ti, o ya la hiciste) | "nose" (los datos no lo dicen)
 --   Disp.Ficha(qid) -> la ficha (para el banco)
 
 local ADDON, M = ...
@@ -468,10 +471,36 @@ end
 -- Para el rastreador y para Mis planes (con memoria hasta que algo cambie)
 ---------------------------------------------------------------------------
 
-local memoBloqueo, memoResumen = {}, {}
+local memoBloqueo, memoResumen, memoFaltan = {}, {}, {}
 
 function D.Limpiar()
-	memoBloqueo, memoResumen = {}, {}
+	memoBloqueo, memoResumen, memoFaltan = {}, {}, {}
+end
+
+local NADA = {}
+function D.Faltan(qid)
+	qid = tonumber(qid)
+	if not (qid and datosListos()) then return "nose", NADA end -- (sin datos todavía: se vuelve a preguntar)
+	local v = memoFaltan[qid]
+	if v then return v.que, v end
+	v = { que = "nose", previas = {} }
+	local ok, motivo, info = D.Estado(qid)
+	if ok then
+		v.que = "ya"
+	elseif motivo == "previas" or motivo == "nivel" then
+		local r = D.Resolver(qid)
+		if not r.ok then
+			v.que, v.texto = "no", D.Texto(r.motivo, r.info)
+		else
+			for i = 1, #r.cadena - 1 do v.previas[i] = r.cadena[i] end
+			v.nivel = r.nivel
+			v.que = #v.previas > 0 and "faltan" or r.nivel and "nivel" or "nose"
+		end
+	elseif motivo ~= "desconocida" then
+		v.que, v.texto = "no", D.Texto(motivo, info)
+	end
+	memoFaltan[qid] = v
+	return v.que, v
 end
 
 -- Lo que la cierra sin remedio: texto | nil. Ni carga datos ni cierra lo

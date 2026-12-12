@@ -708,3 +708,6 @@ M.EN["Cuando van sueltos. Arrastra uno para moverlos todos."] = "When they float
 -- 1.7.1 (ruido): el cuadro de un objeto o una criatura, con dos líneas de Alfa
 M.EN["Ver siempre todas las líneas de Alfa"] = "Always show all of Alfa's lines"
 M.EN["Alfa pone en el cuadro de un objeto o una criatura sus dos líneas más útiles y, con Mayús presionada, todas. Enciéndelo para verlas siempre todas."] = "Alfa adds its two most useful lines to an item's or creature's tooltip and, while you hold Shift, all of them. Turn it on to always see them all."
+
+-- 1.7.1: el clic en la flecha también selecciona (BlancoFlecha.lua)
+M.EN["Y selecciona a: %s"] = "And targets: %s"

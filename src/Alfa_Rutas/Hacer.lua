@@ -530,6 +530,7 @@ local function soltarDestino()
 	V.Soltar()
 	if viaje then N.Emitir("NAV_TRIP", nil) end
 end
+H.SoltarDestino = soltarDestino -- (1.7.1: Seguida.lua)
 
 local instalando = false
 
@@ -540,7 +541,8 @@ local function limpiarAntes(res)
 	local Gu = M.Guia
 	local r, a = ruta(), Gu.Actual()
 	cerrarOro()
-	local antes = (a and a.id ~= ID and a.id) or (r and r.antes) or nil
+	local id = M.Seguida.Antes(a and a.id) -- (1.7.1: de una misión elegida, la guía de abajo)
+	local antes = (id ~= ID and id) or (r and r.antes) or nil
 	M.Guias.Olvidar(ID)
 	for q in pairs(res.misiones) do
 		if Gu.MisionOmitida(q) then Gu.OmitirMision(q, false) end

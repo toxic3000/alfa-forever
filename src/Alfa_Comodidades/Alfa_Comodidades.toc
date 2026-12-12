@@ -17,6 +17,7 @@ Peticiones.lua
 Juego.lua
 Paso.lua
 Botones.lua
+BlancoFlecha.lua
 MapaVuelo.lua
 Dialogos.lua
 Compras.lua

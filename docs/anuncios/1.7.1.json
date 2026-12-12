@@ -20,7 +20,10 @@
       ],
       "llamada": {
         "texto": "Elige zona o mazmorra",
-        "globo": [460, 182],
+        "globo": [
+          460,
+          182
+        ],
         "boton": "Donde estoy",
         "captura": 0
       },
@@ -42,11 +45,35 @@
       ],
       "llamada": {
         "texto": "Se guarda con un clic",
-        "globo": [806, 573],
+        "globo": [
+          806,
+          573
+        ],
         "boton": "Guardar lo que busco ahora",
         "captura": 0
       },
       "alt": "Alfa 1.7.1, Mis búsquedas: el menú con una búsqueda guardada, las cuatro que ya trae Alfa y «Guardar lo que busco ahora»."
+    },
+    {
+      "etiqueta": "Misiones en grupo",
+      "titulo": "¿No puedes tomarla?",
+      "subtitulo": "Alfa te dice qué misiones te faltan, arma el plan y lleva la cuenta hasta que te la compartan.",
+      "fondo": "humedales-niebla",
+      "capturas": [
+        {
+          "captura": "171-plan",
+          "escena": "galeria171_plan.lua",
+          "entorno": {
+            "BANCO_FIEL": "1"
+          }
+        }
+      ],
+      "llamada": {
+        "texto": "Tu plan, con un clic",
+        "boton": "Hacer lo que falta",
+        "captura": 0
+      },
+      "alt": "Alfa 1.7.1, el recuadro de tu guía: Luna lleva una misión que aún no puedes tomar, con el botón «Hacer lo que falta» para armar el plan."
     }
   ]
 }

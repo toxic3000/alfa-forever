@@ -97,6 +97,8 @@ Pagina.lua
 Contrato.lua
 Oro.lua
 Hacer.lua
+Seguida.lua
+Previas.lua
 VueltaOro.lua
 Ajustar.lua
 Historias.lua

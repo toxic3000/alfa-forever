@@ -5,7 +5,8 @@
 --   1. «N misiones listas para entregar», con Entregar lo listo (AlfaRuta.Hacer; sin él, la vuelta de siempre);
 --      sin ninguna lista, «Misiones cerca»;
 --   2. Listas y Por terminar: un renglón por misión; un clic y la flecha te lleva;
---   3. «Más para tus misiones», plegado (M.VerMas): las otras opciones en tarjetas, tu plan de misiones
+--   3. Lo que lleva tu grupo y tú no (1.7.1), si estás en grupo;
+--   4. «Más para tus misiones», plegado (M.VerMas): las otras opciones en tarjetas, tu plan de misiones
 --      (VistaMisiones.lua), tus rutas propias (VistaArbol.lua) y los ajustes. (Tus planes: PaginaPlanes.lua.)
 
 -- 1.3.6: «Evitar misiones de grupo» explica qué es un élite (más fuerte, para ir en grupo).
@@ -92,7 +93,23 @@ local function renglones(lista, icono, tono)
 			alClic = function()
 				if type(ir) == "function" then K.Llamar(ir) else AlfaRuta.LlevameMision(qid) end
 			end,
-			ayuda = L["Clic: la flecha te lleva."] }
+			elegida = M.Seguida.Actual() == qid or nil, -- (1.7.1: la que sigues ahora)
+			ayuda = M.Seguida.Actual() == qid and L["La sigues ahora."] or L["Clic: la sigues en el recuadro y la flecha te lleva."] }
+	end
+	return out
+end
+
+-- 1.7.1: lo que lleva tu grupo y tú no: la que ya puedes tomar se pide de un clic; la que no, dice qué le falta y el
+-- clic arma el plan para llegar a ella (Previas.lua).
+local function delGrupo()
+	local out = {}
+	for i, m in ipairs(M.Previas.DelGrupo()) do
+		local ya = m.que == "ya"
+		out[i] = { variante = "compacta", icono = ya and "ic-manada" or "ic-ruta", tono = ya and "acento" or "neutro", titulo = m.titulo,
+			texto = ya and format(L["%s la lleva. Ya la puedes tomar."], m.quien)
+				or format(#m.previas == 1 and L["%s la lleva. Te falta 1 misión antes."] or L["%s la lleva. Te faltan %d misiones antes."], m.quien, #m.previas),
+			ayuda = ya and L["Clic: se la pides."] or L["Clic: Alfa arma el plan con las que pide antes y lleva la cuenta."],
+			alClic = function() if ya then M.RutaGrupo.Pedir(m.completo, { m.qid }) else M.Previas.Plan(m.qid) end end }
 	end
 	return out
 end
@@ -270,11 +287,13 @@ local function construir(view)
 	local listas = t:AgregarBloque(K.Rejilla(x, { min = 600, gap = 6, variante = "compacta" }), { espacio = K.ESP.s })
 	local secFaltan = t:AgregarBloque(K.Seccion(x, L["Por terminar"]), { espacio = K.ESP.m })
 	local faltan = t:AgregarBloque(K.Rejilla(x, { min = 600, gap = 6, variante = "compacta" }), { espacio = K.ESP.s })
+	local secGrupo = t:AgregarBloque(K.Seccion(x, L["Lo que lleva tu grupo"]), { espacio = K.ESP.m })
+	local grupo = t:AgregarBloque(K.Rejilla(x, { min = 600, gap = 6, variante = "compacta" }), { espacio = K.ESP.s })
 	local secMas = t:AgregarBloque(K.Seccion(x, L["Más para tus misiones"]), { espacio = K.ESP.l })
 	local otras = t:AgregarBloque(K.Rejilla(x, { min = 200 }), { espacio = K.ESP.m })
 	-- (lo plegado no se arma hasta que se pide)
 	local bloques
-	M.PaginaUI = { barra = barra, dentro = dentro, listas = listas, faltan = faltan, mas = secMas, otras = otras } -- (para el banco)
+	M.PaginaUI = { barra = barra, dentro = dentro, listas = listas, faltan = faltan, grupo = grupo, mas = secMas, otras = otras } -- (para el banco)
 	K.EnPagina(view, t, function()
 		barra:Set(accion())
 		local mz = mazmorra(true)
@@ -287,6 +306,10 @@ local function construir(view)
 		K.Mostrar(listas, #li > 0)
 		K.Mostrar(secFaltan, #fa > 0)
 		K.Mostrar(faltan, #fa > 0)
+		local gr = delGrupo()
+		grupo:Llenar(gr)
+		K.Mostrar(secGrupo, #gr > 0)
+		K.Mostrar(grupo, #gr > 0)
 		secMas:Set(L["Más para tus misiones"], { enlace = { texto = verMas and L["Ocultar"] or L["Ver"], alClic = function() M.VerMas(not verMas) end } })
 		K.Mostrar(otras, verMas)
 		if verMas then
@@ -321,6 +344,8 @@ N.Evento("BAG_UPDATE_DELAYED", luego)
 N.Escuchar("ALFA_GUIA", luego)
 N.Escuchar("ALFA_GUIA_PASO", luego)
 N.Escuchar("ALFA_HACER", luego)
+N.Escuchar("PARTY_PROGRESS", luego) -- (1.7.1: lo que lleva tu grupo)
+N.Evento("GROUP_ROSTER_UPDATE", luego)
 M.Escuchar("NIVEL", luego)
 M.Escuchar("SEGUIR", luego)
 M.Escuchar("CERRAR", luego)

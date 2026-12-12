@@ -20,6 +20,9 @@ Hecho por **toxic3000** y La Jauría — [Discord](https://discord.gg/hUNjA6BJwh
 
 - **La Enciclopedia, de vuelta en el menú:** en Misiones. Elige una zona, una mazmorra o «Donde estoy» y ves todo lo que sueltan sus enemigos, con su porcentaje, a quién te conviene cazar y cuántos hay. También con `/alfa botin zona`.
 - **Tus búsquedas, guardadas:** combina zona, calidad, nivel y qué tan seguido cae, y repítela con un clic. Y «Lo que más deja primero» ordena tu zona por dinero.
+- **La misión que eliges es la que sigues:** el recuadro cambia a ella, te manda a entregarla y luego vuelves a lo que llevabas. Con un clic en la flecha vas a lo más cercano que te falta y, fuera de combate, lo selecciona.
+- **Un plan para llegar a la misión que te comparten:** si aún no puedes tomarla, Alfa te dice cuáles te faltan antes y lleva la cuenta hasta que se la pides a tu grupo.
+- **El mapa y las bolsas, bien en plena pelea:** abren completos, dejan pasar tus teclas y lo que saqueas aparece al momento.
 - **Menos ruido:** al pasar el ratón por un objeto o una criatura, las dos líneas que más te sirven; con Mayús, todas. Al acabar una vuelta de oro, una tarjeta dice lo que ganaste contra lo que Alfa calculó.
 - **Más ligera:** lo que Alfa calcula de fondo va en pedazos más cortos y la lista de ciudades ya no da un jalón. [Todas las notas](CHANGELOG.md).
 

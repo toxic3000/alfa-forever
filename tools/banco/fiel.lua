@@ -614,8 +614,7 @@ end
 ---------------------------------------------------------------------------
 if not rawget(_G, "BLOQUEOS_BANCO") then
   BLOQUEOS_BANCO = {}
-  PLANTILLAS_PROTEGIDAS = { ContainerFrameItemButtonTemplate = true, BankItemButtonGenericTemplate = true,
-    ReagentBankItemButtonGenericTemplate = true }
+  PLANTILLAS_PROTEGIDAS = {} -- (1.7.1: las casillas de las bolsas no lo son; ver mock.lua)
   local function plantillaProtegida(t)
     if real_type(t) ~= "string" then return false end
     for x in t:gmatch("[^,%s]+") do if x:find("Secure", 1, true) or PLANTILLAS_PROTEGIDAS[x] then return true end end

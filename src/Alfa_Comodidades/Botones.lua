@@ -166,6 +166,8 @@ local function nombrePnj(id, dado)
 	return ok and Bt.NombreSeguro(s) and s or nil
 end
 
+Bt.NombrePnj = nombrePnj -- (1.7.1: BlancoFlecha.lua)
+
 local function cuantos(id)
 	local f = Cl().CuantosObjetos
 	return f and (num(f(id)) or 0) or 0

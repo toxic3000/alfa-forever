@@ -2267,16 +2267,17 @@ local function armarModal()
 	caja.Cancel = P.Boton(pie, T("Cancelar"), function() cerrarModal(false) end)
 	caja.Cancel:SetPoint("RIGHT", caja.Action, "LEFT", -8, 0)
 	P.Aro(caja, { width = ANCHO_MODAL * 0.7 })
-	-- Esc cierra el diálogo; las demás teclas siguen al juego. Deja pasar las
-	-- teclas por omisión (en combate no se puede cambiar: nunca se las come).
-	caja:EnableKeyboard(true)
+	-- Esc cierra el diálogo; las demás teclas siguen al juego. (1.7.1: armado en plena pelea no
+	-- toma el teclado: el juego no deja decirle que deje pasar las teclas y se las comería todas.)
 	local function dejarPasar()
 		if caja.SetPropagateKeyboardInput and not (InCombatLockdown and InCombatLockdown()) then
 			caja:SetPropagateKeyboardInput(true)
+			caja:EnableKeyboard(true)
 		end
 	end
 	dejarPasar()
 	s:HookScript("OnHide", dejarPasar)
+	s:HookScript("OnShow", dejarPasar)
 	caja:SetScript("OnKeyDown", function(self, tecla)
 		local esc = tecla == "ESCAPE"
 		if self.SetPropagateKeyboardInput and not (InCombatLockdown and InCombatLockdown()) then

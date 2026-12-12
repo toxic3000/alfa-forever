@@ -11,7 +11,9 @@
 --   AlfaRuta.AgregarMision(questID)  a tu plan de misiones (con lo que pide antes) -> ok, por qué
 --   AlfaRuta.QuitarMision(questID)   fuera de tu plan
 --   AlfaRuta.EnPlan(questID) -> bool
---   AlfaRuta.Desbloquear(questID)    guía con lo que pide una misión que aún no puedes tomar
+--   AlfaRuta.Desbloquear(questID)    plan y guía con lo que pide una misión que aún no puedes tomar (Previas.lua)
+--   AlfaRuta.MisionSeguida() -> questID | nil   la misión que elegiste y sigues ahora (Seguida.lua, 1.7.1)
+--   AlfaRuta.FlechaMenu() / AlfaRuta.FlechaGlobo()   el menú y las líneas del globo de la flecha (Flecha.lua, 1.7.1)
 --   AlfaRuta.Disponible(questID) -> ok, texto   si ya se puede tomar y, si no, qué falta ("Disponible a nivel 20")
 --   AlfaRuta.EsDeMiRuta(questID, verbo) -> bool  si una guía abierta la toma ("accept") o la entrega ("turnin")
 --       en algún paso de aquí en adelante, o si está en tu plan de misiones (Comodidades lo consulta
@@ -116,7 +118,7 @@ function R.QuitarMision(qid)
 end
 
 function R.EnPlan(qid) return Cr.EnPlan(qid) end
-function R.Desbloquear(qid) M.Recoger.Desbloquear(qid) end
+function R.Desbloquear(qid) M.Previas.Plan(qid) end -- (1.7.1: con su plan, que lleva la cuenta)
 
 function R.Disponible(qid)
 	local ok, motivo, info = M.Disp.Estado(qid)

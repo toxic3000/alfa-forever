@@ -33,7 +33,7 @@ local function AG() return M.Guia end
 
 -- Las guías que no son rutas del árbol: cerrar tus misiones, recoger las de
 -- cerca y desbloquear una misión (lo que pide antes). Se guardan aparte.
-local ESPECIALES = { liberar = true, recoger = true, desbloquear = true, circuito = true, objeto = true, hacer = true } -- circuito: 1.3.0 (Circuito.lua); objeto: 1.5.0 (G.GuiarObjeto)
+local ESPECIALES = { liberar = true, recoger = true, desbloquear = true, circuito = true, objeto = true, hacer = true, mision = true } -- circuito: 1.3.0 (Circuito.lua); objeto: 1.5.0 (G.GuiarObjeto); mision: 1.7.1 (Seguida.lua)
 
 function G.IdRuta(rutaId) return PACK .. "/" .. tostring(rutaId) end
 function G.IdLiberar() return LIBERAR end
@@ -110,7 +110,7 @@ end
 -- Un paso de Rutas en el formato de AlfaGuia
 ---------------------------------------------------------------------------
 -- Lo que Rutas le pone a una meta y el rastreador lee (no lo usa el motor).
-local EXTRAS = { "antes", "noDisponible", "dentroDe", "from", "fromId", "fromKind", "spots", "spread", "group", "tame", "z", "por" }
+local EXTRAS = { "antes", "noDisponible", "dentroDe", "from", "fromId", "fromKind", "spots", "spread", "group", "tame", "z", "por", "cerca" }
 
 -- El lugar de una meta: el punto del mapa que eligió Rutas (y su marco: "e" =
 -- las coordenadas de la época clásica, N.Cliente.MapaAMundo lo entiende).
@@ -362,7 +362,7 @@ end
 -- 1.2.6: la guía que tenías antes de abrir «Desbloquear», para volver a
 -- ella al terminar. Se guarda por personaje (sobrevive a un /reload).
 function G.RecordarVuelta()
-	local id = activaId()
+	local id = M.Seguida.Antes(activaId()) -- (1.7.1: de una misión elegida, la guía de abajo)
 	if type(id) ~= "string" or G.Especial(id) == "desbloquear" then return end
 	M.Personaje().vuelta = id
 end

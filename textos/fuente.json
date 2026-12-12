@@ -2207,6 +2207,22 @@
   "en": "%s kg",
   "origen": "Alfa_Pesca"
  },
+ "%s la lleva. Te falta 1 misión antes.": {
+  "en": "%s has it. You need 1 quest first.",
+  "origen": "Alfa_Rutas"
+ },
+ "%s la lleva. Te faltan %d misiones antes.": {
+  "en": "%s has it. You need %d quests first.",
+  "origen": "Alfa_Rutas"
+ },
+ "%s la lleva. Ya la puedes tomar.": {
+  "en": "%s has it. You can take it now.",
+  "origen": "Alfa_Rutas"
+ },
+ "%s la lleva: pídesela y háganla juntos.": {
+  "en": "%s has it: ask for it and do it together.",
+  "origen": "Alfa_Rutas"
+ },
  "%s lanzó la cuenta": {
   "en": "%s started the countdown",
   "origen": "Alfa_Combate"
@@ -2227,8 +2243,16 @@
   "en": "%s reached level %s",
   "origen": "Alfa_Manada"
  },
+ "%s lleva %d misiones que aún no puedes tomar": {
+  "en": "%s has %d quests you can't take yet",
+  "origen": "Alfa_Rutas"
+ },
  "%s lleva %d misiones que tú no tienes": {
   "en": "%s has %d quests you don't have",
+  "origen": "Alfa_Rutas"
+ },
+ "%s lleva %s y aún no la puedes tomar": {
+  "en": "%s has %s and you can't take it yet",
   "origen": "Alfa_Rutas"
  },
  "%s lleva 1 misión que tú no tienes": {
@@ -6107,6 +6131,10 @@
   "en": "To the dock",
   "origen": "Interfaz"
  },
+ "Al más cercano": {
+  "en": "To the nearest",
+  "origen": "Interfaz"
+ },
  "Al máximo: ya no hay más que subir.": {
   "en": "Maxed out: nothing more to raise.",
   "origen": "Alfa_Rutas"
@@ -6586,6 +6614,10 @@
  "Alfa busca la zona con más criaturas que todavía te dan puntos, de tu facción y tu nivel, y la flecha te lleva a donde hay más juntas.": {
   "en": "Alfa finds the zone with the most creatures that still give you points, for your faction and level, and the arrow takes you to where most of them are together.",
   "origen": "Alfa_Recoleccion"
+ },
+ "Alfa busca lo que te falta cuando termines de pelear.": {
+  "en": "Alfa will look up what you need when the fight ends.",
+  "origen": "Alfa_Rutas"
  },
  "Alfa calculaba unos %s: salió %d %% menos.": {
   "en": "Alfa's estimate was about %s: it came out %d%% lower.",
@@ -12243,6 +12275,10 @@
   "en": "Clicking the arrow",
   "origen": "Alfa_Rutas"
  },
+ "Clic en la flecha: va al enemigo u objeto más cercano que te falta y, fuera de combate, lo selecciona si se puede.": {
+  "en": "Click the arrow: it goes to the nearest enemy or object you still need and, out of combat, targets it if possible.",
+  "origen": "Alfa_Bienvenida"
+ },
  "Clic en un marcador: su ficha (cambiarlo, compartirlo, borrarlo o seguirlo). Mayús+clic: seguirlo de una vez. Clic derecho en cualquier otro pin: seguirlo o guardarlo como marcador.": {
   "en": "Click a marker: its card (change, share, delete or follow it). Shift-click: follow it right away. Right-click any other pin: follow it or save it as a marker.",
   "origen": "Alfa_Mundo"
@@ -12334,6 +12370,10 @@
  "Clic: %s.": {
   "en": "Click: %s.",
   "origen": "Alfa_Mazmorras"
+ },
+ "Clic: Alfa arma el plan con las que pide antes y lleva la cuenta.": {
+  "en": "Click: Alfa builds the plan with the quests it needs first and keeps count.",
+  "origen": "Alfa_Rutas"
  },
  "Clic: Guíame": {
   "en": "Click: Guide me",
@@ -12499,6 +12539,10 @@
   "en": "Click: the step list. Wheel: look at other steps without changing anything.",
   "origen": "Interfaz"
  },
+ "Clic: la sigues en el recuadro y la flecha te lleva.": {
+  "en": "Click: you follow it in the tracker and the arrow takes you there.",
+  "origen": "Alfa_Rutas"
+ },
  "Clic: llévame a la posada más cercana.": {
   "en": "Click: take me to the closest inn.",
   "origen": "Alfa_Inicio"
@@ -12583,6 +12627,10 @@
   "en": "Click: highlights what it holds.",
   "origen": "Alfa_Bolsas"
  },
+ "Clic: se la pides.": {
+  "en": "Click: ask for it.",
+  "origen": "Alfa_Rutas"
+ },
  "Clic: seguir con la flecha": {
   "en": "Click: follow with the arrow",
   "origen": "Alfa_Manada"
@@ -12626,6 +12674,10 @@
  "Clic: usar estos clics.": {
   "en": "Click: use these clicks.",
   "origen": "Alfa_Curacion"
+ },
+ "Clic: va a lo más cercano. Otro clic, a lo que sigue.": {
+  "en": "Click: goes to the nearest one. Click again for the next one.",
+  "origen": "Interfaz"
  },
  "Clic: ver su diario en Alfa": {
   "en": "Click: see its journal in Alfa",
@@ -16043,6 +16095,10 @@
   "en": "Stop following",
   "origen": "Alfa_Inicio"
  },
+ "Dejar de seguirla": {
+  "en": "Stop following it",
+  "origen": "Alfa_Rutas"
+ },
  "Dejar de seguirlo": {
   "en": "Stop following it",
   "origen": "Alfa_Rutas"
@@ -16709,6 +16765,10 @@
  },
  "Después sigue: %s": {
   "en": "Up next: %s",
+  "origen": "Alfa_Rutas"
+ },
+ "Después, %s": {
+  "en": "Then, %s",
   "origen": "Alfa_Rutas"
  },
  "Después: %d %% del nivel %d": {
@@ -18523,6 +18583,10 @@
   "en": "The map follows you as you walk. It turns off by itself when you drag the map.",
   "origen": "Alfa_Mundo"
  },
+ "El mapa y las bolsas, bien en plena pelea: abren completos, dejan pasar tus teclas y lo que saqueas aparece al momento.": {
+  "en": "Map and bags, right in the middle of a fight: they open in full, let your keys through and show your loot right away.",
+  "origen": "Alfa_Bienvenida"
+ },
  "El mar paga": {
   "en": "The sea pays",
   "origen": "Alfa_Pesca"
@@ -19522,6 +19586,10 @@
  "Elige una receta o un oficio y Alfa te dice qué materiales te faltan y de dónde sale cada uno. También desde la Enciclopedia.": {
   "en": "Pick a recipe or a profession and Alfa tells you which materials you're missing and where each one comes from. Also from the Encyclopedia.",
   "origen": "Alfa_Comercio"
+ },
+ "Elige una y Alfa te arma el plan con las que pide antes.": {
+  "en": "Pick one and Alfa builds the plan with the quests it needs first.",
+  "origen": "Alfa_Rutas"
  },
  "Elige una y Alfa te lleva paso a paso.": {
   "en": "Pick one and Alfa takes you step by step.",
@@ -23043,6 +23111,10 @@
   "en": "Wait until you've finished logging in.",
   "origen": "Alfa_Comercio"
  },
+ "Espera al final del combate": {
+  "en": "Wait until the fight ends",
+  "origen": "Alfa_Rutas"
+ },
  "Espera de unos %d min; va a %s": {
   "en": "About a %d min wait; goes to %s",
   "origen": "Alfa_Rutas"
@@ -25371,6 +25443,14 @@
   "en": "Make %d × %s",
   "origen": "Alfa_Rutas"
  },
+ "Hacer %s": {
+  "en": "Do %s",
+  "origen": "Alfa_Rutas"
+ },
+ "Hacer lo que falta": {
+  "en": "Do what's missing",
+  "origen": "Alfa_Rutas"
+ },
  "Hacer lugar": {
   "en": "Make room",
   "origen": "Alfa_Bolsas"
@@ -25826,6 +25906,10 @@
  "Hiciste lo que pedía antes. Búscala con su «!» y tómala, o elige qué sigue.": {
   "en": "You did what it asked for first. Find it by its \"!\" and take it, or choose what's next.",
   "origen": "Alfa_Inicio"
+ },
+ "Hiciste todo lo que pedía antes. La flecha te lleva con quien la da.": {
+  "en": "You did everything it needed first. The arrow takes you to whoever gives it.",
+  "origen": "Alfa_Rutas"
  },
  "Hielo": {
   "en": "Ice",
@@ -28163,6 +28247,14 @@
   "en": "The quest asks for: %s.",
   "origen": "Alfa_Rutas"
  },
+ "La misión que eliges es la que sigues: el recuadro cambia a ella, te manda a entregarla y luego vuelves a lo que llevabas.": {
+  "en": "The quest you pick is the one you follow: the tracker switches to it, sends you to turn it in and then you go back to what you were doing.",
+  "origen": "Alfa_Bienvenida"
+ },
+ "La misión sigue en tu registro. El recuadro y la flecha vuelven a lo que seguías antes.": {
+  "en": "The quest stays in your log. The tracker and the arrow go back to what you were following.",
+  "origen": "Alfa_Rutas"
+ },
  "La misma marca de las guaridas también en el minimapa, cuando la zona queda a la vista.": {
   "en": "The same den marker on the minimap too, when the zone is in view.",
   "origen": "Alfa_Manada"
@@ -28445,6 +28537,10 @@
  },
  "La sigues ahora": {
   "en": "Following now",
+  "origen": "Alfa_Rutas"
+ },
+ "La sigues ahora.": {
+  "en": "You're following it now.",
   "origen": "Alfa_Rutas"
  },
  "La siguiente casilla cuesta %s y no te alcanza todavía.": {
@@ -30055,6 +30151,10 @@
   "en": "Comes at level %d",
   "origen": "Alfa_Builds"
  },
+ "Llegar a %s": {
+  "en": "Get to %s",
+  "origen": "Alfa_Rutas"
+ },
  "Llegar a nivel %d": {
   "en": "Reach level %d",
   "origen": "Alfa_Rutas"
@@ -31073,6 +31173,10 @@
  },
  "Lo que lleva te lo dijo tu manada.": {
   "en": "Your pack told you what it takes.",
+  "origen": "Alfa_Rutas"
+ },
+ "Lo que lleva tu grupo": {
+  "en": "What your group has",
   "origen": "Alfa_Rutas"
  },
  "Lo que llevan puesto": {
@@ -35679,10 +35783,6 @@
   "en": "Lighter: the walking map no longer hitches when it loads, and the map and the Encyclopedia free their memory when you close them.",
   "origen": "Alfa_Bienvenida"
  },
- "Más ligera: lo que Alfa calcula de fondo va en pedazos más cortos, y la lista de ciudades ya no da un jalón.": {
-  "en": "Lighter: what Alfa works out in the background runs in shorter pieces, and the city list no longer stutters.",
-  "origen": "Alfa_Bienvenida"
- },
  "Más lugares": {
   "en": "More places",
   "origen": "Alfa_Inicio"
@@ -39322,6 +39422,10 @@
  "Pediste ayuda con %s. Te aviso quién viene.": {
   "en": "You asked for help with %s. I'll tell you who's coming.",
   "origen": "Alfa_Manada"
+ },
+ "Pedírsela": {
+  "en": "Ask for it",
+  "origen": "Alfa_Rutas"
  },
  "Pedírselas": {
   "en": "Ask for them",
@@ -47523,6 +47627,10 @@
   "en": "You don't have %s: a trainer teaches it.",
   "origen": "Alfa_Rutas"
  },
+ "Te falta 1 misión para %s": {
+  "en": "You need 1 quest for %s",
+  "origen": "Alfa_Rutas"
+ },
  "Te falta 1 nivel para el 60": {
   "en": "1 level left to 60",
   "origen": "Alfa_Inicio"
@@ -47713,6 +47821,10 @@
  },
  "Te faltan %d misiones de tu ruta.": {
   "en": "%d quests of your route left.",
+  "origen": "Alfa_Rutas"
+ },
+ "Te faltan %d misiones para %s": {
+  "en": "You need %d quests for %s",
   "origen": "Alfa_Rutas"
  },
  "Te faltan %d niveles para tomarla.": {
@@ -55103,6 +55215,10 @@
   "en": "See who",
   "origen": "Alfa_Manada"
  },
+ "Ver qué me falta": {
+  "en": "See what I need",
+  "origen": "Alfa_Rutas"
+ },
  "Ver qué talento sigue": {
   "en": "See which talent is next",
   "origen": "Interfaz"
@@ -55895,6 +56011,10 @@
   "en": "And what %d vendors you saw in Forever sell.",
   "origen": "Alfa_Manada"
  },
+ "Y selecciona a: %s": {
+  "en": "And targets: %s",
+  "origen": "Alfa_Comodidades"
+ },
  "Y sin caer ni una vez. ¡Qué manada!": {
   "en": "And without falling once. What a pack!",
   "origen": "Alfa_Lya"
@@ -56410,6 +56530,10 @@
  "Ya puedes tomar %d de sus misiones.": {
   "en": "You can already take %d of its quests.",
   "origen": "Alfa_Mazmorras"
+ },
+ "Ya puedes tomar %s": {
+  "en": "You can now take %s",
+  "origen": "Alfa_Rutas"
  },
  "Ya respondiste todo. Va en tu reporte (/alfa reportar).": {
   "en": "You answered everything. It goes in your report (/alfa reportar).",
@@ -57839,8 +57963,16 @@
   "en": "%d left",
   "origen": "Alfa_Rutas"
  },
+ "falta %d antes": {
+  "en": "%d needed first",
+  "origen": "Alfa_Rutas"
+ },
  "faltan %d": {
   "en": "%d left",
+  "origen": "Alfa_Rutas"
+ },
+ "faltan %d antes": {
+  "en": "%d needed first",
   "origen": "Alfa_Rutas"
  },
  "faltan los datos de viaje de Alfa": {
@@ -62119,10 +62251,6 @@
   "en": "Did you sell that by mistake?",
   "origen": "Alfa_Comercio"
  },
- "¿Me ayudas a revisarla? /alfa confirmar trae unas pocas cosas que probar, y casi todas se marcan solas mientras juegas.": {
-  "en": "Will you help me check it? /alfa confirmar lists a few things to try, and almost all of them check themselves off while you play.",
-  "origen": "Alfa_Bienvenida"
- },
  "¿Me cuentas de qué va una misión?": {
   "en": "Can you tell me what a quest is about?",
   "origen": "Alfa_Lya"
@@ -62523,10 +62651,6 @@
   "en": "Which talents should I pick?",
   "origen": "Alfa_Lya"
  },
- "¿Qué te deja más dinero donde estás? Ordena lo de tu zona por «Lo que más deja primero»: cuenta lo que vale y qué tan seguido cae.": {
-  "en": "What earns you the most where you are? Sort your zone by \"Best earners first\": it counts what it's worth and how often it drops.",
-  "origen": "Alfa_Bienvenida"
- },
  "¿Qué te gustaría que Alfa hiciera?": {
   "en": "What would you like Alfa to do?",
   "origen": "Alfa_Bienvenida"
@@ -62698,6 +62822,10 @@
  "¿Te acuerdas de «%s»? Fue hace %s. Yo lo recuerdo como si fuera ayer.": {
   "en": "Remember \"%s\"? It was %s ago. I remember it like it was yesterday.",
   "origen": "Alfa_Lya"
+ },
+ "¿Te comparten una misión y no la puedes tomar? Alfa te dice cuáles te faltan antes y arma el plan para llegar a ella, con su cuenta.": {
+  "en": "Someone shares a quest and you can't take it? Alfa tells you which ones you need first and builds the plan to get there, keeping count.",
+  "origen": "Alfa_Bienvenida"
  },
  "¿Te conté que mi comida favorita son las salchichas? Ninguna otra cosa se le acerca.": {
   "en": "Did I tell you my favorite food is sausages? Nothing else comes close.",
