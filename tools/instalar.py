@@ -120,8 +120,8 @@ def quitar_viejas(dist: pathlib.Path, addons: pathlib.Path, zip_destino: pathlib
 
 def juego_abierto() -> bool:
     salida = subprocess.run(["tasklist", "/FI", "IMAGENAME eq Wow.exe"],
-                            capture_output=True, text=True).stdout
-    return "Wow.exe" in salida
+                            capture_output=True, check=True).stdout
+    return b"wow.exe" in salida.lower()  # (en bytes: el aviso de Windows trae acentos que con -X utf8 no se leen)
 
 
 def main() -> int:
