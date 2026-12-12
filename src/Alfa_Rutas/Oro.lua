@@ -53,12 +53,14 @@ local function nada() end
 ---------------------------------------------------------------------------
 
 local lista
-function O.Lista()
+function O.Lista(ceder)
 	if lista then return lista end
 	local D = AD()
 	if not (D and D.Recorrer and D.Cargar and D.Cargar()) then return nil end
-	local l = {}
+	local l, n = {}, 0
 	D.Recorrer("caza", function(_, bloque, desde, hasta)
+		n = n + 1
+		if ceder and n % 20 == 0 then ceder() end
 		local f, i = {}, 0
 		for campo in (bloque:sub(desde, hasta - 1) .. ";"):gmatch("([^;]*);") do
 			i = i + 1
@@ -235,7 +237,7 @@ end
 
 function O.Mejor(punto, ceder)
 	ceder = ceder or nada
-	local l = O.Lista()
+	local l = O.Lista(ceder)
 	punto = punto or M.Aqui()
 	local Cl = N.Cliente
 	if not (l and punto and Cl and Cl.MapaAMundo) then return nil end
@@ -245,7 +247,8 @@ function O.Mejor(punto, ceder)
 	local nivel, lado = M.Indice.Jugador().level, miLado()
 	-- Los de tu continente; si ahí no hay ninguno para ti, los del otro (el viaje dice cuál).
 	local aqui, lejos = {}, {}
-	for _, e in ipairs(l) do
+	for i, e in ipairs(l) do
+		if i % 20 == 0 then ceder() end
 		if O.Vale(e, nivel, lado) then
 			if e.c == c then
 				local yd = ((e.wx - wx) ^ 2 + (e.wy - wy) ^ 2) ^ 0.5
@@ -276,8 +279,10 @@ function O.Mejor(punto, ceder)
 		if map and not peligroso(e, map, mx, my, nivel) then
 			local seg = x.seg
 			if V and type(V.Estimar) == "function" then
+				ceder()
 				local okE, s = pcall(V.Estimar, punto, { map = map, x = mx, y = my })
 				if okE and type(s) == "number" then seg = s end
+				ceder()
 			end
 			local lugar = { map = map, x = mx, y = my, c = e.c, wx = e.wx, wy = e.wy, zona = e.zona, base = e.porHora,
 				segundos = seg, pnj = e.pnj, desde = e.desde, hasta = e.hasta }

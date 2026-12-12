@@ -534,6 +534,14 @@ H.SoltarDestino = soltarDestino -- (1.7.1: Seguida.lua)
 
 local instalando = false
 
+-- 1.7.2 (3): la ruta salió sin tener medidos todos los caminos: al acabar de medirse, se revisa (y solo cambia si ahorra,
+-- como siempre). Recién llegado a una zona no se mide nada todavía: al ratito. tope: las veces que mira.
+local function revisarAlMedir(tope)
+	if not ruta() then return end
+	if Cr.Midiendo() == 0 then return N.Despues(tope == 8 and REVISAR_LUEGO or 0.1, H.Ajustar) end
+	if tope > 0 then N.Despues(1, function() revisarAlMedir(tope - 1) end) else H.Ajustar() end
+end
+
 -- Pedida con un clic: empieza limpia, sin lo que saltaste en otra (y lo omitido de sus misiones, vuelve).
 -- -> la guía que seguías
 local cerrarOro -- (1.7.1, abajo)
@@ -573,7 +581,7 @@ local function abrirRuta(res, antes)
 	if M.GuiaP.Flecha then M.GuiaP.Flecha() end
 	M.Empezar()
 	-- (recién llegado, la flecha aún no puede medir los caminos: al ratito se revisa, y se acomoda si ahorra)
-	if res.sinMedir and H.Ajustar then N.Despues(REVISAR_LUEGO, H.Ajustar) end
+	if res.sinMedir and H.Ajustar then revisarAlMedir(8) end
 	if #res.fuera > 0 then
 		M.Aviso(L["Tu ruta"], format(L["No sé dónde se entregan: %s."], concat(res.fuera, ", ")), { icono = "ic-info", tono = "aviso" })
 	end
@@ -773,6 +781,9 @@ local plan -- { firma, t, res }
 local armando -- la firma de la que se está armando
 local empezar = false -- tocaste Empezar antes de que estuviera lista
 
+-- 1.7.2 (3): ya tocaste Empezar: sale en menos de medio segundo con lo que alcance a medir (antes, 1,8-2,3 s la primera vez).
+local PRISA = 0.15
+
 local function firmaPlan(claves)
 	local l = {}
 	for _, k in ipairs(CLAVES) do if claves[k] then l[#l + 1] = k end end
@@ -793,8 +804,10 @@ local function pedirPlan(claves)
 		T.Lanzar("hacer:armar", function(ceder) return armar(claves, ceder) end, function(res)
 			armando = nil
 			plan = { firma = f, t = ahora(), res = res or { porque = L["No pude armar tu ruta. Prueba otra vez."] } }
+			Cr.Prisa(nil)
 			if empezar then
 				empezar = false
+				if plan.res.sinMedir then plan.t = plan.t - DURA_PLAN end -- (salió con prisa: otra vez se piensa con todo medido)
 				if plan.res.pasos then
 					instalarLuego(plan.res, function(ok, por) if not ok then alFallar(por) end end)
 				else
@@ -833,6 +846,7 @@ function H.Empezar()
 	local pl = pedirPlan(claves)
 	if not pl then
 		empezar = true
+		Cr.Prisa(PRISA)
 		return true
 	end
 	if not pl.res.pasos then return false, pl.res.porque end

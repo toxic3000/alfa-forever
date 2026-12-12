@@ -746,6 +746,7 @@ tick = function()
 	local pelea = P.EnCombate()
 	local Tr = Se.Tarea()
 	-- la flecha (urgente): MS ms suyos; lo demás: lo que deje N.Tarea
+	local espera = Tr and Tr.Cede and Tr.Cede() -- (1.7.2: el jugador espera otra cosa; lo de fondo, después)
 	local quedaU = pelea and MS_PELEA or MS_URGENTE
 	local tU = 0 -- (lo de la flecha en este cuadro, sin cargas de paquetes: lo que se mide contra su presupuesto)
 	for pase = 1, 2 do
@@ -768,6 +769,7 @@ tick = function()
 						ms = min(Tr and Tr.Queda and Tr.Queda() or MS_URGENTE, MS_FONDO)
 						if P.Ahora() < (Se.calma or 0) then ms = min(ms, 1) end
 						if pelea then ms = min(ms, MS_PELEA) end
+						if espera then ms = 0 end
 					end
 					if ms >= MS_FONDO_MIN or (urg and ms > 0) then
 						local antes = med.cargar or 0

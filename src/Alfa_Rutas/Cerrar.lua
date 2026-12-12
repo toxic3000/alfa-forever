@@ -372,11 +372,33 @@ local MEDIR_LEJOS = 4000 -- yardas en recta: más lejos no se mide a pie
 local MISMO_LUGAR = 35   -- yardas: un mismo lugar (el buscador mide por bloques de 33)
 local PREGUNTAS = 240    -- viajes (vuelos, barcos) que se preguntan para una ruta
 
+-- 1.7.2 (3): el jugador ya tocó Empezar y espera: lo medido hasta `seg` segundos basta para salir (lo demás, con la recta).
+-- Lo que falta se sigue midiendo, y al acabar la ruta se acomoda sola si ahorra (H.Ajustar).
+--   Cr.Prisa(seg | nil) ; Cr.Midiendo() -> cuántas medidas siguen en el fondo
+local prisa, midiendo
+local ANCHO_PRISA = 12 -- (caminos a medias que se guardan al ordenar; con todo medido, los 60 de Optimo.lua)
+local function apurado()
+	return prisa ~= nil and (GetTime and GetTime() or 0) >= prisa
+end
+function Cr.Prisa(seg)
+	prisa = seg and (GetTime and GetTime() or 0) + seg or nil
+	T.Prisa(seg ~= nil)
+end
+-- (pasado ese rato, lo que se sigue midiendo en el fondo le deja el cuadro a la ruta)
+local function cederCon(ceder)
+	return function(ya)
+		if N.Tarea and N.Tarea.Urgente and apurado() then N.Tarea.Urgente("rutas.prisa") end
+		return ceder(ya)
+	end
+end
+midiendo = 0
+function Cr.Midiendo() return midiendo end
+
 local function medirCaminos(grupos, ceder)
 	local V = N.Viaje
 	if not (V and V.MedirCaminatas and V.CostoCaminar) then return end
 	local faltan = 0
-	local function listo() faltan = faltan - 1 end
+	local function listo() faltan, midiendo = faltan - 1, max(0, midiendo - 1) end
 	for i = 1, #grupos - 1 do
 		local g = grupos[i]
 		local l = {}
@@ -388,12 +410,13 @@ local function medirCaminos(grupos, ceder)
 			end
 		end
 		if #l > 0 then
-			faltan = faltan + 1
-			if not V.MedirCaminatas(g.c, g.wx, g.wy, l, listo) then faltan = faltan - 1 end
+			faltan, midiendo = faltan + 1, midiendo + 1
+			if not V.MedirCaminatas(g.c, g.wx, g.wy, l, listo) then listo() end
 		end
 		ceder()
 	end
-	return T.Esperar(function() return faltan <= 0 end, MEDIR_ESPERA)
+	T.Esperar(function() return faltan <= 0 or apurado() end, MEDIR_ESPERA)
+	return faltan <= 0
 end
 
 -- El medidor de una ruta: los puntos del mismo lugar van juntos; entre lugares, lo que se camina de verdad,
@@ -700,10 +723,11 @@ Cr.VUELTAS_DE_PASO = 2
 --   comparar: si no, la que sí se usa se quedaba con los lugares que le convenían a la otra.
 function Cr.EnOrden(partes, desde, ceder, op)
 	op = op or {}
+	if prisa then ceder = cederCon(ceder) end
 	local paradas = op.paradas or P.Paradas(partes, FINAS)
 	local costo, medido = op.costo, true
 	if not costo then costo, medido = Cr.MedirParadas(paradas, desde, ceder) end
-	local como = { ceder = ceder, cupo = op.cupo }
+	local como = { ceder = ceder, cupo = op.cupo, ancho = apurado() and ANCHO_PRISA or nil }
 	local orden, camino = P.Ordenar(paradas, desde, costo, como)
 	local antes, suyo, costoAntes, movidas = nil, nil, costo, {}
 	local function desandar()
@@ -711,7 +735,7 @@ function Cr.EnOrden(partes, desde, ceder, op)
 		movidas = {}
 	end
 	if op.antes then antes, suyo = op.antes(paradas, costo) end
-	for _ = 1, Cr.VUELTAS_DE_PASO do
+	for _ = 1, apurado() and 1 or Cr.VUELTAS_DE_PASO do
 		local n, deshacer = dePaso(paradas, orden, desde, ceder)
 		if n == 0 then break end
 		local costo2 = Cr.MedirParadas(paradas, desde, ceder)

@@ -34,12 +34,14 @@ local type, pairs, next = type, pairs, next
 local co_create, co_resume, co_status, co_yield, co_running = coroutine.create, coroutine.resume, coroutine.status, coroutine.yield, coroutine.running
 
 local PRESUPUESTO = 5 -- milisegundos por cuadro, entre todas las tareas (1.5.7: 5, y lo que deje N.Tarea)
+local CON_PRISA = 8   -- 1.7.2: con el jugador esperando (tocó Empezar), el cuadro de fondo entero (N.Tarea.TOPE)
 local MINIMO = 0.5    -- 1.5.7 (H3): lo menos por cuadro aunque el resto de Alfa ya lo haya gastado
 local PASOS_SIN_RELOJ = 150 -- sin reloj fino: cede cada tantas llamadas
 
 local reloj = type(debugprofilestop) == "function" and debugprofilestop or nil
 local tareas = {} -- clave -> { co, fin, avance }
 local inicio, cuenta = 0, 0
+local ultimo = 0 -- (1.7.2: cuándo cedió por última vez: lo que tardó su último trozo)
 local limite = PRESUPUESTO -- (los ms de este pedazo: paso() los pone)
 local marco
 
@@ -57,7 +59,15 @@ local function ceder(ya)
 		cuenta = 0
 		co_yield()
 	elseif reloj then
-		if reloj() - inicio >= limite then co_yield() end
+		-- 1.7.2 (5): si otro trozo como el que acaba de hacer ya no cabe, se queda para el cuadro siguiente: un cuadro
+		-- dura lo que su límite o lo que su trozo más largo, y no la suma (18 ms de «¿Qué quieres hacer?» en el juego).
+		local t = reloj()
+		local trozo = t - ultimo
+		ultimo = t
+		if t - inicio + trozo >= limite then
+			co_yield()
+			ultimo = reloj()
+		end
 	else
 		cuenta = cuenta + 1
 		if cuenta >= PASOS_SIN_RELOJ then
@@ -67,6 +77,10 @@ local function ceder(ya)
 	end
 end
 T.Ceder = ceder
+
+-- 1.7.2 (3): Tareas.Prisa(bool): el jugador espera lo que se está pensando.
+local conPrisa = false
+function T.Prisa(si) conPrisa = si and true or false end
 
 local pedida -- (mientras corre el final de una tarea: cuándo se lanzó)
 local actual -- (la tarea que corre ahora: solo ella puede esperar)
@@ -140,9 +154,11 @@ local function pedazo()
 	end
 	for clave, t in pairs(tareas) do
 		local Tr = tarea()
-		limite = Tr and Tr.Limite and Tr.Limite(PRESUPUESTO, MINIMO) or PRESUPUESTO
+		local lo = conPrisa and CON_PRISA or PRESUPUESTO
+		limite = Tr and Tr.Limite and Tr.Limite(lo, MINIMO) or lo
 		local tt = Tr and Tr.Abrir()
 		inicio, cuenta = reloj and reloj() or 0, 0
+		ultimo = inicio
 		actual = t
 		local ok, res = co_resume(t.co, ceder)
 		actual = nil

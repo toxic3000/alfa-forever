@@ -3104,10 +3104,13 @@ local function indiceInstructores(ceder)
 				end
 			end
 			n = n + 1
-			if ceder and n % 200 == 0 then ceder() end
+			if ceder and n % 50 == 0 then ceder() end
 		end
 	end
-	for _, l in pairs(papeles) do table.sort(l) end -- (en el orden de AD.Cada)
+	for _, l in pairs(papeles) do
+		table.sort(l) -- (en el orden de AD.Cada)
+		if ceder then ceder() end
+	end
 	d.instructores, d.papeles = t, papeles
 	return t, papeles
 end
