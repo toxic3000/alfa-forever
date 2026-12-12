@@ -11,6 +11,9 @@
 Textos.lua
 Base.lua
 Datos.lua
+ObjetosPrueba.lua
+OtrasFormas.lua
+Sabido.lua
 Catalogo.lua
 Nombres.lua
 Indices.lua

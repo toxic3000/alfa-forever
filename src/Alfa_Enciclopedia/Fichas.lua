@@ -31,13 +31,16 @@ local function Base() return (M.Datos()) end
 local function Lk() return M.Lk end
 local function AD() return rawget(_G, "AlfaDatos") end
 
--- 1.5.0 (C8): lo que viste tú: «visto por ti: 3 de 40» (AlfaDatos.Visto).
+-- 1.5.0 (C8): lo que viste tú: «visto por ti: 3 de 40» (AlfaDatos.Visto). 1.7.2 (24): si tu hermandad sumó lo suyo, se dice.
+local function cuantoSeVio(n, k, lobos)
+	return format((lobos or 0) > 0 and L["visto por tu hermandad: %d de %d"] or L["visto por ti: %d de %d"], n or 0, k)
+end
 local function vistoTexto(ref, item)
 	local D = AD()
 	local ok, v = false, nil
 	if D and D.Visto then ok, v = pcall(D.Visto, ref) end
 	if not (ok and type(v) == "table" and (v.abiertos or 0) > 0) then return nil end
-	if item then return format(L["visto por ti: %d de %d"], v.objetos[item] or 0, v.abiertos) end
+	if item then return cuantoSeVio(v.objetos[item], v.abiertos, v.lobos) end
 	return N.Plural(v.abiertos, L["lo abriste %d vez"], L["lo abriste %d veces"])
 end
 F.VistoTexto = vistoTexto
@@ -376,7 +379,7 @@ function F.Objeto(id)
 
 	-- Insignias: lo que tienes, si te sirve, si ya no se consigue.
 	if rec.status == "retired" then f.insignias[#f.insignias + 1] = { L["Ya no se consigue"], "peligro" }
-	elseif rec.status == "nosource" then f.insignias[#f.insignias + 1] = { L["Sin fuente conocida"], "neutro" } end
+	elseif rec.status == "nosource" and not M.SabidoAparte(id) then f.insignias[#f.insignias + 1] = { L["Sin fuente conocida"], "neutro" } end
 	local tienes = N.Cliente.CuantosObjetos and N.Cliente.CuantosObjetos(id, true)
 	if type(tienes) == "number" and tienes > 0 then f.insignias[#f.insignias + 1] = { format(L["Tienes %d"], tienes), "exito" } end
 	-- ¿Te sirve? N.Equipo (Alfa_Builds) decide por clase, armadura y armas.
@@ -565,7 +568,7 @@ local function filaBotin(o, ref, pct)
 	local a, b = tonumber(o.min) or 1, tonumber(o.max) or 1
 	local cuantos = b > 1 and (a == b and format("×%d", a) or format("×%d-%d", a, b)) or nil
 	local valor = not o.mision and valorDe(o.id) or nil
-	local visto = type(o.visto) == "table" and (o.visto.k or 0) > 0 and format(L["visto por ti: %d de %d"], o.visto.n or 0, o.visto.k)
+	local visto = type(o.visto) == "table" and (o.visto.k or 0) > 0 and cuantoSeVio(o.visto.n, o.visto.k, o.visto.lobos)
 		or (ref and vistoTexto(ref, o.id)) or nil
 	local p = pct or (AD().PctBotin and AD().PctBotin(o)) or o.pct
 	return filaObjeto(o.id, unir(o.mision and L["de misión"] or nil, cuantos, valor and format(L["vale %s"], N.Dinero(valor, true)) or nil, visto),
@@ -612,7 +615,8 @@ local function seccionesBotin(f, id)
 		datos[#datos + 1] = { L["En monedas"], r.oro.min == r.oro.max and N.Dinero(r.oro.max, true)
 			or (N.Dinero(r.oro.min or 0, true) .. " - " .. N.Dinero(r.oro.max, true)) }
 	end
-	if (r.vistos or 0) > 0 then datos[#datos + 1] = { L["Cuerpos que abriste"], tostring(r.vistos) } end
+	if (r.lobos or 0) > 0 and (r.juntos or 0) > 0 then datos[#datos + 1] = { L["Cuerpos abiertos por tu hermandad"], tostring(r.juntos) }
+	elseif (r.vistos or 0) > 0 then datos[#datos + 1] = { L["Cuerpos que abriste"], tostring(r.vistos) } end
 	if #datos > 0 then f.alMatar = datos end
 	if #filas > 0 or #azar > 0 or #piel > 0 then
 		f.nota = L["Los % son aproximados: de los datos de Alfa y de lo que viste tú."]

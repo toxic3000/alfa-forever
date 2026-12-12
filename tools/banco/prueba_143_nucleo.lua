@@ -413,9 +413,11 @@ end)
 -- motor, el Núcleo y el Kit, ni los demás módulos). No son los KB del juego,
 -- pero suben y bajan con ellos: un módulo que de pronto guarda el doble falla aquí.
 local TECHOS = { -- «KB» del banco (lo que cuelga de su espacio), medidos al cerrar la 1.4.3, con holgura (x1.6)
+  -- (1.7.2: Alfa_Mundo pasa de 600 a 680. Ya iba en 594 y la lista de piezas del mapa suma 25; a cambio, lo aprendido,
+  -- de 10 a 33 KB, ya no se guarda en tu archivo)
   Alfa_Nucleo = 3600, Alfa_Bienvenida = 7000, Alfa_Inicio = 400, Alfa_Rutas = 2000, Alfa_Lya = 900, Alfa_Manada = 400,
   Alfa_Pesca = 500, Alfa_Bolsas = 600, Alfa_Builds = 700, Alfa_Combate = 2100, Alfa_Comercio = 600, Alfa_Comodidades = 3900,
-  Alfa_Curacion = 700, Alfa_Enciclopedia = 400, Alfa_Mazmorras = 500, Alfa_Mundo = 600, Alfa_Recoleccion = 1100, Alfa_Vista = 300,
+  Alfa_Curacion = 700, Alfa_Enciclopedia = 400, Alfa_Mazmorras = 500, Alfa_Mundo = 680, Alfa_Recoleccion = 1100, Alfa_Vista = 300,
 }
 BANCO_MEMORIA = {}
 PASO("15. Ningún módulo pasa su techo de memoria", function()

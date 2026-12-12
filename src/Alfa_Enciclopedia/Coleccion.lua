@@ -633,6 +633,7 @@ function Col.Enriquecer(f, rec, kind, id)
 	local nombres = {}
 	if Col.LEGADO[id] then visto.legado = true end
 	for _, x in ipairs(Col.FUENTES) do if visto[x.clave] then nombres[#nombres + 1] = x.texto end end
+	for _, o in ipairs(M.OtrasFormas(id) or {}) do nombres[#nombres + 1] = M.FORMA[o.forma].texto end -- 1.7.2 (29)
 	filas[#filas + 1] = { L["Cómo se consigue"], #nombres > 0 and concat(nombres, ", ") or L["no se sabe"] }
 	f.datos = { titulo = L["Qué pide"], filas = filas }
 

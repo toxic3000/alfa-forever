@@ -64,6 +64,9 @@ World of Warcraft, Warcraft and Blizzard Entertainment are trademarks of Blizzar
 | `Alfa_Datos_Botin/LICENSE-VMaNGOS.txt` | el botín de cada criatura: VMaNGOS (GPL-2.0 o posterior) |
 | `Alfa_Datos_Botin/LICENSE-CMaNGOS.md` | el botín de cada criatura: CMaNGOS Classic-DB (GPL-3.0) |
 | `Alfa_Datos_Botin/COPYRIGHT-CMaNGOS.md` | el aviso de CMaNGOS sobre el material de Blizzard (botín) |
+| `Alfa_Enciclopedia/LICENSE-VMaNGOS.txt` | los objetos de prueba y las otras formas de la Enciclopedia: VMaNGOS (GPL-2.0 o posterior) |
+| `Alfa_Enciclopedia/LICENSE-CMaNGOS.md` | los objetos de prueba y las otras formas de la Enciclopedia: CMaNGOS Classic-DB (GPL-3.0) |
+| `Alfa_Enciclopedia/COPYRIGHT-CMaNGOS.md` | el aviso de CMaNGOS sobre el material de Blizzard (Enciclopedia) |
 | `Alfa_Viajes/LICENSE-VMaNGOS.txt` | la red de viaje propia de Alfa: VMaNGOS (GPL-2.0 o posterior) |
 | `Alfa_Viajes/LICENSE-CMaNGOS.md` | la red de viaje propia de Alfa: CMaNGOS Classic-DB (GPL-3.0) |
 | `Alfa_Viajes/COPYRIGHT-CMaNGOS.md` | el aviso de CMaNGOS sobre el material de Blizzard (viajes) |

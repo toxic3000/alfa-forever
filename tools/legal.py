@@ -86,6 +86,10 @@ AVISOS = [
     ("Alfa_Datos_Botin/LICENSE-VMaNGOS.txt", "el botín de cada criatura: VMaNGOS (GPL-2.0 o posterior)"),
     ("Alfa_Datos_Botin/LICENSE-CMaNGOS.md", "el botín de cada criatura: CMaNGOS Classic-DB (GPL-3.0)"),
     ("Alfa_Datos_Botin/COPYRIGHT-CMaNGOS.md", "el aviso de CMaNGOS sobre el material de Blizzard (botín)"),
+    # 1.7.2 (28 y 29): qué objetos son de prueba y de qué otra forma se consiguen (tools/objetos_prueba.py), solo números.
+    ("Alfa_Enciclopedia/LICENSE-VMaNGOS.txt", "los objetos de prueba y las otras formas de la Enciclopedia: VMaNGOS (GPL-2.0 o posterior)"),
+    ("Alfa_Enciclopedia/LICENSE-CMaNGOS.md", "los objetos de prueba y las otras formas de la Enciclopedia: CMaNGOS Classic-DB (GPL-3.0)"),
+    ("Alfa_Enciclopedia/COPYRIGHT-CMaNGOS.md", "el aviso de CMaNGOS sobre el material de Blizzard (Enciclopedia)"),
     ("Alfa_Viajes/LICENSE-VMaNGOS.txt", "la red de viaje propia de Alfa: VMaNGOS (GPL-2.0 o posterior)"),
     ("Alfa_Viajes/LICENSE-CMaNGOS.md", "la red de viaje propia de Alfa: CMaNGOS Classic-DB (GPL-3.0)"),
     ("Alfa_Viajes/COPYRIGHT-CMaNGOS.md", "el aviso de CMaNGOS sobre el material de Blizzard (viajes)"),
@@ -227,6 +231,9 @@ TERCEROS = [
     ("src/Alfa_Datos_Objetos/*.lua", "src/Alfa_Datos_Objetos/LICENSE-VMaNGOS.txt", "catálogo de objetos de Alfa desde VMaNGOS (GPL-2.0 o posterior)"),
     ("src/Alfa_Datos_Botin/*.lua", "src/Alfa_Datos_Botin/LICENSE-CMaNGOS.md", "botín de cada criatura desde CMaNGOS (GPL-3.0)"),
     ("src/Alfa_Datos_Botin/*.lua", "src/Alfa_Datos_Botin/LICENSE-VMaNGOS.txt", "botín de cada criatura desde VMaNGOS (GPL-2.0 o posterior)"),
+    *[(f"src/Alfa_Enciclopedia/{a}.lua", f"src/Alfa_Enciclopedia/{lic}", f"{que} desde {base}")
+      for a, que in (("ObjetosPrueba", "objetos de prueba de la Enciclopedia"), ("OtrasFormas", "otras formas de conseguir un objeto"))
+      for lic, base in (("LICENSE-CMaNGOS.md", "CMaNGOS (GPL-3.0)"), ("LICENSE-VMaNGOS.txt", "VMaNGOS (GPL-2.0 o posterior)"))],
     ("src/Alfa_Viajes/*.lua", "src/Alfa_Viajes/LICENSE-CMaNGOS.md", "red de viaje propia de Alfa desde CMaNGOS (GPL-3.0)"),
     ("src/Alfa_Viajes/*.lua", "src/Alfa_Viajes/LICENSE-VMaNGOS.txt", "red de viaje propia de Alfa desde VMaNGOS (GPL-2.0 o posterior)"),
     ("src/Alfa_Senderos_Este/*.lua", "src/Alfa_Senderos_Este/LICENSE-VMaNGOS.txt", "mapa a pie de Alfa: elevadores desde VMaNGOS (GPL-2.0 o posterior)"),

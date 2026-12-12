@@ -100,6 +100,8 @@ function Cat.Calidad(c, i)
 	local v = c.q[i] or 0
 	local q = v % 10 - 1
 	local e = floor(v / 10)
+	-- 1.7.2 (29): «sin fuente» solo si tampoco se sabe de otra forma ni lo viste en el juego (Sabido.lua)
+	if e == 2 and M.SabidoAparte(c.id[i]) then e = 0 end
 	return q >= 0 and q or nil, e == 1 and "r" or e == 2 and "n" or nil
 end
 
@@ -125,6 +127,7 @@ end
 local function etapaObjetos(grupo)
 	local B = M.Base
 	return { datos = "catalogo", ids = function() return B.IdsDe("catalogo") end, clase = function(id)
+		if M.DePrueba(id) then return nil end -- 1.7.2 (28): los de prueba no son filas (Sabido.lua)
 		-- 1.5.0 (basura): solo la calidad y el grupo de su línea (AD.Campos) y si tiene
 		-- fuentes (AD.Tiene), sin armar su registro: eran dos tablas por objeto.
 		local D = AD()
@@ -163,6 +166,7 @@ local function etapaObjetosEnUna()
 	local cursor, fu, j, fin
 	local CAMPOS, v = { 1, 2, 3, 4, 5, 9, 10, 13 }, {}
 	local function fila(c, poner, id, blq, a, hasta)
+		if M.DePrueba(id) then return end -- 1.7.2 (28): ni en la lista, ni en la búsqueda, ni en las cuentas
 		local D = AD()
 		local cls, sb, calidad, iv, rq, of, rg, g
 		if D.CamposEnLista then
@@ -202,6 +206,7 @@ local function etapaGrupo(kind)
 		local D = AD()
 		return (kind == "mount" and D.Monturas and D.Monturas()) or (kind == "pet" and D.Mascotas and D.Mascotas()) or {}
 	end, clase = function(id)
+		if M.DePrueba(id) then return nil end -- 1.7.2 (28)
 		local D = AD()
 		local calidad = D.Campos("catalogo", id, 3)
 		return kind, (calidad or 1) + 1 + (D.Tiene("fuentes", id) and 0 or 20)
@@ -528,7 +533,7 @@ function Cat.Reordenar(tipo, fn)
 end
 function Cat.Reordenando(tipo) return M.Corriendo("orden:" .. tipo) end
 
--- Pone el nombre (llegado del juego) en su fila. -> true si cambió
+-- Pone el nombre (llegado del juego) en su fila. -> true, fila si cambió
 function Cat.PonerNombre(tipo, kind, id, nombre)
 	local c = col[tipo]
 	local f = c and c.filaDe and c.filaDe[kind]
@@ -542,7 +547,7 @@ function Cat.PonerNombre(tipo, kind, id, nombre)
 	local l = c.cambiadas
 	if not l then l = {} c.cambiadas = l end
 	l[#l + 1] = i
-	return true
+	return true, i
 end
 
 -- ¿Hay que esperar a los índices de AlfaDatos? (los pide si faltan; se arman en sus cuadros)
@@ -1093,6 +1098,12 @@ local function coincide(c, i, p)
 	return 0
 end
 
+-- 1.7.2 (30): ¿la fila i va con lo buscado (p = Cat.Preparar)? Para un nombre recién llegado.
+function Cat.VaCon(tipo, i, p)
+	local c = col[tipo]
+	return c ~= nil and coincide(c, i, p) > 0
+end
+
 -- Cuántos encuentra cada tipo listo con este texto (para las cuentas de los
 -- segmentos). Sin texto, nil.
 function Cat.Contar(texto)
@@ -1130,6 +1141,11 @@ FILTROS.objeto = function(c, i, f, ctx)
 		return false
 	end
 	if f.minimo and (pctDe(c, i, ctx) or 0) < f.minimo then return false end
+	-- 1.7.2 (29): solo lo que se sabe cómo conseguir (c.q >= 10: los pocos que hay que mirar con calma)
+	if f.sabido and (c.q[i] or 0) >= 10 then
+		local _, estado_ = Cat.Calidad(c, i)
+		if estado_ then return false end
+	end
 	-- 1.3.8: cómo se consigue y de qué facción (Origen.lua).
 	if f.origen or f.bando then
 		local O = M.Origen
@@ -1375,6 +1391,45 @@ function Cat.Buscar(tipo, texto, f, salida)
 	return salida, pend
 end
 
+-- 1.7.2 (30): estas filas acaban de recibir nombre: las que van con lo buscado entran en su
+-- lugar de la lista (cada una, al final de su grupo de coincidencia; el orden por nombre, en el
+-- siguiente reordenar), sin volver a recorrer el catálogo. -> cuántas entraron | nil (hay que
+-- buscar de nuevo: con un orden propio, las posiciones no salen del nombre).
+function Cat.Sumar(tipo, texto, f, salida, filas)
+	local c, p = col[tipo], preparar(texto)
+	f = f or {}
+	if not (c and p) or tipo == "pnj" or f.orden or f.probable or pendienteDe(tipo, f) then return nil end
+	local filtro, ctx = FILTROS[tipo], contexto(tipo, f)
+	local esta, grupo, n = {}, {}, 0
+	for k = 1, #salida do esta[salida[k]] = true end
+	for _, i in ipairs(filas) do
+		local t = not esta[i] and coincide(c, i, p) or 0
+		if t > 0 and (not filtro or filtro(c, i, f, ctx)) then
+			esta[i] = true
+			local g = grupo[t]
+			if not g then g = {} grupo[t] = g end
+			g[#g + 1] = i
+			n = n + 1
+		end
+	end
+	-- (de abajo hacia arriba, una sola pasada: lo de un grupo menor se recorre lo que entra antes)
+	local fin, mueve = #salida, n
+	for t = 1, #cubetas do
+		local g = grupo[t]
+		if g then
+			local lo, hi = 1, fin + 1 -- la primera de un grupo menor
+			while lo < hi do
+				local m = floor((lo + hi) / 2)
+				if coincide(c, salida[m], p) >= t then lo = m + 1 else hi = m end
+			end
+			for k = fin, lo, -1 do salida[k + mueve] = salida[k] end
+			mueve, fin = mueve - #g, lo - 1
+			for j = 1, #g do salida[fin + mueve + j] = g[j] end
+		end
+	end
+	return n
+end
+
 ---------------------------------------------------------------------------
 -- 1.3.9: búsqueda con errores de dedo. Cuando no hay nada igual, las filas
 -- cuyas palabras se parecen a las tuyas (una letra cambiada, de más, de menos
@@ -1510,6 +1565,7 @@ function Cat.Soltar()
 		N.Intentar("enciclopedia.soltarRegistros", AD.OlvidarCache)
 	end
 	if objetos then facetas.lista, facetas.nivel, facetas.pedidas = false, false, nil end
+	M.SoltarSabido() -- 1.7.2: los conjuntos de Sabido.lua (se rearman al pedirlos)
 	vecesSoltado = vecesSoltado + 1
 	if M.alSoltar then K.Llamar(M.alSoltar, n) end
 	return n

@@ -259,8 +259,18 @@ PASO("R2: los nombres que llegan se ordenan por partes, sin rehacer todo", funct
     if s == "" or s == " " then s = "\255" end
     return s .. "\0" .. string.format("%06d", i)
   end
-  local bien, o = true, c.orden or {}
-  for k = 2, #o do if clave(o[k - 1]) > clave(o[k]) then bien = false break end end
+  -- (1.7.2: los nombres que siguen llegando mientras se ordena entran en el siguiente orden: c.cambiadas. Antes no
+  -- llegaba ninguno en esta escena porque las misiones se pedían primero; ahora cada quien tiene su fila.)
+  local tarde = {}
+  for _, i in ipairs(c.cambiadas or {}) do tarde[i] = true end
+  local bien, o, antes = true, c.orden or {}, nil
+  for k = 1, #o do
+    if not tarde[o[k]] then
+      local s = clave(o[k])
+      if antes and antes > s then bien = false break end
+      antes = s
+    end
+  end
   REVISA(bien and #o == c.n, "el catálogo no quedó en orden por nombre")
 end)
 

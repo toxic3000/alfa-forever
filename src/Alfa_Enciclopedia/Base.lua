@@ -282,6 +282,7 @@ function M.Nombre(kind, id)
 	local n = tonumber(id)
 	if t and D and n then
 		local clave = t .. ":" .. n
+		if M.esperados then M.esperados[clave] = true end -- 1.7.2: la ficha que se está armando lo espera (Ventana.lua)
 		if not pidio[clave] then
 			pidio[clave] = reloj()
 			if t == "pnj" then

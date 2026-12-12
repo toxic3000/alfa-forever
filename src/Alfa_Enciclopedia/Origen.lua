@@ -38,6 +38,7 @@ local sort, concat = table.sort, table.concat
 local BIT = {
 	suelta = 1, jefe = 2, raro = 4, mision = 8, serie = 16, vendedor = 32, fabricado = 64,
 	pesca = 128, recoleccion = 256, mundo = 512, rep = 1024, pvp = 2048, regalo = 4096, contenedor = 8192, botin = 16384,
+	otra = 32768, -- 1.7.2 (29): desencantar, desollar, robar, la magia de una clase… (Sabido.lua)
 }
 O.BIT = BIT
 local BANDO = { A = 1, H = 2, N = 4 }
@@ -274,6 +275,23 @@ local function analizar(rec, tope)
 end
 O.Analizar = analizar
 
+-- 1.7.2 (29): las formas que «fuentes» no guarda (Sabido.lua): al aceptar una misión o por correo cuenta como
+-- «Misión», lo que suelta alguien rara vez como «Lo sueltan»…; las que no tenían categoría, «De otra forma».
+local function conOtras(id, m, b)
+	for _, o in ipairs(M.OtrasFormas(id) or {}) do
+		local cat = M.FORMA[o.forma].cat
+		m = ponerBit(m, BIT[cat])
+		if cat == "mision" then
+			for k, q in ipairs(o.quien) do
+				if k > TOPE_FILA then break end
+				local x = mision(q)
+				if x then b = lados(b, x.lado) end
+			end
+		end
+	end
+	return m, b
+end
+
 ---------------------------------------------------------------------------
 -- 1.4.9 (R59): sin el Codex, de los datos propios de Alfa (AlfaDatos.Fuentes:
 -- quién lo suelta y con qué %, de qué objetos del mundo sale, quién lo vende;
@@ -360,6 +378,7 @@ function O.Resumen(id)
 		if dm then m, b, p = dm, db, dp
 		elseif not C then return 0, 0, nil end -- (no se guarda: puede llegar después)
 	end
+	m, b = conOtras(id, m, b)
 	resumen[id] = m + b * 65536
 	probDe[id] = p or false
 	return m, b, p
@@ -375,12 +394,12 @@ K.TONOS.horda = K.TONOS.horda or { "peligroRelleno", "horda" } -- (1.7.1: más c
 local ICONO = {
 	suelta = "ic-personajes", jefe = "ic-mazmorra", raro = "ic-raros", mision = "ic-misiones", serie = "ic-ruta",
 	vendedor = "ic-comercio", fabricado = "ic-oficios", pesca = "ic-pesca", recoleccion = "ic-recoleccion", mundo = "ic-mundo",
-	rep = "ic-manada", pvp = "ic-alerta", regalo = "ic-personajes", contenedor = "ic-bolsas", botin = "ic-personajes",
+	rep = "ic-manada", pvp = "ic-alerta", regalo = "ic-personajes", contenedor = "ic-bolsas", botin = "ic-personajes", otra = "ic-info",
 }
 local TONO = {
 	suelta = "raro", jefe = "mazmorra", raro = "raro", mision = "oro", serie = "oro", vendedor = "acento", fabricado = "acento",
 	pesca = "acento", recoleccion = "exito", mundo = "neutro", rep = "exito", pvp = "peligro", regalo = "neutro",
-	contenedor = "neutro", botin = "neutro",
+	contenedor = "neutro", botin = "neutro", otra = "acento",
 }
 O.ICONO, O.TONO = ICONO, TONO
 
@@ -400,6 +419,7 @@ local function textoCorto(cat)
 	elseif cat == "pvp" then return L["Honor"]
 	elseif cat == "regalo" then return L["Te lo dan"]
 	elseif cat == "contenedor" then return L["Dentro de otro"]
+	elseif cat == "otra" then return L["De otra forma"]
 	elseif cat == "botin" then return L["Botín del mundo"] end
 	return cat
 end
@@ -450,7 +470,7 @@ O.OrdenLados = ordenLados
 -- Las categorías de un objeto, de lo más útil para ti a lo menos: lo que se
 -- consigue seguro (comprar, una misión, fabricarlo), luego lo que hay que
 -- cazar o recoger. «Lo sueltan» se cambia por «De jefe» o «De raro».
-local ORDEN = { "vendedor", "serie", "mision", "fabricado", "suelta", "pesca", "recoleccion", "mundo", "rep", "pvp", "regalo", "botin", "contenedor" }
+local ORDEN = { "vendedor", "serie", "mision", "fabricado", "otra", "suelta", "pesca", "recoleccion", "mundo", "rep", "pvp", "regalo", "botin", "contenedor" }
 
 local function categorias(m)
 	local out = {}
@@ -483,10 +503,14 @@ function O.Etiquetas(id, tope)
 	local origen = #ls > 0 and tope - 1 or tope
 	for _, cat in ipairs(categorias(m)) do
 		if #out >= origen then break end
-		local t = textoCorto(cat)
-		if cat == "suelta" or cat == "jefe" or cat == "raro" then t = conProb(t, p) end
+		local t, tono, icono = textoCorto(cat), TONO[cat], ICONO[cat]
+		if cat == "suelta" or cat == "jefe" or cat == "raro" then t = conProb(t, p)
+		elseif cat == "otra" then
+			local c, ic, to = M.EtiquetaOtra(id)
+			t, tono, icono = c or t, to or tono, ic or icono
+		end
 		-- La primera es la más importante; la facción va antes que la segunda.
-		out[#out + 1] = { t, TONO[cat], ICONO[cat], cat = cat, pri = #out == 0 and 1 or 3 }
+		out[#out + 1] = { t, tono, icono, cat = cat, pri = #out == 0 and 1 or 3 }
 	end
 	if ls[1] and #out < tope then
 		if tiene(b, BANDO.A) and tiene(b, BANDO.H) then
@@ -569,11 +593,19 @@ end
 function O.Ficha(f, kind, id, rec, lista)
 	if type(f) ~= "table" or type(rec) ~= "table" then return end
 	local m, b, p = analizar(rec, nil)
+	local cats = categorias(m)
+	-- 1.7.2 (29): y lo que «fuentes» no dice (Sabido.lua); sin nada, que no se sabe: antes la ficha callaba.
+	local aparte, masIns = M.FilasOtras(id)
+	m, b = conOtras(id, m, b)
 	-- Lo que se ve en la lista es lo mismo que en la ficha (ya con todos los datos).
 	resumen[id] = m + b * 65536
 	probDe[id] = p or false
-	local cats = categorias(m)
-	if #cats == 0 and b == 0 then return end
+	if m == 0 and b == 0 then
+		if rec.status == "nosource" and not M.SabidoAparte(id) then
+			table.insert(f.secciones, 1, { clave = "origen", titulo = L["Cómo se consigue"], filas = { M.FilaNoSabe(id) }, total = 1, cuenta = "" })
+		end
+		return
+	end
 	local C = Base()
 	local filas = {}
 	local ins = {}
@@ -617,6 +649,8 @@ function O.Ficha(f, kind, id, rec, lista)
 		fl.texto = detalle
 		filas[#filas + 1] = fl
 	end
+	for _, fl in ipairs(aparte or {}) do filas[#filas + 1] = fl end
+	for _, x in ipairs(masIns or {}) do ins[#ins + 1] = x end
 	-- La facción: la que te sirve primero, y «también en…».
 	local ls = ordenLados(b)
 	if ls[1] then
@@ -698,7 +732,7 @@ end
 
 -- ¿Pasa los filtros «Cómo se consigue» y «Facción»?
 local ORIGEN_BITS = {
-	mision = BIT.mision, serie = BIT.serie, vendedor = BIT.vendedor, fabricado = BIT.fabricado,
+	mision = BIT.mision, serie = BIT.serie, vendedor = BIT.vendedor, fabricado = BIT.fabricado, otra = BIT.otra,
 }
 function O.Pasa(m, b, origen, bando)
 	if origen then
@@ -734,6 +768,7 @@ O.ORIGENES = {
 	{ valor = "fabricado", texto = L["Fabricado"] },
 	{ valor = "recoger", texto = L["Pesca y recolección"] },
 	{ valor = "mundo", texto = L["Mundo"] },
+	{ valor = "otra", texto = L["De otra forma"] }, -- 1.7.2: desollar, desencantar, robar, al usar otro objeto…
 }
 O.BANDOS = {
 	{ valor = false, texto = L["Toda facción"] },

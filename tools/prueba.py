@@ -437,6 +437,13 @@ def main() -> int:
     # criaturas, .toc, licencias, el formato que lee DatosBotin.lua y, con las bases en disco, al día.
     import botin
     malo = botin.revisar(DIST / "Alfa_Datos_Botin") != 0 or malo
+    # 1.7.2 (28 y 29): las dos listas de la Enciclopedia (objetos de prueba y otras formas de conseguir), al día
+    # con los datos (tools/objetos_prueba.py). Sin las bases en disco (otra PC), no se revisa.
+    if all((RAIZ / "fuentes" / b / "mundo.sqlite").is_file() for b in ("vmangos", "cmangos")):
+        r = subprocess.run([sys.executable, "-I", str(RAIZ / "tools" / "objetos_prueba.py"), "--revisar"], cwd=RAIZ,
+                           capture_output=True, text=True, encoding="utf-8", errors="replace")
+        print((r.stdout.strip().splitlines() or [r.stderr.strip()[-300:] or "OBJETOS DE PRUEBA: sin salida"])[-1])
+        malo = r.returncode != 0 or malo
     # 1.7.0 (E1): lo que vale un objeto se cuenta en un solo lugar (Alfa_Comercio/Valor.lua); quien lea el
     # precio de la subasta por su cuenta necesita su razón en tools/valor.json.
     import valor
@@ -520,6 +527,13 @@ def main() -> int:
     except Exception as e:  # noqa: BLE001 (una herramienta rota no debe tumbar la prueba sin decirlo)
         print("VIAJES: no se pudo revisar:", e)
         malo = True
+    # 1.7.2 (31 y 32): las piezas del mapa que revela «Reveladas», iguales a las del juego instalado (falla si no), y
+    # si el juego cambió desde la última revisión (solo avisa: qué tabla y qué herramienta correr). Sin el juego, pasan.
+    for guion, falla in (("revelar.py", True), ("cliente.py", False)):
+        r = subprocess.run([sys.executable, "-I", "-X", "utf8", str(RAIZ / "tools" / guion), "--revisar"], cwd=RAIZ,
+                           capture_output=True, text=True, encoding="utf-8", errors="replace")
+        print("\n".join(r.stdout.strip().splitlines()[-6:]) or f"{guion}: {r.stderr.strip()[-300:] or 'sin salida'}")
+        malo = (falla and r.returncode != 0) or malo
     # 1.5.0 (oleada 3, F): el orden de talentos de los builds es de Alfa
     # (tools/talentos.py --revisar): filas, flechas, rangos y 51 puntos al 60,
     # y Builds/<Clase>.lua al día con el generador.

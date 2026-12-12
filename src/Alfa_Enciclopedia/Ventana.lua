@@ -824,6 +824,14 @@ function V.RevisarGuiaFija()
 	b:SetShown(a ~= nil and a.guiar ~= nil and bajo > tope and tope > 0)
 end
 
+-- 1.7.2: la ficha, y los nombres que el juego aún no le dijo (al llegar, se rehace: M.alNombreFicha).
+local function construir(kind, id)
+	M.esperados = {}
+	local ok, f = pcall(F.Construir, kind, id)
+	est.esperaNombres, M.esperados = M.esperados, nil
+	return ok, f
+end
+
 -- Lo que la ListaFicha llama al elegir: un número (una fila del catálogo) o
 -- { kind, id, nav, atras } (desde otra ficha o desde fuera).
 local function llenarFicha(pila, dato)
@@ -839,7 +847,7 @@ local function llenarFicha(pila, dato)
 		if not dato.nav then est.pila = {} end
 	end
 	if not (kind and id) then return end
-	local ok, f = pcall(F.Construir, kind, id)
+	local ok, f = construir(kind, id)
 	if not ok then
 		if geterrorhandler then geterrorhandler()(f) end
 		f = nil
@@ -858,7 +866,7 @@ end
 rehacerFichaActual = function()
 	if not (v and v:IsShown() and est.actual and B.cab) then return end
 	local a = est.actual
-	local ok, f = pcall(F.Construir, a.kind, a.id)
+	local ok, f = construir(a.kind, a.id)
 	if not (ok and f) then return end
 	est.ficha = f
 	pintarFicha(f, #est.pila > 0)
@@ -887,7 +895,8 @@ local function lineaObjeto(c, i, k)
 		partes[1] = L["Receta"]
 	end
 	local _, st = Cat.Calidad(c, i)
-	if st == "r" then partes[#partes + 1] = L["ya no se consigue"] end
+	if st == "r" then partes[#partes + 1] = L["ya no se consigue"]
+	elseif st == "n" then partes[#partes + 1] = L["sin fuente conocida"] end -- 1.7.2 (29): antes callaba
 	return table.concat(partes, M.SEP)
 end
 
@@ -1142,7 +1151,12 @@ local function cuentaTexto(n)
 	-- 1.5.0: los nombres que el juego todavía está contando (Nombres.lua).
 	local sab, tot
 	if M.Nombres then sab, tot = M.Nombres.Avance(est.tipo) end
-	if sab and tot and tot > 0 then base = base .. M.SEP .. format(L["aprendiendo los nombres del juego (%s de %s)"], M.Miles(sab), M.Miles(tot)) end
+	-- 1.7.2 (30): mientras buscas, cuánto falta (al ritmo al que contesta el juego).
+	local falta = sab and tot and M.Nombres.Falta(est.tipo)
+	if falta then
+		base = base .. M.SEP .. (falta < 60 and L["aprendiendo los nombres: falta menos de un minuto"]
+			or N.Plural(floor(falta / 60 + 0.5), L["aprendiendo los nombres: falta %d min"], L["aprendiendo los nombres: faltan %d min"]))
+	elseif sab and tot and tot > 0 then base = base .. M.SEP .. format(L["aprendiendo los nombres del juego (%s de %s)"], M.Miles(sab), M.Miles(tot)) end
 	if est.aprox and n > 0 then base = format(L["%s parecidos a lo que escribiste"], M.Miles(n)) end
 	if est.pend then
 		local que = PREPARA[est.pend] or est.pend
@@ -1180,8 +1194,9 @@ local function filtrosActivos(tipo)
 end
 
 -- Las cuentas de cada tipo en los segmentos, mientras buscas.
-local function actualizarCuentas()
-	local cuentas = (est.texto ~= "") and Cat.Contar(est.texto) or nil
+local function actualizarCuentas(sabidas)
+	local cuentas = (est.texto ~= "") and (sabidas or Cat.Contar(est.texto)) or nil
+	est.cuentas = cuentas
 	local ops = {}
 	for _, t in ipairs(M.TIPOS) do
 		ops[#ops + 1] = { valor = t.clave, texto = t.texto, icono = t.icono, cuenta = cuentas and (cuentas[t.clave] or 0) > 0 and cuentas[t.clave] or nil }
@@ -1197,6 +1212,7 @@ local acomodar
 filtrar = function(elegir)
 	if not (v and v:IsShown()) then return end
 	local tipo = est.tipo
+	M.Nombres.Buscar(est.texto, tipo) -- 1.7.2 (30): con algo escrito, los nombres que faltan llegan más rápido
 	if not Cat.Listo(tipo) then
 		-- 1.5.7 (H5): si se soltó mientras no la usabas, lo dice, y la ficha que tenías abierta
 		-- se queda a la vista y vuelve a quedar elegida en la lista al terminar.
@@ -1237,6 +1253,15 @@ filtrar = function(elegir)
 		if mejor and mejor ~= tipo then return V.SetTipo(mejor) end
 	end
 	ui.lf.Lista.Vacio:Set(vacioSin(tipo, filtrosActivos(tipo)))
+	-- 1.7.2 (28): un número de objeto que no sale en la lista (los de prueba): su ficha, igual.
+	if not elegir and #res == 0 and not filtrosActivos(tipo) then
+		local num = tonumber(est.texto:match("^%s*#?(%d+)%s*$"))
+		if num and M.Base.ObjetoRapido(num) then
+			local a = est.actual
+			if est.deFondo and a and a.kind == "item" and a.id == num then return end
+			elegir = { kind = "item", id = num }
+		end
+	end
 	if elegir then
 		ui.lf:SetDatos(res, true)
 		local c = Cat.Col(tipo)
@@ -1493,6 +1518,8 @@ local function armarBarra(tipo)
 		minimo = deMas(desplegable(tipo, "minimo", Cat.MINIMOS, 160))
 		cs[8], cs[9] = orden, minimo
 		cs[10] = deMas(desplegable(tipo, "bando", O.BANDOS, 130))
+		-- 1.7.2 (29): fuera lo que nadie sabe de dónde sale
+		cs[11] = deMas(alternar(tipo, "sabido", L["Se sabe cómo"], L["Solo lo que Alfa sabe cómo se consigue."]))
 		table.insert(cs, 1, filtroZona(tipo, 170, alCaer))
 		segunCae()
 		bar.alPoner = function()
@@ -1968,7 +1995,7 @@ M.alNombresOrden = function(tipo)
 	if not V.Visible() then return end
 	if tipo ~= est.tipo or not Cat.Listo(tipo) then return actualizarCuentas() end
 	-- (sin nada elegido ni encontrado, la búsqueda entera: también los parecidos)
-	if #(est.resultados[tipo] or {}) == 0 then return filtrar() end
+	if #(est.resultados[tipo] or {}) == 0 or est.aprox then return filtrarDeFondo() end
 	-- 1.5.0: con el ratón sobre la lista (leyendo, bajando), las filas no se mueven
 	-- debajo de él: el orden nuevo entra con la siguiente búsqueda o en el siguiente
 	-- reordenar (Nombres.lua, cada 2 min mientras llegan nombres).
@@ -1982,7 +2009,52 @@ M.alNombresOrden = function(tipo)
 	if elegido then for k, i in ipairs(res) do if i == elegido then lista.alfaElegida = k break end end end
 	lista:Refrescar()
 	K.Escribir(ui.lf.Cuenta, cuentaTexto(#res))
-	actualizarCuentas()
+	-- (1.7.2: las cuentas de los demás tipos, en el cuadro siguiente: las dos cosas juntas se notaban)
+	C_Timer.After(0, function() if V.Visible() then actualizarCuentas() end end)
+end
+
+-- 1.7.2 (30): llegó un nombre que va con lo que buscas: sale solo, a lo más una vez cada
+-- tantos segundos y nunca mientras el ratón está sobre la lista (las filas no se te mueven).
+-- Solo entran las filas nuevas (Cat.Sumar): repetir la búsqueda entera eran ~15 ms cada vez.
+V.CADA_HALLADO = 2
+local hallados -- { tipo, texto, filas } de lo que llegó y todavía no se enseña
+local function ensenarHallados()
+	local h = hallados
+	if not h then return end
+	if not V.Visible() or h.tipo ~= est.tipo or h.texto ~= est.texto then hallados = nil return end
+	if ui.zona:IsMouseOver() then return C_Timer.After(V.CADA_HALLADO, ensenarHallados) end
+	hallados = nil
+	local res = est.resultados[h.tipo]
+	if not res or #res == 0 or est.aprox then return filtrarDeFondo() end
+	local lista = ui.lf.Lista
+	local _, elegido = lista:Elegida()
+	local n = Cat.Sumar(h.tipo, h.texto, est.filtros[h.tipo], res, h.filas)
+	if not n then return M.alNombresOrden(h.tipo) end
+	if n == 0 then return end
+	ui.lf:SetDatos(res, true)
+	lista.alfaElegida = nil
+	if elegido then for k, i in ipairs(res) do if i == elegido then lista.alfaElegida = k break end end end
+	lista:Refrescar()
+	K.Escribir(ui.lf.Cuenta, cuentaTexto(#res))
+	local cu = est.cuentas
+	if cu then cu[h.tipo] = (cu[h.tipo] or 0) + n actualizarCuentas(cu) end
+end
+M.alHallado = function(tipo, fila)
+	if not V.Visible() then return end
+	if hallados and hallados.tipo == tipo and hallados.texto == est.texto then
+		hallados.filas[#hallados.filas + 1] = fila
+		return
+	end
+	local ya = hallados ~= nil
+	hallados = { tipo = tipo, texto = est.texto, filas = { fila } }
+	if not ya then C_Timer.After(V.CADA_HALLADO, ensenarHallados) end
+end
+
+-- 1.7.2: un nombre que la ficha abierta esperaba («Cargando nombre…» en una de sus filas).
+M.alNombreFicha = function(tipo, id)
+	local e = est.esperaNombres
+	if not (e and e[tipo .. ":" .. tostring(id)]) or not V.Visible() then return end
+	N.UnaSiNo("enciclopedia.fichaNombres", 1, function() if V.Visible() then rehacerFichaActual() end end)
 end
 
 M.alFacetas = function(cual)

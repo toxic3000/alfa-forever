@@ -120,6 +120,8 @@ function Go.PedirDatos()
 end
 function Go.Pidiendo() return pidiendo end
 
+-- Lo que no hace falta leer en cada globo (la piedra de hogar, el agua del mago): solo con Mayús.
+local CON_CALMA = { i = true, h = true }
 function Go.LineasObjeto(id)
 	local out = {}
 	if not (M.DatosListos and M.DatosListos() and M.ObjetosListos and M.ObjetosListos()) then
@@ -139,15 +141,38 @@ function Go.LineasObjeto(id)
 			end
 		end
 	end
+	-- 1.7.2 (29): lo que «fuentes» no dice (Sabido.lua): desollar, desencantar, al aceptar una misión…
+	if #out == 0 then
+		for _, o in ipairs(M.OtrasFormas(id) or {}) do
+			if not CON_CALMA[o.forma] then
+				local q = M.FORMA[o.forma].kind == "quest" and o.quien[1]
+				out[1] = { q and format(L["Misión: %s"], M.Nombre("quest", q)) or M.FORMA[o.forma].texto }
+				break
+			end
+		end
+	end
 	return out
+end
+
+-- 1.7.2 (29): sin línea que poner, lo que se sabe con calma (o que no se sabe): solo con Mayús. -> texto | nil
+function Go.DetalleObjeto(id)
+	if not (M.DatosListos and M.DatosListos() and M.ObjetosListos and M.ObjetosListos()) then return nil end
+	local rec = M.Base.Item(id)
+	if not rec or rec.status ~= "nosource" then return nil end
+	for _, o in ipairs(M.OtrasFormas(id) or {}) do return M.FORMA[o.forma].texto end
+	return not M.SabidoAparte(id) and M.FilaNoSabe(id).titulo or nil
 end
 
 local function alObjeto(globo, _, id)
 	id = tonumber(id)
 	if not id or enCombate() or not prendido("lookup.tooltip") then return end
 	local lineas = Go.LineasObjeto(id)
-	if #lineas == 0 then return end
 	local lr, lg, lb, rr, rg, rb = colores()
+	if #lineas == 0 then
+		local s = Go.DetalleObjeto(id)
+		if s then N.AgregarDetalle(globo, s, rr, rg, rb) end
+		return
+	end
 	for _, l in ipairs(lineas) do N.AgregarLinea(globo, l[1], l[2], lr, lg, lb, rr, rg, rb) end
 	-- (una pista: va al final, y sin Mayús casi siempre queda escondida; 1.7.1, U2)
 	if N.Ajuste("lookup.altClick") ~= false then N.AgregarPista(globo, L["Alt+clic: de dónde sale"], rr, rg, rb) end

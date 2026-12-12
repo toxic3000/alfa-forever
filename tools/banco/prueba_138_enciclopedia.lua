@@ -97,8 +97,8 @@ step("las etiquetas de la fila", function()
   check(tieneTexto(t, "Fabricado"), "la venda de lino no es fabricada: " .. s)
   t, s = textos(2770) -- Mena de cobre
   check(tieneTexto(t, "Recolección"), "la mena de cobre no es de recolección: " .. s)
-  t = textos(6948) -- la piedra de hogar: sin fuente, sin etiquetas
-  check(#t == 0, "la piedra de hogar tiene etiquetas: " .. table.concat(t, " / "))
+  t = textos(6948) -- la piedra de hogar: la traes al empezar (1.7.2, 29: antes, nada)
+  check(#t == 1 and t[1] == "Lo traes al empezar", "la piedra de hogar no dice solo «Lo traes al empezar»: " .. table.concat(t, " / "))
   -- Nunca más de 3, y cada una con su tono y su ícono.
   local n = 0
   C.Each("item", function(id)
