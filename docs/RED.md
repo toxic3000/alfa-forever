@@ -57,5 +57,5 @@ Notas: `1Y` es de Lya (`src/Alfa_Lya/EnGrupo.lua`, por susurro). Los mensajes de
 (`3S/3W/3P`, `Alfa_Rutas/RutaGrupo.lua`) y los de Lya en el grupo van por otro prefijo y no cuentan aquí.
 
 `1g` (Alfa aprende Forever, `src/Alfa_Manada/Aprende.lua`) lleva un subtipo: `1g|<subtipo>|...`.
-Los de hoy: `c` `e` `j` `k` `m` `o` `p` `q` `v` `z`. Desde la 1.5.7, `e` es la entrada de una mazmorra
+Los de hoy: `b` `c` `e` `j` `k` `m` `o` `p` `q` `v` `z`. Desde la 1.5.7, `e` es la entrada de una mazmorra
 de Forever: `1g|e|<mapa>|<plano>|<x>|<y>` (la comparte quien la vio desde fuera, nunca desde dentro).
