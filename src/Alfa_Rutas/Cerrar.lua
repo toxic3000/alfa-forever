@@ -376,7 +376,7 @@ local PREGUNTAS = 240    -- viajes (vuelos, barcos) que se preguntan para una ru
 -- Lo que falta se sigue midiendo, y al acabar la ruta se acomoda sola si ahorra (H.Ajustar).
 --   Cr.Prisa(seg | nil) ; Cr.Midiendo() -> cuántas medidas siguen en el fondo
 local prisa, midiendo
-local ANCHO_PRISA = 12 -- (caminos a medias que se guardan al ordenar; con todo medido, los 60 de Optimo.lua)
+local ANCHO_PRISA = 8 -- (caminos a medias que se guardan al ordenar; con todo medido, los 60 de Optimo.lua)
 local function apurado()
 	return prisa ~= nil and (GetTime and GetTime() or 0) >= prisa
 end

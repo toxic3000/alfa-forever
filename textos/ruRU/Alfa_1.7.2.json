@@ -1,1 +1,7 @@
-{}
+{
+ "Al momento": "Без ожидания",
+ "Cada página de Alfa abre sin tirones desde la primera vez: se arma por partes mientras el juego sigue. Cambiar de estilo tampoco lo congela.": "Каждая страница Alfa открывается без рывков с первого раза: она собирается по частям, пока игра продолжается. Смена стиля её тоже больше не замораживает.",
+ "«¿Qué quieres hacer?» te da tu ruta en cerca de medio segundo. Si al terminar de medir los caminos hay un orden mejor, se acomoda sola.": "«Чем хотите заняться?» даёт маршрут примерно за полсекунды. Если после замера путей найдётся порядок лучше, он перестроится сам.",
+ "Las guías de Cocina, Encantamiento, Herboristería y Pesca abren sin tirones, y Buscar en Alfa ya no llena la memoria en una sesión larga.": "Руководства по кулинарии, наложению чар, травничеству и рыбной ловле открываются без рывков, а поиск в Alfa больше не забивает память за долгую сессию.",
+ "Entrar al juego pesa menos: lo grande se lee durante la pantalla de carga, y el archivo que Alfa guarda es un tercio más chico.": "Вход в игру стал легче: всё крупное читается во время экрана загрузки, а файл, который сохраняет Alfa, стал на треть меньше."
+}

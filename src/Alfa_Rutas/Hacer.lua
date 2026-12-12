@@ -782,7 +782,7 @@ local armando -- la firma de la que se está armando
 local empezar = false -- tocaste Empezar antes de que estuviera lista
 
 -- 1.7.2 (3): ya tocaste Empezar: sale en menos de medio segundo con lo que alcance a medir (antes, 1,8-2,3 s la primera vez).
-local PRISA = 0.15
+local PRISA = 0.1
 
 local function firmaPlan(claves)
 	local l = {}

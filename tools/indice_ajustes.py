@@ -27,8 +27,8 @@ CABECERA = """-- Alfa - Interfaz: los ajustes de las páginas propias, para el b
 -- Lo escribe tools/indice_ajustes.py (no se edita a mano): una línea por ajuste, «página<TAB>clave<TAB>título<TAB>
 -- descripción». Sin esto, buscar armaba todas las páginas a escondidas (UI/Options.lua, filasDeIndice).
 
-local _, ns = ...
-ns.IndiceFilas = [==[
+local B = AlfaBase
+B.IndiceFilas = [==[
 """
 
 

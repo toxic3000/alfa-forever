@@ -1848,13 +1848,13 @@ end
 -- el juego ya no deja soltar y un cuadro de 25 a 60 ms por página. Al abrir una página mandan sus filas de verdad.
 local indiceLeido = false
 local function filasDeIndice()
-	if indiceLeido or type(ns.IndiceFilas) ~= "string" then return end
+	if indiceLeido or type(AlfaBase.IndiceFilas) ~= "string" then return end
 	indiceLeido = true
 	local Nu = rawget(_G, "AlfaNucleo")
 	local tr = type(Nu) == "table" and Nu.TextoDe or T
 	local porPagina = {}
 	for _, p in ipairs(pageList) do if p.custom and not filasKit[p] then porPagina[p.key] = p end end
-	for pagina, clave, titulo, texto in ns.IndiceFilas:gmatch("([^\t\n]+)\t([^\t\n]*)\t([^\t\n]+)\t([^\n]*)") do
+	for pagina, clave, titulo, texto in AlfaBase.IndiceFilas:gmatch("([^\t\n]+)\t([^\t\n]*)\t([^\t\n]+)\t([^\n]*)") do
 		local p = porPagina[pagina]
 		if p then
 			local juntos = titulo:match("^%+(.+)")
@@ -1866,7 +1866,7 @@ local function filasDeIndice()
 			l[#l + 1] = nuevoDeFila(p, clave ~= "" and clave or nil, titulo, texto ~= "" and tr(texto) or nil)
 		end
 	end
-	ns.IndiceFilas = nil
+	AlfaBase.IndiceFilas = nil
 end
 O.FilasKit = function(key)
 	filasDeIndice()

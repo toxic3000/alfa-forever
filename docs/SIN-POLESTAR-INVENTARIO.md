@@ -11,7 +11,7 @@ Es un conteo por texto: sirve para ver cuánto falta de una versión a otra, no 
 | Usos del motor (`ns.*`) desde los archivos propios de `motor/` | 0 |
 | Parches a archivos de Polestar (`tools/parches.py`: PARCHES + AGREGADOS) | 0 + 0 |
 | Archivos de `motor/` que reescriben uno de Polestar | 0 |
-| Archivos de `motor/` nuevos de Alfa (pero cargados dentro del motor) | 49 |
+| Archivos de `motor/` nuevos de Alfa (pero cargados dentro del motor) | 51 |
 | **Total (lo que `prueba.py` dice como «POLESTAR: N usos»)** | **0** |
 
 ## Desde `src/`, por parte del motor
@@ -174,6 +174,7 @@ Archivos de Alfa que viven dentro del motor (se cargan con su `.toc` y usan `ns`
 | `motor/Alfa/Base/Ganchos.lua` | nuevo de Alfa | 0 |
 | `motor/Alfa/Base/Mensajes.lua` | nuevo de Alfa | 0 |
 | `motor/Alfa/Base/Paginas.lua` | nuevo de Alfa | 0 |
+| `motor/Alfa/Base/Pedazos.lua` | nuevo de Alfa | 0 |
 | `motor/Alfa/Base/Tiempos.lua` | nuevo de Alfa | 0 |
 | `motor/Alfa/Base/Varios.lua` | nuevo de Alfa | 0 |
 | `motor/Alfa/Core/Reemplazos.lua` | nuevo de Alfa | 0 |
@@ -191,6 +192,7 @@ Archivos de Alfa que viven dentro del motor (se cargan con su `.toc` y usan `ns`
 | `motor/Alfa/UI/Buscador.lua` | nuevo de Alfa | 0 |
 | `motor/Alfa/UI/BuscarAjustes.lua` | nuevo de Alfa | 0 |
 | `motor/Alfa/UI/GameMenu.lua` | nuevo de Alfa | 0 |
+| `motor/Alfa/UI/IndiceFilas.lua` | nuevo de Alfa | 0 |
 | `motor/Alfa/UI/Interfaz.lua` | nuevo de Alfa | 0 |
 | `motor/Alfa/UI/Lanzador.lua` | nuevo de Alfa | 0 |
 | `motor/Alfa/UI/Mazmorras.lua` | nuevo de Alfa | 0 |

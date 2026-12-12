@@ -1,18 +1,30 @@
 # Cambios de Alfa
 
-## 1.7.2 — (título) (12/12/2026)
+## 1.7.2 — Al momento (12/12/2026)
 
-(Una línea de qué trae.)
+Alfa abre y responde sin tirones: las páginas se arman por partes, la ruta sale en medio segundo, entrar al juego pesa menos y la memoria ya no crece en una sesión larga.
 
 **Español**
 
-*Arreglos de lo que viste en el juego*
-- 
+*Más rápida*
+- **Cada página abre sin tirones desde la primera vez.** Se arma por partes mientras el juego sigue; antes las más grandes lo detenían un instante.
+- **Cambiar de estilo ya no congela el juego.** Primero cambia lo que ves y lo demás va después.
+- **«¿Qué quieres hacer?» te da tu ruta en cerca de medio segundo** (antes, hasta dos). Si al terminar de medir los caminos hay un orden mejor, se acomoda sola.
+- **Las guías de Cocina, Encantamiento, Herboristería y Pesca** abren sin tirones.
+- **Buscar en Alfa y «Lo que cambiaste»** ya no preparan todas las páginas antes de responder. Eso duplicaba la memoria en una sesión larga.
+- **Entrar al juego pesa menos:** lo grande se lee durante la pantalla de carga y lo que puede esperar va después, poco a poco.
+- **El archivo que Alfa guarda es un tercio más chico,** con tus precios, tus recetas y las historias de Lya completas.
 
 **English**
 
-*Fixes for what you saw in the game*
-- 
+*Faster*
+- **Every page opens smoothly from the first time.** It's built piece by piece while the game keeps going; the biggest ones used to stop it for a moment.
+- **Changing style no longer freezes the game.** What you see changes first and the rest comes after.
+- **"What do you want to do?" gives you your route in about half a second** (it used to take up to two). If there's a better order once the paths are measured, it rearranges itself.
+- **The Cooking, Enchanting, Herbalism and Fishing guides** open smoothly.
+- **Search in Alfa and "What you changed"** no longer prepare every page before answering. That used to double the memory in a long session.
+- **Entering the game is lighter:** the big stuff is read during the loading screen, and what can wait comes later, little by little.
+- **The file Alfa saves is a third smaller,** with your prices, your recipes and Lya's stories complete.
 
 ## 1.7.1 — Qué cae en tu zona (11/12/2026)
 

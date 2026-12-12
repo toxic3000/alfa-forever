@@ -1625,6 +1625,13 @@ M.EN["Inicio"] = "Home"
 M.EN["Oficios y oro"] = "Trades and gold"
 M.EN["Mi personaje"] = "My character"
 
+-- 1.7.2: la nota de la versión
+M.EN["Al momento"] = "Right away"
+M.EN["Cada página de Alfa abre sin tirones desde la primera vez: se arma por partes mientras el juego sigue. Cambiar de estilo tampoco lo congela."] = "Every Alfa page opens smoothly from the first time: it's built piece by piece while the game keeps going. Changing style doesn't freeze it either."
+M.EN["«¿Qué quieres hacer?» te da tu ruta en cerca de medio segundo. Si al terminar de medir los caminos hay un orden mejor, se acomoda sola."] = "\"What do you want to do?\" gives you your route in about half a second. If there's a better order once the paths are measured, it rearranges itself."
+M.EN["Las guías de Cocina, Encantamiento, Herboristería y Pesca abren sin tirones, y Buscar en Alfa ya no llena la memoria en una sesión larga."] = "The Cooking, Enchanting, Herbalism and Fishing guides open smoothly, and Search in Alfa no longer fills up memory in a long session."
+M.EN["Entrar al juego pesa menos: lo grande se lee durante la pantalla de carga, y el archivo que Alfa guarda es un tercio más chico."] = "Entering the game is lighter: the big stuff is read during the loading screen, and the file Alfa saves is a third smaller."
+
 -- 1.7.1: la nota de la versión
 M.EN["Qué cae en tu zona"] = "What drops in your zone"
 M.EN["La Enciclopedia volvió al menú, en Misiones. Elige una zona, una mazmorra o «Donde estoy» y verás todo lo que sueltan sus enemigos, con su porcentaje y a quién te conviene cazar."] = "The Encyclopedia is back in the menu, under Quests. Pick a zone, a dungeon or \"Where I am\" and you'll see everything its enemies drop, with the chance and who is best to hunt."

@@ -67,6 +67,11 @@ local function ir(x)
   Pl.Ir(m)
   pensar()
   local d = V.DestinoActual and V.DestinoActual()
+  for _ = 1, 8 do -- (1.7.2: con la PC cargada, en 20 vueltas no alcanzaba a pensar el camino)
+    if d then break end
+    pensar()
+    d = V.DestinoActual and V.DestinoActual()
+  end
   return d, m
 end
 local function di(d) return d and ("%s @%s %.1f,%.1f"):format(tostring(d.label), tostring(Ru.Zona(d.map) or d.map), d.x or 0, d.y or 0) or "sin flecha" end

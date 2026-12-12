@@ -3,8 +3,8 @@
 -- Lo escribe tools/indice_ajustes.py (no se edita a mano): una línea por ajuste, «página<TAB>clave<TAB>título<TAB>
 -- descripción». Sin esto, buscar armaba todas las páginas a escondidas (UI/Options.lua, filasDeIndice).
 
-local _, ns = ...
-ns.IndiceFilas = [==[
+local B = AlfaBase
+B.IndiceFilas = [==[
 dia	inicio.horaMin	Tu tiempo de juego	De 15 minutos a 4 horas.
 manada	manada.compartir	Que la manada vea a mi personaje en el mapa	Quienes usan Alfa y comparten te ven en su mapa y pueden seguirte, y tú a ellos. Se envía tu zona, tu posición, tu nivel y tu clase cada 10 segundos mientras te mueves (cada 4 minutos si estás quieto), nunca dentro de mazmorras. Va por un canal oculto de Alfa: no sale en el chat, pero alguien que entre a ese canal con otro addon podría leerlo.
 manada		Lo que compartes con la manada	

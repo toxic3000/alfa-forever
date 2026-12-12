@@ -1,1 +1,7 @@
-{}
+{
+ "Al momento": "隨點隨開",
+ "Cada página de Alfa abre sin tirones desde la primera vez: se arma por partes mientras el juego sigue. Cambiar de estilo tampoco lo congela.": "Alfa 的每個頁面從第一次開啟就不再卡頓：遊戲繼續進行的同時一點點搭好。更換風格也不會再讓遊戲停住。",
+ "«¿Qué quieres hacer?» te da tu ruta en cerca de medio segundo. Si al terminar de medir los caminos hay un orden mejor, se acomoda sola.": "「你想做什麼？」大約半秒就給出路線。量完路之後如果有更好的順序，它會自己調整。",
+ "Las guías de Cocina, Encantamiento, Herboristería y Pesca abren sin tirones, y Buscar en Alfa ya no llena la memoria en una sesión larga.": "烹飪、附魔、草藥學和釣魚指南開啟時不再卡頓，在 Alfa 中搜尋也不會再在長時間遊戲後佔滿記憶體。",
+ "Entrar al juego pesa menos: lo grande se lee durante la pantalla de carga, y el archivo que Alfa guarda es un tercio más chico.": "進入遊戲更輕快：大塊資料在載入畫面時讀取，Alfa 儲存的檔案小了三分之一。"
+}

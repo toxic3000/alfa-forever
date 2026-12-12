@@ -1,1 +1,7 @@
-{}
+{
+ "Al momento": "바로 바로",
+ "Cada página de Alfa abre sin tirones desde la primera vez: se arma por partes mientras el juego sigue. Cambiar de estilo tampoco lo congela.": "Alfa의 모든 페이지가 처음부터 끊김 없이 열립니다. 게임이 계속되는 동안 조금씩 만들어집니다. 스타일을 바꿔도 게임이 멈추지 않습니다.",
+ "«¿Qué quieres hacer?» te da tu ruta en cerca de medio segundo. Si al terminar de medir los caminos hay un orden mejor, se acomoda sola.": "\"무엇을 할까요?\"가 약 0.5초 만에 경로를 알려 줍니다. 길을 다 잰 뒤 더 좋은 순서가 있으면 스스로 정리합니다.",
+ "Las guías de Cocina, Encantamiento, Herboristería y Pesca abren sin tirones, y Buscar en Alfa ya no llena la memoria en una sesión larga.": "요리, 마법부여, 약초채집, 낚시 안내가 끊김 없이 열리고, Alfa 검색이 오래 플레이해도 더는 메모리를 채우지 않습니다.",
+ "Entrar al juego pesa menos: lo grande se lee durante la pantalla de carga, y el archivo que Alfa guarda es un tercio más chico.": "게임 접속이 가벼워졌습니다. 큰 자료는 로딩 화면에서 읽고, Alfa가 저장하는 파일은 3분의 1 작아졌습니다."
+}
