@@ -106,11 +106,21 @@ function B.Favorita(id, si)
 end
 
 -- Abre una guía: la pestaña donde ya está, una nueva o la de ahora.
-function B.Seguir(id, nueva)
+function B.Seguir(id, nueva, armada)
 	local Gu = AG()
 	if not (Gu and id) then return end
 	-- 1.3.9 (oficios): una guía de oficio de Alfa se arma antes de abrirla.
-	if M.OficiosGuia and M.OficiosGuia.Preparar then M.OficiosGuia.Preparar(id) end
+	-- 1.7.2: en el fondo (la primera vez eran 50-120 ms en el clic); armada, se abre como las demás.
+	local Of = M.OficiosGuia
+	local linea = Of and Of.LineaDe and Of.LineaDe(id)
+	if linea and not armada then
+		if InCombatLockdown and InCombatLockdown() then return B.Seguir(id, nueva, true) end
+		Of.EnFondo(linea, function(r)
+			if r then Of.Poner(r) end
+			M.Tareas.Luego(function() B.Seguir(id, nueva, true) end)
+		end)
+		return
+	end
 	B.Reciente(id)
 	local i = pestana(id)
 	if i then

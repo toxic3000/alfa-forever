@@ -1,5 +1,19 @@
 # Cambios de Alfa
 
+## 1.7.2 — (título) (12/12/2026)
+
+(Una línea de qué trae.)
+
+**Español**
+
+*Arreglos de lo que viste en el juego*
+- 
+
+**English**
+
+*Fixes for what you saw in the game*
+- 
+
 ## 1.7.1 — Qué cae en tu zona (11/12/2026)
 
 La Enciclopedia vuelve al menú y te dice qué sueltan los enemigos de cada zona; la misión que eliges es la que sigues, en el recuadro y en la flecha; un plan te lleva a las misiones que aún no puedes tomar; y el mapa y las bolsas abren bien en plena pelea.

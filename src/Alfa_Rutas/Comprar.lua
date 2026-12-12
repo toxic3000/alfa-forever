@@ -64,10 +64,10 @@ local function pasoMateriales(g, live)
 		local paso = g.pasos[s]
 		if type(paso) == "table" then
 			if s > live and tramo and paso.seccion and paso.seccion ~= tramo then break end
-			local v = G().Vista(s)
-			local fuera = type(v) == "table" and (v.estado == "hecho" or v.estado == "na" or v.estado == "omitido")
+			-- (1.7.2: solo su estado: la vista busca de dónde sale cada material, con su camino, y aquí no se usa)
 			local mats = materialesDe(paso)
-			if #mats > 0 and not fuera then return s, mats end
+			local e = #mats > 0 and G().EstadoPaso(s) or nil
+			if #mats > 0 and not (e == "hecho" or e == "na" or e == "omitido") then return s, mats end
 		end
 	end
 	return nil

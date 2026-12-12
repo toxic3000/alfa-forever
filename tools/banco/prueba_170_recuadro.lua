@@ -503,6 +503,11 @@ PASO("los pasos de todas las guías: nada se corta y nada se repite", function()
       vista(compacta)
       for _, f in ipairs(G.Lista({ todas = true })) do
         G.Abrir(f.id) RUN_TIMERS(1)
+        if Ru.OficiosGuia.LineaDe(f.id) then -- (1.7.2: se arma en el fondo; antes, su ficha de espera también cabe)
+          Rs.Pintar()
+          for _, x in ipairs(T.Textos(F)) do if x.fs:IsTruncated() then cortes = cortes + 1 NOTE("recuadro", f.id .. ", esperando: se corta «" .. limpio(x.t) .. "»") end end
+          T.Correr()
+        end
         local va = 1
         CON(G, { Indice = function() return va end, PasoVivo = function() return va, G.Vista(va) end }, function()
           for i = 1 + total % salto, G.Total() or 0, salto do

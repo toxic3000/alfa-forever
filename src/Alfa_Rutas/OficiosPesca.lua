@@ -195,9 +195,11 @@ function Pe.Zonas(ctx)
 			if o.id and (z.objetos[o.id] or 0) < (tonumber(o.pct) or 0) then z.objetos[o.id] = tonumber(o.pct) end
 		end
 	end)
+	ctx.ceder()
 	local lado = permitidas()
 	table.sort(orden)
 	for _, zona in ipairs(orden) do
+		ctx.ceder()
 		local z = por[zona]
 		local nivel = z.nivel or z.alto
 		local mapa = nivel and llamar(Dt.MapaDeArea, zona)
@@ -232,6 +234,7 @@ local function pnjsPesca(ctx)
 	local f = Dt.FuentesDe and llamar(Dt.FuentesDe, Pe.CANA)
 	sumar(type(f) == "table" and f.vende or nil)
 	for _, npc in ipairs(quien) do
+		ctx.ceder()
 		local info = Dt.Info and llamar(Dt.Info, npc)
 		local suLado = type(info) == "table" and info.lado or nil
 		if not (suLado and ctx.fac and suLado ~= ctx.fac) then
@@ -324,6 +327,7 @@ function Pe.Elegir(ctx, a, b)
 	for _, x in ipairs(cands) do if x.pican >= umbral and x.grada < grada then grada = x.grada end end
 	local conLugar = false
 	for _, x in ipairs(cands) do
+		ctx.ceder()
 		if x.pican >= umbral and x.grada == grada and Pe.Lugar(ctx, x.z) then conLugar = true end
 	end
 	local n = Pe.Capturas(a, b)
@@ -360,6 +364,7 @@ local function deCocina(ctx)
 	ctx.pescaCocina = t
 	if not (Dt and Dt.RecetasDe and Dt.Receta) then return t end
 	for _, sid in ipairs(llamar(Dt.RecetasDe, Pe.COCINA) or {}) do
+		ctx.ceder()
 		local r = llamar(Dt.Receta, sid)
 		for _, x in ipairs(type(r) == "table" and r.reactivos or {}) do if x.id then t[x.id] = true end end
 	end
@@ -535,6 +540,7 @@ function Pe.Armar(ctx)
 	end
 	ctx.pescaPartes = juntas
 	for _, p in ipairs(juntas) do
+		ctx.ceder()
 		local r = rangoEn[p.a]
 		if r then Ofi.PasoRango(ctx, r, nil, p.tramo) end
 		pasoAgua(ctx, p)
@@ -576,21 +582,21 @@ end
 ---------------------------------------------------------------------------
 -- El agua depende de tu nivel: al subir de nivel, la guía de Pesca abierta se rehace.
 ---------------------------------------------------------------------------
-function Pe.AlSubirNivel()
+function Pe.AlSubirNivel(enFondo)
 	local G = M.Guia
 	local a = G and G.Actual and G.Actual()
 	local Ofi = Of()
 	if not (a and Ofi and Ofi.LineaDe(a.id) == Pe.LINEA) then return false end
 	if InCombatLockdown and InCombatLockdown() then
-		N.FueraDeCombate("rutas.pescaNivel", function() Pe.AlSubirNivel() end)
+		N.FueraDeCombate("rutas.pescaNivel", function() Pe.AlSubirNivel(enFondo) end)
 		return false
 	end
-	return (Ofi.Instalar(Pe.LINEA))
+	return Ofi.Rehacer(Pe.LINEA, enFondo)
 end
 N.Evento("PLAYER_LEVEL_UP", function()
 	if N.UnaSiNo then
-		N.UnaSiNo("rutas.pescaNivel", 2, function() Pe.AlSubirNivel() end, { fueraDeCombate = true })
+		N.UnaSiNo("rutas.pescaNivel", 2, function() Pe.AlSubirNivel(true) end, { fueraDeCombate = true })
 	else
-		Pe.AlSubirNivel()
+		Pe.AlSubirNivel(true)
 	end
 end)

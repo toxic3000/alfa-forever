@@ -80,10 +80,23 @@ local function eliteEn(v)
 	return nil
 end
 
+-- 1.7.2 (1): el paso que sigue solo se mira si algo suyo puede pedir grupo (una misión por hacer). La vista de uno que es
+-- «reúne estos 8 materiales» busca de dónde sale cada uno: 10-28 ms al abrir la guía de un oficio, para nada.
+local function puedePedirGrupo(i)
+	local a = M.Guia.Actual and M.Guia.Actual()
+	local p = type(a) == "table" and type(a.pasos) == "table" and a.pasos[i]
+	if type(p) ~= "table" then return false end
+	for _, o in ipairs(p.objetivos or {}) do
+		if o.grupo or o.party or (o.tipo == "hacer" and o.mision) then return true end
+	end
+	return false
+end
+
 function Gr.Elite(v, live)
 	if not (v and live and v.index == live) then return nil end
 	for paso = live, live + 1 do
-		local vv = paso == live and v or vista(paso)
+		local vv = nil
+		if paso == live then vv = v elseif puedePedirGrupo(paso) then vv = vista(paso) end
 		local gv, p = eliteEn(vv)
 		if gv then
 			local clave = gv.mision or ("paso:" .. paso)

@@ -39,6 +39,18 @@ function TIEMPO(seg) RATON_ADELANTAR(seg or 1) end
 -- Solo el reloj del juego y los OnUpdate, sin correr los temporizadores (que el
 -- banco corre todos al instante): para mirar algo que se va solo a su tiempo.
 function TIEMPO_CORTO(seg) RATON_ADELANTAR(seg or 0.3, nil, true) end
+-- 1.7.2: hasta que Alfa_Rutas termine lo que arma en el fondo (la guía de un oficio, una ruta), con su alTerminar y lo que
+-- dejó para el cuadro que sigue. -> false si a los `tope` cuadros (400) sigue.
+function ESPERA_FONDO(tope)
+  local T = NS_OF("Alfa_Rutas").Tareas
+  local quieto = 0
+  for _ = 1, tope or 400 do
+    TIEMPO_CORTO(0.05)
+    quieto = T.Alguna() and 0 or quieto + 1
+    if quieto >= 3 then return true end
+  end
+  return false
+end
 
 function PRUEBA_ENTRAR()
   -- 1.5.0 (sin Polestar): sin el motor no hay Alfa.Hidden que tapar; lo oculto es de la base.

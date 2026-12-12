@@ -166,7 +166,7 @@ PASO("al subir de nivel, la guía de Pesca abierta busca el agua de tu nuevo niv
   local antes = ir and ir.map
   NIVEL = 35
   FIRE_EVENT("PLAYER_LEVEL_UP", 35)
-  RUN_TIMERS(5)
+  RUN_TIMERS(5) ESPERA_FONDO() -- (1.7.2: se rehace en el fondo)
   local _, ir2 = aguaDe(Of.ultimo.def, 150)
   local lo, hi = niveles(ir2 and ir2.map or 0)
   print("agua a nivel 12:", antes, "a nivel 35:", ir2 and ir2.map, lo, hi)

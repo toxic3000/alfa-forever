@@ -54,6 +54,9 @@ AlfaRecoleccion._PonerBase = function(t)
 	base = t
 end
 
+-- 1.7.2: quien la va a necesitar en el fondo la pide antes, en su propio pedazo (es un paquete: no se parte).
+AlfaRecoleccion.CargarBase = function() return R.CargarBase(true) ~= nil end
+
 function R.BaseCargada() return base ~= nil end
 function R.SoltarBase() base = nil R.motivoBase = nil if R.OlvidarIndices then R.OlvidarIndices() end end -- (el banco)
 

@@ -8,7 +8,6 @@
  "Guías de oficios de Alfa": "Guides de métiers d'Alfa",
  "Una guía por oficio, por tramos, armada para tu personaje al abrirla.": "Un guide par métier, par paliers, construit pour ton personnage à l'ouverture.",
  "Preparando tu guía de %s…": "Préparation de ton guide %s…",
- "Alfa la arma con tu habilidad, tu nivel y lo que tienes. Si no cambia en un momento, ábrela otra vez desde la Biblioteca.": "Alfa le construit avec ta compétence, ton niveau et ce que tu possèdes. S'il ne change pas tout de suite, rouvre-le depuis la Bibliothèque.",
  "Guía de oficio": "Guide de métier",
  "No pude armar esta guía ahora. Prueba de nuevo en un momento; si sigue, /alfa diagnostico lo revisa.": "Je n'ai pas pu construire ce guide. Réessaie dans un instant ; si ça continue, /alfa diagnostico vérifie.",
  "%s (naranja hasta %d, amarillo hasta %d, verde hasta %d)": "%s (orange jusqu'à %d, jaune jusqu'à %d, vert jusqu'à %d)",
@@ -71,5 +70,6 @@
  "Voy al siguiente (%d de %d).": "Je passe au suivant (%d sur %d).",
  "Aquí no hay ahora; voy al siguiente (%d de %d).": "Rien ici pour l'instant ; je passe au suivant (%d sur %d).",
  "No encontré ese recurso en las zonas de tu facción.": "Je n'ai pas trouvé cette ressource dans les zones de ta faction.",
- "Guíame paso a paso": "Guide-moi pas à pas"
+ "Guíame paso a paso": "Guide-moi pas à pas",
+ "Un momento. Si no cambia, ábrela otra vez.": "Un instant. Si rien ne change, rouvre-le."
 }

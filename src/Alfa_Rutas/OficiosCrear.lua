@@ -227,6 +227,7 @@ local function candidatas(ctx, piezas)
 	-- (Oficios.lua, leerPropios): compiten por cada punto desde la habilidad con
 	-- que se aprenden; lo que fabrica una cuenta como intermedio.
 	for _, r in ipairs(ctx.recetas or {}) do
+		ctx.ceder()
 		local g = { t = "craft", spell = r.spell, item = r.item, skillLine = ctx.linea, reagents = r.reagents,
 			yellow = r.yellow, grey = r.grey, rinde = r.rinde }
 		if r.item and not inter[r.item] and not ctx.compras[r.item] then inter[r.item] = g end
@@ -379,6 +380,7 @@ local function conPrecios(ctx, op)
 	end
 	local hay = false
 	for _, c in ipairs(op.orden) do
+		ctx.ceder() -- (1.7.2: cada material se busca aquí la primera vez)
 		if not (c.juego and c.sabida) then
 			hay = true
 			if not todo(c) then return false end
@@ -399,6 +401,7 @@ local function planTramo(ctx, op, n)
 	local segs, total = {}, 0
 	local actual
 	for x = t[1], t[2] - 1 do
+		if x % 10 == 0 then ctx.ceder() end
 		local mejor, mejorV
 		for _, c in ipairs(op.orden) do
 			if c.desde <= x and (not c.nivel or (ctx.nivel or 1) >= c.nivel) and not (op.modo == "precio" and op.sinPrecio and op.sinPrecio[c]) then
@@ -484,6 +487,8 @@ function C.Optimizar(ctx, piezas)
 	op.modo = conPrecios(ctx, op) and "precio" or "peso"
 	local Ofi = Of()
 	for _, c in ipairs(orden) do
+		-- (1.7.2: lo que pesa cada material se calcula la primera vez: uno por uno, para poder ceder entre ellos)
+		for _, r in ipairs(c.goal.reagents or {}) do costoMaterial(ctx, op, r.item, 0) ctx.ceder() end
 		c.costo = costoReceta(ctx, op, c.goal)
 		c.vale = op.modo == "precio" and c.goal.item and Ofi.Precio(c.goal.item) or nil
 	end
@@ -658,6 +663,7 @@ local function lineasMateriales(ctx, d, orden, hechosAntes, reservado)
 	local Ofi = Of()
 	local lineas, metas, comprar, faltanL = {}, {}, {}, {}
 	for _, id in ipairs(orden) do
+		ctx.ceder()
 		local necesita = ceil((d[id] or 0) - 0.001)
 		if necesita > 0 then
 			local aqui = max(0, Ofi.Aqui(id) - (reservado and reservado[id] or 0))
@@ -723,6 +729,7 @@ local function resumenTramo(ctx, n)
 	local d, orden = {}, {}
 	for _, p in ipairs(ctx.piezas or {}) do
 		if p.tipo == "craft" and p.tramo == n and not (p.hasta and k >= p.hasta) then
+			ctx.ceder()
 			local dp, op = demandaPieza(ctx, p, max(p.desde or k, k))
 			for _, id in ipairs(op) do
 				if not d[id] then orden[#orden + 1] = id end
@@ -938,6 +945,7 @@ function C.Armar(ctx)
 		local reservado = {}
 		for _, p in ipairs(piezas) do
 			if p.tramo == n then
+				ctx.ceder()
 				if p.tipo == "rango" then
 					local extra = {}
 					if p.rango == 1 then
@@ -978,6 +986,7 @@ function C.Armar(ctx)
 	-- 1.5.7 (oficios, C4): «Es hora de elegir» tu especialización, en su lugar (Herrería 200,
 	-- Peletería 225, Ingeniería 200); con una ya elegida, no sale.
 	if #ctx.steps > 0 and Ofi.PasoEspecialidad then
+		ctx.ceder()
 		local ok, e = pcall(Ofi.PasoEspecialidad, ctx)
 		if not ok and N.AnotarError then N.AnotarError("Oficios: especialidad: " .. tostring(e)) end
 	end
@@ -1080,6 +1089,7 @@ function C.Tiempo(ctx)
 	end
 	local vendedores, subasta = {}, false
 	for _, id in ipairs(orden) do
+		ctx.ceder()
 		local n = max(0, ceil(falta[id] - 0.001) - Ofi.Aqui(id) - (Ofi.Otros(id)))
 		if n > 0 then
 			local compra = ctx.compras[id]

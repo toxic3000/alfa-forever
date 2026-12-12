@@ -199,7 +199,7 @@ PASO("4b: la guía activa se rehace al subir 10 puntos (fuera de combate)", func
   local conCuatro = veces
   HAB[164] = { 22, 75 }
   FIRE_EVENT("SKILL_LINES_CHANGED")
-  TIEMPO(2)
+  TIEMPO(2) ESPERA_FONDO() -- (1.7.2: se rehace en el fondo)
   Of.Armar = armarReal
   REVISA(conCuatro == 0, "se rehízo con solo 4 puntos más (sin cruzar un «hasta N»)")
   REVISA(veces >= 1, "la guía no se rehízo al subir 12 puntos: sus notas siguen con tu habilidad de antes")

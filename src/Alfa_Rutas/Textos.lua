@@ -1370,7 +1370,7 @@ M.EN["oficio"] = "trade"
 M.EN["Guías de oficios de Alfa"] = "Alfa's profession guides"
 M.EN["Una guía por oficio, por tramos, armada para tu personaje al abrirla."] = "One guide per profession, in stages, built for your character when you open it."
 M.EN["Preparando tu guía de %s…"] = "Preparing your %s guide…"
-M.EN["Alfa la arma con tu habilidad, tu nivel y lo que tienes. Si no cambia en un momento, ábrela otra vez desde la Biblioteca."] = "Alfa builds it from your skill, your level and what you own. If it doesn't change in a moment, open it again from the Library."
+M.EN["Un momento. Si no cambia, ábrela otra vez."] = "One moment. If it doesn't change, open it again."
 M.EN["Guía de oficio"] = "Profession guide"
 M.EN["No pude armar esta guía ahora. Prueba de nuevo en un momento; si sigue, «Revisar Alfa» lo revisa."] = "I couldn't build this guide right now. Try again in a moment; if it keeps happening, «Check Alfa» checks it."
 

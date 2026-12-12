@@ -1417,7 +1417,8 @@ end
 -- los datos: la de los objetos de misión (entera) y la del catálogo. Se guardan por objeto.
 local vendedores = {}
 local function catalogo(d) return d.ObjetosListos and d.ObjetosListos() and ":c" or ":-" end
-local function puntosVende(d, item, uno)
+-- (ceder, 1.7.2: el de una tarea que los prepara antes: P.Preparar)
+local function puntosVende(d, item, uno, ceder)
 	-- (con el catálogo de objetos cargado después, la lista se vuelve a armar: otra clave)
 	local clave = item .. (uno and ":1" or ":n") .. catalogo(d)
 	local l = vendedores[clave]
@@ -1432,6 +1433,7 @@ local function puntosVende(d, item, uno)
 				if not (i and i.lado and lado and i.lado ~= lado) and (uno or sinLimite(d, npc, item)) then
 					sumarPuntos(d, l, npc, { pnj = npc, espera = 0, vende = true })
 				end
+				if ceder then ceder() end
 			end
 		end
 	end
@@ -1467,7 +1469,7 @@ local NIVEL_ARRIBA, UMBRAL, UMBRAL_PEZ = 2, 2, 25
 local SOBRE_NIVEL_LIBRE, POR_NIVEL = 2, 30
 -- (deMision: un objeto que pide una misión: sin la exigencia de los peces; 1.5.8: nunca un PNJ de
 -- tu bando, y quien lo vende cuenta siempre)
-local function puntosFuentes(d, item, deMision)
+local function puntosFuentes(d, item, deMision, ceder)
 	-- (1.5.8: sin una evaluación antes, tu nivel del juego; antes «1» y todo quedaba fuera de tu nivel)
 	local nivel = juego.nivel or N.LeerNumero(UnitLevel and UnitLevel("player"), nil) or 1
 	local lado = miLado()
@@ -1523,15 +1525,17 @@ local function puntosFuentes(d, item, deMision)
 			if (s.pct or 0) >= umbral and filtro(s) then
 				sumarPuntos(d, l, s.id, { pnj = s.id, espera = espera(s.pct) + sobreNivel(s), pct = s.pct })
 			end
+			if ceder then ceder() end
 		end
 		for _, s in ipairs(obj) do
 			if (s.pct or 0) >= umbral then
 				sumarPuntos(d, l, -s.id, { objeto = s.id, espera = espera(s.pct), pct = s.pct })
 			end
+			if ceder then ceder() end
 		end
 	end
 	-- 1.5.8: quien lo vende cuenta siempre (comprarlo es lo más rápido: el queso de Alterac)
-	local vende = puntosVende(d, item, false)
+	local vende = puntosVende(d, item, false, ceder)
 	if pez and not deMision then
 		juntar(UMBRAL_PEZ, apto)
 	else
@@ -1545,6 +1549,22 @@ local function puntosFuentes(d, item, deMision)
 end
 function P.OlvidarFuentes() vendedores, fuentesPuntos = {}, {} end
 P.PuntosFuentes, P.PuntosVende = puntosFuentes, puntosVende
+
+-- 1.7.2 (1): los lugares de los materiales de unos pasos, buscados antes de que haga falta pintarlos y por pedazos (la tela
+-- de Sastrería sale de cientos de enemigos: 28 ms en un cuadro). Quedan guardados por objeto, como siempre.
+function P.Preparar(pasos, desde, hasta, ceder)
+	local d = AD()
+	if not d then return end
+	for i = desde, min(hasta, #pasos) do
+		for _, o in ipairs(pasos[i].objetivos or {}) do
+			if o.objeto and not o.pnj and (o.tipo == "comprar" or o.tipo == "juntar") then
+				if o.tipo == "comprar" then puntosVende(d, o.objeto, (tonumber(o.cuantos) or 1) <= 1, ceder) end
+				puntosFuentes(d, o.objeto, false, ceder)
+				ceder()
+			end
+		end
+	end
+end
 
 -- 1.5.5: dónde pescarlo (AlfaDatos.DondePescar, equipo E: el agua más cercana de cada zona
 -- donde sale, con la Pesca que pide): los PESCA_LUGARES mejores que tu Pesca alcanza, con lo

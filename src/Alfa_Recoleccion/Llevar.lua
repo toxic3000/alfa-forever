@@ -545,6 +545,7 @@ function Ll.ZonaConLugares(cosa, op)
 	local orden = { pref }
 	for _, z in ipairs(zonas) do if z ~= pref and z.mapa ~= pref.mapa then orden[#orden + 1] = z end end
 	for _, z in ipairs(orden) do
+		if op.ceder then op.ceder() end -- (1.7.2: la primera vez arma los puntos de esa zona)
 		if Ruta.Cuantos(tipo, set, z.mapa) >= Ruta.MIN_PARADAS then
 			return z, (z ~= pref) and pref or nil
 		end

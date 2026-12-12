@@ -8,7 +8,6 @@
  "Guías de oficios de Alfa": "Alfas Berufsleitfäden",
  "Una guía por oficio, por tramos, armada para tu personaje al abrirla.": "Ein Leitfaden pro Beruf, in Abschnitten, beim Öffnen für deinen Charakter erstellt.",
  "Preparando tu guía de %s…": "Dein %s-Leitfaden wird vorbereitet…",
- "Alfa la arma con tu habilidad, tu nivel y lo que tienes. Si no cambia en un momento, ábrela otra vez desde la Biblioteca.": "Alfa erstellt ihn aus deiner Fertigkeit, deiner Stufe und deinem Besitz. Ändert er sich nicht gleich, öffne ihn erneut aus der Bibliothek.",
  "Guía de oficio": "Berufsleitfaden",
  "No pude armar esta guía ahora. Prueba de nuevo en un momento; si sigue, /alfa diagnostico lo revisa.": "Ich konnte diesen Leitfaden gerade nicht erstellen. Versuch es gleich noch einmal; wenn es so bleibt, prüft /alfa diagnostico das.",
  "%s (naranja hasta %d, amarillo hasta %d, verde hasta %d)": "%s (orange bis %d, gelb bis %d, grün bis %d)",
@@ -71,5 +70,6 @@
  "Voy al siguiente (%d de %d).": "Weiter zum nächsten (%d von %d).",
  "Aquí no hay ahora; voy al siguiente (%d de %d).": "Hier ist gerade nichts; weiter zum nächsten (%d von %d).",
  "No encontré ese recurso en las zonas de tu facción.": "Diese Ressource habe ich in den Gebieten deiner Fraktion nicht gefunden.",
- "Guíame paso a paso": "Führ mich Schritt für Schritt"
+ "Guíame paso a paso": "Führ mich Schritt für Schritt",
+ "Un momento. Si no cambia, ábrela otra vez.": "Einen Moment. Ändert sich nichts, öffne ihn noch einmal."
 }

@@ -275,6 +275,10 @@ local function abrirGuia()
 	local AR = rutas()
 	if AR then AR.GuiaOficio(M.SKILL) end
 end
+-- 1.7.2 (1): la guía se arma en el fondo; cuando llega, la pestaña a la vista se rehace.
+local function guiaLista()
+	if V.Visible() and V.Actual() == "guia" and V.Acomodar then V.Acomodar() end
+end
 -- Las primeras líneas de la nota de un paso (lo demás está en la guía).
 local function corta(nota, n)
 	if type(nota) ~= "string" then return nil end
@@ -341,7 +345,7 @@ local function siguientePaso()
 	local AR = rutas()
 	if AR then
 		local titulo, nota = nil, nil
-		if type(AR.SiguientePasoOficio) == "function" then titulo, nota = AR.SiguientePasoOficio(M.SKILL) end
+		if type(AR.SiguientePasoOficio) == "function" then titulo, nota = AR.SiguientePasoOficio(M.SKILL, guiaLista) end
 		if titulo then d.titulo = titulo end
 		d.texto = corta(nota, 3) or L["La guía «Pesca 1-300» te dice qué agua conviene para tu Pesca, con la flecha y lo que tardas."]
 		d.lineas = 5
@@ -358,7 +362,7 @@ end
 local MAX_PASOS = 14
 local function tarjetasTramos()
 	local AR = rutas()
-	local pasos = AR and type(AR.PasosOficio) == "function" and AR.PasosOficio(M.SKILL) or nil
+	local pasos = AR and type(AR.PasosOficio) == "function" and AR.PasosOficio(M.SKILL, guiaLista) or nil
 	local out = {}
 	if type(pasos) ~= "table" then return out end
 	local actual

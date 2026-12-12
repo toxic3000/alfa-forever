@@ -33,7 +33,14 @@
 --   Of.Habilidad(linea) -> rank, max | nil
 --   Of.Armar(linea) -> def | nil, motivo        (sin registrarla)
 --   Of.Preparar(id) -> true si la armó (para la Biblioteca)
---   Of.Abrir(linea) -> ok                       (la arma, la registra y la abre)
+--   Of.Abrir(linea) -> ok                       (la arma, la registra y la abre, de una vez)
+--   Of.Pedir(linea, alAbrir) -> ok              1.7.2: lo mismo desde un clic, en el fondo: de una vez eran 50-120 ms
+--                                               en el clic (la primera vez lee cientos de objetos). Se abre sola en
+--                                               un momento; si pides otra antes, gana la última.
+--   Of.EnFondo(linea, alListo(r | nil, motivo)) 1.7.2: solo armarla, por pedazos (una a la vez por oficio). r lleva su
+--                                               def y su ctx: Of.Poner(r) la registra
+--   Of.Vista(linea, alCambiar) -> def | nil     1.7.2: la última armada, para enseñar sus pasos sin armarla al pintar;
+--                                               si cambió algo tuyo la rehace en el fondo y avisa
 --   Of.Oculta(g) -> bool                        (la guía de oficio vieja que esta reemplaza)
 --   AlfaRuta.GuiaOficio(linea), AlfaRuta.TieneGuiaOficio(linea)
 
@@ -546,6 +553,8 @@ end
 function Of.MisionRango(Dt, linea, tope, ctx)
 	if not (Dt and Dt.Cada and Dt.Mision and linea and tope) then return nil end
 	ctx = ctx or { fac = codigoFaccion(jugador()) }
+	-- (1.7.2: en el fondo, armar ese índice y leerlo no van en el mismo pedazo)
+	if ctx.ceder then pcall(Dt.Cada, "misiones", function() return true end, 13) ctx.ceder(true) end
 	local conHechizo, otras = {}, {}
 	-- (1.7.1, L2: solo las que piden un oficio, unas 140; armar el registro de las ~4 400 era 0,15 s de un jalón al abrir
 	-- la guía de Pesca o de Cocina)
@@ -626,6 +635,8 @@ local function leerPropios(ctx)
 	ctx.peso = perezosa(function(item) return pesoDe(ctx, Dt, item) end)
 	ctx.pescaDe = perezosa(function(item) return Of.PescaDe(Dt, item, ctx.pesca) or false end)
 	local of = Dt.Oficio(ctx.linea)
+	local ceder = ctx.ceder
+	ceder()
 	for r = 1, #D.RANGOS do
 		local npc = of and Of.MasCercano(ctx, Dt, of.rangos[r])
 		if npc then
@@ -664,9 +675,11 @@ local function leerPropios(ctx)
 		-- (el rango se aprende al llegar al tope del anterior: 75, 150, 225)
 		ctx.pasosMotor[#ctx.pasosMotor + 1] = { pos = r == 1 and 1 or D.RANGOS[r - 1].tope,
 			goals = { { t = "train", skillLine = ctx.linea, rank = r } } }
+		ceder()
 	end
 	-- Las recetas que puedes aprender.
 	for _, sid in ipairs(Dt.RecetasDe and Dt.RecetasDe(ctx.linea) or {}) do
+		ceder()
 		local ok, r = pcall(Dt.Receta, sid)
 		-- (sin recarga: la tela lunar o una transmutación no se repiten para subir)
 		if ok and type(r) == "table" and r.gris > r.amarillo and #r.reactivos > 0 and (r.recarga or 0) == 0 then
@@ -702,16 +715,26 @@ function Of.Copiar(ctx, goal, extra)
 	return c
 end
 
-function Of.Ctx(linea)
+-- 1.7.2: `ceder` (opcional) = el de una tarea: los armadores lo llaman entre un material y otro (ctx.ceder; sin él, no
+-- hace nada). Nunca dentro de un pcall ni de una tabla perezosa: Lua 5.1 no deja ceder ahí.
+local function sinCeder() end
+function Of.Ctx(linea, ceder)
 	local o = D.OFICIOS[linea]
 	if not o then return nil end
 	local p = jugador()
 	local rank, mx = Of.Habilidad(linea)
 	local ctx = { linea = linea, of = o, p = p, fac = codigoFaccion(p), nivel = p.level or 1, rank = rank or 0, max = mx or 0,
-		conoce = rank ~= nil, names = {}, steps = {} }
+		conoce = rank ~= nil, names = {}, steps = {}, ceder = ceder or sinCeder, enFondo = ceder ~= nil }
 	-- 1.5.5 (PL3): tu Pesca (los peces de Cocina y lo que pesa cada uno)
 	ctx.pesca = (Of.Habilidad(Of.PESCA)) or 0
+	-- (cada paquete de datos, en su propio pedazo: no se parten)
+	local AD = rawget(_G, "AlfaDatos")
+	if ceder and type(AD) == "table" and not (InCombatLockdown and InCombatLockdown()) then
+		if AD.Cargar and not (AD.Listo and AD.Listo()) then AD.Cargar() ceder(true) end
+		if AD.CargarObjetos then AD.CargarObjetos() ceder() end
+	end
 	ctx.datosOk = leerPropios(ctx)
+	ctx.ceder()
 	ctx.skillTok = Of.Tok(ctx, "skill", linea)
 	ctx.juego = Of.RecetasJuego(linea)
 	return ctx
@@ -836,15 +859,19 @@ function Of.Def(ctx)
 	}
 end
 
-function Of.Armar(linea)
-	local ctx = Of.Ctx(linea)
+function Of.Armar(linea, ceder)
+	local ctx = Of.Ctx(linea, ceder)
 	if not ctx then return nil, "oficio" end
 	local armador = Of.Armador(ctx.of)
 	if not armador then return nil, "armador" end
-	local ok, err = pcall(armador.Armar, ctx)
-	if not ok then
-		if N.AnotarError then N.AnotarError("Oficios: " .. tostring(err)) end
-		return nil, "error", err
+	if ceder then
+		armador.Armar(ctx) -- (si falla, la tarea lo anota y quien la pidió lo dice)
+	else
+		local ok, err = pcall(armador.Armar, ctx)
+		if not ok then
+			if N.AnotarError then N.AnotarError("Oficios: " .. tostring(err)) end
+			return nil, "error", err
+		end
 	end
 	if #ctx.steps == 0 then return nil, "vacia" end
 	return Of.Def(ctx), ctx
@@ -902,7 +929,7 @@ local function ficha(linea)
 		minLevel = o.tipo == "juntar" and 1 or 5, maxLevel = 60,
 		pitch = pitchDe(o),
 		steps = { { title = format(L["Preparando tu guía de %s…"], nombre),
-			goals = { { t = "note", text = L["Alfa la arma con tu habilidad, tu nivel y lo que tienes. Si no cambia en un momento, ábrela otra vez desde la Biblioteca."] } } } },
+			goals = { { t = "note", text = L["Un momento. Si no cambia, ábrela otra vez."] } } } },
 	}
 end
 
@@ -915,12 +942,40 @@ function Of.Fichas()
 	return true
 end
 
--- Arma y registra la guía de un oficio. -> ok, motivo
-function Of.Instalar(linea)
+local base, defs = {}, {} -- id -> la habilidad con la que se armó, su def (Of.RevisarHabilidad)
+local vistas = {} -- linea -> { def, sucia } (Of.Vista)
+
+-- Lo armado, listo para registrar. -> { linea, def, ctx, guia, tiempo, partes } | nil, motivo
+local function preparar(linea, ceder)
+	local def, ctx = Of.Armar(linea, ceder)
+	if not def then return nil, ctx end
+	ctx.ceder()
+	local r = { linea = linea, def = def, ctx = ctx, guia = aGuia(def, linea) }
+	ctx.ceder()
+	-- 1.5.5 (PL4): cuánto te falta de verdad (Hora.lua lo dice en el rastreador y en Hoy)
+	local armador = Of.Armador(ctx.of)
+	if armador and armador.Tiempo then
+		if ceder then r.tiempo, r.partes = armador.Tiempo(ctx)
+		else
+			local ok, seg, partes = pcall(armador.Tiempo, ctx)
+			if ok then r.tiempo, r.partes = seg, partes end
+		end
+	end
+	-- (1.7.2: en el fondo, también los lugares de los materiales que se pintan primero: donde vas y el que sigue)
+	local P = M.GuiaP
+	if ceder and P and P.Preparar then
+		local _, _, i = Of.SiguientePaso(linea, def)
+		ceder()
+		if i then P.Preparar(r.guia.pasos, i, i + 1, ceder) end
+	end
+	return r
+end
+
+-- Registra una guía ya armada. -> ok, motivo
+function Of.Poner(r)
 	if not paquete() then return false, "paquete" end
-	local def, ctx = Of.Armar(linea)
-	if not def then return false, ctx end
-	local ok, err = AG().Registrar(aGuia(def, linea))
+	local def, ctx, linea = r.def, r.ctx, r.linea
+	local ok, err = AG().Registrar(r.guia)
 	if not ok then return false, err end
 	armadas[def.id] = true
 	Of.ultimo = { linea = linea, def = def }
@@ -941,16 +996,70 @@ function Of.Instalar(linea)
 	end
 	Of.pidePesca = Of.pidePesca or {}
 	Of.pidePesca[def.id] = next(pidePesca) and pidePesca or nil
-	-- 1.5.5 (PL4): cuánto te falta de verdad (Hora.lua lo dice en el rastreador y en Hoy)
-	-- y las recetas que aún no sabes (al aprender una, la guía se rehace).
-	local armador = Of.Armador(ctx.of)
-	local okT, seg, partes = false, nil, nil
-	if armador and armador.Tiempo then okT, seg, partes = pcall(armador.Tiempo, ctx) end
+	-- Lo que te falta (preparar, arriba) y las recetas que aún no sabes (al aprender una, la guía se rehace).
 	Of.tiempos = Of.tiempos or {}
-	Of.tiempos[def.id] = (okT and type(seg) == "number") and { linea = linea, desde = ctx.rank or 0, seg = seg, partes = partes } or nil
+	Of.tiempos[def.id] = type(r.tiempo) == "number" and { linea = linea, desde = ctx.rank or 0, seg = r.tiempo, partes = r.partes } or nil
 	Of.porAprender = Of.porAprender or {}
 	Of.porAprender[def.id] = ctx.porAprender
+	base[def.id], defs[def.id] = ctx.rank or 0, def
+	vistas[linea] = { def = def }
 	return true
+end
+
+-- Arma y registra la guía de un oficio, de una vez. -> ok, motivo
+function Of.Instalar(linea)
+	if not paquete() then return false, "paquete" end
+	local r, motivo = preparar(linea)
+	if not r then return false, motivo end
+	return Of.Poner(r)
+end
+
+---------------------------------------------------------------------------
+-- 1.7.2 (1): armarla en el fondo. La primera vez lee cientos de objetos, vendedores y enemigos (50-120 ms): lo que se
+-- pide con un clic, lo que se rehace solo y lo que solo enseña sus pasos se arma por pedazos (Tareas.lua) y llega en
+-- un momento.
+---------------------------------------------------------------------------
+local oyendo = {} -- linea -> { fn, ... } de quienes esperan lo que se está armando
+function Of.EnFondo(linea, alListo)
+	linea = tonumber(linea)
+	if not (linea and D.OFICIOS[linea]) then return false end
+	if oyendo[linea] then oyendo[linea][#oyendo[linea] + 1] = alListo return true end
+	oyendo[linea] = { alListo }
+	local motivo
+	M.Tareas.Lanzar("oficio:" .. linea, function(ceder)
+		local r
+		r, motivo = preparar(linea, ceder)
+		return r
+	end, function(r)
+		local l = oyendo[linea]
+		oyendo[linea] = nil
+		if r then vistas[linea] = { def = r.def } end
+		for _, fn in ipairs(l or {}) do fn(r, not r and (motivo or "error") or nil) end
+	end)
+	return true
+end
+
+-- Rehacer una guía abierta: en el fondo (lo pide un evento) o de una vez.
+local function rehacer(linea, enFondo)
+	if not enFondo then return (Of.Instalar(linea)) end
+	return Of.EnFondo(linea, function(r) if r then Of.Poner(r) end end)
+end
+Of.Rehacer = rehacer
+
+-- La última armada, para pintar. Lo tuyo cambió (tu habilidad, una receta, tus bolsas): se rehace en el fondo, y
+-- alCambiar() avisa cuando hay otra. Sin ninguna todavía: nil, y avisa en un momento.
+function Of.Vista(linea, alCambiar)
+	linea = tonumber(linea)
+	if not (linea and D.OFICIOS[linea]) then return nil end
+	local v = vistas[linea]
+	if (not v or v.sucia) and not (InCombatLockdown and InCombatLockdown()) then
+		Of.EnFondo(linea, function(r) if r and alCambiar then alCambiar() end end)
+	end
+	return v and v.def or nil
+end
+function Of.OlvidarVistas() for _, v in pairs(vistas) do v.sucia = true end end
+for _, ev in ipairs({ "SKILL_LINES_CHANGED", "NEW_RECIPE_LEARNED", "BAG_UPDATE_DELAYED", "PLAYER_LEVEL_UP", "ZONE_CHANGED_NEW_AREA" }) do
+	N.Evento(ev, function() Of.OlvidarVistas() end)
 end
 
 -- La Biblioteca (y quien abra una de nuestras fichas): la arma antes.
@@ -959,6 +1068,18 @@ function Of.Preparar(id)
 	if not linea then return false end
 	if InCombatLockdown and InCombatLockdown() then return false end
 	return (Of.Instalar(linea))
+end
+
+local function noPude()
+	-- 1.4.9 (U75): con su botón, sin el comando.
+	M.Aviso(L["Guía de oficio"], L["No pude armar esta guía ahora. Prueba de nuevo en un momento; si sigue, «Revisar Alfa» lo revisa."],
+		{ icono = "ic-aviso", tono = "aviso", accion = M.AccionRevisar() })
+end
+local function abrirArmada(linea)
+	local id = Of.Id(linea)
+	if M.Biblioteca and M.Biblioteca.Reciente then M.Biblioteca.Reciente(id) end
+	local i = M.Guias and M.Guias.Abrir and M.Guias.Abrir(id)
+	return i ~= nil
 end
 
 function Of.Abrir(linea)
@@ -970,16 +1091,32 @@ function Of.Abrir(linea)
 	end
 	local ok, motivo = Of.Instalar(linea)
 	if not ok then
-		-- 1.4.9 (U75): con su botón, sin el comando.
-		M.Aviso(L["Guía de oficio"], L["No pude armar esta guía ahora. Prueba de nuevo en un momento; si sigue, «Revisar Alfa» lo revisa."],
-			{ icono = "ic-aviso", tono = "aviso", accion = M.AccionRevisar() })
-
+		noPude()
 		return false, motivo
 	end
-	local id = Of.Id(linea)
-	if M.Biblioteca and M.Biblioteca.Reciente then M.Biblioteca.Reciente(id) end
-	local i = M.Guias and M.Guias.Abrir and M.Guias.Abrir(id)
-	return i ~= nil
+	return abrirArmada(linea)
+end
+
+local pedida -- (la última guía de oficio que pediste: la de antes ya no se abre)
+function Of.Pedir(linea, alAbrir)
+	linea = tonumber(linea)
+	if not (linea and D.OFICIOS[linea]) then return false end
+	if InCombatLockdown and InCombatLockdown() then
+		M.TrasPelea(L["Guía de oficio"], "oficio", function() Of.Pedir(linea, alAbrir) end)
+		return false
+	end
+	local cual = {}
+	pedida = cual
+	return Of.EnFondo(linea, function(r)
+		if pedida ~= cual then return end
+		if not (r and Of.Poner(r)) then pedida = nil return noPude() end
+		-- (registrarla y abrirla, en dos cuadros)
+		M.Tareas.Luego(function()
+			if pedida ~= cual then return end
+			pedida = nil
+			if abrirArmada(linea) and alAbrir then alAbrir() end
+		end)
+	end)
 end
 
 function Of.Tiene(linea) return D.OFICIOS[tonumber(linea) or 0] ~= nil end
@@ -1010,20 +1147,21 @@ end
 -- 1.5.5 (PL19): antes devolvía siempre el primero («Aprende X» no tiene «hasta»). Un
 -- paso de rango falta si tu tope aún no es el suyo; uno con «hasta N», si no llegas a N;
 -- los demás (sin «hasta» ni rango) no dicen dónde vas y se saltan.
-function Of.SiguientePaso(linea)
-	local def = Of.Armar(linea)
+-- (def, 1.7.2: la ya armada, Of.Vista; sin ella, se arma aquí)
+function Of.SiguientePaso(linea, def)
+	def = def or Of.Armar(linea)
 	if not def then return nil end
 	local r, tope = Of.Habilidad(linea)
 	r, tope = r or 0, tope or 0
-	for _, s in ipairs(def.steps) do
+	for i, s in ipairs(def.steps) do
 		local hasta = s.when and s.when[1] and s.when[1].n
 		local rango
 		for _, g in ipairs(s.goals or {}) do if g.t == "train" and tonumber(g.rank) then rango = tonumber(g.rank) end end
 		if rango then
 			local rg = D.RANGOS[rango]
-			if (rango == 1 and r <= 0) or (rango > 1 and rg and tope < rg.tope) then return s.title, def end
+			if (rango == 1 and r <= 0) or (rango > 1 and rg and tope < rg.tope) then return s.title, def, i end
 		elseif hasta and r < hasta then
-			return s.title, def
+			return s.title, def, i
 		end
 	end
 	return nil, def
@@ -1047,8 +1185,8 @@ local function revisarAbierta(id)
 	if type(id) ~= "string" or not Of.LineaDe(id) or armadas[id] or armando[id] then return end
 	local linea = Of.LineaDe(id)
 	armando[id] = true
-	N.FueraDeCombate("rutas.oficioAbierto", function()
-		local ok = Of.Instalar(linea)
+	N.FueraDeCombate("rutas.oficioAbierto", function() Of.EnFondo(linea, function(r)
+		local ok = r and Of.Poner(r)
 		armando[id] = nil
 		if ok then
 			armadas[id], fallos[id] = true, nil
@@ -1058,7 +1196,7 @@ local function revisarAbierta(id)
 		if fallos[id] < Of.REINTENTOS and N.Una then
 			N.Una("rutas.oficioReintento", 5, function() revisarAbierta(id) end)
 		end
-	end)
+	end) end)
 end
 Of.RevisarAbierta = revisarAbierta
 N.Escuchar("ALFA_GUIA", function(id) revisarAbierta(id) end)
@@ -1074,17 +1212,6 @@ end)
 -- por tu habilidad (hastaOficio) y el motor guarda lo hecho al registrarla otra vez.
 ---------------------------------------------------------------------------
 Of.CADA = 10
-local base, defs = {}, {} -- id -> la habilidad con la que se armó, su def
-local instalarViejo = Of.Instalar
-function Of.Instalar(linea)
-	local ok, motivo = instalarViejo(linea)
-	if ok then
-		local id = Of.Id(linea)
-		base[id] = (Of.Habilidad(linea)) or 0
-		defs[id] = Of.ultimo and Of.ultimo.linea == linea and Of.ultimo.def or nil
-	end
-	return ok, motivo
-end
 
 -- ¿Cruzaste un «hasta N» de la guía entre `antes` y `ahora`?
 function Of.Cruzo(def, antes, ahora)
@@ -1095,7 +1222,8 @@ function Of.Cruzo(def, antes, ahora)
 	return false
 end
 
-function Of.RevisarHabilidad()
+-- (enFondo, 1.7.2: lo pide el evento: por pedazos)
+function Of.RevisarHabilidad(enFondo)
 	local a = AG() and AG().Actual and AG().Actual()
 	local id = a and a.id
 	local linea = Of.LineaDe(id)
@@ -1106,10 +1234,10 @@ function Of.RevisarHabilidad()
 	local def = defs[id]
 	if r - antes < Of.CADA and not Of.Cruzo(def, antes, r) then return false end
 	if InCombatLockdown and InCombatLockdown() then
-		N.FueraDeCombate("rutas.oficioRehacer", function() Of.RevisarHabilidad() end)
+		N.FueraDeCombate("rutas.oficioRehacer", function() Of.RevisarHabilidad(enFondo) end)
 		return false
 	end
-	return (Of.Instalar(linea))
+	return rehacer(linea, enFondo)
 end
 ---------------------------------------------------------------------------
 -- 1.5.5 (PL4): cuánto te falta de una guía de oficio y su %, por tu habilidad (no
@@ -1185,9 +1313,9 @@ end
 N.Evento("SKILL_LINES_CHANGED", function()
 	Of.MedirRitmo()
 	if N.UnaSiNo then
-		N.UnaSiNo("rutas.oficioHabilidad", 1, function() Of.RevisarHabilidad() end, { fueraDeCombate = true })
+		N.UnaSiNo("rutas.oficioHabilidad", 1, function() Of.RevisarHabilidad(true) end, { fueraDeCombate = true })
 	else
-		Of.RevisarHabilidad()
+		Of.RevisarHabilidad(true)
 	end
 end)
 
@@ -1196,7 +1324,7 @@ end)
 -- paso ya no pide comprarla (un libro usado no está en tus bolsas y su meta de
 -- comprar se volvía a abrir; la flecha regresaba al vendedor mientras fabricabas).
 ---------------------------------------------------------------------------
-function Of.AlAprenderReceta()
+function Of.AlAprenderReceta(enFondo)
 	local a = AG() and AG().Actual and AG().Actual()
 	local id = a and a.id
 	local linea = Of.LineaDe(id)
@@ -1206,19 +1334,19 @@ function Of.AlAprenderReceta()
 	for sid in pairs(pend) do
 		if C and C.ConoceHechizo and C.ConoceHechizo(sid) then
 			if InCombatLockdown and InCombatLockdown() then
-				N.FueraDeCombate("rutas.oficioReceta", function() Of.AlAprenderReceta() end)
+				N.FueraDeCombate("rutas.oficioReceta", function() Of.AlAprenderReceta(enFondo) end)
 				return false
 			end
-			return (Of.Instalar(linea))
+			return rehacer(linea, enFondo)
 		end
 	end
 	return false
 end
 local function alAprender()
 	if N.UnaSiNo then
-		N.UnaSiNo("rutas.oficioReceta", 1, function() Of.AlAprenderReceta() end, { fueraDeCombate = true })
+		N.UnaSiNo("rutas.oficioReceta", 1, function() Of.AlAprenderReceta(true) end, { fueraDeCombate = true })
 	else
-		Of.AlAprenderReceta()
+		Of.AlAprenderReceta(true)
 	end
 end
 N.Evento("NEW_RECIPE_LEARNED", alAprender)
@@ -1480,15 +1608,21 @@ AlfaRuta.Especialidad = function(linea) return Of.Especialidad(linea) end
 AlfaRuta.IrEspecialidad = function(linea, clave) return Of.IrEspecialidad(linea, clave) end
 AlfaRuta.TextoEspecialidad = function(op) return Of.TextoEspecialidad(op) end
 AlfaRuta.NombresEspecialidad = function(info) return Of.NombresEspecialidad(info) end
-AlfaRuta.GuiaOficio = function(linea) return Of.Abrir(linea) end
+AlfaRuta.GuiaOficio = function(linea) return Of.Pedir(linea) end -- (1.7.2: en el fondo)
 AlfaRuta.TieneGuiaOficio = function(linea) return Of.Tiene(linea) end
 AlfaRuta.RecetaOficioViva = function(linea) return Of.RecetaViva(linea) end
 -- 1.5.6 (L4): una sola guía de oficio. Comercio abre esta y su ventana de
 -- oficios dice el mismo «siguiente paso» (el título del primer paso que te falta).
 -- -> título, nota (la del paso) | nil
-AlfaRuta.SiguientePasoOficio = function(linea)
-	if InCombatLockdown and InCombatLockdown() then return nil end
-	local ok, titulo, def = pcall(Of.SiguientePaso, linea)
+-- 1.7.2 (1): con alCambiar() no la arma al pintar (abrir la ventana de un oficio costaba la guía entera): da lo de la última
+-- armada y, si algo tuyo cambió o no hay ninguna, la arma en el fondo y avisa para repintar. Igual AlfaRuta.PasosOficio.
+AlfaRuta.SiguientePasoOficio = function(linea, alCambiar)
+	local armada
+	if alCambiar then
+		armada = Of.Vista(linea, alCambiar)
+		if not armada then return nil end
+	elseif InCombatLockdown and InCombatLockdown() then return nil end
+	local ok, titulo, def = pcall(Of.SiguientePaso, linea, armada)
 	if not (ok and titulo) then return nil end
 	for _, s in ipairs(type(def) == "table" and def.steps or {}) do
 		if s.title == titulo then return titulo, s.note end
@@ -1498,9 +1632,11 @@ end
 -- 1.5.6 (L3): los pasos de la guía de un oficio, para enseñarlos fuera de ella (la pestaña
 -- Guía de la ventana de Pesca dice lo mismo que «Pesca 1-300»). Arma la guía (sin registrarla).
 -- -> { { titulo, nota, hasta, hecho, tramo }, ... } | nil
-AlfaRuta.PasosOficio = function(linea)
-	if InCombatLockdown and InCombatLockdown() then return nil end
-	local ok, def = pcall(Of.Armar, linea)
+AlfaRuta.PasosOficio = function(linea, alCambiar)
+	local ok, def = true, nil
+	if alCambiar then def = Of.Vista(linea, alCambiar)
+	elseif InCombatLockdown and InCombatLockdown() then return nil
+	else ok, def = pcall(Of.Armar, linea) end
 	if not ok or type(def) ~= "table" then return nil end
 	local r = Of.Habilidad(linea) or 0
 	local out = {}

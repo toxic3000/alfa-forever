@@ -173,7 +173,9 @@ local function conRecoleccion(ctx, d)
 	local c = cortes(lista)
 	-- Las partes finas, cada una con su zona.
 	local partes = {}
+	local fondo = ctx.enFondo and ctx.ceder or nil
 	for i = 1, #c - 1 do
+		ctx.ceder()
 		local a, b = c[i], c[i + 1]
 		local mid = (a + b) / 2
 		local buenos, verdes = {}, {}
@@ -187,14 +189,19 @@ local function conRecoleccion(ctx, d)
 		if #usar > 0 then
 			local claves = {}
 			for _, gr in ipairs(usar) do claves[#claves + 1] = gr.clave end
-			local ok, zonas = pcall(d.api.Zonas, { claves = claves, nivel = ctx.nivel, faccion = ctx.fac })
+			-- (1.7.2: en el fondo, por pedazos y sin pcall: no se cede desde dentro de uno)
+			local ok, zonas = true, nil
+			local pide = { claves = claves, nivel = ctx.nivel, faccion = ctx.fac, ceder = fondo }
+			if fondo then zonas = d.api.Zonas(pide) else ok, zonas = pcall(d.api.Zonas, pide) end
 			local z = ok and type(zonas) == "table" and zonas[1] or nil
 			-- 1.5.5 (PL13, con lo del equipo E): nunca una zona sin lugares en la base de
 			-- Recolección («Da la vuelta por los 0 lugares», sin flecha): la primera que sí tiene.
 			if z and type(d.api.ZonaConLugares) == "function" then
 				local set = {}
 				for _, k in ipairs(claves) do set[k] = true end
-				local okZ, zz = pcall(d.api.ZonaConLugares, nil, { zonas = zonas, tipo = o.recurso, set = set })
+				local okZ, zz = true, nil
+				local busca = { zonas = zonas, tipo = o.recurso, set = set, ceder = fondo }
+				if fondo then zz = d.api.ZonaConLugares(nil, busca) else okZ, zz = pcall(d.api.ZonaConLugares, nil, busca) end
 				if okZ and type(zz) == "table" and zz.mapa then z = zz end
 			end
 			if z then
@@ -231,11 +238,13 @@ local function conRecoleccion(ctx, d)
 	if o.buscar then notas[#notas + 1] = format(L["Enciende %s (libro de hechizos, pestaña General) para ver los nodos en el minimapa."], Ofi.Tok(ctx, "spell", o.buscar)) end
 	r1.note = concat(notas, " ")
 	for _, p in ipairs(juntas) do
+		ctx.ceder()
 		local r = rangoEn[p.a]
 		if r then Ofi.PasoRango(ctx, r) end
 		local set = {}
 		for _, k in ipairs(p.claves) do set[k] = true end
 		local orden = vuelta(d, set, p.zona.mapa)
+		ctx.ceder()
 		local metas = {}
 		local principal = p.grupos[1]
 		for _, cel in ipairs(orden) do
@@ -338,6 +347,7 @@ local function porTramos(ctx)
 	local ultimo
 	for i = 1, #cortes - 1 do
 		local desde, hasta = cortes[i], cortes[i + 1]
+		ctx.ceder()
 		if hasta > desde and desde ~= ultimo then
 			ultimo = desde
 			local r = rangoEn[desde]
@@ -378,6 +388,12 @@ end
 
 function J.Armar(ctx)
 	local d = ctx.of.recurso and datosRecoleccion()
+	if d then
+		-- (1.7.2: la base de puntos, en su propio pedazo: es un paquete y no se parte)
+		local AR = rawget(_G, "AlfaRecoleccion")
+		if ctx.enFondo and AR.CargarBase then ctx.ceder(true) AR.CargarBase() end
+		ctx.ceder(true)
+	end
 	if d and conRecoleccion(ctx, d) then return true end
 	ctx.steps = {}
 	return porTramos(ctx)

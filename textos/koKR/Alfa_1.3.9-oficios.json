@@ -8,7 +8,6 @@
  "Guías de oficios de Alfa": "Alfa 전문기술 가이드",
  "Una guía por oficio, por tramos, armada para tu personaje al abrirla.": "전문기술마다 하나의 가이드를 구간별로, 열 때 캐릭터에 맞게 만듭니다.",
  "Preparando tu guía de %s…": "%s 가이드를 준비하는 중…",
- "Alfa la arma con tu habilidad, tu nivel y lo que tienes. Si no cambia en un momento, ábrela otra vez desde la Biblioteca.": "Alfa가 숙련도, 레벨, 소지품으로 만듭니다. 곧 바뀌지 않으면 도서관에서 다시 여세요.",
  "Guía de oficio": "전문기술 가이드",
  "No pude armar esta guía ahora. Prueba de nuevo en un momento; si sigue, /alfa diagnostico lo revisa.": "지금은 이 가이드를 만들 수 없습니다. 잠시 후 다시 시도하세요. 계속되면 /alfa diagnostico로 확인하세요.",
  "%s (naranja hasta %d, amarillo hasta %d, verde hasta %d)": "%s (주황 %d까지, 노랑 %d까지, 초록 %d까지)",
@@ -71,5 +70,6 @@
  "Voy al siguiente (%d de %d).": "다음으로 갑니다 (%d/%d).",
  "Aquí no hay ahora; voy al siguiente (%d de %d).": "지금 여기엔 없습니다. 다음으로 갑니다 (%d/%d).",
  "No encontré ese recurso en las zonas de tu facción.": "진영 지역에서 그 자원을 찾지 못했습니다.",
- "Guíame paso a paso": "단계별로 안내"
+ "Guíame paso a paso": "단계별로 안내",
+ "Un momento. Si no cambia, ábrela otra vez.": "잠시만요. 바뀌지 않으면 다시 여세요."
 }

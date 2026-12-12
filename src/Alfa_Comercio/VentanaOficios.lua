@@ -369,7 +369,10 @@ local function llenar()
 		local AR = rawget(_G, "AlfaRuta")
 		local linea = actual
 		local guia = { texto = L["Guíame paso a paso"], icono = "ic-seguir", alClic = function() AR.GuiaOficio(linea) end }
-		local titulo = type(AR.SiguientePasoOficio) == "function" and AR.SiguientePasoOficio(linea) or nil
+		-- (1.7.2: no se arma al pintar; si cambió algo tuyo, llega en un momento y la ventana se rehace)
+		local titulo = type(AR.SiguientePasoOficio) == "function" and AR.SiguientePasoOficio(linea, function()
+			if actual == linea and VO.Rehacer then VO.Rehacer() end
+		end) or nil
 		if titulo then
 			dPaso.titulo = titulo
 			dPaso.texto = L["Es el paso de tu guía de 1 a 300: la receta más barata por punto, dónde comprar y dónde aprender."]

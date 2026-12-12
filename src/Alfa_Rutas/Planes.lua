@@ -837,9 +837,8 @@ local function irA(m, auto, boton)
 		end
 		local Of = M.OficiosGuia
 		if Of and Of.Tiene(m.linea) and Of.Habilidad(m.linea) then
-			if not Of.Abrir(m.linea) then return false end
-			if not auto then M.Empezar() end
-			return true
+			-- (1.7.2: en el fondo: se abre sola en un momento)
+			return Of.Pedir(m.linea, function() if not auto then M.Empezar() end end)
 		end
 		return M.Cerca and M.Cerca.Ir("trainer", m.linea) or false
 	elseif t == "mision" then

@@ -8,7 +8,6 @@
  "Guías de oficios de Alfa": "Alfa专业指南",
  "Una guía por oficio, por tramos, armada para tu personaje al abrirla.": "每个专业一份指南，分阶段，打开时为你的角色生成。",
  "Preparando tu guía de %s…": "正在准备你的%s指南…",
- "Alfa la arma con tu habilidad, tu nivel y lo que tienes. Si no cambia en un momento, ábrela otra vez desde la Biblioteca.": "Alfa会根据你的技能、等级和持有物生成。若片刻后没变化，请从图书馆重新打开。",
  "Guía de oficio": "专业指南",
  "No pude armar esta guía ahora. Prueba de nuevo en un momento; si sigue, /alfa diagnostico lo revisa.": "暂时无法生成此指南。稍后再试；若仍不行，用 /alfa diagnostico 检查。",
  "%s (naranja hasta %d, amarillo hasta %d, verde hasta %d)": "%s（橙色到%d，黄色到%d，绿色到%d）",
@@ -71,5 +70,6 @@
  "Voy al siguiente (%d de %d).": "去下一个（第%d个，共%d个）。",
  "Aquí no hay ahora; voy al siguiente (%d de %d).": "这里现在没有；去下一个（第%d个，共%d个）。",
  "No encontré ese recurso en las zonas de tu facción.": "在你阵营的区域里没找到这种资源。",
- "Guíame paso a paso": "一步步带我"
+ "Guíame paso a paso": "一步步带我",
+ "Un momento. Si no cambia, ábrela otra vez.": "请稍候。如果没有变化，请重新打开。"
 }

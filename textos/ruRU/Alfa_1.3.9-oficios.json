@@ -8,7 +8,6 @@
  "Guías de oficios de Alfa": "Гайды по профессиям Alfa",
  "Una guía por oficio, por tramos, armada para tu personaje al abrirla.": "Один гайд на профессию, по этапам, собирается для вашего персонажа при открытии.",
  "Preparando tu guía de %s…": "Готовлю ваш гайд: %s…",
- "Alfa la arma con tu habilidad, tu nivel y lo que tienes. Si no cambia en un momento, ábrela otra vez desde la Biblioteca.": "Alfa собирает его по вашему навыку, уровню и имуществу. Если он сейчас не изменится, откройте его снова из Библиотеки.",
  "Guía de oficio": "Гайд по профессии",
  "No pude armar esta guía ahora. Prueba de nuevo en un momento; si sigue, /alfa diagnostico lo revisa.": "Не удалось собрать гайд. Попробуйте чуть позже; если не поможет, проверьте командой /alfa diagnostico.",
  "%s (naranja hasta %d, amarillo hasta %d, verde hasta %d)": "%s (оранжевый до %d, жёлтый до %d, зелёный до %d)",
@@ -71,5 +70,6 @@
  "Voy al siguiente (%d de %d).": "Иду к следующему (%d из %d).",
  "Aquí no hay ahora; voy al siguiente (%d de %d).": "Здесь сейчас пусто; иду к следующему (%d из %d).",
  "No encontré ese recurso en las zonas de tu facción.": "Не нашёл этот ресурс в зонах вашей фракции.",
- "Guíame paso a paso": "Веди меня шаг за шагом"
+ "Guíame paso a paso": "Веди меня шаг за шагом",
+ "Un momento. Si no cambia, ábrela otra vez.": "Минутку. Если ничего не изменится, откройте снова."
 }
