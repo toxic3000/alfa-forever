@@ -1,0 +1,177 @@
+"""Pruebas de tools/leer_juego.py con archivos guardados de mentira (1.7.2, puntos 47 y 48).
+
+Uso (desde la raíz):
+  python -I -X utf8 tools/prueba_leer_juego.py      corre los casos; código 1 si alguno falla
+
+Revisa que el resumen diga los números que hay en el archivo (experiencia y oro por hora, errores de tu versión,
+tirones, memoria, días medidos, botones), que ningún nombre de jugador salga escrito, que no escriba nada y que
+aguante un archivo vacío, a medio escribir, de otra versión o con campos de otra forma, y las cuentas viejas del
+banco (tools/banco/cuentas). tools/prueba.py lo corre (línea LEER_JUEGO.PY).
+"""
+from __future__ import annotations
+
+import datetime
+import pathlib
+import shutil
+import sys
+import tempfile
+
+sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
+import leer_juego as lj  # noqa: E402
+
+RAIZ = pathlib.Path(__file__).resolve().parent.parent
+
+
+def hora(d: int, h: int, m: int = 0) -> int:
+    return int(datetime.datetime(2026, 12, d, h, m).timestamp())
+
+
+def lua(v) -> str:
+    """Como escribe el juego sus variables guardadas."""
+    if isinstance(v, dict):
+        return "{\n" + "".join(f"[{lua(k)}] = {lua(x)},\n" for k, x in v.items()) + "}"
+    if isinstance(v, list):
+        return "{\n" + "".join(lua(x) + ",\n" for x in v) + "}"
+    if isinstance(v, bool):
+        return "true" if v else "false"
+    if isinstance(v, str):
+        return '"' + v.replace("\\", "\\\\").replace('"', '\\"').replace("\n", "\\n") + '"'
+    return repr(v)
+
+
+CUENTA = {
+    "medidas": {"entradas": [
+        {"v": "1.6.1", "f": "09/12 20:04", "sesion": 3600, "mem": 60000, "memFin": 61000, "tarea": 33.3, "tareaDe": "Alfa_Rutas/Tareas.lua:75",
+         "tirones": [{"ms": 281, "s": 128, "de": "Alfa"}], "entrada": {"pk": 214.2}},
+        {"v": "1.7.1", "f": "11/12 20:05", "sesion": 5400, "mem": 51200, "memFin": 71680, "tarea": 20, "tareaP": 16.5,
+         "tareaDe": "Alfa_Rutas/Tareas.lua «hacer:mirar»", "memA": {"Nucleo": 9216, "Alfa": 6000}, "memFinA": {"Nucleo": 19456, "Alfa": 6100},
+         "tirones": [{"ms": 55, "clic": "AlfaOptions"}, {"ms": 39, "q": "tarea x", "qm": 30}], "tironesE": [{"ms": 153, "q": "PLAYER_ENTERING_WORLD #61", "qm": 61}]}]},
+    "errores": {"lista": [{"msg": "Alfa_X/a.lua:1: viejo", "n": 4, "v": "1.3.7", "t": hora(1, 12)},
+                          {"msg": "Alfa_Y/b.lua:9: nuevo con Korgan Pieldeoso", "n": 2, "v": "1.7.1", "t": hora(11, 21)}],
+                "bloqueos": [], "silencio": []},
+    "confirmar": {"pv": {"comercio.comision": {"e": "si", "d": "Comisión de 5.0 %", "t": hora(11, 20), "v": "1.7.1"}}},
+    "inicio": {"ficha": {"Lobezno-Reino Secreto": {"nombre": "Lobezno", "reino": "Reino Secreto", "clase": "WARRIOR", "nivel": 37, "faccion": "Alliance"}}},
+    "manada": {"primeraCaza": {"korgan pieldeoso": {"t": 1}}, "companeros": {"Yukita Zol": {"n": 3}}},
+    "nucleo": {"uso": {"desde": hora(10, 17), "v": "1.7.0", "entradas": 3, "aperturas": 12, "p": {
+        "rutas": {"n": 9, "t": hora(11, 20), "b": {"Ahogar las penas": {"n": 3, "t": hora(11, 20)}, "Entrega de zumo": {"n": 1}, "Entregar lo listo": {"n": 2},
+                                                   "Misiones cerca": {"n": 0}}},
+        "manada": {"n": 2, "t": hora(11, 20), "b": {"Seguir a Korgan": {"n": 1, "t": hora(11, 20)}, "Korgan Pieldeoso": {"n": 2}, "Abrir mi guarida": {"n": 0}}}}}},
+}
+PERSONAJE = {
+    "inicio": {"camino": {"dias": {"20261209": {"seg": 3600, "xp": 9000}, "20261210": {"seg": 1800, "xp": 2000}, "20261211": {"seg": 7200, "xp": 8000}}},
+               "sesiones": [{"inicio": hora(10, 18), "fin": hora(10, 19), "dur": 3600, "ganado": 25000, "misiones": 2, "muertes": 1}],
+               "actual": {"inicio": hora(11, 20), "visto": hora(11, 22), "ganado": 30000, "correo": 999999, "misiones": 5, "muertes": 0}},
+    "mazmorras": {"historial": [{"quien": "Mistake Lothar", "id": 1}]},
+    # (a mano: 12 000 + 8 000 de 25 000 = 80 %, dentro; 6 000 de 20 000 = 30 %, fuera; juntas, 26 000 de 45 000 = 58 %)
+    "rutas": {"vueltasOro": [
+        {"i": hora(10, 18), "f": hora(10, 19), "seg": 2400, "quieto": 600, "ganado": 12000, "guardado": 8000, "estimado": 25000, "calculo": 50000, "hecha": True, "compara": True, "corte": "hecha"},
+        {"i": hora(11, 20), "f": hora(11, 21), "seg": 1800, "ganado": 6000, "guardado": 0, "estimado": 20000, "calculo": 45000, "hecha": True, "compara": True},
+        {"i": hora(11, 22), "f": hora(11, 23), "seg": 300, "ganado": 500, "calculo": 45000, "corte": "pestana"},
+        {"i": hora(11, 23), "calculo": 45000}]},
+}
+
+
+def correr() -> tuple[list, int]:
+    fallas, casos = [], 0
+    textos = lj.Textos(RAIZ)
+    carpeta = pathlib.Path(tempfile.mkdtemp(prefix="alfa_leer_juego_"))
+
+    def caso(que: str, bien, visto=""):
+        nonlocal casos
+        casos += 1
+        if not bien:
+            fallas.append(f"{que}{f' (dice: {str(visto)[:300]})' if visto != '' else ''}")
+
+    def escribir(nombre: str, cuenta, bak=None, cortar: float | None = None, pj=None):
+        d = carpeta / nombre
+        ruta = d / "SavedVariables" / "Alfa_Nucleo.lua"
+        ruta.parent.mkdir(parents=True)
+        t = cuenta if isinstance(cuenta, str) else "\nAlfaNucleoDB = " + lua(cuenta) + "\n"
+        ruta.write_text(t[:int(len(t) * cortar)] if cortar is not None else t, encoding="utf-8")
+        if bak is not None:
+            ruta.with_name("Alfa_Nucleo.lua.bak").write_text("\nAlfaNucleoDB = " + lua(bak) + "\n", encoding="utf-8")
+        pjs = []
+        if pj is not None:
+            r = d / "91" / "Lobezno" / "SavedVariables" / "Alfa_Nucleo.lua"
+            r.parent.mkdir(parents=True)
+            r.write_text("\nAlfaNucleoCharDB = " + lua(pj) + "\n", encoding="utf-8")
+            pjs = [r]
+        return ruta, pjs
+
+    def leer(ruta, pjs=(), detalle=False):
+        try:
+            l, ok = lj.informe(ruta, list(pjs), detalle, RAIZ, textos=textos)
+            return "\n".join(l), ok
+        except Exception as e:  # noqa: BLE001 (tronar es justo lo que no debe pasar)
+            fallas.append(f"tronó con {ruta.parent.parent.name}: {type(e).__name__}: {e}")
+            return "", None
+
+    try:
+        ruta, pjs = escribir("normal", CUENTA, pj=PERSONAJE)
+        antes = {p: (p.stat().st_mtime_ns, p.read_bytes()) for p in carpeta.rglob("*") if p.is_file()}
+        t, ok = leer(ruta, pjs)
+        d, _ = leer(ruta, pjs, True)
+        caso("lee lo normal", ok is True and "No se pudo leer" not in t, t)
+        for dicho in ("Versión: 1.7.1.", "guerrero 37", "1 con la 1.6.1 (1 h 00 min); 1 con la 1.7.1 (1 h 30 min)",
+                      "CON LA 1.7.1: 1 error", "De antes queda 1 (lo último, con la 1.3.7, el 01/12)",
+                      "2 tirones guardados", "el más largo, 55 ms (al tocar la ventana de Alfa)", "Trabajo de fondo más largo: 16.5 ms",
+                      "de 50.0 a 70.0 MB en 1 h 30 min; casi todo en Nucleo (de 9.0 a 19.0 MB)", "tirón más largo, 281 ms",
+                      "11/12: 2 h 00 min · 8 000 de experiencia (4 000 por hora) · ganaste 3 de oro (1 de oro 50 de plata por hora) · 5 misiones, 0 muertes",
+                      "10/12: 30 min · 2 000 de experiencia (4 000 por hora) · ganaste 2 de oro 50 de plata (2 de oro 50 de plata por hora)",
+                      "SÍ: La comisión de la subasta", "2 días de juego medidos", "entraste 3 veces y abriste Alfa 12",
+                      "Mis misiones 9, Mi manada 2", "un renglón de la lista (tus misiones) 4 (Mis misiones)", "un renglón de la lista 2 (Mi manada)",
+                      "Entregar lo listo 2 (Mis misiones)",
+                      "Vueltas de oro: 4 guardadas, 2 terminadas, 2 sirven para medir el cálculo.",
+                      "En esas ganaste 58 % de lo que Alfa calculaba; 1 de 2 a ±30 %.",
+                      "10/12 18:00: 40 min (10 min quieto), ganaste 1 de oro 20 de plata y apartaste 80 de plata para la subasta; Alfa calculaba 2 de oro 50 de plata; terminada.",
+                      "11/12 22:00: 5 min, ganaste 5 de plata; la cerraste con la X.",
+                      "11/12 23:00: sin su final guardado"):
+            caso(f"dice «{dicho}»", dicho in t, t if dicho == "Versión: 1.7.1." else "no lo dice")
+        for nombre in ("Korgan", "Pieldeoso", "Yukita", "Mistake", "Lothar", "Lobezno", "Reino Secreto"):
+            caso(f"no escribe el nombre «{nombre}»", nombre.lower() not in (t + d).lower(), next((l for l in (t + d).splitlines() if nombre.lower() in l.lower()), ""))
+        caso("no escribe nombres de misiones", "Ahogar" not in t + d and "zumo" not in t + d)
+        despues = {p: (p.stat().st_mtime_ns, p.read_bytes()) for p in carpeta.rglob("*") if p.is_file()}
+        caso("no escribe ni toca ningún archivo", antes == despues)
+
+        t, ok = leer(*escribir("vacio", "", bak=CUENTA))
+        caso("vacío: lee la copia y lo dice", ok is True and "está vacío" in t and "leí la copia del juego" in t and "Versión: 1.7.1" in t, t)
+        for i, parte in enumerate((0.02, 0.5, 0.97)):
+            t, ok = leer(*escribir(f"medio{i}", CUENTA, bak=CUENTA, cortar=parte))
+            caso(f"cortado al {parte:.0%}: lee la copia y lo dice", ok is True and "a medio escribir" in t and "leí la copia del juego" in t, t)
+        t, ok = leer(*escribir("sincopia", CUENTA, cortar=0.5))
+        caso("a medio escribir y sin copia: lo dice y sale con falla", ok is False and "a medio escribir" in t, t)
+        t, ok = leer(*escribir("nada", ""))
+        caso("vacío y sin copia: lo dice", ok is False and "está vacío" in t, t)
+        t, ok = leer(carpeta / "noexiste" / "Alfa_Nucleo.lua")
+        caso("sin archivo: lo dice", ok is False and "no existe" in t, t)
+        t, ok = leer(*escribir("codigo", "AlfaNucleoDB = os.getenv('USERNAME')"))
+        caso("un archivo con código no corre nada", ok is False, t)
+
+        t, ok = leer(*escribir("vieja", {"errores": {"lista": []}, "manada": {}}))
+        caso("de una versión vieja: lo que no trae se dice y no truena", ok is True and "Sin medidas guardadas" in t and "Nada contado todavía" in t
+             and "No se pudo leer" not in t, t)
+        raro = {"errores": "x", "medidas": {"entradas": 5}, "nucleo": {"uso": [1, 2]}, "confirmar": {"pv": [True]}, "aprende": 7, "inicio": {"ficha": [3]},
+                "manada": True, "mazmorras": "no", "comercio": 1}
+        t, ok = leer(*escribir("futura", raro, pj={"inicio": {"camino": {"dias": [1, {"seg": "mucho"}]}, "sesiones": "x", "actual": 4}, "rutas": 9}))
+        caso("con campos de otra forma: no truena", ok is True and "No se pudo leer" not in t, t)
+
+        for c in sorted((RAIZ / "tools" / "banco" / "cuentas").glob("*.lua")):
+            t, ok = leer(c)
+            caso(f"cuenta vieja {c.stem}", ok is True and "No se pudo leer" not in t, t)
+    finally:
+        shutil.rmtree(carpeta, ignore_errors=True)
+    return fallas, casos
+
+
+def main() -> int:
+    if hasattr(sys.stdout, "reconfigure"):
+        sys.stdout.reconfigure(encoding="utf-8", errors="replace")
+    fallas, casos = correr()
+    for f in fallas:
+        print("LEER_JUEGO.PY", f)
+    print(f"LEER_JUEGO.PY: {len(fallas)} fallas en {casos} casos de tools/leer_juego.py")
+    return 1 if fallas else 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

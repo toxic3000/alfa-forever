@@ -445,7 +445,7 @@ step("46. un material de tu lista barato en la subasta: un aviso, una vez", func
   check(avisoCon("comercio.buscados") == nil, "avisó por un 5 % menos")
   Co.Anotar(TORIO, 1500, 20, 2)    -- 25 % menos: sí
   Co.Anotar(2840, 5, 20, 2)        -- algo que no está en tu lista: no
-  T(3)
+  T(6)                             -- (1.7.2: el banco no sabe su nombre: se le esperan 3 s)
   local a = avisoCon("comercio.buscados")
   check(a and a.texto:find("te faltan", 1, true) and a.texto:find("Alfa no compra", 1, true), "no avisó del torio barato: " .. tostring(a and a.texto))
   local n = #avisos

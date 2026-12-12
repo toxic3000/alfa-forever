@@ -27,6 +27,10 @@ La versión vive en un solo lugar, `tools/alfa.json` (`version`). `tools/build.p
 3. `python -I tools/build.py`, `revisar.py`, `humo.py` y `textos.py estado` sin errores ni textos faltantes.
    Después, `python -I tools/prueba.py`: usa Alfa como un jugador en el banco (la bienvenida completa, todas las páginas en los 3 estilos, el mapa con zoom, arrastre, inercia, bordes, capas y cambio de tamaño, las ventanas de cada módulo, Lya, combate y eventos) y revisa que ningún texto salga cortado (`CORTADO`) ni se salga de su caja (`SALE`: desalineado o desbordado). Tiene que decir `RESULTADO: todo bien`. Desde la 1.4.1 también revisa el ratón (`tools/banco/raton.lua`: ningún marco de Alfa que no se vea puede tomar el clic, el paso del ratón ni la rueda) y que `docs/MAPA.md` esté al día. El banco se comporta como el juego en lo que ya nos mordió (un texto sin letra es error, el mapa tiene arte, el chat y el minimapa existen); si sale un error nuevo del juego real, primero se agrega al banco para que la prueba lo atrape y después se arregla.
    - Si cambió un ajuste de una página propia: `python -I tools/indice_ajustes.py` antes de armar (1.7.2: el buscador lee ese índice en vez de armar todas las páginas; `--revisar` dice si está atrasado).
+   - 1.7.2: `prueba.py` tarda de 5 a 8 min, todo a la vez. Lo que falla solo por tiempo se repite solo al final y queda escrito como «REPETIDA SOLA».
+     Que un Alfa lento siga fallando lo prueba `tools/prueba_prisa.py`.
+   - 1.7.2: antes de abrir una versión, `python -I -X utf8 tools/leer_juego.py` dice qué pasó en el juego de verdad (errores, tirones, memoria, oro y
+     experiencia por hora, qué páginas se usan y qué dudas siguen sin verse). Solo lee.
 4. Probar en el juego con `tools/instalar.py --aplicar` (con WoW cerrado).
 5. `python -I tools/empaquetar.py` → `paquetes/Alfa-<versión>.zip`.
 6. Commit "Alfa <versión>", etiqueta `git tag -a v<versión> -m "Alfa <versión>"` y `git push --follow-tags`.

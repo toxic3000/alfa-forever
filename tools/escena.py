@@ -7,8 +7,8 @@ Termina con código 1 si alguna escena da ERROR, FALLA EN o se corta.
 
 1.5.9 (banco): ¿falla por azar? Cada escena muchas veces, y cuántas veces falló y por qué:
   python -I tools/escena.py --veces 20 [--hilos 4] prueba_158_desvio.lua [otra.lua ...]
-  --hilos 1 (de fábrica) = una a la vez, como las SOLAS de tools/prueba.py; 8 = la máquina ocupada, como el resto
-  de prueba.py. No enseña la salida de cada corrida: una línea por corrida y al final, por escena, «N de M mal» y
+  --hilos 1 (de fábrica) = una a la vez, como repite tools/prueba.py lo que falla por tiempo; 8 = la máquina ocupada,
+  como corren todas en prueba.py. No enseña la salida de cada corrida: una línea por corrida y al final, por escena, «N de M mal» y
   las fallas que salieron (los números cambiados por #, para juntar las iguales). Termina con 1 si alguna falló.
 """
 import pathlib

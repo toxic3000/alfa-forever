@@ -308,6 +308,11 @@ function Ca.AlEntregar(qid, esperado)
 	-- La entregada puede seguir como «llevas» un momento: no cuenta.
 	for _, x in ipairs(d.lista) do if x.qid == tonumber(qid) and x.estado ~= "hecha" then faltan = faltan - 1 end end
 	if faltan ~= 1 then return false end
+	-- 1.7.2 (50): si la última pide además otra que no has hecho (Garrick Padfoot: la Hermandad de Ladrones), aún no toca.
+	local ultima = d.final and CX() and CX().Mision(d.final)
+	for _, x in ipairs(ultima and ultima.pre or {}) do
+		if x ~= tonumber(qid) and estado(tonumber(x), nil) ~= "hecha" then return false end
+	end
 	local p, sinNombre = premioCorto(d)
 	if sinNombre and not esperado and N.ObjetoListo then
 		local listo = false

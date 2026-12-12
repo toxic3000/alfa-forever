@@ -14,15 +14,17 @@ Blizzard que el banco no simula puede comerse la memoria).
 
 1.4.3 (mejora 95): las escenas corren en paralelo (varios procesos del banco a
 la vez; ALFA_PRUEBA_HILOS=n elige cuántos, 1 = una por una como antes). Lo que
-se imprime sale en el mismo orden y con el mismo formato que antes; lo que
-mide tiempos (tools/perfil.py) corre solo, antes que lo demás. prueba_ajustes.lua
-sigue con sus 3 fases en orden (en un mismo trabajo), igual que los casos de
-prueba_137c_bugs.lua y las corridas de prueba_140_revision.lua.
+se imprime sale en el mismo orden y con el mismo formato que antes.
+prueba_ajustes.lua sigue con sus 3 fases en orden (en un mismo trabajo), igual que
+los casos de prueba_137c_bugs.lua y las corridas de prueba_140_revision.lua.
+
+1.7.2 (punto 49): también a la vez lo que antes iba en fila: lo que mide tiempos, los
+guardianes de Python (g_<nombre>, cada uno en su proceso) y la serie 1.5.0. Lo que falla
+solo por tiempo se repite solo al final (más abajo, «con la PC ocupada»). Un guardián
+suelto: python -I tools/prueba.py --guardian <nombre>.
 """
-import contextlib
 import ctypes
 import ctypes.wintypes as wt
-import io
 import os
 import pathlib
 import re
@@ -47,8 +49,9 @@ MODULOS = ",".join([
 # escenario 8): motor/Alfa/UI/Options.lua traduce con AlfaBase.T al cargar, antes de que exista el núcleo, y B.T
 # daba el inglés. Integración 1.5.8: B.T lee el paquete de tu idioma (motor/Alfa/Interfaz/Textos.lua) y la serie
 # 1.5.0 corre con este orden (abajo, en main). Las demás escenas siguen con el orden de siempre.
+MODULOS_JUEGO = MODULOS.replace("Alfa,Alfa_Idioma,", "Alfa_Idioma,Alfa,", 1)
 if os.environ.get("BANCO_ORDEN_JUEGO") not in (None, "", "0"):
-    MODULOS = MODULOS.replace("Alfa,Alfa_Idioma,", "Alfa_Idioma,Alfa,", 1)
+    MODULOS = MODULOS_JUEGO
 TOPE_MB, TOPE_S = 3000, 300
 # 1.5.6 (C1): prueba_botones clica ahora 1 200 botones (antes 810, sin Talentos, Bolsas,
 # Bienvenida ni Mazmorras) y prueba otra vez cada mudo como lo usa el jugador: con 8 escenas
@@ -115,12 +118,16 @@ def correr(escena: str, entorno: dict | None = None, modulos: str | None = None,
     hilo.start()
     cortado = None
     while p.poll() is None:
-        time.sleep(0.25)
+        try:
+            p.wait(0.25)  # (1.7.2: en cuanto termina, sin esperar el cuarto de segundo)
+            break
+        except subprocess.TimeoutExpired:
+            pass
         mb = memoria_mb(p)
         if mb > TOPE_MB or time.time() - inicio > TOPES_S.get(escena, TOPE_S):
             p.kill()
             p.wait()
-            cortado = f"cortado a los {time.time() - inicio:.0f} s con {mb} MB"
+            cortado = f"cortado {'por memoria ' if mb > TOPE_MB else ''}a los {time.time() - inicio:.0f} s con {mb} MB"
             break
     hilo.join(10)
     return salida, cortado
@@ -131,32 +138,31 @@ TOPE_CARGA_MS, TOPE_ARMADAS = 120, 8
 TOPE_GLOBO_MS = 150
 
 
-def tope_entrada() -> bool:
-    """-> True si la entrada pasa del tope (tools/perfil.py)."""
-    import re
+def tope_entrada(entorno: dict | None = None) -> tuple:
+    """-> (True si la entrada pasa del tope, sus líneas) (tools/perfil.py)."""
+    lineas = []
     r = subprocess.run([sys.executable, "-I", str(RAIZ / "tools" / "perfil.py")], cwd=RAIZ, capture_output=True,
-                       text=True, encoding="utf-8", errors="replace", env={**os.environ, "ALFA_DIST": str(DIST), "PYTHONIOENCODING": "utf-8"})
+                       text=True, encoding="utf-8", errors="replace", env={**os.environ, "ALFA_DIST": str(DIST), "PYTHONIOENCODING": "utf-8",
+                                                                          **(entorno or {})})
     m = re.search(r"== CARGA de archivos: ([\d.]+) ms", r.stdout)
     g = re.search(r"GU\S{1,3}AS al entrar: \d+ registradas, (\d+) diferidas", r.stdout)
     # 1.5.0: sin el motor de guías de Polestar no hay «guías armadas» que contar (0).
     if not m:
-        print("PERFIL: no se pudo medir la entrada")
-        return True
+        return True, ["PERFIL: no se pudo medir la entrada"]
     carga, armadas = float(m.group(1)), int(g.group(1)) if g else 0
-    print(f"PERFIL: lectura al entrar {carga:.0f} ms (tope {TOPE_CARGA_MS}), {armadas} guías armadas (tope {TOPE_ARMADAS})")
+    lineas.append(f"PERFIL: lectura al entrar {carga:.0f} ms (tope {TOPE_CARGA_MS}), {armadas} guías armadas (tope {TOPE_ARMADAS})")
     # 1.4.8 (O3/O4): la mazmorra y la banda se informan; el globo de objeto tiene tope.
     malo = carga > TOPE_CARGA_MS or armadas > TOPE_ARMADAS
     for nombre in ("MAZMORRA 60 s", "BANDA 40"):
         x = re.search(r"== " + nombre + r"[^:]*: ([\d.]+) ms, basura (\d+) KB", r.stdout)
         if x:
-            print(f"PERFIL: {nombre.lower()} {float(x.group(1)):.0f} ms, basura {x.group(2)} KB")
+            lineas.append(f"PERFIL: {nombre.lower()} {float(x.group(1)):.0f} ms, basura {x.group(2)} KB")
     gl = re.search(r"== GLOBO DE OBJETO 5 s[^:]*: ([\d.]+) ms", r.stdout)
     if not gl:
-        print("PERFIL: no se pudo medir el globo de objeto")
-        return True
+        return True, lineas + ["PERFIL: no se pudo medir el globo de objeto"]
     globo = float(gl.group(1))
-    print(f"PERFIL: globo de objeto 5 s {globo:.0f} ms (tope {TOPE_GLOBO_MS})")
-    return malo or globo > TOPE_GLOBO_MS
+    lineas.append(f"PERFIL: globo de objeto 5 s {globo:.0f} ms (tope {TOPE_GLOBO_MS})")
+    return malo or globo > TOPE_GLOBO_MS, lineas
 
 
 def _escena(escena: str) -> tuple:
@@ -249,120 +255,33 @@ def _escena(escena: str) -> tuple:
     return correr(escena)
 
 
-# Las que más tardan van primero, para que no queden solas al final.
-LARGAS = ("prueba_149_cuentas.lua", "prueba_137c_bugs.lua", "prueba.lua", "prueba_140_revision.lua", "prueba_ajustes.lua", "prueba_botones.lua",
-          "prueba_letras.lua", "prueba_140_dia.lua", "prueba_150_jugador.lua")  # (1.5.0: el jugador 1-60, ~1 min)
-# 1.5.0: las escenas que miden milisegundos (lo peor de una frase de Lya, de una
-# ruta, de evaluar los pasos) corren solas, antes de las demás, como el tope de la
-# entrada: con 8 a la vez, el reloj del banco (tiempo real) se llevaba los tirones
-# de las otras y fallaban sin que Alfa fuera más lenta. Los topes son los mismos.
-# 1.5.6 (integración): también la carga al entrar (ms y KB de entrar): con 8 a la vez dio
-# 794-1 130 ms y hasta 56 826 KB (topes 734 ms, 56 360 KB) en 2 de 5 corridas de la integración
-# (y en las de los equipos 1 y 8); sola, 508-607 ms y 54 000 KB siempre. Los topes no cambian.
-# 1.5.6 (cierre): también prueba_156_datos (ningún paso de los índices pasa de 16 ms en un cuadro):
-# con 8 a la vez dio un paso de 31 ms una vez; sola, 0 errores en 3 de 3. El tope no cambia.
-# 1.5.7 (navegación): también prueba_157_navegacion (lo que cuesta cargar una franja del mapa a pie y
-# los cuadros con la flecha, Rutas y Comercio a la vez se miden en ms).
-# 1.5.8 (banco): las pruebas de aceptación de la navegación que caminan cuadro a cuadro con el reloj fiel y
-# miden en cuántos segundos llega el camino de la flecha (con 8 a la vez, el presupuesto de 3 ms por cuadro
-# rinde menos y los segundos suben sin que Alfa sea más lenta). prueba_158_ciudades no mide tiempos.
-SOLAS = ("prueba_140_control.lua", "prueba_149_viaje.lua", "prueba_150_motor_guias.lua", "prueba_150_carga_entrada.lua",
-         "prueba_156_datos.lua", "prueba_157_navegacion.lua",
-         "prueba_158_caso_toxic.lua", "prueba_158_montado.lua", "prueba_158_desvio.lua", "prueba_158_cima.lua",
-         "prueba_158_barco.lua",
-         # 1.5.8 (integración): las del buscador (ms del peor cuadro de la búsqueda: con 8 a la vez dio 34 ms) y del
-         # seguidor (corrige en 2 s: depende de cuándo llega el camino rehecho, con el reloj de verdad)
-         "prueba_158_buscador.lua", "prueba_158_seguidor.lua")
+# Las que más tardan van primero, para que no queden solas al final (segundos de procesador medidos en la 1.7.2:
+# 176, 101, 98, 93, 86, 69, 56, 43, 38, 38, 30, 28, 26...).
+LARGAS = ("prueba_botones.lua", "prueba_137c_bugs.lua", "prueba_140_dia.lua", "prueba_letras.lua", "prueba_150_jugador.lua",
+          "prueba_141_raton.lua", "prueba_143_lya.lua", "prueba_170_dia.lua", "prueba_172_enciclopedia_nombres.lua",
+          "prueba_139_calidad.lua", "prueba_170_ruta_mixta.lua", "prueba_170_azar.lua", "prueba_159_menu_ventana.lua",
+          "prueba_171_uso.lua", "prueba_170_recuadro.lua", "prueba_172_plano.lua", "prueba_158_ciudades.lua", "prueba_149_cuentas.lua")
+# De la 1.5.0 a la 1.7.1 las escenas que miden milisegundos (SOLAS) corrían una por una antes que las demás: con 8 a
+# la vez el reloj del banco, que era el de la pared, les cobraba los tirones de las otras (entrar al juego dio de 794 a
+# 1 130 ms; sola, de 508 a 607). 1.7.2: con el reloj de trabajo dan lo mismo acompañadas. Los topes nunca cambiaron.
 
 
-def main() -> int:
-    sys.stdout.reconfigure(encoding="utf-8", errors="backslashreplace")
-    if not (DIST / "Alfa").is_dir():
-        print(f"Falta {DIST}: corre tools/build.py")
-        return 1
-    from concurrent.futures import ThreadPoolExecutor
-    sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
-    inicio = time.time()
+# ---------------------------------------------------------------------------
+# Los guardianes: lo que revisa Python, cada uno en su proceso (guardian()). g_<nombre>() -> ¿falló?
+# ---------------------------------------------------------------------------
+def g_visual() -> bool:
     malo = False
-    salen = 0
-    # El tope de la entrada mide tiempos: corre solo, antes de lo demás (su
-    # línea sale en su lugar de siempre, más abajo).
-    buf = io.StringIO()
-    with contextlib.redirect_stdout(buf):
-        entrada_mala = tope_entrada()
-    texto_entrada = buf.getvalue()
-    solas = {e: _escena(e) for e in SOLAS if (RAIZ / "tools" / "banco" / e).is_file()}
-
-    # prueba.lua y las pruebas de cada área (tools/banco/prueba_*.lua).
-    escenas = ["prueba.lua"] + sorted(x.name for x in (RAIZ / "tools" / "banco").glob("prueba_*.lua"))
-    galerias = ("galeria.lua", "galeria110.lua")
-    import lenguas
-    trabajos_lenguas = lenguas.trabajos()
-    orden = sorted(escenas, key=lambda e: (e not in LARGAS, LARGAS.index(e) if e in LARGAS else 0))
-    with ThreadPoolExecutor(max_workers=hilos()) as pool:
-        futuro_escena = {e: pool.submit(_escena, e) for e in orden if e not in solas}
-        futuro_galeria = {g: pool.submit(correr, g) for g in galerias}
-        futuro_lengua = [(clave, pool.submit(fn)) for clave, fn in trabajos_lenguas]
-
-        for escena in escenas:
-            salida, cortado = solas[escena] if escena in solas else futuro_escena[escena].result()
-            if escena != "prueba.lua":
-                print("--", escena)
-            for l in salida:
-                if l.startswith(("FALLA EN", "   ", "AVISO", "PRUEBA:", "errores al entrar", "ERROR", "CASO ")):
-                    print(l)
-            if cortado:
-                print("PRUEBA CORTADA:", escena, cortado)
-                malo = True
-            # 1.4.0 (revisión): una escena que ni corre (un error de sintaxis en la
-            # prueba) también falla; antes solo salía su traza y daba «todo bien».
-            rota = [l for l in salida if l.startswith("lupa.lua51.LuaError")]
-            for l in rota:
-                print("ESCENA ROTA:", escena, l)
-            if rota:
-                malo = True
-            # 1.4.7 (R68): toda escena termina con «PRUEBA: ...» (PRUEBA_FIN de
-            # comun.lua) y «errors: n» (run.py). Sin ellas la escena se cortó a
-            # medias (un return, una corrutina que no volvió) y lo de después
-            # nunca se probó, aunque no salga ningún error.
-            if not cortado and not rota and not (any(l.startswith("PRUEBA:") for l in salida)
-                                                 and any(l.startswith("errors:") for l in salida)):
-                print("ESCENA SIN FIN:", escena, "(no llegó a PRUEBA_FIN() o run.py no terminó)")
-                malo = True
-            if any(l.startswith("ERROR") or l.startswith("FALLA EN") for l in salida):
-                malo = True
-        for escena in galerias:
-            salida, cortado = futuro_galeria[escena].result()
-            for l in salida:
-                if l.startswith("CORTADO"):
-                    print(l)
-                    malo = True
-                if l.startswith("SALE"):
-                    print(l)
-                    salen += 1
-            if cortado:
-                print("GALERÍA CORTADA:", escena, cortado)
-                malo = True
-        if salen:
-            print(f"{salen} textos se salen de su caja (revisar: alineación)")
-            malo = True
-        # El tope de la entrada (tools/perfil.py): lectura de archivos y guías armadas.
-        print(texto_entrada, end="")
-        malo = entrada_mala or malo
-        resultados_lenguas = {clave: f.result() for clave, f in futuro_lengua}
     # 1.3.9: la prueba visual (tools/regresion.py): lo que cambió desde la
     # referencia sale como AVISO VISUAL (no falla); una página que no abre o un
     # error de Lua, sí.
     import regresion
     errores_visual, _ = regresion.revisar()
     malo = bool(errores_visual) or malo
-    # 1.4.3 (97): las escenas visuales clave en las 10 lenguas (tools/lenguas.py):
-    # un error de Lua falla; desde la 1.5.0 también un texto CORTADO o que SALE
-    # de su caja en cualquier lengua (estricto).
-    texto_lenguas, lenguas_malas = lenguas.informe(resultados_lenguas, estricto=True)
-    for l in texto_lenguas:
-        print(l)
-    malo = lenguas_malas or malo
+    return malo
+
+
+def g_orillas() -> bool:
+    malo = False
     # Orillas limpias en los iconos (tools/sangrado.py, 1.1.8): casi ningún
     # pixel transparente negro junto a uno visible (los que quedan son sombras).
     import sangrado
@@ -376,6 +295,11 @@ def main() -> int:
     if sucias > 40:
         print("ORILLAS SUCIAS: corre tools/build.py (tools/sangrado.py)")
         malo = True
+    return malo
+
+
+def g_texturas() -> bool:
+    malo = False
     # 1.4.0: cada textura nombrada con un texto fijo existe en el build
     # (tools/texturas.py; un ícono que no existe sale verde o vacío en el juego).
     import texturas
@@ -385,6 +309,11 @@ def main() -> int:
         print("TEXTURA FALTA", m)
     print(f"TEXTURAS: {len(faltan)} nombres de textura que no existen")
     malo = bool(faltan) or malo
+    return malo
+
+
+def g_globales() -> bool:
+    malo = False
     # 1.4.0: globales por accidente (tools/globales.py, lee el bytecode con lupa).
     sys.path.insert(0, str(SITE))
     import globales
@@ -394,6 +323,11 @@ def main() -> int:
         print("GLOBAL", m)
     print(f"GLOBALES: {len(sueltos)} globales por accidente")
     malo = bool(sueltos) or malo
+    return malo
+
+
+def g_latidos() -> bool:
+    malo = False
     # 1.5.1: cada latido en bucle (SetLooping) de src/ arranca con K.Latir o con la
     # guarda de «Menos movimiento» (tools/latidos.py).
     import latidos
@@ -402,6 +336,11 @@ def main() -> int:
         print("LATIDO", m)
     print(f"LATIDOS: {len(sin_calma)} bucles de animación sin «Menos movimiento»")
     malo = bool(sin_calma) or malo
+    return malo
+
+
+def g_idiomas() -> bool:
+    malo = False
     # 1.5.4: lo traducido en textos/<loc>/*.json llega al juego (src/Alfa_Nucleo/Idiomas/<loc>.lua
     # al día; de la 1.5.1 a la 1.5.3 nadie corrió «textos.py generar» y salía en español).
     import textos
@@ -410,6 +349,11 @@ def main() -> int:
         print("IDIOMA ATRASADO", m)
     print(f"IDIOMAS AL DÍA: {len(atrasados)} idiomas atrasados")
     malo = bool(atrasados) or malo
+    return malo
+
+
+def g_legal() -> bool:
+    malo = False
     # 1.4.2: cada aviso de licencia y cada crédito, en el paquete (tools/legal.py, docs/LEGAL.md).
     # 1.4.3: también nombres de otros addons y sitios de datos, huellas de lo de
     # terceros, CREDITOS.md y LICENSE-DATA.txt.
@@ -420,11 +364,21 @@ def main() -> int:
         print("LEGAL", m)
     print(f"LEGAL: {len(faltan_legal)} avisos o créditos que faltan")
     malo = bool(faltan_legal) or malo
+    return malo
+
+
+def g_cartel() -> bool:
+    malo = False
     # 1.7.0 (A1): los carteles de docs/anuncios: textos que caben, contraste y archivos (tools/cartel.py).
     import cartel
     faltan_cartel = cartel.revisar_todo(dist=DIST)
     print("\n".join([f"CARTEL {m}" for m in faltan_cartel] + [f"CARTEL: {len(faltan_cartel)} problemas"]))
     malo = bool(faltan_cartel) or malo
+    return malo
+
+
+def g_datos() -> bool:
+    malo = False
     # 1.4.8 (C68): el paquete de datos real (Alfa_Datos del build): tipos,
     # formato, líneas en orden y sin textos (tools/integridad.py).
     import integridad
@@ -433,10 +387,20 @@ def main() -> int:
         print("DATOS", m)
     print(f"DATOS: {len(problemas_datos)} problemas en el paquete de datos ({sum(cuentas_datos.values())} registros)")
     malo = bool(problemas_datos) or malo
+    return malo
+
+
+def g_botin() -> bool:
+    malo = False
     # 1.7.0 (D2): el botín de cada criatura (Alfa_Datos_Botin del build): formato, % entre 0 y 100, cuántas
     # criaturas, .toc, licencias, el formato que lee DatosBotin.lua y, con las bases en disco, al día.
     import botin
     malo = botin.revisar(DIST / "Alfa_Datos_Botin") != 0 or malo
+    return malo
+
+
+def g_objetos() -> bool:
+    malo = False
     # 1.7.2 (28 y 29): las dos listas de la Enciclopedia (objetos de prueba y otras formas de conseguir), al día
     # con los datos (tools/objetos_prueba.py). Sin las bases en disco (otra PC), no se revisa.
     if all((RAIZ / "fuentes" / b / "mundo.sqlite").is_file() for b in ("vmangos", "cmangos")):
@@ -444,11 +408,21 @@ def main() -> int:
                            capture_output=True, text=True, encoding="utf-8", errors="replace")
         print((r.stdout.strip().splitlines() or [r.stderr.strip()[-300:] or "OBJETOS DE PRUEBA: sin salida"])[-1])
         malo = r.returncode != 0 or malo
+    return malo
+
+
+def g_valor() -> bool:
+    malo = False
     # 1.7.0 (E1): lo que vale un objeto se cuenta en un solo lugar (Alfa_Comercio/Valor.lua); quien lea el
     # precio de la subasta por su cuenta necesita su razón en tools/valor.json.
     import valor
     problemas_valor, _, _ = valor.revisar()
     malo = bool(problemas_valor) or malo
+    return malo
+
+
+def g_datos_py() -> bool:
+    malo = False
     # 1.4.9 (C69): tools/datos.py contra bases de juguete en memoria
     # (tools/prueba_datos.py) y (R75) las cuentas viejas del banco sin nombres.
     try:
@@ -467,6 +441,11 @@ def main() -> int:
     except Exception as e:  # noqa: BLE001 (una herramienta rota no debe tumbar la prueba sin decirlo)
         print("DATOS.PY: no se pudo revisar:", e)
         malo = True
+    return malo
+
+
+def g_mapas() -> bool:
+    malo = False
     # 1.5.8 (equipo 5, destinos): tools/mapas.json contra el juego instalado (tools/datos.py --mapas:
     # UiMapAssignment del cliente). Una actualización de Forever que mueva un mapa se ve sin entrar al
     # juego. Sin el juego instalado (otra PC), solo avisa.
@@ -484,6 +463,11 @@ def main() -> int:
         else:
             print("MAPAS: no se pudo revisar:", ((r.stderr or r.stdout or "").strip().splitlines() or ["(sin salida)"])[-1])
         malo = r.returncode != 0 or not lineas_m or malo
+    return malo
+
+
+def g_claves() -> bool:
+    malo = False
     # 1.4.8 (R71/R72): claves de ajustes, del reloj y migraciones (tools/claves.py) y
     # eventos y funciones del juego que existen en referencia/ (tools/juego.py).
     # Lo que ya estaba (sus .json) no falla; uno nuevo sí.
@@ -499,6 +483,11 @@ def main() -> int:
         except Exception as e:  # noqa: BLE001 (una herramienta rota no debe tumbar la prueba sin decirlo)
             print(f"{etiqueta}: no se pudo revisar:", e)
             malo = True
+    return malo
+
+
+def g_guias() -> bool:
+    malo = False
     # 1.5.0 (oleada 2): las guías de subir de nivel generadas (tools/guias.py --revisar):
     # previas, niveles, máscaras de raza y clase, catálogo y tamaños, sin generarlas.
     try:
@@ -511,6 +500,11 @@ def main() -> int:
     except Exception as e:  # noqa: BLE001 (una herramienta rota no debe tumbar la prueba sin decirlo)
         print("GUIAS: no se pudo revisar:", e)
         malo = True
+    return malo
+
+
+def g_viajes() -> bool:
+    malo = False
     # 1.5.8 (planificador): los maestros de vuelo y los vuelos de Forever, al día con el juego instalado
     # (tools/viajes.py --revisar: en la 1.5.7 faltaban 7 maestros de vuelo y 22 vuelos y donde el juego
     # vuela Alfa caminaba; sin el juego instalado, pasa) y las caminatas medidas (tools/andar.py --revisar).
@@ -527,6 +521,11 @@ def main() -> int:
     except Exception as e:  # noqa: BLE001 (una herramienta rota no debe tumbar la prueba sin decirlo)
         print("VIAJES: no se pudo revisar:", e)
         malo = True
+    return malo
+
+
+def g_pisos() -> bool:
+    malo = False
     # 1.7.2 (18 a 20): los lugares a donde la altura engaña (tools/senderos_pisos.py): cada renglón, con un piso ahí en el
     # mapa a pie empacado. Necesita el python del .venv (lupa); sin él, pasa.
     venv = RAIZ / ".venv" / "Scripts" / "python.exe"
@@ -535,6 +534,11 @@ def main() -> int:
                            capture_output=True, text=True, encoding="utf-8", errors="replace")
         print("\n".join(r.stdout.strip().splitlines()[-6:]) or f"LLEGADAS: {r.stderr.strip()[-300:] or 'sin salida'}")
         malo = r.returncode != 0 or malo
+    return malo
+
+
+def g_cliente() -> bool:
+    malo = False
     # 1.7.2 (31 y 32): las piezas del mapa que revela «Reveladas», iguales a las del juego instalado (falla si no), y
     # si el juego cambió desde la última revisión (solo avisa: qué tabla y qué herramienta correr). Sin el juego, pasan.
     for guion, falla in (("revelar.py", True), ("cliente.py", False)):
@@ -542,6 +546,11 @@ def main() -> int:
                            capture_output=True, text=True, encoding="utf-8", errors="replace")
         print("\n".join(r.stdout.strip().splitlines()[-6:]) or f"{guion}: {r.stderr.strip()[-300:] or 'sin salida'}")
         malo = (falla and r.returncode != 0) or malo
+    return malo
+
+
+def g_talentos() -> bool:
+    malo = False
     # 1.5.0 (oleada 3, F): el orden de talentos de los builds es de Alfa
     # (tools/talentos.py --revisar): filas, flechas, rangos y 51 puntos al 60,
     # y Builds/<Clase>.lua al día con el generador.
@@ -555,6 +564,11 @@ def main() -> int:
     except Exception as e:  # noqa: BLE001 (una herramienta rota no debe tumbar la prueba sin decirlo)
         print("TALENTOS: no se pudo revisar:", e)
         malo = True
+    return malo
+
+
+def g_restringidas() -> bool:
+    malo = False
     # 1.4.3 (98): funciones restringidas del juego (HasRestrictions) fuera de la
     # lista revisada (tools/restringidas.py, tools/restringidas.json).
     import restringidas
@@ -563,6 +577,11 @@ def main() -> int:
         print("RESTRINGIDA", m)
     print(f"RESTRINGIDAS: {len(sin_revisar)} usos sin revisar")
     malo = bool(sin_revisar) or malo
+    return malo
+
+
+def g_memoria() -> bool:
+    malo = False
     # 1.4.3: el techo de memoria por módulo, si el Núcleo dejó tools/memoria.py
     # con revisar() -> lista de módulos que pasan su techo.
     if (RAIZ / "tools" / "memoria.py").exists():
@@ -579,6 +598,11 @@ def main() -> int:
         except Exception as e:  # noqa: BLE001 (una herramienta rota no debe tumbar la prueba sin decirlo)
             print("MEMORIA: no se pudo medir:", e)
             malo = True
+    return malo
+
+
+def g_secretos() -> bool:
+    malo = False
     # 1.4.2: la trampa del secreto: «N.Leer(x) or x» devuelve el secreto (el «or»)
     # cuando x lo es; así se coló un error en mazmorras. Se busca en todo el código.
     import re
@@ -596,6 +620,11 @@ def main() -> int:
         print("TRAMPA DEL SECRETO", x)
     print(f"SECRETOS: {len(trampas)} lecturas que devolverían el secreto")
     malo = bool(trampas) or malo
+    return malo
+
+
+def g_trampas() -> bool:
+    malo = False
     # 1.4.7 (R69): las otras trampas que ya mordieron (tools/trampas.py):
     # «local a, b = X and f()», tonumber(N.Leer(...)), ShowUIPanel en src/ y
     # pairs() en un bucle que cede. Las que ya estaban (tools/trampas.json) no
@@ -610,6 +639,11 @@ def main() -> int:
     except Exception as e:  # noqa: BLE001 (una herramienta rota no debe tumbar la prueba sin decirlo)
         print("TRAMPAS: no se pudo revisar:", e)
         malo = True
+    return malo
+
+
+def g_red() -> bool:
+    malo = False
     # 1.4.7 (R66): los tipos de la Red de La Jauría (tools/red.py): una letra
     # que escuchan dos archivos se pisa; docs/RED.md al día.
     try:
@@ -622,6 +656,11 @@ def main() -> int:
     except Exception as e:  # noqa: BLE001
         print("RED: no se pudo revisar:", e)
         malo = True
+    return malo
+
+
+def g_notas() -> bool:
+    malo = False
     # 1.5.6 (EXP-H1, pedido del equipo 3): la versión de tools/alfa.json trae sus notas
     # (M.NOTAS de src/Alfa_Bienvenida/Novedades.lua, con su inglés): tools/notas_version.py.
     if (RAIZ / "tools" / "notas_version.py").exists():
@@ -638,6 +677,11 @@ def main() -> int:
         else:
             final = next((l for l in reversed(lineas_notas) if l.startswith("NOTAS AL D")), "")
             print("NOTAS DE VERSIÓN: " + (final.split(":", 1)[1].strip() if ":" in final else "al día"))
+    return malo
+
+
+def g_mapa() -> bool:
+    malo = False
     # 1.4.1: el mapa del código al día y cada archivo con su cabecera (tools/mapa.py).
     import mapa
     texto_mapa, sin_cabecera = mapa.armar()
@@ -646,6 +690,11 @@ def main() -> int:
     atrasado = not mapa.SALIDA.exists() or mapa.SALIDA.read_text(encoding="utf-8") != texto_mapa
     print(f"MAPA: {len(sin_cabecera)} archivos sin cabecera{', docs/MAPA.md atrasado (python -I tools/mapa.py)' if atrasado else ''}")
     malo = bool(sin_cabecera) or atrasado or malo
+    return malo
+
+
+def g_polestar() -> bool:
+    malo = False
     # 1.4.5 (fase 1 de docs/PLAN-SIN-POLESTAR.md): cuánto usa Alfa todavía de
     # Polestar (tools/sin_polestar.py).
     # 1.4.7: trinquete. Ninguna parte puede subir frente a tools/sin_polestar.json
@@ -670,6 +719,11 @@ def main() -> int:
     except Exception as e:  # noqa: BLE001 (una herramienta rota no debe tumbar la prueba sin decirlo)
         print("POLESTAR: no se pudo contar:", e)
         malo = True
+    return malo
+
+
+def g_parecido() -> bool:
+    malo = False
     # 1.5.0 (oleada 3, A): nada del build se parece de más a Polestar
     # (tools/parecido.py --revisar): ningún archivo que viaja con un tramo de 8
     # líneas seguidas iguales a uno de upstream/ (sin upstream/, no hay con qué
@@ -683,6 +737,11 @@ def main() -> int:
             print(l)
         print(lineas_p[-1] if lineas_p else "PARECIDO: (sin salida)")
         malo = r.returncode != 0 or malo
+    return malo
+
+
+def g_texturas_propias() -> bool:
+    malo = False
     # 1.5.0 (oleada 3, E): las texturas propias de Alfa (tools/texturas_alfa.py): cada
     # una está y la hizo el generador (ninguna viene de Polestar).
     if (RAIZ / "tools" / "texturas_alfa.py").exists():
@@ -694,6 +753,11 @@ def main() -> int:
             for l in ((r.stdout or "") + (r.stderr or "")).strip().splitlines()[-20:]:
                 print("TEXTURAS PROPIAS FALLA", l)
             malo = True
+    return malo
+
+
+def g_bordes() -> bool:
+    malo = False
     # 1.5.8 (integración, equipo 6): la costa del mapa (CostaDatos.lua, TerrenoDatos.lua y las máscaras de acuerdo).
     if (RAIZ / "tools" / "bordes.py").is_file():
         r = subprocess.run([sys.executable, "-I", str(RAIZ / "tools" / "bordes.py"), "--revisar"], cwd=RAIZ,
@@ -704,12 +768,278 @@ def main() -> int:
             for l in ((r.stdout or "") + (r.stderr or "")).strip().splitlines()[-20:]:
                 print("BORDES FALLA", l)
             malo = True
+    return malo
+
+
+def g_leer_juego() -> bool:
+    # 1.7.2 (48): el lector de lo que guardó el juego (tools/leer_juego.py) con archivos buenos, vacíos, cortados y de
+    # otra versión, sin nombres de nadie (tools/prueba_leer_juego.py).
+    import prueba_leer_juego
+    fallas, casos = prueba_leer_juego.correr()
+    for m in fallas:
+        print("LEER_JUEGO.PY", m)
+    print(f"LEER_JUEGO.PY: {len(fallas)} fallas en {casos} casos de tools/leer_juego.py")
+    return bool(fallas)
+
+
+def g_prisa() -> bool:
+    # 1.7.2 (49): con trabajo de más metido a propósito en una copia de Alfa, el tope de tiempo falla y falla otra vez al
+    # repetirla (tools/prueba_prisa.py; aquí, el primer caso): repetir lo que falla por tiempo no esconde a un Alfa lento.
+    import prueba_prisa
+    fallas, _ = prueba_prisa.revisar(prueba_prisa.CASOS[:1], limpias=False)
+    for m in fallas:
+        print("PRISA", m)
+    print(f"PRISA: {len(fallas)} lentitudes a propósito que pasaron sin que nadie lo notara")
+    return bool(fallas)
+
+
+# En el orden en que salen; los largos arrancan con las escenas largas.
+GUARDIANES = ("visual", "orillas", "texturas", "globales", "latidos", "idiomas", "legal", "cartel", "datos", "botin", "objetos", "valor",
+              "datos_py", "leer_juego", "mapas", "claves", "guias", "viajes", "pisos", "cliente", "talentos", "restringidas", "memoria",
+              "secretos", "trampas", "red", "notas", "mapa", "polestar", "parecido", "texturas_propias", "bordes", "prisa")
+GUARDIANES_LARGOS = ("visual", "parecido", "trampas", "globales", "cartel", "botin", "objetos", "polestar")
+
+
+# ---------------------------------------------------------------------------
+# 1.7.2 (punto 49): con la PC ocupada
+#
+# Antes, lo que mide tiempos corría en fila y solo (13 escenas, 100 s) para que las demás no le robaran el
+# procesador, y aun así fallaba con un juego abierto. Ahora el reloj del banco cuenta lo que trabaja su hilo, no lo
+# que espera su turno (tools/banco/run.py, reloj_de_trabajo): esas escenas corren con las demás y con los MISMOS
+# topes. Queda lo que el reloj no puede quitar (dos programas en el mismo núcleo se estorban en la memoria): si una
+# escena falla SOLO por tiempo, se repite al final, sola, hasta dos veces, y esa es la que vale. Si Alfa de verdad se
+# volvió lento, falla también sola (tools/prueba_prisa.py lo comprueba metiéndole una espera a propósito).
+# ---------------------------------------------------------------------------
+TIEMPO_RE = re.compile(r"\d[\d.,]*\s*(?:ms|s|seg|segundos)\b|\btard[aóo]|cortado a los", re.I)
+VUELTAS_SOLA = 2
+
+
+def malas_de(salida: list, cortado) -> list:
+    """Por qué falló una escena (lista vacía: salió bien)."""
+    malas = [l for l in salida if l.startswith("ERROR") or l.startswith("lupa.lua51.LuaError")]
+    if not malas:
+        malas = [l for l in salida if l.startswith("FALLA EN")]
+    if cortado:
+        malas.append(str(cortado))
+    elif not malas and not (any(l.startswith("PRUEBA:") for l in salida) and any(l.startswith("errors:") for l in salida)):
+        malas.append("ESCENA SIN FIN")
+    return malas
+
+
+def por_tiempo(malas: list) -> bool:
+    """¿Todo lo que falló es un tiempo? (Lo demás no se repite: falla a la primera.)"""
+    return bool(malas) and all(TIEMPO_RE.search(m) and "SIN FIN" not in m and "por memoria" not in m for m in malas)
+
+
+def _limpia(m: str) -> str:
+    return re.sub(r"^ERROR( x\d+)? ?", "", m)[:220]
+
+
+def decir_escena(escena: str, salida: list, cortado) -> bool:
+    """Imprime lo de una escena como siempre. -> True si falló."""
+    malo = False
+    if escena != "prueba.lua":
+        print("--", escena)
+    for l in salida:
+        if l.startswith(("FALLA EN", "   ", "AVISO", "PRUEBA:", "errores al entrar", "ERROR", "CASO ")):
+            print(l)
+    if cortado:
+        print("PRUEBA CORTADA:", escena, cortado)
+        malo = True
+    # 1.4.0 (revisión): una escena que ni corre (un error de sintaxis en la
+    # prueba) también falla; antes solo salía su traza y daba «todo bien».
+    rota = [l for l in salida if l.startswith("lupa.lua51.LuaError")]
+    for l in rota:
+        print("ESCENA ROTA:", escena, l)
+    if rota:
+        malo = True
+    # 1.4.7 (R68): toda escena termina con «PRUEBA: ...» (PRUEBA_FIN de
+    # comun.lua) y «errors: n» (run.py). Sin ellas la escena se cortó a
+    # medias (un return, una corrutina que no volvió) y lo de después
+    # nunca se probó, aunque no salga ningún error.
+    if not cortado and not rota and not (any(l.startswith("PRUEBA:") for l in salida)
+                                         and any(l.startswith("errors:") for l in salida)):
+        print("ESCENA SIN FIN:", escena, "(no llegó a PRUEBA_FIN() o run.py no terminó)")
+        malo = True
+    if any(l.startswith("ERROR") or l.startswith("FALLA EN") for l in salida):
+        malo = True
+    return malo
+
+
+def sola(nombre: str, antes: list, correr_otra) -> tuple:
+    """La repetición: nada más nuestro corriendo. correr_otra() -> (resultado, malas). -> (resultado, ¿falló?)"""
+    for vuelta in range(1, VUELTAS_SOLA + 1):
+        resultado, malas = correr_otra()
+        if not malas:
+            print(f"REPETIDA SOLA: {nombre}: bien a la {vuelta}.ª (con las demás corriendo: {_limpia(antes[0])})")
+            return resultado, False
+        if not por_tiempo(malas):
+            break
+    print(f"REPETIDA SOLA: {nombre}: también falla sola; no es la PC, es Alfa: {_limpia(malas[0])}")
+    return resultado, True
+
+
+def _ocupada() -> tuple:
+    """(libre, total) del procesador de toda la PC, en segundos."""
+    if os.name != "nt":
+        return 0.0, 0.0
+    a, b, c = wt.FILETIME(), wt.FILETIME(), wt.FILETIME()
+    ctypes.windll.kernel32.GetSystemTimes(ctypes.byref(a), ctypes.byref(b), ctypes.byref(c))
+    libre, nucleo, usuario = (((x.dwHighDateTime << 32) + x.dwLowDateTime) / 1e7 for x in (a, b, c))
+    return libre, nucleo + usuario
+
+
+class _Cuentas(ctypes.Structure):
+    _fields_ = [("usuario", ctypes.c_longlong), ("nucleo", ctypes.c_longlong), ("u2", ctypes.c_longlong), ("n2", ctypes.c_longlong),
+                ("fallos", wt.DWORD), ("procesos", wt.DWORD), ("vivos", wt.DWORD), ("cortados", wt.DWORD)]
+
+
+def _cuenta_nuestra():
+    """-> fn() -> segundos de procesador de esta prueba y todos los procesos que abre (un «job» de Windows)."""
+    if os.name != "nt":
+        return lambda: 0.0
+    k = ctypes.WinDLL("kernel32")
+    k.CreateJobObjectW.restype = k.GetCurrentProcess.restype = wt.HANDLE
+    k.AssignProcessToJobObject.argtypes = [wt.HANDLE, wt.HANDLE]
+    k.QueryInformationJobObject.argtypes = [wt.HANDLE, ctypes.c_int, ctypes.c_void_p, wt.DWORD, ctypes.c_void_p]
+    grupo = k.CreateJobObjectW(None, None)
+    if not (grupo and k.AssignProcessToJobObject(grupo, k.GetCurrentProcess())):
+        return lambda: 0.0
+
+    def cuanto():
+        c = _Cuentas()
+        k.QueryInformationJobObject(grupo, 1, ctypes.byref(c), ctypes.sizeof(c), None)
+        return (c.usuario + c.nucleo) / 1e7
+    return cuanto
+
+
+def guardian(nombre: str) -> tuple:
+    """Un guardián (g_<nombre>) en su propio proceso: a la vez que las escenas. -> (lo que dijo, ¿falló?)"""
+    p = subprocess.Popen([sys.executable, "-I", "-X", "utf8", str(pathlib.Path(__file__).resolve()), "--guardian", nombre], cwd=RAIZ,
+                         stdout=subprocess.PIPE, stderr=subprocess.PIPE, env={**os.environ, "ALFA_DIST": str(DIST), "PYTHONIOENCODING": "utf-8"})
+    dijo, errores = p.communicate()
+    texto = dijo.decode("utf-8", "replace").replace("\r\n", "\n")
+    if p.returncode not in (0, 1) or (p.returncode == 1 and b"Traceback" in errores):
+        texto += f"GUARDIÁN {nombre}: se cayó: " + " | ".join(errores.decode("utf-8", "replace").strip().splitlines()[-3:]) + "\n"
+    return texto, p.returncode != 0
+
+
+def _entrada() -> tuple:
+    """tope_entrada() con su texto. -> (texto, ¿falló?)"""
+    malo, lineas = tope_entrada()
+    return "".join(l + "\n" for l in lineas), malo
+
+
+def main() -> int:
+    sys.stdout.reconfigure(encoding="utf-8", errors="backslashreplace")
+    if len(sys.argv) > 2 and sys.argv[1] == "--guardian":
+        sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
+        sys.path.append(str(SITE))  # (lupa)
+        return 1 if globals()["g_" + sys.argv[2]]() else 0
+    if not (DIST / "Alfa").is_dir():
+        print(f"Falta {DIST}: corre tools/build.py")
+        return 1
+    # (lenguas, serie150 y casos137c importan «prueba»: que sea este mismo módulo, no otra copia)
+    sys.modules["prueba"] = sys.modules[__name__]
+    from concurrent.futures import ThreadPoolExecutor
+    sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
+    inicio, ocupada, trabajado = time.time(), _ocupada(), _cuenta_nuestra()
+    malo = False
+    salen = 0
+
+    # prueba.lua y las pruebas de cada área (tools/banco/prueba_*.lua).
+    escenas = ["prueba.lua"] + sorted(x.name for x in (RAIZ / "tools" / "banco").glob("prueba_*.lua"))
+    galerias = ("galeria.lua", "galeria110.lua")
+    import lenguas
+    import serie150
     # 1.5.0: la serie de punta a punta (tools/serie150.py). 1.5.8 (integración): con el orden de carga del juego
-    # (BANCO_ORDEN_JUEGO=1: Alfa_Idioma antes que Alfa), que destapó el inglés colado en 7 idiomas (escenario 8;
-    # arreglado en motor/Alfa/Interfaz/Textos.lua, B.T lee el paquete de tu idioma): así no vuelve.
-    malo = (sys.stdout.flush() or subprocess.run([sys.executable, "-I", str(RAIZ / "tools" / "serie150.py"), "--dist", str(DIST)], cwd=RAIZ,
-                                                 env={**os.environ, "BANCO_ORDEN_JUEGO": "1"}).returncode != 0) or malo
-    print(f"TIEMPO: {time.time() - inicio:.0f} s con {hilos()} a la vez")
+    # (Alfa_Idioma antes que Alfa), que destapó el inglés colado en 7 idiomas (escenario 8; arreglado en
+    # motor/Alfa/Interfaz/Textos.lua, B.T lee el paquete de tu idioma): así no vuelve.
+    serie150.MODULOS = MODULOS_JUEGO
+    serie = serie150.trabajos(sys.modules[__name__], DIST)
+    trabajos_lenguas = lenguas.trabajos()
+    orden = sorted(escenas, key=lambda e: (e not in LARGAS, LARGAS.index(e) if e in LARGAS else 0))
+    con_tiempo = []  # (nombre, por qué, cómo repetirla)
+    # 1.7.2 (49): todo en una sola fila de trabajos, lo más largo primero: las escenas, los guardianes (antes, uno tras
+    # otro al final: 5 minutos con la PC ocupada), las lenguas y la serie 1.5.0 (antes, al final y con su propia fila).
+    with ThreadPoolExecutor(max_workers=hilos()) as pool:
+        futuro_escena = {e: pool.submit(_escena, e) for e in orden if e in LARGAS}
+        futuro_guardian = {n: pool.submit(guardian, n) for n in GUARDIANES_LARGOS}
+        futuro_serie = {n: [(fn, pool.submit(fn)) for fn in fns] for n, (_, fns) in serie.items()}
+        futuro_escena.update({e: pool.submit(_escena, e) for e in orden if e not in LARGAS})
+        futuro_galeria = {g: pool.submit(correr, g) for g in galerias}
+        futuro_lengua = [(clave, pool.submit(fn)) for clave, fn in trabajos_lenguas]
+        futuro_entrada = pool.submit(_entrada)
+        futuro_guardian.update({n: pool.submit(guardian, n) for n in GUARDIANES if n not in GUARDIANES_LARGOS})
+
+        for escena in escenas:
+            salida, cortado = futuro_escena[escena].result()
+            malas = malas_de(salida, cortado)
+            if por_tiempo(malas):
+                print("--", escena)
+                print(f"   se pasó de tiempo con las demás corriendo: se repite sola al final ({_limpia(malas[0])})")
+                con_tiempo.append((escena, malas))
+                continue
+            malo = decir_escena(escena, salida, cortado) or malo
+        for escena in galerias:
+            salida, cortado = futuro_galeria[escena].result()
+            for l in salida:
+                if l.startswith("CORTADO"):
+                    print(l)
+                    malo = True
+                if l.startswith("SALE"):
+                    print(l)
+                    salen += 1
+            if cortado:
+                print("GALERÍA CORTADA:", escena, cortado)
+                malo = True
+        if salen:
+            print(f"{salen} textos se salen de su caja (revisar: alineación)")
+            malo = True
+        # El tope de la entrada (tools/perfil.py): lectura de archivos y guías armadas.
+        texto_entrada, entrada_mala = futuro_entrada.result()
+        print(texto_entrada, end="")
+        resultados_lenguas = {clave: f.result() for clave, f in futuro_lengua}
+        # 1.4.3 (97): las escenas visuales clave en las 10 lenguas (tools/lenguas.py):
+        # un error de Lua falla; desde la 1.5.0 también un texto CORTADO o que SALE
+        # de su caja en cualquier lengua (estricto).
+        texto_lenguas, lenguas_malas = lenguas.informe(resultados_lenguas, estricto=True)
+        for l in texto_lenguas:
+            print(l)
+        malo = lenguas_malas or malo
+        for n in GUARDIANES:
+            texto, falla = futuro_guardian[n].result()
+            print(texto, end="")
+            malo = falla or malo
+        resultados_serie = {n: [(fn, f.result()) for fn, f in l] for n, l in futuro_serie.items()}
+    # Lo que falló solo por tiempo, otra vez y sin nada nuestro al lado.
+    for escena, malas in con_tiempo:
+        (salida, cortado), falla = sola(escena, malas, lambda: (lambda r: (r, malas_de(*r)))(_escena(escena)))
+        if falla:
+            decir_escena(escena, salida, cortado)
+            malo = True
+    if entrada_mala:
+        antes = [l for l in texto_entrada.splitlines() if "tope" in l] or ["PERFIL: la lectura al entrar, en ms"]
+
+        def otra_entrada():
+            texto, falla = _entrada()
+            return texto, ([texto.strip().replace("\n", "; ") or "0 ms"] if falla else [])
+        texto, falla = sola("la lectura al entrar", antes, otra_entrada)
+        print(texto, end="")
+        malo = falla or malo
+    for n, l in resultados_serie.items():
+        for i, (fn, corridas) in enumerate(l):
+            malas = [m for c in corridas for m in c.fallas if not m.startswith("FALLA EN") or len(c.fallas) == 1]
+            if por_tiempo(malas):
+                def otra_serie():
+                    r = fn()
+                    return r, [m for c in r for m in c.fallas if not m.startswith("FALLA EN") or len(c.fallas) == 1]
+                l[i] = (fn, sola(f"serie 1.5.0, escenario {n}", malas, otra_serie)[0])
+    malo = serie150.informe(serie, {n: [c for _, cs in l for c in cs] for n, l in resultados_serie.items()}) or malo
+    libre, total = (b - a for a, b in zip(ocupada, _ocupada()))
+    otros = max(0.0, total - libre - trabajado()) / total * 100 if total else 0
+    print(f"TIEMPO: {time.time() - inicio:.0f} s con {hilos()} a la vez ({trabajado():.0f} s de trabajo; otros programas usaban "
+          f"{otros:.0f} % del procesador)")
     print("RESULTADO:", "con problemas" if malo else "todo bien")
     return 1 if malo else 0
 

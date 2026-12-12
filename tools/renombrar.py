@@ -48,10 +48,19 @@ def _nivel_largo(src: str, i: int):
     return None
 
 
+# (1.7.2, 49: saltos con re en vez de mirar letra por letra; lo que sale es lo mismo)
+_INTERESA = re.compile(r"--|\[|[\"']")
+_FIN_TEXTO = {c: re.compile(r"(?:[^%s\\\n]|\\.)*" % c, re.S) for c in "\"'"}
+
+
 def trozos_lua(src: str):
     """Parte un archivo Lua en ("codigo"|"texto"|"comentario", contenido)."""
     i, n, inicio = 0, len(src), 0
     while i < n:
+        m = _INTERESA.search(src, i)
+        if not m:
+            break
+        i = m.start()
         c = src[i]
         if c == "-" and src.startswith("--", i):
             if i > inicio:
@@ -81,10 +90,7 @@ def trozos_lua(src: str):
         if c in "\"'":
             if i > inicio:
                 yield "codigo", src[inicio:i]
-            j = i + 1
-            while j < n and src[j] != c and src[j] != "\n":
-                j += 2 if src[j] == "\\" else 1
-            fin = min(j + 1, n)
+            fin = min(_FIN_TEXTO[c].match(src, i + 1).end() + 1, n)
             yield "texto", src[i:fin]
             i = inicio = fin
             continue

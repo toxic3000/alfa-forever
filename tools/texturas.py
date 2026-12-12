@@ -73,9 +73,10 @@ def revisar_archivo(archivo: pathlib.Path, addon: str) -> list:
         malos.append(f"{archivo.relative_to(DIST)}:{linea}: {como} «{nombre}» no existe")
 
     # Variables con la carpeta de las texturas (MEDIA, UI_MEDIA, NUCLEO_MEDIA...).
+    # (1.7.2, 49: sin una ruta del juego en el archivo no hay ninguna; buscarla en los datos de Senderos costaba un minuto)
     vars_media = {}
     for m in re.finditer(r"(?:local\s+)?([A-Za-z_][\w.]*)\s*=\s*\"(Interface\\\\AddOns\\\\[^\"]*)\"\s*(\.\.\s*ADDON\s*\.\.\s*\"([^\"]*)\")?",
-                         sin_comentarios):
+                         sin_comentarios if "Interface\\\\AddOns" in sin_comentarios else ""):
         base = valor('"' + m.group(2) + '"')
         if m.group(3):
             base += addon + valor('"' + m.group(4) + '"')

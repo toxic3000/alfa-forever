@@ -47,3 +47,4 @@ Se publica cuando las cuatro tandas estén jugadas. Cada punto dice qué hacer y
 7. **Una vuelta de oro completa** (¿Qué quieres hacer? > Oro), cerrada vendiendo: la lista dice qué parte de lo calculado ganaste. Haz
    otra: debe prometer algo más cercano.
 8. **En una mazmorra,** abre el plano y contesta en `/alfa confirmar` si se entiende sin paredes.
+9. **Un personaje nuevo** (si quieres): termina la configuración y juega 10 minutos. Lya se presenta una sola vez y Alfa casi no habla.

@@ -23,13 +23,11 @@ lo que se ve o queda guardado (textos a la vista, marcos, a dónde va la flecha,
   9  el presupuesto de rendimiento (lectura al entrar, lo que carga, evaluar, días de juego)
 
 Imprime una línea por escenario y al final «SERIE 1.5.0: N escenarios, M fallas»
-(M = escenarios con alguna falla). Termina con 1 si hay fallas. tools/prueba.py la
-corre con --dist (su misma carpeta de build).
+(M = escenarios con alguna falla). Termina con 1 si hay fallas. tools/prueba.py reparte
+sus corridas entre las demás escenas (1.7.2: trabajos() e informe()).
 """
 from __future__ import annotations
 
-import contextlib
-import io
 import os
 import pathlib
 import re
@@ -44,6 +42,7 @@ RAIZ = pathlib.Path(__file__).resolve().parent.parent
 DIST_SERIE = RAIZ / "dist15-serie"
 LENGUAS = ["esMX", "esES", "enUS", "deDE", "frFR", "ptBR", "ruRU", "koKR", "zhCN", "zhTW"]
 TOPE_LECTURA_MS = 120
+MODULOS = None  # (1.7.2: los que pida quien la corre; tools/prueba.py, con el orden de carga del juego)
 MALAS = ("ERROR", "FALLA EN", "lupa.lua51.LuaError", "CORTADO", "SALE ")
 
 
@@ -80,7 +79,7 @@ class Corrida:
 
 
 def correr(prueba, escena: str, nombre: str, entorno: dict | None = None, modulos: str | None = None) -> Corrida:
-    salida, cortado = prueba.correr(escena, entorno or {}, modulos)
+    salida, cortado = prueba.correr(escena, entorno or {}, modulos or MODULOS)
     return Corrida(nombre, salida, cortado)
 
 
@@ -173,17 +172,55 @@ def instalador(dist: pathlib.Path) -> Corrida:
 
 def lectura_al_entrar(prueba) -> Corrida:
     """Escenario 9: la lectura de archivos al entrar (tools/perfil.py, como prueba.py)."""
-    buf = io.StringIO()
-    with contextlib.redirect_stdout(buf):
-        prueba.tope_entrada()
-    texto = buf.getvalue()
-    m = re.search(r"lectura al entrar (\d+) ms", texto)
-    salida = [l for l in texto.splitlines() if l.startswith("PERFIL")]
+    _, lineas = prueba.tope_entrada({"BANCO_ORDEN_JUEGO": "1"} if MODULOS else None)
+    m = re.search(r"lectura al entrar (\d+) ms", "\n".join(lineas))
+    salida = [l for l in lineas if l.startswith("PERFIL")]
     if not m:
         salida.append("ERROR no se pudo medir la lectura al entrar")
     elif int(m.group(1)) > TOPE_LECTURA_MS:
         salida.append(f"ERROR la lectura al entrar tarda {m.group(1)} ms (tope {TOPE_LECTURA_MS})")
     return Corrida("lectura al entrar", salida + ["PRUEBA: lectura", "errors: 0"], None)
+
+
+def trabajos(prueba, dist: pathlib.Path, pedidos=range(1, 10)) -> dict:
+    """-> { n = (nombre, [ fn() -> [Corrida] ]) }: cada fn se puede correr a la vez que las demás (1.7.2)."""
+    cuenta = RAIZ / "tools" / "banco" / "cuentas" / "cuenta_migracion5.lua"
+
+    def una(escena, nombre, entorno=None):
+        return lambda: [correr(prueba, escena, nombre, entorno)]
+
+    def viaje(nombre, lado):
+        return lambda: con_guardadas(prueba, "serie150_viaje.lua", nombre, ["1", "2"], entorno={"BANCO_LADO": lado})
+
+    todos = {
+        1: ("cuenta vieja a la 1.5.0", [lambda: con_guardadas(prueba, "serie150_cuenta.lua", "cuenta 1.4.x", ["1", "2"], cuenta)]),
+        2: ("primeros 15 minutos", [una("serie150_primeros.lua", r, {"BANCO_RAZA": r}) for r in ("Human", "Orc")]),
+        3: ("un día de viaje", [viaje("Horda", "Horde"), viaje("Alianza", "Alliance")]
+            + [una("serie150_viaje.lua", "con TomTom, " + l, {"BANCO_LADO": l, "BANCO_TOMTOM": "1"}) for l in ("Horde", "Alliance")]),
+        4: ("la pelea a media acción", [una("serie150_pelea.lua", "pelea")]),
+        5: ("secretos en una mazmorra", [una("serie150_secretos.lua", "semilla 150", {"BANCO_SECRETOS": "azar", "BANCO_SEMILLA": "150"})]),
+        6: ("carpetas viejas", [lambda: con_guardadas(prueba, "serie150_viejas.lua", "en el juego", ["1", "2"]), lambda: [instalador(dist)]]),
+        7: ("solo, sin hermandad ni grupo", [una("serie150_solo.lua", "solo")]),
+        8: ("los 10 idiomas", [(lambda loc: lambda: [idioma(prueba, loc)])(loc) for loc in LENGUAS]),
+        9: ("presupuesto de rendimiento", [lambda: [lectura_al_entrar(prueba)], una("serie150_rendimiento.lua", "rendimiento")]),
+    }
+    return {n: t for n, t in todos.items() if n in pedidos}
+
+
+def informe(lista: dict, resultados: dict, detalle: bool = False) -> bool:
+    """Una línea por escenario y la suma. resultados = { n = [Corrida] } -> True si algo falló."""
+    malos = 0
+    for n in sorted(resultados):
+        corridas = resultados[n]
+        fallidas = [c for c in corridas if not c.bien]
+        malos += 1 if fallidas else 0
+        estado = "bien" if not fallidas else "FALLA en " + ", ".join(c.nombre for c in fallidas)
+        print(f"ESCENARIO {n}: {lista[n][0]} ({len(corridas)} corridas): {estado}")
+        for c in fallidas:
+            for l in c.fallas[:8 if detalle else 3]:
+                print(f"   [{c.nombre}] {l[:300]}")
+    print(f"SERIE 1.5.0: {len(resultados)} escenarios, {malos} fallas")
+    return malos > 0
 
 
 def main() -> int:
@@ -207,44 +244,18 @@ def main() -> int:
     prueba.DIST = dist
 
     from concurrent.futures import ThreadPoolExecutor
-    cuenta = RAIZ / "tools" / "banco" / "cuentas" / "cuenta_migracion5.lua"
-    trabajos = {
-        1: ("cuenta vieja a la 1.5.0", lambda: con_guardadas(prueba, "serie150_cuenta.lua", "cuenta 1.4.x", ["1", "2"], cuenta)),
-        2: ("primeros 15 minutos", lambda: [correr(prueba, "serie150_primeros.lua", r, {"BANCO_RAZA": r}) for r in ("Human", "Orc")]),
-        3: ("un día de viaje", lambda: con_guardadas(prueba, "serie150_viaje.lua", "Horda", ["1", "2"], entorno={"BANCO_LADO": "Horde"})
-            + con_guardadas(prueba, "serie150_viaje.lua", "Alianza", ["1", "2"], entorno={"BANCO_LADO": "Alliance"})
-            + [correr(prueba, "serie150_viaje.lua", "con TomTom, " + l, {"BANCO_LADO": l, "BANCO_TOMTOM": "1"}) for l in ("Horde", "Alliance")]),
-        4: ("la pelea a media acción", lambda: [correr(prueba, "serie150_pelea.lua", "pelea")]),
-        5: ("secretos en una mazmorra", lambda: [correr(prueba, "serie150_secretos.lua", "semilla 150", {"BANCO_SECRETOS": "azar", "BANCO_SEMILLA": "150"})]),
-        6: ("carpetas viejas", lambda: con_guardadas(prueba, "serie150_viejas.lua", "en el juego", ["1", "2"]) + [instalador(dist)]),
-        7: ("solo, sin hermandad ni grupo", lambda: [correr(prueba, "serie150_solo.lua", "solo")]),
-        8: ("los 10 idiomas", lambda: [idioma(prueba, loc) for loc in LENGUAS]),
-        9: ("presupuesto de rendimiento", lambda: [lectura_al_entrar(prueba), correr(prueba, "serie150_rendimiento.lua", "rendimiento")]),
-    }
-    resultados = {}
-    # El 9 mide tiempos: solo, primero (como las SOLAS de prueba.py).
-    if 9 in pedidos:
-        resultados[9] = trabajos[9][1]()
+    lista = trabajos(prueba, dist, pedidos)
+    resultados = {n: [] for n in lista}
     with ThreadPoolExecutor(max_workers=prueba.hilos()) as pool:
-        futuros = {n: pool.submit(fn) for n, (_, fn) in trabajos.items() if n in pedidos and n != 9}
-        for n, f in futuros.items():
+        futuros = [(n, pool.submit(fn)) for n, (_, fns) in lista.items() for fn in fns]
+        for n, f in futuros:
             try:
-                resultados[n] = f.result()
+                resultados[n] += f.result()
             except Exception as e:  # noqa: BLE001 (una corrida rota cuenta como falla, no tumba la serie)
-                resultados[n] = [Corrida("serie150.py", [f"ERROR la corrida tronó: {e}"], None)]
-    malos = 0
-    for n in sorted(resultados):
-        corridas = resultados[n]
-        fallidas = [c for c in corridas if not c.bien]
-        malos += 1 if fallidas else 0
-        estado = "bien" if not fallidas else "FALLA en " + ", ".join(c.nombre for c in fallidas)
-        print(f"ESCENARIO {n}: {trabajos[n][0]} ({len(corridas)} corridas): {estado}")
-        for c in fallidas:
-            for l in c.fallas[:8 if detalle else 3]:
-                print(f"   [{c.nombre}] {l[:300]}")
+                resultados[n].append(Corrida("serie150.py", [f"ERROR la corrida tronó: {e}"], None))
+    malo = informe(lista, resultados, detalle)
     print(f"TIEMPO SERIE: {time.time() - inicio:.0f} s")
-    print(f"SERIE 1.5.0: {len(resultados)} escenarios, {malos} fallas")
-    return 1 if malos else 0
+    return 1 if malo else 0
 
 
 if __name__ == "__main__":

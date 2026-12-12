@@ -353,7 +353,7 @@ PASO("U58-U60: lo que compartes, «Dejar de compartir todo» y cómo va la Red",
   for ruta, v in pairs(antes) do N.PonerAjuste(ruta, v) end
   -- U59: el asistente lo dice.
   local nota = MB.NotaComparte and MB.NotaComparte() or ""
-  REVISA(nota:find("Lobos con Alfa", 1, true) and nota:find("ficha", 1, true), "el asistente no dice que el censo y la ficha comparten")
+  REVISA(nota:find("tu versión de Alfa", 1, true) and nota:find("ficha", 1, true) and nota:find("Dejar de compartir todo", 1, true), "el asistente no dice que el censo y la ficha comparten")
 end)
 
 ---------------------------------------------------------------------------

@@ -1,0 +1,695 @@
+"""Lo que guardó Alfa en tu juego, resumido en español (1.7.2, puntos 47 y 48).
+
+Uso (solo lee: no escribe nada, ni en el juego ni aquí):
+  python -I -X utf8 tools/leer_juego.py                 lo último que guardó tu juego
+  python -I -X utf8 tools/leer_juego.py --detalle       además, página por página y sesión por sesión
+  python -I -X utf8 tools/leer_juego.py archivo.lua     lee ese Alfa_Nucleo.lua (una copia, un respaldo)
+
+El juego guarda al salir o con /reload: lo que juegas ahora mismo todavía no está en el archivo.
+
+Qué dice, en orden: versión y sesiones; errores y bloqueos (los de la versión que juegas, aparte de los de
+antes); tirones, trabajo de fondo y memoria (AlfaNucleoDB.medidas, Alfa_Nucleo/Medidas.lua); experiencia y oro por
+hora de cada día (Alfa_Inicio: camino.dias y sesiones, de cada personaje); vueltas de oro; lo que faltaba confirmar
+(confirmar.pv contra los N.PorProbar del código); lo aprendido de Forever y cuánto falta pasar a
+tools/aprendido.json (tools/aprende.py); qué páginas y botones usas y con cuántos días medidos (nucleo.uso); y qué
+pesa en el archivo.
+
+Aguanta lo que venga: un archivo vacío o a medio escribir (lee la copia .bak del juego y lo dice), de otra versión
+(lo que no trae sale como «sin datos») o campos con otra forma. Sale con 1 solo si no pudo leer nada.
+
+Sin nombres: ni el tuyo ni el de otros jugadores, ni el reino, ni el número de la cuenta. Los botones que llevan
+nombres del juego (una misión de tu lista, un lobo) se cuentan juntos; solo se escribe lo que es texto de Alfa
+(los L["..."] de src/ y motor/). Al final, un repaso tapa cualquier nombre que se haya colado.
+
+Lo prueba tools/prueba_leer_juego.py (lo corre tools/prueba.py).
+"""
+from __future__ import annotations
+
+import datetime
+import pathlib
+import re
+import sys
+
+RAIZ = pathlib.Path(__file__).resolve().parent.parent
+try:
+    import lupa.lua51 as lua51
+except ImportError:
+    sys.path.insert(0, str(RAIZ / ".venv" / "Lib" / "site-packages"))
+    import lupa.lua51 as lua51
+sys.path.insert(0, str(RAIZ / "tools"))
+
+JUEGO = pathlib.Path(r"C:\Program Files (x86)\World of Warcraft\_forever_")
+WTF = JUEGO / "WTF"
+DIAS_PARA_DECIDIR = 7     # punto 47: con menos días medidos no se quita nada
+DIAS_A_LA_VISTA = 7
+CLASES = {"WARRIOR": "guerrero", "PALADIN": "paladín", "HUNTER": "cazador", "ROGUE": "pícaro", "PRIEST": "sacerdote",
+          "SHAMAN": "chamán", "MAGE": "mago", "WARLOCK": "brujo", "DRUID": "druida"}
+# Cómo se llaman las páginas en la ventana (una que no esté aquí sale con su clave).
+PAGINAS = {"inicio": "Inicio", "rutas": "Mis misiones", "mazmorras": "Mazmorras", "enciclopedia": "Enciclopedia",
+           "planes": "Planes", "oficios": "Mis oficios", "recoleccion": "Juntar", "pesca": "Pescar",
+           "comercio": "Vender y subastar", "builds": "Talentos", "combate": "Combate", "curacion": "Curación",
+           "bolsas": "Bolsas", "dia": "Cómo voy", "mundo": "Mapa", "manada": "Mi manada", "lya": "Lya",
+           "bienvenida": "Ajustes: Estilo y sonido", "comodidades": "Ajustes: Ayudas automáticas",
+           "pantallas": "Ajustes: Dos pantallas", "vista": "Ajustes: Paisaje y gráficos",
+           "appearance": "Ajustes: Apariencia", "guide": "Ajustes: Guía", "questing": "Ajustes: Misiones",
+           "map": "Ajustes: Mapa", "discovery": "Ajustes: Mazmorras y raros", "gamepad": "Ajustes: Mando",
+           "integrations": "Ajustes: Otros addons", "cambios": "Ajustes: Lo que cambiaste", "about": "Acerca de",
+           "avisos": "Avisos"}
+
+
+# ------------------------------------------------------------------------------------------------ leer sin romperse
+def a_python(v):
+    if lua51.lua_type(v) == "table":
+        return {k: a_python(v[k]) for k in v.keys()}
+    return v
+
+
+def leer_lua(ruta: pathlib.Path) -> dict:
+    """Las variables que guarda ese archivo. ValueError (con el porqué en español) si no se puede."""
+    texto = ruta.read_bytes().decode("utf-8", "replace")
+    if not texto.strip("\ufeff\x00 \r\n\t"):
+        raise ValueError("está vacío")
+    # Sin bibliotecas: el archivo solo arma tablas (no puede correr nada).
+    lua = lua51.LuaRuntime(register_eval=False, register_builtins=False)
+    lua.execute("for k in pairs(_G) do if k ~= '_G' then _G[k] = nil end end")
+    try:
+        lua.execute(texto)
+    except lua51.LuaError as e:
+        raise ValueError("está a medio escribir o dañado" if re.search(r"near|expected|unfinished", str(e))
+                         else "no es un archivo de variables guardadas") from None
+    g = lua.globals()
+    return {k: a_python(g[k]) for k in g.keys() if k != "_G"}
+
+
+def cargar(ruta: pathlib.Path, avisos: list) -> tuple[dict, pathlib.Path | None]:
+    """Lo guardado en ese archivo o, si no se puede leer, en la copia que deja el juego (.bak). -> (datos, de cuál)"""
+    nombre = ruta.name
+    for intento in (ruta, ruta.with_name(nombre + ".bak")):
+        if not intento.is_file():
+            if intento is ruta:
+                avisos.append(f"{nombre}: no existe")
+            continue
+        try:
+            datos = leer_lua(intento)
+        except (ValueError, OSError) as e:
+            avisos.append(f"{intento.name}: {e if isinstance(e, ValueError) else 'no se pudo abrir'}")
+            continue
+        if intento is not ruta:
+            avisos.append(f"{nombre}: leí la copia del juego, guardada el {fecha(intento.stat().st_mtime)}")
+        return datos, intento
+    return {}, None
+
+
+def tabla(v) -> dict:
+    return v if isinstance(v, dict) else {}
+
+
+def lista(v) -> list:
+    """Una lista de Lua (claves 1..n, con huecos) en su orden."""
+    t = tabla(v)
+    return [t[k] for k in sorted(k for k in t if isinstance(k, (int, float)) and not isinstance(k, bool))]
+
+
+def num(v, si_no=0):
+    return v if isinstance(v, (int, float)) and not isinstance(v, bool) and v == v and abs(v) != float("inf") else si_no
+
+
+def en(t, *ruta):
+    for k in ruta:
+        t = tabla(t).get(k)
+    return t
+
+
+# ------------------------------------------------------------------------------------------------ cómo se escribe
+def dia_de(t) -> datetime.datetime | None:
+    try:
+        return datetime.datetime.fromtimestamp(t) if num(t) > 0 else None
+    except (OverflowError, OSError, ValueError):
+        return None
+
+
+def fecha(t) -> str:
+    d = dia_de(t)
+    return d.strftime("%d/%m %H:%M") if d else "?"
+
+
+def dia(t) -> str:
+    d = dia_de(t)
+    return d.strftime("%d/%m") if d else "?"
+
+
+def miles(n) -> str:
+    return f"{num(n):,.0f}".replace(",", " ")
+
+
+def oro(cobre) -> str:
+    c = int(round(num(cobre)))
+    s, c = "-" if c < 0 else "", abs(c)
+    o, p, b = c // 10000, c // 100 % 100, c % 100
+    return s + (f"{miles(o)} de oro" + (f" {p} de plata" if p else "") if o else f"{p} de plata" if p else f"{b} de cobre")
+
+
+def rato(seg) -> str:
+    m = int(round(num(seg) / 60))
+    return f"{m // 60} h {m % 60:02d} min" if m >= 60 else f"{m} min"
+
+
+def mb(kb) -> str:
+    return f"{num(kb) / 1024:.1f}"
+
+
+def cuantos(n, uno: str, varios: str) -> str:
+    return f"{miles(n)} {uno if n == 1 else varios}"
+
+
+def version_de(v) -> tuple:
+    return tuple(int(x) for x in re.findall(r"\d+", str(v or ""))[:3])
+
+
+# ------------------------------------------------------------------------------------------------ sin nombres
+def nombres_privados(cuenta: dict, personajes: list) -> set:
+    """Los nombres de jugadores y reinos que trae lo guardado (para que ninguno salga escrito)."""
+    out = set()
+
+    def poner(s):
+        if isinstance(s, str):
+            for x in (s, *s.split("-", 1)):
+                x = x.strip()
+                if len(x) >= 3 and not x.isdigit():
+                    out.add(x)
+
+    def quienes(t):
+        for k, v in tabla(t).items():
+            if k in ("quien", "jugador", "reino", "hermandad", "companero"):
+                poner(v)
+            elif isinstance(v, dict):
+                quienes(v)
+
+    manada = tabla(cuenta.get("manada"))
+    for campo in ("primeraCaza", "companeros", "notas", "vigilados", "callados", "censo", "citas", "semanaManada"):
+        for k in tabla(manada.get(campo)):
+            poner(k)
+    for k, f in tabla(en(cuenta, "inicio", "ficha")).items():
+        poner(k)
+        poner(tabla(f).get("nombre"))
+        poner(tabla(f).get("reino"))
+    for campo in ("recetas", "subastas"):
+        for k in tabla(en(cuenta, "comercio", campo)):
+            poner(k)
+    quienes(manada)
+    for _, d in personajes:
+        quienes(d)
+    return {x for x in out if x not in ("Tú", "tú", "consentimiento")}
+
+
+def tapar(texto: str, nombres: set) -> str:
+    for n in sorted(nombres, key=len, reverse=True):
+        # (con su mayúscula: un jugador que se llame como una palabra común no borra media frase)
+        for forma in {n, n.title(), n[:1].upper() + n[1:]}:
+            if forma[:1].isupper():
+                texto = re.sub(r"(?<!\w)" + re.escape(forma) + r"(?!\w)", "(un jugador)", texto)
+    return texto
+
+
+# ------------------------------------------------------------------------------------------------ los textos de Alfa
+class Textos:
+    """¿Es un texto de Alfa o un nombre del juego? (los L["..."] del código, escritos como Alfa_Nucleo/Uso.lua)"""
+
+    def __init__(self, raiz: pathlib.Path = RAIZ):
+        self.fijos, self.largos, self.con_hueco, self.claves = set(), [], [], {}
+        for base in ("src", "motor"):
+            for ruta in (raiz / base).rglob("*.lua"):
+                if "Idiomas" in ruta.parts or ruta.name.startswith("Datos"):
+                    continue
+                texto = ruta.read_text(encoding="utf-8", errors="replace")
+                for m in re.finditer(r'(?:\bL\s*\[\s*|\bT\(\s*|\btexto\s*=\s*|\blabel\s*=\s*)"((?:[^"\\\n]|\\.)+)"', texto):
+                    self._sumar(m.group(1))
+                # Las claves puestas a mano (uso = "puerta.vendo"): el primer texto de su renglón.
+                for renglon in texto.splitlines():
+                    m = re.search(r'\buso\s*=\s*"([^"]+)"', renglon)
+                    if m:
+                        t = re.search(r'L\["((?:[^"\\]|\\.)+)"\]', renglon)
+                        self.claves.setdefault(m.group(1), t.group(1) if t else None)
+                if ruta.name == "UsoPlanes.lua":
+                    for m in re.finditer(r'\["([\w.]+)"\]\s*=\s*\{\s*(?:nil|"([^"]+)")\s*,\s*"([^"]+)"\s*\}', texto):
+                        self.claves[m.group(1)] = f"{m.group(2)} › {m.group(3)}" if m.group(2) else m.group(3)
+
+    def _sumar(self, s: str):
+        s = s.replace('\\"', '"')
+        if "%s" in s:
+            trozos = [re.escape(self._normal(x)) for x in s.split("%s")]
+            if sum(len(re.findall(r"[^\W\d_]", x)) for x in s.split("%s")) >= 5:
+                self.con_hueco.append((re.compile(".+".join(trozos) + r"\Z"), self._normal(s).replace("%s", "…")))
+            return
+        n = self._normal(s)
+        self.fijos.add(n)
+        if len(n.encode()) > 44:
+            self.largos.append(n)
+
+    @staticmethod
+    def _normal(s: str) -> str:
+        s = re.sub(r"%[-+0-9.]*[dfi]", "0", s).replace("%%", "%")
+        s = re.sub(r"\|c[0-9a-fA-F]{8}|\|r|\|T.*?\|t|\|A.*?\|a", "", s)
+        return re.sub(r"\s+", " ", re.sub(r"[0-9][0-9.,]*", "#", s))
+
+    def decir(self, clave: str, con_hueco: bool = True) -> str | None:
+        """Cómo se lee ese botón; None si trae un nombre del juego o de alguien (con_hueco = False: tampoco vale un
+        texto de Alfa con un nombre dentro, que «Entrega de zumo» es una misión y no «Entrega %s»)."""
+        if clave in self.claves:
+            return self.claves[clave] or clave
+        if re.fullmatch(r"\[[\w-]+\]", clave):
+            return "el ícono «" + re.sub(r"^\[(?:ic|sec)-|\[|\]", "", clave) + "»"
+        s = clave.strip()
+        if s in self.fijos or clave == "otros":
+            return s
+        if len(clave.encode()) > 44:
+            largo = next((x for x in self.largos if x.startswith(s)), None)
+            if largo:
+                return s + "…"
+        return next((dicho for patron, dicho in self.con_hueco if patron.match(s)), None) if con_hueco else None
+
+
+# ------------------------------------------------------------------------------------------------ cada parte
+def parte_version(c: dict, pjs: list, instalada: str | None) -> tuple[list, str]:
+    ent = [tabla(e) for e in lista(en(c, "medidas", "entradas"))]
+    jugada = next((str(e["v"]) for e in reversed(ent) if e.get("v")), None)
+    out = []
+    if instalada and jugada and instalada != jugada:
+        out.append(f"Instalada: la {instalada}. Todavía no la juegas: lo último guardado es de la {jugada}.")
+    elif jugada or instalada:
+        out.append(f"Versión: {jugada or instalada}.")
+    else:
+        out.append("No dice con qué versión jugaste.")
+    if pjs:
+        fichas = list(tabla(en(c, "inicio", "ficha")).values())
+        dichos = []
+        for f in sorted((tabla(f) for f in fichas), key=lambda f: -num(f.get("nivel"))):
+            dichos.append(f"{CLASES.get(f.get('clase'), 'personaje')} {num(f.get('nivel')) or '?'}")
+        out.append(f"Personajes con Alfa: {len(pjs)}" + (f" ({', '.join(dichos)})." if dichos else "."))
+    por: dict = {}
+    for e in ent:
+        por.setdefault(str(e.get("v") or "?"), []).append(e)
+    if por:
+        out.append(f"Tus últimas {len(ent)} entradas al juego: " + "; ".join(
+            f"{len(l)} con la {v} ({rato(sum(num(e.get('sesion')) for e in l))})" for v, l in por.items()) + ".")
+    return out, jugada or instalada or ""
+
+
+def parte_errores(c: dict, jugada: str, detalle: bool) -> list:
+    e = tabla(c.get("errores"))
+    grupos = (("error", "errores", lista(e.get("lista")), "msg", "n"),
+              ("bloqueo del juego", "bloqueos del juego", lista(e.get("bloqueos")), "fn", "count"),
+              ("falla que Alfa atrapó sola", "fallas que Alfa atrapó solas", lista(e.get("silencio")), "err", "n"))
+    out = []
+    for uno, varios, l, campo, veces in grupos:
+        l = [tabla(x) for x in l]
+        ahora = [x for x in l if jugada and version_de(x.get("v")) >= version_de(jugada)]
+        antes = [x for x in l if x not in ahora]
+        if ahora:
+            out.append(f"CON LA {jugada}: {cuantos(len(ahora), uno, varios)}.")
+            for x in sorted(ahora, key=lambda x: -num(x.get("t"))):
+                out.append(f"  - {x.get(campo) or x.get('msg') or x.get('clave') or '?'} "
+                           f"({cuantos(num(x.get(veces), 1), 'vez', 'veces')}, {fecha(x.get('t'))}"
+                           + (f", en {x['where']}" if isinstance(x.get("where"), str) else "") + ")")
+        else:
+            out.append(f"Con la {jugada or 'versión que juegas'}: {'ninguna' if uno.startswith('falla') else 'ningún'} {uno}.")
+        if antes:
+            ult = max(antes, key=lambda x: num(x.get("t")))
+            dicho = f"De antes {'queda' if len(antes) == 1 else 'quedan'} {len(antes)} (lo último, con la {ult.get('v') or '?'}, el {dia(ult.get('t'))})."
+            if ahora:
+                out.append("  " + dicho)
+            else:
+                out[-1] += " " + dicho
+            if detalle:
+                out += [f"  - antes, {x.get('v') or '?'}: {x.get(campo) or '?'} ({cuantos(num(x.get(veces), 1), 'vez', 'veces')})" for x in antes]
+    return out
+
+
+def tiron(t: dict) -> str:
+    s = f"{num(t.get('ms')):.0f} ms"
+    por = t.get("q")
+    qm = num(t.get("qm"), None)
+    if por and (qm is None or qm >= num(t.get("ms")) / 2):
+        s += f" ({por})"
+    elif t.get("clic"):
+        s += f" (al tocar {'la ventana de Alfa' if t['clic'] == 'AlfaOptions' else t['clic']})"
+    elif por:
+        s += f" (en parte, {por}: {qm:.0f})"
+    return s + (" en pelea" if t.get("pelea") else "")
+
+
+def parte_fluidez(c: dict, jugada: str, detalle: bool) -> list:
+    ent = [tabla(e) for e in lista(en(c, "medidas", "entradas"))]
+    if not ent:
+        return ["Sin medidas guardadas (las hay desde la 1.5.6)."]
+    out = []
+    de_esta = [e for e in ent if str(e.get("v")) == jugada] or ent[-1:]
+    antes = [e for e in ent if e not in de_esta]
+
+    def resumen(l: list) -> dict:
+        tirones = [(num(tabla(t).get("ms")), tabla(t)) for e in l for t in lista(e.get("tirones"))]
+        entrada = [(num(tabla(t).get("ms")), tabla(t)) for e in l for t in lista(e.get("tironesE"))]
+        entrada += [(num(en(e, "entrada", "pk")), {"ms": num(en(e, "entrada", "pk"))}) for e in l if not e.get("tironesE")]
+        tareas = [(num(e.get("tareaP") or e.get("tarea")), str(e.get("tareaDe") or "?")) for e in l if num(e.get("tareaP") or e.get("tarea"))]
+        crece = [(num(e.get("memFin")) - num(e.get("mem")), e) for e in l if num(e.get("mem")) and num(e.get("memFin"))]
+        def peor(x): return max(x, key=lambda a: a[0], default=None)
+        return {"tirones": tirones, "tiron": peor(tirones), "entrada": peor(entrada), "tarea": peor(tareas), "crece": peor(crece)}
+
+    r = resumen(de_esta)
+    out.append(f"Jugando: {cuantos(len(r['tirones']), 'tirón guardado', 'tirones guardados')} de 25 ms o más"
+               + (f"; el más largo, {tiron(r['tiron'][1])}." if r["tiron"] else "."))
+    if r["entrada"]:
+        out.append(f"Al entrar: el cuadro más largo, {tiron(r['entrada'][1])}.")
+    if r["tarea"]:
+        out.append(f"Trabajo de fondo más largo: {r['tarea'][0]:.1f} ms ({r['tarea'][1]}).")
+    if r["crece"]:
+        e = r["crece"][1]
+        s = f"Memoria: lo que más creció fue de {mb(e['mem'])} a {mb(e['memFin'])} MB en {rato(e.get('sesion'))}"
+        a, b = tabla(e.get("memA")), tabla(e.get("memFinA"))
+        mas = max(((num(b[k]) - num(a[k]), k) for k in b if k in a), default=None)
+        if mas and mas[0] > 1024:
+            s += f"; casi todo en {mas[1]} (de {mb(a[mas[1]])} a {mb(b[mas[1]])} MB)"
+        out.append(s + ".")
+    if antes:
+        x = resumen(antes)
+        out.append("Antes de esta versión: " + "; ".join(p for p in (
+            f"tirón más largo, {x['tiron'][0]:.0f} ms" if x["tiron"] else "sin tirones guardados",
+            f"al entrar, {x['entrada'][0]:.0f} ms" if x["entrada"] else "",
+            f"trabajo de fondo, {x['tarea'][0]:.1f} ms" if x["tarea"] else "") if p) + ".")
+    if detalle:
+        for e in ent:
+            out.append(f"  - {e.get('f') or '?'} · {e.get('v') or '?'} · {rato(e.get('sesion'))} · archivos {num(e.get('carga')):.0f} ms · "
+                       f"memoria {mb(e.get('mem'))} a {mb(e.get('memFin'))} MB · fondo {num(e.get('tareaP') or e.get('tarea')):.1f} ms · "
+                       f"tirones: " + (", ".join(tiron(tabla(t)) for t in lista(e.get("tirones"))) or "ninguno"))
+    return out
+
+
+def por_dia(p: dict) -> dict:
+    """Lo jugado cada día de un personaje: { "aaaammdd": { seg, xp, ganado, dur, misiones, muertes } }."""
+    ini = tabla(p.get("inicio"))
+    out: dict = {}
+    for k, d in tabla(en(ini, "camino", "dias")).items():
+        d = tabla(d)
+        if num(d.get("seg")) > 0:
+            out.setdefault(str(k), {}).update(seg=num(d.get("seg")), xp=num(d.get("xp")))
+    sesiones = [tabla(s) for s in lista(ini.get("sesiones"))]
+    a = tabla(ini.get("actual"))
+    if num(a.get("inicio")):
+        sesiones.append({**a, "dur": max(0, num(a.get("visto")) - num(a["inicio"]))})
+    for s in sesiones:
+        d = dia_de(s.get("inicio"))
+        if d:
+            x = out.setdefault(d.strftime("%Y%m%d"), {})
+            for campo, v in (("ganado", s.get("ganado")), ("dur", s.get("dur")), ("misiones", s.get("misiones")), ("muertes", s.get("muertes")),
+                             ("correo", s.get("correo"))):
+                x[campo] = x.get(campo, 0) + num(v)
+    return out
+
+
+def parte_ritmo(pjs: list, detalle: bool) -> list:
+    out = []
+    for i, (_, p) in enumerate(pjs, 1):
+        dias = por_dia(p)
+        if not dias:
+            continue
+        if len(pjs) > 1:
+            out.append(f"Personaje {i}:")
+        claves = sorted(dias)
+        for k in claves if detalle else claves[-DIAS_A_LA_VISTA:]:
+            d = dias[k]
+            seg = d.get("seg") or d.get("dur") or 0
+            partes = [f"{k[6:8]}/{k[4:6]}: {rato(seg)}"]
+            if "xp" in d and d.get("seg"):
+                partes.append(f"{miles(d['xp'])} de experiencia ({miles(d['xp'] / d['seg'] * 3600)} por hora)" if d["xp"] else "sin experiencia")
+            if d.get("dur"):
+                partes.append(f"ganaste {oro(d.get('ganado'))} ({oro(num(d.get('ganado')) / d['dur'] * 3600)} por hora)")
+                partes.append(f"{cuantos(d.get('misiones', 0), 'misión', 'misiones')}, {cuantos(d.get('muertes', 0), 'muerte', 'muertes')}")
+            out.append("  " + " · ".join(partes))
+        seg = sum(num(d.get("seg")) for d in dias.values())
+        xp = sum(num(d.get("xp")) for d in dias.values() if d.get("seg"))
+        if seg:
+            out.append(f"  En {len([1 for d in dias.values() if d.get('seg')])} días guardados: {rato(seg)}, {miles(xp / seg * 3600)} de experiencia por hora.")
+    if out:
+        out.append("  (El oro va al día en que empezó la sesión y no cuenta el correo ni la subasta.)")
+    return out or ["Sin días guardados."]
+
+
+CORTES = {"hecha": "terminada", "dejada": "la dejaste con Terminar", "pestana": "la cerraste con la X", "otra": "pusiste otra ruta encima"}
+
+
+def parte_vueltas(pjs: list) -> list:
+    """Las vueltas de oro (Alfa_Rutas/VueltaOro.lua): lo ganado y lo apartado para la subasta contra lo prometido."""
+    todas = sorted((tabla(v) for _, p in pjs for v in lista(en(p, "rutas", "vueltasOro"))), key=lambda v: num(v.get("i")))
+    if not todas:
+        return ["Vueltas de oro: ninguna guardada todavía."]
+    med = [v for v in todas if v.get("compara") and num(v.get("estimado")) > 0]
+    out = [f"Vueltas de oro: {len(todas)} guardadas, {len([v for v in todas if v.get('hecha')])} terminadas, {len(med)} sirven para medir el cálculo."]
+
+    def dejo(v):
+        return num(v.get("ganado")) + num(v.get("guardado"))
+    if med:
+        dentro = sum(1 for v in med if abs(dejo(v) / num(v["estimado"]) - 1) <= 0.3)
+        out.append(f"  En esas ganaste {sum(map(dejo, med)) / sum(num(v['estimado']) for v in med) * 100:.0f} % de lo que Alfa calculaba; {dentro} de {len(med)} a ±30 %.")
+    for v in todas[-5:]:
+        if not num(v.get("f")):
+            out.append(f"  - {fecha(v.get('i'))}: sin su final guardado (seguía abierta o el juego se cerró).")
+            continue
+        out.append(f"  - {fecha(v.get('i'))}: {rato(num(v.get('seg')) or num(v.get('f')) - num(v.get('i')))}"
+                   + (f" ({rato(v['quieto'])} quieto)" if num(v.get("quieto")) else "") + f", ganaste {oro(v.get('ganado') or v.get('oro'))}"
+                   + (f" y apartaste {oro(v['guardado'])} para la subasta" if num(v.get("guardado")) else "")
+                   + (f"; Alfa calculaba {oro(v['estimado'])}" if num(v.get("estimado")) else "")
+                   + (f"; {CORTES[str(v['corte'])]}" if str(v.get("corte")) in CORTES else "") + ".")
+    return out
+
+
+def por_probar(raiz: pathlib.Path = RAIZ) -> tuple:
+    """Las dudas que registra el código: ({ id: titulo }, las que la lista del juego calla hasta que su sonda las ve)."""
+    out, calladas = {}, set()
+    for ruta in (raiz / "src").rglob("*.lua"):
+        texto = ruta.read_text(encoding="utf-8", errors="replace")
+        for m in re.finditer(r'N\.PorProbar\(\{\s*id\s*=\s*"([^"]+)"(.{0,400}?)\btitulo\s*=\s*(?:L\[|T\()"((?:[^"\\]|\\.)+)"', texto, re.S):
+            out[m.group(1)] = m.group(3)
+            if re.search(r"\bcallado\s*=\s*true", m.group(2)):
+                calladas.add(m.group(1))
+    return out, calladas
+
+
+def parte_confirmar(c: dict, raiz: pathlib.Path) -> list:
+    vistas, (dudas, calladas) = tabla(en(c, "confirmar", "pv")), por_probar(raiz)
+    out, si, no = [], [], []
+    for id_, m in vistas.items():
+        m = tabla(m)
+        texto = f"  - {'SÍ' if m.get('e') == 'si' else 'NO'}: {dudas.get(id_, id_)} — {m.get('d') or 'sin detalle'} ({m.get('v') or '?'}, {dia(m.get('t'))})"
+        (si if m.get("e") == "si" else no).append(texto + ("" if id_ in dudas else " [ya no se pregunta]"))
+    faltan = [t for i, t in dudas.items() if i not in calladas and tabla(vistas.get(i)).get("e") not in ("si", "no")]
+    out.append(f"{len(si)} {'va' if len(si) == 1 else 'van'} bien, {len(no)} no {'salió' if len(no) == 1 else 'salieron'} como se esperaba y "
+               f"{len(faltan)} {'sigue' if len(faltan) == 1 else 'siguen'} sin verse (de {len([i for i in dudas if i not in calladas or i in vistas])} que pregunta el código de ahora).")
+    out += no + si
+    if faltan:
+        out.append("  Sin ver: " + "; ".join(faltan) + ".")
+    return out
+
+
+def parte_aprendido(c: dict, raiz: pathlib.Path) -> list:
+    a = tabla(c.get("aprende"))
+    out = []
+    n = {k: len(tabla(a.get(k))) for k in ("m", "p", "o", "b")}
+    if not any(n.values()):
+        return ["Nada aprendido todavía."]
+    out.append(f"Tu juego guarda {cuantos(n['m'], 'misión', 'misiones')}, {cuantos(n['p'], 'personaje o criatura', 'personajes y criaturas')}, "
+               f"{cuantos(n['o'], 'objeto del mundo', 'objetos del mundo')} y lo que soltaron {n['b']}.")
+    try:
+        import json
+        import aprende
+        todo = {k: {} for k in ("misiones", "pnj", "objetos_mundo", "botin", "roles", "criaturas", "vende", "zonas", "mazmorras", "encuentros", "bandos")}
+        aprende.sumar(todo, {"m": a.get("m"), "p": a.get("p"), "o": a.get("o"), "b": a.get("b"), "bando": None, "mazmorras": c.get("mazmorras")})
+        nuevo, ya = aprende.salida(todo), json.loads((raiz / "tools" / "aprendido.json").read_text(encoding="utf-8"))
+        faltan = {k: len(set(map(str, nuevo.get(k) or {})) - set(ya.get(k) or {})) for k in ("misiones", "pnj", "objetos_mundo", "botin", "mazmorras")}
+        dichos = [f"{v} {t}" for k, t in (("misiones", "misiones"), ("pnj", "personajes"), ("objetos_mundo", "objetos del mundo"), ("botin", "con botín"),
+                                          ("mazmorras", "mazmorras")) for v in [faltan[k]] if v]
+        out.append("Falta pasar al paquete de todos: " + ", ".join(dichos) + " (.venv/Scripts/python -I tools/aprende.py)." if dichos
+                   else "Todo lo que se puede pasar ya está en tools/aprendido.json.")
+    except Exception as e:  # noqa: BLE001 (otra forma de guardar lo aprendido no tumba el resumen)
+        out.append(f"No se pudo comparar con tools/aprendido.json ({type(e).__name__}).")
+    return out
+
+
+def paginas_del_menu(raiz: pathlib.Path = RAIZ) -> list:
+    """Las páginas del menú, en su orden (SECCIONES de motor/Alfa/UI/Options.lua). El Mapa no: abre su propia
+    ventana y la cuenta de las páginas no lo ve."""
+    try:
+        t = (raiz / "motor" / "Alfa" / "UI" / "Options.lua").read_text(encoding="utf-8", errors="replace")
+        bloque = t.split("local SECCIONES = {", 1)[1].split("\nlocal ", 1)[0]
+        return [p for s in re.split(r"\n\t\{ key = ", bloque)[1:] if not re.search(r"\babre = ", s)
+                for m in re.finditer(r"pages = \{([^}]*)\}", s) for p in re.findall(r'"(\w+)"', m.group(1))]
+    except (OSError, IndexError):
+        return []
+
+
+def dias_medidos(c: dict, pjs: list) -> list:
+    """Los días en que jugaste desde que Alfa cuenta el uso ("aaaammdd")."""
+    u = tabla(en(c, "nucleo", "uso"))
+    desde = dia_de(u.get("desde"))
+    if not desde:
+        return []
+    primero = desde.strftime("%Y%m%d")
+    out = {primero}
+    for _, p in pjs:
+        out |= {k for k, d in por_dia(p).items() if k >= primero and (num(d.get("seg")) or num(d.get("dur")))}
+    for x in tabla(u.get("p")).values():
+        for e in (tabla(x), *(tabla(b) for b in tabla(tabla(x).get("b")).values())):
+            d = dia_de(e.get("t"))
+            if d and d.strftime("%Y%m%d") >= primero:
+                out.add(d.strftime("%Y%m%d"))
+    return sorted(out)
+
+
+def parte_uso(c: dict, pjs: list, detalle: bool, raiz: pathlib.Path, textos: "Textos | None" = None) -> list:
+    u = tabla(en(c, "nucleo", "uso"))
+    p = {k: tabla(v) for k, v in tabla(u.get("p")).items()}
+    if not p:
+        return ["Nada contado todavía (Alfa cuenta el uso desde la 1.7.0)."]
+    textos = textos or Textos(raiz)
+    dias = dias_medidos(c, pjs)
+    out = [f"{cuantos(len(dias), 'día de juego medido', 'días de juego medidos')} (desde el {fecha(u.get('desde'))}): "
+           f"entraste {cuantos(num(u.get('entradas')), 'vez', 'veces')} y abriste Alfa {num(u.get('aperturas')):.0f}."
+           + (f" Con menos de {DIAS_PARA_DECIDIR} no alcanza para decidir qué sobra." if len(dias) < DIAS_PARA_DECIDIR else "")]
+    nombre = lambda k: PAGINAS.get(k, k)  # noqa: E731
+    vistas = sorted(((num(x.get("n")), k) for k, x in p.items() if num(x.get("n")) > 0), reverse=True)
+    out.append("Páginas que abres: " + (", ".join(f"{nombre(k)} {n}" for n, k in vistas) or "ninguna") + ".")
+    nunca = [nombre(k) for k in paginas_del_menu(raiz) if not num(tabla(p.get(k)).get("n"))]
+    if nunca:
+        out.append("Del menú, sin abrir: " + ", ".join(nunca) + ". (El Mapa abre su propia ventana: aquí no se cuenta.)")
+    tocados, sin = [], {}
+    for k, x in p.items():
+        juntos = {"n": 0, "cuantos": 0}
+        usados, quietos = {}, []
+        for clave, e in tabla(x.get("b")).items():
+            n, dicho = num(tabla(e).get("n")), textos.decir(str(clave), k != "rutas")
+            if dicho is None:  # (una misión, un jugador: un renglón de una lista, no un botón de Alfa)
+                juntos["n"] += n
+                juntos["cuantos"] += 1
+            elif n > 0:
+                usados[dicho] = usados.get(dicho, 0) + n
+            else:
+                quietos.append(dicho)
+        if juntos["n"]:
+            usados["un renglón de la lista" + (" (tus misiones)" if k == "rutas" else "")] = juntos["n"]
+        tocados += [(n, k, d) for d, n in usados.items()]
+        if quietos and num(x.get("n")):
+            sin[k] = sorted(quietos)
+    tocados.sort(key=lambda x: (-x[0], x[1], x[2]))
+    out.append("Botones que tocaste: " + (", ".join(f"{d} {n} ({nombre(k)})" for n, k, d in (tocados if detalle else tocados[:8])) or "ninguno") + ".")
+    if sin:
+        out.append("Sin tocar en lo que sí abres: " + ", ".join(f"{nombre(k)} {len(l)}" for k, l in sorted(sin.items(), key=lambda x: -len(x[1]))) + "."
+                   + ("" if detalle else " (--detalle dice cuáles)"))
+    if detalle:
+        out += [f"  - {nombre(k)}: {' · '.join(l)}" for k, l in sorted(sin.items(), key=lambda x: -len(x[1]))]
+    return out
+
+
+def peso(v, nivel: int = 0) -> int:
+    """Cuánto ocupa en el archivo del juego (aproximado: un renglón por campo, sin sangría)."""
+    if isinstance(v, dict):
+        return 5 + sum((len(str(k).encode()) + (9 if isinstance(k, str) else 6)) + peso(x, nivel + 1) for k, x in v.items())
+    if isinstance(v, str):
+        return len(v.encode()) + 2
+    return len(repr(v)) if not isinstance(v, bool) else 5
+
+
+def parte_peso(todo: dict, ruta: pathlib.Path) -> list:
+    real = ruta.stat().st_size
+    partes = []
+    for nombre, t in todo.items():
+        for k, v in tabla(t).items():
+            partes.append((peso(v), f"{k}" if nombre == "AlfaNucleoDB" else f"{k} ({nombre})"))
+    partes.sort(key=lambda x: -x[0])
+    total = sum(x[0] for x in partes) or 1
+    return [f"{real / 1024:.0f} KB. Lo que más: " + ", ".join(f"{k} {n / total * real / 1024:.0f}" for n, k in partes[:6]) + " KB (aproximado)."]
+
+
+# ------------------------------------------------------------------------------------------------ todo junto
+def informe(ruta: pathlib.Path, personajes: list, detalle: bool = False, raiz: pathlib.Path = RAIZ,
+            instalada: str | None = None, textos: "Textos | None" = None) -> tuple[list, bool]:
+    """-> (líneas, si se pudo leer). `personajes`: las rutas de los Alfa_Nucleo.lua de cada personaje."""
+    avisos: list = []
+    todo, de = cargar(ruta, avisos)
+    pjs = []
+    for r in personajes:
+        d, _ = cargar(r, avisos)
+        if tabla(d.get("AlfaNucleoCharDB")):
+            pjs.append((r, d["AlfaNucleoCharDB"]))
+    c = tabla(todo.get("AlfaNucleoDB"))
+    if not de or (not c and not pjs):
+        if de:
+            avisos.append(f"{de.name}: no trae nada de Alfa (AlfaNucleoDB)")
+        return [f"AVISO: {a}" for a in avisos] + ["No hay nada que leer: juega un rato con Alfa y sal del juego (o /reload)."], False
+    out = [f"Guardado por tu juego el {fecha(de.stat().st_mtime)}."] + [f"AVISO: {a}" for a in avisos]
+    jugada = ""
+
+    def seccion(titulo, fn, *args):
+        out.extend(["", titulo])
+        try:
+            out.extend(fn(*args))
+        except Exception as e:  # noqa: BLE001 (una parte con otra forma no tumba las demás)
+            out.append(f"No se pudo leer esta parte ({type(e).__name__}: {str(e)[:80]}).")
+
+    def version():
+        nonlocal jugada
+        l, jugada = parte_version(c, pjs, instalada)
+        return l
+
+    seccion("1. VERSIÓN Y SESIONES", version)
+    seccion("2. ERRORES Y BLOQUEOS", parte_errores, c, jugada, detalle)
+    seccion("3. FLUIDEZ Y MEMORIA", parte_fluidez, c, jugada, detalle)
+    seccion("4. EXPERIENCIA Y ORO POR HORA", lambda: parte_ritmo(pjs, detalle) + parte_vueltas(pjs))
+    seccion("5. LO QUE FALTABA CONFIRMAR", parte_confirmar, c, raiz)
+    seccion("6. LO QUE APRENDIÓ DE FOREVER", parte_aprendido, c, raiz)
+    seccion("7. QUÉ USAS DE ALFA", parte_uso, c, pjs, detalle, raiz, textos)
+    seccion("8. LO QUE PESA LO GUARDADO", parte_peso, todo, de)
+    nombres = nombres_privados(c, pjs)
+    return [tapar(l, nombres) for l in out], True
+
+
+def version_instalada(juego: pathlib.Path = JUEGO) -> str | None:
+    try:
+        m = re.search(r"##\s*Version:\s*(\S+)", (juego / "Interface" / "AddOns" / "Alfa" / "Alfa.toc").read_text(encoding="utf-8", errors="replace"))
+        return m.group(1) if m else None
+    except OSError:
+        return None
+
+
+def main() -> int:
+    if hasattr(sys.stdout, "reconfigure"):
+        sys.stdout.reconfigure(encoding="utf-8", errors="replace")
+    args = [a for a in sys.argv[1:] if not a.startswith("--")]
+    detalle = "--detalle" in sys.argv
+    if args:
+        archivos = [pathlib.Path(a) for a in args]
+        instalada = None
+    else:
+        archivos = sorted(WTF.glob("Account/*/SavedVariables/Alfa_Nucleo.lua")) or sorted(
+            p.with_suffix("") for p in WTF.glob("Account/*/SavedVariables/Alfa_Nucleo.lua.bak"))
+        instalada = version_instalada()
+    if not archivos:
+        print("No encontré nada guardado por Alfa en tu juego: entra con Alfa puesta y sal (o /reload).")
+        return 1
+    try:
+        import instalar
+        if not args and instalar.juego_abierto():
+            print("El juego está abierto: lo que juegas ahora se guarda al salir o con /reload. Esto es lo anterior.")
+    except Exception:  # noqa: BLE001 (saber si está abierto es solo un aviso)
+        pass
+    textos, bien = Textos(), False
+    for i, a in enumerate(archivos, 1):
+        personajes = [] if args else sorted(a.parent.parent.glob("*/*/SavedVariables/Alfa_Nucleo.lua"))
+        if len(archivos) > 1:
+            print(("" if i == 1 else "\n") + f"===== {a.name if args else 'Cuenta'} {i}")
+        lineas, ok = informe(a, personajes, detalle, instalada=instalada, textos=textos)
+        print("\n".join(lineas))
+        bien = ok or bien
+    return 0 if bien else 1
+
+
+if __name__ == "__main__":
+    sys.exit(main())

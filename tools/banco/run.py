@@ -42,8 +42,55 @@ def toc_meta(folder: pathlib.Path) -> dict:
     return meta
 
 
+def reloj_de_trabajo():
+    """1.7.2 (punto 49): el reloj del banco mide lo que este proceso TRABAJA, no lo que espera su turno.
+    -> fn() -> segundos, o None si aquí no se puede (entonces sigue el de siempre).
+
+    Los topes («el peor cuadro, 16 ms») se medían con el reloj de la pared: con un juego abierto u otras
+    escenas a la vez, Windows quita el procesador a media cuenta y la espera se cobraba a Alfa. Los ciclos del
+    hilo (QueryThreadCycleTime) solo corren mientras el hilo corre, y entre la frecuencia fija del contador dan
+    los mismos milisegundos que la pared con la PC libre: los topes son los mismos y, si Alfa hace más trabajo,
+    suben igual. BANCO_RELOJ=pared: el de antes."""
+    if os.environ.get("BANCO_RELOJ") == "pared":
+        return None
+    import time
+    if os.name != "nt":
+        return getattr(time, "thread_time", None)
+    try:
+        import ctypes
+        import winreg
+        k = ctypes.windll.kernel32
+        k.GetCurrentThread.restype = ctypes.c_void_p
+        k.QueryThreadCycleTime.argtypes = [ctypes.c_void_p, ctypes.POINTER(ctypes.c_ulonglong)]
+        hilo, n = k.GetCurrentThread(), ctypes.c_ulonglong()
+        donde, leer = ctypes.byref(n), k.QueryThreadCycleTime
+        if not leer(hilo, donde):
+            return None
+        with winreg.OpenKey(winreg.HKEY_LOCAL_MACHINE, r"HARDWARE\DESCRIPTION\System\CentralProcessor\0") as c:
+            por_segundo = float(winreg.QueryValueEx(c, "~MHz")[0]) * 1e6
+        # La frecuencia de verdad: el tramo de 1 ms que nadie interrumpió (los interrumpidos dan menos).
+        for _ in range(8):
+            leer(hilo, donde)
+            c0, t0 = n.value, time.perf_counter()
+            while time.perf_counter() - t0 < 0.001:
+                pass
+            leer(hilo, donde)
+            por_segundo = max(por_segundo, (n.value - c0) / (time.perf_counter() - t0))
+    except (OSError, AttributeError, ImportError):
+        return None
+    factor = 1 / por_segundo
+
+    def reloj():
+        leer(hilo, donde)
+        return n.value * factor
+    return reloj
+
+
 def main_una() -> int:
     lua = lua51.LuaRuntime(unpack_returned_tuples=True)
+    reloj = reloj_de_trabajo()
+    if reloj:
+        lua.globals().os.clock = reloj  # (antes de mock.lua: PERFIL_RELOJ y debugprofilestop salen de aquí)
     named = lua.eval("function(src, name) local f, e = loadstring(src, '@' .. name) if not f then error(e) end return f() end")
     named((HERE / "mock.lua").read_text(encoding="utf-8"), "mock.lua")
     named((HERE / "api.lua").read_text(encoding="utf-8"), "api.lua")
@@ -69,7 +116,7 @@ def main_una() -> int:
     g.PERFIL_ON = bool(os.environ.get("BANCO_PERFIL"))
     if g.PERFIL_ON:
         import time
-        g.PERFIL_RELOJ = time.perf_counter
+        g.PERFIL_RELOJ = reloj or time.perf_counter
     # 1.4.0: las tablas y funciones del banco, tomadas una vez (una carga a
     # pedido desde una corrutina va por BANCO_CARGAR de api.lua: ver abajo).
     LOADED, META, NS_OF, FIRE_EVENT = g.LOADED, g.ADDON_META, g.NS_OF, g.FIRE_EVENT

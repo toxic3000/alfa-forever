@@ -6,13 +6,13 @@
 local B = AlfaBase
 B.IndiceFilas = [==[
 dia	inicio.horaMin	Tu tiempo de juego	De 15 minutos a 4 horas.
-manada	manada.compartir	Que la manada vea a mi personaje en el mapa	Quienes usan Alfa y comparten te ven en su mapa y pueden seguirte, y tú a ellos. Se envía tu zona, tu posición, tu nivel y tu clase cada 10 segundos mientras te mueves (cada 4 minutos si estás quieto), nunca dentro de mazmorras. Va por un canal oculto de Alfa: no sale en el chat, pero alguien que entre a ese canal con otro addon podría leerlo.
+manada	manada.compartir	Que la manada vea a mi personaje en el mapa	Quienes usan Alfa y comparten te ven en su mapa, y tú a ellos: zona, posición, nivel y clase, nunca en mazmorras. Va por un canal oculto: no sale en el chat, pero otro addon podría leerlo.
 manada		Lo que compartes con la manada	
 manada		Compartir con mi hermandad	Tu hermandad solo sabe tu versión de Alfa. Con un clic compartes tu clase y nivel, tu semana y tus logros (nunca dónde estás).
 manada	manada.capaGrupo	Tu grupo en el mapa	Tu grupo o banda en el mapa y el minimapa, con el color de su clase.
 manada	manada.capaJauria	La Jauría en el mapa	Los lobos que se dejan ver en el mapa. Un clic en su marca y la flecha te lleva.
 manada	manada.minimapa	También en el minimapa	Las marcas de la manada también en el minimapa, no solo en el mapa del mundo.
-manada	manada.invitarMenu	«Invitar al clan» en el clic derecho	Clic derecho en un jugador (su retrato, su nombre en el chat o tu grupo) y elige tu hermandad: la invitación le llega sin escribir su nombre. Para una comunidad, Alfa te deja el nombre listo para pegar en la ventana del juego.
+manada	manada.invitarMenu	«Invitar al clan» en el clic derecho	Clic derecho en un jugador y elige tu hermandad: la invitación le llega sin escribir su nombre. Para una comunidad, Alfa te deja el nombre listo para pegar en la ventana del juego.
 manada	manada.insigniaRetrato	Tu insignia en los retratos	Quien lleva la insignia de La Jauría la luce en el borde de su retrato: en el tuyo, el de tu objetivo y el de tu foco.
 manada	manada.rarosManada	Raros de la manada	Cuando un lobo encuentra un raro o un tesoro en tu zona, te avisa en qué guarida está. Si es la tuya, «Ir de caza»; si es otra, «Pedir entrar».
 manada	manada.llamados	Llamados de la manada	Cuando un lobo de tu zona pide ayuda, te avisa dónde está con «¡Voy!»: la flecha te lleva y le dice que vas.
@@ -31,7 +31,7 @@ manada	manada.quienTiene	Contestar «¿Quién tiene…?»	Si un lobo de tu herma
 manada	manada.logros	Festejos de la manada	Lya festeja cuando un lobo de tu hermandad llega al nivel 60, consigue su primera montura o caza un raro.
 manada	manada.logrosCompartir	Compartir mis logros	Tu hermandad se entera cuando llegas al nivel 60, consigues tu primera montura o cazas un raro.
 manada	manada.semanaCompartir	Compartir mi semana	Tus misiones, raros, mazmorras y niveles de la semana suman en «La semana de la manada» de tu hermandad.
-manada	manada.aprendeCompartir	Compartir lo que Alfa aprende	Quién da y recibe cada misión, dónde están los PNJ que Alfa aún no conocía, qué suelta cada criatura y cuánto tardan los vuelos y los barcos: lo que ves ayuda a tu hermandad, y lo suyo te ayuda a ti. Nunca tu nombre, y los lugares y el botín salen unos minutos después. También /alfa aprende.
+manada	manada.aprendeCompartir	Compartir lo que Alfa aprende	Quién da cada misión, dónde están los PNJ nuevos, qué suelta cada criatura y cuánto tardan los viajes: lo tuyo ayuda a tu hermandad y lo suyo a ti. Nunca tu nombre. También /alfa aprende.
 manada	manada.censo	Lobos con Alfa	Tu versión de Alfa a tu hermandad, para saber quién usa Alfa y quién debe actualizar. Tu nivel y tu zona solo si los compartes.
 manada	manada.bienvenida	Bienvenida a la manada	Una tarjeta al entrar a una hermandad, y otra cuando llega un lobo con Alfa a la tuya, con «Darle la bienvenida».
 manada	manada.semanaLogros	Logros de la semana	Lya festeja cuando tu semana llega a una meta: misiones, peces o lobos ayudados.
@@ -163,7 +163,7 @@ curacion	curacion.recordarApoyo	Recordar tu hechizo de apoyo	Antes de pelear, si
 enciclopedia	lookup.altClick	Alt+clic en un objeto abre su ficha	En tus bolsas, el botín, el chat o cualquier enlace: Alt+clic abre la guía para conseguirlo o, si no hay, su ficha en la enciclopedia.
 enciclopedia	enciclopedia.cuadro	Cuadro del objeto al pasar el ratón	Cuánto esperar con el ratón quieto antes de enseñarlo. Con Mayús lo ves al momento y comparado con tu equipo; con clic derecho, comparar y más.
 mundo	mundo.estiloMapa	Estilo del mapa	Terreno: al acercarte se ve el suelo real del minimapa, con sus montañas, ríos y tonos. Clásico: solo el mapa pintado del juego.
-mundo	mundo.teclaM	Abrir el mapa de Alfa con la tecla del mapa	La tecla que abre el mapa del juego (M) abre el de Alfa; en él, un botón te lleva al del juego. Apágalo y la tecla vuelve a abrir el del juego. También puedes darle una tecla propia en Opciones > Teclado > Alfa.
+mundo	mundo.teclaM	Abrir el mapa de Alfa con la tecla del mapa	La tecla del mapa (M) abre el de Alfa; en él, un botón te lleva al del juego. Apágalo y vuelve a abrir el del juego. También puedes darle su tecla en Opciones > Teclado > Alfa.
 mundo	mundo.recordarVista	Al reabrir el mapa pronto, volver a donde lo dejé	Si lo cierras y lo vuelves a abrir antes de tres minutos, el mapa queda donde lo estabas mirando. Si no, se abre sobre ti.
 mundo	mundo.botonMapa	Botones de Alfa en el mapa del juego	Junto a la lupa del mapa del juego: las capas, el modo limpio y «Mapa de Alfa» para cambiar al de Alfa.
 mundo	mundo.marcarEnMapaJuego	Marcadores con Mayús+clic derecho en el mapa del juego	El clic derecho solo sigue alejando el mapa del juego, como siempre.
@@ -332,7 +332,7 @@ lya	lya.aullidoMision	Aullar al completar una misión	Un aullido corto cada vez 
 lya	lya.aullarGrupo	Aullar con tu grupo	Cuando alguien de tu grupo sube de nivel, Lya aúlla, lo felicita y te deja felicitarlo en el chat con un clic.
 lya	lya.brincoLlegar	Brincar al llegar	Cuando llegas a donde apunta la flecha, Lya da un brinco de gusto. Sin palabras ni sonido.
 lya		Consejos vistos	Cada frase sale tres veces como mucho. Con esto vuelven a salir desde el principio.
-lya	lya.historias	Lya cuenta historias	Siempre: te ofrece la historia de cada misión y un dato de cada zona nueva. A veces: de las misiones que tomas sin leer, y no siempre. Solo si le pido: con clic derecho, «Cuéntame algo de aquí». Las historias se guardan igual.
+lya	lya.historias	Lya cuenta historias	Siempre: la historia de cada misión y un dato de cada zona nueva. A veces: solo de las que tomas sin leer. Solo si le pido: clic derecho, «Cuéntame algo de aquí». Las historias se guardan igual.
 lya	lya.minutosHistoria	Minutos entre historias	Lo menos que espera Lya entre una historia y otra. Nunca en combate ni en mazmorras.
 lya	lya.epilogo	El final de cada misión	Al entregar una misión, Lya te ofrece contarte cómo terminó.
 lya		Tus historias	Todas las misiones que Lya te guardó, por zona, con su historia completa. También con /alfa historias.
@@ -420,7 +420,7 @@ comodidades	comodidades.minimapaEstiloTema	Estilo	«Igual que Alfa» sigue el es
 comodidades	comodidades.minimapaCabecera	Barra de la zona con el estilo	La barra con el nombre de la zona y la hora toma los colores y la letra del estilo. Los botones de rastreo, calendario y correo quedan como siempre.
 comodidades	comodidades.chatHora	La hora en cada línea	Cada mensaje de tu chat empieza con la hora a la que llegó. Solo lo ves tú.
 comodidades	comodidades.chatClase	Nombres con el color de su clase	En tu chat, el nombre de cada jugador sale del color de su clase. Al apagarlo vuelve como lo tenías.
-comodidades	comodidades.chatCopiar	Copiar del chat	Las direcciones (http, www, discord.gg) se vuelven un enlace: un clic abre un cuadro para copiarla. Al pasar el ratón por una ventana de chat, un botón copia sus últimas líneas (también /alfa copiar). Nada se envía.
+comodidades	comodidades.chatCopiar	Copiar del chat	Las direcciones (http, www, discord.gg) se vuelven un enlace: un clic abre un cuadro para copiarla. Otro botón copia las últimas líneas del chat (/alfa copiar). Nada se envía.
 comodidades		Susurros a la vista	Guarda tus susurros por persona para leerlos después (/alfa susurros). Solo en tu computadora; Alfa nunca responde por ti.
 comodidades		Sonido al llegarte uno	Un sonido de Alfa, distinto al del juego, cuando alguien te susurra (una vez cada pocos segundos por persona).
 comodidades		Filtro de spam	La venta de oro no sale en tu chat. Nunca se filtra a tus amigos, tu hermandad ni tu grupo. Lo escondido se puede ver (/alfa filtrado).
@@ -432,7 +432,7 @@ comodidades	comodidades.conexionesInvitar	Con «Invitar» a un clic	Al final de 
 comodidades	comodidades.invitarSusurro	Invitar a quien te pide «inv»	Si un amigo o alguien de tu hermandad te susurra solo «inv» (o «invítame», «invite»…), Alfa lo invita a tu grupo. No le contesta nada; en tu chat te dice lo que hizo.
 comodidades	comodidades.invitarSusurroTodos	También a quien no conoces	Invita a cualquiera que te pida «inv», no solo a tus amigos y tu hermandad. Útil cuando armas grupo en el canal.
 comodidades	comodidades.susurrosPendientes	Lo que te escribieron mientras peleabas	Si te susurran en plena pelea o mientras estás ausente, al terminar un aviso te dice quién y qué, con «Responder» a un clic (lo envías tú).
-comodidades		Mostrar la barra de información	Una franja chica con tus cuadros por segundo y latencia, el oro de esta sesión, tu durabilidad, el espacio en bolsas, la experiencia por hora y la hora. Un clic en cada dato abre su página. Arrástrala a donde quieras.
+comodidades		Mostrar la barra de información	Una franja chica con tus cuadros por segundo, latencia, oro de la sesión, durabilidad, bolsas, experiencia por hora y la hora. Un clic en cada dato abre su página. Arrástrala a donde quieras.
 comodidades	comodidades.cuadro	Mejorar el cuadro de información	Enciende los cambios de abajo en el cuadro que sale al pasar el ratón por un personaje o criatura.
 comodidades	comodidades.cuadroObjetivo	Mostrar a quién apunta	Agrega una línea con el objetivo de esa unidad; si te tiene a ti, lo dice.
 comodidades	comodidades.cuadroAmigo	Mostrar si es tu amigo	Para tus amigos, «Tu amigo» y la nota que le pusiste; también para tus amigos de Battle.net.
@@ -446,7 +446,7 @@ comodidades	comodidades.colores	Colores de clase en los marcos	Pinta del color d
 comodidades	comodidades.coloresJugador	En tu marco	Un fondo del color de tu clase bajo tu nombre.
 comodidades	comodidades.coloresObjetivo	En el marco del objetivo	Si tu objetivo es un jugador, su fondo toma el color de su clase en lugar del de su reacción.
 comodidades	comodidades.barrasGrifos	Grifos	Los grifos (o dragones) a los lados de la barra principal. «Del color del estilo» necesita el estilo de las barras; «Ocultos» funciona siempre.
-comodidades	comodidades.barraForma	Avisar si la barra de una forma está vacía	Al cambiar de forma o de actitud, el juego usa otra barra de abajo. Si está vacía, Alfa te avisa una vez y puede llenar sus casillas vacías con las habilidades de esa forma que ya sabes, fuera de combate y sin tocar lo que ya tienes.
+comodidades	comodidades.barraForma	Avisar si la barra de una forma está vacía	Al cambiar de forma o de actitud, el juego usa otra barra. Si está vacía, Alfa te avisa una vez y puede llenarla con sus habilidades, fuera de combate y sin tocar lo que ya tienes.
 comodidades	comodidades.recargas	Números en las recargas	Sobre cada botón de tus barras que espera su recarga, cuánto le falta en grande. Usa los números del juego con la letra de Alfa, así siguen en mazmorras.
 comodidades	comodidades.recargasColor	Color según lo que falta	Amarillo los últimos 10 segundos y rojo los últimos 3.
 comodidades	comodidades.recargasDestello	Destello al quedar lista	El botón brilla un momento cuando la habilidad vuelve a estar lista (no con la recarga global).
@@ -472,7 +472,7 @@ comodidades	comodidades.probador	Mejorar el probador	Enciende los cambios de aba
 comodidades	comodidades.probadorBotones	Botones de objetos	A los lados del modelo, un botón por ranura: un clic oculta esa pieza y otro la vuelve a poner.
 comodidades	comodidades.probadorAnimacion	Control de animación	Abajo del modelo, elige lo que hace tu personaje (caminar, bailar, saludar…) y páusalo.
 comodidades	comodidades.vueloParada	Mostrar la siguiente parada	En un vuelo con escalas, una línea bajo el temporizador dice dónde es la siguiente parada y cuánto falta para llegar. Necesita el temporizador de vuelo encendido.
-bienvenida		¿Cuánto ruido?	Tranquilo, como viene Alfa: solo salta lo urgente, lo que pides y lo que es ahora o nunca; lo demás te espera en Inicio y en la campanita. Normal: también los avisos de cada día y el nombre de cada lugar. Todo: además los avisos al entrar, y Lya te acompaña platicando. Lo puedes deshacer.
+bienvenida		¿Cuánto ruido?	Tranquilo (como viene): solo lo urgente, lo que pides y lo que es ahora o nunca. Normal: también los avisos de cada día. Todo: además los avisos al entrar y la plática de Lya. Lo puedes deshacer.
 bienvenida		Alfa ahora habla menos	¿Lo quieres como lo tenías antes de actualizar?
 bienvenida		Cosa por cosa	El aullido, el lobo que te recibe, los anuncios de las zonas y qué partes de Alfa te avisan.
 bienvenida	bienvenida.aullido	Aullido al abrir Alfa	Un aullido de lobo, del propio juego, la primera vez que abres Alfa en cada sesión.
