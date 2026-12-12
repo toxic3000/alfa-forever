@@ -628,7 +628,10 @@ local function lineaSub(o)
 	if x.mejora then partes[#partes + 1] = K.Tenir("acento", x.pctMejora and x.pctMejora > 0 and format(L["te sirve (+%d %%)"], floor(x.pctMejora + 0.5)) or L["te sirve"])
 	elseif x.nivel then partes[#partes + 1] = format(L["te sirve al nivel %d"], x.nivel) end
 	local v = o.visto
-	if type(v) == "table" and (v.k or 0) > 0 then partes[#partes + 1] = format(L["tú: %d de %d"], v.n or 0, v.k) end
+	if type(v) == "table" and (v.k or 0) > 0 then
+		-- 1.7.2 (24): con lo que sumaron otros lobos ya no es solo «tú» (visto.lobos: de cuántas personas más)
+		partes[#partes + 1] = format((tonumber(v.lobos) or 0) > 0 and L["tu hermandad: %d de %d"] or L["tú: %d de %d"], v.n or 0, v.k)
+	end
 	if o.de and panel.pin and panel.pin.enemigos then
 		local Md = M.MapaDentro
 		local n = Md and Md.NombrePnj and Md.NombrePnj(o.de)

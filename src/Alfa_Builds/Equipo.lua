@@ -10,6 +10,8 @@
 -- AlfaEnciclopedia.Subtitulo. Los nombres, del juego.
 --
 --   E.Buscar(build, alListo)   alListo(resultado | nil, razon)
+--       1.7.2 (34): 4.º valor op = { pesos, porGrupo, vale = fn(id) -> bool }: otros pesos, más de
+--       POR_GRUPO por ranura y solo las piezas que `vale` acepte (Floja.lua)
 --   E.Resultado(build) -> resultado en caché (mismo build y nivel) | nil
 --   E.Guiar(itemID)            abre la guía para conseguirlo
 --   E.Ocupado() -> bool, avance (0..1)
@@ -177,14 +179,15 @@ local function puesto(w)
 	return out
 end
 
-local function insertar(lista, e)
+local function insertar(lista, e, tope)
+	tope = tope or POR_GRUPO
 	local pos = #lista + 1
 	for i, x in ipairs(lista) do
 		if e.puntos > x.puntos then pos = i break end
 	end
-	if pos <= POR_GRUPO then
+	if pos <= tope then
 		table.insert(lista, pos, e)
-		if #lista > POR_GRUPO then lista[#lista] = nil end
+		if #lista > tope then lista[#lista] = nil end
 	end
 end
 
@@ -232,7 +235,13 @@ local function paso()
 	end
 	-- Un objeto raro de la base no deja la búsqueda trabada en "Buscando…"
 	-- para siempre: se reporta y la página vuelve a ofrecer buscar.
+	-- 1.7.2 (34): con el presupuesto de todos (N.Tarea); antes, 300 piezas por cuadro tardaran lo que tardaran.
+	local Tr = N.Tarea
+	local t0 = Tr and Tr.Abrir and Tr.Abrir() or nil
+	t.t0 = t0
 	local ok, err = pcall(trozo, t)
+	if t0 then Tr.Cerrar(t0, "Alfa_Builds/Equipo.lua") end
+	if ok and t.acabo then ok, err = pcall(terminar) end
 	if not ok then
 		if trabajo == t then trabajo = nil end
 		if geterrorhandler then geterrorhandler()(err) end
@@ -242,8 +251,10 @@ end
 
 trozo = function(t)
 	local Q, AD = Eq(), Datos()
+	local Tr = N.Tarea
 	local fin = math.min(#t.ids, t.i + POR_CUADRO)
 	for k = t.i + 1, fin do
+		if t.t0 and k > t.i + 1 and k % 5 == 0 and not Tr.Sigue(t.t0) then fin = k - 1 break end
 		local id = t.ids[k]
 		local rec = registro(AD, id)
 		if rec and not rec.grupo and grupoDeInv[rec.inv] and (rec.calidad or 0) >= 2 and (rec.calidad or 0) <= 4 then
@@ -255,7 +266,7 @@ trozo = function(t)
 				cerca = (rec.ilvl or 0) <= t.nivel + ADELANTE + 2 and (rec.ilvl or 0) >= t.nivel - ATRAS
 			end
 			-- (solo lo que se consigue: con alguna fuente en los datos)
-			if cerca and AD.FuentesDe(id) then
+			if cerca and AD.FuentesDe(id) and (not t.vale or t.vale(id)) then
 				local info = Q.DeRegistro(rec, id)
 				if info then
 					local ok, usable, _, minLevel = pcall(Q.Usable, info)
@@ -265,7 +276,7 @@ trozo = function(t)
 								local s = puntuar(info, t.w, g.clave == "secundaria")
 								if s and s > 0 then
 									t.mejores[g.clave] = t.mejores[g.clave] or {}
-									insertar(t.mejores[g.clave], { id = id, puntos = s, req = math.max(req, minLevel or 0), calidad = rec.calidad })
+									insertar(t.mejores[g.clave], { id = id, puntos = s, req = math.max(req, minLevel or 0), calidad = rec.calidad }, t.porGrupo)
 								end
 							end
 						end
@@ -277,7 +288,7 @@ trozo = function(t)
 	t.i = fin
 	if t.alAvance then pcall(t.alAvance, t.i / math.max(1, #t.ids)) end
 	if t.i >= #t.ids then
-		terminar()
+		t.acabo = true
 	else
 		N.Despues(0, paso)
 	end
@@ -285,16 +296,17 @@ end
 
 -- -> true | false, razon ("espera" | "codex" | "pesos" | "ocupado")
 -- 1.4.8 (U26): en combate la búsqueda espera al final de la pelea («espera»).
-function E.Buscar(b, alListo, alAvance)
+function E.Buscar(b, alListo, alAvance, op)
+	op = op or {}
 	if trabajo then return false, "ocupado" end
 	if InCombatLockdown() then
 		N.FueraDeCombate("builds.buscarEquipo", function()
-			local ok, razon = E.Buscar(b, alListo, alAvance)
+			local ok, razon = E.Buscar(b, alListo, alAvance, op)
 			if not ok and alListo then alListo(nil, razon) end
 		end)
 		return false, "espera"
 	end
-	local w = M.Pesos.Pesos(b)
+	local w = op.pesos or M.Pesos.Pesos(b)
 	if not w then return false, "pesos" end
 	local AD, Q = Datos(), Eq()
 	if not (AD and AD.CargarObjetos and AD.CadaObjeto and AD.Objeto and Q) then return false, "codex" end
@@ -302,7 +314,7 @@ function E.Buscar(b, alListo, alAvance)
 	local ids = {}
 	AD.CadaObjeto(function(id) ids[#ids + 1] = id end)
 	if #ids == 0 then return false, "codex" end
-	trabajo = { build = b, ids = ids, i = 0, mejores = {}, w = w, alListo = alListo, alAvance = alAvance,
+	trabajo = { build = b, ids = ids, i = 0, mejores = {}, w = w, alListo = alListo, alAvance = alAvance, vale = op.vale, porGrupo = op.porGrupo,
 		nivel = E.MiNivel(), dual = E.PuedeDosArmas(), dosManos = E.LlevasDosManos() }
 	N.Despues(0, paso)
 	return true

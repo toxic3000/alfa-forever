@@ -439,13 +439,13 @@ local function nuevaFilaSigue(padre)
 		K.SetIcono(self.Icono, s.icono or "ic-flecha", s.tono or "acento")
 		K.Escribir(self.Texto, s.texto)
 		self.Boton:SetTexto(s.boton or L["Ir"])
-		self.alfaClic = s.alClic
+		self.alfaClic, self.alfaLineas = s.alClic, s.lineas
 		self.Boton:SetShown(s.alClic ~= nil)
 	end
-	-- -> su alto: el texto en hasta dos renglones (nada se corta con «…»).
+	-- -> su alto: el texto en hasta dos renglones, o los que pida (nada se corta con «…»).
 	function f:Acomodar(w)
 		local bw = self.Boton:IsShown() and (self.Boton:AnchoNatural() + 16) or 10
-		local h = K.Parrafo(self.Texto, w - 32 - bw, 2)
+		local h = K.Parrafo(self.Texto, w - 32 - bw, self.alfaLineas or 2)
 		self.Texto:ClearAllPoints()
 		self.Texto:SetPoint("LEFT", self, "LEFT", 32, 0)
 		local alto = max(SIGUE_H, h + 14)
@@ -495,6 +495,9 @@ local function nuevaPista(padre)
 	return f
 end
 
+-- (1.7.2: Alfa_Builds/Floja.lua ya sabe tu pieza más floja, o le llegó un nombre)
+function Fi.AlHallarPieza() if v and v:IsShown() and not enCombate() then pcall(Fi.Pintar) end end
+
 -- «Lo que sigue»: lo más útil ahora, cada uno con su botón.
 function Fi.LoQueSigue(d)
 	local out = {}
@@ -519,6 +522,13 @@ function Fi.LoQueSigue(d)
 		-- 1.5.0 (UX): «Te queda 1 espacio» (antes, «Te quedan 1 espacios»).
 		out[#out + 1] = { icono = "ic-bolsas", tono = "aviso", texto = N.Plural(d.libres, L["Te queda %d espacio en tus bolsas"], L["Te quedan %d espacios en tus bolsas"]),
 			boton = L["Ver"], alClic = function() N.Abrir("bolsas") end }
+	end
+	-- 1.7.2 (34): tu pieza más floja y de dónde sale la siguiente (Alfa_Builds/Floja.lua). La busca en pedazos un momento
+	-- después de abrir la ficha y entonces se pinta otra vez; sin nada mejor a tu alcance, no dice nada.
+	local Bu = rawget(_G, "AlfaBuilds")
+	if #out < Fi.MAX_SIGUE and type(Bu) == "table" and type(Bu.PiezaFloja) == "function" then
+		local ok, s = pcall(Bu.PiezaFloja, v and v:IsShown() and Fi.AlHallarPieza or nil)
+		if ok and type(s) == "table" then out[#out + 1] = s end
 	end
 	-- 1.4.3 (74): tu montura, si ya va cerca (Montura.lua).
 	local Mt = M.Montura

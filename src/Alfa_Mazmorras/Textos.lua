@@ -833,3 +833,13 @@ M.EN["¿Con el plano supiste hacia dónde ir?"] = "Did the plan tell you which w
 M.EN["Sí, se entiende"] = "Yes, it's clear"
 M.EN["No, le faltan paredes"] = "No, it needs walls"
 -- (fin de 1.7.1 confirmar)
+-- 1.7.2 (mazmorras)
+M.EN["tu hermandad: %d de %d"] = "your guild: %d of %d"
+M.EN["El plano y tu lugar coinciden"] = "The map and your spot match"
+M.EN["Se marca al entrar a una mazmorra por su puerta y al vencer a un jefe."] = "It marks itself when you walk into a dungeon and when you defeat a boss."
+M.EN["El juego no dice tu lugar dentro, así que no hay qué comparar (sin dato: %d, secreto: %d, de otro mapa: %d)."] = "The game doesn't say where you are inside, so there's nothing to compare (no data: %d, secret: %d, another map: %d)."
+M.EN["%d de %d lugares coinciden, a %d yardas en promedio (el más lejano, a %d)."] = "%d of %d spots match, %d yards off on average (the farthest, %d)."
+M.EN["No coinciden: %d de %d lugares salen lejos (el peor, a %d yardas)."] = "They don't match: %d of %d spots are far off (the worst, %d yards)."
+M.EN["El juego da el norte y el oeste cambiados."] = "The game gives north and west swapped."
+M.EN["El juego da las coordenadas con otro signo."] = "The game gives the coordinates with the opposite sign."
+M.EN["En %d, tu flecha saldría en otro piso."] = "In %d of them, your arrow would show on another floor."

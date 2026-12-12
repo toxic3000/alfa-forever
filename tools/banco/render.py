@@ -412,6 +412,10 @@ def render(entries, rect, out_path, fonts_dir, scale=1.25):
                 caja = (max(0, int(x0) - 6), max(0, int(y0) - 6), min(W, int(x1) + 6), min(H, int(y1) + 6))
                 if caja[2] > caja[0] and caja[3] > caja[1]:
                     recortes.append((caja, base.crop(caja), (cx0, cy0, cx1, cy1)))
+        if e["kind"] == "Line":  # 1.7.2: solo si la escena pone BANCO_LINEAS (dump.lua)
+            d.line([((e["x1"] - l0) * scale, (b0 + h0 - e["y1"]) * scale), ((e["x2"] - l0) * scale, (b0 + h0 - e["y2"]) * scale)],
+                   fill=col, width=max(1, round(e["grueso"] * scale)))
+            continue
         if e["kind"] == "Texture" and e.get("g1") is not None and (e.get("tex") or "").endswith("white"):
             g1, g2 = e["g1"], e["g2"]
             g1 = list(g1.values()) if hasattr(g1, "values") else list(g1)

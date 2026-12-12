@@ -767,19 +767,26 @@ function Pz.MapaJefes(padre)
 		end
 		local porFila = max(1, floor(ancho / CELDA))
 		local cw = floor(ancho / min(porFila, n))
-		local altoNombre = 0
-		for i = 1, n do
-			local c = self.celdas[i]
-			K.Parrafo(c.Nombre, cw - 6, 2)
-			altoNombre = max(altoNombre, K.AltoTexto and K.AltoTexto(c.Nombre) or 14)
+		-- 1.7.2: hasta tres renglones («Alta interrogadora Gerstahn» perdía el último), y cada fila con
+		-- su propio alto: solo crece la que lo necesita.
+		local filas = floor((n - 1) / porFila) + 1
+		local arriba, alto = {}, 0
+		for fila = 0, filas - 1 do
+			local altoNombre = 0
+			for i = fila * porFila + 1, min(n, (fila + 1) * porFila) do
+				altoNombre = max(altoNombre, K.Parrafo(self.celdas[i].Nombre, cw - 6, 3))
+			end
+			arriba[fila] = alto
+			alto = alto + MEDALLA + 4 + altoNombre + ESP.m
 		end
-		local altoFila = MEDALLA + 4 + altoNombre + ESP.m
+		arriba[filas] = alto
 		for i = 1, n do
 			local c = self.celdas[i]
 			local fila, col = floor((i - 1) / porFila), (i - 1) % porFila
+			local y = arriba[fila]
 			c:ClearAllPoints()
-			c:SetSize(cw, altoFila)
-			c:SetPoint("TOPLEFT", self, "TOPLEFT", col * cw, -fila * altoFila)
+			c:SetSize(cw, arriba[fila + 1] - y)
+			c:SetPoint("TOPLEFT", self, "TOPLEFT", col * cw, -y)
 			c:Show()
 			-- La línea hasta el siguiente de la misma fila.
 			local l = self.lineas[i]
@@ -790,15 +797,14 @@ function Pz.MapaJefes(padre)
 				end
 				l:ClearAllPoints()
 				l:SetPoint("LEFT", c.Medalla, "RIGHT", 4, 0)
-				l:SetPoint("RIGHT", self, "TOPLEFT", (col + 1) * cw + floor((cw - MEDALLA) / 2) - 4, -fila * altoFila - MEDALLA / 2)
+				l:SetPoint("RIGHT", self, "TOPLEFT", (col + 1) * cw + floor((cw - MEDALLA) / 2) - 4, -y - MEDALLA / 2)
 				l:Show()
 			elseif l then
 				l:Hide()
 			end
 		end
 		for i = n, #self.lineas do if self.lineas[i] then self.lineas[i]:Hide() end end
-		local filas = floor((n - 1) / porFila) + 1
-		local alto = filas * altoFila - ESP.m
+		alto = alto - ESP.m
 		self:SetSize(ancho, alto)
 		return alto
 	end

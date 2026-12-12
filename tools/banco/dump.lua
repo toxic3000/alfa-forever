@@ -5,6 +5,15 @@ local function enPantalla(f)
   if RECT_PANTALLA then return RECT_PANTALLA(f) end
   return f:GetRect()
 end
+-- 1.7.2: las líneas (CreateLine) solo se dibujan si la escena lo pide (BANCO_LINEAS = true): las capturas de
+-- siempre (tools/regresion.py) no cambian.
+local PX, PY = { LEFT = 0, RIGHT = 1, TOPLEFT = 0, BOTTOMLEFT = 0, TOPRIGHT = 1, BOTTOMRIGHT = 1 }, { TOP = 1, BOTTOM = 0, TOPLEFT = 1, TOPRIGHT = 1, BOTTOMLEFT = 0, BOTTOMRIGHT = 0 }
+local function punta(p)
+  if type(p) ~= "table" or type(p[2]) ~= "table" then return nil end
+  local l, b, w, h = enPantalla(p[2])
+  local e = ESCALA_EFECTIVA and ESCALA_EFECTIVA(p[2]) or 1
+  return l + w * (PX[p[1]] or 0.5) + (p[3] or 0) * e, b + h * (PY[p[1]] or 0.5) + (p[4] or 0) * e
+end
 local function escala(f) return ESCALA_EFECTIVA and ESCALA_EFECTIVA(f) or 1 end
 local LAYER = { BACKGROUND = 1, BORDER = 2, ARTWORK = 3, OVERLAY = 4, HIGHLIGHT = 9 }
 local STRATA = { BACKGROUND = 1, LOW = 2, MEDIUM = 3, HIGH = 4, DIALOG = 5, FULLSCREEN = 6, FULLSCREEN_DIALOG = 7, TOOLTIP = 8 }
@@ -120,6 +129,20 @@ function DUMP(root, extra)
             local pl, pb, pw, ph = enPantalla(f)
             e.pl, e.pb, e.pw, e.ph = pl, pb, pw, ph
           end
+          local clip = clipOf(c)
+          if clip then e.cl, e.cb, e.cw, e.ch = clip[1], clip[2], clip[3], clip[4] end
+          out[#out + 1] = e
+        end
+      elseif k == "Line" then
+        local x1, y1 = punta(rawget(c, "_ini"))
+        local x2, y2 = punta(rawget(c, "_fin"))
+        if rawget(_G, "BANCO_LINEAS") and c._shown and x1 and x2 then
+          seq = seq + 1
+          local vc = c._vc or { 1, 1, 1, 1 }
+          local e = { kind = "Line", l = math.min(x1, x2), b = math.min(y1, y2), w = math.abs(x2 - x1), h = math.abs(y2 - y1),
+            strata = strataOf(f), level = f:GetFrameLevel(), layer = LAYER[c._layer or "ARTWORK"] or 3, sub = c._sub or 0, seq = seq,
+            alpha = (c._alpha or 1) * (f:GetEffectiveAlpha() or 1), r = vc[1], g = vc[2], bb = vc[3], a = vc[4] or 1,
+            x1 = x1, y1 = y1, x2 = x2, y2 = y2, grueso = rawget(c, "_grueso") or 1 }
           local clip = clipOf(c)
           if clip then e.cl, e.cb, e.cw, e.ch = clip[1], clip[2], clip[3], clip[4] end
           out[#out + 1] = e

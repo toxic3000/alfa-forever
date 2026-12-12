@@ -1114,6 +1114,8 @@ end
 function Bj.Sonda(motivo, enc)
 	local key = D.MazmorraActual and D.MazmorraActual()
 	if not key then return nil end
+	-- 1.7.2 (35): tu lugar contra el del plano, para /alfa confirmar (Contraste.lua).
+	if M.Contraste then pcall(M.Contraste.Medir, motivo, enc) end
 	local inst = D.MapaDe and D.MapaDe(key)
 	local Md = M.MapaDentro
 	local wx, wy, z, c

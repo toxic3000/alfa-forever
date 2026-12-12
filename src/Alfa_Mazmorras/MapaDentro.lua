@@ -46,7 +46,7 @@ local L = N.Textos(M.EN)
 local D = M.D
 
 local type, ipairs, pairs, pcall, tonumber, format = type, ipairs, pairs, pcall, tonumber, string.format
-local floor, max, min, ceil = math.floor, math.max, math.min, math.ceil
+local floor, max, min, ceil, abs = math.floor, math.max, math.min, math.ceil, math.abs
 local ESP = K.ESP
 
 local Md = {}
@@ -599,10 +599,15 @@ function Md.VistaDondeEstas(pp)
 	if not pp then return nil end
 	local wx, wy, z = Md.MiLugarMundo(pp.inst)
 	if not wx then return nil end
+	return Md.VistaDe(pp, wx, wy, z), wx, wy, z
+end
+
+-- La vista de un punto cualquiera de la instancia (1.7.2: también lo pregunta Contraste.lua) -> i
+function Md.VistaDe(pp, wx, wy, z)
 	if pp.comun then
 		local i = 1
 		for k, v in ipairs(pp.vistas) do if z and z >= v.desde and z < v.hasta then i = k end end
-		return i, wx, wy, z
+		return i
 	end
 	-- (las alas: la más cercana a ti)
 	local mejor, d2
@@ -612,7 +617,7 @@ function Md.VistaDondeEstas(pp)
 		local d = dx * dx + dy * dy
 		if not d2 or d < d2 then mejor, d2 = k, d end
 	end
-	return mejor, wx, wy, z
+	return mejor
 end
 
 -- Tu lugar en esa vista (0-1) | nil (sin posición del juego o en otra vista).
@@ -806,6 +811,62 @@ local function ratonPlano(c, si)
 	end
 end
 
+-- 1.7.2 (33): lo que mide un nombre del plano, en un renglón y en dos, y con su número (al margen):
+-- una vez por texto y por letra, no en cada acercamiento. -> el item que acomoda Rotulos.lua:
+--   { w, h, t1 } { w2, h2, t2 } (en dos) { wm, hm, tm } { wm2, hm2, tm2 } (al margen)
+local ANCLA = { LEFT = "TOPLEFT", RIGHT = "TOPRIGHT", CENTER = "TOP" }
+local function ponerRotulo(fs, it, texto, lienzo, R)
+	local c, al = it.caja, it.alinear or "CENTER"
+	fs:SetWordWrap(it.dos and true or false) -- (el salto de renglón ya va en el texto)
+	fs:SetJustifyH(al)
+	K.Escribir(fs, texto)
+	-- (al margen casi siempre sobra lugar hacia afuera: unos pixeles de más y ninguna letra se corta)
+	local sobra = it.lugar == "margen" and max(0, min(8, al == "RIGHT" and c[1] - R.x0 or R.x1 - c[3])) or 0
+	fs:SetWidth(c[3] - c[1] + sobra)
+	fs:ClearAllPoints()
+	fs:SetPoint(ANCLA[al], lienzo, "TOPLEFT", (al == "LEFT" and c[1]) or (al == "RIGHT" and c[3]) or (c[1] + c[3]) / 2, -c[2])
+end
+local function anchoDe(fs, texto)
+	K.Escribir(fs, texto)
+	fs:SetWidth(0)
+	-- (un respiro de 3 %: con la ventana a escala, la letra dibujada mide un pelo más de lo
+	-- que dice la medida y el nombre salía «(jefe fin…»)
+	return floor(K.AnchoTexto(fs) * 1.03 + 2)
+end
+-- En dos renglones parejos, por el espacio de en medio (el chino casi nunca lleva: se queda en uno).
+local function partir(texto)
+	local mejor, corte
+	for i in texto:gmatch("() ") do
+		local l = max(K.AnchoEstimado(texto:sub(1, i - 1), 11), K.AnchoEstimado(texto:sub(i + 1), 11))
+		if not mejor or l < mejor then mejor, corte = l, i end
+	end
+	if corte then return texto:sub(1, corte - 1), texto:sub(corte + 1) end
+end
+local DOS_RENGLONES = 80 -- un nombre más corto que esto no se parte
+local function medirRotulo(fs, texto, num, it)
+	if it and it.t1 == texto and it.num == num and it.gen == K.genPintado then return it end
+	it = { t1 = texto, num = num, gen = K.genPintado, w = 1, h = 12, wm = 1, hm = 12 }
+	if texto == "" then K.Escribir(fs, "") return it end
+	fs:SetWordWrap(false)
+	it.w, it.h = anchoDe(fs, texto), K.num(K.AltoTexto(fs), 12)
+	local prefijo = num ~= "" and (num .. " · ") or ""
+	it.tm, it.wm, it.hm = prefijo .. texto, it.w, it.h
+	if prefijo ~= "" then it.wm = anchoDe(fs, it.tm) end
+	local a, b = nil, nil
+	if it.w > DOS_RENGLONES then a, b = partir(texto) end
+	if a then
+		local wb = anchoDe(fs, b)
+		it.w2, it.t2 = max(anchoDe(fs, a), wb), a .. "\n" .. b
+		it.wm2, it.tm2 = max(prefijo ~= "" and anchoDe(fs, prefijo .. a) or it.w2, wb), prefijo .. a .. "\n" .. b
+		fs:SetWordWrap(true)
+		K.Escribir(fs, it.t2)
+		fs:SetWidth(it.w2)
+		it.h2 = max(it.h * 2, K.num(K.AltoTexto(fs), 24))
+		it.hm2 = it.h2
+	end
+	return it
+end
+
 local function crearPlano(padre)
 	local c = CreateFrame("Frame", nil, padre)
 	planos[c] = true
@@ -813,6 +874,9 @@ local function crearPlano(padre)
 	if c.SetClipsChildren then c:SetClipsChildren(true) end
 	c.Lienzo = CreateFrame("Frame", nil, c)
 	c.Lienzo:SetSize(10, 10)
+	-- 1.7.2 (33): los letreros, en su propia capa sobre los puntos rojos (y hasta el margen del plano).
+	c.Letreros = CreateFrame("Frame", nil, c.Lienzo)
+	c.Letreros:SetAllPoints(c.Lienzo)
 	c.piezas = {}
 	c.zoom, c.ox, c.oy = 1, 0, 0
 	c.Flecha = K.Icono(c.Lienzo, "ic-flecha", 22, "acento", "OVERLAY")
@@ -917,6 +981,16 @@ local function crearPlano(padre)
 		local lista = (self.arte and self.mapaArte and Bj and Bj.Pines(self.mapaArte, self.key)) or (self.arte and self.mapaArte and Md.Jefes(self.mapaArte)) or {}
 		self.pines = lista
 		local _, _, lw, lh = self:Medidas()
+		-- 1.7.2 (33): con jefes casi encimados, calaveras más chicas (si no, se tapan entre ellas).
+		local cerca
+		for a = 1, #lista do
+			for b = a + 1, #lista do
+				local dx, dy = (lista[a].x - lista[b].x) * lw, (lista[a].y - lista[b].y) * lh
+				local d = dx * dx + dy * dy
+				if not cerca or d < cerca then cerca = d end
+			end
+		end
+		local achica = cerca and cerca < 17 * 17 and 0.75 or 1
 		for i, j in ipairs(lista) do
 			local m = self.jefes[i]
 			if not m then
@@ -925,13 +999,11 @@ local function crearPlano(padre)
 				-- 1.5.7 (H9): la calavera propia (ic-jefe), no la mira de «Centrar en mí».
 				m.Icono = K.Icono(m, "ic-jefe", 16, "texto", "OVERLAY")
 				m.Icono:SetPoint("CENTER")
-				m.Numero = K.Texto(self.Lienzo, "pequeno", "texto")
+				m.Numero = K.Texto(self.Letreros, "pequeno", "texto")
 				m.Numero:SetPoint("BOTTOMRIGHT", m, "BOTTOMRIGHT", 6, -4)
 				m.Listo = K.Icono(m, "ic-exito", 12, "exito", "OVERLAY")
 				m.Listo:SetPoint("TOPRIGHT", m, "TOPRIGHT", 6, 4)
-				m.Nombre = K.Texto(self.Lienzo, "pequeno", "texto")
-				m.Nombre:SetPoint("TOP", m, "BOTTOM", 0, -1)
-				m.Nombre:SetWordWrap(false)
+				m.Nombre = K.Texto(self.Letreros, "pequeno", "texto")
 				-- (1.7.0, M2: el nombre puede ir escondido si no cabe sin encimarse: lo dice su globo)
 				m:SetScript("OnShow", function(me) me.Nombre:SetShown(not me.sinNombre) if me.alfaNum then me.Numero:Show() end end)
 				m:SetScript("OnHide", function(me) me.Nombre:Hide() me.Numero:Hide() end)
@@ -958,7 +1030,7 @@ local function crearPlano(padre)
 				self.jefes[i] = m
 			end
 			m.pin = j
-			local tam = j.final and 28 or (j.siguiente and 26 or 22)
+			local tam = floor((j.final and 28 or (j.siguiente and 26 or 22)) * achica)
 			m:SetSize(tam, tam)
 			m.alfaTam = tam
 			m:SetFrameLevel(self.Lienzo:GetFrameLevel() + 4) -- (sobre los puntos de los enemigos)
@@ -982,13 +1054,8 @@ local function crearPlano(padre)
 			if j.final and not j.oculto then nombre = format(L["%s (jefe final)"], nombre) end
 			-- 1.7.0 (M5): lo que Alfa aprendió al pelear, siempre dicho como aproximado.
 			if j.aprendido and j.propio then nombre = nombre ~= "" and format(L["%s (aprox.)"], nombre) or L["aprox."] end
-			K.Escribir(m.Nombre, nombre)
-			K.ColorTexto(m.Nombre, j.siguiente and "acento" or ((j.vencido or j.oculto) and "textoTenue" or "texto"))
-			-- (un respiro de 3 %: con la ventana a escala, la letra dibujada mide un pelo más de lo
-			-- que dice la medida y el nombre salía «(jefe fin…»)
-			m.alfaAncho = nombre ~= "" and floor(K.Ajustar(m.Nombre, 230) * 1.03 + 2) or 1
-			if m.alfaAncho > 1 then m.Nombre:SetWidth(m.alfaAncho) end
-			m.alfaAlto = K.num(K.AltoTexto(m.Nombre), 12)
+			K.ColorTexto(m.Nombre, j.siguiente and "acento" or ((j.vencido or j.oculto or j.tenue) and "textoTenue" or "texto"))
+			m.alfaItem = medirRotulo(m.Nombre, nombre, num, m.alfaItem)
 			m.Nombre:SetAlpha(j.tenue and 0.4 or 1)
 			m:Show()
 		end
@@ -1008,84 +1075,93 @@ local function crearPlano(padre)
 		self:PonerAqui(lista, lw, lh)
 		self:AcomodarNombres(lw, lh)
 	end
-	-- 1.7.0 (M2): los nombres de los jefes no se enciman a ningún zoom. Cada nombre busca su
-	-- lugar (abajo, arriba, a un lado o en una esquina de su calavera) sin tapar otro nombre,
-	-- otra calavera, la entrada ni «Estás por aquí»; los que importan más eligen primero (el
-	-- siguiente, el final, los que faltan). Si no cabe en ninguno, ese nombre se esconde (su
-	-- número se queda y el globo lo dice): al acercar, vuelve.
-	local LUGARES = { "abajo", "arriba", "derecha", "izquierda", "abajoDerecha", "abajoIzquierda", "arribaDerecha", "arribaIzquierda" }
-	local function choca(a, b) return a[1] < b[3] and b[1] < a[3] and a[2] < b[4] and b[2] < a[4] end
+	-- 1.7.0 (M2): los nombres de los jefes no se enciman a ningún zoom; los que importan más eligen
+	-- lugar primero (el siguiente, el final, los que faltan).
 	local function prioridad(j)
 		if j.siguiente and not j.tenue then return 1 end
 		if j.final and not j.tenue then return 2 end
 		if j.tenue then return 5 end
 		return j.vencido and 4 or 3
 	end
-	local function caja(lugar, px, py, t, w, h)
-		if lugar == "abajo" then return { px - w / 2, py + t / 2 + 5, px + w / 2, py + t / 2 + 5 + h } end
-		if lugar == "arriba" then return { px - w / 2, py - t / 2 - 5 - h, px + w / 2, py - t / 2 - 5 } end
-		if lugar == "derecha" then return { px + t / 2 + 8, py - h / 2, px + t / 2 + 8 + w, py + h / 2 } end
-		if lugar == "izquierda" then return { px - t / 2 - 3 - w, py - h / 2, px - t / 2 - 3, py + h / 2 } end
-		-- (las esquinas: el nombre empieza o termina en el borde de la calavera)
-		local y0 = (lugar == "abajoDerecha" or lugar == "abajoIzquierda") and py + t / 2 + 5 or py - t / 2 - 5 - h
-		local x0 = (lugar == "abajoDerecha" or lugar == "arribaDerecha") and px - t / 2 or px + t / 2 - w
-		return { x0, y0, x0 + w, y0 + h }
+	-- Las guías (del nombre a su calavera, cuando va al margen o en un hueco).
+	c.guias = {}
+	local function guia(self, i, it, lw, rol, alfa)
+		local l = self.guias[i]
+		if not l then
+			l = self.Lienzo:CreateLine(nil, "ARTWORK", nil, 7)
+			l:SetColorTexture(1, 1, 1, 1)
+			l:SetThickness(1.5)
+			self.guias[i] = l
+		end
+		-- (sale del borde de la calavera, no de en medio)
+		local dx, dy = it.gx - it.px, it.gy - it.py
+		local d = math.sqrt(dx * dx + dy * dy)
+		local r = min(d, it.t / 2 + 1)
+		local ux, uy = d > 0 and dx / d * r or 0, d > 0 and dy / d * r or 0
+		l:SetStartPoint("TOPLEFT", self.Lienzo, it.px + ux, -(it.py + uy))
+		l:SetEndPoint("TOPLEFT", self.Lienzo, it.gx, -it.gy)
+		local R, G, B = K.Color(rol)
+		l:SetVertexColor(R or 1, G or 1, B or 1)
+		l:SetAlpha(alfa)
+		l:Show()
 	end
+	-- 1.7.2 (33): el acomodo es de Rotulos.lua: junto a su calavera si ahí no tapa nada; si no, al
+	-- margen del plano con su número y una guía. «Entrada» y «Estás por aquí» buscan lugar igual.
+	local items, muros, puntos = {}, {}, {}
 	function c:AcomodarNombres(lw, lh)
-		local fijos, pines = {}, {}
+		local w, h = self:Medidas()
+		wipe(items) wipe(muros) wipe(puntos)
+		for _, f in ipairs({ self.Entrada or false, self.Aqui or false }) do
+			if f and f:IsShown() and f.alfaItem then
+				local it = f.alfaItem
+				it.texto, it.prioridad, it.orden = f.Texto, 0, #items
+				items[#items + 1] = it
+				muros[#muros + 1] = { it.px - it.t / 2, it.py - it.t / 2, it.px + it.t / 2, it.py + it.t / 2, dueno = it }
+			end
+		end
 		for _, m in ipairs(self.jefes) do
 			if m:IsShown() and m.pin then
 				local px, py, t = m.pin.x * lw, m.pin.y * lh, m.alfaTam or 22
+				local it = m.alfaItem
+				it.px, it.py, it.t, it.texto, it.pin = px, py, t, m.Nombre, m
+				it.prioridad, it.orden = prioridad(m.pin), tonumber(m.pin.orden) or 0
 				-- (la calavera con su número abajo a la derecha y su palomita arriba)
-				m.alfaCaja = { px - t / 2, py - t / 2 - 4, px + t / 2 + 6, py + t / 2 + 4 }
-				fijos[#fijos + 1] = m.alfaCaja
-				pines[#pines + 1] = m
+				muros[#muros + 1] = { px - t / 2, py - t / 2 - 4, px + t / 2 + 6, py + t / 2 + 4, dueno = it }
+				m.sinNombre, m.alfaLugar = nil, nil
+				if it.w > 1 then items[#items + 1] = it else m.Nombre:Hide() end
 			end
 		end
-		for _, f in ipairs({ self.Entrada or false, self.Aqui or false }) do
-			if f and f:IsShown() and f.alfaCajas then
-				for _, b in ipairs(f.alfaCajas) do fijos[#fijos + 1] = b end
+		for _, m in ipairs(self.enemigos) do
+			if m:IsShown() and m.grupo then
+				local n = #puntos
+				puntos[n + 1], puntos[n + 2], puntos[n + 3] = m.grupo.x * lw, m.grupo.y * lh, (m.alfaTam or 8) / 2
 			end
 		end
-		table.sort(pines, function(a, b)
-			local pa, pb = prioridad(a.pin), prioridad(b.pin)
-			if pa ~= pb then return pa < pb end
-			return (tonumber(a.pin.orden) or 0) < (tonumber(b.pin.orden) or 0)
-		end)
-		local puestos = {}
-		self.nombresEscondidos = 0
-		for _, m in ipairs(pines) do
-			local px, py, t = m.pin.x * lw, m.pin.y * lh, m.alfaTam or 22
-			local w, h = m.alfaAncho or 0, m.alfaAlto or 12
-			local elegido, cj
-			if w > 1 then
-				for _, lugar in ipairs(LUGARES) do
-					local b = caja(lugar, px, py, t, w, h)
-					local bien = b[1] >= -2 and b[2] >= -2 and b[3] <= lw + 2 and b[4] <= lh + 2
-					if bien then
-						for _, o in ipairs(fijos) do if o ~= m.alfaCaja and choca(b, o) then bien = false break end end
-					end
-					if bien then
-						for _, o in ipairs(puestos) do if choca(b, o) then bien = false break end end
-					end
-					if bien then elegido, cj = lugar, b break end
+		-- (hasta dónde se escribe: lo que se ve del recuadro, o el plano entero si ya es más grande)
+		local mx, my = max(0, (w - lw) / 2 - 4), max(0, (h - lh) / 2 - 2)
+		self.Letreros:ClearAllPoints()
+		self.Letreros:SetPoint("TOPLEFT", self.Lienzo, "TOPLEFT", -mx - 2, my)
+		self.Letreros:SetPoint("BOTTOMRIGHT", self.Lienzo, "BOTTOMRIGHT", mx + 2, -my)
+		self.Letreros:SetFrameLevel(self.Lienzo:GetFrameLevel() + 3) -- (sobre los puntos, bajo las calaveras)
+		local R = { lw = lw, lh = lh, x0 = -mx - 2, x1 = lw + mx + 2, y0 = -my, y1 = lh + my }
+		self.nombresEscondidos = M.Rotulos.Acomodar(items, muros, puntos, R)
+		local nGuias = 0
+		for _, it in ipairs(items) do
+			local fs, m = it.texto, it.pin
+			if m then m.alfaLugar, m.sinNombre = it.lugar, not it.lugar or nil end
+			if it.lugar then
+				local margen = it.lugar ~= "cerca"
+				ponerRotulo(fs, it, it.dos and (margen and it.tm2 or it.t2) or (margen and it.tm or it.t1), self.Lienzo, R)
+				if it.gx then
+					nGuias = nGuias + 1
+					local j = m and m.pin
+					guia(self, nGuias, it, lw, (not j and it.rol) or (j.siguiente and "acento") or "textoSuave", (j and j.tenue and 0.3) or (j and not j.siguiente and 0.5) or 0.8)
 				end
 			end
-			m.alfaLugar = elegido
-			m.sinNombre = (w > 1 and not elegido) or nil
-			if m.sinNombre then self.nombresEscondidos = self.nombresEscondidos + 1 end
-			m.Nombre:ClearAllPoints()
-			if elegido == "abajo" then m.Nombre:SetPoint("TOP", m, "BOTTOM", 0, -5)
-			elseif elegido == "arriba" then m.Nombre:SetPoint("BOTTOM", m, "TOP", 0, 5)
-			elseif elegido == "derecha" then m.Nombre:SetPoint("LEFT", m, "RIGHT", 8, 0)
-			elseif elegido == "abajoDerecha" then m.Nombre:SetPoint("TOPLEFT", m, "BOTTOMLEFT", 0, -5)
-			elseif elegido == "abajoIzquierda" then m.Nombre:SetPoint("TOPRIGHT", m, "BOTTOMRIGHT", 0, -5)
-			elseif elegido == "arribaDerecha" then m.Nombre:SetPoint("BOTTOMLEFT", m, "TOPLEFT", 0, 5)
-			elseif elegido == "arribaIzquierda" then m.Nombre:SetPoint("BOTTOMRIGHT", m, "TOPRIGHT", 0, 5)
-			else m.Nombre:SetPoint("RIGHT", m, "LEFT", -3, 0) end
-			if cj then puestos[#puestos + 1] = cj end
-			m.Nombre:SetShown(elegido ~= nil)
+			if not it.lugar then K.Escribir(fs, it.t1) end -- (escondido, pero dice su nombre entero)
+			fs:SetShown(it.lugar ~= nil)
 		end
+		for i = nGuias + 1, #self.guias do self.guias[i]:Hide() end
 	end
 	-- 1.7.0 (M4): los grupos de enemigos (Alfa_Datos_Botin, Grupos.lua: las mismas yardas que los
 	-- jefes) como puntos chicos debajo de las calaveras; clic = lo que sueltan (PinJefe.lua).
@@ -1123,6 +1199,7 @@ local function crearPlano(padre)
 			m.grupo = g
 			local tam = 7 + min(4, (g.total or 1) - 1)
 			m:SetSize(tam, tam)
+			m.alfaTam = tam
 			local r, gg, b = K.Color("peligro")
 			m.Punto:SetVertexColor(r or 1, gg or 0.3, b or 0.3, 0.7)
 			m:ClearAllPoints()
@@ -1144,18 +1221,15 @@ local function crearPlano(padre)
 			self.Entrada:SetSize(22, 22)
 			self.Entrada.Icono = K.Icono(self.Entrada, "ic-mazmorra", 20, "exito", "OVERLAY")
 			self.Entrada.Icono:SetPoint("CENTER")
-			self.Entrada.Texto = K.Texto(self.Lienzo, "pequeno", "exito")
-			self.Entrada.Texto:SetPoint("TOP", self.Entrada, "BOTTOM", 0, -1)
-			self.Entrada.Texto:SetWordWrap(false)
+			self.Entrada.Texto = K.Texto(self.Letreros, "pequeno", "exito")
 		end
 		self.Entrada:ClearAllPoints()
 		self.Entrada:SetPoint("CENTER", self.Lienzo, "TOPLEFT", e.x * lw, -e.y * lh)
-		K.Escribir(self.Entrada.Texto, L["Entrada"])
-		local w = K.Ajustar(self.Entrada.Texto, 120) + 1
-		local px, py, h = e.x * lw, e.y * lh, K.num(K.AltoTexto(self.Entrada.Texto), 12)
-		self.Entrada.alfaCajas = { { px - 11, py - 11, px + 11, py + 11 }, { px - w / 2, py + 12, px + w / 2, py + 12 + h } }
+		-- (1.7.2: su letrero busca lugar como los nombres: antes se salía por abajo en La Masacre)
+		local it = medirRotulo(self.Entrada.Texto, L["Entrada"], "", self.Entrada.alfaItem)
+		it.px, it.py, it.t, it.rol = e.x * lw, e.y * lh, 22, "exito"
+		self.Entrada.alfaItem = it
 		self.Entrada:Show()
-		self.Entrada.Texto:Show()
 	end
 	-- El camino punteado de un jefe al siguiente (en este piso).
 	function c:PonerCamino(lista, lw, lh)
@@ -1193,9 +1267,7 @@ local function crearPlano(padre)
 			self.Aqui:SetSize(30, 30)
 			self.Aqui.Aro = K.Icono(self.Aqui, "ic-huella", 24, "aviso", "OVERLAY")
 			self.Aqui.Aro:SetPoint("CENTER")
-			self.Aqui.Texto = K.Texto(self.Lienzo, "pequeno", "aviso")
-			self.Aqui.Texto:SetPoint("TOP", self.Aqui, "BOTTOM", 0, -1)
-			self.Aqui.Texto:SetWordWrap(false)
+			self.Aqui.Texto = K.Texto(self.Letreros, "pequeno", "aviso")
 		end
 		local d = Bj and self.arte and Bj.Donde({ ver = self.mapaArte, mapa = self.mapaJugador, x = self.px, y = self.py }, lista) or nil
 		self.donde = d
@@ -1203,17 +1275,9 @@ local function crearPlano(padre)
 		if not d or d.fuente == "tu" or d.fuente == "entrada" then self.Aqui:Hide() self.Aqui.Texto:Hide() return end
 		self.Aqui:ClearAllPoints()
 		self.Aqui:SetPoint("CENTER", self.Lienzo, "TOPLEFT", d.x * lw, -d.y * lh)
-		K.Escribir(self.Aqui.Texto, d.fuente == "sala" and L["Estás por aquí"] or L["Vas por aquí (aprox.)"])
-		local w = K.Ajustar(self.Aqui.Texto, 160) + 1
-		local px, py, h = d.x * lw, d.y * lh, K.num(K.AltoTexto(self.Aqui.Texto), 12)
-		-- (1.7.0: pegado a una orilla, el letrero se recorre hacia dentro: no se sale del plano)
-		local corre = max(0, w / 2 - px) - max(0, px + w / 2 - lw)
-		if w > lw then corre = 0 end
-		self.Aqui.Texto:ClearAllPoints()
-		self.Aqui.Texto:SetPoint("TOP", self.Aqui, "BOTTOM", corre, -1)
-		px = px + corre
-		self.Aqui.alfaCajas = { { d.x * lw - 15, py - 15, d.x * lw + 15, py + 15 }, { px - w / 2, py + 16, px + w / 2, py + 16 + h } }
-		self.Aqui.Texto:Show()
+		local it = medirRotulo(self.Aqui.Texto, d.fuente == "sala" and L["Estás por aquí"] or L["Vas por aquí (aprox.)"], "", self.Aqui.alfaItem)
+		it.px, it.py, it.t, it.rol = d.x * lw, d.y * lh, 26, "aviso"
+		self.Aqui.alfaItem = it
 		self.Aqui:Show()
 	end
 	function c:PonerFlecha()
@@ -1480,8 +1544,13 @@ function Md.Latido()
 	ui.plano:PonerFlecha()
 end
 
+-- 1.7.2 (33): con más de dos filas de jefes abajo (Profundidades de Roca Negra trae 19), la ventana crece
+-- un poco: si no, al plano le quedaban 170 de alto y no había renglones para todos los nombres.
+local ALTO, ALTO_LARGA, MUCHOS = 600, 660, 14
 function Md.Acomodar()
 	if not (v and v:IsShown()) then return end
+	local quiere = #(ui.jefes.lista or {}) > MUCHOS and ALTO_LARGA or ALTO
+	if abs(K.num(v:GetHeight(), quiere) - quiere) > 0.5 then v:SetHeight(quiere) end
 	local ancho, alto = v:AnchoCuerpo(), v:AltoCuerpo()
 	local m = v.margen or ESP.base
 	local y = ESP.base
@@ -1549,7 +1618,7 @@ function Md.Acomodar()
 end
 
 local function armar()
-	v = K.Ventana({ nombre = "AlfaMazmorraMapa", titulo = L["Mapa de la mazmorra"], icono = "ic-mazmorra", ancho = 720, alto = 600, capa = "MEDIUM" })
+	v = K.Ventana({ nombre = "AlfaMazmorraMapa", titulo = L["Mapa de la mazmorra"], icono = "ic-mazmorra", ancho = 720, alto = ALTO, capa = "MEDIUM" })
 	v.alAcomodar = Md.Acomodar
 	ui.pisos = K.Segmentos(v.Cuerpo, { estilo = "pildoras", opciones = {}, alCambiar = function(mapa)
 		estado.ver = mapa

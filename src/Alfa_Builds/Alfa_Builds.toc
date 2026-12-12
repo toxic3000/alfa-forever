@@ -25,6 +25,8 @@ Pesos.lua
 Equipo.lua
 Compartir.lua
 Inspeccion.lua
+# 1.7.2 (34): tu pieza más floja y de dónde sale la siguiente
+Floja.lua
 Lienzo.lua
 # 1.5.7 (oficios): lo que tu mascota puede aprender (C1)
 Domar.lua
