@@ -79,7 +79,8 @@ PASO("Piezas: lo que exploró otro personaje se ve; lo tuyo se aprende", functio
   REVISA(Ex and Ex.Todas and Ex.Faltan and Ex.Mosaicos, "falta Exploracion.lua")
   if not Ex then return end
   local dm = N.Datos("mundo")
-  local antes = dm.piezas
+  local antes, juego = dm.piezas, Mu.PIEZAS
+  Mu.PIEZAS = nil -- (1.7.2: la lista completa de las zonas; aquí, solo las de mentira)
   dm.piezas = { [1429] = { ["200:100:300:300"] = "200,100,300,300,0,7,8" } }
   con(_G, { C_MapExplorationInfo = { GetExploredMapTextures = function(z)
     if z == 1429 then return { { textureWidth = 100, textureHeight = 100, offsetX = 0, offsetY = 0, fileDataIDs = { 5 } } } end
@@ -96,7 +97,7 @@ PASO("Piezas: lo que exploró otro personaje se ve; lo tuyo se aprende", functio
     REVISA(#r == 1, "«Por descubrir» no marcó el rincón del otro personaje")
     REVISA(Ds.Progreso(1430) == nil, "una zona sin nada conocido dijo su avance")
   end)
-  dm.piezas = antes
+  dm.piezas, Mu.PIEZAS = antes, juego
 end)
 
 ---------------------------------------------------------------------------

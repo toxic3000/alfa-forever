@@ -3,8 +3,8 @@
 -- Dos capas propias de N.Pines, para la zona donde estás:
 --   mundo.porDescubrir  los rincones de la zona que todavía no exploras: las
 --                       piezas del mapa que el juego aún te tapa (las mismas
---                       que revela «Zonas sin descubrir»: 1.5.0, las que Alfa ya
---                       conoce de tus otros personajes, Exploracion.lua, contra
+--                       que revela «Zonas sin descubrir»: Exploracion.lua, 1.7.2
+--                       todas las de la zona, contra
 --                       C_MapExplorationInfo.GetExploredMapTextures), un
 --                       pin en el centro de cada una. Descubrir da experiencia;
 --                       cuánto, Alfa lo aprende del mensaje del juego al
@@ -84,7 +84,7 @@ local function noExploradas(arte, explorados)
 end
 Ds.NoExploradas = noExploradas
 
--- 1.5.0: las piezas que Alfa conoce de la zona y tú todavía no (Exploracion.lua).
+-- Las piezas de la zona que tú todavía no tienes (Exploracion.lua).
 local function faltan(zona)
 	local Ex = M.Exploracion
 	if not (zona and Ex) then return nil end
@@ -110,19 +110,15 @@ end
 
 -- 1.3.0: el modo explorador. -> descubiertos, total (nil si no se sabe). Cada
 -- pieza del mapa que el juego te tapa es un rincón: los mismos de «Por
--- descubrir». 1.5.0: el total es lo que Alfa conoce de la zona (de todos tus
--- personajes); si no conoce nada que te falte, no se sabe si la completaste
--- (nil): nunca dice «completa» por no saber.
+-- descubrir». 1.7.2: Alfa trae la lista completa de cada zona, así que sin nada
+-- que falte, la completaste. Si de una zona solo conoce lo que pisaron tus
+-- personajes (Ex.Avance), no se sabe (nil): nunca dice «completa» por no saber.
 function Ds.Progreso(zona)
 	local Ex = M.Exploracion
 	if not (zona and Ex and Geo.Capa(zona)) then return nil end
-	local lista = faltan(zona)
-	if not lista or #lista == 0 then return nil end
-	local ok, todas = pcall(Ex.Todas, zona)
-	if not (ok and type(todas) == "table") then return nil end
-	local total = #todas
-	if total <= 0 then return nil end
-	return total - #lista, total
+	local ok, hechos, total, completa = pcall(Ex.Avance, zona)
+	if not (ok and hechos and total > 0) or (hechos >= total and not completa) then return nil end
+	return hechos, total
 end
 
 -- 1.3.6: lo ya medido del modo explorador, por continente.

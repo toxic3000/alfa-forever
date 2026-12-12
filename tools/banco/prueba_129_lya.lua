@@ -369,7 +369,8 @@ step("Mundo: los rincones por descubrir de tu zona, con la experiencia que dio e
   Ds.Zona = function() return 1411 end
   -- puente 1.5.0: las piezas que Alfa ya conoce (de otro personaje: Exploracion.lua), no la tabla del motor.
   local piezas = AlfaNucleo.Datos("mundo")
-  local antesPiezas = piezas.piezas
+  local antesPiezas, lista = piezas.piezas, Mn.PIEZAS
+  Mn.PIEZAS = nil -- (1.7.2: la lista completa de las zonas; aquí, solo las de mentira)
   piezas.piezas = { [1411] = { ["100:100:0:0"] = "100,100,0,0,0,1", ["200:100:500:300"] = "200,100,500,300,0,2" } }
   C_MapExplorationInfo = { GetExploredMapTextures = function() return { { textureWidth = 100, textureHeight = 100, offsetX = 0, offsetY = 0, fileDataIDs = { 1 } } } end }
   local r = Ds.Rincones(1411)
@@ -391,7 +392,7 @@ step("Mundo: los rincones por descubrir de tu zona, con la experiencia que dio e
   check(not capaPines("mundo.porDescubrir") or #capaPines("mundo.porDescubrir") == 0, "apagada, la capa siguió")
   A.Set("mundo.porDescubrir", true)
   Ds.Zona, C_MapExplorationInfo = zonaReal, X
-  piezas.piezas = antesPiezas
+  piezas.piezas, Mn.PIEZAS = antesPiezas, lista
 end)
 
 step("Mundo: los vuelos que te faltan en tu zona; clic, la flecha", function()

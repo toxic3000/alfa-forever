@@ -477,6 +477,14 @@ TABLAS.update({
     "DungeonEncounter": 1347279,
 })
 
+# 1.7.2 (31): las piezas del mapa que se tapan hasta explorarlas, que lee tools/revelar.py (FileDataID del cliente
+# 1.60.1.71346, encontrados recorriendo la raíz por el hash de su nombre).
+TABLAS.update({
+    "UiMapXMapArt": 1957217,
+    "WorldMapOverlay": 1134579,
+    "WorldMapOverlayTile": 1957212,
+})
+
 
 def _cabecera_wdc5(d):
     """1.5.6 (F2): lo que leer_wdc5 lee de la cabecera -> (tamaño de registro, campo del id,

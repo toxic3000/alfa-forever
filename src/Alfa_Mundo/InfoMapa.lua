@@ -7,17 +7,16 @@
 --     el rango de la zona a la vista o de la que está bajo el cursor.
 --   * maps.coords: tu posición y la del cursor en la barra de abajo (AlfaMapInfo).
 --   * maps.reveal ("off" | "on" | "tint"): las piezas del mapa que este personaje
---     aún no descubre pero que Alfa ya conoce de tus otros personajes
---     (Exploracion.lua), sobre el arte de la zona; con "tint", en el tono frío
---     de lo no explorado. Lo que nadie de tu cuenta ha pisado sigue tapado: los
---     datos de las piezas no vienen de fuera, solo de tu juego.
+--     aún no descubre (Exploracion.lua; 1.7.2: de todas las zonas), sobre el arte de la
+--     zona y debajo de lo que ya exploraste; con "tint", en el tono frío de lo no
+--     explorado. Unas pocas texturas por cuadro (PIEZAS_CUADRO; en combate, menos).
 --   * maps.minimapCoords: tu posición abajo en el minimapa (AlfaMinimapCoords).
 -- La barra se repinta diez veces por segundo con el mapa abierto, y solo si un
 -- número cambió; las etiquetas y las piezas, al abrir el mapa, cambiar de mapa o
 -- de tamaño. Mientras el motor siga con las suyas, estas no se arman.
 --
 --   Im.Barra() -> marco | nil     Im.Etiquetas() -> { marco, ... }, usadas
---   Im.Piezas() -> usadas         Im.Coordenadas() -> marco | nil
+--   Im.Piezas() -> usadas, cuántas faltan por poner   Im.Coordenadas() -> marco | nil
 --   Im.TextoCoords(x, y) -> «12.3, 45.6»   Im.Refrescar()
 
 local _, M = ...
@@ -26,13 +25,14 @@ local K = N.Kit
 local L = N.Textos(M.EN)
 local Geo = M.Geo
 
-local type, ipairs, pairs, pcall, tonumber, tostring, format, floor = type, ipairs, pairs, pcall, tonumber, tostring, string.format, math.floor
+local type, ipairs, pairs, pcall, tonumber, tostring, format, floor, max = type, ipairs, pairs, pcall, tonumber, tostring, string.format, math.floor, math.max
 
 local Im = {}
 M.InfoMapa = Im
 
 local CONTINENTE, ZONA = 2, 3 -- Enum.UIMapType
 local TICK, TICK_MINI = 0.1, 0.2
+local PIEZAS_CUADRO, PIEZAS_PELEA = 12, 4 -- archivos de piezas que se ponen por cuadro (y en combate)
 
 function Im.HayMotor()
 	local B = rawget(_G, "AlfaBase")
@@ -77,7 +77,7 @@ end
 ---------------------------------------------------------------------------
 local vista, mapa
 local etiquetas, usadas = {}, 0
-local piezas = { tex = {}, usadas = 0 }
+local piezas = { tex = {}, usadas = 0, conImagen = 0 }
 local barra
 
 local function etiqueta(i)
@@ -141,7 +141,7 @@ local function armarEtiquetas()
 	colocarEtiquetas()
 end
 
--- Las piezas que te faltan y que Alfa conoce (maps.reveal).
+-- Las piezas que te faltan (maps.reveal).
 local function ponerPieza(z, archivo, x, y, w, h, derecha, abajo)
 	piezas.usadas = piezas.usadas + 1
 	local t = piezas.tex[piezas.usadas]
@@ -149,8 +149,9 @@ local function ponerPieza(z, archivo, x, y, w, h, derecha, abajo)
 		t = piezas.marco:CreateTexture(nil, "ARTWORK")
 		piezas.tex[piezas.usadas] = t
 	end
+	if piezas.usadas > piezas.conImagen then piezas.conImagen = piezas.usadas end
 	t:SetDrawLayer("ARTWORK", z.arriba and 1 or 0)
-	t:SetTexture(archivo)
+	t:SetTexture(archivo, nil, nil, "TRILINEAR") -- (como las del juego: lejos no se ve con grano)
 	t:SetTexCoord(0, derecha or 1, 0, abajo or 1)
 	t:SetSize(w * z.ex, h * z.ey)
 	t:ClearAllPoints()
@@ -165,24 +166,74 @@ local function tono()
 	return { 0.6, 0.66, 0.9 }
 end
 
+-- Lo que sobra de la vez pasada: se esconde y suelta su imagen.
+local function guardarSobrantes()
+	for i = piezas.usadas + 1, piezas.conImagen do
+		local t = piezas.tex[i]
+		t:Hide()
+		t:SetTexture(nil)
+	end
+	piezas.conImagen = piezas.usadas
+end
+
+-- 1.7.2: con todas las zonas reveladas, una puede traer 47 archivos: se ponen unos cuantos por
+-- cuadro (antes, todos en el mismo en que se abría el mapa).
+local function seguirPiezas()
+	if piezas.recien then piezas.recien = nil return end -- (el cuadro en que se armó ya puso las suyas)
+	local lista, z = piezas.lista, piezas.z
+	if not lista then piezas.motor:Hide() return end
+	local tope = piezas.usadas + ((InCombatLockdown and InCombatLockdown()) and PIEZAS_PELEA or PIEZAS_CUADRO)
+	while lista[piezas.i] and piezas.usadas < tope do
+		local p = lista[piezas.i]
+		piezas.i = piezas.i + 1
+		z.arriba = p.arriba
+		M.Exploracion.Mosaicos(z.tw, z.th, p, ponerPieza, z)
+	end
+	if lista[piezas.i] then
+		piezas.motor:Show()
+	else
+		piezas.motor:Hide()
+		guardarSobrantes()
+	end
+end
+
+-- ¿Lo puesto es justo lo que toca? (Abrir otra vez el mismo mapa no vuelve a poner nada.)
+local function yaPuestas(lista, firma)
+	local antes = piezas.lista
+	if piezas.firma ~= firma or not antes or #antes ~= #lista then return false end
+	for i = 1, #lista do if antes[i].clave ~= lista[i].clave then return false end end
+	return true
+end
+
 local function armarPiezas()
-	piezas.usadas = 0
+	if not piezas.marco then return end
 	local modo = N.Ajuste("maps.reveal")
 	local Ex = M.Exploracion
 	local id = vista and vista.mapID
-	if piezas.marco and Ex and id and not Im.HayMotor() and not N.Oculto() and (modo == "on" or modo == "tint") then
+	local lista, z, firma
+	if Ex and id and not Im.HayMotor() and not N.Oculto() and (modo == "on" or modo == "tint") and (vista.width or 0) > 0 then
 		local capa = Geo.Capa(id)
-		if capa and (vista.width or 0) > 0 then
-			local z = { ex = vista.width / capa.layerWidth, ey = vista.height / capa.layerHeight,
+		local ok, faltan = pcall(Ex.Faltan, id)
+		if capa and ok and faltan[1] then
+			lista = faltan
+			z = { ex = vista.width / capa.layerWidth, ey = vista.height / capa.layerHeight, tw = capa.tileWidth, th = capa.tileHeight,
 				tinte = modo == "tint" and tono() or nil }
-			local ok, faltan = pcall(Ex.Faltan, id)
-			for _, p in ipairs(ok and faltan or {}) do
-				z.arriba = p.arriba
-				Ex.Mosaicos(capa.tileWidth, capa.tileHeight, p, ponerPieza, z)
-			end
+			local c = z.tinte
+			firma = format("%d|%.3f|%.3f|%s", id, z.ex, z.ey, c and format("%.3f,%.3f,%.3f", c[1], c[2], c[3]) or "")
+			if yaPuestas(lista, firma) then return end
 		end
 	end
-	for i = piezas.usadas + 1, #piezas.tex do piezas.tex[i]:Hide() end
+	-- Otro mapa: lo del anterior no se queda a la vista mientras llega lo nuevo.
+	if piezas.mapa ~= id then for i = 1, piezas.conImagen do piezas.tex[i]:Hide() end end
+	piezas.lista, piezas.z, piezas.firma, piezas.mapa, piezas.i, piezas.usadas = lista, z, firma, id, 1, 0
+	piezas.recien = nil
+	if lista then
+		seguirPiezas()
+		piezas.recien = piezas.motor:IsShown() or nil
+	else
+		piezas.motor:Hide()
+		guardarSobrantes()
+	end
 end
 
 -- La barra de abajo: el rango de la zona y las coordenadas.
@@ -304,12 +355,17 @@ local function instalar(m)
 	local v = Pn.Vista(m, alVer)
 	if not v then return false end
 	vista, mapa = v, m
-	-- Las piezas, sobre el arte y bajo lo explorado del juego no hace falta: el juego
-	-- no dibuja lo que te falta; van al nivel de la exploración.
+	-- Las piezas, sobre el arte y debajo de lo explorado del juego (1.7.2: cada pieza trae un trozo de
+	-- las vecinas; encima, el tono frío se comía la orilla de lo que ya conoces).
 	piezas.marco = N.MarcoBajo("Frame", nil, v.canvas)
 	piezas.marco:SetAllPoints(v.canvas)
 	piezas.marco:EnableMouse(false)
-	piezas.marco:SetFrameLevel(v:Level("PIN_FRAME_LEVEL_MAP_EXPLORATION"))
+	piezas.marco:SetFrameLevel(max(1, v:Level("PIN_FRAME_LEVEL_MAP_EXPLORATION") - 1))
+	piezas.tex, piezas.usadas, piezas.conImagen, piezas.lista, piezas.firma, piezas.mapa = {}, 0, 0, nil, nil, nil
+	-- (hijo del lienzo: con el mapa cerrado no corre)
+	piezas.motor = N.MarcoBajo("Frame", nil, piezas.marco)
+	piezas.motor:Hide()
+	piezas.motor:SetScript("OnUpdate", N.Protegido(seguirPiezas))
 	armarBarra()
 	return true
 end
@@ -375,7 +431,7 @@ end
 
 function Im.Barra() return barra end
 function Im.Etiquetas() return etiquetas, usadas end
-function Im.Piezas() return piezas.usadas end
+function Im.Piezas() return piezas.usadas, piezas.lista and max(0, #piezas.lista - piezas.i + 1) or 0, piezas.tex end
 function Im.Coordenadas() return mini end
 function Im._Instalar(m) vista, mapa, barra = nil, nil, nil return instalar(m) end
 function Im._PintarBarra() pintarBarra(true) end
@@ -395,3 +451,5 @@ N.Escuchar("SETTING_CHANGED", function(ruta)
 end)
 N.Escuchar("ALFA_HIDDEN", function() Im.Refrescar() end)
 N.Evento("PLAYER_LEVEL_UP", function() Im.Refrescar() end)
+-- 1.7.2: al descubrir algo con el mapa abierto, esa pieza ya no es de las que faltan.
+N.Evento("MAP_EXPLORATION_UPDATED", function() if vista and vista.shown then armarPiezas() end end)

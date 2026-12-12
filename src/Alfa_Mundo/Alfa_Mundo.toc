@@ -18,6 +18,8 @@ CostaDatos.lua
 NivelesDatos.lua
 Niveles.lua
 Territorios.lua
+# 1.7.2: las piezas del mapa de todas las zonas (tools/revelar.py)
+RevelarDatos.lua
 Exploracion.lua
 Capas.lua
 Pines.lua

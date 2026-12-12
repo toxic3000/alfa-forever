@@ -477,7 +477,8 @@ step("Modo explorador: rincones descubiertos de cada zona, tu zona primero", fun
   local X, zonas, zona, jug, cad = C_MapExplorationInfo, Geo.Zonas, Ds.Zona, Geo.Jugador, Geo.Cadena
   -- puente 1.5.0: las piezas que Alfa conoce (de tus otros personajes, Exploracion.lua).
   local dm = AlfaNucleo.Datos("mundo")
-  local antesPiezas = dm.piezas
+  local antesPiezas, juego = dm.piezas, Mn.PIEZAS
+  Mn.PIEZAS = nil -- (1.7.2: la lista completa de las zonas; aquí, solo las de mentira)
   dm.piezas = {
     [1411] = { ["100:100:0:0"] = "100,100,0,0,0,1", ["200:100:500:300"] = "200,100,500,300,0,2" },
     [1412] = { ["100:100:0:0"] = "100,100,0,0,0,1", ["100:100:100:0"] = "100,100,100,0,0,2", ["100:100:200:0"] = "100,100,200,0,0,3" },
@@ -507,7 +508,7 @@ step("Modo explorador: rincones descubiertos de cada zona, tu zona primero", fun
   check(ok, "la página Mundo falló con el explorador apagado: " .. tostring(e))
   A.Set("mundo.explorador", true)
   C_MapExplorationInfo, Geo.Zonas, Ds.Zona, Geo.Jugador, Geo.Cadena = X, zonas, zona, jug, cad
-  dm.piezas = antesPiezas
+  dm.piezas, Mn.PIEZAS = antesPiezas, juego
 end)
 
 step("Las páginas: Lya (con sus retos) y Mundo abren sin errores", function()

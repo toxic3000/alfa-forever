@@ -24,12 +24,24 @@ def _cache(tipo, fid):
     return os.path.join(CACHE, "%s-%d.pkl" % (tipo, fid))
 
 
+_OTRA_VEZ = set()
+
+
 def _guardado(tipo, fid, fn):
     ruta = _cache(tipo, fid)
     if os.path.exists(ruta):
         with open(ruta, "rb") as f:
-            return pickle.load(f)
-    v = fn()
+            v = pickle.load(f)
+        # 1.7.2: «sin forma» también quedaba guardado cuando el juego aún no había bajado el archivo (lo baja poco a
+        # poco): 99 objetos se quedaron fuera de los Senderos. Lo vacío se vuelve a leer una vez por corrida.
+        if v is not None or (tipo, fid) in _OTRA_VEZ:
+            return v
+        _OTRA_VEZ.add((tipo, fid))
+        v = fn()
+        if v is None:
+            return None
+    else:
+        v = fn()
     os.makedirs(CACHE, exist_ok=True)
     tmp = ruta + ".tmp%d" % os.getpid()
     with open(tmp, "wb") as f:

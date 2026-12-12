@@ -17,8 +17,8 @@
 --                y zona se ve el continente. Las piezas de exploración usan la
 --                misma máscara. Las zonas vecinas de la vista se arman antes.
 --   zonas        (estilo clásico) las piezas de exploración de cada zona (entran
---                con DETALLE): las tuyas y, con «Zonas sin descubrir», las que Alfa
---                conoce de tus otros personajes (Exploracion.lua), en otro tono
+--                con DETALLE): las tuyas y, con «Zonas sin descubrir», todas las que te
+--                faltan (Exploracion.lua), debajo de las tuyas y en otro tono
 --   terreno      (estilo «terreno», el de fábrica: mundo.estiloMapa) los mosaicos
 --                del minimapa del propio juego, cosidos sin costura: el mismo
 --                suelo, tonos y montañas que el minimapa. Donde no hay mosaico (mar
@@ -108,6 +108,7 @@ local MARGEN = 0.12             -- parte de la vista que se arma de más a cada 
 local POR_CUADRO = 40           -- archivos que se piden por cuadro
 local POR_CUADRO_PELEA = 12     -- ... en combate
 local ZONAS_POR_CUADRO = 3      -- zonas que se arman por cuadro
+local PIEZAS_POR_ZONA = 16      -- ... de hasta estos archivos de piezas cada una (1.7.2: con todas reveladas, una trae hasta 47)
 local FUNDIDO = 0.25            -- s
 local ESPERA = 2                -- s que una tanda espera a su último archivo
 local PISO = 6                  -- niveles de marco por capa (la capa y hasta 5 de zona)
@@ -383,7 +384,7 @@ local function ponerPieza(z, archivo, x, y, w, h, derecha, abajo)
 		t = nueva(z.marco, 0)
 		z.tex[z.usadas] = t
 	end
-	t:SetDrawLayer("ARTWORK", z.arriba and 1 or 0)
+	t:SetDrawLayer("ARTWORK", (z.falta and 0 or 1) + (z.arriba and 2 or 0)) -- (1.7.2: lo tuyo, encima)
 	t:SetTexCoord(0, (derecha and derecha < 1) and Lz.Recorte(w, w / derecha) or 1, 0, (abajo and abajo < 1) and Lz.Recorte(h, h / abajo) or 1)
 	t:SetSize(w * z.ex, h * z.ey)
 	t:ClearAllPoints()
@@ -413,7 +414,13 @@ local function tonoCiudad(z)
 	end
 end
 
+local ponerZona
+-- (una zona con muchas piezas gasta el cupo de varias: 1.7.2)
 local function armarZona(z)
+	ponerZona(z)
+	cupo = cupo - max(1, ceil(z.usadas / PIEZAS_POR_ZONA))
+end
+function ponerZona(z)
 	z.armada, z.usadas = true, 0
 	local info = Geo.Capa(z.id)
 	if not info then z.sinArte = true return end
@@ -448,20 +455,20 @@ local function armarZona(z)
 	local r, g, b = tono()
 	local frio = { r, g, b }
 	for _, p in ipairs(piezas or {}) do
-		z.arriba = p.arriba
-		z.tinte = (modo == "tint" and not mias[p.clave]) and frio or nil
+		z.arriba, z.falta = p.arriba, not mias[p.clave]
+		z.tinte = (modo == "tint" and z.falta) and frio or nil
 		Ex.Mosaicos(info.tileWidth, info.tileHeight, p, ponerPieza, z)
 	end
 	if not piezas then
 		-- Solo lo tuyo (como el juego).
 		for _, p in ipairs(Ex.Todas(z.id)) do
 			if mias[p.clave] then
-				z.arriba, z.tinte = p.arriba, nil
+				z.arriba, z.tinte, z.falta = p.arriba, nil, nil
 				Ex.Mosaicos(info.tileWidth, info.tileHeight, p, ponerPieza, z)
 			end
 		end
 	end
-	z.arriba, z.tinte = nil, nil
+	z.arriba, z.tinte, z.falta = nil, nil, nil
 	for i = z.usadas + 1, #z.tex do z.tex[i]:Hide() end
 end
 
@@ -1047,7 +1054,6 @@ local function sacar(z, padre, soloVista)
 	if z.soloVista then z.visible, z.soloVista = false, nil end
 	if not z.armada then
 		if cupo <= 0 then quedan = true return end
-		cupo = cupo - 1
 		armarZona(z)
 	end
 	if z.visible then return end
@@ -1202,7 +1208,6 @@ function Lz.Colocar(cu, cv, k, vw, vh, z)
 		for _, zz in ipairs(zonas) do
 			if not zz.armada and seVe(zz, a0, b0, a1, b1) then
 				if cupo <= 0 then vecinas = true break end
-				cupo = cupo - 1
 				armarZona(zz)
 			end
 		end
