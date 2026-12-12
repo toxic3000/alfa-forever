@@ -527,6 +527,14 @@ def main() -> int:
     except Exception as e:  # noqa: BLE001 (una herramienta rota no debe tumbar la prueba sin decirlo)
         print("VIAJES: no se pudo revisar:", e)
         malo = True
+    # 1.7.2 (18 a 20): los lugares a donde la altura engaña (tools/senderos_pisos.py): cada renglón, con un piso ahí en el
+    # mapa a pie empacado. Necesita el python del .venv (lupa); sin él, pasa.
+    venv = RAIZ / ".venv" / "Scripts" / "python.exe"
+    if venv.exists():
+        r = subprocess.run([str(venv), "-I", "-X", "utf8", str(RAIZ / "tools" / "senderos_pisos.py"), "--revisar"], cwd=RAIZ,
+                           capture_output=True, text=True, encoding="utf-8", errors="replace")
+        print("\n".join(r.stdout.strip().splitlines()[-6:]) or f"LLEGADAS: {r.stderr.strip()[-300:] or 'sin salida'}")
+        malo = r.returncode != 0 or malo
     # 1.7.2 (31 y 32): las piezas del mapa que revela «Reveladas», iguales a las del juego instalado (falla si no), y
     # si el juego cambió desde la última revisión (solo avisa: qué tabla y qué herramienta correr). Sin el juego, pasan.
     for guion, falla in (("revelar.py", True), ("cliente.py", False)):

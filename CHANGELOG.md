@@ -2,7 +2,7 @@
 
 ## 1.7.2 — Al momento (12/12/2026)
 
-Alfa abre y responde sin tirones: las páginas se arman por partes, la ruta sale en medio segundo, entrar al juego pesa menos y la memoria ya no crece en una sesión larga.
+Alfa abre y responde sin tirones, tus misiones siempre dicen qué hacer y la flecha llega al piso correcto.
 
 **Español**
 
@@ -14,6 +14,16 @@ Alfa abre y responde sin tirones: las páginas se arman por partes, la ruta sale
 - **Buscar en Alfa y «Lo que cambiaste»** ya no preparan todas las páginas antes de responder. Eso duplicaba la memoria en una sesión larga.
 - **Entrar al juego pesa menos:** lo grande se lee durante la pantalla de carga y lo que puede esperar va después, poco a poco.
 - **El archivo que Alfa guarda es un tercio más chico,** con tus precios, tus recetas y las historias de Lya completas.
+
+*Misiones y rutas*
+- **«Tu ruta» dice cuánta experiencia da.** Y la misión que da poco por lo que tarda ya no entra sola: se te ofrece en una línea, con los minutos que suma y lo que da.
+- **Ninguna misión dice «Sin datos» a secas.** Cerca de 190 más tienen ya su lugar en el mapa, y las demás dicen cómo se consigue lo que piden («Se fabrica con Herrería 125», «Lo da otra misión: …») o a quién preguntarle, con «Llévame».
+- **«Terminar mis misiones» ya no te manda a entregar** algo que todavía tienes que fabricar o conseguir en otra misión: lo deja en «Para después», con su porqué.
+- **Solo las misiones que de verdad puedes tomar:** fuera las que nadie da en el juego y las que solo da el otro bando.
+- **La guía te recuerda entrenar hasta el nivel 60,** una vez por cada dos niveles y solo si tu instructor te queda de paso.
+- **La flecha llega al piso correcto:** 152 lugares más, entre puentes, repisas, torres y lagos, donde te dejaba arriba o abajo de donde era.
+- **Los viajes largos se miden por el camino de verdad,** también al bajar de un vuelo: Alfa escoge mejor entre volar, barco y caminar, y el tiempo que dice se acerca mucho más.
+- **El tranvía de Forjaz a Ventormenta** con su horario: la flecha te lleva a la puerta y, si te subes cuando decía otra cosa, el viaje se acomoda.
 
 *El mundo de Forever*
 - **El botín de cada criatura suma lo de tu hermandad:** lo que abre cada quien con Alfa se junta con lo tuyo, así que los porcentajes se vuelven confiables mucho antes. Nunca va tu nombre, sale unos minutos después y se apaga en La Jauría, «Compartir lo que Alfa aprende».
@@ -40,6 +50,16 @@ Alfa abre y responde sin tirones: las páginas se arman por partes, la ruta sale
 - **Search in Alfa and "What you changed"** no longer prepare every page before answering. That used to double the memory in a long session.
 - **Entering the game is lighter:** the big stuff is read during the loading screen, and what can wait comes later, little by little.
 - **The file Alfa saves is a third smaller,** with your prices, your recipes and Lya's stories complete.
+
+*Quests and routes*
+- **"Your route" says how much experience it gives.** And the quest that gives little for the time it takes no longer joins on its own: it's offered in one line, with the minutes it adds and what it gives.
+- **No quest just says "No data" anymore.** About 190 more now have their place on the map, and the rest say how to get what they ask for ("Crafted with Blacksmithing 125", "Comes from another quest: …") or who to ask, with "Take me there".
+- **"Finish my quests" no longer sends you to turn in** something you still have to craft or get from another quest: it stays in "For later", with the reason.
+- **Only the quests you can really take:** no more quests nobody gives in the game, or that only the other faction gives.
+- **The guide reminds you to train up to level 60,** once every two levels and only if your trainer is on your way.
+- **The arrow reaches the right floor:** 152 more places, on bridges, ledges, towers and lakes, where it used to leave you above or below the spot.
+- **Long trips are measured along the real path,** also when you land from a flight: Alfa chooses better between flying, sailing and walking, and the time it gives is much closer.
+- **The Deeprun Tram between Ironforge and Stormwind** with its schedule: the arrow takes you to the door and, if you get on when it said something else, the trip adjusts.
 
 *The world of Forever*
 - **Each creature's loot adds up what your guild sees:** what everyone with Alfa opens joins yours, so the percentages become reliable much sooner. Your name is never sent, it goes out a few minutes later, and you can turn it off in La Jauría, "Share what Alfa learns".
