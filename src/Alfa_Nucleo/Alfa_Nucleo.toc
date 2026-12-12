@@ -58,6 +58,8 @@ DatosPropios.lua
 # 1.7.0 (D1): el botin de cada criatura (paquete a pedido Alfa_Datos_Botin)
 DatosBotin.lua
 Aprende.lua
+# 1.7.2 (24): el botin tuyo junto con el de tu hermandad
+AprendeBotin.lua
 Mapas.lua
 Raros.lua
 Viejas.lua

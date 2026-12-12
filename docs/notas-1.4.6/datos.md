@@ -18,7 +18,7 @@ Lo escribe `python -I tools/datos.py`; no se edita a mano.
 | encuentros | 0 | 240 |
 | botin | 250 | 3 |
 
-Paquete (`src/Alfa_Datos/`, viaja con Alfa y se carga al pedirlo): Botin.lua 36 KB, Contenido.lua 35 KB, Historia.lua 2 KB, Indices.lua 172 KB, Mazmorras.lua 88 KB, Misiones.lua 299 KB, Objetos.lua 458 KB, ObjetosMundo.lua 778 KB, Pnj.lua 890 KB.
+Paquete (`src/Alfa_Datos/`, viaja con Alfa y se carga al pedirlo): Botin.lua 36 KB, Contenido.lua 35 KB, Historia.lua 2 KB, Indices.lua 172 KB, Mazmorras.lua 88 KB, Misiones.lua 299 KB, Objetos.lua 458 KB, ObjetosMundo.lua 778 KB, Pnj.lua 891 KB.
 
 Del mundo al mapa con tools/mapas.json (medidos por Alfa en el juego, con la zona de cada punto).
 
@@ -26,8 +26,8 @@ Del mundo al mapa con tools/mapas.json (medidos por Alfa en el juego, con la zon
 
 | Grupos | ≤ 30 yd | ≤ 60 yd | ≤ 120 yd | ≤ 240 yd | más de 240 yd |
 |---|---:|---:|---:|---:|---:|
-| pnj | 30126 | 5957 | 136 | 0 | 0 |
-| objetos_mundo | 36781 | 1767 | 33 | 0 | 0 |
+| pnj | 30142 | 5957 | 136 | 0 | 0 |
+| objetos_mundo | 36782 | 1767 | 33 | 0 | 0 |
 
 ## VMaNGOS contra CMaNGOS
 
@@ -81,21 +81,21 @@ Lugares de PNJ (hasta 4000 en las dos): de cada grupo de VMaNGOS al de CMaNGOS m
 
 ## Misiones
 
-- Polestar: 5410 · nuestras: 4433 · en las dos: 4432 · solo en Polestar: 978 · solo nuestras: 1
+- Polestar: 5410 · nuestras: 4439 · en las dos: 4438 · solo en Polestar: 972 · solo nuestras: 1
 
 | Dato | Igual | Distinto |
 |---|---|---|
-| nivel | 4402 (99.3 %) | 30 |
-| nivel mínimo | 4399 (99.3 %) | 33 |
-| razas | 4410 (99.5 %) | 22 |
-| quién la da | 4332 (97.7 %) | 100 |
-| quién la recibe | 4359 (98.4 %) | 73 |
-| objetivos | 4343 (98.0 %) | 89 |
-| antes | 4066 (91.7 %) | 366 |
+| nivel | 4407 (99.3 %) | 31 |
+| nivel mínimo | 4399 (99.1 %) | 39 |
+| razas | 4415 (99.5 %) | 23 |
+| quién la da | 4333 (97.6 %) | 105 |
+| quién la recibe | 4361 (98.3 %) | 77 |
+| objetivos | 4345 (97.9 %) | 93 |
+| antes | 4070 (91.7 %) | 368 |
 
 Razas: donde el servidor dice «cualquiera» (0) y Polestar pone la facción del que la da, cuenta como igual; la facción se sacará del PNJ en la fase 3.
 
-Solo en Polestar: 972 con id ≥ 30000 (contenido propio de WoW Forever) y 6 de antes.
+Solo en Polestar: 966 con id ≥ 30000 (contenido propio de WoW Forever) y 6 de antes.
 
 Ejemplos de «quién la da» distinto (id, misión, Polestar → nuestra):
 - 236 Awaiting Word: [888] → []
@@ -129,15 +129,15 @@ Ejemplos de «antes» distinto (id, misión, Polestar → nuestra):
 
 ## PNJ
 
-- Polestar: 5199 · en las dos: 4450 · solo en Polestar: 749 (de ellos con id ≥ 200000: 457)
-- Con lugar en Polestar: 3884; los mismos mapas (o más): 3076 (79.2 %)
-- Distancia de cada punto de Polestar al grupo nuestro más cercano: mediana 4 yd, 90 % por debajo de 36 yd (17015 puntos)
+- Polestar: 5199 · en las dos: 4457 · solo en Polestar: 742 (de ellos con id ≥ 200000: 452)
+- Con lugar en Polestar: 3891; los mismos mapas (o más): 3082 (79.2 %)
+- Distancia de cada punto de Polestar al grupo nuestro más cercano: mediana 4 yd, 90 % por debajo de 36 yd (17061 puntos)
 
 ## Objetos del mundo
 
-- Polestar: 1039 · en las dos: 813 · solo en Polestar: 226 (de ellos con id ≥ 200000: 189)
-- Con lugar en Polestar: 723; los mismos mapas (o más): 562 (77.7 %)
-- Distancia de cada punto de Polestar al grupo nuestro más cercano: mediana 5 yd, 90 % por debajo de 203 yd (15764 puntos)
+- Polestar: 1039 · en las dos: 814 · solo en Polestar: 225 (de ellos con id ≥ 200000: 188)
+- Con lugar en Polestar: 724; los mismos mapas (o más): 563 (77.8 %)
+- Distancia de cada punto de Polestar al grupo nuestro más cercano: mediana 5 yd, 90 % por debajo de 203 yd (15765 puntos)
 
 ## Objetos (botín y comerciantes)
 

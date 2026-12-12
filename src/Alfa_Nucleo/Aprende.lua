@@ -76,7 +76,15 @@
 --     distintos, o dos lobos; nd = cuántos cuerpos fallaron): Ap.EsDesollable -> "no", sale de la
 --     caza (ni desollable ni por confirmar). Lo desollado (ds = 1) siempre manda. Ap.AlError.
 --     Un registro viejo sin estos campos sigue sirviendo igual.
+--     1.7.2 (25): fa = 1 la vio un personaje de la Alianza, 2 de la Horda, 3 de los dos (a la otra facción no se le
+--     ofrece). Y lo que un personaje te OFRECE al hablarle se aprende aunque no la tomes (Ap.AlOferta: quién la da, su
+--     nivel; y quién recibe la que ya tienes lista).
+--     Ap.IdsMisiones() = las aprendidas que las bases no traen y se sabe dónde empiezan: AD.Ids y AD.Cada las suman,
+--     y con eso salen en el mapa y en «Tu ruta» (26).
+--     re = 1 si se puede repetir (esas no entran en la lista: saldrían siempre).
+--     En p[npc]: ho = 1 si la puedes pelear. Lo que llama un jugador (tótems, mascotas) ya no se anota.
 --   b[ref] = { k = veces que se abrió, [itemID] = veces que salió }
+--   1.7.2 (24): bm[ref] = lo que abrió tu hermandad (Alfa_Nucleo/AprendeBotin.lua: Ap.BotinJunto suma los dos)
 --   j[clave] = { s = { [firma] = true }, n, t }   lo que dijo la manada, esperando a otro lobo
 --   1.5.5 (H2), en p[npc] además: ve = { itemID, ... } lo que le viste vender (MERCHANT_SHOW:
 --     GetMerchantItemID) y las bases no dicen; un PNJ de Forever, todo. Sin precios ni textos.
@@ -94,7 +102,7 @@
 local _, N = ...
 
 local type, pairs, ipairs, pcall, rawget, tostring, tonumber, next = type, pairs, ipairs, pcall, rawget, tostring, tonumber, next
-local floor, sqrt, format, sort = math.floor, math.sqrt, string.format, table.sort
+local floor, sqrt, min, format, sort = math.floor, math.sqrt, math.min, string.format, table.sort
 
 local Ap = {}
 N.Aprende = Ap
@@ -182,7 +190,7 @@ function Ap.Olvidar()
 	local d = N.Datos("aprende")
 	for k in pairs(d) do d[k] = nil end
 	db, cuentas = nil, nil
-	Ap.botinVersion = (Ap.botinVersion or 0) + 1
+	Ap.OlvidarBotin()
 	Ap.vendeVersion = (Ap.vendeVersion or 0) + 1 -- 1.5.5 (H2)
 	Ap.Datos()
 end
@@ -228,10 +236,12 @@ function Ap.DeGuid(g)
 	return nil
 end
 
+Ap.CORCHO = 35591 -- el corcho de pescar: lo lanzas tú, no es de ningún lugar ni «suelta» nada
+
 local function refDeGuid(g)
 	local tipo, id = Ap.DeGuid(g)
 	if tipo == "pnj" then return id end
-	if tipo == "objeto" then return -id end
+	if tipo == "objeto" and id ~= Ap.CORCHO then return -id end
 	return nil
 end
 
@@ -330,6 +340,21 @@ lugarDeTabla = function(l)
 	return { c = l[1], wx = l[2], wy = l[3], r = Ap.JUNTOS, fuente = "aprendido" }
 end
 
+-- 1.7.2 (26): ¿de verdad va después de otra (m.a)? Una de nivel 23 que se tomó tras entregar una de nivel 30 no es su
+-- continuación: las dos las da el mismo personaje. Tenerla por cadena la escondía a quien no hubiera hecho la otra.
+function Ap.VaDespues(m)
+	if type(m) ~= "table" or not m.a then return false end
+	local antes = Ap.Datos().m[m.a]
+	local na, n = type(antes) == "table" and tonumber(antes.n) or nil, tonumber(m.n)
+	if not na then
+		local f = Ap.Base and Ap.Base.Mision
+		local ok, b = pcall(f or function() end, m.a)
+		na = ok and type(b) == "table" and tonumber(b.nivel) or nil
+	end
+	return not (na and n and na > n)
+end
+
+local RAZAS_DE_BANDO = { 1 + 4 + 8 + 64, 2 + 16 + 32 + 128 } -- (la máscara de toda la facción, como en las bases)
 function Ap.Mision(qid)
 	qid = tonumber(qid)
 	local d = Ap.Datos()
@@ -348,9 +373,9 @@ function Ap.Mision(qid)
 	return {
 		lugaresObjetivo = lugaresObjetivo,
 		id = qid, fuente = "aprendido",
-		nivel = m.n, min = nil, razas = nil, clases = nil,
+		nivel = m.n, min = nil, razas = RAZAS_DE_BANDO[tonumber(m.fa) or 0], clases = nil,
 		inicio = m.d and { m.d } or {}, fin = m.r and { m.r } or {},
-		conObjeto = m.i and { m.i } or {}, antes = m.a and { m.a } or {}, activaAntes = {},
+		conObjeto = m.i and { m.i } or {}, antes = Ap.VaDespues(m) and { m.a } or {}, activaAntes = {},
 		exclusiva = nil, objetivos = objetivos, area = nil, oficio = {}, limite = nil, entregaObj = {},
 		xp = m.x, dinero = m.o, visto = (m.f or 1) == 1,
 		lugarInicio = lugarDeTabla(m.l),
@@ -595,12 +620,24 @@ local function npc()
 	return refDeGuid(llamar("UnitGUID", "npc"))
 end
 
+-- 1.7.2 (25): de qué bando es quien la vio (1 Alianza, 2 Horda, 3 los dos). -> cambió (bool)
+local function anotarBando(m)
+	local f = leer(llamar("UnitFactionGroup", "player"))
+	local b = (f == "Alliance" and 1) or (f == "Horde" and 2) or nil
+	local va = tonumber(m.fa) or 0
+	if not b or va == b or va == 3 then return false end
+	m.fa = va == 0 and b or 3
+	return true
+end
+Ap.AnotarBando = anotarBando
+
 function Ap.AlDetalle(_, itemInicio)
 	if not Ap.PuedeAprender() then return end
 	local m, esNuevo, qid = misionNueva(llamar("GetQuestID"))
 	if not m then return end
 	local ref = npc()
 	local cambio = esNuevo
+	anotarBando(m)
 	if ref and m.d ~= ref then m.d, cambio = ref, true end
 	local item = numero(itemInicio)
 	if not ref and item and item > 0 and m.i ~= item then m.i, cambio = item, true end
@@ -657,12 +694,88 @@ local function nivelDe(qid)
 	return nil
 end
 
+-- 1.7.2 (26): lo que un personaje te ofrece al hablarle (la charla o el saludo con varias misiones). De las que las
+-- bases no traen se apunta quién la da, dónde y su nivel, aunque no la tomes; y de la que ya llevas lista, quién la
+-- recibe. Antes solo se aprendía la que abrías.
+local function oferta(qid, nivel, recibe, repetible)
+	qid = numero(qid)
+	if not qid or Ap.MisionEnLasBases(qid) then return false end
+	local ref = npc()
+	if not ref then return false end
+	local m, esNuevo
+	m, esNuevo, qid = misionNueva(qid)
+	if not m then return false end
+	local cambio = esNuevo
+	if anotarBando(m) then cambio = true end
+	if recibe then
+		if m.r ~= ref then m.r, cambio = ref, true end
+	else
+		if m.d ~= ref then m.d, cambio = ref, true end
+		nivel = numero(nivel)
+		if nivel and nivel > 0 and nivel <= 100 and not m.n then m.n, cambio = nivel, true end
+		if N.Si(repetible) then m.re = 1 end
+	end
+	m.f = 1
+	local c, wx, wy = Ap.MiLugar()
+	local nuevo = lugarDe(ref > 0 and "pnj" or "objeto", ref > 0 and ref or -ref, c, wx, wy, ref > 0 and nombreDe("npc") or nil)
+	if nuevo then avisar(ref > 0 and "p" or "o", ref > 0 and ref or -ref, { c = c, wx = wx, wy = wy }) end
+	if cambio then m.t = ahora() avisar("m", qid, m) end
+	return cambio
+end
+function Ap.AlOferta(saludo)
+	-- (con una lista delante eliges tú: lo que tomes ahora no es «la que sigue» de la que entregaste)
+	ultimaEntrega = nil
+	if not Ap.PuedeAprender() then return 0 end
+	local n = 0
+	if saludo then
+		for i = 1, min(numero(llamar("GetNumAvailableQuests")) or 0, 20) do
+			local r = { llamar("GetAvailableQuestInfo", i) } -- (esTrivial, frecuencia, esRepetible, esLegendaria, misión)
+			if oferta(r[5], llamar("GetAvailableLevel", i), false, r[3]) then n = n + 1 end
+		end
+		return n
+	end
+	for _, que in ipairs({ "GetAvailableQuests", "GetActiveQuests" }) do
+		local f = api("C_GossipInfo", que)
+		local ok, lista = pcall(f or function() end)
+		if ok and type(lista) == "table" and not secreto(lista) then
+			for i = 1, min(#lista, 20) do
+				local e = lista[i]
+				if type(e) == "table" and not secreto(e) then
+					local activa = que == "GetActiveQuests"
+					if not activa or N.Si(e.isComplete) then
+						if oferta(e.questID, e.questLevel, activa, e.repeatable) then n = n + 1 end
+					end
+				end
+			end
+		end
+	end
+	return n
+end
+
+-- Las aprendidas que las bases no traen y se sabe dónde empiezan (para AD.Ids y AD.Cada). -> { qid, ... } en orden
+local idsMision
+function Ap.IdsMisiones()
+	if idsMision then return idsMision end
+	local l = {}
+	for qid, m in pairs(Ap.Datos().m) do
+		if type(qid) == "number" and type(m) == "table" and (m.d or m.l) and m.re ~= 1 and not Ap.MisionEnLasBases(qid) then
+			local lugar = m.l and true or (m.d and #Ap.Lugares(m.d) > 0)
+			if lugar then l[#l + 1] = qid end
+		end
+	end
+	sort(l)
+	idsMision = l
+	return l
+end
+function Ap.OlvidarIdsMisiones() idsMision = nil end
+
 -- QUEST_ACCEPTED(questID) en Forever; (índice, questID) en los clientes viejos.
 function Ap.AlAceptar(_, a, b)
 	if not Ap.PuedeAprender() then return end
 	local m, esNuevo, qid = misionNueva(numero(b) or numero(a))
 	if not m then return end
 	local cambio = esNuevo
+	anotarBando(m)
 	local n = nivelDe(qid)
 	if n and m.n ~= n then m.n, cambio = n, true end
 	local ob = objetivos(qid)
@@ -882,6 +995,7 @@ local function aprenderDelRegistro(qid, nivel, zonas)
 	if not m then return false end
 	local cambio = esNuevo
 	if esNuevo then m.f = 1 end
+	anotarBando(m)
 	if nivel and nivel > 0 and nivel <= 100 and m.n ~= nivel then m.n, cambio = nivel, true end
 	local obs = objetivosDelJuego(qid)
 	if obs and not m.ob then
@@ -1148,7 +1262,6 @@ function Ap.AlBotin()
 				if cuentas then cuentas.botin = (cuentas.botin or 0) + 1 end
 			end
 			if b then
-				Ap.botinVersion = (Ap.botinVersion or 0) + 1 -- (1.5.5: lo aprendido entra en AD.Fuentes/Botin)
 				b.k = (b.k or 0) + 1
 				local distintos = 0
 				for k in pairs(b) do if k ~= "k" then distintos = distintos + 1 end end
@@ -1158,6 +1271,7 @@ function Ap.AlBotin()
 						b[item] = (b[item] or 0) + 1
 					end
 				end
+				Ap.Abierto(ref) -- (1.5.5: lo aprendido entra en AD.Fuentes/Botin; 1.7.2: y sale a la hermandad)
 			end
 			-- Un objeto del mundo (o un PNJ de Forever) se aprende donde lo abriste (fuera de instancias
 			-- y de combate: 1.7.0).
@@ -1186,6 +1300,16 @@ function Ap.EnLasBases(ref)
 	return ok and type(l) == "table" and #l > 0
 end
 
+-- 1.7.2 (25): lo que llamó un jugador (tótem, mascota, montura, esbirro) no vive en ningún lado: anotarlo ponía, por
+-- ejemplo, un tótem de chamán como criatura de las Tierras Altas.
+Ap.CT_TOTEM, Ap.CT_MASCOTA = 11, 12 -- (los números de UnitCreatureType)
+function Ap.Invocada(unidad)
+	if N.SiJuego(rawget(_G, "UnitPlayerControlled"), unidad) then return true end
+	local _, ct = llamar("UnitCreatureType", unidad)
+	ct = numero(ct)
+	return ct == Ap.CT_TOTEM or ct == Ap.CT_MASCOTA
+end
+
 local vistos, nVistos = {}, 0 -- GUID -> true (una vez por sesión)
 function Ap.AlVerUnidad(unidad)
 	if not Ap.PuedeAprender() then return end
@@ -1194,6 +1318,7 @@ function Ap.AlVerUnidad(unidad)
 	local tipo, id = Ap.DeGuid(g)
 	if tipo ~= "pnj" then return end
 	if N.SiJuego(rawget(_G, "UnitIsPlayer"), unidad) then return end
+	if Ap.Invocada(unidad) then return end
 	if nVistos > 500 then vistos, nVistos = {}, 0 end
 	vistos[g], nVistos = true, nVistos + 1
 	if id < Ap.PNJ_FOREVER and Ap.EnLasBases(id) then return end
@@ -1209,6 +1334,10 @@ function Ap.AlVerUnidad(unidad)
 	if not c and r and r.n == nombre and not nueva then return end
 	local nuevo = lugarDe("pnj", id, c, wx, wy, nombre)
 	if nuevo and c then avisar("p", id, { c = c, wx = wx, wy = wy }) end
+	if N.SiJuego(rawget(_G, "UnitCanAttack"), "player", unidad) then
+		local p = Ap.Datos().p[id]
+		if type(p) == "table" then p.ho = 1 end -- (1.7.2, 27: un enemigo de la zona aunque aún no lo abras)
+	end
 	if Ap.AnotarCriatura(id, info) then avisar("c", id, Ap.Criatura(id)) end
 end
 
@@ -1420,6 +1549,14 @@ function Ap.Podar()
 		local x = d.j[k]
 		if type(x) ~= "table" or t - (tonumber(x.t) or 0) > Ap.ESPERA_DIAS * 86400 then d.j[k] = nil end
 	end
+	-- 1.7.2: los tótems y las mascotas que se anotaron antes, y el corcho de pescar.
+	local fuera = {}
+	for id, r in pairs(d.p) do
+		if type(r) == "table" and (r.ct == Ap.CT_TOTEM or r.ct == Ap.CT_MASCOTA) and not r.ro then fuera[#fuera + 1] = id end
+	end
+	for _, id in ipairs(fuera) do d.p[id] = nil end
+	if d.o[Ap.CORCHO] or d.b[-Ap.CORCHO] then d.o[Ap.CORCHO], d.b[-Ap.CORCHO] = nil, nil Ap.OlvidarBotin() end
+	if #fuera > 0 then cuentas = nil Ap.OlvidarIndices() end
 end
 
 local function celda(v) return floor((tonumber(v) or 0) / Ap.JUNTOS + 0.5) end
@@ -1627,7 +1764,7 @@ end
 
 -- Índices de lo aprendido (se rehacen cuando algo cambia).
 local idx
-Ap.AlAprender(function() idx = nil end)
+Ap.AlAprender(function() idx = nil Ap.OlvidarIdsMisiones() end)
 local function indicesAprendidos()
 	if idx then return idx end
 	local d = Ap.Datos()
@@ -1637,7 +1774,7 @@ local function indicesAprendidos()
 		if type(m) == "table" then
 			if m.d then poner(r.da, m.d, qid) end
 			if m.r then poner(r.recibe, m.r, qid) end
-			if m.a then poner(r.siguientes, m.a, qid) end
+			if Ap.VaDespues(m) then poner(r.siguientes, m.a, qid) end
 			local o = type(m.ob) == "table" and m.ob or {}
 			for i = 1, #o - 2, 3 do
 				if o[i + 1] and o[i + 1] > 0 then
@@ -1656,7 +1793,7 @@ local function indicesAprendidos()
 	return r
 end
 Ap.Indices = indicesAprendidos
-function Ap.OlvidarIndices() idx = nil end
+function Ap.OlvidarIndices() idx = nil Ap.OlvidarIdsMisiones() end
 
 local function envolver()
 	AD = rawget(_G, "AlfaDatos")
@@ -1664,7 +1801,7 @@ local function envolver()
 	AD.aprendeEnvuelto = true
 	for _, k in ipairs({ "Mision", "Mundo", "Pnj", "ObjetoMundo", "Fuentes", "Botin", "ConRol", "Siguientes",
 		"ObjetivosDeObjeto", "ObjetivosDePnj", "Olvidar", "DaMisiones", "RecibeMisiones", "PideObjeto", "Info", "Desollables",
-		"DesollablesPorConfirmar", "FuentesDe", "Vende", "VendedoresDe" }) do
+		"DesollablesPorConfirmar", "FuentesDe", "Vende", "VendedoresDe", "Ids", "Cada" }) do
 		base[k] = AD[k]
 	end
 	Ap.Base = base
@@ -1861,6 +1998,35 @@ local function envolver()
 		local r = base.ObjetivosDePnj and base.ObjetivosDePnj(id) or {}
 		return agregarSin(r, indicesAprendidos().pnj[tonumber(id) or 0] or {})
 	end
+	-- 1.7.2 (26): la lista de misiones, con las aprendidas: de ahí salen el color del mapa, «Tu ruta» y la Enciclopedia.
+	-- (una lista aparte: la de las bases es de solo lectura; se rehace cuando se aprende otra)
+	local conMias, deMias, deBases
+	local function idsConLoAprendido(l)
+		local mias = Ap.IdsMisiones()
+		if #mias == 0 then return l end
+		if conMias and deMias == mias and deBases == l then return conMias end
+		local out = {}
+		for i = 1, #l do out[i] = l[i] end
+		for _, q in ipairs(mias) do out[#out + 1] = q end
+		sort(out)
+		conMias, deMias, deBases = out, mias, l
+		return out
+	end
+	if base.Ids then
+		AD.Ids = function(tipo)
+			local l = base.Ids(tipo)
+			return tipo == "misiones" and idsConLoAprendido(l) or l
+		end
+	end
+	if base.Cada then
+		AD.Cada = function(tipo, fn, campo)
+			if tipo ~= "misiones" or campo ~= nil or type(fn) ~= "function" then return base.Cada(tipo, fn, campo) end
+			local paro
+			base.Cada(tipo, function(q) paro = fn(q) == true return paro end)
+			if paro or not AD.Listo() then return end
+			for _, q in ipairs(Ap.IdsMisiones()) do if fn(q) == true then return end end
+		end
+	end
 	-- 1.4.8 (R18): los índices nuevos de las bases, con lo aprendido.
 	AD.DaMisiones = function(ref)
 		local r = base.DaMisiones and base.DaMisiones(ref) or {}
@@ -1877,12 +2043,13 @@ local function envolver()
 
 	-- El botín aprendido: % = veces que salió / veces que se abrió.
 	local function botinDe(ref)
-		local b = Ap.Datos().b[ref]
-		if type(b) ~= "table" or not b.k or b.k <= 0 then return nil end
+		local b = Ap.BotinJunto(ref) -- (1.7.2: lo tuyo y lo de tu hermandad, AprendeBotin.lua)
+		if not b then return nil end
 		local out = {}
-		for item, n in pairs(b) do
-			if type(item) == "number" then out[#out + 1] = { id = item, pct = floor(n * 1000 / b.k + 0.5) / 10, fuente = "aprendido" } end
+		for item, n in pairs(b.n) do
+			if not (b.solo and b.solo[item]) then out[#out + 1] = { id = item, pct = floor(n * 1000 / b.k + 0.5) / 10, fuente = "aprendido" } end
 		end
+		if #out == 0 then return nil end
 		sort(out, function(a, c) if a.pct ~= c.pct then return a.pct > c.pct end return a.id < c.id end)
 		return out
 	end
@@ -1893,28 +2060,7 @@ local function envolver()
 	-- manda sobre el suyo. Con menos, el de las bases (unas pocas aperturas mienten mucho).
 	-- Lo de las bases nunca cambia: se da una copia (fuente = "aprendido" en lo que viene de ti).
 	Ap.BOTIN_SEGURO = 10
-	local inversa, versionInversa
-	local function botinPorObjeto()
-		local v = Ap.botinVersion or 0
-		if inversa and versionInversa == v then return inversa end
-		local t = {}
-		for ref, b in pairs(Ap.Datos().b) do
-			local k = type(b) == "table" and tonumber(b.k) or 0
-			if k > 0 then
-				for item, n in pairs(b) do
-					if type(item) == "number" and type(n) == "number" then
-						local l = t[item]
-						if not l then l = {} t[item] = l end
-						l[ref] = { pct = floor(n * 1000 / k + 0.5) / 10, k = k }
-					end
-				end
-			end
-		end
-		inversa, versionInversa = t, v
-		return t
-	end
-	Ap.BotinPorObjeto = botinPorObjeto
-	function Ap.OlvidarBotin() inversa = nil end
+	-- (1.7.2: Ap.BotinPorObjeto vive en AprendeBotin.lua, con lo de tu hermandad)
 	-- lista = { { id, pct }, ... }; visto = { [id] = { pct, k } } -> copia con lo aprendido | nil (nada cambia)
 	local function juntarBotin(lista, visto)
 		if not visto or not next(visto) then return nil end
@@ -1936,7 +2082,7 @@ local function envolver()
 			end
 		end
 		for id, v in pairs(visto) do
-			if not ya[id] and v.pct > 0 then
+			if not ya[id] and v.pct > 0 and not v.solo then -- (1.7.2: solo = lo dijo una sola persona y no tú)
 				out[#out + 1] = { id = id, pct = v.pct, fuente = "aprendido" }
 				cambio = true
 			end
@@ -1952,7 +2098,7 @@ local function envolver()
 	-- Las fuentes de un objeto (AD.Fuentes / AD.FuentesDe) con lo que viste caer.
 	local function fuentesConLoVisto(r, item)
 		if type(r) ~= "table" then return r end
-		local l = botinPorObjeto()[tonumber(item) or 0]
+		local l = Ap.BotinPorObjeto()[tonumber(item) or 0]
 		if not l then return r end
 		local pnj, obj = {}, {}
 		for ref, v in pairs(l) do
@@ -1971,11 +2117,11 @@ local function envolver()
 		local r = base.Botin and base.Botin(npcId)
 		npcId = tonumber(npcId)
 		if r then
-			local b = npcId and Ap.Datos().b[npcId]
-			if type(b) ~= "table" or not tonumber(b.k) or b.k <= 0 then return r end
+			local b = Ap.BotinJunto(npcId)
+			if not b then return r end
 			local visto = {}
-			for item, n in pairs(b) do
-				if type(item) == "number" and type(n) == "number" then visto[item] = { pct = floor(n * 1000 / b.k + 0.5) / 10, k = b.k } end
+			for item, n in pairs(b.n) do
+				visto[item] = { pct = floor(n * 1000 / b.k + 0.5) / 10, k = b.k, solo = b.solo and b.solo[item] }
 			end
 			return juntarBotin(r, visto) or r
 		end
@@ -1992,10 +2138,9 @@ local function envolver()
 		item = tonumber(item)
 		if not item then return nil end
 		local out = { pnj = {}, obj = {}, vende = {}, fuente = "aprendido" }
-		for ref, b in pairs(Ap.Datos().b) do
-			if type(b) == "table" and b[item] and (b.k or 0) > 0 then
-				local pct = floor(b[item] * 1000 / b.k + 0.5) / 10
-				if ref > 0 then out.pnj[#out.pnj + 1] = { id = ref, pct = pct } else out.obj[#out.obj + 1] = { id = -ref, pct = pct } end
+		for ref, v in pairs(Ap.BotinPorObjeto()[item] or {}) do
+			if not v.solo then
+				if ref > 0 then out.pnj[#out.pnj + 1] = { id = ref, pct = v.pct } else out.obj[#out.obj + 1] = { id = -ref, pct = v.pct } end
 			end
 		end
 		if #out.pnj == 0 and #out.obj == 0 then return nil end
@@ -2070,6 +2215,8 @@ oir("TAXIMAP_OPENED", function() Ap.AlPapel("g") end)
 oir("CONFIRM_BINDER", function() Ap.AlPapel("p") end)
 oir("GOSSIP_SHOW", function() Ap.AlHablar() end)      -- 1.4.9 (C7)
 oir("QUEST_GREETING", function() Ap.AlHablar() end)   -- 1.4.9 (C7)
+oir("GOSSIP_SHOW", function() Ap.AlOferta() end)      -- 1.7.2 (26)
+oir("QUEST_GREETING", function() Ap.AlOferta(true) end)
 -- 1.5.6 (F1): el registro de misiones (al entrar, al cambiar de zona y con cada
 -- misión que entra o sale) y el avance de sus objetivos (una mirada por ráfaga).
 local function revisarRegistroPronto(seg)
@@ -2086,4 +2233,4 @@ local function avancePronto()
 end
 oir("QUEST_LOG_UPDATE", avancePronto)
 oir("QUEST_WATCH_UPDATE", avancePronto)
-if N.AlConectar then N.AlConectar(function() pcall(Ap.Podar) end) end
+if N.AlConectar then N.AlConectar(function() pcall(Ap.Podar) pcall(Ap.PodarBotin) end) end

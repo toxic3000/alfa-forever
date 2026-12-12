@@ -3244,19 +3244,16 @@ function AD.BandoZona(zona) return BANDO_ZONA[tonumber(zona) or 0] end
 -- 1.5.0 (C8): lo que viste tú. Cuántas veces abriste el botín de ese PNJ u
 -- objeto del mundo y cuántas salió cada cosa (lo que anota Alfa_Nucleo/Aprende.lua
 -- fuera de las instancias; dentro, Alfa_Mazmorras lleva su propia cuenta).
---   AD.Visto(ref) -> { abiertos, objetos = { [item] = veces } } | nil   (ref: PNJ > 0, objeto < 0)
+--   AD.Visto(ref) -> { abiertos, objetos = { [item] = veces }, lobos } | nil   (ref: PNJ > 0, objeto < 0)
+--   1.7.2 (24): suma a tu hermandad (Ap.BotinJunto); lobos = de cuántas personas más
 ---------------------------------------------------------------------------
 function AD.Visto(ref)
 	ref = tonumber(ref)
 	local Ap = N.Aprende
-	if not (ref and Ap and type(Ap.Datos) == "function") then return nil end
-	local ok, d = pcall(Ap.Datos)
-	local b = ok and type(d) == "table" and type(d.b) == "table" and d.b[ref]
-	if type(b) ~= "table" or not tonumber(b.k) or b.k <= 0 then return nil end
-	local out = { abiertos = b.k, objetos = {} }
-	for item, n in pairs(b) do
-		if type(item) == "number" and type(n) == "number" then out.objetos[item] = n end
-	end
+	local b = ref and Ap and Ap.BotinJunto and Ap.BotinJunto(ref)
+	if not b then return nil end
+	local out = { abiertos = b.k, objetos = {}, lobos = b.lobos }
+	for item, n in pairs(b.n) do out.objetos[item] = n end
 	return out
 end
 

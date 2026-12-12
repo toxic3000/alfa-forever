@@ -1909,7 +1909,7 @@ local function grupos(ui, padre)
 	-- 1.4.7: lo que Alfa aprende de Forever (Aprende.lua).
 	juntos:Fila({ titulo = L["Compartir lo que Alfa aprende"], control = interruptor("aprendeCompartir"),
 		-- 1.4.9: también los vuelos y barcos que mides (Viajes.lua).
-		texto = L["Quién da y recibe cada misión, dónde están los PNJ que Alfa aún no conocía y cuánto tardan los vuelos y los barcos: lo que ves ayuda a tu hermandad, y lo suyo cuenta cuando dos lobos dicen lo mismo. Nunca tu nombre, y los lugares salen unos minutos después. También /alfa aprende."] })
+		texto = L["Quién da y recibe cada misión, dónde están los PNJ que Alfa aún no conocía, qué suelta cada criatura y cuánto tardan los vuelos y los barcos: lo que ves ayuda a tu hermandad, y lo suyo te ayuda a ti. Nunca tu nombre, y los lugares y el botín salen unos minutos después. También /alfa aprende."] })
 	-- 1.3.9: el censo de la hermandad (Censo.lua).
 	juntos:Fila({ titulo = L["Lobos con Alfa"], control = interruptor("censo"),
 		texto = L["Tu versión de Alfa a tu hermandad, para saber quién usa Alfa y quién debe actualizar. Tu nivel y tu zona solo si los compartes."] })

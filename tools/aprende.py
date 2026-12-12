@@ -1,4 +1,4 @@
-"""Junta lo que Alfa aprendió de Forever en el juego y lo pasa a fuentes/datos/aprendido.json (1.4.7).
+"""Junta lo que Alfa aprendió de Forever en el juego y lo suma a tools/aprendido.json (1.4.7).
 
 Uso (con el juego cerrado o después de un /reload):
   .venv/Scripts/python -I tools/aprende.py                 lee el WTF (todas las cuentas)
@@ -68,6 +68,16 @@ cualquier PNJ. Nunca nombres (ni el del jefe: cada quien lo ve en su idioma).
   "entrada": [plano, x, y]   el mapa de la zona (uiMapID) y el punto (0-100) por donde se entra,
 de aprendidas[clave].entrada (la que viste tú manda sobre la que dijo la manada, f = 2); una
 mazmorra con entrada y sin jefes también sale. tools/datos.py la lleva a la línea de la mazmorra.
+
+1.7.2 (25-27):
+  * El archivo vive en tools/aprendido.json y va en git (antes, fuentes/datos/aprendido.json: fuera de git, así
+    que nunca llegó a ningún paquete). Se SUMA a lo que ya había (juntar_con): borrar tu SavedVariables o leer
+    otra cuenta no pierde nada. El botín no se suma dos veces: de cada fuente queda la cuenta que más abrió.
+  * Cada misión trae «bando»: 1 Alianza, 2 Horda (los dos: no sale). Es m.fa y, en lo guardado antes de la
+    1.7.2, la facción de tus personajes (AlfaNucleoDB.inicio.ficha) si todos son de la misma.
+  * No salen: lo que llama un jugador (tótems y mascotas, tipos 11 y 12; y lo de Forever que crece con su
+    dueño: más de CRECE niveles entre el más bajo y el más alto), ni el corcho de pescar (CORCHO).
+  * El botín que sumó tu hermandad (aprende.bm) no se lee: aquí solo va lo que viste tú.
 """
 from __future__ import annotations
 
@@ -80,8 +90,13 @@ import lupa.lua51 as lua51
 
 RAIZ = pathlib.Path(__file__).resolve().parent.parent
 WTF = pathlib.Path(r"C:\Program Files (x86)\World of Warcraft\_forever_\WTF")
-SALIDA = RAIZ / "fuentes" / "datos" / "aprendido.json"
+SALIDA = RAIZ / "tools" / "aprendido.json"
 JUNTOS = 30
+CORCHO = 35591            # 1.7.2: el corcho de pescar (lo lanza quien pesca: no es de ningún lugar)
+INVOCADOS = (11, 12)      # tipos de criatura del juego: tótem y mascota de compañía
+PNJ_FOREVER = 200000
+CRECE = 4                 # un PNJ de Forever con más niveles de diferencia que esto es el de un jugador
+BANDOS = {"Alliance": 1, "Horde": 2, "Alianza": 1, "Horda": 2}
 ROLES = {"v": "vende", "i": "instructor", "b": "banquero", "g": "vuelo", "p": "posadero"}
 
 
@@ -107,6 +122,11 @@ def leer(archivo: pathlib.Path):
         return None
     # Solo lo que se usa: nada de «j» (las firmas de quien lo dijo).
     out = {k: a_python(a[k]) for k in ("m", "p", "o", "b") if a[k] is not None} if a is not None else {}
+    # 1.7.2 (25): el bando de tus personajes, si todos son del mismo (nada más se lee de la ficha)
+    i = g["inicio"]
+    ficha = a_python(i["ficha"]) if i is not None and i["ficha"] is not None else {}
+    bandos = {BANDOS.get(f.get("faccion")) for f in tabla(ficha).values() if isinstance(f, dict)}
+    out["bando"] = bandos.pop() if len(bandos) == 1 else None
     # 1.5.6 (F4): lo que se aprendió de las mazmorras (sin nombres: n/loc de cada jefe no se leen).
     if z is not None:
         out["mazmorras"] = {k: a_python(z[k]) for k in ("aprendidas", "vistos", "jefesNpc") if z[k] is not None}
@@ -288,6 +308,16 @@ def sumar_mazmorras(todo: dict, z: dict):
                 t["objetos"][item] = t["objetos"].get(item, 0) + n
 
 
+def invocado(id_: int, r) -> bool:
+    """1.7.2 (25): ¿lo llama un jugador? (un tótem, una mascota, o uno de Forever que crece con su dueño)"""
+    if not isinstance(r, dict):
+        return False
+    if entero(r.get("ct")) in INVOCADOS and not r.get("ro"):
+        return True
+    l1, l2 = entero(r.get("l1")), entero(r.get("l2"))
+    return id_ >= PNJ_FOREVER and bool(l1 and l2) and l2 - l1 > CRECE
+
+
 def sumar(todo: dict, a: dict):
     if isinstance(a.get("mazmorras"), dict):
         sumar_mazmorras(todo, a["mazmorras"])
@@ -295,6 +325,9 @@ def sumar(todo: dict, a: dict):
         qid = entero(qid)
         if not qid or not isinstance(m, dict) or entero(m.get("f")) not in (1, 2):
             continue
+        # 1.7.2 (25): el bando (varias cuentas de bandos distintos: de los dos)
+        fa = entero(m.get("fa")) or a.get("bando") or 0
+        todo["bandos"][qid] = todo["bandos"].get(qid, 0) | fa
         # 1.5.6 (F1): los lugares de los objetivos se juntan de todas las cuentas.
         sumar_zonas(todo["zonas"].setdefault(qid, {}), m)
         viejo = todo["misiones"].get(qid)
@@ -315,7 +348,7 @@ def sumar(todo: dict, a: dict):
     for k, destino in (("p", "pnj"), ("o", "objetos_mundo")):
         for id_, r in tabla(a.get(k)).items():
             id_ = entero(id_)
-            if not id_ or not isinstance(r, (dict, list)):
+            if not id_ or not isinstance(r, (dict, list)) or (k == "o" and id_ == CORCHO) or (k == "p" and invocado(id_, r)):
                 continue
             juntar(todo[destino].setdefault(id_, []), puntos(r))
             if k == "p" and isinstance(r, dict) and isinstance(r.get("ro"), str):
@@ -331,7 +364,7 @@ def sumar(todo: dict, a: dict):
                 criatura(todo["criaturas"], id_, r)
     for ref, b in tabla(a.get("b")).items():
         ref = entero(ref)
-        if not ref or not isinstance(b, dict):
+        if not ref or not isinstance(b, dict) or ref == -CORCHO:
             continue
         t = todo["botin"].setdefault(ref, {"veces": 0, "objetos": {}})
         t["veces"] += entero(b.get("k")) or 0
@@ -359,11 +392,18 @@ def salida(todo: dict) -> dict:
         ob = [entero(x) for x in ob]
         if ob and len(ob) % 3 == 0 and all(x is not None for x in ob):
             r["objetivos"] = ob
+        if todo["bandos"].get(qid) in (1, 2) and r:
+            r["bando"] = todo["bandos"][qid]
         z = todo["zonas"].get(qid) or {}
         if z:
             r["zonas"] = {str(k): z[k] for k in sorted(z)}
         if r:
             misiones[str(qid)] = r
+    # 1.7.2 (26): una de nivel más bajo que «la de antes» no es su continuación (las da el mismo personaje)
+    for r in misiones.values():
+        antes = misiones.get(str((r.get("antes") or [0])[0]))
+        if antes and antes.get("nivel") and r.get("nivel") and antes["nivel"] > r["nivel"]:
+            del r["antes"]
     mazmorras = {}
     for mapa in sorted(todo["mazmorras"]):
         t = todo["mazmorras"][mapa]
@@ -393,6 +433,46 @@ def salida(todo: dict) -> dict:
     }
 
 
+def juntar_con(viejo: dict, nuevo: dict) -> dict:
+    """1.7.2 (25): lo nuevo encima de lo que ya había en tools/aprendido.json. En una misión manda lo nuevo y lo
+    que hoy no se sabe se queda como estaba; los lugares se juntan; del botín queda la cuenta que más abrió."""
+    out = {"version": 1}
+    def por_id(clave, unir):
+        a, b = viejo.get(clave) or {}, nuevo.get(clave) or {}
+        ids = sorted(set(a) | set(b), key=int)
+        out[clave] = {i: unir(a[i], b[i]) if i in a and i in b else (b[i] if i in b else a[i]) for i in ids}
+    def lugares(a, b):
+        l = [list(p) for p in a]
+        juntar(l, b)
+        return l
+    def mision(a, b):
+        r = {**a, **b}
+        if a.get("bando") != b.get("bando"):  # (las dos facciones la tienen, o antes no se sabía)
+            r.pop("bando", None)
+            if not (a.get("bando") and b.get("bando")) and (a.get("inicio") == b.get("inicio")):
+                r["bando"] = a.get("bando") or b.get("bando")
+        if a.get("zonas") and b.get("zonas"):
+            r["zonas"] = {k: lugares(a["zonas"].get(k, []), b["zonas"].get(k, [])) for k in sorted(set(a["zonas"]) | set(b["zonas"]))}
+        return r
+    def bicho(a, b):
+        r = {**a, **b}
+        if a.get("nivel") and b.get("nivel"):
+            r["nivel"] = [min(a["nivel"][0], b["nivel"][0]), max(a["nivel"][1], b["nivel"][1])]
+        if 1 in (a.get("desollable"), b.get("desollable")):
+            r["desollable"] = 1
+        return r
+    por_id("misiones", mision)
+    por_id("pnj", lugares)
+    por_id("objetos_mundo", lugares)
+    por_id("botin", lambda a, b: b if b["veces"] >= a["veces"] else a)
+    por_id("roles", lambda a, b: sorted(set(a) | set(b)))
+    por_id("criaturas", bicho)
+    por_id("vende", lambda a, b: sorted(set(a) | set(b)))
+    por_id("mazmorras", lambda a, b: b if len(b.get("jefes", ())) >= len(a.get("jefes", ())) else {**b, **a})
+    por_id("encuentros", lambda a, b: b)
+    return out
+
+
 def main() -> int:
     if hasattr(sys.stdout, "reconfigure"):
         sys.stdout.reconfigure(encoding="utf-8", errors="replace")
@@ -400,7 +480,7 @@ def main() -> int:
     ver = "--ver" in sys.argv
     archivos = [pathlib.Path(a) for a in args] or sorted(WTF.glob("Account/*/SavedVariables/Alfa_Nucleo.lua"))
     todo = {"misiones": {}, "pnj": {}, "objetos_mundo": {}, "botin": {}, "roles": {}, "criaturas": {}, "vende": {},
-            "zonas": {}, "mazmorras": {}, "encuentros": {}}
+            "zonas": {}, "mazmorras": {}, "encuentros": {}, "bandos": {}}
     leidos = 0
     for a in archivos:
         try:
@@ -423,9 +503,17 @@ def main() -> int:
           f"encuentros {len(datos['encuentros'])}.")
     if ver:
         return 0
-    SALIDA.parent.mkdir(parents=True, exist_ok=True)
-    SALIDA.write_bytes((json.dumps(datos, ensure_ascii=False, separators=(",", ":"), sort_keys=False) + "\n").encode("utf-8"))
-    print(f"Escrito {SALIDA.relative_to(RAIZ).as_posix()}")
+    if SALIDA.exists():
+        datos = juntar_con(json.loads(SALIDA.read_text(encoding="utf-8")), datos)
+    # (un registro por línea: en git se ve qué se aprendió)
+    partes = []
+    for k, v in datos.items():
+        if isinstance(v, dict) and v:
+            partes.append(f'"{k}": {{\n' + ",\n".join(f'"{i}":' + json.dumps(x, ensure_ascii=False, separators=(",", ":")) for i, x in v.items()) + "\n}")
+        else:
+            partes.append(f'"{k}": ' + json.dumps(v))
+    SALIDA.write_bytes(("{\n" + ",\n".join(partes) + "\n}\n").encode("utf-8"))
+    print(f"Escrito {SALIDA.relative_to(RAIZ).as_posix()}: " + ", ".join(f"{k} {len(v)}" for k, v in datos.items() if isinstance(v, dict)))
     return 0
 
 

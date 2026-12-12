@@ -221,6 +221,18 @@ function Mc2.Indexar(listo, libre)
 	return false
 end
 
+-- 1.7.2 (26): la que Alfa aprende jugando (te la ofrecieron, la tomaste) entra al índice ya hecho; antes, hasta /reload.
+if N.Aprende and N.Aprende.AlAprender then
+	N.Aprende.AlAprender(function(tipo, q)
+		local D = tipo == "m" and indice and lista()
+		if not D then return end
+		for _, l in pairs(indice) do
+			for i = #l, 1, -1 do if l[i].q == q then table.remove(l, i) end end
+		end
+		pcall(anotar, D, indice, q, jugador())
+	end)
+end
+
 function Mc2.Listo() return indice ~= nil end
 function Mc2.Olvidar() indice, armando = nil, nil end
 

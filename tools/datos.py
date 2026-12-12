@@ -27,7 +27,7 @@ patch 10); lo que no tenga, de CMaNGOS.
     quién da/recibe y fuentes que apuntan a ids que no existen).
   - C15/C16: las fuentes de cada objeto cuentan los grupos de botín (los de 0 % se
     reparten lo que queda) y las referencias que se tiran `maxcount` veces: 1-(1-p)^n.
-  - Si existe fuentes/datos/aprendido.json (lo escribe tools/aprende.py con lo que
+  - Si existe tools/aprendido.json (lo escribe tools/aprende.py con lo que
     Alfa aprendió en Forever; formato en docs/notas-1.4.7/b.md), se suma: las bases
     mandan y lo aprendido llena lo que ellas no tienen.
 
@@ -1213,9 +1213,11 @@ def revisar(d: dict, ids: dict | None = None) -> tuple[list, list]:
 
 
 # ---------------------------------------------------------------------------
-# Lo que Alfa aprendió en Forever (1.4.7): fuentes/datos/aprendido.json
+# Lo que Alfa aprendió en Forever (1.4.7): tools/aprendido.json (1.7.2: en git; antes, fuentes/datos/aprendido.json)
 # ---------------------------------------------------------------------------
-APRENDIDO = SALIDA / "aprendido.json"
+APRENDIDO = RAIZ / "tools" / "aprendido.json"
+PNJ_FOREVER = 200000  # (los números de PNJ propios de Forever; como Alfa_Nucleo/Aprende.lua)
+RAZAS_BANDO = {1: 1 + 4 + 8 + 64, 2: 2 + 16 + 32 + 128}  # (toda la facción, como las máscaras de las bases)
 CAMPOS_MISION = {"nivel": 0, "min": 0, "razas": 0, "clases": 0, "inicio": [], "fin": [], "con_objeto": [], "antes": [],
                  "activa_antes": [], "exclusiva": 0, "objetivos": [], "area": 0, "oficio": [], "limite": 0, "entrega_obj": [],
                  "antes_una": []}
@@ -1242,6 +1244,24 @@ def _puntos(v) -> list:
             if c is not None and c >= 0 and math.isfinite(x) and math.isfinite(y):
                 out.append((c, x, y))
     return out
+
+
+def llamados(d: dict, a: dict) -> set:
+    """1.7.2 (25): los PNJ aprendidos que las bases conocen y no ponen en ningún lado: los llama alguien (el esbirro de
+    un brujo, el gusano de un objeto, los de un evento). Donde los viste no es donde viven. Se queda el que sirve para
+    algo: lo pide o lo da una misión, soltó botín, vende o enseña."""
+    conocidos = set()
+    for base, col in (("vmangos", "entry"), ("cmangos", "Entry")):
+        c = abrir(base)
+        if c:
+            conocidos |= {int(x[0]) for x in c.execute(f"select distinct {col} from creature_template")}
+    sirve = {e for e in map(_entero, list(a.get("botin") or {}) + list(a.get("roles") or {}) + list(a.get("vende") or {})) if e}
+    for m in d["misiones"].values():
+        ob = m.get("objetivos") or []
+        sirve.update(ob[k + 1] for k in range(0, len(ob) - 2, 3) if ob[k] == 1)
+        sirve.update(m.get("inicio") or ())
+        sirve.update(m.get("fin") or ())
+    return {i for i in map(_entero, a.get("pnj") or {}) if i in conocidos and not d["pnj"].get(i) and i not in sirve}
 
 
 def sumar_aprendido(d: dict, ruta: pathlib.Path = APRENDIDO) -> dict:
@@ -1284,6 +1304,10 @@ def sumar_aprendido(d: dict, ruta: pathlib.Path = APRENDIDO) -> dict:
             if v:
                 base[k] = v
                 cuenta["campos de misión"] += not nueva
+        # 1.7.2 (25): de qué facción es una misión que las bases no traen (tools/aprende.py «bando»)
+        if nueva and not base.get("razas") and _entero(m.get("bando")) in RAZAS_BANDO:
+            base["razas"] = RAZAS_BANDO[_entero(m.get("bando"))]
+            cuenta["misiones nuevas con su facción"] += 1
         # 1.5.6 (pedido del equipo 5, F1): dónde se cumple cada objetivo de una misión aprendida
         # («zonas»: { "<k>": [[c, x, y], ...] }, "0" = donde el mapa del juego pone los objetivos;
         # formato del equipo 6 en docs/notas-1.5.6/forever.md). Solo va a alfa_datos.json (tools/guias.py
@@ -1294,11 +1318,15 @@ def sumar_aprendido(d: dict, ruta: pathlib.Path = APRENDIDO) -> dict:
                              for k, v in z.items() if isinstance(v, list)}
             cuenta["misiones con zonas"] += 1
         cuenta["misiones nuevas"] += nueva
+    de_paso = llamados(d, a)
     for clave in ("pnj", "objetos_mundo"):
         for s, v in (a.get(clave) or {}).items():
             i = _entero(s)
             pts = _puntos(v)
             if not i or i <= 0 or not pts:
+                continue
+            if clave == "pnj" and i in de_paso:
+                cuenta["pnj de paso, sin lugar"] += 1
                 continue
             ya = d[clave].setdefault(i, [])
             if not ya:
@@ -1325,7 +1353,7 @@ def sumar_aprendido(d: dict, ruta: pathlib.Path = APRENDIDO) -> dict:
     info = d.setdefault("pnj_info", {})
     for s, c in (a.get("criaturas") or {}).items():
         i = _entero(s)
-        if not i or i <= 0 or not isinstance(c, dict):
+        if not i or i <= 0 or not isinstance(c, dict) or i in de_paso:
             continue
         if i in info:
             v = info[i]

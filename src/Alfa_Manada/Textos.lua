@@ -1054,7 +1054,7 @@ M.EN["Viajes: mediste %d vuelos y %d salidas de barco; tu hermandad te enseñó 
 M.EN["De antes de recargar: lo confirmo en cuanto vuelva a dar su rastro."] = "From before you reloaded: I'll confirm it as soon as they share their trail again."
 M.EN["La semana y tus compañeros"] = "The week and your companions"
 M.EN["Ocultar"] = "Hide"
-M.EN["Quién da y recibe cada misión, dónde están los PNJ que Alfa aún no conocía y cuánto tardan los vuelos y los barcos: lo que ves ayuda a tu hermandad, y lo suyo cuenta cuando dos lobos dicen lo mismo. Nunca tu nombre, y los lugares salen unos minutos después. También /alfa aprende."] = "Who gives and takes each quest, where the NPCs Alfa didn't know yet are, and how long flights and boats take: what you see helps your guild, and theirs counts when two wolves say the same. Never your name, and places go out a few minutes later. Also /alfa aprende."
+M.EN["Quién da y recibe cada misión, dónde están los PNJ que Alfa aún no conocía, qué suelta cada criatura y cuánto tardan los vuelos y los barcos: lo que ves ayuda a tu hermandad, y lo suyo te ayuda a ti. Nunca tu nombre, y los lugares y el botín salen unos minutos después. También /alfa aprende."] = "Who gives and takes each quest, where the NPCs Alfa didn't know yet are, what each creature drops and how long flights and boats take: what you see helps your guild, and what they see helps you. Never your name, and places and loot go out a few minutes later. Also /alfa aprende."
 
 -- 1.5.0 (paquete social)
 M.EN["Alfa está oculto y la flecha con él: muéstralo desde el botón del minimapa para ver el rastro."] = "Alfa is hidden and the arrow with it: show it from the minimap button to see the trail."
@@ -1068,7 +1068,10 @@ M.EN["tus logros (el 60, tu montura, tus raros)"] = "your achievements (level 60
 M.EN["tu semana (misiones, raros, mazmorras y niveles)"] = "your week (quests, rares, dungeons and levels)"
 M.EN["tu clase y tu nivel, para repartir el botín"] = "your class and level, to share out the loot"
 M.EN["cuántos llevas de un objeto, solo si te preguntan"] = "how many of an item you carry, only if they ask"
-M.EN["lo que Alfa aprende de Forever (misiones, PNJ, vuelos), nunca tu nombre"] = "what Alfa learns about Forever (quests, NPCs, flights), never your name"
+M.EN["lo que Alfa aprende de Forever (misiones, PNJ, botín, vuelos), nunca tu nombre"] = "what Alfa learns about Forever (quests, NPCs, loot, flights), never your name"
+-- 1.7.2 (24)
+M.EN["Tu hermandad sumó lo suyo al botín de %d criatura."] = "Your guild added its own to the loot of %d creature."
+M.EN["Tu hermandad sumó lo suyo al botín de %d criaturas."] = "Your guild added its own to the loot of %d creatures."
 M.EN["a quién ignoras"] = "who you ignore"
 M.EN["el saludo de tu Lya a las de tu grupo"] = "your Lya's greeting to your group's Lyas"
 M.EN["tus avisos de misiones en el chat"] = "your quest notices in chat"

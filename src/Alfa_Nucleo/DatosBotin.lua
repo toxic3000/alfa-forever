@@ -30,6 +30,8 @@
 --   AD.SueltaConLoVisto(npc) -> registro | nil: el de arriba (o uno nuevo, fuente = "aprendido", para
 --     una criatura que las bases no traen: las de Forever) con lo que viste tú: vistos = cuerpos que
 --     abriste; cada objeto con visto = { n, k }; lo que viste y las bases no traen, con fuente = "aprendido".
+--     1.7.2 (24): n y k suman a tu hermandad (Ap.BotinJunto): visto.lobos y out.lobos = de cuántas personas más;
+--     out.juntos = los cuerpos entre todos.
 --   AD.PctBotin(objeto) -> el % que manda: el tuyo con AD.BOTIN_SEGURO cuerpos o más (como
 --     Aprende.lua, juntarBotin), si no el de las bases.
 
@@ -217,25 +219,23 @@ function AD.SueltaConLoVisto(npc)
 	if not npc then return nil end
 	local base = AD.SueltaDe(npc)
 	local Ap = N.Aprende
-	local d = Ap and Ap.Datos and Ap.Datos()
-	local b = d and type(d.b) == "table" and d.b[npc] or nil
-	local k = type(b) == "table" and tonumber(b.k) or 0
+	local b = Ap and Ap.BotinJunto and Ap.BotinJunto(npc) or nil
+	local k = b and b.k or 0
 	if k <= 0 then return base end
 	local out = base and copia(base) or { objetos = {}, mundo = {}, desuello = {}, robo = {}, fuente = "aprendido" }
-	out.vistos = k
+	out.vistos, out.juntos, out.lobos = b.propio, k, b.lobos
 	out.objetos = {}
 	local ya = {}
 	for i, o in ipairs(base and base.objetos or {}) do
 		local c = copia(o)
-		local n = tonumber(b[o.id]) or 0
-		c.visto = { n = n, k = k }
+		c.visto = { n = b.n[o.id] or 0, k = k, lobos = b.lobos }
 		out.objetos[i] = c
 		ya[o.id] = true
 	end
-	for item, n in pairs(b) do
-		if type(item) == "number" and not ya[item] and type(n) == "number" and n > 0 then
+	for item, n in pairs(b.n) do
+		if not ya[item] and n > 0 and not (b.solo and b.solo[item]) then
 			out.objetos[#out.objetos + 1] = { id = item, pct = floor(n * 1000 / k + 0.5) / 10, fuente = "aprendido",
-				visto = { n = n, k = k }, min = 1, max = 1 }
+				visto = { n = n, k = k, lobos = b.lobos }, min = 1, max = 1 }
 		end
 	end
 	sort(out.objetos, function(a, c)
@@ -344,6 +344,7 @@ AD.PAQUETE_DE.quien = AD.CargarBotin
 -- AD.EnemigosDeZona(ref) -> { { id, n, visto }, ... } de los que más hay a los que menos | nil
 --   ref: el uiMapID de una zona, o "m<número de mapa>" de una mazmorra o banda ("m36").
 --   n = en cuántos puntos aparece ahí. visto = true: no está en las bases, lo viste tú (Forever).
+--   1.7.2 (27): también las que no has abierto pero se pueden pelear (r.ho) y las que abrió tu hermandad.
 --   nil: sin el paquete o sin enemigos que Alfa conozca ahí.
 -- AD.ZonasConEnemigos() -> { uiMapID, ... }, { número de mapa, ... }   (vacías sin el paquete)
 local function deRef(ref)
@@ -362,9 +363,13 @@ function AD.EnemigosDeZona(ref)
 	end
 	-- Lo de Forever que las bases no traen: las criaturas que abriste tú y viste en esta zona.
 	local Ap = tipo == "zona_pnj" and N.Aprende or nil
-	local d = Ap and Ap.Datos and Ap.Datos()
-	for npc in pairs(d and type(d.b) == "table" and d.b or {}) do
-		if type(npc) == "number" and npc > 0 and not ya[npc] and not (Ap.EnLasBases and Ap.EnLasBases(npc)) then
+	local refs = Ap and Ap.RefsBotin and Ap.RefsBotin() or {}
+	for npc, r in pairs(Ap and Ap.Datos and Ap.Datos().p or {}) do
+		if type(r) == "table" and r.ho == 1 then refs[#refs + 1] = npc end
+	end
+	for _, npc in ipairs(refs) do
+		if npc > 0 and not ya[npc] and not (Ap.EnLasBases and Ap.EnLasBases(npc)) then
+			ya[npc] = true
 			local n = 0
 			for _, l in ipairs(AD.Lugares(npc)) do if l.map == id then n = n + 1 end end
 			if n > 0 then out[#out + 1] = { id = npc, n = n, visto = true } end

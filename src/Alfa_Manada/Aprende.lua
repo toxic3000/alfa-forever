@@ -31,6 +31,13 @@
 --                                         de la instancia y el punto del mapa de la zona (x, y en
 --                                         décimas de %); sale con la espera de los lugares. Un Alfa
 --                                         de antes lo tira como «malo».
+--   1g|b|<ref>|<k>|<cuenta>|<objeto>|<n>|...   (1.7.2, punto 24) el botín de una criatura (PNJ > 0) u objeto del
+--                                         mundo (< 0): la abrió k veces y cada objeto salió n (hasta Ap.BM_PARES, los que más).
+--                                         cuenta = un número al azar por cuenta del juego. Siempre la cuenta entera:
+--                                         perder uno o recibirlo dos veces no la tuerce (Alfa_Nucleo/AprendeBotin.lua).
+--                                         Sale ESPERA_LUGAR segundos después, desde BOTIN_MIN cuerpos, y otra vez solo
+--                                         si creció de verdad; al entrar, hasta PUESTA de las que nadie ha oído en
+--                                         REPASO_DIAS días. Un Alfa de antes lo tira como «malo».
 -- Con la marca de facción (R.Enviar): la otra facción ni lo oye.
 -- Lo que llega vale solo cuando DOS lobos distintos dicen lo mismo, o si ya lo
 -- viste tú (Ap.DeLaManada). Nada de nombres: ni el tuyo ni el del PNJ (cada
@@ -63,6 +70,11 @@ Ma.POR_SESION = 600
 Ma.ENVIAR_SESION = 300
 Ma.MAX_COLA = 200
 Ma.VENDE_POR_MENSAJE = 20 -- 1.5.5 (H2): objetos de un comerciante por mensaje (cabe de sobra en 255)
+-- 1.7.2 (24): el botín
+Ma.BOTIN_MIN = 3        -- cuerpos: con menos no dice nada
+Ma.BOTIN_SESION = 60    -- mensajes de botín por sesión (de los ENVIAR_SESION)
+Ma.PUESTA = 20          -- al entrar, cuántas criaturas se repasan
+Ma.REPASO_DIAS = 7
 Ma.diag = { enviados = 0, recibidos = 0, aceptados = 0, frenados = 0, malos = 0 }
 
 N.Fabrica(ID, { aprendeCompartir = true })
@@ -153,9 +165,12 @@ salir = function()
 		if x and t >= x.listo then
 			table.remove(orden, i)
 			cola[k] = nil
-			if enviados < Ma.ENVIAR_SESION and R.EnviarHermandad("g:" .. k, x.texto) then
+			local texto = x.texto
+			if type(texto) == "function" then texto = texto() end -- (1.7.2: el botín, con la cuenta de este momento)
+			if texto and enviados < Ma.ENVIAR_SESION and R.EnviarHermandad("g:" .. k, texto) then
 				enviados = enviados + 1
 				Ma.diag.enviados = Ma.diag.enviados + 1
+				if x.alSalir then x.alSalir() end
 			end
 			break
 		end
@@ -216,6 +231,84 @@ function Ma.AlAprender(tipo, id, dato)
 end
 
 ---------------------------------------------------------------------------
+-- 1.7.2 (24): el botín. La cuenta entera de una criatura, cuando creció de verdad
+---------------------------------------------------------------------------
+local botines = 0 -- los de esta sesión
+local function hoy() return math.floor(((rawget(_G, "time") and time()) or 0) / 86400) end
+-- Lo último que salió de cada una: d.be[ref] = "cuerpos;día"
+local function salio(ref)
+	local d = Ap().Datos()
+	local k, dia = tostring(type(d.be) == "table" and d.be[ref] or ""):match("^(%d+);(%d+)$")
+	return tonumber(k), tonumber(dia)
+end
+function Ma.TocaBotin(ref)
+	local b = Ap().Datos().b[ref]
+	local k = type(b) == "table" and tonumber(b.k) or 0
+	if k < Ma.BOTIN_MIN then return false end
+	local antes, dia = salio(ref)
+	if not antes then return true end
+	return k >= antes + math.max(3, math.ceil(antes / 4)) or (k > antes and hoy() - dia >= Ma.REPASO_DIAS)
+end
+function Ma.MensajeBotin(ref)
+	local x = Ap() and Ap().BotinParaManada and Ap().BotinParaManada(ref)
+	if not x then return nil end
+	local partes = { format("1%s|b|%d|%d|%d", Ma.TIPO, ref, x.k, x.yo) }
+	local largo = #partes[1]
+	for i = 1, #x.ob, 2 do
+		local s = format("|%d|%d", x.ob[i], x.ob[i + 1])
+		if largo + #s > 235 then break end -- (caben 255 con la marca de facción)
+		partes[#partes + 1], largo = s, largo + #s
+	end
+	return concat(partes), x.k
+end
+local function encolarBotin(ref)
+	local k = "b:" .. tostring(ref)
+	if cola[k] or #orden >= Ma.MAX_COLA then return false end
+	local cuerpos
+	orden[#orden + 1] = k
+	cola[k] = { listo = ahora() + Ma.ESPERA_LUGAR,
+		texto = function()
+			if botines >= Ma.BOTIN_SESION then return nil end
+			local texto
+			texto, cuerpos = Ma.MensajeBotin(ref)
+			return texto
+		end,
+		alSalir = function()
+			botines = botines + 1
+			local d = Ap().Datos()
+			if type(d.be) ~= "table" then d.be = {} end
+			d.be[ref] = format("%d;%d", cuerpos, hoy())
+		end }
+	return true
+end
+function Ma.AlAbrir(ref)
+	if not on() or not U.EnHermandad() or botines >= Ma.BOTIN_SESION or not Ma.TocaBotin(ref) then return end
+	if encolarBotin(ref) then programar() end
+end
+-- Al entrar: las que más abriste y hace días que no salen (quien entró después no las oyó).
+function Ma.PonerAlDia()
+	if not on() or not U.EnHermandad() or not Ap() then return 0 end
+	local l, t = {}, hoy()
+	for ref, b in pairs(Ap().Datos().b) do
+		local _, dia = salio(ref)
+		if type(b) == "table" and (tonumber(b.k) or 0) >= Ma.BOTIN_MIN and (not dia or t - dia >= Ma.REPASO_DIAS) then
+			l[#l + 1] = { ref, b.k }
+		end
+	end
+	table.sort(l, function(a, b) if a[2] ~= b[2] then return a[2] > b[2] end return a[1] < b[1] end)
+	local n = 0
+	for i = 1, math.min(#l, Ma.PUESTA) do if encolarBotin(l[i][1]) then n = n + 1 end end
+	if n > 0 then programar() end
+	return n
+end
+if N.Aprende and N.Aprende.AlAbrir then
+	N.Aprende.AlAbrir(function(ref) Ma.AlAbrir(ref) end)
+	N.AlConectar(function()
+		if N.Una then N.Una("manada.aprendeBotin", 60, Ma.PonerAlDia, { fueraDeCombate = true }) end
+	end)
+end
+
+---------------------------------------------------------------------------
 -- Lo que llega
 ---------------------------------------------------------------------------
 local frenos = {} -- clave -> { min, n, total }
@@ -249,6 +342,21 @@ function Ma.AlMensaje(clave, _, _, f, canal)
 	Ma.diag.recibidos = Ma.diag.recibidos + 1
 	if frenado(clave) then Ma.diag.frenados = Ma.diag.frenados + 1 return end
 	local tipo = f[1]
+	if tipo == "b" then
+		-- 1.7.2 (24): cuerpos|cuenta|objeto|n|... (ref < 0: un objeto del mundo)
+		local ref, k, yo = entero(f[2], -16777215, 16777215), entero(f[3], 1, 99999), entero(f[4], 1, 16777215)
+		local ob = {}
+		local bien = ref and ref ~= 0 and k and yo and #f % 2 == 0 and #f - 4 <= 2 * Apr.BM_PARES
+		for i = 5, bien and #f or 0, 2 do
+			local item, n = entero(f[i], 1, 9999999), entero(f[i + 1], 1, k)
+			if not (item and n) then bien = false break end
+			ob[#ob + 1], ob[#ob + 2] = item, n
+		end
+		if not bien then Ma.diag.malos = Ma.diag.malos + 1 return end
+		local r = Apr.BotinDeManada and Apr.BotinDeManada(ref, { k = k, yo = yo, ob = ob }, clave)
+		if r == "nuevo" then Ma.diag.aceptados = Ma.diag.aceptados + 1 end
+		return r
+	end
 	local id = entero(f[2], 1, 16777215)
 	if not id then Ma.diag.malos = Ma.diag.malos + 1 return end
 	local dato = {}
@@ -382,6 +490,9 @@ function Ma.Resumen()
 		local ok, t = pcall(Mz.AprendidoTexto)
 		if ok and type(t) == "string" and t ~= "" then table.insert(lineas, 2, t) end
 	end
+	-- 1.7.2 (24): lo que sumó tu hermandad
+	local nj = on() and Apr and Apr.CuantosJuntos and Apr.CuantosJuntos() or 0
+	if nj > 0 then table.insert(lineas, 2, N.Plural(nj, L["Tu hermandad sumó lo suyo al botín de %d criatura."], L["Tu hermandad sumó lo suyo al botín de %d criaturas."])) end
 	-- 1.4.9: los vuelos y barcos medidos (Viajes.lua), con el mismo interruptor.
 	local Vj = M.Viajes
 	local viajes = Vj and Vj.Resumen and Vj.Resumen()

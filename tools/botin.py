@@ -37,6 +37,10 @@ Los % son los de las bases (servidores hechos por la comunidad, no de Blizzard):
               de cada punto es la del lugar más cercano de esa criatura en Alfa_Datos/Pnj.lua (la del terreno
               del juego). Sin lo que solo sale en una fiesta, sin alimañas y sin gente de un bando.
 
+1.7.2 (27): las criaturas propias de Forever (ninguna base las trae) entran con lo aprendido en el juego
+(tools/aprendido.json «botin»), desde MIN_VISTO cuerpos: con menos, el % no dice nada. Salen en «suelta» y, si se
+sabe dónde viven, en su zona de Zonas.lua.
+
 y src/Alfa_Mazmorras/JefesInvocados.lua (M5): dónde aparecen los jefes que no están puestos desde el
 principio (los invoca un guion de la visita, o salen de otro PNJ u objeto): por eso «planos» no los trae.
 El lugar sale de los guiones de las bases (*_scripts con la orden 10, invocar) o del PNJ u objeto de
@@ -47,6 +51,7 @@ objeto), más referencias dentro de referencias (hasta HONDO). Solo números: lo
 """
 from __future__ import annotations
 
+import json
 import pathlib
 import re
 import sys
@@ -60,6 +65,7 @@ ARCHIVO = "Botin.lua"
 ESQUEMA_BOTIN = 1   # súbelo cuando cambie lo que lee Alfa_Nucleo/DatosBotin.lua (y su BOT.ESQUEMA)
 MIN_PCT = 1.0       # lo que se lista: de 1 % para arriba (o de misión)
 RARO_PCT = 0.05     # y los raros propios desde 0,05 %
+MIN_VISTO = 10      # (1.7.2) cuerpos abiertos en el juego para que una criatura de Forever entre (AD.BOTIN_SEGURO)
 POCOS = 40          # un objeto que sueltan POCOS criaturas o menos no es «de todo el mundo»
 GRANDE = 20         # una referencia de más de GRANDE objetos es botín «de todo el mundo»
 TOPE = 40           # objetos listados por criatura
@@ -469,6 +475,10 @@ def enemigos_por_zona() -> tuple[dict, dict]:
         for e in js:
             if e > 0 and not maz[mp].get(e):  # (0: un jefe de Forever sin su número de PNJ)
                 maz[mp][e] = 1
+    for e in de_forever(puestos):  # 1.7.2 (27)
+        for l in lugares.get(e, ()):
+            if l[3]:
+                zona[l[3]][e] += 1
     return zona, {mp: t for mp, t in maz.items() if t}
 
 
@@ -601,6 +611,22 @@ def armar_extra(d: dict) -> tuple[str, str, dict]:
                                               "quien": len(q), "quien_pares": sum(len(x) for x in q.values())}
 
 
+def de_forever(ya=(), ruta: pathlib.Path | None = None) -> dict:
+    """(1.7.2, 27) {npc: registro} de las criaturas que solo conoce el juego, con lo que soltaron de verdad."""
+    ruta = ruta or DT.APRENDIDO
+    a = json.loads(ruta.read_text(encoding="utf-8")) if ruta.exists() else {}
+    out = {}
+    for s, b in (a.get("botin") or {}).items():
+        e, k = int(s), int(b.get("veces") or 0)
+        if e < DT.PNJ_FOREVER or e in ya or k < MIN_VISTO:
+            continue
+        ob = [(int(i), min(100.0, 100.0 * n / k)) for i, n in (b.get("objetos") or {}).items()]
+        ob = sorted((x for x in ob if x[1] >= MIN_PCT), key=lambda x: (-x[1], x[0]))[:TOPE]
+        if ob:
+            out[e] = {"objetos": ob, "cuantos": [], "mundo": [], "oro": None, "piel": [], "robo": []}
+    return out
+
+
 def armar() -> tuple[dict, dict] | None:
     v, cm = DT.abrir("vmangos"), DT.abrir("cmangos")
     if not v and not cm:
@@ -615,6 +641,9 @@ def armar() -> tuple[dict, dict] | None:
         d.update(nuevos)
         cuenta.update({"cmangos": len(nuevos), **{k + "_c": n for k, n in cc.items()}})
         cuenta["_dc"] = dc
+    fv = de_forever(d)
+    d.update(fv)
+    cuenta["forever"] = len(fv)
     return d, cuenta
 
 
@@ -663,7 +692,7 @@ def escribir() -> int:
             (PAQUETE / nombre).write_bytes(origen.read_bytes())
     tam = (PAQUETE / ARCHIVO).stat().st_size
     n_obj = sum(len(x["objetos"]) for x in d.values())
-    print(f"BOTIN: {len(d)} criaturas ({cuenta.get('vmangos', 0)} de VMaNGOS, {cuenta.get('cmangos', 0)} de CMaNGOS), "
+    print(f"BOTIN: {len(d)} criaturas ({cuenta.get('vmangos', 0)} de VMaNGOS, {cuenta.get('cmangos', 0)} de CMaNGOS, {cuenta['forever']} de Forever), "
           f"{n_obj} objetos listados, {sum(1 for x in d.values() if x['oro'])} con oro, "
           f"{sum(1 for x in d.values() if x['piel'])} con piel, {sum(1 for x in d.values() if x['robo'])} con robo; "
           f"{tam // 1024} KB")

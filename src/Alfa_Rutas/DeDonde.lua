@@ -203,10 +203,10 @@ function Dd.ObjetoDeMeta(g)
 	return nil
 end
 
-local function pctLinea(p, visto)
+local function pctLinea(p, visto, hermandad)
 	if p >= 99.5 then return L["siempre"] end
 	if p < 1 then return L["menos del 1 %"] end
-	if visto then return format(L["%d %% en lo que viste"], floor(p + 0.5)) end
+	if visto then return format(hermandad and L["%d %% en lo que vio tu hermandad"] or L["%d %% en lo que viste"], floor(p + 0.5)) end
 	return format(L["aprox. %d %%"], floor(p + 0.5))
 end
 
@@ -218,7 +218,7 @@ local function pctVisto(AD, npc, item)
 	for _, o in ipairs(r.objetos or {}) do
 		if o.id == item then
 			local v = o.visto
-			if v and (v.k or 0) >= (AD.BOTIN_SEGURO or 10) then return AD.PctBotin(o) end
+			if v and (v.k or 0) >= (AD.BOTIN_SEGURO or 10) then return AD.PctBotin(o), (v.lobos or 0) > 0 end
 			return nil
 		end
 	end
@@ -262,8 +262,9 @@ local function calcularLinea(item)
 			titulo = L["Lo suelta un enemigo"]
 		end
 	end
-	local visto = not mejor.objeto and pctVisto(AD, id, item) or nil
-	return titulo .. " · " .. pctLinea(visto or mejor.pct, visto ~= nil)
+	local visto, hermandad
+	if not mejor.objeto then visto, hermandad = pctVisto(AD, id, item) end
+	return titulo .. " · " .. pctLinea(visto or mejor.pct, visto ~= nil, hermandad)
 end
 
 function Dd.Linea(item)

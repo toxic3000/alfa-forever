@@ -2415,6 +2415,7 @@ M.EN["Planes, desde el %s: %d de %d botones usados"] = "Plans, since %s: %d of %
 M.EN["sin usar: %s"] = "never used: %s"
 -- 1.7.0 (frente G: grupos)
 M.EN["%d %% en lo que viste"] = "%d %% in what you've seen"
+M.EN["%d %% en lo que vio tu hermandad"] = "%d %% in what your guild has seen"
 M.EN["aprox. %d %%"] = "approx. %d %%"
 M.EN["A %s le falta 1"] = "%s needs 1 more"
 M.EN["A %s le faltan %d"] = "%s needs %d more"

@@ -43,7 +43,7 @@ Lq.LISTA = {
 	{ ruta = "manada.semanaCompartir", que = L["tu semana (misiones, raros, mazmorras y niveles)"], a = L["Tu hermandad [a quién]"], hermandad = true },
 	{ ruta = "manada.botinCompartir", que = L["tu clase y tu nivel, para repartir el botín"], a = L["Tu hermandad [a quién]"], hermandad = true },
 	{ ruta = "manada.quienTiene", que = L["cuántos llevas de un objeto, solo si te preguntan"], a = L["Tu hermandad [a quién]"], hermandad = true },
-	{ ruta = "manada.aprendeCompartir", que = L["lo que Alfa aprende de Forever (misiones, PNJ, vuelos), nunca tu nombre"], a = L["Tu hermandad [a quién]"] },
+	{ ruta = "manada.aprendeCompartir", que = L["lo que Alfa aprende de Forever (misiones, PNJ, botín, vuelos), nunca tu nombre"], a = L["Tu hermandad [a quién]"] },
 	{ ruta = "manada.ignoradosCompartir", que = L["a quién ignoras"], a = L["Tu hermandad [a quién]"] },
 	{ ruta = "lya.manada", que = L["el saludo de tu Lya a las de tu grupo"], a = L["Tu grupo [a quién]"] },
 	{ ruta = "party.chat", que = L["tus avisos de misiones en el chat"], a = L["Tu grupo [a quién]"] },
