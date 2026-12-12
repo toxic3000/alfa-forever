@@ -49,7 +49,7 @@ PASO("Planes en el menú, después de Misiones", function()
   -- Lo de Misiones: sin la pastilla de antes.
   local t = {}
   for _, p in ipairs(O.PaginasDe("aventura")) do t[#t + 1] = O.PageLabel(p) end
-  REVISA(table.concat(t, ", ") == "Mis misiones, Mazmorras", "Misiones trae: " .. table.concat(t, ", "))
+  REVISA(table.concat(t, ", ") == "Mis misiones, Mazmorras, Enciclopedia", "Misiones trae: " .. table.concat(t, ", "))
 end)
 
 PASO("los enlaces de siempre llegan a Planes", function()

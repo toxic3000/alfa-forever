@@ -154,7 +154,7 @@ function Pi.Pista(globo)
 	local K = N.Kit
 	local r, g, b = 0.6, 0.6, 0.6
 	if K and K.Color then r, g, b = K.Color("textoTenue") end
-	globo:AddLine(L["Alt+clic: una pila"], r, g, b)
+	N.AgregarTexto(globo, L["Alt+clic: una pila"], r, g, b)
 	return true
 end
 if N.LineasObjeto then

@@ -1,0 +1,15 @@
+{
+ "Mayús: más": "Shift：更多",
+ "Ver siempre todas las líneas de Alfa": "總是顯示 Alfa 的全部行",
+ "Alfa pone en el cuadro de un objeto o una criatura sus dos líneas más útiles y, con Mayús presionada, todas. Enciéndelo para verlas siempre todas.": "Alfa 在物品或生物的提示框裡只放最有用的兩行，按住 Shift 時顯示全部。開啟後總是顯示全部。",
+ "Ganaste %s en %s, sin contar el correo.": "你賺了 %s，用時 %s，不含郵件。",
+ "En %s no entró oro (sin contar el correo).": "%s 內沒有金幣進帳（不含郵件）。",
+ "Lo que juntaste para la subasta vale unos %s.": "你為拍賣場收集的東西約值 %s。",
+ "Alfa calculaba unos %s: salió casi igual.": "Alfa 估計約 %s：結果幾乎一樣。",
+ "Alfa calculaba unos %s: salió %d %% más.": "Alfa 估計約 %s：結果多了 %d%%。",
+ "Alfa calculaba unos %s: salió %d %% menos.": "Alfa 估計約 %s：結果少了 %d%%。",
+ "Alfa calculaba unos %s; lo que traes sin vender no está contado.": "Alfa 估計約 %s；還沒賣掉的東西沒有算進去。",
+ "Vueltas de oro: aún no; termina una y vende lo que juntaste.": "賺金路線：還沒有；完成一次並賣掉收集的東西。",
+ "Vueltas de oro (%d): ganaste el %d %% de lo calculado; a menos de 30 %% del cálculo, %d: coincide": "賺金路線（%d 次）：賺到估計的 %d%%；與估計相差 30%% 以內的有 %d 次：相符",
+ "Vueltas de oro (%d): ganaste el %d %% de lo calculado; a menos de 30 %% del cálculo, %d: no coincide": "賺金路線（%d 次）：賺到估計的 %d%%；與估計相差 30%% 以內的有 %d 次：不符"
+}

@@ -139,7 +139,8 @@ local function miPiel()
 end
 
 -- -> porHora (con tus precios), top, piel (cobre/hora | nil), conPrecios
-function O.Valor(lugar, nivel)
+-- 1.7.1 (L1): ceder (opcional) = desde una tarea de fondo, una criatura a la vez
+function O.Valor(lugar, nivel, ceder)
 	local base = M.num(lugar.base or lugar.porHora, 0)
 	local D = AD()
 	if not (D and D.SueltaDe and D.BotinListo and D.BotinListo()) then return base, {}, nil, false end
@@ -147,6 +148,7 @@ function O.Valor(lugar, nivel)
 	local porObjeto, donde = {}, {}
 	local extra, pielHora, cuantos, conPrecios = 0, 0, 0, false
 	for _, npc in ipairs(lugar.pnj or {}) do
+		if ceder then ceder() end
 		local ok, r = pcall(D.SueltaDe, npc)
 		if ok and type(r) == "table" then
 			cuantos = cuantos + 1
@@ -239,6 +241,7 @@ function O.Mejor(punto, ceder)
 	if not (l and punto and Cl and Cl.MapaAMundo) then return nil end
 	local ok, c, wx, wy = pcall(Cl.MapaAMundo, punto.map, punto.x, punto.y, punto.f)
 	if not (ok and c and type(wx) == "number" and type(wy) == "number") then return nil end
+	ceder() -- (1.7.1, L1: la primera vez, leer los ~300 lugares de caza)
 	local nivel, lado = M.Indice.Jugador().level, miLado()
 	-- Los de tu continente; si ahí no hay ninguno para ti, los del otro (el viaje dice cuál).
 	local aqui, lejos = {}, {}
@@ -259,7 +262,9 @@ function O.Mejor(punto, ceder)
 	local D, V = AD(), N.Viaje
 	-- (el botín de cada criatura: a pedido, nunca en combate; sin él, la cifra de los datos)
 	if D and D.BotinListo and not D.BotinListo() and D.CargarBotin and not (InCombatLockdown and InCombatLockdown()) then
+		ceder(true) -- (1.7.1, L1: un paquete no se parte: va en su propio cuadro)
 		pcall(D.CargarBotin)
+		ceder(true)
 	end
 	local medidos = {}
 	-- (se miden los MEDIR mejores sin peligro, buscando hasta MIRAR: antes, si los primeros eran peligrosos, no salía nada)
@@ -276,7 +281,7 @@ function O.Mejor(punto, ceder)
 			end
 			local lugar = { map = map, x = mx, y = my, c = e.c, wx = e.wx, wy = e.wy, zona = e.zona, base = e.porHora,
 				segundos = seg, pnj = e.pnj, desde = e.desde, hasta = e.hasta }
-			lugar.porHora, lugar.top, lugar.piel, lugar.conPrecios = O.Valor(lugar, nivel)
+			lugar.porHora, lugar.top, lugar.piel, lugar.conPrecios = O.Valor(lugar, nivel, ceder)
 			lugar.v = valor(e, seg, nivel, lugar.porHora)
 			medidos[#medidos + 1] = lugar
 		end

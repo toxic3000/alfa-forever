@@ -1,1 +1,9 @@
-{}
+{
+ "Qué cae en tu zona": "Добыча вашей зоны",
+ "La Enciclopedia volvió al menú, en Misiones. Elige una zona, una mazmorra o «Donde estoy» y verás todo lo que sueltan sus enemigos, con su porcentaje y a quién te conviene cazar.": "Энциклопедия снова в меню, в разделе «Задания». Выберите зону, подземелье или «Где я сейчас» — увидите всю добычу с противников, её вероятность и на кого лучше охотиться.",
+ "Guarda tus búsquedas: combina zona, calidad, nivel y qué tan seguido cae, y con un clic queda en «Mis búsquedas». Ya vienen cuatro hechas.": "Сохраняйте поиски: сочетайте зону, качество, уровень и частоту выпадения — один щелчок, и поиск в «Моих поисках». Четыре уже готовы.",
+ "¿Qué te deja más dinero donde estás? Ordena lo de tu zona por «Lo que más deja primero»: cuenta lo que vale y qué tan seguido cae.": "Что выгоднее всего там, где вы? Отсортируйте зону по «Сначала прибыльные»: учитываются цена и частота выпадения.",
+ "Menos letras: al pasar el ratón por un objeto o una criatura salen las dos líneas de Alfa que más te sirven. Con Mayús, todas.": "Меньше текста: при наведении на предмет или существо видны две самые полезные строки Alfa. С Shift — все.",
+ "Más ligera: lo que Alfa calcula de fondo va en pedazos más cortos, y la lista de ciudades ya no da un jalón.": "Легче: фоновые расчёты Alfa идут более короткими частями, а список городов больше не подтормаживает.",
+ "¿Me ayudas a revisarla? /alfa confirmar trae unas pocas cosas que probar, y casi todas se marcan solas mientras juegas.": "Поможете проверить? В /alfa confirmar — несколько пунктов, и почти все отмечаются сами, пока вы играете."
+}

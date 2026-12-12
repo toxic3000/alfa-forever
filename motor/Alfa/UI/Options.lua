@@ -2519,7 +2519,8 @@ end
 O.AbrirMapaAlfa = abrirMapaAlfa
 local SECCIONES = {
 	{ key = "hoy", label = "Inicio", icon = "sec-hoy", pages = { "inicio" } },
-	{ key = "aventura", label = "Misiones", icon = "ic-misiones", pages = { "rutas", "mazmorras" },
+	-- (1.7.1: la Enciclopedia volvió; la 1.5.9 la dejó fuera del menú y el enlace prometido nunca se puso)
+	{ key = "aventura", label = "Misiones", icon = "ic-misiones", pages = { "rutas", "mazmorras", "enciclopedia" },
 		nombres = { rutas = "Mis misiones" },
 		acciones = { { key = "elegirGuia", label = "Elegir otra guía", icon = "ic-guia", alClic = function() B.Emitir("SHOW_PICKER") end } } },
 	{ key = "planes", label = "Planes", icon = "ic-lista", pages = { "planes" } },
@@ -2533,8 +2534,6 @@ local AJUSTES = { key = "ajustes", label = "Ajustes", icon = "sec-ajustes", righ
 local CAMPANA = "avisos" -- 1.3.7: la campanita de la barra (no es una sección: abre «Avisos»)
 O.SECCIONES, O.AJUSTES = SECCIONES, AJUSTES
 local OCULTAS = { thanks = true, guia = true } -- "Tu guia" quedo en Ruta (src/Alfa_Rutas)
--- 1.5.9: fuera del menú pero a la mano (el buscador, su comando, su tecla y un enlace en Mis misiones).
-local FUERA = { enciclopedia = true }
 local seccionDe, posicion = {}, {} -- page key -> section key, its place in the section
 local nombreEn = {} -- 1.5.9: page key -> su nombre en el menú
 local porSeccion = { [AJUSTES.key] = AJUSTES }
@@ -2545,7 +2544,6 @@ for _, s in ipairs(SECCIONES) do
 end
 nombreEn.comodidades, nombreEn.discovery = "Ayudas automáticas", "Mazmorras y raros"
 seccionDe.vista = AJUSTES.key -- (Paisaje y gráficos: es un ajuste del juego, no un lugar del mapa)
-seccionDe.enciclopedia = "aventura"
 -- Ajustes, en un orden que junta lo que se parece: tu estilo (Alfa_Bienvenida)
 -- y la apariencia fina del motor; las comodidades de Alfa y la calidad de vida
 -- del motor; luego la guía, sus misiones, el mapa y lo demás. Una página que
@@ -2601,7 +2599,7 @@ local function listed(p)
 	if p == current then return true end
 	local N = rawget(_G, "AlfaNucleo")
 	if N and N.PaginaVisible and not N.PaginaVisible(p.key) then return false end
-	return pageShown(p) and not OCULTAS[p.key] and not FUERA[p.key]
+	return pageShown(p) and not OCULTAS[p.key]
 end
 
 -- 1.3.6: las páginas cuyo nombre o subtítulo tiene lo que buscas (como el

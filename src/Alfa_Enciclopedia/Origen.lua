@@ -370,7 +370,7 @@ end
 ---------------------------------------------------------------------------
 -- La Alianza en azul y la Horda en rojo (tonos propios de la enciclopedia).
 K.TONOS.alianza = K.TONOS.alianza or { "pnj", "pnj" }
-K.TONOS.horda = K.TONOS.horda or { "peligroRelleno", "peligro" }
+K.TONOS.horda = K.TONOS.horda or { "peligroRelleno", "horda" } -- (1.7.1: más claro: en la fila elegida no llegaba al contraste mínimo)
 
 local ICONO = {
 	suelta = "ic-personajes", jefe = "ic-mazmorra", raro = "ic-raros", mision = "ic-misiones", serie = "ic-ruta",

@@ -27,6 +27,7 @@ M.Sondas = Sd
 
 Sd.MUESTRAS = 20
 Sd.ESPERA = 15 * 60 -- (la de Subasta.lua)
+Sd.JUSTO = 30 * 60 -- 1.7.1 (P2): uno que llega horas después no prueba que 15 min alcancen; antes de media hora, sí
 local CIFRAS = { "comision", "deposito", "escaneo", "desencantar" }
 
 local function ahora() return time and time() or 0 end
@@ -195,11 +196,21 @@ function Sd.Estado()
 	for _, x in ipairs(s.deposito) do if x.si then si = si + 1 else no = no + 1 end end
 	e.deposito = { n = si + no, valor = si, estado = si + no == 0 and "sinDatos" or (no == 0 and "coincide" or "distinta") }
 	-- La espera: un escaneo pedido pasada la espera que no llegó la contradice.
-	local bien, mal = 0, 0
+	-- 1.7.1 (P2): y solo la confirma uno que llegó poco después de los 15 min
+	-- (el único de Toxic llegó 21 h después del anterior y decía «coincide»).
+	local bien, mal, justos, menor = 0, 0, 0, nil
 	for _, x in ipairs(s.escaneo) do
-		if x.ok then bien = bien + 1 elseif (x.desde or 0) >= Sd.ESPERA then mal = mal + 1 end
+		local desde = tonumber(x.desde)
+		if x.ok then
+			bien = bien + 1
+			if desde and desde >= Sd.ESPERA and desde <= Sd.JUSTO then
+				justos = justos + 1
+				menor = (not menor or desde < menor) and desde or menor
+			end
+		elseif (desde or 0) >= Sd.ESPERA then mal = mal + 1 end
 	end
-	e.escaneo = { n = bien + mal, valor = mal, estado = bien + mal == 0 and "sinDatos" or (mal == 0 and "coincide" or "distinta") }
+	e.escaneo = { n = bien + mal, valor = mal, justos = justos, menor = menor,
+		estado = mal > 0 and "distinta" or (justos > 0 and "coincide" or "sinDatos") }
 	-- Desencantar: todo lo que salió estaba en la tabla.
 	local okD, noD, ultimo = 0, 0, nil
 	for _, x in ipairs(s.desencantar) do
@@ -222,8 +233,8 @@ function Sd.Lineas()
 	elseif d.estado == "coincide" then out[#out + 1] = format(L["Depósito: devuelto al vender en %d de %d cartas: coincide"], d.valor, d.n)
 	else out[#out + 1] = format(L["Depósito: devuelto al vender solo en %d de %d cartas: no coincide"], d.valor, d.n) end
 	local s = e.escaneo
-	if s.estado == "sinDatos" then out[#out + 1] = L["Espera entre escaneos: aún no; escanea la subasta."]
-	elseif s.estado == "coincide" then out[#out + 1] = format(L["Espera entre escaneos: %d escaneos llegaron bien con 15 min entre uno y otro: coincide"], s.n)
+	if s.estado == "sinDatos" then out[#out + 1] = L["Espera entre escaneos: aún no; escanea la subasta dos veces, la segunda entre 15 y 30 minutos después."]
+	elseif s.estado == "coincide" then out[#out + 1] = format(L["Espera entre escaneos: %d escaneos llegaron bien con 15 min entre uno y otro: coincide"], s.justos)
 	else out[#out + 1] = format(L["Espera entre escaneos: %d escaneos no llegaron aunque pasaron 15 min: no coincide"], s.valor) end
 	local x = e.desencantar
 	if x.estado == "sinDatos" then out[#out + 1] = L["Desencantar: aún no; desencanta algo verde o mejor."]
@@ -242,4 +253,39 @@ if N.Confirmar then
 			texto = L["1. Vende algo en la subasta y abre el buzón cuando llegue la carta.\n2. Escanea la subasta dos veces, con 15 minutos o más entre una y otra.\n3. Desencanta tres cosas verdes o mejores.\n4. Escribe /alfa comercio cifras.\nFunciona si: cada cifra dice «coincide». Si una dice «no coincide», Alfa ya anotó lo que midió: cuéntalo con /alfa reportar."],
 			abrir = function() Sd.Imprimir() end },
 	})
+end
+
+-- 1.7.1 (P2, T2): las tres, en lo que falta probar de esta versión; cada una se marca sola con su sonda.
+if N.PorProbar then
+	local DICE = { coincide = "si", distinta = "no" }
+	N.PorProbar({ id = "comercio.comision", modulo = "comercio", orden = 90, minutos = 5, titulo = L["La comisión de la subasta"],
+		paso = L["Vende algo en la subasta y abre el buzón cuando llegue la carta."],
+		hecho = function()
+			local e = Sd.Estado()
+			local c, d = e.comision, e.deposito
+			if c.n == 0 then return nil end
+			local s = format(L["Comisión de %s en %d ventas (Alfa usa %s)."], pct(c.valor), c.n, pct(M.Comision()))
+			if d.n > 0 then s = s .. " " .. format(L["El depósito volvió en %d de %d cartas."], d.valor, d.n) end
+			return (c.estado == "distinta" or d.estado == "distinta") and "no" or "si", s
+		end })
+	N.PorProbar({ id = "comercio.escaneo", modulo = "comercio", orden = 40, minutos = 2, titulo = L["Escanear la subasta cada 15 minutos"],
+		paso = L["Escanea la subasta y vuelve a escanearla entre 15 y 30 minutos después (mientras, juega)."],
+		hecho = function()
+			local e = Sd.Estado().escaneo
+			if e.estado == "coincide" then return "si", format(L["El segundo escaneo llegó bien a los %d minutos."], floor(e.menor / 60)) end
+			if e.estado == "distinta" then return "no", format(L["%d escaneos no llegaron aunque ya habían pasado 15 minutos."], e.valor) end
+			return nil, e.n > 0 and L["ya hay un escaneo; falta otro poco después"] or nil
+		end })
+	N.PorProbar({ id = "comercio.desencantar", modulo = "comercio", orden = 50, minutos = 2, titulo = L["Lo que sale al desencantar"],
+		paso = L["Desencanta tres cosas verdes o mejores."],
+		aplica = function()
+			local f = N.Cliente and N.Cliente.RangoOficio
+			return f == nil or f(333) ~= nil, L["Hace falta Encantamiento."]
+		end,
+		hecho = function()
+			local e = Sd.Estado().desencantar
+			if e.estado == "distinta" then return "no", format(L["%d de %d dieron algo que no está en la tabla de Alfa."], e.valor, e.n) end
+			if e.n >= 3 then return DICE[e.estado], format(L["%d de %d salieron como en la tabla de Alfa."], e.n, e.n) end
+			return nil, e.n > 0 and format(L["%d de 3"], e.n) or nil
+		end })
 end

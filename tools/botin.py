@@ -31,6 +31,12 @@ Los % son los de las bases (servidores hechos por la comunidad, no de Blizzard):
   Quien.lua   (tipo «quien»)   quién suelta cada objeto que sueltan más de DT.FUENTES_TOPE criaturas (lo que
               Alfa_Datos corta en 15): «npc,%,...» de más probable a menos, hasta TOPE_QUIEN
 
+1.7.1 (E2), un archivo más:
+  Zonas.lua   (tipos «zona_pnj» y «mazmorra_pnj»)  los enemigos de cada zona (uiMapID) y de cada mazmorra
+              (número de mapa): «npc,n,npc,n,...» (n = en cuántos puntos aparece ahí), de más a menos. La zona
+              de cada punto es la del lugar más cercano de esa criatura en Alfa_Datos/Pnj.lua (la del terreno
+              del juego). Sin lo que solo sale en una fiesta, sin alimañas y sin gente de un bando.
+
 y src/Alfa_Mazmorras/JefesInvocados.lua (M5): dónde aparecen los jefes que no están puestos desde el
 principio (los invoca un guion de la visita, o salen de otro PNJ u objeto): por eso «planos» no los trae.
 El lugar sale de los guiones de las bases (*_scripts con la orden 10, invocar) o del PNJ u objeto de
@@ -69,6 +75,9 @@ GRUPO_Z = 8.0       #      a menos de esto de altura son un mismo grupo
 MIN_QUIEN_MAPAS = 20  # mazmorras con grupos: menos que esto es un paquete roto
 ARCHIVO_GRUPOS = "Grupos.lua"
 ARCHIVO_QUIEN = "Quien.lua"
+ARCHIVO_ZONAS = "Zonas.lua"
+MIN_ZONAS = 40      # (E2) zonas con enemigos: menos que esto es un paquete roto
+MIN_ZONA_PARES = 2500
 ARCHIVO_INVOCADOS = DT.RAIZ / "src" / "Alfa_Mazmorras" / "JefesInvocados.lua"
 # (M5) Jefes que salen de otro PNJ o de un objeto de la mazmorra -> ("npc" | "go", [ids]). El lugar, de las bases.
 DONDE_OTRO = {
@@ -103,6 +112,7 @@ TOC = """## Interface: 16001
 Botin.lua
 Grupos.lua
 Quien.lua
+Zonas.lua
 """
 LEEME = """# Alfa_Datos_Botin
 
@@ -297,10 +307,20 @@ def mazmorras_con_plano() -> tuple[list, dict]:
     return mapas, jefes
 
 
+def facciones(c) -> dict:
+    """Las plantillas de bando de esta base o, si no las trae (CMaNGOS), las de VMaNGOS: sin ellas un guardia de
+    Ventormenta parece enemigo. Son los mismos números en las dos."""
+    ft = DT.plantillas_faccion(c)
+    if not ft:
+        v = DT.abrir("vmangos")
+        ft = DT.plantillas_faccion(v) if v else {}
+    return ft
+
+
 def es_enemigo(r: dict, ft: dict) -> bool:
     """Un PNJ que se pelea: sin servicios, no alimaña, no de un bando ni amigo de los jugadores; los neutrales
     (amarillos) solo si dejan algo."""
-    if not r or int(r.get("npc_flags") or r.get("npcflag") or 0) != 0:
+    if not r or int(r.get("npc_flags") or r.get("npcflags") or r.get("npcflag") or 0) != 0:
         return False
     if DT.tipo_criatura(r) == 8:
         return False
@@ -316,7 +336,7 @@ def es_enemigo(r: dict, ft: dict) -> bool:
 def grupos_de(c, mapas: list, jefes: dict) -> dict:
     """{mapa: [(wx, wy, z, [(npc, n), ...]), ...]}: los enemigos de cada mazmorra, juntados en grupos."""
     ct = DT.plantillas(c, "creature_template")
-    ft = DT.plantillas_faccion(c)
+    ft = facciones(c)
     por = defaultdict(list)
     quiero = set(mapas)
     for r in DT.filas(c, "creature"):
@@ -368,6 +388,96 @@ def texto_grupos(gr: dict) -> str:
     cuerpo = "\n".join(f"{mp}\t" + "|".join(f"{x},{y},{z}," + ",".join(f"{e},{n}" for e, n in ms) for x, y, z, ms in gr[mp])
                        for mp in sorted(gr))
     return CABECERA_EXTRA + 'D.Agregar("grupos", [[\n' + cuerpo + "\n]])\n"
+
+
+def zonas_de_lugares() -> dict:
+    """{npc: [(mapa, x, y, zona)]} de src/Alfa_Datos/Pnj.lua (tools/datos.py): la zona es el 6.º número de un
+    lugar y la heredan los que siguen en la línea (0 = sin zona), como la lee AD.Mundo."""
+    f = DT.RAIZ / "src" / "Alfa_Datos" / "Pnj.lua"
+    out = {}
+    for l in (_bloque(f.read_bytes().decode("utf-8"), "pnj") if f.exists() else []):
+        e, _, resto = l.partition("\t")
+        if not e.isdigit():
+            continue
+        zona, lista = 0, []
+        for g in resto.split(";")[0].split("|"):
+            x = g.split(",")
+            if len(x) < 4 or not x[0].isdigit():
+                continue
+            if len(x) >= 6 and x[5] != "":
+                zona = int(x[5])
+            mp = int(x[0])
+            lista.append((mp, float(x[1]), float(x[2]), zona if mp in DT.CONTINENTES else 0))
+        if lista:
+            out[int(e)] = lista
+    return out
+
+
+def enemigos_por_zona() -> tuple[dict, dict]:
+    """(E2) ({uiMapID: {npc: n}}, {mapa de instancia: {npc: n}}): cuántos puntos tiene cada enemigo en cada zona.
+    De VMaNGOS y, para quien VMaNGOS no pone en ningún lado, de CMaNGOS."""
+    lugares = zonas_de_lugares()
+    mapas = set()
+    jefes = defaultdict(set)
+    f = DT.RAIZ / "src" / "Alfa_Datos" / "Mazmorras.lua"
+    for l in (_bloque(f.read_bytes().decode("utf-8"), "mazmorras") if f.exists() else []):
+        mp, _, resto = l.partition("\t")
+        if not mp.isdigit():
+            continue
+        mapas.add(int(mp))
+        c = resto.split(";")
+        for j in (c[5].split(",") if len(c) > 5 else ()):
+            x = j.split(":")
+            if len(x) == 3 and x[2].isdigit():
+                jefes[int(mp)].add(int(x[2]))
+    zona, maz, puestos = defaultdict(lambda: defaultdict(int)), defaultdict(lambda: defaultdict(int)), set()
+    for base in ("vmangos", "cmangos"):
+        c = DT.abrir(base)
+        if not c:
+            continue
+        ct, ft = DT.plantillas(c, "creature_template"), facciones(c)
+        tablas_ = {x[0] for x in c.execute("select name from sqlite_master")}
+        fiesta = {r["guid"] for r in DT.filas(c, "game_event_creature")} if "game_event_creature" in tablas_ else set()
+        multi = defaultdict(list)
+        if "creature_spawn_entry" in tablas_:
+            for r in DT.filas(c, "creature_spawn_entry"):
+                multi[r["guid"]].append(int(r["entry"]))
+        aqui = set()
+        for r in DT.filas(c, "creature"):
+            if r["guid"] in fiesta:
+                continue
+            ids = [int(r.get(k) or 0) for k in ("id", "id2", "id3", "id4", "id5")]
+            ids = [i for i in ids if i > 0] or multi.get(r["guid"], [])
+            mp, x, y = int(r.get("map") or 0), float(r["position_x"]), float(r["position_y"])
+            for e in set(ids):
+                if e in puestos:
+                    continue
+                aqui.add(e)  # (la primera base que lo pone decide: enemigo o no)
+                if not (es_enemigo(ct.get(e), ft) or e in jefes.get(mp, ())):
+                    continue
+                if mp in DT.CONTINENTES:
+                    cerca = [l for l in lugares.get(e, ()) if l[0] == mp]
+                    if cerca:
+                        z = min(cerca, key=lambda l: ((l[1] - x) ** 2 + (l[2] - y) ** 2, l[3]))[3]
+                        if z:
+                            zona[z][e] += 1
+                elif mp in mapas:
+                    maz[mp][e] += 1
+        puestos |= aqui
+    # (los jefes que no están puestos desde el principio también son de su mazmorra)
+    for mp, js in jefes.items():
+        for e in js:
+            if e > 0 and not maz[mp].get(e):  # (0: un jefe de Forever sin su número de PNJ)
+                maz[mp][e] = 1
+    return zona, {mp: t for mp, t in maz.items() if t}
+
+
+def texto_zonas(zona: dict, maz: dict) -> str:
+    def bloque(tipo, t):
+        cuerpo = "\n".join(f"{k}\t" + ",".join(f"{e},{n}" for e, n in sorted(t[k].items(), key=lambda x: (-x[1], x[0])))
+                           for k in sorted(t))
+        return f'D.Agregar("{tipo}", [[\n' + cuerpo + "\n]])\n"
+    return CABECERA_EXTRA + bloque("zona_pnj", zona) + bloque("mazmorra_pnj", maz)
 
 
 def quien_suelta(d: dict) -> dict:
@@ -538,6 +648,10 @@ def escribir() -> int:
     tg, tq, ce = armar_extra(d)
     DT.escribir(PAQUETE / ARCHIVO_GRUPOS, tg)
     DT.escribir(PAQUETE / ARCHIVO_QUIEN, tq)
+    zn, mz = enemigos_por_zona()
+    DT.escribir(PAQUETE / ARCHIVO_ZONAS, texto_zonas(zn, mz))
+    print(f"BOTIN: enemigos de {len(zn)} zonas ({sum(len(t) for t in zn.values())} pares) y {len(mz)} mazmorras y bandas "
+          f"({sum(len(t) for t in mz.values())} pares); {(PAQUETE / ARCHIVO_ZONAS).stat().st_size // 1024} KB")
     inv = jefes_invocados()
     DT.escribir(ARCHIVO_INVOCADOS, texto_invocados(inv))
     print(f"BOTIN: {len(inv)} jefes que no están desde el principio, con su lugar (Alfa_Mazmorras/{ARCHIVO_INVOCADOS.name})")
@@ -685,10 +799,30 @@ def revisar_extra(carpeta: pathlib.Path) -> list:
             problemas.append(f"{nombre}: {len(malas)} líneas mal (" + "; ".join(malas[:5]) + ")")
         if tipo == "grupos" and len(lineas) < MIN_QUIEN_MAPAS:
             problemas.append(f"{nombre} con {len(lineas)} mazmorras (mínimo {MIN_QUIEN_MAPAS})")
+    # (E2) Zonas.lua: pares npc,n con sentido, sin repetidos y las zonas que debe haber
+    f = carpeta / ARCHIVO_ZONAS
+    if not f.exists():
+        problemas.append(f"falta {ARCHIVO_ZONAS}")
+    else:
+        texto = f.read_bytes().decode("utf-8")
+        for tipo, minimo in (("zona_pnj", MIN_ZONAS), ("mazmorra_pnj", MIN_QUIEN_MAPAS)):
+            lineas, pares_, antes, malas = _bloque(texto, tipo), 0, 0, []
+            for k, l in enumerate(lineas, 1):
+                mm = LINEA.match(l)
+                xs = _numeros(mm.group(2)) if mm else None
+                if not mm or int(mm.group(1)) <= antes or not xs or len(xs) % 2 or any(x <= 0 or x != int(x) for x in xs) \
+                        or len(set(xs[::2])) != len(xs) // 2:
+                    malas.append(f"línea {k}")
+                    continue
+                antes, pares_ = int(mm.group(1)), pares_ + len(xs) // 2
+            if malas:
+                problemas.append(f"{ARCHIVO_ZONAS}, {tipo}: {len(malas)} líneas mal ({', '.join(malas[:5])})")
+            if len(lineas) < minimo or (tipo == "zona_pnj" and pares_ < MIN_ZONA_PARES):
+                problemas.append(f"{ARCHIVO_ZONAS}, {tipo}: solo {len(lineas)} con {pares_} enemigos")
     toc = carpeta / "Alfa_Datos_Botin.toc"
     if toc.exists():
         tt = toc.read_text(encoding="utf-8")
-        for nombre in (ARCHIVO_GRUPOS, ARCHIVO_QUIEN):
+        for nombre in (ARCHIVO_GRUPOS, ARCHIVO_QUIEN, ARCHIVO_ZONAS):
             if nombre not in tt:
                 problemas.append(f"el .toc no trae {nombre}")
     return problemas
@@ -734,6 +868,9 @@ def revisar(carpeta: pathlib.Path = PAQUETE) -> int:
                     f = carpeta / nombre
                     if f.exists() and f.read_bytes().decode("utf-8") != esperado:
                         problemas.append(f"{nombre} no está al día: corre  python -I tools/botin.py")
+                f = carpeta / ARCHIVO_ZONAS
+                if f.exists() and f.read_bytes().decode("utf-8") != texto_zonas(*enemigos_por_zona()):
+                    problemas.append(f"{ARCHIVO_ZONAS} no está al día: corre  python -I tools/botin.py")
                 f = ARCHIVO_INVOCADOS
                 if not f.exists() or f.read_bytes().decode("utf-8") != texto_invocados(jefes_invocados()):
                     problemas.append(f"{f.name} no está al día: corre  python -I tools/botin.py")

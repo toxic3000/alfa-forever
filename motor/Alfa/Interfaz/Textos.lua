@@ -8,6 +8,8 @@
 local _, M = ...
 
 M.EN = {
+	-- 1.7.1 (ruido): el cuadro de un objeto o una criatura, con dos líneas de Alfa (Base/Ganchos.lua)
+	["Mayús: más"] = "Shift: more",
 	-- 1.4.1: el elevador con la voz y la tarjeta de Alfa (Nav/Arrow.lua)
 	["Toma el elevador hacia %s"] = "Take the elevator %s",
 	["En el elevador hacia %s"] = "On the elevator going %s",

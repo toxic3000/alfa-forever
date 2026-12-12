@@ -1246,3 +1246,17 @@ M.EN["tu avance, tu nivel, tu zona y tu idioma en una misión, solo si alguien p
 M.EN["Tu guarida está abierta: si alguien de la manada pide entrar, te aviso y lo invitas con un clic."] = "Your den is open: if someone from the pack asks to enter, I'll let you know and you invite them with one click."
 M.EN["Abierta: si alguien de la manada pide entrar, te aviso y lo invitas con un clic (fuera de combate)."] = "Open: if someone from the pack asks to enter, I'll let you know and you invite them with one click (out of combat)."
 M.EN["La manada sabe qué misiones llevas (solo cuáles son) y tú las suyas. El rastreador te dice cuántos lobos llevan cada una y, con tu clic, quién la hace, cómo va y dónde anda."] = "The pack knows which quests you're on (just which ones) and you know theirs. The tracker tells you how many wolves are on each one and, with a click, who is doing it, how they're doing and where they are."
+-- 1.7.1 (confirmar)
+M.EN["El buscador de grupos del juego"] = "The game's group finder"
+M.EN["Abre el buscador de grupos del juego y busca grupos de misiones una vez."] = "Open the game's group finder and search for quest groups once."
+M.EN["Forever no trae buscador de grupos."] = "Forever has no group finder."
+M.EN["Viste %d grupos que decían su misión."] = "You saw %d groups that named their quest."
+M.EN["Salieron %d grupos y ninguno decía su misión."] = "%d groups came up and none named their quest."
+M.EN["El juego lo trae apagado."] = "The game has it switched off."
+M.EN["buscaste y no salió ningún grupo; prueba otra categoría"] = "you searched and no groups came up; try another category"
+M.EN["Cuántos de tu hermandad usan Alfa"] = "How many in your guild use Alfa"
+M.EN["Se mide al entrar, cuando hay gente conectada."] = "It's measured when you log in and people are online."
+M.EN["Hace falta una hermandad."] = "You need a guild."
+M.EN["%d con Alfa entre %d conectados."] = "%d with Alfa out of %d online."
+M.EN["Nadie más con Alfa entre %d conectados."] = "Nobody else with Alfa among %d online."
+-- (fin de 1.7.1 confirmar)

@@ -1,1 +1,9 @@
-{}
+{
+ "Qué cae en tu zona": "내 지역의 전리품",
+ "La Enciclopedia volvió al menú, en Misiones. Elige una zona, una mazmorra o «Donde estoy» y verás todo lo que sueltan sus enemigos, con su porcentaje y a quién te conviene cazar.": "백과사전이 메뉴의 퀘스트로 돌아왔습니다. 지역, 던전 또는 ‘내가 있는 곳’을 고르면 적이 떨어뜨리는 모든 것과 확률, 누구를 사냥하면 좋은지 볼 수 있습니다.",
+ "Guarda tus búsquedas: combina zona, calidad, nivel y qué tan seguido cae, y con un clic queda en «Mis búsquedas». Ya vienen cuatro hechas.": "검색을 저장하세요. 지역, 품질, 레벨, 드롭 빈도를 조합하고 클릭 한 번이면 ‘내 검색’에 남습니다. 네 개는 미리 준비되어 있습니다.",
+ "¿Qué te deja más dinero donde estás? Ordena lo de tu zona por «Lo que más deja primero»: cuenta lo que vale y qué tan seguido cae.": "지금 있는 곳에서 가장 돈이 되는 것은? 지역을 ‘돈 되는 순’으로 정렬하세요. 가치와 드롭 빈도를 함께 계산합니다.",
+ "Menos letras: al pasar el ratón por un objeto o una criatura salen las dos líneas de Alfa que más te sirven. Con Mayús, todas.": "글자가 줄었습니다. 아이템이나 생물에 마우스를 올리면 가장 유용한 Alfa 두 줄만 나옵니다. Shift를 누르면 모두 보입니다.",
+ "Más ligera: lo que Alfa calcula de fondo va en pedazos más cortos, y la lista de ciudades ya no da un jalón.": "더 가벼워졌습니다. Alfa의 백그라운드 계산이 더 짧게 나뉘고, 도시 목록도 더는 끊기지 않습니다.",
+ "¿Me ayudas a revisarla? /alfa confirmar trae unas pocas cosas que probar, y casi todas se marcan solas mientras juegas.": "확인을 도와주실래요? /alfa confirmar에 시험할 것이 몇 가지 있고, 대부분 플레이하는 동안 저절로 표시됩니다."
+}

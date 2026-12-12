@@ -1316,6 +1316,9 @@ local function comando(resto)
 	-- 1.7.0 (E3): las cifras de Forever, medidas al jugar (Sondas.lua).
 	if verbo == "cifras" or verbo == "figures" then
 		M.Sondas.Imprimir()
+		-- 1.7.1 (U3): y cómo va el cálculo de tus vueltas de oro (Rutas, VueltaOro.lua).
+		local Vo = type(AlfaRuta) == "table" and AlfaRuta.VueltaOro
+		if Vo then N.Imprimir(Vo.LineaCifras()) end
 		return
 	end
 	-- 1.4.0: tu semana en la subasta (Semana.lua).

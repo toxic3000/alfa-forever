@@ -15,7 +15,7 @@
 --      caminata de la flecha: la flecha necesita su camino pronto tras entrar; ver el paso 1)
 --      (Antes: nunca Alfa_Datos, sus
 --      objetos, los paquetes de guías, el inglés ni los consejos de mazmorra;
---   2. evaluar una guía: menos de 0,55 ms por vuelta (corre sola: tools/serie150.py la pone
+--   2. evaluar una guía: menos de 98 000 instrucciones por vuelta (meta: 0,55 ms) (corre sola: tools/serie150.py la pone
 --      primero, sin otras escenas a la vez);
 --   3. días de juego simulados: ni los marcos ni los ganchos crecen de un día al siguiente
 --      (lo que se llena hasta un tope, como la lista de lo que te dijo Lya, se deja llenar:
@@ -25,6 +25,10 @@ local f = io.open("tools/banco/serie150_comun.lua", "rb") assert(loadstring(f:re
 local S = SERIE
 S.Escenario(9, "presupuesto de rendimiento")
 local TOPE_EVALUAR_MS = 0.55
+-- 1.7.1: lo que falla es el trabajo, no el reloj. Con el WoW abierto, 10 corridas de la 1.7.0 daban de 0,43 a 0,62 ms y
+-- 10 de la 1.7.1 de 0,45 a 0,70, y las dos hacen 95 535 instrucciones por vuelta: el tope en milisegundos fallaba por la
+-- PC ocupada. El reloj solo falla si se va al doble (algo lento que no es código de Alfa: un recolector, el banco).
+local TOPE_EVALUAR_INSTRUCCIONES = 98000
 -- Los paquetes a pedido que sí pueden cargar unos segundos después de entrar (y por qué).
 local A_PEDIDO_TRAS_ENTRAR = { Alfa_Viajes = "las salidas de zona y los pines de viaje del minimapa",
   Alfa_Recoleccion_Nodos = "los puntos de recolección del minimapa (a los 6 s)",
@@ -151,7 +155,7 @@ PASO("1. lo que carga al entrar", function()
   REVISA(#franjas <= 2, string.format("al entrar cargaron %d franjas del mapa a pie (van la de donde estás y la de la caminata de la flecha)", #franjas))
 end)
 
-PASO("2. evaluar una guía cuesta menos de " .. TOPE_EVALUAR_MS .. " ms", function()
+PASO("2. evaluar una guía no hace más trabajo que antes", function()
   local s = G.Sugerencias(1)[1]
   REVISA(s and G.Abrir(s.id), "no se abrió la guía")
   REVISA(AD.Listo(), "sin datos de Alfa")
@@ -172,9 +176,17 @@ PASO("2. evaluar una guía cuesta menos de " .. TOPE_EVALUAR_MS .. " ms", functi
     if dn > 0 then cada = math.min(cada, dms / dn) end
   end
   debugprofilestop = dps
-  print(("   %d vueltas, %.3f ms cada una (tope %.2f)"):format(n, cada, TOPE_EVALUAR_MS))
+  -- cuánto trabajo es: una vuelta, contada de 100 en 100 instrucciones (da igual en cualquier PC)
+  local cuenta, n1 = 0, m.n
+  debug.sethook(function() cuenta = cuenta + 1 end, "", 100)
+  for _ = 1, 60 do P.Pedir(true) end
+  debug.sethook()
+  local trabajo = m.n > n1 and cuenta * 100 / (m.n - n1) or math.huge
+  print(("   %d vueltas, %.3f ms cada una (meta %.2f), %d instrucciones (tope %d)"):format(n, cada, TOPE_EVALUAR_MS, trabajo,
+    TOPE_EVALUAR_INSTRUCCIONES))
   REVISA(n >= 300, "no se midieron las vueltas")
-  REVISA(cada < TOPE_EVALUAR_MS, ("evaluar la guía cuesta %.3f ms (tope %.2f)"):format(cada, TOPE_EVALUAR_MS))
+  REVISA(trabajo < TOPE_EVALUAR_INSTRUCCIONES, ("evaluar la guía cuesta %d instrucciones (tope %d)"):format(trabajo, TOPE_EVALUAR_INSTRUCCIONES))
+  REVISA(cada < TOPE_EVALUAR_MS * 2, ("evaluar la guía cuesta %.3f ms (el doble de la meta, %.2f)"):format(cada, TOPE_EVALUAR_MS))
 end)
 
 -- Un día de juego: misiones, botín, peleas, zonas, la ventana, la flecha, el mapa y el chat.

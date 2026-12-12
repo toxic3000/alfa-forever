@@ -809,7 +809,7 @@
           "bloques": [
             {
               "t": "intro",
-              "texto": "L'Encyclopédie est le wiki du jeu dans Alfa : tous les objets, montures, mascottes, PNJ, quêtes, zones et rares, avec où les obtenir et comment y aller. Ouvrez-la dans **Aventure > Encyclopédie** ou avec `/alfa enciclopedia`."
+              "texto": "L'Encyclopédie est le wiki du jeu dans Alfa : tous les objets, montures, mascottes, PNJ, quêtes, zones et rares, avec où les obtenir et comment y aller. Ouvrez-la dans **Quêtes > Encyclopédie** ou avec `/alfa enciclopedia`."
             },
             {
               "t": "img",
@@ -843,6 +843,9 @@
             },
             {"t": "h", "texto": "Ce que lâche chaque créature"},
             {"t": "p", "texto": "Ciblez une créature et cliquez sur **Ma cible** (ou écrivez `/alfa botin`) : vous voyez tout ce qu'elle lâche, avec son pourcentage, et ce que rapporte sa mort en moyenne. Vous pouvez aussi lui donner une touche : **Le butin de ma cible**. Et au survol de la créature, son infobulle annonce jusqu'à trois objets."},
+            {"t": "h", "texto": "Ce qui tombe dans votre zone, et vos recherches"},
+            {"t": "p", "texto": "Dans Objets, choisissez une zone, un donjon ou **Là où je suis** : vous voyez tout ce que laissent ses ennemis, avec son pourcentage, la créature qu'il vaut mieux chasser et combien il y en a. Triez par probabilité ou par **Le plus rentable d'abord**, qui compte la valeur et la fréquence. Le raccourci est `/alfa botin zona` et, sur la fiche d'une zone, **Tout ce qui tombe ici**. Les pourcentages sont approximatifs."},
+            {"t": "p", "texto": "Combinez les filtres que vous voulez (ceux qu'on ne voit pas sont dans **Plus de filtres**) et enregistrez-les en un clic dans **Mes recherches** : elles se nomment toutes seules et il y a de la place pour 20. Quatre sont déjà prêtes, comme « Améliorations pour mon niveau »."},
             {"t": "h", "texto": "Montures et mascottes"},
             {
               "t": "img",
@@ -867,7 +870,7 @@
           "bloques": [
             {
               "t": "intro",
-              "texto": "Donjons vous dit quel donjon convient à votre niveau et vous prépare en un clic : il récupère les quêtes qu'il vaut mieux emporter et vous met la flèche vers l'entrée. Ouvrez-le dans **Aventure > Donjons** ou avec `/alfa mazmorras`."
+              "texto": "Donjons vous dit quel donjon convient à votre niveau et vous prépare en un clic : il récupère les quêtes qu'il vaut mieux emporter et vous met la flèche vers l'entrée. Ouvrez-le dans **Quêtes > Donjons** ou avec `/alfa mazmorras`."
             },
             {
               "t": "img",
@@ -3115,6 +3118,7 @@
           {"quiero": "Savoir si le boss suivant est en haut ou en bas", "cap": "mazmorras"},
           {"quiero": "Voir ce que lâche chaque boss du donjon", "cap": "mazmorras"},
           {"quiero": "Savoir ce que lâche une créature", "cap": "enciclopedia", "como": "`/alfa botin`"},
+          {"quiero": "Savoir ce qui tombe dans ma zone", "cap": "enciclopedia", "como": "`/alfa botin zona`"},
           {"quiero": "Voir le podium de votre groupe à la fin du donjon", "cap": "mazmorras", "como": "`/alfa podio`"}
         ]
       },
@@ -3226,6 +3230,7 @@
     "mapa": {
       "titulo": "La 1.7.0 : or, butin et meute",
       "items": [
+        "**Ce qui tombe dans votre zone (1.7.1) :** dans **Quêtes > Encyclopédie**, ou avec `/alfa botin zona`. Et enregistrez vos recherches en un clic.",
         "**L'itinéraire le plus court, dans un seul suivi :** Alfa mélange prendre, faire et rendre pour que vous mettiez moins de temps. Ce que vous faites, comment y aller et la suite, avec les boutons à l'intérieur ; plus rien ne flotte.",
         "**Trois questions pour votre or :** quoi vendre, quoi acheter et où faire de l'or, chacune avec son chiffre et son bouton, dans **Mes métiers**.",
         "**Ce que lâche chaque créature :** ciblez-la et écrivez `/alfa botin`. Et le plan du donjon, deux fois plus près et avec ses ennemis.",

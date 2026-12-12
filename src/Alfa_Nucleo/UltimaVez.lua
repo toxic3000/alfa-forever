@@ -48,20 +48,26 @@ end
 local function num(v) if N.Secreto(v) then return nil end return tonumber(v) end
 local function texto(v) if type(v) ~= "string" or N.Secreto(v) or v == "" then return nil end return v end
 
--- Cuántas misiones de tu registro están listas para entregar.
+-- Cuántas misiones de tu registro están listas para entregar, y cuántos renglones tiene el registro.
 local function listas()
 	local Q = C_QuestLog
-	if not (Q and Q.GetNumQuestLogEntries and Q.GetInfo and Q.ReadyForTurnIn) then return 0 end
+	if not (Q and Q.GetNumQuestLogEntries and Q.GetInfo and Q.ReadyForTurnIn) then return 0, 0 end
 	local n = 0
-	for i = 1, num(llamar(Q.GetNumQuestLogEntries)) or 0 do
+	local renglones = num(llamar(Q.GetNumQuestLogEntries)) or 0
+	for i = 1, renglones do
 		local info = llamar(Q.GetInfo, i)
 		if type(info) == "table" and not N.Si(info.isHeader) then
 			local q = num(info.questID)
 			if q and N.Si(llamar(Q.ReadyForTurnIn, q)) then n = n + 1 end
 		end
 	end
-	return n
+	return n, renglones
 end
+
+-- 1.7.1 (P3): al salir el juego puede dar ya el registro vacío (con tu dinero y tus oficios lo hace): se
+-- queda lo último leído jugando.
+local leidas
+function U.LeerListas() leidas = listas() end
 
 -- Tu guía y su avance: nombre, hechos, total | nil.
 local function guia()
@@ -78,7 +84,8 @@ end
 function U.Guardar()
 	local d = datos()
 	d.t = reloj()
-	d.listas = listas()
+	local n, renglones = listas()
+	d.listas = renglones == 0 and leidas or n
 	local nombre, hechos, total = guia()
 	if nombre and hechos < total then
 		d.guia, d.hechos, d.total = nombre, hechos, total
@@ -154,4 +161,7 @@ if N.Evento then
 	N.Evento("PLAYER_LOGOUT", function() pcall(U.Guardar) end)
 	N.Evento("PLAYER_LEAVING_WORLD", function() pcall(U.Guardar) end)
 	N.Evento("MAIL_INBOX_UPDATE", function() pcall(leerBuzon) end)
+	N.Evento("QUEST_LOG_UPDATE", function()
+		if N.UnaSiNo then N.UnaSiNo("nucleo.ultimaVez.listas", 3, U.LeerListas, { fueraDeCombate = true }) end
+	end)
 end

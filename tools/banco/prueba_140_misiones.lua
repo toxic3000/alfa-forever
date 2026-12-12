@@ -465,7 +465,7 @@ step("7: /alfa confirmar", function()
   for _, it in ipairs(lista) do
     check(it.texto:find("Funciona si:", 1, true), "«" .. it.titulo .. "» no dice cuándo funciona")
   end
-  local v = Cf.Abrir()
+  local v = Cf.Abrir("cerrar.hoy")
   T(2)
   check(v:IsShown(), "no abre la ventana")
   local _, ui = Ru.Confirmar.Ventana()

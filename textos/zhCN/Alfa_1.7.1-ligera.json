@@ -1,0 +1,18 @@
+{
+ "en el más largo: %s": "最长的一次：%s",
+ "el cuadro duró %d ms": "该帧耗时 %d 毫秒",
+ "tocaste «%s»": "你点击了“%s”",
+ "pantalla de carga": "载入画面",
+ "en pelea": "战斗中",
+ "la memoria subió %.1f MB": "内存增加了 %.1f MB",
+ "se limpiaron %.1f MB de memoria": "清理了 %.1f MB 内存",
+ "también: %s": "还有：%s",
+ "el juego no está midiendo los cuadros": "游戏没有在测量帧",
+ "llevas %d de 20 min": "目前 %d / 20 分钟",
+ "El trabajo de fondo más largo tardó %.1f ms (%s).": "最长的后台工作用了 %.1f 毫秒（%s）。",
+ "Un cuadro de %d ms sin causa, a los %d min.": "有一帧用了 %d 毫秒，原因不明，在第 %d 分钟。",
+ "En %d min, ningún trabajo de fondo pasó de 8 ms.": "%d 分钟内，没有后台工作超过 8 毫秒。",
+ "El tirón más largo con causa: %d ms (%s).": "原因已知的最长卡顿：%d 毫秒（%s）。",
+ "Alfa sin tirones mientras juegas": "游戏时 Alfa 不卡顿",
+ "Juega 20 minutos o más, como siempre: Alfa se mide sola y lo marca aquí.": "像平常一样玩 20 分钟或更久：Alfa 会自己测量并在这里打勾。"
+}

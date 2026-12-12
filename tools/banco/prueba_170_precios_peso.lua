@@ -81,9 +81,12 @@ local AH = rawget(_G, "AuctionHouseFrame") or CreateFrame("Frame", "AuctionHouse
 AH:SetSize(800, 540)
 AH:SetPoint("TOPLEFT", UIParent, "TOPLEFT", 10, -80)
 
--- Corre las tareas de Comercio con un reloj de verdad y mide cada pedazo.
+-- Corre las tareas de Comercio con un reloj de verdad y mide cada pedazo. (1.7.1: sin la recolección de basura del
+-- banco, que caía dentro de un pedazo según cuánto código hubiera cargado: 3 ms se volvían 7 u 8 sin cambiar el escaneo.)
 local function correrTareas(hasta)
   local peor, pedazos = 0, 0
+  collectgarbage()
+  collectgarbage("stop")
   Co.UsarReloj(function() return os.clock() * 1000 end)
   for _ = 1, 20000 do
     if hasta() then break end
@@ -94,6 +97,7 @@ local function correrTareas(hasta)
     if ms > peor then peor = ms end
   end
   Co.UsarReloj(nil)
+  collectgarbage("restart")
   return peor, pedazos
 end
 

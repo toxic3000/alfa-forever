@@ -1288,6 +1288,25 @@ local function delTunel(leg, py)
 	return max(0, min(1, va)), va * largo > TUNEL.anden
 end
 
+-- 1.7.1 (P2): para /alfa confirmar, una vez por viaje: ¿el andén del juego está donde Alfa cree? Esperaste en
+-- él y el tranvía se fue contigo (true), o Alfa te da «a bordo» estando quieto (false). Si ya ibas en marcha
+-- (un /reload a medio túnel), no dice nada.
+local function sondaTunel(lejos, py)
+	local s = S.sondaTunel
+	if not s then S.sondaTunel = { en = P.Ahora(), py = py, lejos = lejos } return end
+	if s.dicho then return end
+	local espera, bien = P.Ahora() - s.en, nil
+	if not s.lejos then
+		if not lejos then return end
+		bien = true
+	elseif abs(py - s.py) <= 5 then
+		if espera < 10 then return end
+		bien = false
+	end
+	s.dicho = true
+	if bien ~= nil and B.Emitir then B.Intentar("viaje.sondaTunel", B.Emitir, "ALFA_TRANVIA", bien, espera) end
+end
+
 -- Quién te mueve, de un segundo a otro: true (el barco), false (tú) o nil (todavía no se sabe).
 local function pisar(px, py)
 	local m = S.paso or {}
@@ -1325,9 +1344,10 @@ local function enElMuelle(leg, pc, px, py, d)
 			local va, lejos = delTunel(leg, py)
 			S.avance = va
 			zarpo(lejos and (S.salioEn or P.Ahora()) or nil)
+			sondaTunel(lejos, py)
 			return
 		end
-		S.avance = nil
+		S.avance, S.sondaTunel = nil, nil
 		zarpo(nil)
 		if d <= BOARD then
 			if not S.abordo then llegasteAlMuelle(leg) end

@@ -216,6 +216,7 @@
 "comodidades.cuadroObjetivo": true,
 "comodidades.cuadroRango": true,
 "comodidades.cuadroShift": true,
+"comodidades.cuadroTodo": false,
 "comodidades.info": false,
 "comodidades.invitarSusurro": false,
 "comodidades.invitarSusurroTodos": false,

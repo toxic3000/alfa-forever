@@ -5,6 +5,7 @@
 -- botón se usa y cuál sobra. «Lo más usado» (Usados.lua) es de ajustes: meter ahí los botones lo ensuciaría. Planes
 -- lleva su propia cuenta (AlfaRuta.UsoPlanes), por cuenta, sin crecer, y `/alfa rendimiento` la dice. KPI: botones de
 -- Planes con uso registrado (base 0). Falla con la 1.6.0.
+-- 1.7.1 (U1): va en la cuenta de toda Alfa (N.Uso) y el detalle por botón lo dice `/alfa uso`, con el nombre del botón.
 PRUEBA_AREA("1.6.1 planes uso")
 JUGADOR_TOXIC()
 PRUEBA_ENTRAR()
@@ -96,16 +97,16 @@ PASO("cada botón de Ahora sigues y En espera cuenta lo suyo", function()
   REVISA(n("espera.seguir") == 1, "Seguir de la fila no se cuenta")
 end)
 
-PASO("no crece sin fin y /alfa rendimiento lo dice", function()
+PASO("no crece sin fin y /alfa uso lo dice", function()
   if not Up then return end
   for i = 1, 50 do Up.Anotar("inventada" .. i) end
   local claves = 0
   for _ in pairs(Up.Datos().b) do claves = claves + 1 end
   REVISA(claves <= #Up.BOTONES, "guarda claves que no son botones: " .. claves)
-  local lineas = N.Medidas.Texto(5)
   local dice
-  for _, l in ipairs(lineas) do if l:find("Planes") then dice = l end end
-  REVISA(dice and dice:find("guia.mapa") and dice:find("espera.seguir"), "/alfa rendimiento no dice el uso de Planes: " .. tostring(dice))
+  for _, l in ipairs(N.Uso.Detalle()) do if l:find("^Planes, desde el ") then dice = l end end
+  REVISA(dice and dice:find("Ahora sigues › Ver en el mapa 1", 1, true) and dice:find("En espera › Seguir 1", 1, true),
+    "/alfa uso no dice el uso de Planes: " .. tostring(dice))
   REVISA(dice and dice:find("sin usar"), "no dice qué botones no se usan: " .. tostring(dice))
 end)
 

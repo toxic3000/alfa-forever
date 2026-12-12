@@ -3040,7 +3040,7 @@ local function alCuadro(_, dt)
 	-- (1.3.1: con la placa de Alfa el aro viejo está escondido: no late)
 	latir(llega and not llegadaVista, estilo == "lobo")
 end
-marco:SetScript("OnUpdate", AlfaBase.Protegido(alCuadro))
+marco:SetScript("OnUpdate", AlfaBase.Medido(alCuadro, "flecha"))
 
 marco:SetScript("OnShow", function()
 	acumulado, conRumbo = 0, false

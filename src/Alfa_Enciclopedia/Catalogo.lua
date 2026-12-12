@@ -955,11 +955,23 @@ Cat.NIVELES = {
 	{ valor = "41-50", texto = "41–50", lo = 41, hi = 50 }, { valor = "51-60", texto = "51–60", lo = 51, hi = 60 },
 }
 
+-- (1.7.1: y «de aquí para arriba», que es como se busca equipo: "2+", "3+")
 function Cat.OpcionesCalidad()
 	local out = { { valor = false, texto = L["Toda calidad"] } }
 	for q = 0, 5 do out[#out + 1] = { valor = q, texto = M.NombreCalidad(q) or tostring(q) } end
+	for q = 2, 3 do out[#out + 1] = { valor = q .. "+", texto = format(L["%s o mejor"], M.NombreCalidad(q) or tostring(q)) } end
 	return out
 end
+local function calidadMinima(v) return type(v) == "string" and tonumber(v:match("^(%d)%+$")) or nil end
+
+-- 1.7.1: qué tan seguido cae, como mínimo, y en qué orden salen (Cat.Buscar).
+Cat.MINIMOS = { { valor = false, texto = L["Toda probabilidad"] } }
+for _, p in ipairs({ 1, 5, 10, 25, 50 }) do Cat.MINIMOS[#Cat.MINIMOS + 1] = { valor = p, texto = format(L["Cae %d %% o más"], p) } end
+Cat.ORDENES = {
+	{ valor = false, texto = L["Por nombre"] },
+	{ valor = "probable", texto = L["Más probable primero"] },
+	{ valor = "deja", texto = L["Lo que más deja primero"] },
+}
 
 local function rangoNivel(clave)
 	if not clave then return nil end
@@ -1103,8 +1115,21 @@ end
 ---------------------------------------------------------------------------
 local FILTROS = {}
 
+-- El % que manda en la lista: el de la criatura que conviene en la zona elegida; sin zona, el mejor de todos.
+local function pctDe(c, i, ctx)
+	if ctx.botin then local o = ctx.botin[c.id[i]] return o and o.pct or nil end
+	local _, _, p = M.Origen.Fila(i)
+	return p
+end
+
 FILTROS.objeto = function(c, i, f, ctx)
-	if f.calidad and (c.q[i] % 10) - 1 ~= f.calidad then return false end
+	if ctx.botin and not ctx.botin[c.id[i]] then return false end -- 1.7.1: lo que sueltan en esa zona
+	if ctx.calidad then
+		if (c.q[i] % 10) - 1 < ctx.calidad then return false end
+	elseif f.calidad and (c.q[i] % 10) - 1 ~= f.calidad then
+		return false
+	end
+	if f.minimo and (pctDe(c, i, ctx) or 0) < f.minimo then return false end
 	-- 1.3.8: cómo se consigue y de qué facción (Origen.lua).
 	if f.origen or f.bando then
 		local O = M.Origen
@@ -1127,6 +1152,7 @@ end
 
 FILTROS.pnj = function(c, i, f, ctx)
 	if ctx.rol and not ctx.rol[c.id[i]] then return false end
+	if ctx.enemigos and not ctx.enemigos[c.id[i]] then return false end
 	return true
 end
 
@@ -1164,7 +1190,18 @@ local function contexto(tipo, f)
 			end
 		end
 		ctx.lo, ctx.hi = rangoNivel(f.nivel)
+		ctx.calidad = calidadMinima(f.calidad)
+		-- 1.7.1: los objetos que sueltan los enemigos de una zona (BotinZona.lua); sin saber cuál, ninguno
+		if f.zona then
+			local r = M.BotinZona.Listo(f.zona)
+			ctx.botin = r and r.objetos or {}
+		end
 	elseif tipo == "pnj" then
+		if f.zona then
+			local r = M.BotinZona.Listo(f.zona)
+			ctx.enemigos = {}
+			for _, e in ipairs(r and r.enemigos or {}) do ctx.enemigos[e.id] = true end
+		end
 		if f.rol then
 			local C = M.DatosListos()
 			local ids = C and C.WithRole(f.rol) or {}
@@ -1185,10 +1222,12 @@ end
 -- ¿Este filtro necesita algo que todavía se está preparando? -> nombre | nil
 local function pendienteDe(tipo, f)
 	local I = M.Indices
+	if f.zona and (tipo == "objeto" or tipo == "pnj") and M.BotinZona.Ref(f.zona) and not M.BotinZona.Listo(f.zona) then return "botin" end
 	if tipo == "objeto" then
 		if (f.tipo or f.sub or f.ranura) and not facetas.lista then return "facetas" end
 		if (f.nivel or f.usable) and not facetas.nivel then return "registros" end
-		if (f.origen or f.bando or f.probable) and M.Origen and not M.Origen.Listo() then return "origenes" end
+		local sinZona = not f.zona and (f.probable or f.orden == "probable" or f.minimo)
+		if (f.origen or f.bando or sinZona) and M.Origen and not M.Origen.Listo() then return "origenes" end
 	elseif tipo == "mision" then
 		if (f.nivel or f.paraMi) and not I.MisionesListas() then return "misiones" end
 	elseif tipo == "raro" then
@@ -1254,6 +1293,7 @@ function Cat.Buscar(tipo, texto, f, salida)
 	if not c then return salida, "catalogo" end
 	f = f or {}
 	local pend = pendienteDe(tipo, f)
+	if pend == "botin" then return salida, pend end -- (1.7.1: nada mientras se junta: todo el catálogo no es la zona)
 	local filtro = not pend and FILTROS[tipo] or nil
 	local ctx = contexto(tipo, f)
 	local p = preparar(texto)
@@ -1292,13 +1332,39 @@ function Cat.Buscar(tipo, texto, f, salida)
 			for k = 1, n do salida[k] = copia[claves[k] % 1000000] end
 		end
 	end
-	if tipo == "pnj" and not pend then porBando(c, salida, n, f) end
-	-- 1.3.8: «Más probable primero» (lo que sueltan los enemigos).
-	if tipo == "objeto" and f.probable and not pend and M.Origen then
-		local O = M.Origen
+	if tipo == "pnj" and not pend then n = porBando(c, salida, n, f) end
+	-- 1.7.1: los enemigos de una zona, por nivel (sin nada escrito).
+	if tipo == "pnj" and f.zona and not p and not pend then
+		local D = rawget(_G, "AlfaDatos")
+		local claves, copia = {}, {}
+		for k = 1, n do
+			local info = D and D.Info and D.Info(c.id[salida[k]])
+			claves[k] = (info and info.nivelMin or 0) * 1000000 + k
+			copia[k] = salida[k]
+		end
+		sort(claves)
+		for k = 1, n do salida[k] = copia[claves[k] % 1000000] end
+	end
+	-- 1.7.1: «Lo que más deja primero»: lo que vale cada objeto por su % y por cuántas hay, en la zona elegida.
+	if tipo == "objeto" and f.orden == "deja" and ctx.botin and not pend then
+		local deja, lugar = {}, {}
+		for k = 1, n do
+			local i = salida[k]
+			deja[i], lugar[i] = M.BotinZona.Rinde(ctx.botin[c.id[i]]), k
+		end
+		sort(salida, function(a, b)
+			if deja[a] ~= deja[b] then return deja[a] > deja[b] end
+			return lugar[a] < lugar[b]
+		end)
+	end
+	-- 1.3.8: «Más probable primero» (lo que sueltan los enemigos; 1.7.1: con zona, los de esa zona).
+	if tipo == "objeto" and (f.probable or f.orden == "probable") and not pend and M.Origen then
 		local claves = {}
 		for k = 1, n do
-			local _, _, p = O.Fila(salida[k])
+			local p = pctDe(c, salida[k], ctx)
+			-- (en una zona, lo que solo cae con su misión va al final: sin la misión no te sirve)
+			local o = ctx.botin and ctx.botin[c.id[salida[k]]]
+			if o and o.mision then p = (p or 0) - 1000 end
 			claves[k] = floor((100 - min(100, p or -1)) * 100000) * 100000 + k
 		end
 		sort(claves)

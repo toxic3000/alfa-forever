@@ -5,11 +5,13 @@
 -- subastar) no contaba nada: para decidir qué quitar había que adivinar.
 -- Ahora cada botón del Kit dice su clic (N.Uso, Alfa_Nucleo/Uso.lua) y cada
 -- página, al verse, anota los suyos con 0. Lo dice `/alfa rendimiento`.
+-- 1.7.1 (U1): ya son todas las páginas (prueba_171_uso): lo de Hoy también se
+-- cuenta, en su página; y el detalle por página pasó a `/alfa uso` (Us.Detalle).
 --   1. Al ver cada página de Oficios y oro se anotan todos sus botones.
 --   2. Un clic cuenta una vez, en su página (y el botón hace lo suyo igual).
---   3. «Armar la ruta con 5» y «… con 7» son el mismo botón; lo de otras
---      páginas o de ninguna no se cuenta.
---   4. `/alfa rendimiento` dice por página lo usado y lo que nunca se tocó.
+--   3. «Armar la ruta con 5» y «… con 7» son el mismo botón; lo de otra
+--      página va en la suya y lo de ninguna no se cuenta.
+--   4. `/alfa uso` dice por página lo usado y lo que nunca se tocó.
 PRUEBA_AREA("1.7.0 qué se usa")
 PRUEBA_ENTRAR()
 local N, K = AlfaNucleo, AlfaNucleo.Kit
@@ -99,7 +101,7 @@ PASO("2. un clic cuenta una vez, en su página, y el botón hace lo suyo", funct
   REVISA(despues == antes + 1, format("un clic en «%s» contó %d (debía contar 1)", tostring(clave), despues - antes))
 end)
 
-PASO("3. los números no hacen otro botón; lo de otras páginas no se cuenta", function()
+PASO("3. los números no hacen otro botón; lo de otras páginas, en la suya", function()
   if not Us then return end
   local v = CreateFrame("Frame", nil, UIParent)
   v:SetSize(300, 200) v:SetPoint("CENTER") v:Show()
@@ -111,14 +113,15 @@ PASO("3. los números no hacen otro botón; lo de otras páginas no se cuenta", 
   clicSinEfecto(b)
   local e = Us.Pagina("oficios").b["Armar la ruta con #"]
   REVISA(e and e.n == 2, format("«con 5» y «con 7» no son el mismo botón (%s)", tostring(e and e.n)))
-  -- Otra página (Hoy) y ningún lado: nada.
+  -- Otra página (Hoy), en la suya; ningún lado, nada.
   local otra = CreateFrame("Frame", nil, UIParent)
   Us.Vigilar(otra, "inicio")
   local b2 = K.Boton(otra, "Algo de Hoy", function() end)
   clicSinEfecto(b2)
   local b3 = K.Boton(UIParent, "Suelto", function() end)
   clicSinEfecto(b3)
-  REVISA(Us.Datos().p.inicio == nil, "se contó un botón de Hoy (solo se vigila Oficios y oro)")
+  REVISA(Us.Pagina("oficios").b["Algo de Hoy"] == nil, "un botón de Hoy se contó en Mis oficios")
+  REVISA((Us.Pagina("inicio").b["Algo de Hoy"] or {}).n == 1, "un botón de Hoy no se contó en Hoy (1.7.1: todas las páginas)")
   for p, x in pairs(Us.Datos().p) do
     REVISA(x.b["Suelto"] == nil, "un botón fuera de toda página se contó en " .. p)
   end
@@ -129,17 +132,18 @@ PASO("3. los números no hacen otro botón; lo de otras páginas no se cuenta", 
   v:Hide() otra:Hide()
 end)
 
-PASO("4. /alfa rendimiento dice lo usado y lo que nunca se tocó", function()
+PASO("4. /alfa uso dice lo usado y lo que nunca se tocó", function()
   if not Us then return end
-  local lineas = N.Medidas and N.Medidas.Texto and N.Medidas.Texto(5) or {}
+  local nombre = {}
+  for _, p in ipairs(N.Ventana.Paginas()) do nombre[p.key] = p.name end
   local de = {}
-  for _, l in ipairs(lineas) do
+  for _, l in ipairs(Us.Detalle()) do
     for _, p in ipairs(PAGINAS) do
-      if l:find("^" .. p .. ", desde el ") then de[p] = l end
+      if l:sub(1, #nombre[p] + 11) == nombre[p] .. ", desde el " then de[p] = l end
     end
   end
   for _, p in ipairs(PAGINAS) do
-    REVISA(de[p], "/alfa rendimiento no dice nada de " .. p)
+    REVISA(de[p], "/alfa uso no dice nada de " .. p)
   end
   REVISA(de.comercio and de.comercio:find("botones usados", 1, true) and de.comercio:find("sin usar", 1, true),
     "la línea de Vender y subastar no dice lo usado y lo que no: " .. tostring(de.comercio))

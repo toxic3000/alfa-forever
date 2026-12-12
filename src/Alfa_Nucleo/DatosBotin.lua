@@ -337,3 +337,48 @@ do
 end
 AD.PAQUETE_DE.grupos = AD.CargarBotin
 AD.PAQUETE_DE.quien = AD.CargarBotin
+
+---------------------------------------------------------------------------
+-- 1.7.1 (E2): los enemigos de cada zona y de cada mazmorra (Zonas.lua del mismo paquete)
+---------------------------------------------------------------------------
+-- AD.EnemigosDeZona(ref) -> { { id, n, visto }, ... } de los que más hay a los que menos | nil
+--   ref: el uiMapID de una zona, o "m<número de mapa>" de una mazmorra o banda ("m36").
+--   n = en cuántos puntos aparece ahí. visto = true: no está en las bases, lo viste tú (Forever).
+--   nil: sin el paquete o sin enemigos que Alfa conozca ahí.
+-- AD.ZonasConEnemigos() -> { uiMapID, ... }, { número de mapa, ... }   (vacías sin el paquete)
+local function deRef(ref)
+	if type(ref) == "number" then return "zona_pnj", ref end
+	local m = type(ref) == "string" and tonumber(ref:match("^m(%d+)$")) or nil
+	if m then return "mazmorra_pnj", m end
+	return nil
+end
+function AD.EnemigosDeZona(ref)
+	local tipo, id = deRef(ref)
+	if not tipo or not AD.BotinListo() then return nil end
+	local out, ya = {}, {}
+	for _, p in ipairs(AD.HayTipo(tipo) and pares(AD.Linea(tipo, id)) or {}) do
+		out[#out + 1] = { id = p.id, n = p.pct }
+		ya[p.id] = true
+	end
+	-- Lo de Forever que las bases no traen: las criaturas que abriste tú y viste en esta zona.
+	local Ap = tipo == "zona_pnj" and N.Aprende or nil
+	local d = Ap and Ap.Datos and Ap.Datos()
+	for npc in pairs(d and type(d.b) == "table" and d.b or {}) do
+		if type(npc) == "number" and npc > 0 and not ya[npc] and not (Ap.EnLasBases and Ap.EnLasBases(npc)) then
+			local n = 0
+			for _, l in ipairs(AD.Lugares(npc)) do if l.map == id then n = n + 1 end end
+			if n > 0 then out[#out + 1] = { id = npc, n = n, visto = true } end
+		end
+	end
+	return #out > 0 and out or nil
+end
+function AD.ZonasConEnemigos()
+	local z, m = {}, {}
+	if AD.BotinListo() and AD.Ids then
+		for _, id in ipairs(AD.HayTipo("zona_pnj") and AD.Ids("zona_pnj") or {}) do z[#z + 1] = id end
+		for _, id in ipairs(AD.HayTipo("mazmorra_pnj") and AD.Ids("mazmorra_pnj") or {}) do m[#m + 1] = id end
+	end
+	return z, m
+end
+AD.PAQUETE_DE.zona_pnj = AD.CargarBotin
+AD.PAQUETE_DE.mazmorra_pnj = AD.CargarBotin

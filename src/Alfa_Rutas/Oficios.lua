@@ -547,6 +547,8 @@ function Of.MisionRango(Dt, linea, tope, ctx)
 	if not (Dt and Dt.Cada and Dt.Mision and linea and tope) then return nil end
 	ctx = ctx or { fac = codigoFaccion(jugador()) }
 	local conHechizo, otras = {}, {}
+	-- (1.7.1, L2: solo las que piden un oficio, unas 140; armar el registro de las ~4 400 era 0,15 s de un jalón al abrir
+	-- la guía de Pesca o de Cocina)
 	pcall(Dt.Cada, "misiones", function(id)
 		local m = Dt.Mision(id)
 		local of = m and m.oficio
@@ -559,7 +561,7 @@ function Of.MisionRango(Dt, linea, tope, ctx)
 				l[#l + 1] = q
 			end
 		end
-	end)
+	end, 13)
 	local lista = #conHechizo > 0 and conHechizo or otras
 	if #lista == 0 then return nil end
 	table.sort(lista, function(a, b) return a.id < b.id end)

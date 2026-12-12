@@ -91,7 +91,7 @@ local function despachar(nombre, resto)
 	llamar(c.fn, resto)
 end
 
-function B.CorrerComando(msg)
+local function correrComando(msg)
 	local nombre, resto = (msg or ""):match("^%s*(%S*)%s*(.-)%s*$")
 	nombre = (nombre or ""):lower()
 	resto = resto or ""
@@ -113,6 +113,15 @@ function B.CorrerComando(msg)
 		if not ok then B.Error(err) end
 	end
 	for i = #luego, 1, -1 do llamar(luego[i]) end
+end
+-- 1.7.1 (L2): un comando que tarda también se dice en B.AlLento (Alfa_Nucleo/Medidas.lua): un tirón con su causa.
+function B.CorrerComando(msg)
+	local lento, reloj = B.AlLento, debugprofilestop
+	if not lento or type(reloj) ~= "function" then return correrComando(msg) end
+	local t0 = reloj()
+	correrComando(msg)
+	local d = reloj() - t0
+	if d >= B.LENTO then llamar(lento, "/alfa " .. ((msg or ""):match("^%s*(%S*)") or ""), nil, d) end
 end
 
 -- La barra de comandos del chat (no con la interfaz de mando). conMando: para

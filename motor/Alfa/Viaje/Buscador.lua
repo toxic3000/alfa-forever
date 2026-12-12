@@ -888,7 +888,11 @@ local function empezar(r, x1, y1)
 	end
 	-- (la de la flecha corre su primer pedazo ya, en el cuadro en que se pide, como antes: lo corto y el «sin
 	-- camino» salen sin esperar al cuadro que sigue. En este cuadro el repartidor ya no le da otro)
-	if r.urgente and not P.EnCombate() and V.SenderosListos(r.c) and not coroutine.running() then
+	-- 1.7.1 (L1): menos si se pide desde un pedazo de fondo (abrir «Tu ruta» al acabar de pensarla): sus 3 ms irían
+	-- en el mismo cuadro que abrir la guía; corre en el que sigue.
+	local Tr = Se.Tarea()
+	local enPedazo = Tr and Tr.Dentro and Tr.Dentro() or false
+	if r.urgente and not P.EnCombate() and V.SenderosListos(r.c) and not coroutine.running() and not enPedazo then
 		job.cuadro = P.Ahora()
 		correr(job, MS_URGENTE)
 		if job.muerto then

@@ -73,6 +73,7 @@ ESCENAS = [
     ("manual.lua", {}),
     ("galeria159_menu.lua", {"BANCO_159_MANUAL": "1"}),
     ("galeria170_recuadro.lua", {}),
+    ("galeria171.lua", {}),
 ]
 
 ANCHO, ALTO = 1600, 1000# capturas de la galería que una escena pinta con otro nombre
@@ -81,6 +82,7 @@ ALIAS = {
     "shot-140-pantallas.png": "shot-pantallas-despues-escritorio-aventura.png",
     "shot-150-avisos.png": "shot-150-avisos-pasto-despues.png",
     "shot-159-manual-rastreador.png": "shot-170-recuadro-guia.png",   # 1.7.0: el recuadro nuevo
+    "shot-v-enciclopedia.png": "shot-171-zona.png",   # 1.7.1: lo que cae en tu zona
 }
 
 FONDO = (16, 20, 18)
@@ -100,8 +102,8 @@ VISTAS = [
      "What you carry, what's ready and one run that turns it all in."),
     ("shot-v-biblioteca.png", "Biblioteca de guías", "La recomendada para tu nivel y zona, y todas las demás.",
      "The guide that fits your level and zone, and all the others."),
-    ("shot-v-enciclopedia.png", "Enciclopedia", "Todos los objetos, PNJ, misiones, zonas y raros, aunque no los tengas.",
-     "Every item, NPC, quest, zone and rare, even if you don't own it."),
+    ("shot-v-enciclopedia.png", "Enciclopedia", "Todo el juego, y qué cae en tu zona: con su porcentaje y a quién cazar.",
+     "The whole game, and what drops in your zone: with its chance and who to hunt."),
     ("shot-159-manual-mazmorras.png", "Mazmorras", "La que te toca, qué misiones llevar y cómo llegar a la entrada.",
      "The dungeon for your level, which quests to bring and how to get there."),
     ("shot-g-bolsas.png", "Bolsas y banco", "Tres vistas, banco desde cualquier lugar y qué vender cuando se llenan.",
@@ -637,7 +639,6 @@ def enmarcar_cartel(vista, titulo, es, en, fondo, estilo, ampliar=1.0, escala=No
 # 1.7.0 (A4): su escena de hoy pinta PEOR que la imagen publicada (los nombres de objetos ya no vienen en Alfa: los da
 # el juego, y la escena no los pone). No se reemplazan solas; con --solo sí, cuando su escena quede bien.
 SE_QUEDAN = {
-    "shot-v-enciclopedia.png": "la lista sale vacía (faltan los nombres)",
     "shot-pesca-diario.png": "salen «Objeto 118» en vez de peces",
     "shot-monturas.png": "salen números en vez de monturas",
     "shot-143-mapa.png": "el plano sale como un cuadro liso",

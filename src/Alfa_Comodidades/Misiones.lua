@@ -391,6 +391,8 @@ local grupos -- exclusiva -> { qid, ... }
 local function armarGrupos(AD)
 	grupos = {}
 	if not AD.Cada then return grupos end
+	-- (1.7.1, L2: solo las que son de un grupo, unas 430 de las ~4 400: leerlas todas era un jalón de 0,15 s al abrir
+	-- la primera misión excluyente de la sesión)
 	AD.Cada("misiones", function(q)
 		local ok, m = pcall(AD.Mision, q)
 		local g = ok and type(m) == "table" and tonumber(m.exclusiva) or nil
@@ -399,7 +401,7 @@ local function armarGrupos(AD)
 			if not l then l = {} grupos[g] = l end
 			l[#l + 1] = q
 		end
-	end)
+	end, 10)
 	return grupos
 end
 

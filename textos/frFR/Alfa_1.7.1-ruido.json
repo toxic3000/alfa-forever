@@ -1,0 +1,15 @@
+{
+ "Mayús: más": "Maj : plus",
+ "Ver siempre todas las líneas de Alfa": "Toujours voir toutes les lignes d'Alfa",
+ "Alfa pone en el cuadro de un objeto o una criatura sus dos líneas más útiles y, con Mayús presionada, todas. Enciéndelo para verlas siempre todas.": "Alfa met dans l'infobulle d'un objet ou d'une créature ses deux lignes les plus utiles et, avec Maj enfoncée, toutes. Active-le pour toujours les voir toutes.",
+ "Ganaste %s en %s, sin contar el correo.": "Tu as gagné %s en %s, sans compter le courrier.",
+ "En %s no entró oro (sin contar el correo).": "En %s, aucun or n'est entré (sans compter le courrier).",
+ "Lo que juntaste para la subasta vale unos %s.": "Ce que tu as récolté pour l'hôtel des ventes vaut environ %s.",
+ "Alfa calculaba unos %s: salió casi igual.": "Alfa prévoyait environ %s : c'est presque pareil.",
+ "Alfa calculaba unos %s: salió %d %% más.": "Alfa prévoyait environ %s : tu as fait %d %% de plus.",
+ "Alfa calculaba unos %s: salió %d %% menos.": "Alfa prévoyait environ %s : tu as fait %d %% de moins.",
+ "Alfa calculaba unos %s; lo que traes sin vender no está contado.": "Alfa prévoyait environ %s ; ce que tu n'as pas encore vendu n'est pas compté.",
+ "Vueltas de oro: aún no; termina una y vende lo que juntaste.": "Tours d'or : pas encore ; finis-en un et vends ce que tu as récolté.",
+ "Vueltas de oro (%d): ganaste el %d %% de lo calculado; a menos de 30 %% del cálculo, %d: coincide": "Tours d'or (%d) : tu as gagné %d %% du calcul ; à moins de 30 %% du calcul, %d : correspond",
+ "Vueltas de oro (%d): ganaste el %d %% de lo calculado; a menos de 30 %% del cálculo, %d: no coincide": "Tours d'or (%d) : tu as gagné %d %% du calcul ; à moins de 30 %% du calcul, %d : ne correspond pas"
+}

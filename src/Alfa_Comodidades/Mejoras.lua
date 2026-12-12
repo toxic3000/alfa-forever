@@ -172,7 +172,7 @@ N.LineasObjeto("comodidades.equipo", function(globo, enlace, id)
 			local Ar = rawget(_G, "AlfaArmas")
 			local linea = type(Ar) == "table" and Ar.LineaDe and Ar.LineaDe(enlace)
 			local m = linea and Ar.QuienEnsena(linea, false)
-			if m and globo.AddLine then globo:AddLine(Ar.TextoMaestro(m, linea), r, g, b, true) end
+			if m then N.AgregarTexto(globo, Ar.TextoMaestro(m, linea), r, g, b, true) end
 		end
 	end
 	local x = tonumber(id) or tonumber(enlace:match("item:(%d+)"))

@@ -13,6 +13,14 @@
 --   Tareas.Avance(clave, fraccion)  -- desde fn, para la barra de progreso
 --   Tareas.Pedida() -> GetTime | nil   1.7.0: dentro de alTerminar, cuándo se lanzó (lo que pasó mientras
 --     pensaba, el jugador lo hizo después); si de ahí se lanza otra, cuenta desde la primera.
+--   Tareas.Luego(fn)                   1.7.1 (L1): desde un alTerminar, lo que sigue corre en el cuadro que viene, en su
+--     propio pedazo (abrir una guía de un jalón eran ~10 ms en el banco). Fuera de un alTerminar, fn() ya.
+--   Tareas.Actual() -> clave, terminando   1.7.1: la tarea que corre ahora (true: su alTerminar), para las medidas
+--
+-- 1.7.1 (L1): el alTerminar corre en su propio pedazo, en el cuadro siguiente al que acabó la tarea: antes iba en el
+-- mismo, y el último tramo de pensar (hasta 5 ms) se sumaba con abrir la guía y pintar (lo que el juego midió: hasta
+-- 33 ms seguidos). Mientras espera su cuadro la tarea sigue «corriendo» (nadie la lanza otra vez). Y las medidas
+-- (N.Tarea.Medidas().quien, `tareaDe` en lo guardado) dicen la clave de la tarea, no solo «Tareas.lua:96».
 --
 -- 1.5.7 (H3): el cuadro de trabajo de fondo es uno para todo Alfa (N.Tarea, Alfa_Nucleo/Reloj.lua):
 -- cada pedazo toma lo que queda del cuadro, hasta PRESUPUESTO ms (antes 8 ms propios que se sumaban
@@ -42,9 +50,13 @@ local function tarea()
 	return type(Tr) == "table" and type(Tr.Abrir) == "function" and Tr or nil
 end
 
-local function ceder()
+-- ceder(true) (1.7.1, L1): suelta ya, aunque quede tiempo (antes y después de un paquete, que no se puede partir)
+local function ceder(ya)
 	if not co_running() then return end
-	if reloj then
+	if ya == true then
+		cuenta = 0
+		co_yield()
+	elseif reloj then
 		if reloj() - inicio >= limite then co_yield() end
 	else
 		cuenta = cuenta + 1
@@ -58,6 +70,15 @@ T.Ceder = ceder
 
 local pedida -- (mientras corre el final de una tarea: cuándo se lanzó)
 local actual -- (la tarea que corre ahora: solo ella puede esperar)
+local terminando -- (1.7.1: la tarea cuyo alTerminar, o lo que dejó para luego, corre ahora)
+local luegos = {} -- (1.7.1: { fn, t } de Tareas.Luego, uno por cuadro)
+
+-- 1.7.1 (L1): la clave de la tarea que corre ahora (y true si es su alTerminar) | nil. Para las medidas y el banco.
+function T.Actual()
+	local t = actual or terminando
+	return t and t.clave or nil, terminando ~= nil and actual == nil
+end
+
 function T.Esperar(listo, segundos)
 	if listo() then return true end
 	if not actual or co_running() ~= actual.co then return false end
@@ -69,10 +90,54 @@ function T.Esperar(listo, segundos)
 	return true
 end
 
-local function paso()
-	-- En combate se espera (1.2.0): el cuadro es de la pelea. La tarea sigue
-	-- donde iba al terminar.
-	if InCombatLockdown and InCombatLockdown() then return end
+-- 1.7.1 (L1): un trozo de lo que hace un alTerminar, en el cuadro siguiente. Si no corre un alTerminar (lo pidió un
+-- clic), de una vez, como siempre.
+function T.Luego(fn)
+	if type(fn) ~= "function" then return end
+	if not terminando then return fn() end
+	luegos[#luegos + 1] = { fn = fn, t = terminando }
+	if marco then marco:Show() end
+end
+
+-- Un pedazo del final de una tarea (su alTerminar o un Luego), medido con su nombre.
+local function alFinal(t, fn, ...)
+	local Tr = tarea()
+	local tt = Tr and Tr.Abrir()
+	local antes = terminando
+	pedida, terminando = t.pedida, t
+	local bien, err = pcall(fn, ...)
+	pedida, terminando = nil, antes
+	if not bien and geterrorhandler then geterrorhandler()(err) end
+	if Tr then Tr.Cerrar(tt, t.nombreFin) end
+end
+
+-- (otra con su clave tomó el lugar de una que ya acabó: su resultado se entrega igual, como siempre, antes que nada)
+local function entregar(t, ok, res)
+	luegos[#luegos + 1] = { fn = function() t.fin(ok and res or nil, not ok and res or nil) end, t = t }
+end
+
+-- La tarea acabó: su alTerminar, en el cuadro que sigue (1.7.1, L1).
+local function acabo(clave, t, ok, res)
+	if tareas[clave] == t then
+		if t.fin then t.listo = { ok = ok, res = res } -- (hasta entonces sigue «corriendo»: nadie la lanza otra vez)
+		else tareas[clave] = nil end
+	elseif t.fin then
+		entregar(t, ok, res)
+	end
+	if not ok and geterrorhandler then geterrorhandler()(res) end
+end
+
+local function pedazo()
+	-- 1.7.1 (L1): primero lo que quedó para este cuadro (un Luego, o el alTerminar de una que acabó), una cosa por cuadro
+	local l = table.remove(luegos, 1)
+	if l then return alFinal(l.t, l.fn) end
+	for clave, t in pairs(tareas) do
+		if t.listo then
+			tareas[clave] = nil
+			local r = t.listo
+			return alFinal(t, t.fin, r.ok and r.res or nil, not r.ok and r.res or nil)
+		end
+	end
 	for clave, t in pairs(tareas) do
 		local Tr = tarea()
 		limite = Tr and Tr.Limite and Tr.Limite(PRESUPUESTO, MINIMO) or PRESUPUESTO
@@ -81,22 +146,18 @@ local function paso()
 		actual = t
 		local ok, res = co_resume(t.co, ceder)
 		actual = nil
-		if co_status(t.co) == "dead" then
-			if tareas[clave] == t then tareas[clave] = nil end
-			if t.fin then
-				pedida = t.pedida
-				local bien, err = pcall(t.fin, ok and res or nil, not ok and res or nil)
-				pedida = nil
-				if not bien and geterrorhandler then geterrorhandler()(err) end
-			end
-			if not ok and geterrorhandler then geterrorhandler()(res) end
-		end
-		-- (1.5.7: lo que hace quien esperaba la tarea al terminar también es del cuadro: cuenta para
-		-- los demás, que ese cuadro ya no toman de más)
-		if Tr then Tr.Cerrar(tt) end
-		break -- una tarea por cuadro: el presupuesto es de todas
+		if co_status(t.co) == "dead" then acabo(clave, t, ok, res) end
+		if Tr then Tr.Cerrar(tt, t.nombre) end
+		return -- una tarea por cuadro: el presupuesto es de todas
 	end
-	if next(tareas) == nil and marco then marco:Hide() end
+end
+
+local function paso()
+	-- En combate se espera (1.2.0): el cuadro es de la pelea. La tarea sigue
+	-- donde iba al terminar.
+	if InCombatLockdown and InCombatLockdown() then return end
+	pedazo()
+	if next(tareas) == nil and #luegos == 0 and marco then marco:Hide() end
 end
 
 function T.Pedida() return pedida end
@@ -107,7 +168,12 @@ function T.Lanzar(clave, fn, alTerminar, alAvanzar)
 		marco:Hide()
 		marco:SetScript("OnUpdate", paso)
 	end
-	tareas[clave] = { co = co_create(fn), fin = alTerminar, avance = alAvanzar, pedida = pedida or (GetTime and GetTime() or nil) }
+	local nombre = "Alfa_Rutas/Tareas.lua «" .. tostring(clave) .. "»"
+	local antes = tareas[clave]
+	-- (1.7.1: la de antes ya acabó y esperaba su cuadro: entrega lo suyo primero, como cuando era en el mismo)
+	if antes and antes.listo then entregar(antes, antes.listo.ok, antes.listo.res) end
+	tareas[clave] = { co = co_create(fn), fin = alTerminar, avance = alAvanzar, pedida = pedida or (GetTime and GetTime() or nil),
+		clave = clave, nombre = nombre, nombreFin = nombre .. " al terminar" }
 	marco:Show()
 end
 
@@ -115,9 +181,9 @@ function T.Corriendo(clave)
 	return tareas[clave] ~= nil
 end
 
--- ¿Queda alguna tarea en marcha?
+-- ¿Queda alguna tarea en marcha (o algo de una que acabó)?
 function T.Alguna()
-	return next(tareas) ~= nil
+	return next(tareas) ~= nil or #luegos > 0
 end
 
 function T.Cancelar(clave)

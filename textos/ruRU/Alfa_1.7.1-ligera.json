@@ -1,0 +1,18 @@
+{
+ "en el más largo: %s": "в самом долгом: %s",
+ "el cuadro duró %d ms": "кадр длился %d мс",
+ "tocaste «%s»": "вы нажали «%s»",
+ "pantalla de carga": "экран загрузки",
+ "en pelea": "в бою",
+ "la memoria subió %.1f MB": "память выросла на %.1f МБ",
+ "se limpiaron %.1f MB de memoria": "освобождено %.1f МБ памяти",
+ "también: %s": "также: %s",
+ "el juego no está midiendo los cuadros": "игра не измеряет кадры",
+ "llevas %d de 20 min": "пока %d из 20 мин",
+ "El trabajo de fondo más largo tardó %.1f ms (%s).": "Самая долгая фоновая работа заняла %.1f мс (%s).",
+ "Un cuadro de %d ms sin causa, a los %d min.": "Кадр в %d мс без известной причины, на %d-й минуте.",
+ "En %d min, ningún trabajo de fondo pasó de 8 ms.": "За %d мин ни одна фоновая работа не превысила 8 мс.",
+ "El tirón más largo con causa: %d ms (%s).": "Самый долгий рывок с известной причиной: %d мс (%s).",
+ "Alfa sin tirones mientras juegas": "Alfa без рывков, пока ты играешь",
+ "Juega 20 minutos o más, como siempre: Alfa se mide sola y lo marca aquí.": "Играй 20 минут или дольше, как обычно: Alfa измерит себя сама и отметит это здесь."
+}

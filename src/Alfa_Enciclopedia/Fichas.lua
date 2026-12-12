@@ -1065,6 +1065,36 @@ local ROL_ICONO = { flightmaster = "map:flightmaster", innkeeper = "map:inn", ba
 	repair = "map:repair", stablemaster = "map:stable", battlemaster = "map:battlemaster", spirithealer = "map:ankh",
 	weapon = "map:trainer-weapon", trainer = "map:trainer-profession" }
 
+-- 1.7.1: los enemigos de una zona: primero los que puedes cazar, los de tu nivel antes que los fáciles.
+local TOPE_ZONA = 50
+local function filasEnemigos(zona)
+	local D, nivel = AD(), M.MiNivel()
+	local t = {}
+	for _, e in ipairs(zona.enemigos) do
+		local info = D.Info and D.Info(e.id)
+		local lo = info and info.nivelMin or 0
+		local alto = D.Alto and D.Alto(e.id) and true or false
+		t[#t + 1] = { e = e, info = info, alto = alto, lejos = math.abs(lo - nivel) }
+	end
+	sort(t, function(a, b)
+		if a.alto ~= b.alto then return not a.alto end
+		if a.lejos ~= b.lejos then return a.lejos < b.lejos end
+		if a.e.n ~= b.e.n then return a.e.n > b.e.n end
+		return a.e.id < b.e.id
+	end)
+	local out = {}
+	for k = 1, min(#t, TOPE_ZONA) do
+		local x = t[k]
+		local r = x.info and x.info.rango or 0
+		out[k] = { icono = { ic = r == 2 and "ic-raros" or r == 4 and "ic-raros" or "ic-personajes", tono = (r == 2 or r == 4) and "raro" or "acento" },
+			titulo = M.Nombre("npc", x.e.id), color = "pnj", tenue = x.alto or nil,
+			texto = unir(x.info and x.info.nivelMin > 0 and nivelTexto(x.info.nivelMin, x.info.nivelMax) or nil,
+				format(L["%d en la zona"], x.e.n), (r == 1 or r == 2) and L["élite"] or nil, x.alto and L["muy fuerte para ti"] or nil),
+			valor = (x.e.deja or 0) >= 1 and "~" .. N.Dinero(x.e.deja, true) or nil, ir = { kind = "npc", id = x.e.id } }
+	end
+	return out
+end
+
 function F.Zona(id)
 	local C = Base()
 	local z = C and C.Zone(id)
@@ -1105,6 +1135,27 @@ function F.Zona(id)
 			punto = inst.entrance and punto(inst.entrance.map, inst.entrance.x, inst.entrance.y, inst.entrance.f, inst.name, "map:dungeon") or nil }
 	end
 	seccion(f, "mazmorras", L["Mazmorras y bandas"], mazmorras)
+
+	-- 1.7.1: lo que sueltan sus enemigos (de lo que más deja a lo que menos) y quiénes son.
+	local Zn = M.BotinZona
+	local zona = Zn.Listo(id)
+	if zona then
+		if #zona.enemigos > 0 then
+			local filas = {}
+			for _, o in ipairs(Zn.Ordenados(zona, TOPE_ZONA)) do
+				filas[#filas + 1] = filaObjeto(o.id, unir(o.mision and L["de misión"] or nil, Zn.DeQuien(o)), M.Porcentaje(o.pct))
+			end
+			local s = seccion(f, "caeAqui", L["Lo que sueltan sus enemigos"], filas)
+			if s then s.cuenta = zona.total end
+			seccion(f, "enemigos", L["Enemigos de la zona"], filasEnemigos(zona))
+			f.acciones.botinZona = { zona = id, orden = "probable" }
+			f.nota = L["Los % son aproximados: de los datos de Alfa y de lo que viste tú."]
+		end
+	elseif AD() and AD().EnemigosDeZona then
+		Zn.Preparar(id)
+		if Zn.Preparando(id) then pendiente[#pendiente + 1] = L["el botín de la zona"]
+		elseif AD().MotivoBotin and AD().MotivoBotin() == "COMBATE" then f.nota = L["Todo lo que suelta llega al salir de la pelea."] end
+	end
 
 	if I.Listo("misiones") then
 		local qs, tuyas = {}, 0

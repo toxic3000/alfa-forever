@@ -816,7 +816,7 @@
           "bloques": [
             {
               "t": "intro",
-              "texto": "Die Enzyklopädie ist das Wiki des Spiels in Alfa: alle Gegenstände, Reittiere, Haustiere, NPCs, Quests, Gebiete und Rares, mit Fundort und Weg dorthin. Öffne sie unter **Abenteuer > Enzyklopädie** oder mit `/alfa enciclopedia`."
+              "texto": "Die Enzyklopädie ist das Wiki des Spiels in Alfa: alle Gegenstände, Reittiere, Haustiere, NPCs, Quests, Gebiete und Rares, mit Fundort und Weg dorthin. Öffne sie unter **Quests > Enzyklopädie** oder mit `/alfa enciclopedia`."
             },
             {
               "t": "img",
@@ -854,6 +854,9 @@
             },
             {"t": "h", "texto": "Was jede Kreatur fallen lässt"},
             {"t": "p", "texto": "Wähle eine Kreatur an und drücke **Mein Ziel** (oder schreib `/alfa botin`): Du siehst alles, was sie fallen lässt, mit Chance, und was ein Kill im Schnitt wert ist. Eine eigene Taste geht auch: **Beute meines Ziels**. Und fährst du mit der Maus über die Kreatur, nennt ihr Tooltip schon bis zu drei Gegenstände."},
+            {"t": "h", "texto": "Was in deinem Gebiet fällt, und deine Suchen"},
+            {"t": "p", "texto": "Wähle bei Gegenständen ein Gebiet, einen Dungeon oder **Wo ich bin**: Du siehst alles, was die Gegner dort fallen lassen, mit Chance, welche Kreatur du am besten jagst und wie viele es gibt. Sortiere nach Wahrscheinlichkeit oder nach **Einträglichstes zuerst**, das Wert und Häufigkeit zählt. Schneller geht es mit `/alfa botin zona` und auf der Karte eines Gebiets mit **Alles, was hier fällt**. Die Chancen sind ungefähr."},
+            {"t": "p", "texto": "Kombiniere beliebige Filter (was du nicht siehst, steht unter **Mehr Filter**) und speichere sie mit einem Klick in **Meine Suchen**: Sie benennen sich selbst, und 20 passen hinein. Vier sind schon fertig, etwa „Verbesserungen für meine Stufe“."},
             {"t": "h", "texto": "Reittiere und Haustiere"},
             {
               "t": "img",
@@ -878,7 +881,7 @@
           "bloques": [
             {
               "t": "intro",
-              "texto": "„Dungeons“ sagt dir, welcher Dungeon zu deiner Stufe passt, und macht dich mit einem Klick bereit: Es nimmt die Quests an, die sich lohnen, und setzt dir den Pfeil zum Eingang. Öffne es unter **Abenteuer > Dungeons** oder mit `/alfa mazmorras`."
+              "texto": "„Dungeons“ sagt dir, welcher Dungeon zu deiner Stufe passt, und macht dich mit einem Klick bereit: Es nimmt die Quests an, die sich lohnen, und setzt dir den Pfeil zum Eingang. Öffne es unter **Quests > Dungeons** oder mit `/alfa mazmorras`."
             },
             {
               "t": "img",
@@ -3114,6 +3117,7 @@
           {"quiero": "Wissen, ob der nächste Boss oben oder unten ist", "cap": "mazmorras"},
           {"quiero": "Sehen, was jeder Dungeonboss fallen lässt", "cap": "mazmorras"},
           {"quiero": "Wissen, was eine Kreatur fallen lässt", "cap": "enciclopedia", "como": "`/alfa botin`"},
+          {"quiero": "Wissen, was in meinem Gebiet fällt", "cap": "enciclopedia", "como": "`/alfa botin zona`"},
           {"quiero": "Das Podest deiner Gruppe am Ende des Dungeons sehen", "cap": "mazmorras", "como": "`/alfa podio`"}
         ]
       },
@@ -3217,6 +3221,7 @@
     "mapa": {
       "titulo": "Die 1.7.0: Gold, Beute und das Rudel",
       "items": [
+        "**Was in deinem Gebiet fällt (1.7.1):** unter **Quests > Enzyklopädie** oder mit `/alfa botin zona`. Und speichere deine Suchen mit einem Klick.",
         "**Die kürzeste Route in einem einzigen Tracker:** Alfa mischt Annehmen, Erledigen und Abgeben, damit du weniger Zeit brauchst. Was du tust, wie du hinkommst und was folgt, mit den Knöpfen darin; nichts schwebt mehr herum.",
         "**Drei Fragen zu deinem Gold:** was du verkaufst, was du kaufst und wo du Gold verdienst, jede mit ihrer Zahl und ihrem Button, unter **Meine Berufe**.",
         "**Was jede Kreatur fallen lässt:** Wähle sie an und schreib `/alfa botin`. Und der Dungeonplan, doppelt so nah und mit seinen Gegnern.",

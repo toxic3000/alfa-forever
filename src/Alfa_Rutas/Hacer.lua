@@ -26,7 +26,8 @@
 --       siempre: el rastreador dice «Parada 2 de 4» (Vuelta.lua). Al acabar el rato, un aviso para ir a cerrar.
 --   H.ArmarRato(minutos, ceder) -> res (para el banco) ; H.RATOS = { 30, 60 }
 --   H.VueltasOro() -> { { i (inicio), f (fin), m (minutos), p (paradas), hecha, oro (cobre), calculo, medido }, ... }
---       el registro de cada vuelta (las últimas 20): su principio y su fin
+--       el registro de cada vuelta (las últimas 20): su principio y su fin. 1.7.1 (U3): y lo que llena
+--       VueltaOro.lua (seg, ganado, gastado, guardado, estimado, compara), que dice cómo salió en una tarjeta
 --
 -- Todo lo que se llama al pintar es barato: lo que mide caminos corre aparte (Tareas.lua), solo si
 -- alguien lo está mirando, nunca en combate, y avisa con ALFA_HACER.
@@ -116,7 +117,7 @@ end
 
 -- Tu instructor, si te toca aprender algo y te queda a la mano: { map, x, y, pnj } | nil
 local function instructor(desde, ceder)
-	local e = M.Guia.Entrenar()
+	local e = M.Guia.Entrenar(ceder)
 	if not (e and e.mapa and e.x) then return nil end
 	local p = { map = e.mapa, x = e.x, y = e.y, pnj = e.pnj }
 	return (medir(desde, p, ceder) or I.LEJOS) <= INSTRUCTOR_SEG and p or nil
@@ -455,7 +456,7 @@ local function armar(claves, ceder, seguras)
 		if c > 0 then que[#que + 1] = M.Plural(c, L["%d misión cerca"], L["%d misiones cerca"]) end
 	end
 	if claves.mandados then
-		local p = M.CercaBuscar.Find("repair")
+		local p = M.CercaBuscar.Find("repair", nil, nil, ceder) -- (1.7.1, L1: con respiros; sin ellos, 0,15 s la primera vez)
 		ceder()
 		if p then
 			partes[#partes + 1] = parteMandado(-1, p, pasoNota(L["Vende y repara"],
@@ -532,15 +533,22 @@ end
 
 local instalando = false
 
-local function instalar(res)
+-- Pedida con un clic: empieza limpia, sin lo que saltaste en otra (y lo omitido de sus misiones, vuelve).
+-- -> la guía que seguías
+local cerrarOro -- (1.7.1, abajo)
+local function limpiarAntes(res)
 	local Gu = M.Guia
 	local r, a = ruta(), Gu.Actual()
+	cerrarOro()
 	local antes = (a and a.id ~= ID and a.id) or (r and r.antes) or nil
-	-- Pedida con un clic: empieza limpia, sin lo que saltaste en otra (y lo omitido de sus misiones, vuelve).
 	M.Guias.Olvidar(ID)
 	for q in pairs(res.misiones) do
 		if Gu.MisionOmitida(q) then Gu.OmitirMision(q, false) end
 	end
+	return antes
+end
+
+local function abrirRuta(res, antes)
 	instalando = true
 	local def = M.Guias.Def(ID, res.nombre or L["Tu ruta"], res.pasos, { zone = res.destinos[1] and res.destinos[1].mapa or nil })
 	local ok = M.Guias.Instalar(def)
@@ -570,6 +578,15 @@ local function instalar(res)
 	Vt.Repintar()
 	emitir()
 	return true
+end
+
+local function instalar(res) return abrirRuta(res, limpiarAntes(res)) end
+-- 1.7.1 (L1): al terminar de pensarla (el alTerminar de una tarea), en dos cuadros: limpiar y, en el que sigue, abrirla
+-- (abrir una guía de una vez eran ~8 ms seguidos en el banco, más en el juego). Desde un clic (Tareas.Luego fuera de un
+-- alTerminar), de una vez, como siempre. alFin(ok, por)
+local function instalarLuego(res, alFin)
+	local antes = limpiarAntes(res)
+	T.Luego(function() alFin(abrirRuta(res, antes)) end)
 end
 
 function H.Ruta()
@@ -632,9 +649,7 @@ function H.Terminar(callado, hecha)
 	emitir()
 	if not callado then
 		if vuelta then
-			local texto = (vuelta.oro or 0) > 0 and format(L["Ganaste %s en %s."], N.Dinero(vuelta.oro), enMinutos(vuelta.f - vuelta.i)) or nil
-			M.Aviso(hecha and L["¡Listo! Acabaste tu vuelta de oro"] or L["Dejaste tu vuelta de oro"], texto,
-				hecha and { lobo = "aullando", tono = "exito" } or { icono = "ic-oro" })
+			M.VueltaOro.Tarjeta(vuelta, hecha) -- (1.7.1, U3: lo que ganaste, en cuánto tiempo y lo calculado)
 		else
 			M.Aviso(hecha and L["¡Listo! Acabaste tu ruta"] or L["Dejaste tu ruta"], Gu.Actual() and L["La flecha vuelve a tu guía."] or nil,
 				hecha and { lobo = "aullando", tono = "exito" } or { icono = "ic-ruta" })
@@ -650,9 +665,18 @@ N.Escuchar("ALFA_GUIA_FIN", function(id)
 	if id == ID and ruta() then N.Despues(0.5, acabarSiToca) end -- (el motor aún está contando)
 end)
 
+-- 1.7.1 (U3): una vuelta de oro que dejaste sin «Terminar» (la X de su pestaña, u otra ruta encima) también
+-- se anota y dice cómo salió.
+cerrarOro = function()
+	local r = ruta()
+	if not (r and r.oro and r.oro.inicio) then return end
+	M.VueltaOro.Tarjeta(H.AnotarFin(r.oro, false, r.oro.paradas), false)
+end
+
 -- La cerraste tú (la X de su pestaña): ya no hay ruta.
 local function revisarPestana()
 	if ruta() and not instalando and N.Conectado() and not pestana() then
+		cerrarOro()
 		datos().ruta = nil
 		Vt.Repintar()
 		emitir()
@@ -770,8 +794,7 @@ local function pedirPlan(claves)
 			if empezar then
 				empezar = false
 				if plan.res.pasos then
-					local ok, por = instalar(plan.res)
-					if not ok then alFallar(por) end
+					instalarLuego(plan.res, function(ok, por) if not ok then alFallar(por) end end)
 				else
 					alFallar(plan.res.porque)
 				end
@@ -825,8 +848,7 @@ function H.Entregar()
 		T.Lanzar("hacer:entregar", function(ceder) return armar({ entregar = true }, ceder, seguras) end, function(res)
 			if not (res and res.pasos) then return alFallar(res and res.porque or L["No pude armar tu ruta. Prueba otra vez."]) end
 			local function salir()
-				local ok, por = instalar(res)
-				if not ok then alFallar(por) end
+				instalarLuego(res, function(ok, por) if not ok then alFallar(por) end end)
 			end
 			-- Con peligro en el camino, primero lo dice (Peligro.lua); «Buscar otra» es la ruta sin esas.
 			local r = not seguras and res.riesgo
@@ -955,7 +977,7 @@ function H.AnotarFin(o, hecha, paradas)
 	local ok, m = false, nil
 	if C and type(C.OroPorHora) == "function" then ok, m = pcall(C.OroPorHora) end
 	if ok and type(m) == "table" and m.porHora then v.medido = m.porHora end
-	return v
+	return M.VueltaOro.Cerrar(o, v)
 end
 
 -- La caza: el lugar, cuánto rato y qué decir.
@@ -1015,6 +1037,7 @@ function H.ArmarRato(minutos, ceder)
 		if type(n) == "table" then nodos = n end
 		ceder()
 	end
+	local productivo = caza
 	local segNodos = nodos and floor(caza * NODOS_PARTE) or 0
 	caza = caza - segNodos
 	-- Con 60 min, otra caza (otro lugar bueno, no el mismo) si alcanza para las dos.
@@ -1059,11 +1082,20 @@ function H.ArmarRato(minutos, ceder)
 	-- (el rastreador ya dice «Parada 2 de 4», en su cabecera)
 	for i, s in ipairs(partes) do pasos[i] = s end
 	local destinos = destinosDe(pasos)
+	-- 1.7.1 (U3), para decir al final cómo salió (VueltaOro.lua): el oro por hora de los lugares de caza, lo que se va
+	-- en la ida y en cerrar, y lo que se vende mejor en la subasta (eso no llega como oro al cerrar).
+	local guardar, ya = {}, {}
+	local function anotarSubasta(id) if id and not ya[id] then ya[id] = true guardar[#guardar + 1] = id end end
+	for _, l in ipairs({ o, otra }) do
+		for _, t in ipairs(l.top or {}) do if t.donde == "subasta" then anotarSubasta(t.id) end end
+	end
+	if nodos and H.EnSubasta(nodos.item) then anotarSubasta(nodos.item) end
 	return { pasos = pasos, misiones = {}, fuera = {}, destinos = destinos, riesgo = riesgo(destinos),
 		nombre = L["Tu vuelta de oro"],
 		titulo = format(L["%s de oro, %s"], enMinutos(total), M.Plural(#pasos, L["%d parada"], L["%d paradas"])),
 		texto = concat(que, " \194\183 "),
-		oro = { minutos = minutos, paradas = #pasos, calculo = o.porHora } }
+		oro = { minutos = minutos, paradas = #pasos, calculo = o.porHora, guardar = guardar,
+			ritmo = otra and (o.porHora + otra.porHora) / 2 or o.porHora, ida = o.segundos, cierre = total - o.segundos - productivo } }
 end
 
 -- Al acabarse el rato: un aviso para ir a cerrar (si sigues a media vuelta).
@@ -1107,10 +1139,12 @@ function H.Rato(minutos)
 		if not (res and res.pasos) then return alFallar(res and res.porque or L["No pude armar tu ruta. Prueba otra vez."]) end
 		local function salir()
 			res.oro.inicio, res.oro.dinero = ahoraReal(), dinero()
-			local ok, por = instalar(res)
-			if not ok then return alFallar(por) end
-			anotarInicio(res.oro)
-			relojRato()
+			M.VueltaOro.Empezar(res.oro)
+			instalarLuego(res, function(ok, por)
+				if not ok then return alFallar(por) end
+				anotarInicio(res.oro)
+				relojRato()
+			end)
 		end
 		-- Con peligro en el camino, primero lo dice (Peligro.lua).
 		local r = res.riesgo

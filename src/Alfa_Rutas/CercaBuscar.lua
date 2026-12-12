@@ -65,6 +65,12 @@ local CLASE = { WARRIOR = 1, PALADIN = 2, HUNTER = 3, ROGUE = 4, PRIEST = 5, SHA
 
 ---------------------------------------------------------------------------
 -- El índice: tipo -> { ref, ... } (PNJ > 0, buzón < 0)
+--
+-- 1.7.1 (L2): por partes, cuando alguien pide ese tipo. Antes se armaba entero la primera vez (leer la ficha de las
+-- ~7 900 criaturas, lo que vende cada comerciante y los ~1 000 objetos del mundo): 0,15-0,2 s de un jalón en el banco
+-- (en el juego, cerca de 0,3) al tocar «Reparar» o al poner «Vende y repara» en la ruta. Ahora «quién hace qué» sale de
+-- una pasada del paquete (AD.Papel), lo que vende cada quien solo se mira si buscas comida, flechas..., y los buzones,
+-- si buscas un buzón.
 ---------------------------------------------------------------------------
 local indice
 function Cb.Olvidar() indice = nil end
@@ -98,38 +104,59 @@ local function queVende(D, npc)
 	return out
 end
 
-local function armar(D, ceder)
-	local t = { clase = {} }
-	local n = 0
-	D.Cada("pnj_info", function(id)
-		-- (1.7.0: dentro de una tarea, por pedazos: de un jalón son unos 0,2 s)
-		n = n + 1
-		if ceder and n % 40 == 0 then ceder() end
-		local i = llamar(D.Info, id)
-		local es = i and i.es
-		if es then
-			for tipo, b in pairs(BANDERA) do if es[b] then agregar(t, tipo, id) end end
-			local e = es.entrena and i.entrenador
-			if e and e.tipo == 0 and e.clase then agregar(t.clase, e.clase, id) end
-			if es.vende and not es.entrena then
-				agregar(t, "vendor", id)
-				for tipo in pairs(queVende(D, id)) do agregar(t, tipo, id) end
-			end
-		end
-	end)
-	-- Los buzones (objetos del mundo).
+-- Los comerciantes (sin los que enseñan) y, aparte, lo que vende cada uno.
+local function vendedores(D, ceder)
+	local venden, ensenan = D.Papel("vende", ceder), D.Papel("entrena", ceder)
+	if not (venden and ensenan) then return nil end
+	local ensena, out = {}, {}
+	for _, id in ipairs(ensenan) do ensena[id] = true end
+	for _, id in ipairs(venden) do if not ensena[id] then out[#out + 1] = id end end
+	return out
+end
+local VENDE = { food = true, general = true, reagents = true, arrows = true, bullets = true, ranged = true }
+
+local function buzones(D, ceder)
+	local out, n = {}, 0
 	if D.ObjetoMundoInfo then
 		D.Cada("obj_info", function(id)
 			n = n + 1
 			if ceder and n % 40 == 0 then ceder() end
 			local o = llamar(D.ObjetoMundoInfo, id)
-			if o and o.clase == "buzon" then agregar(t, "mailbox", -id) end
+			if o and o.clase == "buzon" then out[#out + 1] = -id end
 		end)
 	end
-	return t
+	return out
 end
 
-local function listos(ceder)
+-- La lista de un tipo (la primera vez, se arma; `ceder`, desde una tarea de fondo, por pedazos). nil: en combate y sin
+-- armar.
+local function listaDe(t, D, tipo, ceder)
+	if t[tipo] then return t[tipo] end
+	if BANDERA[tipo] then
+		t[tipo] = D.Papel(BANDERA[tipo], ceder)
+	elseif tipo == "vendor" then
+		t.vendor = vendedores(D, ceder)
+	elseif enCombate() then
+		return nil
+	elseif tipo == "mailbox" then
+		t.mailbox = buzones(D, ceder)
+	elseif VENDE[tipo] then
+		local venden = listaDe(t, D, "vendor", ceder)
+		if not venden then return nil end
+		local por = {}
+		for k in pairs(VENDE) do por[k] = {} end
+		for _, id in ipairs(venden) do
+			if ceder then ceder() end
+			for k in pairs(queVende(D, id)) do if por[k] then agregar(por, k, id) end end
+		end
+		for k, l in pairs(por) do t[k] = l end
+	else
+		t[tipo] = {}
+	end
+	return t[tipo]
+end
+
+local function listos()
 	local D = AD()
 	if not (D and D.Listo) then return nil, "missing" end
 	if not D.Listo() then
@@ -138,7 +165,7 @@ local function listos(ceder)
 	end
 	if not indice then
 		if enCombate() then return nil, "combat" end
-		indice = armar(D, ceder)
+		indice = {}
 	end
 	return indice, D
 end
@@ -150,8 +177,11 @@ local function clase()
 end
 
 -- Los candidatos de un tipo (y, de un entrenador de oficio, su línea).
-local function candidatos(t, D, tipo, linea)
-	if tipo == "class" then return t.clase[CLASE[clase() or ""] or 0] or {} end
+local function candidatos(t, D, tipo, linea, ceder)
+	if tipo == "class" then
+		if ceder and D.PrepararInstructores then D.PrepararInstructores(ceder) end
+		return llamar(D.Instructores, 0, CLASE[clase() or ""] or 0) or {}
+	end
 	if tipo == "trainer" then
 		local o = linea and D.Oficio and llamar(D.Oficio, linea)
 		if not o then return {} end
@@ -163,7 +193,7 @@ local function candidatos(t, D, tipo, linea)
 		end
 		return out
 	end
-	return t[tipo] or {}
+	return listaDe(t, D, tipo, ceder)
 end
 
 local function miLado()
@@ -175,13 +205,15 @@ local CANDIDATOS_VIAJE = 4 -- de los más cercanos en línea recta, a cuántos s
 
 function Cb.Find(tipo, linea, desde, ceder)
 	if not KIND[tipo] then return nil, "kind" end
-	local t, D = listos(ceder)
+	local t, D = listos()
 	if not t then return nil, D end
 	desde = desde or M.Aqui() -- (1.7.0, E11: desde otro punto, la última parada de una vuelta de oro)
 	local lado = miLado()
 	local lista = {}
 	-- (1.7.0: en una tarea, por pedazos: los cientos de vendedores de un jalón eran 40 ms)
-	for k, ref in ipairs(candidatos(t, D, tipo, tonumber(linea))) do
+	local son = candidatos(t, D, tipo, tonumber(linea), ceder)
+	if not son then return nil, "combat" end
+	for k, ref in ipairs(son) do
 		if ceder and k % 15 == 0 then ceder() end
 		local info = ref > 0 and llamar(D.Info, ref) or nil
 		if not (info and info.lado and lado and info.lado ~= lado) then

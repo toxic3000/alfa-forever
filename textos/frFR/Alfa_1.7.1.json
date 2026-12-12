@@ -1,1 +1,9 @@
-{}
+{
+ "Qué cae en tu zona": "Ce qui tombe dans votre zone",
+ "La Enciclopedia volvió al menú, en Misiones. Elige una zona, una mazmorra o «Donde estoy» y verás todo lo que sueltan sus enemigos, con su porcentaje y a quién te conviene cazar.": "L'Encyclopédie est de retour dans le menu, dans Quêtes. Choisissez une zone, un donjon ou « Là où je suis » et vous verrez tout ce que laissent ses ennemis, avec la probabilité et qui chasser.",
+ "Guarda tus búsquedas: combina zona, calidad, nivel y qué tan seguido cae, y con un clic queda en «Mis búsquedas». Ya vienen cuatro hechas.": "Enregistrez vos recherches : combinez zone, qualité, niveau et fréquence, et un clic les garde dans « Mes recherches ». Quatre sont déjà prêtes.",
+ "¿Qué te deja más dinero donde estás? Ordena lo de tu zona por «Lo que más deja primero»: cuenta lo que vale y qué tan seguido cae.": "Qu'est-ce qui vous rapporte le plus ici ? Triez votre zone par « Le plus rentable d'abord » : la valeur et la fréquence comptent.",
+ "Menos letras: al pasar el ratón por un objeto o una criatura salen las dos líneas de Alfa que más te sirven. Con Mayús, todas.": "Moins de texte : en survolant un objet ou une créature, vous voyez les deux lignes d'Alfa les plus utiles. Avec Maj, toutes.",
+ "Más ligera: lo que Alfa calcula de fondo va en pedazos más cortos, y la lista de ciudades ya no da un jalón.": "Plus légère : ce qu'Alfa calcule en arrière-plan se fait en morceaux plus courts, et la liste des villes ne saccade plus.",
+ "¿Me ayudas a revisarla? /alfa confirmar trae unas pocas cosas que probar, y casi todas se marcan solas mientras juegas.": "Vous m'aidez à la vérifier ? /alfa confirmar liste quelques points à essayer, et presque tous se cochent seuls pendant que vous jouez."
+}

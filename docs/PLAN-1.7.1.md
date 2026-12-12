@@ -41,6 +41,15 @@ lo que **guardó el juego de Toxic** en sus cuatro sesiones con la 1.7.0 (10 y 1
 | U2 | Cuadro de un objeto y de una criatura: como mucho **2 líneas de Alfa**; lo demás con Mayús | Líneas de Alfa en el cuadro: medir → **≤ 2** (con Mayús, todo) | `prueba_171_cuadro` |
 | U3 | Al terminar una vuelta de oro, **una** tarjeta: lo que estimó Alfa y lo que ganaste (sin el correo) | «¿La cifra se parece?» sin respuesta → respuesta en cada vuelta; meta ±30 % | `prueba_171_vuelta_oro` |
 
+### D. Enciclopedia (pedido de Toxic a media versión, 11/12)
+| # | Mejora | KPI | Prueba |
+|---|---|---|---|
+| E1 | De vuelta en el menú, como tercera pestaña de Misiones | Sin el comando: imposible → **2 clics** | `prueba_171_enciclopedia` |
+| E2 | Lo que sueltan los enemigos de cada zona y mazmorra, con su % y a quién cazar | Zonas con su botín a la mano: 0 → **72** | `prueba_171_botin_zona` |
+| E3 | Búsquedas personalizadas: se guardan con un clic, y cuatro ya hechas | Repetir una de 4 filtros: 4 menús → **2 clics** | idem |
+
+El porqué con los cinco modelos y las medidas, en `docs/notas-1.7.1/enciclopedia.md`.
+
 ## Los cinco modelos, para la versión entera
 - **Mapa ≠ territorio:** la 1.7.0 pasó el banco y en el juego el fondo salió tres veces peor que la meta. Cada número de
   la 1.7.1 se da por bueno **con las medidas del juego** de Toxic, no solo con las del banco.
@@ -52,6 +61,6 @@ lo que **guardó el juego de Toxic** en sus cuatro sesiones con la 1.7.0 (10 y 1
   averigua.
 
 ## Reglas de la versión
-- Nada nuevo en el menú; la franja del lobo de Inicio no se toca; menos avisos, no más (U3 es una tarjeta por vuelta).
+- El menú sigue en siete nombres (la Enciclopedia vuelve como pestaña, con el sí de Toxic); la franja del lobo de Inicio no se toca; menos avisos, no más (U3 es una tarjeta por vuelta).
 - Cada mejora con su prueba que falla con HEAD (`tools/falla_antes.py`).
 - La prueba de Toxic en el juego vive en `/alfa confirmar`: cinco puntos como mucho.

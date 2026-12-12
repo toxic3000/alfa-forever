@@ -134,7 +134,8 @@ end
 function I.AgregarLinea(tooltip, tipo)
 	local texto, r, g, b = I.Linea(tipo)
 	if not (texto and tooltip and tooltip.AddLine) then return false end
-	tooltip:AddLine(texto, r, g, b)
+	-- (por la base: ella decide cuántas líneas de Alfa se ven en el cuadro; 1.7.1, U2)
+	if N.AgregarTexto then N.AgregarTexto(tooltip, texto, r, g, b) else tooltip:AddLine(texto, r, g, b) end
 	return true
 end
 

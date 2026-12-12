@@ -37,6 +37,7 @@
   "src/Alfa_Datos_Botin/Grupos.lua": "65b0b36687049ce926f604685d190552180deeb691328fe08de485888a91276a",
   "src/Alfa_Datos_Botin/LICENSE-VMaNGOS.txt": "b8632c574ee53ddf15ed7dd65b4a36611da50a77dffda62f978a30c076005456",
   "src/Alfa_Datos_Botin/Quien.lua": "bfe0a28368623f6e07bdf846b1537c3a0c6283cfecb5a92336b04d30a312b345",
+  "src/Alfa_Datos_Botin/Zonas.lua": "05e8ccad71c375bc36b8c056f2a5f7d879fd631280f7356d3038ea672ad6fe49",
   "src/Alfa_Datos_Objetos/Catalogo.lua": "a065a3c061a13e4ec6f6a6e517a5526aa8d886eae5f873a4264606bbea3b2e10",
   "src/Alfa_Datos_Objetos/Fuentes.lua": "e94a80f5479b0ec55052185e43c90924d9831de25e9f0f6b3d85439ee54e4d09",
   "src/Alfa_Datos_Objetos/Indices.lua": "0947d56914505cea45b850c4496cab12524efe3cf130ffac1e53220013e35876",

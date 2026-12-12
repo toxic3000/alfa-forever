@@ -461,7 +461,7 @@ function Cd.Pista(tooltip)
 	if not deTusBolsas(tooltip) then return false end
 	if not N.Pista("bolsas.candado", Cd.APERTURAS_PISTA, apertura) then return false end
 	local dr, dg, db = M.Color("textDim", 0.7, 0.7, 0.75)
-	tooltip:AddLine(L["Alt+clic derecho: candado"], dr, dg, db)
+	N.AgregarTexto(tooltip, L["Alt+clic derecho: candado"], dr, dg, db)
 	return true
 end
 
@@ -478,9 +478,12 @@ if N.LineasObjeto then
 		local texto = "|T" .. K.Ruta(ICONO) .. ":0|t " .. L["Con candado"]
 		local m = Cd.TextoMotivo(motivo)
 		if m then texto = texto .. " (" .. m .. ")" end
-		tooltip:AddLine(texto, r, g, b, true)
+		-- 1.7.1 (U2): el que puso Alfa solo (de misión, épico...) es un detalle; el tuyo, no.
+		local auto = motivo ~= nil and motivo ~= "cuenta"
+		local poner = auto and N.AgregarDetalle or N.AgregarTexto
+		poner(tooltip, texto, r, g, b, true)
 		local dr, dg, db = M.Color("textDim", 0.7, 0.7, 0.75)
-		tooltip:AddLine(L["No se borra ni se vende por error. Alt+clic derecho para quitarlo."], dr, dg, db, true)
+		N.AgregarTexto(tooltip, L["No se borra ni se vende por error. Alt+clic derecho para quitarlo."], dr, dg, db, true)
 	end)
 end
 

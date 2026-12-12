@@ -14,8 +14,16 @@
 -- funcionan y cuáles no.
 --   AlfaNucleoDB.confirmar = { r = { [id] = { e = "si" | "no" | "salto", t, v } }, i = n }
 --
+-- 1.7.1 (P1): la ÚNICA lista de pruebas en el juego. /alfa confirmar abre
+-- primero «lo de esta versión» (N.PorProbar, Alfa_Nucleo/Confirmar.lua): cinco
+-- cosas como mucho, cada una con un paso, que se marcan solas cuando Alfa ya
+-- vio lo que necesitaba; las que solo dice tu ojo llevan «Sí» y «No». Abajo, lo
+-- que ya vio (con su dato) y lo que este personaje no puede probar. El catálogo
+-- de siempre queda a un clic («Todo lo demás»). En una pelea no abre nada:
+-- espera a que termine.
+--
 -- AlfaConfirmar (global):
---   AlfaConfirmar.Abrir(id)          la ventana (en esa cosa, o donde ibas)
+--   AlfaConfirmar.Abrir(id)          la ventana (en esa cosa; sin id, lo de esta versión)
 --   AlfaConfirmar.Lista() -> { { id, area, titulo, texto, estado }, ... }
 --   AlfaConfirmar.Marcar(id, e) -> ok     e = "si" | "no" | "salto" | nil (borrar)
 --   AlfaConfirmar.Cuenta() -> si, no, salto, total
@@ -31,7 +39,7 @@ M.Confirmar = Cf
 local type, ipairs, pairs, pcall, tostring, rawget = type, ipairs, pairs, pcall, tostring, rawget
 local format, concat, max, min = string.format, table.concat, math.max, math.min
 
-local ANCHO, ALTO = 620, 480
+local ANCHO, ALTO = 620, 560
 
 local function global(nombre, fn, ...)
 	local G = rawget(_G, nombre)
@@ -242,11 +250,38 @@ function Cf.Cuenta()
 	return si, no, salto, #LISTA
 end
 
+-- 1.7.1 (P1): lo de esta versión, en montones: lo que toca (cinco como mucho),
+-- lo que sigue después, lo que se marca solo jugando, lo ya visto y lo que este
+-- personaje no puede. -> { toca, luego, solas, vistas, noPuede, minutos }
+function Cf.DeVersion()
+	local g = { toca = {}, luego = {}, solas = {}, vistas = {}, noPuede = {}, minutos = 0 }
+	for _, p in ipairs(N.PuntosPorProbar and N.PuntosPorProbar() or {}) do
+		if p.estado then g.vistas[#g.vistas + 1] = p
+		elseif not p.aplica then g.noPuede[#g.noPuede + 1] = p
+		elseif p.solo then g.solas[#g.solas + 1] = p
+		elseif #g.toca < (N.POR_PROBAR_TOPE or 5) then
+			g.toca[#g.toca + 1] = p
+			g.minutos = g.minutos + (p.minutos or 2)
+		else g.luego[#g.luego + 1] = p end
+	end
+	return g
+end
+
+-- «tranvia: sí (…); plano: no (…)» para el reporte | nil
+local function resumenVersion()
+	local partes = {}
+	for _, p in ipairs(Cf.DeVersion().vistas) do
+		partes[#partes + 1] = p.id .. ": " .. (p.estado == "si" and "sí" or "no") .. (p.detalle and " (" .. p.detalle .. ")" or "")
+	end
+	return #partes > 0 and "De esta versión: " .. concat(partes, "; ") or nil
+end
+
 -- Para el reporte: en español (todas las filas del formulario dicen lo
 -- mismo), con los ids de lo que no funciona.
 function Cf.Resumen()
 	local si, no, salto, total = Cf.Cuenta()
-	if si + no + salto == 0 then return nil end
+	local deVersion = resumenVersion()
+	if si + no + salto == 0 then return deVersion end
 	local malos = {}
 	for _, x in ipairs(LISTA) do if Cf.Estado(x.id) == "no" then malos[#malos + 1] = x.id end end
 	local s = format("Confirmado en el juego (%s): %d funcionan · %d no", version(), si, no)
@@ -254,14 +289,14 @@ function Cf.Resumen()
 	if salto > 0 then s = s .. format(" · %d saltadas", salto) end
 	local sin = total - si - no - salto
 	if sin > 0 then s = s .. format(" · %d sin probar", sin) end
-	return s
+	return deVersion and s .. ". " .. deVersion or s
 end
 
 ---------------------------------------------------------------------------
 -- La ventana
 ---------------------------------------------------------------------------
 local v
-local ui = { vista = "uno", filas = {} }
+local ui = { vista = "version", filas = {}, bloques = {} }
 
 local ICONO = { si = "ic-exito", no = "ic-cerrar", salto = "ic-flecha" }
 local TONO = { si = "exito", no = "aviso", salto = "textoTenue" }
@@ -316,10 +351,153 @@ local function fila(i)
 	return f
 end
 
+-- 1.7.1 (P1): una cosa de esta versión: su número (o su marca), el título, el
+-- paso, lo que Alfa ya vio y sus botones.
+local function bloque(i)
+	local f = ui.bloques[i]
+	if f then return f end
+	f = CreateFrame("Frame", nil, v.Cuerpo)
+	f.Numero = K.Texto(f, "numero", "acento")
+	f.Numero:SetPoint("TOPLEFT", f, "TOPLEFT", 2, 0)
+	f.Icono = K.Icono(f, "ic-exito", 14, "exito")
+	f.Icono:SetPoint("TOPLEFT", f, "TOPLEFT", 0, -1)
+	f.Titulo = K.Texto(f, "encabezado", "texto")
+	f.Titulo:SetJustifyH("LEFT")
+	f.Paso = K.Texto(f, "texto", "textoSuave")
+	f.Paso:SetJustifyH("LEFT")
+	f.Detalle = K.Texto(f, "nota", "textoTenue")
+	f.Detalle:SetJustifyH("LEFT")
+	f.Si = K.Boton(f, "", function()
+		local p = f.alfaPunto
+		if not p then return end
+		if p.ojo then
+			N.Probado(p.id, not p.estado and "si" or nil, p.detalle, true)
+		elseif p.abrir then
+			K.Llamar(p.abrir)
+		end
+		Cf.Pintar()
+	end, { tipo = "secundario", tam = "chico" })
+	f.No = K.Boton(f, "", function()
+		local p = f.alfaPunto
+		if p and p.ojo then N.Probado(p.id, "no", p.detalle, true) end
+		Cf.Pintar()
+	end, { tipo = "fantasma", tam = "chico" })
+	f.Abrir = K.Boton(f, "", function()
+		if f.alfaPunto and f.alfaPunto.abrir then K.Llamar(f.alfaPunto.abrir) end
+	end, { tipo = "fantasma", tam = "chico", icono = "ic-flecha" })
+	ui.bloques[i] = f
+	return f
+end
+
+-- Pinta la cosa `p` en el bloque i. numero = su lugar en lo que toca (nil: una
+-- ya vista o una que no se puede). -> y de abajo
+local SANGRIA = 22
+local function pintarBloque(i, p, x, y, ancho, numero)
+	local f = bloque(i)
+	f.alfaPunto = p
+	f:ClearAllPoints()
+	f:SetPoint("TOPLEFT", v.Cuerpo, "TOPLEFT", x, -y)
+	f:SetWidth(ancho)
+	local toca = numero ~= nil
+	f.Numero:SetShown(toca)
+	f.Icono:SetShown(not toca)
+	if toca then K.Escribir(f.Numero, tostring(numero))
+	else
+		K.SetIcono(f.Icono, ICONO[p.estado] or (p.solo and "ic-reloj") or "ic-candado")
+		K.ColorTexto(f.Icono, TONO[p.estado] or "textoTenue")
+	end
+	local w, h = ancho - SANGRIA, 0
+	local function linea(fs, t, lineas, hueco)
+		if not t or t == "" then fs:Hide() return end
+		K.Escribir(fs, t)
+		fs:ClearAllPoints()
+		fs:SetPoint("TOPLEFT", f, "TOPLEFT", SANGRIA, -h)
+		fs:Show()
+		h = h + K.Parrafo(fs, w, lineas) + (hueco or ESP.xs)
+	end
+	local titulo = p.titulo
+	if toca and p.minutos then titulo = format(L["%s  ·  ~%d min"], titulo, p.minutos) end
+	K.ColorTexto(f.Titulo, toca and "texto" or "textoSuave")
+	linea(f.Titulo, titulo, 2)
+	linea(f.Paso, (toca or (p.solo and not p.estado)) and p.paso or nil, 5)
+	local d = p.detalle
+	if not p.estado then
+		if not p.aplica then d = p.porque elseif d then d = format(L["Hasta ahora: %s"], d) end
+	end
+	linea(f.Detalle, toca and p.ojo and p.ojo.pregunta and (d and d .. "\n" or "") .. p.ojo.pregunta or d, 4)
+	-- Sus botones: del ojo, «Sí» y «No» (ya contestada, «Cambiar mi respuesta»); si no, «Llévame» o «Abrirlo».
+	local ojo, abrir = p.ojo and p.aplica, toca and p.abrir
+	f.Si:SetShown(ojo and true or false)
+	f.No:SetShown(ojo and not p.estado or false)
+	f.Abrir:SetShown(abrir and true or false)
+	if ojo or abrir then
+		h = h + ESP.xs
+		local antes
+		local function boton(b, t)
+			b:SetTexto(t)
+			b:ClearAllPoints()
+			if antes then b:SetPoint("LEFT", antes, "RIGHT", ESP.s, 0) else b:SetPoint("TOPLEFT", f, "TOPLEFT", SANGRIA, -h) end
+			antes = b
+		end
+		if ojo then
+			boton(f.Si, p.estado and L["Cambiar mi respuesta"] or p.ojo.si or L["Sí, se ve bien"])
+			if not p.estado then boton(f.No, p.ojo.no or L["No"]) end
+		end
+		if abrir then boton(f.Abrir, p.abrirTexto or L["Abrirlo"]) end
+		h = h + K.ALTO.botonChico + ESP.xs
+	end
+	f:SetHeight(max(1, h))
+	f:Show()
+	return y + h
+end
+
+local function pintarVersion(x, y, ancho)
+	local g = Cf.DeVersion()
+	local hechas, total = #g.vistas, #g.vistas + #g.toca + #g.luego + #g.solas
+	if #g.toca > 0 then
+		y = texto(v.Linea, format(L["Por probar: %d (~%d min). Se marcan solas cuando Alfa las ve en el juego."], #g.toca, g.minutos), x, y, ancho, 2) + ESP.s
+	else
+		y = texto(v.Linea, total > 0 and L["¡Listo! No queda nada que probar de esta versión."] or L["Esta versión no pide probar nada."], x, y, ancho, 2) + ESP.s
+	end
+	v.Barra:SetShown(total > 0)
+	if total > 0 then
+		v.Barra:ClearAllPoints()
+		v.Barra:SetPoint("TOPLEFT", v.Cuerpo, "TOPLEFT", x, -y)
+		v.Barra:Acomodar(ancho)
+		v.Barra:Set(hechas, total)
+		y = y + 6 + ESP.l
+	end
+	local k, t = 0, 0
+	local function seccion(titulo)
+		t = t + 1
+		v.Secciones[t] = v.Secciones[t] or K.Texto(v.Cuerpo, "mayus", "textoTenue")
+		y = texto(v.Secciones[t], K.Mayus(titulo), x, y + ESP.s, ancho, 1) + ESP.s
+	end
+	for i, p in ipairs(g.toca) do
+		k = k + 1
+		y = pintarBloque(k, p, x, y, ancho, i) + ESP.m
+	end
+	if #g.luego > 0 then
+		local nombres = {}
+		for i, p in ipairs(g.luego) do nombres[i] = p.titulo end
+		y = texto(v.Luego, format(L["Después de estas: %s"], concat(nombres, " · ")), x, y, ancho, 3) + ESP.m
+	end
+	for _, m in ipairs({ { g.solas, L["Se marcan jugando, sin hacer nada"] }, { g.vistas, L["Ya visto en el juego"] }, { g.noPuede, L["Este personaje no puede probarlas"] } }) do
+		if #m[1] > 0 then
+			seccion(m[2])
+			for _, p in ipairs(m[1]) do
+				k = k + 1
+				y = pintarBloque(k, p, x, y, ancho) + ESP.s
+			end
+		end
+	end
+	return y
+end
+
 local function pie()
 	local uno = ui.vista == "uno"
 	for _, b in ipairs({ v.Si, v.No, v.Saltar, v.Antes }) do b:SetShown(uno) end
-	v.VerLista:SetTexto(uno and L["Ver la lista"] or L["Volver"])
+	v.VerLista:SetTexto(uno and L["Ver la lista"] or ui.vista == "version" and L["Todo lo demás"] or L["Volver"])
 	if uno then
 		v:SetPie({ v.Saltar, v.No, v.Si }, { v.VerLista, v.Antes })
 	else
@@ -342,8 +520,14 @@ pintarYa = function()
 	local ancho = v:AnchoCuerpo() - 8
 	local x, y = m, ESP.m
 	local si, no, salto, total = Cf.Cuenta()
-	for _, w in ipairs({ v.Area, v.Titulo, v.Texto, v.Ya, v.BotonAbrir, v.Reportar }) do w:Hide() end
-	for _, f in ipairs(ui.filas) do f:Hide() end
+	for _, w in ipairs({ v.Area, v.Titulo, v.Texto, v.Ya, v.BotonAbrir, v.Reportar, v.Luego }) do w:Hide() end
+	for _, l in ipairs({ ui.filas, ui.bloques, v.Secciones }) do for _, f in ipairs(l) do f:Hide() end end
+	if ui.vista == "version" then
+		v:SetAltoContenido(pintarVersion(x, y, ancho) + ESP.m)
+		pie()
+		return
+	end
+	v.Barra:Show()
 	-- Arriba: lo que llevas.
 	y = texto(v.Linea, format(L["Llevas %d de %d  ·  %d funcionan  ·  %d no"], si + no + salto, total, si, no), x, y, ancho, 2) + ESP.s
 	v.Barra:ClearAllPoints()
@@ -441,6 +625,9 @@ local function armar()
 	v.Linea = K.Texto(c, "nota", "textoSuave")
 	v.Linea:SetWordWrap(true)
 	v.Barra = K.Progreso(c, { alto = 6, tono = "exito" })
+	v.Secciones = {}
+	v.Luego = K.Texto(c, "nota", "textoTenue")
+	v.Luego:SetJustifyH("LEFT")
 	v.Area = K.Texto(c, "mayus", "acento")
 	v.Titulo = K.Texto(c, "titulo", "texto")
 	v.Titulo:SetWordWrap(true)
@@ -459,27 +646,39 @@ local function armar()
 		d.i = max(1, actual() - 1)
 		Cf.Pintar()
 	end, { tipo = "fantasma" })
+	-- De esta versión, a todo lo demás; de una cosa, a la lista; de la lista, a lo de esta versión.
 	v.VerLista = K.Boton(v, L["Ver la lista"], function()
-		ui.vista = ui.vista == "uno" and "lista" or "uno"
+		ui.vista = ui.vista == "lista" and "version" or "lista"
+		if v.Desplazable and v.Desplazable.IrArriba then v.Desplazable:IrArriba() end
 		Cf.Pintar()
 	end, { tipo = "fantasma" })
 	v.alAcomodar = function() Cf.Pintar() end
 end
 
 function Cf.Abrir(id)
+	-- 1.7.1 (P1): en una pelea no se abre nada: sale al terminar.
+	if InCombatLockdown and InCombatLockdown() then
+		N.FueraDeCombate("confirmar.abrir", function() Cf.Abrir(id) end)
+		N.Imprimir(L["Te abro la lista al terminar la pelea."])
+		return nil
+	end
 	if not v then armar() end
-	if id and POR_ID[id] then datos().i = POR_ID[id] ui.vista = "uno" end
+	if N.RevisarPorProbar then N.RevisarPorProbar() end
+	Cf.Juntar()
+	if id and POR_ID[id] then datos().i = POR_ID[id] ui.vista = "uno" else ui.vista = "version" end
 	if not v:IsShown() then v:Abrir() end
 	if v.Desplazable and v.Desplazable.IrArriba then v.Desplazable:IrArriba() end
 	Cf.Pintar()
 	return v
 end
 function Cf.Ventana() return v, ui end
+-- Algo se marcó solo con la ventana abierta: se ve al momento.
+if N.Escuchar then N.Escuchar("ALFA_PROBADO", function() if v and v:IsShown() then N.Una("confirmar.pintar", 0.2, Cf.Pintar) end end) end
 
 N.Comando("confirmar", function(resto)
 	local id = type(resto) == "string" and resto:match("^%s*(%S+)") or nil
 	Cf.Abrir(id)
-end, L["prueba conmigo lo que solo se confirma en el juego, una cosa a la vez"])
+end, L["lo que falta probar de esta versión: cinco cosas como mucho"])
 
 AlfaConfirmar = type(AlfaConfirmar) == "table" and AlfaConfirmar or {}
 AlfaConfirmar.Abrir = Cf.Abrir
@@ -488,12 +687,41 @@ AlfaConfirmar.Marcar = Cf.Marcar
 AlfaConfirmar.Cuenta = Cf.Cuenta
 AlfaConfirmar.Resumen = Cf.Resumen
 
+-- 1.7.1 (P2): el tranvía de Forjaz (1.7.0: esperar en el andén no es ir a bordo). Lo dice la sonda de
+-- motor/Alfa/Viaje/Seguir.lua, una vez por viaje, con el andén de verdad.
+if N.PorProbar then
+	N.PorProbar({ id = "rutas.tranvia", modulo = M.ID, orden = 10, minutos = 4, sonda = true, titulo = L["El tranvía de Forjaz"],
+		paso = L["En Forjaz, pide «Llévame a…» Ventormenta y toma el tranvía. Esperando en el andén no debe anunciar la llegada."],
+		aplica = function()
+			local f = N.Leer(UnitFactionGroup and UnitFactionGroup("player"))
+			return f ~= "Horde", L["El tranvía es de la Alianza."]
+		end })
+	-- Lo del equipo del ruido (U2 y U3): el cuadro lo dice el ojo; la vuelta de oro, la que hagas cuando quieras.
+	N.PorProbar({ id = "ruido.cuadro", modulo = M.ID, orden = 5, minutos = 1, titulo = L["El cuadro de un objeto y de una criatura"],
+		paso = L["Pasa el ratón por un objeto de tus bolsas y por una criatura; luego, sin moverlo, mantén Mayús."],
+		ojo = { pregunta = L["¿Salen dos líneas de Alfa como mucho y, con Mayús, todas?"], si = L["Sí, se ve bien"], no = L["No"] } })
+	N.PorProbar({ id = "ruido.vueltaOro", modulo = M.ID, orden = 45, solo = true, titulo = L["La vuelta de oro contra lo que calculó Alfa"],
+		paso = L["Se marca cuando terminas una vuelta de oro y vendes lo que juntaste."],
+		hecho = function()
+			local Vo = type(AlfaRuta) == "table" and AlfaRuta.VueltaOro
+			local r = type(Vo) == "table" and Vo.Resumen and Vo.Resumen() or nil
+			if type(r) ~= "table" or (tonumber(r.n) or 0) < 1 then return nil end
+			local razon = tonumber(r.razon) or 0
+			return math.abs(razon - 1) <= 0.3 and "si" or "no", format(L["Ganaste el %d %% de lo calculado en %d vueltas."], math.floor(razon * 100 + 0.5), r.n)
+		end })
+	N.Escuchar("ALFA_TRANVIA", function(bien, espera)
+		espera = tonumber(espera) or 0
+		if bien then N.Probado("rutas.tranvia", "si", format(L["Esperaste %d s en el andén y Alfa no te dio por subido hasta que salió."], espera))
+		else N.Probado("rutas.tranvia", "no", L["Parado en el andén, Alfa ya te daba por subido."]) end
+	end)
+end
+
 -- Lya sabe de esto (Pregúntale a Lya).
 N.Evento("PLAYER_LOGIN", function()
 	local Lya = rawget(_G, "AlfaLya")
 	if not (type(Lya) == "table" and type(Lya.Ensenar) == "function") then return end
 	pcall(Lya.Ensenar, { id = "alfa.confirmar", icono = "ic-exito", modulo = M.ID,
 		pregunta = L["¿Cómo ayudo a probar Alfa?"],
-		respuesta = L["Escribe /alfa confirmar: te enseño una por una las cosas que solo se prueban jugando. Dime si funcionan y lo mando en tu reporte."] })
+		respuesta = L["Escribe /alfa confirmar: te enseño lo que falta probar de esta versión, cinco cosas como mucho. Casi todas se marcan solas mientras juegas, y va en tu reporte."] })
 end)
 AlfaConfirmar.Agregar = Cf.Agregar -- 1.4.3

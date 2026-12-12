@@ -1,0 +1,15 @@
+{
+ "Mayús: más": "Shift: 더 보기",
+ "Ver siempre todas las líneas de Alfa": "Alfa의 모든 줄 항상 보기",
+ "Alfa pone en el cuadro de un objeto o una criatura sus dos líneas más útiles y, con Mayús presionada, todas. Enciéndelo para verlas siempre todas.": "아이템이나 생물의 툴팁에 Alfa의 가장 유용한 두 줄만 나오고, Shift를 누르고 있으면 모두 나와요. 켜 두면 항상 모두 보여요.",
+ "Ganaste %s en %s, sin contar el correo.": "%s를 벌었어요(%s 동안, 우편 제외).",
+ "En %s no entró oro (sin contar el correo).": "%s 동안 들어온 골드가 없어요(우편 제외).",
+ "Lo que juntaste para la subasta vale unos %s.": "경매장에 팔려고 모은 물건의 가치는 약 %s예요.",
+ "Alfa calculaba unos %s: salió casi igual.": "Alfa의 예상은 약 %s: 거의 같아요.",
+ "Alfa calculaba unos %s: salió %d %% más.": "Alfa의 예상은 약 %s: %d%% 더 벌었어요.",
+ "Alfa calculaba unos %s: salió %d %% menos.": "Alfa의 예상은 약 %s: %d%% 덜 벌었어요.",
+ "Alfa calculaba unos %s; lo que traes sin vender no está contado.": "Alfa의 예상은 약 %s예요. 아직 팔지 않은 물건은 빠져 있어요.",
+ "Vueltas de oro: aún no; termina una y vende lo que juntaste.": "골드 한 바퀴: 아직 없음. 한 번 끝내고 모은 물건을 파세요.",
+ "Vueltas de oro (%d): ganaste el %d %% de lo calculado; a menos de 30 %% del cálculo, %d: coincide": "골드 한 바퀴(%d회): 예상의 %d%%를 벌었고, 예상과 30%% 이내는 %d회: 일치",
+ "Vueltas de oro (%d): ganaste el %d %% de lo calculado; a menos de 30 %% del cálculo, %d: no coincide": "골드 한 바퀴(%d회): 예상의 %d%%를 벌었고, 예상과 30%% 이내는 %d회: 불일치"
+}

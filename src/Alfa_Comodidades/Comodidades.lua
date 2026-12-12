@@ -72,6 +72,9 @@ M.AJUSTES = {
 	spam = false, spamRepetidos = true,
 	-- El ID en el cuadro (Ids.lua): con Mayús, o siempre (avanzado)
 	cuadroID = true, cuadroIDSiempre = false,
+	-- 1.7.1 (U2): todas las líneas de Alfa en el cuadro, sin presionar Mayús (lo lee Base/Ganchos.lua;
+	-- de fábrica, las dos más útiles y con Mayús todas)
+	cuadroTodo = false,
 	-- 1.4.2 (Tu gente): quién se conecta y dónde anda (Conexiones.lua), invitar a
 	-- quien te lo pide por susurro (Pedido.lua), lo que te escribieron mientras
 	-- peleabas (Pendientes.lua), las flechas en el chat (Flechas.lua), «Copiar el

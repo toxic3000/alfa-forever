@@ -22,10 +22,44 @@
 -- El mensaje ALFA_CONFIRMAR (id) avisa de cada punto nuevo, por si la ventana
 -- ya estaba armada. Un módulo apagado no registra nada: su punto no sale.
 -- Nada de esto corre solo: es una lista; probar es siempre un clic del jugador.
+--
+-- 1.7.1 (P1): LO QUE FALTA PROBAR DE ESTA VERSIÓN, aparte de ese catálogo. Sale
+-- arriba en /alfa confirmar, cinco cosas como mucho, y cada una se marca sola
+-- cuando Alfa ya vio en el juego lo que necesitaba (y guarda que lo vio):
+--
+--   N.PorProbar({
+--     id = "equipo.tema",      único («ruido.vueltaOro»)
+--     (los textos, ya traducidos: los del módulo)
+--     titulo,                  corto: lo que se prueba
+--     paso,                    UN paso claro, en una frase o dos
+--     hecho = function() return "si" | "no" | nil, "lo que vio" end,
+--                              si: ya se sabe y va bien; no: ya se sabe y no va
+--                              como Alfa esperaba; nil: todavía no se sabe;
+--                              "falta": lo guardado ya no vale, hay que verlo
+--     ojo = { pregunta, si = "Sí, se ve bien", no = "No" },
+--                              cuando solo el ojo del jugador lo dice: sale con
+--                              dos botones, y de `hecho` solo se usa el detalle
+--     sonda = true,            sin `hecho`: la marca N.Probado desde una sonda
+--     solo = true,             no hay nada que hacer: se marca jugando (no
+--                              cuenta entre las cinco)
+--     aplica = function() return true | false, "por qué no" end,
+--                              ¿este personaje puede probarlo?
+--     abrir = function() … end, abrirTexto = "Llévame",   (si Alfa ayuda)
+--     minutos = 3, orden = 10 (menor = antes), modulo = "ruido" })   -> true
+--   N.Probado(id, "si" | "no" | nil, detalle)   se marca a mano (una sonda que
+--     ve pasar algo que luego no se puede volver a leer; o el botón del ojo)
+--   N.RevisarPorProbar() -> cuántas cambiaron   (pregunta cada `hecho`)
+--   N.PuntosPorProbar() -> { punto, ... } por orden; cada uno con lo suyo y
+--     estado, detalle, t, aplica, porque
+-- Lo visto se guarda en N.Datos("confirmar").pv[id] = { e, t, v, d, ojo? } y no
+-- se borra si luego `hecho` ya no lo ve. `hecho` corre al abrir la lista, un
+-- minuto después de entrar y cuando una sonda lo pide; nunca en combate ni al
+-- salir del juego (ahí el juego ya da ceros). Sin avisos: solo la lista. El
+-- mensaje ALFA_PROBADO (id) dice que algo se marcó.
 
 local _, N = ...
 
-local type, ipairs, tostring = type, ipairs, tostring
+local type, ipairs, pairs, tostring, tonumber, sort = type, ipairs, pairs, tostring, tonumber, table.sort
 
 local PUNTOS, POR_ID, MODULOS = {}, {}, {}
 
@@ -74,4 +108,109 @@ function N.ConfirmarModulos()
 	local out = {}
 	for i, m in ipairs(MODULOS) do out[i] = m end
 	return out
+end
+
+---------------------------------------------------------------------------
+-- 1.7.1 (P1): lo que falta probar de esta versión
+---------------------------------------------------------------------------
+local POR, POR_PROBAR_ID = {}, {}
+local ESTADO = { si = true, no = true }
+N.POR_PROBAR_TOPE = 5
+
+local function enCombate() return InCombatLockdown and InCombatLockdown() and true or false end
+
+local function marcas()
+	local d = N.Datos("confirmar")
+	if type(d.pv) ~= "table" then d.pv = {} end
+	return d.pv
+end
+
+local function cadena(v) return type(v) == "string" and v ~= "" and v or nil end
+local function funcion(v) return type(v) == "function" and v or nil end
+
+function N.PorProbar(p)
+	if type(p) ~= "table" or not cadena(p.id) or not cadena(p.titulo) then return false end
+	local ojo = type(p.ojo) == "table" and cadena(p.ojo.pregunta) and p.ojo or nil
+	if not ojo and not funcion(p.hecho) and p.sonda ~= true then return false end -- (nada la marcaría nunca)
+	local punto = POR_PROBAR_ID[p.id]
+	if not punto then
+		punto = {}
+		POR_PROBAR_ID[p.id] = punto
+		POR[#POR + 1] = punto
+		punto.puesto = #POR
+	end
+	punto.id, punto.titulo, punto.paso = p.id, p.titulo, cadena(p.paso) or ""
+	punto.hecho, punto.ojo, punto.solo = funcion(p.hecho), ojo, p.solo == true and not ojo or nil
+	punto.aplicaFn, punto.abrir, punto.abrirTexto = funcion(p.aplica), funcion(p.abrir), cadena(p.abrirTexto)
+	punto.minutos, punto.orden, punto.modulo = tonumber(p.minutos), tonumber(p.orden) or 50, cadena(p.modulo)
+	return true
+end
+
+-- Lo que dice una función de otro módulo (si falla, queda anotado y no dice nada).
+local function preguntar(punto, fn)
+	if not fn then return nil end
+	local a, b
+	N.Intentar("confirmar." .. punto.id, function() a, b = fn() end)
+	return a, b
+end
+
+function N.Probado(id, e, detalle, deOjo)
+	local punto = POR_PROBAR_ID[id]
+	if not punto then return false end
+	local m = marcas()
+	if e == nil then
+		if m[id] == nil then return false end
+		m[id] = nil
+	else
+		if not ESTADO[e] then return false end
+		local viejo = type(m[id]) == "table" and m[id] or nil
+		detalle = cadena(detalle) or (viejo and viejo.e == e and viejo.d) or nil
+		if viejo and viejo.e == e and viejo.d == detalle then return false end
+		m[id] = { e = e, d = detalle, t = viejo and viejo.e == e and viejo.t or (time and time() or 0), v = versionDeAhora(), ojo = deOjo and true or nil }
+	end
+	if N.Emitir then N.Emitir("ALFA_PROBADO", id) end
+	return true
+end
+
+function N.RevisarPorProbar()
+	if enCombate() then return 0 end
+	local n = 0
+	for _, p in ipairs(POR) do
+		if p.hecho and not p.ojo then
+			local e, d = preguntar(p, p.hecho)
+			if (ESTADO[e] or e == "falta") and N.Probado(p.id, ESTADO[e] and e or nil, d) then n = n + 1 end
+		end
+	end
+	return n
+end
+
+function N.PuntosPorProbar()
+	local m = marcas()
+	local out = {}
+	for _, p in ipairs(POR) do
+		local x = type(m[p.id]) == "table" and ESTADO[m[p.id].e] and m[p.id] or nil
+		local copia = {}
+		for k, v in pairs(p) do copia[k] = v end
+		copia.estado, copia.t, copia.detalle = x and x.e, x and x.t, x and x.d
+		-- (todavía sin marcar, o del ojo: lo que Alfa ya vio hasta ahora)
+		if p.hecho and not enCombate() and (not x or p.ojo) then
+			local _, d = preguntar(p, p.hecho)
+			copia.detalle = cadena(d) or copia.detalle
+		end
+		local si, porque = true, nil
+		if p.aplicaFn then si, porque = preguntar(p, p.aplicaFn) end
+		copia.aplica, copia.porque = si ~= false, cadena(porque)
+		out[#out + 1] = copia
+	end
+	sort(out, function(a, b)
+		if a.orden ~= b.orden then return a.orden < b.orden end
+		return a.puesto < b.puesto
+	end)
+	return out
+end
+
+if N.Evento then
+	N.Evento("PLAYER_ENTERING_WORLD", function()
+		if N.Una then N.Una("confirmar.revisar", 60, N.RevisarPorProbar, { fueraDeCombate = true }) end
+	end)
 end

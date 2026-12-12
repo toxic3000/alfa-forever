@@ -268,7 +268,10 @@ local function bloqueAcciones(pila)
 		ayuda = L["Abre la guía de subir de nivel de esta zona que mejor te queda."] })
 	b.Circuito = K.Boton(b, L["Circuito de la zona"], nil, { tipo = "secundario", icono = "ic-ruta",
 		ayuda = L["Tus misiones y las de aquí en el mejor orden, como una guía."] })
-	b.lista = { b.Guiar, b.GuiaZona, b.Circuito, b.Plan, b.Falta, b.Extra, b.Mapa, b.Ruta, b.Compra, b.Vincular }
+	-- 1.7.1: la lista de objetos, filtrada por esta zona.
+	b.BotinZona = K.Boton(b, L["Todo lo que cae aquí"], nil, { tipo = "secundario", icono = "ic-raros",
+		ayuda = L["Todos los objetos que sueltan los enemigos de esta zona, con su %: ordénalos y fíltralos como quieras."] })
+	b.lista = { b.Guiar, b.GuiaZona, b.BotinZona, b.Circuito, b.Plan, b.Falta, b.Extra, b.Mapa, b.Ruta, b.Compra, b.Vincular }
 	function b:Set(f)
 		local a = f.acciones or {}
 		local clave = f.kind .. ":" .. tostring(f.id)
@@ -319,6 +322,8 @@ local function bloqueAcciones(pila)
 		self.Falta.alClic = function() pcall(a.desbloquear) end
 		self.GuiaZona:SetShown(a.guiaZona ~= nil)
 		self.GuiaZona.alClic = function() local ok, msg = a.guiaZona() aviso(ok, msg) end
+		self.BotinZona:SetShown(a.botinZona ~= nil)
+		self.BotinZona.alClic = function() V.Abrir({ tipo = "objeto", texto = "", filtros = a.botinZona }) end
 		self.Circuito:SetShown(a.circuito ~= nil)
 		self.Circuito.alClic = function() local ok, msg = a.circuito() aviso(ok, msg) end
 		self.Vincular:SetShown(a.vincular ~= nil)
@@ -1002,6 +1007,19 @@ local function pintarFila(f, i)
 		f.Objeto:SetObjeto({ id = id, calidad = q })
 		local r, g, b = M.ColorCalidad(q)
 		if r then f.Nombre:SetTextColor(r, g, b) else K.ColorTexto(f.Nombre, "objeto") end
+		-- 1.7.1: con una zona elegida, la fila dice a quién cazar y con qué %.
+		local zona = est.tipo == "objeto" and est.filtros.objeto.zona and M.BotinZona.Listo(est.filtros.objeto.zona) or nil
+		local o = zona and zona.objetos[id]
+		if o then
+			local porDinero = est.filtros.objeto.orden == "deja"
+			K.Escribir(f.Linea, M.BotinZona.DeQuien(o, porDinero))
+			local ps = { { M.Porcentaje(o.pct), "acento" } }
+			local deja = M.BotinZona.Deja(o)
+			if o.mision then ps[1][2] = "aviso" ps[2] = { L["de misión"], "aviso" }
+			elseif porDinero and deja >= 1 then ps[2] = { format(L["~%s por muerte"], N.Dinero(deja, true)), "exito" } end
+			pildorasFila(f, ps)
+			return
+		end
 		K.Escribir(f.Linea, lineaObjeto(c, i, kind))
 		-- (1.5.6, R2: las etiquetas si ya se saben; las demás llegan en los cuadros siguientes: M.alEtiquetas)
 		local O = est.tipo == "objeto" and M.Origen or nil
@@ -1073,7 +1091,13 @@ local reloj -- el temporizador del avance mientras algo se prepara
 -- filtros (si hay) o borrar lo que escribiste.
 local function vacioSin(tipo, conFiltros)
 	local o = { lobo = VACIO_SIN.lobo, titulo = VACIO_SIN.titulo, texto = VACIO_SIN.texto }
-	if conFiltros and V.QuitarFiltrosDe then
+	-- 1.7.1: «Donde estoy» sin enemigos que Alfa conozca (una ciudad, o lo nuevo de Forever que aún no cazas).
+	local ref = est.filtros[tipo] and est.filtros[tipo].zona
+	local zona = ref and M.BotinZona.Listo(ref)
+	if ref and (not M.BotinZona.Ref(ref) or (zona and #zona.enemigos == 0)) then
+		o.texto = L["De este lugar todavía no conozco enemigos. Elige otra zona, o caza por aquí: lo que sueltan se va sumando solo."]
+		o.accion = { texto = L["Quitar los filtros"], icono = "ic-cerrar", alClic = function() V.QuitarFiltrosDe(tipo) end }
+	elseif conFiltros and V.QuitarFiltrosDe then
 		o.texto = L["Con los filtros que elegiste no queda nada. Quítalos para ver todo lo que encontré."]
 		o.accion = { texto = L["Quitar los filtros"], icono = "ic-cerrar", alClic = function() V.QuitarFiltrosDe(tipo) end }
 	elseif (est.texto or "") ~= "" and ui.buscador then
@@ -1109,7 +1133,7 @@ local function avanceTexto(nombre)
 end
 
 local PREPARA = { facetas = L["los tipos"], registros = L["los niveles"], misiones = L["las misiones"], raros = L["los raros"], catalogo = L["el catálogo"],
-	origenes = L["cómo se consigue cada objeto"] }
+	origenes = L["cómo se consigue cada objeto"], botin = L["el botín de la zona"] }
 
 local function cuentaTexto(n)
 	local c = Cat.Col(est.tipo)
@@ -1145,7 +1169,8 @@ local function pedirPreparacion(pend)
 	if pend == "facetas" or pend == "registros" then Cat.PrepararFacetas()
 	elseif pend == "misiones" then I.PrepararMisiones()
 	elseif pend == "raros" then I.PrepararRaros()
-	elseif pend == "origenes" then M.Origen.Preparar() end
+	elseif pend == "origenes" then M.Origen.Preparar()
+	elseif pend == "botin" then M.BotinZona.Preparar(est.filtros[est.tipo].zona) end
 	vigilarAvance()
 end
 
@@ -1257,17 +1282,20 @@ end
 local barras = {} -- tipo -> { controles = { ... }, Acomodar }
 
 local function desplegable(tipo, clave, opciones, ancho, alCambiar)
-	return K.Desplegable(ui.barra, { opciones = opciones, valor = est.filtros[tipo][clave] or false, ancho = ancho,
+	local d = K.Desplegable(ui.barra, { opciones = opciones, valor = est.filtros[tipo][clave] or false, ancho = ancho,
 		alCambiar = function(val)
 			est.filtros[tipo][clave] = val or nil
 			if alCambiar then alCambiar(val) end
 			acomodar()
 			filtrar()
 		end })
+	d.alfaFiltro = clave
+	return d
 end
 
 local function alternar(tipo, clave, texto, ayuda)
 	local b = K.Boton(ui.barra, texto, nil, { tipo = "secundario", icono = "ic-filtro", ayuda = ayuda })
+	b.alfaFiltro, b.alfaDice = clave, texto
 	local function pintar()
 		local on = est.filtros[tipo][clave] and true or false
 		b:SetTipo(on and "acento" or "secundario")
@@ -1284,16 +1312,131 @@ local function alternar(tipo, clave, texto, ayuda)
 	return b
 end
 
+-- 1.7.1: el filtro «Zona» (objetos y PNJ). Sus opciones salen del paquete del botín, que se carga al abrir la
+-- lista (no al abrir la ventana). Al elegir una, lo más probable va primero: por nombre no dice nada.
+local function filtroZona(tipo, ancho, alCambiar)
+	local Zn = M.BotinZona
+	local d
+	local function ponerOpciones(todas)
+		local ops = todas and Zn.Opciones() or { { valor = false, texto = L["Toda zona"] }, { valor = "aqui", texto = L["Donde estoy"] } }
+		local elegida, esta = est.filtros[tipo].zona, false
+		for _, o in ipairs(ops) do if o.valor == elegida then esta = true end end
+		if elegida and not esta then ops[#ops + 1] = { valor = elegida, texto = Zn.Nombre(elegida) or tostring(elegida) } end
+		d.opciones = ops
+	end
+	d = desplegable(tipo, "zona", {}, ancho, alCambiar)
+	ponerOpciones(false)
+	local abrir = d:GetScript("OnClick")
+	d:SetScript("OnClick", function(self, ...)
+		ponerOpciones(true)
+		return abrir(self, ...)
+	end)
+	local poner = d.SetValor
+	function d:SetValor(val)
+		if val and not (val == "aqui") then
+			local esta = false
+			for _, o in ipairs(self.opciones or {}) do if o.valor == val then esta = true end end
+			if not esta then ponerOpciones(false) end
+		end
+		poner(self, val)
+		-- (en el botón, solo el nombre: los niveles son para escoger en la lista)
+		for _, o in ipairs(self.opciones or {}) do if o.valor == val and o.nombre then K.Escribir(self.Texto, o.nombre) end end
+	end
+	d:SetValor(est.filtros[tipo].zona or false)
+	return d
+end
+
+-- Los controles dicen lo que dice est.filtros (al usar una búsqueda o al quitarlos todos).
+local function pintarControles(tipo)
+	local bar = barras[tipo]
+	if not bar then return end
+	local f = est.filtros[tipo]
+	for _, c in ipairs(bar.controles) do
+		if c.SetValor then c:SetValor(f[c.alfaFiltro or ""] or false) end
+		if c.Pintar then c:Pintar() end
+	end
+	if bar.alPoner then bar.alPoner() end
+end
+
 -- (1.4.0, 115: también desde el estado vacío de la lista)
 function V.QuitarFiltrosDe(tipo)
 	est.filtros[tipo] = {}
-	for _, c in ipairs(barras[tipo] and barras[tipo].controles or {}) do
-		if c.SetValor then c:SetValor(false) end
-		if c.Pintar then c:Pintar() end
-	end
-	if barras[tipo] and barras[tipo].alQuitar then barras[tipo].alQuitar() end
+	pintarControles(tipo)
 	acomodar()
 	filtrar()
+end
+
+-- 1.7.1: los filtros de una búsqueda (Busquedas.lua), puestos. Sin filtrar: lo hace quien llama.
+function V.PonerFiltros(tipo, f)
+	est.filtros[tipo] = M.Busquedas.Copia(f)
+	pintarControles(tipo)
+end
+
+-- Cómo se llama lo que buscas ahora: lo escrito y lo que dice cada filtro puesto.
+local NOMBRE_PARTES = 4
+function V.NombreBusqueda()
+	local t = {}
+	if est.texto ~= "" then t[1] = "«" .. est.texto .. "»" end
+	local f, bar = est.filtros[est.tipo], barras[est.tipo]
+	for _, c in ipairs(bar and bar.controles or {}) do
+		local val = c.alfaFiltro and f[c.alfaFiltro]
+		-- (el orden no es lo que buscas: solo se dice si no hay nada más)
+		if val and c.alfaFiltro ~= "orden" then
+			local dice = c.alfaDice
+			for _, o in ipairs(not dice and c.opciones or {}) do if o.valor == val then dice = o.nombre or o.texto end end
+			if dice then t[#t + 1] = dice end
+		end
+	end
+	local de = M.TIPO[est.tipo].texto
+	if #t == 0 then return de end
+	local resto = #t - NOMBRE_PARTES
+	for k = #t, NOMBRE_PARTES + 1, -1 do t[k] = nil end
+	local s = table.concat(t, M.SEP)
+	if resto > 0 then s = s .. M.SEP .. "+" .. resto end
+	return est.tipo ~= "objeto" and (de .. ": " .. s) or s
+end
+
+function V.UsarBusqueda(b) V.Abrir({ tipo = b.tipo, texto = b.texto or "", filtros = b.filtros }) end
+
+local NO_GUARDO = { llena = format(L["Ya tienes %d búsquedas guardadas: olvida una primero."], M.Busquedas.TOPE),
+	vacia = L["Primero escribe algo o elige un filtro."], repetida = L["Esa búsqueda ya está guardada."] }
+local function menuBusquedas(boton)
+	local Bq = M.Busquedas
+	local f = est.filtros[est.tipo]
+	local ops = {}
+	local function sumar(lista)
+		for _, b in ipairs(lista) do ops[#ops + 1] = { valor = b, texto = b.nombre, icono = b.icono or M.TIPO[b.tipo].icono } end
+	end
+	local tuyas = Bq.Tuyas()
+	sumar(tuyas)
+	if #tuyas > 0 then ops[#ops + 1] = { separador = true } end
+	sumar(Bq.LISTAS)
+	ops[#ops + 1] = { separador = true }
+	local igual = Bq.Igual(est.tipo, est.texto, f)
+	if igual then
+		ops[#ops + 1] = { valor = "olvidar", texto = L["Olvidar esta búsqueda"], icono = "ic-cerrar" }
+	else
+		local nada = Bq.Vacia(est.texto, f) or Bq.EsLista(est.tipo, est.texto, f) ~= nil
+		ops[#ops + 1] = { valor = "guardar", texto = L["Guardar lo que busco ahora"], icono = "ic-mas", apagada = nada or nil }
+	end
+	K.Menu(boton, ops, igual or Bq.EsLista(est.tipo, est.texto, f), function(val)
+		if val == "guardar" then
+			local nombre = V.NombreBusqueda()
+			local ok, motivo = Bq.Guardar({ tipo = est.tipo, texto = est.texto, filtros = f, nombre = nombre })
+			aviso(ok, ok and format(L["«%s» ya está en Mis búsquedas."], nombre) or NO_GUARDO[motivo], ok and L["Búsqueda guardada"] or nil)
+		elseif val == "olvidar" then
+			if igual and Bq.Quitar(igual) then aviso(true, format(L["«%s» salió de Mis búsquedas."], igual.nombre), L["Búsqueda olvidada"]) end
+		elseif type(val) == "table" then
+			V.UsarBusqueda(val)
+		end
+	end, 240)
+end
+V.MenuBusquedas = menuBusquedas
+local function botonBusquedas()
+	local b = K.Boton(ui.barra, L["Mis búsquedas"], nil, { tipo = "secundario", icono = "ic-buscar",
+		ayuda = L["Las que guardaste y unas ya hechas. Combina filtros y guárdalas aquí con un clic."] })
+	b.alClic = function(boton) menuBusquedas(type(boton) == "table" and boton or b) end
+	return b
 end
 
 local function quitarFiltros(tipo)
@@ -1308,6 +1451,10 @@ local function armarBarra(tipo)
 	local cs = bar.controles
 	if tipo == "objeto" then
 		local sub
+		-- 1.7.1: a la vista lo que más se usa (Mis búsquedas, zona, tipo, calidad, cómo se consigue); lo demás, en
+		-- «Más filtros». Un filtro puesto siempre se ve.
+		local datos = N.Datos(M.ID)
+		local function deMas(c) c.alfaMas = true return c end
 		cs[1] = desplegable(tipo, "tipo", Cat.OpcionesTipo(), 132, function()
 			est.filtros.objeto.sub = nil
 			local ops = Cat.OpcionesSubtipo(est.filtros.objeto.tipo)
@@ -1318,28 +1465,61 @@ local function armarBarra(tipo)
 		sub.alfaVisible = false
 		cs[2] = sub
 		cs[3] = desplegable(tipo, "calidad", Cat.OpcionesCalidad(), 124)
-		cs[4] = desplegable(tipo, "nivel", Cat.NIVELES, 116)
-		cs[5] = desplegable(tipo, "ranura", Cat.OpcionesRanura(), 136)
-		cs[6] = alternar(tipo, "usable", L["Puedo usar"], L["Solo lo que tu personaje puede usar hoy: clase, armadura, armas, nivel y profesión."])
+		cs[4] = deMas(desplegable(tipo, "nivel", Cat.NIVELES, 116))
+		cs[5] = deMas(desplegable(tipo, "ranura", Cat.OpcionesRanura(), 136))
+		cs[6] = deMas(alternar(tipo, "usable", L["Puedo usar"], L["Solo lo que tu personaje puede usar hoy: clase, armadura, armas, nivel y profesión."]))
 		-- 1.3.8: cómo se consigue (con «Más probable primero» para lo que sueltan) y de qué facción (Origen.lua).
 		local O = M.Origen
-		local probable
-		cs[7] = desplegable(tipo, "origen", O.ORIGENES, 150, function(val)
-			probable.alfaVisible = val == "suelta"
-			if val ~= "suelta" and est.filtros.objeto.probable then
-				est.filtros.objeto.probable = nil
-				probable:Pintar()
-			end
-		end)
-		probable = alternar(tipo, "probable", L["Más probable primero"], L["Los que caen más seguido van arriba: la mejor probabilidad de cada objeto, de más a menos."])
-		probable.alfaVisible = est.filtros.objeto.origen == "suelta"
-		cs[8] = probable
-		cs[9] = desplegable(tipo, "bando", O.BANDOS, 130)
-		bar.alQuitar = function() sub.alfaVisible = false probable.alfaVisible = false end
+		local orden, minimo
+		-- El orden y el «cae X % o más» solo tienen sentido con lo que sueltan los enemigos.
+		local function segunCae()
+			local f = est.filtros.objeto
+			local cae = f.zona ~= nil or f.origen == "suelta"
+			orden.alfaVisible, minimo.alfaVisible = cae, cae
+			if not cae then f.orden, f.minimo = nil, nil end
+			if not f.zona and f.orden == "deja" then f.orden = "probable" end
+			local ops = {}
+			for _, o in ipairs(Cat.ORDENES) do if o.valor ~= "deja" or f.zona then ops[#ops + 1] = o end end
+			orden.opciones = ops
+			orden:SetValor(f.orden or false)
+			minimo:SetValor(f.minimo or false)
+		end
+		local function alCaer(val)
+			if val and not est.filtros.objeto.orden then est.filtros.objeto.orden = "probable" end
+			segunCae()
+		end
+		cs[7] = desplegable(tipo, "origen", O.ORIGENES, 150, function(val) alCaer(val == "suelta") end)
+		orden = desplegable(tipo, "orden", Cat.ORDENES, 190)
+		minimo = deMas(desplegable(tipo, "minimo", Cat.MINIMOS, 160))
+		cs[8], cs[9] = orden, minimo
+		cs[10] = deMas(desplegable(tipo, "bando", O.BANDOS, 130))
+		table.insert(cs, 1, filtroZona(tipo, 170, alCaer))
+		segunCae()
+		bar.alPoner = function()
+			local ops = est.filtros.objeto.tipo and Cat.OpcionesSubtipo(est.filtros.objeto.tipo)
+			sub.alfaVisible = ops ~= nil
+			if ops then sub:SetOpciones(ops) sub:SetValor(est.filtros.objeto.sub or false) end
+			segunCae()
+		end
+		local mas = K.Boton(ui.barra, "", nil, { tipo = "fantasma", icono = "ic-filtro",
+			ayuda = L["Nivel, ranura, lo que puedes usar, qué tan seguido cae y la facción."] })
+		function mas:Pintar()
+			bar.abierta = datos.masFiltros and true or false
+			self:SetTexto(bar.abierta and L["Menos filtros"] or L["Más filtros"])
+		end
+		mas.alClic = function()
+			datos.masFiltros = not datos.masFiltros or nil
+			mas:Pintar()
+			acomodar()
+		end
+		mas:Pintar()
+		cs[#cs + 1] = mas
 		-- Cuando las facetas están listas, los desplegables muestran solo lo que hay.
 		bar.Refrescar = function()
-			cs[1]:SetOpciones(Cat.OpcionesTipo())
-			cs[5]:SetOpciones(Cat.OpcionesRanura())
+			for _, c in ipairs(cs) do
+				if c.alfaFiltro == "tipo" then c:SetOpciones(Cat.OpcionesTipo()) end
+				if c.alfaFiltro == "ranura" then c:SetOpciones(Cat.OpcionesRanura()) end
+			end
 			local ops = est.filtros.objeto.tipo and Cat.OpcionesSubtipo(est.filtros.objeto.tipo)
 			sub.alfaVisible = ops ~= nil
 			if ops then sub:SetOpciones(ops) end
@@ -1368,6 +1548,7 @@ local function armarBarra(tipo)
 		if clase then ops[#ops + 1] = { valor = "class:" .. clase, texto = format(L["Instructores de %s"], M.NombreClase(clase)) } end
 		cs[1] = desplegable(tipo, "rol", ops, 220)
 		cs[2] = desplegable(tipo, "bando", Cat.BANDOS_PNJ, 180) -- 1.3.8: lo de tu facción primero
+		table.insert(cs, 1, filtroZona(tipo, 170)) -- 1.7.1: los enemigos de una zona, por nivel
 	elseif tipo == "mision" then
 		cs[1] = desplegable(tipo, "nivel", Cat.NIVELES, 150)
 		cs[2] = alternar(tipo, "paraMi", L["Para mí"], L["Solo las que puedes tomar: tu bando, raza, clase y nivel, y que no hayas hecho."])
@@ -1380,6 +1561,7 @@ local function armarBarra(tipo)
 				filtrar()
 			end })
 		local seg = cs[1]
+		seg.alfaFiltro = "clase"
 		seg.SetValor0 = seg.SetValor
 		function seg:SetValor(val) self:SetValor0(val or "todo") end
 		cs[2] = alternar(tipo, "miZona", L["En mi zona"], L["Solo los de la zona donde estás."])
@@ -1387,6 +1569,7 @@ local function armarBarra(tipo)
 		barras[tipo] = false
 		return false
 	end
+	table.insert(cs, 1, botonBusquedas())
 	bar.Quitar = quitarFiltros(tipo)
 	for _, c in ipairs(cs) do c:Hide() end
 	bar.Quitar:Hide()
@@ -1414,8 +1597,9 @@ local function acomodarBarra(ancho)
 		x = x + w + ESP.s
 		alto = y + K.ALTO.control
 	end
+	local f = est.filtros[est.tipo]
 	for _, c in ipairs(bar.controles) do
-		if c.alfaVisible == false then
+		if c.alfaVisible == false or (c.alfaMas and not bar.abierta and not f[c.alfaFiltro]) then
 			c:Hide()
 		else
 			local w
@@ -1666,6 +1850,7 @@ function V.Abrir(p)
 	-- 1.3.7: si la pantalla cambió (la escala de la interfaz), que siga cabiendo.
 	local w, h = V.Tamano()
 	if not v:IsShown() and (floor(K.num(v:GetWidth(), 0)) ~= w or floor(K.num(v:GetHeight(), 0)) ~= h) then v:SetTamano(w, h) end
+	if not v:IsShown() then M.BotinZona.Vencer() end
 	v:Abrir()
 	-- 1.5.0 (rendimiento): lo que se armaba y se pausó al cerrarla sigue ahora
 	if M.Reanudar then M.Reanudar() end
@@ -1729,6 +1914,7 @@ function V.Abrir(p)
 		return
 	end
 	if p.tipo and M.TIPO[p.tipo] then V.SetTipo(p.tipo, true) end
+	if p.filtros then V.PonerFiltros(est.tipo, p.filtros) end -- 1.7.1: una búsqueda guardada, o la de una zona
 	if p.texto then
 		est.texto = p.texto
 		ui.buscador:SetTexto(p.texto, true)
@@ -1809,7 +1995,7 @@ end
 M.alIndice = function(cual)
 	if not V.Visible() then return end
 	if est.pend and ((cual == "misiones" and est.tipo == "mision") or (cual == "raros" and est.tipo == "raro")
-		or (cual == "origenes" and est.tipo == "objeto")) then filtrar() end
+		or (cual == "origenes" and est.tipo == "objeto") or (cual == "botin" and est.pend == "botin")) then filtrar() end
 	if est.ficha and est.ficha.nota then rehacerFichaActual() end
 end
 
@@ -1840,10 +2026,23 @@ M.alSoltar = function()
 	if V.Visible() then return end
 	for tipo in pairs(est.resultados) do est.resultados[tipo] = nil end
 	est.pend, est.aprox = nil, nil
+	M.BotinZona.Olvidar()
 	est.soltado = true
 	preparado = false
 	if ui.lf and ui.lf.Lista and ui.lf.Lista.SetDatos then ui.lf.Lista:SetDatos({}, true) end
 end
+
+-- 1.7.1: buscando «donde estoy», al cambiar de zona la lista cambia contigo.
+N.Evento("ZONE_CHANGED_NEW_AREA", function()
+	local f = est.filtros[est.tipo]
+	if V.Visible() and f and f.zona == "aqui" then filtrarDeFondo() end
+end)
+-- (y al subir de nivel cambia a quién conviene cazar)
+N.Evento("PLAYER_LEVEL_UP", function()
+	M.BotinZona.Olvidar()
+	local f = est.filtros[est.tipo]
+	if V.Visible() and f and f.zona then filtrarDeFondo() end
+end)
 
 -- Para el banco de pruebas (tools/banco): las piezas y el estado.
 V.ui, V.est, V.barras = ui, est, barras

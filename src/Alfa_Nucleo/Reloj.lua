@@ -366,8 +366,10 @@ end
 -- sumaban (8 + 4 + 6...). Ahora comparten uno solo.
 --   local t0 = N.Tarea.Abrir()      al empezar un pedazo de trabajo
 --   N.Tarea.Sigue(t0) -> bool       ¿queda tiempo en este cuadro? (entre todos)
---   N.Tarea.Cerrar(t0)              al terminar el pedazo (anota lo gastado)
+--   N.Tarea.Cerrar(t0, nombre?)     al terminar el pedazo (anota lo gastado). 1.7.1: nombre = quién lo corrió, para
+--                                   las medidas (si no, el archivo de la pila)
 --   N.Tarea.Queda() -> ms           lo que queda del cuadro (antes de abrir)
+--   N.Tarea.Dentro() -> bool        1.7.1: ¿corre ahora un pedazo (entre Abrir y Cerrar)?
 --   N.Tarea.Limite(propio, minimo) -> ms   1.5.7 (H3): los ms de un pedazo que corre de una vez
 --                                   (una corrutina que mira su propio reloj): lo que queda del
 --                                   cuadro, hasta `propio`, y nunca menos de `minimo` (para que
@@ -398,7 +400,7 @@ end
 do
 	local T = { TOPE = 8 }
 	N.Tarea = T
-	local LARGO = 12 -- ms: de un pedazo así se anota quién lo corrió
+	local LARGO = 8 -- ms: de un pedazo así se anota quién lo corrió (1.7.1: 12 → 8, la meta del trabajo de fondo)
 	local MAX_CARGAS = 12
 	local cuadro, gastado, pedazos = nil, 0, 0
 	local nCuadros = 0 -- (1.7.0: cuántos cuadros distintos vio este reloj, para lo urgente)
@@ -455,7 +457,10 @@ do
 		if not t1 then return false end -- (sin reloj fino: un pedazo por vez)
 		return gastado + (t1 - (t0 or t1)) < tope()
 	end
-	function T.Cerrar(t0)
+	-- 1.7.1 (L1): `nombre` (opcional) = quién corrió el pedazo, dicho por él («Alfa_Rutas/Tareas.lua «hacer:armar»»): el
+	-- archivo y la línea de la pila decían solo «Tareas.lua:96», la misma para todas las tareas de Rutas. Un texto ya
+	-- armado (nada nuevo por cuadro); sin él, la pila como antes.
+	function T.Cerrar(t0, nombre)
 		local t1 = medir()
 		if not (t1 and t0) or t1 < t0 then return end
 		local estaba = abiertos
@@ -469,15 +474,23 @@ do
 			abiertos = estaba - 1
 		end
 		trabajo = trabajo + d
-		if d > LARGO and d > medidas.peor then
-			medidas.peor, medidas.quien = d, quienLlama() or medidas.quien
+		if d > LARGO then
+			local quien = type(nombre) == "string" and nombre or quienLlama()
+			if d > medidas.peor then medidas.peor, medidas.quien = d, quien or medidas.quien end
+			-- (1.7.1, L2: todos los que se pasan, no solo el récord de la sesión)
 			local Me = N.Medidas
-			if Me and Me.Causa then Me.Causa("fondo " .. tostring(medidas.quien or "?"), d) end
+			if Me and Me.Causa then Me.Causa("fondo " .. tostring(quien or "?"), d) end
 		end
 	end
 	function T.Queda()
 		alDia()
 		return math.max(0, tope() - gastado)
+	end
+	-- 1.7.1 (L1): ¿corre ahora un pedazo de fondo (entre Abrir y Cerrar)? Lo urgente que se pide desde ahí (el
+	-- primer tramo del camino de la flecha, 3 ms) espera a su propio cuadro en vez de sumarse a este.
+	function T.Dentro()
+		alDia()
+		return abiertos > 0
 	end
 	local urgenteEn, urgenteQuien = nil, nil
 	T.URGENTE_CUADROS = 2

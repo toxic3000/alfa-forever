@@ -89,7 +89,7 @@ CAPTURAS = {
     "mundo": ("tools/banco/shot-159-manual-mundo.png", VENTANA),
     "asistente": ("tools/banco/shot-v-asistente.png", None),
     "biblioteca": ("tools/banco/shot-v-biblioteca.png", None),
-    "enciclopedia": ("tools/banco/shot-v-enciclopedia.png", None),
+    "enciclopedia": ("tools/banco/shot-171-zona.png", None),   # 1.7.1: galeria171.lua
     "rastreador": ("tools/banco/shot-170-recuadro-guia.png", None),   # 1.7.0: galeria170_recuadro.lua (al doble)
     "monturas": ("tools/banco/shot-monturas.png", None),
     "planes": ("tools/banco/shot-planes.png", None),

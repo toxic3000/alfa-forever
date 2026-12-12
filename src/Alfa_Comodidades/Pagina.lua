@@ -141,6 +141,10 @@ local GRUPOS = {
 		{ k = "cuadroIDSiempre", hija = "cuadroID", titulo = L["Verlo siempre"],
 			existe = function() return not (N.Sencillo and N.Sencillo()) end,
 			texto = L["El ID sale siempre, sin presionar Mayús."], buscar = "always show id" },
+		-- 1.7.1 (U2): no depende de «Mejorar el cuadro» (vale también para los objetos).
+		{ k = "cuadroTodo", titulo = L["Ver siempre todas las líneas de Alfa"],
+			texto = L["Alfa pone en el cuadro de un objeto o una criatura sus dos líneas más útiles y, con Mayús presionada, todas. Enciéndelo para verlas siempre todas."],
+			buscar = "show all tooltip lines, full tooltip, tooltip lines, always show everything, shift more" },
 	} },
 	{ k = "marcos", titulo = L["Marcos y barra"], filas = {
 		{ k = "colores", titulo = L["Colores de clase en los marcos"],

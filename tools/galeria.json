@@ -1,4 +1,47 @@
 {
+ "01-inicio.png": {
+  "captura": "shot-159-manual-inicio.png",
+  "version": "1.7.1",
+  "fecha": "2026-12-11 19:05",
+  "versiones_en_texto": [
+   "1.7.1"
+  ],
+  "estilo": "marco"
+ },
+ "03-rutas.png": {
+  "captura": "shot-159-manual-rutas.png",
+  "version": "1.7.1",
+  "fecha": "2026-12-11 19:05",
+  "versiones_en_texto": [
+   "1.7.1"
+  ],
+  "estilo": "marco"
+ },
+ "05-enciclopedia.png": {
+  "captura": "shot-v-enciclopedia.png",
+  "version": "1.7.1",
+  "fecha": "2026-12-11 19:05",
+  "versiones_en_texto": [],
+  "estilo": "marco"
+ },
+ "06-mazmorras.png": {
+  "captura": "shot-159-manual-mazmorras.png",
+  "version": "1.7.1",
+  "fecha": "2026-12-11 19:05",
+  "versiones_en_texto": [
+   "1.7.1"
+  ],
+  "estilo": "marco"
+ },
+ "25-mundo.png": {
+  "captura": "shot-159-manual-mundo.png",
+  "version": "1.7.1",
+  "fecha": "2026-12-11 19:05",
+  "versiones_en_texto": [
+   "1.7.1"
+  ],
+  "estilo": "marco"
+ },
  "26-rastreador.png": {
   "captura": "shot-159-manual-rastreador.png",
   "version": "1.7.0",

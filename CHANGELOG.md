@@ -1,18 +1,58 @@
 # Cambios de Alfa
 
-## 1.7.1 — (título) (11/12/2026)
+## 1.7.1 — Qué cae en tu zona (11/12/2026)
 
-(Una línea de qué trae.)
+La Enciclopedia vuelve al menú y te dice qué sueltan los enemigos de cada zona; guardas tus búsquedas con un clic; y Alfa habla menos y va más ligera.
 
 **Español**
 
-*Arreglos de lo que viste en el juego*
-- 
+*Enciclopedia*
+- **De vuelta en el menú:** está en Misiones, junto a Mis misiones y Mazmorras.
+- **Lo que sueltan los enemigos de cada zona:** elige una de 46 zonas, una mazmorra o «Donde estoy», y verás todo lo que cae ahí, con su porcentaje, a qué criatura te conviene cazar y cuántas hay. Los porcentajes son aproximados, y lo que tú cazas también cuenta.
+- **Lo que más deja primero:** ordena lo de una zona por dinero (lo que vale, qué tan seguido cae y cuántas criaturas hay), con los precios de tu reino.
+- **Tus búsquedas, guardadas:** combina zona, tipo, calidad («verde o mejor»), nivel, ranura y probabilidad, y guárdala con un clic; su nombre se pone solo. También hay cuatro ya hechas, como «Mejoras para mi nivel» y «Enemigos de donde estoy».
+- **Menos botones a la vista:** quedan los filtros que más se usan y los demás van en «Más filtros». Uno puesto siempre se ve.
+- **La ficha de una zona** dice quiénes son sus enemigos y qué sueltan, con los que puedes cazar primero.
+- **Más corto:** `/alfa botin zona` abre lo que cae donde estás.
+
+*Menos ruido*
+- **El cuadro de un objeto o una criatura, en dos líneas:** las dos que más te sirven. Con Mayús salen todas, y en Ajustes puedes pedirlas siempre.
+- **Al terminar una vuelta de oro, una sola tarjeta** compara lo que Alfa calculó con lo que ganaste, sin contar el correo.
+
+*Más ligera*
+- **Lo que Alfa calcula de fondo va en pedazos más cortos,** para que no se sienta mientras juegas.
+- **«Llévame a… > Por ciudad»** arma su lista sin dar un jalón.
+- **Entrar por primera vez con una versión nueva** cuesta menos.
+
+*Arreglos*
+- **Tu ficha ya no se queda en 0 de oro** ni sin oficios al salir del juego.
+- **«La última vez…»** vuelve a decir las misiones que dejaste listas para entregar.
+- **`/alfa confirmar` es más corto:** pocas cosas que probar, y casi todas se marcan solas mientras juegas.
 
 **English**
 
-*Fixes for what you saw in the game*
-- 
+*Encyclopedia*
+- **Back in the menu:** it's under Quests, next to My quests and Dungeons.
+- **What the enemies of each zone drop:** pick one of 46 zones, a dungeon or "Where I am", and you'll see everything that drops there, with its chance, which creature is best to hunt and how many there are. The chances are approximate, and what you hunt counts too.
+- **Best earners first:** sort a zone's drops by money (what they're worth, how often they drop and how many creatures there are), using your realm's prices.
+- **Your searches, saved:** combine zone, type, quality ("green or better"), level, slot and chance, and save it with one click; it names itself. There are also four ready-made ones, such as "Upgrades for my level" and "Enemies where I am".
+- **Fewer buttons in sight:** the most used filters stay and the rest go under "More filters". One you've set always shows.
+- **A zone's card** tells you who its enemies are and what they drop, with the ones you can hunt first.
+- **Shorter:** `/alfa botin zona` opens what drops where you are.
+
+*Less noise*
+- **An item or creature tooltip, in two lines:** the two that help you most. Hold Shift to see them all, or ask for all of them always in Settings.
+- **When you finish a gold round, a single card** compares what Alfa estimated with what you earned, not counting the mail.
+
+*Lighter*
+- **What Alfa works out in the background runs in shorter pieces,** so you don't feel it while you play.
+- **"Take me to… > By city"** builds its list without a stutter.
+- **Logging in for the first time with a new version** costs less.
+
+*Fixes*
+- **Your card no longer stays at 0 gold** or without professions when you leave the game.
+- **"Last time…"** tells you again which quests you left ready to turn in.
+- **`/alfa confirmar` is shorter:** few things to try, and almost all of them check themselves off while you play.
 
 ## 1.7.0 — Oro, botín y manada (11/12/2026)
 

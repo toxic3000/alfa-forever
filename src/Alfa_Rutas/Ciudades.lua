@@ -144,8 +144,9 @@ end
 
 local function delPapel(X, rol, map, desde, ceder)
 	local mejor, md, quien
-	local ok, ids = pcall(X.ConRol, rol)
-	for _, id in ipairs(ok and type(ids) == "table" and ids or {}) do
+	-- (1.7.1, L3: en pedacitos; sin pcall, que no deja ceder dentro: BD.ConRol ya cuida lo suyo)
+	local ids = X.ConRol(rol, ceder)
+	for _, id in ipairs(type(ids) == "table" and ids or {}) do
 		local okN, npc = pcall(X.Pnj, id)
 		if okN and type(npc) == "table" and not npc.instance and amistoso(npc.faction) then
 			local s, d = enMapa(npc.spawns, map, desde)
@@ -161,13 +162,13 @@ local function buzon(X, map, desde, ceder)
 	local ids = {}
 	pcall(X.Each, "object", function(id) ids[#ids + 1] = id end)
 	local mejor, md
-	for i, id in ipairs(ids) do
-		local ok, o = pcall(X.ObjetoMundo, id)
+	for _, id in ipairs(ids) do
+		local ok, o = pcall(X.ObjetoMundo, id, "buzon") -- (1.7.1, L3: de lo que no es un buzón no arma sus lugares)
 		if ok and type(o) == "table" and o.mailbox and amistoso(o.faction) then
 			local s, d = enMapa(o.spawns, map, desde)
 			if s and (not md or d < md) then mejor, md = s, d end
 		end
-		if i % 40 == 0 then ceder() end
+		ceder() -- (solo suelta si ya se pasó de su tiempo)
 	end
 	return mejor
 end
@@ -190,7 +191,12 @@ local function armar(X, map, desde, ceder)
 				poner(cat, s, q)
 			end
 		elseif cat.tipo == "trainer" then
+			-- (1.7.1, L3: lo de los oficios viene en un paquete a pedido, que no se puede partir: va en su propio cuadro)
+			local D = rawget(_G, "AlfaDatos")
+			local falta = D and D.ObjetosListos and not D.ObjetosListos()
+			if falta then ceder(true) end
 			local mias, otras = oficios()
+			if falta then ceder(true) end
 			local hechos = {}
 			for _, grupo in ipairs({ mias, otras }) do
 				local lista = {}

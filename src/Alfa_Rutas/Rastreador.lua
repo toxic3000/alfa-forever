@@ -4270,8 +4270,32 @@ N.Reemplazar("GUIDE_END", function() end, function() return est.fin ~= nil end)
 Rs.PedidoFin = pedidoFin -- (el fin de una guía: alTerminar, más abajo; y el banco)
 local function revisarVentana() pedidoVentana({}) end
 Rs.RevisarVentana = revisarVentana
+-- 1.7.1 (L4): la primera vez que entras, el rastreador leía tu guía (su paquete), se armaba y se pintaba en el mismo
+-- cuadro en que arranca todo Alfa: era la mitad de ese cuadro. Ahora cada cosa va en el suyo, en los tres que siguen,
+-- todavía bajo la pantalla de carga. En pelea (un /reload a media pelea), de una vez, como siempre.
+local porArmar = false
+local function armarPronto()
+	if porArmar then return end
+	porArmar = true
+	N.Despues(0, function()
+		if Gu.PasoVivo then Gu.PasoVivo() end -- (los botones de Comodidades la preguntan en este mismo cuadro: se lee una vez)
+		N.Despues(0, function()
+			if not F then construir() end
+			N.Despues(0, function()
+				porArmar = false
+				if F:IsShown() ~= Rs.DebeVerse() then revisarVentana() end -- (si alguien ya lo enseñó, ya está pintado)
+			end)
+		end)
+	end)
+end
 for _, ev in ipairs({ "PLAYER_ENTERING_WORLD", "PLAYER_REGEN_DISABLED", "PLAYER_REGEN_ENABLED" }) do
-	N.Evento(ev, function(e) if e == "PLAYER_ENTERING_WORLD" then adentroAbierto = false end revisarVentana() end)
+	N.Evento(ev, function(e)
+		if e == "PLAYER_ENTERING_WORLD" then
+			adentroAbierto = false
+			if not F and not enPelea() then return armarPronto() end
+		end
+		revisarVentana()
+	end)
 end
 N.Escuchar("SETTING_CHANGED", function(ruta)
 	if ruta == "ui.shown" or ruta == "ui.combat" or ruta == "ui.instance" or ruta == "" then revisarVentana() end

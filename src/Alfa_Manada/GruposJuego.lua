@@ -153,3 +153,19 @@ if N.Confirmar then
 			abrir = function() Gj.Imprimir() end },
 	})
 end
+
+-- 1.7.1 (P2, T4): en lo que falta probar de esta versión. Decide si G7 entra.
+if N.PorProbar then
+	N.PorProbar({ id = "manada.gruposJuego", modulo = "manada", orden = 30, minutos = 1, titulo = L["El buscador de grupos del juego"],
+		paso = L["Abre el buscador de grupos del juego y busca grupos de misiones una vez."],
+		hecho = function()
+			local g = Gj.Medir()
+			if not g.api then return "no", L["Forever no trae buscador de grupos."] end
+			if (g.conMision or 0) > 0 then return "si", format(L["Viste %d grupos que decían su misión."], g.conMision) end
+			if (g.busquedas or 0) > 0 and (g.resultados or 0) > 0 then
+				return "no", format(L["Salieron %d grupos y ninguno decía su misión."], g.resultados)
+			end
+			if g.activo == false then return "no", L["El juego lo trae apagado."] end
+			return "falta", (g.busquedas or 0) > 0 and L["buscaste y no salió ningún grupo; prueba otra categoría"] or nil
+		end })
+end

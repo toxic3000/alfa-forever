@@ -654,3 +654,14 @@ M.EN["Inicio"] = "Home"
 -- 1.7.0 (frente E: economía)
 M.EN["%s, desde el %s: %d visitas; %d de %d botones usados"] = "%s, since %s: %d visits; %d of %d buttons used"
 M.EN["sin usar: %s"] = "never used: %s"
+-- 1.7.1 (confirmar)
+M.EN["%s y %d más"] = "%s and %d more"
+M.EN["Desde el %s: entradas al juego, %d; Alfa abierta, %d. Lo que más ves: %s"] = "Since %s: times you entered the game, %d; times Alfa was opened, %d. What you look at most: %s"
+M.EN["nada aún"] = "nothing yet"
+M.EN["Lo que nunca abriste: %s"] = "What you never opened: %s"
+M.EN["Los botones que más usas: %s"] = "The buttons you use most: %s"
+M.EN["%s %d de %d"] = "%s %d of %d"
+M.EN["Botones sin tocar en lo que abres: %s"] = "Untouched buttons in what you do open: %s"
+M.EN["Aún no hay nada contado: abre Alfa y úsala un rato."] = "Nothing counted yet: open Alfa and use it for a while."
+M.EN["qué páginas y botones de Alfa usas más y cuáles nunca (solo en tu PC)"] = "which Alfa pages and buttons you use most and which never (only on your PC)"
+-- (fin de 1.7.1 confirmar)

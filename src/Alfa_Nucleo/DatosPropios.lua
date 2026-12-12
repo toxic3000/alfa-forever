@@ -885,6 +885,29 @@ function AD.Mision(qid)
 	return r
 end
 
+-- 1.7.1 (L2): las misiones que traen un campo (su número en AD.Mision), de una pasada por el texto y una vez por sesión.
+-- Para buscar las pocas que piden un oficio (13: unas 140) o que son de un grupo excluyente (10: unas 430) se armaba el
+-- registro de las ~4 400: 0,15 s de un jalón en el banco (abrir la guía de Pesca, o leer una misión excluyente).
+-- Se pide con AD.Cada("misiones", fn, campo). -> { qid, ... } por id (la lista guardada: no se cambia)
+local function misionesCon(campo)
+	local clave = "misionesCon" .. campo
+	local t = AD.Derivado(clave)
+	if t then return t end
+	if not AD.Cargar() then return {} end
+	t = {}
+	local visto = {}
+	local forma = "\n(%d+)\t" .. ("[^;\n]*;"):rep(campo - 1) .. "[^;\n]"
+	for _, b in ipairs(crudo.misiones or {}) do
+		for id in gmatch(b, forma) do
+			id = tonumber(id)
+			if not visto[id] then visto[id] = true t[#t + 1] = id end
+		end
+	end
+	table.sort(t)
+	AD.Derivado(clave, t)
+	return t
+end
+
 local anotarZona -- (abajo, con AD.EnMapa)
 -- 1.5.8 (destinos): los continentes de tools/datos.py (CONTINENTES). Ahí el 5.º número de un lugar
 -- es su altura cuando no está sobre el terreno (un piso de Ventormenta, Entrañas o Forjaz bajo
@@ -1278,7 +1301,7 @@ end
 -- Forever: AD.DeLoAprendido(tipo, id, campo)). Nunca en combate: AD.Cargar()
 -- no carga el paquete en una pelea y entonces todo da vacío.
 --
---   AD.Cada(tipo, fn)            fn(id) por cada registro ("misiones", "pnj",
+--   AD.Cada(tipo, fn, campo?)    fn(id) por cada registro ("misiones", "pnj",
 --                                "objetos_mundo", "objetos", "botin"); fn -> true para
 --   AD.Pnj(id) / AD.ObjetoMundo(id) -> { id, lugares, mundo, da = {qid}, recibe = {qid} } | nil
 --   AD.ConRol(rol) -> { id, ... }   "da", "recibe" (misiones) o "vende" (objetos)
@@ -1294,9 +1317,10 @@ end
 --   AD.Nombre(tipo, id) -> texto | nil   (del juego o de lo aprendido; nunca del paquete: abajo)
 ---------------------------------------------------------------------------
 
-function AD.Cada(tipo, fn)
+-- (1.7.1, L2: `campo`, opcional, solo de "misiones": las que traen ese campo, sin armar las demás)
+function AD.Cada(tipo, fn, campo)
 	if type(fn) ~= "function" or not AD.Cargar() then return end
-	local l = idsDe(tipo)
+	local l = campo and tipo == "misiones" and misionesCon(campo) or idsDe(tipo)
 	for i = 1, #l do
 		if fn(l[i]) == true then return end
 	end
@@ -2165,6 +2189,10 @@ end
 ---------------------------------------------------------------------------
 local derivados = {} -- índices armados una vez por paquete (se olvidan con AD.Olvidar)
 function AD.OlvidarDerivados() derivados = {} end
+function AD.Derivado(nombre, valor) -- (para lo de más arriba; valor = lo guarda)
+	if valor ~= nil then derivados[nombre] = valor end
+	return derivados[nombre]
+end
 
 function AD.Mazmorra(id)
 	id = tonumber(id)
@@ -3038,23 +3066,63 @@ end
 -- El índice se arma una vez de una pasada por el texto del paquete (sin armar
 -- un registro por PNJ).
 ---------------------------------------------------------------------------
-local function indiceInstructores()
+-- 1.7.1 (L1): `ceder` (opcional) = desde una tarea de fondo, en pedacitos: de una vez son ~8 ms en el banco (la
+-- primera vez que se mira si te toca entrenar, dentro de «¿Qué quieres hacer?»).
+-- 1.7.1 (L2, L3): la misma pasada anota también quién hace qué (comerciante, banquero, maestro de vuelo...): «Buscar
+-- cerca» y «Por ciudad» leían la ficha entera de cada criatura para saberlo, una pasada por papel (0,15-0,2 s de un
+-- jalón la primera vez).
+local PAPELES = {} -- (los de AD.BANDERAS menos «da misiones», que ya tiene su índice)
+for nombre, b in pairs(BANDERAS) do if nombre ~= "misiones" then PAPELES[nombre] = b end end
+local function indiceInstructores(ceder)
 	if derivados.instructores then return derivados.instructores end
-	local t = {}
-	if not AD.Cargar() then return t end
+	local t, n = {}, 0
+	local papeles, visto = {}, {}
+	for nombre in pairs(PAPELES) do papeles[nombre] = {} end
+	if not AD.Cargar() then return t, papeles end
+	local d = derivados -- (si en medio se olvidan, lo leído era de los datos de antes: no se guarda en los nuevos)
 	-- 1.6.1: solo el id y el 4.º campo (las banderas) con un patrón; partir en campos las ~7 900 líneas de pnj_info
 	-- de un jalón eran 74-78 ms en el banco y 105-113 ms en el juego (el «trabajo de fondo» más largo del 07/12,
 	-- al abrir Inicio). Las líneas con menos de 4 campos no tienen banderas: no casan, como antes (0 = sin bandera).
 	for _, b in ipairs(crudo.pnj_info or {}) do
 		for id, f, resto in gmatch(b, "\n(%d+)\t[^;\n]*;[^;\n]*;[^;\n]*;([^;\n]*)([^\n]*)") do
-			if conBandera(num(f) or 0, BANDERAS.entrena) then
-				local tipo, clase = match(resto, "^;([^;]*);?([^;]*)")
-				t[#t + 1] = { id = tonumber(id), tipo = num(tipo) or 0, clase = num(clase) }
+			if f ~= "" and f ~= "0" then
+				f = num(f) or 0
+				if conBandera(f, BANDERAS.entrena) then
+					local tipo, clase = match(resto, "^;([^;]*);?([^;]*)")
+					t[#t + 1] = { id = tonumber(id), tipo = num(tipo) or 0, clase = num(clase) }
+				end
+				-- (repetida en dos bloques: vale la primera, como en AD.Info)
+				id = tonumber(id)
+				if not visto[id] then
+					visto[id] = true
+					for nombre, b in pairs(PAPELES) do
+						if f >= b and floor(f / b) % 2 == 1 then
+							local l = papeles[nombre]
+							l[#l + 1] = id
+						end
+					end
+				end
 			end
+			n = n + 1
+			if ceder and n % 200 == 0 then ceder() end
 		end
 	end
-	derivados.instructores = t
-	return t
+	for _, l in pairs(papeles) do table.sort(l) end -- (en el orden de AD.Cada)
+	d.instructores, d.papeles = t, papeles
+	return t, papeles
+end
+function AD.PrepararInstructores(ceder) indiceInstructores(ceder) end
+-- 1.7.1: AD.Papel(nombre, ceder) -> { id, ... } | nil: los PNJ del paquete con ese papel (los nombres de AD.BANDERAS:
+-- "vende", "repara", "banco", "vuelos"...), por id. La lista es la guardada: no se cambia. En combate, si todavía no se
+-- había leído, nil (nada pesado en una pelea).
+function AD.Papel(nombre, ceder)
+	if not PAPELES[nombre] then return nil end
+	local p = derivados.papeles
+	if not p then
+		if enCombate() then return nil end
+		p = select(2, indiceInstructores(ceder))
+	end
+	return p and p[nombre] or {}
 end
 function AD.Instructores(tipo, clase)
 	local out = {}

@@ -14,7 +14,16 @@
 
 ---
 
-## 🆕 New in 1.7.0 — gold, loot and the pack / Lo nuevo: oro, botín y manada
+## 🆕 New in 1.7.1 — what drops in your zone / Lo nuevo: qué cae en tu zona
+
+- **📖 What drops in your zone / Lo que cae en tu zona** — the Encyclopedia is back in the menu, under Quests: pick a zone, a dungeon or "Where I am" and see everything its enemies drop, with its chance, who is best to hunt and how many there are. Or type `/alfa botin zona`. · La Enciclopedia vuelve al menú, en Misiones: elige una zona, una mazmorra o «Donde estoy» y ves todo lo que sueltan sus enemigos, con su porcentaje, a quién te conviene cazar y cuántos hay. O escribe `/alfa botin zona`.
+- **🔎 Your searches, saved / Tus búsquedas, guardadas** — combine zone, quality, level and how often it drops, and repeat it with one click; "Best earners first" sorts your zone by money. · Combina zona, calidad, nivel y qué tan seguido cae, y repítela con un clic; «Lo que más deja primero» ordena tu zona por dinero.
+- **🤫 Less noise / Menos ruido** — item and creature tooltips show the two Alfa lines that help you most; hold Shift for all of them. · El cuadro de un objeto o una criatura trae las dos líneas de Alfa que más te sirven; con Mayús, todas.
+- **⚡ Lighter / Más ligera** — background work runs in shorter pieces and the city list no longer stutters. · Lo que Alfa calcula de fondo va en pedazos más cortos y la lista de ciudades ya no da un jalón.
+
+---
+
+## 1.7.0 — gold, loot and the pack / oro, botín y manada
 
 - **🧭 Your quests, by the shortest route / Tus misiones por la ruta más corta** — Alfa mixes accepting, doing and turning in, in the order that takes you the least time, along the path you'll really walk. If something is far away it tells you how many minutes it adds before including it, and it rearranges itself as you go. · Alfa mezcla aceptar, hacer y entregar en el orden que te lleva menos tiempo, por el camino de verdad. Si algo queda lejos, te dice cuántos minutos suma antes de meterlo, y se acomoda sola mientras avanzas.
 - **📜 One tracker, nothing floating / Un solo recuadro, sin nada flotando** — what you're doing, how to get there and what comes next, with the target and item buttons inside. What you turn in disappears right away, what you've already done never shows up in a route, and **Read my progress** brings it up to date with one click. · Qué haces, cómo llegas y qué sigue, con los botones de apuntar y de objetos adentro. Lo que entregas desaparece al momento, lo ya hecho no sale en ninguna ruta y **Leer mi avance** lo pone al día con un clic.

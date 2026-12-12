@@ -14,12 +14,12 @@
 --                                           end = { npc, object }, objectives = { { type, id, count } },
 --                                           rewards, choices, pre, preAny, races, classes, faction, limit }
 --   BD.Pnj(id) -> { id, name*, level, elite, rare, boss, faction, instance, spawns, dentro } | nil
---   BD.ObjetoMundo(id) -> { id, name*, instance, spawns, dentro } | nil
+--   BD.ObjetoMundo(id, clase?) -> { id, name*, instance, spawns, dentro } | nil
 --       (instance: el mapa de la mazmorra donde está; entonces spawns = {} y sus lugares en dentro)
 --   BD.Objeto(item, catalogo) -> { id, name*, quality, sources = { { type, npc|object, chance } } } | nil
 --       (catalogo: también lo que no es de misión, del catálogo de Alfa; lo carga fuera de combate)
 --   BD.Nombre(kind, id) -> texto | nil    ("quest" | "npc" | "object" | "item"; lo que falta se pide al juego)
---   BD.CadaMision(fn(qid))                BD.ConRol(rol) -> { npc, ... } ("innkeeper", "banker"..., "class:MAGE",
+--   BD.CadaMision(fn(qid))                BD.ConRol(rol, ceder?) -> { npc, ... } ("innkeeper", "banker"..., "class:MAGE",
 --                                         "trainer:186")    BD.Each("object", fn(id)) (los objetos del mundo con info)
 --   BD.Cerca(lugares, desde) -> lugar, segundos       (el que tardas menos en línea recta)
 --   BD.FinDe(refs, desde, p) -> { npc|object, name, spawn, travel, hostile, faction } | nil
@@ -155,9 +155,16 @@ function BD.Pnj(id)
 	return r
 end
 
-function BD.ObjetoMundo(id)
+-- 1.7.1 (L3): `clase` (opcional: "buzon", "cofre"...) = solo si es de esa clase, y se mira antes de armar sus lugares: la
+-- primera «Por ciudad» armaba los ~1 000 objetos del mundo para quedarse con unos cuantos buzones.
+function BD.ObjetoMundo(id, clase)
 	id = tonumber(id)
 	if not id or id <= 0 then return nil end
+	if clase then
+		local D = AD()
+		local i = D and llamar(D.ObjetoMundoInfo, id)
+		if not i or i.clase ~= clase then return nil end
+	end
 	local clave = "o:" .. id
 	if cache[clave] then return cache[clave] end
 	local D = AD()
@@ -277,7 +284,9 @@ local ROL = { innkeeper = "posada", flightmaster = "vuelos", vendor = "vende", r
 	auctioneer = "subasta", stablemaster = "establos", trainer = "entrena" }
 local CLASE_NUM = { WARRIOR = 1, PALADIN = 2, HUNTER = 3, ROGUE = 4, PRIEST = 5, SHAMAN = 7, MAGE = 8, WARLOCK = 9, DRUID = 11 }
 local porRol = {}
-function BD.ConRol(rol)
+-- 1.7.1 (L3): `ceder` (opcional) = desde una tarea de fondo, la pasada por las ~7 900 criaturas en pedacitos (y sin pcall
+-- alrededor: Lua 5.1 no cede dentro). La primera «Por ciudad» eran 0,1 s de una vez.
+function BD.ConRol(rol, ceder)
 	if porRol[rol] then return porRol[rol] end
 	local D = AD()
 	if not (D and D.Listo and D.Listo() and D.Cada) then return {} end
@@ -285,6 +294,7 @@ function BD.ConRol(rol)
 	local clase = type(rol) == "string" and rol:match("^class:(%u+)$")
 	local linea = type(rol) == "string" and tonumber(rol:match("^trainer:(%d+)$"))
 	if clase then
+		if ceder and D.PrepararInstructores then D.PrepararInstructores(ceder) end
 		out = llamar(D.Instructores, 0, CLASE_NUM[clase] or 0) or {}
 	elseif linea then
 		local o = D.Oficio and llamar(D.Oficio, linea)
@@ -295,10 +305,10 @@ function BD.ConRol(rol)
 	else
 		local bandera = ROL[rol]
 		if not bandera then return {} end
-		D.Cada("pnj_info", function(id)
-			local i = llamar(D.Info, id)
-			if i and i.es and i.es[bandera] then out[#out + 1] = id end
-		end)
+		-- (1.7.1: de una sola pasada para todos los papeles, sin armar la ficha de cada criatura)
+		local l = D.Papel and D.Papel(bandera, ceder)
+		if not l then return {} end
+		for _, id in ipairs(l) do out[#out + 1] = id end
 	end
 	porRol[rol] = out
 	return out

@@ -149,7 +149,8 @@ local function alObjeto(globo, _, id)
 	if #lineas == 0 then return end
 	local lr, lg, lb, rr, rg, rb = colores()
 	for _, l in ipairs(lineas) do N.AgregarLinea(globo, l[1], l[2], lr, lg, lb, rr, rg, rb) end
-	if N.Ajuste("lookup.altClick") ~= false then N.AgregarLinea(globo, L["Alt+clic: de dónde sale"], nil, rr, rg, rb) end
+	-- (una pista: va al final, y sin Mayús casi siempre queda escondida; 1.7.1, U2)
+	if N.Ajuste("lookup.altClick") ~= false then N.AgregarPista(globo, L["Alt+clic: de dónde sale"], rr, rg, rb) end
 end
 
 ---------------------------------------------------------------------------

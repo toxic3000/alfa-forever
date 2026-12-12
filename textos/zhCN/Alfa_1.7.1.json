@@ -1,1 +1,9 @@
-{}
+{
+ "Qué cae en tu zona": "你所在地区的掉落",
+ "La Enciclopedia volvió al menú, en Misiones. Elige una zona, una mazmorra o «Donde estoy» y verás todo lo que sueltan sus enemigos, con su porcentaje y a quién te conviene cazar.": "百科回到了菜单的“任务”中。选择地区、地下城或“我所在的地方”，即可查看敌人的全部掉落、概率以及最值得狩猎的目标。",
+ "Guarda tus búsquedas: combina zona, calidad, nivel y qué tan seguido cae, y con un clic queda en «Mis búsquedas». Ya vienen cuatro hechas.": "保存你的搜索：组合地区、品质、等级和掉落频率，一键存入“我的搜索”。已有四个现成的搜索。",
+ "¿Qué te deja más dinero donde estás? Ordena lo de tu zona por «Lo que más deja primero»: cuenta lo que vale y qué tan seguido cae.": "你所在的地方什么最赚钱？将此地区按“最赚钱优先”排序：会同时计算价值和掉落频率。",
+ "Menos letras: al pasar el ratón por un objeto o una criatura salen las dos líneas de Alfa que más te sirven. Con Mayús, todas.": "文字更少：将鼠标移到物品或生物上，只显示 Alfa 最有用的两行。按住 Shift 显示全部。",
+ "Más ligera: lo que Alfa calcula de fondo va en pedazos más cortos, y la lista de ciudades ya no da un jalón.": "更轻快：Alfa 的后台计算分成更短的小段，城市列表也不再卡顿。",
+ "¿Me ayudas a revisarla? /alfa confirmar trae unas pocas cosas que probar, y casi todas se marcan solas mientras juegas.": "帮我检查一下？/alfa confirmar 列出了几件要试的事，几乎都会在你游戏时自动勾选。"
+}

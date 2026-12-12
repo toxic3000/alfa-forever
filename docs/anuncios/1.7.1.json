@@ -1,0 +1,52 @@
+{
+  "formato": 2,
+  "tema": "Qué cae en tu zona",
+  "estilo": "dorado",
+  "tarjetas": [
+    {
+      "etiqueta": "Enciclopedia",
+      "titulo": "¿Qué cae en tu zona?",
+      "subtitulo": "Todo lo que sueltan los enemigos de donde estás, con su porcentaje y a quién te conviene cazar.",
+      "fondo": "campo-niebla",
+      "foco": 0.4,
+      "capturas": [
+        {
+          "captura": "171-zona",
+          "escena": "galeria171.lua",
+          "entorno": {
+            "BANCO_FIEL": "1"
+          }
+        }
+      ],
+      "llamada": {
+        "texto": "Elige zona o mazmorra",
+        "globo": [460, 182],
+        "boton": "Donde estoy",
+        "captura": 0
+      },
+      "alt": "Alfa 1.7.1, Enciclopedia: los objetos que caen en los Páramos de Poniente, con su porcentaje, la criatura que conviene cazar y cuánto deja cada muerte."
+    },
+    {
+      "etiqueta": "Mis búsquedas",
+      "titulo": "Guarda lo que buscas",
+      "subtitulo": "Zona, calidad, nivel y qué tan seguido cae: repite tu búsqueda con un clic.",
+      "fondo": "bosque-luz",
+      "capturas": [
+        {
+          "captura": "171-busquedas",
+          "escena": "galeria171.lua",
+          "entorno": {
+            "BANCO_FIEL": "1"
+          }
+        }
+      ],
+      "llamada": {
+        "texto": "Se guarda con un clic",
+        "globo": [806, 573],
+        "boton": "Guardar lo que busco ahora",
+        "captura": 0
+      },
+      "alt": "Alfa 1.7.1, Mis búsquedas: el menú con una búsqueda guardada, las cuatro que ya trae Alfa y «Guardar lo que busco ahora»."
+    }
+  ]
+}

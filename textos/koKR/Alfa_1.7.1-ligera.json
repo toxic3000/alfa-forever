@@ -1,0 +1,18 @@
+{
+ "en el más largo: %s": "가장 길었던 순간: %s",
+ "el cuadro duró %d ms": "한 프레임에 %d ms",
+ "tocaste «%s»": "“%s” 클릭",
+ "pantalla de carga": "로딩 화면",
+ "en pelea": "전투 중",
+ "la memoria subió %.1f MB": "메모리 %.1f MB 증가",
+ "se limpiaron %.1f MB de memoria": "메모리 %.1f MB 정리",
+ "también: %s": "그 밖에: %s",
+ "el juego no está midiendo los cuadros": "게임이 프레임을 측정하지 않고 있습니다",
+ "llevas %d de 20 min": "현재 20분 중 %d분",
+ "El trabajo de fondo más largo tardó %.1f ms (%s).": "가장 긴 백그라운드 작업에 %.1fms가 걸렸습니다 (%s).",
+ "Un cuadro de %d ms sin causa, a los %d min.": "원인을 알 수 없는 %dms 프레임, %d분째.",
+ "En %d min, ningún trabajo de fondo pasó de 8 ms.": "%d분 동안 8ms를 넘긴 백그라운드 작업이 없습니다.",
+ "El tirón más largo con causa: %d ms (%s).": "원인을 아는 가장 긴 끊김: %dms (%s).",
+ "Alfa sin tirones mientras juegas": "플레이하는 동안 끊김 없는 Alfa",
+ "Juega 20 minutos o más, como siempre: Alfa se mide sola y lo marca aquí.": "평소처럼 20분 이상 플레이하세요. Alfa가 스스로 측정해 여기에 표시합니다."
+}

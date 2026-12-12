@@ -1,0 +1,15 @@
+{
+ "Mayús: más": "Shift: mais",
+ "Ver siempre todas las líneas de Alfa": "Ver sempre todas as linhas do Alfa",
+ "Alfa pone en el cuadro de un objeto o una criatura sus dos líneas más útiles y, con Mayús presionada, todas. Enciéndelo para verlas siempre todas.": "O Alfa coloca na dica de um item ou de uma criatura suas duas linhas mais úteis e, com Shift pressionado, todas. Ligue para ver sempre todas.",
+ "Ganaste %s en %s, sin contar el correo.": "Você ganhou %s em %s, sem contar o correio.",
+ "En %s no entró oro (sin contar el correo).": "Em %s não entrou ouro (sem contar o correio).",
+ "Lo que juntaste para la subasta vale unos %s.": "O que você juntou para o leilão vale uns %s.",
+ "Alfa calculaba unos %s: salió casi igual.": "O Alfa calculava uns %s: saiu quase igual.",
+ "Alfa calculaba unos %s: salió %d %% más.": "O Alfa calculava uns %s: saiu %d%% a mais.",
+ "Alfa calculaba unos %s: salió %d %% menos.": "O Alfa calculava uns %s: saiu %d%% a menos.",
+ "Alfa calculaba unos %s; lo que traes sin vender no está contado.": "O Alfa calculava uns %s; o que você ainda não vendeu não está contado.",
+ "Vueltas de oro: aún no; termina una y vende lo que juntaste.": "Voltas de ouro: ainda não; termine uma e venda o que juntou.",
+ "Vueltas de oro (%d): ganaste el %d %% de lo calculado; a menos de 30 %% del cálculo, %d: coincide": "Voltas de ouro (%d): você ganhou %d%% do calculado; a menos de 30%% do cálculo, %d: confere",
+ "Vueltas de oro (%d): ganaste el %d %% de lo calculado; a menos de 30 %% del cálculo, %d: no coincide": "Voltas de ouro (%d): você ganhou %d%% do calculado; a menos de 30%% do cálculo, %d: não confere"
+}

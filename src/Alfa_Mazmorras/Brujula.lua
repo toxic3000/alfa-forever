@@ -1171,5 +1171,21 @@ if N.Confirmar then
 	})
 end
 
+-- 1.7.1 (P2, T1): lo que falta probar de esta versión. El lugar lo dice la sonda, sola; si el plano se
+-- entiende sin paredes (M6), solo lo dice el ojo del jugador.
+if N.PorProbar then
+	N.PorProbar({ id = "mazmorras.lugar", modulo = "mazmorras", orden = 21, solo = true, titulo = L["¿Alfa sabe dónde estás dentro de una mazmorra?"],
+		paso = L["Se marca al entrar a una mazmorra."],
+		hecho = function()
+			local s = Bj.LeerSonda()
+			if not s then return nil end
+			if s.pos then return "si", L["El juego sí dice dónde estás: el plano te sigue."] end
+			return "no", L["El juego no lo dice: tu lugar en el plano sale aproximado."]
+		end })
+	N.PorProbar({ id = "mazmorras.plano", modulo = "mazmorras", orden = 20, minutos = 5, titulo = L["El plano de la mazmorra"],
+		paso = L["Entra a una mazmorra, aprieta M y ve hacia el siguiente jefe mirando el plano."],
+		ojo = { pregunta = L["¿Con el plano supiste hacia dónde ir?"], si = L["Sí, se entiende"], no = L["No, le faltan paredes"] } })
+end
+
 AlfaMazmorras = type(AlfaMazmorras) == "table" and AlfaMazmorras or {}
 AlfaMazmorras.Brujula = function() return Bj.Leer() end

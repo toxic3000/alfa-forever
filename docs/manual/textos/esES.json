@@ -798,7 +798,7 @@
           "bloques": [
             {
               "t": "intro",
-              "texto": "La Enciclopedia es la wiki del juego dentro de Alfa: todos los objetos, monturas, mascotas, PNJ, misiones, zonas y raros, con dónde conseguirlos y cómo llegar. Ábrela en **Aventura > Enciclopedia** o con `/alfa enciclopedia`."
+              "texto": "La Enciclopedia es la wiki del juego dentro de Alfa: todos los objetos, monturas, mascotas, PNJ, misiones, zonas y raros, con dónde conseguirlos y cómo llegar. Ábrela en **Misiones > Enciclopedia** o con `/alfa enciclopedia`."
             },
             {
               "t": "img",
@@ -832,6 +832,9 @@
             },
             {"t": "h", "texto": "Lo que suelta cada criatura"},
             {"t": "p", "texto": "Selecciona una criatura y pulsa **Mi blanco** (o escribe `/alfa botin`): sale todo lo que suelta, con su porcentaje, y lo que deja matarla de media. También puedes asignarle una tecla: **Lo que suelta mi blanco**. Y al pasar el ratón por la criatura, su cuadro te adelanta hasta tres objetos."},
+            {"t": "h", "texto": "Lo que cae en tu zona y tus búsquedas"},
+            {"t": "p", "texto": "En Objetos, elige una zona, una mazmorra o **Donde estoy**: sale todo lo que sueltan sus enemigos, con su porcentaje, qué criatura te conviene cazar y cuántas hay. Ordénalo por lo más probable o por **Lo que más deja primero**, que cuenta cuánto vale y qué tan seguido cae. El atajo es `/alfa botin zona`, y en la ficha de una zona, **Todo lo que cae aquí**. Los porcentajes son aproximados."},
+            {"t": "p", "texto": "Combina los filtros que quieras (los que no ves están en **Más filtros**) y guárdalos con un clic en **Mis búsquedas**: se llaman solos y caben 20. Ya trae cuatro hechas, como «Mejoras para mi nivel»."},
             {"t": "h", "texto": "Monturas y mascotas"},
             {
               "t": "img",
@@ -856,7 +859,7 @@
           "bloques": [
             {
               "t": "intro",
-              "texto": "Mazmorras te dice cuál es la mazmorra para tu nivel y te prepara con un clic: recoge las misiones que conviene llevar y te pone la flecha en la entrada. Ábrela en **Aventura > Mazmorras** o con `/alfa mazmorras`."
+              "texto": "Mazmorras te dice cuál es la mazmorra para tu nivel y te prepara con un clic: recoge las misiones que conviene llevar y te pone la flecha en la entrada. Ábrela en **Misiones > Mazmorras** o con `/alfa mazmorras`."
             },
             {
               "t": "img",
@@ -3059,6 +3062,7 @@
           {"quiero": "Saber si el siguiente jefe está arriba o abajo", "cap": "mazmorras"},
           {"quiero": "Ver lo que suelta cada jefe de la mazmorra", "cap": "mazmorras"},
           {"quiero": "Saber qué suelta una criatura", "cap": "enciclopedia", "como": "`/alfa botin`"},
+          {"quiero": "Saber qué cae en mi zona", "cap": "enciclopedia", "como": "`/alfa botin zona`"},
           {"quiero": "Ver el podio de tu grupo al terminar la mazmorra", "cap": "mazmorras", "como": "`/alfa podio`"}
         ]
       },
@@ -3150,6 +3154,7 @@
     "mapa": {
       "titulo": "La 1.7.0: oro, botín y manada",
       "items": [
+        "**Lo que cae en tu zona (1.7.1):** en **Misiones > Enciclopedia**, o con `/alfa botin zona`. Y guarda tus búsquedas con un clic.",
         "**La ruta más corta, en un solo recuadro:** Alfa mezcla coger, hacer y entregar para que tardes menos. Lo que haces, cómo llegas y qué sigue, con sus botones dentro; nada flota.",
         "**Tres preguntas para tu oro:** qué vendo, qué compro y dónde hago oro, cada una con su cifra y su botón, en **Mis oficios**.",
         "**Lo que suelta cada criatura:** selecciónala y escribe `/alfa botin`. Y el plano de la mazmorra, el doble de cerca y con sus enemigos.",

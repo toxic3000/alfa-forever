@@ -193,8 +193,25 @@ end)
 -- 1.5.0 (serie de pruebas, escenario 2): G.Abrir evalúa el primer paso antes de cargar los
 -- datos de Alfa (sin ellos, la meta aún no tiene lugar); cuando llegan, nada más cambiaba
 -- y la flecha no salía hasta tocar el registro de misiones. Ya con los datos, se pone.
+-- 1.7.1 (L4): antes, las misiones de tu guía se leen en el fondo, en pedacitos: evaluarla sin eso las armaba todas de un
+-- jalón (170 misiones, 13-23 ms en el banco, a los 6 s de entrar).
 N.Escuchar("ALFA_DATOS_LISTOS", function()
-	if G.Actual() then P.flechaSucia = true P.Pedir() end
+	local a = G.Actual()
+	if not a then return end
+	local ya = false
+	local function evaluar()
+		if ya then return end
+		ya = true
+		if G.Actual() then P.flechaSucia = true P.Pedir() end
+	end
+	if not (M.Tareas and M.Tareas.Lanzar) then return evaluar() end
+	M.Tareas.Lanzar("guia:leer", function(ceder)
+		for q in pairs(P.IndiceMisiones(a)) do
+			P.Mision(q)
+			ceder()
+		end
+	end, evaluar)
+	N.Despues(1, evaluar) -- (el fondo no corre en pelea, y otra tarea puede ir antes: la flecha no espera más que esto)
 end)
 
 ---------------------------------------------------------------------------
@@ -397,7 +414,8 @@ N.Evento("PLAYER_ENTERING_WORLD", function() P.OlvidarCompletas() end)
 -- Entrenar: hechizos nuevos de tu clase (los niveles pares)
 ---------------------------------------------------------------------------
 -- -> { nivel, pnj, mapa, x, y } | nil
-function G.Entrenar()
+-- 1.7.1 (L1): `ceder` (opcional), desde una tarea de fondo: la lista de instructores, la primera vez, en pedacitos
+function G.Entrenar(ceder)
 	local nivel = N.LeerNumero(UnitLevel and UnitLevel("player"), nil)
 	if not nivel or nivel < 2 then return nil end
 	local e = P.Estado()
@@ -406,6 +424,8 @@ function G.Entrenar()
 	local out = { nivel = par }
 	local c, x, y = P.Aqui()
 	if not P.EnCombate() then
+		local D = rawget(_G, "AlfaDatos")
+		if ceder and D and D.PrepararInstructores then D.PrepararInstructores(ceder) end
 		local p = P.Lugar({ tipo = "entrenar" }, c, x, y)
 		if p then
 			out.pnj = p.pnj

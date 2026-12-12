@@ -823,3 +823,13 @@ M.EN["Deja %s por muerte (aprox.)"] = "Gives %s per kill (approx.)"
 M.EN["Nada de esto le sirve a tu personaje ahora."] = "None of this helps your character right now."
 M.EN["Nada de misión en lo que suelta."] = "No quest items in what it drops."
 M.EN["Aproximado: los datos de Alfa y lo que viste tú."] = "Approximate: Alfa's data and what you've seen."
+-- 1.7.1 (confirmar)
+M.EN["Se marca al entrar a una mazmorra."] = "It ticks itself when you enter a dungeon."
+M.EN["El juego sí dice dónde estás: el plano te sigue."] = "The game does say where you are: the plan follows you."
+M.EN["El juego no lo dice: tu lugar en el plano sale aproximado."] = "The game doesn't say: your spot on the plan is approximate."
+M.EN["El plano de la mazmorra"] = "The dungeon plan"
+M.EN["Entra a una mazmorra, aprieta M y ve hacia el siguiente jefe mirando el plano."] = "Enter a dungeon, press M and head for the next boss looking at the plan."
+M.EN["¿Con el plano supiste hacia dónde ir?"] = "Did the plan tell you which way to go?"
+M.EN["Sí, se entiende"] = "Yes, it's clear"
+M.EN["No, le faltan paredes"] = "No, it needs walls"
+-- (fin de 1.7.1 confirmar)

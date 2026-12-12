@@ -797,7 +797,7 @@
           "bloques": [
             {
               "t": "intro",
-              "texto": "The Encyclopedia is the game’s wiki inside Alfa: every item, mount, pet, NPC, quest, zone and rare, with where to get it and how to get there. Open it in **Adventure > Encyclopedia** or with `/alfa enciclopedia`."
+              "texto": "The Encyclopedia is the game’s wiki inside Alfa: every item, mount, pet, NPC, quest, zone and rare, with where to get it and how to get there. Open it in **Quests > Encyclopedia** or with `/alfa enciclopedia`."
             },
             {
               "t": "img",
@@ -831,6 +831,9 @@
             },
             {"t": "h", "texto": "What each creature drops"},
             {"t": "p", "texto": "Target a creature and press **My target** (or type `/alfa botin`): you get everything it drops, with its chance, and what a kill is worth on average. You can also give it a key: **What my target drops**. And when you hover over the creature, its tooltip previews up to three items."},
+            {"t": "h", "texto": "What drops in your zone, and your searches"},
+            {"t": "p", "texto": "Under Items, pick a zone, a dungeon or **Where I am**: you get everything its enemies drop, with its chance, which creature is best to hunt and how many there are. Sort it by most likely or by **Best earners first**, which counts what it's worth and how often it drops. The shortcut is `/alfa botin zona`, and on a zone's card, **Everything that drops here**. The chances are approximate."},
+            {"t": "p", "texto": "Combine any filters you like (the ones you don't see are under **More filters**) and save them with one click in **My searches**: they name themselves and there's room for 20. Four come ready-made, such as “Upgrades for my level”."},
             {"t": "h", "texto": "Mounts and pets"},
             {
               "t": "img",
@@ -855,7 +858,7 @@
           "bloques": [
             {
               "t": "intro",
-              "texto": "Dungeons tells you which dungeon fits your level and gets you ready in one click: it picks up the quests worth bringing and points the arrow at the entrance. Open it in **Adventure > Dungeons** or with `/alfa mazmorras`."
+              "texto": "Dungeons tells you which dungeon fits your level and gets you ready in one click: it picks up the quests worth bringing and points the arrow at the entrance. Open it in **Quests > Dungeons** or with `/alfa mazmorras`."
             },
             {
               "t": "img",
@@ -3045,6 +3048,7 @@
           {"quiero": "Know if the next boss is upstairs or downstairs", "cap": "mazmorras"},
           {"quiero": "See what each dungeon boss drops", "cap": "mazmorras"},
           {"quiero": "Know what a creature drops", "cap": "enciclopedia", "como": "`/alfa botin`"},
+          {"quiero": "Know what drops in my zone", "cap": "enciclopedia", "como": "`/alfa botin zona`"},
           {"quiero": "See your group’s podium when the dungeon ends", "cap": "mazmorras", "como": "`/alfa podio`"}
         ]
       },
@@ -3132,6 +3136,7 @@
     "mapa": {
       "titulo": "1.7.0: gold, loot and the pack",
       "items": [
+        "**What drops in your zone (1.7.1):** in **Quests > Encyclopedia**, or with `/alfa botin zona`. And save your searches with one click.",
         "**The shortest route, in a single tracker:** Alfa mixes accepting, doing and turning in so it takes you less time. What you’re doing, how to get there and what’s next, with the buttons inside; nothing floats around.",
         "**Three questions for your gold:** what to sell, what to buy and where to make gold, each with its number and its button, in **My trades**.",
         "**What each creature drops:** target it and type `/alfa botin`. And the dungeon plan, twice as close and with its enemies.",

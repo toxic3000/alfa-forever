@@ -17,6 +17,7 @@
 --   AlfaEnciclopedia.Flecha(tipo, id) -> bool   la flecha al lugar más cercano de un PNJ o
 --       raro ("npc", "rare", "pnj", "raro"); false si los datos no están o no se sabe dónde
 --       (1.2.8, para «Buscar en todo Alfa» de la ventana de Ajustes)
+--   AlfaEnciclopedia.BotinZona(ref)   (1.7.1: lo que sueltan los enemigos de una zona; sin ref, donde estás)
 --   AlfaEnciclopedia.MiBlanco()   (1.7.0: la página de tu blanco, con todo lo que suelta)
 --   AlfaEnciclopedia.Subtitulo(tipo, id) -> «Lo suelta X (20 %)» | nil   (1.5.0: de dónde sale, en corto)
 --   AlfaEnciclopedia.Guiar(tipo, id, dueno) -> ok, texto   (1.5.0: el «Guíame» de su ficha, desde otro módulo)
@@ -87,6 +88,10 @@ function API.MiBlanco()
 	return "abierta"
 end
 BINDING_NAME_ALFA_BOTIN_BLANCO = L["Lo que suelta mi blanco"]
+-- 1.7.1: los objetos que sueltan los enemigos de una zona (uiMapID), una mazmorra ("m<mapa>") o donde estás.
+function API.BotinZona(ref)
+	return V.Abrir({ tipo = "objeto", texto = "", filtros = { zona = ref or "aqui", orden = "probable" } })
+end
 function API.Cerrar() return V.Cerrar() end
 function API.Flecha(tipo, id)
 	local kind = M.KindDe(tipo)
@@ -279,6 +284,26 @@ local function recientes(padre)
 	return b
 end
 
+-- 1.7.1: las búsquedas ya hechas y las tuyas, a un clic.
+local function busquedas(padre)
+	local b = K.Pila(padre, { espacio = K.ESP.m })
+	b.Seccion = b:Agregar(K.Seccion(b, L["Búsquedas a un clic"]))
+	b.Rejilla = b:Agregar(K.Rejilla(b, { min = 240, gap = K.ESP.s, variante = "compacta" }), { espacio = K.ESP.s })
+	function b:Llenar()
+		local Bq, datos = M.Busquedas, {}
+		for _, x in ipairs(Bq.LISTAS) do
+			datos[#datos + 1] = { variante = "compacta", icono = x.icono, titulo = x.nombre, texto = L["Ya hecha"], ayuda = x.ayuda,
+				alClic = function() V.UsarBusqueda(x) end }
+		end
+		for _, x in ipairs(Bq.Tuyas()) do
+			datos[#datos + 1] = { variante = "compacta", icono = M.TIPO[x.tipo].icono, titulo = x.nombre, texto = L["Tuya"],
+				alClic = function() V.UsarBusqueda(x) end }
+		end
+		self.Rejilla:Llenar(datos)
+	end
+	return b
+end
+
 local function atajos(padre)
 	local g = K.GrupoAjustes(padre, { titulo = L["Atajos"] })
 	g:Fila({ titulo = L["Alt+clic en un objeto abre su ficha"],
@@ -297,7 +322,8 @@ end
 local function construir(view)
 	local ui = {}
 	local t = K.Tablero(view, { margen = N.MargenPagina(), accion = "accion", tituloOpciones = L["Qué quieres buscar"], min = 240 })
-	ui.recientes = t:AgregarBloque(recientes(t.Extra))
+	ui.busquedas = t:AgregarBloque(busquedas(t.Extra))
+	ui.recientes = t:AgregarBloque(recientes(t.Extra), { espacio = K.ESP.xl })
 	ui.atajos = t:AgregarBloque(atajos(t.Extra), { espacio = K.ESP.xl })
 	K.EnPagina(view, t, function()
 		t:SetAccion({
@@ -306,6 +332,7 @@ local function construir(view)
 			accion = { texto = L["Abrir la enciclopedia"], icono = "ic-buscar", alClic = function() V.Abrir() end },
 		})
 		t:SetOpciones(opciones(), L["Qué quieres buscar"])
+		ui.busquedas:Llenar()
 		ui.recientes:Llenar()
 		ui.atajos:Refrescar()
 	end)
@@ -352,9 +379,10 @@ N.Comando("enciclopedia", comando, L["abre la Enciclopedia (o busca: /alfa encic
 N.Comando("wiki", comando, L["lo mismo que /alfa enciclopedia"])
 N.Comando("botin", function(resto)
 	resto = type(resto) == "string" and resto:gsub("^%s+", ""):gsub("%s+$", "") or ""
+	if resto:lower() == "zona" then return API.BotinZona() end -- 1.7.1
 	if resto ~= "" then return V.Abrir({ tipo = "pnj", texto = resto }) end
 	API.MiBlanco()
-end, L["todo lo que suelta tu blanco, con su % (o búscala: /alfa botin <criatura>)"])
+end, L["todo lo que suelta tu blanco, con su % (o búscala: /alfa botin <criatura>; /alfa botin zona, lo que cae donde estás)"])
 N.Comando("monturas", function() V.Abrir({ tipo = "montura" }) end, L["abre las monturas de la Enciclopedia"])
 N.Comando("mascotas", function() V.Abrir({ tipo = "mascota" }) end, L["abre las mascotas de la Enciclopedia"])
 N.Comando("legado", function() V.Abrir({ kind = "guia", id = "legado" }) end, L["abre la guía de los puntos del legado"])

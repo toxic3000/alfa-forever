@@ -38,7 +38,8 @@ function Id.Linea(tooltip, etiqueta, id)
 	if not (id and tooltip) or not quiere() then return false end
 	if tooltip.IsForbidden and tooltip:IsForbidden() then return false end
 	if N.AgregarLinea then
-		N.AgregarLinea(tooltip, etiqueta, tostring(id), 0.54, 0.6, 0.55, 0.85, 0.9, 0.85)
+		-- (1.7.1, U2: con «Verlo siempre», fija: no se esconde entre las demás líneas de Alfa)
+		N.AgregarLinea(tooltip, etiqueta, tostring(id), 0.54, 0.6, 0.55, 0.85, 0.9, 0.85, nil, M.Get("cuadroIDSiempre") and -1 or nil)
 	elseif tooltip.AddDoubleLine then
 		tooltip:AddDoubleLine(etiqueta, tostring(id), 0.54, 0.6, 0.55, 0.85, 0.9, 0.85)
 	end
@@ -94,6 +95,9 @@ local function alModificador(_, tecla)
 	local tip = GameTooltip
 	if not (tip and tip.IsShown and tip:IsShown() and type(tip.RefreshData) == "function") then return end
 	if tip.IsForbidden and tip:IsForbidden() then return end
+	-- 1.7.1 (U2): si Alfa ya puso líneas en ese cuadro, al cambiar Mayús lo rehace la base
+	-- (Ganchos.lua): aquí no, o se rehacía dos veces.
+	if N.GloboDecorado and N.GloboDecorado(tip) then return end
 	pcall(tip.RefreshData, tip)
 end
 

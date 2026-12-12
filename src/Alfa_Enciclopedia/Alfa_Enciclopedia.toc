@@ -14,6 +14,8 @@ Datos.lua
 Catalogo.lua
 Nombres.lua
 Indices.lua
+BotinZona.lua
+Busquedas.lua
 Origen.lua
 Fichas.lua
 Blanco.lua

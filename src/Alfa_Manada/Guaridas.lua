@@ -741,7 +741,7 @@ function Gu.AlCuadro(tooltip, unit)
 	local t = format(L["En la %s"], Gu.Etiqueta(v.capa))
 	if mia and mia.capa == v.capa then t = t .. " " .. L["(la tuya)"]
 	elseif v.abierta then t = t .. " " .. L["(puerta abierta)"] end
-	tooltip:AddLine(t, 0.55, 0.88, 0.31)
+	N.AgregarTexto(tooltip, t, 0.55, 0.88, 0.31)
 end
 
 if type(N.LineasUnidad) == "function" then

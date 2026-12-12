@@ -255,5 +255,9 @@ N.LLEGADAS = {
 	["1.7.0"] = {
 		"comercio.alVender",
 		"mazmorras.planoEnemigos",
+		"qol.buttonDock",
+	},
+	["1.7.1"] = {
+		"comodidades.cuadroTodo",
 	},
 }

@@ -875,4 +875,22 @@ M.EN["Lo que piden las demás, %s. Sin contar %d suelta a %s: es mucho más bara
 M.EN["Lo que piden las demás, %s. Sin contar %d sueltas desde %s: son mucho más baratas."] = "What the others ask, %s. Not counting %d stray ones from %s: they're far cheaper."
 M.EN["Hay %d a la venta: puede tardar en venderse o volver por el buzón."] = "There are %d for sale: it may take a while to sell or come back by mail."
 -- (fin de oro 1.7.0)
+-- 1.7.1 (confirmar)
+M.EN["Espera entre escaneos: aún no; escanea la subasta dos veces, la segunda entre 15 y 30 minutos después."] = "Wait between scans: not yet; scan the auction house twice, the second one 15 to 30 minutes later."
+M.EN["La comisión de la subasta"] = "The auction house cut"
+M.EN["Vende algo en la subasta y abre el buzón cuando llegue la carta."] = "Sell something at the auction house and open your mailbox when the letter arrives."
+M.EN["Comisión de %s en %d ventas (Alfa usa %s)."] = "A %s cut over %d sales (Alfa uses %s)."
+M.EN["El depósito volvió en %d de %d cartas."] = "The deposit came back in %d of %d letters."
+M.EN["Escanear la subasta cada 15 minutos"] = "Scanning the auction house every 15 minutes"
+M.EN["Escanea la subasta y vuelve a escanearla entre 15 y 30 minutos después (mientras, juega)."] = "Scan the auction house, then scan it again 15 to 30 minutes later (play in the meantime)."
+M.EN["El segundo escaneo llegó bien a los %d minutos."] = "The second scan came through fine after %d minutes."
+M.EN["%d escaneos no llegaron aunque ya habían pasado 15 minutos."] = "%d scans didn't come through even though 15 minutes had passed."
+M.EN["ya hay un escaneo; falta otro poco después"] = "there's one scan; another is needed shortly after"
+M.EN["Lo que sale al desencantar"] = "What disenchanting gives"
+M.EN["Desencanta tres cosas verdes o mejores."] = "Disenchant three green or better items."
+M.EN["Hace falta Encantamiento."] = "You need Enchanting."
+M.EN["%d de %d dieron algo que no está en la tabla de Alfa."] = "%d of %d gave something that isn't in Alfa's table."
+M.EN["%d de %d salieron como en la tabla de Alfa."] = "%d of %d matched Alfa's table."
+M.EN["%d de 3"] = "%d of 3"
+-- (fin de 1.7.1 confirmar)
 M.L = AlfaNucleo.Textos(M.EN)

@@ -147,11 +147,12 @@ N.LineasObjeto(M.ID, function(tooltip, link, itemID)
 		local uno, dos = M.LineasCuadro(c)
 		if not uno then return end
 		N.AgregarLinea(tooltip, N.HEX .. "Alfa|r " .. uno, nil, 1, 1, 1)
-		N.AgregarLinea(tooltip, dos, nil, 1, 1, 1)
+		-- 1.7.1 (U2): si pediste «Con todo el detalle», las dos son principales (el consejo va en la segunda).
+		N.AgregarTexto(tooltip, dos, 1, 1, 1, nil, M.Ajuste("tooltipDetalle") and 0 or nil)
 	end
 	-- 1.3.7: con la subasta abierta, si es ganga (Gangas.lua).
 	if M.GangaDe and M.SubastaAbierta() and M.GangasActivas() then
 		local g = M.GangaDe(itemID)
-		if g then N.AgregarLinea(tooltip, hex("success") .. M.TextoGanga(g) .. "|r", nil, 1, 1, 1) end
+		if g then N.AgregarTexto(tooltip, hex("success") .. M.TextoGanga(g) .. "|r", 1, 1, 1, nil, 0) end -- (con la subasta abierta, lo primero que importa)
 	end
 end)

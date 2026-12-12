@@ -1625,6 +1625,15 @@ M.EN["Inicio"] = "Home"
 M.EN["Oficios y oro"] = "Trades and gold"
 M.EN["Mi personaje"] = "My character"
 
+-- 1.7.1: la nota de la versión
+M.EN["Qué cae en tu zona"] = "What drops in your zone"
+M.EN["La Enciclopedia volvió al menú, en Misiones. Elige una zona, una mazmorra o «Donde estoy» y verás todo lo que sueltan sus enemigos, con su porcentaje y a quién te conviene cazar."] = "The Encyclopedia is back in the menu, under Quests. Pick a zone, a dungeon or \"Where I am\" and you'll see everything its enemies drop, with the chance and who is best to hunt."
+M.EN["Guarda tus búsquedas: combina zona, calidad, nivel y qué tan seguido cae, y con un clic queda en «Mis búsquedas». Ya vienen cuatro hechas."] = "Save your searches: combine zone, quality, level and how often it drops, and one click keeps it in \"My searches\". Four come ready-made."
+M.EN["¿Qué te deja más dinero donde estás? Ordena lo de tu zona por «Lo que más deja primero»: cuenta lo que vale y qué tan seguido cae."] = "What earns you the most where you are? Sort your zone by \"Best earners first\": it counts what it's worth and how often it drops."
+M.EN["Menos letras: al pasar el ratón por un objeto o una criatura salen las dos líneas de Alfa que más te sirven. Con Mayús, todas."] = "Less text: point at an item or a creature and you get the two Alfa lines that help you most. Hold Shift for all of them."
+M.EN["Más ligera: lo que Alfa calcula de fondo va en pedazos más cortos, y la lista de ciudades ya no da un jalón."] = "Lighter: what Alfa works out in the background runs in shorter pieces, and the city list no longer stutters."
+M.EN["¿Me ayudas a revisarla? /alfa confirmar trae unas pocas cosas que probar, y casi todas se marcan solas mientras juegas."] = "Will you help me check it? /alfa confirmar lists a few things to try, and almost all of them check themselves off while you play."
+
 -- 1.7.0: la nota de la versión
 M.EN["Oro, botín y manada"] = "Gold, loot and the pack"
 M.EN["Tus misiones, por la ruta más corta: Alfa mezcla aceptar, hacer y entregar para que tardes menos. Si algo queda lejos, te dice cuánto suma antes de meterlo."] = "Your quests, by the shortest route: Alfa mixes accepting, doing and turning in so it takes you less time. If something is far away, it tells you what it adds before including it."

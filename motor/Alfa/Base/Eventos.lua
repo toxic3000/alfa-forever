@@ -103,6 +103,7 @@ marco:SetScript("OnEvent", function(_, ev, ...)
 	local n = #lista
 	local lento = B.AlLento
 	local t0 = lento and reloj() or nil
+	local desde, mayor = t0, 0
 	for i = 1, n do
 		local o = lista[i]
 		if o and o.vivo then
@@ -110,10 +111,13 @@ marco:SetScript("OnEvent", function(_, ev, ...)
 			if t0 then
 				local t1 = reloj()
 				if t1 - t0 >= LENTO then llamar(lento, ev, i, t1 - t0) end
+				if t1 - t0 > mayor then mayor = t1 - t0 end
 				t0 = t1
 			end
 		end
 	end
+	-- (1.7.1, L2: muchos oyentes cortos también hacen un tirón: el evento entero)
+	if desde and t0 - desde >= 2 * LENTO and mayor < (t0 - desde) / 2 then llamar(lento, ev, "entre todos", t0 - desde) end
 	repartiendo = repartiendo - 1
 	if repartiendo == 0 and sucio then
 		sucio = false

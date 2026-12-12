@@ -14,12 +14,20 @@
 --     10 min o en una pantalla de carga; solo las SERIES últimas entradas la conservan); tareaDe = el
 --     archivo del pedazo de fondo más largo; cargas = { [paquete a pedido] = ms }; tirones = los cuadros
 --     más largos por culpa de Alfa, { { ms, de (addon), q (qué corría), s (segundo de la sesión) }, ... } }
+--     1.7.1 (L2): tareaP = ms del pedazo de fondo más largo (el de tareaDe; `tarea` es el cuadro entero). Cada
+--     tirón dice además qué pasaba en ese cuadro (lo que no hubo, no se guarda): cu = ms que duró el cuadro
+--     entero; qm = ms de su causa (q): si es menos de la mitad del tirón, no lo explica; mb = MB que subió (o bajó, la basura recogida) la memoria de todos los addons; con = lo demás de
+--     Alfa que tardó 6 ms o más («X 12; Y 8»); otros = los otros addons de Alfa («Rutas 12; Inicio 8»); clic =
+--     el botón de Alfa que acababas de tocar; pag = su página; carga = bajo una pantalla de carga; pelea.
+--     tironesE = lo mismo, los MAX_ENTRADA más largos de los primeros 30 s
 -- pk = el momento más largo de un addon de Alfa (ms) y de = cuál; c5/c10/c50 = cuántos
 -- cuadros pasaron de 5/10/50 ms (C_AddOnProfiler, si el juego lo trae y responde).
 --   N.Medidas.Entradas() -> el anillo      N.Medidas.Texto() -> líneas para el chat
 --   N.Medidas.Causa(qué, ms)   algo de Alfa tardó ms en este cuadro (un evento, una tarea del reloj, un
---       paquete): si el cuadro acaba siendo un tirón, se guarda con él
+--       paquete, un temporizador, un comando, la flecha): si el cuadro acaba siendo un tirón, se guarda con él
 --   N.Medidas.Muestra() -> anota la memoria de ahora en la serie (nada en pelea)
+--   N.Medidas.Ligera() -> "si" | "no" | nil, "lo que vio"   (1.7.1: ¿fue ligera tu última sesión larga? el punto
+--       «ligera.fondo» de /alfa confirmar)
 -- /alfa rendimiento las enseña al final (B.AntesDeComando), y tools/ puede leerlas del WTF.
 
 local N = AlfaNucleo
@@ -119,23 +127,108 @@ M.Memoria = memoria
 -- addons en el cuadro anterior); solo si pasó de TIRON ms se mira cuál de Alfa fue y qué corría
 -- (M.Causa: lo anotan los eventos, N.Reloj y los paquetes a pedido cuando tardan 6 ms o más).
 ---------------------------------------------------------------------------
-local TIRON, MAX_TIRONES = 25, 6
-local causa, causaMs, antes, antesMs = nil, 0, nil, 0
-local tirones = {}
+-- 1.7.1 (L2): los de 281 y 308 ms del 09 y el 10 de diciembre salieron sin causa. Ahora cada cuadro guarda sus
+-- CAUSAS más largas (no solo una) y el tirón dice también el cuadro, la memoria, el clic y la pantalla de carga.
+-- Los de la entrada (hasta medio segundo después de contar la memoria) van aparte, en tironesE: la primera entrada con
+-- una versión nueva llegó a 214 ms y tampoco se sabía de qué.
+---------------------------------------------------------------------------
+local TIRON, MAX_TIRONES, MAX_ENTRADA, CAUSAS = 25, 6, 3, 4
+local cuadroA, cuadroB = { n = 0, q = {}, ms = {} }, { n = 0, q = {}, ms = {} } -- (este cuadro y el anterior; se reúsan)
+local tirones, tironesE, enEntrada = {}, {}, false
 function M.Causa(que, ms)
 	ms = num(ms)
-	if ms and ms > causaMs then causa, causaMs = tostring(que), ms end
+	if not ms or ms <= 0 then return end
+	local c = cuadroA
+	local i = c.n + 1
+	if i > CAUSAS then
+		if ms <= c.ms[CAUSAS] then return end
+		i = CAUSAS
+	end
+	c.n, c.q[i], c.ms[i] = i, tostring(que), ms
+	while i > 1 and c.ms[i] > c.ms[i - 1] do -- (la más larga primero)
+		c.q[i], c.q[i - 1], c.ms[i], c.ms[i - 1] = c.q[i - 1], c.q[i], c.ms[i - 1], c.ms[i]
+		i = i - 1
+	end
+end
+-- «Alfa_Rutas/Planes.lua:1234» de un renglón de la pila de un temporizador
+local function deDonde(pila)
+	if type(pila) ~= "string" then return nil end
+	local mod, archivo, linea = pila:match("(Alfa[%w_]*)[/\\]([^%]:\"\n]+%.lua)[%]\"]*:(%d+)")
+	if not mod then return nil end
+	return (mod:gsub("^Alfa_", "")) .. "/" .. (archivo:gsub("\\", "/")) .. ":" .. linea
 end
 local vigia
 local actual, base, t0
-local function anotarTiron(ms, de, que)
+-- mas = lo demás de ese cuadro ({ cu, mb, con, otros, clic, pag, carga, pelea })
+local function anotarTiron(ms, de, que, mas)
 	local s = floor((GetTime and GetTime() or 0) - (t0 or 0) + 0.5)
-	tirones[#tirones + 1] = { ms = floor(ms + 0.5), de = de, q = que, s = s }
-	table.sort(tirones, function(a, b) return a.ms > b.ms end)
+	local t = { ms = floor(ms + 0.5), de = de, q = que, s = s }
+	for k, v in pairs(mas or {}) do t[k] = v end
+	if enEntrada then
+		tironesE[#tironesE + 1] = t
+		table.sort(tironesE, function(a, b) return a.ms > b.ms end)
+		tironesE[MAX_ENTRADA + 1] = nil
+		if actual then actual.tironesE = tironesE end
+		return
+	end
+	tirones[#tirones + 1] = t
+	-- (los que tapó una pantalla de carga, al final: nadie los ve y sacaban de la lista a los que sí)
+	table.sort(tirones, function(a, b)
+		if (a.carga ~= nil) ~= (b.carga ~= nil) then return a.carga == nil end
+		return a.ms > b.ms
+	end)
 	tirones[MAX_TIRONES + 1] = nil
 	if actual then actual.tirones = tirones end
 end
 M.AnotarTiron = anotarTiron -- (para el banco)
+
+-- El último clic: qué había bajo el ratón (se lee solo si hubo un tirón).
+local clicEn, clicT = nil, -1e9
+local CLIC_VALE = 1
+if N.Evento then
+	N.Evento("GLOBAL_MOUSE_DOWN", function()
+		if not vigia then return end
+		clicT = GetTime and GetTime() or 0
+		local l = GetMouseFoci and GetMouseFoci()
+		clicEn = type(l) == "table" and l[1] or nil
+	end)
+end
+-- -> el texto del botón de Alfa que acababas de tocar, y su página | nil
+local function elClic()
+	local f = clicEn
+	if type(f) ~= "table" or (GetTime and GetTime() or 0) - clicT > CLIC_VALE then return nil end
+	local clave = N.Uso and N.Uso.Clave and N.Uso.Clave(f) or nil
+	local pag, deAlfa
+	for _ = 1, 40 do
+		if type(f) ~= "table" or (f.IsForbidden and f:IsForbidden()) then break end
+		local nombre = f.GetName and f:GetName()
+		if type(nombre) == "string" and nombre:sub(1, 4) == "Alfa" then
+			deAlfa = true
+			clave = clave or nombre
+		end
+		pag = pag or rawget(f, "alfaPagina")
+		f = f.GetParent and f:GetParent() or nil
+	end
+	if not (deAlfa or pag) then return nil end
+	return clave or "?", type(pag) == "string" and pag or nil
+end
+-- Las causas de ese cuadro -> la más larga, las demás («X 12; Y 8»), ms de la más larga
+local function lasCausas()
+	local c = (cuadroA.ms[1] or 0) >= (cuadroB.ms[1] or 0) and cuadroA or cuadroB
+	if c.n == 0 then return nil end
+	local l = {}
+	for i = 2, c.n do l[#l + 1] = format("%s %d", c.q[i], floor(c.ms[i] + 0.5)) end
+	return c.q[1], #l > 0 and table.concat(l, "; ") or nil, floor(c.ms[1] + 0.5)
+end
+local function alEmpezarCuadro()
+	cuadroA, cuadroB = cuadroB, cuadroA
+	for i = 1, cuadroA.n do cuadroA.q[i], cuadroA.ms[i] = nil, nil end
+	cuadroA.n = 0
+end
+local function memoriaLua()
+	local v = type(collectgarbage) == "function" and collectgarbage("count") or nil
+	return type(v) == "number" and v or nil
+end
 local function vigilar()
 	local P = rawget(_G, "C_AddOnProfiler")
 	local E = rawget(_G, "Enum")
@@ -147,12 +240,36 @@ local function vigilar()
 		if not ok or si ~= true then return end
 	end
 	local todos, uno = P.GetOverallMetric, P.GetAddOnMetric
-	local cargados = deAlfa()
+	local cargados, leidos = deAlfa(), 0
+	local memAntes = memoriaLua()
 	vigia = CreateFrame("Frame")
-	vigia:SetScript("OnUpdate", function(self)
+	-- (lo del cuadro anterior: LAST y `dt` son de él; una resta de memoria y una pregunta por cuadro, sin basura)
+	local function revisar(suma, peor, quien, dt, mem)
+		local que, con, qm = lasCausas()
+		local mas = { con = con, qm = qm }
+		if type(dt) == "number" then mas.cu = floor(dt * 1000 + 0.5) end
+		local mb = mem and memAntes and (mem - memAntes) / 1024 or 0
+		if mb >= 1 or mb <= -1 then mas.mb = floor(mb * 10 + 0.5) / 10 end
+		local l = {}
+		for i = 1, #cargados do
+			local v = cargados[i] ~= quien and num(uno(cargados[i], LAST)) or 0
+			if v >= 5 and #l < 3 then l[#l + 1] = format("%s %d", (cargados[i]:gsub("^Alfa_", "")), floor(v + 0.5)) end
+		end
+		if #l > 0 then mas.otros = table.concat(l, "; ") end
+		local ok, clic, pag = pcall(elClic)
+		if ok then mas.clic, mas.pag = clic, pag end
+		if N.Cargando and N.Cargando() then mas.carga = true end
+		if InCombatLockdown and InCombatLockdown() then mas.pelea = true end
+		anotarTiron(suma, quien, que, mas)
+	end
+	vigia:SetScript("OnUpdate", function(self, dt)
 		local ms = todos(LAST)
 		if issecretvalue and issecretvalue(ms) then self:Hide() return end
+		local mem = memoriaLua()
 		if type(ms) == "number" and ms >= TIRON then
+			-- (los paquetes a pedido que cargaron después de empezar a vigilar también cuentan)
+			local ahora = GetTime and GetTime() or 0
+			if ahora - leidos > 5 then leidos, cargados = ahora, deAlfa() end
 			local suma, peor, quien = 0, 0, nil
 			for i = 1, #cargados do
 				local v = num(uno(cargados[i], LAST)) or 0
@@ -160,16 +277,20 @@ local function vigilar()
 				if v > peor then peor, quien = v, cargados[i] end
 			end
 			if suma >= TIRON * 0.6 then
-				local que = causaMs >= antesMs and causa or antes
-				-- (los primeros segundos van bajo la pantalla de carga: ya los cuenta «arranque»)
-				if #tirones < MAX_TIRONES or suma > tirones[#tirones].ms then anotarTiron(suma, quien, que) end
+				local ultimo = enEntrada and tironesE[MAX_ENTRADA] or not enEntrada and tirones[MAX_TIRONES]
+				if not ultimo or (ultimo.carga and not enEntrada) or suma > ultimo.ms then revisar(suma, peor, quien, dt, mem) end
 			end
 		end
-		antes, antesMs = causa, causaMs
-		causa, causaMs = nil, 0
+		memAntes = mem
+		alEmpezarCuadro()
 	end)
 	if type(B) == "table" then
-		B.AlLento = function(ev, i, ms) M.Causa(tostring(ev) .. " #" .. tostring(i), ms) end
+		-- (i = el lugar del oyente en su evento; en un temporizador, la pila de quien lo pidió)
+		B.AlLento = function(ev, i, ms)
+			if type(i) == "number" then M.Causa(tostring(ev) .. " #" .. i, ms) return end
+			local donde = deDonde(i)
+			M.Causa(tostring(ev) .. (donde and " " .. donde or (i ~= nil and ev ~= "temporizador" and " " .. tostring(i) or "")), ms)
+		end
 	end
 end
 M.Vigilar = vigilar
@@ -188,7 +309,11 @@ local function muestra()
 	local total, top = memoria()
 	local b = a and reloj() or nil
 	if not total then return nil end
-	if a and b and b >= a then costoMuestra = b - a end
+	if a and b and b >= a then
+		costoMuestra = b - a
+		-- 1.7.1 (L2): contar la memoria también es un tirón (25-38 ms en el juego): que diga que fue esto
+		if costoMuestra >= 6 then M.Causa("contar la memoria", costoMuestra) end
+	end
 	local ahora = GetTime and GetTime() or 0
 	ultimaMuestra = ahora
 	local l = {}
@@ -251,7 +376,8 @@ local function entrar()
 	while #l > MAX do table.remove(l, 1) end
 	-- 1.5.9: la serie de memoria, solo de las últimas sesiones (lo guardado no crece)
 	for i = 1, #l - SERIES do if type(l[i]) == "table" then l[i].serie = nil end end
-	tirones, ultimaMuestra, costoMuestra = {}, -1e9, nil
+	tirones, tironesE, enEntrada, ultimaMuestra, costoMuestra = {}, {}, true, -1e9, nil
+	vigilar() -- (1.7.1: desde que entras; antes, a los 30 s)
 	-- A los 30 s, fuera de pelea: lo que costó arrancar, la memoria y los primeros tirones.
 	if N.Despues then
 		N.Despues(ENTRADA_S, function()
@@ -260,7 +386,11 @@ local function entrar()
 				actual.arranque = med.login and floor(med.login + 0.5) or nil
 				actual.mem, actual.memA = muestra()
 				actual.entrada = resta(M.Perfilador())
-				vigilar()
+				-- (1.7.1, L2: la sesión empieza medio segundo después: su primer «tirón» era siempre esta cuenta)
+				N.Despues(0.5, function()
+					enEntrada = false
+					vigilar() -- (si el perfilador no contestaba al entrar)
+				end)
 				if N.Cada then N.Cada("nucleo.memoria", CADA, function() muestraSiToca(false) end, { fueraDeCombate = true }) end
 			end
 			if N.FueraDeCombate then N.FueraDeCombate("nucleo.medidas", anotar) else anotar() end
@@ -277,6 +407,7 @@ local function salir()
 	-- 1.5.9: quién corrió el pedazo más largo, y lo que tardó cada paquete a pedido
 	if type(tarea) == "table" then
 		actual.tareaDe = type(tarea.quien) == "string" and tarea.quien or nil
+		if num(tarea.peor) and tarea.peor > 0 then actual.tareaP = floor(tarea.peor * 10 + 0.5) / 10 end -- (1.7.1)
 		local c, hay = {}, false
 		for _, x in ipairs(type(tarea.cargas) == "table" and tarea.cargas or {}) do
 			c[(tostring(x[1]):gsub("^Alfa_", ""))] = floor((num(x[2]) or 0) + 0.5)
@@ -310,6 +441,24 @@ local function conExtras(out)
 		if ok and type(l) == "table" then for _, x in ipairs(l) do if type(x) == "string" then out[#out + 1] = x end end end
 	end
 	return out
+end
+
+-- 1.7.1 (L2): lo que pasaba en un tirón, para el chat | nil
+function M.Detalle(x)
+	if type(x) ~= "table" then return nil end
+	local p = {}
+	if num(x.cu) then p[#p + 1] = format(T("el cuadro duró %d ms"), x.cu) end
+	if type(x.clic) == "string" then p[#p + 1] = format(T("tocaste «%s»"), x.clic) end
+	if x.carga then p[#p + 1] = T("pantalla de carga") end
+	if x.pelea then p[#p + 1] = T("en pelea") end
+	local mb = num(x.mb)
+	if mb and mb > 0 then p[#p + 1] = format(T("la memoria subió %.1f MB"), mb) end
+	if mb and mb < 0 then p[#p + 1] = format(T("se limpiaron %.1f MB de memoria"), -mb) end
+	local demas = {}
+	if type(x.con) == "string" then demas[1] = x.con end
+	if type(x.otros) == "string" then demas[#demas + 1] = x.otros end
+	if #demas > 0 then p[#p + 1] = format(T("también: %s"), table.concat(demas, "; ")) end
+	return #p > 0 and table.concat(p, " · ") or nil
 end
 
 function M.Texto(n)
@@ -371,9 +520,70 @@ function M.Texto(n)
 				end
 			end
 			if #tr > 0 then out[#out + 1] = "    " .. format(T("sus tirones: %s"), table.concat(tr, " · ")) end
+			-- 1.7.1 (L2): qué pasaba en el más largo (solo de la entrada más nueva)
+			if i == #l and #tr > 0 then
+				local d = M.Detalle(e.tirones[1])
+				if d then out[#out + 1] = "    " .. format(T("en el más largo: %s"), d) end
+			end
 		end
 	end
 	return conExtras(out)
+end
+
+---------------------------------------------------------------------------
+-- 1.7.1 (L1 y L2): ¿fue ligera? Se mide jugando: la sesión más nueva de LARGA s o más con esta versión (la de ahora, si
+-- ya los lleva). «si»: ningún pedazo de fondo pasó de META ms y ningún cuadro de más de CUADRO ms se quedó sin causa.
+---------------------------------------------------------------------------
+local LARGA, META, CUADRO = 1200, 8, 100
+-- El más largo de esos cuadros: sin causa, y con ella (lo que tapó una pantalla de carga no se ve: no cuenta).
+local function largos(e)
+	local sin, con
+	for _, l in ipairs({ e.tirones or false, e.tironesE or false }) do
+		for _, x in ipairs(type(l) == "table" and l or {}) do
+			if type(x) == "table" and (num(x.ms) or 0) > CUADRO and not x.carga then
+				-- (una causa que no llega a la mitad no explica el cuadro)
+				if x.q and (num(x.qm) or x.ms) >= x.ms / 2 then
+					if not con or x.ms > con.ms then con = x end
+				elseif not sin or x.ms > sin.ms then sin = x end
+			end
+		end
+	end
+	return sin, con
+end
+function M.Ligera()
+	local v = tostring(N.version or "dev")
+	local va = actual and (GetTime and GetTime() or 0) - (t0 or 0) or 0
+	local e, s
+	if actual and va >= LARGA then
+		if not vigia then return nil, T("el juego no está midiendo los cuadros") end
+		local f = N.Tarea and N.Tarea.Medidas and N.Tarea.Medidas() or {}
+		s = va
+		e = { tarea = num(f.max), tareaP = (num(f.peor) or 0) > 0 and f.peor or nil, tareaDe = f.quien,
+			tirones = actual.tirones, tironesE = actual.tironesE }
+	else
+		local l = M.Entradas()
+		for i = #l, 1, -1 do
+			local x = l[i]
+			if type(x) == "table" and x ~= actual and tostring(x.v) == v and (num(x.sesion) or 0) >= LARGA and type(x.fin) == "table" then
+				e, s = x, x.sesion
+				break
+			end
+		end
+	end
+	-- (sin trabajo de fondo en toda la sesión no hay nada que decir)
+	if not e or (num(e.tarea) or 0) <= 0 then return nil, va > 0 and format(T("llevas %d de 20 min"), math.min(20, floor(va / 60))) or nil end
+	local mal, sin, con = {}, largos(e)
+	if (num(e.tareaP) or 0) >= META then
+		mal[1] = format(T("El trabajo de fondo más largo tardó %.1f ms (%s)."), e.tareaP, type(e.tareaDe) == "string" and e.tareaDe or "?")
+	end
+	if sin then mal[#mal + 1] = format(T("Un cuadro de %d ms sin causa, a los %d min."), sin.ms, floor((num(sin.s) or 0) / 60 + 0.5)) end
+	local dice = #mal > 0 and table.concat(mal, " ") or format(T("En %d min, ningún trabajo de fondo pasó de 8 ms."), floor(s / 60))
+	if con then dice = dice .. " " .. format(T("El tirón más largo con causa: %d ms (%s)."), con.ms, tostring(con.q)) end
+	return #mal > 0 and "no" or "si", dice
+end
+if N.PorProbar then
+	N.PorProbar({ id = "ligera.fondo", modulo = "nucleo", orden = 15, solo = true, titulo = T("Alfa sin tirones mientras juegas"),
+		paso = T("Juega 20 minutos o más, como siempre: Alfa se mide sola y lo marca aquí."), hecho = M.Ligera })
 end
 
 -- /alfa rendimiento: al terminar lo de siempre (Alfa_Bienvenida/Perfiles.lua), estas líneas.

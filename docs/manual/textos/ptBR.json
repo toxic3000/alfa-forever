@@ -790,7 +790,7 @@
           "bloques": [
             {
               "t": "intro",
-              "texto": "A Enciclopédia é a wiki do jogo dentro do Alfa: todos os itens, montarias, mascotes, PNJs, missões, zonas e raros, com onde conseguir e como chegar. Abra em **Aventura > Enciclopédia** ou com `/alfa enciclopedia`."
+              "texto": "A Enciclopédia é a wiki do jogo dentro do Alfa: todos os itens, montarias, mascotes, PNJs, missões, zonas e raros, com onde conseguir e como chegar. Abra em **Missões > Enciclopédia** ou com `/alfa enciclopedia`."
             },
             {
               "t": "img",
@@ -824,6 +824,9 @@
             },
             {"t": "h", "texto": "O que cada criatura derruba"},
             {"t": "p", "texto": "Selecione uma criatura e clique em **Meu alvo** (ou escreva `/alfa botin`): aparece tudo o que ela derruba, com a porcentagem, e quanto rende matá-la em média. Você também pode dar uma tecla: **O que meu alvo larga**. E ao passar o mouse pela criatura, o quadro dela adianta até três itens."},
+            {"t": "h", "texto": "O que cai na sua zona e as suas buscas"},
+            {"t": "p", "texto": "Em Itens, escolha uma zona, uma masmorra ou **Onde estou**: aparece tudo o que os inimigos largam, com a porcentagem, qual criatura vale a pena caçar e quantas há. Ordene pelo mais provável ou por **O que mais rende primeiro**, que conta o valor e a frequência. O atalho é `/alfa botin zona` e, na ficha de uma zona, **Tudo o que cai aqui**. As porcentagens são aproximadas."},
+            {"t": "p", "texto": "Combine os filtros que quiser (os que não aparecem estão em **Mais filtros**) e salve com um clique em **Minhas buscas**: elas ganham nome sozinhas e cabem 20. Quatro já vêm prontas, como «Melhorias para meu nível»."},
             {"t": "h", "texto": "Montarias e mascotes"},
             {
               "t": "img",
@@ -848,7 +851,7 @@
           "bloques": [
             {
               "t": "intro",
-              "texto": "Masmorras diz qual é a masmorra para o seu nível e prepara você com um clique: pega as missões que vale a pena levar e coloca a seta na entrada. Abra em **Aventura > Masmorras** ou com `/alfa mazmorras`."
+              "texto": "Masmorras diz qual é a masmorra para o seu nível e prepara você com um clique: pega as missões que vale a pena levar e coloca a seta na entrada. Abra em **Missões > Masmorras** ou com `/alfa mazmorras`."
             },
             {
               "t": "img",
@@ -3060,6 +3063,7 @@
           {"quiero": "Saber se o próximo chefe está em cima ou embaixo", "cap": "mazmorras"},
           {"quiero": "Ver o que cada chefe da masmorra derruba", "cap": "mazmorras"},
           {"quiero": "Saber o que uma criatura derruba", "cap": "enciclopedia", "como": "`/alfa botin`"},
+          {"quiero": "Saber o que cai na minha zona", "cap": "enciclopedia", "como": "`/alfa botin zona`"},
           {"quiero": "Ver o pódio do seu grupo ao terminar a masmorra", "cap": "mazmorras", "como": "`/alfa podio`"}
         ]
       },
@@ -3151,6 +3155,7 @@
     "mapa": {
       "titulo": "A 1.7.0: ouro, saque e matilha",
       "items": [
+        "**O que cai na sua zona (1.7.1):** em **Missões > Enciclopédia**, ou com `/alfa botin zona`. E salve suas buscas com um clique.",
         "**A rota mais curta, em um só rastreador:** a Alfa mistura pegar, fazer e entregar para você levar menos tempo. O que você faz, como chegar e o que vem depois, com os botões dentro; nada flutua.",
         "**Três perguntas para o seu ouro:** o que vender, o que comprar e onde fazer ouro, cada uma com seu número e seu botão, em **Minhas profissões**.",
         "**O que cada criatura derruba:** selecione-a e escreva `/alfa botin`. E o mapa da masmorra, duas vezes mais perto e com os inimigos.",

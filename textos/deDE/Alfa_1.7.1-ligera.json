@@ -1,0 +1,18 @@
+{
+ "en el más largo: %s": "beim längsten: %s",
+ "el cuadro duró %d ms": "das Bild dauerte %d ms",
+ "tocaste «%s»": "du hast „%s“ angeklickt",
+ "pantalla de carga": "Ladebildschirm",
+ "en pelea": "im Kampf",
+ "la memoria subió %.1f MB": "der Speicher stieg um %.1f MB",
+ "se limpiaron %.1f MB de memoria": "%.1f MB Speicher wurden freigegeben",
+ "también: %s": "außerdem: %s",
+ "el juego no está midiendo los cuadros": "das Spiel misst die Bilder nicht",
+ "llevas %d de 20 min": "bisher %d von 20 Min.",
+ "El trabajo de fondo más largo tardó %.1f ms (%s).": "Die längste Hintergrundarbeit dauerte %.1f ms (%s).",
+ "Un cuadro de %d ms sin causa, a los %d min.": "Ein Bild von %d ms ohne bekannte Ursache, nach %d Min.",
+ "En %d min, ningún trabajo de fondo pasó de 8 ms.": "In %d Min. dauerte keine Hintergrundarbeit länger als 8 ms.",
+ "El tirón más largo con causa: %d ms (%s).": "Der längste Ruckler mit bekannter Ursache: %d ms (%s).",
+ "Alfa sin tirones mientras juegas": "Alfa ohne Ruckler, während du spielst",
+ "Juega 20 minutos o más, como siempre: Alfa se mide sola y lo marca aquí.": "Spiele 20 Minuten oder länger, wie immer: Alfa misst sich selbst und hakt es hier ab."
+}

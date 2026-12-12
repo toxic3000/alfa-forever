@@ -275,7 +275,7 @@ function Rl.AlCuadro(tooltip, unit)
 	n = okN and limpiar(n) or nil
 	if not n then return end
 	local t, volver = Rl.Texto(n)
-	if t then tooltip:AddLine(volver and (t .. " \194\183 " .. volver) or t, 0.55, 0.88, 0.31) end
+	if t then N.AgregarTexto(tooltip, volver and (t .. " \194\183 " .. volver) or t, 0.55, 0.88, 0.31) end
 end
 
 if type(N.LineasUnidad) == "function" then

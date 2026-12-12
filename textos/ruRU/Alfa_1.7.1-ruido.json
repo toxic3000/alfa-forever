@@ -1,0 +1,15 @@
+{
+ "Mayús: más": "Shift: ещё",
+ "Ver siempre todas las líneas de Alfa": "Всегда показывать все строки Alfa",
+ "Alfa pone en el cuadro de un objeto o una criatura sus dos líneas más útiles y, con Mayús presionada, todas. Enciéndelo para verlas siempre todas.": "В подсказке предмета или существа Alfa показывает две самые полезные строки, а с зажатым Shift — все. Включи, чтобы всегда видеть все.",
+ "Ganaste %s en %s, sin contar el correo.": "Ты заработал %s за %s, не считая почты.",
+ "En %s no entró oro (sin contar el correo).": "За %s золота не прибавилось (не считая почты).",
+ "Lo que juntaste para la subasta vale unos %s.": "Собранное для аукциона стоит около %s.",
+ "Alfa calculaba unos %s: salió casi igual.": "Alfa рассчитывала около %s: вышло почти столько же.",
+ "Alfa calculaba unos %s: salió %d %% más.": "Alfa рассчитывала около %s: вышло на %d%% больше.",
+ "Alfa calculaba unos %s: salió %d %% menos.": "Alfa рассчитывала около %s: вышло на %d%% меньше.",
+ "Alfa calculaba unos %s; lo que traes sin vender no está contado.": "Alfa рассчитывала около %s; непроданное пока не учтено.",
+ "Vueltas de oro: aún no; termina una y vende lo que juntaste.": "Круги за золотом: пока нет; закончи один и продай собранное.",
+ "Vueltas de oro (%d): ganaste el %d %% de lo calculado; a menos de 30 %% del cálculo, %d: coincide": "Круги за золотом (%d): заработано %d%% от расчёта; ближе 30%% к расчёту: %d: совпадает",
+ "Vueltas de oro (%d): ganaste el %d %% de lo calculado; a menos de 30 %% del cálculo, %d: no coincide": "Круги за золотом (%d): заработано %d%% от расчёта; ближе 30%% к расчёту: %d: не совпадает"
+}

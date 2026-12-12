@@ -578,8 +578,9 @@ function MM.Armar()
 	local d = AD()
 	if not d then return end
 	if not (d.Listo and d.Listo()) then
+		-- 1.7.1 (L4): cargar los datos ya es un cuadro lleno; el mapa se arma después, con su aviso (ALFA_DATOS_LISTOS)
 		if listo and d.Cargar then llamar(d.Cargar) end
-		if not (d.Listo and d.Listo()) then return end
+		return
 	end
 	armarRegistro(d)
 	pedirDisponibles()

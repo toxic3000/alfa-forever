@@ -97,7 +97,7 @@ local DISENO_A = {
 	acento = hex("8be04e"), sobreAcento = hex("0d1a08"),
 	exito = { 0.42, 0.85, 0.6, 1 }, aviso = hex("f0b34a"), peligro = hex("e86b5a"), peligroRelleno = hex("e05a4f"),
 	oro = hex("f2d06b"), mision = hex("f2d06b"), pnj = { 0.58, 0.79, 1, 1 }, info = { 0.58, 0.79, 1, 1 }, objeto = { 0.78, 0.68, 1, 1 },
-	lugar = { 0.96, 0.68, 0.52, 1 }, mazmorra = { 0.64, 0.52, 1, 1 }, raro = { 1, 0.5, 0.32, 1 },
+	lugar = { 0.96, 0.68, 0.52, 1 }, mazmorra = { 0.64, 0.52, 1, 1 }, raro = { 1, 0.5, 0.32, 1 }, horda = hex("f27d6d"),
 	clase = hex("8be04e"), claseTexto = hex("8be04e"), velo = hex("0b0e0c"), titulo = hex("e6efe4"),
 	debuffMagia = { 0.2, 0.6, 1, 1 }, debuffMaldicion = { 0.6, 0, 1, 1 }, debuffEnfermedad = { 0.6, 0.4, 0, 1 },
 	debuffVeneno = { 0, 0.6, 0, 1 }, debuffFisico = { 0.8, 0, 0, 1 },

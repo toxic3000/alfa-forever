@@ -1,0 +1,18 @@
+{
+ "en el más largo: %s": "pendant la plus longue : %s",
+ "el cuadro duró %d ms": "l’image a duré %d ms",
+ "tocaste «%s»": "tu as cliqué sur « %s »",
+ "pantalla de carga": "écran de chargement",
+ "en pelea": "en combat",
+ "la memoria subió %.1f MB": "la mémoire a augmenté de %.1f Mo",
+ "se limpiaron %.1f MB de memoria": "%.1f Mo de mémoire ont été libérés",
+ "también: %s": "aussi : %s",
+ "el juego no está midiendo los cuadros": "le jeu ne mesure pas les images",
+ "llevas %d de 20 min": "%d min sur 20 pour l'instant",
+ "El trabajo de fondo más largo tardó %.1f ms (%s).": "Le plus long travail en arrière-plan a duré %.1f ms (%s).",
+ "Un cuadro de %d ms sin causa, a los %d min.": "Une image de %d ms sans cause connue, au bout de %d min.",
+ "En %d min, ningún trabajo de fondo pasó de 8 ms.": "En %d min, aucun travail en arrière-plan n'a dépassé 8 ms.",
+ "El tirón más largo con causa: %d ms (%s).": "La plus longue saccade avec une cause connue : %d ms (%s).",
+ "Alfa sin tirones mientras juegas": "Alfa sans saccades pendant que tu joues",
+ "Juega 20 minutos o más, como siempre: Alfa se mide sola y lo marca aquí.": "Joue 20 minutes ou plus, comme d'habitude : Alfa se mesure toute seule et le coche ici."
+}

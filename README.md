@@ -16,6 +16,13 @@ Hecho por **toxic3000** y La Jauría — [Discord](https://discord.gg/hUNjA6BJwh
 
 <p align="center"><em>Cada entrada empieza con el lobo y la luna.</em></p>
 
+## Lo nuevo de la 1.7.1: qué cae en tu zona
+
+- **La Enciclopedia, de vuelta en el menú:** en Misiones. Elige una zona, una mazmorra o «Donde estoy» y ves todo lo que sueltan sus enemigos, con su porcentaje, a quién te conviene cazar y cuántos hay. También con `/alfa botin zona`.
+- **Tus búsquedas, guardadas:** combina zona, calidad, nivel y qué tan seguido cae, y repítela con un clic. Y «Lo que más deja primero» ordena tu zona por dinero.
+- **Menos ruido:** al pasar el ratón por un objeto o una criatura, las dos líneas que más te sirven; con Mayús, todas. Al acabar una vuelta de oro, una tarjeta dice lo que ganaste contra lo que Alfa calculó.
+- **Más ligera:** lo que Alfa calcula de fondo va en pedazos más cortos y la lista de ciudades ya no da un jalón. [Todas las notas](CHANGELOG.md).
+
 ## Lo nuevo de la 1.7.0: oro, botín y manada
 
 - **Tus misiones por la ruta más corta:** Alfa mezcla aceptar, hacer y entregar en el orden que te lleva menos tiempo, por el camino de verdad. Si algo queda lejos, te dice cuántos minutos suma antes de meterlo; y se acomoda sola cuando tomas o entregas algo.
@@ -168,7 +175,7 @@ A mano: descarga `Alfa-<versión>.zip` de [Releases](https://github.com/toxic300
 | `/alfa mision` | Tus misiones | La flecha a la misión más cercana de tu registro (o a la que nombres) |
 | `/alfa conseguir` | Un plan para conseguir… | Dices qué y cuánto («40 lingotes de cobre», «100 de oro») y Alfa arma los pasos: lo que ya tienes, dónde juntarlo y si conviene comprarlo |
 | `/alfa cerca` | Buscar cerca | Maestro de vuelo, posada, reparar, banco, buzón, subastas, instructores, comida, flechas de tu bando y «Misiones para ti», con flecha y ruta |
-| `/alfa enciclopedia` · `/alfa botin` | Enciclopedia | Objetos, PNJ, misiones, zonas, raros, monturas y mascotas, con sus fuentes y "Guíame"; todo lo que suelta la criatura que seleccionaste, con su porcentaje; guía de los puntos del Legado |
+| `/alfa enciclopedia` · `/alfa botin` · `/alfa botin zona` | Enciclopedia | Objetos, PNJ, misiones, zonas, raros, monturas y mascotas, con sus fuentes y "Guíame"; todo lo que suelta la criatura que seleccionaste, con su porcentaje; lo que cae donde estás; guía de los puntos del Legado |
 | `/alfa mazmorras` | Mazmorras | Para tu nivel con "Prepárame"; jefes, botín, misiones y consejos; dentro, el mapa con los jefes, los enemigos y el camino, que se acerca con la rueda, la ficha de cada jefe con todo su botín, la brújula y el resumen al terminar (`/alfa mazmorras listo` antes de entrar) |
 | `/alfa builds` | Talentos | Qué poner ahora y por qué, con un clic; equipo y compartir |
 | `/alfa combate` · `/alfa dps` | Combate | Ayuda de rotación para las 27 especializaciones, objetivos de misión resaltados, avisos de reacción, medidor (daño, recibido, evitable, cortes y limpiezas) y «¿Qué me tumbó?» (`/alfa combate caida`) |

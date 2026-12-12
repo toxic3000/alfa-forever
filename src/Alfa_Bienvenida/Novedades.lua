@@ -35,6 +35,14 @@ M.NOVEDADES = {
 -- prueba_156_ruido.lua) fallan si la versión de tools/alfa.json no trae la suya.
 ---------------------------------------------------------------------------
 M.NOTAS = {
+	{ version = "1.7.1", titulo = "Qué cae en tu zona", puntos = {
+		{ "ic-enciclopedia", "La Enciclopedia volvió al menú, en Misiones. Elige una zona, una mazmorra o «Donde estoy» y verás todo lo que sueltan sus enemigos, con su porcentaje y a quién te conviene cazar.", "enciclopedia" },
+		{ "ic-buscar", "Guarda tus búsquedas: combina zona, calidad, nivel y qué tan seguido cae, y con un clic queda en «Mis búsquedas». Ya vienen cuatro hechas.", "enciclopedia" },
+		{ "ic-oro", "¿Qué te deja más dinero donde estás? Ordena lo de tu zona por «Lo que más deja primero»: cuenta lo que vale y qué tan seguido cae.", "enciclopedia" },
+		{ "ic-info", "Menos letras: al pasar el ratón por un objeto o una criatura salen las dos líneas de Alfa que más te sirven. Con Mayús, todas." },
+		{ "ic-reloj", "Más ligera: lo que Alfa calcula de fondo va en pedazos más cortos, y la lista de ciudades ya no da un jalón." },
+		{ "ic-exito", "¿Me ayudas a revisarla? /alfa confirmar trae unas pocas cosas que probar, y casi todas se marcan solas mientras juegas." },
+	} },
 	{ version = "1.7.0", titulo = "Oro, botín y manada", puntos = {
 		{ "ic-ruta", "Tus misiones, por la ruta más corta: Alfa mezcla aceptar, hacer y entregar para que tardes menos. Si algo queda lejos, te dice cuánto suma antes de meterlo.", "rutas" },
 		{ "ic-guia", "Un solo recuadro: qué hacer, cómo llegar y qué sigue, con sus botones adentro. Tu plan (tu montura, un oficio, oro) va ahí mismo, con cuánto llevas. Lo que entregas desaparece al momento, y «Leer mi avance» lo pone al día.", "rutas" },

@@ -16,15 +16,16 @@
 --   «Tus personajes»: cada personaje de la cuenta que ya entró con Alfa: su
 --     nivel, su oro, sus oficios, lo descansado y cuándo lo viste; arriba, el
 --     oro de todos juntos.
--- Lo de cada personaje se anota al entrar, al subir de nivel o de oficio, al
--- cambiar tu oro y al salir: N.Datos("inicio").ficha[Nombre-Reino].
+-- Lo de cada personaje se anota al entrar, al subir de nivel o de oficio y al
+-- cambiar tu oro: N.Datos("inicio").ficha[Nombre-Reino]. Al salir, solo cuándo,
+-- dónde y tu nivel (Fi.AlSalir: ahí el juego ya no sabe tu oro ni tus oficios).
 --
 -- 1.5.7 (C2): «Tus armas»: tu habilidad con cada arma (Armas.lua), el arma de
 -- la mano con la habilidad baja en «Lo que sigue» y la que tu clase aún puede
 -- aprender, con quién te la enseña y «Llévame».
 --
 --   Fi.Abrir([vista])   Fi.Datos() -> lo de este personaje (para el banco)
---   Fi.Personajes() -> { pj, ... } ordenados   Fi.Anotar()   Fi.Ventana() -> v | nil
+--   Fi.Personajes() -> { pj, ... } ordenados   Fi.Anotar()   Fi.AlSalir()   Fi.Ventana() -> v | nil
 
 local ADDON, M = ...
 local N = AlfaNucleo
@@ -69,22 +70,36 @@ end
 function Fi.Oficios()
 	local out = {}
 	local S = C_SkillInfo
-	if not (S and S.GetNumSkillLines and S.GetSkillLineInfo) then return out end
-	local ok, n = pcall(S.GetNumSkillLines)
-	for i = 1, ok and numero(n) or 0 do
-		local bien, info = pcall(S.GetSkillLineInfo, i)
-		if bien and type(info) == "table" and leer(info.isHeader) ~= true then
-			local linea, r, mx = numero(info.skillID), numero(info.rank), numero(info.maxRank)
-			local nombre = leer(info.skillName) or leer(info.name)
-			if linea and Fi.OFICIOS[linea] and r and mx and mx > 0 then
-				out[#out + 1] = { linea = linea, nombre = type(nombre) == "string" and nombre or tostring(linea), r = r, m = mx,
-					secundario = SECUNDARIOS[linea] or nil }
-			end
+	if type(S) ~= "table" then return out end
+	local visto = {}
+	local function poner(info, de)
+		if type(info) ~= "table" or leer(info.isHeader) == true then return end
+		local linea, r, mx = numero(info.skillID) or de, numero(info.rank), numero(info.maxRank)
+		if not (linea and Fi.OFICIOS[linea] and r and mx and mx > 0) or visto[linea] then return end
+		visto[linea] = true
+		local nombre = leer(info.skillName) or leer(info.name)
+		out[#out + 1] = { linea = linea, nombre = type(nombre) == "string" and nombre or tostring(linea), r = r, m = mx,
+			secundario = SECUNDARIOS[linea] or nil }
+	end
+	-- 1.7.1 (P3): cada oficio por su línea (la lista de habilidades del juego
+	-- puede saltarse lo que tengas plegado en su ventana); si no, la lista.
+	if S.GetSkillLineInfoByID then
+		for linea in pairs(Fi.OFICIOS) do
+			local bien, info = pcall(S.GetSkillLineInfoByID, linea)
+			if bien then poner(info, linea) end
+		end
+	end
+	if #out == 0 and S.GetNumSkillLines and S.GetSkillLineInfo then
+		local ok, n = pcall(S.GetNumSkillLines)
+		for i = 1, ok and numero(n) or 0 do
+			local bien, info = pcall(S.GetSkillLineInfo, i)
+			if bien then poner(info) end
 		end
 	end
 	sort(out, function(a, b)
 		if (a.secundario and 1 or 0) ~= (b.secundario and 1 or 0) then return not a.secundario end
-		return a.r > b.r
+		if a.r ~= b.r then return a.r > b.r end
+		return a.linea < b.linea
 	end)
 	return out
 end
@@ -210,6 +225,26 @@ local function guardados()
 	return db.ficha
 end
 
+-- 1.7.1 (P3): al salir (PLAYER_LOGOUT) el juego ya vació tu dinero y tus
+-- habilidades: GetMoney da 0 y la lista de oficios, nada. Antes la ficha se
+-- guardaba con esos ceros encima de lo leído jugando (en el juego de Toxic:
+-- 0 de oro, con 32 de oro en Bolsas, y sin sus 5 oficios). Al salir solo se
+-- pone al día lo que el juego sí dice (cuándo, dónde, tu nivel y lo jugado);
+-- el oro, los oficios, lo descansado y las recargas quedan como en tu última
+-- lectura jugando.
+function Fi.AlSalir()
+	local k = clave()
+	if not k then return end
+	local x = guardados()[k]
+	if type(x) ~= "table" then return end -- (nunca se leyó jugando: no se inventa)
+	x.visto = time and time() or 0
+	local zona = GetRealZoneText and leer(GetRealZoneText())
+	if type(zona) == "string" and zona ~= "" then x.zona = zona end
+	local nivel = numero(UnitLevel and UnitLevel("player"))
+	if nivel and nivel > 0 and nivel >= (tonumber(x.nivel) or 0) then x.nivel = nivel end
+	x.jugado = jugado() or x.jugado
+end
+
 function Fi.Anotar()
 	local k = clave()
 	if not k then return end
@@ -289,7 +324,7 @@ local function anotarPronto() if N.Una then N.Una("inicio.ficha.anotar", 2, func
 for _, ev in ipairs({ "PLAYER_ENTERING_WORLD", "PLAYER_LEVEL_UP", "SKILL_LINES_CHANGED", "PLAYER_MONEY", "TIME_PLAYED_MSG", "ZONE_CHANGED_NEW_AREA" }) do
 	N.Evento(ev, anotarPronto)
 end
-N.Evento("PLAYER_LOGOUT", function() pcall(Fi.Anotar) end)
+N.Evento("PLAYER_LOGOUT", function() pcall(Fi.AlSalir) end)
 -- 1.4.3 (UX-A13): el tiempo jugado llega después de abrir: la ficha se pone al día.
 N.Escuchar("INICIO_JUGADO", function() if Fi.Ventana and Fi.Ventana() and Fi.Ventana():IsShown() then pcall(Fi.Pintar) end end)
 

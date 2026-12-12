@@ -497,6 +497,7 @@ function Ce.Abrir()
 	v:Abrir()
 	llenar()
 	Ce.Preguntar()
+	N.Una("manada.censo.medir", 40, Ce.Medir, { fueraDeCombate = true })
 	return true
 end
 function Ce.Visible() return v ~= nil and v:IsShown() end
@@ -520,6 +521,7 @@ N.Evento("PLAYER_ENTERING_WORLD", function(_, inicial)
 	if inicial then
 		N.Una("manada.censo.envio", 25, function() Ce.Enviar(true) end)
 		N.Una("manada.censo.pregunta", 35, Ce.Preguntar)
+		N.Una("manada.censo.medir", 80, Ce.Medir, { fueraDeCombate = true })
 	end
 end)
 N.Evento("PLAYER_LEVEL_UP", function() N.Una("manada.censo.envio", 5, function() Ce.Enviar(true) end) end)
@@ -536,3 +538,46 @@ AlfaManada.Conectados = function() return Ce.Conectados() end
 AlfaManada.AbrirLobos = function() return Ce.Abrir() end
 -- 1.5.0: la versión más nueva que la manada confirma (Hoy la usa en su tarjeta). -> versión, quién | nil
 AlfaManada.VersionNueva = function() return Ce.Nueva() end
+
+---------------------------------------------------------------------------
+-- 1.7.1 (P2, T3): ¿cuántos lobos con Alfa se ven? Se mide solo, cuando ya
+-- contestaron (al entrar, y al abrir /alfa lobos); se guarda el mejor momento:
+--   N.Datos("manada").censoMedida = { con = lobos con Alfa a la vez,
+--       de = conectados de tu hermandad entonces, veces, t }
+-- Decide si el buscador de compañeros (Buscador.lua) tiene a quién encontrar.
+---------------------------------------------------------------------------
+Ce.GENTE = 10 -- conectados para que un «nadie» diga algo
+Ce.VECES = 5  -- o, si nunca son tantos, las veces que se midió
+
+local function conHermandad() return type(IsInGuild) == "function" and N.Leer(IsInGuild()) and true or false end
+
+function Ce.Medir()
+	if not conHermandad() or type(GetNumGuildMembers) ~= "function" then return nil end
+	local ok, _, linea = pcall(GetNumGuildMembers)
+	local de = ok and N.LeerNumero(linea) or nil
+	if not de or de < 1 then return nil end -- (la lista de la hermandad aún no llega)
+	local con = #Ce.Conectados()
+	local d = N.Datos(ID)
+	local m = type(d.censoMedida) == "table" and d.censoMedida or { con = 0, de = 0, veces = 0 }
+	m.veces = (tonumber(m.veces) or 0) + 1
+	if con > (tonumber(m.con) or 0) or con == (tonumber(m.con) or 0) and de - 1 > (tonumber(m.de) or 0) then
+		m.con, m.de, m.t = con, de - 1, ahora() -- (sin contarte a ti)
+	end
+	d.censoMedida = m
+	if N.RevisarPorProbar then N.RevisarPorProbar() end
+	return m
+end
+
+if N.PorProbar then
+	N.PorProbar({ id = "manada.lobos", modulo = "manada", orden = 35, solo = true, titulo = L["Cuántos de tu hermandad usan Alfa"],
+		paso = L["Se mide al entrar, cuando hay gente conectada."],
+		aplica = function() return conHermandad(), L["Hace falta una hermandad."] end,
+		hecho = function()
+			local m = N.Datos(ID).censoMedida
+			if type(m) ~= "table" then return nil end
+			if (m.con or 0) > 0 then return "si", format(L["%d con Alfa entre %d conectados."], m.con, m.de or 0) end
+			local s = format(L["Nadie más con Alfa entre %d conectados."], m.de or 0)
+			if (m.de or 0) >= Ce.GENTE or (m.veces or 0) >= Ce.VECES then return "no", s end
+			return nil, s
+		end })
+end

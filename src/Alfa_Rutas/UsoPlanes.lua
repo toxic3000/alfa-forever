@@ -1,21 +1,24 @@
--- Alfa - Rutas: cuántas veces usas cada botón de Planes (1.6.1, toxic3000 / La Jauría). GPL-3.0.
+-- Alfa - Rutas: qué botones de Planes usas (1.6.1; 1.7.1, U1: con la cuenta de toda Alfa). toxic3000 / La Jauría. GPL-3.0.
 --
--- Para saber qué se usa y qué sobra en Planes (docs/PLAN-1.6.1.md, rama 3) sin adivinar. «Lo más usado»
--- (Alfa_Bienvenida/Usados.lua) es de ajustes: esto va aparte, por cuenta, en
---   N.Datos("rutas").usoPlanes = { desde = time, v = versión, b = { [clave] = { n, t } } }
--- Solo las claves de Up.BOTONES (no crece). Nada sale de tu PC: lo dice `/alfa rendimiento`.
+-- Para saber qué se usa y qué sobra en Planes sin adivinar. Desde la 1.7.1 va en la misma cuenta que
+-- las demás páginas (N.Uso, Alfa_Nucleo/Uso.lua: solo en tu PC; la dicen `/alfa rendimiento` y
+-- `/alfa uso`): las visitas las cuenta la ventana y aquí solo van los botones de Planes, cada uno con
+-- su clave (también los de sus menús y enlaces, que no son botones del Kit). Lo que ya se había
+-- contado desde la 1.6.1 (N.Datos("rutas").usoPlanes) pasa a esa cuenta una vez y se borra de aquí.
 --
---   Up.Anotar(clave) ; Up.Con(clave, fn) -> fn que anota antes ; Up.Datos() ; Up.Linea() ; Up.Olvidar()
+--   Up.Anotar(clave) ; Up.Con(clave, fn) -> fn que anota antes ;
+--   Up.Datos() -> { desde, b = { pagina = { n, t }, [clave] = { n, t } } } (para leer) ; Up.Olvidar()
 
 local ADDON, M = ...
-local N = M.N
+local N, L = M.N, M.L
 
-local type, pairs, ipairs, format, sort, concat = type, pairs, ipairs, string.format, table.sort, table.concat
+local type, pairs, ipairs, max = type, pairs, ipairs, math.max
 
 local Up = {}
 M.UsoPlanes = Up
 
--- (en el orden de la página, de arriba abajo)
+Up.PAGINA = "planes"
+-- (en el orden de la página, de arriba abajo; «pagina» son las visitas)
 Up.BOTONES = {
 	"pagina",
 	"armar", "idea", "blanco",
@@ -27,27 +30,60 @@ Up.BOTONES = {
 local VALE = {}
 for _, k in ipairs(Up.BOTONES) do VALE[k] = true end
 
-local function version()
-	local v = rawget(_G, "C_AddOns") and C_AddOns.GetAddOnMetadata and C_AddOns.GetAddOnMetadata("Alfa", "Version")
-	return type(v) == "string" and v or nil
+-- Cómo se lee cada uno en `/alfa uso`: { la sección de la página, el texto del botón } (sin el suyo, su clave).
+local NOMBRE = {
+	["armar"] = { nil, "Armar mi plan" }, ["blanco"] = { nil, "Un plan en blanco" },
+	["otroPlan"] = { "Ahora sigues", "Elegir otro plan de Alfa" }, ["vacio.elegir"] = { "Ahora sigues", "Elegir un plan de Alfa" },
+	["guia.mapa"] = { "Ahora sigues", "Ver en el mapa" }, ["guia.saltar"] = { "Ahora sigues", "Saltar este paso" },
+	["guia.yaNo"] = { "Ahora sigues", "Ya no lo quiero" },
+	["espera.seguir"] = { "En espera", "Seguir" }, ["espera.mas"] = { "En espera", "…" }, ["espera.mapa"] = { "En espera", "Ver en el mapa" },
+	["espera.fijar"] = { "En espera", "Fijar" }, ["espera.quitar"] = { "En espera", "Quitar" }, ["espera.editar"] = { "En espera", "Editar" },
+	["espera.quitarOtras"] = { "En espera", "Quitar los planes que no sigo" },
+}
+
+local function pagina() return N.Uso.Pagina(Up.PAGINA) end
+
+-- Los botones de Planes, con 0 si nunca se tocan (para saber cuáles sobran).
+local function sembrar()
+	local claves = {}
+	for _, k in ipairs(Up.BOTONES) do if k ~= "pagina" then claves[#claves + 1] = k end end
+	N.Uso.Sembrar(Up.PAGINA, claves)
+end
+
+-- Lo contado desde la 1.6.1 (en «rutas») pasa a la cuenta de toda Alfa, una vez. -> true si había algo
+function Up.Migrar()
+	local d = N.Datos(M.ID)
+	local viejo = d.usoPlanes
+	if type(viejo) ~= "table" then return false end
+	d.usoPlanes = nil
+	local x = pagina()
+	for clave, e in pairs(type(viejo.b) == "table" and viejo.b or {}) do
+		local n = type(e) == "table" and tonumber(e.n) or 0
+		if VALE[clave] and n > 0 then
+			if clave == "pagina" then
+				x.n, x.t = (tonumber(x.n) or 0) + n, max(tonumber(x.t) or 0, tonumber(e.t) or 0)
+			else
+				local b = type(x.b[clave]) == "table" and x.b[clave] or { n = 0 }
+				b.n, b.t = (tonumber(b.n) or 0) + n, max(tonumber(b.t) or 0, tonumber(e.t) or 0)
+				x.b[clave] = b
+			end
+		end
+	end
+	x.desde = tonumber(viejo.desde) or x.desde
+	return true
 end
 
 function Up.Datos()
-	local d = N.Datos(M.ID)
-	local u = d.usoPlanes
-	if type(u) ~= "table" or type(u.b) ~= "table" then
-		u = { desde = time and time() or 0, v = version(), b = {} }
-		d.usoPlanes = u
-	end
-	return u
+	local x = pagina()
+	local b = { pagina = { n = tonumber(x.n) or 0, t = x.t } }
+	for k, e in pairs(x.b) do if VALE[k] then b[k] = e end end
+	return { desde = x.desde or N.Uso.Datos().desde, v = N.Uso.Datos().v, b = b }
 end
 
+-- (las visitas a la página las cuenta la ventana: «pagina» aquí no suma otra vez)
 function Up.Anotar(clave)
-	if not VALE[clave] then return end
-	local b = Up.Datos().b
-	local x = type(b[clave]) == "table" and b[clave] or { n = 0 }
-	x.n, x.t = (x.n or 0) + 1, time and time() or 0
-	b[clave] = x
+	if not VALE[clave] or clave == "pagina" then return end
+	N.Uso.Anotar(Up.PAGINA, clave)
 end
 
 function Up.Con(clave, fn)
@@ -57,27 +93,18 @@ function Up.Con(clave, fn)
 	end
 end
 
-function Up.Olvidar() N.Datos(M.ID).usoPlanes = nil end
-
--- «Planes, desde el 09/12: 6 de 19 botones (pagina 12 · espera.seguir 8 · …); sin usar: …»
-function Up.Linea()
-	local u = Up.Datos()
-	local usados, sin = {}, {}
-	for _, k in ipairs(Up.BOTONES) do
-		local x = u.b[k]
-		if type(x) == "table" and (x.n or 0) > 0 then usados[#usados + 1] = { k, x.n } else sin[#sin + 1] = k end
-	end
-	sort(usados, function(a, b) if a[2] ~= b[2] then return a[2] > b[2] end return a[1] < b[1] end)
-	local partes = {}
-	for i, x in ipairs(usados) do partes[i] = format("%s %d", x[1], x[2]) end
-	local fecha = (date and type(u.desde) == "number" and u.desde > 0) and date("%d/%m", u.desde) or "?"
-	local s = format(M.L["Planes, desde el %s: %d de %d botones usados"], fecha, #usados, #Up.BOTONES)
-	if #partes > 0 then s = s .. " (" .. concat(partes, " · ") .. ")" end
-	if #sin > 0 then s = s .. "; " .. format(M.L["sin usar: %s"], concat(sin, ", ")) end
-	return s
+function Up.Olvidar()
+	N.Datos(M.ID).usoPlanes = nil
+	N.Uso.Datos().p[Up.PAGINA] = nil
 end
 
-if N.Medidas and N.Medidas.AgregarLineas then
-	N.Medidas.AgregarLineas(function() return { Up.Linea() } end)
-end
-
+N.Uso.Nombrar(Up.PAGINA, function(clave)
+	local x = NOMBRE[clave]
+	if not x then return nil end
+	local s = x[2] == "…" and "…" or L[x[2]]
+	return x[1] and L[x[1]] .. " › " .. s or s
+end)
+N.AlConectar(function()
+	Up.Migrar()
+	sembrar()
+end)

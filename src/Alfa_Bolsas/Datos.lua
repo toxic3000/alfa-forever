@@ -863,7 +863,7 @@ if N.LineasObjeto then
 		local texto = D.LineaCuadro(id or M.ItemID(link))
 		if not texto or not (tooltip and tooltip.AddLine) then return end
 		local r, g, b = M.Color("textDim", 0.75, 0.78, 0.85)
-		tooltip:AddLine(texto, r, g, b, true)
+		N.AgregarTexto(tooltip, texto, r, g, b, true)
 	end)
 end
 
