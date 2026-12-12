@@ -103,6 +103,9 @@ def main() -> int:
         return 1
     marcos = m["marcos"]
     rejilla = m["rejilla"]
+    if not any(any(f) for f in rejilla.values()):
+        print("Los mapas medidos ya no traen su rejilla (Alfa la quita a los 7 días): escribe /alfa mapas otra vez. No se tocó nada.")
+        return 1
     datos = {"juego": m.get("juego"), "cuando": m.get("cuando"), "lado": m.get("lado"),
              "marcos": {str(k): marcos[k] for k in sorted(marcos)},
              "rejilla": {str(k): rejilla[k] for k in sorted(rejilla)}}

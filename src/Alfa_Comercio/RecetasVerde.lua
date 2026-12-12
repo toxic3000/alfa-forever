@@ -31,7 +31,7 @@ local function vistos()
 end
 
 local function nombreReceta(linea, rid)
-	local c = N.Datos(M.ID).catalogo
+	local c = M.Catalogo and M.Catalogo() or nil
 	local e = type(c) == "table" and type(c[linea]) == "table" and c[linea][rid] or nil
 	if e and type(e.n) == "string" then return e.n end
 	-- 1.4.9 (O48): el recetario ya no guarda nombres: los da el juego.
@@ -95,7 +95,7 @@ end
 
 -- Con la ventana cerrada: por el recetario.
 local function porRecetario(linea, rank)
-	local c = N.Datos(M.ID).catalogo
+	local c = M.Catalogo and M.Catalogo() or nil
 	c = type(c) == "table" and c[linea] or nil
 	if type(c) ~= "table" then return end
 	local ahora = GetTime and GetTime() or 0
@@ -130,7 +130,7 @@ M.RevisarVerdes = revisarHabilidades
 function M.AnotarFabricada(spellID)
 	spellID = N.Leer(spellID) -- 1.4.0: («Leer and Leer(x) or x» devolvía el secreto)
 	if type(spellID) ~= "number" then return end
-	local c = N.Datos(M.ID).catalogo
+	local c = M.Catalogo and M.Catalogo() or nil
 	if type(c) ~= "table" then return end
 	for _, l in pairs(c) do
 		if type(l) == "table" and l[spellID] then hechas[spellID] = GetTime and GetTime() or 0 return end

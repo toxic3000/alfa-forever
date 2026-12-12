@@ -54,8 +54,7 @@ end
 
 -- 1. Tu cuenta: la primera receta de cualquier oficio que dé ese objeto.
 local function deLaCuenta(item)
-	local d = datos()
-	for linea, c in pairs(type(d.catalogo) == "table" and d.catalogo or {}) do
+	for linea, c in pairs(M.Catalogo and M.Catalogo() or {}) do
 		if type(c) == "table" then
 			for spell, e in pairs(c) do
 				if type(e) == "table" and e.o == item and type(e.r) == "table" and #e.r >= 2 then

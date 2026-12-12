@@ -299,6 +299,9 @@ end
 -- Lo que anotas tú y no se vuelve a armar solo. Lo que el juego vuelve a dar
 -- (precios, lo aprendido de Forever, errores, mapas) no hace falta copiarlo.
 local VALIOSOS = { "candado", "movibles", "inicio", "pesca", "lya", "bienvenida", "manada", "kit" }
+-- 1.7.2: lo que no va en la copia, aunque sea de una parte valiosa. Las historias de Lya son el texto entero de tus
+-- misiones: su copia era la quinta parte de todo el archivo de Alfa (170 de 850 KB), y vive en el mismo archivo.
+local SIN_COPIA = { lya = { historias = true } }
 local MAX_VALIOSO = 20000 -- valores por parte (lo más grande no se copia: se avisa en la huella)
 local POCOS_DATOS = 40    -- con menos valores que esto en la huella, no se avisa nada
 local datosDanados
@@ -340,6 +343,12 @@ function N.RespaldarDatos(forzar)
 		local x = db[id]
 		if type(x) == "table" and next(x) ~= nil then
 			local cuenta = { n = 0 }
+			local sin = SIN_COPIA[id]
+			if sin then
+				local y = {}
+				for k, v in pairs(x) do if not sin[k] then y[k] = v end end
+				x = y
+			end
 			local c = copiar(x, cuenta)
 			if cuenta.n <= MAX_VALIOSO then copiaDatos[id] = c nada = false end
 		end

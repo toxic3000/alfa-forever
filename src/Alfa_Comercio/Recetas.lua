@@ -304,14 +304,71 @@ local function lineaDe(base)
 end
 M.LineaDeProfesion = lineaDe
 
-local function catalogo(linea)
+-- 1.7.2: en el archivo, cada receta es un texto («o;q;g;yLo;yHi;gLo;gHi;t;id,cantidad,...»): una tabla por receta, con
+-- otra de reactivos, eran 79 KB para 300 recetas. Se abren la primera vez que alguien las pide (M.Catalogo) y se vuelven
+-- a cerrar al salir del juego.
+local CAMPOS = { "o", "q", "g", "yLo", "yHi", "gLo", "gHi", "t" }
+local abierto -- la tabla ya abierta esta sesión
+local function abrirReceta(s)
+	local e, i = {}, 0
+	for v in (s .. ";"):gmatch("([^;]*);") do
+		i = i + 1
+		local campo = CAMPOS[i]
+		if campo then e[campo] = tonumber(v)
+		else
+			e.r = {}
+			for n in v:gmatch("[^,]+") do e.r[#e.r + 1] = tonumber(n) end
+		end
+	end
+	return type(e.r) == "table" and e or nil
+end
+local function cerrarReceta(e)
+	if type(e) ~= "table" or type(e.r) ~= "table" then return nil end
+	local p = {}
+	for i, campo in ipairs(CAMPOS) do
+		local v = e[campo]
+		p[i] = type(v) == "number" and tostring(v) or ""
+	end
+	p[#CAMPOS + 1] = table.concat(e.r, ",")
+	return table.concat(p, ";")
+end
+function M.Catalogo()
 	local d = datos()
 	d.catalogo = type(d.catalogo) == "table" and d.catalogo or {}
+	if abierto ~= d.catalogo then
+		abierto = d.catalogo
+		for _, c in pairs(abierto) do
+			if type(c) == "table" then
+				for id, e in pairs(c) do if type(e) == "string" then c[id] = abrirReceta(e) end end
+			end
+		end
+	end
+	return abierto
+end
+function M.CerrarCatalogo()
+	local todo = datos().catalogo
+	abierto = nil
+	if type(todo) ~= "table" then return 0 end
+	local n = 0
+	for _, c in pairs(todo) do
+		if type(c) == "table" then
+			for id, e in pairs(c) do
+				local s = type(e) == "table" and cerrarReceta(e)
+				if s then c[id] = s n = n + 1 end
+			end
+		end
+	end
+	return n
+end
+N.Evento("PLAYER_LOGOUT", function() pcall(M.CerrarCatalogo) end)
+
+local function catalogo(linea)
+	local todo = M.Catalogo()
 	if not linea then return nil end
-	local c = d.catalogo[linea]
+	local c = todo[linea]
 	if type(c) ~= "table" then
 		c = {}
-		d.catalogo[linea] = c
+		todo[linea] = c
 	end
 	return c
 end
@@ -429,9 +486,8 @@ end
 
 -- Quita los nombres de antes del recetario. -> cuántos quitó
 function M.CompactarCatalogo()
-	local d = datos()
 	local quitados = 0
-	for _, c in pairs(type(d.catalogo) == "table" and d.catalogo or {}) do
+	for _, c in pairs(type(datos().catalogo) == "table" and datos().catalogo or {}) do
 		if type(c) == "table" then
 			for _, e in pairs(c) do
 				if type(e) == "table" and e.n ~= nil then e.n = nil quitados = quitados + 1 end

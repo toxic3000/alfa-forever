@@ -154,6 +154,20 @@ local function guardar(t)
 	}
 end
 
+-- 1.7.2: la rejilla solo la lee tools/mapas.py (en el juego bastan los marcos): a los 7 días de medirla se va del archivo
+-- guardado (36 KB).
+local DIAS_REJILLA = 7
+function Mp.Podar(ahora)
+	local db = rawget(_G, "AlfaNucleoDB")
+	local m = type(db) == "table" and db.mapas
+	if type(m) ~= "table" or m.rejilla == nil then return false end
+	ahora = tonumber(ahora) or (type(time) == "function" and time()) or 0
+	if ahora - (tonumber(m.cuando) or 0) < DIAS_REJILLA * 86400 then return false end
+	m.rejilla = nil
+	return true
+end
+if N.AlConectar then N.AlConectar(function() Mp.Podar() end) end
+
 -- 1.4.8 (C10): lo que va medido vive en AlfaNucleoDB.mapasMidiendo (el juego
 -- lo guarda al recargar): tras un /reload a medias, /alfa mapas (y la entrada
 -- siguiente, sola) sigue donde iba, en vez de empezar de cero. Si cambió la
