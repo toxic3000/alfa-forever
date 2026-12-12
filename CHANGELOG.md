@@ -20,6 +20,16 @@ Alfa abre y responde sin tirones: las páginas se arman por partes, la ruta sale
 - **Las misiones propias de Forever** que Alfa ya conoce salen en el mapa y en «Tu ruta». También aprende las que un personaje te ofrece, aunque no las tomes.
 - **Las criaturas propias de Forever** salen entre los enemigos de su zona.
 
+*Enciclopedia*
+- **Sin objetos de prueba:** cerca de 1,900 objetos que nadie puede conseguir ya no salen en la lista, la búsqueda ni las cuentas.
+- **Cada ficha dice de dónde sale:** casi mil objetos que no decían nada ya lo cuentan (al aceptar una misión, por correo, al usar otro objeto…). Si Alfa no lo sabe, te lo dice y lo apunta cuando lo saqueas o lo ves a la venta. En «Más filtros», «Se sabe cómo» deja solo los que tienen respuesta.
+- **Al buscar, los nombres llegan mucho antes:** primero los de tu nivel, y junto a los resultados dice cuánto falta.
+
+*Mapa, mazmorras y equipo*
+- **«Reveladas» enseña todas las zonas,** también las nuevas de Forever; antes, solo lo que habían pisado tus personajes. Los pedazos del mapa que salían estirados ya se ven bien.
+- **Todos los nombres de los jefes se leen en el plano de la mazmorra,** sin acercarte: el que no cabe junto a su jefe va a un lado, con una línea.
+- **Tu ficha dice cuál es tu pieza más floja** y de dónde sale la siguiente que de verdad puedes conseguir, con su botón para ir.
+
 **English**
 
 *Faster*
@@ -35,6 +45,16 @@ Alfa abre y responde sin tirones: las páginas se arman por partes, la ruta sale
 - **Each creature's loot adds up what your guild sees:** what everyone with Alfa opens joins yours, so the percentages become reliable much sooner. Your name is never sent, it goes out a few minutes later, and you can turn it off in La Jauría, "Share what Alfa learns".
 - **Forever's own quests** that Alfa already knows show on the map and in "Your route". It also learns the ones a character offers you, even if you don't take them.
 - **Forever's own creatures** show among the enemies of their zone.
+
+*Encyclopedia*
+- **No test items:** about 1,900 items nobody can get no longer show in the list, the search or the counts.
+- **Every entry says where it comes from:** almost a thousand items that said nothing now do (when you accept a quest, by mail, by using another item…). If Alfa doesn't know, it tells you, and writes it down when you loot it or see it for sale. Under "More filters", "Known source" leaves only the ones with an answer.
+- **When you search, names arrive much sooner:** the ones for your level first, and next to the results it says how long is left.
+
+*Map, dungeons and gear*
+- **"Revealed" shows every zone,** Forever's new ones too; before, only what your characters had walked. The map pieces that looked stretched now look right.
+- **Every boss name is readable on the dungeon plan,** without zooming in: the ones that don't fit next to their boss go to the side, with a line.
+- **Your sheet says which is your weakest piece** and where the next one you can really get comes from, with a button to go.
 
 ## 1.7.1 — Qué cae en tu zona (11/12/2026)
 
