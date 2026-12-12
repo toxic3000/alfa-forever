@@ -250,6 +250,7 @@ N.Escuchar("SETTING_CHANGED", function(path)
 end)
 
 N.AlConectar(function()
+	M.conectadas = true -- (1.7.2: hasta aquí el cambio de aspecto no las toca: Estilo.lua)
 	for i = 1, #partes do M.Seguro(partes[i].fn) end
 end)
 

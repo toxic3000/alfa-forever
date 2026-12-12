@@ -166,16 +166,16 @@ function Ex.AprenderTodo()
 	todo = { lista = lista, i = 1 }
 	local function paso()
 		if InCombatLockdown and InCombatLockdown() then
-			N.FueraDeCombate("mundo.exploracion", function() N.Despues(0, paso) end)
+			N.FueraDeCombate("mundo.exploracion", function() N.PorPedazos(paso) end)
 			return
 		end
 		local id = todo.lista[todo.i]
 		if not id then return end
 		todo.i = todo.i + 1
 		pcall(Ex.Aprender, id)
-		N.Despues(0, paso)
+		return true
 	end
-	N.Despues(0, paso)
+	N.PorPedazos(paso)
 end
 
 if type(N.AlConectar) == "function" then

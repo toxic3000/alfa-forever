@@ -24,7 +24,8 @@ local function anota(que, d)
   c.ms = c.ms + d
   c.l[#c.l + 1] = { d, que }
 end
-local MUESTRA = os.getenv("ALFA_MUESTRA")
+local MUESTRA = os.getenv("ALFA_MUESTRA") -- (1.7.2: también uno de AlConectar; ALFA_DESDE=<s>: no antes de ese segundo)
+local DESDE = tonumber(os.getenv("ALFA_DESDE") or "") or 0
 local function muestrear(fn, ...)
   MUESTRA = nil
   local dentro, total = {}, 0
@@ -49,7 +50,7 @@ local function muestrear(fn, ...)
 end
 local function medir(que, fn, ...)
   if hondo > 0 then return fn(...) end
-  if MUESTRA and tostring(type(que) == "function" and que() or que):find(MUESTRA, 1, true) then return muestrear(fn, ...) end
+  if MUESTRA and NOW - (tonumber(rawget(_G, "ENTRADA_EN")) or NOW) >= DESDE and tostring(type(que) == "function" and que() or que):find(MUESTRA, 1, true) then return muestrear(fn, ...) end
   hondo = 1
   local a = ms()
   local ok, e = pcall(fn, ...)
@@ -88,6 +89,7 @@ end
 local lista = afuera(B.AlConectar, "alConectar") or {}
 for k, fn in ipairs(lista) do
   lista[k] = function(...)
+    if MUESTRA and fuente(fn):find(MUESTRA, 1, true) then return muestrear(fn, ...) end
     local a = ms()
     fn(...)
     local d = ms() - a

@@ -216,11 +216,16 @@ function Pv.Refrescar()
 end
 
 -- 1.5.0: en el reloj de Alfa con su clave (antirrebote), nada de temporizadores sueltos.
-local function pronto() N.UnaSiNo("mundo.pinesViaje", 0.5, Pv.Refrescar) end
+-- 1.7.2 (10): antes de la primera vez no: al entrar, el Kit avisa de su estilo y los adelantaba a medio segundo (8 ms
+-- recién entrado); ya salen solos a los 8 s.
+local function pronto()
+	if not Pv.primera then return end
+	N.UnaSiNo("mundo.pinesViaje", 0.5, Pv.Refrescar)
+end
 Pv._Pronto = pronto
 
 -- Al entrar, ya sin prisa: la red se carga sola la primera vez (nunca en combate).
-N.AlConectar(function() N.UnaSiNo("mundo.pinesViaje", 8, Pv.Refrescar) end)
+N.AlConectar(function() N.UnaSiNo("mundo.pinesViaje", 8, function() Pv.primera = true Pv.Refrescar() end) end)
 N.Evento("TAXIMAP_OPENED", pronto)
 N.Evento("PLAYER_LEVEL_UP", pronto)
 N.Evento("HEARTHSTONE_BOUND", pronto)

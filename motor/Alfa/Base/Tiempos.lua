@@ -3,6 +3,10 @@
 --   N.Despues(seg, fn)                fn() en `seg` segundos (C_Timer.After)
 --   N.Temporizador(seg, fn) -> t      lo mismo, y t:Cancel() lo cancela (C_Timer.NewTimer)
 --   B.Repetidor(seg, fn, n) -> t      cada `seg` segundos (n veces; C_Timer.NewTicker)
+--   N.PorPedazos(fn)                  1.7.2 (8): fn() una vez por cuadro mientras devuelva true (un número: sigue en esos
+--                                     segundos; nada: acabó). Un solo temporizador para todo el trabajo: con uno por
+--                                     pedazo, los dos índices del mapa pedían 182 en los primeros 35 s. Pedirlo otra vez
+--                                     mientras corre no lo duplica.
 --
 -- La función corre protegida (N.Protegido): un error se anota y no se repite
 -- en el chat cada vez. Lo que se repite en los módulos va en el reloj de Alfa
@@ -35,4 +39,26 @@ function B.Despues(seg, fn) return C_Timer.After(seg, medido(fn)) end
 function B.Temporizador(seg, fn) return C_Timer.NewTimer(seg, medido(fn)) end
 function B.Repetidor(seg, fn, n) return C_Timer.NewTicker(seg, medido(fn), n) end
 
-B.Publicar("Despues", "Temporizador")
+local porPedazos = {} -- [fn] = { dentro, otra }
+function B.PorPedazos(fn)
+	local va = porPedazos[fn]
+	if va then
+		if va.dentro then va.otra = true end -- (pedido por él mismo: un pedazo más)
+		return
+	end
+	va = {}
+	porPedazos[fn] = va
+	local sigue, t
+	local pedazo = medido(function() sigue = fn() end)
+	t = C_Timer.NewTicker(0, function()
+		sigue, va.otra, va.dentro = nil, nil, true
+		pedazo()
+		va.dentro = nil
+		if sigue == true or va.otra then return end
+		t:Cancel()
+		porPedazos[fn] = nil
+		if type(sigue) == "number" then B.Despues(sigue, function() B.PorPedazos(fn) end) end
+	end)
+end
+
+B.Publicar("Despues", "Temporizador", "PorPedazos")

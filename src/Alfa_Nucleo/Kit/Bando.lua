@@ -584,6 +584,21 @@ if N.AlConectar then
 	N.AlConectar(function()
 		-- 1.4.3 (11): un momento después de entrar (al entrar no hay ventanas
 		-- de Alfa abiertas; las que se abren antes ya se visten solas).
-		if N.Una then N.Una("kit.bando.entrar", 1, adornarTodas) else adornarTodas() end
+		if not (N.Una and N.PorPedazos) then return adornarTodas() end
+		-- 1.7.2 (10): una por cuadro, y sin repintar todo Alfa otra vez: el Kit ya se pintó al conectar, con tu bando (si
+		-- el juego lo dijo tarde, sí).
+		local pintado = K.Bando()
+		N.Una("kit.bando.entrar", 1, function()
+			local i = 0
+			local V = K.VENTANAS or {}
+			N.PorPedazos(function()
+				i = i + 1
+				if V[i] then K.AdornarBando(V[i]) return true end
+				if SELLOS[i - #V] then K.SelloBando(SELLOS[i - #V]) return true end
+				pcall(selloVentanaAlfa)
+				if K.Bando() ~= pintado and K.Repintar then pcall(K.Repintar) end
+				if N.Emitir then pcall(N.Emitir, "ALFA_BANDO", K.Bando()) end
+			end)
+		end)
 	end)
 end

@@ -245,7 +245,7 @@ local function anotar(porZona, D, e)
 	end
 end
 
-local function paso()
+local function paso() -- (true: otro pedazo en el cuadro siguiente; un número: en esos segundos. N.PorPedazos)
 	local b = leyendo
 	if not b then return end
 	local D = datos()
@@ -257,11 +257,10 @@ local function paso()
 	-- 1.7.0: lo que se arma en un rato libre, con el mapa cerrado, espera a la ventana que el jugador abrió y
 	-- se está armando (N.Tarea.Cede: la Enciclopedia)
 	if b.libre and not (M.MapaAbierto and M.MapaAbierto()) and N.Tarea and N.Tarea.Cede and N.Tarea.Cede() then
-		N.Despues(0.25, paso)
-		return
+		return 0.25
 	end
 	if InCombatLockdown and InCombatLockdown() then
-		N.FueraDeCombate("mundo.servicios", function() N.Despues(0, paso) end)
+		N.FueraDeCombate("mundo.servicios", function() N.PorPedazos(paso) end)
 		return
 	end
 	-- 1.5.0 (rendimiento): el cuadro es de todos (N.Tarea, Reloj.lua): antes cada índice
@@ -273,8 +272,7 @@ local function paso()
 		local sigue = function() return (not (Tr and Tr.Sigue) or Tr.Sigue(t0)) and reloj() - t0 < PRESUPUESTO_MS end
 		if D.PrepararIds and not D.PrepararIds("obj_info", sigue) then
 			if Tr and Tr.Cerrar then Tr.Cerrar(t0) end
-			N.Despues(0, paso)
-			return
+			return true
 		end
 		b.conObjetos = nil
 		local ids = b.ids
@@ -290,7 +288,7 @@ local function paso()
 		if reloj() - t0 >= PRESUPUESTO_MS then break end
 	end
 	if Tr and Tr.Cerrar then Tr.Cerrar(t0) end
-	if b.i <= #b.ids then N.Despues(0, paso) return end
+	if b.i <= #b.ids then return true end
 	indice = b.porZona
 	leyendo = nil
 	local fin = b.listo
@@ -304,7 +302,7 @@ function Sv.Indexar(listo, libre)
 	if indice then if listo then listo() end return true end
 	if leyendo then
 		if libre then leyendo.libre = true end
-		if leyendo.pausado then leyendo.pausado = nil N.Despues(0, paso) end
+		if leyendo.pausado then leyendo.pausado = nil N.PorPedazos(paso) end
 		return false
 	end
 	local D = datos()
@@ -317,7 +315,7 @@ function Sv.Indexar(listo, libre)
 	-- 1.5.6 (R5): sus ids se juntan en el primer paso, por partes (conObjetos).
 	leyendo = { ids = ids, i = 1, porZona = {}, listo = listo, clase = CLASE[info().class or ""],
 		conObjetos = D.Campos and true or nil, libre = libre and true or nil }
-	N.Despues(0, paso)
+	N.PorPedazos(paso)
 	return false
 end
 

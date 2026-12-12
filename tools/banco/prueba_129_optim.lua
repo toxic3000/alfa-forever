@@ -80,6 +80,14 @@ step("Reloj: las tareas de los módulos están tras entrar, sin temporizadores s
   for _, clave in ipairs(FIJAS) do check(N.HayTarea(clave), "falta la tarea del reloj " .. clave) end
   -- Lo que se repite en los módulos ya no usa C_Timer.NewTicker (el motor sí, y
   -- las tandas de Bolsas y del buzón, que solo corren mientras haces algo).
+  -- (1.7.2: lo que va por pedazos, N.PorPedazos, es un temporizador que se quita solo al acabar: se le da tiempo de
+  -- acabar, y si alguno no acaba nunca, aquí sale.)
+  for _ = 1, 400 do
+    local vivos = 0
+    for _, x in ipairs(tickers) do if not x.t.cancelled and x.src ~= "?" then vivos = vivos + 1 end end
+    if vivos == 0 then break end
+    T(1)
+  end
   local sueltos = {}
   for _, x in ipairs(tickers) do
     if not x.t.cancelled and x.src ~= "?" and not x.src:find("Lotes.lua", 1, true) and not x.src:find("Buzon.lua", 1, true) then

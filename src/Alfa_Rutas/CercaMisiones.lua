@@ -64,7 +64,7 @@ local function armarMapa(AD, fn)
 	local function paso()
 		local t = armando
 		if not t then return end
-		if enCombate() then N.Despues(1, paso) return end
+		if enCombate() then return 1 end
 		local hasta = math.min(#t.refs, t.i + CM.DE_UNA)
 		for k = t.i + 1, hasta do
 			local ref = t.refs[k]
@@ -82,10 +82,10 @@ local function armarMapa(AD, fn)
 			mapa, armando = t.por, nil
 			avisar()
 		else
-			N.Despues(0, paso)
+			return true
 		end
 	end
-	N.Despues(0, paso)
+	N.PorPedazos(paso)
 	return false
 end
 CM.ArmarMapa = armarMapa

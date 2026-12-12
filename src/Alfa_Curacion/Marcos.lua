@@ -1347,19 +1347,53 @@ local function configurarCabecera()
 	cabecera:SetAttribute("alfa-revision", revision)
 end
 
--- Los botones de una vez, fuera de combate (con la cabecera a la vista):
--- 40 en la de siempre y 5 en cada una de grupo.
-local function crearBotones(h)
-	h = h or cabecera
-	if h.alfaCreados or not h:IsVisible() then return end
-	h.alfaCreados = true
+-- Los botones de reserva, fuera de combate (con la cabecera a la vista): 40 en la de siempre y 5 en cada una de grupo.
+-- 1.7.2 (10): en el fondo, CASILLAS por pedazo. Los de quien ya está en tu grupo los pide el juego al momento
+-- (alfaNuevoBoton); estos son para que entrar a una banda en plena pelea no te deje sin clics. Los 80 de un jalón eran
+-- 53-61 ms del cuadro en que entras, aunque juegues solo.
+local CASILLAS, TRAS_ENTRAR, EN_GRUPO = 2, 10, 2 -- (por pedazo; segundos tras entrar: solo, en grupo)
+M.CASILLAS = CASILLAS
+local function unasCasillas(h)
 	local n = h.alfaMax or MAX
-	h:SetAttribute("startingIndex", 1 - n)
+	local va = min(n, (h.alfaHechas or 0) + CASILLAS)
+	h:SetAttribute("startingIndex", 1 - va)
 	h:SetAttribute("startingIndex", 1)
-	for i = 1, n do
+	for i = (h.alfaHechas or 0) + 1, va do
 		local ok, b = pcall(h.GetAttribute, h, "child" .. i)
 		if ok and b then M.PrepararBoton(b) end
 	end
+	h.alfaHechas = va
+end
+local function laQueSigue()
+	for _, h in ipairs(M.cabeceras) do
+		if (h.alfaHechas or 0) < (h.alfaMax or MAX) and h:IsVisible() then return h end
+	end
+end
+function M.CasillasPendientes()
+	local n = 0
+	for _, h in ipairs(M.cabeceras) do if h:IsVisible() then n = n + (h.alfaMax or MAX) - (h.alfaHechas or 0) end end
+	return n
+end
+local function pedazoCasillas() -- (true: otro pedazo en el cuadro siguiente. N.PorPedazos)
+	if M.EnCombate() then
+		N.FueraDeCombate("curacion.casillas", function() N.PorPedazos(pedazoCasillas) end)
+		return
+	end
+	local Tr = N.Tarea
+	if Tr and Tr.Cede and Tr.Cede() then return 0.25 end
+	local h = laQueSigue()
+	if not h then return end
+	local t0 = Tr and Tr.Abrir and Tr.Abrir()
+	unasCasillas(h)
+	if t0 and Tr.Cerrar then Tr.Cerrar(t0, "curacion.casillas") end
+	return laQueSigue() ~= nil
+end
+local entro -- (GetTime() de tu entrada)
+function M.PedirCasillas()
+	if M.CasillasPendientes() == 0 then return end
+	local enGrupo = IsInGroup and N.Leer(IsInGroup()) and true or false
+	local falta = (entro or 0) + (enGrupo and EN_GRUPO or TRAS_ENTRAR) - (GetTime and GetTime() or 0)
+	N.Una("curacion.casillas", max(0.1, falta), function() N.PorPedazos(pedazoCasillas) end)
 end
 
 -- Quién se ve: la cabecera de siempre (fuera de banda, o en banda sin el modo
@@ -1374,12 +1408,11 @@ local function visibilidad()
 		conDriver = false
 	end
 	if activo then cabecera:Show() else cabecera:Hide() end
-	if activo then crearBotones(cabecera) end
+
 	for g, hd in ipairs(M.porGrupo) do
 		if grupos then
 			configurarGrupo(hd, g)
 			hd:Show()
-			crearBotones(hd)
 		else
 			hd:Hide()
 		end
@@ -1389,6 +1422,7 @@ local function visibilidad()
 		conDriver = true
 	end
 	M.conDriver = conDriver
+	M.PedirCasillas()
 end
 
 local iniciado = false
@@ -1918,6 +1952,7 @@ end
 -- (Se decide al entrar al mundo: al cargar todavía no están tus ajustes.)
 
 N.Evento("PLAYER_ENTERING_WORLD", function()
+	entro = GetTime and GetTime() or 0
 	M.EscucharUnidades()
 	M.EscucharRecurso()
 	if not M.escalaVista then

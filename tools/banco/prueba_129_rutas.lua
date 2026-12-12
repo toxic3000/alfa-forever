@@ -360,7 +360,9 @@ step("Antes de una de élite: el aviso con «Llamar a la manada»", function()
   local ahora = { index = 7, objetivos = { { tipo = "ir", estado = "abierta" } } }
   local sigue = { index = 8, objetivos = { { tipo = "hacer", estado = "pendiente", mision = 7701, grupo = { kind = "elite", rank = 1 } } } }
   local llamado = 0
-  con(AlfaGuia, { Vista = function(i) return i == 8 and sigue or ahora end }, function()
+  -- (1.7.2: del paso que sigue primero se mira, en la guía, si trae una misión por hacer)
+  local guia = { id = "prueba", pasos = { [8] = { objetivos = { { tipo = "hacer", mision = 7701 } } } } }
+  con(AlfaGuia, { Vista = function(i) return i == 8 and sigue or ahora end, Actual = function() return guia end }, function()
     con(Ru, { TituloMision = function() return "El jefe kobold" end }, function()
       con(AlfaManada, { Llamar = function() llamado = llamado + 1 return true end }, function()
         local d = Gr.Aviso(ahora, 7)

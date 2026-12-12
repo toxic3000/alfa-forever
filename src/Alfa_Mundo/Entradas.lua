@@ -179,7 +179,7 @@ local function pasoSalidas()
 	local b = armando
 	if not b then return end
 	if InCombatLockdown and InCombatLockdown() then
-		N.FueraDeCombate("mundo.salidas", function() N.Despues(0, pasoSalidas) end)
+		N.FueraDeCombate("mundo.salidas", function() N.PorPedazos(pasoSalidas) end)
 		return
 	end
 	-- (la red es de N.Viaje: aquí solo se mira, sin retenerla; si la soltó, no se sigue)
@@ -226,7 +226,7 @@ local function pasoSalidas()
 		if reloj() - t0 >= limite then break end
 	end
 	if Tr and Tr.Cerrar then Tr.Cerrar(tt) end
-	if b.i <= #b.ids then N.Despues(0, pasoSalidas) return end
+	if b.i <= #b.ids then return true end
 	salidas = b.lista
 	armando = nil
 	E.Refrescar()
@@ -242,7 +242,7 @@ local function armarSalidas()
 	table.sort(ids)
 	local Wm, Hm = Geo.TamanoMundo()
 	armando = { red = setmetatable({ g }, { __mode = "v" }), ids = ids, i = 1, lista = {}, vistos = {}, zonas = {}, Wm = Wm, Hm = Hm }
-	N.Despues(0, pasoSalidas)
+	N.PorPedazos(pasoSalidas)
 end
 function E.Salidas() return salidas end
 function E.Olvidar() salidas, armando = nil, nil end

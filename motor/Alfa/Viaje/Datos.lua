@@ -27,8 +27,11 @@ V.TIPOS = { "nodos", "vuelos", "transportes", "portales", "posadas", "hechizos",
 local crudo, esquema = {}, nil
 local cargado, intentado, motivo = false, false, nil
 local red -- la red armada (P.Red)
+-- 1.7.2 (6): el paquete leído y la red armada bajo la pantalla de carga, sin que nadie lo haya pedido aún (P.Precargar).
+local callado, armada = false, nil
 
 local function revisar()
+	if callado then return end
 	if esquema ~= V.ESQUEMA then cargado = false return end
 	for _, t in ipairs(V.TIPOS) do
 		if not crudo[t] then cargado = false return end
@@ -45,7 +48,7 @@ function V.Agregar(tipo, texto)
 		return
 	end
 	crudo[tipo] = texto
-	red = nil
+	red, armada = nil, nil
 	revisar()
 end
 
@@ -64,13 +67,15 @@ function V.Cargar()
 	if intentado then return false end
 	intentado = true
 	local t0 = P.Reloj()
+	if callado then callado = false revisar() end -- (ya está en memoria)
 	local C = rawget(_G, "C_AddOns")
 	local f = (C and C.LoadAddOn) or rawget(_G, "LoadAddOn")
-	if type(f) ~= "function" then
+	if type(f) ~= "function" and not cargado then
 		motivo = "SIN_CARGADOR"
 		return false
 	end
-	local ok, bien, por = pcall(f, V.ADDON)
+	local ok, bien, por = true, true, nil
+	if not cargado then ok, bien, por = pcall(f, V.ADDON) end
 	if not ok then
 		motivo = "ERROR"
 	elseif not cargado then
@@ -81,12 +86,46 @@ function V.Cargar()
 	-- 1.5.0 (carga contra la 1.4.6): el paquete se carga solo cuando hace falta una ruta;
 	-- quien mostraba algo sin él (los vuelos por aprender del mapa) se rehace al llegar.
 	if cargado and B.Emitir then B.Intentar("viajes.listos", B.Emitir, "ALFA_VIAJES_LISTOS") end
+	if cargado and P.Cuenta then
+		local d = P.Cuenta()
+		if d then d.usada = true end -- (1.7.2: la próxima vez, bajo la pantalla de carga)
+	end
 	return cargado
+end
+
+-- 1.7.2 (6): leer el paquete y armar la red (~15 ms de un jalón) mientras el juego enseña su pantalla de carga, si la vez
+-- pasada se usó; antes caía en el primer segundo de juego. V.Listo() sigue en falso hasta que alguien pida V.Cargar().
+-- -> bool (quedó en memoria)
+function P.Precargar()
+	if cargado or callado or intentado then return callado end
+	local C = rawget(_G, "C_AddOns")
+	local f = (C and C.LoadAddOn) or rawget(_G, "LoadAddOn")
+	if type(f) ~= "function" then return false end
+	callado = true
+	pcall(f, V.ADDON)
+	local completo = esquema == V.ESQUEMA
+	for _, t in ipairs(V.TIPOS) do completo = completo and crudo[t] ~= nil end
+	if not completo then callado = false return false end
+	local ok, r = pcall(P.ArmarRed)
+	armada = ok and r or nil
+	return true
+end
+do
+	local quedan = 3 -- (si el juego no lo da con su propio addon, con los dos que siguen)
+	B.Evento("ADDON_LOADED", function(_, nombre)
+		if quedan == 0 or nombre == V.ADDON then return end
+		if not B.Cargado() or B.Conectado() then return end
+		local d = P.Cuenta and P.Cuenta()
+		if not (d and d.usada) then return end
+		quedan = quedan - 1
+		if P.Precargar() or quedan == 0 then d.usada, quedan = nil, 0 end
+	end)
 end
 
 -- El banco y /alfa viaje: vuelve a intentar desde cero.
 function P.OlvidarCarga()
 	crudo, esquema, cargado, intentado, motivo, red = {}, nil, false, false, nil, nil
+	callado, armada = false, nil
 	P.caminos, P.armandoCaminos = nil, nil
 	if P.OlvidarAnclas then P.OlvidarAnclas() end -- (1.5.8)
 end
@@ -218,6 +257,8 @@ local function armarRed()
 	return r
 end
 
+P.ArmarRed = armarRed
+
 -- 1.5.4: lo que dura el viaje de un transporte saliendo de `lado` (una ronda: de a, a la
 -- parada siguiente; de b, la vuelta entera) | nil.
 function P.ViajeDe(t, lado)
@@ -275,7 +316,7 @@ function P.Red()
 	if not V.Cargar() then return nil end
 	if not red then
 		local primera = not P.redArmada
-		red = armarRed()
+		red, armada = armada or armarRed(), nil
 		P.redArmada = true
 		if P.MezclarAprendido then P.MezclarAprendido(red) end
 		P.MarcarNeutrales(red)
@@ -438,7 +479,7 @@ function P.PrepararCaminos(fn)
 			for _, f in ipairs(tarea.avisar) do B.Intentar("viajes.caminosListos", f) end
 			return
 		end
-		if B.Despues and not P.sincrono then B.Despues(0, paso) else paso() end
+		if B.PorPedazos and not P.sincrono then B.PorPedazos(paso) else paso() end
 	end
 	if not tarea.andando then
 		tarea.andando = true
@@ -535,9 +576,9 @@ function P.Anclas(ya)
 			if P.Olvidar then P.Olvidar() end
 			return
 		end
-		if B.Despues then B.Despues(0, paso) else paso() end
+		if B.PorPedazos then B.PorPedazos(paso) else paso() end
 	end
-	if B.Despues then B.Despues(0, paso) else paso() end
+	if B.PorPedazos then B.PorPedazos(paso) else paso() end
 	return nil
 end
 

@@ -148,7 +148,7 @@ local function anotar(D, porZona, q, ctx)
 	end
 end
 
-local function paso()
+local function paso() -- (true: otro pedazo en el cuadro siguiente; un número: en esos segundos. N.PorPedazos)
 	local b = armando
 	if not b then return end
 	local D = lista()
@@ -160,11 +160,10 @@ local function paso()
 	-- 1.7.0: lo que se arma en un rato libre, con el mapa cerrado, espera a la ventana que el jugador abrió y
 	-- se está armando (N.Tarea.Cede: la Enciclopedia)
 	if b.libre and not (M.MapaAbierto and M.MapaAbierto()) and N.Tarea and N.Tarea.Cede and N.Tarea.Cede() then
-		N.Despues(0.25, paso)
-		return
+		return 0.25
 	end
 	if InCombatLockdown and InCombatLockdown() then
-		N.FueraDeCombate("mundo.misionesColor", function() N.Despues(0, paso) end)
+		N.FueraDeCombate("mundo.misionesColor", function() N.PorPedazos(paso) end)
 		return
 	end
 	-- 1.5.0 (rendimiento): el cuadro es de todos (N.Tarea, Reloj.lua): antes cada índice
@@ -176,8 +175,7 @@ local function paso()
 		local sigue = function() return (not (Tr and Tr.Sigue) or Tr.Sigue(t0)) and reloj() - t0 < PRESUPUESTO_MS end
 		if D.PrepararIds and not D.PrepararIds("misiones", sigue) then
 			if Tr and Tr.Cerrar then Tr.Cerrar(t0) end
-			N.Despues(0, paso)
-			return
+			return true
 		end
 		-- (AlfaDatos.Ids: la lista misma, de solo lectura, sin copiarla; si no, una copia)
 		local ids = D.Ids and D.Ids("misiones")
@@ -202,7 +200,7 @@ local function paso()
 		Mc2.Refrescar()
 		if fin then pcall(fin) end
 	else
-		N.Despues(0, paso)
+		return true
 	end
 end
 
@@ -212,14 +210,14 @@ function Mc2.Indexar(listo, libre)
 	if indice then if listo then listo() end return true end
 	if armando then
 		if libre then armando.libre = true end
-		if armando.pausado then armando.pausado = nil N.Despues(0, paso) end
+		if armando.pausado then armando.pausado = nil N.PorPedazos(paso) end
 		return false
 	end
 	local D = lista()
 	if not D then return false end
 	-- (los ids se leen en el primer paso, por partes)
 	armando = { i = 1, porZona = {}, ctx = jugador(), listo = listo, libre = libre and true or nil }
-	N.Despues(0, paso)
+	N.PorPedazos(paso)
 	return false
 end
 

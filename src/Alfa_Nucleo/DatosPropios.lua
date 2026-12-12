@@ -202,7 +202,10 @@ local function faltan()
 end
 AD.Faltan = faltan
 
+-- 1.7.2 (6): mientras es true, el paquete ya está en memoria pero nadie lo ha pedido (AD.Precargar).
+local callado = false
 local function revisarCarga()
+	if callado then return end
 	cargado = #faltan() == 0 and esquema == AD.ESQUEMA
 	if cargado then motivo = nil end
 end
@@ -302,6 +305,22 @@ local function alCargarPaquete()
 	if C_Timer and C_Timer.After then C_Timer.After(1, function() if cargado then AD.PrepararIndices() end end) end
 end
 
+-- 1.7.2 (6): el paquete se lee mientras el juego aún enseña su pantalla de carga (leerlo son ~50 ms de un jalón, y antes
+-- caían 5 s después de entrar, ya jugando), solo si la sesión pasada se usó. Callado: AD.Listo() sigue en falso y nadie se
+-- entera hasta que alguien pida AD.Cargar(), que ya solo lo da por cargado. Si el juego no lo da ahí, no pasa nada: se
+-- carga como siempre. -> bool (quedó en memoria)
+function AD.Precargar()
+	if cargado or callado or intentado then return callado end
+	local C = rawget(_G, "C_AddOns")
+	local f = (C and C.LoadAddOn) or rawget(_G, "LoadAddOn")
+	if type(f) ~= "function" then return false end
+	callado = true
+	pcall(f, AD.ADDON)
+	if #faltan() > 0 or esquema ~= AD.ESQUEMA then callado = false end
+	return callado
+end
+function AD.Precargado() return callado end
+
 -- sinIndices (1.5.0): sin armar los índices al revés en cuanto carga (la guía al entrar).
 function AD.Cargar(sinIndices_)
 	if cargado then return true end
@@ -312,6 +331,15 @@ function AD.Cargar(sinIndices_)
 	end
 	if intentado then return false end
 	intentado = true
+	if callado then
+		callado = false
+		revisarCarga()
+		if cargado then
+			N.Datos("nucleo").usaDatos = true
+			alCargarPaquete()
+			return true
+		end
+	end
 	local C = rawget(_G, "C_AddOns")
 	local f = (C and C.LoadAddOn) or rawget(_G, "LoadAddOn")
 	if type(f) ~= "function" then motivo = "SIN_API" return false end
@@ -321,6 +349,7 @@ function AD.Cargar(sinIndices_)
 	if N.Tarea and N.Tarea.Carga then N.Tarea.Carga(AD.ADDON, t0) end -- (1.6.1: cuánto tardó, para /alfa rendimiento)
 	if cargado then
 		motivo = nil
+		N.Datos("nucleo").usaDatos = true -- (1.7.2: la próxima vez, bajo la pantalla de carga)
 		alCargarPaquete()
 	elseif not ok then
 		motivo = "ERROR"
@@ -410,6 +439,7 @@ end
 -- Para el banco y para volver a intentar tras un /reload a medias.
 function AD.Olvidar()
 	crudo, cache, cargado, intentado, motivo, esquema = {}, nuevaCache(), false, false, nil, nil
+	callado = false
 	otrosEsquemas = {}
 	lineas, nLineas, ids, anillos = {}, {}, {}, {}
 	cubre = {}
@@ -423,6 +453,7 @@ end
 -- de cargar y el motivo era de los que se arreglan solos, se vuelve a intentar
 -- (la próxima vez que algo lo pida).
 do
+	local quedan = 3 -- (1.7.2: los intentos de la carga callada)
 	local f = CreateFrame("Frame")
 	f:RegisterEvent("ADDON_LOADED")
 	f:SetScript("OnEvent", function(_, _, nombre)
@@ -436,7 +467,18 @@ do
 			end
 		end
 		if cargado then return end
+		-- 1.7.2 (6): antes de entrar, si la vez pasada hizo falta (la marca se vuelve a poner cuando alguien lo pide: quien
+		-- ya no lo usa deja de cargarlo). Alguna vez en que el juego no lo dé a la primera, con el addon que sigue.
+		if quedan > 0 and nombre ~= AD.ADDON and not (N.Conectado and N.Conectado()) then
+			local d = type(AlfaNucleoDB) == "table" and AlfaNucleoDB.nucleo
+			if type(d) == "table" and d.usaDatos then
+				quedan = quedan - 1
+				if AD.Precargar() or quedan == 0 then d.usaDatos, quedan = nil, 0 end
+			end
+			return
+		end
 		if nombre == AD.ADDON then
+			if callado then return end
 			if #faltan() > 0 and next(crudo) then motivo = "INCOMPLETO"
 			elseif esquema ~= AD.ESQUEMA and next(crudo) then motivo = "ESQUEMA" end
 			return

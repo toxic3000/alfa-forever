@@ -257,6 +257,8 @@ function M.AlCambiarAspecto(fn) repintores[#repintores + 1] = fn end
 
 M.anclaAspecto = {}
 K.Pintar(M.anclaAspecto, function()
-	if not (N.Conectado and N.Conectado()) then return end
+	-- 1.7.2 (10): al entrar, el Kit repinta antes de que las comodidades se apliquen: el chat y las barras se vestían
+	-- dos veces en el mismo cuadro (5 de los 6 ms de ese repintado).
+	if not M.conectadas then return end
 	for i = 1, #repintores do M.Seguro(repintores[i]) end
 end)

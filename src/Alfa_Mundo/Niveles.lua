@@ -182,7 +182,7 @@ local function paso()
 	local D = AD()
 	if not (D and D.Listo and D.Listo()) then armando = nil return end
 	if InCombatLockdown and InCombatLockdown() then
-		N.FueraDeCombate("mundo.niveles", function() N.Despues(0, paso) end)
+		N.FueraDeCombate("mundo.niveles", function() N.PorPedazos(paso) end)
 		return
 	end
 	local t0 = reloj()
@@ -191,7 +191,7 @@ local function paso()
 		b.i = b.i + 1
 		if reloj() - t0 >= PRESUPUESTO_MS then break end
 	end
-	if b.i > #b.ids then terminar(b) else N.Despues(0, paso) end
+	if b.i > #b.ids then terminar(b) else return true end
 end
 
 -- Empieza el cálculo si hace falta y AlfaDatos ya está cargado. -> true si ya estaba
@@ -208,7 +208,7 @@ function Nv.Calcular(listo)
 	if #ids == 0 then return false end
 	armando = { ids = ids, i = 1, porZona = {}, listo = {}, firma = firma() }
 	if listo then armando.listo[1] = listo end
-	N.Despues(0, paso)
+	N.PorPedazos(paso)
 	return false
 end
 

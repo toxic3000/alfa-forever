@@ -655,7 +655,7 @@ local tickFn = function() tick() end
 local function otroCuadro()
 	if enCuadro then return end
 	enCuadro = true
-	if B.Despues and not P.sincrono then B.Despues(0, tickFn) end
+	if B.PorPedazos and not P.sincrono then B.PorPedazos(tickFn) end -- (1.7.2: uno para toda la búsqueda)
 end
 
 -- 1.5.8: nada pesado al entrar. Los ENTRANDO s tras una pantalla de carga (o mientras se anima algo de Alfa) solo
