@@ -40,7 +40,7 @@ lo de «Si pasa esto, mira aquí» vive en `tools/mapa.py`). `tools/prueba.py` r
 
 ## Los módulos
 
-### `src/Alfa_Bienvenida/` — 30 archivos. 17.324 líneas
+### `src/Alfa_Bienvenida/` — 30 archivos. 17.326 líneas
 Pruebas que lo usan (58): `prueba_157_jauria.lua`, `prueba_157_plano.lua`, `prueba_159_calma_lobo.lua`, `prueba_159_calma_mensajes.lua`, `prueba_159_menu_ajustes.lua`, `prueba_172_configura.lua`, `prueba_172_estilo.lua`, `prueba_172_primeros.lua` y más
 
 - `Acomodar.lua` — acomodar la pantalla (1.3.1; 1.4.0: todo se mueve)
@@ -75,7 +75,7 @@ Pruebas que lo usan (58): `prueba_157_jauria.lua`, `prueba_157_plano.lua`, `prue
 - `Zen.lua` — el modo Zen (1.3.8)
 
 ### `src/Alfa_Bolsas/` — 35 archivos. 14.334 líneas
-Pruebas que lo usan (45): `prueba_159_candado.lua`, `prueba_162_destrabar.lua`, `prueba_170_oro_sesion.lua`, `prueba_170_valor.lua`, `prueba_171_cuadro.lua`, `prueba_171_pelea.lua`, `prueba_172_perdidos.lua`, `prueba_173_pelea.lua` y más
+Pruebas que lo usan (46): `prueba_159_candado.lua`, `prueba_162_destrabar.lua`, `prueba_170_oro_sesion.lua`, `prueba_170_valor.lua`, `prueba_171_cuadro.lua`, `prueba_171_pelea.lua`, `prueba_172_perdidos.lua`, `prueba_173_pelea.lua` y más
 
 - `Abrir.lua` — «Abrir» y «Aprender» en el momento 1.4.0 (diario, 92 y 93)
 - `Acomodar.lua` — acomodar con un clic 1.3.0

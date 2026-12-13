@@ -415,8 +415,10 @@ end)
 local TECHOS = { -- «KB» del banco (lo que cuelga de su espacio), medidos al cerrar la 1.4.3, con holgura (x1.6)
   -- (1.7.2: Alfa_Mundo pasa de 600 a 680. Ya iba en 594 y la lista de piezas del mapa suma 25; a cambio, lo aprendido,
   -- de 10 a 33 KB, ya no se guarda en tu archivo)
+  -- (1.7.3: Alfa_Bolsas pasa de 600 a 2000. Se mide con la ventana y sus casillas creadas, como después de la primera pelea:
+  -- 1 615 KB, y la 1.7.2 igual medida da 1 569. Antes daba ~130 porque aquí nunca hay pelea; ahora se crean al entrar)
   Alfa_Nucleo = 3600, Alfa_Bienvenida = 7000, Alfa_Inicio = 400, Alfa_Rutas = 2000, Alfa_Lya = 900, Alfa_Manada = 400,
-  Alfa_Pesca = 500, Alfa_Bolsas = 600, Alfa_Builds = 700, Alfa_Combate = 2100, Alfa_Comercio = 600, Alfa_Comodidades = 3900,
+  Alfa_Pesca = 500, Alfa_Bolsas = 2000, Alfa_Builds = 700, Alfa_Combate = 2100, Alfa_Comercio = 600, Alfa_Comodidades = 3900,
   Alfa_Curacion = 700, Alfa_Enciclopedia = 400, Alfa_Mazmorras = 500, Alfa_Mundo = 680, Alfa_Recoleccion = 1100, Alfa_Vista = 300,
 }
 BANCO_MEMORIA = {}
@@ -452,6 +454,10 @@ PASO("15. Ningún módulo pasa su techo de memoria", function()
   compartido[math] = true
   for n in pairs(TECHOS) do compartido[NS_OF(n)] = true end
   compartido[NS_OF("Alfa")] = true
+  -- 1.7.3: la ventana de las bolsas y sus casillas se crean unos segundos después de entrar (en la 1.7.2, al seleccionar al
+  -- primer enemigo o en la primera pelea, que aquí no hay). Se mide en las dos como después de la primera pelea: todas creadas.
+  local Vb = NS_OF("Alfa_Bolsas") and NS_OF("Alfa_Bolsas").Ventana
+  if Vb and Vb.Preparar then Vb.Preparar(200) end
   local function medir(raiz, carpeta, comun)
     local visto = comun
     if not visto then
