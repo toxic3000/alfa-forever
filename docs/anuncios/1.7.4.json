@@ -1,0 +1,29 @@
+{
+  "formato": 2,
+  "tema": "Guías al día",
+  "estilo": "dorado",
+  "tarjetas": [
+    {
+      "etiqueta": "Guías de nivel",
+      "titulo": "Guías al día",
+      "subtitulo": "Las guías de 1 a 60 cuentan cada caminata por el camino de verdad. Elfo, gnomo y tauren estrenan ruta.",
+      "fondo": "menethil-puerta",
+      "capturas": [
+        {
+          "captura": "170-recuadro-guia",
+          "escena": "galeria170_recuadro.lua",
+          "entorno": {
+            "BANCO_FIEL": "1"
+          }
+        }
+      ],
+      "llamada": {
+        "texto": "Lo omitido se queda",
+        "globo": [585, 472],
+        "boton": "Omitir",
+        "captura": 0
+      },
+      "alt": "Alfa 1.7.4, el recuadro de tu guía de nivel: la misión de ahora con lo que pide, lo que sigue y los botones para ver el detalle, leer tu avance u omitir un paso."
+    }
+  ]
+}
