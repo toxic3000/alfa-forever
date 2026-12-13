@@ -1329,7 +1329,8 @@ end
 -- recibe la misión). Cada punto cuenta también lo que queda de él a la ancla, y los de otro
 -- continente entran (con CRUCE): para la Sorpresa de almejate, el Huevo gigante de los rocs de
 -- Tanaris junto a Gadgetzan, no el de las Tierras del Interior porque estás en Ventormenta.
-local function elegir(clave, puntos, c, x, y, enRecta, ancla)
+-- 1.7.3: ceder (opcional), desde una tarea de fondo: cada camino que se pregunta, en su pedazo.
+local function elegir(clave, puntos, c, x, y, enRecta, ancla, ceder)
 	if type(puntos) ~= "table" or #puntos == 0 then return nil end
 	local ahora = GetTime and GetTime() or 0
 	local celda = c and (c .. ":" .. floor(x / CELDA) .. ":" .. floor(y / CELDA)) or "?"
@@ -1367,6 +1368,7 @@ local function elegir(clave, puntos, c, x, y, enRecta, ancla)
 			local q = lista[i]
 			local ok, s = pcall(V.Estimar, nil, q.p)
 			if ok and type(s) == "number" then q.s = s + (q.sube or 0) + (q.p.espera or 0) + (q.resto or 0) else todos = false end
+			if ceder then ceder() end
 		end
 		local mejores = {}
 		for i = 1, k do mejores[i] = lista[i] end
@@ -1685,10 +1687,11 @@ local function puntosEntrenador(d)
 	return entrenadores.puntos
 end
 P.PuntosEntrenador = puntosEntrenador
-local function deEntrenador(d, c, x, y)
+local function deEntrenador(d, c, x, y, ceder)
 	local puntos = puntosEntrenador(d)
+	if ceder then ceder() end -- (1.7.3: leer los de tu clase, la primera vez, aparte de medir sus caminos)
 	-- 1.5.5 (NAV10): el más cercano por el camino, no en recta (Villanorte por encima de la muralla)
-	return puntos and elegir(entrenadores, puntos, c, x, y)
+	return puntos and elegir(entrenadores, puntos, c, x, y, nil, nil, ceder)
 end
 P.OlvidarEntrenadores = function() entrenadores = nil end
 
@@ -1730,7 +1733,7 @@ local function deMeta(d, q, k, c, x, y)
 end
 
 -- -> { c, wx, wy, r, pnj? } del objetivo, o nil (sin datos: sin flecha, el paso sigue)
-local function lugarDatos(o, c, x, y)
+local function lugarDatos(o, c, x, y, ceder)
 	if o.lugar and o.lugar.c then return o.lugar end
 	if o.mapa and o.x and o.y then
 		-- un punto de un mapa (lo arma Alfa en el juego); marco "e" = coordenadas de la época clásica
@@ -1823,7 +1826,7 @@ local function lugarDatos(o, c, x, y)
 	if tipo == "comprar" or tipo == "juntar" then
 		return o.objeto and deObjeto(d, o.objeto, c, x, y, o) or nil
 	end
-	if tipo == "entrenar" and not o.oficio and not P.EnCombate() then return deEntrenador(d, c, x, y) end
+	if tipo == "entrenar" and not o.oficio and not P.EnCombate() then return deEntrenador(d, c, x, y, ceder) end
 	return nil
 end
 
@@ -1887,8 +1890,9 @@ local function delJuego(o)
 end
 P.DelJuego = delJuego
 
-function P.Lugar(o, c, x, y)
-	local p, objeto = lugarDatos(o, c, x, y)
+-- (1.7.3: ceder, opcional: desde una tarea de fondo)
+function P.Lugar(o, c, x, y, ceder)
+	local p, objeto = lugarDatos(o, c, x, y, ceder)
 	if p then verLugar(p) return p, objeto end
 	if o.mision then return delJuego(o) end
 	return nil

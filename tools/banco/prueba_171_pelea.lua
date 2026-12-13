@@ -25,7 +25,6 @@ local uac = UnitAffectingCombat
 UnitAffectingCombat = function(u, ...) if u == "player" then return enPelea end return uac(u, ...) end
 local function pelea(si)
   if si then
-    ALENTRAR = ALENTRAR or HECHAS()
     FIRE_EVENT("PLAYER_REGEN_DISABLED")
     enPelea = true
     ANTES = ANTES or HECHAS()
@@ -48,7 +47,11 @@ C_Container.GetContainerItemLink = function(b, s) local i = bolsas[b] and bolsas
 C_Container.GetContainerItemID = function(b, s) local i = bolsas[b] and bolsas[b][s] return i and i.itemID or nil end
 C_Container.GetContainerItemQuestInfo = function() return { isQuestItem = false } end
 
+-- (1.7.3: lo de la entrada se cuenta al entrar, antes de que corra ningún temporizador; a los segundos ya se van haciendo, de a pocas)
+local correr = RUN_TIMERS
+RUN_TIMERS = function(...) ALENTRAR = ALENTRAR or HECHAS() return correr(...) end
 PRUEBA_ENTRAR()
+RUN_TIMERS = correr
 local N = AlfaNucleo
 local B = NS_OF("Alfa_Bolsas")
 local V = B.Ventana

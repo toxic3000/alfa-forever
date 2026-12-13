@@ -114,6 +114,7 @@ local function revisarUna(qid, desde, aqui, p, enLog, ceder)
 		it.sinDatos = true
 	else
 		local pm = I.PasosMision(q, desde, ceder)
+		if ceder then ceder() end -- (1.7.3: lo que sigue —el viaje, el porqué—, en su pedazo)
 		if not pm then
 			it.sinEntrega = true
 		else
@@ -188,6 +189,7 @@ local function revisar(ceder)
 	local aqui = desde and desde.map
 	local p = I.Jugador()
 	local out, vistos = {}, {}
+	ceder() -- (1.7.3)
 	for _, qid in ipairs(Cp.MisionesDelDiario() or {}) do
 		vistos[qid] = true
 		out[#out + 1] = revisarUna(qid, desde, aqui, p, true, ceder)

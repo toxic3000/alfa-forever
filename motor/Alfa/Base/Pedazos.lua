@@ -13,6 +13,7 @@
 --                             de largo y para en la que venga. pieza = true: entre piezas sueltas (un botón, una tarjeta);
 --                             ahí solo se para mientras la página se arma, no mientras se llena (N.Llenando): quien llena
 --                             mira si algo existe y lo crea, y si en medio otro lo llena también, salía dos veces.
+--   N.OtroCuadro()            lo que sigue empieza en un cuadro nuevo, con su tope entero (1.7.3: lo que se va a ver se pinta junto)
 --   N.Llenando(si)            el trabajo que corre ya está llenando
 --   N.EnTrabajo() -> bool     ¿esto lo está haciendo el trabajo, o un aviso del juego que llegó en medio?
 --   N.LlamarCediendo(fn, ...) como pcall, pero dentro de un trabajo fn sí puede parar
@@ -43,6 +44,13 @@ function B.Respiro(pieza)
 	local t = reloj()
 	if t - j.desde < j.tope or t < j.miro then return end
 	if enC() then j.miro = t + 0.5 return end -- (mirar la pila cuesta: no en cada pieza)
+	parar()
+end
+
+function B.OtroCuadro()
+	local j = actual
+	local co = corriendo()
+	if not j or j.prisa or not co or hilos[co] ~= j or enC() then return end
 	parar()
 end
 
@@ -109,4 +117,4 @@ function B.EnPedazos(fn, op)
 	return j
 end
 
-B.Publicar("EnPedazos", "Respiro", "Llenando", "EnTrabajo", "LlamarCediendo")
+B.Publicar("EnPedazos", "Respiro", "OtroCuadro", "Llenando", "EnTrabajo", "LlamarCediendo")

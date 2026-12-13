@@ -592,7 +592,7 @@ function G.Entrenar(ceder)
 	if not P.EnCombate() then
 		local D = rawget(_G, "AlfaDatos")
 		if ceder and D and D.PrepararInstructores then D.PrepararInstructores(ceder) end
-		local p = P.Lugar({ tipo = "entrenar" }, c, x, y)
+		local p = P.Lugar({ tipo = "entrenar" }, c, x, y, ceder)
 		if p then
 			out.pnj = p.pnj
 			out.mapa, out.x, out.y = P.EnMapa(p)

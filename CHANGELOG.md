@@ -1,5 +1,19 @@
 # Cambios de Alfa
 
+## 1.7.3 — (título) (12/12/2026)
+
+(Una línea de qué trae.)
+
+**Español**
+
+*Arreglos de lo que viste en el juego*
+- 
+
+**English**
+
+*Fixes for what you saw in the game*
+- 
+
 ## 1.7.2 — Al momento (12/12/2026)
 
 Alfa abre y responde sin tirones, tus misiones siempre dicen qué hacer y la flecha llega al piso correcto.

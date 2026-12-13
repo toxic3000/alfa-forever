@@ -432,22 +432,26 @@ end
 -- Mazmorras (AlfaDatos + AlfaMazmorras: la misma clave de siempre)
 ---------------------------------------------------------------------------
 local porMision, mapaDe -- [qid] = mapa ; [clave] = mapa
-local function indiceMazmorras()
+-- (1.7.3: ceder, desde una tarea: una mazmorra por pedazo; de un jalón, la primera vez, eran ~10 ms en el juego)
+local function indiceMazmorras(ceder)
 	if porMision then return true end
 	local D = AD()
 	if not (D and D.Listo and D.Listo() and D.Mazmorras and D.Mazmorra) then return false end
 	local AM = rawget(_G, "AlfaMazmorras")
-	porMision, mapaDe = {}, {}
+	local misiones, mapas = {}, {}
 	for _, mapa in ipairs(llamar(D.Mazmorras) or {}) do
 		local z = llamar(D.Mazmorra, mapa)
 		for _, q in ipairs(z and z.misiones or {}) do
-			if not porMision[q] then porMision[q] = mapa end
+			if not misiones[q] then misiones[q] = mapa end
 		end
 		local clave = AM and type(AM.Clave) == "function" and llamar(AM.Clave, mapa) or nil
-		mapaDe[clave or mapa] = mapa
+		mapas[clave or mapa] = mapa
+		if ceder then ceder() end
 	end
+	porMision, mapaDe = misiones, mapas
 	return true
 end
+function BD.PrepararMazmorras(ceder) indiceMazmorras(ceder) end
 function BD.OlvidarMazmorras() porMision, mapaDe = nil, nil end
 
 local function claveDe(mapa)

@@ -18,7 +18,7 @@ local f0 = io.open("tools/banco/serie150_comun.lua", "rb") assert(loadstring(f0:
 local S = SERIE
 PRUEBA_AREA("1.7.2 primeros 10 minutos")
 local TOPE_MENSAJES, TOPE_VENTANAS = 3, 1
-local TOPE_CHAT = 4 + 1 -- (las cuatro misiones que este jugador completa y su visita al mercader)
+local TOPE_CHAT = 1 + 1 -- (1.7.3: de las cuatro misiones que completa, solo la primera que queda lista; y su visita al mercader)
 local COMO = os.getenv("PRIMEROS") or "termina"
 -- (quien ni la toca: la configuración al entrar y una vez más tras su primera pelea; el renglón que dice cómo seguirla)
 if COMO == "nada" then TOPE_VENTANAS, TOPE_CHAT = 2, TOPE_CHAT + 1 end
@@ -320,6 +320,17 @@ end)
 PASO("no dice que falta la última de una cadena cuando faltan más", function()
   for _, t in ipairs(dicho) do REVISA(not t:find("Te falta la última"), "salió: " .. t:sub(1, 120)) end
   REVISA(#dicho > 0, "Alfa no dijo nada en los 10 minutos: la prueba no escucha")
+end)
+
+-- 1.7.3: antes del nivel 5, «está lista para entregar» sale una vez; desde el 5, cada vez.
+PASO("desde el nivel 5, cada misión lista se dice", function()
+  local function listas() local n = 0 for _, x in ipairs(chat) do if x.texto:find("lista para entregar", 1, true) then n = n + 1 end end return n end
+  REVISA(listas() == 1, format("antes del nivel 5 se dijo %d veces", listas()))
+  nivel = 5
+  LOG[MIS[1][1]], HECHAS[MIS[1][1]] = nil, nil
+  poner(1) CUADROS_JUEGO(8, 4)
+  completar(1) CUADROS_JUEGO(8, 4)
+  REVISA(listas() == 2, format("al nivel 5 una misión lista ya no se dice (%d renglones en total)", listas()))
 end)
 
 PRUEBA_FIN()

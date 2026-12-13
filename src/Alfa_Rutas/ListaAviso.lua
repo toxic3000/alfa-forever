@@ -60,6 +60,9 @@ local function avisar(nuevas)
 		if Cp.ListaParaEntregar(qid) and not deMiRuta(qid) then quedan[#quedan + 1] = qid end
 	end
 	if #quedan == 0 then return end
+	-- 1.7.3: alguien nuevo la ve una vez (el mismo apunte que el renglón de tu chat: PartyChat.lua)
+	local Cg = AlfaBase.ChatGrupo
+	if Cg and Cg.ListaDeMas and Cg.ListaDeMas(true) then return end
 	local Ir = M.IrMision
 	local acciones = {}
 	local titulo, texto

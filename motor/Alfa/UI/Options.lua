@@ -1567,8 +1567,10 @@ function O.Rows(view, controls, y, cache, panel)
 	local ancho = win.BodyWidth
 	local arriba = y
 	local ultimo = #controls
+	local vieja = view.psVieja -- (1.7.3: una búsqueda que ya no es la de ahora se deja a medias)
 	for i = 1, ultimo do
 		B.Respiro() -- (1.7.2: una página larga se arma en varios cuadros, Base/Pedazos.lua)
+		if vieja and vieja() then return y end
 		local fila = filaDe(view, controls[i], cache)
 		fila:ClearAllPoints()
 		fila:SetPoint("TOPLEFT", view, "TOPLEFT", SH.pad, -y)
@@ -1607,7 +1609,7 @@ end
 -- se esconde. -> la y de abajo
 local function layoutSections(view, groups, y)
 	for _, fila in pairs(view.cache) do fila:Hide() end
-	local total = #groups
+	local total, vieja = #groups, view.psVieja
 	for n = 1, total do
 		local g = groups[n]
 		local enc = piezaDeVista(view, "headers", n, function() return P.EncabezadoSeccion(view, { plain = true }) end)
@@ -1621,6 +1623,7 @@ local function layoutSections(view, groups, y)
 			y = y + P.ALTO_SECCION
 		end
 		y = O.Rows(view, g.controls, y, view.cache, panel)
+		if vieja and vieja() then return y end
 		if n < total then y = y + SECTION_GAP end
 	end
 	for _, campo in ipairs({ "headers", "panels" }) do
@@ -1717,15 +1720,17 @@ O.SINONIMOS = B.BuscarAjustes and B.BuscarAjustes.SINONIMOS or {}
 local english
 local function englishOf(s)
 	if not english then
-		english = {}
+		local juntos = {}
 		local EN = B.Ingles
 		for es, en in pairs(type(EN) == "table" and EN or {}) do
+			B.Respiro()
 			if type(es) == "string" and type(en) == "string" then
-				if es ~= en then english[es] = en end
+				if es ~= en then juntos[es] = en end
 				local tr = T(es)
-				if type(tr) == "string" and tr ~= en then english[tr] = en end
+				if type(tr) == "string" and tr ~= en then juntos[tr] = en end
 			end
 		end
+		english = juntos
 	end
 	return s and english[s]
 end
@@ -1755,7 +1760,7 @@ local function parseQuery(q)
 	consulta = Ba().Consulta(q)
 	return consulta and consulta.n or 0
 end
-local function placeBonus(_, ...) return consulta and Ba().BonoLugar(consulta, ...) or 0 end
+local function placeBonus(cual, ...) return cual and Ba().BonoLugar(cual, ...) or 0 end
 
 -- Cada ajuste que se puede mostrar, de todas las páginas, una vez: fn(c, página, pestaña).
 local function cadaAjuste(fn)
@@ -1771,11 +1776,12 @@ local function cadaAjuste(fn)
 end
 
 -- «¿Quisiste decir…?»: hasta tres nombres cerca de lo buscado cuando nada coincide.
-local function suggest()
+local function suggest(mia)
 	local cercanos = {}
 	cadaAjuste(function(c)
+		B.Respiro()
 		local g = palabrasDe(c)
-		local v = Ba().Cercania(consulta, g)
+		local v = Ba().Cercania(mia, g)
 		if v > 0 then cercanos[#cercanos + 1] = { nombre = g.label, v = v, n = #cercanos } end
 	end)
 	table.sort(cercanos, function(x, y)
@@ -1882,16 +1888,18 @@ end
 function O.Search(q)
 	local grupos, total = {}, 0
 	if parseQuery(q) == 0 then return grupos, 0 end
+	local mia = consulta
 	filasDeIndice()
 	local vistos, orden = {}, 0
 	for _, pg in ipairs(pageList) do
 		for _, t in ipairs(pg.tabs) do
 			local lista, mejor = nil, 0
 			local function medir(c)
+				B.Respiro()
 				orden = orden + 1
 				local clave = c.key or c.psClave
 				if not available(c) or (clave and vistos[clave]) then return end
-				local v = Ba().Puntaje(consulta, palabrasDe(c))
+				local v = Ba().Puntaje(mia, palabrasDe(c))
 				if v <= 0 then return end
 				if clave then vistos[clave] = true end
 				c.psScore, c.psOrder = v, orden
@@ -1906,7 +1914,7 @@ function O.Search(q)
 				local antes = lista and #lista or 0
 				for _, c in ipairs(sec.controls) do medir(c) end
 				if lista and #lista > antes and type(sec.name) == "string" and sec.name ~= "" then
-					local b = placeBonus(nil, T(sec.name))
+					local b = placeBonus(mia, T(sec.name))
 					if b > bonoSec then bonoSec, secNombre = b, T(sec.name) end
 				end
 			end
@@ -1921,7 +1929,7 @@ function O.Search(q)
 				end)
 				local nombre = O.PageLabel(pg)
 				local titulo = t.name ~= "" and (nombre .. "  \194\183  " .. T(t.name)) or nombre
-				local bono = placeBonus(nil, nombre, T(pg.label or pg.name), T(t.name))
+				local bono = placeBonus(mia, nombre, T(pg.label or pg.name), T(t.name))
 				if bonoSec > bono then bono, titulo = bonoSec, titulo .. "  \226\128\186  " .. secNombre end
 				grupos[#grupos + 1] = { title = titulo,
 					controls = lista, best = mejor + bono, order = #grupos + 1,
@@ -1930,7 +1938,7 @@ function O.Search(q)
 			end
 		end
 	end
-	if total == 0 then return grupos, 0, suggest() end
+	if total == 0 then return grupos, 0, suggest(mia) end
 	table.sort(grupos, function(x, y)
 		if x.best ~= y.best then return x.best > y.best end
 		return x.order < y.order
@@ -1972,6 +1980,7 @@ local function buscarMisiones(fq, n)
 	if not (AD.Listo and AD.Listo()) and InCombatLockdown and InCombatLockdown() then return nil end
 	local filas = {}
 	AD.Cada("misiones", function(id)
+		B.Respiro()
 		local nombre = AD.Nombre("mision", id)
 		if type(nombre) == "string" and fold(nombre):find(fq, 1, true) then
 			filas[#filas + 1] = { kind = "quest", id = id, title = nombre }
@@ -2068,7 +2077,8 @@ function O.BuscarTodo(q)
 	end
 	if not todoDisponible() or fq == "" then return grupos end
 	for _, g in ipairs(TODO_GRUPOS) do
-		local ok, filas = pcall(g.buscar, fq, TODO_POR_GRUPO, q)
+		B.Respiro()
+		local ok, filas = B.LlamarCediendo(g.buscar, fq, TODO_POR_GRUPO, q)
 		if ok and type(filas) == "table" and #filas > 0 then grupos[#grupos + 1] = { kind = g.kind, titulo = T(g.titulo), filas = filas } end
 	end
 	return grupos
@@ -2094,8 +2104,13 @@ function O.AbrirTodo(r)
 	B.Intentar("buscador.enciclopedia", E.Abrir, r.kind, r.id)
 end
 
-local renderSearch
+local renderSearch, pintarTodo, hideViews
 local SEARCH_PER_GROUP, moreControl
+-- 1.7.3: lo que escribes se busca por partes (Base/Pedazos.lua): de un jalón eran de 20 a 138 ms. Cada búsqueda
+-- lleva su turno: la que se quedó vieja (escribiste otra letra, te fuiste a una página) se deja a medias.
+local TOPE_BUSCAR = 10 -- ms por cuadro
+local PRIMERAS_FILAS = 14 -- las que caben a la vista: listas antes de pintar
+local turno = 0
 
 -- Los grupos de lo escrito: ya buscados, o nil mientras espera la búsqueda
 -- (que se agenda una sola vez y busca lo que haya escrito al llegar).
@@ -2107,8 +2122,14 @@ local function todoPara(q)
 		B.Despues(TODO_ESPERA, function()
 			todo.pendiente = false
 			if not (win and win:IsShown()) or letras(query) < TODO_MIN then return end
-			todo.query, todo.grupos = query, O.BuscarTodo(query)
-			renderSearch()
+			local mia = query
+			B.EnPedazos(function()
+				local grupos = O.BuscarTodo(mia)
+				if mia ~= query then return end
+				todo.query, todo.grupos = mia, grupos
+				B.OtroCuadro()
+				if mia == query then pintarTodo() end
+			end, { tope = TOPE_BUSCAR })
 		end)
 	end
 	return nil
@@ -2248,9 +2269,10 @@ end
 function O.BuscarAcciones(q)
 	local out = {}
 	if parseQuery(q) == 0 then return out end
-	local puntos = {}
+	local puntos, mia = {}, consulta
 	for i, c in ipairs(acciones) do
-		local v = Ba().Puntaje(consulta, palabrasDe(c))
+		B.Respiro()
+		local v = Ba().Puntaje(mia, palabrasDe(c))
 		if v > 0 and (not c.psSi or B.Intentar("buscador.si", c.psSi)) then
 			out[#out + 1] = c
 			puntos[c] = v - i / 1000
@@ -2261,7 +2283,29 @@ function O.BuscarAcciones(q)
 	return out
 end
 
-renderSearch = function()
+-- Lo suelto de la búsqueda de antes (lo que no son filas), fuera mientras se pinta la nueva.
+local function esconderSueltos()
+	local sv = searchView
+	sv.Empty:Hide()
+	sv.Hint:Hide()
+	for _, w in ipairs(sv.Links) do w:Hide() end
+	if sv.Enciclopedia then sv.Enciclopedia:Hide() end
+	if sv.Lya then sv.Lya:Hide() end
+	for _, w in ipairs(sv.LyaPreguntas or {}) do w:Hide() end
+	if O.SinResultados then B.Intentar("buscador.sinResultados", O.SinResultados, sv, nil) end
+	layoutTodo(nil, 0)
+end
+
+-- Llegó lo de «En todo Alfa»: solo se pinta eso, debajo de lo que ya está.
+pintarTodo = function()
+	local ya = searchView and searchView.psAbajo
+	if not (ya and ya.q == query and ya.turno == turno and searchView:IsShown()) then return end
+	Ar.Cuerpo(win, layoutTodo(todoPara(query), ya.y) + 16)
+end
+
+-- vieja() (solo por partes): ¿esta búsqueda ya no es la de ahora? Entonces se deja: nil.
+renderSearch = function(vieja)
+	if not vieja then turno = turno + 1 end
 	if not searchView then
 		searchView = Pr.vistaNueva()
 		searchView.Empty = texto(searchView, "note", "textMuted")
@@ -2275,6 +2319,7 @@ renderSearch = function()
 			if type(E) == "table" and type(E.Buscar) == "function" then B.Intentar("buscador.enciclopediaBuscar", E.Buscar, query) end
 		end)
 		searchView.Enciclopedia.psTip = nil
+		searchView:Hide()
 	end
 	-- 1.3.6: con una sola letra no se busca todavía (pintaba cientos de filas);
 	-- un ideograma (coreano, chino) ya son 3 bytes y sí busca.
@@ -2287,6 +2332,7 @@ renderSearch = function()
 	elseif previa and previa.q == query then groups, count, suggestions = previa.groups, previa.count, previa.suggestions
 	else
 		groups, count, suggestions = O.Search(query)
+		if vieja and vieja() then return nil end
 		searchView.psRes = { q = query, groups = groups, count = count, suggestions = suggestions }
 	end
 	-- Alfa (1.3.2): unos pocos por grupo (los que más coinciden) y «N más».
@@ -2319,7 +2365,28 @@ renderSearch = function()
 	-- de «Preguntarle a Lya», como enlaces).
 	local lya = corta and {} or preguntasLya(query)
 	if not nada and #lya > 0 then sections[#sections + 1] = { name = T("Pregúntale a Lya"), controls = lya } end
+	if vieja then
+		-- Las primeras filas se arman escondidas, con lo de antes todavía a la vista; luego se pinta todo junto.
+		local listas = 0
+		for _, s in ipairs(sections) do
+			for _, c in ipairs(s.controls) do
+				B.Respiro()
+				if vieja() then return nil end
+				if listas >= PRIMERAS_FILAS then break end
+				if not searchView.cache[c] then filaDe(searchView, c, searchView.cache):Hide() end
+				listas = listas + 1
+			end
+		end
+		B.OtroCuadro()
+		if vieja() then return nil end
+		hideViews()
+		searchView:Show()
+	end
+	esconderSueltos()
+	searchView.psAbajo, searchView.psVieja = nil, vieja
 	local y = layoutSections(searchView, sections, 16)
+	searchView.psVieja = nil
+	if vieja and vieja() then return nil end
 	searchView.Empty:SetShown(nada)
 	local links = searchView.Links
 	local shown = nada and suggestions and #suggestions or 0
@@ -2419,6 +2486,7 @@ renderSearch = function()
 		if O.SinResultados then B.Intentar("buscador.sinResultados", O.SinResultados, searchView, nil) end
 	end
 	for i = shown + 1, #links do links[i]:Hide() end
+	searchView.psAbajo = { q = query, turno = turno, y = y }
 	y = layoutTodo(todoPara(corta and "" or query), y)
 	-- 1.3.6: la barra de secciones solo cambia al entrar a la búsqueda, no en
 	-- cada búsqueda.
@@ -2597,10 +2665,10 @@ end
 local PAGINAS_MAX = 4
 function O.SearchPages()
 	local out = {}
-	local nw = parseQuery(query)
-	if nw == 0 then return out end
+	if parseQuery(query) == 0 then return out end
+	local mia = consulta
 	for _, p in ipairs(pageList) do
-		if pageShown(p) and not OCULTAS[p.key] and placeBonus(nw, O.PageLabel(p), T(p.subtitle), T(p.label or p.name)) > 0 then
+		if pageShown(p) and not OCULTAS[p.key] and placeBonus(mia, O.PageLabel(p), T(p.subtitle), T(p.label or p.name)) > 0 then
 			out[#out + 1] = p
 			if #out == PAGINAS_MAX then break end
 		end
@@ -2886,7 +2954,7 @@ end
 
 -- 1.3.6: `keep` (la vista que se va a mostrar) no se oculta: ocultarla y volver
 -- a mostrarla reiniciaba sus relojes (Hoy, La Jauría) y la rehacía otra vez.
-local function hideViews(keep)
+hideViews = function(keep)
 	for _, p in ipairs(pageList) do
 		if p.views then for _, v in pairs(p.views) do if v ~= keep then v:Hide() end end end
 	end
@@ -3372,12 +3440,42 @@ function O.BuscarDesdeFuera(text)
 	return true
 end
 
-function O.SetQuery(text)
+function O.VistaBusqueda() return searchView end -- (para el banco)
+
+-- Al poner el cursor en la caja: las palabras de cada ajuste, en el fondo. Así la primera búsqueda ya las encuentra
+-- (eran 100 de sus 138 ms).
+local preparada = false
+function O.PrepararBusqueda()
+	if preparada then return end
+	preparada = true
+	B.EnPedazos(function()
+		B.OtroCuadro()
+		filasDeIndice()
+		cadaAjuste(function(c) B.Respiro() palabrasDe(c) end)
+		for _, l in pairs(filasKit) do
+			for _, c in ipairs(l) do B.Respiro() palabrasDe(c) end
+		end
+		for _, c in ipairs(acciones) do B.Respiro() palabrasDe(c) end
+	end, { tope = Pr.TOPE_PREARMAR })
+end
+
+-- porPartes: lo que escribes en la caja (1.7.3). Desde el código, los resultados están al volver, como siempre.
+function O.SetQuery(text, porPartes)
 	terminarPagina()
 	query = text or ""
+	turno = turno + 1
 	if not win then return end
 	if query == "" then
 		O.Select(current and current.key, currentTab and currentTab.name)
+		return
+	end
+	if porPartes then
+		local mio, mia = turno, query
+		local function vieja() return mio ~= turno or mia ~= query end
+		B.EnPedazos(function()
+			B.Llenando(true) -- (una fila se arma entera: el respiro es entre una y otra)
+			if renderSearch(vieja) then renderFooter(nil) end
+		end, { tope = TOPE_BUSCAR })
 		return
 	end
 	hideViews()
@@ -3425,7 +3523,7 @@ local function build()
 			if text == "" then return O.SetQuery(text) end
 			B.Despues(BUSCAR_ESPERA, function()
 				if pendienteBusqueda ~= text or text == query then return end
-				O.SetQuery(text)
+				O.SetQuery(text, true)
 			end)
 		end,
 	})
@@ -3436,6 +3534,7 @@ local function build()
 			local q = self.GetText and self:GetText() or ""
 			if type(q) == "string" and #q >= 2 then O.IrAlMejor(q) end
 		end)
+		win.Search:HookScript("OnEditFocusGained", O.PrepararBusqueda)
 	end
 	-- Alfa 1.4.0 (58): la X dice la tecla que abre y cierra esta ventana.
 	if win.Close then win.Close.psTecla = "ALFA_OPTIONS" end

@@ -49,15 +49,44 @@ MODULOS = ",".join([
 # escenario 8): motor/Alfa/UI/Options.lua traduce con AlfaBase.T al cargar, antes de que exista el núcleo, y B.T
 # daba el inglés. Integración 1.5.8: B.T lee el paquete de tu idioma (motor/Alfa/Interfaz/Textos.lua) y la serie
 # 1.5.0 corre con este orden (abajo, en main). Las demás escenas siguen con el orden de siempre.
-MODULOS_JUEGO = MODULOS.replace("Alfa,Alfa_Idioma,", "Alfa_Idioma,Alfa,", 1)
-if os.environ.get("BANCO_ORDEN_JUEGO") not in (None, "", "0"):
-    MODULOS = MODULOS_JUEGO
 TOPE_MB, TOPE_S = 3000, 300
 # 1.5.6 (C1): prueba_botones clica ahora 1 200 botones (antes 810, sin Talentos, Bolsas,
 # Bienvenida ni Mazmorras) y prueba otra vez cada mudo como lo usa el jugador: con 8 escenas
 # a la vez no cabía en los 5 minutos de siempre.
 TOPES_S = {"prueba_botones.lua": 600}
 DIST = pathlib.Path(os.environ.get("ALFA_DIST") or RAIZ / "dist")
+
+
+def orden_juego(modulos: str = MODULOS) -> str:
+    """Los módulos en el orden en que los carga el juego (1.7.3): alfabético, y antes de cada uno lo que su .toc pide
+    (Dependencies y OptionalDeps). Importa para saber de quién es un «EVENTO #n» de /alfa rendimiento: con el orden de la
+    lista de arriba, el «PLAYER_REGEN_DISABLED #37» de las bolsas parecía de los puntos del minimapa."""
+    quiero, hechos, out = set(modulos.split(",")), set(), []
+
+    def pide(d: str) -> list:
+        try:
+            t = (DIST / d / (d + ".toc")).read_text("utf-8")
+        except OSError:
+            return []
+        return [x.strip() for k in ("Dependencies", "OptionalDeps")
+                for m in re.findall(r"^## %s:(.*)$" % k, t, re.M) for x in m.split(",") if x.strip()]
+
+    def carga(d: str) -> None:
+        if d in hechos or d not in quiero:
+            return
+        hechos.add(d)
+        for x in pide(d):
+            carga(x)
+        out.append(d)
+
+    for d in sorted(quiero, key=str.lower):
+        carga(d)
+    return ",".join(out)
+
+
+MODULOS_JUEGO = orden_juego()
+if os.environ.get("BANCO_ORDEN_JUEGO") not in (None, "", "0"):
+    MODULOS = MODULOS_JUEGO
 
 
 def hilos() -> int:

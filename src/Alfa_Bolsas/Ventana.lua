@@ -1989,8 +1989,9 @@ end
 
 -- 1.7.1: las casillas se crean antes de la primera pelea, con las bolsas cerradas: un botón del
 -- juego creado en plena pelea puede no servir para usar el objeto, y así la primera vez que abres
--- tus bolsas peleando ya está todo. Al seleccionar al primer enemigo, unas pocas por paso (al entrar
--- no: pesaban 2.6 MB para quien aún no abre sus bolsas); las que falten, justo antes del candado.
+-- tus bolsas peleando ya está todo. Unas pocas por paso, ya asentada la entrada (1.7.3: antes, al
+-- seleccionar al primer enemigo; si él te veía primero, salían todas en el cuadro en que empieza la
+-- pelea: 28 ms y 2.2 MB); las que falten, justo antes del candado.
 -- -> true si ya no falta ninguna
 function V.Preparar(tope)
 	local R = M.Reemplazo
@@ -2007,13 +2008,22 @@ function V.Preparar(tope)
 	end
 	return crearLote(f, tope)
 end
+local PREPARAR_A_LOS = 6 -- segundos después de entrar (lo de la entrada ya pasó)
 local preparadas = false
-N.Evento("PLAYER_TARGET_CHANGED", function()
-	if preparadas or M.EnCombate() or not M.Leer(M.Llamar(UnitCanAttack, "player", "target")) then return end
+local function prepararPoco()
+	if preparadas then return end
 	preparadas = true
 	N.Cada("bolsas.casillas", 0.1, function()
-		if V.Preparar(6) then N.Quitar("bolsas.casillas") end
+		if V.Preparar(4) then N.Quitar("bolsas.casillas") end
 	end, { fueraDeCombate = true })
+end
+N.Evento("PLAYER_ENTERING_WORLD", function()
+	if not preparadas then N.UnaSiNo("bolsas.casillasAntes", PREPARAR_A_LOS, prepararPoco, { fueraDeCombate = true }) end
+end)
+N.Evento("PLAYER_TARGET_CHANGED", function()
+	if preparadas or M.EnCombate() or not M.Leer(M.Llamar(UnitCanAttack, "player", "target")) then return end
+	N.Quitar("bolsas.casillasAntes")
+	prepararPoco()
 end)
 
 -- PLAYER_REGEN_DISABLED llega justo antes del candado de la pelea: todavía se puede

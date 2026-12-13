@@ -142,13 +142,15 @@ local function deCerca(desde, ceder)
 	local AD = rawget(_G, "AlfaDatos")
 	local nivel = I.Jugador().level
 	local gris = AD.NivelGris(nivel)
-	for _, qid in ipairs(AD.MisionesDeZona(desde.map)) do
+	local deZona = AD.MisionesDeZona(desde.map)
+	ceder() -- (1.7.3: reunirlas, la primera vez, en su pedazo)
+	for _, qid in ipairs(deZona) do
 		local m = AD.Mision(qid)
 		if m and m.nivel and m.nivel > gris and m.nivel <= nivel + 2 and not m.repetible and m.xp ~= 0 then
 			local ok, motivo = D.Estado(qid)
 			if ok and not motivo then
 				local q = M.BD.Mision(qid)
-				local pm = q and I.PasosMision(q, desde)
+				local pm = q and I.PasosMision(q, desde, ceder)
 				local va = pm and pm.aceptar and pm.dador and not (pm.dentro or pm.grupo or pm.sinCargar) and not I.EtiquetaMazmorra(qid)
 					and esCerca(desde, pm.fin)
 					and (#pm.objetivos > 0 or pm.fin.id ~= pm.dador.id) -- (sin saber qué pide, y se entrega ahí mismo)
@@ -158,8 +160,8 @@ local function deCerca(desde, ceder)
 					nuevas[#nuevas + 1] = { qid = qid, pm = pm, seg = I.Viaje(desde, pm.dador) }
 				end
 			end
-			ceder()
 		end
+		ceder() -- (1.7.3: también tras las que no son de tu nivel: leer cien fichas seguidas era un pedazo largo)
 	end
 	local function porCerca(a, b)
 		if a.seg ~= b.seg then return a.seg < b.seg end
@@ -173,7 +175,14 @@ end
 local function mirar(ceder)
 	local out = { de = {}, zonas = 0, mias = {}, nuevas = {}, firma = firma(), t = ahora() }
 	local desde = M.Aqui()
-	if not (desde and I.CodexListo()) then return out end
+	-- 1.7.3: un paquete no se parte: la primera vez va en su propio cuadro, y lo demás empieza en el que sigue
+	local AD = rawget(_G, "AlfaDatos")
+	local falta = AD and AD.Listo and not AD.Listo()
+	if falta then ceder(true) end
+	local listo = I.CodexListo()
+	if falta then ceder(true) end
+	if not (desde and listo) then return out end
+	M.BD.PrepararMazmorras(ceder)
 	out.desde = desde
 	-- Lo listo: dónde, a cuánto está cada una y lo que toma entregarlas todas.
 	local listas = Vt.Listas() or {}
@@ -200,6 +209,7 @@ local function mirar(ceder)
 			out.de[it.id] = { lista = false, despues = it.despues, seg = s < I.LEJOS and s or nil }
 		end
 	end
+	ceder()
 	out.oro = M.Oro.Mejor(desde, ceder)
 	ceder() -- (la lista de instructores, la primera vez, va en su propio pedazo)
 	out.entrenar = instructor(desde, ceder)

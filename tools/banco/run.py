@@ -78,7 +78,8 @@ def reloj_de_trabajo():
             por_segundo = max(por_segundo, (n.value - c0) / (time.perf_counter() - t0))
     except (OSError, AttributeError, ImportError):
         return None
-    factor = 1 / por_segundo
+    # BANCO_RELOJ_X=2 (1.7.3): el reloj al doble, para ver los topes de «N ms por cuadro» como en el juego (que tarda ~2 veces más)
+    factor = float(os.environ.get("BANCO_RELOJ_X") or 1) / por_segundo
 
     def reloj():
         leer(hilo, donde)

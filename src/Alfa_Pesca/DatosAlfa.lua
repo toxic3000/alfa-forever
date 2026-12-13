@@ -20,8 +20,12 @@
 --   * las misiones: las que piden algo de lo que se pesca (con el índice de los
 --     datos ya armado: si no, se pide en lotes y se llenan al terminar).
 --
---   Da.Armar() -> true si quedó (carga los datos si hace falta, fuera de combate)
---   Da.Listo() -> bool      Da.ArmarLuego()     M.EsBanco(objetoDelMundo) -> bool
+-- 1.7.3: al ponerte la caña se armaban de un jalón (38 ms y 7,8 MB en ese cuadro). Ahora se
+-- arman por partes (N.EnPedazos) en tablas aparte, y las de todos se llenan juntas al final:
+-- nadie las ve a medias. Quien las necesita ya (la ventana de Pesca) termina lo que falte.
+--
+--   Da.Armar() -> true si quedó (ahora mismo; carga los datos si hace falta, fuera de combate)
+--   Da.Listo() -> bool      Da.ArmarLuego() (por partes)     M.EsBanco(objetoDelMundo) -> bool
 
 local ADDON, M = ...
 local N = AlfaNucleo
@@ -34,6 +38,8 @@ M.DatosAlfa = Da
 local COCINA = 185
 local listo = false
 local misionesListas = false
+local trabajo = nil     -- el armado por partes que corre ahora (N.EnPedazos)
+local TOPE_MS = 4       -- ms por cuadro
 
 local function enCombate() return InCombatLockdown and InCombatLockdown() and true or false end
 
@@ -78,7 +84,12 @@ local function claseDe(AD, id)
 	return "botin"
 end
 
-local function vaciar(t) for k in pairs(t) do t[k] = nil end end
+-- Lo armado pasa a la tabla de todos (la misma de siempre: hay quien la guarda).
+local function poner(t, nuevo)
+	for k in pairs(t) do t[k] = nil end
+	for k, v in pairs(nuevo) do t[k] = v end
+end
+local function respiro() if N.Respiro then N.Respiro() end end
 local ORDEN = { pez = 1, trofeo = 2, concurso = 3, mision = 4, sorpresa = 5, botin = 6 }
 
 function Da.Listo() return listo end
@@ -93,31 +104,26 @@ function Da.Misiones()
 		end
 		return false
 	end
-	vaciar(M.MISIONES)
-	local vistas = {}
+	local misiones, vistas = {}, {}
 	for _, c in ipairs(M.CATALOGO) do
 		for _, q in ipairs(llamar(AD.PideObjeto, c.id) or {}) do
 			if not vistas[q] then
 				vistas[q] = true
-				M.MISIONES[#M.MISIONES + 1] = q
+				misiones[#misiones + 1] = q
 			end
 		end
 	end
-	sort(M.MISIONES)
+	sort(misiones)
+	poner(M.MISIONES, misiones)
 	misionesListas = true
 	return true
 end
 
-function Da.Armar()
-	if listo then return true end
+local function armar()
 	local AD = datos(true)
 	if not AD or type(AD.Cada) ~= "function" then return false end
-	vaciar(M.CLASE)
-	vaciar(M.CATALOGO)
-	vaciar(M.BANCOS)
-	vaciar(M.BANCOS_DE)
-	vaciar(M.RECETAS)
-	vaciar(M.RECETAS_DE)
+	respiro()
+	local CLASE, CATALOGO, BANCOS, BANCOS_DE, RECETAS, RECETAS_DE = {}, {}, {}, {}, {}, {}
 	local items, orden = {}, {}
 	local function agregar(id)
 		id = tonumber(id)
@@ -125,12 +131,14 @@ function Da.Armar()
 	end
 	-- 1) Lo que pica en cada agua.
 	AD.Cada("pesca", function(area)
+		respiro()
 		local p = llamar(AD.Pesca, area)
 		for _, o in ipairs(type(p) == "table" and p.objetos or {}) do agregar(o.id) end
 	end)
 	-- 2) Los bancos de peces: dónde salen y lo que dan.
 	local loQueDa = type(AD.LoQueDa) == "function" and AD.LoQueDa or nil
 	AD.Cada("obj_info", function(id)
+		respiro()
 		if type(AD.Campos) == "function" and llamar(AD.Campos, "obj_info", id, 2) ~= 4 then return end
 		local info = not AD.Campos and llamar(AD.ObjetoMundoInfo, id) or nil
 		if info and info.clase ~= "pesca" then return end
@@ -149,74 +157,107 @@ function Da.Armar()
 				agregar(l[k])
 			end
 		end
-		M.BANCOS[id] = b
+		BANCOS[id] = b
 	end)
 	if not loQueDa and type(AD.FuentesDe) == "function" then
 		for _, item in ipairs(orden) do
+			respiro()
 			local f = llamar(AD.FuentesDe, item)
 			for _, o in ipairs(type(f) == "table" and f.obj or {}) do
-				local b = M.BANCOS[o.id]
+				local b = BANCOS[o.id]
 				if b then b.da[#b.da + 1] = item end
 			end
 		end
 	end
-	for banco, b in pairs(M.BANCOS) do
+	for banco, b in pairs(BANCOS) do
 		for _, id in ipairs(b.da) do
-			local t = M.BANCOS_DE[id] or {}
+			local t = BANCOS_DE[id] or {}
 			t[#t + 1] = banco
-			M.BANCOS_DE[id] = t
+			BANCOS_DE[id] = t
 		end
 	end
 	-- 3) El catálogo, por clase y por id.
-	for _, id in ipairs(orden) do M.CLASE[id] = claseDe(AD, id) end
+	for _, id in ipairs(orden) do
+		respiro()
+		CLASE[id] = claseDe(AD, id)
+	end
 	sort(orden, function(a, b)
-		local ca, cb = ORDEN[M.CLASE[a]] or 9, ORDEN[M.CLASE[b]] or 9
+		local ca, cb = ORDEN[CLASE[a]] or 9, ORDEN[CLASE[b]] or 9
 		if ca ~= cb then return ca < cb end
 		return a < b
 	end)
-	for _, id in ipairs(orden) do M.CATALOGO[#M.CATALOGO + 1] = { id = id, clase = M.CLASE[id] } end
+	for _, id in ipairs(orden) do CATALOGO[#CATALOGO + 1] = { id = id, clase = CLASE[id] } end
 	-- 4) Las recetas de Cocina con pescado.
 	for _, h in ipairs(llamar(AD.RecetasDe, COCINA) or {}) do
+		respiro()
 		local r = llamar(AD.Receta, h)
 		if type(r) == "table" and tonumber(r.objeto) then
 			local crudo
 			for _, x in ipairs(r.reactivos or {}) do
 				local id = tonumber(x.id or x[1])
-				if id and items[id] and M.CLASE[id] == "pez" then crudo = id break end
+				if id and items[id] and CLASE[id] == "pez" then crudo = id break end
 			end
 			if crudo then
 				local ensena = tonumber(r.ensena) or (type(AD.ObjetoDeReceta) == "function" and llamar(AD.ObjetoDeReceta, h)) or nil
-				M.RECETAS[#M.RECETAS + 1] = { crudo = crudo, cocinado = tonumber(r.objeto), receta = ensena, hechizo = h,
+				RECETAS[#RECETAS + 1] = { crudo = crudo, cocinado = tonumber(r.objeto), receta = ensena, hechizo = h,
 					habilidad = tonumber(r.rango) or 1 }
 			end
 		end
 	end
-	sort(M.RECETAS, function(a, b)
+	sort(RECETAS, function(a, b)
 		if a.habilidad ~= b.habilidad then return a.habilidad < b.habilidad end
 		return a.hechizo < b.hechizo
 	end)
-	for _, r in ipairs(M.RECETAS) do
-		local t = M.RECETAS_DE[r.crudo] or {}
+	for _, r in ipairs(RECETAS) do
+		local t = RECETAS_DE[r.crudo] or {}
 		t[#t + 1] = r
-		M.RECETAS_DE[r.crudo] = t
+		RECETAS_DE[r.crudo] = t
 	end
-	listo = #M.CATALOGO > 0
-	if listo then
+	if #CATALOGO == 0 then return false end
+	poner(M.CLASE, CLASE)
+	poner(M.CATALOGO, CATALOGO)
+	poner(M.BANCOS, BANCOS)
+	poner(M.BANCOS_DE, BANCOS_DE)
+	poner(M.RECETAS, RECETAS)
+	poner(M.RECETAS_DE, RECETAS_DE)
+	listo = true
+	return true
+end
+
+-- Al quedar: las misiones, la cocina y quien esté mirando.
+local function alAcabar(ok, si)
+	trabajo = nil
+	if ok and si then
 		Da.Misiones()
 		if M.Cocina and M.Cocina.AlArmarDatos then pcall(M.Cocina.AlArmarDatos) end
 		N.Emitir("ALFA_PESCA_DATOS")
 	end
+end
+
+local function empezar()
+	if listo or trabajo then return end
+	local acabo = false
+	local j = N.EnPedazos(armar, { tope = TOPE_MS, alAcabar = function(...) acabo = true alAcabar(...) end })
+	if not acabo then trabajo = j end
+end
+
+-- Ahora mismo: lo que falte, de un jalón.
+function Da.Armar()
+	if listo then return true end
+	if trabajo then
+		trabajo:Terminar()
+	else
+		local ok, si = N.LlamarProtegido(armar)
+		alAcabar(ok, si)
+	end
 	return listo
 end
 
--- Fuera de combate, en cuanto se pueda (al abrir el modo pesca o la ventana).
+-- Por partes y fuera de combate, en cuanto se pueda (al abrir el modo pesca).
 function Da.ArmarLuego()
-	if listo then return end
-	if N.FueraDeCombate then
-		N.FueraDeCombate("pesca.datosAlfa", function() N.LlamarProtegido(Da.Armar) end)
-	else
-		N.LlamarProtegido(Da.Armar)
-	end
+	if listo or trabajo then return end
+	-- (un momento después: el cuadro en que te pones la caña ya trae lo suyo)
+	N.UnaSiNo("pesca.datosAlfa", 0.3, empezar, { fueraDeCombate = true })
 end
 
 -- ¿Es un banco de peces? (el GUID de lo que pescaste o de lo que apuntas)
@@ -225,10 +266,10 @@ function M.EsBanco(objeto)
 	if not objeto then return false end
 	if M.BANCOS[objeto] then return true end
 	if listo then return false end
-	-- (sin armar todavía: fuera de combate se arma ahora; casi siempre ya lo armó el modo pesca)
-	if not enCombate() and Da.Armar() then return M.BANCOS[objeto] ~= nil end
-	local AD = rawget(_G, "AlfaDatos")
-	if type(AD) == "table" and type(AD.Listo) == "function" and AD.Listo() then
+	-- (sin armar todavía: se le pregunta a los datos por ese objeto; lo demás sigue en el fondo)
+	Da.ArmarLuego()
+	local AD = datos(false)
+	if AD then
 		if type(AD.Campos) == "function" then return llamar(AD.Campos, "obj_info", objeto, 2) == 4 end
 		local i = llamar(AD.ObjetoMundoInfo, objeto)
 		return type(i) == "table" and i.clase == "pesca" or false

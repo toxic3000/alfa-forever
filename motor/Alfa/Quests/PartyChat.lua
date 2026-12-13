@@ -37,6 +37,8 @@
 --   Cg.Local(texto) -> texto con el lobo                 (para tu chat)
 --   Cg.Marca(texto) -> largo de la marca | nil           (si es una línea de Alfa)
 --   Cg.TodosConAlfa() -> bool
+--   Cg.ListaDeMas(anotar) -> bool   1.7.3: antes del nivel NOVATO, «lista para entregar» sale una sola vez por personaje
+--                                   (en 10 minutos de alguien nuevo salía cuatro veces); true: ya salió, no la repitas
 --   Cg.ICONO, Cg.TOPE
 
 local ADDON = ...
@@ -55,6 +57,7 @@ local GAP = 1.5 -- entre dos líneas al grupo
 local REINTENTO = 2 -- mientras el juego bloquea el chat
 local VIEJA = 120 -- una línea que esperó esto se tira
 local COLA_MAX = 5
+local NOVATO = 5 -- (1.7.3: nivel desde el que cada misión lista se dice, como siempre)
 local TOPE = 255 -- lo más que lleva un mensaje del chat
 local PUNTOS = "\226\128\166"
 Cg.TOPE = TOPE
@@ -241,13 +244,25 @@ local function decir(texto)
 	if not enviando then sacar() end
 end
 
+-- ¿Alguien nuevo que ya la vio una vez? (AlfaCharDB.listaDicha; al grupo, con party.chat, se dice siempre: lo leen otros)
+function Cg.ListaDeMas(anotar)
+	local nivel = UnitLevel and UnitLevel("player")
+	if Cl.Secreto(nivel) or type(nivel) ~= "number" or nivel >= NOVATO then return false end
+	if type(AlfaCharDB) ~= "table" then AlfaCharDB = {} end
+	if AlfaCharDB.listaDicha then return true end
+	if anotar then AlfaCharDB.listaDicha = true end
+	return false
+end
+
 -- Las que quedaron listas juntas: en tu chat, una línea; al grupo, una cada una
 -- (cada una lleva su enlace).
 function Cg.SoltarListas()
 	local l = listas
 	listas = nil
 	if not l or #l == 0 then return end
-	if #l == 1 or (enGrupo() and B.Ajuste("party.chat")) then
+	local alGrupo = enGrupo() and B.Ajuste("party.chat")
+	if not alGrupo and Cg.ListaDeMas(true) then return end
+	if #l == 1 or alGrupo then
 		for _, e in ipairs(l) do decir(T("%s está lista para entregar"):format(e)) end
 		return
 	end

@@ -630,6 +630,7 @@ function I.PasosMision(q, desde, ceder)
 			out.objetivos[#out.objetivos + 1] = g
 			if g.map and not out.objetivo then out.objetivo = { map = g.map, x = g.x, y = g.y, f = g.f } end
 		end
+		if ceder then ceder() end -- (1.7.3: cada cosa que pide, en su pedazo)
 	end
 	if evento then
 		local g = en({ t = "complete", quest = q.id, title = q.title, text = evento.text }, evento.map and evento or nil)
