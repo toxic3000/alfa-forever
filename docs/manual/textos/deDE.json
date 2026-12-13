@@ -3223,14 +3223,14 @@
   },
   "novedades": {
     "mapa": {
-      "titulo": "Die 1.7.3: ohne Stolpern",
+      "titulo": "Die 1.7.4: Leitfäden aktuell",
       "items": [
+        "**Leitfäden aktuell:** Die Leitfäden 1-60 messen jeden Fußweg auf dem echten Weg, und Nachtelf, Gnom und Tauren bekommen eine neue Route.",
+        "**Du machst weiter, wo du warst:** Mitten in einem Leitfaden bleibt Erledigtes erledigt und Übersprungenes übersprungen.",
         "**Ohne Stolpern:** Angel anlegen, Alfa durchsuchen und einen Kampf beginnen ruckeln nicht mehr.",
         "**Deine Route auf dem echten Weg:** Sie misst jede Strecke mit ihren Hügeln. Was nur scheinbar am Weg lag, bietet sie dir mit den Minuten an, die es dazukostet.",
         "**Sofort:** Jede Seite öffnet sich schon beim ersten Mal ohne Ruckler, und „Was willst du machen?“ gibt dir deine Route in etwa einer halben Sekunde.",
-        "**Jede Quest sagt, was zu tun ist:** ihr Ort auf der Karte, wie du bekommst, was sie verlangt, oder wen du fragen kannst. Und deine Route nennt die Erfahrung.",
-        "**Auf die richtige Ebene:** 152 weitere Orte auf Brücken, Türmen und Vorsprüngen, dazu die Tiefenbahn zwischen Eisenschmiede und Sturmwind mit Fahrplan.",
-        "**Beute, gemeinsam gelernt:** Was deine Gilde mit Alfa öffnet, zählt zu deiner dazu, ohne deinen Namen. Abschalten kannst du es in **La Jauría**."
+        "**Jede Quest sagt, was zu tun ist:** ihr Ort auf der Karte, wie du bekommst, was sie verlangt, oder wen du fragen kannst. Und deine Route nennt die Erfahrung."
       ]
     }
   },

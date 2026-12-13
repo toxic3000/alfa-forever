@@ -1,18 +1,30 @@
 # Cambios de Alfa
 
-## 1.7.4 — (título) (12/12/2026)
+## 1.7.4 — Guías al día (12/12/2026)
 
-(Una línea de qué trae.)
+Las guías de 1 a 60 se ponen al día con el mapa a pie de hoy, y si vas a media guía sigues donde ibas.
 
 **Español**
 
-*Arreglos de lo que viste en el juego*
-- 
+*Guías de nivel*
+- **Las guías de 1 a 60 cuentan cada caminata por el camino de verdad,** con el mapa a pie de hoy. En los Reinos del Este ya no queda ningún tramo sin camino.
+- **Elfo, gnomo y tauren estrenan ruta.** El elfo llega al 60 casi una hora antes y cruza el mar dos veces menos; el gnomo, hora y media antes; el tauren cambia de zona 10 veces menos.
+- **Las demás razas siguen su ruta de siempre,** con los datos de hoy: las rutas nuevas que se pensaron para ellas tardaban más o cruzaban más veces el mar.
+- **Si vas a media guía, sigues donde ibas.** Lo que hiciste sigue hecho, y lo que omitiste sigue omitido aunque el paso ahora junte otras misiones.
+
+*El mundo de Forever*
+- **Tres personajes, un objeto y el botín de 14 criaturas más** que Alfa aprendió en Forever.
 
 **English**
 
-*Fixes for what you saw in the game*
-- 
+*Leveling guides*
+- **The 1-60 guides count every walk along the real path,** with today's walking map. In the Eastern Kingdoms no leg is left without a path.
+- **Night elf, gnome and tauren get a new route.** The night elf reaches 60 almost an hour sooner and crosses the sea twice less; the gnome, an hour and a half sooner; the tauren changes zones 10 times less.
+- **The other races keep their usual route,** with today's data: the new routes thought up for them took longer or crossed the sea more often.
+- **If you're halfway through a guide, you stay where you were.** What you did stays done, and what you skipped stays skipped even if the step now groups other quests.
+
+*The world of Forever*
+- **Three more characters, one object and the loot of 14 more creatures** that Alfa learned in Forever.
 
 ## 1.7.3 — Sin tropiezos (12/12/2026)
 

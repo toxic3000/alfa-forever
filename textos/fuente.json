@@ -6643,6 +6643,10 @@
   "en": "Full Alfa",
   "origen": "Alfa_Bienvenida"
  },
+ "Alfa conoce tres personajes, un objeto y el botín de 14 criaturas más de Forever.": {
+  "en": "Alfa knows three more characters, one object and the loot of 14 more creatures from Forever.",
+  "origen": "Alfa_Bienvenida"
+ },
  "Alfa corre sobre su propia base: más firme y más ligera, con tus ajustes de siempre.": {
   "en": "Alfa runs on its own foundation: steadier and lighter, with your usual settings.",
   "origen": "Alfa_Bienvenida"
@@ -19475,6 +19479,10 @@
   "en": "Elevator going %s",
   "origen": "Interfaz"
  },
+ "Elfo, gnomo y tauren estrenan ruta: llegan antes al 60 o cambian menos de zona.": {
+  "en": "Night elf, gnome and tauren get a new route: they reach 60 sooner or change zones less.",
+  "origen": "Alfa_Bienvenida"
+ },
  "Elfos de la noche": {
   "en": "Night Elves",
   "origen": "Alfa_Enciclopedia"
@@ -25407,6 +25415,10 @@
   "en": "Guides",
   "origen": "Interfaz"
  },
+ "Guías al día": {
+  "en": "Guides up to date",
+  "origen": "Alfa_Bienvenida"
+ },
  "Guías con %s": {
   "en": "Guides with %s",
   "origen": "Alfa_Rutas"
@@ -29278,6 +29290,10 @@
  "Las guaridas de la manada": {
   "en": "The pack's dens",
   "origen": "Alfa_Manada"
+ },
+ "Las guías de 1 a 60 cuentan cada caminata por el camino de verdad, con el mapa a pie de hoy.": {
+  "en": "The 1-60 guides count every walk along the real path, with today's walking map.",
+  "origen": "Alfa_Bienvenida"
  },
  "Las guías de oficio piden los materiales receta por receta, descuentan lo que ya tienes y dicen un tiempo creíble.": {
   "en": "Profession guides ask for materials recipe by recipe, count what you already have and give a believable time.",
@@ -45742,6 +45758,10 @@
  "Si vas a caminar lejos y un vuelo te ahorra tiempo, el rastreador te dice desde dónde volar y cuánto ahorras.": {
   "en": "If you're about to walk far and a flight saves time, the tracker tells you where to fly from and how much you save.",
   "origen": "Alfa_Rutas"
+ },
+ "Si vas a media guía, sigues donde ibas: lo hecho sigue hecho y lo que omitiste sigue omitido.": {
+  "en": "If you're halfway through a guide, you stay where you were: what you did stays done and what you skipped stays skipped.",
+  "origen": "Alfa_Bienvenida"
  },
  "Si vas a repetir %s, reiníciala: los enemigos y el botín vuelven.": {
   "en": "If you're running %s again, reset it: the enemies and the loot come back.",

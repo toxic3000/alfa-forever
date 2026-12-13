@@ -3138,14 +3138,14 @@
   },
   "novedades": {
     "mapa": {
-      "titulo": "1.7.3: no stumbles",
+      "titulo": "1.7.4: guides up to date",
       "items": [
+        "**Guides up to date:** the 1-60 guides count every walk along the real path, and night elf, gnome and tauren get a new route.",
+        "**You stay where you were:** if you're halfway through a guide, what you did stays done and what you skipped stays skipped.",
         "**No stumbles:** equipping your fishing pole, searching Alfa and starting a fight no longer hitch.",
         "**Your route, along the real path:** it counts every leg with its hills. What looked on the way is offered to you with the minutes it adds.",
         "**Right away:** every page opens smoothly from the first time, and “What do you want to do?” gives you your route in about half a second.",
-        "**Every quest says what to do:** its place on the map, how to get what it asks for or who to ask. And your route says how much experience it gives.",
-        "**To the right floor:** 152 more places on bridges, towers and ledges, and the Deeprun Tram between Ironforge and Stormwind with its schedule.",
-        "**Loot, learned together:** what your guild opens with Alfa adds up with yours, without your name. Turn it off in **La Jauría**."
+        "**Every quest says what to do:** its place on the map, how to get what it asks for or who to ask. And your route says how much experience it gives."
       ]
     }
   },

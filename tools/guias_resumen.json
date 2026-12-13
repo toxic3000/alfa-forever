@@ -1,13 +1,13 @@
 {
- "huella": "83b73aa24534b38b",
+ "huella": "39d7293d83c9384d",
  "paquetes": {
   "Alfa_Guias": 7077,
   "Alfa_Guias_Alianza_1": 30845,
   "Alfa_Guias_Alianza_2": 60030,
   "Alfa_Guias_Alianza_3": 70030,
-  "Alfa_Guias_Horda_1": 27563,
-  "Alfa_Guias_Horda_2": 45405,
-  "Alfa_Guias_Horda_3": 70137
+  "Alfa_Guias_Horda_1": 27801,
+  "Alfa_Guias_Horda_2": 46433,
+  "Alfa_Guias_Horda_3": 69226
  },
  "razas": {
   "A/celeste": {
@@ -133,22 +133,22 @@
   "H/nomuerto": {
    "barcos": 10,
    "caza_pct": 39.0,
-   "chicas": 14,
-   "estancias": 113,
+   "chicas": 17,
+   "estancias": 127,
    "guias": 6,
-   "horas": 127.7,
-   "misiones": 651,
+   "horas": 128.4,
+   "misiones": 663,
    "nivel": 60,
-   "pasos": 1469,
-   "pie_km": 789.3,
+   "pasos": 1472,
+   "pie_km": 783.6,
    "rodeos": 1,
    "subir": 32,
-   "viaje_h": 32.9,
-   "viaje_km": 686.5,
-   "vuelos": 73,
-   "xp_caza": 1593015,
-   "xp_mision": 1557609,
-   "xp_muertes": 934077
+   "viaje_h": 33.2,
+   "viaje_km": 651.8,
+   "vuelos": 70,
+   "xp_caza": 1591853,
+   "xp_mision": 1559782,
+   "xp_muertes": 933066
   },
   "H/orco": {
    "barcos": 8,

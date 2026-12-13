@@ -64,14 +64,26 @@ un rodeo; o si ahorra una hora o más cruzando a lo más una vez más.
 | Gnomo | **la nueva** | 1,4 h menos y menos caza (un cruce y un rodeo más) |
 | Humano | la de antes | mismas horas y cruza 4 veces más |
 | Horda celeste | la de antes | la nueva tarda 0,7 h más |
-| No muerto | **la nueva** | 0,7 h menos y 14 cambios de zona menos |
+| No muerto | la de antes | la nueva ahorra 0,7 h y 14 cambios de zona, pero en `prueba_150_jugador` cruza de continente 15 veces (la de antes, 13; tope 14) |
 | Orco | la de antes | la nueva tarda 1,2 h más y cruza 2 veces más |
 | Tauren | **la nueva** | 10 cambios de zona menos por 0,4 h más; mismos cruces y rodeos |
 | Trol | la de antes | cruza una vez más sin ahorrar tiempo |
 
-`tools/guias_rutas.json` lleva una raza por línea: las cuatro nuevas y las seis de antes. `guias.py` las juega con los
+`tools/guias_rutas.json` lleva una raza por línea: las tres nuevas y las siete de antes. `guias.py` las juega con los
 datos de hoy (0 problemas en `--revisar`). Lo que la versión siguiente puede probar: pensar otra vez con el cruce de mar
 más caro (`PESA_CRUCE` de `HACES`) para humano, enano y orco.
+
+### Lo que dijo el banco
+
+`prueba_150_jugador` juega cada raza del 1 al 60 y cuenta cada cambio de continente (barcos, zepelines y lo que la
+guía pide del otro lado), no solo los pasos de barco que cuenta `guias.py`:
+
+| Raza | 1.7.3 | nueva |
+|---|---|---|
+| Elfo | 14 | 12 |
+| Gnomo | 14 | 12 |
+| Tauren | 14 | 14 |
+| No muerto | 13 | 15 (pasa el tope: se queda la de antes) |
 
 ## 5. Si vas a media guía
 

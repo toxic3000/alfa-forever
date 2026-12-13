@@ -35,6 +35,12 @@ M.NOVEDADES = {
 -- prueba_156_ruido.lua) fallan si la versión de tools/alfa.json no trae la suya.
 ---------------------------------------------------------------------------
 M.NOTAS = {
+	{ version = "1.7.4", titulo = "Guías al día", puntos = {
+		{ "ic-guia", "Las guías de 1 a 60 cuentan cada caminata por el camino de verdad, con el mapa a pie de hoy.", "rutas" },
+		{ "ic-nivel", "Elfo, gnomo y tauren estrenan ruta: llegan antes al 60 o cambian menos de zona." },
+		{ "ic-seguir", "Si vas a media guía, sigues donde ibas: lo hecho sigue hecho y lo que omitiste sigue omitido." },
+		{ "ic-enciclopedia", "Alfa conoce tres personajes, un objeto y el botín de 14 criaturas más de Forever." },
+	} },
 	{ version = "1.7.3", titulo = "Sin tropiezos", puntos = {
 		{ "ic-pesca", "Ponerte la caña de pescar ya no detiene el juego, y empezar una pelea tampoco da un jalón." },
 		{ "ic-buscar", "Buscar en Alfa responde mientras escribes, sin tirones y con los mismos resultados." },

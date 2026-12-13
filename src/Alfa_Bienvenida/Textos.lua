@@ -1626,6 +1626,13 @@ M.EN["Inicio"] = "Home"
 M.EN["Oficios y oro"] = "Trades and gold"
 M.EN["Mi personaje"] = "My character"
 
+-- 1.7.4: la nota de la versión
+M.EN["Guías al día"] = "Guides up to date"
+M.EN["Las guías de 1 a 60 cuentan cada caminata por el camino de verdad, con el mapa a pie de hoy."] = "The 1-60 guides count every walk along the real path, with today's walking map."
+M.EN["Elfo, gnomo y tauren estrenan ruta: llegan antes al 60 o cambian menos de zona."] = "Night elf, gnome and tauren get a new route: they reach 60 sooner or change zones less."
+M.EN["Si vas a media guía, sigues donde ibas: lo hecho sigue hecho y lo que omitiste sigue omitido."] = "If you're halfway through a guide, you stay where you were: what you did stays done and what you skipped stays skipped."
+M.EN["Alfa conoce tres personajes, un objeto y el botín de 14 criaturas más de Forever."] = "Alfa knows three more characters, one object and the loot of 14 more creatures from Forever."
+
 -- 1.7.3: la nota de la versión
 M.EN["Sin tropiezos"] = "No stumbles"
 M.EN["Ponerte la caña de pescar ya no detiene el juego, y empezar una pelea tampoco da un jalón."] = "Equipping your fishing pole no longer freezes the game, and starting a fight doesn't hitch either."
