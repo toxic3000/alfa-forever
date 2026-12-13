@@ -20,7 +20,7 @@ general: otra pieza cuesta 0 ms. Al ponerte la caña se abre el modo pesca y tod
 ventana de antes de pescar). Solo la primera vez en cada sesión. Arreglo: en ese cuadro, lo que necesitas para lanzar (tecla y
 botón); la barra y la ventana, en los siguientes. *Inversión:* lo que no puede pasar es que lances y la tecla todavía no esté.
 
-**2. El buscador.** H: `O.SetQuery` → `renderSearch` busca en 493 ajustes, páginas, acciones y preguntas de Lya, y crea y acomoda
+**2. El buscador.** H: `O.SetQuery` → `renderSearch` busca en unos 1 300 ajustes (493 páginas y secciones, corregido al medir), páginas, acciones y preguntas de Lya, y crea y acomoda
 todas las filas en el cuadro en que escribes. Arreglo: esperar a que dejes de teclear un instante, buscar en el fondo y pintar primero lo que se ve
 en pantalla. *Primeros principios:* nadie lee un resultado que está fuera de la ventana.
 
@@ -33,6 +33,8 @@ compara; si algún destino empeora sin razón, no entra.**
 En 116 pares de misiones (nivel 20 a 45), 11 se quedan cortos más de 25 % y 3 más de la mitad. I: puede cambiar el orden de «Tu
 ruta» donde hay cerros; se mide cuántas rutas cambian y cuánto ahorran. *Segundo orden:* medir más no puede alargar los ~0,5 s en que sale la ruta.
 Va después del 3, sobre el mapa ya corregido.
+*Al medir (corrige el H):* lo corto no era lo supuesto antes de medir, sino lo ya medido: de cada parada a la salida de su
+pedazo del mapa a pie se contaba la recta. Ver `docs/notas-1.7.3/hecho.md`.
 
 ## Tres que propongo (entran solo con su sí)
 
@@ -44,6 +46,8 @@ Va después del 3, sobre el mapa ya corregido.
 
 - **5.** H: `PLAYER_REGEN_DISABLED #37` es `Alfa_Recoleccion/Minimapa.lua:102` (los puntos de minas y hierbas del minimapa sueltan el ratón al empezar la
   pelea). I: en ese cuadro el juego también limpió memoria, así que primero se mide cuánto es de Alfa. *Círculo de competencia.*
+  *Al medir (corrige el H):* el #37 del juego sigue el orden de carga del juego, no el del banco; con ese orden es
+  `Alfa_Bolsas/Ventana.lua` (creaba todas las casillas de las bolsas en ese cuadro). Ver `docs/notas-1.7.3/hecho.md`.
 - **6.** Es la única meta de la 1.7.2 que el juego contestó «no».
 - **7.** Quedó apuntado en `docs/notas-1.7.2/tanda-4-herramientas.md`.
 

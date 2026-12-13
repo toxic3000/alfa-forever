@@ -35,6 +35,12 @@ M.NOVEDADES = {
 -- prueba_156_ruido.lua) fallan si la versión de tools/alfa.json no trae la suya.
 ---------------------------------------------------------------------------
 M.NOTAS = {
+	{ version = "1.7.3", titulo = "Sin tropiezos", puntos = {
+		{ "ic-pesca", "Ponerte la caña de pescar ya no detiene el juego, y empezar una pelea tampoco da un jalón." },
+		{ "ic-buscar", "Buscar en Alfa responde mientras escribes, sin tirones y con los mismos resultados." },
+		{ "ic-ruta", "«Tu ruta» cuenta cada tramo por el camino de verdad, con sus cerros. Lo que parecía de paso y no lo es, te lo ofrece con los minutos que suma.", "inicio" },
+		{ "ic-misiones", "Antes del nivel 5, «Lista para entregar» sale una sola vez en tu chat: lo demás ya lo dice el recuadro." },
+	} },
 	{ version = "1.7.2", titulo = "Al momento", puntos = {
 		{ "ic-reloj", "Cada página de Alfa abre sin tirones desde la primera vez: se arma por partes mientras el juego sigue. Cambiar de estilo tampoco lo congela." },
 		{ "ic-ruta", "«¿Qué quieres hacer?» te da tu ruta en cerca de medio segundo. Si al terminar de medir los caminos hay un orden mejor, se acomoda sola.", "inicio" },

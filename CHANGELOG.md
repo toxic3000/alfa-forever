@@ -1,18 +1,38 @@
 # Cambios de Alfa
 
-## 1.7.3 — (título) (12/12/2026)
+## 1.7.3 — Sin tropiezos (12/12/2026)
 
-(Una línea de qué trae.)
+Menos jalones al jugar, y «Tu ruta» y la flecha cuentan con el camino de verdad.
 
 **Español**
 
-*Arreglos de lo que viste en el juego*
-- 
+*Sin jalones*
+- **Ponerte la caña de pescar ya no detiene el juego.** Lo de la pesca se prepara por partes; lanzar funciona desde el primer momento.
+- **Buscar en Alfa responde mientras escribes,** sin tirones y con los mismos resultados.
+- **Empezar una pelea ya no da un jalón.** Las casillas de tus bolsas se preparan poco a poco después de entrar, y no en el instante en que te ataca un enemigo.
+- **«¿Qué quieres hacer?» trabaja en el fondo sin que se note.**
+
+*Misiones y rutas*
+- **«Tu ruta» cuenta cada tramo por el camino de verdad,** con sus cerros y sus vueltas. Antes metía sola misiones que parecían de paso y eran de 8 a 12 minutos más, como las de la Cala de Faldir; ahora te las ofrece con lo que suman. Y la ruta sale un poco antes.
+- **Antes del nivel 5, «… está lista para entregar» sale una sola vez en tu chat.** Lo demás ya lo dice el recuadro.
+
+*La flecha*
+- MAPA
 
 **English**
 
-*Fixes for what you saw in the game*
-- 
+*No more hitches*
+- **Equipping your fishing pole no longer freezes the game.** Fishing gets ready in small steps; casting works right away.
+- **Searching Alfa answers as you type,** without hitches and with the same results.
+- **Starting a fight no longer hitches.** Your bag slots get ready little by little after you log in, not the moment an enemy attacks.
+- **"What do you want to do?" works in the background without you noticing.**
+
+*Quests and routes*
+- **"Your route" counts every leg along the real path,** hills and detours included. It used to add quests that looked on the way and were 8 to 12 minutes more, like the ones in Faldir's Cove; now it offers them with what they add. And the route comes out a little sooner.
+- **Below level 5, "… is ready to turn in" shows only once in your chat.** The tracker already tells you the rest.
+
+*The arrow*
+- MAP
 
 ## 1.7.2 — Al momento (12/12/2026)
 

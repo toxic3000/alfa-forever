@@ -1626,6 +1626,13 @@ M.EN["Inicio"] = "Home"
 M.EN["Oficios y oro"] = "Trades and gold"
 M.EN["Mi personaje"] = "My character"
 
+-- 1.7.3: la nota de la versión
+M.EN["Sin tropiezos"] = "No stumbles"
+M.EN["Ponerte la caña de pescar ya no detiene el juego, y empezar una pelea tampoco da un jalón."] = "Equipping your fishing pole no longer freezes the game, and starting a fight doesn't hitch either."
+M.EN["Buscar en Alfa responde mientras escribes, sin tirones y con los mismos resultados."] = "Searching Alfa answers as you type, without hitches and with the same results."
+M.EN["«Tu ruta» cuenta cada tramo por el camino de verdad, con sus cerros. Lo que parecía de paso y no lo es, te lo ofrece con los minutos que suma."] = "\"Your route\" counts every leg along the real path, hills included. What looked on the way and isn't, it offers you with the minutes it adds."
+M.EN["Antes del nivel 5, «Lista para entregar» sale una sola vez en tu chat: lo demás ya lo dice el recuadro."] = "Below level 5, \"Ready to turn in\" shows only once in your chat: the tracker already tells you the rest."
+
 -- 1.7.2: la nota de la versión
 M.EN["Al momento"] = "Right away"
 M.EN["Cada página de Alfa abre sin tirones desde la primera vez: se arma por partes mientras el juego sigue. Cambiar de estilo tampoco lo congela."] = "Every Alfa page opens smoothly from the first time: it's built piece by piece while the game keeps going. Changing style doesn't freeze it either."
