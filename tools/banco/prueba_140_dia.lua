@@ -194,6 +194,7 @@ local ganchosPor = {} -- (con BANCO_DIA_FUGAS, el último día) quién -> cuánt
 local envoltura = {}
 -- Con BANCO_DIA_FUGAS=1, quién crea cada marco o textura nueva del último día.
 local FUGAS = os and os.getenv and os.getenv("BANCO_DIA_FUGAS")
+local NUEVOS = os and os.getenv and os.getenv("BANCO_DIA_NUEVOS")
 local origen = setmetatable({}, { __mode = "k" })
 local rastrear = false
 local function quien()
@@ -669,6 +670,79 @@ do
     if Kt.QuitarAnuncio then pcall(Kt.QuitarAnuncio) end
   end
 end
+-- 1.7.7: los marcos nuevos de cada día, por pieza: la página y pestaña de la ventana de Alfa o el marco con
+-- nombre más cercano. Una fuga crece en la misma pieza día tras día; lo que se arma una vez (una página que
+-- se terminó de armar otro día, una fila más de una lista con tope) crece una vez en cada pieza. Antes solo
+-- se contaba el total, y en la revisión de la 1.7.6 cuatro piezas distintas en cuatro días seguidos (+6, +6,
+-- +13, +43) parecieron una fuga. BANCO_DIA_NUEVOS=1 lo dice cada día (sin rastrear quién crea cada marco:
+-- rastrear cambia el ritmo de lo que se arma por partes y lo que se arma tarde puede no salir).
+local function vistasDeAlfa()
+  local vistas = {}
+  local O = A.UI and A.UI.Options
+  if O and O.Pages and debug and debug.getupvalue then
+    for k = 1, 40 do
+      local nombre, v = debug.getupvalue(O.Pages, k)
+      if not nombre then break end
+      if nombre == "pageList" then
+        for _, pg in ipairs(v) do for tn, vista in pairs(pg.views or {}) do vistas[vista] = "AlfaOptions:" .. tostring(pg.key or pg.name) .. "/" .. tostring(tn) end end
+      end
+    end
+  end
+  return vistas
+end
+local function piezasDe(d, desde)
+  local por, porTipo, todos, vistas = {}, {}, ALL_FRAMES(), vistasDeAlfa()
+  for i = desde + 1, #todos do
+    local o, f, c = todos[i], todos[i], nil
+    for _ = 1, 15 do
+      if not f then break end
+      if vistas[f] then c = vistas[f] break end
+      local n = rawget(f, "_name")
+      if n then c = n break end
+      f = f.GetParent and f:GetParent() or nil
+    end
+    c = c or "(sin nombre)"
+    por[c] = (por[c] or 0) + 1
+    local ct = c .. " " .. tostring(rawget(o, "_kind"))
+    porTipo[ct] = (porTipo[ct] or 0) + 1
+  end
+  if NUEVOS and d >= 2 then for c, n in pairs(porTipo) do print(("NUEVOS D%d %3d  %s"):format(d, n, c)) end end
+  return por
+end
+-- La fuga: una pieza que creció en cada uno de los días (una lista con lo de cada día) -> «pieza (+a, +b, +c)» o nil.
+local function fugaDe(dias)
+  if #dias < 3 then return nil end
+  local fuga = {}
+  for pieza in pairs(dias[1]) do
+    local cuanto, siempre = {}, true
+    for _, dia in ipairs(dias) do
+      if (dia[pieza] or 0) <= 0 then siempre = false break end
+      cuanto[#cuanto + 1] = "+" .. dia[pieza]
+    end
+    if siempre then fuga[#fuga + 1] = pieza .. " (" .. table.concat(cuanto, ", ") .. ")" end
+  end
+  table.sort(fuga)
+  return #fuga > 0 and table.concat(fuga, "; ") or nil
+end
+local function resumen(dias)
+  local t = {}
+  for k, dia in ipairs(dias) do
+    local l = {}
+    for pieza, n in pairs(dia) do l[#l + 1] = pieza .. " +" .. n end
+    table.sort(l)
+    t[#t + 1] = "día de más " .. k .. ": " .. (#l > 0 and table.concat(l, ", ") or "nada")
+  end
+  return table.concat(t, " · ")
+end
+-- (BANCO_DIA_FUGA_FALSA=1: cada día 5 texturas nuevas en el mismo marco, para ver que una fuga de verdad sigue fallando)
+if os and os.getenv and os.getenv("BANCO_DIA_FUGA_FALSA") then
+  local real = unDia
+  unDia = function(n)
+    real(n)
+    local f = rawget(_G, "PruebaFugaFalsa") or CreateFrame("Frame", "PruebaFugaFalsa", UIParent)
+    for _ = 1, 5 do f:CreateTexture() end
+  end
+end
 local medidas = {}
 for d = 1, DIAS do
   -- (BANCO_DIA_FUGAS=todos: quién crea marcos y ganchos cada día desde el 2.º)
@@ -687,7 +761,9 @@ for d = 1, DIAS do
     for c, n in pairs(por) do print(("FUGA D%d %3d  %s"):format(d, n, c)) end
     for c, n in pairs(ganchosPor) do print(("FUGA GANCHO D%d %3d  %s"):format(d, n, c)) end
   end
+  local piezas = piezasDe(d, desde)
   medidas[d] = foto()
+  medidas[d].piezas = piezas
   print(("DIA %d: %d marcos, %d ganchos, %d tareas del reloj, %d tickers vivos, %d OnUpdate corriendo"):format(d, medidas[d].marcos,
     medidas[d].ganchos, medidas[d].tareas, medidas[d].tickers, medidas[d].onupdate))
   if FUGAS and d == DIAS then for _, q in ipairs(medidas[d].quienes) do print("ONUPDATE", q) end end
@@ -697,6 +773,7 @@ end
 -- vez; con los secretos al azar, puede tocarle al último día) ya no crece; una fuga
 -- sigue creciendo y falla igual.
 local extra
+local piezasExtra = {} -- (1.7.7: lo que salió en cada día de más, por pieza)
 -- 1.5.0 (oleada 3, D): también si crecieron los ganchos: con los secretos al azar, la brújula de
 -- la mazmorra (Alfa_Mazmorras/Brujula.lua, armar: una sola vez) puede armarse recién el último día
 -- y pone sus ganchos (K.ConInfo, K.Movible) ese día; una fuga de verdad sigue creciendo y falla igual.
@@ -710,8 +787,12 @@ local previo = medidas[DIAS]
 local function crecio(a, b) return b.marcos > a.marcos or b.ganchos > a.ganchos or b.onupdate > a.onupdate or b.tareas > a.tareas end
 if crecio(medidas[DIAS - 1], medidas[DIAS]) then
   for k = 1, 3 do
+    local desde = #ALL_FRAMES()
     unDia(DIAS + k)
+    local piezas = piezasDe(DIAS + k, desde)
     local f = foto()
+    f.piezas = piezas
+    piezasExtra[k] = piezas
     print(("DIA %d (de más): %d marcos, %d ganchos, %d tareas del reloj, %d tickers vivos, %d OnUpdate corriendo"):format(DIAS + k,
       f.marcos, f.ganchos, f.tareas, f.tickers, f.onupdate))
     extra = { a = previo, b = f }
@@ -719,10 +800,35 @@ if crecio(medidas[DIAS - 1], medidas[DIAS]) then
     previo = f
   end
 end
+-- 1.7.7: el juicio de las fugas, con lo que se vio: la revisión de la 1.7.6 falló con +6, +6, +13 y +43 en
+-- cuatro días (las filas de avisos del Escritorio, una tarjeta de una página y la página de Lya, que se
+-- terminaron de armar tarde); con solo el total eso era una fuga. Una fuga de verdad crece en la misma pieza.
+step("el juicio de las fugas: la misma pieza día tras día, sí; piezas distintas, no", function()
+  check(fugaDe({ { PruebaFuga = 5 }, { PruebaFuga = 5 }, { PruebaFuga = 5 } }) ~= nil, "no ve una fuga de 5 marcos al día en la misma pieza")
+  check(fugaDe({ { PruebaFuga = 5, AlfaEscritorioMarco = 6 }, { PruebaFuga = 5 }, { PruebaFuga = 5, ["AlfaOptions:lya/"] = 43 } }) ~= nil,
+    "no ve una fuga cuando otras piezas también crecen")
+  local revision176 = { { AlfaEscritorioMarco = 6 }, { ["AlfaOptions:mazmorras/"] = 13 }, { ["AlfaOptions:lya/"] = 43 } }
+  check(fugaDe(revision176) == nil, "cuenta como fuga lo de la revisión de la 1.7.6: " .. tostring(fugaDe(revision176)))
+  -- (con la regla de antes, solo el total, sí era fuga: los tres días subió)
+  local antes = true
+  for _, dia in ipairs(revision176) do local n = 0 for _, x in pairs(dia) do n = n + x end if n <= 0 then antes = false end end
+  check(antes, "con la regla de antes lo de la 1.7.6 no salía como fuga (el caso no es el que falló)")
+  check(fugaDe({ { AlfaEscritorioMarco = 6, ["AlfaOptions:builds/"] = 401 }, { AlfaEscritorioMarco = 6 }, { AlfaBrujula = 50 } }) == nil,
+    "cuenta como fuga dos filas de avisos y una página armada tarde")
+end)
+
 step("de un día al siguiente nada crece", function()
   local a, b = medidas[DIAS - 1], medidas[DIAS]
   if extra then a, b = extra.a, extra.b end
-  check(b.marcos - a.marcos <= 0, ("los marcos crecen cada día: %d -> %d (+%d)"):format(a.marcos, b.marcos, b.marcos - a.marcos))
+  -- 1.7.7: si los marcos subieron los tres días de más, es fuga solo si una misma pieza creció los tres días.
+  local subio = b.marcos - a.marcos
+  if subio > 0 and #piezasExtra >= 3 then
+    local fuga = fugaDe(piezasExtra)
+    check(not fuga, ("los marcos crecen cada día en la misma pieza: %s (%d -> %d)"):format(tostring(fuga), a.marcos, b.marcos))
+    if not fuga then print(("AVISO: los marcos subieron en los días de más (%d -> %d, +%d), cada día por piezas distintas que se arman una vez: %s"):format(a.marcos, b.marcos, subio, resumen(piezasExtra))) end
+  else
+    check(subio <= 0, ("los marcos crecen cada día: %d -> %d (+%d)"):format(a.marcos, b.marcos, subio))
+  end
   check(b.ganchos - a.ganchos <= 0, ("los ganchos (HookScript/hooksecurefunc) crecen cada día: %d -> %d"):format(a.ganchos, b.ganchos))
   local antes, nuevas = {}, {}
   for _, k in ipairs(a.nombres or {}) do antes[k] = true end
