@@ -1,6 +1,6 @@
 # Cambios de Alfa
 
-## 1.7.4 — Guías al día (12/12/2026)
+## 1.7.4 — Guías al día (13/12/2026)
 
 Las guías de 1 a 60 se ponen al día con el mapa a pie de hoy, y si vas a media guía sigues donde ibas.
 
