@@ -35,6 +35,11 @@ M.NOVEDADES = {
 -- prueba_156_ruido.lua) fallan si la versión de tools/alfa.json no trae la suya.
 ---------------------------------------------------------------------------
 M.NOTAS = {
+	{ version = "1.7.6", titulo = "Sin ir y venir", puntos = {
+		{ "ic-guia", "Si la guía te lleva a terminar algo en una zona por la que ya pasaste, luego sigue por donde ibas: ya no te regresa al otro lado del mar por lo que quedó atrás.", "rutas" },
+		{ "ic-ruta", "Antes de cruzar el mar, la guía recoge lo que quedó de tu nivel de este lado. Al acabar la ruta, lo de este lado va primero: cruzas una sola vez." },
+		{ "ic-nivel", "Los celestes de la Alianza cruzan el mar dos veces menos, hacen más misiones y cazan menos." },
+	} },
 	{ version = "1.7.5", titulo = "Menos mar", puntos = {
 		{ "ic-guia", "Antes de mandarte al otro lado del mar, la guía te pone a cazar aquí si una misión de este lado solo espera tu nivel: ya no cruzas para volver al rato.", "rutas" },
 		{ "ic-nivel", "El tauren cruza el mar dos veces menos entre el nivel 39 y el 41, y camina menos." },

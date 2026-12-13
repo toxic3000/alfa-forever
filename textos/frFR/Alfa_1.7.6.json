@@ -1,1 +1,6 @@
-{}
+{
+ "Sin ir y venir": "Sans allers-retours",
+ "Si la guía te lleva a terminar algo en una zona por la que ya pasaste, luego sigue por donde ibas: ya no te regresa al otro lado del mar por lo que quedó atrás.": "Si le guide te fait finir quelque chose dans une zone déjà visitée, il reprend ensuite là où tu en étais : plus de retour de l'autre côté de la mer pour ce qui restait.",
+ "Antes de cruzar el mar, la guía recoge lo que quedó de tu nivel de este lado. Al acabar la ruta, lo de este lado va primero: cruzas una sola vez.": "Avant de traverser la mer, le guide ramasse ce qui reste à ton niveau de ce côté. À la fin de l'itinéraire, ce côté passe en premier : tu ne traverses qu'une fois.",
+ "Los celestes de la Alianza cruzan el mar dos veces menos, hacen más misiones y cazan menos.": "Les Célestes de l'Alliance traversent la mer deux fois de moins, font plus de quêtes et chassent moins."
+}

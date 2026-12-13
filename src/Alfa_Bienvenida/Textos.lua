@@ -1626,6 +1626,12 @@ M.EN["Inicio"] = "Home"
 M.EN["Oficios y oro"] = "Trades and gold"
 M.EN["Mi personaje"] = "My character"
 
+-- 1.7.6: la nota de la versión
+M.EN["Sin ir y venir"] = "No back and forth"
+M.EN["Si la guía te lleva a terminar algo en una zona por la que ya pasaste, luego sigue por donde ibas: ya no te regresa al otro lado del mar por lo que quedó atrás."] = "If the guide takes you to finish something in a zone you already passed through, it then goes on from where you were: no more sending you back across the sea for what was left behind."
+M.EN["Antes de cruzar el mar, la guía recoge lo que quedó de tu nivel de este lado. Al acabar la ruta, lo de este lado va primero: cruzas una sola vez."] = "Before crossing the sea, the guide picks up what's left at your level on this side. At the end of the route, this side goes first: you cross only once."
+M.EN["Los celestes de la Alianza cruzan el mar dos veces menos, hacen más misiones y cazan menos."] = "Alliance Skyborne cross the sea twice less, do more quests and hunt less."
+
 -- 1.7.5: la nota de la versión
 M.EN["Menos mar"] = "Less sea"
 M.EN["Antes de mandarte al otro lado del mar, la guía te pone a cazar aquí si una misión de este lado solo espera tu nivel: ya no cruzas para volver al rato."] = "Before sending you across the sea, the guide has you hunt here if a quest on this side only waits for your level: no more crossing just to come back."

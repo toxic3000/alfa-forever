@@ -1,18 +1,22 @@
 # Cambios de Alfa
 
-## 1.7.6 — (título) (13/12/2026)
+## 1.7.6 — Sin ir y venir (13/12/2026)
 
-(Una línea de qué trae.)
+La guía de nivel sigue por donde ibas y ya no cruza el mar para recoger lo que quedó atrás.
 
 **Español**
 
-*Arreglos de lo que viste en el juego*
-- 
+*Guías de nivel*
+- **Si la guía te lleva a terminar algo en una zona por la que ya pasaste, luego sigue por donde ibas:** ya no te regresa al otro lado del mar por lo que quedó atrás.
+- **Antes de cruzar el mar, la guía recoge lo que quedó de tu nivel de este lado.** Y al acabar la ruta, lo de este lado va primero: cruzas una sola vez.
+- **Los celestes de la Alianza cruzan el mar dos veces menos,** hacen más misiones y cazan menos. Las demás razas siguen su ruta igual.
 
 **English**
 
-*Fixes for what you saw in the game*
-- 
+*Leveling guides*
+- **If the guide takes you to finish something in a zone you already passed through, it then goes on from where you were:** no more sending you back across the sea for what was left behind.
+- **Before crossing the sea, the guide picks up what's left at your level on this side.** And at the end of the route, this side goes first: you cross only once.
+- **Alliance Skyborne cross the sea twice less,** do more quests and hunt less. The other races keep their route as before.
 
 ## 1.7.5 — Menos mar (13/12/2026)
 
