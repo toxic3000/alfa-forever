@@ -189,7 +189,7 @@ CATALOGO_TOPE = 8 * 1024
 GRIND_TOPE = 0.35          # parte de la experiencia que puede salir de cazar (prueba_150_jugador)
 TOPE_CAZA_PLAN = 0.40      # lo mismo con la cuenta del planificador (al 90 %: --revisar)
 TOPE_ESTANCIAS, TOPE_CHICAS = 149, 29  # 1.5.9: estancias en zona de 1 a 60, y las de CHICA pasos o menos (--revisar)
-TOPE_CRUCES = 14           # cambios de continente por ruta (barcos y zepelines; los dos lados)
+TOPE_CRUCES = 14           # cambios de continente por ruta (barco, zepelín o piedra; los dos lados: como prueba_150_jugador)
 # 1.5.6 (G3): la primera hora en la tierra de tu raza
 INICIO_YD = 2500           # hasta el nivel 10, nada a más de esto de donde empieza tu raza
 INICIO_HASTA = 10
@@ -2911,6 +2911,7 @@ def informe(rs) -> dict:
             "caza_pct": round(100 * j.xp_caza / total, 1) if total else 0, "viaje_km": round(j.viaje_yd * 0.9144 / 1000, 1),
             "horas": round(j.t / 3600, 1), "subir": sum(1 for a in j.acciones if a["tipo"] == "S"),
             "barcos": sum(1 for a in j.acciones if a["tipo"] == "B"), "vuelos": sum(1 for a in j.acciones if a["tipo"] == "V"),
+            "cruces": j.cruces,
         }
         est = estancias([g["texto"] for g in r["guias"]])
         out[k].update({"estancias": len(est), "chicas": sum(1 for e in est if e[2] <= CHICA)})
@@ -3012,6 +3013,9 @@ def revisar(w: Mundo | None = None) -> list:
     if not cam:
         # (1.5.7: viaja con el repositorio; sin él las guías saldrían en recta y aquí no se verían sus rodeos)
         problemas.append("falta tools/guias_caminos.json (los caminos de verdad): corre .venv/Scripts/python -I tools/guias_caminos.py")
+    # 1.7.5: lo que contó el plan al armarlas (guias_resumen.json): la guía escrita debe cruzar igual
+    plan_cruces = {k: v.get("cruces") for k, v in (json.loads(RESUMEN.read_text(encoding="utf-8")).get("razas") or {}).items()} \
+        if RESUMEN.exists() else {}
     for inicio in sorted(primeras):
         f = filas[inicio]
         raza1 = f["raza"].split(",")[0]
@@ -3023,6 +3027,9 @@ def revisar(w: Mundo | None = None) -> list:
         # caminatas son un rodeo grande con el camino de verdad
         plan, lado = planes[raza1, f["faccion"]], LADO[f["faccion"]]
         andar = {"pos": plan.inicio, "hogar": None, "rodeos": 0, "puntos": 0, "sin_paso": 0}
+        # 1.7.5: los cruces se cuentan como prueba_150_jugador (`ir`): cada cambio de continente del recorrido
+        # (el barco, la piedra o lo que sea), no solo los pasos de barco (hasta la 1.7.4: el no muerto, 10 aquí y 15 allá)
+        cont = plan.inicio[0]
 
         def caminar(b, andar=andar, plan=plan, lado=lado):
             if not b:
@@ -3064,6 +3071,9 @@ def revisar(w: Mundo | None = None) -> list:
                     k = re.search(r"k(\d+)", resto)
                     if not opcional:
                         andar_paso(w, plan, andar, caminar, letra, num, resto)
+                        c = andar["pos"][0]
+                        if c in CONTINENTES and c != cont:
+                            cruces, cont = cruces + 1, c
                     if letra in "AHE":
                         q = int(num)
                         mq = w.q.get(q)
@@ -3126,8 +3136,6 @@ def revisar(w: Mundo | None = None) -> list:
                             caza += max(0.0, w.xp_nivel[nivel] - X)
                             X = 0
                             nivel += 1
-                    elif letra == "B":
-                        cruces += 1
                     while nivel < 60 and X >= w.xp_nivel[nivel]:
                         X -= w.xp_nivel[nivel]
                         nivel += 1
@@ -3139,6 +3147,11 @@ def revisar(w: Mundo | None = None) -> list:
         total = sum(w.xp_nivel[k] for k in range(1, 60))
         if cruces > TOPE_CRUCES:
             problemas.append(f"{inicio}: la ruta cruza de continente {cruces} veces (tope {TOPE_CRUCES})")
+        pc = plan_cruces.get(f"{inicio.split('/')[0].upper()}/{inicio.split('/')[1]}")
+        if pc is None:
+            problemas.append(f"{inicio}: el resumen no dice cuántas veces cruza el plan: corre python -I tools/guias.py")
+        elif pc != cruces:
+            problemas.append(f"{inicio}: la guía cruza de continente {cruces} veces y el plan contaba {pc}")
         if caza > TOPE_CAZA_PLAN * total:
             problemas.append(f"{inicio}: {100 * caza / total:.0f} % de la experiencia sale de cazar (tope {100 * TOPE_CAZA_PLAN:.0f} %)")
         # 1.5.7 (D1): la guía no te hace rodear montañas, riscos ni islas por un paso «que está ahí»

@@ -492,6 +492,21 @@ local function lista(t, n)
   return table.concat(out, "; ") .. (#t > (n or 5) and format(" (y %d más)", #t - (n or 5)) or "")
 end
 
+-- 1.7.5: los cruces que contó el plan (tools/guias_resumen.json, los escribe tools/guias.py con la misma cuenta que
+-- `ir`): el banco dice los dos; si no coinciden, el motor no siguió el orden del plan (AlDia.lua escoge por dónde vas)
+local CLAVE_PLAN = { Human = "A/humano", Dwarf = "A/enano", Gnome = "A/gnomo", NightElf = "A/elfo", Orc = "H/orco",
+  Troll = "H/trol", Tauren = "H/tauren", Scourge = "H/nomuerto" }
+local function cruzaPlan(def)
+  local clave = CLAVE_PLAN[def[1]] or (def[1] == "Skyborne" and (def[3] == "Alliance" and "A/celeste" or "H/celeste"))
+  local f = clave and io.open("tools/guias_resumen.json", "rb")
+  if not f then return nil end
+  local s = f:read("*a")
+  f:close()
+  local i = s:find('"' .. clave .. '": {', 1, true)
+  local fin = i and s:find("}", i, true)
+  return i and fin and tonumber(s:sub(i, fin):match('"cruces": (%d+)')) or nil
+end
+
 for _, def in ipairs(RAZAS) do
   if not pedidas or pedidas[def[1]] then
     PASO("guías de " .. def[1] .. " (" .. def[3] .. ") del 1 al 60", function()
@@ -508,6 +523,9 @@ for _, def in ipairs(RAZAS) do
       REVISA(#x.previas == 0, x.raza .. ": misiones sin sus previas: " .. lista(x.previas))
       REVISA(#x.sinLugar == 0, x.raza .. ": metas sin lugar (sin flecha): " .. lista(x.sinLugar))
       REVISA(x.cruces <= CRUCES_TOPE, format("%s: cruza de continente %d veces (tope %d)", x.raza, x.cruces, CRUCES_TOPE))
+      local cp = cruzaPlan(def)
+      print(format("MEDIDA CRUCES %s: el banco %d, el plan %s%s", x.raza, x.cruces, tostring(cp or "?"),
+        cp and cp ~= x.cruces and " (el motor no siguió el orden del plan)" or ""))
       REVISA(pc <= GRIND_TOPE, format("%s: %.0f %% de la experiencia sale de cazar (tope %.0f %%)", x.raza, 100 * pc, 100 * GRIND_TOPE))
       -- 1.5.8 (destinos): el instructor y el comerciante a los que lleva la flecha son de su bando
       REVISA(#x.otroBando == 0, x.raza .. ": la flecha lleva con un instructor o comerciante del otro bando: " .. lista(x.otroBando))
