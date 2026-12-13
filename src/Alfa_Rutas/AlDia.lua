@@ -9,8 +9,12 @@
 --     entre lo que se tarda en llegar y en hacerlas).
 --   * Se COMPROMETE: no cambia hasta que ahí no queda nada que puedas hacer. Luego, lo demás de esa misma zona; luego,
 --     en el orden de la ruta, la zona que rinda casi como la mejor de ese continente; luego, cazar ahí (1.7.5: hasta
---     dos niveles si ahí queda una misión que solo espera tu nivel); y al final, cruzar el mar. El
---     compromiso se guarda (g.va): después de un /reload sigue el mismo paso.
+--     dos niveles si ahí queda una misión que solo espera tu nivel); y al final, cruzar el mar (1.7.6: antes, lo que
+--     quedó de tu nivel en las partes de atrás de este lado). El compromiso se guarda (g.va): después de un /reload
+--     sigue el mismo paso.
+--   * 1.7.6: «lo de la misma zona» te lleva a veces a una estancia de otra parte de la ruta (atrás o adelante); la ruta
+--     sigue desde la estancia donde entraste por ella (g.desde), no desde esa: así no regresa a lo que quedó del otro
+--     lado del mar ni se salta lo que toca allá. Y lo que queda al final, primero de este lado: se cruza una vez.
 --   * Dentro de la estancia manda el orden de la guía, entre lo que ya se puede hacer. Lo que te queda a un brinco
 --     (entregar, aceptar o un maestro de vuelo que no conoces, a menos de 60 yd) va primero.
 --   * 1.7.2: cada dos niveles, los pasos de entrenar de la guía (opcionales: antes nunca salían) te tocan cuando el
@@ -182,11 +186,14 @@ end
 local function algo(e) return primero(e.ini, e.fin, 4) end
 
 -- Por dónde entrar. -> estancia | nil
-local function entrada(a, E)
+-- (aca: 1.7.6, desde «la que sigue»: lo que quedó de este lado del mar antes que lo del otro, aunque rinda menos;
+-- al final de la ruta el celeste de la Alianza cruzaba tres veces en el 60 por lo que quedaba de cada lado)
+local function entrada(a, E, aca)
 	local Pm = P()
 	local nivel = Pm.juego.nivel
 	local c, x, y = Pm.Aqui()
 	local idx = Pm.IndiceMisiones(a)
+	local otro, otroR
 	for vuelta = 1, 2 do
 		local cual, mejor, primera
 		for k, e in ipairs(E.lista) do
@@ -197,11 +204,16 @@ local function entrada(a, E)
 				local p = xp > 0 and lugarDe(a, i, c, x, y)
 				local d = p and c and Pm.Dist(c, x, y, p)
 				local r = xp / (seg + EXTRA + (d and d / A_PIE or LEJOS)) / (d and 1 or MAR)
-				if r > 0 and (not cual or (r > mejor and r > primera * GANA)) then cual, mejor = k, r end
-				primera = primera or (r > 0 and r) or nil
+				if aca and not d then
+					if r > 0 and (not otro or r > otroR) then otro, otroR = k, r end
+				else
+					if r > 0 and (not cual or (r > mejor and r > primera * GANA)) then cual, mejor = k, r end
+					primera = primera or (r > 0 and r) or nil
+				end
 			end
 		end
 		if cual then return cual end
+		if otro and vuelta == 2 then return otro end
 	end
 	return nil
 end
@@ -218,18 +230,23 @@ local function yaSigue(a, nivel)
 end
 
 -- La ruta va por PARTES: las estancias seguidas de un mismo continente. Cruzar el mar es pasar a otra parte, y no se
--- cruza mientras en esta quede algo de tu nivel.
+-- cruza mientras en esta quede algo de tu nivel. (E.lado[p] = el continente de la parte p)
+-- (1.7.6: se probó juntar las visitas cortas al otro lado del mar con la parte de después: en el elfo y el celeste
+-- lo de la visita, hecho al final, ya no daba experiencia y se cazaba más; en el enano lo de después dependía de la
+-- visita y cruzaba lo mismo. Las visitas cortas de la ruta se quedan: docs/notas-1.7.6/ir-y-venir.md)
 local function partes(E)
 	if E.partes then return end
 	local C = N.Cliente
 	local p, antes = 1, nil
+	local lado = {}
 	for _, e in ipairs(E.lista) do
 		local c = e.seccion and C and C.Continente and C.Continente(e.seccion)
 		if c and antes and c ~= antes then p = p + 1 end
 		antes = c or antes
 		e.parte = p
+		lado[p] = lado[p] or c
 	end
-	E.partes = p
+	E.partes, E.lado = p, lado
 end
 
 -- 1.7.5: ¿el paso tiene una misión que solo espera a que subas, y que tendrás al llegar a `hasta`? (tomarla o hacerla:
@@ -248,12 +265,17 @@ local function esperaNivel(paso, nivel, hasta)
 	return false
 end
 
--- La que sigue después de k (sin: una que no, para mirar adelante). -> estancia, paso | nil
+-- La que sigue después de k (sin: una que no, para mirar adelante). -> estancia, paso, porRuta | nil
+-- (porRuta: la escogió la ruta, no «lo de la misma zona»: desde ella sigue la próxima vez, g.desde)
 local function siguiente(a, E, k, sin)
 	local Pm = P()
 	partes(E)
 	local nivel, mano = Pm.juego.nivel, Pm.ev.mano
 	local aqui = E.lista[k]
+	-- 1.7.6: la parte por donde vas en la ruta (g.desde), aunque «lo de la misma zona» te haya llevado a otra
+	local g = Pm.DeGuia(a.id, true)
+	local kd = g.desde and E.de[E.paso[g.desde] or 0]
+	local va = kd and E.lista[kd].parte or aqui.parte
 	local c, x, y = Pm.Aqui()
 	local idx = Pm.IndiceMisiones(a)
 	local function vale(q, e, p) return e.parte == p and q ~= sin and (e.nivel or 0) <= nivel + ALTO end
@@ -262,11 +284,12 @@ local function siguiente(a, E, k, sin)
 		local i = e.seccion == aqui.seccion and vale(q, e, e.parte) and algo(e)
 		if i then return q, i end
 	end
-	for p = aqui.parte, E.partes do
-		-- lo que rinde cada zona de esta parte, contando llegar: la primera de la ruta que rinda casi como la mejor
+	-- Lo de una parte -> estancia y paso de la zona que toca (la primera de la ruta que rinda casi como la mejor, contando
+	-- llegar), o nil y la caza que toca ahí
+	local function mirar(p)
 		local zonas, caza, cazaAqui, espera = {}, nil, nil, false
 		for q, e in ipairs(E.lista) do
-			if vale(q, e, p) and (p == aqui.parte or (e.nivel or 0) >= nivel - BAJO) then
+			if vale(q, e, p) and (p == va or (e.nivel or 0) >= nivel - BAJO) then
 				local i = algo(e)
 				if i then
 					local xp, seg = rinde(a, e, idx)
@@ -285,7 +308,7 @@ local function siguiente(a, E, k, sin)
 						-- 1.7.5: en la parte donde estás, también la que pide más de un nivel (Ad.CAZA_AQUI), si aquí queda una
 						-- misión que solo espera tu nivel: sin ella el tauren iba a Kalimdor en el 39, volvía en el 40 por la
 						-- 621 y cruzaba otra vez. Si aquí ya no queda nada, cruzar primero y hacer misiones rinde más que cazar.
-						if p == aqui.parte then
+						if p == va then
 							if n and not cazaAqui and n <= nivel + Ad.CAZA_AQUI then cazaAqui = { q, s } end
 							if mano[s] == 1 and not espera then espera = esperaNivel(a.pasos[s], nivel, nivel + Ad.CAZA_AQUI) end
 						end
@@ -299,13 +322,37 @@ local function siguiente(a, E, k, sin)
 			mejor = max(mejor, z.r)
 		end
 		for _, z in ipairs(zonas) do if z.r >= mejor * CASI then return z.q, z.i end end
-		caza = caza or (espera and cazaAqui) or nil
-		if caza then return caza[1], caza[2] end
+		return nil, nil, caza or (espera and cazaAqui) or nil
+	end
+	local vistas = {}
+	local function parte(p)
+		local v = vistas[p]
+		if not v then v = { mirar(p) } vistas[p] = v end
+		return v[1], v[2], v[3]
+	end
+	-- La parte por donde vas y las que siguen; antes de la primera del otro lado del mar, lo que quedó de tu nivel en las
+	-- partes de atrás de este lado (si no, volverías por ello).
+	local lado = E.lado
+	local orden = {}
+	for p = va, E.partes do orden[#orden + 1] = p end
+	local aca = lado[va]
+	for n, p in ipairs(orden) do
+		if aca and lado[p] ~= aca then
+			for x = va - 1, 1, -1 do
+				if lado[x] == aca then table.insert(orden, n, x) end
+			end
+			break
+		end
+	end
+	for _, p in ipairs(orden) do
+		local q, i, caza = parte(p)
+		if q then return q, i, true end
+		if caza then return caza[1], caza[2], true end
 	end
 	-- lo que se quedó atrás, o lo de más adelante que ya se puede
 	if sin or yaSigue(a, nivel) then return nil end
-	local q = entrada(a, E)
-	return q, q and algo(E.lista[q])
+	local q = entrada(a, E, true)
+	return q, q and algo(E.lista[q]), true
 end
 
 local function elegido(a)
@@ -322,14 +369,16 @@ local function elegido(a)
 	local i = k and algo(E.lista[k])
 	if i then return i end
 	if not Pm.AD() then return primero(1, #a.pasos, 4) end -- (aún sin los datos: en orden y sin comprometerse)
+	local porRuta = true
 	if k then
-		k, i = siguiente(a, E, k)
+		k, i, porRuta = siguiente(a, E, k)
 	else
 		k = entrada(a, E)
 		i = k and algo(E.lista[k])
 	end
 	if i then
 		g.va = a.pasos[E.lista[k].ini].clave
+		if porRuta then g.desde = g.va end
 		return i
 	end
 	-- nada de tu nivel: si ya te toca la guía que sigue, aquí termina; si no, lo que casi no da, cazar y esperar
@@ -593,7 +642,7 @@ function Ad.Pedir(i)
 	local paso = a and a.pasos[tonumber(i) or 0]
 	if not (paso and Ad.DeNivel(a.id)) then return false end
 	local g = P().DeGuia(a.id, true)
-	g.pide, g.va, salto = paso.clave, paso.clave, nil
+	g.pide, g.va, g.desde, salto = paso.clave, paso.clave, paso.clave, nil
 	P().Pedir(true)
 	return true
 end
@@ -622,7 +671,7 @@ function Ad.Calcular()
 end
 
 local function rehacer(g, no)
-	g.alDiaNo, g.va, g.pide, salto = no, nil, nil, nil
+	g.alDiaNo, g.va, g.desde, g.pide, salto = no, nil, nil, nil, nil
 	P().Olvidar()
 	P().Pedir(true)
 	if M.Rastreador and M.Rastreador.Luego then M.Rastreador.Luego() end
