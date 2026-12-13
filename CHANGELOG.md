@@ -1,5 +1,19 @@
 # Cambios de Alfa
 
+## 1.7.6 — (título) (13/12/2026)
+
+(Una línea de qué trae.)
+
+**Español**
+
+*Arreglos de lo que viste en el juego*
+- 
+
+**English**
+
+*Fixes for what you saw in the game*
+- 
+
 ## 1.7.5 — Menos mar (13/12/2026)
 
 La guía de nivel ya no te hace cruzar el mar para volver al rato.
