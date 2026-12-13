@@ -193,6 +193,56 @@ function P.LeerTexto(texto)
 	return pasos, raros
 end
 
+-- 1.7.4: una guía rehecha (las guías 1-60 se piensan de nuevo) no pierde lo que omitiste. Lo omitido va por la clave de
+-- cada paso (lo que hace); si un paso omitido ya no existe así, lo que hacía con misiones (aceptar, hacer, entregar)
+-- pasa a los pasos de ahora que lo hagan: entero si todo lo suyo estaba omitido, y si no, meta por meta. Ir, volar o la
+-- piedra se repiten en una ruta: esos solo con su misma clave. Lo de los pasos que ya no existen se borra.
+-- Solo las guías de nivel («a/humano/3»): las que Alfa arma al momento (tu ruta, «Cerrar mis misiones»...) cambian de
+-- pasos a propósito y lo suyo se queda como está.
+local function heredarOmitidos(id, pasos)
+	if type(id) ~= "string" or not id:match("^[ah]/%l+/%d+$") then return end
+	local db = rawget(_G, "AlfaCharDB")
+	local e = type(db) == "table" and type(db.guia) == "table" and db.guia
+	local g = e and type(e.guias) == "table" and e.guias[id]
+	local om = type(g) == "table" and type(g.omitidos) == "table" and g.omitidos
+	if not (om and next(om)) then return end
+	local hay = {}
+	for _, s in ipairs(pasos) do hay[s.clave] = true end
+	local entero, meta, viejas = {}, {}, nil
+	for k, v in pairs(om) do
+		local base, j = nil, nil
+		if v == true and type(k) == "string" then base, j = k:match("^(.-)#(%d+)$") base = base or k end
+		if base and not hay[base] then
+			viejas = viejas or {}
+			viejas[#viejas + 1] = k
+			j = tonumber(j)
+			local i = 0
+			for t in (base:gsub("~%d+$", "")):gmatch("[^%.]+") do
+				i = i + 1
+				if DE_MISION[LETRA[t:sub(1, 1)] or ""] and t:match("^%u%d+$") then
+					if not j then entero[t] = true elseif j == i then meta[t] = true end
+				end
+			end
+		end
+	end
+	if not viejas then return end
+	for _, s in ipairs(pasos) do
+		if not om[s.clave] then
+			local ts, todas = {}, true
+			for t in (s.clave:gsub("~%d+$", "")):gmatch("[^%.]+") do
+				ts[#ts + 1] = t
+				if not entero[t] then todas = false end
+			end
+			if todas and #ts > 0 then
+				om[s.clave] = true
+			else
+				for j, t in ipairs(ts) do if entero[t] or meta[t] then om[s.clave .. "#" .. j] = true end end
+			end
+		end
+	end
+	for _, k in ipairs(viejas) do om[k] = nil end
+end
+
 -- Los pasos de una guía (armados la primera vez que se piden).
 function P.Pasos(id)
 	local g = P.guias[id]
@@ -226,6 +276,7 @@ function P.Pasos(id)
 		if vistas[s.clave] then s.clave = s.clave .. "~" .. i end
 		vistas[s.clave] = true
 	end
+	heredarOmitidos(id, pasos)
 	g.pasos = pasos
 	return pasos
 end
