@@ -8,7 +8,8 @@
 --     nivel, salvo que otra te rinda bastante más desde donde estás (la experiencia de sus misiones, según tu nivel,
 --     entre lo que se tarda en llegar y en hacerlas).
 --   * Se COMPROMETE: no cambia hasta que ahí no queda nada que puedas hacer. Luego, lo demás de esa misma zona; luego,
---     en el orden de la ruta, la zona que rinda casi como la mejor de ese continente; y al final, cruzar el mar. El
+--     en el orden de la ruta, la zona que rinda casi como la mejor de ese continente; luego, cazar ahí (1.7.5: hasta
+--     dos niveles si ahí queda una misión que solo espera tu nivel); y al final, cruzar el mar. El
 --     compromiso se guarda (g.va): después de un /reload sigue el mismo paso.
 --   * Dentro de la estancia manda el orden de la guía, entre lo que ya se puede hacer. Lo que te queda a un brinco
 --     (entregar, aceptar o un maestro de vuelo que no conoces, a menos de 60 yd) va primero.
@@ -97,6 +98,8 @@ local A_PIE, LEJOS = 7, 1200 -- yd/s en recta; s a otro continente o sin saber d
 local MAR = 3              -- cuántas veces más debe rendir algo del otro lado del mar
 local GANA = 1.5           -- cuántas veces más debe rendir otra para no entrar por la primera
 local CASI, VIAJE = 0.8, 2 -- qué tan buena debe ser una zona para respetar el orden; cuánto pesa llegar a ella
+Ad.CAZA_AQUI = 2           -- 1.7.5: niveles que se cazan en la parte donde estás antes de cruzar el mar a la que sigue,
+                           -- si aquí queda una misión que solo espera tu nivel (si no, volverías por ella)
 
 local function puedeTomar(m, ent)
 	local Pm = P()
@@ -229,6 +232,22 @@ local function partes(E)
 	E.partes = p
 end
 
+-- 1.7.5: ¿el paso tiene una misión que solo espera a que subas, y que tendrás al llegar a `hasta`? (tomarla o hacerla:
+-- te pide más nivel, o es de más de P.DIF_TOPE niveles arriba)
+local function esperaNivel(paso, nivel, hasta)
+	local Pm = P()
+	for _, o in ipairs(paso.objetivos) do
+		local q, t = o.mision, o.tipo
+		if q and not o.opcional and ((t == "aceptar" and not Pm.EnMision(q)) or (t == "hacer" and Pm.EnMision(q))) and not Pm.Hecha(q) then
+			local m = Pm.Mision(q)
+			local nv, mn = m and tonumber(m.nivel), m and tonumber(m.min)
+			local alta = (mn and mn > nivel) or (nv and nv - nivel > Pm.DIF_TOPE)
+			if alta and not (mn and mn > hasta) and not (nv and nv - hasta > Pm.DIF_TOPE) then return true end
+		end
+	end
+	return false
+end
+
 -- La que sigue después de k (sin: una que no, para mirar adelante). -> estancia, paso | nil
 local function siguiente(a, E, k, sin)
 	local Pm = P()
@@ -245,7 +264,7 @@ local function siguiente(a, E, k, sin)
 	end
 	for p = aqui.parte, E.partes do
 		-- lo que rinde cada zona de esta parte, contando llegar: la primera de la ruta que rinda casi como la mejor
-		local zonas, caza = {}, nil
+		local zonas, caza, cazaAqui, espera = {}, nil, nil, false
 		for q, e in ipairs(E.lista) do
 			if vale(q, e, p) and (p == aqui.parte or (e.nivel or 0) >= nivel - BAJO) then
 				local i = algo(e)
@@ -263,6 +282,13 @@ local function siguiente(a, E, k, sin)
 					for s = e.ini, e.fin do
 						local n = mano[s] == 2 and sube(a.pasos[s])
 						if n and n <= nivel + 1 then caza = { q, s } break end
+						-- 1.7.5: en la parte donde estás, también la que pide más de un nivel (Ad.CAZA_AQUI), si aquí queda una
+						-- misión que solo espera tu nivel: sin ella el tauren iba a Kalimdor en el 39, volvía en el 40 por la
+						-- 621 y cruzaba otra vez. Si aquí ya no queda nada, cruzar primero y hacer misiones rinde más que cazar.
+						if p == aqui.parte then
+							if n and not cazaAqui and n <= nivel + Ad.CAZA_AQUI then cazaAqui = { q, s } end
+							if mano[s] == 1 and not espera then espera = esperaNivel(a.pasos[s], nivel, nivel + Ad.CAZA_AQUI) end
+						end
 					end
 				end
 			end
@@ -273,6 +299,7 @@ local function siguiente(a, E, k, sin)
 			mejor = max(mejor, z.r)
 		end
 		for _, z in ipairs(zonas) do if z.r >= mejor * CASI then return z.q, z.i end end
+		caza = caza or (espera and cazaAqui) or nil
 		if caza then return caza[1], caza[2] end
 	end
 	-- lo que se quedó atrás, o lo de más adelante que ya se puede

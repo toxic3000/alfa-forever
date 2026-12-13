@@ -394,7 +394,9 @@ local function trabajar(i, paso)
         hizo = true
       elseif t == "subir" then
         r.subir = r.subir + 1
-        cazar(o.nivel or nivel + 1) hizo = true
+        -- 1.7.5: un nivel a la vez, como en el juego: al subir, la guía vuelve a escoger (AlDia.lua) y lo que ya se
+        -- puede tomar va antes que seguir cazando (hasta la 1.7.4 el banco cazaba de un jalón hasta el nivel del paso)
+        cazar(math.min(o.nivel or nivel + 1, nivel + 1)) hizo = true
       end
       if hizo then return true end
     end

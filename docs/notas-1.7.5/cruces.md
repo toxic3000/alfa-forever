@@ -51,11 +51,54 @@ nivel sigue al jugador (`Alfa_Rutas/AlDia.lua`) y en el juego no va en el orden 
   final de cada guía y gana menos que el plan. En el 39:
   - la 621 «espera a que subas» (`aLaMano`: más de `P.DIF_TOPE = 4` niveles arriba);
   - la caza de dos niveles no se toma (`siguiente` solo caza si `n <= nivel + 1`);
-  - así que el motor pasa a la siguiente parte de la ruta, que está del otro lado del mar (Marjal Revolcafango,
-    la 1168), regresa en el 40 por la 621 y vuelve a cruzar en el 41.
+  - lo de Kalimdor que sigue en la ruta es del 41 (no «de tu nivel», `ALTO = 1`), así que el motor busca en toda la
+    ruta lo que más rinda (`entrada`, segunda vuelta) y lo encuentra del otro lado del mar (Marjal Revolcafango, la
+    1168); regresa en el 40 por la 621 y vuelve a cruzar en el 41.
 - **Celeste de la Alianza (−1).** El banco se ahorra una ida y vuelta del plan (niveles 51-52), pero ya en
   el 60 cruza para entregar una misión que el plan entregaba antes.
 
-Arreglo posible (en el motor, no en `guias.py`): antes de cruzar el mar a la siguiente parte, tomar la caza que
-quede en esta parte aunque sea de más de un nivel. Necesita el visto bueno de Toxic: cambia cómo te lleva la
-guía en el juego.
+## Punto 9 (lo pidió Toxic): el motor caza en este continente antes de cruzar el mar
+
+`siguiente` (`Alfa_Rutas/AlDia.lua`), cuando en la parte de la ruta donde estás ya no queda nada que hacer,
+solo tomaba una caza de un nivel (`n <= nivel + 1`). Si no la había, pasaba a la parte que sigue o a `entrada`, y
+en su segunda vuelta `entrada` toma lo que más rinda en cualquier lado, también del otro lado del mar. Ahora, antes
+de dejar la parte donde estás, también toma su caza de hasta `Ad.CAZA_AQUI = 2` niveles **si en esta parte queda
+una misión que solo espera tu nivel y que tendrás al terminar esa caza** (`esperaNivel`: tomarla o hacerla te pide
+más nivel, o es de más de `P.DIF_TOPE` niveles arriba). La caza de un nivel sigue yendo primero, y al subir, lo que
+ya se puede tomar vuelve a ir antes que seguir cazando.
+
+La primera versión cazaba aunque no quedara nada esperando. En el celeste de la Alianza eso cazaba de más antes de
+cruzar, y cruzar primero para hacer misiones rinde más que cazar. Por eso pide la misión que espera.
+
+**El banco caza un nivel a la vez** (`prueba_150_jugador`, `cazar(min(o.nivel, nivel + 1))`), como en el juego: al
+subir, la guía vuelve a escoger. Hasta la 1.7.4 cazaba de un jalón hasta el nivel del paso, y con la regla nueva eso
+contaba de más (el celeste de la Alianza subía a 37 % de caza y rompía el tope de 35 %).
+
+Pruebas: `tools/banco/prueba_175_menos_mar.lua`, una guía inventada como la del tauren (el Pantano, la caza hasta
+el 41, Bahía del Botín y Marjal Revolcafango):
+- Con la 1.7.4 el recorrido es `A990101 H990101 E990101 A990103 H990103 E990103 S40 A990102 …` (2 cruces); con el
+  arreglo, `… E990101 S40 A990102 H990102 E990102 S41 A990103 …` (1 cruce).
+- Si la de Bahía del Botín ya está entregada (nada espera aquí), cruza de una vez; la primera versión de la regla
+  cazaba dos niveles antes.
+
+### Lo que mide el banco (10 razas, cazando un nivel a la vez)
+
+| Raza | Cruces 1.7.4 → 1.7.5 | A pie (km) 1.7.4 → 1.7.5 | Caza |
+|---|---|---|---|
+| Humano | 11 → 11 | 1309 → 1309 | 33 % → 33 % |
+| Enano | 14 → 14 | 1331 → 1331 | 34 % → 34 % |
+| Gnomo | 12 → 12 | 1381 → 1381 | 33 % → 33 % |
+| Elfo de la noche | 12 → 12 | 1312 → 1313 | 34 % → 34 % |
+| Orco | 13 → 13 | 1155 → 1155 | 31 % → 31 % |
+| Trol | 13 → 13 | 1161 → 1161 | 31 % → 31 % |
+| Tauren | **14 → 12** | **1119 → 1085** | 32 % → 32 % |
+| No muerto | 13 → 13 | **1166 → 1131** | 32 % → 32 % |
+| Celeste (Alianza) | **12 → 14** | **1297 → 1272** | 35 % → 35 % |
+| Celeste (Horda) | 14 → 14 | 1158 → 1161 | 31 % → 32 % |
+| **Total** | **128 → 128** | **12 389 → 12 299** | igual |
+
+Los cruces suman lo mismo, se camina 90 km menos y se caza igual. En el celeste de la Alianza la regla dispara en
+el 50 (la 5903 de las Tierras de la Peste del Oeste espera su nivel): caza ahí, la toma y cruza en el 52. Pero la
+ruta vuelve a ese continente de todos modos, y del 56 al 58 va y viene por cadenas que se hacen en un continente y
+se entregan en el otro (5246, 5168, 1124). Eso ya pasaba con el motor de la 1.7.4, en otro orden: es el siguiente
+problema del motor (apuntado para después), no de la caza.
