@@ -84,3 +84,7 @@ Plan: `docs/PLAN-1.7.3.md` (los siete puntos con su visto bueno del 12/12). Cada
 - Pruebas con el mapa nuevo: 173 tramo, 150 y 158 senderos, 158 buscador, planificador y desvío, 155 viajes, 170 óptimo y ruta mixta,
   159 tu ruta, 171 previas, 172 pisos, lejos, cerca y tranvía: 0 errores.
 - Firmas: `cliente.py aceptar terreno` (quita el apuntado de los 99), `legal.py --huellas`.
+- **Las guías se quedan como estaban.** `guias.py --revisar` avisa que el terreno cambió desde `tools/guias_caminos.json`.
+  Medido otra vez (41 s), cambian casi todos los tramos y los puntos de paso (526 → 528 en el Este), por los datos que
+  crecieron desde la 1.5.9, no por estos 99 objetos (los caminos de los bots salen iguales). Rehacer las guías es de otra
+  versión: queda el aviso (no falla) y apuntado para después.
