@@ -104,3 +104,11 @@ a la vez) fallaba 2 de 20 con la 1.7.4 y 1 de 20 con la 1.7.3: no era de esta ve
 en el mismo cuadro en que el índice de raros acababa, y a veces la Enciclopedia aún se armaba en ese cuadro. Ahora
 espera hasta 10 cuadros y dice quién seguía urgente: 40 de 40 bien con la PC llena (en 4, «enciclopedia» se soltó en
 4 cuadros), y una copia que deja algo urgente en cada cuadro sigue fallando.
+
+## 7. La revisión completa: «la ruta más corta»
+
+`prueba_170_optimo.lua` («la ruta salió sin acabar de medir los caminos») falló en la segunda vuelta de `prueba.py`
+con otro programa usando 47-74 % del procesador. Con 8 copias de cada versión a la vez falló 8 de 8 con la 1.7.4 y
+8 de 8 con la 1.7.3: el medidor gasta 3 ms reales por cuadro y espera 8 s de juego, y con la PC ocupada no alcanza.
+El mensaje ahora dice los segundos, así que `prueba.py` la cuenta como falla de tiempo y la repite sola (si Alfa fuera
+lento, también fallaría sola). Sola: 3 de 3 bien.
