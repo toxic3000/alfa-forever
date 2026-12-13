@@ -105,7 +105,7 @@ Prueba: `prueba_172_primeros.lua` (falla con `895f0c39`). `PRIMEROS=cierra` (cie
 
 ### Para decidir con Toxic (no se tocó)
 
-1. **Quien ignora la configuración la ve volver tras cada pelea: 13 veces en 10 minutos.** Es a propósito (es obligatoria), pero el que la cierra
+1. **(Hecho el 12/12, con el sí de Toxic: vuelve sola una vez; `prueba_172_configura.lua`.)** **Quien ignora la configuración la ve volver tras cada pelea: 13 veces en 10 minutos.** Es a propósito (es obligatoria), pero el que la cierra
    con la ✕ no la vuelve a ver: solo le pasa a quien no la toca. Propuesta: que vuelva sola una vez y luego espere a que abra Alfa.
 2. «Está lista para entregar» cuatro veces en 10 minutos. Propuesta: a menos de nivel 5, solo la primera.
 

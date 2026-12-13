@@ -68,6 +68,7 @@ M.EN = {
 	["abre la configuración de Alfa (también: novedades)"] = "opens Alfa's setup (also: novedades)",
 	["reporta un error, una mejora o un comentario al desarrollador de Alfa (también: mejora, comentario)"] = "report a bug, an idea or a comment to Alfa's developer (also: mejora, comentario)",
 	["Termina la configuración para usar Alfa (2 minutos)."] = "Finish the setup to use Alfa (2 minutes).",
+	["Tu configuración quedó donde ibas. Abre Alfa cuando quieras terminarla (2 minutos)."] = "Your setup is saved where you left off. Open Alfa whenever you want to finish it (2 minutes).",
 	["Estilo y sonido"] = "Style and sound",
 	["Tu estilo (Alfa, Clásico WoW o Cristal), el color de acento y el aullido."] = "Your style (Alfa, Classic WoW or Glass), the accent colour and the howl.",
 	["Tu estilo"] = "Your style",

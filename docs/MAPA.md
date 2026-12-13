@@ -40,8 +40,8 @@ lo de «Si pasa esto, mira aquí» vive en `tools/mapa.py`). `tools/prueba.py` r
 
 ## Los módulos
 
-### `src/Alfa_Bienvenida/` — 30 archivos. 17.293 líneas
-Pruebas que lo usan (57): `prueba_157_integracion.lua`, `prueba_157_jauria.lua`, `prueba_157_plano.lua`, `prueba_159_calma_lobo.lua`, `prueba_159_calma_mensajes.lua`, `prueba_159_menu_ajustes.lua`, `prueba_172_estilo.lua`, `prueba_172_primeros.lua` y más
+### `src/Alfa_Bienvenida/` — 30 archivos. 17.305 líneas
+Pruebas que lo usan (58): `prueba_157_jauria.lua`, `prueba_157_plano.lua`, `prueba_159_calma_lobo.lua`, `prueba_159_calma_mensajes.lua`, `prueba_159_menu_ajustes.lua`, `prueba_172_configura.lua`, `prueba_172_estilo.lua`, `prueba_172_primeros.lua` y más
 
 - `Acomodar.lua` — acomodar la pantalla (1.3.1; 1.4.0: todo se mueve)
 - `Aprendiz.lua` — el Modo aprendiz (1.3.9)

@@ -12676,6 +12676,7 @@ AlfaNucleoIdiomas.ruRU = {
 	["Tu compañera en Alfa. Lleva el nombre de una gran perrita, en su memoria."] = "Твоя спутница в Alfa. Носит имя замечательной собачки, в её память.",
 	["Tu configuración como texto: guárdalo de respaldo o pásaselo a la manada."] = "Твои настройки в виде текста: сохрани как резервную копию или передай стае.",
 	["Tu configuración de Alfa"] = "Твои настройки Alfa",
+	["Tu configuración quedó donde ibas. Abre Alfa cuando quieras terminarla (2 minutos)."] = "Настройка сохранена там, где вы остановились. Откройте Alfa, когда захотите её завершить (2 минуты).",
 	["Tu configuración quedó guardada como «%s»."] = "Твои настройки сохранены как «%s».",
 	["Tu corcel vil: una montura propia de brujo. ¡Felicidades!"] = "Твой конь Скверны: собственный скакун чернокнижника. Поздравляю!",
 	["Tu correo"] = "Ваша почта",

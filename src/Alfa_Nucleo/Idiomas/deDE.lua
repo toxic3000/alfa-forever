@@ -12676,6 +12676,7 @@ AlfaNucleoIdiomas.deDE = {
 	["Tu compañera en Alfa. Lleva el nombre de una gran perrita, en su memoria."] = "Deine Gefährtin in Alfa. Sie trägt den Namen einer großartigen kleinen Hündin, in Erinnerung an sie.",
 	["Tu configuración como texto: guárdalo de respaldo o pásaselo a la manada."] = "Deine Einstellungen als Text: Heb sie als Sicherung auf oder gib sie dem Rudel.",
 	["Tu configuración de Alfa"] = "Deine Alfa-Einrichtung",
+	["Tu configuración quedó donde ibas. Abre Alfa cuando quieras terminarla (2 minutos)."] = "Deine Einrichtung ist dort gespeichert, wo du warst. Öffne Alfa, wann immer du sie abschließen willst (2 Minuten).",
 	["Tu configuración quedó guardada como «%s»."] = "Deine Einstellungen wurden als „%s“ gespeichert.",
 	["Tu corcel vil: una montura propia de brujo. ¡Felicidades!"] = "Dein Teufelsross: ein eigenes Reittier für Hexenmeister. Glückwunsch!",
 	["Tu correo"] = "Deine Post",

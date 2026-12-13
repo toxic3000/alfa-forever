@@ -114,5 +114,6 @@
  "El juego no deja armar grupo para ninguna de %d misiones tuyas.": "Игра не даёт собрать группу ни для одного из твоих заданий (проверено: %d).",
  "%d de %d misiones tuyas, y ninguna deja armar grupo": "проверено твоих заданий: %d из %d, и ни для одного нельзя собрать группу",
  "El escaneo se cortó a la mitad: se guardaron %s precios.": "Скан прервался на середине: сохранено цен: %s.",
- "Ganaste el %d %% de lo calculado en %d vuelta.": "Ты заработал %d %% от расчёта, походов: %d."
+ "Ganaste el %d %% de lo calculado en %d vuelta.": "Ты заработал %d %% от расчёта, походов: %d.",
+ "Tu configuración quedó donde ibas. Abre Alfa cuando quieras terminarla (2 minutos).": "Настройка сохранена там, где вы остановились. Откройте Alfa, когда захотите её завершить (2 минуты)."
 }

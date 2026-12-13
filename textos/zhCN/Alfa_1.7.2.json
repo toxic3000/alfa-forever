@@ -114,5 +114,6 @@
  "El juego no deja armar grupo para ninguna de %d misiones tuyas.": "你的 %d 个任务，游戏都不允许组队。",
  "%d de %d misiones tuyas, y ninguna deja armar grupo": "你的任务 %d/%d 个，没有一个允许组队",
  "El escaneo se cortó a la mitad: se guardaron %s precios.": "扫描中途中断：已保存 %s 个价格。",
- "Ganaste el %d %% de lo calculado en %d vuelta.": "你赚到了估算的 %d %%，共 %d 次。"
+ "Ganaste el %d %% de lo calculado en %d vuelta.": "你赚到了估算的 %d %%，共 %d 次。",
+ "Tu configuración quedó donde ibas. Abre Alfa cuando quieras terminarla (2 minutos).": "设置已保留在你停下的地方。想完成时打开 Alfa 即可（2 分钟）。"
 }

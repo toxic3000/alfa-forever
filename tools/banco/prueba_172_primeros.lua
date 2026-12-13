@@ -20,6 +20,8 @@ PRUEBA_AREA("1.7.2 primeros 10 minutos")
 local TOPE_MENSAJES, TOPE_VENTANAS = 3, 1
 local TOPE_CHAT = 4 + 1 -- (las cuatro misiones que este jugador completa y su visita al mercader)
 local COMO = os.getenv("PRIMEROS") or "termina"
+-- (quien ni la toca: la configuración al entrar y una vez más tras su primera pelea; el renglón que dice cómo seguirla)
+if COMO == "nada" then TOPE_VENTANAS, TOPE_CHAT = 2, TOPE_CHAT + 1 end
 local VER = os.getenv("PRIMEROS_VER")
 local ORCO = os.getenv("PRIMEROS_RAZA") == "Orco"
 local N = AlfaNucleo

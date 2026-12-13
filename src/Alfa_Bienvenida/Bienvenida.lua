@@ -9,7 +9,8 @@
 --
 -- Es obligatorio: hasta terminarlo, Pendiente() es true y Alfa no se usa (la
 -- puerta central del núcleo y del motor llama a AlfaBienvenida.Exigir()).
--- Nunca bloquea el juego: solo las ventanas de Alfa. Sale solo al entrar
+-- Nunca bloquea el juego: solo las ventanas de Alfa. Si una pelea la esconde,
+-- vuelve sola una vez; a la segunda espera a que abras Alfa (1.7.2). Sale solo al entrar
 -- (unos segundos después, fuera de combate, de instancias, de cinemáticas y
 -- de la elección de camino) cada vez que entras mientras esté pendiente, y
 -- sigue en el paso donde lo dejaste (también tras recargar por el idioma).
@@ -354,20 +355,22 @@ function M.RevisarNotas(espera)
 end
 
 -- La línea que explica por qué Alfa no abre todavía.
-local function recordar()
-	N.Imprimir(L["Termina la configuración para usar Alfa (2 minutos)."])
+local function recordar(guardada)
+	N.Imprimir(guardada and L["Tu configuración quedó donde ibas. Abre Alfa cuando quieras terminarla (2 minutos)."]
+		or L["Termina la configuración para usar Alfa (2 minutos)."])
 end
 
 -- Al cerrarse la ventana: la bienvenida del motor que esperaba queda cerrada
 -- (WELCOME_CLOSED: las novedades del motor, reemplazadas aquí, ya no salen).
 -- Cerrarla sin terminar no cambia nada: se recuerda que falta.
-function M.AlCerrar()
+-- guardada: ya volvió sola una vez y otra pelea la escondió (Asistente.lua).
+function M.AlCerrar(guardada)
 	-- Escondida por un combate (Asistente.lua): vuelve sola al terminar.
 	if M.porCombate then return end
 	local listo = esperaListo
 	esperaListo = nil
 	if listo then K.Llamar(listo) else N.Emitir("WELCOME_CLOSED") end
-	if M.Pendiente() and not M.recargando then recordar() end
+	if M.Pendiente() and not M.recargando then recordar(guardada == true) end
 end
 
 -- La puerta: si falta la configuración, la abre y lo dice. -> true si detuvo.

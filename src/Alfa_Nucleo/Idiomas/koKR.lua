@@ -12676,6 +12676,7 @@ AlfaNucleoIdiomas.koKR = {
 	["Tu compañera en Alfa. Lleva el nombre de una gran perrita, en su memoria."] = "Alfa의 동료. 멋진 강아지를 기억하며 그 이름을 이어받았어요.",
 	["Tu configuración como texto: guárdalo de respaldo o pásaselo a la manada."] = "내 설정을 글로: 백업으로 보관하거나 무리에게 전해 줘요.",
 	["Tu configuración de Alfa"] = "내 Alfa 설정",
+	["Tu configuración quedó donde ibas. Abre Alfa cuando quieras terminarla (2 minutos)."] = "설정은 멈춘 곳에 그대로 있어요. 마치고 싶을 때 Alfa를 여세요(2분).",
 	["Tu configuración quedó guardada como «%s»."] = "설정을 «%s» 프로필로 저장했어요.",
 	["Tu corcel vil: una montura propia de brujo. ¡Felicidades!"] = "지옥마: 흑마법사만의 탈것이에요. 축하해요!",
 	["Tu correo"] = "내 우편",

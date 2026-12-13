@@ -12676,6 +12676,7 @@ AlfaNucleoIdiomas.frFR = {
 	["Tu compañera en Alfa. Lleva el nombre de una gran perrita, en su memoria."] = "Ta compagne dans Alfa. Elle porte le nom d’une grande petite chienne, en sa mémoire.",
 	["Tu configuración como texto: guárdalo de respaldo o pásaselo a la manada."] = "Ta configuration en texte : garde-la en sauvegarde ou passe-la à la meute.",
 	["Tu configuración de Alfa"] = "Ta configuration d'Alfa",
+	["Tu configuración quedó donde ibas. Abre Alfa cuando quieras terminarla (2 minutos)."] = "Votre configuration est restée là où vous en étiez. Ouvrez Alfa quand vous voudrez la terminer (2 minutes).",
 	["Tu configuración quedó guardada como «%s»."] = "Ta configuration a été enregistrée sous « %s ».",
 	["Tu corcel vil: una montura propia de brujo. ¡Felicidades!"] = "Ton palefroi corrompu : une monture propre aux démonistes. Félicitations !",
 	["Tu correo"] = "Votre courrier",

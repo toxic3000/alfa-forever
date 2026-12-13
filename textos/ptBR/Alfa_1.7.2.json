@@ -114,5 +114,6 @@
  "El juego no deja armar grupo para ninguna de %d misiones tuyas.": "O jogo não deixa formar grupo para nenhuma das suas %d missões.",
  "%d de %d misiones tuyas, y ninguna deja armar grupo": "%d de %d missões suas, e nenhuma deixa formar grupo",
  "El escaneo se cortó a la mitad: se guardaron %s precios.": "O escaneamento parou no meio: %s preços foram salvos.",
- "Ganaste el %d %% de lo calculado en %d vuelta.": "Você ganhou %d %% do calculado em %d volta."
+ "Ganaste el %d %% de lo calculado en %d vuelta.": "Você ganhou %d %% do calculado em %d volta.",
+ "Tu configuración quedó donde ibas. Abre Alfa cuando quieras terminarla (2 minutos).": "Sua configuração ficou onde você parou. Abra o Alfa quando quiser terminá-la (2 minutos)."
 }

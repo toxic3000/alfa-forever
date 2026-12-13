@@ -48,3 +48,5 @@ Se publica cuando las cuatro tandas estén jugadas. Cada punto dice qué hacer y
    otra: debe prometer algo más cercano.
 8. **En una mazmorra,** abre el plano y contesta en `/alfa confirmar` si se entiende sin paredes.
 9. **Un personaje nuevo** (si quieres): termina la configuración y juega 10 minutos. Lya se presenta una sola vez y Alfa casi no habla.
+   Con otro, no toques la configuración y pelea dos veces: vuelve tras la primera pelea y ya no tras la segunda; un renglón del chat dice
+   que quedó guardada. Al abrir Alfa, sale en el paso donde ibas.

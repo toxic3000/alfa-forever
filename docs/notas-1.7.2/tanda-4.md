@@ -61,3 +61,10 @@ Pruebas: `prueba_172_perdidos.lua` (21 líneas de falla con la 1.7.2 tanda 2).
 - Los que piden permiso para compartir (mapa de la manada, hermandad, canal oculto) conservan cada dato: qué se comparte,
   por dónde va, quién podría leerlo y qué nunca se manda.
 - Cambio en el código, el inglés y los 7 idiomas a la vez con `tools/renombrar_texto.py --lista`.
+
+## La configuración inicial vuelve sola una vez (12/12, con el sí de Toxic)
+
+- A quien no la tocaba le volvía tras cada pelea: **13 veces en 10 minutos → 2** (al entrar y una vez más).
+- Si otra pelea la esconde, queda guardada en su paso, un renglón del chat dice cómo seguirla y espera a que abras Alfa. Abrirla tú
+  empieza la cuenta otra vez. Si la cierras, no vuelve. Al entrar al juego sí sale mientras falte (sigue siendo obligatoria).
+- `Asistente.lua` (`ui.reabrir` = "vuelve" o "basta", `ui.volvio`) y `M.AlCerrar(guardada)`. Prueba `prueba_172_configura.lua`.

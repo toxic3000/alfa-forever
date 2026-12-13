@@ -114,5 +114,6 @@
  "El juego no deja armar grupo para ninguna de %d misiones tuyas.": "퀘스트 %d개 모두 게임에서 파티를 만들 수 없어요.",
  "%d de %d misiones tuyas, y ninguna deja armar grupo": "내 퀘스트 %d/%d개, 파티를 만들 수 있는 것은 없음",
  "El escaneo se cortó a la mitad: se guardaron %s precios.": "검색이 중간에 끊겼어요. 가격 %s개를 저장했어요.",
- "Ganaste el %d %% de lo calculado en %d vuelta.": "예상의 %d %%를 벌었어요 (%d회)."
+ "Ganaste el %d %% de lo calculado en %d vuelta.": "예상의 %d %%를 벌었어요 (%d회).",
+ "Tu configuración quedó donde ibas. Abre Alfa cuando quieras terminarla (2 minutos).": "설정은 멈춘 곳에 그대로 있어요. 마치고 싶을 때 Alfa를 여세요(2분)."
 }

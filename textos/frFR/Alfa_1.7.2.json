@@ -114,5 +114,6 @@
  "El juego no deja armar grupo para ninguna de %d misiones tuyas.": "Le jeu ne permet de former un groupe pour aucune de tes %d quêtes.",
  "%d de %d misiones tuyas, y ninguna deja armar grupo": "%d de tes quêtes sur %d, et aucune ne permet de former un groupe",
  "El escaneo se cortó a la mitad: se guardaron %s precios.": "L'analyse s'est arrêtée à mi-chemin : %s prix ont été enregistrés.",
- "Ganaste el %d %% de lo calculado en %d vuelta.": "Tu as gagné %d %% de l'estimation en %d tour."
+ "Ganaste el %d %% de lo calculado en %d vuelta.": "Tu as gagné %d %% de l'estimation en %d tour.",
+ "Tu configuración quedó donde ibas. Abre Alfa cuando quieras terminarla (2 minutos).": "Votre configuration est restée là où vous en étiez. Ouvrez Alfa quand vous voudrez la terminer (2 minutes)."
 }

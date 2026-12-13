@@ -1231,14 +1231,17 @@ local function armar()
 
 	-- En combate la pantalla completa (su velo toma el ratón) no atrapa a nadie:
 	-- se esconde al empezar, sin contar como cerrada (M.AlCerrar no hace nada
-	-- con M.porCombate), y vuelve donde ibas al terminar la pelea, como las notas.
+	-- con M.porCombate), y vuelve donde ibas al terminar la pelea.
+	-- 1.7.2 (pedido de Toxic): vuelve sola UNA vez. A quien no la toca le salía
+	-- tras cada pelea (13 veces en sus primeros 10 minutos): la segunda queda
+	-- guardada donde iba y espera a que abra Alfa (M.AbrirVentana empieza la cuenta).
 	local ev = CreateFrame("Frame")
 	ev:RegisterEvent("PLAYER_REGEN_DISABLED")
 	ev:RegisterEvent("PLAYER_REGEN_ENABLED")
 	ev:SetScript("OnEvent", function(_, evento)
 		if evento == "PLAYER_REGEN_DISABLED" then
 			if v:IsShown() and ui.vista == "asistente" then
-				ui.reabrir = true
+				ui.reabrir = ui.volvio and "basta" or "vuelve"
 				M.porCombate = true
 				v:Cerrar()
 				M.porCombate = nil
@@ -1246,8 +1249,12 @@ local function armar()
 		elseif ui.reabrir then
 			K.Despues(1, function()
 				if not ui.reabrir or (InCombatLockdown and InCombatLockdown()) then return end
+				local que = ui.reabrir
 				ui.reabrir = nil
-				if not v:IsShown() then M.Abrir("pedido", "asistente") end
+				if v:IsShown() then return end
+				if que == "basta" then M.AlCerrar(true) return end
+				ui.sola = true
+				M.Abrir("pedido", "asistente")
 			end)
 		end
 	end)
@@ -1269,7 +1276,7 @@ function M.AjustarMas()
 end
 
 -- El asistente esperaba el fin de un combate para volver.
-function M.EsperaCombate() return ui.reabrir and true or false end
+function M.EsperaCombate() return ui.reabrir == "vuelve" end
 
 -- La ventana a toda la pantalla (con un margen corto), centrada.
 local MARGEN_PANTALLA = 24
@@ -1300,6 +1307,7 @@ function M.Visible() return v ~= nil and v:IsShown() end
 function M.AbrirVentana(vista)
 	if not v then armar() end
 	ui.vista = vista == "portada" and "portada" or "asistente"
+	ui.volvio, ui.sola = ui.sola, nil -- (¿volvió sola tras una pelea, o la abriste tú?)
 	if ui.vista == "asistente" then
 		recomendar()
 		if ui.portada then ui.portada:Hide() end

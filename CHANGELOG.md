@@ -51,6 +51,7 @@ Alfa abre y responde sin tirones, tus misiones siempre dicen qué hacer y la fle
 - **Cada página vacía tiene un botón para empezar** (abrir tus oficios, pescar, marcar donde estás…), y las explicaciones largas son más cortas.
 - **La flecha cuenta también lo que juntas sin ganar experiencia:** «4 de 6» ya no se queda atorado.
 - **«Restablecer todos los ajustes» regresa también lo que moviste:** la flecha, Lya, los avisos y el orden de Inicio.
+- **La configuración inicial ya no te persigue:** si una pelea la esconde, vuelve sola una vez; después te espera donde ibas, hasta que abras Alfa.
 
 **English**
 
@@ -99,6 +100,7 @@ Alfa abre y responde sin tirones, tus misiones siempre dicen qué hacer y la fle
 - **Every empty page has a button to get started** (open your professions, fish, mark where you are…), and long explanations are shorter.
 - **The arrow also counts what you gather without gaining experience:** "4 of 6" no longer gets stuck.
 - **"Reset all settings" also brings back what you moved:** the arrow, Lya, the notices and the order of Home.
+- **The first setup no longer follows you around:** if a fight hides it, it comes back on its own once; after that it waits where you left off until you open Alfa.
 
 ## 1.7.1 — Qué cae en tu zona (11/12/2026)
 

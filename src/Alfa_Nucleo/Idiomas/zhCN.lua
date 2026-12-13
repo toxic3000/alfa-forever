@@ -12676,6 +12676,7 @@ AlfaNucleoIdiomas.zhCN = {
 	["Tu compañera en Alfa. Lleva el nombre de una gran perrita, en su memoria."] = "你在 Alfa 的伙伴。她的名字来自一只很棒的小狗，以此纪念。",
 	["Tu configuración como texto: guárdalo de respaldo o pásaselo a la manada."] = "以文字形式保存你的设置：留作备份，或分享给狼群。",
 	["Tu configuración de Alfa"] = "你的 Alfa 设置",
+	["Tu configuración quedó donde ibas. Abre Alfa cuando quieras terminarla (2 minutos)."] = "设置已保留在你停下的地方。想完成时打开 Alfa 即可（2 分钟）。",
 	["Tu configuración quedó guardada como «%s»."] = "你的设置已保存为“%s”。",
 	["Tu corcel vil: una montura propia de brujo. ¡Felicidades!"] = "你的地狱战马：术士专属的坐骑。恭喜！",
 	["Tu correo"] = "你的邮件",
