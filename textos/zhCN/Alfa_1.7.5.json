@@ -1,1 +1,6 @@
-{}
+{
+ "Menos mar": "少渡海",
+ "Antes de mandarte al otro lado del mar, la guía te pone a cazar aquí si una misión de este lado solo espera tu nivel: ya no cruzas para volver al rato.": "在把你送到海的另一边之前，如果这边有任务只差你的等级，指南会让你先在这里打怪：不用再渡海后又马上回来。",
+ "El tauren cruza el mar dos veces menos entre el nivel 39 y el 41, y camina menos.": "牛头人在 39 到 41 级之间少渡海两次，也少走路。",
+ "Cada raza sigue su ruta: se probaron otras que cruzaban menos el mar, pero tardaban más en llegar al 60.": "每个种族的路线不变：试过渡海更少的其他路线，但到 60 级要更久。"
+}

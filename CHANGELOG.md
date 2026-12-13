@@ -1,18 +1,22 @@
 # Cambios de Alfa
 
-## 1.7.5 — (título) (13/12/2026)
+## 1.7.5 — Menos mar (13/12/2026)
 
-(Una línea de qué trae.)
+La guía de nivel ya no te hace cruzar el mar para volver al rato.
 
 **Español**
 
-*Arreglos de lo que viste en el juego*
-- 
+*Guías de nivel*
+- **Antes de mandarte al otro lado del mar, la guía te pone a cazar aquí** si una misión de este lado solo espera tu nivel (hasta dos niveles). Si aquí ya no queda nada para ti, cruza de una vez.
+- **El tauren cruza el mar dos veces menos entre el nivel 39 y el 41,** y camina menos.
+- **Cada raza sigue su ruta:** se probaron otras que cruzaban menos el mar, pero tardaban más en llegar al 60.
 
 **English**
 
-*Fixes for what you saw in the game*
-- 
+*Leveling guides*
+- **Before sending you across the sea, the guide has you hunt here** if a quest on this side only waits for your level (up to two levels). If nothing is left for you here, it crosses right away.
+- **The tauren crosses the sea twice less between levels 39 and 41,** and walks less.
+- **Every race keeps its route:** other routes that crossed the sea less were tried, but they took longer to reach 60.
 
 ## 1.7.4 — Guías al día (13/12/2026)
 

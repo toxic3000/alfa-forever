@@ -3157,14 +3157,14 @@
   },
   "novedades": {
     "mapa": {
-      "titulo": "A 1.7.4: guias em dia",
+      "titulo": "A 1.7.5: menos mar",
       "items": [
+        "**Menos mar:** antes de te mandar para o outro lado do mar, o guia te põe para caçar aqui se uma missão deste lado só espera o seu nível.",
         "**Guias em dia:** os guias de 1 a 60 medem cada caminhada pelo caminho de verdade, e elfo noturno, gnomo e tauren ganham rota nova.",
         "**Você continua de onde parou:** no meio de um guia, o que fez continua feito e o que pulou continua pulado.",
         "**Sem tropeços:** equipar a vara de pescar, buscar no Alfa e começar uma luta não dão mais trancos.",
         "**Sua rota, pelo caminho de verdade:** mede cada trecho com seus morros. O que parecia estar no caminho é oferecido com os minutos que soma.",
-        "**Na hora:** cada página abre sem travadas desde a primeira vez, e “O que você quer fazer?” dá a sua rota em cerca de meio segundo.",
-        "**Cada missão diz o que fazer:** seu lugar no mapa, como conseguir o que ela pede ou a quem perguntar. E a sua rota diz quanta experiência dá."
+        "**Na hora:** cada página abre sem travadas desde a primeira vez, e “O que você quer fazer?” dá a sua rota em cerca de meio segundo."
       ]
     }
   },

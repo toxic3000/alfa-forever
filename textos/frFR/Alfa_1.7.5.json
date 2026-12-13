@@ -1,1 +1,6 @@
-{}
+{
+ "Menos mar": "Moins de mer",
+ "Antes de mandarte al otro lado del mar, la guía te pone a cazar aquí si una misión de este lado solo espera tu nivel: ya no cruzas para volver al rato.": "Avant de t'envoyer de l'autre côté de la mer, le guide te fait chasser ici si une quête de ce côté n'attend que ton niveau : plus de traversée pour revenir peu après.",
+ "El tauren cruza el mar dos veces menos entre el nivel 39 y el 41, y camina menos.": "Le tauren traverse la mer deux fois de moins entre les niveaux 39 et 41, et marche moins.",
+ "Cada raza sigue su ruta: se probaron otras que cruzaban menos el mar, pero tardaban más en llegar al 60.": "Chaque race garde son itinéraire : d'autres qui traversaient moins la mer ont été essayés, mais ils mettaient plus de temps à atteindre le 60."
+}

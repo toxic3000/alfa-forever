@@ -3232,14 +3232,14 @@
   },
   "novedades": {
     "mapa": {
-      "titulo": "La 1.7.4 : guides à jour",
+      "titulo": "La 1.7.5 : moins de mer",
       "items": [
+        "**Moins de mer :** avant de t'envoyer de l'autre côté de la mer, le guide te fait chasser ici si une quête de ce côté n'attend que ton niveau.",
         "**Guides à jour :** les guides 1-60 mesurent chaque marche par le vrai chemin, et elfe de la nuit, gnome et tauren ont un nouvel itinéraire.",
         "**Tu reprends là où tu étais :** au milieu d'un guide, ce que tu as fait reste fait et ce que tu as passé reste passé.",
         "**Sans accroc :** équiper ta canne à pêche, chercher dans Alfa et commencer un combat ne provoquent plus d'à-coups.",
         "**Ton itinéraire, par le vrai chemin :** il mesure chaque trajet avec ses collines. Ce qui semblait sur ta route t'est proposé avec les minutes que ça ajoute.",
-        "**Sur-le-champ :** chaque page s'ouvre sans à-coups dès la première fois, et « Que voulez-vous faire ? » vous donne votre itinéraire en une demi-seconde environ.",
-        "**Chaque quête dit quoi faire :** son lieu sur la carte, comment obtenir ce qu'elle demande ou à qui s'adresser. Et votre itinéraire indique l'expérience gagnée."
+        "**Sur-le-champ :** chaque page s'ouvre sans à-coups dès la première fois, et « Que voulez-vous faire ? » vous donne votre itinéraire en une demi-seconde environ."
       ]
     }
   },

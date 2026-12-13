@@ -1626,6 +1626,12 @@ M.EN["Inicio"] = "Home"
 M.EN["Oficios y oro"] = "Trades and gold"
 M.EN["Mi personaje"] = "My character"
 
+-- 1.7.5: la nota de la versión
+M.EN["Menos mar"] = "Less sea"
+M.EN["Antes de mandarte al otro lado del mar, la guía te pone a cazar aquí si una misión de este lado solo espera tu nivel: ya no cruzas para volver al rato."] = "Before sending you across the sea, the guide has you hunt here if a quest on this side only waits for your level: no more crossing just to come back."
+M.EN["El tauren cruza el mar dos veces menos entre el nivel 39 y el 41, y camina menos."] = "The tauren crosses the sea twice less between levels 39 and 41, and walks less."
+M.EN["Cada raza sigue su ruta: se probaron otras que cruzaban menos el mar, pero tardaban más en llegar al 60."] = "Every race keeps its route: other routes that crossed the sea less were tried, but they took longer to reach 60."
+
 -- 1.7.4: la nota de la versión
 M.EN["Guías al día"] = "Guides up to date"
 M.EN["Las guías de 1 a 60 cuentan cada caminata por el camino de verdad, con el mapa a pie de hoy."] = "The 1-60 guides count every walk along the real path, with today's walking map."

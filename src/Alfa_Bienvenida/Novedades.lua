@@ -35,6 +35,11 @@ M.NOVEDADES = {
 -- prueba_156_ruido.lua) fallan si la versión de tools/alfa.json no trae la suya.
 ---------------------------------------------------------------------------
 M.NOTAS = {
+	{ version = "1.7.5", titulo = "Menos mar", puntos = {
+		{ "ic-guia", "Antes de mandarte al otro lado del mar, la guía te pone a cazar aquí si una misión de este lado solo espera tu nivel: ya no cruzas para volver al rato.", "rutas" },
+		{ "ic-nivel", "El tauren cruza el mar dos veces menos entre el nivel 39 y el 41, y camina menos." },
+		{ "ic-ruta", "Cada raza sigue su ruta: se probaron otras que cruzaban menos el mar, pero tardaban más en llegar al 60." },
+	} },
 	{ version = "1.7.4", titulo = "Guías al día", puntos = {
 		{ "ic-guia", "Las guías de 1 a 60 cuentan cada caminata por el camino de verdad, con el mapa a pie de hoy.", "rutas" },
 		{ "ic-nivel", "Elfo, gnomo y tauren estrenan ruta: llegan antes al 60 o cambian menos de zona." },

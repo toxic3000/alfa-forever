@@ -1,1 +1,6 @@
-{}
+{
+ "Menos mar": "바다는 덜",
+ "Antes de mandarte al otro lado del mar, la guía te pone a cazar aquí si una misión de este lado solo espera tu nivel: ya no cruzas para volver al rato.": "바다 건너로 보내기 전에, 이쪽에 레벨만 기다리는 퀘스트가 있으면 가이드가 여기서 사냥하게 합니다: 금방 돌아올 거면서 건너는 일은 이제 없습니다.",
+ "El tauren cruza el mar dos veces menos entre el nivel 39 y el 41, y camina menos.": "타우렌은 39레벨과 41레벨 사이에 바다를 두 번 덜 건너고, 덜 걷습니다.",
+ "Cada raza sigue su ruta: se probaron otras que cruzaban menos el mar, pero tardaban más en llegar al 60.": "모든 종족은 경로가 그대로입니다: 바다를 덜 건너는 다른 경로도 시험했지만 60에 도달하는 데 더 오래 걸렸습니다."
+}

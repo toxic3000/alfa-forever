@@ -3156,14 +3156,14 @@
   },
   "novedades": {
     "mapa": {
-      "titulo": "La 1.7.4: guías al día",
+      "titulo": "La 1.7.5: menos mar",
       "items": [
+        "**Menos mar:** antes de mandarte al otro lado del mar, la guía te pone a cazar aquí si una misión de este lado solo espera tu nivel.",
         "**Guías al día:** las guías de 1 a 60 cuentan cada caminata por el camino de verdad, y elfo, gnomo y tauren estrenan ruta.",
         "**Sigues donde ibas:** si vas a media guía, lo que hiciste sigue hecho y lo que omitiste sigue omitido.",
         "**Sin tropiezos:** ponerte la caña, buscar en Alfa y empezar una pelea ya no dan jalones.",
         "**Tu ruta, por el camino de verdad:** cuenta cada tramo con sus cerros. Lo que parecía de paso se te ofrece con los minutos que suma.",
-        "**Al momento:** cada página abre sin tirones desde la primera vez, y «¿Qué quieres hacer?» te da tu ruta en cerca de medio segundo.",
-        "**Cada misión dice qué hacer:** su lugar en el mapa, cómo se consigue lo que pide o a quién preguntarle. Y tu ruta dice cuánta experiencia da."
+        "**Al momento:** cada página abre sin tirones desde la primera vez, y «¿Qué quieres hacer?» te da tu ruta en cerca de medio segundo."
       ]
     }
   },

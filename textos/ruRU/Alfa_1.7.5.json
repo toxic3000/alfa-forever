@@ -1,1 +1,6 @@
-{}
+{
+ "Menos mar": "Меньше моря",
+ "Antes de mandarte al otro lado del mar, la guía te pone a cazar aquí si una misión de este lado solo espera tu nivel: ya no cruzas para volver al rato.": "Прежде чем отправить вас за море, гайд даст поохотиться здесь, если задание на этой стороне ждёт только вашего уровня: больше никаких переправ, чтобы вскоре вернуться.",
+ "El tauren cruza el mar dos veces menos entre el nivel 39 y el 41, y camina menos.": "Таурен на уровнях 39–41 переплывает море на два раза меньше и меньше ходит пешком.",
+ "Cada raza sigue su ruta: se probaron otras que cruzaban menos el mar, pero tardaban más en llegar al 60.": "Маршрут каждой расы прежний: пробовали маршруты с меньшим числом переправ, но с ними путь до 60 занимал больше времени."
+}
