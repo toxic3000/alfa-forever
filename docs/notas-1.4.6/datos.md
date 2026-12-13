@@ -18,7 +18,7 @@ Lo escribe `python -I tools/datos.py`; no se edita a mano.
 | encuentros | 0 | 240 |
 | botin | 250 | 3 |
 
-Paquete (`src/Alfa_Datos/`, viaja con Alfa y se carga al pedirlo): Botin.lua 36 KB, Contenido.lua 35 KB, Historia.lua 2 KB, Indices.lua 172 KB, Mazmorras.lua 88 KB, Metas.lua 16 KB, Misiones.lua 299 KB, Objetos.lua 458 KB, ObjetosMundo.lua 778 KB, Pnj.lua 891 KB.
+Paquete (`src/Alfa_Datos/`, viaja con Alfa y se carga al pedirlo): Botin.lua 36 KB, Contenido.lua 35 KB, Historia.lua 2 KB, Indices.lua 172 KB, Mazmorras.lua 88 KB, Metas.lua 16 KB, Misiones.lua 299 KB, Objetos.lua 458 KB, ObjetosMundo.lua 778 KB, Pnj.lua 892 KB.
 
 Del mundo al mapa con tools/mapas.json (medidos por Alfa en el juego, con la zona de cada punto).
 
@@ -26,8 +26,8 @@ Del mundo al mapa con tools/mapas.json (medidos por Alfa en el juego, con la zon
 
 | Grupos | ≤ 30 yd | ≤ 60 yd | ≤ 120 yd | ≤ 240 yd | más de 240 yd |
 |---|---:|---:|---:|---:|---:|
-| pnj | 30142 | 5957 | 136 | 0 | 0 |
-| objetos_mundo | 36782 | 1767 | 33 | 0 | 0 |
+| pnj | 30146 | 5957 | 136 | 0 | 0 |
+| objetos_mundo | 36783 | 1767 | 33 | 0 | 0 |
 
 ## VMaNGOS contra CMaNGOS
 
@@ -129,15 +129,15 @@ Ejemplos de «antes» distinto (id, misión, Polestar → nuestra):
 
 ## PNJ
 
-- Polestar: 5199 · en las dos: 4457 · solo en Polestar: 742 (de ellos con id ≥ 200000: 452)
-- Con lugar en Polestar: 3891; los mismos mapas (o más): 3082 (79.2 %)
-- Distancia de cada punto de Polestar al grupo nuestro más cercano: mediana 4 yd, 90 % por debajo de 36 yd (17061 puntos)
+- Polestar: 5199 · en las dos: 4459 · solo en Polestar: 740 (de ellos con id ≥ 200000: 450)
+- Con lugar en Polestar: 3893; los mismos mapas (o más): 3084 (79.2 %)
+- Distancia de cada punto de Polestar al grupo nuestro más cercano: mediana 4 yd, 90 % por debajo de 36 yd (17063 puntos)
 
 ## Objetos del mundo
 
-- Polestar: 1039 · en las dos: 814 · solo en Polestar: 225 (de ellos con id ≥ 200000: 188)
-- Con lugar en Polestar: 724; los mismos mapas (o más): 563 (77.8 %)
-- Distancia de cada punto de Polestar al grupo nuestro más cercano: mediana 5 yd, 90 % por debajo de 203 yd (15765 puntos)
+- Polestar: 1039 · en las dos: 815 · solo en Polestar: 224 (de ellos con id ≥ 200000: 188)
+- Con lugar en Polestar: 725; los mismos mapas (o más): 564 (77.8 %)
+- Distancia de cada punto de Polestar al grupo nuestro más cercano: mediana 5 yd, 90 % por debajo de 205 yd (15785 puntos)
 
 ## Objetos (botín y comerciantes)
 

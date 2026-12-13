@@ -1,5 +1,19 @@
 # Cambios de Alfa
 
+## 1.7.4 — (título) (12/12/2026)
+
+(Una línea de qué trae.)
+
+**Español**
+
+*Arreglos de lo que viste en el juego*
+- 
+
+**English**
+
+*Fixes for what you saw in the game*
+- 
+
 ## 1.7.3 — Sin tropiezos (12/12/2026)
 
 Menos jalones al jugar, y «Tu ruta» y la flecha cuentan con el camino de verdad.
