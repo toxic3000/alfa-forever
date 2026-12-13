@@ -3138,14 +3138,14 @@
   },
   "novedades": {
     "mapa": {
-      "titulo": "1.7.2: right away",
+      "titulo": "1.7.3: no stumbles",
       "items": [
+        "**No stumbles:** equipping your fishing pole, searching Alfa and starting a fight no longer hitch.",
+        "**Your route, along the real path:** it counts every leg with its hills. What looked on the way is offered to you with the minutes it adds.",
         "**Right away:** every page opens smoothly from the first time, and “What do you want to do?” gives you your route in about half a second.",
         "**Every quest says what to do:** its place on the map, how to get what it asks for or who to ask. And your route says how much experience it gives.",
         "**To the right floor:** 152 more places on bridges, towers and ledges, and the Deeprun Tram between Ironforge and Stormwind with its schedule.",
-        "**Loot, learned together:** what your guild opens with Alfa adds up with yours, without your name. Turn it off in **La Jauría**.",
-        "**What drops in your zone (1.7.1):** in **Quests > Encyclopedia**, or with `/alfa botin zona`. And save your searches with one click.",
-        "**Three questions for your gold:** what to sell, what to buy and where to make gold, each with its number and its button, in **My trades**."
+        "**Loot, learned together:** what your guild opens with Alfa adds up with yours, without your name. Turn it off in **La Jauría**."
       ]
     }
   },

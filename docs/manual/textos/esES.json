@@ -3156,14 +3156,14 @@
   },
   "novedades": {
     "mapa": {
-      "titulo": "La 1.7.2: al momento",
+      "titulo": "La 1.7.3: sin tropiezos",
       "items": [
+        "**Sin tropiezos:** ponerte la caña, buscar en Alfa y empezar un combate ya no dan tirones.",
+        "**Tu ruta, por el camino de verdad:** cuenta cada tramo con sus cerros. Lo que parecía de paso se te ofrece con los minutos que suma.",
         "**Al momento:** cada página abre sin tirones desde la primera vez, y «¿Qué quieres hacer?» te da tu ruta en cerca de medio segundo.",
         "**Cada misión dice qué hacer:** su lugar en el mapa, cómo se consigue lo que pide o a quién preguntar. Y tu ruta dice cuánta experiencia da.",
         "**Al piso correcto:** 152 lugares más entre puentes, torres y repisas, y el tranvía de Forjaz a Ventormenta con su horario.",
-        "**El botín, entre todos:** lo que abre tu hermandad con Alfa se suma a lo tuyo, sin tu nombre. Se apaga en **La Jauría**.",
-        "**Lo que cae en tu zona (1.7.1):** en **Misiones > Enciclopedia**, o con `/alfa botin zona`. Y guarda tus búsquedas con un clic.",
-        "**Tres preguntas para tu oro:** qué vendo, qué compro y dónde hago oro, cada una con su cifra y su botón, en **Mis oficios**."
+        "**El botín, entre todos:** lo que abre tu hermandad con Alfa se suma a lo tuyo, sin tu nombre. Se apaga en **La Jauría**."
       ]
     }
   },
