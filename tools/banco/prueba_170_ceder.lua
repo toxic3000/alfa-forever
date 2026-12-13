@@ -78,7 +78,21 @@ PASO("al terminar la Enciclopedia, los índices siguen solos y acaban", function
   end
   REVISA(pedazos.Peligros > antes, "el índice de raros no volvió a avanzar")
   REVISA(Pe.Listo(), "el índice de raros nunca terminó (" .. n .. " cuadros)")
-  REVISA(not T.Cede(), "algo se quedó urgente para siempre: lo de fondo nunca vuelve")
+  -- 1.7.4: «para siempre», no «en este cuadro». Con la PC llena, una ventana que aún se arma pide lo urgente en el
+  -- mismo cuadro en que el índice acabó (fallaba 1-2 de 20 veces, igual con la 1.7.3): vale URGENTE_CUADROS cuadros
+  -- y se suelta; lo que no se suelta en 10 cuadros sí es el error.
+  local cede, quien = T.Cede()
+  local espera = 0
+  while cede and espera < 10 do
+    cuadro()
+    espera = espera + 1
+    cede = T.Cede()
+  end
+  if espera > 0 then
+    print(string.format("MEDIDA CEDER: al acabar, %s seguía urgente; %s %d cuadros", tostring(quien),
+      cede and "no se soltó en" or "se soltó en", espera))
+  end
+  REVISA(not cede, "algo se quedó urgente para siempre (" .. tostring(quien) .. "): lo de fondo nunca vuelve")
 end)
 
 -- Siempre al final: nada de Alfa se queda tapando el ratón.

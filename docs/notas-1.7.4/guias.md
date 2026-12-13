@@ -96,3 +96,11 @@ con lo hecho en las guías de la 1.7.3 (`tools/banco/referencia/guias173.lua`, d
 
 En el juego de Toxic: guías 3 y 4 de humano, ningún paso omitido; su `g.va` («P0~308», «V16~257») ya no existe y
 «Ponerte al día» lo ubica por su nivel y su zona.
+
+## 6. La revisión completa: «lo de fondo cede»
+
+`prueba_170_ceder.lua` falló una vez en `prueba.py` («algo se quedó urgente para siempre»). Con la PC llena (20 copias
+a la vez) fallaba 2 de 20 con la 1.7.4 y 1 de 20 con la 1.7.3: no era de esta versión. La prueba miraba lo urgente
+en el mismo cuadro en que el índice de raros acababa, y a veces la Enciclopedia aún se armaba en ese cuadro. Ahora
+espera hasta 10 cuadros y dice quién seguía urgente: 40 de 40 bien con la PC llena (en 4, «enciclopedia» se soltó en
+4 cuadros), y una copia que deja algo urgente en cada cuadro sigue fallando.
