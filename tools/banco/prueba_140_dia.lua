@@ -670,7 +670,7 @@ do
     if Kt.QuitarAnuncio then pcall(Kt.QuitarAnuncio) end
   end
 end
--- 1.7.7: los marcos nuevos de cada día, por pieza: la página y pestaña de la ventana de Alfa o el marco con
+-- 1.7.6, banco: los marcos nuevos de cada día, por pieza: la página y pestaña de la ventana de Alfa o el marco con
 -- nombre más cercano. Una fuga crece en la misma pieza día tras día; lo que se arma una vez (una página que
 -- se terminó de armar otro día, una fila más de una lista con tope) crece una vez en cada pieza. Antes solo
 -- se contaba el total, y en la revisión de la 1.7.6 cuatro piezas distintas en cuatro días seguidos (+6, +6,
@@ -773,7 +773,7 @@ end
 -- vez; con los secretos al azar, puede tocarle al último día) ya no crece; una fuga
 -- sigue creciendo y falla igual.
 local extra
-local piezasExtra = {} -- (1.7.7: lo que salió en cada día de más, por pieza)
+local piezasExtra = {} -- (1.7.6, banco: lo que salió en cada día de más, por pieza)
 -- 1.5.0 (oleada 3, D): también si crecieron los ganchos: con los secretos al azar, la brújula de
 -- la mazmorra (Alfa_Mazmorras/Brujula.lua, armar: una sola vez) puede armarse recién el último día
 -- y pone sus ganchos (K.ConInfo, K.Movible) ese día; una fuga de verdad sigue creciendo y falla igual.
@@ -800,7 +800,7 @@ if crecio(medidas[DIAS - 1], medidas[DIAS]) then
     previo = f
   end
 end
--- 1.7.7: el juicio de las fugas, con lo que se vio: la revisión de la 1.7.6 falló con +6, +6, +13 y +43 en
+-- 1.7.6, banco: el juicio de las fugas, con lo que se vio: la revisión de la 1.7.6 falló con +6, +6, +13 y +43 en
 -- cuatro días (las filas de avisos del Escritorio, una tarjeta de una página y la página de Lya, que se
 -- terminaron de armar tarde); con solo el total eso era una fuga. Una fuga de verdad crece en la misma pieza.
 step("el juicio de las fugas: la misma pieza día tras día, sí; piezas distintas, no", function()
@@ -820,7 +820,7 @@ end)
 step("de un día al siguiente nada crece", function()
   local a, b = medidas[DIAS - 1], medidas[DIAS]
   if extra then a, b = extra.a, extra.b end
-  -- 1.7.7: si los marcos subieron los tres días de más, es fuga solo si una misma pieza creció los tres días.
+  -- 1.7.6, banco: si los marcos subieron los tres días de más, es fuga solo si una misma pieza creció los tres días.
   local subio = b.marcos - a.marcos
   if subio > 0 and #piezasExtra >= 3 then
     local fuga = fugaDe(piezasExtra)
