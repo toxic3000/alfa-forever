@@ -26,6 +26,9 @@ Plan: `docs/PLAN-1.7.3.md` (los siete puntos con su visto bueno del 12/12). Cada
 - Ahora se crean de 4 en 4 cada 0,1 s desde los 6 s de haber entrado (`bolsas.casillasAntes`, fuera de pelea); al seleccionar un
   enemigo empiezan antes; las que falten, justo antes del candado. En el banco: de 10 ms y 2 MB a 1,5 ms y 38 KB.
 - Prueba: `prueba_173_pelea.lua`. `prueba_150_carga_entrada` cuenta esas casillas aparte (son los mismos 2 MB, en otro momento).
+- *Segundo orden:* `prueba_143_nucleo` (paso 15, techo de memoria por módulo) nunca tiene pelea: medía las bolsas sin
+  casillas (~130 KB). Ahora mide las dos versiones con todas creadas, como después de la primera pelea: 1 615 KB (1.7.3) y 1 569 KB
+  (1.7.2). Techo de `Alfa_Bolsas` de 600 a 2 000.
 
 ## 6. El fondo de «¿Qué quieres hacer?»
 

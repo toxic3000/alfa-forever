@@ -1720,10 +1720,13 @@ O.SINONIMOS = B.BuscarAjustes and B.BuscarAjustes.SINONIMOS or {}
 local english
 local function englishOf(s)
 	if not english then
-		local juntos = {}
-		local EN = B.Ingles
-		for es, en in pairs(type(EN) == "table" and EN or {}) do
+		local juntos, claves = {}, {}
+		local EN = type(B.Ingles) == "table" and B.Ingles or {}
+		-- (cede entre una y otra: las claves se sacan antes, por si un paquete de idioma agrega textos mientras)
+		for es in pairs(EN) do claves[#claves + 1] = es end
+		for _, es in ipairs(claves) do
 			B.Respiro()
+			local en = EN[es]
 			if type(es) == "string" and type(en) == "string" then
 				if es ~= en then juntos[es] = en end
 				local tr = T(es)
@@ -3452,7 +3455,9 @@ function O.PrepararBusqueda()
 		B.OtroCuadro()
 		filasDeIndice()
 		cadaAjuste(function(c) B.Respiro() palabrasDe(c) end)
-		for _, l in pairs(filasKit) do
+		local listas = {} -- (cede: las listas se sacan antes, por si una página registra las suyas mientras)
+		for _, l in pairs(filasKit) do listas[#listas + 1] = l end
+		for _, l in ipairs(listas) do
 			for _, c in ipairs(l) do B.Respiro() palabrasDe(c) end
 		end
 		for _, c in ipairs(acciones) do B.Respiro() palabrasDe(c) end
