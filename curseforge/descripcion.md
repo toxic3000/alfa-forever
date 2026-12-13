@@ -14,7 +14,19 @@
 
 ---
 
-## 🆕 New in 1.7.1 — what drops in your zone / Lo nuevo: qué cae en tu zona
+## 🆕 New in 1.7.2 — right away / Lo nuevo: al momento
+
+- **⚡ Every page opens smoothly / Cada página abre sin tirones** — it's built piece by piece while the game keeps going, changing style no longer freezes it, and "What do you want to do?" gives you your route in about half a second. · Se arma por partes mientras el juego sigue, cambiar de estilo ya no lo congela y «¿Qué quieres hacer?» te da tu ruta en cerca de medio segundo.
+- **📜 Every quest says what to do / Cada misión dice qué hacer** — its place on the map, how to get what it asks for or who to ask. Your route says how much experience it gives, and offers apart what gives little for the time it takes. · Su lugar en el mapa, cómo se consigue lo que pide o a quién preguntarle. Tu ruta dice cuánta experiencia da, y lo que da poco por lo que tarda te lo ofrece aparte.
+- **🧭 To the right floor / Al piso correcto** — 152 more places on bridges, towers, ledges and lakes, long trips measured along the real path, and the Deeprun Tram between Ironforge and Stormwind with its schedule. · 152 lugares más entre puentes, torres, repisas y lagos, viajes largos medidos por el camino de verdad y el tranvía de Forjaz a Ventormenta con su horario.
+- **🎁 Loot learned together / El botín, entre todos** — what your guild opens with Alfa adds up with yours, so the percentages become reliable much sooner. Never with your name, and you can turn it off. · Lo que abre tu hermandad con Alfa se suma a lo tuyo, así los porcentajes son confiables mucho antes. Nunca va tu nombre, y se puede apagar.
+- **🗺️ Every zone and every boss / Todas las zonas y todos los jefes** — the map shows Forever's new zones too, and the dungeon plan lets you read every boss name without zooming in. · El mapa enseña también las zonas nuevas de Forever, y en el plano de la mazmorra se leen todos los nombres sin acercarte.
+- **🛡️ Your weakest piece / Tu pieza más floja** — `/alfa ficha` tells you which one to replace and where the next one you can really get comes from. · `/alfa ficha` te dice cuál cambiar y de dónde sale la siguiente que sí puedes conseguir.
+- **🤫 Less noise / Menos ruido** — "What I missed" keeps only what's still useful, your sold auctions first, and the first setup no longer follows you around. · «Lo que me perdí» guarda solo lo que todavía te sirve, con lo que vendiste primero, y la configuración inicial ya no te persigue.
+
+---
+
+## 1.7.1 — what drops in your zone / qué cae en tu zona
 
 - **📖 What drops in your zone / Lo que cae en tu zona** — the Encyclopedia is back in the menu, under Quests: pick a zone, a dungeon or "Where I am" and see everything its enemies drop, with its chance, who is best to hunt and how many there are. Or type `/alfa botin zona`. · La Enciclopedia vuelve al menú, en Misiones: elige una zona, una mazmorra o «Donde estoy» y ves todo lo que sueltan sus enemigos, con su porcentaje, a quién te conviene cazar y cuántos hay. O escribe `/alfa botin zona`.
 - **🔎 Your searches, saved / Tus búsquedas, guardadas** — combine zone, quality, level and how often it drops, and repeat it with one click; "Best earners first" sorts your zone by money. · Combina zona, calidad, nivel y qué tan seguido cae, y repítela con un clic; «Lo que más deja primero» ordena tu zona por dinero.

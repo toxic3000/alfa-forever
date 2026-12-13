@@ -514,6 +514,7 @@
                 "**«‹»** te regresa al paso anterior, y la **rueda del ratón** sobre tu guía avanza o regresa un paso.",
                 "**Reabrir la pestaña** vuelve a abrir la última pestaña de guía que cerraste, en su lugar.",
                 "**Elige una misión** en Misiones y es la que sigues: el recuadro cambia a ella, te manda a entregarla y después vuelves a lo que llevabas, donde ibas.",
+                "**Lo que falta y lo que da.** Si una misión no tiene lugar en el mapa, te dice cómo se consigue lo que pide o a quién preguntarle. Y la que da poco por lo que tarda no entra sola en tu ruta: se te ofrece con los minutos que suma.",
                 "**Fijar** una misión hace que tu guía te lleve a ella aunque su paso ya haya pasado; **soltarla** la deja como antes."
               ]
             },
@@ -3155,14 +3156,14 @@
   },
   "novedades": {
     "mapa": {
-      "titulo": "La 1.7.0: oro, botín y manada",
+      "titulo": "La 1.7.2: al momento",
       "items": [
+        "**Al momento:** cada página abre sin tirones desde la primera vez, y «¿Qué quieres hacer?» te da tu ruta en cerca de medio segundo.",
+        "**Cada misión dice qué hacer:** su lugar en el mapa, cómo se consigue lo que pide o a quién preguntarle. Y tu ruta dice cuánta experiencia da.",
+        "**Al piso correcto:** 152 lugares más entre puentes, torres y repisas, y el tranvía de Forjaz a Ventormenta con su horario.",
+        "**El botín, entre todos:** lo que abre tu hermandad con Alfa se suma a lo tuyo, sin tu nombre. Se apaga en **La Jauría**.",
         "**Lo que cae en tu zona (1.7.1):** en **Misiones > Enciclopedia**, o con `/alfa botin zona`. Y guarda tus búsquedas con un clic.",
-        "**La ruta más corta, en un solo recuadro:** Alfa mezcla tomar, hacer y entregar para que tardes menos. Lo que haces, cómo llegas y qué sigue, con sus botones adentro; nada flota.",
-        "**Tres preguntas para tu oro:** qué vendo, qué compro y dónde hago oro, cada una con su cifra y su botón, en **Mis oficios**.",
-        "**Lo que suelta cada criatura:** selecciónala y escribe `/alfa botin`. Y el plano de la mazmorra, el doble de cerca y con sus enemigos.",
-        "**Quién hace tu misión:** la huella de tu rastreador te lo busca, y lo invitas con un clic.",
-        "**Cuevas y minas:** la flecha te lleva a la entrada, no al cerro de encima."
+        "**Tres preguntas para tu oro:** qué vendo, qué compro y dónde hago oro, cada una con su cifra y su botón, en **Mis oficios**."
       ]
     }
   },

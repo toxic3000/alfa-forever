@@ -525,6 +525,7 @@
                 "**« ‹ »** vous ramène à l'étape précédente, et la **molette de la souris** sur votre guide avance ou recule d'une étape.",
                 "**Rouvrir l'onglet** rouvre à sa place le dernier onglet de guide que vous avez fermé.",
                 "**Choisissez une quête** dans Quêtes et c'est celle que vous suivez : le cadre de suivi passe à elle, vous envoie la rendre, puis vous reprenez là où vous en étiez.",
+                "**Ce qui manque et ce que ça rapporte.** Si une quête n'a pas de lieu sur la carte, Alfa vous dit comment obtenir ce qu'elle demande ou à qui s'adresser. Et celle qui rapporte peu pour le temps qu'elle prend n'entre pas d'elle-même dans votre itinéraire : elle vous est proposée avec les minutes qu'elle ajoute.",
                 "**Épingler** une quête fait que votre guide vous y mène même si son étape est déjà passée ; la **désépingler** la remet comme avant."
               ]
             },
@@ -3231,14 +3232,14 @@
   },
   "novedades": {
     "mapa": {
-      "titulo": "La 1.7.0 : or, butin et meute",
+      "titulo": "La 1.7.2 : sur-le-champ",
       "items": [
+        "**Sur-le-champ :** chaque page s'ouvre sans à-coups dès la première fois, et « Que voulez-vous faire ? » vous donne votre itinéraire en une demi-seconde environ.",
+        "**Chaque quête dit quoi faire :** son lieu sur la carte, comment obtenir ce qu'elle demande ou à qui s'adresser. Et votre itinéraire indique l'expérience gagnée.",
+        "**Au bon étage :** 152 lieux de plus entre ponts, tours et corniches, et le tram entre Forgefer et Hurlevent avec ses horaires.",
+        "**Le butin, appris ensemble :** ce que votre guilde ouvre avec Alfa s'ajoute au vôtre, sans votre nom. Cela se désactive dans **La Jauría**.",
         "**Ce qui tombe dans votre zone (1.7.1) :** dans **Quêtes > Encyclopédie**, ou avec `/alfa botin zona`. Et enregistrez vos recherches en un clic.",
-        "**L'itinéraire le plus court, dans un seul suivi :** Alfa mélange prendre, faire et rendre pour que vous mettiez moins de temps. Ce que vous faites, comment y aller et la suite, avec les boutons à l'intérieur ; plus rien ne flotte.",
-        "**Trois questions pour votre or :** quoi vendre, quoi acheter et où faire de l'or, chacune avec son chiffre et son bouton, dans **Mes métiers**.",
-        "**Ce que lâche chaque créature :** ciblez-la et écrivez `/alfa botin`. Et le plan du donjon, deux fois plus près et avec ses ennemis.",
-        "**Qui fait votre quête :** la patte de votre suivi le cherche pour vous, et vous l'invitez d'un clic.",
-        "**Grottes et mines :** la flèche vous mène à l'entrée, pas à la colline au-dessus."
+        "**Trois questions pour votre or :** quoi vendre, quoi acheter et où faire de l'or, chacune avec son chiffre et son bouton, dans **Mes métiers**."
       ]
     }
   },

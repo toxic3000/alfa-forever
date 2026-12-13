@@ -38,8 +38,11 @@ M.NOTAS = {
 	{ version = "1.7.2", titulo = "Al momento", puntos = {
 		{ "ic-reloj", "Cada página de Alfa abre sin tirones desde la primera vez: se arma por partes mientras el juego sigue. Cambiar de estilo tampoco lo congela." },
 		{ "ic-ruta", "«¿Qué quieres hacer?» te da tu ruta en cerca de medio segundo. Si al terminar de medir los caminos hay un orden mejor, se acomoda sola.", "inicio" },
-		{ "ic-guia", "Las guías de Cocina, Encantamiento, Herboristería y Pesca abren sin tirones, y Buscar en Alfa ya no llena la memoria en una sesión larga.", "oficios" },
-		{ "ic-hoy", "Entrar al juego pesa menos: lo grande se lee durante la pantalla de carga, y el archivo que Alfa guarda es un tercio más chico." },
+		{ "ic-misiones", "Cada misión dice qué hacer: su lugar en el mapa, cómo se consigue lo que pide o a quién preguntarle. «Tu ruta» dice cuánta experiencia da, y lo que da poco te lo ofrece aparte.", "rutas" },
+		{ "ic-flecha", "La flecha llega al piso correcto en 152 lugares más: puentes, torres, repisas y lagos. Y ya conoce el tranvía de Forjaz a Ventormenta, con su horario." },
+		{ "ic-manada", "El botín de cada criatura suma lo que abre tu hermandad con Alfa: los porcentajes son confiables mucho antes. Nunca va tu nombre, y se apaga en La Jauría.", "enciclopedia" },
+		{ "ic-mapa", "El mapa enseña todas las zonas, también las nuevas de Forever. Y en el plano de la mazmorra se leen los nombres de todos los jefes sin acercarte.", "mundo" },
+		{ "ic-aviso", "Menos ruido: «Lo que me perdí» guarda solo lo que todavía te sirve, con tu dinero por cobrar primero, y cada página vacía trae un botón para empezar.", "avisos" },
 	} },
 	{ version = "1.7.1", titulo = "Qué cae en tu zona", puntos = {
 		{ "ic-enciclopedia", "La Enciclopedia volvió al menú, en Misiones. Elige una zona, una mazmorra o «Donde estoy» y verás todo lo que sueltan sus enemigos, con su porcentaje y a quién te conviene cazar.", "enciclopedia" },

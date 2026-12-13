@@ -2,8 +2,6 @@
  "Al momento": "Sans attendre",
  "Cada página de Alfa abre sin tirones desde la primera vez: se arma por partes mientras el juego sigue. Cambiar de estilo tampoco lo congela.": "Chaque page d'Alfa s'ouvre sans à-coups dès la première fois : elle se construit par morceaux pendant que le jeu continue. Changer de style ne le fige plus non plus.",
  "«¿Qué quieres hacer?» te da tu ruta en cerca de medio segundo. Si al terminar de medir los caminos hay un orden mejor, se acomoda sola.": "« Que voulez-vous faire ? » vous donne votre itinéraire en environ une demi-seconde. Si un meilleur ordre apparaît une fois les chemins mesurés, il se réorganise tout seul.",
- "Las guías de Cocina, Encantamiento, Herboristería y Pesca abren sin tirones, y Buscar en Alfa ya no llena la memoria en una sesión larga.": "Les guides de Cuisine, Enchantement, Herboristerie et Pêche s'ouvrent sans à-coups, et la recherche dans Alfa ne remplit plus la mémoire lors d'une longue session.",
- "Entrar al juego pesa menos: lo grande se lee durante la pantalla de carga, y el archivo que Alfa guarda es un tercio más chico.": "Entrer en jeu est plus léger : le plus gros est lu pendant l'écran de chargement, et le fichier qu'Alfa enregistre est un tiers plus petit.",
  "lo que Alfa aprende de Forever (misiones, PNJ, botín, vuelos), nunca tu nombre": "ce qu'Alfa apprend de Forever (quêtes, PNJ, butin, vols), jamais ton nom",
  "Tu hermandad sumó lo suyo al botín de %d criatura.": "Ta guilde a ajouté le sien au butin de %d créature.",
  "Tu hermandad sumó lo suyo al botín de %d criaturas.": "Ta guilde a ajouté le sien au butin de %d créatures.",
@@ -115,5 +113,10 @@
  "%d de %d misiones tuyas, y ninguna deja armar grupo": "%d de tes quêtes sur %d, et aucune ne permet de former un groupe",
  "El escaneo se cortó a la mitad: se guardaron %s precios.": "L'analyse s'est arrêtée à mi-chemin : %s prix ont été enregistrés.",
  "Ganaste el %d %% de lo calculado en %d vuelta.": "Tu as gagné %d %% de l'estimation en %d tour.",
- "Tu configuración quedó donde ibas. Abre Alfa cuando quieras terminarla (2 minutos).": "Votre configuration est restée là où vous en étiez. Ouvrez Alfa quand vous voudrez la terminer (2 minutes)."
+ "Tu configuración quedó donde ibas. Abre Alfa cuando quieras terminarla (2 minutos).": "Votre configuration est restée là où vous en étiez. Ouvrez Alfa quand vous voudrez la terminer (2 minutes).",
+ "Cada misión dice qué hacer: su lugar en el mapa, cómo se consigue lo que pide o a quién preguntarle. «Tu ruta» dice cuánta experiencia da, y lo que da poco te lo ofrece aparte.": "Chaque quête dit quoi faire : son lieu sur la carte, comment obtenir ce qu'elle demande ou à qui s'adresser. « Ton itinéraire » indique l'expérience gagnée et propose à part ce qui rapporte peu.",
+ "La flecha llega al piso correcto en 152 lugares más: puentes, torres, repisas y lagos. Y ya conoce el tranvía de Forjaz a Ventormenta, con su horario.": "La flèche vise le bon étage dans 152 lieux de plus : ponts, tours, corniches et lacs. Et elle connaît maintenant le tram entre Forgefer et Hurlevent, avec ses horaires.",
+ "El botín de cada criatura suma lo que abre tu hermandad con Alfa: los porcentajes son confiables mucho antes. Nunca va tu nombre, y se apaga en La Jauría.": "Le butin de chaque créature additionne ce que votre guilde ouvre avec Alfa : les pourcentages sont fiables bien plus tôt. Votre nom n'est jamais envoyé, et cela se désactive dans La Jauría.",
+ "El mapa enseña todas las zonas, también las nuevas de Forever. Y en el plano de la mazmorra se leen los nombres de todos los jefes sin acercarte.": "La carte montre toutes les zones, y compris les nouvelles de Forever. Et sur le plan du donjon, les noms de tous les boss se lisent sans zoomer.",
+ "Menos ruido: «Lo que me perdí» guarda solo lo que todavía te sirve, con tu dinero por cobrar primero, y cada página vacía trae un botón para empezar.": "Moins de bruit : « Ce que j'ai manqué » garde seulement ce qui vous sert encore, votre argent à récupérer en premier, et chaque page vide a un bouton pour commencer."
 }

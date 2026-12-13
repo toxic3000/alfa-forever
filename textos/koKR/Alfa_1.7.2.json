@@ -2,8 +2,6 @@
  "Al momento": "바로 바로",
  "Cada página de Alfa abre sin tirones desde la primera vez: se arma por partes mientras el juego sigue. Cambiar de estilo tampoco lo congela.": "Alfa의 모든 페이지가 처음부터 끊김 없이 열립니다. 게임이 계속되는 동안 조금씩 만들어집니다. 스타일을 바꿔도 게임이 멈추지 않습니다.",
  "«¿Qué quieres hacer?» te da tu ruta en cerca de medio segundo. Si al terminar de medir los caminos hay un orden mejor, se acomoda sola.": "\"무엇을 할까요?\"가 약 0.5초 만에 경로를 알려 줍니다. 길을 다 잰 뒤 더 좋은 순서가 있으면 스스로 정리합니다.",
- "Las guías de Cocina, Encantamiento, Herboristería y Pesca abren sin tirones, y Buscar en Alfa ya no llena la memoria en una sesión larga.": "요리, 마법부여, 약초채집, 낚시 안내가 끊김 없이 열리고, Alfa 검색이 오래 플레이해도 더는 메모리를 채우지 않습니다.",
- "Entrar al juego pesa menos: lo grande se lee durante la pantalla de carga, y el archivo que Alfa guarda es un tercio más chico.": "게임 접속이 가벼워졌습니다. 큰 자료는 로딩 화면에서 읽고, Alfa가 저장하는 파일은 3분의 1 작아졌습니다.",
  "lo que Alfa aprende de Forever (misiones, PNJ, botín, vuelos), nunca tu nombre": "알파가 Forever에서 배운 것(퀘스트, NPC, 전리품, 비행), 이름은 절대 안 보내",
  "Tu hermandad sumó lo suyo al botín de %d criatura.": "길드가 생물 %d종의 전리품 기록을 보탰어요.",
  "Tu hermandad sumó lo suyo al botín de %d criaturas.": "길드가 생물 %d종의 전리품 기록을 보탰어요.",
@@ -115,5 +113,10 @@
  "%d de %d misiones tuyas, y ninguna deja armar grupo": "내 퀘스트 %d/%d개, 파티를 만들 수 있는 것은 없음",
  "El escaneo se cortó a la mitad: se guardaron %s precios.": "검색이 중간에 끊겼어요. 가격 %s개를 저장했어요.",
  "Ganaste el %d %% de lo calculado en %d vuelta.": "예상의 %d %%를 벌었어요 (%d회).",
- "Tu configuración quedó donde ibas. Abre Alfa cuando quieras terminarla (2 minutos).": "설정은 멈춘 곳에 그대로 있어요. 마치고 싶을 때 Alfa를 여세요(2분)."
+ "Tu configuración quedó donde ibas. Abre Alfa cuando quieras terminarla (2 minutos).": "설정은 멈춘 곳에 그대로 있어요. 마치고 싶을 때 Alfa를 여세요(2분).",
+ "Cada misión dice qué hacer: su lugar en el mapa, cómo se consigue lo que pide o a quién preguntarle. «Tu ruta» dice cuánta experiencia da, y lo que da poco te lo ofrece aparte.": "퀘스트마다 할 일을 알려 줍니다. 지도 위치, 필요한 것을 얻는 방법, 물어볼 사람까지요. ‘내 경로’는 얻는 경험치를 보여 주고, 조금 주는 퀘스트는 따로 제안합니다.",
+ "La flecha llega al piso correcto en 152 lugares más: puentes, torres, repisas y lagos. Y ya conoce el tranvía de Forjaz a Ventormenta, con su horario.": "화살표가 다리, 탑, 절벽 선반, 호수 등 152곳에서 더 정확한 층으로 안내합니다. 아이언포지와 스톰윈드를 잇는 땅속 전차도 시간표와 함께 알고 있습니다.",
+ "El botín de cada criatura suma lo que abre tu hermandad con Alfa: los porcentajes son confiables mucho antes. Nunca va tu nombre, y se apaga en La Jauría.": "생물마다 길드원이 Alfa로 연 전리품이 합쳐져서 확률이 훨씬 빨리 믿을 만해집니다. 이름은 절대 보내지 않으며 La Jauría에서 끌 수 있습니다.",
+ "El mapa enseña todas las zonas, también las nuevas de Forever. Y en el plano de la mazmorra se leen los nombres de todos los jefes sin acercarte.": "지도가 Forever의 새 지역까지 모든 지역을 보여 줍니다. 던전 도면에서는 확대하지 않아도 모든 우두머리의 이름을 읽을 수 있습니다.",
+ "Menos ruido: «Lo que me perdí» guarda solo lo que todavía te sirve, con tu dinero por cobrar primero, y cada página vacía trae un botón para empezar.": "더 조용해졌습니다. ‘놓친 소식’은 아직 쓸모 있는 것만 남기고 받을 돈을 맨 위에 보여 줍니다. 빈 페이지마다 시작 버튼이 있습니다."
 }

@@ -2,8 +2,6 @@
  "Al momento": "隨點隨開",
  "Cada página de Alfa abre sin tirones desde la primera vez: se arma por partes mientras el juego sigue. Cambiar de estilo tampoco lo congela.": "Alfa 的每個頁面從第一次開啟就不再卡頓：遊戲繼續進行的同時一點點搭好。更換風格也不會再讓遊戲停住。",
  "«¿Qué quieres hacer?» te da tu ruta en cerca de medio segundo. Si al terminar de medir los caminos hay un orden mejor, se acomoda sola.": "「你想做什麼？」大約半秒就給出路線。量完路之後如果有更好的順序，它會自己調整。",
- "Las guías de Cocina, Encantamiento, Herboristería y Pesca abren sin tirones, y Buscar en Alfa ya no llena la memoria en una sesión larga.": "烹飪、附魔、草藥學和釣魚指南開啟時不再卡頓，在 Alfa 中搜尋也不會再在長時間遊戲後佔滿記憶體。",
- "Entrar al juego pesa menos: lo grande se lee durante la pantalla de carga, y el archivo que Alfa guarda es un tercio más chico.": "進入遊戲更輕快：大塊資料在載入畫面時讀取，Alfa 儲存的檔案小了三分之一。",
  "lo que Alfa aprende de Forever (misiones, PNJ, botín, vuelos), nunca tu nombre": "阿爾法從 Forever 學到的東西（任務、NPC、掉落、飛行），從不包含你的名字",
  "Tu hermandad sumó lo suyo al botín de %d criatura.": "你的公會補充了 %d 種生物的掉落記錄。",
  "Tu hermandad sumó lo suyo al botín de %d criaturas.": "你的公會補充了 %d 種生物的掉落記錄。",
@@ -115,5 +113,10 @@
  "%d de %d misiones tuyas, y ninguna deja armar grupo": "你的任務 %d/%d 個，沒有一個允許組隊",
  "El escaneo se cortó a la mitad: se guardaron %s precios.": "掃描中途中斷：已保存 %s 個價格。",
  "Ganaste el %d %% de lo calculado en %d vuelta.": "你賺到了估算的 %d %%，共 %d 次。",
- "Tu configuración quedó donde ibas. Abre Alfa cuando quieras terminarla (2 minutos).": "設定已保留在你停下的地方。想完成時打開 Alfa 即可（2 分鐘）。"
+ "Tu configuración quedó donde ibas. Abre Alfa cuando quieras terminarla (2 minutos).": "設定已保留在你停下的地方。想完成時打開 Alfa 即可（2 分鐘）。",
+ "Cada misión dice qué hacer: su lugar en el mapa, cómo se consigue lo que pide o a quién preguntarle. «Tu ruta» dice cuánta experiencia da, y lo que da poco te lo ofrece aparte.": "每個任務都會告訴你該做什麼：地圖上的位置、怎麼弄到所需物品，或該去問誰。「你的路線」會顯示能得到多少經驗，給得少的任務單獨提議。",
+ "La flecha llega al piso correcto en 152 lugares más: puentes, torres, repisas y lagos. Y ya conoce el tranvía de Forjaz a Ventormenta, con su horario.": "箭頭在另外 152 個地方能到達正確的樓層：橋梁、塔樓、岩架和湖泊。它還認識了鐵爐堡與暴風城之間的礦道地鐵及其時刻表。",
+ "El botín de cada criatura suma lo que abre tu hermandad con Alfa: los porcentajes son confiables mucho antes. Nunca va tu nombre, y se apaga en La Jauría.": "每個生物的掉落會彙總你公會裡用 Alfa 的人打開的戰利品，百分比更早變得可靠。絕不會傳送你的名字，可在 La Jauría 裡關閉。",
+ "El mapa enseña todas las zonas, también las nuevas de Forever. Y en el plano de la mazmorra se leen los nombres de todos los jefes sin acercarte.": "地圖會顯示所有地區，包括 Forever 的新地區。在地城平面圖上，不用放大也能看清每個首領的名字。",
+ "Menos ruido: «Lo que me perdí» guarda solo lo que todavía te sirve, con tu dinero por cobrar primero, y cada página vacía trae un botón para empezar.": "更清靜：「我錯過的」只保留對你還有用的內容，待領取的錢排在最前；每個空白頁面都有一個開始按鈕。"
 }

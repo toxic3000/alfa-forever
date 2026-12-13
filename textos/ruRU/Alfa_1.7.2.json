@@ -2,8 +2,6 @@
  "Al momento": "Без ожидания",
  "Cada página de Alfa abre sin tirones desde la primera vez: se arma por partes mientras el juego sigue. Cambiar de estilo tampoco lo congela.": "Каждая страница Alfa открывается без рывков с первого раза: она собирается по частям, пока игра продолжается. Смена стиля её тоже больше не замораживает.",
  "«¿Qué quieres hacer?» te da tu ruta en cerca de medio segundo. Si al terminar de medir los caminos hay un orden mejor, se acomoda sola.": "«Чем хотите заняться?» даёт маршрут примерно за полсекунды. Если после замера путей найдётся порядок лучше, он перестроится сам.",
- "Las guías de Cocina, Encantamiento, Herboristería y Pesca abren sin tirones, y Buscar en Alfa ya no llena la memoria en una sesión larga.": "Руководства по кулинарии, наложению чар, травничеству и рыбной ловле открываются без рывков, а поиск в Alfa больше не забивает память за долгую сессию.",
- "Entrar al juego pesa menos: lo grande se lee durante la pantalla de carga, y el archivo que Alfa guarda es un tercio más chico.": "Вход в игру стал легче: всё крупное читается во время экрана загрузки, а файл, который сохраняет Alfa, стал на треть меньше.",
  "lo que Alfa aprende de Forever (misiones, PNJ, botín, vuelos), nunca tu nombre": "то, что Альфа узнаёт о Forever (задания, NPC, добыча, полёты), никогда твоё имя",
  "Tu hermandad sumó lo suyo al botín de %d criatura.": "Гильдия дополнила добычу с %d существа.",
  "Tu hermandad sumó lo suyo al botín de %d criaturas.": "Гильдия дополнила добычу с %d существ.||Гильдия дополнила добычу с %d существ.",
@@ -115,5 +113,10 @@
  "%d de %d misiones tuyas, y ninguna deja armar grupo": "проверено твоих заданий: %d из %d, и ни для одного нельзя собрать группу",
  "El escaneo se cortó a la mitad: se guardaron %s precios.": "Скан прервался на середине: сохранено цен: %s.",
  "Ganaste el %d %% de lo calculado en %d vuelta.": "Ты заработал %d %% от расчёта, походов: %d.",
- "Tu configuración quedó donde ibas. Abre Alfa cuando quieras terminarla (2 minutos).": "Настройка сохранена там, где вы остановились. Откройте Alfa, когда захотите её завершить (2 минуты)."
+ "Tu configuración quedó donde ibas. Abre Alfa cuando quieras terminarla (2 minutos).": "Настройка сохранена там, где вы остановились. Откройте Alfa, когда захотите её завершить (2 минуты).",
+ "Cada misión dice qué hacer: su lugar en el mapa, cómo se consigue lo que pide o a quién preguntarle. «Tu ruta» dice cuánta experiencia da, y lo que da poco te lo ofrece aparte.": "Каждое задание говорит, что делать: место на карте, где взять нужное или кого спросить. «Ваш маршрут» показывает, сколько опыта он даёт, а то, что даёт мало, предлагает отдельно.",
+ "La flecha llega al piso correcto en 152 lugares más: puentes, torres, repisas y lagos. Y ya conoce el tranvía de Forjaz a Ventormenta, con su horario.": "Стрелка ведёт на нужный этаж ещё в 152 местах: мосты, башни, уступы и озёра. И теперь она знает подземку между Стальгорном и Штормградом с её расписанием.",
+ "El botín de cada criatura suma lo que abre tu hermandad con Alfa: los porcentajes son confiables mucho antes. Nunca va tu nombre, y se apaga en La Jauría.": "Добыча каждого существа складывается из того, что открывает ваша гильдия с Alfa: проценты становятся надёжными намного раньше. Ваше имя не отправляется, а отключить это можно в La Jauría.",
+ "El mapa enseña todas las zonas, también las nuevas de Forever. Y en el plano de la mazmorra se leen los nombres de todos los jefes sin acercarte.": "Карта показывает все зоны, включая новые зоны Forever. А на плане подземелья имена всех боссов читаются без приближения.",
+ "Menos ruido: «Lo que me perdí» guarda solo lo que todavía te sirve, con tu dinero por cobrar primero, y cada página vacía trae un botón para empezar.": "Меньше шума: «Что я пропустил» хранит только то, что ещё пригодится, а деньги к получению идут первыми; на каждой пустой странице есть кнопка, с которой можно начать."
 }

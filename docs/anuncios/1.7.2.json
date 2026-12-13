@@ -1,0 +1,107 @@
+{
+  "formato": 2,
+  "tema": "Al momento",
+  "estilo": "dorado",
+  "tarjetas": [
+    {
+      "etiqueta": "Más rápida",
+      "titulo": "Al momento",
+      "subtitulo": "Cada página abre sin tirones desde la primera vez, y tu ruta sale en medio segundo.",
+      "fondo": "campo-niebla",
+      "foco": 0.4,
+      "capturas": [
+        {
+          "captura": "159-manual-inicio",
+          "escena": "galeria159_menu.lua",
+          "entorno": {
+            "BANCO_159_MANUAL": "1",
+            "BANCO_159_VER": "inicio,oficios,mazmorras,manada"
+          }
+        }
+      ],
+      "llamada": {
+        "texto": "Tu ruta, con un clic",
+        "globo": [
+          838,
+          626
+        ],
+        "boton": "Empezar",
+        "captura": 0
+      },
+      "alt": "Alfa 1.7.2, la página de Inicio: «¿Qué quieres hacer?» con entregar lo listo, misiones cerca, hacer oro y mandados."
+    },
+    {
+      "etiqueta": "Tu ruta",
+      "titulo": "¿Vale la pena?",
+      "subtitulo": "Lo que queda lejos o da poco no entra solo: Alfa te dice cuántos minutos suma y tú decides.",
+      "fondo": "humedales-niebla",
+      "capturas": [
+        {
+          "captura": "170-recuadro-ruta",
+          "escena": "galeria170_recuadro.lua",
+          "entorno": {
+            "BANCO_FIEL": "1"
+          }
+        }
+      ],
+      "llamada": {
+        "texto": "Súmala solo si quieres",
+        "boton": "Sumar",
+        "captura": 0
+      },
+      "alt": "Alfa 1.7.2, el recuadro de «Tu ruta»: qué hacer ahora, cómo llegar, lo que sigue y una misión lejana que se ofrece con los minutos que suma."
+    },
+    {
+      "etiqueta": "Mazmorras",
+      "titulo": "Todos los jefes, a la vista",
+      "subtitulo": "En el plano se leen todos los nombres sin acercarte. Un clic en un jefe te dice qué suelta.",
+      "fondo": "menethil-puerta",
+      "capturas": [
+        {
+          "captura": "172-plano",
+          "escena": "galeria172.lua",
+          "entorno": {
+            "BANCO_FIEL": "1"
+          }
+        }
+      ],
+      "llamada": {
+        "texto": "Todos, sin acercarte",
+        "globo": [
+          505,
+          232
+        ],
+        "boton": "Ver todo",
+        "captura": 0
+      },
+      "alt": "Alfa 1.7.2, el plano de las Minas de la Muerte: los siete jefes numerados en su lugar, cada uno con su nombre."
+    },
+    {
+      "etiqueta": "Tu ficha",
+      "titulo": "Tu pieza más floja",
+      "subtitulo": "Escribe /alfa ficha: te dice cuál cambiar y de dónde sale la siguiente que sí puedes conseguir.",
+      "fondo": "forjaz-salon",
+      "capturas": [
+        {
+          "captura": "172-ficha",
+          "escena": "galeria172.lua",
+          "entorno": {
+            "BANCO_FIEL": "1"
+          },
+          "recorte": [
+            0,
+            0,
+            1280,
+            900
+          ]
+        }
+      ],
+      "llamada": {
+        "texto": "Y te lleva por ella",
+        "boton": "Llévame",
+        "captura": 0
+      },
+      "alt": "Alfa 1.7.2, tu ficha: tu nivel, tu oro y «Lo que sigue», con tu pieza más floja, de qué misión sale la siguiente y el botón «Llévame»."
+    }
+  ]
+}

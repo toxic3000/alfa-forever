@@ -2,8 +2,6 @@
  "Al momento": "Im Handumdrehen",
  "Cada página de Alfa abre sin tirones desde la primera vez: se arma por partes mientras el juego sigue. Cambiar de estilo tampoco lo congela.": "Jede Alfa-Seite öffnet sich schon beim ersten Mal ohne Ruckler: Sie wird Stück für Stück aufgebaut, während das Spiel weiterläuft. Auch ein Stilwechsel friert es nicht mehr ein.",
  "«¿Qué quieres hacer?» te da tu ruta en cerca de medio segundo. Si al terminar de medir los caminos hay un orden mejor, se acomoda sola.": "„Was willst du machen?“ liefert deine Route in etwa einer halben Sekunde. Gibt es nach dem Messen der Wege eine bessere Reihenfolge, ordnet sie sich von selbst.",
- "Las guías de Cocina, Encantamiento, Herboristería y Pesca abren sin tirones, y Buscar en Alfa ya no llena la memoria en una sesión larga.": "Die Leitfäden für Kochen, Verzauberkunst, Kräuterkunde und Angeln öffnen sich ohne Ruckler, und die Suche in Alfa füllt in langen Sitzungen nicht mehr den Speicher.",
- "Entrar al juego pesa menos: lo grande se lee durante la pantalla de carga, y el archivo que Alfa guarda es un tercio más chico.": "Der Spieleinstieg ist leichter: Das Große wird während des Ladebildschirms gelesen, und die Datei, die Alfa speichert, ist ein Drittel kleiner.",
  "lo que Alfa aprende de Forever (misiones, PNJ, botín, vuelos), nunca tu nombre": "was Alfa über Forever lernt (Quests, NSCs, Beute, Flüge), nie deinen Namen",
  "Tu hermandad sumó lo suyo al botín de %d criatura.": "Deine Gilde hat ihres zur Beute von %d Kreatur beigetragen.",
  "Tu hermandad sumó lo suyo al botín de %d criaturas.": "Deine Gilde hat ihres zur Beute von %d Kreaturen beigetragen.",
@@ -115,5 +113,10 @@
  "%d de %d misiones tuyas, y ninguna deja armar grupo": "%d von %d deiner Quests, und keine erlaubt eine Gruppe",
  "El escaneo se cortó a la mitad: se guardaron %s precios.": "Der Scan brach mittendrin ab: %s Preise wurden gespeichert.",
  "Ganaste el %d %% de lo calculado en %d vuelta.": "Du hast %d %% der Schätzung in %d Runde verdient.",
- "Tu configuración quedó donde ibas. Abre Alfa cuando quieras terminarla (2 minutos).": "Deine Einrichtung ist dort gespeichert, wo du warst. Öffne Alfa, wann immer du sie abschließen willst (2 Minuten)."
+ "Tu configuración quedó donde ibas. Abre Alfa cuando quieras terminarla (2 minutos).": "Deine Einrichtung ist dort gespeichert, wo du warst. Öffne Alfa, wann immer du sie abschließen willst (2 Minuten).",
+ "Cada misión dice qué hacer: su lugar en el mapa, cómo se consigue lo que pide o a quién preguntarle. «Tu ruta» dice cuánta experiencia da, y lo que da poco te lo ofrece aparte.": "Jede Quest sagt, was zu tun ist: ihr Ort auf der Karte, wie du bekommst, was sie verlangt, oder wen du fragen kannst. „Deine Route“ nennt die Erfahrung und bietet dir getrennt an, was wenig bringt.",
+ "La flecha llega al piso correcto en 152 lugares más: puentes, torres, repisas y lagos. Y ya conoce el tranvía de Forjaz a Ventormenta, con su horario.": "Der Pfeil trifft an 152 weiteren Orten die richtige Ebene: Brücken, Türme, Vorsprünge und Seen. Und er kennt jetzt die Tiefenbahn zwischen Eisenschmiede und Sturmwind mit ihrem Fahrplan.",
+ "El botín de cada criatura suma lo que abre tu hermandad con Alfa: los porcentajes son confiables mucho antes. Nunca va tu nombre, y se apaga en La Jauría.": "Die Beute jeder Kreatur sammelt, was deine Gilde mit Alfa öffnet: Die Prozentwerte sind viel früher verlässlich. Dein Name wird nie gesendet, und du schaltest es in La Jauría ab.",
+ "El mapa enseña todas las zonas, también las nuevas de Forever. Y en el plano de la mazmorra se leen los nombres de todos los jefes sin acercarte.": "Die Karte zeigt alle Gebiete, auch die neuen von Forever. Und im Dungeonplan liest du die Namen aller Bosse, ohne heranzuzoomen.",
+ "Menos ruido: «Lo que me perdí» guarda solo lo que todavía te sirve, con tu dinero por cobrar primero, y cada página vacía trae un botón para empezar.": "Weniger Lärm: „Was ich verpasst habe“ behält nur, was dir noch nützt, dein abzuholendes Geld zuerst, und jede leere Seite hat einen Button für den Anfang."
 }

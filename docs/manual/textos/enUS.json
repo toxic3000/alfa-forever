@@ -513,6 +513,7 @@
                 "**“‹”** takes you back to the previous step, and the **mouse wheel** over your guide moves one step forward or back.",
                 "**Reopen the tab** opens the last guide tab you closed again, right where it was.",
                 "**Pick a quest** in Quests and it’s the one you follow: the tracker switches to it, sends you to turn it in, and then you go back to what you were doing, right where you were.",
+                "**What’s missing and what it gives.** If a quest has no place on the map, it tells you how to get what it asks for or who to ask. And one that gives little for the time it takes doesn’t join your route on its own: it’s offered with the minutes it adds.",
                 "**Pin** a quest and your guide takes you to it even if its step has already gone by; **unpin** it and it goes back to how it was."
               ]
             },
@@ -3137,14 +3138,14 @@
   },
   "novedades": {
     "mapa": {
-      "titulo": "1.7.0: gold, loot and the pack",
+      "titulo": "1.7.2: right away",
       "items": [
+        "**Right away:** every page opens smoothly from the first time, and “What do you want to do?” gives you your route in about half a second.",
+        "**Every quest says what to do:** its place on the map, how to get what it asks for or who to ask. And your route says how much experience it gives.",
+        "**To the right floor:** 152 more places on bridges, towers and ledges, and the Deeprun Tram between Ironforge and Stormwind with its schedule.",
+        "**Loot, learned together:** what your guild opens with Alfa adds up with yours, without your name. Turn it off in **La Jauría**.",
         "**What drops in your zone (1.7.1):** in **Quests > Encyclopedia**, or with `/alfa botin zona`. And save your searches with one click.",
-        "**The shortest route, in a single tracker:** Alfa mixes accepting, doing and turning in so it takes you less time. What you’re doing, how to get there and what’s next, with the buttons inside; nothing floats around.",
-        "**Three questions for your gold:** what to sell, what to buy and where to make gold, each with its number and its button, in **My trades**.",
-        "**What each creature drops:** target it and type `/alfa botin`. And the dungeon plan, twice as close and with its enemies.",
-        "**Who is on your quest:** the paw print in your tracker finds them, and you invite them with one click.",
-        "**Caves and mines:** the arrow takes you to the entrance, not the hill above it."
+        "**Three questions for your gold:** what to sell, what to buy and where to make gold, each with its number and its button, in **My trades**."
       ]
     }
   },
