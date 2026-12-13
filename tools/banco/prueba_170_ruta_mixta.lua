@@ -708,12 +708,12 @@ end)
 PASO("entra una zona con una que aun no tomas: sigue «por tomar», no «la dejaste»", function()
   empezarCon(conLejos(322))
   local r = H._.ruta()
-  r.misiones[633], r.aparte[1].misiones[2] = false, 633
+  r.misiones[681], r.aparte[1].misiones[2] = false, 681
   viajar(VENTORMENTA)
   if not REVISA(deLaMision(322) == "entregar", "la prueba necesita que entre la zona: " .. ofertas()) then return end
-  REVISA(r.misiones[633] == false, "la anota como que ya la llevas")
+  REVISA(r.misiones[681] == false, "la anota como que ya la llevas")
   H.Revisar()
-  REVISA(deLaMision(633):find("aceptar", 1, true), "la saco de la ruta: " .. pasos())
+  REVISA(deLaMision(681):find("aceptar", 1, true), "la saco de la ruta: " .. pasos())
 end)
 
 -- (queda otra oferta de la misma zona, como la que deja una que tomaste y se entrega alla)
