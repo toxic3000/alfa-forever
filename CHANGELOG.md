@@ -1,5 +1,19 @@
 # Cambios de Alfa
 
+## 1.7.5 — (título) (13/12/2026)
+
+(Una línea de qué trae.)
+
+**Español**
+
+*Arreglos de lo que viste en el juego*
+- 
+
+**English**
+
+*Fixes for what you saw in the game*
+- 
+
 ## 1.7.4 — Guías al día (13/12/2026)
 
 Las guías de 1 a 60 se ponen al día con el mapa a pie de hoy, y si vas a media guía sigues donde ibas.
