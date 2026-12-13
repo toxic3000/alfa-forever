@@ -415,13 +415,16 @@ local PREGUNTAS = 240    -- viajes (vuelos, barcos) que se preguntan para una ru
 -- 1.7.2 (3): el jugador ya tocó Empezar y espera: lo medido hasta `seg` segundos basta para salir (lo demás, con la recta).
 -- Lo que falta se sigue midiendo, y al acabar la ruta se acomoda sola si ahorra (H.Ajustar).
 --   Cr.Prisa(seg | nil) ; Cr.Midiendo() -> cuántas medidas siguen en el fondo
-local prisa, midiendo
+-- 1.7.3: con prisa, un viaje ya preguntado (con grifo, barco...) no se pregunta otra vez: al quitar de la ruta lo que rinde
+-- poco se piensa de nuevo con los mismos lugares. Se olvida al salir la ruta: la revisión de después pregunta todo otra vez.
+local prisa, midiendo, yaPreguntado
 local ANCHO_PRISA = 8 -- (caminos a medias que se guardan al ordenar; con todo medido, los 60 de Optimo.lua)
 local function apurado()
 	return prisa ~= nil and (GetTime and GetTime() or 0) >= prisa
 end
 function Cr.Prisa(seg)
 	prisa = seg and (GetTime and GetTime() or 0) + seg or nil
+	yaPreguntado = seg and {} or nil
 	T.Prisa(seg ~= nil)
 end
 -- (pasado ese rato, lo que se sigue midiendo en el fondo le deja el cuadro a la ruta)
@@ -433,6 +436,7 @@ local function cederCon(ceder)
 end
 midiendo = 0
 function Cr.Midiendo() return midiendo end
+Cr.Apurado = apurado -- (1.7.3: ¿ya se pasó la prisa? lo que falta, con lo que haya)
 
 local function medirCaminos(grupos, ceder)
 	local V = N.Viaje
@@ -441,7 +445,7 @@ local function medirCaminos(grupos, ceder)
 	local function listo() faltan, midiendo = faltan - 1, max(0, midiendo - 1) end
 	for i = 1, #grupos - 1 do
 		local g = grupos[i]
-		local l = {}
+		local l = { finos = true } -- (1.7.3: de cada parada, lo que se camina de verdad hasta salir de su pedazo)
 		for j = i + 1, g.c and #grupos or 0 do -- (la vuelta cuesta lo mismo: una medida vale para los dos sentidos)
 			local o = grupos[j]
 			if o.c == g.c and (o.wx - g.wx) ^ 2 + (o.wy - g.wy) ^ 2 <= MEDIR_LEJOS ^ 2 then
@@ -490,17 +494,26 @@ local function medidor(puntos, desde, ceder, alAvanzar)
 	local deLugar = { velocidad = M.Paso() } -- (entre dos lugares, a tu paso: con montura, caminar le gana a más vuelos)
 	local function preguntar(a, b, t)
 		if not (estimar and (not t or t > DIRECTO) and preguntas < PREGUNTAS) then return t end
-		preguntas = preguntas + 1
-		local ok, s = pcall(estimar, a, b, a and deLugar or nil)
-		ceder()
-		if ok and type(s) == "number" then return t and min(t, s) or s end
+		local k = yaPreguntado and (a and format("%.5f:%.5f:%s", a.x, a.y, a.map) or "yo") .. format(">%.5f:%.5f:%s", b.x, b.y, b.map)
+		local s = k and yaPreguntado[k]
+		if s == nil then
+			preguntas = preguntas + 1
+			local ok
+			ok, s = pcall(estimar, a, b, a and deLugar or nil)
+			s = ok and type(s) == "number" and s or false
+			if k and yaPreguntado then yaPreguntado[k] = s end
+			ceder()
+		end
+		if s then return t and min(t, s) or s end
 		return t
 	end
 	local function caminando(a, b)
 		if V and V.CostoCaminar and a.c and a.c == b.c then
-			local yd, como = V.CostoCaminar(a.c, a.wx, a.wy, b.wx, b.wy)
+			local yd, como, alMenos = V.CostoCaminar(a.c, a.wx, a.wy, b.wx, b.wy)
 			if como == true then return M.SegundosCamino(yd) end
 			if como == "sinCamino" then return nil end
+			-- (1.7.3: se midió hasta ahí sin llegar: queda al menos a eso, no a la recta)
+			if type(alMenos) == "number" then return M.SegundosCamino(alMenos) end
 		end
 		return directo(a.p, b.p)
 	end
@@ -757,6 +770,7 @@ Cr.VUELTAS_DE_PASO = 2
 -- estás -> pasos, punto final, { segundos, camino, zonas, ahorra, sinMedir }, costo, deshacer()
 --   op.cupo: las que caben en tu diario      op.costo: los caminos, si ya los mediste (para comparar dos rutas)
 --   op.paradas: las paradas, si ya las tienes
+--   op.quieto: lo que se puede hacer en varios lados se queda donde lo dejó la vuelta de antes (1.7.3: con prisa)
 --   op.antes(paradas, costo) -> orden, segundos: la ruta que ya llevabas; solo se cambia si la nueva ahorra
 --       op.cambia segundos (los que ahorra, en calc.ahorra)
 --   deshacer(): lo que se puede hacer en varios lados vuelve a donde estaba. Va con la ruta que solo se pensó para
@@ -775,7 +789,7 @@ function Cr.EnOrden(partes, desde, ceder, op)
 		movidas = {}
 	end
 	if op.antes then antes, suyo = op.antes(paradas, costo) end
-	for _ = 1, apurado() and 1 or Cr.VUELTAS_DE_PASO do
+	for _ = 1, op.quieto and 0 or apurado() and 1 or Cr.VUELTAS_DE_PASO do
 		local n, deshacer = dePaso(paradas, orden, desde, ceder)
 		if n == 0 then break end
 		local costo2 = Cr.MedirParadas(paradas, desde, ceder)

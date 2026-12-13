@@ -379,6 +379,17 @@ local function conPrecio(partes, desde, ceder, todo, puede, hay)
 	local op = { cupo = M.Cupo() }
 	local pasos, fin, calc, costo, deshacer = Cr.EnOrden(partes, desde, ceder, op)
 	local sinMedir, conTodas = calc.sinMedir, calc.segundos
+	-- 1.7.3: con prisa (tocaste Empezar y esperas), lo que ya se acomodó de paso se queda así: acomodarlo en cada vuelta
+	-- tardaba 0,1 s más. La revisión de después lo afina con todo medido.
+	local function pensar()
+		op.quieto = Cr.Apurado()
+		if op.quieto then
+			pasos, fin, calc, costo = Cr.EnOrden(partes, desde, ceder, op)
+		else
+			deshacer()
+			pasos, fin, calc, costo, deshacer = Cr.EnOrden(partes, desde, ceder, op)
+		end
+	end
 	local pedidas = {} -- (las que piden otra antes: esa se hace y se entrega sí o sí)
 	for _, pm in ipairs(partes) do
 		for _, q in ipairs(pm.q.pre or {}) do pedidas[q] = true end
@@ -392,9 +403,8 @@ local function conPrecio(partes, desde, ceder, todo, puede, hay)
 			local c = sobra[partes[i].q.id]
 			if c then c.mapa = partes[i].dador and partes[i].dador.map table.remove(partes, i) end
 		end
-		deshacer()
 		op.costo = costo
-		pasos, fin, calc, costo, deshacer = Cr.EnOrden(partes, desde, ceder, op)
+		pensar()
 		conTodas = calc.segundos
 	end
 	local de, zonas, n = {}, {}, 0
@@ -413,10 +423,6 @@ local function conPrecio(partes, desde, ceder, todo, puede, hay)
 	if n == 0 then return pasos, fin, calc.segundos, {}, sinMedir, nil, pobres end
 	op.costo = costo
 	local function entregar(z, si) for _, pm in ipairs(z.partes) do pm.sinEntregar = not si or nil end end
-	local function pensar()
-		deshacer()
-		pasos, fin, calc, costo, deshacer = Cr.EnOrden(partes, desde, ceder, op)
-	end
 	for _, z in ipairs(zonas) do entregar(z, false) end
 	pensar()
 	if #pasos == 0 or conTodas - calc.segundos <= APARTE * n then
@@ -428,6 +434,7 @@ local function conPrecio(partes, desde, ceder, todo, puede, hay)
 	local quedan = repartir(zonas, function(z)
 		if #zonas == 1 then return conTodas - va end
 		entregar(z, true)
+		op.quieto = Cr.Apurado()
 		local _, _, c, _, volver = Cr.EnOrden(partes, desde, ceder, op)
 		volver()
 		entregar(z, false)

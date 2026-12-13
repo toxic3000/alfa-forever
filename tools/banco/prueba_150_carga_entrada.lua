@@ -26,12 +26,30 @@ do
   CA.LoadAddOn = function(n, ...) pidio[#pidio + 1] = tostring(n) return carga(n, ...) end
 end
 BANCO_CARGA_QUE_LUA = "" -- (solo «entrar»)
+-- 1.7.3: las casillas de las bolsas (2 MB) se crean de 4 en 4 desde los 6 s de haber entrado; antes, todas en el cuadro en que
+-- empezaba la primera pelea. El banco corre los temporizadores al instante y las contaba como «entrar»: van aparte.
+local kbCasillas, msCasillas = 0, 0
+do
+  local Mb = NS_OF("Alfa_Bolsas")
+  local Vt = Mb and Mb.Ventana
+  local pre = Vt and Vt.Preparar
+  if pre then
+    Vt.Preparar = function(...)
+      local k, t0 = collectgarbage("count"), os.clock()
+      local r = pre(...)
+      msCasillas = msCasillas + (os.clock() - t0) * 1000
+      kbCasillas = kbCasillas + math.max(0, collectgarbage("count") - k)
+      return r
+    end
+  end
+end
 local f = assert(io.open("tools/banco/paridad_carga.lua", "rb"))
 local codigo = f:read("*a")
 f:close()
 assert(loadstring(codigo, "@paridad_carga.lua"))()
 local e = CARGA_RESULTADO and CARGA_RESULTADO.entrar or {}
-local ms, kb = e.ms or 1e9, e.kbAsignados or 1e9
+local ms, kb = (e.ms or 1e9) - msCasillas, (e.kbAsignados or 1e9) - kbCasillas
+print(string.format("CARGA casillas de las bolsas, después de entrar: %.0f ms, %.0f KB", msCasillas, kbCasillas))
 print(string.format("CARGA entrar: %.0f ms, %.0f KB asignados (la 1.4.6: %d ms, %d KB)", ms, kb, REF_MS, REF_KB))
 print("CARGA paquetes: " .. table.concat(pidio, ", "))
 -- 1.5.7 (integración): la caminata de la flecha al primer paso de la guía elegida al entrar.

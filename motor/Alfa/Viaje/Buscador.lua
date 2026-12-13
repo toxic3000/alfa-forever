@@ -1185,8 +1185,75 @@ function V.CostoCaminar(c, x1, y1, x2, y2)
 	return recto * ESTIMADO, false, sin
 end
 
+-- 1.7.3: lo que se camina de un punto cualquiera a cada puerta de su pedazo y a los `otros` puntos del mismo pedazo, sin
+-- salir de él. Antes era la recta: una misión del otro lado de una sierra salía a 641 yd y se caminan 1306. Cada punto se
+-- busca una vez: el de una parada sirve cuando ella es la llegada y cuando es la salida de otra.
+--   t = { n = puertas, clave = pedazo, g = su grafo, [i] = costo | false, a = { [bloque del otro] = costo | false } }
+local puntosP, nPuntosP, armandoP = {}, 0, {}
+local PUNTOS_MAX = 200
+local function olvidarPuntos() puntosP, nPuntosP, armandoP = {}, 0, {} end
+-- ¿Otra medida ya lo está buscando? (se hace otro mientras: buscarlo dos veces no adelanta nada)
+local function ocupadoP(job, c, b)
+	local llave = c .. ":" .. b
+	local otro = not puntosP[llave] and armandoP[llave]
+	return otro and otro ~= job and not otro.muerto and not otro.parar
+end
+local function delPunto(job, c, x, y, otros, todos)
+	local b = bloqueDe(x, y)
+	local llave = c .. ":" .. b
+	local t = puntosP[llave]
+	for k = 1, t and todos and #otros or 0 do
+		if otros[k].b ~= b and t.a[otros[k].b] == nil then t = nil break end
+	end
+	if t then return t end
+	armandoP[llave] = job
+	local ini = {}
+	for _, n in ipairs(Se.Llegada(c, x, y)) do ini[#ini + 1] = { n[1], n[2], n[3], 0 } end
+	local clave = ini[1] and claveDe(ini[1][1], ini[1][2])
+	local g = clave and Pu.De(c, clave)
+	Se.CederSiToca()
+	if not g then armandoP[llave] = nil return nil end
+	t = { n = g.n, clave = clave, g = g, a = {} }
+	local metas, faltan = {}, g.n
+	for i = 1, g.n do t[i] = false end
+	for k = 1, #otros do
+		local o = otros[k]
+		if o.b ~= b and t.a[o.b] == nil and claveDe(celda(o.x, o.y)) == clave then
+			t.a[o.b] = false
+			faltan = faltan + 1
+			for _, n in ipairs(Se.Llegada(c, o.x, o.y)) do
+				local id = idDe(n[1], n[2], n[3])
+				metas[id] = metas[id] or {}
+				metas[id][#metas[id] + 1] = o.b
+			end
+		end
+	end
+	local idx = g.idx
+	-- (hacia él, como lo camina la flecha: a una saliente se llega dejándose caer, aunque salir sea dar la vuelta)
+	local o = { mapa = c, ini = ini, W = 0, dentro = clave, alReves = true }
+	o.alCerrar = function(id, gc)
+		local i = idx[id]
+		if i and not t[i] then t[i] = gc faltan = faltan - 1 end
+		for _, q in ipairs(metas[id] or Bu) do
+			if not t.a[q] then t.a[q] = gc faltan = faltan - 1 end
+		end
+		return faltan <= 0
+	end
+	local _, _, vistos = Se.Buscar(o)
+	contarNodos(vistos)
+	if not puntosP[llave] then
+		if nPuntosP >= PUNTOS_MAX then puntosP, nPuntosP = {}, 0 end
+		nPuntosP = nPuntosP + 1
+	end
+	puntosP[llave] = t
+	armandoP[llave] = nil
+	return t
+end
+
 -- Muchos a uno: el costo desde cada punto de la lista a (x2, y2), en el fondo. alTerminar(c, x2, y2, bien):
 -- 1.7.0: también si no se pudo (bien = false): quien espera varias medidas ya no se queda esperando esa.
+-- 1.7.3: lista.finos = true: lee el mapa a pie de cada punto aunque su franja no esté cargada (las paradas de tu ruta: todas
+-- van a ser la llegada de otra); si no, solo el de los puntos con su franja ya cargada.
 function V.MedirCaminatas(c, x2, y2, lista, alTerminar)
 	c, x2, y2 = tonumber(c), tonumber(x2), tonumber(y2)
 	if not (c and x2 and y2 and type(lista) == "table") then return false end
@@ -1211,45 +1278,86 @@ function V.MedirCaminatas(c, x2, y2, lista, alTerminar)
 		end
 		local fin = Se.Llegada(c, x2, y2)
 		if #fin == 0 then return end
-		local R2, C2 = fin[1][1], fin[1][2]
-		local cg = claveDe(R2, C2)
-		local gg = Pu.De(c, cg)
+		local puntos = {} -- (los de la lista, con lo suyo)
+		for _, pt in ipairs(lista) do
+			local x, y = tonumber(pt.x or pt[1] or pt.wx), tonumber(pt.y or pt[2] or pt.wy)
+			if x and y then puntos[#puntos + 1] = { x = x, y = y, b = bloqueDe(x, y) } end
+		end
+		local n = #puntos
+		puntos[n + 1] = { x = x2, y = y2, b = bloqueDe(x2, y2) }
+		-- 1.7.2 (21): lo que de verdad cuesta ir de un lugar de la red a cada puerta de su pedazo (P.PuertasDe, medido
+		-- fuera del juego). Con la recta, un maestro de vuelo del otro lado de una sierra salía a 1361 yd cuando se
+		-- caminan 4078 (Flama Cresta, en las Estepas Ardientes). 1.7.3: de un punto cualquiera, también (delPunto).
+		local meta
+		local faltaP = n + 1
+		while faltaP > 0 do
+			local antes = faltaP
+			for k = n + 1, 1, -1 do -- (la llegada, primero)
+				local p = puntos[k]
+				if p.hecho or ocupadoP(job, c, p.b) then
+					-- (ya está, o lo hace otra medida)
+				elseif k > n then
+					meta = delPunto(job, c, x2, y2, puntos, true)
+					p.hecho, faltaP = true, faltaP - 1
+				else
+					p.cs = claveDe(celda(p.x, p.y))
+					local g = Pu.De(c, p.cs)
+					local t = g and P.PuertasDe and P.PuertasDe(c, p.x, p.y)
+					if t and t.n == g.n then
+						p.puertas = t
+					elseif lista.finos or Se.FranjaLista(c, Se.FranjaDe(c, p.x) or 1) then
+						t = delPunto(job, c, p.x, p.y, puntos)
+						if t then p.puertas, p.cs, g = t, t.clave, t.g end
+					end
+					p.g = g
+					p.hecho, faltaP = true, faltaP - 1
+				end
+				Se.CederSiToca()
+			end
+			if faltaP == antes then coroutine.yield() end
+		end
+		local cg = meta and meta.clave or claveDe(fin[1][1], fin[1][2])
+		local gg = meta and meta.g or Pu.De(c, cg)
 		local m = costos[llave] or { porBloque = {} }
 		m.en, m.c = P.Ahora(), c
 		local porBloque = m.porBloque
-		-- 1.7.2 (21): lo que de verdad cuesta ir de un lugar de la red a cada puerta de su pedazo (P.PuertasDe, medido
-		-- fuera del juego); de un punto cualquiera, la recta de siempre. Con la recta, un maestro de vuelo del otro lado
-		-- de una sierra salía a 1361 yd cuando se caminan 4078 (Flama Cresta, en las Estepas Ardientes).
-		local function aPuertas(x, y, g)
-			local t = P.PuertasDe and P.PuertasDe(c, x, y)
-			return t and t.n == g.n and t or nil
+		for k = 1, n do
+			local p = puntos[k]
+			p.directo = huge
+			if p.cs == cg then
+				-- (los dos en el mismo pedazo: lo que se camina sin salir de él, o por sus puertas; sin saberlo, la recta)
+				local d = meta and meta.a[p.b]
+				if d == nil and p.b == puntos[n + 1].b then d = yd(p.x, p.y, x2, y2) end
+				if d == nil then d = yd(p.x, p.y, x2, y2) * 1.1 p.aOjo = true end
+				p.directo = d or huge
+			end
 		end
+		puntos[n + 1] = nil
 		-- Dijkstra hacia atrás desde la llegada sobre las puertas (hasta MEDIR_MAX en recta)
 		local G = {}
 		local tope = MEDIR_MAX * 1.6
 		local hastaTope = false -- (se acabó por lejos, no por no haber más camino)
 		if gg then
-			local finIni = {}
-			for _, n in ipairs(fin) do finIni[#finIni + 1] = { n[1], n[2], n[3], 0 } end
-			local hasta = arbol(c, finIni, cg, gg, nil, nil)
+			local hasta = {}
+			if meta then
+				for i = 1, gg.n do if meta[i] then hasta[gg.ids[i]] = meta[i] end end
+			else
+				local finIni = {}
+				for _, n in ipairs(fin) do finIni[#finIni + 1] = { n[1], n[2], n[3], 0 } end
+				hasta = arbol(c, finIni, cg, gg, nil, nil)
+			end
 			local h = { n = 0, f = {}, v = {} }
 			for id, g0 in pairs(hasta) do G[id] = g0 Se.Empujar(h, g0, id) end
 			local vistos = 0
 			-- 1.7.0: se acaba al tener lo de todos los puntos pedidos (una puerta que falta ya cuesta más que
 			-- lo mejor de cada uno): una ruta de misiones mide 12 lugares de 300 a 1500 yd, no 6400 a la redonda.
 			local espera, faltan = {}, {} -- [pedazo] = { los puntos de ahí }
-			for _, pt in ipairs(lista) do
-				local x, y = tonumber(pt.x or pt[1] or pt.wx), tonumber(pt.y or pt[2] or pt.wy)
-				if x and y then
-					local cs = claveDe(celda(x, y))
-					local g = Pu.De(c, cs)
-					if g and g.n > 0 then
-						local p = { x = x, y = y, mejor = cs == cg and yd(x, y, x2, y2) * 1.1 or huge, puertas = aPuertas(x, y, g) }
-						local l = espera[cs]
-						if not l then l = {} espera[cs] = l end
-						l[#l + 1], faltan[#faltan + 1] = p, p
-					end
-					Se.CederSiToca()
+			for _, p in ipairs(puntos) do
+				if p.g and p.g.n > 0 then
+					p.mejor = p.directo
+					local l = espera[p.cs]
+					if not l then l = {} espera[p.cs] = l end
+					l[#l + 1], faltan[#faltan + 1] = p, p
 				end
 			end
 			while #faltan > 0 do
@@ -1285,46 +1393,35 @@ function V.MedirCaminatas(c, x2, y2, lista, alTerminar)
 				end
 			end
 		end
-		-- cada punto: lo menor de (recta * 1,1 a una puerta de su pedazo + lo de esa puerta). Solo con el
-		-- grafo de puertas: nada del mapa fino de cada punto (leerlo cargaría franjas lejanas para medir)
-		for _, pt in ipairs(lista) do
-			local x, y = tonumber(pt.x or pt[1] or pt.wx), tonumber(pt.y or pt[2] or pt.wy)
-			if x and y then
-				local mejor = huge
-				local R, C = celda(x, y)
-				local cs = claveDe(R, C)
-				if cs == cg then mejor = yd(x, y, x2, y2) * 1.1 end
-				local g = Pu.De(c, cs)
-				local puertas = g and aPuertas(x, y, g)
-				if g then
-					for i = 1, g.n do
-						local id = g.ids[i]
-						local gv = G[id]
-						if gv then
-							local d
-							if puertas then
-								d = puertas[i]
-								-- (en el mismo pedazo que la llegada: si de ella a esta puerta hay mucho más que de aquí, entre
-								-- los dos hay al menos esa diferencia, aunque estén pared con pared. Al revés no: lo de aquí a
-								-- la puerta es sin salir del pedazo, y por fuera puede ser más corto)
-								if d and cs == cg and mejor < gv - d then mejor = gv - d end
-							else
-								local px, py = centro(deId(id))
-								d = yd(x, y, px, py) * 1.1
-							end
-							if d and d + gv < mejor then mejor = d + gv end
-						end
+		-- cada punto: lo menor de (lo de él a una puerta de su pedazo + lo de esa puerta). Sin saber lo primero, la recta * 1,1
+		for _, p in ipairs(puntos) do
+			local mejor, g, puertas = p.directo, p.g, p.puertas
+			for i = 1, g and g.n or 0 do
+				local id = g.ids[i]
+				local gv = G[id]
+				if gv then
+					local d
+					if puertas then
+						d = puertas[i]
+						-- (en el mismo pedazo que la llegada, a ojo: si de ella a esta puerta hay mucho más que de aquí, entre
+						-- los dos hay al menos esa diferencia, aunque estén pared con pared. Al revés no: lo de aquí a
+						-- la puerta es sin salir del pedazo, y por fuera puede ser más corto)
+						if d and p.aOjo and mejor < gv - d then mejor = gv - d end
+					else
+						local px, py = centro(deId(id))
+						d = yd(p.x, p.y, px, py) * 1.1
 					end
+					if d and d + gv < mejor then mejor = d + gv end
 				end
-				if mejor < huge then
-					porBloque[bloqueDe(x, y)] = mejor
-				else
-					-- (1.7.2: un lugar de la red al que no se llegó en todo ese tramo queda al menos a eso)
-					if not m.sin then m.sin = {} end
-					m.sin[bloqueDe(x, y)] = hastaTope and puertas and tope or true
-				end
-				Se.CederSiToca()
 			end
+			if mejor < huge then
+				porBloque[p.b] = mejor
+			else
+				-- (1.7.2: un lugar de la red al que no se llegó en todo ese tramo queda al menos a eso)
+				if not m.sin then m.sin = {} end
+				m.sin[p.b] = hastaTope and puertas and tope or true
+			end
+			Se.CederSiToca()
 		end
 		if not costos[llave] then nCostos = nCostos + 1 end
 		costos[llave] = m
@@ -1444,6 +1541,7 @@ function Bu.Soltar()
 	for _, r in ipairs(pedidos) do
 		if not r.trabajo and ahora - (r.usado or 0) > 60 then r.puertasMeta, r.fin = nil, nil end
 	end
+	if nPuntosP > 0 then olvidarPuntos() end
 	-- (costos de hace más de 10 min)
 	for k, m in pairs(costos) do
 		if ahora - (m.en or 0) > 600 then costos[k] = nil nCostos = nCostos - 1 end
@@ -1458,6 +1556,7 @@ Se.AlOlvidar[#Se.AlOlvidar + 1] = function()
 	for _, job in ipairs(trabajos) do job.parar = true end
 	pedidos, trabajos = {}, {}
 	costos, nCostos = {}, 0
+	olvidarPuntos()
 	ultimaMeta = nil
 	enCuadro = false
 	Bu.porAvisar = nil

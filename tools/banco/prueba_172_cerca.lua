@@ -77,6 +77,18 @@ for _, c in ipairs(CASOS) do
     REVISA(calma and not calma.sinMedir, "con calma, quedaron caminos sin medir")
     local mejor, paradas2 = segundos(calma.pasos)
     print(fmt("CERCA %-34s sale en %.2f s; camino %d s en %d paradas (con calma %d s en %d)", c[1], t or -1, puesta, paradas, mejor, paradas2))
+    if paradas2 < paradas then
+      -- (1.7.3: con el camino real, alguna misión da poco por lo que tarda y con calma ni entra; la que ya empezaste no te la
+      -- quita nadie: se compara con el mejor orden de esas mismas misiones)
+      local pobres = Ru.Rinde.Pobres
+      Ru.Rinde.Pobres = function() return {} end
+      local todas
+      Ta.Lanzar("banco:calma", function(ceder) return H.Armar(claves, ceder) end, function(res) todas = res end)
+      esperar(function() return todas ~= nil end, 40)
+      Ru.Rinde.Pobres = pobres
+      mejor, paradas2 = segundos(todas.pasos)
+      print(fmt("      con las mismas misiones, con calma: %d s en %d paradas", mejor, paradas2))
+    end
     REVISA(puesta <= mejor + 50, fmt("la ruta que salió rápido se quedó en %d s de camino; con calma son %d", puesta, mejor))
   end)
 end
