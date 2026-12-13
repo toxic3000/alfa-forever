@@ -163,6 +163,8 @@ ESTANCIAS_N, MARCA_N, PULIR_VUELTAS = 8, 48, 4
 AZAR_N, AZAR_PEOR = 300, 900  # pedazos al azar por vuelta, y cuánto peor se acepta quedar a ratos (s)
 # las maneras de empezar una ruta (constantes del buscador: se queda la mejor), y las fases de la pulida: primero
 # meter todo lo que cabe, y luego juntar estancias poco a poco (de golpe, quita misiones que sí cabían)
+# (1.7.5, «Menos mar»: con el cruce al doble, las rutas de enano, orco y no muerto cruzaban 1 a 3 veces menos pero
+# tardaban 0,2 a 1,3 h más: los cruces de hoy se pagan solos. Se quedó como estaba; docs/notas-1.7.5/rutas.md)
 HACES = (dict(PESA_VUELTA=0, PESA_CAZA=3, PESA_CRUCE=10000, CAZAR_SI=0.5),
          dict(PESA_VUELTA=0, PESA_CAZA=3, PESA_CRUCE=10000, CAZAR_SI=0.5, RAMAS=14, POR_ZONA=4),
          dict(PESA_VUELTA=0, PESA_CAZA=3, PESA_CRUCE=18000, CAZAR_SI=0.5, GRIS_MIN=0.8),
