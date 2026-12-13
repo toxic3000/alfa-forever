@@ -1,0 +1,28 @@
+{
+  "formato": 2,
+  "tema": "Sin ir y venir",
+  "estilo": "dorado",
+  "tarjetas": [
+    {
+      "etiqueta": "Guías de nivel",
+      "titulo": "Sin ir y venir",
+      "subtitulo": "La guía sigue por donde ibas y, antes de cruzar el mar, recoge lo que quedó de este lado.",
+      "fondo": "campo-niebla",
+      "capturas": [
+        {
+          "captura": "176-recuadro-ruta",
+          "escena": "galeria176_ruta.lua",
+          "entorno": {
+            "BANCO_FIEL": "1"
+          }
+        }
+      ],
+      "llamada": {
+        "texto": "Primero, lo de este lado",
+        "boton": "Acepta “Aguijones en la arena”",
+        "captura": 0
+      },
+      "alt": "Alfa 1.7.6, el recuadro de tu guía de nivel al final de la ruta, en Cuna del Invierno: antes de cruzar a las Tierras de la Peste, «Acepta “Aguijones en la arena”» en Silithus, de este lado del mar."
+    }
+  ]
+}
