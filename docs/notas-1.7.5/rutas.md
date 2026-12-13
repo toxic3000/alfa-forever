@@ -38,3 +38,8 @@ Cruzar menos cuesta tiempo: el orco tarda 1,3 h más por un cruce menos y el no 
 tarda casi lo mismo (+0,2 h), cruza una vez menos y hace 35 misiones más, pero suma 4 caminatas con rodeo y 1,2 h
 más de viaje. Con el criterio de la 1.7.4 (no más de 0,5 h de más, no cruzar más, no cazar más, no más rodeos),
 ninguna entra: los cruces de las rutas de hoy se pagan solos. Los pesos de `guias.py` regresaron a los de la 1.7.4.
+
+## Decisión (Toxic, 13/12)
+
+Las rutas de hoy en las cuatro razas. `tools/guias_rutas.json` no cambia en la 1.7.5: lo que cambia es el motor (la
+guía caza en este continente antes de cruzar el mar, `cruces.md`).
