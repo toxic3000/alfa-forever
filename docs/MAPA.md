@@ -956,7 +956,7 @@ Pruebas que lo usan (6): `prueba_132_hoy.lua`, `prueba_137_oficios.lua`, `prueba
 
 - `Toast.lua` — la tarjeta de un raro
 
-### `motor/Alfa/UI/` — 11 archivos. 6.199 líneas
+### `motor/Alfa/UI/` — 11 archivos. 6.204 líneas
 
 - `Bienvenida.lua` — cuándo sale la bienvenida
 - `Buscador.lua` — el buscador lleva a la Enciclopedia
