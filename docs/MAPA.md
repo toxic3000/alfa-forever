@@ -40,7 +40,7 @@ lo de «Si pasa esto, mira aquí» vive en `tools/mapa.py`). `tools/prueba.py` r
 
 ## Los módulos
 
-### `src/Alfa_Bienvenida/` — 30 archivos. 17.339 líneas
+### `src/Alfa_Bienvenida/` — 30 archivos. 17.350 líneas
 Pruebas que lo usan (58): `prueba_157_jauria.lua`, `prueba_157_plano.lua`, `prueba_159_calma_lobo.lua`, `prueba_159_calma_mensajes.lua`, `prueba_159_menu_ajustes.lua`, `prueba_172_configura.lua`, `prueba_172_estilo.lua`, `prueba_172_primeros.lua` y más
 
 - `Acomodar.lua` — acomodar la pantalla (1.3.1; 1.4.0: todo se mueve)
@@ -721,7 +721,7 @@ Pruebas que lo usan (30): `prueba_155_caza.lua`, `prueba_155_datos.lua`, `prueba
 
 - `BaseAlfa.lua` — los puntos de la base de nodos propia (1.4.7; 1.5.0 a pedido)
 
-### `src/Alfa_Rutas/` — 99 archivos. 49.663 líneas
+### `src/Alfa_Rutas/` — 99 archivos. 49.690 líneas
 Pruebas que lo usan (125): `prueba_172_trozos.lua`, `prueba_172_uso.lua`, `prueba_172_vuelta_oro.lua`, `prueba_174_guias_al_dia.lua`, `prueba_botones.lua`, `prueba_humedales.lua`, `prueba_letras.lua`, `prueba_rutas.lua` y más
 
 - `Ajustar.lua` — «Tu ruta» se acomoda sola (1.7.0, R3 y R4)
