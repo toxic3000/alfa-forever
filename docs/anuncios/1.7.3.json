@@ -1,0 +1,50 @@
+{
+  "formato": 2,
+  "tema": "Sin tropiezos",
+  "estilo": "dorado",
+  "tarjetas": [
+    {
+      "etiqueta": "Más fluida",
+      "titulo": "Sin tropiezos",
+      "subtitulo": "Ponerte la caña, buscar en Alfa y empezar una pelea ya no detienen el juego.",
+      "fondo": "puerto-noche",
+      "capturas": [
+        {
+          "captura": "159-manual-buscar-oro",
+          "escena": "galeria159_menu.lua",
+          "entorno": {
+            "BANCO_159_MANUAL": "1",
+            "BANCO_159_VER": "buscar"
+          }
+        }
+      ],
+      "llamada": {
+        "texto": "Responde mientras escribes",
+        "boton": "Hacer oro",
+        "captura": 0
+      },
+      "alt": "Alfa 1.7.3, el buscador de Alfa: al escribir «oro» salen primero las acciones para hacer oro y después los ajustes que coinciden."
+    },
+    {
+      "etiqueta": "Tu ruta",
+      "titulo": "Por el camino de verdad",
+      "subtitulo": "Cada tramo cuenta sus cerros y sus vueltas. Lo que parecía de paso se te ofrece con los minutos que suma.",
+      "fondo": "bosque-luz",
+      "capturas": [
+        {
+          "captura": "170-recuadro-ruta",
+          "escena": "galeria170_recuadro.lua",
+          "entorno": {
+            "BANCO_FIEL": "1"
+          }
+        }
+      ],
+      "llamada": {
+        "texto": "Tú decides si la sumas",
+        "boton": "Sumar",
+        "captura": 0
+      },
+      "alt": "Alfa 1.7.3, el recuadro de «Tu ruta»: qué hacer ahora, cómo llegar, lo que sigue y una misión que no queda de paso, con los minutos que suma."
+    }
+  ]
+}
