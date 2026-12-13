@@ -6974,6 +6974,7 @@ AlfaNucleoIdiomas.ruRU = {
 	["La flecha ya no sigue tu ruta para juntar."] = "Стрелка больше не ведёт по твоему маршруту сбора.",
 	["La flecha ya no sigue tu vuelta de caza."] = "Стрелка больше не ведёт по твоему охотничьему кругу.",
 	["La flecha ya no te hace rodear al salir de Ventormenta ni de otras ciudades: encuentra el paso a pie también ahí."] = "Стрелка больше не водит тебя кругами при выходе из Штормграда и других городов: она и там находит пеший путь.",
+	["La flecha ya no te manda a través de 99 objetos del mundo que su mapa no tenía."] = "Стрелка больше не ведёт вас сквозь 99 объектов мира, которых не было на её карте.",
 	["La flecha ya sabe bajar: si lo tuyo está justo debajo, te lleva a donde se puede saltar y te lo dice, en vez de mandarte a dar toda la vuelta."] = "Стрелка умеет спускаться: если цель прямо под вами, она ведёт туда, где можно спрыгнуть, и говорит об этом, а не отправляет в обход.",
 	["La flecha, el mapa y el rastreador dicen la misma distancia y te llevan a lo más cercano de verdad: al salir de una ciudad ya no rodea."] = "Стрелка, карта и список заданий показывают одно и то же расстояние и ведут к действительно ближайшему: больше никаких крюков при выходе из города.",
 	["La flecha, el mapa, el rastreador y Hoy dicen la misma distancia y el mismo tiempo."] = "Стрелка, карта, трекер и «Сегодня» показывают одно и то же расстояние и одно и то же время.",

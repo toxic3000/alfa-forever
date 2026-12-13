@@ -6974,6 +6974,7 @@ AlfaNucleoIdiomas.koKR = {
 	["La flecha ya no sigue tu ruta para juntar."] = "화살표가 더 이상 채집 경로를 따라가지 않아요.",
 	["La flecha ya no sigue tu vuelta de caza."] = "화살표가 더 이상 사냥 경로를 따라가지 않습니다.",
 	["La flecha ya no te hace rodear al salir de Ventormenta ni de otras ciudades: encuentra el paso a pie también ahí."] = "스톰윈드나 다른 도시를 나설 때 화살표가 더 이상 멀리 돌아가게 하지 않아요. 그곳에서도 걸어서 가는 길을 찾아요.",
+	["La flecha ya no te manda a través de 99 objetos del mundo que su mapa no tenía."] = "화살표가 더 이상 지도에 없던 세계의 물체 99개를 뚫고 가라고 안내하지 않습니다.",
 	["La flecha ya sabe bajar: si lo tuyo está justo debajo, te lleva a donde se puede saltar y te lo dice, en vez de mandarte a dar toda la vuelta."] = "화살표가 이제 내려갈 줄 압니다. 목표가 바로 아래에 있으면 멀리 돌아가게 하지 않고 뛰어내릴 수 있는 곳으로 안내하고 알려 줍니다.",
 	["La flecha, el mapa y el rastreador dicen la misma distancia y te llevan a lo más cercano de verdad: al salir de una ciudad ya no rodea."] = "화살표, 지도, 추적기가 같은 거리를 보여 주고 정말 가장 가까운 곳으로 안내합니다. 도시를 나설 때 더 이상 돌아가지 않습니다.",
 	["La flecha, el mapa, el rastreador y Hoy dicen la misma distancia y el mismo tiempo."] = "화살표, 지도, 추적기, «오늘»이 같은 거리와 같은 시간을 알려 줘요.",

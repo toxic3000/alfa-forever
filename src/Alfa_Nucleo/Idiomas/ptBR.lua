@@ -6974,6 +6974,7 @@ AlfaNucleoIdiomas.ptBR = {
 	["La flecha ya no sigue tu ruta para juntar."] = "A seta não segue mais sua rota de coleta.",
 	["La flecha ya no sigue tu vuelta de caza."] = "A seta não segue mais a sua volta de caça.",
 	["La flecha ya no te hace rodear al salir de Ventormenta ni de otras ciudades: encuentra el paso a pie también ahí."] = "A seta não te faz mais dar voltas ao sair de Ventobravo ou de outras cidades: ela encontra o caminho a pé lá também.",
+	["La flecha ya no te manda a través de 99 objetos del mundo que su mapa no tenía."] = "A seta não manda mais você atravessar 99 objetos do mundo que faltavam no mapa dela.",
 	["La flecha ya sabe bajar: si lo tuyo está justo debajo, te lleva a donde se puede saltar y te lo dice, en vez de mandarte a dar toda la vuelta."] = "A seta já sabe descer: se o que você busca está logo abaixo, ela leva até onde dá para pular e avisa, em vez de mandar dar toda a volta.",
 	["La flecha, el mapa y el rastreador dicen la misma distancia y te llevan a lo más cercano de verdad: al salir de una ciudad ya no rodea."] = "A seta, o mapa e o rastreador mostram a mesma distância e te levam ao mais perto de verdade: nada de voltas ao sair de uma cidade.",
 	["La flecha, el mapa, el rastreador y Hoy dicen la misma distancia y el mismo tiempo."] = "A seta, o mapa, o rastreador e o Hoje mostram a mesma distância e o mesmo tempo.",

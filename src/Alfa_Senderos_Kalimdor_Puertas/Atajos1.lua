@@ -91,7 +91,7 @@ S.AgregarAtajos(1, {
 [1577]="b4:mwo.hx,p88.hq feg:mwo.bj,p88.bc p0g:mwo.dw,p88.dp",
 [1630]="p00:9hc.er,fsw.de,jcw.df 4c8:a8.6c,92w.4j,9hc.hd",
 [1631]="gzk:kxs.4a",
-[1632]="3s:bg8.mt,k54.mx,p28.ov,p5c.p2 6bc:bg8.hu,k54.hy,p28.jv,p5c.k2 934:bg8.qb,k54.qf,p28.sc,p5c.sj bg8:3s.p1,6bc.k2,934.sj k54:3s.p5,6bc.k6,934.sn p28:3s.ow,6bc.jx,934.se p5c:3s.ql,6bc.lm,p28.7x ans:bg8.25 bug:4qg.74,bg8.39,k54.8u,p5c.c7",
+[1632]="3s:bg8.mt,p28.ov,p5c.p2 6bc:bg8.hu,p28.jv,p5c.k2 934:bg8.qb,p28.sc,p5c.sj bg8:3s.p1,6bc.k2,934.sj p28:3s.ow,6bc.jx,934.se p5c:3s.ql,6bc.lm,p28.7x ans:bg8.25 bug:4qg.74,bg8.39,k54.8u,p5c.c7",
 [1633]="a9s:b28.2s bgg:b28.3t p6o:p8g.3l",
 [1634]="1z4:e9.39 p4o:p60.3h",
 [1637]="ag:c0.5b lbs:p80.51 np4:p80.46 p94:p80.46 pa0:p80.4d",

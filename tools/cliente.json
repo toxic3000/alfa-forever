@@ -88,9 +88,7 @@
    "mosaicos": 988
   }
  },
- "pendiente": [
-  "Senderos: 99 objetos que el juego no había bajado el 2/12 no están en el mapa a pie (488 de 1796 pedazos). Volver a extraer, unir y empacar: docs/notas-1.7.2/tanda-3-mapa.md"
- ],
+ "pendiente": [],
  "tablas": {
   "AreaTable": {
    "filas": 1375,

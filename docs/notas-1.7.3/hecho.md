@@ -63,4 +63,21 @@ Plan: `docs/PLAN-1.7.3.md` (los siete puntos con su visto bueno del 12/12). Cada
 
 ## 3. El mapa a pie
 
-(abajo, al terminar de comparar)
+- **H:** en la 1.7.2, 99 modelos (M2) quedaron «sin forma» en la caché de `tools/senderos_modelos.py` porque el juego aún no los bajaba el
+  2/12. La corrida del 12/12 (`extraer` con `rehacer`, `unir`, saltos `extraer`/`escoger` y `senderos.py empacar 0 1 2991`) los volvió a
+  leer: los 99 tienen forma; los otros 1 277 «sin forma» siguen igual (no tienen colisión o vienen cifrados). Cambian 270 de 1 752
+  pedazos.
+- **Cómo se comparó:** lo de la 1.7.2 quedó en `fuentes/senderos_172`; una copia de HEAD (`git worktree` en `%TEMP%/alfa172`, `fuentes/`
+  por uniones y `senderos` apuntando a la copia) midió lo mismo con el mapa viejo. Las mismas herramientas, los mismos destinos.
+- **Caminos de los bots** (`senderos_revisar.py 0|1 --comparar`, 400 por continente): iguales (100 % encontrados, mediana 0,93/0,93 y
+  0,94/0,93, los 12 peores los mismos).
+- **Pisos de llegada** (`senderos_medir.py pisos 0 1`): idénticos (Este: bien 12 675, mal 1; Kalimdor: bien 13 550). La tabla
+  `LlegadasPie.lua` salió igual. 31 destinos llegan a una celda que ahora tiene un piso más (el objeto que ya tiene forma); llegan al
+  mismo piso de antes.
+- **Caminatas entre lugares de viaje** (`andar.py`): de 7 716, 10 cambian 5 yd o menos.
+- **Rodeos por destino** (`senderos_medir.py rodeos`): Este, 1 rodeo menos; 2 destinos nuevos con «piso dudoso» (dos objetos de las
+  Tierras de la Peste del Este donde ahora hay un piso más en su celda; siguen llegando al piso correcto). Kalimdor: igual destino por destino.
+- **Decisión:** ningún destino empeora sin razón: el mapa entra.
+- Pruebas con el mapa nuevo: 173 tramo, 150 y 158 senderos, 158 buscador, planificador y desvío, 155 viajes, 170 óptimo y ruta mixta,
+  159 tu ruta, 171 previas, 172 pisos, lejos, cerca y tranvía: 0 errores.
+- Firmas: `cliente.py aceptar terreno` (quita el apuntado de los 99), `legal.py --huellas`.

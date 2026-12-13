@@ -6974,6 +6974,7 @@ AlfaNucleoIdiomas.deDE = {
 	["La flecha ya no sigue tu ruta para juntar."] = "Der Pfeil folgt deiner Sammelroute nicht mehr.",
 	["La flecha ya no sigue tu vuelta de caza."] = "Der Pfeil folgt deiner Jagdrunde nicht mehr.",
 	["La flecha ya no te hace rodear al salir de Ventormenta ni de otras ciudades: encuentra el paso a pie también ahí."] = "Der Pfeil schickt dich beim Verlassen von Sturmwind und anderen Städten nicht mehr auf Umwege: Er findet auch dort den Fußweg.",
+	["La flecha ya no te manda a través de 99 objetos del mundo que su mapa no tenía."] = "Der Pfeil schickt dich nicht mehr durch 99 Objekte der Welt, die seiner Karte fehlten.",
 	["La flecha ya sabe bajar: si lo tuyo está justo debajo, te lleva a donde se puede saltar y te lo dice, en vez de mandarte a dar toda la vuelta."] = "Der Pfeil kann jetzt nach unten: Liegt dein Ziel direkt unter dir, führt er dich zur Absprungstelle und sagt es dir, statt dich außen herum zu schicken.",
 	["La flecha, el mapa y el rastreador dicen la misma distancia y te llevan a lo más cercano de verdad: al salir de una ciudad ya no rodea."] = "Pfeil, Karte und Questliste zeigen dieselbe Entfernung und bringen dich zum wirklich Nächsten: kein Umweg mehr aus einer Stadt hinaus.",
 	["La flecha, el mapa, el rastreador y Hoy dicen la misma distancia y el mismo tiempo."] = "Pfeil, Karte, Tracker und Heute zeigen dieselbe Entfernung und dieselbe Zeit.",

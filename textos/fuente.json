@@ -27875,6 +27875,10 @@
   "en": "The arrow no longer sends you the long way out of Stormwind or other cities: it finds the walking path there too.",
   "origen": "Alfa_Bienvenida"
  },
+ "La flecha ya no te manda a través de 99 objetos del mundo que su mapa no tenía.": {
+  "en": "The arrow no longer sends you through 99 world objects its map was missing.",
+  "origen": "Alfa_Bienvenida"
+ },
  "La flecha ya sabe bajar: si lo tuyo está justo debajo, te lleva a donde se puede saltar y te lo dice, en vez de mandarte a dar toda la vuelta.": {
   "en": "The arrow can go down: if your target is right below, it takes you to where you can jump and tells you so, instead of sending you all the way around.",
   "origen": "Alfa_Bienvenida"

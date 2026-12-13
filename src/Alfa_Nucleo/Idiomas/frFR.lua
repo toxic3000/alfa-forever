@@ -6974,6 +6974,7 @@ AlfaNucleoIdiomas.frFR = {
 	["La flecha ya no sigue tu ruta para juntar."] = "La flèche ne suit plus ta route de récolte.",
 	["La flecha ya no sigue tu vuelta de caza."] = "La flèche ne suit plus ta tournée de chasse.",
 	["La flecha ya no te hace rodear al salir de Ventormenta ni de otras ciudades: encuentra el paso a pie también ahí."] = "La flèche ne te fait plus faire de détour pour sortir de Hurlevent ou d'autres villes : elle y trouve aussi le passage à pied.",
+	["La flecha ya no te manda a través de 99 objetos del mundo que su mapa no tenía."] = "La flèche ne t'envoie plus à travers 99 objets du monde qui manquaient à sa carte.",
 	["La flecha ya sabe bajar: si lo tuyo está justo debajo, te lleva a donde se puede saltar y te lo dice, en vez de mandarte a dar toda la vuelta."] = "La flèche sait descendre : si ton but est juste en dessous, elle te mène là où l'on peut sauter et te le dit, au lieu de te faire faire tout le tour.",
 	["La flecha, el mapa y el rastreador dicen la misma distancia y te llevan a lo más cercano de verdad: al salir de una ciudad ya no rodea."] = "La flèche, la carte et le suivi indiquent la même distance et te mènent au plus proche pour de vrai : plus de détour pour sortir d'une ville.",
 	["La flecha, el mapa, el rastreador y Hoy dicen la misma distancia y el mismo tiempo."] = "La flèche, la carte, le suivi et Aujourd'hui indiquent la même distance et le même temps.",

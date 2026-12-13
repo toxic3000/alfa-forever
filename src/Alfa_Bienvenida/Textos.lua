@@ -1632,6 +1632,7 @@ M.EN["Ponerte la caña de pescar ya no detiene el juego, y empezar una pelea tam
 M.EN["Buscar en Alfa responde mientras escribes, sin tirones y con los mismos resultados."] = "Searching Alfa answers as you type, without hitches and with the same results."
 M.EN["«Tu ruta» cuenta cada tramo por el camino de verdad, con sus cerros. Lo que parecía de paso y no lo es, te lo ofrece con los minutos que suma."] = "\"Your route\" counts every leg along the real path, hills included. What looked on the way and isn't, it offers you with the minutes it adds."
 M.EN["Antes del nivel 5, «Lista para entregar» sale una sola vez en tu chat: lo demás ya lo dice el recuadro."] = "Below level 5, \"Ready to turn in\" shows only once in your chat: the tracker already tells you the rest."
+M.EN["La flecha ya no te manda a través de 99 objetos del mundo que su mapa no tenía."] = "The arrow no longer sends you through 99 world objects its map was missing."
 
 -- 1.7.2: la nota de la versión
 M.EN["Al momento"] = "Right away"

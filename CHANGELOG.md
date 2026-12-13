@@ -17,7 +17,7 @@ Menos jalones al jugar, y «Tu ruta» y la flecha cuentan con el camino de verda
 - **Antes del nivel 5, «… está lista para entregar» sale una sola vez en tu chat.** Lo demás ya lo dice el recuadro.
 
 *La flecha*
-- MAPA
+- **La flecha ya no te manda a través de 99 objetos del mundo** que su mapa a pie no tenía, en 270 pedazos de los dos continentes. Los caminos y los lugares de llegada de siempre siguen igual.
 
 **English**
 
@@ -32,7 +32,7 @@ Menos jalones al jugar, y «Tu ruta» y la flecha cuentan con el camino de verda
 - **Below level 5, "… is ready to turn in" shows only once in your chat.** The tracker already tells you the rest.
 
 *The arrow*
-- MAP
+- **The arrow no longer sends you through 99 world objects** its walking map was missing, across 270 pieces of both continents. The usual paths and arrival spots stay the same.
 
 ## 1.7.2 — Al momento (12/12/2026)
 

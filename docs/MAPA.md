@@ -40,7 +40,7 @@ lo de «Si pasa esto, mira aquí» vive en `tools/mapa.py`). `tools/prueba.py` r
 
 ## Los módulos
 
-### `src/Alfa_Bienvenida/` — 30 archivos. 17.311 líneas
+### `src/Alfa_Bienvenida/` — 30 archivos. 17.324 líneas
 Pruebas que lo usan (58): `prueba_157_jauria.lua`, `prueba_157_plano.lua`, `prueba_159_calma_lobo.lua`, `prueba_159_calma_mensajes.lua`, `prueba_159_menu_ajustes.lua`, `prueba_172_configura.lua`, `prueba_172_estilo.lua`, `prueba_172_primeros.lua` y más
 
 - `Acomodar.lua` — acomodar la pantalla (1.3.1; 1.4.0: todo se mueve)
@@ -74,8 +74,8 @@ Pruebas que lo usan (58): `prueba_157_jauria.lua`, `prueba_157_plano.lua`, `prue
 - `Ventana.lua` — la ventana de Alfa, más cómoda (1.3.7)
 - `Zen.lua` — el modo Zen (1.3.8)
 
-### `src/Alfa_Bolsas/` — 35 archivos. 14.324 líneas
-Pruebas que lo usan (43): `prueba_157_bolsas.lua`, `prueba_159_candado.lua`, `prueba_162_destrabar.lua`, `prueba_170_oro_sesion.lua`, `prueba_170_valor.lua`, `prueba_171_cuadro.lua`, `prueba_171_pelea.lua`, `prueba_172_perdidos.lua` y más
+### `src/Alfa_Bolsas/` — 35 archivos. 14.334 líneas
+Pruebas que lo usan (45): `prueba_159_candado.lua`, `prueba_162_destrabar.lua`, `prueba_170_oro_sesion.lua`, `prueba_170_valor.lua`, `prueba_171_cuadro.lua`, `prueba_171_pelea.lua`, `prueba_172_perdidos.lua`, `prueba_173_pelea.lua` y más
 
 - `Abrir.lua` — «Abrir» y «Aprender» en el momento 1.4.0 (diario, 92 y 93)
 - `Acomodar.lua` — acomodar con un clic 1.3.0
@@ -668,8 +668,8 @@ Pruebas que lo usan (1): `prueba_121.lua`
 - `Voz.lua` — lo importante, en voz alta (1.4.3, mejora 83)
 - `Zonas.lua` — llegar a una zona se siente (1.3.7)
 
-### `src/Alfa_Pesca/` — 25 archivos. 11.133 líneas
-Pruebas que lo usan (24): `prueba_147_pesca.lua`, `prueba_148_c_pesca.lua`, `prueba_149_f.lua`, `prueba_150_final.lua`, `prueba_150_pesca_pelea.lua`, `prueba_156_limpieza.lua`, `prueba_159_calma_nivel.lua`, `prueba_170_valor.lua` y más
+### `src/Alfa_Pesca/` — 25 archivos. 11.174 líneas
+Pruebas que lo usan (25): `prueba_148_c_pesca.lua`, `prueba_149_f.lua`, `prueba_150_final.lua`, `prueba_150_pesca_pelea.lua`, `prueba_156_limpieza.lua`, `prueba_159_calma_nivel.lua`, `prueba_170_valor.lua`, `prueba_173_pesca.lua` y más
 
 - `Aqui.lua` — qué pica aquí y tus mejores lugares (1.4.2)
 - `Barra.lua` — la barra de pesca
@@ -721,7 +721,7 @@ Pruebas que lo usan (30): `prueba_155_caza.lua`, `prueba_155_datos.lua`, `prueba
 
 - `BaseAlfa.lua` — los puntos de la base de nodos propia (1.4.7; 1.5.0 a pedido)
 
-### `src/Alfa_Rutas/` — 99 archivos. 49.567 líneas
+### `src/Alfa_Rutas/` — 99 archivos. 49.612 líneas
 Pruebas que lo usan (124): `prueba_172_sin_datos.lua`, `prueba_172_trozos.lua`, `prueba_172_uso.lua`, `prueba_172_vuelta_oro.lua`, `prueba_botones.lua`, `prueba_humedales.lua`, `prueba_letras.lua`, `prueba_rutas.lua` y más
 
 - `Ajustar.lua` — «Tu ruta» se acomoda sola (1.7.0, R3 y R4)
@@ -824,7 +824,7 @@ Pruebas que lo usan (124): `prueba_172_sin_datos.lua`, `prueba_172_trozos.lua`, 
 - `Vuelta.lua` — entregar lo listo 1.2.8; 1.5.9: la ruta es la de «¿Qué quieres hacer?» (Hacer.lua) con solo lo listo
 - `VueltaOro.lua` — cómo salió tu vuelta de oro (1.7.1, U3)
 
-### `src/Alfa_Senderos_Este/` — 2 archivos. 338 líneas
+### `src/Alfa_Senderos_Este/` — 2 archivos. 339 líneas
 
 - `Mapa0_1.lua` — el mapa a pie de Alfa (mapa 0). Lo arma tools/senderos.py desde el terreno del juego instalado (alturas, agua, edificios y objetos con los que choca tu…
 - `Saltos0_1.lua` — las bajadas del mapa a pie (mapa 0). Lo arma tools/senderos_saltos.py empacar desde el terreno del juego instalado. No se edita a mano
@@ -844,7 +844,7 @@ Pruebas que lo usan (124): `prueba_172_sin_datos.lua`, `prueba_172_trozos.lua`, 
 - `Mapa0_4.lua` — el mapa a pie de Alfa (mapa 0). Lo arma tools/senderos.py desde el terreno del juego instalado (alturas, agua, edificios y objetos con los que choca tu…
 - `Saltos0_4.lua` — las bajadas del mapa a pie (mapa 0). Lo arma tools/senderos_saltos.py empacar desde el terreno del juego instalado. No se edita a mano
 
-### `src/Alfa_Senderos_Este_Puertas/` — 2 archivos. 1.019 líneas
+### `src/Alfa_Senderos_Este_Puertas/` — 2 archivos. 1.018 líneas
 
 - `Atajos0.lua` — los atajos del grafo de puertas (con bajadas) (mapa 0). Lo arma tools/senderos_saltos.py empacar desde el terreno del juego instalado. No se edita a mano
 - `Puertas0.lua` — el grafo de puertas del mapa a pie (mapa 0). Lo arma tools/senderos.py empacar (tools/senderos_puertas.py) desde los pedazos del mapa a pie. No se edita a…
@@ -911,7 +911,7 @@ Pruebas que lo usan (6): `prueba_132_hoy.lua`, `prueba_137_oficios.lua`, `prueba
 - `Textos.lua` — textos en inglés para clientes que no son esMX/esES El español es el idioma principal
 - `Ventana.lua` — la ventana
 
-### `motor/Alfa/Base/` — 13 archivos. 2.752 líneas
+### `motor/Alfa/Base/` — 13 archivos. 2.760 líneas
 
 - `Ajustes.lua` — los ajustes de Alfa en AlfaDB.settings (1.4.7)
 - `Base.lua` — la base propia de Alfa (1.4.7), sin Polestar
@@ -948,7 +948,7 @@ Pruebas que lo usan (6): `prueba_132_hoy.lua`, `prueba_137_oficios.lua`, `prueba
 - `Alerts.lua` — los avisos de transporte (1.5.0, escrito de cero)
 - `Arrow.lua` — la flecha que te lleva (motor/Alfa/Nav/Arrow.lua)
 
-### `motor/Alfa/Quests/` — 1 archivos. 504 líneas
+### `motor/Alfa/Quests/` — 1 archivos. 519 líneas
 
 - `PartyChat.lua` — tus misiones en el chat
 
@@ -956,7 +956,7 @@ Pruebas que lo usan (6): `prueba_132_hoy.lua`, `prueba_137_oficios.lua`, `prueba
 
 - `Toast.lua` — la tarjeta de un raro
 
-### `motor/Alfa/UI/` — 11 archivos. 6.100 líneas
+### `motor/Alfa/UI/` — 11 archivos. 6.199 líneas
 
 - `Bienvenida.lua` — cuándo sale la bienvenida
 - `Buscador.lua` — el buscador lleva a la Enciclopedia
@@ -970,7 +970,7 @@ Pruebas que lo usan (6): `prueba_132_hoy.lua`, `prueba_137_oficios.lua`, `prueba
 - `Options.lua` — La ventana principal de Alfa (docs/INTERFAZ.md). Basada en la ventana de opciones de Polestar (, The Polestar authors); reescrita por Arriba, en el armazon…
 - `Teclas.lua` — los atajos de teclado del addon Alfa
 
-### `motor/Alfa/Viaje/` — 17 archivos. 10.939 líneas
+### `motor/Alfa/Viaje/` — 17 archivos. 11.038 líneas
 
 - `Aprende.lua` — lo que Alfa aprende del juego al viajar (1.4.9)
 - `Buscador.lua` — el buscador de caminos a pie (1.5.8)

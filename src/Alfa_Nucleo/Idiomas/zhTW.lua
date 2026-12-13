@@ -6974,6 +6974,7 @@ AlfaNucleoIdiomas.zhTW = {
 	["La flecha ya no sigue tu ruta para juntar."] = "箭頭不再跟隨你的採集路線。",
 	["La flecha ya no sigue tu vuelta de caza."] = "箭頭不再跟隨你的狩獵路線。",
 	["La flecha ya no te hace rodear al salir de Ventormenta ni de otras ciudades: encuentra el paso a pie también ahí."] = "離開暴風城或其他城市時，箭頭不再讓你繞遠路：在城裡也能找到步行的路。",
+	["La flecha ya no te manda a través de 99 objetos del mundo que su mapa no tenía."] = "箭頭不再讓你穿過它地圖上缺少的 99 個世界物體。",
 	["La flecha ya sabe bajar: si lo tuyo está justo debajo, te lleva a donde se puede saltar y te lo dice, en vez de mandarte a dar toda la vuelta."] = "箭頭會往下走了：目標就在腳下時，它會帶你到能跳下去的地方並提醒你，而不是讓你繞一大圈。",
 	["La flecha, el mapa y el rastreador dicen la misma distancia y te llevan a lo más cercano de verdad: al salir de una ciudad ya no rodea."] = "箭頭、地圖和追蹤器顯示相同的距離，並帶你去真正最近的地方：出城時不再繞遠路。",
 	["La flecha, el mapa, el rastreador y Hoy dicen la misma distancia y el mismo tiempo."] = "箭頭、地圖、追蹤器和「今天」顯示相同的距離和時間。",
