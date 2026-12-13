@@ -217,6 +217,12 @@ end
 local function irA(o, volando)
   local p = o.mundo or P.Lugar(o, yo.c, yo.wx, yo.wy)
   if os.getenv("BANCO_CRUCES") and p and p.c and p.c ~= yo.c then print("   CRUCE", nivel, o.tipo, o.mision or o.transporte or "", tostring((G.Actual() or {}).id)) end
+  -- 1.7.6: BANCO_PASOS=55 dice cada paso desde ese nivel (nivel, qué, misión, continente de antes y de después, zona)
+  local desde = tonumber(os.getenv("BANCO_PASOS") or "")
+  if desde and nivel >= desde then
+    local _, v = G.PasoVivo()
+    print("   PASO", nivel, o.tipo, o.mision or o.transporte or "", tostring(yo.c) .. ">" .. tostring(p and p.c), v and v.zona or "")
+  end
   if p and p.c then ir(p.c, p.wx, p.wy, volando and p.c == yo.c) end
   return p
 end
