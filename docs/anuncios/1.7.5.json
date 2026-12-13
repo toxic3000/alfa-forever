@@ -1,0 +1,28 @@
+{
+  "formato": 2,
+  "tema": "Menos mar",
+  "estilo": "dorado",
+  "tarjetas": [
+    {
+      "etiqueta": "Guías de nivel",
+      "titulo": "Menos mar",
+      "subtitulo": "Antes de mandarte al otro lado del mar, la guía te pone a cazar aquí si una misión de este lado solo espera tu nivel.",
+      "fondo": "puerto-noche",
+      "capturas": [
+        {
+          "captura": "175-recuadro-cazar",
+          "escena": "galeria175_cazar.lua",
+          "entorno": {
+            "BANCO_FIEL": "1"
+          }
+        }
+      ],
+      "llamada": {
+        "texto": "Primero, cazar aquí",
+        "boton": "Caza aquí hasta nivel 41",
+        "captura": 0
+      },
+      "alt": "Alfa 1.7.5, el recuadro de tu guía de nivel en el Pantano de las Penas: «Caza aquí hasta nivel 41», con tu nivel 39 de 41 y lo que te falta de experiencia, antes de tomar el barco."
+    }
+  ]
+}
