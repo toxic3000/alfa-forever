@@ -484,6 +484,11 @@ function UI.Combate(si)
 	-- 1.4.0 (control): en combate no atrapa clics nunca (antes solo en modo
 	-- foco): un clic a un bicho junto a ella llega al bicho.
 	f:EnableMouse(not combate)
+	-- 1.7.8 (pelea): el globo que ya estaba al empezar la pelea se atenúa (su X y Esc lo cierran).
+	if g then
+		if combate and g:IsShown() then g.alfaAtenuado = true g:SetAlpha(K.AVISO_EN_PELEA or 0.35)
+		elseif not combate and g.alfaAtenuado then g.alfaAtenuado = nil g:SetAlpha(1) end
+	end
 	if combate then
 		-- en combate no corre: aparece en su lugar (lo que iba a decir espera)
 		if llegando() then
@@ -851,6 +856,17 @@ local function construirGlobo()
 		if c and M.AlCerrarGlobo then K.Llamar(M.AlCerrarGlobo, c) end
 	end, { tam = 18, icono = 9, ayuda = L["Cerrar"] })
 	g.Cerrar:SetPoint("TOPRIGHT", g, "TOPRIGHT", -4, -4)
+	-- 1.7.8 (pelea): en plena pelea, Esc también lo cierra (Kit/Ventanas.lua, K.CerrableEnPelea).
+	if K.CerrableEnPelea then
+		K.CerrableEnPelea("lya.globo", {
+			visible = function() return g ~= nil and g:IsVisible() and actual ~= nil end,
+			cerrar = function()
+				local c = actual
+				UI.Callar(true)
+				if c and M.AlCerrarGlobo then K.Llamar(M.AlCerrarGlobo, c) end
+			end,
+		})
+	end
 	g.B1 = K.Boton(g, "", clicBoton, { tipo = "acento", tam = "chico" })
 	g.B2 = K.Boton(g, "", clicBoton, { tipo = "fantasma", tam = "chico" })
 	-- 1.2.7: en el globo compacto, el texto completo con el ratón encima.
@@ -1085,6 +1101,7 @@ function UI.Callar(ya)
 	end
 	-- 1.3.1: lo importante que esperaba su turno (la cola de Cerebro.lua).
 	if habia and M.AlCallarGlobo then pcall(M.AlCallarGlobo) end
+	if K.ActualizarEscPelea then K.ActualizarEscPelea() end -- 1.7.8 (pelea)
 end
 
 ---------------------------------------------------------------------------

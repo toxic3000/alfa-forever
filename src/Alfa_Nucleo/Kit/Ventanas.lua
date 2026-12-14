@@ -843,12 +843,33 @@ local function bajoAnuncio()
 	for _, n in ipairs(TAPAN) do y = max(y, bajo(rawget(_G, n), pl, pr, pt)) end
 	return y
 end
+-- 1.7.8 (pelea): ¿es un marco que el juego protege ahora? (en pelea no se le puede esconder,
+-- mover ni cambiar el ratón: lo que haga falta, con su opacidad y al terminar).
+local function protegidoEnPelea(f)
+	if not (InCombatLockdown and InCombatLockdown()) then return false end
+	if type(f) ~= "table" or type(f.IsProtected) ~= "function" then return false end
+	local ok, si = pcall(f.IsProtected, f)
+	return ok and si == true
+end
+K.ProtegidoEnPelea = protegidoEnPelea
+local function ratonDe(f, on)
+	if f and f.EnableMouse and not protegidoEnPelea(f) then f:EnableMouse(on) end
+end
+-- ¿En pelea? (N.EnPelea, Momentos.lua: el candado, tu combate, un duelo o tu grupo en una instancia)
+local peleaRegen = false -- (de PLAYER_REGEN_DISABLED a ENABLED: llega antes del candado)
+local function enPelea()
+	if peleaRegen then return true end
+	if type(N.EnPelea) == "function" then return (N.EnPelea(true)) and true or false end
+	return InCombatLockdown and InCombatLockdown() and true or false
+end
+K.EnPelea = enPelea
+local actualizarEsc -- (abajo: Esc cierra los avisos en pelea)
 local function recolocar()
 	if not ancla then return end
 	local y = bajoAnuncio()
 	ancla.alfaBajoAnuncio = y > 0 or nil
 	for _, a in ipairs(avisos) do
-		if a.alfaVivo and a:IsShown() then
+		if a.alfaVivo and a:IsShown() and not protegidoEnPelea(a) then
 			a:ClearAllPoints()
 			a:SetPoint("TOP", ancla, "TOP", 0, -y)
 			-- 1.5.0 (UX): un poco más de aire entre tarjetas (cada una lleva su sombra).
@@ -876,41 +897,177 @@ local function quitar(a)
 		a.salida:Play()
 		-- (por si la animación no termina: el marco se escondió con su padre, etc.)
 		N.Despues(0.5, function() if a.alfaSaliendo and not a.alfaVivo then a.alfaSaliendo = nil a:Hide() end end)
+	elseif protegidoEnPelea(a) then
+		-- 1.7.8 (pelea): algo protegido adentro (un botón seguro): el juego no deja esconderlo en
+		-- pelea. Se vuelve invisible, nada suyo toma el clic, y se esconde al terminar la pelea.
+		a.alfaSaliendo = nil
+		a.alfaEsconderLuego = true
+		a:SetAlpha(0)
+		for _, campo in ipairs({ "BotonCerrar", "Boton", "Boton2" }) do ratonDe(a[campo], false) end
 	else
 		a.alfaSaliendo = nil
+		a.alfaEsconderLuego = nil
 		a:Hide()
 	end
 	recolocar()
 	local fn = a.alfaAlCerrar
 	a.alfaAlCerrar = nil
 	if vivo and fn then K.Llamar(fn, a) end
+	if actualizarEsc then actualizarEsc() end
 end
 
 -- 1.3.7: en plena pelea los avisos no atrapan clics (se quedan hasta que
--- acaba): el cuerpo, la X y los botones que no son del juego no toman el ratón.
+-- acaba): el cuerpo y los botones que no son del juego no toman el ratón.
 -- Un botón seguro (abre algo del juego) sí, porque se toca a propósito.
+-- 1.7.8 (pelea, Toxic: el aviso de bolsas «no se podía cerrar» en plena pelea): la X SÍ toma el
+-- clic en pelea (antes también se apagaba y el aviso se quedaba hasta el final: vencer esperaba
+-- la pelea). Es un botón chico que dibuja su ícono: no estorba al mundo. Esc también lo cierra.
 local function ratonAviso(a, on)
-	a:EnableMouse(on)
-	for _, campo in ipairs({ "BotonCerrar", "Boton", "Boton2" }) do
+	ratonDe(a, on)
+	for _, campo in ipairs({ "Boton", "Boton2" }) do
 		local b = a[campo]
-		if b and b.EnableMouse and not (on == false and b.alfaSeguro) then b:EnableMouse(on) end
+		-- 1.7.8 (revisión pelea): un botón seguro tampoco (antes sí): en pelea el seguro del Kit no
+		-- se pone (Basicos.lua, atributosDe) y su clic solo cerraba el aviso; era un clic atrapado.
+		if b and b.EnableMouse then ratonDe(b, on) end
 	end
+	-- (la X: siempre que el aviso se vea; nunca la de uno que ya se cerró)
+	ratonDe(a.BotonCerrar, a.alfaVivo == true or on)
 	a.alfaSinRaton = not on or nil
+end
+-- 1.7.8 (pelea): lo que ya estaba al empezar la pelea se atenúa (no tapa lo de en medio); lo que
+-- salió en pelea porque lo pediste o era urgente de verdad, entero. Al terminar, todo entero.
+K.AVISO_EN_PELEA = 0.35
+local function atenuar(a, si)
+	if not (a.alfaVivo and not a.alfaEsconderLuego) then return end
+	if si and not a.alfaEnteroEnPelea then
+		a.alfaAtenuado = true
+		a:SetAlpha(K.AVISO_EN_PELEA)
+	elseif not si and a.alfaAtenuado then
+		a.alfaAtenuado = nil
+		a:SetAlpha(1)
+	end
 end
 local function ratonAvisos(on)
 	for _, a in ipairs(avisos) do
 		if a.alfaVivo or a.alfaSinRaton then ratonAviso(a, on) end
+		atenuar(a, not on)
+		-- (el que se volvió invisible en pelea porque el juego no dejaba esconderlo: ahora sí)
+		if on and a.alfaEsconderLuego and not a.alfaVivo then
+			a.alfaEsconderLuego = nil
+			a:Hide()
+			a:SetAlpha(1)
+		end
 	end
+	if actualizarEsc then actualizarEsc() end
 end
 K.RatonAvisos = ratonAvisos -- (para el banco)
 function K.RecolocarAvisos() if ancla then recolocar() end end
 function K.Avisos() return avisos end -- (para el banco: los marcos de la pila, el más nuevo primero)
 function K.AvisosBajoAnuncio() return ancla ~= nil and ancla.alfaBajoAnuncio == true end
+
+---------------------------------------------------------------------------
+-- 1.7.8 (pelea): Esc cierra lo de Alfa que se ve en plena pelea, de uno en uno (el aviso más
+-- nuevo primero; luego lo que otros registren, como el globo de Lya). Fuera de pelea Esc sigue
+-- siendo del juego (los avisos no están en su lista: K.CERRAR_CON_ESC).
+--   K.CerrableEnPelea(clave, { visible = fn() -> bool, cerrar = fn() })
+-- Cómo: un marco vacío con nombre (AlfaAvisosEsc, sin tamaño ni ratón) va en UISpecialFrames y
+-- solo se muestra en pelea mientras hay algo que cerrar. Esc lo esconde (lo hace el juego, en
+-- pelea también) y su OnHide cierra lo de arriba; si queda más, vuelve a mostrarse.
+---------------------------------------------------------------------------
+local cerrables, ordenCerrables = {}, {}
+function K.CerrableEnPelea(clave, op)
+	if type(clave) ~= "string" or type(op) ~= "table" then return end
+	if not cerrables[clave] then ordenCerrables[#ordenCerrables + 1] = clave end
+	cerrables[clave] = op
+	if actualizarEsc then actualizarEsc() end
+end
+local function avisoArriba()
+	for _, a in ipairs(avisos) do
+		if a.alfaVivo and not a.alfaEsconderLuego and a:IsVisible() then return a end
+	end
+	return nil
+end
+local function cerrableArriba()
+	for i = #ordenCerrables, 1, -1 do
+		local op = cerrables[ordenCerrables[i]]
+		local ok, si = N.Intentar("kit.escPelea", op.visible)
+		if ok and si then return op end
+	end
+	return nil
+end
+local esc, escPropio = nil, false
+local function hayQueCerrar() return avisoArriba() ~= nil or cerrableArriba() ~= nil end
+actualizarEsc = function()
+	local si = enPelea() and hayQueCerrar()
+	if not esc then
+		if not si then return end
+		esc = CreateFrame("Frame", "AlfaAvisosEsc", UIParent)
+		esc:SetSize(1, 1)
+		esc:SetPoint("TOPLEFT", UIParent, "TOPLEFT", 0, 0)
+		esc:EnableMouse(false)
+		esc:Hide()
+		esc:SetScript("OnHide", function(self)
+			if escPropio then return end
+			-- 1.7.8 (revisión pelea): se escondió con su padre (Alt+Z, una cinemática), no con Esc:
+			-- sigue «mostrado» y no se cierra nada.
+			if self:IsShown() then return end
+			-- Lo escondió el juego (Esc): se cierra lo de arriba.
+			local a = avisoArriba()
+			if a then
+				a.alfaConEsc = true
+				quitar(a)
+			else
+				local op = cerrableArriba()
+				if op then N.Intentar("kit.escPelea", op.cerrar) end
+			end
+			N.Despues(0, function() if actualizarEsc then actualizarEsc() end end)
+		end)
+		cerrarConEsc("AlfaAvisosEsc")
+	end
+	if si ~= esc:IsShown() then
+		escPropio = true
+		esc:SetShown(si)
+		escPropio = false
+	end
+end
+K.ActualizarEscPelea = function() if actualizarEsc then actualizarEsc() end end
+K.EscPelea = function() return esc end -- (para el banco)
+
 do
 	local ev = CreateFrame("Frame")
 	ev:RegisterEvent("PLAYER_REGEN_DISABLED")
 	ev:RegisterEvent("PLAYER_REGEN_ENABLED")
-	ev:SetScript("OnEvent", function(_, evento) ratonAvisos(evento ~= "PLAYER_REGEN_DISABLED") end)
+	ev:RegisterEvent("DUEL_REQUESTED")
+	ev:RegisterEvent("DUEL_FINISHED")
+	-- 1.7.8 (revisión pelea): tu grupo empieza o deja de pelear en una instancia (sin PLAYER_REGEN_*
+	-- tuyo): lo que se ve se atenúa o vuelve, y Esc deja de ser de Alfa al terminar. Solo cuenta el
+	-- cambio (UNIT_FLAGS llega seguido en grupo).
+	ev:RegisterEvent("UNIT_FLAGS")
+	local antes = false
+	ev:SetScript("OnEvent", function(_, evento, unidad)
+		if evento == "UNIT_FLAGS" then
+			if not (unidad == "player" or (type(unidad) == "string" and unidad:sub(1, 5) == "party")) then return end
+			local ya = enPelea()
+			if ya == antes then return end
+			antes = ya
+			ratonAvisos(not ya)
+			return
+		end
+		N.Despues(0.3, function() antes = enPelea() end)
+		if evento == "PLAYER_REGEN_DISABLED" then peleaRegen = true elseif evento == "PLAYER_REGEN_ENABLED" then peleaRegen = false end
+		if evento == "PLAYER_REGEN_DISABLED" or evento == "DUEL_REQUESTED" then
+			ratonAvisos(false)
+			-- (el duelo lo anota Momentos.lua con el mismo evento: Esc se revisa enseguida)
+			N.Despues(0.1, function() if actualizarEsc then actualizarEsc() end end)
+		elseif evento == "DUEL_FINISHED" then
+			N.Despues(0.2, function() if not enPelea() then ratonAvisos(not (InCombatLockdown and InCombatLockdown())) end end)
+		else
+			-- (aún en duelo o con el grupo peleando: el ratón vuelve, la opacidad espera)
+			ratonAvisos(true)
+			if enPelea() then for _, a in ipairs(avisos) do atenuar(a, true) end end
+			N.Despues(1, function() if not enPelea() then for _, a in ipairs(avisos) do atenuar(a, false) end end end)
+		end
+	end)
 end
 
 -- 1.4.0 (81): la tarjeta nueva, hermana del rastreador. Arriba, la banda de
@@ -1210,6 +1367,8 @@ K.CIERRES_PARA_PREGUNTAR = 3
 local cierresX = {}
 function K.CierresConX(firma) return cierresX[firma] or 0 end
 function K.CerroConX(a)
+	-- 1.7.8 (pelea): cerrar en plena pelea no cuenta (y nunca sale una pregunta en medio).
+	if enPelea() then return false end
 	local firma = a and a.alfaFirma
 	if type(firma) ~= "string" or firma == "" or NO_SE_CALLAN[firma] or (a.alfaO and a.alfaO.alfaPreguntaCallar) then return false end
 	if N.Ajuste and N.Ajuste("nucleo.avisos." .. firma) == false then return false end
@@ -1350,6 +1509,19 @@ end
 K.AvisosSinQueHacer = {}
 
 local enTurno = setmetatable({}, { __mode = "k" }) -- o -> true mientras sale de la cola
+
+-- 1.7.8 (pelea): lo único que sale en plena pelea (además de lo que pediste con un clic): lo que
+-- solo sirve ahí mismo y dice qué hacer en la pelea. Quien lo arma pone o.enPelea = true; aquí,
+-- por su id, lo que ya existía (para no tocar su módulo).
+--   «Te atacan con la caña en la mano» (Pesca/Pelear.lua): tu tecla para ponerte las armas.
+-- Lo urgente que no es de la pelea (tus ajustes vacíos, el barco) espera a que termine.
+K.EN_PELEA = { ["pesca.atacan"] = true }
+local function vaEnPelea(o)
+	return o.enPelea == true or (o.id ~= nil and K.EN_PELEA[o.id] == true)
+end
+K.AvisoVaEnPelea = vaEnPelea
+-- Lo que esperó a que acabara la pelea (para el banco: «AVISO TRAS LA PELEA»).
+K.TRAS_PELEA = { salieron = 0, yaNoServian = 0 }
 
 local function ponerBoton(a, campo, ac, x, y)
 	local b = a[campo] or K.Boton(a, "", nil, { tipo = campo == "Boton" and "acento" or "secundario", tam = "chico" })
@@ -1562,11 +1734,21 @@ function K.Aviso(o)
 			ocupado, motivo = K.AvisosLlenos(), "lleno"
 		else
 			ocupado, motivo = N.Ocupado("aviso", prio)
+			-- 1.7.8 (pelea): lo de la pelea misma sale en pelea; lo demás espera a que acabe.
+			if ocupado and motivo == "combate" and vaEnPelea(o) then ocupado = false end
 		end
 		-- Lo urgente no espera a que se haga lugar: el más viejo lo cede.
 		if ocupado and not (motivo == "lleno" and prio == 1) then
 			local clave = "aviso:" .. tostring(o.id or o.clave or ((o.titulo or "") .. "|" .. (o.texto or "")))
+			local porPelea, desde = motivo == "combate", GetTime and GetTime() or 0
 			N.AlLibre(clave, function()
+				-- 1.7.8 (pelea): lo que esperó a que acabara la pelea sale solo si todavía sirve (sus
+				-- bolsas ya no están llenas: nada). Lo que solo servía en su momento (sirve = false), no.
+				if porPelea and N.SigueSirviendo and not N.SigueSirviendo(o, desde) then
+					K.TRAS_PELEA.yaNoServian = K.TRAS_PELEA.yaNoServian + 1
+					return
+				end
+				if porPelea then K.TRAS_PELEA.salieron = K.TRAS_PELEA.salieron + 1 end
 				enTurno[o] = true
 				local ok, err = pcall(K.Aviso, o)
 				enTurno[o] = nil
@@ -1762,6 +1944,10 @@ function K.Aviso(o)
 	if a.salida then a.salida:Stop() end
 	a.alfaSaliendo = nil
 	a:SetAlpha(1)
+	-- 1.7.8 (pelea): lo que sale en pelea (lo pediste o es de la pelea) va entero; lo demás se
+	-- atenúa si la pelea empieza con él a la vista.
+	a.alfaEsconderLuego, a.alfaAtenuado, a.alfaConEsc = nil, nil, nil
+	a.alfaEnteroEnPelea = enPelea() or nil
 	a.alfaVivo = true
 	a.alfaLeido = nil
 	a.alfaConX = nil
@@ -1781,6 +1967,7 @@ function K.Aviso(o)
 	a.entrada:Play()
 	engancharTapan() -- 1.5.0: los cuadros del juego que aparecieron después
 	recolocar()
+	actualizarEsc()
 	-- 58: lo importante dice qué hacer (un botón) o dónde verlo (o.donde).
 	if prio <= 2 and not botones[1] and not o.donde and not pedido then
 		local l = K.AvisosSinQueHacer
@@ -1804,10 +1991,13 @@ function K.Aviso(o)
 	if N.Emitir then pcall(N.Emitir, "ALFA_AVISO", o) end
 	local function vencer()
 		if not a.alfaVivo or a.alfaTurno ~= turno then return end
-		-- Con el ratón encima (lo estás leyendo) o en plena pelea, espera.
-		local encima = a.IsMouseOver and a:IsMouseOver()
+		-- Con el ratón encima (lo estás leyendo), espera.
+		-- 1.7.8 (pelea): en plena pelea ya no espera (antes se quedaba toda la pelea, y sin poder
+		-- cerrarlo): se va a su tiempo y, si no lo tocaste, queda en «Lo que me perdí».
+		local pelea = enPelea()
+		local encima = not pelea and a.IsMouseOver and a:IsMouseOver()
 		if encima then a.alfaLeido = true end
-		if encima or (InCombatLockdown and InCombatLockdown()) then
+		if encima then
 			N.Despues(2, vencer)
 			return
 		end

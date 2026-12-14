@@ -252,7 +252,11 @@ K.JuegoOcupaArriba = juegoOcupado
 -- PLAYER_REGEN_DISABLED llega antes del bloqueo de combate: entre ese y
 -- REGEN_ENABLED cuenta como pelea.
 local pelea = false
-local function enCombate() return pelea or ((InCombatLockdown and InCombatLockdown()) and true) or false end
+-- 1.7.8 (pelea): también un duelo, tu combate o tu grupo peleando en una instancia (N.EnPelea).
+local function enCombate()
+	if pelea or (InCombatLockdown and InCombatLockdown()) then return true end
+	return type(N.EnPelea) == "function" and (N.EnPelea(true)) and true or false
+end
 
 -- La placa de llegada de la flecha (Nav/Arrow.lua, Arrow.PlacaMarco).
 local function placa()
@@ -1742,6 +1746,9 @@ function K.AnuncioChico(o)
 	if type(o) ~= "table" or type(o.titulo) ~= "string" then return false end
 	local A = N.A
 	if N.Oculto and N.Oculto() then return false end
+	-- 1.7.8 (pelea): en plena pelea nada nuevo en medio de la pantalla, tampoco el ícono chico (el
+	-- raro sigue: su anuncio grande sale al terminar si todavía está cerca).
+	if enCombate() then return false end
 	if not fc then armarChico() end
 	K.AnclaAnuncio()
 	colocarAncla()

@@ -535,7 +535,9 @@ step("Barco con menos de 10 s: compacto y ya", function()
   limpiar()
 end)
 
-step("Raro en plena pelea: ícono chico ya y el grande después si sigue ahí", function()
+-- 1.7.8 (pelea, Toxic: «buscamos no obstruir la visibilidad en los momentos más importantes»): en
+-- plena pelea ya no sale ni el ícono chico; el grande, después, si el raro sigue ahí.
+step("Raro en plena pelea: nada en pelea y el grande después si sigue ahí", function()
   limpiar()
   local Rr = RAROS_MOTOR()
   local cerca = { "Thuros" }
@@ -543,7 +545,7 @@ step("Raro en plena pelea: ícono chico ya y el grande después si sigue ahí", 
   Rr.Nearby = function() return cerca end
   pelea(true)
   Rr.Toast.Show({ kind = "rare", id = 61, name = "Thuros", level = 29, zone = "Bosque de Elwynn", map = 1429, x = 50, y = 50, yards = 85 })
-  check(K.AnuncioChicoVisible(), "en plena pelea no salió el ícono chico")
+  check(not K.AnuncioChicoVisible(), "en plena pelea salió el ícono chico")
   check(not anuncio():IsShown(), "el anuncio grande salió en plena pelea")
   pelea(false)
   RUN_TIMERS(3)

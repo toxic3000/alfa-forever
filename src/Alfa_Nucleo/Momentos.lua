@@ -64,7 +64,13 @@ local function reloj()
 end
 local function secreto(v) return issecretvalue ~= nil and type(v) ~= "nil" and issecretvalue(v) and true or false end
 local function num(v) if secreto(v) then return nil end return tonumber(v) end
-local function enCombate() return InCombatLockdown and InCombatLockdown() and true or false end
+-- 1.7.8 (pelea): «en pelea» es más que el candado del juego: también tu combate, un duelo y,
+-- dentro de una instancia, tu grupo peleando (N.EnPelea, abajo).
+local function enCombate()
+	local f = rawget(N, "EnPelea")
+	if type(f) == "function" then return (f()) and true or false end
+	return InCombatLockdown and InCombatLockdown() and true or false
+end
 local function datos() return N.DatosPersonaje("momentos") end
 
 -- El banco de pruebas (el único con FIRE_EVENT) no espera al juego: sus
@@ -326,6 +332,47 @@ local function enInstancia()
 	return ok and not secreto(si) and si == true
 end
 N.EnInstancia = enInstancia
+
+-- 1.7.8 (pelea, Toxic en una mazmorra: «lo mejor es que te deje cerrar cualquier cosa mientras
+-- peleas; buscamos no obstruir la visibilidad en los momentos más importantes, que es en duelos y
+-- batallas»). N.EnPelea() -> bool, motivo ("combate" | "duelo" | "grupo")
+--   el candado del juego (InCombatLockdown), tu combate (UnitAffectingCombat), un duelo (de
+--   DUEL_REQUESTED/DUEL_INBOUNDS a DUEL_FINISHED, cinco minutos como mucho) y, dentro de una
+--   instancia, alguien de tu grupo peleando (el tanque ya jaló y tú sigues saqueando).
+--   Nada nuevo sale en pelea (N.Ocupado); lo que lee el juego nunca es un valor secreto.
+N.DUELO_MAX = 300
+local dueloHasta = -huge
+-- PLAYER_REGEN_DISABLED llega justo antes del candado: desde ahí ya es pelea.
+local regen = false
+local function combateDe(u)
+	local uac = rawget(_G, "UnitAffectingCombat")
+	if type(uac) ~= "function" then return false end
+	local ok, si = pcall(uac, u)
+	return ok and not secreto(si) and si == true
+end
+-- (sinRegen = true: quien ya lleva su propia cuenta de PLAYER_REGEN_* no depende del orden en que
+-- el juego reparte el evento entre los oyentes)
+function N.EnPelea(sinRegen)
+	if (regen and not sinRegen) or (InCombatLockdown and InCombatLockdown()) then return true, "combate" end
+	if combateDe("player") then return true, "combate" end
+	if ahora() < dueloHasta then return true, "duelo" end
+	if enInstancia() then
+		for i = 1, 4 do if combateDe("party" .. i) then return true, "grupo" end end
+	end
+	return false
+end
+function N.EnDuelo() return ahora() < dueloHasta end
+if N.Evento then
+	for _, ev in ipairs({ "DUEL_REQUESTED", "DUEL_INBOUNDS", "DUEL_OUTOFBOUNDS" }) do
+		N.Evento(ev, function() dueloHasta = ahora() + N.DUELO_MAX end)
+	end
+	N.Evento("PLAYER_REGEN_DISABLED", function() regen = true end)
+	N.Evento("PLAYER_REGEN_ENABLED", function() regen = false end)
+	N.Evento("DUEL_FINISHED", function()
+		dueloHasta = -huge
+		if N.BombearMomentos and N.EnEspera and N.EnEspera() > 0 and N.Una then N.Una("nucleo.trasDuelo", 0.5, function() N.Intentar("nucleo.trasDuelo", N.BombearMomentos) end) end
+	end)
+end
 local function calmaMazmorra(t)
 	if t - finPelea >= N.CALMA_MAZMORRA then return false end
 	if N.Ajuste and N.Ajuste("nucleo.calmaMazmorra") == false then return false end
@@ -343,6 +390,9 @@ function N.Ocupado(tipo, p)
 		if sim and (enCarga or t < cargaHasta) then return true, "carga" end
 		return false
 	end
+	-- 1.7.8 (pelea): en pelea no sale nada que se vea, tampoco lo urgente: quien de verdad tiene
+	-- que salir en plena pelea lo dice (K.Aviso: o.enPelea o lo que pidió el jugador con un clic).
+	if p < 2 and enCombate() then return true, "combate" end
 	if p >= 2 then
 		if sim and (enCarga or t < cargaHasta) then return true, "carga" end
 		if enCombate() then return true, "combate" end
@@ -749,6 +799,22 @@ local function sirve(e)
 	if not fn then return true end
 	local ok, si = pcall(fn, e.dato)
 	return not ok or si ~= false
+end
+-- 1.7.8 (pelea): ¿un aviso que esperó (el fin de la pelea) todavía sirve? -> bool
+--   sirve = false: solo servía en su momento; "clave": lo que diga N.SirveSi; un número: tantos
+--   segundos desde que se pidió (desde = cuándo, del reloj del juego); nada: sí.
+function N.SigueSirviendo(o, desde)
+	if type(o) ~= "table" then return true end
+	local s = o.sirve
+	if s == false then return false end
+	if type(s) == "string" then
+		local fn = siguen[s]
+		if not fn then return true end
+		local ok, si = pcall(fn, o.dato)
+		return not ok or si ~= false
+	end
+	if tonumber(s) and tonumber(desde) then return ahora() - tonumber(desde) < tonumber(s) end
+	return true
 end
 -- -> true si quitó algo. Cada 5 s como mucho (la cuenta de la campanita la pide mucho).
 local function repasar(ya)

@@ -336,7 +336,8 @@ PASO("la sombra no toma el ratón; en combate no atrapan clics; se van al cerrar
     end
   end
   FIRE_EVENT("PLAYER_REGEN_DISABLED")
-  REVISA(not a:IsMouseEnabled() and not a.BotonCerrar:IsMouseEnabled(), "en combate el aviso atrapa clics")
+  -- 1.7.8 (pelea): en combate el cuerpo no atrapa clics, pero su X sí (se puede cerrar en plena pelea).
+  REVISA(not a:IsMouseEnabled() and a.BotonCerrar:IsMouseEnabled(), "en combate el aviso atrapa clics (o su X no lo cierra)")
   FIRE_EVENT("PLAYER_REGEN_ENABLED")
   REVISA(a:IsMouseEnabled(), "al acabar el combate el aviso no toma el ratón otra vez")
   a:Cerrar()

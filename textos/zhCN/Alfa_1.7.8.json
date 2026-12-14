@@ -3,5 +3,7 @@
  "Dentro de una mazmorra, la M abre el plano de Alfa con sus jefes: se arrastra, se acerca con la rueda y un punto por jefe te dice cuánto falta. Alt+M, el del juego.": "在副本里按 M 会打开 Alfa 的地图和首领：可以拖动、用滚轮缩放，每个首领一个点告诉你还剩多少。Alt+M 是游戏的地图。",
  "«Tienes algo por abrir» sale una vez por tanda de botín y nunca en plena pelea. Y los cuadros de aviso ya no tienen la sombra negra.": "“你有东西可以打开”每批战利品只提示一次，战斗中绝不出现。提示框也没有黑色阴影了。",
  "Mis misiones va por zona, la tuya primero, con las de mazmorra juntas. También por continente o todas juntas, y cada grupo se pliega.": "我的任务按区域分组，你所在的区域在前，副本任务放在一起。也可以按大陆或全部一起，每组都能折叠。",
- "En una mazmorra, entre pelea y pelea solo sale lo urgente; al salir, una tarjeta con lo que esperó.": "在副本里，两场战斗之间只显示紧急的；出来时用一张卡片告诉你等着的内容。"
+ "En una mazmorra, entre pelea y pelea solo sale lo urgente; al salir, una tarjeta con lo que esperó.": "在副本里，两场战斗之间只显示紧急的；出来时用一张卡片告诉你等着的内容。",
+ "En plena pelea no sale nada nuevo en medio de la pantalla, y lo que ya estaba se atenúa: lo cierras con su × o con Esc, también en un duelo.": "战斗中屏幕中间不会再弹出新东西，已有的会变淡：用 × 或 Esc 关闭，决斗时也一样。",
+ "La tarjeta al terminar una mazmorra ya no encima sus cifras: el tiempo, el daño y los objetos caben cada uno en su columna.": "完成副本时的卡片不再把数字叠在一起：时间、伤害和物品各占一栏。"
 }

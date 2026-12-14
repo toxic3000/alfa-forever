@@ -177,6 +177,9 @@ Po.Unidades = unidades
 ---------------------------------------------------------------------------
 local function numero(v)
 	if type(v) ~= "number" then return "?" end
+	-- 1.7.8: el mismo número corto que la tarjeta de la vuelta («106 mil», con espacio; Resumen.lua).
+	local Rs = M.ResumenVuelta
+	if Rs and Rs.Numero then return Rs.Numero(v) end
 	local ab = rawget(_G, "AbbreviateLargeNumbers")
 	if type(ab) == "function" then
 		local ok, s = pcall(ab, floor(v + 0.5))

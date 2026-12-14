@@ -368,9 +368,9 @@ step("81: los avisos con su estilo y su lugar", function()
       check(a.Boton:GetTop() <= a.Texto:GetBottom() + 0.5, "un botón se encima con el texto")
     end
   end
-  -- En combate no atrapan clics (ni la X ni sus botones).
+  -- En combate no atrapan clics (ni el cuerpo ni sus botones). 1.7.8 (pelea): su X sí, para cerrarlo.
   FIRE_EVENT("PLAYER_REGEN_DISABLED")
-  check(not a1:IsMouseEnabled() and not a1.BotonCerrar:IsMouseEnabled() and not a1.Boton:IsMouseEnabled(), "en combate un aviso atrapa clics")
+  check(not a1:IsMouseEnabled() and a1.BotonCerrar:IsMouseEnabled() and not a1.Boton:IsMouseEnabled(), "en combate un aviso atrapa clics (o su X no lo cierra)")
   FIRE_EVENT("PLAYER_REGEN_ENABLED")
   check(a1:IsMouseEnabled(), "al acabar el combate el aviso no toma el ratón otra vez")
   -- Capturas: la pantalla entera (1920 x 1080 con escala automática) y los avisos de cerca.

@@ -14,6 +14,8 @@ Lo que salió al jugar solo en las mazmorras de Forever: el error rojo, la M que
 - **«Tienes algo por abrir» ya no te persigue:** nunca en plena pelea, uno solo por tanda de botín con todo lo que juntaste, y si lo cierras con la × se calla un rato. Tras tu clic en «Abrir», lo que falta vuelve al momento.
 - **Los cuadros de aviso, sin la sombra negra:** ahora llevan un contorno suave del color de Alfa.
 - **Mis misiones por zona:** «Por terminar» va por zona (la tuya primero), las de mazmorra juntas con su nombre y cada grupo se pliega. También por continente o todas juntas.
+- **En plena pelea, nada te tapa la vista:** no sale nada nuevo en medio de la pantalla (tampoco en un duelo ni cuando tu grupo ya peleó), lo que ya estaba se atenúa y no atrapa tus clics, y lo cierras con su × o con Esc, uno por uno. Lo que sigue sirviendo sale al terminar; «Te atacan con la caña en la mano» sí sale al momento.
+- **La tarjeta «¡Completaste…!» ya no encima sus cifras:** el tiempo, el daño y los objetos caben cada uno en su columna, en todos los idiomas; el tiempo sale corto («33:32», «1 h 05 min») y los números con espacio («106 mil»), también en el podio.
 
 *Calma en las mazmorras*
 - **Entre pelea y pelea, nada que no sea urgente:** lo útil espera unos segundos sin pelea; vencer a un jefe o salir lo suelta. Se apaga en Ajustes.
@@ -43,6 +45,8 @@ Lo que salió al jugar solo en las mazmorras de Forever: el error rojo, la M que
 - **"You have something to open" no longer chases you:** never mid-fight, just one per batch of loot with everything you picked up, and if you close it with the × it stays quiet for a while. After you click "Open", whatever's left comes back right away.
 - **Notification boxes without the black shadow:** now they have a soft outline in Alfa's color.
 - **My quests by zone:** "To finish" goes by zone (yours first), dungeon quests together under their name, and each group folds. Also by continent or all together.
+- **Mid-fight, nothing blocks your view:** nothing new pops up in the middle of the screen (not in a duel either, nor when your group is already fighting), what was already there fades and doesn't catch your clicks, and you close it with its × or with Esc, one at a time. What's still useful shows when the fight ends; "You're attacked with the fishing pole in hand" does show right away.
+- **The "You completed…!" card no longer stacks its numbers:** time, damage and items each fit in their own column, in every language; time shows short ("33:32", "1 h 05 min") and numbers short and clear ("106K"), on the podium too.
 
 *Calm in dungeons*
 - **Between fights, nothing that isn't urgent:** useful notices wait a few seconds out of combat; defeating a boss or leaving lets them out. Turn it off in Settings.

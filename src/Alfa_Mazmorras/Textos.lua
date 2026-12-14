@@ -419,6 +419,9 @@ M.EN = {
 	["Tu tiempo"] = "Your time",
 	["Tu curación"] = "Your healing",
 	["Tu daño"] = "Your damage",
+	-- 1.7.8 (tarjeta): un número grande en corto, con espacio («106 mil», «10 M»)
+	["%s mil"] = "%sK",
+	["%s M"] = "%sM",
 	["objeto de botín"] = "loot item",
 	["objetos de botín"] = "loot items",
 	["Esta vez no te tocó nada poco común. ¡La próxima!"] = "Nothing uncommon dropped for you this time. Next time!",

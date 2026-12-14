@@ -1,7 +1,7 @@
 -- Prueba de la 1.3.7, los momentos (Alfa_Nucleo/Momentos.lua, Kit/Ventanas.lua y Lya;
 -- tools/prueba.py la corre con las demás prueba_*.lua):
 --   * pausas: pantalla de carga (+3 s), cinemática, hablando con un PNJ (lo de ese PNJ
---     sí sale), pelea (lo no urgente espera), estandartes del juego (30-32, 39, 49);
+--     sí sale), pelea (todo espera salvo lo de la pelea, 1.7.8), estandartes del juego (30-32, 39, 49);
 --   * No molestar (/alfa calma, /dnd): lo callado queda en «Lo que me perdí» (50);
 --   * «Te perdiste esto»: los últimos 30 por personaje, el contador del minimapa y el
 --     renglón del menú (51-53);
@@ -82,13 +82,17 @@ step("En una pelea, lo que no es urgente espera a que termine", function()
   local icl = InCombatLockdown
   InCombatLockdown = function() return true end
   check(K.Aviso({ titulo = "En la pelea", lya = false }) == nil, "un aviso no urgente salió en plena pelea")
-  check(type(K.Aviso({ titulo = "Urgente en la pelea", lya = false, prioridad = "urgente" })) == "table", "lo urgente esperó a la pelea")
+  -- 1.7.8 (pelea): lo urgente también espera (Toxic: nada tapa la vista en pelea); solo sale lo
+  -- de la pelea misma (o.enPelea) y lo que pediste con un clic.
+  check(K.Aviso({ titulo = "Urgente en la pelea", lya = false, prioridad = "urgente" }) == nil, "lo urgente salió en plena pelea (1.7.8: espera)")
+  check(type(K.Aviso({ titulo = "De la pelea", lya = false, prioridad = "urgente", enPelea = true })) == "table", "lo de la pelea misma esperó a la pelea")
   correr(3)
   check(not visto("En la pelea"), "salió en plena pelea")
   InCombatLockdown = icl
   FIRE_EVENT("PLAYER_REGEN_ENABLED")
   correr(4)
   check(visto("En la pelea"), "al terminar la pelea no salió lo que esperaba")
+  check(visto("Urgente en la pelea"), "al terminar la pelea no salió lo urgente que esperaba")
 end)
 
 step("Lo que pides tú sale ya", function()

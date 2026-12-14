@@ -26,7 +26,7 @@ local L = N.Textos(M.EN)
 local D = M.D
 
 local type, ipairs, pairs, pcall, tonumber, format, match = type, ipairs, pairs, pcall, tonumber, string.format, string.match
-local max, min, floor = math.max, math.min, math.floor
+local max, min, floor, abs = math.max, math.min, math.floor, math.abs
 
 local Rs = {}
 M.ResumenVuelta = Rs
@@ -417,31 +417,80 @@ local function icono(id)
 	return 134400
 end
 
+-- 1.7.8 (Toxic, foto: «33 min 32 s106mil»): un número grande dicho en corto y con espacio, con el
+-- formato de Alfa (N.Numero: el separador de tu idioma): «9,999», «12.4 mil», «106 mil», «10 M».
+-- Lo usa también el podio (Podio.lua), para que los dos digan lo mismo. -> texto
 local function numero(v)
-	if type(v) ~= "number" then return "?" end
-	if type(AbbreviateLargeNumbers) == "function" then
-		local ok, s = pcall(AbbreviateLargeNumbers, floor(v + 0.5))
-		if ok and type(s) == "string" then return s end
+	v = tonumber(v)
+	if not v then return "?" end
+	local a = abs(v)
+	if a < 10000 then return N.Numero(floor(v + 0.5)) end
+	if a < 999500 then
+		-- (de 100 mil para arriba, sin decimal)
+		local k = a < 99950 and v / 1000 or floor(v / 1000 + 0.5)
+		return format(L["%s mil"], N.Numero(k))
 	end
-	return tostring(floor(v + 0.5))
+	local m = v / 1e6
+	if abs(m) >= 99.95 then m = floor(m + 0.5) end
+	return format(L["%s M"], N.Numero(m))
+end
+Rs.Numero = numero
+
+-- 1.7.8: el tiempo de la vuelta en corto, para su columna: «33:32»; con una hora o más,
+-- «1 h 05 min» (sin los segundos). -> texto
+function Rs.Tiempo(seg)
+	seg = max(0, floor(tonumber(seg) or 0))
+	if seg < 3600 then return format("%d:%02d", floor(seg / 60), seg % 60) end
+	return N.Duracion(seg - seg % 60)
 end
 
--- Una cifra: su número grande y su nombre abajo.
+-- Una cifra: su número grande y su nombre abajo, en una columna de ancho fijo (Rs.Columnas).
 local function cifra(padre)
 	local c = CreateFrame("Frame", nil, padre)
 	c.Valor = K.Texto(c, "cifra", "texto")
 	c.Valor:SetPoint("TOPLEFT", c, "TOPLEFT", 0, 0)
+	c.Valor:SetJustifyH("LEFT")
 	c.Nombre = K.Texto(c, "pequeno", "textoTenue")
 	c.Nombre:SetPoint("TOPLEFT", c.Valor, "BOTTOMLEFT", 0, -2)
+	c.Nombre:SetJustifyH("LEFT")
 	function c:Set(valor, nombre, color)
 		K.Escribir(self.Valor, valor)
 		K.ColorTexto(self.Valor, color or "texto")
 		K.Escribir(self.Nombre, nombre)
-		local w = max(K.AnchoTexto(self.Valor), K.AnchoTexto(self.Nombre))
-		self:SetSize(w, K.AltoTexto(self.Valor) + 2 + K.AltoTexto(self.Nombre))
-		return w
 	end
 	return c
+end
+
+-- 1.7.8 (Toxic, foto: el tiempo se encimaba con el daño): las cifras en columnas de ancho fijo que
+-- reparten el ancho; cada cifra baja de tamaño (K.Encajar) hasta caber en la suya, y todas quedan
+-- del mismo tamaño (el de la que más tuvo que bajar). El nombre va debajo, en dos líneas como mucho.
+-- -> el alto de la fila
+local ROLES_CIFRA = { "cifra", "titulo", "subtitulo", "encabezado", "etiqueta" }
+local ENTRE_COL = 10
+function Rs.Columnas(cifras, x, y, ancho)
+	local n = #cifras
+	if n == 0 then return 0 end
+	local col = floor((ancho - (n - 1) * ENTRE_COL) / n)
+	local desde = 1
+	for _, c in ipairs(cifras) do
+		local rol = K.Encajar(c.Valor, col, ROLES_CIFRA)
+		for i = desde, #ROLES_CIFRA do
+			if ROLES_CIFRA[i] == rol then desde = i break end
+		end
+	end
+	local roles = {}
+	for i = desde, #ROLES_CIFRA do roles[#roles + 1] = ROLES_CIFRA[i] end
+	local alto = 0
+	for i, c in ipairs(cifras) do
+		K.Encajar(c.Valor, col, roles)
+		K.Parrafo(c.Nombre, col, 2)
+		c:ClearAllPoints()
+		c:SetPoint("TOPLEFT", c:GetParent(), "TOPLEFT", x + (i - 1) * (col + ENTRE_COL), -y)
+		local h = K.AltoTexto(c.Valor) + 2 + K.AltoTexto(c.Nombre)
+		c:SetSize(col, h)
+		alto = max(alto, h)
+	end
+	return alto
 end
 
 local function construir()
@@ -536,7 +585,7 @@ local function pintar(key, crono, veces, accion)
 	cura = desdeInicio(cura, v, "cura")
 	local lista = {}
 	if type(crono) == "table" and crono.seg then
-		lista[#lista + 1] = { N.Duracion(crono.seg), esRecord and L["Tu tiempo (récord)"] or (crono.antes and format(L["Tu tiempo (récord: %s)"], N.Duracion(crono.antes)) or L["Tu tiempo"]), esRecord and "exito" or "texto" }
+		lista[#lista + 1] = { Rs.Tiempo(crono.seg), esRecord and L["Tu tiempo (récord)"] or (crono.antes and format(L["Tu tiempo (récord: %s)"], N.Duracion(crono.antes)) or L["Tu tiempo"]), esRecord and "exito" or "texto" }
 	end
 	local principal = papel == "cura" and cura and cura > 0 and "cura" or "dano"
 	if principal == "cura" then
@@ -546,25 +595,18 @@ local function pintar(key, crono, veces, accion)
 	end
 	local botin = v and type(v.botin) == "table" and v.botin or {}
 	lista[#lista + 1] = { tostring(v and v.objetos or #botin), ((v and v.objetos or #botin) == 1 and L["objeto de botín"] or L["objetos de botín"]), "texto" }
-	local x = PAD
-	local alto = 0
-	local hueco = floor((ANCHO - 2 * PAD) / max(1, #lista))
+	local vistas = {}
 	for i, c in ipairs(t.Cifras) do
 		local d = lista[i]
 		if d then
 			c:Set(d[1], d[2], d[3])
-			c:ClearAllPoints()
-			c:SetPoint("TOPLEFT", t, "TOPLEFT", x, -y)
-			-- El nombre no se sale de su hueco.
-			K.Parrafo(c.Nombre, hueco - 8, 2)
-			c:SetSize(hueco - 8, K.AltoTexto(c.Valor) + 2 + K.AltoTexto(c.Nombre))
-			alto = max(alto, K.num(c:GetHeight(), 30))
 			c:Show()
-			x = x + hueco
+			vistas[#vistas + 1] = c
 		else
 			c:Hide()
 		end
 	end
+	local alto = Rs.Columnas(vistas, PAD, y, ANCHO - 2 * PAD)
 	y = y + alto + 10
 	-- 1.4.3 (41): caídas e intentos; quién hizo qué.
 	local lineas = Rs.Lineas(v)

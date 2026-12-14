@@ -41,6 +41,8 @@ M.NOTAS = {
 		{ "ic-bolsas", "«Tienes algo por abrir» sale una vez por tanda de botín y nunca en plena pelea. Y los cuadros de aviso ya no tienen la sombra negra." },
 		{ "ic-misiones", "Mis misiones va por zona, la tuya primero, con las de mazmorra juntas. También por continente o todas juntas, y cada grupo se pliega.", "rutas" },
 		{ "ic-reloj", "En una mazmorra, entre pelea y pelea solo sale lo urgente; al salir, una tarjeta con lo que esperó." },
+		{ "ic-alerta", "En plena pelea no sale nada nuevo en medio de la pantalla, y lo que ya estaba se atenúa: lo cierras con su × o con Esc, también en un duelo." },
+		{ "ic-mazmorra", "La tarjeta al terminar una mazmorra ya no encima sus cifras: el tiempo, el daño y los objetos caben cada uno en su columna.", "mazmorras" },
 	} },
 	{ version = "1.7.7", titulo = "Cada cosa en su lugar", puntos = {
 		{ "ic-guia", "Los botones del paso van con tu recuadro: si lo cierras, se van con él y su tecla sigue sirviendo. Al entregar, el recuadro te dice cómo sigue la historia.", "rutas" },
