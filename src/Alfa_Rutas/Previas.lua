@@ -104,6 +104,9 @@ function Pv.Plan(qid)
 	if not qid then return false end
 	local D, Pl = M.Disp, M.Planes
 	if not D.Cargar() then
+		-- 1.7.8 (sin ciclo): solo espera si es por la pelea; sin datos fuera de pelea (el paquete
+		-- falta o no cargó) se volvía a pedir al momento sin fin, con un aviso por vuelta.
+		if not (InCombatLockdown and InCombatLockdown()) then return false end
 		M.Aviso(L["Espera al final del combate"], L["Alfa busca lo que te falta cuando termines de pelear."], { icono = "ic-info", tono = "neutro" })
 		N.FueraDeCombate("rutas.previas", function() Pv.Plan(qid) end)
 		return false

@@ -920,13 +920,44 @@ local function quitarPendiente(clave)
 	porClave[clave] = nil
 	for i = 1, #pendientes do if pendientes[i] == e then pendientes[i] = false break end end
 end
+-- 1.7.8 (Toxic, en grupo: «Ajustes.lua:60: stack overflow» al terminar una pelea): fuera de pelea
+-- fn corre al momento; si mientras corre se vuelve a pedir a sí misma (su «¿peleo?» dice que sí y
+-- el candado ya no: el oyente de su módulo aún no se entera del fin de la pelea), ya no se anida:
+-- espera en la cola y se reparte un momento después.
+-- (sin pcall: el error sigue llegando a quien llamó, con su pila, y lo que fn devuelve también;
+-- la marca guarda el cuadro, así un error a media corrida no la deja puesta para siempre)
+local corriendo = {} -- fn o clave -> GetTime() del cuadro en que corre al momento
+local CICLO_ESPERA = 0.5
+local repartir -- (abajo)
+local function cuadro() return GetTime and GetTime() or 0 end
+local function enCurso(k) return k ~= nil and corriendo[k] ~= nil and corriendo[k] == cuadro() end
+local function soltar(k1, k2, ...)
+	corriendo[k1] = nil
+	if k2 then corriendo[k2] = nil end
+	return ...
+end
+local function correrAhora(clave, fn)
+	local t = cuadro()
+	corriendo[fn] = t
+	if clave then corriendo[clave] = t end
+	return soltar(fn, clave, fn())
+end
 function N.FueraDeCombate(a, b)
 	local clave, fn = nil, a
 	if type(a) == "string" then clave, fn = a, b end
 	if type(fn) ~= "function" then return end
-	if not enPelea() then
+	if not enPelea() and not (enCurso(fn) or enCurso(clave)) then
 		quitarPendiente(clave)
-		return fn()
+		return correrAhora(clave, fn)
+	end
+	if not enPelea() then
+		-- (se pidió a sí misma mientras corría: a la cola, y se reparte en un momento)
+		quitarPendiente(clave)
+		local e = { fn = fn, clave = clave }
+		pendientes[#pendientes + 1] = e
+		if clave then porClave[clave] = e end
+		N.Una("nucleo.fueraDeCombate.ciclo", CICLO_ESPERA, function() repartir() end)
+		return
 	end
 	if clave and porClave[clave] then
 		porClave[clave].fn = fn
@@ -945,7 +976,7 @@ function N.PendientesDeCombate()
 	return n
 end
 local reloj = rawget(_G, "debugprofilestop")
-local function repartir()
+repartir = function()
 	repartiendo = false
 	if enPelea() then return end
 	local t0 = type(reloj) == "function" and reloj() or nil

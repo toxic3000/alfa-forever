@@ -608,7 +608,7 @@ Pruebas que lo usan (57): `prueba_170_ceder.lua`, `prueba_171_pelea.lua`, `prueb
 - `Ventana.lua` — la ventana del mapa continuo
 - `VueloCerca.lua` — «Aquí cerca hay un vuelo que no conoces» 1.4.0 (diario, 99)
 
-### `src/Alfa_Nucleo/` — 60 archivos. 40.479 líneas
+### `src/Alfa_Nucleo/` — 60 archivos. 40.510 líneas
 Pruebas que lo usan (1): `prueba_121.lua`
 
 - `Aprende.lua` — Alfa aprende Forever (1.4.7): quién da y recibe cada misión, dónde están los PNJ y qué sueltan
@@ -725,7 +725,7 @@ Pruebas que lo usan (30): `prueba_155_caza.lua`, `prueba_155_datos.lua`, `prueba
 
 - `BaseAlfa.lua` — los puntos de la base de nodos propia (1.4.7; 1.5.0 a pedido)
 
-### `src/Alfa_Rutas/` — 100 archivos. 50.707 líneas
+### `src/Alfa_Rutas/` — 100 archivos. 50.710 líneas
 Pruebas que lo usan (132): `prueba_178_misiones_zonas.lua`, `prueba_178_orden_modulos.lua`, `prueba_178_prioridad_modulos.lua`, `prueba_178_temporizadores_modulos.lua`, `prueba_botones.lua`, `prueba_humedales.lua`, `prueba_letras.lua`, `prueba_rutas.lua` y más
 
 - `Ajustar.lua` — «Tu ruta» se acomoda sola (1.7.0, R3 y R4)
