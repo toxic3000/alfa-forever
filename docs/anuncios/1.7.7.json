@@ -1,0 +1,102 @@
+{
+  "formato": 2,
+  "tema": "Cada cosa en su lugar",
+  "estilo": "dorado",
+  "tarjetas": [
+    {
+      "etiqueta": "Tu recuadro",
+      "titulo": "Todo va con tu recuadro",
+      "subtitulo": "Si cierras el recuadro, sus botones se van con él, también el del objeto. Su tecla sigue sirviendo.",
+      "fondo": "humedales-niebla",
+      "capturas": [
+        {
+          "captura": "177-recuadro-botones",
+          "escena": "galeria177_recuadro.lua",
+          "entorno": {
+            "BANCO_FIEL": "1"
+          }
+        }
+      ],
+      "llamada": {
+        "texto": "Va dentro, ya no suelto",
+        "boton": "AlfaQuestItemButton",
+        "captura": 0,
+        "globo": [
+          700,
+          490
+        ]
+      },
+      "alt": "Alfa 1.7.7, el recuadro de tu guía en las Tierras Altas de Arathi con el botón del objeto que empieza una misión dentro de su fila, junto al de apuntar."
+    },
+    {
+      "etiqueta": "Pestañas del chat",
+      "titulo": "Lo de tu grupo, aparte",
+      "subtitulo": "Alfa te ofrece una pestaña «Grupo», y con clic derecho en una pestaña armas la tuya. General sigue igual.",
+      "fondo": "puerto-noche",
+      "capturas": [
+        {
+          "captura": "177-pestana-grupo",
+          "escena": "galeria177_pestanas.lua",
+          "entorno": {
+            "BANCO_CHAT": "1"
+          }
+        },
+        {
+          "captura": "177-pestana-menu",
+          "escena": "galeria177_pestanas.lua",
+          "entorno": {
+            "BANCO_CHAT": "1"
+          }
+        }
+      ],
+      "llamada": {
+        "texto": "Un clic y queda lista",
+        "boton": "Ábrela",
+        "captura": 0
+      },
+      "alt": "Alfa 1.7.7, pestañas del chat: el aviso «Una pestaña para tu grupo» con su botón «Ábrela», y el menú «Alfa: nueva pestaña» con Grupo, Hermandad, Susurros, Canales, Botín y «A tu manera…»."
+    },
+    {
+      "etiqueta": "Cuadritos del grupo",
+      "titulo": "Cada quien su tono",
+      "subtitulo": "Dos de la misma clase ya no se ven iguales: cada uno lleva un tono distinto de su color de clase.",
+      "fondo": "menethil-puerta",
+      "capturas": [
+        {
+          "captura": "177-cuadritos",
+          "escena": "galeria177_cuadritos.lua",
+          "entorno": {}
+        }
+      ],
+      "llamada": {
+        "texto": "Otro druida, otro tono",
+        "boton": "Rocío",
+        "captura": 0,
+        "globo": [
+          655,
+          705
+        ]
+      },
+      "alt": "Alfa 1.7.7, los cuadritos de una banda de 20: los guerreros, los magos y los druidas, cada uno con un tono distinto del color de su clase."
+    },
+    {
+      "etiqueta": "Armar tu personaje",
+      "titulo": "Lo nuevo, a tu barra",
+      "subtitulo": "Si aprendes algo que no está en tu barra, Alfa te ofrece ponerlo en una casilla vacía.",
+      "fondo": "forja",
+      "capturas": [
+        {
+          "captura": "177-barra",
+          "escena": "galeria177_barra.lua",
+          "entorno": {}
+        }
+      ],
+      "llamada": {
+        "texto": "Lista para apretar",
+        "boton": "Ponerla en mi barra",
+        "captura": 0
+      },
+      "alt": "Alfa 1.7.7, armar tu personaje: el aviso «Golpe mortal no está en tus barras» con el botón «Ponerla en mi barra»."
+    }
+  ]
+}
