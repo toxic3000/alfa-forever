@@ -695,7 +695,8 @@ function Ad.Aplicar()
 	else
 		M.Aviso(L["Te puse al día"], M.Plural(n, L["Salté %d paso que hiciste por otro camino o que ya no puedes hacer en esta guía."],
 			L["Salté %d pasos que hiciste por otro camino o que ya no puedes hacer en esta guía."]),
-			{ icono = "ic-exito", duracion = 10, importante = "siempre",
+			-- 1.7.8 (27): responde a tu clic («Ponerte al día»): pedido, no «siempre»
+			{ icono = "ic-exito", duracion = 10, pedido = true,
 				accion = { texto = L["Deshacer"], alClic = function() Ad.Deshacer() end } })
 	end
 	return n

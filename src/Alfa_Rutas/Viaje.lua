@@ -216,13 +216,13 @@ local TEXTO_TIPO = { boat = "Toma el barco", zeppelin = "Toma el zepelín", tram
 function Vj.TextoTramo(leg)
 	if type(leg) ~= "table" then return L["Camina"] end
 	local texto = leg.label
-	if type(texto) == "string" and texto ~= "" and not (issecretvalue and issecretvalue(texto)) then return texto end
+	if type(texto) == "string" and not (issecretvalue and issecretvalue(texto)) and texto ~= "" then return texto end
 	if leg.kind == "fly" or leg.kind == "taxi" then
 		local V, nodos = N.Viaje, leg.nodos
 		local ultimo = type(nodos) == "table" and nodos[#nodos]
 		local n = type(ultimo) == "number" and V and V.Nodo and V.Nodo(ultimo) or nil
 		local nombre = type(n) == "table" and (n.nombre or n.name) or nil
-		if type(nombre) == "string" and nombre ~= "" and not (issecretvalue and issecretvalue(nombre)) then
+		if type(nombre) == "string" and not (issecretvalue and issecretvalue(nombre)) and nombre ~= "" then
 			return format(L["Vuela a %s"], nombre:match("^([^,]+),") or nombre)
 		end
 		return L["Vuela"]

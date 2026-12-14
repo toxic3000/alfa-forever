@@ -329,7 +329,7 @@ local function nombreDe(e)
 	if e.id < 0 then return nil end -- (un buzón: su nombre es lo que es)
 	local D = rawget(_G, "AlfaDatos")
 	local n = D and D.Nombre and D.Nombre("pnj", e.id)
-	if type(n) == "string" and n ~= "" and not secreto(n) then return n end
+	if type(n) == "string" and not secreto(n) and n ~= "" then return n end
 	return nil
 end
 
@@ -468,7 +468,7 @@ local function pronto(espera)
 	N.Despues(espera or 1, function()
 		pendiente = false
 		local ok, err = pcall(Sv.Refrescar)
-		if not ok and geterrorhandler then geterrorhandler()(err) end
+		if not ok then N.Error(err) end
 	end)
 end
 Sv.Pronto = pronto

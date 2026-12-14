@@ -188,7 +188,7 @@ local function misCanales()
 	if not r[1] then return t end
 	for k = 2, #r, 3 do
 		local nombre = r[k + 1]
-		if type(nombre) == "string" and nombre ~= "" and not (N.Secreto and N.Secreto(nombre))
+		if type(nombre) == "string" and not (N.Secreto and N.Secreto(nombre)) and nombre ~= ""
 			and not nombre:find("^AlfaJauria") then
 			t[#t + 1] = nombre
 		end

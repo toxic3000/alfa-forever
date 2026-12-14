@@ -33,7 +33,17 @@ function B.Medido(fn, nombre, donde)
 	end
 end
 -- (quién lo pidió: solo con alguien midiendo, un renglón de la pila; se lee si tardó)
-local function medido(fn) return B.Medido(fn, "temporizador", B.AlLento and debugstack and debugstack(3, 1, 0) or nil) end
+-- (integración 1.7.8: quien llama con `return N.Despues(...)` deja un «(tail call)» en su lugar; entonces se
+-- lee el renglón de abajo, para que el tirón y la cuenta digan de qué archivo vino)
+local function quien()
+	local s = debugstack(4, 2, 0)
+	if type(s) ~= "string" then return s end
+	for linea in s:gmatch("[^\n]+") do
+		if not linea:find("tail call", 1, true) then return linea end
+	end
+	return s
+end
+local function medido(fn) return B.Medido(fn, "temporizador", B.AlLento and debugstack and quien() or nil) end
 
 function B.Despues(seg, fn) return C_Timer.After(seg, medido(fn)) end
 function B.Temporizador(seg, fn) return C_Timer.NewTimer(seg, medido(fn)) end

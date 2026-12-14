@@ -393,7 +393,7 @@ function Dg.Aligerar(id)
 	local antes = type(db) == "table" and peso(db[id], { n = 400000 }) or 0
 	local ok, n = pcall(fn)
 	if not ok then
-		if geterrorhandler then geterrorhandler()(n) end
+		N.Error(n)
 		return false, 0
 	end
 	local despues = type(db) == "table" and peso(db[id], { n = 400000 }) or 0
@@ -435,7 +435,7 @@ function Dg.Revisar()
 	local out = {}
 	for _, fn in ipairs({ choques, partes, datosAlfa, ajustes, errores, datosGuardados }) do
 		local ok, e = pcall(fn, out)
-		if not ok and geterrorhandler then geterrorhandler()(e) end
+		if not ok then N.Error(e) end
 	end
 	return out
 end

@@ -214,7 +214,7 @@ function M.Clase(a, fn)
 			return
 		end
 		local ok, def = pcall(fn)
-		if ok then registrar(def) elseif geterrorhandler then geterrorhandler()(def) end
+		if ok then registrar(def) else N.Error(def) end
 		return
 	end
 	if type(a) ~= "table" or type(a.clase) ~= "string" then return end
@@ -238,7 +238,7 @@ function M.DatosClase(token)
 		local fn = pendientes[token]
 		pendientes[token] = nil
 		local ok, def = pcall(fn)
-		if ok then registrar(def) elseif geterrorhandler then geterrorhandler()(def) end
+		if ok then registrar(def) else N.Error(def) end
 		d = clases[token]
 	end
 	return d

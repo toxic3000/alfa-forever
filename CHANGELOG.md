@@ -1,5 +1,67 @@
 # Cambios de Alfa
 
+## 1.7.8 — Sin tropiezos (14/12/2026)
+
+Lo que salió al jugar solo en las mazmorras de Forever: el error rojo, la M que abría el mapa del mundo, el aviso de «por abrir» que no paraba y la sombra negra de los avisos. Y 30 arreglos más para que no vuelva a pasar.
+
+**Español**
+
+*Lo que reportaste*
+- **Se acabó el error rojo dentro de las mazmorras** (`DatosPropios.lua:3646`). Ahí el juego esconde el nombre de las criaturas; Alfa ya no lo lee: lo vuelve a intentar al salir.
+- **Dentro de una mazmorra, la M abre el mapa de Alfa:** el plano con sus jefes en orden, que se arrastra y se acerca con la rueda; «Ver todo» lo vuelve a centrar. Alt+M abre el del juego y, al salir, la M vuelve a ser del juego. Se apaga en Ajustes > Mazmorras.
+- **El avance de la mazmorra, a la vista:** un punto por jefe (vencido, el que sigue, los que faltan) y «2 de 4» al lado; con muchos jefes, una barra.
+- **En las mazmorras de Forever, Alfa aprende el nombre de cada jefe** al vencerlo, sin leer nada de lo que el juego esconde.
+- **«Tienes algo por abrir» ya no te persigue:** nunca en plena pelea, uno solo por tanda de botín con todo lo que juntaste, y si lo cierras con la × se calla un rato. Tras tu clic en «Abrir», lo que falta vuelve al momento.
+- **Los cuadros de aviso, sin la sombra negra:** ahora llevan un contorno suave del color de Alfa.
+- **Mis misiones por zona:** «Por terminar» va por zona (la tuya primero), las de mazmorra juntas con su nombre y cada grupo se pliega. También por continente o todas juntas.
+
+*Calma en las mazmorras*
+- **Entre pelea y pelea, nada que no sea urgente:** lo útil espera unos segundos sin pelea; vencer a un jefe o salir lo suelta. Se apaga en Ajustes.
+- **Al salir, una sola tarjeta «Mientras cazabas adentro»** en vez de una ráfaga, y cada aviso queda en «Lo que me perdí» con su botón.
+- **Cuatro avisos por minuto como mucho;** los demás esperan en la campanita. Lo urgente y lo que tú pides no cuentan.
+- **Ningún aviso se repite sin razón:** los que se saltaban el freno ahora tienen el suyo.
+- **Una ráfaga de botín da como mucho un aviso por cosa:** bolsa nueva, mejora, receta u objeto de misión.
+
+*Sin errores ni tirones*
+- **Si algo de Alfa falla, la ventana roja sale una vez cada 30 segundos** y todo queda anotado en /alfa errores.
+- **/alfa errores sin lo de versiones viejas:** lo que ya se arregló queda como una cuenta en una línea.
+- **Memoria con tope:** los nombres de criaturas ya no hacen crecer a Alfa en una sesión larga.
+- **«Llévame a…», la Enciclopedia y «De dónde sale» ya no dan tirones** la primera vez que los usas.
+- **Entrar al juego no carga los datos de Alfa** por los jefes de las mazmorras: se aprenden cuando ya están abiertos.
+- **Todos los módulos revisan lo que da el juego antes de usarlo** (globos, nombres, misiones), y /alfa confirmar anota lo que el juego esconde dentro de las mazmorras.
+
+*Pruebas*
+- **El banco de pruebas entra a una mazmorra como el juego,** con nombres y globos escondidos, y juega un rato como lo jugaste tú: 30 pruebas nuevas que fallan con la versión de antes.
+
+**English**
+
+*What you reported*
+- **No more red error inside dungeons** (`DatosPropios.lua:3646`). There the game hides creature names; Alfa no longer reads them: it tries again once you're out.
+- **Inside a dungeon, M opens Alfa's map:** the layout with its bosses in order, which you can drag and zoom with the wheel; "See all" centers it again. Alt+M opens the game's map and, once you leave, M is the game's again. Turn it off in Settings > Dungeons.
+- **Dungeon progress at a glance:** one dot per boss (defeated, next, still to go) and "2 of 4" beside it; with many bosses, a bar.
+- **In Forever's dungeons, Alfa learns each boss's name** when you defeat it, without reading anything the game hides.
+- **"You have something to open" no longer chases you:** never mid-fight, just one per batch of loot with everything you picked up, and if you close it with the × it stays quiet for a while. After you click "Open", whatever's left comes back right away.
+- **Notification boxes without the black shadow:** now they have a soft outline in Alfa's color.
+- **My quests by zone:** "To finish" goes by zone (yours first), dungeon quests together under their name, and each group folds. Also by continent or all together.
+
+*Calm in dungeons*
+- **Between fights, nothing that isn't urgent:** useful notices wait a few seconds out of combat; defeating a boss or leaving lets them out. Turn it off in Settings.
+- **When you leave, a single "While you were hunting inside" card** instead of a burst, and each notice stays in "What I missed" with its button.
+- **Four notices per minute at most;** the rest wait in the bell. Urgent ones and the ones you ask for don't count.
+- **No notice repeats without a reason:** the ones that skipped the brake now have their own.
+- **A burst of loot gives at most one notice per thing:** new bag, upgrade, recipe or quest item.
+
+*No errors, no hitches*
+- **If something in Alfa fails, the red window shows once every 30 seconds** and everything is logged in /alfa errores.
+- **/alfa errores without old versions' noise:** what's already fixed becomes a one-line count.
+- **Memory with a cap:** creature names no longer make Alfa grow over a long session.
+- **"Take me to…", the Encyclopedia and "Where it comes from" no longer hitch** the first time you use them.
+- **Logging in doesn't load Alfa's data** for dungeon bosses: they're learned once it's already open.
+- **Every module checks what the game gives before using it** (tooltips, names, quests), and /alfa confirmar notes what the game hides inside dungeons.
+
+*Tests*
+- **The test bench enters a dungeon like the game does,** with hidden names and tooltips, and plays a while the way you played: 30 new tests that fail with the previous version.
+
 ## 1.7.7 — Cada cosa en su lugar (13/12/2026)
 
 Los botones del paso van con su recuadro, lo que dice tu grupo tiene su pestaña y cada quien del grupo lleva su propio tono.

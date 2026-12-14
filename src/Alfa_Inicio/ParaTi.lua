@@ -40,7 +40,7 @@ local function llamar(fn, ...)
 	if not fn then return nil end
 	local ok, a, b = pcall(fn, ...)
 	if ok then return a, b end
-	if geterrorhandler then geterrorhandler()(a) end
+	N.Error(a)
 	return nil
 end
 local function relayout() local P = M.Pagina if P and P.Relayout then P.Relayout() end end

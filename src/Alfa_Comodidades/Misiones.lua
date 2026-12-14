@@ -763,7 +763,7 @@ do
 				help = L["Una huella sobre la mejor para tu clase (o la que más vale al venderla) y «Alfa te recomienda». Nunca elige por ti."],
 				search = "quest reward, best reward, upgrade, choose reward" },
 		} })
-	if not ok and geterrorhandler then geterrorhandler()(err) end
+	if not ok then N.Error(err) end
 end
 
 local function evento(fn)

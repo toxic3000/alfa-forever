@@ -414,7 +414,7 @@ local function tipo(c)
 end
 
 local function nombreDe(c)
-	if type(c.name) == "string" and c.name ~= "" and not secreto(c.name) then return c.name end
+	if type(c.name) == "string" and not secreto(c.name) and c.name ~= "" then return c.name end
 	return format(L["%s, nivel %s"], tipo(c), textoNivel(c))
 end
 
@@ -555,7 +555,7 @@ local function pronto(espera)
 	N.Despues(espera or 1, function()
 		pendiente = false
 		local ok, e = pcall(Pe.Refrescar)
-		if not ok and geterrorhandler then geterrorhandler()(e) end
+		if not ok then N.Error(e) end
 	end)
 end
 Pe.Pronto = pronto

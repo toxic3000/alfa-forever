@@ -677,3 +677,8 @@ M.EN["Nada que hacer: Alfa solo lo lee."] = "Nothing to do: Alfa only reads it."
 M.EN["El juego las trae prendidas."] = "The game has them turned on."
 M.EN["El juego las trae apagadas."] = "The game has them turned off."
 -- (fin de 1.7.7 barras)
+-- 1.7.8 (núcleo y kit: calma en las mazmorras y la tarjeta al salir, Momentos.lua)
+M.EN["Calma entre peleas en mazmorras"] = "Calm between fights in dungeons"
+M.EN["Dentro de una mazmorra, lo que no es urgente espera unos segundos sin pelea (o a que caiga un jefe) y no te sale entre un grupo y otro."] = "Inside a dungeon, anything that isn't urgent waits a few seconds without a fight (or for a boss to fall) and doesn't pop up between one pack and the next."
+M.EN["Mientras cazabas adentro"] = "While you were hunting inside"
+-- (fin de 1.7.8 núcleo y kit)

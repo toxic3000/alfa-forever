@@ -84,7 +84,7 @@ end
 B.AlConectar(function()
 	local N = rawget(_G, "AlfaNucleo")
 	if not (type(N) == "table" and type(N.Confirmar) == "function") then return end
-	pcall(N.Confirmar, "rutas", {
+	B.Intentar("viaje.confirmar", N.Confirmar, "rutas", { -- (1.7.8: la falla se anota)
 		{ id = "vuelosAnotados", area = T("Viajes"), titulo = T("Alfa anota tus vuelos"),
 			texto = T("1. Vuela de un maestro de vuelo a otro.\n2. Al bajar, escribe /alfa viaje.\nFunciona si: «Vuelos medidos» sube en uno y el cronómetro de vuelo dice ese tiempo la próxima vez.") },
 		{ id = "caminataDeVerdad", area = T("Viajes"), titulo = T("La ruta cuenta lo que de verdad caminas"),

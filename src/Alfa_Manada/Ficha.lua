@@ -235,7 +235,7 @@ local function nombreOficio(l)
 	local E = rawget(_G, "AlfaEnciclopedia")
 	if type(E) == "table" and type(E.NombreProfesion) == "function" then
 		local ok, n = pcall(E.NombreProfesion, l)
-		if ok and type(n) == "string" and n ~= "" and not U.Secreto(n) then return n end
+		if ok and type(n) == "string" and not U.Secreto(n) and n ~= "" then return n end
 	end
 	return L[NOMBRES[l] or "Oficio"]
 end
@@ -250,7 +250,7 @@ local function nombreObjeto(id)
 		local ok, v = pcall(GetItemInfo, id)
 		if ok then n = v end
 	end
-	if type(n) ~= "string" or n == "" or U.Secreto(n) then return nil end
+	if type(n) ~= "string" or U.Secreto(n) or n == "" then return nil end
 	return n
 end
 

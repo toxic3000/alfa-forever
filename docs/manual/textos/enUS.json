@@ -3138,14 +3138,14 @@
   },
   "novedades": {
     "mapa": {
-      "titulo": "1.7.7: everything in its place",
+      "titulo": "1.7.8: no stumbles",
       "items": [
+        "**No stumbles in dungeons:** the red error is gone, M opens the dungeon map with its bosses, \"to open\" shows once and your quests go by zone.",
         "**Everything in its place:** the step buttons go with your tracker, your group gets its own chat tab and in the group frames everyone has their own shade.",
         "**No back and forth:** the guide goes on from where you were and picks up this side before crossing the sea.",
         "**Less sea:** before sending you across the sea, the guide has you hunt here if a quest on this side only waits for your level.",
         "**Guides up to date:** the 1-60 guides count every walk along the real path, and night elf, gnome and tauren get a new route.",
-        "**You stay where you were:** if you're halfway through a guide, what you did stays done and what you skipped stays skipped.",
-        "**No stumbles:** equipping your fishing pole, searching Alfa and starting a fight no longer hitch."
+        "**You stay where you were:** if you're halfway through a guide, what you did stays done and what you skipped stays skipped."
       ]
     }
   },

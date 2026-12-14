@@ -397,11 +397,32 @@ def parte_fluidez(c: dict, jugada: str, detalle: bool) -> list:
             f"tirón más largo, {x['tiron'][0]:.0f} ms" if x["tiron"] else "sin tirones guardados",
             f"al entrar, {x['entrada'][0]:.0f} ms" if x["entrada"] else "",
             f"trabajo de fondo, {x['tarea'][0]:.1f} ms" if x["tarea"] else "") if p) + ".")
+    out += parte_secretos(c, detalle)
     if detalle:
         for e in ent:
             out.append(f"  - {e.get('f') or '?'} · {e.get('v') or '?'} · {rato(e.get('sesion'))} · archivos {num(e.get('carga')):.0f} ms · "
                        f"memoria {mb(e.get('mem'))} a {mb(e.get('memFin'))} MB · fondo {num(e.get('tareaP') or e.get('tarea')):.1f} ms · "
                        f"tirones: " + (", ".join(tiron(tabla(t)) for t in lista(e.get("tirones"))) or "ninguno"))
+    return out
+
+
+def parte_secretos(c: dict, detalle: bool = False) -> list:
+    """1.7.8 (guardianes, ficha 9): la sonda de secretos (Alfa_Nucleo/Medidas.lua, AlfaNucleoDB.medidas.secretos):
+    qué lugares de Alfa recibieron algo escondido dentro de una mazmorra, y si fue en pelea. Así la lista de
+    FIEL_MAZMORRA (tools/banco/fiel.lua) sale del juego y no de suponer. Sin nombres: solo archivo:línea."""
+    l = [tabla(x) for x in lista(en(c, "medidas", "secretos"))]
+    if not l:
+        return ["Secretos vistos en mazmorras: sin datos (la sonda llegó en la 1.7.8; entra a una mazmorra y juega un rato)."]
+    v = str(en(c, "medidas", "secretosV") or "?")
+    fuera = [x for x in l if num(x.get("c")) != 1]
+    out = [f"Secretos vistos en mazmorras (con la {v}): {cuantos(len(l), 'lugar', 'lugares')} de Alfa; "
+           f"{len(fuera)} fuera de pelea (eso es lo que el banco debe imitar)."]
+    for x in sorted(l, key=lambda x: (num(x.get("c")), -num(x.get("n"))))[: (20 if detalle else 8)]:
+        d = str(x.get("d") or "?")
+        if not re.fullmatch(r"Alfa[\w]*/[\w/]+\.lua:\d+", d):
+            d = "?"  # (solo archivo:línea de Alfa; cualquier otra cosa no se escribe)
+        out.append(f"  - {d} · {'en pelea' if num(x.get('c')) == 1 else 'fuera de pelea'} · "
+                   f"{cuantos(num(x.get('n'), 1), 'vez', 'veces')}")
     return out
 
 

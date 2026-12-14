@@ -36,7 +36,7 @@ M.Hechizos = Hc
 
 local function seguro(fn, ...)
 	local ok, err = pcall(fn, ...)
-	if not ok and geterrorhandler then geterrorhandler()(err) end
+	if not ok then N.Error(err) end
 	return ok
 end
 
@@ -51,7 +51,13 @@ local function manda(clave)
 	if not (type(C) == "table" and C.Manda and C.On) then return false end
 	return C.Manda(clave) and C.On(clave)
 end
-local function legible(v) return N.Cliente and N.Cliente.Legible and N.Cliente.Legible(v) or v end
+-- (1.7.8: «Legible(v) or v» devolvía el secreto cuando la lectura lo callaba)
+local function legible(v)
+	local C = N.Cliente
+	if C and C.Legible then return C.Legible(v) end
+	if N.Secreto and N.Secreto(v) then return nil end
+	return v
+end
 local function enPelea() return InCombatLockdown and InCombatLockdown() and true or false end
 
 local function estado(clave)

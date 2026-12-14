@@ -77,8 +77,8 @@ local function nombreNodo(n)
 	local propio = n.id and V and V.Listo and V.Listo() and V.Nodo and V.Nodo(n.id)
 
 	local s = type(propio) == "table" and (propio.nombre or propio.name) or nil
-	if type(s) ~= "string" or s == "" or secreto(s) then s = n.short or n.nombre or n.name end
-	return type(s) == "string" and s ~= "" and not secreto(s) and (s:match("^([^,]+),") or s) or L["el maestro de vuelo"]
+	if type(s) ~= "string" or secreto(s) or s == "" then s = n.short or n.nombre or n.name end
+	return type(s) == "string" and not secreto(s) and s ~= "" and (s:match("^([^,]+),") or s) or L["el maestro de vuelo"]
 end
 
 -- Lo que tardas a pie, en línea recta (la recta × 1,25 a tu paso). -> segundos | nil

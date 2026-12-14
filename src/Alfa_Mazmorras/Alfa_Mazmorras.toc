@@ -36,3 +36,4 @@ ParaMi.lua
 AntesDelJefe.lua
 Podio.lua
 Aprender.lua
+Nombres.lua

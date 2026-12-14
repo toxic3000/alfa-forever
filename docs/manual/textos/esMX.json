@@ -3156,14 +3156,14 @@
   },
   "novedades": {
     "mapa": {
-      "titulo": "La 1.7.7: cada cosa en su lugar",
+      "titulo": "La 1.7.8: sin tropiezos",
       "items": [
+        "**Sin tropiezos en las mazmorras:** se acabó el error rojo, la M abre el mapa de la mazmorra con sus jefes, «por abrir» sale una vez y tus misiones van por zona.",
         "**Cada cosa en su lugar:** los botones del paso van con tu recuadro, tu grupo tiene su pestaña en el chat y en los cuadritos cada quien lleva su tono.",
         "**Sin ir y venir:** la guía sigue por donde ibas y recoge lo de este lado antes de cruzar el mar.",
         "**Menos mar:** antes de mandarte al otro lado del mar, la guía te pone a cazar aquí si una misión de este lado solo espera tu nivel.",
         "**Guías al día:** las guías de 1 a 60 cuentan cada caminata por el camino de verdad, y elfo, gnomo y tauren estrenan ruta.",
-        "**Sigues donde ibas:** si vas a media guía, lo que hiciste sigue hecho y lo que omitiste sigue omitido.",
-        "**Sin tropiezos:** ponerte la caña, buscar en Alfa y empezar una pelea ya no dan jalones."
+        "**Sigues donde ibas:** si vas a media guía, lo que hiciste sigue hecho y lo que omitiste sigue omitido."
       ]
     }
   },

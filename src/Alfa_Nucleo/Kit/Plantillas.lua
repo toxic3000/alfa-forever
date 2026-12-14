@@ -419,7 +419,7 @@ function K.EnPagina(view, plantilla, antes, opc)
 	local function leerFirma()
 		local ok, v = pcall(firma)
 		if not ok then
-			if geterrorhandler then geterrorhandler()(v) end
+			N.Error(v)
 			return nil
 		end
 		if issecretvalue and issecretvalue(v) then return nil end
@@ -456,7 +456,7 @@ function K.EnPagina(view, plantilla, antes, opc)
 			if antes then
 				local err
 				ok, err = N.LlamarCediendo(antes)
-				if not ok and geterrorhandler then geterrorhandler()(err) end
+				if not ok then N.Error(err) end
 			end
 			view.alfaSucio = false
 			view.alfaGen, view.alfaGenPintado, view.alfaAspecto = genPaginas, K.genPintado, asp

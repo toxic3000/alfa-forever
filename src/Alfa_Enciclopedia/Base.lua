@@ -64,7 +64,7 @@ local terminadas = {}
 local function programar()
 	if programado or #cola == 0 or #terminadas > 0 then return end
 	programado = true
-	C_Timer.After(0, tick)
+	N.Despues(0, tick)
 end
 
 -- 1.5.0 (rendimiento): el cuadro se comparte con el resto de Alfa (N.Tarea) y
@@ -124,7 +124,7 @@ tick = function()
 		if not t then break end
 		local ok, listo = pcall(t.paso)
 		if not ok then
-			if geterrorhandler then geterrorhandler()(listo) end
+			N.Error(listo)
 			listo, t.fallo = true, true
 		end
 		-- (1.5.0: "espera" = espera a otro, p. ej. los índices de AlfaDatos que se
@@ -136,7 +136,7 @@ tick = function()
 			local a = reloj()
 			if t.fin and #t.fin > 0 and a and a - t0 >= FIN_APARTE then
 				terminadas[#terminadas + 1] = t
-				C_Timer.After(0, avisarFin)
+				N.Despues(0, avisarFin)
 				break
 			end
 			M.tareas[t.nombre] = nil
@@ -200,7 +200,22 @@ local TIPO_AD = { item = "objeto", mount = "objeto", pet = "objeto", recipe = "o
 	npc = "pnj", rare = "pnj", quest = "mision", object = "objeto_mundo", treasure = "objeto_mundo",
 	mountspell = "hechizo", faction = "faccion", instance = "instancia" }
 M.TIPO_AD = TIPO_AD
-M.nombresPnj = {} -- id -> nombre (lo que el juego ya contestó en esta sesión)
+-- id -> nombre (lo que el juego ya contestó en esta sesión). 1.7.8: con tope (M.PNJ_TOPE): en una
+-- sesión larga crecía con cada criatura; al pasarlo se vacía (los nombres se vuelven a pedir al juego).
+M.PNJ_TOPE = 1500
+do
+	local cuenta = 0
+	M.nombresPnj = setmetatable({}, { __newindex = function(t, k, v)
+		if v == nil then return end
+		if cuenta >= M.PNJ_TOPE then
+			for clave in pairs(t) do t[clave] = nil end
+			cuenta = 0
+		end
+		cuenta = cuenta + 1
+		rawset(t, k, v)
+	end })
+	function M.CuentaNombresPnj() return cuenta end
+end
 local pidio = {}  -- "pnj:id" -> momento en que se le preguntó al juego
 local segundo, directos = 0, 0
 M.ESPERA_NOMBRE = 12 -- segundos: «Cargando nombre…» antes de rendirse

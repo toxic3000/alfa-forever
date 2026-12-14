@@ -201,6 +201,6 @@ Bl.AlGlobo = alGlobo
 if N.LineasUnidad then
 	N.LineasUnidad(ADDON .. ":blanco", function(globo, unidad)
 		local ok, err = pcall(alGlobo, globo, unidad)
-		if not ok and geterrorhandler then geterrorhandler()(err) end
+		if not ok then N.Error(err) end
 	end)
 end

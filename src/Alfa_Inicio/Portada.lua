@@ -80,7 +80,7 @@ local function pedir(H, nombre, ...)
 	if type(fn) ~= "function" then return nil end
 	local ok, a, b = pcall(fn, ...)
 	if ok then return a, b end
-	if geterrorhandler then geterrorhandler()(a) end
+	N.Error(a)
 	return nil
 end
 

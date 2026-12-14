@@ -273,7 +273,7 @@ local function olvidarLuego()
 	-- Los eventos llegan en ráfagas: se junta todo en uno.
 	if olvidarPronto then return end
 	olvidarPronto = true
-	C_Timer.After(0.5, function() olvidarPronto = false olvidar() end)
+	N.Despues(0.5, function() olvidarPronto = false olvidar() end)
 end
 for _, ev in ipairs({ "NEW_MOUNT_ADDED", "COMPANION_LEARNED", "COMPANION_UNLEARNED", "NEW_PET_ADDED",
 	"PET_JOURNAL_LIST_UPDATE", "SPELLS_CHANGED", "BAG_UPDATE_DELAYED", "PLAYER_LEVEL_UP", "SKILL_LINES_CHANGED" }) do

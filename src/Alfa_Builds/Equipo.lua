@@ -257,7 +257,7 @@ local function honesta(t, res)
 		if t0 then Tr.Cerrar(t0, "Alfa_Builds/Equipo.lua") end
 		if not ok then
 			trabajo = nil
-			if geterrorhandler then geterrorhandler()(err) end
+			N.Error(err)
 			if t.alListo then pcall(t.alListo, nil, "codex") end
 			return nil
 		end
@@ -317,7 +317,7 @@ local function paso()
 	if ok and t.acabo then ok, err = pcall(terminar) end
 	if not ok then
 		if trabajo == t then trabajo = nil end
-		if geterrorhandler then geterrorhandler()(err) end
+		N.Error(err)
 		if t.alListo then pcall(t.alListo, nil, "codex") end
 	end
 end

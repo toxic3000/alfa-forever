@@ -225,9 +225,9 @@ function M.DatosParaHoy()
 	local D = AD()
 	if not D then return false end
 	if type(D.Listo) ~= "function" or D.Listo() then return true end
-	if not pidio and not enCombate() and C_Timer and C_Timer.After then
+	if not pidio and not enCombate() and N.Despues then
 		pidio = true
-		C_Timer.After(1, function()
+		N.Despues(1, function()
 			pidio = false
 			local O = N.Ventana
 			local f = O and O.Marco and O.Marco()

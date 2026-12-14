@@ -197,7 +197,7 @@ local function correr()
 	if not ok then
 		table.remove(tareas, 1)
 		if t.alFallar then pcall(t.alFallar, err) end
-		if geterrorhandler then geterrorhandler()(err) end
+		N.Error(err)
 	elseif coroutine.status(t.co) == "dead" then
 		table.remove(tareas, 1)
 	end
@@ -1227,8 +1227,8 @@ local function leerComerciante()
 			local _, _, p, s, _, _, _, e = GetMerchantItemInfo(i)
 			precio, pila, extra = p, s, e
 		end
-		if type(id) == "number" and type(precio) == "number" and precio > 0 and not extra
-			and not (issecretvalue and (issecretvalue(id) or issecretvalue(precio))) then
+		if not (issecretvalue and (issecretvalue(id) or issecretvalue(precio)))
+			and type(id) == "number" and type(precio) == "number" and precio > 0 and not extra then
 			if type(pila) ~= "number" or pila < 1 then pila = 1 end
 			comprar[id] = floor(precio / pila + 0.5)
 			if idx then d.comprarDe[id] = idx end

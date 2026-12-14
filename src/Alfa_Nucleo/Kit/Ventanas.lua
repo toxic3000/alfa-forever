@@ -875,9 +875,7 @@ local function quitar(a)
 		a.salida:Stop()
 		a.salida:Play()
 		-- (por si la animación no termina: el marco se escondió con su padre, etc.)
-		if C_Timer and C_Timer.After then
-			C_Timer.After(0.5, function() if a.alfaSaliendo and not a.alfaVivo then a.alfaSaliendo = nil a:Hide() end end)
-		end
+		N.Despues(0.5, function() if a.alfaSaliendo and not a.alfaVivo then a.alfaSaliendo = nil a:Hide() end end)
 	else
 		a.alfaSaliendo = nil
 		a:Hide()
@@ -935,12 +933,16 @@ local BANDA_AVISO = 22
 local BALDOSA_AVISO = 30
 K.AVISO_BANDA, K.AVISO_BALDOSA = BANDA_AVISO, BALDOSA_AVISO
 -- La sombra: cuánto sale de la orilla y qué tan oscura es junto a ella.
-local SOMBRA_AVISO = { fuera = 14, alfa = 0.72 }
+-- 1.7.8 (Toxic: «esos cuadros tienen un borde negro u oscuro medio feo...
+-- mejor quitarlo»): de 14 px y 0.72 a una orilla de 4 px casi invisible;
+-- lo que separa la tarjeta del fondo ahora es su contorno, un poco más claro.
+local SOMBRA_AVISO = { fuera = 4, alfa = 0.25 }
 K.AVISO_SOMBRA = SOMBRA_AVISO
 -- El contorno: lo menos de su color sobre el panel y la luz (luminancia
--- WCAG) que debe tener. Con 0.18, junto a la sombra se lee a más de 3:1
--- sobre cualquier fondo en que el panel no se separe solo.
-local CONTORNO_AVISO = { alfa = 0.6, luz = 0.18 }
+-- WCAG) que debe tener. Con 0.32 (1.7.8; antes 0.18 con la sombra grande),
+-- junto a la sombra tenue se lee a más de 3:1 sobre cualquier fondo en que
+-- el panel no se separe solo (tools/banco/prueba_150_ux_avisos.lua).
+local CONTORNO_AVISO = { alfa = 0.6, luz = 0.32 }
 K.AVISO_CONTORNO = CONTORNO_AVISO
 -- Lo lleno de la banda (en Clásico WoW, menos) y de la baldosa del ícono (relleno, borde).
 local BANDA_LLENO, BANDA_LLENO_CLASICO = 0.2, 0.12
@@ -1099,6 +1101,8 @@ local function armarAviso()
 	a.BotonCerrar = K.BotonIcono(a, "ic-cerrar", function()
 		-- 1.5.0 (U29): tres cierres con la X del mismo módulo -> «¿Callo estos?» (una vez).
 		if K.CerroConX then K.Llamar(K.CerroConX, a) end
+		-- 1.7.8: quien escucha su alCerrar sabe que fue con la X (a.alfaConX).
+		a.alfaConX = true
 		quitar(a)
 	end, { tam = 18, icono = 9, ayuda = L["Cerrar"] })
 	a.BotonCerrar:SetPoint("RIGHT", bf, "RIGHT", -4, 0)
@@ -1382,6 +1386,29 @@ K.AVISO_VISTO, K.AVISO_JUNTOS = VISTO, JUNTOS
 local grupos = {}
 
 local function esTexto(v) return type(v) == "string" and not (N.Secreto and N.Secreto(v)) end
+-- 1.7.8 (20): la ventana del freno de lo que se lo salta, y lo que calló (para el banco).
+K.SIN_FRENO_VENTANA = 60
+K.SIN_FRENO_CALLADOS = {}
+-- 1.7.8 (16): cuántos avisos útiles salen por minuto como mucho (Toxic, en una mazmorra: «no
+-- para de mandar esa notificación»). topeMinuto() -> true si este ya no cabe; anotarMinuto() lo
+-- cuenta cuando de verdad sale (lo que se calla después, «Tranquilo», no gasta lugar).
+N.AVISOS_POR_MINUTO = 4
+local salidosMinuto = {}
+local function topeActivo()
+	-- (el banco prueba los avisos al instante: solo con BANCO_MOMENTOS, como la cola de Momentos)
+	return not (N.MomentosActivos and not N.MomentosActivos())
+end
+local function topeMinuto()
+	if not topeActivo() then return false end
+	local t = GetTime and GetTime() or 0
+	while salidosMinuto[1] and t - salidosMinuto[1] >= 60 do table.remove(salidosMinuto, 1) end
+	return #salidosMinuto >= N.AVISOS_POR_MINUTO
+end
+local function anotarMinuto()
+	if topeActivo() then salidosMinuto[#salidosMinuto + 1] = GetTime and GetTime() or 0 end
+end
+function K.OlvidarTopeMinuto() salidosMinuto = {} end -- (para el banco)
+
 local function textoDe(o)
 	local t = esTexto(o.titulo) and o.titulo or ""
 	local x = esTexto(o.texto) and o.texto or ""
@@ -1510,6 +1537,20 @@ function K.Aviso(o)
 	local pedido = o.pedido == true or (N.PidioJugador and N.PidioJugador()) or false
 	o.alfaPedido = pedido or nil
 	local prio = prioridadDe(o)
+	-- 1.7.8 (20): lo que se salta el freno de repeticiones (un botón seguro, lo urgente, lo
+	-- «siempre») y no dice hasta cuándo sirve (suceso, sirve) ni pide repetirse (repetir = true)
+	-- sale una vez por minuto: el mismo aviso, aunque sea urgente, no se dice dos veces seguidas.
+	-- (enTurno: lo que vuelve de la cola ya pasó por aquí; nada se marca en `o`, que puede volver a usarse)
+	if not pedido and not enTurno[o] and o.suceso == nil and o.sirve == nil and o.repetir ~= true
+		and (seguro or prio == 1 or o.importante == "siempre") then
+		local clave = "sinFreno:" .. tostring(o.id or o.clave or "") .. "|" .. textoDe(o)
+		if N.Suceso and not N.Suceso(clave, K.SIN_FRENO_VENTANA) then
+			K.SIN_FRENO_CALLADOS[#K.SIN_FRENO_CALLADOS + 1] = clave -- (para el banco: «AVISO SIN FRENO»)
+			while #K.SIN_FRENO_CALLADOS > 20 do table.remove(K.SIN_FRENO_CALLADOS, 1) end
+			if N.AvisoReciente then pcall(N.AvisoReciente, o, "callado") end
+			return false
+		end
+	end
 	-- No molestar (/alfa calma, /dnd): lo que no es urgente se guarda.
 	if not pedido and prio >= 2 and not seguro and N.EnCalma and N.EnCalma() then
 		if N.Perdido then pcall(N.Perdido, N.ConVida({ titulo = o.titulo, texto = o.texto, icono = o.icono, accion = accionDe(o), origen = "calma" }, o)) end
@@ -1529,8 +1570,8 @@ function K.Aviso(o)
 				enTurno[o] = true
 				local ok, err = pcall(K.Aviso, o)
 				enTurno[o] = nil
-				if not ok and geterrorhandler then geterrorhandler()(err) end
-			end, prio, { tipo = "aviso", caduca = tonumber(o.caduca) or 900, alCaducar = function()
+				if not ok then N.Error(err) end
+			end, prio, { tipo = "aviso", aviso = o, caduca = tonumber(o.caduca) or 900, alCaducar = function()
 				if not pedido and N.Perdido then pcall(N.Perdido, N.ConVida({ titulo = o.titulo, texto = o.texto, icono = o.icono, accion = accionDe(o) }, o)) end
 			end })
 			return nil
@@ -1563,6 +1604,13 @@ function K.Aviso(o)
 	end
 	-- 1.5.9: en «Tranquilo», lo que no urge sale uno cada rato; lo demás queda en
 	-- la campanita (N.TopeCalla, Momentos.lua). -> true, como si lo dijera Lya.
+	-- 1.7.8 (16): tope de avisos útiles (prioridad 3 o más) que no pediste: N.AVISOS_POR_MINUTO
+	-- en 60 s como mucho. Los demás van a la campanita, sin perderse.
+	local cuentaMinuto = not pedido and not seguro and not juntado and prio >= 3 and o.importante ~= "siempre"
+	if cuentaMinuto and topeMinuto() then
+		if N.AvisoReciente then pcall(N.AvisoReciente, o, "tope") end
+		return false
+	end
 	if not pedido and not seguro and not juntado and N.TopeCalla then
 		if N.TopeCalla(o, prio) then
 			if o.lya == false then return nil end
@@ -1570,6 +1618,7 @@ function K.Aviso(o)
 		end
 		N.TopeAnotar(o, prio)
 	end
+	if cuentaMinuto then anotarMinuto() end
 	if o.lya ~= false and not seguro and porLya(o) then
 		-- 1.3.7: lo que dijo Lya también queda en «Avisos» (la campanita), como visto.
 		if N.AvisoReciente then pcall(N.AvisoReciente, o, "lya") end
@@ -1715,6 +1764,7 @@ function K.Aviso(o)
 	a:SetAlpha(1)
 	a.alfaVivo = true
 	a.alfaLeido = nil
+	a.alfaConX = nil
 	a.alfaAlCerrar = o.alCerrar
 	a.alfaO = o -- 1.3.3: para «Te perdiste esto» (N.Perdido y ALFA_AVISO_PERDIDO)
 	a.alfaPrioridad = prio
@@ -1758,13 +1808,13 @@ function K.Aviso(o)
 		local encima = a.IsMouseOver and a:IsMouseOver()
 		if encima then a.alfaLeido = true end
 		if encima or (InCombatLockdown and InCombatLockdown()) then
-			if C_Timer and C_Timer.After then C_Timer.After(2, vencer) end
+			N.Despues(2, vencer)
 			return
 		end
 		perdido(a) -- se acabó su tiempo sin que lo tocaras
 		quitar(a)
 	end
-	if C_Timer and C_Timer.After then C_Timer.After(duracionDe(o), vencer) end
+	N.Despues(duracionDe(o), vencer)
 	if o.alMostrar then K.Llamar(o.alMostrar, a) end
 	return a
 end

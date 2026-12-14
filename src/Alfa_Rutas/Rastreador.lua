@@ -4670,7 +4670,7 @@ do
 				help = L["Una o dos líneas con lo que sigue después de lo de ahora. Clic: mira ese paso."],
 				search = "upcoming steps, next steps, preview, lo que sigue" },
 		} })
-	if not ok and geterrorhandler then geterrorhandler()(err) end
+	if not ok then N.Error(err) end
 end
 
 -- 1.4.5 (opt, mejoras 15 y 16): «la cuenta sube en unos 3 s» se miraba a ojo en /alfa confirmar. 1.7.7 (mejora 16):

@@ -350,7 +350,7 @@ function M.RevisarNotas(espera)
 		return false
 	end
 	notasPendientes = true
-	if espera and espera > 0 and C_Timer and C_Timer.After then C_Timer.After(espera, intentarNotas) else intentarNotas() end
+	if espera and espera > 0 and N.Despues then N.Despues(espera, intentarNotas) else intentarNotas() end
 	return true
 end
 
@@ -405,7 +405,7 @@ N.AlConectar(function()
 		return
 	end
 	pendiente = pendiente or "login"
-	if C_Timer and C_Timer.After then C_Timer.After(ESPERA, intentar) else intentar() end
+	if N.Despues then N.Despues(ESPERA, intentar) else intentar() end
 end)
 
 -- El saludo de cada entrada (ver arriba).
@@ -478,7 +478,7 @@ N.Evento("PLAYER_ENTERING_WORLD", function(_, inicio, recarga)
 			N.Despues(0.5, function() N.Emitir("ALFA_INTRO_FIN", "hoy") end)
 		end
 	end
-	if saludoPendiente and C_Timer and C_Timer.After then C_Timer.After(ESPERA_NOTAS + 1, saludar) end
+	if saludoPendiente and N.Despues then N.Despues(ESPERA_NOTAS + 1, saludar) end
 end)
 
 local function intentarTodo()
@@ -488,11 +488,11 @@ local function intentarTodo()
 end
 N.Evento("PLAYER_REGEN_ENABLED", function() intentarTodo() end)
 N.Evento("CINEMATIC_STOP", function()
-	if C_Timer and C_Timer.After then C_Timer.After(1, intentarTodo) else intentarTodo() end
+	if N.Despues then N.Despues(1, intentarTodo) else intentarTodo() end
 end)
 N.Evento("PLAYER_ENTERING_WORLD", function()
-	if pendiente and C_Timer and C_Timer.After then C_Timer.After(ESPERA, intentar) end
-	if notasPendientes and C_Timer and C_Timer.After then C_Timer.After(ESPERA_NOTAS, intentarNotas) end
+	if pendiente and N.Despues then N.Despues(ESPERA, intentar) end
+	if notasPendientes and N.Despues then N.Despues(ESPERA_NOTAS, intentarNotas) end
 end)
 
 ---------------------------------------------------------------------------

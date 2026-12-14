@@ -318,7 +318,7 @@ function T.De(u, esJugador)
 	if revisadoEn ~= ahora() then
 		local _, movido = T.Revisar()
 		e = porLlave[llave]
-		if movido and M.RepintarColor and C_Timer and C_Timer.After then C_Timer.After(0, M.RepintarColor) end
+		if movido and M.RepintarColor and N.Despues then N.Despues(0, M.RepintarColor) end
 	end
 	if e then return e.i end
 	-- (una unidad fuera de la lista del grupo: el de su clase)

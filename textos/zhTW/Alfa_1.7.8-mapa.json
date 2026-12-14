@@ -1,0 +1,13 @@
+{
+  "Sus jefes en orden": "首領順序",
+  "Alfa aprende esta mazmorra mientras la juegas": "Alfa 會在你遊玩時學習這個地城",
+  "Sus jefes en orden y tu avance": "首領順序與你的進度",
+  "Alfa aún no conoce esta mazmorra": "Alfa 還不認識這個地城",
+  "Jefes de esta visita:": "本次的首領：",
+  "Aprende sus jefes al pelear con ellos: aquí verás su orden y quién cayó.": "與首領戰鬥時 Alfa 會學習：這裡會顯示順序和已擊敗的首領。",
+  "%d. %s (vencido)": "%d. %s（已擊敗）",
+  "Alfa aún no sabe dónde está cada jefe: este esquema dice su orden.": "Alfa 還不知道每個首領的位置：此示意圖只顯示順序。",
+  "Esquema de Alfa: el orden de sus jefes, no su lugar · Rueda: acercar · Arrastra: mover · Clic en un jefe: lo que suelta": "Alfa 示意圖：首領的順序而非位置 · 滾輪：縮放 · 拖曳：移動 · 點擊首領：掉落",
+  "%s: el mapa del juego": "%s：遊戲地圖",
+  "%d vencidos": "已擊敗 %d"
+}

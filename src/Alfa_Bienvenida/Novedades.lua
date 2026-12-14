@@ -35,6 +35,13 @@ M.NOVEDADES = {
 -- prueba_156_ruido.lua) fallan si la versión de tools/alfa.json no trae la suya.
 ---------------------------------------------------------------------------
 M.NOTAS = {
+	{ version = "1.7.8", titulo = "Sin tropiezos", puntos = {
+		{ "ic-mazmorra", "Se acabó el error rojo dentro de las mazmorras de Forever: Alfa ya no lee lo que el juego esconde ahí, y lo vuelve a intentar al salir.", "mazmorras" },
+		{ "ic-mapa", "Dentro de una mazmorra, la M abre el plano de Alfa con sus jefes: se arrastra, se acerca con la rueda y un punto por jefe te dice cuánto falta. Alt+M, el del juego." },
+		{ "ic-bolsas", "«Tienes algo por abrir» sale una vez por tanda de botín y nunca en plena pelea. Y los cuadros de aviso ya no tienen la sombra negra." },
+		{ "ic-misiones", "Mis misiones va por zona, la tuya primero, con las de mazmorra juntas. También por continente o todas juntas, y cada grupo se pliega.", "rutas" },
+		{ "ic-reloj", "En una mazmorra, entre pelea y pelea solo sale lo urgente; al salir, una tarjeta con lo que esperó." },
+	} },
 	{ version = "1.7.7", titulo = "Cada cosa en su lugar", puntos = {
 		{ "ic-guia", "Los botones del paso van con tu recuadro: si lo cierras, se van con él y su tecla sigue sirviendo. Al entregar, el recuadro te dice cómo sigue la historia.", "rutas" },
 		{ "ic-manada", "La primera vez que entras a un grupo, Alfa te ofrece una pestaña «Grupo» en el chat. Clic derecho en una pestaña para hacer otras a tu manera." },

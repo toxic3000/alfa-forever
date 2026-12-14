@@ -65,7 +65,7 @@ local function mirar(f, donde, out, nivel, vistos)
 			local r = regiones[i]
 			if type(r) == "table" and r.IsTruncated and visible(r) then
 				local ok, cortado = pcall(r.IsTruncated, r)
-				if ok and cortado == true and not secreto(cortado) then
+				if ok and not secreto(cortado) and cortado == true then
 					local t = texto(r)
 					if t then agregar(out, format(L["%s: texto cortado «%s»"], donde, t)) end
 				end

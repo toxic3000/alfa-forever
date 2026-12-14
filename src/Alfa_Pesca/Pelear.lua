@@ -319,6 +319,8 @@ function P.AvisoAtacan()
 	-- 1.3.7: sale ya (la pelea acaba de empezar) o nunca: después ya no sirve.
 	K.Aviso({ id = "pesca.atacan", icono = "ic-alerta", tono = "aviso", duracion = 6, prioridad = 1, caduca = 8, lya = false,
 		importante = "siempre", donde = true, -- (el texto dice qué hacer: tu tecla o la espada)
+		-- 1.7.8 (27): se repite a propósito, con su propio freno (AVISO_CADA, en el oyente de la pelea)
+		repetir = true,
 		titulo = L["Te atacan con la caña en la mano"], texto = texto })
 	return true
 end

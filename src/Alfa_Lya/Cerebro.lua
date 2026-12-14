@@ -813,7 +813,7 @@ function Ce.QueHagoAhora()
 	if not Ce.Activa() or enCombate() then return false end
 	local ok, s = pcall(Ce.SiguienteAccion)
 	if not ok or type(s) ~= "table" then
-		if not ok and geterrorhandler then geterrorhandler()(s) end
+		if not ok then N.Error(s) end
 		return false
 	end
 	return Ce.Decir({ texto = s.texto, acciones = s.acciones, pedido = true, cara = "atenta", voz = VOZ_AHORA[s.clave] }) == true
@@ -822,7 +822,7 @@ end
 local function revisarContexto(pedido)
 	for _, fn in ipairs(CONTEXTO) do
 		local ok, hablo = pcall(fn, { pedido = pedido })
-		if not ok and geterrorhandler then geterrorhandler()(hablo) end
+		if not ok then N.Error(hablo) end
 		if ok and hablo then return true end
 	end
 	return false
@@ -1034,7 +1034,7 @@ local function latido()
 		-- los ajustes de tu nivel): uno por latido, el primero que hable.
 		for _, x in ipairs(Ce.AlLatido) do
 			local ok, h = pcall(x.fn)
-			if not ok and geterrorhandler then geterrorhandler()(h) end
+			if not ok then N.Error(h) end
 			if ok and h == true then return end
 		end
 		if not revisarSesion() and not revisarContexto(false) then
@@ -1048,7 +1048,7 @@ local function latido()
 				local Ch = M.Charla
 				if Ch and Ch.Algo then
 					local ok, h = pcall(Ch.Algo)
-					if not ok and geterrorhandler then geterrorhandler()(h) end
+					if not ok then N.Error(h) end
 				else
 					local hablo = false
 					local Hi = M.Historias

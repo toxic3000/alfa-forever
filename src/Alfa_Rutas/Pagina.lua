@@ -4,7 +4,8 @@
 -- 1.5.9 (menos es más): lo que llevas y qué ya puedes entregar, en un Tablero del Kit:
 --   1. «N misiones listas para entregar», con Entregar lo listo (AlfaRuta.Hacer; sin él, la vuelta de siempre);
 --      sin ninguna lista, «Misiones cerca»;
---   2. Listas y Por terminar: un renglón por misión; un clic y la flecha te lleva;
+--   2. Listas y Por terminar: un renglón por misión; un clic y la flecha te lleva (1.7.8: «Por terminar» por zona,
+--      por continente o todas juntas, cada grupo plegable: MisMisionesZonas.lua);
 --   3. Lo que lleva tu grupo y tú no (1.7.1), si estás en grupo;
 --   4. «Más para tus misiones», plegado (M.VerMas): las otras opciones en tarjetas, tu plan de misiones
 --      (VistaMisiones.lua), tus rutas propias (VistaArbol.lua) y los ajustes. (Tus planes: PaginaPlanes.lua.)
@@ -14,6 +15,7 @@ local ADDON, M = ...
 local L, N = M.L, M.N
 local K = M.K
 local Cr = M.Cerrar
+local Zm = M.MisionesZonas -- (1.7.8: «Por terminar» por zona)
 
 local format, concat, ipairs, type, pcall = string.format, table.concat, ipairs, type, pcall
 
@@ -43,7 +45,7 @@ local function hacer(nombre, ...)
 	if type(fn) ~= "function" then return nil end
 	local ok, a, b, c = pcall(fn, ...)
 	if ok then return a, b, c end
-	if geterrorhandler then geterrorhandler()(a) end
+	N.Error(a)
 	return nil
 end
 
@@ -306,14 +308,66 @@ local function construir(view)
 	local secListas = t:AgregarBloque(K.Seccion(x, L["Listas"]), { espacio = K.ESP.m })
 	local listas = t:AgregarBloque(K.Rejilla(x, { min = 600, gap = 6, variante = "compacta" }), { espacio = K.ESP.s })
 	local secFaltan = t:AgregarBloque(K.Seccion(x, L["Por terminar"]), { espacio = K.ESP.m })
-	local faltan = t:AgregarBloque(K.Rejilla(x, { min = 600, gap = 6, variante = "compacta" }), { espacio = K.ESP.s })
+	-- 1.7.8: «Por zona / Por continente / Todas juntas» y un grupo plegable por cada una (MisMisionesZonas.lua)
+	local modo = t:AgregarBloque(K.Segmentos(x, { alCambiar = function(v) Zm.PonerModo(v) rehacer() end }), { espacio = K.ESP.s })
+	modo:SetOpciones({ { valor = "zona", texto = L["Por zona"] }, { valor = "continente", texto = L["Por continente"] },
+		{ valor = "todas", texto = L["Todas juntas"] } })
+	local gruposPila = t:AgregarBloque(K.Pila(x, { espacio = K.ESP.s }), { espacio = K.ESP.s })
+	local pool = {} -- { sec, rej } por grupo (se reutilizan; un grupo nuevo se agrega al final de la pila)
+	local function grupoUI(i)
+		local p = pool[i]
+		if not p then
+			p = { sec = gruposPila:Agregar(K.Seccion(gruposPila, ""), { espacio = K.ESP.m }),
+				rej = gruposPila:Agregar(K.Rejilla(gruposPila, { min = 600, gap = 6, variante = "compacta" }), { espacio = K.ESP.s }) }
+			pool[i] = p
+		end
+		return p
+	end
+	local todasFaltan = {} -- (para el banco: todas las tarjetas de «Por terminar», de todos los grupos)
+	local faltan = { elementos = todasFaltan }
 	local secGrupo = t:AgregarBloque(K.Seccion(x, L["Lo que lleva tu grupo"]), { espacio = K.ESP.m })
 	local grupo = t:AgregarBloque(K.Rejilla(x, { min = 600, gap = 6, variante = "compacta" }), { espacio = K.ESP.s })
 	local secMas = t:AgregarBloque(K.Seccion(x, L["Más para tus misiones"]), { espacio = K.ESP.l })
 	local otras = t:AgregarBloque(K.Rejilla(x, { min = 200 }), { espacio = K.ESP.m })
 	-- (lo plegado no se arma hasta que se pide)
 	local bloques
-	M.PaginaUI = { barra = barra, dentro = dentro, listas = listas, faltan = faltan, grupo = grupo, mas = secMas, otras = otras } -- (para el banco)
+	M.PaginaUI = { barra = barra, dentro = dentro, listas = listas, faltan = faltan, grupo = grupo, mas = secMas, otras = otras,
+		modo = modo, grupos = {} } -- (para el banco)
+	-- 1.7.8: «Por terminar» por grupos: { clave, nombre, n, aqui, mazmorra, plegado, sec, rej } en el orden de la página.
+	local function pintarFaltan(fa)
+		local ui = M.PaginaUI
+		local hay = #fa > 0
+		K.Mostrar(modo, hay and #fa > 1)
+		modo:SetValor(Zm.Modo())
+		local grupos = hay and Zm.Agrupar(fa) or {}
+		-- (se vacía después de agrupar: Agrupar respira entre misión y misión)
+		for i = #todasFaltan, 1, -1 do todasFaltan[i] = nil end
+		local info = {}
+		for i, g in ipairs(grupos) do
+			local p = grupoUI(i)
+			local plegado = not g.todas and Zm.Plegado(g.clave)
+			local n = #g.misiones
+			if g.todas then
+				K.Mostrar(p.sec, false)
+			else
+				local clave = g.clave
+				local titulo = g.aqui and format(L["%s · aquí estás"], g.nombre) or g.nombre
+				p.sec:Set(titulo, { cuenta = n, enlace = { texto = plegado and L["Ver"] or L["Ocultar"],
+					alClic = function() Zm.Plegar(clave, not Zm.Plegado(clave)) rehacer() end } })
+				K.Mostrar(p.sec, true)
+			end
+			p.rej:Llenar(plegado and {} or renglones(g.misiones, g.mazmorra and "ic-mazmorra" or "ic-misiones", "neutro"))
+			K.Mostrar(p.rej, not plegado)
+			for _, e in ipairs(p.rej.elementos) do todasFaltan[#todasFaltan + 1] = e end
+			info[i] = { clave = g.clave, nombre = g.nombre, n = n, aqui = g.aqui, mazmorra = g.mazmorra, otras = g.otras, plegado = plegado, sec = p.sec, rej = p.rej }
+		end
+		for i = #grupos + 1, #pool do
+			K.Mostrar(pool[i].sec, false)
+			K.Mostrar(pool[i].rej, false)
+		end
+		K.Mostrar(gruposPila, hay)
+		ui.grupos = info
+	end
 	K.EnPagina(view, t, function()
 		barra:Set(accion())
 		local mz = mazmorra(true)
@@ -321,11 +375,11 @@ local function construir(view)
 		K.Mostrar(dentro, mz ~= nil)
 		local li, fa = misMisiones()
 		listas:Llenar(renglones(li, "ic-exito", "exito"))
-		faltan:Llenar(renglones(fa, "ic-misiones", "neutro"))
 		K.Mostrar(secListas, #li > 0)
 		K.Mostrar(listas, #li > 0)
+		secFaltan:Set(L["Por terminar"], { cuenta = #fa > 0 and #fa or nil })
 		K.Mostrar(secFaltan, #fa > 0)
-		K.Mostrar(faltan, #fa > 0)
+		pintarFaltan(fa)
 		local gr = delGrupo()
 		grupo:Llenar(gr)
 		K.Mostrar(secGrupo, #gr > 0)
@@ -359,6 +413,7 @@ end
 N.Evento("QUEST_TURNED_IN", luego)
 N.Evento("QUEST_ACCEPTED", luego)
 N.Evento("QUEST_REMOVED", luego)
+N.Evento("ZONE_CHANGED_NEW_AREA", luego) -- 1.7.8: «Por terminar» pone primero la zona donde estás
 M.AlDiario("pagina", luego) -- 1.5.9: una misión que queda lista pasa a «Listas» con la página abierta
 N.Evento("BAG_UPDATE_DELAYED", luego)
 N.Escuchar("ALFA_GUIA", luego)
@@ -389,6 +444,12 @@ local CONTROLES = {
 	{ kind = "toggle", key = M.ID .. ".seguimientoCompleto", label = L["Mostrar más en el seguimiento"], get = mostrarMas, set = ponerMostrarMas,
 		help = L["De fábrica el seguimiento muestra solo lo que estás haciendo; encendido, muestra el paso completo con sus notas."],
 		search = "tracker, full step, notes" },
+	-- 1.7.8: cómo se agrupa «Por terminar» (el selector de la página hace lo mismo)
+	{ kind = "dropdown", key = M.ID .. ".agrupar", label = L["Agrupar tus misiones por terminar"],
+		help = L["Por zona (la tuya primero), por continente o todas juntas. Cada grupo se pliega con un clic."],
+		choices = function()
+			return { { value = "zona", label = L["Por zona"] }, { value = "continente", label = L["Por continente"] }, { value = "todas", label = L["Todas juntas"] } }
+		end, search = "group quests, zone, continent, dungeon, agrupar, zona, continente, mazmorra" },
 	{ kind = "toggle", key = M.ID .. ".cercaBoton", label = L["Botón «Llévame a…» en el rastreador"], needs = hayCerca,
 		help = L["La lupa de la cabecera del rastreador abre el menú. También: /alfa cerca o tu tecla."], search = "nearby, search nearby, tracker button" },
 	{ kind = "toggle", key = M.ID .. ".cercaHoy", label = L["«Llévame a…» en Inicio"], needs = hayCerca,
@@ -405,7 +466,7 @@ do
 				help = L["Alfa no toma misiones que no sirven a tu ruta, ni las entrega solas. Lo respeta también «todas las misiones»."],
 				search = "only route quests, quest automation" },
 		} })
-	if not ok and geterrorhandler then geterrorhandler()(err) end
+	if not ok then N.Error(err) end
 end
 
 -- 1.2.8: lo que Alfa te dice en el camino, en Ajustes > Misiones > Misiones.
@@ -422,7 +483,7 @@ do
 				help = L["Al entrar a una zona con enemigos muy arriba de tu nivel, un aviso corto (una vez por zona)."],
 				search = "dangerous zone, zone level, high level" },
 		} })
-	if not ok and geterrorhandler then geterrorhandler()(err) end
+	if not ok then N.Error(err) end
 end
 
 -- 1.2.9: tu guía, más lista (Nivel, Grupo, Siguiente y Vuelo.lua), en Ajustes > Misiones > Misiones.
@@ -467,7 +528,7 @@ do
 				help = L["Con la ventana del entrenador abierta, un botón aprende de un clic todo lo que te alcanza, empezando por lo más barato."],
 				search = "trainer, train all, learn all, entrenador, aprender todo, hechizos" },
 		} })
-	if not ok and geterrorhandler then geterrorhandler()(err) end
+	if not ok then N.Error(err) end
 end
 
 -- 1.3.0: tus misiones y tus viajes, en Ajustes > Misiones > Misiones.
@@ -516,7 +577,7 @@ do
 				help = L["Cada muelle con cuánto falta para que llegue su barco o zepelín."],
 				search = "boat schedule, zeppelin timer, countdown, transport" },
 		} })
-	if not ok and geterrorhandler then geterrorhandler()(err) end
+	if not ok then N.Error(err) end
 end
 
 -- 1.4.0: tu guía, más clara (25-31), en Ajustes > Misiones > Misiones.
@@ -545,7 +606,7 @@ do
 				help = L["En el paso de tus materiales, un botón que pasa lo que te falta a tu lista de compras."],
 				search = "profession, materials, shopping list, auction, comprar, materiales" },
 		} })
-	if not ok and geterrorhandler then geterrorhandler()(err) end
+	if not ok then N.Error(err) end
 end
 
 -- 1.2.9: Lya sabe contar lo nuevo de la ruta (Pregúntale a Lya).
@@ -581,7 +642,7 @@ end)
 N.Modulo({
 	id = M.ID, nombre = L["Mis misiones"], icono = "ic-misiones", orden = 12,
 	subtitulo = L["Lo que llevas y qué ya puedes entregar."],
-	ajustes = { margen = 2, evitarGrupo = true },
+	ajustes = { margen = 2, evitarGrupo = true, agrupar = "zona" },
 	controles = CONTROLES,
 	construir = construir,
 })
@@ -610,7 +671,7 @@ do
 						{ value = "montura", label = L["Siempre en montura"] } }
 				end, search = "mount, on foot, route, path, montura, a pie, camino" },
 		} })
-	if not ok and geterrorhandler then geterrorhandler()(err) end
+	if not ok then N.Error(err) end
 end
 
 -- 1.5.9: lo de misiones y lugares, primero en el buscador de Alfa («entregar», «vender», «instructor»...).

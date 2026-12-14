@@ -119,14 +119,16 @@ end
 local function ofrecer(r)
 	if not Rs.Posicion(r) then return end
 	-- 1.3.3: importante = "siempre": sale aunque se esté entrando en silencio.
+	-- 1.7.8 (27): una vez por hora aunque el aviso llegue otra vez (suceso)
 	K.Aviso({ titulo = L["Tus ajustes de Alfa llegaron vacíos"], icono = "ic-alerta", tono = "aviso", duracion = 30, lya = false, importante = "siempre",
+		suceso = "respaldos.vacios", ventana = 3600,
 		texto = format(L["Puede que el archivo se dañara. Tienes un respaldo del %s."], tostring(r.cuando or "?")),
 		accion = { texto = L["Restaurar"], alClic = function() Rs.Restaurar(r) end } })
 end
 N.Escuchar("ALFA_AJUSTES_DANADOS", function(r)
 	-- Unos segundos después de entrar, cuando ya salió lo demás.
-	if C_Timer and C_Timer.After then
-		C_Timer.After(10, function() if N.AjustesDanados() == r then ofrecer(r) end end)
+	if N.Despues then
+		N.Despues(10, function() if N.AjustesDanados() == r then ofrecer(r) end end)
 	else
 		ofrecer(r)
 	end

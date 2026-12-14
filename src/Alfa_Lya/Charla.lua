@@ -323,7 +323,7 @@ local function hacer(cat, pedido)
 	if not fn then return false end
 	local ok, hablo, por = pcall(fn, { pedido = pedido })
 	if not ok then
-		if geterrorhandler then geterrorhandler()(hablo) end
+		N.Error(hablo)
 		return false
 	end
 	return hablo == true, por

@@ -85,7 +85,7 @@ local function conocidos(q)
 	local out = {}
 	for id, r in pairs(type(d) == "table" and type(d.p) == "table" and d.p or {}) do
 		local nombre = type(r) == "table" and r.n
-		if type(nombre) == "string" and nombre ~= "" and not N.Secreto(nombre) then
+		if type(nombre) == "string" and not N.Secreto(nombre) and nombre ~= "" then
 			local s = simple(nombre)
 			if s:find(q, 1, true) then out[#out + 1] = { id = tonumber(id), nombre = nombre, exacto = s == q } end
 		end

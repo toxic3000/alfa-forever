@@ -125,7 +125,7 @@ function N.TituloMision(q, respaldo)
 		local AD = rawget(_G, "AlfaDatos")
 		if type(AD) == "table" and type(AD.Nombre) == "function" then
 			local ok, n = pcall(AD.Nombre, "mision", q)
-			if ok and type(n) == "string" and n ~= "" and not (N.Secreto and N.Secreto(n)) then return n, true end
+			if ok and N.Texto(n) then return n, true end
 		end
 		if not pedidas[q] and C and C.PedirMision then
 			pedidas[q] = true

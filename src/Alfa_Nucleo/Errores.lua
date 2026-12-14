@@ -101,8 +101,8 @@ end
 -- sin repetir y sin este archivo. Sirven para saber por dónde pasó el error
 -- cuando el mensaje solo nombra la función del juego que falló.
 function N.PilaCorta(pila)
-	if type(pila) ~= "string" or pila == "" then return nil end
 	if issecretvalue and issecretvalue(pila) then return nil end
+	if type(pila) ~= "string" or pila == "" then return nil end
 	local out, visto = {}, {}
 	for ruta, n in pila:gmatch("AddOns[/\\](Alfa[%w_]*[/\\][^:\"%]\n]+)[\"%]]*:(%d+)") do
 		local carpeta = ruta:match("^(Alfa[%w_]*)")
@@ -254,10 +254,17 @@ function N.BorrarErrores()
 	end
 end
 
+local function lineaViejos()
+	local n, desde = N.ErroresViejos()
+	if n <= 0 then return nil end
+	return format("+ %d de versiones viejas (desde %s)", n, tostring(desde or "?"))
+end
+
 function N.ErroresTexto()
 	local l = lista()
 	if #l == 0 then return "" end
 	local out = { format("Alfa %s - %d", tostring(N.version or "dev"), #l) }
+	out[#out + 1] = lineaViejos()
 	for _, e in ipairs(l) do
 		if type(e) == "table" then
 			out[#out + 1] = format("%dx [%s] %s  %s", tonumber(e.n) or 1, tostring(e.v or "?"), tostring(e.cuando or ""), tostring(e.msg or ""))
@@ -369,9 +376,57 @@ function N.PasarError(err, pila)
 	if ok and type(h) == "function" then pcall(h, err) end
 end
 
+-- 1.7.8 (19): lo de versiones viejas no tapa lo de ahora. Al cargar, los errores (y las fallas en
+-- silencio y los bloqueos) de más de VERSIONES_VIVAS parches atrás salen de las listas y quedan
+-- como una cuenta en AlfaNucleoDB.errores.viejos = { cuenta, desde (la versión más vieja) }:
+-- /alfa errores, el informe y «Reportar» dicen solo lo de ahora y una línea con esa cuenta.
+-- (Toxic tenía 6 errores de la 1.3.7 y la 1.3.9, ya arreglados, encima de los de la 1.7.6.)
+N.VERSIONES_VIVAS = 2
+local function numeroVersion(v)
+	if type(v) ~= "string" then return nil end
+	local a, b, c = v:match("^(%d+)%.(%d+)%.(%d+)")
+	if not a then return nil end
+	return tonumber(a) * 1000000 + tonumber(b) * 1000 + tonumber(c)
+end
+N.NumeroVersion = numeroVersion
+local function esVieja(v, ahora)
+	local x = numeroVersion(v)
+	return x ~= nil and ahora ~= nil and ahora - x > N.VERSIONES_VIVAS
+end
+function N.ApartarErroresViejos()
+	local ahora = numeroVersion(tostring(N.version or ""))
+	if not ahora then return 0 end
+	local d = N.Datos("errores")
+	local viejos = type(d.viejos) == "table" and d.viejos or { cuenta = 0 }
+	local movidos = 0
+	for _, campo in ipairs({ "lista", "silencio", "bloqueos" }) do
+		local l = type(d[campo]) == "table" and d[campo] or {}
+		for i = #l, 1, -1 do
+			local e = l[i]
+			if type(e) == "table" and esVieja(e.v, ahora) then
+				table.remove(l, i)
+				movidos = movidos + 1
+				viejos.cuenta = (tonumber(viejos.cuenta) or 0) + (tonumber(e.n or e.count) or 1)
+				local x = numeroVersion(viejos.desde)
+				if not x or numeroVersion(e.v) < x then viejos.desde = e.v end
+			end
+		end
+	end
+	if movidos > 0 or (tonumber(viejos.cuenta) or 0) > 0 then d.viejos = viejos end
+	return movidos
+end
+-- -> cuántas veces salieron errores de versiones viejas, y desde cuál (0 si nada)
+function N.ErroresViejos()
+	if not cargado then return 0 end
+	local v = N.Datos("errores").viejos
+	if type(v) ~= "table" then return 0 end
+	return tonumber(v.cuenta) or 0, v.desde
+end
+
 local function alCargar()
 	if cargado then return end
 	cargado = true
+	pcall(N.ApartarErroresViejos)
 	local l = lista()
 	for _, e in ipairs(sesion) do
 		local repetido = false

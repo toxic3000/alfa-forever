@@ -57,7 +57,7 @@ local function ultimoPez()
 	local mejor, cuando
 	for _, e in pairs(type(pesca().diario) == "table" and pesca().diario or {}) do
 		local t = type(e) == "table" and tonumber(e.primera)
-		if t and type(e.nombre) == "string" and e.nombre ~= "" and not N.Secreto(e.nombre) and (not cuando or t > cuando) then
+		if t and type(e.nombre) == "string" and not N.Secreto(e.nombre) and e.nombre ~= "" and (not cuando or t > cuando) then
 			mejor, cuando = e.nombre, t
 		end
 	end
@@ -152,7 +152,7 @@ local function pronto()
 	N.Despues(2, function()
 		pendiente = false
 		local ok, e = pcall(Fe.Revisar)
-		if not ok and geterrorhandler then geterrorhandler()(e) end
+		if not ok then N.Error(e) end
 	end)
 end
 
@@ -197,7 +197,7 @@ function Fe.Historia(linea, nombre)
 	if not encendido() then return false end
 	linea = tonumber(linea)
 	if not linea then return false end
-	nombre = type(nombre) == "string" and nombre ~= "" and not N.Secreto(nombre) and nombre or nil
+	nombre = type(nombre) == "string" and not N.Secreto(nombre) and nombre ~= "" and nombre or nil
 	local e = nombre and { clave = "historia:" .. linea, icono = "ic-guia", t = "Terminaste una historia de Forever: %s", a = { nombre },
 		l = "Cada misión de esa historia la caminamos juntos. ¡Qué buen cuento para contar en la posada!" }
 		or { clave = "historia:" .. linea, icono = "ic-guia", t = "Terminaste una historia de Forever",

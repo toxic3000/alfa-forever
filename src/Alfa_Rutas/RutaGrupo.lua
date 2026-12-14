@@ -853,7 +853,7 @@ end
 local ultimo = {} -- completo .. tipo -> GetTime()
 
 function RG.AlMensaje(texto, remitente)
-	if type(texto) ~= "string" or #texto > 255 or secreto(texto) then return false end
+	if type(texto) ~= "string" or secreto(texto) or #texto > 255 then return false end
 	local tipo = texto:match("^3([SWP])|")
 	if not tipo or not activo() then return false end
 	local completo, m = remitenteDe(remitente)

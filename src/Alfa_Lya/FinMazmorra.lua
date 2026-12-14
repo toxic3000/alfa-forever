@@ -286,7 +286,7 @@ local function salirPronto()
 	N.Despues(4, function()
 		if tipoInstancia() == "party" then return end
 		local ok, e = pcall(Fm.Salir)
-		if not ok and geterrorhandler then geterrorhandler()(e) end
+		if not ok then N.Error(e) end
 	end)
 end
 
@@ -306,5 +306,5 @@ N.Evento("PLAYER_ALIVE", function() if tipoInstancia() ~= "party" then salirPron
 N.Evento("PLAYER_DEAD", function() Fm.AlMorir() end)
 N.Evento("CHAT_MSG_LOOT", function(_, t, _, _, _, _, _, _, _, _, _, _, guid)
 	local ok, e = pcall(Fm.AlBotin, t, guid)
-	if not ok and geterrorhandler then geterrorhandler()(e) end
+	if not ok then N.Error(e) end
 end)

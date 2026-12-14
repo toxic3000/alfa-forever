@@ -211,7 +211,7 @@ function I.Pedir(fn, alAvanzar)
 		esperando = {}
 		for _, f in ipairs(lista) do
 			local bien, e2 = pcall(f, res, err and "error" or nil)
-			if not bien and geterrorhandler then geterrorhandler()(e2) end
+			if not bien then N.Error(e2) end
 		end
 	end, alAvanzar)
 end

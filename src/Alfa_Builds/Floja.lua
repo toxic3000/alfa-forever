@@ -352,7 +352,7 @@ function Fl.Buscar(alListo)
 		Tr.Cerrar(t0, "Alfa_Builds/Floja.lua")
 		if not ok then
 			fin(nil)
-			if geterrorhandler then geterrorhandler()(r) end
+			N.Error(r)
 			return nil
 		end
 		if coroutine.status(co) == "dead" then fin(r) return nil end

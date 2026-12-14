@@ -715,7 +715,7 @@ function B.AlternarMenu(id, dueno)
 	if not fn then return end
 	local ok, contenido = pcall(fn)
 	if not ok then
-		if geterrorhandler then geterrorhandler()(contenido) end
+		N.Error(contenido)
 		return
 	end
 	if contenido then B.MostrarMenu(id, dueno, contenido) end

@@ -729,7 +729,7 @@ function Cs.Buscar(consulta, tope)
 			Dt.CadaObjeto(function(id)
 				if not visto[id] then
 					local ok, nombre = pcall(nombreDe, id)
-					if ok and type(nombre) == "string" and nombre ~= "" and not N.Secreto(nombre) then
+					if ok and type(nombre) == "string" and not N.Secreto(nombre) and nombre ~= "" then
 						local p = puntaje(q, nombre)
 						if p then
 							visto[id] = true

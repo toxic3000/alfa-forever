@@ -199,7 +199,7 @@ local turno = 0
 local function intentar(mio, vez)
 	if mio ~= turno or dicho or not esEspiritu() then return end
 	local ok, hablo = pcall(Mu.Aconsejar)
-	if not ok and geterrorhandler then geterrorhandler()(hablo) end
+	if not ok then N.Error(hablo) end
 	if ok and hablo or vez >= 4 then return end
 	K.Despues(3, function() intentar(mio, vez + 1) end)
 end

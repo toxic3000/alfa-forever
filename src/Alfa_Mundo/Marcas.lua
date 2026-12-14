@@ -129,7 +129,7 @@ local function alEntrar(self)
 	if type(p.tooltip) == "function" then
 		-- (1.5.0: el pin va de segundo: un cuadro puede ser una función para todos)
 		local ok, err = pcall(p.tooltip, GameTooltip, p)
-		if not ok and geterrorhandler then geterrorhandler()(err) end
+		if not ok then N.Error(err) end
 	else
 		GameTooltip:SetText(tostring(p.tooltip))
 	end
@@ -181,7 +181,7 @@ local function alClic(self, boton)
 	end
 	if type(p.onClick) == "function" then
 		local ok, err = pcall(p.onClick, boton, self)
-		if not ok and geterrorhandler then geterrorhandler()(err) end
+		if not ok then N.Error(err) end
 	end
 end
 

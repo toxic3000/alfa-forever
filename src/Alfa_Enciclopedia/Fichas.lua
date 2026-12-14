@@ -439,7 +439,7 @@ function F.Objeto(id)
 	-- 1.3.8: cómo se consigue y de qué facción es (Origen.lua): sus insignias y su sección, primero.
 	if M.Origen then
 		local okO, e = pcall(M.Origen.Ficha, f, kind, id, rec, lista)
-		if not okO and geterrorhandler then geterrorhandler()(e) end
+		if not okO then N.Error(e) end
 	end
 
 	-- Lo que se sabe al revés (cuando el índice está listo).

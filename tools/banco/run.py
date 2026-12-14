@@ -120,6 +120,15 @@ def main_una() -> int:
             meta[k] = v
         g.ADDON_META[name] = meta
     load = g.LOAD_FILE
+    # 1.7.8 (guardianes, ficha 2): BANCO_COMPARA_SECRETOS=1 cambia `a ~= ""` y compañía por __CMP (api.lua),
+    # que truena con un secreto como el juego (tools/banco/compara.py). Sin ella, el código va tal cual.
+    if os.environ.get("BANCO_COMPARA_SECRETOS") not in (None, "", "0"):
+        sys.path.insert(0, str(HERE))
+        import compara
+        comparar = compara.reescribir_bytes
+    else:
+        def comparar(src):
+            return src
     g.PERFIL_ON = bool(os.environ.get("BANCO_PERFIL"))
     if g.PERFIL_ON:
         import time
@@ -145,7 +154,7 @@ def main_una() -> int:
             src = f.read_bytes()
             if src[:3] == bytes([0xEF, 0xBB, 0xBF]):
                 src = src[3:]
-            load(str(f.relative_to(DIST)), src, name, ns)
+            load(str(f.relative_to(DIST)), comparar(src), name, ns)
         # 1.5.8 (banco, analisis-guardado.md C): como el juego, las variables guardadas de ESTE addon
         # llegan después de sus archivos y antes de su ADDON_LOADED.
         if pendientes[0] is not None:
@@ -211,6 +220,7 @@ def main_una() -> int:
             src = f.read_bytes()
             if src[:3] == bytes([0xEF, 0xBB, 0xBF]):
                 src = src[3:]
+            src = comparar(src)
             ruta = str(f.relative_to(DIST)).encode("utf-8")
             out.append(str(len(ruta)).encode() + b":" + ruta + str(len(src)).encode() + b":" + src)
         return b"".join(out)

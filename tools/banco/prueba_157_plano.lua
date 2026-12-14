@@ -232,13 +232,15 @@ PASO("H9: al arrastrar el plano no se recoloca todo en cada cuadro", function()
   pl:Colocar()
 end)
 
-PASO("H9: en modo historia el número sigue, el nombre no", function()
+PASO("H9: en modo historia el número sigue (1.7.8: dentro, el nombre también)", function()
   N.Set(D.ID, "historia", true)
   Md.Pintar() TIEMPO(1)
   local ui = Md.UI()
   local c = ui.jefes.celdas and ui.jefes.celdas[3]
   REVISA(c and c.Num:GetText() == "3", "en modo historia el camino esconde el número del jefe: " .. tostring(c and c.Num:GetText()))
-  REVISA(c and c.Nombre:GetText() == "?", "en modo historia se adelanta el nombre: " .. tostring(c and c.Nombre:GetText()))
+  -- 1.7.8 (mapa): dentro de la mazmorra donde estás, el modo historia ya no esconde a sus jefes
+  -- (Toxic veía «Jefe 1, Jefe 2…»); la sorpresa se guarda afuera (prueba_178_mapa_mazmorra).
+  REVISA(c and c.Nombre:GetText() ~= "?", "dentro de la mazmorra el modo historia sigue escondiendo el nombre: " .. tostring(c and c.Nombre:GetText()))
   N.Set(D.ID, "historia", false)
   Md.Pintar()
 end)
@@ -303,7 +305,7 @@ PASO("H3: «¡Ya cayeron todos!» solo cuando de verdad cayeron todos", function
   Bj.Pintar()
 end)
 
-PASO("H1/H3: en una de Forever sin plano, nada lo promete y la brújula no inventa", function()
+PASO("H1/H3: en una de Forever sin jefes conocidos, la M es de Alfa y la brújula no inventa", function()
   salir()
   local d = N.Datos(D.ID)
   d.entradas = d.entradas or {}
@@ -319,15 +321,20 @@ PASO("H1/H3: en una de Forever sin plano, nada lo promete y la brújula no inven
   local key = D.MazmorraActual()
   REVISA(key == "the-hall-of-thanes", "no reconoce el Salón: " .. tostring(key))
   REVISA(not Md.HayPlano(key), "dice que hay plano en una mazmorra de la que no sabe nada")
-  REVISA(not Bj.TeclasPuestas() and teclas["M"] == nil, "sin plano, la M igual abre el mapa de Alfa (caja vacía)")
+  -- 1.7.8 (mapa): Toxic pidió lo contrario de la 1.5.7: dentro de cualquier mazmorra, la M abre el de
+  -- Alfa (aquí, sin un solo jefe conocido, lo honesto: «Alfa aún no tiene el plano»; nunca el mapa del mundo).
+  REVISA(Bj.TeclasPuestas() and teclas["M"] == "AlfaMazmorraMapaTecla", "dentro de una de Forever la M no abre el mapa de Alfa")
   REVISA(avisos[1] and not ofrece("Ver el mapa"), "la tarjeta de entrada ofrece «Ver el mapa» sin plano")
   REVISA(not AlfaMazmorras.HayPlano(), "Lya y el Escritorio creen que hay plano")
   local W = rawget(_G, "WorldMapFrame")
   if W and W.Show then W:Show() end
   Md.RevisarBotonMapa()
   local bm = Md.BotonMapaJuego()
-  REVISA(not (bm and bm:IsShown()), "el mapa del juego ofrece el «Mapa de Alfa» sin plano")
+  -- (1.7.8: el botón sale en cualquier mazmorra: el mapa de Alfa siempre tiene qué enseñar)
+  REVISA(bm and bm:IsShown(), "dentro de una mazmorra el mapa del juego no ofrece el «Mapa de Alfa»")
+  TIEMPO(1)
   if W and W.Hide then W:Hide() end
+  if Md.Visible() then Md.Ventana():Cerrar() end
   Bj.Pintar()
   local b = Bj.Placa()
   REVISA(b and b:IsShown(), "no sale la brújula en el Salón")

@@ -535,7 +535,7 @@ local function duracion(seg) return N.Duracion(max(60, seg), true) end
 local function nombrePnj(npc)
 	local AD = rawget(_G, "AlfaDatos")
 	local n = npc and type(AD) == "table" and AD.Nombre and llamar(AD.Nombre, "pnj", npc) or nil
-	if type(n) == "string" and n ~= "" and not N.Secreto(n) then return n end
+	if type(n) == "string" and not N.Secreto(n) and n ~= "" then return n end
 	if npc and type(AD) == "table" and AD.PedirNombre then pcall(AD.PedirNombre, "pnj", npc) end
 	return nil
 end

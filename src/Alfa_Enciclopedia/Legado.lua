@@ -359,7 +359,7 @@ local pronto = false
 local function cambio()
 	if pronto or not M.alLegado then return end
 	pronto = true
-	C_Timer.After(1, function() pronto = false if M.alLegado then K.Llamar(M.alLegado) end end)
+	N.Despues(1, function() pronto = false if M.alLegado then K.Llamar(M.alLegado) end end)
 end
 for _, ev in ipairs({ "ACHIEVEMENT_EARNED", "CRITERIA_UPDATE", "TRAIT_TREE_CURRENCY_INFO_UPDATED", "TRAIT_CONFIG_UPDATED",
 	"MAJOR_FACTION_RENOWN_LEVEL_CHANGED" }) do

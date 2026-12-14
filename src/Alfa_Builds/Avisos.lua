@@ -315,7 +315,7 @@ local function nombrePremio(r)
 		local S = rawget(_G, "C_Spell")
 		local ok, s = false, nil
 		if S and S.GetSpellName then ok, s = pcall(S.GetSpellName, id) end
-		return ok and type(s) == "string" and s ~= "" and not N.Secreto(s) and s or nil
+		return ok and type(s) == "string" and not N.Secreto(s) and s ~= "" and s or nil
 	end
 	if r.spell and (r.show == "spell" or r.kind == "ability") and r.show ~= "item" then
 		local s = hechizo(r.spell)

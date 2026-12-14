@@ -2626,3 +2626,14 @@ M.EN["El juego dijo %d veces quién la lleva."] = "The game said %d times who ha
 M.EN["También la lleva %s"] = "%s has it too"
 M.EN["También la llevan %s y %d más"] = "%s and %d more have it too"
 M.EN["También la llevan %s y %s"] = "%s and %s have it too"
+
+-- 1.7.8 (misiones: «Por terminar» por zona, por continente o todas juntas; MisMisionesZonas.lua)
+M.EN["Por zona"] = "By zone"
+M.EN["Por continente"] = "By continent"
+M.EN["Todas juntas"] = "All together"
+M.EN["Otras misiones"] = "Other quests"
+M.EN["%s (mazmorra)"] = "%s (dungeon)"
+M.EN["Una mazmorra"] = "A dungeon"
+M.EN["%s · aquí estás"] = "%s · you are here"
+M.EN["Agrupar tus misiones por terminar"] = "Group your unfinished quests"
+M.EN["Por zona (la tuya primero), por continente o todas juntas. Cada grupo se pliega con un clic."] = "By zone (yours first), by continent or all together. Each group folds with a click."

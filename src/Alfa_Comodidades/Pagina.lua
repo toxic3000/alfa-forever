@@ -506,7 +506,7 @@ local MISIONES = {
 do
 	local ok, err = N.Pagina({ page = "questing", key = "questing", tab = M.PestanaMisiones(),
 		section = L["Todas las misiones"], controls = MISIONES })
-	if not ok and geterrorhandler then geterrorhandler()(err) end
+	if not ok then N.Error(err) end
 end
 
 N.Modulo({

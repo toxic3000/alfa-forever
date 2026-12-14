@@ -81,7 +81,7 @@ local function programar(seg)
 	if proximo and proximo <= cuando then return end
 	turno, proximo = turno + 1, cuando
 	local mio = turno
-	C_Timer.After(seg or 1, function() if mio == turno then tick() end end)
+	N.Despues(seg or 1, function() if mio == turno then tick() end end)
 end
 
 ---------------------------------------------------------------------------

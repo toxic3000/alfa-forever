@@ -52,7 +52,7 @@ end
 local function desdeAqui() return M.Aqui() end
 
 local function nombreBueno(s)
-	return type(s) == "string" and s ~= "" and not secreto(s)
+	return type(s) == "string" and not secreto(s) and s ~= ""
 end
 
 -- Los objetivos que el juego ya da por hechos (por su orden en la misión).

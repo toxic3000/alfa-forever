@@ -60,7 +60,12 @@ N.SinContexto = sinContexto
 -- (==, <), no se prueba en un if ni con and/or/not, no sirve de clave ni se
 -- pasa a tonumber. Siempre se pregunta antes con estas.
 local function esSecreto(v)
-	return type(v) ~= "nil" and issecretvalue ~= nil and issecretvalue(v) and true or false
+	if type(v) == "nil" or issecretvalue == nil or not issecretvalue(v) then return false end
+	-- 1.7.8 (18): la sonda de secretos (Medidas.lua) anota quién preguntó, solo dentro de una
+	-- instancia y hasta llenarse; después N.AlSecreto queda en nil y esto no cuesta nada.
+	local sonda = N.AlSecreto
+	if sonda then sonda() end
+	return true
 end
 N.Secreto = esSecreto
 -- El valor si se puede leer; si es secreto, 'otro' (nil si no se da).
@@ -188,7 +193,7 @@ function N.Modulo(spec)
 		restablecer = spec.restablecer,
 		dot = spec.dot, -- 1.3.3: fn() -> true: un punto en la página (algo nuevo sin ver)
 	})
-	if not ok and geterrorhandler then geterrorhandler()(err) end
+	if not ok then N.Error(err) end
 	if spec.comando then
 		N.Comando(spec.comando, function(resto)
 			if type(spec.alComando) == "function" and type(resto) == "string" and resto ~= "" then
@@ -245,7 +250,7 @@ function N.EmpezarRuta(desde)
 		if K and K.CerrarLasQueTapan then pcall(K.CerrarLasQueTapan, desde) end
 	end
 	-- en el siguiente cuadro: no cerrar la ventana a mitad de su propio clic
-	if C_Timer and C_Timer.After then C_Timer.After(0, cerrar) else cerrar() end
+	N.Despues(0, cerrar)
 end
 
 -- Mientras falte terminar la bienvenida (Alfa_Bienvenida), Alfa no se usa:
@@ -961,7 +966,7 @@ local function repartir()
 	if Tr then Tr.Cerrar(tt) end
 	if #pendientes > 0 and not repartiendo then
 		repartiendo = true
-		if C_Timer and C_Timer.After then C_Timer.After(0, repartir) else repartir() end
+		N.Despues(0, repartir)
 	end
 end
 N.Evento("PLAYER_REGEN_ENABLED", repartir)
@@ -1012,7 +1017,7 @@ N.Evento("PLAYER_LOGIN", function()
 	if N.Cada then N.Cada("nucleo.destrabar", 2, N.RevisarAtorados) end
 end)
 N.Evento("LOADING_SCREEN_DISABLED", function()
-	if C_Timer and C_Timer.After then C_Timer.After(2, N.RevisarAtorados) end
+	N.Despues(2, N.RevisarAtorados)
 end)
 
 ---------------------------------------------------------------------------
@@ -1125,7 +1130,7 @@ function N.CorrerMigraciones(o)
 			local ok, err = pcall(m.fn, db, o)
 			if not ok then
 				fallos[m.n] = (tonumber(fallos[m.n]) or 0) + 1
-				if geterrorhandler then geterrorhandler()(err) end
+				N.Error(err)
 				if fallos[m.n] < MAX_FALLOS_MIGRACION then return corridas end
 				if N.Emitir then pcall(N.Emitir, "ALFA_MIGRACION_SALTADA", m.n) end
 			else

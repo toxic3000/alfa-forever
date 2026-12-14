@@ -83,8 +83,8 @@ end, function() return avisoVivo() ~= nil end)
 -- El nombre de la recompensa: hechizo u objeto, como lo dice el cliente;
 -- varios a elegir, unidos con "o".
 local function legible(s)
-	if type(s) ~= "string" or s == "" then return nil end
 	if issecretvalue and issecretvalue(s) then return nil end
+	if type(s) ~= "string" or s == "" then return nil end
 	return s
 end
 

@@ -39,7 +39,7 @@ local function zona()
 	local fn = rawget(_G, "GetRealZoneText") or rawget(_G, "GetZoneText")
 	if type(fn) ~= "function" then return nil end
 	local ok, z = pcall(fn)
-	if ok and type(z) == "string" and z ~= "" and not secreto(z) then return z end
+	if ok and type(z) == "string" and not secreto(z) and z ~= "" then return z end
 	return nil
 end
 

@@ -45,7 +45,11 @@ CUENTA = {
          "tirones": [{"ms": 281, "s": 128, "de": "Alfa"}], "entrada": {"pk": 214.2}},
         {"v": "1.7.1", "f": "11/12 20:05", "sesion": 5400, "mem": 51200, "memFin": 71680, "tarea": 20, "tareaP": 16.5,
          "tareaDe": "Alfa_Rutas/Tareas.lua «hacer:mirar»", "memA": {"Nucleo": 9216, "Alfa": 6000}, "memFinA": {"Nucleo": 19456, "Alfa": 6100},
-         "tirones": [{"ms": 55, "clic": "AlfaOptions"}, {"ms": 39, "q": "tarea x", "qm": 30}], "tironesE": [{"ms": 153, "q": "PLAYER_ENTERING_WORLD #61", "qm": 61}]}]},
+         "tirones": [{"ms": 55, "clic": "AlfaOptions"}, {"ms": 39, "q": "tarea x", "qm": 30}], "tironesE": [{"ms": 153, "q": "PLAYER_ENTERING_WORLD #61", "qm": 61}]}],
+        # 1.7.8 (ficha 9): la sonda de secretos de las mazmorras (un lugar con un nombre colado no se escribe)
+        "secretosV": "1.7.8", "secretos": [{"d": "Alfa_Nucleo/DatosPropios.lua:3646", "c": 0, "n": 19, "v": "1.7.8"},
+                                          {"d": "Alfa_Mazmorras/EnVivo.lua:118", "c": 1, "n": 3, "v": "1.7.8"},
+                                          {"d": "Korgan Pieldeoso", "c": 0, "n": 1, "v": "1.7.8"}]},
     "errores": {"lista": [{"msg": "Alfa_X/a.lua:1: viejo", "n": 4, "v": "1.3.7", "t": hora(1, 12)},
                           {"msg": "Alfa_Y/b.lua:9: nuevo con Korgan Pieldeoso", "n": 2, "v": "1.7.1", "t": hora(11, 21)}],
                 "bloqueos": [], "silencio": []},
@@ -125,7 +129,9 @@ def correr() -> tuple[list, int]:
                       "En esas ganaste 58 % de lo que Alfa calculaba; 1 de 2 a ±30 %.",
                       "10/12 18:00: 40 min (10 min quieto), ganaste 1 de oro 20 de plata y apartaste 80 de plata para la subasta; Alfa calculaba 2 de oro 50 de plata; terminada.",
                       "11/12 22:00: 5 min, ganaste 5 de plata; la cerraste con la X.",
-                      "11/12 23:00: sin su final guardado"):
+                      "11/12 23:00: sin su final guardado",
+                      "Secretos vistos en mazmorras (con la 1.7.8): 3 lugares de Alfa; 2 fuera de pelea",
+                      "Alfa_Nucleo/DatosPropios.lua:3646 · fuera de pelea · 19 veces", "Alfa_Mazmorras/EnVivo.lua:118 · en pelea · 3 veces"):
             caso(f"dice «{dicho}»", dicho in t, t if dicho == "Versión: 1.7.1." else "no lo dice")
         for nombre in ("Korgan", "Pieldeoso", "Yukita", "Mistake", "Lothar", "Lobezno", "Reino Secreto"):
             caso(f"no escribe el nombre «{nombre}»", nombre.lower() not in (t + d).lower(), next((l for l in (t + d).splitlines() if nombre.lower() in l.lower()), ""))

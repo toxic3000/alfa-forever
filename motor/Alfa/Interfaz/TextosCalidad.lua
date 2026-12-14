@@ -61,3 +61,8 @@ EN["Juega 20 minutos o más, como siempre: Alfa se mide sola y lo marca aquí."]
 
 -- 1.7.7 (chat: mejora 8, /alfa rendimiento)
 EN["Tus líneas de misiones en grupo: %d al grupo, %d solo en tu chat (nadie más la llevaba) y %d sin saberlo."] = "Your quest lines in a group: %d to the group, %d only in your chat (nobody else had it) and %d unknown."
+
+-- 1.7.8 (18: la sonda de secretos, Alfa_Nucleo/Medidas.lua)
+EN["Lo que el juego esconde en las mazmorras"] = "What the game hides in dungeons"
+EN["Entra a una mazmorra y juega un rato: Alfa anota qué le llega escondido, sin nombres."] = "Go into a dungeon and play for a while: Alfa notes what reaches it hidden, without names."
+EN["%d lugares anotados"] = "%d places noted"

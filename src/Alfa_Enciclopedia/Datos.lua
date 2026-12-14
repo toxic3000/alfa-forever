@@ -958,6 +958,6 @@ function B.HistorialRaros()
 	local h = type(db) == "table" and type(db.rares) == "table" and type(db.rares.history) == "table" and db.rares.history or nil
 	if not h then return nil end
 	local reino = GetRealmName and GetRealmName()
-	if type(reino) ~= "string" or reino == "" or N.Secreto(reino) then reino = "?" end
+	if type(reino) ~= "string" or N.Secreto(reino) or reino == "" then reino = "?" end
 	return type(h[reino]) == "table" and h[reino] or nil
 end

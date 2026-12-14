@@ -87,7 +87,7 @@ local EN_RECTA = { recta = true } -- (1.5.5: V.Segundos sin una tabla nueva en c
 -- vuelo como lo nombra el juego y, si no, la zona del lugar.
 ---------------------------------------------------------------------------
 local function corto(n)
-	if type(n) ~= "string" or n == "" or (issecretvalue and issecretvalue(n)) then return nil end
+	if type(n) ~= "string" or (issecretvalue and issecretvalue(n)) or n == "" then return nil end
 	return n:match("^([^,]+),") or n:match("^(.-)\239\188\140") or n
 end
 
@@ -104,7 +104,7 @@ local function zonaDe(p)
 	if not (x and y) then return nil end
 	local ok, info = pcall(M.GetMapInfoAtPosition, ui, x / 100, y / 100)
 	local n = ok and type(info) == "table" and info.mapID ~= ui and info.name or nil
-	if type(n) ~= "string" or n == "" or (issecretvalue and issecretvalue(n)) then return nil end
+	if type(n) ~= "string" or (issecretvalue and issecretvalue(n)) or n == "" then return nil end
 	return n
 end
 S.ZonaDe = zonaDe
@@ -142,7 +142,7 @@ local function areaDe(t, lado)
 	local area = type(t) == "table" and (lado == "a" and t.areaA or lado == "b" and t.areaB) or nil
 	local Cl = area and P.Cl()
 	local n = Cl and Cl.NombreArea and Cl.NombreArea(area) or nil
-	if type(n) ~= "string" or n == "" or (issecretvalue and issecretvalue(n)) then return nil end
+	if type(n) ~= "string" or (issecretvalue and issecretvalue(n)) or n == "" then return nil end
 	return n
 end
 S.AreaDe = areaDe
@@ -156,7 +156,7 @@ local function nombreHechizo(id)
 		local f = rawget(_G, "GetSpellInfo")
 		if type(f) == "function" then ok, n = pcall(f, id) end
 	end
-	if ok and type(n) == "string" and n ~= "" and not (issecretvalue and issecretvalue(n)) then return n end
+	if ok and type(n) == "string" and not (issecretvalue and issecretvalue(n)) and n ~= "" then return n end
 	return nil
 end
 

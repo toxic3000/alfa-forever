@@ -117,7 +117,7 @@ end
 ---------------------------------------------------------------------------
 function R.Clave(tipo, id, nombre)
 	if id then return (tipo == "treasure" and "treasure:" or "rare:") .. tostring(id) end
-	if type(nombre) == "string" and nombre ~= "" and not secreto(nombre) then return "name:" .. nombre end
+	if type(nombre) == "string" and not secreto(nombre) and nombre ~= "" then return "name:" .. nombre end
 	return nil
 end
 
@@ -157,7 +157,7 @@ end
 ---------------------------------------------------------------------------
 local function reino()
 	local r = GetRealmName and GetRealmName()
-	if type(r) ~= "string" or r == "" or secreto(r) then return "?" end
+	if type(r) ~= "string" or secreto(r) or r == "" then return "?" end
 	return r
 end
 R.Reino = reino

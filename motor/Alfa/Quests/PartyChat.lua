@@ -117,7 +117,7 @@ local function recortar(s, n)
 	return s:sub(1, n)
 end
 
-local function legible(v) return type(v) == "string" and v ~= "" and not Cl.Secreto(v) end
+local function legible(v) return B.Texto(v) ~= nil end -- (1.7.8: el secreto primero)
 
 -- El enlace del juego (lo que pondría un Mayús+clic) o, si no, el título entre
 -- comillas; nil si no hay ninguno.

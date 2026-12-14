@@ -104,12 +104,12 @@ function Dm.Olvidar() cache = { t = -1e9 } end
 
 local function nombreHechizo(AD, h)
 	local n = type(AD.Nombre) == "function" and llamar(AD.Nombre, "hechizo", h) or nil
-	if type(n) == "string" and n ~= "" and not N.Secreto(n) then return n end
+	if type(n) == "string" and not N.Secreto(n) and n ~= "" then return n end
 	return format(L["Habilidad %d"], h)
 end
 local function nombrePnj(AD, npc)
 	local n = type(AD.Nombre) == "function" and llamar(AD.Nombre, "pnj", npc) or nil
-	if type(n) == "string" and n ~= "" and not N.Secreto(n) then return n end
+	if type(n) == "string" and not N.Secreto(n) and n ~= "" then return n end
 	if type(AD.PedirNombre) == "function" then llamar(AD.PedirNombre, "pnj", npc) end
 	return nil
 end

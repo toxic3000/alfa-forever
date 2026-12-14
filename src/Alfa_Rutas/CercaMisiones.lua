@@ -110,7 +110,7 @@ end
 
 local function titulo(AD, qid)
 	local t = AD.Nombre and AD.Nombre("mision", qid)
-	if type(t) == "string" and t ~= "" and not secreto(t) then return t end
+	if type(t) == "string" and not secreto(t) and t ~= "" then return t end
 	return M.TituloMision(qid)
 end
 

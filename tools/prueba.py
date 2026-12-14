@@ -24,6 +24,7 @@ solo por tiempo se repite solo al final (más abajo, «con la PC ocupada»). Un 
 suelto: python -I tools/prueba.py --guardian <nombre>.
 """
 import ctypes
+import json
 import ctypes.wintypes as wt
 import os
 import pathlib
@@ -215,6 +216,41 @@ def tope_entrada(entorno: dict | None = None) -> tuple:
 
 def _escena(escena: str) -> tuple:
     """Una escena de la lista, con sus corridas especiales. -> (salida, cortado)."""
+    salida, cortado = _escena_sola(escena)
+    # 1.7.8 (guardianes, ficha 10): las de tools/mazmorra_fiel.json, otra vez con la mazmorra fiel.
+    if escena in MAZMORRA_FIEL["escenas"]:
+        s, c = correr(escena, {"BANCO_MAZMORRA_FIEL": "1"})
+        salida += ["-- " + escena + " con BANCO_MAZMORRA_FIEL=1"] + mazmorra_fiel_lineas(escena, s, c)
+        if escena not in MAZMORRA_FIEL["aceptadas"]:
+            cortado = cortado or c
+    return salida, cortado
+
+
+def _cargar_mazmorra_fiel() -> dict:
+    try:
+        d = json.loads((RAIZ / "tools" / "mazmorra_fiel.json").read_text(encoding="utf-8"))
+        return {"escenas": list(d.get("escenas") or []), "aceptadas": dict(d.get("aceptadas") or {})}
+    except (OSError, ValueError):
+        return {"escenas": [], "aceptadas": {}}
+
+
+MAZMORRA_FIEL = _cargar_mazmorra_fiel()
+
+
+def mazmorra_fiel_lineas(escena: str, salida: list, cortado) -> list:
+    """Una aceptada (tools/mazmorra_fiel.json) que falla sale como AVISO; si ya pasa, se dice para quitarla."""
+    razon = MAZMORRA_FIEL["aceptadas"].get(escena)
+    if razon is None:
+        return salida
+    malas = malas_de(salida, cortado)
+    if not malas:
+        return salida + [f"AVISO MAZMORRA FIEL: {escena} ya pasa con la mazmorra fiel: quítala de «aceptadas» en tools/mazmorra_fiel.json"]
+    fuera = set(malas)
+    return ([l for l in salida if l not in fuera and not l.startswith("FALLA EN") and not l.startswith("errors:")]
+            + [f"AVISO MAZMORRA FIEL: {_limpia(m)} (aceptada en tools/mazmorra_fiel.json)" for m in malas[:3]] + ["errors: 0"])
+
+
+def _escena_sola(escena: str) -> tuple:
     if escena == "prueba_ajustes.lua":
         # Dos corridas con las mismas variables guardadas: como un /reload (1.1.9).
         # 1.4.3: el archivo es de esta corrida (otra prueba a la vez no lo pisa).
@@ -272,7 +308,8 @@ def _escena(escena: str) -> tuple:
         # respuesta del juego sale secreta o no: BANCO_SECRETOS=azar, semilla fija).
         # 1.5.8 (banco, analisis-guardado.md B): las tres con el guardián de lo guardado al final
         # (BANCO_REVISA_GUARDADO: nada que el juego no pueda guardar, ni con todo en secreto).
-        g = {"BANCO_REVISA_GUARDADO": "1"}
+        # 1.7.8 (guardianes, ficha 6): y con el guardián de AVISO REPETIDO (tools/banco/comun.lua).
+        g = {"BANCO_REVISA_GUARDADO": "1", "BANCO_AVISOS_REPETIDOS": "1"}
         salida, cortado = correr(escena, g)
         s, c = correr(escena, {"BANCO_SECRETOS": "azar", **g})
         # 1.5.6 (C4): y con peleas que empiezan y terminan al azar (BANCO_PELEA=azar,
@@ -280,6 +317,13 @@ def _escena(escena: str) -> tuple:
         p, cp = correr(escena, {"BANCO_PELEA": "azar", **g})
         return (salida + ["-- prueba_140_dia.lua con BANCO_SECRETOS=azar"] + s
                 + ["-- prueba_140_dia.lua con BANCO_PELEA=azar"] + p), cortado or c or cp
+    if escena == "prueba_178_dia_mazmorra.lua":
+        # 1.7.8 (guardianes, ficha 5): el rato en la mazmorra, también con los secretos y las peleas al azar.
+        salida, cortado = correr(escena)
+        s, c = correr(escena, {"BANCO_SECRETOS": "azar"})
+        p, cp = correr(escena, {"BANCO_PELEA": "azar"})
+        return (salida + ["-- prueba_178_dia_mazmorra.lua con BANCO_SECRETOS=azar"] + s
+                + ["-- prueba_178_dia_mazmorra.lua con BANCO_PELEA=azar"] + p), cortado or c or cp
     if escena == "prueba_147_fabrica.lua":
         # 1.4.7: los valores de fábrica contra tools/banco/referencia/fabrica.json
         # (tools/fabrica.py): una ruta que falta o que cambió falla.
@@ -695,6 +739,11 @@ def g_trampas() -> bool:
             print("TRAMPA", m)
         print(f"TRAMPAS: {len(nuevas_trampas)} nuevas ({viejas_trampas} de antes, en tools/trampas.json)")
         malo = bool(nuevas_trampas) or malo
+        # 1.7.8 (guardianes, ficha 8): temporizadores, pcall y errores a mano fuera de su casa; la cuenta solo baja.
+        lineas, mal_sueltos = trampas_lua.sueltos_para_prueba()
+        for l in lineas:
+            print(l)
+        malo = mal_sueltos or malo
     except Exception as e:  # noqa: BLE001 (una herramienta rota no debe tumbar la prueba sin decirlo)
         print("TRAMPAS: no se pudo revisar:", e)
         malo = True
@@ -841,6 +890,27 @@ def g_leer_juego() -> bool:
     return bool(fallas)
 
 
+def g_avisos() -> bool:
+    # 1.7.8 (guardianes, ficha 7): un K.Aviso que sale por el botín o las bolsas (BAG_UPDATE, CHAT_MSG_LOOT, ...) dice
+    # su suceso o hasta cuándo sirve (suceso=, sirve=, N.Suceso, N.SirveSi); los de antes, con su razón en
+    # tools/avisos.json. El 14/12 «se puede abrir» no paraba mientras Toxic mataba y saqueaba.
+    import avisos
+    lineas, malo = avisos.lineas_para_prueba()
+    for l in lineas:
+        print(l)
+    return malo
+
+
+def g_errores_banco() -> bool:
+    # 1.7.8 (guardianes, ficha 9): cada Archivo.lua:línea de un error del juego de verdad (lo guardado en tu WTF, con
+    # esta versión o la anterior) tiene su escena con «-- juego: <lugar>» (tools/errores_banco.py). Sin juego, no falla.
+    import errores_banco
+    lineas, malo = errores_banco.lineas_para_prueba()
+    for l in lineas:
+        print(l)
+    return malo
+
+
 def g_prisa() -> bool:
     # 1.7.2 (49): con trabajo de más metido a propósito en una copia de Alfa, el tope de tiempo falla y falla otra vez al
     # repetirla (tools/prueba_prisa.py; aquí, el primer caso): repetir lo que falla por tiempo no esconde a un Alfa lento.
@@ -855,7 +925,8 @@ def g_prisa() -> bool:
 # En el orden en que salen; los largos arrancan con las escenas largas.
 GUARDIANES = ("visual", "orillas", "texturas", "globales", "latidos", "idiomas", "legal", "cartel", "datos", "botin", "objetos", "valor",
               "datos_py", "leer_juego", "mapas", "claves", "guias", "viajes", "pisos", "cliente", "talentos", "restringidas", "tonos", "memoria",
-              "secretos", "trampas", "red", "notas", "mapa", "polestar", "parecido", "texturas_propias", "bordes", "prisa")
+              "secretos", "trampas", "red", "notas", "mapa", "polestar", "parecido", "texturas_propias", "bordes", "prisa",
+              "avisos", "errores_banco")
 GUARDIANES_LARGOS = ("visual", "parecido", "trampas", "globales", "cartel", "botin", "objetos", "polestar")
 
 

@@ -247,13 +247,20 @@ end
 
 -- Busca de verdad (los datos se cargan la primera vez, fuera de combate).
 -- -> { place, seg } | { por = motivo }
-local function buscar(tipo, linea)
+-- 1.7.8 (24): ceder = el de una tarea (Tareas.lua): la búsqueda se parte en pedazos. Sin pcall, porque
+-- Lua 5.1 no deja ceder dentro de uno (un error lo atrapa la tarea).
+local function buscar(tipo, linea, ceder)
 	local nb = cerca()
 	local e
 	if not nb then
 		e = { por = "motor" }
 	else
-		local ok, place, seg = pcall(nb.Find, tipo, linea)
+		local ok, place, seg
+		if ceder then
+			ok, place, seg = true, nb.Find(tipo, linea, nil, ceder)
+		else
+			ok, place, seg = pcall(nb.Find, tipo, linea)
+		end
 		if not ok then
 			e = { por = "error" }
 		elseif type(place) == "table" then
@@ -416,7 +423,7 @@ function Ce.Ir(tipo, linea, auto)
 	-- poner la flecha, el viaje nuevo dice que sí quedó.
 	local antes = enViaje()
 	local ok, puesto = pcall(nb.Go, t, linea)
-	if not ok and geterrorhandler then geterrorhandler()(puesto) end
+	if not ok then N.Error(puesto) end
 	local viaje = enViaje()
 	if not (ok and puesto) and not (viaje and viaje ~= antes) then
 		M.Aviso(Ce.Nombre(t, linea), L["No pude poner la flecha ahí. Inténtalo otra vez en un momento."], { icono = "ic-aviso", tono = "aviso" })
@@ -660,6 +667,37 @@ local function buscarFilas(n)
 			K.ColorTexto(f.Sub, "aviso")
 		end
 	end
+	if #cola == 0 then return end
+	-- 1.7.8 (24): las búsquedas van en una tarea de Rutas, partidas en pedazos (CercaBuscar.Find ya sabe
+	-- ceder): en el juego, una sola fila («Comida y bebida», «Vendedor» la primera vez en una ciudad)
+	-- eran tirones de 36 y 37 ms en el temporizador de esta página.
+	local Ta = M.Tareas
+	if Ta and Ta.Lanzar then
+		local k = 0
+		local function soltar() -- (lo que quedó sin buscar: sin «buscando» para siempre)
+			for j = k, #cola do
+				local f = cola[j]
+				if f and f.alfaBuscando then f.alfaBuscando = nil if f:IsShown() then pintarSub(f) end end
+			end
+		end
+		Ta.Lanzar("cerca:filas", function(ceder)
+			for j = 1, #cola do
+				k = j
+				if turno ~= est.turno or not (F and F:IsShown()) then return end
+				local f = cola[j]
+				local v = f.alfaDato and f.alfaDato.vista
+				if v and not sabido(v.tipo, v.linea) then buscar(v.tipo, v.linea, ceder) end
+				f.alfaBuscando = nil
+				pintarSub(f)
+				ceder(true)
+			end
+			k = #cola + 1
+		end, function(_, err)
+			if err then N.Error(err) end
+			if turno == est.turno then soltar() end
+		end)
+		return
+	end
 	local k = 0
 	local function siguiente()
 		if turno ~= est.turno or not (F and F:IsShown()) then return end
@@ -672,7 +710,7 @@ local function buscarFilas(n)
 		pintarSub(f)
 		N.Despues(0.02, siguiente)
 	end
-	if #cola > 0 then N.Despues(0.05, siguiente) end
+	N.Despues(0.05, siguiente)
 end
 
 local function colocar()

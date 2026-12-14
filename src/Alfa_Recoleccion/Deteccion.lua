@@ -183,7 +183,7 @@ end
 
 -- -> el grupo nuevo | nil. Guardado: N.Datos("recoleccion").recursos[id] = { t, n, i }
 function R.AprenderRecurso(oid, tipo, nombre, objetos)
-	if type(nombre) ~= "string" or nombre == "" or secreto(nombre) or not M.AgregarAprendido then return nil end
+	if type(nombre) ~= "string" or secreto(nombre) or nombre == "" or not M.AgregarAprendido then return nil end
 	local item = principal(objetos)
 	local g = M.AgregarAprendido(oid, tipo, nombre, item)
 	if not g then return nil end

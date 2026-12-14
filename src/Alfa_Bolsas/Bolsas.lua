@@ -408,7 +408,7 @@ function M.Seguro(fn, ...)
 	local ok, err = pcall(fn, ...)
 	if not ok then
 		if N.AnotarError then pcall(N.AnotarError, err) end
-		if geterrorhandler then pcall(geterrorhandler(), err) end
+		N.Error(err)
 	end
 	return ok
 end
@@ -433,8 +433,8 @@ end
 
 -- fn en el siguiente cuadro (o ya, si no hay temporizador).
 function M.Luego(seg, fn)
-	if C_Timer and C_Timer.After then
-		C_Timer.After(seg or 0, function() M.Seguro(fn) end)
+	if N.Despues then
+		N.Despues(seg or 0, function() M.Seguro(fn) end)
 	else
 		M.Seguro(fn)
 	end

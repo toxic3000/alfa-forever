@@ -102,7 +102,7 @@ function D.AlCambiar(fn) oyentes[#oyentes + 1] = fn end
 function D.Avisar(que)
 	for i = 1, #oyentes do
 		local ok, err = pcall(oyentes[i], que)
-		if not ok and geterrorhandler then geterrorhandler()(err) end
+		if not ok then N.Error(err) end
 	end
 end
 
@@ -128,7 +128,7 @@ local function anunciar(tipo, key, a, b, texto)
 	if M.Anunciar then
 		local ok, err = pcall(M.Anunciar, tipo, key, a, b)
 		if ok then return end
-		if geterrorhandler then geterrorhandler()(err) end
+		N.Error(err)
 	end
 	if texto then N.Imprimir(texto) end
 end
@@ -1381,6 +1381,9 @@ end
 function D.Descubierto(key, j)
 	if not D.Historia() then return true end
 	if D.Hecha(key) then return true end
+	-- 1.7.8 (mapa): dentro de la mazmorra donde estás, sus jefes se llaman por su nombre (Toxic veía
+	-- «Jefe 1, Jefe 2…» en la brújula y en el mapa): el modo historia guarda la sorpresa afuera.
+	if type(key) == "string" and D.MazmorraActual() == key then return true end
 	return D.VencidoSiempre(key, j.id) ~= nil
 end
 
@@ -1742,7 +1745,7 @@ local function jefePorEncuentro(key, encId, nombre)
 			if tonumber(j.npc) == npc then return j end
 		end
 	end
-	if type(nombre) == "string" and nombre ~= "" and not secreto(nombre) then
+	if not secreto(nombre) and type(nombre) == "string" and nombre ~= "" then
 		local n = lower(nombre)
 		for _, j in ipairs(jefes) do
 			if type(j.nombre) == "string" and lower(j.nombre) == n then return j end
@@ -1797,7 +1800,7 @@ function D.AprenderJefe(key, encId, info, f)
 	local npc = tonumber(info.npc)
 	if npc and npc > 0 and npc == floor(npc) and j.npc ~= npc and not (f == 2 and j.npc) then j.npc, cambio = npc, true end
 	local nom = info.n
-	if not f and type(nom) == "string" and nom ~= "" and not secreto(nom) and #nom <= 60 and j.n ~= nom then
+	if not f and not secreto(nom) and type(nom) == "string" and nom ~= "" and #nom <= 60 and j.n ~= nom then
 		j.n, j.loc, cambio = nom, locale(), true
 	end
 	local ui, x, y = tonumber(info.ui), tonumber(info.x), tonumber(info.y)

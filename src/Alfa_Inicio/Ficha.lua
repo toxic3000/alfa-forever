@@ -1056,7 +1056,7 @@ function Fi.Abrir(cual)
 		N.Una("inicio.ficha.lya", 1.2, function()
 			if v and v:IsShown() then
 				local ok, e = pcall(Ly.ComentarFicha, Fi.Datos())
-				if not ok and geterrorhandler then geterrorhandler()(e) end
+				if not ok then N.Error(e) end
 			end
 		end)
 	end

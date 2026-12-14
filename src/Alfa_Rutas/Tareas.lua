@@ -27,6 +27,7 @@
 -- a los de la flecha, la Enciclopedia, Comercio...: abrir Rutas daba cuadros de 11 ms).
 
 local ADDON, M = ...
+local N = AlfaNucleo -- (1.7.8: N.Error; sin este local, N era un global nil en el juego)
 local T = {}
 M.Tareas = T
 
@@ -121,7 +122,7 @@ local function alFinal(t, fn, ...)
 	pedida, terminando = t.pedida, t
 	local bien, err = pcall(fn, ...)
 	pedida, terminando = nil, antes
-	if not bien and geterrorhandler then geterrorhandler()(err) end
+	if not bien then N.Error(err) end
 	if Tr then Tr.Cerrar(tt, t.nombreFin) end
 end
 
@@ -138,7 +139,7 @@ local function acabo(clave, t, ok, res)
 	elseif t.fin then
 		entregar(t, ok, res)
 	end
-	if not ok and geterrorhandler then geterrorhandler()(res) end
+	if not ok then N.Error(res) end
 end
 
 local function pedazo()
@@ -210,6 +211,6 @@ function T.Avance(clave, frac)
 	local t = tareas[clave]
 	if t and t.avance then
 		local ok, err = pcall(t.avance, frac)
-		if not ok and geterrorhandler then geterrorhandler()(err) end
+		if not ok then N.Error(err) end
 	end
 end

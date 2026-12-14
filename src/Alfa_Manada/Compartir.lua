@@ -60,6 +60,7 @@ local CAMPOS = {
 }
 
 local function limpio(v)
+	if U.Secreto(v) then return nil end
 	if type(v) == "number" then
 		if v ~= v or v == math.huge or v == -math.huge then return nil end
 		return (format("%.2f", v):gsub("%.?0+$", ""))

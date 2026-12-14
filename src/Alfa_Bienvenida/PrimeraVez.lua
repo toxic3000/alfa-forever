@@ -283,7 +283,7 @@ function Pv.Olvidar() datos().paginasVistas = {} end
 N.Escuchar("ALFA_PAGINA", function(clave, _, sub)
 	if franja and franja:IsShown() and estado.clave ~= clave then Pv.Cerrar() end
 	local ok, err = pcall(Pv.Mostrar, clave, sub)
-	if not ok and geterrorhandler then geterrorhandler()(err) end
+	if not ok then N.Error(err) end
 end)
 N.Evento("PLAYER_REGEN_DISABLED", function() if Pv.Visible() then Pv.Cerrar() end end)
 K.AlRepintar(function() if Pv.Visible() then pintar() end end)

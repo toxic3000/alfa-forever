@@ -218,7 +218,8 @@ armarPines = function(mapa, key)
 	local sig = key and Bj.Siguiente(key) or nil
 	local vistos = {}
 	local function poner(j, nombre, x, y, i, aprendido)
-		local p = { nombre = (j and j.nombre) or nombre or "?", x = x, y = y, aprendido = aprendido or nil }
+		-- (1.7.8: sin nombre, «Jefe N» como en la brújula, nunca «?»)
+		local p = { nombre = (j and j.nombre) or nombre or (j and format(L["Jefe %d"], j.indice or tonumber(j.orden) or i)) or "?", x = x, y = y, aprendido = aprendido or nil }
 		p.orden = j and (tonumber(j.orden) or j.indice) or (100 + i)
 		vistos[bajo(p.nombre)] = true
 		-- En modo historia el nombre de un jefe que aún no vences no se adelanta
@@ -234,7 +235,7 @@ armarPines = function(mapa, key)
 	-- lugar; en un plano por niveles, los de los otros niveles van tenues.
 	if esPropio(mapa) then
 		local Md = M.MapaDentro
-		if Md and Md.PlanoPropio and key then Md.PlanoPropio(key) end
+		if Md and Md.PlanoOEsquema and key then Md.PlanoOEsquema(key) end
 		local pp, vista
 		if Md and Md.VistaPropia then pp, vista = Md.VistaPropia(mapa) end
 		if not (pp and pp.key == key) then return out end
@@ -368,10 +369,23 @@ function Bj.Donde(s, pines)
 	-- 1.4.4 (revisión): en un piso donde no estás, no se inventa por dónde vas.
 	if s.mapa and s.ver ~= s.mapa then return nil end
 	-- Entre el último que cayó y el siguiente (en este piso).
+	-- (revisión 1.7.8: con jefes vencidos fuera de orden, «antes» es el vencido justo antes del
+	-- siguiente en su orden; antes era el último de la lista y la huella salía detrás del siguiente,
+	-- mientras el texto decía «Vas entre el jefe 2 y el 3»)
 	local antes, despues
 	for _, p in ipairs(pines or {}) do
-		if p.vencido then antes = p end
 		if p.siguiente then despues = p end
+	end
+	local od = despues and tonumber(despues.orden)
+	for _, p in ipairs(pines or {}) do
+		if p.vencido then
+			local o = tonumber(p.orden)
+			if not (od and o) then
+				if not od then antes = p end
+			elseif o < od and (not antes or (tonumber(antes.orden) or -1) < o) then
+				antes = p
+			end
+		end
 	end
 	if antes and despues then return { x = (antes.x + despues.x) / 2, y = (antes.y + despues.y) / 2, fuente = "camino" } end
 	if antes and not despues then return { x = antes.x, y = antes.y, fuente = "camino" } end
@@ -482,6 +496,12 @@ function Bj.Leer(s)
 		local ok, c, papel = pcall(Aj.ConsejoJefe, s.key, sig)
 		if ok and c then r.consejo, r.papel = c, papel end
 	end
+	-- 1.7.8 (mapa): en el esquema (MapaDentro.lua, Md.Esquema: sin lugares de verdad) no hay rumbo,
+	-- ni piso, ni «sube»: lo dicen los puntos de la placa (quién cayó y quién sigue).
+	if s.esquema or (s.propio and s.propio.esquema) then
+		r.esquema = true
+		return r
+	end
 	local pin, piso = siguienteEn(s)
 	if not pin then
 		-- 1.5.7 (H1): sin plano (o sin el lugar de este jefe), nada de «el juego no marca»: el orden.
@@ -553,6 +573,8 @@ Bj.ARO, Bj.FLECHA = 56, 32
 Bj.MEDALLA = 40 -- 1.5.7 (H3): la medalla del siguiente jefe cuando no hay rumbo
 Bj.RADIO_LETRAS = 0.80 -- (fracción del medio aro: el mismo RADIO_LETRAS de tools/brujula.py)
 Bj.TEXTURA_ARO = "Interface\\AddOns\\Alfa_Mazmorras\\Media\\brujula-aro"
+Bj.PUNTO = 14 -- 1.7.8 (mapa): el tamaño de un punto del avance (antes de armar la placa)
+Bj.MAX_PUNTOS = 10 -- (más jefes que esto: una barra)
 -- Los puntos: su letra y su ángulo (0 = norte, crece hacia la izquierda, como GetPlayerFacing).
 local CARDINALES = { { "N [rumbo]", 0 }, { "O [rumbo]", pi / 2 }, { "S [rumbo]", pi }, { "E [rumbo]", 3 * pi / 2 } }
 local IZQ = Bj.ARO + 2 * ESP.s -- donde empieza el texto
@@ -674,6 +696,9 @@ local function ayuda()
 	local conPlano = key and Md and Md.HayPlano and Md.HayPlano(key)
 	local x = conPlano and L["El siguiente jefe y hacia dónde queda. Un clic abre el mapa de la mazmorra."]
 		or L["El siguiente jefe y cuántos van. Un clic abre sus jefes."]
+	-- 1.7.8 (mapa): lo que la placa ya no escribe (para que sea corta) va aquí.
+	if placa and placa.textoLargo then x = x .. "\n\n" .. placa.textoLargo end
+	if r and r.sala and not (r.flecha or r.piso or r.altura) then x = x .. "\n" .. format(L["Estás en: %s."], r.sala) end
 	if key then
 		-- Sus jefes, con lo que cayó en esta vuelta.
 		local lineas, n = {}, 0
@@ -785,8 +810,20 @@ local function armar()
 	placa.Titulo:SetPoint("RIGHT", placa, "RIGHT", -ESP.s, 0)
 	placa.Titulo:SetJustifyH("LEFT")
 	placa.Titulo:SetWordWrap(false)
+	-- 1.7.8 (mapa): el avance a la vista: un punto por jefe (vencido, el que sigue, los que faltan)
+	-- o, con muchos jefes, una barra; y «2 de 4» al lado. Sin texto largo.
+	placa.Puntos = CreateFrame("Frame", nil, placa)
+	placa.Puntos:SetSize(10, Bj.PUNTO + 2)
+	placa.Puntos:SetPoint("TOPLEFT", placa.Titulo, "BOTTOMLEFT", 0, -3)
+	placa.Puntos.iconos = {}
+	placa.Puntos.Fondo = placa.Puntos:CreateTexture(nil, "ARTWORK")
+	placa.Puntos.Fondo:SetTexture("Interface\\Buttons\\WHITE8X8")
+	placa.Puntos.Lleno = placa.Puntos:CreateTexture(nil, "OVERLAY")
+	placa.Puntos.Lleno:SetTexture("Interface\\Buttons\\WHITE8X8")
+	placa.Puntos.Cuenta = K.Texto(placa.Puntos, "pequeno", "textoSuave")
+	placa.Puntos.Cuenta:SetWordWrap(false)
 	placa.Texto = K.Texto(placa, "pequeno", "textoSuave")
-	placa.Texto:SetPoint("TOPLEFT", placa.Titulo, "BOTTOMLEFT", 0, -2)
+	placa.Texto:SetPoint("TOPLEFT", placa.Puntos, "BOTTOMLEFT", 0, -2)
 	placa.Texto:SetJustifyH("LEFT")
 	-- 1.5.7 (P2): la línea de la vuelta (tiempo, récord y misiones).
 	placa.Vuelta = K.Texto(placa, "pequeno", "textoTenue")
@@ -805,6 +842,85 @@ local function armar()
 	if K.Movible then pcall(K.Movible, placa, "mazmorras.brujula", { nombre = L["Brújula de la mazmorra"], orden = 70 }) end
 	placa:Hide()
 end
+
+---------------------------------------------------------------------------
+-- 1.7.8 (mapa): los puntos del avance. Toxic: «que el cuadro de avance sea algo más visual».
+-- Un punto por jefe en su orden: vencido (palomita verde), el que sigue (resaltado y un poco más
+-- grande), los que faltan (tenues; el final, dorado). Con más de Bj.MAX_PUNTOS jefes, una barra.
+--   Bj.Puntos(key, r) -> { { estado = "vencido" | "sigue" | "falta", final, desconocido } }, vencidos, total
+---------------------------------------------------------------------------
+function Bj.Puntos(key, r)
+	local out, v = {}, 0
+	if type(key) ~= "string" then return out, 0, 0 end
+	local sig = r and r.sig
+	for _, j in ipairs(D.Jefes(key) or {}) do
+		if not j.rol then
+			local e = Bj.Vencido(key, j) and "vencido" or ((sig and sig.id == j.id) and "sigue") or "falta"
+			if e == "vencido" then v = v + 1 end
+			out[#out + 1] = { estado = e, final = j.final and true or nil }
+		end
+	end
+	-- (los que aún no conoce, si se sabe cuántos tiene)
+	local total = r and tonumber(r.total) or #out
+	for _ = #out + 1, min(total, 40) do out[#out + 1] = { estado = "falta", desconocido = true } end
+	return out, max(v, r and tonumber(r.vencidos) or 0), max(total, #out)
+end
+
+local function pintarPuntos(r, key, ancho)
+	local P = placa.Puntos
+	local lista, v, total = Bj.Puntos(key, r)
+	if total == 0 then P:Hide() return 0 end
+	K.Escribir(P.Cuenta, (r.aprendiendo and not r.total) and format(L["%d vencidos"], v) or format(L["%d de %d"], v, total))
+	local wC = K.num(K.Ajustar and K.Ajustar(P.Cuenta), 40)
+	local alto = Bj.PUNTO + 2
+	if #lista <= Bj.MAX_PUNTOS then
+		P.Fondo:Hide()
+		P.Lleno:Hide()
+		local x = 0
+		for i, p in ipairs(lista) do
+			local ic = P.iconos[i]
+			if not ic then
+				ic = K.Icono(P, "ic-jefe", Bj.PUNTO, "textoTenue", "OVERLAY")
+				P.iconos[i] = ic
+			end
+			local tam = p.estado == "sigue" and (Bj.PUNTO + 2) or Bj.PUNTO
+			local color = p.estado == "vencido" and "exito" or (p.estado == "sigue" and "acento") or (p.final and "oro") or "textoTenue"
+			K.SetIcono(ic, p.estado == "vencido" and "ic-exito" or "ic-jefe", color)
+			ic:SetSize(tam, tam)
+			ic:SetAlpha(p.estado == "falta" and 0.75 or 1)
+			ic.alfaEstado = p.estado
+			ic:ClearAllPoints()
+			ic:SetPoint("LEFT", P, "LEFT", x, 0)
+			ic:Show()
+			x = x + tam + 3
+		end
+		for i = #lista + 1, #P.iconos do P.iconos[i]:Hide() P.iconos[i].alfaEstado = nil end
+		P.Cuenta:ClearAllPoints()
+		P.Cuenta:SetPoint("LEFT", P, "LEFT", x + ESP.xs, 0)
+		P:SetSize(max(1, x + ESP.xs + wC), alto)
+	else
+		for _, ic in ipairs(P.iconos) do ic:Hide() ic.alfaEstado = nil end
+		local wb = max(40, floor(ancho - wC - ESP.s))
+		local r0, g0, b0 = K.Color("linea")
+		P.Fondo:SetVertexColor(r0 or 1, g0 or 1, b0 or 1, 0.6)
+		P.Fondo:ClearAllPoints()
+		P.Fondo:SetPoint("LEFT", P, "LEFT", 0, 0)
+		P.Fondo:SetSize(wb, 6)
+		P.Fondo:Show()
+		local r1, g1, b1 = K.Color("exito")
+		P.Lleno:SetVertexColor(r1 or 0.4, g1 or 0.8, b1 or 0.4, 1)
+		P.Lleno:ClearAllPoints()
+		P.Lleno:SetPoint("LEFT", P, "LEFT", 0, 0)
+		P.Lleno:SetSize(max(1, floor(wb * min(1, v / total) + 0.5)), 6)
+		P.Lleno:SetShown(v > 0)
+		P.Cuenta:ClearAllPoints()
+		P.Cuenta:SetPoint("LEFT", P, "LEFT", wb + ESP.s, 0)
+		P:SetSize(wb + ESP.s + wC, alto)
+	end
+	P:Show()
+	return alto
+end
+Bj.PintarPuntos = function(r, key, ancho) if placa then return pintarPuntos(r, key, ancho) end return 0 end
 
 local function debeVerse(s)
 	return opt("brujula") and s and s.dentro and s.key ~= nil and not (N.Permitido and not N.Permitido())
@@ -845,23 +961,31 @@ function Bj.Pintar()
 		N.Quitar("mazmorras.brujulaReloj")
 		return
 	end
-	local cuenta = r.total and r.total > 0 and format(L["%d de %d"], r.vencidos or 0, r.total) or nil
-	local titulo = r.nombre and (cuenta and format("%s  ·  %s", r.nombre, cuenta) or r.nombre) or (cuenta or L["Brújula de la mazmorra"])
+	-- 1.7.8 (mapa): arriba el siguiente jefe; debajo, sus puntos con «2 de 4» (la cuenta ya no va
+	-- en el título); el texto solo si dice hacia dónde ir (lo demás, al pasar el ratón).
+	local titulo = r.todos and L["¡Ya cayeron todos los jefes!"] or r.nombre or L["Brújula de la mazmorra"]
 	K.Escribir(placa.Titulo, titulo)
 	if K.Encajar then pcall(K.Encajar, placa.Titulo, ANCHO - IZQ - ESP.s, { "etiqueta", "pequeno", "nota" }) end
-	local texto = r.texto or ""
-	if r.sala then texto = format(L["Estás en: %s."], r.sala) .. " " .. texto end
-	K.Escribir(placa.Texto, texto)
-	-- La placa crece con su texto (hasta 3 renglones), el botón del piso y la línea de la
-	-- vuelta: nada se sale de su caja.
 	local anchoTexto = ANCHO - IZQ - ESP.s
-	local hT = K.Parrafo(placa.Texto, anchoTexto, 3)
+	local hP = pintarPuntos(r, s.key, anchoTexto)
+	local rumbo = r.flecha ~= nil or r.piso ~= nil or r.altura ~= nil
+	local corto = rumbo or (not r.sig and not r.todos)
+	local texto = corto and (r.texto or "") or ""
+	if rumbo and r.sala and texto ~= "" then texto = format(L["Estás en: %s."], r.sala) .. " " .. texto end
+	placa.textoLargo = (not corto) and r.texto or nil
+	K.Escribir(placa.Texto, texto)
+	placa.Texto:ClearAllPoints()
+	placa.Texto:SetPoint("TOPLEFT", hP > 0 and placa.Puntos or placa.Titulo, "BOTTOMLEFT", 0, -2)
+	-- La placa crece con su texto (hasta 2 renglones), el botón del piso y la línea de la
+	-- vuelta: nada se sale de su caja.
+	local hT = texto ~= "" and K.Parrafo(placa.Texto, anchoTexto, 2) or 0
+	placa.Texto:SetShown(hT > 0)
 	local hTi = K.num(K.AltoTexto and K.AltoTexto(placa.Titulo), 14)
-	local alto = ESP.s * 2 + hTi + 2 + hT
-	local abajo = placa.Texto
+	local alto = ESP.s * 2 + hTi + (hP > 0 and (3 + hP) or 0) + (hT > 0 and (2 + hT) or 0)
+	local abajo = hT > 0 and placa.Texto or (hP > 0 and placa.Puntos) or placa.Titulo
 	if r.pisoMapa then
 		placa.VerPiso:ClearAllPoints()
-		placa.VerPiso:SetPoint("TOPLEFT", placa.Texto, "BOTTOMLEFT", 0, -ESP.xs)
+		placa.VerPiso:SetPoint("TOPLEFT", abajo, "BOTTOMLEFT", 0, -ESP.xs)
 		placa.VerPiso:Show()
 		alto = alto + ESP.xs + K.num(placa.VerPiso:GetHeight(), 20)
 		abajo = placa.VerPiso
@@ -1009,6 +1133,7 @@ botonTecla:SetScript("OnClick", function() if M.MapaDentro then M.MapaDentro.Alt
 botonTecla:EnableMouse(false)
 botonTecla:Hide()
 local puestas = false
+local teclaJuego = nil   -- 1.7.8: «Alt+M», si Alfa la puso
 local teclasPuestas = {} -- 1.4.5 (4): las teclas que Alfa tomó (para revisarlas al salir)
 local ultimas = nil      -- las teclas del mapa la última vez (UPDATE_BINDINGS)
 
@@ -1028,9 +1153,9 @@ function Bj.Teclas()
 	local limpiar, clic, poner = rawget(_G, "ClearOverrideBindings"), rawget(_G, "SetOverrideBindingClick"), rawget(_G, "SetOverrideBinding")
 	if type(limpiar) ~= "function" or type(clic) ~= "function" then return end
 	local s = M.MapaDentro and M.MapaDentro.Leer()
-	-- 1.5.7 (H1): la M solo abre el de Alfa si hay un plano que enseñar (si no, la M es del juego).
-	local Md = M.MapaDentro
-	local quiere = opt("mapaConM") and s and s.dentro and s.key ~= nil and (Md and Md.HayPlano and Md.HayPlano(s)) and true or false
+	-- 1.7.8 (mapa): dentro de cualquier mazmorra la M abre el de Alfa: su plano, el esquema de sus
+	-- jefes o, en una que Alfa no conoce, lo de esta visita (antes, sin plano, salía el mapa del mundo).
+	local quiere = opt("mapaConM") and s and ((s.dentro and s.key ~= nil) or s.otra) and true or false
 	local teclas = teclasMapa()
 	ultimas = table.concat(teclas, ",")
 	if puestas then pcall(limpiar, dueno) puestas = false end
@@ -1041,6 +1166,7 @@ function Bj.Teclas()
 		return
 	end
 	teclasPuestas = {}
+	teclaJuego = nil
 	for _, tecla in ipairs(teclas) do
 		pcall(clic, dueno, false, tecla, "AlfaMazmorraMapaTecla")
 		teclasPuestas[#teclasPuestas + 1] = tecla
@@ -1048,11 +1174,16 @@ function Bj.Teclas()
 		-- (1.4.4: solo si esa tecla está libre: nunca se pisa lo que el jugador tenga ahí.)
 		local accion = rawget(_G, "GetBindingAction")
 		local libre = type(accion) ~= "function" or (select(2, pcall(accion, "ALT-" .. tecla)) or "") == ""
-		if type(poner) == "function" and libre and not tecla:find("ALT%-") then pcall(poner, dueno, false, "ALT-" .. tecla, "TOGGLEWORLDMAP") end
+		if type(poner) == "function" and libre and not tecla:find("ALT%-") then
+			pcall(poner, dueno, false, "ALT-" .. tecla, "TOGGLEWORLDMAP")
+			teclaJuego = teclaJuego or ("Alt+" .. tecla)
+		end
 		puestas = true
 	end
 end
 function Bj.TeclasPuestas() return puestas end
+-- 1.7.8 (mapa): la tecla que abre el mapa del juego dentro de la mazmorra («Alt+M») | nil
+function Bj.TeclaJuego() return puestas and teclaJuego or nil end
 
 -- 1.4.5 (4): ¿la tecla del mapa sigue abriendo el de Alfa fuera de la mazmorra?
 -- Si sí, se devuelve sola (ClearOverrideBindings de Alfa) y se anota en
@@ -1060,7 +1191,7 @@ function Bj.TeclasPuestas() return puestas end
 function Bj.RevisarTecla(s)
 	if enCombate() then return nil end
 	s = s or (M.MapaDentro and M.MapaDentro.Leer())
-	if s and s.dentro then return nil end
+	if s and (s.dentro or s.otra) then return nil end
 	local accion = rawget(_G, "GetBindingAction")
 	if type(accion) ~= "function" then return nil end
 	local revisar, vistas = {}, {}

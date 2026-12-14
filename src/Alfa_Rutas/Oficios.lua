@@ -92,7 +92,7 @@ local ES = { [186] = "Minería", [182] = "Herboristería", [393] = "Desuello", [
 function Of.Nombre(linea)
 	local C = N.Cliente
 	local n = C and C.NombreOficio and C.NombreOficio(linea)
-	if type(n) == "string" and n ~= "" and not N.Secreto(n) then return n end
+	if type(n) == "string" and not N.Secreto(n) and n ~= "" then return n end
 	-- (sin el nombre del juego: el de Alfa, en tu idioma)
 	return L[ES[linea] or "?"]
 end
@@ -163,7 +163,7 @@ local function nombreSuelto(kind, id)
 		local CI = rawget(_G, "C_Item")
 		local n = type(CI) == "table" and CI.GetItemNameByID and CI.GetItemNameByID(id)
 		if type(n) ~= "string" then n = M.NombreObjeto and M.NombreObjeto(id) end
-		if type(n) == "string" and n ~= "" and not N.Secreto(n) then return n end
+		if type(n) == "string" and not N.Secreto(n) and n ~= "" then return n end
 	elseif kind == "zone" then
 		local n = M.Zona and M.Zona(id)
 		if type(n) == "string" and n ~= "" then return n end
@@ -173,11 +173,11 @@ local function nombreSuelto(kind, id)
 		-- 1.5.7 (oficios, C4): quien da la misión de una especialización
 		local Dt = rawget(_G, "AlfaDatos")
 		local n = type(Dt) == "table" and type(Dt.Nombre) == "function" and select(2, pcall(Dt.Nombre, "pnj", id)) or nil
-		if type(n) == "string" and n ~= "" and not N.Secreto(n) then return n end
+		if type(n) == "string" and not N.Secreto(n) and n ~= "" then return n end
 	elseif kind == "spell" then
 		local CS = rawget(_G, "C_Spell")
 		local n = type(CS) == "table" and CS.GetSpellName and CS.GetSpellName(id)
-		if type(n) == "string" and n ~= "" and not N.Secreto(n) then return n end
+		if type(n) == "string" and not N.Secreto(n) and n ~= "" then return n end
 	end
 	return nil
 end
@@ -397,7 +397,7 @@ end
 function Of.NombreArea(area)
 	local d = rawget(_G, "AlfaDatos")
 	local n = type(d) == "table" and d.Nombre and select(2, pcall(d.Nombre, "area", area))
-	if type(n) == "string" and n ~= "" and not N.Secreto(n) then return n end
+	if type(n) == "string" and not N.Secreto(n) and n ~= "" then return n end
 	return nil
 end
 
@@ -1477,7 +1477,7 @@ Of.MisionDeMiLado = misionDeMiLado
 local function nombreHechizo(id, respaldo)
 	local Dt = rawget(_G, "AlfaDatos")
 	local n = type(Dt) == "table" and type(Dt.Nombre) == "function" and select(2, pcall(Dt.Nombre, "hechizo", id)) or nil
-	if type(n) == "string" and n ~= "" and not N.Secreto(n) then return n end
+	if type(n) == "string" and not N.Secreto(n) and n ~= "" then return n end
 	return respaldo and L[respaldo] or tostring(id)
 end
 

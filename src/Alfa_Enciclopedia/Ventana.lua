@@ -849,7 +849,7 @@ local function llenarFicha(pila, dato)
 	if not (kind and id) then return end
 	local ok, f = construir(kind, id)
 	if not ok then
-		if geterrorhandler then geterrorhandler()(f) end
+		N.Error(f)
 		f = nil
 	end
 	if not f then
@@ -1285,7 +1285,7 @@ filtrar = function(elegir)
 		local tenia = ui.lf:Elegido()
 		ui.lf:SetDatos(res, true)
 		if (est.texto or "") ~= "" and #res > 0 and not tenia then
-			C_Timer.After(0, function()
+			N.Despues(0, function()
 				if V.Visible() and not ui.lf:Elegido() and #(est.resultados[tipo] or {}) > 0 and est.tipo == tipo then ui.lf:Elegir(1) end
 			end)
 		end
@@ -1300,7 +1300,7 @@ filtrarDeFondo = function()
 	est.deFondo = true
 	local ok, err = pcall(filtrar)
 	est.deFondo = nil
-	if not ok and geterrorhandler then geterrorhandler()(err) end
+	if not ok then N.Error(err) end
 end
 
 ---------------------------------------------------------------------------
@@ -1888,12 +1888,12 @@ function V.Abrir(p)
 	-- datos…» y los datos de Alfa se cargan en el cuadro siguiente (no en este).
 	local ya = est.cargarYa
 	est.cargarYa = nil
-	if not ya and not M.DatosListos() and not (InCombatLockdown and InCombatLockdown()) and C_Timer and C_Timer.After then
+	if not ya and not M.DatosListos() and not (InCombatLockdown and InCombatLockdown()) and N.Despues then
 		local espera = est.abriendo
 		est.abriendo = p
 		if espera then return end
 		V.MostrarMotivo("loading")
-		C_Timer.After(0, function()
+		N.Despues(0, function()
 			local q = est.abriendo
 			est.abriendo = nil
 			if not V.Visible() then return end
@@ -1981,7 +1981,7 @@ local repintar = false
 M.alNombres = function()
 	if repintar or not V.Visible() then return end
 	repintar = true
-	C_Timer.After(0.5, function()
+	N.Despues(0.5, function()
 		repintar = false
 		if not V.Visible() then return end
 		ui.lf.Lista:Refrescar()
@@ -2013,7 +2013,7 @@ M.alNombresOrden = function(tipo)
 	lista:Refrescar()
 	K.Escribir(ui.lf.Cuenta, cuentaTexto(#res))
 	-- (1.7.2: las cuentas de los demás tipos, en el cuadro siguiente: las dos cosas juntas se notaban)
-	C_Timer.After(0, function() if V.Visible() then actualizarCuentas() end end)
+	N.Despues(0, function() if V.Visible() then actualizarCuentas() end end)
 end
 
 -- 1.7.2 (30): llegó un nombre que va con lo que buscas: sale solo, a lo más una vez cada
@@ -2025,7 +2025,7 @@ local function ensenarHallados()
 	local h = hallados
 	if not h then return end
 	if not V.Visible() or h.tipo ~= est.tipo or h.texto ~= est.texto then hallados = nil return end
-	if ui.zona:IsMouseOver() then return C_Timer.After(V.CADA_HALLADO, ensenarHallados) end
+	if ui.zona:IsMouseOver() then return N.Despues(V.CADA_HALLADO, ensenarHallados) end
 	hallados = nil
 	local res = est.resultados[h.tipo]
 	if not res or #res == 0 or est.aprox then return filtrarDeFondo() end
@@ -2050,7 +2050,7 @@ M.alHallado = function(tipo, fila)
 	end
 	local ya = hallados ~= nil
 	hallados = { tipo = tipo, texto = est.texto, filas = { fila } }
-	if not ya then C_Timer.After(V.CADA_HALLADO, ensenarHallados) end
+	if not ya then N.Despues(V.CADA_HALLADO, ensenarHallados) end
 end
 
 -- 1.7.2: un nombre que la ficha abierta esperaba («Cargando nombre…» en una de sus filas).

@@ -546,7 +546,7 @@ local function alCargar(_, nombre)
 	if nombre ~= ADDON then return end
 	if N.QuitarEvento then N.QuitarEvento("ADDON_LOADED", alCargar) end
 	local ok, err = pcall(restaurar)
-	if not ok and geterrorhandler then geterrorhandler()(err) end
+	if not ok then N.Error(err) end
 end
 N.Evento("ADDON_LOADED", alCargar)
 

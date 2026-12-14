@@ -887,7 +887,7 @@ local function leerControl(c)
 	if c.alfaGet then
 		local ok, v = pcall(c.alfaGet)
 		if ok then return true, v end
-		if geterrorhandler then geterrorhandler()(v) end
+		N.Error(v)
 		return false
 	end
 	if c.alfaClave then return true, leerAjuste(c.alfaClave) end
@@ -1999,7 +1999,7 @@ local function atributosDe(b)
 	local a = b.alfaSeguro
 	if type(a) == "function" then
 		local ok, r = pcall(a, b)
-		if not ok and geterrorhandler then geterrorhandler()(r) end
+		if not ok then N.Error(r) end
 		a = ok and r or nil
 	end
 	return type(a) == "table" and a or nil

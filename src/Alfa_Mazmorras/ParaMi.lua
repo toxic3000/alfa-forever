@@ -276,7 +276,7 @@ local function nombreObjeto(id)
 	local CI = rawget(_G, "C_Item")
 	if CI and CI.GetItemNameByID then
 		local ok, n = pcall(CI.GetItemNameByID, id)
-		if ok and type(n) == "string" and n ~= "" and not N.Secreto(n) then return n end
+		if ok and not N.Secreto(n) and type(n) == "string" and n ~= "" then return n end
 		if CI.RequestLoadItemDataByID then pcall(CI.RequestLoadItemDataByID, id) end
 	end
 	return nil

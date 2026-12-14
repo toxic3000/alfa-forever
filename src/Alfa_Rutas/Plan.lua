@@ -427,7 +427,7 @@ local function avisarPlan(rutaId, plan, motivo)
 	esperas[rutaId] = nil
 	for _, fn in ipairs(lista) do
 		local ok, err = pcall(fn, plan, motivo)
-		if not ok and geterrorhandler then geterrorhandler()(err) end
+		if not ok then N.Error(err) end
 	end
 end
 
@@ -726,7 +726,7 @@ P.PasosMisiones = pasosMisiones
 local function nombreProfesion(linea)
 	local Cl = N.Cliente
 	local n = Cl and Cl.NombreOficio and Cl.NombreOficio(linea)
-	if type(n) ~= "string" or n == "" or N.Secreto(n) then return L["la profesión"] end
+	if type(n) ~= "string" or N.Secreto(n) or n == "" then return L["la profesión"] end
 	return n
 end
 

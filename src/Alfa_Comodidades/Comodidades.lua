@@ -127,7 +127,7 @@ end
 -- fn en su propio pcall: un error se informa y no corta lo demás.
 function M.Seguro(fn, ...)
 	local ok, err = pcall(fn, ...)
-	if not ok and geterrorhandler then geterrorhandler()(err) end
+	if not ok then N.Error(err) end
 	return ok
 end
 

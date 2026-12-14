@@ -738,13 +738,13 @@ local function pedirMedidas(red, q)
 	if not medidasPedidas[k] then
 		medidasPedidas[k] = true
 		local yo = { c = q.c, wx = q.wx, wy = q.wy }
-		pcall(f, h.c, h.wx, h.wy, lugares(h.c, h.wx, h.wy, yo), listo)
+		B.Intentar("viaje.medirDestino", f, h.c, h.wx, h.wy, lugares(h.c, h.wx, h.wy, yo), listo)
 	end
 	local ahora = P.Ahora()
 	local m = medidaTi
 	if ahora - m.en >= MEDIR_OTRA and not (m.c == q.c and recta(q.wx, q.wy, m.x, m.y) < MEDIR_LEJOS) then
 		m.en, m.c, m.x, m.y = ahora, q.c, q.wx, q.wy
-		pcall(f, q.c, q.wx, q.wy, lugares(q.c, q.wx, q.wy, nil), listo)
+		B.Intentar("viaje.medirTi", f, q.c, q.wx, q.wy, lugares(q.c, q.wx, q.wy, nil), listo)
 	end
 end
 

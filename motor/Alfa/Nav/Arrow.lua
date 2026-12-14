@@ -240,13 +240,14 @@ end
 
 -- 1.4.0 (76): un renglón de cualquier texto de la flecha, con la letra de `fs`.
 function acortarCon(fs, t, ancho)
-	if type(t) ~= "string" or t == "" or (issecretvalue and issecretvalue(t)) then return t end
+	if not AlfaBase.Texto(t) then return t end -- (1.7.8: el secreto primero)
 	return cortarA(t, ancho, fs)
 end
 
 function acortarMeta(texto)
+	if issecretvalue and issecretvalue(texto) then return texto end -- (1.7.8: el secreto primero)
 	texto = type(texto) == "string" and texto or ""
-	if texto == "" or (issecretvalue and issecretvalue(texto)) then return texto end
+	if texto == "" then return texto end
 	local renglon = ANCHO_META * META_HOLGURA
 	local partes = {}
 	for p in (texto .. "\n"):gmatch("(.-)\n") do partes[#partes + 1] = p end
@@ -1133,7 +1134,7 @@ end
 
 local function textoPiedra(leg)
 	local lugar = leg.place
-	if type(lugar) ~= "string" or lugar == "" or (issecretvalue and issecretvalue(lugar)) then lugar = nil end
+	lugar = AlfaBase.Texto(lugar) -- (1.7.8: el secreto primero)
 	local min = tonumber(leg.saved) and math.floor(leg.saved / 60) or nil
 	if min and min < 1 then min = nil end
 	local R = rawget(_G, "AlfaRuta")
@@ -1159,7 +1160,7 @@ local function pintarPiedra(leg)
 	local accion = textoPiedra(leg)
 	local lineas = {}
 	local meta = target and target.label
-	if type(meta) == "string" and meta ~= "" and not (issecretvalue and issecretvalue(meta)) then
+	if AlfaBase.Texto(meta) then -- (1.7.8: el secreto primero)
 		lineas[#lineas + 1] = Tx("Después: %s"):format(meta)
 	end
 	lineas[#lineas + 1] = estadoPiedra()
@@ -1649,7 +1650,7 @@ function Arrow.DatosTarjeta(leg, estado, secsTotal, yardas)
 	-- La ruta: Tú, el muelle (o la torre...) y el destino.
 	local T = V.Seguimiento()
 	local muelle = leg.from and T and T.PlaceName and T.PlaceName(leg.from)
-	if type(muelle) ~= "string" or muelle == "" or (issecretvalue and issecretvalue(muelle)) then muelle = Tx(v.lugar) end
+	muelle = AlfaBase.Texto(muelle) or Tx(v.lugar) -- (1.7.8: el secreto primero)
 	muelle = muelle:match("^([^,]+)") or muelle
 	d.puntos = { Tx("Tú"), muelle, lugar }
 	if muelle ~= Tx(v.lugar) then d.muelle = muelle end -- (1.5.10: cuál muelle, torre o maestro de vuelo)

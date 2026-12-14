@@ -512,7 +512,7 @@ function Cf.Pintar()
 	pintando = true
 	local ok, e = pcall(pintarYa)
 	pintando = false
-	if not ok and geterrorhandler then geterrorhandler()(e) end
+	if not ok then N.Error(e) end
 end
 
 pintarYa = function()

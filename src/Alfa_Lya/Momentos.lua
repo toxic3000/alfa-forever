@@ -113,7 +113,7 @@ end
 local function intentarMazmorra(mio, vez)
 	if mio ~= turnoMazmorra then return end
 	local ok, hecho = pcall(Mo.Mazmorra)
-	if not ok and geterrorhandler then geterrorhandler()(hecho) end
+	if not ok then N.Error(hecho) end
 	if (ok and hecho) or vez >= 8 then return end
 	K.Despues(15, function() intentarMazmorra(mio, vez + 1) end)
 end
@@ -240,7 +240,7 @@ end
 
 N.Cada("lya.momentos", 60, function() -- un solo reloj (1.2.9)
 	local ok, e = pcall(Mo.Minuto)
-	if not ok and geterrorhandler then geterrorhandler()(e) end
+	if not ok then N.Error(e) end
 end)
 
 ---------------------------------------------------------------------------

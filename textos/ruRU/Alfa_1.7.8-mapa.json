@@ -1,0 +1,13 @@
+{
+  "Sus jefes en orden": "Его боссы по порядку",
+  "Alfa aprende esta mazmorra mientras la juegas": "Alfa изучает это подземелье, пока ты его проходишь",
+  "Sus jefes en orden y tu avance": "Его боссы по порядку и твой прогресс",
+  "Alfa aún no conoce esta mazmorra": "Alfa ещё не знает это подземелье",
+  "Jefes de esta visita:": "Боссы в этом заходе:",
+  "Aprende sus jefes al pelear con ellos: aquí verás su orden y quién cayó.": "Alfa узнаёт боссов, когда ты с ними сражаешься: здесь будет их порядок и кто пал.",
+  "%d. %s (vencido)": "%d. %s (побеждён)",
+  "Alfa aún no sabe dónde está cada jefe: este esquema dice su orden.": "Alfa ещё не знает, где каждый босс: эта схема показывает их порядок.",
+  "Esquema de Alfa: el orden de sus jefes, no su lugar · Rueda: acercar · Arrastra: mover · Clic en un jefe: lo que suelta": "Схема Alfa: порядок боссов, а не их место · Колесо: приблизить · Перетащить: двигать · Клик по боссу: добыча",
+  "%s: el mapa del juego": "%s: карта игры",
+  "%d vencidos": "Побеждено: %d"
+}

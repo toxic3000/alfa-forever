@@ -78,7 +78,7 @@ if N.Fabrica then
 	for c in pairs(K and K.FIRMAS or {}) do avisos[c] = true end
 	-- 1.5.9: tope = minutos entre dos avisos que no son urgentes («Tranquilo», N.Tope; 0: sin tope).
 	N.Fabrica("nucleo", { sonidos = "todos", respetarDnd = true, resumenNivel = true, callarRepetidos = true,
-		avisos = avisos, tope = 10 })
+		avisos = avisos, tope = 10, calmaMazmorra = true })
 end
 
 N.PRIORIDAD = { urgente = 1, importante = 2, util = 3, detalle = 4 }
@@ -313,6 +313,25 @@ end
 ---------------------------------------------------------------------------
 local avisosLlenos -- (Kit/Ventanas.lua lo pone: K.AvisosLlenos)
 
+-- 1.7.8 (14): en una mazmorra, entre pelea y pelea, nada que no sea urgente. Hay 3 a 8 s sin
+-- pelea entre un grupo y el siguiente, y cada aviso útil salía justo ahí (Toxic, matando y
+-- saqueando). Lo útil (prioridad 3 o más) espera N.CALMA_MAZMORRA segundos sin pelea; vencer a
+-- un jefe o salir lo suelta. Lo urgente y lo que pides no esperan. Ajuste nucleo.calmaMazmorra.
+N.CALMA_MAZMORRA = 15
+local finPelea = -huge -- (dentro de una instancia) cuándo acabó la última pelea
+local function enInstancia()
+	local f = rawget(_G, "IsInInstance")
+	if type(f) ~= "function" then return false end
+	local ok, si = pcall(f)
+	return ok and not secreto(si) and si == true
+end
+N.EnInstancia = enInstancia
+local function calmaMazmorra(t)
+	if t - finPelea >= N.CALMA_MAZMORRA then return false end
+	if N.Ajuste and N.Ajuste("nucleo.calmaMazmorra") == false then return false end
+	return enInstancia()
+end
+
 function N.Ocupado(tipo, p)
 	tipo = type(tipo) == "string" and tipo or "aviso"
 	p = prioridad(p)
@@ -330,6 +349,7 @@ function N.Ocupado(tipo, p)
 		if sim and N.JuegoEnPantalla() then return true, "estandarte" end
 		if tipo ~= "aviso" and N.EnCalma() then return true, "calma" end
 	end
+	if p >= 3 and sim and calmaMazmorra(t) then return true, "mazmorra" end
 	if p >= 3 and sim and pnjOcupado(t) then return true, "pnj" end
 	-- 40: un aviso útil no sale encima de un anuncio grande de Alfa (Kit/Anuncio.lua).
 	if p >= 3 and sim and tipo == "aviso" and visible("AlfaAnuncio") then return true, "anuncio" end
@@ -365,7 +385,7 @@ local function correr(fn, clave)
 		local n = (enCurso[clave] or 1) - 1
 		enCurso[clave] = n > 0 and n or nil
 	end
-	if not ok and geterrorhandler then geterrorhandler()(err) end
+	if not ok then N.Error(err) end
 end
 
 local bombear
@@ -525,7 +545,8 @@ function N.AlLibre(clave, fn, p, o)
 	end
 	seq = seq + 1
 	local e = { clave = clave, fn = fn, prio = p, tipo = tipo, desde = ahora(), seq = seq,
-		hasta = tonumber(o.caduca) and ahora() + tonumber(o.caduca) or nil, alCaducar = o.alCaducar }
+		hasta = tonumber(o.caduca) and ahora() + tonumber(o.caduca) or nil, alCaducar = o.alCaducar,
+		aviso = type(o.aviso) == "table" and o.aviso or nil } -- (1.7.8: el aviso que espera, para juntarlos al salir)
 	c.lista[#c.lista + 1] = e
 	if clave then porClave[clave] = e end
 	despertar()
@@ -533,6 +554,40 @@ function N.AlLibre(clave, fn, p, o)
 end
 
 -- Cuántas cosas esperan (de un tipo, o todas).
+-- 1.7.8 (15): al salir de una mazmorra, si N.JUNTAR_AL_SALIR o más avisos útiles (prioridad 3 o
+-- más) esperaban su momento, no salen de uno en uno (una ráfaga al terminar): van a «Lo que me
+-- perdí» (la campanita, cada uno con su botón) y sale UNA tarjeta que los cuenta.
+-- -> cuántos juntó (0 si no hizo falta)
+N.JUNTAR_AL_SALIR = 3
+function N.JuntarAlSalir()
+	local c = carriles.aviso
+	local junta = {}
+	for _, e in ipairs(c and c.lista or {}) do
+		if e.aviso and e.prio >= 3 then junta[#junta + 1] = e end
+	end
+	if #junta < N.JUNTAR_AL_SALIR then return 0 end
+	tsort(junta, antes)
+	local titulos = {}
+	for _, e in ipairs(junta) do
+		sacar(c, e)
+		local o = e.aviso
+		local ac = type(o.accion) == "table" and o.accion or (type(o.acciones) == "table" and o.acciones[1]) or nil
+		if type(ac) == "table" and ac.fn and not ac.alClic then ac = { texto = ac.texto, alClic = ac.fn } end
+		pcall(N.Perdido, N.ConVida({ titulo = o.titulo, texto = o.texto, icono = o.icono or (o.lobo and "ic-lobo") or nil,
+			accion = ac, origen = o.origen or "aviso", pagina = o.pagina }, o))
+		local t = type(o.titulo) == "string" and not secreto(o.titulo) and o.titulo ~= "" and o.titulo
+			or type(o.texto) == "string" and not secreto(o.texto) and o.texto or nil
+		if t and #titulos < 3 then titulos[#titulos + 1] = "• " .. t end
+	end
+	if #junta > #titulos then titulos[#titulos + 1] = N.Plural(#junta - #titulos, L["y %d más"], L["y %d más [plural]"]) end
+	if K and K.Aviso then
+		K.Aviso({ id = "nucleo.alSalirMazmorra", suceso = "nucleo.alSalirMazmorra", ventana = 5, prioridad = 2, icono = "ic-aviso",
+			titulo = L["Mientras cazabas adentro"], texto = concat(titulos, "\n"),
+			acciones = { { texto = L["Ver"], alClic = function() if N.VerAvisos then N.VerAvisos() end end } } })
+	end
+	return #junta
+end
+
 function N.EnEspera(tipo)
 	local n = 0
 	for t, c in pairs(carriles) do if not tipo or t == tipo then n = n + #c.lista end end
@@ -1523,7 +1578,26 @@ if N.Evento then
 	for _, ev in ipairs({ "GOSSIP_CLOSED", "MERCHANT_CLOSED", "QUEST_FINISHED", "TRAINER_CLOSED", "TAXIMAP_CLOSED" }) do
 		N.Evento(ev, cierra)
 	end
-	N.Evento("PLAYER_REGEN_ENABLED", despertar)
+	N.Evento("PLAYER_REGEN_ENABLED", function()
+		if enInstancia() then finPelea = ahora() end -- (1.7.8, 14)
+		despertar()
+	end)
+	-- 1.7.8 (14): vencer a un jefe suelta la calma de la mazmorra (ya puedes leer con calma).
+	N.Evento("ENCOUNTER_END", function(_, _, _, _, _, exito)
+		if num(exito) == 1 then finPelea = -huge despertar() end
+	end)
+	-- 1.7.8 (15): al salir de una instancia, lo que esperó adentro sale junto en una tarjeta.
+	local estabaDentro = enInstancia()
+	local function alCambiar()
+		local dentro = enInstancia()
+		if estabaDentro and not dentro then
+			finPelea = -huge
+			N.JuntarAlSalir()
+		end
+		estabaDentro = dentro
+	end
+	N.Evento("PLAYER_ENTERING_WORLD", alCambiar)
+	N.Evento("ZONE_CHANGED_NEW_AREA", alCambiar)
 	-- /dnd: al quitarlo, lo que se guardó.
 	local estabaDnd = false
 	N.Evento("PLAYER_FLAGS_CHANGED", function()
@@ -1895,6 +1969,10 @@ function N.ControlesMomentos()
 		{ kind = "toggle", key = "nucleo.respetarDnd", label = L["Respetar el /dnd del juego"],
 			help = L["Con /dnd (no molestar del juego), Alfa también se calla y guarda lo que te diría."],
 			search = "dnd, do not disturb, busy, no molestar, calma" },
+		-- 1.7.8 (14)
+		{ kind = "toggle", key = "nucleo.calmaMazmorra", label = L["Calma entre peleas en mazmorras"],
+			help = L["Dentro de una mazmorra, lo que no es urgente espera unos segundos sin pelea (o a que caiga un jefe) y no te sale entre un grupo y otro."],
+			search = "dungeon, instance, between pulls, combat, quiet, mazmorra, peleas, calma" },
 		{ kind = "button", label = L["No molestar"], button = L["30 min de calma"], icon = "info",
 			help = L["Con /alfa calma, Alfa no te avisa nada que no sea urgente por 30 min, 1 h o la sesión. También respeta el /dnd del juego. Lo callado queda en tus avisos (la campanita)."],
 			onClick = function() N.Calma("30") end, search = "do not disturb, quiet, calm, silence, no molestar, calma" },

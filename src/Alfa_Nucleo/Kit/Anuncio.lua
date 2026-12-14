@@ -456,7 +456,7 @@ K.AnuncioBloqueo = function(o) return bloqueo({ o = o, desde = ahora() }) end
 
 local function programar(s)
 	if N.Una then N.Una("kit.anuncio", s or MIRAR, function() revisar() end)
-	elseif C_Timer and C_Timer.After then C_Timer.After(s or MIRAR, function() revisar() end) end
+	else N.Despues(s or MIRAR, function() revisar() end) end
 end
 
 local function ordenar()

@@ -103,7 +103,8 @@ function Rb.Deshacer()
 end
 
 local function avisoConDeshacer(titulo, texto)
-	M.Aviso(titulo, texto, { icono = "ic-exito", duracion = 10, importante = "siempre",
+	-- 1.7.8 (27): responde a tu clic (Restablecer, «Empezar desde aquí»): pedido, no «siempre»
+	M.Aviso(titulo, texto, { icono = "ic-exito", duracion = 10, pedido = true,
 		accion = { texto = L["Deshacer"], alClic = function() Rb.Deshacer() end } })
 end
 

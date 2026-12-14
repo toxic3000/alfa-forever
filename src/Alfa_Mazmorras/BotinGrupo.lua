@@ -148,7 +148,7 @@ end
 N.Evento("CHAT_MSG_LOOT", function(_, texto)
 	if type(texto) ~= "string" or D.Legible(texto) == nil then return end
 	local ok, err = pcall(Hb.Procesar, texto)
-	if not ok and geterrorhandler then geterrorhandler()(err) end
+	if not ok then N.Error(err) end
 end)
 
 -- (1.5.7, P3: lo gris y blanco que ya quedó guardado con los enlaces de Forever no sale)

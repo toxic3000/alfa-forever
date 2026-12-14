@@ -77,7 +77,7 @@ local function irA(tipo)
 	local Ce = rawget(_G, "AlfaCerca")
 	if type(Ce) == "table" and type(Ce.Ir) == "function" then
 		local ok, err = pcall(Ce.Ir, tipo)
-		if not ok and geterrorhandler then geterrorhandler()(err) end
+		if not ok then N.Error(err) end
 		return
 	end
 	N.Imprimir(L["La búsqueda de lugares cercanos no está lista: falta una parte de Alfa. /alfa diagnostico te dice cuál prender."])
@@ -857,7 +857,7 @@ N.Evento("PLAYER_ENTERING_WORLD", function()
 			revisarBuffs()
 		end)
 		base = false
-		if not ok and geterrorhandler then geterrorhandler()(err) end
+		if not ok then N.Error(err) end
 	end)
 end)
 

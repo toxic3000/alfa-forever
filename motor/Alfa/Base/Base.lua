@@ -108,4 +108,15 @@ function B.Intentar(clave, fn, ...)
 	return intentado(clave, pcall(fn, ...))
 end
 
-B.Publicar("Protegido", "LlamarProtegido", "Intentar")
+-- 1.7.8 (11): un texto que se puede leer, o nil. El secreto se pregunta PRIMERO y luego el tipo y
+-- el vacío: comparar un secreto (s ~= "") truena en el juego (DatosPropios.lua:3646, 14/12).
+-- Antes de copiar un `local function legible(v)` en un archivo, usa este (N.Texto).
+function B.Texto(v)
+	if issecretvalue and issecretvalue(v) then return nil end
+	if type(v) ~= "string" or v == "" then return nil end
+	return v
+end
+
+-- 1.7.8 (13): N.Error(err) = B.Error: anota el error y lo pasa a la ventana del juego una vez cada
+-- REPETIR segundos. Para lo que antes iba a mano con `geterrorhandler()(err)` (sin anotar y sin freno).
+B.Publicar("Protegido", "LlamarProtegido", "Intentar", "Texto", "Error")

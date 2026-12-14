@@ -623,7 +623,7 @@ local function nombreDePin(p)
 		local V = N.Viaje
 		local nodo = V and V.Nodo and V.Nodo(p.nodeID)
 		local nombre = type(nodo) == "table" and (nodo.nombre or nodo.name) or nil
-		if type(nombre) == "string" and nombre ~= "" and not N.Secreto(nombre) then return nombre end
+		if type(nombre) == "string" and not N.Secreto(nombre) and nombre ~= "" then return nombre end
 	end
 	-- (DistanciaPines.lua envuelve el cuadro en una función y deja el texto en alfaTipTexto)
 	local tip = p.alfaTipTexto or p.tooltip
@@ -690,7 +690,7 @@ local function deOtroModulo(fn, ...)
 	local ok, r = pcall(fn, ...)
 	desdeOtroModulo = false
 	if not ok then
-		if geterrorhandler then geterrorhandler()(r) end
+		N.Error(r)
 		return false
 	end
 	return r

@@ -342,7 +342,7 @@ local function soltarEspera()
 	for clave, fn in pairs(esperando) do
 		esperando[clave] = nil
 		local ok, err = pcall(fn)
-		if not ok and geterrorhandler then geterrorhandler()(err) end
+		if not ok then N.Error(err) end
 	end
 end
 -- fn corre ya si Alfa no está entrando; si no, cuando termine (una por clave).

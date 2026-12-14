@@ -192,7 +192,7 @@ local function andar()
 			if ok and type(g) == "table" and g.CreateAnimation and g.SetScript and g.SetLooping then
 				local a = g:CreateAnimation("Animation")
 				g:SetLooping("REPEAT")
-				g:SetScript("OnLoop", function() local okP, e = pcall(paso) if not okP and geterrorhandler then geterrorhandler()(e) end end)
+				g:SetScript("OnLoop", function() local okP, e = pcall(paso) if not okP then N.Error(e) end end)
 				reloj = { grupo = g, paso = a }
 			end
 		end

@@ -196,6 +196,139 @@ do
   end
 end
 
+---------------------------------------------------------------------------
+-- 1.7.8 (guardianes, ficha 4): estar dentro de una mazmorra como en el juego.
+--
+-- Hasta la 1.7.7 el banco decía siempre IsInInstance() = false y 87 escenas fingían la mazmorra cada
+-- una a su manera (solo 8 con secretos). En Forever, dentro de una mazmorra: no hay mapa de instancia
+-- (C_Map.GetBestMapForUnit da nil, CLAUDE.md 1.5.7), y aun fuera de pelea llegan en secreto el nombre,
+-- el GUID, la clase y el papel de lo que no eres tú ni tu grupo, tu velocidad (GetUnitSpeed) y el texto
+-- de los globos (C_TooltipInfo: leftText y rightText; la tabla no). El error del 14/12 salió de ahí.
+--
+--   local m = FIEL_MAZMORRA(3065 | "the-hall-of-thanes", { nombre, enemigo, pelea = false, grupo = false })
+--     entra (PLAYER_LEAVING_WORLD, PLAYER_ENTERING_WORLD, ZONE_CHANGED_NEW_AREA) con todo lo de arriba
+--   m.Pelea(seg, { jefe = n | nil, exito = true, paso = s })   una pelea de `seg` segundos (PLAYER_REGEN_*), con
+--     ENCOUNTER_START/END y el número de encuentro del juego si es un jefe (AlfaDatos.JefesMazmorra)
+--   m.Jefes -> { { n, encuentro, nombre } }      m.Salir() / FIEL_MAZMORRA_SALIR(): todo como antes
+-- Con BANCO_MAZMORRA_FIEL=1, una escena vieja que pone IsInInstance a true recibe esos secretos sola
+-- (los globos, sin GLOBOS_PRENDER de la escena, no: solo si la escena los tiene o están prendidos).
+---------------------------------------------------------------------------
+FIEL_MAZMORRA_ACTIVA = false
+FIEL_MAZMORRA_SIEMPRE = os and os.getenv and os.getenv("BANCO_MAZMORRA_FIEL") == "1" or false
+FIEL_MAZMORRA_SECRETOS = { "UnitName", "UnitGUID", "UnitClass", "UnitGroupRolesAssigned", "GetUnitSpeed" }
+FIEL_MAZMORRA_VISTOS = 0 -- cuántas respuestas salieron en secreto por estar dentro
+do
+  local envueltas = setmetatable({}, { __mode = "k" })
+  local function dentro()
+    if not (FIEL_MAZMORRA_ACTIVA or FIEL_MAZMORRA_SIEMPRE) then return false end
+    local f = rawget(_G, "IsInInstance")
+    if type(f) ~= "function" then return false end
+    local ok, a = pcall(f)
+    return ok and a == true
+  end
+  FIEL_DENTRO = dentro
+  local function propia(u)
+    if type(u) ~= "string" then return false end
+    return u == "player" or u == "pet" or u:find("^party%d") ~= nil or u:find("^raid%d") ~= nil
+  end
+  local function envolver(n)
+    local f = rawget(_G, n)
+    if type(f) ~= "function" or envueltas[f] then return end
+    local w = function(u, ...)
+      if not dentro() or (n ~= "GetUnitSpeed" and propia(u)) then return f(u, ...) end
+      local r = { f(u, ...) }
+      for i = 1, table.maxn(r) do
+        if r[i] ~= nil and not issecretvalue(r[i]) then r[i] = SECRETO(r[i]) FIEL_MAZMORRA_VISTOS = FIEL_MAZMORRA_VISTOS + 1 end
+      end
+      return unpack(r, 1, table.maxn(r))
+    end
+    envueltas[w] = true
+    rawset(_G, n, w)
+  end
+  local function envolverTodas() for _, n in ipairs(FIEL_MAZMORRA_SECRETOS) do envolver(n) end end
+  FIEL_MAZMORRA_ENVOLVER = envolverTodas
+  -- Una escena que cambia UnitName (o las otras) después de entrar: se vuelve a envolver antes de cada
+  -- evento y cada vuelta de relojes (así su UnitName también calla dentro).
+  if FIEL_MAZMORRA_SIEMPRE then
+    envolverTodas()
+    local fire, run = FIRE_EVENT, RUN_TIMERS
+    FIRE_EVENT = function(...) envolverTodas() return fire(...) end
+    RUN_TIMERS = function(...) envolverTodas() return run(...) end
+    -- los globos callan dentro (si la escena los prende)
+    GLOBOS_SECRETOS = dentro
+  end
+
+  local actual
+  local NOMBRES = { [3065] = "El Salón de Señores Feudales", [3066] = "El Reposo de Yunquemar" }
+  function FIEL_MAZMORRA(key, op)
+    op = op or {}
+    if actual then actual.Salir() end
+    local mapa = tonumber(key)
+    if not mapa and type(key) == "string" then
+      local AD = rawget(_G, "AlfaDatos")
+      local ok, m = pcall(function() return AD and AD.Mazmorra and AD.Mazmorra(key) end)
+      mapa = ok and type(m) == "table" and tonumber(m.mapa or m.id) or nil
+    end
+    mapa = mapa or op.mapa or 3065
+    local m = { mapa = mapa, jefes = {} }
+    local antes = {}
+    local function cambiar(t, k, v) antes[#antes + 1] = { t, k, rawget(t, k) } rawset(t, k, v) end
+    local globos = type(rawget(_G, "C_TooltipInfo")) ~= "table"
+    if globos then GLOBOS_PRENDER({}) end
+    local secretosAntes = GLOBOS_SECRETOS
+    GLOBOS_SECRETOS = true
+    m.secreta = MAZMORRA_SECRETA({ nombre = op.nombre or NOMBRES[mapa] or ("Mazmorra " .. mapa), mapa = mapa,
+      enemigo = op.enemigo, guid = true })
+    local CM = rawget(_G, "C_Map")
+    if type(CM) == "table" then cambiar(CM, "GetBestMapForUnit", function() return nil end) end
+    -- (la pelea de la escena manda: pelea = la suya o la nuestra)
+    local enPelea = op.pelea and true or false
+    local ic, uac = rawget(_G, "InCombatLockdown"), rawget(_G, "UnitAffectingCombat")
+    cambiar(_G, "InCombatLockdown", function() return enPelea or (ic and ic() and true) or false end)
+    cambiar(_G, "UnitAffectingCombat", function(u, ...) if u == "player" and enPelea then return true end return uac and uac(u, ...) end)
+    FIEL_MAZMORRA_ACTIVA = true
+    envolverTodas()
+    -- los jefes con su número de encuentro del juego
+    local AD = rawget(_G, "AlfaDatos")
+    local ok, lista = pcall(function() return AD and AD.JefesMazmorra and AD.JefesMazmorra(mapa) end)
+    for i, j in ipairs(ok and type(lista) == "table" and lista or {}) do
+      m.jefes[i] = { n = j.n or i, encuentro = j.encuentro or (900000 + i), nombre = "Jefe " .. i }
+    end
+    for i = #m.jefes + 1, 2 do m.jefes[i] = { n = i, encuentro = 900000 + i, nombre = "Jefe " .. i } end
+    m.Jefes = m.jefes
+    function m.Pelea(seg, po)
+      po = po or {}
+      local j = po.jefe and m.jefes[po.jefe]
+      enPelea = true
+      FIRE_EVENT("PLAYER_REGEN_DISABLED")
+      if j then FIRE_EVENT("ENCOUNTER_START", j.encuentro, j.nombre, 1, 5) end
+      -- (po.paso: cuadros más largos, para escenas de muchos minutos)
+      if po.paso then RATON_ADELANTAR(seg or 20, po.paso) else TIEMPO(seg or 20) end
+      if j then FIRE_EVENT("ENCOUNTER_END", j.encuentro, j.nombre, 1, 5, po.exito == false and 0 or 1) end
+      enPelea = false
+      FIRE_EVENT("PLAYER_REGEN_ENABLED")
+    end
+    function m.Salir()
+      if actual ~= m then return end
+      actual = nil
+      FIEL_MAZMORRA_ACTIVA = false
+      enPelea = false
+      m.secreta.Salir()
+      for i = #antes, 1, -1 do local a = antes[i] rawset(a[1], a[2], a[3]) end
+      GLOBOS_SECRETOS = secretosAntes
+      if globos then GLOBOS_APAGAR() end
+      FIRE_EVENT("PLAYER_LEAVING_WORLD")
+      FIRE_EVENT("PLAYER_ENTERING_WORLD", false, false)
+      FIRE_EVENT("ZONE_CHANGED_NEW_AREA")
+    end
+    actual = m
+    FIRE_EVENT("PLAYER_LEAVING_WORLD")
+    FIRE_EVENT("PLAYER_ENTERING_WORLD", false, false)
+    return m
+  end
+  function FIEL_MAZMORRA_SALIR() if actual then actual.Salir() end end
+end
+
 if not FIEL then return end
 
 ---------------------------------------------------------------------------

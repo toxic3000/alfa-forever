@@ -372,7 +372,7 @@ local function pronto(espera)
 	N.Despues(espera or 1, function()
 		pendiente = false
 		local ok, e = pcall(Mc2.Refrescar)
-		if not ok and geterrorhandler then geterrorhandler()(e) end
+		if not ok then N.Error(e) end
 	end)
 end
 Mc2.Pronto = pronto

@@ -421,7 +421,7 @@ function K.Retoque(fn) if type(fn) == "function" then K.RETOQUES[#K.RETOQUES + 1
 function K.CorrerRetoques(p)
 	for i = 1, #K.RETOQUES do
 		local ok, err = pcall(K.RETOQUES[i], p)
-		if not ok and geterrorhandler then geterrorhandler()(err) end
+		if not ok then N.Error(err) end
 	end
 end
 
@@ -979,7 +979,7 @@ end
 local function correr(fn, obj)
 	local puesta = opacidadPuesta(obj)
 	local ok, err = pcall(fn, obj)
-	if not ok and geterrorhandler then geterrorhandler()(err) end
+	if not ok then N.Error(err) end
 	trasPintar(obj, puesta)
 end
 
@@ -1125,7 +1125,7 @@ local function unoDelFondo()
 	iFondo = iFondo + 1
 	if fn then
 		local ok, err = pcall(fn, obj)
-		if not ok and geterrorhandler then geterrorhandler()(err) end
+		if not ok then N.Error(err) end
 	elseif obj and dormidos[obj] then
 		local oculto, tipo = quienTapa(obj)
 		if not oculto or TEXTO[tipo] then return K.Despertar(obj) end
@@ -1239,7 +1239,7 @@ local function unoPorCuadro()
 	if andando then N.Despues(0, unoPorCuadro) end
 	if fn then
 		local ok, err = pcall(fn)
-		if not ok and geterrorhandler then geterrorhandler()(err) end
+		if not ok then N.Error(err) end
 	end
 end
 -- fn() en uno de los cuadros que siguen, uno por cuadro (la misma no se apunta dos veces).
@@ -1794,8 +1794,8 @@ local function anchoLetra(c, sig)
 end
 
 function K.AnchoEstimado(texto, tam)
-	if type(texto) ~= "string" or texto == "" then return 0 end
 	if issecretvalue and issecretvalue(texto) then return 0 end
+	if type(texto) ~= "string" or texto == "" then return 0 end
 	local t = texto:gsub("|c%x%x%x%x%x%x%x%x", ""):gsub("|r", ""):gsub("|T.-|t", "  ")
 	local w, i, n = 0, 1, #t
 	while i <= n do
@@ -1829,8 +1829,8 @@ function K.Encajar(fs, ancho, roles)
 	if dormidos[fs] then despertarTexto(fs) end
 	local texto = fs:GetText()
 	local e = rawget(fs, "alfaEncajado")
-	if e and e.texto == texto and e.ancho == ancho and e.gen == K.genPintado and type(texto) == "string"
-		and not (issecretvalue and issecretvalue(texto)) and mismosRoles(e.roles, roles) then
+	if e and not (issecretvalue and issecretvalue(texto)) and e.texto == texto and e.ancho == ancho and e.gen == K.genPintado
+		and type(texto) == "string" and mismosRoles(e.roles, roles) then
 		if fs.alfaRol ~= e.rol then K.Fuente(fs, e.rol) end
 		fs:SetWidth(e.cupo and 0 or ancho)
 		return e.rol, e.cupo
@@ -1852,7 +1852,9 @@ function K.Encajar(fs, ancho, roles)
 end
 
 function K.AltoTexto(fs)
-	if (fs:GetText() or "") == "" then return 0 end
+	-- (1.7.8: un texto secreto no se compara con "": se mide igual)
+	local t = fs:GetText()
+	if not (issecretvalue and issecretvalue(t)) and (t == nil or t == "") then return 0 end
 	if dormidos[fs] then despertarTexto(fs) end
 	return ceil(num(fs:GetStringHeight()))
 end
@@ -1956,17 +1958,14 @@ end
 function K.Llamar(fn, ...)
 	if type(fn) ~= "function" then return end
 	local ok, err = pcall(fn, ...)
-	if not ok and geterrorhandler then geterrorhandler()(err) end
+	if not ok then N.Error(err) end
 	return ok
 end
 
 -- Un temporizador que se puede cancelar (para búsquedas mientras escribes).
 function K.Despues(seg, fn)
-	if C_Timer and C_Timer.NewTimer then return C_Timer.NewTimer(seg, fn) end
-	local vivo = { cancelado = false }
-	function vivo:Cancel() self.cancelado = true end
-	if C_Timer and C_Timer.After then C_Timer.After(seg, function() if not vivo.cancelado then fn() end end) end
-	return vivo
+	-- (1.7.8: protegido y medido, N.Temporizador)
+	return N.Temporizador(seg, fn)
 end
 
 -- La capa de Alfa (AlfaCapa: se oculta con "Ocultar Alfa"; motor/Alfa/Base/Capa.lua).

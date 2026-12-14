@@ -2911,7 +2911,7 @@ local function lyaHelp(p)
 					-- 1.3.6: lo que no cabe junto al título (para qué sirve la página)
 					-- no se pierde: sale al pasar el ratón por el «?».
 					local texto = sub:GetText()
-					if type(texto) == "string" and texto ~= "" and not (issecretvalue and issecretvalue(texto)) then
+					if B.Texto(texto) then -- (1.7.8: el secreto primero)
 						b.psTip, b.psTipLines = texto, { T("Clic: pregúntale a Lya") }
 					end
 				end
@@ -3041,7 +3041,7 @@ function O.Deshacer()
 		end
 	end)
 	deshaciendo = false
-	if not ok and geterrorhandler then geterrorhandler()(err) end
+	if not ok then B.Error(err) end
 	if pintarDeshacer then pintarDeshacer() end
 	return #ultimo.cambios
 end
@@ -3120,7 +3120,7 @@ function O.ResetPage(p, guardar)
 	-- Alfa (1.3.2): lo que la página pone a mano (el estilo y el acento).
 	if p.restablecer and type(p.restablecer.fn) == "function" then
 		local ok, err = pcall(p.restablecer.fn)
-		if not ok and geterrorhandler then geterrorhandler()(err) end
+		if not ok then B.Error(err) end
 	end
 	for _, v in pairs(p.views or {}) do
 		for _, w in pairs(v.cache or {}) do
@@ -3158,7 +3158,7 @@ function restablecerTodo()
 			if not GUARDAR_AL_RESTABLECER[key] then n = n + 1 end
 		end
 		local ok, err = pcall(O.ResetPage, p, GUARDAR_AL_RESTABLECER)
-		if not ok and geterrorhandler then geterrorhandler()(err) end
+		if not ok then B.Error(err) end
 	end
 	-- 1.7.2 (45): y lo que moviste o acomodaste (la flecha, Lya, los avisos, el orden de Inicio). No están en ninguna
 	-- página, así que se quedaban donde estaban aunque pidieras restablecer todo.
@@ -3985,7 +3985,7 @@ do
 			local fs = rawget(f, campo)
 			if type(fs) == "table" and fs.GetText then
 				local t = fs:GetText()
-				if type(t) == "string" and t ~= "" and not (issecretvalue and issecretvalue(t)) then return t end
+				if B.Texto(t) then return t end -- (1.7.8: el secreto primero)
 			end
 		end
 	end

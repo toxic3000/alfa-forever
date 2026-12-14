@@ -652,7 +652,7 @@ function Po.Abrir(r)
 	if not v then armar() end
 	v:Abrir()
 	local ok, err = pcall(Po.Pintar, r)
-	if not ok and geterrorhandler then geterrorhandler()(err) end
+	if not ok then N.Error(err) end
 	return true
 end
 
@@ -708,7 +708,7 @@ local function alTerminar(inicio, lugar, tipo, key)
 	N.FueraDeCombate("mazmorras.podio", function()
 		local ok, r = pcall(Po.Calcular, inicio, lugar, tipo)
 		if not ok then
-			if geterrorhandler then geterrorhandler()(r) end
+			N.Error(r)
 			return
 		end
 		if r.oculto and Po.Premiados(r) == 0 then

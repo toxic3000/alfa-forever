@@ -37,7 +37,7 @@ Barra.Todas = todas
 
 local function otraVez(fs)
 	local t = fs:GetText()
-	if t == nil or t == "" or (issecretvalue and issecretvalue(t)) then return end
+	if t == nil or (issecretvalue and issecretvalue(t)) or t == "" then return end
 	fs:SetText(t .. " ")
 	fs:SetText(t)
 end

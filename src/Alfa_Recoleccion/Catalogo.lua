@@ -151,7 +151,7 @@ function M.ClaveAprendida(oid) return CLAVE_APRENDIDO .. tostring(oid) end
 function M.AgregarAprendido(oid, tipo, nombre, item)
 	oid = tonumber(oid)
 	if not (oid and M.TIPO[tipo]) or M.porObjeto[oid] then return M.porObjeto[oid or 0] end
-	if type(nombre) ~= "string" or nombre == "" or (issecretvalue and issecretvalue(nombre)) then return nil end
+	if type(nombre) ~= "string" or (issecretvalue and issecretvalue(nombre)) or nombre == "" then return nil end
 	return poner({ tipo = tipo, clave = M.ClaveAprendida(oid), ids = { oid }, item = tonumber(item), es = nombre, en = nombre,
 		aprendido = true })
 end

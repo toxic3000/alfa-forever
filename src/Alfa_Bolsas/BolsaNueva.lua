@@ -137,11 +137,14 @@ local function revisar()
 		K.Aviso({
 			id = "bolsas.bolsaNueva", titulo = L["Ponte la bolsa"], texto = t, icono = "ic-bolsas", tono = "acento",
 			duracion = 12, prioridad = "util",
+			-- 1.7.8 (26): una vez por bolsa cada 10 min (otra igual que recoges, o la misma que vuelve a tus bolsas, no repite)
+			suceso = "bolsas.bolsaNueva:" .. tostring(e.id), ventana = 600,
 			acciones = { { texto = L["Ponérmela"], alClic = function() Bn.Ponerla(e) end } },
 		})
 	elseif chica and e.casillas and e.casillas > chica.casillas then
 		K.Aviso({
 			id = "bolsas.bolsaNueva", titulo = L["Una bolsa más grande"], icono = "ic-bolsas", tono = "acento", duracion = 12, prioridad = "util",
+			suceso = "bolsas.bolsaNueva:" .. tostring(e.id), ventana = 600, -- (1.7.8, 26)
 			texto = format(L["%s tiene %d casillas y tu bolsa más chica %d. Vacía la chica y cámbiala en la barra de tus bolsas."], nombre(e), e.casillas, chica.casillas),
 			-- 1.4.3 (UX-B18): el aviso abre tus bolsas para hacer el cambio ahí mismo.
 			acciones = { { texto = L["Abrir mis bolsas"], alClic = function()

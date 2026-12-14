@@ -102,7 +102,7 @@ function P.Precargar()
 	local f = (C and C.LoadAddOn) or rawget(_G, "LoadAddOn")
 	if type(f) ~= "function" then return false end
 	callado = true
-	pcall(f, V.ADDON)
+	B.Intentar("viaje.cargar", f, V.ADDON) -- (1.7.8: la falla se anota)
 	local completo = esquema == V.ESQUEMA
 	for _, t in ipairs(V.TIPOS) do completo = completo and crudo[t] ~= nil end
 	if not completo then callado = false return false end

@@ -795,7 +795,7 @@ end
 local function nombreLugar(p)
 	if type(p) ~= "table" then return nil end
 	local n = p.name or p.nombre
-	if type(n) ~= "string" or n == "" or (N.Secreto and N.Secreto(n)) then return nil end
+	if type(n) ~= "string" or (N.Secreto and N.Secreto(n)) or n == "" then return nil end
 	return n
 end
 -- (sin el nombre de la parada: qué es)
@@ -1149,7 +1149,7 @@ local function nuevoParaTi(padre)
 		local Pt = M.ParaTi
 		local ok, lista = pcall(function() return Pt and Pt.Tarjetas() or {} end)
 		if not ok then
-			if geterrorhandler then geterrorhandler()(lista) end
+			N.Error(lista)
 			lista = {}
 		end
 		self.Seccion:Set(L["Para ti ahora"], { cuenta = #lista > 0 and #lista or nil })
@@ -2374,7 +2374,7 @@ local function relayout()
 	P.acomodando = true
 	local ok, err = pcall(N.RehacerPagina, view)
 	P.acomodando = false
-	if not ok and geterrorhandler then geterrorhandler()(err) end
+	if not ok then N.Error(err) end
 end
 
 local pendiente = false

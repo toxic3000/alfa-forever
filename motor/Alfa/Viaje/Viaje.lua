@@ -417,7 +417,7 @@ function P.NombrePnj(id)
 	local AD = rawget(_G, "AlfaDatos")
 	if not (type(AD) == "table" and type(AD.Nombre) == "function") then return nil end
 	local ok, n = pcall(AD.Nombre, "pnj", id)
-	if ok and type(n) == "string" and n ~= "" and not (issecretvalue and issecretvalue(n)) then return n end
+	if ok and type(n) == "string" and not (issecretvalue and issecretvalue(n)) and n ~= "" then return n end
 	return nil
 end
 -- Cambia la etiqueta de un destino (y el nombre de su viaje, si lo tiene) y avisa si se ve.

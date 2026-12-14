@@ -172,7 +172,7 @@ local function avisarModulo(e)
 	if reportado[e.id] == act and reportadoGuardada[e.id] == guardada then return end
 	reportado[e.id], reportadoGuardada[e.id] = act, guardada
 	local ok, err = pcall(e.alCambiar, act, guardada)
-	if not ok and geterrorhandler then geterrorhandler()(err) end
+	if not ok then N.Error(err) end
 end
 
 local function vaciar()
@@ -180,7 +180,7 @@ local function vaciar()
 	for _, e in ipairs(lista) do avisarModulo(e) end
 	for i = 1, #oyentes do
 		local ok, err = pcall(oyentes[i])
-		if not ok and geterrorhandler then geterrorhandler()(err) end
+		if not ok then N.Error(err) end
 	end
 end
 
@@ -250,7 +250,7 @@ end
 local function enLote(si)
 	if type(N.Emitir) ~= "function" then return end
 	local ok, err = pcall(N.Emitir, "ALFA_CAMBIO_MASIVO", si, ID .. ".limpio")
-	if not ok and geterrorhandler then geterrorhandler()(err) end
+	if not ok then N.Error(err) end
 end
 
 local ponerLimpio
@@ -261,7 +261,7 @@ function Capas.PonerLimpio(on)
 	enLote(true)
 	local ok, err = pcall(ponerLimpio, on)
 	enLote(false)
-	if not ok and geterrorhandler then geterrorhandler()(err) end
+	if not ok then N.Error(err) end
 	avisar()
 end
 

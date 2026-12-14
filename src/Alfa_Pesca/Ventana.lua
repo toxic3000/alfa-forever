@@ -416,7 +416,7 @@ function V.Mostrar(id)
 		local p = V.PESTANAS[id]
 		local ok, vista = pcall(p.construir, v.Area)
 		if not ok then
-			if geterrorhandler then geterrorhandler()(vista) end
+			N.Error(vista)
 			return
 		end
 		v.vistas[id] = vista

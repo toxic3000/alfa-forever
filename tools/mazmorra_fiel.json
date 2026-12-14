@@ -1,0 +1,17 @@
+{
+  "_leeme": "1.7.8 (guardianes, ficha 10). tools/prueba.py corre estas escenas otra vez con BANCO_MAZMORRA_FIEL=1 (tools/banco/fiel.lua: dentro de una instancia, nombre, GUID, clase, papel y velocidad de los demás llegan en secreto también fuera de pelea, y los globos de criatura en secreto, como el 14/12 en el juego). Las de 'aceptadas' fallan así hoy por una razón escrita: su falla sale como AVISO y no tumba la prueba; si una ya pasa, prueba.py lo dice para quitarla. Una escena nueva que falle con la mazmorra fiel, falla. La lista de lo secreto (FIEL_MAZMORRA_SECRETOS) es una suposición hasta que la sonda de la 1.7.8 (Alfa_Nucleo/Medidas.lua, /alfa confirmar 'nucleo.secretos', leer_juego.py) diga qué da Forever.",
+  "escenas": [
+    "prueba_129_lya.lua", "prueba_143_combate.lua", "prueba_146_mapa_botin.lua", "prueba_146_podio.lua",
+    "prueba_147_mazmorras_combate.lua", "prueba_148_d_mazmorras.lua", "prueba_149_d_mazmorras.lua",
+    "prueba_150_datos_mazmorras.lua", "prueba_150_mazmorra_nivel.lua", "prueba_156_forever.lua",
+    "prueba_157_mazmorras.lua", "prueba_157_plano.lua", "prueba_170_ficha_jefe.lua", "prueba_172_jefe_hermandad.lua",
+    "prueba_172_lugar_mazmorra.lua", "prueba_178_mapa_mazmorra.lua", "prueba_178_salida_mazmorra.lua"
+  ],
+  "aceptadas": {
+    "prueba_129_lya.lua": "no es error de Alfa: la escena (línea 443) cambia issecretvalue por el suyo (v == SECRETO) y no reconoce los secretos de la mazmorra fiel, así que EnVivo.lua:118 (que sí pregunta con N.Secreto) los indexa; se arregla en la escena, no en EnVivo",
+    "prueba_143_combate.lua": "Lya no dice lo del tanque: lee el papel (UnitGroupRolesAssigned) de los demás, que la mazmorra fiel da en secreto; y Calavera/Cruz no salen porque reconoce al jefe por el GUID de target (secreto en la mazmorra fiel); falta confirmar con la sonda si Forever los esconde",
+    "prueba_146_mapa_botin.lua": "aprende el jefe del encuentro por el GUID de boss1, que la mazmorra fiel da en secreto; falta confirmarlo con la sonda (ficha 28)",
+    "prueba_156_forever.lua": "aprende los jefes de Forever por el GUID de boss1 (secreto en la mazmorra fiel); falta confirmarlo con la sonda (ficha 28)",
+    "prueba_157_mazmorras.lua": "la vuelta cuenta jefes y botín por GUID (secreto en la mazmorra fiel); falta confirmarlo con la sonda (ficha 28)"
+  }
+}

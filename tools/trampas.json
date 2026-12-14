@@ -1,3 +1,9 @@
 {
- "_leeme": "Trampas que ya estaban (tools/trampas.py --aceptar): se arreglan con calma; una nueva hace fallar tools/prueba.py."
+ "_leeme": "Trampas que ya estaban (tools/trampas.py --aceptar): se arreglan con calma; una nueva hace fallar tools/prueba.py.",
+ "_sueltos": {
+  "_leeme": "Marcas de lo suelto (temporizadores C_Timer, pcall sueltos, geterrorhandler()( a mano): tools/prueba.py falla si una sube; --aceptar solo las baja.",
+  "temporizadores": 0,
+  "pcall": 512,
+  "errores": 5
+ }
 }

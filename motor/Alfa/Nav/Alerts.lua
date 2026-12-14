@@ -392,7 +392,7 @@ if B.Pagina then
 				onClick = function() Av.Muestra() end },
 		},
 	})
-	if not ok and geterrorhandler then geterrorhandler()(err) end
+	if not ok then B.Error(err) end
 	ok, err = B.Pagina({ page = nombre("Quality of Life"), tab = nombre("Travel"), section = nombre("Along the route"), controls = { interruptor() } })
-	if not ok and geterrorhandler then geterrorhandler()(err) end
+	if not ok then B.Error(err) end
 end

@@ -232,14 +232,19 @@ V.Recomendada = function()
 	if type(AD) == "table" and type(AD.Listo) == "function" and not AD.Listo() then
 		-- (en pelea nada; y solo si la ventana de Alfa sigue abierta un momento después)
 		local enPelea = InCombatLockdown and InCombatLockdown()
-		if not pidioDatos and not enPelea and C_Timer and C_Timer.After then
+		-- 1.7.8 (22): cargar AlfaDatos (~10 MB) espera un momento libre (N.AlLibre, carril «pesado»), protegido
+		-- y medido; antes iba con un C_Timer.After suelto a 1 s, aunque estuvieras saqueando.
+		if not pidioDatos and not enPelea and N.Despues then
 			pidioDatos = true
-			C_Timer.After(1, function()
+			local function cargar()
 				pidioDatos = false
 				local O = N.Ventana
 				local f = O and O.Marco and O.Marco()
 				if not (f and f.IsShown and f:IsShown()) then return end
 				if not (InCombatLockdown and InCombatLockdown()) and type(AD.Cargar) == "function" then pcall(AD.Cargar) end
+			end
+			N.Despues(1, function()
+				if N.AlLibre then N.AlLibre("mazmorras.datos", cargar, 4, { tipo = "pesado" }) else cargar() end
 			end)
 		end
 		return nil
@@ -508,7 +513,8 @@ local function datosMapa(key)
 	local out = {}
 	for i, jf in ipairs(D.Jefes(key)) do
 		local desc = D.Descubierto(key, jf)
-		out[#out + 1] = { n = i, nombre = desc and (jf.nombre or "?") or format(L["Jefe %d"], i), oculto = not desc,
+		-- (1.7.8: un jefe sin nombre todavía es «Jefe 2», no «?»)
+		out[#out + 1] = { n = i, nombre = desc and (jf.nombre or format(L["Jefe %d"], i)) or format(L["Jefe %d"], i), oculto = not desc,
 			vencido = D.Vencido(key, jf.id) ~= nil, siguiente = i == sig, final = jf.final }
 	end
 	return out
@@ -1359,7 +1365,7 @@ function V.Construir(view)
 	view.Refresh = function()
 		local ok, h = N.LlamarCediendo(render) -- (1.7.2: un pcall que puede seguir en el otro cuadro)
 		if not ok then
-			if geterrorhandler then geterrorhandler()(h) end
+			N.Error(h)
 			return 80
 		end
 		return h

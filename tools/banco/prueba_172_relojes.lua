@@ -9,12 +9,19 @@ JUGADOR_TOXIC()
 local n, quien = 0, {}
 Enum.AddOnProfilerMetric = { SessionAverageTime = 0, LastTime = 3, PeakTime = 4, CountTimeOver5Ms = 6, CountTimeOver10Ms = 7, CountTimeOver50Ms = 8 }
 C_AddOnProfiler = { IsEnabled = function() return true end, GetOverallMetric = function() return 1 end, GetAddOnMetric = function() return 0 end }
-debugstack = function(d) -- (con alguien midiendo, cada temporizador lee un renglón de la pila: así se cuentan)
+debugstack = function(d, cuantas) -- (con alguien midiendo, cada temporizador lee la pila: así se cuentan)
+  -- (como el juego: `cuantas` renglones desde `d`; se cuenta el primero que no es «(tail call)», el que Alfa nombra)
   n = n + 1
-  local i = debug.getinfo((tonumber(d) or 1) + 1, "Sl")
-  local k = i and (i.short_src:match("([%w_]+[/\\][%w_]+%.lua)") or i.short_src) .. ":" .. i.currentline or "?"
+  local lineas, k = {}, nil
+  for nivel = (tonumber(d) or 1) + 1, (tonumber(d) or 1) + math.max(1, tonumber(cuantas) or 1) do
+    local i = debug.getinfo(nivel, "Sl")
+    local l = i and (i.short_src:match("([%w_]+[/\\][%w_]+%.lua)") or i.short_src) .. ":" .. i.currentline or "?"
+    lineas[#lineas + 1] = l
+    if not k and not l:find("tail call", 1, true) then k = l end
+  end
+  k = k or lineas[1]
   quien[k] = (quien[k] or 0) + 1
-  return k
+  return table.concat(lineas, "\n")
 end
 ENTRAR_FIEL({ asentado = true })
 CUADROS_JUEGO(8, 30)

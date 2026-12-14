@@ -1,0 +1,51 @@
+{
+ "_leeme": "Avisos que nacen del botín o de las bolsas sin suceso= ni sirve= (tools/avisos.py): por archivo, cuántos y por qué no se repiten. Uno nuevo hace fallar tools/prueba.py (línea AVISOS).",
+ "src/Alfa_Bolsas/Mejora.lua": {
+  "n": 1,
+  "razon": "Memoria propia: avisados[o.id] (una vez por objeto en la sesión) y en pelea espera con N.FueraDeCombate."
+ },
+ "src/Alfa_Comercio/Buscados.lua": {
+  "n": 1,
+  "razon": "Sale una vez al abrir la subasta con lo de tu lista que encontró (N.Una comercio.buscados), no en cada saqueo; la ficha 26 lo mide en la ráfaga."
+ },
+ "src/Alfa_Comercio/RecetasBuscadas.lua": {
+  "n": 2,
+  "razon": "Sale al abrir la subasta o el comerciante con las recetas buscadas que hay ahí, no por botín; la ficha 26 lo mide."
+ },
+ "src/Alfa_Comercio/VentanaOficios.lua": {
+  "n": 5,
+  "razon": "Respuestas a tu clic («Agregué ... a tu lista»): las pide el jugador (N.PidioJugador)."
+ },
+ "src/Alfa_Curacion/Listos.lua": {
+  "n": 1,
+  "razon": "Memoria propia: recordado[firma] con Li.ENTRE_RECORDAR; solo en grupo, vivo y fuera de pelea."
+ },
+ "src/Alfa_Curacion/Mapa.lua": {
+  "n": 3,
+  "razon": "Nacen de cambiar tus hechizos o tu preajuste (nuevo ~= auto), no del botín; una vez por cambio."
+ },
+ "src/Alfa_Mazmorras/Aprender.lua": {
+  "n": 1,
+  "razon": "Solo cuando Alfa aprende jefes nuevos de una mazmorra (nuevos > 0): una vez por lo aprendido."
+ },
+ "src/Alfa_Mazmorras/Cotejo.lua": {
+  "n": 2,
+  "razon": "Memoria propia: avisada[key] (una vez por mazmorra hasta salir)."
+ },
+ "src/Alfa_Pesca/Cocina.lua": {
+  "n": 1,
+  "razon": "Respuesta a tu clic (quitar de la cola de cocina)."
+ },
+ "src/Alfa_Pesca/Pelear.lua": {
+  "n": 3,
+  "razon": "157 y 209: avisoCombate, una vez por pelea. 320 «Te atacan» (prioridad 1, siempre): PENDIENTE ficha 27 (lote módulos) para que lleve su freno."
+ },
+ "src/Alfa_Pesca/Pesca.lua": {
+  "n": 5,
+  "razon": "Al cerrar el modo pesca (una vez por sesión de pesca), el cebo al acabarse (una vez por cebo) y el tope de Pesca (d.avisoTope guarda el tope avisado)."
+ },
+ "src/Alfa_Rutas/Rastreador.lua": {
+  "n": 3,
+  "razon": "Fin de guía: una vez por guía terminada (est.fin), no por botín."
+ }
+}

@@ -94,6 +94,7 @@ VistaArbol.lua
 EnCurso.lua
 UsoPlanes.lua
 PaginaPlanes.lua
+MisMisionesZonas.lua
 Pagina.lua
 Contrato.lua
 Oro.lua

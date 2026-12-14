@@ -24,7 +24,7 @@ local CAPITAL = { ["stormwind-stockade"] = "A", ["the-hall-of-thanes"] = "A", ["
 N.MAZMORRA_CAPITAL = CAPITAL
 
 local function texto(v)
-	if type(v) ~= "string" or v == "" or (N.Secreto and N.Secreto(v)) then return nil end
+	if type(v) ~= "string" or (N.Secreto and N.Secreto(v)) or v == "" then return nil end
 	return v
 end
 

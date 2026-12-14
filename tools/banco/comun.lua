@@ -25,6 +25,7 @@ end
 
 function PASO(nombre, fn, ...)
   pasos = pasos + 1
+  if AVISOS_REPETIDOS_PRENDER then AVISOS_REPETIDOS_PRENDER() end
   local antes = #ERRORS
   local ok, e = xpcall(fn, debug.traceback, ...)
   if not ok then NOTE("paso " .. nombre, e) end
@@ -67,6 +68,7 @@ function PRUEBA_ENTRAR()
   local Ly = NS_OF("Alfa_Lya")
   if Ly and Ly.UI and Ly.UI.Aplicar then Ly.UI.Aplicar() end
   RUN_TIMERS(5)
+  if AVISOS_REPETIDOS_PRENDER then AVISOS_REPETIDOS_PRENDER() end
   print("errores al entrar:", #ERRORS)
   for i = 1, #ERRORS do print("   " .. tostring(ERRORS[i]):sub(1, 400)) end
 end
@@ -94,6 +96,98 @@ function RATON_LIMPIO(momento)
   return REVISA(#p == 0, #p .. " problemas del ratón: " .. table.concat(p, " | ", 1, math.min(#p, 30)))
 end
 
+-- 1.7.8 (guardianes, ficha 6): «AVISO REPETIDO». Toxic (14/12, en una mazmorra): «sale un mensaje que dice
+-- que algo de lo que tienes se puede abrir ... no para de mandar esa notificación». El freno de Alfa
+-- (N.Repeticion, 3 veces) se salta con un botón seguro, prioridad 1 o importante = "siempre", y no cubre lo
+-- que dice Lya ni lo que va al chat; el banco no contaba nada. Ahora cuenta, por texto (sin números ni
+-- colores), lo que de verdad se ve sin que lo pidas: cada aviso que sale (ALFA_AVISO), cada globo de Lya
+-- (UI.Hablar) y cada línea de Alfa en el chat (la salida única de B.LineaChat). PRUEBA_FIN imprime
+-- «AVISO REPETIDO <texto> xN» y falla si algo sale más de N.REPETIR_MAX veces (3).
+-- Solo vigila donde se pide: BANCO_AVISOS_REPETIDOS=1 (prueba.py corre así las escenas de un día:
+-- AVISOS_DIA en tools/prueba.py) o AVISOS_REPETIDOS_VIGILAR = true en la escena. En todas daba falsos: una
+-- escena llama a «Empezar la vuelta» diez veces sin clic, y eso para el banco no es «lo pediste».
+-- AVISOS_REPETIDOS=ok (cabecera) lo calla en una escena que repite a propósito.
+-- Lo que pides tú (o.pedido, un clic de hace 0,5 s, c.pedido de Lya, un /alfa) no cuenta.
+-- Avisos y Lya se comparan sin números («Tienes 9 cosas» = «Tienes 17 cosas»); el chat, tal cual.
+AVISOS_VISTOS = {}  -- clave -> { n, texto, de }
+local avisosPrendido = false
+local function normalAviso(s, conNumeros)
+  if type(s) ~= "string" or issecretvalue(s) then return "" end
+  s = s:gsub("|c%x%x%x%x%x%x%x%x", ""):gsub("|r", ""):gsub("|T.-|t", ""):gsub("|A.-|a", ""):gsub("|H.-|h", ""):gsub("|h", "")
+  if not conNumeros then s = s:gsub("%d+", "#") end
+  s = s:gsub("%s+", " ")
+  return (s:lower():gsub("^%s+", ""):gsub("%s+$", ""))
+end
+local function anotarAviso(de, titulo, texto)
+  local clave = normalAviso(titulo, de == "chat") .. " | " .. normalAviso(texto, de == "chat")
+  if clave == " | " then return end
+  local v = AVISOS_VISTOS[clave]
+  if not v then
+    v = { n = 0, texto = (tostring(titulo or "") .. " " .. tostring(texto or "")):sub(1, 140), de = de }
+    AVISOS_VISTOS[clave] = v
+  end
+  v.n = v.n + 1
+end
+function AVISOS_REPETIDOS_PRENDER()
+  if avisosPrendido then return end
+  if rawget(_G, "AVISOS_REPETIDOS_VIGILAR") ~= true and not (os and os.getenv and os.getenv("BANCO_AVISOS_REPETIDOS") == "1") then return end
+  local N = rawget(_G, "AlfaNucleo")
+  if type(N) ~= "table" or type(N.Escuchar) ~= "function" then return end
+  avisosPrendido = true
+  local function pidio() return N.PidioJugador and N.PidioJugador() and true or false end
+  N.Escuchar("ALFA_AVISO", function(o)
+    if type(o) ~= "table" or o.pedido == true or o.alfaPedido then return end
+    anotarAviso("aviso", o.titulo, o.texto)
+  end)
+  local Ly = NS_OF and NS_OF("Alfa_Lya")
+  local UI = type(Ly) == "table" and Ly.UI
+  if type(UI) == "table" and type(UI.Hablar) == "function" then
+    local hablar = UI.Hablar
+    UI.Hablar = function(c, ...)
+      if type(c) == "table" and not c.pedido and not pidio() then anotarAviso("lya", "Lya", c.texto) end
+      return hablar(c, ...)
+    end
+  end
+  -- Las líneas de Alfa en el chat: por la salida única (motor/Alfa/Base/Varios.lua, B.LineaChat -> cf:AddMessage).
+  -- Sin tocar AlfaBase.LineaChat ni SlashCmdList (hay escenas que revisan que sean los de la base): se mira
+  -- AddMessage de las ventanas del chat y quién lo llamó. Lo que sale de un comando (/alfa ...) lo pediste.
+  local function deAlfa()
+    local info = debug.getinfo(3, "S")
+    return info and tostring(info.source):find("Varios%.lua") ~= nil
+  end
+  local function deComando()
+    return tostring(debug.traceback("", 3)):find("Comandos%.lua") ~= nil
+  end
+  for i = 1, 10 do
+    local cf = rawget(_G, "ChatFrame" .. i)
+    if type(cf) == "table" and type(cf.AddMessage) == "function" and not cf.alfaBancoCuenta then
+      local add = cf.AddMessage
+      cf.alfaBancoCuenta = true
+      cf.AddMessage = function(self, texto, ...)
+        if deAlfa() and not pidio() and not deComando() then anotarAviso("chat", "", texto) end
+        return add(self, texto, ...)
+      end
+    end
+  end
+end
+function AVISOS_REPETIDOS_FIN()
+  local tope = 3
+  local N = rawget(_G, "AlfaNucleo")
+  if type(N) == "table" and tonumber(N.REPETIR_MAX) then tope = N.REPETIR_MAX end
+  local ok = os and os.getenv and os.getenv("AVISOS_REPETIDOS") == "ok"
+  local lista = {}
+  for _, v in pairs(AVISOS_VISTOS) do if v.n > tope then lista[#lista + 1] = v end end
+  table.sort(lista, function(a, b) if a.n ~= b.n then return a.n > b.n end return a.texto < b.texto end)
+  for i = 1, math.min(#lista, 15) do
+    local v = lista[i]
+    print(("AVISO REPETIDO (%s) %s x%d"):format(v.de, v.texto, v.n))
+  end
+  if #lista > 0 and not ok then
+    REVISA(false, ("%d avisos se repiten más de %d veces sin que los pidas (AVISO REPETIDO arriba; si es a propósito, "
+      .. "«-- banco: AVISOS_REPETIDOS=ok» en la cabecera de la escena)"):format(#lista, tope))
+  end
+end
+
 -- (n: los pasos de una escena vieja que los cuenta con su propio step(); sin él,
 -- la línea decía «0 pasos» aunque la escena sí corría)
 function PRUEBA_FIN(nombre, n)
@@ -106,6 +200,7 @@ function PRUEBA_FIN(nombre, n)
     print(("PRUEBA: pelea al azar, %d entradas y salidas, %d avisos, %d bloqueos"):format(PELEA_CAMBIOS or 0,
       PELEA_AVISOS or 0, #(rawget(_G, "BLOQUEOS_BANCO") or {})))
   end
+  if AVISOS_REPETIDOS_FIN then AVISOS_REPETIDOS_FIN() end
   print(("PRUEBA: %s, %d pasos, %d errores"):format(tostring(nombre or area), tonumber(n) or pasos, #ERRORS))
   print("errors: " .. #ERRORS)
 end
@@ -1327,4 +1422,94 @@ function GRUPO_DESCONOCIDOS(n, misiones, op)
   FIRE_EVENT("GROUP_JOINED")
   FIRE_EVENT("GROUP_ROSTER_UPDATE")
   return g
+end
+
+---------------------------------------------------------------------------
+-- 1.7.8 (secretos): una mazmorra como la del juego. Dentro de una mazmorra de Forever el juego da en
+-- secreto lo que dice de los enemigos: el nombre (UnitName de lo que no eres tú ni tu grupo) y las
+-- líneas de sus cuadros (C_TooltipInfo: leftText y rightText). El error real (14/12, guerrero 37 solo):
+-- DatosPropios.lua:3646 «attempt to compare local 's' (a secret string value...)» al pedir el nombre
+-- de un PNJ con C_TooltipInfo.GetHyperlink. Fuera de una escena nada cambia (es a pedido).
+--   local m = MAZMORRA_SECRETA({ nombre = "El Salón de Señores Feudales", mapa = 9001, enemigo = "Señor feudal",
+--     zona = false, guid = false, funciones = { "UnitHealth" } })
+--   op.zona = true: también GetZoneText/GetRealZoneText/GetSubZoneText/GetMinimapZoneText en secreto
+--   op.guid = true: también UnitGUID de los enemigos
+--   op.funciones: más funciones del juego en secreto (SECRETOS_PRENDER)
+--   m.lineas: los cuadros pedidos ({ que, arg })   m.Salir(): todo como antes
+-- Con BANCO_MAZMORRA_SECRETA=1 una escena vieja entra así desde el principio (para barrer).
+-- Lo que Lua 5.1 no deja atrapar (`s ~= ""` con un secreto: tipos distintos, no truena) lo busca
+-- tools/trampas.py («usar antes de preguntar si es secreto») y prueba_178_secretos.lua en el código.
+---------------------------------------------------------------------------
+function MAZMORRA_SECRETA(op)
+  op = op or {}
+  local m = { lineas = {} }
+  local antes = {}
+  local function cambiar(t, k, v)
+    if t == _G then antes[#antes + 1] = { t, k, rawget(_G, k) } rawset(_G, k, v)
+    else antes[#antes + 1] = { t, k, t[k] } t[k] = v end
+  end
+  local nombre, mapa = op.nombre or "El Salón de Señores Feudales", op.mapa or 9001
+  local enemigo = op.enemigo or "Señor feudal"
+  local function viejo(n) return rawget(_G, n) end
+  local UN, UG, UE = viejo("UnitName"), viejo("UnitGUID"), viejo("UnitExists")
+  local function propia(u)
+    if type(u) ~= "string" then return false end
+    if u == "player" or u:find("^party%d") or u:find("^raid%d") or u == "pet" then return true end
+    return false
+  end
+  cambiar(_G, "IsInInstance", function() return true, "party" end)
+  cambiar(_G, "GetInstanceInfo", function() return nombre, "party", 1, "Normal", 5, 0, false, mapa, 5 end)
+  cambiar(_G, "UnitExists", function(u) if u == "target" or u == "mouseover" or u == "boss1" then return true end return UE and UE(u) end)
+  cambiar(_G, "UnitName", function(u)
+    if propia(u) then return UN and UN(u) end
+    if UE and UE(u) or u == "target" or u == "mouseover" or u == "boss1" or (type(u) == "string" and u:find("^nameplate")) then
+      return SECRETO(enemigo), nil
+    end
+    return nil
+  end)
+  if op.guid then
+    cambiar(_G, "UnitGUID", function(u)
+      if propia(u) then return UG and UG(u) end
+      return SECRETO("Creature-0-0-0-0-4000-0000000001")
+    end)
+  end
+  if op.zona then
+    for _, f in ipairs({ "GetZoneText", "GetRealZoneText", "GetSubZoneText", "GetMinimapZoneText" }) do
+      cambiar(_G, f, function() return SECRETO(f == "GetSubZoneText" and "La sala del trono" or nombre) end)
+    end
+  end
+  -- Los cuadros del juego: cada línea con su texto en secreto (como dentro de una mazmorra).
+  local function cuadro(que, arg, titulo)
+    m.lineas[#m.lineas + 1] = { que, arg }
+    return { type = 2, lines = {
+      { type = 2, leftText = SECRETO(titulo), leftColor = { r = 1, g = 1, b = 1 } },
+      { type = 0, leftText = SECRETO("Nivel 37 Humanoide"), rightText = SECRETO("Élite") },
+    } }
+  end
+  local T = rawget(_G, "C_TooltipInfo")
+  if type(T) ~= "table" then cambiar(_G, "C_TooltipInfo", {}) T = rawget(_G, "C_TooltipInfo") end
+  cambiar(T, "GetHyperlink", function(enlace)
+    local id = type(enlace) == "string" and enlace:match("^unit:Creature%-%d+%-%d+%-%d+%-%d+%-(%d+)")
+    return cuadro("GetHyperlink", enlace, id and (enemigo .. " " .. id) or enemigo)
+  end)
+  cambiar(T, "GetUnit", function(u) return cuadro("GetUnit", u, propia(u) and "Lobato" or enemigo) end)
+  if op.funciones then SECRETOS_PRENDER(op.funciones) end
+  function m.Salir()
+    if op.funciones then SECRETOS_APAGAR() end
+    for i = #antes, 1, -1 do
+      local a = antes[i]
+      if a[1] == _G then rawset(_G, a[2], a[3]) else a[1][a[2]] = a[3] end
+    end
+    antes = {}
+    FIRE_EVENT("ZONE_CHANGED_NEW_AREA")
+  end
+  FIRE_EVENT("ZONE_CHANGED_NEW_AREA")
+  return m
+end
+if os and os.getenv and os.getenv("BANCO_MAZMORRA_SECRETA") == "1" then
+  -- (antes de cargar Alfa: sin eventos todavía; la escena vieja entra ya dentro)
+  local fire = FIRE_EVENT
+  FIRE_EVENT = function() end
+  MAZMORRA_ACTUAL = MAZMORRA_SECRETA({})
+  FIRE_EVENT = fire
 end

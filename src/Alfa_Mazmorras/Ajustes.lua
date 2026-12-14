@@ -223,8 +223,8 @@ local EN_VIVO = {
 N.Fabrica(ID, { nivelAvisos = 1 })
 
 local ok, err = N.Pagina({ page = PAGINA, key = CLAVE, tab = PESTANA, section = L["Tu diario de mazmorras"], controls = DIARIO })
-if not ok and geterrorhandler then geterrorhandler()(err) end
+if not ok then N.Error(err) end
 ok, err = N.Pagina({ page = PAGINA, key = CLAVE, tab = PESTANA, section = L["Avisos de jefes"], controls = AVISOS })
-if not ok and geterrorhandler then geterrorhandler()(err) end
+if not ok then N.Error(err) end
 ok, err = N.Pagina({ page = PAGINA, key = CLAVE, tab = PESTANA, section = L["La mazmorra en vivo"], controls = EN_VIVO })
-if not ok and geterrorhandler then geterrorhandler()(err) end
+if not ok then N.Error(err) end

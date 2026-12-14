@@ -30,7 +30,29 @@ Cada trampa salió en el juego de verdad (CLAUDE.md, «Trampas que salieron»):
                                      (1.7.2, 46: también `in next,`, ceder(), N.Respiro, LlamarCediendo
                                      y pasarle `ceder` a otra función; una tabla local que nació en la
                                      misma función no cuenta: nadie más la puede tocar)
+  * (1.7.8) usar un valor ANTES de preguntar si es secreto: en la misma función, `x ~= ""`, `x == y`,
+                                     `x < 3`, `#x`, `x:find(`, `t[x]` o `string.lower(x)` y después
+                                     `N.Secreto(x)` / `issecretvalue(x)` / `N.Leer(x)`. En el juego el uso
+                                     truena antes de llegar a la pregunta («attempt to compare local 's'
+                                     (a secret string value...)», DatosPropios.lua:3646, en una mazmorra).
+                                     El secreto va primero: `if N.Secreto(x) then ... end` y luego lo demás.
+                                     También `N.LeerNumero(x) or tonumber(x)` y `N.Leer(x) or x`: con un
+                                     secreto la lectura da nil y el «or» devuelve el secreto.
+                                     (`python -I tools/trampas.py --secretos` enseña solo éstas)
+  * (1.7.8, guardianes) `pcall(x.SetPassThroughButtons, ...)` o `pcall(x.SetPropagateKeyboardInput / ...MouseClicks /
+                                     ...MouseMotion, ...)` en una función que no mira si estás en pelea
+                                     (InCombatLockdown, enCombate, N.FueraDeCombate...): en pelea el juego los
+                                     bloquea en CUALQUIER marco y el pcall no lo evita (lección 1.7.0); dentro de
+                                     un PLAYER_REGEN_DISABLED (antes del candado) sí se puede
 Lo que es a propósito lleva `-- trampa: ok` en la misma línea.
+
+1.7.8 (guardianes, ficha 8): lo suelto, con trinquete (como tools/sin_polestar.py). Tres cuentas en src/ y
+motor/Alfa/: `C_Timer.After/NewTimer/NewTicker` fuera de Base/Tiempos.lua y Nucleo/Reloj.lua (sin protección
+ni medida: un error sale como ventana roja cada vez; usa N.Despues / N.Una / N.Cada), los pcall sueltos
+(--pcall) y `geterrorhandler()(` a mano (usa N.Error, que anota y no repite). Sus marcas viven en
+tools/trampas.json («_sueltos»): tools/prueba.py falla si una sube (línea SUELTOS); `--aceptar` solo las baja.
+  python -I tools/trampas.py --sueltos         las tres cuentas, contra su marca, y dónde están
+  python -I tools/trampas.py --sueltos --bajar las marcas de lo suelto a lo de hoy (solo bajan; no acepta trampas)
 """
 import pathlib
 import re
@@ -203,11 +225,179 @@ def bucles_que_ceden(limpio: str) -> list[int]:
     return out
 
 
+# ---------------------------------------------------------------------------
+# 1.7.8: usar antes de preguntar si es secreto
+# ---------------------------------------------------------------------------
+# Las preguntas: N.Secreto(x), issecretvalue(x), esSecreto(x), secreto(x), M.Secreto(x), U.Secreto(x)...,
+# y las lecturas que ya preguntan: N.Leer(x), N.LeerNumero(x), U.Leer(x), M.Leer(x).
+_VAR = r"[A-Za-z_]\w*(?:\.[A-Za-z_]\w*)*"
+# (solo N.Leer y U.Leer: M.Leer de Vista lee una CVar y Ci.Leer de Cita lee un comando)
+_PREGUNTA = re.compile(r"(?<![\w.:])(?:(?:[A-Za-z_]\w*\.)?Secreto|[NU]\.(?:LeerNumero|Leer)|issecretvalue|esSecreto|secreto)"
+                       r"\s*\(\s*(" + _VAR + r")\s*[,)]")
+_BLOQUE = re.compile(r"\b(function|do|then|repeat|elseif|end|until)\b")
+
+
+def _funciones(limpio: str) -> list[tuple[int, int]]:
+    """[(inicio, fin)] de cada `function ... end` (para saber dentro de qué función está algo)."""
+    pila, out, salta = [], [], False
+    for p in _BLOQUE.finditer(limpio):
+        w = p.group(1)
+        if w == "elseif":
+            salta = True
+        elif w == "then" and salta:
+            salta = False
+        elif w in ("end", "until"):
+            if pila:
+                tipo, ini = pila.pop()
+                if tipo == "function":
+                    out.append((ini, p.end()))
+        else:
+            pila.append((w, p.start()))
+    return out
+
+
+def _usos(var: str) -> list[re.Pattern]:
+    v = re.escape(var)
+    antes, despues = r"(?<![\w.:#])", r"(?![\w.\[(:])"
+    # (con nil sí se puede: tipos distintos, el juego no compara; `x == nil or N.Secreto(x)` vale)
+    return [
+        re.compile(antes + v + r"\s*(?:==|~=|<=|>=|<(?!=)|>(?!=))(?!\s*nil\b)"),     # x ~= "", x < 3
+        re.compile(r"(?<!\bnil)(?<!\bnil )(?:==|~=|<=|>=|<|>)\s*" + v + despues),     # "" ~= x
+        re.compile(r"#\s*" + v + despues),                                             # #x
+        re.compile(antes + v + r"\s*:\s*\w+\s*\("),                                    # x:find(
+        re.compile(r"\[\s*" + v + r"\s*\]"),                                           # t[x]
+        re.compile(r"(?<![\w.:])(?:string\.(?:find|match|gmatch|gsub|sub|len|lower|upper|byte|rep)|strlower|strupper|"
+                   r"strfind|strmatch|strsub|strlen)\s*\(\s*" + v + despues),          # string.lower(x)
+    ]
+
+
+def _asignacion(var: str) -> re.Pattern:
+    v = re.escape(var)
+    return re.compile(r"(?<![\w.:])" + v + r"\s*=(?!=)|\blocal\s+[\w\s,]*?(?<![\w.])" + v + r"\b[\w\s,]*=(?!=)|"
+                      r"\bfor\s+[\w\s,]*?(?<![\w.])" + v + r"\b[\w\s,]*(?:=|\bin\b)")
+
+
+# (1.7.8) `N.LeerNumero(x) or tonumber(x)` / `N.Leer(x) or x`: con un secreto la lectura da nil y el «or»
+# devuelve el secreto (tonumber de un número secreto es el mismo secreto). MapaDentro.lua:839 tronó así en el
+# banco con ENCOUNTER_START en secreto.
+_LEER_OR = re.compile(r"(?<![\w.:])(?:\w+\.)?(?:Leer|LeerNumero|Legible)\s*\(\s*(" + _VAR + r")\s*\)\s*or\s+(?:tonumber\s*\(\s*)?(\1)(?![\w.\[(:])")
+
+
+_SIN_LETRAS = re.compile(r"[^\n]")
+
+
+def usa_antes_de_preguntar(limpio: str) -> list[tuple[int, str]]:
+    """[(línea, variable)] donde un valor se usa (compara, mide, indexa, sirve de llave) en la misma función
+    ANTES de la primera pregunta por su secreto. Cuenta desde la última vez que se le dio valor."""
+    funciones = _funciones(limpio)
+    out, vistos = [], set()
+    for m in _PREGUNTA.finditer(limpio):
+        var, p = m.group(1), m.start()
+        dentro = [f for f in funciones if f[0] <= p < f[1]]
+        ini = max((f[0] for f in dentro), default=0)
+        # (las funciones de adentro no son de ésta: se tapan)
+        partes, pos = [], ini
+        for a, b in sorted(f for f in funciones if ini < f[0] < p):
+            if a < pos:
+                continue  # (una de adentro de otra de adentro: ya tapada)
+            fin = min(b, p)
+            partes.append(limpio[pos:a])
+            partes.append(_SIN_LETRAS.sub(" ", limpio[a:fin]))
+            pos = fin
+        partes.append(limpio[pos:p])
+        trozo = "".join(partes)
+        # desde la última vez que se le dio valor (o desde los parámetros)
+        desde = 0
+        for a in _asignacion(var).finditer(trozo):
+            desde = a.end()
+        resto = trozo[desde:]
+        # ¿ya se preguntó antes (desde ese valor)? entonces esta pregunta no es la primera
+        if any(q.group(1) == var for q in _PREGUNTA.finditer(resto)):
+            continue
+        for u in _usos(var):
+            x = u.search(resto)
+            if x:
+                linea = limpio.count("\n", 0, ini + desde + x.start()) + 1
+                if (linea, var) not in vistos:
+                    vistos.add((linea, var))
+                    out.append((linea, var))
+                break
+    return out
+
+
+_PREGUNTA_SOLA = r"(?:(?:[A-Za-z_]\w*\.)?Secreto|issecretvalue|esSecreto|secreto)"
+
+
+def _fin_pregunta(s: str, i: int) -> int | None:
+    """Desde i, una pregunta: [not ](...) o [not ]S(...). -> dónde termina, o None."""
+    j = i + 4 if s.startswith("not ", i) else i
+    if j < len(s) and s[j] == "(":
+        k0 = j
+    else:
+        m = re.match(_PREGUNTA_SOLA + r"\s*\(", s[j:])
+        if not m:
+            return None
+        k0 = j + m.end() - 1
+    d = 0
+    for k in range(k0, len(s)):
+        d += (s[k] == "(") - (s[k] == ")")
+        if d == 0:
+            return k + 1
+    return None
+
+
+def arreglar_linea(ruta: pathlib.Path, n: int) -> str | None:
+    """(1.7.8) `X ~= "" and not S(X)` -> `not S(X) and X ~= ""` (y con «or» / `== ""`) en la línea n.
+    -> la línea nueva, o None si no tiene esa forma (entonces va a mano). Conserva los finales de línea."""
+    datos = ruta.read_bytes().decode("utf-8")
+    lineas = datos.split("\n")
+    linea = lineas[n - 1]
+    for m in re.finditer(r"(?<![\w.:])(" + _VAR + r")\s*(==|~=)\s*\"\"\s+(and|or)\s+", linea):
+        var, sep = m.group(1), m.group(3)
+        fin = _fin_pregunta(linea, m.end())
+        if not fin:
+            continue
+        pregunta = linea[m.end():fin]
+        if not re.search(r"\(\s*" + re.escape(var) + r"\s*\)", pregunta):
+            continue
+        uso = linea[m.start():m.end()].rstrip()[:-len(sep)].rstrip()
+        lineas[n - 1] = linea[:m.start()] + pregunta + " " + sep + " " + uso + linea[fin:]
+        ruta.write_bytes("\n".join(lineas).encode("utf-8"))
+        return lineas[n - 1].strip()
+    return None
+
+
+# 1.7.8 (guardianes): propagar el ratón o el teclado con pcall «por si acaso»
+_PROPAGA_PCALL = re.compile(r"\bpcall\s*\(\s*[\w.:]+[.:](SetPassThroughButtons|SetPropagateKeyboardInput|SetPropagateMouseClicks|"
+                            r"SetPropagateMouseMotion)\b")
+_MIRA_PELEA = re.compile(r"InCombatLockdown|[Ee]nCombate|[Ee]nPelea|FueraDeCombate|PLAYER_REGEN_DISABLED|Protegid")
+
+
+def propaga_sin_mirar(limpio: str, crudo: str) -> list[tuple[int, str]]:
+    """[(línea, función del juego)]: un pcall de SetPassThroughButtons / SetPropagate* en una función que no mira
+    si estás en pelea (ni lo registra en PLAYER_REGEN_DISABLED, donde aún se puede)."""
+    out = []
+    funciones = _funciones(limpio)
+    lineas = crudo.splitlines()
+    for m in _PROPAGA_PCALL.finditer(limpio):
+        p = m.start()
+        dentro = [f for f in funciones if f[0] <= p < f[1]]
+        ini, fin = (max(dentro, key=lambda f: f[0]) if dentro else (0, len(limpio)))
+        n = limpio.count("\n", 0, p) + 1
+        # la función y (por un SetScript("OnEvent") de PLAYER_REGEN_DISABLED) las 6 líneas de antes, en crudo
+        desde = max(0, limpio.count("\n", 0, ini) - 6)
+        hasta = limpio.count("\n", 0, fin) + 1
+        # (de las 6 líneas de antes solo cuenta PLAYER_REGEN_DISABLED: un InCombatLockdown de la función vecina no la cubre)
+        if not _MIRA_PELEA.search(limpio[ini:fin]) and "PLAYER_REGEN_DISABLED" not in "\n".join(lineas[desde:hasta]):
+            out.append((n, m.group(1)))
+    return out
+
+
 ACEPTADAS = RAIZ / "tools" / "trampas.json"
 
 
 def revisar() -> list[tuple]:
-    """-> [(archivo, línea, clase, mensaje)]; clase: and | ShowUIPanel | pairs | cierraChat | AddMessage | ConfirmTalentWipe."""
+    """-> [(archivo, línea, clase, mensaje)]; clase: and | ShowUIPanel | pairs | cierraChat | AddMessage | ConfirmTalentWipe | secreto | propagar."""
     hallazgos = []
     for base in BASES:
         carpeta = RAIZ / base
@@ -237,9 +427,23 @@ def revisar() -> list[tuple]:
                     hallazgos.append((rel, n, "AddMessage", "AddMessage fuera de la salida única (usa N.Escribir o N.LineaChat)"))
                 if _REINICIA_TALENTOS.search(linea):
                     hallazgos.append((rel, n, "ConfirmTalentWipe", "ConfirmTalentWipe desde Alfa (nunca: solo lleva al instructor con M.LlevarAReiniciar)"))
+                m = _LEER_OR.search(linea)
+                # (dentro de otra lectura, `N.LeerNumero(Cp.Legible and Cp.Legible(x) or x)`, el secreto no sale)
+                if m and not re.search(r"(?:Leer|LeerNumero)\s*\([^()]*$", linea[:m.start()]):
+                    hallazgos.append((rel, n, "secreto", f"«Leer({m.group(1)}) or {m.group(1)}» devuelve el secreto cuando la "
+                                                         "lectura lo calla (usa solo N.LeerNumero / N.Leer)"))
             for n in bucles_que_ceden(limpio):
                 if not ok(n):
                     hallazgos.append((rel, n, "pairs", "pairs() en un bucle que cede (saca la lista de claves antes)"))
+            for n, fn in propaga_sin_mirar(limpio, crudo):
+                if not ok(n):
+                    hallazgos.append((rel, n, "propagar", f"pcall({fn}) sin mirar si estás en pelea: en pelea el juego lo "
+                                                          "bloquea igual (el pcall no lo evita); antes, InCombatLockdown "
+                                                          "o N.FueraDeCombate"))
+            for n, var in usa_antes_de_preguntar(limpio):
+                if not ok(n):
+                    hallazgos.append((rel, n, "secreto", f"«{var}» se usa antes de preguntar si es secreto "
+                                                         "(en el juego truena ahí: el secreto va primero)"))
     return hallazgos
 
 
@@ -313,8 +517,95 @@ def pcall_sueltos() -> list[tuple]:
     return out
 
 
+# ---------------------------------------------------------------------------
+# 1.7.8 (guardianes, ficha 8): lo suelto, con trinquete
+# ---------------------------------------------------------------------------
+_TEMPORIZADOR = re.compile(r"\bC_Timer\s*\.\s*(After|NewTimer|NewTicker)\s*\(")
+_ERROR_A_MANO = re.compile(r"\bgeterrorhandler\s*\(\s*\)\s*\(")
+# Los que SON la maquinaria (lo protegido y medido de Alfa: N.Despues, N.Una, N.Cada...).
+_SUELTOS_CASA = {"temporizadores": ("motor/Alfa/Base/Tiempos.lua", "src/Alfa_Nucleo/Reloj.lua"),
+                 "errores": ("motor/Alfa/Base/Base.lua", "src/Alfa_Nucleo/Errores.lua")}
+
+
+def sueltos() -> dict[str, list[tuple[str, int]]]:
+    """-> {"temporizadores": [(archivo, línea)], "pcall": [...], "errores": [...]} en src/ y motor/Alfa/."""
+    out = {"temporizadores": [], "pcall": [], "errores": []}
+    for base in BASES:
+        carpeta = RAIZ / base
+        if not carpeta.is_dir():
+            continue
+        for ruta in sorted(carpeta.rglob("*.lua")):
+            rel = ruta.relative_to(RAIZ).as_posix()
+            if "/Idiomas/" in rel or rel.startswith(("src/Alfa_Datos", "src/Alfa_Guias", "src/Alfa_Senderos", "src/Alfa_Viajes")):
+                continue
+            crudo = ruta.read_text(encoding="utf-8", errors="replace")
+            crudas = crudo.splitlines()
+            for n, linea in enumerate(limpiar(crudo).splitlines(), 1):
+                if n <= len(crudas) and OK in crudas[n - 1]:
+                    continue
+                if _TEMPORIZADOR.search(linea) and rel not in _SUELTOS_CASA["temporizadores"]:
+                    out["temporizadores"] += [(rel, n)] * len(_TEMPORIZADOR.findall(linea))
+                if _ERROR_A_MANO.search(linea) and rel not in _SUELTOS_CASA["errores"]:
+                    out["errores"] += [(rel, n)] * len(_ERROR_A_MANO.findall(linea))
+    out["pcall"] = [(rel, n) for rel, n, _ in pcall_sueltos()]
+    return out
+
+
+def marcas_sueltos() -> dict[str, int]:
+    import json
+    if not ACEPTADAS.exists():
+        return {}
+    d = json.loads(ACEPTADAS.read_text(encoding="utf-8")).get("_sueltos") or {}
+    return {k: int(v) for k, v in d.items() if not k.startswith("_")}
+
+
+def sueltos_para_prueba() -> tuple[list[str], bool]:
+    """-> (líneas para tools/prueba.py, ¿alguna cuenta pasa de su marca?)."""
+    s, marcas = sueltos(), marcas_sueltos()
+    lineas, malo = [], False
+    for k in ("temporizadores", "pcall", "errores"):
+        n, tope = len(s[k]), marcas.get(k)
+        if tope is None:
+            lineas.append(f"SUELTOS: {k} {n} (sin marca en tools/trampas.json: python -I tools/trampas.py --aceptar)")
+            malo = True
+        elif n > tope:
+            lineas.append(f"SUELTOS: {k} {n}, su marca es {tope}: uno nuevo (usa N.Despues / N.Intentar / N.Error)")
+            # dónde: los archivos con más de lo que había (sin saber cuál es el nuevo, todos los de ese archivo)
+            por = {}
+            for rel, linea in s[k]:
+                por.setdefault(rel, []).append(linea)
+            for rel, ls in sorted(por.items(), key=lambda x: -len(x[1]))[:8]:
+                lineas.append(f"   {rel}: {len(ls)} (líneas {', '.join(map(str, ls[:6]))})")
+            malo = True
+        else:
+            lineas.append(f"SUELTOS: {k} {n} (marca {tope})")
+    return lineas, malo
+
+
 def main() -> int:
     import json
+    if "--sueltos" in sys.argv:
+        sys.stdout.reconfigure(encoding="utf-8", errors="backslashreplace")
+        s = sueltos()
+        for k, l in s.items():
+            por = {}
+            for rel, n in l:
+                por.setdefault(rel, []).append(n)
+            print(f"== {k}: {len(l)}")
+            for rel, ls in sorted(por.items(), key=lambda x: -len(x[1])):
+                print(f"   {rel}: {len(ls)} (líneas {', '.join(map(str, ls))})")
+        if "--bajar" in sys.argv:
+            d = json.loads(ACEPTADAS.read_text(encoding="utf-8")) if ACEPTADAS.exists() else {}
+            viejas = marcas_sueltos()
+            m = d.setdefault("_sueltos", {"_leeme": "Marcas de lo suelto (temporizadores C_Timer, pcall sueltos, geterrorhandler()( "
+                                                    "a mano): tools/prueba.py falla si una sube; --aceptar solo las baja."})
+            for k, v in s.items():
+                m[k] = min(len(v), viejas.get(k, len(v)))
+            ACEPTADAS.write_text(json.dumps(d, ensure_ascii=False, indent=1) + "\n", encoding="utf-8", newline="\n")
+        lineas, malo = sueltos_para_prueba()
+        for x in lineas:
+            print(x)
+        return 1 if malo else 0
     sys.stdout.reconfigure(encoding="utf-8", errors="backslashreplace")
     if "--pcall" in sys.argv:
         lista = pcall_sueltos()
@@ -323,10 +614,34 @@ def main() -> int:
         print(f"PCALL: {len(lista)} pcall sueltos sobre piezas de Alfa (cámbialos por N.Intentar)")
         return 0
     h = revisar()
+    if "--secretos" in sys.argv:
+        s = [x for x in h if x[2] == "secreto"]
+        if "--arreglar" in sys.argv:
+            # solo los archivos nombrados (o todos con --todos): cada uno lo cuida su área
+            nombrados = [a.replace("\\", "/") for a in sys.argv[1:] if not a.startswith("--")]
+            quedan = []
+            for rel, n, clase, msg in s:
+                if "--todos" in sys.argv or any(rel.endswith(x) for x in nombrados):
+                    hecho = arreglar_linea(RAIZ / rel, n)
+                    print("ARREGLADO" if hecho else "A MANO", f"{rel}:{n}: {hecho or msg}")
+                    if not hecho:
+                        quedan.append(rel)
+            return 1 if quedan else 0
+        for rel, n, _, msg in s:
+            print("SECRETO", f"{rel}:{n}: {msg}")
+        print(f"SECRETOS: {len(s)} usos antes de preguntar si es secreto")
+        return 1 if s else 0
     if "--aceptar" in sys.argv:
         d = {"_leeme": "Trampas que ya estaban (tools/trampas.py --aceptar): se arreglan con calma; una nueva hace fallar tools/prueba.py."}
         d.update(_cuenta(h))
-        ACEPTADAS.write_text(json.dumps(d, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
+        # 1.7.8 (ficha 8): las marcas de lo suelto solo bajan (para subir una, a mano y con su razón en «_razon»)
+        viejas, s = marcas_sueltos(), sueltos()
+        nuevas_m = {k: min(len(v), viejas.get(k, len(v))) for k, v in s.items()}
+        anterior = json.loads(ACEPTADAS.read_text(encoding="utf-8")).get("_sueltos", {}) if ACEPTADAS.exists() else {}
+        d["_sueltos"] = {"_leeme": "Marcas de lo suelto (temporizadores C_Timer, pcall sueltos, geterrorhandler()( a mano): "
+                                   "tools/prueba.py falla si una sube; --aceptar solo las baja.",
+                         **({"_razon": anterior["_razon"]} if "_razon" in anterior else {}), **nuevas_m}
+        ACEPTADAS.write_text(json.dumps(d, ensure_ascii=False, indent=1) + "\n", encoding="utf-8", newline="\n")
         print(f"TRAMPAS: {len(h)} aceptadas en {ACEPTADAS.relative_to(RAIZ).as_posix()}")
         return 0
     for rel, n, _, msg in h:

@@ -513,7 +513,7 @@ function Es.Probar(o, extra)
 	local ok, err = pcall(Es.Aplicar, g)
 	if not ok then
 		Es.Rechazar(true)
-		if geterrorhandler then geterrorhandler()(err) end
+		N.Error(err)
 		return false
 	end
 	return true
@@ -791,7 +791,7 @@ local function pintarPanel(p, forzar)
 	if w <= 0 or h <= 0 then return end
 	p.tam = tamDe(K.num(p:GetWidth(), 0), K.num(p:GetHeight(), 0))
 	local ok, err = pcall(def.pintar, p, c, w, h, p.tam)
-	if not ok and geterrorhandler then geterrorhandler()(err) end
+	if not ok then N.Error(err) end
 end
 Es.PintarPanel = pintarPanel
 
@@ -867,7 +867,7 @@ local function crearPanel(def)
 	cuerpo:SetPoint("BOTTOMRIGHT", p, "BOTTOMRIGHT", -ESP.m, ESP.m)
 	if def.crear then
 		local ok, err = pcall(def.crear, p, cuerpo)
-		if not ok and geterrorhandler then geterrorhandler()(err) end
+		if not ok then N.Error(err) end
 	end
 	p:SetScript("OnShow", function(self)
 		if def.alMostrar then K.Llamar(def.alMostrar, self) end

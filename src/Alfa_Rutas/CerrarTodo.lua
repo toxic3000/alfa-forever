@@ -253,7 +253,7 @@ function Ct.Pintar()
 	pintando = true
 	local ok, e = pcall(Ct.PintarYa)
 	pintando = false
-	if not ok and geterrorhandler then geterrorhandler()(e) end
+	if not ok then N.Error(e) end
 end
 
 function Ct.PintarYa()
@@ -691,7 +691,7 @@ local function festejar(c)
 	if type(Lya) == "table" and type(Lya.Decir) == "function" then
 		pcall(Lya.Decir, format(L["¡Auuu! Registro limpio: %s. Eso merece una salchicha."], linea), { id = "rutas.cerrarFin", aullar = true })
 	else
-		M.Aviso(L["¡Cerraste tu ruta!"], linea, { lobo = "aullando", importante = "siempre" })
+		M.Aviso(L["¡Cerraste tu ruta!"], linea, { lobo = "aullando", suceso = "rutas.cerrarFin" }) -- (1.7.8, 27: una vez por ruta)
 	end
 	Ct.PintarMapa()
 	-- 1.4.0 (30): y luego, a la ciudad (después del festejo).

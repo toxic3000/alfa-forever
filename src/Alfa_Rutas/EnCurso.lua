@@ -44,7 +44,7 @@ local function llamar(fn, ...)
 	if type(fn) ~= "function" then return nil end
 	local ok, a, b = pcall(fn, ...)
 	if ok then return a, b end
-	if geterrorhandler then geterrorhandler()(a) end
+	N.Error(a)
 	return nil
 end
 
@@ -503,7 +503,7 @@ function EC.Elegir(nuevoId)
 	elegir:SetTitulo(format(L["Ya sigues %d planes"], EC.Maximo()), format(L["¿Cuál quitas para seguir «%s»?"], nombre), "ic-lista")
 	elegir:Abrir()
 	local ok, err = pcall(llenarElegir, nuevoId)
-	if not ok and geterrorhandler then geterrorhandler()(err) end
+	if not ok then N.Error(err) end
 	return elegir
 end
 

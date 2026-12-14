@@ -229,7 +229,7 @@ function S.Estado()
 		local ok, r = pcall(analizar)
 		if ok then cache = r else
 			cache = VACIO
-			if geterrorhandler then geterrorhandler()(r) end
+			N.Error(r)
 		end
 		sucio = false
 	end

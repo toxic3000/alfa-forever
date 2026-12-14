@@ -52,7 +52,7 @@ function B.Pagina(spec)
 	paginas[#paginas + 1] = spec
 	for i = 1, #oyentes do
 		local ok, e = pcall(oyentes[i], spec)
-		if not ok and geterrorhandler then geterrorhandler()(e) end
+		if not ok then B.Error(e) end
 	end
 	return true
 end

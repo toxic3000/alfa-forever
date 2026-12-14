@@ -555,7 +555,7 @@ local function latir(dt)
 				t.fallos = 0
 			else
 				t.fallos = t.fallos + 1
-				if geterrorhandler then pcall(geterrorhandler(), err) end
+				N.Error(err)
 				if t.fallos >= MAX_FALLOS then M.Quitar(t.clave) end
 			end
 		end
@@ -620,7 +620,7 @@ function U.HistorialRaros()
 	local h = type(raros) == "table" and raros.history
 	if type(h) ~= "table" then return nil end
 	local reino = GetRealmName and GetRealmName()
-	if type(reino) ~= "string" or reino == "" or (issecretvalue and issecretvalue(reino)) then reino = "?" end
+	if type(reino) ~= "string" or (issecretvalue and issecretvalue(reino)) or reino == "" then reino = "?" end
 	local t = h[reino]
 	return type(t) == "table" and t or nil
 end

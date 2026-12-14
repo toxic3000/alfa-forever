@@ -63,7 +63,7 @@ end
 
 local function ajuste(clave) return B.Ajuste("rares." .. clave) end
 local function bloqueo() return InCombatLockdown and InCombatLockdown() and true or false end
-local function legible(v) return type(v) == "string" and v ~= "" and not (issecretvalue and issecretvalue(v)) end
+local function legible(v) return B.Texto(v) ~= nil end -- (1.7.8: el secreto primero)
 
 -- El color de cada tipo en la paleta: raro, tesoro (el de los objetos), el fundador (el oro de las misiones).
 local function colorDe(tipo)

@@ -144,6 +144,21 @@ do
     for n, f in pairs(guardadas) do rawset(_G, n, f) end
     guardadas = {}
   end
+  -- 1.7.8 (guardianes, ficha 2): con BANCO_COMPARA_SECRETOS=1, run.py (tools/banco/compara.py) cambia
+  -- `a ~= ""`, `a == "x"`, `a.b == c` del código de Alfa por __CMP(a, b, op). Como en el juego, comparar
+  -- un secreto con algo que no es nil truena («attempt to compare ... secret»); Lua 5.1 no llama __eq
+  -- entre tipos distintos y sin esto `secreto ~= ""` daba true callado (DatosPropios.lua:3646, 14/12).
+  -- COMPARACIONES_SECRETAS cuenta las que tronaron (por si una escena las atrapa con pcall).
+  COMPARACIONES_SECRETAS = 0
+  function __CMP(a, b, op)
+    if (a ~= nil and b ~= nil) and ((rtype(a) == "userdata" and OCULTO[a]) or (rtype(b) == "userdata" and OCULTO[b])) then
+      COMPARACIONES_SECRETAS = COMPARACIONES_SECRETAS + 1
+      error("attempt to compare a secret value (" .. (OCULTO[a] and OCULTO[a].t or rtype(a)) .. " " .. op .. " "
+        .. (OCULTO[b] and OCULTO[b].t or rtype(b)) .. ") (banco: BANCO_COMPARA_SECRETOS)", 2)
+    end
+    if op == "==" then return a == b end
+    return a ~= b
+  end
 end
 function securecallfunction(fn, ...) return fn(...) end
 function GetMoney() return 123456 end
@@ -689,6 +704,85 @@ C_CVar = { GetCVar = function() return "0" end, SetCVar = function() end, GetCVa
 C_TooltipInfo = nil
 C_Reputation = nil
 
+-- 1.7.8 (guardianes, ficha 3): los globos del juego (C_TooltipInfo), a pedido. Hasta la 1.7.7 el banco no
+-- tenía C_TooltipInfo y cinco lectores de globos nunca corrían (el nombre de un PNJ en DatosPropios, Bolsas
+-- Abrir y BolsaNueva, la marca de misión de Combate, el equipo de Pesca); el error del 14/12 salió de uno.
+--   GLOBOS_PRENDER({ secretos = true|false })   crea C_TooltipInfo (GetHyperlink, GetUnit, GetBagItem,
+--                                               GetItemByID, GetInventoryItem); GLOBOS_APAGAR() lo quita
+--   GLOBOS_BANCO[clave] = { { leftText, rightText, type, completed, leftColor, rightColor }, ... }
+--     (o una función(clave, ...) que devuelve esas líneas). Claves: "pnj:<id>", "unit:<unidad>",
+--     "item:<id>", "bag:<bolsa>:<casilla>", "inv:<ranura>", "link:<enlace tal cual>".
+--     Sin clave, un globo sencillo: el nombre (de UnitName, GetItemInfo o «Criatura <id>»).
+--   GLOBOS_SECRETOS = true: leftText y rightText llegan en secreto, la tabla y sus líneas no (como en una
+--     mazmorra de Forever; SECRETOS_PRENDER volvía secreta la tabla entera, que no es lo que da el juego).
+--   GLOBOS_PEDIDOS: lo que se pidió, en orden ({ que, clave }).
+GLOBOS_BANCO, GLOBOS_SECRETOS, GLOBOS_PEDIDOS = {}, false, {}
+do
+  local function linea(l)
+    local o = {}
+    for k, v in pairs(l) do o[k] = v end
+    -- (GLOBOS_SECRETOS puede ser una función: FIEL_MAZMORRA con BANCO_MAZMORRA_FIEL=1 calla solo dentro)
+    if GLOBOS_SECRETOS == true or (type(GLOBOS_SECRETOS) == "function" and GLOBOS_SECRETOS()) then
+      if o.leftText ~= nil then o.leftText = SECRETO(o.leftText) end
+      if o.rightText ~= nil then o.rightText = SECRETO(o.rightText) end
+    end
+    return o
+  end
+  local function globo(que, clave, nombre, ...)
+    if #GLOBOS_PEDIDOS < 5000 then GLOBOS_PEDIDOS[#GLOBOS_PEDIDOS + 1] = { que = que, clave = clave } end
+    local l = GLOBOS_BANCO[clave]
+    if type(l) == "function" then l = l(clave, ...) end
+    if l == nil then
+      if nombre == nil then return nil end
+      l = { { leftText = nombre, type = 2 } }
+    end
+    local out = { type = 0, lines = {}, dataInstanceID = #GLOBOS_PEDIDOS }
+    for i, x in ipairs(l) do out.lines[i] = linea(x) end
+    return out
+  end
+  local function nombreObjeto(id)
+    local f = rawget(_G, "GetItemInfo")
+    local n = type(f) == "function" and f(id) or nil
+    return type(n) == "string" and n or ("Objeto " .. tostring(id))
+  end
+  local function deBolsa(b, s)
+    local C = rawget(_G, "C_Container")
+    local i = C and C.GetContainerItemInfo and C.GetContainerItemInfo(b, s)
+    return type(i) == "table" and i.itemID or nil
+  end
+  function GLOBOS_PRENDER(op)
+    op = op or {}
+    if op.secretos ~= nil then GLOBOS_SECRETOS = op.secretos and true or false end
+    rawset(_G, "C_TooltipInfo", {
+      GetHyperlink = function(enlace)
+        local id = type(enlace) == "string" and enlace:match("^unit:Creature%-%d+%-%d+%-%d+%-%d+%-(%d+)")
+        if id then return globo("GetHyperlink", "pnj:" .. id, "Criatura " .. id, enlace) end
+        local it = type(enlace) == "string" and enlace:match("item:(%d+)")
+        if it then
+          local l = GLOBOS_BANCO["link:" .. enlace] and ("link:" .. enlace) or ("item:" .. it)
+          return globo("GetHyperlink", l, nombreObjeto(tonumber(it)), enlace)
+        end
+        return globo("GetHyperlink", "link:" .. tostring(enlace), nil, enlace)
+      end,
+      GetUnit = function(u)
+        local n = rawget(_G, "UnitName")
+        return globo("GetUnit", "unit:" .. tostring(u), type(n) == "function" and n(u) or nil, u)
+      end,
+      GetBagItem = function(b, s)
+        local id = deBolsa(b, s)
+        if GLOBOS_BANCO["bag:" .. tostring(b) .. ":" .. tostring(s)] or not id then
+          return globo("GetBagItem", "bag:" .. tostring(b) .. ":" .. tostring(s), id and nombreObjeto(id), b, s)
+        end
+        return globo("GetBagItem", "item:" .. id, nombreObjeto(id), b, s)
+      end,
+      GetItemByID = function(id) return globo("GetItemByID", "item:" .. tostring(id), nombreObjeto(id), id) end,
+      GetInventoryItem = function(u, ranura) return globo("GetInventoryItem", "inv:" .. tostring(ranura), nil, u, ranura) end,
+    })
+    return rawget(_G, "C_TooltipInfo")
+  end
+  function GLOBOS_APAGAR() rawset(_G, "C_TooltipInfo", nil) GLOBOS_SECRETOS = false end
+end
+
 DEFAULT_CHAT_FRAME = CreateFrame("Frame", "ChatFrame1")
 -- Los marcos del chat con su pestaña, su fondo y su caja de escribir (Comodidades
 -- los viste): de verdad, como en el juego.
@@ -732,6 +826,10 @@ ChatFrame1EditBox = CreateFrame("EditBox", "ChatFrame1EditBox")
 StaticPopupDialogs = {}
 SlashCmdList = {}
 Enum = setmetatable({}, { __index = function(t, k) local v = setmetatable({}, { __index = function(_, kk) return 0 end }) rawset(t, k, v) return v end })
+-- 1.7.8 (guardianes, ficha 3): los tipos de línea de los globos con sus números del juego (con 0 para todo,
+-- la marca de misión de Combate confundía el título con el objetivo).
+Enum.TooltipDataLineType = { None = 0, Blank = 1, UnitName = 2, GemSocket = 3, LearnableSpell = 6, UnitThreat = 7,
+  QuestObjective = 8, SellPrice = 11, SpellName = 13, CurrencyTotal = 14, UnitOwner = 16, QuestTitle = 17, QuestPlayer = 18 }
 KEY_BINDINGS_MAC = nil
 FACTION_HORDE, FACTION_ALLIANCE = "Horda", "Alianza"
 NUM_BAG_SLOTS = 4
@@ -847,10 +945,18 @@ local function envolverBaseEventos()
 end
 PERFIL_OYENTES_BASE = envolverBaseEventos
 
+-- 1.7.8 (secretos): con BANCO_FUENTES=1 el banco guarda el código de cada archivo de Alfa que
+-- carga (FUENTES_CARGADAS["Alfa_Nucleo/DatosPropios.lua"] = texto), para que una escena lea el
+-- código que de verdad corre (con tools/falla_antes.py, el de antes) y no el de src/.
+FUENTES_CARGADAS = (os and os.getenv and os.getenv("BANCO_FUENTES") == "1") and {} or nil
 function LOAD_FILE(name, src, addon, ns)
   local fn, err = loadstring(src, "@" .. name)
   ARCHIVOS_CARGADOS = ARCHIVOS_CARGADOS or {}
   ARCHIVOS_CARGADOS[#ARCHIVOS_CARGADOS + 1] = name
+  if FUENTES_CARGADAS and type(src) == "string" and not tostring(name):find("Alfa_Datos") and not tostring(name):find("Alfa_Senderos")
+    and not tostring(name):find("Alfa_Guias") and not tostring(name):find("Alfa_Viajes") then
+    FUENTES_CARGADAS[(tostring(name):gsub("\\", "/"))] = src
+  end
   if not fn then NOTE(name, err) return end
   local t0 = PERFIL_RELOJ()
   local ok, e = xpcall(function() return fn(addon, ns) end, debug.traceback)

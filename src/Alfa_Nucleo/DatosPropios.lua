@@ -303,7 +303,7 @@ local function alCargarPaquete()
 	-- son ~30 MB que nadie pidió todavía; quien los necesita los pide (AD.PrepararIndices) o se
 	-- arman de una vez al preguntar (indices()).
 	if sinIndices then return end
-	if C_Timer and C_Timer.After then C_Timer.After(1, function() if cargado then AD.PrepararIndices() end end) end
+	N.Despues(1, function() if cargado then AD.PrepararIndices() end end) -- (1.7.8: protegido y medido)
 end
 
 -- 1.7.2 (6): el paquete se lee mientras el juego aún enseña su pantalla de carga (leerlo son ~50 ms de un jalón, y antes
@@ -1513,14 +1513,14 @@ local function terminarIndices(t)
 	armando = nil
 	for _, fn in ipairs(t.oyentes) do
 		local ok, err = pcall(fn)
-		if not ok and geterrorhandler then geterrorhandler()(err) end
+		if not ok then N.Error(err) end
 	end
 end
 local function lote()
 	local t = armando
 	if not t then return end
 	if enCombate() then
-		if C_Timer and C_Timer.After then C_Timer.After(1, lote) end
+		N.Despues(1, lote)
 		return
 	end
 	local reloj = rawget(_G, "debugprofilestop")
@@ -1532,12 +1532,12 @@ local function lote()
 	if Tr then Tr.Cerrar(tt) end
 	if not ok then
 		armando = nil
-		if geterrorhandler then geterrorhandler()(fin) end
+		N.Error(fin)
 		return
 	end
 	if fin then terminarIndices(t) return end
 	t.lotes = t.lotes + 1
-	if C_Timer and C_Timer.After then C_Timer.After(0, lote) else lote() end
+	N.Despues(0, lote)
 end
 -- (1.5.6: con los índices hechos y nada que sumar, el delta vacío está listo al momento)
 local function deltaListo()
@@ -1558,7 +1558,7 @@ function AD.PrepararIndices(fn)
 	end
 	if not armando then
 		armando = { r = nuevoIndice(), fase = 1, i = 0, oyentes = {}, lotes = 0 }
-		if C_Timer and C_Timer.After then C_Timer.After(0, lote) end
+		N.Despues(0, lote)
 	end
 	if type(fn) == "function" then armando.oyentes[#armando.oyentes + 1] = fn end
 	return false
@@ -3043,7 +3043,7 @@ local function indiceMapas()
 	local t = {}
 	if not (C and type(C.GetMapChildrenInfo) == "function") then return t end
 	local function poner(i)
-		if type(i) == "table" and type(i.name) == "string" and i.name ~= "" and not N.Secreto(i.name) and tonumber(i.mapID) then
+		if type(i) == "table" and N.Texto(i.name) and tonumber(i.mapID) then
 			local k = plegarNombre(i.name)
 			if t[k] == nil then t[k] = i.mapID end
 		end
@@ -3643,7 +3643,13 @@ end
 --     pocos por segundo (el juego pregunta al servidor por los que no conoce).
 --   AD.AlNombre(fn)  fn(tipo, id, nombre) al llegar un nombre pedido
 ---------------------------------------------------------------------------
-local function texto(s) if type(s) == "string" and s ~= "" and not N.Secreto(s) then return s end return nil end
+-- 1.7.8: el secreto se pregunta PRIMERO. En una mazmorra el globo de una criatura llega en
+-- secreto y compararlo (s ~= "") ya truena: «attempt to compare local 's' (a secret string
+-- value...)» (DatosPropios.lua:3646, 14/12). tools/trampas.py busca este orden en todo Alfa.
+local function texto(s)
+	if N.Secreto(s) or type(s) ~= "string" or s == "" then return nil end
+	return s
+end
 local function llamarJuego(f, ...)
 	if type(f) ~= "function" then return nil end
 	local ok, a, b = pcall(f, ...)
@@ -3652,11 +3658,34 @@ local function llamarJuego(f, ...)
 end
 
 local nombresPnj = {} -- id -> nombre (esta sesión, en tu idioma)
+-- 1.7.8 (17): con tope. En el juego el núcleo subió de 10 a 19 MB en 6 h: los nombres y los
+-- intentos de cada PNJ que pasaba por el ratón se quedaban toda la sesión. Pasado AD.PNJ_TOPE,
+-- el más viejo se va (si vuelve a hacer falta, se pregunta otra vez).
+AD.PNJ_TOPE = 600
+local ordenNombres = {}
+local function conTope(t, orden, id, v)
+	if t[id] == nil then
+		orden[#orden + 1] = id
+		while #orden > AD.PNJ_TOPE do t[table.remove(orden, 1)] = nil end
+	end
+	t[id] = v
+end
+-- 1.7.8: los PNJ cuyo globo llegó en secreto (dentro de una mazmorra el juego esconde los
+-- nombres de las criaturas). No se vuelve a mirar su globo hasta la siguiente pantalla de carga:
+-- cada mirada es una pregunta al servidor y la respuesta sería otro secreto.
+local pnjSecreto = {}
+-- -> nombre | nil, secreto (true si el juego lo dio en secreto)
 local function pnjDelGlobo(id)
 	local T = rawget(_G, "C_TooltipInfo")
 	local d = T and llamarJuego(T.GetHyperlink, "unit:Creature-0-0-0-0-" .. id .. "-0000000000")
-	local l = type(d) == "table" and type(d.lines) == "table" and d.lines[1]
-	local s = type(l) == "table" and texto(l.leftText) or nil
+	if N.Secreto(d) or type(d) ~= "table" then return nil end
+	local lineas = d.lines
+	if N.Secreto(lineas) or type(lineas) ~= "table" then return nil end
+	local l = lineas[1]
+	if N.Secreto(l) or type(l) ~= "table" then return nil end
+	local crudo = l.leftText
+	if N.Secreto(crudo) then return nil, true end
+	local s = texto(crudo)
 	-- (un globo vacío o de espera no es un nombre)
 	if s and (s == rawget(_G, "RETRIEVING_DATA") or s == rawget(_G, "UNKNOWN")) then s = nil end
 	return s
@@ -3672,9 +3701,14 @@ local function delJuego(tipo, id)
 	elseif tipo == "pnj" then
 		local s = nombresPnj[id]
 		if s then return s end
-		s = pnjDelGlobo(id)
-		if s then nombresPnj[id] = s end
-		return s
+		if pnjSecreto[id] then return nil, true end
+		local secreto
+		s, secreto = pnjDelGlobo(id)
+		-- (solo dentro de una instancia se espera a la siguiente pantalla de carga: afuera un
+		-- secreto suelto se vuelve a intentar como cualquier globo vacío)
+		if secreto and not N.SiJuego(rawget(_G, "IsInInstance")) then secreto = nil end
+		if s then conTope(nombresPnj, ordenNombres, id, s) elseif secreto then pnjSecreto[id] = true end
+		return s, secreto
 	elseif tipo == "hechizo" then
 		local S = rawget(_G, "C_Spell")
 		local s = texto(S and llamarJuego(S.GetSpellName, id))
@@ -3721,7 +3755,7 @@ function AD.AlNombre(fn) if type(fn) == "function" then oyentesNombre[#oyentesNo
 local function avisarNombre(tipo, id, nombre)
 	for i = 1, #oyentesNombre do
 		local ok, err = pcall(oyentesNombre[i], tipo, id, nombre)
-		if not ok and geterrorhandler then geterrorhandler()(err) end
+		if not ok then N.Error(err) end -- (1.7.8: anotado y sin ventana roja repetida)
 	end
 end
 
@@ -3730,11 +3764,17 @@ end
 AD.PNJ_POR_SEGUNDO = 8
 AD.PNJ_REINTENTOS = 3
 local colaPnj, enColaPnj, intentosPnj, relojPnj = {}, {}, {}, nil
+-- 1.7.8: los que el juego contestó en secreto esperan aquí (sin gastar intentos) a la siguiente
+-- pantalla de carga fuera de una mazmorra; entonces vuelven a la cola.
+local aparcadosPnj = {}
+-- 1.7.8 (17): los que ya gastaron sus intentos (con tope, como los nombres); intentosPnj solo
+-- guarda a los que aún esperan.
+local agotadosPnj, ordenAgotados = {}, {}
 local function revisarPnj()
 	relojPnj = nil
 	if enCombate() then
-		relojPnj = C_Timer and C_Timer.After and true
-		if relojPnj then C_Timer.After(2, revisarPnj) end
+		relojPnj = true
+		N.Despues(2, revisarPnj)
 		return
 	end
 	local n = 0
@@ -3742,28 +3782,47 @@ local function revisarPnj()
 		local id = table.remove(colaPnj, 1)
 		enColaPnj[id] = nil
 		n = n + 1
-		local s = delJuego("pnj", id)
+		local s, secreto = delJuego("pnj", id)
 		if s then
+			intentosPnj[id] = nil
 			avisarNombre("pnj", id, s)
+		elseif secreto then
+			aparcadosPnj[id] = true
 		else
 			intentosPnj[id] = (intentosPnj[id] or 0) + 1
 			if intentosPnj[id] < AD.PNJ_REINTENTOS then
 				colaPnj[#colaPnj + 1] = id
 				enColaPnj[id] = true
+			else
+				intentosPnj[id] = nil
+				conTope(agotadosPnj, ordenAgotados, id, true)
 			end
 		end
 	end
-	if #colaPnj > 0 and C_Timer and C_Timer.After then
+	if #colaPnj > 0 then
 		relojPnj = true
-		C_Timer.After(1, revisarPnj)
+		N.Despues(1, revisarPnj)
 	end
 end
 -- (para el banco) cuántos PNJ esperan su nombre
+-- 1.7.8 (17): (para el banco) cuánto guarda la cola de nombres de PNJ
+function AD.MemoriaPnj()
+	local function contar(t) local n = 0 for _ in pairs(t) do n = n + 1 end return n end
+	return { nombres = contar(nombresPnj), intentos = contar(intentosPnj), agotados = contar(agotadosPnj),
+		cola = #colaPnj, secretos = contar(pnjSecreto), aparcados = contar(aparcadosPnj) }
+end
 function AD.PnjEnCola() return #colaPnj end
+-- 1.7.8: los que esperan a salir de la mazmorra (su nombre llegó en secreto), en orden
+function AD.PnjAparcados()
+	local out = {}
+	for id in pairs(aparcadosPnj) do out[#out + 1] = id end
+	sort(out)
+	return out
+end
 -- ¿ya se le preguntó al juego por él (y no contestó)?
 function AD.NombrePendiente(tipo, id)
 	id = tonumber(id)
-	if tipo == "pnj" then return enColaPnj[id] == true or (intentosPnj[id] or 0) > 0 end
+	if tipo == "pnj" then return enColaPnj[id] == true or aparcadosPnj[id] == true or agotadosPnj[id] == true or (intentosPnj[id] or 0) > 0 end
 	return false
 end
 
@@ -3787,12 +3846,12 @@ function AD.PedirNombre(tipo, id)
 		local Q = rawget(_G, "C_QuestLog")
 		if Q and Q.RequestLoadQuestByID then llamarJuego(Q.RequestLoadQuestByID, id) end
 	elseif tipo == "pnj" then
-		if not enColaPnj[id] and (intentosPnj[id] or 0) < AD.PNJ_REINTENTOS then
+		if not enColaPnj[id] and not aparcadosPnj[id] and not agotadosPnj[id] and (intentosPnj[id] or 0) < AD.PNJ_REINTENTOS then
 			colaPnj[#colaPnj + 1] = id
 			enColaPnj[id] = true
-			if not relojPnj and C_Timer and C_Timer.After then
+			if not relojPnj then
 				relojPnj = true
-				C_Timer.After(0.5, revisarPnj)
+				N.Despues(0.5, revisarPnj)
 			end
 		end
 	end
@@ -3811,6 +3870,25 @@ if N.Evento then
 	-- (N.Evento da false si el juego no tiene ese evento: no truena)
 	N.Evento("ITEM_DATA_LOAD_RESULT", alCargarDato)
 	N.Evento("QUEST_DATA_LOAD_RESULT", alCargarDato)
+	-- 1.7.8: tras una pantalla de carga los nombres escondidos se pueden volver a mirar; los que
+	-- esperaban vuelven a la cola, pero solo fuera de una mazmorra (dentro seguirían en secreto).
+	N.Evento("PLAYER_ENTERING_WORLD", function()
+		pnjSecreto = {}
+		if N.SiJuego(rawget(_G, "IsInInstance")) then return end
+		local hay = false
+		for _, id in ipairs(AD.PnjAparcados()) do
+			aparcadosPnj[id] = nil
+			if not enColaPnj[id] then
+				colaPnj[#colaPnj + 1] = id
+				enColaPnj[id] = true
+				hay = true
+			end
+		end
+		if hay and not relojPnj then
+			relojPnj = true
+			N.Despues(1, revisarPnj)
+		end
+	end)
 end
 
 ---------------------------------------------------------------------------

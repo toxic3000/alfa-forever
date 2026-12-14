@@ -360,7 +360,7 @@ local function pronto(espera)
 				if N.Get(ID, "clase") ~= false and datos().claseBase then Cl.Revisar() end
 				Cl.Siguiente()
 			end)
-			if not ok and geterrorhandler then geterrorhandler()(e) end
+			if not ok then N.Error(e) end
 		end)
 	end)
 end
@@ -378,7 +378,7 @@ if N.AlConectar then
 	N.AlConectar(function()
 		N.Despues(12, function()
 			local ok, e = pcall(Cl.Revisar)
-			if not ok and geterrorhandler then geterrorhandler()(e) end
+			if not ok then N.Error(e) end
 		end)
 	end)
 end

@@ -394,7 +394,7 @@ end
 local function nombrePnj(ctx, npc)
 	local Dt = ctx.Dt
 	local n = npc and Dt and Dt.Nombre and llamar(Dt.Nombre, "pnj", npc)
-	if type(n) == "string" and n ~= "" and not N.Secreto(n) then return n end
+	if type(n) == "string" and not N.Secreto(n) and n ~= "" then return n end
 	return nil
 end
 

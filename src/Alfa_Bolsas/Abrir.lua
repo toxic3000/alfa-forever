@@ -13,6 +13,18 @@
 -- con las que faltan, así abres todo a clics seguidos.
 -- Nada en combate (el aviso espera); nunca abre ni aprende solo; lo que tiene
 -- candado no se toca. Ajuste bolsas.porAbrir (sí).
+-- 1.7.8 (Toxic, en una mazmorra: «si estoy matando algo que suelta algo que
+-- se abre, no para de mandar esa notificación»): cada caja nueva cerraba el
+-- aviso y sacaba otro (su botón es seguro: ningún freno de K.Aviso lo
+-- paraba). Ahora va por tandas:
+--   * se junta lo que vas recogiendo: espera Ab.TANDA s sin botín nuevo y a
+--     que acabe la pelea (y otra tanda después, lo que saqueas al terminar);
+--     el título cuenta todo («Tienes 10 cosas por abrir»);
+--   * con el aviso a la vista, lo nuevo no lo cierra ni saca otro;
+--   * entre dos avisos sin clic tuyo, Ab.CALMA s; lo que llegue en medio se
+--     avisa (uno, con todo) cuando se acaba la calma;
+--   * cerrado con su X, se calla Ab.CALLADO s;
+--   * tu clic en «Abrir» sigue trayendo lo que falta, al momento.
 --
 --   Ab.Revisar() -> { abrir = { { id, bolsa, casilla, cuantos, link } }, aprender = { ... } }
 --   Ab.Pendientes(tipo) -> lista        Ab.Base()  (marca lo de ahora como ya visto)
@@ -124,6 +136,27 @@ local pend = { abrir = {}, aprender = {} }
 
 function Ab.Pendientes(tipo) return pend[tipo] or {} end
 
+-- 1.7.8: las tandas (segundos).
+Ab.TANDA = 3      -- sin botín nuevo tanto rato antes de avisar (se junta lo que recoges)
+Ab.CALMA = 300    -- entre dos avisos iguales sin clic tuyo
+Ab.CALLADO = 1800 -- tras cerrarlo con la X
+local ultimo = {}  -- tipo -> GetTime del último aviso
+local callado = {} -- tipo -> hasta cuándo (lo cerraste con la X)
+local nuevo = {}   -- tipo -> llegó algo que aún no se avisó
+local function ahora() return (GetTime and GetTime()) or 0 end
+local function aLaVista(tipo)
+	local av = actual[tipo]
+	return av and av.alfaVivo and av.turno == av.alfaTurnoAbrir and true or false
+end
+-- (para el banco: olvida las tandas, como al entrar)
+function Ab.Olvidar()
+	ultimo, callado, nuevo, seguir = {}, {}, {}, {}
+	for tipo, av in pairs(actual) do
+		if aLaVista(tipo) and av.Cerrar then pcall(av.Cerrar, av, av.turno) end
+		actual[tipo] = nil
+	end
+end
+
 function Ab.Base()
 	local r = Ab.Revisar()
 	for _, tipo in ipairs({ "abrir", "aprender" }) do
@@ -152,6 +185,7 @@ local function avisar(tipo, lista)
 	local e = lista[1]
 	local resto = 0
 	for k = 2, #lista do resto = resto + lista[k].cuantos end
+	local total = e.cuantos + resto
 	local t = nombreDe(e)
 	if e.cuantos > 1 then t = t .. " ×" .. e.cuantos end
 	if resto > 0 then t = t .. " " .. format(L["y %s más"], N.Plural(resto, L["%d cosa"], L["%d cosas"])) end
@@ -161,21 +195,35 @@ local function avisar(tipo, lista)
 		t = t .. ". " .. L["Apréndela de un clic y libera espacio."]
 	end
 	local tx = TEXTOS[tipo]
+	local titulo = L[tx.titulo]
+	if tipo == "abrir" and total > 1 then titulo = format(L["Tienes %s por abrir"], N.Plural(total, L["%d cosa"], L["%d cosas"])) end
 	local id = e.id
-	if actual[tipo] and actual[tipo].Cerrar then pcall(actual[tipo].Cerrar, actual[tipo]) end
+	if aLaVista(tipo) then pcall(actual[tipo].Cerrar, actual[tipo], actual[tipo].turno) end
 	local av = K.Aviso({
-		id = "bolsas.porAbrir." .. tipo, titulo = L[tx.titulo], texto = t, icono = "ic-bolsas",
+		id = "bolsas.porAbrir." .. tipo, titulo = titulo, texto = t, icono = "ic-bolsas",
 		textura = (type(e.icono) == "number" or type(e.icono) == "string") and e.icono or nil,
 		tono = "acento", duracion = 12, prioridad = "util", lya = false, sirve = "bolsas.tienes", dato = id,
 		acciones = { { texto = L[tx.boton], seguro = { type = "macro", macrotext = "/use [nocombat] item:" .. id },
 			trasClic = function() seguir[tipo] = true end } },
+		-- 1.7.8: cerrado con su X, se calla un rato (si se fue solo o con tu clic, no).
+		alCerrar = function(a)
+			if a and a.alfaConX then callado[tipo] = ahora() + Ab.CALLADO end
+		end,
 	})
-	actual[tipo] = type(av) == "table" and av or nil
+	ultimo[tipo] = ahora()
+	nuevo[tipo] = nil
+	if type(av) == "table" then
+		av.alfaTurnoAbrir = av.turno
+		actual[tipo] = av
+	else
+		actual[tipo] = nil
+	end
 end
 
 -- 1.7.2 (36): el aviso que no viste sirve mientras lo lleves.
 N.SirveSi("bolsas.tienes", function(id) return (M.Num(M.Llamar(C_Item and C_Item.GetItemCount, id)) or 0) > 0 end)
 
+local pronto
 local function revisar()
 	if not encendido() or M.EnCombate() then return end
 	local r = Ab.Revisar()
@@ -195,17 +243,39 @@ local function revisar()
 			local b = {}
 			for _, e in ipairs(lista) do b[e.id] = e.cuantos end
 			base[tipo] = b
+			if #nuevos > 0 then nuevo[tipo] = true end
+			if #lista == 0 then nuevo[tipo] = nil end
+			local t = ahora()
 			if seguir[tipo] then
+				-- Tu clic en «Abrir»: lo que falta, al momento (sin calma).
 				seguir[tipo] = nil
 				if #lista > 0 then avisar(tipo, lista) end
-			elseif #nuevos > 0 then
-				avisar(tipo, lista)
+			elseif nuevo[tipo] and not aLaVista(tipo) then
+				if callado[tipo] and t < callado[tipo] then
+					-- (lo cerraste con la X: se queda en tus bolsas, sin aviso)
+					nuevo[tipo] = nil
+				elseif ultimo[tipo] and t - ultimo[tipo] < Ab.CALMA then
+					-- Al acabarse la calma, si sigue habiendo algo nuevo, un aviso con todo.
+					N.Una("bolsas.porAbrir.calma", Ab.CALMA - (t - ultimo[tipo]) + 1, function() pronto() end)
+				else
+					avisar(tipo, lista)
+				end
 			end
 		end
 	end
 end
 Ab.RevisarAhora = revisar
 
-local function pronto() N.Una("bolsas.porAbrir", 0.6, function() N.FueraDeCombate("bolsas.porAbrir", revisar) end) end
+-- Se junta lo que vas recogiendo: Ab.TANDA s sin botín nuevo, fuera de pelea
+-- (al acabar, otra tanda: lo que saqueas de los cuerpos).
+-- Tras tu clic en «Abrir», lo que falta vuelve al momento (0,6 s, como antes):
+-- la tanda es para lo que llega solo, no para lo que abres a clics seguidos.
+pronto = function()
+	local espera = (seguir.abrir or seguir.aprender) and 0.6 or Ab.TANDA
+	N.Una("bolsas.porAbrir", espera, function()
+		if M.EnCombate() then N.FueraDeCombate("bolsas.porAbrir", pronto) return end
+		revisar()
+	end)
+end
 N.Evento("BAG_UPDATE_DELAYED", pronto)
 N.Evento("PLAYER_ENTERING_WORLD", pronto)

@@ -589,6 +589,63 @@ function M.Ligera()
 	if con then dice = dice .. " " .. format(T("El tirón más largo con causa: %d ms (%s)."), con.ms, tostring(con.q)) end
 	return #mal > 0 and "no" or "si", dice
 end
+---------------------------------------------------------------------------
+-- 1.7.8 (18): la sonda de secretos. El banco no sabía qué da en secreto Forever FUERA de pelea en
+-- sus mazmorras (el 14/12 fue el texto del globo de una criatura: DatosPropios.lua:3646). Dentro
+-- de una instancia, N.Secreto que da «sí» anota quién preguntó (archivo:línea de Alfa) y si había
+-- pelea: los SECRETOS_TOPE primeros lugares, en AlfaNucleoDB.medidas.secretos = { { d, c, n, v } }
+-- (d = «Alfa_X/a.lua:12», c = 1 en pelea, n = veces, v = versión). Solo local y sin nombres: la
+-- lista de FIEL_MAZMORRA (banco) sale de aquí y no de suponer. Mira la pila a lo más SONDA_TOPE
+-- veces por sesión; llena o agotada, se apaga sola (N.AlSecreto = nil).
+---------------------------------------------------------------------------
+M.SECRETOS_TOPE = 20
+M.SONDA_TOPE = 400
+local sondaVeces = 0
+local function sondaLista()
+	local d = N.Datos("medidas")
+	local v = tostring(N.version or "dev")
+	if type(d.secretos) ~= "table" or d.secretosV ~= v then d.secretos, d.secretosV = {}, v end
+	return d.secretos, v
+end
+function M.Secretos() return sondaLista() end
+local function enInstancia()
+	local f = rawget(_G, "IsInInstance")
+	if type(f) ~= "function" then return false end
+	local ok, si = pcall(f)
+	return ok and not (issecretvalue and issecretvalue(si)) and si == true
+end
+local function anotarSecreto()
+	if not enInstancia() then return end
+	sondaVeces = sondaVeces + 1
+	if sondaVeces > M.SONDA_TOPE then N.AlSecreto = nil return end
+	local ds = rawget(_G, "debugstack")
+	local okP, pila = pcall(ds, 3, 4, 0)
+	if not okP or type(pila) ~= "string" then return end
+	local donde
+	for ruta, n in pila:gmatch("(Alfa[%w_]*[/\\][^:\"%]\n]-%.lua)[\"%]]*:(%d+)") do
+		ruta = ruta:gsub("\\", "/")
+		if ruta ~= "Alfa_Nucleo/Nucleo.lua" and ruta ~= "Alfa_Nucleo/Medidas.lua" then donde = ruta .. ":" .. n break end
+	end
+	if not donde then return end
+	local l, v = sondaLista()
+	local pelea = InCombatLockdown and InCombatLockdown() and 1 or 0
+	for _, e in ipairs(l) do
+		if e.d == donde and e.c == pelea then e.n = (tonumber(e.n) or 1) + 1 return end
+	end
+	if #l >= M.SECRETOS_TOPE then N.AlSecreto = nil return end
+	l[#l + 1] = { d = donde, c = pelea, n = 1, v = v }
+	if N.Probado and N.FaltaProbar and N.FaltaProbar("nucleo.secretos") then
+		N.Intentar("medidas.secretos", N.Probado, "nucleo.secretos", "si", format(T("%d lugares anotados"), #l))
+	end
+end
+if N.AlConectar then N.AlConectar(function() N.AlSecreto = anotarSecreto end) else N.AlSecreto = anotarSecreto end
+
+if N.PorProbar then
+	N.PorProbar({ id = "nucleo.secretos", modulo = "nucleo", orden = 60, callado = true, sonda = true, version = "1.7.8",
+		titulo = T("Lo que el juego esconde en las mazmorras"),
+		paso = T("Entra a una mazmorra y juega un rato: Alfa anota qué le llega escondido, sin nombres.") })
+end
+
 if N.PorProbar then
 	N.PorProbar({ id = "ligera.fondo", modulo = "nucleo", orden = 15, solo = true, titulo = T("Alfa sin tirones mientras juegas"),
 		paso = T("Juega 20 minutos o más, como siempre: Alfa se mide sola y lo marca aquí."), hecho = M.Ligera })

@@ -54,7 +54,7 @@ local function leerTexto(fn)
 end
 
 local function hablaDeEscolta(t)
-	if type(t) ~= "string" or t == "" or secreto(t) then return false end
+	if type(t) ~= "string" or secreto(t) or t == "" then return false end
 	t = lower(t)
 	for _, p in ipairs(PALABRAS) do
 		if find(t, p, 1, true) then return true end

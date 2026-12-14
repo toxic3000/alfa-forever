@@ -1092,7 +1092,7 @@ function Cr.Ahora(filtro, alListo)
 	Cr.Armar({ filtro = filtro }, function(def, motivo, notas, sello)
 		if not def then
 			local texto = (motivo == "nada" or motivo == "vacio") and L["No tienes misiones para esta ruta de entregas con ese filtro."] or I.TextoMotivo(motivo)
-			M.Aviso(L["No armé la ruta de entregas"], texto, { icono = "ic-aviso", tono = "aviso", importante = "siempre" })
+			M.Aviso(L["No armé la ruta de entregas"], texto, { icono = "ic-aviso", tono = "aviso", pedido = true }) -- (1.7.8, 27: responde a tu clic)
 			if alListo then alListo(false) end
 			return
 		end

@@ -88,7 +88,7 @@ local refrescarMundo, refrescarMini -- (más abajo)
 local function avisar(nombre)
 	for _, fn in ipairs(oyentes) do
 		local ok, err = pcall(fn, nombre)
-		if not ok and geterrorhandler then geterrorhandler()(err) end
+		if not ok then N.Error(err) end
 	end
 	if refrescarMundo then refrescarMundo() end
 	if refrescarMini then refrescarMini() end
@@ -414,7 +414,7 @@ local function cuadro(dueno, p)
 	if type(tip) == "function" then
 		-- (1.5.0: el pin va de segundo: un cuadro puede ser una función para todos)
 		local ok, err = pcall(tip, GameTooltip, p)
-		if not ok and geterrorhandler then geterrorhandler()(err) end
+		if not ok then N.Error(err) end
 	else
 		GameTooltip:SetText(tostring(tip))
 	end
@@ -424,7 +424,7 @@ end
 local function clic(p, boton, dueno)
 	if not (p and type(p.onClick) == "function") then return end
 	local ok, err = pcall(p.onClick, boton, dueno)
-	if not ok and geterrorhandler then geterrorhandler()(err) end
+	if not ok then N.Error(err) end
 end
 
 local function soltarCuadro(f)
@@ -450,7 +450,7 @@ local function repartir(v, que, transcurrido)
 				-- cuadro, un error sería una cascada de ventanas de error.
 				mudos[fn] = true
 				if N.AnotarError then pcall(N.AnotarError, err) end
-				if geterrorhandler then geterrorhandler()(err) end
+				N.Error(err)
 			end
 		end
 	end

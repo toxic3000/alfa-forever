@@ -167,7 +167,7 @@ end
 
 function H.MisionEnZona(qid, zona, nombres)
 	qid = tonumber(qid)
-	if not qid or type(zona) ~= "string" or zona == "" or secreto(zona) then return nil end
+	if not qid or type(zona) ~= "string" or secreto(zona) or zona == "" then return nil end
 	local D = datosAlfa()
 	local m = D and D.Mision(qid)
 	if not m then return nil end
@@ -177,7 +177,7 @@ function H.MisionEnZona(qid, zona, nombres)
 	local Mp = rawget(_G, "C_Map")
 	if type(m.area) == "number" and m.area > 0 and type(Mp) == "table" and type(Mp.GetAreaInfo) == "function" then
 		local ok, n = pcall(Mp.GetAreaInfo, m.area)
-		if ok and type(n) == "string" and n ~= "" and not secreto(n) then
+		if ok and type(n) == "string" and not secreto(n) and n ~= "" then
 			if vale[M.Plegar(n)] then return true end
 			porArea = false
 		end
@@ -214,13 +214,14 @@ function H.PendientesEnZona(lista)
 				local t = info.title
 				enZona = type(t) == "string" and not secreto(t) and (t == zona or aqui[M.Plegar(t)] == true)
 			elseif not info.isHidden then
-				local q = Cp.Legible and Cp.Legible(info.questID) or info.questID
+				-- (1.7.8: con un secreto, «Legible(x) or x» devolvía el secreto; N.LeerNumero da nil)
+				local q = N.LeerNumero and N.LeerNumero(info.questID) or nil
 				local dentro = enZona
 				if type(q) == "number" and not secreto(q) then
 					local s = H.MisionEnZona(q, zona, aqui)
 					if s ~= nil then dentro = s end
 				end
-				if dentro and type(q) == "number" and q > 0 and not secreto(q) and not Cp.ListaParaEntregar(q) then
+				if dentro and type(q) == "number" and q > 0 and not Cp.ListaParaEntregar(q) then -- (q ya pasó por N.LeerNumero)
 					cuenta = cuenta + 1
 					if type(lista) == "table" then lista[#lista + 1] = q end
 				end

@@ -46,7 +46,7 @@ function N.Juntar(fn)
 		for i = 1, n do args[i] = select(i, ...) end
 		if pendiente then return end
 		pendiente = true
-		if C_Timer and C_Timer.After then C_Timer.After(0, correr) else correr() end
+		N.Despues(0, correr)
 	end
 end
 

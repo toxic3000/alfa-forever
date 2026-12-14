@@ -47,7 +47,13 @@ end
 -- Los de prueba
 ---------------------------------------------------------------------------
 local prueba   -- id -> true
-local reales   -- los de la lista que sí viste en el juego (una vez por sesión: las filas no se mueven)
+-- id -> true (lo viste en el juego: es real) | false (de prueba). Una vez por sesión y por objeto:
+-- las filas no se mueven.
+-- 1.7.8 (23): antes se preguntaba por TODOS los de prueba la primera vez que alguien preguntaba
+-- por uno (en medio del catálogo de objetos: 9 ms de un solo paso en el banco; en el juego, el paso
+-- de fondo de 39,4 ms de Alfa_Enciclopedia). Ahora se pregunta por cada uno cuando llega su fila,
+-- y el catálogo ya corta solo entre filas (M.Sigue).
+local reales = {}
 local function armarPrueba()
 	prueba = {}
 	local id = 0
@@ -60,15 +66,16 @@ local function armarPrueba()
 			prueba[id] = true
 		end
 	end
-	if not reales then
-		reales = {}
-		for x in pairs(prueba) do if visto(x) then reales[x] = true end end
-	end
-	for x in pairs(reales) do prueba[x] = nil end
 end
 function M.DePrueba(id)
 	if not prueba then armarPrueba() end
-	return prueba[id] == true
+	if prueba[id] ~= true then return false end
+	local r = reales[id]
+	if r == nil then
+		r = visto(id) and true or false
+		reales[id] = r
+	end
+	return not r
 end
 
 ---------------------------------------------------------------------------

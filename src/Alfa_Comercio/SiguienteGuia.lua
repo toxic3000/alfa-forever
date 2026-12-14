@@ -59,7 +59,7 @@ end
 local function nombreReceta(r)
 	local CS = rawget(_G, "C_Spell")
 	local n = type(CS) == "table" and CS.GetSpellName and select(2, pcall(CS.GetSpellName, r.spell))
-	if type(n) == "string" and n ~= "" and not N.Secreto(n) then return n end
+	if type(n) == "string" and not N.Secreto(n) and n ~= "" then return n end
 	if r.item and M.NombreObjeto then return M.NombreObjeto(r.item) end
 	return r.titulo or ("#" .. tostring(r.spell))
 end

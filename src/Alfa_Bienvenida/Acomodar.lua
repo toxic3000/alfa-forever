@@ -437,7 +437,7 @@ local function devolver(f)
 		K.MovibleIman = function(l, b) return l, b end
 		local ok, err = pcall(K.MovibleSoltar, e, f.rect[1], f.rect[2], f.rect[3], f.rect[4])
 		K.MovibleIman = iman
-		if not ok and geterrorhandler then geterrorhandler()(err) end
+		if not ok then N.Error(err) end
 	end
 	local m = marcas[e.clave]
 	if m and m:IsShown() then colocarMarca(e, m) end

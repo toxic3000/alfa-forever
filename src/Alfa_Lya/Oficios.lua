@@ -162,7 +162,7 @@ local function pronto()
 		pendiente = false
 		N.FueraDeCombate("lya.oficios", function()
 			local ok, e = pcall(Of.Revisar)
-			if not ok and geterrorhandler then geterrorhandler()(e) end
+			if not ok then N.Error(e) end
 		end)
 	end)
 end

@@ -747,3 +747,5 @@ M.EN["Con tus bolsas de ahora no hay una que te dé más lugar."] = "With your c
 -- 1.7.7 (talentos: 26-28, «Ponte esto» con el arma de tu plan y «Esta no»)
 M.EN["Ojo: %s."] = "Heads up: %s."
 M.EN["Esta no"] = "Not this one"
+-- 1.7.8 (avisos): lo que se abre, por tandas («Tienes 10 cosas por abrir»)
+M.EN["Tienes %s por abrir"] = "You have %s to open"

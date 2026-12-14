@@ -103,17 +103,28 @@ function Go.PedirDatos()
 	local m = D.MotivoObjetos and D.MotivoObjetos()
 	if m and m ~= "COMBATE" then return false end
 	pidiendo = true
+	-- 1.7.8 (25): cada paquete en el carril «pesado» del orquestador (N.AlLibre): nunca durante una
+	-- pantalla de carga, una cinemática ni al subir de nivel, uno a la vez y con su respiro, protegido y
+	-- medido. Antes iban en temporizadores sueltos: el juego midió 38 ms en el de este archivo (13/12).
+	local function pesado(clave, fn)
+		if N.AlLibre then N.AlLibre(clave, fn, 4, { tipo = "pesado" }) else fn() end
+	end
 	local function catalogo()
 		N.FueraDeCombate("enciclopedia.globoObjetos", function()
-			pcall(D.CargarObjetos)
-			pidiendo = false
+			pesado("enciclopedia.globoObjetos", function()
+				if not (InCombatLockdown and InCombatLockdown()) then pcall(D.CargarObjetos) end
+				pidiendo = false
+			end)
 		end)
 	end
 	N.Despues(1, function()
 		N.FueraDeCombate("enciclopedia.globoDatos", function()
-			if not (D.Listo and D.Listo()) then pcall(D.Cargar) end
-			-- (el catálogo, en otro cuadro: cada paquete pesa ~2,5 MB)
-			N.Despues(0.5, catalogo)
+			pesado("enciclopedia.globoDatos", function()
+				if InCombatLockdown and InCombatLockdown() then pidiendo = false return end
+				if not (D.Listo and D.Listo()) then pcall(D.Cargar) end
+				-- (el catálogo, en otro cuadro: cada paquete pesa ~2,5 MB)
+				N.Despues(0.5, catalogo)
+			end)
 		end)
 	end)
 	return true

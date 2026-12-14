@@ -136,7 +136,7 @@ function M.Avisar()
 		avisando = false
 		for _, fn in ipairs(M.oyentes) do
 			local ok, err = pcall(fn)
-			if not ok and geterrorhandler then geterrorhandler()(err) end
+			if not ok then N.Error(err) end
 		end
 	end
 	-- 1.3.7: con el reloj de Alfa (N.Una), no un C_Timer suelto.

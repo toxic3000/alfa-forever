@@ -337,7 +337,7 @@ function Ah.Festejo(vez)
 	if espera and vez < INTENTOS_FIESTA then
 		N.Una("lya.fiesta", espera, function()
 			local bien, e = pcall(Ah.Festejo, vez + 1)
-			if not bien and geterrorhandler then geterrorhandler()(e) end
+			if not bien then N.Error(e) end
 		end)
 	end
 	return false
@@ -363,7 +363,7 @@ if N.AlConectar then
 		-- Después del saludo de entrada (18 s) y de la llegada.
 		N.Despues(45, function()
 			local ok, e = pcall(Ah.Festejo)
-			if not ok and geterrorhandler then geterrorhandler()(e) end
+			if not ok then N.Error(e) end
 		end)
 	end)
 end

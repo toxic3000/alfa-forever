@@ -1257,7 +1257,7 @@ Pl.MISIONES_REP = 6 -- cuántas misiones (sin contar las repetibles) arma el pla
 function Pl.NombreRango(i)
 	i = tonumber(i) or 4
 	local s = rawget(_G, "FACTION_STANDING_LABEL" .. tostring(i))
-	if type(s) == "string" and s ~= "" and not N.Secreto(s) then return s end
+	if type(s) == "string" and not N.Secreto(s) and s ~= "" then return s end
 	local NOMBRES = { L["Odiado"], L["Hostil"], L["Adverso"], L["Neutral"], L["Amistoso"], L["Honorable"], L["Reverenciado"], L["Exaltado"] }
 	return NOMBRES[i] or tostring(i)
 end
@@ -1413,7 +1413,7 @@ function Pl.ConIndiceRep(fn)
 		N.Despues(0, function()
 			for _, f in ipairs(lista) do
 				local ok, err = pcall(f, indiceRep ~= nil)
-				if not ok and geterrorhandler then geterrorhandler()(err) end
+				if not ok then N.Error(err) end
 			end
 		end)
 	end)

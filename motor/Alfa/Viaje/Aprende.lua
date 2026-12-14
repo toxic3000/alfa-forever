@@ -114,7 +114,7 @@ local function reino()
 	local f = rawget(_G, "GetRealmName")
 	local ok, r = false, nil
 	if type(f) == "function" then ok, r = pcall(f) end
-	if ok and type(r) == "string" and r ~= "" and not (issecretvalue and issecretvalue(r)) then return r end
+	if ok and type(r) == "string" and not (issecretvalue and issecretvalue(r)) and r ~= "" then return r end
 	return "?"
 end
 P.Reino = reino
@@ -947,7 +947,7 @@ end
 function P.AnotarNombre(clave, fn)
 	if type(fn) ~= "function" then return false end
 	local ok, n = pcall(fn)
-	if not ok or type(n) ~= "string" or n == "" or (issecretvalue and issecretvalue(n)) then return false end
+	if not ok or type(n) ~= "string" or (issecretvalue and issecretvalue(n)) or n == "" then return false end
 	local t = nombres(true)
 	if not t or t[clave] == n then return false end
 	t[clave] = n

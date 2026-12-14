@@ -448,12 +448,15 @@ local function revisar()
 	if not antes or #nuevos == 0 or N.Get(M.ID, "listaAviso") == false then return end
 	local function avisar()
 		if listos == total then
+			-- 1.7.8 (26): una vez cada 10 min (gastar y volver a juntar no lo repite al momento)
 			K.Aviso({ titulo = L["¡Tu lista de compras está completa!"], icono = "ic-exito", tono = "exito",
+				suceso = "comercio.listaCompleta", ventana = 600,
 				texto = L["Ya tienes todos los materiales. ¡A trabajar!"],
 				accion = { texto = L["Ver mi lista"], alClic = function() N.Abrir(M.ID) end } })
 		else
 			local x = nuevos[1]
 			K.Aviso({ titulo = L["Lista de compras"], icono = "ic-exito", tono = "exito",
+				suceso = "comercio.lista:" .. tostring(x.id), ventana = 600, -- (1.7.8, 26: uno por material)
 				texto = format(total - listos == 1 and L["Ya tienes %d de %s. Te falta %d de %d materiales."] or L["Ya tienes %d de %s. Te faltan %d de %d materiales."], x.necesita, nombreObjeto(x.id), total - listos, total) })
 		end
 	end

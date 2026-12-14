@@ -518,10 +518,78 @@ function Md.PlanoPropio(key)
 	return pp
 end
 
+local esquemas = {}      -- (1.7.8) key -> { firma, pp }
+
 function Md.OlvidarPropios()
 	propios = {}
 	porVista = {}
 	enemigosDe = {}
+	esquemas = {}
+end
+
+---------------------------------------------------------------------------
+-- 1.7.8 (mapa): el esquema honesto. Toxic, en el Salón de Señores Feudales: «al dar M me
+-- sale el mapa normal y no el de la mazmorra». Sin plano propio (las de Forever que Alfa aún
+-- no aprende), Alfa dibuja un esquema: la entrada y sus jefes en su orden, por un camino que
+-- serpentea. No dice dónde está cada jefe (no lo sabe): dice el orden, quién cayó y quién
+-- sigue, y se arrastra y se acerca igual que el plano. Sus jefes llevan de = "esquema": nadie
+-- mide rumbos ni tu lugar con él (Md.VistaDondeEstas, Bj.Leer).
+--   Md.Esquema(key) -> pp | nil (pp.esquema = true; nil si no se conoce ni un jefe)
+--   Md.PlanoOEsquema(key) -> el plano propio, o si no el esquema | nil
+---------------------------------------------------------------------------
+local ESQUEMA_ID = 99    -- su vista: -(instancia * BASE_ID + 99) (los niveles y las alas usan 1, 2, 3…)
+local ESQUEMA_COLS = 5   -- puntos por fila (con más, el camino da vuelta abajo)
+Md.ESQUEMA_COLS = ESQUEMA_COLS
+
+local function armarEsquema(key, jefes, inst)
+	local n = #jefes
+	local puntos = n + 1 -- (la entrada va primero)
+	local cols = min(puntos, ESQUEMA_COLS)
+	local filas = ceil(puntos / cols)
+	local ancho, alto = max(2, cols) * 100, filas * 80 + 40
+	local function lugar(k)
+		local f, c = floor(k / cols), k % cols
+		if f % 2 == 1 then c = cols - 1 - c end
+		local x = cols > 1 and (0.1 + 0.8 * c / (cols - 1)) or 0.5
+		local y
+		if filas > 1 then y = 0.16 + 0.68 * f / (filas - 1) else y = (k % 2 == 0) and 0.58 or 0.42 end
+		return x, y
+	end
+	local v = { mapa = -(inst * BASE_ID + ESQUEMA_ID), i = 1, tipo = "esquema", caja = { x0 = 0, y0 = 0, ancho = ancho, alto = alto },
+		nombre = L["Sus jefes en orden"] }
+	v.arte = { ancho = ancho, alto = alto, tw = 1, th = 1, texturas = {}, propio = true, esquema = true }
+	local pp = { key = key, inst = inst, vistas = { v }, jefes = {}, n = n, comun = true, esquema = true }
+	local ex, ey = lugar(0)
+	pp.entrada = { x = ex, y = ey, vista = 1 }
+	v.entrada = pp.entrada
+	for i, j in ipairs(jefes) do
+		local x, y = lugar(i)
+		pp.jefes[j.id] = { x = x, y = y, vista = 1, de = "esquema" }
+	end
+	porVista[v.mapa] = { pp, v }
+	return pp
+end
+
+function Md.Esquema(key)
+	if type(key) ~= "string" then return nil end
+	local inst = D.MapaDe and D.MapaDe(key)
+	if type(inst) ~= "number" then return nil end
+	local jefes, ids = {}, {}
+	for _, j in ipairs(D.Jefes(key) or {}) do
+		if not j.rol and j.id then jefes[#jefes + 1] = j ids[#ids + 1] = tostring(j.id) end
+	end
+	if #jefes == 0 then return nil end
+	-- (se rehace solo si cambian sus jefes: cuántos o cuáles)
+	local firma = table.concat(ids, ",")
+	local c = esquemas[key]
+	if c and c.firma == firma and porVista[c.pp.vistas[1].mapa] then return c.pp end
+	local pp = armarEsquema(key, jefes, inst)
+	esquemas[key] = { firma = firma, pp = pp }
+	return pp
+end
+
+function Md.PlanoOEsquema(key)
+	return Md.PlanoPropio(key) or Md.Esquema(key)
 end
 
 -- 1.7.0 (M5): de los jefes de una mazmorra, cuántos tienen lugar (datos, guion o aprendido) -> n, total
@@ -596,7 +664,8 @@ end
 
 -- La vista (su índice) donde estás, si el juego da tu posición -> i, wx, wy, z | nil
 function Md.VistaDondeEstas(pp)
-	if not pp then return nil end
+	-- (1.7.8: el esquema no tiene lugares de verdad: tu posición no se pone en él)
+	if not pp or pp.esquema then return nil end
 	local wx, wy, z = Md.MiLugarMundo(pp.inst)
 	if not wx then return nil end
 	return Md.VistaDe(pp, wx, wy, z), wx, wy, z
@@ -644,7 +713,8 @@ function Md.HayPlano(x)
 		local info = type(mapa) == "number" and infoMapa(mapa)
 		if info and tonumber(leer(info.mapType)) == DUNGEON and Md.Arte(mapa) then return true end
 	end
-	return Md.PlanoPropio(x) ~= nil
+	-- (1.7.8: sin plano propio, el esquema de sus jefes también se enseña)
+	return Md.PlanoOEsquema(x) ~= nil
 end
 
 ---------------------------------------------------------------------------
@@ -666,7 +736,7 @@ local function guardados()
 end
 
 function Md.Aprender(mapa, nombre, x, y)
-	if type(mapa) ~= "number" or type(nombre) ~= "string" or nombre == "" or (N.Secreto and N.Secreto(nombre)) then return false end
+	if (N.Secreto and N.Secreto(nombre)) or type(mapa) ~= "number" or type(nombre) ~= "string" or nombre == "" then return false end
 	if type(x) ~= "number" or type(y) ~= "number" then return false end
 	local g = guardados()
 	g[mapa] = type(g[mapa]) == "table" and g[mapa] or {}
@@ -741,6 +811,67 @@ function Md.InfoPin(plano, pin)
 	return titulo, table.concat(partes, "\n")
 end
 
+---------------------------------------------------------------------------
+-- 1.7.8 (mapa): una mazmorra que Alfa no conoce (ni en sus datos ni aprendida).
+-- La M abre igual el mapa de Alfa, con lo honesto: su nombre (del juego) y los jefes
+-- de ESTA visita, en el orden en que pelearon, con su nombre si el juego lo dio sin
+-- secreto. Solo en memoria (se olvida al salir).
+--   Md.InstanciaDesconocida() -> nombre | nil, tipo, mapa | nil (solo party o raid)
+--   Md.Visita() -> { inst, jefes = { { enc, nombre | nil, vencido } } } | nil
+---------------------------------------------------------------------------
+local TIPOS_MAZMORRA = { party = true, raid = true }
+function Md.InstanciaDesconocida()
+	local f = rawget(_G, "GetInstanceInfo")
+	if type(f) ~= "function" then return nil end
+	local ok, nom, tipo, _, _, _, _, _, inst = pcall(f)
+	if not ok then return nil end
+	tipo = leer(tipo)
+	if not TIPOS_MAZMORRA[tipo] then return nil, tipo end
+	nom = leer(nom)
+	if type(nom) ~= "string" or nom == "" then nom = nil end
+	inst = tonumber(leer(inst))
+	return nom, tipo, inst
+end
+
+local visita = nil
+function Md.Visita() return visita end
+local function anotarVisita(enc, nombre, vencido)
+	enc = N.LeerNumero(enc)
+	if not enc or not enInstancia() or D.MazmorraActual() then return end
+	local _, _, inst = Md.InstanciaDesconocida()
+	if not visita or visita.inst ~= inst then visita = { inst = inst, jefes = {} } end
+	local j
+	for _, x in ipairs(visita.jefes) do if x.enc == enc then j = x end end
+	if not j then
+		if #visita.jefes >= 40 then return end
+		j = { enc = enc }
+		visita.jefes[#visita.jefes + 1] = j
+	end
+	if not (N.Secreto and N.Secreto(nombre)) and type(nombre) == "string" and nombre ~= "" and #nombre <= 60 then j.nombre = nombre end
+	if vencido then j.vencido = true end
+end
+Md.AnotarVisita = anotarVisita
+N.Evento("ENCOUNTER_START", function(_, enc, nombre) anotarVisita(enc, nombre, false) end)
+N.Evento("ENCOUNTER_END", function(_, enc, nombre, _, _, exito)
+	exito = N.LeerNumero(exito)
+	anotarVisita(enc, nombre, exito == 1)
+end)
+N.Evento("PLAYER_ENTERING_WORLD", function()
+	-- (fuera de una mazmorra desconocida, la visita se olvida)
+	if visita and not (enInstancia() and not D.MazmorraActual()) then visita = nil end
+end)
+
+-- «1. Nombre ✓  2. Jefe 2» -> texto corto con lo de esta visita | nil
+function Md.TextoVisita()
+	if not (visita and #visita.jefes > 0) then return nil end
+	local partes = {}
+	for i, j in ipairs(visita.jefes) do
+		local nombre = j.nombre or format(L["Jefe %d"], i)
+		partes[#partes + 1] = j.vencido and K.Tenir("exito", format(L["%d. %s (vencido)"], i, nombre)) or format("%d. %s", i, nombre)
+	end
+	return table.concat(partes, "   ")
+end
+
 -- Todo junto -> { dentro, key, nombre, mapa (de la mazmorra) | nil, pisos, piso, arte, x, y }
 -- 1.5.7 (H2): sin plano del juego, el de Alfa (s.propio = pp): sus pisos son sus
 -- niveles o sus alas y s.mapa es donde estás (tu posición si el juego la da; si
@@ -751,6 +882,19 @@ function Md.Leer(verMapa)
 	s.key = dentro and D.MazmorraActual() or nil
 	s.dentro = dentro and s.key ~= nil
 	if s.key then s.nombre = D.Nombre(s.key) end
+	-- 1.7.8 (mapa): dentro, el nombre que da el juego (en una de Forever los datos solo saben
+	-- «Instancia 3065»).
+	if s.dentro then
+		local nom = Md.InstanciaDesconocida()
+		if nom then s.nombre = nom end
+	end
+	-- 1.7.8 (mapa): una mazmorra que Alfa no conoce (s.otra): su nombre del juego y lo que pasó en
+	-- esta visita; la M también abre el de Alfa (nunca el mapa del mundo).
+	if dentro and not s.key then
+		local nom, tipo, inst = Md.InstanciaDesconocida()
+		if nom or inst then s.otra, s.nombre, s.inst = true, nom, inst end
+		s.tipoInst = tipo
+	end
 	local mapa = cmap("GetBestMapForUnit", "player")
 	local info = type(mapa) == "number" and infoMapa(mapa)
 	if info and tonumber(leer(info.mapType)) == DUNGEON then s.mapa = mapa end
@@ -759,10 +903,12 @@ function Md.Leer(verMapa)
 		for i, p in ipairs(s.pisos) do if p.mapa == s.mapa then s.piso = i end end
 	else
 		s.pisos = {}
-		local pp = s.dentro and Md.PlanoPropio(s.key) or nil
+		-- (1.7.8: sin plano propio, el esquema de sus jefes)
+		local pp = s.dentro and Md.PlanoOEsquema(s.key) or nil
 		-- (el del juego, si lo hay, manda; si no hay arte del juego en ese mapa, el de Alfa)
 		if pp then
 			s.propio = pp
+			s.esquema = pp.esquema or nil
 			for i, v in ipairs(pp.vistas) do
 				s.pisos[i] = { mapa = v.mapa, nombre = v.nombre, altura = v.tipo == "nivel" and i or 0, tipo = v.tipo }
 			end
@@ -1415,6 +1561,7 @@ local estado = { ver = nil }
 function Md.AccionesVacio(s)
 	if type(s) ~= "table" or s.arte then return nil end
 	local V, P = M.V, M.P
+	if s.otra then return nil end -- (1.7.8: dentro de una que Alfa no conoce, nada que ofrecer de afuera)
 	if s.dentro then
 		local key = s.key
 		if not (key and V and V.AbrirMazmorra) then return nil end
@@ -1435,7 +1582,9 @@ local function pintar()
 	ui.s = s
 	estado.ver = s.ver
 	-- 1.5.7 (H1): el subtítulo dice lo que de verdad hay (el plano del juego, el de Alfa o solo sus jefes).
-	local sub = not s.dentro and L["Entra a una mazmorra para verla por dentro"]
+	local sub = s.otra and L["Alfa aprende esta mazmorra mientras la juegas"]
+		or not s.dentro and L["Entra a una mazmorra para verla por dentro"]
+		or (s.esquema and L["Sus jefes en orden y tu avance"])
 		or (s.propio and L["El plano de Alfa: sus jefes en orden y tu avance"])
 		or (s.arte and L["El plano por dentro, con tu avance"])
 		or L["Su camino de jefes, con tu avance"]
@@ -1480,7 +1629,13 @@ local function pintar()
 		-- 1.4.8 (U54): el mapa vacío no se queda sin salida: la mazmorra que te
 		-- toca y su entrada, o (dentro, sin plano) sus jefes.
 		local accion, accion2 = Md.AccionesVacio(s)
-		if not s.dentro then
+		if s.otra then
+			-- 1.7.8 (mapa): una que Alfa no conoce: lo de esta visita, nunca el mapa del mundo.
+			local vis = Md.TextoVisita()
+			titulo = L["Alfa aún no conoce esta mazmorra"]
+			texto = vis and (L["Jefes de esta visita:"] .. "\n" .. vis)
+				or L["Aprende sus jefes al pelear con ellos: aquí verás su orden y quién cayó."]
+		elseif not s.dentro then
 			titulo, texto = L["No estás en una mazmorra"], L["Al entrar a una, aquí ves su plano y por dónde vas."]
 		else
 			-- 1.5.7 (H1): sin culpar al juego ni prometer un plano: Alfa aún no sabe dónde están sus jefes.
@@ -1490,7 +1645,7 @@ local function pintar()
 			local sabe, total = Md.Cobertura(s.key)
 			if sabe > 0 then texto = texto .. " " .. format(L["Ya aprendió el lugar de %d de %d (aproximado)."], sabe, total) end
 		end
-		p.Vacio:Set({ lobo = s.dentro and "atento" or "dormido", titulo = titulo, texto = texto, accion = accion, accion2 = accion2 })
+		p.Vacio:Set({ lobo = (s.dentro or s.otra) and "atento" or "dormido", titulo = titulo, texto = texto, accion = accion, accion2 = accion2 })
 		p.Vacio:Show()
 	end
 	-- Lo que se sabe de dónde vas.
@@ -1506,11 +1661,14 @@ local function pintar()
 			if d and d.fuente == "sala" then porque = L["Dentro de las mazmorras el juego no comparte tu posición: la huella marca la sala en la que estás."]
 			elseif d and d.fuente == "entrada" then porque = L["Dentro de las mazmorras el juego no comparte tu posición: el camino empieza en la entrada."]
 			elseif d then porque = L["Dentro de las mazmorras el juego no comparte tu posición: la huella marca el tramo entre el último jefe y el siguiente."] end
-			partes[#partes + 1] = d and L["Tu lugar en el plano es aproximado."] or L["El juego no dice dónde estás aquí dentro."]
+			-- (1.7.8: en el esquema no hay «lugar en el plano»: el orden de sus jefes lo dice todo)
+			if not s.esquema then partes[#partes + 1] = d and L["Tu lugar en el plano es aproximado."] or L["El juego no dice dónde estás aquí dentro."] end
 		end
 		if s.piso and #s.pisos > 1 and (not s.propio or s.real) then partes[#partes + 1] = format(L["Piso: %s."], s.pisos[s.piso].nombre) end
 		-- 1.7.0 (M5): en el plano de Alfa, si falta el lugar de alguno, se dice (y cómo llega).
-		if s.propio then
+		if s.esquema then
+			partes[#partes + 1] = L["Alfa aún no sabe dónde está cada jefe: este esquema dice su orden."]
+		elseif s.propio then
 			local sabe, total = Md.Cobertura(s.key)
 			if sabe < total then
 				partes[#partes + 1] = format(L["En el plano: %d de %d jefes; los que faltan, Alfa los aprende al pelear con ellos."], sabe, total)
@@ -1527,9 +1685,18 @@ local function pintar()
 	-- 1.4.9 (U55): qué es cada marca y cómo se maneja, en una línea corta.
 	ui.pista:SetShown(s.arte ~= nil)
 	-- (1.7.0, M2/M4: el doble clic y los puntos de los enemigos)
-	K.Escribir(ui.pista, hayEnemigos and L["Plano de Alfa, sin paredes · Calavera: un jefe (resaltada: la que sigue; con palomita: vencido) · Punto rojo: enemigos · Rueda o doble clic: acercar · Arrastra: mover · Clic: lo que suelta"]
+	local pista = s.esquema and L["Esquema de Alfa: el orden de sus jefes, no su lugar · Rueda: acercar · Arrastra: mover · Clic en un jefe: lo que suelta"]
+		or hayEnemigos and L["Plano de Alfa, sin paredes · Calavera: un jefe (resaltada: la que sigue; con palomita: vencido) · Punto rojo: enemigos · Rueda o doble clic: acercar · Arrastra: mover · Clic: lo que suelta"]
 		or s.propio and L["Plano de Alfa, sin paredes · Calavera: un jefe (resaltada: la que sigue; con palomita: vencido) · Rueda: acercar · Arrastra: mover · Clic en un jefe: lo que suelta"]
-		or L["Flecha o huella: tú · Calavera: un jefe (resaltada: la que sigue; con palomita: vencido) · Rueda: acercar · Arrastra: mover · Clic en un jefe: lo que suelta"])
+		or L["Flecha o huella: tú · Calavera: un jefe (resaltada: la que sigue; con palomita: vencido) · Rueda: acercar · Arrastra: mover · Clic en un jefe: lo que suelta"]
+	-- 1.7.8 (mapa): el mapa del juego sigue a una tecla (Alt + la del mapa, Brujula.lua), y se dice.
+	local alt = M.Brujula and M.Brujula.TeclaJuego and M.Brujula.TeclaJuego()
+	if alt and (s.dentro or s.otra) then pista = pista .. " · " .. format(L["%s: el mapa del juego"], alt) end
+	if s.otra and not s.arte then
+		pista = alt and format(L["%s: el mapa del juego"], alt) or ""
+		ui.pista:SetShown(alt ~= nil)
+	end
+	K.Escribir(ui.pista, pista)
 	ui.jefes:Set(camino)
 	-- La flecha se mueve sola solo si hay posición que mover.
 	if s.x then N.Cada("mazmorras.mapaDentro", 0.25, Md.Latido) else N.Quitar("mazmorras.mapaDentro") end
@@ -1709,14 +1876,30 @@ end
 function Md.RevisarBotonMapa()
 	local b = Md.BotonMapaJuego()
 	if not b then return end
-	-- 1.5.7 (H1): solo si hay un plano que enseñar (el del juego o el de Alfa).
-	local on = N.Get(D.ID, "mapaDentro") ~= false and enInstancia() and D.MazmorraActual() ~= nil and Md.HayPlano()
+	-- 1.7.8 (mapa): dentro de cualquier mazmorra (el de Alfa siempre tiene qué enseñar: su plano, el
+	-- esquema de sus jefes o lo de esta visita). Antes, solo con plano.
+	local s = N.Get(D.ID, "mapaDentro") ~= false and enInstancia() and Md.Leer() or nil
+	local on = s and (s.dentro or s.otra)
 	b:SetShown(on and true or false)
+end
+
+-- 1.7.8 (mapa): Toxic, dentro del Salón de Señores Feudales: «al dar M me sale el mapa normal y no
+-- el de la mazmorra». La M la toma Alfa (Bj.Teclas, en cualquier mazmorra). Si el mapa del juego se
+-- abre por otro lado (Alt+M, el botón del minimapa, otro addon), se queda: el jugador lo pidió, y
+-- cerrarlo desde Alfa (HideUIPanel o Hide) deja al administrador de ventanas del juego con la
+-- mancha de Alfa (la lección de la 1.5.0, GameMenu.lua): después, en pelea, el juego bloquea las
+-- ventanas que abras tú. Solo se ofrece el botón «Mapa de Alfa» arriba (Md.RevisarBotonMapa).
+--   Md.AlMostrarMapaJuego() -> false (nunca cierra el del juego)
+function Md.AlMostrarMapaJuego()
+	Md.RevisarBotonMapa()
+	return false
 end
 
 N.AlConectar(function()
 	local W = rawget(_G, "WorldMapFrame")
-	if W and W.HookScript then W:HookScript("OnShow", function() Md.RevisarBotonMapa() end) end
+	if not (W and W.HookScript) then return end
+	local enganchar = K.Enganchar or function(f, script, fn) return pcall(f.HookScript, f, script, fn) end
+	enganchar(W, "OnShow", function() Md.AlMostrarMapaJuego() end)
 end)
 
 _G.BINDING_NAME_ALFA_MAZMORRA_MAPA = L["Mapa de la mazmorra (por dentro)"]

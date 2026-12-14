@@ -266,7 +266,7 @@ local function nombreVuelo(nodo)
 	local V = N.Viaje
 	local otro = V and V.Nodo and nodo.id and V.Nodo(nodo.id) or nil
 	local n = (otro and (otro.nombre or otro.name)) or nodo.nombre or nodo.name
-	if type(n) == "string" and n ~= "" and not N.Secreto(n) then return n end
+	if type(n) == "string" and not N.Secreto(n) and n ~= "" then return n end
 	return L["Maestro de vuelo"]
 end
 Ds.NombreVuelo = nombreVuelo
@@ -321,7 +321,7 @@ local function pronto(espera)
 	N.Despues(espera or 1, function()
 		pendiente = false
 		local ok, e = pcall(Ds.Refrescar)
-		if not ok and geterrorhandler then geterrorhandler()(e) end
+		if not ok then N.Error(e) end
 	end)
 end
 Ds.Pronto = pronto

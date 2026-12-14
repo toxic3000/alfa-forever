@@ -51,7 +51,7 @@ function M.Avisar(que)
 		motivos = {}
 		for i = 1, #oyentes do
 			local ok, err = pcall(oyentes[i], m)
-			if not ok and geterrorhandler then geterrorhandler()(err) end
+			if not ok then N.Error(err) end
 		end
 		if M.alCambiar then M.alCambiar(m) end
 	end)

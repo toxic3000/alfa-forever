@@ -336,7 +336,7 @@ end
 -- Un error del panel no corta la subasta.
 function M.Seguro(fn, ...)
 	local ok, err = pcall(fn, ...)
-	if not ok and geterrorhandler then pcall(geterrorhandler(), err) end
+	if not ok then N.Error(err) end
 	return ok
 end
 

@@ -255,7 +255,7 @@ function N.ConDeshacer(o, fn)
 	local antes = aplanar(guardados())
 	local ok, r1, r2 = pcall(fn)
 	if not ok then
-		if geterrorhandler then geterrorhandler()(r1) end
+		N.Error(r1)
 		return nil, 0
 	end
 	local despues = aplanar(guardados())

@@ -190,7 +190,10 @@ Co.VIEJOS_PROPIOS = {
 	end,
 	where = function()
 		local C = C_Map
-		local zona = (GetRealZoneText and GetRealZoneText()) or (GetZoneText and GetZoneText()) or "?"
+		-- (1.7.8: en una mazmorra el nombre puede llegar en secreto: no se prueba con «or»)
+		local zona = N.Leer(GetRealZoneText and GetRealZoneText())
+		if type(zona) ~= "string" or zona == "" then zona = N.Leer(GetZoneText and GetZoneText()) end
+		if type(zona) ~= "string" or zona == "" then zona = "?" end
 		local mapa = C and C.GetBestMapForUnit and C.GetBestMapForUnit("player")
 		local donde = "—"
 		local p = mapa and C.GetPlayerMapPosition and C.GetPlayerMapPosition(mapa, "player")
@@ -223,7 +226,7 @@ N.Base.AntesDeComando(function(nombre, resto)
 	local propio = Co.VIEJOS_PROPIOS[nombre]
 	if propio then
 		local ok, e = pcall(propio, resto)
-		if not ok then geterrorhandler()(e) end
+		if not ok then N.Error(e) end
 		return true
 	end
 	-- (una lista vacía: entonces manda la base, con su ayuda)
@@ -275,7 +278,7 @@ function Co.Correr(nombre)
 	local run = N.CorrerComando
 	if type(run) ~= "function" then return false end
 	local ok, err = pcall(run, nombre)
-	if not ok and geterrorhandler then geterrorhandler()(err) end
+	if not ok then N.Error(err) end
 	return ok
 end
 
@@ -448,6 +451,6 @@ function N.Atajo(nombre)
 	local run = N.CorrerComando
 	if type(run) ~= "function" then return false end
 	local ok, err = pcall(run, nombre)
-	if not ok and geterrorhandler then geterrorhandler()(err) end
+	if not ok then N.Error(err) end
 	return ok
 end

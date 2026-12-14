@@ -202,7 +202,8 @@ end
 
 -- Las monturas o las mascotas: la lista hecha del paquete (unos cientos).
 local function etapaGrupo(kind)
-	return { ids = function()
+	-- (paquete: su lista sale de Alfa_Datos_Objetos, 1.7.8)
+	return { paquete = true, ids = function()
 		local D = AD()
 		return (kind == "mount" and D.Monturas and D.Monturas()) or (kind == "pet" and D.Mascotas and D.Mascotas()) or {}
 	end, clase = function(id)
@@ -558,6 +559,31 @@ function M.EsperaIndices()
 	return D.LotesIndices and D.LotesIndices() and true or false
 end
 
+-- 1.7.8 (23): el paquete del catálogo de objetos (Alfa_Datos_Objetos, ~2,5 MB) se carga en su
+-- propio cuadro, fuera de la cola. Antes se cargaba dentro de un paso del catálogo, encima de lo que
+-- ese cuadro ya llevaba: el paso de fondo de 39,4 ms que midió el juego en Alfa_Enciclopedia (en el
+-- banco, 10 de los 15 ms del paso más largo eran esa carga). Mientras, la tarea espera («espera»: no
+-- gasta el cuadro); si la carga no se pudo, sigue como antes (y dice por qué).
+local DEL_PAQUETE = { catalogo = true, fuentes = true, recetas = true, oficios = true, alreves_obj = true, listas_obj = true }
+local carga = { pedida = false, fallo = false }
+M.CargaAparte = carga -- (para el banco)
+local function paqueteAparte(D, etapas)
+	if carga.fallo or not (D and D.ObjetosListos and D.CargarObjetos) or D.ObjetosListos() then return nil end
+	local usa = false
+	for _, et in ipairs(etapas) do if DEL_PAQUETE[et.datos] or et.paquete then usa = true break end end
+	if not usa then return nil end
+	if not carga.pedida then
+		carga.pedida = true
+		M.N.Despues(0, function()
+			carga.pedida = false
+			if InCombatLockdown and InCombatLockdown() then return end -- (el fondo también para en la pelea)
+			if not D.CargarObjetos() and not D.ObjetosListos() then carga.fallo = true end
+			M.Reanudar()
+		end)
+	end
+	return "espera"
+end
+
 local RECORRER = {} -- (marca: la etapa pone sus filas ella misma)
 local function armar(tipo)
 	local B = M.DatosListos()
@@ -595,6 +621,8 @@ local function armar(tipo)
 		-- no: su lista sale antes. (1.5.6: vienen hechos en el paquete: no se espera.)
 		local D = AD()
 		if t.completar and M.EsperaIndices() then return "espera" end
+		local aparte = paqueteAparte(D, etapas)
+		if aparte then return aparte end
 		local hechas = 0
 		while hechas < POR_PASO do
 			if not lista then

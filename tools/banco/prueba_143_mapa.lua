@@ -63,14 +63,16 @@ GetSubZoneText = function() return sala end
 local cara = nil
 GetPlayerFacing = function() return cara end
 
-PASO("modo historia: el mapa no adelanta nombres de jefes que no vences", function()
+PASO("modo historia: dentro de la mazmorra, sus jefes con su nombre (1.7.8)", function()
   REVISA(Bj ~= nil and type(Bj.Pines) == "function", "no hay brújula de mazmorra (Brujula.lua)")
   if not Bj then return end
   N.Set(D.ID, "historia", true)
+  -- 1.7.8 (mapa): Toxic veía «Jefe 1, Jefe 2…» dentro; el modo historia guarda la sorpresa solo afuera
+  -- (afuera: prueba_178_mapa_mazmorra).
   local p = Bj.Pines(9101, KEY)
-  REVISA(p[2] and p[2].nombre == "Jefe 2" and p[2].oculto, "en modo historia el mapa dice el nombre de un jefe que no has vencido")
+  REVISA(p[2] and p[2].nombre ~= "Jefe 2" and not p[2].oculto, "dentro, en modo historia el mapa esconde el nombre de un jefe")
   local r = Bj.Leer()
-  REVISA(r and r.nombre == "Jefe 1", "en modo historia la brújula dice el nombre del siguiente jefe")
+  REVISA(r and r.nombre ~= "Jefe 1", "dentro, en modo historia la brújula esconde el nombre del siguiente jefe")
   N.Set(D.ID, "historia", false)
 end)
 
@@ -106,8 +108,10 @@ PASO("brújula: el siguiente jefe y cuántos van", function()
   REVISA(b and b:IsShown(), "dentro de la mazmorra no sale la brújula")
   if not b then return end
   REVISA((b.Titulo:GetText() or ""):find("Garra Vieja", 1, true), "la brújula no dice el siguiente jefe: " .. tostring(b.Titulo:GetText()))
-  REVISA((b.Titulo:GetText() or ""):find("0 de 3", 1, true), "la brújula no dice cuántos van")
-  REVISA((b.Texto:GetText() or ""):find("La Entrada", 1, true), "la brújula no dice la sala")
+  -- (1.7.8: «0 de 3» va junto a los puntos de sus jefes; la sala, sin rumbo, al pasar el ratón)
+  REVISA(b.Puntos and (b.Puntos.Cuenta:GetText() or ""):find("0 de 3", 1, true), "la brújula no dice cuántos van")
+  local _, ay = Bj.Ayuda()
+  REVISA((b.Texto:IsShown() and (b.Texto:GetText() or ""):find("La Entrada", 1, true)) or (ay or ""):find("La Entrada", 1, true), "la brújula no dice la sala")
 end)
 
 PASO("sin posición: «vas por aquí» entre el último jefe y el siguiente", function()
