@@ -514,8 +514,11 @@ local function datosMapa(key)
 	for i, jf in ipairs(D.Jefes(key)) do
 		local desc = D.Descubierto(key, jf)
 		-- (1.7.8: un jefe sin nombre todavía es «Jefe 2», no «?»)
+		-- (1.7.8, mapa: su PNJ para su cara, el de los datos o el aprendido al pelear con él)
+		local Pj = M.PinJefe
+		local npc = desc and Pj and Pj.Npc and Pj.Npc({ jefe = jf, nombre = jf.nombre }) or nil
 		out[#out + 1] = { n = i, nombre = desc and (jf.nombre or format(L["Jefe %d"], i)) or format(L["Jefe %d"], i), oculto = not desc,
-			vencido = D.Vencido(key, jf.id) ~= nil, siguiente = i == sig, final = jf.final }
+			vencido = D.Vencido(key, jf.id) ~= nil, siguiente = i == sig, final = jf.final, npc = npc }
 	end
 	return out
 end

@@ -212,6 +212,10 @@ def ids_terreno(dist) -> set:
         for i in range(0, len(nums) - 3, 4):
             n, fid = nums[i + 2], nums[i + 3]
             ids.update(range(fid, fid + n))
+    # 1.7.8 (mapa): las piezas del plano real de las mazmorras de Forever (tools/planos_juego.py)
+    planos = pathlib.Path(dist) / "Alfa_Mazmorras" / "PlanosJuego.lua"
+    if planos.is_file():
+        ids.update(int(f) for f in re.findall(r"\d+,\d+,(\d+)", planos.read_text(encoding="utf-8", errors="replace")))
     TERRENO_IDS[clave] = ids
     return ids
 

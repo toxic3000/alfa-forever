@@ -512,8 +512,8 @@ Pruebas que lo usan (56): `prueba_172_botin_manada.lua`, `prueba_172_confirmar.l
 - `Viajes.lua` — los viajes que Alfa aprende, compartidos con tu hermandad (1.4.9)
 - `Vigilar.lua` — «Avisarme cuando se conecte» (1.4.2)
 
-### `src/Alfa_Mazmorras/` — 29 archivos. 17.766 líneas
-Pruebas que lo usan (44): `prueba_177_equipo_piedra.lua`, `prueba_177_equipo_recomendada.lua`, `prueba_177_talentos_preparame.lua`, `prueba_178_dia_mazmorra.lua`, `prueba_178_donde_orden.lua`, `prueba_178_fiel_mazmorra.lua`, `prueba_178_mapa_mazmorra.lua`, `prueba_178_tarjeta.lua` y más
+### `src/Alfa_Mazmorras/` — 30 archivos. 17.963 líneas
+Pruebas que lo usan (45): `prueba_177_equipo_recomendada.lua`, `prueba_177_talentos_preparame.lua`, `prueba_178_dia_mazmorra.lua`, `prueba_178_donde_orden.lua`, `prueba_178_fiel_mazmorra.lua`, `prueba_178_mapa_mazmorra.lua`, `prueba_178_plano_real.lua`, `prueba_178_tarjeta.lua` y más
 
 - `Ajustes.lua` — sus ajustes, en Ajustes > Descubrir > Mazmorras
 - `AntesDelJefe.lua` — antes de jalar a un jefe (1.4.3, mejoras 42 y 48)
@@ -536,6 +536,7 @@ Pruebas que lo usan (44): `prueba_177_equipo_piedra.lua`, `prueba_177_equipo_rec
 - `Piezas.lua` — las piezas propias de la página, hechas con el Kit
 - `PinJefe.lua` — lo que suelta cada jefe y el jefe en 3D, desde su pin del mapa (1.4.6)
 - `Plan.lua` — qué misiones de una mazmorra puedes tomar ya y qué le falta a cada una de las demás
+- `PlanosJuego.lua` — el plano real de cada mazmorra (datos). GENERADO por tools/planos_juego.py (1.7.8) desde el juego instalado: no se edita a mano. Solo números: el recuadro…
 - `Podio.lua` — el podio de la manada (1.4.6)
 - `Reemplazos.lua` — toma el lugar del diario de mazmorras del motor y de su tarjeta de "mazmorra abierta"
 - `Reiniciar.lua` — «Reiniciar la mazmorra» al salir 1.4.0 (diario, 91)

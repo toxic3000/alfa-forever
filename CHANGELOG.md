@@ -8,7 +8,7 @@ Lo que salió al jugar solo en las mazmorras de Forever: el error rojo, la M que
 
 *Lo que reportaste*
 - **Se acabó el error rojo dentro de las mazmorras** (`DatosPropios.lua:3646`). Ahí el juego esconde el nombre de las criaturas; Alfa ya no lo lee: lo vuelve a intentar al salir.
-- **Dentro de una mazmorra, la M abre el mapa de Alfa:** el plano con sus jefes en orden, que se arrastra y se acerca con la rueda; «Ver todo» lo vuelve a centrar. Alt+M abre el del juego y, al salir, la M vuelve a ser del juego. Se apaga en Ajustes > Mazmorras.
+- **Dentro de una mazmorra, la M abre el mapa de Alfa:** en las de Forever, el plano real de la mazmorra (el mismo del minimapa, pero grande); en las demás, el plano de Alfa. Se arrastra y se acerca con la rueda; cada jefe con su cara cuando Alfa ya sabe quién es, también en la tarjeta del siguiente jefe; «Ver todo» lo vuelve a centrar. Alt+M abre el del juego y, al salir, la M vuelve a ser del juego. Se apaga en Ajustes > Mazmorras.
 - **El avance de la mazmorra, a la vista:** un punto por jefe (vencido, el que sigue, los que faltan) y «2 de 4» al lado; con muchos jefes, una barra.
 - **En las mazmorras de Forever, Alfa aprende el nombre de cada jefe** al vencerlo, sin leer nada de lo que el juego esconde.
 - **«Tienes algo por abrir» ya no te persigue:** nunca en plena pelea, uno solo por tanda de botín con todo lo que juntaste, y si lo cierras con la × se calla un rato. Tras tu clic en «Abrir», lo que falta vuelve al momento.
@@ -39,7 +39,7 @@ Lo que salió al jugar solo en las mazmorras de Forever: el error rojo, la M que
 
 *What you reported*
 - **No more red error inside dungeons** (`DatosPropios.lua:3646`). There the game hides creature names; Alfa no longer reads them: it tries again once you're out.
-- **Inside a dungeon, M opens Alfa's map:** the layout with its bosses in order, which you can drag and zoom with the wheel; "See all" centers it again. Alt+M opens the game's map and, once you leave, M is the game's again. Turn it off in Settings > Dungeons.
+- **Inside a dungeon, M opens Alfa's map:** in the Forever dungeons, the real dungeon map (the same one as the minimap, but big); in the others, Alfa's layout. Drag it and zoom with the wheel; each boss shows its face once Alfa knows who it is, also on the next-boss card; "See all" centers it again. Alt+M opens the game's map and, once you leave, M is the game's again. Turn it off in Settings > Dungeons.
 - **Dungeon progress at a glance:** one dot per boss (defeated, next, still to go) and "2 of 4" beside it; with many bosses, a bar.
 - **In Forever's dungeons, Alfa learns each boss's name** when you defeat it, without reading anything the game hides.
 - **"You have something to open" no longer chases you:** never mid-fight, just one per batch of loot with everything you picked up, and if you close it with the × it stays quiet for a while. After you click "Open", whatever's left comes back right away.

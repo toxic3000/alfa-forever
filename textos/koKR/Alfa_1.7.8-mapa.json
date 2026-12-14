@@ -1,13 +1,12 @@
 {
-  "Sus jefes en orden": "우두머리 순서",
   "Alfa aprende esta mazmorra mientras la juegas": "Alfa가 플레이하면서 이 던전을 배웁니다",
-  "Sus jefes en orden y tu avance": "우두머리 순서와 진행 상황",
   "Alfa aún no conoce esta mazmorra": "Alfa가 아직 이 던전을 모릅니다",
   "Jefes de esta visita:": "이번 방문의 우두머리:",
   "Aprende sus jefes al pelear con ellos: aquí verás su orden y quién cayó.": "우두머리와 싸우면 Alfa가 배웁니다: 여기서 순서와 처치한 우두머리를 볼 수 있습니다.",
   "%d. %s (vencido)": "%d. %s (처치함)",
-  "Alfa aún no sabe dónde está cada jefe: este esquema dice su orden.": "Alfa가 아직 각 우두머리의 위치를 모릅니다: 이 도식은 순서만 보여줍니다.",
-  "Esquema de Alfa: el orden de sus jefes, no su lugar · Rueda: acercar · Arrastra: mover · Clic en un jefe: lo que suelta": "Alfa 도식: 위치가 아닌 우두머리 순서 · 휠: 확대 · 끌기: 이동 · 우두머리 클릭: 전리품",
   "%s: el mapa del juego": "%s: 게임 지도",
-  "%d vencidos": "%d 처치"
+  "%d vencidos": "%d 처치",
+  "El plano": "지도",
+  "El plano de la mazmorra, con tu avance": "던전 지도와 진행 상황",
+  "Calavera: un jefe (resaltada: la que sigue; con palomita: vencido) · Rueda o doble clic: acercar · Arrastra: mover · Clic en un jefe: lo que suelta": "해골: 우두머리 (강조: 다음, 체크: 처치함) · 휠 또는 두 번 클릭: 확대 · 끌기: 이동 · 우두머리 클릭: 떨어뜨리는 물건"
 }

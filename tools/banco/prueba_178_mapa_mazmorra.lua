@@ -6,7 +6,7 @@
 --    datos y jefes, que se pueda mover y hacer zoom, y que el cuadro de avance sea más visual».
 -- Y la brújula decía «Jefe 1, Jefe 2, Jefe 3, Jefe 4» y «Alfa aún no sabe dónde está este jefe».
 --   a) dentro de CUALQUIER mazmorra la M (y el mapa del juego abierto por otro lado) da el de Alfa:
---      su plano, el esquema de sus jefes en orden o, si Alfa no la conoce, lo de esta visita
+--      su plano (en las de Forever, el plano real del juego) o, si Alfa no la conoce, lo de esta visita
 --   b) el plano se arrastra, tiene zoom con tope y «Ver todo» lo vuelve a centrar
 --   c) los jefes con su nombre: dentro, el modo historia no los esconde; en las de Forever (nombres
 --      secretos dentro) Alfa lo aprende del cierre de tu copia, sin leer nada secreto
@@ -148,18 +148,18 @@ PASO("a) en el Salón (sin plano propio), la M abre el mapa de Alfa con sus 4 je
   REVISA(not (W and W:IsShown()), "la M abrió el mapa del mundo dentro de la mazmorra")
   if not Md.Visible() then if W then W:Hide() end return end
   local s = Md.Leer()
-  REVISA(s.esquema and s.arte ~= nil, "sin plano propio no sale el esquema de sus jefes")
+  -- (segunda vuelta de la 1.7.8: el esquema de jefes en orden se quitó; sale el plano real del juego,
+  -- prueba_178_plano_real.lua lo revisa a fondo)
+  REVISA(s.juego and s.arte ~= nil and s.arte.juego ~= nil, "en el Salón no sale el plano real del juego")
   local pl = Md.Plano()
   REVISA(pl.Lienzo:IsShown() and not pl.Vacio:IsShown(), "el mapa del Salón sale vacío")
   local vis = jefesVisibles(pl)
-  REVISA(vis == 4, "el esquema no enseña a sus 4 jefes: " .. vis)
-  REVISA(pl.Entrada and pl.Entrada:IsShown(), "el esquema no marca la entrada")
+  REVISA(vis == 0, "el plano real pone jefes en un lugar que Alfa no sabe: " .. vis)
   REVISA(dice(Md.Ventana(), "Alt+M"), "el mapa no dice cómo ver el del juego (Alt+M)")
-  REVISA(not dice(Md.Ventana(), "Tu lugar en el plano es aproximado"), "el esquema dice un lugar que no sabe")
-  -- (el esquema no inventa tu lugar ni rumbos)
+  -- (sin lugares sabidos, la brújula no inventa rumbos)
   local r = Bj.Leer(s)
-  REVISA(r and r.flecha == nil and r.esquema, "la brújula mide un rumbo con el esquema (no tiene lugares de verdad)")
-  SNAP("mapa-mazmorra-esquema", Md.Ventana())
+  REVISA(r and r.flecha == nil, "la brújula mide un rumbo sin saber dónde está el jefe")
+  SNAP("mapa-mazmorra-plano", Md.Ventana())
 end)
 
 PASO("b) el plano se arrastra, se acerca con tope y «Ver todo» lo vuelve a centrar", function()
@@ -176,7 +176,7 @@ PASO("b) el plano se arrastra, se acerca con tope y «Ver todo» lo vuelve a cen
   for _ = 1, 20 do cx, cy = cx + 4, cy + 3 if upd then upd(pl, 0.016) end end
   pl:GetScript("OnMouseUp")(pl, "LeftButton")
   GetCursorPosition = gcp
-  REVISA(pl.ox ~= 0 or pl.oy ~= 0, "arrastrar no movió el esquema")
+  REVISA(pl.ox ~= 0 or pl.oy ~= 0, "arrastrar no movió el plano")
   ui.todo:Click()
   REVISA(pl.zoom == 1 and pl.ox == 0 and pl.oy == 0, "«Ver todo» no vuelve a centrar el plano")
   -- En una pelea el plano no toma la rueda.
@@ -348,10 +348,12 @@ PASO("d) la brújula: un punto por jefe (vencido, el que sigue, los que faltan),
   -- El mapa: el que cayó con su palomita y con su nombre.
   Md.Abrir()
   TIEMPO(1)
-  local _, l = jefesVisibles(Md.Plano())
-  local conNombre
-  for _, m in ipairs(l) do if m.pin and m.pin.vencido and m.pin.nombre == "Señor de prueba B" then conNombre = m end end
-  REVISA(conNombre and conNombre.Listo:IsShown(), "en el esquema el jefe vencido no sale con su nombre y su palomita")
+  -- (en el plano real un jefe sin lugar sabido va en la tira de abajo, con su nombre y su palomita)
+  local tira = Md.UI().jefes
+  local celda
+  for i, d in ipairs(tira.lista or {}) do if d.vencido and d.nombre == "Señor de prueba B" then celda = tira.celdas[i] end end
+  REVISA(celda and celda:IsShown() and (celda.Ic:IsShown() or celda.Insignia.Ic:IsShown()) and dice(celda, "Señor de prueba B"),
+    "en la tira de jefes el vencido no sale con su nombre y su palomita")
   SNAP("mapa-mazmorra-avance", Md.Ventana())
   Md.Ventana():Cerrar()
 end)

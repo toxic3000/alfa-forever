@@ -374,10 +374,10 @@ local function alasPorDistancia(pts)
 	for i = 1, n do pts[i].grupo = raiz(i) end
 end
 
-local function armarPropio(key)
-	local inst = D.MapaDe and D.MapaDe(key)
-	if type(inst) ~= "number" then return nil, true end
-	local AD = D.Datos and D.Datos() or nil
+-- Los jefes con su lugar (yardas de la instancia) y las entradas: de los datos, de un guion o de
+-- lo aprendido al jugar -> pts { { j, n, wx, wy, z, de, ala } }, ents { { wx, wy, z, ala } }
+-- (1.7.8: lo usan el plano de Alfa y el plano real del juego, PlanoJuego.lua)
+local function puntosDe(key, inst, AD)
 	local pEnc, pNpc, pEnts = delPaquete(AD, key, inst)
 	local aprendidos = guardadoMundo("jefesMundo")[inst]
 	aprendidos = type(aprendidos) == "table" and aprendidos or {}
@@ -413,6 +413,14 @@ local function armarPropio(key)
 		local e = guardadoMundo("entradaMundo")[inst]
 		if type(e) == "table" and tonumber(e.x) and tonumber(e.y) then ents[1] = { wx = tonumber(e.x), wy = tonumber(e.y), z = tonumber(e.z) } end
 	end
+	return pts, ents
+end
+
+local function armarPropio(key)
+	local inst = D.MapaDe and D.MapaDe(key)
+	if type(inst) ~= "number" then return nil, true end
+	local AD = D.Datos and D.Datos() or nil
+	local pts, ents = puntosDe(key, inst, AD)
 	-- (sin los datos cargados no se sabe si falta algo: no se recuerda el «no hay»)
 	if #pts == 0 or #pts + #ents < 2 then return nil, AD ~= nil end
 	-- Las alas: las del paquete si todos sus jefes la traen; si no, por distancia.
@@ -518,85 +526,102 @@ function Md.PlanoPropio(key)
 	return pp
 end
 
-local esquemas = {}      -- (1.7.8) key -> { firma, pp }
+local juegos = {}        -- (1.7.8) key -> { firma, pp } (el plano real del juego, PlanoJuego.lua)
 
 function Md.OlvidarPropios()
 	propios = {}
 	porVista = {}
 	enemigosDe = {}
-	esquemas = {}
+	juegos = {}
 end
 
 ---------------------------------------------------------------------------
--- 1.7.8 (mapa): el esquema honesto. Toxic, en el Salón de Señores Feudales: «al dar M me
--- sale el mapa normal y no el de la mazmorra». Sin plano propio (las de Forever que Alfa aún
--- no aprende), Alfa dibuja un esquema: la entrada y sus jefes en su orden, por un camino que
--- serpentea. No dice dónde está cada jefe (no lo sabe): dice el orden, quién cayó y quién
--- sigue, y se arrastra y se acerca igual que el plano. Sus jefes llevan de = "esquema": nadie
--- mide rumbos ni tu lugar con él (Md.VistaDondeEstas, Bj.Leer).
---   Md.Esquema(key) -> pp | nil (pp.esquema = true; nil si no se conoce ni un jefe)
---   Md.PlanoOEsquema(key) -> el plano propio, o si no el esquema | nil
+-- 1.7.8 (mapa): el plano real. Toxic, en el Salón de Señores Feudales, sobre el esquema de jefes
+-- en orden (de la primera vuelta de la 1.7.8): «lo de rojo, todo mal; esperaría ver el mapa de la
+-- mazmorra, con más margen de maniobra, además del mapa de la esquina». WoW Forever no trae planos
+-- de mazmorra para el mapa del juego, pero sí las piezas del minimapa de cada una (las que dibuja
+-- el minimapa de la esquina). tools/planos_juego.py mide en el juego instalado el recuadro del
+-- plano de las 4 de Forever y las piezas que lo tocan (M.PLANOS_JUEGO, PlanosJuego.lua): aquí se
+-- pintan con SetTexture(fileID), una máscara propia tapa su gris de relleno y encima van los jefes
+-- cuyo lugar ya se sabe (datos o aprendido), la entrada y tú (si el juego da tu posición dentro).
+-- Se arrastra y se acerca como el plano de Alfa. Sin lugar de un jefe, no se inventa: va en la
+-- tira de jefes de abajo, con su cara si Alfa ya lo conoce.
+--   Md.PlanoJuego(key) -> pp | nil (pp.juego = true; una sola vista con arte.juego)
+--   Md.PlanoDe(key) -> el plano real del juego, o si no el plano de Alfa | nil
 ---------------------------------------------------------------------------
-local ESQUEMA_ID = 99    -- su vista: -(instancia * BASE_ID + 99) (los niveles y las alas usan 1, 2, 3…)
-local ESQUEMA_COLS = 5   -- puntos por fila (con más, el camino da vuelta abajo)
-Md.ESQUEMA_COLS = ESQUEMA_COLS
+local JUEGO_ID = 98      -- su vista: -(instancia * BASE_ID + 98) (los niveles y las alas usan 1, 2, 3…)
+local LADO_PIEZA = 1600 / 3
+local MASCARAS = "Interface\\AddOns\\Alfa_Mazmorras\\Media\\Planos\\"
+Md.JUEGO_ID = JUEGO_ID
 
-local function armarEsquema(key, jefes, inst)
-	local n = #jefes
-	local puntos = n + 1 -- (la entrada va primero)
-	local cols = min(puntos, ESQUEMA_COLS)
-	local filas = ceil(puntos / cols)
-	local ancho, alto = max(2, cols) * 100, filas * 80 + 40
-	local function lugar(k)
-		local f, c = floor(k / cols), k % cols
-		if f % 2 == 1 then c = cols - 1 - c end
-		local x = cols > 1 and (0.1 + 0.8 * c / (cols - 1)) or 0.5
-		local y
-		if filas > 1 then y = 0.16 + 0.68 * f / (filas - 1) else y = (k % 2 == 0) and 0.58 or 0.42 end
-		return x, y
+local function piezasDe(texto)
+	local out = {}
+	for a, b, fid in tostring(texto or ""):gmatch("(%d+),(%d+),(%d+)") do
+		out[#out + 1] = { sx = (tonumber(a) - 32) * LADO_PIEZA, sy = (tonumber(b) - 32) * LADO_PIEZA, fid = tonumber(fid) }
 	end
-	local v = { mapa = -(inst * BASE_ID + ESQUEMA_ID), i = 1, tipo = "esquema", caja = { x0 = 0, y0 = 0, ancho = ancho, alto = alto },
-		nombre = L["Sus jefes en orden"] }
-	v.arte = { ancho = ancho, alto = alto, tw = 1, th = 1, texturas = {}, propio = true, esquema = true }
-	local pp = { key = key, inst = inst, vistas = { v }, jefes = {}, n = n, comun = true, esquema = true }
-	local ex, ey = lugar(0)
-	pp.entrada = { x = ex, y = ey, vista = 1 }
-	v.entrada = pp.entrada
-	for i, j in ipairs(jefes) do
-		local x, y = lugar(i)
-		pp.jefes[j.id] = { x = x, y = y, vista = 1, de = "esquema" }
+	return out
+end
+
+local function armarJuego(key, inst, datosPlano)
+	local c = { x0 = datosPlano.x0, y0 = datosPlano.y0, ancho = datosPlano.ancho, alto = datosPlano.alto }
+	local piezas = {}
+	for _, p in ipairs(piezasDe(datosPlano.piezas)) do
+		-- (la pieza en yardas del plano: su esquina de arriba a la izquierda y su lado)
+		piezas[#piezas + 1] = { x = p.sx - c.x0, y = p.sy - c.y0, lado = LADO_PIEZA, fid = p.fid }
+	end
+	if #piezas == 0 then return nil end
+	local v = { mapa = -(inst * BASE_ID + JUEGO_ID), i = 1, tipo = "juego", caja = c, desde = -math.huge, hasta = math.huge,
+		nombre = L["El plano"] }
+	v.arte = { ancho = c.ancho, alto = c.alto, tw = 1, th = 1, texturas = {}, propio = true,
+		juego = { piezas = piezas, mascara = MASCARAS .. inst } }
+	local pp = { key = key, inst = inst, vistas = { v }, jefes = {}, n = 0, comun = true, juego = true }
+	local AD = D.Datos and D.Datos() or nil
+	local pts, ents = puntosDe(key, inst, AD)
+	for _, p in ipairs(pts) do
+		local x, y = aPlano(c, p.wx, p.wy)
+		if x >= 0 and x <= 1 and y >= 0 and y <= 1 then
+			pp.jefes[p.j.id] = { x = x, y = y, z = p.z, vista = 1, de = p.de }
+			pp.n = pp.n + 1
+		end
+	end
+	local e = ents[1]
+	if e then
+		local x, y = aPlano(c, e.wx, e.wy)
+		if x >= 0 and x <= 1 and y >= 0 and y <= 1 then
+			pp.entrada = { x = x, y = y, z = e.z, vista = 1 }
+			v.entrada = pp.entrada
+		end
 	end
 	porVista[v.mapa] = { pp, v }
 	return pp
 end
 
-function Md.Esquema(key)
+function Md.PlanoJuego(key)
 	if type(key) ~= "string" then return nil end
 	local inst = D.MapaDe and D.MapaDe(key)
-	if type(inst) ~= "number" then return nil end
-	local jefes, ids = {}, {}
-	for _, j in ipairs(D.Jefes(key) or {}) do
-		if not j.rol and j.id then jefes[#jefes + 1] = j ids[#ids + 1] = tostring(j.id) end
+	local datosPlano = type(inst) == "number" and type(M.PLANOS_JUEGO) == "table" and M.PLANOS_JUEGO[inst] or nil
+	if type(datosPlano) ~= "table" then return nil end
+	-- (se rehace solo si cambia lo que se sabe: cuántos jefes y lugares; lo aprendido llega con D.AlCambiar)
+	local c = juegos[key]
+	if c and porVista[c.pp.vistas[1].mapa] then return c.pp end
+	local ok, pp = pcall(armarJuego, key, inst, datosPlano)
+	if not ok then
+		if N.AnotarError then N.AnotarError("Interface/AddOns/Alfa_Mazmorras/MapaDentro.lua: " .. tostring(pp), nil) end
+		return nil
 	end
-	if #jefes == 0 then return nil end
-	-- (se rehace solo si cambian sus jefes: cuántos o cuáles)
-	local firma = table.concat(ids, ",")
-	local c = esquemas[key]
-	if c and c.firma == firma and porVista[c.pp.vistas[1].mapa] then return c.pp end
-	local pp = armarEsquema(key, jefes, inst)
-	esquemas[key] = { firma = firma, pp = pp }
+	if pp then juegos[key] = { pp = pp } end
 	return pp
 end
 
-function Md.PlanoOEsquema(key)
-	return Md.PlanoPropio(key) or Md.Esquema(key)
+function Md.PlanoDe(key)
+	return Md.PlanoJuego(key) or Md.PlanoPropio(key)
 end
 
 -- 1.7.0 (M5): de los jefes de una mazmorra, cuántos tienen lugar (datos, guion o aprendido) -> n, total
 function Md.Cobertura(key)
 	local inst = type(key) == "string" and D.MapaDe and D.MapaDe(key) or nil
 	local aprendidos = type(inst) == "number" and guardadoMundo("jefesMundo")[inst] or nil
-	local pp = Md.PlanoPropio(key)
+	local pp = Md.PlanoDe(key) -- (1.7.8: en las de Forever, el plano real)
 	local n, total = 0, 0
 	for _, j in ipairs(type(key) == "string" and D.Jefes(key) or {}) do
 		if not j.rol then
@@ -664,8 +689,7 @@ end
 
 -- La vista (su índice) donde estás, si el juego da tu posición -> i, wx, wy, z | nil
 function Md.VistaDondeEstas(pp)
-	-- (1.7.8: el esquema no tiene lugares de verdad: tu posición no se pone en él)
-	if not pp or pp.esquema then return nil end
+	if not pp then return nil end
 	local wx, wy, z = Md.MiLugarMundo(pp.inst)
 	if not wx then return nil end
 	return Md.VistaDe(pp, wx, wy, z), wx, wy, z
@@ -713,8 +737,8 @@ function Md.HayPlano(x)
 		local info = type(mapa) == "number" and infoMapa(mapa)
 		if info and tonumber(leer(info.mapType)) == DUNGEON and Md.Arte(mapa) then return true end
 	end
-	-- (1.7.8: sin plano propio, el esquema de sus jefes también se enseña)
-	return Md.PlanoOEsquema(x) ~= nil
+	-- (1.7.8: en las de Forever, el plano real del juego)
+	return Md.PlanoDe(x) ~= nil
 end
 
 ---------------------------------------------------------------------------
@@ -903,12 +927,12 @@ function Md.Leer(verMapa)
 		for i, p in ipairs(s.pisos) do if p.mapa == s.mapa then s.piso = i end end
 	else
 		s.pisos = {}
-		-- (1.7.8: sin plano propio, el esquema de sus jefes)
-		local pp = s.dentro and Md.PlanoOEsquema(s.key) or nil
+		-- (1.7.8: en las de Forever, el plano real del juego; si no, el de Alfa)
+		local pp = s.dentro and Md.PlanoDe(s.key) or nil
 		-- (el del juego, si lo hay, manda; si no hay arte del juego en ese mapa, el de Alfa)
 		if pp then
 			s.propio = pp
-			s.esquema = pp.esquema or nil
+			s.juego = pp.juego or nil
 			for i, v in ipairs(pp.vistas) do
 				s.pisos[i] = { mapa = v.mapa, nombre = v.nombre, altura = v.tipo == "nivel" and i or 0, tipo = v.tipo }
 			end
@@ -1055,7 +1079,7 @@ local function crearPlano(padre)
 	function c:PonerRejilla(lw, lh)
 		local a = self.arte
 		local n = 0
-		if a and a.propio then
+		if a and a.propio and not a.juego then
 			local paso = max(24, min(lw, lh) / 6)
 			local r, g, b = K.Color("linea")
 			local function linea(vertical, pos)
@@ -1093,8 +1117,23 @@ local function crearPlano(padre)
 		self.colocados = (self.colocados or 0) + 1
 		local s = lw / a.ancho
 		local cols = ceil(a.ancho / a.tw)
+		local lista = a.juego and a.juego.piezas
 		for i, t in ipairs(self.piezas) do
-			if t:IsShown() then
+			if t:IsShown() and lista then
+				-- 1.7.8 (mapa): cada pieza del juego en su lugar, recortada al recuadro del plano.
+				local p = lista[i]
+				local l, r = max(0, p.x), min(a.ancho, p.x + p.lado)
+				local tp, b = max(0, p.y), min(a.alto, p.y + p.lado)
+				t:ClearAllPoints()
+				if p and r > l and b > tp then
+					t:SetAlpha(1)
+					t:SetPoint("TOPLEFT", self.Lienzo, "TOPLEFT", l * s, -tp * s)
+					t:SetSize(max(1, (r - l) * s), max(1, (b - tp) * s))
+					t:SetTexCoord((l - p.x) / p.lado, (r - p.x) / p.lado, (tp - p.y) / p.lado, (b - p.y) / p.lado)
+				else
+					t:SetAlpha(0)
+				end
+			elseif t:IsShown() then
 				local col, fila = (i - 1) % cols, floor((i - 1) / cols)
 				-- La última columna y la última fila se recortan al borde del plano.
 				local fw = min(1, (a.ancho - col * a.tw) / a.tw)
@@ -1439,11 +1478,26 @@ local function crearPlano(padre)
 	function c:SetArte(a)
 		self.arte = a
 		self.propio = a and a.propio or nil
-		local n = a and #a.texturas or 0
+		-- 1.7.8 (mapa): el plano real del juego: sus piezas del minimapa (SetTexture con su número)
+		-- y la máscara propia que tapa su gris de relleno (Media/Planos, tools/planos_juego.py).
+		local j = a and a.juego
+		local lista = j and j.piezas or nil
+		local n = lista and #lista or (a and #a.texturas or 0)
+		if j and not self.Mascara and self.Lienzo.CreateMaskTexture then
+			self.Mascara = self.Lienzo:CreateMaskTexture()
+			self.Mascara:SetAllPoints(self.Lienzo)
+		end
+		if self.Mascara then
+			if j then self.Mascara:SetTexture(j.mascara, "CLAMPTOBLACKADDITIVE", "CLAMPTOBLACKADDITIVE") self.Mascara:Show()
+			else self.Mascara:Hide() end
+		end
 		for i = 1, n do
 			local t = self.piezas[i] or self.Lienzo:CreateTexture(nil, "ARTWORK")
 			self.piezas[i] = t
-			t:SetTexture(a.texturas[i])
+			t:SetTexture(lista and lista[i].fid or a.texturas[i])
+			if self.Mascara then
+				if j then t:AddMaskTexture(self.Mascara) else t:RemoveMaskTexture(self.Mascara) end
+			end
 			t:Show()
 		end
 		for i = n + 1, #self.piezas do self.piezas[i]:Hide() end
@@ -1581,10 +1635,11 @@ local function pintar()
 	local s = Md.Leer(estado.ver)
 	ui.s = s
 	estado.ver = s.ver
+	estado.juego = s.juego or nil
 	-- 1.5.7 (H1): el subtítulo dice lo que de verdad hay (el plano del juego, el de Alfa o solo sus jefes).
 	local sub = s.otra and L["Alfa aprende esta mazmorra mientras la juegas"]
 		or not s.dentro and L["Entra a una mazmorra para verla por dentro"]
-		or (s.esquema and L["Sus jefes en orden y tu avance"])
+		or (s.juego and L["El plano de la mazmorra, con tu avance"])
 		or (s.propio and L["El plano de Alfa: sus jefes en orden y tu avance"])
 		or (s.arte and L["El plano por dentro, con tu avance"])
 		or L["Su camino de jefes, con tu avance"]
@@ -1661,21 +1716,21 @@ local function pintar()
 			if d and d.fuente == "sala" then porque = L["Dentro de las mazmorras el juego no comparte tu posición: la huella marca la sala en la que estás."]
 			elseif d and d.fuente == "entrada" then porque = L["Dentro de las mazmorras el juego no comparte tu posición: el camino empieza en la entrada."]
 			elseif d then porque = L["Dentro de las mazmorras el juego no comparte tu posición: la huella marca el tramo entre el último jefe y el siguiente."] end
-			-- (1.7.8: en el esquema no hay «lugar en el plano»: el orden de sus jefes lo dice todo)
-			if not s.esquema then partes[#partes + 1] = d and L["Tu lugar en el plano es aproximado."] or L["El juego no dice dónde estás aquí dentro."] end
+			-- (1.7.8: en el plano real, sin lugar aproximado no se dice nada: menos texto)
+			if d then partes[#partes + 1] = L["Tu lugar en el plano es aproximado."]
+			elseif not s.juego then partes[#partes + 1] = L["El juego no dice dónde estás aquí dentro."] end
 		end
 		if s.piso and #s.pisos > 1 and (not s.propio or s.real) then partes[#partes + 1] = format(L["Piso: %s."], s.pisos[s.piso].nombre) end
 		-- 1.7.0 (M5): en el plano de Alfa, si falta el lugar de alguno, se dice (y cómo llega).
-		if s.esquema then
-			partes[#partes + 1] = L["Alfa aún no sabe dónde está cada jefe: este esquema dice su orden."]
-		elseif s.propio then
+		-- (1.7.8: en el plano real los que no tienen lugar ya van en la tira de jefes de abajo)
+		if s.propio and not s.juego then
 			local sabe, total = Md.Cobertura(s.key)
 			if sabe < total then
 				partes[#partes + 1] = format(L["En el plano: %d de %d jefes; los que faltan, Alfa los aprende al pelear con ellos."], sabe, total)
 			end
 		end
 		local r = Bj and Bj.Leer(s)
-		if r and r.texto then partes[#partes + 1] = r.texto end
+		if r and r.texto and not (s.juego and r.sinLugar) then partes[#partes + 1] = r.texto end
 		local av = Md.TextoAvance(s.key)
 		if av and av ~= (r and r.texto) then partes[#partes + 1] = av end
 	end
@@ -1685,7 +1740,7 @@ local function pintar()
 	-- 1.4.9 (U55): qué es cada marca y cómo se maneja, en una línea corta.
 	ui.pista:SetShown(s.arte ~= nil)
 	-- (1.7.0, M2/M4: el doble clic y los puntos de los enemigos)
-	local pista = s.esquema and L["Esquema de Alfa: el orden de sus jefes, no su lugar · Rueda: acercar · Arrastra: mover · Clic en un jefe: lo que suelta"]
+	local pista = s.juego and L["Calavera: un jefe (resaltada: la que sigue; con palomita: vencido) · Rueda o doble clic: acercar · Arrastra: mover · Clic en un jefe: lo que suelta"]
 		or hayEnemigos and L["Plano de Alfa, sin paredes · Calavera: un jefe (resaltada: la que sigue; con palomita: vencido) · Punto rojo: enemigos · Rueda o doble clic: acercar · Arrastra: mover · Clic: lo que suelta"]
 		or s.propio and L["Plano de Alfa, sin paredes · Calavera: un jefe (resaltada: la que sigue; con palomita: vencido) · Rueda: acercar · Arrastra: mover · Clic en un jefe: lo que suelta"]
 		or L["Flecha o huella: tú · Calavera: un jefe (resaltada: la que sigue; con palomita: vencido) · Rueda: acercar · Arrastra: mover · Clic en un jefe: lo que suelta"]
@@ -1713,10 +1768,16 @@ end
 
 -- 1.7.2 (33): con más de dos filas de jefes abajo (Profundidades de Roca Negra trae 19), la ventana crece
 -- un poco: si no, al plano le quedaban 170 de alto y no había renglones para todos los nombres.
-local ALTO, ALTO_LARGA, MUCHOS = 600, 660, 14
+local ALTO, ALTO_LARGA, MUCHOS = 600, 700, 14 -- (1.7.8: 700, las medallas de abajo crecieron para la cara)
+-- 1.7.8 (mapa): el plano real del juego suele ser vertical (el Salón: 580 × 790 yardas): con él la
+-- ventana crece, pero nunca más que la pantalla.
+local ALTO_JUEGO = 680
 function Md.Acomodar()
 	if not (v and v:IsShown()) then return end
 	local quiere = #(ui.jefes.lista or {}) > MUCHOS and ALTO_LARGA or ALTO
+	if estado and estado.juego then quiere = max(quiere, ALTO_JUEGO) end
+	local pantalla = UIParent and K.num(UIParent:GetHeight(), 0) or 0
+	if pantalla > 0 then quiere = max(ALTO, min(quiere, pantalla - 80)) end
 	if abs(K.num(v:GetHeight(), quiere) - quiere) > 0.5 then v:SetHeight(quiere) end
 	local ancho, alto = v:AnchoCuerpo(), v:AltoCuerpo()
 	local m = v.margen or ESP.base
@@ -1877,7 +1938,7 @@ function Md.RevisarBotonMapa()
 	local b = Md.BotonMapaJuego()
 	if not b then return end
 	-- 1.7.8 (mapa): dentro de cualquier mazmorra (el de Alfa siempre tiene qué enseñar: su plano, el
-	-- esquema de sus jefes o lo de esta visita). Antes, solo con plano.
+	-- plano real del juego o lo de esta visita). Antes, solo con plano.
 	local s = N.Get(D.ID, "mapaDentro") ~= false and enInstancia() and Md.Leer() or nil
 	local on = s and (s.dentro or s.otra)
 	b:SetShown(on and true or false)

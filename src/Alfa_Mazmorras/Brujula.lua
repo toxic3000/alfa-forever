@@ -235,7 +235,7 @@ armarPines = function(mapa, key)
 	-- lugar; en un plano por niveles, los de los otros niveles van tenues.
 	if esPropio(mapa) then
 		local Md = M.MapaDentro
-		if Md and Md.PlanoOEsquema and key then Md.PlanoOEsquema(key) end
+		if Md and Md.PlanoDe and key then Md.PlanoDe(key) end
 		local pp, vista
 		if Md and Md.VistaPropia then pp, vista = Md.VistaPropia(mapa) end
 		if not (pp and pp.key == key) then return out end
@@ -476,6 +476,18 @@ function Bj.Leer(s)
 	r.nombre = sig and sig.nombre or nil
 	if sig and D.Descubierto and not D.Descubierto(s.key, sig) then r.nombre = format(L["Jefe %d"], sig.indice or idx or 1) end
 	if sig and not r.nombre then r.nombre = format(L["Jefe %d"], sig.indice or idx or 1) end
+	-- 1.7.8 (mapa): su PNJ, para su cara en la medalla (no en modo historia si aún no lo descubres).
+	-- Sin cargar los datos de Alfa por esto (la placa se pinta al entrar): con ellos ya cargados, los
+	-- datos o lo aprendido (Pj.Npc); si no, el de su lista.
+	if sig and not (D.Descubierto and not D.Descubierto(s.key, sig)) then
+		local AD, Pj = rawget(_G, "AlfaDatos"), M.PinJefe
+		if AD and AD.Listo and AD.Listo() and Pj and Pj.Npc then
+			local ok, npc = pcall(Pj.Npc, { jefe = sig, nombre = sig.nombre })
+			r.npc = ok and tonumber(npc) or nil
+		else
+			r.npc = tonumber(sig.npc)
+		end
+	end
 	if not sig then
 		-- 1.5.7 (H3): «¡Ya cayeron todos!» solo si de verdad se sabe cuántos son y cayeron todos.
 		if r.total and r.vencidos >= r.total then
@@ -496,17 +508,12 @@ function Bj.Leer(s)
 		local ok, c, papel = pcall(Aj.ConsejoJefe, s.key, sig)
 		if ok and c then r.consejo, r.papel = c, papel end
 	end
-	-- 1.7.8 (mapa): en el esquema (MapaDentro.lua, Md.Esquema: sin lugares de verdad) no hay rumbo,
-	-- ni piso, ni «sube»: lo dicen los puntos de la placa (quién cayó y quién sigue).
-	if s.esquema or (s.propio and s.propio.esquema) then
-		r.esquema = true
-		return r
-	end
 	local pin, piso = siguienteEn(s)
 	if not pin then
 		-- 1.5.7 (H1): sin plano (o sin el lugar de este jefe), nada de «el juego no marca»: el orden.
 		if s.propio or not s.arte then
 			r.texto = L["Alfa aún no sabe dónde está este jefe: sigue el orden de sus jefes."]
+			r.sinLugar = true
 		else
 			r.texto = L["El juego no marca a este jefe en el plano: sigue el camino de jefes."]
 		end
@@ -803,6 +810,22 @@ local function armar()
 	placa.Medalla.Num:SetWordWrap(false)
 	placa.Medalla.Ic = K.Icono(placa.Medalla, "ic-jefe", 22, "textoSuave", "OVERLAY")
 	placa.Medalla.Ic:SetPoint("CENTER")
+	-- 1.7.8 (mapa): la cara del siguiente jefe (si Alfa sabe quién es) y su número en la esquina.
+	-- Toxic, sobre la tarjeta: «no se ve bien; mejóralo con los íconos de los jefes».
+	placa.Medalla.Cara = M.Pz and M.Pz.Cara and M.Pz.Cara(placa.Medalla) or nil
+	if placa.Medalla.Cara then
+		placa.Medalla.Cara:SetPoint("TOPLEFT", placa.Medalla, "TOPLEFT", 2, -2)
+		placa.Medalla.Cara:SetPoint("BOTTOMRIGHT", placa.Medalla, "BOTTOMRIGHT", -2, 2)
+		placa.Medalla.Cara.alAusente = function() N.Una("mazmorras.brujulaCambio", 0.5, Bj.Pintar) end
+	end
+	placa.Medalla.Insignia = CreateFrame("Frame", nil, placa.Medalla)
+	placa.Medalla.Insignia:SetSize(18, 18)
+	placa.Medalla.Insignia:SetPoint("BOTTOMRIGHT", placa.Medalla, "BOTTOMRIGHT", 6, -6)
+	placa.Medalla.Insignia:SetFrameLevel(placa.Medalla:GetFrameLevel() + 5)
+	placa.Medalla.Insignia.caja = K.Caja(placa.Medalla.Insignia, { fondo = "fondo", borde = "acento", corte = K.CORTE.chico })
+	placa.Medalla.Insignia.Num = K.Texto(placa.Medalla.Insignia, "pequeno", "acento", "OVERLAY")
+	placa.Medalla.Insignia.Num:SetPoint("CENTER", placa.Medalla.Insignia, "CENTER", 0, 0)
+	placa.Medalla.Insignia:Hide()
 	placa.Medalla:Hide()
 	girarRosa(0)
 	placa.Titulo = K.Texto(placa, "etiqueta", "texto")
@@ -1030,8 +1053,14 @@ function Bj.Pintar()
 		placa.Flecha:Hide()
 		local num = r.indice and tostring(r.indice) or nil
 		K.Escribir(placa.Medalla.Num, num or "")
-		placa.Medalla.Num:SetShown(num ~= nil)
-		placa.Medalla.Ic:SetShown(num == nil)
+		-- 1.7.8 (mapa): con su cara, el número va en la insignia de la esquina.
+		local Cara = placa.Medalla.Cara
+		local cara = Cara and not r.todos and r.npc and Cara:Poner(r.npc) and Cara:IsShown() or false
+		if Cara and not cara and (r.todos or not r.npc) then Cara:Quitar() end
+		placa.Medalla.Insignia:SetShown(cara and num ~= nil)
+		K.Escribir(placa.Medalla.Insignia.Num, num or "")
+		placa.Medalla.Num:SetShown(num ~= nil and not cara)
+		placa.Medalla.Ic:SetShown(num == nil and not cara)
 		K.SetIcono(placa.Medalla.Ic, r.todos and "ic-exito" or "ic-jefe", r.todos and "exito" or "textoSuave")
 	end
 	placa:Show()

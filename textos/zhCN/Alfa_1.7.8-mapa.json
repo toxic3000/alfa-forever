@@ -1,13 +1,12 @@
 {
-  "Sus jefes en orden": "首领顺序",
   "Alfa aprende esta mazmorra mientras la juegas": "Alfa 会在你游玩时学习这个地下城",
-  "Sus jefes en orden y tu avance": "首领顺序与你的进度",
   "Alfa aún no conoce esta mazmorra": "Alfa 还不认识这个地下城",
   "Jefes de esta visita:": "本次的首领：",
   "Aprende sus jefes al pelear con ellos: aquí verás su orden y quién cayó.": "与首领战斗时 Alfa 会学习：这里会显示顺序和已击败的首领。",
   "%d. %s (vencido)": "%d. %s（已击败）",
-  "Alfa aún no sabe dónde está cada jefe: este esquema dice su orden.": "Alfa 还不知道每个首领的位置：此示意图只显示顺序。",
-  "Esquema de Alfa: el orden de sus jefes, no su lugar · Rueda: acercar · Arrastra: mover · Clic en un jefe: lo que suelta": "Alfa 示意图：首领的顺序而非位置 · 滚轮：缩放 · 拖动：移动 · 点击首领：掉落",
   "%s: el mapa del juego": "%s：游戏地图",
-  "%d vencidos": "已击败 %d"
+  "%d vencidos": "已击败 %d",
+  "El plano": "地图",
+  "El plano de la mazmorra, con tu avance": "地下城地图与你的进度",
+  "Calavera: un jefe (resaltada: la que sigue; con palomita: vencido) · Rueda o doble clic: acercar · Arrastra: mover · Clic en un jefe: lo que suelta": "骷髅：首领（高亮：下一个；打勾：已击败） · 滚轮或双击：缩放 · 拖动：移动 · 点击首领：掉落"
 }

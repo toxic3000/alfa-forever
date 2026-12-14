@@ -316,6 +316,12 @@ PASO("H1/H3: en una de Forever sin jefes conocidos, la M es de Alfa y la brújul
   local J0 = D.Jefes
   D.Jefes = function(k, ...) if k == "the-hall-of-thanes" then return {} end return J0(k, ...) end
   if D.OlvidarCaches then D.OlvidarCaches() end
+  -- 1.7.8 (mapa, segunda vuelta): las de Forever traen su plano real (las piezas del minimapa del juego,
+  -- PlanosJuego.lua): con él hay plano aunque Alfa no conozca a ningún jefe. Lo de abajo revisa lo honesto
+  -- SIN plano, así que aquí se le quita el del juego (prueba_178_plano_real.lua revisa el plano real).
+  local PJ = Mz.PLANOS_JUEGO
+  local planoSalon = PJ and PJ[3065]
+  if PJ then PJ[3065] = nil end
   Md.OlvidarPropios()
   entrar(3065, "El Salón de los Señores Feudales")
   local key = D.MazmorraActual()
@@ -354,6 +360,16 @@ PASO("H1/H3: en una de Forever sin jefes conocidos, la M es de Alfa y la brújul
   REVISA(dice(Md.Ventana(), "Ver sus jefes"), "la ventana sin plano no ofrece ver sus jefes")
   SNAP("plano-salon", Md.Ventana())
   Md.Ventana():Cerrar()
+  -- Con su plano real: hay plano, y la ventana lo enseña (nada de «Ver sus jefes» en vez del mapa).
+  if PJ then PJ[3065] = planoSalon end
+  Md.OlvidarPropios()
+  REVISA(planoSalon == nil or Md.HayPlano(key), "con el plano real del juego no dice que hay plano")
+  if planoSalon then
+    Md.Abrir()
+    TIEMPO(1)
+    REVISA(not Md.Plano().Vacio:IsShown(), "con el plano real la ventana sale vacía")
+    Md.Ventana():Cerrar()
+  end
   D.Jefes = J0
 end)
 

@@ -28,6 +28,7 @@ BotinGrupo.lua
 Cotejo.lua
 JefesInvocados.lua
 Rotulos.lua
+PlanosJuego.lua
 MapaDentro.lua
 Contraste.lua
 Brujula.lua

@@ -153,15 +153,16 @@ end)
 PASO("una de Forever sin plano lo dice claro y cuenta lo aprendido", function()
   entrar(3065, "El Salón de los Señores")
   REVISA(D.MazmorraActual() == "the-hall-of-thanes", "no reconoce el Salón: " .. tostring(D.MazmorraActual()))
-  -- (1.7.8: sin plano propio, el esquema de sus jefes: lo dice, sin prometer lugares)
-  REVISA(Md.PlanoPropio("the-hall-of-thanes") == nil, "dice tener un plano que no tiene")
-  REVISA(Md.HayPlano("the-hall-of-thanes"), "sin plano propio no ofrece el esquema de sus jefes")
+  -- (1.7.8, segunda vuelta: sin plano propio de Alfa, el plano real del juego, sin prometer lugares)
+  REVISA(Md.PlanoPropio("the-hall-of-thanes") == nil, "dice tener un plano propio que no tiene")
+  REVISA(Md.HayPlano("the-hall-of-thanes"), "sin plano propio no ofrece el plano real del juego")
   local sabe, total = Md.Cobertura("the-hall-of-thanes")
   REVISA(sabe == 0 and total > 0, "la cuenta de lo aprendido no empieza en 0: " .. sabe .. "/" .. total)
   Md.Abrir()
   TIEMPO(1)
   local v = Md.Ventana()
-  REVISA(dice(v, "este esquema dice su orden"), "sin plano no lo dice claro")
+  REVISA(Md.Leer().juego and not Md.Plano().Vacio:IsShown(), "sin plano propio no enseña el plano real del juego")
+  REVISA(not dice(v, "esquema"), "sigue hablando del esquema")
   REVISA(not dice(v, "Ya aprendió el lugar"), "dice que ya aprendió sin haber peleado")
   v:Cerrar()
 end)
@@ -206,7 +207,13 @@ PASO("al pelear aprende el lugar, y va con «aprox.»", function()
   local aprox = 0
   for _, m in ipairs(pl.jefes) do if m:IsShown() and (m.Nombre:GetText() or ""):find("aprox", 1, true) then aprox = aprox + 1 end end
   REVISA(aprox >= 1, "los pines aprendidos no dicen «aprox.»")
-  if total > 3 then REVISA(dice(v, "En el plano: 3 de " .. total .. " jefes"), "no dice cuántos jefes faltan en el plano") end
+  -- (1.7.8, segunda vuelta: en el plano real, los que faltan van en la tira de abajo con su nombre)
+  if total > 3 then
+    local tira = Md.UI().jefes
+    local enTira = 0
+    for i, c in ipairs(tira.celdas or {}) do if c:IsShown() and tira.lista and tira.lista[i] then enTira = enTira + 1 end end
+    REVISA(enTira == total, "la tira de abajo no tiene a todos sus jefes: " .. enTira .. " de " .. total)
+  end
   SNAPSHOTS = SNAPSHOTS or {}
   local entries, l, b, w, h = DUMP(v)
   SNAPSHOTS["170-plano-forever"] = { entries = entries, l = l, b = b, w = w, h = h }

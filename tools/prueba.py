@@ -459,6 +459,17 @@ def g_legal() -> bool:
     return malo
 
 
+def g_planos_juego() -> bool:
+    # 1.7.8 (mapa): el plano real de las mazmorras de Forever (tools/planos_juego.py): sus datos de
+    # acuerdo con sus máscaras y con la lista de mazmorras.
+    import planos_juego
+    pr = planos_juego.revisar()
+    for m in pr:
+        print("PLANOS DEL JUEGO", m)
+    print(f"PLANOS DEL JUEGO: {len(pr)} problemas")
+    return bool(pr)
+
+
 def g_cartel() -> bool:
     malo = False
     # 1.7.0 (A1): los carteles de docs/anuncios: textos que caben, contraste y archivos (tools/cartel.py).
@@ -923,7 +934,7 @@ def g_prisa() -> bool:
 
 
 # En el orden en que salen; los largos arrancan con las escenas largas.
-GUARDIANES = ("visual", "orillas", "texturas", "globales", "latidos", "idiomas", "legal", "cartel", "datos", "botin", "objetos", "valor",
+GUARDIANES = ("visual", "orillas", "texturas", "globales", "latidos", "idiomas", "legal", "planos_juego", "cartel", "datos", "botin", "objetos", "valor",
               "datos_py", "leer_juego", "mapas", "claves", "guias", "viajes", "pisos", "cliente", "talentos", "restringidas", "tonos", "memoria",
               "secretos", "trampas", "red", "notas", "mapa", "polestar", "parecido", "texturas_propias", "bordes", "prisa",
               "avisos", "errores_banco")

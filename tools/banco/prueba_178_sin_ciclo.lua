@@ -1,4 +1,5 @@
 -- banco: BANCO_FIEL=1
+-- juego: Alfa/Base/Ajustes.lua:60
 -- Prueba de la 1.7.8 (Toxic, en grupo, matando con un compañero en Los Humedales):
 --   «Interface/AddOns/Alfa/Base/Ajustes.lua:60: stack overflow», con la pila en un evento.
 -- Al terminar la pelea (PLAYER_REGEN_ENABLED) el núcleo corre lo que esperaba (N.FueraDeCombate):

@@ -704,9 +704,69 @@ end
 -- el siguiente con el color de Alfa y su nombre debajo de cada uno. Los
 -- datos de Alfa no traen dónde está cada jefe dentro de la mazmorra: es el
 -- camino, no un plano.
---   m:Set({ { n, nombre, vencido, siguiente, oculto, final }, ... })
+--   m:Set({ { n, nombre, vencido, siguiente, oculto, final, npc }, ... }) (1.7.8: npc = su cara)
 ---------------------------------------------------------------------------
-local MEDALLA, CELDA = 26, 92
+local MEDALLA, CELDA = 34, 92
+
+---------------------------------------------------------------------------
+-- 1.7.8 (mapa): la cara de un jefe. Toxic, sobre el mapa y la brújula de la mazmorra: «mejóralo
+-- con los íconos de los jefes». El modelo del jefe de frente (PlayerModel con SetCreature y el
+-- zoom de retrato) dentro de su medalla, cuando Alfa sabe qué PNJ es (sus datos o lo aprendido al
+-- pelear con él: PinJefe.lua, Pj.Npc). Si no, o si el juego no arma el modelo (sin archivo), nada:
+-- quien la usa deja la calavera o el número. Un modelo no se arma en plena pelea (se repinta al salir);
+-- si no salió, se reintenta hasta 3 veces, cada 10 s como mínimo.
+--   Pz.Cara(padre) -> cara ; cara:Poner(npc) -> true si se ve ; cara:Quitar()
+---------------------------------------------------------------------------
+function Pz.Cara(padre)
+	local ok, m = pcall(CreateFrame, "PlayerModel", nil, padre)
+	if not ok or not m then return nil end
+	m:Hide()
+	if m.EnableMouse then m:EnableMouse(false) end
+	function m:Quitar()
+		self.alfaNpc = nil
+		self:Hide()
+	end
+	function m:Poner(npc)
+		npc = tonumber(npc)
+		if not npc or npc <= 0 or not self.SetCreature then self:Quitar() return false end
+		if self.alfaNpc == npc then return self:IsShown() end
+		-- (en plena pelea no se arma otro modelo: queda el número y, al salir, se repinta)
+		if InCombatLockdown and InCombatLockdown() then
+			self:Quitar()
+			if self.alAusente then N.FueraDeCombate(self.alAusente) end -- (sin clave: una por medalla)
+			return false
+		end
+		-- (un PNJ cuyo modelo no salió se reintenta, pero no más de 3 veces ni antes de 10 s)
+		local f = self.alfaFallo and self.alfaFallo[npc]
+		if f and (f.n >= 3 or GetTime() - f.t < 10) then return false end
+		if self.ClearModel then pcall(self.ClearModel, self) end
+		if not pcall(self.SetCreature, self, npc) then self:Quitar() return false end
+		self.alfaNpc = npc
+		if self.SetPortraitZoom then pcall(self.SetPortraitZoom, self, 1) end
+		if self.SetCamDistanceScale then pcall(self.SetCamDistanceScale, self, 1) end
+		if self.SetFacing then pcall(self.SetFacing, self, 0) end
+		self:Show()
+		-- (si el juego no armó el modelo —sin archivo—, se esconde y queda la calavera)
+		if self.GetModelFileID then
+			N.Despues(0.6, function()
+				if self.alfaNpc ~= npc then return end
+				local okF, f = pcall(self.GetModelFileID, self)
+				f = okF and N.LeerNumero(f) or nil
+				if not f or f == 0 then
+					self.alfaFallo = self.alfaFallo or {}
+					local x = self.alfaFallo[npc] or { n = 0 }
+					x.n, x.t = x.n + 1, GetTime()
+					self.alfaFallo[npc] = x
+					self.alfaNpc = nil
+					self:Hide()
+					if self.alAusente then self.alAusente() end
+				end
+			end)
+		end
+		return true
+	end
+	return m
+end
 
 local function pintarMedalla(x)
 	local d = x.alfaDatos or {}
@@ -732,6 +792,23 @@ function Pz.MapaJefes(padre)
 		c.Num:SetPoint("CENTER", c.Medalla, "CENTER", 0, 0)
 		c.Ic = K.Icono(c.Medalla, "ic-exito", 14, "exito")
 		c.Ic:SetPoint("CENTER")
+		-- 1.7.8 (mapa): su cara, si Alfa sabe quién es; el número y la palomita van en la esquina.
+		c.Cara = Pz.Cara(c.Medalla)
+		if c.Cara then
+			c.Cara:SetPoint("TOPLEFT", c.Medalla, "TOPLEFT", 2, -2)
+			c.Cara:SetPoint("BOTTOMRIGHT", c.Medalla, "BOTTOMRIGHT", -2, 2)
+			c.Cara.alAusente = function() if c.alfaRepintar then c.alfaRepintar() end end
+		end
+		c.Insignia = CreateFrame("Frame", nil, c.Medalla)
+		c.Insignia:SetSize(16, 16)
+		c.Insignia:SetPoint("BOTTOMRIGHT", c.Medalla, "BOTTOMRIGHT", 5, -5)
+		c.Insignia:SetFrameLevel(c.Medalla:GetFrameLevel() + 5)
+		c.Insignia.caja = K.Caja(c.Insignia, { fondo = "fondo", borde = "lineaFuerte", corte = K.CORTE.chico })
+		c.Insignia.Num = K.Texto(c.Insignia, "pequeno", "texto")
+		c.Insignia.Num:SetPoint("CENTER", c.Insignia, "CENTER", 0, 0)
+		c.Insignia.Ic = K.Icono(c.Insignia, "ic-exito", 11, "exito")
+		c.Insignia.Ic:SetPoint("CENTER")
+		c.Insignia:Hide()
 		c.Nombre = K.Texto(c, "pequeno", "textoSuave")
 		c.Nombre:SetPoint("TOP", c.Medalla, "BOTTOM", 0, -4)
 		c.Nombre:SetJustifyH("CENTER")
@@ -744,8 +821,22 @@ function Pz.MapaJefes(padre)
 		for i, d in ipairs(self.lista) do
 			local c = celda(i)
 			c.Medalla.alfaDatos = d
-			c.Ic:SetShown(d.vencido == true)
-			c.Num:SetShown(not d.vencido)
+			-- 1.7.8 (mapa): con su cara (si Alfa sabe quién es y no es un secreto del modo historia),
+			-- el número o la palomita pasan a la insignia de la esquina.
+			local function poner()
+				local cara = c.Cara and not d.oculto and c.Cara:Poner(d.npc) and c.Cara:IsShown()
+				if c.Cara and (d.oculto or not d.npc) then c.Cara:Quitar() end
+				c.Ic:SetShown(not cara and d.vencido == true)
+				c.Num:SetShown(not cara and not d.vencido)
+				c.Insignia:SetShown(cara and true or false)
+				c.Insignia.Ic:SetShown(d.vencido == true)
+				c.Insignia.Num:SetShown(not d.vencido)
+				c.Insignia.Num:SetText(tostring(d.n or i))
+				K.ColorTexto(c.Insignia.Num, d.siguiente and "acento" or "texto")
+				if c.Cara then c.Cara:SetAlpha(d.vencido and 0.55 or 1) end
+			end
+			c.alfaRepintar = poner
+			poner()
 			-- 1.5.7 (H9): el número siempre (es lo que más sirve); en modo historia se esconde el nombre.
 			c.Num:SetText(tostring(d.n or i))
 			K.ColorTexto(c.Num, d.siguiente and "acento" or "texto")
