@@ -12,6 +12,9 @@
 -- juego llena sus cuentas tarde). En combate espera a que salgas. Aquí no se
 -- lee el Codex: el nombre de quien la recibe sale de lo que ya se sabe.
 --
+-- 1.7.7 (mejora 6, una sola voz): en «Tranquilo» no hay aviso (te lo dice la línea de tu chat, PartyChat.lua);
+-- fuera, el aviso lleva yaEnChat si su línea ya salió en tu chat (para no repetirlo en la campanita).
+--
 --   La.Revisar()   lee tu registro y avisa lo nuevo
 --   La.Listas() -> { [qid] = true }   las listas que conoce
 -- Ajuste: rutas.avisoLista (de fábrica, sí).
@@ -62,7 +65,18 @@ local function avisar(nuevas)
 	if #quedan == 0 then return end
 	-- 1.7.3: alguien nuevo la ve una vez (el mismo apunte que el renglón de tu chat: PartyChat.lua)
 	local Cg = AlfaBase.ChatGrupo
+	-- 1.7.7 (mejora 6): ¿su línea ya salió (o viene en camino: la línea espera 3 s y este aviso 0,8 s) en tu chat?
+	local yaEnChat = true
+	for _, qid in ipairs(quedan) do
+		if not (Cg and Cg.DichaEnChat and Cg.DichaEnChat(qid)) then yaEnChat = false break end
+	end
+	-- Una sola voz: en «Tranquilo» te lo dice solo la línea de tu chat (antes el aviso iba además a la campanita).
+	-- Va ANTES de ListaDeMas: esa anota «ya la vio» y la línea de tu chat se callaría (el novato no sabría nada).
+	-- Si la línea no sale (en banda no se escucha el registro), el aviso sí.
+	if yaEnChat and N.Tranquilo and N.Tranquilo() then return end
 	if Cg and Cg.ListaDeMas and Cg.ListaDeMas(true) then return end
+	-- Fuera de Tranquilo se queda el aviso (trae «Llévame a entregarla») con yaEnChat: al irse solo no pasa a la
+	-- campanita (Momentos.lua).
 	local Ir = M.IrMision
 	local acciones = {}
 	local titulo, texto
@@ -88,7 +102,7 @@ local function avisar(nuevas)
 		acciones[#acciones + 1] = { texto = format(L["Entregar lo listo (%d)"], total), alClic = function() M.EntregarListas() end }
 	end
 	M.Aviso(titulo, texto, { icono = "ic-misiones", tono = "exito", acciones = acciones, prioridad = 3, caduca = 120,
-		menor = true, -- 1.5.9: en «Tranquilo» solo el renglón del chat
+		yaEnChat = yaEnChat or nil, -- 1.7.7 (6): ya lo leíste en tu chat
 		sirve = "rutas.listas", dato = quedan, -- 1.7.2 (36): mientras alguna siga sin entregar
 		suceso = "rutas.lista." .. tostring(quedan[1]) })
 end

@@ -27,6 +27,14 @@
 --   Cc.Abrir(q) -> ok      Cc.Cerrar()     Cc.Pintar()     Cc.Ventana() -> marco | nil
 --   Cc.Mision() -> q | nil (la de la ventana)
 --   Cc.Filas() -> { fila, ... } (para el banco)   Cc.Grupo() -> { { nombre, unidad, lider } }
+--
+-- 1.7.7 (15): terminaron juntos, aunque el grupo no se armara aquí. En un grupo de desconocidos (sin
+-- amigos ni gente de tu hermandad), fuera de instancias: entregas una misión que alguien del grupo
+-- llevaba contigo y, DOS MINUTOS después, si ya no les queda ninguna en común (lo dice el juego:
+-- RutaGrupo.QuienLleva; en un pueblo de misiones se llega a cero un momento hasta tomar las siguientes),
+-- un solo aviso con «Salir del grupo» y «Gracias y salir» (dice «¡Gracias por el grupo!» en el chat del
+-- grupo y te saca medio segundo después). Una vez por grupo; nada se manda solo.
+--   Cc.Comunes() -> cuántas     Cc.Terminaron(clave) -> ofreció?     Cc.ClaveGrupo() -> texto | nil
 
 local ADDON, M = ...
 local N = AlfaNucleo
@@ -558,6 +566,7 @@ function Cc.DeGrupo() return v and v.deGrupo or {} end
 function Cc.Olvidar()
 	mision, dejado = nil, false
 	for k in pairs(grupoPara) do grupoPara[k] = nil end
+	if Cc.comunHace then wipe(Cc.comunHace) wipe(Cc.ofrecido) end -- (1.7.7)
 	if v then v:Hide() end
 end
 
@@ -596,4 +605,144 @@ function Cc.AlEntregar(q)
 	})
 	return true
 end
-N.Evento("QUEST_TURNED_IN", function(_, q) Cc.AlEntregar(q) end)
+
+---------------------------------------------------------------------------
+-- 1.7.7 (15): terminaron juntos, con desconocidos
+---------------------------------------------------------------------------
+local FIN_ESPERA = 120   -- segundos tras entregar antes de mirar si les queda algo en común
+local COMUN_VALE = 600   -- una misión que llevaban juntos hace menos de esto cuenta como «común»
+local comunHace = {}     -- q -> GetTime: alguien de tu grupo la llevaba contigo
+local ofrecido = {}      -- clave del grupo -> true (una vez por grupo)
+Cc.comunHace, Cc.ofrecido = comunHace, ofrecido -- (para el banco)
+
+local function ahora() return GetTime and GetTime() or 0 end
+local function enInstancia() return U.EnInstancia() end
+local function quienLleva()
+	local C = N.Cliente
+	local f = C and C.QuienLleva
+	if type(f) ~= "function" then
+		local R = rawget(_G, "AlfaRuta")
+		f = type(R) == "table" and R.QuienLleva or nil
+	end
+	return type(f) == "function" and f or nil
+end
+local function misMisiones()
+	local C = N.Cliente
+	local l = C and C.MisionesDelDiario and C.MisionesDelDiario()
+	return type(l) == "table" and l or {}
+end
+
+-- El grupo de ahora, como texto (cambia si entra o sale alguien) | nil (banda, solo o un nombre secreto)
+function Cc.ClaveGrupo()
+	if not enGrupo() then return nil end
+	local t = {}
+	for i = 1, 4 do
+		local u = "party" .. i
+		if UnitExists and U.Leer(UnitExists(u)) then
+			local n = nombreDe(u)
+			if not n then return nil end
+			t[#t + 1] = n
+		end
+	end
+	if #t == 0 then return nil end
+	table.sort(t)
+	return concat(t, ",")
+end
+
+-- ¿Hay en tu grupo un amigo o alguien de tu hermandad? (ese es un grupo de siempre: no se propone dejarlo)
+local function deSiempre()
+	local F = rawget(_G, "C_FriendList")
+	for i = 1, 4 do
+		local u = "party" .. i
+		if UnitExists and U.Leer(UnitExists(u)) then
+			local okG, guid = pcall(UnitGUID or function() end, u)
+			guid = okG and U.Texto(guid) or nil
+			if not guid then return true end -- (sin saber quién es: mejor no)
+			if type(F) == "table" and N.SiJuego(F.IsFriend, guid) then return true end
+			if N.SiJuego(rawget(_G, "IsGuildMember"), guid) then return true end
+		end
+	end
+	return false
+end
+
+-- Cuántas de tus misiones lleva también alguien de tu grupo -> n | nil (el juego no lo sabe de nadie)
+function Cc.Comunes()
+	local f = quienLleva()
+	if not f or not enGrupo() then return nil end
+	local n, sabe = 0, false
+	local t = ahora()
+	local mias = misMisiones()
+	if #mias == 0 then return 0 end -- (entregaste la última que llevabas: ya no hay nada en común)
+	for _, q in ipairs(mias) do
+		for i = 1, 4 do
+			local u = "party" .. i
+			if UnitExists and U.Leer(UnitExists(u)) then
+				local si = f(u, q)
+				if si ~= nil then sabe = true end
+				if si == true then
+					n = n + 1
+					comunHace[q] = t
+					break
+				end
+			end
+		end
+	end
+	return sabe and n or nil
+end
+local function anotarComunes() if enGrupo() and not enInstancia() then pcall(Cc.Comunes) end end
+
+local function gracias()
+	local CI = rawget(_G, "C_ChatInfo")
+	local enviar = (type(CI) == "table" and type(CI.SendChatMessage) == "function" and CI.SendChatMessage) or rawget(_G, "SendChatMessage")
+	-- (revisión 1.7.7: con el chat bloqueado por el juego, sin la línea; pcall no evita el «Alfa se ha bloqueado»)
+	local bloqueado = type(CI) == "table" and type(CI.InChatMessagingLockdown) == "function" and N.SiJuego(CI.InChatMessagingLockdown)
+	if type(enviar) == "function" and enGrupo() and not bloqueado then pcall(enviar, L["¡Gracias por el grupo!"], "PARTY") end
+	-- (la línea primero; medio segundo después, fuera de pelea, sales)
+	N.Despues(0.5, function()
+		if N.FueraDeCombate then N.FueraDeCombate("manada.salir", Cc.SalirDelGrupo) else Cc.SalirDelGrupo() end
+	end)
+end
+Cc.Gracias = gracias
+
+function Cc.Terminaron(clave)
+	if not (clave and enGrupo()) or ofrecido[clave] or Cc.ClaveGrupo() ~= clave or enInstancia() then return false end
+	if enCombate() then
+		if N.FueraDeCombate then N.FueraDeCombate("manada.terminaron", function() Cc.Terminaron(clave) end) end
+		return false
+	end
+	if deSiempre() then return false end
+	local n = Cc.Comunes()
+	if n ~= 0 then return false end -- (les queda algo, o el juego no lo sabe)
+	ofrecido[clave] = true
+	U.Aviso({
+		titulo = L["¿Terminaron juntos?"],
+		texto = L["Ya no les queda ninguna misión en común. Si ya acabaron, sales del grupo con un clic."],
+		icono = "ic-manada", duracion = 20, sirve = 120, detalle = true,
+		acciones = {
+			{ texto = L["Gracias y salir"], alClic = function() gracias() end },
+			{ texto = L["Salir del grupo"], alClic = function() Cc.SalirDelGrupo() end },
+		},
+	})
+	return true
+end
+
+N.Evento("QUEST_TURNED_IN", function(_, q)
+	if Cc.AlEntregar(q) then
+		local c = Cc.ClaveGrupo()
+		if c then ofrecido[c] = true end -- (ya se le preguntó: una vez por grupo)
+		return
+	end
+	q = tonumber(q)
+	local t = q and comunHace[q]
+	comunHace[q or 0] = nil
+	if not (t and ahora() - t <= COMUN_VALE) or enInstancia() then return end
+	local clave = Cc.ClaveGrupo()
+	if not clave or ofrecido[clave] then return end
+	N.UnaSiNo("manada.terminaron", FIN_ESPERA, function() Cc.Terminaron(clave) end)
+end)
+-- Lo que llevan juntos se mira antes de entregar (al entregar, el otro quizá ya la entregó).
+local function anotarLuego() N.UnaSiNo("manada.comunes", 2, anotarComunes) end
+N.Evento("GROUP_ROSTER_UPDATE", anotarLuego)
+N.Evento("QUEST_ACCEPTED", anotarLuego)
+N.Evento("QUEST_LOG_UPDATE", anotarLuego)
+N.Evento("UNIT_QUEST_LOG_CHANGED", function(_, u) if type(u) == "string" and not U.Secreto(u) and u:match("^party%d$") then anotarLuego() end end)

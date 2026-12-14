@@ -200,7 +200,7 @@ PASO("bug 3: la cuenta del objeto es la de SU meta y se pone al día con el moto
     b.Label:SetFontObject(GameFontNormal)
   end
   if not b.Icon then b.Icon = b:CreateTexture(nil, "ARTWORK") end
-  b.itemID = 9999
+  b.itemID = 9999 b.alfaLleva = true -- (1.7.7: lo pone Botones.lua; «lleva algo» ya no es «se ve»)
   b:Show()
   Ob.Enganchar()
   Ob.Pintar()
@@ -222,7 +222,7 @@ PASO("bug 3: el aro «úsalo ya» se prende cerca del lugar de su meta, sin blan
   con(_G, { UnitExists = function() return false end }, function()
     con(C_Item, { IsUsableItem = function() return true end }, function()
       -- (Comodidades lo vacía sin el objeto en tus bolsas: aquí lo llevas)
-      b.itemID = 9999 b:Show()
+      b.itemID = 9999 b.alfaLleva = true b:Show()
       REVISA(Ob.Listo(b) == true, "junto al lugar de su meta y sin blanco, el aro no dice «úsalo ya»")
       yo.wx, yo.wy = m.mundo.wx + 400, m.mundo.wy
       REVISA(not Ob.Listo(b), "lejos del lugar dice «úsalo ya»")

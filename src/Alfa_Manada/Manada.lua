@@ -122,6 +122,9 @@ function AlfaManada.Compartir(si)
 end
 
 function AlfaManada.Comparte() return on("compartir") end
+-- 1.7.7 (13): ¿alguien con Alfa te oye ahora? (compartes y llegó un mensaje de otro Alfa de tu zona en 10 min)
+-- Lo que necesita que alguien conteste (llamar a la manada, cambiar de plano) solo se ofrece con esto.
+function AlfaManada.HayQuienCerca() return on("compartir") and R.HayQuienCerca() or false end
 
 function AlfaManada.Abrir() P.Abrir() end
 -- 1.3.7: «Sigues a X» de Hoy deja de seguir con un clic.
@@ -186,9 +189,15 @@ function AlfaManada.Tablon() return M.Tablon and M.Tablon.Lista() or {} end
 -- 1.3.8: «Busco grupo para X» al tablón de tu hermandad (el clic derecho de una
 -- misión de élite o de mazmorra en Rutas). tipo: "m" mazmorra | "q" misión | "f" farmear.
 -- 1.4.3 (62): opts = { busca = "t" | "s" | "d" | "ts" ... } (a quién busca una mazmorra).
+-- 1.7.7 (mejora 9): con opts.qid, el texto con el enlace de la misión queda escrito en tu caja del chat (tú eliges el
+-- canal y das Intro; Buscador.EscribirEnChat): sin hermandad ya no termina en «Necesitas una hermandad». Con
+-- hermandad, además, al tablón.
 function AlfaManada.BuscoGrupo(texto, tipo, opts)
-	if not M.Tablon then return false end
-	return M.Tablon.PonerYDecir(tipo or "m", texto, opts)
+	local q = type(opts) == "table" and tonumber(opts.qid) or nil
+	local escrito = q and M.Buscador and M.Buscador.EscribirEnChat and M.Buscador.EscribirEnChat(q) or false
+	if not M.Tablon then return escrito end
+	if escrito and not (IsInGuild and IsInGuild()) then return true end
+	return M.Tablon.PonerYDecir(tipo or "m", texto, opts) or escrito
 end
 -- 1.3.8: la ficha de un lobo por su nombre (la página de La Jauría la abre con un clic).
 function AlfaManada.Ficha(nombre)
@@ -234,7 +243,7 @@ local function ayuda()
 		{ "/alfa manada silenciar <nombre>", L["sus avisos ya no te salen (otra vez: vuelven)"] },
 		{ "/alfa manada silenciados", L["a quién silenciaste"] },
 	}) do
-		DEFAULT_CHAT_FRAME:AddMessage("  " .. hex .. l[1] .. "|r  " .. l[2])
+		N.LineaChat("  " .. hex .. l[1] .. "|r  " .. l[2])
 	end
 end
 
@@ -289,7 +298,7 @@ local function estado()
 	end
 	local s = S.Actual()
 	if s then lineas[#lineas + 1] = L["Siguiendo a %s."]:format(s.nombre or "?") end
-	for _, l in ipairs(lineas) do DEFAULT_CHAT_FRAME:AddMessage("  " .. l) end
+	for _, l in ipairs(lineas) do N.LineaChat("  " .. l) end
 end
 
 N.Comando("manada", function(rest)
@@ -463,6 +472,33 @@ local function preguntarSola(intento)
 	end
 	P.Preguntar()
 end
+
+-- 1.7.7 (20): la sonda del buscador de grupos del juego (GruposJuego.lua, 1.7.0-1.7.6) ya contestó «no» y se
+-- quitó. Lo que anotó (AlfaNucleoDB.manada.gruposJuego: solo números de misión) se va de tus archivos una vez,
+-- con una copia antes en AlfaRespaldosDB.limpieza (la de los datos muertos, Alfa_Comodidades/Limpieza.lua),
+-- que se borra sola con ella. Es la primera mudanza de los datos de la manada (N.MigracionDatos).
+local LIMPIEZA_DIAS = 14
+function M.QuitarGruposJuego(d)
+	if type(d) ~= "table" or d.gruposJuego == nil then return false end
+	local db = type(N.ArchivoRespaldos) == "function" and N.ArchivoRespaldos() or rawget(_G, "AlfaRespaldosDB")
+	if type(db) ~= "table" then
+		db = {}
+		AlfaRespaldosDB = db
+	end
+	local r = db.limpieza
+	if type(r) ~= "table" then
+		local t = time and time() or 0
+		r = { t = t, hasta = t + LIMPIEZA_DIAS * 86400, v = "1.7.7", cuenta = {}, pj = {} }
+		db.limpieza = r
+	end
+	r.nucleo = type(r.nucleo) == "table" and r.nucleo or {}
+	if r.nucleo["manada.gruposJuego"] == nil then
+		r.nucleo["manada.gruposJuego"] = type(N.CopiarTabla) == "function" and N.CopiarTabla(d.gruposJuego) or d.gruposJuego
+	end
+	d.gruposJuego = nil
+	return true
+end
+if N.MigracionDatos then N.MigracionDatos(ID, 1, M.QuitarGruposJuego) end
 
 N.AlConectar(function()
 	-- La 0.1.0 preguntaba por compartir con la hermandad: La Jauría es otra

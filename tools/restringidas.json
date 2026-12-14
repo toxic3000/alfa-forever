@@ -17,5 +17,8 @@
  "src/Alfa_Nucleo/Kit/Piezas.lua|:SetPropagateKeyboardInput": "1.5.0 (U25): el diálogo de Alfa (K.Modal) deja pasar las teclas al juego salvo Esc; las dos llamadas van con «not InCombatLockdown()» (en combate no se toca: nunca se come las teclas)",
  "src/Alfa_Nucleo/Kit/Plantillas.lua|:SetPropagateKeyboardInput": "1.4.8 (U8): el teclado del asistente solo se toma fuera de combate: poner() revisa InCombatLockdown(), OnKeyDown sale en una pelea y PLAYER_REGEN_DISABLED suelta el teclado",
  "src/Alfa_Nucleo/Kit/Ventanas.lua|:SetPropagateKeyboardInput": "fuera de combate: la llamada va tras enCombate()/InCombatLockdown() (en combate la tecla sigue al juego) (el velo de los diálogos no sale en una pelea)",
- "src/Alfa_Pesca/Pagina.lua|:SetPropagateKeyboardInput": "armarCaptura() solo corre desde el clic de «elegir tecla», que antes revisa InCombatLockdown()"
+ "src/Alfa_Pesca/Pagina.lua|:SetPropagateKeyboardInput": "armarCaptura() solo corre desde el clic de «elegir tecla», que antes revisa InCombatLockdown()",
+ "src/Alfa_Rutas/RutaGrupo.lua|C_ChatInfo.SendChatMessage": "1.7.7 (12): «Pídesela» a quien no usa Alfa: solo desde tu clic en «Pedírsela» (o al acabar la pelea que lo aplazó), una línea al grupo, freno de 30 s, en pcall y nunca con el chat bloqueado",
+ "src/Alfa_Rutas/RutaGrupo.lua|SendChatMessage": "el mismo envío de arriba (nombre viejo del juego)",
+ "src/Alfa_Manada/CazanContigo.lua|SendChatMessage": "1.7.7 (15): «¡Gracias por el grupo!» solo desde el botón «Gracias y salir» del aviso (tu clic), en pcall; usa también C_ChatInfo.SendChatMessage"
 }

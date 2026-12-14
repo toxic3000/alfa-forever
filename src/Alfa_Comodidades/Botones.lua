@@ -29,14 +29,18 @@
 --
 -- 1.7.0: con el recuadro de tu guía a la vista van dentro de él, en su fila
 -- «Ahora» (qol.buttonDock, de fábrica); sin él, sueltos en su lugar.
+-- 1.7.7: van con el recuadro: cerrado (o escondido en una mazmorra, o Alfa oculto), se guardan con él y su
+-- tecla sigue sirviendo; solo la pelea los deja donde estaban. Aquí se decide todo (Bt.Estado).
 --
 --   Bt.Nombres() -> { nombre, ... }          los del botón de blanco (solo leer)
 --   Bt.Macro(lista, primero, marca, ping) -> texto | nil
 --   Bt.Objeto() -> itemID | nil              lo que lleva el botón del objeto
 --   Bt.QuierePiedra() -> bool
 --   Bt.Restablecer()                         los botones a su lugar de fábrica
---   Bt.Acoplar(marco, x, y) -> acciones | nil   dentro del recuadro (nil: sueltos)
---   Bt.Acciones() -> { { clave, boton, texto }, ... } | nil   los que se ven ahí, de derecha a izquierda
+--   Bt.Acoplar(marco, x, y, razon) -> acciones | nil   dentro del recuadro (nil: se escondió; razon "pelea": quietos)
+--   Bt.Estado() -> "sueltos" | "guardados" | "dentro" | "quietos"      Bt.Tenue(si)  el recuadro atenuado
+--   Bt.Acciones() -> { { clave, boton, texto }, ... } | nil   los que lleva ahí, de derecha a izquierda
+--   Bt.Brillo(b, si, objeto)   Bt.SondaTecla(b)   Bt.ConTecla() -> { nombre, ... }
 
 local ADDON, M = ...
 local N, L = M.N, M.L
@@ -311,18 +315,52 @@ end
 -- 1.7.0: dentro del recuadro de tu guía
 ---------------------------------------------------------------------------
 -- Toxic: «que no esté flotando todo por todos lados». Con el recuadro a la
--- vista van en su fila «Ahora», de derecha a izquierda y sin huecos; sin él
--- (lo cerraste, o en una mazmorra con la guía guardada), sueltos en tu lugar de
--- siempre. Siguen siendo hijos de la pantalla: un botón seguro dentro del
+-- vista van en su fila «Ahora», de derecha a izquierda y sin huecos (hasta la
+-- 1.7.6, sin él andaban sueltos: ver abajo, 1.7.7). Siguen siendo hijos de la pantalla: un botón seguro dentro del
 -- recuadro lo volvería protegido, y en la pelea el juego no lo dejaría ni
 -- estirarse. El recuadro (Rutas/Rastreador.lua) dice dónde va su fila y aquí se
 -- ponen, siempre fuera de combate: lo que cambie en la pelea se acomoda al salir.
+--
+-- 1.7.7 (frente R): Toxic, 13/12: «cuando quito el recuadro, el ícono se queda en la pantalla; que vaya ligado a
+-- él». Hasta aquí había dos dueños: el recuadro decía dónde y, al esconderse, los soltaba; esto solo miraba
+-- N.Oculto(). Ahora aquí se decide todo y el recuadro solo informa (Bt.Acoplar). Los estados, en orden:
+--   sueltos    «Dentro del recuadro de tu guía» (qol.buttonDock) apagado, o no hay recuadro: como siempre
+--   guardados  Alfa oculto, Zen, el recuadro cerrado (la ×, su tecla, /alfa guia), una mazmorra con «Ocultar»,
+--              entrar con él cerrado: escondidos SIN borrar lo que hacen (su tecla sigue sirviendo)
+--   dentro     el recuadro a la vista dio su fila «Ahora»
+--   quietos    el recuadro se escondió SOLO por la pelea (ui.combat = «Ocultar»): se quedan donde los usas
+-- «Lleva algo» (b.alfaLleva) no es «se ve»: lo que llevan lo ponen ponerObjeto/ponerBlanco/ponerRaro, y solo
+-- ponerVista los enseña o esconde (por N.FueraDeCombate, la misma clave: gana lo último). En la pelea el juego no
+-- deja esconder un botón de acción: guardados a destiempo se quedan donde estaban, a media luz (SetAlpha no es
+-- protegido), y se esconden ahí mismo al terminar, sin brincar. Atenuado el recuadro (ui.combat = «Atenuar»),
+-- también a media luz. Nunca por debajo de 0,5 mientras se puedan clicar; con el ratón encima, enteros.
 local TAM_DENTRO, SEP_DENTRO, NIVEL_DENTRO = 28, 4, 25
+local MEDIA_LUZ = 0.5
 Bt.TAM_DENTRO, Bt.SEP_DENTRO = TAM_DENTRO, SEP_DENTRO
 local orden = {}              -- de derecha a izquierda: apuntar, el objeto, la piedra, el raro
 local dentro = nil            -- { marco, x, y }: donde los quiere el recuadro
 local adentro = false         -- ¿ya están ahí? (lo de verdad: en combate puede ir atrasado)
 local puesto = {}             -- lo último que se puso, para no volver a ponerlo igual
+local quieto = false          -- el recuadro se escondió solo por la pelea
+local alcance                 -- (más abajo: el color de alcance del objeto)
+local tenue = false           -- el recuadro, atenuado en la pelea (Rastreador.lua, Rs.Atenuar)
+
+-- ¿Hay un recuadro que los lleve? (Alfa_Rutas apagado: sueltos, como siempre)
+local function hayRecuadro()
+	local R = rawget(_G, "AlfaRuta")
+	return type(R) == "table" and type(R.AbrirRastreador) == "function"
+end
+
+-- -> "sueltos" | "guardados" | "dentro" | "quietos"
+local function estadoBotones()
+	if not Ca.On("buttonDock") or not hayRecuadro() then return "sueltos" end
+	if N.Oculto() then return "guardados" end
+	local F = dentro and dentro.marco
+	if F and F.IsVisible and F:IsVisible() then return "dentro" end
+	if quieto then return "quietos" end
+	return "guardados"
+end
+Bt.Estado = estadoBotones
 
 local function sueltos()
 	local p, s = lugarGuardado(), escala()
@@ -342,7 +380,7 @@ local function enElRecuadro(F, der, arr)
 	local e, nivel = F:GetEffectiveScale() / UIParent:GetEffectiveScale(), F:GetFrameLevel() + NIVEL_DENTRO
 	local vistos, bit = 0, 1
 	for _, b in ipairs(orden) do
-		if b:IsShown() then vistos = vistos + bit end
+		if b.alfaLleva then vistos = vistos + bit end
 		bit = bit * 2
 	end
 	local p = puesto
@@ -358,48 +396,104 @@ local function enElRecuadro(F, der, arr)
 		b:SetFrameLevel(nivel)
 		b:ClearAllPoints()
 		b:SetPoint("TOPRIGHT", UIParent, "BOTTOMLEFT", der - ox - dentro.x - k * (TAM_DENTRO + SEP_DENTRO), arr - oy - dentro.y)
-		if b:IsShown() then k = k + 1 end
+		if b.alfaLleva then k = k + 1 end
 	end
 	return true
 end
 
-local function ponerLugar()
+-- La media luz: lo único que cambia al momento (también en la pelea). Solo el marco del botón, nunca sus texturas.
+local function ponerAlfa()
 	if not base then return end
-	local F = dentro and dentro.marco
-	local der, arr = F and F:GetRight(), F and F:GetTop()
-	local va = der ~= nil and arr ~= nil
-	if va then
-		if not enElRecuadro(F, der, arr) then return end
-	else
-		sueltos()
-	end
-	adentro = va
+	local e = estadoBotones()
+	local media = e == "guardados" or (e == "dentro" and tenue)
 	for _, b in ipairs(juego_) do
-		b.alfaDentro = va or nil
-		b.Etiqueta:SetShown(not va) -- (en el recuadro, lo que hace lo dice la fila)
-		ponerEtiqueta(b)
+		local a = (media and not b.encima) and MEDIA_LUZ or 1
+		if b:GetAlpha() ~= a then b:SetAlpha(a) end
 	end
+end
+
+-- Guardado, el del objeto sigue midiendo su alcance (sin dibujar): la tarjeta del detalle lo lee.
+local function vigilarAlcance()
+	if item and item.alfaLleva and not item:IsShown() then
+		N.Cada("comodidades.botones.alcance", 0.5, function()
+			if not (item.alfaLleva and not item:IsShown()) then N.Quitar("comodidades.botones.alcance") return end
+			alcance(item, 0.5)
+		end)
+	else
+		N.Quitar("comodidades.botones.alcance")
+	end
+end
+
+-- La única que enseña o esconde los botones y los pone en su lugar (siempre fuera de combate).
+local function ponerVista()
+	if not base then return end
+	local e = estadoBotones()
+	local ver = e ~= "guardados"
+	for _, b in ipairs(juego_) do
+		local si = (ver and b.alfaLleva) and true or false
+		if si ~= b:IsShown() then if si then b:Show() else b:Hide() end end
+	end
+	if e == "dentro" then
+		local F = dentro.marco
+		local der, arr = F:GetRight(), F:GetTop()
+		if der ~= nil and arr ~= nil then
+			if enElRecuadro(F, der, arr) or not adentro then
+				adentro = true
+				for _, b in ipairs(juego_) do
+					b.alfaDentro = true
+					b.Etiqueta:SetShown(false) -- (en el recuadro, lo que hace lo dice la fila)
+					ponerEtiqueta(b)
+				end
+			end
+		end
+	elseif e == "sueltos" then
+		sueltos()
+		adentro = false
+		for _, b in ipairs(juego_) do
+			b.alfaDentro = nil
+			b.Etiqueta:SetShown(true)
+			ponerEtiqueta(b)
+		end
+	elseif e == "guardados" then
+		adentro = false -- (no se mueven: al volver el recuadro se ponen en su fila)
+	end
+	ponerAlfa()
+	vigilarAlcance()
 end
 
 local function acomodar()
 	if not base then return end
-	N.FueraDeCombate("comodidades.botones.lugar", ponerLugar)
+	ponerAlfa()
+	N.FueraDeCombate("comodidades.botones.lugar", ponerVista)
 end
 
 -- El recuadro dice dónde: la esquina de arriba a la derecha de la fila, a `x` de su lado
--- derecho y a `y` de su borde de arriba. Sin marco, sueltos. Se llama en cada pintada: si nada
+-- derecho y a `y` de su borde de arriba. Sin marco: el recuadro se escondió, y `razon` = "pelea" si fue solo
+-- por la pelea (se quedan donde los usas); cualquier otra, se guardan. Se llama en cada pintada: si nada
 -- cambió, no cuesta nada. -> las acciones que ya están ahí (Bt.Acciones) | nil
-function Bt.Acoplar(marco, x, y)
+function Bt.Acoplar(marco, x, y, razon)
 	if marco and not Ca.On("buttonDock") then marco = nil end
 	if marco then
+		quieto = false
 		if not dentro then dentro = {} end
 		dentro.marco, dentro.x, dentro.y = marco, x or 0, y or 0
 		acomodar()
-	elseif dentro then
-		dentro = nil
-		acomodar()
+	else
+		local q = razon == "pelea"
+		if dentro or q ~= quieto then
+			dentro, quieto = nil, q
+			acomodar()
+		end
 	end
 	return Bt.Acciones()
+end
+
+-- El recuadro, atenuado en la pelea (o ya no): los botones con él.
+function Bt.Tenue(si)
+	si = si and true or false
+	if si == tenue then return end
+	tenue = si
+	ponerAlfa()
 end
 
 -- Lo que hace cada botón, en palabras.
@@ -431,7 +525,7 @@ function Bt.Acciones()
 	if not adentro then return nil end
 	local n, primera, peso = 0, nil, -1
 	for _, b in ipairs(orden) do
-		if b:IsShown() then
+		if b.alfaLleva then
 			n = n + 1
 			local a = acciones[n]
 			if not a then
@@ -455,7 +549,7 @@ local function cambioLoQueSeVe()
 	if not base then return end
 	local s = ""
 	for _, b in ipairs(orden) do
-		if b:IsShown() then s = s .. b.alfaClave .. "\1" .. tostring(b.id or b.Etiqueta:GetText()) .. (b.alfaEmpieza and "!" or "") .. "\2" end
+		if b.alfaLleva then s = s .. b.alfaClave .. "\1" .. tostring(b.id or b.Etiqueta:GetText()) .. (b.alfaEmpieza and "!" or "") .. "\2" end
 	end
 	if s == firmaVista then return end
 	firmaVista = s
@@ -544,6 +638,7 @@ local function nuevo(nombre, globo)
 	-- (los scripts de ratón: los botones sí toman el clic)
 	b:SetScript("OnEnter", function(self)
 		self.encima = true
+		if self:GetAlpha() < 1 then self:SetAlpha(1) end -- (a media luz: con el ratón encima, entero)
 		pintar(self)
 		local T = rawget(_G, "GameTooltip")
 		if T and globo then
@@ -559,6 +654,7 @@ local function nuevo(nombre, globo)
 	end)
 	b:SetScript("OnLeave", function(self)
 		self.encima = nil
+		ponerAlfa()
 		pintar(self)
 		local T = rawget(_G, "GameTooltip")
 		if T and T.GetOwner and T:GetOwner() == self then T:Hide() end
@@ -606,7 +702,7 @@ end
 
 -- El color de alcance: solo mientras se ve, cada 0,2 s y nunca en combate
 -- (el juego no deja preguntar el alcance a un addon en combate).
-local function alcance(b, dt)
+alcance = function(b, dt)
 	b.t = (b.t or 0) + dt
 	if b.t < 0.2 then return end
 	b.t = 0
@@ -632,7 +728,8 @@ local function ponerObjeto(b, id)
 		b:SetAttribute("type", x and "item" or nil)
 		b:SetAttribute("item", x and ("item:" .. x) or nil)
 		b.id, b.itemID, b.lejos, b.tint = x, x, nil, nil
-		if x then pintarObjeto(b) b:Show() else b:Hide() end
+		b.alfaLleva = x ~= nil or nil
+		if x then pintarObjeto(b) end
 		cambioLoQueSeVe()
 	end)
 	if b.id then pintarObjeto(b) end
@@ -688,7 +785,7 @@ local function ponerBlanco(b)
 		b.colorEtiqueta = plato and COLOR_TIPO[tipo] or nil
 		if b.colorEtiqueta then b.Etiqueta:SetTextColor(N.Kit.Color(b.colorEtiqueta)) else b.Etiqueta:SetTextColor(N.Kit.Color("textoSuave")) end
 		b.sirve = sirveAhora()
-		if texto and b.sirve then b:Show() else b:Hide() end
+		b.alfaLleva = (texto and b.sirve) and true or nil
 		cambioLoQueSeVe()
 	end)
 end
@@ -710,11 +807,16 @@ end
 
 -- 1.5.0 (oleada 3): el brillo del objeto que empieza una misión (qol.questLoot):
 -- un borde del acento que late (una animación del juego, sin OnUpdate).
-function Bt.Brillo(b, si)
+-- 1.7.7 (mejora 3): late unos segundos cuando llega un objeto nuevo y luego queda el borde quieto (antes latía
+-- sin fin, y volvía a empezar en cada repaso: algo que siempre late enseña a no mirarlo). `id`: el objeto.
+Bt.LATIDO = 10 -- segundos
+function Bt.Brillo(b, si, id)
 	if not b then return end
 	b.alfaEmpieza = si and true or nil
 	if not si then
 		if b.Brillo then b.Brillo.Latido:Stop() b.Brillo:Hide() end
+		b.alfaBrilloDe = nil
+		N.Quitar("comodidades.botones.latido")
 		return
 	end
 	if not b.Brillo then
@@ -733,7 +835,11 @@ function Bt.Brillo(b, si)
 		b.Brillo = g
 	end
 	b.Brillo:Show()
-	if not N.Ajuste("ui.reduceMotion") then b.Brillo.Latido:Play() end
+	if b.alfaBrilloDe == (id or true) then return end -- (el mismo objeto: no vuelve a latir)
+	b.alfaBrilloDe = id or true
+	if N.Ajuste("ui.reduceMotion") then return end
+	b.Brillo.Latido:Play()
+	N.Una("comodidades.botones.latido", Bt.LATIDO, function() if b.Brillo then b.Brillo.Latido:Stop() end end)
 end
 
 -- 1.5.0 (oleada 3): el mismo botón para quien arma otro (EspacioBolsas.lua: AlfaBagButton).
@@ -765,7 +871,7 @@ local function ponerRaro(b)
 		b:SetAttribute("type", texto and "macro" or nil)
 		b:SetAttribute("macrotext", texto)
 		b.Etiqueta:SetText(raros.lista[raros.ciclo] or "")
-		if texto then b:Show() else b:Hide() end
+		b.alfaLleva = texto ~= nil or nil
 		cambioLoQueSeVe()
 	end)
 end
@@ -821,6 +927,38 @@ local function siguienteMarca(tipo)
 	if not tipo or not Ca.On("markTarget") or marcaDe(tipo) ~= "cycle" or not Bt.PuedeMarcar() then return false end
 	clics = clics + 1
 	return true
+end
+
+---------------------------------------------------------------------------
+-- 1.7.7 (R5, T3/T4): ¿la tecla llega a un botón guardado? Solo el juego lo dice (S: el juego hace clic en el
+-- botón por su nombre sin mirar si se ve; AlfaStepButton ya depende de eso desde la 1.5.0). Una sonda callada:
+-- un clic que llega a un botón escondido es su tecla, salvo el de la tarjeta del objeto del recuadro o del
+-- detalle (hace clic en el mismo botón: Rutas/Rastreador.lua la anota en b.alfaTarjetas y b.alfaClicTarjeta).
+---------------------------------------------------------------------------
+local function deLaTarjeta(b)
+	local t0 = tonumber(b.alfaClicTarjeta)
+	if t0 and GetTime and GetTime() - t0 < 0.2 then return true end
+	for _, t in ipairs(type(b.alfaTarjetas) == "table" and b.alfaTarjetas or {}) do
+		if t.IsVisible and t:IsVisible() and t.IsMouseOver and t:IsMouseOver() then return true end
+	end
+	return false
+end
+function Bt.SondaTecla(b)
+	if not b or b:IsShown() or deLaTarjeta(b) then return end
+	if N.FaltaProbar and N.FaltaProbar("recuadro.tecla") then
+		N.Probado("recuadro.tecla", "si", L["La tecla usó un botón del paso con el recuadro cerrado."])
+	end
+end
+
+-- -> { clave, ... } de los botones del paso que tienen tecla (solo leer)
+function Bt.ConTecla()
+	local f, out = juego("GetBindingKey"), {}
+	if not f then return out end
+	for _, n in ipairs({ "AlfaQuestItemButton", "AlfaTargetButton", "AlfaHearthButton", "AlfaRareButton" }) do
+		local ok, k = pcall(f, "CLICK " .. n .. ":LeftButton")
+		if ok and type(k) == "string" and k ~= "" then out[#out + 1] = n end
+	end
+	return out
 end
 
 local function armar()
@@ -879,6 +1017,13 @@ local function armar()
 	orden[1], orden[2], orden[3], orden[4] = blanco, item, piedra, raro
 	for _, b in ipairs(juego_) do
 		b:HookScript("OnShow", function() for _, o in ipairs(juego_) do ponerEtiqueta(o) end end)
+		b:HookScript("PostClick", function(self, _, abajo)
+			if abajo then return end
+			Bt.SondaTecla(self)
+			-- 1.7.7 (mejora 16): cuántas veces usas cada uno (solo en tu PC; Nucleo/Uso.lua, la página «recuadro»)
+			local U = N.Uso
+			if U and U.Anotar and self.alfaClave then U.Anotar("recuadro", "boton." .. self.alfaClave) end
+		end)
 	end
 	Bt.item, Bt.piedra, Bt.blanco, Bt.raro, Bt.tecla = item, piedra, blanco, raro, tecla
 	acomodar()
@@ -917,7 +1062,7 @@ function Bt.Repasar()
 		obj = M.Empieza.Actual()
 		empieza = obj ~= nil
 	end
-	Bt.Brillo(item, empieza)
+	Bt.Brillo(item, empieza, empieza and obj or nil)
 	ponerObjeto(item, obj)
 	ponerObjeto(piedra, Ca.Activa("hearthButton") and visible and Bt.QuierePiedra() and PIEDRA or nil)
 
@@ -993,12 +1138,13 @@ end)
 N.Escuchar("RARE_NEARBY", Bt.Pronto)
 N.Escuchar("QUEST_LOOT_CHANGED", Bt.Pronto)
 N.Escuchar("FLIGHT_MARK_CHANGED", Bt.Pronto)
-N.Escuchar("ALFA_HIDDEN", Bt.Pronto)
+N.Escuchar("ALFA_HIDDEN", function() acomodar() Bt.Pronto() end)
 N.Escuchar("SETTING_CHANGED", function(ruta)
 	if type(ruta) ~= "string" then return end
 	if ruta == "" or ruta == "qol" or ruta == "qol.buttonScale" or ruta == "qol.buttonTextSide" then acomodar() end
 	if ruta == "" or ruta == "qol" or ruta == "qol.buttonDock" then
 		if not Ca.On("buttonDock") then Bt.Acoplar(nil) end
+		acomodar() -- (prendido con el recuadro cerrado: guardados)
 		N.Emitir("ALFA_BOTONES") -- (prendido, el recuadro los vuelve a pedir)
 	end
 	if ruta == "" or ruta == "qol" or ruta:sub(1, 4) == "qol." then
@@ -1006,3 +1152,25 @@ N.Escuchar("SETTING_CHANGED", function(ruta)
 		Bt.Pronto()
 	end
 end)
+
+-- 1.7.7 (R): lo que solo el juego contesta, en /alfa confirmar. Uno a la vista (que se van con el recuadro) y dos
+-- sondas calladas: si la tecla llega a un botón guardado (T4) y qué botones tienen tecla (T3).
+if N.PorProbar then
+	N.PorProbar({ id = "recuadro.botones", modulo = "comodidades", orden = 1, minutos = 2, titulo = L["Los botones se van con tu recuadro"],
+		paso = L["Con un objeto o un enemigo del paso a la vista, cierra el recuadro con su ×. Luego ábrelo con /alfa guia."],
+		ojo = { pregunta = L["¿Los botones se fueron con el recuadro y volvieron a su línea al abrirlo?"], si = L["Sí, van con él"], no = L["No, se quedaron"] } })
+	N.PorProbar({ id = "recuadro.tecla", modulo = "comodidades", orden = 60, callado = true, sonda = true,
+		titulo = L["La tecla de un botón del paso con el recuadro cerrado"],
+		paso = L["Con el recuadro cerrado, usa la tecla que le pusiste al objeto de misión."],
+		aplica = function()
+			if #Bt.ConTecla() > 0 then return true end
+			return false, L["No tienes tecla para ningún botón del paso."]
+		end })
+	N.PorProbar({ id = "recuadro.teclas", modulo = "comodidades", orden = 61, callado = true, titulo = L["Tus teclas de los botones del paso"],
+		paso = L["Se marca sola al entrar."],
+		hecho = function()
+			local n = #Bt.ConTecla()
+			if n > 0 then return "si", format(L["%d botones del paso tienen tecla."], n) end
+			return "no", L["Ningún botón del paso tiene tecla: con el recuadro cerrado solo los usas abriéndolo."]
+		end })
+end

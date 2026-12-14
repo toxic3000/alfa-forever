@@ -205,7 +205,8 @@ PASO("nada se pierde: lo callado queda en la campanita", function()
   local titulos = {}
   for _, e in ipairs(N.Avisos()) do titulos[#titulos + 1] = tostring(e.titulo) end
   REVISA(#titulos >= 1, "la campanita está vacía")
-  REVISA(ENLISTADAS:find("Lista para entregar", 1, true), "«¡Lista para entregar!» no quedó en la campanita: " .. ENLISTADAS:sub(1, 300))
+  -- 1.7.7 (mejora 6, una sola voz): en Tranquilo la línea del chat basta; «¡Lista para entregar!» ya no va a la campanita
+  REVISA(not ENLISTADAS:find("Lista para entregar", 1, true), "«¡Lista para entregar!» quedó en la campanita aunque ya salió en tu chat: " .. ENLISTADAS:sub(1, 300))
   -- 1.7.2 (36): ya las entregaste: el renglón se va solo
   REVISA(not table.concat(titulos, " ; "):find("Lista para entregar", 1, true), "ya las entregaste y la campanita lo sigue diciendo")
 end)

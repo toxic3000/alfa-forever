@@ -1,0 +1,19 @@
+{
+ "Por clase: el color de la clase de cada uno, y dos de la misma clase con tonos distintos. Un solo color: el que tú elijas. Según la vida: verde, amarillo y rojo según lo que le queda.": "По классу: цвет класса каждого, а у двоих одного класса — разные оттенки. Один цвет: тот, что выберешь. По здоровью: зелёный, жёлтый и красный в зависимости от остатка.",
+ "Dos guerreros y un mago: llena, a media y baja (con el borde de «En peligro»).": "Два воина и маг: полная, половина и мало (с рамкой «В опасности»).",
+ "Cada quien su tono": "Каждому свой оттенок",
+ "Entra en grupo o escribe /alfa curacion prueba20: los de la misma clase llevan tonos distintos de su color.": "Вступи в группу или введи /alfa curacion prueba20: у игроков одного класса разные оттенки их цвета.",
+ "¿Distingues a cada quien por su color, aun a dos de la misma clase?": "Ты различаешь каждого по цвету, даже двоих одного класса?",
+ "Sí, se distinguen": "Да, различаю",
+ "No, se parecen": "Нет, похожи",
+ "Tus marcos de Curación están apagados.": "Твои рамки Исцеления выключены.",
+ "Tu color no es «Por clase».": "Твой цвет не «По классу».",
+ "Ver con 20": "Показать 20",
+ "Tu grupo en las mazmorras": "Твоя группа в подземельях",
+ "Alfa mira solo, sin que hagas nada, si el juego esconde quién es quién en tu grupo.": "Alfa сам проверяет, без твоих действий, скрывает ли игра, кто есть кто в твоей группе.",
+ "llegó escondido %d veces": "скрыто раз: %d",
+ "se lee bien dentro de las mazmorras": "в подземельях читается нормально",
+ "Los colores de las clases": "Цвета классов",
+ "Alfa compara solo los colores de las nueve clases con los que conoce.": "Alfa сам сравнивает цвета девяти классов с теми, что знает.",
+ "los nueve, como siempre": "все девять, как всегда"
+}

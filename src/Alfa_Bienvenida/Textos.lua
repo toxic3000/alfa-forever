@@ -1626,6 +1626,15 @@ M.EN["Inicio"] = "Home"
 M.EN["Oficios y oro"] = "Trades and gold"
 M.EN["Mi personaje"] = "My character"
 
+-- 1.7.7: la nota de la versión
+M.EN["Cada cosa en su lugar"] = "Everything in its place"
+M.EN["Los botones del paso van con tu recuadro: si lo cierras, se van con él y su tecla sigue sirviendo. Al entregar, el recuadro te dice cómo sigue la historia."] = "The step buttons go with your tracker: close it and they go with it, and their key still works. When you turn in, the tracker tells you how the story goes on."
+M.EN["La primera vez que entras a un grupo, Alfa te ofrece una pestaña «Grupo» en el chat. Clic derecho en una pestaña para hacer otras a tu manera."] = "The first time you join a group, Alfa offers you a \"Group\" tab in the chat. Right-click a tab to make others your way."
+M.EN["En los cuadritos del grupo, cada quien lleva su propio tono de su clase: dos guerreros ya no se ven iguales."] = "In the group frames, everyone gets their own shade of their class: two warriors no longer look the same."
+M.EN["Al grupo solo va lo que le sirve, y «Pedírsela» funciona con quien no usa Alfa: escribe en el grupo con tu clic."] = "Only what helps goes to the group, and \"Ask for it\" works with players who don't use Alfa: your click writes in group chat."
+M.EN["Tu personaje, mejor armado: la habilidad nueva a tu barra, lo que llega en tus próximos niveles y «Ponte esto» que sabe de tu arma y de tu plan."] = "A better-built character: the new ability on your bar, what comes in your next levels, and \"Wear this\" that knows your weapon and your build."
+M.EN["El seguimiento del juego ya no se esconde en plena pelea, para que tus barras de acción no se muevan."] = "The game's quest tracker no longer hides mid-fight, so your action bars don't move."
+
 -- 1.7.6: la nota de la versión
 M.EN["Sin ir y venir"] = "No back and forth"
 M.EN["Si la guía te lleva a terminar algo en una zona por la que ya pasaste, luego sigue por donde ibas: ya no te regresa al otro lado del mar por lo que quedó atrás."] = "If the guide takes you to finish something in a zone you already passed through, it then goes on from where you were: no more sending you back across the sea for what was left behind."

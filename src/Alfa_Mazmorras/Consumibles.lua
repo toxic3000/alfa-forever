@@ -6,7 +6,8 @@
 --   * comida de bufo («Bien alimentado»), desde el nivel COMIDA o en banda;
 --   * frasco o elixir, solo en banda;
 --   * piedra de salud, si hay un brujo en tu grupo (o lo eres) y no llevas;
---   * munición, si eres cazador y te quedan pocas.
+--   * munición, si eres cazador y te quedan pocas;
+--   * 1.7.7 (37): la piedra de afilar o el contrapeso que llevas, si tu arma no tiene nada (Co.Afilar).
 -- Una vez por jefe y por entrada; nunca en combate; espera a que Alfa esté
 -- libre (N.AlLibre) para no taparte una cinemática o una pantalla de carga.
 -- Solo se leen tus propios bufos y tus bolsas, nada del enemigo.
@@ -121,6 +122,41 @@ local function tengoPiedra()
 	return false
 end
 
+-- 1.7.7 (37): una piedra de afilar (filos) o un contrapeso (mazas y bastones) que llevas y tu arma sin nada: daño gratis
+-- que se queda en la bolsa. Ids del juego (los de VMaNGOS, GPL-2+: item_template, sus «Sharpening Stone» y «Weightstone»
+-- de menor a mayor). La elemental sirve a cualquier arma cuerpo a cuerpo. Si no la llevas, no se dice nada (nada de
+-- empujar compras). El arma se lee una sola vez para todo Alfa: AlfaInicio.Arma (Alfa_Inicio/Clase.lua).
+Co.AFILAR = {
+	filo = { 2862, 2863, 2871, 7964, 12404, 18262 },
+	peso = { 3239, 3240, 3241, 7965, 12643, 18262 },
+}
+-- Subclase de arma (Enum.ItemWeaponSubclass): hachas, armas de asta, espadas y dagas; mazas y bastones.
+local FILO = { [0] = true, [1] = true, [6] = true, [7] = true, [8] = true, [15] = true }
+local PESO = { [4] = true, [5] = true, [10] = true }
+
+-- -> texto | nil
+function Co.Afilar()
+	local Ai = rawget(_G, "AlfaInicio")
+	if not (type(Ai) == "table" and type(Ai.Arma) == "function") then return nil end
+	local id = GetInventoryItemID and leer(D.Llamar(GetInventoryItemID, "player", 16))
+	if type(id) ~= "number" then return nil end
+	local CI = rawget(_G, "C_Item")
+	local fn = (type(CI) == "table" and CI.GetItemInfoInstant) or rawget(_G, "GetItemInfoInstant")
+	if type(fn) ~= "function" then return nil end
+	local ok, _, _, _, _, _, claseObj, sub = pcall(fn, id)
+	claseObj, sub = ok and leer(claseObj), ok and leer(sub)
+	if claseObj ~= 2 then return nil end
+	local lista = FILO[sub] and Co.AFILAR.filo or PESO[sub] and Co.AFILAR.peso or nil
+	if not lista then return nil end
+	local n = 0
+	for _, x in ipairs(lista) do n = n + cuantos(x) end
+	if n == 0 then return nil end
+	local okA, arma = pcall(Ai.Arma, 0)
+	if not (okA and type(arma) == "table") or arma.tiene then return nil end
+	return FILO[sub] and L["Usa la piedra de afilar que llevas: tu arma no tiene nada"]
+		or L["Usa el contrapeso que llevas: tu arma no tiene nada"]
+end
+
 -- Lo que te falta: -> { texto, ... }
 function Co.Faltas(enBanda)
 	local out = {}
@@ -129,6 +165,8 @@ function Co.Faltas(enBanda)
 	if not comida and (enBanda or nivel >= COMIDA) then out[#out + 1] = L["Comida de bufo («Bien alimentado»)"] end
 	if enBanda and not elixir then out[#out + 1] = L["Un frasco o un elixir"] end
 	if hayBrujo() and not tengoPiedra() then out[#out + 1] = L["Una piedra de salud (pídela a tu brujo)"] end
+	local afilar = Co.Afilar()
+	if afilar then out[#out + 1] = afilar end
 	if clase("player") == "HUNTER" and GetInventoryItemCount then
 		local n = leer(D.Llamar(GetInventoryItemCount, "player", 0))
 		if type(n) == "number" and n < MUNICION then

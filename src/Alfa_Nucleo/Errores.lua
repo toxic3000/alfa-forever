@@ -674,4 +674,23 @@ do
 		N.Evento("ADDON_ACTION_BLOCKED", function(_, addon, fn) N.AnotarBloqueo(addon, fn) end)
 		N.Evento("ADDON_ACTION_FORBIDDEN", function(_, addon, fn) N.AnotarBloqueo(addon, fn) end)
 	end
+	-- 1.7.7 (T10, el canario de los bloqueos silenciosos): HideUIPanel/ShowUIPanel y compañía, llamados por un
+	-- addon en pelea, no disparan ADDON_ACTION_BLOCKED: el juego solo dice «Acción de interfaz bloqueada»
+	-- (DisplayInterfaceActionBlockedMessage, UIParent.lua) y nadie sabía quién fue. Se anota solo si un archivo
+	-- de Alfa está en la pila (la vía de ADDON_ACTION_BLOCKED también lo llama, pero desde el evento del juego:
+	-- esa ya se anotó arriba y aquí no cuenta dos veces). fn = «silencioso».
+	--   N.BloqueosSilenciosos() -> cuántos van en esta sesión
+	local silenciosos = 0
+	function N.BloqueosSilenciosos() return silenciosos end
+	local function canario()
+		local addon, archivo = nil, donde()
+		if not archivo then return end
+		addon = archivo:match("^(Alfa[%w_]*)/")
+		if not addon then return end
+		silenciosos = silenciosos + 1
+		N.AnotarBloqueo(addon, "silencioso")
+	end
+	if type(hooksecurefunc) == "function" and type(rawget(_G, "DisplayInterfaceActionBlockedMessage")) == "function" then
+		pcall(hooksecurefunc, "DisplayInterfaceActionBlockedMessage", function() pcall(canario) end)
+	end
 end

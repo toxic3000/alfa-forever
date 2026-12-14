@@ -12,7 +12,11 @@
 -- apaga con manada.llamados. (1.3.1) 1A nunca por susurro; un 1B solo vale
 -- si llamaste hace menos de VALE segundos, y uno por persona en cada llamado.
 --
---   Ll.Llamar() -> ok, por qué ("compartir" | "lugar" | "pronto" | "via")
+--   Ll.Llamar() -> ok, por qué ("compartir" | "nadie" | "lugar" | "pronto" | "via")
+--
+-- 1.7.7 (13): solo se llama si alguien con Alfa te oye (R.HayQuienCerca: un mensaje de otro Alfa de tu
+-- zona en 10 min). Antes decía «Te aviso quién viene» sin saber si había quién. Un llamado que llega de tu
+-- zona también cuenta como oír a alguien.
 
 local ADDON, M = ...
 local N = AlfaNucleo
@@ -60,6 +64,7 @@ local ultimo = -math.huge
 local vienen = {} -- clave -> true: ya dijo «¡voy!» a este llamado (1.3.1)
 function Ll.Llamar()
 	if not on("compartir") then return false, "compartir" end
+	if not M.Red.HayQuienCerca() then return false, "nadie" end
 	local map, x, y = U.MiPosicion()
 	if not map then return false, "lugar" end
 	local ahora = U.Ahora()
@@ -75,6 +80,7 @@ end
 
 local MOTIVOS = {
 	compartir = "Para llamar a la manada, deja que te vean en el mapa (La Jauría).",
+	nadie = "Nadie con Alfa te oye ahora.",
 	lugar = "Alfa no sabe en qué zona estás.",
 	pronto = "Ya llamaste a la manada hace un momento. Espera un poco.",
 	via = "Ahora no se puede llamar a la manada: Alfa busca cómo unirse a ella.",
@@ -102,6 +108,7 @@ M.Red.Oyentes.A = function(clave, remitente, _, f, canal)
 	if not (map and x and y) then return end
 	local mio = U.MiPosicion()
 	if mio ~= map then return end
+	M.Red.OirLobo(map) -- (1.7.7, 13)
 	local ahora = U.Ahora()
 	if oidos[clave] and ahora - oidos[clave] < ESPERA then return end
 	U.Podar(oidos, ESPERA, ahora) -- (1.3.1)

@@ -133,6 +133,39 @@ local function parrafo(padre, rol, color, lineas)
 	return f
 end
 
+-- 1.7.7: un renglón: una nota y, a su derecha, un botón chico (o ninguno). Para lo que la
+-- página dice de paso (lo que te debe tu clase, tu arma, lo que llega en tus próximos niveles).
+--   r:Set(texto, boton?)   boton = { texto, alClic, icono }
+local function renglon(padre)
+	local f = CreateFrame("Frame", nil, padre)
+	f.Texto = K.Texto(f, "nota", "textoSuave")
+	f.Texto:SetPoint("TOPLEFT", f, "TOPLEFT", 0, 0)
+	f.Boton = K.Boton(f, "", function() if f.alClic then f.alClic() end end, { tipo = "fantasma", tam = "chico" })
+	f.Boton:Hide()
+	function f:Set(s, b)
+		K.Escribir(self.Texto, s or "")
+		self.alClic = b and b.alClic or nil
+		if b then
+			self.Boton:SetTexto(b.texto)
+			if b.icono then self.Boton:SetIcono(b.icono) end
+		end
+		self.Boton:SetShown(b ~= nil)
+		K.Mostrar(self, (s or "") ~= "")
+	end
+	function f:Acomodar(ancho)
+		local bw = self.Boton:IsShown() and (K.num(self.Boton:AnchoNatural(), 80) + ESP.m) or 0
+		local h = K.Parrafo(self.Texto, max(120, ancho - bw), 3)
+		if bw > 0 then
+			self.Boton:ClearAllPoints()
+			self.Boton:SetPoint("RIGHT", self, "TOPRIGHT", 0, -floor(max(h, K.num(self.Boton:GetHeight(), 22)) / 2))
+			h = max(h, K.num(self.Boton:GetHeight(), 22))
+		end
+		self:SetSize(ancho, h)
+		return h
+	end
+	return f
+end
+
 -- 1.5.0: mover la ventana principal sin el motor: la ventana de Alfa si sabe
 -- hacerlo (N.Ventana.Desplazar), si no, su marco de desplazamiento del juego
 -- (SetVerticalScroll, dentro de su rango) y que su barra se acomode
@@ -215,19 +248,20 @@ local function ahora(e)
 	-- fuera del plan no cambia el consejo: se avisa con una insignia).
 	local desviado = fuera > 0 and (fuera >= 3 or fuera > st.hechos)
 	if libres == 0 and desviado then
+		-- 1.7.7 (24): primero seguir desde lo que ya tienes (gratis); reiniciar, con tu instructor.
 		local d = { icono = "ic-aviso", tono = "aviso", sobre = L["Tus talentos"], titulo = L["Tus puntos van por otro camino"],
-			texto = format(L["Tienes %d puntos fuera de %s. Alfa nunca quita talentos: reinícialos con tu entrenador de clase y Alfa pone este plan con un clic. O elige el plan de la rama que ya llevas."], fuera, b.titulo or ""),
+			texto = format(L["Tienes %d puntos fuera de %s. Alfa nunca quita talentos: sigue desde lo que ya tienes, o reinícialos con tu instructor de clase."], fuera, b.titulo or ""),
 			insignias = { { N.Plural(fuera, L["%d punto fuera del plan"], L["%d puntos fuera del plan"]), "aviso" } } }
+		-- (si llevas otra rama, el plan de esa rama es la base)
+		local base = b
 		local mia = M.SpecActual()
 		if mia and mia ~= b.spec then
 			local e2 = M.Eleccion()
 			local otro = M.Elegir(e2.objetivo, e2.estilo, mia)
-			if otro and otro.spec == mia then
-				d.accion = { texto = format(L["Seguir un plan de %s"], M.NombreSpec(otro)), icono = "ic-seguir",
-					alClic = function() M.ElegirBuild(e2.objetivo, e2.estilo, mia) P.Rehacer() end }
-			end
+			if otro and otro.spec == mia then base = otro end
 		end
-		d.secundaria = { texto = L["Abrir la ventana de talentos"], alClic = abrirVentanaJuego, seguro = seguroTalentos }
+		d.accion = { texto = L["Seguir desde mi árbol"], icono = "ic-seguir", alClic = function() P.DesdeArbol(base) end }
+		d.secundaria = { texto = L["Llévame a reiniciar"], alClic = function() M.LlevarAReiniciar() end }
 		return d
 	end
 	-- Hay punto libre y se puede tomar.
@@ -334,7 +368,10 @@ local function bloqueCamino(padre)
 		local insignias = {}
 		local rama = M.NombreSpec(b)
 		if rama then insignias[#insignias + 1] = { rama, "clase" } end
-		if b.armas and NOMBRE_ARMAS[b.armas] then insignias[#insignias + 1] = { NOMBRE_ARMAS[b.armas], "neutro" } end
+		if b.armas and NOMBRE_ARMAS[b.armas] then
+			-- 1.7.7 (25): en aviso si lo que llevas en las manos no es lo que pide el plan
+			insignias[#insignias + 1] = { NOMBRE_ARMAS[b.armas], M.ArmaPlan and M.ArmaPlan(b) and "aviso" or "neutro" }
+		end
 		local rec = M.Recomendado(b.objetivo)
 		if rec and rec.id == b.id then insignias[#insignias + 1] = { L["Recomendado por Alfa"], "acento" } end
 		if b.importado then insignias[#insignias + 1] = { L["Importado"], "mazmorra" } end
@@ -584,8 +621,76 @@ local function interruptor(clave)
 	return function(fila) return K.Interruptor(fila, { clave = clave }) end
 end
 
+---------------------------------------------------------------------------
+-- 1b. 1.7.7: lo que la página dice de paso
+---------------------------------------------------------------------------
+P.PROXIMOS = 3      -- niveles que se miran adelante (y el hito si está a 5 o menos)
+P.NOMBRES_PROXIMOS = 3
+
+-- 24: seguir desde tu árbol (el plan nuevo es «Tu plan (desde tu árbol)»).
+function P.DesdeArbol(base)
+	local nuevo, razon = M.Compartir.DesdeArbol(base)
+	if not nuevo then
+		N.Imprimir(razon == "vacio" and L["No tienes talentos puestos todavía."] or L["El juego todavía no carga tu árbol."])
+		return
+	end
+	M.UsarBuild(nuevo.id)
+	P.Rehacer()
+end
+
+-- 22: «Hasta el 40: Montar, Golpe heroico (Rango 5) y 2 más. Junta 1 oro 20 de plata para entrenar.»
+local function textoProximos(e)
+	if not N.Proximos then return nil end
+	local x, por = N.Proximos(P.PROXIMOS)
+	if not x then
+		if por == "filtro" then
+			return L["Marca «No disponible» en el filtro de tu instructor y te digo lo que llega en tus próximos niveles."]
+		end
+		return nil
+	end
+	local nombres = {}
+	-- (lo del hito primero: es lo que se espera)
+	if x.hito then
+		for _, s in ipairs(x.lista) do if s.l == x.hito then nombres[#nombres + 1] = format(L["%s (al %d)"], s.texto, s.l) end end
+		local b = e and e.build
+		local p = b and b.picks and b.picks[x.hito - 9]
+		if p and p.rank == 1 then
+			local n = T.Nombre(p.spell) or p.nombre
+			if n then nombres[#nombres + 1] = format(L["%s (al %d, talento)"], n, x.hito) end
+		end
+	end
+	for _, s in ipairs(x.lista) do if s.l ~= x.hito then nombres[#nombres + 1] = format(L["%s (al %d)"], s.texto, s.l) end end
+	if #nombres == 0 then return nil end
+	local ver = {}
+	for i = 1, min(P.NOMBRES_PROXIMOS, #nombres) do ver[i] = nombres[i] end
+	local lista = table.concat(ver, ", ")
+	if #nombres > #ver then lista = format(L["%s y %d más"], lista, #nombres - #ver) end
+	local t = format(L["Hasta el %d: %s."], x.hasta, lista)
+	if (x.costo or 0) > 0 then t = t .. " " .. format(L["Junta %s para entrenar."], N.Dinero(x.costo, true)) end
+	return t
+end
+P.TextoProximos = textoProximos
+
+function P.LlenarRenglones(e)
+	if not ui.renglones then return end
+	local Mc = M.MisionClase
+	local debe = Mc and Mc.Debe and Mc.Debe(function() if P.Visible() then P.Rehacer() end end) or nil
+	ui.rDebe:Set(debe and format(L["Te falta %s: te la da una misión de tu clase."], debe.nombre) or nil,
+		debe and { texto = L["Llévame"], icono = "ic-flecha", alClic = function() Mc.LlevarDebe(debe) end } or nil)
+	local arma = e and e.build and M.ArmaPlan and M.ArmaPlan(e.build) or nil
+	ui.rArma:Set(arma and arma.texto or nil, arma and { texto = L["Buscar mi arma"], alClic = function() P.Ir("equipo") end } or nil)
+	ui.rProximos:Set(textoProximos(e))
+	K.Mostrar(ui.renglones, ui.rDebe:IsShown() or ui.rArma:IsShown() or ui.rProximos:IsShown())
+end
+
 local function construirTalentos()
 	local t = K.Tablero(view, { margen = N.MargenPagina(), accion = "accion" })
+	-- 1b. 1.7.7: lo que la página dice de paso, un renglón cada cosa (23, 25 y 22)
+	ui.renglones = K.Pila(t.Extra, { espacio = ESP.s })
+	ui.rDebe = ui.renglones:Agregar(renglon(ui.renglones))
+	ui.rArma = ui.renglones:Agregar(renglon(ui.renglones))
+	ui.rProximos = ui.renglones:Agregar(renglon(ui.renglones))
+	t:AgregarBloque(ui.renglones)
 	-- 2. Tu camino
 	ui.camino = t:AgregarBloque(bloqueCamino(t.Extra))
 	-- 3. Tu árbol
@@ -638,6 +743,8 @@ local function construirTalentos()
 		iconoJuego(t.Accion, tex)
 		local b = e.build
 		local hay = b ~= nil
+		-- 1b.
+		P.LlenarRenglones(e)
 		-- 2.
 		K.Mostrar(ui.camino, hay)
 		if hay then ui.camino:Llenar(e) end
@@ -646,7 +753,7 @@ local function construirTalentos()
 		ui.lienzo:Set(e)
 		ui.arbol.Seccion:Set(L["Tu árbol"], {
 			cuenta = (e.st and not e.foto) and format("%d/%d", e.st.hechos, e.st.total) or nil,
-			enlace = { texto = L["Abrir la ventana del juego"], alClic = abrirVentanaJuego, seguro = seguroTalentos },
+			enlace = { texto = L["Abrir la ventana de talentos"], alClic = abrirVentanaJuego, seguro = seguroTalentos },
 		})
 		-- 4. Lo que sigue, los primeros PLAN_VISIBLE; lo hecho y lo de
 		-- después se ven con "Ver todo el plan".
@@ -692,14 +799,14 @@ local function construirTalentos()
 		local n = #M.Compartir.Lista()
 		local mas = {
 			{ icono = "ic-bolsas", titulo = L["Equipo y estadísticas"], texto = L["Qué estadísticas buscar y lo mejor que puedes usar en tu nivel."],
-				alClic = function() P.Ir("equipo") end, secundaria = { texto = L["Abrir"], alClic = function() P.Ir("equipo") end } },
+				alClic = function() P.Ir("equipo") end },
 			{ icono = "ic-manada", titulo = L["Compartir con la manada"], texto = L["Pasa tu plan de talentos a un amigo o usa el que te pasen."],
 				insignias = n > 0 and { { n == 1 and L["1 importado"] or format(L["%d importados"], n), "neutro" } } or nil,
-				alClic = function() P.Ir("compartir") end, secundaria = { texto = L["Abrir"], alClic = function() P.Ir("compartir") end } },
+				alClic = function() P.Ir("compartir") end },
 		}
 		if hayCombate() then
 			mas[#mas + 1] = { icono = "ic-alerta", titulo = L["Ayudas de combate"], texto = L["Qué presionar y en qué orden, avisos de reacción, la barra de golpe y el medidor de daño."],
-				alClic = abrirCombate, secundaria = { texto = L["Abrir"], alClic = abrirCombate } }
+				alClic = abrirCombate }
 		end
 		ui.mas:Llenar(mas)
 		-- 6b. Domar para enseñar (1.5.7, C1): con los datos de Alfa (se cargan aquí, fuera de combate).
@@ -920,6 +1027,8 @@ local function construirEquipo()
 	t:AgregarBloque(g)
 	g = grupo(t.Extra, L["Lo mejor para tu nivel"])
 	ui.gEquipo = g
+	ui.rOficio = g:Agregar(renglon(g)) -- 1.7.7 (38)
+	ui.rArmadura = g:Agregar(renglon(g)) -- 1.7.7 (29)
 	ui.buscar = g:Agregar(K.Tarjeta(g, { variante = "normal" }))
 	ui.equipo = g:Agregar(bloqueEquipo(g))
 	t:AgregarBloque(g)
@@ -941,7 +1050,18 @@ local function construirEquipo()
 		K.Mostrar(t.Extra, true)
 		-- Los pesos de las flechas de mejora.
 		local activa = M.Pesos.Activa() == b.id
-		if activa then
+		-- 1.7.7 (31): los pesos de tu plan están puestos, pero la rama la elige otra cosa (Ajustes): dilo y ofrece arreglarlo
+		local _, _, _, textoFuente = M.Pesos.Fuente()
+		if activa and not M.Pesos.Manda(b) and textoFuente then
+			t:SetAccion({ icono = "ic-aviso", tono = "aviso", titulo = L["Tus flechas de mejora no usan tu plan"],
+				texto = textoFuente,
+				estado = { texto = L["Sin activar"], tono = "aviso" },
+				accion = { texto = L["Usar mi plan"], icono = "ic-exito", alClic = function()
+					M.Pesos.UsarMiPlan()
+					P.Rehacer()
+				end },
+				secundaria = { texto = L["Volver a automático"], alClic = function() M.Pesos.Desactivar() P.Rehacer() end } })
+		elseif activa then
 			t:SetAccion({ icono = "ic-exito", tono = "exito", titulo = L["Tus flechas de mejora usan tu plan"],
 				texto = format(L["Al comparar objetos, Alfa valora más lo que pide %s: lo de arriba en la lista de estadísticas."], b.titulo or ""),
 				estado = { texto = L["Activo"], tono = "exito" },
@@ -961,6 +1081,18 @@ local function construirEquipo()
 				end } })
 		end
 		ui.stats:Llenar(M.Pesos.Orden(b))
+		-- 1.7.7 (38): lo que tu oficio te puede hacer (se busca aparte, en pedazos)
+		local Ox = M.OficioEquipo
+		ui.rOficio:Set(Ox and Ox.Linea(function() if P.Visible() then P.Rehacer() end end) or nil)
+		-- 1.7.7 (29): con el nivel para Placas o Malla pero sin aprenderlas, Alfa no te las ofrece: dilo y lleva al instructor
+		local Q = N.Equipo
+		local porAprender
+		if Q and type(Q.ArmaduraPorAprender) == "function" then
+			local ok, r = N.Intentar("builds.armadura", Q.ArmaduraPorAprender)
+			porAprender = ok and r or nil
+		end
+		ui.rArmadura:Set(porAprender and L["Aprende Placas o Malla con tu instructor: así Alfa también te ofrece esas piezas."] or nil,
+			porAprender and { texto = L["Llévame"], alClic = function() M.LlevarAlInstructor() end } or nil)
 		-- Equipo: buscando, sin buscar o con resultados.
 		local ocupado, frac = M.Equipo.Ocupado()
 		local res = M.Equipo.Resultado(b)

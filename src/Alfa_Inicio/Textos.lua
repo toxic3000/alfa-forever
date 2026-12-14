@@ -1020,3 +1020,8 @@ M.EN["Tu ruta: %s"] = "Your route: %s"
 M.EN["¿Qué quieres hacer? Marca una o varias"] = "What do you want to do? Check one or more"
 M.EN["Mientras entrabas: %d cosa"] = "While you were logging in: %d thing"
 M.EN["Mientras entrabas: %d cosas"] = "While you were logging in: %d things"
+
+-- 1.7.7 (equipo: 30, la tarjeta de nivel dice lo que ya te puedes poner)
+M.EN["Ya puedes ponerte 1 pieza que llevas en tus bolsas."] = "You can now wear 1 piece from your bags."
+M.EN["Ya puedes ponerte %d piezas que llevas en tus bolsas."] = "You can now wear %d pieces from your bags."
+M.EN["Aprende Placas o Malla con tu instructor: llevas piezas que ya te tocan."] = "Learn Plate or Mail from your trainer: you carry pieces that are yours now."

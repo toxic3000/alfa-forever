@@ -665,3 +665,15 @@ M.EN["Botones sin tocar en lo que abres: %s"] = "Untouched buttons in what you d
 M.EN["Aún no hay nada contado: abre Alfa y úsala un rato."] = "Nothing counted yet: open Alfa and use it for a while."
 M.EN["qué páginas y botones de Alfa usas más y cuáles nunca (solo en tu PC)"] = "which Alfa pages and buttons you use most and which never (only on your PC)"
 -- (fin de 1.7.1 confirmar)
+-- 1.7.7 (barras): sondas de solo lectura (SondasJuego.lua)
+M.EN["Tus barras de acción"] = "Your action bars"
+M.EN["Juega como siempre, también cambiando de actitud o de forma en una pelea."] = "Play as usual, including switching stance or form during a fight."
+M.EN["Una vez la barra se quedó en otra página (%s)."] = "Once the bar stayed on another page (%s)."
+M.EN["%d veces la barra se quedó en otra página (la última, %s)."] = "%d times the bar stayed on another page (the last one, %s)."
+M.EN["Al empezar una pelea, tu tecla %s hacía otra cosa (%s)."] = "When a fight started, your %s key did something else (%s)."
+M.EN["%d cambios de barra, todos bien."] = "%d bar changes, all fine."
+M.EN["Funciones viejas del juego"] = "The game's old functions"
+M.EN["Nada que hacer: Alfa solo lo lee."] = "Nothing to do: Alfa only reads it."
+M.EN["El juego las trae prendidas."] = "The game has them turned on."
+M.EN["El juego las trae apagadas."] = "The game has them turned off."
+-- (fin de 1.7.7 barras)

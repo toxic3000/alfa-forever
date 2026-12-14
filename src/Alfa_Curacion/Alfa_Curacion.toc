@@ -16,6 +16,7 @@ Marcos.lua
 Tamanos.lua
 SinBuff.lua
 Color.lua
+Tonos.lua
 Peligro.lua
 Mana.lua
 Listos.lua

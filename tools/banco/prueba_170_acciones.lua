@@ -330,16 +330,27 @@ PASO("con dos pantallas (la del juego no empieza en el cero)", function()
   pintar()
 end)
 
-PASO("sin el recuadro andan sueltos, y al volver entran", function()
+-- 1.7.7 (R, B-1): antes este paso exigía el error. Toxic, 13/12: «si cierro el recuadro, el ítem ese de las misiones
+-- se sigue quedando ahí». Cerrado el recuadro, los botones se guardan con él: nada suelto en la pantalla, y su tecla
+-- sigue sirviendo (no se les borra lo que hacen). Quien los quiera sueltos apaga «Dentro del recuadro de tu guía».
+PASO("sin el recuadro se guardan (su tecla sigue), y al volver entran", function()
   local b = _G.AlfaTargetButton
   Rs.Ocultar() RUN_TIMERS(2)
   REVISA(not F:IsShown() and not Bt.Dentro(), "cerrado el recuadro siguen dentro")
-  REVISA(b:IsShown() and b:GetWidth() == 36 and b.Etiqueta:IsShown() and b.Etiqueta:GetText() == "Ogro Peñasco Quemado", "sueltos no vuelven a ser los de siempre")
+  REVISA(not b:IsShown(), "cerrado el recuadro, el de apuntar se queda suelto en la pantalla")
+  REVISA(not _G.AlfaQuestItemButton:IsShown(), "cerrado el recuadro, el objeto que empieza una misión se queda suelto en la pantalla")
+  REVISA(b:GetAttribute("type") == "macro" and tostring(b:GetAttribute("macrotext")):find("Ogro Peñasco", 1, true),
+    "guardado, se le borró lo que hace: su tecla ya no apuntaría")
+  REVISA(_G.AlfaQuestItemButton:GetAttribute("item") == "item:4056", "guardado, el del objeto perdió su objeto: su tecla ya no lo usaría")
   Rs.Mostrar() RUN_TIMERS(2) pintar()
-  REVISA(Bt.Dentro() and revisar("de vuelta"), "al volver a abrirlo no entran")
-  -- el ajuste
+  REVISA(Bt.Dentro() and b:IsShown() and revisar("de vuelta"), "al volver a abrirlo no entran")
+  -- el ajuste: apagado, sueltos como siempre (con el recuadro abierto y cerrado)
   N.PonerAjuste("qol.buttonDock", false) RUN_TIMERS(2) pintar()
   REVISA(not Bt.Dentro() and Rs.Botones() == nil and b.Etiqueta:IsShown(), "con el ajuste apagado siguen dentro")
+  Rs.Ocultar() RUN_TIMERS(2)
+  REVISA(b:IsShown() and b:GetWidth() == 36 and b.Etiqueta:IsShown() and b.Etiqueta:GetText() == "Ogro Peñasco Quemado",
+    "con el ajuste apagado y el recuadro cerrado, sueltos no son los de siempre")
+  Rs.Mostrar() RUN_TIMERS(2) pintar()
   N.PonerAjuste("qol.buttonDock", true) RUN_TIMERS(2) pintar()
   REVISA(Bt.Dentro() and revisar("prendido otra vez"), "con el ajuste prendido no entran")
   -- «Ocultar en combate»: el recuadro se va y los botones se quedan donde los usas

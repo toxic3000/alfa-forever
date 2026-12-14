@@ -104,7 +104,7 @@ local ORDEN = {}
 B.ORDEN_GLOBO = {
 	"comodidades.misiones", "Alfa_Comodidades_ParaDespues", "comercio", "comodidades.equipo", "Alfa_Bolsas_Comparar",
 	"Alfa_Bolsas_Candado", "comodidades.marcas", "Alfa_Comercio_Pila", "enciclopedia.origen", "Alfa_Bolsas",
-	"Alfa_Manada:reloj", "Alfa_Enciclopedia:blanco", "Alfa_Manada", "Alfa_Manada:guaridas", "Alfa_Comodidades",
+	"Alfa_Manada:reloj", "Alfa_Enciclopedia:blanco", "Alfa_Manada", "Alfa_Manada:guaridas", "Alfa_Manada:companeros", "Alfa_Comodidades",
 	"enciclopedia.montura", "Alfa_Comodidades:ids", "Alfa_Comodidades:ids:u",
 }
 for i, d in ipairs(B.ORDEN_GLOBO) do ORDEN[d] = i end

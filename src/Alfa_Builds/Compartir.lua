@@ -10,12 +10,14 @@
 --   S.Importar(texto) -> build | nil, error
 --   S.Borrar(id) ; S.Lista() -> { build... }
 --   M.Importado(id) -> build | nil
+--   S.DesdeArbol(base) -> build | nil, razon   (1.7.7, 24: «Tu plan (desde tu árbol)», uno por personaje)
 
 -- 1.3.6: en lo que lees dice «plan de talentos» en vez de «build» (la cadena ALFA1; sigue igual).
 local ADDON, M = ...
 local N, L = M.N, M.L
 local S = {}
 M.Compartir = S
+local format = string.format
 
 local PREFIJO = "ALFA1"
 local MAX_TEXTO, MAX_TALENTOS, MAX_IMPORTADOS = 2000, 80, 12
@@ -96,17 +98,36 @@ S.ERRORES = {
 
 -- Convierte lo guardado en un build que el resto del módulo entiende.
 local function construir(id, g)
+	-- (la base es un plan de Alfa: nunca otro importado ni este mismo, que se armaría
+	-- a sí mismo sin fin al entrar)
 	local base
-	for _, b in ipairs(M.Builds()) do
-		if b.spec == g.spec and (b.objetivo == g.objetivo or not base) then base = b end
+	if g.base ~= nil and g.base ~= id and guardados()[g.base] == nil then base = M.Build(g.base) end
+	if base and base.importado then base = nil end
+	if not base then
+		for _, b in ipairs(M.Builds()) do
+			if b.spec == g.spec and (b.objetivo == g.objetivo or not base) then base = b end
+		end
 	end
 	base = base or M.Builds()[1]
+	local talentos = g.talentos
+	if g.desdeArbol and base then
+		-- (el porqué de cada talento, el del plan de Alfa en el que sigue)
+		local por = {}
+		for _, t in ipairs(base.talentos or {}) do if t[4] and not por[t[1]] then por[t[1]] = t end end
+		talentos = {}
+		for i, t in ipairs(g.talentos) do
+			local x = por[t[1]]
+			talentos[i] = { t[1], t[2], x and x[3], x and x[4] }
+		end
+	end
 	local b = {
 		id = id, clase = g.clase, spec = g.spec, objetivo = g.objetivo, estilo = g.estilo,
 		titulo = g.titulo, importado = true, data = M.DatosClase(),
-		resumen = L["Plan de talentos importado de una cadena. Alfa lo resuelve en tu árbol y te avisa si algún talento no existe."],
-		talentos = g.talentos, armas = base and base.armas, stats = base and base.stats,
-		consejos = {}, pesos = base and base.pesos,
+		resumen = g.desdeArbol and format(L["Lo que ya tienes en tu árbol y, después, lo que sigue de %s."], base and base.titulo or "")
+			or L["Plan de talentos importado de una cadena. Alfa lo resuelve en tu árbol y te avisa si algún talento no existe."],
+		talentos = talentos, armas = base and base.armas, stats = base and base.stats,
+		consejos = g.desdeArbol and base and base.consejos or {}, pesos = base and base.pesos,
+		desdeArbol = g.desdeArbol or nil, base = g.desdeArbol and base and base.id or nil,
 	}
 	return M.RegistrarSuelto(b)
 end
@@ -150,14 +171,14 @@ function S.Importar(texto)
 	for _, t in ipairs(talentos) do firma[#firma + 1] = t[1] .. "-" .. t[2] end
 	firma = table.concat(firma, ",")
 	for id, viejo in pairs(g) do
-		if type(viejo) == "table" and viejo.clase == clase and type(viejo.talentos) == "table" then
+		if id ~= S.ID_ARBOL and type(viejo) == "table" and viejo.clase == clase and type(viejo.talentos) == "table" then
 			local otra = {}
 			for _, t in ipairs(viejo.talentos) do otra[#otra + 1] = tostring(t[1]) .. "-" .. tostring(t[2]) end
 			if table.concat(otra, ",") == firma then return M.Importado(id), "repetido" end
 		end
 	end
 	local n = 0
-	for _ in pairs(g) do n = n + 1 end
+	for k in pairs(g) do if k ~= S.ID_ARBOL then n = n + 1 end end
 	if n >= MAX_IMPORTADOS then return nil, "lleno" end
 	local dc = M.DatosClase()
 	local spec = campos[3]
@@ -171,6 +192,59 @@ function S.Importar(texto)
 	local id = "imp-" .. tostring(time and time() or 0) .. "-" .. tostring(math.random(1000, 9999))
 	g[id] = { clase = clase, spec = spec, objetivo = objetivo, estilo = estilo, titulo = titulo, talentos = talentos, fecha = time and time() or 0 }
 	return M.Importado(id)
+end
+
+-- 1.7.7 (24): «Seguir desde mi árbol» (gratis). Un plan que respeta lo que ya pusiste
+-- (todos tus talentos de ahora, en el orden de tu árbol) y sigue con lo que falta del plan
+-- de Alfa `base`, hasta 51 puntos. Es UNO por personaje: cada vez se reescribe (nunca llena
+-- el tope de 12 importados) y no se recomienda: se llama «Tu plan (desde tu árbol)».
+S.ID_ARBOL = "imp-arbol"
+S.TOPE_PUNTOS = 51
+
+function S.DesdeArbol(base)
+	local T = M.Arbol
+	if base and base.desdeArbol and base.base then base = M.Build(base.base) or base end
+	local vivo = T.Actual()
+	if not (base and vivo) or vivo.foto then return nil, "sinarbol" end
+	local d = T.Disposicion(vivo)
+	local lista = {}
+	for _, n in ipairs(d.nodos) do
+		local v = vivo.nodos[n.id]
+		if v and v.activo > 0 and v.spell then lista[#lista + 1] = { n = n, r = v.activo, spell = v.spell } end
+	end
+	if #lista == 0 then return nil, "vacio" end
+	table.sort(lista, function(a, b)
+		if a.n.fila ~= b.n.fila then return a.n.fila < b.n.fila end
+		if (a.n.spec or 0) ~= (b.n.spec or 0) then return (a.n.spec or 0) < (b.n.spec or 0) end
+		return (a.n.col or 0) < (b.n.col or 0)
+	end)
+	local talentos, tiene, total = {}, {}, 0
+	for _, e in ipairs(lista) do
+		talentos[#talentos + 1] = { e.spell, e.r }
+		tiene[e.spell] = e.r
+		total = total + e.r
+	end
+	-- Lo que sigue del plan de Alfa, con el hechizo del nodo de tu árbol (Forever cambió algunos).
+	local res = T.Resolver(base, vivo)
+	for _, t in ipairs(base.talentos or {}) do
+		if total >= S.TOPE_PUNTOS then break end
+		local id = res.nodo[t[1]]
+		local spell = (id and vivo.nodos[id] and vivo.nodos[id].spell) or t[1]
+		local hasta = t[2]
+		if res.recorte[t[1]] then hasta = math.min(hasta, res.recorte[t[1]]) end
+		local ya = tiene[spell] or 0
+		if hasta > ya then
+			hasta = math.min(hasta, ya + (S.TOPE_PUNTOS - total))
+			talentos[#talentos + 1] = { spell, hasta }
+			total = total + (hasta - ya)
+			tiene[spell] = hasta
+		end
+	end
+	local g = guardados()
+	g[S.ID_ARBOL] = { clase = M.ClaseJugador(), spec = base.spec, objetivo = base.objetivo, estilo = base.estilo,
+		titulo = L["Tu plan (desde tu árbol)"], talentos = talentos, fecha = time and time() or 0, base = not base.importado and base.id or nil, desdeArbol = true }
+	M.OlvidarSuelto(S.ID_ARBOL)
+	return M.Importado(S.ID_ARBOL)
 end
 
 function S.Borrar(id)

@@ -97,6 +97,7 @@ step("Cambiar de plano", function()
     local mia = Gu.Actual()
     check(mia and mia.capa == 7994, "no supo tu plano")
     local map = mia and mia.map or 1429
+    R.OirLobo(map) -- (1.7.7, 13: cambiar de plano necesita a alguien con Alfa que te oiga en tu zona)
     check(Pl.Estado().nivel == "tranquilo", "sin gente no dijo tranquilo")
     check(not Pl.Revisar(), "tranquilo, sugirió cambiar")
     -- Se llena: 6 jugadores, 4 presas tomadas, un nodo que se te fue.

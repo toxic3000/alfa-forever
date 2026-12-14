@@ -94,6 +94,14 @@ local GRUPOS = {
 		{ k = "copiarNombre", titulo = L["«Copiar el nombre» en el clic derecho"],
 			texto = L["Clic derecho en un jugador (su retrato, su nombre en el chat, tu grupo o tu hermandad) y «Copiar el nombre»: te lo deja listo para pegar, con todo y acentos."],
 			buscar = "copy name, copy player name, right click menu, unit popup" },
+		-- 1.7.7 (frente P, Pestanas.lua): pestañas del chat con lo que quieras ver; General sigue igual.
+		{ k = "pestanaGrupo", titulo = L["Una pestaña solo para tu grupo"],
+			texto = L["La primera vez que entras a un grupo, Alfa te ofrece una pestaña del chat solo con lo que dice tu grupo. General sigue igual. El botón abre otras: hermandad, susurros, botín o a tu manera."],
+			boton = { texto = L["Pestañas"], alClic = function(b) if M.Pestanas then M.Pestanas.Menu(b) end end },
+			buscar = "chat tabs, new chat tab, party tab, group tab, guild tab, whisper tab, loot tab, chat window" },
+		{ k = "pestanaSinLeer", titulo = L["Un número en la pestaña que no ves"],
+			texto = L["Si tu grupo o tu hermandad escribe en una pestaña que no estás viendo, sale sobre ella cuántos mensajes llegaron. Se borra al abrirla."],
+			buscar = "unread messages, chat tab badge, new messages, unread count" },
 	} },
 	-- 1.4.2: tu gente (Conexiones.lua, Pedido.lua, Pendientes.lua). Nada se envía solo.
 	{ k = "tuGente", titulo = L["Tu gente"], filas = {

@@ -1022,6 +1022,610 @@ va en la 9 y el aviso falso de `RG.Pedir` en la 12.
 
 ---
 
+## Las 20 mejoras de buildeo (21-40)
+
+**Lo que Alfa ya tiene (H, el mapa corto).** *Talentos* (`src/Alfa_Builds/`): tu elección de objetivo, estilo y rama
+(`Builds.lua:52-59`), «Aplicar» con vista previa que nunca quita talentos y espera el fin de la pelea
+(`Builds.lua:312-389`), el árbol vivo de Forever (`Arbol.lua`, `T.Resolver` :345-400), 13 planes del guerrero con su
+porqué (`Builds/Warrior.lua`) y 3 sin porqué para las otras clases; la página con «Pon ahora / Tu siguiente talento / Tus
+puntos van por otro camino» (`Pagina.lua:186-262`), «Tu árbol», «Plan por nivel», «Equipo y estadísticas» (:723-990) y
+«Compartir» (cadena ALFA1). *Hechizos e instructor:* hechizos nuevos al subir y «Actualizar mis barras» para rangos
+(`Hechizos.lua`), misiones de clase con un aviso por escalón (`Avisos.lua:262-356`), la lista del instructor al visitarlo
+(`Alfa_Inicio/Nivel.lua:186-280`), «Aprender todo» (`Alfa_Rutas/Entrenador.lua`), barras de actitud vacías
+(`Comodidades/Formas.lua`), habilidad por arma (`Alfa_Inicio/Armas.lua`). *Equipo:* `N.Equipo` con pesos propios por
+clase, rama y tramo (`Puntaje.lua`, `PesosAlfa.lua`), flecha verde, globo y «Ponte esto» (`Comodidades/Mejoras.lua`,
+`Bolsas/Mejora.lua`), conjuntos con candado, «Lo mejor para tu nivel» (`Builds/Equipo.lua`) y tu pieza más floja
+(`Builds/Floja.lua`, solo en la ficha). *Mazmorras:* lo que cae para ti (`ParaMi.lua`), la recomendada
+(`Vista.lua:158-215`), consumibles, `Listo.lua`, botín del grupo. *Mascota:* `Domar.lua`, felicidad (`Lya/Mascota.lua`).
+
+**Por qué estas 20.** Ninguna de las 20 mejoras ni de los frentes R, P y G del plan toca `Alfa_Builds`, `Armas.lua`, el
+instructor ni la comparación de equipo (el plan solo usa `N.Uso` para el recuadro). En su juego (`leer_juego.py
+--detalle`, 3 días): guerrero 37, un personaje; abrió Talentos 5 veces y tocó «Aplicar» 1; «Equipo y estadísticas»,
+0 toques; 7 controles de Talentos sin tocar; `gear.spec` cambiado 1 vez. El informe no tiene sección de talentos ni de
+equipo. Por eso estas 20 no agregan páginas: cierran lo que hoy queda a medias entre *aprender* y *usar* (golpe nuevo sin
+barra, placas sin aprender, mejora que se atora), juntan lo repetido y miden por primera vez el buildeo. Está a 3
+niveles de su salto más grande (Golpe mortal y placas al 40): varias apuntan ahí.
+
+**Revisión en contra.** No se cayó ninguna. Se quedan como estaban 5 (23, 27, 29, 34 y 38 de la propuesta) y 15 se
+corrigen. Tres parejas se juntan porque resolvían lo mismo: 24 + 25 (la misma tarjeta «otro camino»), 27 + 28 (la
+habilidad con cada arma) y 39 + 40 (medir). Los tres lugares libres se llenan con lo que la revisión encontró: el error
+de las placas sin aprender (aquí la 29), «Ponte esto» que conoce el arma de tu plan (la 26, separada de la insignia) y lo
+que tus oficios te pueden hacer (la 38). Quedan **20**.
+
+| # | Mejora | Tema | KPI base → meta | Esfuerzo | Riesgo | ¿Tu sí? |
+|---|---|---|---|---|---|---|
+| 21 | La habilidad nueva, a tu barra (si el juego no la puso) | hechizos | Golpes activos nuevos sin casilla al minuto: se mide con la sonda → 0 | S | bajo | no |
+| 22 | Lo que llega en tus próximos niveles | talentos | Niveles hacia adelante que Alfa describe: 0 → 3 + el hito del 40 | S | bajo | sí |
+| 23 | Lo que tu clase te debe | talentos | Habilidades de misión de clase que te faltan y Alfa calla: todas pasado el margen → 0 | S | bajo | no |
+| 24 | Tus puntos van por otro camino: dos salidas | talentos | Clics de Alfa de «otro camino» a plan puesto: sin camino → 1 (gratis) o 2 (reiniciar) | M | medio | sí |
+| 25 | Tu arma y tu plan, de acuerdo | armas | Desacuerdos arma-plan sin decirse: 100 % → 0 % | S | bajo | no |
+| 26 | «Ponte esto» conoce el arma de tu plan | equipo | Ofertas de arma que el plan no usa, sin decirlo: 100 % → 0 % | S | bajo | no |
+| 27 | Tu habilidad con cada arma | armas | Ranuras vigiladas 1 de 3 → 3 de 3; ofertas con habilidad baja que lo dicen 0 % → 100 % | S | bajo | no |
+| 28 | «Ponte esto» con «Esta no», sin atorarse | equipo | Mejoras ofrecidas tras ignorar una: 1 de 3 → 3 de 3 | S | bajo | no |
+| 29 | Placas y malla, solo si ya las aprendiste | equipo (error) | Ofertas de placas sin saber Placas: 100 % al 40 → 0 % | S | bajo | no |
+| 30 | Al subir de nivel, lo que ya te puedes poner | equipo | Piezas que se vuelven usables al subir y se ofrecen: 0 → todas | S | bajo | no |
+| 31 | Una sola decisión de con qué rama se compara | estadísticas | Decisiones de rama invisibles: 1 → 0; «Activo» falso posible → nunca | S | bajo | sí |
+| 32 | La velocidad del arma cuenta para golpes del arma | estadísticas | Diferencia entre 2,0 s y 3,6 s de igual DPS: 0 % → el % de la cuenta escrita | M | medio | no |
+| 33 | Una sola lista de mejoras, la honesta | equipo | Búsquedas que contestan «qué sigue»: 2 → 1 con los mismos pesos y filtro | M | bajo | sí |
+| 34 | «Prepárame» pasa por tu instructor | mazmorras | Planes con rangos sin entrenar que no pasan por él: 100 % → 0 % | S | bajo | no |
+| 35 | La mazmorra recomendada pesa lo que cae para ti | mazmorras | Equipo en la cuenta de la recomendada: no cuenta → cuenta (si ya está cargado) | S | medio | no |
+| 36 | En la tirada, «para ti» sin pasar el ratón | mazmorras | Gestos para saber si una tirada es mejora: 1 por objeto → 0 | S | bajo | sí |
+| 37 | Piedra de afilar o contrapeso antes del jefe | mazmorras | Entradas con piedra en las bolsas y arma sin nada, sin decirlo: 100 % → 0 % | S | bajo | no |
+| 38 | Lo que tus oficios te pueden hacer | oficios | Mejoras que puedes crear con tus oficios, sin mencionarse en Equipo: todas → 0 | M | medio | sí |
+| 39 | Quitar el «Abrir» repetido y un nombre para la ventana | quitar | Botones de Talentos que repiten otra acción: 4 → 0 | S | bajo | no |
+| 40 | Medir el buildeo en tu juego | medición | Cifras de talentos y equipo en el informe: 0 → 4 + 5 | M | bajo | no |
+
+**Orden y cruces, resueltos:**
+- **31 antes que 32:** las dos tocan las flechas de mejora; primero que la rama sea la correcta, luego medir la
+  velocidad contra esa rama. Si no, el antes y el después se mezclan.
+- **29 antes que 30:** la oferta al subir de nivel necesita saber si ya aprendiste Placas; 30 enlaza con 22 («Aprende
+  Placas con tu instructor»).
+- **25 y 26:** la 25 es la insignia y la revisión al cambiar de arma; la 26 es el texto de la oferta y del globo. Un solo
+  dato (`b.armas` contra lo que tienes en las manos), dos lugares, ninguna voz de más.
+- **40 primero, en silencio:** da la base de las demás. Cuando una mejora cita «la cuenta de la 40», es una medida
+  secundaria: la principal siempre es una prueba del banco que falla con HEAD.
+- Ninguna pisa a las 1-20 ni a R, P y G: no tocan el recuadro, el chat ni el grupo salvo la 36, que solo agrega una línea
+  propia al cuadro de botín que ya existe y no escribe al grupo.
+
+### 21. La habilidad nueva, a tu barra (si el juego no la puso)
+- **Para el jugador:** cuando un talento o tu instructor te dan un golpe nuevo y no queda en ninguna barra, Alfa te ofrece
+  «Ponerla en mi barra» en una casilla vacía, con tu clic y fuera de pelea. Si el juego ya la puso, no dice nada.
+- **H:** el plan dice del talento «Un golpe nuevo y fuerte para tu barra» (`Warrior.lua:54`, SPEAR = 1310222, :13); al
+  aplicar, el aviso solo dice los rangos (`Builds.lua:287-307`). `Hechizos.lua:256-265` y `Formas.lua:259-289` ya traen
+  `PickupSpell` + `PlaceAction`; `Formas.lua:61-66` ya llena las barras de actitud con Golpe mortal, Sed de sangre y
+  Torbellino, pero no con SPEAR. `FindSpellActionButtons` solo se usa en `Combate/Rotacion.lua:117`. *Corrección:* el
+  cliente trae `SPELL_PUSHED_TO_ACTIONBAR` (`referencia/.../SpellBookDocumentation.lua:896`,
+  `IconIntroAnimation.lua:13-19`): el juego ya empuja algunos hechizos a la barra; el banco no lo imita.
+- **I:** Talentos terminó en «comprar»; poner en la barra nunca fue de nadie. Supuesto: el juego no empuja cuando la
+  barra está llena o la actitud es otra.
+- **Fórmula:** aprender un golpe activo y usarlo → queda solo en el libro → H → un guerrero en grupo pelea sin su mejor
+  golpe → arrastrarlo a mano; límite: saber que salió y, en guerrero, hacerlo en cada actitud → nadie revisa si quedó en
+  una casilla.
+- **KPI:** golpes activos nuevos sin casilla un minuto después. Base: la sonda callada en `/alfa confirmar` (¿el juego
+  lo empujó?) da el número real; en el banco, 100 % porque no imita el empuje. Meta: 0, con un solo botón; 0 casillas
+  ocupadas pisadas; 0 acciones en pelea.
+- **Korzybski:** «Aprendiste 1 rango» es el mapa; el territorio es una barra donde el golpe no está (o sí, si el juego lo
+  empujó: por eso la sonda).
+- **Feynman:** un golpe solo sirve si se puede apretar; aprenderlo y tenerlo a mano son dos pasos.
+- **Marks:** si Alfa la pone sola puede tapar lo que el jugador acomodó: solo casillas vacías, con su clic, y solo cuando
+  el juego no lo hizo.
+- **Munger:** se haría peor en pelea (bloqueo), pisando casillas o avisando de pasivos y de rangos que ya cubre
+  `Hechizos.lua`. Todo eso queda fuera.
+- **Buffett:** dentro: el libro, las casillas y `PlaceAction`, ya probados. Fuera: en qué tecla le gusta jugar.
+- **Archivos:** `src/Alfa_Builds/Builds.lua` (alTerminar), `src/Alfa_Builds/Hechizos.lua`, `src/Alfa_Comodidades/Formas.lua`
+  (sumar SPEAR y los golpes propios de Forever a sus listas), sonda en `/alfa confirmar` (`N.PorProbar{callado = true}`).
+- **Banco:** `prueba_177_barra_nueva.lua`: guerrero 30 aplica dos talentos activos y uno pasivo → 1 oferta con 2
+  nombres, 0 por el pasivo; con `SPELL_PUSHED_TO_ACTIONBAR` simulado para uno → solo se ofrece el otro; `PlaceAction`
+  solo en vacías y nada con `InCombatLockdown`. Falla con HEAD.
+- **Juego:** con el siguiente golpe activo, ver si el juego lo empujó (la sonda lo anota); si no, tocar el botón y
+  encontrarlo en la barra.
+
+### 22. Lo que llega en tus próximos niveles
+- **Para el jugador:** en la tarjeta de Talentos, una línea: «Al 40: Golpe mortal, Placas en tu instructor y unos X de
+  oro para entrenar (y tu montura)». Sabes a qué juntar oro y qué piezas no vender.
+- **H:** *corrección:* `Nivel.lua:186-204` ya guarda todo lo que el instructor muestra, con el nivel (`s.l`) y el costo
+  (`s.c`), también lo futuro si se ve «No disponible»; `Nv.Instructor(nivel, desde)` (:243-258) acepta cualquier rango
+  pero nadie la llama hacia adelante; `Nivel.lua:300-322` ya pide una vez prender el filtro. La tarjeta solo dice un
+  talento con «Llega en el nivel %d» (`Pagina.lua:253`). `Coleccion.lua:776-840` ya dice «Llega al nivel 40… junta el
+  oro» para la montura. Los planes de Armas nombran el talento del 40 (`Warrior.lua:59`, :221).
+- **I:** el instructor se pensó como «lo de hoy». Lo de adelante ya está guardado si el jugador lo vio; no hace falta
+  VMaNGOS (riesgo legal y datos que pueden no coincidir con Forever).
+- **Fórmula:** planear los siguientes niveles → lo grande se descubre al llegar → H → llega al 40 sin oro o vende placas
+  que en 3 niveles serían mejora → el filtro «No disponible» a mano; límite: Alfa no lo cambia → nadie llama
+  `Nv.Instructor` hacia adelante.
+- **KPI:** niveles hacia adelante que Alfa describe. Base 0. Meta 3 niveles + el hito del 40, en una línea; 0 páginas y 0
+  avisos nuevos. Sin datos del futuro guardados, la línea manda a la pista del filtro que ya existe. Antes, leer con
+  `leer_juego` si su guerrero ya tiene hechizos con `l > 37` guardados.
+- **Korzybski:** el instructor muestra lo que su filtro deja ver; no es la lista de lo que viene.
+- **Feynman:** para planear hacen falta dos números por nivel: qué llega y cuánto cuesta. Alfa ya los tiene guardados.
+- **Marks:** si crece a lista vuelve el ruido; y con la montura de `Coleccion` serían dos voces del oro del 40: una sola
+  línea con el total.
+- **Munger:** se haría peor con costos inventados, datos de webs o un aviso extra al subir.
+- **Buffett:** dentro: lo guardado del instructor y la tarjeta que ya existe. Fuera: lo propio de Forever que no ha visto.
+- **Archivos:** `src/Alfa_Inicio/Nivel.lua` (`Nv.Proximos(n)` sobre `Nv.Instructor`), `src/Alfa_Builds/Pagina.lua` (una
+  línea), `src/Alfa_Enciclopedia/Coleccion.lua` (leer el oro de la montura).
+- **Banco:** `prueba_177_proximos.lua`: guerrero 37 con visita guardada que incluye el 38-40 → la línea nombra Golpe
+  mortal, Placas y un costo; sin lo guardado → la pista del filtro. Falla con HEAD. Lo visual se enseña antes.
+- **Juego:** leer la línea del 40; al llegar, comparar con el instructor real y anotarlo en `/alfa confirmar`.
+
+### 23. Lo que tu clase te debe
+- **Para el jugador:** si te falta una habilidad que se gana con una misión de clase (para el guerrero, Actitud rabiosa al
+  30), Talentos lo dice en una línea con «Llévame», hasta que la tengas.
+- **H:** un aviso al subir por escalón con `MARGEN = 10` (`Avisos.lua:262-275`, :272), condición `r.min > lv - MARGEN`
+  (:333) y decisión por «hecha o llevas» (:336-338), no por si sabes el hechizo. `Avisos.lua` no usa `IsSpellKnown`; sí
+  `Listo.lua:95-104` y `Domar.lua:65-69`. `nombrePremio` sabe si el premio enseña (:279-300).
+- **I:** la regla mira misiones, no lo que te falta. Riesgo: con un premio que es objeto, la línea saldría siempre: solo
+  premios de hechizo (`enseña = true`).
+- **Fórmula:** conseguir habilidades de misión de clase → a los 10 niveles Alfa deja de mencionarla → H → un guerrero sin
+  Remolino ni Ira rabiosa → el aviso único; límite: si lo cerraste, se pierde → se decide por la misión, no por el
+  hechizo.
+- **KPI:** habilidades de misión de clase por debajo de tu nivel que no sabes y Alfa calla. Base en el banco: guerrero 41
+  sin Actitud rabiosa → 0 menciones; en su juego, desconocida (decisión 18). Meta: 0, una línea en la tarjeta, sin chat
+  ni avisos.
+- **Korzybski:** «ya te la dije al 30» no es «ya la tienes».
+- **Feynman:** importa si sabes el hechizo, no si una vez sonó un aviso.
+- **Marks:** druidas y chamanes tienen varias: solo la más baja que falte, una a la vez.
+- **Munger:** se haría peor repitiendo el aviso al subir. Va dentro de la página.
+- **Buffett:** dentro: los datos de misiones y el libro. Fuera: misiones de Forever sin premio en los datos: se callan.
+- **Archivos:** `src/Alfa_Builds/Avisos.lua` (Mc, sin `MARGEN` para esta línea), `src/Alfa_Builds/Pagina.lua`.
+- **Banco:** `prueba_177_clase_debe.lua`: guerrero 41 sin el hechizo → 1 línea; con él → 0; premio objeto → 0; en pelea,
+  sin cambios. Falla con HEAD.
+- **Juego:** si no tiene Actitud rabiosa, ver la línea y seguir el «Llévame». Si ya la tiene, no ve nada.
+
+### 24. Tus puntos van por otro camino: dos salidas
+- **Para el jugador:** si pusiste tus puntos a tu manera, la tarjeta te da dos salidas: «Seguir desde mi árbol» (gratis:
+  arma un plan que respeta lo que tienes y sigue con el plan de Alfa más parecido) y «Llévame a reiniciar» (te lleva a tu
+  instructor; cuesta lo que pida el juego). Después del reinicio, la tarjeta ya dice «Aplicar N puntos».
+- **H:** el estado desviado reemplaza a «Pon ahora» (`Pagina.lua:216-231`); con los puntos en otra rama ya ofrece «Seguir
+  un plan de <tu rama>» (:220-228); con puntos libres pasa sola a «Aplicar N puntos» (:233-243). `S.ExportarActual`
+  existe (`Compartir.lua:9`, :56) y lo importado se guarda como plan con tope de 12 (:21, :94, :106-107).
+  `llevarAlInstructor` e `instructorCerca` ya están (`Avisos.lua:80-130`). `ConfirmTalentWipe`: 0 usos en `src/` y
+  `motor/`.
+- **I:** la 24 y la 25 de la propuesta resolvían el mismo estado de la misma tarjeta: dos botones que compiten se vuelven
+  una tarjeta con dos salidas, la gratis primero.
+- **Fórmula:** cambiar de plan con puntos ya gastados → la tarjeta dice qué hacer sin ayudar → H → con 3 o más puntos
+  fuera, Talentos deja de servir → exportar, editar e importar, o buscar al instructor; límite: nadie lo sabe hacer →
+  plan importado y plan de Alfa nunca se juntan.
+- **KPI:** clics de Alfa desde «otro camino» hasta el plan puesto, solo en el caso *misma rama, 3 o más fuera*. Base: sin
+  camino. Meta: 1 clic (gratis, `st.fuera = 0`) o 2 (reiniciar y Aplicar); 0 llamadas a `ConfirmTalentWipe`; 0 avisos
+  nuevos.
+- **Korzybski:** «fuera del plan» es el mapa de Alfa; para el jugador son sus talentos.
+- **Feynman:** un plan es una lista ordenada de talentos; la tuya ya empezó, solo falta el resto.
+- **Marks:** un plan desde su árbol puede ser peor: se llama «Tu plan (desde tu árbol)», no se recomienda, y es **uno
+  solo por personaje que se reescribe** (nunca llena el tope de 12).
+- **Munger:** se haría peor llamando el reinicio desde Alfa (gasto sin clic) o empujando a reiniciar. `trampas.py` vigila
+  `ConfirmTalentWipe`.
+- **Buffett:** dentro: `T.Resolver`, `T.PlanCompra`, Compartir y la flecha al instructor. Fuera: el reinicio y su precio.
+- **Archivos:** `src/Alfa_Builds/Pagina.lua` (:216-231), `src/Alfa_Builds/Compartir.lua`, `src/Alfa_Builds/Avisos.lua`
+  (`llevarAlInstructor`), `tools/trampas.py`.
+- **Banco:** `prueba_177_otro_camino.lua`: misma rama con 6 fuera → «Seguir desde mi árbol» → `st.fuera = 0`,
+  `T.PlanCompra` válido, un solo importado tras dos clics; «Llévame a reiniciar» pone la flecha; simular reinicio → la
+  tarjeta dice «Aplicar 28 puntos» sin aviso. Falla con HEAD.
+- **Juego:** solo si tiene puntos fuera o cambia de rumbo. Si no, no ve nada (decisión 12).
+
+### 25. Tu arma y tu plan, de acuerdo
+- **Para el jugador:** si tu plan es «Furia con dos armas» y llevas una de dos manos (o «Armas» con escudo), la tarjeta
+  de Talentos lo marca con el porqué y «Buscar mi arma». Nada si tu objetivo es «Tanque».
+- **H:** `b.armas` solo se usa como insignia (`Pagina.lua:337`) y para filtrar la búsqueda (`Equipo.lua:126`);
+  `E.LlevasDosManos` existe (`Equipo.lua:115-122`) y nadie compara tus manos con el plan. *Corrección de líneas:* los
+  planes de Furia con `armas = "dual"` están en `Warrior.lua:208, 240, 272, 303`; Armas sube Especialización a dos manos
+  (:53).
+- **I:** el plan sabe el arma pero no mira tus manos.
+- **Fórmula:** elegir plan y equipar armas → los talentos de ese tipo no rinden → H → puntos gastados que no dan nada en
+  grupo → leer el resumen del plan; límite: solo al elegir → nadie revisa al cambiar de arma.
+- **KPI:** desacuerdos arma-plan sin decirse. Base 100 % (nada lo compara). Meta 0 %: la insignia en la tarjeta y, como
+  mucho, un aviso al día por combinación con `detalle = true`; nunca en pelea.
+- **Korzybski:** la insignia «Dos armas» es el mapa del plan; el territorio es lo que tienes en las manos.
+- **Feynman:** un talento de dos manos sin arma de dos manos vale cero.
+- **Marks:** quien tanquea un rato con escudo recibiría avisos de más: uno al día y nada con objetivo «Tanque»; respetar
+  los conjuntos de cambio (pesca).
+- **Munger:** se haría peor avisando en cada cambio o en pelea: `N.Antirrebote` y fuera de combate.
+- **Buffett:** dentro: el equipo y el plan, los dos de Alfa. Fuera: qué arma es mejor (eso es la 26 y Puntaje).
+- **Archivos:** `src/Alfa_Builds/Builds.lua` (al cambiar ranuras 16/17), `src/Alfa_Builds/Equipo.lua`,
+  `src/Alfa_Builds/Pagina.lua`.
+- **Banco:** `prueba_177_arma_plan.lua`: dual con 2M, 2M con escudo, coincide, tanque con escudo → marca, marca, nada,
+  nada; segunda vez el mismo día → sin aviso. Falla con HEAD.
+- **Juego:** ponerse un arma que su plan no usa y ver la marca en Talentos.
+
+### 26. «Ponte esto» conoce el arma de tu plan
+- **Para el jugador:** si «Ponte esto» o el globo te ofrecen un arma de una mano con tu plan de dos manos (o al revés),
+  la misma línea dice «no es la de tu plan (Dos manos)». No te la esconde: tú decides.
+- **H:** `N.Equipo.Usable`/`EsMejora` no conocen el plan (`Puntaje.lua:355-386`; `b.armas` solo en `Equipo.lua:126` y
+  `Pagina.lua:337`). El texto de la oferta solo dice la ganancia (`Bolsas/Mejora.lua:193-195`). Esta mejora sale de la
+  revisión: Alfa mismo puede causar el desacuerdo que la 25 avisaría.
+- **I:** los pesos comparan estadísticas; el tipo de arma del plan es otra cosa que nadie le pasa a la oferta.
+- **Fórmula:** botín → oferta → te la pones → tu plan pierde sus talentos de arma → H → «Ponte esto» empuja contra tu
+  plan → leer el plan; límite: nadie lo cruza → la oferta no conoce `b.armas`.
+- **KPI:** ofertas de arma que el plan no usa, sin decirlo. Base 100 %. Meta 0 %, en la misma línea (sin aviso nuevo ni
+  tercera línea del globo: `B.ORDEN_GLOBO`).
+- **Korzybski:** «+9 %» es el mapa de las estadísticas; el territorio incluye tus talentos de arma, que ese número no ve.
+- **Feynman:** la mejora real es la del arma más la de tus talentos con ella; si el talento se apaga, la cuenta cambia.
+- **Marks:** si se castiga el arma en los pesos, nunca te ofrecerá la que de verdad te conviene; por eso decirlo, no
+  esconderla ni cambiar la puntuación.
+- **Munger:** se haría peor sumando un aviso o una línea nueva al globo; va en la que ya está.
+- **Buffett:** dentro: `b.armas` y `E.LlevasDosManos`. Fuera: juzgar si el plan elegido es bueno.
+- **Archivos:** `src/Alfa_Bolsas/Mejora.lua`, `src/Alfa_Comodidades/Mejoras.lua` (`Mj.Linea`), `src/Alfa_Builds/Equipo.lua`.
+- **Banco:** `prueba_177_oferta_plan.lua`: plan de Armas, maza de una mano mejor en las bolsas → el texto lo dice; con
+  plan sin `armas` → igual que hoy. Falla con HEAD.
+- **Juego:** con un arma de otro tipo en las bolsas, leer su globo y el aviso.
+
+### 27. Tu habilidad con cada arma
+- **Para el jugador:** si «Ponte esto» te ofrece una maza y llevas Mazas en 45 de 185, la misma línea lo dice
+  («fallarás más hasta subirla»). Y el aviso de habilidad baja también mira tu segunda arma y tu arco, fusil o arrojadiza.
+- **H:** `Ar.LineaMano` lee solo la ranura 16 (`Armas.lua:102-108`), `Ar.Baja` solo esa (:117-121) y el evento sale si la
+  ranura no es la 16 (:271); `Ar.SUBCLASE` ya incluye arcos, fusiles, ballestas y arrojadizas (:47-48). `Usable` solo
+  devuelve «skill» si no conoces la línea (`Puntaje.lua:377`); el globo ya dice quién enseña un arma que no sabes
+  (`Comodidades/Mejoras.lua:161-176`). El aviso ya va con `detalle = true` (:265-266).
+- **I:** `Armas.lua` nació pensando en la de dos manos; la oferta solo pregunta «¿la conoces?», no «¿qué tan alta?».
+- **Fórmula:** botín → oferta → te la pones → fallas más → H → el +15 % del número se vuelve menos daño, y en grupo un
+  jalón fallado → el aviso tranquilo *después*, solo en Completo y solo de la 16 → se mira una ranura y tarde.
+- **KPI:** en el banco: ranuras vigiladas 1 de 3 → 3 de 3; ofertas de arma con habilidad < 50 % del tope que lo dicen
+  0 % → 100 %. En el juego, la cuenta de la 40 (puestas y quitadas en 10 min) como segunda medida.
+- **Korzybski:** el número de la flecha es el objeto; el territorio son los golpes que conectan con tu habilidad de hoy.
+- **Feynman:** daño real = daño del arma × probabilidad de pegar; da igual en qué mano esté.
+- **Marks:** más avisos: uno por arma al día, `detalle = true`; la munición no es arma y queda fuera.
+- **Munger:** se haría peor sumando una tercera línea al globo; va en la de «Conviene más» o en lugar de la del maestro.
+- **Buffett:** dentro: `C_SkillInfo` y `AlfaArmas.Mano/Tuyas`, sin cargar datos en el globo.
+- **Archivos:** `src/Alfa_Inicio/Armas.lua`, `src/Alfa_Bolsas/Mejora.lua` (:193-195), `src/Alfa_Comodidades/Mejoras.lua`.
+- **Banco:** `prueba_177_habilidad_arma.lua`: ranuras 17 y 18 con 20/185 → 1 aviso cada una, con 150/185 → 0; guerrero 37
+  con Mazas 40/185 y una maza mejor → la oferta lo dice. Falla con HEAD.
+- **Juego:** ponerse un arma a distancia de otro tipo y ver el aviso una vez; mirar el globo de un arma poco usada.
+
+### 28. «Ponte esto» con «Esta no», sin atorarse
+- **Para el jugador:** cuando te cae una pieza mejor, el aviso te deja ponértela o decir «Esta no». Si lo dejas pasar,
+  la siguiente mejora sí te sale.
+- **H:** el aviso trae una sola acción (`Bolsas/Mejora.lua:196-198`); `avisados[o.id] = true` (:192) y el `return` de
+  :209 atoran la cola; la primera solo sale con ponerla, `NoEsta` o `Cerrar` (`Comodidades/Mejoras.lua:365-392`), que se
+  publican (`Opciones.lua:317-318`) y nadie llama. `wearDeclined` hoy es para siempre (`Mejoras.lua:275-285`).
+  *Corrección:* las flechas verdes salen en las bolsas **del juego** (`Mejoras.lua:186-200`), que él sí abre: el daño es
+  la cola atorada, no «0 visitas a Bolsas».
+- **I:** el aviso que se fue no es una respuesta; el código lo trataba como «ya avisado».
+- **Fórmula:** botín → cola de ofertas → aviso de la primera → se va a los 15 s → H → tras una mazmorra con 2-4 piezas,
+  solo la primera se ofrece → la flecha verde; límite: hay que verla pieza por pieza → nadie saca a la primera de la
+  cola.
+- **KPI:** mejoras ofrecidas tras ignorar una, con 3 piezas seguidas. Base 1 de 3; «Esta no»: 0 clics posibles. Meta 3 de
+  3 y «Esta no» a 1 clic, respetado tras /reload.
+- **Korzybski:** callar no es contestar.
+- **Feynman:** una cola solo avanza si alguien saca el primero.
+- **Marks:** «Esta no» para siempre podría ocultar algo que a otro nivel convenga: olvidarlo al subir 5 niveles es nuevo
+  (decisión 20) y va con su prueba.
+- **Munger:** hoy, ignorar la primera calla todas: justo lo que se quita.
+- **Buffett:** la cola existe y las dos funciones ya están escritas.
+- **Archivos:** `src/Alfa_Bolsas/Mejora.lua`, `src/Alfa_Comodidades/Mejoras.lua`, `src/Alfa_Comodidades/Opciones.lua`.
+- **Banco:** `prueba_177_ponte.lua`: 3 piezas mejores, se vence el primer aviso → salen las otras dos (`C.Cerrar` la manda
+  al final); «Esta no» en la segunda y no vuelve tras /reload simulado. Falla con HEAD.
+- **Juego:** tras una mazmorra con dos piezas mejores, dejar pasar el primer aviso y ver el segundo.
+
+### 29. Placas y malla, solo si ya las aprendiste
+- **Para el jugador:** al llegar al 40, Alfa no te ofrece placas hasta que aprendas Placas con tu instructor; mientras,
+  te dice «Aprende Placas con tu instructor» con «Llévame».
+- **H:** `Usable` deja pasar armadura de un escalón más con `en40` y solo sube `desde` a 40
+  (`Puntaje.lua:364-368`; `PUEDE.WARRIOR.en40 = 4`, :137), sin revisar el hechizo (Placas 750, Malla 8737; grep: ningún
+  `IsSpellKnown` en `Puntaje.lua`). La única red es `C_PlayerInfo.CanUseItem` (:382-384), que existe en la
+  documentación (`PlayerInfoDocumentation.lua:39`). Esta mejora sale de la revisión.
+- **I y supuesto:** no está comprobado si `CanUseItem` de Forever dice `false` sin la habilidad de armadura. Si lo dice,
+  el error no existe en el juego y solo hay que cubrir el banco; si no, «Ponte esto» y las flechas ofrecen placas que el
+  juego no deja poner.
+- **Fórmula:** subir al 40 con placas en las bolsas → flecha verde y «Ponérmelo» → el juego se niega → H → la mejora más
+  grande del guerrero se vuelve un error al primer clic → ninguna → la regla del 40 supone el entrenamiento.
+- **KPI:** ofertas de placas (o malla) sin saber el hechizo. Base: 100 % en el banco al 40; en el juego, lo dice la
+  sonda. Meta 0 %.
+- **Korzybski:** «se aprende en el 40» no es «lo sabes al 40».
+- **Feynman:** puedes ponerte placas si sabes Placas; el nivel solo te deja aprenderla.
+- **Marks:** el paladín y el cazador/chamán pasan por lo mismo: la misma regla para los cuatro.
+- **Munger:** se haría peor si se apoya solo en `CanUseItem` sin comprobarlo: primero un `/dump` en el juego.
+- **Buffett:** dentro: `IsSpellKnown`, como ya hacen `Listo.lua` y `Domar.lua`.
+- **Archivos:** `src/Alfa_Builds/Puntaje.lua` (:364-368), sonda en `/alfa confirmar`.
+- **Banco:** `prueba_177_placas.lua`: guerrero 40 sin 750 → no es usable y la razón dice «aprende»; con 750 → sí. Falla
+  con HEAD.
+- **Juego:** al 40, antes de entrenar, una pieza de placas no debe tener flecha verde; después de entrenar, sí.
+
+### 30. Al subir de nivel, lo que ya te puedes poner
+- **Para el jugador:** en la tarjeta de nivel que ya sale: «Ya puedes ponerte: 2 piezas» con «Ponérmelas», solo lo que
+  el juego te deja equipar ya. Si son placas y aún no sabes Placas: «Aprende Placas con tu instructor y te las pongo».
+- **H:** la oferta solo mira lo que llega (`Comodidades/Mejoras.lua:336-340`, `n > antes`); sin `PLAYER_LEVEL_UP` en las
+  dos rutas de «Ponte esto» (solo `Puntaje.lua:729`); `Floja.lua` ya busca en tus bolsas hasta 3 niveles arriba
+  (cabecera :1-26), solo para la ficha; la tarjeta de nivel es `N.FestejoNivel` (`Alfa_Inicio/Nivel.lua`).
+- **I:** «nuevo en tus bolsas» no es «nuevo para ti»: cambió tu nivel, no la bolsa.
+- **Fórmula:** guardar una pieza que pide tu siguiente nivel → al subir nadie la ofrece → H → el salto a placas depende de
+  ver una flecha → la flecha verde; límite: hay que buscarla → solo se vigila la llegada.
+- **KPI:** piezas que se vuelven usables al subir y Alfa ofrece. Base 0. Meta todas, en la tarjeta de nivel; 0 avisos
+  nuevos. En el banco: guerrero 39→40 con y sin el hechizo 750.
+- **Korzybski:** la bolsa no cambió; cambiaste tú.
+- **Feynman:** una pieza se vuelve mejora porque llega o porque tú cambias.
+- **Marks:** muchas piezas a la vez: solo las que ganan al menos `gear.minUpgrade`, en una sola línea.
+- **Munger:** se haría peor sin la 29 (ofrecería placas sin saber Placas): va después de ella.
+- **Buffett:** reutiliza `EsMejora` o el barrido de `Floja` una vez, fuera de combate; nunca se pone sola.
+- **Archivos:** `src/Alfa_Comodidades/Mejoras.lua`, `src/Alfa_Inicio/Nivel.lua`, `src/Alfa_Builds/Floja.lua`.
+- **Banco:** `prueba_177_al_subir.lua`: 39→40 con 2 piezas de placas: sin 750 → la línea de aprender; con 750 → «Ya puedes
+  ponerte: 2». Falla con HEAD.
+- **Juego:** guardar una pieza que pida el siguiente nivel; al subir, la tarjeta debe nombrarla.
+
+### 31. Una sola decisión de con qué rama se compara
+- **Para el jugador:** «Equipo y estadísticas» dice con qué rama compara Alfa tu equipo y de dónde sale. Activar tu plan
+  manda sobre un ajuste viejo; si un ajuste viejo manda, lo dice y ofrece «Usar mi plan».
+- **H:** `E.Rama` da prioridad a `gear.spec.<CLASE>` (`Puntaje.lua:442-445`) y `E.Pesos` hace que gane sobre el plan
+  activo (:466-469); `Pesos.lua:59-66` solo lo vuelve a «auto» si valía «custom:»; la página dice «Activo» mirando solo
+  `M.Pesos.Activa()` (`Pagina.lua:942-947`) aunque `E.Rama` ya devuelve la fuente. En su juego `gear.spec` se cambió 1 vez;
+  su valor no se conoce.
+- **I:** dos lugares deciden la rama y solo uno se ve.
+- **Fórmula:** comparar equipo → un ajuste invisible gana al plan → H → todas las flechas juzgan con otra rama y la página
+  dice «Activo» → «Volver a automático»; límite: no toca el ajuste → la fuente de `E.Rama` no se muestra.
+- **KPI:** decisiones de rama invisibles: 1 → 0. Base real: `leer_juego` amplía `gear.spec.*` (sin nombres); si vale
+  «auto», a él no le pasa.
+- **Korzybski:** «Activo» en la página no era el estado real de Puntaje.
+- **Feynman:** una pregunta (¿con qué rama comparo?), una respuesta en un lugar.
+- **Marks:** *corregido:* **sin migración**: `P.Activar` deja `gear.spec.<clase>` en «auto» al activar tu plan; quien
+  nunca activó un plan conserva su ajuste.
+- **Munger:** la peor mentira es la que no da error: un ajuste invisible que gana.
+- **Buffett:** dentro: una línea en una tarjeta que ya existe y un cambio en `P.Activar`.
+- **Archivos:** `src/Alfa_Builds/Pesos.lua` (:59-66), `src/Alfa_Builds/Pagina.lua` (:942-960), `tools/leer_juego.py`.
+- **Banco:** `prueba_177_rama.lua`: `gear.spec.WARRIOR = "fury"` y plan de Armas activo → hoy `E.Pesos` usa fury y la
+  tarjeta dice «Activo» (falla con HEAD); tras activar, usa arms y la tarjeta dice la fuente.
+- **Juego:** abrir Equipo y estadísticas y leer con qué compara.
+
+### 32. La velocidad del arma cuenta para golpes del arma
+- **Para el jugador:** entre dos armas de dos manos con el mismo daño por segundo, Alfa prefiere la lenta si tu plan pega
+  con Golpe mortal, Abrumar o Torbellino, y dice por qué.
+- **H:** `puntuar` suma `dps × peso` sin velocidad (`Puntaje.lua:495-506`); `FUERZA_2M` dps = 7 y arms usa esos pesos
+  (`PesosAlfa.lua:42`); `AD.Objeto` ya trae la velocidad (campo 22, `DatosPropios.lua`). Lo puesto y lo de las bolsas se
+  puntúa con `statsDelJuego(enlace)` (`Equipo.lua:274`), que solo da el DPS.
+- **I y supuesto:** en el clásico el golpe instantáneo usa el daño del arma + poder de ataque / 14 × velocidad (sin
+  normalizar). Que Forever no normalice es un supuesto: se mide antes.
+- **Fórmula:** elegir entre armas → dos de igual DPS salen iguales → H → menos daño en cada golpe especial de 37 a 45 →
+  el DPS pesa 7; límite: no distingue velocidad → la velocidad no entra en la cuenta.
+- **KPI:** diferencia entre 2,0 s y 3,6 s de igual DPS, rama arms. Base 0 %. Meta: con poder de ataque 600, la lenta gana
+  por el % calculado a mano y escrito en la prueba; fury con dos armas no cambia de orden en la mano izquierda.
+- **Korzybski:** el DPS es un promedio que no describe el golpe que usas; y la fórmula del clásico es mapa hasta medirla
+  en Forever.
+- **Feynman:** la velocidad multiplica tu poder de ataque en cada golpe instantáneo.
+- **Marks:** *corregido:* solo dos manos y mano derecha (nunca `comoSegunda`), solo arms, fury, retribution y
+  enhancement; si a una de las dos le falta la velocidad, se compara como hoy. Va después de la 31.
+- **Munger:** se haría peor comparando un arma con velocidad contra una sin ella (las propias de Forever).
+- **Buffett:** datos propios (VMaNGOS con crédito) y pesos de Alfa; nada de webs.
+- **Archivos:** `src/Alfa_Builds/Puntaje.lua`, `src/Alfa_Builds/PesosAlfa.lua`, nota de la razón del peso; sonda
+  callada en `/alfa confirmar` (Golpe mortal con dos armas de igual DPS en `C_DamageMeter`).
+- **Banco:** `prueba_177_velocidad.lua`: empate hoy (falla con HEAD); con el término, la lenta gana por el % escrito; fury
+  dual sin cambios en la izquierda.
+- **Juego:** primero la sonda; luego pasar el ratón por dos armas parecidas.
+
+### 33. Una sola lista de mejoras, la honesta
+- **Para el jugador:** en «Equipo», ranura por ranura, la siguiente pieza que sí puedes conseguir y dónde: la misma que
+  dice tu ficha. Se busca sola al abrir esa vista, solo si tu equipo cambió.
+- **H:** `E.Buscar` tiene `op.vale` (`Equipo.lua:13-14`, :269, :317) y la página lo llama sin él (`Pagina.lua:894-897`);
+  `Floja` sí filtra (tu bando, misión que puedes tomar, ≥ 5 %, comerciante de tu lado; `Floja.lua:5-16`, :352) y solo sale
+  en la ficha, una ranura (`Ficha.lua:526-530`). Además usan pesos distintos: la página `M.Pesos.Pesos(b)`, Floja los de
+  `N.Equipo`. En su juego, «Equipo y estadísticas» 0 toques.
+- **I:** dos respuestas a «¿qué me pongo después?» que pueden no coincidir.
+- **Fórmula:** buscar la siguiente pieza → la lista puede traer cosas del otro bando o al 1 % y pide un clic → H → nadie
+  confía en ella → dos vistas; límite: no usa ninguna → filtro y pesos distintos.
+- **KPI:** búsquedas que contestan «qué sigue»: 2 → 1, con la misma `vale` y los mismos pesos (`E.Pesos()`). En el banco:
+  la pieza de la ficha es la primera de su ranura en la página; un objeto del otro bando o al 1 % no sale.
+- **Korzybski:** «lo mejor» de una base de datos no es lo mejor que puedes ir a buscar.
+- **Feynman:** una mejora vale lo que ganas entre lo que tardas en conseguirla.
+- **Marks:** *corregido:* buscar sola solo al abrir la subpágina «Equipo» (`P.Ir("equipo")`), no al abrir Talentos, y
+  solo si cambió la firma del equipo (la caché de Floja); con el filtro estricto, un vacío honesto («nada a tu alcance
+  cerca de tu nivel»).
+- **Munger:** una lista que dice algo que no puedes conseguir enseña a no mirarla.
+- **Buffett:** junta código que ya existe; no suma página. Lo visual se enseña antes.
+- **Archivos:** `src/Alfa_Builds/Equipo.lua`, `src/Alfa_Builds/Floja.lua`, `src/Alfa_Builds/Pagina.lua`.
+- **Banco:** `prueba_177_una_lista.lua`: objeto del otro bando en los datos → hoy sale (falla con HEAD); ficha y página
+  coinciden.
+- **Juego:** abrir Talentos > Equipo: la lista sin buscar y la misma pieza que la ficha.
+
+### 34. «Prepárame» pasa por tu instructor
+- **Para el jugador:** si pides que Alfa te prepare para una mazmorra y tienes rangos sin entrenar, la primera parada es
+  tu instructor, con lo que cuesta.
+- **H:** `P.Preparar` (`Mazmorras/Plan.lua:563-590`) solo arma misiones o la entrada; ningún archivo de `Alfa_Mazmorras`
+  menciona instructor, entrenador, `PorAprender` ni `PorEntrenar`. `N.PorAprender` da cuenta y costo
+  (`Nivel.lua:266-280`); `Ciudad.lua` tiene `Cd.PorEntrenar` (:35) y la parada «class» (:44, :63-64).
+- **I:** el plan de la mazmorra y la vuelta a la ciudad no se hablan.
+- **Fórmula:** prepararse para una mazmorra → entras con rangos viejos con el instructor en la misma ciudad → H → menos
+  daño y amenaza con desconocidos → el resumen de nivel; límite: si subiste en el campo, nada lo junta → dos planes
+  separados.
+- **KPI:** planes «Prepárame» con rangos sin entrenar que no pasan por él. Base 100 %. Meta 0 %: una parada «Entrenar (N ·
+  costo)» solo si `conocido` es verdadero, alcanza el oro, está en el mismo continente y suma menos de 3 minutos; también
+  en la rama «Te llevo a la entrada». Sin avisos nuevos: la línea va en `P.Frase`.
+- **Korzybski:** «preparado» significaba «con tus misiones», no «con tu personaje al día».
+- **Feynman:** antes de una pelea difícil, primero se afila el arma.
+- **Marks:** alarga el viaje: solo con las condiciones de arriba.
+- **Munger:** sin `conocido` no hay cuenta fiable: no se agrega la parada.
+- **Buffett:** dentro: los planes de Alfa y `PorAprender`.
+- **Archivos:** `src/Alfa_Mazmorras/Plan.lua`, `src/Alfa_Rutas/Ciudad.lua`.
+- **Banco:** `prueba_177_preparame_instructor.lua`: `PorAprender = 3` → el plan empieza en el instructor (también sin
+  misiones); `= 0` o sin conocer → igual que hoy. Falla con HEAD.
+- **Juego:** subir en el campo, tocar «Prepárame» y ver la parada.
+
+### 35. La mazmorra recomendada pesa lo que cae para ti
+- **Para el jugador:** «Para tu nivel ahora» elige, entre las de tu nivel, la que más mejoras te da, y lo dice
+  («Monasterio: 4 mejoras para ti»), si Alfa ya lo sabe.
+- **H:** el puntaje (`Vista.lua:158-168`) y el ajuste de las 3 mejores (:181-196) no cuentan equipo; `Pm.Lista`
+  (`ParaMi.lua:37-66`) sí, pero pide `D.BotinDe` y `D.Mejora` por objeto y el paquete `Alfa_Datos_Botin`; cargar datos al
+  pintar Hoy está prohibido (`Vista.lua:210-221`).
+- **I:** dos funciones propias que no se hablan.
+- **Fórmula:** elegir mazmorra → la recomendada ignora el equipo → H → en 35-40 hay varias a la vez → el aviso al entrar;
+  límite: ya elegiste → el equipo no entra a la cuenta.
+- **KPI:** equipo en la cuenta de la recomendada. Base: no cuenta. Meta: cuenta, con `min(mejoras, 6) × 6` (el mismo peso
+  que las misiones, sin umbral inventado), solo si hay cuenta guardada; `V.Recomendada` nunca carga `Alfa_Datos_Botin`.
+- **Korzybski:** «para tu nivel» no es «para ti».
+- **Feynman:** valor de una vuelta = experiencia + misiones + equipo; falta el tercero.
+- **Marks:** *corregido:* la cuenta se guarda por mazmorra y firma del equipo, la calcula `Pm` cuando el paquete ya está,
+  fuera de combate y con `N.Tarea`; sin cuenta, se recomienda como hoy.
+- **Munger:** mandarlo donde nada le sirve es ignorar su equipo; romper la regla de Hoy sería peor.
+- **Buffett:** dentro: dos funciones propias.
+- **Archivos:** `src/Alfa_Mazmorras/Vista.lua`, `src/Alfa_Mazmorras/ParaMi.lua`.
+- **Banco:** `prueba_177_recomendada.lua`: dos del mismo nivel, una con 3 mejoras guardadas → hoy gana la otra (falla con
+  HEAD); y `V.Recomendada` no carga el paquete.
+- **Juego:** mirar «Para tu nivel ahora» y compararlo con `/alfa mazmorras parami`.
+
+### 36. En la tirada, «para ti» sin pasar el ratón
+- **Para el jugador:** cuando sale una tirada, junto a ella una línea corta: «Para ti: +12 % · Cabeza», en el mismo cuadro
+  donde Alfa ya dice qué le falta a tu grupo. Si no es mejora, no dice nada. Alfa nunca tira por ti.
+- **H:** `alTirar` (`GrupoBotin.lua:102-112`) solo pinta lo que necesita el grupo; se escucha solo con `propio()`,
+  `g.Activo()`, `party.show` y `party.lootNeeds` (:125-128); el marco cuelga de `GroupLootContainer` (:62-66);
+  `Mj.Linea` da «+12 % · Cabeza» y devuelve `nil` si no hay comparación (`Mejoras.lua:60-65`).
+- **I y supuesto:** con desconocidos sin Alfa, `g.Activo()` puede no cumplirse y la línea nunca saldría en el caso que la
+  motiva. No se sabe el valor de `party.show` ni `lootNeeds` en su juego.
+- **Fórmula:** tirada con tiempo → hay que pasar el ratón por cada objeto → H → pedir mal en grupos de desconocidos → el
+  globo; límite: un gesto por objeto con prisa → el dato vive en otro lugar.
+- **KPI:** gestos para saber si es mejora: 1 por objeto → 0.
+- **Korzybski:** el marco de la tirada muestra el objeto; lo que vale para ti vive en otro lado.
+- **Feynman:** la decisión necesita el dato en el momento de decidir.
+- **Marks:** *corregido:* la línea no depende de `party.lootNeeds` ni de `AlfaGrupo.Activo()`: oye `START_LOOT_ROLL` con
+  el ajuste de mejoras que ya existe; nada de «No la puedes usar» inventado.
+- **Munger:** pedir mal es dar el dato tarde; tirar por él rompería la regla 3.
+- **Buffett:** el cuadro y la línea ya existen. Antes, una sonda callada: ¿existe `GroupLootContainer` y sale la tirada?
+- **Archivos:** `src/Alfa_Manada/GrupoBotin.lua`, `src/Alfa_Comodidades/Mejoras.lua`.
+- **Banco:** `prueba_177_tirada.lua`: `START_LOOT_ROLL` de una pieza mejor sin grupo de Alfa → hoy nada (falla con HEAD);
+  después, la línea y se va al terminar.
+- **Juego:** en una mazmorra con tirada de equipo, ver la línea.
+
+### 37. Piedra de afilar o contrapeso antes del jefe
+- **Para el jugador:** si llevas una piedra de afilar (filos) o un contrapeso (mazas) y tu arma no lleva nada, la lista
+  «Lleva a esta mazmorra» lo dice antes del jefe. Si no llevas, no dice nada.
+- **H:** `Co.Recomendados` (`Consumibles.lua:251-270`) solo da venenos al pícaro (:263); no hay piedras ni contrapesos.
+  `Inicio/Clase.lua` ya lee el arma con `GetWeaponEnchantInfo` («Sin encantar», :483-490), solo para el chamán de mejora
+  (:607-612).
+- **I:** «listo para el jefe» tenía un hueco del tamaño de una clase.
+- **Fórmula:** entrar a una mazmorra → la piedra comprada se queda en la bolsa → H → daño gratis que no se usa → nada para
+  el guerrero → la lista solo piensa en pícaros.
+- **KPI:** entradas con piedra en las bolsas y arma sin nada, sin decirlo: 100 % → 0 %, en la línea que ya existe; 0
+  avisos nuevos.
+- **Korzybski:** el mapa de «listo» no incluía el arma.
+- **Feynman:** si la traes y no la usas, vale cero.
+- **Marks:** *corregido:* sin «cuál sirve a tu nivel» cuando no la llevas, para no empujar compras.
+- **Munger:** dos lecturas del arma serían dos verdades: se usa la de `Clase.lua`.
+- **Buffett:** ids de VMaNGOS con crédito, filtrados por la subclase del arma puesta (`GetItemInfoInstant`); los de
+  Forever se comprueban.
+- **Archivos:** `src/Alfa_Mazmorras/Consumibles.lua`, `src/Alfa_Inicio/Clase.lua` (una función para leer el arma),
+  `tools/datos.py`.
+- **Banco:** `prueba_177_piedra.lua`: guerrero con piedra y arma sin nada → hoy nada (falla con HEAD); con el arma ya
+  afilada → nada.
+- **Juego:** entrar con una piedra sin usar y leer la línea antes del jefe.
+
+### 38. Lo que tus oficios te pueden hacer
+- **Para el jugador:** en «Equipo», una línea si uno de tus oficios crea algo que es mejora para ti: «Con tu Herrería
+  puedes hacerte: <pieza> (+8 %)». Si tus oficios no crean nada para tu clase, no dice nada.
+- **H:** «¿Qué oficio elijo?» ya sabe si una pareja crea lo que usa tu clase (`El.ParaTi`, `Comercio/Elegir.lua:111-117`)
+  y cuenta piezas de sus recetas (`El.Parejas("guardadas")`, :174-177), pero vive en «Mis oficios»; la vista «Equipo»
+  (`Pagina.lua:723-990`) no menciona oficios. Esta mejora sale de la revisión (la profesión que ayuda al build).
+- **I y supuesto:** no sé qué oficios tiene su guerrero (se lee con `leer_juego`). Lo que Alfa sabe de recetas
+  (`AD.Receta`) alcanza para comparar la pieza creada con `N.Equipo.Comparar`.
+- **Fórmula:** subir un oficio de crear → nadie dice que puedes hacerte una pieza mejor → H → se compra o se espera botín
+  que podías hacer → «Mis oficios»; límite: habla de oro, no de tu equipo → los datos del oficio no llegan a Equipo.
+- **KPI:** mejoras que puedes crear con tus oficios y que Equipo no menciona. Base: todas (no se menciona ninguna). Meta:
+  la mejor, en una línea; solo con piezas ya contadas («guardadas»), nunca contando al abrir.
+- **Korzybski:** «Mis oficios» mide oro; tu equipo es otro mapa del mismo territorio.
+- **Feynman:** una pieza que puedes hacer hoy es una mejora que no depende de la suerte.
+- **Marks:** si cuenta recetas al pintar, la página se traba: solo lo guardado; y solo recetas que ya sabes o puedes
+  aprender a tu habilidad.
+- **Munger:** se haría peor sugiriendo cambiar de oficio (eso es «¿Qué oficio elijo?», no Equipo).
+- **Buffett:** dentro: `Elegir`, `AD.Receta` y `N.Equipo`. Fuera: precios de materiales (eso es oro).
+- **Archivos:** `src/Alfa_Builds/Pagina.lua` (una línea en «Equipo»), `src/Alfa_Comercio/Elegir.lua`,
+  `src/Alfa_Builds/Equipo.lua`.
+- **Banco:** `prueba_177_oficio_equipo.lua`: guerrero con Herrería y una receta conocida que es mejora → la línea; sin
+  oficio de crear → nada. Falla con HEAD. Lo visual se enseña antes.
+- **Juego:** si tiene un oficio de crear, abrir Equipo y leer la línea (decisión 17).
+
+### 39. Quitar el «Abrir» repetido y un nombre para la ventana
+- **Para el jugador:** en Talentos cada tarjeta se abre con un clic en ella; se van los botones «Abrir» que hacían lo
+  mismo, y la ventana del juego se llama igual en todos lados.
+- **H:** `Pagina.lua:694-702`: Equipo, Compartir y Ayudas de combate tienen `alClic` y una secundaria «Abrir» con la
+  misma función; «Abrir la ventana de talentos» en :200, :230, :250 y «Abrir la ventana del juego» en :649, todos con
+  `seguroTalentos`. En su juego, «Abrir» y los dos nombres están entre lo no tocado (N.Uso junta los tres «Abrir»: la
+  base de 4 es por código).
+- **I:** el «Abrir» venía de cuando la tarjeta no era clicable.
+- **Fórmula:** usar Talentos → botones que repiten → H → más que leer en una página que abre poco → ninguna → restos.
+- **KPI:** botones que repiten otra acción: 4 → 0; `prueba_botones` sin mudos nuevos.
+- **Korzybski:** dos nombres sugieren dos lugares; es una sola ventana.
+- **Feynman:** si tocar la tarjeta la abre, el botón lo dice dos veces.
+- **Marks:** quien usaba «Abrir» por costumbre: la tarjeta entera responde y el cursor de mano lo muestra.
+- **Munger:** se haría peor quitando el `seguro = seguroTalentos`: se queda.
+- **Buffett:** dentro: `Pagina.lua` y los textos.
+- **Archivos:** `src/Alfa_Builds/Pagina.lua`, `tools/renombrar_texto.py` (queda «Abrir la ventana de talentos»),
+  `textos/<loc>/*.json` + `tools/textos.py generar`, `tools/botones.json`.
+- **Banco:** `prueba_botones` y `prueba_letras` con `BANCO_PAGINAS=builds`; IDIOMAS AL DÍA.
+- **Juego:** abrir Talentos y ver «Más para tu personaje» sin los «Abrir».
+
+### 40. Medir el buildeo en tu juego
+- **Para el jugador:** nada que ver. Alfa cuenta en tu PC, sin nombres, qué plan elegiste, cuántos puntos dejaste libres
+  y cuántas mejoras te ofreció y te pusiste, para saber qué sirve.
+- **H:** `leer_juego.py --detalle` no tiene sección de talentos ni de equipo (solo Talentos 5 y Aplicar 1); `Builds.lua`
+  guarda `d.eleccion` (:52-59); `Us.Clic` sale si el botón no es de una página (`Uso.lua:159-165`) y existe
+  `N.Uso.Anotar(p, clave)` (:20-35). «equipo» ya es una subpágina de Talentos (`Pagina.lua:695`).
+- **I:** las dos mediciones de la propuesta (39 y 40) eran una sola necesidad; juntas dejan sitio a una mejora que sí se
+  siente (la 38).
+- **Fórmula:** decidir qué mejorar del buildeo → el informe no dice nada de talentos ni equipo → H → las 21-38 se
+  juzgarían por opinión → preguntarle; límite: la memoria no es medida → nadie lo anota.
+- **KPI:** cifras en el informe. Base 0. Meta: de talentos 4 (objetivo/estilo/rama, libres al salir con su nivel, fuera
+  del plan, rangos con Aplicar contra a mano); de equipo 5 (ofrecida, puesta, «Esta no», ignorada, tirada que era
+  mejora), solo de las mejoras que se aprueben. Sin «puntos libres más de 10 min» (guardar libres al salir basta).
+  Además, `leer_juego` muestra en solo lectura `gear.spec.*`, `party.show` y `party.lootNeeds`.
+- **Korzybski:** «abrió Talentos 5 veces» es el mapa del uso; el territorio es si sus puntos están puestos.
+- **Feynman:** para saber si una ayuda sirve: veces ofrecida y veces aceptada.
+- **Marks:** más peso en lo guardado: un registro por personaje con tope (`U.Podar`, 30 entradas) y una clave propia que
+  no es página (`equipo.avisos`, en `Us.EXPLICITAS`), para no mezclarla con los clics de la subpágina.
+- **Munger:** se haría peor mandándolo por la red o guardando nombres: solo local.
+- **Buffett:** dentro: `N.Datos`, `N.Uso`, `leer_juego.py`.
+- **Archivos:** `src/Alfa_Builds/Builds.lua`, `src/Alfa_Nucleo/Uso.lua`, `src/Alfa_Bolsas/Mejora.lua`,
+  `src/Alfa_Comodidades/Mejoras.lua`, `src/Alfa_Manada/GrupoBotin.lua`, `tools/leer_juego.py`.
+- **Banco:** `prueba_177_medir_buildeo.lua`: el registro se llena y se poda; los 5 contadores suben en la escena de la 28.
+  Falla con HEAD. `N.PorProbar{callado = true}`.
+- **Juego:** jugar una semana y leer la sección nueva.
+
+### Decisiones de buildeo para Toxic
+12. **Tus puntos por otro camino (24): ¿qué salida va primero?** Recomiendo «Seguir desde mi árbol» (gratis) y luego
+    «Llévame a reiniciar»; la otra opción es solo la de reiniciar.
+13. **La línea de lo que viene (22): ¿suma el oro de la montura del 40?** Recomiendo que sí, un solo total en una línea;
+    si no, solo instructor y talento.
+14. **Con qué rama se compara (31): ¿activar tu plan deja el ajuste viejo de rama en automático?** Recomiendo que sí, sin
+    migración; la otra es dejarlo y solo mostrar la fuente.
+15. **La lista de equipo (33): ¿se busca sola al abrir «Equipo»?** Recomiendo que sí, solo si tu equipo cambió, viendo la
+    maqueta antes; la otra es dejar el botón de buscar con el filtro honesto.
+16. **La tirada (36): ¿la línea «para ti» aunque no haya otro Alfa en el grupo?** Recomiendo que sí, con el ajuste de
+    mejoras que ya existe; la otra es dejarla atada al panel del grupo (casi nunca saldría).
+17. **Tus oficios en Equipo (38): ¿la línea?** Recomiendo que sí, solo si tienes un oficio que crea para ti; si no te
+    interesa, se queda en «Mis oficios».
+18. **¿Tu guerrero ya tiene Actitud rabiosa?** Si sí, la 23 no la verás nunca (se queda para quien le falte); si no, es de
+    las primeras.
+19. **Orden de trabajo:** recomiendo 40 (medir) y 29 (el error de las placas) primero, luego 31 → 32 y 29 → 30, y el resto
+    por esfuerzo.
+20. **«Esta no» (28): ¿para siempre o hasta subir 5 niveles?** Recomiendo 5 niveles (a otro nivel puede convenir); la
+    otra es dejarlo para siempre, como hoy.
+
+### Para después (buildeo)
+| Qué | Por qué |
+|---|---|
+| Solo lo que tu mascota puede usar (Domar por familia y puntos) | Juega guerrero: nadie la probaría; pide leer `CreatureFamily` |
+| Tu árbol real revisa los planes (`leer_juego --arboles` + `talentos.py --vivo`) | Herramienta que no se siente; la medición va en la 40 |
+| Los conjuntos de mazmorra cuentan su bono | L, sin saber qué conjuntos tiene Forever ni si `ItemSet` se lee limpio |
+| La subasta como fuente de tu siguiente pieza | Más de oro que de build; mejor tras la lista única (33) |
+| Tu otro papel: «para tanquear» también cuenta | No se sabe si tanquea; un segundo número en el globo; primero medir (40) |
+| Lo que pierdes al cambiar: el encantamiento puesto | Supuesto sin comprobar (`GetItemStats`); a nivel 37 casi nada va encantado |
+| Números del plan sobre la ventana de talentos del juego | Puede contaminar `PlayerSpellsFrame`; «Tu árbol» ya lo da |
+| La rama y los talentos de un compañero al inspeccionarlo | Necesita sonda de `C_Traits` de inspección; sin confirmar |
+| El porqué de cada talento para las otras 8 clases | Mucho texto y traducción para algo que hoy no siente |
+| Vigilar la habilidad de Defensa | Sube sola al recibir golpes; casi siempre va al tope |
+| Una sola voz para «hechizos por aprender» al subir | Ya existe (`Avisos.lua:233-239`) |
+| Aprender todo en el instructor con un clic | Ya existe (`Alfa_Rutas/Entrenador.lua`) |
+| Quién enseña un arma que no sabes | Ya existe (globo y `Armas.lua`) |
+| Felicidad y comida de la mascota | Ya existe (`Lya/Mascota.lua`, `Inicio/Clase.lua`) |
+| Quitar «Compartir con la manada» | Única forma de plan en clases sin planes propios; pesa poco |
+| Proponer el objetivo «Mazmorras» porque juega en grupo | Sin dato de su plan; primero la 40 |
+| Panel de estadísticas a la vista | Ya existe y es opcional (`Combate/Panel.lua`) |
+| Recordar reparar, comida y munición | Ya existe (`Listo.lua`, `Comida.lua`) |
+| Elegir la recompensa de misión | Ya existe (`gear.pickTooltip`, `gear.rewards`) |
+| Vender el equipo que ya no sirve | Ya existe (`Sugerencias.lua`, `Sobra.lua`, candado) |
+| Cambiar de equipo con un clic | Ya existe (`Conjuntos.lua`, `Cambio.lua`) |
+| Recomendar encantamientos con su valor | Los datos no traen el efecto; L sin base de juego |
+| Listas de «mejor equipo» por clase | Saldrían de webs u otros addons: prohibido |
+| Tirar Necesidad o Codicia por él | Regla 3; la 36 solo da el dato |
+| Decir en la tirada a quién más le sirve | Solo se sabe clase y armadura: diría cosas falsas |
+| Pesos editables a mano | Ya hay pesos por plan; una pantalla de números va contra «menos es más» |
+| Nivel de objeto medio en la ficha | Dice poco en el clásico; los pesos ya lo hacen mejor |
+| Quitar el respaldo de «Ponte esto» en `Bolsas/Mejora.lua` | Solo corre con Comodidades apagado; medir antes (40) |
+| Comparar el equipo de quien inspeccionas con el tuyo | Ya existe (`Inspeccion.lua`, `In.LeSirve`) |
+
 ## Lo que solo puede decidir Toxic
 1. **Con el recuadro cerrado, ¿los botones del paso se van del todo?** Recomiendo que sí (es lo que pediste); quien los
    quiera fuera apaga «Dentro del recuadro de tu guía». Pregunta nueva de la revisión: **si no tienes tecla puesta para

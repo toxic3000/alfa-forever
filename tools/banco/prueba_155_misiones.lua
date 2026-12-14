@@ -172,7 +172,7 @@ PASO("2: el aro «úsalo ya» se prende junto al lugar que da el juego", functio
     b.Label:SetFontObject(GameFontNormal)
   end
   if not b.Icon then b.Icon = b:CreateTexture(nil, "ARTWORK") end
-  b.itemID = 9999
+  b.itemID = 9999 b.alfaLleva = true -- (1.7.7: lo pone Botones.lua; «lleva algo» ya no es «se ve»)
   b:Show()
   Ob.Enganchar()
   P.Pedir(true)
@@ -184,7 +184,7 @@ PASO("2: el aro «úsalo ya» se prende junto al lugar que da el juego", functio
   yo.wx, yo.wy = p.wx, p.wy
   CON(_G, { UnitExists = function() return false end }, function()
     CON(C_Item, { IsUsableItem = function() return true end }, function()
-      b.itemID = 9999 b:Show()
+      b.itemID = 9999 b.alfaLleva = true b:Show()
       REVISA(Ob.Listo(b) == true, "junto al lugar del juego y sin blanco, el aro no dice «úsalo ya»")
       yo.wx, yo.wy = p.wx + 400, p.wy
       REVISA(not Ob.Listo(b), "lejos del lugar dice «úsalo ya»")

@@ -25,6 +25,7 @@
 --             "enemigo", seg, npc, mapa, qid, zona, map, x, y, precio, aveces,
 --             oficio }
 --   Fl.Buscar(alListo) ; Fl.Fuente(id) -> la más cercana | nil ; Fl.Olvidar()
+--   1.7.7 (33): Fl.Vale() -> fn(id) -> bool (el filtro de arriba) ; Fl.Precio(fuente, mejora) (cuánto tardas por lo que ganas)
 
 local ADDON, M = ...
 local N, L = M.N, M.L
@@ -260,11 +261,25 @@ local function vale(AD, id, puestos, raza, clase, nivel)
 	return false
 end
 
+-- 1.7.7 (33): el mismo filtro para la página «Equipo» (Equipo.lua, E.Buscar sin opciones): una sola respuesta a «¿qué
+-- me pongo después?». -> fn(id) -> bool | nil (sin los datos de Alfa)
+function Fl.Vale()
+	local AD = datos()
+	local Eq, E = Q(), M.Equipo
+	if not (AD and AD.Objeto and Eq and E) then return nil end
+	local puestos = {}
+	local puesto = leer()
+	for _, p in pairs(puesto or {}) do puestos[tonumber(p.link:match("item:(%d+)")) or 0] = true end
+	local yo, raza, nivel = Eq.Jugador(), miRaza(), E.MiNivel()
+	return function(id) return vale(AD, id, puestos, raza, yo.clase, nivel) end
+end
+
 ---------------------------------------------------------------------------
 -- La búsqueda
 ---------------------------------------------------------------------------
 -- Cuánto tardas por lo que ganas: el doble de bueno vale tres veces el camino.
 local function precioDe(x, mejora) return (x.seg + 300) / (1 + min(mejora, 100) / 50) end
+Fl.Precio = precioDe -- 1.7.7 (33): la página «Equipo» ordena igual
 
 -- Las ranuras, de la más floja a la menos: la vacía primero, luego por nivel de objeto.
 -- floja: es la de menos nivel de todo lo que llevas (si no, se dice de otra forma: hay algo más flojo sin nada mejor).

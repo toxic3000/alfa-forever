@@ -1,0 +1,12 @@
+{
+ "Tus barras de acción": "행동 단축바",
+ "Juega como siempre, también cambiando de actitud o de forma en una pelea.": "평소처럼 플레이하세요. 전투 중 태세나 변신을 바꿔도 됩니다.",
+ "Una vez la barra se quedó en otra página (%s).": "한 번 바가 다른 페이지에 남아 있었어요 (%s).",
+ "%d veces la barra se quedó en otra página (la última, %s).": "단축바가 다른 페이지에 남은 적이 %d번 있어요 (마지막: %s).",
+ "Al empezar una pelea, tu tecla %s hacía otra cosa (%s).": "전투를 시작할 때 %s 키가 다른 일을 했어요 (%s).",
+ "%d cambios de barra, todos bien.": "단축바 전환 %d번, 모두 정상이에요.",
+ "Funciones viejas del juego": "게임의 옛 기능",
+ "Nada que hacer: Alfa solo lo lee.": "할 일 없음: Alfa는 읽기만 해요.",
+ "El juego las trae prendidas.": "게임에서 켜져 있어요.",
+ "El juego las trae apagadas.": "게임에서 꺼져 있어요."
+}

@@ -21,6 +21,8 @@
 --   AlfaArmas.TeFaltan(cargar) -> { { linea, maestro }, ... }        (las que tu clase puede aprender)
 --   AlfaArmas.Llevar(linea) -> bool                                 (la flecha al maestro, tu clic)
 --   AlfaArmas.TextoBaja(b) / AlfaArmas.TextoMaestro(m, linea) -> texto
+--   AlfaArmas.EnRanura(16|17|18) / AlfaArmas.Habilidad(linea) / AlfaArmas.OfertaBaja(arma) -> { linea, nombre, r, m } | nil
+--   (1.7.7, 27: el aviso de habilidad baja mira las tres ranuras de armas, no solo la mano)
 
 local ADDON, M = ...
 local N = AlfaNucleo
@@ -99,30 +101,42 @@ function Ar.LineaDe(x)
 	return Ar.SUBCLASE[sub]
 end
 
-function Ar.LineaMano()
+-- 1.7.7 (27): las tres ranuras de armas: la mano (16), la otra mano (17) y la de distancia (18).
+Ar.RANURAS = { 16, 17, 18 }
+
+function Ar.LineaRanura(ranura)
 	local f = rawget(_G, "GetInventoryItemID")
 	if type(f) ~= "function" then return nil end
-	local ok, id = pcall(f, "player", 16)
+	local ok, id = pcall(f, "player", ranura or 16)
 	id = ok and numero(id) or nil
 	return id and Ar.LineaDe(id) or nil
 end
 
-function Ar.Mano()
-	local linea = Ar.LineaMano()
+function Ar.LineaMano() return Ar.LineaRanura(16) end
+
+-- Tu habilidad con una línea de armas. -> { linea, nombre, r, m } | nil
+function Ar.Habilidad(linea)
 	if not linea then return nil end
 	for _, a in ipairs(Ar.Tuyas()) do if a.linea == linea then return a end end
 	return nil
 end
 
-function Ar.Baja()
-	local a = Ar.Mano()
-	if a and a.r < a.m * Ar.MITAD then return a end
-	return nil
-end
+function Ar.EnRanura(ranura) return Ar.Habilidad(Ar.LineaRanura(ranura)) end
+function Ar.Mano() return Ar.EnRanura(16) end
+
+local function baja(a) return a and a.r < a.m * Ar.MITAD and a or nil end
+
+-- La de esa ranura (de fábrica, la mano), a menos de la mitad.
+function Ar.Baja(ranura) return baja(Ar.EnRanura(ranura or 16)) end
 
 function Ar.TextoBaja(a)
 	return format(L["%s %d/%d: fallas más hasta subirla (pega a enemigos de tu nivel)."], a.nombre, a.r, a.m)
 end
+
+-- 1.7.7 (27): un arma que te ofrecen (enlace o id) cuya habilidad sabes, pero baja (la línea de la
+-- oferta la dice con AlfaBuilds.LineaArma). Un arma que no sabes usar no entra aquí (eso lo dice el maestro de armas).
+--   Ar.OfertaBaja(x) -> { linea, nombre, r, m } | nil
+function Ar.OfertaBaja(x) return baja(Ar.Habilidad(Ar.LineaDe(x))) end
 
 ---------------------------------------------------------------------------
 -- Quién te enseña (los datos de Alfa)
@@ -245,15 +259,16 @@ end
 -- Al cambiar de arma: un aviso tranquilo si su habilidad va muy baja (uno
 -- por arma al día; nunca en combate ni con Alfa sencillo).
 ---------------------------------------------------------------------------
+-- 1.7.7 (27): las tres ranuras de armas, cada una con lo que llevaba antes (la munición no es arma).
 Ar.CADA = 86400
-local manoAntes
-local function revisarMano()
+local antes = {}
+local function revisarRanura(ranura)
 	if enCombate() then return end
-	local linea = Ar.LineaMano()
-	local cambio = linea ~= manoAntes
-	manoAntes = linea
+	local linea = Ar.LineaRanura(ranura)
+	local cambio = linea ~= antes[ranura]
+	antes[ranura] = linea
 	if not (cambio and linea) then return end
-	local b = Ar.Baja()
+	local b = Ar.Baja(ranura)
 	if not b then return end
 	local d = N.DatosPersonaje and N.DatosPersonaje("inicio") or {}
 	d.armasAvisadas = type(d.armasAvisadas) == "table" and d.armasAvisadas or {}
@@ -265,16 +280,25 @@ local function revisarMano()
 			prioridad = "util", accion = { texto = L["Ver mi ficha"], alClic = function() if M.Ficha and M.Ficha.Abrir then M.Ficha.Abrir("yo") end end } })
 	end
 end
-Ar.RevisarMano = revisarMano
+Ar.RevisarRanura = revisarRanura
+function Ar.RevisarMano() return revisarRanura(16) end
 
+local VIGILADA = { [16] = true, [17] = true, [18] = true }
 N.Evento("PLAYER_EQUIPMENT_CHANGED", function(_, ranura)
-	if ranura ~= nil and tonumber(ranura) ~= 16 then return end
-	if N.Una then N.Una("inicio.armas", 1, revisarMano) else revisarMano() end
+	ranura = tonumber(ranura)
+	local cuales = ranura and (VIGILADA[ranura] and { ranura } or nil) or Ar.RANURAS
+	if not cuales then return end
+	for _, r in ipairs(cuales) do
+		local fn = function() revisarRanura(r) end
+		if N.Una then N.Una("inicio.armas." .. r, 1, fn) else fn() end
+	end
 end)
-N.AlConectar(function() manoAntes = Ar.LineaMano() end)
+N.AlConectar(function() for _, r in ipairs(Ar.RANURAS) do antes[r] = Ar.LineaRanura(r) end end)
 
 AlfaArmas = {
 	Tuyas = Ar.Tuyas, Mano = Ar.Mano, Baja = Ar.Baja, LineaDe = Ar.LineaDe, QuienEnsena = Ar.QuienEnsena,
 	TeFaltan = Ar.TeFaltan, Llevar = Ar.Llevar, TextoBaja = Ar.TextoBaja, TextoMaestro = Ar.TextoMaestro,
 	NombreLinea = Ar.NombreLinea,
+	-- 1.7.7 (27)
+	EnRanura = Ar.EnRanura, Habilidad = Ar.Habilidad, OfertaBaja = Ar.OfertaBaja,
 }

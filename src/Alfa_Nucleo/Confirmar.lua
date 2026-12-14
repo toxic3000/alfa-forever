@@ -60,6 +60,11 @@
 -- a media sesión se perdía si no abrías la lista) y cuando una sonda lo pide;
 -- nunca en combate ni al salir del juego (ahí el juego ya da ceros). Sin avisos: solo la lista. El
 -- mensaje ALFA_PROBADO (id) dice que algo se marcó.
+--
+-- 1.7.7 (mejora 18): cinco a la vista, y son las de esta versión. Lo de versiones anteriores que sigue sin verse
+-- (Toxic tenía 11 de la 1.7.0–1.7.2, 6 sin ver) ya no le quita lugar a lo nuevo: pasa a «se marca jugando» (solo)
+-- hasta que su sonda lo vea. Un punto es de antes si está en DE_ANTES (los registrados hasta la 1.7.6, que no
+-- decían su versión) o si trae `version = "x.y.z"` distinta de la de ahora (desde la 1.7.7, opcional).
 
 local _, N = ...
 
@@ -121,6 +126,15 @@ local POR, POR_PROBAR_ID = {}, {}
 local ESTADO = { si = true, no = true }
 N.POR_PROBAR_TOPE = 5
 
+-- 1.7.7 (18): los que se registraron antes de esta versión (sin `version`): sin ver, se marcan jugando.
+local DE_ANTES = {
+	["comercio.comision"] = true, ["comercio.escaneo"] = true, ["comercio.desencantar"] = true,
+	["enciclopedia.zona"] = true, ["manada.lobos"] = true, -- (manada.gruposJuego se fue con GruposJuego.lua, 1.7.7, mejora 20)
+	["mazmorras.lugar"] = true, ["mazmorras.plano"] = true, ["mazmorras.coincide"] = true,
+	["ligera.fondo"] = true, ["rutas.tranvia"] = true, ["ruido.cuadro"] = true, ["ruido.vueltaOro"] = true,
+}
+N.POR_PROBAR_DE_ANTES = DE_ANTES
+
 local function enCombate() return InCombatLockdown and InCombatLockdown() and true or false end
 
 local function marcas()
@@ -148,6 +162,8 @@ function N.PorProbar(p)
 	punto.callado = p.callado == true and not ojo or nil
 	punto.aplicaFn, punto.abrir, punto.abrirTexto = funcion(p.aplica), funcion(p.abrir), cadena(p.abrirTexto)
 	punto.minutos, punto.orden, punto.modulo = tonumber(p.minutos), tonumber(p.orden) or 50, cadena(p.modulo)
+	punto.version = cadena(p.version)
+	punto.deAntes = DE_ANTES[p.id] or (punto.version ~= nil and punto.version ~= versionDeAhora()) or nil
 	return true
 end
 
@@ -203,6 +219,11 @@ function N.PuntosPorProbar()
 			local copia = {}
 			for k, v in pairs(p) do copia[k] = v end
 			copia.estado, copia.t, copia.detalle = x and x.e, x and x.t, x and x.d
+			-- 1.7.7 (18): lo de antes, sin ver, no ocupa uno de los cinco: se marca jugando. Lo que solo tu ojo
+			-- contesta no puede marcarse solo: espera detrás de lo de esta versión.
+			if p.deAntes and not x then
+				if p.ojo then copia.orden = 1000 + (p.orden or 50) else copia.solo = true end
+			end
 			-- (todavía sin marcar, o del ojo: lo que Alfa ya vio hasta ahora)
 			if p.hecho and not enCombate() and (not x or p.ojo) then
 				local _, d = preguntar(p, p.hecho)

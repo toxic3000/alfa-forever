@@ -253,7 +253,6 @@ M.EN = {
 	["Al subir de nivel, un aviso dice qué aprender, cuánto cuesta y con qué entrenador, con el botón Llévame."] = "When you level up, a notice says what to learn, what it costs and which trainer, with a Take me there button.",
 	["Avisar rangos viejos en tus barras"] = "Tell me about old ranks on my bars",
 	["Cuando aprendes un rango nuevo, un aviso ofrece cambiarlo en tus barras."] = "When you learn a new rank, a notice offers to swap it on your bars.",
-	["Abrir la ventana del juego"] = "Open the game's window",
 	["%d talentos"] = "%d talents",
 	["Ya tienes 1 talento de este plan."] = "You already have 1 talent of this plan.",
 	["Ya tienes %d talentos de este plan."] = "You already have %d talents of this plan.",
@@ -868,3 +867,59 @@ M.EN["que vende un comerciante de %s, por %s"] = "sold by a vendor in %s, for %s
 M.EN["que vende un comerciante, por %s"] = "sold by a vendor, for %s"
 M.EN["Un comerciante"] = "A vendor"
 M.EN["Te llevo en cuanto termine la pelea."] = "I'll take you there as soon as the fight is over."
+
+-- 1.7.7 (talentos: 21-27, 34, 38, 39)
+M.EN["%s (al %d)"] = "%s (at %d)"
+M.EN["%s (al %d, talento)"] = "%s (at %d, talent)"
+M.EN["%s no está en tus barras"] = "%s isn't on your bars"
+M.EN["%s pide %s y llevas %s: sus talentos de arma no rinden así."] = "%s calls for %s and you're using %s: its weapon talents don't pay off like this."
+M.EN["%s y %d más"] = "%s and %d more"
+M.EN["%s: los pongo en casillas vacías."] = "%s: I'll put them in empty slots."
+M.EN["Aprende un golpe activo nuevo (un talento o con tu instructor) y mira tus barras."] = "Learn a new active ability (a talent or from your trainer) and check your bars."
+M.EN["Buscar mi arma"] = "Find my weapon"
+M.EN["Con tu %s puedes hacerte: %s (+%d %%)."] = "With your %s you can make yourself: %s (+%d %%)."
+M.EN["El juego lo puso %d de %d veces."] = "The game placed it %d of %d times."
+M.EN["Hasta el %d: %s."] = "Up to level %d: %s."
+M.EN["Junta %s para entrenar."] = "Save %s for training."
+M.EN["Llévame a reiniciar"] = "Take me to reset"
+M.EN["Lo pongo en tu barra al terminar la pelea."] = "I'll put it on your bar when the fight is over."
+M.EN["Lo que ya tienes en tu árbol y, después, lo que sigue de %s."] = "What's already in your tree and, after that, what comes next in %s."
+M.EN["Marca «No disponible» en el filtro de tu instructor y te digo lo que llega en tus próximos niveles."] = "Tick \"Unavailable\" in your trainer's filter and I'll tell you what comes in your next levels."
+M.EN["No hay casillas vacías en tu barra: arrástralo desde tu libro de hechizos."] = "There are no empty slots on your bar: drag it from your spellbook."
+M.EN["No tienes talentos puestos todavía."] = "You don't have any talents yet."
+M.EN["Ponerla en mi barra"] = "Put it on my bar"
+M.EN["Ponerlas en mi barra"] = "Put them on my bar"
+M.EN["Primero suelta lo que llevas en el cursor y vuelve a tocar el botón."] = "First drop what's on your cursor and press the button again."
+M.EN["Puse %s en tu barra."] = "I put %s on your bar."
+M.EN["Reinicia tus talentos con el instructor de tu clase, en cualquier capital."] = "Reset your talents with your class trainer, in any capital."
+M.EN["Seguir desde mi árbol"] = "Continue from my tree"
+M.EN["Te falta %s: te la da una misión de tu clase."] = "You're missing %s: a class quest gives it to you."
+M.EN["Tienes %d puntos fuera de %s. Alfa nunca quita talentos: sigue desde lo que ya tienes, o reinícialos con tu instructor de clase."] = "You have %d points outside %s. Alfa never removes talents: continue from what you have, or reset them with your class trainer."
+M.EN["Tu arma y tu plan no van juntos"] = "Your weapon and your plan don't match"
+M.EN["Tu plan (desde tu árbol)"] = "Your plan (from your tree)"
+M.EN["Tus golpes nuevos no están en tus barras"] = "Your new abilities aren't on your bars"
+M.EN["Un golpe nuevo solo sirve si lo puedes apretar: lo pongo en una casilla vacía."] = "A new ability only helps if you can press it: I'll put it in an empty slot."
+M.EN["arma y escudo"] = "a weapon and shield"
+M.EN["dos armas"] = "two weapons"
+M.EN["fallarás más hasta subirla (%s %d/%d)"] = "you'll miss more until you raise it (%s %d/%d)"
+M.EN["no es la de tu plan (%s)"] = "not the one your plan calls for (%s)"
+M.EN["oficio"] = "profession"
+M.EN["un arma de dos manos"] = "a two-handed weapon"
+M.EN["un arma de una mano"] = "a one-handed weapon"
+M.EN["¿El juego pone en tu barra el golpe nuevo?"] = "Does the game put the new ability on your bar?"
+
+-- 1.7.7 (equipo: 29-33, 36, 40)
+M.EN["Comparo tu equipo con la rama de tu plan: %s."] = "I compare your gear with your plan's spec: %s."
+M.EN["Comparo tu equipo con %s, la rama que elegiste en Ajustes."] = "I compare your gear with %s, the spec you chose in Settings."
+M.EN["Comparo tu equipo con %s, la rama donde tienes más talentos."] = "I compare your gear with %s, the spec where you have the most talents."
+M.EN["Comparo tu equipo con %s, la rama de fábrica de tu clase."] = "I compare your gear with %s, your class's default spec."
+M.EN["ranura vacía"] = "empty slot"
+M.EN["Para ti: %s"] = "For you: %s"
+M.EN["¿Alfa sabe si ya aprendiste Placas o Malla?"] = "Does Alfa know whether you already learned Plate or Mail?"
+M.EN["Al llegar al 40, antes de entrenar, mira una pieza de placas o malla de tus bolsas: no debe llevar flecha verde."] = "At level 40, before training, look at a plate or mail piece in your bags: it should not have a green arrow."
+M.EN["Sin aprenderla, el juego decía que sí te la podías poner: Alfa ya no la ofrece."] = "Without learning it, the game said you could wear it: Alfa no longer offers it."
+M.EN["Sin aprenderla, el juego ya decía que no te la podías poner."] = "Without learning it, the game already said you could not wear it."
+
+-- 1.7.7 (equipo: 29 y 31, en la página)
+M.EN["Usar mi plan"] = "Use my build"
+M.EN["Aprende Placas o Malla con tu instructor: así Alfa también te ofrece esas piezas."] = "Learn Plate or Mail from your trainer: then Alfa offers you those pieces too."

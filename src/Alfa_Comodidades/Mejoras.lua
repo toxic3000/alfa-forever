@@ -45,6 +45,8 @@ local RAZON = {
 	class = L["no es para tu clase"], armor = L["armadura que no puedes llevar"],
 	weapon = L["arma que no puedes usar"], dualwield = L["necesitas llevar dos armas"],
 	skill = L["te falta entrenar esa arma"],
+	-- 1.7.7 (29): placas o malla con el nivel, pero aún sin aprenderlas con tu instructor
+	learn = L["aprende Placas o Malla con tu instructor"],
 }
 
 local function prefijo(Eq)
@@ -88,6 +90,12 @@ function Mj.Linea(enlace)
 	end
 	local ranura = r.ranura and not r.vacia and Eq.NombreRanura and Eq.NombreRanura(r.ranura)
 	if ranura then der = der .. " · " .. ranura end
+	-- 1.7.7 (26 y 27): en la misma línea (nunca una más en el globo), si el arma no es la de tu plan o tu habilidad es baja
+	local B = rawget(_G, "AlfaBuilds")
+	if type(B) == "table" and type(B.LineaArma) == "function" then
+		local ok, arma = pcall(B.LineaArma, enlace)
+		if ok and type(arma) == "string" and arma ~= "" then der, color = der .. " · " .. arma, "aviso" end
+	end
 	local cr, cg, cb = K.Color(color)
 	return prefijo(Eq), der, cr, cg, cb
 end
@@ -281,9 +289,15 @@ local puestos, ofertas, mostrada, poniendo = {}, {}, nil, nil
 
 local function ofrece() return Ca.Activa("wearOffer") and E() ~= nil end
 
+-- 1.7.7 (28): «Esta no» guarda tu nivel y se olvida a los 5 niveles (lo de antes, true, sigue para siempre).
+Mj.OLVIDA_NO = 5
 local function rechazada(id)
 	local d = Ca.Estado().wearDeclined
-	return type(d) == "table" and d[id] == true
+	local v = type(d) == "table" and d[id]
+	if v == true then return true end
+	if type(v) ~= "number" then return false end
+	local lv = num(juego("UnitLevel") and juego("UnitLevel")("player")) or 0
+	return lv - v < Mj.OLVIDA_NO
 end
 
 local function equipable(id)
@@ -381,14 +395,19 @@ function Mj.NoEsta()
 	if not o then return end
 	local s = Ca.Estado()
 	if type(s.wearDeclined) ~= "table" then s.wearDeclined = {} end
-	s.wearDeclined[o.id] = true
+	local f = juego("UnitLevel")
+	s.wearDeclined[o.id] = (f and num(f("player"))) or true
+	-- 1.7.7 (40): «Esta no» se cuenta en tu PC (la oferta ya la anotó Bolsas al mostrarla)
+	if N.Equipo and type(N.Equipo.Anotar) == "function" then pcall(N.Equipo.Anotar, "estano", o.id) end
 	table.remove(ofertas, 1)
 	avisar()
 end
 
+-- 1.7.7 (28): lo que dejaste pasar va al final de la cola (no se pierde ni atora a las demás)
 function Mj.Cerrar()
 	if not Mj.Oferta() then return end
-	table.remove(ofertas, 1)
+	local o = table.remove(ofertas, 1)
+	if #ofertas > 0 then ofertas[#ofertas + 1] = o end
 	avisar()
 end
 

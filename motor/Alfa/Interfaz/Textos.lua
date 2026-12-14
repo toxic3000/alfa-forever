@@ -404,6 +404,9 @@ M.EN["%d ajuste vuelve a como venía. Si te arrepientes, «Deshacer» lo regresa
 M.EN["%d ajustes vuelven a como venían. Si te arrepientes, «Deshacer» los regresa."] = "%d settings go back to how they came. If you change your mind, «Undo» brings them back."
 M.EN["Mismo tamaño que las otras ventanas"] = "Same size as the other windows"
 M.EN["Esta ventana y las demás ventanas de Alfa usan un solo tamaño: mover uno mueve el otro. Apagado, cada una lleva el suyo."] = "This window and Alfa's other windows share one size: moving one moves the other. Off, each keeps its own."
+-- 1.7.7 (recuadro: la tarjeta de raros con el botón guardado)
+M.EN["La tarjeta no puede seleccionar durante un combate. Usa la tecla del botón de raro (%s)."] = "The card can't target during combat. Use the rare button's key (%s)."
+M.EN["La tarjeta no puede seleccionar durante un combate. Al terminar, clic aquí."] = "The card can't target during combat. Click here when it's over."
 ---------------------------------------------------------------------------
 -- 1.5.0 (paquete 2): el traductor de la interfaz propia, en la base de Alfa.
 --   AlfaBase.T(es) -> el texto en el idioma del cliente
@@ -459,3 +462,4 @@ do
 		end
 	end
 end
+

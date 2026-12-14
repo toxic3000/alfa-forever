@@ -22,6 +22,13 @@
 --   Av.Mostrar(donde) -> aviso | nil                 lo que se hace al abrir (lo llama N.AlLibre)
 --   Av.Vender() -> true si empezó                    «Vender lo del comerciante»
 --   Av.Visita() -> { n = visita, tarjetas = cuántas salieron en ella }   (el KPI: ≤ 1 por visita)
+--   Av.Callar(donde, ids) -> true si la tarjeta de ahora sería eco de la última
+--
+-- 1.7.7 (mejora 7): una vez por rato, no una por visita. Toxic iba y venía al pueblo y la tarjeta salió 5 veces en
+-- 45 min (y preguntó «¿Callo estos?»). Vuelve a salir si pasaron Av.CALMA s (20 min) desde la última, si traes algo
+-- nuevo (un objeto que no estaba en ella: comerciante, subasta u oficio) o si cambias de comerciante a subasta. El
+-- valor no cuenta (un precio de la subasta que cambia no es algo que juntaste). Callada, «Vender lo del comerciante»
+-- sigue a un clic en «Lo que me perdí» mientras la ventana está abierta (sirve = "comercio.alVender").
 
 local _, M = ...
 local N = AlfaNucleo
@@ -36,8 +43,10 @@ M.AlVender = Av
 Av.ESPERA = 1.1 -- s tras abrir: después de lo de comprar (Reponer 0,5; Reventa 0,8) y de lo gris (1)
 Av.CADUCA = 20  -- s: si no pudo salir en este rato, ya no
 Av.NOMBRES = 3
+Av.CALMA = 20 * 60 -- s: antes de esto, lo mismo en el mismo lugar no vuelve a salir
 
 local visita = { n = 0, tarjetas = 0, donde = nil, dicha = false }
+local ultima = nil -- la última tarjeta que salió: { t, donde, ids = { [id] = true } }
 local abierto = { comerciante = false, subasta = false }
 
 local function encendido() return M.Ajuste("alVender") ~= false end
@@ -135,19 +144,56 @@ function Av.Vender()
 	return C.Vender(l, { motivo = "comercio" }) and true or false
 end
 
+local function ahora() return GetTime and GetTime() or 0 end
+
+-- Los objetos de la tarjeta (comerciante, subasta y oficios).
+local function idsDe(r)
+	local t = {}
+	for _, k in ipairs({ "comerciante", "subasta", "oficio" }) do
+		for id in pairs(r[k] and r[k].ids or {}) do t[id] = true end
+	end
+	return t
+end
+
+function Av.Callar(donde, ids)
+	local u = ultima
+	if not u or u.donde ~= donde or ahora() - u.t >= Av.CALMA then return false end
+	for id in pairs(ids or {}) do
+		if not u.ids[id] then return false end -- (algo nuevo para vender)
+	end
+	return true
+end
+function Av.Olvidar() ultima = nil end
+
+-- Callada: lo que vendería sigue a un clic en «Lo que me perdí», solo mientras la ventana siga abierta.
+if N.SirveSi then N.SirveSi("comercio.alVender", function() return abierto.comerciante end) end
+local function aUnClic(d)
+	if not (d.accion and N.Perdido) then return end
+	N.Perdido({ icono = d.icono, titulo = d.titulo, texto = d.texto, accion = d.accion, origen = "comercio.alVender",
+		sirve = "comercio.alVender" })
+end
+
 function Av.Mostrar(donde)
 	if not encendido() or enCombate() or visita.dicha or not abierto[donde] then return nil end
 	if not (K and K.Aviso) then return nil end
-	local d = Av.Tarjeta(donde)
+	local r = Av.Reparto()
+	local d = Av.Tarjeta(donde, r)
 	if not d then return nil end
 	visita.dicha = true
-	visita.tarjetas = visita.tarjetas + 1
-	-- (una sola voz: si ofrece vender, el aviso de bolsas llenas no lo repite en un rato)
+	-- (una sola voz: si ofrece vender, aunque sea callada y a un clic, el aviso de bolsas llenas no lo repite en un rato)
 	if d.accion then
 		local t = rawget(N, "dichosSesion")
 		if type(t) ~= "table" then t = {} rawset(N, "dichosSesion", t) end
 		t.bolsasLlenas = GetTime and GetTime() or 0
 	end
+	local ids = idsDe(r)
+	if Av.Callar(donde, ids) then
+		visita.callada = true
+		aUnClic(d)
+		return nil
+	end
+	ultima = { t = ahora(), donde = donde, ids = ids }
+	visita.tarjetas = visita.tarjetas + 1
 	K.Aviso(d)
 	return d
 end
@@ -167,5 +213,5 @@ N.Evento("MERCHANT_CLOSED", function() abierto.comerciante = false end)
 N.Evento("AUCTION_HOUSE_SHOW", function() alAbrir("subasta") end)
 N.Evento("AUCTION_HOUSE_CLOSED", function() abierto.subasta = false end)
 
-function Av.Visita() return { n = visita.n, tarjetas = visita.tarjetas, donde = visita.donde } end
+function Av.Visita() return { n = visita.n, tarjetas = visita.tarjetas, donde = visita.donde, callada = visita.callada } end
 function Av.Abierto(donde) return abierto[donde] and true or false end

@@ -360,10 +360,7 @@ local function listar()
 	N.Imprimir(format(L["Lo nuevo de la %s (lo que apaga /alfa seguro):"], v))
 	for _, r in ipairs(lista) do
 		local apagado = activo and s.antes and s.antes[r]
-		local cf = rawget(_G, "DEFAULT_CHAT_FRAME")
-		if cf and cf.AddMessage then
-			cf:AddMessage(format("  %s %s", N.Ajuste(r) and "|cff8be04e+|r" or "|cff8a998b-|r", N.NombreAjuste(r) .. (apagado and (" (" .. L["apagado por el modo seguro"] .. ")") or "")))
-		end
+		N.LineaChat(format("  %s %s", N.Ajuste(r) and "|cff8be04e+|r" or "|cff8a998b-|r", N.NombreAjuste(r) .. (apagado and (" (" .. L["apagado por el modo seguro"] .. ")") or "")))
 	end
 end
 

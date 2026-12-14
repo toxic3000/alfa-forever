@@ -1,0 +1,19 @@
+{
+ "Por clase: el color de la clase de cada uno, y dos de la misma clase con tonos distintos. Un solo color: el que tú elijas. Según la vida: verde, amarillo y rojo según lo que le queda.": "직업별: 각자의 직업 색상이며, 같은 직업 두 명은 서로 다른 색조로 표시됩니다. 단일 색상: 직접 고른 색. 생명력별: 남은 생명력에 따라 초록, 노랑, 빨강.",
+ "Dos guerreros y un mago: llena, a media y baja (con el borde de «En peligro»).": "전사 둘과 마법사 하나: 가득, 절반, 낮음(「위험」 테두리 포함).",
+ "Cada quien su tono": "각자 자기 색조",
+ "Entra en grupo o escribe /alfa curacion prueba20: los de la misma clase llevan tonos distintos de su color.": "파티에 들어가거나 /alfa curacion prueba20 을 입력하세요: 같은 직업끼리는 서로 다른 색조로 보입니다.",
+ "¿Distingues a cada quien por su color, aun a dos de la misma clase?": "같은 직업 두 명이라도 색으로 각자를 구별할 수 있나요?",
+ "Sí, se distinguen": "네, 구별돼요",
+ "No, se parecen": "아니요, 비슷해요",
+ "Tus marcos de Curación están apagados.": "치유 프레임이 꺼져 있습니다.",
+ "Tu color no es «Por clase».": "색상이 「직업별」이 아닙니다.",
+ "Ver con 20": "20명으로 보기",
+ "Tu grupo en las mazmorras": "던전에서의 파티",
+ "Alfa mira solo, sin que hagas nada, si el juego esconde quién es quién en tu grupo.": "Alfa가 아무것도 하지 않아도 스스로, 게임이 파티원 정보를 숨기는지 확인합니다.",
+ "llegó escondido %d veces": "숨겨진 횟수: %d",
+ "se lee bien dentro de las mazmorras": "던전 안에서도 잘 읽힘",
+ "Los colores de las clases": "직업 색상",
+ "Alfa compara solo los colores de las nueve clases con los que conoce.": "Alfa가 스스로 아홉 직업의 색상을 알고 있는 색과 비교합니다.",
+ "los nueve, como siempre": "아홉 개 모두 평소와 같음"
+}

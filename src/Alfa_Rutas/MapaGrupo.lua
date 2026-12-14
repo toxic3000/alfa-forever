@@ -88,14 +88,11 @@ local function miembros()
 end
 Mg.Miembros = miembros
 
+-- 1.7.7 (5): lo que dice el juego, con la pregunta de todos (RutaGrupo.QuienLleva); lo que no se sabe, no.
 local function laLleva(m, qid)
 	if m.misiones then return m.misiones[qid] and true or false end
-	local QL = C_QuestLog
-	if QL and QL.IsUnitOnQuest then
-		local ok, si = pcall(QL.IsUnitOnQuest, m.u, qid)
-		if ok and not secreto(si) then return si and true or false end
-	end
-	return false
+	local RG = M.RutaGrupo
+	return RG and RG.QuienLleva and RG.QuienLleva(m.u, qid) == true or false
 end
 
 -- 1.3.1: el lugar ya calculado de cada misión (Indice.PasosMision busca entre

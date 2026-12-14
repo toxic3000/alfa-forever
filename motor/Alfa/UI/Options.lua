@@ -455,7 +455,7 @@ local BUILTIN = {
 	{ page = GUIDE, key = "guide", icon = "window", order = 10, tab = T("Ventana"), section = T("Lo que muestra"),
 		subtitle = T("Tu guía en pantalla, la flecha y sus rutas, y lo que Alfa hace por ti."), controls = {
 		{ kind = "toggle", key = "ui.shown", label = T("Mostrar la guía"), help = T("También con /alfa guia o con su tecla."), search = "show guide, hide guide, toggle window, open window" },
-		{ kind = "toggle", key = "ui.compact", label = T("Modo compacto"), help = T("Solo la cabecera y las metas del paso de ahora."), search = "minimal, small, smaller window, simple" },
+		{ kind = "toggle", key = "ui.compact", label = T("Modo compacto"), help = T("Solo la cabecera y las metas del paso de ahora. Prender «Mostrar más en el seguimiento» lo apaga."), search = "minimal, small, smaller window, simple" },
 		{ kind = "toggle", key = "ui.showNotes", label = T("Notas del paso"), help = T("La nota de cada paso, bajo sus metas.") },
 		{ kind = "toggle", key = "ui.newInForever", label = T("Marcar las misiones nuevas de Forever"),
 			help = T("Una marquita de infinito junto al nombre de las misiones que agregó Forever: en la guía, en «Mientras estás aquí», en el buscador y al pasar el ratón por una misión."),
@@ -834,7 +834,7 @@ do
 	} }, true)
 	add({ page = QUESTING, tab = T("Grupo"), section = T("En el chat del grupo"), controls = {
 		{ kind = "toggle", key = "party.chat", label = T("Contarle a mi grupo cómo van mis misiones"),
-			help = T("Una línea en el chat del grupo con el enlace de la misión cuando terminas sus metas, y otra cuando está lista para entregar. La ve todo tu grupo, use Alfa o no. Nunca si vas solo ni en banda."),
+			help = T("Una línea en el chat del grupo con el enlace de la misión al terminar sus metas y otra al tenerla lista, si alguien más del grupo la lleva. La ve todo tu grupo. Nunca solo ni en banda."),
 			search = "party chat, announce, objective, tell, chat, grupo, avisar" },
 		{ kind = "toggle", key = "party.chatLoot", label = T("Avisar cuando consigo un objeto que inicia una misión"), child = true, disabled = sinChat,
 			help = T("Una línea en el chat del grupo con el objeto y la misión que inicia.") },
@@ -3967,6 +3967,9 @@ B.AlConectar(function()
 		if B.Escribir then B.Escribir(T("Alfa quedó escondido. Para volver: clic en el lobo del minimapa o escribe /alfa.")) end
 	end)
 	anadir("pantallas", "Dos pantallas", "ic-ventana", "Abrir", "dos pantallas monitor segundo second screen", llamar("AlfaEscritorio", "Abrir"), con("AlfaEscritorio", "Abrir"))
+	-- 1.7.7 (frente P): las pestañas del chat (el menú de /alfa pestanas)
+	anadir("pestanas", "Pestañas del chat", "ic-manada", "Abrir", "pestana pestanas chat tab tabs grupo hermandad susurros canales botin ventana",
+		llamar("AlfaComodidades", "Pestanas"), con("AlfaComodidades", "Pestanas"))
 	anadir("reportar", "Reportar un problema", "ic-alerta", "Abrir", "reportar problema error bug fallo report", function() B.Emitir("SHOW_REPORT") end)
 end)
 

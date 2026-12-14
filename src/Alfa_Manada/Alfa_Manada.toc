@@ -59,4 +59,3 @@ LoQueCompartes.lua
 Hermandad.lua
 Buscador.lua
 CazanContigo.lua
-GruposJuego.lua

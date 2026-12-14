@@ -147,8 +147,9 @@ end
 -- Al alcance (el motor lo pinta "near") y sin espera; 1.5.1: o, sin blanco, junto
 -- al lugar de su meta (un objeto de usar en un lugar), si se puede usar.
 -- -> listo, espera (1.4.8: los segundos que le faltan a su recarga, o nil)
+-- (1.7.7: «lleva algo», b.alfaLleva, no «se ve»: con el recuadro cerrado el botón está guardado y su tecla sirve)
 function Ob.Listo(b)
-	if not (b and b.itemID and b:IsShown()) then return false end
+	if not (b and b.itemID and b.alfaLleva) then return false end
 	local conBlanco = UnitExists and UnitExists("target")
 	local enLugar = false
 	if conBlanco then
@@ -254,10 +255,10 @@ function Ob.Pintar()
 	-- 1.5.1: con una meta en un lugar, se mira si llegas (una vez por segundo y solo
 	-- mientras el botón se ve; nunca por cuadro).
 	local _, hayLugar = junto(b.itemID)
-	if hayLugar and b:IsShown() and N.Cada then
+	if hayLugar and b.alfaLleva and N.Cada then
 		N.Cada("rutas.objetoLugar", 1, function()
 			local bb = Ob.Boton()
-			if not (bb and bb:IsShown() and bb.alfaAro) then N.Quitar("rutas.objetoLugar") return end
+			if not (bb and bb.alfaLleva and bb.alfaAro) then N.Quitar("rutas.objetoLugar") return end
 			pintarListo(bb)
 		end)
 	elseif N.Quitar then
@@ -270,7 +271,7 @@ end
 -- el botón seguro del motor, solo fuera de combate y con tu clic).
 function Ob.Cerca()
 	local b = Ob.Boton()
-	return (encendido() and b and b.itemID and b:IsShown() and b.tint == "near") and true or false
+	return (encendido() and b and b.itemID and b.alfaLleva and b.tint == "near") and true or false
 end
 local cercaAntes = false
 
@@ -298,7 +299,7 @@ local function enganchar()
 	-- el ícono al cambiar el alcance (rojo lejos, blanco cerca: solo cuando
 	-- cambia), así que ese gancho es el aviso de «cerca / lejos».
 	if b.Icon and hooksecurefunc then
-		hooksecurefunc(b.Icon, "SetVertexColor", function() if b:IsShown() then revisar() end end)
+		hooksecurefunc(b.Icon, "SetVertexColor", function() if b.alfaLleva then revisar() end end)
 	end
 	K.Enganchar(b, "OnShow", function() Ob.Pintar() revisar() end)
 	K.Enganchar(b, "OnHide", function() listoAntes = nil revisar() end)
@@ -322,4 +323,4 @@ M.AlDiario("objeto", function() if enganchado then Ob.Pintar() end end)
 N.Escuchar("ALFA_GUIA_PASO", function() if enganchado then Ob.Pintar() end end)
 N.Evento("PLAYER_TARGET_CHANGED", function() local b = Ob.Boton() if b and b.alfaAro then listoAntes = nil revisar() end end)
 -- La recarga empezó o terminó (la de tus objetos).
-N.Evento("BAG_UPDATE_COOLDOWN", function() local b = Ob.Boton() if enganchado and b and b.alfaAro and b:IsShown() then revisar() end end)
+N.Evento("BAG_UPDATE_COOLDOWN", function() local b = Ob.Boton() if enganchado and b and b.alfaAro and b.alfaLleva then revisar() end end)

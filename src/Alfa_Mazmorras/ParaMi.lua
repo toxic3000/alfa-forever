@@ -15,6 +15,11 @@
 --   Pm.Lista(key) -> { { jefe, nombre, objetos = { { id, nombre, mejora, nivel } } } }
 --   Pm.Resumen(key) -> texto | nil    Pm.DeJefe(key, nombreOId) -> { nombre, ... }
 --   Pm.Avisar(key) -> true si avisó    Pm.Ver(key)
+-- 1.7.7 (35): la mazmorra recomendada (Vista.lua) pesa lo que cae para ti. Las mejoras de cada mazmorra se cuentan aquí,
+-- cuando los datos ya están, fuera de combate y en pedazos (N.Tarea), y se guardan con la firma de tu equipo (nivel, rama
+-- y lo que llevas): Hoy solo lee lo guardado y nunca carga datos al pintarse.
+--   Pm.CuentaGuardada(key) -> mejoras | nil (sin cuenta o de otro equipo)   Pm.Anotar(key, n)   Pm.Firma()
+--   Pm.PrepararCuentas({ key, ... })   cuenta las que falten, con calma; al terminar avisa «ALFA_MAZMORRAS_CUENTAS»
 
 local ADDON, M = ...
 local N = AlfaNucleo
@@ -22,7 +27,7 @@ local K = N.Kit
 local L = N.Textos(M.EN)
 local D = M.D
 
-local type, ipairs, pcall, format, min, tostring = type, ipairs, pcall, string.format, math.min, tostring
+local type, ipairs, pairs, pcall, format, min, tostring, select = type, ipairs, pairs, pcall, string.format, math.min, tostring, select
 
 local Pm = {}
 M.ParaMi = Pm
@@ -32,6 +37,16 @@ local avisadas = {} -- key -> true (esta sesión)
 
 local function activo() return N.Get(ID, "paraMi") ~= false end
 
+-- 1.7.7 (35): ¿el juego ya conoce el objeto? (sin eso, D.Mejora dice que no aunque sea mejora)
+local function conocido(id)
+	local CI = rawget(_G, "C_Item")
+	local fn = type(CI) == "table" and CI.GetItemInfo or rawget(_G, "GetItemInfo")
+	if type(fn) ~= "function" then return true end
+	local ok, nombre = pcall(fn, id)
+	return ok and nombre ~= nil
+end
+
+-- Pm.Lista(key).incompleta = true: algún objeto aún no llega del juego (1.7.7: la cuenta no se guarda).
 -- conOcultos (1.5.7, P9): también los jefes que aún no descubres en modo historia (sin su nombre:
 -- oculto = true), para contar lo que hay para ti sin adelantar quién lo suelta.
 function Pm.Lista(key, conOcultos)
@@ -47,6 +62,8 @@ function Pm.Lista(key, conOcultos)
 			for _, e in ipairs(bien and principal or {}) do
 				if type(e) == "table" and e.id and not D.Obtenido(e, key) then
 					local mejora, _, nivel = D.Mejora(e.id)
+					-- 1.7.7 (35): un objeto que el juego aún no conoce no se puede juzgar: esa cuenta no se guarda
+					if not (mejora or nivel) and not conocido(e.id) then out.incompleta = true end
 					if mejora or nivel then
 						local o = D.Objeto(e)
 						objetos[#objetos + 1] = { id = e.id, nombre = o and o.nombre or ("#" .. tostring(e.id)), calidad = o and o.calidad,
@@ -65,6 +82,37 @@ function Pm.Lista(key, conOcultos)
 	return out
 end
 
+-- 1.7.7 (35): lo contado, por mazmorra y firma de tu equipo (N.DatosPersonaje("mazmorras").paraMiCuenta).
+local TOPE_CUENTAS = 60
+function Pm.Firma()
+	local E = N.Equipo
+	local rama = E and E.Rama and select(2, pcall(E.Rama)) or nil
+	local f = { tostring(D.Nivel() or 0), tostring(type(rama) == "string" and rama or "") }
+	for r = 1, 18 do
+		local id = GetInventoryItemID and N.LeerNumero(D.Llamar(GetInventoryItemID, "player", r)) or nil
+		f[#f + 1] = tostring(id or 0)
+	end
+	return table.concat(f, ",")
+end
+local function cuentas()
+	local d = N.DatosPersonaje(ID)
+	if type(d.paraMiCuenta) ~= "table" then d.paraMiCuenta = {} end
+	return d.paraMiCuenta
+end
+function Pm.Anotar(key, n)
+	if type(key) ~= "string" or type(n) ~= "number" then return end
+	local c = cuentas()
+	local cuantas = 0
+	for _ in pairs(c) do cuantas = cuantas + 1 end
+	if cuantas >= TOPE_CUENTAS and not c[key] then for k in pairs(c) do c[k] = nil end end
+	c[key] = { f = Pm.Firma(), n = n }
+end
+function Pm.CuentaGuardada(key)
+	local e = type(key) == "string" and cuentas()[key]
+	if type(e) ~= "table" or type(e.n) ~= "number" or e.f ~= Pm.Firma() then return nil end
+	return e.n
+end
+
 local function cuenta(lista)
 	local ya, luego = 0, 0
 	for _, j in ipairs(lista) do
@@ -79,6 +127,7 @@ Pm.Cuenta = cuenta
 function Pm.Resumen(key)
 	local lista = Pm.Lista(key, true)
 	local ya, luego = cuenta(lista)
+	if not lista.incompleta then Pm.Anotar(key, ya) end
 	if ya + luego == 0 then return nil end
 	local nombres, ocultos = {}, false
 	local conNombre = 0
@@ -100,6 +149,41 @@ function Pm.Resumen(key)
 		return format(L["%s para ti, de %s."], cuantas, de)
 	end
 	return format(L["%s para dentro de unos niveles, de %s."], cuantas, de)
+end
+
+-- 1.7.7 (35): contar las que falten, una mazmorra por pedazo, fuera de combate y solo con los datos ya cargados (nunca
+-- los carga: si no están, espera a otra vez).
+local preparando = false
+function Pm.PrepararCuentas(keys)
+	if preparando or type(keys) ~= "table" or #keys == 0 then return false end
+	local AD = rawget(_G, "AlfaDatos")
+	if not (type(AD) == "table" and AD.Listo and AD.Listo()) then return false end
+	preparando = true
+	local i, hizo = 0, false
+	local function pedazo()
+		if InCombatLockdown and InCombatLockdown() then preparando = false return nil end
+		i = i + 1
+		local key = keys[i]
+		if not key then
+			preparando = false
+			if hizo then N.Emitir("ALFA_MAZMORRAS_CUENTAS") end
+			return nil
+		end
+		if Pm.CuentaGuardada(key) == nil then
+			local Tr = N.Tarea
+			local t0 = Tr and Tr.Abrir and Tr.Abrir() or nil
+			local ok, ya, incompleta = pcall(function()
+				local lista = Pm.Lista(key, true)
+				return (cuenta(lista)), lista.incompleta
+			end)
+			if t0 then Tr.Cerrar(t0, "Alfa_Mazmorras/ParaMi.lua") end
+			-- (con objetos que aún no llegan, otra vez será: la cuenta se pide de nuevo al pintar)
+			if ok and type(ya) == "number" and not incompleta then Pm.Anotar(key, ya) hizo = true end
+		end
+		return true
+	end
+	if N.PorPedazos then N.PorPedazos(pedazo) else while pedazo() do end end
+	return true
 end
 
 -- Lo que te sirve de un jefe (por su nombre o su id de PNJ).

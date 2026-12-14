@@ -332,7 +332,6 @@
  "En el botín o en una tirada, una línea bajo el objeto de misión que alguien de tu grupo necesita y tú no. Alfa no tira ni dice nada por ti.": "No saque ou numa rolagem, uma linha sob o item de missão que alguém do seu grupo precisa e você não. O Alfa não rola nem diz nada por você.",
  "En el chat del grupo": "No chat do grupo",
  "Contarle a mi grupo cómo van mis misiones": "Contar ao grupo como vão minhas missões",
- "Una línea en el chat del grupo con el enlace de la misión cuando terminas sus metas, y otra cuando está lista para entregar. La ve todo tu grupo, use Alfa o no. Nunca si vas solo ni en banda.": "Uma linha no chat do grupo com o link da missão quando você termina os objetivos, e outra quando ela está pronta para entregar. Todo o seu grupo vê, com Alfa ou não. Nunca sozinho nem em raide.",
  "Avisar cuando consigo un objeto que inicia una misión": "Avisar quando eu pegar um item que inicia uma missão",
  "Una línea en el chat del grupo con el objeto y la misión que inicia.": "Uma linha no chat do grupo com o item e a missão que ele inicia.",
  "Ver también mis líneas en mi chat": "Ver minhas linhas também no meu chat",
@@ -395,5 +394,6 @@
  "Entrega sola las misiones de tus guías. Mantén Mayús para no entregar.": "Entrega sozinho as missões dos seus guias. Segure Shift para não entregar.",
  "Te sugiere metas de más adelante cuando pasas cerca. Salen bajo el paso, en «Mientras estás aquí»: clic para ir; clic derecho para quitarla (quitada dos veces, no vuelve en esta zona).": "Sugere metas de etapas adiante quando você passa perto. Aparecem abaixo da etapa, em “Enquanto você está aqui”: clique para ir; clique direito para tirar (tirada duas vezes, não volta nesta zona).",
  "Un botón pequeño con el lobo. Clic: abre Alfa; clic derecho: el menú; arrástralo a donde quieras. Se esconde con la guía en combate y en mazmorras si ahí la ocultas.": "Um botãozinho com o lobo. Clique: abre o Alfa; clique direito: o menu; arraste para onde quiser. Esconde-se com o guia em combate e em masmorras se lá você o ocultar.",
- "Se abre solo cuando alguien de tu grupo usa Alfa: su nivel, su paso y lo que le falta; clic en un nombre y la flecha lo sigue. Si lo cierras, se queda cerrado; /alfa party lo abre.": "Abre sozinho quando alguém do seu grupo usa o Alfa: nível, passo e o que falta; clique num nome e a seta o segue. Se fechar, fica fechado; /alfa party abre."
+ "Se abre solo cuando alguien de tu grupo usa Alfa: su nivel, su paso y lo que le falta; clic en un nombre y la flecha lo sigue. Si lo cierras, se queda cerrado; /alfa party lo abre.": "Abre sozinho quando alguém do seu grupo usa o Alfa: nível, passo e o que falta; clique num nome e a seta o segue. Se fechar, fica fechado; /alfa party abre.",
+ "Una línea en el chat del grupo con el enlace de la misión al terminar sus metas y otra al tenerla lista, si alguien más del grupo la lleva. La ve todo tu grupo. Nunca solo ni en banda.": "Uma linha no chat do grupo com o link da missão ao terminar os objetivos e outra quando estiver pronta, se mais alguém do grupo a tiver. Todo o seu grupo vê. Nunca sozinho nem em raide."
 }

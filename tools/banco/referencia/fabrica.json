@@ -232,6 +232,8 @@
 "comodidades.misionesEntregar": true,
 "comodidades.misionesNormales": true,
 "comodidades.misionesSemanales": true,
+"comodidades.pestanaGrupo": true,
+"comodidades.pestanaSinLeer": true,
 "comodidades.probador": true,
 "comodidades.probadorAnimacion": true,
 "comodidades.probadorBotones": true,

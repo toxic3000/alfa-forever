@@ -3157,14 +3157,14 @@
   },
   "novedades": {
     "mapa": {
-      "titulo": "A 1.7.6: sem vai e vem",
+      "titulo": "A 1.7.7: cada coisa no seu lugar",
       "items": [
+        "**Cada coisa no seu lugar:** os botões do passo vão com o seu rastreador, seu grupo tem sua aba no chat e, nos quadros do grupo, cada um tem seu tom.",
         "**Sem vai e vem:** o guia segue de onde você estava e recolhe este lado antes de atravessar o mar.",
         "**Menos mar:** antes de te mandar para o outro lado do mar, o guia te põe para caçar aqui se uma missão deste lado só espera o seu nível.",
         "**Guias em dia:** os guias de 1 a 60 medem cada caminhada pelo caminho de verdade, e elfo noturno, gnomo e tauren ganham rota nova.",
         "**Você continua de onde parou:** no meio de um guia, o que fez continua feito e o que pulou continua pulado.",
-        "**Sem tropeços:** equipar a vara de pescar, buscar no Alfa e começar uma luta não dão mais trancos.",
-        "**Sua rota, pelo caminho de verdade:** mede cada trecho com seus morros. O que parecia estar no caminho é oferecido com os minutos que soma."
+        "**Sem tropeços:** equipar a vara de pescar, buscar no Alfa e começar uma luta não dão mais trancos."
       ]
     }
   },

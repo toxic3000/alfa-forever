@@ -70,4 +70,6 @@ Experiencia.lua
 Oro.lua
 Uso.lua
 Pista.lua
+# 1.7.7: sondas de solo lectura (las barras de accion, T3 y T9)
+SondasJuego.lua
 Sistema.lua

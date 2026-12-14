@@ -129,6 +129,39 @@ local function llevarAlInstructor(t)
 	if v and N.EmpezarRuta then N.EmpezarRuta() end
 end
 
+-- 1.7.7 (29): «Llévame» a tu instructor de clase (aprender Placas o Malla, o lo que te toque). -> true | false
+function M.LlevarAlInstructor()
+	if InCombatLockdown and InCombatLockdown() then
+		N.Imprimir(L["Te llevo en cuanto termine la pelea."])
+		N.FueraDeCombate("builds.instructor", M.LlevarAlInstructor)
+		return false
+	end
+	local t = instructorCerca()
+	if not (t and t.map) then
+		N.Imprimir(L["Apréndelos con el entrenador de tu clase, en cualquier capital."])
+		return false
+	end
+	llevarAlInstructor(t)
+	return true
+end
+
+-- 1.7.7 (24): «Llévame a reiniciar»: la flecha a tu instructor de clase (reiniciar lo haces tú
+-- con él y cuesta lo que pida el juego; Alfa nunca lo llama). -> true | false
+function M.LlevarAReiniciar()
+	if InCombatLockdown and InCombatLockdown() then
+		N.Imprimir(L["Te llevo en cuanto termine la pelea."])
+		N.FueraDeCombate("builds.reiniciar", M.LlevarAReiniciar)
+		return false
+	end
+	local t = instructorCerca()
+	if not (t and t.map) then
+		N.Imprimir(L["Reinicia tus talentos con el instructor de tu clase, en cualquier capital."])
+		return false
+	end
+	llevarAlInstructor(t)
+	return true
+end
+
 local function avisoHechizos(p)
 	local m = p.modelo or {}
 	local nombres, costo = {}, 0
@@ -408,6 +441,108 @@ local function revisar(desde)
 	local dichas = N.DatosPersonaje(M.ID).misionClase
 	if type(dichas) == "table" and dichas[x.min] then return end
 	decir(x, 1)
+end
+
+---------------------------------------------------------------------------
+-- 1.7.7 (23): lo que tu clase te debe. La habilidad que enseña una misión de tu
+-- clase de tu nivel o menos (sin el margen de 10 del aviso) y que no sabes: una
+-- línea en Talentos con «Llévame», hasta que la tengas. Se decide por el hechizo
+-- (Hechizos.lua, Hc.Sabe), no por si la misión sonó. Solo premios de hechizo
+-- (los de objeto se callan), solo la más baja que falte, nada en pelea ni en el
+-- chat. Se arma una vez fuera del pintado (N.Una) y se guarda hasta que cambie
+-- tu nivel o tu libro.
+--   Mc.Debe() -> { hechizo, nombre, min, id, lugar, llevas } | nil   (nil: no falta nada o aún no se sabe)
+---------------------------------------------------------------------------
+local debe = { firma = nil, r = nil }
+
+local function firmaDebe()
+	local lv = N.LeerNumero(UnitLevel("player"))
+	return lv and (lv .. ":" .. tostring(debe.libro or 0)) or nil, lv
+end
+
+function Mc.DebeAhora()
+	local f, lv = firmaDebe()
+	local AD = rawget(_G, "AlfaDatos")
+	local Hc = M.Hechizos
+	if not (f and Hc and Hc.Sabe and type(AD) == "table" and AD.Recorrer and AD.Mision and AD.Cargar and AD.Cargar(true)) then return nil end
+	local por, orden = {}, {}
+	for _, r in ipairs(misionesDeClase(AD)) do
+		if r.min <= lv then
+			local m = AD.Mision(r.id)
+			local h = m and tonumber(m.hechizo)
+			if h and h > 0 then
+				local x = por[h]
+				if not x then
+					x = { hechizo = h, min = r.min, ids = {} }
+					por[h] = x
+					orden[#orden + 1] = x
+				end
+				if r.min < x.min then x.min = r.min end
+				x.ids[#x.ids + 1] = r.id
+			end
+		end
+	end
+	table.sort(orden, function(a, b) if a.min ~= b.min then return a.min < b.min end return a.hechizo < b.hechizo end)
+	local Cl = N.Cliente
+	local res
+	for _, x in ipairs(orden) do
+		local nombre = nombrePremio({ spell = x.hechizo, show = "spell" })
+		if nombre and not Hc.Sabe(x.hechizo) then
+			-- La que llevas primero; si no, la que puedes tomar más cerca.
+			local mejor
+			for _, id in ipairs(x.ids) do
+				if Cl.EnMision and Cl.EnMision(id) then mejor = { id = id, llevas = true } break end
+			end
+			if not mejor then
+				for _, id in ipairs(x.ids) do
+					local si = AD.Elegible(id)
+					local m = si and AD.Mision(id)
+					local lugar = m and #(m.inicio or {}) > 0 and AD.MasCercano and AD.MasCercano(m.inicio, { viaje = false }) or nil
+					if lugar and lugar.map and (not mejor or (lugar.segundos or 0) < (mejor.lugar.segundos or 0)) then
+						mejor = { id = id, lugar = lugar }
+					end
+				end
+			end
+			if mejor then
+				res = { hechizo = x.hechizo, nombre = nombre, min = x.min, id = mejor.id, lugar = mejor.lugar, llevas = mejor.llevas }
+				break
+			end
+		end
+	end
+	debe.firma, debe.r = f, res
+	return res
+end
+
+local pidiendo = false
+function Mc.Debe(alCambiar)
+	if N.Ajuste("behavior.offerClassQuests") == false then return nil end
+	local f = firmaDebe()
+	if f and debe.firma == f then return debe.r end
+	if not pidiendo and not (InCombatLockdown and InCombatLockdown()) then
+		pidiendo = true
+		N.Una("builds.debe", 0.3, function()
+			pidiendo = false
+			local antes = debe.r
+			Mc.DebeAhora()
+			if alCambiar and (debe.r ~= nil or antes ~= nil) then alCambiar() end
+		end, { fueraDeCombate = true })
+	end
+	return debe.r
+end
+
+function Mc.LlevarDebe(x)
+	if not x then return false end
+	if x.llevas then
+		local R = rawget(_G, "AlfaRuta")
+		if type(R) == "table" and type(R.LlevameMision) == "function" then return pcall(R.LlevameMision, x.id) end
+		return false
+	end
+	if x.lugar then llevarA(x, nil) return true end
+	return false
+end
+
+for _, ev in ipairs({ "SPELLS_CHANGED", "LEARNED_SPELL_IN_SKILL_LINE", "LEARNED_SPELL_IN_TAB", "PLAYER_LEVEL_UP", "QUEST_ACCEPTED", "QUEST_TURNED_IN" }) do
+	N.Evento(ev, function() debe.libro = (debe.libro or 0) + 1 end)
 end
 
 N.Evento("PLAYER_LEVEL_UP", function()

@@ -1503,7 +1503,7 @@ function F.Vincular(kind, id)
 	local U = ChatFrameUtil
 	if U and type(U.InsertLink) == "function" and U.InsertLink(link) then return true end
 	if type(ChatEdit_InsertLink) == "function" and ChatEdit_InsertLink(link) then return true end
-	if U and type(U.OpenChat) == "function" then U.OpenChat(link) return true end
-	if type(ChatFrame_OpenChat) == "function" then ChatFrame_OpenChat(link) return true end
+	-- 1.7.7 (mejora 9): si no había caja abierta, la abre con el enlace (N.AbrirChat, la única forma)
+	if N.AbrirChat and N.AbrirChat(link) then return true end
 	return false, L["No se encontró el chat."]
 end

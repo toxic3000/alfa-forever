@@ -17,6 +17,10 @@
 --   Pv.AlPlan(pl, m) -> título, texto, opciones | nil      (Planes.lua: solo queda ella)
 --   Pv.AlTerminar(pl)                   (Planes.lua) de vuelta al plan que seguías antes
 --   Pv.NoPudo(titulo, quien)            el juego no te dejó tomar la que te compartieron
+--   Pv.ConQuien(qid) -> texto | nil     (1.7.7, 5) «También la lleva Ana»: quién de tu grupo la lleva, use o no Alfa
+--
+-- 1.7.7 (5 y 12): lo que lleva tu grupo ya no sale solo de otro Alfa: de quien no lo usa, lo dice el juego
+-- (RutaGrupo.QuienLleva, con su pregunta de control), y «Pedírsela» le llega por el chat del grupo con tu clic.
 
 local ADDON, M = ...
 local L, N = M.L, M.N
@@ -160,19 +164,35 @@ function Pv.DelGrupo()
 		end
 	end
 	if G then
-		sumar(G.QueLleva(), "ya")
+		sumar(G.QueLleva(true), "ya") -- (1.7.7, 12: también lo que el juego dice de quien no usa Alfa)
 		sumar(G.LeFaltan(), "faltan")
 	end
 	return out
 end
 
 -- Quién de tu grupo lleva esa misión: { nombre, completo } | nil
+-- 1.7.7 (5): si nadie con Alfa la lleva, lo que diga el juego.
 function Pv.QuienLleva(qid)
 	local G = RG()
-	for _, c in ipairs(G and G.QueLleva() or {}) do
+	for _, c in ipairs(G and G.QueLleva(true) or {}) do
 		for _, q in ipairs(c.ids) do if q == qid then return c end end
 	end
-	return nil
+	local l = G and G.Llevan and G.Llevan(qid)
+	return l and l[1] or nil
+end
+
+-- 1.7.7 (5): «También la lleva Ana» | «También la llevan Ana y Leo» | nil (nadie, o no se sabe)
+local MAX_NOMBRES = 3
+function Pv.ConQuien(qid)
+	local G = RG()
+	local l = G and G.Llevan and G.Llevan(qid) or {}
+	if #l == 0 then return nil end
+	if #l == 1 then return format(L["También la lleva %s"], l[1].nombre) end
+	local nombres = {}
+	for i = 1, math.min(#l, MAX_NOMBRES) do nombres[i] = l[i].nombre end
+	if #l > MAX_NOMBRES then return format(L["También la llevan %s y %d más"], concat(nombres, ", "), #l - MAX_NOMBRES) end
+	local ultimo = table.remove(nombres)
+	return format(L["También la llevan %s y %s"], concat(nombres, ", "), ultimo)
 end
 
 local dichas = {} -- qid -> true: ya se dijo en esta sesión (con el aviso, o la cerraste)
@@ -269,9 +289,10 @@ local function porGrupo(titulo)
 end
 
 -- 2. Lo que el juego sabe de esa persona (en una tarea: son miles de misiones).
+-- 1.7.7 (5): con la misma pregunta de todos (RutaGrupo.QuienLleva: su guarda y su pregunta de control).
 local function porElJuego(quien, ceder)
-	local QL = C_QuestLog
-	local fn = QL and QL.IsUnitOnQuest
+	local G = RG()
+	local fn = G and G.QuienLleva
 	local AD = rawget(_G, "AlfaDatos")
 	if type(fn) ~= "function" or not (AD and AD.Cada) then return {} end
 	local u
@@ -281,9 +302,7 @@ local function porElJuego(quien, ceder)
 	AD.Cada("misiones", function(q) todas[#todas + 1] = q end)
 	ceder()
 	for i, q in ipairs(todas) do
-		local ok, si = pcall(fn, u, q)
-		if not ok then return {} end
-		if not (issecretvalue and issecretvalue(si)) and si == true then ids[#ids + 1] = q end
+		if fn(u, q, true) == true then ids[#ids + 1] = q end
 		if #ids > 60 then return {} end -- (dice que sí a todo: no sabe)
 		if i % 100 == 0 then ceder() end
 	end

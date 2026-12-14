@@ -12,6 +12,9 @@
 --   E.Buscar(build, alListo)   alListo(resultado | nil, razon)
 --       1.7.2 (34): 4.º valor op = { pesos, porGrupo, vale = fn(id) -> bool }: otros pesos, más de
 --       POR_GRUPO por ranura y solo las piezas que `vale` acepte (Floja.lua)
+--       1.7.7 (33): sin op, la búsqueda honesta: el filtro y el orden de tu ficha (Floja.lua: Fl.Vale, Fl.Fuente,
+--       Fl.Precio) y, con tu plan activo, los pesos de N.Equipo. Cada pieza trae `fuente` (tipo) y, por ranura, primero lo
+--       que antes consigues para lo que ganas; lo que no puedes ir a buscar no sale. Sin nada: grupos vacíos (un vacío honesto).
 --   E.Resultado(build) -> resultado en caché (mismo build y nivel) | nil
 --   E.Guiar(itemID)            abre la guía para conseguirlo
 --   E.Ocupado() -> bool, avance (0..1)
@@ -30,7 +33,7 @@ local function registro(AD, id)
 	local r = AD.Objeto(id)
 	if not r then return nil end
 	return { inv = r.inv, clase = r.clase, subclase = r.subclase, req = r.req, calidad = r.calidad, quality = r.calidad,
-		stats = r.stats, unique = r.unico, allow = r.clases, ilvl = r.ilvl, grupo = r.grupo }
+		stats = r.stats, unique = r.unico, allow = r.clases, ilvl = r.ilvl, grupo = r.grupo, velocidad = r.velocidad }
 end
 local E = {}
 M.Equipo = E
@@ -208,9 +211,79 @@ function E.Mejoras(res, w)
 	res.viejo = nil
 end
 
+-- 1.7.7 (33): la búsqueda honesta, después de juntar: de dónde sale cada pieza (Fl.Fuente, en pedazos), fuera lo que no
+-- puedes ir a buscar, y por ranura primero lo que antes consigues para lo que ganas (como tu ficha).
+local function cerrar(t, res)
+	trabajo = nil
+	cache[t.build.id] = res
+	if t.alListo then t.alListo(res) end
+end
+
+local function honesta(t, res)
+	local Fl, AD, Q = M.Floja, Datos(), Eq()
+	local items = {}
+	for _, gr in ipairs(res.grupos) do for _, it in ipairs(gr.items) do items[#items + 1] = { gr = gr, it = it } end end
+	-- (un arma de dos manos te quita también la otra mano)
+	local link17 = N.Cliente.Legible(GetInventoryItemLink("player", 17))
+	local info17 = link17 and Q and Q.Info(link17)
+	local segunda = info17 and puntuar(info17, t.w, true) or 0
+	local i = 0
+	t.fase = "fuentes"
+	local pedazo
+	pedazo = function()
+		if InCombatLockdown() then
+			N.FueraDeCombate("builds.equipoHonesta", function() N.PorPedazos(pedazo) end)
+			return nil
+		end
+		local Tr = N.Tarea
+		local t0 = Tr and Tr.Abrir and Tr.Abrir() or nil
+		local ok, err = pcall(function()
+			repeat
+				i = i + 1
+				local x = items[i]
+				if not x then break end
+				local f = Fl.Fuente(x.it.id, t.nivel)
+				if f then
+					local o = AD.Objeto(x.it.id)
+					local base = (x.gr.actual or 0) + ((o and o.inv == 17) and segunda or 0)
+					local mejora = base > 0 and (x.it.puntos - base) / base * 100 or 100
+					x.it.fuente, x.it.precio = f.tipo, Fl.Precio(f, mejora)
+					x.it.vale = mejora >= (Fl.MINIMO or 0)
+				else
+					x.it.fuera = true
+				end
+			until t0 and not Tr.Sigue(t0)
+		end)
+		if t0 then Tr.Cerrar(t0, "Alfa_Builds/Equipo.lua") end
+		if not ok then
+			trabajo = nil
+			if geterrorhandler then geterrorhandler()(err) end
+			if t.alListo then pcall(t.alListo, nil, "codex") end
+			return nil
+		end
+		if items[i] then return true end
+		local grupos = {}
+		for _, gr in ipairs(res.grupos) do
+			local quedan = {}
+			for _, it in ipairs(gr.items) do if not it.fuera then quedan[#quedan + 1] = it end end
+			table.sort(quedan, function(a, b)
+				if a.vale ~= b.vale then return a.vale == true end
+				if a.vale and a.precio ~= b.precio then return a.precio < b.precio end
+				return a.puntos > b.puntos
+			end)
+			for k = POR_GRUPO + 1, #quedan do quedan[k] = nil end
+			gr.items = quedan
+			if #quedan > 0 then grupos[#grupos + 1] = gr end
+		end
+		res.grupos, res.honesta = grupos, true
+		cerrar(t, res)
+		return nil
+	end
+	N.PorPedazos(pedazo)
+end
+
 local function terminar()
 	local t = trabajo
-	trabajo = nil
 	local res = { grupos = {}, nivel = t.nivel, build = t.build.id }
 	for _, g in ipairs(GRUPOS) do
 		local items = t.mejores[g.clave] or {}
@@ -219,8 +292,8 @@ local function terminar()
 		end
 	end
 	E.Mejoras(res, t.w)
-	cache[t.build.id] = res
-	if t.alListo then t.alListo(res) end
+	if t.honesta then return honesta(t, res) end
+	cerrar(t, res)
 end
 
 local trozo
@@ -296,7 +369,10 @@ end
 
 -- -> true | false, razon ("espera" | "codex" | "pesos" | "ocupado")
 -- 1.4.8 (U26): en combate la búsqueda espera al final de la pelea («espera»).
+local HONESTA_POR_GRUPO = 30 -- (las mismas que mira tu ficha por ranura: Fl.POR_GRUPO)
+
 function E.Buscar(b, alListo, alAvance, op)
+	local honestaPedida = op == nil
 	op = op or {}
 	if trabajo then return false, "ocupado" end
 	if InCombatLockdown() then
@@ -311,10 +387,20 @@ function E.Buscar(b, alListo, alAvance, op)
 	local AD, Q = Datos(), Eq()
 	if not (AD and AD.CargarObjetos and AD.CadaObjeto and AD.Objeto and Q) then return false, "codex" end
 	if not AD.CargarObjetos() then return false, "codex" end
+	-- 1.7.7 (33): sin opciones, la búsqueda honesta (el filtro y los pesos de tu ficha).
+	local vale, porGrupo, conHonesta = op.vale, op.porGrupo, false
+	local Fl = M.Floja
+	if honestaPedida and Fl and Fl.Vale and Fl.Fuente and Fl.Precio and AD.Cargar and AD.Cargar(true) then
+		local v = Fl.Vale()
+		if v then
+			vale, porGrupo, conHonesta = v, Fl.POR_GRUPO or HONESTA_POR_GRUPO, true
+			if M.Pesos.Activa and M.Pesos.Activa() == b.id and Q.Pesos then w = Q.Pesos() or w end
+		end
+	end
 	local ids = {}
 	AD.CadaObjeto(function(id) ids[#ids + 1] = id end)
 	if #ids == 0 then return false, "codex" end
-	trabajo = { build = b, ids = ids, i = 0, mejores = {}, w = w, alListo = alListo, alAvance = alAvance, vale = op.vale, porGrupo = op.porGrupo,
+	trabajo = { build = b, ids = ids, i = 0, mejores = {}, w = w, alListo = alListo, alAvance = alAvance, vale = vale, porGrupo = porGrupo, honesta = conHonesta,
 		nivel = E.MiNivel(), dual = E.PuedeDosArmas(), dosManos = E.LlevasDosManos() }
 	N.Despues(0, paso)
 	return true

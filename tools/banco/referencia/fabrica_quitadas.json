@@ -40,6 +40,7 @@
  "nav.shareTransit": "1.5.9: nadie lo leía desde la 1.5.0 (el interruptor no hacía nada)",
  "nav.spfHandoff": "1.5.0: sin enlace con Shortest Path Forever; la ruta es de N.Viaje",
  "nav.trailDots": "1.5.9: nadie lo leía desde la 1.5.0 (el interruptor no hacía nada)",
+ "party.waitForGroup": "1.7.7 (mejora 20): se quitó la espera del buscador de grupos del juego (GruposJuego.lua), que nunca sirvió en Forever",
  "qol.bagsLow": "1.5.7 (P1): el botón para hacer lugar usa el umbral del aviso de Bolsas (bolsas.avisoLibres); quien lo cambió lo conserva con la migración 12",
  "qol.guideNameTarget": "1.5.0 (B): solo servía con la ventana de guía del motor (UI/NameTargets), ya oculta",
  "qol.nameplateIconSide": "1.5.0 (B): lo reemplaza Alfa_Combate/MarcaMision (combate.marcaMision)",

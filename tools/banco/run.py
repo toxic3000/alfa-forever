@@ -98,6 +98,12 @@ def main_una() -> int:
     named((HERE / "dump.lua").read_text(encoding="utf-8"), "dump.lua")
     named((HERE / "raton.lua").read_text(encoding="utf-8"), "raton.lua")  # 1.4.1: el barrido del ratón
     named((HERE / "comun.lua").read_text(encoding="utf-8"), "comun.lua")  # 1.4.1: PASO, REVISA, PRUEBA_ENTRAR...
+    # 1.7.7 (B-3): el chat del juego (ventanas, FCF_*, filtros, menú de la pestaña); solo se prende con BANCO_CHAT=1.
+    if (HERE / "chat.lua").exists():
+        named((HERE / "chat.lua").read_text(encoding="utf-8"), "chat.lua")
+    # 1.7.7 (B-5, frente G): la banda (clases, GUID y grupos por unidad); los 9 colores de clase de verdad solo con BANCO_CLASES=1.
+    if (HERE / "banda.lua").exists():
+        named((HERE / "banda.lua").read_text(encoding="utf-8"), "banda.lua")
     g = lua.globals()
     # 1.5.0 (barrido tras el juego real): el juego fiel (fiel.lua, docs/notas-1.5.0/banco-vs-juego.md).
     # Con BANCO_FIEL=1, antes de cargarlo, los mapas medidos en el juego y los anchos de las letras.

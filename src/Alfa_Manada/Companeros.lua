@@ -28,6 +28,11 @@
 -- mismo día un año después, te lo recuerda una vez («Hoy hace un año que
 -- cazaste por primera vez con Ana») con «Susurrar».
 --   Cp.Aniversarios(fecha) -> { { nombre, destino, anios } } ; Cp.DecirAniversarios()
+--
+-- 1.7.7 (14): «Cazaron juntos», al pasar el ratón. En el cuadro de alguien con quien ya cazaste, una línea:
+-- «Cazaron juntos hace 3 días (2 veces)», con tus estrellas y tu nota. No sale para tu grupo de ahora, tus
+-- amigos ni tu hermandad, ni en pelea, ni dentro de una instancia, ni con un nombre secreto.
+--   Cp.AlCuadro(cuadro, unidad) -> texto | nil      Cp.LineaDe(nombre) -> texto | nil
 
 local ADDON, M = ...
 local N = AlfaNucleo
@@ -377,6 +382,43 @@ function Cp.AlInvitar(nombre, guid)
 		texto = format(L["Ya cazaron juntos: %s."], partes[1]) .. veces .. tuya,
 		icono = "ic-manada", duracion = 15, prioridad = 2,
 	})
+end
+
+---------------------------------------------------------------------------
+-- 1.7.7 (14): «Cazaron juntos», en el cuadro del jugador
+---------------------------------------------------------------------------
+function Cp.LineaDe(nombre)
+	local x = Cp.De(nombre)
+	if not x then return nil end
+	local t = format(L["Cazaron juntos %s"], Cp.Hace(x.t))
+	if (x.veces or 1) > 1 then t = t .. " " .. format(L["(%d veces)"], x.veces) end
+	local est = Cp.TextoEstrellas(x.estrellas)
+	if est ~= "" then t = t .. "  " .. est end
+	if x.nota then t = t .. "  \194\183  «" .. x.nota .. "»" end
+	return t
+end
+
+local function siUnidad(fn, u) return N.SiJuego(rawget(_G, fn), u) end
+
+function Cp.AlCuadro(tooltip, unit)
+	if not on() or type(unit) ~= "string" or secreto(unit) then return nil end
+	if N.SiJuego(rawget(_G, "InCombatLockdown")) or N.SiJuego(rawget(_G, "IsInInstance")) then return nil end
+	if not siUnidad("UnitIsPlayer", unit) or N.SiJuego(rawget(_G, "UnitIsUnit"), unit, "player") then return nil end
+	-- (tu grupo de ahora: del juego, no de lo anotado, que llega 3 s después)
+	if siUnidad("UnitInParty", unit) or siUnidad("UnitInRaid", unit) then return nil end
+	local guid = llamar(rawget(_G, "UnitGUID"), unit)
+	if conocido(guid) then return nil end
+	local nombre, reino = llamar(rawget(_G, "UnitName"), unit)
+	nombre, reino = texto(nombre), texto(reino)
+	if not nombre then return nil end
+	local t = Cp.LineaDe(reino and (nombre .. "-" .. reino) or nombre)
+	if not t then return nil end
+	N.AgregarTexto(tooltip, t, 0.55, 0.88, 0.31, true) -- (envuelta: con nota llega a ~110 letras y no ensancha el cuadro)
+	return t
+end
+
+if type(N.LineasUnidad) == "function" then
+	N.LineasUnidad(ADDON .. ":companeros", function(tooltip, unit) pcall(Cp.AlCuadro, tooltip, unit) end)
 end
 
 ---------------------------------------------------------------------------

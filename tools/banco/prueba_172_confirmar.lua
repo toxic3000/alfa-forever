@@ -7,14 +7,11 @@
 --   1. tras esa noche quedan cuatro como mucho, y ninguna te pide contar ni provocar nada
 --   2. lo que se marcó dice con qué dato; nada se marcó sin verlo
 --   3. si las cosas van mal, dice que no: tres líneas de Alfa, líneas repetidas, criaturas que no están en su zona
---   4. una sola misión que sí deja armar grupo no se da por contestada
+--   4. (1.7.7, mejora 20: era el buscador de grupos del juego; esa sonda ya contestó «no» y se quitó)
 --   5. el tranvía sin la flecha: esperar y salir lo marca; cruzar a pie no dice nada; el andén corrido, que no
 --   6. el escaneo que falla con los 15 minutos cumplidos sí sale, aunque ya no se pida
 --   7. lo que solo se ve a media sesión se marca sin abrir la lista, y en combate no se mira nada
 PRUEBA_AREA("1.7.2 confirmar")
-local grupo = {}
-C_LFGList = { IsPremadeGroupFinderEnabled = function() return true end, CanCreateQuestGroup = function(q) return grupo[q] == true end,
-  GetSearchResults = function() return 0, {} end, GetSearchResultInfo = function() return nil end }
 IsInGuild = function() return false end
 UnitFactionGroup = function() return "Alliance", "Alianza" end
 PRUEBA_ENTRAR()
@@ -31,7 +28,7 @@ local function comoEstaba()
   Sd.Olvidar()
   for i = 1, 20 do Sd.Factura(10000, 120, 500, 9620, "carta" .. i) end
   Sd.Escaneo(true, 78439) Sd.Escaneo(true, 98900)
-  N.Datos("manada").gruposJuego, N.Datos("mazmorras").sonda, N.Datos("mazmorras").contraste = nil, nil, nil
+  N.Datos("mazmorras").sonda, N.Datos("mazmorras").contraste = nil, nil
   N.Datos("confirmar").pv = { ["comercio.comision"] = { e = "si", t = 1, v = "1.7.1", d = "Comisión de 5.0 % en 20 ventas (Alfa usa 5.0 %)." },
     ["ligera.fondo"] = { e = "no", t = 1, v = "1.7.1", d = "El trabajo de fondo más largo tardó 16.5 ms (hacer:mirar)." } }
   N.Datos("confirmar").cuadro, N.Datos("enciclopedia").zonaVista = nil, nil
@@ -40,8 +37,10 @@ local function punto(id) for _, p in ipairs(N.PuntosPorProbar()) do if p.id == i
 local function estado(id) local p = punto(id) return p and p.estado end
 local function pendientes()
   local l, piden = {}, 0
+  -- (1.7.7: solo los de la 1.7.0–1.7.2; los de la 1.7.7 se miran en prueba_177_confirmar.lua)
+  local deAntes = N.POR_PROBAR_DE_ANTES
   for _, p in ipairs(N.PuntosPorProbar()) do
-    if not p.estado and p.aplica then l[#l + 1] = p.id if not p.solo then piden = piden + 1 end end
+    if not p.estado and p.aplica and (not deAntes or deAntes[p.id]) then l[#l + 1] = p.id if not p.solo then piden = piden + 1 end end
   end
   return l, piden
 end
@@ -122,13 +121,15 @@ PASO("1. una noche normal: de nueve pendientes, cuatro como mucho", function()
 end)
 
 PASO("2. lo marcado dice con qué dato", function()
-  for id, dato in pairs({ ["ruido.cuadro"] = "20 cuadros", ["enciclopedia.zona"] = "de 8 criaturas", ["manada.gruposJuego"] = "ninguna de" }) do
+  for id, dato in pairs({ ["ruido.cuadro"] = "20 cuadros", ["enciclopedia.zona"] = "de 8 criaturas" }) do
     local p = punto(id)
     print(format("  %s: %s, %s", id, tostring(p and p.estado), tostring(p and p.detalle)))
     REVISA(p and p.estado, id .. " sigue sin saberse")
     REVISA(p and (p.detalle or ""):find(dato, 1, true), id .. " no dice con qué dato")
   end
-  REVISA(estado("ruido.cuadro") == "si" and estado("enciclopedia.zona") == "si" and estado("manada.gruposJuego") == "no", "una se marcó al revés")
+  REVISA(estado("ruido.cuadro") == "si" and estado("enciclopedia.zona") == "si", "una se marcó al revés")
+  -- 1.7.7 (20): la sonda del buscador de grupos ya no está (contestó «no» en su juego)
+  REVISA(punto("manada.gruposJuego") == nil, "sigue preguntando por el buscador de grupos del juego")
   for _, id in ipairs({ "mazmorras.coincide", "mazmorras.plano", "rutas.tranvia", "ruido.vueltaOro" }) do
     REVISA(punto(id) and estado(id) == nil, id .. " se marcó (o se escondió) sin haberla visto")
   end
@@ -177,26 +178,6 @@ PASO("3. si va mal, dice que no", function()
   REVISA(p.estado == "no" and (p.detalle or ""):find("0 de 8", 1, true), "ninguna está en su zona y dice: " .. tostring(p.estado) .. " " .. tostring(p.detalle))
 end)
 
-PASO("4. una misión que sí deja armar grupo: no se da por contestada", function()
-  comoEstaba()
-  misiones = {}
-  for q = 1, 14 do misiones[3000 + q] = true end
-  N.RevisarPorProbar()
-  REVISA(estado("manada.gruposJuego") == nil, "con 14 misiones ya lo dio por contestado")
-  grupo[3015] = true
-  misiones = { [3015] = true, [3016] = true, [3017] = true }
-  N.RevisarPorProbar()
-  REVISA(estado("manada.gruposJuego") == nil, "una deja armar grupo y dijo que ninguna")
-  N.Datos("manada").gruposJuego.puedeCrear["3015"], grupo = nil, {}
-  N.RevisarPorProbar()
-  REVISA(estado("manada.gruposJuego") == "no", "16 misiones y ninguna deja: no lo dijo")
-  misiones = {}
-  for q = 1, 90 do misiones[4000 + q] = true end
-  N.RevisarPorProbar()
-  local n = 0
-  for _ in pairs(N.Datos("manada").gruposJuego.puedeCrear) do n = n + 1 end
-  REVISA(n <= 40, "guarda " .. n .. " respuestas")
-end)
 
 PASO("5. el tranvía, sin la flecha", function()
   local Cl = N.Cliente

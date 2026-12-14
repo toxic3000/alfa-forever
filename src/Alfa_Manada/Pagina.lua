@@ -810,11 +810,16 @@ local function bloqueGuaridas(padre)
 		K.Escribir(self.Texto, L["Cuando una zona se llena, el juego la parte en guaridas (capas): el mismo lugar con otra gente, raros y minerales. Pide entrar a la de alguien de la manada y pasas al unirte a su grupo."])
 		self.Abrir:SetTexto(Gu.Abierta() and L["Cerrar mi guarida"] or L["Abrir mi guarida"])
 		self.Abrir:SetActivo(comparte)
-		self.Llamar:SetActivo(comparte)
-		K.Escribir(self.LlamarNota, L["Pide ayuda con un élite o un raro: los lobos de tu zona reciben tu lugar y te avisa quién viene."])
+		-- 1.7.7 (13): llamar y cambiar de plano necesitan a alguien con Alfa que te oiga: sin él, en gris y dicho.
+		local oye = comparte and M.Red.HayQuienCerca() or false
+		local nadie = (comparte and not oye) and L["Nadie con Alfa te oye ahora."] or nil
+		self.Llamar:SetActivo(oye, nadie)
+		K.Escribir(self.LlamarNota, (comparte and not oye) and L["Nadie con Alfa te oye ahora."]
+			or L["Pide ayuda con un élite o un raro: los lobos de tu zona reciben tu lugar y te avisa quién viene."])
 		local Pl = M.Plano
-		self.Plano:SetActivo(comparte and mia ~= nil and not pedido)
-		K.Escribir(self.PlanoNota, mia and Pl and format(L["Cómo está tu plano: %s."], Pl.Texto())
+		self.Plano:SetActivo(oye and mia ~= nil and not pedido, nadie)
+		K.Escribir(self.PlanoNota, (comparte and not oye) and L["Nadie con Alfa te oye ahora."]
+			or mia and Pl and format(L["Cómo está tu plano: %s."], Pl.Texto())
 			or L["¿Mucha gente? Te paso al plano de un lobo de la manada con su guarida abierta."])
 		K.Escribir(self.AbrirNota, Gu.Abierta() and L["Abierta: si alguien de la manada pide entrar, te aviso y lo invitas con un clic (fuera de combate)."]
 			or L["Cerrada: nadie te pide entrar. Ábrela para echarle la mano a la manada."])

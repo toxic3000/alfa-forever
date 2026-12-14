@@ -22,6 +22,7 @@
 -- Comodidades no apagaba nada: Bolsas pasaba a su respaldo, que además no
 -- respetaba «Esta no», lo protegido para la guía ni la basura marcada.
 --   Mj.Oferta() -> { id, link, slot, pct } | nil ; Mj.Poner(o) ; Mj.Revisar()
+-- 1.7.7 (40): cada oferta que sale, cada «Ponérmelo» y la que se queda sin respuesta se cuentan en tu PC (N.Equipo.Anotar).
 
 local ADDON, M = ...
 local N, L = M.N, M.L
@@ -61,7 +62,9 @@ end
 local function aParte(id)
 	local q = type(rawget(_G, "AlfaCharDB")) == "table" and AlfaCharDB.qol
 	local d = type(q) == "table" and q.wearDeclined
-	if type(d) == "table" and d[id] == true then return true end
+	local v = type(d) == "table" and d[id]
+	if v == true then return true end
+	if type(v) == "number" and (M.Num(M.Llamar(UnitLevel, "player")) or 0) - v < 5 then return true end
 	if M.GuardaLaGuia(id) then return true end
 	local C = M.Comodidades()
 	return C and type(C.Marca) == "function" and C.Marca(id) == "junk" or false
@@ -133,6 +136,22 @@ function Mj.Oferta()
 	return propias[1]
 end
 
+-- 1.7.7 (40): medir en tu PC (N.Equipo.Anotar, sin nombres): ofrecida al mostrarla, puesta con tu clic. «Esta no» la
+-- anota Comodidades (Mejoras.lua); ignorada = ofrecida sin «Ponérmelo» ni «Esta no».
+local function anotar(que, id)
+	local E = N.Equipo
+	if E and type(E.Anotar) == "function" then pcall(E.Anotar, que, id) end
+end
+
+-- La última oferta a la vista sin respuesta: si llega otra sin que la pusieras ni dijeras «Esta no», fue ignorada.
+local sinRespuesta
+local function declinada(id)
+	local q = type(rawget(_G, "AlfaCharDB")) == "table" and AlfaCharDB.qol
+	local d = type(q) == "table" and q.wearDeclined
+	return type(d) == "table" and d[id] ~= nil and d[id] ~= false
+end
+local function respondida(id) if sinRespuesta == id then sinRespuesta = nil end end
+
 local function cerrarAviso()
 	if aviso and aviso.Cerrar and turno then aviso:Cerrar(turno) end
 	aviso, turno = nil, nil
@@ -161,12 +180,16 @@ function Mj.Poner(o)
 		local ahora = W and M.Llamar(W.Oferta)
 		if W and type(W.Ponerla) == "function" and type(ahora) == "table" and ahora.id == o.id then
 			M.Seguro(W.Ponerla)
+			anotar("puesta", o.id)
+			respondida(o.id)
 			return true
 		end
 	end
 	local CI = C_Item
 	if not (CI and CI.EquipItemByName) then return false end
 	M.Seguro(CI.EquipItemByName, o.link, o.slot)
+	anotar("puesta", o.id)
+	respondida(o.id)
 	for i, x in ipairs(propias) do
 		if x.id == o.id then table.remove(propias, i) break end
 	end
@@ -190,15 +213,57 @@ local function mostrar(o)
 		return
 	end
 	avisados[o.id] = true
+	if sinRespuesta and sinRespuesta ~= o.id and not declinada(sinRespuesta) then anotar("ignorada", sinRespuesta) end
+	sinRespuesta = o.id
+	anotar("ofrecida", o.id)
 	local gana = textoGanancia(o)
 	local texto = gana and format(L["%s es mejor que lo que llevas puesto (%s)."], o.link, gana)
 		or format(L["%s es mejor que lo que llevas puesto."], o.link)
+	-- 1.7.7 (26 y 27): en la misma línea, si el arma no es la de tu plan o tu habilidad con ella es baja
+	local B = rawget(_G, "AlfaBuilds")
+	local arma = type(B) == "table" and type(B.LineaArma) == "function" and M.Texto(M.Llamar(B.LineaArma, o.link)) or nil
+	if arma then texto = texto .. " " .. format(L["Ojo: %s."], arma) end
+	-- 1.7.7 (28): «Esta no», y si lo dejas pasar va al final de la cola (la siguiente sí sale)
+	local contestada = false
 	local a = K.Aviso({
 		titulo = L["Ponte esto"], texto = texto, icono = "ic-nivel", tono = "exito", duracion = 15,
-		accion = { texto = L["Ponérmelo"], alClic = function() Mj.Poner(o) end },
+		lya = false, -- (con sus botones y su alCerrar: Lya no lo dice por su globo)
+		accion = { texto = L["Ponérmelo"], alClic = function() contestada = true Mj.Poner(o) end },
+		acciones = { { texto = L["Esta no"], alClic = function() contestada = true Mj.NoEsta(o) end } },
+		alCerrar = function() if not contestada then Mj.Ignorada(o) end end,
 	})
 	if type(a) == "table" and a.Cerrar then aviso, turno = a, a.turno else aviso, turno = nil, nil end
 	Mj.ultimo = o
+end
+
+-- 1.7.7 (28): «Esta no» (lo guarda con tu nivel: a los 5 niveles se vuelve a ofrecer) y lo que dejaste pasar.
+function Mj.NoEsta(o)
+	if not (o and o.id) then return end
+	respondida(o.id)
+	local W = o.motor and vigia()
+	local ahora = W and M.Llamar(W.Oferta)
+	-- (Comodidades anota «estano» en su Mj.NoEsta; aquí solo cuando la oferta es de Bolsas)
+	if W and type(W.NoEsta) == "function" and type(ahora) == "table" and ahora.id == o.id then M.Seguro(W.NoEsta) return end
+	anotar("estano", o.id)
+	AlfaCharDB = type(rawget(_G, "AlfaCharDB")) == "table" and AlfaCharDB or {}
+	AlfaCharDB.qol = type(AlfaCharDB.qol) == "table" and AlfaCharDB.qol or {}
+	local d = type(AlfaCharDB.qol.wearDeclined) == "table" and AlfaCharDB.qol.wearDeclined or {}
+	AlfaCharDB.qol.wearDeclined = d
+	d[o.id] = M.Num(M.Llamar(UnitLevel, "player")) or true
+	for i, x in ipairs(propias) do if x.id == o.id then table.remove(propias, i) break end end
+	avisados[o.id] = nil
+	Mj.Revisar()
+end
+
+function Mj.Ignorada(o)
+	if not (o and o.id) then return end
+	local W = o.motor and vigia()
+	local ahora = W and M.Llamar(W.Oferta)
+	if W and type(W.Cerrar) == "function" and type(ahora) == "table" and ahora.id == o.id then M.Seguro(W.Cerrar) return end
+	for i, x in ipairs(propias) do
+		if x.id == o.id then table.remove(propias, i) propias[#propias + 1] = x break end
+	end
+	Mj.Revisar()
 end
 
 function Mj.Revisar()

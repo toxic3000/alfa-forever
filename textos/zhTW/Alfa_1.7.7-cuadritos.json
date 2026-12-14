@@ -1,0 +1,19 @@
+{
+ "Por clase: el color de la clase de cada uno, y dos de la misma clase con tonos distintos. Un solo color: el que tú elijas. Según la vida: verde, amarillo y rojo según lo que le queda.": "依職業：每人的職業顏色，同職業的兩人用不同色調。單一顏色：你選的顏色。依生命值：依剩餘生命顯示綠、黃、紅。",
+ "Dos guerreros y un mago: llena, a media y baja (con el borde de «En peligro»).": "兩名戰士和一名法師：滿血、半血和低血（帶「危險」邊框）。",
+ "Cada quien su tono": "各有各的色調",
+ "Entra en grupo o escribe /alfa curacion prueba20: los de la misma clase llevan tonos distintos de su color.": "加入隊伍或輸入 /alfa curacion prueba20：同職業的人會有各自不同的色調。",
+ "¿Distingues a cada quien por su color, aun a dos de la misma clase?": "你能憑顏色分清每個人嗎，即使是同職業的兩人？",
+ "Sí, se distinguen": "能，分得清",
+ "No, se parecen": "不能，看起來很像",
+ "Tus marcos de Curación están apagados.": "你的治療框架已關閉。",
+ "Tu color no es «Por clase».": "你的顏色不是「依職業」。",
+ "Ver con 20": "以 20 人查看",
+ "Tu grupo en las mazmorras": "你的隊伍在地城中",
+ "Alfa mira solo, sin que hagas nada, si el juego esconde quién es quién en tu grupo.": "Alfa 會自動檢查（你不用操作）遊戲是否隱藏了隊伍裡誰是誰。",
+ "llegó escondido %d veces": "被隱藏了 %d 次",
+ "se lee bien dentro de las mazmorras": "在地城裡也能正常讀取",
+ "Los colores de las clases": "職業顏色",
+ "Alfa compara solo los colores de las nueve clases con los que conoce.": "Alfa 會自動把九個職業的顏色與它已知的顏色比較。",
+ "los nueve, como siempre": "九個都和平常一樣"
+}

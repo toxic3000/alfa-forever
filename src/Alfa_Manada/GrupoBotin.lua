@@ -7,7 +7,9 @@
 -- eventos del botín solo mientras el grupo está vivo (PARTY_LIVE) y
 -- party.lootNeeds está prendido. El marco: AlfaLootNeeds (el de siempre).
 -- Mientras el motor traiga su Party, sus líneas mandan y estas callan.
---   Gb.LineasDe(enlace) -> { texto } ; Gb.Lineas() -> { texto } ; Gb.Marco()
+-- 1.7.7 (36): en una tirada, si el objeto es mejora para ti, «Ropa de X · Para ti: +12 % · Cabeza» (N.Equipo.ParaTi),
+-- siempre (sin depender del grupo de Alfa ni de party.lootNeeds; lo calla gear.tooltip). Alfa nunca tira por ti.
+--   Gb.LineasDe(enlace) -> { texto } ; Gb.Lineas() -> { texto } ; Gb.Marco() ; Gb.ParaTi(id) -> texto | nil
 
 local ADDON, M = ...
 local N = AlfaNucleo
@@ -24,6 +26,7 @@ local PUNTO = "  \194\183  "
 local F
 local abierto = {}  -- las líneas de la ventana de botín
 local tiradas = {}  -- id de tirada -> sus líneas
+local paraTi = {}   -- id de tirada -> «… · Para ti: …» (1.7.7, 36)
 
 local function G() return M.GrupoAlfa end
 local function propio() return not (G() and G().Motor and G().Motor()) end
@@ -48,19 +51,22 @@ end
 function Gb.Lineas()
 	local out = {}
 	for _, l in ipairs(abierto) do out[#out + 1] = l end
-	local ids = {}
-	for id in pairs(tiradas) do ids[#ids + 1] = id end
+	local ids, vistos = {}, {}
+	for id in pairs(tiradas) do ids[#ids + 1] = id vistos[id] = true end
+	for id in pairs(paraTi) do if not vistos[id] then ids[#ids + 1] = id end end
 	sort(ids)
 	for _, id in ipairs(ids) do
-		for _, l in ipairs(tiradas[id]) do out[#out + 1] = l end
+		if paraTi[id] then out[#out + 1] = paraTi[id] end
+		for _, l in ipairs(tiradas[id] or {}) do out[#out + 1] = l end
 	end
 	return out
 end
+function Gb.ParaTi(id) return paraTi[id] end
 
 local function anclar()
 	local botin = LootFrame and LootFrame.IsShown and LootFrame:IsShown() and LootFrame
 	local tirada = GroupLootContainer and GroupLootContainer.IsShown and GroupLootContainer:IsShown() and GroupLootContainer
-	local en = (#abierto > 0 and botin) or (next(tiradas) and tirada) or botin or tirada
+	local en = (#abierto > 0 and botin) or ((next(tiradas) or next(paraTi)) and tirada) or botin or tirada
 	F:ClearAllPoints()
 	if en then F:SetPoint("TOPLEFT", en, "BOTTOMLEFT", 0, -4) else F:SetPoint("TOP", UIParent, "TOP", 0, -160) end
 end
@@ -113,6 +119,29 @@ end
 local function alQuitarTirada(_, id)
 	if id and tiradas[id] then tiradas[id] = nil pintar() end
 end
+
+-- 1.7.7 (36): «Para ti» en la tirada (siempre oído: solo lee tu equipo y pinta una línea; nada protegido).
+local function alTirarParaTi(_, id, tiempo)
+	if not id or (N.Secreto and N.Secreto(id)) then return end -- (nunca un secreto como llave)
+	local enlace = GetLootRollItemLink and GetLootRollItemLink(id)
+	if type(enlace) ~= "string" or (N.Secreto and N.Secreto(enlace)) then return end
+	local Q = N.Equipo
+	local t
+	if Q and type(Q.ParaTi) == "function" then
+		local ok, r = N.Intentar("manada.paraTi", Q.ParaTi, enlace)
+		t = ok and r or nil
+	end
+	if type(t) ~= "string" or t == "" then return end
+	local itemId, nombre = deEnlace(enlace)
+	paraTi[id] = nombre and (nombre .. PUNTO .. t) or t
+	if type(Q.Anotar) == "function" then pcall(Q.Anotar, "tirada", itemId) end
+	pintar()
+	N.Despues((tonumber(tiempo) or 60000) / 1000 + 1, function()
+		if paraTi[id] then paraTi[id] = nil pintar() end
+	end)
+end
+N.Evento("START_LOOT_ROLL", alTirarParaTi)
+N.Evento("CANCEL_LOOT_ROLL", function(_, id) if id and not (N.Secreto and N.Secreto(id)) and paraTi[id] then paraTi[id] = nil pintar() end end)
 
 local oidos = {}
 local function oir(ev, si, fn)

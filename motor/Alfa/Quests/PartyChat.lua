@@ -33,7 +33,11 @@
 --
 --   AlfaBase.ChatGrupo = Cg
 --   Cg.LineaObjetivos(enlace, textos) -> texto | nil     (cabe en TOPE bytes)
---   Cg.Lista(enlace), Cg.SoltarListas()                  (las listas que se juntan)
+--   Cg.Lista(enlace, qid), Cg.SoltarListas()             (las listas que se juntan)
+--   1.7.7: Cg.QuienLleva(qid) -> true | false | nil (mejora 8: al grupo solo lo de misiones que alguien más
+--          lleva; nil = el juego no sabe, sale como antes), Cg.Cuentas = { grupo, solo, noSe },
+--          Cg.DichaEnChat(qid, s) -> bool (mejora 6), Cg.Enlace(qid) -> enlace (mejora 9).
+--          Tu chat va por la salida única (N.LineaChat «misiones», mejora 10).
 --   Cg.Local(texto) -> texto con el lobo                 (para tu chat)
 --   Cg.Marca(texto) -> largo de la marca | nil           (si es una línea de Alfa)
 --   Cg.TodosConAlfa() -> bool
@@ -132,6 +136,8 @@ local function enlace(q)
 	return nil
 end
 
+Cg.Enlace = enlace -- 1.7.7 (mejora 9): «Busco grupo» deja el mismo enlace en tu caja
+
 -- «[Misión] Pieles 5/5, Lobos 8/8»: los objetivos que quepan; lo demás, «…».
 function Cg.LineaObjetivos(l, textos)
 	local cabe = TOPE - #MARCA - #l - 1
@@ -191,6 +197,46 @@ end
 local function callarAlGrupo() return B.Ajuste("party.chatOnlyNeeded") and Cg.TodosConAlfa() or false end
 
 ---------------------------------------------------------------------------
+-- 1.7.7 (mejora 8): al grupo, solo lo que les sirve. ¿Alguien más del grupo lleva la misión q?
+--   Cg.QuienLleva(q) -> true (alguien más la lleva) | false (nadie) | nil (el juego no sabe: secreto,
+--   desconectado o sin la función). Con nil, como antes (sale al grupo): nunca se calla sin saber.
+-- Pregunta por cada compañero a la pregunta de todos (N.Cliente.QuienLleva(u, q) de la mejora 5, que no lee
+-- secretos y hace la pregunta de control) o, sin ella, al juego (C_QuestLog.IsUnitOnQuest) sin leer secretos.
+-- Cg.Cuentas = { grupo, solo, noSe }: cuántas líneas fueron a cada lado (solo en tu PC).
+---------------------------------------------------------------------------
+Cg.Cuentas = { grupo = 0, solo = 0, noSe = 0 }
+local function llevaUnidad(u, q)
+	local f = rawget(Cl, "QuienLleva")
+	if type(f) == "function" then
+		local ok, v = pcall(f, u, q)
+		if ok and (v == true or v == false) then return v end
+		return nil
+	end
+	local QL = rawget(_G, "C_QuestLog")
+	local g = type(QL) == "table" and rawget(QL, "IsUnitOnQuest") or nil
+	if type(g) ~= "function" then return nil end
+	local ok, si = pcall(g, u, q)
+	if not ok or Cl.Secreto(si) or si == nil then return nil end
+	return si and true or false
+end
+function Cg.QuienLleva(q)
+	q = tonumber(q)
+	if not q then return nil end
+	local n = GetNumSubgroupMembers and GetNumSubgroupMembers() or 0
+	if Cl.Secreto(n) or type(n) ~= "number" or n == 0 then return nil end
+	local dudas = false
+	for i = 1, n do
+		local v = llevaUnidad("party" .. i, q)
+		if v == true then return true end
+		if v == nil then dudas = true end
+	end
+	if dudas then return nil end
+	return false
+end
+-- Quién la llevaba cuando quedó lista (para «¡Misión completada!», que llega cuando ya la entregaron).
+local llevaban = {}
+
+---------------------------------------------------------------------------
 -- La salida
 ---------------------------------------------------------------------------
 local function avisarUnaVez()
@@ -200,9 +246,35 @@ local function avisarUnaVez()
 	B.Escribir(T("Alfa le contó a tu grupo en el chat cómo van tus misiones (Ajustes > Misiones > Grupo, para cambiarlo)."))
 end
 
-local function aTuChat(texto)
-	local c = DEFAULT_CHAT_FRAME
-	if c and c.AddMessage then c:AddMessage(Cg.Local(texto)) end
+-- 1.7.7 (mejoras 6 y 10): tu chat por la salida única de Alfa (N.LineaChat, «misiones»: la pestaña que
+-- elegiste o General). Lo que sale se anota (N.Visto) para que otra voz no lo repita, y por misión
+-- (Cg.DichaEnChat): el aviso de «¡Lista para entregar!» sabe que ya lo leíste aquí.
+local dichaEnChat = {} -- qid -> momento
+local function aTuChat(texto, q)
+	local linea = Cg.Local(texto)
+	B.LineaChat(linea, "misiones")
+	local Nu = rawget(_G, "AlfaNucleo")
+	if type(Nu) == "table" and type(Nu.Visto) == "function" then pcall(Nu.Visto, linea, "chat") end
+	q = tonumber(q)
+	if q then dichaEnChat[q] = ahora() end
+end
+-- (revisión 1.7.7) En el juego el aviso del registro (ListaAviso, 0,8 s) llega antes que la línea (JUNTAR, 3 s):
+-- una misión que ya espera en las listas también cuenta (la línea viene en camino).
+local porDecir = {} -- qid -> momento en que entró a las listas
+function Cg.DichaEnChat(q, ventana)
+	q = tonumber(q) or -1
+	local t = dichaEnChat[q] or (listas and porDecir[q])
+	return t ~= nil and ahora() - t < (tonumber(ventana) or 600)
+end
+
+-- 1.7.7 (8): ¿esta línea le sirve al grupo? false solo si el juego dice que nadie más lleva su misión.
+local function alGrupoSirve(e)
+	if not e.q then return true end
+	local lleva = e.lleva
+	if lleva == nil then lleva = Cg.QuienLleva(e.q) end
+	if lleva == false then return false end
+	if lleva == nil then Cg.Cuentas.noSe = Cg.Cuentas.noSe + 1 else Cg.Cuentas.grupo = Cg.Cuentas.grupo + 1 end
+	return true
 end
 
 local function sacar()
@@ -212,7 +284,10 @@ local function sacar()
 	if not cola[1] then return end
 	-- Solo, o sin party.chat: todo a tu chat, sin esperas.
 	if enMarcha and not (enGrupo() and B.Ajuste("party.chat")) then
-		while cola[1] do aTuChat(remove(cola, 1).texto) end
+		while cola[1] do
+			local e = remove(cola, 1)
+			aTuChat(e.texto, e.q)
+		end
 		return
 	end
 	local mandar = (C_ChatInfo and C_ChatInfo.SendChatMessage) or SendChatMessage
@@ -220,6 +295,18 @@ local function sacar()
 		cola = {}
 		return
 	end
+	-- 1.7.7 (8): lo de misiones que nadie más del grupo lleva, solo a tu chat (nada nuevo sale al grupo:
+	-- solo sale menos).
+	while cola[1] and cola[1].alGrupo == nil do
+		if alGrupoSirve(cola[1]) then
+			cola[1].alGrupo = true
+		else
+			local e = remove(cola, 1)
+			Cg.Cuentas.solo = Cg.Cuentas.solo + 1
+			aTuChat(e.texto, e.q)
+		end
+	end
+	if not cola[1] then return end
 	local espera
 	if chatBloqueado() then
 		espera = REINTENTO
@@ -236,11 +323,12 @@ local function sacar()
 	B.Despues(espera, sacar)
 end
 
-local function decir(texto)
+-- q: la misión de la línea (1.7.7: para no mandarle al grupo lo que solo es tuyo); lleva: lo que ya se sabe.
+local function decir(texto, q, lleva)
 	if not texto or #cola >= COLA_MAX then return end
 	texto = MARCA .. texto
 	if #texto > TOPE then return end
-	cola[#cola + 1] = { texto = texto, cuando = ahora() }
+	cola[#cola + 1] = { texto = texto, cuando = ahora(), q = tonumber(q), lleva = lleva }
 	if not enviando then sacar() end
 end
 
@@ -259,11 +347,12 @@ end
 function Cg.SoltarListas()
 	local l = listas
 	listas = nil
+	porDecir = {}
 	if not l or #l == 0 then return end
 	local alGrupo = enGrupo() and B.Ajuste("party.chat")
 	if not alGrupo and Cg.ListaDeMas(true) then return end
 	if #l == 1 or alGrupo then
-		for _, e in ipairs(l) do decir(T("%s está lista para entregar"):format(e)) end
+		for _, x in ipairs(l) do decir(T("%s está lista para entregar"):format(x.e), x.q, x.lleva) end
 		return
 	end
 	local Nu = rawget(_G, "AlfaNucleo")
@@ -273,15 +362,28 @@ function Cg.SoltarListas()
 	else
 		cabeza = T("%d misiones listas para entregar"):format(#l)
 	end
-	if enMarcha then aTuChat(MARCA .. cabeza .. ": " .. concat(l, ", ")) end
+	if enMarcha then
+		local enlaces = {}
+		for i, x in ipairs(l) do enlaces[i] = x.e end
+		aTuChat(MARCA .. cabeza .. ": " .. concat(enlaces, ", "))
+		for _, x in ipairs(l) do if x.q then dichaEnChat[x.q] = ahora() end end
+	end
 end
 
-function Cg.Lista(e)
+-- e: el enlace; q (1.7.7): su misión (quién del grupo la lleva se pregunta al quedar lista).
+function Cg.Lista(e, q)
 	if not listas then
 		listas = {}
 		B.Despues(JUNTAR, Cg.SoltarListas)
 	end
-	listas[#listas + 1] = e
+	q = tonumber(q)
+	local lleva
+	if q and enGrupo() then
+		lleva = Cg.QuienLleva(q)
+		llevaban[q] = lleva
+	end
+	listas[#listas + 1] = { e = e, q = q, lleva = lleva }
+	if q then porDecir[q] = ahora() end
 end
 
 ---------------------------------------------------------------------------
@@ -300,7 +402,7 @@ local function soltarObjetivos(q, grupo)
 	juntando[q] = nil
 	if not oyeRegistro or #grupo == 0 then return end
 	local e = enlace(q)
-	if e then decir(Cg.LineaObjetivos(e, grupo)) end
+	if e then decir(Cg.LineaObjetivos(e, grupo), q) end
 end
 
 -- La primera vez que se ve una misión solo se aprende. `finished` es lo que
@@ -327,7 +429,7 @@ local function revisar(q, objetivos, callado)
 	if recienLista then
 		juntando[q] = nil -- «lista para entregar» lo dice todo
 		local e = enlace(q)
-		if e then Cg.Lista(e) end
+		if e then Cg.Lista(e, q) end
 		return
 	end
 	local grupo = juntando[q]
@@ -378,7 +480,9 @@ local function alEntregar(_, q)
 	if dichaEntrega[q] and t - dichaEntrega[q] < 30 then return end
 	dichaEntrega[q] = t
 	local e = enlace(q)
-	if e then decir(T("¡Misión completada: %s!"):format(e)) end
+	local lleva = llevaban[q]
+	llevaban[q] = nil
+	if e then decir(T("¡Misión completada: %s!"):format(e), q, lleva) end
 end
 
 ---------------------------------------------------------------------------
@@ -436,7 +540,7 @@ local function alBotin(_, msg)
 		B.Despues(ESPERA_LEER, function()
 			if not oyeBotin then return end
 			local e = enlace(q)
-			if e then decir(T("consiguió %s, que inicia %s"):format(objeto, e)) end
+			if e then decir(T("consiguió %s, que inicia %s"):format(objeto, e), q) end
 		end)
 	end)
 end

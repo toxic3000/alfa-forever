@@ -1,5 +1,115 @@
 # Cambios de Alfa
 
+## 1.7.7 — Cada cosa en su lugar (13/12/2026)
+
+Los botones del paso van con su recuadro, lo que dice tu grupo tiene su pestaña y cada quien del grupo lleva su propio tono.
+
+**Español**
+
+*Recuadro y botones*
+- **Los botones del paso van con tu recuadro.** Si lo cierras con la ×, se van con él (el objeto que empieza una misión también). Su tecla sigue sirviendo, y en plena pelea se quedan a media luz hasta que termina.
+- **«Mostrar más en el seguimiento» ahora sí cambia el recuadro,** aunque tengas el modo compacto prendido.
+- **«Ahora no» para el objeto que empieza una misión:** lo apartas desde el menú «⋯» y su brillo se calma a los 10 segundos.
+- **En una mazmorra, con el recuadro cerrado, vuelve la lista de misiones del juego** para que no te quedes sin nada.
+- **Si una misión de élite ya te preguntó «¿La haces o la saltas?», no te lo vuelve a preguntar,** y la pregunta dice que es de élite.
+
+*Seguir misiones*
+- **La historia sigue sola:** al entregar la misión que seguías, el recuadro te dice cuál sigue, y al tomarla la sigue sin abrir nada.
+- **«Lista para entregar» sale una sola vez:** si ya salió en tu chat, no vuelve como aviso.
+- **En «Tu ruta» ves quién de tu grupo también lleva cada misión,** aunque no use Alfa.
+
+*Pestañas del chat*
+- **La primera vez que entras a un grupo, Alfa te ofrece una pestaña «Grupo»** con solo lo que dice tu grupo. General sigue igual.
+- **Clic derecho en una pestaña → «Alfa: nueva pestaña»:** Grupo, Hermandad, Susurros, Canales, Botín o «A tu manera», marcando lo que quieres ver.
+- **Un número sobre la pestaña que no estás viendo** cuando tu grupo o tu hermandad te escriben ahí.
+- **«Déjalo como estaba»** quita las pestañas de Alfa y deja tu chat como lo tenías.
+- **Lo que escribes con /alfa contesta en la pestaña donde lo escribiste.**
+
+*Cuadritos*
+- **Cada quien su tono:** dos personas de la misma clase ya no se ven iguales. Cada una lleva un tono distinto de su color de clase, y tú siempre el primero.
+- **La vista previa enseña dos de la misma clase,** y «Ver con 20» te deja ver una banda entera.
+
+*Comunicación y grupo*
+- **Al grupo solo va lo que le sirve:** la línea de tu misión sale en el chat del grupo solo si alguien más del grupo la lleva; si no, solo en el tuyo.
+- **«Pedírsela» funciona con quien no usa Alfa:** con tu clic escribe en el grupo «¿Me compartes [misión]?».
+- **«Busco grupo» sirve sin hermandad:** deja en tu caja del chat el texto con el enlace de la misión, listo para mandarlo.
+- **Al terminar juntos con desconocidos,** un aviso te ofrece «Gracias y salir» o «Salir del grupo».
+- **«Cazaron juntos hace 3 días» al pasar el ratón** por alguien con quien ya cazaste.
+- **Llamar a la manada y cambiar de plano ya no prometen de más:** si nadie con Alfa te oye ahora, te lo dicen.
+- **Se quitó el buscador de grupos del juego** que Alfa esperaba por ti: no servía.
+
+*Armar tu personaje*
+- **Una habilidad nueva que no está en tu barra:** Alfa te ofrece ponerla en una casilla vacía (en pelea, espera a que termine).
+- **Talentos te dice lo que llega en tus próximos niveles** y cuánto oro juntar para entrenar, y lo que tu clase te debe con «Llévame».
+- **Si tus puntos van por otro camino,** «Seguir desde mi árbol» arma el plan desde lo que ya tienes, o «Llévame a reiniciar» te lleva con tu instructor.
+- **Tu arma y tu plan, de acuerdo:** si el arma que llevas no es la de tu plan o te falta habilidad con ella, «Ponte esto» te lo dice.
+- **«Esta no» ya no se atora:** la pieza que rechazas no vuelve, y pasa a la siguiente.
+- **Placas y malla, solo si ya las aprendiste:** si no, Alfa te dice que las aprendas y te lleva con tu instructor.
+- **Al subir de nivel, la tarjeta te dice lo que ya te puedes poner de tus bolsas.**
+- **En una tirada de botín, «Para ti: +12 %» sin pasar el ratón.**
+- **Las flechas de mejora usan tu plan,** y si otra cosa manda, la página te ofrece «Usar mi plan».
+- **La velocidad del arma cuenta** para las clases que pegan con ella, y la lista de mejoras es una sola, la misma que la ficha.
+- **«Prepárame» pasa por tu instructor** si te queda de paso, la mazmorra recomendada pesa lo que cae para ti, y antes del jefe te recuerda la piedra de afilar o el contrapeso.
+- **Lo que tus oficios te pueden hacer** sale en «Equipo y estadísticas».
+
+*Barras de acción*
+- **El seguimiento de misiones del juego ya no se esconde en plena pelea:** espera a que termine. Así no se mueven las barras de la derecha.
+- **Alfa vigila tus barras de acción:** si la barra principal queda en otra página o una tecla hace otra cosa, lo anota en /alfa errores y en /alfa confirmar («Tus barras de acción»).
+- **La tarjeta del comerciante sale una vez por rato:** dentro de 20 minutos, en el mismo lugar, solo si traes algo nuevo.
+
+**English**
+
+*Tracker and buttons*
+- **The step buttons go with your tracker.** If you close it with the ×, they go with it (the item that starts a quest too). Their key still works, and mid-fight they stay half-lit until it ends.
+- **"Show more in the tracker" really changes the tracker now,** even with compact mode on.
+- **"Not now" for the item that starts a quest:** set it aside from the "⋯" menu, and its glow calms down after 10 seconds.
+- **In a dungeon, with the tracker closed, the game's quest list comes back** so you're never left with nothing.
+- **If an elite quest already asked "Will you do it or skip it?", it won't ask again,** and the question says it's elite.
+
+*Following quests*
+- **The story goes on by itself:** when you turn in the quest you were following, the tracker tells you what comes next, and when you take it, it follows it without opening anything.
+- **"Ready to turn in" shows only once:** if it already showed in your chat, it won't come back as a notice.
+- **In "Your route" you see who in your group also has each quest,** even if they don't use Alfa.
+
+*Chat tabs*
+- **The first time you join a group, Alfa offers you a "Group" tab** with only what your group says. General stays the same.
+- **Right-click a tab → "Alfa: new tab":** Group, Guild, Whispers, Channels, Loot or "Your way", ticking what you want to see.
+- **A number on the tab you're not looking at** when your group or guild writes to you there.
+- **"Leave it as it was"** removes Alfa's tabs and leaves your chat as you had it.
+- **What you type with /alfa answers in the tab where you typed it.**
+
+*Group frames*
+- **Everyone their own shade:** two people of the same class no longer look the same. Each gets a different shade of their class color, and you always the first.
+- **The preview shows two of the same class,** and "See with 20" shows you a whole raid.
+
+*Talking and grouping*
+- **Only what helps goes to the group:** your quest line goes to group chat only if someone else in the group has it; if not, only to yours.
+- **"Ask for it" works with players who don't use Alfa:** your click writes "Can you share [quest]?" in group chat.
+- **"Looking for group" works without a guild:** it leaves the text with the quest link in your chat box, ready to send.
+- **When you finish together with strangers,** a notice offers "Thanks and leave" or "Leave group".
+- **"You hunted together 3 days ago" on hover** for someone you already hunted with.
+- **Calling the pack and switching layers no longer over-promise:** if nobody with Alfa can hear you right now, they say so.
+- **The game's group finder that Alfa waited on for you was removed:** it didn't work.
+
+*Building your character*
+- **A new ability that isn't on your bar:** Alfa offers to put it in an empty slot (in a fight, it waits until it ends).
+- **Talents tells you what comes in your next levels** and how much gold to save for training, and what your class still owes you, with "Take me there".
+- **If your points went another way,** "Continue from my tree" builds the plan from what you already have, or "Take me to reset" takes you to your trainer.
+- **Your weapon and your build, in agreement:** if the weapon you carry isn't your build's or you lack skill with it, "Wear this" tells you.
+- **"Not this one" no longer gets stuck:** the piece you turn down doesn't come back, and it moves on to the next.
+- **Plate and mail, only once you've learned them:** if not, Alfa tells you to learn them and takes you to your trainer.
+- **When you level up, the card tells you what you can now wear from your bags.**
+- **In a loot roll, "For you: +12 %" without hovering.**
+- **Upgrade arrows use your build,** and if something else is in charge, the page offers "Use my build".
+- **Weapon speed counts** for the classes that hit with it, and there's a single upgrade list, the same as the sheet.
+- **"Get me ready" stops by your trainer** if it's on the way, the recommended dungeon weighs what drops for you, and before the boss it reminds you of the sharpening stone or weightstone.
+- **What your professions can make you** shows in "Gear and stats".
+
+*Action bars*
+- **The game's quest tracker no longer hides mid-fight:** it waits until it ends. That way the bars on the right don't move.
+- **Alfa watches your action bars:** if the main bar ends up on another page or a key does something else, it notes it in /alfa errores and in /alfa confirmar ("Your action bars").
+- **The merchant card shows once in a while:** within 20 minutes, in the same place, only if you bring something new.
+
 ## 1.7.6 — Sin ir y venir (13/12/2026)
 
 La guía de nivel sigue por donde ibas y ya no cruza el mar para recoger lo que quedó atrás.

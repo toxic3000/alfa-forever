@@ -446,7 +446,20 @@ if C.fugas or C.vieja or C.nombre == "suelto" then
     for ruta, n in pairs(c30) do
       local antes = c5[ruta] or 0
       -- 30 vueltas: algo que suma una por vuelta y no se poda crece ~30.
-      if n - antes >= 25 then crecen[#crecen + 1] = ("%s %d -> %d"):format(ruta, antes, n) end
+      if n - antes >= 25 then crecen[#crecen + 1] = ruta end
+    end
+    -- 1.7.7: lo que tiene tope cerca (las últimas 40 medidas del recuadro) llega a él y se queda: 30 vueltas más y
+    -- solo es fuga lo que sigue creciendo.
+    if #crecen > 0 then
+      for _ = 1, 30 do unaVuelta() end
+      local c60 = contar()
+      local siguen = {}
+      for _, ruta in ipairs(crecen) do
+        if (c60[ruta] or 0) > (c30[ruta] or 0) then
+          siguen[#siguen + 1] = ("%s %d -> %d -> %d"):format(ruta, c5[ruta] or 0, c30[ruta] or 0, c60[ruta] or 0)
+        end
+      end
+      crecen = siguen
     end
     table.sort(crecen)
     for _, l in ipairs(crecen) do print("CRECE " .. l) end

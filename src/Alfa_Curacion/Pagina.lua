@@ -554,7 +554,9 @@ local function controlTuColor(fila)
 end
 
 -- Así se ven: tres barras chicas con el modo y la intensidad de ahora.
-local MUESTRAS = { { "WARRIOR", 1 }, { "PRIEST", 0.6 }, { "MAGE", 0.25 } }
+-- 1.7.7 (frente G): dos guerreros y un mago, para que se vea que dos de la
+-- misma clase llevan tonos distintos (el 3.º valor es su tono).
+local MUESTRAS = { { "WARRIOR", 1, 1 }, { "WARRIOR", 0.6, 2 }, { "MAGE", 0.25, 1 } }
 local function controlVista(fila)
 	local f = CreateFrame("Frame", nil, fila)
 	local W, H = 64, 20
@@ -594,11 +596,15 @@ local function controlVista(fila)
 		local P = M.PELIGRO
 		for _, c in ipairs(self.minis) do
 			local clase, vida = c.alfaMuestra[1], c.alfaMuestra[2]
-			local r, g, b = M.ColorPara(clase, vida)
+			local r, g, b = M.ColorPara(clase, vida, c.alfaMuestra[3])
 			c.vida:SetVertexColor(r, g, b, 1)
-			local cr, cg, cb = M.ColorDeClase(clase)
-			if M.ModoColor() ~= "clase" or not cr then cr, cg, cb = r, g, b end
-			c.hueco:SetVertexColor(cr * 0.1 + 0.02, cg * 0.1 + 0.02, cb * 0.1 + 0.025, 0.75)
+			if M.ModoColor() == "clase" and M.HuecoDe then
+				-- 1.7.7: el hueco que va con el tono (como en los marcos)
+				local hr, hg, hb = M.HuecoDe(r, g, b)
+				c.hueco:SetVertexColor(hr, hg, hb, 0.75)
+			else
+				c.hueco:SetVertexColor(r * 0.1 + 0.02, g * 0.1 + 0.02, b * 0.1 + 0.025, 0.75)
+			end
 			local peligro = N.Get(ID, "peligro") and vida < M.UMBRAL_PELIGRO
 			for j = 1, 4 do
 				c.borde[j]:SetVertexColor(P.borde[1], P.borde[2], P.borde[3], P.borde[4])
@@ -613,7 +619,7 @@ end
 function M.GrupoColor(padre, activo)
 	local g = K.GrupoAjustes(padre, { titulo = L["Color de los marcos"] })
 	g:Fila({ titulo = L["Color de la barra"], activa = activo,
-		texto = L["Por clase: el color de la clase de cada uno, apagado para que no canse. Un solo color: el que tú elijas. Según la vida: verde, amarillo y rojo según lo que le queda."],
+		texto = L["Por clase: el color de la clase de cada uno, y dos de la misma clase con tonos distintos. Un solo color: el que tú elijas. Según la vida: verde, amarillo y rojo según lo que le queda."],
 		control = function(fila)
 			return K.Desplegable(fila, { ancho = 180, opciones = {
 				{ valor = "clase", texto = L["Por clase"] }, { valor = "unico", texto = L["Un solo color"] }, { valor = "vida", texto = L["Según la vida"] } },
@@ -631,7 +637,7 @@ function M.GrupoColor(padre, activo)
 				{ valor = "apagado", texto = L["Apagado [color]"] }, { valor = "normal", texto = L["Normal [color]"] }, { valor = "vivo", texto = L["Vivo [color]"] } } })
 		end })
 	g:Fila({ titulo = L["Así se ven"], activa = activo,
-		texto = L["Llena, a media y baja (con el borde de «En peligro»)."],
+		texto = L["Dos guerreros y un mago: llena, a media y baja (con el borde de «En peligro»)."],
 		control = controlVista })
 	return g
 end
@@ -829,7 +835,7 @@ local CONTROLES = {
 		help = L["Pone los marcos donde estaban al instalar Alfa."], onClick = function() M.ReiniciarPosicion() end, search = "reset position" },
 	-- 1.3.8: «Color de los marcos» (antes, «Color de clase» prendido o apagado).
 	{ kind = "dropdown", key = clave("colorModo"), label = L["Color de la barra"], disabled = apagado,
-		help = L["Por clase: el color de la clase de cada uno, apagado para que no canse. Un solo color: el que tú elijas. Según la vida: verde, amarillo y rojo según lo que le queda."],
+		help = L["Por clase: el color de la clase de cada uno, y dos de la misma clase con tonos distintos. Un solo color: el que tú elijas. Según la vida: verde, amarillo y rojo según lo que le queda."],
 		get = function() return M.ModoColor() end, set = function(v) N.Set(ID, "colorModo", v) end,
 		choices = { { value = "clase", label = L["Por clase"] }, { value = "unico", label = L["Un solo color"] }, { value = "vida", label = L["Según la vida"] } },
 		search = "class colours, frame colour, health colour, custom colour, color de clase" },

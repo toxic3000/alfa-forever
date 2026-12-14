@@ -98,6 +98,10 @@ function Gr.Elite(v, live)
 		local vv = nil
 		if paso == live then vv = v elseif puedePedirGrupo(paso) then vv = vista(paso) end
 		local gv, p = eliteEn(vv)
+		-- 1.7.7 (mejora 19): ya contestaste «¿La haces o la saltas?» de esa misión (Rastreador.lua): una sola
+		-- pregunta por misión de grupo; esta tarjeta no vuelve a salir por ella (ni la del paso siguiente).
+		local Rs = M.Rastreador
+		if gv and gv.mision and Rs and Rs.RespuestaGrupo and Rs.RespuestaGrupo(gv.mision) then gv = nil end
 		if gv then
 			local clave = gv.mision or ("paso:" .. paso)
 			if not vistas[clave] then
@@ -113,6 +117,8 @@ end
 function Gr.PuedeLlamar()
 	local Ma = manada()
 	if not Ma then return false end
+	-- 1.7.7 (13): la red vacía no promete: sin nadie con Alfa que te oiga, la tarjeta no ofrece «Llamar a la manada»
+	if type(Ma.HayQuienCerca) == "function" and not Ma.HayQuienCerca() then return false end
 	if type(Ma.Llamar) == "function" then return true end
 	return type(N.CorrerComando) == "function" and type(Ma.Abrir) == "function"
 end
@@ -189,6 +195,9 @@ end
 -- ¿Tiene esa misión? true | false | nil (no se sabe). misiones: su lista de La Jauría.
 local function tiene(unit, misiones, qid)
 	if misiones then return misiones[qid] and true or false end
+	-- 1.7.7 (5): la pregunta de todos (RutaGrupo.QuienLleva: guarda de secretos y pregunta de control)
+	local RG = M.RutaGrupo
+	if RG and type(RG.QuienLleva) == "function" then return RG.QuienLleva(unit, qid) end
 	local QL = C_QuestLog
 	if QL and type(QL.IsUnitOnQuest) == "function" then
 		local ok, si = pcall(QL.IsUnitOnQuest, unit, qid)

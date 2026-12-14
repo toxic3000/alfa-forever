@@ -3223,14 +3223,14 @@
   },
   "novedades": {
     "mapa": {
-      "titulo": "Die 1.7.6: ohne Hin und Her",
+      "titulo": "Die 1.7.7: alles an seinem Platz",
       "items": [
+        "**Alles an seinem Platz:** Die Schaltflächen des Schritts gehören zu deinem Tracker, deine Gruppe hat ihren eigenen Chat-Reiter und in den Gruppenrahmen trägt jeder seinen eigenen Ton.",
         "**Ohne Hin und Her:** Der Leitfaden macht weiter, wo du warst, und sammelt diese Seite ein, bevor er übers Meer schickt.",
         "**Weniger Meer:** Bevor dich der Leitfaden übers Meer schickt, lässt er dich hier jagen, wenn eine Quest auf dieser Seite nur auf deine Stufe wartet.",
         "**Leitfäden aktuell:** Die Leitfäden 1-60 messen jeden Fußweg auf dem echten Weg, und Nachtelf, Gnom und Tauren bekommen eine neue Route.",
         "**Du machst weiter, wo du warst:** Mitten in einem Leitfaden bleibt Erledigtes erledigt und Übersprungenes übersprungen.",
-        "**Ohne Stolpern:** Angel anlegen, Alfa durchsuchen und einen Kampf beginnen ruckeln nicht mehr.",
-        "**Deine Route auf dem echten Weg:** Sie misst jede Strecke mit ihren Hügeln. Was nur scheinbar am Weg lag, bietet sie dir mit den Minuten an, die es dazukostet."
+        "**Ohne Stolpern:** Angel anlegen, Alfa durchsuchen und einen Kampf beginnen ruckeln nicht mehr."
       ]
     }
   },

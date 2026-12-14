@@ -60,4 +60,5 @@ Pedido.lua
 Pendientes.lua
 Flechas.lua
 CopiarNombre.lua
+Pestanas.lua
 Pagina.lua

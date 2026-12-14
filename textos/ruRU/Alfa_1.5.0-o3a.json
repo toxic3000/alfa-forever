@@ -332,7 +332,6 @@
  "En el botín o en una tirada, una línea bajo el objeto de misión que alguien de tu grupo necesita y tú no. Alfa no tira ni dice nada por ti.": "При добыче или броске — строка под предметом задания, который нужен кому-то из группы, а тебе нет. Alfa не бросает кости и ничего не говорит за тебя.",
  "En el chat del grupo": "В чате группы",
  "Contarle a mi grupo cómo van mis misiones": "Рассказывать группе, как идут мои задания",
- "Una línea en el chat del grupo con el enlace de la misión cuando terminas sus metas, y otra cuando está lista para entregar. La ve todo tu grupo, use Alfa o no. Nunca si vas solo ni en banda.": "Строка в чате группы со ссылкой на задание, когда ты выполняешь его цели, и ещё одна, когда его можно сдать. Её видит вся группа, с Alfa или без. Никогда в одиночку и в рейде.",
  "Avisar cuando consigo un objeto que inicia una misión": "Сообщать, когда я добуду предмет, начинающий задание",
  "Una línea en el chat del grupo con el objeto y la misión que inicia.": "Строка в чате группы с предметом и заданием, которое он начинает.",
  "Ver también mis líneas en mi chat": "Показывать мои строки и в моём чате",
@@ -395,5 +394,6 @@
  "Entrega sola las misiones de tus guías. Mantén Mayús para no entregar.": "Сам сдаёт задания твоих гайдов. Удерживай Shift, чтобы не сдавать.",
  "Te sugiere metas de más adelante cuando pasas cerca. Salen bajo el paso, en «Mientras estás aquí»: clic para ir; clic derecho para quitarla (quitada dos veces, no vuelve en esta zona).": "Подсказывает цели из следующих шагов, когда проходишь рядом. Они под шагом, в «Пока ты здесь»: клик — идти; правый клик — убрать (убранное дважды не вернётся в этой зоне).",
  "Un botón pequeño con el lobo. Clic: abre Alfa; clic derecho: el menú; arrástralo a donde quieras. Se esconde con la guía en combate y en mazmorras si ahí la ocultas.": "Маленькая кнопка с волком. Клик — открыть Alfa; правый клик — меню; перетащи куда хочешь. Прячется с гайдом в бою и в подземельях, если там гайд скрыт.",
- "Se abre solo cuando alguien de tu grupo usa Alfa: su nivel, su paso y lo que le falta; clic en un nombre y la flecha lo sigue. Si lo cierras, se queda cerrado; /alfa party lo abre.": "Открывается само, когда кто-то из группы использует Alfa: уровень, шаг и что ещё нужно; клик по имени — и стрелка ведёт за ним. Закроешь — останется закрытым; /alfa party откроет."
+ "Se abre solo cuando alguien de tu grupo usa Alfa: su nivel, su paso y lo que le falta; clic en un nombre y la flecha lo sigue. Si lo cierras, se queda cerrado; /alfa party lo abre.": "Открывается само, когда кто-то из группы использует Alfa: уровень, шаг и что ещё нужно; клик по имени — и стрелка ведёт за ним. Закроешь — останется закрытым; /alfa party откроет.",
+ "Una línea en el chat del grupo con el enlace de la misión al terminar sus metas y otra al tenerla lista, si alguien más del grupo la lleva. La ve todo tu grupo. Nunca solo ni en banda.": "Строка в чате группы со ссылкой на задание, когда ты выполняешь цели, и ещё одна, когда его можно сдать, если оно есть у кого-то ещё в группе. Видит вся группа. Никогда в одиночку и в рейде."
 }

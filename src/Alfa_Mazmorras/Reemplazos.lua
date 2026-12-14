@@ -175,12 +175,13 @@ local publico = {
 		if type(key) == "string" then V.AbrirMazmorra(key, pestana) else V.Ir("inicio") end
 	end,
 	Recomendada = function()
-		local d, modo = V.Recomendada()
+		local d, modo, mejoras = V.Recomendada()
 		if not d then return nil end
 		local e = modo ~= "pronto" and P.Estado(d.key) or nil
 		return {
 			key = d.key, nombre = d.name, zona = d.zoneName, min = d.minLevel, max = d.maxLevel, modo = modo,
 			recoger = e and #e.recoger or 0, esperan = e and #e.esperan or 0, hecha = D.Hecha(d.key) ~= nil,
+			mejoras = mejoras, -- 1.7.7 (35): las que ya se contaron para tu equipo | nil
 		}
 	end,
 	Preparar = function(key) return P.Preparar(key) end,
@@ -212,11 +213,11 @@ for k, f in pairs(publico) do AlfaMazmorras[k] = f end
 
 -- 1.3.7: la tarjeta de Hoy («X · 3 misiones para recoger · Prepárame»).
 function AlfaMazmorras.Tarjeta()
-	local d, modo = V.Recomendada()
+	local d, modo, mejoras = V.Recomendada()
 	if not d or modo == "dentro" then return nil end
 	local e = P.Estado(d.key)
 	local nombre = d.name or d.key
-	local t = { key = d.key, nombre = nombre, modo = modo, recoger = #e.recoger, listas = e.listas }
+	local t = { key = d.key, nombre = nombre, modo = modo, recoger = #e.recoger, listas = e.listas, mejoras = mejoras }
 	local partes = { nombre }
 	if e.listas > 0 then
 		partes[2] = N.Plural(e.listas, L["%d lista para entregar"], L["%d listas para entregar"])
@@ -230,6 +231,8 @@ function AlfaMazmorras.Tarjeta()
 	else
 		t.accion = { texto = L["Llévame a la entrada"], alClic = function() P.Preparar(d.key) end }
 	end
+	-- 1.7.7 (35): «Monasterio · 4 mejoras para ti» (si ya se contó; nunca se cuenta al pintar Hoy).
+	if modo == "nivel" and (mejoras or 0) > 0 then partes[#partes + 1] = N.Plural(mejoras, L["%d mejora para ti"], L["%d mejoras para ti"]) end
 	t.titulo = modo == "pronto" and L["Tu siguiente mazmorra"] or L["Tu mazmorra"]
 	t.texto = table.concat(partes, " \194\183 ")
 	t.abrir = function() V.AbrirMazmorra(d.key) end

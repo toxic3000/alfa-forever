@@ -30,6 +30,20 @@
 --   RutaGrupo.AlMensaje(texto, remitente)   (lo que llega; el banco lo llama)
 --   RutaGrupo.TextoMeta(g) -> texto | nil   (1.7.0, G4) tu grupo bajo un objetivo del rastreador:
 --                                           «Ana 3/10 · Leo 10/10» y, si a uno solo le falta, «A Leo le faltan 2»
+--
+-- 1.7.7 (5): quién de tu grupo lleva una misión, aunque no use Alfa. El juego lo sabe
+-- (C_QuestLog.IsUnitOnQuest) y aquí se le pregunta en un solo lugar, con una sola guarda: lo secreto
+-- no se lee, y antes se le pregunta por una misión que no existe (si dice que sí, dice que sí a todo y
+-- Alfa se calla). Las respuestas se recuerdan hasta que cambia el grupo o su registro.
+--   RutaGrupo.QuienLleva(u, q, sinRecordar) -> true | false | nil (no se sabe)   (también AlfaRuta.QuienLleva y,
+--                                           mientras no viva en Cliente.lua, N.Cliente.QuienLleva)
+--   RutaGrupo.Llevan(q) -> { { nombre, completo, u, alfa } }   quién de tu grupo la lleva (Alfa primero, luego el juego)
+--   RutaGrupo.ConAlfa(m) -> bool               ese compañero habla con Alfa (el grupo de Alfa o la manada)
+-- 1.7.7 (12): «Pídesela», aunque no use Alfa. Lo que lleva cada compañero sin Alfa sale del juego: se le
+-- pregunta, en una tarea que cede, por las misiones de tu zona que tú ya puedes tomar (RutaGrupo.QueLleva(true),
+-- «Lo que lleva tu grupo» de Mis misiones). Pedírsela a quien usa Alfa es el 3P de siempre; a quien no, con tu
+-- clic, una línea en el chat del grupo («¿Me compartes [misión]?»): una por misión cada 30 s, nunca en pelea ni
+-- con el chat bloqueado. Antes el aviso decía «Le pediste…» aunque el pedido oculto no le llegara a nadie.
 
 local ADDON, M = ...
 local L, K, N = M.L, M.K, M.N
@@ -46,6 +60,11 @@ local CAPA = "rutas.rutaGrupo"
 local MAX_IDS = 12
 local FRENO = { W = 1, P = 30, S = 1 } -- segundos entre dos mensajes del mismo tipo y remitente
 local PERDIDO = 120                    -- sin noticias del guía: se deja de seguir
+local CONTROL = 9999999                -- (1.7.7, 5) una misión que no existe: la pregunta de control
+local RECUERDA = 5                     -- (1.7.7, 5) segundos que vale una respuesta del juego (además de los eventos)
+local PEDIR_CHAT = 30                  -- (1.7.7, 12) segundos entre dos pedidos de la misma misión en el chat
+local MAX_CHAT = 3                     -- (1.7.7, 12) misiones en una línea del chat como mucho
+local MAX_JUEGO = 40                   -- (1.7.7, 12) si el juego dice que lleva más de estas de tu zona, no sabe
 
 local function CP() return N.Cliente end
 local function secreto(v) return issecretvalue and issecretvalue(v) or false end
@@ -124,6 +143,74 @@ local function remitenteDe(s)
 	local m = miembro(k)
 	return m and m.completo or nil, m
 end
+
+---------------------------------------------------------------------------
+-- 1.7.7 (5): ¿la lleva? Lo que dice el juego, con una sola guarda
+---------------------------------------------------------------------------
+
+local respuestas, controles = {}, {} -- u -> { [q] = { v, t } } ; u -> { v = confiable, t }
+local sonda -- N.Datos(M.ID).quienLleva: cuántas veces dijo que sí, que no y si la de control dijo que sí
+
+local function anotarSonda(campo)
+	if not sonda then
+		local d = N.Datos(M.ID)
+		d.quienLleva = type(d.quienLleva) == "table" and d.quienLleva or {}
+		sonda = d.quienLleva
+	end
+	sonda[campo] = (tonumber(sonda[campo]) or 0) + 1
+end
+
+-- -> true | false | nil (no contesta, o lo dice en secreto)
+local function alJuego(u, q)
+	local QL = C_QuestLog
+	local fn = QL and QL.IsUnitOnQuest
+	if type(fn) ~= "function" then return nil end
+	local ok, si = pcall(fn, u, q)
+	if not ok or secreto(si) then return nil end
+	if si == true or si == 1 then return true end
+	if si == false or si == 0 then return false end
+	return nil
+end
+
+-- ¿Se le puede creer al juego con esa persona? (a la misión que no existe, dice que no)
+local function confiable(u)
+	local t = ahora()
+	local c = controles[u]
+	if not c or t - c.t > RECUERDA then
+		local si = alJuego(u, CONTROL)
+		c = { v = si ~= true, t = t }
+		controles[u] = c
+		if si == true then anotarSonda("control") end
+	end
+	return c.v
+end
+
+function RG.QuienLleva(u, q, sinRecordar)
+	q = tonumber(q)
+	if type(u) ~= "string" or secreto(u) or not q or q <= 0 then return nil end
+	if not confiable(u) then return nil end
+	local t = ahora()
+	local mias = respuestas[u]
+	local r = not sinRecordar and mias and mias[q]
+	if r and t - r.t <= RECUERDA then return r.v end
+	local v = alJuego(u, q)
+	if not sinRecordar then
+		if not mias then mias = {} respuestas[u] = mias end
+		if not mias[q] then anotarSonda(v == true and "si" or v == false and "no" or "nose") end
+		mias[q] = { v = v, t = t }
+	end
+	return v
+end
+
+local function olvidarRespuestas(u)
+	if u then respuestas[u], controles[u] = nil, nil return end
+	respuestas, controles = {}, {}
+end
+RG.OlvidarRespuestas = olvidarRespuestas -- (para el banco)
+AlfaRuta = type(rawget(_G, "AlfaRuta")) == "table" and rawget(_G, "AlfaRuta") or {}
+AlfaRuta.QuienLleva = RG.QuienLleva
+-- (pendiente de integrar: su lugar es motor/Alfa/Base/Cliente.lua; mientras, se le presta)
+if type(N.Cliente) == "table" and N.Cliente.QuienLleva == nil then N.Cliente.QuienLleva = RG.QuienLleva end
 
 ---------------------------------------------------------------------------
 -- Mandar
@@ -317,6 +404,55 @@ local function party()
 	end }
 end
 
+-- 1.7.7 (12): lo que se sabe de cada uno por Alfa (el grupo de Alfa o la manada): nombre -> { [q] = ... }
+local function deAlfa()
+	local out = {}
+	local P = party()
+	if not (P and type(P.Members) == "function") then return out end
+	local ok, lista = pcall(P.Members)
+	if not (ok and type(lista) == "table") then return out end
+	for _, pm in ipairs(lista) do
+		if type(pm) == "table" and type(pm.name) == "string" and type(pm.quests) == "table" then out[pm.name] = pm.quests end
+	end
+	return out
+end
+
+-- ¿Ese compañero habla con Alfa? (dijo hola por el grupo, o la manada sabe lo que lleva)
+function RG.ConAlfa(m, alfa)
+	if type(m) ~= "table" then return false end
+	local G = rawget(_G, "AlfaGrupo")
+	if type(G) == "table" and type(G.Hablo) == "function" then
+		for _, n in ipairs({ m.completo, m.corto }) do
+			local ok, si = pcall(G.Hablo, n)
+			if ok and si == true then return true end
+		end
+	end
+	alfa = alfa or deAlfa()
+	return (alfa[m.completo] or alfa[m.corto]) ~= nil
+end
+
+-- 1.7.7 (5): quién de tu grupo lleva esa misión: { { nombre, completo, u, alfa } } (lo de Alfa primero; si no, el juego)
+function RG.Llevan(q)
+	q = tonumber(q)
+	local out = {}
+	if not q or not enGrupo() then return out end
+	local alfa = deAlfa()
+	for _, m in ipairs(miembros()) do
+		local qs = alfa[m.completo] or alfa[m.corto]
+		local si
+		if qs then
+			local x = qs[q]
+			if x == nil then x = qs[tostring(q)] end
+			si = x ~= nil and x ~= false
+			if not si then si = RG.QuienLleva(m.u, q) == true end -- (lo de Alfa puede llegar tarde)
+		else
+			si = RG.QuienLleva(m.u, q) == true
+		end
+		if si then out[#out + 1] = { nombre = m.corto, completo = m.completo, u = m.u, alfa = qs ~= nil } end
+	end
+	return out
+end
+
 -- ¿Te sirve esa misión? (no la tienes, no la hiciste, te alcanza el nivel)
 local function teSirve(qid)
 	local Cp = CP()
@@ -372,34 +508,96 @@ function RG.TextoMeta(g)
 	return texto
 end
 
+-- 1.7.7 (12): lo que el juego dice que llevan los que no usan Alfa (de las de tu zona que ya puedes tomar).
+local delJuego = {} -- completo -> { qid, ... }
+
 -- que: "ya" (o no se sabe qué pide: se puede probar) | "faltan" (Disp.Faltan)
-local function repartir(que)
+-- conJuego (1.7.7, 12): también lo que el juego dice de quien no usa Alfa.
+local function repartir(que, conJuego)
 	local out = {}
+	if not activo() then return out end
 	local P = party()
-	if not (activo() and P and type(P.Members) == "function") then return out end
-	local ok, lista = pcall(P.Members)
-	if not (ok and type(lista) == "table") then return out end
-	for _, m in ipairs(miembros()) do
-		for _, pm in ipairs(lista) do
-			if type(pm) == "table" and (pm.name == m.corto or pm.name == m.completo) and type(pm.quests) == "table" then
-				local ids = {}
-				for qid in pairs(pm.quests) do
-					qid = tonumber(qid)
-					if qid and teSirve(qid) then
-						local e = M.Disp.Faltan(qid)
-						if e == "nose" then e = "ya" end
-						if e == que then ids[#ids + 1] = qid end
-					end
-				end
-				table.sort(ids)
-				if #ids > 0 then out[#out + 1] = { nombre = m.corto, completo = m.completo, ids = ids } end
+	local lista
+	if P and type(P.Members) == "function" then
+		local ok, l = pcall(P.Members)
+		if ok and type(l) == "table" then lista = l end
+	end
+	if not lista and not conJuego then return out end
+	local function sumar(m, qids, conLlaves)
+		local ids = {}
+		local function una(qid)
+			qid = tonumber(qid)
+			if qid and teSirve(qid) then
+				local e = M.Disp.Faltan(qid)
+				if e == "nose" then e = "ya" end
+				if e == que then ids[#ids + 1] = qid end
 			end
 		end
+		if conLlaves then for qid in pairs(qids) do una(qid) end else for _, qid in ipairs(qids) do una(qid) end end
+		table.sort(ids)
+		if #ids > 0 then out[#out + 1] = { nombre = m.corto, completo = m.completo, ids = ids, juego = not conLlaves or nil } end
+	end
+	for _, m in ipairs(miembros()) do
+		local visto = false
+		for _, pm in ipairs(lista or {}) do
+			if type(pm) == "table" and (pm.name == m.corto or pm.name == m.completo) and type(pm.quests) == "table" then
+				visto = true
+				sumar(m, pm.quests, true)
+			end
+		end
+		if not visto and conJuego and delJuego[m.completo] then sumar(m, delJuego[m.completo], false) end
 	end
 	return out
 end
-function RG.QueLleva() return repartir("ya") end
+function RG.QueLleva(conJuego) return repartir("ya", conJuego) end
 function RG.LeFaltan() return repartir("faltan") end
+
+-- 1.7.7 (12): se le pregunta al juego, en una tarea que cede, qué llevan de tu zona los que no usan Alfa.
+local function buscarEnJuego()
+	if not activo() then delJuego = {} return end
+	if enCombate() then N.FueraDeCombate("rutas.grupoJuego", buscarEnJuego) return end
+	local AD = rawget(_G, "AlfaDatos")
+	local D = M.Disp
+	if not (type(AD) == "table" and type(AD.MisionesDeZona) == "function" and D and D.Cargar and D.Cargar()) then return end
+	local map = N.MiPosicion and N.MiPosicion()
+	if not map then return end
+	local alfa = deAlfa()
+	local gente = {}
+	for _, m in ipairs(miembros()) do
+		if not RG.ConAlfa(m, alfa) then gente[#gente + 1] = m end
+	end
+	if #gente == 0 then delJuego = {} return end
+	M.Tareas.Lanzar("rutas.grupoJuego", function(ceder)
+		local zona = AD.MisionesDeZona(map)
+		ceder()
+		local candidatas = {}
+		for i, q in ipairs(zona) do
+			if teSirve(q) then
+				local e = D.Faltan(q)
+				if e == "ya" or e == "nose" then candidatas[#candidatas + 1] = q end
+			end
+			if i % 25 == 0 then ceder() end
+		end
+		local out = {}
+		for _, m in ipairs(gente) do
+			if confiable(m.u) then
+				local ids = {}
+				for i, q in ipairs(candidatas) do
+					if alJuego(m.u, q) == true then ids[#ids + 1] = q end
+					if i % 25 == 0 then ceder() end
+				end
+				if #ids <= MAX_JUEGO then out[m.completo] = ids end -- (más que eso: dice que sí a todo)
+			end
+		end
+		return out
+	end, function(r)
+		if type(r) ~= "table" then return end
+		delJuego = r
+		if M.Rehacer then M.Rehacer() end -- (Mis misiones, si está abierta)
+	end)
+end
+RG.BuscarEnJuego = buscarEnJuego -- (para el banco)
+local function buscarLuego() if activo() then N.UnaSiNo("rutas.grupoJuego", 3, buscarEnJuego) else delJuego = {} end end
 
 -- 1.3.9 (29): las misiones que llevan los dos (tú y cada compañero).
 -- -> { { nombre, completo, ids = { qid... } }, ... }
@@ -441,17 +639,102 @@ end
 
 local pedidas = {} -- completo -> true: ya pedidas o «Ahora no» (esta sesión)
 
+-- 1.7.7 (12): a quien no usa Alfa se le pide en el chat del grupo, con tu clic.
+local pedidoChat = {}   -- qid -> GetTime: la pediste en el chat (una cada PEDIR_CHAT s)
+local porCompartirme = {} -- qid -> GetTime: esperando que te la compartan (la sonda de «Pídesela»)
+
+local function enlace(q)
+	local QL = C_QuestLog
+	local fn = (QL and type(QL.GetQuestLink) == "function" and QL.GetQuestLink) or rawget(_G, "GetQuestLink")
+	if type(fn) == "function" then
+		local ok, l = pcall(fn, q)
+		if ok and type(l) == "string" and not secreto(l) and l ~= "" then return l end
+	end
+	-- (sin enlace del juego: el título entre comillas; nunca un enlace hecho a mano)
+	return M.Citar(M.TituloMision(q))
+end
+
+local function chatBloqueado()
+	local C = C_ChatInfo
+	if not (C and type(C.InChatMessagingLockdown) == "function") then return false end
+	local ok, si = pcall(C.InChatMessagingLockdown)
+	return ok and not secreto(si) and si == true
+end
+
+local function canalGrupo()
+	if LE_PARTY_CATEGORY_INSTANCE and IsInGroup and IsInGroup(LE_PARTY_CATEGORY_INSTANCE) then return "INSTANCE_CHAT" end
+	return "PARTY"
+end
+
+local function pedirEnChat(m, ids)
+	if not activo() then return false end
+	if enCombate() then
+		M.Aviso(L["Pedírsela"], L["Se la pido en el chat de tu grupo al terminar la pelea."], { icono = "ic-manada", sirve = 30 })
+		N.FueraDeCombate("rutas.pedirChat", function() pedirEnChat(m, ids) end)
+		return false
+	end
+	if chatBloqueado() then
+		M.Aviso(L["Pedírsela"], L["Ahora el juego no deja escribir en el chat. Prueba en un momento."], { icono = "ic-info", tono = "neutro", sirve = 30 })
+		return false
+	end
+	local t = ahora()
+	local cuales, nombres = {}, {}
+	for _, q in ipairs(ids) do
+		q = tonumber(q)
+		if q and not (pedidoChat[q] and t - pedidoChat[q] < PEDIR_CHAT) and #cuales < MAX_CHAT then
+			cuales[#cuales + 1] = q
+			nombres[#nombres + 1] = enlace(q)
+		end
+	end
+	if #cuales == 0 then
+		M.Aviso(L["Pedírsela"], L["Ya se la pediste hace un momento."], { icono = "ic-manada", sirve = 15 })
+		return false
+	end
+	local texto
+	while #nombres > 0 do
+		local lista = #nombres == 1 and nombres[1] or (concat(nombres, ", ", 1, #nombres - 1) .. L[" y "] .. nombres[#nombres])
+		texto = format(L["¿Me compartes %s?"], lista)
+		if #texto <= 250 then break end
+		nombres[#nombres], cuales[#cuales], texto = nil, nil, nil
+	end
+	if not texto then return false end
+	local enviar = (C_ChatInfo and type(C_ChatInfo.SendChatMessage) == "function" and C_ChatInfo.SendChatMessage) or rawget(_G, "SendChatMessage")
+	if type(enviar) ~= "function" then return false end
+	local ok = pcall(enviar, texto, canalGrupo())
+	if not ok then return false end
+	for _, q in ipairs(cuales) do pedidoChat[q], porCompartirme[q] = t, t end
+	anotarSonda("pedidos")
+	M.Aviso(L["Pedírsela"], format(#cuales == 1 and L["Se la pediste a %s en el chat de tu grupo."] or L["Se las pediste a %s en el chat de tu grupo."], m.corto),
+		{ icono = "ic-manada", sirve = 30 })
+	return true
+end
+
 function RG.Pedir(nombre, ids)
 	local m = miembro(nombre)
 	if not (m and type(ids) == "table" and #ids > 0) then return false end
+	pedidas[m.completo] = true
+	-- 1.7.7 (12): el pedido oculto solo le llega a quien usa Alfa; a los demás, el chat (con tu clic).
+	if not RG.ConAlfa(m) then return pedirEnChat(m, ids) end
 	local lista = {}
 	for i = 1, math.min(#ids, MAX_IDS) do lista[i] = tostring(ids[i]) end
 	local ok = mandar("3P|" .. limpio(m.completo) .. "|" .. concat(lista, ","))
-	pedidas[m.completo] = true
 	if ok then
 		M.Aviso(L["Pedírselas"], format(L["Le pediste a %s que te las comparta."], m.corto), { icono = "ic-manada" })
 	end
 	return ok
+end
+
+-- La sonda: ¿te compartieron lo que pediste? (QUEST_ACCEPTED de esa misión antes de 3 min)
+local function alAceptar(...)
+	local q
+	for i = select("#", ...), 1, -1 do
+		local v = select(i, ...)
+		if type(v) == "number" and not secreto(v) then q = v break end
+	end
+	local t0 = q and porCompartirme[q]
+	if not t0 then return end
+	porCompartirme[q] = nil
+	if ahora() - t0 <= 180 then anotarSonda("compartidas") end
 end
 
 -- El aviso del rastreador (Grupo.Aviso lo pregunta después de los suyos).
@@ -613,11 +896,18 @@ end
 ---------------------------------------------------------------------------
 
 -- Para el banco.
-function RG.Reiniciar() sig, seguidores, ultimo, pedidas, porCompartir, ultimoW, cerradas = nil, {}, {}, {}, {}, nil, {} N.Quitar("rutas.rutaGrupo") end
+function RG.Reiniciar()
+	sig, seguidores, ultimo, pedidas, porCompartir, ultimoW, cerradas = nil, {}, {}, {}, {}, nil, {}
+	delJuego, pedidoChat, porCompartirme = {}, {}, {} -- (1.7.7)
+	olvidarRespuestas()
+	N.Quitar("rutas.rutaGrupo")
+end
 
 AlfaNucleo.PorPrefijo(PREFIJO, alAddon)
 N.Escuchar("WAYPOINT_CHANGED", anunciarLuego)
 N.Evento("GROUP_ROSTER_UPDATE", function()
+	olvidarRespuestas() -- (1.7.7: party1 ya puede ser otra persona)
+	buscarLuego()
 	-- Fuera del grupo (o ya en banda), todo se deja.
 	if not activo() then
 		seguidores = {}
@@ -635,3 +925,33 @@ N.Escuchar("SETTING_CHANGED", function(ruta)
 		seguidores = {}
 	end
 end)
+-- 1.7.7 (5, 12): lo que lleva tu grupo cambia con su registro, con el tuyo y con la zona.
+N.Evento("UNIT_QUEST_LOG_CHANGED", function(_, u)
+	if type(u) ~= "string" or secreto(u) or not u:match("^party%d$") then return end
+	olvidarRespuestas(u)
+	buscarLuego()
+end)
+N.Evento("QUEST_ACCEPTED", function(_, ...) alAceptar(...) buscarLuego() end)
+N.Evento("QUEST_TURNED_IN", buscarLuego)
+N.Evento("ZONE_CHANGED_NEW_AREA", buscarLuego)
+
+-- 1.7.7 (18): lo que solo el juego contesta, en /alfa confirmar.
+if N.PorProbar then
+	-- (uno de los cinco a la vista: necesita tu clic)
+	N.PorProbar({ id = "rutas.pidesela", modulo = "rutas", orden = 40, minutos = 3, titulo = L["Pídesela"],
+		paso = L["En grupo con alguien que lleva una misión que tú ya puedes tomar: en Mis misiones, «Lo que lleva tu grupo», dale clic."],
+		hecho = function()
+			local d = N.Datos(M.ID).quienLleva or {}
+			if (tonumber(d.compartidas) or 0) > 0 then return "si", format(L["Te compartieron %d de las que pediste."], d.compartidas) end
+			return "falta", (tonumber(d.pedidos) or 0) > 0 and format(L["Pediste %d veces y aún no te comparten ninguna."], d.pedidos) or nil
+		end })
+	-- (callado: la pregunta de control dice si el juego sabe quién de tu grupo lleva tus misiones)
+	N.PorProbar({ id = "rutas.quienLleva", modulo = "rutas", orden = 41, callado = true, titulo = L["Quién de tu grupo lleva tus misiones"],
+		paso = L["Juega en grupo con alguien que lleve una misión que tú llevas."],
+		hecho = function()
+			local d = N.Datos(M.ID).quienLleva or {}
+			if (tonumber(d.control) or 0) > 0 then return "no", L["El juego dice que sí a todo: Alfa no le hace caso."] end
+			if (tonumber(d.si) or 0) > 0 then return "si", format(L["El juego dijo %d veces quién la lleva."], d.si) end
+			return "falta"
+		end })
+end

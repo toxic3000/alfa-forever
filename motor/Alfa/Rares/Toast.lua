@@ -256,9 +256,19 @@ local function pintarSeleccionar(visible, armado)
 	local K = Kit()
 	local tecla = teclaTexto(GetBindingKey and GetBindingKey("CLICK AlfaRareButton:LeftButton"))
 	local r, g, bl = K.Color("textDim")
+	-- 1.7.7 (R6): con el recuadro cerrado el botón de raro está guardado con él: no se manda a un botón que no ves.
+	local boton = rawget(_G, "AlfaRareButton")
+	local seVe = boton and boton.IsVisible and boton:IsVisible()
+	local texto
+	if seVe then
+		texto = tecla and format(T("La tarjeta no puede seleccionar durante un combate. Usa el botón de raro o su tecla (%s)."), tecla)
+			or T("La tarjeta no puede seleccionar durante un combate. Usa el botón de raro.")
+	else
+		texto = tecla and format(T("La tarjeta no puede seleccionar durante un combate. Usa la tecla del botón de raro (%s)."), tecla)
+			or T("La tarjeta no puede seleccionar durante un combate. Al terminar, clic aquí.")
+	end
 	b.psTip = b.Label:GetText()
-	b.psTipLines = { { tecla and format(T("La tarjeta no puede seleccionar durante un combate. Usa el botón de raro o su tecla (%s)."), tecla)
-		or T("La tarjeta no puede seleccionar durante un combate. Usa el botón de raro."), r, g, bl } }
+	b.psTipLines = { { texto, r, g, bl } }
 end
 
 local function armar()

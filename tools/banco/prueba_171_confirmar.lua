@@ -5,20 +5,14 @@
 -- y se marcan solas. Se prueba con lo que guardó su juego (27 ventas con 5 % de comisión, un escaneo).
 --   1. con sus datos: la comisión ya sale vista, y lo que queda son cinco cosas como mucho y 15 minutos como mucho
 --   2. un escaneo 21 h después no prueba la espera; uno a los 16 min, sí
---   3. el buscador de grupos, los lobos, el lugar en la mazmorra y el tranvía se marcan solos con su sonda
+--   3. los lobos, el lugar en la mazmorra y el tranvía se marcan solos con su sonda (el buscador de grupos del
+--      juego se quitó en la 1.7.7, mejora 20: su sonda contestó «no»)
 --   4. lo que solo dice el ojo lleva «Sí» y «No», y la respuesta se puede cambiar
 --   5. lo visto no se borra al salir del juego (ahí todo da cero) ni hace falta la ventana
 --   6. otro equipo registra lo suyo; nunca salen más de cinco
 --   7. en una pelea no se abre; no sale ni un aviso; nada se corta
 PRUEBA_AREA("1.7.1 confirmar")
 local MARGEN_JUEGO = 16 * 60
-local api = { activo = true, ids = {}, info = {} }
-C_LFGList = {
-  IsPremadeGroupFinderEnabled = function() return api.activo end,
-  CanCreateQuestGroup = function() return true end,
-  GetSearchResults = function() return #api.ids, api.ids end,
-  GetSearchResultInfo = function(id) return api.info[id] end,
-}
 local adentro, conectados = false, 13
 IsInInstance = function() if adentro then return true, "party" end return false, "none" end
 GetInstanceInfo = function()
@@ -94,16 +88,7 @@ PASO("2. la espera del escaneo: 21 h después no la prueba, a los 16 min sí", f
   REVISA(estado("comercio.escaneo") == "si", "un escaneo que llegó a los 16 min no la marcó")
 end)
 
-PASO("3. el buscador, los lobos, la mazmorra y el tranvía se marcan solos", function()
-  REVISA(estado("manada.gruposJuego") == nil, "el buscador sale visto sin buscar nada")
-  api.ids = {}
-  Ma.GruposJuego.AlResultados()
-  N.RevisarPorProbar()
-  REVISA(estado("manada.gruposJuego") == nil, "una búsqueda vacía lo dio por respondido")
-  api.ids, api.info = { 11, 12 }, { [11] = { questID = 101 }, [12] = { questID = 0 } }
-  Ma.GruposJuego.AlResultados()
-  N.RevisarPorProbar()
-  REVISA(estado("manada.gruposJuego") == "si", "dos grupos, uno con su misión, y no se marcó: " .. tostring(estado("manada.gruposJuego")))
+PASO("3. los lobos, la mazmorra y el tranvía se marcan solos", function()
   -- Los lobos: con 13 conectados (tú y 12 más) y nadie con Alfa ya se sabe; luego se ve uno.
   N.Datos("manada").censo, N.Datos("manada").censoMedida = {}, nil
   Ma.Censo.Medir()

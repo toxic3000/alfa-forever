@@ -127,6 +127,7 @@ step("Llamar a la manada", function()
   local salidos = {}
   local envio = C_ChatInfo.SendAddonMessage
   C_ChatInfo.SendAddonMessage = function(_, t, c, d) salidos[#salidos + 1] = { (t:gsub("|~[HA]$", ""):gsub("|%^%d+$", "")), c, d } end -- (1.4.0: sin la versión de la Red)
+  if R.OirLobo then R.OirLobo((MN.U.MiPosicion())) end -- (1.7.7, 13: llamar necesita a alguien con Alfa que te oiga)
   local ok = Ll.Llamar()
   for _ = 1, 60 do FIRE(R.motor, "OnUpdate", 0.2) end
   local a

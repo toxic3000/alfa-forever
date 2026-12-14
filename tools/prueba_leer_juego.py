@@ -155,6 +155,25 @@ def correr() -> tuple[list, int]:
         t, ok = leer(*escribir("futura", raro, pj={"inicio": {"camino": {"dias": [1, {"seg": "mucho"}]}, "sesiones": "x", "actual": 4}, "rutas": 9}))
         caso("con campos de otra forma: no truena", ok is True and "No se pudo leer" not in t, t)
 
+        # 1.7.7: la sonda de las barras de acción (SondasJuego.lua).
+        barras = {"errores": {"lista": []}, "sondas": {"barras": {"v": "1.7.7", "n": 40, "d": 2, "teclas": 1,
+                  "ultima": {"cuando": "14/12 20:10", "esperada": 8, "boton": 7, "forma": 2, "pelea": True, "seguimientoOculto": True},
+                  "ultimaTecla": {"cuando": "14/12 20:30", "tecla": "1", "accion": "CLICK AlfaPescaBoton:LeftButton", "de": "ACTIONBUTTON1"}}}}
+        t, ok = leer(*escribir("barras", barras))
+        for dicho in ("40 cambios mirados, 2 desfases y 1 pelea", "esperaba la página 8, la barra estaba en 7; actitud 2, en pelea, seguimiento del juego escondido",
+                      "1 hacía «CLICK AlfaPescaBoton:LeftButton» en vez de ACTIONBUTTON1"):
+            caso(f"barras: dice «{dicho}»", dicho in t, t)
+        t, ok = leer(*escribir("barrasRaras", {"sondas": {"barras": {"n": "x", "ultima": 3}}}))
+        caso("barras con otra forma: no truena", ok is True and "No se pudo leer" not in t, t)
+
+        # 1.7.7 (40): lo que hiciste con las mejoras de equipo (N.Equipo.Anotar).
+        equipo = {"nucleo": {"uso": {"p": {"equipo.avisos": {"b": {"ofrecida": {"n": 4}, "puesta": {"n": 1}, "estano": {"n": 2}, "ignorada": {"n": 1}}}}}}}
+        t, ok = leer(*escribir("equipo", equipo))
+        for dicho in ("4 ofrecidas, 1 puesta, 2 «Esta no», 1 dejada pasar", "te pusiste el 25 %"):
+            caso(f"equipo: dice «{dicho}»", dicho in t, t)
+        t, ok = leer(*escribir("equipoRaro", {"nucleo": {"uso": {"p": {"equipo.avisos": {"b": {"ofrecida": "x"}}}}}}))
+        caso("equipo con otra forma: no truena", ok is True and "No se pudo leer" not in t, t)
+
         for c in sorted((RAIZ / "tools" / "banco" / "cuentas").glob("*.lua")):
             t, ok = leer(c)
             caso(f"cuenta vieja {c.stem}", ok is True and "No se pudo leer" not in t, t)

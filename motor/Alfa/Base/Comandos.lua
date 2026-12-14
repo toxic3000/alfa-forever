@@ -3,7 +3,8 @@
 --   N.Comando(nombre, fn, ayuda, callado)   /alfa <nombre> <resto> -> fn(resto)
 --       callado: un comando que solo escribe o cambia algo; cualquier otro,
 --       escrito con Alfa oculto, primero lo muestra (pides ver algo).
---   N.CorrerComando(texto)                  como si lo escribieras tras /alfa
+--   N.CorrerComando(texto, caja)            como si lo escribieras tras /alfa (1.7.7: caja = la del chat
+--                                           donde se escribió; la respuesta sale en esa pestaña)
 --   N.ListaDeComandos() -> { { nombre, ayuda }, ... }   en el orden en que se registraron
 --   B.AntesDeComando(fn)                    fn(nombre, resto, texto) antes de cada
 --       comando (nombre en minúsculas, "" con /alfa solo). Devuelve true: lo
@@ -66,7 +67,7 @@ local function ayuda()
 	B.Escribir(texto("Commands"))
 	for i = 1, #orden do
 		local nombre = orden[i]
-		DEFAULT_CHAT_FRAME:AddMessage(("  /alfa %s  |cff8a8f98%s|r"):format(nombre, comandos[nombre].ayuda or ""))
+		B.LineaChat(("  /alfa %s  |cff8a8f98%s|r"):format(nombre, comandos[nombre].ayuda or ""))
 	end
 end
 
@@ -115,11 +116,18 @@ local function correrComando(msg)
 	for i = #luego, 1, -1 do llamar(luego[i]) end
 end
 -- 1.7.1 (L2): un comando que tarda también se dice en B.AlLento (Alfa_Nucleo/Medidas.lua): un tirón con su causa.
-function B.CorrerComando(msg)
+-- 1.7.7 (mejora 10): el juego pasa la caja donde se escribió (ChatFrameEditBox.lua:271): lo que el comando
+-- escribe sale en esa pestaña (B.ConRespuestaEn, Varios.lua). Sin caja (un botón, una macro), en General.
+local function enSuVentana(msg, caja)
+	local cf = type(caja) == "table" and rawget(caja, "chatFrame") or nil
+	if cf and B.ConRespuestaEn then return B.ConRespuestaEn(cf, correrComando, msg) end
+	return correrComando(msg)
+end
+function B.CorrerComando(msg, caja)
 	local lento, reloj = B.AlLento, debugprofilestop
-	if not lento or type(reloj) ~= "function" then return correrComando(msg) end
+	if not lento or type(reloj) ~= "function" then return enSuVentana(msg, caja) end
 	local t0 = reloj()
-	correrComando(msg)
+	enSuVentana(msg, caja)
 	local d = reloj() - t0
 	if d >= B.LENTO then llamar(lento, "/alfa " .. ((msg or ""):match("^%s*(%S*)") or ""), nil, d) end
 end

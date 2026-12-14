@@ -251,6 +251,44 @@ local function compacto()
 end
 Rs.Compacto = compacto
 
+-- 1.7.7 (mejora 1): «Mostrar más» manda. Antes, con «Modo compacto» (ui.compact) prendido, el menú y las dos filas
+-- de Ajustes escribían rutas.seguimientoCompleto y el recuadro seguía igual: dos interruptores para la misma luz y
+-- siempre ganaba el que no tocabas. Prender «Mostrar más» (desde donde sea) apaga el compacto; sin migración: a quien
+-- no lo toque no le cambia nada.
+function Rs.MostrarMas(si)
+	if si and N.Ajuste("ui.compact") == true then N.PonerAjuste("ui.compact", false) end
+	N.PonerAjuste(M.ID .. ".seguimientoCompleto", si and true or false)
+end
+
+-- 1.7.7 (mejora 16): qué controles del recuadro usas, solo en tu PC (N.Uso, la página «recuadro»). El recuadro es
+-- anterior a N.Uso y nada se contaba: decidir qué quitar o mover era adivinar.
+-- (Rs.Uso y no un local: la parte de arriba del archivo ya tiene los 200 que deja Lua)
+do
+local USO = "recuadro"
+Rs.USO_CLAVES = { "cerrar", "abrir", "menu", "plegar", "detalle", "omitir", "leerAvance", "renglon", "mostrarMas",
+	"ahoraNo", "cadenaSola", "boton.objeto", "boton.blanco", "boton.piedra", "boton.raro" }
+local usoSembrado = false
+function Rs.Uso(clave)
+	local U = N.Uso
+	if not (U and U.Anotar) then return end
+	if not usoSembrado and U.Sembrar then
+		usoSembrado = true
+		U.Sembrar(USO, Rs.USO_CLAVES)
+	end
+	U.Anotar(USO, clave)
+end
+if N.Uso and N.Uso.Nombrar then
+	N.Uso.Nombrar(USO, function(clave)
+		local nombres = { cerrar = L["Ocultar la guía"], abrir = L["Mostrarla"], menu = L["Guías y planes"], plegar = L["Plegar la guía"],
+			detalle = L["Ver detalle"], omitir = L["Omitir"], leerAvance = L["Leer mi avance"], renglon = L["Llévame"],
+			mostrarMas = L["Mostrar más en el seguimiento"], ahoraNo = L["Ahora no"], cadenaSola = L["La historia siguió sola"],
+			["boton.objeto"] = L["El objeto del paso"], ["boton.blanco"] = L["Apuntar a lo que pide el paso"],
+			["boton.piedra"] = L["Usa tu piedra de hogar"], ["boton.raro"] = L["Apuntar al raro"] }
+		return nombres[clave]
+	end)
+end
+end
+
 ---------------------------------------------------------------------------
 -- Notas de la guía sin traducir
 ---------------------------------------------------------------------------
@@ -574,10 +612,13 @@ local function menuGuia(dueno)
 	local e = Gu.Actual()
 	if e then
 		-- 1.7.0: lo que ya hiciste sale de aquí (Restablecer.lua).
-		if M.Restablecer then op[#op + 1] = { valor = function() M.Restablecer.LeerAvance() end, texto = L["Leer mi avance"], icono = "ic-exito" } end
+		if M.Restablecer then op[#op + 1] = { valor = function() Rs.Uso("leerAvance") M.Restablecer.LeerAvance() end, texto = L["Leer mi avance"], icono = "ic-exito" } end
 		op[#op + 1] = { valor = function() Rs.AbrirDetalle() end, texto = L["Ver detalle"], icono = "ic-lista" }
-		op[#op + 1] = { valor = function() N.PonerAjuste(M.ID .. ".seguimientoCompleto", compacto()) end,
-			texto = compacto() and L["Mostrar más en el seguimiento"] or L["Mostrar menos en el seguimiento"], icono = "ic-ventana" }
+		do
+			local mas = compacto()
+			op[#op + 1] = { valor = function() Rs.Uso("mostrarMas") Rs.MostrarMas(mas) end,
+				texto = mas and L["Mostrar más en el seguimiento"] or L["Mostrar menos en el seguimiento"], icono = "ic-ventana" }
+		end
 		-- 1.3.8: la tarjeta de «¡Terminaste!» cerrada: vuelve a pedirla.
 		if Rs.FinOculta and Rs.FinOculta() then
 			op[#op + 1] = { valor = function() Rs.PedirFin() end, texto = L["¿Qué sigue?"], icono = "ic-ruta" }
@@ -597,6 +638,23 @@ local function menuGuia(dueno)
 			op[#op + 1] = { valor = function() M.AlDia.Aplicar() end, texto = L["Ponerte al día"], icono = "ic-huella" }
 		end
 		op[#op + 1] = { separador = true }
+	end
+	-- 1.7.7 (mejora 3): el objeto que empieza una misión, para después (sin abrir su misión), y de vuelta.
+	do
+		local C = rawget(_G, "AlfaComodidades")
+		if type(C) == "table" and C.EmpiezaActual then
+			local id = C.EmpiezaActual()
+			local nombre = id and N.Cliente and N.Cliente.NombreObjeto and N.Cliente.NombreObjeto(id)
+			if id then
+				op[#op + 1] = { valor = function() Rs.Uso("ahoraNo") C.EmpiezaAhoraNo() end,
+					texto = format(L["Ahora no: %s"], type(nombre) == "string" and nombre ~= "" and nombre or L["el objeto que empieza una misión"]), icono = "ic-cerrar" }
+			end
+			local n = C.EmpiezaApartados and C.EmpiezaApartados() or 0
+			if n > 0 then
+				op[#op + 1] = { valor = function() C.EmpiezaVolver() end, texto = format(L["Ver lo que dejaste para después (%d)"], n), icono = "ic-lista" }
+			end
+			if id or n > 0 then op[#op + 1] = { separador = true } end
+		end
 	end
 	for i, t in ipairs(tabs or {}) do
 		op[#op + 1] = { valor = function() if i ~= activa then Gu.ElegirPestana(i) end end,
@@ -731,7 +789,8 @@ local function menuMeta(fila)
 		-- 1.3.8: de élite, de grupo o de mazmorra: «Busco grupo» a tu manada (La Jauría).
 		if type(Ma) == "table" and type(Ma.BuscoGrupo) == "function" and Rs.DeGrupo(g) then
 			local titulo = g.title or M.TituloMision(q)
-			extra[#extra + 1] = { valor = function() Ma.BuscoGrupo(titulo, "q") end, texto = L["Busco grupo para esta misión"], icono = "ic-manada" }
+			-- 1.7.7 (mejora 9): con la misión, el texto queda en tu caja del chat con su enlace (aunque no tengas hermandad)
+			extra[#extra + 1] = { valor = function() Ma.BuscoGrupo(titulo, "q", { qid = q }) end, texto = L["Busco grupo para esta misión"], icono = "ic-manada" }
 		end
 		-- 1.5.0 (oleada 3): fijarla: la guía la lleva contigo y no la deja aunque
 		-- su paso quede atrás (AlfaGuia.Fijar); se suelta igual.
@@ -916,7 +975,7 @@ local function filaMeta(cx, i)
 	f:SetScript("OnClick", function(self, boton)
 		if boton == "RightButton" then return menuMeta(self) end
 		local g, s = self.alfaMeta, self.alfaPaso
-		if g and s then Rs.Apuntar(s, g) end
+		if g and s then Rs.Uso("renglon") Rs.Apuntar(s, g) end
 	end)
 	cx.metas[i] = f
 	return f
@@ -1437,7 +1496,8 @@ local function pintarObjeto(cx, x, y, ancho, soloCerca)
 	-- (el objeto que ya eligió el botón seguro del objeto de misión, ObjetoMision.lua)
 	local item
 	local bo = M.Objeto and M.Objeto.Boton and M.Objeto.Boton()
-	if bo and bo:IsShown() and tonumber(bo.itemID) then item = tonumber(bo.itemID) end
+	-- (1.7.7: «lleva algo» no es «se ve»: con el recuadro cerrado el botón está guardado y el detalle lo enseña igual)
+	if bo and bo.alfaLleva and tonumber(bo.itemID) then item = tonumber(bo.itemID) end
 	local Ob0 = M.Objeto
 	if item and soloCerca and not (Ob0 and Ob0.Cerca and Ob0.Cerca()) then item = nil end
 	if not item then
@@ -1450,9 +1510,14 @@ local function pintarObjeto(cx, x, y, ancho, soloCerca)
 		o:RegisterForClicks("LeftButtonUp")
 		K.Seguro(o, function()
 			local b = M.Objeto and M.Objeto.Boton()
-			if b and b:IsShown() and b.itemID then return { type = "click", clickbutton = b } end
+			if b and b.alfaLleva and b.itemID then return { type = "click", clickbutton = b } end
 			return nil
 		end)
+		-- (1.7.7, R5: el clic de esta tarjeta llega al mismo botón; la sonda de su tecla no lo cuenta)
+		if bo then
+			bo.alfaTarjetas = type(bo.alfaTarjetas) == "table" and bo.alfaTarjetas or {}
+			bo.alfaTarjetas[#bo.alfaTarjetas + 1] = o
+		end
 		o.velo = K.Velo(o, K.CORTE.control, 0.05)
 		o.velo:Hide()
 		o:SetScript("OnEnter", function(self) self.velo:Show() end)
@@ -1936,6 +2001,8 @@ local function bajarRaton(fr)
 end
 function Rs.Atenuar()
 	if not F then return end
+	local C = rawget(_G, "AlfaComodidades")
+	if type(C) == "table" and C.BotonesTenue then C.BotonesTenue(Rs.Atenuado()) end -- (1.7.7: los botones del paso, con él)
 	if Rs.Atenuado() then
 		F:SetAlpha(ATENUADO)
 		bajarRaton(F)
@@ -1978,13 +2045,14 @@ local function acoplar()
 end
 -- En la pelea, con botones: la fila no se mueve, así que nada de arriba puede crecer ni aparecer.
 local function filaFija() return ui.acciones ~= nil and ui.yAhora ~= nil and enPelea() end
--- Sin el recuadro a la vista, sueltos en su lugar de siempre. Escondido solo por la pelea
--- (ui.combat = «hide»), se quedan donde están: ahí es donde los usas.
+-- 1.7.7 (R): el recuadro solo informa; Comodidades/Botones.lua decide. Sin el recuadro a la vista se guardan con él
+-- (su tecla sigue). Escondido SOLO por la pelea (ui.combat = «hide» y nada más lo escondería), razón «pelea»: se
+-- quedan donde están, ahí es donde los usas. Antes, cualquier escondida en la pelea contaba como «pelea».
 local function desacoplar()
 	local C = comodidades()
 	if not C then return end
-	if enPelea() and N.Ajuste("ui.shown") ~= false then return end
-	C.Acoplar(nil)
+	local soloPelea = enPelea() and N.Ajuste("ui.combat") == "hide" and not N.Oculto() and Rs.DebeVerseSinPelea()
+	C.Acoplar(nil, nil, nil, soloPelea and "pelea" or nil)
 end
 
 local function textoAccion(ac)
@@ -2213,14 +2281,14 @@ local function construir()
 	-- 1.3.7c: un clic (sin arrastrar) en la cabecera pliega o despliega la guía.
 	c:SetScript("OnMouseDown", function() c.alfaArrastre = false end)
 	c:SetScript("OnMouseUp", function(_, boton)
-		if boton == "LeftButton" and not c.alfaArrastre then Rs.Plegar(not Rs.Plegada()) end
+		if boton == "LeftButton" and not c.alfaArrastre then Rs.Uso("plegar") Rs.Plegar(not Rs.Plegada()) end
 		c.alfaArrastre = false
 	end)
 	c.Icono = K.Icono(c, "ic-huella", 16, "acento")
 	c.Icono:SetPoint("LEFT", c, "LEFT", PAD, 0)
-	c.Cerrar = K.BotonIcono(c, "ic-cerrar", function() Rs.OcultarConAviso() end, { tam = 22, icono = 10, ayuda = L["Ocultar la guía"] })
+	c.Cerrar = K.BotonIcono(c, "ic-cerrar", function() Rs.Uso("cerrar") Rs.OcultarConAviso() end, { tam = 22, icono = 10, ayuda = L["Ocultar la guía"] })
 	c.Cerrar:SetPoint("RIGHT", c, "RIGHT", -8, 0)
-	c.Menu = K.BotonIcono(c, "ic-mas", function(self) menuGuia(self) end, { tam = 22, icono = 12, ayuda = L["Guías y planes"] })
+	c.Menu = K.BotonIcono(c, "ic-mas", function(self) Rs.Uso("menu") menuGuia(self) end, { tam = 22, icono = 12, ayuda = L["Guías y planes"] })
 	c.Menu:SetPoint("RIGHT", c.Cerrar, "LEFT", -2, 0)
 	-- Buscar cerca (Cerca.lua): el vuelo, la posada, reparar... con la flecha.
 	-- Con el pin de ubicación (no una lupa: se confundía con buscar texto).
@@ -2479,10 +2547,10 @@ local function construir()
 	construirFin()
 
 	-- El pie
-	ui.detalle = K.Boton(F, L["Ver detalle"], function() Rs.AlternarDetalle() end,
+	ui.detalle = K.Boton(F, L["Ver detalle"], function() Rs.Uso("detalle") Rs.AlternarDetalle() end,
 		{ tipo = "fantasma", tam = "chico", ayuda = L["Todas las metas, notas y pasos de esta guía en otra ventana."] })
 	-- 1.7.0: lo que ya hiciste, según el juego, sale de la ruta (Restablecer.lua).
-	ui.leer = K.Boton(F, L["Leer mi avance"], function() if M.Restablecer then M.Restablecer.LeerAvance() end end,
+	ui.leer = K.Boton(F, L["Leer mi avance"], function() Rs.Uso("leerAvance") if M.Restablecer then M.Restablecer.LeerAvance() end end,
 		{ tipo = "fantasma", tam = "chico", ayuda = L["Le pregunto al juego qué misiones ya entregaste y cuáles llevas, y quito de aquí lo que ya hiciste."] })
 	-- «Tu ruta»: antes iban en una tarjeta arriba del paso.
 	ui.saltar = K.Boton(F, L["Saltar"], function() M.Hacer.Saltar() end,
@@ -2492,7 +2560,7 @@ local function construir()
 	-- 1.7.1: una misión que elegiste (Seguida.lua).
 	ui.dejar = K.Boton(F, L["Dejar de seguirla"], function() M.Seguida.Dejar() end,
 		{ tipo = "fantasma", tam = "chico", ayuda = L["La misión sigue en tu registro. El recuadro y la flecha vuelven a lo que seguías antes."] })
-	ui.omitir = K.Boton(F, L["Omitir"], function() Rs.Omitir() end, { tipo = "fantasma", tam = "chico", ayuda = L["Omite este paso: la guía sigue con el siguiente. Puedes volver a él desde «Ver detalle»."] })
+	ui.omitir = K.Boton(F, L["Omitir"], function() Rs.Uso("omitir") Rs.Omitir() end, { tipo = "fantasma", tam = "chico", ayuda = L["Omite este paso: la guía sigue con el siguiente. Puedes volver a él desde «Ver detalle»."] })
 	-- Engine.Next solo deja mirar el paso que sigue (la guía avanza sola).
 	ui.siguiente = K.BotonIcono(F, "chevron-right", function() Gu.Siguiente() end,
 		{ tam = K.ALTO.botonChico, ayuda = L["Ver el siguiente"], ayudaTexto = L["Solo para mirar: tu paso de ahora no cambia. Alfa avanza sola cuando lo cumples."] })
@@ -2507,10 +2575,12 @@ local function construir()
 		est.pintadoAlMostrar = true
 		Rs.Pintar()
 		if not ui.reloj then ui.reloj = N.Ticker("rutas.rastreador", 1, latido) end
+		N.Emitir("ALFA_RECUADRO", true) -- (1.7.7, mejora 4: el seguimiento del juego en mazmorras)
 	end)
 	F:SetScript("OnHide", function()
 		if ui.reloj then ui.reloj:Cancel() ui.reloj = nil end
 		desacoplar()
+		N.Emitir("ALFA_RECUADRO", false)
 	end)
 	F:Hide()
 	ui.siguientes = {}
@@ -2596,8 +2666,18 @@ local function preguntaGrupo(v, live)
 		if q and (g.t == "complete" or g.t == "accept") and (g.status == "active" or g.status == "pending")
 			and not Rs.RespuestaGrupo(q) and not (Gu.MisionOmitida and Gu.MisionOmitida(q)) and Rs.DeGrupo(g) then
 			local titulo = M.TituloMision(q)
+			-- (1.7.7, mejora 19: la única pregunta; «es de élite» va aquí, y la tarjeta de élite ya no sale después)
+			local pg = (type(g.grupo) == "table" and g.grupo) or (type(g.party) == "table" and g.party)
+			local elite = pg and pg.kind == "elite"
+			if not pg then -- (sin dato de la guía, lo dice el juego: la misma fuente que Rs.DeGrupo)
+				local f = C_QuestLog and C_QuestLog.GetQuestTagInfo
+				local ok, info = false, nil
+				if type(f) == "function" then ok, info = pcall(f, q) end
+				elite = ok and type(info) == "table" and N.Leer(info.isElite) == true
+			end
 			return { ahora = true, tono = "mazmorra", icono = "ic-manada", clave = "grupo:" .. q,
-				titulo = format(L["%s pide grupo"], M.Citar(titulo)), texto = L["¿La haces con tu manada o la saltas?"],
+				titulo = format(L["%s pide grupo"], M.Citar(titulo)),
+				texto = elite and L["Es de élite. ¿La haces con tu manada o la saltas?"] or L["¿La haces con tu manada o la saltas?"],
 				uno = { L["La haré"], function() Rs.ResponderGrupo(q, "hacer") if Rs.Luego then Rs.Luego() end end },
 				dos = { L["Saltarla"], function() Rs.ResponderGrupo(q, "saltar") Rs.OmitirMision(q, titulo) if Rs.Luego then Rs.Luego() end end } }
 		end
@@ -2696,6 +2776,18 @@ local function aviso(v, live)
 	do
 		local d = preguntaGrupo(v, live)
 		if d then return d end
+	end
+	-- 1.7.7 (mejora 2): entregaste la misión que elegiste y abre otra: una línea dice cuál sigue. Si la tomas, la
+	-- flecha la sigue sola (Seguida.lua); Alfa nunca la toma por ti.
+	do
+		local Se = M.Seguida
+		local c = Se and Se.Cadena and Se.Cadena()
+		if c and not Se.Actual() and c.siguientes[1] then
+			local d = Rs.Sugerencia({ tono = "acento", icono = "ic-huella", clave = "cadena:" .. c.de,
+				titulo = format(L["La historia sigue: %s"], M.Citar(M.TituloMision(c.siguientes[1]))),
+				texto = L["Tómala y la flecha la sigue sola."] })
+			if d then return d end
+		end
 	end
 	-- 1.7.0: mientras haces «Tu ruta», solo lo que de verdad te ahorra tiempo en ella (Ajustar.lua:
 	-- «Tomaste X: +3 min · Sumar»); lo demás espera a que acabes.
@@ -3975,10 +4067,73 @@ local function pintarTodo()
 	acoplar() -- (al crecer, el juego pudo subirlo para que quepa en la pantalla)
 end
 
+---------------------------------------------------------------------------
+-- 1.7.7 (mejora 16): lo que tarda el recuadro, en tu PC. Del aviso de avance del juego (UI_INFO_MESSAGE: solo la
+-- hora, nunca su texto) a la pintada que lo enseña; aparte, lo que tarda el juego en su QUEST_LOG_UPDATE; y lo que
+-- cuesta cada pintada. Las últimas Rs.MEDIDAS_TOPE de cada una, en N.Datos("rutas").medidasRecuadro, y la cuenta en
+-- /alfa rendimiento (la mediana y el 95 %).
+---------------------------------------------------------------------------
+Rs.MEDIDAS_TOPE = 40
+do
+local relojMs = rawget(_G, "debugprofilestop")
+local avisoEn, juegoVisto -- (ms del reloj del juego)
+local function anotarMedida(clave, v)
+	local d = datos()
+	local m = type(d.medidasRecuadro) == "table" and d.medidasRecuadro or {}
+	d.medidasRecuadro = m
+	local l = type(m[clave]) == "table" and m[clave] or {}
+	m[clave] = l
+	l[#l + 1] = floor(v * 100 + 0.5) / 100
+	while #l > Rs.MEDIDAS_TOPE do table.remove(l, 1) end
+end
+-- -> la mediana y el 95 % de una medida (ms) | nil
+function Rs.Medida(clave)
+	local m = datos().medidasRecuadro
+	local l = type(m) == "table" and type(m[clave]) == "table" and m[clave] or nil
+	if not (l and #l > 0) then return nil end
+	local c = {}
+	for i, v in ipairs(l) do c[i] = v end
+	table.sort(c)
+	return c[max(1, floor(#c * 0.5 + 0.5))], c[max(1, floor(#c * 0.95 + 0.5))], #c
+end
+N.Evento("UI_INFO_MESSAGE", function()
+	if type(relojMs) ~= "function" then return end
+	avisoEn, juegoVisto = relojMs(), nil
+end)
+N.Evento("QUEST_LOG_UPDATE", function()
+	if not (avisoEn and not juegoVisto and type(relojMs) == "function") then return end
+	juegoVisto = true
+	anotarMedida("juego", relojMs() - avisoEn)
+end)
+
 function Rs.Pintar()
+	local t0 = type(relojMs) == "function" and F and F:IsShown() and relojMs() or nil
 	pintarTodo()
+	if t0 then
+		local t1 = relojMs()
+		anotarMedida("pintar", t1 - t0)
+		-- (lo que el aviso tardó en llegar a la vista; más de 10 s ya no es de ese aviso)
+		if avisoEn then
+			if t1 - avisoEn <= 10000 then anotarMedida("avance", t1 - avisoEn) end
+			avisoEn = nil
+		end
+	end
 	-- 1.5.1: atenuado en combate, lo que se pintó nuevo tampoco toma el ratón
 	if F and Rs.Atenuado() then Rs.Atenuar() end
+end
+if N.Medidas and N.Medidas.AgregarLineas then
+	N.Medidas.AgregarLineas(function()
+		local a50, a95, an = Rs.Medida("avance")
+		local p50, p95, pn = Rs.Medida("pintar")
+		if not (a50 or p50) then return nil end
+		local j50, j95 = Rs.Medida("juego")
+		local partes = {}
+		if a50 then partes[#partes + 1] = format(L["del aviso del juego a la vista, %.2f s (95 %%: %.2f s; %d veces)"], a50 / 1000, a95 / 1000, an) end
+		if j50 then partes[#partes + 1] = format(L["el juego, %.2f s (95 %%: %.2f s)"], j50 / 1000, j95 / 1000) end
+		if p50 then partes[#partes + 1] = format(L["cada pintada, %.1f ms (95 %%: %.1f ms; %d)"], p50, p95, pn) end
+		return { format(L["Lo que tarda el recuadro: %s."], table.concat(partes, "; ")) }
+	end)
+end
 end
 
 ---------------------------------------------------------------------------
@@ -4239,12 +4394,17 @@ end
 -- «hide» y dentro de una instancia con ui.instance «hide» (de fábrica) hasta
 -- que lo abras ahí (Rs.Mostrar).
 local adentroAbierto = false
-function Rs.DebeVerse()
+-- 1.7.7 (R): lo mismo sin la pelea (si solo la pelea lo esconde, los botones del paso se quedan donde estaban).
+function Rs.DebeVerseSinPelea()
 	if N.Ajuste("ui.shown") == false then return false end
-	if enPelea() and N.Ajuste("ui.combat") == "hide" then return false end
 	local Cp = N.Cliente
 	local dentro = Cp and Cp.EnInstancia and Cp.EnInstancia()
 	if dentro and not adentroAbierto and (N.Ajuste("ui.instance") or "hide") == "hide" then return false end
+	return true
+end
+function Rs.DebeVerse()
+	if not Rs.DebeVerseSinPelea() then return false end
+	if enPelea() and N.Ajuste("ui.combat") == "hide" then return false end
 	return true
 end
 
@@ -4266,6 +4426,7 @@ local function pedidoVentana(p)
 		end
 	else
 		F:Hide()
+		desacoplar() -- (1.7.7: ya escondido, igual avisa: entrar con él cerrado, una mazmorra)
 	end
 end
 
@@ -4474,9 +4635,18 @@ function Rs.Visible() return F ~= nil and F:IsShown() end
 -- 1.5.0 (oleada 3): para la tecla de la guía y el menú de Alfa (UI/Interfaz.lua).
 AlfaRuta = type(rawget(_G, "AlfaRuta")) == "table" and rawget(_G, "AlfaRuta") or {}
 AlfaRuta.AbrirRastreador = function() Rs.Mostrar() end
+-- 1.7.7 (mejora 4): ¿el recuadro se ve? (Comodidades/Juego.lua: en una mazmorra, sin él, vuelve la lista del juego)
+-- (revisión 1.7.7: escondido SOLO por la pelea, con «En combate: Ocultar», cuenta como a la vista: vuelve al terminar,
+-- y la lista del juego no debe salir en cada pelea de una mazmorra y esconderse al acabar)
+AlfaRuta.RecuadroVisible = function()
+	if F == nil then return false end
+	if F:IsVisible() then return true end
+	return enPelea() and N.Ajuste("ui.combat") == "hide" and not N.Oculto() and Rs.DebeVerseSinPelea() and true or false
+end
 function Rs.Mostrar()
 	-- (dentro de una instancia, abrirlo a mano lo deja abierto ahí)
 	adentroAbierto = true
+	if N.Ajuste("ui.shown") == false then Rs.Uso("abrir") end -- (1.7.7: un «ui.shown» que no cambia no suma)
 	N.PonerAjuste("ui.shown", true)
 	revisarVentana()
 end
@@ -4503,10 +4673,5 @@ do
 	if not ok and geterrorhandler then geterrorhandler()(err) end
 end
 
--- 1.4.5 (opt, mejoras 15 y 16): lo que el banco no ve, en /alfa confirmar.
-if N and N.Confirmar then
-	N.Confirmar("rutas", {
-		{ id = "ligeros", titulo = L["La flecha y el rastreador, más ligeros"],
-			texto = L["Entra con una guía puesta, mata un bicho de una misión y camina a la flecha.\nFunciona si: la cuenta sube en unos 3 s y, al abrir las bolsas, la flecha queda encima con su placa."] },
-	})
-end
+-- 1.4.5 (opt, mejoras 15 y 16): «la cuenta sube en unos 3 s» se miraba a ojo en /alfa confirmar. 1.7.7 (mejora 16):
+-- se quitó; ahora se mide sola (abajo, «Lo que tarda el recuadro»).

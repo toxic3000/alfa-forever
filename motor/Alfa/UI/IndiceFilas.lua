@@ -138,10 +138,10 @@ curacion		Banda compacta	En banda, marcos chicos (72 × 26) para que quepan los 
 curacion	curacion.orden	Orden	
 curacion	curacion.porGrupos	En banda, un grupo por columna	Cada grupo de la banda en su propia columna (o fila), como en la ventana de banda. Con el orden por grupo.
 curacion		Volver a su lugar	Pone los marcos donde estaban al instalar Alfa.
-curacion		Color de la barra	Por clase: el color de la clase de cada uno, apagado para que no canse. Un solo color: el que tú elijas. Según la vida: verde, amarillo y rojo según lo que le queda.
+curacion		Color de la barra	Por clase: el color de la clase de cada uno, y dos de la misma clase con tonos distintos. Un solo color: el que tú elijas. Según la vida: verde, amarillo y rojo según lo que le queda.
 curacion		Tu color	El color de todas las barras con «Un solo color», con el selector de colores del juego.
 curacion	curacion.colorIntensidad	Intensidad	Qué tan vivo se ve el color de las barras.
-curacion		Así se ven	Llena, a media y baja (con el borde de «En peligro»).
+curacion		Así se ven	Dos guerreros y un mago: llena, a media y baja (con el borde de «En peligro»).
 curacion	curacion.recurso	Maná, furia o energía	Una barra delgada bajo la vida con el maná, la furia o la energía de cada uno, en su color.
 curacion	curacion.entrantes	Curas que van llegando	Una franja verde clara muestra las curas que ya vienen en camino.
 curacion	curacion.amenaza	Amenaza	Una línea roja arriba avisa cuando un enemigo va por ese compañero; si no es el tanque, su marco brilla en naranja por fuera.
@@ -427,6 +427,8 @@ comodidades		Filtro de spam	La venta de oro no sale en tu chat. Nunca se filtra 
 comodidades	comodidades.spamRepetidos	También los mensajes repetidos	En los canales, la misma persona con el mismo mensaje en menos de un minuto sale una sola vez.
 comodidades	comodidades.chatFlechas	Lo que escribiste antes, con las flechas	Mientras escribes en el chat, la flecha hacia arriba trae lo último que escribiste (sin Alt), y las de los lados mueven el cursor en vez de girar a tu personaje.
 comodidades	comodidades.copiarNombre	«Copiar el nombre» en el clic derecho	Clic derecho en un jugador (su retrato, su nombre en el chat, tu grupo o tu hermandad) y «Copiar el nombre»: te lo deja listo para pegar, con todo y acentos.
+comodidades		Una pestaña solo para tu grupo	La primera vez que entras a un grupo, Alfa te ofrece una pestaña del chat solo con lo que dice tu grupo. General sigue igual. El botón abre otras: hermandad, susurros, botín o a tu manera.
+comodidades	comodidades.pestanaSinLeer	Un número en la pestaña que no ves	Si tu grupo o tu hermandad escribe en una pestaña que no estás viendo, sale sobre ella cuántos mensajes llegaron. Se borra al abrirla.
 comodidades	comodidades.conexiones	Quién se conecta y dónde anda	Cuando un amigo o alguien de tu hermandad se conecta, la línea de tu chat dice también su clase, su nivel, su zona y la nota que le pusiste.
 comodidades	comodidades.conexionesInvitar	Con «Invitar» a un clic	Al final de esa línea, «[Invitar]»: un clic y le llega la invitación a tu grupo.
 comodidades	comodidades.invitarSusurro	Invitar a quien te pide «inv»	Si un amigo o alguien de tu hermandad te susurra solo «inv» (o «invítame», «invite»…), Alfa lo invita a tu grupo. No le contesta nada; en tu chat te dice lo que hizo.

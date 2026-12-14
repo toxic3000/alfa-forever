@@ -4,6 +4,8 @@ Uso (desde la raíz):
   python -I tools/fixture_wtf.py            arma tools/banco/cuentas/*.lua desde respaldos/WTF-*.zip
   python -I tools/fixture_wtf.py --revisar  solo revisa que las cuentas que ya están no lleven
                                             nombres ni textos (lo corre tools/prueba.py)
+  python -I tools/fixture_wtf.py --actual   (1.7.7, B-7) solo cuenta_actual.lua: la cuenta del respaldo MÁS
+                                            NUEVO (los ajustes de hoy del jugador, para las escenas «como tú»)
 
 De los respaldos del WTF que deja tools/instalar.py (respaldos/, no se suben) toma
 UNA cuenta por cada número de migración de Alfa que existió (AlfaDB.alfaSchema: sin
@@ -319,8 +321,36 @@ def revisar() -> list[str]:
     return problemas
 
 
+def actual() -> pathlib.Path | None:
+    """1.7.7 (B-7): la cuenta del respaldo más nuevo -> cuenta_actual.lua (sus ajustes de hoy, sin nombres)."""
+    for z in sorted(RESPALDOS.glob("WTF-*.zip"), reverse=True):
+        try:
+            with zipfile.ZipFile(z) as zf:
+                if not any(re.search(r"Account/[^/]+/SavedVariables/Alfa\.lua$", n) for n in zf.namelist()):
+                    continue
+        except (OSError, zipfile.BadZipFile):
+            continue
+        texto, info = armar(z.name, "actual")
+        texto = texto.replace("Cuenta vieja de Alfa", "Tu cuenta de hoy", 1).replace("-- Migración actual,", "-- La más nueva,", 1)
+        ruta = SALIDA / "cuenta_actual.lua"
+        ruta.write_bytes(texto.encode("utf-8"))
+        print(f"{ruta.relative_to(RAIZ).as_posix()}: Alfa {info['version'] or '?'}, {len(texto) // 1024} KB, "
+              f"{info['lobos']} nombres y {info['textos']} textos cambiados")
+        return ruta
+    return None
+
+
 def main() -> int:
     sys.stdout.reconfigure(encoding="utf-8", errors="replace")
+    if "--actual" in sys.argv:
+        SALIDA.mkdir(parents=True, exist_ok=True)
+        if not actual():
+            print("No hay respaldos en respaldos/ (los deja tools/instalar.py --aplicar).")
+            return 1
+        p = revisar()
+        for m in p:
+            print("CUENTAS", m)
+        return 1 if p else 0
     if "--revisar" in sys.argv:
         p = revisar()
         for m in p:
@@ -338,6 +368,7 @@ def main() -> int:
         ruta.write_bytes(texto.encode("utf-8"))
         print(f"{ruta.relative_to(RAIZ).as_posix()}: Alfa {info['version'] or '?'}, {len(texto) // 1024} KB, "
               f"{info['lobos']} nombres y {info['textos']} textos cambiados")
+    actual()
     p = revisar()
     for m in p:
         print("CUENTAS", m)

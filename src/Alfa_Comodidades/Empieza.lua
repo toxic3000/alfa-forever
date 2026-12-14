@@ -18,6 +18,11 @@
 -- Avisa QUEST_LOOT_CHANGED(objeto | nil) cuando cambia.
 --
 --   Em.Actual() -> objeto, misión | nil      Em.Usado(objeto)      Em.Revisar()
+--
+-- 1.7.7 (mejora 3): «Ahora no» (en el menú ⋯ del recuadro de tu guía) aparta el de ahora sin abrir su misión y pasa
+-- al siguiente; «Ver lo que dejaste para después» los devuelve. Los apartados se guardan junto a los usados
+-- (questLoot.aparte = { [objeto] = true }) y también se van cuando el objeto deja tus bolsas.
+--   Em.AhoraNo() -> objeto | nil      Em.Apartados() -> n      Em.Volver() -> n
 
 local ADDON, M = ...
 local N = M.N
@@ -44,6 +49,7 @@ local function estado()
 	if type(t.seen) ~= "table" then t.seen = {} end
 	if type(t.used) ~= "table" then t.used = {} end
 	if type(t.seq) ~= "number" then t.seq = 0 end
+	if t.aparte ~= nil and type(t.aparte) ~= "table" then t.aparte = nil end
 	return t
 end
 
@@ -111,6 +117,8 @@ function Em.Revisar()
 	end
 	for id in pairs(s.seen) do if not hallados[id] then s.seen[id] = nil end end
 	for id in pairs(s.used) do if hallados[id] == nil then s.used[id] = nil end end
+	for id in pairs(s.aparte or {}) do if hallados[id] == nil then s.aparte[id] = nil end end
+	if s.aparte and next(s.aparte) == nil then s.aparte = nil end
 	local mejor, mejorQ, orden
 	for id, q in pairs(hallados) do
 		if q and not s.used[id] and (not orden or s.seen[id] < orden) then mejor, mejorQ, orden = id, q, s.seen[id] end
@@ -127,6 +135,37 @@ function Em.Usado(id)
 	if type(id) ~= "number" then return end
 	estado().used[id] = true
 	Em.Revisar()
+end
+
+-- 1.7.7 (mejora 3): el de ahora, para después (sin abrir su misión). -> el objeto apartado | nil
+function Em.AhoraNo()
+	local id = Em.Actual()
+	if not id then return nil end
+	local s = estado()
+	s.aparte = s.aparte or {}
+	s.aparte[id] = true
+	Em.Usado(id)
+	return id
+end
+
+-- Cuántos apartaste que siguen en tus bolsas.
+function Em.Apartados()
+	local n = 0
+	for id in pairs(estado().aparte or {}) do if hallados[id] ~= nil then n = n + 1 end end
+	return n
+end
+
+-- Los apartados vuelven (en su orden de llegada). -> cuántos
+function Em.Volver()
+	local s = estado()
+	local n = 0
+	for id in pairs(s.aparte or {}) do
+		s.used[id] = nil
+		n = n + 1
+	end
+	s.aparte = nil
+	if n > 0 then Em.Revisar() end
+	return n
 end
 
 local function pronto() N.UnaSiNo("comodidades.empieza", 0.2, function() M.Seguro(Em.Revisar) end) end

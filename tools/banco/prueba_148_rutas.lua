@@ -211,7 +211,7 @@ PASO("O27: el botón del objeto de misión se pinta por eventos", function()
   -- (el banco: el reloj de recarga del motor sin SetCooldown)
   if b.Cooldown and not b.Cooldown.SetCooldown then b.Cooldown.SetCooldown = function() end end
   if b.Cooldown and not b.Cooldown.Clear then b.Cooldown.Clear = function() end end
-  b.itemID = 9001
+  b.itemID = 9001 b.alfaLleva = true -- (1.7.7: lo pone Botones.lua; «lleva algo» ya no es «se ve»)
   b:Show()
   Ob.Enganchar()
   Ob.Pintar()

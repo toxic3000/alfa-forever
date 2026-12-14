@@ -168,11 +168,24 @@ end)
 ---------------------------------------------------------------------------
 local escondido, enganchado = false, false
 
+-- 1.7.7 (mejora 4): «Ocultar el seguimiento del juego» y «En mazmorras: Ocultar» (la guía de Alfa) eran buenos por
+-- separado y juntos dejaban la mazmorra sin ninguna lista. Dentro de una, si el recuadro de Alfa no está a la vista
+-- (lo guardó la mazmorra o lo cerraste), vuelve el del juego, con solo las misiones de ahí (MisionesMazmorra.lua);
+-- al salir, o si abres el recuadro adentro, se esconde otra vez. Afuera, nada cambia.
+local function sinListaAdentro()
+	local Cc = N.Cliente
+	if not (Cc and Cc.EnInstancia and Cc.EnInstancia()) then return false end
+	local R = rawget(_G, "AlfaRuta")
+	if type(R) ~= "table" or type(R.RecuadroVisible) ~= "function" then return false end
+	return not R.RecuadroVisible()
+end
+Ju.SinListaAdentro = sinListaAdentro
+
 local function aplicarSeguimiento()
 	local f = rawget(_G, "ObjectiveTrackerFrame")
 	if not (type(f) == "table" and f.Hide) then return end
 	-- Con la interfaz de mando su recorrido empieza ahí: no se toca.
-	if Ca.Activa("hideQuestTracker") and not mando() then
+	if Ca.Activa("hideQuestTracker") and not mando() and not sinListaAdentro() then
 		if not enganchado and N.Kit and N.Kit.Enganchar then
 			enganchado = true
 			N.Kit.Enganchar(f, "OnShow", function() if escondido then Ju.AplicarSeguimiento() end end)
@@ -181,14 +194,17 @@ local function aplicarSeguimiento()
 		if f:IsShown() then f:Hide() end
 	elseif escondido then
 		escondido = false
-		if f.Update then pcall(f.Update, f) else f:Show() end
+		if f.Show and not f:IsShown() then f:Show() end
+		if f.Update then pcall(f.Update, f) end
 	end
 end
 
 function Ju.AplicarSeguimiento()
 	if not Ca.Manda("hideQuestTracker") then return end
 	local f = rawget(_G, "ObjectiveTrackerFrame")
-	if type(f) == "table" and f.IsProtected and f:IsProtected() then
+	-- 1.7.7 (barras): es un marco administrado de la derecha (junto a las barras de acción): esconderlo en plena pelea,
+	-- aunque no sea protegido, contamina su acomodo. En pelea espera a que termine, como todo lo de Alfa.
+	if (InCombatLockdown and InCombatLockdown()) or (type(f) == "table" and f.IsProtected and f:IsProtected()) then
 		N.FueraDeCombate("comodidades.seguimiento", aplicarSeguimiento)
 	else
 		aplicarSeguimiento()
@@ -209,3 +225,6 @@ end)
 reaccionar({ "instantQuestText" }, function() Ju.AplicarTexto() end)
 reaccionar({ "hideErrors" }, function() Ju.AplicarErrores() end)
 reaccionar({ "hideQuestTracker" }, function() Ju.AplicarSeguimiento() end)
+-- 1.7.7 (mejora 4): el recuadro de Alfa se abrió o se guardó; entraste o saliste de una mazmorra.
+N.Escuchar("ALFA_RECUADRO", function() Ju.AplicarSeguimiento() end)
+N.Evento("PLAYER_ENTERING_WORLD", function() N.Despues(0.5, Ju.AplicarSeguimiento) end)

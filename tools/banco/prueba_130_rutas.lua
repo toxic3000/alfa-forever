@@ -275,6 +275,7 @@ step("El botón del objeto del motor: nombre, avance, tecla y la huella al poder
   check(_G.AlfaPasoObjeto == nil, "Alfa hizo otro botón seguro del objeto")
   b.itemID = 9001
   b:Show()
+  b.alfaLleva = true -- (1.7.7: «lel botón lleva algo» lo dice Comodidades/Botones.lua, no IsShown: guardado sin el recuadro también lleva)
   -- puente 1.5.0: el avance sale del paso vivo del motor propio (AlfaGuia.PasoVivo)
   local vista = { objetivos = { { tipo = "hacer", objeto = 9001, estado = "abierta", avance = { cur = 2, max = 5 } } } }
   con(AlfaGuia, { PasoVivo = function() return 1, vista end }, function()

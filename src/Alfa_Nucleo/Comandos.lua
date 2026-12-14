@@ -167,7 +167,7 @@ local function listarGuias()
 	N.Imprimir(L["Lo que sigues"] .. ":")
 	for i, p in ipairs(lista) do
 		local t = format(L["%d. %s (%d de %d pasos)"], i, tostring(p.titulo or p.id or "?"), tonumber(p.hechos) or 0, tonumber(p.total) or 0)
-		DEFAULT_CHAT_FRAME:AddMessage((p.activa and "  > " or "     ") .. t)
+		N.LineaChat((p.activa and "  > " or "     ") .. t)
 	end
 	return #lista
 end
@@ -246,10 +246,10 @@ local function plegar(s)
 end
 
 -- Deja «/alfa nombre » escrito en el chat (Enter lo corre).
+-- 1.7.7 (mejora 9): por N.AbrirChat (ChatFrameUtil.OpenChat, que el juego tiene siempre). ChatFrame_OpenChat
+-- solo existe con la opción vieja loadDeprecationFallbacks (Deprecated_ChatFrame.lua): sin ella, no hacía nada.
 function Co.Escribir(nombre)
-	local t = "/alfa " .. tostring(nombre) .. " "
-	if type(ChatFrame_OpenChat) == "function" and pcall(ChatFrame_OpenChat, t) then return true end
-	return false
+	return N.AbrirChat("/alfa " .. tostring(nombre) .. " ")
 end
 
 -- 1.4.8 (U33): Ctrl+clic corre ya un comando que no pide nada. No los que

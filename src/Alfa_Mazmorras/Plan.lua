@@ -26,6 +26,8 @@
 --   P.Preparar(key) -> true  recoge lo que puedes tomar y te lleva a la entrada
 --   P.Entregar(key) -> true  la guía para entregar lo que terminaste
 --   P.Entrada(key) -> true   solo la flecha a la entrada
+--   P.Entrenar(primero) -> { punto, nombre, n, costo } | nil   (1.7.7, 34: tu instructor de paso, si
+--       tienes qué aprender, te alcanza y el rodeo antes de `primero` es de 3 minutos o menos)
 
 local ADDON, M = ...
 local N = AlfaNucleo
@@ -529,8 +531,14 @@ end
 
 -- Arma y sigue un plan de Alfa (Mis planes) con esas paradas; sin Mis planes
 -- (Rutas apagado), la flecha a la primera. -> true | false
-local function seguirPlan(nombrePlan, paradas, final, verbo, deMision)
+local function seguirPlan(nombrePlan, paradas, final, verbo, deMision, entrenar)
 	local metas = {}
+	if entrenar then
+		metas[1] = { tipo = "lugar", modo = "punto", mapa = entrenar.punto.map, x = entrenar.punto.x, y = entrenar.punto.y,
+			-- (la parada dice cuánto aprendes y lo que cuesta: «Entrenar con X (3 cosas · 1 oro)»)
+			nombre = format(L["Entrenar con %s"], entrenar.nombre or L["tu instructor"])
+				.. " (" .. cuantas(entrenar.n or 0, L["1 cosa"], L["%d cosas"]) .. " · " .. N.Dinero(entrenar.costo or 0, true) .. ")" }
+	end
 	for _, p in ipairs(paradas) do
 		local titulos = {}
 		for i, t in ipairs(p.misiones) do titulos[i] = deMision(t) end
@@ -560,6 +568,37 @@ local function seguirPlan(nombrePlan, paradas, final, verbo, deMision)
 	return false
 end
 
+-- 1.7.7 (34): el instructor de clase, de paso. Solo si Alfa ya vio a tu instructor (sabe qué te falta y cuánto
+-- cuesta), te alcanza, está en tu continente y el rodeo es corto. Nunca entrena solo: es una parada del plan.
+P.DESVIO_ENTRENAR = 180
+function P.Entrenar(primero)
+	if type(N.PorAprender) ~= "function" then return nil end
+	local n, costo, conocido = N.PorAprender()
+	if not conocido or (n or 0) <= 0 then return nil end
+	local dinero = N.LeerNumero(GetMoney and GetMoney()) or 0
+	if (costo or 0) > dinero then return nil end
+	local B = rawget(_G, "AlfaBuilds")
+	local t = type(B) == "table" and type(B.InstructorCerca) == "function" and B.InstructorCerca() or nil
+	if not (t and t.map and t.x and t.y) then return nil end
+	local aqui = D.Aqui()
+	if not aqui then return nil end
+	local ins = { map = t.map, x = t.x, y = t.y }
+	local a = D.Lejania(aqui, ins)
+	if not a or a >= D.OTRO_CONTINENTE then return nil end
+	local rodeo = a
+	if primero then
+		local b, c = D.Lejania(ins, primero), D.Lejania(aqui, primero)
+		if not (b and c) then return nil end
+		rodeo = a + b - c
+	end
+	if rodeo > P.DESVIO_ENTRENAR then return nil end
+	return { punto = ins, nombre = t.nombre, n = n, costo = costo }
+end
+
+local function fraseEntrenar(x)
+	return x and format(L["De paso entrenas %s (%s)."], cuantas(x.n, L["1 cosa"], L["%d cosas"]), N.Dinero(x.costo or 0, true)) or nil
+end
+
 function P.Preparar(key)
 	if type(key) ~= "string" then return false end
 	-- 1.4.8 (U26): en combate se arma al terminar la pelea.
@@ -571,17 +610,27 @@ function P.Preparar(key)
 	P.Olvidar()
 	local e = P.Estado(key)
 	local nombre = D.Nombre(key)
+	local en = D.Entrada(key)
+	local final = en and { map = en.map, x = en.x, y = en.y, nombre = nombre, key = key } or nil
 	if #e.recoger > 0 then
-		local en = D.Entrada(key)
-		local final = en and { map = en.map, x = en.x, y = en.y, nombre = nombre, key = key } or nil
 		local paradas = agrupar(e.recoger, function(t) return t.giver end)
+		local entrenar = #paradas > 0 and P.Entrenar(paradas[1].punto) or nil
 		if #paradas > 0 and seguirPlan(format(L["Prepárame: %s"], nombre), paradas, final, "accept",
-			function(t) return (t.pre and t.pre[1]) or t.quest end) then
+			function(t) return (t.pre and t.pre[1]) or t.quest end, entrenar) then
 			if M.Cotejo and M.Cotejo.Empezar then M.Cotejo.Empezar(key) end
-			aviso({ titulo = format(L["En marcha hacia %s"], nombre), lobo = "atento", tono = "acento", duracion = 9,
-				texto = P.Frase(e) })
+			local tx = P.Frase(e)
+			if entrenar then tx = tx .. " " .. fraseEntrenar(entrenar) end
+			aviso({ titulo = format(L["En marcha hacia %s"], nombre), lobo = "atento", tono = "acento", duracion = 9, texto = tx })
 			return true
 		end
+	end
+	-- (sin misiones que recoger: el instructor de paso y la entrada, como plan)
+	local entrenar = final and P.Entrenar(final) or nil
+	if entrenar and seguirPlan(format(L["Prepárame: %s"], nombre), {}, final, "accept", function(t) return t end, entrenar) then
+		if M.Cotejo and M.Cotejo.Empezar then M.Cotejo.Empezar(key) end
+		aviso({ titulo = format(L["Te llevo a %s"], nombre), lobo = "atento", tono = "acento", duracion = 9,
+			texto = P.Frase(e) .. " " .. fraseEntrenar(entrenar) })
+		return true
 	end
 	if P.Entrada(key) then
 		aviso({ titulo = format(L["Te llevo a %s"], nombre), lobo = "atento", tono = "acento", duracion = 9, texto = P.Frase(e) })

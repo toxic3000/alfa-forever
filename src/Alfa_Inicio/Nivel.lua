@@ -36,6 +36,7 @@
 --   Nv.Instructor(nivel) -> { { n, r, l, texto } } | nil (nil: aún no conoce a tu instructor)
 --   Nv.Abrir(nivel)   Nv.Ventana()   Nv.Festejo(nivel) -> el festejo   Nv.Ultimo() -> nivel
 --   N.FestejoNivel(nivel, partes) -> bool   N.FestejoNivelCubre(nivel) -> bool
+--   N.Proximos(n) -> lo que llega en tus próximos niveles y lo que cuesta (1.7.7, 22: la línea de Talentos)
 -- Ajuste: inicio.festejoNivel (de fábrica, sí), en Hoy > Habilidades por entrenar.
 -- Comando: /alfa nivel (la ventana del último festejo).
 -- 1.4.9: C37 el último festejo se guarda una hora (N.DatosPersonaje("inicio")
@@ -297,6 +298,43 @@ function Nv.HechizosDeNivel(nivel)
 end
 N.HechizosDeNivel = Nv.HechizosDeNivel
 
+-- 1.7.7 (22): lo que llega en tus próximos niveles, de lo que Alfa ya leyó en tu instructor
+-- (también lo «No disponible», si su filtro lo mostró). Hasta `n` niveles arriba y, si está a 5
+-- o menos, el siguiente hito (40 y 60 son los grandes; si no, la siguiente decena).
+--   N.Proximos(n) -> { lista = { { n, r, l, c, texto } }, hasta, costo, hito } | nil, por
+--   por: "instructor" (Alfa aún no lo ve) | "filtro" (no guardó nada de tus próximos niveles: su filtro lo esconde)
+Nv.HITO_CERCA = 5
+function Nv.Proximos(n)
+	local lv = num(uno("UnitLevel", "player"))
+	n = num(n) or 3
+	if not lv or lv >= 60 then return nil, "tope" end
+	local c = deMiClase()
+	if not (c and next(c.hechizos)) then return nil, "instructor" end
+	local hito = lv < 40 and 40 or 60
+	if hito - lv > Nv.HITO_CERCA then hito = (floor(lv / 10) + 1) * 10 end
+	local hasta = lv + n
+	if hito - lv <= Nv.HITO_CERCA and hito > hasta then hasta = hito end
+	if hasta > 60 then hasta = 60 end
+	local out, costo, futuro = {}, 0, false
+	for _, s in pairs(c.hechizos) do
+		if type(s) == "table" and type(s.l) == "number" and type(s.n) == "string" and s.l > lv then
+			futuro = true
+			if s.l <= hasta and not s.s then
+				local x = { n = s.n, r = s.r, l = s.l, c = num(s.c), texto = nombreCon(s.n, s.r) }
+				out[#out + 1] = x
+				costo = costo + (x.c or 0)
+			end
+		end
+	end
+	if not futuro then return nil, "filtro" end
+	sort(out, function(a, b)
+		if a.l ~= b.l then return a.l < b.l end
+		return a.texto < b.texto
+	end)
+	return { lista = out, hasta = hasta, costo = costo, hito = hito <= hasta and hito or nil }
+end
+N.Proximos = Nv.Proximos
+
 -- 1.4.9 (C38): ¿el filtro del instructor esconde lo «No disponible»? (nil: no se sabe)
 function Nv.FiltroEsconde()
 	local f = rawget(_G, "GetTrainerServiceTypeFilter")
@@ -360,6 +398,20 @@ end
 
 local ESPERA_RESUMEN = 15 -- s que el anuncio espera las partes del resumen de Núcleo
 
+-- 1.7.7 (30): al subir no cambió tu bolsa, cambiaste tú: lo que llevas y ya te puedes poner (N.Equipo.YaPuedes).
+-- Una línea en la tarjeta; «Ponte esto» (Bolsas) te las ofrece una por una. -> texto | nil (nada en pelea)
+local function lineaEquipo(f)
+	local Q = N.Equipo
+	if enCombate() or not (Q and type(Q.YaPuedes) == "function") then return nil end
+	local ok, l, _, n = pcall(Q.YaPuedes, (num(f.desdeNivel) or f.nivel) - 1)
+	if not ok or type(l) ~= "table" then return nil end
+	if #l == 1 then return L["Ya puedes ponerte 1 pieza que llevas en tus bolsas."] end
+	if #l > 1 then return format(L["Ya puedes ponerte %d piezas que llevas en tus bolsas."], #l) end
+	if (num(n) or 0) > 0 then return L["Aprende Placas o Malla con tu instructor: llevas piezas que ya te tocan."] end
+	return nil
+end
+Nv.LineaEquipo = lineaEquipo
+
 local function tiene(partes, clave)
 	for _, p in ipairs(partes or {}) do if type(p) == "table" and p.clave == clave then return true end end
 	return false
@@ -407,6 +459,10 @@ mostrar = function(nivel)
 	if #lineas < 3 then
 		local li = lineaInstructor(f)
 		if li then lineas[#lineas + 1] = li end
+	end
+	if #lineas < 3 then
+		local le = lineaEquipo(f)
+		if le then lineas[#lineas + 1] = le end
 	end
 	-- 1.5.6 (N4): dos niveles en menos de 30 min: lo dice el anuncio (antes lo
 	-- decía Lya en su globo 2 s antes, y hablaban dos; ahora ella solo aúlla).

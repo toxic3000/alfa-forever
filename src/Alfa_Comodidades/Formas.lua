@@ -60,9 +60,10 @@ local FORMAS = {
 	WARRIOR = {
 		-- Golpe heroico, Abrir herida, Cargar, Atronar, Seccionar, Abrumar, Golpe mortal, Ejecutar,
 		-- Rajar, Grito de batalla, Grito desmoralizador, Sed de sangre... (lo que sepas)
-		batalla = { nombre = L["Actitud de batalla"], ids = { 78, 772, 100, 6343, 1715, 7384, 12294, 5308, 845, 6673, 1160, 694, 12292, 20230, 2687 } },
+		-- 1.7.7 (21): y Golpe de lanza (Spearing Strike, 1310222), el golpe de talento propio de Forever
+		batalla = { nombre = L["Actitud de batalla"], ids = { 78, 772, 100, 6343, 1715, 7384, 12294, 1310222, 5308, 845, 6673, 1160, 694, 12292, 20230, 2687 } },
 		defensa = { nombre = L["Actitud defensiva"], ids = { 355, 7386, 6572, 2565, 23922, 72, 676, 871, 78, 772, 845, 6673, 1160, 2687 } },
-		rabia = { nombre = L["Actitud rabiosa"], ids = { 1680, 23881, 18499, 20252, 6552, 5308, 1715, 1464, 78, 845, 1719, 6673, 2687 } },
+		rabia = { nombre = L["Actitud rabiosa"], ids = { 1680, 23881, 1310222, 18499, 20252, 6552, 5308, 1715, 1464, 78, 845, 1719, 6673, 2687 } },
 	},
 	ROGUE = {
 		-- Emboscar, Garrote, Golpe bajo, Aporrear, Robar, Distraer, Esprintar, Sigilo, Puñalada,

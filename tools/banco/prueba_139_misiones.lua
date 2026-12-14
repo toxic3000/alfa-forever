@@ -572,7 +572,7 @@ step("El objeto de misión en el rastreador, cerca de su objetivo", function()
   local Ob = Ru.Objeto
   local b = rawget(_G, "AlfaQuestItemButton")
   if not b then b = CreateFrame("Button", "AlfaQuestItemButton", UIParent) end
-  b.itemID = 5051
+  b.itemID = 5051 b.alfaLleva = true -- (1.7.7: lo pone Botones.lua; «lleva algo» ya no es «se ve»)
   b:Show()
   b.tint = "far"
   check(not Ob.Cerca(), "lejos de su objetivo dice que estás cerca")

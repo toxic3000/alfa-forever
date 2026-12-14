@@ -167,8 +167,9 @@ local function puntaje(d, nivel, aqui)
 	return s
 end
 
--- -> d, modo ("dentro" | "nivel" | "pronto") | nil
-local function recomendada(lista, nivel, lado)
+-- -> d, modo ("dentro" | "nivel" | "pronto"), mejoras (1.7.7: las contadas para ti | nil) | nil
+-- faltan (1.7.7, 35): lista donde se apuntan las candidatas que aún no tienen su cuenta de mejoras.
+local function recomendada(lista, nivel, lado, faltan)
 	local aqui = D.MazmorraActual()
 	if aqui then
 		for _, d in ipairs(lista) do if d.key == aqui then return d, "dentro" end end
@@ -192,11 +193,21 @@ local function recomendada(lista, nivel, lado)
 				if abs(best - nivel) <= 2 then
 					local e = P.Estado(d.key)
 					cand[i].p = cand[i].p + min(#e.recoger, 6) * 6 + (e.listas > 0 and 10 or 0)
+					-- 1.7.7 (35): y por lo que cae para ti, con el mismo peso que las misiones. Solo lo ya contado
+					-- (ParaMi.lua, con la firma de tu equipo): pintar Hoy nunca carga datos ni cuenta botín.
+					local Pm = M.ParaMi
+					local n = Pm and Pm.CuentaGuardada and Pm.CuentaGuardada(d.key)
+					if n then
+						cand[i].mejoras = n
+						cand[i].p = cand[i].p + min(n, 6) * 6
+					elseif faltan then
+						faltan[#faltan + 1] = d.key
+					end
 				end
 			end
 			local mejor = cand[1]
 			for i = 2, min(3, #cand) do if cand[i].p > mejor.p then mejor = cand[i] end end
-			return mejor.d, "nivel"
+			return mejor.d, "nivel", mejor.mejoras
 		end
 	end
 	-- La siguiente: la que se abre primero; entre las que se abren con uno o
@@ -248,12 +259,18 @@ V.Recomendada = function()
 	end
 	local m = V.memoRecomendada
 	if m and m.nivel == nivel and m.lado == lado and m.aqui == aqui and m.mapa == mapa and ahora - m.t < 10 then
-		return m.d, m.modo
+		return m.d, m.modo, m.mejoras
 	end
-	local d, modo = recomendada(D.Lista(), nivel, lado)
-	V.memoRecomendada = { nivel = nivel, lado = lado, aqui = aqui, mapa = mapa, t = ahora, d = d, modo = modo }
-	return d, modo
+	local faltan = {}
+	local d, modo, mejoras = recomendada(D.Lista(), nivel, lado, faltan)
+	V.memoRecomendada = { nivel = nivel, lado = lado, aqui = aqui, mapa = mapa, t = ahora, d = d, modo = modo, mejoras = mejoras }
+	-- 1.7.7 (35): las que aún no tienen su cuenta, después, fuera de combate y en pedazos (nunca en este cuadro).
+	if #faltan > 0 and M.ParaMi and M.ParaMi.PrepararCuentas and N.Una then
+		N.Una("mazmorras.cuentasRecomendada", 2, function() M.ParaMi.PrepararCuentas(faltan) end, { fueraDeCombate = true })
+	end
+	return d, modo, mejoras
 end
+N.Escuchar("ALFA_MAZMORRAS_CUENTAS", function() V.memoRecomendada = nil end)
 -- (lo que cambia la respuesta la olvida al momento)
 for _, ev in ipairs({ "QUEST_ACCEPTED", "QUEST_REMOVED", "QUEST_TURNED_IN", "PLAYER_LEVEL_UP", "ZONE_CHANGED_NEW_AREA", "PLAYER_ENTERING_WORLD" }) do
 	N.Evento(ev, function() V.memoRecomendada = nil end)
@@ -329,7 +346,7 @@ local function rangoDeNivel(nivel)
 	return "50"
 end
 
-local function accionInicio(d, modo, nivel)
+local function accionInicio(d, modo, nivel, mejoras)
 	local abrir = function() V.AbrirMazmorra(d.key) end
 	local t = { icono = "ic-mazmorra", tono = "acento", titulo = d.name or d.key, alClic = abrir, lineas = 4 }
 	local best = mejorNivel(d.key)
@@ -371,6 +388,8 @@ local function accionInicio(d, modo, nivel)
 		t.secundaria = { texto = L["Ver la mazmorra"], alClic = abrir }
 		if #e.recoger > 0 then ins[#ins + 1] = { cuantas(#e.recoger, L["1 misión para recoger"], L["%d misiones para recoger"]), "acento" } end
 		if #e.esperan > 0 then ins[#ins + 1] = { cuantas(#e.esperan, L["1 para después"], L["%d para después"]), "aviso" } end
+		-- 1.7.7 (35): lo que cae para ti, si ya se contó («4 mejoras para ti»).
+		if (mejoras or 0) > 0 then ins[#ins + 1] = { N.Plural(mejoras, L["%d mejora para ti"], L["%d mejoras para ti"]), "exito" } end
 	end
 	if h then
 		ins[#ins + 1] = { L["Ya la completaste"], "exito" }
@@ -418,9 +437,9 @@ local function llenarInicio(t)
 	local lista = D.Lista()
 	local nivel, lado = D.Nivel(), D.Lado()
 	D.RevisarTodo()
-	local d, modo = recomendada(lista, nivel, lado)
+	local d, modo, mejoras = recomendada(lista, nivel, lado)
 	if d then
-		local datos = accionInicio(d, modo, nivel)
+		local datos = accionInicio(d, modo, nivel, mejoras)
 		t.Accion:Set(datos)
 		Pz.ArteEnTarjeta(t.Accion, d.key)
 	end

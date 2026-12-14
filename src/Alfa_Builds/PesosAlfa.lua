@@ -102,6 +102,13 @@ P.BASE = {
 	},
 }
 
+-- 1.7.7 (32): golpes instantáneos con el arma por segundo de cada rama (sin contar los blancos): cuánto pesa la
+-- velocidad del arma de la mano principal (Puntaje.lua, porVelocidad). Cuentas de Alfa con lo que hace cada rama en el
+-- clásico, a mano y cortas: armas, Golpe mortal cada 6 s y Torbellino cada 10 s (≈ 0,27; con la ira que alcanza, 0,25);
+-- furia, Torbellino (0,1); reprensión, el Sello de mando, que pega con el arma (≈ 0,1); mejora, Golpe de tormenta cada
+-- 20 s (0,05). Las demás ramas no pegan con la velocidad del arma.
+P.GOLPES = { arms = 0.25, fury = 0.1, retribution = 0.1, enhancement = 0.05 }
+
 -- El nivel cambia lo que importa: subiendo, el golpe casi siempre entra (los
 -- monstruos son de tu nivel) y el aguante te salva de más peleas; en el 60,
 -- contra jefes, el golpe y el crítico pesan entero.
@@ -133,6 +140,7 @@ function P.De(clase, rama, nivel)
 	local rol = P.ROL[rama]
 	local t = {}
 	for s, v in pairs(base) do t[s] = v * porNivel(s, nivel, rol) end
+	t.golpes = P.GOLPES[rama]
 	cache[k] = t
 	return t
 end

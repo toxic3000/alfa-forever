@@ -284,10 +284,22 @@ function M.FaltaPorAplicar()
 	return #plan.compras
 end
 
+-- 1.7.7 (21): los golpes de los talentos que se compraron (el árbol vivo dice su hechizo).
+local function golpesNuevos(resumen)
+	local vivo = T.Actual()
+	local ids = {}
+	for _, nodo in ipairs(resumen and resumen.nodos or {}) do
+		local n = vivo and vivo.nodos[nodo]
+		if n and n.spell then ids[#ids + 1] = n.spell end
+	end
+	if #ids > 0 and M.Hechizos and M.Hechizos.Aprendidos then M.Hechizos.Aprendidos(ids) end
+end
+
 local function alTerminar(bien, resumen)
 	T.Invalidar()
 	if bien then
 		local n = resumen and resumen.compradas or 0
+		golpesNuevos(resumen)
 		local faltan = M.FaltaPorAplicar()
 		if faltan > 0 then
 			-- Se aplicó una parte: un clic para seguir con lo que quedó.
@@ -430,6 +442,124 @@ end
 M.AvisarTalento = avisarTalento
 
 ---------------------------------------------------------------------------
+-- 1.7.7 (25 y 26): tu arma y tu plan, de acuerdo. Un solo dato (b.armas del
+-- plan contra lo que llevas en las manos), dos lugares: la tarjeta de Talentos
+-- (y un aviso tranquilo al cambiar de arma, uno al día por combinación) y la
+-- línea de una oferta de equipo («no es la de tu plan»). Nada con objetivo
+-- «Tanque», nada con la caña de pescar en la mano, nunca en pelea.
+--   M.LlevasArmas() -> "2h" | "dual" | "escudo" | "una" | nil
+--   M.ArmaPlan(b?) -> { plan, llevas, texto } | nil     (nil: van de acuerdo o no se sabe)
+--   AlfaBuilds.LineaArma(arma) -> texto | nil           (la línea de una oferta: plan y habilidad, 26 y 27)
+---------------------------------------------------------------------------
+local LLEVAS = { ["2h"] = L["un arma de dos manos"], dual = L["dos armas"], escudo = L["arma y escudo"], una = L["un arma de una mano"] }
+local PLAN_ARMAS = { ["2h"] = L["Arma de dos manos"], dual = L["Dos armas"], escudo = L["Arma y escudo"] }
+local UNA_MANO = { INVTYPE_WEAPON = true, INVTYPE_WEAPONMAINHAND = true, INVTYPE_WEAPONOFFHAND = true }
+
+-- -> equipLoc, clase, subclase (de un enlace o un id)
+local function forma(x)
+	local CI = rawget(_G, "C_Item")
+	local f = (type(CI) == "table" and CI.GetItemInfoInstant) or rawget(_G, "GetItemInfoInstant")
+	if type(f) ~= "function" or x == nil then return nil end
+	local ok, _, _, _, loc, _, clase, sub = pcall(f, x)
+	if not ok then return nil end
+	return N.Leer(loc), N.LeerNumero(clase), N.LeerNumero(sub)
+end
+M.FormaArma = forma
+
+local function enRanura(r)
+	local f = rawget(_G, "GetInventoryItemID")
+	if type(f) ~= "function" then return nil end
+	local ok, id = pcall(f, "player", r)
+	return ok and N.LeerNumero(id) or nil
+end
+
+function M.LlevasArmas()
+	local id = enRanura(16)
+	if not id then return nil end
+	local loc, clase, sub = forma(id)
+	if clase == 2 and sub == 20 then return nil end -- (la caña: estás pescando)
+	if loc == "INVTYPE_2HWEAPON" then return "2h" end
+	local otra = enRanura(17)
+	local loc2 = otra and forma(otra)
+	if loc2 == "INVTYPE_SHIELD" then return "escudo" end
+	if UNA_MANO[loc2] then return "dual" end
+	return "una"
+end
+
+-- Lo que el plan pide ahora: Furia usa una de dos manos hasta que puedes llevar dos.
+local function planAhora(b)
+	if not (b and b.armas and PLAN_ARMAS[b.armas]) or b.objetivo == "tanque" then return nil end
+	if b.armas == "dual" and M.Equipo and M.Equipo.PuedeDosArmas and not M.Equipo.PuedeDosArmas() then return nil end
+	return b.armas
+end
+
+function M.ArmaPlan(b)
+	b = b or M.BuildElegido()
+	local plan = planAhora(b)
+	local llevas = plan and M.LlevasArmas()
+	if not llevas or llevas == plan then return nil end
+	return { plan = plan, llevas = llevas,
+		texto = format(L["%s pide %s y llevas %s: sus talentos de arma no rinden así."], b.titulo or "", LLEVAS[plan] or plan, LLEVAS[llevas] or llevas) }
+end
+
+-- 26: ¿esta arma va contra tu plan? (una de una mano con plan de dos manos, o al revés)
+local function fueraDelPlan(x)
+	local plan = planAhora(M.BuildElegido())
+	if not plan then return nil end
+	local loc = forma(x)
+	local contra
+	if loc == "INVTYPE_2HWEAPON" then contra = plan ~= "2h"
+	elseif loc == "INVTYPE_SHIELD" then contra = plan ~= "escudo"
+	elseif UNA_MANO[loc] or loc == "INVTYPE_HOLDABLE" then contra = plan == "2h" end
+	return contra and plan or nil
+end
+M.ArmaFueraDelPlan = fueraDelPlan
+
+AlfaBuilds = AlfaBuilds or {}
+function AlfaBuilds.LineaArma(x)
+	if x == nil then return nil end
+	local partes = {}
+	local plan = fueraDelPlan(x)
+	if plan then partes[#partes + 1] = format(L["no es la de tu plan (%s)"], PLAN_ARMAS[plan]) end
+	local Ar = rawget(_G, "AlfaArmas")
+	local a = type(Ar) == "table" and type(Ar.OfertaBaja) == "function" and Ar.OfertaBaja(x) or nil
+	if a then partes[#partes + 1] = format(L["fallarás más hasta subirla (%s %d/%d)"], a.nombre, a.r, a.m) end
+	return #partes > 0 and table.concat(partes, "; ") or nil
+end
+
+-- El aviso tranquilo al cambiar de arma (uno al día por combinación; con Alfa sencillo, no).
+M.ARMA_CADA = 86400
+local function revisarArma()
+	if InCombatLockdown() then return end
+	local a = M.ArmaPlan()
+	if not a then return end
+	local d = datos()
+	d.armaPlan = type(d.armaPlan) == "table" and d.armaPlan or {}
+	local clave = a.plan .. ">" .. a.llevas
+	local ahora = time and time() or 0
+	if ahora - (tonumber(d.armaPlan[clave]) or 0) < M.ARMA_CADA then return end
+	d.armaPlan[clave] = ahora
+	K.Aviso({ titulo = L["Tu arma y tu plan no van juntos"], texto = a.texto, icono = "ic-talentos", tono = "aviso", detalle = true,
+		prioridad = "util", sirve = "builds.armaPlan", accion = { texto = L["Buscar mi arma"], alClic = function() AlfaBuilds.Abrir("equipo") end } })
+end
+M.RevisarArma = revisarArma
+-- (en «Lo que me perdí» sirve mientras sigan sin ir juntos)
+if N.SirveSi then N.SirveSi("builds.armaPlan", function() return M.ArmaPlan() ~= nil end) end
+
+local armasAntes
+N.Evento("PLAYER_EQUIPMENT_CHANGED", function(_, ranura)
+	ranura = tonumber(ranura)
+	if ranura and ranura ~= 16 and ranura ~= 17 then return end
+	N.Una("builds.armaPlan", 2, function()
+		local ahora = M.LlevasArmas()
+		local cambio = ahora ~= armasAntes
+		armasAntes = ahora
+		if cambio then N.FueraDeCombate("builds.armaPlan", revisarArma) end
+	end)
+end)
+N.AlConectar(function() armasAntes = M.LlevasArmas() end)
+
+---------------------------------------------------------------------------
 -- La página y el contrato
 ---------------------------------------------------------------------------
 
@@ -452,6 +582,8 @@ end
 -- vista: nil (Talentos), "equipo", "compartir"
 function AlfaBuilds.Abrir(vista) M.Pagina.Ir(vista or "talentos") N.Abrir(M.ID) end
 function AlfaBuilds.Aplicar() M.PedirAplicar() end
+-- 1.7.7 (34): tu instructor de clase más cerca en tu continente -> { npc, map, x, y, nombre } | nil (fuera de combate)
+function AlfaBuilds.InstructorCerca() return M.InstructorCerca and M.InstructorCerca() or nil end
 
 N.Comando("builds", function(resto)
 	local sub = type(resto) == "string" and resto:match("^%s*(%a+)") or nil

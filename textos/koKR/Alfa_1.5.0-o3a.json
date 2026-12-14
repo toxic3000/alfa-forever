@@ -332,7 +332,6 @@
  "En el botín o en una tirada, una línea bajo el objeto de misión que alguien de tu grupo necesita y tú no. Alfa no tira ni dice nada por ti.": "전리품이나 주사위 굴림 때, 파티원은 필요하지만 나는 필요 없는 퀘스트 아이템 아래에 한 줄. Alfa는 대신 굴리거나 말하지 않아요.",
  "En el chat del grupo": "파티 채팅에서",
  "Contarle a mi grupo cómo van mis misiones": "파티에 내 퀘스트 진행 알리기",
- "Una línea en el chat del grupo con el enlace de la misión cuando terminas sus metas, y otra cuando está lista para entregar. La ve todo tu grupo, use Alfa o no. Nunca si vas solo ni en banda.": "퀘스트 목표를 끝내면 퀘스트 링크와 함께 파티 채팅에 한 줄, 완료할 준비가 되면 또 한 줄. Alfa가 없어도 파티 전체가 봐요. 혼자이거나 공격대일 때는 안 해요.",
  "Avisar cuando consigo un objeto que inicia una misión": "퀘스트를 시작하는 아이템을 얻으면 알림",
  "Una línea en el chat del grupo con el objeto y la misión que inicia.": "아이템과 그것이 시작하는 퀘스트를 파티 채팅에 한 줄.",
  "Ver también mis líneas en mi chat": "내 채팅에도 내 줄 보기",
@@ -395,5 +394,6 @@
  "Entrega sola las misiones de tus guías. Mantén Mayús para no entregar.": "가이드의 퀘스트를 알아서 완료해요. Shift를 누르고 있으면 완료하지 않아요.",
  "Te sugiere metas de más adelante cuando pasas cerca. Salen bajo el paso, en «Mientras estás aquí»: clic para ir; clic derecho para quitarla (quitada dos veces, no vuelve en esta zona).": "근처를 지나면 이후 단계의 목표를 제안합니다. 단계 아래 “여기 있는 동안”에 나오며, 클릭하면 이동하고 우클릭하면 제거합니다(두 번 제거하면 이 지역에서 다시 나오지 않음).",
  "Un botón pequeño con el lobo. Clic: abre Alfa; clic derecho: el menú; arrástralo a donde quieras. Se esconde con la guía en combate y en mazmorras si ahí la ocultas.": "늑대가 그려진 작은 버튼입니다. 클릭: Alfa 열기, 우클릭: 메뉴, 원하는 곳으로 끌 수 있습니다. 전투나 던전에서 가이드를 숨기면 같이 숨습니다.",
- "Se abre solo cuando alguien de tu grupo usa Alfa: su nivel, su paso y lo que le falta; clic en un nombre y la flecha lo sigue. Si lo cierras, se queda cerrado; /alfa party lo abre.": "파티원 중 누군가 Alfa를 쓰면 저절로 열립니다: 레벨, 단계, 남은 것. 이름을 클릭하면 화살표가 따라갑니다. 닫으면 닫힌 채로 있고 /alfa party로 엽니다."
+ "Se abre solo cuando alguien de tu grupo usa Alfa: su nivel, su paso y lo que le falta; clic en un nombre y la flecha lo sigue. Si lo cierras, se queda cerrado; /alfa party lo abre.": "파티원 중 누군가 Alfa를 쓰면 저절로 열립니다: 레벨, 단계, 남은 것. 이름을 클릭하면 화살표가 따라갑니다. 닫으면 닫힌 채로 있고 /alfa party로 엽니다.",
+ "Una línea en el chat del grupo con el enlace de la misión al terminar sus metas y otra al tenerla lista, si alguien más del grupo la lleva. La ve todo tu grupo. Nunca solo ni en banda.": "퀘스트 목표를 끝내면 링크와 함께 파티 채팅에 한 줄, 완료 준비가 되면 또 한 줄. 파티에 그 퀘스트를 가진 사람이 있을 때만요. 파티 전체가 봐요. 혼자이거나 공격대일 때는 안 해요."
 }

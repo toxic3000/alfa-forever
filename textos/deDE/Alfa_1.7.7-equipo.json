@@ -1,0 +1,21 @@
+{
+  "Comparo tu equipo con la rama de tu plan: %s.": "Ich vergleiche deine Ausrüstung mit der Spezialisierung deines Plans: %s.",
+  "Comparo tu equipo con %s, la rama que elegiste en Ajustes.": "Ich vergleiche deine Ausrüstung mit %s, der Spezialisierung, die du in den Einstellungen gewählt hast.",
+  "Comparo tu equipo con %s, la rama donde tienes más talentos.": "Ich vergleiche deine Ausrüstung mit %s, der Spezialisierung mit den meisten Talenten.",
+  "Comparo tu equipo con %s, la rama de fábrica de tu clase.": "Ich vergleiche deine Ausrüstung mit %s, der Standard-Spezialisierung deiner Klasse.",
+  "ranura vacía": "leerer Platz",
+  "Usa la piedra de afilar que llevas: tu arma no tiene nada": "Benutze den Wetzstein, den du dabeihast: deine Waffe hat nichts drauf",
+  "Usa el contrapeso que llevas: tu arma no tiene nada": "Benutze das Gewicht, das du dabeihast: deine Waffe hat nichts drauf",
+  "%d mejora para ti": "%d Verbesserung für dich",
+  "%d mejoras para ti": "%d Verbesserungen für dich",
+  "¿Alfa sabe si ya aprendiste Placas o Malla?": "Weiß Alfa, ob du Platte oder Kette schon gelernt hast?",
+  "Al llegar al 40, antes de entrenar, mira una pieza de placas o malla de tus bolsas: no debe llevar flecha verde.": "Schau dir mit Stufe 40, vor dem Training, ein Platten- oder Kettenteil in deinen Taschen an: Es darf keinen grünen Pfeil haben.",
+  "Sin aprenderla, el juego decía que sí te la podías poner: Alfa ya no la ofrece.": "Ohne sie zu lernen, sagte das Spiel, du könntest es tragen: Alfa bietet es nicht mehr an.",
+  "Sin aprenderla, el juego ya decía que no te la podías poner.": "Ohne sie zu lernen, sagte das Spiel schon, dass du es nicht tragen kannst.",
+  "aprende Placas o Malla con tu instructor": "lerne Platte oder Kette bei deinem Lehrer",
+  "Ya puedes ponerte 1 pieza que llevas en tus bolsas.": "Du kannst jetzt 1 Teil aus deinen Taschen anlegen.",
+  "Ya puedes ponerte %d piezas que llevas en tus bolsas.": "Du kannst jetzt %d Teile aus deinen Taschen anlegen.",
+  "Aprende Placas o Malla con tu instructor: llevas piezas que ya te tocan.": "Lerne Platte oder Kette bei deinem Lehrer: du trägst Teile, die dir jetzt zustehen.",
+  "Usar mi plan": "Meinen Plan nutzen",
+  "Aprende Placas o Malla con tu instructor: así Alfa también te ofrece esas piezas.": "Lerne Platte oder Kette bei deinem Lehrer: dann bietet dir Alfa auch diese Teile an."
+}

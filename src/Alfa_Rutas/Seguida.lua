@@ -13,6 +13,13 @@
 --   Se.Actual() -> qid | nil                     la que sigues
 --   Se.Antes(id) -> id                           la guía de abajo, si `id` es la de la misión elegida (Hacer, Recoger)
 --   Se.Dejar()                                   deja de seguirla (sigue en tu registro)
+--
+-- 1.7.7 (mejora 2): la historia sigue sola. Al entregar la que seguías, Alfa se acuerda de las que abre
+-- (Cadenas.Siguientes) unos minutos (Se.CADENA_SEG): si tomas una, la flecha la sigue sola, sin abrirte el recuadro
+-- ni cerrar tus ventanas (Se.Seguir con { solo = true }: nunca N.EmpezarRuta fuera de un clic tuyo). Mientras no la
+-- tomas, el recuadro dice cuál sigue en una línea (Se.Cadena). Alfa nunca toma una misión por ti.
+--   Se.Seguir(qid, p, op)   op.solo: solo la flecha y el recuadro cambian (no se abre ni se cierra nada)
+--   Se.Cadena() -> { de, siguientes = { qid, ... } } | nil   lo que abre la que entregaste, mientras dura
 
 local ADDON, M = ...
 local L, N = M.L, M.N
@@ -102,7 +109,7 @@ end
 
 function Se.Dejar() return quitar() end
 
-function Se.Seguir(qid, p)
+function Se.Seguir(qid, p, op)
 	qid = tonumber(qid)
 	local Cp, Gu = CP(), M.Guia
 	if not (qid and Cp and Cp.EnMision and Cp.EnMision(qid)) then return false, "noEsta" end
@@ -113,7 +120,10 @@ function Se.Seguir(qid, p)
 	if Gu.MisionOmitida(qid) then Gu.OmitirMision(qid, false) end
 	local def = M.Guias.Def(ID, M.TituloMision(qid), pasos(qid, p), { zone = p and p.map or nil })
 	local i, motivo
-	if M.Guias.Instalar(def) then i, motivo = M.Guias.Abrir(ID) end
+	if M.Guias.Instalar(def) then
+		-- (1.7.7, mejora 2: con op.solo, Guias.Abrir no llama a M.Empezar —no abre el recuadro ni cierra tus ventanas—)
+		i, motivo = M.Guias.Abrir(ID, op)
+	end
 	poniendo = false
 	if not i then
 		if not pestana(ID) then olvidar() end
@@ -122,7 +132,7 @@ function Se.Seguir(qid, p)
 	M.Personaje().seguida = { mision = qid, antes = antes }
 	M.Hacer.SoltarDestino() -- (la flecha, de la misión: lo que habías puesto a mano se suelta)
 	if M.GuiaP.Flecha then M.GuiaP.Flecha() end
-	M.Empezar()
+	if not (type(op) == "table" and op.solo) then M.Empezar() end
 	return true
 end
 
@@ -140,8 +150,46 @@ local function luego(_, qid)
 	local d = datos()
 	if d and tonumber(qid) == d.mision then N.Despues(0.05, revisar) end
 end
-N.Evento("QUEST_TURNED_IN", luego)
 N.Evento("QUEST_REMOVED", luego)
+
+-- 1.7.7 (mejora 2): lo que abre la que entregaste (solo en memoria: unos minutos).
+Se.CADENA_SEG = 120
+local cadena -- { de = qid, siguientes = { qid, ... }, hasta = segundos }
+local function ahora() return GetTime and GetTime() or 0 end
+function Se.Cadena()
+	if cadena and ahora() > cadena.hasta then cadena = nil end
+	return cadena
+end
+N.Evento("QUEST_TURNED_IN", function(ev, qid)
+	local d = datos()
+	qid = tonumber(qid)
+	if d and qid == d.mision then
+		local Ch = M.Cadenas
+		local sig = Ch and Ch.Siguientes and Ch.Siguientes(qid) or {}
+		cadena = #sig > 0 and { de = qid, siguientes = sig, hasta = ahora() + Se.CADENA_SEG } or nil
+		if cadena and M.Rastreador and M.Rastreador.Luego then N.Despues(0.2, M.Rastreador.Luego) end
+		N.Despues(Se.CADENA_SEG + 1, function() if Se.Cadena() == nil and M.Rastreador and M.Rastreador.Luego then M.Rastreador.Luego() end end)
+	end
+	luego(ev, qid)
+end)
+-- La tomaste: la flecha la sigue (si no sigues otra cosa elegida por ti en ese rato).
+N.Evento("QUEST_ACCEPTED", function(_, a, b)
+	local c = Se.Cadena()
+	if not c then return end
+	local qid = tonumber(b) or tonumber(a) -- (el juego da (índice, misión) o solo la misión)
+	for _, q in ipairs(c.siguientes) do
+		if q == qid or q == tonumber(a) then
+			cadena = nil
+			N.Despues(0.1, function()
+				if datos() then return end -- (ya elegiste otra en estos segundos)
+				local ok = Se.Seguir(q, nil, { solo = true })
+				if ok and N.Uso and N.Uso.Anotar then N.Uso.Anotar("recuadro", "cadenaSola") end
+				if M.Rastreador and M.Rastreador.Luego then M.Rastreador.Luego() end
+			end)
+			return
+		end
+	end
+end)
 
 -- Abriste otra guía, o cerraste su pestaña: lo que sigues es eso.
 local function otra()

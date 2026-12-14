@@ -232,6 +232,13 @@ local function revisa(donde)
   oferta(mal)
   plan(mal)
   recuadro(mal)
+  -- 1.7.7 (frente R): sin el recuadro a la vista, sus botones se guardan con él (fuera de la pelea; en ella, quietos)
+  if N.Ajuste("qol.buttonDock") ~= false and not InCombatLockdown() and not F:IsVisible() then
+    for _, n in ipairs(T.BOTONES) do
+      local b = rawget(_G, n)
+      if b and b:IsVisible() then mal(n .. " sigue a la vista sin el recuadro") end
+    end
+  end
 end
 
 ---------------------------------------------------------------------------
@@ -441,6 +448,8 @@ local function empieza(s)
   T.Poner(l)
   FIRE_EVENT("BAG_UPDATE_DELAYED")
   Rs.Plegar(false) Rs.Encima(false)
+  if N.Oculto() then N.Ocultar(false) end
+  Rs.Mostrar()
   -- (nada de la partida anterior: la misma semilla, sola o entre otras, se juega igual)
   for i = #G.Pestanas(), 1, -1 do G.CerrarPestana(i, true) end
   FIEL_POSICION_MAPA(LUGARES[1][1], LUGARES[1][2], LUGARES[1][3])
@@ -481,6 +490,15 @@ for s = una or 1, ultima do
         print("PRUEBA: falló tras: " .. table.concat(l, " > "))
         break
       end
+    end
+    -- 1.7.7 (frente R): al final de cada partida, en el estado que dejó, cerrar el recuadro con su ×, abrirlo, ocultar
+    -- Alfa y volver: los botones van con él. (Aquí y no como jugadas: no gasta azar y cada semilla se juega igual que antes.)
+    if malas == antes then
+      local function vuelta(que, fn) fn() pasa(1) quieto() historia[#historia + 1] = que revisa(("semilla %d, al final (%s)"):format(s, que)) end
+      if F:IsVisible() then vuelta("cerrar el recuadro (×)", Rs.OcultarConAviso) end
+      vuelta("abrir el recuadro", Rs.Mostrar)
+      vuelta("ocultar Alfa", function() N.Ocultar(true) end)
+      vuelta("mostrar Alfa", function() N.Ocultar(false) end)
     end
     REVISA(malas == antes, "la partida " .. s .. " no salió limpia")
   end)

@@ -21,6 +21,9 @@
 --
 --   Gr.Mensaje(texto, canal, emisor)  (lo que llega; para pruebas)
 --   Gr.Platicar()  Gr.Saludar()
+--   Gr.HayOtraLya() -> bool  (1.7.7, 13) alguien de tu grupo de ahora trae Alfa: su Lya habló con la tuya o
+--                            habló el grupo de Alfa. Sin ella, tu Lya no platica sola (antes hablaba con una
+--                            Lya que no estaba). El saludo sí sale: es como se sabe si la hay.
 
 local ADDON, M = ...
 local N = AlfaNucleo
@@ -173,6 +176,7 @@ end
 -- Saludos
 ---------------------------------------------------------------------------
 local saludados = {}   -- nombre -> true (esta sesión)
+local conLya = {}      -- (1.7.7) nombre corto -> true: su Lya habló con la tuya (esta sesión)
 local oidoDe = {}      -- emisor -> GetTime del último aceptado
 local ultimaPlatica = -1e9
 
@@ -193,8 +197,26 @@ function Gr.Saludar()
 	return enviar("H")
 end
 
+-- 1.7.7 (13): ¿hay otra Lya en tu grupo de ahora? (su Lya habló con la tuya, o habló con el grupo de Alfa)
+function Gr.HayOtraLya()
+	for n in pairs(conLya) do
+		if delGrupo(n) then return true end
+	end
+	local G = rawget(_G, "AlfaGrupo")
+	if not (type(G) == "table" and type(G.Hablo) == "function" and UnitName) then return false end
+	for i = 1, 4 do
+		local ok, n = pcall(UnitName, "party" .. i)
+		if ok and type(n) == "string" and not secreto(n) and n ~= "" then
+			local okH, si = pcall(G.Hablo, n)
+			if okH and si == true then return true end
+		end
+	end
+	return false
+end
+
 function Gr.Platicar()
 	if not puede() or ahora() - ultimaPlatica < PLATICA then return false end
+	if not Gr.HayOtraLya() then return false end -- (1.7.7, 13)
 	local n = random(#Gr.PLATICAS)
 	local p = Gr.PLATICAS[n]
 	local ok, t = pcall(format, L[p[1]], miNombre())
@@ -218,6 +240,7 @@ function Gr.Oir(tipo, resto, emisor)
 	local t = oidoDe[emisor]
 	if t and ahora() - t < ESCUCHA then return false end
 	local quien = corto(emisor)
+	conLya[quien] = true -- (1.7.7)
 	if tipo == "H" or tipo == "R" then
 		oidoDe[emisor] = ahora()
 		saludados[quien] = true

@@ -322,6 +322,27 @@ def parte_errores(c: dict, jugada: str, detalle: bool) -> list:
                 out[-1] += " " + dicho
             if detalle:
                 out += [f"  - antes, {x.get('v') or '?'}: {x.get(campo) or '?'} ({cuantos(num(x.get(veces), 1), 'vez', 'veces')})" for x in antes]
+    out += parte_barras(c)
+    return out
+
+
+def parte_barras(c: dict) -> list:
+    """1.7.7: la sonda de las barras de acción (Alfa_Nucleo/SondasJuego.lua, N.Datos("sondas").barras)."""
+    b = tabla(en(c, "sondas", "barras"))
+    if not b:
+        return ["Barras de acción: la sonda aún no mira nada (llegó con la 1.7.7)."]
+    n, d, t = num(b.get("n")), num(b.get("d")), num(b.get("teclas"))
+    out = [f"Barras de acción (con la {b.get('v') or '?'}): {cuantos(n, 'cambio mirado', 'cambios mirados')}, "
+           f"{cuantos(d, 'desfase', 'desfases')} y {cuantos(t, 'pelea', 'peleas')} con una tecla de tus barras haciendo otra cosa."]
+    u = tabla(b.get("ultima"))
+    if u:
+        extra = [x for x, si in (("en pelea", u.get("pelea")), ("seguimiento del juego escondido", u.get("seguimientoOculto")),
+                                 ("barras con el estilo de Alfa", u.get("estilo")), ("avisos rojos callados", u.get("errores"))) if si]
+        out.append(f"  - el último desfase, {u.get('cuando') or '?'}: esperaba la página {u.get('esperada')}, la barra estaba en "
+                   f"{u.get('boton') or u.get('attr')}; actitud {u.get('forma') or 0}" + (", " + ", ".join(extra) if extra else "") + ".")
+    k = tabla(b.get("ultimaTecla"))
+    if k:
+        out.append(f"  - la última tecla tomada, {k.get('cuando') or '?'}: {k.get('tecla')} hacía «{k.get('accion')}» en vez de {k.get('de')}.")
     return out
 
 
@@ -459,6 +480,32 @@ def parte_vueltas(pjs: list) -> list:
                    + (f" y apartaste {oro(v['guardado'])} para la subasta" if num(v.get("guardado")) else "")
                    + (f"; Alfa calculaba {oro(v['estimado'])}" if num(v.get("estimado")) else "")
                    + (f"; {CORTES[str(v['corte'])]}" if str(v.get("corte")) in CORTES else "") + ".")
+    return out
+
+
+EQUIPO_QUE = (("ofrecida", "ofrecida", "ofrecidas"), ("puesta", "puesta", "puestas"), ("estano", "«Esta no»", "«Esta no»"),
+              ("ignorada", "dejada pasar", "dejadas pasar"), ("tirada", "tirada con «Para ti»", "tiradas con «Para ti»"))
+
+
+def parte_equipo(c: dict, pjs: list) -> list:
+    """1.7.7 (40): lo que hiciste con las mejoras que te ofreció Alfa (N.Equipo.Anotar: «equipo.avisos» en N.Uso
+    y el registro corto por personaje, builds.medirEquipo), y en solo lectura los ajustes que lo cambian."""
+    cuentas = tabla(en(c, "nucleo", "uso", "p", "equipo.avisos", "b"))
+    reg = [tabla(x) for _, p in pjs for x in lista(en(p, "builds", "medirEquipo"))]
+    if not cuentas and not reg:
+        return ["Mejoras de equipo: nada medido todavía (llegó con la 1.7.7)."]
+    n = {q: num(tabla(cuentas.get(q)).get("n")) for q, _, _ in EQUIPO_QUE}
+    if not any(n.values()):
+        for x in reg:
+            if x.get("q") in n:
+                n[x["q"]] += 1
+    partes = [cuantos(n[q], uno, varios) for q, uno, varios in EQUIPO_QUE if n[q]]
+    out = ["Mejoras de equipo: " + (", ".join(partes) if partes else "ninguna todavía") + "."]
+    if n["ofrecida"]:
+        out.append(f"  De lo ofrecido te pusiste el {n['puesta'] * 100 / n['ofrecida']:.0f} %.")
+    if reg:
+        ult = max(reg, key=lambda x: num(x.get("t")))
+        out.append(f"  Lo último: {ult.get('q') or '?'}, {fecha(ult.get('t'))}.")
     return out
 
 
@@ -645,7 +692,7 @@ def informe(ruta: pathlib.Path, personajes: list, detalle: bool = False, raiz: p
     seccion("4. EXPERIENCIA Y ORO POR HORA", lambda: parte_ritmo(pjs, detalle) + parte_vueltas(pjs))
     seccion("5. LO QUE FALTABA CONFIRMAR", parte_confirmar, c, raiz)
     seccion("6. LO QUE APRENDIÓ DE FOREVER", parte_aprendido, c, raiz)
-    seccion("7. QUÉ USAS DE ALFA", parte_uso, c, pjs, detalle, raiz, textos)
+    seccion("7. QUÉ USAS DE ALFA", lambda: parte_uso(c, pjs, detalle, raiz, textos) + parte_equipo(c, pjs))
     seccion("8. LO QUE PESA LO GUARDADO", parte_peso, todo, de)
     nombres = nombres_privados(c, pjs)
     return [tapar(l, nombres) for l in out], True

@@ -404,10 +404,9 @@ if N.Comando then
 			return
 		end
 		N.Imprimir(L["Perfiles de La Jauría (escribe /alfa perfil y el código):"])
-		local cf = rawget(_G, "DEFAULT_CHAT_FRAME")
 		for _, codigo in ipairs(Pf.ListaCodigos()) do
 			local x = Pf.CODIGOS[codigo]
-			if cf and cf.AddMessage then cf:AddMessage(format("  |cff8be04e%s%s|r  %s: %s", Pf.PREFIJO, codigo, L[x.nombre], L[x.texto])) end
+			N.LineaChat(format("  |cff8be04e%s%s|r  %s: %s", Pf.PREFIJO, codigo, L[x.nombre], L[x.texto]))
 		end
 	end, L["usa un perfil de La Jauría con su código corto (JAURIA-BANDA, JAURIA-CAZA...)"])
 end
@@ -593,7 +592,7 @@ function Pf.MedirBasura(nombres, cpu, alTerminar)
 		local basura = { total = total, lista = lista }
 		N.Imprimir(format(L["En %d segundos, Alfa fue juntando %.1f KB de memoria por segundo. Lo que más junta:"], MIDE_SEG, total))
 		for i = 1, math.min(3, #lista) do
-			DEFAULT_CHAT_FRAME:AddMessage(format("  %s: %.1f KB/s", lista[i][1], lista[i][2]))
+			N.LineaChat(format("  %s: %.1f KB/s", lista[i][1], lista[i][2]))
 		end
 		local peor = Pf.Pasado(basura, cpu)
 		if peor and K.Aviso then
@@ -625,7 +624,7 @@ local function rendimiento()
 	sort(lista, function(a, b) return a[2] > b[2] end)
 	N.Imprimir(format(L["Alfa usa %.1f MB de memoria ahora. Lo que más usa:"], total / 1024))
 	for i = 1, math.min(6, #lista) do
-		DEFAULT_CHAT_FRAME:AddMessage(format("  %s: %.1f MB", lista[i][1], lista[i][2] / 1024))
+		N.LineaChat(format("  %s: %.1f MB", lista[i][1], lista[i][2] / 1024))
 	end
 	-- 1.2.9: el procesador.
 	local como, cpu, cpuTotal = procesador(nombres)
@@ -640,7 +639,7 @@ local function rendimiento()
 	end
 	if como then
 		for i = 1, math.min(4, #cpu) do
-			DEFAULT_CHAT_FRAME:AddMessage(format(como == "perfilador" and "  %s: %.2f ms" or "  %s: %.0f ms", cpu[i][1], cpu[i][2]))
+			N.LineaChat(format(como == "perfilador" and "  %s: %.2f ms" or "  %s: %.0f ms", cpu[i][1], cpu[i][2]))
 		end
 	end
 	-- 1.2.9: las tareas del reloj de Alfa (Alfa_Nucleo/Reloj.lua).

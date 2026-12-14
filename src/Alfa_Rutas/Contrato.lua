@@ -276,7 +276,7 @@ local function agregarAlMenu(root, qid)
 	-- 1.3.8: de élite, de grupo o de mazmorra: «Busco grupo» a tu manada (La Jauría).
 	local Ma = rawget(_G, "AlfaManada")
 	if type(Ma) == "table" and type(Ma.BuscoGrupo) == "function" and M.Rastreador.DeGrupo({ quest = qid }) then
-		root:CreateButton(L["Alfa: busco grupo para esta misión"], function() Ma.BuscoGrupo(M.TituloMision(qid), "q") end)
+		root:CreateButton(L["Alfa: busco grupo para esta misión"], function() Ma.BuscoGrupo(M.TituloMision(qid), "q", { qid = qid }) end)
 	end
 end
 

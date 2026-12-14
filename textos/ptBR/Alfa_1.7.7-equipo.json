@@ -1,0 +1,21 @@
+{
+  "Comparo tu equipo con la rama de tu plan: %s.": "Comparo seu equipamento com a especialização do seu plano: %s.",
+  "Comparo tu equipo con %s, la rama que elegiste en Ajustes.": "Comparo seu equipamento com %s, a especialização que você escolheu nos Ajustes.",
+  "Comparo tu equipo con %s, la rama donde tienes más talentos.": "Comparo seu equipamento com %s, a especialização onde você tem mais talentos.",
+  "Comparo tu equipo con %s, la rama de fábrica de tu clase.": "Comparo seu equipamento com %s, a especialização padrão da sua classe.",
+  "ranura vacía": "espaço vazio",
+  "Usa la piedra de afilar que llevas: tu arma no tiene nada": "Use a pedra de amolar que você carrega: sua arma não tem nada",
+  "Usa el contrapeso que llevas: tu arma no tiene nada": "Use o peso de balanceamento que você carrega: sua arma não tem nada",
+  "%d mejora para ti": "%d melhoria para você",
+  "%d mejoras para ti": "%d melhorias para você",
+  "¿Alfa sabe si ya aprendiste Placas o Malla?": "O Alfa sabe se você já aprendeu Placas ou Malha?",
+  "Al llegar al 40, antes de entrenar, mira una pieza de placas o malla de tus bolsas: no debe llevar flecha verde.": "No nível 40, antes de treinar, veja uma peça de placas ou malha nas suas bolsas: ela não deve ter seta verde.",
+  "Sin aprenderla, el juego decía que sí te la podías poner: Alfa ya no la ofrece.": "Sem aprender, o jogo dizia que você podia usá-la: o Alfa não a oferece mais.",
+  "Sin aprenderla, el juego ya decía que no te la podías poner.": "Sem aprender, o jogo já dizia que você não podia usá-la.",
+  "aprende Placas o Malla con tu instructor": "aprenda Placas ou Malha com seu instrutor",
+  "Ya puedes ponerte 1 pieza que llevas en tus bolsas.": "Você já pode equipar 1 peça das suas bolsas.",
+  "Ya puedes ponerte %d piezas que llevas en tus bolsas.": "Você já pode equipar %d peças das suas bolsas.",
+  "Aprende Placas o Malla con tu instructor: llevas piezas que ya te tocan.": "Aprenda Placas ou Malha com seu instrutor: você carrega peças que já são suas.",
+  "Usar mi plan": "Usar meu plano",
+  "Aprende Placas o Malla con tu instructor: así Alfa también te ofrece esas piezas.": "Aprenda Placas ou Malha com seu instrutor: assim o Alfa também oferece essas peças."
+}

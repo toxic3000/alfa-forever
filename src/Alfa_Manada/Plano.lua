@@ -19,6 +19,10 @@
 --   Pl.CambiarYDecir() -> ok    el botón «Cambiar de plano» (y /alfa plano)
 --   Pl.Revisar() -> sugirió?     lo que corre cada CADA segundos
 --   Pl.NodoPerdido()            un nodo que se te fue (para otros módulos y las pruebas)
+--
+-- 1.7.7 (13): cambiar de plano necesita a otro Alfa que te abra su guarida. Sin nadie con Alfa que te
+-- oiga en tu zona (R.HayQuienCerca), Lya no te lo sugiere, el botón dice por qué y no se ofrece
+-- «Preguntar a la manada». Al oír a alguien, todo vuelve.
 
 local ADDON, M = ...
 local N = AlfaNucleo
@@ -140,10 +144,15 @@ Pl.MOTIVOS = {
 	pedido = "Ya estás tocando a una puerta. Espera tantito.",
 	espera = "Ya le preguntaste a la manada hace poco. Te aviso si alguien abre su guarida.",
 	red = "Ahora no se puede hablar con la manada. Prueba en un rato.",
+	oye = "Nadie con Alfa te oye ahora.",
 }
+
+local function hayQuien() return M.Red and M.Red.HayQuienCerca and M.Red.HayQuienCerca() or false end
+Pl.HayQuien = hayQuien
 
 -- Nadie en otro plano: lo dice claro y ofrece preguntarle a la manada.
 local function nadie()
+	if not hayQuien() then U.Decir(L[Pl.MOTIVOS.oye]) return end -- (1.7.7: sin nadie que conteste, no se le pregunta)
 	aviso({ titulo = L["Nadie de la manada anda en otro plano"],
 		texto = L["Ningún lobo de tu zona tiene su guarida abierta en otro plano. ¿Le pregunto a la manada si alguien te abre la suya?"],
 		icono = "ic-manada", duracion = 20,
@@ -162,6 +171,10 @@ end
 
 local antesDe -- el estado al pedir el cambio
 function Pl.CambiarYDecir()
+	if on("compartir") and not hayQuien() then
+		U.Decir(L[Pl.MOTIVOS.oye])
+		return false, "oye"
+	end
 	local e = Pl.Estado()
 	local ok, por = M.Guaridas.CambiarPlano(e)
 	if ok then
@@ -206,6 +219,7 @@ function Pl.Revisar()
 	if e.nivel ~= "lleno" then seguidas = 0 return false end
 	seguidas = seguidas + 1
 	if seguidas < 2 or not on("planoAviso") or not on("compartir") or enGrupo() then return false end
+	if not hayQuien() then return false end -- (1.7.7, 13)
 	local G = M.Guaridas
 	if not (G.Actual() and not G.Pedido()) then return false end
 	local ahora = U.Ahora()

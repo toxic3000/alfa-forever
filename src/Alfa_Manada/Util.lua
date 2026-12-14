@@ -441,10 +441,8 @@ function U.Susurrar(nombre, mensaje)
 	-- SetTellTarget), que quedaban marcados y podían bloquear después un
 	-- /cast o /target escrito ahí en combate.
 	local texto = "/w " .. destino .. " " .. (mensaje or "")
-	local CFU = ChatFrameUtil
-	if type(CFU) == "table" and type(CFU.OpenChat) == "function" and pcall(CFU.OpenChat, texto) then return true end
-	if type(ChatFrame_OpenChat) == "function" and pcall(ChatFrame_OpenChat, texto) then return true end
-	return false
+	-- 1.7.7 (mejora 9): una sola forma de dejar algo en tu caja del chat (N.AbrirChat, motor/Alfa/Base/Varios.lua)
+	return N.AbrirChat and N.AbrirChat(texto) or false
 end
 
 function U.Invitar(nombre)

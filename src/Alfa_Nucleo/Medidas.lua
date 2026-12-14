@@ -435,6 +435,14 @@ local function corto(nombre) return type(nombre) == "string" and (nombre:gsub("^
 -- 1.6.1: otros módulos agregan sus líneas al final (Planes: cuánto se usa cada botón).
 local extras = {}
 function M.AgregarLineas(fn) if type(fn) == "function" then extras[#extras + 1] = fn end end
+-- 1.7.7 (mejora 8): a dónde fueron tus líneas de misiones en grupo (PartyChat, Cg.Cuentas; solo en tu PC).
+M.AgregarLineas(function()
+	local Cg = type(B) == "table" and B.ChatGrupo
+	local c = type(Cg) == "table" and type(Cg.Cuentas) == "table" and Cg.Cuentas
+	local g, s, n = c and num(c.grupo) or 0, c and num(c.solo) or 0, c and num(c.noSe) or 0
+	if g + s + n == 0 then return nil end
+	return { format(T("Tus líneas de misiones en grupo: %d al grupo, %d solo en tu chat (nadie más la llevaba) y %d sin saberlo."), g, s, n) }
+end)
 local function conExtras(out)
 	for _, fn in ipairs(extras) do
 		local ok, l = pcall(fn)
@@ -596,7 +604,7 @@ if type(B) == "table" and B.AntesDeComando then
 			-- (1.5.9: lo pediste tú: la memoria de este momento entra a la serie)
 			if not (InCombatLockdown and InCombatLockdown()) then muestra() end
 			for _, linea in ipairs(M.Texto(5)) do
-				if DEFAULT_CHAT_FRAME then DEFAULT_CHAT_FRAME:AddMessage(linea) end
+				N.LineaChat(linea)
 			end
 		end
 	end)

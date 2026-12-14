@@ -743,3 +743,7 @@ M.EN["Ver mis oficios"] = "See my professions"
 M.EN["Tus bolsas: %s. ¿Cuál te da más lugar por menos?"] = "Your bags: %s. Which one gives you more room for less?"
 M.EN["Buscar mi siguiente bolsa"] = "Find my next bag"
 M.EN["Con tus bolsas de ahora no hay una que te dé más lugar."] = "With your current bags, there's none that gives you more room."
+
+-- 1.7.7 (talentos: 26-28, «Ponte esto» con el arma de tu plan y «Esta no»)
+M.EN["Ojo: %s."] = "Heads up: %s."
+M.EN["Esta no"] = "Not this one"

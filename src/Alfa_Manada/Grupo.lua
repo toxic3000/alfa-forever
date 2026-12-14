@@ -90,7 +90,7 @@ end
 -- Los ajustes de fábrica (los mismos del motor; solo si nadie los registró)
 ---------------------------------------------------------------------------
 if N.AjusteDeFabrica and N.AjusteDeFabrica("party.share") == nil then
-	N.Fabrica("party", { share = true, show = true, waitForGroup = true, lootNeeds = true, panel = true, panelPos = false,
+	N.Fabrica("party", { share = true, show = true, lootNeeds = true, panel = true, panelPos = false,
 		chat = false, chatLoot = true, chatEcho = true, chatHideOthers = false, chatOnlyNeeded = false })
 end
 

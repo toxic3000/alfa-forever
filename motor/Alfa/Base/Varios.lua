@@ -1,6 +1,7 @@
 -- Alfa - Base: lo pequeño que todo Alfa comparte (1.4.7). toxic3000 / La Jauría. GPL-3.0.
 --
---   N.Escribir(...)               una línea en el chat con «Alfa:» delante
+--   N.Escribir(...)               una línea en el chat con «Alfa:» delante (1.7.7: por la salida única,
+--                                 N.LineaChat; la respuesta a un /alfa sale en la pestaña donde lo escribiste)
 --   N.Sonido(sonido, canal, flecha) -> lo que dio el juego, false si calló
 --                                 (número: PlaySound; texto: PlaySoundFile). Con
 --                                 Alfa oculto no suena; flecha = true: suena
@@ -17,11 +18,71 @@ local type, tostring, select, ipairs = type, tostring, select, ipairs
 
 local PREFIJO = "|cff8be04eAlfa|r: "
 
+-- 1.7.7 (mejora 10): UNA sola salida para todo lo que Alfa escribe en tu chat (nadie más llama
+-- DEFAULT_CHAT_FRAME:AddMessage: lo revisa tools/trampas.py).
+--   N.LineaChat(texto, para)   una línea tal cual (sin «Alfa:»). para:
+--       nil | "respuesta"  la ventana donde escribiste el /alfa que corre ahora (si sigue abierta); si no, General
+--       "misiones"         tus líneas de misiones yendo solo: la pestaña que elegiste (Comodidades/Pestanas.lua); si no, General
+--       "general"          siempre General
+--   N.VentanaChat(para) -> la ventana de chat que toca
+--   N.DestinoChat(para, fn)    quien sabe a dónde va «para» (fn() -> ventana | nil)
+--   B.ConRespuestaEn(ventana, fn, ...)   corre fn con las respuestas yendo a esa ventana
+-- Solo AddMessage en ventanas abiertas (a la vista o en el dock); nunca se reemplaza el de una ventana del juego.
+local respuesta -- la ventana del /alfa que corre ahora (la caja del juego la pasa: ChatFrameEditBox.lua:271)
+local destinos = {}
+local function abierta(cf)
+	if type(cf) ~= "table" or type(cf.AddMessage) ~= "function" then return false end
+	if cf.isDocked then return true end
+	return type(cf.IsShown) ~= "function" or cf:IsShown() and true or false
+end
+function B.DestinoChat(para, fn)
+	if type(para) == "string" then destinos[para] = type(fn) == "function" and fn or nil end
+end
+function B.VentanaChat(para)
+	local general = rawget(_G, "DEFAULT_CHAT_FRAME")
+	if para == "general" then return general end
+	if para == "misiones" then
+		local fn = destinos.misiones
+		if fn then
+			local ok, cf = pcall(fn)
+			if ok and abierta(cf) then return cf end
+		end
+		return general
+	end
+	if respuesta and abierta(respuesta) then return respuesta end
+	return general
+end
+function B.LineaChat(texto, para)
+	local cf = B.VentanaChat(para)
+	if cf and cf.AddMessage then cf:AddMessage(texto) end
+end
+-- 1.7.7 (mejora 9): deja `texto` escrito en tu caja del chat (tú eliges el canal y das Intro; nunca se manda
+-- solo). Primero ChatFrameUtil.OpenChat (el juego lo tiene siempre); ChatFrame_OpenChat solo existe con la
+-- opción vieja loadDeprecationFallbacks. No es protegido: responde a tu clic también en pelea. -> true si quedó
+function B.AbrirChat(texto, cf)
+	if type(texto) ~= "string" then return false end
+	local U = rawget(_G, "ChatFrameUtil")
+	local abrir = type(U) == "table" and rawget(U, "OpenChat") or nil
+	if type(abrir) == "function" and pcall(abrir, texto, cf) then return true end
+	local viejo = rawget(_G, "ChatFrame_OpenChat")
+	if type(viejo) == "function" and pcall(viejo, texto, cf) then return true end
+	return false
+end
+
+function B.ConRespuestaEn(cf, fn, ...)
+	local antes = respuesta
+	respuesta = abierta(cf) and cf or nil
+	local r = { pcall(fn, ...) }
+	respuesta = antes
+	if not r[1] then error(r[2], 0) end
+	return unpack(r, 2)
+end
+
 function B.Escribir(...)
 	local n = select("#", ...)
 	local partes = {}
 	for i = 1, n do partes[i] = tostring((select(i, ...))) end
-	DEFAULT_CHAT_FRAME:AddMessage(PREFIJO .. table.concat(partes, " "))
+	B.LineaChat(PREFIJO .. table.concat(partes, " "))
 end
 
 B.DISCORD = "https://discord.gg/hUNjA6BJwh"
@@ -82,7 +143,8 @@ function B.NombreCalidad(q)
 	return (type(nombre) == "string" and nombre ~= "") and nombre or nil
 end
 
-B.Publicar("Escribir", "Sonido", "Comillas", "NombreReputacion", "NombreCalidad", "DISCORD")
+B.Publicar("Escribir", "Sonido", "Comillas", "NombreReputacion", "NombreCalidad", "DISCORD", "LineaChat", "VentanaChat",
+	"DestinoChat", "AbrirChat")
 
 -- 1.5.6 (R4/R7): ¿algo de Alfa se anima ahora a la vista? (la intro del lobo, las notas
 -- de versión, un anuncio grande). Lo pesado que puede esperar (cargar el mapa a pie,

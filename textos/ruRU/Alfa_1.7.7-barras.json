@@ -1,0 +1,12 @@
+{
+ "Tus barras de acción": "Ваши панели команд",
+ "Juega como siempre, también cambiando de actitud o de forma en una pelea.": "Играйте как обычно, в том числе меняя стойку или облик в бою.",
+ "Una vez la barra se quedó en otra página (%s).": "Один раз панель осталась на другой странице (%s).",
+ "%d veces la barra se quedó en otra página (la última, %s).": "%d раз панель осталась на другой странице (последний — %s).",
+ "Al empezar una pelea, tu tecla %s hacía otra cosa (%s).": "В начале боя ваша клавиша %s делала другое (%s).",
+ "%d cambios de barra, todos bien.": "%d смен панели, все в порядке.",
+ "Funciones viejas del juego": "Старые функции игры",
+ "Nada que hacer: Alfa solo lo lee.": "Ничего делать не нужно: Alfa только читает это.",
+ "El juego las trae prendidas.": "В игре они включены.",
+ "El juego las trae apagadas.": "В игре они выключены."
+}

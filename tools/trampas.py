@@ -15,6 +15,15 @@ Cada trampa salió en el juego de verdad (CLAUDE.md, «Trampas que salieron»):
     `tonumber()` sin nada. Daba 10 avisos falsos. N.LeerNumero(v) sigue siendo lo corto.)
   * `ShowUIPanel(` en src/          abre ventanas del juego desde Alfa (contamina y
                                      el juego bloquea; nunca desde Alfa)
+  * (1.7.7, B-8) `HideUIPanel(`, `FCF_Close(`, `FCF_ResetChatWindows(` o `ResetChatWindows(` fuera de
+                                     src/Alfa_Comodidades/Pestanas.lua: en pelea el juego los bloquea en
+                                     silencio (sin ADDON_ACTION_BLOCKED) y el restablecer borra el chat del
+                                     jugador; solo Pestanas.lua cierra (fuera de pelea) lo que Alfa abrió
+  * (1.7.7, mejora 10) `:AddMessage(` fuera de motor/Alfa/Base/Varios.lua: todo lo que Alfa escribe en
+                                     tu chat va por la salida única (N.Escribir / N.LineaChat)
+  * (1.7.7, mejora 24) `ConfirmTalentWipe(` en cualquier parte: reiniciar los talentos cuesta oro y
+                                     borra lo que elegiste; Alfa solo te lleva al instructor
+                                     (M.LlevarAReiniciar), nunca los reinicia por su cuenta
   * `pairs(` en un bucle que cede    (M.Ceder / coroutine.yield dentro de un `for ... in pairs`):
                                      otro escribe en la tabla mientras la tarea duerme y
                                      `next` truena; saca la lista de claves antes
@@ -108,6 +117,11 @@ def and_trunca(linea: str) -> bool:
 
 
 _SHOWUIPANEL = re.compile(r"(?<![\w.:])ShowUIPanel\s*\(")
+_CIERRA_CHAT = re.compile(r"(?<![\w.:])(HideUIPanel|FCF_Close|FCF_ResetChatWindows|ResetChatWindows)\s*\(")
+_ADDMESSAGE = re.compile(r":\s*AddMessage\s*\(")
+SOLO_PESTANAS = "src/Alfa_Comodidades/Pestanas.lua"
+SALIDA_UNICA = "motor/Alfa/Base/Varios.lua"
+_REINICIA_TALENTOS = re.compile(r"(?<![\w.:])ConfirmTalentWipe\s*\(")
 _ABRE = re.compile(r"\b(function|do|then|repeat|elseif)\b")
 _CIERRA = re.compile(r"\b(end|until)\b")
 _PALABRA = re.compile(r"\b(function|do|then|repeat|elseif|end|until)\b")
@@ -193,7 +207,7 @@ ACEPTADAS = RAIZ / "tools" / "trampas.json"
 
 
 def revisar() -> list[tuple]:
-    """-> [(archivo, línea, clase, mensaje)]; clase: and | ShowUIPanel | pairs."""
+    """-> [(archivo, línea, clase, mensaje)]; clase: and | ShowUIPanel | pairs | cierraChat | AddMessage | ConfirmTalentWipe."""
     hallazgos = []
     for base in BASES:
         carpeta = RAIZ / base
@@ -216,6 +230,13 @@ def revisar() -> list[tuple]:
                     hallazgos.append((rel, n, "and", "«local a, b = X and f()» deja solo el primer valor (usa if X then a, b = f() end)"))
                 if base == "src" and _SHOWUIPANEL.search(linea):
                     hallazgos.append((rel, n, "ShowUIPanel", "ShowUIPanel desde Alfa (nunca: el juego bloquea lo que toca después)"))
+                m = _CIERRA_CHAT.search(linea)
+                if m and rel != SOLO_PESTANAS:
+                    hallazgos.append((rel, n, "cierraChat", m.group(1) + " fuera de Pestanas.lua (en pelea se bloquea en silencio; el chat del jugador no se toca)"))
+                if _ADDMESSAGE.search(linea) and rel != SALIDA_UNICA:
+                    hallazgos.append((rel, n, "AddMessage", "AddMessage fuera de la salida única (usa N.Escribir o N.LineaChat)"))
+                if _REINICIA_TALENTOS.search(linea):
+                    hallazgos.append((rel, n, "ConfirmTalentWipe", "ConfirmTalentWipe desde Alfa (nunca: solo lleva al instructor con M.LlevarAReiniciar)"))
             for n in bucles_que_ceden(limpio):
                 if not ok(n):
                     hallazgos.append((rel, n, "pairs", "pairs() en un bucle que cede (saca la lista de claves antes)"))

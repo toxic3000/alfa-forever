@@ -272,7 +272,16 @@ RAID_CLASS_COLORS = { WARRIOR = { r = 0.78, g = 0.61, b = 0.43, colorStr = "ffc7
 for _, c in pairs({ "MAGE", "PRIEST", "ROGUE", "DRUID", "HUNTER", "SHAMAN", "PALADIN", "WARLOCK" }) do RAID_CLASS_COLORS[c] = { r = 0.5, g = 0.5, b = 0.9, colorStr = "ff8080e6" } end
 ITEM_QUALITY_COLORS = {}
 for q = 0, 7 do ITEM_QUALITY_COLORS[q] = { r = 0.6, g = 0.6, b = 0.6, hex = "|cff999999" } end
-C_ClassColor = { GetClassColor = function(f) local c = RAID_CLASS_COLORS[f] return c and CreateColor(c.r, c.g, c.b, 1) end }
+-- 1.7.7 (K3): como el juego, con la clase secreta el color sale con r, g, b secretos (se pueden
+-- pasar a SetStatusBarColor/SetVertexColor, no leer). Antes daba nil y Alfa caía al verde.
+C_ClassColor = { GetClassColor = function(f)
+  if issecretvalue(f) then
+    local c = RAID_CLASS_COLORS[SECRETO_VALOR(f)]
+    return c and CreateColor(SECRETO(c.r), SECRETO(c.g), SECRETO(c.b), 1)
+  end
+  local c = RAID_CLASS_COLORS[f]
+  return c and CreateColor(c.r, c.g, c.b, 1)
+end }
 LOCALIZED_CLASS_NAMES_MALE = { WARRIOR = "Guerrero" }
 CLASS_ICON_TCOORDS = {}
 

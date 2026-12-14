@@ -633,3 +633,8 @@ function K.Leer(def)
 	if ok and type(r) == "table" then return r end
 	return sinDato()
 end
+
+-- 1.7.7 (37): una sola lectura del arma para todo Alfa (Mazmorras la usa antes del jefe: piedra de afilar o contrapeso).
+--   AlfaInicio.Arma(mano) -> { tiene, resto } | nil   mano 0 = principal, 1 = secundaria; nil: el juego no lo deja saber
+AlfaInicio = type(rawget(_G, "AlfaInicio")) == "table" and rawget(_G, "AlfaInicio") or {}
+AlfaInicio.Arma = function(mano) return encantamiento(mano == 1 and 1 or 0) end

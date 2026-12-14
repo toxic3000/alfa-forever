@@ -58,3 +58,6 @@ EN["En %d min, ningún trabajo de fondo pasó de 8 ms."] = "In %d min, no backgr
 EN["El tirón más largo con causa: %d ms (%s)."] = "The longest stutter with a known cause: %d ms (%s)."
 EN["Alfa sin tirones mientras juegas"] = "Alfa without stutters while you play"
 EN["Juega 20 minutos o más, como siempre: Alfa se mide sola y lo marca aquí."] = "Play for 20 minutes or more, as always: Alfa measures itself and marks it here."
+
+-- 1.7.7 (chat: mejora 8, /alfa rendimiento)
+EN["Tus líneas de misiones en grupo: %d al grupo, %d solo en tu chat (nadie más la llevaba) y %d sin saberlo."] = "Your quest lines in a group: %d to the group, %d only in your chat (nobody else had it) and %d unknown."

@@ -1,0 +1,12 @@
+{
+ "Tus barras de acción": "你的动作条",
+ "Juega como siempre, también cambiando de actitud o de forma en una pelea.": "照常游戏，包括在战斗中切换姿态或形态。",
+ "Una vez la barra se quedó en otra página (%s).": "有一次动作条停在了别的页 (%s)。",
+ "%d veces la barra se quedó en otra página (la última, %s).": "动作条有 %d 次停在了别的页面（最近一次：%s）。",
+ "Al empezar una pelea, tu tecla %s hacía otra cosa (%s).": "战斗开始时，你的 %s 键在做别的事（%s）。",
+ "%d cambios de barra, todos bien.": "动作条切换 %d 次，全部正常。",
+ "Funciones viejas del juego": "游戏的旧功能",
+ "Nada que hacer: Alfa solo lo lee.": "无需操作：Alfa 只是读取。",
+ "El juego las trae prendidas.": "游戏中已开启。",
+ "El juego las trae apagadas.": "游戏中已关闭。"
+}

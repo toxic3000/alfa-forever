@@ -145,6 +145,10 @@ step("Lya en grupo: platican poquito, nunca en combate ni en instancias; apagado
   IsInGroup = function() return true end
   UnitName = function(u) if u == "player" then return "Toxic" end return nil end
   UnitInParty = function(n) return n == "Luz" or n == "Sol" end
+  -- 1.7.7 (13): sola no platica (antes hablaba con una Lya que no estaba); la de Sol saluda y ya hay con quién
+  conLya(function() check(not Gr.Platicar(), "Lya platicó sin otra Lya en el grupo") end)
+  conLya(function() Gr.Mensaje("1H", "PARTY", "Sol-Reino") end)
+  for i = #enviados, 1, -1 do enviados[i] = nil end
   local n = #dichos
   conLya(function() check(Gr.Platicar(), "Lya no platicó en grupo") end)
   check(#enviados == 1 and enviados[1].t:match("^1C|%d$"), "la plática no salió como 1C|n")

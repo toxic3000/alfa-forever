@@ -1,0 +1,21 @@
+{
+  "Comparo tu equipo con la rama de tu plan: %s.": "我用你计划的专精比较你的装备：%s。",
+  "Comparo tu equipo con %s, la rama que elegiste en Ajustes.": "我用 %s 比较你的装备，这是你在设置里选的专精。",
+  "Comparo tu equipo con %s, la rama donde tienes más talentos.": "我用 %s 比较你的装备，这是你天赋点最多的专精。",
+  "Comparo tu equipo con %s, la rama de fábrica de tu clase.": "我用 %s 比较你的装备，这是你职业的默认专精。",
+  "ranura vacía": "空栏位",
+  "Usa la piedra de afilar que llevas: tu arma no tiene nada": "用上你带着的磨刀石：你的武器上什么都没有",
+  "Usa el contrapeso que llevas: tu arma no tiene nada": "用上你带着的平衡石：你的武器上什么都没有",
+  "%d mejora para ti": "%d 件适合你的提升",
+  "%d mejoras para ti": "%d 件适合你的提升",
+  "¿Alfa sabe si ya aprendiste Placas o Malla?": "Alfa 知道你是否已学会板甲或锁甲吗？",
+  "Al llegar al 40, antes de entrenar, mira una pieza de placas o malla de tus bolsas: no debe llevar flecha verde.": "到 40 级训练之前，看看背包里的板甲或锁甲：它不应有绿色箭头。",
+  "Sin aprenderla, el juego decía que sí te la podías poner: Alfa ya no la ofrece.": "未学会时，游戏说你可以穿上：Alfa 不再推荐它。",
+  "Sin aprenderla, el juego ya decía que no te la podías poner.": "未学会时，游戏本就说你不能穿上。",
+  "aprende Placas o Malla con tu instructor": "去训练师那里学习板甲或锁甲",
+  "Ya puedes ponerte 1 pieza que llevas en tus bolsas.": "你包里有 1 件装备现在可以穿了。",
+  "Ya puedes ponerte %d piezas que llevas en tus bolsas.": "你包里有 %d 件装备现在可以穿了。",
+  "Aprende Placas o Malla con tu instructor: llevas piezas que ya te tocan.": "去训练师那里学习板甲或锁甲：你包里有现在就能穿的装备。",
+  "Usar mi plan": "使用我的方案",
+  "Aprende Placas o Malla con tu instructor: así Alfa también te ofrece esas piezas.": "去训练师那里学习板甲或锁甲：这样 Alfa 也会推荐这些装备。"
+}

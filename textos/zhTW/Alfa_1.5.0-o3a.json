@@ -332,7 +332,6 @@
  "En el botín o en una tirada, una línea bajo el objeto de misión que alguien de tu grupo necesita y tú no. Alfa no tira ni dice nada por ti.": "拾取或擲骰時，在隊伍裡有人需要而你不需要的任務物品下顯示一行。Alfa 不會替你擲骰或說話。",
  "En el chat del grupo": "在隊伍聊天中",
  "Contarle a mi grupo cómo van mis misiones": "告訴隊伍我的任務進度",
- "Una línea en el chat del grupo con el enlace de la misión cuando terminas sus metas, y otra cuando está lista para entregar. La ve todo tu grupo, use Alfa o no. Nunca si vas solo ni en banda.": "完成任務目標時，在隊伍聊天發一行帶任務連結的訊息，可以交任務時再發一行。整個隊伍都看得到，不管有沒有 Alfa。單人或團隊中從不發送。",
  "Avisar cuando consigo un objeto que inicia una misión": "拾取開始任務的物品時提醒",
  "Una línea en el chat del grupo con el objeto y la misión que inicia.": "在隊伍聊天發一行，寫明物品和它開始的任務。",
  "Ver también mis líneas en mi chat": "在我的聊天裡也顯示我的訊息",
@@ -395,5 +394,6 @@
  "Entrega sola las misiones de tus guías. Mantén Mayús para no entregar.": "自動交付你的指南任務。按住 Shift 則不交付。",
  "Te sugiere metas de más adelante cuando pasas cerca. Salen bajo el paso, en «Mientras estás aquí»: clic para ir; clic derecho para quitarla (quitada dos veces, no vuelve en esta zona).": "你路過時會推薦之後步驟的目標。它們出現在步驟下方的「你在這裡時」：點擊前往；右鍵移除（移除兩次後，本地區不再出現）。",
  "Un botón pequeño con el lobo. Clic: abre Alfa; clic derecho: el menú; arrástralo a donde quieras. Se esconde con la guía en combate y en mazmorras si ahí la ocultas.": "一個小狼按鈕。點擊：開啟 Alfa；右鍵：選單；可拖到任意位置。如果在戰鬥或地城中隱藏指南，它也會一起隱藏。",
- "Se abre solo cuando alguien de tu grupo usa Alfa: su nivel, su paso y lo que le falta; clic en un nombre y la flecha lo sigue. Si lo cierras, se queda cerrado; /alfa party lo abre.": "隊伍中有人使用 Alfa 時自動開啟：等級、步驟和還差什麼；點擊名字，箭頭就跟隨他。關閉後保持關閉；/alfa party 可再開啟。"
+ "Se abre solo cuando alguien de tu grupo usa Alfa: su nivel, su paso y lo que le falta; clic en un nombre y la flecha lo sigue. Si lo cierras, se queda cerrado; /alfa party lo abre.": "隊伍中有人使用 Alfa 時自動開啟：等級、步驟和還差什麼；點擊名字，箭頭就跟隨他。關閉後保持關閉；/alfa party 可再開啟。",
+ "Una línea en el chat del grupo con el enlace de la misión al terminar sus metas y otra al tenerla lista, si alguien más del grupo la lleva. La ve todo tu grupo. Nunca solo ni en banda.": "完成任務目標時，在隊伍聊天發一行帶任務連結的訊息，可以交任務時再發一行，只在隊伍裡還有人接了這個任務時。整個隊伍都看得到。單人或團隊中從不發送。"
 }

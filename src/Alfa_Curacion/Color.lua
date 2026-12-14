@@ -13,6 +13,12 @@
 -- migración; al elegir un modo nuevo se ajusta solo (SETTING_CHANGED).
 -- Nada aquí lee la vida ni la clase si llegan secretas: van directo a la
 -- barra (C_ClassColor y UnitHealthPercent con su curva).
+--
+-- 1.7.7 (frente G): «Por clase» pinta el TONO de cada persona dentro de su
+-- clase (Tonos.lua: M.Tonos.De / M.Tonos.Color). El 1.º es el color de
+-- siempre; dos de la misma clase ya no se ven iguales. La intensidad de los
+-- tonos mueve el croma con la luz fija (la tabla ya viene por intensidad).
+-- Con la clase secreta, el camino de antes (color de clase con opacidad).
 
 local ADDON, M = ...
 local N = AlfaNucleo
@@ -124,6 +130,24 @@ local function colorNombre(c, r, g, b)
 	end
 end
 
+-- 1.7.7: el hueco que va con un color de barra ya hecho (un tono): el mismo
+-- tinte de antes (clase × 0.1 + 0.02 con la barra = clase × 0.5 + 0.04).
+function M.HuecoDe(r, g, b)
+	return r * 0.2 + 0.012, g * 0.2 + 0.012, b * 0.2 + 0.017
+end
+local function pintarTono(c, r, g, b)
+	c.barra:SetStatusBarColor(r, g, b, 1)
+	local hr, hg, hb = M.HuecoDe(r, g, b)
+	c.barra.fondo:SetVertexColor(hr, hg, hb, 0.75)
+end
+M.PintarTono = pintarTono
+
+-- El tono de una clase legible (1.7.7). -> r, g, b | nil
+local function tono(clase, i)
+	if type(clase) ~= "string" or not M.Tonos then return nil end
+	return M.Tonos.Color(clase, i or 1)
+end
+
 -- El hueco de la barra con un color secreto (no se multiplica).
 local function huecoNeutro(c)
 	c.barra.fondo:SetVertexColor(0.05, 0.055, 0.065, 0.85)
@@ -141,10 +165,16 @@ end
 M.FraccionVida = fraccion
 
 -- Color de clase de un compañero de verdad. -> true si pintó
+-- (1.7.7: con la clase legible, su tono dentro de la clase: Tonos.lua)
 local function porClase(b, okC, clase, r, g, bb)
 	local c = b.cuerpo
 	if r then
-		M.PintarBarra(c, r, g, bb)
+		local tr, tg, tb = tono(clase, M.Tonos and M.Tonos.De(b.unidad, b.esJugador))
+		if tr then
+			pintarTono(c, tr, tg, tb)
+		else
+			M.PintarBarra(c, r, g, bb)
+		end
 		return true
 	end
 	if okC and secreto(clase) then
@@ -209,8 +239,8 @@ function M.PintarColor(b)
 end
 
 -- -> r, g, b de la barra (ya con la intensidad) para una clase y una vida: la
--- vista previa de la página y los marcos de prueba.
-function M.ColorPara(clase, vida)
+-- vista previa de la página y los marcos de prueba. (1.7.7: i = su tono)
+function M.ColorPara(clase, vida, i)
 	local modo = M.ModoColor()
 	local r, g, b
 	if modo == "unico" then
@@ -218,6 +248,8 @@ function M.ColorPara(clase, vida)
 	elseif modo == "vida" then
 		r, g, b = M.ColorSegunVida(vida or 1)
 	else
+		local tr, tg, tb = tono(clase, i)
+		if tr then return tr, tg, tb end
 		r, g, b = M.ColorDeClase(clase or "")
 		if not r then local v = M.VERDE r, g, b = v[1], v[2], v[3] end
 	end
@@ -226,7 +258,8 @@ function M.ColorPara(clase, vida)
 end
 
 -- Un marco de prueba (pintarFalso de Marcos.lua): e = { nombre, clase, vida, ... }
-function M.ColorFalso(c, e)
+-- (1.7.7: i = su tono, repartido como en un grupo de verdad)
+function M.ColorFalso(c, e, i)
 	local r, g, b = M.ColorDeClase(e[2] or "")
 	local modo = M.ModoColor()
 	if modo == "unico" then
@@ -236,7 +269,14 @@ function M.ColorFalso(c, e)
 		M.PintarBarra(c, M.ColorSegunVida(tonumber(e[3]) or 1))
 		colorNombre(c, r, g, b)
 	else
-		if r then M.PintarBarra(c, r, g, b) else local v = M.VERDE M.PintarBarra(c, v[1], v[2], v[3]) end
+		local tr, tg, tb = tono(e[2], i)
+		if tr then
+			pintarTono(c, tr, tg, tb)
+		elseif r then
+			M.PintarBarra(c, r, g, b)
+		else
+			local v = M.VERDE M.PintarBarra(c, v[1], v[2], v[3])
+		end
 		c.nombre:SetTextColor(1, 1, 1, 1)
 	end
 end

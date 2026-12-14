@@ -685,7 +685,8 @@ function T.Aplicar(plan, alTerminar)
 	local puede, razon, textoJuego = T.PuedeEditar(config)
 	if not puede then return false, razon, textoJuego end
 	if #plan.compras == 0 then return false, "nada" end
-	local resumen = { compradas = 0, fallos = {}, reservados = T.NombresReservados(plan) }
+	-- 1.7.7 (21): nodos = los que se compraron (Hechizos.lua revisa si su golpe quedó en tu barra)
+	local resumen = { compradas = 0, fallos = {}, reservados = T.NombresReservados(plan), nodos = {} }
 	local fallado = {}
 	for _, c in ipairs(plan.compras) do
 		if fallado[c.nodo] then
@@ -694,6 +695,7 @@ function T.Aplicar(plan, alTerminar)
 			local ok, bien = pcall(C_Traits.PurchaseRank, config, c.nodo)
 			if ok and R(bien) then
 				resumen.compradas = resumen.compradas + 1
+				resumen.nodos[#resumen.nodos + 1] = c.nodo
 			else
 				local r = razonDeNodo(config, c.nodo)
 				fallado[c.nodo] = r

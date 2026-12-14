@@ -99,6 +99,8 @@ PASO("con el comerciante: una tarjeta que reparte lo que llevas", function()
 end)
 
 PASO("una visita nueva, una tarjeta nueva; cerrada, nada", function()
+  -- (1.7.7, mejora 7: con lo mismo en la bolsa vuelve a salir pasados 20 minutos; prueba_177_comerciante.lua)
+  NOW = NOW + 21 * 60
   abrir("MERCHANT_SHOW")
   REVISA(#mias() == 1, "en la visita siguiente salen " .. #mias())
   FIRE_EVENT("MERCHANT_CLOSED")

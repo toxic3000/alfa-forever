@@ -35,6 +35,14 @@ M.NOVEDADES = {
 -- prueba_156_ruido.lua) fallan si la versión de tools/alfa.json no trae la suya.
 ---------------------------------------------------------------------------
 M.NOTAS = {
+	{ version = "1.7.7", titulo = "Cada cosa en su lugar", puntos = {
+		{ "ic-guia", "Los botones del paso van con tu recuadro: si lo cierras, se van con él y su tecla sigue sirviendo. Al entregar, el recuadro te dice cómo sigue la historia.", "rutas" },
+		{ "ic-manada", "La primera vez que entras a un grupo, Alfa te ofrece una pestaña «Grupo» en el chat. Clic derecho en una pestaña para hacer otras a tu manera." },
+		{ "ic-curacion", "En los cuadritos del grupo, cada quien lleva su propio tono de su clase: dos guerreros ya no se ven iguales." },
+		{ "ic-lista", "Al grupo solo va lo que le sirve, y «Pedírsela» funciona con quien no usa Alfa: escribe en el grupo con tu clic." },
+		{ "ic-talentos", "Tu personaje, mejor armado: la habilidad nueva a tu barra, lo que llega en tus próximos niveles y «Ponte esto» que sabe de tu arma y de tu plan." },
+		{ "ic-reloj", "El seguimiento del juego ya no se esconde en plena pelea, para que tus barras de acción no se muevan." },
+	} },
 	{ version = "1.7.6", titulo = "Sin ir y venir", puntos = {
 		{ "ic-guia", "Si la guía te lleva a terminar algo en una zona por la que ya pasaste, luego sigue por donde ibas: ya no te regresa al otro lado del mar por lo que quedó atrás.", "rutas" },
 		{ "ic-ruta", "Antes de cruzar el mar, la guía recoge lo que quedó de tu nivel de este lado. Al acabar la ruta, lo de este lado va primero: cruzas una sola vez." },

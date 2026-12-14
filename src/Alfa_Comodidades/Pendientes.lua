@@ -68,11 +68,8 @@ function Pd.Responder(nombre)
 	nombre = texto(nombre)
 	if not nombre then return false end
 	local t = "/w " .. nombre .. " "
-	local CFU = rawget(_G, "ChatFrameUtil")
-	if type(CFU) == "table" and type(CFU.OpenChat) == "function" and pcall(CFU.OpenChat, t) then return true end
-	local abrir = rawget(_G, "ChatFrame_OpenChat")
-	if type(abrir) == "function" and pcall(abrir, t) then return true end
-	return false
+	-- 1.7.7 (mejora 9): una sola forma de dejar algo en tu caja del chat (N.AbrirChat, motor/Alfa/Base/Varios.lua)
+	return N.AbrirChat and N.AbrirChat(t) or false
 end
 
 local function cortar(s)

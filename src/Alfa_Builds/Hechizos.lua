@@ -126,6 +126,32 @@ function Hc.Libro()
 	return mejor
 end
 
+-- 1.7.7 (23): ¿sabes este hechizo? Por su id (el juego) o por su nombre en tu libro (una misión de
+-- clase enseña con un hechizo «de aprender» que se llama igual que lo que aprendes).
+local nombresLibro
+function Hc.Sabe(id)
+	id = tonumber(id)
+	if not id then return false end
+	local SB = rawget(_G, "C_SpellBook")
+	for _, f in ipairs({ type(SB) == "table" and SB.IsSpellKnown or false, rawget(_G, "IsPlayerSpell") or false, rawget(_G, "IsSpellKnown") or false }) do
+		if type(f) == "function" then
+			local ok, si = pcall(f, id)
+			if ok and N.Leer(si) == true then return true end
+		end
+	end
+	local n = nombre(id)
+	if not n then return false end
+	if not nombresLibro then
+		nombresLibro = {}
+		cadaHechizo(function(h)
+			local x = nombre(h)
+			if x then nombresLibro[x] = true end
+		end)
+	end
+	return nombresLibro[n] == true
+end
+function Hc.OlvidarLibro() nombresLibro = nil end
+
 local function hayAccion(c)
 	local AB = rawget(_G, "C_ActionBar")
 	local f = (type(AB) == "table" and AB.HasAction) or rawget(_G, "HasAction")
@@ -310,6 +336,240 @@ function Hc.RevisarNivel(nivel)
 end
 
 ---------------------------------------------------------------------------
+-- 1.7.7 (21): la habilidad nueva, a tu barra (si el juego no la puso).
+-- Un golpe que aprendes con un talento (Aplicar) o con tu instructor de clase
+-- y que no queda en ninguna casilla: un aviso con «Ponerla en mi barra». Solo
+-- casillas vacías, con tu clic y fuera de pelea. Si el juego ya la puso
+-- (SPELL_PUSHED_TO_ACTIONBAR) o ya está en tus barras con cualquier rango, nada;
+-- un pasivo o un rango nuevo, tampoco (los rangos son de «Actualizar mis barras»).
+-- La sonda callada de /alfa confirmar anota si el juego la empujó.
+--   Hc.Aprendidos(ids)  ; Hc.SinBarra(ids) -> { id... } ; Hc.PonerEnBarra(ids) -> casillas puestas | nil (espera la pelea)
+--   Hc.Destinos() -> { casilla... } (una vacía de tu barra a la vista y, en guerrero, una de cada actitud que uses)
+---------------------------------------------------------------------------
+Hc.ESPERA_BARRA = 3 -- s tras aprender: el juego empuja a la barra en ese rato
+local empujados, porRevisar = {}, {}
+local ultimos = {} -- lo que dijo el último aviso (sirve mientras quede alguno sin casilla)
+local instructorAbierto = false
+
+-- (sin cómo preguntarlo, cuenta como pasivo: mejor callar que ofrecer un pasivo)
+local function pasivo(id)
+	local S = rawget(_G, "C_Spell")
+	local f = (type(S) == "table" and S.IsSpellPassive) or rawget(_G, "IsPassiveSpell")
+	if type(f) ~= "function" then return true end
+	local ok, v = pcall(f, id)
+	if not ok then return true end
+	v = N.Leer(v)
+	return v == true or v == 1
+end
+
+-- La casilla donde ya está (por su id o por su nombre: otro rango cuenta).
+local function enBarras(id)
+	local n = nombre(id)
+	for c = 1, CASILLAS do
+		local h = hechizoEn(c)
+		if h and (h == id or (n and nombre(h) == n)) then return c end
+	end
+	return nil
+end
+Hc.EnBarras = enBarras
+
+function Hc.SinBarra(ids)
+	local out, vistos = {}, {}
+	for _, id in ipairs(ids or {}) do
+		id = tonumber(id)
+		if id and not vistos[id] then
+			vistos[id] = true
+			if not empujados[id] and not pasivo(id) and nombre(id) and not enBarras(id) then out[#out + 1] = id end
+		end
+	end
+	return out
+end
+
+-- Las barras de actitud del guerrero (73-84, 85-96 y 97-108: GetBonusBarOffset 1, 2 y 3).
+local function barraDe(desplazo) return desplazo and desplazo > 0 and (72 + (desplazo - 1) * 12) or 0 end
+local function vaciaEn(desde)
+	for c = desde + 1, desde + 12 do if not hayAccion(c) then return c end end
+	return nil
+end
+local function usada(desde)
+	for c = desde + 1, desde + 12 do if hayAccion(c) then return true end end
+	return false
+end
+
+local BARRAS_EXTRA = { [60] = "MultiBarBottomLeft", [48] = "MultiBarBottomRight", [24] = "MultiBarRight", [36] = "MultiBarLeft" }
+function Hc.Destinos()
+	-- (en Forever es C_ActionBar.GetBonusBarOffset; el global quizá no existe)
+	local CA = rawget(_G, "C_ActionBar")
+	local f = (type(CA) == "table" and CA.GetBonusBarOffset) or rawget(_G, "GetBonusBarOffset")
+	local desplazo = 0
+	if type(f) == "function" then
+		local ok, v = pcall(f)
+		desplazo = ok and N.LeerNumero(v) or 0
+	end
+	local base = barraDe(desplazo)
+	local out = {}
+	local c = vaciaEn(base)
+	if not c then
+		-- (las barras de más, solo si se ven: 61-72 abajo a la izquierda, 49-60 abajo a la derecha, 25-36 y 37-48 a la derecha)
+		for _, otra in ipairs({ 60, 48, 24, 36 }) do
+			local marco = rawget(_G, BARRAS_EXTRA[otra])
+			local oculta = type(marco) == "table" and type(marco.IsShown) == "function" and not marco:IsShown()
+			c = not oculta and vaciaEn(otra) or nil
+			if c then break end
+		end
+	end
+	out[#out + 1] = c
+	local _, clase = UnitClass("player")
+	if N.Leer(clase) == "WARRIOR" then
+		for d = 1, 3 do
+			local b = barraDe(d)
+			if b ~= base and usada(b) then out[#out + 1] = vaciaEn(b) end
+		end
+	end
+	local limpio = {}
+	for _, x in pairs(out) do if x then limpio[#limpio + 1] = x end end
+	return limpio
+end
+
+local function ponerYa(ids)
+	if GetCursorInfo and GetCursorInfo() then
+		N.Imprimir(L["Primero suelta lo que llevas en el cursor y vuelve a tocar el botón."])
+		return 0
+	end
+	local S = rawget(_G, "C_Spell")
+	local levantar = (type(S) == "table" and S.PickupSpell) or rawget(_G, "PickupSpell")
+	if not (PlaceAction and type(levantar) == "function") then return 0 end
+	-- (si ya los pusiste tú mientras tanto, nada que decir)
+	local pendientes = Hc.SinBarra(ids)
+	if #pendientes == 0 then return 0 end
+	local puestas, nombres = 0, {}
+	cambiando = true
+	for _, id in ipairs(pendientes) do
+		local una = false
+		for _, c in ipairs(Hc.Destinos()) do
+			if not hayAccion(c) then
+				levantar(id)
+				PlaceAction(c)
+				if ClearCursor then ClearCursor() end
+				if hechizoEn(c) == id then
+					puestas, una = puestas + 1, true
+					if visto then visto[c] = id end
+				end
+			end
+		end
+		if una then nombres[#nombres + 1] = nombre(id) end
+	end
+	cambiando = false
+	if #nombres > 0 then
+		N.Imprimir(format(L["Puse %s en tu barra."], concat(nombres, ", ")))
+	else
+		N.Imprimir(L["No hay casillas vacías en tu barra: arrástralo desde tu libro de hechizos."])
+	end
+	return puestas
+end
+
+function Hc.PonerEnBarra(ids)
+	if enPelea() then
+		N.Imprimir(L["Lo pongo en tu barra al terminar la pelea."])
+		N.FueraDeCombate("builds.barraNueva", function() seguro(ponerYa, ids) end)
+		return nil
+	end
+	return ponerYa(ids)
+end
+
+-- La sonda: ¿el juego empuja él solo el golpe nuevo a tu barra?
+local function sonda(empujo)
+	local d = N.DatosPersonaje(M.ID)
+	d.barraSonda = type(d.barraSonda) == "table" and d.barraSonda or { si = 0, no = 0 }
+	if empujo then d.barraSonda.si = (d.barraSonda.si or 0) + 1 else d.barraSonda.no = (d.barraSonda.no or 0) + 1 end
+end
+
+local function revisarNuevos()
+	if enPelea() then
+		N.FueraDeCombate("builds.barraNueva.revisar", function() seguro(revisarNuevos) end)
+		return
+	end
+	local ids = {}
+	for id in pairs(porRevisar) do ids[#ids + 1] = id end
+	for k in pairs(porRevisar) do porRevisar[k] = nil end
+	sort(ids)
+	local activos = {}
+	for _, id in ipairs(ids) do
+		if not pasivo(id) and nombre(id) then
+			activos[#activos + 1] = id
+			sonda(empujados[id] ~= nil)
+		end
+	end
+	local lista = Hc.SinBarra(activos)
+	if #lista == 0 then return end
+	local nombres = {}
+	for i, id in ipairs(lista) do nombres[i] = nombre(id) end
+	ultimos = lista
+	local K = N.Kit
+	local a = K.Aviso({ id = "builds.barraNueva", icono = "ic-talentos", tono = "acento", duracion = 20, lya = false, sirve = "builds.barraNueva",
+		titulo = #lista == 1 and format(L["%s no está en tus barras"], nombres[1]) or L["Tus golpes nuevos no están en tus barras"],
+		texto = #lista == 1 and L["Un golpe nuevo solo sirve si lo puedes apretar: lo pongo en una casilla vacía."]
+			or format(L["%s: los pongo en casillas vacías."], concat(nombres, ", ")),
+		accion = { texto = #lista == 1 and L["Ponerla en mi barra"] or L["Ponerlas en mi barra"], alClic = function() Hc.PonerEnBarra(lista) end } })
+	if a and M.IconoEnAviso then M.IconoEnAviso(a, N.Cliente.IconoHechizo and N.Cliente.IconoHechizo(lista[1])) end
+	return lista
+end
+Hc.RevisarNuevos = revisarNuevos
+
+function Hc.Aprendidos(ids)
+	local hay = false
+	for _, id in ipairs(ids or {}) do
+		id = tonumber(id)
+		if id then porRevisar[id], hay = true, true end
+	end
+	if hay then N.Una("builds.barraNueva", Hc.ESPERA_BARRA, function() seguro(revisarNuevos) end) end
+end
+
+-- (en «Lo que me perdí» sirve mientras quede alguno sin casilla)
+if N.SirveSi then N.SirveSi("builds.barraNueva", function() return #Hc.SinBarra(ultimos) > 0 end) end
+
+N.Evento("SPELL_PUSHED_TO_ACTIONBAR", function(_, id)
+	id = N.LeerNumero(id)
+	if id then empujados[id] = GetTime and GetTime() or 0 end
+end)
+-- Tu instructor de clase (no el de oficios ni el de mascotas): lo que aprendes ahí.
+local function deClase()
+	local CT = rawget(_G, "C_Trainer")
+	if type(CT) == "table" and type(CT.GetTrainerType) == "function" then
+		local ok, t = pcall(CT.GetTrainerType)
+		t = ok and N.LeerNumero(t) or nil
+		if t == 2 or t == 3 then return false end
+	end
+	local f = rawget(_G, "IsTradeskillTrainer")
+	if type(f) == "function" then
+		local ok, si = pcall(f)
+		if ok and N.Leer(si) then return false end
+	end
+	return true
+end
+N.Evento("TRAINER_SHOW", function() instructorAbierto = deClase() end)
+N.Evento("TRAINER_CLOSED", function() instructorAbierto = false end)
+-- (Forever avisa con LEARNED_SPELL_IN_SKILL_LINE; LEARNED_SPELL_IN_TAB es el nombre viejo: los dos)
+local function aprendioConInstructor(_, id)
+	id = N.LeerNumero(id)
+	if id and instructorAbierto then Hc.Aprendidos({ id }) end
+end
+N.Evento("LEARNED_SPELL_IN_SKILL_LINE", aprendioConInstructor)
+N.Evento("LEARNED_SPELL_IN_TAB", aprendioConInstructor)
+N.AlConectar(function()
+	if N.PorProbar then
+		N.PorProbar({ id = "builds.barraNueva", modulo = M.ID, orden = 70, callado = true,
+			titulo = L["¿El juego pone en tu barra el golpe nuevo?"],
+			paso = L["Aprende un golpe activo nuevo (un talento o con tu instructor) y mira tus barras."],
+			hecho = function()
+				local s = N.DatosPersonaje(M.ID).barraSonda
+				if type(s) ~= "table" or (s.si or 0) + (s.no or 0) == 0 then return nil end
+				return "si", format(L["El juego lo puso %d de %d veces."], s.si or 0, (s.si or 0) + (s.no or 0))
+			end })
+	end
+end)
+
+---------------------------------------------------------------------------
 -- Eventos
 ---------------------------------------------------------------------------
 N.Evento("PLAYER_LEVEL_UP", function(_, nivel)
@@ -322,9 +582,11 @@ N.Evento("PLAYER_REGEN_ENABLED", function()
 end)
 
 local function cambioLibro()
+	nombresLibro = nil
 	if not visto then return end
 	N.UnaSiNo("builds.rangosLibro", CALMA, function() seguro(Hc.RevisarRangos) end)
 end
+N.Evento("LEARNED_SPELL_IN_SKILL_LINE", cambioLibro)
 N.Evento("LEARNED_SPELL_IN_TAB", cambioLibro)
 N.Evento("SPELLS_CHANGED", cambioLibro)
 N.Evento("ACTIONBAR_SLOT_CHANGED", function(_, c) seguro(Hc.AlCambiarCasilla, c) end)

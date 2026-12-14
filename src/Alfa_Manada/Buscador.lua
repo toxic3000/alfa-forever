@@ -235,8 +235,22 @@ function Bu.Anunciar(q)
 end
 
 -- G6: el mensaje queda escrito en tu cuadro de chat; tú eliges el canal y das Intro. Nunca sale solo.
+-- 1.7.7 (mejora 9): con el enlace de la misión (el mismo que tu chat de misiones, AlfaBase.ChatGrupo.Enlace):
+-- quien lo lea le pasa el ratón y ve cuál es. Sin enlace del juego, con su nombre entre comillas, como antes.
+local function enlaceMision(q)
+	local Cg = rawget(_G, "AlfaBase") and AlfaBase.ChatGrupo
+	if not (Cg and Cg.Enlace) then return nil end
+	local ok, l = pcall(Cg.Enlace, q)
+	if ok and type(l) == "string" and l:find("|H", 1, true) then return l end
+	return nil
+end
 function Bu.TextoChat(q)
 	local n = miNivel()
+	local l = enlaceMision(q)
+	if l then
+		if n > 0 then return format(L["Busco grupo para %s (nivel %d). ¡Susúrrame!"], l, n) end
+		return format(L["Busco grupo para %s. ¡Susúrrame!"], l)
+	end
 	local t = Bu.Titulo(q)
 	if n > 0 then return format(L["Busco grupo para «%s» (nivel %d). ¡Susúrrame!"], t, n) end
 	return format(L["Busco grupo para «%s». ¡Susúrrame!"], t)
@@ -245,11 +259,7 @@ end
 function Bu.EscribirEnChat(q)
 	q = tonumber(q)
 	if not q then return false end
-	local texto = Bu.TextoChat(q)
-	local CFU = ChatFrameUtil
-	if type(CFU) == "table" and type(CFU.OpenChat) == "function" and pcall(CFU.OpenChat, texto) then return true end
-	if type(ChatFrame_OpenChat) == "function" and pcall(ChatFrame_OpenChat, texto) then return true end
-	return false
+	return N.AbrirChat(Bu.TextoChat(q))
 end
 
 function Bu.Consulta() return consulta end

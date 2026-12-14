@@ -138,6 +138,25 @@ def correr(escena: str, entorno: dict | None = None, modulos: str | None = None,
     otra carpeta sin tocar DIST (así se puede usar desde varios hilos a la vez)."""
     dist = pathlib.Path(dist) if dist else DIST
     entorno = {**entorno_de(escena), **(entorno or {})}
+    # 1.7.7 (B-7): «-- banco: BANCO_CUENTA_COPIA=cuenta_actual» entra con esa cuenta de tools/banco/cuentas/ como
+    # variables guardadas, en una copia (el banco escribe lo guardado al final y la cuenta no se toca).
+    copia = None
+    if entorno.get("BANCO_CUENTA_COPIA") and not entorno.get("BANCO_GUARDADAS"):
+        import shutil
+        origen = RAIZ / "tools" / "banco" / "cuentas" / (entorno["BANCO_CUENTA_COPIA"] + ".lua")
+        if origen.exists():
+            copia = pathlib.Path(tempfile.mkdtemp(prefix="alfa_cuenta_"))
+            shutil.copyfile(origen, copia / origen.name)
+            entorno["BANCO_GUARDADAS"] = str(copia / origen.name)
+    try:
+        return _correr(escena, entorno, modulos, dist)
+    finally:
+        if copia:
+            import shutil
+            shutil.rmtree(copia, ignore_errors=True)
+
+
+def _correr(escena: str, entorno: dict, modulos, dist):
     codigo = ("import sys, runpy; sys.path.insert(0, %r); sys.argv = ['run.py', %r, %r, %r]; "
               "runpy.run_path(%r, run_name='__main__')" % (str(SITE), str(dist), modulos or MODULOS, escena, str(RAIZ / "tools" / "banco" / "run.py")))
     p = subprocess.Popen([sys.executable, "-u", "-c", codigo], cwd=RAIZ, stdout=subprocess.PIPE,
@@ -609,6 +628,17 @@ def g_restringidas() -> bool:
     return malo
 
 
+def g_tonos() -> bool:
+    # 1.7.7 (frente G): la tabla de tonos de Curación cumple sus reglas (tools/tonos.py --revisar: dos de la
+    # misma clase no se ven iguales, el nombre se lee, nada sale rojo sólido...). Falla si una regla se rompe.
+    r = subprocess.run([sys.executable, "-I", str(RAIZ / "tools" / "tonos.py"), "--revisar"],
+                       capture_output=True, text=True, encoding="utf-8", errors="replace")
+    salida = (r.stdout or "").strip() or (r.stderr or "").strip()
+    for linea in salida.splitlines()[-6:]:
+        print(linea)
+    return r.returncode != 0
+
+
 def g_memoria() -> bool:
     malo = False
     # 1.4.3: el techo de memoria por módulo, si el Núcleo dejó tools/memoria.py
@@ -824,7 +854,7 @@ def g_prisa() -> bool:
 
 # En el orden en que salen; los largos arrancan con las escenas largas.
 GUARDIANES = ("visual", "orillas", "texturas", "globales", "latidos", "idiomas", "legal", "cartel", "datos", "botin", "objetos", "valor",
-              "datos_py", "leer_juego", "mapas", "claves", "guias", "viajes", "pisos", "cliente", "talentos", "restringidas", "memoria",
+              "datos_py", "leer_juego", "mapas", "claves", "guias", "viajes", "pisos", "cliente", "talentos", "restringidas", "tonos", "memoria",
               "secretos", "trampas", "red", "notas", "mapa", "polestar", "parecido", "texturas_propias", "bordes", "prisa")
 GUARDIANES_LARGOS = ("visual", "parecido", "trampas", "globales", "cartel", "botin", "objetos", "polestar")
 

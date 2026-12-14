@@ -335,7 +335,9 @@ function G.Olvidar(id)
 	pcall(Gu.Reiniciar, id)
 end
 
-function G.Abrir(id)
+-- op.solo (1.7.7, mejora 2): solo cambia la guía del recuadro; no lo abre ni cierra tus ventanas
+-- (lo que sigue solo, sin un clic tuyo).
+function G.Abrir(id, op)
 	local Gu = AG()
 	if not (Gu and Gu.AbrirPestana and N.Conectado and N.Conectado()) then return nil, "login" end
 	if not (Gu.Hay and Gu.Hay(id)) then return nil, "nada" end
@@ -349,7 +351,7 @@ function G.Abrir(id)
 	if not i then return nil, motivo == "pestanas" and "tabs" or (motivo or "tabs") end
 	-- Como el "Guíame" de siempre: la ventana de la guía se muestra (y las
 	-- de Alfa se cierran). Solo lo abre un clic: Seguir, Liberar, Recoger...
-	M.Empezar()
+	if not (type(op) == "table" and op.solo) then M.Empezar() end
 	return i
 end
 

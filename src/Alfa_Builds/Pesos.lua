@@ -12,6 +12,7 @@
 --   P.Activar(build) -> ok, texto
 --   P.Desactivar() ; P.Activa() -> build id | nil
 --   P.Orden(build) -> { { clave, peso, relativo } } para dibujar barras
+--   1.7.7 (31): P.Fuente() ; P.Manda(build) ; P.UsarMiPlan()   (abajo)
 
 local ADDON, M = ...
 local N, L = M.N, M.L
@@ -64,6 +65,11 @@ function P.Activar(b)
 	if d.escala and d.escalaClase and N.Ajuste("gear.spec." .. d.escalaClase) == "custom:" .. d.escala then
 		N.PonerAjuste("gear.spec." .. d.escalaClase, "auto")
 	end
+	-- 1.7.7 (31): activar tu plan manda sobre una rama elegida antes en Ajustes (gear.spec.<CLASE>), que ganaba sin verse.
+	-- Sin migración: quien nunca activa un plan conserva su ajuste.
+	local ruta = b.clase and ("gear.spec." .. b.clase)
+	local antes = ruta and N.Ajuste(ruta)
+	if type(antes) == "string" and antes ~= "auto" then N.PonerAjuste(ruta, "auto") end
 	d.escala = nil
 	d.escalaClase, d.escalaBuild = b.clase, b.id
 	return true, string.format(L["Pesos de %s activos: las flechas de mejora ya los usan."], b.titulo or b.id)
@@ -86,6 +92,38 @@ function P.Activa()
 	if not (d.escalaBuild and E and E.PesosDe(DUENO)) then return nil end
 	if d.escalaClase and d.escalaClase ~= M.ClaseJugador() then return nil end
 	return d.escalaBuild
+end
+
+-- 1.7.7 (31): con qué rama compara Alfa tu equipo y de dónde sale: una sola respuesta (la de N.Equipo.Rama).
+--   P.Fuente() -> fuente ("build" | "ajuste" | "talentos" | "fabrica"), etiqueta de la rama, clave, texto para el jugador
+--   P.Manda(b) -> bool   el plan b es el que de verdad usan las flechas (activo y sin un ajuste que gane)
+--   P.UsarMiPlan() -> ok  deja la rama de Ajustes en automático para que mande el plan activo
+local TEXTO_FUENTE = {
+	build = L["Comparo tu equipo con la rama de tu plan: %s."],
+	ajuste = L["Comparo tu equipo con %s, la rama que elegiste en Ajustes."],
+	talentos = L["Comparo tu equipo con %s, la rama donde tienes más talentos."],
+	fabrica = L["Comparo tu equipo con %s, la rama de fábrica de tu clase."],
+}
+function P.Fuente()
+	local E = equipo()
+	if not (E and E.Rama) then return nil end
+	local clave, etiqueta, fuente = E.Rama()
+	if not fuente then return nil end
+	local t = TEXTO_FUENTE[fuente]
+	return fuente, etiqueta, clave, t and string.format(t, tostring(etiqueta or clave)) or nil
+end
+
+function P.Manda(b)
+	if not (b and P.Activa() == b.id) then return false end
+	return (P.Fuente()) == "build"
+end
+
+function P.UsarMiPlan()
+	local E = equipo()
+	local yo = E and E.Jugador and E.Jugador()
+	if not (yo and yo.clase and P.Activa()) then return false end
+	N.PonerAjuste("gear.spec." .. yo.clase, "auto")
+	return true
 end
 
 -- Al entrar y al subir de nivel (los pesos cambian por tramos de nivel): el

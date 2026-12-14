@@ -99,3 +99,10 @@ Se guardan en `AlfaDB.settings.curacion`. El mapa del ratón, el preajuste, "el 
 - **Tu hechizo de apoyo antes de pelear** (`Listos.lua`, `Li.Recordar`, `curacion.recordarApoyo`): al entrar, al cambiar el grupo y tras cada pelea, un aviso con botón seguro `/cast [@unidad] <hechizo>` si a alguien le falta el tuyo. Nunca en combate; lo mismo no se repite en 5 min.
 - **El selector de color** (`Color.lua`, `M.ElegirColor`): nunca `ShowUIPanel` (contaminaba el gestor de paneles del juego); `SetupColorPickerAndShow` o `:Show()`.
 - Prueba: `tools/banco/prueba_143_combate.lua`.
+
+## 1.7.7 (cada quien su tono)
+
+- **Tonos por persona** (`Tonos.lua`, `M.Tonos`): en «Por clase», cada quien lleva uno de 4 tonos de su clase. Tú siempre el 1.º del tuyo; los demás, el más bajo libre, sin repetir en tu columna de la banda. El tono se guarda por GUID mientras siga en el grupo (30 min si sale y vuelve); si el GUID llega secreto, por ficha (`raid3`) y `T.secretos` lo cuenta. Si la clase llega secreta, la barra se pinta como antes (`C_ClassColor`), sin tono.
+- **La tabla** (`M.TONOS`, `M.TONOS_DALTONICO` con `nucleo.daltonico`) la escribe `python -I tools/tonos.py --escribir A.json --daltonico B.json`; `--revisar` prueba las reglas R1-R9 (nombre blanco legible, ni rojo ni gris de «Muerto», cerca del color de su clase, daltonismo simulado) y `--medir` dice cuántos grupos tienen dos casi iguales. La intensidad mueve el color, no la luz: el nombre se lee igual en Apagado y Vivo.
+- El hueco de la barra es su mismo tono oscurecido (`M.HuecoDe`). Repintar solo cambia colores: nada protegido, también en pelea.
+- Prueba: `tools/banco/prueba_177_cuadritos.lua` (bandas simuladas con `tools/banco/banda.lua`: `BANDA`, `BANDA_AZAR`, `BANDA_LEER_BARRAS`).

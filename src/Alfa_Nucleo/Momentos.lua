@@ -681,7 +681,8 @@ local UNA_HORA = 3600
 local siguen, repasoEn = {}, -huge
 function N.SirveSi(clave, fn) siguen[clave] = fn end
 -- Pasa a un aviso rearmado lo que dice el original sobre esto. -> el aviso
-function N.ConVida(e, o) e.sirve, e.dato, e.primero = o.sirve, o.dato, o.primero return e end
+-- (1.7.7, mejora 6: yaEnChat = su línea ya salió en tu chat; no pasa a la campanita)
+function N.ConVida(e, o) e.sirve, e.dato, e.primero, e.yaEnChat = o.sirve, o.dato, o.primero, o.yaEnChat return e end
 local function mismoDato(a, b)
 	if type(a) == "table" and type(b) == "table" then return concat(a, ",") == concat(b, ",") end
 	return a == b
@@ -721,6 +722,8 @@ end
 
 function N.Perdido(o)
 	if type(o) ~= "table" or o.sirve == false then return nil end
+	-- 1.7.7 (mejora 6): lo que ya leíste en tu chat no se repite en la campanita al caducar.
+	if o.yaEnChat then return nil end
 	local titulo, texto = textosDe(o)
 	if not titulo then return nil end
 	repasar(true)

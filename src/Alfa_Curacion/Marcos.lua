@@ -1535,6 +1535,22 @@ local EJEMPLOS = {
 
 local falsos = {}
 
+-- 1.7.7 (frente G): el tono de cada ejemplo, repartido como en un grupo de
+-- verdad (el 2.º mago lleva otro tono que el 1.º). Se arma al primer uso
+-- (Tonos.lua carga después de este archivo).
+local tonoEjemplo
+local function tonoDe(e)
+	if not tonoEjemplo and M.Tonos then
+		tonoEjemplo = {}
+		local clases = {}
+		for i, x in ipairs(EJEMPLOS) do clases[i] = x[2] end
+		for i, t in ipairs(M.Tonos.Repartir(clases)) do tonoEjemplo[EJEMPLOS[i]] = t end
+	end
+	return tonoEjemplo and tonoEjemplo[e] or 1
+end
+M.TonoEjemplo = tonoDe
+M.EJEMPLOS = EJEMPLOS
+
 local function falso(i)
 	local f = falsos[i]
 	if f then return f end
@@ -1571,7 +1587,7 @@ local function pintarFalso(f, e)
 		M.PonerEstado(c, e.muerto and "Muerto" or "Desconectado")
 		c.nombre:SetTextColor(0.7, 0.7, 0.72, 1)
 	else
-		M.ColorFalso(c, e) -- 1.3.8 (Color.lua)
+		M.ColorFalso(c, e, tonoDe(e)) -- 1.3.8 (Color.lua); 1.7.7: con su tono
 		if opt("porcentaje") then
 			c.alfaPalabra = nil
 			c.estado:SetFormattedText("%.0f%%", e[3] * 100)

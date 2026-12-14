@@ -34,7 +34,10 @@ N.Uso = Us
 
 Us.TOPE = 60
 Us.TOPE_TOTAL = 800
-Us.EXPLICITAS = { planes = true }
+-- 1.7.7 (mejora 16): el recuadro de tu guía no es una página, pero cuenta igual: sus controles con sus claves
+-- (Alfa_Rutas/Rastreador.lua, Rs.USO_CLAVES; los botones del paso, Alfa_Comodidades/Botones.lua).
+-- 1.7.7 (mejora 40): los avisos de equipo («Ponte esto»: ofrecida, puesta, «Esta no», ignorada, tirada; N.Equipo.Anotar).
+Us.EXPLICITAS = { planes = true, recuadro = true, ["equipo.avisos"] = true }
 local OTROS = "otros"
 local nombres = {} -- [página] = fn(clave) -> texto (Us.Nombrar)
 

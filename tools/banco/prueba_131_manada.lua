@@ -289,6 +289,7 @@ step("1B: «¡voy!» solo a tu llamado de hace poco, uno por lobo", function()
     avisos = {}
     llega("1B", "Beto Ruiz", "WHISPER")
     check(#avisos == 0, "un «¡voy!» sin haber llamado sacó un aviso")
+    R.OirLobo((U.MiPosicion())) -- (1.7.7, 13: llamar necesita a alguien con Alfa que te oiga en tu zona)
     check(Ll.Llamar(), "no llamó a la manada")
     avisos = {}
     llega("1B", "Beto Ruiz", "WHISPER")

@@ -19,6 +19,13 @@ local format, concat, ipairs, type, pcall = string.format, table.concat, ipairs,
 
 local vista
 local function rehacer() if vista then N.RehacerPagina(vista) end end
+
+-- 1.7.7 (mejora 1): «Mostrar más en el seguimiento» dice lo que de verdad ves (con «Modo compacto» prendido no se veía
+-- más aunque estuviera prendido) y, al prenderlo, manda (Rastreador.lua: Rs.MostrarMas apaga el compacto).
+local function mostrarMas() return N.Ajuste(M.ID .. ".seguimientoCompleto") == true and N.Ajuste("ui.compact") ~= true end
+local function ponerMostrarMas(v)
+	if M.Rastreador and M.Rastreador.MostrarMas then M.Rastreador.MostrarMas(v) else N.PonerAjuste(M.ID .. ".seguimientoCompleto", v and true or false) end
+end
 M.Rehacer = rehacer
 
 local function guiaActual()
@@ -88,9 +95,18 @@ end
 
 local function renglones(lista, icono, tono)
 	local out = {}
+	local Pv = M.Previas
 	for i, m in ipairs(lista) do
 		local qid, ir = m.qid, m.ir
-		out[i] = { variante = "compacta", icono = icono, tono = tono, titulo = m.titulo or "", texto = m.texto,
+		-- 1.7.7 (5): quién de tu grupo también la lleva, use Alfa o no («También la lleva Ana»)
+		local con
+		if IsInGroup and IsInGroup() and Pv and Pv.ConQuien then
+			local ok, r = N.Intentar("rutas.conQuien", Pv.ConQuien, qid)
+			con = ok and r or nil
+		end
+		local texto = m.texto
+		if type(con) == "string" then texto = (type(texto) == "string" and texto ~= "") and (texto .. " · " .. con) or con end
+		out[i] = { variante = "compacta", icono = icono, tono = tono, titulo = m.titulo or "", texto = texto,
 			uso = L["Tus misiones"], -- (1.7.2, 47: N.Uso cuenta un solo botón, no uno por misión)
 			valor = m.minutos and N.Duracion(m.minutos * 60, true) or nil,
 			alClic = function()
@@ -250,7 +266,8 @@ local function ajustes(padre)
 	-- El rastreador es de la ruta (no de buscar cerca).
 	g:Fila({ titulo = L["Mostrar más en el seguimiento"],
 		texto = L["De fábrica el seguimiento muestra solo lo que estás haciendo; encendido, muestra el paso completo con sus notas."],
-		control = function(f) return K.Interruptor(f, { clave = M.ID .. ".seguimientoCompleto" }) end })
+		-- (1.7.7, mejora 1: dice lo que ves y manda: prenderlo apaga «Modo compacto», Rastreador.lua Rs.MostrarMas)
+		control = function(f) return K.Interruptor(f, { clave = M.ID .. ".seguimientoCompleto", get = mostrarMas, set = ponerMostrarMas }) end })
 	return g
 end
 
@@ -369,7 +386,7 @@ local CONTROLES = {
 		format = function(v) return format(L["+%d"], v) end,
 		help = L["Qué tan difíciles pueden ser las misiones que Alfa elige (siempre de las que ya puedes tomar)."],
 		search = "levels above, quest level, difficulty" },
-	{ kind = "toggle", key = M.ID .. ".seguimientoCompleto", label = L["Mostrar más en el seguimiento"],
+	{ kind = "toggle", key = M.ID .. ".seguimientoCompleto", label = L["Mostrar más en el seguimiento"], get = mostrarMas, set = ponerMostrarMas,
 		help = L["De fábrica el seguimiento muestra solo lo que estás haciendo; encendido, muestra el paso completo con sus notas."],
 		search = "tracker, full step, notes" },
 	{ kind = "toggle", key = M.ID .. ".cercaBoton", label = L["Botón «Llévame a…» en el rastreador"], needs = hayCerca,

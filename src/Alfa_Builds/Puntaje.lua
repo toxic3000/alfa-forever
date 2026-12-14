@@ -17,7 +17,8 @@
 --       nil: no se equipa o el juego aún no lo conoce (se pide).
 --   E.DeRegistro(rec, id) -> info | nil         un registro con inv/class/subclass/req/stats/allow
 --   E.Usable(infoOEnlace) -> usable, razon, nivelMin
---       razon: "class" | "armor" | "weapon" | "skill" | "dualwield" | nil
+--       razon: "class" | "armor" | "weapon" | "skill" | "dualwield" | "learn" | nil
+--       1.7.7 (29): "learn" = placas o malla con el nivel, pero sin el hechizo (E.ArmaduraPorAprender)
 --       (acepta también registros con inv, class, subclass, req, allow)
 --   E.PuedeLlevar(clase, claseObjeto, subclase) -> bool   (alguna vez, sin nivel)
 --   E.Puntuar(enlaceOInfo, pesos?, comoSegunda?) -> número | nil
@@ -32,6 +33,9 @@
 --   E.PonerPesos(dueno, pesos, etiqueta, rama) ; E.QuitarPesos(dueno) ; E.PesosDe(dueno) -> pesos | nil
 --   E.TextoGanancia(pct) -> texto, grande ; E.NombreRanura(ranura) -> texto
 --   E.Ranuras(inv) -> { ranura, ... } | nil ; E.Invalidar(que)
+--   1.7.7 (32): E.Velocidad(x) -> s | nil ; E.PorVelocidad(infoNuevo, infoViejo, pesos) -> suma al nuevo, suma al viejo
+--   1.7.7: E.ArmaduraPorAprender() -> hechizo, subclase | nil (29) ; E.YaPuedes(nivelAntes) -> lista, hechizo, n (30)
+--          E.ParaTi(enlace) -> «Para ti: +12 % · Cabeza» | nil (36) ; E.Anotar(que, id) (40)
 --
 -- Nada pesado en combate: las bolsas solo se recorren fuera de combate.
 
@@ -150,6 +154,11 @@ local PUEDE = {
 	DRUID = { armadura = 2, reliquia = 8, armas = { [4] = true, [5] = true, [10] = true, [13] = true, [15] = true } },
 }
 E.PUEDE = PUEDE
+
+-- 1.7.7 (29): la armadura de un escalón más se aprende con tu instructor al 40 (no llega sola): subclase -> hechizo
+-- (Malla 8737, Placas 750). Sin el hechizo, la pieza no es usable («learn»).
+local HECHIZO_ARMADURA = { [3] = 8737, [4] = 750 }
+E.HECHIZO_ARMADURA = HECHIZO_ARMADURA
 
 -- Subclase de arma -> línea de habilidad del juego (para «te falta aprenderla»).
 local HABILIDAD = {
@@ -297,6 +306,7 @@ function E.DeRegistro(rec, id)
 		clase = rec.clase or rec.class, subclase = rec.subclase or rec.subclass,
 		nivelMin = rec.nivelMin or rec.req or 0, calidad = rec.calidad or rec.quality,
 		stats = stats, unico = rec.unique and true or false, allow = rec.allow,
+		vel = (tonumber(rec.velocidad) or 0) > 0 and rec.velocidad / 1000 or nil,
 	}
 end
 
@@ -348,6 +358,46 @@ local function dosArmas()
 	return C.ConoceHechizo and C.ConoceHechizo(DOBLE_ARMA) and true or false
 end
 
+local sondaArmadura -- (abajo)
+local sabidas = {} -- hechizo de armadura -> bool (se vuelve a preguntar al aprender algo)
+-- Placas y Malla son pasivas: el libro de Forever puede decir que no a esas (como a las armas); IsPlayerSpell sí las
+-- sabe (N.Cliente.HechizoDelJugador). Si el juego no lo puede decir, no se bloquea nada (como antes).
+local function conoce(h)
+	local v = llamar(Cl().HechizoDelJugador, h)
+	if v == nil then return true end
+	return v and true or false
+end
+local function sabeArmadura(sub)
+	local h = HECHIZO_ARMADURA[sub]
+	if not h then return true end
+	local v = sabidas[h]
+	if v == nil then v = conoce(h) sabidas[h] = v end
+	return v
+end
+
+-- 1.7.7 (29): la sonda callada de /alfa confirmar: la primera vez que Alfa frena una pieza por no saber Placas o Malla,
+-- anota qué dice el juego de ella (C_PlayerInfo.CanUseItem): si dice que no, el juego ya la frenaba; si dice que sí, era
+-- el error que esto arregla. Solo una vez por personaje (N.DatosPersonaje("builds").sondaArmadura).
+sondaArmadura = function(id)
+	local d = N.DatosPersonaje and N.DatosPersonaje(M.ID)
+	if type(d) ~= "table" or d.sondaArmadura ~= nil or not id then return end
+	local CP = rawget(_G, "C_PlayerInfo")
+	if not (CP and type(CP.CanUseItem) == "function") then return end
+	local v = leer(llamar(CP.CanUseItem, id))
+	if type(v) ~= "boolean" then return end
+	d.sondaArmadura = v and "si" or "no"
+end
+
+-- 1.7.7 (29): el hechizo de armadura que ya puedes aprender y aún no sabes (Placas al 40 para el guerrero) -> hechizo,
+-- subclase | nil
+function E.ArmaduraPorAprender()
+	local yo = E.Jugador()
+	local p = PUEDE[yo.clase or ""]
+	if not (p and p.en40 and p.en40 > p.armadura) or (yo.nivel or 1) < 40 then return nil end
+	if sabeArmadura(p.en40) then return nil end
+	return HECHIZO_ARMADURA[p.en40], p.en40
+end
+
 function E.Usable(t)
 	if type(t) ~= "table" then t = E.Info(t) end
 	if type(t) ~= "table" then return false, nil, 0 end
@@ -367,6 +417,11 @@ function E.Usable(t)
 			if sub > p.armadura then
 				if not (p.en40 and sub <= p.en40) then return false, "armor", desde end
 				if desde < 40 then desde = 40 end
+				-- (el nivel solo te deja aprenderla: hasta que la sepas, no se ofrece)
+				if (yo.nivel or 1) >= desde and not sabeArmadura(sub) then
+					sondaArmadura(t.id)
+					return false, "learn", desde
+				end
 			end
 		elseif sub == 6 or (sub >= 7 and sub <= 9) then
 			if not E.PuedeLlevar(yo.clase, 4, sub) then return false, "armor", desde end
@@ -508,6 +563,45 @@ local function puntuar(info, w, comoSegunda)
 	return s
 end
 
+-- 1.7.7 (32): la velocidad del arma cuenta para los golpes del arma. Un golpe instantáneo (Golpe mortal, Abrumar,
+-- Torbellino, Golpe de tormenta) pega con el daño de un golpe del arma más tu poder de ataque / 14 por su velocidad: con el
+-- mismo DPS, el arma lenta pega más en cada uno. Los pesos traen `golpes` (cuántos de esos golpes por segundo da la rama,
+-- PesosAlfa.lua); entre dos armas de la mano principal se le suma a la más lenta
+--     golpes × (su velocidad − la de la otra) × (su DPS + poder de ataque / 14) × peso del DPS
+-- Nunca en la otra mano. Si a una de las dos le falta la velocidad (los datos de Alfa aún no están o es de Forever), se
+-- compara como antes. Que Forever no normalice la velocidad es lo del clásico: se mide con su sonda.
+local MANO_PRINCIPAL = { [13] = true, [17] = true, [21] = true }
+local function velDe(info)
+	if info.vel ~= nil then return info.vel or nil end
+	local AD = rawget(_G, "AlfaDatos")
+	if not (type(AD) == "table" and AD.ObjetosListos and AD.Objeto and info.id) or not llamar(AD.ObjetosListos) then return nil end
+	local o = llamar(AD.Objeto, info.id)
+	local v = type(o) == "table" and tonumber(o.velocidad) or nil
+	info.vel = (v and v > 0) and v / 1000 or false
+	return info.vel or nil
+end
+E.Velocidad = function(x) local info = E.Info(x) return info and velDe(info) or nil end
+
+local function poderAtaque()
+	local b, p, n = llamar(rawget(_G, "UnitAttackPower"), "player")
+	return (num(b) or 0) + (num(p) or 0) + (num(n) or 0)
+end
+
+-- -> lo que se le suma al nuevo, lo que se le suma al viejo (en puntos)
+local function porVelocidad(nuevo, viejo, w)
+	local g = w and tonumber(w.golpes)
+	if not (g and g > 0 and nuevo and viejo and MANO_PRINCIPAL[nuevo.inv] and MANO_PRINCIPAL[viejo.inv]) then return 0, 0 end
+	local dn, dv = nuevo.stats and nuevo.stats.dps, viejo.stats and viejo.stats.dps
+	if not (dn and dv) then return 0, 0 end
+	local vn, vv = velDe(nuevo), velDe(viejo)
+	if not (vn and vv) or vn == vv then return 0, 0 end
+	local ap = poderAtaque() / 14
+	local wd = w.dps or 0
+	if vn > vv then return g * (vn - vv) * (dn + ap) * wd, 0 end
+	return 0, g * (vv - vn) * (dv + ap) * wd
+end
+E.PorVelocidad = porVelocidad
+
 function E.Puntuar(x, pesos, comoSegunda)
 	local info = E.Info(x)
 	if not info then return nil end
@@ -613,7 +707,8 @@ local function comparar(l)
 	res.puntos = puntuar(info, w, comoSegunda)
 	if info.inv == DOS_MANOS then
 		local antes = puntosEn(PRINCIPAL) + puntosEn(SEGUNDA)
-		opcion(res, PRINCIPAL, antes, res.puntos, not (puesto[PRINCIPAL] or puesto[SEGUNDA]))
+		local mas, menos = porVelocidad(info, puesto[PRINCIPAL] and puesto[PRINCIPAL].info, w)
+		opcion(res, PRINCIPAL, antes + menos, res.puntos + mas, not (puesto[PRINCIPAL] or puesto[SEGUNDA]))
 	elseif #ranuras == 2 and (info.inv == 11 or info.inv == 12) then
 		-- Anillos y abalorios: contra el más flojo, o contra su misma copia.
 		local a, b = ranuras[1], ranuras[2]
@@ -635,13 +730,16 @@ local function comparar(l)
 			elseif r == PRINCIPAL and mano2 then
 				-- Quitar el de dos manos: la otra mano se llena con lo mejor de las bolsas.
 				local otra = mejorEnBolsa(bolsa.segunda, l)
-				opcion(res, r, puntosEn(PRINCIPAL), puntuar(info, w, false) + otra, false)
+				local mas, menos = porVelocidad(info, puesto[PRINCIPAL].info, w)
+				opcion(res, r, puntosEn(PRINCIPAL) + menos, puntuar(info, w, false) + otra + mas, false)
 			elseif r == SEGUNDA and mano2 then
 				local otra = mejorEnBolsa(bolsa.principal, l)
 				opcion(res, r, puntosEn(PRINCIPAL), puntuar(info, w, true) + otra, false)
 			else
 				local nuevo = (r == SEGUNDA) and puntuar(info, w, true) or (r == PRINCIPAL and puntuar(info, w, false) or res.puntos)
-				opcion(res, r, puntosEn(r), nuevo, not puesto[r])
+				local mas, menos = 0, 0
+				if r == PRINCIPAL then mas, menos = porVelocidad(info, puesto[PRINCIPAL] and puesto[PRINCIPAL].info, w) end
+				opcion(res, r, puntosEn(r) + menos, nuevo + mas, not puesto[r])
 			end
 		end
 	end
@@ -680,6 +778,88 @@ function E.Flecha(l)
 	return (E.EsMejora(l) or E.LlenaHueco(l)) and true or false
 end
 
+-- 1.7.7 (30): al subir de nivel no cambió tu bolsa, cambiaste tú. Lo que llevas en las bolsas y pide un nivel de los que
+-- acabas de subir (más de `antes`, hasta el tuyo): la mejor mejora de cada ranura (gana al menos gear.minUpgrade o llena
+-- un hueco). Lo que espera a que aprendas Placas o Malla no se ofrece: se cuenta aparte con su hechizo.
+-- -> { { enlace, ranura, pct, vacia } } (de más a menos), hechizo | nil, cuantas esperan el hechizo ; nil en combate
+function E.YaPuedes(antes)
+	if enCombate() or not E.Activo() then return nil end
+	local C = rawget(_G, "C_Container")
+	if not (C and C.GetContainerNumSlots and C.GetContainerItemLink) then return {}, nil, 0 end
+	local yo = E.Jugador()
+	local nivel = yo.nivel or 1
+	antes = tonumber(antes) or (nivel - 1)
+	local porRanura, vistos, nAprender, hechizo = {}, {}, 0, nil
+	for b = 0, 4 do
+		for s = 1, num(llamar(C.GetContainerNumSlots, b)) or 0 do
+			local l = leer(llamar(C.GetContainerItemLink, b, s))
+			local info = type(l) == "string" and not vistos[l] and E.Info(l)
+			if info then
+				vistos[l] = true
+				local usable, razon, desde = E.Usable(info)
+				desde = desde or 0
+				if desde > antes and desde <= nivel then
+					if usable then
+						local si, delta, pct = E.EsMejora(l)
+						local r = E.Comparar(l)
+						if not si and E.LlenaHueco(l) then si, delta = true, r and r.puntos or 0 end
+						if si and r and r.ranura then
+							local ya = porRanura[r.ranura]
+							if not ya or (delta or 0) > ya.delta then
+								porRanura[r.ranura] = { enlace = l, ranura = r.ranura, pct = pct, vacia = r.vacia or nil, delta = delta or 0 }
+							end
+						end
+					elseif razon == "learn" then
+						nAprender = nAprender + 1
+						hechizo = hechizo or HECHIZO_ARMADURA[info.subclase or 0]
+					end
+				end
+			end
+		end
+	end
+	local lista = {}
+	for _, x in pairs(porRanura) do lista[#lista + 1] = x end
+	table.sort(lista, function(a, b) if a.delta ~= b.delta then return a.delta > b.delta end return a.ranura < b.ranura end)
+	return lista, hechizo, nAprender
+end
+
+-- 1.7.7 (36): «Para ti: +12 % · Cabeza» para una tirada de botín (o cualquier objeto): solo si es mejora que te puedes
+-- poner ya y con el ajuste de las líneas de mejora (gear.tooltip). Si no es mejora, nada. Alfa nunca tira por ti.
+-- -> texto | nil
+function E.ParaTi(enlace)
+	if type(enlace) ~= "string" or not E.Activo() or ajuste("gear.tooltip", true) == false then return nil end
+	local si, _, pct = E.EsMejora(enlace)
+	local r = E.Comparar(enlace)
+	if not r then return nil end
+	local gana
+	if si and pct then
+		gana = E.TextoGanancia(pct)
+	elseif (si and r.vacia) or E.LlenaHueco(enlace) then
+		gana = L["ranura vacía"]
+	end
+	if not gana then return nil end
+	local ranura = r.ranura and E.NombreRanura(r.ranura)
+	return format(L["Para ti: %s"], ranura and (gana .. " · " .. ranura) or gana)
+end
+
+-- 1.7.7 (40): medir el equipo en tu PC, sin nombres ni red: cuántas mejoras te ofreció Alfa y qué hiciste con ellas.
+--   E.Anotar(que, id)   que = "ofrecida" | "puesta" | "estano" | "ignorada" | "tirada"
+-- Suma en N.Uso (página «equipo.avisos», que no es una página: sus claves son estas) y deja un registro corto por
+-- personaje (N.DatosPersonaje("builds").medirEquipo: los últimos E.MEDIR_TOPE, { t, q, id }). Lo lee tools/leer_juego.py.
+E.MEDIR = { ofrecida = true, puesta = true, estano = true, ignorada = true, tirada = true }
+E.MEDIR_TOPE = 30
+function E.Anotar(que, id)
+	if not E.MEDIR[que] then return end
+	local Us = N.Uso
+	if Us and Us.Anotar then pcall(Us.Anotar, "equipo.avisos", que) end
+	local d = N.DatosPersonaje and N.DatosPersonaje(M.ID)
+	if type(d) ~= "table" then return end
+	if type(d.medirEquipo) ~= "table" then d.medirEquipo = {} end
+	local r = d.medirEquipo
+	r[#r + 1] = { t = time and time() or 0, q = que, id = tonumber(id) or nil }
+	while #r > E.MEDIR_TOPE do table.remove(r, 1) end
+end
+
 ---------------------------------------------------------------------------
 -- Textos
 ---------------------------------------------------------------------------
@@ -710,7 +890,7 @@ function E.Invalidar(que)
 	if que == nil or que == "objetos" then vaciar(infos) nInfos = 0 end
 	if que == nil or que == "pesos" or que == "talentos" or que == "nivel" then ramaCache = nil end
 	if que == nil then jugadorListo = false end
-	if que == "nivel" or que == nil then habilidades = nil end
+	if que == "nivel" or que == nil then habilidades = nil vaciar(sabidas) end
 	puestoSucio, bolsaSucia = true, true
 	aviso()
 end
@@ -737,6 +917,20 @@ if N.Evento then
 		vaciar(resultados) nResultados = 0
 	end)
 	N.Evento("SKILL_LINES_CHANGED", function() habilidades = nil E.Invalidar("puesto") end)
+	-- 1.7.7 (29): aprendiste Placas o Malla con tu instructor.
+	local function aprendio()
+		if next(sabidas) == nil then return end
+		for h, v in pairs(sabidas) do
+			if conoce(h) ~= v then
+				vaciar(sabidas)
+				return E.Invalidar("puesto")
+			end
+		end
+	end
+	-- (Forever avisa con LEARNED_SPELL_IN_SKILL_LINE; LEARNED_SPELL_IN_TAB es el nombre viejo: los dos)
+	N.Evento("LEARNED_SPELL_IN_SKILL_LINE", aprendio)
+	N.Evento("LEARNED_SPELL_IN_TAB", aprendio)
+	N.Evento("SPELLS_CHANGED", aprendio)
 	for _, ev in ipairs({ "CHARACTER_POINTS_CHANGED", "TRAIT_CONFIG_UPDATED", "ACTIVE_TALENT_GROUP_CHANGED", "PLAYER_TALENT_UPDATE" }) do
 		N.Evento(ev, function() E.Invalidar("talentos") end)
 	end
@@ -744,5 +938,22 @@ end
 if N.Escuchar then
 	N.Escuchar("SETTING_CHANGED", function(ruta)
 		if ruta == "" or (type(ruta) == "string" and ruta:sub(1, 5) == "gear.") then E.Invalidar("pesos") end
+	end)
+end
+
+-- 1.7.7 (29): ¿frenar las placas sin aprender era necesario? (callada: solo sale cuando la sonda ya lo vio)
+if N.AlConectar then
+	N.AlConectar(function()
+		if not N.PorProbar then return end
+		N.PorProbar({ id = "builds.armadura", modulo = M.ID, orden = 71, callado = true,
+			titulo = L["¿Alfa sabe si ya aprendiste Placas o Malla?"],
+			paso = L["Al llegar al 40, antes de entrenar, mira una pieza de placas o malla de tus bolsas: no debe llevar flecha verde."],
+			hecho = function()
+				local d = N.DatosPersonaje(M.ID)
+				local v = type(d) == "table" and d.sondaArmadura
+				if v == "si" then return "si", L["Sin aprenderla, el juego decía que sí te la podías poner: Alfa ya no la ofrece."] end
+				if v == "no" then return "si", L["Sin aprenderla, el juego ya decía que no te la podías poner."] end
+				return nil
+			end })
 	end)
 end

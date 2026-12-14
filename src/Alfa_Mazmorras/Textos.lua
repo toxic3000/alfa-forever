@@ -843,3 +843,16 @@ M.EN["No coinciden: %d de %d lugares salen lejos (el peor, a %d yardas)."] = "Th
 M.EN["El juego da el norte y el oeste cambiados."] = "The game gives north and west swapped."
 M.EN["El juego da las coordenadas con otro signo."] = "The game gives the coordinates with the opposite sign."
 M.EN["En %d, tu flecha saldría en otro piso."] = "In %d of them, your arrow would show on another floor."
+
+-- 1.7.7 (equipo: 35, 37)
+M.EN["Usa la piedra de afilar que llevas: tu arma no tiene nada"] = "Use the sharpening stone you carry: your weapon has nothing on it"
+M.EN["Usa el contrapeso que llevas: tu arma no tiene nada"] = "Use the weightstone you carry: your weapon has nothing on it"
+M.EN["%d mejora para ti"] = "%d upgrade for you"
+M.EN["%d mejoras para ti"] = "%d upgrades for you"
+
+-- 1.7.7 (talentos: 34, «Prepárame» pasa por tu instructor)
+M.EN["Entrenar con %s"] = "Train with %s"
+M.EN["tu instructor"] = "your trainer"
+M.EN["De paso entrenas %s (%s)."] = "On the way you train %s (%s)."
+M.EN["1 cosa"] = "1 thing"
+M.EN["%d cosas"] = "%d things"

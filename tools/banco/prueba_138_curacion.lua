@@ -229,6 +229,18 @@ local function deClase(clase, k, base)
   k, base = k or 0.5, base or 0.04
   return c.r * k + base, c.g * k + base, c.b * k + base
 end
+-- 1.7.7 (frente G): cada quien lleva un tono de su clase (Tonos.lua). Ya no se pide la fórmula
+-- de antes (clase × 0.5 + 0.04) sino las reglas: el 1.º de cada clase casi igual al color de su
+-- clase (ΔE00 <= 10) y más cerca de su clase que de cualquier otra (tools/tonos.py, R8 y R9).
+local function deSuClase(clase, r, g, b, k, base)
+  local yo = { r, g, b }
+  local propia = BANDA_DE(yo, { deClase(clase, k, base) })
+  for otra in pairs(RAID_CLASS_COLORS) do
+    if otra ~= clase and BANDA_DE(yo, { deClase(otra, k, base) }) < propia then return false, propia, otra end
+  end
+  return propia <= 10, propia
+end
+local function croma(r, g, b) local l = BANDA_LAB({ r, g, b }) return math.sqrt(l[2] ^ 2 + l[3] ^ 2), l[1] end
 
 ---------------------------------------------------------------------------
 step("La causa: con la vida llena nadie sale rojo (curva sin opacidad, como en el juego)", function()
@@ -242,7 +254,9 @@ step("La causa: con la vida llena nadie sale rojo (curva sin opacidad, como en e
     local r, g, bb = seVe(b)
     local er, eg, eb = deClase(CLASES[u])
     check(not esRojoSolido(r, g, bb), u .. " (" .. CLASES[u] .. ") con la vida llena se ve rojo: " .. txt(r, g, bb))
-    check(cerca(r, er, 0.03) and cerca(g, eg, 0.03) and cerca(bb, eb, 0.03), u .. " con la vida llena no tiene el color de su clase: " .. txt(r, g, bb) .. " y debía " .. txt(er, eg, eb))
+    local suya, d, otra = deSuClase(CLASES[u], r, g, bb)
+    check(suya, u .. " con la vida llena no tiene el color de su clase: " .. txt(r, g, bb) .. " (de hoy " .. txt(er, eg, eb)
+      .. string.format(", ΔE00 %.1f", d or -1) .. (otra and (", se parece más a " .. otra) or "") .. ")")
     check(not b.cuerpo.alfaPeligro.velo:IsShown(), u .. ": con la vida llena se ve el velo de «En peligro»")
     check(not b.cuerpo.pulso:IsShown(), u .. ": con la vida llena se ve el latido del tanque")
   end
@@ -381,14 +395,18 @@ step("Un solo color, según la vida, intensidad y «Color de clase» de antes", 
   N.Set("curacion", "colorModo", "clase")
   T(1)
   check(N.Get("curacion", "colorClase") == true, "al volver a «Por clase», «Color de clase» quedó apagado")
+  local cn, ln = croma(de("party1"))
   N.Set("curacion", "colorIntensidad", "vivo")
   T(1)
   local vr = de("party1")
-  check(cerca(vr, 0.78 * 0.72 + 0.03), "«Vivo» no aviva el color: " .. txt(de("party1")))
+  -- (1.7.7: la intensidad mueve el croma con la luz fija: el nombre no pierde contraste)
+  local cv, lv = croma(de("party1"))
+  check(cv > cn + 1 and math.abs(lv - ln) < 3, string.format("«Vivo» no aviva el color: %s (croma %.1f contra %.1f)", txt(de("party1")), cv, cn))
   N.Set("curacion", "colorIntensidad", "apagado")
   T(1)
   local ar = de("party1")
-  check(ar < vr and cerca(ar, 0.78 * 0.38 + 0.05), "«Apagado» no apaga el color: " .. txt(de("party1")))
+  local ca, la = croma(de("party1"))
+  check(ca < cn - 1 and ca < cv and math.abs(la - ln) < 3, string.format("«Apagado» no apaga el color: %s (croma %.1f contra %.1f)", txt(de("party1")), ca, cn))
   N.Set("curacion", "colorIntensidad", "normal")
   -- «Color de clase» apagado (de antes de la 1.3.8): un solo color, el verde de antes.
   N.Set("curacion", "colorClase", false)
@@ -442,8 +460,7 @@ step("La página: «Color de los marcos» y su vista previa", function()
   check(vista and vista.minis and #vista.minis == 3, "falta la vista previa")
   local llena = vista.minis[1]
   local r, gg, b = llena.vida:GetVertexColor()
-  local er, eg, eb = deClase("WARRIOR")
-  check(cerca(r, er) and cerca(gg, eg) and cerca(b, eb), "la vista previa (por clase) no es el color del guerrero")
+  check((deSuClase("WARRIOR", val(r), val(gg), val(b))), "la vista previa (por clase) no es el color del guerrero: " .. txt(r, gg, b))
   check(llena.borde[1]:IsShown() == false and vista.minis[3].borde[1]:IsShown() == true, "la vista previa no muestra «En peligro» solo en la baja")
   N.Set("curacion", "colorModo", "vida")
   T(1)

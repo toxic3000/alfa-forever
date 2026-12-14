@@ -1,0 +1,19 @@
+{
+ "Por clase: el color de la clase de cada uno, y dos de la misma clase con tonos distintos. Un solo color: el que tú elijas. Según la vida: verde, amarillo y rojo según lo que le queda.": "Nach Klasse: die Klassenfarbe jedes Einzelnen, und zwei derselben Klasse in verschiedenen Tönen. Eine Farbe: die du wählst. Nach Leben: Grün, Gelb und Rot je nach verbleibendem Leben.",
+ "Dos guerreros y un mago: llena, a media y baja (con el borde de «En peligro»).": "Zwei Krieger und ein Magier: voll, halb und niedrig (mit dem Rand „In Gefahr“).",
+ "Cada quien su tono": "Jedem sein Farbton",
+ "Entra en grupo o escribe /alfa curacion prueba20: los de la misma clase llevan tonos distintos de su color.": "Tritt einer Gruppe bei oder tippe /alfa curacion prueba20: Spieler derselben Klasse haben verschiedene Töne ihrer Farbe.",
+ "¿Distingues a cada quien por su color, aun a dos de la misma clase?": "Erkennst du jeden an seiner Farbe, auch zwei derselben Klasse?",
+ "Sí, se distinguen": "Ja, man erkennt sie",
+ "No, se parecen": "Nein, sie ähneln sich",
+ "Tus marcos de Curación están apagados.": "Deine Heilungsrahmen sind ausgeschaltet.",
+ "Tu color no es «Por clase».": "Deine Farbe ist nicht „Nach Klasse“.",
+ "Ver con 20": "Mit 20 ansehen",
+ "Tu grupo en las mazmorras": "Deine Gruppe in Dungeons",
+ "Alfa mira solo, sin que hagas nada, si el juego esconde quién es quién en tu grupo.": "Alfa prüft von selbst, ohne dass du etwas tust, ob das Spiel verbirgt, wer wer in deiner Gruppe ist.",
+ "llegó escondido %d veces": "kam %d-mal verborgen",
+ "se lee bien dentro de las mazmorras": "in Dungeons gut lesbar",
+ "Los colores de las clases": "Die Klassenfarben",
+ "Alfa compara solo los colores de las nueve clases con los que conoce.": "Alfa vergleicht von selbst die Farben der neun Klassen mit denen, die es kennt.",
+ "los nueve, como siempre": "alle neun, wie immer"
+}

@@ -87,6 +87,12 @@
 -- vuelve a ENVIO y sale ya. (R36) R.Costo() cuenta lo que manda y recibe la
 -- Red por tipo (mensajes y bytes), para /alfa manada estado. (O53) Lo que
 -- llega se lee con patrones fijos y tablas que se reusan.
+-- 1.7.7 (13): «hay canal» no es «hay quien oiga». R.HayQuienCerca() dice si en los
+-- últimos CERCA_VALE segundos llegó un mensaje real de otro Alfa desde tu zona (su
+-- posición 1P o un llamado 1A traen el mapa). Llamar a la manada, cambiar de plano
+-- y lo que pide que alguien conteste solo se ofrecen con quien oiga; al oír a
+-- alguien en tu zona, vuelven solos.
+--   R.HayQuienCerca() -> bool    R.OirLobo(mapa?) (para el banco)    R.OlvidarCerca()
 
 local ADDON, M = ...
 local N = AlfaNucleo
@@ -455,15 +461,31 @@ end
 -- de la Red que se entendió). Al entrar cuenta como recién oído.
 local oidoEn = GetTime and GetTime() or 0
 function R.UltimoOido() return U.Ahora() - oidoEn end
+-- 1.7.7 (13): de qué zona (mapa) llegó, y cuándo. Al entrar no cuenta: nadie se oyó todavía.
+local CERCA_VALE = 600
+R.CERCA_VALE = CERCA_VALE
+local oidoEnZona = {} -- mapa -> cuándo
+function R.HayQuienCerca()
+	local map = U.MiPosicion()
+	local t = map and oidoEnZona[map]
+	return t ~= nil and U.Ahora() - t < CERCA_VALE
+end
+function R.OlvidarCerca() wipe(oidoEnZona) end
 -- Cada cuántos segundos sale tu posición si te mueves: ENVIO, o SOLO_ENVIO
 -- si hace SOLO_TRAS que nadie de la manada habla.
 function R.Ritmo()
 	return (U.Ahora() - oidoEn >= SOLO_TRAS) and SOLO_ENVIO or ENVIO
 end
-local function oirLobo()
+local function oirLobo(map)
 	local ahora = U.Ahora()
 	local estabaSolo = ahora - oidoEn >= SOLO_TRAS
 	oidoEn = ahora
+	if type(map) == "number" then
+		local antes = R.HayQuienCerca()
+		oidoEnZona[map] = ahora
+		U.Podar(oidoEnZona, CERCA_VALE, ahora)
+		if not antes and R.HayQuienCerca() and M.Avisar then M.Avisar() end -- (la página: los botones vuelven)
+	end
 	-- Volvió alguien: tu posición sale ya (no al minuto).
 	if estabaSolo and on("compartir") then R.ForzarPosicion() end
 end
@@ -760,6 +782,7 @@ procesar = function(_, prefijo, texto, canal, remitente, _, _, localID, nombreCa
 		datoPos.map, datoPos.x, datoPos.y = map, x, y
 		datoPos.nivel = nivel and nivel > 0 and nivel <= 200 and nivel or nil
 		datoPos.clase = clase
+		oirLobo(map) -- (1.7.7, 13: alguien de esa zona)
 		G.Oido(clave, remitente, via, datoPos)
 	elseif tipo == "X" then
 		G.Olvidar(clave)

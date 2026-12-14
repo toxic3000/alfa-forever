@@ -1233,3 +1233,98 @@ function Cam:Informe(nombre)
   return m
 end
 end
+
+---------------------------------------------------------------------------
+-- 1.7.7 (B-6, mejora 17): un grupo de desconocidos, una sola ayuda para todas las escenas.
+-- Hasta la 1.7.6 seis escenas armaban party1..N cada una a su manera, y casi siempre con lobos que
+-- tenían Alfa. Toxic juega con desconocidos: ninguno manda nada por la Red de Alfa y el juego solo dice
+-- qué misiones llevan (C_QuestLog.IsUnitOnQuest), a veces en secreto o con un «sí» a todo.
+--   local g = GRUPO_DESCONOCIDOS(4, { [26] = { "party1", "party3" }, [27] = "todos" }, { secreto = { party2 = true },
+--     siATodo = { party4 = true }, lider = "player" })
+--   g.unidades = { "party1", ... }   g.nombres[unidad]   g.lineas (lo que se mandó al chat del grupo)
+--   g.red (lo que Alfa mandó por la Red al grupo: con desconocidos nadie lo oye)   g.Tomar(u, qid) / g.Soltar(u, qid)
+--   g.Salir() deshace todo (y dispara GROUP_ROSTER_UPDATE).
+-- Los nombres son inventados (Cazador1..4) y las clases rotan. Ninguna respuesta de la Red llega nunca.
+---------------------------------------------------------------------------
+local CLASES_DESCONOCIDOS = { { "Pícaro", "ROGUE", 4 }, { "Sacerdote", "PRIEST", 5 }, { "Mago", "MAGE", 8 }, { "Cazador", "HUNTER", 3 } }
+function GRUPO_DESCONOCIDOS(n, misiones, op)
+  op = op or {}
+  n = math.max(1, math.min(4, n or 4))
+  local g = { unidades = {}, nombres = {}, lineas = {}, red = {}, lleva = {} }
+  local es = {}
+  for i = 1, n do
+    local u = "party" .. i
+    g.unidades[i], g.nombres[u], es[u] = u, "Cazador" .. i, i
+    g.lleva[u] = {}
+  end
+  for qid, quien in pairs(misiones or {}) do
+    if quien == "todos" then
+      for _, u in ipairs(g.unidades) do g.lleva[u][qid] = true end
+    else
+      for _, u in ipairs(type(quien) == "table" and quien or { quien }) do if g.lleva[u] then g.lleva[u][qid] = true end end
+    end
+  end
+  local secreto, siATodo = op.secreto or {}, op.siATodo or {}
+  local antes = {}
+  local function cambiar(t, k, v)
+    if t == _G then antes[#antes + 1] = { t, k, rawget(_G, k) } rawset(_G, k, v)
+    else antes[#antes + 1] = { t, k, t[k] } t[k] = v end
+  end
+  local function viejo(nombre) return rawget(_G, nombre) end
+  local UN, UE, UC, UCB, UG, UL, ULv = viejo("UnitName"), viejo("UnitExists"), viejo("UnitClass"), viejo("UnitClassBase"),
+    viejo("UnitGUID"), viejo("UnitIsGroupLeader"), viejo("UnitLevel")
+  cambiar(_G, "IsInGroup", function() return true end)
+  cambiar(_G, "IsInRaid", function() return false end)
+  cambiar(_G, "GetNumGroupMembers", function() return n + 1 end)
+  cambiar(_G, "GetNumSubgroupMembers", function() return n end)
+  cambiar(_G, "UnitExists", function(u) if es[u] then return true end return UE and UE(u) end)
+  cambiar(_G, "UnitIsConnected", function(u) return true end)
+  cambiar(_G, "UnitIsVisible", function(u) return true end)
+  cambiar(_G, "UnitInParty", function(u) return es[u] ~= nil or u == "player" end)
+  cambiar(_G, "UnitIsPlayer", function(u) return es[u] ~= nil or u == "player" end)
+  cambiar(_G, "UnitName", function(u) if es[u] then return g.nombres[u], nil end return UN and UN(u) end)
+  cambiar(_G, "UnitLevel", function(u) if es[u] then return (ULv and ULv("player") or 20) + (es[u] % 3) - 1 end return ULv and ULv(u) end)
+  cambiar(_G, "UnitClass", function(u) if es[u] then local c = CLASES_DESCONOCIDOS[(es[u] - 1) % #CLASES_DESCONOCIDOS + 1] return c[1], c[2], c[3] end return UC and UC(u) end)
+  cambiar(_G, "UnitClassBase", function(u) if es[u] then local c = CLASES_DESCONOCIDOS[(es[u] - 1) % #CLASES_DESCONOCIDOS + 1] return c[2], c[3] end return UCB and UCB(u) end)
+  cambiar(_G, "UnitGUID", function(u) if es[u] then return "Player-0-0000077" .. es[u] end return UG and UG(u) end)
+  cambiar(_G, "UnitIsGroupLeader", function(u) return u == (op.lider or "player") end)
+  local QL = rawget(_G, "C_QuestLog") or {}
+  rawset(_G, "C_QuestLog", QL)
+  local onQuest = QL.IsUnitOnQuest
+  cambiar(QL, "IsUnitOnQuest", function(u, qid)
+    if not es[u] then return onQuest and onQuest(u, qid) end
+    if secreto[u] then return SECRETO(g.lleva[u][qid] == true) end
+    if siATodo[u] then return true end
+    return g.lleva[u][qid] == true
+  end)
+  -- Lo que sale al chat del grupo (las líneas) y por la Red de Alfa al grupo (nadie la oye).
+  local send = rawget(_G, "SendChatMessage")
+  local function aChat(texto, canal, ...)
+    if canal == "PARTY" or canal == "RAID" or canal == "INSTANCE_CHAT" then g.lineas[#g.lineas + 1] = tostring(texto) end
+    if send then return send(texto, canal, ...) end
+  end
+  cambiar(_G, "SendChatMessage", aChat)
+  local CI = rawget(_G, "C_ChatInfo")
+  if type(CI) == "table" then
+    if CI.SendChatMessage then cambiar(CI, "SendChatMessage", aChat) end
+    local addon = CI.SendAddonMessage
+    cambiar(CI, "SendAddonMessage", function(prefijo, msg, canal, ...)
+      if canal == "PARTY" or canal == "RAID" or canal == "INSTANCE_CHAT" then g.red[#g.red + 1] = tostring(prefijo) .. "|" .. tostring(msg):sub(1, 40) end
+      if addon then return addon(prefijo, msg, canal, ...) end
+    end)
+  end
+  function g.Tomar(u, qid) g.lleva[u][qid] = true FIRE_EVENT("UNIT_QUEST_LOG_CHANGED", u) end
+  function g.Soltar(u, qid) g.lleva[u][qid] = nil FIRE_EVENT("UNIT_QUEST_LOG_CHANGED", u) end
+  function g.Salir()
+    for i = #antes, 1, -1 do
+      local a = antes[i]
+      if a[1] == _G then rawset(_G, a[2], a[3]) else a[1][a[2]] = a[3] end
+    end
+    antes = {}
+    FIRE_EVENT("GROUP_ROSTER_UPDATE")
+    FIRE_EVENT("GROUP_LEFT")
+  end
+  FIRE_EVENT("GROUP_JOINED")
+  FIRE_EVENT("GROUP_ROSTER_UPDATE")
+  return g
+end

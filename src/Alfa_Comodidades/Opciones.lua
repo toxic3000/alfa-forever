@@ -61,7 +61,7 @@ function Op.Secciones()
 	return {
 		{ "questing", L["Botones"], L["Botones de acción"], {
 			{ kind = "toggle", key = "qol.buttonDock", label = L["Dentro del recuadro de tu guía"],
-				help = L["Apuntar, usar el objeto y lo que empieza una misión van en el recuadro, en la línea «Ahora». Apagado (o con el recuadro cerrado), sueltos en la pantalla."] },
+				help = L["Apuntar, usar el objeto y lo que empieza una misión van en el recuadro, en la línea «Ahora», y se guardan con él (su tecla sigue sirviendo). Apagado, sueltos en la pantalla."] },
 			{ kind = "toggle", key = "qol.itemButton", label = L["Botón del objeto de misión"],
 				help = L["Un botón con el objeto que pide el paso, con su cuenta, su recarga y si estás a su alcance. Puedes ponerle tecla."] },
 			{ kind = "toggle", key = "qol.targetButton", label = L["Botón para apuntar"],
@@ -221,7 +221,7 @@ function Op.Secciones()
 			{ kind = "toggle", key = "qol.hideErrors", label = L["Ocultar los errores rojos"],
 				help = L["Los avisos rojos del juego («No puedes hacer eso todavía») no salen en medio de la pantalla."] },
 			{ kind = "toggle", key = "qol.hideQuestTracker", label = L["Ocultar el seguimiento de misiones del juego"],
-				help = L["El de Alfa ya te dice lo que sigue; el del juego se esconde."] },
+				help = L["El de Alfa ya te dice lo que sigue; el del juego se esconde. En una mazmorra vuelve, con solo sus misiones, si el de Alfa no está a la vista."] },
 		} },
 		-- 1.5.0, oleada 3 (B3): lo que hacía la base de misiones del motor (MisionesDatos/Globo/Avisos/Nivel/Tiempo.lua)
 		{ "comodidades", L["Misiones"], L["Tu registro a la mano"], {
@@ -325,7 +325,15 @@ C.Botones = function()
 end
 C.ObjetoDelPaso = function() return M.Botones.Objeto() end
 -- 1.7.0: los botones del paso dentro del recuadro de tu guía (Rutas/Rastreador.lua).
-C.Acoplar = function(marco, x, y) return M.Botones.Acoplar(marco, x, y) end
+-- 1.7.7 (R): razon = "pelea" si el recuadro se escondió solo por la pelea; Tenue, el recuadro atenuado; Estado,
+-- dónde andan («dentro», «guardados», «quietos», «sueltos»); AhoraNo/Apartados/Volver, lo que empieza una misión.
+C.Acoplar = function(marco, x, y, razon) return M.Botones.Acoplar(marco, x, y, razon) end
+C.BotonesTenue = function(si) M.Botones.Tenue(si) end
+C.EstadoBotones = function() return M.Botones.Estado() end
+C.EmpiezaAhoraNo = function() return M.Empieza.AhoraNo() end
+C.EmpiezaApartados = function() return M.Empieza.Apartados() end
+C.EmpiezaVolver = function() return M.Empieza.Volver() end
+C.EmpiezaActual = function() return M.Empieza.Actual() end
 C.Acciones = function() return M.Botones.Acciones() end
 C.TeclaDe = function(b) return M.Botones.TeclaDe(b) end
 C.Reponer = {
