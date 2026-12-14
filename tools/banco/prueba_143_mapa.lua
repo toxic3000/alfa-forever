@@ -117,9 +117,13 @@ end)
 PASO("sin posición: «vas por aquí» entre el último jefe y el siguiente", function()
   if not Bj then return end
   D.MarcarJefe(KEY, "j1")
+  -- (1.7.8: recién vencido, estás junto a ese jefe; aquí se mide ya pasado ese rato: Bj.RECIEN)
+  local recien = Bj.RECIEN
+  Bj.RECIEN = -1
   Md.Pintar()
   Bj.Pintar()
   TIEMPO(1)
+  Bj.RECIEN = recien
   local pl = Md.Plano()
   local p = Bj.Pines(9101, KEY)
   REVISA(p[1].vencido and p[2].siguiente, "tras vencer al primero, el siguiente no es el segundo")

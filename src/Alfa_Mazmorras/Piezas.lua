@@ -813,6 +813,14 @@ function Pz.MapaJefes(padre)
 		c.Nombre:SetPoint("TOP", c.Medalla, "BOTTOM", 0, -4)
 		c.Nombre:SetJustifyH("CENTER")
 		K.Pintar(c.Medalla, pintarMedalla)
+		-- 1.7.8 (mapa, tercera vuelta): quien usa la tira (el mapa de la mazmorra) se entera del clic y de
+		-- que el ratón pasa por un jefe: f.alClic(d, boton) y f.alSobre(d | nil). En pelea, nada.
+		c:SetScript("OnMouseUp", function(me, boton)
+			local d = me.Medalla.alfaDatos
+			if f.alClic and d and not (InCombatLockdown and InCombatLockdown()) then f.alClic(d, boton) end
+		end)
+		c:HookScript("OnEnter", function(me) if f.alSobre then f.alSobre(me.Medalla.alfaDatos) end end)
+		c:HookScript("OnLeave", function() if f.alSobre then f.alSobre(nil) end end)
 		f.celdas[i] = c
 		return c
 	end
@@ -840,9 +848,13 @@ function Pz.MapaJefes(padre)
 			-- 1.5.7 (H9): el número siempre (es lo que más sirve); en modo historia se esconde el nombre.
 			c.Num:SetText(tostring(d.n or i))
 			K.ColorTexto(c.Num, d.siguiente and "acento" or "texto")
-			K.Escribir(c.Nombre, d.oculto and "?" or (d.nombre or ""))
+			-- (1.7.8, mapa: a qué minuto de esta vuelta cayó, debajo de su nombre)
+			local nombre = d.oculto and "?" or (d.nombre or "")
+			if d.cayo then nombre = nombre .. "\n" .. K.Tenir("textoTenue", format(L["a los %s"], d.cayo)) end
+			K.Escribir(c.Nombre, nombre)
 			K.ColorTexto(c.Nombre, d.vencido and "exito" or (d.siguiente and "texto" or (d.oculto and "textoTenue" or "textoSuave")))
 			local estado = d.vencido and L["Vencido"] or (d.siguiente and L["Sigue"] or nil)
+			if d.pista then estado = estado and (estado .. "\n" .. K.Tenir("textoTenue", d.pista)) or K.Tenir("textoTenue", d.pista) end
 			K.ConInfo(c, d.nombre, estado)
 			pintarMedalla(c.Medalla)
 		end

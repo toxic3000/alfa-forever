@@ -512,8 +512,8 @@ Pruebas que lo usan (56): `prueba_172_botin_manada.lua`, `prueba_172_confirmar.l
 - `Viajes.lua` — los viajes que Alfa aprende, compartidos con tu hermandad (1.4.9)
 - `Vigilar.lua` — «Avisarme cuando se conecte» (1.4.2)
 
-### `src/Alfa_Mazmorras/` — 30 archivos. 17.963 líneas
-Pruebas que lo usan (45): `prueba_177_equipo_recomendada.lua`, `prueba_177_talentos_preparame.lua`, `prueba_178_dia_mazmorra.lua`, `prueba_178_donde_orden.lua`, `prueba_178_fiel_mazmorra.lua`, `prueba_178_mapa_mazmorra.lua`, `prueba_178_plano_real.lua`, `prueba_178_tarjeta.lua` y más
+### `src/Alfa_Mazmorras/` — 31 archivos. 18.441 líneas
+Pruebas que lo usan (46): `prueba_177_talentos_preparame.lua`, `prueba_178_dia_mazmorra.lua`, `prueba_178_donde_orden.lua`, `prueba_178_fiel_mazmorra.lua`, `prueba_178_mapa_mazmorra.lua`, `prueba_178_plano_lugar.lua`, `prueba_178_plano_real.lua`, `prueba_178_tarjeta.lua` y más
 
 - `Ajustes.lua` — sus ajustes, en Ajustes > Descubrir > Mazmorras
 - `AntesDelJefe.lua` — antes de jalar a un jefe (1.4.3, mejoras 42 y 48)
@@ -530,6 +530,7 @@ Pruebas que lo usan (45): `prueba_177_equipo_recomendada.lua`, `prueba_177_talen
 - `EnVivo.lua` — la mazmorra en vivo (1.2.9)
 - `Intentos.lua` — los intentos contra cada jefe (1.4.2)
 - `JefesInvocados.lua` — los jefes que no están puestos desde el principio (1.7.0, M5; Armado por tools/botin.py desde VMaNGOS (GPL-2.0 o posterior) y CMaNGOS Classic-DB (): no se…
+- `LugaresForever.lua` — dónde están los jefes de las mazmorras de Forever (1.7.8)
 - `MapaDentro.lua` — el mapa por dentro (1.3.9)
 - `Nombres.lua` — el nombre de cada jefe (1.7.8, mapa)
 - `ParaMi.lua` — «¿Qué cae aquí para mí?» (1.4.0, mejora 43)

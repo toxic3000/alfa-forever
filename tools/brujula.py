@@ -1,6 +1,6 @@
 """Dibuja el aro de la brújula de la mazmorra (1.4.5, mejora 8). toxic3000 / La Jauría.
 
-Uso:  python -I tools/brujula.py      ->  src/Alfa_Mazmorras/Media/brujula-aro.tga
+Uso:  python -I tools/brujula.py      ->  src/Alfa_Mazmorras/Media/brujula-aro.tga y brillo.tga
 
 Dibujo propio (nada del arte de Blizzard ni de otros addons), como tools/bandos.py:
   brujula-aro   un aro blanco con transparencia (el juego lo tiñe) con cuatro
@@ -11,6 +11,9 @@ El aro gira con SetRotation cuando el juego da tu rumbo: por eso los huecos
 van en los cuatro puntos y las letras se acomodan desde Brujula.lua
 (placa.Rosa). El radio de las letras (RADIO_LETRAS) debe coincidir con
 Bj.RADIO_LETRAS.
+  brillo        (1.7.8, mapa) un resplandor blanco redondo que se desvanece hacia la orilla, para
+                el brillo de los jefes, de tu lugar y de tus marcas en el plano de la mazmorra
+                (MapaDentro.lua, Md.Brillo: el juego lo tiñe y lo suma con ADD). 64 px.
 Se dibuja a 4x y se reduce: bordes suaves. TGA de 32 bits.
 """
 import math
@@ -59,10 +62,25 @@ def aro():
     return im.resize((TAM, TAM), Image.LANCZOS)
 
 
+def brillo(tam=64):
+    """Blanco con el alfa en campana: lleno en el centro, nada en la orilla (sin corte)."""
+    im = Image.new("RGBA", (tam, tam), (255, 255, 255, 0))
+    px = im.load()
+    c = (tam - 1) / 2
+    for y in range(tam):
+        for x in range(tam):
+            r = math.hypot(x - c, y - c) / (tam / 2)
+            a = 0.0 if r >= 1 else (1 - r) ** 1.6
+            px[x, y] = (255, 255, 255, int(round(255 * a)))
+    return im
+
+
 def main():
     SALIDA.mkdir(parents=True, exist_ok=True)
     aro().save(SALIDA / "brujula-aro.tga")
     print("OK", SALIDA / "brujula-aro.tga")
+    brillo().save(SALIDA / "brillo.tga")
+    print("OK", SALIDA / "brillo.tga")
 
 
 if __name__ == "__main__":

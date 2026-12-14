@@ -29,6 +29,7 @@ Cotejo.lua
 JefesInvocados.lua
 Rotulos.lua
 PlanosJuego.lua
+LugaresForever.lua
 MapaDentro.lua
 Contraste.lua
 Brujula.lua

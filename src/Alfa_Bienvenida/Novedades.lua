@@ -37,7 +37,7 @@ M.NOVEDADES = {
 M.NOTAS = {
 	{ version = "1.7.8", titulo = "Sin tropiezos", puntos = {
 		{ "ic-mazmorra", "Se acabó el error rojo dentro de las mazmorras de Forever: Alfa ya no lee lo que el juego esconde ahí, y lo vuelve a intentar al salir.", "mazmorras" },
-		{ "ic-mapa", "Dentro de una mazmorra, la M abre el plano de Alfa con sus jefes: se arrastra, se acerca con la rueda y un punto por jefe te dice cuánto falta. Alt+M, el del juego." },
+		{ "ic-mapa", "Dentro de una mazmorra, la M abre su plano: cada jefe brilla en su lugar y tu huella azul dice dónde estás. Se arrastra y se acerca con la rueda; Alt+M, el del juego." },
 		{ "ic-bolsas", "«Tienes algo por abrir» sale una vez por tanda de botín y nunca en plena pelea. Y los cuadros de aviso ya no tienen la sombra negra." },
 		{ "ic-misiones", "Mis misiones va por zona, la tuya primero, con las de mazmorra juntas. También por continente o todas juntas, y cada grupo se pliega.", "rutas" },
 		{ "ic-reloj", "En una mazmorra, entre pelea y pelea solo sale lo urgente; al salir, una tarjeta con lo que esperó." },

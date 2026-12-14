@@ -121,6 +121,10 @@ N.Set(D.ID, "historia", false)
 if WorldMapFrame and WorldMapFrame.Hide then WorldMapFrame:Hide() end
 
 local planos = Mz.PLANOS_JUEGO
+-- (a y b miden el plano sin las marcas de Toxic de LugaresForever.lua: lo aprendido y nada inventado;
+-- con ellas, prueba_178_plano_lugar.lua)
+local marcasSalon = Mz.LUGARES_FOREVER and Mz.LUGARES_FOREVER[3065]
+if Mz.LUGARES_FOREVER then Mz.LUGARES_FOREVER[3065] = nil end
 PASO("a) la M en el Salón abre su plano real: las piezas del juego con su máscara", function()
   if not REVISA(type(planos) == "table" and type(planos[3065]) == "table", "no hay plano real del Salón (PlanosJuego.lua)") then return end
   entrar()
@@ -180,6 +184,10 @@ PASO("b) un jefe cuyo lugar Alfa aprendió sale en su lugar de verdad", function
   local fx, fy = x / pl.Lienzo:GetWidth(), y / pl.Lienzo:GetHeight()
   REVISA(math.abs(fx - 0.25) < 0.02 and math.abs(fy - 1 / 3) < 0.02, string.format("el jefe no sale en su lugar: %.3f, %.3f", fx, fy))
 end)
+
+if Mz.LUGARES_FOREVER then Mz.LUGARES_FOREVER[3065] = marcasSalon end
+d0.jefesMundo = nil
+Md.OlvidarPropios()
 
 PASO("c) se acerca hasta el tope, se arrastra y «Ver todo» lo centra", function()
   local pl, ui = Md.Plano(), Md.UI()

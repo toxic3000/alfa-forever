@@ -517,8 +517,12 @@ local function datosMapa(key)
 		-- (1.7.8, mapa: su PNJ para su cara, el de los datos o el aprendido al pelear con él)
 		local Pj = M.PinJefe
 		local npc = desc and Pj and Pj.Npc and Pj.Npc({ jefe = jf, nombre = jf.nombre }) or nil
+		-- (1.7.8, mapa: a qué minuto de esta vuelta cayó, y su id para buscarlo en el plano)
+		local Bj = M.Brujula
+		local seg = Bj and Bj.CuandoCayo and Bj.CuandoCayo(key, jf)
 		out[#out + 1] = { n = i, nombre = desc and (jf.nombre or format(L["Jefe %d"], i)) or format(L["Jefe %d"], i), oculto = not desc,
-			vencido = D.Vencido(key, jf.id) ~= nil, siguiente = i == sig, final = jf.final, npc = npc }
+			vencido = D.Vencido(key, jf.id) ~= nil, siguiente = i == sig, final = jf.final, npc = npc,
+			id = jf.id, jefe = jf, cayo = seg and Bj.Reloj and Bj.Reloj(seg) or nil }
 	end
 	return out
 end

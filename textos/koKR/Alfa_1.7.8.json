@@ -1,9 +1,9 @@
 {
- "Se acabó el error rojo dentro de las mazmorras de Forever: Alfa ya no lee lo que el juego esconde ahí, y lo vuelve a intentar al salir.": "Forever 던전 안의 빨간 오류는 이제 없어요: Alfa가 게임이 거기서 숨기는 것을 읽지 않고, 나온 뒤 다시 시도해요.",
- "Dentro de una mazmorra, la M abre el plano de Alfa con sus jefes: se arrastra, se acerca con la rueda y un punto por jefe te dice cuánto falta. Alt+M, el del juego.": "던전 안에서 M을 누르면 우두머리가 표시된 Alfa 지도가 열려요: 끌어서 옮기고 휠로 확대하며, 우두머리마다 점 하나로 남은 것을 알려줘요. Alt+M은 게임 지도.",
- "«Tienes algo por abrir» sale una vez por tanda de botín y nunca en plena pelea. Y los cuadros de aviso ya no tienen la sombra negra.": "「열 수 있는 것이 있어요」는 전리품 한 묶음에 한 번만, 전투 중에는 절대 안 나와요. 알림 상자의 검은 그림자도 없어졌어요.",
- "Mis misiones va por zona, la tuya primero, con las de mazmorra juntas. También por continente o todas juntas, y cada grupo se pliega.": "내 퀘스트가 지역별로 나뉘어요. 내 지역이 먼저, 던전 퀘스트는 함께. 대륙별이나 전부 함께도 되고, 그룹마다 접을 수 있어요.",
- "En una mazmorra, entre pelea y pelea solo sale lo urgente; al salir, una tarjeta con lo que esperó.": "던전에서는 전투 사이에 급한 것만 나오고, 나올 때 기다린 것을 카드 한 장으로 보여줘요.",
- "En plena pelea no sale nada nuevo en medio de la pantalla, y lo que ya estaba se atenúa: lo cierras con su × o con Esc, también en un duelo.": "전투 중에는 화면 가운데에 새로운 것이 나오지 않고, 이미 있던 것은 흐려져요: × 또는 Esc로 닫을 수 있어요. 결투 중에도요.",
- "La tarjeta al terminar una mazmorra ya no encima sus cifras: el tiempo, el daño y los objetos caben cada uno en su columna.": "던전을 마칠 때 나오는 카드의 숫자가 더 이상 겹치지 않아요: 시간, 피해, 아이템이 각자 자기 칸에 들어가요."
+  "Se acabó el error rojo dentro de las mazmorras de Forever: Alfa ya no lee lo que el juego esconde ahí, y lo vuelve a intentar al salir.": "Forever 던전 안의 빨간 오류는 이제 없어요: Alfa가 게임이 거기서 숨기는 것을 읽지 않고, 나온 뒤 다시 시도해요.",
+  "Dentro de una mazmorra, la M abre su plano: cada jefe brilla en su lugar y tu huella azul dice dónde estás. Se arrastra y se acerca con la rueda; Alt+M, el del juego.": "던전 안에서 M을 누르면 지도가 열립니다: 우두머리마다 제자리에서 빛나고 파란 발자국이 내 위치를 알려 줍니다. 끌어서 옮기고 휠로 확대; Alt+M은 게임 지도.",
+  "«Tienes algo por abrir» sale una vez por tanda de botín y nunca en plena pelea. Y los cuadros de aviso ya no tienen la sombra negra.": "「열 수 있는 것이 있어요」는 전리품 한 묶음에 한 번만, 전투 중에는 절대 안 나와요. 알림 상자의 검은 그림자도 없어졌어요.",
+  "Mis misiones va por zona, la tuya primero, con las de mazmorra juntas. También por continente o todas juntas, y cada grupo se pliega.": "내 퀘스트가 지역별로 나뉘어요. 내 지역이 먼저, 던전 퀘스트는 함께. 대륙별이나 전부 함께도 되고, 그룹마다 접을 수 있어요.",
+  "En una mazmorra, entre pelea y pelea solo sale lo urgente; al salir, una tarjeta con lo que esperó.": "던전에서는 전투 사이에 급한 것만 나오고, 나올 때 기다린 것을 카드 한 장으로 보여줘요.",
+  "En plena pelea no sale nada nuevo en medio de la pantalla, y lo que ya estaba se atenúa: lo cierras con su × o con Esc, también en un duelo.": "전투 중에는 화면 가운데에 새로운 것이 나오지 않고, 이미 있던 것은 흐려져요: × 또는 Esc로 닫을 수 있어요. 결투 중에도요.",
+  "La tarjeta al terminar una mazmorra ya no encima sus cifras: el tiempo, el daño y los objetos caben cada uno en su columna.": "던전을 마칠 때 나오는 카드의 숫자가 더 이상 겹치지 않아요: 시간, 피해, 아이템이 각자 자기 칸에 들어가요."
 }

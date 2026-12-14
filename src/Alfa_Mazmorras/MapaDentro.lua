@@ -377,15 +377,29 @@ end
 -- Los jefes con su lugar (yardas de la instancia) y las entradas: de los datos, de un guion o de
 -- lo aprendido al jugar -> pts { { j, n, wx, wy, z, de, ala } }, ents { { wx, wy, z, ala } }
 -- (1.7.8: lo usan el plano de Alfa y el plano real del juego, PlanoJuego.lua)
+-- 1.7.8 (mapa, tercera vuelta): el lugar que TÚ le pusiste a un jefe (Mayús + arrastrar en el plano, o
+-- desde la tira de abajo) manda sobre todo lo demás; se guarda por instancia y por jefe, en yardas.
+--   AlfaNucleoDB.mazmorras.jefesPuestos[inst][clave] = { x = wx, y = wy }   (clave: su encuentro o su id)
+local function claveJefe(j) return type(j) == "table" and tostring(j.encuentro or j.id or "") or "" end
+Md.ClaveJefe = claveJefe
+local function puestosDe(inst)
+	local t = guardadoMundo("jefesPuestos")[inst]
+	return type(t) == "table" and t or nil
+end
+
 local function puntosDe(key, inst, AD)
 	local pEnc, pNpc, pEnts = delPaquete(AD, key, inst)
 	local aprendidos = guardadoMundo("jefesMundo")[inst]
 	aprendidos = type(aprendidos) == "table" and aprendidos or {}
+	local puestos = puestosDe(inst) or {}
+	local marcas = type(M.LUGARES_FOREVER) == "table" and M.LUGARES_FOREVER[inst] or nil
 	local pts = {}
 	for i, j in ipairs(D.Jefes(key) or {}) do
 		if not j.rol then
 			local wx, wy, z, de, ala
-			local q = (pEnc and j.encuentro and pEnc[j.encuentro]) or (pNpc and j.npc and pNpc[tonumber(j.npc)])
+			local tuyo = puestos[claveJefe(j)]
+			if type(tuyo) == "table" and tonumber(tuyo.x) and tonumber(tuyo.y) then wx, wy, de = tonumber(tuyo.x), tonumber(tuyo.y), "tuyo" end
+			local q = not wx and ((pEnc and j.encuentro and pEnc[j.encuentro]) or (pNpc and j.npc and pNpc[tonumber(j.npc)]))
 			if q then wx, wy, z, de, ala = q.wx, q.wy, q.z, "datos", q.ala end
 			if not wx then
 				wx, wy, z = puntoMundo(AD, inst, tonumber(j.npc))
@@ -404,6 +418,9 @@ local function puntosDe(key, inst, AD)
 			if not wx and type(a) == "table" and tonumber(a.x) and tonumber(a.y) then
 				wx, wy, z, de = tonumber(a.x), tonumber(a.y), tonumber(a.z), "aprendido"
 			end
+			-- (1.7.8: en las de Forever, las marcas de Toxic sobre el plano real: LugaresForever.lua)
+			local mk = not wx and marcas and type(marcas.jefes) == "table" and j.encuentro and marcas.jefes[j.encuentro]
+			if type(mk) == "table" and tonumber(mk[1]) and tonumber(mk[2]) then wx, wy, de = tonumber(mk[1]), tonumber(mk[2]), "marca" end
 			if wx then pts[#pts + 1] = { j = j, n = i, wx = wx, wy = wy, z = z, de = de, ala = ala } end
 		end
 	end
@@ -413,7 +430,66 @@ local function puntosDe(key, inst, AD)
 		local e = guardadoMundo("entradaMundo")[inst]
 		if type(e) == "table" and tonumber(e.x) and tonumber(e.y) then ents[1] = { wx = tonumber(e.x), wy = tonumber(e.y), z = tonumber(e.z) } end
 	end
+	local me = #ents == 0 and marcas and marcas.entrada
+	if type(me) == "table" and tonumber(me[1]) and tonumber(me[2]) then ents[1] = { wx = tonumber(me[1]), wy = tonumber(me[2]) } end
 	return pts, ents
+end
+
+-- 1.7.8 (mapa): poner o quitar el lugar de un jefe (wx, wy nil: vuelve al de antes). -> true si cambió
+local TOPE_PUESTOS = 40
+function Md.PonerJefe(inst, j, wx, wy)
+	inst = tonumber(inst)
+	local k = claveJefe(j)
+	if not inst or k == "" then return false end
+	local t = guardadoMundo("jefesPuestos")
+	if wx == nil then
+		if not (type(t[inst]) == "table" and t[inst][k]) then return false end
+		t[inst][k] = nil
+		if next(t[inst]) == nil then t[inst] = nil end
+	else
+		if type(wx) ~= "number" or type(wy) ~= "number" then return false end
+		if type(t[inst]) ~= "table" then
+			if contar(t) >= TOPE_INST then return false end
+			t[inst] = {}
+		end
+		if not t[inst][k] and contar(t[inst]) >= TOPE_PUESTOS then return false end
+		t[inst][k] = { x = floor(wx * 10 + 0.5) / 10, y = floor(wy * 10 + 0.5) / 10 }
+	end
+	Md.OlvidarPropios()
+	return true
+end
+
+-- 1.7.8 (mapa): tus marcas en el plano (Mayús + clic), por instancia, en yardas.
+--   AlfaNucleoDB.mazmorras.marcasPlano[inst] = { { x = wx, y = wy }, ... }
+Md.TOPE_MARCAS = 20
+function Md.Marcas(inst)
+	local t = guardadoMundo("marcasPlano")[tonumber(inst) or 0]
+	return type(t) == "table" and t or {}
+end
+function Md.PonerMarca(inst, wx, wy)
+	inst = tonumber(inst)
+	if not (inst and type(wx) == "number" and type(wy) == "number") then return false end
+	local t = guardadoMundo("marcasPlano")
+	if type(t[inst]) ~= "table" then
+		if contar(t) >= TOPE_INST then return false end
+		t[inst] = {}
+	end
+	if #t[inst] >= Md.TOPE_MARCAS then return false end
+	t[inst][#t[inst] + 1] = { x = floor(wx * 10 + 0.5) / 10, y = floor(wy * 10 + 0.5) / 10 }
+	return true
+end
+function Md.QuitarMarca(inst, i)
+	local t = guardadoMundo("marcasPlano")[tonumber(inst) or 0]
+	if type(t) ~= "table" or not t[i] then return false end
+	table.remove(t, i)
+	if #t == 0 then guardadoMundo("marcasPlano")[tonumber(inst)] = nil end
+	return true
+end
+
+-- Del plano (0-1) a las yardas de la instancia, y al revés (la caja de la vista).
+function Md.DelPlano(c, x, y)
+	local sx, sy = c.x0 + x * c.ancho, c.y0 + y * c.alto
+	return -sy, -sx
 end
 
 local function armarPropio(key)
@@ -533,6 +609,8 @@ function Md.OlvidarPropios()
 	porVista = {}
 	enemigosDe = {}
 	juegos = {}
+	-- (1.7.8: los pines de este cuadro salían del plano de antes)
+	if M.Brujula and M.Brujula.OlvidarPines then M.Brujula.OlvidarPines() end
 end
 
 ---------------------------------------------------------------------------
@@ -817,6 +895,12 @@ function Md.InfoPin(plano, pin)
 	local partes = {}
 	if pin.vencido then partes[#partes + 1] = K.Tenir("exito", L["Ya cayó."])
 	elseif pin.siguiente then partes[#partes + 1] = K.Tenir("acento", L["Es el siguiente."]) end
+	-- 1.7.8 (mapa): cuándo cayó en esta vuelta y de dónde sale su lugar.
+	if pin.vencido and pin.cayo and M.Brujula and M.Brujula.Reloj then
+		partes[#partes + 1] = format(L["Cayó a los %s de esta vuelta."], M.Brujula.Reloj(pin.cayo))
+	end
+	if pin.de == "tuyo" then partes[#partes + 1] = L["Este lugar lo pusiste tú."] .. " " .. K.Tenir("textoTenue", L["Mayús + clic derecho: volver al de antes."])
+	elseif pin.de == "marca" then partes[#partes + 1] = L["Su lugar es aproximado."] .. " " .. K.Tenir("textoTenue", L["Mayús + arrastrar: moverlo."]) end
 	if pin.aprendido then partes[#partes + 1] = L["Alfa aprendió su lugar al pelear con él."] .. " " .. L["Es aproximado."] end
 	if pin.invocado then partes[#partes + 1] = L["No está desde el principio: aparece aquí durante la visita."] end
 	-- 1.5.7 (H2): en el plano de Alfa, su nivel y si hay que subir o bajar desde el anterior.
@@ -969,16 +1053,65 @@ local function pasarClics(m)
 	m.alfaPasa = true
 end
 local function ratonPlano(c, si)
-	if not si then c.arrastre = nil if c.SetScript then c:SetScript("OnUpdate", nil) end end
+	if not si then
+		c.arrastre = nil
+		if c.SetScript then c:SetScript("OnUpdate", nil) end
+		if c.CancelarMover then c:CancelarMover() end -- (1.7.8: mover un jefe o ponerlo se cancela en pelea)
+		c.poniendo = nil
+	end
 	c:EnableMouse(si)
 	if c.EnableMouseWheel then c:EnableMouseWheel(si) end
 	-- 1.4.5 (6): los pines de los jefes (su consejo al pasar el ratón) tampoco en combate.
-	for _, l in ipairs({ c.jefes or {}, c.enemigos or {} }) do -- (los enemigos: 1.7.0, M4)
+	for _, l in ipairs({ c.jefes or {}, c.enemigos or {}, c.marcas or {} }) do -- (los enemigos: 1.7.0, M4; tus marcas: 1.7.8)
 		for _, m in ipairs(l) do
 			if si then pasarClics(m) end
 			m:EnableMouse(si)
 		end
 	end
+end
+
+local function mayus() return IsShiftKeyDown and IsShiftKeyDown() and true or false end
+Md.Mayus = mayus
+
+-- 1.7.8 (mapa, tercera vuelta): el brillo de una marca del plano, como lo que Toxic dibujó sobre su
+-- captura: verde fosforescente el jefe que sigue (late), amarillo los que faltan, azul tú.
+-- Una textura tiene UNA opacidad (el alfa de su color es su SetAlpha): solo se pinta con el color.
+local BRILLO = "Interface\\AddOns\\Alfa_Mazmorras\\Media\\brillo"
+Md.TONOS = { verde = { 0.45, 1, 0.25, 0.95 }, amarillo = { 1, 0.86, 0.12, 0.75 }, azul = { 0.3, 0.85, 1, 0.95 }, marca = { 0.75, 0.55, 1, 0.7 } }
+Md.ENFOQUE = 3
+function Md.Brillo(m)
+	local t = m:CreateTexture(nil, "BACKGROUND")
+	t:SetTexture(BRILLO)
+	if t.SetBlendMode then t:SetBlendMode("ADD") end
+	t:SetPoint("CENTER", m, "CENTER", 0, 0)
+	t:Hide()
+	local ag = t.CreateAnimationGroup and t:CreateAnimationGroup() or nil
+	if ag then
+		ag:SetLooping("BOUNCE")
+		local a = ag:CreateAnimation("Alpha")
+		a:SetFromAlpha(0.35)
+		a:SetToAlpha(1)
+		a:SetDuration(0.75)
+		if a.SetSmoothing then a:SetSmoothing("IN_OUT") end
+	end
+	m.Brillo, m.BrilloLatido = t, ag
+	return t
+end
+-- tono: "verde" | "amarillo" | "azul" | "marca" | nil (sin brillo)
+function Md.PintarBrillo(m, tono, tam, latir)
+	local t = m and m.Brillo
+	if not t then return end
+	local c = tono and Md.TONOS[tono]
+	m.alfaBrillo = c and tono or nil
+	if not c then
+		K.Latir(m.BrilloLatido, false)
+		t:Hide()
+		return
+	end
+	t:SetSize(max(8, tam or 40), max(8, tam or 40))
+	t:SetVertexColor(c[1], c[2], c[3], c[4])
+	t:Show()
+	K.Latir(m.BrilloLatido, latir and true or false)
 end
 
 -- 1.7.2 (33): lo que mide un nombre del plano, en un renglón y en dos, y con su número (al margen):
@@ -1152,6 +1285,7 @@ local function crearPlano(padre)
 		self.Lienzo:Show()
 		self:PonerFlecha()
 		self:PonerEnemigos(lw, lh)
+		self:PonerMarcas(lw, lh)
 		self:PonerJefes()
 	end
 	-- 1.4.0 (44): las calaveras de los jefes que Alfa ya conoce en este plano.
@@ -1184,6 +1318,8 @@ local function crearPlano(padre)
 				-- 1.5.7 (H9): la calavera propia (ic-jefe), no la mira de «Centrar en mí».
 				m.Icono = K.Icono(m, "ic-jefe", 16, "texto", "OVERLAY")
 				m.Icono:SetPoint("CENTER")
+				-- 1.7.8 (mapa, tercera vuelta): su brillo, como las marcas de Toxic (Md.Brillo).
+				Md.Brillo(m)
 				m.Numero = K.Texto(self.Letreros, "pequeno", "texto")
 				m.Numero:SetPoint("BOTTOMRIGHT", m, "BOTTOMRIGHT", 6, -4)
 				m.Listo = K.Icono(m, "ic-exito", 12, "exito", "OVERLAY")
@@ -1198,13 +1334,22 @@ local function crearPlano(padre)
 				-- el jefe en 3D (PinJefe.lua). Los scripts antes de EnableMouse (1.4.1).
 				m:SetScript("OnMouseDown", function(me, boton)
 					local pl = me.plano
+					-- 1.7.8 (mapa): Mayús + arrastrar mueve al jefe (su lugar queda guardado: Md.PonerJefe).
+					if boton == "LeftButton" and pl and mayus() and not enCombate() then
+						me.alfaClic = nil
+						pl:EmpezarMover(me)
+						return
+					end
 					me.alfaClic = (boton == "LeftButton" and pl) and { ox = pl.ox or 0, oy = pl.oy or 0 } or nil
 				end)
 				m:SetScript("OnMouseUp", function(me, boton)
 					local c = me.alfaClic
 					me.alfaClic = nil
-					if not c or boton ~= "LeftButton" or enCombate() then return end
 					local pl = me.plano
+					if pl and pl.moviendo == me then pl:SoltarMover() return end
+					-- (Mayús + clic derecho: el jefe vuelve al lugar de antes)
+					if boton == "RightButton" and pl and mayus() and not enCombate() then pl:RegresarJefe(me.pin) return end
+					if not c or boton ~= "LeftButton" or enCombate() then return end
 					if pl and (math.abs((pl.ox or 0) - c.ox) > 4 or math.abs((pl.oy or 0) - c.oy) > 4) then return end
 					local Pj = M.PinJefe
 					if Pj and Pj.Alternar then Pj.Alternar(pl, me.pin) end
@@ -1226,6 +1371,12 @@ local function crearPlano(padre)
 			-- (los de otro nivel del plano de Alfa, tenues)
 			m:SetAlpha(j.tenue and 0.3 or (j.vencido and 0.6 or 1))
 			m.Listo:SetShown(j.vencido and true or false)
+			-- 1.7.8 (mapa): el siguiente brilla en verde y late; los que faltan, en amarillo; los vencidos, sin brillo.
+			local resaltado = self.resaltado ~= nil and self.resaltado == claveJefe(j.jefe)
+			local tono
+			if j.vencido or j.tenue then tono = resaltado and "amarillo" or nil
+			else tono = j.siguiente and "verde" or "amarillo" end
+			Md.PintarBrillo(m, tono, tam * (resaltado and 3 or 2.3), (j.siguiente and not j.vencido) or resaltado)
 			-- 1.5.7 (H9): el número siempre (en modo historia se esconde el nombre, no el orden).
 			local num = (j.orden and j.orden < 50) and tostring(j.orden) or ""
 			K.Escribir(m.Numero, num)
@@ -1450,20 +1601,165 @@ local function crearPlano(padre)
 		if not self.Aqui then
 			self.Aqui = CreateFrame("Frame", nil, self.Lienzo)
 			self.Aqui:SetSize(30, 30)
-			self.Aqui.Aro = K.Icono(self.Aqui, "ic-huella", 24, "aviso", "OVERLAY")
+			Md.Brillo(self.Aqui) -- (1.7.8: tu lugar brilla en azul y late)
+			self.Aqui.Aro = K.Icono(self.Aqui, "ic-huella", 24, "info", "OVERLAY")
 			self.Aqui.Aro:SetPoint("CENTER")
-			self.Aqui.Texto = K.Texto(self.Letreros, "pequeno", "aviso")
+			self.Aqui.Texto = K.Texto(self.Letreros, "pequeno", "info")
 		end
-		local d = Bj and self.arte and Bj.Donde({ ver = self.mapaArte, mapa = self.mapaJugador, x = self.px, y = self.py }, lista) or nil
+		local d = Bj and self.arte and Bj.Donde({ ver = self.mapaArte, mapa = self.mapaJugador, x = self.px, y = self.py, key = self.key }, lista) or nil
 		self.donde = d
-		-- (1.4.5: en la entrada ya va su propia marca)
-		if not d or d.fuente == "tu" or d.fuente == "entrada" then self.Aqui:Hide() self.Aqui.Texto:Hide() return end
+		-- 1.7.8 (mapa, «que me diga dónde estoy»): también en la entrada (al entrar) y junto al jefe que
+		-- acabas de vencer; con tu posición del juego, la flecha (PonerFlecha).
+		if not d or d.fuente == "tu" then
+			self.Aqui:Hide() self.Aqui.Texto:Hide()
+			K.Latir(self.Aqui.BrilloLatido, false)
+			return
+		end
+		self.Aqui:SetFrameLevel(self.Lienzo:GetFrameLevel() + 6) -- (sobre la entrada y las calaveras)
 		self.Aqui:ClearAllPoints()
 		self.Aqui:SetPoint("CENTER", self.Lienzo, "TOPLEFT", d.x * lw, -d.y * lh)
-		local it = medirRotulo(self.Aqui.Texto, d.fuente == "sala" and L["Estás por aquí"] or L["Vas por aquí (aprox.)"], "", self.Aqui.alfaItem)
-		it.px, it.py, it.t, it.rol = d.x * lw, d.y * lh, 26, "aviso"
+		local texto = (d.fuente == "sala" or d.fuente == "entrada" or d.fuente == "jefe") and L["Estás por aquí"] or L["Vas por aquí (aprox.)"]
+		local it = medirRotulo(self.Aqui.Texto, texto, "", self.Aqui.alfaItem)
+		it.px, it.py, it.t, it.rol = d.x * lw, d.y * lh, 26, "info"
 		self.Aqui.alfaItem = it
 		self.Aqui:Show()
+		Md.PintarBrillo(self.Aqui, "azul", 64, true)
+	end
+	-- 1.7.8 (mapa): el punto del plano (0-1) bajo el ratón -> x, y
+	function c:PuntoRaton()
+		local _, _, lw, lh = self:Medidas()
+		local cx, cy = self:Cursor()
+		local x = ((cx - (self.ox or 0)) + lw / 2) / max(1, lw)
+		local y = (lh / 2 - (cy - (self.oy or 0))) / max(1, lh)
+		return max(0, min(1, x)), max(0, min(1, y))
+	end
+	-- La caja de la vista y la instancia del plano que se ve -> caja, inst | nil
+	function c:CajaInst()
+		local pp, vista = Md.VistaPropia(self.mapaArte)
+		if not (pp and vista and vista.caja) then return nil end
+		return vista.caja, pp.inst
+	end
+	-- 1.7.8 (mapa): mover a un jefe con Mayús + arrastrar (sigue al ratón; al soltar, se guarda).
+	function c:EmpezarMover(m)
+		if enCombate() or not (m and m.pin and m.pin.jefe) then return end
+		self.moviendo = m
+		self.arrastre = nil
+		m:SetScript("OnUpdate", function(me)
+			local pl = me.plano
+			if not (pl and pl.moviendo == me) then me:SetScript("OnUpdate", nil) return end
+			local _, _, lw, lh = pl:Medidas()
+			local x, y = pl:PuntoRaton()
+			me.alfaDestino = { x = x, y = y }
+			me:ClearAllPoints()
+			me:SetPoint("CENTER", pl.Lienzo, "TOPLEFT", x * lw, -y * lh)
+		end)
+	end
+	function c:CancelarMover()
+		local m = self.moviendo
+		self.moviendo = nil
+		if m then m:SetScript("OnUpdate", nil) m.alfaDestino = nil end
+	end
+	function c:SoltarMover()
+		local m = self.moviendo
+		local destino = m and m.alfaDestino
+		self:CancelarMover()
+		if not (m and destino and m.pin and m.pin.jefe) or enCombate() then
+			if self.arte then self:Colocar() end
+			return false
+		end
+		local caja, inst = self:CajaInst()
+		if caja and Md.PonerJefe(inst, m.pin.jefe, Md.DelPlano(caja, destino.x, destino.y)) then
+			if self.alCambiar then self.alCambiar() end
+			return true
+		end
+		if self.arte then self:Colocar() end
+		return false
+	end
+	-- Mayús + clic derecho: el jefe vuelve al lugar de antes (el de los datos, aprendido o de las marcas).
+	function c:RegresarJefe(pin)
+		local _, inst = self:CajaInst()
+		if inst and pin and pin.jefe and Md.PonerJefe(inst, pin.jefe, nil) then
+			if self.alCambiar then self.alCambiar() end
+			return true
+		end
+		return false
+	end
+	-- 1.7.8 (mapa): un jefe sin lugar se pone desde la tira: el siguiente clic en el plano dice dónde está.
+	function c:Poniendo(jefe)
+		self.poniendo = (not enCombate() and type(jefe) == "table") and jefe or nil
+		if self.alCambiar then self.alCambiar() end
+	end
+	-- El pin de un jefe (por su clave) | nil
+	function c:PinDe(clave)
+		for _, m in ipairs(self.jefes) do
+			if m:IsShown() and m.pin and m.pin.jefe and claveJefe(m.pin.jefe) == clave then return m end
+		end
+		return nil
+	end
+	-- 1.7.8 (mapa): ir a un jefe (clic en la tira): se acerca a él y brilla (Md.ENFOQUE segundos).
+	function c:Enfocar(clave)
+		local m = self:PinDe(clave)
+		if not (m and self.arte) then return false end
+		if self.zoom < 2.5 then self.zoom = 2.5 end
+		local _, _, lw, lh = self:Medidas()
+		self.ox, self.oy = (0.5 - m.pin.x) * lw, (m.pin.y - 0.5) * lh
+		self.resaltado = clave
+		self:Colocar()
+		-- (el brillo de más dura un momento: lo justo para encontrarlo)
+		N.Despues(Md.ENFOQUE, function() if self.resaltado == clave then self:Resaltar(nil) end end)
+		return true
+	end
+	-- Ratón sobre un jefe de la tira: su marca brilla más (clave nil: ninguna).
+	function c:Resaltar(clave)
+		if self.resaltado == clave then return end
+		self.resaltado = clave
+		if self.arte then self:PonerJefes() end
+	end
+	-- 1.7.8 (mapa): tus marcas (Mayús + clic en el plano; clic derecho en una la quita).
+	c.marcas = {}
+	function c:PonerMarcas(lw, lh)
+		local caja, inst = self:CajaInst()
+		local lista = (caja and inst) and Md.Marcas(inst) or {}
+		local n = 0
+		for i, p in ipairs(lista) do
+			local x, y = aPlano(caja, tonumber(p.x) or 0, tonumber(p.y) or 0)
+			if x >= 0 and x <= 1 and y >= 0 and y <= 1 then
+				n = n + 1
+				local m = self.marcas[n]
+				if not m then
+					m = CreateFrame("Frame", nil, self.Lienzo)
+					m:SetSize(18, 18)
+					Md.Brillo(m)
+					m.Punto = m:CreateTexture(nil, "ARTWORK")
+					m.Punto:SetTexture(K.Ruta("circle"))
+					m.Punto:SetSize(12, 12)
+					m.Punto:SetPoint("CENTER")
+					m.Num = K.Texto(m, "pequeno", "texto")
+					m.Num:SetPoint("CENTER", m, "CENTER", 0, 0)
+					if K.ConInfo then K.ConInfo(m, function(me) return format(L["Tu marca %d"], me.alfaNum or 0), L["Clic derecho: quitarla."] end) end
+					m:SetScript("OnMouseUp", function(me, boton)
+						local pl = me.plano
+						if boton ~= "RightButton" or not pl or enCombate() then return end
+						local _, ins = pl:CajaInst()
+						if ins and Md.QuitarMarca(ins, me.alfaIndice) and pl.alCambiar then pl.alCambiar() end
+					end)
+					pasarClics(m)
+					m:EnableMouse(not enCombate())
+					m.plano = self
+					self.marcas[n] = m
+				end
+				m.alfaIndice, m.alfaNum = i, n
+				local R, G, B = K.Color("info")
+				m.Punto:SetVertexColor(R or 0.6, G or 0.5, B or 1, 0.95)
+				K.Escribir(m.Num, tostring(n))
+				m:SetFrameLevel(self.Lienzo:GetFrameLevel() + 3)
+				m:ClearAllPoints()
+				m:SetPoint("CENTER", self.Lienzo, "TOPLEFT", x * lw, -y * lh)
+				Md.PintarBrillo(m, "marca", 30, false)
+				m:Show()
+			end
+		end
+		for i = n + 1, #self.marcas do self.marcas[i]:Hide() end
 	end
 	function c:PonerFlecha()
 		local x, y = self.px, self.py
@@ -1522,9 +1818,12 @@ local function crearPlano(padre)
 	end
 	function c:Centrar()
 		local _, _, lw, lh = self:Medidas()
-		if self.px and self.py then
+		-- (1.7.8, mapa: sin tu posición del juego, tu lugar aproximado: la entrada o el último jefe)
+		local px, py = self.px, self.py
+		if not (px and py) and self.donde then px, py = self.donde.x, self.donde.y end
+		if px and py then
 			if self.zoom < 2 then self.zoom = 2 _, _, lw, lh = self:Medidas() end
-			self.ox, self.oy = (0.5 - self.px) * lw, (self.py - 0.5) * lh
+			self.ox, self.oy = (0.5 - px) * lw, (py - 0.5) * lh
 		else
 			self.zoom, self.ox, self.oy = 1, 0, 0
 		end
@@ -1542,9 +1841,15 @@ local function crearPlano(padre)
 		local x, y = cursor(self)
 		self:Zoom(self.zoom * (delta > 0 and 1.25 or 0.8), x, y)
 	end)
+	c.Cursor = cursor
 	c:SetScript("OnMouseDown", function(self, boton)
 		if boton ~= "LeftButton" or not self.arte or enCombate() then return end
 		local x, y = cursor(self)
+		-- 1.7.8 (mapa): con Mayús el plano no se arrastra (Mayús + clic: tu marca; Mayús + arrastrar un jefe: moverlo).
+		if mayus() or self.moviendo then
+			self.arrastre = { x = x, y = y, ox = self.ox, oy = self.oy, mayus = true }
+			return
+		end
 		self.arrastre = { x = x, y = y, ox = self.ox, oy = self.oy }
 		self:SetScript("OnUpdate", function(me)
 			local a = me.arrastre
@@ -1560,13 +1865,35 @@ local function crearPlano(padre)
 		local a = self.arrastre
 		self.arrastre = nil
 		self:SetScript("OnUpdate", nil)
+		-- (1.7.8: clic derecho mientras pones a un jefe: ya no)
+		if boton == "RightButton" and self.poniendo then self:Poniendo(nil) return end
 		if boton ~= "LeftButton" or not (a and self.arte) or enCombate() then return end
+		if self.moviendo then return end -- (lo suelta el pin)
 		local x, y = cursor(self)
 		if math.abs(x - a.x) > 4 or math.abs(y - a.y) > 4 then self.ultimoClic = nil return end
-		for _, l in ipairs({ self.jefes, self.enemigos }) do
+		for _, l in ipairs({ self.jefes, self.enemigos, self.marcas }) do
 			for _, m in ipairs(l) do
 				if m:IsShown() and m.IsMouseOver and m:IsMouseOver() then self.ultimoClic = nil return end
 			end
+		end
+		-- 1.7.8 (mapa): el jefe que pusiste a elegir en la tira va donde hiciste clic.
+		if self.poniendo then
+			local jefe = self.poniendo
+			self.poniendo = nil
+			local caja, inst = self:CajaInst()
+			local px, py = self:PuntoRaton()
+			if caja then Md.PonerJefe(inst, jefe, Md.DelPlano(caja, px, py)) end
+			if self.alCambiar then self.alCambiar() end
+			return
+		end
+		-- Mayús + clic: tu marca.
+		if a.mayus then
+			local caja, inst = self:CajaInst()
+			local px, py = self:PuntoRaton()
+			if caja and Md.PonerMarca(inst, Md.DelPlano(caja, px, py)) then
+				if self.alCambiar then self.alCambiar() else self:Colocar() end
+			end
+			return
 		end
 		local ahora = GetTime and GetTime() or 0
 		if self.ultimoClic and ahora - self.ultimoClic <= DOBLE_CLIC then
@@ -1630,6 +1957,31 @@ function Md.AccionesVacio(s)
 	return a, b
 end
 
+-- 1.7.8 (mapa, tercera vuelta): la leyenda corta del plano real (los colores del brillo) y la ayuda entera.
+local function hex(t) return format("|cff%02x%02x%02x", floor(t[1] * 255 + 0.5), floor(t[2] * 255 + 0.5), floor(t[3] * 255 + 0.5)) end
+function Md.Leyenda()
+	local T = Md.TONOS
+	return table.concat({
+		hex(T.verde) .. L["Verde: el jefe que sigue"] .. "|r",
+		hex(T.amarillo) .. L["Amarillo: los que faltan"] .. "|r",
+		L["Palomita: vencido"],
+		hex(T.azul) .. L["Azul: tú"] .. "|r",
+	}, " · ")
+end
+function Md.Ayuda()
+	local lineas = {
+		L["Rueda o doble clic: acercar. Arrastra: mover el plano."],
+		L["Clic en un jefe: lo que suelta y el jefe en 3D."],
+		L["Mayús + arrastrar un jefe: moverlo a su lugar. Mayús + clic derecho: volver al de antes."],
+		L["Clic en un jefe de la tira de abajo: verlo en el plano (o ponerlo, si aún no tiene lugar)."],
+		L["Mayús + clic en el plano: tu marca. Clic derecho en ella: quitarla."],
+		L["Dentro de las mazmorras el juego no comparte tu posición: Alfa te marca en la entrada al llegar y junto al último jefe que venciste."],
+	}
+	local alt = M.Brujula and M.Brujula.TeclaJuego and M.Brujula.TeclaJuego()
+	if alt then lineas[#lineas + 1] = format(L["%s: el mapa del juego"], alt) end
+	return L["Cómo se usa el plano"], table.concat(lineas, "\n")
+end
+
 local function pintar()
 	if not (v and v:IsShown()) then return end
 	local s = Md.Leer(estado.ver)
@@ -1650,8 +2002,7 @@ local function pintar()
 	ui.pisos:SetOpciones(ops)
 	ui.pisos:SetValor(s.ver)
 	ui.pisos:SetShown(#ops > 1)
-	-- («Centrar en mí» solo si se sabe dónde estás)
-	ui.centrar:SetShown(s.arte ~= nil and (not s.propio or s.x ~= nil))
+	ui.ayuda:SetShown(s.arte ~= nil and s.juego ~= nil)
 	ui.mas:SetShown(s.arte ~= nil)
 	ui.menos:SetShown(s.arte ~= nil)
 	ui.todo:SetShown(s.arte ~= nil)
@@ -1678,6 +2029,7 @@ local function pintar()
 		p.Vacio:Hide()
 		p:Colocar()
 	else
+		p.donde = nil
 		p.Lienzo:Hide()
 		p.Flecha:Hide()
 		local titulo, texto
@@ -1703,6 +2055,8 @@ local function pintar()
 		p.Vacio:Set({ lobo = (s.dentro or s.otra) and "atento" or "dormido", titulo = titulo, texto = texto, accion = accion, accion2 = accion2 })
 		p.Vacio:Show()
 	end
+	-- («Centrar en mí» si se sabe dónde estás: tu posición del juego o, 1.7.8, tu lugar aproximado)
+	ui.centrar:SetShown(s.arte ~= nil and (not s.propio or s.x ~= nil or p.donde ~= nil))
 	-- Lo que se sabe de dónde vas.
 	local partes = {}
 	local porque -- 1.4.9 (U55): el porqué largo va en el globo de «¿Por qué aproximado?»
@@ -1713,7 +2067,8 @@ local function pintar()
 		if s.arte and not s.x then
 			local d = p.donde
 			-- 1.5.7 (H9): «¿Por qué aproximado?» solo cuando de verdad hay algo aproximado en el plano.
-			if d and d.fuente == "sala" then porque = L["Dentro de las mazmorras el juego no comparte tu posición: la huella marca la sala en la que estás."]
+			if d and d.fuente == "jefe" then porque = L["Dentro de las mazmorras el juego no comparte tu posición: la huella marca al último jefe que venciste."]
+			elseif d and d.fuente == "sala" then porque = L["Dentro de las mazmorras el juego no comparte tu posición: la huella marca la sala en la que estás."]
 			elseif d and d.fuente == "entrada" then porque = L["Dentro de las mazmorras el juego no comparte tu posición: el camino empieza en la entrada."]
 			elseif d then porque = L["Dentro de las mazmorras el juego no comparte tu posición: la huella marca el tramo entre el último jefe y el siguiente."] end
 			-- (1.7.8: en el plano real, sin lugar aproximado no se dice nada: menos texto)
@@ -1734,13 +2089,20 @@ local function pintar()
 		local av = Md.TextoAvance(s.key)
 		if av and av ~= (r and r.texto) then partes[#partes + 1] = av end
 	end
+	-- 1.7.8 (mapa): poniendo a un jefe desde la tira, se dice qué hacer.
+	if p.poniendo then
+		local j = p.poniendo
+		partes = { K.Tenir("acento", format(L["Haz clic en el plano donde está %s (clic derecho: ya no)."], j.nombre or format(L["Jefe %d"], j.indice or tonumber(j.orden) or 0))) }
+	end
 	K.Escribir(ui.estado, table.concat(partes, "  "))
 	ui.porqueTexto = porque
 	ui.porque:SetShown(porque ~= nil)
 	-- 1.4.9 (U55): qué es cada marca y cómo se maneja, en una línea corta.
 	ui.pista:SetShown(s.arte ~= nil)
 	-- (1.7.0, M2/M4: el doble clic y los puntos de los enemigos)
-	local pista = s.juego and L["Calavera: un jefe (resaltada: la que sigue; con palomita: vencido) · Rueda o doble clic: acercar · Arrastra: mover · Clic en un jefe: lo que suelta"]
+	-- 1.7.8 (mapa, tercera vuelta): en el plano real, una leyenda corta con los colores del brillo;
+	-- cómo se maneja todo, en el globo de «?» (Md.Ayuda).
+	local pista = s.juego and Md.Leyenda()
 		or hayEnemigos and L["Plano de Alfa, sin paredes · Calavera: un jefe (resaltada: la que sigue; con palomita: vencido) · Punto rojo: enemigos · Rueda o doble clic: acercar · Arrastra: mover · Clic: lo que suelta"]
 		or s.propio and L["Plano de Alfa, sin paredes · Calavera: un jefe (resaltada: la que sigue; con palomita: vencido) · Rueda: acercar · Arrastra: mover · Clic en un jefe: lo que suelta"]
 		or L["Flecha o huella: tú · Calavera: un jefe (resaltada: la que sigue; con palomita: vencido) · Rueda: acercar · Arrastra: mover · Clic en un jefe: lo que suelta"]
@@ -1752,6 +2114,12 @@ local function pintar()
 		ui.pista:SetShown(alt ~= nil)
 	end
 	K.Escribir(ui.pista, pista)
+	-- 1.7.8 (mapa): en la tira, qué hace su clic (ir a él en el plano, o ponerlo si no tiene lugar).
+	if s.arte and s.propio then
+		for _, d in ipairs(camino) do
+			if not d.oculto then d.pista = p:PinDe(claveJefe(d.jefe)) and L["Clic: verlo en el plano."] or L["Clic: ponerlo en el plano."] end
+		end
+	end
 	ui.jefes:Set(camino)
 	-- La flecha se mueve sola solo si hay posición que mover.
 	if s.x then N.Cada("mazmorras.mapaDentro", 0.25, Md.Latido) else N.Quitar("mazmorras.mapaDentro") end
@@ -1785,7 +2153,7 @@ function Md.Acomodar()
 	-- La barra: pisos a la izquierda; centrar, zoom y «Ver todo» a la derecha (1.7.0: solo los que se
 	-- ven, de derecha a izquierda, sin hueco por el que falta).
 	local derecha, ancla = 0, nil
-	for _, b in ipairs({ ui.centrar, ui.mas, ui.menos, ui.todo }) do
+	for _, b in ipairs({ ui.ayuda, ui.centrar, ui.mas, ui.menos, ui.todo }) do
 		b:ClearAllPoints()
 		if b:IsShown() then
 			if ancla then b:SetPoint("RIGHT", ancla, "LEFT", -(b == ui.menos and ESP.xs or ESP.s), 0)
@@ -1870,7 +2238,12 @@ local function armar()
 	ui.enemigos = K.Interruptor(v.Cuerpo, { get = function() return N.Get(D.ID, "planoEnemigos") ~= false end,
 		set = function(si) N.Set(D.ID, "planoEnemigos", si and true or false) end,
 		alCambiar = function() pintar() end, ayuda = L["Los grupos de enemigos como puntos rojos; clic en uno: lo que sueltan."] })
+	-- 1.7.8 (mapa, tercera vuelta): cómo se usa el plano, en el globo de «?».
+	ui.ayuda = K.Boton(v.Cuerpo, "?", nil, { tipo = "secundario", tam = "chico" })
+	K.ConInfo(ui.ayuda, Md.Ayuda)
 	ui.plano = crearPlano(v.Cuerpo)
+	-- (lo que cambia el plano —un jefe movido, tu marca— se repinta entero: la tira y el texto también)
+	ui.plano.alCambiar = function() pintar() end
 	ui.estado = K.Texto(v.Cuerpo, "nota", "textoSuave")
 	-- 1.4.9 (U55): el porqué en su globo, y la leyenda con los controles.
 	ui.porque = K.Boton(v.Cuerpo, L["¿Por qué aproximado?"], nil, { tipo = "fantasma", tam = "chico", icono = "ic-info" })
@@ -1879,6 +2252,17 @@ local function armar()
 	ui.pista = K.Texto(v.Cuerpo, "pequeno", "textoTenue")
 	ui.pista:SetJustifyH("LEFT")
 	ui.jefes = M.Pz.MapaJefes(v.Cuerpo)
+	-- 1.7.8 (mapa): clic en un jefe de la tira: ir a él en el plano (o ponerlo); el ratón encima: su brillo.
+	ui.jefes.alClic = function(d, boton)
+		local p = ui.plano
+		if boton ~= "LeftButton" or not (d and d.jefe and p.arte and ui.s and ui.s.propio) or d.oculto then return end
+		if not p:Enfocar(claveJefe(d.jefe)) then p:Poniendo(d.jefe) end
+	end
+	ui.jefes.alSobre = function(d)
+		local p = ui.plano
+		if not (p.arte and ui.s and ui.s.propio) then return end
+		p:Resaltar(d and d.jefe and not d.oculto and claveJefe(d.jefe) or nil)
+	end
 	v:HookScript("OnHide", function() N.Quitar("mazmorras.mapaDentro") end)
 end
 

@@ -1,9 +1,9 @@
 {
- "Se acabó el error rojo dentro de las mazmorras de Forever: Alfa ya no lee lo que el juego esconde ahí, y lo vuelve a intentar al salir.": "副本裡的紅色錯誤沒有了：Alfa 不再讀取遊戲在裡面隱藏的內容，出來後再試一次。",
- "Dentro de una mazmorra, la M abre el plano de Alfa con sus jefes: se arrastra, se acerca con la rueda y un punto por jefe te dice cuánto falta. Alt+M, el del juego.": "在副本裡按 M 會打開 Alfa 的地圖和首領：可以拖動、用滾輪縮放，每個首領一個點告訴你還剩多少。Alt+M 是遊戲的地圖。",
- "«Tienes algo por abrir» sale una vez por tanda de botín y nunca en plena pelea. Y los cuadros de aviso ya no tienen la sombra negra.": "「你有東西可以打開」每批戰利品只提示一次，戰鬥中絕不出現。提示框也沒有黑色陰影了。",
- "Mis misiones va por zona, la tuya primero, con las de mazmorra juntas. También por continente o todas juntas, y cada grupo se pliega.": "我的任務按區域分組，你所在的區域在前，副本任務放在一起。也可以按大陸或全部一起，每組都能折疊。",
- "En una mazmorra, entre pelea y pelea solo sale lo urgente; al salir, una tarjeta con lo que esperó.": "在副本裡，兩場戰鬥之間只顯示緊急的；出來時用一張卡片告訴你等著的內容。",
- "En plena pelea no sale nada nuevo en medio de la pantalla, y lo que ya estaba se atenúa: lo cierras con su × o con Esc, también en un duelo.": "戰鬥中螢幕中間不會再跳出新東西，已有的會變淡：用 × 或 Esc 關閉，決鬥時也一樣。",
- "La tarjeta al terminar una mazmorra ya no encima sus cifras: el tiempo, el daño y los objetos caben cada uno en su columna.": "完成副本時的卡片不再把數字疊在一起：時間、傷害和物品各佔一欄。"
+  "Se acabó el error rojo dentro de las mazmorras de Forever: Alfa ya no lee lo que el juego esconde ahí, y lo vuelve a intentar al salir.": "副本裡的紅色錯誤沒有了：Alfa 不再讀取遊戲在裡面隱藏的內容，出來後再試一次。",
+  "Dentro de una mazmorra, la M abre su plano: cada jefe brilla en su lugar y tu huella azul dice dónde estás. Se arrastra y se acerca con la rueda; Alt+M, el del juego.": "在地城裡按 M 打開地圖：每個首領在原位發光，藍色爪印顯示你在哪。可拖曳、用滾輪縮放；Alt+M 打開遊戲地圖。",
+  "«Tienes algo por abrir» sale una vez por tanda de botín y nunca en plena pelea. Y los cuadros de aviso ya no tienen la sombra negra.": "「你有東西可以打開」每批戰利品只提示一次，戰鬥中絕不出現。提示框也沒有黑色陰影了。",
+  "Mis misiones va por zona, la tuya primero, con las de mazmorra juntas. También por continente o todas juntas, y cada grupo se pliega.": "我的任務按區域分組，你所在的區域在前，副本任務放在一起。也可以按大陸或全部一起，每組都能折疊。",
+  "En una mazmorra, entre pelea y pelea solo sale lo urgente; al salir, una tarjeta con lo que esperó.": "在副本裡，兩場戰鬥之間只顯示緊急的；出來時用一張卡片告訴你等著的內容。",
+  "En plena pelea no sale nada nuevo en medio de la pantalla, y lo que ya estaba se atenúa: lo cierras con su × o con Esc, también en un duelo.": "戰鬥中螢幕中間不會再跳出新東西，已有的會變淡：用 × 或 Esc 關閉，決鬥時也一樣。",
+  "La tarjeta al terminar una mazmorra ya no encima sus cifras: el tiempo, el daño y los objetos caben cada uno en su columna.": "完成副本時的卡片不再把數字疊在一起：時間、傷害和物品各佔一欄。"
 }

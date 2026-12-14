@@ -131,6 +131,20 @@ function Bj.Cuenta(key)
 	return v, (sabido and sabido > 0) and sabido or nil, true
 end
 
+-- 1.7.8 (mapa): cuándo cayó un jefe en ESTA vuelta -> segundos desde que empezó la vuelta, hace cuántos
+-- segundos | nil (no ha caído en esta vuelta, o la vuelta no lo sabe).
+Bj.RECIEN = 120 -- segundos: tras vencer a un jefe, «estás por aquí» es su lugar
+function Bj.CuandoCayo(key, j)
+	local x = vuelta()
+	if type(key) ~= "string" or type(j) ~= "table" or not (x and x.Vencido and x.De) then return nil end
+	local ok, r = pcall(x.Vencido, key, j)
+	if not ok or type(r) ~= "table" or not tonumber(r.t) then return nil end
+	local v = x.De(key)
+	local inicio = v and tonumber(v.inicio)
+	local ahora = D.Ahora and D.Ahora() or (time and time()) or 0
+	return inicio and math.max(0, r.t - inicio) or nil, math.max(0, ahora - r.t)
+end
+
 -- El siguiente jefe en esta vuelta -> jefe, índice | nil
 function Bj.Siguiente(key)
 	if type(key) ~= "string" then return nil end
@@ -247,6 +261,8 @@ armarPines = function(mapa, key)
 				local p = out[#out]
 				p.z, p.propio = q.z, true
 				p.invocado = q.de == "invocado" or nil -- (1.7.0, M5)
+				p.de = q.de -- (1.7.8, mapa: "tuyo" | "marca" | "datos" | "aprendido" | "invocado")
+				p.cayo = Bj.CuandoCayo(key, j)
 				if pp.comun and q.vista ~= vista.i then
 					p.tenue = true
 					p.nivelNombre = pp.vistas[q.vista] and pp.vistas[q.vista].nombre or nil
@@ -387,8 +403,11 @@ function Bj.Donde(s, pines)
 			end
 		end
 	end
+	-- 1.7.8 (mapa, «que me diga dónde estoy»): recién vencido (Bj.RECIEN), sigues junto a ese jefe.
+	local _, hace = Bj.CuandoCayo(s.key, antes and antes.jefe)
+	if antes and hace and hace <= Bj.RECIEN then return { x = antes.x, y = antes.y, fuente = "jefe", jefe = antes } end
 	if antes and despues then return { x = (antes.x + despues.x) / 2, y = (antes.y + despues.y) / 2, fuente = "camino" } end
-	if antes and not despues then return { x = antes.x, y = antes.y, fuente = "camino" } end
+	if antes and not despues then return { x = antes.x, y = antes.y, fuente = "jefe", jefe = antes } end
 	-- 1.4.5 (7): nadie cayó en este piso todavía: el camino empieza en la entrada.
 	if not antes then
 		local ex, ey = Bj.Entrada(s.ver)
@@ -457,7 +476,7 @@ Bj.Proporcion = proporcion
 -- Todo lo que dice la brújula -> { nombre, cuenta, total, sala, texto, flecha (ángulo) | nil, real,
 --   cara (tu rumbo, si es real), consejo, papel, piso ("sube" | "baja" | "otro"), pisoMapa, pisoNombre }
 local function textoDesde(fuente, nombre)
-	if fuente == "camino" then return format(L["Desde el último jefe, el siguiente queda %s."], nombre) end
+	if fuente == "camino" or fuente == "jefe" then return format(L["Desde el último jefe, el siguiente queda %s."], nombre) end
 	if fuente == "entrada" then return format(L["Desde la entrada, el siguiente jefe queda %s."], nombre) end
 	-- (1.5.7: con tu posición pero sin tu rumbo)
 	if fuente == "tu" then return format(L["Desde donde estás, el siguiente jefe queda %s."], nombre) end
@@ -468,6 +487,7 @@ function Bj.Leer(s)
 	s = s or (M.MapaDentro and M.MapaDentro.Leer())
 	local r = {}
 	if not (s and s.dentro and s.key) then return nil end
+	r.key = s.key
 	-- 1.5.7 (H3, P1): la cuenta de ESTA vuelta, con el total solo si se sabe.
 	r.vencidos, r.total, r.aprendiendo = Bj.Cuenta(s.key)
 	r.sala = Bj.Sala()
@@ -531,7 +551,7 @@ function Bj.Leer(s)
 		return r
 	end
 	local pines = Bj.Pines(s.mapa, s.key)
-	local donde = Bj.Donde({ ver = s.mapa, mapa = s.mapa, x = s.x, y = s.y }, pines)
+	local donde = Bj.Donde({ ver = s.mapa, mapa = s.mapa, x = s.x, y = s.y, key = s.key }, pines)
 	if not donde then
 		r.texto = L["Ve hacia la marca del siguiente jefe en el mapa."]
 		return r
@@ -1040,7 +1060,14 @@ function Bj.Pintar()
 	placa:SetHeight(max(ALTO, floor(alto + 0.5)))
 	-- 1.5.7 (H3): con rumbo, la rosa y la flecha; sin él, la medalla del siguiente jefe
 	-- (una brújula que nunca apunta confunde).
-	local conFlecha = r.flecha ~= nil and placa.Flecha.SetRotation ~= nil
+	-- (1.7.8, mapa: sin tu posición real la flecha no gira contigo; si Alfa sabe la cara del siguiente
+	-- jefe, va su cara —lo que Toxic pidió para esta tarjeta— y el rumbo queda en el texto; con el
+	-- plano de Alfa, que sí sabe dónde está cada jefe, sigue la flecha)
+	local Md = M.MapaDentro
+	local propio = Md and Md.PlanoPropio and r.key and Md.PlanoPropio(r.key)
+	local juego = Md and Md.PlanoJuego and r.key and Md.PlanoJuego(r.key)
+	local quiereCara = not r.real and not r.todos and r.npc ~= nil and placa.Medalla.Cara ~= nil and (juego or not propio)
+	local conFlecha = r.flecha ~= nil and placa.Flecha.SetRotation ~= nil and not quiereCara
 	placa.Aro:SetShown(conFlecha)
 	for _, l in ipairs(placa.Letras) do l:SetShown(conFlecha) end
 	placa.Medalla:SetShown(not conFlecha)
@@ -1051,6 +1078,7 @@ function Bj.Pintar()
 		K.SetIcono(placa.Flecha, "ic-flecha", r.real and "acento" or "aviso")
 	else
 		placa.Flecha:Hide()
+		girarRosa(0) -- (la rosa escondida vuelve con la N arriba)
 		local num = r.indice and tostring(r.indice) or nil
 		K.Escribir(placa.Medalla.Num, num or "")
 		-- 1.7.8 (mapa): con su cara, el número va en la insignia de la esquina.

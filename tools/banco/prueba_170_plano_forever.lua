@@ -16,6 +16,10 @@ PRUEBA_ENTRAR()
 local N = AlfaNucleo
 local K = N.Kit
 local Mz = NS_OF("Alfa_Mazmorras")
+-- (1.7.8, tercera vuelta: el Salón trae los lugares que Toxic marcó, LugaresForever.lua; esta
+-- prueba mide una de Forever de la que Alfa aún no sabe nada: se le quitan mientras corre)
+local SEMILLA_SALON = Mz.LUGARES_FOREVER and Mz.LUGARES_FOREVER[3065]
+if SEMILLA_SALON then Mz.LUGARES_FOREVER[3065] = nil end
 local D, Md, Pj = Mz.D, Mz.MapaDentro, Mz.PinJefe
 local AD = rawget(_G, "AlfaDatos")
 if AD and AD.Cargar then AD.Cargar() end
@@ -228,4 +232,5 @@ PASO("el ratón sigue siendo del jugador", function()
   RATON_LIMPIO("al final")
 end)
 
+if SEMILLA_SALON then Mz.LUGARES_FOREVER[3065] = SEMILLA_SALON end
 PRUEBA_FIN()
