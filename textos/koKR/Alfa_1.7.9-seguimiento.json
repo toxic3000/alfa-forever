@@ -1,0 +1,20 @@
+{
+  "Tu objeto de misión, a la mano": "퀘스트 아이템을 손쉽게",
+  "Este paso pide usar un objeto y tu recuadro está cerrado. Ábrelo para ver su botón o ponle una tecla y úsalo sin abrirlo.": "이 단계는 아이템 사용이 필요한데 추적기가 닫혀 있어요. 열어서 버튼을 보거나, 단축키를 지정해 열지 않고 쓰세요.",
+  "Abrir el recuadro": "추적기 열기",
+  "Ponerle una tecla": "단축키 지정",
+  "Botones del paso": "단계 버튼",
+  "Sigo con la flecha": "화살표로 안내할게요",
+  "Tu recuadro sigue cerrado, como lo dejaste. Para verlo, usa su tecla o el menú de Alfa.": "추적 창은 닫아 둔 그대로예요. 보려면 해당 키나 Alfa 메뉴를 쓰세요.",
+  "Lista: entrégala": "완료: 보고하세요",
+  "La más cercana: %s (a %s)": "가장 가까운 곳: %s (%s 거리)",
+  "Seguirla": "따라가기",
+  "Tu ruta se renovó": "경로를 새로 고쳤어요",
+  "La nueva tomó el lugar de «%s»; lo que ya hiciste se queda.": "새 경로가 “%s” 자리를 대신했어요. 이미 한 건 그대로예요.",
+  "Tu plan se renovó": "계획을 새로 고쳤어요",
+  "El nuevo tomó el lugar de «%s», que tenías sin terminar.": "새 계획이 끝내지 않은 “%s” 자리를 대신했어요.",
+  "Menú de la flecha": "화살표 메뉴",
+  "Mover la flecha": "화살표 옮기기",
+  "Cerrar la tarjeta de viaje": "이동 카드 닫기",
+  "Cambiar a pie o en montura": "도보·탈것 전환"
+}

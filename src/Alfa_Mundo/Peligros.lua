@@ -14,6 +14,10 @@
 --     bases) y, si viste caer a uno (en tu blanco o bajo el ratón, ya muerto),
 --     cuánto le falta. Lo visto queda por personaje (AlfaNucleoCharDB.mundo.raros),
 --     solo de las últimas 24 h y con tope.
+--   mundo.peligrosMinimapa (1.7.9, mejora 46) los peligros ROJOS (te pasan por 3 niveles o más)
+--     también en el minimapa, tenues y PINES_MINI como mucho (los más cercanos), sin abrir el
+--     mapa: con la capa prendida y los datos de Alfa ya cargados, el índice se arma en un rato
+--     libre. Solo del minimapa: «Limpiar mapa» no la apaga (1.5.6, B1: es de los mapas).
 --
 -- El índice (zona -> criaturas) se arma una vez por sesión, poco a poco (unos
 -- ms por cuadro, fuera de combate) y solo con los datos ya cargados: los carga
@@ -38,8 +42,12 @@ local sort = table.sort
 local Pe = {}
 M.Peligros = Pe
 
-local CAPA, CAPA_RAROS = "mundo.peligros", "mundo.raros"
-Pe.CAPA, Pe.CAPA_RAROS = CAPA, CAPA_RAROS
+local CAPA, CAPA_RAROS, CAPA_MINI = "mundo.peligros", "mundo.raros", "mundo.peligrosMinimapa"
+Pe.CAPA, Pe.CAPA_RAROS, Pe.CAPA_MINI = CAPA, CAPA_RAROS, CAPA_MINI
+local PINES_MINI = 5 -- 1.7.9 (46): peligros rojos en el minimapa, a lo más
+local MINI_CADA = 20 -- s: con la capa del minimapa prendida, cada cuánto se miran los más cercanos
+Pe.PINES_MINI = PINES_MINI
+N.Fabrica("mundo", { peligrosMinimapa = true })
 local PRESUPUESTO_MS = 1 -- por cuadro (1.5.0: los tres índices del mapa, 3 ms entre todos)
 local PINES = 40
 local PINES_RAROS = 30
@@ -68,6 +76,7 @@ local function color(nombre) local r, g, b = rgb(nombre) return { r, g, b, 1 } e
 
 local function activa() return N.Ajuste(CAPA) ~= false end
 local function activaRaros() return N.Ajuste(CAPA_RAROS) ~= false end
+local function activaMini() return N.Ajuste(CAPA_MINI) ~= false end
 
 local function ahora() return (time and time()) or 0 end
 
@@ -465,87 +474,183 @@ function Pe.Grupos(zona, nivel)
 	return grupos
 end
 
+-- El pin de un grupo de peligros (el mapa y, tenue, el minimapa).
+local function pinGrupo(zona, g)
+	local p = g.peligro
+	local col = color(p == "alto" and "danger" or "warning")
+	local primera = g.criaturas[1]
+	local nombre = g.n > 1 and format(L["%d peligros aquí"], g.n) or (primera.name or L["Criatura peligrosa"])
+	return {
+		map = zona, x = g.x, y = g.y, f = g.f, icon = g.raro and "map:rare" or "map:kill", size = g.n > 1 and 16 or 14,
+		color = col, ring = col, badge = g.n > 1 and g.n or nil,
+		priority = p == "alto" and 3 or 2, label = nombre,
+		tooltip = function(tip)
+			tip:SetText(nombre, rgb(p == "alto" and "danger" or "warning"))
+			for i, c in ipairs(g.criaturas) do
+				if i > 6 then
+					tip:AddLine(format(L["y %d más"], #g.criaturas - 6), rgb("textDim"))
+					break
+				end
+				tip:AddLine(format("%s  \194\183  %s", c.name or L["Criatura peligrosa"], format(L["%s, nivel %s"], tipo(c), textoNivel(c))), rgb("textDim"))
+			end
+			tip:AddLine(p == "alto" and L["Muy peligroso para tu nivel: mejor con grupo o rodéalo."]
+				or L["Pega fuerte: ve con cuidado y con la vida llena."], rgb(p == "alto" and "danger" or "text"))
+		end,
+	}
+end
+
 local function pines(zona)
 	local lista = {}
-	local alto, medio = color("danger"), color("warning")
 	for _, g in ipairs(Pe.Grupos(zona)) do
 		if #lista >= PINES then break end
-		local p = g.peligro
-		local col = p == "alto" and alto or medio
-		local primera = g.criaturas[1]
-		local nombre = g.n > 1 and format(L["%d peligros aquí"], g.n) or (primera.name or L["Criatura peligrosa"])
-		lista[#lista + 1] = {
-			map = zona, x = g.x, y = g.y, f = g.f, icon = g.raro and "map:rare" or "map:kill", size = g.n > 1 and 16 or 14,
-			color = col, ring = col, badge = g.n > 1 and g.n or nil,
-			priority = p == "alto" and 3 or 2, label = nombre,
-			tooltip = function(tip)
-				tip:SetText(nombre, rgb(p == "alto" and "danger" or "warning"))
-				for i, c in ipairs(g.criaturas) do
-					if i > 6 then
-						tip:AddLine(format(L["y %d más"], #g.criaturas - 6), rgb("textDim"))
-						break
-					end
-					tip:AddLine(format("%s  \194\183  %s", c.name or L["Criatura peligrosa"], format(L["%s, nivel %s"], tipo(c), textoNivel(c))), rgb("textDim"))
-				end
-				tip:AddLine(p == "alto" and L["Muy peligroso para tu nivel: mejor con grupo o rodéalo."]
-					or L["Pega fuerte: ve con cuidado y con la vida llena."], rgb(p == "alto" and "danger" or "text"))
-			end,
-		}
+		lista[#lista + 1] = pinGrupo(zona, g)
 	end
 	return lista
 end
 Pe.Pines = pines
 
 -- Los raros: un pin por punto (a lo más PINES_RAROS), con su reloj en el cuadro.
+-- 1.7.9 (mejora 41): una sola capa de raros en los mapas. Antes «Raros en el mapa» (rares.rare,
+-- RarosPines.lua) pintaba los mismos raros del mismo índice y salían encimados; ahora esta trae
+-- lo suyo: el que viste hace poco (2 h) brilla y dice cuándo lo viste, los que viste y los datos
+-- no traen (lo de Forever) también salen, y clic = su ficha, Mayús+clic = la flecha.
+-- RarosPines solo pinta el minimapa mientras esta esté prendida (y Pines.lua CUBRE por si acaso).
+local RECIENTE = 2 * 3600
+Pe.RECIENTE = RECIENTE
+local function historial()
+	local R = rawget(_G, "AlfaRaros")
+	if not (type(R) == "table" and type(R.Historial) == "function") then return {} end
+	local ok, h = pcall(R.Historial)
+	return ok and type(h) == "table" and h or {}
+end
+local function reloj2() return (N.Cliente and N.Cliente.Ahora and N.Cliente.Ahora()) or ahora() end
+
+local function alClicRaro(id, nombre, zona, x, y)
+	return function()
+		if IsShiftKeyDown and IsShiftKeyDown() then
+			local V = N.Viaje
+			if V and V.Destino then V.Destino(zona, x, y, nombre) end
+			return
+		end
+		if id and N.Emitir then N.Emitir("SHOW_RARES", "rare", id) end
+	end
+end
+
 local function pinesRaros(zona)
 	local lista = {}
 	local col, nivel = color("rare"), nivelJugador()
-	for _, c in ipairs(Pe.Raros(zona)) do
+	local h, cuando = historial(), reloj2()
+	local deDatos = {}
+	local function poner(c, puntos, visto)
 		local peligro = Pe.Peligro(c, nivel)
-		for _, pt in ipairs(c.puntos) do
-			if #lista >= PINES_RAROS then return lista end
+		local reciente = visto and tonumber(visto.t) and cuando - visto.t < RECIENTE or false
+		for _, pt in ipairs(puntos) do
+			if #lista >= PINES_RAROS then return end
 			local nombre = nombreDe(c)
 			lista[#lista + 1] = {
 				map = zona, x = pt.x, y = pt.y, f = pt.f, icon = "map:rare", size = 14, color = col,
-				ring = peligro == "alto" and color("danger") or nil, priority = 2, label = nombre,
+				ring = peligro == "alto" and color("danger") or nil, glow = reciente or nil,
+				priority = reciente and 3 or 2, label = nombre,
+				onClick = alClicRaro(c.id, nombre, zona, pt.x, pt.y),
 				tooltip = function(tip)
 					tip:SetText(nombre, rgb("rare"))
 					tip:AddLine(format(L["%s, nivel %s"], tipo(c), textoNivel(c)), rgb("textDim"))
+					if visto and tonumber(visto.t) and N.Duracion then
+						tip:AddLine(format(L["Lo viste hace %s."], N.Duracion(reloj2() - visto.t, true)), rgb("text"))
+					end
 					local texto, falta = Pe.Reloj(c)
 					if texto then tip:AddLine(texto, rgb(falta == 0 and "success" or "text")) end
 					if peligro == "alto" then tip:AddLine(L["Muy peligroso para tu nivel: mejor con grupo o rodéalo."], rgb("danger")) end
+					tip:AddLine(L["Clic: su ficha"], rgb("textDim"))
+					tip:AddLine(L["Mayús+clic: la flecha hasta ahí"], rgb("textDim"))
 				end,
 			}
+		end
+	end
+	for _, c in ipairs(Pe.Raros(zona)) do
+		deDatos[c.id] = true
+		poner(c, c.puntos, h["rare:" .. tostring(c.id)])
+	end
+	-- Los que viste en esta zona y los datos no traen (lo de Forever).
+	for _, e in pairs(h) do
+		if #lista >= PINES_RAROS then break end
+		if type(e) == "table" and e.kind == "rare" and tonumber(e.map) == zona and tonumber(e.x) and tonumber(e.y)
+			and not (e.id and deDatos[e.id]) then
+			local c = { id = e.id, name = e.name, level = e.level, rare = true, reaparece = 0 }
+			poner(c, { { x = tonumber(e.x), y = tonumber(e.y) } }, e)
 		end
 	end
 	return lista
 end
 Pe.PinesRaros = pinesRaros
 
-local function poner(Pins, capa, lista)
+-- 1.7.9 (46): solo los élites rojos (te pasan por 3 niveles o más), los PINES_MINI más cercanos,
+-- tenues, para el minimapa. (Revisión: un raro que no es élite también da «alto» en Pe.Peligro; un
+-- grupo entra solo si trae un élite rojo: lo que dice la capa.)
+local function eliteRojo(g, nivel)
+	for _, c in ipairs(g.criaturas) do
+		if c.elite and Pe.Peligro(c, nivel) == "alto" then return true end
+	end
+	return false
+end
+Pe.EliteRojo = eliteRojo
+
+local function pinesMinimapa(zona)
+	local out = {}
+	local nivel = nivelJugador()
+	for _, g in ipairs(Pe.Grupos(zona, nivel)) do
+		if #out >= PINES_MINI or g.peligro ~= "alto" then break end -- (los altos van primero)
+		if eliteRojo(g, nivel) then
+			local q = pinGrupo(zona, g)
+			q.state, q.size, q.minimapSize, q.priority, q.label = "dim", 12, 12, 1, nil
+			out[#out + 1] = q
+		end
+	end
+	return out
+end
+Pe.PinesMinimapa = pinesMinimapa
+
+local function poner(Pins, capa, lista, mini)
 	if lista and #lista > 0 then
-		Pins.Capa(capa, lista, { mundo = true, minimapa = false })
+		Pins.Capa(capa, lista, mini and { mundo = false, minimapa = true } or { mundo = true, minimapa = false })
 	else
 		Pins.Limpiar(capa)
 	end
 end
 
+-- 1.7.9 (46, integración: carga al entrar): el índice de todos los PNJ son ~9 MB que se apartan; con la
+-- capa del minimapa prendida de fábrica se armaba al entrar para todos. Ahora el minimapa usa el que
+-- arma el mapa (al abrirlo una vez en la sesión) y nunca lo pide solo, mientras los datos no traigan
+-- los PNJ por zona (apuntado para otra versión).
+local function indexarParaMinimapa() end
+
 function Pe.Refrescar()
 	local Pins = N.Pines
 	if not (login and Pins) then return end
 	local zona = M.Descubrir and M.Descubrir.Zona()
-	local p, r = activa(), activaRaros()
-	if not ((p or r) and zona) then Pins.Limpiar(CAPA) Pins.Limpiar(CAPA_RAROS) return end
+	local p, r, mini = activa(), activaRaros(), activaMini()
+	if not ((p or r or mini) and zona) then Pins.Limpiar(CAPA) Pins.Limpiar(CAPA_RAROS) Pins.Limpiar(CAPA_MINI) return end
 	if not indice then
 		Pins.Limpiar(CAPA)
 		Pins.Limpiar(CAPA_RAROS)
+		Pins.Limpiar(CAPA_MINI)
 		-- (1.5.0, carga contra la 1.4.6: sus pines son del mapa; el índice se arma con un mapa
 		-- abierto, no porque la guía cargó los datos al entrar)
-		if M.MapaAbierto == nil or M.MapaAbierto() then Pe.Indexar() end
+		if M.MapaAbierto == nil or M.MapaAbierto() then Pe.Indexar()
+		elseif mini then indexarParaMinimapa() end
 		return
 	end
 	poner(Pins, CAPA, p and pines(zona) or nil)
 	poner(Pins, CAPA_RAROS, r and pinesRaros(zona) or nil)
+	poner(Pins, CAPA_MINI, mini and pinesMinimapa(zona) or nil, true)
+end
+
+-- 1.7.9 (46): solo la capa del minimapa (los más cercanos a donde estás ahora).
+function Pe.RefrescarMinimapa()
+	local Pins = N.Pines
+	if not (login and Pins and indice) then return end
+	local zona = M.Descubrir and M.Descubrir.Zona()
+	poner(Pins, CAPA_MINI, (zona and activaMini()) and pinesMinimapa(zona) or nil, true)
 end
 
 local pendiente = false
@@ -564,6 +669,17 @@ if type(N.AlConectar) == "function" then
 	N.AlConectar(function()
 		login = true
 		N.Despues(8, Pe.Refrescar)
+		-- 1.7.9 (46): los más cercanos cambian al caminar (fuera de pelea; quieto, nada que hacer).
+		if N.Cada then
+			N.Cada("mundo.peligrosMinimapa", MINI_CADA, function()
+				if not activaMini() or (InCombatLockdown and InCombatLockdown()) then return end
+				-- (revisión: sin índice, pedirlo en un rato libre si los datos de Alfa ya están; antes
+				-- este reloj salía y el minimapa esperaba a cambiar de zona)
+				if not indice then indexarParaMinimapa() return end
+				local ok, e = pcall(Pe.RefrescarMinimapa)
+				if not ok then N.Error(e) end
+			end)
+		end
 		local Lya = rawget(_G, "AlfaLya")
 		if type(Lya) == "table" and type(Lya.Ensenar) == "function" then
 			pcall(Lya.Ensenar, { id = "mundo.peligros", icono = "ic-raros", modulo = "mundo",
@@ -583,10 +699,12 @@ N.Evento("PLAYER_TARGET_CHANGED", function() pcall(mirar, "target") end)
 N.Evento("UPDATE_MOUSEOVER_UNIT", function() pcall(mirar, "mouseover") end)
 -- Los datos de Alfa, al cargarse (por quien sea).
 N.Evento("ADDON_LOADED", function(_, nombre)
-	if nombre == "Alfa_Datos" and login and (activa() or activaRaros()) then pronto(2) end
+	if nombre == "Alfa_Datos" and login and (activa() or activaRaros() or activaMini()) then pronto(2) end
 end)
 if N.Escuchar then
 	N.Escuchar("SETTING_CHANGED", function(path)
-		if path == "" or path == "mundo" or path == CAPA or path == CAPA_RAROS then pronto(0) end
+		if path == "" or path == "mundo" or path == CAPA or path == CAPA_RAROS or path == CAPA_MINI then pronto(0) end
 	end)
+	-- 1.7.9 (41): un raro recién visto brilla en «Raros de tu zona» (lo visto cambia a menudo: cada 30 s basta).
+	N.Escuchar("RARES_HISTORY", function() if login and activaRaros() and indice then pronto(30) end end)
 end

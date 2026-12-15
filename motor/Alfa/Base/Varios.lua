@@ -143,8 +143,28 @@ function B.NombreCalidad(q)
 	return (type(nombre) == "string" and nombre ~= "") and nombre or nil
 end
 
+-- 1.7.9 (6): hasta `n` letras de `s` sin partir una letra de varios bytes (una con acento, la cirílica, la china):
+-- cortar por bytes (s:sub(1, n)) dejaba un pedazo suelto al final y salía un cuadrito roto. Con `puntos`, «…» al
+-- final si se cortó. Un texto que no es texto (o un secreto) vuelve tal cual. El único cortador de textos que se ven.
+--   N.Cortar(s, n, puntos) -> texto
+function B.Cortar(s, n, puntos)
+	if issecretvalue and issecretvalue(s) then return s end
+	if type(s) ~= "string" then return s end
+	n = tonumber(n) or 0
+	if #s <= n then return s end -- (n bytes ya son n letras o menos)
+	local out, k, cortado = {}, 0, false
+	for c in s:gmatch("[%z\1-\127\194-\244][\128-\191]*") do
+		if k >= n then cortado = true break end
+		k = k + 1
+		out[k] = c
+	end
+	local r = table.concat(out)
+	if cortado and puntos then r = r .. "\226\128\166" end
+	return r
+end
+
 B.Publicar("Escribir", "Sonido", "Comillas", "NombreReputacion", "NombreCalidad", "DISCORD", "LineaChat", "VentanaChat",
-	"DestinoChat", "AbrirChat")
+	"DestinoChat", "AbrirChat", "Cortar")
 
 -- 1.5.6 (R4/R7): ¿algo de Alfa se anima ahora a la vista? (la intro del lobo, las notas
 -- de versión, un anuncio grande). Lo pesado que puede esperar (cargar el mapa a pie,

@@ -1851,12 +1851,23 @@ local function indexarFilas(p, view)
 	filasKit[p] = lista
 	return lista
 end
+-- 1.7.9 (20): al abrir con un clic, las filas de la página para el buscador se juntan en el cuadro siguiente (recorrer la
+-- vista entera no se ve). Quien busca las pide antes (filasDeIndice): el buscador nunca lee un índice a medias.
+local indexPendiente = setmetatable({}, { __mode = "k" }) -- página -> vista
+local function indexarPendientes()
+	for p, view in pairs(indexPendiente) do
+		indexPendiente[p] = nil
+		B.Intentar("ventana.indexarFilas", indexarFilas, p, view)
+	end
+end
+O.IndexarPendientes = indexarPendientes -- (para el banco)
 
 -- 1.7.2 (memoria): las filas de las páginas propias que no has abierto, del índice ya hecho (UI/IndiceFilas.lua,
 -- tools/indice_ajustes.py). Antes, la primera búsqueda armaba todas las páginas a escondidas para saberlo: ~8 MB que
 -- el juego ya no deja soltar y un cuadro de 25 a 60 ms por página. Al abrir una página mandan sus filas de verdad.
 local indiceLeido = false
 local function filasDeIndice()
+	if next(indexPendiente) ~= nil then indexarPendientes() end
 	if indiceLeido or type(AlfaBase.IndiceFilas) ~= "string" then return end
 	indiceLeido = true
 	local Nu = rawget(_G, "AlfaNucleo")
@@ -1960,9 +1971,9 @@ end
 -- (o su ficha si no se sabe dónde). Nada se carga en combate.
 ---------------------------------------------------------------------------
 local TODO_GRUPOS = {
-	{ kind = "quest", tipo = "mision", titulo = "Misiones" },
+	{ kind = "quest", tipo = "mision", titulo = "Misiones", datos = true },
 	{ kind = "rare", tipo = "raro", titulo = "Raros" },
-	{ kind = "npc", tipo = "pnj", titulo = "PNJ" },
+	{ kind = "npc", tipo = "pnj", titulo = "PNJ", datos = true },
 }
 local TODO_POR_GRUPO, TODO_MIN, TODO_ESPERA = 5, 3, 0.3
 local todo = { query = nil, grupos = nil, pendiente = false }
@@ -1984,9 +1995,11 @@ local function buscarMisiones(fq, n)
 	local filas = {}
 	AD.Cada("misiones", function(id)
 		B.Respiro()
+		-- (1.7.9, 52: las de tu registro ya salen arriba, en «Tus misiones»)
+		if Pr.enRegistro and Pr.enRegistro[id] then return false end
 		local nombre = AD.Nombre("mision", id)
 		if type(nombre) == "string" and fold(nombre):find(fq, 1, true) then
-			filas[#filas + 1] = { kind = "quest", id = id, title = nombre }
+			filas[#filas + 1] = { kind = "quest", id = id, title = nombre, subtitle = Pr.subMision(AD, id) }
 		end
 		return #filas >= n
 	end)
@@ -2024,7 +2037,7 @@ local function buscarObjetos(_, n, q)
 	local ok, filas = pcall(E.Resultados, "objeto", q, n)
 	return ok and filas or nil
 end
-TODO_GRUPOS[#TODO_GRUPOS + 1] = { kind = "item", tipo = "objeto", titulo = "Objetos", buscar = buscarObjetos }
+TODO_GRUPOS[#TODO_GRUPOS + 1] = { kind = "item", tipo = "objeto", titulo = "Objetos", buscar = buscarObjetos, datos = true }
 
 -- Letras de lo escrito, sin espacios (una letra con acento cuenta una).
 local function letras(q)
@@ -2066,29 +2079,189 @@ local function buscarTeclas(q, filas)
 	end
 end
 
+---------------------------------------------------------------------------
+-- 1.7.9 (51, 52, 58): «En todo Alfa», sin cargar nada a escondidas y con lo tuyo primero.
+--   (52) «Tus misiones», arriba de todo: las de tu registro que llevan lo escrito, con «Nv 32 · zona» (la zona es su
+--        encabezado en tu registro). Un clic te lleva (AlfaRuta.LlevameMision); Mayús+clic, su ficha. Las demás de
+--        «Misiones» también dicen su nivel y su zona (de los datos de Alfa).
+--   (51) Sin los datos de Alfa cargados, buscar un ajuste ya no los carga (antes, 3 letras cualquiera cargaban misiones,
+--        PNJ y objetos: ~1 carga por sesión aunque buscaras «sonido»). En su lugar, «Buscar también en las misiones»:
+--        tu clic los carga (fuera de pelea) y busca otra vez.
+--   (58) «En tus bolsas y banco»: hasta 5 objetos de lo que Alfa guardó de tus personajes (AlfaBolsas.Buscar: solo
+--        lee lo guardado), lo tuyo primero. Clic: la página Bolsas con esa búsqueda.
+---------------------------------------------------------------------------
+do
+	local function secreto(v)
+		local Cl = B.Cliente
+		return Cl and Cl.Secreto and Cl.Secreto(v) or false
+	end
+	local function numero(v)
+		if secreto(v) then return nil end
+		v = tonumber(v)
+		if v == nil or v ~= v then return nil end
+		return v
+	end
+	local function nivelZona(nivel, zona)
+		nivel = numero(nivel)
+		if nivel and nivel <= 0 then nivel = nil end
+		zona = B.Texto(zona)
+		if nivel and zona then return string.format(T("Nv %d · %s"), nivel, zona) end
+		if nivel then return string.format(T("Nv %d"), nivel) end
+		return zona
+	end
+	-- Tu registro, en su orden: { { qid, titulo, zona } } (la zona, su encabezado; lo secreto no se lee).
+	function Pr.registro()
+		local out = {}
+		local Q = rawget(_G, "C_QuestLog")
+		if not (type(Q) == "table" and Q.GetNumQuestLogEntries and Q.GetInfo) then return out end
+		local ok, n = pcall(Q.GetNumQuestLogEntries)
+		n = ok and numero(n) or 0
+		local cab
+		for i = 1, n do
+			local ok2, info = pcall(Q.GetInfo, i)
+			if ok2 and type(info) == "table" then
+				local esCab, oculta = info.isHeader, info.isHidden
+				if secreto(esCab) then esCab = false end
+				if secreto(oculta) then oculta = false end
+				if esCab then
+					cab = B.Texto(info.title)
+				elseif not oculta then
+					local id = numero(info.questID)
+					if id and id > 0 then out[#out + 1] = { qid = id, titulo = B.Texto(info.title), zona = cab } end
+				end
+			end
+		end
+		return out
+	end
+	-- (52) las de tu registro que llevan lo escrito; anota cuáles enseña (Pr.enRegistro) para no repetirlas abajo.
+	-- (revisión: solo las que enseña; las que pasan del tope de n siguen saliendo en «Misiones»)
+	function Pr.buscarTuyas(fq, n)
+		local filas, en = {}, {}
+		Pr.enRegistro = en
+		local Cl = B.Cliente
+		for _, m in ipairs(Pr.registro()) do
+			if #filas >= n then break end
+			local t = m.titulo or (Cl and Cl.TituloMision and Cl.TituloMision(m.qid))
+			if type(t) == "string" and fold(t):find(fq, 1, true) then
+				en[m.qid] = true
+				local nv = Cl and Cl.NivelMision and Cl.NivelMision(m.qid)
+				filas[#filas + 1] = { kind = "quest", tuya = true, id = m.qid, title = t, subtitle = nivelZona(nv, m.zona) }
+			end
+		end
+		return filas
+	end
+	-- (52) «Nv 32 · zona» de una misión de los datos de Alfa (ya cargados: solo se llama desde buscarMisiones).
+	function Pr.subMision(AD, id)
+		local ok, m = pcall(AD.Mision, id)
+		if not (ok and type(m) == "table") then return nil end
+		local Cl = B.Cliente
+		local zona
+		local area = tonumber(m.area)
+		if area and area > 0 and Cl then
+			local okM, mz = pcall(AD.MazmorraDeArea or function() end, area)
+			if okM and mz and Cl.NombreArea then
+				local okA, nom = pcall(Cl.NombreArea, area)
+				zona = okA and nom or nil
+			else
+				local okP, mapa = pcall(AD.MapaDeArea or function() end, area)
+				if okP and mapa and Cl.NombreMapa then
+					local okN, nom = pcall(Cl.NombreMapa, mapa)
+					zona = okN and nom or nil
+				end
+			end
+		end
+		return nivelZona(m.nivel, zona)
+	end
+	-- (58) lo de tus bolsas y bancos (lo guardado por Alfa_Bolsas).
+	function Pr.buscarBolsas(q, n)
+		local Bo = rawget(_G, "AlfaBolsas")
+		if not (type(Bo) == "table" and type(Bo.Buscar) == "function") then return nil end
+		local lista = Bo.Buscar(q, n)
+		local filas = {}
+		for _, x in ipairs(type(lista) == "table" and lista or {}) do
+			filas[#filas + 1] = { kind = "bolsa", id = x.id, title = tostring(x.nombre or x.id), subtitle = x.texto, banco = x.banco or nil, texto = q }
+		end
+		return filas
+	end
+	-- (51) ¿Los datos de Alfa están sin cargar? (entonces misiones, PNJ y objetos esperan tu clic)
+	function Pr.sinDatos()
+		local AD = rawget(_G, "AlfaDatos")
+		return type(AD) == "table" and type(AD.Listo) == "function" and not AD.Listo()
+	end
+	-- (51) tu clic: los carga (fuera de pelea) y busca otra vez.
+	function Pr.cargarDatos()
+		if InCombatLockdown and InCombatLockdown() then
+			local Nu = rawget(_G, "AlfaNucleo")
+			if type(Nu) == "table" and Nu.Imprimir and Nu.FueraDeCombate then
+				Nu.Imprimir(T("Lo busco en cuanto termine la pelea."))
+				Nu.FueraDeCombate("buscador.datos", Pr.cargarDatos)
+			end
+			return
+		end
+		local AD = rawget(_G, "AlfaDatos")
+		if type(AD) == "table" and type(AD.Cargar) == "function" then B.Intentar("buscador.datos", AD.Cargar) end
+		if Pr.rebuscar then Pr.rebuscar() end
+	end
+end
+
 -- -> { { kind, titulo, filas = { result, ... } }, ... }
 function O.BuscarTodo(q)
 	local grupos = {}
+	Pr.enRegistro = nil
 	if letras(q) < TODO_MIN then return grupos end
 	local fq = fold((tostring(q):gsub("^%s*/?alfa%s+", ""):gsub("^%s+", ""):gsub("%s+$", "")))
 	if fq ~= "" then
+		-- 1.7.9 (52): tus misiones, arriba de todo
+		local okT, tuyas = B.Intentar("buscador.tuyas", Pr.buscarTuyas, fq, TODO_POR_GRUPO)
+		if okT and type(tuyas) == "table" and #tuyas > 0 then grupos[#grupos + 1] = { kind = "quest", titulo = T("Tus misiones"), filas = tuyas } end
 		local cmds, teclas = {}, {}
 		B.Intentar("buscador.comandos", buscarComandos, fq, cmds)
 		B.Intentar("buscador.teclas", buscarTeclas, fq, teclas)
 		if #cmds > 0 then grupos[#grupos + 1] = { kind = "comando", titulo = T("Comandos"), filas = cmds } end
 		if #teclas > 0 then grupos[#grupos + 1] = { kind = "tecla", titulo = T("Atajos de teclado"), filas = teclas } end
 	end
-	if not todoDisponible() or fq == "" then return grupos end
-	for _, g in ipairs(TODO_GRUPOS) do
-		B.Respiro()
-		local ok, filas = B.LlamarCediendo(g.buscar, fq, TODO_POR_GRUPO, q)
-		if ok and type(filas) == "table" and #filas > 0 then grupos[#grupos + 1] = { kind = g.kind, titulo = T(g.titulo), filas = filas } end
+	if fq == "" then return grupos end
+	if todoDisponible() then
+		local sinDatos = Pr.sinDatos()
+		for _, g in ipairs(TODO_GRUPOS) do
+			B.Respiro()
+			if sinDatos and g.datos then
+				-- 1.7.9 (51): sin cargar nada: en lugar de las misiones, tu clic para buscar también ahí
+				if g.kind == "quest" then
+					grupos[#grupos + 1] = { kind = "cargar", titulo = T(g.titulo),
+						filas = { { kind = "cargar", id = "datos", title = T("Buscar también en las misiones") } } }
+				end
+			else
+				local ok, filas = B.LlamarCediendo(g.buscar, fq, TODO_POR_GRUPO, q)
+				if ok and type(filas) == "table" and #filas > 0 then grupos[#grupos + 1] = { kind = g.kind, titulo = T(g.titulo), filas = filas } end
+			end
+		end
 	end
+	-- 1.7.9 (58): lo que llevas guardado
+	B.Respiro()
+	local okB, bolsas = B.LlamarCediendo(Pr.buscarBolsas, (tostring(q):gsub("^%s+", ""):gsub("%s+$", "")), TODO_POR_GRUPO)
+	if okB and type(bolsas) == "table" and #bolsas > 0 then grupos[#grupos + 1] = { kind = "bolsa", titulo = T("En tus bolsas y banco"), filas = bolsas } end
 	return grupos
 end
 
 -- Un resultado elegido: la ficha de la misión, la flecha al raro o al PNJ.
+-- 1.7.9: una de tus misiones te lleva (Mayús: su ficha); «Buscar también en las misiones» carga los datos; un objeto
+-- de tus bolsas abre la página Bolsas con esa búsqueda.
 function O.AbrirTodo(r)
+	if type(r) == "table" and r.kind == "cargar" then
+		Pr.cargarDatos()
+		return
+	elseif type(r) == "table" and r.kind == "bolsa" then
+		local Bo = rawget(_G, "AlfaBolsas")
+		if type(Bo) == "table" and type(Bo.VerEnPagina) == "function" then B.Intentar("buscador.bolsas", Bo.VerEnPagina, r.title) end
+		return
+	elseif type(r) == "table" and r.kind == "quest" and r.tuya and not (IsShiftKeyDown and IsShiftKeyDown()) then
+		local R = rawget(_G, "AlfaRuta")
+		if type(R) == "table" and type(R.LlevameMision) == "function" then
+			B.Intentar("buscador.llevame", R.LlevameMision, r.id)
+			return
+		end
+	end
 	if type(r) == "table" and r.kind == "comando" then
 		local Nu = rawget(_G, "AlfaNucleo")
 		local Co = type(Nu) == "table" and Nu.Comandos
@@ -2181,7 +2354,11 @@ local function layoutTodo(grupos, y)
 				pool.links[nl], pool.subs[nl] = link, sub
 			end
 			link.psResultado = r
-			link.psTip = (r.kind == "quest") and T("Abrir su ficha en la Enciclopedia")
+			link.psTip = (r.kind == "quest" and r.tuya) and T("Clic: te llevo. Mayús+clic: su ficha.")
+				or (r.kind == "quest") and T("Abrir su ficha en la Enciclopedia")
+				or (r.kind == "cargar") and T("Carga los datos de Alfa una vez y busca también en misiones, PNJ y objetos.")
+				or (r.kind == "bolsa") and (r.banco and T("Lo que viste la última vez en tus bolsas y bancos. Clic: abrir Bolsas.")
+					or T("Lo que llevas en tus bolsas. Clic: abrir Bolsas."))
 				or (r.kind == "comando") and T("Dejarlo escrito en tu chat: pulsa Enter para usarlo")
 				or (r.kind == "tecla") and T("Abrir tus atajos para cambiarla")
 				or T("Poner la flecha hasta ahí")
@@ -2304,6 +2481,12 @@ pintarTodo = function()
 	local ya = searchView and searchView.psAbajo
 	if not (ya and ya.q == query and ya.turno == turno and searchView:IsShown()) then return end
 	Ar.Cuerpo(win, layoutTodo(todoPara(query), ya.y) + 16)
+end
+
+-- 1.7.9 (51): buscar otra vez lo escrito (tras cargar los datos con tu clic).
+Pr.rebuscar = function()
+	todo.query, todo.grupos = nil, nil
+	if searchView and searchView:IsShown() then renderSearch() end
 end
 
 -- vieja() (solo por partes): ¿esta búsqueda ya no es la de ahora? Entonces se deja: nil.
@@ -2710,6 +2893,27 @@ local function pagesOf(key)
 	return out
 end
 O.PagesOf = pagesOf
+
+-- 1.7.9 (65): las páginas del menú que tú puedes esconder (Alfa_Nucleo/Modo.lua, «Tu menú, a tu medida»): las de
+-- SECCIONES salvo Inicio (la primera: con ella abre la ventana) y las secciones que abren otra cosa (el mapa); también
+-- las que ya escondiste. Esconder solo las quita de la barra: el buscador, N.Abrir y sus comandos las abren igual.
+--   O.PaginasDelMenu() -> { { key, nombre, seccion, icono }, ... } en el orden del menú
+function O.PaginasDelMenu()
+	local out = {}
+	for i, s in ipairs(SECCIONES) do
+		if i > 1 and not s.abre then
+			local lista = {}
+			for _, p in ipairs(pageList) do
+				if sectionOf(p) == s.key and pageShown(p) and not OCULTAS[p.key] then lista[#lista + 1] = p end
+			end
+			table.sort(lista, function(a, b) return (posicion[a.key] or 1000) < (posicion[b.key] or 1000) end)
+			for _, p in ipairs(lista) do
+				out[#out + 1] = { key = p.key, nombre = O.PageLabel(p), seccion = T(s.label), icono = p.icon or s.icon }
+			end
+		end
+	end
+	return out
+end
 
 local function sectionItems()
 	local items = {}
@@ -3210,8 +3414,40 @@ function O.ArmandoPagina() return armando ~= nil end
 function O._paginas() return pageList end
 function O._topePagina(ms) local antes = Pr.TOPE_PAGINA Pr.TOPE_PAGINA = ms or antes return antes end
 
+---------------------------------------------------------------------------
+-- 1.7.9 (20): abrir Alfa, fase por fase. Abrir o tocar la ventana dio 5 tirones de 32-60 ms sin causa: lo que corría
+-- fuera del armado por partes (el armazón, mostrar la ventana, la barra y el título, el pie, el índice del buscador,
+-- los avisos de la página) no lo medía nadie. Cada fase que tarda B.LENTO ms o más se dice en B.AlLento
+-- (Alfa_Nucleo/Medidas.lua): el tirón sale con «ventana de Alfa barra y título «inicio»». Con un clic, lo que no se ve
+-- al abrir (el índice del buscador y los avisos de la página) va al cuadro siguiente, y si antes de armar la página ya
+-- se gastó su tope, la página empieza en el cuadro siguiente.
+--   O.fases -> { { fase, ms, página }, ... } de la última apertura (para el banco)
+---------------------------------------------------------------------------
+local function relojMs()
+	local f = rawget(_G, "debugprofilestop")
+	return type(f) == "function" and f() or 0
+end
+O.fases = {}
+Pr.abrirDesde = nil -- el reloj al empezar a abrir (mostrarVentana); vale solo en ese mismo cuadro (Pr.abrirCuadro)
+local function cuadroDeAhora() return GetTime and GetTime() or 0 end
+local function abriendo() return Pr.abrirDesde ~= nil and Pr.abrirCuadro == cuadroDeAhora() end
+local function fase(nombre, desde, p)
+	local ahora = relojMs()
+	local d = ahora - desde
+	local l = O.fases
+	if #l < 30 then l[#l + 1] = { nombre, d, p and p.key or nil } end
+	if d >= (B.LENTO or 6) and type(B.AlLento) == "function" then
+		B.Intentar("ventana.lento", B.AlLento, "ventana de Alfa", nombre .. (p and " «" .. tostring(p.key) .. "»" or ""), d)
+	end
+	return ahora
+end
+O.Fase = fase -- (para el banco)
+
 function O.Select(key, tabName, porPartes)
 	if not win then return end
+	local enApertura = abriendo()
+	if not enApertura then O.fases = {} end
+	local desdeSelect = relojMs()
 	terminarPagina()
 	local p, aliasTab = pageByKey(key)
 	p = p or defaultPage()
@@ -3253,9 +3489,11 @@ function O.Select(key, tabName, porPartes)
 	p.views = p.views or {}
 	local view = p.views[t.name]
 	local nueva = view == nil
+	local tf = fase("la página de antes", desdeSelect, p)
 	if not porPartes then
 		view = view or buildView(p, t)
 		p.views[t.name] = view
+		if nueva then tf = fase("armar la página", tf, p) end
 	end
 	hideViews(view)
 	if searchView then searchView.psEnBusqueda, searchView.psRes = false, nil end
@@ -3269,12 +3507,28 @@ function O.Select(key, tabName, porPartes)
 	if Ar.IconoPagina then Ar.IconoPagina(win, O.IconoDePagina(p)) end
 	Ar.Titulo(win, O.PageLabel(p), T(p.subtitle))
 	lyaHelp(p)
+	tf = fase("barra y título", tf, p)
 	local otra = O.page ~= p
 	-- La página ya armada: su alto, dónde la dejaste, el pie y su entrada.
 	local function mostrar(h, conFundido)
+		local tm = relojMs()
 		view:SetHeight(h)
 		view:Show()
-		if p.custom and t.name == "" then B.Intentar("ventana.indexarFilas", indexarFilas, p, view) end
+		if p.custom and t.name == "" then
+			if porPartes then
+				-- (1.7.9, 20: el índice del buscador, en el cuadro siguiente; quien busque antes lo pide primero)
+				indexPendiente[p] = view
+				B.Despues(0, function()
+					if indexPendiente[p] ~= view then return end
+					local t0 = relojMs()
+					indexPendiente[p] = nil
+					B.Intentar("ventana.indexarFilas", indexarFilas, p, view)
+					fase("índice del buscador", t0, p)
+				end)
+			else
+				B.Intentar("ventana.indexarFilas", indexarFilas, p, view)
+			end
+		end
 		Ar.Cuerpo(win, h)
 		-- 1.3.6: al volver a una página, donde la dejaste (si sigue cabiendo); desde
 		-- el buscador o la primera vez, arriba.
@@ -3282,16 +3536,34 @@ function O.Select(key, tabName, porPartes)
 		local alto = win.Scroll.GetHeight and win.Scroll:GetHeight() or 0
 		if type(alto) ~= "number" or alto <= 0 or visto > h - alto then visto = 0 end
 		P.DesplazarA(win.Scroll, visto)
+		tm = fase("mostrar la página", tm, p)
 		renderFooter(p)
+		tm = fase("el pie", tm, p)
 		-- Switching pages is frequent: a short fade, no movement.
 		-- Alfa 1.4.0 (82): al cambiar de página, la nueva entra con un fundido y
 		-- un deslizamiento corto desde la derecha (O.Transicion); ui.reduceMotion
 		-- deja solo un fundido breve. Volver a la misma página no se anima.
 		if conFundido then O.Transicion(view, otra) end
 		O.page, O.view = p, view
+		fase("fundido", tm, p)
 		-- Alfa (1.3.9, mejoras 35 y 53): la primera vez en cada página
 		-- (Alfa_Bienvenida/PrimeraVez.lua): su clave, la pestaña y su subtítulo.
-		if B.Emitir then B.Emitir("ALFA_PAGINA", p.key, t.name, T(p.subtitle or "")) end
+		-- 1.7.9 (20): con un clic, en el cuadro siguiente (si sigues en esa página): lo que la recibe no se ve al abrir.
+		if B.Emitir then
+			local sub = T(p.subtitle or "")
+			if porPartes then
+				B.Despues(0, function()
+					if O.view ~= view or O.page ~= p or not (win and win:IsShown()) then return end
+					local t0 = relojMs()
+					B.Emitir("ALFA_PAGINA", p.key, t.name, sub)
+					fase("avisos de la página", t0, p)
+				end)
+			else
+				local t0 = relojMs()
+				B.Emitir("ALFA_PAGINA", p.key, t.name, sub)
+				fase("avisos de la página", t0, p)
+			end
+		end
 	end
 	-- 1.7.2: tras un cambio de estilo lo oculto se pinta en el fondo; los textos de esta página, antes de medirlos.
 	local Ki = AlfaNucleo and AlfaNucleo.Kit
@@ -3309,7 +3581,12 @@ function O.Select(key, tabName, porPartes)
 		O.view = view
 	end
 	local acabo
+	-- 1.7.9 (20): lo que ya se gastó en este cuadro al abrir (el armazón, mostrar la ventana, la barra) cuenta: si llega al
+	-- tope de la página, la página empieza en el cuadro siguiente (la que ya estaba armada se ve desde ya).
+	local gastado = relojMs() - (enApertura and Pr.abrirDesde or desdeSelect)
+	local tp, enClic = relojMs(), true
 	local trabajo = B.EnPedazos(function()
+		if gastado >= Pr.TOPE_PAGINA then B.OtroCuadro() end
 		if nueva then
 			Pr.naceOculta = true
 			view = Pr.vistaNueva()
@@ -3324,6 +3601,8 @@ function O.Select(key, tabName, porPartes)
 		if Ki and Ki.DespertarEn then Ki.DespertarEn(view) end
 		return view.Refresh()
 	end, { tope = Pr.TOPE_PAGINA, alAcabar = function(ok, h)
+		-- (acabó en el mismo cuadro del clic: lo que tardó armarla, sin lo de mostrarla, que mide sus fases)
+		if enClic then fase("armar la página", tp, p) end
 		acabo, armando = true, nil
 		if view then view.alfaArmando = nil end
 		if not ok then return end
@@ -3333,7 +3612,11 @@ function O.Select(key, tabName, porPartes)
 			B.Despues(0, function() if AlfaNucleo and AlfaNucleo.RehacerPagina then AlfaNucleo.RehacerPagina(view) end end)
 		end
 	end })
-	if not acabo then armando = trabajo end
+	enClic = false
+	if not acabo then
+		armando = trabajo
+		fase("primer pedazo de la página", tp, p)
+	end
 end
 
 -- Alfa 1.4.0 (82): la entrada de una página. La vista lleva dos anclas
@@ -3390,6 +3673,21 @@ function O.IrAlAjuste(c, pageKey, tabName)
 			end
 		end
 		buscar(view, 0)
+	end
+	-- 1.7.9 (67): una fila dentro de un grupo plegado (Estilo y sonido: copias, perfiles y errores; sonido, anuncios
+	-- y centro con «Más») se despliega antes de buscarle lugar: su grupo, o uno de sus padres, sabe hacerlo.
+	if w and view and not w:IsVisible() then
+		local f, prof = w, 0
+		while f and f ~= view and prof < 14 do
+			local g = rawget(f, "alfaGrupo")
+			local desplegar = rawget(f, "alfaDesplegar") or (type(g) == "table" and rawget(g, "alfaDesplegar"))
+			if type(desplegar) == "function" then
+				desplegar()
+				break
+			end
+			f = f.GetParent and f:GetParent()
+			prof = prof + 1
+		end
 	end
 	-- 1.7.2: una fila que hoy no se ve (depende de otro ajuste): la de arriba en su grupo, casi siempre la que la prende.
 	local filas = w and not w:IsShown() and type(rawget(w, "alfaGrupo")) == "table" and w.alfaGrupo.filas
@@ -3540,6 +3838,10 @@ local function build()
 			if type(q) == "string" and #q >= 2 then O.IrAlMejor(q) end
 		end)
 		win.Search:HookScript("OnEditFocusGained", O.PrepararBusqueda)
+		-- 1.7.9 (39): cuántas búsquedas terminas aquí (N.Uso: solo la cuenta, nunca lo que escribes)
+		local Nu = rawget(_G, "AlfaNucleo")
+		local U = type(Nu) == "table" and rawget(Nu, "Uso")
+		if type(U) == "table" and U.VigilarBuscador then U.VigilarBuscador(win.Search, "ventana") end
 	end
 	-- Alfa 1.4.0 (58): la X dice la tecla que abre y cierra esta ventana.
 	if win.Close then win.Close.psTecla = "ALFA_OPTIONS" end
@@ -3566,8 +3868,13 @@ end
 -- Open the main window at page `section` (its key; an old key or alias
 -- reaches the page that holds it). Without one it opens on Hoy.
 local function mostrarVentana(section, porPartes)
-	if not win then build() end
+	-- 1.7.9 (20): cada fase de abrir, medida (O.Select sigue con las suyas)
+	local anidada = abriendo()
+	local t0 = relojMs()
+	if not anidada then O.fases, Pr.abrirDesde, Pr.abrirCuadro = {}, t0, cuadroDeAhora() end
+	if not win then build() t0 = fase("armazón", t0) end
 	win:Show()
+	fase("mostrar la ventana", t0)
 	-- 1.3.2: sin página pedida, la última que viste en esta sesión.
 	-- 1.4.3 (UX-A2): tras /reload, la que viste la última vez con este personaje.
 	if not section and not O.ultimaVista then
@@ -3577,6 +3884,7 @@ local function mostrarVentana(section, porPartes)
 	local last = not section and O.ultimaVista and pageByKey(O.ultimaVista)
 	if last and not listed(last) then last = nil end
 	O.Select(section or (last and last.key) or defaultPage().key, nil, porPartes)
+	if not anidada then Pr.abrirDesde = nil end
 end
 
 ---------------------------------------------------------------------------
@@ -3667,10 +3975,19 @@ end)
 -- minimapa, la lista de addons y el botón Alfa del menú Esc.
 ---------------------------------------------------------------------------
 
+-- 1.7.9 (39): por dónde abres Alfa (N.Uso, solo en tu PC). Quien la abre lo dice justo antes:
+-- «tecla», «minimapa», «esc», «recuadro», «comando», «menu», «addons», «flotante», «juego».
+function O.Puerta(nombre)
+	local Nu = rawget(_G, "AlfaNucleo")
+	local U = type(Nu) == "table" and rawget(Nu, "Uso")
+	if type(U) == "table" and type(U.Puerta) == "function" then U.Puerta(nombre) end
+end
+
 -- Por el mismo mensaje que el clic del ícono: la puerta de Alfa_Nucleo manda
 -- a la configuración a quien todavía no la termina.
 local function abrirPagina(key)
 	return function()
+		O.Puerta("menu")
 		if B.Oculto and B.Oculto() then B.Ocultar(false) end
 		B.Emitir("SHOW_OPTIONS", key, true)
 	end
@@ -3848,6 +4165,7 @@ B.AlRegistrarPagina(function(spec) add(spec, false) end)
 do
 	Base.AntesDeComando(function(nombre)
 		if nombre ~= "" then return end
+		O.Puerta("comando")
 		if Base.Oculto() then
 			Base.Ocultar(false)
 			Base.Emitir("SHOW_OPTIONS")
@@ -3924,6 +4242,7 @@ do
 	function V.Controles(...) return O.Controls(...) end
 	function V.RestablecerPagina(...) return O.ResetPage(...) end
 	function V.PestanaSiguiente(...) return O.StepTab(...) end
+	function V.Puerta(...) return O.Puerta(...) end
 	B.Ventana = V
 	B.Publicar("Ventana")
 end
@@ -4211,6 +4530,7 @@ local function registerSettingsCategory()
 				B.Escribir(T("Cierra el menú del juego para ver la ventana de Alfa."))
 			end
 		end
+		O.Puerta("juego")
 		mostrarVentana()
 	end, { primary = true })
 	O.BotonAjustesJuego = open
@@ -4225,7 +4545,7 @@ local function registerSettingsCategory()
 			if not (type(c) == "table" and c.Click and sp:IsShown() and not B.MandoActivo()) then return nil end
 			return { type = "click", clickbutton = c }
 		end)
-		self.alfaTrasClic = function() mostrarVentana() end
+		self.alfaTrasClic = function() O.Puerta("juego") mostrarVentana() end
 	end)
 	open:SetPoint("TOPLEFT", sub, "BOTTOMLEFT", 0, -16)
 	local bien, categoria = pcall(Settings.RegisterCanvasLayoutCategory, canvas, "Alfa")

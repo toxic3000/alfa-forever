@@ -1,0 +1,18 @@
+{
+  "Lo que más memoria apartó en esta sesión: %s": {
+    "en": "What took the most memory this session: %s",
+    "modulo": "Alfa_Nucleo"
+  },
+  "la memoria de todos tus addons en la sesión: %s": {
+    "en": "the memory of all your addons this session: %s",
+    "modulo": "Alfa_Nucleo"
+  },
+  "lo que más tardó en cargar: %s": {
+    "en": "what took longest to load: %s",
+    "modulo": "Alfa_Nucleo"
+  },
+  "lo que más tardó en cargar (con /reload): %s": {
+    "en": "what took longest to load (after /reload): %s",
+    "modulo": "Alfa_Nucleo"
+  }
+}

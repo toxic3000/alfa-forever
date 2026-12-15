@@ -1,0 +1,6 @@
+{
+  "Lo que más memoria apartó en esta sesión: %s": "이번 세션에서 메모리를 가장 많이 차지한 것: %s",
+  "la memoria de todos tus addons en la sesión: %s": "이번 세션 동안 모든 애드온의 메모리: %s",
+  "lo que más tardó en cargar: %s": "불러오는 데 가장 오래 걸린 것: %s",
+  "lo que más tardó en cargar (con /reload): %s": "불러오는 데 가장 오래 걸린 것 (/reload 후): %s"
+}

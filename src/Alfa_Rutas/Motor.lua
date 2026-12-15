@@ -29,7 +29,7 @@
 --   HacerLugar = fn(id) -> true   (lo pone EnCurso.lua: con las pestañas llenas, hace lugar)
 --   Mantener(clave, si), Mantenido() -> bool   (no cerrar la ventana de misión/charla mientras otro la usa)
 --   Pestanas() -> { { id, titulo, hechos, total }, ... }, activa
---   AbrirPestana(id, activar), CerrarPestana(i), ElegirPestana(i), ReabrirCerrada(id), Cerradas()
+--   AbrirPestana(id, activar), CerrarPestana(i), ElegirPestana(i), ReabrirCerrada(id, en), Cerradas()
 --   QuiereMision(q, verbo) -> bool                ("aceptar" | "entregar" | nil = cualquiera; de aquí en adelante)
 --   Destino() -> mapa, x, y, etiqueta, objetivo   (a dónde va la flecha ahora)
 --   Sugerencias(n) -> { ficha, ... }              (las que te sirven ahora, la mejor primero)
@@ -436,7 +436,8 @@ function G.AbrirPestana(id, activar, en)
 		end
 		if not P.guias[id] and enCombate() then
 			-- su paquete se carga al terminar la pelea, y entonces se abre
-			N.FueraDeCombate("rutas.guia.abrir", function() G.AbrirPestana(id, activar) end)
+			-- 1.7.9 (10): una clave por guía (con una sola, la segunda pedida en pelea borraba a la primera) y con su lugar.
+			N.FueraDeCombate("rutas.guia.abrir:" .. id, function() G.AbrirPestana(id, activar, en) end)
 			return nil, "combate"
 		end
 		local ok, motivo = P.Cargar(id)
@@ -478,7 +479,8 @@ function G.Abrir(id)
 	elseif motivo == "combate" then
 		-- 1.5.0 (serie de pruebas, escenario 4): lo que espera a la pelea es abrirla entera
 		-- (con los datos de Alfa y la flecha), no solo su pestaña (la misma clave la reemplaza).
-		N.FueraDeCombate("rutas.guia.abrir", function() G.Abrir(id) end)
+		-- (1.7.9, 10: con la clave de esta guía: otra pedida en la misma pelea también se abre)
+		N.FueraDeCombate("rutas.guia.abrir:" .. id, function() G.Abrir(id) end)
 	end
 	return i, motivo
 end
@@ -564,11 +566,12 @@ function G.Cerradas()
 	return out
 end
 
-function G.ReabrirCerrada(id)
+-- 1.7.9 (9): en = el lugar donde va, si quien la cerró lo sabe mejor (EnCurso.lua: varias cerradas juntas)
+function G.ReabrirCerrada(id, en)
 	local e = P.Estado()
 	id = id or G.Cerradas()[1]
 	if type(id) ~= "string" then return nil end
-	local lugar = type(e.lugarCerrada) == "table" and e.lugarCerrada[id] or nil
+	local lugar = tonumber(en) or (type(e.lugarCerrada) == "table" and e.lugarCerrada[id] or nil)
 	local i, motivo = G.AbrirPestana(id, true, lugar)
 	if i and type(e.lugarCerrada) == "table" then e.lugarCerrada[id] = nil end
 	return i, motivo

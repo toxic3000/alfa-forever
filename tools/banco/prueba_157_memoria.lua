@@ -270,10 +270,12 @@ PASO("H5: Medidas guarda la memoria de los addons de Alfa que más pesan", funct
   local PESO = { Alfa_Datos = 5120, Alfa_Rutas = 3300, Alfa_Enciclopedia = 2900, Alfa_Mundo = 2100, Alfa = 1900, Alfa_Lya = 1400 }
   CON(_G, { GetAddOnMemoryUsage = function(n) return PESO[n] or 100 end }, function()
     Me.Entrar()
+    -- (1.7.9, 17: por addon se cuenta bajo la pantalla de carga de la entrada, ya no a los 30 s)
+    FIRE_EVENT("PLAYER_ENTERING_WORLD", true, false)
     pasar(40)
     local l = Me.Entradas()
     local e = l[#l]
-    REVISA(type(e.memA) == "table" and e.memA.Datos == 5120, "a los 30 s no guardó cuánto pesa cada addon de Alfa (memA)")
+    REVISA(type(e.memA) == "table" and e.memA.Datos == 5120, "al entrar no guardó cuánto pesa cada addon de Alfa (memA)")
     local n = 0
     for _ in pairs(type(e.memA) == "table" and e.memA or {}) do n = n + 1 end
     REVISA(n > 0 and n <= 5, "guardó " .. n .. " addons (se esperaban los 5 que más pesan)")

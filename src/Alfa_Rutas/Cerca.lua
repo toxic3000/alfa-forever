@@ -330,6 +330,32 @@ function Ce.Lugar(tipo, linea)
 	return e.place, e.por
 end
 
+-- 1.7.9 (15): lo mismo, pero buscando en una tarea partida en pedazos (Mis planes lo pedía de un jalón cada 30 s
+-- mientras caminabas: 92 ms en «tarea rutas.planes»). -> place, por si ya se sabía | nil, "buscando"; al llegar,
+-- alListo(place, por). Pedirlo otra vez mientras busca no empieza otra búsqueda (el último alListo es el que avisa).
+local esperan = {}
+function Ce.LugarPorPartes(tipo, linea, alListo)
+	local t = resolver(tipo)
+	if not t or not claseMotor(t) then return nil, "kind" end
+	local e = sabido(t, linea)
+	if e then return e.place, e.por end
+	local Ta = M.Tareas
+	if not (Ta and Ta.Lanzar and Ta.Corriendo) then
+		e = buscar(t, linea)
+		return e.place, e.por
+	end
+	local k = "cerca:lugar:" .. clave(t, linea)
+	esperan[k] = alListo
+	if Ta.Corriendo(k) then return nil, "buscando" end
+	Ta.Lanzar(k, function(ceder) return buscar(t, linea, ceder) end, function(r, err)
+		if err then N.Error(err) end
+		local fn = esperan[k]
+		esperan[k] = nil
+		if type(fn) == "function" then fn(type(r) == "table" and r.place or nil, type(r) == "table" and r.por or "error") end
+	end)
+	return nil, "buscando"
+end
+
 function Ce.Texto(tipo, linea)
 	tipo = resolver(tipo)
 	local e = tipo and sabido(tipo, linea)

@@ -348,12 +348,27 @@ function Mj.Revisar()
 	local antes = cuentas
 	cuentas, enlaces = ahora, nuevos
 	if antes then
+		-- 1.7.9 (79): cada pieza nueva lleva su decisión (N.Equipo.Decidir): a la cola de ofertas o por qué no.
+		local Eq = N.Equipo
+		local decidir = Eq and type(Eq.Decidir) == "function" and Eq.Decidir or nil
 		for id, n in pairs(ahora) do
-			if n > (antes[id] or 0) and not puestos[id] and equipable(id) and not aParte(id) and nuevos[id] then
-				local ranura, pct = Rc.Lugar(nuevos[id])
-				local ya = false
-				for _, o in ipairs(ofertas) do if o.id == id then ya = true break end end
-				if ranura and not ya then ofertas[#ofertas + 1] = { id = id, link = nuevos[id], slot = ranura, pct = pct } end
+			if n > (antes[id] or 0) and not puestos[id] and equipable(id) then
+				if aParte(id) then
+					if decidir then N.Intentar("comodidades.mejoras", decidir, id, "aparte") end
+				elseif not nuevos[id] then
+					if decidir then N.Intentar("comodidades.mejoras", decidir, id, "sindatos") end
+				else
+					local ranura, pct = Rc.Lugar(nuevos[id])
+					local ya = false
+					for _, o in ipairs(ofertas) do if o.id == id then ya = true break end end
+					if ranura and not ya then
+						ofertas[#ofertas + 1] = { id = id, link = nuevos[id], slot = ranura, pct = pct }
+						if decidir then N.Intentar("comodidades.mejoras", decidir, id, "cola") end
+					elseif not ranura and decidir then
+						local ok, que = pcall(Eq.PorQueNo, nuevos[id])
+						N.Intentar("comodidades.mejoras", decidir, id, ok and (que or "dosmanos") or "sindatos")
+					end
+				end
 			end
 		end
 	end

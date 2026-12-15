@@ -142,6 +142,28 @@ function V.SegundosEntre(a, b, op)
 	return V.Segundos(yd, o), yd
 end
 
+-- 1.7.9 (mejora 48): cuánto tardas en llegar a un punto de OTRO continente (o lejos), para el
+-- globo de un pin. Usa el buscador de rutas con su tope de ms por cuadro (op.presupuesto) y su
+-- respuesta guardada 5 s; nunca en pelea (contesta nil). Dice también en qué cruzas el mar.
+--   V.TiempoHasta(hasta) -> segundos, medio | nil, motivo   medio: "barco" | "zepelin" | "tranvia" | "portal" | nil
+--     motivo (sin respuesta): el de V.Ruta ("ocupado" = el tope del cuadro: pregunta luego, no lo recuerdes)
+local CRUCES = { barco = true, zepelin = true, tranvia = true, portal = true }
+function V.TiempoHasta(hasta)
+	if type(hasta) ~= "table" or type(V.Ruta) ~= "function" then return nil end
+	local ok, tramos, motivo = pcall(V.Ruta, nil, hasta, { presupuesto = true })
+	if not ok then return nil end
+	if type(tramos) ~= "table" or not tramos[1] then return nil, motivo end
+	local s = P.Total and P.Total(tramos) or nil
+	s = P.Numero(s)
+	if not (s and s > 0) then return nil end
+	local medio
+	for i = 1, #tramos do
+		local t = tramos[i]
+		if type(t) == "table" and CRUCES[t.tipo] then medio = t.tipo break end
+	end
+	return s, medio
+end
+
 function V.Moviendote()
 	local ahora = leer()
 	if ahora == nil then return nil end

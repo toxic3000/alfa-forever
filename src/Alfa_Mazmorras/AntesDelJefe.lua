@@ -19,6 +19,9 @@
 -- Ajustes mazmorras.lyaJefes (sí) y mazmorras.marcasJefe (sí).
 --   Aj.Consejo(jefe, papel) -> texto | nil   Aj.Decir(key, jefe) -> true | false
 --   Aj.Marcas(key, jefe) -> true | false     Aj.Olvidar()
+-- 1.7.9 (72): yendo solo (Aj.Solo), el papel es "solo": de los consejos de todos y
+-- de tanque, solo los que no hablan de tanque ni de grupo (Aj.ParaUno).
+--   Aj.Solo() -> true si vas sin grupo   Aj.ParaUno(texto) -> true si sirve yendo solo
 
 local ADDON, M = ...
 local N = AlfaNucleo
@@ -46,6 +49,41 @@ end
 local dichos, marcados = {}, {} -- key:jefe -> true (en esta entrada)
 
 ---------------------------------------------------------------------------
+-- 1.7.9 (72): ¿vas solo?
+---------------------------------------------------------------------------
+Aj.ENTRANDO = 10 -- segundos tras entrar en que la lista del grupo todavía no llega
+local entroEn = -1e9
+local function reloj() return GetTime and GetTime() or 0 end
+function Aj.Solo()
+	if reloj() - entroEn < Aj.ENTRANDO then return false end
+	local si = llamar(IsInGroup)
+	if si then return false end
+	local n = tonumber(llamar(GetNumGroupMembers)) or 0
+	return n <= 1
+end
+
+-- Lo que habla de otros (tanque, grupo, quien cura...) no sirve yendo solo.
+Aj.GRUPALES = { "tanque", "tanquea", "grupo", "sanador", "%f[%a]cura", "todos", "los demás", "compañer" }
+function Aj.ParaUno(t)
+	if type(t) ~= "string" then return false end
+	local b = t:gsub("[A-Z]", string.lower)
+	for _, p in ipairs(Aj.GRUPALES) do
+		if b:find(p) then return false end
+	end
+	return true
+end
+-- ¿Este consejo es para ese papel? (solo: los de todos y de tanque que sirven para uno)
+local function delPapel(c, papel)
+	if papel == "solo" then return (not c.rol or c.rol == "tanque") and Aj.ParaUno(c[1]) end
+	return c.rol == papel
+end
+local function papelAhora()
+	if Aj.Solo() then return "solo" end
+	return M.EnVivo and M.EnVivo.Papel and M.EnVivo.Papel() or "dano"
+end
+Aj.Papel = papelAhora
+
+---------------------------------------------------------------------------
 -- 42. La voz de Lya
 ---------------------------------------------------------------------------
 local function corto(t)
@@ -63,7 +101,7 @@ function Aj.Consejo(jefe, papel)
 	local Ev = M.EnVivo
 	local mejor, peso
 	for _, c in ipairs(lista) do
-		if type(c) == "table" and c.rol == papel then
+		if type(c) == "table" and type(c[1]) == "string" and delPapel(c, papel) then
 			local w = Ev and Ev.Peso and Ev.Peso(c[1]) or 0
 			if not mejor or w > peso then mejor, peso = c, w end
 		end
@@ -78,7 +116,7 @@ end
 --   Aj.ConsejoJefe(key, jefe, papel) -> texto, papel (el del consejo; nil si es para todos) | nil
 --   jefe: la tabla de D.Jefes, o su id («11517»), su encuentro, su PNJ o su nombre.
 ---------------------------------------------------------------------------
-local PAPELES = { tanque = true, cura = true, dano = true }
+local PAPELES = { tanque = true, cura = true, dano = true, solo = true }
 
 local function buscarJefe(key, jefe)
 	if type(jefe) == "table" then return jefe end
@@ -112,9 +150,9 @@ function Aj.ConsejoJefe(key, jefe, papel)
 	for _, c in ipairs(lista) do
 		if type(c) == "table" and type(c[1]) == "string" then
 			local w = Ev and Ev.Peso and Ev.Peso(c[1]) or 0
-			if c.rol == papel then
+			if delPapel(c, papel) then
 				if not mio or w > pMio then mio, pMio = c, w end
-			elseif not c.rol then
+			elseif not c.rol and papel ~= "solo" then
 				if not todos or w > pTodos then todos, pTodos = c, w end
 			end
 		end
@@ -155,7 +193,7 @@ function Aj.Decir(key, jefe)
 	if dichos[llave] then return false end
 	local Lya = rawget(_G, "AlfaLya")
 	if type(Lya) ~= "table" or type(Lya.Decir) ~= "function" then return false end
-	local papel = M.EnVivo and M.EnVivo.Papel and M.EnVivo.Papel() or "dano"
+	local papel = papelAhora()
 	local c = Aj.Consejo(jefe, papel)
 	if not c then return false end
 	if yaLoDijo(c) then dichos[llave] = true return false end
@@ -230,10 +268,10 @@ function Aj.AlObjetivo()
 end
 
 N.Evento("PLAYER_TARGET_CHANGED", function() pcall(Aj.AlObjetivo) end)
-N.Evento("PLAYER_ENTERING_WORLD", function() Aj.Olvidar() end)
+N.Evento("PLAYER_ENTERING_WORLD", function() entroEn = reloj() Aj.Olvidar() end)
 
 -- 1.4.5 (6): para otros módulos (Lya, mejora 75 de la 1.4.3) y el mapa.
--- key: la mazmorra (de fábrica, en la que estás); papel: "tanque" | "cura" | "dano" (de fábrica, el tuyo).
+-- key: la mazmorra (de fábrica, en la que estás); papel: "tanque" | "cura" | "dano" | "solo" (de fábrica, el tuyo).
 AlfaMazmorras = type(AlfaMazmorras) == "table" and AlfaMazmorras or {}
 AlfaMazmorras.ConsejoJefe = function(key, jefe, papel)
 	local ok, texto, de = pcall(Aj.ConsejoJefe, key or D.MazmorraActual(), jefe, papel)

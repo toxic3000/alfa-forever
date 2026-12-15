@@ -1,7 +1,13 @@
 {
   "al salir había %.1f MB de basura que el juego aún no recogía (no cuenta como crecimiento)": "登出時還有 %.1f MB 遊戲尚未回收的垃圾（不算作增長）",
   "Sin tirones": "不再卡頓",
-  "Al terminar una pelea, lo que esperaba se reparte entre varios momentos: ya no se traba el juego justo cuando bajas el arma.": "戰鬥結束時，等待中的工作會分散到幾個時刻：放下武器的那一刻遊戲不再卡一下。",
   "Dentro de una mazmorra, Alfa ya no pregunta una y otra vez lo que el juego esconde ahí: tu daño sale de tu propia fila y los nombres esperan a que salgas.": "在地城裡，Alfa 不再反覆詢問遊戲隱藏的內容：你的傷害取自你自己的那一行，名字等你離開後再查。",
-  "/alfa rendimiento cuenta la memoria de verdad: separa la que Alfa usa de la que el juego aún no había recogido, y dice qué parte de Alfa pidió cada tirón.": "/alfa rendimiento 如實統計記憶體：區分 Alfa 實際使用的記憶體和遊戲尚未回收的記憶體，並說明每次卡頓由 Alfa 的哪個部分引起。"
+  "Al terminar una pelea, al abrir Alfa, el banco o una mazmorra, el trabajo se reparte en varios momentos: el juego ya no se traba.": "戰鬥結束時，或開啟 Alfa、銀行或地城時，工作會分到多個時刻：遊戲不再卡頓。",
+  "Con el recuadro cerrado, la flecha dice lo que falta de tu misión y su clic derecho trae «Tus misiones ›». Elegir una ya no te reabre el recuadro.": "關閉追蹤框後，箭頭會顯示任務還差什麼，右鍵可開啟「你的任務 ›」。選擇任務不再重新開啟追蹤框。",
+  "Mis misiones: cada una con su nivel en color, «Ir» en cada zona y las grises al final. Dentro de una mazmorra, lo de ahí y «Lo que cae aquí».": "我的任務：每個任務的等級以顏色顯示，每個區域有「前往」，灰色任務排在最後。在地城裡，顯示那裡的任務和「這裡掉落什麼」。",
+  "En el mapa, una sola capa para quien te da misiones, dónde caíste hoy y la lupa entiende coordenadas como «45 60». Tras abrirlo, los élites rojos también en el minimapa.": "地圖上，任務給予者只用一個圖層，顯示你今天死亡的位置，放大鏡能識別「45 60」這樣的座標。開啟地圖後，紅色精英也會顯示在小地圖上。",
+  "La Enciclopedia filtra sin trabarse y trae el filtro Zona. El buscador de Alfa encuentra también tus misiones y lo que llevas en bolsas y banco.": "百科全書篩選不再卡頓，並新增區域篩選。Alfa 的搜尋也能找到你的任務，以及你背包和銀行裡的物品。",
+  "Lya: en el nivel 40 te ofrece el plan de tu primera montura y, si vas solo a una mazmorra, te da consejos para uno y el nivel del jefe que te ganó.": "Lya：40 級時會為你提供第一匹坐騎的計畫；你獨自進入地城時，會給出單人建議，並告訴你擊敗你的首領的等級。",
+  "Si vas solo a una mazmorra, te doy consejos para uno, y si un jefe te gana, te digo su nivel y el tuyo para que vuelvas a tiempo.": "你獨自進入地城時，我會給你單人建議；如果首領打敗了你，我會告訴你它的等級和你的等級，讓你在合適的時候再來。",
+  "Aunque cierres el recuadro, te sigo contando en la flecha lo que te falta, y en el mapa marco dónde caíste hoy.": "即使你關閉追蹤框，我也會在箭頭上告訴你還差什麼，並在地圖上標出你今天倒下的地方。"
 }

@@ -179,21 +179,21 @@ mundo		En el minimapa
 mundo		Línea de la ruta	
 mundo		Tu vuelo en el mapa	
 mundo		Tu camino de hoy	Por dónde pasaste hoy, como un rastro de puntitos: tenues los de la mañana, vivos los de hace poco, y una huella donde empezaste.
+mundo		Dónde caíste hoy	Una calavera tenue donde caíste hoy, con la hora y qué te tumbó. Se borra con tu camino del día.
 mundo		La distancia en el cuadro de los pines	
 mundo		Pasos que siguen, numerados	Un pin pequeño con su número donde te llevan los próximos pasos.
 mundo		La guía en el minimapa	
 mundo		Ruta en el minimapa	
-mundo		Misiones que puedes aceptar	Un signo de exclamación sobre quien te da misiones de tu nivel.
+mundo		Misiones que puedes aceptar	Quien te da misiones que ya puedes tomar, del color de lo difícil que son: verde fácil, amarillo buena, naranja difícil y rojo peligrosa.
 mundo		Dónde entregar	Un signo de interrogación sobre quien recibe una misión ya lista.
 mundo		Objetivos de tus misiones	Zonas de enemigos, objetos y lugares de las misiones de tu registro.
 mundo		Misiones en el minimapa	Los mismos marcadores de misiones en el minimapa.
-mundo		Misiones por color	Quien te da misiones en tu zona que ya puedes tomar: verde fácil, amarillo buena, naranja difícil y rojo peligrosa para tu nivel. Se arman al abrir el mapa de Alfa.
-mundo		Raros en el mapa	Cada lugar conocido donde aparece un enemigo raro.
 mundo		Tesoros en el mapa	Cada cofre o tesoro conocido.
 mundo		Raros en el minimapa	Los raros también en el minimapa.
 mundo		Tesoros en el minimapa	Los tesoros también en el minimapa.
 mundo		Peligros	Los élites y los raros de tu zona que te pueden ganar: en rojo los que te pasan por mucho. Se arman al abrir el mapa de Alfa.
-mundo		Raros de tu zona	Los raros de tu zona con cada cuánto suelen volver y, si viste caer a uno, cuánto le falta. Se arman al abrir el mapa de Alfa.
+mundo		Raros de tu zona	Los raros de tu zona: cada cuánto suelen volver, el que viste hace poco brilla y, si viste caer a uno, cuánto le falta.
+mundo		Peligros rojos en el minimapa	Los élites que te pasan por 3 niveles o más, también en el minimapa: los 5 más cercanos, tenues.
 mundo		Entradas de mazmorras	Cada entrada de mazmorra y banda con su rango de niveles. Clic: su página; Mayús+clic: la flecha te lleva.
 mundo		Salidas de zona	Por dónde se pasa a otra zona (caminos, pasos, túneles y puertas), con una flecha hacia ella y su rango de niveles. Se ven al acercarte a una zona.
 mundo		Barcos, zepelines y tranvía	Muelles y torres de zepelín, con a dónde van.
@@ -553,9 +553,9 @@ bienvenida		Importar ajustes	Pega el texto de «Exportar» para traer esa config
 bienvenida		Perfiles de La Jauría	Un código corto que comparte La Jauría en Discord, como JAURIA-BANDA. Elígelo aquí, pégalo en «Importar» o escribe /alfa perfil.
 bienvenida		Memoria de Alfa	Cuánta memoria usa cada parte de Alfa ahora, y suelta la que ya no ocupa. También con /alfa rendimiento.
 bienvenida		Respaldo de tus ajustes	Alfa guarda una copia de tus ajustes y perfiles cada semana y antes de cada actualización. Quedan las últimas 3.
-bienvenida		El más reciente	
 bienvenida		Errores de Alfa	
 bienvenida		Borrar la lista	Empieza de cero, por ejemplo después de mandar tu reporte.
+bienvenida		Copias, perfiles y errores	Tus perfiles, los respaldos de cada semana y los errores atrapados (ninguno: todo en orden).
 bienvenida		Alfa anuncia las zonas	Al llegar a una zona, su nombre en grande con el color de quién es y sus niveles, y el del juego se esconde para que no salgan dos. Nunca en grifo ni en combate.
 bienvenida	anuncios.zonaSoloNueva	Solo la primera vez	El anuncio grande sale la primera vez que pisas una zona; después, el nombre que pone el juego. Las peligrosas, siempre.
 bienvenida		Los rincones de cada zona	Al pasar a un pueblo, una mina o un lago, su nombre. Cada uno una vez cada 10 minutos.

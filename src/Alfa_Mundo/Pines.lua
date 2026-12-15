@@ -131,6 +131,7 @@ function Pn.Capa(nombre, pines, op)
 	c.mundo, c.minimapa, c.tipoMinimo, c.escala, c.borde, c.enlaces = mundo, minimapa, tipoMinimo, escala, borde, enlaces
 	c.wc, c.wx, c.wy = {}, {}, {}   -- dónde está cada pin en el mundo (false: no se supo)
 	c.enMapa = nil                    -- { mapa, x = {}, y = {} } del mapa del juego a la vista
+	c.cuentas = nil                   -- 1.7.9 (mejora 70): mapa -> cuántos caen ahí (Pn.Cuenta)
 	c.version = c.version + 1
 	avisar(nombre)
 end
@@ -637,6 +638,52 @@ local function enMapa(c, id)
 	return e
 end
 
+-- 1.7.9 (mejora 70): cuántos pines de una capa caen en el mapa `mapa` (el panel de capas
+-- lo dice junto a cada una). Solo lee: nada se dibuja ni se arma. -> n | nil (la capa no
+-- existe, o es tan grande que contarla aquí pesaría: entonces se calla).
+-- Se guarda por versión de la capa; si el mapa del juego ya está en ese mapa, usa lo suyo.
+local CUENTA_TOPE = 1500
+Pn.CUENTA_TOPE = CUENTA_TOPE
+function Pn.Cuenta(nombre, mapa)
+	local c = capas[nombre]
+	mapa = tonumber(mapa)
+	if not (c and mapa) then return nil end
+	if #c.pines == 0 then return 0 end
+	if c.tipoMinimo then
+		local tipo = tipoDeMapa(mapa)
+		if tipo and tipo < c.tipoMinimo then return 0 end
+	end
+	c.cuentas = c.cuentas or {}
+	local n = c.cuentas[mapa]
+	if n then return n end
+	local e = c.enMapa
+	if not (e and e.mapa == mapa) then
+		if #c.pines > CUENTA_TOPE then return nil end
+		e = nil
+	end
+	n = 0
+	local Cl = N.Cliente
+	for i, p in ipairs(c.pines) do
+		if e then
+			if e.x[i] then n = n + 1 end
+		elseif type(p) == "table" and not p.areaOnly then
+			local x, y
+			if tonumber(p.map) == mapa and p.f ~= "e" then
+				x, y = tonumber(p.x), tonumber(p.y)
+			else
+				local wc, wx, wy = enMundo(c, i)
+				if wc and Cl and Cl.MundoAMapa then
+					local ok, a, b = pcall(Cl.MundoAMapa, wc, wx, wy, mapa)
+					if ok then x, y = num(a), num(b) end
+				end
+			end
+			if x and y and x >= 0 and x <= 100 and y >= 0 and y <= 100 then n = n + 1 end
+		end
+	end
+	c.cuentas[mapa] = n
+	return n
+end
+
 -- 1.5.6 (L5): dos capas que marcan lo mismo en el mismo lugar. Un pin de la capa de
 -- la izquierda no sale si hay uno de la de la derecha a menos de CERCA_CUBRE yardas:
 -- el muelle de maps.docks («Barco a X») y el de rutas.barcos (el mismo muelle con su
@@ -670,6 +717,9 @@ end
 --   Pn.Cubre(nombre, c, wx, wy, donde, radio) -> bool   donde: "minimapa" | "mundo"
 --   Pn.Version(CUBRE[nombre]) cambia cuando cambia la capa que cubre (para guardar la respuesta)
 CUBRE["recoleccion.tesoros"] = "rares.treasure"
+-- 1.7.9 (mejora 41): los raros de RarosPines y los de «Raros de tu zona» (Peligros.lua) son los mismos:
+-- si los dos salen, el de rares.rare se esconde bajo el otro.
+CUBRE["rares.rare"] = "mundo.raros"
 local CERCA_TESORO = 30
 Pn.CERCA_TESORO = CERCA_TESORO
 local indiceMini -- (más abajo: las celdas de CELDA yardas de cada capa)

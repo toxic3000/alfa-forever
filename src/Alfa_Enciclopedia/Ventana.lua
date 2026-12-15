@@ -1102,8 +1102,13 @@ local function vacioSin(tipo, conFiltros)
 	local o = { lobo = VACIO_SIN.lobo, titulo = VACIO_SIN.titulo, texto = VACIO_SIN.texto }
 	-- 1.7.1: «Donde estoy» sin enemigos que Alfa conozca (una ciudad, o lo nuevo de Forever que aún no cazas).
 	local ref = est.filtros[tipo] and est.filtros[tipo].zona
-	local zona = ref and M.BotinZona.Listo(ref)
-	if ref and (not M.BotinZona.Ref(ref) or (zona and #zona.enemigos == 0)) then
+	local zona = ref and tipo ~= "mision" and M.BotinZona.Listo(ref)
+	if ref and tipo == "mision" then
+		-- 1.7.9 (53): sin misiones en esa zona (o sin saber dónde estás); las nuevas de Forever sin zona no salen
+		o.texto = Cat.ZonaMision(ref) and L["Aquí no encontré misiones con estos filtros. Algunas misiones nuevas de Forever aún no tienen zona en mis datos y no salen aquí."]
+			or L["No sé en qué zona estás (dentro de una mazmorra no se puede saber). Elige una zona de la lista."]
+		o.accion = { texto = L["Quitar los filtros"], icono = "ic-cerrar", alClic = function() V.QuitarFiltrosDe(tipo) end }
+	elseif ref and (not M.BotinZona.Ref(ref) or (zona and #zona.enemigos == 0)) then
 		o.texto = L["De este lugar todavía no conozco enemigos. Elige otra zona, o caza por aquí: lo que sueltan se va sumando solo."]
 		o.accion = { texto = L["Quitar los filtros"], icono = "ic-cerrar", alClic = function() V.QuitarFiltrosDe(tipo) end }
 	elseif conFiltros and V.QuitarFiltrosDe then
@@ -1196,8 +1201,7 @@ local function filtrosActivos(tipo)
 end
 
 -- Las cuentas de cada tipo en los segmentos, mientras buscas.
-local function actualizarCuentas(sabidas)
-	local cuentas = (est.texto ~= "") and (sabidas or Cat.Contar(est.texto)) or nil
+local function pintarCuentas(cuentas)
 	est.cuentas = cuentas
 	local ops = {}
 	for _, t in ipairs(M.TIPOS) do
@@ -1209,7 +1213,200 @@ local function actualizarCuentas(sabidas)
 	return cuentas
 end
 
+---------------------------------------------------------------------------
+-- 1.7.9 (50): buscar y contar por partes. Al escribir y al terminar una tarea de fondo, la búsqueda del tipo a la
+-- vista y las cuentas de todos iban en un cuadro: en el juego, tirones de 35-74 ms. Ahora cada una avanza unos
+-- milisegundos por cuadro (los que deje el resto de Alfa, N.Tarea), primero la lista que ves y luego las cuentas de
+-- los demás tipos (la del tipo a la vista, sin filtros, es la lista misma: no se cuenta otra vez). Si escribes otra
+-- letra, lo viejo se deja (cada búsqueda con su turno). Lo que cabe en el cuadro sale en él, igual que antes.
+---------------------------------------------------------------------------
+V.TOPE_BUSCAR = 6   -- ms por cuadro, como mucho
+V.MINIMO_BUSCAR = 2 -- y como poco (para que avance aunque lo de fondo ya gastó el cuadro)
+V.FIN_APARTE = 3    -- si el último pedazo ya gastó esto, pintar la lista va en el cuadro siguiente
+local turno = 0     -- la búsqueda que vale (la última)
+local cuentaDe      -- la cuenta que vale
+local libres = {}   -- tipo -> la tabla de resultados que no está a la vista (se llena mientras la otra se ve)
+
+-- Un pedazo de un trabajo (Cat.Busqueda o Cat.Cuenta). -> true al acabar
+local function porPartes(trabajo)
+	local Tr = N.Tarea
+	local ms = Tr and Tr.Limite and Tr.Limite(V.TOPE_BUSCAR, V.MINIMO_BUSCAR) or V.TOPE_BUSCAR
+	if Tr and Tr.Urgente then Tr.Urgente("enciclopedia") end -- (lo de fondo cede: el jugador espera la lista)
+	local t0 = Tr and Tr.Abrir and Tr.Abrir()
+	local desde = Cat.Reloj()
+	local ok, listo = pcall(trabajo.Seguir, trabajo, desde and desde + ms or nil)
+	if t0 and Tr.Cerrar then Tr.Cerrar(t0, "Alfa_Enciclopedia «buscar»") end
+	if not ok then N.Error(listo) return true end
+	return listo
+end
+V.PorPartes = porPartes
+
+-- Las cuentas de los tipos con lo escrito ahora; ya = las que ya se saben. alListo(cuentas) al tenerlas.
+-- -> true si salieron en este mismo cuadro
+local function contar(ya, alListo)
+	local texto = est.texto
+	local q = texto ~= "" and Cat.Cuenta(texto, ya) or nil
+	if not q then
+		cuentaDe = nil
+		pintarCuentas(nil)
+		if alListo then alListo(nil) end
+		return true
+	end
+	cuentaDe = q
+	local function paso()
+		if cuentaDe ~= q then return false end -- (otra cuenta la reemplazó)
+		if not V.Visible() or est.texto ~= texto then cuentaDe = nil return false end
+		if not porPartes(q) then N.Despues(0, paso) return false end
+		cuentaDe = nil
+		pintarCuentas(q.out)
+		if alListo then alListo(q.out) end
+		return true
+	end
+	return paso()
+end
+V.Contando = function() return cuentaDe ~= nil end
+
+local function actualizarCuentas(sabidas)
+	if sabidas then return pintarCuentas(sabidas) end
+	contar(nil)
+end
+
+-- La búsqueda del tipo a la vista, por partes. fn(res, pend) al acabar (en este cuadro si cabe). La búsqueda que
+-- ya no sirve (otra letra, otro tipo, la ventana cerrada) se deja.
+local function buscarPorPartes(tipo, fn, elegir)
+	turno = turno + 1
+	local mio, texto = turno, est.texto
+	local destino = libres[tipo] or {}
+	libres[tipo] = nil
+	local b = Cat.Busqueda(tipo, texto, est.filtros[tipo], destino, true)
+	est.buscando = { tipo = tipo, texto = texto, elegir = elegir }
+	local function vale() return turno == mio and V.Visible() and est.tipo == tipo and est.texto == texto end
+	local function entregar()
+		if turno ~= mio then return end
+		if not vale() then est.buscando = nil return end
+		est.buscando = nil
+		-- (el catálogo se soltó o se rehízo mientras tanto: otra vez, desde el principio)
+		if b.c and Cat.Col(tipo) ~= b.c then return filtrar(elegir) end
+		local antes = est.resultados[tipo]
+		if antes and antes ~= b.salida then libres[tipo] = antes end
+		est.resultados[tipo], est.pend = b.salida, b.pend
+		fn(b.salida, b.pend)
+	end
+	local function paso()
+		if turno ~= mio then return end
+		if not vale() then est.buscando = nil return end
+		local t0 = Cat.Reloj()
+		if not porPartes(b) then N.Despues(0, paso) return end
+		-- (pintar la lista y armar su primera fila cuesta: no encima de un pedazo largo)
+		local t1 = Cat.Reloj()
+		if t0 and t1 and t1 - t0 >= V.FIN_APARTE then return N.Despues(0, entregar) end
+		entregar()
+	end
+	paso()
+end
+V.Buscando = function() return est.buscando ~= nil end
+
 local acomodar
+
+-- 1.3.9: lo que se parece a lo escrito (un error de dedo, una letra de más), en res. 1.7.9 (50): por partes;
+-- alAcabar() si salió algo (en este cuadro, si cupo).
+local function parecidos(tipo, res, alAcabar)
+	local t = Cat.ParecidosPorPartes and Cat.ParecidosPorPartes(tipo, est.texto, est.filtros[tipo], {})
+	if not t then return end
+	local mio = turno
+	local function paso()
+		if turno ~= mio or est.tipo ~= tipo or est.resultados[tipo] ~= res or #res > 0 or not V.Visible() then return end
+		if not porPartes(t) then N.Despues(0, paso) return end
+		if t.n == 0 then return end
+		for k = 1, t.n do res[k] = t.salida[k] end
+		est.aprox = true
+		alAcabar()
+	end
+	paso()
+end
+
+-- Con las cuentas: sin nada en este tipo, lo parecido (si ningún tipo tiene nada) o el tipo que sí tiene.
+-- alParecidos() si los parecidos llegan. -> true si se cambió de tipo
+local function sinNada(tipo, res, cuentas, elegir, alParecidos)
+	if #res == 0 and est.texto ~= "" then
+		local hay = false
+		for _, n in pairs(cuentas or {}) do if n > 0 then hay = true end end
+		if not hay then parecidos(tipo, res, alParecidos) end
+	end
+	-- Sin nada en este tipo, pero sí en otro: allá vamos.
+	if #res == 0 and cuentas and not filtrosActivos(tipo) and not elegir then
+		local mejor, n = nil, 0
+		for _, t in ipairs(M.TIPOS) do
+			local x = cuentas[t.clave] or 0
+			if x > n then mejor, n = t.clave, x end
+		end
+		if mejor and mejor ~= tipo then V.SetTipo(mejor) return true end
+	end
+	return false
+end
+
+-- Lo encontrado, a la vista.
+local function mostrar(tipo, res, pend, elegir, deFondo)
+	if pend then pedirPreparacion(pend) end
+	est.aprox = nil
+	-- 1.7.9 (50): la cuenta de este tipo, sin filtros, es la lista misma; las de los demás, por partes.
+	local ya = (not pend and not filtrosActivos(tipo)) and { [tipo] = #res } or nil
+	local tarde = false
+	-- (lo parecido que llega cuando la lista ya se pintó vacía)
+	local function repintar()
+		if not tarde then return end
+		ui.lf.Lista.Vacio:Set(vacioSin(tipo, filtrosActivos(tipo)))
+		ui.lf:SetDatos(res)
+		K.Escribir(ui.lf.Cuenta, cuentaTexto(#res))
+	end
+	local enSeguida = contar(ya, function(cuentas)
+		if not tarde then return end
+		-- (llegaron un instante después: lo mismo que se habría hecho al buscar, si sigue siendo esta búsqueda)
+		if est.tipo ~= tipo or est.resultados[tipo] ~= res or #res > 0 or est.buscando then return end
+		sinNada(tipo, res, cuentas, elegir, repintar)
+	end)
+	if enSeguida and sinNada(tipo, res, est.cuentas, elegir, repintar) then return end
+	tarde = true
+	ui.lf.Lista.Vacio:Set(vacioSin(tipo, filtrosActivos(tipo)))
+	-- 1.7.2 (28): un número de objeto que no sale en la lista (los de prueba): su ficha, igual.
+	if not elegir and #res == 0 and not filtrosActivos(tipo) then
+		local num = tonumber(est.texto:match("^%s*#?(%d+)%s*$"))
+		if num and M.Base.ObjetoRapido(num) then
+			local a = est.actual
+			if deFondo and a and a.kind == "item" and a.id == num then return end
+			elegir = { kind = "item", id = num }
+		end
+	end
+	if elegir then
+		ui.lf:SetDatos(res, true)
+		local c = Cat.Col(tipo)
+		for k, i in ipairs(res) do
+			if c.id[i] == elegir.id and (not elegir.kind or Cat.Kind(c, i) == elegir.kind) then
+				ui.lf:Elegir(k)
+				K.Escribir(ui.lf.Cuenta, cuentaTexto(#res))
+				return
+			end
+		end
+		ui.lf.Lista.alfaElegida = nil
+		ui.lf.Lista:Refrescar()
+		ui.lf:MostrarFicha({ kind = elegir.kind, id = elegir.id })
+	elseif deFondo then
+		-- 1.5.6 (R2): lo que llega solo (el catálogo que terminó, los nombres nuevos) no arma la
+		-- ficha de la primera fila en el mismo cuadro (eran ~30 ms la primera vez): sin nada
+		-- escrito se queda «Elige algo de la lista»; con una búsqueda, la primera se elige en el
+		-- cuadro siguiente (así «dónde se consigue X» sale solo en cuanto hay catálogo).
+		local tenia = ui.lf:Elegido()
+		ui.lf:SetDatos(res, true)
+		if (est.texto or "") ~= "" and #res > 0 and not tenia then
+			N.Despues(0, function()
+				if V.Visible() and not ui.lf:Elegido() and #(est.resultados[tipo] or {}) > 0 and est.tipo == tipo then ui.lf:Elegir(1) end
+			end)
+		end
+	else
+		ui.lf:SetDatos(res)
+	end
+	K.Escribir(ui.lf.Cuenta, cuentaTexto(#res))
+end
 
 filtrar = function(elegir)
 	if not (v and v:IsShown()) then return end
@@ -1231,68 +1428,11 @@ filtrar = function(elegir)
 		return
 	end
 	est.soltado = nil
-	local res, pend = Cat.Buscar(tipo, est.texto, est.filtros[tipo], est.resultados[tipo])
-	est.resultados[tipo], est.pend = res, pend
-	if pend then pedirPreparacion(pend) end
-	local cuentas = actualizarCuentas()
-	-- 1.3.9: sin nada en ningún tipo, lo que se parece (un error de dedo, una letra de más).
-	est.aprox = nil
-	if #res == 0 and est.texto ~= "" and Cat.Parecidos then
-		local hay = false
-		for _, n in pairs(cuentas or {}) do if n > 0 then hay = true end end
-		if not hay then
-			local _, n = Cat.Parecidos(tipo, est.texto, est.filtros[tipo], res)
-			if n > 0 then est.aprox = true end
-		end
-	end
-	-- Sin nada en este tipo, pero sí en otro: allá vamos.
-	if #res == 0 and cuentas and not filtrosActivos(tipo) and not elegir then
-		local mejor, n = nil, 0
-		for _, t in ipairs(M.TIPOS) do
-			local x = cuentas[t.clave] or 0
-			if x > n then mejor, n = t.clave, x end
-		end
-		if mejor and mejor ~= tipo then return V.SetTipo(mejor) end
-	end
-	ui.lf.Lista.Vacio:Set(vacioSin(tipo, filtrosActivos(tipo)))
-	-- 1.7.2 (28): un número de objeto que no sale en la lista (los de prueba): su ficha, igual.
-	if not elegir and #res == 0 and not filtrosActivos(tipo) then
-		local num = tonumber(est.texto:match("^%s*#?(%d+)%s*$"))
-		if num and M.Base.ObjetoRapido(num) then
-			local a = est.actual
-			if est.deFondo and a and a.kind == "item" and a.id == num then return end
-			elegir = { kind = "item", id = num }
-		end
-	end
-	if elegir then
-		ui.lf:SetDatos(res, true)
-		local c = Cat.Col(tipo)
-		for k, i in ipairs(res) do
-			if c.id[i] == elegir.id and (not elegir.kind or Cat.Kind(c, i) == elegir.kind) then
-				ui.lf:Elegir(k)
-				K.Escribir(ui.lf.Cuenta, cuentaTexto(#res))
-				return
-			end
-		end
-		ui.lf.Lista.alfaElegida = nil
-		ui.lf.Lista:Refrescar()
-		ui.lf:MostrarFicha({ kind = elegir.kind, id = elegir.id })
-	elseif est.deFondo then
-		-- 1.5.6 (R2): lo que llega solo (el catálogo que terminó, los nombres nuevos) no arma la
-		-- ficha de la primera fila en el mismo cuadro (eran ~30 ms la primera vez): sin nada
-		-- escrito se queda «Elige algo de la lista»; con una búsqueda, la primera se elige en el
-		-- cuadro siguiente (así «dónde se consigue X» sale solo en cuanto hay catálogo).
-		local tenia = ui.lf:Elegido()
-		ui.lf:SetDatos(res, true)
-		if (est.texto or "") ~= "" and #res > 0 and not tenia then
-			N.Despues(0, function()
-				if V.Visible() and not ui.lf:Elegido() and #(est.resultados[tipo] or {}) > 0 and est.tipo == tipo then ui.lf:Elegir(1) end
-			end)
-		end
-	else
-		ui.lf:SetDatos(res)
-	end
-	K.Escribir(ui.lf.Cuenta, cuentaTexto(#res))
+	-- (1.7.9: la misma búsqueda pedida otra vez mientras corre no pierde la fila que iba a elegir)
+	local b = est.buscando
+	if not elegir and b and b.tipo == tipo and b.texto == est.texto then elegir = b.elegir end
+	local deFondo = est.deFondo
+	buscarPorPartes(tipo, function(res, pend) mostrar(tipo, res, pend, elegir, deFondo) end, elegir)
 end
 V.Filtrar = filtrar
 -- 1.5.6 (R2): filtrar por algo que llegó solo (ver arriba).
@@ -1341,11 +1481,12 @@ end
 
 -- 1.7.1: el filtro «Zona» (objetos y PNJ). Sus opciones salen del paquete del botín, que se carga al abrir la
 -- lista (no al abrir la ventana). Al elegir una, lo más probable va primero: por nombre no dice nada.
-local function filtroZona(tipo, ancho, alCambiar)
+-- 1.7.9 (53): también en Misiones, con sus propias zonas (opcionesDe = Cat.OpcionesZonaMision: sin el botín).
+local function filtroZona(tipo, ancho, alCambiar, opcionesDe)
 	local Zn = M.BotinZona
 	local d
 	local function ponerOpciones(todas)
-		local ops = todas and Zn.Opciones() or { { valor = false, texto = L["Toda zona"] }, { valor = "aqui", texto = L["Donde estoy"] } }
+		local ops = todas and (opcionesDe or Zn.Opciones)() or { { valor = false, texto = L["Toda zona"] }, { valor = "aqui", texto = L["Donde estoy"] } }
 		local elegida, esta = est.filtros[tipo].zona, false
 		for _, o in ipairs(ops) do if o.valor == elegida then esta = true end end
 		if elegida and not esta then ops[#ops + 1] = { valor = elegida, texto = Zn.Nombre(elegida) or tostring(elegida) } end
@@ -1579,8 +1720,10 @@ local function armarBarra(tipo)
 		cs[2] = desplegable(tipo, "bando", Cat.BANDOS_PNJ, 180) -- 1.3.8: lo de tu facción primero
 		table.insert(cs, 1, filtroZona(tipo, 170)) -- 1.7.1: los enemigos de una zona, por nivel
 	elseif tipo == "mision" then
-		cs[1] = desplegable(tipo, "nivel", Cat.NIVELES, 150)
-		cs[2] = alternar(tipo, "paraMi", L["Para mí"], L["Solo las que puedes tomar: tu bando, raza, clase y nivel, y que no hayas hecho."])
+		-- 1.7.9 (53): la zona primero; con «Para mí», lo que aún puedes hacer ahí
+		cs[1] = filtroZona(tipo, 170, nil, Cat.OpcionesZonaMision)
+		cs[2] = desplegable(tipo, "nivel", Cat.NIVELES, 150)
+		cs[3] = alternar(tipo, "paraMi", L["Para mí"], L["Solo las que puedes tomar: tu bando, raza, clase y nivel, y que no hayas hecho."])
 	elseif tipo == "raro" then
 		cs[1] = K.Segmentos(ui.barra, { estilo = "pildoras", valor = est.filtros.raro.clase or "todo",
 			opciones = { { valor = "todo", texto = L["Todos"] }, { valor = "rare", texto = L["Raros"] }, { valor = "treasure", texto = L["Tesoros"] } },
@@ -1820,7 +1963,7 @@ local function crear()
 		end })
 	V.ArmarAsa()
 	local cuerpo = v.Cuerpo
-	ui.buscador = K.Buscador(cuerpo, { ayuda = L["Busca por su nombre…"], retraso = 0.25,
+	ui.buscador = K.Buscador(cuerpo, { uso = "enciclopedia", ayuda = L["Busca por su nombre…"], retraso = 0.25,
 		alCambiar = function(t)
 			est.texto = t or ""
 			filtrar()
@@ -2003,17 +2146,20 @@ M.alNombresOrden = function(tipo)
 	-- debajo de él: el orden nuevo entra con la siguiente búsqueda o en el siguiente
 	-- reordenar (Nombres.lua, cada 2 min mientras llegan nombres).
 	if ui.zona and ui.zona.IsMouseOver and ui.zona:IsMouseOver() then return actualizarCuentas() end
-	local lista = ui.lf.Lista
-	local _, elegido = lista:Elegida()
-	local res, pend = Cat.Buscar(tipo, est.texto, est.filtros[tipo], {})
-	est.resultados[tipo], est.pend = res, pend
-	ui.lf:SetDatos(res, true)
-	lista.alfaElegida = nil
-	if elegido then for k, i in ipairs(res) do if i == elegido then lista.alfaElegida = k break end end end
-	lista:Refrescar()
-	K.Escribir(ui.lf.Cuenta, cuentaTexto(#res))
-	-- (1.7.2: las cuentas de los demás tipos, en el cuadro siguiente: las dos cosas juntas se notaban)
-	N.Despues(0, function() if V.Visible() then actualizarCuentas() end end)
+	-- (1.7.9, 50: con una búsqueda a medias, esa ya lee los nombres nuevos)
+	if est.buscando then return end
+	-- 1.7.9 (50): por partes, como al escribir; la fila elegida se mira al acabar (la lista no se movió mientras)
+	buscarPorPartes(tipo, function(res)
+		local lista = ui.lf.Lista
+		local _, elegido = lista:Elegida()
+		ui.lf:SetDatos(res, true)
+		lista.alfaElegida = nil
+		if elegido then for k, i in ipairs(res) do if i == elegido then lista.alfaElegida = k break end end end
+		lista:Refrescar()
+		K.Escribir(ui.lf.Cuenta, cuentaTexto(#res))
+		-- (1.7.2: las cuentas de los demás tipos, en el cuadro siguiente: las dos cosas juntas se notaban)
+		N.Despues(0, function() if V.Visible() then actualizarCuentas() end end)
+	end)
 end
 
 -- 1.7.2 (30): llegó un nombre que va con lo que buscas: sale solo, a lo más una vez cada
@@ -2025,7 +2171,7 @@ local function ensenarHallados()
 	local h = hallados
 	if not h then return end
 	if not V.Visible() or h.tipo ~= est.tipo or h.texto ~= est.texto then hallados = nil return end
-	if ui.zona:IsMouseOver() then return N.Despues(V.CADA_HALLADO, ensenarHallados) end
+	if ui.zona:IsMouseOver() or est.buscando then return N.Despues(V.CADA_HALLADO, ensenarHallados) end
 	hallados = nil
 	local res = est.resultados[h.tipo]
 	if not res or #res == 0 or est.aprox then return filtrarDeFondo() end
@@ -2100,6 +2246,7 @@ end)
 M.alSoltar = function()
 	if V.Visible() then return end
 	for tipo in pairs(est.resultados) do est.resultados[tipo] = nil end
+	for tipo in pairs(libres) do libres[tipo] = nil end
 	est.pend, est.aprox = nil, nil
 	M.BotinZona.Olvidar()
 	est.soltado = true

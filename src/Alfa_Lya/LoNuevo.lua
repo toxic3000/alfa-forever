@@ -184,6 +184,9 @@ Ln.PUNTOS = {
 	{ version = "1.7.0", icono = "ic-oro", modulo = "comercio", texto = "¿Dónde hago oro? En Mis oficios te digo qué vender, qué comprar y a dónde ir, con los precios de tu reino.", peso = 6,
 		ver = abrir(function() N.Abrir("oficios") end) },
 	{ version = "1.7.0", icono = "ic-enciclopedia", modulo = "enciclopedia", texto = "Elige una criatura y escribe /alfa botin: te digo todo lo que suelta, con su porcentaje.", peso = 5 },
+	-- 1.7.9: sin tirones (y 80 mejoras).
+	{ version = "1.7.9", icono = "ic-mazmorra", modulo = "mazmorras", texto = "Si vas solo a una mazmorra, te doy consejos para uno, y si un jefe te gana, te digo su nivel y el tuyo para que vuelvas a tiempo.", peso = 7 },
+	{ version = "1.7.9", icono = "ic-flecha", modulo = "rutas", texto = "Aunque cierres el recuadro, te sigo contando en la flecha lo que te falta, y en el mapa marco dónde caíste hoy.", peso = 6 },
 }
 for _, p in ipairs(Ln.PUNTOS) do p.version = p.version or "1.4.3" p.propio = true end
 

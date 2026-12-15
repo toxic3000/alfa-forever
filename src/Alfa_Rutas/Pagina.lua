@@ -3,9 +3,11 @@
 --
 -- 1.5.9 (menos es más): lo que llevas y qué ya puedes entregar, en un Tablero del Kit:
 --   1. «N misiones listas para entregar», con Entregar lo listo (AlfaRuta.Hacer; sin él, la vuelta de siempre);
---      sin ninguna lista, «Misiones cerca»;
+--      sin ninguna lista, «Misiones cerca» (1.7.9, 68: en una línea delgada, no en la tarjeta grande);
 --   2. Listas y Por terminar: un renglón por misión; un clic y la flecha te lleva (1.7.8: «Por terminar» por zona,
---      por continente o todas juntas, cada grupo plegable: MisMisionesZonas.lua);
+--      por continente o todas juntas, cada grupo plegable: MisMisionesZonas.lua). 1.7.9 (61): cada renglón empieza
+--      con su nivel «[38]» en el color de dificultad del juego (o la paleta de daltonismo) y «De grupo» si lo es;
+--      (68) la que sigues va primero en su lista;
 --   3. Lo que lleva tu grupo y tú no (1.7.1), si estás en grupo;
 --   4. «Más para tus misiones», plegado (M.VerMas): las otras opciones en tarjetas, tu plan de misiones
 --      (VistaMisiones.lua), tus rutas propias (VistaArbol.lua) y los ajustes. (Tus planes: PaginaPlanes.lua.)
@@ -21,6 +23,7 @@ local format, concat, ipairs, type, pcall = string.format, table.concat, ipairs,
 
 local vista
 local function rehacer() if vista then N.RehacerPagina(vista) end end
+local firmaBolsas, firmaPintada -- (1.7.9, 57: abajo)
 
 -- 1.7.7 (mejora 1): «Mostrar más en el seguimiento» dice lo que de verdad ves (con «Modo compacto» prendido no se veía
 -- más aunque estuviera prendido) y, al prenderlo, manda (Rastreador.lua: Rs.MostrarMas apaga el compacto).
@@ -53,11 +56,42 @@ local function cerca()
 	if M.Circuito and N.Ajuste(M.ID .. ".circuito") ~= false then M.Circuito.Ahora() else M.Recoger.Ahora() end
 end
 
+-- 1.7.9 (8): la ventana se cierra (M.Empezar) cuando la ruta ya quedó puesta, no cuando empieza a armarse; mientras,
+-- el botón dice «Armando tu ruta…» y otro clic no hace nada. Si no se arma, la ventana sigue abierta con su porqué.
+-- (con tope de ENTREGAR_TOPE s, por si la tarea nunca contesta)
+local ENTREGAR_TOPE = 60
+local pedido, armandoDesde -- el clic que está armando y cuándo fue | nil
+local function ahoraT() return GetTime and GetTime() or 0 end
+local function armandoEntrega() return armandoDesde ~= nil and ahoraT() - armandoDesde < ENTREGAR_TOPE end
+M.EntregaArmando = armandoEntrega
 local function entregar()
+	if armandoEntrega() then
+		if N.Uso and N.Uso.Anotar then N.Uso.Anotar("rutas", "entregarOtraVez") end
+		return
+	end
 	if AlfaRuta and type(AlfaRuta.Hacer) == "table" and type(AlfaRuta.Hacer.Entregar) == "function" then
-		local ok, porque = hacer("Entregar")
-		if not ok and type(porque) == "string" and porque ~= "" then N.Imprimir(porque) end
-		if ok then M.Empezar() end
+		local mio = {}
+		pedido, armandoDesde = mio, ahoraT()
+		local ok, porque = hacer("Entregar", function(listo, _, espera)
+			if pedido ~= mio then return end
+			-- 1.7.9 (8, revisión): con «Ojo antes de salir» llega primero un «espera» (sin ruta aún): el botón vuelve,
+			-- pero el pedido sigue siendo este, para que «Ir de todos modos», el aviso que se cierra solo o «Buscar
+			-- otra» cierren la ventana cuando la ruta quede puesta. Si tocas el botón otra vez, manda el nuevo.
+			if espera then
+				armandoDesde = nil
+				rehacer()
+				return
+			end
+			pedido, armandoDesde = nil, nil
+			rehacer()
+			if listo then M.Empezar() end
+		end)
+		if not ok then
+			if pedido == mio then pedido, armandoDesde = nil, nil end
+			if type(porque) == "string" and porque ~= "" then N.Imprimir(porque) end
+			return
+		end
+		if pedido == mio then rehacer() end -- (el botón dice «Armando tu ruta…»)
 		return
 	end
 	M.EntregarListas()
@@ -75,11 +109,49 @@ local function accion()
 		if xp > 0 then partes[#partes + 1] = format(L["%s de experiencia"], M.Miles(xp)) end
 		local texto = #partes > 0 and (concat(partes, ", ") .. ". " .. L["Solo las listas, ninguna más."]) or L["Solo las listas, ninguna más."]
 		return { icono = "ic-exito", tono = "exito", elegida = true, alto = 60, titulo = M.Plural(n, L["%d misión lista para entregar"], L["%d misiones listas para entregar"]),
-			texto = texto, accion = { texto = L["Entregar lo listo"], icono = "ic-seguir", alClic = entregar } }
+			texto = texto, accion = { texto = armandoEntrega() and L["Armando tu ruta…"] or L["Entregar lo listo"], icono = "ic-seguir", alClic = entregar } }
 	end
-	return { icono = "ic-misiones", tono = "neutro", alto = 60, titulo = L["Ninguna misión lista para entregar"],
+	-- 1.7.9 (68): sin nada listo ya no es una tarjeta de 60 px que empuja tu lista: una línea delgada (delgada = true)
+	return { icono = "ic-misiones", tono = "neutro", alto = 60, delgada = true, titulo = L["Ninguna misión lista para entregar"],
 		texto = L["Te llevo por las de tu nivel que hay cerca."],
 		accion = { texto = L["Misiones cerca"], icono = "ic-seguir", alClic = cerca } }
+end
+
+-- 1.7.9 (68): la línea delgada de arriba (sin nada listo): el texto a la izquierda y «Misiones cerca» a la derecha.
+local ALTO_LINEA = 24
+local function lineaDelgada(padre)
+	local f = CreateFrame("Frame", nil, padre)
+	f:SetHeight(ALTO_LINEA)
+	f.Texto = K.Texto(f, "pequeno", "textoTenue")
+	f.Texto:SetPoint("LEFT", f, "LEFT", 0, 0)
+	f.Texto:SetWordWrap(false)
+	f.Boton = K.Boton(f, "", nil, { tipo = "fantasma", tam = "chico", conIcono = true })
+	function f:Set(d)
+		d = d or {}
+		K.Escribir(self.Texto, d.titulo or "")
+		local a = d.accion
+		if a then
+			self.Boton:SetTexto(a.texto)
+			self.Boton:SetIcono(a.icono)
+			self.Boton.alClic = a.alClic
+			K.ConInfo(self.Boton, a.texto, d.texto)
+		end
+		self.Boton:SetShown(a ~= nil)
+	end
+	function f:Acomodar(ancho)
+		local derecha = 0
+		if self.Boton:IsShown() then
+			self.Boton:SetAncho(nil)
+			self.Boton:ClearAllPoints()
+			self.Boton:SetPoint("RIGHT", self, "RIGHT", 0, 0)
+			derecha = self.Boton:AnchoNatural() + K.ESP.m
+		end
+		K.Ajustar(self.Texto, math.max(40, ancho - derecha))
+		self:SetWidth(ancho)
+		self:SetHeight(ALTO_LINEA)
+		return ALTO_LINEA
+	end
+	return f
 end
 
 -- Tus misiones: { listas, faltan }, cada una { qid, titulo, texto, minutos, ir }.
@@ -90,14 +162,115 @@ local function misMisiones()
 	local listas, faltan = {}, {}
 	for _, q in ipairs(Cp and Cp.MisionesDelDiario and Cp.MisionesDelDiario() or {}) do
 		local t = Cp.ListaParaEntregar(q) and listas or faltan
-		t[#t + 1] = { qid = q, titulo = M.TituloMision(q), texto = t == listas and L["Lista para entregar"] or L["Por terminar"] }
+		t[#t + 1] = { qid = q, titulo = M.TituloMision(q), texto = t == listas and L["Lista para entregar"] or L["Por terminar"],
+			nivel = Cp.NivelMision and Cp.NivelMision(q) or nil } -- (1.7.9, 61)
 	end
 	return listas, faltan
 end
 
-local function renglones(lista, icono, tono)
+-- 1.7.9 (mejora 47): clic derecho en el renglón = la misión en el mapa de Alfa, encuadrada y pintada sola
+-- (sin tocar tus capas; AlfaMundo.VerMision). Solo si se sabe dónde se hace (las de Forever sin lugar
+-- aprendido, no). En pelea, en cuanto termine.
+local function verEnMapa(qid)
+	local Mu = rawget(_G, "AlfaMundo")
+	if type(Mu) ~= "table" or type(Mu.VerMision) ~= "function" then return false end
+	if InCombatLockdown and InCombatLockdown() then
+		N.FueraDeCombate("rutas.verMision", function() N.Intentar("rutas.verMision", Mu.VerMision, qid) end)
+		N.Imprimir(L["Lo abro en cuanto termine la pelea."])
+		return true
+	end
+	local ok, si = N.Intentar("rutas.verMision", Mu.VerMision, qid)
+	if not (ok and si) then N.Imprimir(L["Todavía no sé dónde se hace esta misión."]) end
+	return ok and si or false
+end
+M.VerMisionEnMapa = verEnMapa
+local function conLugar(qid)
+	local Mu = rawget(_G, "AlfaMundo")
+	if type(Mu) ~= "table" or type(Mu.MisionConLugar) ~= "function" then return false end
+	local ok, si = N.Intentar("rutas.conLugar", Mu.MisionConLugar, qid)
+	return ok and si or false
+end
+
+-- 1.7.9 (56): las grises (Grises.lua: ya grises para ti y sin nada que valga la pena) se marcan en su lista. Sin los
+-- datos cargados (o en pelea) Grises.Lista no juzga: nada se marca. Nada se abandona solo.
+local function grisesAhora()
+	local Gr = M.Grises
+	if not (Gr and Gr.Lista) or N.Ajuste(M.ID .. ".grises") == false then return nil end
+	local ok, lista = N.Intentar("rutas.grises", Gr.Lista)
+	if not (ok and type(lista) == "table") then return nil end
+	local set
+	for _, d in ipairs(lista) do
+		if d.qid then set = set or {} set[d.qid] = true end
+	end
+	return set
+end
+-- (las grises al final de su grupo, en su orden)
+local function grisesAlFinal(lista, grises)
+	if not grises then return lista end
+	local out, atras = {}, {}
+	for _, m in ipairs(lista) do
+		local l = grises[m.qid] and atras or out
+		l[#l + 1] = m
+	end
+	for _, m in ipairs(atras) do out[#out + 1] = m end
+	return out
+end
+
+-- 1.7.9 (61): el nivel de cada misión en el color de dificultad del juego (QuestDifficultyColors: verde fácil,
+-- amarillo buena, naranja difícil, rojo peligrosa, gris si ya no da), o con «Daltonismo» (nucleo.daltonico) la
+-- paleta Okabe-Ito: azul, amarillo, naranja y bermellón. El nivel va antes del texto, aparte del título (no lo corta).
+local DIFICULTAD = { facil = "40bf40", buena = "ffd100", dificil = "ff8040", peligrosa = "ff1a1a", gris = "9d9d9d" }
+local DIFICULTAD_DALTONICO = { facil = "56b4e9", buena = "f0e442", dificil = "e69f00", peligrosa = "d55e00", gris = "9d9d9d" }
+local function miNivel()
+	local Cp = N.Cliente
+	local j = Cp and Cp.Jugador and Cp.Jugador()
+	return type(j) == "table" and tonumber(j.level) or nil
+end
+-- -> "facil" | "buena" | "dificil" | "peligrosa" | "gris" | nil
+local function dificultad(nm, yo)
+	nm, yo = tonumber(nm), tonumber(yo)
+	if not (nm and yo and nm > 0) then return nil end
+	local Cp = N.Cliente
+	if Cp and Cp.Trivial and Cp.Trivial(nm, yo) then return "gris" end
+	local d = nm - yo
+	if d >= 5 then return "peligrosa" end
+	if d >= 3 then return "dificil" end
+	if d >= -2 then return "buena" end
+	return "facil"
+end
+M.DificultadMision = dificultad -- (para el banco)
+local function nivelColor(nm, yo)
+	local c = dificultad(nm, yo)
+	if not c then return nil end
+	local daltonico = (K.Daltonico and K.Daltonico()) or N.Ajuste("nucleo.daltonico") == true
+	return "|cff" .. (daltonico and DIFICULTAD_DALTONICO or DIFICULTAD)[c] .. "[" .. math.floor(nm) .. "]|r", c
+end
+M.NivelColorMision = nivelColor -- (para el banco)
+local function deGrupoColor()
+	local h = K.Hex and K.Hex("aviso")
+	return h and ("|c" .. h .. L["De grupo"] .. "|r") or L["De grupo"]
+end
+-- (68: la que sigues, primero en su lista; las demás en su orden)
+local function seguidaPrimero(lista)
+	local Se = M.Seguida
+	local q = Se and Se.Actual and Se.Actual()
+	if not q then return lista end
+	for i, m in ipairs(lista) do
+		if m.qid == q then
+			if i == 1 then return lista end
+			local out = { m }
+			for j, x in ipairs(lista) do if j ~= i then out[#out + 1] = x end end
+			return out
+		end
+	end
+	return lista
+end
+
+local function renglones(lista, icono, tono, grises)
 	local out = {}
 	local Pv = M.Previas
+	local yo = miNivel()
+	lista = seguidaPrimero(lista)
 	for i, m in ipairs(lista) do
 		local qid, ir = m.qid, m.ir
 		-- 1.7.7 (5): quién de tu grupo también la lleva, use Alfa o no («También la lleva Ana»)
@@ -108,6 +281,10 @@ local function renglones(lista, icono, tono)
 		end
 		local texto = m.texto
 		if type(con) == "string" then texto = (type(texto) == "string" and texto ~= "") and (texto .. " · " .. con) or con end
+		-- 1.7.9 (61): «[38] De grupo · lo que falta»
+		if m.grupo then texto = (type(texto) == "string" and texto ~= "") and (deGrupoColor() .. " \194\183 " .. texto) or deGrupoColor() end
+		local nv = m.nivel and nivelColor(m.nivel, yo)
+		if nv then texto = (type(texto) == "string" and texto ~= "") and (nv .. " " .. texto) or nv end
 		out[i] = { variante = "compacta", icono = icono, tono = tono, titulo = m.titulo or "", texto = texto,
 			uso = L["Tus misiones"], -- (1.7.2, 47: N.Uso cuenta un solo botón, no uno por misión)
 			valor = m.minutos and N.Duracion(m.minutos * 60, true) or nil,
@@ -115,9 +292,27 @@ local function renglones(lista, icono, tono)
 				if type(ir) == "function" then K.Llamar(ir) else AlfaRuta.LlevameMision(qid) end
 			end,
 			elegida = M.Seguida.Actual() == qid or nil, -- (1.7.1: la que sigues ahora)
+			nivel = m.nivel, grupo = m.grupo or nil, -- (1.7.9, 61: para el banco)
 			ayuda = M.Seguida.Actual() == qid and L["La sigues ahora."] or L["Clic: la sigues en el recuadro y la flecha te lleva."] }
+		if qid and conLugar(qid) then
+			local r = out[i]
+			r.alClicDerecho = function() verEnMapa(qid) end
+			r.ayuda = r.ayuda .. "\n" .. L["Clic derecho: dónde se hace, en el mapa."]
+		end
+		if qid and grises and grises[qid] then
+			local r = out[i]
+			r.gris = true
+			r.texto = (type(r.texto) == "string" and r.texto ~= "") and (r.texto .. " \194\183 " .. L["gris: ya no vale la pena"]) or L["Gris: ya no vale la pena"]
+		end
 	end
 	return out
+end
+-- (el título de una gris, apagado; el de las demás, como siempre: las tarjetas se reusan)
+local function apagarGrises(rej)
+	for _, e in ipairs(rej.elementos or {}) do
+		local d = e.alfaDatos
+		if e.Titulo then K.ColorTexto(e.Titulo, d and d.gris and "textoTenue" or "texto") end
+	end
 end
 
 -- 1.7.1: lo que lleva tu grupo y tú no: la que ya puedes tomar se pide de un clic; la que no, dice qué le falta y el
@@ -140,8 +335,12 @@ end
 local function mazmorra(dentroDe)
 	local Mz = rawget(_G, "AlfaMazmorras")
 	if type(Mz) ~= "table" or (InCombatLockdown and InCombatLockdown()) then return nil end
-	local dentro = type(Mz.Dentro) == "function" and N.Intentar("rutas.mazmorra", Mz.Dentro) or nil
-	if type(dentro) ~= "table" then dentro = nil end
+	-- (1.7.9: N.Intentar da ok y luego el valor; antes se tomaba el ok, así que la tarjeta de tu mazmorra nunca salía)
+	local dentro
+	if type(Mz.Dentro) == "function" then
+		local ok, d = N.Intentar("rutas.mazmorra", Mz.Dentro)
+		dentro = ok and type(d) == "table" and d or nil
+	end
 	if dentroDe then
 		if not dentro then return nil end
 		local partes = {}
@@ -156,13 +355,36 @@ local function mazmorra(dentroDe)
 			texto = #partes > 0 and concat(partes, ", ") or L["Ya venciste a todos sus jefes"],
 			alClic = type(dentro.abrir) == "function" and function() K.Llamar(dentro.abrir) end or nil }
 	end
-	local t = not dentro and type(Mz.Tarjeta) == "function" and N.Intentar("rutas.mazmorra", Mz.Tarjeta) or nil
+	local t
+	if not dentro and type(Mz.Tarjeta) == "function" then
+		local ok, x = N.Intentar("rutas.mazmorra", Mz.Tarjeta)
+		t = ok and x or nil
+	end
 	if type(t) ~= "table" or not t.titulo then return nil end
 	local acc = type(t.accion) == "table" and t.accion or nil
 	return { icono = "ic-mazmorra", titulo = t.titulo, texto = t.texto, uso = L["Tu mazmorra"], ayuda = acc and acc.texto or nil,
 		alClic = (acc and type(acc.alClic) == "function" and function() K.Llamar(acc.alClic) end)
 			or (type(t.abrir) == "function" and function() K.Llamar(t.abrir) end) or nil }
 end
+
+-- 1.7.9 (54): dentro de tu mazmorra, «Lo que cae aquí» de un clic (la Enciclopedia: lo que sueltan sus enemigos,
+-- AlfaEnciclopedia.BotinZona; usa los datos, no los globos secretos de adentro). Fuera de pelea: en pelea no sale.
+local function botinAqui()
+	local E = rawget(_G, "AlfaEnciclopedia")
+	if type(E) ~= "table" or type(E.BotinZona) ~= "function" or (InCombatLockdown and InCombatLockdown()) then return nil end
+	return { variante = "compacta", icono = "ic-raros", tono = "acento", titulo = L["Lo que cae aquí"], uso = L["Lo que cae aquí"],
+		texto = L["Lo que sueltan sus enemigos y jefes, de lo más probable a lo menos."],
+		ayuda = L["Clic: lo abro en la Enciclopedia."],
+		alClic = function()
+			if InCombatLockdown and InCombatLockdown() then
+				N.FueraDeCombate("rutas.botinAqui", function() N.Intentar("rutas.botinAqui", E.BotinZona, "aqui") end)
+				N.Imprimir(L["Lo abro en cuanto termine la pelea."])
+				return
+			end
+			N.Intentar("rutas.botinAqui", E.BotinZona, "aqui")
+		end }
+end
+M.BotinAqui = botinAqui -- (para el banco)
 
 -- «Abandonar una misión…»: tus misiones en un menú; la elegida, con confirmación (EnCurso.lua).
 function M.MenuAbandonar(dueno)
@@ -299,11 +521,60 @@ function M.VerPagina()
 	N.Abrir(M.ID)
 end
 
+-- 1.7.9 (55): «Ir» de un grupo de «Por terminar»: la flecha a la más cercana (la de menos tiempo medido, mejor si no es
+-- gris; sin medida, la primera); a un grupo de mazmorra donde no estás, a su entrada.
+function M.IrGrupo(g, grises)
+	if type(g) ~= "table" then return false end
+	if g.mazmorra and not g.aqui and g.mz then
+		local Mz = rawget(_G, "AlfaMazmorras")
+		if type(Mz) == "table" and type(Mz.Clave) == "function" and type(Mz.Entrada) == "function" then
+			local ok, key = N.Intentar("rutas.irGrupo", Mz.Clave, g.mz)
+			if ok and key then
+				local ok2, si = N.Intentar("rutas.irGrupo", Mz.Entrada, key)
+				if ok2 and si then return true end
+			end
+		end
+	end
+	local lejos = M.Indice and tonumber(M.Indice.LEJOS) or math.huge
+	local mejor, mejorS, mejorGris
+	for _, m in ipairs(g.misiones or {}) do
+		local s = tonumber(m.seg)
+		local gris = grises and grises[m.qid] or false
+		if s and s < lejos then
+			if not mejor or (mejorGris and not gris) or (gris == mejorGris and s < mejorS) then mejor, mejorS, mejorGris = m, s, gris end
+		end
+	end
+	mejor = mejor or (g.misiones or {})[1]
+	if not mejor then return false end
+	if type(mejor.ir) == "function" then K.Llamar(mejor.ir) else AlfaRuta.LlevameMision(mejor.qid) end
+	return true
+end
+
+-- 1.7.9 (57): con la página abierta, un cambio en tus bolsas solo la rehace si cambió algo que ella muestra: qué
+-- misiones están listas y lo que llevas de los objetos que piden (la cuenta llega también por el Diario). Vender
+-- diez cosas al comerciante eran hasta diez repintados de la página entera.
+firmaBolsas = function()
+	local Cp = N.Cliente
+	local Q = rawget(_G, "C_QuestLog")
+	local t = {}
+	for _, q in ipairs(Cp and Cp.MisionesDelDiario and Cp.MisionesDelDiario() or {}) do
+		t[#t + 1] = q .. (Cp.ListaParaEntregar(q) and "!" or "")
+		local ok, objs = false, nil
+		if type(Q) == "table" and Q.GetQuestObjectives then ok, objs = pcall(Q.GetQuestObjectives, q) end
+		for _, o in ipairs(ok and type(objs) == "table" and objs or {}) do
+			local tipo = type(o) == "table" and N.Leer(o.type) or nil
+			if tipo == "item" then t[#t + 1] = tostring(N.LeerNumero(o.numFulfilled) or "?") end
+		end
+	end
+	return table.concat(t, ",")
+end
+
 local function construir(view)
 	vista = view
 	local t = K.Tablero(view, { margen = N.MargenPagina(), arriba = K.ESP.m })
 	local x = t.Extra
 	local barra = t:AgregarBloque(K.Barra(x))
+	local linea = t:AgregarBloque(lineaDelgada(x)) -- (1.7.9, 68)
 	local dentro = t:AgregarBloque(K.Rejilla(x, { min = 600, gap = 6, variante = "compacta" }), { espacio = K.ESP.s })
 	local secListas = t:AgregarBloque(K.Seccion(x, L["Listas"]), { espacio = K.ESP.m })
 	local listas = t:AgregarBloque(K.Rejilla(x, { min = 600, gap = 6, variante = "compacta" }), { espacio = K.ESP.s })
@@ -313,12 +584,26 @@ local function construir(view)
 	modo:SetOpciones({ { valor = "zona", texto = L["Por zona"] }, { valor = "continente", texto = L["Por continente"] },
 		{ valor = "todas", texto = L["Todas juntas"] } })
 	local gruposPila = t:AgregarBloque(K.Pila(x, { espacio = K.ESP.s }), { espacio = K.ESP.s })
-	local pool = {} -- { sec, rej } por grupo (se reutilizan; un grupo nuevo se agrega al final de la pila)
+	-- 1.7.9 (59): dentro de una mazmorra, «y N misiones de otras zonas» en una sola línea
+	local otrasZonas = t:AgregarBloque(K.Rejilla(x, { min = 600, gap = 6, variante = "compacta" }), { espacio = K.ESP.s })
+	local pool = {} -- { sec, rej, nombre } por grupo (se reutilizan; un grupo nuevo se agrega al final de la pila)
 	local function grupoUI(i)
 		local p = pool[i]
 		if not p then
 			p = { sec = gruposPila:Agregar(K.Seccion(gruposPila, ""), { espacio = K.ESP.m }),
 				rej = gruposPila:Agregar(K.Rejilla(gruposPila, { min = 600, gap = 6, variante = "compacta" }), { espacio = K.ESP.s }) }
+			-- 1.7.9 (55): plegar es un clic en el nombre del grupo (el enlace de la derecha ahora es «Ir»)
+			local b = CreateFrame("Button", nil, p.sec)
+			b:SetPoint("TOPLEFT", p.sec.Titulo, "TOPLEFT", -12, 4)
+			b:SetPoint("BOTTOMRIGHT", p.sec.Cuenta, "BOTTOMRIGHT", 4, -4)
+			b:RegisterForClicks("LeftButtonUp")
+			b:SetScript("OnClick", function(self)
+				local clave = self.alfaClave
+				if not clave then return end
+				Zm.Plegar(clave, not Zm.Plegado(clave))
+				rehacer()
+			end)
+			p.nombre = b
 			pool[i] = p
 		end
 		return p
@@ -331,8 +616,8 @@ local function construir(view)
 	local otras = t:AgregarBloque(K.Rejilla(x, { min = 200 }), { espacio = K.ESP.m })
 	-- (lo plegado no se arma hasta que se pide)
 	local bloques
-	M.PaginaUI = { barra = barra, dentro = dentro, listas = listas, faltan = faltan, grupo = grupo, mas = secMas, otras = otras,
-		modo = modo, grupos = {} } -- (para el banco)
+	M.PaginaUI = { barra = barra, linea = linea, dentro = dentro, listas = listas, faltan = faltan, grupo = grupo, mas = secMas, otras = otras,
+		modo = modo, grupos = {}, otrasZonas = otrasZonas } -- (para el banco)
 	-- 1.7.8: «Por terminar» por grupos: { clave, nombre, n, aqui, mazmorra, plegado, sec, rej } en el orden de la página.
 	local function pintarFaltan(fa)
 		local ui = M.PaginaUI
@@ -342,38 +627,63 @@ local function construir(view)
 		local grupos = hay and Zm.Agrupar(fa) or {}
 		-- (se vacía después de agrupar: Agrupar respira entre misión y misión)
 		for i = #todasFaltan, 1, -1 do todasFaltan[i] = nil end
+		local grises = hay and grisesAhora() or nil
 		local info = {}
+		local fuera = 0 -- (59: las de otras zonas, escondidas dentro de la mazmorra)
 		for i, g in ipairs(grupos) do
 			local p = grupoUI(i)
 			local plegado = not g.todas and Zm.Plegado(g.clave)
 			local n = #g.misiones
-			if g.todas then
+			local misiones = grisesAlFinal(g.misiones, grises)
+			if g.fuera then
+				fuera = fuera + n
+				K.Mostrar(p.sec, false)
+			elseif g.todas then
 				K.Mostrar(p.sec, false)
 			else
-				local clave = g.clave
 				local titulo = g.aqui and format(L["%s · aquí estás"], g.nombre) or g.nombre
-				p.sec:Set(titulo, { cuenta = n, enlace = { texto = plegado and L["Ver"] or L["Ocultar"],
-					alClic = function() Zm.Plegar(clave, not Zm.Plegado(clave)) rehacer() end } })
+				-- 1.7.9 (55): «Ir» = la flecha a la más cercana del grupo (o a la entrada de la mazmorra)
+				p.sec:Set(titulo, { cuenta = n, enlace = { texto = L["Ir"], alClic = function() M.IrGrupo(g, grises) end } })
+				if p.sec.Enlace then
+					K.ConInfo(p.sec.Enlace, L["Ir"], (g.mazmorra and not g.aqui) and L["La flecha a la entrada de la mazmorra."]
+						or L["La flecha a la misión más cercana de este grupo."])
+				end
+				p.nombre.alfaClave = g.clave
+				K.ConInfo(p.nombre, g.nombre, plegado and L["Clic: ver sus misiones."] or L["Clic: ocultar sus misiones."])
 				K.Mostrar(p.sec, true)
 			end
-			p.rej:Llenar(plegado and {} or renglones(g.misiones, g.mazmorra and "ic-mazmorra" or "ic-misiones", "neutro"))
-			K.Mostrar(p.rej, not plegado)
+			local escondido = plegado or g.fuera
+			p.rej:Llenar(escondido and {} or renglones(misiones, g.mazmorra and "ic-mazmorra" or "ic-misiones", "neutro", grises))
+			if not escondido then apagarGrises(p.rej) end
+			K.Mostrar(p.rej, not escondido)
 			for _, e in ipairs(p.rej.elementos) do todasFaltan[#todasFaltan + 1] = e end
-			info[i] = { clave = g.clave, nombre = g.nombre, n = n, aqui = g.aqui, mazmorra = g.mazmorra, otras = g.otras, plegado = plegado, sec = p.sec, rej = p.rej }
+			info[i] = { clave = g.clave, nombre = g.nombre, n = n, aqui = g.aqui, mazmorra = g.mazmorra, otras = g.otras, plegado = plegado,
+				fuera = g.fuera, sec = p.sec, rej = p.rej, nombreBoton = p.nombre }
 		end
 		for i = #grupos + 1, #pool do
 			K.Mostrar(pool[i].sec, false)
 			K.Mostrar(pool[i].rej, false)
 		end
 		K.Mostrar(gruposPila, hay)
+		otrasZonas:Llenar(fuera > 0 and { { variante = "compacta", icono = "ic-misiones", tono = "neutro",
+			titulo = M.Plural(fuera, L["y %d misión de otra zona"], L["y %d misiones de otras zonas"]),
+			uso = L["Misiones de otras zonas"], ayuda = L["Clic: verlas también (hasta que salgas de la mazmorra)."],
+			alClic = function() Zm.VerOtras() rehacer() end } } or {})
+		K.Mostrar(otrasZonas, fuera > 0)
 		ui.grupos = info
 	end
 	K.EnPagina(view, t, function()
-		barra:Set(accion())
+		local a = accion()
+		-- 1.7.9 (68): con misiones listas, la tarjeta de siempre; sin ninguna, la línea delgada.
+		if a.delgada then linea:Set(a) else barra:Set(a) end
+		K.Mostrar(barra, not a.delgada)
+		K.Mostrar(linea, a.delgada and true or false)
 		local mz = mazmorra(true)
-		dentro:Llenar({ mz })
+		local botin = mz and botinAqui() or nil -- (1.7.9, 54)
+		dentro:Llenar(botin and { mz, botin } or { mz })
 		K.Mostrar(dentro, mz ~= nil)
 		local li, fa = misMisiones()
+		firmaPintada = firmaBolsas() -- (1.7.9, 57)
 		listas:Llenar(renglones(li, "ic-exito", "exito"))
 		K.Mostrar(secListas, #li > 0)
 		K.Mostrar(listas, #li > 0)
@@ -415,7 +725,13 @@ N.Evento("QUEST_ACCEPTED", luego)
 N.Evento("QUEST_REMOVED", luego)
 N.Evento("ZONE_CHANGED_NEW_AREA", luego) -- 1.7.8: «Por terminar» pone primero la zona donde estás
 M.AlDiario("pagina", luego) -- 1.5.9: una misión que queda lista pasa a «Listas» con la página abierta
-N.Evento("BAG_UPDATE_DELAYED", luego)
+-- 1.7.9 (57): solo si cambió lo que la página muestra (firmaBolsas)
+N.Evento("BAG_UPDATE_DELAYED", function()
+	if pendiente or not (vista and vista:IsVisible()) then return end
+	local ok, f = N.Intentar("rutas.firmaBolsas", firmaBolsas)
+	if ok and f == firmaPintada then return end
+	luego()
+end)
 N.Escuchar("ALFA_GUIA", luego)
 N.Escuchar("ALFA_GUIA_PASO", luego)
 N.Escuchar("ALFA_HACER", luego)

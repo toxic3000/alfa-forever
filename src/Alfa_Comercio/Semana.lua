@@ -40,7 +40,7 @@ function M.AnotarMovimiento(k, nombre, cantidad, cobre, id)
 	if k == "x" then cobre = 0 -- (lo que volvió: sin dinero)
 	elseif (k ~= "v" and k ~= "c") or not cobre or cobre <= 0 then return false end
 	local l = lista()
-	l[#l + 1] = { t = ahora(), k = k, n = type(nombre) == "string" and nombre:sub(1, 80) or nil,
+	l[#l + 1] = { t = ahora(), k = k, n = type(nombre) == "string" and N.Cortar(nombre, 80) or nil, -- (1.7.9, 6: por letras)
 		id = tonumber(id), q = max(1, floor(tonumber(cantidad) or 1)), c = floor(cobre) }
 	local limite = ahora() - GUARDA
 	while #l > 0 and ((tonumber(l[1].t) or 0) < limite or #l > MAX) do table.remove(l, 1) end

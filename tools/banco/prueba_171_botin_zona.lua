@@ -27,7 +27,8 @@ local function esperar(fn, tope)
   for _ = 1, tope or 4000 do if fn() then return true end RUN_TIMERS(1) end
   return fn() and true or false
 end
-local function listo() return esperar(function() return V.Visible() and Cat.Listo(V.est.tipo) and V.est.pend == nil and #(V.est.resultados[V.est.tipo] or {}) > 0 end) end
+-- (1.7.9, 50: la lista se busca por partes: lista = sin una busqueda a medias)
+local function listo() return esperar(function() return V.Visible() and Cat.Listo(V.est.tipo) and V.est.pend == nil and #(V.est.resultados[V.est.tipo] or {}) > 0 and not (V.Buscando and V.Buscando()) end) end
 local function filas() return V.est.resultados[V.est.tipo] or {} end
 local function idDe(i) return Cat.Col(V.est.tipo).id[i] end
 local function control(clave)
@@ -44,6 +45,7 @@ local function elegir(clave, valor)
   c:SetValor(valor)
   c.alCambiar(valor)
   RUN_TIMERS(2)
+  esperar(function() return not (V.Buscando and V.Buscando()) end)
   return esta
 end
 
@@ -150,7 +152,7 @@ PASO("guardar una búsqueda con un clic, repetirla y olvidarla", function()
   local b = Bq.Tuyas()[1]
   REVISA(b and b.nombre:find("o mejor", 1, true) and b.nombre:find(E.Zona(PARAMOS), 1, true), "su nombre no dice lo que busca: " .. tostring(b and b.nombre))
   REVISA(Bq.Guardar({ tipo = "objeto", texto = "", filtros = V.est.filtros.objeto, nombre = "x" }) == false, "guardó la misma dos veces")
-  V.QuitarFiltrosDe("objeto")
+  V.QuitarFiltrosDe("objeto") listo()
   REVISA(#filas() > n, "quitar los filtros no los quitó")
   REVISA(control("calidad"):Valor() == false and control("zona"):Valor() == false, "los filtros se quedaron dibujados")
   V.Cerrar()

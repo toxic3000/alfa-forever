@@ -100,7 +100,9 @@ PASO("U12: tus atajos por módulo, con buscador y «Sin tecla»", function()
   Tc.Abrir() RUN_TIMERS(1)
   local grupos = Tc.GruposVistos()
   REVISA(#grupos >= 2, "los atajos no salen por módulo: " .. #grupos .. " grupo(s)")
-  REVISA(grupos[1] and grupos[1].id == "general", "el primer grupo no es «Para toda Alfa»")
+  -- (1.7.9, mejora 29: arriba van los «Botones del paso»; luego «Para toda Alfa»)
+  REVISA(grupos[1] and grupos[1].id == "paso", "el primer grupo no es «Botones del paso»")
+  REVISA(grupos[2] and grupos[2].id == "general", "el segundo grupo no es «Para toda Alfa»")
   local modulos = {}
   for _, g in ipairs(grupos) do modulos[g.id] = true end
   REVISA(modulos.rutas and modulos.lya, "faltan los grupos de Ruta y de Lya")

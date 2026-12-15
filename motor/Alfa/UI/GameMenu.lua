@@ -71,6 +71,8 @@ local function sinGlobo(self)
 end
 
 function Be.Abrir()
+	local V = B.Ventana -- 1.7.9 (39): por dónde abres Alfa (N.Uso)
+	if V and V.Puerta then V.Puerta("esc") end
 	B.Ocultar(false)
 	B.Emitir("SHOW_OPTIONS", nil, true)
 end

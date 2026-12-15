@@ -7,7 +7,7 @@
 --      ella, no sale nada de esto);
 --   4. «Llévame a…»: los lugares de siempre a un clic;
 --   5. solo si hace falta, hasta dos renglones: lo urgente (reparar, bolsas llenas) y, si queda lugar, «Mientras
---      entrabas: 3 cosas», que abre Cómo voy, donde están.
+--      entrabas: 3 cosas», cuyo «Ver» abre ahí mismo un menú con ellas (1.7.9), y del 36 al 39 tu montura (1.7.9).
 -- Los días de versión nueva, la franja de lo nuevo va al final (Franja.lua). Lo demás que traía Hoy (tus números,
 -- el camino al 60, ¿cuánto tiempo tienes?, tu clase, tu diario) vive en Mi personaje > Cómo voy (Inicio.lua).
 --
@@ -158,9 +158,70 @@ function Po.Urgentes()
 	if n > 0 and #lista < MAX_URGENTES then
 		lista[#lista + 1] = { icono = "ic-hoy", tono = "neutro", alto = K.ALTO.compacta, entrabas = n,
 			titulo = N.Plural(n, L["Mientras entrabas: %d cosa"], L["Mientras entrabas: %d cosas"]),
-			accion = { texto = L["Ver"], tipo = "secundario", alClic = function() N.Abrir("dia") end } }
+			accion = { texto = L["Ver"], tipo = "secundario", alClic = function(boton) Po.MenuEntrabas(boton) end } }
+	end
+	-- 1.7.9 (62): del 36 al 39 sin montura, lo que te falta para ella, solo si sobra un renglón (Montura.lua).
+	local Mo = M.Montura
+	if #lista < MAX_URGENTES and Mo and Mo.Renglon then
+		local ok, r = N.Intentar("inicio.montura", Mo.Renglon)
+		if ok and r then
+			r.alto = K.ALTO.compacta
+			lista[#lista + 1] = r
+		end
 	end
 	return lista
+end
+
+-- 1.7.9 (63): «Mientras entrabas: Ver» ya no te manda a Cómo voy (una página que casi nadie abre): abre ahí mismo un
+-- menú con lo guardado (lo más nuevo primero, hasta MAX_MENU), cada cosa con su acción, y al final «Ver todo en Lo que
+-- me perdí» (tus avisos, pestaña «Al entrar»). Lo que eliges se da por visto (como su «Listo» en Cómo voy).
+local MAX_MENU = 5
+local VER_TODO = "_todo"
+Po.MAX_MENU = MAX_MENU
+
+-- -> { { valor = id, texto, icono }, ..., separador, «Ver todo» }
+function Po.OpcionesEntrabas()
+	local guardado, ops = P.AlEntrar(), {}
+	for i = #guardado, 1, -1 do
+		local o = guardado[i]
+		if #ops >= MAX_MENU then break end
+		if type(o) == "table" and o.id and (o.titulo or o.texto) then
+			local t = (type(o.titulo) == "string" and o.titulo ~= "") and o.titulo or o.texto
+			ops[#ops + 1] = { valor = o.id, texto = t, icono = o.icono or "ic-hoy" }
+		end
+	end
+	if #ops > 0 then ops[#ops + 1] = { separador = true, valor = "_sep" } end
+	ops[#ops + 1] = { valor = VER_TODO, texto = L["Ver todo en Lo que me perdí"], icono = "ic-aviso" }
+	return ops
+end
+
+local function usar(clave) if N.Uso and N.Uso.Anotar then N.Uso.Anotar("inicio", clave) end end
+
+function Po.ElegirEntrabas(valor)
+	if valor == VER_TODO then
+		usar("Mientras entrabas · Ver todo")
+		if N.AlEntrarAAvisos then N.AlEntrarAAvisos() end
+		if N.VerAvisos then N.VerAvisos("deentrada") end
+		return
+	end
+	local o
+	for _, x in ipairs(P.AlEntrar()) do if type(x) == "table" and x.id == valor then o = x end end
+	if not o then return end
+	usar("Mientras entrabas · una cosa")
+	if N.OlvidarAlEntrar then N.OlvidarAlEntrar(o.id) end
+	local a = type(o.accion) == "table" and o.accion or nil
+	if a and type(a.alClic) == "function" then
+		K.Llamar(a.alClic)
+	else
+		-- Sin acción: lo que decía, en un aviso junto a la ventana.
+		K.Aviso({ titulo = o.titulo, texto = o.texto, icono = o.icono or "ic-hoy", pedido = true })
+	end
+	Po.Relayout(0)
+end
+
+function Po.MenuEntrabas(boton)
+	if type(boton) ~= "table" then return end
+	K.Menu(boton, Po.OpcionesEntrabas(), nil, Po.ElegirEntrabas, 300)
 end
 
 ---------------------------------------------------------------------------

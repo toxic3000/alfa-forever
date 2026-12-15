@@ -1,0 +1,11 @@
+{
+  "El juego no confirmó tus talentos y tu árbol sigue igual. Vuelve a aplicarlos en un momento o ponlos en la ventana de talentos (tecla N).": "Игра не подтвердила таланты, ваше дерево не изменилось. Примените их чуть позже или расставьте в окне талантов (клавиша N).",
+  "Ya usaste todos tus puntos y estás en el nivel máximo: este plan pide más puntos de los que hay, así que %s ya no cabe.": "Вы потратили все очки и достигли максимального уровня: этот план требует больше очков, чем есть, поэтому %s уже не помещается.",
+  "Con 1 de tus %d puntos libres se compra 1 rango de %s:": "За 1 из ваших %d свободных очков покупается 1 ранг: %s:",
+  "Con %d de tus %d puntos libres se compran estos rangos de %s:": "За %d из ваших %d свободных очков покупаются эти ранги: %s:",
+  "%d aviso del sistema": "%d системное уведомление",
+  "%d avisos del sistema": "Системных уведомлений: %d",
+  "%d jefes vencidos con su nombre; %d sin nombre.": "Побеждённых боссов с именем: %d; без имени: %d.",
+  "¿Cada jefe que vences queda con su nombre?": "Сохраняет ли каждый побеждённый босс своё имя?",
+  "Vence al último jefe de una mazmorra y sal enseguida; luego abre su mapa.": "Победите последнего босса подземелья и сразу выйдите; затем откройте его карту."
+}

@@ -1,0 +1,22 @@
+{
+ "Ver todo en Lo que me perdí": "놓친 것에서 모두 보기",
+ "Nadie más con Alfa te ha respondido en esta sesión. Tu guarida, el llamado y el cambio de plano se abren solos cuando alguien conteste.": "이번 접속에서 Alfa를 쓰는 다른 누구도 아직 응답하지 않았어요. 누군가 응답하면 굴, 부르기, 층 바꾸기가 저절로 열려요.",
+ "Abrir mi guarida, llamar a la manada y cambiar de plano, aunque nadie con Alfa te oiga todavía.": "아직 Alfa를 쓰는 누구도 듣지 못해도 내 굴 열기, 무리 부르기, 층 바꾸기를 할 수 있어요.",
+ "Buscando las monturas de tu vendedor…": "상인의 탈것을 찾는 중…",
+ "Copias, perfiles y errores": "백업, 프로필, 오류",
+ "Tus perfiles, los respaldos de cada semana y %d error atrapado.": "내 프로필, 매주 백업, 잡힌 오류 %d개.",
+ "Tus perfiles, los respaldos de cada semana y %d errores atrapados.": "내 프로필, 매주 백업, 잡힌 오류 %d개.",
+ "Tus perfiles, los respaldos de cada semana y los errores atrapados (ninguno: todo en orden).": "내 프로필, 매주 백업, 잡힌 오류 (없음: 모두 괜찮아요).",
+ "Nada de esto en %s, que sepa Alfa.": "Alfa가 아는 한 %s에는 이런 것이 없어요.",
+ "Nada de esto en esta zona, que sepa Alfa.": "Alfa가 아는 한 이 지역에는 이런 것이 없어요.",
+ "Nada aquí · ver": "여기엔 없음 · 보기",
+ "Plegar": "접기",
+ "De grupo": "파티",
+ "Tu menú, a tu medida": "내 메뉴, 내 마음대로",
+ "En %d días no abriste estas páginas. Marca las que quieras quitar del menú: siguen en el buscador y las devuelves con un clic.": "%d일 동안 이 페이지들을 열지 않았어요. 메뉴에서 뺄 페이지를 체크하세요. 검색에는 그대로 있고 클릭 한 번으로 되돌릴 수 있어요.",
+ "%d página marcada": "%d개 페이지 선택됨",
+ "%d páginas marcadas": "%d개 페이지 선택됨",
+ "Quitar del menú": "메뉴에서 빼기",
+ "Fuera de tu menú": "메뉴에서 뺀 페이지",
+ "%s. Siguen en el buscador de la ventana.": "%s. 창의 검색에서는 그대로 찾을 수 있어요."
+}

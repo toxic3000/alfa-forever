@@ -10,6 +10,9 @@
 --     datos no dicen qué cofre es un «tesoro».
 -- Un pin recién visto (2 h) brilla. Clic: su ficha (SHOW_RARES); Mayús+clic:
 -- la flecha. Mientras el motor siga cargado con sus raros, este calla.
+-- 1.7.9 (mejora 41): en los MAPAS los raros los pinta una sola capa, «Raros de tu zona»
+-- (mundo.raros, Peligros.lua, con el reloj y lo recién visto). Mientras esté prendida, aquí los
+-- raros solo van al minimapa (rares.minimapRares); los tesoros siguen igual.
 --
 --   M.RarosPines.Refrescar()   M.RarosPines.Pines(tipo, zona, o) -> pines
 
@@ -154,6 +157,7 @@ function RP.Refrescar()
 	local h = Ra and Ra.Historial and Ra.Historial() or {}
 	for tipo, capa in pairs(CAPA) do
 		local mundo, mini = quiere(tipo)
+		if tipo == "rare" and mundo and N.Ajuste("mundo.raros") ~= false then mundo = false end
 		if not (zona and (mundo or mini)) then
 			Pn.Limpiar(capa)
 		else
@@ -201,7 +205,7 @@ N.AlConectar(function()
 	-- Lo visto cambia a menudo: una vez cada 30 s basta.
 	N.Escuchar("RARES_HISTORY", function() RP.Pronto(30) end)
 	N.Escuchar("SETTING_CHANGED", function(ruta)
-		if ruta == "" or ruta == "rares" or (type(ruta) == "string" and ruta:find("^rares%.") and ruta ~= "rares.toastPoint") then
+		if ruta == "" or ruta == "rares" or ruta == "mundo" or ruta == "mundo.raros" or (type(ruta) == "string" and ruta:find("^rares%.") and ruta ~= "rares.toastPoint") then
 			RP.Pronto(0)
 		end
 	end)

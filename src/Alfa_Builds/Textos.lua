@@ -923,3 +923,9 @@ M.EN["Sin aprenderla, el juego ya decía que no te la podías poner."] = "Withou
 -- 1.7.7 (equipo: 29 y 31, en la página)
 M.EN["Usar mi plan"] = "Use my build"
 M.EN["Aprende Placas o Malla con tu instructor: así Alfa también te ofrece esas piezas."] = "Learn Plate or Mail from your trainer: then Alfa offers you those pieces too."
+
+-- 1.7.9 (las 80 mejoras: errores, optimización, seguimiento, mapa, filtrados, interfaz y Lya)
+M.EN["El juego no confirmó tus talentos y tu árbol sigue igual. Vuelve a aplicarlos en un momento o ponlos en la ventana de talentos (tecla N)."] = "The game didn't confirm your talents and your tree is unchanged. Apply them again in a moment, or set them in the talent window (N key)."
+M.EN["Ya usaste todos tus puntos y estás en el nivel máximo: este plan pide más puntos de los que hay, así que %s ya no cabe."] = "You've spent all your points and you're at max level: this plan asks for more points than there are, so %s no longer fits."
+M.EN["Con 1 de tus %d puntos libres se compra 1 rango de %s:"] = "With 1 of your %d free points you buy 1 rank of %s:"
+M.EN["Con %d de tus %d puntos libres se compran estos rangos de %s:"] = "With %d of your %d free points you buy these ranks of %s:"

@@ -1,0 +1,11 @@
+{
+  "El juego no confirmó tus talentos y tu árbol sigue igual. Vuelve a aplicarlos en un momento o ponlos en la ventana de talentos (tecla N).": "Das Spiel hat deine Talente nicht bestätigt, dein Baum ist unverändert. Wende sie gleich noch einmal an oder setze sie im Talentfenster (Taste N).",
+  "Ya usaste todos tus puntos y estás en el nivel máximo: este plan pide más puntos de los que hay, así que %s ya no cabe.": "Du hast alle Punkte verteilt und bist auf Höchststufe: Dieser Plan braucht mehr Punkte, als es gibt, also passt %s nicht mehr hinein.",
+  "Con 1 de tus %d puntos libres se compra 1 rango de %s:": "Mit 1 deiner %d freien Punkte kaufst du 1 Rang von %s:",
+  "Con %d de tus %d puntos libres se compran estos rangos de %s:": "Mit %d deiner %d freien Punkte kaufst du diese Ränge von %s:",
+  "%d aviso del sistema": "%d Systemhinweis",
+  "%d avisos del sistema": "%d Systemhinweise",
+  "%d jefes vencidos con su nombre; %d sin nombre.": "%d besiegte Bosse mit Namen; %d ohne Namen.",
+  "¿Cada jefe que vences queda con su nombre?": "Behält jeder besiegte Boss seinen Namen?",
+  "Vence al último jefe de una mazmorra y sal enseguida; luego abre su mapa.": "Besiege den letzten Boss eines Dungeons und geh sofort hinaus; öffne dann seine Karte."
+}

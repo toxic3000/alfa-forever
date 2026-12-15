@@ -1,0 +1,20 @@
+{
+  "Tu objeto de misión, a la mano": "Предмет задания под рукой",
+  "Este paso pide usar un objeto y tu recuadro está cerrado. Ábrelo para ver su botón o ponle una tecla y úsalo sin abrirlo.": "На этом шаге нужно использовать предмет, а трекер закрыт. Откройте её, чтобы увидеть кнопку, или назначьте клавишу.",
+  "Abrir el recuadro": "Открыть трекер",
+  "Ponerle una tecla": "Назначить клавишу",
+  "Botones del paso": "Кнопки шага",
+  "Sigo con la flecha": "Веду стрелкой",
+  "Tu recuadro sigue cerrado, como lo dejaste. Para verlo, usa su tecla o el menú de Alfa.": "Твоя панель остаётся закрытой, как ты её оставил. Чтобы увидеть её, нажми её клавишу или открой меню Alfa.",
+  "Lista: entrégala": "Готово: сдай",
+  "La más cercana: %s (a %s)": "Ближайшее: %s (%s пути)",
+  "Seguirla": "Следовать",
+  "Tu ruta se renovó": "Твой маршрут обновлён",
+  "La nueva tomó el lugar de «%s»; lo que ya hiciste se queda.": "Новый занял место «%s»; сделанное сохраняется.",
+  "Tu plan se renovó": "Твой план обновлён",
+  "El nuevo tomó el lugar de «%s», que tenías sin terminar.": "Новый занял место «%s», который ты не закончил.",
+  "Menú de la flecha": "Меню стрелки",
+  "Mover la flecha": "Перемещение стрелки",
+  "Cerrar la tarjeta de viaje": "Закрыть карточку пути",
+  "Cambiar a pie o en montura": "Пешком или верхом"
+}

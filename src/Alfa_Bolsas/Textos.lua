@@ -749,3 +749,6 @@ M.EN["Ojo: %s."] = "Heads up: %s."
 M.EN["Esta no"] = "Not this one"
 -- 1.7.8 (avisos): lo que se abre, por tandas («Tienes 10 cosas por abrir»)
 M.EN["Tienes %s por abrir"] = "You have %s to open"
+
+-- 1.7.9 (las 80 mejoras: errores, optimización, seguimiento, mapa, filtrados, interfaz y Lya)
+M.EN["En tus bolsas y banco"] = "In your bags and bank"

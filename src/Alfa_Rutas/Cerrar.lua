@@ -588,6 +588,22 @@ local OTRA_ZONA = 480 -- segundos: a otra zona sin camino medido
 local FINAS = 60 -- paradas finas (tomar, hacer y entregar por separado) hasta este número
 local HABLAR = 8 -- segundos: tomar o entregar una, ya con el PNJ
 
+-- 1.7.9 (75): lo que se hace en una parada (matar, juntar, usar) va a tu ritmo medido (Hora.Factor: lo que
+-- tardas de verdad ÷ lo planeado, entre 0,5 y 3, y 1 con menos de 5 medidas). El camino, no: ese ya es tu paso.
+-- Se lee una vez por segundo (Optimo.lua pide muchas paradas seguidas).
+local ritmoEn, ritmoF = -1e9, 1
+function Cr.Ritmo()
+	local t = GetTime and GetTime() or 0
+	if t - ritmoEn >= 1 then
+		ritmoEn = t
+		local Ho = M.Hora
+		local f = Ho and Ho.Factor and Ho.Factor() or 1
+		ritmoF = (type(f) == "number" and f > 0) and f or 1
+	end
+	return ritmoF
+end
+function Cr.OlvidarRitmo() ritmoEn = -1e9 end -- (para el banco)
+
 local function zonaDe(s) return s.inP and s.inP.map or nil end
 
 -- Lo que toma una parada: hablar, o hacer lo que falta de la misión ahí (no lo que pide entera).
@@ -602,8 +618,9 @@ local function trabajo(s)
 		local o = lleva and lleva[g.oi or 0]
 		n = n + max(0, o and (o.finished and 0 or o.numRequired - o.numFulfilled) or M.num(g.count, 1))
 	end
-	return min(TOPE_TRABAJO, TRABAJO_MISION / max(1, s.metas and pm.hacer and #pm.hacer or 1) + TRABAJO_OBJETIVO * n)
+	return min(TOPE_TRABAJO, TRABAJO_MISION / max(1, s.metas and pm.hacer and #pm.hacer or 1) + TRABAJO_OBJETIVO * n) * Cr.Ritmo()
 end
+Cr.Trabajo = trabajo -- (para el banco)
 
 -- Lo que toma una ruta ya en orden (para el resumen), y cada parada se lleva los suyos (seg: el camino hasta ella y
 -- lo que se hace ahí; hace: solo eso). -> { segundos, camino, zonas = { map... } }

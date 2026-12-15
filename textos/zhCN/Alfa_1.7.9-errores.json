@@ -1,0 +1,11 @@
+{
+  "El juego no confirmó tus talentos y tu árbol sigue igual. Vuelve a aplicarlos en un momento o ponlos en la ventana de talentos (tecla N).": "游戏没有确认你的天赋，你的天赋树没有变化。请稍后再应用一次，或在天赋窗口（N 键）中设置。",
+  "Ya usaste todos tus puntos y estás en el nivel máximo: este plan pide más puntos de los que hay, así que %s ya no cabe.": "你已用完所有点数并达到最高等级：这个方案需要的点数比现有的多，所以 %s 放不下了。",
+  "Con 1 de tus %d puntos libres se compra 1 rango de %s:": "用你 %d 个剩余点数中的 1 点购买 %s 的 1 级：",
+  "Con %d de tus %d puntos libres se compran estos rangos de %s:": "用你 %d 个剩余点数中的 %d 点购买 %s 的这些等级：",
+  "%d aviso del sistema": "%d 条系统提示",
+  "%d avisos del sistema": "%d 条系统提示",
+  "%d jefes vencidos con su nombre; %d sin nombre.": "已击败的首领中 %d 个有名字，%d 个没有名字。",
+  "¿Cada jefe que vences queda con su nombre?": "你击败的每个首领都保留了名字吗？",
+  "Vence al último jefe de una mazmorra y sal enseguida; luego abre su mapa.": "击败地下城的最后一个首领后立刻离开，然后打开它的地图。"
+}

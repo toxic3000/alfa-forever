@@ -294,6 +294,12 @@ end
 function Ir.Ir(qid)
 	qid = tonumber(qid)
 	local p, que, porque = Ir.Punto(qid)
+	-- 1.7.9 (seguimiento de la 30): lo que «La más cercana» y «Tus misiones ›» ofrecen con los datos de Alfa
+	-- (Ir.Cercanas) también se sigue: antes el clic decía «No sé dónde se hace esa misión».
+	if not p and Ir.ConRespaldo(que) then
+		local pr, qr = Ir.Respaldo(qid)
+		if pr then p, que = pr, qr end
+	end
 	if que ~= "noEsta" and seguir(qid, p) and p then
 		Ir.Olvidar()
 		if que == "pregunta" then avisoIr(qid, p, que) end
@@ -305,7 +311,7 @@ function Ir.Ir(qid)
 	end
 	local t = Ir.Viajar(p, p.nombre, que == "entrega" and L["Entregar"] or L["Tu misión"], qid)
 	if not t then return false, "flecha" end
-	M.Empezar()
+	M.Empezar({ mision = true }) -- (1.7.9, 27: con el recuadro cerrado por ti, solo la flecha)
 	avisoIr(qid, p, que)
 	return true
 end
@@ -344,9 +350,99 @@ function Ir.MasCerca(lista)
 	if seguir(mq, mejor) then Ir.Olvidar() return true, mq end
 	local t = Ir.Viajar(mejor, mejor.nombre, mque == "entrega" and L["Entregar"] or L["Tu misión"], mq)
 	if not t then return false, "flecha" end
-	M.Empezar()
+	M.Empezar({ mision = true }) -- (1.7.9, 27: con el recuadro cerrado por ti, solo la flecha)
 	avisoIr(mq, mejor, mque)
 	return true, mq
+end
+
+-- 1.7.9 (30, 31): las de tu registro más cerca de ti, sin poner nada (ni la flecha ni el recuadro).
+--   op.sin = qid que no cuenta; op.mismoContinente = solo las de este lado; op.tope = cuántas (de fábrica 5);
+--   op.porDistancia = solo por lo cerca (sin las listas primero)
+--   -> { { qid, p, que, seg, lista }, ... } las listas para entregar primero y, en cada grupo, la más cerca primero
+-- Nunca en la pelea (Ir.Punto no sabe ahí); op.sinCargar = sin leer los datos de misiones que falten.
+-- (sin lugar por Ir.Punto: lo más cerca de quien la recibe, si está lista, o de los PNJ que pide, con los datos de
+-- Alfa) -> { c, wx, wy }, yardas | nil
+local function puntoDatos(qid, desde)
+	local AD = rawget(_G, "AlfaDatos")
+	if not (type(AD) == "table" and AD.Mision and AD.Mundo) then return nil end
+	local ok, m = pcall(AD.Mision, qid)
+	if not (ok and type(m) == "table") then return nil end
+	local refs = {}
+	if CP().ListaParaEntregar(qid) then
+		for _, r in ipairs(type(m.fin) == "table" and m.fin or {}) do refs[#refs + 1] = r end
+	else
+		local lst = type(m.objetivos) == "table" and m.objetivos or {}
+		for i = 1, #lst - 1, 3 do if lst[i] == 1 then refs[#refs + 1] = lst[i + 1] end end
+	end
+	local mejor, md, otro
+	for _, r in ipairs(refs) do
+		local okM, pts = pcall(AD.Mundo, r)
+		for _, p in ipairs(okM and type(pts) == "table" and pts or {}) do
+			local yd, lejos = M.Yardas(desde, p)
+			if yd and (not md or yd < md) then mejor, md = p, yd end
+			if lejos then otro = true end
+		end
+	end
+	if mejor then return { c = mejor.c, wx = mejor.wx, wy = mejor.wy, z = mejor.z, zona = mejor.zona }, md end
+	return nil, otro
+end
+
+-- 1.7.9 (seguimiento de la 30): el mismo lugar de respaldo, ya en su mapa, para la flecha y para seguirla.
+--   Ir.ConRespaldo(motivo) -> ¿vale el respaldo? (no si ya no está, en la pelea ni dentro de una mazmorra)
+--   Ir.Respaldo(qid[, desde]) -> punto { map, x, y, z, c, wx, wy, nombre }, que ("entrega" | "objetivo"), yardas | nil
+function Ir.ConRespaldo(motivo)
+	return motivo ~= "noEsta" and motivo ~= "combat" and motivo ~= "dentro" and not enCombate()
+end
+function Ir.Respaldo(qid, desde)
+	qid = tonumber(qid)
+	desde = desde or desdeAqui()
+	if not (qid and desde) then return nil end
+	local pd, yd = puntoDatos(qid, desde)
+	if not pd then return nil end
+	local AD = rawget(_G, "AlfaDatos")
+	if not (type(AD) == "table" and AD.EnMapa) then return nil end
+	local ok, ui, x, y = pcall(AD.EnMapa, pd.c, pd.wx, pd.wy, nil, pd.zona)
+	if not (ok and ui and x and y) then return nil end
+	local lista = CP().ListaParaEntregar(qid) and true or false
+	local p = { map = ui, x = x, y = y, z = pd.z, c = pd.c, wx = pd.wx, wy = pd.wy }
+	if lista then
+		p.sinNombre, p.nombre = true, L["Quien recibe la misión"]
+	else
+		p.nombre = M.TituloMision(qid)
+	end
+	return p, lista and "entrega" or "objetivo", yd
+end
+
+function Ir.Cercanas(op)
+	op = type(op) == "table" and op or {}
+	local Cp = CP()
+	local desde = desdeAqui()
+	if not (desde and Cp and Cp.MisionesDelDiario) or enCombate() then return {} end
+	local out = {}
+	for _, qid in ipairs(Cp.MisionesDelDiario() or {}) do
+		if qid ~= op.sin and not (Cp.MisionFallida and Cp.MisionFallida(qid)) then
+			local ok, p, que = pcall(Ir.Punto, qid, desde, op.sinCargar)
+			local lista = Cp.ListaParaEntregar and Cp.ListaParaEntregar(qid) and true or false
+			if ok and p and que ~= "pregunta" then
+				local _, otro = M.Yardas(desde, p)
+				if not (op.mismoContinente and otro) then
+					out[#out + 1] = { qid = qid, p = p, que = que, seg = costo(desde, p), lista = lista }
+				end
+			elseif ok and Ir.ConRespaldo(que) then
+				-- (el mismo punto que seguirá Ir.Ir: si no se puede pasar a su mapa, no se ofrece)
+				local pd, qd, yd = Ir.Respaldo(qid, desde)
+				if pd then out[#out + 1] = { qid = qid, p = pd, que = qd, seg = M.SegundosRecta(yd), lista = lista } end
+			end
+		end
+	end
+	table.sort(out, function(a, b)
+		if not op.porDistancia and a.lista ~= b.lista then return a.lista end
+		if a.seg ~= b.seg then return a.seg < b.seg end
+		return a.qid < b.qid
+	end)
+	local tope = tonumber(op.tope) or 5
+	for i = #out, tope + 1, -1 do out[i] = nil end
+	return out
 end
 
 -- Una misión de tu registro por su nombre (o parte de él).

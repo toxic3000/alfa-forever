@@ -21,6 +21,10 @@
 --
 --   Iv.Fin(encId, nombre, gano) -> { key, jefe, intento, gano } | nil
 --   Iv.EnVuelta(key, jid) -> caídas en esta vuelta   Iv.Historial(key, jid) -> { victorias, caidas }
+-- 1.7.9 (73): yendo solo, el aviso habla en singular («Caíste ante X») y desde la
+-- segunda caída ante el mismo jefe dice su nivel y el tuyo («Es nivel 42 de élite y
+-- eres 37: vuelve en 3-4 niveles»), solo con los datos ya cargados (nunca los carga).
+--   Iv.Solo() -> true si vas sin grupo   Iv.LineaNivel(jefe) -> texto | nil
 
 local ADDON, M = ...
 local N = AlfaNucleo
@@ -158,8 +162,47 @@ function Iv.Fin(encId, nombre, gano)
 	return r
 end
 
+-- 1.7.9 (73): ¿vas solo? (el de Antes del jefe: sin grupo y no en el instante de entrar)
+function Iv.Solo()
+	local Aj = M.AntesDelJefe
+	if Aj and Aj.Solo then
+		local ok, si = N.Intentar("mazmorras.intentos", Aj.Solo)
+		return ok and si == true
+	end
+	return false
+end
+
+Iv.CAIDAS_NIVEL = 2 -- desde esta caída ante el mismo jefe se dice su nivel
+-- Élite: rango 1 (élite), 2 (raro élite) o 3 (jefe) de los datos (AlfaDatos.Info).
+local function esElite(npc)
+	local AD = rawget(_G, "AlfaDatos")
+	if not (npc and type(AD) == "table" and type(AD.Listo) == "function" and type(AD.Info) == "function") then return nil end
+	local okL, listo = pcall(AD.Listo)
+	if not (okL and listo) then return nil end -- (nunca se cargan aquí)
+	local ok, info = N.Intentar("mazmorras.intentos", AD.Info, npc)
+	local r = ok and type(info) == "table" and tonumber(info.rango) or nil
+	if not r then return nil end
+	return r >= 1 and r <= 3
+end
+function Iv.LineaNivel(jefe)
+	local nj = type(jefe) == "table" and tonumber(leer(jefe.nivel)) or nil
+	if not nj or nj <= 0 then return nil end
+	local yo = tonumber(D.Nivel()) or 0
+	if yo <= 0 then return nil end
+	local d = nj - yo
+	local elite = esElite(jefe.npc)
+	if d >= 3 then
+		local a, b = d - 2, d - 1
+		if elite then return format(L["Es nivel %d de élite y eres %d: vuelve en %d-%d niveles."], nj, yo, a, b) end
+		return format(L["Es nivel %d y eres %d: vuelve en %d-%d niveles."], nj, yo, a, b)
+	end
+	if elite and d >= 0 then return format(L["Es nivel %d de élite y eres %d: yendo solo, mejor con un amigo."], nj, yo) end
+	return nil
+end
+
 function Iv.Avisar(r)
 	if type(r) ~= "table" or not (K and K.Aviso) then return false end
+	local solo = Iv.Solo()
 	if r.gano then
 		if (r.intento or 1) <= 1 then return false end
 		K.Aviso({ id = "mazmorras.intentos", titulo = format(L["¡Vencieron a %s al intento %d!"], r.nombre, r.intento),
@@ -168,6 +211,12 @@ function Iv.Avisar(r)
 	end
 	local lineas = { format(L["Van %d intentos. Respiren, esperen a que todos tengan maná y vuelvan."], r.intento) }
 	if r.intento == 1 then lineas[1] = L["Primer intento. Respiren, esperen a que todos tengan maná y vuelvan."] end
+	if solo then
+		lineas[1] = r.intento == 1 and L["Primer intento. Respira, espera a tener maná y vuelve."]
+			or format(L["Van %d intentos. Respira, espera a tener maná y vuelve."], r.intento)
+		local nivel = (r.intento or 1) >= Iv.CAIDAS_NIVEL and Iv.LineaNivel(r.jefe) or nil
+		if nivel then lineas[#lineas + 1] = nivel end
+	end
 	-- 1.5.7 (P7): si caíste tú, lo que te tumbó va aquí (Alfa_Combate/Caida.lua ya no saca su
 	-- propio aviso de esta caída): un solo aviso por caída.
 	local AC = rawget(_G, "AlfaCombate")
@@ -185,7 +234,7 @@ function Iv.Avisar(r)
 	if tuCaida and type(AC) == "table" and type(AC.VerCaida) == "function" then
 		acciones[#acciones + 1] = { texto = L["¿Qué me tumbó?"], alClic = function() pcall(AC.VerCaida, true) end }
 	end
-	K.Aviso({ id = "mazmorras.intentos", titulo = format(L["Cayeron ante %s"], r.nombre), texto = table.concat(lineas, "\n"),
+	K.Aviso({ id = "mazmorras.intentos", titulo = format(solo and L["Caíste ante %s"] or L["Cayeron ante %s"], r.nombre), texto = table.concat(lineas, "\n"),
 		icono = "ic-mazmorra", tono = "aviso", duracion = 14, prioridad = 2, agrupar = false, acciones = acciones })
 	return true
 end

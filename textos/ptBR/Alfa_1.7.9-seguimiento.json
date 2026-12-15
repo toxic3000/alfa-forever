@@ -1,0 +1,20 @@
+{
+  "Tu objeto de misión, a la mano": "Seu item de missão, à mão",
+  "Este paso pide usar un objeto y tu recuadro está cerrado. Ábrelo para ver su botón o ponle una tecla y úsalo sin abrirlo.": "Este passo pede para usar um item e seu rastreador está fechado. Abra-o para ver o botão ou dê a ele uma tecla e use sem abrir.",
+  "Abrir el recuadro": "Abrir o rastreador",
+  "Ponerle una tecla": "Dar uma tecla",
+  "Botones del paso": "Botões do passo",
+  "Sigo con la flecha": "Sigo com a seta",
+  "Tu recuadro sigue cerrado, como lo dejaste. Para verlo, usa su tecla o el menú de Alfa.": "Seu quadro continua fechado, como você deixou. Para vê-lo, use a tecla dele ou o menu do Alfa.",
+  "Lista: entrégala": "Pronta: entregue",
+  "La más cercana: %s (a %s)": "A mais próxima: %s (a %s)",
+  "Seguirla": "Seguir",
+  "Tu ruta se renovó": "Sua rota foi renovada",
+  "La nueva tomó el lugar de «%s»; lo que ya hiciste se queda.": "A nova tomou o lugar de “%s”; o que você já fez continua.",
+  "Tu plan se renovó": "Seu plano foi renovado",
+  "El nuevo tomó el lugar de «%s», que tenías sin terminar.": "O novo tomou o lugar de “%s”, que você não tinha terminado.",
+  "Menú de la flecha": "Menu da seta",
+  "Mover la flecha": "Mover a seta",
+  "Cerrar la tarjeta de viaje": "Fechar o cartão de viagem",
+  "Cambiar a pie o en montura": "Alternar entre a pé e montado"
+}

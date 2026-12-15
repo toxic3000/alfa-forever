@@ -1,0 +1,74 @@
+{
+  "Tu objeto de misión, a la mano": {
+    "en": "Your quest item, close at hand",
+    "modulo": "Alfa_Comodidades"
+  },
+  "Este paso pide usar un objeto y tu recuadro está cerrado. Ábrelo para ver su botón o ponle una tecla y úsalo sin abrirlo.": {
+    "en": "This step asks you to use an item and your tracker is closed. Open it to see its button, or give it a key and use it without opening it.",
+    "modulo": "Alfa_Comodidades"
+  },
+  "Abrir el recuadro": {
+    "en": "Open the tracker",
+    "modulo": "Alfa_Comodidades"
+  },
+  "Ponerle una tecla": {
+    "en": "Give it a key",
+    "modulo": "Alfa_Comodidades"
+  },
+  "Botones del paso": {
+    "en": "Step buttons",
+    "modulo": "Alfa_Bienvenida"
+  },
+  "Sigo con la flecha": {
+    "en": "Following with the arrow",
+    "modulo": "Alfa_Rutas"
+  },
+  "Tu recuadro sigue cerrado, como lo dejaste. Para verlo, usa su tecla o el menú de Alfa.": {
+    "en": "Your tracker stays closed, the way you left it. To see it, use its key or the Alfa menu.",
+    "modulo": "Alfa_Rutas"
+  },
+  "Lista: entrégala": {
+    "en": "Ready: turn it in",
+    "modulo": "Alfa_Rutas"
+  },
+  "La más cercana: %s (a %s)": {
+    "en": "The closest: %s (%s away)",
+    "modulo": "Alfa_Rutas"
+  },
+  "Seguirla": {
+    "en": "Follow it",
+    "modulo": "Alfa_Rutas"
+  },
+  "Tu ruta se renovó": {
+    "en": "Your route was renewed",
+    "modulo": "Alfa_Rutas"
+  },
+  "La nueva tomó el lugar de «%s»; lo que ya hiciste se queda.": {
+    "en": "The new one took the place of “%s”; what you already did stays.",
+    "modulo": "Alfa_Rutas"
+  },
+  "Tu plan se renovó": {
+    "en": "Your plan was renewed",
+    "modulo": "Alfa_Rutas"
+  },
+  "El nuevo tomó el lugar de «%s», que tenías sin terminar.": {
+    "en": "The new one took the place of “%s”, which you hadn't finished.",
+    "modulo": "Alfa_Rutas"
+  },
+  "Menú de la flecha": {
+    "en": "The arrow's menu",
+    "modulo": "Alfa_Rutas"
+  },
+  "Mover la flecha": {
+    "en": "Moving the arrow",
+    "modulo": "Alfa_Rutas"
+  },
+  "Cerrar la tarjeta de viaje": {
+    "en": "Closing the travel card",
+    "modulo": "Alfa_Rutas"
+  },
+  "Cambiar a pie o en montura": {
+    "en": "Switch between on foot and mounted",
+    "modulo": "Alfa_Rutas"
+  }
+}

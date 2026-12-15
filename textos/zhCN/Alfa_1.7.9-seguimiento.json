@@ -1,0 +1,20 @@
+{
+  "Tu objeto de misión, a la mano": "任务物品，随手可用",
+  "Este paso pide usar un objeto y tu recuadro está cerrado. Ábrelo para ver su botón o ponle una tecla y úsalo sin abrirlo.": "这一步需要使用物品，而你的追踪器已关闭。打开它查看按钮，或给它设个按键，不打开也能用。",
+  "Abrir el recuadro": "打开追踪器",
+  "Ponerle una tecla": "设置按键",
+  "Botones del paso": "步骤按钮",
+  "Sigo con la flecha": "我用箭头带路",
+  "Tu recuadro sigue cerrado, como lo dejaste. Para verlo, usa su tecla o el menú de Alfa.": "你的追踪框保持关闭，和你离开时一样。要查看，请用它的按键或 Alfa 菜单。",
+  "Lista: entrégala": "已完成：去交",
+  "La más cercana: %s (a %s)": "最近的：%s（%s 路程）",
+  "Seguirla": "跟随",
+  "Tu ruta se renovó": "你的路线已更新",
+  "La nueva tomó el lugar de «%s»; lo que ya hiciste se queda.": "新的取代了“%s”；你已完成的部分保留。",
+  "Tu plan se renovó": "你的计划已更新",
+  "El nuevo tomó el lugar de «%s», que tenías sin terminar.": "新的取代了你未完成的“%s”。",
+  "Menú de la flecha": "箭头菜单",
+  "Mover la flecha": "移动箭头",
+  "Cerrar la tarjeta de viaje": "关闭旅程卡片",
+  "Cambiar a pie o en montura": "切换步行或坐骑"
+}

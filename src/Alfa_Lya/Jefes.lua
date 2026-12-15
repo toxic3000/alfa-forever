@@ -10,11 +10,15 @@
 --     * el consejo: AlfaMazmorras.ConsejoJefe(key, n, papel) si existe (los
 --       consejos por jefe de Mazmorras); si no, uno de Lya para tu papel y
 --       para el jefe final.
---   Tu papel: el del buscador de grupo (UnitGroupRolesAssigned) o, si no hay,
---   por tu clase (un sacerdote cura; lo demás, daño).
+--   Tu papel: 1.7.9 (71) el mismo de la tarjeta del jefe (AlfaMazmorras.Papel:
+--   el del buscador, tu ajuste, tu clase y tu forma: un guerrero en postura
+--   defensiva tanquea); sin Mazmorras, el del buscador de grupo o por tu clase.
+--   1.7.9 (72): yendo solo (sin grupo, pasado el instante de entrar) el papel es
+--   «solo»: consejos para uno, nunca «deja que el tanque lo tome».
 --   Ajustes: lya.mazmorras (el de siempre) y lya.jefes (de fábrica, sí).
 --
---   Je.Revisar() -> true si habló   Je.Papel() -> "tanque" | "cura" | "dano"
+--   Je.Revisar() -> true si habló   Je.Papel() -> "tanque" | "cura" | "dano" | "solo"
+--   Je.Solo() -> true si vas sin grupo
 --   Je.Consejo(dentro, papel) -> texto   Je.Olvidar() (nueva entrada)
 
 local ADDON, M = ...
@@ -44,8 +48,41 @@ local function enGrupo()
 	return ok and leer(dentro) == true and leer(tipo) == "party"
 end
 
+-- 1.7.9 (72): ¿vas solo? Sin grupo y no en el instante de entrar (la lista del
+-- grupo llega después de la pantalla de carga).
+Je.ENTRANDO = 10 -- segundos tras entrar en que todavía no se sabe
+local entroEn = -1e9
+local function reloj() return GetTime and GetTime() or 0 end
+function Je.Solo()
+	if reloj() - entroEn < Je.ENTRANDO then return false end
+	if IsInGroup then
+		local ok, si = pcall(IsInGroup)
+		si = ok and leer(si)
+		if si == nil and ok then return false end -- (secreto: no se sabe)
+		if si then return false end
+	end
+	if GetNumGroupMembers then
+		local ok, n = pcall(GetNumGroupMembers)
+		n = ok and tonumber(leer(n)) or 0
+		if n > 1 then return false end
+	end
+	return true
+end
+
+-- 1.7.9 (71): el papel lo dice Mazmorras (el mismo de su tarjeta del jefe); lo de aquí, de respaldo.
+local PAPELES = { tanque = true, cura = true, dano = true }
+local function deTarjeta()
+	local Mz = rawget(_G, "AlfaMazmorras")
+	if not (type(Mz) == "table" and type(Mz.Papel) == "function") then return nil end
+	local ok, p = N.Intentar("lya.jefes", Mz.Papel)
+	return ok and PAPELES[p] and p or nil
+end
+
 local CURAN = { PRIEST = true }
 function Je.Papel()
+	if Je.Solo() then return "solo" end
+	local p = deTarjeta()
+	if p then return p end
 	if UnitGroupRolesAssigned then
 		local ok, r = pcall(UnitGroupRolesAssigned, "player")
 		r = ok and leer(r) or nil
@@ -78,6 +115,15 @@ local GENERICOS = {
 		"Es el último: con este se acaba la mazmorra. ¡Todos con todo!",
 		"El jefe final. Revisen maná y vida antes de jalar, y a celebrar después.",
 	},
+	-- 1.7.9 (72): yendo solo, nada de tanque ni de grupo.
+	solo = {
+		"Jálalo lejos de los demás enemigos: uno a la vez se pelea mejor.",
+		"Antes de jalar, ten la vida y el maná llenos: nadie más te va a curar.",
+		"Si se pone feo, aléjate a tiempo: vale más salir que caer.",
+	},
+	finalSolo = {
+		"Es el último: con este se acaba la mazmorra. Llega con la vida y el maná llenos.",
+	},
 }
 
 local function deMazmorras(key, n, papel)
@@ -93,7 +139,7 @@ function Je.Consejo(t, papel)
 	local j = t.jefe
 	local c = deMazmorras(t.key, j.n, papel)
 	if c then return c end
-	local lista = (j.final and GENERICOS.final) or GENERICOS[papel] or GENERICOS.dano
+	local lista = (j.final and (papel == "solo" and GENERICOS.finalSolo or GENERICOS.final)) or GENERICOS[papel] or GENERICOS.dano
 	return L[lista[(tonumber(j.n) or random(#lista)) % #lista + 1]]
 end
 
@@ -135,6 +181,7 @@ end
 local function pronto(seg) N.Una("lya.jefes", seg or 3, Je.Revisar) end
 
 N.Evento("PLAYER_ENTERING_WORLD", function()
+	entroEn = reloj()
 	if enGrupo() then
 		Je.Olvidar()
 		pronto(25) -- después del consejo de la entrada (Momentos.lua)

@@ -746,6 +746,49 @@ local function monturasDe(vendedor)
 	return out
 end
 
+-- 1.7.9 (66): tocar «Mi primera montura» daba un tirón de 47 ms: la ficha recorría en el mismo cuadro todo lo que
+-- vende el vendedor (y, la primera vez, abría el paquete de objetos). Ahora la ficha sale con lo que ya se sabe
+-- (nivel, equitación, oro) y las monturas llegan en los cuadros siguientes: el paquete de objetos (si falta) en uno,
+-- la lista en otro, y la ficha se rehace. Lo de cada vendedor se recuerda (los datos no cambian en la sesión).
+--   Col.MonturasVendedor(vendedor) -> lista | nil (todavía no: ya se está preparando)
+local monturasVendedor, preparando = {}, {}
+Col.monturasVendedor = monturasVendedor -- (para el banco)
+local function objetosListos()
+	local D = rawget(_G, "AlfaDatos")
+	return not (D and D.ObjetosListos) or D.ObjetosListos() and true or false
+end
+function Col.MonturasVendedor(vendedor)
+	if not vendedor then return {} end
+	local l = monturasVendedor[vendedor]
+	if l then return l end
+	if preparando[vendedor] == "listo" then
+		-- (no se pudo: en pelea, o sin el paquete de objetos) como antes, sin monturas; la próxima vez se intenta otra vez
+		preparando[vendedor] = nil
+		return {}
+	end
+	if preparando[vendedor] then return nil end
+	preparando[vendedor] = true
+	local function rehacer()
+		local V = M.V
+		if V and V.Visible and V.Visible() and V.RehacerFicha then V.RehacerFicha() end
+	end
+	N.Despues(0, function()
+		local D = rawget(_G, "AlfaDatos")
+		-- El paquete de objetos (~2,5 MB) en su propio cuadro, nunca en pelea.
+		if not objetosListos() and D.CargarObjetos and not (InCombatLockdown and InCombatLockdown()) then N.Intentar("enciclopedia.coleccion", D.CargarObjetos) end
+		N.Despues(0, function()
+			if M.DatosListos() and objetosListos() then
+				monturasVendedor[vendedor] = monturasDe(vendedor)
+				preparando[vendedor] = nil
+			else
+				preparando[vendedor] = "listo"
+			end
+			rehacer()
+		end)
+	end)
+	return nil
+end
+
 M.FICHAS_GUIA.montura = function()
 	local f = F.Nueva("guia", "montura")
 	f.icono = { ic = "ic-huella", tono = "acento" }
@@ -758,7 +801,11 @@ M.FICHAS_GUIA.montura = function()
 	local oro = N.Cliente.Dinero and N.Cliente.Dinero() or 0
 	local tier = (nivel >= 60 and t1) and 2 or 1
 	local nivelTier = tier == 2 and 60 or 40
-	local lista = r and monturasDe(r.vendedor) or {}
+	-- 1.7.9 (66): las monturas del vendedor, recordadas o en el cuadro siguiente (Col.MonturasVendedor).
+	local lista = {}
+	if r then lista = Col.MonturasVendedor(r.vendedor) end
+	local esperando = lista == nil
+	lista = lista or {}
 	local montura
 	for _, m in ipairs(lista) do if m.tier == tier then montura = montura or m end end
 	local costo = r and Col.CostoEquitacion(tier, r.faccion)
@@ -778,6 +825,11 @@ M.FICHAS_GUIA.montura = function()
 	if montura and montura.precio > 0 then filas[#filas + 1] = { L["La montura"], N.Dinero(montura.precio, true) } end
 	local total = (costo or 0) + (montura and montura.precio or 0)
 	if costo and montura then filas[#filas + 1] = { L["Total"], N.Dinero(total, true) } end
+	-- (1.7.9, 66: mientras llegan, su lugar apartado: la ficha no salta)
+	if esperando then
+		filas[#filas + 1] = { L["La montura"], "\226\128\166" }
+		if costo then filas[#filas + 1] = { L["Total"], "\226\128\166" } end
+	end
 	filas[#filas + 1] = { L["Tu oro"], N.Dinero(oro, true) }
 	f.datos = { titulo = tier == 2 and L["Tu montura rápida (nivel 60)"] or L["Tu primera montura (nivel 40)"], filas = filas }
 	if total > 0 and oro < total then f.insignias[#f.insignias + 1] = { format(L["Te faltan %s"], N.Dinero(total - oro, true)), "aviso" } end
@@ -819,6 +871,9 @@ M.FICHAS_GUIA.montura = function()
 		mias[#mias + 1] = fl
 	end
 	sort(mias, function(a, b) if a.orden ~= b.orden then return a.orden < b.orden end return false end)
+	if esperando then
+		mias[1] = { icono = { ic = "ic-reloj", tono = "acento" }, titulo = L["Buscando las monturas de tu vendedor…"], tenue = true }
+	end
 	F.Seccion(f, "monturas", L["Las monturas de tu raza"], mias)
 
 	-- La montura de tu clase, si la hay.

@@ -53,6 +53,9 @@ ni medida: un error sale como ventana roja cada vez; usa N.Despues / N.Una / N.C
 tools/trampas.json («_sueltos»): tools/prueba.py falla si una sube (línea SUELTOS); `--aceptar` solo las baja.
   python -I tools/trampas.py --sueltos         las tres cuentas, contra su marca, y dónde están
   python -I tools/trampas.py --sueltos --bajar las marcas de lo suelto a lo de hoy (solo bajan; no acepta trampas)
+1.7.9 (25): una cuarta cuenta, «scripts»: `SetScript/HookScript("OnUpdate"|"OnEvent", fn)` propio sin N.Medir (sin
+medir: su tirón sale sin causa). Se pone con N.Script(marco, "OnUpdate", fn) o se envuelve con N.Medir(fn); quitarlo
+(`, nil)`) no cuenta.
 """
 import pathlib
 import re
@@ -524,12 +527,19 @@ _TEMPORIZADOR = re.compile(r"\bC_Timer\s*\.\s*(After|NewTimer|NewTicker)\s*\(")
 _ERROR_A_MANO = re.compile(r"\bgeterrorhandler\s*\(\s*\)\s*\(")
 # Los que SON la maquinaria (lo protegido y medido de Alfa: N.Despues, N.Una, N.Cada...).
 _SUELTOS_CASA = {"temporizadores": ("motor/Alfa/Base/Tiempos.lua", "src/Alfa_Nucleo/Reloj.lua"),
-                 "errores": ("motor/Alfa/Base/Base.lua", "src/Alfa_Nucleo/Errores.lua")}
+                 "errores": ("motor/Alfa/Base/Base.lua", "src/Alfa_Nucleo/Errores.lua"),
+                 # 1.7.9 (25): el marco de eventos y el del reloj ya se miden por dentro
+                 "scripts": ("motor/Alfa/Base/Eventos.lua", "src/Alfa_Nucleo/Reloj.lua")}
+# 1.7.9 (25): un OnUpdate u OnEvent propio que no pasa por los embudos medidos (N.Evento, N.Cada, N.Despues): un
+# tirón suyo salía sin causa (4 de 13 en la 1.7.8). Se envuelve con N.Medir(fn) o se pone con N.Script(marco, ...).
+# (Se mira la línea cruda: limpiar() borra los textos, y "OnUpdate" es un texto. Una función ya envuelta y guardada
+# se llama «...Medido»: `f:SetScript("OnUpdate", trabajarMedido)` no cuenta.)
+_SCRIPT_SUELTO = re.compile(r"[:.](?:SetScript|HookScript)\(\s*[\"']On(?:Update|Event)[\"']\s*,(?!\s*nil\b)(?!\s*[NB]\.Medir\b)(?!\s*[\w.]*Medid[oa]\b)")
 
 
 def sueltos() -> dict[str, list[tuple[str, int]]]:
     """-> {"temporizadores": [(archivo, línea)], "pcall": [...], "errores": [...]} en src/ y motor/Alfa/."""
-    out = {"temporizadores": [], "pcall": [], "errores": []}
+    out = {"temporizadores": [], "pcall": [], "errores": [], "scripts": []}
     for base in BASES:
         carpeta = RAIZ / base
         if not carpeta.is_dir():
@@ -547,6 +557,9 @@ def sueltos() -> dict[str, list[tuple[str, int]]]:
                     out["temporizadores"] += [(rel, n)] * len(_TEMPORIZADOR.findall(linea))
                 if _ERROR_A_MANO.search(linea) and rel not in _SUELTOS_CASA["errores"]:
                     out["errores"] += [(rel, n)] * len(_ERROR_A_MANO.findall(linea))
+                cruda = crudas[n - 1] if n <= len(crudas) else ""
+                if rel not in _SUELTOS_CASA["scripts"] and not cruda.lstrip().startswith("--"):
+                    out["scripts"] += [(rel, n)] * len(_SCRIPT_SUELTO.findall(cruda.split("--")[0]))
     out["pcall"] = [(rel, n) for rel, n, _ in pcall_sueltos()]
     return out
 
@@ -563,13 +576,13 @@ def sueltos_para_prueba() -> tuple[list[str], bool]:
     """-> (líneas para tools/prueba.py, ¿alguna cuenta pasa de su marca?)."""
     s, marcas = sueltos(), marcas_sueltos()
     lineas, malo = [], False
-    for k in ("temporizadores", "pcall", "errores"):
+    for k in ("temporizadores", "pcall", "errores", "scripts"):
         n, tope = len(s[k]), marcas.get(k)
         if tope is None:
             lineas.append(f"SUELTOS: {k} {n} (sin marca en tools/trampas.json: python -I tools/trampas.py --aceptar)")
             malo = True
         elif n > tope:
-            lineas.append(f"SUELTOS: {k} {n}, su marca es {tope}: uno nuevo (usa N.Despues / N.Intentar / N.Error)")
+            lineas.append(f"SUELTOS: {k} {n}, su marca es {tope}: uno nuevo (usa N.Despues / N.Intentar / N.Error / N.Medir)")
             # dónde: los archivos con más de lo que había (sin saber cuál es el nuevo, todos los de ese archivo)
             por = {}
             for rel, linea in s[k]:

@@ -14,7 +14,10 @@
 --   M.Camino.Resumen() -> { nivel, frac, faltan, xp, ritmo, horas, hoy, porDia, dias? } | nil (nivel máximo)
 --   M.Camino.Tramos() -> { { desde, hasta, titulo, zona, id, mazmorras = { ... } }, ... }
 --   M.Camino.Mazmorras() -> { { key, nombre, nivel, min, max }, ... }
---   M.Camino.Dias(n) -> { { t, niveles, seg, xp }, ... }   los últimos n días que jugaste, el más nuevo primero
+--   M.Camino.Dias(n) -> { { t, niveles, seg, xp, oro, ganado, gastado, misiones, muertes, sesiones }, ... }
+--       los últimos n días que jugaste, el más nuevo primero (1.7.9, 7: con lo de las sesiones de ese día: las que
+--       siguen en el diario y las que ya salieron de él, sumadas a su día con M.Camino.SumarSesion)
+--   M.Camino.SumarSesion(s)   una sesión que sale del diario, a su día (una vez: d.hastaSes marca hasta cuál)
 --   M.Camino.Anotar()   un minuto más de juego (lo llama el temporizador)
 
 local ADDON, M = ...
@@ -104,6 +107,37 @@ function Ca.Anotar()
 	if n > Ca.DIAS and viejo then c.dias[viejo] = nil end
 end
 
+-- 1.7.9 (7): lo de una sesión que sale del diario, a su día. d.hastaSes = el inicio de la última sumada: una sesión
+-- de ese día que empezó antes ya está en el día (no se cuenta dos veces, ni aquí ni en Ca.Dias).
+local SUMA = { "oro", "ganado", "gastado", "misiones", "muertes" }
+function Ca.SumarSesion(s)
+	local ini = type(s) == "table" and tonumber(s.inicio)
+	if not ini then return false end
+	local c = db()
+	local k = clave(ini)
+	local d = c.dias[k]
+	if type(d) ~= "table" then
+		-- (un día que el camino no anotó: si ya hay Ca.DIAS más nuevos, no se guarda)
+		local n, viejo = 0, nil
+		for kk in pairs(c.dias) do
+			n = n + 1
+			if not viejo or kk < viejo then viejo = kk end
+		end
+		if n >= Ca.DIAS and viejo and k < viejo then return false end
+		local lv0, lv = tonumber(s.nivel0), tonumber(s.nivel) or tonumber(s.nivel0)
+		d = { t = ini, desde = lv0 or lv or 0, hasta = lv or lv0 or 0, xp = tonumber(s.xp) or 0, seg = tonumber(s.dur) or 0 }
+		c.dias[k] = d
+		if n + 1 > Ca.DIAS and viejo then c.dias[viejo] = nil end
+	end
+	if ini <= (tonumber(d.hastaSes) or 0) then return false end
+	for _, campo in ipairs(SUMA) do d[campo] = (tonumber(d[campo]) or 0) + (tonumber(s[campo]) or 0) end
+	d.subidas = (tonumber(d.subidas) or 0) + (tonumber(s.niveles) or 0) -- (los niveles que subiste; d.desde/hasta es tu nivel)
+	d.sesiones = (tonumber(d.sesiones) or 0) + 1
+	d.segSes = (tonumber(d.segSes) or 0) + (tonumber(s.dur) or 0)
+	d.hastaSes = ini
+	return true
+end
+
 -- Los últimos n días que jugaste, el más nuevo primero.
 function Ca.Dias(n)
 	local c = db()
@@ -117,6 +151,19 @@ function Ca.Dias(n)
 		local d = c.dias[claves[i]]
 		out[i] = { t = tonumber(d.t) or 0, niveles = max(0, (tonumber(d.hasta) or 0) - (tonumber(d.desde) or 0)),
 			seg = tonumber(d.seg) or 0, xp = tonumber(d.xp) or 0, hoy = claves[i] == clave() }
+		-- 1.7.9 (7): lo de sus sesiones: lo ya sumado al día y las del diario que empezaron después
+		local x = out[i]
+		for _, campo in ipairs(SUMA) do x[campo] = tonumber(d[campo]) or 0 end
+		x.sesiones = tonumber(d.sesiones) or 0
+		local hasta = tonumber(d.hastaSes) or 0
+		local S = M.Sesion
+		for _, s in ipairs(S and S.Sesiones() or {}) do
+			local ini = type(s) == "table" and tonumber(s.inicio)
+			if ini and ini > hasta and clave(ini) == claves[i] then
+				for _, campo in ipairs(SUMA) do x[campo] = x[campo] + (tonumber(s[campo]) or 0) end
+				x.sesiones = x.sesiones + 1
+			end
+		end
 	end
 	return out
 end

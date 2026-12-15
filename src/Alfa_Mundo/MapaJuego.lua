@@ -146,6 +146,9 @@ local function crearBarra()
 		{ tipo = "acento", tam = "chico", icono = "ic-mundo",
 		  ayuda = L["Cambia al mapa de Alfa en esta zona: todo el mundo en un solo mapa, con zoom y tus marcadores."] })
 	barra.Abrir:SetPoint("LEFT", barra.Limpio, "RIGHT", 4, 0)
+	-- 1.7.9 (39): lo que usas aquí cuenta en N.Uso con el mapa de Alfa (Ventana.lua, V.USO_CLAVES).
+	barra.alfaPagina = V.USO or "mapa"
+	barra.Capas.alfaUso, barra.Limpio.alfaUso, barra.Abrir.alfaUso = "juego · capas", "juego · limpio", "juego · alfa"
 	colocarBarra()
 	mostrarBarra()
 	if Capas.AlCambiar then Capas.AlCambiar(pintarLimpio) end
@@ -157,6 +160,8 @@ local function crearBarra()
 			if que == "show" or que == "size" then
 				colocarBarra()
 				mostrarBarra()
+				-- 1.7.9 (39): cuántas veces abres el mapa del juego (la M)
+				if que == "show" and N.Uso and N.Uso.Anotar then N.Uso.Anotar(V.USO or "mapa", "juego · abierto") end
 			elseif que == "hide" then
 				-- La ficha de un marcador abierta desde este mapa se va con él.
 				local E = M.Editor

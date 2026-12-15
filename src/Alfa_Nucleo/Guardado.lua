@@ -56,14 +56,21 @@ local function leerPrevio()
 	if type(c) ~= "table" then return nil end
 	local j = c.jugado
 	if type(j) ~= "table" or not (num(j.total) and num(j.en)) then return nil end
-	local fin
+	-- 1.7.9 (1): el fin y la sesión de la que es (cuándo empezó), para saber si el /played es de esa misma.
+	local fin, inicio
 	local a = c.actual
-	if type(a) == "table" then fin = num(a.visto) end
+	if type(a) == "table" then fin, inicio = num(a.visto), num(a.inicio) end
 	local ses = c.sesiones
 	local s = type(ses) == "table" and ses[#ses]
-	if type(s) == "table" and num(s.fin) and (not fin or num(s.fin) > fin) then fin = num(s.fin) end
+	if type(s) == "table" and num(s.fin) and (not fin or num(s.fin) > fin) then fin, inicio = num(s.fin), num(s.inicio) end
 	if not fin or fin < num(j.en) then return nil end
-	return { total = num(j.total), en = num(j.en), fin = fin }
+	-- 1.7.9 (1): el /played de otra sesión (de antes) no sirve: entre esa y la última pasó el tiempo que no
+	-- jugaste y salía «lo guardado es de antes» (el 14/12: «otro (-26228 s)», justo 7 h 17 min fuera).
+	-- Misma sesión: Jugado.lua anota cuál (j.sesion); lo de antes de la 1.7.9, por la hora en que empezó.
+	local misma
+	if num(j.sesion) then misma = inicio ~= nil and num(j.sesion) == inicio
+	else misma = inicio ~= nil and num(j.en) >= inicio end
+	return { total = num(j.total), en = num(j.en), fin = fin, otraSesion = not misma or nil }
 end
 G._LeerPrevio = leerPrevio -- (para el banco)
 -- Lo que se leyó al cargar (para el banco y /alfa confirmar): { total, en, fin } | nil, y cuándo cargó
@@ -108,7 +115,8 @@ end
 function G.Comparar(total)
 	total = num(total)
 	if not total or resultado.estado ~= "esperando" then return resultado end
-	if not previo then
+	if not previo or previo.otraSesion then
+		-- (1.7.9, 1: un /played de otra sesión no se compara: la próxima vez sí)
 		resultado.estado = "sinDatos"
 	else
 		local esperado = previo.total + (previo.fin - previo.en)
@@ -121,7 +129,9 @@ function G.Comparar(total)
 	resultado.texto = texto(resultado)
 	registrar()
 	if resultado.estado == "perdido" or resultado.estado == "otro" then
-		if N.AnotarSilencio then N.AnotarSilencio("guardado", format("%s (%d s)", resultado.estado, floor(resultado.hueco or 0))) end
+		-- (1.7.9, 12: es un aviso del sistema, no una falla del código: va en su propia lista)
+		local anotar = N.AnotarSistema or N.AnotarSilencio
+		if anotar then anotar("guardado", format("%s (%d s)", resultado.estado, floor(resultado.hueco or 0))) end
 		if resultado.estado == "perdido" and N.Imprimir then N.Imprimir(resultado.texto) end
 	end
 	if N.Emitir then N.Emitir("ALFA_GUARDADO", resultado.estado) end
@@ -236,9 +246,11 @@ function G.Contar()
 		local p = g.problemas[1]
 		say(format(L["Alfa tiene %d cosas que el juego no puede guardar (la primera: %s, %s). Escribe /alfa errores para copiarlas."],
 			#g.problemas, tostring(p.ruta), tostring(p.tipo)))
+		-- (1.7.9, 12: esto SÍ es una falla del código de Alfa —un dato que el juego no puede guardar y se pierde al
+		-- salir—: va entre las fallas, con su propia clave para no confundirse con el aviso del testigo)
 		if N.AnotarSilencio then
 			for i = 1, math.min(5, #g.problemas) do
-				N.AnotarSilencio("guardado", g.problemas[i].tipo .. " " .. g.problemas[i].ruta)
+				N.AnotarSilencio("guardado.datos", g.problemas[i].tipo .. " " .. g.problemas[i].ruta)
 			end
 		end
 	end

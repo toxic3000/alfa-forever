@@ -69,3 +69,15 @@ EN["%d lugares anotados"] = "%d places noted"
 
 -- 1.7.9 (la memoria al salir, sin la basura: Alfa_Nucleo/Medidas.lua)
 EN["al salir había %.1f MB de basura que el juego aún no recogía (no cuenta como crecimiento)"] = "when you logged out there were %.1f MB of garbage the game had not collected yet (it does not count as growth)"
+
+-- 1.7.9 (las 80 mejoras: errores, optimización, seguimiento, mapa, filtrados, interfaz y Lya)
+EN["Nv %d · %s"] = "Lv %d · %s"
+EN["Nv %d"] = "Lv %d"
+EN["Tus misiones"] = "Your quests"
+EN["Buscar también en las misiones"] = "Also search quests"
+EN["Lo busco en cuanto termine la pelea."] = "I'll search as soon as the fight is over."
+EN["En tus bolsas y banco"] = "In your bags and bank"
+EN["Clic: te llevo. Mayús+clic: su ficha."] = "Click: I'll take you. Shift+click: its page."
+EN["Carga los datos de Alfa una vez y busca también en misiones, PNJ y objetos."] = "Loads Alfa's data once and also searches quests, NPCs and items."
+EN["Lo que viste la última vez en tus bolsas y bancos. Clic: abrir Bolsas."] = "What you had the last time you looked in your bags and banks. Click: open Bags."
+EN["Lo que llevas en tus bolsas. Clic: abrir Bolsas."] = "What you carry in your bags. Click: open Bags."

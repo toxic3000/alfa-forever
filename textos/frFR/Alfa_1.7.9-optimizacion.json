@@ -1,0 +1,6 @@
+{
+  "Lo que más memoria apartó en esta sesión: %s": "Ce qui a pris le plus de mémoire pendant cette session : %s",
+  "la memoria de todos tus addons en la sesión: %s": "la mémoire de tous tes addons pendant la session : %s",
+  "lo que más tardó en cargar: %s": "ce qui a mis le plus de temps à charger : %s",
+  "lo que más tardó en cargar (con /reload): %s": "ce qui a mis le plus de temps à charger (après /reload) : %s"
+}

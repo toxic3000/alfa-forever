@@ -1132,21 +1132,64 @@ function Cat.VaCon(tipo, i, p)
 	return c ~= nil and coincide(c, i, p) > 0
 end
 
+-- 1.7.9 (50): buscar y contar por partes. En el juego, buscar y contar todo el catálogo en un cuadro eran tirones
+-- de 35-74 ms (al escribir y al terminar una tarea de fondo). Un trabajo (Cat.Busqueda, Cat.Cuenta) avanza con
+-- :Seguir(hasta) hasta acabar o hasta que debugprofilestop() llega a `hasta` (ms); sin `hasta`, de un jalón (como
+-- antes). Mira el reloj cada CADA filas.
+Cat.CADA = 256
+local function relojMs()
+	local f = debugprofilestop
+	if type(f) ~= "function" then return nil end
+	local ok, t = pcall(f)
+	return ok and type(t) == "number" and t or nil
+end
+Cat.Reloj = relojMs
+local function seAcabo(hasta)
+	if not hasta then return false end
+	local t = relojMs()
+	return t ~= nil and t >= hasta
+end
+
 -- Cuántos encuentra cada tipo listo con este texto (para las cuentas de los
 -- segmentos). Sin texto, nil.
-function Cat.Contar(texto)
+--   Cat.Cuenta(texto, ya) -> trabajo | nil    ya = { [tipo] = n } lo que ya se sabe (no se vuelve a contar)
+--     trabajo:Seguir(hasta) -> true al acabar   trabajo.out = { [tipo] = n }
+local Cuenta = {}
+Cuenta.__index = Cuenta
+function Cat.Cuenta(texto, ya)
 	local p = preparar(texto)
 	if not p then return nil end
-	local out = {}
-	for _, t in ipairs(M.TIPOS) do
-		local c = col[t.clave]
-		if c then
-			local n = 0
-			for i = 1, c.n do if coincide(c, i, p) > 0 then n = n + 1 end end
-			out[t.clave] = n
+	return setmetatable({ p = p, ya = ya, out = {}, t = 1 }, Cuenta)
+end
+function Cuenta:Seguir(hasta)
+	local p, out, tipos = self.p, self.out, M.TIPOS
+	while self.t <= #tipos do
+		local clave = tipos[self.t].clave
+		local c = col[clave]
+		if self.ya and self.ya[clave] then
+			out[clave] = self.ya[clave]
+		elseif c then
+			-- (si el catálogo cambió mientras tanto, ese tipo se cuenta otra vez)
+			if self.c ~= c then self.c, self.i, self.n = c, 0, 0 end
+			local i, n, total = self.i, self.n, c.n
+			while i < total do
+				local fin = min(total, i + Cat.CADA)
+				for j = i + 1, fin do if coincide(c, j, p) > 0 then n = n + 1 end end
+				i = fin
+				if i < total and seAcabo(hasta) then self.i, self.n = i, n return false end
+			end
+			out[clave] = n
 		end
+		self.t, self.c = self.t + 1, nil
 	end
-	return out
+	return true
+end
+
+function Cat.Contar(texto)
+	local q = Cat.Cuenta(texto)
+	if not q then return nil end
+	q:Seguir(nil)
+	return q.out
 end
 
 ---------------------------------------------------------------------------
@@ -1202,6 +1245,7 @@ end
 
 FILTROS.mision = function(c, i, f, ctx)
 	local I = M.Indices
+	if ctx.misiones and not ctx.misiones[c.id[i]] then return false end -- 1.7.9 (53): las que se toman en esa zona
 	if ctx.lo then
 		local lv = I.NivelFila(i)
 		if not lv or lv < ctx.lo or lv > ctx.hi then return false end
@@ -1254,6 +1298,12 @@ local function contexto(tipo, f)
 		end
 	elseif tipo == "mision" then
 		ctx.lo, ctx.hi = rangoNivel(f.nivel)
+		-- 1.7.9 (53): las misiones que se toman en una zona (Indices.lua, I.PorZona); sin saber cuál, ninguna
+		if f.zona then
+			local ref = Cat.ZonaMision(f.zona)
+			ctx.misiones = {}
+			for _, id in ipairs(ref and M.Indices.PorZona(ref) or {}) do ctx.misiones[id] = true end
+		end
 	elseif tipo == "raro" then
 		if f.miZona then
 			local pp = M.Aqui()
@@ -1261,6 +1311,60 @@ local function contexto(tipo, f)
 		end
 	end
 	return ctx
+end
+
+---------------------------------------------------------------------------
+-- 1.7.9 (53): el filtro «Zona» de las misiones. Una zona es un uiMapID; "aqui", la zona donde estás (en una cueva o
+-- un rincón con mapa propio, la zona que lo contiene: N.Zonas.MapaZona). Dentro de una mazmorra no se sabe: nil.
+-- Las zonas son las de siempre, las ciudades y las nuevas de Forever, con sus niveles; con las misiones listas,
+-- solo las que tienen alguna. Las misiones nuevas de Forever que los datos no ubican no salen en ninguna.
+--   Cat.ZonaMision(ref) -> uiMapID | nil      Cat.OpcionesZonaMision() -> las del desplegable
+---------------------------------------------------------------------------
+Cat.CIUDADES = { 1453, 1454, 1455, 1456, 1457, 1458 }
+function Cat.ZonaMision(ref)
+	if ref == "aqui" then
+		local Z = M.N and M.N.Zonas
+		local ok, mapa = pcall(Z and Z.MapaZona or function() end)
+		return ok and type(mapa) == "number" and mapa or nil
+	end
+	return type(ref) == "number" and ref or nil
+end
+
+function Cat.OpcionesZonaMision()
+	local out = { { valor = false, texto = L["Toda zona"] }, { valor = "aqui", texto = L["Donde estoy"] } }
+	local Z, I = M.N and M.N.Zonas, M.Indices
+	local ids, ya = {}, {}
+	local function sumar(id) if type(id) == "number" and not ya[id] then ya[id] = true ids[#ids + 1] = id end end
+	for id in pairs(Z and Z.NIVELES or {}) do sumar(id) end
+	for id in pairs(Z and Z.NUEVAS_FOREVER or {}) do sumar(id) end
+	for _, id in ipairs(Cat.CIUDADES) do sumar(id) end
+	local listas = I.MisionesListas()
+	local mio = M.MiNivel() or 0
+	local t = {}
+	for _, id in ipairs(ids) do
+		local nombre = M.Zona(id)
+		if nombre and (not listas or #I.PorZona(id) > 0) then
+			local lo, hi = M.NivelesZona(id)
+			local nv = lo and ((hi and hi ~= lo) and format("%d-%d", lo, hi) or tostring(lo)) or nil
+			t[#t + 1] = { valor = id, texto = nv and (nombre .. "  " .. nv) or nombre, nombre = nombre, lo = lo or 99,
+				tuya = lo ~= nil and lo <= mio and mio <= (hi or lo) }
+		end
+	end
+	sort(t, function(a, b)
+		if a.lo ~= b.lo then return a.lo < b.lo end
+		return a.nombre < b.nombre
+	end)
+	-- Primero las de tu nivel (como en Objetos y PNJ).
+	for _, deTuyas in ipairs({ true, false }) do
+		local primera = true
+		for _, o in ipairs(t) do
+			if o.tuya == deTuyas then
+				if primera then out[#out + 1] = { separador = true } primera = false end
+				out[#out + 1] = o
+			end
+		end
+	end
+	return out
 end
 
 -- ¿Este filtro necesita algo que todavía se está preparando? -> nombre | nil
@@ -1273,7 +1377,7 @@ local function pendienteDe(tipo, f)
 		local sinZona = not f.zona and (f.probable or f.orden == "probable" or f.minimo)
 		if (f.origen or f.bando or sinZona) and M.Origen and not M.Origen.Listo() then return "origenes" end
 	elseif tipo == "mision" then
-		if (f.nivel or f.paraMi) and not I.MisionesListas() then return "misiones" end
+		if (f.nivel or f.paraMi or f.zona) and not I.MisionesListas() then return "misiones" end
 	elseif tipo == "raro" then
 		if f.miZona and not I.RarosListos() then return "raros" end
 	end
@@ -1329,42 +1433,82 @@ local function porBando(c, salida, n, f)
 end
 Cat.PorBando = porBando
 
-function Cat.Buscar(tipo, texto, f, salida)
+-- 1.7.9 (50): la búsqueda como trabajo por partes (ver Cat.Cuenta). Cat.Buscar es la misma, de un jalón.
+--   Cat.Busqueda(tipo, texto, filtro, salida, propia) -> trabajo   (propia: cubetas suyas, para seguir en otro cuadro)
+--     trabajo:Seguir(hasta) -> true al acabar   trabajo.salida, trabajo.pend, trabajo.c (el catálogo que recorrió)
+local Busqueda = {}
+Busqueda.__index = Busqueda
+function Cat.Busqueda(tipo, texto, f, salida, propia)
 	usado = ahora() -- (1.5.7, H5: se está usando: no se suelta)
 	salida = salida or {}
 	for k = #salida, 1, -1 do salida[k] = nil end
+	local b = setmetatable({ tipo = tipo, salida = salida, k = 0, n = 0 }, Busqueda)
 	local c = col[tipo]
-	if not c then return salida, "catalogo" end
+	if not c then b.pend, b.listo = "catalogo", true return b end
 	f = f or {}
 	local pend = pendienteDe(tipo, f)
-	if pend == "botin" then return salida, pend end -- (1.7.1: nada mientras se junta: todo el catálogo no es la zona)
-	local filtro = not pend and FILTROS[tipo] or nil
-	local ctx = contexto(tipo, f)
-	local p = preparar(texto)
-	local orden = c.orden or {}
-	local n = 0
-	if p then
-		for t = 1, #cubetas do local b = cubetas[t] for k = #b, 1, -1 do b[k] = nil end end
-		for k = 1, #orden do
-			local i = orden[k]
-			local t = coincide(c, i, p)
-			if t > 0 and (not filtro or filtro(c, i, f, ctx)) then
-				local b = cubetas[t]
-				b[#b + 1] = i
+	b.pend = pend
+	if pend == "botin" then b.listo = true return b end -- (1.7.1: nada mientras se junta: todo el catálogo no es la zona)
+	b.c, b.f, b.filtro, b.ctx = c, f, not pend and FILTROS[tipo] or nil, contexto(tipo, f)
+	-- (el orden de este momento: si se reordena mientras tanto, llega en otra tabla)
+	b.p, b.orden = preparar(texto), c.orden or {}
+	if b.p then
+		b.cub = propia and { {}, {}, {}, {}, {}, {} } or cubetas
+		for t = 1, #b.cub do local x = b.cub[t] for k = #x, 1, -1 do x[k] = nil end end
+	end
+	return b
+end
+
+function Busqueda:Seguir(hasta)
+	if self.listo then return true end
+	local c, orden, p, filtro, f, ctx, salida = self.c, self.orden, self.p, self.filtro, self.f, self.ctx, self.salida
+	local k, n, total, cub = self.k, self.n, #orden, self.cub
+	while k < total do
+		local fin = min(total, k + Cat.CADA)
+		if p then
+			for j = k + 1, fin do
+				local i = orden[j]
+				local t = coincide(c, i, p)
+				if t > 0 and (not filtro or filtro(c, i, f, ctx)) then
+					local b = cub[t]
+					b[#b + 1] = i
+				end
+			end
+		else
+			for j = k + 1, fin do
+				local i = orden[j]
+				if not filtro or filtro(c, i, f, ctx) then
+					n = n + 1
+					salida[n] = i
+				end
 			end
 		end
-		for t = #cubetas, 1, -1 do
-			local b = cubetas[t]
+		k = fin
+		if k < total and seAcabo(hasta) then self.k, self.n = k, n return false end
+	end
+	self.k, self.n = k, n
+	self:Acabar()
+	self.listo = true
+	return true
+end
+
+function Cat.Buscar(tipo, texto, f, salida)
+	local b = Cat.Busqueda(tipo, texto, f, salida)
+	b:Seguir(nil)
+	return b.salida, b.pend
+end
+
+-- Lo que va después de recorrer: juntar las cubetas y los órdenes propios.
+function Busqueda:Acabar()
+	local tipo, c, f, ctx, p, salida, pend = self.tipo, self.c, self.f, self.ctx, self.p, self.salida, self.pend
+	local n = self.n
+	if p then
+		local cub = self.cub
+		for t = #cub, 1, -1 do
+			local b = cub[t]
 			for k = 1, #b do n = n + 1 salida[n] = b[k] b[k] = nil end
 		end
 	else
-		for k = 1, #orden do
-			local i = orden[k]
-			if not filtro or filtro(c, i, f, ctx) then
-				n = n + 1
-				salida[n] = i
-			end
-		end
 		-- Las misiones sin texto van por nivel (y por nombre dentro de cada nivel).
 		local I = M.Indices
 		if tipo == "mision" and I.MisionesListas() then
@@ -1416,6 +1560,7 @@ function Cat.Buscar(tipo, texto, f, salida)
 		for k = 1, n do copia[k] = salida[k] end
 		for k = 1, n do salida[k] = copia[claves[k] % 100000] end
 	end
+	self.n = n
 	return salida, pend
 end
 
@@ -1521,32 +1666,52 @@ local function filaParecida(s, ws)
 end
 Cat.FilaParecida = filaParecida
 
-function Cat.Parecidos(tipo, texto, f, salida)
+-- 1.7.9 (50): también por partes (en el juego, los parecidos de todo el catálogo de objetos eran ~35 ms).
+--   Cat.ParecidosPorPartes(tipo, texto, filtro, salida) -> trabajo | nil (nada que buscar)
+--     trabajo:Seguir(hasta) -> true al acabar   trabajo.salida, trabajo.n
+local Parecidos = {}
+Parecidos.__index = Parecidos
+function Cat.ParecidosPorPartes(tipo, texto, f, salida)
 	salida = salida or {}
 	for k = #salida, 1, -1 do salida[k] = nil end
 	local c = col[tipo]
 	local p = preparar(texto)
-	if not (c and p and p.cuerpo and #p.cuerpo >= 4) then return salida, 0 end
+	if not (c and p and p.cuerpo and #p.cuerpo >= 4) then return nil end
 	local ws = {}
 	for w in p.cuerpo:gmatch("%S+") do ws[#ws + 1] = w end
 	local largo = false
 	for _, w in ipairs(ws) do if #w >= 4 then largo = true end end
-	if not largo then return salida, 0 end
+	if not largo then return nil end
 	f = f or {}
 	local pend = pendienteDe(tipo, f)
-	local filtro = not pend and FILTROS[tipo] or nil
-	local ctx = contexto(tipo, f)
-	local orden = c.orden or {}
-	local n = 0
-	for k = 1, #orden do
-		local i = orden[k]
-		if filaParecida(c.nom[i], ws) and (not filtro or filtro(c, i, f, ctx)) then
-			n = n + 1
-			salida[n] = i
-			if n >= LIMITE then break end
+	return setmetatable({ c = c, ws = ws, f = f, filtro = not pend and FILTROS[tipo] or nil, ctx = contexto(tipo, f),
+		orden = c.orden or {}, salida = salida, n = 0, k = 0 }, Parecidos)
+end
+function Parecidos:Seguir(hasta)
+	local c, ws, f, filtro, ctx, orden, salida = self.c, self.ws, self.f, self.filtro, self.ctx, self.orden, self.salida
+	local k, n, total = self.k, self.n, #orden
+	while k < total and n < LIMITE do
+		local fin = min(total, k + Cat.CADA)
+		while k < fin do
+			k = k + 1
+			local i = orden[k]
+			if filaParecida(c.nom[i], ws) and (not filtro or filtro(c, i, f, ctx)) then
+				n = n + 1
+				salida[n] = i
+				if n >= LIMITE then break end
+			end
 		end
+		if k < total and n < LIMITE and seAcabo(hasta) then self.k, self.n = k, n return false end
 	end
-	return salida, n
+	self.k, self.n = k, n
+	return true
+end
+
+function Cat.Parecidos(tipo, texto, f, salida)
+	local t = Cat.ParecidosPorPartes(tipo, texto, f, salida)
+	if not t then return salida or {}, 0 end
+	t:Seguir(nil)
+	return t.salida, t.n
 end
 
 ---------------------------------------------------------------------------

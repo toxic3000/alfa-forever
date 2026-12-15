@@ -348,6 +348,27 @@ function Vu.Misiones(key)
 	return listas, #ms
 end
 
+-- 1.7.9 (mejora 49): tus misiones de una mazmorra ANTES de entrar (las de tu registro que los
+-- datos de Alfa ponen ahí), para el globo de su entrada. Barato: solo si los datos de Alfa ya
+-- están cargados (nunca los carga desde un globo) y nada en pelea. -> { qid, ... } | nil (no se sabe)
+function Vu.MisionesTuyas(key)
+	if type(key) ~= "string" or (InCombatLockdown and InCombatLockdown()) then return nil end
+	local AD = rawget(_G, "AlfaDatos")
+	if not (type(AD) == "table" and AD.Listo and AD.Listo() and type(AD.Mazmorra) == "function") then return nil end
+	local mapa = D.MapaDe and D.MapaDe(key)
+	if not mapa then return nil end
+	local ok, m = pcall(AD.Mazmorra, mapa)
+	if not (ok and type(m) == "table" and type(m.misiones) == "table") then return nil end
+	local C = N.Cliente
+	if not (C and type(C.EnMision) == "function") then return nil end
+	local out = {}
+	for _, qid in ipairs(m.misiones) do
+		local ok2, si = pcall(C.EnMision, qid)
+		if ok2 and si == true then out[#out + 1] = qid end
+	end
+	return out
+end
+
 function Vu.Numero(key)
 	local v = Vu.De(key)
 	if v and not v.vacia and tonumber(v.n) then return v.n end

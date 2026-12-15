@@ -30,6 +30,9 @@ Bq.LISTAS = {
 		ayuda = L["Equipo verde o mejor que puedes usar y que sueltan los enemigos, cerca de tu nivel."] },
 	{ tipo = "pnj", filtros = { zona = "aqui" }, nombre = L["Enemigos de donde estoy"], icono = "ic-personajes",
 		texto = "", ayuda = L["Las criaturas de tu zona o mazmorra, por nivel: abre una para ver todo lo que suelta."] },
+	-- 1.7.9 (53): dos clics para ver lo que te queda en tu zona
+	{ tipo = "mision", filtros = { zona = "aqui", paraMi = true }, nombre = L["Misiones que me quedan aquí"], icono = "ic-misiones",
+		texto = "", ayuda = L["Las misiones de tu zona que todavía puedes tomar, por nivel."] },
 }
 
 local function copia(f)

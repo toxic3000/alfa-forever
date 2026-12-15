@@ -701,6 +701,8 @@ local function paso()
 			local id = c.id[j]
 			local m, b, p = O.Resumen(id)
 			org[j], prob[j] = m + b * 65536, p or false
+			-- 1.7.9 (21): cada objeto pregunta sus fuentes (AlfaDatos): 40 de un jalón pasaban del cuadro en una PC lenta
+			if j - i >= 8 and j % 8 == 0 and j < hasta and not M.Sigue() then hasta = j break end
 		end
 		i = hasta
 		O.avance = c.n > 0 and i / c.n or 1

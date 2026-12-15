@@ -1,0 +1,22 @@
+{
+ "Ver todo en Lo que me perdí": "Всё в разделе «Что я пропустил»",
+ "Nadie más con Alfa te ha respondido en esta sesión. Tu guarida, el llamado y el cambio de plano se abren solos cuando alguien conteste.": "В этой сессии тебе ещё никто с Alfa не ответил. Логово, зов и смена слоя откроются сами, как только кто-то ответит.",
+ "Abrir mi guarida, llamar a la manada y cambiar de plano, aunque nadie con Alfa te oiga todavía.": "Открыть логово, позвать стаю и сменить слой, даже если тебя пока никто с Alfa не слышит.",
+ "Buscando las monturas de tu vendedor…": "Ищу ездовых животных у твоего торговца…",
+ "Copias, perfiles y errores": "Копии, профили и ошибки",
+ "Tus perfiles, los respaldos de cada semana y %d error atrapado.": "Твои профили, еженедельные копии и пойманных ошибок: %d.",
+ "Tus perfiles, los respaldos de cada semana y %d errores atrapados.": "Твои профили, еженедельные копии и пойманных ошибок: %d.",
+ "Tus perfiles, los respaldos de cada semana y los errores atrapados (ninguno: todo en orden).": "Твои профили, еженедельные копии и пойманные ошибки (их нет: всё в порядке).",
+ "Nada de esto en %s, que sepa Alfa.": "Ничего такого в %s, насколько знает Alfa.",
+ "Nada de esto en esta zona, que sepa Alfa.": "Ничего такого в этой зоне, насколько знает Alfa.",
+ "Nada aquí · ver": "Здесь пусто · показать",
+ "Plegar": "Свернуть",
+ "De grupo": "Групповое",
+ "Tu menú, a tu medida": "Твоё меню, как тебе удобно",
+ "En %d días no abriste estas páginas. Marca las que quieras quitar del menú: siguen en el buscador y las devuelves con un clic.": "Эти страницы ты не открывал %d дн. Отметь те, что убрать из меню: они останутся в поиске и вернутся одним щелчком.",
+ "%d página marcada": "%d страница отмечена",
+ "%d páginas marcadas": "%d страницы отмечены||%d страниц отмечено",
+ "Quitar del menú": "Убрать из меню",
+ "Fuera de tu menú": "Не в твоём меню",
+ "%s. Siguen en el buscador de la ventana.": "%s. Они по-прежнему есть в поиске окна."
+}

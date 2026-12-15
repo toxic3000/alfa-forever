@@ -97,9 +97,12 @@ function R.Cuentas(calc, desde, costo)
 end
 
 -- Lo que da cazar enemigos de tu nivel, por hora (con el mismo reloj de «Tu ruta»).
+-- 1.7.9 (75): el enemigo también a tu ritmo medido (Cerrar.lua, Cr.Ritmo): los dos lados con el mismo reloj.
 function R.DeCaza()
 	local nivel = nivelMio()
-	return M.num(M.XP.Enemigo(nivel, nivel), 0) / ENEMIGO * 3600
+	local Cr = M.Cerrar
+	local f = Cr and Cr.Ritmo and Cr.Ritmo() or 1
+	return M.num(M.XP.Enemigo(nivel, nivel), 0) / (ENEMIGO * f) * 3600
 end
 
 local function laQueMenos(a, b)

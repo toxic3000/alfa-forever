@@ -20,6 +20,8 @@ local N = AlfaNucleo
 local function silencio(clave)
   local l = N.FallasEnSilencio and N.FallasEnSilencio() or {}
   for _, e in ipairs(l) do if e.clave == clave then return e end end
+  -- (1.7.9, 12: «Alfa se destrabó solo» es un aviso del sistema: va en su propia lista)
+  for _, e in ipairs(N.AvisosDelSistema and N.AvisosDelSistema() or {}) do if e.clave == clave then return e end end
   return nil
 end
 

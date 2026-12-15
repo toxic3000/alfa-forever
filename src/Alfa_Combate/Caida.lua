@@ -265,6 +265,16 @@ function Ca.Ultima()
 	return type(u) == "table" and u or nil
 end
 
+-- -> true si la última caída guardada fue hace `segundos` o menos (Ca.RECIENTE de omisión).
+Ca.RECIENTE = 600
+function Ca.Reciente(segundos)
+	local u = Ca.Ultima()
+	local cuando = u and tonumber(u.cuando)
+	local ahora = time and time()
+	if not (cuando and ahora) then return false end
+	return ahora - cuando <= (tonumber(segundos) or Ca.RECIENTE)
+end
+
 -- pedido: lo pediste tú (sale ya, sin esperar su turno).
 function Ca.Ver(pedido)
 	local u = Ca.Ultima()
@@ -337,6 +347,12 @@ local function revisar()
 	c.zona = texto(z)
 	c.cuando = time and time() or nil
 	N.DatosPersonaje(M.ID).ultimaCaida = c
+	-- 1.7.9 (mejora 43): qué te tumbó, a tu calavera de «Dónde caíste hoy» (Alfa_Mundo/Rastro.lua).
+	local Mu = rawget(_G, "AlfaMundo")
+	if type(Mu) == "table" and type(Mu.CaidaQue) == "function" and type(AlfaCombate) == "table" and AlfaCombate.GolpeFinal then
+		local ok, que = pcall(AlfaCombate.GolpeFinal, c)
+		if ok and que then N.Intentar("combate.caida", Mu.CaidaQue, que) end
+	end
 	M.Avisar()
 	if M.Opt("caida") then esperas = 0 decir() end
 	return true
@@ -356,6 +372,10 @@ if type(AlfaCombate) == "table" then
 		return quien and format(L["%s, de %s"], nombre, quien) or nombre
 	end
 	AlfaCombate.VerCaida = function(pedido) return Ca.Ver(pedido) end
+	-- 1.7.9 (74): ¿hay una caída de hace poco que enseñar? (el consuelo de Lya ofrece «¿Qué me tumbó?»)
+	-- Solo si fue en los últimos `segundos` (Ca.RECIENTE = 10 min, la ventana del consuelo): la de
+	-- ayer no es «lo que te tumbó» hoy si ahora caíste de una altura o ahogado (eso no guarda caída).
+	AlfaCombate.HayCaida = function(segundos) return Ca.Reciente(segundos) end
 end
 
 function Ca.AlCaer()

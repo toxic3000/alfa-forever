@@ -103,8 +103,10 @@ function Ap.Nombre(k, muestra)
 	if NOMBRES[k] then return L[NOMBRES[k]] end
 	if type(muestra) == "string" and muestra ~= "" then
 		-- Un pedacito de lo que decía (cortado en un espacio, sin partir letras).
-		if #muestra <= 48 then return muestra end
-		local corte = muestra:sub(1, 48):match("^(.*)%s") or muestra:sub(1, 40)
+		-- 1.7.9 (6): por letras (N.Cortar): en chino, sin espacios, el corte por bytes partía una letra.
+		local trozo = N.Cortar(muestra, 48)
+		if trozo == muestra then return muestra end
+		local corte = trozo:match("^(.*)%s") or N.Cortar(muestra, 40)
 		return corte .. "…"
 	end
 	return k

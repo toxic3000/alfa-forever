@@ -1628,9 +1628,7 @@ M.EN["Mi personaje"] = "My character"
 
 -- 1.7.9: las notas de la versión
 M.EN["Sin tirones"] = "No hitches"
-M.EN["Al terminar una pelea, lo que esperaba se reparte entre varios momentos: ya no se traba el juego justo cuando bajas el arma."] = "When a fight ends, what was waiting is spread over several moments: the game no longer stutters right as you lower your weapon."
 M.EN["Dentro de una mazmorra, Alfa ya no pregunta una y otra vez lo que el juego esconde ahí: tu daño sale de tu propia fila y los nombres esperan a que salgas."] = "Inside a dungeon, Alfa no longer keeps asking for what the game hides there: your damage comes from your own row and names wait until you leave."
-M.EN["/alfa rendimiento cuenta la memoria de verdad: separa la que Alfa usa de la que el juego aún no había recogido, y dice qué parte de Alfa pidió cada tirón."] = "/alfa rendimiento counts memory for real: it separates what Alfa uses from what the game had not collected yet, and says which part of Alfa caused each hitch."
 -- 1.7.8: las notas de la versión
 M.EN["Se acabó el error rojo dentro de las mazmorras de Forever: Alfa ya no lee lo que el juego esconde ahí, y lo vuelve a intentar al salir."] = "No more red error inside Forever's dungeons: Alfa no longer reads what the game hides there, and tries again once you're out."
 M.EN["Dentro de una mazmorra, la M abre su plano: cada jefe brilla en su lugar y tu huella azul dice dónde estás. Se arrastra y se acerca con la rueda; Alt+M, el del juego."] = "Inside a dungeon, M opens its map: each boss glows in its spot and your blue paw print shows where you are. Drag it and zoom with the wheel; Alt+M, the game's."
@@ -1719,3 +1717,17 @@ M.EN["Planes, más claro"] = "Plans, made clearer"
 M.EN["Planes, más claro: lo que sigues va arriba y en grande, con un solo botón principal; lo demás espera en filas cortas con «Seguir» y «…»."] = "Plans, made clearer: what you follow goes on top and large, with a single main button; the rest waits in short rows with «Follow» and «…»."
 M.EN["Ideas de un clic debajo del buscador: preparar la mazmorra, tu primera montura, subir tus profesiones o un plan en blanco."] = "One-click ideas under the search box: get ready for the dungeon, your first mount, level your professions or a blank plan."
 M.EN["Abandonar una misión y restablecer tu guía se mudaron a Mis misiones, en «Más para tus misiones»."] = "Abandon a quest and reset your guide moved to My quests, under «More for your quests»."
+
+-- 1.7.9 (las 80 mejoras: errores, optimización, seguimiento, mapa, filtrados, interfaz y Lya)
+M.EN["Copias, perfiles y errores"] = "Backups, profiles and errors"
+M.EN["Tus perfiles, los respaldos de cada semana y %d error atrapado."] = "Your profiles, the weekly backups and %d caught error."
+M.EN["Tus perfiles, los respaldos de cada semana y %d errores atrapados."] = "Your profiles, the weekly backups and %d caught errors."
+M.EN["Tus perfiles, los respaldos de cada semana y los errores atrapados (ninguno: todo en orden)."] = "Your profiles, the weekly backups and the caught errors (none: all good)."
+M.EN["Botones del paso"] = "Step buttons"
+-- 1.7.9 (las notas, con las 80 mejoras)
+M.EN["Al terminar una pelea, al abrir Alfa, el banco o una mazmorra, el trabajo se reparte en varios momentos: el juego ya no se traba."] = "When a fight ends, or when you open Alfa, the bank or a dungeon, the work is spread over several moments: the game no longer stutters."
+M.EN["Con el recuadro cerrado, la flecha dice lo que falta de tu misión y su clic derecho trae «Tus misiones ›». Elegir una ya no te reabre el recuadro."] = "With the tracker closed, the arrow shows what your quest still needs, and its right click brings «Your quests ›». Picking one no longer reopens the tracker."
+M.EN["Mis misiones: cada una con su nivel en color, «Ir» en cada zona y las grises al final. Dentro de una mazmorra, lo de ahí y «Lo que cae aquí»."] = "My quests: each one with its level in color, «Go» on each zone and gray ones last. Inside a dungeon, what's there and «What drops here»."
+M.EN["En el mapa, una sola capa para quien te da misiones, dónde caíste hoy y la lupa entiende coordenadas como «45 60». Tras abrirlo, los élites rojos también en el minimapa."] = "On the map, one layer for quest givers, where you died today, and the search understands coordinates like «45 60». Once you open it, red elites also show on the minimap."
+M.EN["La Enciclopedia filtra sin trabarse y trae el filtro Zona. El buscador de Alfa encuentra también tus misiones y lo que llevas en bolsas y banco."] = "The Encyclopedia filters without stutters and gains a Zone filter. Alfa's search also finds your quests and what you carry in your bags and bank."
+M.EN["Lya: en el nivel 40 te ofrece el plan de tu primera montura y, si vas solo a una mazmorra, te da consejos para uno y el nivel del jefe que te ganó."] = "Lya: at level 40 she offers your first mount plan, and if you enter a dungeon alone she gives solo tips and the level of the boss that beat you."

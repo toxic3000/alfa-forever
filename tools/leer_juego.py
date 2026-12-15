@@ -54,7 +54,7 @@ PAGINAS = {"inicio": "Inicio", "rutas": "Mis misiones", "mazmorras": "Mazmorras"
            "appearance": "Ajustes: Apariencia", "guide": "Ajustes: Guía", "questing": "Ajustes: Misiones",
            "map": "Ajustes: Mapa", "discovery": "Ajustes: Mazmorras y raros", "gamepad": "Ajustes: Mando",
            "integrations": "Ajustes: Otros addons", "cambios": "Ajustes: Lo que cambiaste", "about": "Acerca de",
-           "avisos": "Avisos"}
+           "avisos": "Avisos", "flecha": "La flecha"}
 
 
 # ------------------------------------------------------------------------------------------------ leer sin romperse
@@ -217,6 +217,7 @@ class Textos:
 
     def __init__(self, raiz: pathlib.Path = RAIZ):
         self.fijos, self.largos, self.con_hueco, self.claves = set(), [], [], {}
+        self.por_pagina: dict = {}  # 1.7.9 (36): {página: {clave: nombre}} de lo que no es una página (la flecha)
         for base in ("src", "motor"):
             for ruta in (raiz / base).rglob("*.lua"):
                 if "Idiomas" in ruta.parts or ruta.name.startswith("Datos"):
@@ -230,6 +231,14 @@ class Textos:
                     if m:
                         t = re.search(r'L\["((?:[^"\\]|\\.)+)"\]', renglon)
                         self.claves.setdefault(m.group(1), t.group(1) if t else None)
+                if ruta.name == "Flecha.lua" and "USO_CLAVES" in texto:  # 1.7.9 (36): { "clave", L["nombre"] }
+                    bloque = texto.split("Fl.USO_CLAVES = {", 1)[-1].split("\n}", 1)[0]
+                    for m in re.finditer(r'\{\s*"(\w+)",\s*L\["((?:[^"\\]|\\.)+)"\]\s*\}', bloque):
+                        self.por_pagina.setdefault("flecha", {})[m.group(1)] = m.group(2)
+                if ruta.name == "Ventana.lua" and "V.USO_CLAVES = {" in texto:  # 1.7.9 (39): el mapa, { "clave", L["nombre"] }
+                    bloque = texto.split("V.USO_CLAVES = {", 1)[-1].split("\n}", 1)[0]
+                    for m in re.finditer(r'\{\s*"([^"]+)",\s*L\["((?:[^"\\]|\\.)+)"\]\s*\}', bloque):
+                        self.por_pagina.setdefault("mapa", {})[m.group(1)] = m.group(2)
                 if ruta.name == "UsoPlanes.lua":
                     for m in re.finditer(r'\["([\w.]+)"\]\s*=\s*\{\s*(?:nil|"([^"]+)")\s*,\s*"([^"]+)"\s*\}', texto):
                         self.claves[m.group(1)] = f"{m.group(2)} › {m.group(3)}" if m.group(2) else m.group(3)
@@ -295,11 +304,29 @@ def parte_version(c: dict, pjs: list, instalada: str | None) -> tuple[list, str]
     return out, jugada or instalada or ""
 
 
+def aviso_del_sistema(clave, msg=None) -> bool:
+    """1.7.9 (12): ¿es un aviso del sistema (no una falla del código de Alfa)? Igual que N.EsAvisoDelSistema:
+    con la clave «guardado» solo el testigo («perdido (N s)», «otro (N s)»); lo que el juego no puede guardar
+    («funcion AlfaNucleoCharDB.x») es una falla de Alfa."""
+    if not isinstance(clave, str):
+        return False
+    if clave.startswith("destrabado"):
+        return True
+    return clave == "guardado" and isinstance(msg, str) and (msg.startswith("perdido (") or msg.startswith("otro ("))
+
+
 def parte_errores(c: dict, jugada: str, detalle: bool) -> list:
     e = tabla(c.get("errores"))
+    # 1.7.9 (12): los avisos del sistema (el testigo de guardado, «Alfa se destrabó solo») no son fallas: su propia
+    # línea. Los que antes de la 1.7.9 quedaron entre las fallas en silencio, también ahí.
+    silencio = [tabla(x) for x in lista(e.get("silencio"))]
+    del_sistema = [x for x in silencio if aviso_del_sistema(x.get("clave"), x.get("msg"))]
+    fallas = [x for x in silencio if not aviso_del_sistema(x.get("clave"), x.get("msg"))]
+    sistema = [tabla(x) for x in lista(e.get("sistema"))] + del_sistema
     grupos = (("error", "errores", lista(e.get("lista")), "msg", "n"),
               ("bloqueo del juego", "bloqueos del juego", lista(e.get("bloqueos")), "fn", "count"),
-              ("falla que Alfa atrapó sola", "fallas que Alfa atrapó solas", lista(e.get("silencio")), "err", "n"))
+              ("falla que Alfa atrapó sola", "fallas que Alfa atrapó solas", fallas, "err", "n"),
+              ("aviso del sistema", "avisos del sistema", sistema, "clave", "n"))
     out = []
     for uno, varios, l, campo, veces in grupos:
         l = [tabla(x) for x in l]
@@ -308,7 +335,8 @@ def parte_errores(c: dict, jugada: str, detalle: bool) -> list:
         if ahora:
             out.append(f"CON LA {jugada}: {cuantos(len(ahora), uno, varios)}.")
             for x in sorted(ahora, key=lambda x: -num(x.get("t"))):
-                out.append(f"  - {x.get(campo) or x.get('msg') or x.get('clave') or '?'} "
+                que = f"{x.get('clave')}: {x.get('msg')}" if campo == "clave" else (x.get(campo) or x.get('msg') or x.get('clave') or '?')
+                out.append(f"  - {que} "
                            f"({cuantos(num(x.get(veces), 1), 'vez', 'veces')}, {fecha(x.get('t'))}"
                            + (f", en {x['where']}" if isinstance(x.get("where"), str) else "") + ")")
         else:
@@ -356,7 +384,50 @@ def tiron(t: dict) -> str:
         s += f" (al tocar {'la ventana de Alfa' if t['clic'] == 'AlfaOptions' else t['clic']})"
     elif por:
         s += f" (en parte, {por}: {qm:.0f})"
+    # 1.7.9 (20): la página de Alfa donde estaba el clic (Medidas.lua ya la guardaba: `pag`)
+    if isinstance(t.get("pag"), str):
+        s += f" en la página «{PAGINAS.get(t['pag'], t['pag'])}»"
     return s + (" en pelea" if t.get("pelea") else "")
+
+
+def es_de_abrir(t: dict) -> bool:
+    """1.7.9 (20): ¿el tirón fue al abrir o tocar la ventana de Alfa? (el clic en ella o una fase medida al abrirla)"""
+    return t.get("clic") == "AlfaOptions" or str(t.get("q") or "").startswith("ventana de Alfa") or isinstance(t.get("pag"), str)
+
+
+def con_causa(t: dict) -> bool:
+    """Una causa que explica al menos la mitad del tirón (igual que Medidas.lua, M.Ligera)."""
+    qm = num(t.get("qm"), None)
+    return bool(t.get("q")) and (qm is None or qm >= num(t.get("ms")) / 2)
+
+
+def parte_carga(ent: list, detalle: bool) -> list:
+    """1.7.9 (26): lo que tarda en cargar cada addon de Alfa al entrar (cargaA), con los /reload aparte (recarga)."""
+    out = []
+    for titulo, l in (("Al entrar al juego", [e for e in ent if not e.get("recarga")]),
+                      ("Con /reload", [e for e in ent if e.get("recarga")])):
+        con = [e for e in l if tabla(e.get("cargaA"))]
+        if not con:
+            continue
+        por: dict = {}
+        for e in con:
+            for k, v in tabla(e.get("cargaA")).items():
+                por.setdefault(str(k), []).append(num(v))
+        lentos = sorted(((sum(v) / len(v), max(v), k) for k, v in por.items()), reverse=True)[:3]
+        total = sorted(sum(num(v) for v in tabla(e.get("cargaA")).values()) for e in con)
+        out.append(f"{titulo} ({cuantos(len(con), 'vez', 'veces')}, {len(por)} addons de Alfa medidos; carga de Alfa "
+                   f"{total[len(total) // 2]:.0f} ms a la mitad): lo que más tarda, "
+                   + ", ".join(f"{k} {media:.0f} ms (hasta {peor:.0f})" for media, peor, k in lentos) + ".")
+    if not out:
+        out.append("Carga por addon: sin datos (se guarda desde la 1.7.9).")
+    if detalle:
+        for e in ent:
+            ca = tabla(e.get("cargaA"))
+            if ca:
+                top = sorted(((num(v), k) for k, v in ca.items()), reverse=True)[:3]
+                out.append(f"  - {e.get('f') or '?'}{' (/reload)' if e.get('recarga') else ''}: "
+                           + ", ".join(f"{k} {v:.0f} ms" for v, k in top))
+    return out
 
 
 def parte_fluidez(c: dict, jugada: str, detalle: bool) -> list:
@@ -381,6 +452,12 @@ def parte_fluidez(c: dict, jugada: str, detalle: bool) -> list:
     r = resumen(de_esta)
     out.append(f"Jugando: {cuantos(len(r['tirones']), 'tirón guardado', 'tirones guardados')} de 25 ms o más"
                + (f"; el más largo, {tiron(r['tiron'][1])}." if r["tiron"] else "."))
+    # 1.7.9 (20): los de abrir o tocar la ventana de Alfa, y cuántos sin causa
+    abrir = [t for _, t in r["tirones"] if es_de_abrir(t)]
+    if abrir:
+        sin = [t for t in abrir if not con_causa(t)]
+        out.append(f"Al abrir o tocar Alfa: {cuantos(len(abrir), 'tirón', 'tirones')}, {len(sin)} sin causa"
+                   + (f"; el más largo, {tiron(max(abrir, key=lambda t: num(t.get('ms'))))}." if abrir else "."))
     if r["entrada"]:
         out.append(f"Al entrar: el cuadro más largo, {tiron(r['entrada'][1])}.")
     if r["tarea"]:
@@ -397,6 +474,17 @@ def parte_fluidez(c: dict, jugada: str, detalle: bool) -> list:
         if mas and mas[0] > 1024:
             s += f"; casi todo en {mas[1]} (de {mb(a[mas[1]])} a {mb(b[mas[1]])} MB)"
         out.append(s + ".")
+    # 1.7.9 (17): la memoria de todos los addons cada 5 min (serieL; barata, no es solo Alfa)
+    largas = [e for e in de_esta if lista(e.get("serieL"))]
+    if largas:
+        e = max(largas, key=lambda e: num(e.get("sesion")))
+        pts = [str(x).split(";") for x in lista(e.get("serieL"))]
+        pts = [(int(x[0]), int(x[1])) for x in pts if len(x) >= 2 and x[0].isdigit() and x[1].isdigit()]
+        if pts:
+            out.append(f"Memoria de todos tus addons (cada 5 min, en la sesión de {rato(e.get('sesion'))}): "
+                       f"{cuantos(len(pts), 'punto', 'puntos')}, de {mb(pts[0][1])} a {mb(pts[-1][1])} MB"
+                       f" (lo más, {mb(max(b for _, b in pts))} MB).")
+    out += parte_carga(de_esta, detalle)
     if antes:
         x = resumen(antes)
         out.append("Antes de esta versión: " + "; ".join(p for p in (
@@ -519,8 +607,9 @@ def parte_equipo(c: dict, pjs: list) -> list:
     y el registro corto por personaje, builds.medirEquipo), y en solo lectura los ajustes que lo cambian."""
     cuentas = tabla(en(c, "nucleo", "uso", "p", "equipo.avisos", "b"))
     reg = [tabla(x) for _, p in pjs for x in lista(en(p, "builds", "medirEquipo"))]
+    decision = parte_decision(pjs)
     if not cuentas and not reg:
-        return ["Mejoras de equipo: nada medido todavía (llegó con la 1.7.7)."]
+        return ["Mejoras de equipo: nada medido todavía (llegó con la 1.7.7)."] + decision
     n = {q: num(tabla(cuentas.get(q)).get("n")) for q, _, _ in EQUIPO_QUE}
     if not any(n.values()):
         for x in reg:
@@ -533,6 +622,43 @@ def parte_equipo(c: dict, pjs: list) -> list:
     if reg:
         ult = max(reg, key=lambda x: num(x.get("t")))
         out.append(f"  Lo último: {ult.get('q') or '?'}, {fecha(ult.get('t'))}.")
+    return out + decision
+
+
+# 1.7.9 (79): por qué no se ofreció cada pieza nueva (N.Equipo.Decidir, builds.decisionEquipo de cada personaje).
+DECISION = (("ofrecida", "te la ofreció"), ("cola", "esperó detrás de otra oferta"),
+            ("pelea", "llegó en pelea y no volvió a salir"), ("calma", "el aviso esperó o se calló (calma, tope, mazmorra)"),
+            ("peor", "peor que lo que llevas"), ("poco", "gana menos del mínimo (gear.minUpgrade)"),
+            ("igual", "ya la llevabas puesta"), ("nivel", "aún no tenías el nivel"),
+            ("nopuedes", "no es para tu clase o aún no sabes usarla"), ("sindatos", "el juego aún no daba sus datos"),
+            ("aparte", "«Esta no», la guía o marcada como basura"), ("dosmanos", "una mano contra tu arma de dos manos"),
+            ("apagado", "la oferta estaba apagada"))
+
+
+def parte_decision(pjs: list) -> list:
+    regs = [tabla(en(p, "builds", "decisionEquipo")) for _, p in pjs]
+    regs = [r for r in regs if r]
+    apagada = [num(r.get("apagada")) for r in regs if num(r.get("apagada"))]
+    n = {q: 0 for q, _ in DECISION}
+    for r in regs:
+        for q, v in tabla(r.get("n")).items():
+            if q in n:
+                n[q] += int(num(v))
+    if not any(n.values()):
+        out = ["  Piezas nuevas: ninguna con su decisión medida todavía (se mide desde la 1.7.9)."]
+    else:
+        total = sum(n.values())
+        partes = [f"{texto} {n[q]}" for q, texto in sorted(DECISION, key=lambda x: -n[x[0]]) if n[q]]
+        out = [f"  Piezas nuevas que llegaron: {total}, cada una con su decisión: " + "; ".join(partes) + "."]
+        if n["ofrecida"] == 0:
+            no = max((q for q, _ in DECISION if q != "ofrecida"), key=lambda q: n[q])
+            out.append(f"  Ninguna se ofreció; lo que más pasó: {dict(DECISION)[no]}.")
+        ult = [tabla(x) for r in regs for x in lista(r.get("l"))]
+        if ult:
+            u = max(ult, key=lambda x: num(x.get("t")))
+            out.append(f"  La última pieza: {dict(DECISION).get(u.get('q'), u.get('q') or '?')}, {fecha(u.get('t'))}.")
+    if apagada:
+        out.append(f"  La oferta «Ponte esto» está apagada desde el {fecha(min(apagada))}: las piezas nuevas ni se miran.")
     return out
 
 
@@ -618,9 +744,19 @@ def dias_medidos(c: dict, pjs: list) -> list:
     return sorted(out)
 
 
+# 1.7.9 (39): lo que N.Uso cuenta y no es una página (Alfa_Nucleo/Uso.lua, Us.GRUPOS) y el mapa, que se dicen aparte.
+APARTE = ("entradas", "buscadores", "avisos", "mapa")
+PUERTAS = {"tecla": "la tecla", "minimapa": "el minimapa", "esc": "el menú Esc", "recuadro": "el recuadro", "comando": "/alfa",
+           "menu": "el menú de Alfa", "addons": "la lista de addons", "flotante": "el botón flotante", "juego": "los ajustes del juego",
+           "otra": "otro lado (un aviso, Lya, otra ventana)"}
+BUSCADORES = {"ventana": "la ventana de Alfa", "mapa": "la lupa del mapa", "enciclopedia": "la Enciclopedia", "bolsas": "las bolsas"}
+COMO_AVISO = (("toco", "tocaste"), ("x", "cerraste con la X"), ("esc", "cerraste con Esc"), ("solo", "se fueron solos"),
+              ("lya", "los dijo Lya"), ("otro", "los quitó Alfa"))
+
+
 def parte_uso(c: dict, pjs: list, detalle: bool, raiz: pathlib.Path, textos: "Textos | None" = None) -> list:
     u = tabla(en(c, "nucleo", "uso"))
-    p = {k: tabla(v) for k, v in tabla(u.get("p")).items()}
+    p = {k: tabla(v) for k, v in tabla(u.get("p")).items() if k not in APARTE}
     if not p:
         return ["Nada contado todavía (Alfa cuenta el uso desde la 1.7.0)."]
     textos = textos or Textos(raiz)
@@ -633,13 +769,14 @@ def parte_uso(c: dict, pjs: list, detalle: bool, raiz: pathlib.Path, textos: "Te
     out.append("Páginas que abres: " + (", ".join(f"{nombre(k)} {n}" for n, k in vistas) or "ninguna") + ".")
     nunca = [nombre(k) for k in paginas_del_menu(raiz) if not num(tabla(p.get(k)).get("n"))]
     if nunca:
-        out.append("Del menú, sin abrir: " + ", ".join(nunca) + ". (El Mapa abre su propia ventana: aquí no se cuenta.)")
+        out.append("Del menú, sin abrir: " + ", ".join(nunca) + ". (El mapa de Alfa abre su propia ventana: va aparte, abajo.)")
     tocados, sin = [], {}
     for k, x in p.items():
         juntos = {"n": 0, "cuantos": 0}
         usados, quietos = {}, []
         for clave, e in tabla(x.get("b")).items():
-            n, dicho = num(tabla(e).get("n")), textos.decir(str(clave), k != "rutas")
+            n = num(tabla(e).get("n"))
+            dicho = textos.por_pagina.get(k, {}).get(str(clave)) or textos.decir(str(clave), k != "rutas")
             if dicho is None:  # (una misión, un jugador: un renglón de una lista, no un botón de Alfa)
                 juntos["n"] += n
                 juntos["cuantos"] += 1
@@ -659,6 +796,95 @@ def parte_uso(c: dict, pjs: list, detalle: bool, raiz: pathlib.Path, textos: "Te
                    + ("" if detalle else " (--detalle dice cuáles)"))
     if detalle:
         out += [f"  - {nombre(k)}: {' · '.join(l)}" for k, l in sorted(sin.items(), key=lambda x: -len(x[1]))]
+    return out
+
+
+def parte_flecha(c: dict, textos: "Textos") -> list:
+    """1.7.9 (36): lo que haces con la flecha (N.Uso, «flecha»: Alfa_Rutas/Flecha.lua y motor/Alfa/Nav/Arrow.lua). No es
+    una página (no tiene visitas): sus acciones sin tocar se dicen aquí, de las que el código de ahora cuenta."""
+    b = tabla(en(c, "nucleo", "uso", "p", "flecha", "b"))
+    nombres = textos.por_pagina.get("flecha", {})
+    if not b:
+        return ["La flecha: nada medido todavía (se cuenta desde la 1.7.9)."]
+    n = {str(k): num(tabla(v).get("n")) for k, v in b.items()}
+    usadas = sorted(((v, k) for k, v in n.items() if v > 0), reverse=True)
+    lista_ = ", ".join(f"{nombres.get(k, k)} {v:.0f}" for v, k in usadas) or "nada todavía"
+    out = [f"La flecha: {len(usadas)} de {len(nombres) or len(n)} acciones usadas ({lista_})."]
+    quietas = [nombres[k] for k in nombres if not n.get(k)]
+    if quietas:
+        out.append("  Sin tocar: " + ", ".join(quietas) + ".")
+    return out
+
+
+def _cuentas(b: dict) -> dict:
+    return {str(k): num(tabla(v).get("n")) for k, v in tabla(b).items()}
+
+
+def parte_mapa(c: dict, textos: "Textos") -> list:
+    """1.7.9 (39): el mapa de Alfa (N.Uso, «mapa»: Alfa_Mundo/Ventana.lua, Capas.lua y MapaJuego.lua)."""
+    x = tabla(en(c, "nucleo", "uso", "p", "mapa"))
+    b = tabla(x.get("b"))
+    if not x:
+        return ["El mapa: nada medido todavía (se cuenta desde la 1.7.9)."]
+    nombres = textos.por_pagina.get("mapa", {})
+    n = _cuentas(b)
+    out = [f"El mapa: abriste el de Alfa {cuantos(num(x.get('n')), 'vez', 'veces')} y el del juego {cuantos(n.get('juego · abierto', 0), 'vez', 'veces')}."]
+    botones = sorted(((v, k) for k, v in n.items() if v > 0 and not k.startswith("capa · ") and k != "juego · abierto"), reverse=True)
+    out.append("  Botones: " + (", ".join(f"{nombres.get(k, k)} {v:.0f}" for v, k in botones) or "ninguno") + ".")
+    capas = []
+    for k, e in b.items():
+        e = tabla(e)
+        if str(k).startswith("capa · ") and num(e.get("n")):
+            capas.append((num(e.get("n")), str(k)[7:], num(e.get("si")), num(e.get("no"))))
+    if capas:
+        capas.sort(key=lambda t: (-t[0], t[1]))
+        out.append("  Capas que tocaste: " + ", ".join(f"{k} (prendida {si:.0f}, apagada {no:.0f})" for _, k, si, no in capas) + ".")
+    quietos = [v for k, v in nombres.items() if not n.get(k) and k != "juego · abierto"]
+    if quietos and num(x.get("n")):
+        out.append("  Sin tocar: " + ", ".join(quietos) + ".")
+    return out
+
+
+def parte_entradas(c: dict) -> list:
+    """1.7.9 (39): por dónde abres Alfa (N.Uso, «entradas»: quien la abre dice su puerta, Us.Puerta)."""
+    n = _cuentas(en(c, "nucleo", "uso", "p", "entradas", "b"))
+    usadas = sorted(((v, k) for k, v in n.items() if v > 0), reverse=True)
+    if not usadas:
+        return ["Cómo abres Alfa: nada medido todavía (se cuenta desde la 1.7.9)."]
+    out = ["Cómo abres Alfa: " + ", ".join(f"{PUERTAS.get(k, k)} {v:.0f}" for v, k in usadas) + "."]
+    nunca = [v for k, v in PUERTAS.items() if not n.get(k) and k != "otra"]
+    if nunca:
+        out.append("  Nunca por: " + ", ".join(nunca) + ".")
+    return out
+
+
+def parte_buscadores(c: dict) -> list:
+    """1.7.9 (39): cuántas búsquedas terminas en cada buscador (N.Uso, «buscadores»; nunca se guarda el texto)."""
+    n = _cuentas(en(c, "nucleo", "uso", "p", "buscadores", "b"))
+    usadas = sorted(((v, k) for k, v in n.items() if v > 0), reverse=True)
+    if not usadas:
+        return ["Búsquedas: nada medido todavía (se cuenta desde la 1.7.9)."]
+    out = ["Búsquedas terminadas: " + ", ".join(f"{BUSCADORES.get(k, PAGINAS.get(k, k))} {v:.0f}" for v, k in usadas) + "."]
+    nunca = [v for k, v in BUSCADORES.items() if not n.get(k)]
+    if nunca:
+        out.append("  Sin usar: " + ", ".join(nunca) + ".")
+    return out
+
+
+def parte_avisos(c: dict, detalle: bool) -> list:
+    """1.7.9 (39): cada aviso de Alfa (N.Uso, «avisos»: «firma · id o título»), cuántas veces salió y cómo se fue."""
+    b = {str(k): tabla(v) for k, v in tabla(en(c, "nucleo", "uso", "p", "avisos", "b")).items()}
+    total = sum(num(e.get("n")) for e in b.values())
+    if not total:
+        return ["Avisos: nada medido todavía (se cuentan desde la 1.7.9)."]
+    suma = {q: sum(num(e.get(q)) for e in b.values()) for q, _ in COMO_AVISO}
+    out = [f"Avisos: salieron {total:.0f} ({len(b)} distintos); " + ", ".join(f"{t} {suma[q]:.0f}" for q, t in COMO_AVISO if suma[q]) + "."]
+    solos = sorted(((num(e.get("solo")), num(e.get("n")), k) for k, e in b.items() if num(e.get("solo"))), key=lambda t: (-t[0], t[2]))
+    if solos:
+        out.append("  Los que más se van solos: " + ", ".join(f"{k} {s:.0f} de {n_:.0f}" for s, n_, k in (solos if detalle else solos[:8])) + ".")
+    tocados = sorted(((num(e.get("toco")), num(e.get("n")), k) for k, e in b.items() if num(e.get("toco"))), key=lambda t: (-t[0], t[2]))
+    if tocados:
+        out.append("  Los que más tocas: " + ", ".join(f"{k} {t:.0f} de {n_:.0f}" for t, n_, k in (tocados if detalle else tocados[:5])) + ".")
     return out
 
 
@@ -719,7 +945,12 @@ def informe(ruta: pathlib.Path, personajes: list, detalle: bool = False, raiz: p
     seccion("4. EXPERIENCIA Y ORO POR HORA", lambda: parte_ritmo(pjs, detalle) + parte_vueltas(pjs))
     seccion("5. LO QUE FALTABA CONFIRMAR", parte_confirmar, c, raiz)
     seccion("6. LO QUE APRENDIÓ DE FOREVER", parte_aprendido, c, raiz)
-    seccion("7. QUÉ USAS DE ALFA", lambda: parte_uso(c, pjs, detalle, raiz, textos) + parte_equipo(c, pjs))
+    def uso():
+        t = textos or Textos(raiz)
+        return (parte_uso(c, pjs, detalle, raiz, t) + parte_mapa(c, t) + parte_entradas(c) + parte_buscadores(c)
+                + parte_avisos(c, detalle) + parte_flecha(c, t) + parte_equipo(c, pjs))
+
+    seccion("7. QUÉ USAS DE ALFA", uso)
     seccion("8. LO QUE PESA LO GUARDADO", parte_peso, todo, de)
     nombres = nombres_privados(c, pjs)
     return [tapar(l, nombres) for l in out], True

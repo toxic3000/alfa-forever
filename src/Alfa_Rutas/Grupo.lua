@@ -7,6 +7,9 @@
 -- con «Llamar a la manada» (La Jauría: AlfaManada.Llamar si existe, si no su
 -- comando «/alfa manada llamar»). Ya en grupo no hace falta: no se dice. Una
 -- vez por misión en la sesión («Entendido» la guarda). Ajuste rutas.avisoElite.
+-- 1.7.9 (78): según tu nivel y el de la misión (Gr.NivelElite): 5 o más niveles
+-- arriba, no sale; de 2 a 4 arriba, «a tu nivel se puede solo, con cuidado»; si
+-- no, la de siempre con los dos niveles. Sin niveles conocidos, la de siempre.
 --
 -- Compartir: en grupo, si alguien no tiene una misión de tu registro que se
 -- puede compartir (C_QuestLog.IsPushableQuest) y le alcanza el nivel, el
@@ -136,10 +139,29 @@ function Gr.Llamar()
 	return false
 end
 
+-- 1.7.9 (78): el nivel de la misión (el del juego si la llevas; si no, el de los datos) y el tuyo.
+Gr.SOBRA, Gr.CUIDADO = 5, 2 -- niveles arriba de la misión: no sale / «con cuidado»
+function Gr.NivelElite(qid)
+	if not qid then return nil end
+	local Cp = CP()
+	local nm = Cp and Cp.NivelMision and tonumber(leer((Cp.NivelMision(qid)))) or nil
+	if not nm or nm <= 0 then
+		local C = CX()
+		local q = C and C.Mision and C.Mision(qid)
+		nm = type(q) == "table" and tonumber(q.level) or nil
+	end
+	if not nm or nm <= 0 then return nil end
+	local yo = UnitLevel and tonumber(leer(UnitLevel("player"))) or nil
+	if not yo or yo <= 0 then return nil end
+	return nm, yo
+end
+
 local function avisoElite(v, live)
 	if not on("avisoElite") or enGrupo() then return nil end
 	local el = Gr.Elite(v, live)
 	if not el then return nil end
+	local nm, yo = Gr.NivelElite(el.quest)
+	if nm and yo - nm >= Gr.SOBRA then return nil end -- (ya le sobras: no hace falta decirlo)
 	local nombre = el.titulo and M.Citar(el.titulo) or L["Lo que sigue"]
 	local titulo
 	if el.tipo == "group" then
@@ -150,6 +172,12 @@ local function avisoElite(v, live)
 	local puede = Gr.PuedeLlamar()
 	local d = { tono = "mazmorra", icono = "ic-manada", titulo = titulo,
 		texto = puede and L["Mejor con la manada: llámala y cacen juntos."] or L["Mejor no ir sin compañía: puede salir caro."] }
+	if nm and yo - nm >= Gr.CUIDADO then
+		d.texto = format(L["Es de nivel %d y tú eres %d: a tu nivel se puede solo, con cuidado."], nm, yo)
+	elseif nm then
+		d.texto = format(puede and L["Es de nivel %d y tú eres %d. Mejor con la manada: llámala y cacen juntos."]
+			or L["Es de nivel %d y tú eres %d. Mejor no ir sin compañía: puede salir caro."], nm, yo)
+	end
 	local function entendido() vistas[el.clave] = true if M.Rastreador then M.Rastreador.Luego() end end
 	if puede then
 		d.uno = { L["Llamar a la manada"], function() Gr.Llamar() entendido() end }

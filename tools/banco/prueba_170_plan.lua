@@ -282,6 +282,8 @@ end)
 
 PASO("en la pelea: se repinta sin mover tus botones ni tocar el ratón", function()
   conGuia()
+  -- (1.7.9, 38: «Empezar» renueva el de la plantilla que tenías, con lo hecho; aquí va uno nuevo)
+  for _, x in ipairs(Pl.Lista()) do if x.plantilla == "montura" then Pl.Borrar(x.id) end end
   seguir(Pl.DesdePlantilla("montura"))
   local p, lock = Rs.Piezas(), InCombatLockdown
   local arriba = arribaDe(p.ahora)

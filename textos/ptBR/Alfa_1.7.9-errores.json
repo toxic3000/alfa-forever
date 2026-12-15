@@ -1,0 +1,11 @@
+{
+  "El juego no confirmó tus talentos y tu árbol sigue igual. Vuelve a aplicarlos en un momento o ponlos en la ventana de talentos (tecla N).": "O jogo não confirmou seus talentos e sua árvore continua igual. Aplique de novo daqui a pouco ou coloque na janela de talentos (tecla N).",
+  "Ya usaste todos tus puntos y estás en el nivel máximo: este plan pide más puntos de los que hay, así que %s ya no cabe.": "Você já usou todos os seus pontos e está no nível máximo: este plano pede mais pontos do que existem, então %s não cabe mais.",
+  "Con 1 de tus %d puntos libres se compra 1 rango de %s:": "Com 1 dos seus %d pontos livres você compra 1 grau de %s:",
+  "Con %d de tus %d puntos libres se compran estos rangos de %s:": "Com %d dos seus %d pontos livres você compra estes graus de %s:",
+  "%d aviso del sistema": "%d aviso do sistema",
+  "%d avisos del sistema": "%d avisos do sistema",
+  "%d jefes vencidos con su nombre; %d sin nombre.": "%d chefes derrotados com nome; %d sem nome.",
+  "¿Cada jefe que vences queda con su nombre?": "Cada chefe que você derrota fica com o nome?",
+  "Vence al último jefe de una mazmorra y sal enseguida; luego abre su mapa.": "Derrote o último chefe de uma masmorra e saia logo; depois abra o mapa dela."
+}

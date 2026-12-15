@@ -22,6 +22,11 @@
 --     Alfa que tardó 6 ms o más («X 12; Y 8»); otros = los otros addons de Alfa («Rutas 12; Inicio 8»); clic =
 --     el botón de Alfa que acababas de tocar; pag = su página; carga = bajo una pantalla de carga; pelea.
 --     tironesE = lo mismo, los MAX_ENTRADA más largos de los primeros 30 s
+--     1.7.9 (17): mem/memA se cuentan bajo la pantalla de carga de la entrada (ya no a los 30 s: contar por addon cuesta
+--     22-30 ms); serieL = la memoria de TODOS los addons (collectgarbage, barato) cada 5 min fuera de pelea,
+--     { "min;KB", ... } (no es solo de Alfa: va aparte de serie)
+--     1.7.9 (26): cargaA = lo que tardó en cargar cada addon de Alfa antes de entrar, { [nombre corto] = ms }
+--     (motor/Alfa/Base/Ciclo.lua); recarga = true si la entrada fue un /reload (se cuenta aparte)
 -- pk = el momento más largo de un addon de Alfa (ms) y de = cuál; c5/c10/c50 = cuántos
 -- cuadros pasaron de 5/10/50 ms (C_AddOnProfiler, si el juego lo trae y responde).
 --   N.Medidas.Entradas() -> el anillo      N.Medidas.Texto() -> líneas para el chat
@@ -264,7 +269,7 @@ local function vigilar()
 		if InCombatLockdown and InCombatLockdown() then mas.pelea = true end
 		anotarTiron(suma, quien, que, mas)
 	end
-	vigia:SetScript("OnUpdate", function(self, dt)
+	vigia:SetScript("OnUpdate", function(self, dt) -- trampa: ok (es quien mide: no se mide a sí mismo)
 		local ms = todos(LAST)
 		if issecretvalue and issecretvalue(ms) then self:Hide() return end
 		local mem = memoriaLua()
@@ -298,12 +303,112 @@ end
 M.Vigilar = vigilar
 
 ---------------------------------------------------------------------------
+-- 1.7.9 (18): quién de Alfa aparta la memoria. El juego recogió de 31 a 55 MB de basura de un jalón en cuadros con
+-- tirones de 35-611 ms, y el reloj medía el tiempo de cada tarea pero nadie cuánta memoria apartaba. Ahora los embudos
+-- (los eventos de N.Evento, las tareas del reloj, los temporizadores y los OnUpdate/OnEvent envueltos con N.Medir)
+-- suman los KB que aparta cada clave: B.AlApartar(tipo, clave, sub, kb). Solo números en tablas que ya existen (la
+-- primera vez de cada clave, una tabla): medir no hace basura. Lo que el juego recoge en medio da una resta negativa:
+-- no cuenta (se pierde poco: la cuenta es de lo que más aparta, no exacta).
+--   M.Apartado(n) -> { { que = "tarea rutas.planes", kb = 12345 }, ... } las n claves que más apartaron en la sesión
+---------------------------------------------------------------------------
+local aparta = {} -- tipo -> clave -> sub (0 si no hay) -> KB
+-- (revisión 1.7.9, 18: con tope. Varias tareas llevan un id en su clave —«comercio.materiales.<objeto>»,
+-- «uso.vistos.<clave>», «rutas.escolta.<misión>»— y cada id dejaba su tabla hasta el /reload. Pasadas TOPE_APARTADO
+-- claves de un tipo, se quedan con su nombre la mitad que más apartó y lo demás se suma en «otras»: el total no cambia.)
+local TOPE_APARTADO, OTRAS = 250, "\0otras"
+M.TOPE_APARTADO = TOPE_APARTADO
+local cuantas = {} -- tipo -> claves guardadas
+local function podarApartado(tipo, t)
+	local l = {}
+	for clave, c in pairs(t) do
+		if clave ~= OTRAS then
+			local s = 0
+			for _, kb in pairs(c) do s = s + kb end
+			l[#l + 1] = { clave, s }
+		end
+	end
+	table.sort(l, function(a, b) return a[2] > b[2] end)
+	local otras = t[OTRAS] or {}
+	local quedan = floor(TOPE_APARTADO / 2)
+	for i = quedan + 1, #l do
+		otras[0] = (otras[0] or 0) + l[i][2]
+		t[l[i][1]] = nil
+	end
+	t[OTRAS] = otras
+	cuantas[tipo] = math.min(quedan, #l) + 1
+end
+local function apartar(tipo, clave, sub, kb)
+	local t = aparta[tipo]
+	if not t then t = {} aparta[tipo] = t end
+	if clave == nil then clave = "?" end
+	local c = t[clave]
+	if not c then
+		c = {}
+		t[clave] = c
+		local n = (cuantas[tipo] or 0) + 1
+		cuantas[tipo] = n
+		if n > TOPE_APARTADO then
+			podarApartado(tipo, t)
+			c = t[clave] -- (la nueva, recién llegada, pudo irse a «otras»)
+			if not c then c = t[OTRAS] sub = 0 end
+		end
+	end
+	sub = sub or 0
+	c[sub] = (c[sub] or 0) + kb
+end
+M.Apartar = apartar
+local function nombreDe(tipo, clave, sub)
+	if clave == OTRAS then return (tipo == "tarea" and "tareas" or tostring(tipo)) .. " (otras)" end
+	if tipo == "evento" then return tostring(clave) .. " #" .. tostring(sub) end
+	if tipo == "temporizador" then return "temporizador " .. (deDonde(clave) or "?") end
+	if tipo == "tarea" then return "tarea " .. tostring(clave) end
+	return tostring(clave) -- (script: ya trae «OnUpdate archivo:línea»)
+end
+function M.Apartado(n)
+	local l = {}
+	for tipo, t in pairs(aparta) do
+		for clave, c in pairs(t) do
+			for sub, kb in pairs(c) do l[#l + 1] = { tipo, clave, sub, kb } end
+		end
+	end
+	table.sort(l, function(a, b) return a[4] > b[4] end)
+	local out = {}
+	for i = 1, math.min(n or 5, #l) do
+		local x = l[i]
+		out[i] = { que = nombreDe(x[1], x[2], x[3] ~= 0 and x[3] or nil), kb = floor(x[4] + 0.5) }
+	end
+	return out
+end
+function M.OlvidarApartado() aparta, cuantas = {}, {} end -- (para el banco)
+-- (desde que cargó Alfa: así se ve también lo de la entrada)
+if type(B) == "table" then B.AlApartar = apartar end
+-- Las líneas de /alfa rendimiento: las 5 que más apartaron en esta sesión
+local function lineaApartado(l)
+	local partes = {}
+	for i, x in ipairs(l) do partes[i] = format("%s %.1f MB", x.que, x.kb / 1024) end
+	return table.concat(partes, " · ")
+end
+
+---------------------------------------------------------------------------
 -- 1.5.9 (memoria): la memoria a lo largo de la sesión. Contar la memoria le cuesta al juego (recorre
 -- la de todos los addons): a los 30 s, luego en cada pantalla de carga (ahí no se nota; a lo más una
 -- cada 5 min) y, si contarla salió barata, cada 10 min fuera de pelea.
+-- 1.7.9 (17): contarla por addon costó 22-30 ms en tu juego, así que la de cada 10 min nunca corría (una sesión de horas
+-- tenía 2 puntos). Ahora, por addon, solo bajo una pantalla de carga (la de la entrada también) y al salir; jugando, cada
+-- CADA_LIGERA s fuera de pelea, el total barato de todos los addons (collectgarbage: no recorre nada) en serieL.
 ---------------------------------------------------------------------------
-local CADA, CADA_PANTALLA, BARATA, MAX_SERIE, SERIES = 600, 300, 8, 18, 3
+local CADA_PANTALLA, MAX_SERIE, SERIES = 300, 18, 3
+local CADA_LIGERA, MAX_SERIE_L = 300, 48
+M.CADA_LIGERA = CADA_LIGERA
 local ultimaMuestra, costoMuestra = -1e9, nil
+-- (una sesión muy larga: se queda una de cada dos, y la última)
+local function podarSerie(s, tope)
+	if #s <= tope then return s end
+	local corta = {}
+	for i = 1, #s - 1, 2 do corta[#corta + 1] = s[i] end
+	corta[#corta + 1] = s[#s]
+	return corta
+end
 local function muestra()
 	if not actual then return nil end
 	local reloj = rawget(_G, "debugprofilestop")
@@ -326,21 +431,51 @@ local function muestra()
 	local s = type(actual.serie) == "table" and actual.serie or {}
 	actual.serie = s
 	s[#s + 1] = format("%d;%d;%s", floor((ahora - (t0 or ahora)) / 60 + 0.5), total, table.concat(partes, ","))
-	-- (una sesión muy larga: se queda una de cada dos, y la última)
-	if #s > MAX_SERIE then
-		local corta = {}
-		for i = 1, #s - 1, 2 do corta[#corta + 1] = s[i] end
-		corta[#corta + 1] = s[#s]
-		actual.serie = corta
-	end
+	actual.serie = podarSerie(s, MAX_SERIE)
 	return total, top
 end
 M.Muestra = muestra
-local function muestraSiToca(pantalla)
+-- 1.7.9 (17): el total barato (todos los addons, sin pedirle al juego que cuente) -> KB | nil. Nada en pelea.
+local function muestraLigera()
+	if not actual or (InCombatLockdown and InCombatLockdown()) then return nil end
+	local kb = memoriaLua()
+	if not kb then return nil end
 	local ahora = GetTime and GetTime() or 0
-	if ahora - ultimaMuestra < (pantalla and CADA_PANTALLA or CADA) then return end
+	local s = type(actual.serieL) == "table" and actual.serieL or {}
+	s[#s + 1] = format("%d;%d", floor((ahora - (t0 or ahora)) / 60 + 0.5), floor(kb))
+	actual.serieL = podarSerie(s, MAX_SERIE_L)
+	return kb
+end
+M.MuestraLigera = muestraLigera
+-- 1.7.9 (16): contar la memoria (22-30 ms en el juego: no se parte) va sola en su cuadro. A los 30 s de entrar caían
+-- juntos esta cuenta, la flecha que por fin carga su mapa a pie (Buscador.lua, ENTRANDO = 30) y un paquete de
+-- senderos: 36-50 ms en 4 de 5 sesiones. Ahora espera un cuadro donde Alfa aún no hizo nada (N.Tarea.Libre, a lo más
+-- SOLO_CUADROS) y lo gasta entero (N.Tarea.Gastar): lo de fondo que venga después en ese cuadro cede.
+M.SOLO_CUADROS = 30
+M.enSolo = 0 -- (para el banco: cuántas veces esperó)
+local function enCuadroSolo(clave, fn)
+	local T = N.Tarea
+	if not (T and T.Libre and T.Gastar and N.PorPedazos) then return fn() end
+	local intentos = 0
+	local reloj = rawget(_G, "debugprofilestop")
+	N.PorPedazos(function()
+		intentos = intentos + 1
+		if not T.Libre() and intentos < M.SOLO_CUADROS then
+			M.enSolo = M.enSolo + 1
+			return true
+		end
+		local t0 = type(reloj) == "function" and reloj() or nil
+		N.Intentar(clave, fn)
+		if t0 then T.Gastar(t0) end
+	end)
+end
+M.EnCuadroSolo = enCuadroSolo
+-- pantalla = bajo una pantalla de carga (ahí, por addon); si no, solo el total barato (1.7.9, 17)
+local function muestraSiToca(pantalla)
+	if not pantalla then return muestraLigera() end
+	local ahora = GetTime and GetTime() or 0
+	if ahora - ultimaMuestra < CADA_PANTALLA then return end
 	if InCombatLockdown and InCombatLockdown() then return end
-	if not pantalla and costoMuestra and costoMuestra > BARATA then return end
 	muestra()
 end
 M.MuestraSiToca = muestraSiToca
@@ -357,6 +492,40 @@ function M.Serie(e)
 	end
 	return out
 end
+-- 1.7.9 (17): -> { { min, KB de todos los addons }, ... } de una entrada
+function M.SerieL(e)
+	local out = {}
+	for _, s in ipairs(type(e) == "table" and type(e.serieL) == "table" and e.serieL or {}) do
+		local m, kb = tostring(s):match("^(%d+);(%d+)$")
+		if m then out[#out + 1] = { tonumber(m), tonumber(kb) } end
+	end
+	return out
+end
+
+-- 1.7.9 (26): lo que tardó en cargar cada addon de Alfa (Ciclo.lua: B.medidas.cargas) -> { [nombre corto] = ms } | nil
+local function cargasDeAhora(med)
+	local l = type(med) == "table" and type(med.cargas) == "table" and med.cargas or nil
+	if not l then return nil end
+	local out, hay = {}, false
+	for _, x in ipairs(l) do
+		local ms = type(x) == "table" and num(x[2])
+		if ms and type(x[1]) == "string" then
+			out[(x[1]:gsub("^Alfa_", ""))] = floor(ms * 10 + 0.5) / 10
+			hay = true
+		end
+	end
+	return hay and out or nil
+end
+-- -> { { nombre, ms }, ... } los n que más tardaron en cargar en la entrada e (n = todos si nil)
+function M.LentosCarga(e, n)
+	local l = {}
+	for nombre, ms in pairs(type(e) == "table" and type(e.cargaA) == "table" and e.cargaA or {}) do
+		if num(ms) then l[#l + 1] = { tostring(nombre), ms } end
+	end
+	table.sort(l, function(a, b) if a[2] ~= b[2] then return a[2] > b[2] end return a[1] < b[1] end)
+	if n then for i = #l, n + 1, -1 do l[i] = nil end end
+	return l
+end
 
 -- (las cuentas del perfilador son desde que se abrió el juego: se guarda la de al entrar)
 local function resta(r)
@@ -371,13 +540,14 @@ local function entrar()
 	local med = type(B) == "table" and B.medidas or {}
 	local carga = (med.start and med.last) and floor(med.last - med.start + 0.5) or nil
 	actual = { v = tostring(N.version or "dev"), f = date and date("%d/%m %H:%M") or "", carga = carga }
+	actual.cargaA = cargasDeAhora(med) -- (1.7.9, 26)
 	t0 = GetTime and GetTime() or 0
 	base = M.Perfilador()
 	local l = M.Entradas()
 	l[#l + 1] = actual
 	while #l > MAX do table.remove(l, 1) end
 	-- 1.5.9: la serie de memoria, solo de las últimas sesiones (lo guardado no crece)
-	for i = 1, #l - SERIES do if type(l[i]) == "table" then l[i].serie = nil end end
+	for i = 1, #l - SERIES do if type(l[i]) == "table" then l[i].serie, l[i].serieL = nil, nil end end
 	tirones, tironesE, enEntrada, ultimaMuestra, costoMuestra = {}, {}, true, -1e9, nil
 	vigilar() -- (1.7.1: desde que entras; antes, a los 30 s)
 	-- A los 30 s, fuera de pelea: lo que costó arrancar, la memoria y los primeros tirones.
@@ -386,16 +556,19 @@ local function entrar()
 			local function anotar()
 				if not actual then return end
 				actual.arranque = med.login and floor(med.login + 0.5) or nil
-				actual.mem, actual.memA = muestra()
+				-- (1.7.9, 17: la memoria por addon ya se contó bajo la pantalla de carga; aquí, solo el total barato)
+				muestraLigera()
 				actual.entrada = resta(M.Perfilador())
 				-- (1.7.1, L2: la sesión empieza medio segundo después: su primer «tirón» era siempre esta cuenta)
 				N.Despues(0.5, function()
 					enEntrada = false
 					vigilar() -- (si el perfilador no contestaba al entrar)
 				end)
-				if N.Cada then N.Cada("nucleo.memoria", CADA, function() muestraSiToca(false) end, { fueraDeCombate = true }) end
+				if N.Cada then N.Cada("nucleo.memoria", CADA_LIGERA, function() muestraSiToca(false) end, { fueraDeCombate = true }) end
 			end
-			if N.FueraDeCombate then N.FueraDeCombate("nucleo.medidas", anotar) else anotar() end
+			-- (1.7.9, 16: en su propio cuadro)
+			local function solo() enCuadroSolo("medidas.entrada", anotar) end
+			if N.FueraDeCombate then N.FueraDeCombate("nucleo.medidas", solo) else solo() end
 		end)
 	end
 end
@@ -427,6 +600,10 @@ local function salir()
 	pcall(collectgarbage, "collect")
 	actual.memFin, actual.memFinA = muestra()
 	actual.memBruta = bruta
+	-- 1.7.9 (18): las 5 claves que más memoria apartaron, { "que=KB", ... }
+	local ap = {}
+	for i, x in ipairs(M.Apartado(5)) do ap[i] = x.que .. "=" .. x.kb end
+	actual.aparta = #ap > 0 and ap or nil
 	if bruta and actual.memFin and bruta > actual.memFin then actual.memBasura = bruta - actual.memFin end
 end
 M.Entrar, M.Salir = entrar, salir -- (para el banco)
@@ -436,6 +613,12 @@ if N.Evento then
 	N.Evento("PLAYER_LOGOUT", salir)
 	-- 1.5.9: una pantalla de carga a media sesión (mazmorra, barco, portal)
 	N.Evento("PLAYER_ENTERING_WORLD", function(_, inicial, recarga)
+		-- 1.7.9 (17 y 26): la pantalla de carga de la entrada (o de un /reload): la memoria por addon, ahí no se nota
+		if (inicial == true or recarga == true) and actual and not actual.mem then
+			actual.recarga = recarga == true or nil
+			actual.mem, actual.memA = muestra()
+			return
+		end
 		if inicial == false and recarga == false and actual and actual.mem then
 			-- 1.7.9: la primera pantalla de carga da la base limpia (memL: sin basura, como memFin); ahí no se nota
 			if not actual.memL and not (InCombatLockdown and InCombatLockdown()) then
@@ -459,6 +642,12 @@ M.AgregarLineas(function()
 	local g, s, n = c and num(c.grupo) or 0, c and num(c.solo) or 0, c and num(c.noSe) or 0
 	if g + s + n == 0 then return nil end
 	return { format(T("Tus líneas de misiones en grupo: %d al grupo, %d solo en tu chat (nadie más la llevaba) y %d sin saberlo."), g, s, n) }
+end)
+-- 1.7.9 (18): lo que más memoria apartó en esta sesión
+M.AgregarLineas(function()
+	local l = M.Apartado(5)
+	if #l == 0 then return nil end
+	return { format(T("Lo que más memoria apartó en esta sesión: %s"), lineaApartado(l)) }
 end)
 local function conExtras(out)
 	for _, fn in ipairs(extras) do
@@ -538,6 +727,23 @@ function M.Texto(n)
 				if quien then
 					out[#out + 1] = "    " .. format(T("lo que más creció: %s, de %.1f a %.1f MB"), quien, a[quien] / 1024, b[quien] / 1024)
 				end
+			end
+			-- 1.7.9 (17): todos los addons, cada 5 min (lo barato; no es solo Alfa)
+			local serieL = M.SerieL(e)
+			if #serieL >= 2 then
+				local partes, salto = {}, math.max(1, math.ceil(#serieL / 8))
+				for k = 1, #serieL do
+					if (k - 1) % salto == 0 or k == #serieL then partes[#partes + 1] = format("%d min %.0f MB", serieL[k][1], serieL[k][2] / 1024) end
+				end
+				out[#out + 1] = "    " .. format(T("la memoria de todos tus addons en la sesión: %s"), table.concat(partes, " · "))
+			end
+			-- 1.7.9 (26): los tres addons de Alfa que más tardaron en cargar (un /reload, aparte)
+			local lentos = M.LentosCarga(e, 3)
+			if #lentos > 0 and lentos[1][2] >= 1 then -- (en el banco todo carga en 0 ms)
+				local partes = {}
+				for k, x in ipairs(lentos) do partes[k] = format("%s %d ms", x[1], floor(x[2] + 0.5)) end
+				out[#out + 1] = "    " .. format(e.recarga and T("lo que más tardó en cargar (con /reload): %s") or T("lo que más tardó en cargar: %s"),
+					table.concat(partes, " · "))
 			end
 			if type(e.tareaDe) == "string" and num(e.tarea) then
 				out[#out + 1] = "    " .. format(T("su trabajo de fondo más largo: %d ms (%s)"), floor(e.tarea + 0.5), corto(e.tareaDe))

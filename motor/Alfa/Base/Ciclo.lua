@@ -66,11 +66,31 @@ local function conectar()
 	if t0 then B.medidas.login = debugprofilestop() - t0 end
 end
 
+-- 1.7.9 (26): lo que tardó en cargar cada addon de Alfa antes de entrar. La carga de Alfa varió de 542 a 10 099 ms y solo
+-- se guardaba el total. Cada ADDON_LOADED (de cualquier addon: los de otros que cargan en medio no se cuentan a Alfa)
+-- cierra el tramo del que acaba de cargar. El primero, Alfa, desde su primer archivo (Base.lua, B.medidas.start);
+-- Alfa_Idioma carga antes que Alfa y se mide solo (AlfaIdiomaMs, src/Alfa_Idioma/Idioma.lua).
+--   B.medidas.cargas = { { nombre, ms }, ... } en el orden en que cargaron (Alfa_Nucleo/Medidas.lua lo guarda)
+local cargas = {}
+B.medidas.cargas = cargas
+local previo = B.medidas.start
 local function alCargarAddon(_, nombre)
 	if type(nombre) ~= "string" then return end
 	if nombre == ADDON and not cargado then cargar() end
 	-- El último addon de Alfa que cargó antes de entrar (/alfa rendimiento).
-	if not conectado and nombre:sub(1, 4) == "Alfa" and debugprofilestop then B.medidas.last = debugprofilestop() end
+	if not conectado and debugprofilestop then
+		local t = debugprofilestop()
+		if nombre:sub(1, 4) == "Alfa" then
+			B.medidas.last = t
+			if previo and t >= previo then cargas[#cargas + 1] = { nombre, t - previo } end
+		end
+		previo = t
+	end
+end
+-- (Alfa_Idioma, que cargó antes que nadie de Alfa)
+do
+	local ms = rawget(_G, "AlfaIdiomaMs")
+	if type(ms) == "number" and ms >= 0 then cargas[1] = { "Alfa_Idioma", ms } end
 end
 
 local function alEntrar()

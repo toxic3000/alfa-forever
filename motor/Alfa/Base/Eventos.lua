@@ -21,6 +21,7 @@ local marco = CreateFrame("Frame")
 B.marcoEventos = marco
 
 local reloj = type(debugprofilestop) == "function" and debugprofilestop or function() return 0 end
+local gcount = type(collectgarbage) == "function" and collectgarbage or function() return 0 end
 local LENTO = 6 -- ms
 B.LENTO = LENTO
 
@@ -104,6 +105,9 @@ marco:SetScript("OnEvent", function(_, ev, ...)
 	local lento = B.AlLento
 	local t0 = lento and reloj() or nil
 	local desde, mayor = t0, 0
+	-- (1.7.9, 18: la memoria que aparta cada oyente; solo con alguien sumando)
+	local apartar = B.AlApartar
+	local m0 = apartar and gcount("count") or nil
 	for i = 1, n do
 		local o = lista[i]
 		if o and o.vivo then
@@ -113,6 +117,11 @@ marco:SetScript("OnEvent", function(_, ev, ...)
 				if t1 - t0 >= LENTO then llamar(lento, ev, i, t1 - t0) end
 				if t1 - t0 > mayor then mayor = t1 - t0 end
 				t0 = t1
+			end
+			if m0 then
+				local m1 = gcount("count")
+				if m1 > m0 then apartar("evento", ev, i, m1 - m0) end
+				m0 = m1
 			end
 		end
 	end
@@ -127,4 +136,47 @@ marco:SetScript("OnEvent", function(_, ev, ...)
 	end
 end)
 
-B.Publicar("Evento", "QuitarEvento")
+---------------------------------------------------------------------------
+-- 1.7.9 (25): los OnEvent y OnUpdate propios, medidos como los eventos
+---------------------------------------------------------------------------
+-- 4 de 13 tirones de la 1.7.8 salieron sin causa: Alfa tenía 47 marcos con su propio RegisterEvent y 73 OnUpdate que
+-- no pasaban por este marco ni por el reloj. N.Medir envuelve uno: si tarda B.LENTO ms o más lo dice en B.AlLento
+-- (el tirón sale con «OnUpdate Nucleo/Kit/Ventanas.lua:123») y la memoria que aparta va a B.AlApartar (18).
+--   N.Medir(fn, que?) -> fn    que = cómo se llama en las medidas (de fábrica, «Script archivo:línea» de quien lo
+--                               envuelve). Sin nadie midiendo, solo una pregunta de más; no crea basura. Un error en fn
+--                               sale como siempre (no se protege: no cambia nada de lo que hacía).
+--   N.Script(marco, script, fn, que?)   marco:SetScript(script, N.Medir(fn, «script archivo:línea»))
+-- tools/trampas.py --scripts falla con un SetScript("OnUpdate"/"OnEvent") propio nuevo sin medir.
+local function dondeLlama(nivel, script)
+	local f = rawget(_G, "debugstack")
+	local s = type(f) == "function" and f(nivel, 1, 0) or nil
+	local mod, archivo, linea
+	if type(s) == "string" then mod, archivo, linea = s:match("(Alfa[%w_]*)[/\\]([^%]:\"\n]+%.lua)[%]\"]*:(%d+)") end
+	if not mod then return tostring(script or "Script") end
+	return tostring(script or "Script") .. " " .. (mod:gsub("^Alfa_", "")) .. "/" .. (archivo:gsub("\\", "/")) .. ":" .. linea
+end
+local function medido(fn, que)
+	return function(...)
+		local lento, apartar = B.AlLento, B.AlApartar
+		if not (lento or apartar) then return fn(...) end
+		local t0 = reloj()
+		local m0 = apartar and gcount("count") or nil
+		fn(...)
+		local d = reloj() - t0
+		if lento and d >= LENTO then llamar(lento, que, nil, d) end
+		if m0 then
+			local m1 = gcount("count")
+			if m1 > m0 then apartar("script", que, nil, m1 - m0) end
+		end
+	end
+end
+function B.Medir(fn, que)
+	if type(fn) ~= "function" then return fn end
+	return medido(fn, que or dondeLlama(3))
+end
+function B.Script(marco, script, fn, que)
+	if type(fn) ~= "function" then return marco:SetScript(script, fn) end
+	return marco:SetScript(script, medido(fn, que or dondeLlama(3, script)))
+end
+
+B.Publicar("Evento", "QuitarEvento", "Medir", "Script")

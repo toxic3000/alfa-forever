@@ -16,6 +16,11 @@
 --   Zm.Agrupar(lista, modo) -> { { clave, nombre, misiones, aqui, mazmorra, todas }, ... }
 --   Zm.Plegado(clave) / Zm.Plegar(clave, si)          (cada grupo se pliega; se recuerda mientras juegas)
 --   Zm.Olvidar()                                       (para el banco: vuelve a leer cada misión)
+-- 1.7.9 (59): dentro de una mazmorra que se sabe y con misiones de ahí, los grupos de otras zonas empiezan
+-- escondidos (g.fuera) y la página los cuenta en una sola línea («y N misiones de otras zonas»); solo esa visita: al
+-- salir, como estaban. Sin saber la mazmorra (o sin misiones de ahí), nada se esconde.
+--   Zm.VerOtras()        (el clic en esa línea: lo de otras zonas, a la vista hasta salir)
+--   Zm.Visita() -> { mz, verOtras } | nil
 
 local ADDON, M = ...
 local L, N = M.L, M.N
@@ -44,6 +49,14 @@ end
 local plegados = {}
 function Zm.Plegado(clave) return plegados[clave] == true end
 function Zm.Plegar(clave, si) plegados[clave] = si and true or nil end
+
+-- (1.7.9, 59: la visita a la mazmorra donde estás)
+local visita
+function Zm.Visita() return visita end
+function Zm.VerOtras() if visita then visita.verOtras = true end end
+-- (revisión: cada pantalla de carga termina la visita, aunque Mis misiones esté cerrada al salir; antes solo se
+-- olvidaba al repintar la página afuera, y otra vuelta a la misma mazmorra seguía con lo de otras zonas a la vista)
+N.Evento("PLAYER_ENTERING_WORLD", function() visita = nil end)
 
 local function AD()
 	local a = rawget(_G, "AlfaDatos")
@@ -216,6 +229,19 @@ function Zm.Agrupar(lista, modo)
 				or (yo.texto ~= nil and (g.nombre == yo.texto or g.cab == yo.texto))) or false
 		end
 		g.tuContinente = yo.c ~= nil and (modo == "continente" and g.mapa == yo.c or continente(g.mapa) == yo.c) or false
+	end
+	-- 1.7.9 (59): dentro de la mazmorra (sabida y con misiones de ahí), lo de otras zonas, escondido esta visita
+	local mzAqui
+	if modo == "zona" and yo.mz then
+		for _, g in ipairs(grupos) do if g.aqui and g.mz == yo.mz then mzAqui = yo.mz end end
+	end
+	if not mzAqui then
+		if not yo.mz then visita = nil end
+	elseif not (visita and visita.mz == mzAqui) then
+		visita = { mz = mzAqui }
+	end
+	if mzAqui and visita and not visita.verOtras then
+		for _, g in ipairs(grupos) do if not g.aqui then g.fuera = true end end
 	end
 	sort(grupos, function(a, b)
 		if a.aqui ~= b.aqui then return a.aqui end

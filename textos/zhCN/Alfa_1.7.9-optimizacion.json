@@ -1,0 +1,6 @@
+{
+  "Lo que más memoria apartó en esta sesión: %s": "本次会话中占用内存最多的是：%s",
+  "la memoria de todos tus addons en la sesión: %s": "本次会话中所有插件的内存：%s",
+  "lo que más tardó en cargar: %s": "加载最慢的：%s",
+  "lo que más tardó en cargar (con /reload): %s": "加载最慢的（/reload 后）：%s"
+}

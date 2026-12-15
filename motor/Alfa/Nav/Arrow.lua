@@ -691,6 +691,16 @@ local function irOtroLugar()
 end
 Arrow.OtroLugar, Arrow.HayOtroLugar = irOtroLugar, hayOtroLugar
 
+-- 1.7.9 (36): lo que haces con la flecha se cuenta, solo en tu PC (N.Uso, «flecha»: Alfa_Rutas/Flecha.lua pone quién
+-- cuenta con Arrow.AlUsar(fn(clave))). Aquí: el clic que te llevó a otro lugar («clic»), «Siguiente lugar» de la placa
+-- («placaSiguiente»), moverla («mover») y cerrar la tarjeta de viaje («tarjetaCerrar»). Campos y no locales: el
+-- archivo está cerca del tope de Lua.
+function Arrow.AlUsar(fn) Arrow.alUsar = type(fn) == "function" and fn or nil end
+function Arrow.Usar(clave)
+	local fn = Arrow.alUsar
+	if fn then AlfaBase.Intentar("flecha.uso", fn, clave) end
+end
+
 -- 1.7.1: dónde se le puede hacer clic a la flecha ahora: la placa de llegada si trae a dónde más ir; si no, la flecha.
 -- nil en combate, escondida o encima de una ventana. -> el marco | nil   (Comodidades/BlancoFlecha.lua)
 function Arrow.AlMasCerca() -- ¿el clic va a lo más cercano (un bicho, un objeto) y no a «el siguiente lugar» de una lista?
@@ -833,7 +843,7 @@ local function armarLlegada(K)
 	f.Relleno:SetPoint("BOTTOMLEFT", f.Pista, "BOTTOMLEFT", 0, 0)
 	if K.Boton then
 		f.Siguiente = K.Boton(f, Tx("Siguiente lugar"), function()
-			if not enCombate() then irOtroLugar() end
+			if not enCombate() and irOtroLugar() then Arrow.Usar("placaSiguiente") end
 		end, { tam = "chico", icono = "ic-huella" })
 		f.Siguiente:Hide()
 	end
@@ -1721,11 +1731,13 @@ Arrow.CerrarTarjeta = function() if tarjeta then cerrar(tarjeta) end end
 
 local function armarCompacta(K, f)
 	if f.Cerrar then return end
-	f.Cerrar = K.BotonIcono(f, "ic-cerrar", function() cerrar(f) end, { tam = 18, icono = 9, ayuda = Tx("Cerrar") })
+	f.Cerrar = K.BotonIcono(f, "ic-cerrar", function() cerrar(f) Arrow.Usar("tarjetaCerrar") end, { tam = 18, icono = 9, ayuda = Tx("Cerrar") })
 	f.Cerrar:SetPoint("TOPRIGHT", f, "TOPRIGHT", -4, -4)
 	f:SetScript("OnEnter", detalle)
 	f:SetScript("OnLeave", function(self) if GameTooltip:GetOwner() == self then GameTooltip:Hide() end end)
-	f:SetScript("OnMouseUp", function(self, boton) if boton == "RightButton" and not enCombate() then cerrar(self) end end)
+	f:SetScript("OnMouseUp", function(self, boton)
+		if boton == "RightButton" and not enCombate() then cerrar(self) Arrow.Usar("tarjetaCerrar") end
+	end)
 end
 
 -- -> true si se encargó (pintada, cerrada o ida sola); false: la flecha de siempre.
@@ -3134,9 +3146,10 @@ Arrow.Raton = {
 		marco:StopMovingOrSizing()
 		local punto, _, relativo, x, y = marco:GetPoint(1)
 		if punto then AlfaBase.PonerAjuste("nav.arrowPos", { point = punto, relPoint = relativo, x = x, y = y }) end
+		Arrow.Usar("mover")
 	end,
 	OnMouseUp = function(_, boton)
-		if boton == "LeftButton" and not arrastre.hubo then irOtroLugar() end
+		if boton == "LeftButton" and not arrastre.hubo and irOtroLugar() then Arrow.Usar("clic") end
 	end,
 	OnLeave = function()
 		lavado:Hide()
@@ -3206,8 +3219,20 @@ end
 -- distancia y la meta; con ella la meta baja un renglón. Se mira en el repaso
 -- de cada segundo y al cambiar de destino: nada por cuadro.
 local cuentaVista -- lo que dice la cuenta, o nil
+-- 1.7.9 (28): con el recuadro cerrado, el mismo renglón dice lo que falta de la meta («Pantera joven 7/10», «Lista:
+-- entrégala»). Lo da quien sabe de metas (Alfa_Rutas/MotorFlecha.lua) con Arrow.PonerCuenta(fn() -> texto | nil);
+-- la cuenta de una misión con tiempo manda. Un renglón: se acorta al ancho de la meta.
+local cuentaMeta
+function Arrow.PonerCuenta(fn) cuentaMeta = type(fn) == "function" and fn or nil end
+local function textoCuentaMeta()
+	if not cuentaMeta then return nil end
+	local ok, t = pcall(cuentaMeta)
+	if not (ok and AlfaBase.Texto(t)) or t == "" then return nil end
+	return acortarCon(txtCuenta, t, ANCHO_META)
+end
+Arrow.TextoCuenta = function() return cuentaVista end -- (para el banco: lo que dice ese renglón)
 local function alDiaCuenta()
-	local texto = Arrow.TextoTiempo()
+	local texto = Arrow.TextoTiempo() or textoCuentaMeta()
 	if texto == cuentaVista then return end
 	local habia = cuentaVista ~= nil
 	cuentaVista = texto

@@ -29,6 +29,15 @@
 --   MM.Armar()               vuelve a juntar todo (el banco; se hace solo)
 --   MM.Disponibles(mapa, fn) busca las disponibles de ese mapa (fn al terminar)
 --   MM.Estado() -> { objetivos, entregas, disponibles = { [mapa] = n } }
+--   MM.TieneLugar(q)  MM.PinesMision(q)   (1.7.9, mejora 47: «Ver en el mapa» una sola misión)
+--
+-- 1.7.9 (mejora 40): una sola capa para quien te da misiones. Las disponibles ya no arman su
+-- propio índice (antes: todos los que dan misiones, por lotes, por mapa): salen del índice de
+-- MisionesColor.lua (Mc2.Lista, el que ya sabía las misiones aprendidas de Forever) y cada pin
+-- lleva el color de la más difícil que da (verde, amarillo, naranja, rojo; gris con «grises»),
+-- salvo mundo.misionesColor = false (entonces, el color de siempre). «Misiones por color» ya
+-- no es otra capa. De fábrica, prendida (como lo estaba «Misiones por color»); la migración
+-- 15 (Capas.lua) la deja prendida si tenías cualquiera de las dos.
 
 local _, M = ...
 local N = AlfaNucleo
@@ -45,7 +54,7 @@ M.MisionesMapa = MM
 ---------------------------------------------------------------------------
 do
 	local FABRICA = {
-		availableQuests = false, turnInMarkers = false, mapObjectives = false, minimapObjectives = false,
+		availableQuests = true, turnInMarkers = false, mapObjectives = false, minimapObjectives = false,
 		lowLevelQuests = false, questLevelWindow = 5, objectiveSpots = "groups", objectiveAreaAlpha = 0.6,
 		questMarkerSize = 1, guideHighlight = true, guideDim = false,
 	}
@@ -77,7 +86,6 @@ local JUNTOS = 150          -- yardas: puntos de un objetivo más cerca que esto
 local GRUPO = 3             -- puntos para que un grupo sea mancha
 local TOPE_PUNTOS = 60      -- puntos por objetivo (los más cercanos a ti)
 local TOPE_ENTREGA = 6
-local LOTE = 250            -- dadores revisados por vuelta al buscar disponibles
 local ESPERA_ENTRAR = 6
 local TIPO = { [1] = "matar", [2] = "juntar", [3] = "usar" }
 local CLASE = { [1] = "monster", [2] = "item", [3] = "object" }
@@ -292,178 +300,112 @@ local function textoObjetivo(o, nombre, cuantos)
 	return nombre or ""
 end
 
+-- Lo de una misión de tu registro: a quién entregar (lista) o dónde se hace lo que pide (si no),
+-- en `entregas` y `objetivos`. (1.7.9, mejora 47: también para «Ver en el mapa» una sola misión)
+local function deMision(d, q, c, wx, wy, objetivos, entregas, quiereObj, quiereEnt)
+	local m = llamar(d.Mision, q)
+	local tit = titulo(q)
+	local lista = llamar(Cl().ListaParaEntregar, q) and true or false
+	if lista and quiereEnt and type(m) == "table" and m.fin then
+		local pts = puntos(d, m.fin, c, wx, wy, TOPE_ENTREGA)
+		for _, p in ipairs(pts or {}) do
+			nuevaMarca(entregas, "entrega", p, q, nombreDe(m.fin), format(L["Entregar: «%s»"], tit))
+		end
+	elseif not lista and quiereObj and type(m) == "table" and type(m.objetivos) == "table" then
+		local juego = llamar(Cl().ObjetivosMision, q)
+		juego = type(juego) == "table" and juego or {}
+		local ob, cuenta = m.objetivos, {}
+		for i = 1, #ob - 2, 3 do
+			local t, id, n = ob[i], tonumber(ob[i + 1]), tonumber(ob[i + 2]) or 1
+			local estilo = TIPO[t]
+			if estilo and id and id ~= 0 then
+				cuenta[t] = (cuenta[t] or 0) + 1
+				local o = delJuego(juego, CLASE[t], cuenta[t])
+				if not (o and o.finished) then
+					local cabeza = tit
+					if t == 1 then
+						local nombre = nombreDe(id)
+						local pts = puntos(d, id, c, wx, wy, TOPE_PUNTOS)
+						if pts then ponerPuntos(objetivos, "matar", pts, q, nombre, cabeza .. ": " .. textoObjetivo(o, nombre, n)) end
+					elseif t == 2 then
+						local nombre = llamar(Cl().NombreObjeto, id)
+						local linea = cabeza .. ": " .. textoObjetivo(o, nombre, n)
+						local f = llamar(d.Fuentes, id)
+						if type(f) == "table" then
+							for _, s in ipairs(f.pnj or {}) do
+								local pts = s.id and (s.pct or 0) > 0 and puntos(d, s.id, c, wx, wy, TOPE_PUNTOS)
+								if pts then ponerPuntos(objetivos, "juntar", pts, q, nombreDe(s.id), linea) end
+							end
+							for _, s in ipairs(f.obj or {}) do
+								local ref = s.id and -(s.id < 0 and -s.id or s.id)
+								local pts = ref and puntos(d, ref, c, wx, wy, TOPE_PUNTOS)
+								if pts then ponerPuntos(objetivos, "usar", pts, q, nombreDe(ref), linea) end
+							end
+							for _, v in ipairs(f.vende or {}) do
+								local ref = type(v) == "table" and v.id or v
+								local pts = tonumber(ref) and puntos(d, tonumber(ref), c, wx, wy, 4)
+								if pts then ponerPuntos(objetivos, "vende", pts, q, nombreDe(tonumber(ref)), linea) end
+							end
+						end
+					else
+						local ref = id < 0 and id or -id
+						local nombre = nombreDe(ref)
+						local pts = puntos(d, ref, c, wx, wy, TOPE_PUNTOS)
+						if pts then ponerPuntos(objetivos, "usar", pts, q, nombre, cabeza .. ": " .. textoObjetivo(o, nombre, n)) end
+					end
+				end
+			end
+		end
+	end
+end
+
 local function armarRegistro(d)
 	objetivos, entregas = {}, {}
 	local c, wx, wy = yo()
 	local quiereObj, quiereObjMini = donde(CAPA.objetivos)
 	local quiereEnt, quiereEntMini = donde(CAPA.entregas)
 	for _, q in ipairs(llamar(Cl().MisionesDelDiario) or {}) do
-		local m = llamar(d.Mision, q)
-		local tit = titulo(q)
-		local lista = llamar(Cl().ListaParaEntregar, q) and true or false
-		if lista and (quiereEnt or quiereEntMini) and type(m) == "table" and m.fin then
-			local pts = puntos(d, m.fin, c, wx, wy, TOPE_ENTREGA)
-			for _, p in ipairs(pts or {}) do
-				nuevaMarca(entregas, "entrega", p, q, nombreDe(m.fin), format(L["Entregar: «%s»"], tit))
-			end
-		elseif not lista and (quiereObj or quiereObjMini) and type(m) == "table" and type(m.objetivos) == "table" then
-			local juego = llamar(Cl().ObjetivosMision, q)
-			juego = type(juego) == "table" and juego or {}
-			local ob, cuenta = m.objetivos, {}
-			for i = 1, #ob - 2, 3 do
-				local t, id, n = ob[i], tonumber(ob[i + 1]), tonumber(ob[i + 2]) or 1
-				local estilo = TIPO[t]
-				if estilo and id and id ~= 0 then
-					cuenta[t] = (cuenta[t] or 0) + 1
-					local o = delJuego(juego, CLASE[t], cuenta[t])
-					if not (o and o.finished) then
-						local cabeza = tit
-						if t == 1 then
-							local nombre = nombreDe(id)
-							local pts = puntos(d, id, c, wx, wy, TOPE_PUNTOS)
-							if pts then ponerPuntos(objetivos, "matar", pts, q, nombre, cabeza .. ": " .. textoObjetivo(o, nombre, n)) end
-						elseif t == 2 then
-							local nombre = llamar(Cl().NombreObjeto, id)
-							local linea = cabeza .. ": " .. textoObjetivo(o, nombre, n)
-							local f = llamar(d.Fuentes, id)
-							if type(f) == "table" then
-								for _, s in ipairs(f.pnj or {}) do
-									local pts = s.id and (s.pct or 0) > 0 and puntos(d, s.id, c, wx, wy, TOPE_PUNTOS)
-									if pts then ponerPuntos(objetivos, "juntar", pts, q, nombreDe(s.id), linea) end
-								end
-								for _, s in ipairs(f.obj or {}) do
-									local ref = s.id and -(s.id < 0 and -s.id or s.id)
-									local pts = ref and puntos(d, ref, c, wx, wy, TOPE_PUNTOS)
-									if pts then ponerPuntos(objetivos, "usar", pts, q, nombreDe(ref), linea) end
-								end
-								for _, v in ipairs(f.vende or {}) do
-									local ref = type(v) == "table" and v.id or v
-									local pts = tonumber(ref) and puntos(d, tonumber(ref), c, wx, wy, 4)
-									if pts then ponerPuntos(objetivos, "vende", pts, q, nombreDe(tonumber(ref)), linea) end
-								end
-							end
-						else
-							local ref = id < 0 and id or -id
-							local nombre = nombreDe(ref)
-							local pts = puntos(d, ref, c, wx, wy, TOPE_PUNTOS)
-							if pts then ponerPuntos(objetivos, "usar", pts, q, nombre, cabeza .. ": " .. textoObjetivo(o, nombre, n)) end
-						end
-					end
-				end
-			end
-		end
+		deMision(d, q, c, wx, wy, objetivos, entregas, quiereObj or quiereObjMini, quiereEnt or quiereEntMini)
 	end
 end
 
 ---------------------------------------------------------------------------
--- Las disponibles de un mapa (por lotes, una vez por cambio)
+-- Las disponibles de un mapa (1.7.9: del índice de MisionesColor)
 ---------------------------------------------------------------------------
 local function jugador()
 	local n = tonumber(N.LeerNumero and N.LeerNumero(UnitLevel and UnitLevel("player")) or nil) or 1
 	return n
 end
 
-local function ladoMio()
-	local f = llamar(Cl().Faccion)
-	if f == "Alliance" then return "A" elseif f == "Horde" then return "H" end
-	return nil
-end
-
--- ¿Se puede tomar ya y entra en lo que pides ver?
-local function sirve(d, q, nivel, ventana, grises, gris, lado)
-	if llamar(Cl().EnMision, q) or llamar(Cl().MisionHecha, q) then return false end
-	local m = llamar(d.Mision, q)
-	if type(m) ~= "table" then return false end
-	local l = d.Lado and llamar(d.Lado, q)
-	if l and lado and l ~= lado then return false end
-	if not llamar(d.Elegible, q) then return false end
-	local nm = tonumber(m.nivel) or tonumber(m.min) or 0
-	if nm > 0 and nm > nivel + ventana then return false end
-	if not grises and nm > 0 and nm <= gris then return false end
-	return true, m
-end
-
-local function bordes(mapa)
-	local c1, a1, b1 = llamar(Cl().MapaAMundo, mapa, 0, 0)
-	local c2, a2, b2 = llamar(Cl().MapaAMundo, mapa, 100, 100)
-	if not (c1 and c1 == c2 and a1 and a2 and b1 and b2) then return nil end
-	return { c = c1, a = min(a1, a2), A = max(a1, a2), b = min(b1, b2), B = max(b1, b2) }
-end
-
 local function terminar(mapa, marcas)
-	disponibles[mapa] = marcas
+	if marcas then disponibles[mapa] = marcas end
 	local b = buscando[mapa]
 	buscando[mapa] = nil
 	for _, fn in ipairs(b or {}) do pcall(fn) end
 end
 
+-- 1.7.9 (40): sin índice propio: pide el de MisionesColor (en un rato libre si los mapas están
+-- cerrados) y avisa al tenerlo. -> true si lo pidió o ya estaba
 function MM.Disponibles(mapa, fn)
 	mapa = tonumber(mapa)
-	local d = AD()
-	if not (mapa and d and d.ConRol and d.DaMisiones) then return false end
+	local Mc2 = M.MisionesColor
+	if not (mapa and Mc2 and Mc2.Indexar) then return false end
+	if Mc2.Listo and Mc2.Listo(mapa) then
+		if fn then N.Intentar("mundo.misionesMapa", fn) end
+		return true
+	end
 	if buscando[mapa] then
 		if fn then buscando[mapa][#buscando[mapa] + 1] = fn end
 		return true
 	end
 	buscando[mapa] = { fn }
-	local function empezar()
-		local caja = bordes(mapa)
-		local dadores = llamar(d.ConRol, "da") or {}
-		local marcas, i = {}, 0
-		local nivel = jugador()
-		local ventana = numAjuste("questLevelWindow", 5, 0, 60)
-		local grises = ajuste("lowLevelQuests") and true or false
-		local gris = (d.NivelGris and llamar(d.NivelGris, nivel)) or 0
-		local lado = ladoMio()
-		local function vuelta()
-			if enCombate() then
-				N.FueraDeCombate("mundo.misionesMapa.lote", vuelta)
-				return
-			end
-			local hasta = min(#dadores, i + LOTE)
-			for k = i + 1, hasta do
-				local ref = dadores[k]
-				local dentro = not caja
-				if caja then
-					for _, w in ipairs(llamar(d.Mundo, ref) or {}) do
-						if w.c == caja.c and w.wx and w.wy and w.wx >= caja.a and w.wx <= caja.A and w.wy >= caja.b and w.wy <= caja.B then
-							dentro = true break
-						end
-					end
-				end
-				if dentro then
-					local lineas, qs = nil, nil
-					for _, q in ipairs(llamar(d.DaMisiones, ref) or {}) do
-						local ok, m = sirve(d, q, nivel, ventana, grises, gris, lado)
-						if ok then
-							lineas = lineas or {}
-							qs = qs or {}
-							local nm = tonumber(m.nivel)
-							lineas[#lineas + 1] = nm and nm > 0 and format("[%d] %s", nm, titulo(q)) or titulo(q)
-							qs[#qs + 1] = q
-						end
-					end
-					if qs then
-						for _, p in ipairs(llamar(d.Lugares, ref) or {}) do
-							if tonumber(p.map) == mapa then
-								marcas[#marcas + 1] = { estilo = "disponible", map = p.map, x = p.x, y = p.y, c = p.c, wx = p.wx, wy = p.wy,
-									qs = qs, nombre = nombreDe(ref), lineas = lineas }
-							end
-						end
-					end
-				end
-			end
-			i = hasta
-			if i < #dadores then
-				N.Despues(0, vuelta)
-			else
-				terminar(mapa, marcas)
-			end
-		end
-		vuelta()
-	end
-	if d.PrepararIndices and not llamar(d.PrepararIndices, empezar) then return true end
-	empezar()
+	local d = AD()
+	if not (d and d.Listo and d.Listo()) then buscando[mapa] = nil return false end
+	-- 1.7.9 (integración, carga al entrar): con los mapas cerrados (el minimapa, o el del juego sin
+	-- abrir) basta tu zona: el índice de todo el mundo (~13 MB que se apartaban al entrar, ahora que
+	-- la capa viene prendida) solo con un mapa abierto.
+	local soloZona = not (M.MapaAbierto and M.MapaAbierto()) and mapa or nil
+	llamar(Mc2.Indexar, function() terminar(mapa, nil) end, true, soloZona)
 	return true
 end
 
@@ -488,7 +430,9 @@ local function cuadro(m)
 	end
 end
 
+local porColor = true
 local function vestir(lista, pines, resaltar, atenuar, k, alfa)
+	porColor = N.Ajuste("mundo.misionesColor") ~= false
 	local mancha = ((N.Pines and N.Pines.MEDIA_MAPA) or "Interface\\AddOns\\Alfa\\Media\\Map\\") .. "glow"
 	local ar, ag, ab = rgb("accent")
 	for _, m in ipairs(lista) do
@@ -496,6 +440,10 @@ local function vestir(lista, pines, resaltar, atenuar, k, alfa)
 		local foco = enfoque(m, resaltar, atenuar)
 		local kk = (foco == "focus" and ENFOQUE or 1) * k
 		local r, g, b = rgb(s.color)
+		-- 1.7.9 (40): quien da misiones, del color de la más difícil (como «Misiones por color»)
+		local Mc2 = M.MisionesColor
+		local dif = m.color and porColor and Mc2 and Mc2.COLORES and Mc2.COLORES[m.color]
+		if dif then r, g, b = dif[1], dif[2], dif[3] end
 		local a = foco == "dim" and TENUE or 1
 		if m.mancha then
 			pines[#pines + 1] = { map = m.map, x = m.x, y = m.y, icon = mancha, size = m.mancha.tam * k, minimapSize = m.mancha.mini * k,
@@ -505,7 +453,7 @@ local function vestir(lista, pines, resaltar, atenuar, k, alfa)
 			pines[#pines + 1] = {
 				map = m.map, x = m.x, y = m.y, icon = s.icon or s.icono, size = s.tam * kk, minimapSize = s.mini * kk,
 				color = { r, g, b, a }, priority = s.prio + (foco == "focus" and ENFOQUE_PRIO or 0),
-				ring = foco == "focus" and { ar, ag, ab, 1 } or nil, glow = foco == "focus" and m.estilo == "entrega" or nil,
+				ring = foco == "focus" and { ar, ag, ab, 1 } or (dif and { r, g, b, a }) or nil, glow = foco == "focus" and m.estilo == "entrega" or nil,
 				state = foco, label = m.nombre, tooltip = cuadro(m),
 			}
 		end
@@ -537,12 +485,38 @@ local function zonaMia()
 	return tonumber(z)
 end
 
+-- 1.7.9 (40): las disponibles de un mapa, del índice de MisionesColor: una marca por quien las da
+-- (y su lugar), con la más difícil primero y su color.
+local function marcasDe(mapa)
+	local Mc2 = M.MisionesColor
+	if not (Mc2 and Mc2.Listo and Mc2.Listo(mapa) and Mc2.Lista) then return nil end
+	local ok, l = pcall(Mc2.Lista, mapa, jugador(), { ventana = numAjuste("questLevelWindow", 5, 0, 60), grises = ajuste("lowLevelQuests") and true or false })
+	if not (ok and type(l) == "table") then return nil end
+	local marcas, porLugar = {}, {}
+	for _, e in ipairs(l) do
+		local k = tostring(e.ref) .. ":" .. format("%.1f:%.1f", e.x, e.y)
+		local m = porLugar[k]
+		if not m then
+			m = { estilo = "disponible", map = mapa, x = e.x, y = e.y, qs = {}, lineas = {}, color = e.color,
+				nombre = e.ref and nombreDe(e.ref) or nil }
+			porLugar[k] = m
+			marcas[#marcas + 1] = m
+		end
+		m.qs[#m.qs + 1] = e.q
+		local nm = tonumber(e.nivel)
+		m.lineas[#m.lineas + 1] = nm and nm > 0 and format("[%d] %s", nm, titulo(e.q)) or titulo(e.q)
+	end
+	return marcas
+end
+
 local function listaDisponibles()
 	local out, vistos = {}, {}
 	for _, mapa in ipairs({ zonaMia(), vistoEnMapa }) do
 		if mapa and not vistos[mapa] then
 			vistos[mapa] = true
-			for _, m in ipairs(disponibles[mapa] or {}) do out[#out + 1] = m end
+			local l = marcasDe(mapa)
+			disponibles[mapa] = l
+			for _, m in ipairs(l or {}) do out[#out + 1] = m end
 		end
 	end
 	return out
@@ -565,6 +539,76 @@ local function pedirDisponibles()
 	end
 end
 
+---------------------------------------------------------------------------
+-- 1.7.9 (mejora 47): «Ver en el mapa» una sola misión (Mis misiones, clic derecho en su renglón).
+-- Lo de esa misión, aunque tus capas de misiones estén apagadas y sin tocarlas: dónde se hace lo
+-- que pide o, lista (o sin lugar para lo que pide), a quién entregarla. En tu continente si ahí
+-- hay; si no, donde sea. Ventana.lua lo pinta en su capa de un rato (quests.una) y encuadra.
+--   MM.TieneLugar(q) -> bool   (barato: sin datos cargados o de Forever sin lugar aprendido, false)
+--   MM.PinesMision(q) -> pines | nil
+---------------------------------------------------------------------------
+local conLugar = {} -- q -> true (lo sabido no cambia en la sesión)
+
+function MM.TieneLugar(q)
+	q = tonumber(q)
+	if not q then return false end
+	if conLugar[q] then return true end
+	local d = AD()
+	if not (d and d.Listo and d.Listo() and d.Mision and d.Lugares) then return false end
+	local m = llamar(d.Mision, q)
+	if type(m) ~= "table" then return false end
+	local function hay(ref)
+		local l = ref and llamar(d.Lugares, ref)
+		return type(l) == "table" and #l > 0
+	end
+	local si = hay(tonumber(m.fin))
+	local ob = type(m.objetivos) == "table" and m.objetivos or {}
+	for i = 1, #ob - 2, 3 do
+		if si then break end
+		local t, id = ob[i], tonumber(ob[i + 1])
+		if id and id ~= 0 then
+			if t == 1 then si = hay(id)
+			elseif t == 3 then si = hay(id < 0 and id or -id)
+			elseif t == 2 then
+				local f = llamar(d.Fuentes, id)
+				for _, x in ipairs(type(f) == "table" and f.pnj or {}) do
+					if x.id and (x.pct or 0) > 0 and hay(x.id) then si = true break end
+				end
+			end
+		end
+	end
+	if si then conLugar[q] = true end
+	return si and true or false
+end
+
+local function marcasMision(q)
+	local d = AD()
+	q = tonumber(q)
+	if not (q and d and d.Listo and d.Listo() and d.Mision) then return nil end
+	local c, wx, wy = yo()
+	local obj, ent = {}, {}
+	deMision(d, q, c, wx, wy, obj, ent, true, true)
+	if #obj + #ent == 0 and c then deMision(d, q, nil, wx, wy, obj, ent, true, true) end
+	if #obj + #ent == 0 then
+		-- (nada con lugar en lo que pide, como hablar con alguien: a quién entregarla)
+		local m = llamar(d.Mision, q)
+		local fin = type(m) == "table" and tonumber(m.fin)
+		local pts = fin and (puntos(d, fin, c, wx, wy, TOPE_ENTREGA) or puntos(d, fin, nil, wx, wy, TOPE_ENTREGA))
+		for _, p in ipairs(pts or {}) do nuevaMarca(ent, "entrega", p, q, nombreDe(fin), format(L["Entregar: «%s»"], titulo(q))) end
+	end
+	for _, m in ipairs(obj) do ent[#ent + 1] = m end
+	return ent
+end
+
+function MM.PinesMision(q)
+	if enCombate() then return nil end
+	local l = marcasMision(q)
+	if not l or #l == 0 then return nil end
+	local pines = {}
+	vestir(l, pines, false, false, numAjuste("questMarkerSize", 1, 0.6, 1.6), numAjuste("objectiveAreaAlpha", 0.6, 0.2, 1))
+	return pines
+end
+
 function MM.Armar()
 	if not algunaPrendida() then
 		objetivos, entregas = {}, {}
@@ -579,7 +623,11 @@ function MM.Armar()
 	if not d then return end
 	if not (d.Listo and d.Listo()) then
 		-- 1.7.1 (L4): cargar los datos ya es un cuadro lleno; el mapa se arma después, con su aviso (ALFA_DATOS_LISTOS)
-		if listo and d.Cargar then llamar(d.Cargar) end
+		-- 1.7.9 (40): solo por tus objetivos o tus entregas; quien da misiones espera a que otro los cargue
+		-- (el mapa de Alfa al abrirse, la guía): como «Misiones por color», nunca al entrar.
+		local o1, o2 = donde(CAPA.objetivos)
+		local e1, e2 = donde(CAPA.entregas)
+		if listo and d.Cargar and (o1 or o2 or e1 or e2) then llamar(d.Cargar) end
 		return
 	end
 	armarRegistro(d)
@@ -634,7 +682,8 @@ local function alVer(v, que)
 	if type(info) ~= "table" or info.mapType ~= 3 then return end
 	vistoEnMapa = mapa
 	if listo and not enCombate() and donde(CAPA.disponibles) then
-		if disponibles[mapa] then MM.Vestir() else MM.Disponibles(mapa, MM.Vestir) end
+		MM.Disponibles(mapa, MM.Vestir)
+		MM.Vestir()
 	end
 end
 

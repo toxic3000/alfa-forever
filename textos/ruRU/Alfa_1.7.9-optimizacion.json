@@ -1,0 +1,6 @@
+{
+  "Lo que más memoria apartó en esta sesión: %s": "Больше всего памяти за этот сеанс заняло: %s",
+  "la memoria de todos tus addons en la sesión: %s": "память всех ваших аддонов за сеанс: %s",
+  "lo que más tardó en cargar: %s": "дольше всего загружалось: %s",
+  "lo que más tardó en cargar (con /reload): %s": "дольше всего загружалось (после /reload): %s"
+}

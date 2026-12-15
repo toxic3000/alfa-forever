@@ -32,8 +32,10 @@ function M.Seguir(r, silencioso)
 				M.Aviso(L["Ojo con tu ruta"], a, { icono = "ic-info", tono = "aviso" })
 			end
 			M.Avisar("SEGUIR", r.id)
+			if M.AnotarSiguen then M.AnotarSiguen() end -- (1.7.9: lo que sigue cada personaje, en la cuenta)
 			if silencioso then
-				if G.Abierta(def.id) then M.Aviso(L["Tu ruta se actualizó"], r.nombre, { icono = "ic-ruta" }) end
+				-- (1.7.9: "callado" = la renovó su plantilla, que ya lo dijo con su aviso)
+				if silencioso ~= "callado" and G.Abierta(def.id) then M.Aviso(L["Tu ruta se actualizó"], r.nombre, { icono = "ic-ruta" }) end
 				return
 			end
 			local i, por = G.Abrir(def.id)
@@ -46,7 +48,7 @@ function M.Seguir(r, silencioso)
 	end
 	local plan = P.De(r)
 	if plan then return compilarCon(plan) end
-	M.Aviso(L["Alfa está armando tu ruta…"], L["Elige solo misiones que ya puedes tomar."], { icono = "ic-ruta" })
+	if silencioso ~= "callado" then M.Aviso(L["Alfa está armando tu ruta…"], L["Elige solo misiones que ya puedes tomar."], { icono = "ic-ruta" }) end
 	P.Armar(r, function(nuevo, motivo)
 		if nuevo then compilarCon(nuevo) else M.Aviso(L["No armé tu ruta"], I.TextoMotivo(motivo), { icono = "ic-aviso", tono = "aviso" }) end
 	end)

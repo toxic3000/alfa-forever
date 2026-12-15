@@ -76,6 +76,8 @@
 --   Lz.Terreno() -> { registro de cada continente }   Lz.Bordes(reg, col, fila) -> máscara, n, e, s, o
 --   Lz.Costa(reg, k) -> archivo de su máscara de costa | nil   Lz.RectMascara(x0, y0, x1, y1, lado)
 --   Lz.Mosaicos() -> cuántos mosaicos cargados   Lz.Recorte(usado, total)  Lz.Rampa(v, r)
+--   Lz.Soltar() -> cuántos soltó   (1.7.9, mejora 42) suelta todo el terreno (el mapa ya cerrado: Ventana.lua
+--       lo pide 2 min después de cerrarlo, fuera de pelea); al reabrir se pide otra vez, con su fundido
 --   Lz.Prueba = { Encolar, Cargar, NuevaTanda }
 
 local ADDON, M = ...
@@ -1018,6 +1020,23 @@ function Lz.MoverTapa(cuando)
 	return tapaVista ~= tapaMeta or sigueTerreno
 end
 function Lz.Tapa() return tapaVista, tapaMeta end
+
+-- 1.7.9 (mejora 42): con el mapa cerrado un rato, el terreno se suelta entero (hasta TOPE_MOSAICOS
+-- texturas se quedaban toda la sesión). La tapa vuelve a cero: al reabrir se ve el continente y el
+-- terreno entra encima con su fundido, como la primera vez.
+function Lz.Soltar()
+	local n = nActivos
+	if n == 0 then return 0 end
+	soltarTerreno()
+	atVista, atMeta, dentro, atReloj = 0, 0, false, nil
+	tapaVista, tapaReloj = 0, nil
+	if capa.terreno then
+		capa.terreno:SetAlpha(0)
+		capa.terreno:Hide()
+	end
+	if listo and capa.mundo then pintarTapa() end
+	return n
+end
 -- -> lo que se ve del terreno ahora, lo que pide el zoom y el tope (0..1)
 function Lz.FundidoTerreno() return atVista, atMeta end
 -- -> cuánto se ve el agua de Alfa (0..1), debajo de todo

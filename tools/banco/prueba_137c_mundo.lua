@@ -208,7 +208,10 @@ step("Cada pin dice a qué distancia está y hacia dónde", function()
     check(DP.Linea({ c = 0, wx = 1100, wy = 1000 }) == "A 100 yd, al norte", "al norte: " .. tostring(DP.Linea({ c = 0, wx = 1100, wy = 1000 })))
     check(DP.Linea({ c = 0, wx = 900, wy = 900 }) == "A 141 yd, al sureste", "al sureste: " .. tostring(DP.Linea({ c = 0, wx = 900, wy = 900 })))
     check(DP.Linea({ c = 0, wx = 1005, wy = 1000 }) == "Aquí mismo", "aquí mismo")
-    check(DP.Linea({ c = 1, wx = 1100, wy = 1000 }) == nil, "otro continente dice distancia")
+    do -- 1.7.9 (mejora 48): en otro continente dice el viaje (~N min), nunca yardas
+      local otro = DP.Linea({ c = 1, wx = 1100, wy = 1000 })
+      check(otro == nil or not tostring(otro):find(" yd", 1, true), "otro continente dice yardas: " .. tostring(otro))
+    end
     -- Por la capa: el cuadro de antes y la línea al final.
     local pin = { c = 0, wx = 1000, wy = 1300, tooltip = "Posada" }
     local cuenta = 0
@@ -347,8 +350,11 @@ step("Tu camino de hoy: anotar, ralear, día nuevo y dibujarlo en el mapa", func
       pos = { 0, -9000, 0 }
       Ra.Anotar()
       check(Ra.Puntos() <= tope and Ra.Puntos() > tope / 2, "al llenarse: " .. Ra.Puntos())
-      -- Día nuevo: empieza de cero.
+      -- Día nuevo: empieza de cero. (1.7.9, mejora 14: ya no a media sesión al cambiar la fecha,
+      -- sino al entrar al juego con un rastro de otro día; lo de medianoche lo prueba prueba_179_errores_rastro)
       N.DatosPersonaje("mundo").rastro.dia = "2001-01-01"
+      check(Ra.Puntos() > 0, "a media sesión, cambiar la fecha borró el camino")
+      if Ra.AlEntrar then Ra.AlEntrar(true) end
       check(Ra.Puntos() == 0, "un día nuevo no empezó de cero")
       pos = {} -- (sin posición mientras se abre el mapa: el reloj no anota)
       -- En el mapa de Alfa: el banco no trae las coordenadas del mundo; una

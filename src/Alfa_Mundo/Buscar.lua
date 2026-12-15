@@ -8,7 +8,13 @@
 --   * Al escribir, los lugares que coinciden: continentes, zonas y ciudades
 --     (los nombres del juego, en tu idioma) y tus marcadores (por nombre o
 --     nota). Sin importar tildes ni mayúsculas. Clic: el mapa va hasta ahí.
---   Bu.Buscar(texto) -> { { tipo = "zona" | "continente" | "marcador", nombre, sub, mapa, m }, ... }
+--   * 1.7.9 (mejora 45): también los PNJ que Alfa conoce por nombre (la misma búsqueda de
+--     /alfa ir, Ir.lua), las entradas de mazmorras por su nombre (AlfaMazmorras.Entradas) y
+--     unas coordenadas: si TODO el texto son dos números («45 60», «45,5 60»), un punto de la
+--     zona que ves (o de la tuya). Clic: el mapa va ahí; Mayús+clic: la flecha te lleva.
+--   Bu.Buscar(texto) -> { { tipo = "zona" | "continente" | "ciudad" | "marcador" | "pnj" | "mazmorra" | "coordenadas",
+--     nombre, sub, mapa, x, y, m, id }, ... }
+--   Bu.Coordenadas(texto) -> x, y (0-100) | nil
 --   Bu.Leyenda() -> { { grupo, capa, nombre, ejemplo, icono, color, prendida }, ... }
 --   Bu.Alternar(ancla)
 
@@ -18,13 +24,14 @@ local K = N.Kit
 local L = N.Textos(M.EN)
 local Geo, Capas = M.Geo, M.Capas
 
-local type, ipairs, min, max, format = type, ipairs, math.min, math.max, string.format
+local type, ipairs, pairs, pcall, tonumber, rawget, min, max, format = type, ipairs, pairs, pcall, tonumber, rawget, math.min, math.max, string.format
 local ESP = K.ESP
 
 local Bu = {}
 M.Buscar = Bu
 
 local ANCHO, FILA, ALTO_LISTA, MAX_RESULTADOS = 380, 66, 396, 40
+local MIN_PNJ, MAX_PNJ = 3, 8 -- letras para buscar PNJ; PNJ en la lista a lo más
 
 -- Minúsculas y sin tildes (español, francés, alemán, portugués).
 local TILDES = {
@@ -61,10 +68,63 @@ local function armarLugares()
 end
 function Bu.Olvidar() lugares = nil end
 
+-- «45 60», «45,5 60,2», «45.5, 60.2»: dos números de 0 a 100 y nada más.
+function Bu.Coordenadas(texto)
+	if type(texto) ~= "string" or (issecretvalue and issecretvalue(texto)) then return nil end
+	local a, b = texto:match("^%s*(%d+[%.,]?%d*)%s*[,;/%s]%s*(%d+[%.,]?%d*)%s*$")
+	if not a then a, b = texto:match("^%s*(%d+)%s*,%s*(%d+)%s*$") end
+	if not a then return nil end
+	local x, y = tonumber((a:gsub(",", "."))), tonumber((b:gsub(",", ".")))
+	if not (x and y) or x < 0 or x > 100 or y < 0 or y > 100 then return nil end
+	return x, y
+end
+
+-- La zona para unas coordenadas: la que ves en el mapa de Alfa, si no la tuya.
+local function zonaCoordenadas()
+	local W = M.Ventana
+	local z = W and W.ZonaEnVista and W.ZonaEnVista()
+	if z then return z end
+	local mapa = N.MiPosicion and N.MiPosicion()
+	return type(mapa) == "number" and mapa or nil
+end
+
+local function mazmorras(q, empieza, medio)
+	local Mz = rawget(_G, "AlfaMazmorras")
+	if not (type(Mz) == "table" and type(Mz.Entradas) == "function") then return end
+	local ok, lista = N.Intentar("mundo.buscar", Mz.Entradas)
+	if not (ok and type(lista) == "table") then return end
+	for _, e in ipairs(lista) do
+		local i = Bu.Simple(e.nombre):find(q, 1, true)
+		if i then
+			local l = { tipo = "mazmorra", nombre = e.nombre, sub = Geo.Nombre(e.mapa), mapa = e.mapa, x = e.x, y = e.y, f = e.f, key = e.key }
+			if i == 1 then empieza[#empieza + 1] = l else medio[#medio + 1] = l end
+		end
+	end
+end
+
+local function pnjs(q, out)
+	local Ir = M.Ir
+	if #q < MIN_PNJ or not (Ir and Ir.Conocidos) then return end
+	local ok, lista = N.Intentar("mundo.buscar", Ir.Conocidos, q)
+	if not (ok and type(lista) == "table") then return end
+	for i, r in ipairs(lista) do
+		if i > MAX_PNJ then break end
+		out[#out + 1] = { tipo = "pnj", nombre = r.nombre, id = r.id, sub = L["Clic: el mapa te enseña dónde está"] }
+	end
+end
+
 function Bu.Buscar(texto)
 	local q = Bu.Simple(texto)
 	local out = {}
 	if q == "" then return out end
+	local cx, cy = Bu.Coordenadas(texto)
+	if cx then
+		local mapa = zonaCoordenadas()
+		if mapa then
+			out[1] = { tipo = "coordenadas", nombre = format("%s, %s", cx, cy), sub = Geo.Nombre(mapa), mapa = mapa, x = cx, y = cy }
+		end
+		return out
+	end
 	-- Primero lo que empieza así, después lo que lo tiene en medio.
 	local empieza, medio = {}, {}
 	for _, l in ipairs(armarLugares()) do
@@ -78,15 +138,41 @@ function Bu.Buscar(texto)
 			medio[#medio + 1] = { tipo = "marcador", nombre = m.nombre, sub = m.nota or Mk.NombreLugar(m), mapa = m.mapa, m = m }
 		end
 	end
+	mazmorras(q, empieza, medio)
+	local gente = {}
+	pnjs(q, gente)
 	for _, l in ipairs(empieza) do if #out < MAX_RESULTADOS then out[#out + 1] = l end end
 	for _, l in ipairs(medio) do if #out < MAX_RESULTADOS then out[#out + 1] = l end end
+	for _, l in ipairs(gente) do if #out < MAX_RESULTADOS then out[#out + 1] = l end end
 	return out
 end
 
-function Bu.Ir(r)
+-- Clic: el mapa va ahí. Mayús+clic (1.7.9): la flecha te lleva.
+function Bu.Ir(r, flecha)
 	if not (r and M.Ventana) then return end
-	if r.m then M.Ventana.IrAMarcador(r.m) return end
-	if M.Ventana.IrAZona then M.Ventana.IrAZona(r.mapa) end
+	if flecha == nil then flecha = IsShiftKeyDown and IsShiftKeyDown() and true or false end
+	local W, Mk = M.Ventana, M.Marcadores
+	if r.m then
+		if flecha and Mk and Mk.Seguir then Mk.Seguir(r.m) return end
+		W.IrAMarcador(r.m)
+		return
+	end
+	local mapa, x, y, f = r.mapa, r.x, r.y, r.f
+	if r.tipo == "pnj" then
+		local Ir = M.Ir
+		if Ir and Ir.LugarPnj then mapa, x, y = Ir.LugarPnj(r.id) end
+		if not mapa then
+			if W.Decir then W.Decir(x == "combate" and L["En pelea no busco: inténtalo al terminar."] or L["Todavía no sé dónde está."], "aviso") end
+			return
+		end
+	end
+	if not (mapa and x and y) then
+		if flecha and Mk and Mk.SeguirPunto and r.mapa then Mk.SeguirPunto(r.mapa, 50, 50, r.nombre) return end
+		if W.IrAZona then W.IrAZona(r.mapa) end
+		return
+	end
+	if flecha and Mk and Mk.SeguirPunto then Mk.SeguirPunto(mapa, x, y, r.nombre, f) return end
+	W.IrAMarcador({ mapa = mapa, x = x, y = y })
 end
 
 ---------------------------------------------------------------------------
@@ -118,8 +204,10 @@ local function colorDe(e)
 	return K.Color("textoSuave")
 end
 
-local TIPO = { continente = "Continente", zona = "Zona", ciudad = "Ciudad", marcador = "Tu marcador" }
-local ICONO = { continente = "ic-mundo", zona = "ic-mapa", ciudad = "ic-hoy", marcador = "ic-huella" }
+local TIPO = { continente = "Continente", zona = "Zona", ciudad = "Ciudad", marcador = "Tu marcador",
+	pnj = "PNJ", mazmorra = "Mazmorra", coordenadas = "Coordenadas" }
+local ICONO = { continente = "ic-mundo", zona = "ic-mapa", ciudad = "ic-hoy", marcador = "ic-huella",
+	pnj = "ic-personaje", mazmorra = "ic-mazmorra", coordenadas = "ic-flecha" }
 
 local function crearFila(f)
 	f.Icono = f:CreateTexture(nil, "ARTWORK")
@@ -165,7 +253,7 @@ local function pintarFila(f, d)
 		f.Icono:SetTexture(M.Marcadores.Textura(d.m.icono))
 		f.Icono:SetVertexColor(M.Marcadores.Color(d.m))
 	else
-		f.Icono:SetVertexColor(K.Color(d.tipo == "ciudad" and "pnj" or "lugar"))
+		f.Icono:SetVertexColor(K.Color((d.tipo == "ciudad" or d.tipo == "pnj") and "pnj" or "lugar"))
 	end
 	f.Icono:Show()
 	K.Escribir(f.Nombre, d.nombre or "")
@@ -206,7 +294,7 @@ end
 
 local function construir()
 	F = M.Emergente({ nombre = "AlfaMundoBuscar", titulo = L["Buscar un lugar"], icono = "ic-buscar", ancho = ANCHO })
-	F.Buscador = K.Buscador(F.Cuerpo, { ayuda = L["Una zona, una ciudad o un marcador"], alCambiar = function(t)
+	F.Buscador = K.Buscador(F.Cuerpo, { uso = "mapa", ayuda = L["Una zona, un PNJ, una mazmorra o «45 60»"], alCambiar = function(t)
 		filtro = t or ""
 		Bu.Refrescar()
 	end, alEnter = function()

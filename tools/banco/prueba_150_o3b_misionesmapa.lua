@@ -21,7 +21,7 @@ end)
 if type(MM) ~= "table" then PRUEBA_FIN() return end
 
 local FABRICA = {
-  availableQuests = false, turnInMarkers = false, mapObjectives = false, minimapObjectives = false,
+  availableQuests = true, turnInMarkers = false, -- (1.7.9, mejora 40: prendida, como «Misiones por color») mapObjectives = false, minimapObjectives = false,
   lowLevelQuests = false, questLevelWindow = 5, objectiveSpots = "groups", objectiveAreaAlpha = 0.6,
   questMarkerSize = 1, guideHighlight = true, guideDim = false,
 }
@@ -46,10 +46,10 @@ local MISIONES = {
   [60] = { nivel = 8, objetivos = { 1, 6, 10 } },
   [61] = { nivel = 9, objetivos = { 1, 6, 4 }, fin = 7 },
   [62] = { nivel = 9, objetivos = { 1, 6, 4 } },
-  [70] = { nivel = 10, min = 8 },   -- sirve
-  [71] = { nivel = 30, min = 25 },  -- muy alta
-  [72] = { nivel = 3, min = 1 },    -- gris para nivel 10
-  [73] = { nivel = 12, min = 10 },  -- en la otra zona
+  [70] = { nivel = 10, min = 8, inicio = { 500 } },   -- sirve
+  [71] = { nivel = 30, min = 25, inicio = { 500 } },  -- muy alta
+  [72] = { nivel = 3, min = 1, inicio = { 500 } },    -- gris para nivel 10
+  [73] = { nivel = 12, min = 10, inicio = { 501 } },  -- en la otra zona
 }
 local diario = {
   { q = 60, obj = { { text = "Kobold muerto: 3/10", type = "monster", finished = false, numFulfilled = 3, numRequired = 10 } } },
@@ -83,7 +83,10 @@ local DATOS = {
   NivelGris = function(n) return n - 6 end,
   Lado = function() return nil end,
   Nombre = function(tipo, id) return tipo .. id end,
+  -- 1.7.9 (40): las disponibles salen del índice de MisionesColor (recorre las misiones)
+  Cada = function(tipo, fn) if tipo == "misiones" then for _, q in ipairs({ 60, 61, 62, 70, 71, 72, 73 }) do fn(q) end end end,
 }
+local Mc2 = NS_OF("Alfa_Mundo").MisionesColor
 
 local AJ = {}
 local function poner(t) for k, v in pairs(t) do N.PonerAjuste("qol." .. k, v) AJ[k] = true end end
@@ -98,14 +101,17 @@ local function conJuego(fn)
       CON(_G, { UnitLevel = function() return 10 end, InCombatLockdown = function() return false end }, function()
         MM._Olvidar()
         MM._Listo(true)
+        if Mc2 then Mc2.Olvidar() end
         fn()
+        if Mc2 then Mc2.Olvidar() end
       end)
     end)
   end)
 end
 
-PASO("todo apagado de fábrica: ninguna capa", function()
+PASO("todo apagado: ninguna capa", function()
   conJuego(function()
+    poner({ availableQuests = false }) -- (1.7.9: de fábrica prendida)
     MM.Armar()
     REVISA(#capa("quests.objectives") == 0 and #capa("quests.turnin") == 0 and #capa("quests.available") == 0,
       "con todo apagado salen marcas de misiones")
@@ -158,6 +164,8 @@ end)
 PASO("disponibles: ventana de nivel y grises", function()
   conJuego(function()
     poner({ availableQuests = true })
+    MM.Armar()
+    RUN_TIMERS(5) -- (el índice de MisionesColor se arma por partes)
     MM.Armar()
     local l = capa("quests.available")
     REVISA(#l == 1 and l[1].icon == "map:quest-available", "disponibles en tu zona: " .. #l)

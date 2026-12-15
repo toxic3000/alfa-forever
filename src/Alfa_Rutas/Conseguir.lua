@@ -1800,7 +1800,7 @@ function Cs.Oro(cobre)
 		ops[#ops + 1] = { clave = "misiones", icono = "ic-oro",
 			titulo = L["Mi ruta: hacer oro"], texto = L["Misiones que dejan dinero y materiales de tu profesión para vender."],
 			alClic = function()
-				local ruta = M.DesdePlantilla("oro")
+				local ruta = M.DesdePlantilla("oro", { seguira = true })
 				if ruta and M.Seguir then M.Seguir(ruta) end
 			end }
 	end

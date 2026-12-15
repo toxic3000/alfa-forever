@@ -1,0 +1,22 @@
+{
+ "Ver todo en Lo que me perdí": "在「我錯過的」裡查看全部",
+ "Nadie más con Alfa te ha respondido en esta sesión. Tu guarida, el llamado y el cambio de plano se abren solos cuando alguien conteste.": "這次登入還沒有其他 Alfa 使用者回應你。有人回應時，你的巢穴、呼喚和切換位面會自動打開。",
+ "Abrir mi guarida, llamar a la manada y cambiar de plano, aunque nadie con Alfa te oiga todavía.": "即使還沒有 Alfa 使用者聽得到你，也可以打開巢穴、呼喚狼群和切換位面。",
+ "Buscando las monturas de tu vendedor…": "正在查找你的商人出售的坐騎…",
+ "Copias, perfiles y errores": "備份、設定檔和錯誤",
+ "Tus perfiles, los respaldos de cada semana y %d error atrapado.": "你的設定檔、每週備份和 %d 個捕獲的錯誤。",
+ "Tus perfiles, los respaldos de cada semana y %d errores atrapados.": "你的設定檔、每週備份和 %d 個捕獲的錯誤。",
+ "Tus perfiles, los respaldos de cada semana y los errores atrapados (ninguno: todo en orden).": "你的設定檔、每週備份和捕獲的錯誤（沒有：一切正常）。",
+ "Nada de esto en %s, que sepa Alfa.": "據 Alfa 所知，%s 沒有這些。",
+ "Nada de esto en esta zona, que sepa Alfa.": "據 Alfa 所知，這個區域沒有這些。",
+ "Nada aquí · ver": "此處沒有 · 查看",
+ "Plegar": "收合",
+ "De grupo": "團隊",
+ "Tu menú, a tu medida": "你的選單，隨你安排",
+ "En %d días no abriste estas páginas. Marca las que quieras quitar del menú: siguen en el buscador y las devuelves con un clic.": "你已經 %d 天沒有打開這些頁面了。勾選想從選單中移除的頁面：它們仍可在搜尋中找到，一鍵即可恢復。",
+ "%d página marcada": "已勾選 %d 個頁面",
+ "%d páginas marcadas": "已勾選 %d 個頁面",
+ "Quitar del menú": "從選單移除",
+ "Fuera de tu menú": "不在你的選單中",
+ "%s. Siguen en el buscador de la ventana.": "%s。仍可在視窗的搜尋中找到。"
+}

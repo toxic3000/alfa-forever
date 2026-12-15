@@ -135,6 +135,17 @@ local function podar(lista, ventana)
 	for i = #lista, 1, -1 do if t - lista[i] > ventana then table.remove(lista, i) end end
 end
 
+-- ¿Hay quien te oiga? (La Jauría: un mensaje de otro Alfa desde tu zona hace poco)
+function Mo.HayManada()
+	if not N.ModuloPorId("manada") then return false end
+	local Ma = rawget(_G, "AlfaManada")
+	if type(Ma) == "table" and type(Ma.HayQuienCerca) == "function" then
+		local ok, si = pcall(Ma.HayQuienCerca)
+		return ok and si == true
+	end
+	return false
+end
+
 function Mo.Consolar()
 	local acciones = {}
 	local Cerca = rawget(_G, "AlfaCerca")
@@ -144,8 +155,15 @@ function Mo.Consolar()
 			if ok and puesto then N.EmpezarRuta() end
 		end }
 	end
-	if N.ModuloPorId("manada") then
+	-- 1.7.9 (74): la misma regla que la tarjeta de élite (Rutas/Grupo.lua): sin nadie con Alfa que
+	-- te oiga, pedir ayuda a la manada no lleva a nada; entonces «¿Qué me tumbó?», si caíste en una pelea en estos 10 min (no la de ayer).
+	if Mo.HayManada() then
 		acciones[#acciones + 1] = { texto = L["Pedir ayuda a la manada"], fn = function() abrir(function() N.Abrir("manada") end) end }
+	else
+		local AC = rawget(_G, "AlfaCombate")
+		if type(AC) == "table" and type(AC.VerCaida) == "function" and type(AC.HayCaida) == "function" and AC.HayCaida() then
+			acciones[#acciones + 1] = { texto = L["¿Qué me tumbó?"], fn = function() pcall(AC.VerCaida, true) end }
+		end
 	end
 	-- Sentadita a tu lado: la pose más suave.
 	return Ce().DecirDe("consuelo", { importante = true, tope = false, pose = "sentada", segundos = 14, lineas = 4,

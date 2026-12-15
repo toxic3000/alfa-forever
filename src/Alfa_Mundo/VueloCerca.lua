@@ -45,6 +45,19 @@ local function nombreVuelo(nodo)
 	return n:match("^([^,]+),") or n:match("^(.-)\239\188\140") or n
 end
 
+-- 1.7.9 (integración, memoria): los vuelos de tu zona por aprender se arman una vez por zona y minuto,
+-- no cada CADA s (cada vuelta pasaba cada vuelo del continente a coordenadas de mapa: ~3 MB apartados
+-- al entrar en el banco). Al aprender uno, el aviso ya lo dio (avisados): no hace falta más al día.
+local VIGENCIA = 60 -- s
+local guardados = { zona = nil, t = -1e9, lista = nil }
+local function vuelosDe(Ds, zona)
+	local ahora = GetTime and GetTime() or 0
+	if guardados.zona ~= zona or not guardados.lista or ahora - guardados.t > VIGENCIA then
+		guardados.zona, guardados.t, guardados.lista = zona, ahora, Ds.Vuelos(zona)
+	end
+	return guardados.lista
+end
+
 function Vc.Cercano()
 	local Ds, C = M.Descubrir, N.Cliente
 	if not (Ds and Ds.Vuelos and Ds.Zona and C and type(C.PosicionJugador) == "function") then return nil end
@@ -54,7 +67,7 @@ function Vc.Cercano()
 	c, wx, wy = ok and num(c), ok and num(wx), ok and num(wy)
 	if not (c and wx and wy) then return nil end
 	local mejor
-	for _, e in ipairs(Ds.Vuelos(zona)) do
+	for _, e in ipairs(vuelosDe(Ds, zona)) do
 		local n = e.nodo
 		if type(n) == "table" and n.c == c and type(n.wx) == "number" and type(n.wy) == "number" then
 			local dx, dy = n.wx - wx, n.wy - wy
@@ -91,7 +104,9 @@ function Vc.Revisar()
 end
 
 -- Para el banco.
-function Vc.Olvidar() avisados = {} end
+function Vc.Olvidar() avisados = {} guardados.lista = nil end
+-- (en el maestro de vuelo se aprende uno: la lista se rehace en la vuelta siguiente)
+N.Evento("TAXIMAP_OPENED", function() guardados.lista = nil end)
 
 N.AlConectar(function()
 	N.Cada("mundo.vueloCerca", CADA, function() if encendido() then Vc.Revisar() end end)

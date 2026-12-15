@@ -25,3 +25,23 @@ M.LUGARES_FOREVER = {
 		},
 	},
 }
+
+-- 1.7.9 (mejora 44): los jefes que tú pones en el plano (Mayús + arrastrar: AlfaNucleoDB.mazmorras.jefesPuestos)
+-- llegan aquí con `tools/aprende.py --marcas` (solo enseña lo que cambiaría) y `--marcas --aplicar` (escribe
+-- entre las dos líneas de abajo; se revisa a mano antes de subir). Una marca de aquí manda sobre la de arriba.
+local function marca(inst, enc, wx, wy)
+	local t = M.LUGARES_FOREVER[inst]
+	if not t then
+		t = { jefes = {} }
+		M.LUGARES_FOREVER[inst] = t
+	end
+	if enc == "entrada" then
+		t.entrada = { wx, wy }
+	else
+		t.jefes = t.jefes or {}
+		t.jefes[enc] = { wx, wy }
+	end
+end
+M.MarcaForever = marca
+-- MARCAS (tools/aprende.py --marcas --aplicar)
+-- FIN MARCAS

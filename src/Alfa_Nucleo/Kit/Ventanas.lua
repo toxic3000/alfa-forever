@@ -520,7 +520,7 @@ local function oirPeleas()
 	oidoTeclado = CreateFrame("Frame")
 	oidoTeclado:RegisterEvent("PLAYER_REGEN_DISABLED")
 	oidoTeclado:RegisterEvent("PLAYER_REGEN_ENABLED")
-	oidoTeclado:SetScript("OnEvent", function(_, evento)
+	N.Script(oidoTeclado, "OnEvent", function(_, evento)
 		for v, como in pairs(conTeclado) do
 			if evento == "PLAYER_REGEN_DISABLED" then
 				if como == true then propagar(v, true) end
@@ -630,7 +630,7 @@ local function armarDialogo()
 	local ev = CreateFrame("Frame")
 	ev:RegisterEvent("PLAYER_REGEN_DISABLED")
 	ev:RegisterEvent("PLAYER_REGEN_ENABLED")
-	ev:SetScript("OnEvent", function(_, evento)
+	N.Script(ev, "OnEvent", function(_, evento)
 		if evento == "PLAYER_REGEN_DISABLED" then
 			if velo:IsShown() then
 				d.porCombate = true
@@ -885,9 +885,18 @@ local function animaDeVerdad(ag)
 	return not (rawget(_G, "FIRE_EVENT") ~= nil and rawget(_G, "BANCO_ANIMAR") ~= true)
 end
 
+-- 1.7.9 (39): cómo se fue el aviso, para N.Uso (solo en tu PC): toco, x, esc, solo u otro.
+local function usoFin(a, como)
+	local clave = a.alfaUsoClave
+	if not clave then return end
+	a.alfaUsoClave, a.alfaUsoComo = nil, nil
+	if N.Uso and N.Uso.AvisoFin then N.Intentar("uso.aviso", N.Uso.AvisoFin, clave, como) end
+end
+
 local function quitar(a)
 	local vivo = a.alfaVivo
 	a.alfaVivo = nil
+	if vivo then usoFin(a, a.alfaUsoComo or (a.alfaConX and "x") or (a.alfaConEsc and "esc") or "otro") end
 	-- 1.4.0 (81): se va suave (un desvanecido corto); sin animación, al instante.
 	if vivo and a:IsShown() and animaDeVerdad(a.salida) and not (InCombatLockdown and InCombatLockdown()) then
 		a:EnableMouse(false)
@@ -1044,7 +1053,7 @@ do
 	-- cambio (UNIT_FLAGS llega seguido en grupo).
 	ev:RegisterEvent("UNIT_FLAGS")
 	local antes = false
-	ev:SetScript("OnEvent", function(_, evento, unidad)
+	N.Script(ev, "OnEvent", function(_, evento, unidad)
 		if evento == "UNIT_FLAGS" then
 			if not (unidad == "player" or (type(unidad) == "string" and unidad:sub(1, 5) == "party")) then return end
 			local ya = enPelea()
@@ -1309,7 +1318,7 @@ local function armarAviso()
 	a:SetScript("OnClick", function(self, boton)
 		if boton == "RightButton" then K.MenuAviso(self) return end
 		local ac = self.alfaAccion
-		if ac and ac.alClic and not ac.seguro then K.Llamar(ac.alClic, self) quitar(self) end
+		if ac and ac.alClic and not ac.seguro then self.alfaUsoComo = "toco" K.Llamar(ac.alClic, self) quitar(self) end
 	end)
 	-- 1.4.1 (Toxic: «quería moverlo y no me deja»): arrastrar la tarjeta mueve
 	-- la pila entera (su ancla) y la deja ahí (como «Acomodar la pantalla»);
@@ -1528,11 +1537,11 @@ local function ponerBoton(a, campo, ac, x, y)
 	a[campo] = b
 	b:SetTexto(ac.texto or "")
 	local fn = ac.alClic or ac.fn
-	b.alClic = function() if fn then K.Llamar(fn, a) end quitar(a) end
+	b.alClic = function() a.alfaUsoComo = "toco" if fn then K.Llamar(fn, a) end quitar(a) end
 	K.SeguroDe(b, ac)
 	if ac.seguro then
 		-- El clic lo hizo el juego (K.Seguro): después, lo de Alfa y se cierra.
-		b.alfaTrasClic = function() if ac.trasClic then K.Llamar(ac.trasClic, a) end quitar(a) end
+		b.alfaTrasClic = function() a.alfaUsoComo = "toco" if ac.trasClic then K.Llamar(ac.trasClic, a) end quitar(a) end
 	else
 		b.alfaTrasClic = nil
 	end
@@ -1804,6 +1813,7 @@ function K.Aviso(o)
 	if o.lya ~= false and not seguro and porLya(o) then
 		-- 1.3.7: lo que dijo Lya también queda en «Avisos» (la campanita), como visto.
 		if N.AvisoReciente then pcall(N.AvisoReciente, o, "lya") end
+		if N.Uso and N.Uso.AvisoSalio then N.Intentar("uso.aviso", N.Uso.AvisoSalio, o, "lya") end -- 1.7.9 (39)
 		if N.Visto then N.Visto(textoDe(o), "aviso") end
 		recordarGrupo(o, nil)
 		return true
@@ -1986,6 +1996,12 @@ function K.Aviso(o)
 		N.Sonar(tipo, prio)
 	end
 	if N.Visto then N.Visto(textoDe(o), "aviso") end
+	-- 1.7.9 (39): salió (el que ocupaba esta tarjeta sin irse por quitar, como «otro»)
+	usoFin(a, "otro")
+	if N.Uso and N.Uso.AvisoSalio then
+		local ok, clave = N.Intentar("uso.aviso", N.Uso.AvisoSalio, o)
+		a.alfaUsoClave = ok and clave or nil
+	end
 	recordarGrupo(o, a)
 	o.alfaPrioridad = prio -- 1.4.3: para quien escucha ALFA_AVISO (la voz, Voz.lua)
 	if N.Emitir then pcall(N.Emitir, "ALFA_AVISO", o) end
@@ -2001,6 +2017,7 @@ function K.Aviso(o)
 			N.Despues(2, vencer)
 			return
 		end
+		a.alfaUsoComo = "solo" -- 1.7.9 (39)
 		perdido(a) -- se acabó su tiempo sin que lo tocaras
 		quitar(a)
 	end

@@ -136,7 +136,10 @@ function Mm.Menu(ancla)
 	if V and V.MenuAlfa then return V.MenuAlfa(ancla) end
 end
 
-function Mm.AbrirAlfa()
+-- 1.7.9 (39): puerta = por dónde la abres (N.Uso: «minimapa», «addons», «flotante»).
+function Mm.AbrirAlfa(puerta)
+	local V = B.Ventana
+	if V and V.Puerta then V.Puerta(type(puerta) == "string" and puerta or "minimapa") end
 	if B.Oculto() then
 		B.Ocultar(false)
 		B.Emitir("SHOW_OPTIONS", nil, true)
@@ -147,7 +150,7 @@ end
 
 -- La lista de addons del juego (el .toc nombra estas funciones).
 function Alfa_OnAddonCompartmentClick(_, cual, fila)
-	if cual == "RightButton" then Mm.Menu(fila or UIParent) else Mm.AbrirAlfa() end
+	if cual == "RightButton" then Mm.Menu(fila or UIParent) else Mm.AbrirAlfa("addons") end
 end
 function Alfa_OnAddonCompartmentEnter(_, fila)
 	if fila then globoPropio(fila) end

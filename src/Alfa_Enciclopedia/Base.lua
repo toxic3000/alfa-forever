@@ -119,10 +119,14 @@ tick = function()
 	T0 = t0
 	local pasos = 0
 	local esperan = {} -- 1.5.1: las que esperan a otro en este cuadro (las demás siguen)
+	local largo, quien = 0, nil -- (1.7.9, 21: el paso más largo de este cuadro y su tarea)
 	while #cola > 0 do
 		local t, k = siguiente(esperan)
 		if not t then break end
+		local p0 = reloj()
 		local ok, listo = pcall(t.paso)
+		local p1 = reloj()
+		if p0 and p1 and p1 - p0 > largo then largo, quien = p1 - p0, t end
 		if not ok then
 			N.Error(listo)
 			listo, t.fallo = true, true
@@ -154,10 +158,20 @@ tick = function()
 			end
 		end
 	end
-	if Tr and Tr.Cerrar then Tr.Cerrar(t0) end
+	-- 1.7.9 (21): el pedazo dice qué tarea lo hizo largo (antes, «Base.lua:157» para todas: el tirón de 74 ms al
+	-- tocar «Buscar en la Enciclopedia» en un jefe no decía cuál). Solo se arma el nombre si pasó de M.PASO_LARGO.
+	local nombre
+	if quien and largo > M.PASO_LARGO then
+		nombre = "Alfa_Enciclopedia «" .. tostring(quien.nombre) .. "»"
+		local l = M.pasosLargos
+		if (l[quien.nombre] or 0) < largo then l[quien.nombre] = largo end
+	end
+	if Tr and Tr.Cerrar then Tr.Cerrar(t0, nombre) end
 	T0 = nil
 	programar()
 end
+M.PASO_LARGO = 8 -- ms
+M.pasosLargos = {} -- nombre de la tarea -> su paso más largo (ms), para el banco y /alfa rendimiento
 
 M.tareas = {} -- nombre -> tarea en la cola
 

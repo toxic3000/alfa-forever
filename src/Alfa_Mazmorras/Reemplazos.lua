@@ -14,6 +14,7 @@
 --   AlfaMazmorras.Abrir(key | nil[, pestana])   la página (en una mazmorra)
 --   AlfaMazmorras.Recomendada() -> { key, nombre, zona, min, max, modo, recoger, esperan, hecha } | nil
 --   AlfaMazmorras.Preparar(key) -> true         recoge lo que puedes tomar y te lleva a la entrada
+--   AlfaMazmorras.Entrada(key) -> true | false  (1.7.9) solo la flecha a la entrada
 --   AlfaMazmorras.Frase(key) -> texto           qué hará Prepárame, en palabras
 --   AlfaMazmorras.Clave(mapa) -> key | nil      (1.5.0) la mazmorra de un mapa de instancia
 --   AlfaMazmorras.Lista() -> { { key, nombre, zona, min, max, tipo, jefes }, ... }   (1.5.0) desde los datos propios
@@ -185,6 +186,8 @@ local publico = {
 		}
 	end,
 	Preparar = function(key) return P.Preparar(key) end,
+	-- 1.7.9 (55): solo la flecha a la entrada («Ir» de un grupo de mazmorra en Mis misiones). -> true | false
+	Entrada = function(key) return P.Entrada(key) end,
 	-- 1.5.0: entregar lo que terminaste de esa mazmorra (un plan de Alfa a quien recibe cada una). -> true | false
 	Entregar = function(key) return P.Entregar(key) end,
 	Frase = function(key) return P.Frase(P.Estado(key)) end,

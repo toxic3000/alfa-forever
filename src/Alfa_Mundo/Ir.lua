@@ -7,7 +7,8 @@
 --   2. un PNJ por su nombre (1.5.0: los que Alfa ya conoce por nombre, lo que
 --      aprende al verlos en el juego, en tu idioma; sus lugares de AlfaDatos y
 --      de lo aprendido): de sus lugares, el más cercano a ti (tu continente primero);
---   3. una zona o una ciudad (el centro de su mapa).
+--   3. una zona o una ciudad (el centro de su mapa);
+--   4. (1.7.9) la entrada de una mazmorra, o unas coordenadas de tu zona («45 60»).
 -- Lo amistoso primero: un PNJ de la otra facción solo si no hay otro con ese
 -- nombre. Sin nombre abre «Llévame a…» (Rutas). Si no encuentra nada, lo dice
 -- y abre «Llévame a…» con lo que escribiste. Nunca en combate: lee los datos
@@ -120,6 +121,21 @@ local function buscarPnj(texto)
 	return otro
 end
 
+-- 1.7.9 (mejora 45): el lugar de un PNJ que la lupa del mapa encontró por nombre (Buscar.lua):
+-- el más cercano a ti. Lee los datos de Alfa: nunca en pelea. -> mapa, x, y | nil, por qué
+function Ir.LugarPnj(id)
+	id = tonumber(id)
+	if not id then return nil, "nada" end
+	if InCombatLockdown and InCombatLockdown() then return nil, "combate" end
+	local D = rawget(_G, "AlfaDatos")
+	if not (type(D) == "table" and D.Lugares) then return nil, "nada" end
+	if D.Cargar and not (D.Listo and D.Listo()) then N.Intentar("mundo.ir", D.Cargar) end
+	local ok, lugares = pcall(D.Lugares, id)
+	local s = ok and masCerca(lugares, aqui()) or nil
+	if not s then return nil, "nada" end
+	return tonumber(s.map), tonumber(s.x), tonumber(s.y)
+end
+
 function Ir.Buscar(texto)
 	texto = type(texto) == "string" and texto:match("^%s*(.-)%s*$") or ""
 	if texto == "" then return nil, "vacio" end
@@ -142,6 +158,12 @@ function Ir.Buscar(texto)
 	if p and (p.exacto or not zona) then return p end
 	-- 3. Una zona o una ciudad.
 	if zona then return { tipo = "zona", nombre = zona.nombre, sub = zona.sub, mapa = zona.mapa, x = 50, y = 50 } end
+	-- 1.7.9 (mejora 45): la entrada de una mazmorra con ese nombre, o unas coordenadas de tu zona.
+	for _, l in ipairs(lugares) do
+		if (l.tipo == "mazmorra" or l.tipo == "coordenadas") and l.mapa and l.x then
+			return { tipo = l.tipo, nombre = l.nombre, mapa = l.mapa, x = l.x, y = l.y, f = l.f }
+		end
+	end
 	if p then return p end
 	return nil, "nada"
 end

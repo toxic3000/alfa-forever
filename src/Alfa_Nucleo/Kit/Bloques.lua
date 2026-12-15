@@ -304,7 +304,8 @@ function K.Tarjeta(padre, opts)
 	local cfg = VARIANTE[v]
 	local c = CreateFrame("Button", nil, padre)
 	c.alfaVariante = v
-	c:RegisterForClicks("LeftButtonUp")
+	-- 1.7.9 (mejora 47): el clic derecho solo hace algo si la tarjeta trae alClicDerecho.
+	c:RegisterForClicks("LeftButtonUp", "RightButtonUp")
 	c.caja = K.Caja(c, { corte = cfg.corte, rol = "panel" })
 	c.velo = K.Velo(c, cfg.corte, 0.035)
 	if v == "accion" or v == "estado" then
@@ -327,8 +328,12 @@ function K.Tarjeta(padre, opts)
 	c.Valor:SetJustifyH("RIGHT")
 	c.insignias = {}
 	c.alfaTarjeta = true -- (1.7.0, E5: con alClic es un botón más para N.Uso)
-	c:SetScript("OnClick", function(self)
+	c:SetScript("OnClick", function(self, boton)
 		local d = self.alfaDatos
+		if boton == "RightButton" then
+			if d and d.alClicDerecho then K.Llamar(d.alClicDerecho, self) end
+			return
+		end
 		if d and d.alClic then
 			if N.Uso then N.Intentar("uso.clic", N.Uso.Clic, self) end
 			K.Llamar(d.alClic, self)

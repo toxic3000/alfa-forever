@@ -1,0 +1,174 @@
+{
+  "A %s, %s (~%s)": {
+    "en": "%s away, %s (~%s)",
+    "modulo": "Alfa_Mundo"
+  },
+  "~%s de viaje (%s)": {
+    "en": "~%s trip (%s)",
+    "modulo": "Alfa_Mundo"
+  },
+  "~%s de viaje": {
+    "en": "~%s trip",
+    "modulo": "Alfa_Mundo"
+  },
+  "en barco": {
+    "en": "by boat",
+    "modulo": "Alfa_Mundo"
+  },
+  "en zepelín": {
+    "en": "by zeppelin",
+    "modulo": "Alfa_Mundo"
+  },
+  "en tranvía": {
+    "en": "by tram",
+    "modulo": "Alfa_Mundo"
+  },
+  "por portal": {
+    "en": "by portal",
+    "modulo": "Alfa_Mundo"
+  },
+  "Tienes %d misión aquí": {
+    "en": "You have %d quest here",
+    "modulo": "Alfa_Mazmorras"
+  },
+  "Tienes %d misiones aquí": {
+    "en": "You have %d quests here",
+    "modulo": "Alfa_Mazmorras"
+  },
+  "Clic: el mapa te enseña dónde está": {
+    "en": "Click: the map shows you where it is",
+    "modulo": "Alfa_Mundo"
+  },
+  "En pelea no busco: inténtalo al terminar.": {
+    "en": "I don't search during a fight: try again when it's over.",
+    "modulo": "Alfa_Mundo"
+  },
+  "Todavía no sé dónde está.": {
+    "en": "I don't know where that is yet.",
+    "modulo": "Alfa_Mundo"
+  },
+  "Una zona, un PNJ, una mazmorra o «45 60»": {
+    "en": "A zone, an NPC, a dungeon or \"45 60\"",
+    "modulo": "Alfa_Mundo"
+  },
+  "Peligros rojos en el minimapa": {
+    "en": "Red dangers on the minimap",
+    "modulo": "Alfa_Mundo"
+  },
+  "Los élites que te pasan por 3 niveles o más, también en el minimapa: los 5 más cercanos, tenues.": {
+    "en": "Elites 3 or more levels above you, on the minimap too: the 5 closest, faded.",
+    "modulo": "Alfa_Mundo"
+  },
+  "Quien te da misiones que ya puedes tomar, del color de lo difícil que son: verde fácil, amarillo buena, naranja difícil y rojo peligrosa.": {
+    "en": "Who gives quests you can take now, colored by how hard they are: green easy, yellow good, orange hard and red dangerous.",
+    "modulo": "Alfa_Mundo"
+  },
+  "Los raros de tu zona: cada cuánto suelen volver, el que viste hace poco brilla y, si viste caer a uno, cuánto le falta.": {
+    "en": "Your zone's rares: how often they come back, the one you saw recently glows and, if you saw one die, how long until it returns.",
+    "modulo": "Alfa_Mundo"
+  },
+  "En el mapa, la capa «Misiones que puedes aceptar» marca a quien te da misiones en tu zona: verde fácil, amarillo buena, naranja difícil y rojo peligrosa para tu nivel.": {
+    "en": "On the map, the \"Quests you can accept\" layer marks who gives quests in your zone: green easy, yellow good, orange hard and red dangerous for your level.",
+    "modulo": "Alfa_Mundo"
+  },
+  "Caíste aquí a las %s.": {
+    "en": "You fell here at %s.",
+    "modulo": "Alfa_Mundo"
+  },
+  "Caíste aquí hoy.": {
+    "en": "You fell here today.",
+    "modulo": "Alfa_Mundo"
+  },
+  "Te tumbó: %s.": {
+    "en": "What took you down: %s.",
+    "modulo": "Alfa_Mundo"
+  },
+  "Dónde caíste hoy": {
+    "en": "Where you fell today",
+    "modulo": "Alfa_Mundo"
+  },
+  "Una calavera tenue donde caíste hoy, con la hora y qué te tumbó. Se borra con tu camino del día.": {
+    "en": "A faint skull where you fell today, with the time and what took you down. It clears with your trail of the day.",
+    "modulo": "Alfa_Mundo"
+  },
+  "Clic derecho: dónde se hace, en el mapa.": {
+    "en": "Right-click: where it's done, on the map.",
+    "modulo": "Alfa_Rutas"
+  },
+  "Todavía no sé dónde se hace esta misión.": {
+    "en": "I don't know where this quest is done yet.",
+    "modulo": "Alfa_Rutas"
+  },
+  "El mapa de Alfa": {
+    "en": "Alfa's map",
+    "modulo": "Alfa_Nucleo"
+  },
+  "la tecla": {
+    "en": "the key",
+    "modulo": "Alfa_Nucleo"
+  },
+  "el minimapa": {
+    "en": "the minimap",
+    "modulo": "Alfa_Nucleo"
+  },
+  "el menú Esc": {
+    "en": "the Esc menu",
+    "modulo": "Alfa_Nucleo"
+  },
+  "el recuadro": {
+    "en": "the tracker",
+    "modulo": "Alfa_Nucleo"
+  },
+  "el menú de Alfa": {
+    "en": "Alfa's menu",
+    "modulo": "Alfa_Nucleo"
+  },
+  "la lista de addons": {
+    "en": "the addon list",
+    "modulo": "Alfa_Nucleo"
+  },
+  "el botón flotante": {
+    "en": "the floating button",
+    "modulo": "Alfa_Nucleo"
+  },
+  "los ajustes del juego": {
+    "en": "the game's settings",
+    "modulo": "Alfa_Nucleo"
+  },
+  "otro lado": {
+    "en": "somewhere else",
+    "modulo": "Alfa_Nucleo"
+  },
+  "la ventana de Alfa": {
+    "en": "Alfa's window",
+    "modulo": "Alfa_Nucleo"
+  },
+  "el mapa": {
+    "en": "the map",
+    "modulo": "Alfa_Nucleo"
+  },
+  "Cómo abres Alfa: %s": {
+    "en": "How you open Alfa: %s",
+    "modulo": "Alfa_Nucleo"
+  },
+  "Lo que buscas (búsquedas terminadas): %s": {
+    "en": "What you search for (finished searches): %s",
+    "modulo": "Alfa_Nucleo"
+  },
+  "Avisos: salieron %d; tocaste %d, cerraste %d, se fueron solos %d y Lya dijo %d": {
+    "en": "Notices: %d shown; you clicked %d, closed %d, %d went away on their own and Lya said %d",
+    "modulo": "Alfa_Nucleo"
+  },
+  "Los avisos que más se van solos: %s": {
+    "en": "Notices that most often go away on their own: %s",
+    "modulo": "Alfa_Nucleo"
+  },
+  "Abrir el mapa del juego": {
+    "en": "Open the game's map",
+    "modulo": "Alfa_Mundo"
+  },
+  "Capas de Alfa en el mapa del juego": {
+    "en": "Alfa layers on the game's map",
+    "modulo": "Alfa_Mundo"
+  }
+}

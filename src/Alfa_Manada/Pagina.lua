@@ -762,6 +762,20 @@ local function pedir(capa)
 	if not ok and MOTIVO_PEDIR[por] then U.Decir(L[MOTIVO_PEDIR[por]]) end
 end
 
+-- 1.7.9 (64): ¿alguien más con Alfa respondió en esta sesión? (un mensaje de la Red de otro Alfa, de donde sea, o
+-- alguien que te oye ahora). Se decide con la sesión, no con el primer segundo: una vez que alguien responde, las
+-- guaridas, el llamado y el plano se quedan abiertos hasta el /reload. Sin nadie, se juntan en un renglón (antes:
+-- tres botones apagados con el mismo «Nadie con Alfa te oye ahora»); con «Ver» los abres tú.
+function P.HayRespuesta()
+	local R = M.Red
+	if type(R) ~= "table" then return true end
+	local d = R.diag
+	if type(d) == "table" and d.recibidoEn ~= nil then return true end
+	return R.HayQuienCerca and R.HayQuienCerca() and true or false
+end
+-- (las guaridas abiertas a mano en esta sesión, con «Ver»)
+P.guaridasVer = false
+
 local function bloqueGuaridas(padre)
 	local Gu = M.Guaridas
 	local b = CreateFrame("Frame", nil, padre)
@@ -787,6 +801,14 @@ local function bloqueGuaridas(padre)
 	b.Linea = K.Linea(b, "linea")
 	b.Vacio = K.Texto(b, "nota", "textoTenue")
 	b.filas = {}
+	-- 1.7.9 (64): todo en un renglón mientras nadie más con Alfa responde (P.HayRespuesta).
+	b.Junto = K.Texto(b, "texto", "textoSuave")
+	b.VerTodo = K.Boton(b, L["Ver"], function()
+		P.guaridasVer = true
+		M.Avisar()
+	end, { tipo = "secundario", tam = "chico", uso = "guaridas.ver" })
+	K.ConInfo(b.VerTodo, L["Guaridas"], L["Abrir mi guarida, llamar a la manada y cambiar de plano, aunque nadie con Alfa te oiga todavía."])
+	local DETALLE = { "Titulo", "Texto", "Abrir", "AbrirNota", "Llamar", "LlamarNota", "Plano", "PlanoNota", "Linea", "Vacio" }
 
 	local function fila(i)
 		local f = b.filas[i]
@@ -845,6 +867,17 @@ local function bloqueGuaridas(padre)
 		end
 		K.Escribir(self.Vacio, not comparte and L[MOTIVO_PEDIR.compartir]
 			or (#lista == 0 and L["Nadie de la manada anda en otra guarida de esta zona ahora."]) or "")
+		-- 1.7.9 (64): sin respuesta de nadie en la sesión (y sin «Ver»), un solo renglón.
+		self.alfaJunto = not P.guaridasVer and not Gu.Abierta() and not pedido and not P.HayRespuesta()
+		K.Escribir(self.Junto, not comparte and L[MOTIVO_PEDIR.compartir]
+			or L["Nadie más con Alfa te ha respondido en esta sesión. Tu guarida, el llamado y el cambio de plano se abren solos cuando alguien conteste."])
+		for _, k in ipairs(DETALLE) do K.Mostrar(self[k], not self.alfaJunto) end
+		K.Mostrar(self.Junto, self.alfaJunto)
+		K.Mostrar(self.VerTodo, self.alfaJunto)
+		if self.alfaJunto then
+			for _, f in ipairs(self.filas) do K.Mostrar(f.Nombre, false) K.Mostrar(f.Dato, false) K.Mostrar(f.Ir, false) end
+			self.alfaN = 0
+		end
 	end
 
 	local function en(x, px, py)
@@ -862,6 +895,19 @@ local function bloqueGuaridas(padre)
 		en(self.Sobre, xt, y)
 		self.Sobre:SetWidth(w)
 		y = y + K.AltoTexto(self.Sobre) + 4
+		if self.alfaJunto then
+			-- 1.7.9 (64): el renglón con su «Ver» a la derecha.
+			local vw = K.num(self.VerTodo:AnchoNatural(), 80)
+			local vh = K.num(self.VerTodo:GetHeight(), K.ALTO.botonChico)
+			self.VerTodo:SetAncho(vw)
+			self.VerTodo:ClearAllPoints()
+			self.VerTodo:SetPoint("TOPRIGHT", self, "TOPRIGHT", -pad, -y)
+			en(self.Junto, xt, y)
+			local hj = K.Parrafo(self.Junto, w - vw - ESP.m, 3)
+			y = y + max(vh, hj) + pad
+			self:SetHeight(y)
+			return y
+		end
 		en(self.Titulo, xt, y)
 		y = y + K.Parrafo(self.Titulo, w, 2) + ESP.s
 		en(self.Texto, xt, y)

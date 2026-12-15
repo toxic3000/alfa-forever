@@ -18,10 +18,15 @@
 -- juego que deja quieto lo transcurrido entre lecturas no la estira.
 -- Un solo reloj de un segundo, y solo mientras corre alguno. Lo que dice al
 -- tomar una misión con tiempo es de Misiones.lua (no se repite aquí).
+-- 1.7.9 (mejora 33): el registro lo lee una vez por ráfaga el Diario del núcleo (N.AlDiario, N.DiarioMisiones):
+-- aquí solo se pregunta el tiempo de las misiones que él ya leyó (más las que corren y la recién tomada). Sin el
+-- Diario, como antes (QUEST_LOG_UPDATE y el registro entero). Tm.Leer() a secas (al entrar, el banco) lee el
+-- registro entero: es el respaldo.
 --
 --   Tm.Queda(q) -> segundos | nil     Tm.Primera() -> q | nil   (la que acaba antes)
 --   Tm.Reloj(seg) -> "8:42" | "1:02:03"
---   Tm.Leer()                         lee el registro otra vez (eventos y el banco)
+--   Tm.Leer(sinCuenta, conDiario)     lee el registro otra vez (eventos y el banco); conDiario: solo las
+--                                     misiones que el Diario ya leyó (1.7.9)
 --   AlfaComodidades.TiempoMision(q), AlfaComodidades.MisionConPrisa()
 
 local ADDON, M = ...
@@ -120,7 +125,7 @@ end
 ---------------------------------------------------------------------------
 -- Leer los relojes
 ---------------------------------------------------------------------------
-local function delJuego(out)
+local function delJuego(out, conDiario)
 	for q in pairs(out) do out[q] = nil end
 	local Q = QL()
 	if not (Q and Q.GetNumQuestLogEntries and Q.GetInfo) then return out end
@@ -135,17 +140,28 @@ local function delJuego(out)
 		end
 	end
 	if Q.GetTimeAllowed then
-		local ok, n = pcall(Q.GetNumQuestLogEntries)
-		for i = 1, ok and tonumber(legible(n)) or 0 do
-			local okI, info = pcall(Q.GetInfo, i)
-			local q = okI and type(info) == "table" and not info.isHeader and tonumber(legible(info.questID)) or nil
-			if q and q > 0 and out[q] == nil then
-				local okT, total, lleva = pcall(Q.GetTimeAllowed, q)
-				total, lleva = okT and tonumber(legible(total)) or nil, okT and tonumber(legible(lleva)) or 0
-				if total and total > 0 then
-					local queda = total - (lleva or 0)
-					out[q] = queda > 0 and queda or 0
-				end
+		local function tiempoDe(q)
+			if not (q and q > 0) or out[q] ~= nil then return end
+			local okT, total, lleva = pcall(Q.GetTimeAllowed, q)
+			total, lleva = okT and tonumber(legible(total)) or nil, okT and tonumber(legible(lleva)) or 0
+			if total and total > 0 then
+				local queda = total - (lleva or 0)
+				out[q] = queda > 0 and queda or 0
+			end
+		end
+		-- 1.7.9 (33): lo que el Diario ya leyó en esta ráfaga; las que corren y la recién tomada, también
+		-- (el Diario las lee 0,2 s después). Sin él, el registro entero.
+		local lista = conDiario and N.DiarioMisiones and N.DiarioMisiones(true)
+		if type(lista) == "table" then
+			for _, q in ipairs(lista) do tiempoDe(q) end
+			for q in pairs(fin) do tiempoDe(q) end
+			tiempoDe(Tm.recien)
+		else
+			local ok, n = pcall(Q.GetNumQuestLogEntries)
+			for i = 1, ok and tonumber(legible(n)) or 0 do
+				local okI, info = pcall(Q.GetInfo, i)
+				local q = okI and type(info) == "table" and not info.isHeader and tonumber(legible(info.questID)) or nil
+				tiempoDe(q)
 			end
 		end
 	end
@@ -180,7 +196,7 @@ local function avisar(texto)
 end
 
 local function cada()
-	if not leidoEn or ahora() - leidoEn >= Tm.CADA_LECTURA then Tm.Leer(true) end
+	if not leidoEn or ahora() - leidoEn >= Tm.CADA_LECTURA then Tm.Leer(true, true) end
 	if not next(fin) then
 		N.Quitar("comodidades.tiempoMision")
 		corriendo = false
@@ -203,15 +219,15 @@ local function cada()
 	N.Emitir("QUEST_TIMER")
 end
 
--- sinCuenta: solo leer (el reloj ya va a contar)
-function Tm.Leer(sinCuenta)
+-- sinCuenta: solo leer (el reloj ya va a contar); conDiario: lo que el Diario ya leyó (1.7.9, 33)
+function Tm.Leer(sinCuenta, conDiario)
 	if not Md.Manda() then
 		if next(fin) then fin, antes = {}, {} end
 		return
 	end
 	local habia = next(fin) ~= nil
 	leidoEn = ahora()
-	delJuego(lectura)
+	delJuego(lectura, conDiario)
 	deLosDatos()
 	for q in pairs(fin) do
 		if not lectura[q] then
@@ -236,14 +252,21 @@ end
 N.Evento("QUEST_ACCEPTED", function(_, a, b)
 	local q = tonumber(legible(b)) or tonumber(legible(a))
 	if q and q > 0 then
+		Tm.recien = q
 		fin[q], antes[q] = nil, nil
 		local l = Md.Manda() and limiteDe(q)
 		tomadas()[q] = l and { at = servidor(), limit = l } or nil
 	end
-	Tm.Leer()
+	Tm.Leer(nil, true)
 end)
-for _, ev in ipairs({ "QUEST_LOG_UPDATE", "QUEST_REMOVED", "PLAYER_ENTERING_WORLD" }) do
-	N.Evento(ev, function() Tm.Leer() end)
+-- 1.7.9 (33): con el Diario, solo cuando el registro de verdad cambió (él ya lo leyó una vez por ráfaga).
+if N.AlDiario then
+	N.AlDiario("comodidades.tiempoMision", function() Tm.Leer(nil, true) end)
+	N.Evento("PLAYER_ENTERING_WORLD", function() Tm.Leer() end)
+else
+	for _, ev in ipairs({ "QUEST_LOG_UPDATE", "QUEST_REMOVED", "PLAYER_ENTERING_WORLD" }) do
+		N.Evento(ev, function() Tm.Leer() end)
+	end
 end
 
 local API = rawget(_G, "AlfaComodidades")

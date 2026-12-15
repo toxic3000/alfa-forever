@@ -36,6 +36,7 @@
 --   1.7.7 (32): E.Velocidad(x) -> s | nil ; E.PorVelocidad(infoNuevo, infoViejo, pesos) -> suma al nuevo, suma al viejo
 --   1.7.7: E.ArmaduraPorAprender() -> hechizo, subclase | nil (29) ; E.YaPuedes(nivelAntes) -> lista, hechizo, n (30)
 --          E.ParaTi(enlace) -> «Para ti: +12 % · Cabeza» | nil (36) ; E.Anotar(que, id) (40)
+--   1.7.9 (79): E.Decidir(id, que) ; E.PorQueNo(enlace) -> que | nil ; E.AnotarApagada()
 --
 -- Nada pesado en combate: las bolsas solo se recorren fuera de combate.
 
@@ -860,6 +861,72 @@ function E.Anotar(que, id)
 	while #r > E.MEDIR_TOPE do table.remove(r, 1) end
 end
 
+-- 1.7.9 (79): cada pieza nueva que se puede poner lleva su decisión: se ofreció o por qué no. Antes solo se anotaba
+-- la oferta que salía: con 0 ofertas no se sabía si no hubo mejoras o si algo las calló. Es solo medir: nada se frena.
+--   E.Decidir(id, que)   que = "ofrecida" | "cola" (detrás de otra oferta) | "pelea" | "calma" (el aviso esperó o se calló)
+--                        | "peor" | "poco" (menos de gear.minUpgrade) | "igual" (ya la llevas) | "nivel" | "nopuedes"
+--                        | "sindatos" (el juego aún no la conocía) | "aparte" («Esta no», la guía, basura) | "dosmanos"
+--                        | "apagado"
+--   Una pieza, una decisión por sesión: la de después corrige a la de antes («cola» o «pelea» -> «ofrecida»), salvo
+--   «ofrecida», que ya es la final. N.DatosPersonaje("builds").decisionEquipo = { l = { {t, id, q} } (los últimos
+--   E.DECISION_TOPE), n = { [que] = cuántas }, apagada = desde cuándo (qol.wearOffer o gear.enabled apagado) }.
+--   E.PorQueNo(enlace) -> que | nil (nil = es mejora que te puedes poner ya). Lo lee tools/leer_juego.py.
+E.DECISION = { ofrecida = true, cola = true, pelea = true, calma = true, peor = true, poco = true, igual = true, nivel = true,
+	nopuedes = true, sindatos = true, aparte = true, dosmanos = true, apagado = true }
+E.DECISION_TOPE = 30
+E.decididas = {} -- id -> su renglón de esta sesión
+
+local function registroDecision()
+	local d = N.DatosPersonaje and N.DatosPersonaje(M.ID)
+	if type(d) ~= "table" then return nil end
+	local r = d.decisionEquipo
+	if type(r) ~= "table" then r = {} d.decisionEquipo = r end
+	if type(r.l) ~= "table" then r.l = {} end
+	if type(r.n) ~= "table" then r.n = {} end
+	return r
+end
+
+function E.Decidir(id, que)
+	id = tonumber(id)
+	if not (id and E.DECISION[que]) then return end
+	local x = E.decididas[id]
+	if x and (x.q == que or x.q == "ofrecida") then return end
+	local r = registroDecision()
+	if not r then return end
+	local t = time and time() or 0
+	if x then
+		r.n[x.q] = math.max(0, (tonumber(r.n[x.q]) or 1) - 1)
+		x.q, x.t = que, t
+	else
+		x = { t = t, id = id, q = que }
+		E.decididas[id] = x
+		r.l[#r.l + 1] = x
+		while #r.l > E.DECISION_TOPE do table.remove(r.l, 1) end
+	end
+	r.n[que] = (tonumber(r.n[que]) or 0) + 1
+end
+
+function E.PorQueNo(l)
+	if not E.Activo() then return "apagado" end
+	local r = E.Comparar(l)
+	if not r then return "sindatos" end
+	if not r.usable then return "nopuedes" end
+	if r.puesto then return "igual" end
+	if not r.ahora then return "nivel" end
+	if not r.delta then return "sindatos" end
+	if r.delta <= 0 then return "peor" end
+	if E.EsMejora(l) then return nil end
+	return "poco"
+end
+
+-- Si la oferta está apagada, las piezas nuevas ni se miran: se anota desde cuándo (y se borra al prenderla).
+function E.AnotarApagada()
+	local r = registroDecision()
+	if not r then return end
+	local off = N.Ajuste and N.Ajuste("qol.wearOffer") == false or not E.Activo()
+	r.apagada = off and (tonumber(r.apagada) or (time and time()) or 0) or nil
+end
+
 ---------------------------------------------------------------------------
 -- Textos
 ---------------------------------------------------------------------------
@@ -938,8 +1005,10 @@ end
 if N.Escuchar then
 	N.Escuchar("SETTING_CHANGED", function(ruta)
 		if ruta == "" or (type(ruta) == "string" and ruta:sub(1, 5) == "gear.") then E.Invalidar("pesos") end
+		if ruta == "" or ruta == "qol" or ruta == "qol.wearOffer" or ruta == "gear" or ruta == "gear.enabled" then E.AnotarApagada() end -- 1.7.9 (79)
 	end)
 end
+if N.AlConectar then N.AlConectar(function() E.AnotarApagada() end) end -- 1.7.9 (79)
 
 -- 1.7.7 (29): ¿frenar las placas sin aprender era necesario? (callada: solo sale cuando la sonda ya lo vio)
 if N.AlConectar then

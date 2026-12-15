@@ -5,6 +5,12 @@
 -- con sus interruptores, los del motor y los de los módulos que registraron
 -- capas (también las que llegan con el panel abierto). Abajo, "Más opciones"
 -- lleva a la página Mundo. Escape o la X lo cierran.
+--
+-- 1.7.9 (mejora 70): junto a cada capa que pinta pines, cuántos hay en la zona a la
+-- vista (la del mapa del juego, la del centro del mapa de Alfa o, si no, la tuya); las
+-- de 0 en tenue y un grupo donde todo da 0 se pliega (un clic lo abre). No se apaga
+-- nada: solo se leen los tamaños con N.Pines.Cuenta. Una capa cuya lista aún no existe
+-- (se arma al abrir el mapa, o está apagada) no lleva número.
 
 local ADDON, M = ...
 local N = AlfaNucleo
@@ -12,7 +18,7 @@ local K = N.Kit
 local L = N.Textos(M.EN)
 local Capas = M.Capas
 
-local type, ipairs, max, min, format = type, ipairs, math.max, math.min, string.format
+local type, ipairs, tostring, max, min, format = type, ipairs, tostring, math.max, math.min, string.format
 local ESP = K.ESP
 
 local Panel = {}
@@ -22,12 +28,79 @@ local ANCHO, FILA, TITULO_G, ALTO_MAX, PIE = 336, 32, 28, 560, 44
 
 local F
 local filas, titulos = {}, {}
+local abiertos = {} -- nombre de grupo -> true: el jugador abrió un grupo vacío (esta sesión)
 
-local function pintarFila(r, e)
+-- Las capas del motor y las del mapa de Alfa -> sus capas de N.Pines (las de otros
+-- módulos usan su `pines` o su id). Las que solo son del minimapa no se cuentan.
+local CUENTA_DE = {
+	["guia.mapa"] = { "nav.target", "nav.spots", "nav.goals" },
+	["guia.siguientes"] = "nav.upcoming",
+	["misiones.disponibles"] = "quests.available",
+	["misiones.entregas"] = "quests.turnin",
+	["misiones.objetivos"] = "quests.objectives",
+	["raros.tesoros"] = "rares.treasure",
+	["raros.peligros"] = "mundo.peligros",
+	["raros.zona"] = "mundo.raros",
+	["viaje.mazmorras"] = "maps.dungeons",
+	["entradas.salidas"] = "mundo.salidas",
+	["entradas.portales"] = "mundo.portales",
+	["viaje.barcos"] = "maps.docks",
+	["viaje.vuelo"] = "maps.taxi",
+	["viaje.vuelosFaltan"] = "mundo.vuelosFaltan",
+	["viaje.posadas"] = "maps.inns",
+	["viaje.servicios"] = "maps.services",
+	["viaje.entrenadores"] = "mundo.entrenadores",
+	["viaje.provisiones"] = "mundo.provisiones",
+	["zonas.porDescubrir"] = "mundo.porDescubrir",
+}
+Panel.CUENTA_DE = CUENTA_DE
+
+-- Cuántos pines de la capa `e` caen en el mapa `mapa` -> n | nil (no se sabe).
+local function cuantos(e, mapa)
+	local Pn = N.Pines
+	if not (mapa and e and not e.minimapa and Pn and Pn.Cuenta) then return nil end
+	local def = CUENTA_DE[e.id]
+	if not def and e.tipo == "modulo" then def = e.pines or e.id end
+	if type(def) == "string" then return Pn.Cuenta(def, mapa) end
+	if type(def) ~= "table" then return nil end
+	local total
+	for _, nombre in ipairs(def) do
+		local n = Pn.Cuenta(nombre, mapa)
+		if n then total = (total or 0) + n end
+	end
+	return total
+end
+Panel.Cuantos = cuantos
+
+-- La zona a la vista: la del mapa del juego (si se abrió desde ahí), la del centro del
+-- mapa de Alfa (de cerca) o, si no, la tuya.
+local function mapaALaVista()
+	if not F then return nil end
+	if F.desdeJuego then
+		local W = WorldMapFrame
+		if W and W.IsShown and W:IsShown() and type(W.GetMapID) == "function" then
+			local ok, id = pcall(W.GetMapID, W)
+			if ok and type(id) == "number" then return id end
+		end
+		if F.alfaMapa then return F.alfaMapa end
+	end
+	if F.desdeAlfa then
+		local V = M.Ventana
+		local id = V and V.ZonaEnVista and V.ZonaEnVista()
+		if id then return id end
+	end
+	local Cl = N.Cliente
+	return Cl and Cl.ZonaUnidad and Cl.ZonaUnidad("player") or nil
+end
+Panel.MapaALaVista = mapaALaVista
+
+local function pintarFila(r, e, n)
 	r.amCapa = e
 	local libre, porque = Capas.Disponible(e)
-	r.amLibre, r.amPorque = libre, porque
+	r.amLibre, r.amPorque, r.amCuenta = libre, porque, n
 	K.Escribir(r.Texto, e.nombre)
+	K.Escribir(r.Cuenta, n and tostring(n) or "")
+	r.Cuenta:SetShown(n ~= nil)
 	if type(e.icono) == "string" or type(e.icono) == "number" then
 		r.Icono:SetTexture(e.icono)
 		local T = N.Kit
@@ -37,11 +110,12 @@ local function pintarFila(r, e)
 		else
 			r.Icono:SetVertexColor(K.Color("textoSuave"))
 		end
+		r.Icono:SetAlpha(n == 0 and 0.45 or 1)
 		r.Icono:Show()
 	else
 		r.Icono:Hide()
 	end
-	K.ColorTexto(r.Texto, libre and "texto" or "textoTenue")
+	K.ColorTexto(r.Texto, (libre and n ~= 0) and "texto" or "textoTenue")
 	r.Interruptor:SetValor(Capas.Valor(e))
 	r.Interruptor:SetAlpha(libre and 1 or 0.4)
 	r.Interruptor:EnableMouse(libre and true or false)
@@ -66,7 +140,10 @@ local function fila(i)
 	r.Texto:SetPoint("LEFT", r, "LEFT", 32, 0)
 	r.Interruptor = K.Interruptor(r, { alCambiar = function(v) if r.amCapa then Capas.Poner(r.amCapa, v) end end })
 	r.Interruptor:SetPoint("RIGHT", r, "RIGHT", -ESP.s, 0)
-	r.Texto:SetPoint("RIGHT", r.Interruptor, "LEFT", -ESP.s, 0)
+	r.Cuenta = K.Texto(r, "pequeno", "textoTenue")
+	r.Cuenta:SetPoint("RIGHT", r.Interruptor, "LEFT", -ESP.s, 0)
+	r.Cuenta:SetJustifyH("RIGHT")
+	r.Texto:SetPoint("RIGHT", r.Cuenta, "LEFT", -ESP.s, 0)
 	r:SetScript("OnClick", function(self)
 		if self.amCapa and self.amLibre then Capas.Poner(self.amCapa, not Capas.Valor(self.amCapa)) end
 	end)
@@ -79,6 +156,12 @@ local function fila(i)
 		if e.ayuda then lineas[#lineas + 1] = e.ayuda end
 		if not self.amLibre and self.amPorque then lineas[#lineas + 1] = K.Tenir("aviso", self.amPorque) end
 		if e.esencial then lineas[#lineas + 1] = K.Tenir("textoTenue", L["Se queda en el modo limpio."]) end
+		if self.amCuenta == 0 then
+			local Cl = N.Cliente
+			local zona = Cl and Cl.NombreMapa and Cl.NombreMapa(mapaALaVista())
+			lineas[#lineas + 1] = K.Tenir("textoTenue", zona and format(L["Nada de esto en %s, que sepa Alfa."], zona)
+				or L["Nada de esto en esta zona, que sepa Alfa."])
+		end
 		return e.nombre, lineas
 	end)
 	r.Texto:SetWordWrap(false)
@@ -86,10 +169,29 @@ local function fila(i)
 	return r
 end
 
+-- El título de un grupo; si el grupo está vacío, un botón encima lo abre o lo pliega
+-- (con algo dentro no hay botón: nada que clicar).
 local function titulo(i)
 	local h = titulos[i]
 	if h then return h end
-	h = K.Texto(F.Desp.Contenido, "mayus", "textoTenue")
+	h = CreateFrame("Frame", nil, F.Desp.Contenido)
+	h:SetHeight(16)
+	h.Texto = K.Texto(h, "mayus", "textoTenue")
+	h.Texto:SetPoint("LEFT", h, "LEFT", 0, 0)
+	h.Texto:SetWordWrap(false)
+	h.Plegar = CreateFrame("Button", nil, h)
+	h.Plegar:SetAllPoints(h)
+	h.Plegar:RegisterForClicks("LeftButtonUp")
+	h.Pista = K.Texto(h.Plegar, "pequeno", "textoTenue")
+	h.Pista:SetPoint("RIGHT", h, "RIGHT", 0, 0)
+	h.Pista:SetJustifyH("RIGHT")
+	h.Texto:SetPoint("RIGHT", h.Pista, "LEFT", -ESP.s, 0)
+	h.Plegar:SetScript("OnClick", function()
+		if not h.amVacio then return end
+		abiertos[h.amGrupo] = not abiertos[h.amGrupo] or nil
+		Panel.Refrescar()
+	end)
+	h.Plegar:Hide()
 	titulos[i] = h
 	return h
 end
@@ -112,24 +214,43 @@ function Panel.Refrescar()
 	if not (F and F:IsShown()) then return end
 	pintarLimpio()
 	local ancho = ANCHO - ESP.base * 2
+	local mapa = mapaALaVista()
 	local y, nf, nt = 0, 0, 0
 	for _, g in ipairs(Capas.Grupos()) do
 		nt = nt + 1
 		local h = titulo(nt)
-		K.Escribir(h, g.nombre:upper())
+		-- Las cuentas del grupo: vacío = todas las que se cuentan sabidas y en 0 (las del
+		-- minimapa no se cuentan: van con su capa del mapa).
+		local cuentas, vacio, contadas = {}, true, 0
+		for k, e in ipairs(g.capas) do
+			local n = cuantos(e, mapa)
+			cuentas[k] = n or false
+			if n == 0 then contadas = contadas + 1
+			elseif not (n == nil and e.minimapa) then vacio = false end
+		end
+		vacio = vacio and contadas > 0
+		local plegado = vacio and not abiertos[g.nombre]
+		h.amGrupo, h.amVacio = g.nombre, vacio
+		K.Escribir(h.Texto, g.nombre:upper())
+		K.Escribir(h.Pista, vacio and (plegado and L["Nada aquí · ver"] or L["Plegar"]) or "")
+		h.Pista:SetShown(vacio)
+		h.Plegar:SetShown(vacio)
 		h:ClearAllPoints()
-		h:SetPoint("BOTTOMLEFT", F.Desp.Contenido, "TOPLEFT", ESP.s, -(y + TITULO_G - 6))
+		h:SetPoint("BOTTOMLEFT", F.Desp.Contenido, "TOPLEFT", ESP.s, -(y + TITULO_G - 4))
+		h:SetWidth(ancho - 12 - ESP.s * 2)
 		h:Show()
 		y = y + TITULO_G
-		for _, e in ipairs(g.capas) do
-			nf = nf + 1
-			local r = fila(nf)
-			pintarFila(r, e)
-			r:ClearAllPoints()
-			r:SetPoint("TOPLEFT", F.Desp.Contenido, "TOPLEFT", 0, -y)
-			r:SetWidth(ancho - 12)
-			r:Show()
-			y = y + FILA
+		if not plegado then
+			for k, e in ipairs(g.capas) do
+				nf = nf + 1
+				local r = fila(nf)
+				pintarFila(r, e, cuentas[k] or nil)
+				r:ClearAllPoints()
+				r:SetPoint("TOPLEFT", F.Desp.Contenido, "TOPLEFT", 0, -y)
+				r:SetWidth(ancho - 12)
+				r:Show()
+				y = y + FILA
+			end
 		end
 	end
 	for i = nf + 1, #filas do filas[i]:Hide() end
@@ -190,6 +311,15 @@ local function construir()
 
 	F:HookScript("OnShow", Panel.Refrescar)
 	Capas.AlCambiar(Panel.Refrescar)
+	-- Una capa de pines que cambia con el panel abierto: su cuenta, al día (una vez por ráfaga).
+	local Pn = N.Pines
+	if Pn and Pn.AlCambiar then
+		Pn.AlCambiar(function()
+			if not (F and F:IsShown()) or F.cuentaPendiente then return end
+			F.cuentaPendiente = true
+			N.Despues(0.5, function() F.cuentaPendiente = nil Panel.Refrescar() end)
+		end)
+	end
 end
 
 -- Abre el panel junto a `ancla`, o lo cierra si ya está ahí.
@@ -199,9 +329,12 @@ function Panel.Alternar(ancla, opts)
 	opts = opts or {}
 	F.Mapa:SetShown(not opts.sinMapa)
 	F.alfaMapa = opts.mapa
+	F.desdeJuego = opts.mapa ~= nil
+	F.desdeAlfa = opts.sinMapa and true or false
 	F:Alternar(ancla, opts)
 	Panel.Refrescar()
 end
 
 function Panel.Ocultar() if F then F:Hide() end end
 function Panel.Visible() return F and F:IsShown() or false end
+function Panel._Filas() return filas, titulos end -- (para el banco)

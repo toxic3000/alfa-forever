@@ -135,6 +135,63 @@ function P.Flecha()
 	end
 end
 
+-- 1.7.9 (28): con el recuadro cerrado (y la lista del juego escondida) no veías «7/10» en ningún lado. La flecha tiene
+-- un renglón de cuenta (el de las misiones con tiempo): ahora, sin el recuadro a la vista, dice lo que falta de su meta:
+-- «Pantera joven 7/10», «Lista: entrégala» o la cuenta de una meta de tu plan. Con el recuadro abierto, nada (ya lo dice).
+-- -> texto | nil
+local function cuentaMision(m)
+	local q = tonumber(m.quest)
+	local C = Cl()
+	if q and C and C.ListaParaEntregar and C.ListaParaEntregar(q) then return L["Lista: entrégala"] end
+	if m.t ~= "complete" or type(m.lineas) ~= "table" then return nil end
+	local cuales = type(m.partes) == "table" and m.partes or (tonumber(m.parte) and { tonumber(m.parte) }) or nil
+	for k, o in ipairs(m.lineas) do
+		local si = cuales == nil
+		for _, c in ipairs(cuales or {}) do if c == k then si = true end end
+		if si and not o.hecho and (tonumber(o.max) or 0) > 1 then
+			local nombre = C and C.EtiquetaObjetivo and C.EtiquetaObjetivo(o.texto) or ""
+			if nombre == "" then nombre = N.Texto(m.nombre) or "" end
+			local cuenta = ("%d/%d"):format(tonumber(o.cur) or 0, tonumber(o.max) or 1)
+			return nombre ~= "" and (nombre .. " " .. cuenta) or cuenta
+		end
+	end
+	return nil
+end
+local function cuentaPlan()
+	local Pl = M.Planes
+	local pl = Pl and Pl.Activo and Pl.Activo()
+	local m = pl and Pl.Actual(pl, true)
+	if not m then return nil end
+	local _, actual, tope = Pl.Estado(m)
+	actual, tope = tonumber(actual), tonumber(tope)
+	if not (actual and tope and tope > 1) or m.tipo == "oro" then return nil end
+	local t = N.Texto(Pl.Titulo(m))
+	return t and ("%s %d/%d"):format(t, actual, tope) or nil
+end
+function P.CuentaFlecha()
+	if AlfaRuta and AlfaRuta.RecuadroVisible and AlfaRuta.RecuadroVisible() then return nil end
+	local V = N.Viaje
+	local t = V and V.DestinoActual and V.DestinoActual()
+	if not t then return nil end
+	if t == mio then
+		local _, _, _, _, m = G.Destino()
+		return type(m) == "table" and cuentaMision(m) or nil
+	end
+	local Pl = M.Planes
+	return Pl and Pl.EsSuFlecha and Pl.EsSuFlecha(t) and cuentaPlan() or nil
+end
+do
+	local V = N.Viaje
+	local Ar = V and type(V.Flecha) == "function" and V.Flecha() or nil
+	if Ar and Ar.PonerCuenta then Ar.PonerCuenta(P.CuentaFlecha) end
+	-- (al abrir o cerrar el recuadro, ya: no al siguiente repaso de la flecha)
+	local function alDia() if Ar and Ar.SyncTimer then Ar.SyncTimer() end end
+	N.Escuchar("SETTING_CHANGED", function(ruta) if ruta == "ui.shown" or ruta == "ui" or ruta == "" then N.Despues(0, alDia) end end)
+	N.Escuchar("ALFA_GUIA_AVANCE", alDia)
+	N.Escuchar("ALFA_PLAN", alDia)
+	if N.AlDiario then N.AlDiario("rutas.cuentaFlecha", alDia) end
+end
+
 -- 1.5.0: ya no hay guía (cerraste la última): su destino se suelta, aunque haya algo
 -- sostenido encima; lo que pusiste a mano no se toca.
 function P.SinGuia()
@@ -478,6 +535,28 @@ local function vigilarMovimiento()
 end
 N.Escuchar("ALFA_GUIA_PASO", vigilarMovimiento)
 N.Escuchar("ALFA_GUIA", vigilarMovimiento)
+
+-- 1.7.9 (35): dentro de una mazmorra las dos revisiones de arriba duermen (Reloj.lua, N.DeAfuera: el juego no da tu
+-- lugar y corrían cada 1-2 s para nada); lo que se hace adentro lo cuenta el Diario. Salvo si la meta de ahora es de
+-- esa misma instancia (su lugar está en el mapa de la instancia: el juego sí te ubica ahí).
+function P.MetaAdentro()
+	local f = rawget(_G, "GetInstanceInfo")
+	if type(f) ~= "function" then return false end
+	local ok, _, _, _, _, _, _, _, inst = pcall(f)
+	inst = ok and N.LeerNumero(inst, nil) or nil
+	if not inst then return false end
+	local _, v = G.PasoVivo()
+	for _, e in ipairs(v and v.objetivos or {}) do
+		local w = e.estado == "abierta" and type(e.mundo) == "table" and e.mundo or nil
+		if w and tonumber(w.c) == inst then return true end
+	end
+	return false
+end
+if N.DeAfueraSalvo then
+	local function adentro() return P.MetaAdentro() end
+	N.DeAfueraSalvo("rutas.guia.llegar", adentro)
+	N.DeAfueraSalvo("rutas.guia.moverse", adentro)
+end
 
 ---------------------------------------------------------------------------
 -- Eventos del juego

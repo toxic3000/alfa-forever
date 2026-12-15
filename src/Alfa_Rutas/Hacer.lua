@@ -14,8 +14,12 @@
 --   H.Resumen() -> nil | { estado = "pensando"|"lista"|"nada", titulo, texto, peligro }
 --   H.Empezar() -> true | false, por qué
 --   H.Oro() -> nil | { titulo, texto, minutos, porHora, ir }
---   H.Entregar() -> true | false, por qué ; H.Listas() -> n, zonas, minutos | nil
---   H.Misiones() -> { listas = { { qid, titulo, texto, minutos, ir } }, faltan = { ... } }
+--   H.Entregar(alListo) -> true | false, por qué ; H.Listas() -> n, zonas, minutos | nil
+--       (1.7.9, 8: alListo(ok, por) cuando la ruta ya quedó puesta (ok) o no se pudo (por); con un aviso de peligro
+--       en el camino llega alListo(false, nil, true) —«espera»: aún no hay ruta, falta tu respuesta— y luego
+--       alListo(true) si dices «Ir de todos modos», si el aviso se cierra solo o si «Buscar otra» la arma)
+--   H.Misiones() -> { listas = { { qid, titulo, texto, minutos, ir, nivel, grupo } }, faltan = { ... } }
+--       (1.7.9, 61: nivel = el del registro del juego, o nil si no lo trae; grupo = de élite o de grupo, sin terminar)
 --   mensaje ALFA_HACER: cambió algo (quien lo pinta, repinta)
 -- y para el rastreador (Vuelta.lua):
 --   H.Ruta() -> { i, total, titulo, oro } | nil ; H.Saltar() ; H.Terminar(callado)
@@ -897,23 +901,35 @@ function H.Empezar()
 end
 
 -- Solo lo listo, con un clic.
-function H.Entregar()
+-- 1.7.9 (8): alListo(ok, por) dice cuándo la ruta ya quedó puesta: «Entregar lo listo» cerraba la ventana en cuanto la
+-- tarea empezaba, y si la ruta no se armaba la explicación llegaba sola después.
+function H.Entregar(alListo)
 	if Cr.ListasAhora() == 0 then return false, L["Ninguna misión está lista para entregar."] end
 	if enCombate() then
 		M.TrasPelea(L["Entregar lo listo"], "hacer", function() M.EntregarListas() end, "hago")
 		return false
 	end
+	local function listo(ok, por)
+		if type(alListo) == "function" then N.Intentar("rutas.entregar.listo", alListo, ok, por) end
+	end
 	local function arma(seguras)
 		T.Lanzar("hacer:entregar", function(ceder) return armar({ entregar = true }, ceder, seguras) end, function(res)
-			if not (res and res.pasos) then return alFallar(res and res.porque or L["No pude armar tu ruta. Prueba otra vez."]) end
+			if not (res and res.pasos) then
+				local por = res and res.porque or L["No pude armar tu ruta. Prueba otra vez."]
+				listo(false, por)
+				return alFallar(por)
+			end
 			local function salir()
-				instalarLuego(res, function(ok, por) if not ok then alFallar(por) end end)
+				instalarLuego(res, function(ok, por)
+					listo(ok and true or false, por)
+					if not ok then alFallar(por) end
+				end)
 			end
 			-- Con peligro en el camino, primero lo dice (Peligro.lua); «Buscar otra» es la ruta sin esas.
 			local r = not seguras and res.riesgo
 			if r and type(AlfaRuta.AvisarRiesgo) == "function" then
 				local ok, aviso = pcall(AlfaRuta.AvisarRiesgo, r, { clave = "hacer:" .. tostring(r.zona), seguir = salir, otra = function() arma(true) end })
-				if ok and aviso then return end
+				if ok and aviso then listo(false, nil, true) return end -- (espera tu respuesta: luego llega el final)
 			end
 			salir()
 		end)
@@ -951,6 +967,15 @@ local function loQueFalta(qid)
 	return nil
 end
 
+-- 1.7.9 (61): de élite o de grupo, según el juego (la misma regla del rastreador, Rs.DeGrupo).
+local function deGrupo(qid)
+	local Rs = M.Rastreador
+	if not (Rs and type(Rs.DeGrupo) == "function") then return false end
+	local ok, si = pcall(Rs.DeGrupo, { quest = qid })
+	return ok and si == true
+end
+H.DeGrupo = deGrupo
+
 function H.Misiones()
 	pedirMirada()
 	local Cp = CP()
@@ -964,7 +989,10 @@ function H.Misiones()
 			minutos = m and m.seg and max(1, floor(m.seg / 60 + 0.5)) or nil,
 			texto = lista and (m and m.zona and format(L["Se entrega en %s"], m.zona) or L["Lista para entregar"])
 				or (not lista and (m and m.despues or loQueFalta(qid) or L["Por terminar"])) or nil,
-			ir = function() AlfaRuta.LlevameMision(qid) end }
+			ir = function() AlfaRuta.LlevameMision(qid) end,
+			nivel = Cp.NivelMision and Cp.NivelMision(qid) or nil, -- (1.7.9, 61)
+			-- (con «Para después» su porqué ya lo dice: «De élite: mejor en grupo», «Pide grupo», «Dentro de…»)
+			grupo = not lista and not (m and m.despues) and deGrupo(qid) or nil }
 	end
 	for _, l in pairs(out) do
 		sort(l, function(a, b)

@@ -119,7 +119,7 @@ function M.RenombrarMapa(id, nombre)
 	if not x or type(nombre) ~= "string" then return false end
 	nombre = nombre:gsub("^%s+", ""):gsub("%s+$", "")
 	if nombre == "" then return false end
-	x.nombre = nombre:sub(1, 40)
+	x.nombre = N.Cortar(nombre, 40) -- (1.7.9, 6: por letras, sin partir una con acento)
 	M.Avisar()
 	return true
 end

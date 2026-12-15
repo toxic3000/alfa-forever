@@ -224,8 +224,9 @@ local function menuRuta(dueno)
 	op[#op + 1] = { valor = function() M.NuevaRuta(L["Mi ruta"], {}) rehacer() end, texto = L["Nueva ruta vacía"], icono = "ic-mas" }
 	for _, p in ipairs(M.PLANTILLAS) do
 		op[#op + 1] = { valor = function()
-			local n = M.DesdePlantilla(p.clave)
-			if n then M.Aviso(format(L["Nueva ruta: %s"], n.nombre), L["Puedes cambiar cada tramo."], { icono = p.icono }) end
+			-- (1.7.9: renovada, ya lo dijo su aviso «Tu ruta se renovó»)
+			local n, renovada = M.DesdePlantilla(p.clave)
+			if n and not renovada then M.Aviso(format(L["Nueva ruta: %s"], n.nombre), L["Puedes cambiar cada tramo."], { icono = p.icono }) end
 			rehacer()
 		end, texto = format(L["Plantilla: %s"], p.nombre), icono = p.icono }
 	end

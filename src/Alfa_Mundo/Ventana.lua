@@ -34,6 +34,42 @@ local ESP = K.ESP
 local V = {}
 M.Ventana = V
 
+-- 1.7.9 (39): lo que usas del mapa (N.Uso, solo en tu PC): cada vez que lo abres, sus botones (con estas
+-- claves), las capas que prendes o apagas (Capas.lua: «capa · id») y lo de Alfa en el mapa del juego
+-- (MapaJuego.lua: «juego · …»). tools/leer_juego.py lee los nombres de V.USO_CLAVES.
+V.USO = "mapa"
+V.USO_BOTONES = { BAjustes = "ajustes", BJuego = "juego", BLimpio = "limpio", BCapas = "capas", BMarcas = "marcas",
+	BCerca = "cerca", BBuscar = "buscar", Mas = "mas", Menos = "menos", Centrar = "centrar", BSeguir = "seguir" }
+V.USO_CLAVES = {
+	{ "ajustes", L["Ajustes del mapa"] },
+	{ "juego", L["Ir al mapa del juego"] },
+	{ "limpio", L["Modo limpio"] },
+	{ "capas", L["Capas de Alfa"] },
+	{ "marcas", L["Tus marcadores"] },
+	{ "cerca", L["Llévame a… (vuelo, posada, banco)"] },
+	{ "buscar", L["Buscar un lugar y leyenda"] },
+	{ "mas", L["Acercar"] },
+	{ "menos", L["Alejar"] },
+	{ "centrar", L["Centrar en mí"] },
+	{ "seguir", L["Seguirme"] },
+	{ "entendido", L["Entendido"] },
+	{ "juego · abierto", L["Abrir el mapa del juego"] },
+	{ "juego · capas", L["Capas de Alfa en el mapa del juego"] },
+	{ "juego · limpio", L["Limpiar mapa"] },
+	{ "juego · alfa", L["Mapa de Alfa"] },
+}
+if N.Uso and N.Uso.Nombrar then
+	local nombres = {}
+	for _, x in ipairs(V.USO_CLAVES) do nombres[x[1]] = x[2] end
+	N.Uso.Nombrar(V.USO, function(clave)
+		if nombres[clave] then return nombres[clave] end
+		local id = type(clave) == "string" and clave:match("^capa · (.+)$")
+		if id == "limpio" then return L["Modo limpio"] end
+		local e = id and Capas and Capas.PorId and Capas.PorId(id)
+		return type(e) == "table" and type(e.nombre) == "string" and e.nombre or nil
+	end)
+end
+
 local NOMBRE = "AlfaMundoMapa"
 local PIE, BORDE = 32, 1
 local Z_MIN, Z_MAX = 0.9, 90
@@ -57,6 +93,7 @@ local reloj, relojTitulo = 0, 0
 local ultimoClic = { t = 0, x = 0, y = 0 }
 local sinArte = false
 local porEncuadrar -- { mapa } mientras la ventana recién abierta no tiene tamaño
+local zoomCaja -- 1.7.9 (mejora 47), abajo
 local soloLienzo = false -- 1.5.1: el arte aún llega con el mapa quieto (solo se recoloca el lienzo)
 local siguiendo = false  -- 1.5.1: «Seguirme», la vista va tras de ti
 local dejada            -- 1.5.1: { cu, cv, z, t } la vista al cerrar
@@ -580,6 +617,7 @@ local function mostrarAtajos()
 			L["Rueda: acerca y aleja. Arrastra para moverte."],
 		}, "\n")) -- 1.3.7c: «\n» como en todo Alfa (con «|n» el banco no medía los renglones)
 		atajos.Ok = K.Boton(atajos, L["Entendido"], function() V.OcultarAtajos(true) end, { tipo = "primario", tam = "chico" })
+		atajos.Ok.alfaUso = "entendido" -- (1.7.9, 39)
 	end
 	local w = 300
 	atajos.Titulo:SetWidth(w - ESP.base * 2 - 22)
@@ -879,6 +917,9 @@ local function construir()
 			-- (solo si la moviste: si no, al reabrir se abre sobre ti, como siempre)
 			if not sinArte and tocada and not porEncuadrar then dejada = { cu = cu, cv = cv, z = z, t = GetTime and GetTime() or 0 } end
 			arrastre, inercia = nil, nil
+			-- 1.7.9 (mejora 42): cerrado SOLTAR s (y fuera de pelea), el terreno se suelta (Lz.Soltar).
+			if N.Una and Lz.Soltar then N.Una("mundo.soltarLienzo", V.SOLTAR, V.SoltarTerreno, { fueraDeCombate = true }) end
+			V.SoltarMision() -- 1.7.9 (mejora 47): la misión que pediste ver se va con el mapa
 			M.CerrarEmergentes()
 			if M.Editor and M.Editor.Visible() then M.Editor.Cerrar() end
 		end })
@@ -1048,6 +1089,11 @@ local function construir()
 		pintarBotones()
 		if F:IsShown() then actualizarTitulo() end
 	end)
+	-- 1.7.9 (39): el mapa cuenta en N.Uso como una página («mapa»): sus botones con su clave (V.USO_CLAVES).
+	F.alfaPagina = V.USO
+	for campo, clave in pairs(V.USO_BOTONES) do
+		if F[campo] then F[campo].alfaUso = clave end
+	end
 	Mk.AlCambiar(function()
 		sucio = true
 		pintarBotones()
@@ -1068,6 +1114,7 @@ end
 -- mapa: uiMapID para encuadrar (nil: tu zona, o el mundo si no hay posición).
 function V.Abrir(mapa)
 	if not F then construir() end
+	if not F:IsShown() and N.Uso and N.Uso.Visita then N.Uso.Visita(V.USO) end -- 1.7.9 (39): una vez por apertura
 	-- 1.5.6 (R5): lo usas: desde la próxima sesión, lo suyo se arma en un rato libre (V.PrepararEnLibre).
 	local dm = N.Datos("mundo")
 	if dm.usaMapa ~= true then dm.usaMapa = true end
@@ -1098,6 +1145,16 @@ function encuadrar()
 	local vw = tamVista()
 	if not p or vw < 20 then return end
 	porEncuadrar = nil
+	if p.caja then
+		-- 1.7.9 (mejora 47): que quepa todo lo de una misión
+		local zz, u, v = zoomCaja(p.caja)
+		if zz then
+			cu, cv, z = u, v, max(Z_MIN, min(Z_MAX, zz, tope(u, v)))
+			meta.z, meta.cu, meta.cv, meta.u = z, nil, nil, nil
+			sucio = true
+			return
+		end
+	end
 	if p.u then
 		-- (1.5.1: una vista recordada vuelve tal cual, sin topes de nitidez nuevos)
 		if p.z and not p.mapa then
@@ -1125,6 +1182,13 @@ function encuadrar()
 end
 
 function V.Cerrar() if F then F:Cerrar() end end
+
+-- 1.7.9 (mejora 42): el terreno del mapa cerrado, fuera de memoria (abierto o en pelea, nada).
+V.SOLTAR = 120
+function V.SoltarTerreno()
+	if V.Visible() or (InCombatLockdown and InCombatLockdown()) then return 0 end
+	return Lz.Soltar and Lz.Soltar() or 0
+end
 -- La vista de ahora: centro (0..1 del mundo) y zoom.
 function V.Vista() return cu, cv, z end
 function V.Visible() return F and F:IsShown() or false end
@@ -1180,7 +1244,7 @@ function V.PrepararEnLibre()
 			pidio = true
 		end
 		if Sv and Sv.Indexar then pidio = (pcall(Sv.Indexar, nil, true)) or pidio end
-		if Mc2 and Mc2.Indexar and N.Ajuste("mundo.misionesColor") ~= false then
+		if Mc2 and Mc2.Indexar and (not Mc2.Activa or Mc2.Activa()) then -- (1.7.9, 40: la capa es «Misiones que puedes aceptar»)
 			pcall(Mc2.Indexar, nil, true)
 			pidio = true
 		end
@@ -1216,6 +1280,14 @@ function V.IrAZona(mapa)
 	if zz then irA(u, v, min(Z_MAX, zz)) end
 end
 
+-- 1.7.9 (mejora 45): la zona en el centro de la vista (con el mapa abierto y de cerca), para
+-- que la lupa entienda «45 60» en lo que estás viendo. -> mapa | nil
+function V.ZonaEnVista()
+	if not V.Visible() or z < 3 then return nil end
+	local _, zona = Geo.Cadena(cu, cv)
+	return zona
+end
+
 -- La vista va hasta un marcador (abre el mapa si hace falta).
 function V.IrAMarcador(m)
 	local u, v = Geo.DeMapa(m.mapa, m.x, m.y)
@@ -1228,6 +1300,76 @@ function V.IrAMarcador(m)
 		return
 	end
 	irA(u, v, max(z, min(26, zoomPara(m.mapa) or 12)))
+end
+
+---------------------------------------------------------------------------
+-- 1.7.9 (mejora 47): «Ver en el mapa» una sola misión (Mis misiones, clic derecho en su renglón).
+-- Abre el mapa de Alfa encuadrado en lo de esa misión (MisionesMapa: dónde se hace o a quién
+-- entregarla) y la pinta en su propia capa (V.CAPA_MISION), sin tocar tus capas; se va al cerrar
+-- el mapa o al pedir otra. -> true si había algo que enseñar
+--   V.VerMision(q)  V.MisionVista() -> q | nil  V.SoltarMision()
+---------------------------------------------------------------------------
+V.CAPA_MISION = "quests.una"
+V.HOLGURA_MISION = 0.012 -- (en 0..1 del mundo: lo de un solo punto se ve con algo de alrededor)
+local misionVista
+
+function zoomCaja(caja)
+	local Wm, Hm = Lz.Tamano()
+	local vw, vh = tamVista()
+	local base = min(vw / Wm, vh / Hm)
+	if not (base > 0) then return nil end
+	local u0, v0, u1, v1 = caja[1], caja[2], caja[3], caja[4]
+	local h = V.HOLGURA_MISION
+	local w, hh = max(u1 - u0, h), max(v1 - v0, h)
+	local zz = min(vw / (w * Wm), vh / (hh * Hm)) / base * 0.75
+	return min(zz, 26), (u0 + u1) / 2, (v0 + v1) / 2
+end
+
+function V.MisionVista() return misionVista end
+
+function V.SoltarMision()
+	if not misionVista then return end
+	misionVista = nil
+	local Pn = N.Pines
+	if Pn and Pn.Limpiar then Pn.Limpiar(V.CAPA_MISION) end
+end
+
+function V.VerMision(q)
+	q = tonumber(q)
+	local MM = M.MisionesMapa
+	local pines = q and MM and MM.PinesMision and MM.PinesMision(q)
+	if type(pines) ~= "table" or #pines == 0 then return false end
+	local u0, v0, u1, v1
+	for _, p in ipairs(pines) do
+		local u, v = Geo.DePin(p)
+		if u and v then
+			u0, v0 = min(u0 or u, u), min(v0 or v, v)
+			u1, v1 = max(u1 or u, u), max(v1 or v, v)
+		end
+	end
+	if not u0 then return false end
+	local Pn = N.Pines
+	if not (Pn and Pn.Capa) then return false end
+	local caja = { u0, v0, u1, v1 }
+	-- (primero se abre: la primera vez, armar la ventana la cierra una vez y eso suelta la misión)
+	local abrir = not V.Visible()
+	if abrir then V.Abrir() end
+	Pn.Capa(V.CAPA_MISION, pines, { mundo = false, minimapa = false })
+	misionVista = q
+	if abrir then
+		porEncuadrar = { caja = caja }
+	else
+		local zz, u, v = zoomCaja(caja)
+		if zz then irA(u, v, zz) end
+	end
+	return true
+end
+if type(rawget(_G, "AlfaMundo")) == "table" then
+	AlfaMundo.VerMision = function(q) return V.VerMision(q) end
+	AlfaMundo.MisionConLugar = function(q)
+		local MM = M.MisionesMapa
+		return MM and MM.TieneLugar and MM.TieneLugar(q) or false
+	end
 end
 
 -- La ficha del camino (Trayecto.lua): la vista se desliza hasta que se ve

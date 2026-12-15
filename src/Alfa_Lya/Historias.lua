@@ -26,7 +26,11 @@
 --     salir se reintenta unas pocas veces (cada 30 s, 3 minutos a lo más).
 --
 -- Datos: N.Datos("lya").historias.q[questID] = { t, d, o, p, r, g, e, z, zn,
--- a, c, u, l } en la cuenta (las 500 más recientes y 150 000 letras a lo más).
+-- a, c, u, l } en la cuenta (las 500 más recientes y 60 000 letras a lo más).
+-- 1.7.9 (76): con lya.historias = "nunca" no se guardan los textos (solo título,
+-- zona y quién: d, o, p y r no); la mudanza 1 de los datos de Lya (N.MigracionDatos)
+-- baja lo de antes al tope nuevo (y con «nunca» quita los textos), con una copia
+-- antes en AlfaRespaldosDB.limpieza (se borra sola con ella).
 -- 1.4.9 (O67): sin campos repetidos. El nombre de la zona va una vez por zona
 -- (historias.zonas[z]), el idioma una vez (historias.l; r.l solo si es otro),
 -- «lo que dice mientras la haces» no se guarda si es igual a la historia, a
@@ -53,7 +57,7 @@ local H = {}
 M.Historias = H
 
 local MAX_MISIONES = 500
-local MAX_LETRAS = 150000 -- 1.4.9 (O67): antes 450 000
+local MAX_LETRAS = 60000 -- 1.7.9 (76): antes 150 000 (1.4.9, O67: antes 450 000)
 local MAX_CAMPO = 4000            -- letras por texto, a lo más
 local ESPACIO_DATO = 6 * 60       -- s entre un dato curioso automático y otro (habla del lugar seguido)
 local REINTENTOS, CADA = 6, 30    -- un gancho que no pudo salir: cada 30 s, 6 veces
@@ -216,7 +220,13 @@ local function registro(q, crear)
 	return r
 end
 
+-- 1.7.9 (76): los textos largos de la misión (con «nunca» no se guardan)
+local TEXTOS = { d = true, o = true, p = true, r = true }
+H.TEXTOS = TEXTOS
+local function sinTextos() return N.Get(ID, "historias") == "nunca" end
+
 local function poner(r, campo, valor)
+	if TEXTOS[campo] and sinTextos() then return false end
 	valor = texto(valor)
 	if not valor then return false end
 	-- 1.4.9 (O67): lo que ya está en otro campo no se guarda dos veces.
@@ -259,6 +269,62 @@ function H.Aligerar()
 	return quitadas
 end
 N.AlConectar(function() if N.Podador then N.Podador(ID, function() return H.Aligerar() end) end end)
+
+-- 1.7.9 (76): la mudanza 1 de los datos de Lya. Lo guardado bajaba de 180 KB solo con el tope nuevo
+-- (MAX_LETRAS); se van las más viejas, y con «nunca» todos los textos. Antes, una copia.
+-- -> cuántas historias se fueron, cuántos textos se quitaron
+H.LIMPIEZA_DIAS = 14
+local function respaldar(h)
+	local db = type(N.ArchivoRespaldos) == "function" and N.ArchivoRespaldos() or rawget(_G, "AlfaRespaldosDB")
+	if type(db) ~= "table" then
+		db = {}
+		AlfaRespaldosDB = db
+	end
+	local r = db.limpieza
+	if type(r) ~= "table" then
+		local t = time and time() or 0
+		r = { t = t, hasta = t + H.LIMPIEZA_DIAS * 86400, v = "1.7.9", cuenta = {}, pj = {} }
+		db.limpieza = r
+	end
+	r.nucleo = type(r.nucleo) == "table" and r.nucleo or {}
+	if r.nucleo["lya.historias"] == nil then
+		r.nucleo["lya.historias"] = type(N.CopiarTabla) == "function" and N.CopiarTabla(h) or h
+	end
+	return true
+end
+function H.Mudanza1(d)
+	local h = type(d) == "table" and d.historias
+	if type(h) ~= "table" or type(h.q) ~= "table" then return 0, 0 end
+	local nunca = sinTextos()
+	local lista, total, textos = {}, 0, 0
+	for q, r in pairs(h.q) do
+		if type(r) == "table" then
+			lista[#lista + 1] = q
+			total = total + letras(r)
+			if nunca then for k in pairs(TEXTOS) do if r[k] ~= nil then textos = textos + 1 end end end
+		end
+	end
+	if total <= MAX_LETRAS and #lista <= MAX_MISIONES and textos == 0 then return 0, 0 end
+	respaldar(h)
+	if nunca then
+		for _, q in ipairs(lista) do
+			local r = h.q[q]
+			for k in pairs(TEXTOS) do r[k] = nil end
+		end
+		total = 0
+		for _, q in ipairs(lista) do total = total + letras(h.q[q]) end
+	end
+	sort(lista, function(a, b) return (tonumber(h.q[a].u) or 0) < (tonumber(h.q[b].u) or 0) end)
+	local quedan, quitadas = #lista, 0
+	for _, q in ipairs(lista) do
+		if quedan <= MAX_MISIONES and total <= MAX_LETRAS then break end
+		total = total - letras(h.q[q])
+		h.q[q] = nil
+		quedan, quitadas = quedan - 1, quitadas + 1
+	end
+	return quitadas, textos
+end
+if N.MigracionDatos then N.MigracionDatos(ID, 1, function(d) H.Mudanza1(d) end) end
 
 function H.Todas() return almacen() end
 function H.Una(q) q = num(q) return q and almacen()[q] or nil end
@@ -324,6 +390,13 @@ end
 
 -- La descripción y los objetivos de una misión de tu registro.
 local function leerDelRegistro(q, r)
+	if sinTextos() then -- (1.7.9, 76: con «nunca», solo el título)
+		if not r.t then
+			local QL = C_QuestLog
+			poner(r, "t", QL and llamar(QL.GetTitleForQuestID, q))
+		end
+		return
+	end
 	local leer = rawget(_G, "GetQuestLogQuestText")
 	if type(leer) ~= "function" then return end
 	local i = indiceEnRegistro(q)

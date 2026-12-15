@@ -41,6 +41,10 @@
 --   Bt.Estado() -> "sueltos" | "guardados" | "dentro" | "quietos"      Bt.Tenue(si)  el recuadro atenuado
 --   Bt.Acciones() -> { { clave, boton, texto }, ... } | nil   los que lleva ahí, de derecha a izquierda
 --   Bt.Brillo(b, si, objeto)   Bt.SondaTecla(b)   Bt.ConTecla() -> { nombre, ... }
+--   1.7.9 (mejora 29): Bt.OfrecerTecla(obj) -> bool   la primera vez que un paso pide un objeto con el recuadro
+--                      cerrado y sin tecla para usarlo: un aviso (una vez por cuenta) con «Abrir el recuadro» o
+--                      «Ponerle una tecla» (Tus atajos, esa fila esperando la tecla; si ya tiene dueño, lo dice).
+--                      Nunca en la pelea. Bt.TieneTeclaObjeto() -> bool (la del objeto o la del paso)
 
 local ADDON, M = ...
 local N, L = M.N, M.L
@@ -961,6 +965,62 @@ function Bt.ConTecla()
 	return out
 end
 
+---------------------------------------------------------------------------
+-- 1.7.9 (mejora 29): el objeto de misión no se pierde con el recuadro cerrado. /alfa confirmar dijo «NO» (ningún
+-- botón del paso con tecla) y el objeto se usó 0 veces: cerrado el recuadro, el botón se guarda y sin tecla no hay
+-- manera de usarlo. La primera vez que pasa, se ofrece una de las dos salidas; una vez por cuenta.
+---------------------------------------------------------------------------
+local TECLA_OBJETO = "CLICK AlfaQuestItemButton:LeftButton"
+Bt.TECLA_OBJETO = TECLA_OBJETO
+function Bt.TieneTeclaObjeto()
+	local f = juego("GetBindingKey")
+	if not f then return false end
+	for _, a in ipairs({ TECLA_OBJETO, "CLICK AlfaStepButton:LeftButton" }) do
+		local ok, k = pcall(f, a)
+		if ok and type(k) == "string" and k ~= "" then return true end
+	end
+	return false
+end
+local function recuadroCerrado()
+	return hayRecuadro() and Ca.On("buttonDock") and N.Ajuste("ui.shown") == false and not N.Oculto()
+end
+local function quiereOfrecer(obj)
+	if not obj or enCombate() or not recuadroCerrado() or estadoBotones() ~= "guardados" then return false end
+	if N.Datos("comodidades").teclaObjetoOfrecida then return false end
+	return not Bt.TieneTeclaObjeto()
+end
+if N.SirveSi then
+	-- (en «Lo que me perdí» sirve mientras el recuadro siga cerrado, sin tecla y el paso pida un objeto)
+	N.SirveSi("comodidades.teclaObjeto", function()
+		return recuadroCerrado() and not Bt.TieneTeclaObjeto() and Bt.Objeto() ~= nil
+	end)
+end
+function Bt.OfrecerTecla(obj)
+	if not quiereOfrecer(obj) then return false end
+	-- (se mira otra vez en un momento: al entrar el recuadro aún no se pinta)
+	N.UnaSiNo("comodidades.teclaObjeto", 2, function()
+		local ahora = Bt.Objeto()
+		if not quiereOfrecer(ahora) then return end
+		-- (mientras se entra en silencio se guardaría sin verse: la otra vuelta de Repasar lo vuelve a intentar)
+		if N.Entrando and N.Entrando() then return end
+		N.Datos("comodidades").teclaObjetoOfrecida = true
+		N.Kit.Aviso({ id = "comodidades.teclaObjeto", icono = "ic-misiones", prioridad = 2, sirve = "comodidades.teclaObjeto",
+			titulo = L["Tu objeto de misión, a la mano"],
+			texto = L["Este paso pide usar un objeto y tu recuadro está cerrado. Ábrelo para ver su botón o ponle una tecla y úsalo sin abrirlo."],
+			acciones = {
+				{ texto = L["Abrir el recuadro"], alClic = function()
+					local R = rawget(_G, "AlfaRuta")
+					if type(R) == "table" and type(R.AbrirRastreador) == "function" then R.AbrirRastreador() end
+				end },
+				{ texto = L["Ponerle una tecla"], alClic = function()
+					local Bv = rawget(_G, "AlfaBienvenida")
+					if type(Bv) == "table" and type(Bv.Teclas) == "function" then Bv.Teclas({ tecla = TECLA_OBJETO }) end
+				end },
+			} })
+	end)
+	return true
+end
+
 local function armar()
 	if base then return end
 	base = CreateFrame("Frame", nil, UIParent)
@@ -1064,6 +1124,7 @@ function Bt.Repasar()
 	end
 	Bt.Brillo(item, empieza, empieza and obj or nil)
 	ponerObjeto(item, obj)
+	if obj and not empieza then Bt.OfrecerTecla(obj) end
 	ponerObjeto(piedra, Ca.Activa("hearthButton") and visible and Bt.QuierePiedra() and PIEDRA or nil)
 
 	local l, t = {}, {}

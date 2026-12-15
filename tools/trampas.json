@@ -4,6 +4,7 @@
   "_leeme": "Marcas de lo suelto (temporizadores C_Timer, pcall sueltos, geterrorhandler()( a mano): tools/prueba.py falla si una sube; --aceptar solo las baja.",
   "temporizadores": 0,
   "pcall": 512,
-  "errores": 5
+  "errores": 5,
+  "scripts": 72
  }
 }

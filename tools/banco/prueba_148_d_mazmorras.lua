@@ -261,6 +261,7 @@ PASO("O55: la brújula gira cada 0,2 s y repinta todo cada 2 s", function()
     for _ = 1, math.floor(seg / 0.1 + 0.5) do NOW = NOW + 0.1 FIRE(N.Reloj.marco, "OnUpdate", 0.1) end
   end
   Bj.Pintar()
+  RUN_TIMERS(3) -- (1.7.9, 22: la primera pintura va en tres cuadros)
   REVISA(Bj.Visible(), "no salió la brújula")
   correr(0.6) -- (el repintado que pidió el ajuste de arriba)
   N.Quitar("mazmorras.brujula")

@@ -767,3 +767,9 @@ M.EN["El de Alfa ya te dice lo que sigue; el del juego se esconde. En una mazmor
 
 -- 1.7.7 (equipo: 29, la razón en el globo del objeto)
 M.EN["aprende Placas o Malla con tu instructor"] = "learn Plate or Mail from your trainer"
+
+-- 1.7.9 (las 80 mejoras: errores, optimización, seguimiento, mapa, filtrados, interfaz y Lya)
+M.EN["Tu objeto de misión, a la mano"] = "Your quest item, close at hand"
+M.EN["Este paso pide usar un objeto y tu recuadro está cerrado. Ábrelo para ver su botón o ponle una tecla y úsalo sin abrirlo."] = "This step asks you to use an item and your tracker is closed. Open it to see its button, or give it a key and use it without opening it."
+M.EN["Abrir el recuadro"] = "Open the tracker"
+M.EN["Ponerle una tecla"] = "Give it a key"

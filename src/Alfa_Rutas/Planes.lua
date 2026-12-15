@@ -53,6 +53,8 @@ local RIDING = 762
 -- 1.7.0: la flecha que puso una meta se va con ella: al marcarla, dejar el plan o seguir otro, seguía llevándote a lo que
 -- ya no ibas a hacer. (Al llegar a un lugar no se toca: la flecha se va sola, con su aviso de llegada.)
 local flechaMeta -- { uid, tipo, t = el destino que puso } (lo anota Pl.Ir)
+-- 1.7.9 (28): ¿ese destino de la flecha lo puso una meta de tu plan? (su cuenta va bajo la flecha)
+function Pl.EsSuFlecha(t) return t ~= nil and flechaMeta ~= nil and flechaMeta.t == t end
 local function soltarFlecha(uid)
 	local f = flechaMeta
 	if not f or (uid and f.uid ~= uid) then return end
@@ -64,6 +66,7 @@ end
 local ticker  -- revisa la meta de lugar mientras le toca
 local ultima  -- uid de la meta de ahora en la última revisión (false: plan terminado)
 local olvidarLugar -- adelante: el lugar ya buscado de una meta de servicio
+local firmaAvance, textoAvance -- (1.7.9, 15: lo último avisado: la firma sin números y el texto con ellos)
 
 local function llamar(fn, ...)
 	if type(fn) ~= "function" then return nil end
@@ -789,16 +792,43 @@ local function resolverServicio(m)
 end
 
 -- Pl.Revisar: la meta de servicio de ahora sin lugar todavía (tras /reload o
--- recién agregada) lo busca fuera de combate, a lo más cada 30 s si no sale.
-local buscado = {}
+-- recién agregada) lo busca fuera de combate.
+-- 1.7.9 (15): por partes (Ce.LugarPorPartes, una tarea de Rutas que cede) y una vez por zona: antes lo buscaba de
+-- un jalón cada 30 s mientras caminabas (92 ms en «tarea rutas.planes»; 47 ms al tocar «Mi primera montura»).
+-- Si no sale, se vuelve a buscar al cambiar de zona (ZONE_CHANGED_NEW_AREA ya revisa el plan), no con el reloj.
+local buscado = {} -- uid -> la zona donde se buscó
 olvidarLugar = function(uid) rt.lugar[uid], buscado[uid] = nil, nil end
+local function zonaAhora()
+	local C = Cp()
+	return C and llamar(C.PosicionEnMapa) or "?"
+end
+function Pl.BuscarServicio(m)
+	local Ce = M.Cerca
+	if not (Ce and m and m.modo == "servicio") then return nil end
+	if not Ce.LugarPorPartes then return resolverServicio(m) end
+	local uid = m.uid
+	local p = Ce.LugarPorPartes(m.servicio, m.linea, function(lugar)
+		if not lugar then return end
+		rt.lugar[uid] = lugar
+		-- (llegó en otro cuadro: el plan se revisa, y si es la de ahora, la flecha va)
+		local pl = Pl.Activo()
+		local ahora = pl and Pl.Actual(pl, true)
+		if ahora and ahora.uid == uid then
+			firmaAvance = nil
+			if N.Ajuste(M.ID .. ".planFlecha") ~= false and not (InCombatLockdown and InCombatLockdown()) then Pl.Ir(ahora, true) end
+			Pl.Revisar()
+		end
+	end)
+	if p then rt.lugar[uid] = p end
+	return p
+end
 local function servicioPendiente(m)
 	if not (m and m.tipo == "lugar" and m.modo == "servicio") or rt.lugar[m.uid] then return false end
 	if InCombatLockdown and InCombatLockdown() then return false end
-	local ahora = GetTime and GetTime() or 0
-	if buscado[m.uid] and ahora - buscado[m.uid] < 30 then return false end
-	buscado[m.uid] = ahora
-	return resolverServicio(m) ~= nil
+	local z = zonaAhora()
+	if buscado[m.uid] == z then return false end
+	buscado[m.uid] = z
+	return Pl.BuscarServicio(m) ~= nil
 end
 
 -- Llévame: lo que acerca a la meta. -> true si hizo algo. auto: la flecha
@@ -914,12 +944,19 @@ end
 
 local function alLlegarTurno(m)
 	if not m or m.tipo ~= "lugar" then return end
-	if m.modo == "servicio" and not rt.lugar[m.uid] and not (InCombatLockdown and InCombatLockdown()) then resolverServicio(m) end
+	if m.modo == "servicio" and not rt.lugar[m.uid] and not (InCombatLockdown and InCombatLockdown()) then
+		-- (1.7.9, 15: por partes; la flecha va cuando llega el lugar, en Pl.BuscarServicio)
+		buscado[m.uid] = zonaAhora()
+		if not Pl.BuscarServicio(m) then return end
+	end
 	if N.Ajuste(M.ID .. ".planFlecha") ~= false then Pl.Ir(m, true) end
 end
 
 -- desdeReloj: la revisión de cada 1.5 s; solo avisa PLAN_AVANCE si algo cambió.
-local firmaAvance
+-- 1.7.9 (15): las yardas no son un cambio. Caminando a una meta de lugar, «A 230 yd» cambiaba la firma cada 1,5 s y
+-- el recuadro, «En curso» y las páginas de planes se rehacían enteros (~40 veces por minuto). Ahora la firma va sin
+-- números (Pl.FirmaTexto) y, si solo cambiaron ellos, PLAN_DISTANCIA (el recuadro cambia ese texto y nada más).
+function Pl.FirmaTexto(t) return type(t) == "string" and (t:gsub("[%d%.,]+", "#")) or "" end
 function Pl.Revisar(desdeReloj)
 	local pl = Pl.Activo()
 	if not pl then
@@ -952,9 +989,16 @@ function Pl.Revisar(desdeReloj)
 		alLlegarTurno(m)
 		N.Emitir("ALFA_PLAN")
 	end
-	local firma = tostring(pl.id) .. "|" .. tostring(ultima) .. "|" .. tostring((Pl.Avance(pl))) .. "|" .. tostring(m and select(4, Pl.Estado(m)) or "")
-	if desdeReloj and firma == firmaAvance then return end
-	firmaAvance = firma
+	local texto = m and select(4, Pl.Estado(m)) or ""
+	local firma = tostring(pl.id) .. "|" .. tostring(ultima) .. "|" .. tostring((Pl.Avance(pl))) .. "|" .. Pl.FirmaTexto(texto)
+	if desdeReloj and firma == firmaAvance then
+		if texto ~= textoAvance then
+			textoAvance = texto
+			M.Avisar("PLAN_DISTANCIA", m, texto)
+		end
+		return
+	end
+	firmaAvance, textoAvance = firma, texto
 	M.Avisar("PLAN_AVANCE")
 end
 
@@ -981,6 +1025,7 @@ function Pl.Seguir(id, callado)
 	if not pl then return false end
 	soltarFlecha()
 	personaje().planActivo = pl.id
+	if M.AnotarSiguen then M.AnotarSiguen() end -- (1.7.9: lo que sigue cada personaje, en la cuenta)
 	ultima = nil
 	cambio(pl)
 	Pl.Revisar()
@@ -1215,12 +1260,176 @@ function Pl.YaLaTienes(p)
 	return false
 end
 
--- Una plantilla como plan nuevo (para seguirla o editarla). -> plan
-function Pl.DesdePlantilla(clave)
-	for _, p in ipairs(Pl.Plantillas()) do
-		if p.clave == clave then return Pl.Nuevo(p.nombre, p.metas, p.clave) end
+-- Una plantilla como plan nuevo (para seguirla o editarla). -> plan, renovado
+-- 1.7.9 (38): un plan por plantilla. Si ya tienes uno de esa plantilla sin terminar, se pone al día con ella: el mismo
+-- plan (si lo seguías, lo sigues) con las metas de ahora, que se revisan de nuevo (lo que ya tienes, como el oro o el
+-- nivel, sale cumplido solo). Los otros repetidos sin terminar se van. Con «Deshacer» en el aviso
+-- (Pl.DeshacerPlantilla).
+-- Revisión (seguimiento de la 38): solo se renueva o se va un plan que sigue como salió de la plantilla (sin metas
+-- tuyas, sin otro nombre, sin ser una copia) y que ningún otro personaje sigue (M.OtroSigue: los planes son de toda
+-- la cuenta). Las metas iguales a las de la plantilla se quedan con su uid: lo hecho se queda, también para tus otros
+-- personajes. op.copia («Copiar y editar») = siempre uno nuevo, aparte, que nunca se renueva solo.
+local deshacerPlantilla -- { pl, antes = copia, hechas = copia, borrados = { { pl, at, hechas } } }
+local function sinTerminar(pl) return Pl.Actual(pl, true) ~= nil end
+-- Una meta sin su uid ni su nombre (lo que la hace igual a otra), con las claves en orden.
+local function firmaValor(v)
+	if type(v) ~= "table" then return tostring(v) end
+	local ks = {}
+	for k in pairs(v) do if k ~= "uid" and k ~= "nombre" then ks[#ks + 1] = tostring(k) end end
+	table.sort(ks)
+	local out = {}
+	for i, k in ipairs(ks) do
+		local x = v[k]
+		if x == nil then x = v[tonumber(k)] end
+		out[i] = k .. "=" .. firmaValor(x)
+	end
+	return "{" .. table.concat(out, ",") .. "}"
+end
+local function firmaMetas(lista)
+	local out = {}
+	for i, m in ipairs(lista or {}) do out[i] = firmaValor(m) end
+	return table.concat(out, ";")
+end
+Pl.FirmaMeta, Pl.FirmaMetas = firmaValor, firmaMetas
+function Pl.DesdePlantilla(clave, op)
+	local p
+	for _, x in ipairs(Pl.Plantillas()) do if x.clave == clave then p = x end end
+	if not p then return nil end
+	op = type(op) == "table" and op or {}
+	if op.copia then
+		local pl = Pl.Nuevo(p.nombre, p.metas, p.clave)
+		pl.copia = true
+		return pl, false
+	end
+	local metas = {}
+	for _, x in ipairs(p.metas) do
+		local m = Pl.NuevaMeta(x)
+		if m then metas[#metas + 1] = m end
+	end
+	local firmaNueva = firmaMetas(metas)
+	if M.AnotarSiguen then M.AnotarSiguen() end
+	local activo = personaje().planActivo
+	local function sinEditar(pl)
+		if pl.copia or pl.nombre ~= p.nombre then return false end
+		local f = firmaMetas(pl.metas)
+		if pl.firmaPlantilla then return f == pl.firmaPlantilla end
+		return f == firmaNueva
+	end
+	local function libre(pl) return pl.id == activo or not (M.OtroSigue and M.OtroSigue("plan", pl.id, pl.creado)) end
+	local viejos = {}
+	for _, pl in ipairs(Pl.Lista()) do
+		if pl.plantilla == p.clave and sinTerminar(pl) and sinEditar(pl) and libre(pl) then viejos[#viejos + 1] = pl end
+	end
+	if #viejos == 0 then
+		local pl = Pl.Nuevo(p.nombre, p.metas, p.clave)
+		pl.firmaPlantilla = firmaMetas(pl.metas)
+		return pl, false
+	end
+	table.sort(viejos, function(a, b)
+		if (a.id == activo) ~= (b.id == activo) then return a.id == activo end
+		return (tonumber(a.creado) or 0) > (tonumber(b.creado) or 0)
+	end)
+	local pl = viejos[1]
+	local d = { pl = pl, antes = M.Copia(pl), hechas = M.Copia(hechas(pl)), borrados = {} }
+	-- (las metas iguales se quedan con su uid: lo hecho sigue hecho)
+	local usados, lista = {}, {}
+	for _, m in ipairs(metas) do
+		local f, igual = firmaValor(m), nil
+		for i, v in ipairs(pl.metas) do
+			if not usados[i] and firmaValor(v) == f then igual = i break end
+		end
+		if igual then usados[igual] = true lista[#lista + 1] = pl.metas[igual] else lista[#lista + 1] = m end
+	end
+	pl.metas, pl.nombre = lista, p.nombre
+	pl.firmaPlantilla = firmaMetas(pl.metas)
+	local orden = cuenta().orden
+	for k = 2, #viejos do
+		local x = viejos[k]
+		if x.id ~= activo then
+			local at
+			for i, id in ipairs(orden) do if id == x.id then at = i end end
+			d.borrados[#d.borrados + 1] = { pl = M.Copia(x), at = at, hechas = M.Copia(personaje().planHechas[x.id]) }
+			Pl.Borrar(x.id)
+		end
+	end
+	deshacerPlantilla = d
+	cambio(pl)
+	revisarCallado()
+	M.Aviso(L["Tu plan se renovó"], format(L["El nuevo tomó el lugar de «%s», que tenías sin terminar."], pl.nombre), {
+		icono = p.icono or "ic-lista", lya = false, sirve = false, pedido = true,
+		accion = { texto = L["Deshacer"], alClic = function() Pl.DeshacerPlantilla() end } })
+	return pl, true
+end
+-- Vuelve el plan como estaba y los repetidos que se fueron. -> true
+function Pl.DeshacerPlantilla()
+	local d = deshacerPlantilla
+	if not d then return false end
+	deshacerPlantilla = nil
+	local c = cuenta()
+	local pl = d.pl
+	if c.lista[pl.id] == pl then
+		for k in pairs(pl) do pl[k] = nil end
+		for k, v in pairs(d.antes) do pl[k] = v end
+		personaje().planHechas[pl.id] = d.hechas or {}
+	end
+	for _, x in ipairs(d.borrados) do
+		if not c.lista[x.pl.id] then
+			c.lista[x.pl.id] = x.pl
+			table.insert(c.orden, math.min(x.at or (#c.orden + 1), #c.orden + 1), x.pl.id)
+			personaje().planHechas[x.pl.id] = x.hechas
+		end
+	end
+	cambio(pl)
+	revisarCallado()
+	return true
+end
+function Pl.PuedeDeshacerPlantilla() return deshacerPlantilla ~= nil end
+
+-- 1.7.9 (77): una plantilla sola, sin armar las demás. -> { clave, nombre, texto, icono, metas } | nil
+-- (nil = no te sirve ahora: la montura, si ya sabes montar)
+function Pl.Plantilla(clave)
+	for _, p in ipairs(PLANTILLAS) do
+		if p.clave == clave then
+			local ok, metas, texto = N.Intentar("rutas.plantilla." .. p.clave, p.metas)
+			if ok and type(metas) == "table" and #metas > 0 then
+				return { clave = p.clave, nombre = p.nombre, texto = texto or p.texto, icono = p.icono, metas = metas }
+			end
+			return nil
+		end
 	end
 	return nil
+end
+-- ¿Ya sigues un plan de esa plantilla, sin terminar?
+function Pl.SiguesPlantilla(clave)
+	local pl = Pl.Activo()
+	return pl ~= nil and pl.plantilla == clave and sinTerminar(pl)
+end
+-- La sigue de un clic (Lya en el nivel 40: «Seguir el plan de la montura»). Si ya tienes ese plan igual y sin
+-- terminar, sigue ese; si no, DesdePlantilla (uno nuevo, o el tuyo renovado con su aviso y su «Deshacer»).
+-- -> plan | nil
+function Pl.SeguirPlantilla(clave)
+	local p = Pl.Plantilla(clave)
+	if not p then return nil end
+	local pl = nil
+	for _, x in ipairs(Pl.Lista()) do
+		if x.plantilla == clave and sinTerminar(x) then
+			if not pl and #x.metas == #p.metas then
+				local igual = true
+				for i, mx in ipairs(p.metas) do
+					local m = Pl.NuevaMeta(mx)
+					if not m or Pl.Titulo(m) ~= Pl.Titulo(x.metas[i]) then igual = false break end
+				end
+				if igual then pl = x end
+			end
+		end
+	end
+	local renovado = false
+	if not pl then
+		pl, renovado = Pl.DesdePlantilla(clave) -- (renovado: ya dio su aviso, «Tu plan se renovó»)
+	end
+	if not pl then return nil end
+	Pl.Seguir(pl.id, renovado)
+	return pl
 end
 
 -- Un objeto (de la Enciclopedia u otro módulo) a tu plan activo, o a uno nuevo.
@@ -1575,6 +1784,10 @@ G.Abrir = function(id) if M.VistaPlanes then M.VistaPlanes.Abrir(id) end end
 G.Tarjeta = function() return Pl.Tarjeta() end
 G.AgregarObjeto = function(item, cantidad) return Pl.AgregarObjeto(item, cantidad) end
 G.AgregarMeta = function(id, meta) return Pl.AgregarMeta(id, meta) end
+-- 1.7.9 (77): una plantilla («montura», «mazmorra», «oficios», «cocinaPesca»): si te sirve, si ya la sigues, seguirla.
+G.Plantilla = function(clave) return Pl.Plantilla(clave) end
+G.SiguesPlantilla = function(clave) return Pl.SiguesPlantilla(clave) end
+G.SeguirPlantilla = function(clave) return Pl.SeguirPlantilla(clave) end
 -- 1.5.7 (oficios, C5): una reputación hasta un rango, con sus pasos (Hoy y la barra de reputación).
 G.ArmarRep = function(faccion, rango, abrir, esperado)
 	-- 1.5.7 (integración): sin el índice de reputación, se arma en su tarea y el plan sale al

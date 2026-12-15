@@ -227,6 +227,7 @@ end
 local v, raiz
 local est = { plan = nil, vista = "plan", tipo = nil, meta = nil }
 local ui = { formas = {}, filas = {} }
+VP._filas = ui.filas -- (para el banco: los renglones de las metas)
 
 local function plan() return est.plan and Pl.De(est.plan) end
 
@@ -925,6 +926,19 @@ local function construir()
 	v.alAcomodar = function() acomodar() end
 	M.Escuchar("PLANES", function() if v:IsShown() and est.vista == "plan" then pintar() end end)
 	M.Escuchar("PLAN_AVANCE", function() if v:IsShown() and est.vista == "plan" then pintar() end end)
+	-- (revisión 1.7.9, 15: caminando a la meta solo cambian las yardas; Planes avisa PLAN_DISTANCIA y aquí cambia
+	-- el renglón de la meta de ahora, nada más. Sin esto se quedaba en la primera distancia hasta llegar.)
+	M.Escuchar("PLAN_DISTANCIA", function(m, texto)
+		if not (v:IsShown() and est.vista == "plan" and type(m) == "table" and type(texto) == "string" and texto ~= "") then return end
+		local activo = Pl.Activo()
+		if not (activo and activo.id == est.plan) then return end
+		for _, f in ipairs(ui.filas) do
+			if f:IsShown() and f.alfaMeta == m and f.Franja:IsShown() then
+				K.Escribir(f.Sub, format(L["Ahora: %s"], texto))
+				return
+			end
+		end
+	end)
 end
 
 -- Con su pregunta; el editor, si lo enseñaba, se cierra.
@@ -1052,7 +1066,8 @@ local function tarjetaPlantilla(p)
 			if pl then Pl.Seguir(pl.id) end
 		end },
 		secundaria = { texto = L["Copiar y editar"], alClic = function()
-			local pl = Pl.DesdePlantilla(clave)
+			-- (1.7.9: una copia aparte, siempre; nunca renueva el que ya tienes)
+			local pl = Pl.DesdePlantilla(clave, { copia = true })
 			if pl then VP.Abrir(pl.id) end
 		end },
 	}

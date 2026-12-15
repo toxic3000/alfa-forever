@@ -1245,7 +1245,8 @@ end
 
 ---------------------------------------------------------------------------
 -- Buscador
---   opts = { ayuda = "Buscar...", alCambiar = fn(texto), alEnter = fn(texto), retraso = 0.2 }
+--   opts = { ayuda = "Buscar...", alCambiar = fn(texto), alEnter = fn(texto), retraso = 0.2, uso = "nombre" }
+--   (1.7.9, 39: uso = cómo se llama en N.Uso; sin él, su página o el marco con nombre donde vive)
 ---------------------------------------------------------------------------
 local function pintarBuscador(b)
 	b.caja:Estilo({ fondo = "hundido", borde = b.alfaFoco and "acento" or (b.alfaSobre and "textoTenue" or "lineaFuerte"), alfaBorde = b.alfaFoco and 0.8 or 1 })
@@ -1331,6 +1332,11 @@ function K.Buscador(padre, opts)
 		activoDe(self, on)
 		self.Campo:EnableMouse(on ~= false)
 		if on == false then self.Campo:ClearFocus() end
+	end
+	-- 1.7.9 (39): cuántas búsquedas terminas en cada buscador (N.Uso, solo en tu PC; nunca lo que escribes).
+	-- (después de los SetScript del campo: un SetScript posterior se llevaría el gancho)
+	if N.Uso and N.Uso.VigilarBuscador then
+		N.Uso.VigilarBuscador(e, function() return opts.uso or (N.Uso.Lugar and N.Uso.Lugar(b)) or "otro" end)
 	end
 	K.Pintar(b, pintarBuscador)
 	return b

@@ -527,8 +527,26 @@ function U.AvisosDados() return dados end
 -- un minuto no corren todas en el mismo segundo): la primera vez de una
 -- tarea llega a lo más su período después de anotarla, como con N.Cada.
 --   M.Cada(clave, seg, fn)   fn(dt) cada seg segundos (otra con la misma clave la reemplaza)
---   M.Quitar(clave) ; M.Tareas() -> { { clave, cada, veces, fallos } }
+--   M.Quitar(clave) ; M.Tareas() -> { { clave, cada, veces, fallos, propia, dormida } }
+-- 1.7.9 (80): la manada descansa cuando nadie más usa Alfa. Si en M.SILENCIO
+-- segundos no se oyó a ningún lobo (Red.lua, R.Callada), solo corren las tareas
+-- propias (las que no esperan a nadie: M.PROPIAS, o M.Cada(..., { propia = true }));
+-- las demás duermen sin perder su vuelta y despiertan con el primer mensaje
+-- (R.OirLobo llama a M.Despertar: corren en la vuelta siguiente).
+--   M.Calladas() -> true si la manada duerme   M.Dormidas() -> cuántas tareas duermen
 local BASE = 10
+M.PROPIAS = {
+	["manada.citaRecordar"] = true,  -- tu cita a su hora (la propusiste tú)
+	["manada.rezagados"] = true,     -- tu grupo, del juego (no de la Red)
+	["manada.vigilarCalma"] = true,  -- a quien vigilas, del chat del sistema
+	["manada.salirGrupo"] = true,    -- salir del grupo tras abrir tu guarida
+	-- (revisión 1.7.9) Estas tampoco esperan a nadie: tus metas de la semana (peces y
+	-- mazmorras solo se revisan aquí), tus hazañas, y olvidar al lobo que dejó de
+	-- hablar (OLVIDA = 900 s, Gente.lua: callada a los 600 s, si durmiera no se olvidaría nunca).
+	["manada.logros"] = true,
+	["manada.hazanas"] = true,
+	["manada.limpieza"] = true,
+}
 local MAX_FALLOS = 5
 local tareas, ordenTareas = {}, {}
 
@@ -537,17 +555,25 @@ local tareas, ordenTareas = {}, {}
 -- cae en él: cada `cada` segundos, aunque el juego se trabe un rato.
 local function tramo(t, ahora) return floor((ahora + t.desfase) / t.cada) end
 
+function M.Calladas()
+	local R = M.Red
+	return R and type(R.Callada) == "function" and R.Callada() == true or false
+end
+local function propia(t) return t.propia or M.PROPIAS[t.clave] or false end
+
 local function latir(dt)
 	local ahora = U.Ahora()
 	-- 1.4.3 (16): en una banda o en un combate grande, ninguna tarea corre; cada
 	-- una corre en la primera vuelta con calma (su tramo sigue pendiente).
 	if U.SocialEnPausa() then return end
+	local calladas = M.Calladas()
 	-- (El banco corre el reloj de una vez, sin esperar: entonces corren todas,
 	-- como corrían las tareas sueltas con N.Reloj.Adelantar.)
 	local adelantado = (tonumber(dt) or BASE) < BASE / 2
 	for _, t in ipairs(ordenTareas) do
 		local n = tramo(t, ahora)
-		if tareas[t.clave] == t and (adelantado or n ~= t.tramo) then
+		-- (1.7.9, 80: dormida, su tramo sigue pendiente: corre en cuanto se oye a alguien)
+		if tareas[t.clave] == t and (adelantado or n ~= t.tramo) and not (calladas and not propia(t)) then
 			if not adelantado then t.tramo = n end
 			local ok, err = pcall(t.fn, ahora - (t.ultima or ahora))
 			t.ultima, t.veces = ahora, t.veces + 1
@@ -562,7 +588,7 @@ local function latir(dt)
 	end
 end
 
-function M.Cada(clave, seg, fn)
+function M.Cada(clave, seg, fn, op)
 	seg = math.max(BASE, BASE * floor((tonumber(seg) or BASE) / BASE + 0.5))
 	local t = tareas[clave]
 	if not t then
@@ -576,6 +602,7 @@ function M.Cada(clave, seg, fn)
 		if x ~= t and tareas[x.clave] == x and x.cada == seg then iguales = iguales + 1 end
 	end
 	t.fn, t.cada, t.desfase = fn, seg, (iguales * BASE) % seg
+	t.propia = type(op) == "table" and op.propia and true or nil
 	t.tramo, t.ultima = tramo(t, U.Ahora()), U.Ahora()
 	if not N.HayTarea("manada.reloj") then N.Cada("manada.reloj", BASE, latir) end
 	return clave
@@ -591,10 +618,25 @@ end
 
 function M.Tareas()
 	local out = {}
+	local calladas = M.Calladas()
 	for _, t in ipairs(ordenTareas) do
-		out[#out + 1] = { clave = t.clave, cada = t.cada, veces = t.veces, fallos = t.fallos }
+		out[#out + 1] = { clave = t.clave, cada = t.cada, veces = t.veces, fallos = t.fallos,
+			propia = propia(t) and true or false, dormida = calladas and not propia(t) }
 	end
 	return out
+end
+function M.Dormidas()
+	if not M.Calladas() then return 0 end
+	local n = 0
+	for _, t in ipairs(ordenTareas) do if tareas[t.clave] == t and not propia(t) then n = n + 1 end end
+	return n
+end
+-- Se oyó a alguien tras el silencio: las dormidas corren en la vuelta siguiente (no esperan su período).
+local despertando = false
+function M.Despertar()
+	if despertando then return end
+	despertando = true
+	N.Despues(1, function() despertando = false latir(BASE) end)
 end
 
 ---------------------------------------------------------------------------

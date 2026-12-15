@@ -403,18 +403,34 @@ step("Misiones por color: los colores y la capa", function()
         check(colores[5] == nil, "salió una misión gris")
         local pines = Mc2.Pines(1433)
         check(#pines == 3 and pines[1].color == Mc2.COLORES.dificil, "los pines no van de la más difícil a la más fácil")
+        -- 1.7.9 (mejora 40): ya no es otra capa: la pinta «Misiones que puedes aceptar» (quests.available)
+        -- con estos colores; mundo.misionesColor = pintarla por color.
+        A.Set("qol.availableQuests", true)
+        local zonaAntes = N.Cliente.ZonaUnidad
+        N.Cliente.ZonaUnidad = function() return 1433 end
         Mc2.Refrescar()
-        local capa = capaPines("mundo.misionesColor")
-        check(type(capa) == "table" and #capa == 3, "la capa no se publicó en N.Pines")
-        A.Set("mundo.misionesColor", false)
+        local MM = Mu.MisionesMapa
+        if MM and MM.Vestir then MM.Vestir() end
+        N.Cliente.ZonaUnidad = zonaAntes
+        local vieja = capaPines("mundo.misionesColor")
+        check(not vieja or #vieja == 0, "la capa vieja «Misiones por color» se sigue publicando")
+        local capa = capaPines("quests.available") or {}
+        local conColor = 0
+        for _, p in ipairs(capa) do
+          local c = p.ring or p.color
+          if type(c) == "table" and math.abs((c[1] or 0) - Mc2.COLORES.dificil[1]) < 0.01 and math.abs((c[2] or 0) - Mc2.COLORES.dificil[2]) < 0.01 then conColor = conColor + 1 end
+        end
+        check(#capa == 3 and conColor >= 1, "«Misiones que puedes aceptar» no pinta las de tu zona con su color (" .. #capa .. ")")
+        A.Set("qol.availableQuests", false)
         Mc2.Refrescar()
-        local vacia = capaPines("mundo.misionesColor")
+        if MM and MM.Vestir then MM.Vestir() end
+        local vacia = capaPines("quests.available")
         check(not vacia or #vacia == 0, "apagada, la capa sigue en el mapa")
-        A.Set("mundo.misionesColor", true)
+        A.Set("qol.availableQuests", nil)
       end)
     end)
   end)
-  check(Mu.Capas.PorId("misiones.color") ~= nil, "la capa no está en el control de capas")
+  check(Mu.Capas.PorId("misiones.color") == nil and Mu.Capas.PorId("misiones.disponibles") ~= nil, "en el control de capas siguen las dos de misiones")
   Mc2.Olvidar()
 end)
 

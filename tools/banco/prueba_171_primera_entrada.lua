@@ -81,6 +81,15 @@ PASO("los datos, las misiones de la guía y el mapa: cada uno en su cuadro, y la
   print("MEDIDA paso vivo: " .. tostring(i) .. " «" .. tostring(paso and paso.texto) .. "»; con lugar: " .. tostring(paso and paso.mapa))
   REVISA(paso and paso.mapa, "con los datos, el paso vivo no tiene lugar")
   local MM = NS_OF("Alfa_Mundo").MisionesMapa
+  -- 1.7.9 (mejora 40): las disponibles salen del índice de MisionesColor, que se arma por partes en
+  -- los ratos libres: se le dan hasta 20 s de juego (y se mide cuánto tardó).
+  local Mc2 = NS_OF("Alfa_Mundo").MisionesColor
+  local t0 = NOW
+  for _ = 1, 60 * 20 do
+    if MM and MM.Estado and next(MM.Estado().disponibles) then break end
+    CUADRO_JUEGO(1 / 60)
+  end
+  print(("MEDIDA disponibles en el mapa a los %.1f s (índice listo: %s)"):format(NOW - t0, tostring(Mc2 and Mc2.Listo())))
   REVISA(MM and MM.Estado and next(MM.Estado().disponibles), "el mapa se quedó sin las misiones disponibles")
 end)
 

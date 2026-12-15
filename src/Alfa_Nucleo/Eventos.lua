@@ -29,9 +29,10 @@ function N.DeUnidad(evento, unidades, fn)
 		-- Un evento que este cliente no conoce: nada que escuchar.
 		if not pcall(f.RegisterEvent, f, evento) then return nil end
 	end
-	f:SetScript("OnEvent", function(_, ev, ...)
+	-- (1.7.9, 25: medido con el nombre de su evento, como los de N.Evento)
+	N.Script(f, "OnEvent", function(_, ev, ...)
 		N.Correr(fn, ev, ...) -- 1.4.7 (R2): con la pila del error
-	end)
+	end, evento .. " (unidad)")
 	return f
 end
 
@@ -62,7 +63,7 @@ function N.PorPrefijo(prefijo, fn)
 	if marcoPrefijos then return end
 	marcoPrefijos = CreateFrame("Frame")
 	marcoPrefijos:RegisterEvent("CHAT_MSG_ADDON")
-	marcoPrefijos:SetScript("OnEvent", function(_, ev, pre, texto, ...)
+	N.Script(marcoPrefijos, "OnEvent", function(_, ev, pre, texto, ...)
 		if issecretvalue and issecretvalue(pre) then return end
 		local l = porPrefijo[pre]
 		if not l then return end
@@ -124,7 +125,7 @@ do
 			p.oyendo = false
 		end
 		p.evento, p.unidades, p.activo = evento, unidades, type(activo) == "function" and activo or function() return true end
-		p.marco:SetScript("OnEvent", function(_, ev, ...) N.Correr(fn, ev, ...) end)
+		N.Script(p.marco, "OnEvent", function(_, ev, ...) N.Correr(fn, ev, ...) end, evento .. " (" .. clave .. ")")
 		revisar(p)
 		if not oyendo then
 			oyendo = true

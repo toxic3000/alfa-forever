@@ -67,10 +67,12 @@ PASO("/alfa rendimiento: la memoria a lo largo de la sesión y los tirones con s
       GetOverallMetric = function(m) return m == E9.LastTime and ultimo.todos or 0 end,
       GetAddOnMetric = function(n, m) if m == E9.LastTime then return ultimo[n] or 0 end return 1 end } }, function()
     Me.Entrar()
+    -- (1.7.9, 17: por addon se cuenta bajo la pantalla de carga de la entrada, ya no a los 30 s)
+    FIRE_EVENT("PLAYER_ENTERING_WORLD", true, false)
     quieto(32, 10)
     local l = Me.Entradas()
     local e = l[#l]
-    REVISA(e.mem and e.memA and e.memA.Nucleo == 12000, "a los 30 s no guardó la memoria")
+    REVISA(e.mem and e.memA and e.memA.Nucleo == 12000, "al entrar no guardó la memoria")
     -- un tirón: un evento de 70 ms en un cuadro de 80
     if AlfaBase.AlLento then AlfaBase.AlLento("QUEST_LOG_UPDATE", 3, 70) else REVISA(false, "los eventos no avisan de un oyente lento") end
     ultimo.todos, ultimo.Alfa = 80, 78
@@ -81,7 +83,7 @@ PASO("/alfa rendimiento: la memoria a lo largo de la sesión y los tirones con s
     REVISA(t and t.ms == 78 and t.de == "Alfa" and tostring(t.q):find("QUEST_LOG_UPDATE", 1, true), "el tirón no quedó anotado con su causa: " ..
       tostring(t and t.ms) .. " " .. tostring(t and t.q))
     REVISA(not (type(e.tirones) == "table" and e.tirones[2]), "un solo tirón quedó anotado dos veces")
-    -- cada 10 min, y en una pantalla de carga
+    -- en una pantalla de carga (1.7.9, 17: jugando, solo el total barato cada 5 min: Me.SerieL)
     peso.Alfa_Nucleo = 24000
     quieto(640, 2)
     peso.Alfa_Nucleo = 30000
@@ -89,7 +91,8 @@ PASO("/alfa rendimiento: la memoria a lo largo de la sesión y los tirones con s
     FIRE_EVENT("PLAYER_ENTERING_WORLD", false, false)
     quieto(2, 5)
     local s = Me.Serie(e)
-    REVISA(#s >= 3 and s[1][3].Nucleo == 12000 and s[#s][3].Nucleo == 30000, "la serie de memoria no siguió la sesión: " .. #s .. " puntos")
+    REVISA(#s >= 2 and s[1][3].Nucleo == 12000 and s[#s][3].Nucleo == 30000, "la serie de memoria no siguió la sesión: " .. #s .. " puntos")
+    REVISA(#Me.SerieL(e) >= 3, "la memoria barata no siguió la sesión: " .. #Me.SerieL(e) .. " puntos")
     REVISA(#s <= 6, "anotó la memoria demasiadas veces: " .. #s)
     Me.Salir()
     local texto = table.concat(Me.Texto(1), "\n")

@@ -1,0 +1,20 @@
+{
+  "Tu objeto de misión, a la mano": "Ton objet de quête, à portée de main",
+  "Este paso pide usar un objeto y tu recuadro está cerrado. Ábrelo para ver su botón o ponle una tecla y úsalo sin abrirlo.": "Cette étape demande d'utiliser un objet et ton suivi est fermé. Ouvre-le pour voir son bouton ou donne-lui une touche pour l'utiliser sans l'ouvrir.",
+  "Abrir el recuadro": "Ouvrir le suivi",
+  "Ponerle una tecla": "Lui donner une touche",
+  "Botones del paso": "Boutons de l'étape",
+  "Sigo con la flecha": "Je continue avec la flèche",
+  "Tu recuadro sigue cerrado, como lo dejaste. Para verlo, usa su tecla o el menú de Alfa.": "Ton suivi reste fermé, comme tu l'as laissé. Pour le voir, utilise sa touche ou le menu d'Alfa.",
+  "Lista: entrégala": "Prête : rends-la",
+  "La más cercana: %s (a %s)": "La plus proche : %s (à %s)",
+  "Seguirla": "La suivre",
+  "Tu ruta se renovó": "Ton itinéraire a été renouvelé",
+  "La nueva tomó el lugar de «%s»; lo que ya hiciste se queda.": "La nouvelle a pris la place de « %s » ; ce que tu as déjà fait reste.",
+  "Tu plan se renovó": "Ton plan a été renouvelé",
+  "El nuevo tomó el lugar de «%s», que tenías sin terminar.": "Le nouveau a pris la place de « %s », que tu n'avais pas terminé.",
+  "Menú de la flecha": "Menu de la flèche",
+  "Mover la flecha": "Déplacer la flèche",
+  "Cerrar la tarjeta de viaje": "Fermer la carte de voyage",
+  "Cambiar a pie o en montura": "Passer à pied ou à monture"
+}

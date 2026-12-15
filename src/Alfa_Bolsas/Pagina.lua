@@ -399,9 +399,26 @@ local function bloqueTodos(padre)
 	b.Rejilla = b:Agregar(K.Rejilla(b, { min = 300, gap = ESP.s, variante = "compacta" }), { espacio = ESP.s })
 	function b:Llenar()
 		local on = M.Get("buscarTodos") ~= false
+		local Bt = M.Todos
+		-- 1.7.9 (58): lo que buscaste en la ventana de Alfa («En tus bolsas y banco», Todos.lua Bt.VerEnPagina). Se
+		-- lee aunque el ajuste esté apagado: entonces esta búsqueda sale solo con lo tuyo (como en el buscador) hasta
+		-- que borres lo escrito o prendas el ajuste; nunca se queda guardada para después.
+		if Bt.pendiente then
+			self.texto = Bt.pendiente
+			self.Fila.Busca:SetTexto(Bt.pendiente, true)
+			Bt.pendiente = nil
+			if not on then
+				self.soloTuyo = true
+				self.filtros.clave = D.Clave()
+			end
+		end
+		if self.soloTuyo and (on or not (self.texto and self.texto ~= "")) then
+			if not on then self.filtros.clave = nil end
+			self.soloTuyo = nil
+		end
+		on = on or self.soloTuyo == true
 		K.Mostrar(self, on)
 		if not on then return end
-		local Bt = M.Todos
 		local f = self.filtros
 		-- Los botones dicen el filtro elegido.
 		local tipoNombre = f.tipo and M.Objetos.NOMBRE[f.tipo]
@@ -413,7 +430,7 @@ local function bloqueTodos(padre)
 		local DONDE = { banco = L["En los bancos"], bolsas = L["En las bolsas"], equipo = L["Lo que llevan puesto"] }
 		self.Fila.Donde:SetTexto(DONDE[f.donde] or L["Dónde"])
 		local res, cuantos = Bt.Buscar(self.texto, { tipo = f.tipo, calidad = f.calidad, clave = f.clave, donde = f.donde })
-		self.Seccion:Set(L["Buscar en todos tus personajes"], { cuenta = cuantos > 0 and cuantos or nil })
+		self.Seccion:Set(self.soloTuyo and L["En tus bolsas y banco"] or L["Buscar en todos tus personajes"], { cuenta = cuantos > 0 and cuantos or nil })
 		local texto
 		local hayBusqueda = (self.texto and self.texto ~= "") or f.tipo or f.calidad ~= nil or f.clave or f.donde
 		if not hayBusqueda then
@@ -783,8 +800,10 @@ function M.ConstruirPagina(view)
 		P.parcial = nil
 		local todo = s == nil
 		if todo or s.estado then t:SetAccion(estado()) end
+		N.Respiro() -- (1.7.9, 19: armada de antemano, esto y lo de abajo eran un solo bloque de 15 ms en el banco)
 		if todo or s.opciones or not cartas then
 			cartas = opciones()
+			N.Respiro()
 		elseif s.sesion then
 			cartas[#cartas] = tarjetaSesion()
 		end

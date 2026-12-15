@@ -44,6 +44,10 @@
 --   Cg.ListaDeMas(anotar) -> bool   1.7.3: antes del nivel NOVATO, «lista para entregar» sale una sola vez por personaje
 --                                   (en 10 minutos de alguien nuevo salía cuatro veces); true: ya salió, no la repitas
 --   Cg.ICONO, Cg.TOPE
+--   1.7.9 (mejora 33): el registro lo lee una vez por ráfaga el Diario del núcleo (AlfaNucleo.AlDiario); aquí solo
+--          se piden los objetivos de las misiones cuya parte de la firma cambió (AlfaNucleo.DiarioEstado). Al entrar,
+--          tras una pantalla de carga o al dejar la banda, una lectura entera propia (aprender lo de antes); sin el
+--          Diario, como antes (QUEST_LOG_UPDATE). Cg.PorDiario() -> bool (va con el Diario).
 
 local ADDON = ...
 local B = AlfaBase
@@ -468,6 +472,41 @@ local function alRegistro()
 	B.Despues(ESPERA_LEER, leer)
 end
 
+-- 1.7.9 (33): lo que el Diario ya leyó. Solo se piden los objetivos de lo que cambió.
+local estados = {} -- qid -> su parte de la firma del Diario, la última vez que se miró
+local function diario()
+	local Nu = rawget(_G, "AlfaNucleo")
+	if type(Nu) == "table" and type(Nu.AlDiario) == "function" and type(Nu.DiarioMisiones) == "function"
+		and type(Nu.DiarioEstado) == "function" and type(Nu.QuitarDiario) == "function" then return Nu end
+	return nil
+end
+local porDiario = false
+function Cg.PorDiario() return porDiario end
+
+local function alDiario()
+	if not oyeRegistro then return end
+	local Nu = diario()
+	local lista = Nu and Nu.DiarioMisiones()
+	if type(lista) ~= "table" then return alRegistro() end
+	local callado = ahora() < calmaHasta
+	local enRegistro = {}
+	for _, q in ipairs(lista) do
+		if not enRegistro[q] then
+			enRegistro[q] = true
+			local e = Nu.DiarioEstado(q)
+			if e == nil or e ~= estados[q] or not visto[q] then
+				estados[q] = e
+				local objetivos = Cl.ObjetivosMision(q)
+				if objetivos then revisar(q, objetivos, callado) end
+			end
+		end
+	end
+	for q in pairs(estados) do if not enRegistro[q] then estados[q] = nil end end
+	for q in pairs(visto) do
+		if not enRegistro[q] and not Cl.EnMision(q) then visto[q], juntando[q] = nil, nil end
+	end
+end
+
 local function calmar()
 	calmaHasta = ahora() + CALMA
 	alRegistro()
@@ -562,7 +601,14 @@ local function aplicar()
 	olvidarIdos()
 	if enMarcha ~= oyeRegistro then
 		oyeRegistro = enMarcha
-		poner("QUEST_LOG_UPDATE", alRegistro, enMarcha)
+		-- 1.7.9 (33): con el Diario, él avisa (una lectura por ráfaga); sin él, el evento del juego.
+		local Nu = diario()
+		porDiario = enMarcha and Nu ~= nil
+		if Nu then
+			if enMarcha then Nu.AlDiario("motor.chatMisiones", alDiario) else Nu.QuitarDiario("motor.chatMisiones") end
+			estados = {}
+		end
+		poner("QUEST_LOG_UPDATE", alRegistro, enMarcha and not Nu)
 		poner("PLAYER_ENTERING_WORLD", calmar, enMarcha)
 		poner("QUEST_TURNED_IN", alEntregar, enMarcha)
 		if enMarcha then calmar() else visto, juntando = {}, {} end

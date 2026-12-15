@@ -23,6 +23,7 @@
 -- respetaba «Esta no», lo protegido para la guía ni la basura marcada.
 --   Mj.Oferta() -> { id, link, slot, pct } | nil ; Mj.Poner(o) ; Mj.Revisar()
 -- 1.7.7 (40): cada oferta que sale, cada «Ponérmelo» y la que se queda sin respuesta se cuentan en tu PC (N.Equipo.Anotar).
+-- 1.7.9 (79): y cada pieza nueva que se puede poner, con su decisión: ofrecida o por qué no (N.Equipo.Decidir).
 
 local ADDON, M = ...
 local N, L = M.N, M.L
@@ -88,6 +89,12 @@ local function equipable(id)
 	return loc ~= nil and loc ~= "" and loc ~= "INVTYPE_NON_EQUIP_IGNORE" and loc ~= "INVTYPE_BAG"
 end
 
+-- 1.7.9 (79): la decisión de cada pieza nueva (N.Equipo.Decidir): ofrecida o por qué no.
+local function decidir(id, que)
+	local E = N.Equipo
+	if E and type(E.Decidir) == "function" then N.Intentar("bolsas.mejora", E.Decidir, id, que) end
+end
+
 -- Lo nuevo de tus bolsas, sin el vigía del motor.
 local function mirarBolsas()
 	local E = equipo()
@@ -108,12 +115,24 @@ local function mirarBolsas()
 	cuentas = ahora
 	if not antes then return end
 	for id, n in pairs(ahora) do
-		if n > (antes[id] or 0) and enlaces[id] and equipable(id) and not aParte(id) then
-			local slot, pct = lugar(E, enlaces[id])
-			if slot then
-				local ya = false
-				for _, o in ipairs(propias) do if o.id == id then ya = true end end
-				if not ya then propias[#propias + 1] = { id = id, link = enlaces[id], slot = slot, pct = pct } end
+		if n > (antes[id] or 0) and equipable(id) then
+			-- 1.7.9 (79): cada pieza nueva lleva su decisión (a la cola o por qué no)
+			if aParte(id) then
+				decidir(id, "aparte")
+			elseif not enlaces[id] then
+				decidir(id, "sindatos")
+			else
+				local slot, pct = lugar(E, enlaces[id])
+				if slot then
+					local ya = false
+					for _, o in ipairs(propias) do if o.id == id then ya = true end end
+					if not ya then
+						propias[#propias + 1] = { id = id, link = enlaces[id], slot = slot, pct = pct }
+						decidir(id, "cola")
+					end
+				else
+					decidir(id, type(E.PorQueNo) == "function" and M.Llamar(E.PorQueNo, enlaces[id]) or "sindatos")
+				end
 			end
 		end
 	end
@@ -209,6 +228,7 @@ end
 local function mostrar(o)
 	if not (o and encendido()) then return end
 	if M.EnCombate() then
+		decidir(o.id, "pelea") -- (si sale al terminar, pasa a «ofrecida»)
 		N.FueraDeCombate("bolsas.ponteEstoAviso", function() mostrar(Mj.Oferta()) end)
 		return
 	end
@@ -231,7 +251,10 @@ local function mostrar(o)
 		accion = { texto = L["Ponérmelo"], alClic = function() contestada = true Mj.Poner(o) end },
 		acciones = { { texto = L["Esta no"], alClic = function() contestada = true Mj.NoEsta(o) end } },
 		alCerrar = function() if not contestada then Mj.Ignorada(o) end end,
+		alMostrar = function() decidir(o.id, "ofrecida") end, -- 1.7.9 (79): también si salió después de esperar
 	})
+	-- 1.7.9 (79): a la vista, ofrecida; si el aviso esperó o se calló (calma, tope, mazmorra), «calma» hasta que salga
+	decidir(o.id, type(a) == "table" and "ofrecida" or "calma")
 	if type(a) == "table" and a.Cerrar then aviso, turno = a, a.turno else aviso, turno = nil, nil end
 	Mj.ultimo = o
 end

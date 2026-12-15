@@ -1,0 +1,82 @@
+{
+  "Ver todo en Lo que me perdí": {
+    "en": "See it all in What I missed",
+    "modulo": "Alfa_Inicio"
+  },
+  "Nadie más con Alfa te ha respondido en esta sesión. Tu guarida, el llamado y el cambio de plano se abren solos cuando alguien conteste.": {
+    "en": "No one else with Alfa has answered you this session. Your den, the call and the layer change open by themselves when someone answers.",
+    "modulo": "Alfa_Manada"
+  },
+  "Abrir mi guarida, llamar a la manada y cambiar de plano, aunque nadie con Alfa te oiga todavía.": {
+    "en": "Open my den, call the pack and change layer, even if no one with Alfa can hear you yet.",
+    "modulo": "Alfa_Manada"
+  },
+  "Buscando las monturas de tu vendedor…": {
+    "en": "Looking up your vendor’s mounts…",
+    "modulo": "Alfa_Enciclopedia"
+  },
+  "Copias, perfiles y errores": {
+    "en": "Backups, profiles and errors",
+    "modulo": "Alfa_Bienvenida"
+  },
+  "Tus perfiles, los respaldos de cada semana y %d error atrapado.": {
+    "en": "Your profiles, the weekly backups and %d caught error.",
+    "modulo": "Alfa_Bienvenida"
+  },
+  "Tus perfiles, los respaldos de cada semana y %d errores atrapados.": {
+    "en": "Your profiles, the weekly backups and %d caught errors.",
+    "modulo": "Alfa_Bienvenida"
+  },
+  "Tus perfiles, los respaldos de cada semana y los errores atrapados (ninguno: todo en orden).": {
+    "en": "Your profiles, the weekly backups and the caught errors (none: all good).",
+    "modulo": "Alfa_Bienvenida"
+  },
+  "Nada de esto en %s, que sepa Alfa.": {
+    "en": "Nothing of this in %s, as far as Alfa knows.",
+    "modulo": "Alfa_Mundo"
+  },
+  "Nada de esto en esta zona, que sepa Alfa.": {
+    "en": "Nothing of this in this zone, as far as Alfa knows.",
+    "modulo": "Alfa_Mundo"
+  },
+  "Nada aquí · ver": {
+    "en": "Nothing here · show",
+    "modulo": "Alfa_Mundo"
+  },
+  "Plegar": {
+    "en": "Collapse",
+    "modulo": "Alfa_Mundo"
+  },
+  "De grupo": {
+    "en": "Group",
+    "modulo": "Alfa_Rutas"
+  },
+  "Tu menú, a tu medida": {
+    "en": "Your menu, your way",
+    "modulo": "Alfa_Nucleo"
+  },
+  "En %d días no abriste estas páginas. Marca las que quieras quitar del menú: siguen en el buscador y las devuelves con un clic.": {
+    "en": "You haven't opened these pages in %d days. Tick the ones you want off the menu: they stay in search and come back with one click.",
+    "modulo": "Alfa_Nucleo"
+  },
+  "%d página marcada": {
+    "en": "%d page ticked",
+    "modulo": "Alfa_Nucleo"
+  },
+  "%d páginas marcadas": {
+    "en": "%d pages ticked",
+    "modulo": "Alfa_Nucleo"
+  },
+  "Quitar del menú": {
+    "en": "Remove from menu",
+    "modulo": "Alfa_Nucleo"
+  },
+  "Fuera de tu menú": {
+    "en": "Off your menu",
+    "modulo": "Alfa_Nucleo"
+  },
+  "%s. Siguen en el buscador de la ventana.": {
+    "en": "%s. They're still in the window's search.",
+    "modulo": "Alfa_Nucleo"
+  }
+}

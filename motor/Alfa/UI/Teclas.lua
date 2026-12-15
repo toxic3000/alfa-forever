@@ -88,7 +88,11 @@ local Te = {
 		if f and type(K) == "table" and type(K.Enfocar) == "function" then B.Intentar("teclas.enfocar", K.Enfocar, f) end
 	end,
 	Menu = function() B.Emitir(destapar() and "SHOW_PICKER" or "TOGGLE_PICKER") end,
-	Options = function() B.Emitir(destapar() and "SHOW_OPTIONS" or "TOGGLE_OPTIONS") end,
+	Options = function()
+		local V = B.Ventana -- 1.7.9 (39): por dónde abres Alfa (N.Uso)
+		if V and V.Puerta then V.Puerta("tecla") end
+		B.Emitir(destapar() and "SHOW_OPTIONS" or "TOGGLE_OPTIONS")
+	end,
 	Report = function() destapar() B.Emitir("SHOW_REPORT") end,
 	NextWaypoint = function() otroLugar(1) end,
 	PrevWaypoint = function() otroLugar(-1) end,

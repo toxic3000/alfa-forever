@@ -613,6 +613,8 @@ T.RAZONES = {
 	nada = L["No hay nada que comprar: o ya tienes todo lo del plan hasta tu nivel, o no tienes puntos libres."],
 	bloqueado = L["El juego no deja cambiar talentos ahora mismo"],
 	confirmar = L["El juego rechazó confirmar los cambios. Se deshicieron para que tu árbol quede como estaba."],
+	-- 1.7.9 (2): el juego no dijo nada en 6 s y tu árbol sigue igual.
+	noconfirmo = L["El juego no confirmó tus talentos y tu árbol sigue igual. Vuelve a aplicarlos en un momento o ponlos en la ventana de talentos (tecla N)."],
 	nivel = L["Te faltan niveles: cada nivel desde el 10 te da un punto."],
 	fila = L["Esa fila todavía no se abre: faltan puntos en esa rama."],
 	flecha = L["Ese talento necesita antes otro talento completo (la flecha del árbol)."],
@@ -657,7 +659,28 @@ local function razonDeNodo(config, id)
 	return "otro"
 end
 
-local pendiente -- { config, alTerminar, compradas }
+local pendiente -- { config, alTerminar, resumen, antes, vencido, dicho }
+T.PLAZO, T.PLAZO_TARDE = 6, 20 -- s: lo que se espera la confirmación del juego, y lo que se sigue oyendo después
+
+-- 1.7.9 (2): el rango que el juego ya da por tuyo en un nodo (activeRank) | nil si no se puede leer.
+local function rangoActivo(config, id)
+	local info = llamar(C_Traits.GetNodeInfo, config, id)
+	return type(info) == "table" and R(info.activeRank) or nil
+end
+-- Cuántos de los nodos comprados tienen hoy más rangos que antes de comprar | nil (no se pudo leer ninguno).
+local function rangosSubidos(p)
+	local n, leidos = 0, 0
+	for _, nodo in ipairs(p.resumen and p.resumen.nodos or {}) do
+		local a = p.antes and p.antes[nodo]
+		local r = a and rangoActivo(p.config, nodo)
+		if r then
+			leidos = leidos + 1
+			if r > a then n = n + 1 end
+		end
+	end
+	if leidos == 0 then return nil end
+	return n
+end
 
 -- Antes de comprar: ¿se puede editar ahora? -> ok, razon, texto del juego
 function T.PuedeEditar(config)
@@ -687,6 +710,11 @@ function T.Aplicar(plan, alTerminar)
 	if #plan.compras == 0 then return false, "nada" end
 	-- 1.7.7 (21): nodos = los que se compraron (Hechizos.lua revisa si su golpe quedó en tu barra)
 	local resumen = { compradas = 0, fallos = {}, reservados = T.NombresReservados(plan), nodos = {} }
+	-- 1.7.9 (2): los rangos de antes de comprar, para ver después si de verdad subieron.
+	local antes = {}
+	for _, c in ipairs(plan.compras) do
+		if antes[c.nodo] == nil then antes[c.nodo] = rangoActivo(config, c.nodo) or false end
+	end
 	local fallado = {}
 	for _, c in ipairs(plan.compras) do
 		if fallado[c.nodo] then
@@ -718,14 +746,23 @@ function T.Aplicar(plan, alTerminar)
 		llamar(C_Traits.RollbackConfig, config)
 		return false, "confirmar", nil, resumen
 	end
-	pendiente = { config = config, alTerminar = alTerminar, resumen = resumen }
-	-- Si el juego no avisa en 6 s, se da por hecho y se vuelve a leer.
-	AlfaNucleo.Despues(6, function()
-		if pendiente and pendiente.config == config then
-			local p = pendiente
-			pendiente = nil
-			T.Invalidar()
+	local p = { config = config, alTerminar = alTerminar, resumen = resumen, antes = antes }
+	pendiente = p
+	-- 1.7.9 (2): si el juego no avisa en T.PLAZO s, se vuelve a leer el árbol: con algún rango de más, se
+	-- aplicaron; sin ninguno, el juego no los confirmó (antes se daban por aplicados sin mirar). Y se sigue
+	-- oyendo T.PLAZO_TARDE s más: un rechazo (o una confirmación) que llegue tarde también se dice.
+	AlfaNucleo.Despues(T.PLAZO, function()
+		if pendiente ~= p or p.vencido then return end
+		p.vencido = true
+		T.Invalidar()
+		local subieron = rangosSubidos(p)
+		AlfaNucleo.Despues(T.PLAZO_TARDE, function() if pendiente == p then pendiente = nil end end)
+		if subieron == nil or subieron > 0 then
+			p.dicho = true
 			if p.alTerminar then p.alTerminar(true, p.resumen) end
+		else
+			p.dicho = false
+			if p.alTerminar then p.alTerminar(false, p.resumen, "noconfirmo") end
 		end
 	end)
 	return true, nil, nil, resumen
@@ -735,6 +772,14 @@ function T.OnConfigActualizada(_, configID)
 	T.Invalidar()
 	local p = pendiente
 	if p and (R(configID) == nil or R(configID) == p.config) then
+		if p.vencido then
+			-- (1.7.9, 2: llegó tarde: solo cambia lo dicho si se había dicho que no y ahora sí subieron)
+			if p.dicho == false and (rangosSubidos(p) or 0) > 0 then
+				pendiente = nil
+				if p.alTerminar then p.alTerminar(true, p.resumen) end
+			end
+			return
+		end
 		pendiente = nil
 		if p.alTerminar then p.alTerminar(true, p.resumen) end
 	end
@@ -745,6 +790,8 @@ function T.OnConfirmacionFallida(_, configID)
 	local p = pendiente
 	if p and (R(configID) == nil or R(configID) == p.config) then
 		pendiente = nil
+		-- (1.7.9, 2: un rechazo tardío tras decir «listo» se dice; si ya se dijo que no, nada más)
+		if p.vencido and p.dicho == false then return end
 		if p.alTerminar then p.alTerminar(false, p.resumen) end
 	end
 end

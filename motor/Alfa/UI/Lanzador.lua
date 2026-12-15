@@ -106,7 +106,7 @@ local function crear()
 			if m and m.Menu then m.Menu(self) end
 			return
 		end
-		if m and m.AbrirAlfa then m.AbrirAlfa() end
+		if m and m.AbrirAlfa then m.AbrirAlfa("flotante") end
 		if GameTooltip and GameTooltip:GetOwner() == self then globo(self) end
 	end)
 	b:SetScript("OnEnter", globo)

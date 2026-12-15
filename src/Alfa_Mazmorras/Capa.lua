@@ -24,7 +24,7 @@ local L = N.Textos(M.EN)
 local D, V = M.D, M.V
 local ID = D.ID
 
-local type, pairs, format = type, pairs, string.format
+local type, pairs, ipairs, format = type, pairs, ipairs, string.format
 
 local CAPA = "mazmorras.entradas"
 local CAPA_MUNDO = "maps.dungeons" -- 1.5.7 (H5): el mapa del juego y el de Alfa
@@ -54,6 +54,30 @@ local function color(nombre)
 	return { r, g, b, 1 }
 end
 
+-- 1.7.9 (mejora 49): «Tienes 2 misiones aquí» (con Mayús, cuáles, en una línea más). Con 0, o si no
+-- se sabe (los datos de Alfa sin cargar, una de Forever sin misiones en los datos), nada.
+local MAX_TITULOS = 2 -- títulos en la línea de Mayús (el resto, «y N más»)
+function Capa.LineaMisiones(tip, key)
+	local Vu = M.Vuelta
+	local lista = Vu and Vu.MisionesTuyas and Vu.MisionesTuyas(key)
+	if type(lista) ~= "table" or #lista == 0 then return 0 end
+	tip:AddLine(N.Plural(#lista, L["Tienes %d misión aquí"], L["Tienes %d misiones aquí"]), T.Color("accent"))
+	if IsShiftKeyDown and IsShiftKeyDown() then
+		local AD = rawget(_G, "AlfaDatos")
+		local nombres = {}
+		for _, qid in ipairs(lista) do
+			local t = AD and AD.Nombre and AD.Nombre("mision", qid)
+			if type(t) == "string" and not N.Secreto(t) and t ~= "" and #nombres < MAX_TITULOS then nombres[#nombres + 1] = t end
+		end
+		if #nombres > 0 then
+			local s = table.concat(nombres, ", ")
+			if #lista > #nombres then s = format(L["%s y %d más"], s, #lista - #nombres) end
+			tip:AddLine(s, T.Color("textDim"))
+		end
+	end
+	return #lista
+end
+
 local function tooltip(key, e)
 	return function(tip)
 		-- (1.5.7: el nombre al pasar el ratón; las de Forever que la cuenta no guarda, del juego)
@@ -73,6 +97,7 @@ local function tooltip(key, e)
 			-- (1.5.7: cuántos jefes tiene, aunque aún no la pises)
 			tip:AddLine(N.Plural(total, L["%d jefe"], L["%d jefes"]), T.Color("textDim"))
 		end
+		Capa.LineaMisiones(tip, key)
 		tip:AddLine(" ")
 		tip:AddLine(L["Clic: su página en Alfa · Mayús+clic: la flecha te lleva"], T.Color("textDim"))
 	end
@@ -138,6 +163,38 @@ function Capa.Pines()
 	end
 	return pins
 end
+
+-- 1.7.9 (mejora 45): las entradas con su nombre, para la lupa del mapa de Alfa (Alfa_Mundo/Buscar.lua),
+-- sin cargar nada: lo guardado en la cuenta y lo aprendido de las de Forever.
+--   AlfaMazmorras.Entradas() -> { { key, nombre, mapa, x, y, f, tipo }, ... }
+function Capa.Entradas()
+	local out, vistas = {}, {}
+	local AD = rawget(_G, "AlfaDatos")
+	local listo = type(AD) == "table" and AD.Listo and AD.Listo() and AD.Nombre
+	local function nombre(key, e)
+		local s = type(e) == "table" and e.nombre or nil
+		if (type(s) ~= "string" or s == "") and listo then
+			local mapa = D.MapaDe and D.MapaDe(key)
+			s = mapa and AD.Nombre("instancia", mapa) or nil
+		end
+		if type(s) ~= "string" or N.Secreto(s) or s == "" then return nil end
+		return s
+	end
+	local function poner(key, e)
+		if vistas[key] or type(key) ~= "string" then return end
+		local m, x, y, f = entradaDe(key, e)
+		local s = m and nombre(key, e)
+		if s then
+			vistas[key] = true
+			out[#out + 1] = { key = key, nombre = s, mapa = m, x = x, y = y, f = f, tipo = type(e) == "table" and e.tipo or nil }
+		end
+	end
+	for key, e in pairs(D.Entradas()) do poner(key, e) end
+	for _, key in pairs(D.CLAVES or {}) do poner(key, nil) end
+	return out
+end
+AlfaMazmorras = type(AlfaMazmorras) == "table" and AlfaMazmorras or {}
+AlfaMazmorras.Entradas = function() return Capa.Entradas() end
 
 local pintando = false
 function Capa.Pintar()

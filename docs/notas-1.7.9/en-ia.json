@@ -1,0 +1,66 @@
+{
+  "Jálalo lejos de los demás enemigos: uno a la vez se pelea mejor.": {
+    "en": "Pull it away from the other enemies: one at a time is easier.",
+    "modulo": "Alfa_Lya"
+  },
+  "Antes de jalar, ten la vida y el maná llenos: nadie más te va a curar.": {
+    "en": "Before you pull, have full health and mana: nobody else will heal you.",
+    "modulo": "Alfa_Lya"
+  },
+  "Si se pone feo, aléjate a tiempo: vale más salir que caer.": {
+    "en": "If it turns ugly, back off in time: better to leave than to fall.",
+    "modulo": "Alfa_Lya"
+  },
+  "Es el último: con este se acaba la mazmorra. Llega con la vida y el maná llenos.": {
+    "en": "It's the last one: this ends the dungeon. Go in with full health and mana.",
+    "modulo": "Alfa_Lya"
+  },
+  "¿Qué me tumbó?": {
+    "en": "What took me down?",
+    "modulo": "Alfa_Lya"
+  },
+  "Es nivel %d de élite y eres %d: vuelve en %d-%d niveles.": {
+    "en": "It's a level %d elite and you're %d: come back in %d-%d levels.",
+    "modulo": "Alfa_Mazmorras"
+  },
+  "Es nivel %d y eres %d: vuelve en %d-%d niveles.": {
+    "en": "It's level %d and you're %d: come back in %d-%d levels.",
+    "modulo": "Alfa_Mazmorras"
+  },
+  "Es nivel %d de élite y eres %d: yendo solo, mejor con un amigo.": {
+    "en": "It's a level %d elite and you're %d: on your own, better bring a friend.",
+    "modulo": "Alfa_Mazmorras"
+  },
+  "Primer intento. Respira, espera a tener maná y vuelve.": {
+    "en": "First try. Breathe, wait for your mana and go again.",
+    "modulo": "Alfa_Mazmorras"
+  },
+  "Van %d intentos. Respira, espera a tener maná y vuelve.": {
+    "en": "%d tries so far. Breathe, wait for your mana and go again.",
+    "modulo": "Alfa_Mazmorras"
+  },
+  "Caíste ante %s": {
+    "en": "You fell to %s",
+    "modulo": "Alfa_Mazmorras"
+  },
+  "Es de nivel %d y tú eres %d: a tu nivel se puede solo, con cuidado.": {
+    "en": "It's level %d and you're %d: at your level you can solo it, carefully.",
+    "modulo": "Alfa_Rutas"
+  },
+  "Es de nivel %d y tú eres %d. Mejor con la manada: llámala y cacen juntos.": {
+    "en": "It's level %d and you're %d. Better with the pack: call it and hunt together.",
+    "modulo": "Alfa_Rutas"
+  },
+  "Es de nivel %d y tú eres %d. Mejor no ir sin compañía: puede salir caro.": {
+    "en": "It's level %d and you're %d. Better not to go alone: it could cost you.",
+    "modulo": "Alfa_Rutas"
+  },
+  "Seguir el plan de la montura": {
+    "en": "Follow the mount plan",
+    "modulo": "Alfa_Lya"
+  },
+  "¡Ya puedes tener montura! ¿Te armo el plan? El oro, tu nivel y la flecha a tu entrenador.": {
+    "en": "You can have a mount now! Shall I set up the plan? The gold, your level and the arrow to your trainer.",
+    "modulo": "Alfa_Lya"
+  }
+}

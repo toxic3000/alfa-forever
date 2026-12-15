@@ -262,6 +262,9 @@ function T.Textos(p)
 	return tostring(t), nil
 end
 
+-- (1.7.9, 19: «Cómo voy» arma el plan de tu hora y, en el mismo cuadro, «Para ti» el de 30 min: las misiones de la zona
+-- y la mazmorra de tu nivel son las mismas. Se guardan unos segundos.)
+local memoArmar = { t = -1e9 }
 function T.Armar(total)
 	total = max(15, floor(tonumber(total) or tonumber(N.Get("inicio", "horaMin")) or 60))
 	local mpm, fuente = T.MinPorMision()
@@ -275,18 +278,33 @@ function T.Armar(total)
 		resto = resto - p.min
 	end
 	-- 1. Lo que ya está listo: entregarlo primero.
+	-- (1.7.9, 19: entre parte y parte, N.Respiro: la página «Cómo voy» que se arma de antemano a los 20 s hacía todo
+	-- este plan de un jalón: 49-58 ms en el juego. Fuera de un trabajo por partes no hace nada.)
 	local nl = listas()
+	N.Respiro()
 	if nl > 0 then agregar({ tipo = "entregar", n = nl, min = min(resto, max(3, ceil(nl * 1.5) + 2)) }) end
 	-- 2. Lo de esta zona (con su nombre: el paso es de esta zona, no de la que pises luego).
 	local zona = zonaActual()
-	local nz = zona and T.EnZona(zona) or 0
+	local ya = memoArmar
+	local reloj = GetTime and GetTime() or 0
+	local reciente = reloj - ya.t < 3 and reloj >= ya.t and ya.zona == zona
+	local nz = reciente and ya.nz or (zona and T.EnZona(zona) or 0)
+	N.Respiro()
 	if nz > 0 and resto >= 5 then
 		local cabe = max(1, floor(resto * 0.6 / mpm))
 		local n = min(nz, cabe)
 		agregar({ tipo = "zona", n = n, zona = zona, min = min(resto, max(5, n * mpm)) })
 	end
 	-- 3. Una mazmorra, si cabe.
-	local mz = T.Mazmorra()
+	local mz
+	if reciente then
+		mz = ya.mz
+	else
+		N.OtroCuadro() -- (la mazmorra de tu nivel recorre la lista de mazmorras: en un cuadro propio)
+		mz = T.Mazmorra()
+		N.Respiro()
+		memoArmar = { t = reloj, zona = zona, nz = nz, mz = mz }
+	end
 	if mz and resto >= mz.min then agregar({ tipo = "mazmorra", key = mz.key, nombre = mz.nombre, min = mz.min }) end
 	-- 4. Un rato de recolección.
 	local rec = T.Recoleccion()

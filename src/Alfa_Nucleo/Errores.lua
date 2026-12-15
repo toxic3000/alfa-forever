@@ -25,7 +25,10 @@
 --   N.Intentar(clave, fn, ...) -> ok, ...   (Base.lua) un pcall que anota su falla en silencio
 --   N.AnotarSilencio(clave, err), N.FallasEnSilencio()   lo que falló dentro de un N.Intentar
 --   N.AnotarBloqueo(addon, fn), N.Bloqueos()              lo que el juego le bloqueó (guardado)
---   N.CajaNegraTexto() -> las tres listas para copiar (N.BorrarErrores borra las tres)
+--   N.CajaNegraTexto() -> las listas para copiar (N.BorrarErrores las borra todas)
+--   1.7.9 (12): N.AnotarSistema(clave, texto), N.AvisosDelSistema()   lo que Alfa avisa de sí misma y no es una
+--       falla de su código (el testigo de guardado, «Alfa se destrabó solo»): su propia lista, para que la cuenta de
+--       fallas solo cuente fallas. Lo de antes de la 1.7.9 con esas claves se pasa ahí al cargar.
 --
 -- /alfa errores: la lista para copiar, borrarla (/alfa errores borrar) y las
 -- tareas de Alfa que se apagaron por fallar, con «Volver a encender» (Reloj.lua).
@@ -51,7 +54,7 @@ end
 -- errores (AlfaNucleoDB.errores): «silencio» (lo que falló dentro de un
 -- N.Intentar) y «bloqueos» (lo que el juego le bloqueó a Alfa). Lo que llega
 -- antes de cargar lo guardado espera aquí.
-local pendientes = { silencio = {}, bloqueos = {} }
+local pendientes = { silencio = {}, bloqueos = {}, sistema = {} }
 local function listaDe(campo)
 	if not cargado then return pendientes[campo] end
 	local d = N.Datos("errores")
@@ -244,11 +247,45 @@ function N.AnotarSilencio(clave, err)
 end
 function N.FallasEnSilencio() return listaDe("silencio") end
 
+-- 1.7.9 (12): los avisos del sistema (no son fallas del código de Alfa). Las mismas reglas que las fallas en
+-- silencio: una vez por clave y texto, con cuántas veces; las últimas MAX_SISTEMA.
+local MAX_SISTEMA = 20
+function N.AnotarSistema(clave, texto)
+	if issecretvalue and (issecretvalue(clave) or issecretvalue(texto)) then return false end
+	if texto == nil then return false end
+	clave = type(clave) == "string" and clave:sub(1, 60) or "?"
+	local linea = limpiar(type(texto) == "string" and texto or tostring(texto))
+	local v = tostring(N.version or "dev")
+	local l = listaDe("sistema")
+	local t = time and time() or 0
+	for i = #l, 1, -1 do
+		local e = l[i]
+		if type(e) == "table" and e.clave == clave and e.msg == linea and e.v == v then
+			e.n, e.t, e.cuando = (tonumber(e.n) or 1) + 1, t, date and date("%d/%m %H:%M") or ""
+			if i ~= #l then table.remove(l, i) l[#l + 1] = e end
+			return true
+		end
+	end
+	l[#l + 1] = { clave = clave, msg = linea, n = 1, v = v, t = t, cuando = date and date("%d/%m %H:%M") or "" }
+	while #l > MAX_SISTEMA do table.remove(l, 1) end
+	return true
+end
+function N.AvisosDelSistema() return listaDe("sistema") end
+-- ¿Es de las del sistema una clave que antes se anotaba entre las fallas? Con la clave «guardado» se anotaban dos
+-- cosas: el testigo («perdido (N s)» / «otro (N s)», sí es del sistema) y lo que el juego no puede guardar
+-- («funcion AlfaNucleoCharDB.x», es una falla de Alfa: se queda entre las fallas).
+local function deSistema(clave, msg)
+	if type(clave) ~= "string" then return false end
+	if clave:find("^destrabado") then return true end
+	return clave == "guardado" and type(msg) == "string" and (msg:find("^perdido %(") or msg:find("^otro %(")) ~= nil
+end
+N.EsAvisoDelSistema = deSistema
+
 -- Borra las tres listas de la caja negra (errores, fallas en silencio y bloqueos).
 function N.BorrarErrores()
 	local l = lista()
 	for i = #l, 1, -1 do l[i] = nil end
-	for _, campo in ipairs({ "silencio", "bloqueos" }) do
+	for _, campo in ipairs({ "silencio", "bloqueos", "sistema" }) do
 		local x = listaDe(campo)
 		for i = #x, 1, -1 do x[i] = nil end
 	end
@@ -291,6 +328,17 @@ function N.CajaNegraTexto()
 					tostring(e.clave or "?"), tostring(e.msg or ""))
 				local c = textoContexto(e.ctx)
 				if c then out[#out + 1] = "    @ " .. c end
+			end
+		end
+	end
+	-- 1.7.9 (12): lo que Alfa avisó de sí misma (no son fallas)
+	local si = listaDe("sistema")
+	if #si > 0 then
+		out[#out + 1] = format("Avisos del sistema - %d", #si)
+		for _, e in ipairs(si) do
+			if type(e) == "table" then
+				out[#out + 1] = format("%dx [%s] %s  %s: %s", tonumber(e.n) or 1, tostring(e.v or "?"), tostring(e.cuando or ""),
+					tostring(e.clave or "?"), tostring(e.msg or ""))
 			end
 		end
 	end
@@ -399,7 +447,7 @@ function N.ApartarErroresViejos()
 	local d = N.Datos("errores")
 	local viejos = type(d.viejos) == "table" and d.viejos or { cuenta = 0 }
 	local movidos = 0
-	for _, campo in ipairs({ "lista", "silencio", "bloqueos" }) do
+	for _, campo in ipairs({ "lista", "silencio", "bloqueos", "sistema" }) do
 		local l = type(d[campo]) == "table" and d[campo] or {}
 		for i = #l, 1, -1 do
 			local e = l[i]
@@ -441,12 +489,22 @@ local function alCargar()
 	sesion = {}
 	while #l > MAX do table.remove(l, 1) end
 	-- 1.5.6 (C2): las fallas en silencio y los bloqueos de antes de cargar.
-	for campo, tope in pairs({ silencio = MAX_SILENCIO, bloqueos = 20 }) do
+	for campo, tope in pairs({ silencio = MAX_SILENCIO, bloqueos = 20, sistema = MAX_SISTEMA }) do
 		local guardada = listaDe(campo)
 		for _, e in ipairs(pendientes[campo]) do guardada[#guardada + 1] = e end
 		pendientes[campo] = {}
 		while #guardada > tope do table.remove(guardada, 1) end
 	end
+	-- 1.7.9 (12): lo del sistema que antes se anotó entre las fallas en silencio, a su lista.
+	local s, si = listaDe("silencio"), listaDe("sistema")
+	for i = #s, 1, -1 do
+		local e = s[i]
+		if type(e) == "table" and deSistema(e.clave, e.msg) then
+			table.remove(s, i)
+			table.insert(si, 1, e)
+		end
+	end
+	while #si > MAX_SISTEMA do table.remove(si, 1) end
 end
 
 local ev = CreateFrame("Frame")
@@ -568,7 +626,7 @@ local function llenar()
 	local l = lista()
 	-- 1.5.6 (C2): la caja negra entera: errores, fallas en silencio y bloqueos.
 	local texto = N.CajaNegraTexto()
-	local nS, nB = #listaDe("silencio"), #listaDe("bloqueos")
+	local nS, nB, nSi = #listaDe("silencio"), #listaDe("bloqueos"), #listaDe("sistema")
 	local apagadas, nApagadas = textoDeApagadas()
 	ui.copiar:Set(texto)
 	K.Mostrar(ui.copiar, texto ~= "")
@@ -576,6 +634,8 @@ local function llenar()
 	if #l > 0 then partes[#partes + 1] = N.Plural(#l, L["%d error atrapado"], L["%d errores atrapados"]) end
 	if nS > 0 then partes[#partes + 1] = N.Plural(nS, T("%d falla en silencio"), T("%d fallas en silencio")) end
 	if nB > 0 then partes[#partes + 1] = N.Plural(nB, T("%d bloqueo del juego"), T("%d bloqueos del juego")) end
+	-- 1.7.9 (12): su propia línea (no son fallas de Alfa)
+	if nSi > 0 then partes[#partes + 1] = N.Plural(nSi, L["%d aviso del sistema"], L["%d avisos del sistema"]) end
 	partes[#partes + 1] = L["Toca «Copiar», luego Ctrl+C, y pégalo en tu reporte. No lleva tu nombre ni tu reino."]
 	K.Escribir(ui.resumen.Texto, texto ~= "" and table.concat(partes, "  \194\183  ") or "")
 	K.Mostrar(ui.resumen, texto ~= "")

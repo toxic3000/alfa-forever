@@ -73,7 +73,9 @@ local function avisarCenso()
 	if M.Avisar then M.Avisar() end
 	local Ce = M.Censo
 	-- (la misma clave que el censo: un envío pendiente del censo y este son uno solo)
-	if Ce and Ce.Enviar and N.Una then N.Una("manada.censo.envio", 5, function() Ce.Enviar(true) end) end -- claves: ok
+	-- (1.7.9, 11: por Ce.Programar, que no deja que un envío normal pise a uno forzado)
+	if Ce and Ce.Programar then Ce.Programar(5, true)
+	elseif Ce and Ce.Enviar and N.Una then N.Una("manada.censo.envio", 5, function() Ce.Enviar(true) end) end -- claves: ok
 end
 
 function Hm.Compartir(si, opts)

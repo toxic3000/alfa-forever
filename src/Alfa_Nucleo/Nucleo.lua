@@ -233,8 +233,9 @@ local aperturas, ultimaApertura = 0, -1
 if N.Escuchar then N.Escuchar("SHOW_OPTIONS", function() aperturas, ultimaApertura = aperturas + 1, GetTime and GetTime() or 0 end) end
 -- 1.7.0: desde = cuándo lo pidió el jugador (GetTime), si Alfa tardó en pensarlo: la ventana que abrió
 -- mientras tanto (v.alfaAbierta, Kit/Ventanas.lua) es lo que está viendo, y se queda.
-function N.EmpezarRuta(desde)
-	if N.PonerAjuste then N.PonerAjuste("ui.shown", true) end
+-- 1.7.9 (27): sinRecuadro = el recuadro se queda como está (lo cerraste tú: elegir una misión solo cambia la flecha).
+function N.EmpezarRuta(desde, sinRecuadro)
+	if N.PonerAjuste and not sinRecuadro then N.PonerAjuste("ui.shown", true) end
 	local pedida = aperturas
 	local function cerrar()
 		-- 1.5.0: la ventana de Alfa (N.Ventana); la biblioteca de guías va en TAPAN.
@@ -1130,7 +1131,9 @@ function N.RevisarAtorados()
 				vistosAtorados[d.clave] = nil
 				destrabados[d.clave] = (destrabados[d.clave] or 0) + 1
 				N.Correr(d.arreglar)
-				if N.AnotarSilencio then pcall(N.AnotarSilencio, "destrabado: " .. d.clave, "Alfa lo destrabó solo") end
+				-- (1.7.9, 12: un aviso del sistema, no una falla: su propia lista en /alfa errores)
+				local anotar = N.AnotarSistema or N.AnotarSilencio
+				if anotar then pcall(anotar, "destrabado: " .. d.clave, "Alfa lo destrabó solo") end
 			else
 				vistosAtorados[d.clave] = true
 			end

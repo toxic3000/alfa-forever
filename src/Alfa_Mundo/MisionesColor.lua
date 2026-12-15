@@ -19,9 +19,17 @@
 -- previas, excluyentes, hecha) lo dice AlfaDatos.Elegible, y que no esté en tu
 -- registro, el juego (C_QuestLog).
 --
---   Mc2.Preparar()  Mc2.Indexar(listo)  Mc2.Lista(zona, nivel) -> { e, ... }
+--   Mc2.Preparar()  Mc2.Indexar(listo)  Mc2.Lista(zona, nivel[, op]) -> { e, ... }
 --   Mc2.Color(nivelMision, nivel) -> "facil" | "buena" | "dificil" | "peligrosa" | nil (gris)
 --   Mc2.Refrescar()
+--
+-- 1.7.9 (mejora 40): UNA sola capa para quien te da misiones. «Misiones que puedes aceptar»
+-- (quests.available, MisionesMapa.lua) y esta pintaban lo mismo y cada una armaba su índice.
+-- Ahora este índice (el que ya sabía las misiones que Alfa aprende de Forever) es el único y la
+-- capa es quests.available, con el color de dificultad de aquí (mundo.misionesColor = pintarla
+-- por color; apagado, del color de siempre). Esta ya no publica su capa: Mc2.Refrescar le avisa
+-- a MisionesMapa. Mc2.Lista(zona, nivel, { ventana, grises }) le da lo que pide su capa (con
+-- grises, las grises salen con color "gris"); cada misión lleva `ref`, quien la da.
 
 local ADDON, M = ...
 local N = AlfaNucleo
@@ -45,16 +53,23 @@ Mc2.COLORES = {
 	buena = { 1, 0.82, 0, 1 },
 	dificil = { 1, 0.5, 0.25, 1 },
 	peligrosa = { 1, 0.1, 0.1, 1 },
+	gris = { 0.62, 0.62, 0.62, 1 }, -- 1.7.9 (40): solo con «Mostrar las grises» (qol.lowLevelQuests)
 }
-local NOMBRE = { facil = "Fácil", buena = "Buena para ti", dificil = "Difícil", peligrosa = "Peligrosa" }
-local ORDEN = { peligrosa = 1, dificil = 2, buena = 3, facil = 4 }
+local NOMBRE = { facil = "Fácil", buena = "Buena para ti", dificil = "Difícil", peligrosa = "Peligrosa", gris = "Gris para ti" }
+local ORDEN = { peligrosa = 1, dificil = 2, buena = 3, facil = 4, gris = 5 }
+Mc2.ORDEN = ORDEN
 
 local login = false
 local pedido = false -- el mapa de Alfa pidió la capa (no se arma sola al entrar)
 local indice   -- zona -> { { q, nivel, x, y }, ... }
-local armando  -- { ids, i, porZona, ctx, listo }
+local armando  -- { ids, i, porZona, ctx, listo[, zona] }
+-- 1.7.9 (integración, carga al entrar): sin el índice entero, el de una sola zona (el minimapa y el
+-- mapa del juego cerrado solo piden la tuya): zona -> la lista de esa zona, ya completa.
+local parcial = {}
 
-local function activa() return N.Ajuste(CAPA) ~= false end
+-- 1.7.9 (40): la capa que manda es «Misiones que puedes aceptar» (con su base de misiones).
+local function activa() return N.Ajuste("qol.availableQuests") and N.Ajuste("qol.questDB") ~= false and true or false end
+Mc2.Activa = activa
 local function AD() local d = rawget(_G, "AlfaDatos") return type(d) == "table" and d or nil end
 -- Los datos de Alfa, si ya están cargados.
 local function lista()
@@ -141,7 +156,7 @@ local function anotar(D, porZona, q, ctx)
 					vistos[zona] = true
 					local l = porZona[zona]
 					if not l then l = {} porZona[zona] = l end
-					l[#l + 1] = { q = q, nivel = tonumber(m.nivel), x = x, y = y }
+					l[#l + 1] = { q = q, nivel = tonumber(m.nivel), x = x, y = y, ref = ref }
 				end
 			end
 		end
@@ -171,6 +186,22 @@ local function paso() -- (true: otro pedazo en el cuadro siguiente; un número: 
 	local Tr = N.Tarea
 	local t0 = Tr and Tr.Abrir and Tr.Abrir() or reloj()
 	-- 1.5.6 (R5): los ids de las misiones, por partes (AD.PrepararIds), en el primer paso.
+	if not b.ids and b.zona then
+		-- (las que se toman en esa zona y las que el paquete no ubica: anotar les pone su zona)
+		local ok1, a = N.Intentar("mundo.misionesColor", D.MisionesDeZona, b.zona)
+		local ok2, s = N.Intentar("mundo.misionesColor", D.MisionesSinZona)
+		if ok1 and ok2 and type(a) == "table" and type(s) == "table" then
+			local ids, ya = {}, {}
+			for _, q in ipairs(a) do if not ya[q] then ya[q] = true ids[#ids + 1] = q end end
+			-- (de las que el paquete no ubica casi ninguna tiene lugar: 1 de 423 en el banco. Esas se
+			-- miran antes de armarlas: quién la da y si tiene lugar, sin la misión entera)
+			b.dudosa = {}
+			for _, q in ipairs(s) do if not ya[q] then ya[q] = true ids[#ids + 1] = q b.dudosa[q] = true end end
+			b.ids = ids
+		else
+			b.zona = nil -- (sin esas listas: el índice entero)
+		end
+	end
 	if not b.ids then
 		local sigue = function() return (not (Tr and Tr.Sigue) or Tr.Sigue(t0)) and reloj() - t0 < PRESUPUESTO_MS end
 		if D.PrepararIds and not D.PrepararIds("misiones", sigue) then
@@ -186,7 +217,11 @@ local function paso() -- (true: otro pedazo en el cuadro siguiente; un número: 
 		b.ids = ids
 	end
 	while b.i <= #b.ids do
-		pcall(anotar, D, b.porZona, b.ids[b.i], b.ctx)
+		local q = b.ids[b.i]
+		local da = b.dudosa and b.dudosa[q] and D.Campos and D.Campos("misiones", q, 5)
+		if not (b.dudosa and b.dudosa[q]) or (da and #(D.Lugares(da) or {}) > 0) then
+			N.Intentar("mundo.misionesColor", anotar, D, b.porZona, q, b.ctx)
+		end
 		b.i = b.i + 1
 		-- (y nunca más de PRESUPUESTO_MS propios: es un índice de fondo, sin prisa)
 		if Tr and Tr.Sigue and not Tr.Sigue(t0) then break end
@@ -194,11 +229,16 @@ local function paso() -- (true: otro pedazo en el cuadro siguiente; un número: 
 	end
 	if Tr and Tr.Cerrar then Tr.Cerrar(t0) end
 	if b.i > #b.ids then
-		indice = b.porZona
+		if b.zona then
+			parcial[b.zona] = b.porZona[b.zona] or {}
+		else
+			indice = b.porZona
+			parcial = {}
+		end
 		armando = nil
 		local fin = b.listo
 		Mc2.Refrescar()
-		if fin then pcall(fin) end
+		if fin then N.Intentar("mundo.misionesColor", fin) end
 	else
 		return true
 	end
@@ -206,17 +246,33 @@ end
 
 -- Arma el índice (una vez por sesión); `listo` al terminar.
 -- libre (1.5.6, R5): en un rato libre, con los mapas cerrados (no se pausa).
-function Mc2.Indexar(listo, libre)
-	if indice then if listo then listo() end return true end
+-- zona (1.7.9, integración): solo esa zona (parcial); sin zona, todas.
+function Mc2.Indexar(listo, libre, zona)
+	zona = tonumber(zona)
+	if indice or (zona and parcial[zona]) then if listo then listo() end return true end
 	if armando then
 		if libre then armando.libre = true end
+		if armando.zona and not zona then
+			-- (se pide el entero mientras se arma una zona: sigue como el entero, desde el principio)
+			armando.zona, armando.ids, armando.i, armando.porZona = nil, nil, 1, {}
+		elseif armando.zona and zona and armando.zona ~= zona then
+			-- (otra zona: al terminar esta)
+			local antes, l2 = armando.listo, listo
+			armando.listo = function() if antes then N.Intentar("mundo.misionesColor", antes) end Mc2.Indexar(l2, libre, zona) end
+			return false
+		end
+		-- (1.7.9: quien pide mientras se arma también se entera al terminar, como en Peligros.lua)
+		if listo then
+			local antes = armando.listo
+			armando.listo = antes and function() N.Intentar("mundo.misionesColor", antes) listo() end or listo
+		end
 		if armando.pausado then armando.pausado = nil N.PorPedazos(paso) end
 		return false
 	end
 	local D = lista()
 	if not D then return false end
 	-- (los ids se leen en el primer paso, por partes)
-	armando = { i = 1, porZona = {}, ctx = jugador(), listo = listo, libre = libre and true or nil }
+	armando = { i = 1, porZona = {}, ctx = jugador(), listo = listo, libre = libre and true or nil, zona = zona }
 	N.PorPedazos(paso)
 	return false
 end
@@ -224,17 +280,30 @@ end
 -- 1.7.2 (26): la que Alfa aprende jugando (te la ofrecieron, la tomaste) entra al índice ya hecho; antes, hasta /reload.
 if N.Aprende and N.Aprende.AlAprender then
 	N.Aprende.AlAprender(function(tipo, q)
-		local D = tipo == "m" and indice and lista()
+		local D = tipo == "m" and (indice or next(parcial)) and lista()
 		if not D then return end
-		for _, l in pairs(indice) do
+		local t = indice or parcial
+		for _, l in pairs(t) do
 			for i = #l, 1, -1 do if l[i].q == q then table.remove(l, i) end end
 		end
-		pcall(anotar, D, indice, q, jugador())
+		if indice then N.Intentar("mundo.misionesColor", anotar, D, indice, q, jugador()) return end
+		-- (parcial: solo en las zonas ya completas)
+		local tmp = {}
+		N.Intentar("mundo.misionesColor", anotar, D, tmp, q, jugador())
+		for z, l in pairs(tmp) do
+			local dest = parcial[z]
+			if dest then for _, e in ipairs(l) do dest[#dest + 1] = e end end
+		end
 	end)
 end
 
-function Mc2.Listo() return indice ~= nil end
-function Mc2.Olvidar() indice, armando = nil, nil end
+-- (zona, 1.7.9: ¿está lista esa zona? con el índice entero o el suyo)
+function Mc2.Listo(zona)
+	if indice then return true end
+	zona = tonumber(zona)
+	return zona ~= nil and parcial[zona] ~= nil
+end
+function Mc2.Olvidar() indice, armando, parcial = nil, nil, {} end
 
 -- Los datos de Alfa: si no están, se piden (al abrir el mapa de Alfa).
 function Mc2.Preparar()
@@ -273,27 +342,34 @@ local function enRegistro(q)
 	return false
 end
 
--- Las de una zona que puedes tomar ya, con su color: { { q, nivel, x, y, color }, ... }
--- (las más difíciles primero; a lo más PINES).
-function Mc2.Lista(zona, nivel)
+-- Las de una zona que puedes tomar ya, con su color: { { q, nivel, x, y, color, ref }, ... }
+-- (las más difíciles primero; a lo más PINES). op (1.7.9, 40): { ventana = niveles arriba del
+-- tuyo que se ven, grises = true (también las grises, color "gris") }: sin tope.
+function Mc2.Lista(zona, nivel, op)
 	local out = {}
 	local D = lista()
-	if not (indice and zona and D) then return out end
+	local fuente = zona and (indice and indice[zona] or parcial[tonumber(zona) or 0])
+	if not ((indice or fuente) and zona and D) then return out end
 	nivel = nivel or nivelJugador()
 	local ctx = jugador()
 	ctx.nivel, ctx.hecha, ctx.activa = nivel, hecha, enRegistro
-	for _, e in ipairs(indice[zona] or {}) do
-		local ok, puede = pcall(D.Elegible, e.q, ctx)
-		if ok and puede and not enRegistro(e.q) then
-			local c = Mc2.Color(e.nivel, nivel)
-			if c then out[#out + 1] = { q = e.q, nivel = e.nivel, x = e.x, y = e.y, color = c } end
+	local ventana = type(op) == "table" and tonumber(op.ventana) or nil
+	local grises = type(op) == "table" and op.grises and true or false
+	for _, e in ipairs(fuente or {}) do
+		local nm = tonumber(e.nivel)
+		if not (ventana and nm and nm > 0 and nm > nivel + ventana) then
+			local ok, puede = pcall(D.Elegible, e.q, ctx)
+			if ok and puede and not enRegistro(e.q) then
+				local c = Mc2.Color(e.nivel, nivel) or (grises and "gris" or nil)
+				if c then out[#out + 1] = { q = e.q, nivel = e.nivel, x = e.x, y = e.y, color = c, ref = e.ref } end
+			end
 		end
 	end
 	sort(out, function(a, b)
 		if a.color ~= b.color then return ORDEN[a.color] < ORDEN[b.color] end
 		return a.q < b.q
 	end)
-	for i = #out, PINES + 1, -1 do out[i] = nil end
+	if not op then for i = #out, PINES + 1, -1 do out[i] = nil end end
 	return out
 end
 
@@ -347,22 +423,19 @@ local function pines(zona)
 end
 Mc2.Pines = pines
 
+-- 1.7.9 (40): ya no publica su capa (la de antes se limpia): la pinta MisionesMapa.lua
+-- (quests.available) con este índice y estos colores.
 function Mc2.Refrescar()
 	local Pins = N.Pines
 	if not (login and Pins) then return end
-	local zona = M.Descubrir and M.Descubrir.Zona()
-	if not (activa() and zona) then Pins.Limpiar(CAPA) return end
+	if Pins.Lista and Pins.Lista(CAPA) then Pins.Limpiar(CAPA) end
+	if not activa() then return end
 	if not indice then
-		Pins.Limpiar(CAPA)
 		if pedido and lista() then Mc2.Indexar() end
 		return
 	end
-	local l = pines(zona)
-	if #l > 0 then
-		Pins.Capa(CAPA, l, { mundo = true, minimapa = false })
-	else
-		Pins.Limpiar(CAPA)
-	end
+	local MM = M.MisionesMapa
+	if MM and MM.Vestir then MM.Vestir() end
 end
 
 local pendiente = false
@@ -388,7 +461,7 @@ if type(N.AlConectar) == "function" then
 		if type(Lya) == "table" and type(Lya.Ensenar) == "function" then
 			pcall(Lya.Ensenar, { id = "mundo.misionesColor", icono = "ic-misiones", modulo = "mundo",
 				pregunta = L["¿Qué misiones me quedan bien aquí?"],
-				respuesta = L["En el mapa de Alfa, la capa «Misiones por color» marca a quien te da misiones en tu zona: verde fácil, amarillo buena, naranja difícil y rojo peligrosa para tu nivel."] })
+				respuesta = L["En el mapa, la capa «Misiones que puedes aceptar» marca a quien te da misiones en tu zona: verde fácil, amarillo buena, naranja difícil y rojo peligrosa para tu nivel."] })
 		end
 	end)
 end
@@ -403,7 +476,7 @@ if N.Escuchar then
 		if nombre == "Alfa_Datos" and login and pedido and activa() and not indice then N.Despues(1, function() Mc2.Indexar() end) end
 	end)
 	N.Escuchar("SETTING_CHANGED", function(path)
-		if path == "" or path == "mundo" or path == CAPA then
+		if path == "" or path == "mundo" or path == CAPA or path == "qol" or path == "qol.availableQuests" or path == "qol.questDB" then
 			if activa() and pedido and not indice then Mc2.Preparar() end
 			pronto(0)
 		end

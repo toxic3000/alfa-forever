@@ -256,6 +256,15 @@ end
 -- Cerrar y empezar sesiones
 ---------------------------------------------------------------------------
 
+-- 1.7.9 (7): una sesión vieja que sale del diario (solo se guardan S.Sesiones() las últimas 30: con ~6 entradas al
+-- día, menos de una semana) no se tira: su oro, misiones, muertes y tiempo se suman a su día (Camino.lua). Antes, los
+-- días viejos tenían su experiencia pero ni oro, ni misiones, ni muertes.
+local function alDia(s)
+	local Ca = M.Camino
+	if type(s) == "table" and Ca and Ca.SumarSesion then N.Intentar("inicio.alDia", Ca.SumarSesion, s) end
+end
+S.AlDia = alDia
+
 -- La sesión `a` al diario; nil si fue tan corta que no vale la pena.
 local function cerrar(a)
 	if type(a) ~= "table" or not num(a.inicio) then return nil end
@@ -275,7 +284,7 @@ local function cerrar(a)
 	local list = S.Sesiones()
 	list[#list + 1] = s
 	local keep = tonumber(N.Get("inicio", "diarioMax")) or 30
-	while #list > keep do table.remove(list, 1) end
+	while #list > keep do alDia(table.remove(list, 1)) end
 	return s
 end
 
@@ -285,7 +294,7 @@ function S.Recortar()
 	local keep = tonumber(N.Get("inicio", "diarioMax")) or 30
 	local cut = false
 	while #list > keep do
-		table.remove(list, 1)
+		alDia(table.remove(list, 1))
 		cut = true
 	end
 	if cut then N.Emitir("INICIO_DIARIO") end

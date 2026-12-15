@@ -47,9 +47,12 @@ local function armar()
 	local t = {}
 	local G = guia()
 	local a = G and G.Actual and G.Actual()
-	if not (type(a) == "table" and type(a.pasos) == "table") then return t end
+	if not (type(a) == "table" and type(a.pasos) == "table") then return t, true end
 	local desde = (G.Indice and G.Indice()) or 1
 	local AD = rawget(_G, "AlfaDatos")
+	-- 1.7.9 (51): AD.Mision carga los datos de Alfa si no estaban; aquí no (esto lo pide hasta un globo o buscar en tus
+	-- bolsas): sin ellos falta lo que empieza una misión, y la lista no se guarda hasta que estén.
+	local conDatos = type(AD) == "table" and AD.Mision and AD.Listo and AD.Listo() and true or false
 	for i = tonumber(desde) or 1, #a.pasos do
 		local paso = a.pasos[i]
 		local omitido = G.Omitido and G.Omitido(i)
@@ -66,7 +69,7 @@ local function armar()
 					local id = tonumber(o.objeto)
 					if id and CON_OBJETO[o.tipo] and not t[id] then t[id] = i end
 					-- lo que empieza una misión que el paso acepta
-					if o.tipo == "aceptar" and o.mision and type(AD) == "table" and AD.Mision then
+					if o.tipo == "aceptar" and o.mision and conDatos then
 						local m = AD.Mision(o.mision)
 						for _, x in ipairs(m and m.conObjeto or {}) do
 							if not t[x] then t[x] = i end
@@ -76,12 +79,13 @@ local function armar()
 			end
 		end
 	end
-	return t
+	return t, conDatos
 end
 
 local function lista()
 	if not guardados then
-		local ok, t = pcall(armar)
+		local ok, t, completa = pcall(armar)
+		if ok and not completa then return t end -- (sin los datos: sirve ahora, no se guarda)
 		guardados = ok and t or {}
 	end
 	return guardados

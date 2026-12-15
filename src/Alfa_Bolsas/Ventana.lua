@@ -39,6 +39,7 @@ local CAB_H, FRANJA_H, PIE_H = 48, 44, 36
 local PAD, GAP, CAB_CAT = ESP.m, 4, 26
 local MIN_W = 400
 local TOPE_PINTAR, TOPE_CREAR = 48, 40
+V.BANCO_POR_CUADRO = 2 -- (1.7.9, 24) contenedores del banco en vivo que se leen por cuadro
 
 local CC = M.CC
 local ventanas = {}  -- "bolsas" | "banco" -> marco
@@ -1173,9 +1174,29 @@ local function trabajar(f)
 	end
 	if vivo then
 		if next(f.porEscanear) then
-			for bolsa in pairs(f.porEscanear) do escanearVivo(f, bolsa) end
-			vaciar(f.porEscanear)
+			-- 1.7.9 (24): el banco, unos contenedores por cuadro y en su orden; lo demás espera a tenerlos todos.
+			if f.tipo == "banco" then
+				local hechos = 0
+				for _, bolsa in ipairs(D.BANCO) do
+					if f.porEscanear[bolsa] then
+						if hechos >= V.BANCO_POR_CUADRO then break end
+						escanearVivo(f, bolsa)
+						f.porEscanear[bolsa] = nil
+						hechos = hechos + 1
+					end
+				end
+				for bolsa in pairs(f.porEscanear) do
+					if hechos >= V.BANCO_POR_CUADRO then break end
+					escanearVivo(f, bolsa)
+					f.porEscanear[bolsa] = nil
+					hechos = hechos + 1
+				end
+			else
+				for bolsa in pairs(f.porEscanear) do escanearVivo(f, bolsa) end
+				vaciar(f.porEscanear)
+			end
 			f.reacomodar, f.cambio = true, true
+			if next(f.porEscanear) then return end -- (sigue en el cuadro que viene)
 		end
 		completos = crearLote(f)
 		if not completos then f.reacomodar = true end
@@ -1204,11 +1225,12 @@ end
 -- 1.4.8 (O40): una sola envoltura para siempre (antes una nueva en cada
 -- despertar, es decir, en cada BAG_UPDATE de una ráfaga) y nada de volver a
 -- ponerla si la ventana ya trabaja.
-local trabajarProtegido
+local trabajarMedido
 despertar = function(f)
 	if not (f and f:IsShown()) then return end
-	trabajarProtegido = trabajarProtegido or N.Protegido(trabajar)
-	if f:GetScript("OnUpdate") ~= trabajarProtegido then f:SetScript("OnUpdate", trabajarProtegido) end
+	-- (1.7.9, 25: medido: un tirón suyo dice que fue esto)
+	trabajarMedido = trabajarMedido or N.Medir(N.Protegido(trabajar), "OnUpdate Bolsas: casillas")
+	if f:GetScript("OnUpdate") ~= trabajarMedido then f:SetScript("OnUpdate", trabajarMedido) end
 end
 
 -- Todo de nuevo: cada contenedor por leer y cada casilla por pintar
@@ -1530,7 +1552,7 @@ local function crear(tipo)
 	fr:SetPoint("TOPRIGHT", f, "TOPRIGHT", 0, -CAB_H)
 	fr:SetHeight(FRANJA_H)
 	f.Franja = fr
-	f.Busca = K.Buscador(fr, { ayuda = L["Buscar"], alCambiar = function(texto) V.Buscar(f, texto) end })
+	f.Busca = K.Buscador(fr, { uso = "bolsas", ayuda = L["Buscar"], alCambiar = function(texto) V.Buscar(f, texto) end })
 	-- 1.3.9: también lo que es (arma, material, comida...) y lo que Alfa sabe (candado, sin usar, sobra, subasta).
 	K.ConInfo(f.Busca, L["Buscar"], L["Por nombre, tipo o calidad (verde, azul…), por nivel (20, >20, 20-30) o por lo que Alfa sabe: mejora, nuevo, candado, sin usar, sobra, subasta. Con «-» delante quitas: -gris."])
 	f.Coinciden = K.Texto(f.Busca, "pequeno", "textoTenue")
@@ -1624,7 +1646,10 @@ local function crear(tipo)
 	f:SetScript("OnShow", function(self)
 		titulo(self)
 		todo(self, true)
-		trabajar(self)
+		-- 1.7.9 (24): tu banco en vivo se lee y se pinta desde el cuadro siguiente, por partes (BANCO_POR_CUADRO
+		-- contenedores por cuadro). Antes, todo en el mismo oyente de BANKFRAME_OPENED: 34-35 ms con el banco lleno.
+		self.alfaAbierta = GetTime and GetTime() or 0
+		if not (self.tipo == "banco" and enVivo(self)) then trabajar(self) end
 		franja(self)
 		sonido(true)
 		if K.Animar then K.Animar(self, "alpha", 0, 1, K.RAPIDO, "out") end
@@ -2057,7 +2082,8 @@ N.Evento("PLAYER_REGEN_ENABLED", function() enCada(franja) end)
 N.Evento("BANKFRAME_OPENED", function()
 	local f = ventanas.banco
 	if f and f:IsShown() and propia(f) then
-		todo(f, true)
+		-- (1.7.9, 24: si se acaba de abrir con esta visita, su OnShow ya lo pidió todo)
+		if f.alfaAbierta ~= (GetTime and GetTime() or 0) then todo(f, true) end
 		franja(f)
 	end
 end)

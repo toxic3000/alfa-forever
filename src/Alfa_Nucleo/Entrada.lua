@@ -16,6 +16,7 @@
 --                              (un id repetido reemplaza al anterior) -> el recuerdo
 --   N.AlEntrar() -> lista      lo guardado, en orden (el más viejo primero)
 --   N.OlvidarAlEntrar(id)      borra uno (sin id: todos)
+--   N.AlEntrarAAvisos() -> n   (1.7.9) lo guardado, también en tus avisos (pestaña «Al entrar»)
 --   A.Fire("ALFA_ALENTRAR")    cuando cambia la lista, y al terminar la entrada
 --   N.EntradaTermina() -> GetTime en que termina (math.huge: esperando la intro)
 --   N.PantallaDeCarga() -> bool   (1.5.9) la pantalla de carga sigue puesta
@@ -179,6 +180,19 @@ function N.OlvidarAlEntrar(id)
 	porId[id] = nil
 	for i, x in ipairs(lista) do if x.id == id then table.remove(lista, i) break end end
 	avisar()
+end
+
+-- 1.7.9 (63): lo guardado al entrar, también en tus avisos («Lo que me perdí», pestaña «Al entrar», origen
+-- "entrada"), con su acción: la portada lo pide con «Ver todo». Lo repetido no se duplica (N.Perdido lo quita).
+-- -> cuántos pasaron
+function N.AlEntrarAAvisos()
+	if type(N.Perdido) ~= "function" then return 0 end
+	local n = 0
+	for _, e in ipairs(lista) do
+		local ok, x = pcall(N.Perdido, { titulo = e.titulo, texto = e.texto, icono = e.icono, accion = e.accion, origen = "entrada" })
+		if ok and x then n = n + 1 end
+	end
+	return n
 end
 
 -- La entrada termina ESPERA s después de ahora (al terminar la intro, o sin ella).

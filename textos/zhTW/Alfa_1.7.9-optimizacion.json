@@ -1,0 +1,6 @@
+{
+  "Lo que más memoria apartó en esta sesión: %s": "本次工作階段中佔用記憶體最多的是：%s",
+  "la memoria de todos tus addons en la sesión: %s": "本次登入期間所有插件的記憶體：%s",
+  "lo que más tardó en cargar: %s": "載入最慢的：%s",
+  "lo que más tardó en cargar (con /reload): %s": "載入最慢的（/reload 後）：%s"
+}

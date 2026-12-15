@@ -45,7 +45,9 @@ CUENTA = {
          "tirones": [{"ms": 281, "s": 128, "de": "Alfa"}], "entrada": {"pk": 214.2}},
         {"v": "1.7.1", "f": "11/12 20:05", "sesion": 5400, "mem": 51200, "memFin": 71680, "tarea": 20, "tareaP": 16.5,
          "tareaDe": "Alfa_Rutas/Tareas.lua «hacer:mirar»", "memA": {"Nucleo": 9216, "Alfa": 6000}, "memFinA": {"Nucleo": 19456, "Alfa": 6100},
-         "tirones": [{"ms": 55, "clic": "AlfaOptions"}, {"ms": 39, "q": "tarea x", "qm": 30}], "tironesE": [{"ms": 153, "q": "PLAYER_ENTERING_WORLD #61", "qm": 61}]}],
+         "tirones": [{"ms": 55, "clic": "AlfaOptions", "pag": "rutas"}, {"ms": 39, "q": "tarea x", "qm": 30}], "tironesE": [{"ms": 153, "q": "PLAYER_ENTERING_WORLD #61", "qm": 61}],
+         # 1.7.9 (17 y 26): la memoria barata de todos los addons y lo que tardó cada addon en cargar
+         "serieL": ["1;81920", "6;83968", "11;86016"], "cargaA": {"Rutas": 1180.6, "Guias": 2400, "Nucleo": 610, "Alfa": 240}}],
         # 1.7.8 (ficha 9): la sonda de secretos de las mazmorras (un lugar con un nombre colado no se escribe)
         "secretosV": "1.7.8", "secretos": [{"d": "Alfa_Nucleo/DatosPropios.lua:3646", "c": 0, "n": 19, "v": "1.7.8"},
                                           {"d": "Alfa_Mazmorras/EnVivo.lua:118", "c": 1, "n": 3, "v": "1.7.8"},
@@ -131,7 +133,11 @@ def correr() -> tuple[list, int]:
                       "11/12 22:00: 5 min, ganaste 5 de plata; la cerraste con la X.",
                       "11/12 23:00: sin su final guardado",
                       "Secretos vistos en mazmorras (con la 1.7.8): 3 lugares de Alfa; 2 fuera de pelea",
-                      "Alfa_Nucleo/DatosPropios.lua:3646 · fuera de pelea · 19 veces", "Alfa_Mazmorras/EnVivo.lua:118 · en pelea · 3 veces"):
+                      "Alfa_Nucleo/DatosPropios.lua:3646 · fuera de pelea · 19 veces", "Alfa_Mazmorras/EnVivo.lua:118 · en pelea · 3 veces",
+                      # 1.7.9 (17, 20 y 26)
+                      "Al abrir o tocar Alfa: 1 tirón, 1 sin causa", "en la página «Mis misiones»",
+                      "Memoria de todos tus addons (cada 5 min, en la sesión de 1 h 30 min): 3 puntos, de 80.0 a 84.0 MB",
+                      "Al entrar al juego (1 vez, 4 addons de Alfa medidos", "lo que más tarda, Guias 2400 ms (hasta 2400), Rutas 1181 ms"):
             caso(f"dice «{dicho}»", dicho in t, t if dicho == "Versión: 1.7.1." else "no lo dice")
         for nombre in ("Korgan", "Pieldeoso", "Yukita", "Mistake", "Lothar", "Lobezno", "Reino Secreto"):
             caso(f"no escribe el nombre «{nombre}»", nombre.lower() not in (t + d).lower(), next((l for l in (t + d).splitlines() if nombre.lower() in l.lower()), ""))
@@ -179,6 +185,53 @@ def correr() -> tuple[list, int]:
             caso(f"equipo: dice «{dicho}»", dicho in t, t)
         t, ok = leer(*escribir("equipoRaro", {"nucleo": {"uso": {"p": {"equipo.avisos": {"b": {"ofrecida": "x"}}}}}}))
         caso("equipo con otra forma: no truena", ok is True and "No se pudo leer" not in t, t)
+
+        # 1.7.9 (79): por qué no se ofreció cada pieza nueva (N.Equipo.Decidir, builds.decisionEquipo).
+        dec = {"builds": {"decisionEquipo": {"n": {"peor": 5, "sindatos": 3, "calma": 1}, "apagada": hora(10, 9),
+                                             "l": [{"t": hora(12, 20), "id": 1, "q": "peor"}, {"t": hora(12, 21), "id": 2, "q": "sindatos"}]}}}
+        t, ok = leer(*escribir("decision", {"nucleo": {"uso": {"p": {}}}}, pj=dec))
+        for dicho in ("Piezas nuevas que llegaron: 9", "peor que lo que llevas 5", "el juego aún no daba sus datos 3",
+                      "Ninguna se ofreció; lo que más pasó: peor que lo que llevas", "La última pieza: el juego aún no daba sus datos, 12/12 21:00",
+                      "apagada desde el 10/12 09:00"):
+            caso(f"decisión de equipo: dice «{dicho}»", dicho in t, t)
+        t, ok = leer(*escribir("decisionRara", {"nucleo": {}}, pj={"builds": {"decisionEquipo": {"n": "x", "l": 3, "apagada": "y"}}}))
+        caso("decisión de equipo con otra forma: no truena", ok is True and "No se pudo leer" not in t, t)
+
+        # 1.7.9 (36): lo que haces con la flecha (N.Uso, «flecha»), con sus nombres y lo que nunca tocas.
+        flecha = {"nucleo": {"uso": {"p": {"flecha": {"n": 0, "b": {"menu": {"n": 3}, "clic": {"n": 7}, "mover": {"n": 0}}}}}}}
+        t, ok = leer(*escribir("flecha", flecha))
+        for dicho in ("La flecha: 2 de", "Clic en la flecha 7", "Menú de la flecha 3", "Sin tocar: ", "Mover la flecha"):
+            caso(f"flecha: dice «{dicho}»", dicho in t, t)
+        caso("flecha: no dice las claves", "menu 3" not in t and "clic 7" not in t, t)
+        t, ok = leer(*escribir("flechaRara", {"nucleo": {"uso": {"p": {"flecha": {"b": {"menu": "x"}}}}}}))
+        caso("flecha con otra forma: no truena", ok is True and "No se pudo leer" not in t, t)
+
+        # 1.7.9 (39): el mapa, por dónde abres Alfa, las búsquedas y los avisos (N.Uso), aparte de las páginas.
+        aparte = {"nucleo": {"uso": {"p": {
+            "mapa": {"n": 4, "b": {"capas": {"n": 3}, "mas": {"n": 0}, "juego · abierto": {"n": 9}, "capa · raros.zona": {"n": 2, "si": 1, "no": 1}}},
+            "entradas": {"b": {"tecla": {"n": 5}, "minimapa": {"n": 2}}},
+            "buscadores": {"b": {"ventana": {"n": 3}, "mapa": {"n": 1}}},
+            "avisos": {"b": {"bolsas · llenas": {"n": 6, "solo": 5, "x": 1}, "ruta · entregar": {"n": 2, "toco": 2}}}}}}}
+        t, ok = leer(*escribir("aparte", aparte))
+        for dicho in ("abriste el de Alfa 4 veces y el del juego 9 veces", "Capas de Alfa 3", "raros.zona (prendida 1, apagada 1)",
+                      "Sin tocar: ", "Acercar", "la tecla 5, el minimapa 2", "Nunca por: ", "la ventana de Alfa 3, la lupa del mapa 1",
+                      "Sin usar: la Enciclopedia", "salieron 8 (2 distintos)", "se fueron solos 5", "bolsas · llenas 5 de 6",
+                      "Los que más tocas: ruta · entregar 2 de 2"):
+            caso(f"aparte: dice «{dicho}»", dicho in t, t)
+        caso("aparte: el mapa y las entradas no salen entre las páginas", "entradas" not in t.split("Páginas que abres:")[-1].split("\n")[0], t)
+        t, ok = leer(*escribir("aparteRaro", {"nucleo": {"uso": {"p": {"mapa": {"b": "x"}, "avisos": {"b": {"a": "x"}}, "entradas": 3}}}}))
+        caso("aparte con otra forma: no truena", ok is True and "No se pudo leer" not in t, t)
+
+        # 1.7.9 (12, revisión): con la clave «guardado» solo el testigo es aviso del sistema; lo que el juego no puede
+        # guardar (una función en lo guardado) es una falla de Alfa y se cuenta entre las fallas.
+        caso("testigo de guardado: aviso del sistema", lj.aviso_del_sistema("guardado", "otro (-26228 s)") is True)
+        caso("dato que no se guarda: es falla", lj.aviso_del_sistema("guardado", "funcion AlfaNucleoCharDB.x") is False)
+        caso("dato que no se guarda (1.7.9): es falla", lj.aviso_del_sistema("guardado.datos", "funcion AlfaNucleoCharDB.x") is False)
+        sil = [{"clave": "guardado", "msg": "funcion AlfaNucleoCharDB.x", "n": 1, "v": "1.7.9", "t": hora(14, 10)},
+               {"clave": "guardado", "msg": "otro (-26228 s)", "n": 1, "v": "1.7.9", "t": hora(14, 11)}]
+        t = "\n".join(lj.parte_errores({"errores": {"silencio": dict(enumerate(sil, 1))}}, "1.7.9", False))  # (lista de Lua: claves 1..n)
+        caso("dato que no se guarda: cuenta 1 falla", "CON LA 1.7.9: 1 falla que Alfa atrapó sola." in t, t)
+        caso("testigo de guardado: cuenta 1 aviso del sistema", "CON LA 1.7.9: 1 aviso del sistema." in t, t)
 
         for c in sorted((RAIZ / "tools" / "banco" / "cuentas").glob("*.lua")):
             t, ok = leer(c)

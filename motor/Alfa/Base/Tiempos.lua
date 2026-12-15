@@ -24,12 +24,17 @@ local reloj = type(debugprofilestop) == "function" and debugprofilestop or funct
 function B.Medido(fn, nombre, donde)
 	if fn == nil then return nil end
 	return function(...)
-		local lento = B.AlLento
-		if not lento then return llamar(fn, ...) end
+		local lento, apartar = B.AlLento, B.AlApartar
+		if not (lento or apartar) then return llamar(fn, ...) end
 		local t0 = reloj()
+		local m0 = apartar and collectgarbage("count") or nil -- (1.7.9, 18: la memoria que aparta)
 		llamar(fn, ...)
 		local d = reloj() - t0
-		if d >= B.LENTO then llamar(lento, nombre, donde, d) end
+		if lento and d >= B.LENTO then llamar(lento, nombre, donde, d) end
+		if m0 then
+			local m1 = collectgarbage("count")
+			if m1 > m0 then apartar(nombre, donde or "?", nil, m1 - m0) end
+		end
 	end
 end
 -- (quién lo pidió: solo con alguien midiendo, un renglón de la pila; se lee si tardó)
@@ -43,7 +48,7 @@ local function quien()
 	end
 	return s
 end
-local function medido(fn) return B.Medido(fn, "temporizador", B.AlLento and debugstack and quien() or nil) end
+local function medido(fn) return B.Medido(fn, "temporizador", (B.AlLento or B.AlApartar) and debugstack and quien() or nil) end
 
 function B.Despues(seg, fn) return C_Timer.After(seg, medido(fn)) end
 function B.Temporizador(seg, fn) return C_Timer.NewTimer(seg, medido(fn)) end

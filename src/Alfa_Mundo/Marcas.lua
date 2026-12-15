@@ -35,6 +35,8 @@ local FLECHA = "Interface\\Minimap\\MinimapArrow"
 -- Maps/TravelPins.lua: los de tu facción y los neutrales, verdes si ya los
 -- conoces y ámbar con "?" si no) entran con el continente entero.
 local CAPAS_MOTOR = {
+	-- 1.7.9 (mejora 43): dónde caíste hoy (Rastro.lua), tenue y debajo de todo, desde la zona
+	{ "mundo.caidas", 2.5 },
 	{ "maps.services", 7 }, { "mundo.provisiones", 5 }, { "mundo.entrenadores", 5 }, { "quests.available", 4 }, { "quests.objectives", 3.5 }, { "quests.turnin", 3.5 },
 	{ "mundo.salidas", 6 }, { "mundo.portales", 3 }, { "mundo.porDescubrir", 2.5 },
 	{ "rares.treasure", 4 }, { "rares.rare", 3.5 }, { "mundo.raros", 3.5 }, { "mundo.peligros", 3 }, { "mundo.misionesColor", 3 }, { "maps.inns", 3.5 }, { "maps.docks", 2.2 }, { "maps.taxi", 1.5 }, { "mundo.vuelosFaltan", 1.5 },
@@ -46,6 +48,8 @@ local CAPAS_MOTOR = {
 	-- 1.5.4: la vuelta de caza de Desuello (Alfa_Recoleccion/Desuello.lua), con sus líneas (enlaces)
 	{ "recoleccion.vuelta", 0 },
 	{ "comodidades.fantasma", 0 }, { "nav.target", 0 },
+	-- 1.7.9 (mejora 47): la misión que pediste ver (Ventana.lua, V.VerMision), encima y siempre
+	{ "quests.una", 0 },
 }
 local EN_MOTOR = {}
 for _, def in ipairs(CAPAS_MOTOR) do EN_MOTOR[def[1]] = true end
@@ -302,7 +306,7 @@ end
 -- tus marcadores y lo de prioridad alta salen siempre.
 local JUNTOS = 0.8
 local SIEMPRE = { ["nav.target"] = true, ["comodidades.fantasma"] = true, ["nav.route"] = true, ["nav.upcoming"] = true,
-	["nav.goals"] = true, ["rutas.rutaGrupo"] = true, ["recoleccion.vuelta"] = true }
+	["nav.goals"] = true, ["rutas.rutaGrupo"] = true, ["recoleccion.vuelta"] = true, ["quests.una"] = true }
 local ocupado, celda = {}, 16
 
 local function despejar(tam)
@@ -1502,7 +1506,7 @@ end
 -- niveles de zona); las misiones por color piden los suyos. 1.5.0: nada del
 -- Codex del motor.
 function Mc.PrepararDatos()
-	if M.MisionesColor and N.Ajuste("mundo.misionesColor") ~= false then pcall(M.MisionesColor.Preparar) end
+	if M.MisionesColor then N.Intentar("mundo.marcas", M.MisionesColor.Preparar) end -- (1.7.9, 40: Preparar mira si su capa está prendida)
 	local D = rawget(_G, "AlfaDatos")
 	local quieren = N.Ajuste("mundo.peligros") ~= false or N.Ajuste("mundo.raros") ~= false or N.Ajuste("maps.zoneLevels")
 		or N.Ajuste("mundo.entrenadores") ~= false or N.Ajuste("mundo.provisiones") ~= false or N.Ajuste("maps.servicePins")

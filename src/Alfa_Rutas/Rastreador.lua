@@ -266,7 +266,9 @@ end
 do
 local USO = "recuadro"
 Rs.USO_CLAVES = { "cerrar", "abrir", "menu", "plegar", "detalle", "omitir", "leerAvance", "renglon", "mostrarMas",
-	"ahoraNo", "cadenaSola", "boton.objeto", "boton.blanco", "boton.piedra", "boton.raro" }
+	"ahoraNo", "cadenaSola", "boton.objeto", "boton.blanco", "boton.piedra", "boton.raro",
+	-- 1.7.9 (30, 31, 37): lo que se ofrece al entregar y si se toma; elegir misión desde un menú
+	"cadenaOfrecida", "cadenaTomada", "cadenaSinDatos", "cercanaOfrecida", "cercanaTomada", "misionMenu" }
 local usoSembrado = false
 function Rs.Uso(clave)
 	local U = N.Uso
@@ -673,6 +675,11 @@ local function menuGuia(dueno)
 	if M.IrMision then
 		op[#op + 1] = { valor = function() M.IrMision.MasCerca() end, texto = L["La misión más cerca"], icono = "ic-flecha" }
 	end
+	-- 1.7.9 (31): elegir cuál, sin abrir la ventana (Flecha.lua: las 5 más cerca y «Ver todas»)
+	do
+		local tm = M.Flecha and M.Flecha.OpcionMisiones and M.Flecha.OpcionMisiones(dueno)
+		if tm then op[#op + 1] = tm end
+	end
 	-- 1.4.0 (32): tus guías terminadas, con fecha y tiempo (Historial.lua).
 	if M.Historial and #M.Historial.Lista() > 0 then
 		op[#op + 1] = { valor = function() M.Historial.Abrir() end, texto = L["Guías terminadas"], icono = "ic-exito" }
@@ -698,7 +705,7 @@ local function menuGuia(dueno)
 			op[#op + 1] = { valor = function() Gu.CerrarPestana(activa) end, texto = L["Cerrar esta pestaña"], icono = "ic-cerrar" }
 		end
 	end
-	op[#op + 1] = { valor = function() N.Abrir(M.ID) end, texto = L["Mis misiones"], icono = "ic-ruta" }
+	op[#op + 1] = { valor = function() if N.Uso then N.Uso.Puerta("recuadro") end N.Abrir(M.ID) end, texto = L["Mis misiones"], icono = "ic-ruta" } -- (1.7.9, 39: la puerta)
 	-- 1.5.1: buscar algo de la guía y avisar de un problema, sin salir del rastreador.
 	local En = rawget(_G, "AlfaEnciclopedia")
 	if type(En) == "table" and type(En.Abrir) == "function" then
@@ -2109,13 +2116,14 @@ end)
 N.Escuchar("ALFA_BOTONES", function() if F and F:IsShown() and Rs.Luego then Rs.Luego() end end)
 
 Rs.Acoplar = acoplar
+Rs.AcoplarMedido = N.Medir(acoplar, "OnUpdate Rutas: mover el recuadro") -- (1.7.9, 25; un campo: el archivo ya tiene 200 locales)
 
 -- Mover el recuadro: los botones van con él. En la pelea no se pueden mover, así que él tampoco.
 local function moverRecuadro(c)
 	if N.ArrastreBloqueado and N.ArrastreBloqueado() then return end
 	if ui.acciones and enPelea() then return end
 	F:StartMoving()
-	if ui.acciones then c:SetScript("OnUpdate", acoplar) end
+	if ui.acciones then c:SetScript("OnUpdate", Rs.AcoplarMedido) end
 end
 local function soltarRecuadro(c)
 	c:SetScript("OnUpdate", nil)
@@ -2788,6 +2796,13 @@ local function aviso(v, live)
 				texto = L["Tómala y la flecha la sigue sola."] })
 			if d then return d end
 		end
+		-- 1.7.9 (30): sin historia, la más cercana de tu registro, con «Seguirla» (tu clic; nada se toma solo).
+		local cc = Se and Se.Cercana and Se.Cercana()
+		if cc and not Se.Actual() then
+			local d = Rs.Sugerencia({ tono = "acento", icono = "ic-flecha", clave = "cercana:" .. cc.de .. ":" .. cc.qid,
+				titulo = Se.TextoCercana(cc), uno = { L["Seguirla"], function() Se.SeguirCercana() end } })
+			if d then return d end
+		end
 	end
 	-- 1.7.0: mientras haces «Tu ruta», solo lo que de verdad te ahorra tiempo en ella (Ajustar.lua:
 	-- «Tomaste X: +3 min · Sumar»); lo demás espera a que acabes.
@@ -3049,6 +3064,8 @@ local function pintarPlan(x, y, ancho, comp)
 	if ui.conFlecha and d.meta and d.meta.tipo == "lugar" and Rs.FlechaAlPlan() and textoFlecha(cxR.vista) then sub = nil end
 	local conSub = type(sub) == "string" and sub ~= ""
 	b.Texto:SetShown(conSub)
+	-- (1.7.9, 15: lo que dice es la distancia a una meta de lugar: PLAN_DISTANCIA lo cambia sin rehacer el recuadro)
+	b.alfaDistancia = conSub and not cuenta and d.meta and d.meta.tipo == "lugar" and d.meta.uid or nil
 	if conSub then
 		K.Escribir(b.Texto, sub)
 		b.Texto:ClearAllPoints()
@@ -3801,13 +3818,23 @@ function Rs.EstaEncima() return encima end
 function Rs.Encima(si)
 	if si then
 		N.Quitar("rutas.rastreadorEncima")
-		if not encima then encima = true if N.Ajuste(M.ID .. ".rastreadorEsencial") ~= false then Rs.Luego() end end
+		if not encima then encima = true Rs.AlPasarRaton() end
 		return
 	end
 	N.Una("rutas.rastreadorEncima", 0.4, function()
 		if F and F:IsShown() and F.IsMouseOver and F:IsMouseOver() then return Rs.Encima(false) end
-		if encima then encima = false if N.Ajuste(M.ID .. ".rastreadorEsencial") ~= false then Rs.Luego() end end
+		if encima then encima = false Rs.AlPasarRaton() end
 	end)
+end
+-- 1.7.9 (32): el ratón entró o salió: solo lo de abajo (el pie, «Mientras estás aquí», «Antes», el «⋯»), no el
+-- recuadro entero. Si no se sabe qué hay abajo o ya viene una pintada completa, esa lo hace.
+function Rs.AlPasarRaton()
+	if N.Ajuste(M.ID .. ".rastreadorEsencial") == false then return end
+	local c = cxR and cxR.cola
+	if c == false then return end -- (plegada, o sin la vista compacta: el ratón no cambia nada)
+	if c == nil or est.pendiente or not (F and F:IsShown()) then return Rs.Luego() end
+	Rs.colas = (Rs.colas or 0) + 1 -- (para el banco)
+	Rs.PintarCola(c, not encima)
 end
 
 -- 1.7.0: el pie. En una guía: Ver detalle, Leer mi avance, Omitir y ‹ ›; en «Tu ruta»: Saltar, Leer mi avance y
@@ -3859,6 +3886,7 @@ end
 -- todo: lo que ibas a tocar no se mueve al acercarte (1.7.0).
 local function pintarTodo()
 	if not (F and F:IsShown()) then return end
+	Rs.pintadas = (Rs.pintadas or 0) + 1 -- (1.7.9, 32: para el banco)
 	local comp = compacto()
 	local g = Gu.Actual()
 	local i = g and Gu.Indice()
@@ -3911,6 +3939,7 @@ local function pintarTodo()
 		y = ponerFlecha(v, x, y, ancho)
 		F:SetHeight(y + K.ESP.s)
 		acoplar()
+		cxR.cola = false -- (plegada: el ratón no cambia nada)
 		return
 	end
 	if conAvance and not comp and not (filaFija() and y + 20 > ui.yAhora) then
@@ -4026,9 +4055,28 @@ local function pintarTodo()
 	if fin and not dFin and not d and not ui.acciones then
 		ocultarPie()
 		F:SetHeight(ui.altoCab or CAB)
+		cxR.cola = false
 		return
 	end
-	-- Lo demás, al pasar el ratón: lo que hay cerca (o lo que la ruta agregó antes) y el pie.
+	-- 1.7.9 (32): lo de abajo es lo único que cambia al pasar el ratón: se pinta aparte (Rs.PintarCola), y el ratón
+	-- solo repinta eso (antes, el recuadro entero al entrar y otra vez al salir).
+	cxR.cola = (comp and N.Ajuste(M.ID .. ".rastreadorEsencial") ~= false) and { x = x, y = y, ancho = ancho, vacio = vacio,
+		comp = comp, antes = antes, previa = previa, g = g } or false
+	Rs.PintarCola(cxR.cola or { x = x, y = y, ancho = ancho, vacio = vacio, comp = comp, antes = antes, previa = previa, g = g }, esencial)
+end
+
+-- Lo demás, al pasar el ratón: lo que hay cerca (o lo que la ruta agregó antes) y el pie. c: lo que pintarTodo dejó
+-- anotado; esencial: sin el ratón encima (en la vista compacta).
+function Rs.PintarCola(c, esencial)
+	local x, y, ancho, vacio, comp, antes, previa, g = c.x, c.y, c.ancho, c.vacio, c.comp, c.antes, c.previa, c.g
+	ui.antes:Hide()
+	-- (el «⋯» de la fila «Ahora» también es de pasar el ratón; su texto le deja lugar)
+	if ui.sobrePaso:IsShown() then
+		local con = not vacio and not esencial
+		local wb = (ui.acciones and #ui.acciones or 0) * (BOTON + ENTRE)
+		ui.sobrePaso:SetWidth(ancho - wb - (con and 22 or 0))
+		ui.pasoMenu:SetShown(con)
+	end
 	if not vacio and comp then
 		if esencial then
 			pintarCerca(cxR, x, y, ancho, 0, false)
@@ -4629,6 +4677,16 @@ N.Escuchar("SETTING_CHANGED", function(ruta)
 end)
 M.Escuchar("PLANES", luego)
 M.Escuchar("PLAN_AVANCE", luego)
+-- 1.7.9 (15): caminando a una meta de lugar solo cambian las yardas: ese texto, y nada más (antes, el recuadro entero
+-- cada 1,5 s). Un texto de una línea que cambia de número no cambia el alto de la fila.
+M.Escuchar("PLAN_DISTANCIA", function(m, texto)
+	local b = ui.plan
+	if not (b and b:IsShown() and b.Texto:IsShown() and type(m) == "table" and b.alfaDistancia == m.uid) then return end
+	if type(texto) ~= "string" or texto == "" then return end
+	if cxR and cxR.plan then cxR.plan.texto = texto end
+	Rs.distancias = (Rs.distancias or 0) + 1 -- (para el banco)
+	K.Escribir(b.Texto, texto)
+end)
 M.Escuchar("VUELTA", luego)
 
 function Rs.Visible() return F ~= nil and F:IsShown() end

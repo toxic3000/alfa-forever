@@ -13,6 +13,7 @@
 --   Mo.Estado() -> { tiene, epica, meta = { nivel, oro (cobre), epica, clase }, nivel, oro,
 --                    faltanNiveles, faltaOro, listo } | nil (nada que mostrar)
 --   Mo.Tarjeta() -> la tarjeta de Hoy | nil      AlfaInicio.Montura() -> Mo.Estado()
+--   Mo.Renglon() -> el renglón de la portada (1.7.9: del 36 al 39, sin montura) | nil
 
 local ADDON, M = ...
 local N = AlfaNucleo
@@ -119,6 +120,21 @@ function Mo.Tarjeta()
 		t.ayuda = format(L["Cuesta unos %s entre la equitación y la montura, desde el nivel %d. Con buena reputación con tu ciudad sale un poco más barata."], dinero(e.meta.oro), e.meta.nivel)
 	end
 	return t
+end
+
+-- 1.7.9 (62): la tarjeta vive en «Cómo voy», que casi nadie abre. Del nivel 36 al 39, sin montura, la portada
+-- (Portada.lua, Po.Urgentes) usa un renglón libre de abajo: lo que te falta y «Ver» (la guía «Mi primera montura»).
+-- Se va sola al tenerla o al pasar del 39 (entonces «¡Ya puedes!» vive en Cómo voy). Precio aproximado: lo dice su ayuda.
+Mo.PORTADA = { desde = 36, hasta = 39 }
+function Mo.Renglon()
+	local e = Mo.Estado()
+	if not (e and e.meta) or e.tiene or e.meta.epica then return nil end
+	if e.nivel < Mo.PORTADA.desde or e.nivel > Mo.PORTADA.hasta then return nil end
+	local t = Mo.Tarjeta()
+	if not t then return nil end
+	local g = guia()
+	return { clave = "montura", icono = "ic-huella", tono = "neutro", titulo = t.titulo, texto = t.texto, ayuda = t.ayuda,
+		accion = g and { texto = L["Ver"], tipo = "secundario", alClic = g.alClic } or nil }
 end
 
 AlfaInicio = type(rawget(_G, "AlfaInicio")) == "table" and rawget(_G, "AlfaInicio") or {}

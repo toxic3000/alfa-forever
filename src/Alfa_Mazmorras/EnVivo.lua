@@ -89,6 +89,13 @@ end
 
 local NOMBRE_ROL = { tanque = "Tanqueas", cura = "Curas", dano = "Haces daño" }
 
+-- 1.7.9 (71): Lya (Lya/Jefes.lua) pregunta tu papel aquí: ella y la tarjeta dicen el mismo.
+AlfaMazmorras = type(AlfaMazmorras) == "table" and AlfaMazmorras or {}
+AlfaMazmorras.Papel = function()
+	local ok, p = N.Intentar("mazmorras.papel", Ev.Papel)
+	return ok and p or nil
+end
+
 ---------------------------------------------------------------------------
 -- Los jefes de la mazmorra donde estás, indexados fuera de combate
 ---------------------------------------------------------------------------

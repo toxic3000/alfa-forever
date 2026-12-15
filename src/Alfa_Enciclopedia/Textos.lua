@@ -871,3 +871,10 @@ M.EN["Solo lo que Alfa sabe cómo se consigue."] = "Only what Alfa knows how to 
 -- 1.7.2 (42)
 M.EN["Se marca solo al abrir el botín de los enemigos, o en la Enciclopedia con «Lo que cae donde estoy»."] = "It marks itself as you loot enemies, or in the Encyclopedia with \"What drops where I am\"."
 M.EN["%d de %d criaturas que venciste salen en la lista de su zona."] = "%d of %d creatures you beat are on their zone's list."
+
+-- 1.7.9 (las 80 mejoras: errores, optimización, seguimiento, mapa, filtrados, interfaz y Lya)
+M.EN["Aquí no encontré misiones con estos filtros. Algunas misiones nuevas de Forever aún no tienen zona en mis datos y no salen aquí."] = "I found no quests here with these filters. Some new Forever quests don't have a zone in my data yet and don't show up here."
+M.EN["No sé en qué zona estás (dentro de una mazmorra no se puede saber). Elige una zona de la lista."] = "I don't know which zone you're in (inside a dungeon there's no way to tell). Pick a zone from the list."
+M.EN["Misiones que me quedan aquí"] = "Quests I still have here"
+M.EN["Las misiones de tu zona que todavía puedes tomar, por nivel."] = "The quests in your zone you can still pick up, by level."
+M.EN["Buscando las monturas de tu vendedor…"] = "Looking up your vendor’s mounts…"

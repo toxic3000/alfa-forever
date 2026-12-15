@@ -2,7 +2,7 @@
 
 ## 1.7.9 — Sin tirones (14/12/2026)
 
-Lo que se veía pesado en tus medidas de la 1.7.8: el tirón al terminar una pelea, la memoria que parecía crecer y lo que Alfa preguntaba de más dentro de las mazmorras.
+Lo que se veía pesado en tus medidas de la 1.7.8: el tirón al terminar una pelea, la memoria que parecía crecer y lo que Alfa preguntaba de más dentro de las mazmorras. Y 80 mejoras: 14 errores encontrados, lo que trababa, el recuadro y la flecha, el mapa, los filtros, la interfaz y lo que Lya y Alfa piensan por ti.
 
 **Español**
 
@@ -12,6 +12,61 @@ Lo que se veía pesado en tus medidas de la 1.7.8: el tirón al terminar una pel
 - **La memoria, contada de verdad.** Al salir, Alfa recoge la basura antes de medir, así que lo que cuenta es solo lo que usa. La basura que el juego aún no recogía sale aparte, sin contar como crecimiento. La base limpia se toma en la primera pantalla de carga. Las preguntas al mapa ya no dejan basura nueva cada vez.
 - **Dentro de una mazmorra, nada de preguntar de más.** Si el medidor de daño esconde los nombres de los demás, el podio deja de releerlos y tu daño sale de tu propia fila (antes también se perdía). Un nombre de PNJ escondido basta: los demás de esa mazmorra esperan a la siguiente pantalla de carga.
 
+*Errores encontrados*
+- **Talentos de verdad aplicados.** Alfa relee tus rangos unos segundos después de comprar y solo dice «aplicado» si subieron; la línea de compra dice cuántos de tus puntos libres usa.
+- **La misión que sigues no se suelta sola**: ni al entrar con el registro tarde (espera hasta 60 s) ni tras un error.
+- **«Entregar lo listo» con aviso de peligro** cierra la ventana cuando la ruta de verdad quedó puesta, también con «Ir de todos modos» y «Buscar otra».
+- **Planes y guías en su orden.** «Deshacer» los regresa donde estaban, y dos guías pedidas en plena pelea se abren las dos.
+- **Tu día completo.** El diario ya no olvida oro, misiones y muertes de las sesiones viejas, y «Tu camino de hoy» no se borra a medianoche jugando.
+- **El último jefe con nombre**: el que vences justo antes de salir se nombra al salir, con lo que ya se sabe de él.
+- **Textos sin letras rotas** (se cortan por letras, no por bytes), la caja negra separa los avisos del sistema de las fallas y «lo guardado es de antes» ya no sale sin razón.
+
+*Más ligero*
+- **Abrir Alfa, el banco, una mazmorra y «Mi primera montura» sin tirón**: cada uno arma por partes, en cuadros distintos.
+- **Tu plan no traba al caminar**: cuando solo cambian las yardas se repinta solo la distancia.
+- **Medir no cuesta**: contar la memoria de los addons pasa bajo la pantalla de carga o cuando nadie más trabaja, y lo de los 30 s ya no despierta todo a la vez.
+- **`/alfa rendimiento` sabe más**: qué parte de Alfa aparta más memoria, qué tardó en cargar al entrar y de qué archivo vino cada tirón.
+- **El botín de la mazmorra carga bajo la pantalla de carga** y la Enciclopedia dice el nombre de cada paso de fondo.
+
+*El recuadro y la flecha*
+- **Con el recuadro cerrado, todo sigue a la mano**: la flecha dice lo que falta de tu misión, elegir una misión no reabre el recuadro, el objeto de misión ofrece su tecla una vez y «La historia sigue» llega como aviso.
+- **«Tus misiones ›» en el clic derecho de la flecha** y en el menú del recuadro: las 5 más cerca, la que sigues con huella.
+- **Al entregar la que seguías**, te sugiere la más cercana; dentro de una mazmorra, la guía de afuera descansa.
+- **Las guías ya terminadas o pasadas de nivel se guardan solas** en «Cerradas», con su avance.
+- **Un plan por plantilla**: empezarla otra vez renueva tu plan y conserva lo hecho.
+- **Menos trabajo**: el registro de misiones se lee una vez por ráfaga y pasar el ratón por el recuadro ya no lo repinta entero.
+
+*El mapa*
+- **Una sola capa para quien te da misiones**, con el color de dificultad, y una sola para los raros: el recién visto brilla y dice hace cuánto.
+- **Dónde caíste hoy**: una calavera tenue con la hora y qué te tumbó.
+- **Los élites rojos también en el minimapa**, los 5 más cercanos, después de abrir el mapa una vez.
+- **«Ver en el mapa» una sola misión** con clic derecho en Mis misiones, y el globo de cada pin dice cuánto tardas, aun en otro continente («~14 min, en barco»).
+- **La lupa del mapa** encuentra PNJ, mazmorras y coordenadas como «45 60», y la entrada de una mazmorra dice cuántas misiones tienes ahí.
+- **El mapa suelta su terreno** dos minutos después de cerrarlo.
+
+*Filtros y búsquedas*
+- **La Enciclopedia filtra sin trabarse** y Misiones trae el filtro **Zona**, con «Misiones que me quedan aquí» en Mis búsquedas.
+- **El buscador de Alfa** pone tus misiones primero (con zona y nivel), busca en tus bolsas y banco y ya no carga los datos de misiones a escondidas.
+- **Mis misiones**: «Ir» en cada zona, las grises al final y apagadas, no se rehace con cada botín y, dentro de una mazmorra, enseña lo de ahí con «Lo que cae aquí».
+- **Volvió la tarjeta de tu mazmorra** en Mis misiones (no salía desde la 1.5.9).
+- **El botín de las mazmorras de Forever** suma a los enemigos que venciste y abriste ahí.
+
+*Interfaz*
+- **Mis misiones**: cada renglón con su nivel en el color del juego (o en colores para daltonismo) y «De grupo»; sin nada listo, una línea delgada en vez de la tarjeta grande.
+- **Inicio**: tu montura a la vista del nivel 36 al 39, y «Mientras entrabas: Ver» abre ahí mismo su lista.
+- **Mi manada compacta** mientras nadie más con Alfa responde.
+- **Tu menú, a tu medida**: si en 7 días no abres una página, Ajustes te ofrece quitarla del menú; sigue en el buscador.
+- **Estilo y sonido más corta** (copias y errores plegados; el buscador los despliega) y el panel de capas dice cuántos hay en la zona a la vista.
+
+*Lya y lo que Alfa piensa*
+- **Yendo solo a una mazmorra**, Lya y la tarjeta del jefe dicen el mismo papel y dan consejos para uno; si un jefe te gana, el aviso dice su nivel y el tuyo.
+- **Tras varias caídas**, «¿Qué me tumbó?» en vez de pedir ayuda a una manada que no está.
+- **En el nivel 40, Lya ofrece seguir el plan de tu primera montura** de un clic.
+- **«Tu ruta» calcula con tu ritmo**, no con un tiempo fijo por parada.
+- **Misiones de élite según tu nivel**: con 5 o más de sobra no se avisa.
+- **Menos peso**: con «Historias: nunca» Lya ya no guarda sus textos, y la manada descansa cuando nadie más usa Alfa.
+- **«Ponte esto» anota por qué no salió** cada pieza nueva (solo en tu PC).
+
 **English**
 
 *Fixes for what you saw in the game*
@@ -19,6 +74,61 @@ Lo que se veía pesado en tus medidas de la 1.7.8: el tirón al terminar una pel
 - **`/alfa rendimiento` says who it was.** Each hitch and each piece of background work names the part of Alfa that asked for it (it all used to show up as the Core).
 - **Memory, counted for real.** On logout Alfa collects garbage before measuring, so the number is only what it actually uses. Garbage the game had not collected yet is shown apart and does not count as growth. A clean baseline is taken at the first loading screen. Map lookups no longer leave new garbage each time.
 - **Inside a dungeon, no extra questions.** If the damage meter hides the other names, the podium stops re-reading them, and your damage comes from your own row (it used to be lost too). One hidden NPC name is enough: the rest in that dungeon wait for the next loading screen.
+
+*Bugs found*
+- **Talents really applied.** Alfa re-reads your ranks a few seconds after buying and only says «applied» if they went up; the buy line says how many of your free points it uses.
+- **The quest you follow no longer drops by itself**: not when logging in with a slow quest log (it waits up to 60 s) and not after an error.
+- **«Turn in what's ready» with a danger warning** closes the window once the route is really set, also with «Go anyway» and «Find another».
+- **Plans and guides in order.** «Undo» puts them back where they were, and two guides asked for mid-fight both open.
+- **Your whole day.** The journal no longer forgets gold, quests and deaths from old sessions, and «Your path today» no longer resets at midnight while playing.
+- **The last boss gets its name**: the one you beat right before leaving is named on the way out, with what is already known about it.
+- **No broken letters** (texts are cut by letters, not bytes), the black box keeps system notices apart from failures, and «saved data is old» no longer shows up for no reason.
+
+*Lighter*
+- **Opening Alfa, the bank, a dungeon and «My first mount» without hitches**: each one builds in parts, on different frames.
+- **Your plan doesn't stutter while you walk**: when only the yards change, only the distance is repainted.
+- **Measuring is free**: counting addon memory happens under the loading screen or when nothing else is working, and the 30 s mark no longer wakes everything at once.
+- **`/alfa rendimiento` knows more**: which part of Alfa sets aside the most memory, what took longest to load and which file each hitch came from.
+- **Dungeon loot loads under the loading screen**, and the Encyclopedia names each background step.
+
+*The tracker and the arrow*
+- **With the tracker closed, everything stays at hand**: the arrow shows what your quest still needs, picking a quest doesn't reopen the tracker, the quest item offers its key once and «The story continues» comes as a notice.
+- **«Your quests ›» on the arrow's right click** and in the tracker menu: the 5 closest, the one you follow with a paw print.
+- **When you turn in the one you followed**, it suggests the closest one; inside a dungeon, the outside guide rests.
+- **Finished guides, or ones you outleveled, put themselves away** in «Closed», with their progress.
+- **One plan per template**: starting it again renews your plan and keeps what you did.
+- **Less work**: the quest log is read once per burst, and hovering the tracker no longer repaints all of it.
+
+*The map*
+- **One layer for quest givers**, with the difficulty color, and one for rares: the one you just saw glows and says how long ago.
+- **Where you died today**: a faint skull with the time and what knocked you down.
+- **Red elites on the minimap too**, the 5 closest, once you have opened the map.
+- **«Show on map» for a single quest** with a right click in My quests, and each pin's tooltip says how long it takes, even on another continent («~14 min, by boat»).
+- **The map search** finds NPCs, dungeons and coordinates like «45 60», and a dungeon entrance says how many of your quests are inside.
+- **The map lets go of its terrain** two minutes after you close it.
+
+*Filters and search*
+- **The Encyclopedia filters without stutters**, and Quests gains a **Zone** filter, with «Quests left for me here» in My searches.
+- **Alfa's search** puts your quests first (with zone and level), looks in your bags and bank, and no longer loads quest data behind your back.
+- **My quests**: «Go» on each zone, gray ones last and dimmed, no rebuild on every loot, and inside a dungeon it shows what's there with «What drops here».
+- **Your dungeon card is back** in My quests (it hadn't shown since 1.5.9).
+- **Loot in Forever dungeons** adds the enemies you defeated and looted there.
+
+*Interface*
+- **My quests**: each row with its level in the game's color (or color-blind colors) and «Group»; with nothing ready, a thin line instead of the big card.
+- **Home**: your mount in view from level 36 to 39, and «While you were logging in: See» opens its list right there.
+- **My pack stays compact** while nobody else with Alfa answers.
+- **Your menu, your way**: if you don't open a page in 7 days, Settings offers to take it off the menu; it stays in the search.
+- **Style and sound is shorter** (backups and errors folded; the search unfolds them), and the layers panel says how many there are in the zone you're viewing.
+
+*Lya and what Alfa thinks*
+- **Going into a dungeon alone**, Lya and the boss card agree on your role and give solo tips; if a boss beats you, the notice says its level and yours.
+- **After several deaths**, «What knocked me down?» instead of asking a pack that isn't there.
+- **At level 40, Lya offers to follow your first mount plan** with one click.
+- **«Your route» uses your own pace**, not a fixed time per stop.
+- **Elite quests by your level**: with 5 or more levels to spare, no warning.
+- **Less weight**: with «Stories: never» Lya no longer keeps their texts, and the pack rests when nobody else uses Alfa.
+- **«Wear this» notes why each new piece wasn't offered** (only on your PC).
 
 ## 1.7.8 — Sin tropiezos (14/12/2026)
 

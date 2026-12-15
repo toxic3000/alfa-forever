@@ -15,6 +15,7 @@
 --   Su.Para(nivel) -> { nivel, titulo, texto, cambios = { { ruta, valor, texto } } } | nil
 --   Su.Pendiente() -> lo mismo, el más alto sin contestar | nil
 --   Su.Aplicar(nivel)   Su.Deshacer(nivel)   Su.Descartar(nivel)   Su.Ofrecer(nivel)
+--   Su.PlanMontura(nivel) -> { texto, fn } | nil   (1.7.9, 77: en 40, «Seguir el plan de la montura»)
 
 local ADDON, M = ...
 local N = AlfaNucleo
@@ -133,16 +134,46 @@ function Su.Descartar(nivel)
 	return true
 end
 
+-- 1.7.9 (77): en el 40, el plan de la montura de un clic (Rutas, «Mi primera montura»: el oro, el nivel y la
+-- flecha a tu entrenador de equitación). Solo si aún no sabes montar (la plantilla no sale) y no lo sigues ya.
+-- -> { texto, fn } | nil
+function Su.PlanMontura(nivel)
+	if tonumber(nivel) ~= 40 then return nil end
+	local P = rawget(_G, "AlfaPlanes")
+	if not (type(P) == "table" and type(P.Plantilla) == "function" and type(P.SeguirPlantilla) == "function") then return nil end
+	local ok, p = N.Intentar("lya.planMontura", P.Plantilla, "montura")
+	if not (ok and p) then return nil end
+	local ok2, ya = N.Intentar("lya.planMontura", P.SiguesPlantilla, "montura")
+	if ok2 and ya then return nil end
+	return { texto = L["Seguir el plan de la montura"], fn = function()
+		N.Intentar("lya.planMontura", P.SeguirPlantilla, "montura")
+		if M.UI then M.UI.Callar() end
+	end }
+end
+
 -- Lya lo ofrece (después del aullido: es de lo importante, espera su turno).
+-- 1.7.9 (77): en el 40, el segundo botón es «Seguir el plan de la montura» (si te sirve); «Ahora no» sigue en Hoy.
 function Su.Ofrecer(nivel)
 	local s = Su.Para(nivel)
 	if not s then return false end
 	local C = Ce()
 	if not (C and C.Decir) then return false end
+	local segundo = Su.PlanMontura(s.nivel)
+		or { texto = L["Ahora no"], fn = function() Su.Descartar(s.nivel) if M.UI then M.UI.Callar() end end }
 	local ok = C.Decir({ texto = format(L["Nivel %d. %s ¿Te preparo Alfa?"], s.nivel, s.texto), importante = true, cara = "atenta",
 		segundos = 18, lineas = 5, ancho = 360,
-		acciones = { { texto = L["Prepáralo"], fn = function() Su.Aplicar(s.nivel) end },
-			{ texto = L["Ahora no"], fn = function() Su.Descartar(s.nivel) if M.UI then M.UI.Callar() end end } } })
+		acciones = { { texto = L["Prepáralo"], fn = function() Su.Aplicar(s.nivel) end }, segundo } })
+	return ok == true or ok == "espera"
+end
+
+-- 1.7.9 (77): en el 40 sin ajustes que cambiar (ya los tienes así), solo el plan de la montura.
+function Su.OfrecerPlan(nivel)
+	local a = Su.PlanMontura(nivel)
+	local C = Ce()
+	if not (a and C and C.Decir) then return false end
+	local ok = C.Decir({ texto = L["¡Ya puedes tener montura! ¿Te armo el plan? El oro, tu nivel y la flecha a tu entrenador."],
+		importante = true, cara = "atenta", segundos = 18, lineas = 4, ancho = 360,
+		acciones = { a, { texto = L["Ahora no"], fn = function() if M.UI then M.UI.Callar() end end } } })
 	return ok == true or ok == "espera"
 end
 
@@ -150,7 +181,10 @@ local ofrecidos = {} -- en esta sesión
 function Su.AlSubir(nivel)
 	nivel = tonumber(nivel)
 	if not (nivel and Su.NIVELES[nivel]) then return end
-	if not Su.Para(nivel) then return end
+	if not Su.Para(nivel) then
+		if Su.PlanMontura(nivel) then N.Una("lya.sugerencia", 20, function() Su.OfrecerPlan(nivel) end) end
+		return
+	end
 	local lb = libro()
 	if type(lb[nivel]) == "table" and lb[nivel].estado ~= "pendiente" then return end
 	lb[nivel] = { estado = "pendiente" }

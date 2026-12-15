@@ -5,14 +5,19 @@
 -- yardas, revisando cada CADA segundos: nada en combate ni en instancias,
 -- nada en grifo). En el mapa de Alfa se dibuja como un rastro de puntitos del
 -- color de Alfa, tenues los de la mañana y más vivos los de hace poco; donde
--- empezaste el día, una huella. Se guarda por personaje y se borra solo al
--- cambiar el día. Como mucho MAX puntos (el rastro más viejo se ralea).
+-- empezaste el día, una huella. Se guarda por personaje. Como mucho MAX puntos (el rastro más viejo
+-- se ralea).
+-- 1.7.9 (14): el día del rastro es el de tu sesión. Antes se borraba al cambiar la fecha en plena
+-- partida (jugando de noche, a las 00:00 se perdía todo el camino). Ahora empieza de nuevo solo al
+-- entrar al juego (no con /reload) si es de otro día o si llevas más de Ra.QUIETO s sin anotar nada;
+-- y, sin salir del juego, solo tras Ra.QUIETO s sin moverte y con otra fecha.
 --
 -- Interruptor: la capa «Tu camino de hoy» (mundo.rastro, de fábrica prendida)
 -- en el control de capas del mapa y en Ajustes > Mundo.
 --   Ra.Crear(vista)  Ra.Colocar(cu, cv, k, vw, vh, z)  Ra.Latido()
 --   Ra.Anotar()      una revisión ya (el reloj la llama)
 --   Ra.Puntos() -> n  Ra.Dibujados() -> n  Ra.Olvidar()   (para el banco)
+--   Ra.AlEntrar(inicial) -> true si empezó un día nuevo
 
 local ADDON, M = ...
 local N = AlfaNucleo
@@ -36,17 +41,40 @@ Ra.RECORRIDO, Ra.MAX = RECORRIDO, MAX
 local function prendido() return N.Ajuste("mundo.rastro") ~= false end
 
 local function hoy() return date and date("%Y-%m-%d") or "?" end
+local function ahora() return time and time() or 0 end
+Ra.QUIETO = 4 * 3600 -- s sin anotar nada tras los que el rastro es de otro día
+local revision = 0 -- sube con cada punto nuevo
 
--- Lo guardado: { dia, c = {}, x = {}, y = {} } (x norte, y oeste, en yardas).
+-- Lo guardado: { dia, t, c = {}, x = {}, y = {} } (x norte, y oeste, en yardas; t = time() del último punto).
+-- (1.7.9, 14: ya no se compara la fecha aquí: a media sesión el día no cambia)
+local function nuevo(d)
+	local r = { dia = hoy(), t = ahora(), c = {}, x = {}, y = {} }
+	d.rastro = r
+	return r
+end
 local function datos()
 	local d = N.DatosPersonaje("mundo")
 	local r = d.rastro
-	local dia = hoy()
-	if type(r) ~= "table" or r.dia ~= dia or type(r.c) ~= "table" or type(r.x) ~= "table" or type(r.y) ~= "table" then
-		r = { dia = dia, c = {}, x = {}, y = {} }
-		d.rastro = r
-	end
+	if type(r) ~= "table" or type(r.c) ~= "table" or type(r.x) ~= "table" or type(r.y) ~= "table" then r = nuevo(d) end
 	return r
+end
+local function viejo(r)
+	local t = tonumber(r.t)
+	return t ~= nil and ahora() - t > Ra.QUIETO
+end
+
+-- Al entrar al juego (no en un /reload): un día nuevo si el rastro es de otra fecha o llevas mucho sin moverte.
+function Ra.AlEntrar(inicial)
+	if not inicial then return false end
+	local d = N.DatosPersonaje("mundo")
+	local r = d.rastro
+	if type(r) ~= "table" then return false end
+	if r.dia ~= hoy() or viejo(r) then
+		nuevo(d)
+		revision = revision + 1
+		return true
+	end
+	return false
 end
 
 local function numero(v)
@@ -71,7 +99,6 @@ local function quieto()
 	return false
 end
 
-local revision = 0 -- sube con cada punto nuevo
 
 -- Quita uno de cada dos de `hasta` hacia atrás hasta el 2 (los mismos que antes quitaba un
 -- table.remove por punto) moviendo cada uno una sola vez.
@@ -94,6 +121,11 @@ function Ra.Anotar()
 	local c, x, y = yo()
 	if not c then return false end
 	local r = datos()
+	-- (1.7.9, 14: sin salir del juego, solo si llevas Ra.QUIETO s sin moverte y ya es otro día)
+	if r.dia ~= hoy() and viejo(r) then
+		r = nuevo(N.DatosPersonaje("mundo"))
+		Ra.PublicarCaidas() -- (1.7.9, 43: las caídas se van con el rastro del día)
+	end
 	local n = #r.c
 	if n > 0 and r.c[n] == c then
 		local dx, dy = x - r.x[n], y - r.y[n]
@@ -102,6 +134,7 @@ function Ra.Anotar()
 	n = n + 1
 	-- 1.4.9 (O59): yardas enteras (una décima no se ve en el mapa y pesa en lo guardado).
 	r.c[n], r.x[n], r.y[n] = c, floor(x + 0.5), floor(y + 0.5)
+	r.t = ahora()
 	-- Lleno: uno de cada dos de la primera mitad se va (el rastro viejo se ralea),
 	-- 1.4.9 (O59): en una sola pasada (antes, un table.remove por punto: n² movidas).
 	if n > MAX then Ra.Ralear(r, floor(MAX / 2)) end
@@ -110,9 +143,151 @@ function Ra.Anotar()
 end
 
 function Ra.Puntos() return #datos().c end
-function Ra.Olvidar() N.DatosPersonaje("mundo").rastro = nil revision = revision + 1 end
+
+---------------------------------------------------------------------------
+-- 1.7.9 (mejora 43): dónde caíste hoy
+---------------------------------------------------------------------------
+-- Al caer fuera de una instancia, tu lugar se anota con el rastro del día (r.caidas, se borra con
+-- él): { c, x, y, minuto del día, qué te tumbó }, como mucho Ra.TOPE_CAIDAS (las más viejas se
+-- van). Qué te tumbó va una sola vez en r.tumbo y la caída guarda su número (caer 20 veces ante el
+-- mismo pesa como una): 24 caídas, menos de 1 KB. Sin dato no se anota (en pelea la posición puede llegar secreta). Qué te tumbó lo da
+-- Combate (Caida.lua) unos segundos después, por AlfaMundo.CaidaQue. Se pinta con N.Pines en la
+-- capa «Dónde caíste hoy» (mundo.caidas): una calavera tenue por caída, sin avisos.
+--   Ra.AnotarCaida() -> true si se anotó   Ra.CaidaQue(texto) -> true si se le puso a la última
+--   Ra.Caidas() -> { { c, x, y, minuto, n.º en r.tumbo }, ... }   Ra.Tumbo(p) -> texto | nil
+--   Ra.PublicarCaidas()
+Ra.TOPE_CAIDAS = 50
+Ra.QUE_LETRAS = 48       -- qué te tumbó, como mucho (lo guardado pesa poco)
+Ra.QUE_ESPERA = 120      -- s tras caer en los que Combate puede decir qué te tumbó
+local CAPA_CAIDAS = "mundo.caidas"
+local ultimaCaida        -- time() de la última caída anotada en esta sesión (no se guarda)
+
+local function caidasPrendido() return N.Ajuste("mundo.caidas") ~= false end
+
+function Ra.Caidas()
+	local r = datos()
+	if type(r.caidas) ~= "table" then r.caidas = {} end
+	return r.caidas
+end
+
+local function minutoDelDia()
+	if not date then return nil end
+	local h, m = tonumber(date("%H")), tonumber(date("%M"))
+	if not (h and m) then return nil end
+	return h * 60 + m
+end
+
+local function hora(min)
+	min = tonumber(min)
+	if not min then return nil end
+	return string.format("%d:%02d", floor(min / 60), min % 60)
+end
+
+-- Qué te tumbó en la caída p (de r.tumbo).
+function Ra.Tumbo(p)
+	local i = type(p) == "table" and tonumber(p[5])
+	local tumbo = datos().tumbo
+	local que = i and type(tumbo) == "table" and tumbo[i]
+	return type(que) == "string" and que ~= "" and que or nil
+end
+
+local function textoCaida(p)
+	local t = { (hora(p[4]) and string.format(L["Caíste aquí a las %s."], hora(p[4]))) or L["Caíste aquí hoy."] }
+	local que = Ra.Tumbo(p)
+	if que then t[2] = string.format(L["Te tumbó: %s."], que) end
+	return table.concat(t, "\n")
+end
+Ra.TextoCaida = textoCaida
+
+function Ra.PublicarCaidas()
+	local Pn = N.Pines
+	if not (Pn and Pn.Capa) then return end
+	if not caidasPrendido() then
+		if Pn.Limpiar then Pn.Limpiar(CAPA_CAIDAS) end
+		return
+	end
+	local lista = Ra.Caidas()
+	local K = N.Kit
+	local cr, cg, cb = 0.94, 0.54, 0.29
+	if K and type(K.Color) == "function" then
+		local ok, r, g, b = pcall(K.Color, "danger")
+		if ok and type(r) == "number" then cr, cg, cb = r, g, b end
+	end
+	local pines = {}
+	for i, p in ipairs(lista) do
+		if type(p) == "table" and tonumber(p[1]) and tonumber(p[2]) and tonumber(p[3]) then
+			-- Tenues: la más reciente un poco más viva.
+			local a = i == #lista and 0.8 or 0.5
+			pines[#pines + 1] = { c = p[1], wx = p[2], wy = p[3], icon = "map:kill", medal = false, size = 11,
+				color = { cr, cg, cb, a }, priority = -1, tooltip = textoCaida(p) }
+		end
+	end
+	Pn.Capa(CAPA_CAIDAS, pines, { mundo = true, minimapa = false, tipoMinimo = 3 }) -- (3: Enum.UIMapType.Zone)
+end
+
+-- Al caer: tu lugar (nada en instancias, en grifo ni si el juego no lo da).
+function Ra.AnotarCaida()
+	if N.SiJuego(IsInInstance) then return false end
+	if N.SiJuego(UnitOnTaxi, "player") then return false end
+	local c, x, y = yo()
+	if not c then return false end
+	local lista = Ra.Caidas()
+	lista[#lista + 1] = { c, floor(x + 0.5), floor(y + 0.5), minutoDelDia() }
+	while #lista > Ra.TOPE_CAIDAS do table.remove(lista, 1) end
+	ultimaCaida = ahora()
+	Ra.PublicarCaidas()
+	return true
+end
+
+-- Qué te tumbó (de Combate), a la última caída anotada si fue hace poco y aún no lo tiene.
+function Ra.CaidaQue(que)
+	if type(que) ~= "string" or N.Secreto(que) or que == "" then return false end
+	if not ultimaCaida or ahora() - ultimaCaida > Ra.QUE_ESPERA then return false end
+	local lista = Ra.Caidas()
+	local p = lista[#lista]
+	if type(p) ~= "table" or p[5] then return false end
+	que = N.Cortar and N.Cortar(que, Ra.QUE_LETRAS, true) or que
+	local r = datos()
+	if type(r.tumbo) ~= "table" then r.tumbo = {} end
+	local tumbo = r.tumbo
+	local n
+	for i = 1, #tumbo do if tumbo[i] == que then n = i break end end
+	if not n then
+		-- Lleno de nombres que ya ninguna caída usa: se rehace con los que sí.
+		if #tumbo >= Ra.TOPE_CAIDAS then
+			local nuevo, de = {}, {}
+			for _, q in ipairs(lista) do
+				local v = type(q) == "table" and tonumber(q[5]) and tumbo[q[5]]
+				if v then
+					if not de[v] then nuevo[#nuevo + 1] = v de[v] = #nuevo end
+					q[5] = de[v]
+				else
+					q[5] = nil
+				end
+			end
+			r.tumbo, tumbo = nuevo, nuevo
+		end
+		n = #tumbo + 1
+		tumbo[n] = que
+	end
+	p[5] = n
+	Ra.PublicarCaidas()
+	return true
+end
+
+do
+	local API = type(rawget(_G, "AlfaMundo")) == "table" and AlfaMundo or nil
+	if API then API.CaidaQue = function(que) return Ra.CaidaQue(que) end end
+end
+
+function Ra.Olvidar() N.DatosPersonaje("mundo").rastro = nil revision = revision + 1 ultimaCaida = nil Ra.PublicarCaidas() end
 
 N.Cada("mundo.rastro", CADA, function() Ra.Anotar() end)
+N.Evento("PLAYER_ENTERING_WORLD", function(_, inicial)
+	Ra.AlEntrar(inicial == true)
+	Ra.PublicarCaidas()
+end)
+N.Evento("PLAYER_DEAD", function() Ra.AnotarCaida() end)
 
 ---------------------------------------------------------------------------
 -- En el mapa de Alfa
@@ -312,4 +487,5 @@ N.Escuchar("SETTING_CHANGED", function(path)
 		revision = revision + 1
 		Ra.Latido()
 	end
+	if path == "mundo.caidas" or path == "" or path == "mundo" then Ra.PublicarCaidas() end
 end)

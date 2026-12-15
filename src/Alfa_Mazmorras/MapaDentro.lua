@@ -1644,7 +1644,7 @@ local function crearPlano(padre)
 		if enCombate() or not (m and m.pin and m.pin.jefe) then return end
 		self.moviendo = m
 		self.arrastre = nil
-		m:SetScript("OnUpdate", function(me)
+		N.Script(m, "OnUpdate", function(me)
 			local pl = me.plano
 			if not (pl and pl.moviendo == me) then me:SetScript("OnUpdate", nil) return end
 			local _, _, lw, lh = pl:Medidas()
@@ -1851,7 +1851,7 @@ local function crearPlano(padre)
 			return
 		end
 		self.arrastre = { x = x, y = y, ox = self.ox, oy = self.oy }
-		self:SetScript("OnUpdate", function(me)
+		N.Script(self, "OnUpdate", function(me)
 			local a = me.arrastre
 			if not a then me:SetScript("OnUpdate", nil) return end
 			local nx, ny = cursor(me)

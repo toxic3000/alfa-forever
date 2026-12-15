@@ -1,0 +1,118 @@
+{
+  "Aquí no encontré misiones con estos filtros. Algunas misiones nuevas de Forever aún no tienen zona en mis datos y no salen aquí.": {
+    "en": "I found no quests here with these filters. Some new Forever quests don't have a zone in my data yet and don't show up here.",
+    "modulo": "Alfa_Enciclopedia"
+  },
+  "No sé en qué zona estás (dentro de una mazmorra no se puede saber). Elige una zona de la lista.": {
+    "en": "I don't know which zone you're in (inside a dungeon there's no way to tell). Pick a zone from the list.",
+    "modulo": "Alfa_Enciclopedia"
+  },
+  "Misiones que me quedan aquí": {
+    "en": "Quests I still have here",
+    "modulo": "Alfa_Enciclopedia"
+  },
+  "Las misiones de tu zona que todavía puedes tomar, por nivel.": {
+    "en": "The quests in your zone you can still pick up, by level.",
+    "modulo": "Alfa_Enciclopedia"
+  },
+  "Nv %d · %s": {
+    "en": "Lv %d · %s",
+    "modulo": "motor"
+  },
+  "Nv %d": {
+    "en": "Lv %d",
+    "modulo": "motor"
+  },
+  "Tus misiones": {
+    "en": "Your quests",
+    "modulo": "motor"
+  },
+  "Buscar también en las misiones": {
+    "en": "Also search quests",
+    "modulo": "motor"
+  },
+  "Lo busco en cuanto termine la pelea.": {
+    "en": "I'll search as soon as the fight is over.",
+    "modulo": "motor"
+  },
+  "En tus bolsas y banco": {
+    "en": "In your bags and bank",
+    "modulo": "motor, Alfa_Bolsas"
+  },
+  "Clic: te llevo. Mayús+clic: su ficha.": {
+    "en": "Click: I'll take you. Shift+click: its page.",
+    "modulo": "motor"
+  },
+  "Carga los datos de Alfa una vez y busca también en misiones, PNJ y objetos.": {
+    "en": "Loads Alfa's data once and also searches quests, NPCs and items.",
+    "modulo": "motor"
+  },
+  "Lo que viste la última vez en tus bolsas y bancos. Clic: abrir Bolsas.": {
+    "en": "What you had the last time you looked in your bags and banks. Click: open Bags.",
+    "modulo": "motor"
+  },
+  "Lo que llevas en tus bolsas. Clic: abrir Bolsas.": {
+    "en": "What you carry in your bags. Click: open Bags.",
+    "modulo": "motor"
+  },
+  "gris: ya no vale la pena": {
+    "en": "grey: no longer worth it",
+    "modulo": "Alfa_Rutas"
+  },
+  "Gris: ya no vale la pena": {
+    "en": "Grey: no longer worth it",
+    "modulo": "Alfa_Rutas"
+  },
+  "Lo que cae aquí": {
+    "en": "What drops here",
+    "modulo": "Alfa_Rutas, Alfa_Mazmorras"
+  },
+  "Lo que sueltan sus enemigos y jefes, de lo más probable a lo menos.": {
+    "en": "What its enemies and bosses drop, from most to least likely.",
+    "modulo": "Alfa_Rutas, Alfa_Mazmorras"
+  },
+  "Clic: lo abro en la Enciclopedia.": {
+    "en": "Click: I'll open it in the Encyclopedia.",
+    "modulo": "Alfa_Rutas"
+  },
+  "Lo abro en cuanto termine la pelea.": {
+    "en": "I'll open it as soon as the fight is over.",
+    "modulo": "Alfa_Rutas, Alfa_Mazmorras"
+  },
+  "Ir": {
+    "en": "Go",
+    "modulo": "Alfa_Rutas"
+  },
+  "La flecha a la entrada de la mazmorra.": {
+    "en": "The arrow to the dungeon entrance.",
+    "modulo": "Alfa_Rutas"
+  },
+  "La flecha a la misión más cercana de este grupo.": {
+    "en": "The arrow to the nearest quest in this group.",
+    "modulo": "Alfa_Rutas"
+  },
+  "Clic: ver sus misiones.": {
+    "en": "Click: show its quests.",
+    "modulo": "Alfa_Rutas"
+  },
+  "Clic: ocultar sus misiones.": {
+    "en": "Click: hide its quests.",
+    "modulo": "Alfa_Rutas"
+  },
+  "y %d misión de otra zona": {
+    "en": "and %d quest from another zone",
+    "modulo": "Alfa_Rutas"
+  },
+  "y %d misiones de otras zonas": {
+    "en": "and %d quests from other zones",
+    "modulo": "Alfa_Rutas"
+  },
+  "Misiones de otras zonas": {
+    "en": "Quests from other zones",
+    "modulo": "Alfa_Rutas"
+  },
+  "Clic: verlas también (hasta que salgas de la mazmorra).": {
+    "en": "Click: show them too (until you leave the dungeon).",
+    "modulo": "Alfa_Rutas"
+  }
+}

@@ -11,6 +11,8 @@
 --   AlfaIdiomas -> { { loc, nombre }, ... }  los que trae Alfa, cada uno en su idioma
 
 local juego = GetLocale
+-- 1.7.9 (26): lo que tarda en cargar (carga antes que Alfa: motor/Alfa/Base/Ciclo.lua lo lee de AlfaIdiomaMs)
+local cargaT0 = debugprofilestop and debugprofilestop()
 
 AlfaIdiomas = {
 	{ "esMX", "Español (Latinoamérica)" },
@@ -50,3 +52,5 @@ function AlfaPonerIdioma(loc)
 	if nuevo == "enGB" then nuevo = "enUS" end -- igual que AlfaIdioma(): no pide recargar de más
 	return nuevo ~= AlfaIdioma()
 end
+
+if cargaT0 then AlfaIdiomaMs = debugprofilestop() - cargaT0 end

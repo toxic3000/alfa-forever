@@ -390,6 +390,8 @@ local function construir(view)
 	ui.espera = t:AgregarBloque(listaEspera(t.Extra), { espacio = ESP.m })
 	M.Escuchar("PLANES", luego)
 	M.Escuchar("PLAN_AVANCE", luego)
+	-- (revisión 1.7.9, 15: la tarjeta de tu plan dice a cuántas yardas vas; solo con la página a la vista)
+	M.Escuchar("PLAN_DISTANCIA", luego)
 	M.PlanesUI = ui -- (para el banco)
 	K.EnPagina(view, t, llenar)
 	vista = view

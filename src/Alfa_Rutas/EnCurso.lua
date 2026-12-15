@@ -277,9 +277,12 @@ function EC.QuitarOtras(sinPreguntar)
 	if #otras == 0 then return 0 end
 	local function hacer()
 		local hechas = {}
+		-- 1.7.9 (9): el lugar de cada una ANTES de cerrar ninguna (al cerrar la primera, las demás se recorren y
+		-- con 3 o más quedaban todas anotadas en el mismo lugar: «Deshacer» las regresaba revueltas).
+		local lugares = {}
+		for _, it in ipairs(otras) do lugares[it.id] = indiceDe(it.id) end
 		for _, it in ipairs(otras) do
-			local at = indiceDe(it.id)
-			if cerrarGuia(it.id) then hechas[#hechas + 1] = { id = it.id, at = at } end
+			if cerrarGuia(it.id) then hechas[#hechas + 1] = { id = it.id, at = lugares[it.id] } end
 		end
 		if #hechas > 0 then
 			deshacer = { guias = hechas, activa = activa }
@@ -325,9 +328,11 @@ function EC.Deshacer()
 	end
 	if d.guias then
 		-- En el orden en que estaban (de izquierda a derecha), cada una a su lugar.
+		-- 1.7.9 (9): de menor a mayor y con su lugar de antes (el que anotó el motor al cerrarla es el de ese
+		-- momento, ya recorrido por las que se cerraron antes).
 		table.sort(d.guias, function(a, b) return (a.at or 99) < (b.at or 99) end)
 		for _, g in ipairs(d.guias) do
-			if not indiceDe(g.id) and llamar(Gu.ReabrirCerrada, g.id) then hizo = true end
+			if not indiceDe(g.id) and llamar(Gu.ReabrirCerrada, g.id, g.at) then hizo = true end
 		end
 		-- Reabrir activa la guía: se vuelve a la que seguías.
 		local i = d.activa and indiceDe(d.activa)
@@ -601,9 +606,60 @@ function EC.Recortar()
 	end
 	return #hechas
 end
+-- 1.7.9 (34): las guías de nivel terminadas o ya muy pasadas de tu nivel (EC.PASADA niveles arriba de su tope) se
+-- guardan solas, en silencio, al entrar y al subir de nivel: se cierran como con la X (quedan en «Cerradas» con su
+-- avance y vuelven con un clic). Nunca la que sigues, una fijada, una de oficio ni lo que no es guía de nivel. Una que
+-- ya se guardó sola y vuelves a abrir tú, se respeta (rutas.guardadasSolas).
+-- -> cuántas guardó
+EC.PASADA = 2
+local function guardadasSolas()
+	local d = M.Personaje()
+	if type(d.guardadasSolas) ~= "table" then d.guardadasSolas = {} end
+	return d.guardadasSolas
+end
+function EC.Pasada(id)
+	local f = type(id) == "string" and fichaDe(id)
+	-- (solo las guías de nivel de Alfa: tus rutas, la misión elegida y las de un plan son «mis-rutas/…»)
+	if not (f and f.categoria == "nivel" and not id:find("^mis%-rutas/")) then return false end
+	if G().Terminada(id) then return true, "terminada" end
+	local hasta = tonumber(f.hasta)
+	local nv = N.LeerNumero(UnitLevel and UnitLevel("player"), nil)
+	if hasta and nv and nv > hasta + EC.PASADA then return true, "pasada" end
+	return false
+end
+function EC.GuardarPasadas()
+	local activa, fij, ya = guiaActiva(), fijadas(), guardadasSolas()
+	local cuales = {}
+	for _, t in ipairs((pestanas())) do
+		local id = t.id
+		if id and id ~= activa and not fij[id] and not ya[id] and not G().SIN_CUPO[id] and EC.Pasada(id) then
+			cuales[#cuales + 1] = id
+		end
+	end
+	local n = 0
+	for _, id in ipairs(cuales) do
+		if cerrarGuia(id) then
+			ya[id] = true
+			n = n + 1
+		end
+	end
+	if n > 0 then
+		if refrescar then refrescar() end
+		M.Avisar("SEGUIR", "encurso")
+	end
+	return n
+end
+local function guardarLuego()
+	if N.FueraDeCombate then N.FueraDeCombate("rutas.guardarPasadas", function() N.Intentar("rutas.guardarPasadas", EC.GuardarPasadas) end)
+	else N.Intentar("rutas.guardarPasadas", EC.GuardarPasadas) end
+end
+if N.Evento then
+	N.Evento("PLAYER_LEVEL_UP", function() if N.Despues then N.Despues(2, guardarLuego) end end)
+end
+
 if N.Evento then
 	N.Evento("PLAYER_LOGIN", function()
-		local function hacer() pcall(EC.Recortar) end
+		local function hacer() pcall(EC.Recortar) guardarLuego() end
 		if N.Despues then N.Despues(3, function()
 			if N.FueraDeCombate then N.FueraDeCombate("rutas.recortar", hacer) else hacer() end
 		end) else hacer() end

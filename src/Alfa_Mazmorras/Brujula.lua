@@ -979,23 +979,46 @@ function Bj.TicReloj()
 	if linea and linea ~= placa.Vuelta:GetText() then placa.Vuelta:SetText(linea) end
 end
 
+-- 1.7.9 (22): la primera pintura de cada entrada va en tres cuadros: armar la placa, leer el plano y pintar. Las dos
+-- sesiones que empezaron dentro de una mazmorra tuvieron 78-80 ms al entrar, 50-55 de la brújula en un solo cuadro.
+-- La placa sale medio segundo después de entrar y nadie la espera antes; en pelea, sigue al terminar (luego()).
+local function otroCuadro() N.Despues(0, Bj.Pintar) end
 function Bj.Pintar()
 	local s = M.MapaDentro and M.MapaDentro.Leer()
 	if not debeVerse(s) then
-		if placa then placa:Hide() end
+		if placa then placa:Hide() placa.pintada, placa.leida = nil, nil end
 		N.Quitar("mazmorras.brujula")
 		N.Quitar("mazmorras.brujulaGiro")
 		N.Quitar("mazmorras.brujulaReloj")
 		return
 	end
-	if not placa then armar() end
-	-- Lo que se aprende de paso: con tu posición, la sala en la que estás.
-	if s.x and s.mapa then
-		local sala = Bj.Sala()
-		if sala and not Bj.LugarSala(s.mapa, sala) then Bj.AprenderSala(s.mapa, sala, s.x, s.y) end
+	if not placa then
+		armar()
+		placa:Hide()
+		Bj.partes = 1
+		return otroCuadro()
 	end
-	local r = Bj.Leer(s)
+	local r
+	if placa.leida == s.key and placa.pintada ~= s.key then
+		-- (tercer cuadro: lo leído en el anterior)
+		r = placa.r
+	else
+		-- Lo que se aprende de paso: con tu posición, la sala en la que estás.
+		if s.x and s.mapa then
+			local sala = Bj.Sala()
+			if sala and not Bj.LugarSala(s.mapa, sala) then Bj.AprenderSala(s.mapa, sala, s.x, s.y) end
+		end
+		r = Bj.Leer(s)
+	end
 	placa.r, placa.key = r, s.key
+	if r and placa.pintada ~= s.key and placa.leida ~= s.key then
+		placa.leida = s.key
+		placa:Hide()
+		Bj.partes = 2
+		return otroCuadro()
+	end
+	placa.pintada, placa.leida = s.key, nil
+	Bj.partes = 3
 	Bj.repintes = (Bj.repintes or 0) + 1
 	if not r then
 		placa:Hide()
@@ -1150,7 +1173,7 @@ N.Escuchar("SETTING_CHANGED", function(path) if type(path) == "string" and path:
 -- 1.4.5 (7): al entrar a la mazmorra (no al recargar ni al conectarte dentro), la entrada.
 local oido = CreateFrame("Frame")
 oido:RegisterEvent("PLAYER_ENTERING_WORLD")
-oido:SetScript("OnEvent", function(_, ev, login, recarga)
+N.Script(oido, "OnEvent", function(_, ev, login, recarga)
 	if ev == "PLAYER_ENTERING_WORLD" then
 		-- (1.5.7: tras recargar dentro, solo la sonda: no es la entrada)
 		if login or recarga then N.Una("mazmorras.entradaAlEntrar", 3, function() pcall(Bj.Sonda, "recarga") end) return end

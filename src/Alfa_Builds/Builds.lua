@@ -29,6 +29,12 @@ local format, max, floor = string.format, math.max, math.floor
 
 local function datos() return N.DatosPersonaje(M.ID) end
 local function nivel() return N.Cliente.Legible(UnitLevel("player")) or 1 end
+-- 1.7.9 (3): ¿ya en el nivel máximo del juego? (sin dato del juego, no)
+local function enNivelMaximo()
+	local f = rawget(_G, "GetMaxPlayerLevel")
+	local mx = type(f) == "function" and N.Cliente.Legible(f()) or nil
+	return type(mx) == "number" and nivel() >= mx
+end
 
 ---------------------------------------------------------------------------
 -- Elección del build
@@ -295,7 +301,9 @@ local function golpesNuevos(resumen)
 	if #ids > 0 and M.Hechizos and M.Hechizos.Aprendidos then M.Hechizos.Aprendidos(ids) end
 end
 
-local function alTerminar(bien, resumen)
+-- 1.7.9 (2): razon = la de T.RAZONES cuando no se aplicaron (de fábrica, «confirmar»: el juego los rechazó;
+-- «noconfirmo»: el juego no dijo nada y tu árbol sigue igual).
+local function alTerminar(bien, resumen, razon)
 	T.Invalidar()
 	if bien then
 		local n = resumen and resumen.compradas or 0
@@ -315,7 +323,7 @@ local function alTerminar(bien, resumen)
 		end
 		if N.Sonido and SOUNDKIT then pcall(N.Sonido, SOUNDKIT.UI_TALENT_COMMIT or SOUNDKIT.IG_QUEST_LIST_COMPLETE or 878, "SFX") end
 	else
-		aviso(L["No se aplicaron los talentos"], T.RAZONES.confirmar)
+		aviso(L["No se aplicaron los talentos"], T.RAZONES[razon] or T.RAZONES.confirmar)
 	end
 	refrescar()
 end
@@ -353,6 +361,9 @@ function M.PedirAplicar()
 			msg = L["Ya tienes todos los talentos de este plan. ¡Bien hecho!"]
 		elseif (vivo.libres or 0) == 0 and #st.fuera > 0 then
 			msg = L["Ya gastaste todos tus puntos, y parte de ellos fuera de este plan. Para cambiarte, reinicia tus talentos con tu entrenador de clase; después Alfa los pone con un clic."]
+		elseif (vivo.libres or 0) == 0 and enNivelMaximo() then
+			-- 1.7.9 (3): en el nivel máximo no hay «siguiente nivel»: el plan pide más puntos de los que hay.
+			msg = format(L["Ya usaste todos tus puntos y estás en el nivel máximo: este plan pide más puntos de los que hay, así que %s ya no cabe."], T.Nombre(st.siguiente.spell) or st.siguiente.nombre or "?")
 		elseif (vivo.libres or 0) == 0 then
 			msg = format(L["No tienes puntos libres. El siguiente talento del plan (%s) te toca en el nivel %d."], T.Nombre(st.siguiente.spell) or st.siguiente.nombre or "?", max(10, nivel() + 1))
 		else
@@ -362,8 +373,17 @@ function M.PedirAplicar()
 		return
 	end
 	local partes = {}
-	partes[#partes + 1] = #plan.compras == 1 and format(L["Con tu punto libre se compra 1 rango de %s:"], b.titulo or "")
-		or format(L["Con tus %d puntos libres se compran %d rangos de %s:"], vivo.libres or 0, #plan.compras, b.titulo or "")
+	-- 1.7.9 (3): el texto según tus puntos libres de verdad (con 3 libres decía «Con tu punto libre…»).
+	local libres = vivo.libres or 0
+	if #plan.compras == 1 and libres <= 1 then
+		partes[#partes + 1] = format(L["Con tu punto libre se compra 1 rango de %s:"], b.titulo or "")
+	elseif #plan.compras == 1 then
+		partes[#partes + 1] = format(L["Con 1 de tus %d puntos libres se compra 1 rango de %s:"], libres, b.titulo or "")
+	elseif #plan.compras < libres then
+		partes[#partes + 1] = format(L["Con %d de tus %d puntos libres se compran estos rangos de %s:"], #plan.compras, libres, b.titulo or "")
+	else
+		partes[#partes + 1] = format(L["Con tus %d puntos libres se compran %d rangos de %s:"], libres, #plan.compras, b.titulo or "")
+	end
 	partes[#partes + 1] = resumenCompras(plan, vivo)
 	if plan.pendientes > 0 then
 		partes[#partes + 1] = format(L["Los otros %d puntos del plan llegan con tus próximos niveles."], plan.pendientes)

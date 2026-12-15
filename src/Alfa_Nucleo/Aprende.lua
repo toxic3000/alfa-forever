@@ -86,6 +86,9 @@
 --   b[ref] = { k = veces que se abrió, [itemID] = veces que salió }
 --   1.7.2 (24): bm[ref] = lo que abrió tu hermandad (Alfa_Nucleo/AprendeBotin.lua: Ap.BotinJunto suma los dos)
 --   j[clave] = { s = { [firma] = true }, n, t }   lo que dijo la manada, esperando a otro lobo
+--   1.7.9 (60): bi[mapa] = { [npc] = veces } las criaturas que abriste dentro de una mazmorra o banda (mapa = el 8.º
+--     valor de GetInstanceInfo; si llega en secreto no se anota). AD.EnemigosDeZona("m<mapa>") las suma a su lista:
+--     las bases no traen a todos los de Forever. Ap.RefsMazmorra(mapa), Ap.MapasMazmorra(); topes en Ap.MAX_BI.
 --   1.5.5 (H2), en p[npc] además: ve = { itemID, ... } lo que le viste vender (MERCHANT_SHOW:
 --     GetMerchantItemID) y las bases no dicen; un PNJ de Forever, todo. Sin precios ni textos.
 --     Ap.AlComerciante(), Ap.VendeDe(npc), Ap.VendedoresDe(item), Ap.CuantosVende();
@@ -145,7 +148,7 @@ function Ap.Datos()
 	if d ~= db then
 		db = d
 		d.v = d.v or 1
-		for _, k in ipairs({ "m", "p", "o", "b", "j" }) do
+		for _, k in ipairs({ "m", "p", "o", "b", "j", "bi" }) do
 			if type(d[k]) ~= "table" then d[k] = {} end
 		end
 	end
@@ -1236,6 +1239,7 @@ function Ap.AlBotin()
 	local deDesuello = todo and reloj() - desollado <= Ap.VENTANA_DESUELLO
 	if deDesuello then desollado = -100 end
 	local fuentes = {} -- ref -> { item = true }
+	local mapaDentro -- 1.7.9 (60): nil = sin preguntar todavía; false = afuera o en secreto
 	for slot = 1, math.min(n, 40) do
 		local crudo = llamar("GetLootSlotLink", slot)
 		if secreto(crudo) then return end
@@ -1295,8 +1299,68 @@ function Ap.AlBotin()
 				if nuevo then avisar(ref > 0 and "p" or "o", ref > 0 and ref or -ref, { c = c, wx = wx, wy = wy }) end
 			end
 			if esNuevo then avisar("b", ref, b) end
+			-- 1.7.9 (60): dentro de una mazmorra, de qué mazmorra es (para su lista de enemigos).
+			if ref > 0 then
+				if mapaDentro == nil then mapaDentro = Ap.MapaMazmorra() or false end
+				if mapaDentro then Ap.AnotarEnMazmorra(mapaDentro, ref) end
+			end
 		end
 	end
+end
+
+---------------------------------------------------------------------------
+-- 1.7.9 (60): las criaturas que abriste en cada mazmorra
+---------------------------------------------------------------------------
+-- «Lo que cae donde estoy» dentro de una mazmorra solo sumaba las criaturas de las bases (en el juego de
+-- Toxic, 6 de las 8 que venció): lo que se abre dentro ya contaba su botín, pero no de qué mazmorra era.
+Ap.MAX_BI = { mapas = 120, porMapa = 120 }
+
+-- El mapa de la mazmorra o banda donde estás (8.º valor de GetInstanceInfo) | nil (afuera, otra
+-- instancia o en secreto).
+function Ap.MapaMazmorra()
+	local dentro, tipo = llamar("IsInInstance")
+	if secreto(dentro) or secreto(tipo) or dentro ~= true then return nil end
+	if tipo ~= "party" and tipo ~= "raid" then return nil end
+	local r = { llamar("GetInstanceInfo") }
+	local mapa = numero(r[8])
+	if not mapa or mapa <= 0 then return nil end
+	return floor(mapa)
+end
+
+function Ap.AnotarEnMazmorra(mapa, npc)
+	mapa, npc = tonumber(mapa), tonumber(npc)
+	if not (mapa and npc and npc > 0) then return false end
+	local bi = Ap.Datos().bi
+	local l = bi[mapa]
+	if not l then
+		if contar(bi) >= Ap.MAX_BI.mapas then return false end
+		l = {}
+		bi[mapa] = l
+	end
+	if not l[npc] and contar(l) >= Ap.MAX_BI.porMapa then return false end
+	l[npc] = (tonumber(l[npc]) or 0) + 1
+	return true
+end
+
+-- Ap.RefsMazmorra(mapa) -> { { id, n = veces }, ... } de la que más abriste a la que menos
+function Ap.RefsMazmorra(mapa)
+	local l = Ap.Datos().bi[tonumber(mapa) or 0]
+	local out = {}
+	for npc, n in pairs(type(l) == "table" and l or {}) do
+		if type(npc) == "number" and npc > 0 then out[#out + 1] = { id = npc, n = tonumber(n) or 1 } end
+	end
+	sort(out, function(a, b) if a.n ~= b.n then return a.n > b.n end return a.id < b.id end)
+	return out
+end
+
+-- Ap.MapasMazmorra() -> { mapa, ... } donde abriste algo
+function Ap.MapasMazmorra()
+	local out = {}
+	for mapa, l in pairs(Ap.Datos().bi) do
+		if type(mapa) == "number" and type(l) == "table" and next(l) then out[#out + 1] = mapa end
+	end
+	sort(out)
+	return out
 end
 
 ---------------------------------------------------------------------------

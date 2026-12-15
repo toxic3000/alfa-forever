@@ -26,7 +26,8 @@ local L, N = M.L, M.N
 local Se = {}
 M.Seguida = Se
 
-local type, ipairs, tonumber = type, ipairs, tonumber
+local type, ipairs, tonumber, pcall = type, ipairs, tonumber, pcall
+local format = string.format
 
 local ID = M.Guias.IdEspecial("mision")
 M.Guia.SIN_CUPO[ID] = true
@@ -86,20 +87,25 @@ local function olvidar()
 end
 
 -- Fuera: su pestaña se cierra y, si era la de arriba, vuelves a la que llevabas.
+-- 1.7.9 (4): lo que llama al motor de guías va protegido (N.Intentar anota la falla): la bandera `poniendo`
+-- se apaga siempre; antes, un error en medio la dejaba prendida y la misión ya no se soltaba ni cambiaba hasta /reload.
 local function quitar()
 	local d = datos()
 	if not d or poniendo then return false end
 	poniendo = true
 	local Gu = M.Guia
-	local a = Gu.Actual()
-	local arriba = a ~= nil and a.id == ID
-	olvidar()
-	local i = pestana(ID)
-	if i then Gu.CerrarPestana(i, true) end
-	if arriba or not Gu.Actual() then
-		local k = d.antes and pestana(d.antes)
-		if k then Gu.ElegirPestana(k) end
-	end
+	local ok = N.Intentar("rutas.seguida.quitar", function()
+		local a = Gu.Actual()
+		local arriba = a ~= nil and a.id == ID
+		olvidar()
+		local i = pestana(ID)
+		if i then Gu.CerrarPestana(i, true) end
+		if arriba or not Gu.Actual() then
+			local k = d.antes and pestana(d.antes)
+			if k then Gu.ElegirPestana(k) end
+		end
+	end)
+	if not ok then olvidar() end
 	poniendo = false
 	if M.GuiaP.Flecha then M.GuiaP.Flecha() end
 	-- (en «Tu ruta», lo que cambió mientras tanto: entregas, misiones nuevas)
@@ -116,15 +122,19 @@ function Se.Seguir(qid, p, op)
 	local a = Gu.Actual()
 	local antes = Se.Antes(a and a.id)
 	poniendo = true
-	M.Guias.Olvidar(ID)
-	if Gu.MisionOmitida(qid) then Gu.OmitirMision(qid, false) end
-	local def = M.Guias.Def(ID, M.TituloMision(qid), pasos(qid, p), { zone = p and p.map or nil })
-	local i, motivo
-	if M.Guias.Instalar(def) then
-		-- (1.7.7, mejora 2: con op.solo, Guias.Abrir no llama a M.Empezar —no abre el recuadro ni cierra tus ventanas—)
-		i, motivo = M.Guias.Abrir(ID, op)
-	end
+	-- 1.7.9 (4): protegido; la bandera se apaga pase lo que pase (ver quitar()).
+	local ok, i, motivo = N.Intentar("rutas.seguida", function()
+		M.Guias.Olvidar(ID)
+		if Gu.MisionOmitida(qid) then Gu.OmitirMision(qid, false) end
+		local def = M.Guias.Def(ID, M.TituloMision(qid), pasos(qid, p), { zone = p and p.map or nil })
+		if M.Guias.Instalar(def) then
+			-- (1.7.7, mejora 2: con op.solo, Guias.Abrir no llama a M.Empezar —no abre el recuadro ni cierra tus ventanas—)
+			-- (1.7.9, 27: nunca lo llama: lo de abajo pide M.Empezar({ mision = true }), que respeta el recuadro cerrado)
+			return M.Guias.Abrir(ID, { solo = true })
+		end
+	end)
 	poniendo = false
+	if not ok then i, motivo = nil, "error" end
 	if not i then
 		if not pestana(ID) then olvidar() end
 		return false, motivo
@@ -132,7 +142,7 @@ function Se.Seguir(qid, p, op)
 	M.Personaje().seguida = { mision = qid, antes = antes }
 	M.Hacer.SoltarDestino() -- (la flecha, de la misión: lo que habías puesto a mano se suelta)
 	if M.GuiaP.Flecha then M.GuiaP.Flecha() end
-	if not (type(op) == "table" and op.solo) then M.Empezar() end
+	if not (type(op) == "table" and op.solo) then M.Empezar({ mision = true }) end
 	return true
 end
 
@@ -153,24 +163,112 @@ end
 N.Evento("QUEST_REMOVED", luego)
 
 -- 1.7.7 (mejora 2): lo que abre la que entregaste (solo en memoria: unos minutos).
-Se.CADENA_SEG = 120
-local cadena -- { de = qid, siguientes = { qid, ... }, hasta = segundos }
+-- 1.7.9 (37): se tomó 0 veces en 4 días: solo era una línea del recuadro por 120 s y Toxic juega con el recuadro
+-- cerrado. Ahora dura hasta que cambias de zona o 10 min (Se.CADENA_SEG) y, con el recuadro cerrado, va en un aviso
+-- que se va al tomarla. Se cuentan las ofrecidas y las tomadas (N.Uso, «recuadro»), y aparte las entregas de una
+-- misión de Forever de la que Alfa no sabe qué abre (cadenaSinDatos).
+-- 1.7.9 (30): sin historia, la más cercana de tu registro (Se.Cercana, Se.CERCANA_SEG): una línea en el recuadro o un
+-- aviso corto con «Seguirla». Nada se toma solo: seguirla es tu clic. Nunca en la pelea ni si queda al otro lado del mar.
+--   Se.Cercana() -> { de, qid, seg } | nil      Se.SeguirCercana()   (tu clic)
+Se.CADENA_SEG = 600
+Se.CERCANA_SEG = 90
+local cadena -- { de = qid, siguientes = { qid, ... }, hasta = segundos, aviso }
+local cercana -- { de, qid, seg, hasta, aviso }
 local function ahora() return GetTime and GetTime() or 0 end
+local function contar(clave) if M.Rastreador and M.Rastreador.Uso then M.Rastreador.Uso(clave) end end
+local function repintar() if M.Rastreador and M.Rastreador.Luego then M.Rastreador.Luego() end end
+local function recuadroVisible() return AlfaRuta and AlfaRuta.RecuadroVisible and AlfaRuta.RecuadroVisible() or false end
+local function cerrarAviso(x) if x and type(x.aviso) == "table" and x.aviso.Cerrar then N.Intentar("rutas.seguida", x.aviso.Cerrar, x.aviso, x.turno) end end
+local function soltarCadena() cerrarAviso(cadena) cadena = nil end
+local function soltarCercana() cerrarAviso(cercana) cercana = nil end
 function Se.Cadena()
-	if cadena and ahora() > cadena.hasta then cadena = nil end
+	if cadena and ahora() > cadena.hasta then soltarCadena() end
 	return cadena
 end
+function Se.Cercana()
+	local va = Se.Actual()
+	if cercana and (ahora() > cercana.hasta or not CP().EnMision(cercana.qid) or (va and va ~= cercana.de)) then soltarCercana() end
+	return cercana
+end
+if N.SirveSi then
+	N.SirveSi("rutas.cadena", function() return Se.Cadena() ~= nil end)
+	N.SirveSi("rutas.cercana", function() return Se.Cercana() ~= nil end)
+end
+local function enPelea() return InCombatLockdown and InCombatLockdown() and true or false end
+
+-- (un aviso guardado: el marco se reutiliza, Cerrar(turno) solo cierra el suyo)
+local function guardarAviso(x, a)
+	if type(a) == "table" then x.aviso, x.turno = a, a.turno end
+end
+
+local function ofrecerCadena()
+	local c = Se.Cadena()
+	if not c then return end
+	contar("cadenaOfrecida")
+	if recuadroVisible() then repintar() return end
+	local q = c.siguientes[1]
+	local a = M.Aviso(format(L["La historia sigue: %s"], M.Citar(M.TituloMision(q))), L["Tómala y la flecha la sigue sola."], {
+		icono = "ic-huella", lya = false, sirve = "rutas.cadena", dato = c.de, clave = "rutas.cadena" })
+	guardarAviso(c, a)
+end
+
+function Se.SeguirCercana()
+	local c = Se.Cercana()
+	if not c then return false end
+	local q = c.qid
+	soltarCercana()
+	contar("cercanaTomada")
+	local ok = AlfaRuta and AlfaRuta.LlevameMision and AlfaRuta.LlevameMision(q)
+	repintar()
+	return ok and true or false
+end
+
+local function ofrecerCercana(de)
+	local va = Se.Actual()
+	if enPelea() or (va and va ~= de) or Se.Cadena() then return end -- (la entregada aún puede estar soltándose)
+	local Ir = M.IrMision
+	local l = Ir and Ir.Cercanas and Ir.Cercanas({ sin = de, mismoContinente = true, porDistancia = true, tope = 1 }) or {}
+	local x = l[1]
+	if not x then return end
+	cercana = { de = de, qid = x.qid, seg = x.seg, hasta = ahora() + Se.CERCANA_SEG }
+	contar("cercanaOfrecida")
+	if recuadroVisible() then repintar() return end
+	local a = M.Aviso(Se.TextoCercana(cercana), nil, {
+		icono = "ic-flecha", lya = false, sirve = "rutas.cercana", dato = x.qid, clave = "rutas.cercana", duracion = 12,
+		accion = { texto = L["Seguirla"], alClic = function() Se.SeguirCercana() end } })
+	guardarAviso(cercana, a)
+end
+-- «La más cercana: X (a 2 min)»
+function Se.TextoCercana(c)
+	c = c or Se.Cercana()
+	if not c then return nil end
+	return format(L["La más cercana: %s (a %s)"], M.Citar(M.TituloMision(c.qid)), N.Duracion(math.max(60, tonumber(c.seg) or 0), true))
+end
+
 N.Evento("QUEST_TURNED_IN", function(ev, qid)
 	local d = datos()
 	qid = tonumber(qid)
 	if d and qid == d.mision then
 		local Ch = M.Cadenas
 		local sig = Ch and Ch.Siguientes and Ch.Siguientes(qid) or {}
+		soltarCadena()
+		soltarCercana()
 		cadena = #sig > 0 and { de = qid, siguientes = sig, hasta = ahora() + Se.CADENA_SEG } or nil
-		if cadena and M.Rastreador and M.Rastreador.Luego then N.Despues(0.2, M.Rastreador.Luego) end
-		N.Despues(Se.CADENA_SEG + 1, function() if Se.Cadena() == nil and M.Rastreador and M.Rastreador.Luego then M.Rastreador.Luego() end end)
+		if cadena then
+			N.Despues(0.2, ofrecerCadena)
+		else
+			if qid >= 30000 then contar("cadenaSinDatos") end -- (de Forever: Alfa no sabe qué abre)
+			-- (al segundo: la entregada ya salió del registro y volviste a tu guía)
+			N.Despues(1, function() ofrecerCercana(qid) end)
+		end
+		N.Despues(Se.CADENA_SEG + 1, function() if Se.Cadena() == nil then repintar() end end)
+		N.Despues(Se.CERCANA_SEG + 1, function() if Se.Cercana() == nil then repintar() end end)
 	end
 	luego(ev, qid)
+end)
+-- Cambiaste de zona: lo que abrió la que entregaste ya no se ofrece (ni la más cercana de allá).
+N.Evento("ZONE_CHANGED_NEW_AREA", function()
+	if cadena or cercana then soltarCadena() soltarCercana() repintar() end
 end)
 -- La tomaste: la flecha la sigue (si no sigues otra cosa elegida por ti en ese rato).
 N.Evento("QUEST_ACCEPTED", function(_, a, b)
@@ -179,12 +277,13 @@ N.Evento("QUEST_ACCEPTED", function(_, a, b)
 	local qid = tonumber(b) or tonumber(a) -- (el juego da (índice, misión) o solo la misión)
 	for _, q in ipairs(c.siguientes) do
 		if q == qid or q == tonumber(a) then
-			cadena = nil
+			soltarCadena()
+			contar("cadenaTomada")
 			N.Despues(0.1, function()
 				if datos() then return end -- (ya elegiste otra en estos segundos)
 				local ok = Se.Seguir(q, nil, { solo = true })
-				if ok and N.Uso and N.Uso.Anotar then N.Uso.Anotar("recuadro", "cadenaSola") end
-				if M.Rastreador and M.Rastreador.Luego then M.Rastreador.Luego() end
+				if ok then contar("cadenaSola") end
+				repintar()
 			end)
 			return
 		end
@@ -204,12 +303,33 @@ N.Escuchar("ALFA_GUIA", otra)
 N.Escuchar("ALFA_GUIA_PESTANAS", otra)
 
 -- Al entrar: la entregaste desde otro lado, o su guía ya no está.
+-- 1.7.9 (5): con una entrada lenta (las de Toxic tardan hasta 10 s) el registro de misiones puede no haber llegado a
+-- los 5 s: «no estás en la misión» soltaba la que seguías. Se espera a que el registro traiga misiones (o a que la
+-- que sigues ya esté), revisando cada segundo, con tope de Se.ESPERA_REGISTRO s; con el registro vacío nunca se suelta.
+Se.ESPERA_REGISTRO = 60
+local function registroListo()
+	local d = datos()
+	local Cp = CP()
+	if not (d and Cp) then return true end
+	if Cp.EnMision and Cp.EnMision(d.mision) then return true end
+	local l = Cp.MisionesDelDiario and Cp.MisionesDelDiario()
+	return type(l) == "table" and #l > 0
+end
+Se.RegistroListo = registroListo
+local function alEntrar(desde)
+	local t = GetTime and GetTime() or 0
+	if not registroListo() then
+		if t - desde < Se.ESPERA_REGISTRO then N.Despues(1, function() alEntrar(desde) end)
+		else otra() end -- (sin registro: lo de la guía sí se revisa; la misión no se suelta)
+		return
+	end
+	revisar()
+	otra()
+	if not datos() and pestana(ID) then M.Guia.CerrarPestana(pestana(ID), true) end
+end
 N.AlConectar(function()
-	N.Despues(5, function()
-		revisar()
-		otra()
-		if not datos() and pestana(ID) then M.Guia.CerrarPestana(pestana(ID), true) end
-	end)
+	local desde = GetTime and GetTime() or 0
+	N.Despues(5, function() alEntrar(desde) end)
 end)
 
 AlfaRuta = type(rawget(_G, "AlfaRuta")) == "table" and rawget(_G, "AlfaRuta") or {}

@@ -1262,3 +1262,7 @@ M.EN["¡Gracias por el grupo!"] = "Thanks for the group!"
 -- 1.7.7 (chat: «Busco grupo» con el enlace)
 M.EN["Busco grupo para %s (nivel %d). ¡Susúrrame!"] = "LFG for %s (level %d). Whisper me!"
 M.EN["Busco grupo para %s. ¡Susúrrame!"] = "LFG for %s. Whisper me!"
+
+-- 1.7.9 (las 80 mejoras: errores, optimización, seguimiento, mapa, filtrados, interfaz y Lya)
+M.EN["Nadie más con Alfa te ha respondido en esta sesión. Tu guarida, el llamado y el cambio de plano se abren solos cuando alguien conteste."] = "No one else with Alfa has answered you this session. Your den, the call and the layer change open by themselves when someone answers."
+M.EN["Abrir mi guarida, llamar a la manada y cambiar de plano, aunque nadie con Alfa te oiga todavía."] = "Open my den, call the pack and change layer, even if no one with Alfa can hear you yet."

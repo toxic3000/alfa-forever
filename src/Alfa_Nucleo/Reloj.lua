@@ -81,7 +81,10 @@ end
 
 -- 1.3.5: el modo mazmorra. Dentro de una instancia (mazmorra, banda, campo de
 -- batalla) lo que solo sirve afuera duerme: buscar nodos de recolección.
-local DE_AFUERA = { "recoleccion." }
+-- 1.7.9 (35): también la guía de afuera (sus revisiones de «llegaste» y «te moviste», cada 1-2 s): dentro de una
+-- mazmorra el juego no da tu lugar y no sirven. Quien tenga una excepción (la meta es de esa mazmorra) la dice con
+-- N.DeAfueraSalvo(clave, fn) (fn() -> true: corre aun adentro). Al salir, lo dormido se revisa en el primer cuadro.
+local DE_AFUERA = { "recoleccion.", "rutas.guia.llegar", "rutas.guia.moverse" }
 local afueraCache = {}
 function N.DeAfuera(clave)
 	local v = afueraCache[clave]
@@ -96,6 +99,19 @@ function N.DeAfuera(clave)
 	end
 	return v
 end
+local salvos = {} -- clave -> fn() -> true: corre aun dentro de una instancia (1.7.9, 35)
+function N.DeAfueraSalvo(clave, fn) salvos[clave] = type(fn) == "function" and fn or nil end
+-- ¿Duerme ahora, dentro de una instancia? (de afuera y sin su excepción)
+local function duermeAdentro(clave)
+	if not N.DeAfuera(clave) then return false end
+	local fn = salvos[clave]
+	if fn then
+		local ok, si = pcall(fn)
+		if ok and si == true then return false end
+	end
+	return true
+end
+N.DuermeAdentro = duermeAdentro
 
 -- 1.3.5: el modo ligero (ajuste nucleo.ligero, para equipos modestos): lo de
 -- fondo y la animación de Lya corren a la mitad de velocidad.
@@ -124,7 +140,10 @@ vigiaInstancia:RegisterEvent("ZONE_CHANGED_NEW_AREA")
 vigiaInstancia:SetScript("OnEvent", function()
 	local ok, dentro = pcall(function() return IsInInstance and IsInInstance() end)
 	-- 1.3.7b: un secreto no se compara (== true): primero issecretvalue.
+	local antes = adentro
 	adentro = ok and not (issecretvalue and type(dentro) ~= "nil" and issecretvalue(dentro)) and dentro == true or false
+	-- 1.7.9 (35): al salir, lo que dormía adentro se revisa en el primer cuadro (no hasta 5 s después).
+	if antes and not adentro and N.Reloj.AlSalir then N.Reloj.AlSalir() end
 end)
 local wipe = wipe or function(t) for k in pairs(t) do t[k] = nil end return t end
 
@@ -184,7 +203,14 @@ local function correr(t, now)
 	local t0 = medir()
 	local antes = actual
 	actual = t.clave
+	-- (1.7.9, 18: la memoria que aparta la tarea; solo con alguien sumando)
+	local apartar = N.Base and N.Base.AlApartar
+	local m0 = apartar and collectgarbage("count") or nil
 	local ok, err = N.Correr(t.fn, now - (t.ultima or now))
+	if m0 then
+		local m1 = collectgarbage("count")
+		if m1 > m0 then apartar("tarea", t.clave, nil, m1 - m0) end
+	end
 	actual = antes
 	local t1 = medir()
 	if t0 and t1 and t1 >= t0 then
@@ -219,7 +245,7 @@ local function tic()
 	for _, clave in ipairs(lista) do
 		local t = tareas[clave]
 		if t and t.proxima <= now then
-			if instancia and N.DeAfuera(clave) then
+			if instancia and duermeAdentro(clave) then
 				t.proxima = now + 5 -- 1.3.5: en una mazmorra no sirve: se vuelve a mirar en 5 s
 			elseif combate and (t.fueraDeCombate or N.DeFondo(clave)) then
 				t.proxima = now + 1 -- se vuelve a mirar en un segundo
@@ -237,6 +263,14 @@ local function tic()
 end
 marco:SetScript("OnUpdate", tic)
 N.Reloj.Tic = tic
+-- 1.7.9 (35): saliste de la instancia: lo de afuera que dormía toca ya.
+function N.Reloj.AlSalir()
+	local now = ahora()
+	for clave, t in pairs(tareas) do
+		if N.DeAfuera(clave) and t.proxima > now then t.proxima = now end
+	end
+	planificar()
+end
 
 local function anotar(clave, seg, fn, o, una)
 	assert(type(clave) == "string" and clave ~= "", "Reloj: falta la clave")
@@ -333,7 +367,7 @@ function N.Reloj.Adelantar()
 	local instancia = N.EnInstancia()
 	for _, clave in ipairs(claves) do
 		local t = tareas[clave]
-		if t and not ((t.fueraDeCombate or N.DeFondo(clave)) and combate) and not (instancia and N.DeAfuera(clave)) then
+		if t and not ((t.fueraDeCombate or N.DeFondo(clave)) and combate) and not (instancia and duermeAdentro(clave)) then
 			correr(t, now)
 			if tareas[clave] == t then
 				if t.una or t.muerta then tareas[clave] = nil
@@ -485,6 +519,24 @@ do
 	function T.Queda()
 		alDia()
 		return math.max(0, tope() - gastado)
+	end
+	-- 1.7.9 (16): lo que no se puede partir (contar la memoria: 22-30 ms) busca un cuadro donde Alfa no haya hecho nada
+	-- (T.Libre) y luego lo gasta entero (T.Gastar): lo de fondo que venga después en ese cuadro cede, y una franja del
+	-- mapa a pie espera (Buscador.lua cargarEspera). Antes, a los 30 s caían juntos la memoria, la flecha y un paquete.
+	--   T.Libre() -> bool              ¿nada de Alfa gastó este cuadro todavía?
+	--   T.Gastar(t0, nombre?)          lo de desde t0 gasta el cuadro (no cuenta como trabajo de fondo que se pasó;
+	--                                  con nombre, si tardó, es la causa de ese cuadro)
+	function T.Libre()
+		alDia()
+		return gastado <= 0
+	end
+	function T.Gastar(t0, nombre)
+		local t1 = medir()
+		if not (t1 and t0) or t1 < t0 then return end
+		alDia()
+		if abiertos == 0 then gastado = gastado + math.max(t1 - t0, tope()) else gastado = gastado + (t1 - t0) end
+		local Me = N.Medidas
+		if nombre and Me and Me.Causa and t1 - t0 >= 6 then Me.Causa(tostring(nombre), t1 - t0) end
 	end
 	-- 1.7.1 (L1): ¿corre ahora un pedazo de fondo (entre Abrir y Cerrar)? Lo urgente que se pide desde ahí (el
 	-- primer tramo del camino de la flecha, 3 ms) espera a su propio cuadro en vez de sumarse a este.

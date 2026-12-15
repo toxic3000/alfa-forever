@@ -115,7 +115,7 @@ do
 		DEP_LOADABLE = true, NOT_DEMAND_LOADED = true, ERROR = true, SIN_RESPUESTA = true }
 	local f = CreateFrame("Frame")
 	f:RegisterEvent("ADDON_LOADED")
-	f:SetScript("OnEvent", function(_, _, nombre)
+	N.Script(f, "OnEvent", function(_, _, nombre)
 		if AD.BotinListo() then return end
 		if nombre == AD.ADDON_BOTIN then
 			bot.motivo = AD.HayTipo("suelta") and "ESQUEMA" or "INCOMPLETO"
@@ -124,6 +124,21 @@ do
 		end
 	end)
 end
+
+-- 1.7.9 (23): dentro de una mazmorra, el paquete se carga mientras sigue la pantalla de carga. En las tres sesiones de
+-- mazmorra del 14/12 se cargó después, ya con la pantalla quitada (30-36 ms de tirón): lo pedía el plano con sus
+-- enemigos, el jefe o tu blanco. Solo con el plano con enemigos prendido (mazmorras.planoEnemigos) y nunca en pelea
+-- (entonces se carga después, como antes). Afuera nada cambia: lo pide quien lo necesita, al momento.
+function AD.BotinAlEntrar()
+	if AD.BotinListo() or bot.intentado or enCombate() then return false end
+	if not (N.PantallaDeCarga and N.PantallaDeCarga()) then return false end
+	local dentro, tipo
+	if IsInInstance then dentro, tipo = IsInInstance() end
+	if not (dentro == true and (tipo == "party" or tipo == "raid")) then return false end
+	if N.Get and N.Get("mazmorras", "planoEnemigos") == false then return false end
+	return AD.CargarBotin()
+end
+if N.Evento then N.Evento("PLAYER_ENTERING_WORLD", function() AD.BotinAlEntrar() end) end
 
 ---------------------------------------------------------------------------
 -- Leer una línea
@@ -375,6 +390,15 @@ function AD.EnemigosDeZona(ref)
 			if n > 0 then out[#out + 1] = { id = npc, n = n, visto = true } end
 		end
 	end
+	-- 1.7.9 (60): en una mazmorra, también las criaturas que abriste ahí dentro (las bases no traen a todas las de
+	-- Forever). n = cuántas veces la abriste ahí; visto = true.
+	local ApM = tipo == "mazmorra_pnj" and N.Aprende or nil
+	for _, e in ipairs(ApM and ApM.RefsMazmorra and ApM.RefsMazmorra(id) or {}) do
+		if not ya[e.id] then
+			ya[e.id] = true
+			out[#out + 1] = { id = e.id, n = e.n, visto = true }
+		end
+	end
 	return #out > 0 and out or nil
 end
 function AD.ZonasConEnemigos()
@@ -382,6 +406,13 @@ function AD.ZonasConEnemigos()
 	if AD.BotinListo() and AD.Ids then
 		for _, id in ipairs(AD.HayTipo("zona_pnj") and AD.Ids("zona_pnj") or {}) do z[#z + 1] = id end
 		for _, id in ipairs(AD.HayTipo("mazmorra_pnj") and AD.Ids("mazmorra_pnj") or {}) do m[#m + 1] = id end
+		-- 1.7.9 (60): y las mazmorras de Forever que las bases no traen, si abriste algo ahí.
+		local Ap = N.Aprende
+		local ya = {}
+		for _, id in ipairs(m) do ya[id] = true end
+		for _, id in ipairs(Ap and Ap.MapasMazmorra and Ap.MapasMazmorra() or {}) do
+			if not ya[id] then m[#m + 1] = id end
+		end
 	end
 	return z, m
 end

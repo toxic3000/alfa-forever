@@ -78,6 +78,16 @@ mazmorra con entrada y sin jefes también sale. tools/datos.py la lleva a la lí
   * No salen: lo que llama un jugador (tótems y mascotas, tipos 11 y 12; y lo de Forever que crece con su
     dueño: más de CRECE niveles entre el más bajo y el más alto), ni el corcho de pescar (CORCHO).
   * El botín que sumó tu hermandad (aprende.bm) no se lee: aquí solo va lo que viste tú.
+
+1.7.9 (mejora 44, los jefes que marcas en el plano):
+  .venv/Scripts/python -I tools/aprende.py --marcas            enseña lo que cambiaría, sin escribir
+  .venv/Scripts/python -I tools/aprende.py --marcas --aplicar  lo escribe en src/Alfa_Mazmorras/LugaresForever.lua
+Lee AlfaNucleoDB.mazmorras.jefesPuestos (los jefes que moviste con Mayús + arrastrar en el plano:
+[instancia][encuentro] = { x, y } en yardas de la instancia) y entradaMundo (dónde apareciste al
+entrar, si el juego lo dio). Solo números y solo de las mazmorras de Forever (FOREVER). Si dos
+cuentas marcan el mismo jefe, el punto medio. Escribe una línea marca(instancia, encuentro, x, y)
+por jefe entre «-- MARCAS» y «-- FIN MARCAS» (lo de antes en ese bloque se reemplaza); lo demás del
+archivo no se toca. Se revisa a mano (git diff) antes de subirlo: una marca de ahí sirve a todos.
 """
 from __future__ import annotations
 
@@ -98,6 +108,9 @@ PNJ_FOREVER = 200000
 CRECE = 4                 # un PNJ de Forever con más niveles de diferencia que esto es el de un jugador
 BANDOS = {"Alliance": 1, "Horde": 2, "Alianza": 1, "Horda": 2}
 ROLES = {"v": "vende", "i": "instructor", "b": "banquero", "g": "vuelo", "p": "posadero"}
+LUGARES_FOREVER = RAIZ / "src" / "Alfa_Mazmorras" / "LugaresForever.lua"
+MARCAS_INICIO, MARCAS_FIN = "-- MARCAS (tools/aprende.py --marcas --aplicar)", "-- FIN MARCAS"
+TOPE_YARDAS = 5000        # 1.7.9 (44): un punto más lejos que esto del centro de la instancia no es un lugar
 
 
 def a_python(v):
@@ -130,6 +143,8 @@ def leer(archivo: pathlib.Path):
     # 1.5.6 (F4): lo que se aprendió de las mazmorras (sin nombres: n/loc de cada jefe no se leen).
     if z is not None:
         out["mazmorras"] = {k: a_python(z[k]) for k in ("aprendidas", "vistos", "jefesNpc") if z[k] is not None}
+        # 1.7.9 (44): los jefes que pusiste en el plano y dónde apareciste (solo números: marcas())
+        out["marcas"] = {k: a_python(z[k]) for k in ("jefesPuestos", "entradaMundo") if z[k] is not None}
     return out
 
 
@@ -473,12 +488,148 @@ def juntar_con(viejo: dict, nuevo: dict) -> dict:
     return out
 
 
+def forever() -> set:
+    """1.7.9 (44): las mazmorras de Forever (las clásicas ya traen sus lugares de las bases libres)."""
+    return {m for m in CLAVES.values() if m >= 2000}
+
+
+def numero(v):
+    if isinstance(v, bool) or not isinstance(v, (int, float)) or math.isnan(v) or math.isinf(v):
+        return None
+    return float(v)
+
+
+def marcas(lista: list) -> dict:
+    """1.7.9 (44): de cada cuenta, los jefes puestos y la entrada -> {inst: {enc | "entrada": (x, y)}}
+    (si varias cuentas marcan lo mismo, el punto medio). Solo números y solo mazmorras de Forever."""
+    juntas: dict = {}
+    fv = forever()
+    for d in lista:
+        m = tabla((d or {}).get("marcas"))
+        for inst, jefes in tabla(m.get("jefesPuestos")).items():
+            inst = entero(inst) if not isinstance(inst, str) else (int(inst) if inst.isdigit() else None)
+            if inst not in fv:
+                continue
+            for enc, p in tabla(jefes).items():
+                enc = entero(enc) if not isinstance(enc, str) else (int(enc) if enc.isdigit() else None)
+                if not enc or enc <= 0 or not isinstance(p, dict):
+                    continue
+                x, y = numero(p.get("x")), numero(p.get("y"))
+                if x is None or y is None or abs(x) > TOPE_YARDAS or abs(y) > TOPE_YARDAS:
+                    continue
+                juntas.setdefault(inst, {}).setdefault(enc, []).append((x, y))
+        for inst, e in tabla(m.get("entradaMundo")).items():
+            inst = entero(inst) if not isinstance(inst, str) else (int(inst) if inst.isdigit() else None)
+            if inst not in fv or not isinstance(e, dict):
+                continue
+            x, y = numero(e.get("x")), numero(e.get("y"))
+            if x is not None and y is not None and abs(x) <= TOPE_YARDAS and abs(y) <= TOPE_YARDAS:
+                juntas.setdefault(inst, {}).setdefault("entrada", []).append((x, y))
+    out: dict = {}
+    for inst, t in juntas.items():
+        for k, pts in t.items():
+            out.setdefault(inst, {})[k] = (round(sum(p[0] for p in pts) / len(pts), 1), round(sum(p[1] for p in pts) / len(pts), 1))
+    return out
+
+
+def lugares_de_hoy(texto: str) -> dict:
+    """Lo que LugaresForever.lua ya dice (para enseñar qué cambia): {inst: {enc | "entrada": (x, y)}}."""
+    import re
+    out: dict = {}
+    inst = None
+    for linea in texto.split("\n"):
+        m = re.match(r"\s*\[(\d+)\]\s*=\s*\{\s*$", linea)
+        if m and int(m.group(1)) >= 2000:
+            inst = int(m.group(1))
+            continue
+        m = re.match(r"\s*entrada\s*=\s*\{\s*(-?[\d.]+)\s*,\s*(-?[\d.]+)\s*\}", linea)
+        if m and inst:
+            out.setdefault(inst, {})["entrada"] = (float(m.group(1)), float(m.group(2)))
+            continue
+        m = re.match(r"\s*\[(\d+)\]\s*=\s*\{\s*(-?[\d.]+)\s*,\s*(-?[\d.]+)\s*\}", linea)
+        if m and inst:
+            out.setdefault(inst, {})[int(m.group(1))] = (float(m.group(2)), float(m.group(3)))
+            continue
+        m = re.match(r"\s*marca\((\d+),\s*(\d+|\"entrada\"),\s*(-?[\d.]+),\s*(-?[\d.]+)\)", linea)
+        if m:
+            k = m.group(2)
+            out.setdefault(int(m.group(1)), {})["entrada" if k.startswith('"') else int(k)] = (float(m.group(3)), float(m.group(4)))
+    return out
+
+
+def con_marcas(texto: str, nuevas: dict) -> str:
+    """El texto de LugaresForever.lua con el bloque de marcas reemplazado (lo demás, igual)."""
+    if MARCAS_INICIO not in texto or MARCAS_FIN not in texto:
+        raise SystemExit(f"{LUGARES_FOREVER.name} no tiene el bloque «{MARCAS_INICIO}» … «{MARCAS_FIN}»")
+    a = texto.index(MARCAS_INICIO) + len(MARCAS_INICIO)
+    b = texto.index(MARCAS_FIN)
+    lineas = []
+    for inst in sorted(nuevas):
+        for k in sorted(nuevas[inst], key=lambda k: (k != "entrada", k if k != "entrada" else 0)):
+            x, y = nuevas[inst][k]
+            clave = '"entrada"' if k == "entrada" else str(k)
+            lineas.append(f"marca({inst}, {clave}, {x:g}, {y:g})")
+    return texto[:a] + "\n" + "".join(l + "\n" for l in lineas) + texto[b:]
+
+
+def main_marcas(archivos: list, aplicar: bool) -> int:
+    """1.7.9 (44): tus marcas del plano -> LugaresForever.lua (con revisión a mano)."""
+    lista = []
+    for a in archivos:
+        try:
+            d = leer(a)
+        except Exception as e:  # un archivo roto no corta a los demás
+            print(f"No pude leer {a}: {e}")
+            continue
+        if d:
+            lista.append(d)
+    nuevas = marcas(lista)
+    if not nuevas:
+        print("No hay jefes marcados en el plano de una mazmorra de Forever (Mayús + arrastrar un jefe, y sal del juego).")
+        return 1
+    texto = LUGARES_FOREVER.read_bytes().decode("utf-8")
+    hoy = lugares_de_hoy(texto)
+    cambios = 0
+    for inst in sorted(nuevas):
+        print(f"Mazmorra {inst}:")
+        for k, (x, y) in sorted(nuevas[inst].items(), key=lambda kv: str(kv[0])):
+            antes = hoy.get(inst, {}).get(k)
+            if antes and math.hypot(antes[0] - x, antes[1] - y) < 0.5:
+                print(f"  {k}: ({x:g}, {y:g}) igual que antes")
+                continue
+            cambios += 1
+            if antes:
+                print(f"  {k}: ({antes[0]:g}, {antes[1]:g}) -> ({x:g}, {y:g}), {math.hypot(antes[0] - x, antes[1] - y):.0f} yd")
+            else:
+                print(f"  {k}: nuevo en ({x:g}, {y:g})")
+    print(f"{sum(len(t) for t in nuevas.values())} marcas de {len(nuevas)} mazmorras de Forever; {cambios} cambian.")
+    if not aplicar:
+        print("Para escribirlas: --marcas --aplicar (y revisa el git diff antes de subirlo).")
+        return 0
+    # (las del bloque de antes que ya no marcaste se quedan: se suman a las nuevas)
+    viejas = {}
+    a = texto.find(MARCAS_INICIO)
+    if a >= 0:
+        viejas = lugares_de_hoy(texto[a:texto.find(MARCAS_FIN)])
+    for inst, t in nuevas.items():
+        viejas.setdefault(inst, {}).update(t)
+    nuevo = con_marcas(texto, viejas)
+    if nuevo != texto:
+        LUGARES_FOREVER.write_bytes(nuevo.encode("utf-8"))
+        print(f"Escrito {LUGARES_FOREVER.relative_to(RAIZ).as_posix()}: revisa el git diff antes de subirlo.")
+    else:
+        print("Nada que escribir.")
+    return 0
+
+
 def main() -> int:
     if hasattr(sys.stdout, "reconfigure"):
         sys.stdout.reconfigure(encoding="utf-8", errors="replace")
     args = [a for a in sys.argv[1:] if not a.startswith("--")]
     ver = "--ver" in sys.argv
     archivos = [pathlib.Path(a) for a in args] or sorted(WTF.glob("Account/*/SavedVariables/Alfa_Nucleo.lua"))
+    if "--marcas" in sys.argv:
+        return main_marcas(archivos, "--aplicar" in sys.argv)
     todo = {"misiones": {}, "pnj": {}, "objetos_mundo": {}, "botin": {}, "roles": {}, "criaturas": {}, "vende": {},
             "zonas": {}, "mazmorras": {}, "encuentros": {}, "bandos": {}}
     leidos = 0

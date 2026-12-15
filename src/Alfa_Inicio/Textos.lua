@@ -1025,3 +1025,6 @@ M.EN["Mientras entrabas: %d cosas"] = "While you were logging in: %d things"
 M.EN["Ya puedes ponerte 1 pieza que llevas en tus bolsas."] = "You can now wear 1 piece from your bags."
 M.EN["Ya puedes ponerte %d piezas que llevas en tus bolsas."] = "You can now wear %d pieces from your bags."
 M.EN["Aprende Placas o Malla con tu instructor: llevas piezas que ya te tocan."] = "Learn Plate or Mail from your trainer: you carry pieces that are yours now."
+
+-- 1.7.9 (las 80 mejoras: errores, optimización, seguimiento, mapa, filtrados, interfaz y Lya)
+M.EN["Ver todo en Lo que me perdí"] = "See it all in What I missed"

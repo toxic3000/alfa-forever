@@ -481,6 +481,20 @@ local function buscarVacios(pagina)
   end
   for _, r in ipairs(raices()) do ver(r, 0) end
 end
+-- 1.7.9 (69): «NOMBRE REPETIDO»: dos botones a la vista de una página con la misma clave de N.Uso (se contarían
+-- juntos en /alfa uso y no se sabría cuál sobra). Clave estable: «página | clave», con los números como #.
+local repetidos = {}
+local function buscarRepetidos(pagina)
+  local Us = N.Uso
+  local V = rawget(N, "Ventana")
+  local v = type(V) == "table" and V.Vista and V.Vista()
+  if not (type(Us) == "table" and Us.Claves and v) then return end
+  local por = {}
+  for _, c in pairs(Us.Claves(v)) do por[c] = (por[c] or 0) + 1 end
+  for c, n in pairs(por) do
+    if n > 1 then repetidos[pagina .. " | " .. (tostring(c):gsub("[0-9]+", "#"))] = true end
+  end
+end
 
 local function repetir(camino)
   for _, b in ipairs(camino) do
@@ -551,6 +565,7 @@ for _, id in ipairs(PAGINAS) do
   end
   abrirPagina(id)
   buscarVacios(id)
+  buscarRepetidos(id)
   for _, b in ipairs(todosLosBotones()) do encolar(b, {}) end
   local i, n = 1, 0
   while i <= #cola and n < TOPE_POR_PAGINA do
@@ -631,4 +646,7 @@ print(string.format("SIN NOMBRE (%d): botones de solo ícono sin ayuda", #ln))
 for _, k in ipairs(ln) do print("BOTON_SIN_NOMBRE\t" .. k) end
 print(string.format("VACÍO SIN SALIDA (%d): vacíos sin botón para seguir", #lv))
 for _, k in ipairs(lv) do print("VACIO_SIN_SALIDA\t" .. k) end
+local lr = enOrden(repetidos)
+print(string.format("NOMBRE REPETIDO (%d): botones de una página que N.Uso contaría juntos", #lr))
+for _, k in ipairs(lr) do print("BOTON_REPETIDO\t" .. k) end
 print(string.format("PRUEBA: botones, %d probados, %d con error, %d sin efecto, errores: %d", probados, conError, #sinEfecto, #ERRORS))

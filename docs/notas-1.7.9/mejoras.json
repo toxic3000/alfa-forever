@@ -1,0 +1,1124 @@
+[
+ {
+  "n": 1,
+  "area": "bugs",
+  "titulo": "«Lo guardado es de antes» salía sin razón",
+  "hecho": "El 14/12 Alfa anotó «otro (-26228 s)»: son 7 h 17 min, justo el hueco entre dos sesiones. Guardado.lua:114 mezcla el fin de una sesión con el tiempo jugado de otra anterior.",
+  "solucion": "Comparar solo si el fin y el tiempo jugado son de la misma sesión; si no, sumar la duración de las sesiones o decir «sin datos». Prueba que falle primero: dos sesiones con 7 h de hueco.",
+  "kpi": "Avisos «otro» falsos: 1 en 6 entradas -> 0.",
+  "modelos": "MT: el banco siempre da el /played. PP: el hueco cuadra exacto con el tiempo fuera. 2O: deja de mandar a buscar respaldos que no existen. Inv: también probar un cierre forzado real. CC: alto.",
+  "tamano": "chico",
+  "archivos": [
+   "src/Alfa_Nucleo/Guardado.lua",
+   "src/Alfa_Inicio/Jugado.lua"
+  ]
+ },
+ {
+  "n": 2,
+  "area": "bugs",
+  "titulo": "Talentos «aplicados» sin comprobar que se aplicaron",
+  "hecho": "Si el juego no confirma en 6 s, Arbol.lua:723-730 da los talentos por aplicados y olvida el pedido; un fallo que llegue después ya no se ve.",
+  "solucion": "Al vencer los 6 s, volver a leer el árbol y comparar puntos y rangos; si nada cambió, avisar «El juego no confirmó». Escuchar un fallo tardío 20 s más.",
+  "kpi": "«Aplicado» sin rangos comprados de verdad: posible -> 0 (prueba de banco).",
+  "modelos": "MT: en el banco la confirmación llega al instante. PP: el plazo da éxito sin leer. 2O: menos avisos repetidos de «talento que toca». Inv: comparar por rangos, no por textos. CC: medio.",
+  "tamano": "chico",
+  "archivos": [
+   "src/Alfa_Builds/Arbol.lua"
+  ]
+ },
+ {
+  "n": 3,
+  "area": "bugs",
+  "titulo": "Dos textos de Talentos que no cuadran",
+  "hecho": "Builds.lua:365 dice «Con tu punto libre…» aunque tengas 3 libres; Builds.lua:357 puede decir «te toca en el nivel 61» estando en el máximo.",
+  "solucion": "Decidir el texto por los puntos libres reales («1 de tus 3 puntos») y, en el nivel máximo, decir que el plan pide más puntos de los que hay.",
+  "kpi": "Textos falsos al aplicar talentos: 2 casos -> 0.",
+  "modelos": "MT: el banco prueba con libres = compras. PP: la condición mira compras, no libres. 2O: menos dudas en el único botón de Talentos que usas. Inv: revisar que no se corte (prueba_letras). CC: alto.",
+  "tamano": "chico",
+  "archivos": [
+   "src/Alfa_Builds/Builds.lua"
+  ]
+ },
+ {
+  "n": 4,
+  "area": "bugs",
+  "titulo": "La misión elegida se puede quedar pegada tras un error",
+  "hecho": "Seguida.lua:118-127 prende una bandera, llama al motor de guías sin protección y la apaga después; si algo truena, la misión ya no se suelta ni cambia hasta /reload.",
+  "solucion": "Proteger esa parte con N.Intentar y apagar la bandera siempre, también si hay error (igual en quitar()).",
+  "kpi": "Estados pegados tras un error al elegir misión: posible -> 0 (prueba de banco).",
+  "modelos": "MT: el banco nunca hace tronar Guias.Abrir. PP: la bandera no tiene protección. 2O: un error ya no deja el seguimiento raro. Inv: N.Intentar anota el error, no lo esconde. CC: alto.",
+  "tamano": "chico",
+  "archivos": [
+   "src/Alfa_Rutas/Seguida.lua"
+  ]
+ },
+ {
+  "n": 5,
+  "area": "bugs",
+  "titulo": "Al entrar lento, se suelta la misión que seguías",
+  "hecho": "5 s después de entrar, Seguida.lua:207-212 pregunta si sigues en la misión y la suelta si dice que no; tus entradas tardaron hasta 10 s, así que el registro puede no haber llegado.",
+  "solucion": "Esperar a que el registro de misiones tenga misiones antes de revisar; nunca soltar con el registro vacío (tope 60 s).",
+  "kpi": "Misión elegida perdida tras /reload con entrada lenta: posible -> 0 (banco con registro que llega a los 8 s).",
+  "modelos": "MT: en el banco el registro existe desde el primer cuadro. PP: plazo fijo de 5 s contra cargas de hasta 10 s. 2O: tus elecciones sobreviven al /reload. Inv: tope por si nunca llega. CC: medio.",
+  "tamano": "chico",
+  "archivos": [
+   "src/Alfa_Rutas/Seguida.lua"
+  ]
+ },
+ {
+  "n": 6,
+  "area": "bugs",
+  "titulo": "Textos cortados a media letra",
+  "hecho": "Lya/Aprende.lua:107, Curacion/Perfiles.lua:122 y Comercio/Semana.lua:43 cortan por bytes; con acentos o en chino sale un cuadrito roto al final.",
+  "solucion": "Un solo cortador que respete las letras y usarlo en esos 3 lugares; que trampas.py avise de un corte por bytes en texto que se muestra.",
+  "kpi": "Cortes por bytes en texto visible: 3 -> 0.",
+  "modelos": "MT: el banco juega en español y casi no llega al tope. PP: los cortes están en el código. 2O: los otros idiomas dejan de verse rotos. Inv: probar con cirílico y chino. CC: alto.",
+  "tamano": "chico",
+  "archivos": [
+   "src/Alfa_Lya/Aprende.lua",
+   "src/Alfa_Curacion/Perfiles.lua",
+   "src/Alfa_Comercio/Semana.lua"
+  ]
+ },
+ {
+  "n": 7,
+  "area": "bugs",
+  "titulo": "Tu diario olvida oro, misiones y muertes de días viejos",
+  "hecho": "Del 19/11 al 04/12 tus días tienen experiencia pero no oro, misiones ni muertes: Sesion.lua guarda solo 30 sesiones y con ~6 entradas al día eso es menos de una semana.",
+  "solucion": "Al recortar sesiones viejas, sumarlas a su día (oro, misiones, muertes, tiempo) en vez de tirarlas.",
+  "kpi": "Días con datos completos: 9 de 24 -> 24 de 24, con menos de 5 KB más.",
+  "modelos": "MT: el banco juega 1-3 sesiones. PP: el tope y los días sin datos se ven en lo guardado. 2O: «Cómo voy» y los récords comparan días completos. Inv: marcar lo ya sumado para no contar dos veces. CC: alto.",
+  "tamano": "chico",
+  "archivos": [
+   "src/Alfa_Inicio/Sesion.lua",
+   "src/Alfa_Inicio/Camino.lua"
+  ]
+ },
+ {
+  "n": 8,
+  "area": "bugs",
+  "titulo": "«Entregar lo listo» cierra la ventana antes de saber si hay ruta",
+  "hecho": "Rutas/Pagina.lua:55-58 cierra la ventana en cuanto la tarea empieza; si la ruta no se arma, la explicación llega sola después. Lo tocaste 3 veces.",
+  "solucion": "Cerrar la ventana solo cuando la ruta ya quedó armada; mientras, el botón dice «Armando…» y no se puede volver a tocar.",
+  "kpi": "Ventana cerrada sin ruta: posible -> 0; toques repetidos en menos de 10 s: se miden -> 0.",
+  "modelos": "MT: en el banco la tarea termina al instante. PP: devuelve «listo» antes de armar. 2O: Hoy y Mis misiones se portan igual. Inv: si tarda, mostrar el avance. CC: alto.",
+  "tamano": "chico",
+  "archivos": [
+   "src/Alfa_Rutas/Pagina.lua",
+   "src/Alfa_Rutas/Hacer.lua"
+  ]
+ },
+ {
+  "n": 9,
+  "area": "bugs",
+  "titulo": "«Deshacer» de quitar planes los regresa en desorden",
+  "hecho": "EnCurso.lua:281 anota el lugar de cada guía después de cerrar la anterior; con 3 o más, todas quedan en el mismo lugar y vuelven revueltas.",
+  "solucion": "Anotar todos los lugares antes de cerrar ninguna y reabrir de menor a mayor.",
+  "kpi": "Orden igual tras Deshacer con 3+ guías: 0 de 1 -> 1 de 1.",
+  "modelos": "MT: la prueba usa 1-2 guías. PP: los índices se toman tarde. 2O: confianza en «Deshacer» en Planes (32 aperturas). Inv: con pestañas llenas revisar HacerLugar. CC: alto.",
+  "tamano": "chico",
+  "archivos": [
+   "src/Alfa_Rutas/EnCurso.lua",
+   "src/Alfa_Rutas/Motor.lua"
+  ]
+ },
+ {
+  "n": 10,
+  "area": "bugs",
+  "titulo": "Dos guías pedidas en pelea: solo se abre la última",
+  "hecho": "Motor.lua:439 y :481 esperan el fin de la pelea con la misma clave «rutas.guia.abrir»; la segunda reemplaza a la primera y ésta se pierde sin aviso.",
+  "solucion": "Una clave por guía y pasar su lugar a la llamada que espera.",
+  "kpi": "Guías pedidas en pelea que no se abren: posible -> 0 (prueba de banco con dos pedidos).",
+  "modelos": "MT: el banco abre una a la vez. PP: clave compartida comprobada. 2O: lo que pides en pelea llega completo. Inv: muchas a la vez: HacerLugar ya lo cubre. CC: alto.",
+  "tamano": "chico",
+  "archivos": [
+   "src/Alfa_Rutas/Motor.lua"
+  ]
+ },
+ {
+  "n": 11,
+  "area": "bugs",
+  "titulo": "Un envío de la manada pisa a otro",
+  "hecho": "Censo.lua:527 (subir de nivel, forzado) y :529 (cambio de zona, normal) usan la misma clave; el normal reemplaza al forzado y tu nivel nuevo puede no compartirse.",
+  "solucion": "Si hay un envío forzado esperando, no reemplazarlo con uno normal (dos claves o recordar el «forzar»).",
+  "kpi": "Subidas de nivel no compartidas por cambiar de zona en 5 s: posible -> 0.",
+  "modelos": "MT: hoy nadie más usa Alfa en tu hermandad, pero afecta a quien sí. PP: la clave compartida está en el código. 2O: el censo dice el nivel real. Inv: los frenos de la Red siguen. CC: alto.",
+  "tamano": "chico",
+  "archivos": [
+   "src/Alfa_Manada/Censo.lua",
+   "src/Alfa_Manada/Hermandad.lua"
+  ]
+ },
+ {
+  "n": 12,
+  "area": "bugs",
+  "titulo": "La caja negra cuenta como falla lo que no es falla",
+  "hecho": "Tu lectura dice «1 falla que Alfa atrapó»: es el testigo de guardado, que escribe en la misma lista que los errores de código (N.AnotarSilencio).",
+  "solucion": "Una lista aparte de «avisos del sistema» para el testigo y los destrabes, con su propia línea en /alfa errores y en leer_juego.py.",
+  "kpi": "Entradas que no son de código entre las fallas: 1 de 1 -> 0.",
+  "modelos": "MT: el banco no corre el testigo con datos viejos. PP: Guardado usa la lista de errores. 2O: la cuenta de fallas vuelve a servir para decidir versiones. Inv: lo del sistema sigue visible. CC: alto.",
+  "tamano": "chico",
+  "archivos": [
+   "src/Alfa_Nucleo/Guardado.lua",
+   "src/Alfa_Nucleo/Errores.lua",
+   "tools/leer_juego.py"
+  ]
+ },
+ {
+  "n": 13,
+  "area": "bugs",
+  "titulo": "El último jefe de la mazmorra se queda sin nombre",
+  "hecho": "Nombres.lua aprende el nombre al acabar la pelea, pero vacía lo pendiente en cada pantalla de carga; si sales justo tras el último jefe, se queda como «Jefe N».",
+  "solucion": "Si no hay pelea, aprenderlo al momento; si la hay, guardar ese jefe y, al salir, completarlo con el PNJ conocido. Sumar una sonda en /alfa confirmar.",
+  "kpi": "Jefes vencidos que siguen como «Jefe N»: se miden -> 0 tras una vuelta completa.",
+  "modelos": "MT: el banco no sale justo al vencer. PP: el reinicio está en el código; que salgas rápido es supuesto. 2O: menos «Jefe 4» en el plano. Inv: solo con un jefe pendiente y su PNJ sabido. CC: medio.",
+  "tamano": "chico",
+  "archivos": [
+   "src/Alfa_Mazmorras/Nombres.lua"
+  ]
+ },
+ {
+  "n": 14,
+  "area": "bugs",
+  "titulo": "«Tu camino de hoy» se borra a medianoche jugando",
+  "hecho": "Rastro.lua compara la fecha en cada anotación (cada 5 s): si pasas la medianoche jugando, el rastro se borra a media sesión. Juegas de noche seguido.",
+  "solucion": "El día del rastro es el de la sesión: se empieza de nuevo al entrar si es de otro día o tras 4 h quieto, nunca a media sesión.",
+  "kpi": "Puntos perdidos al pasar la medianoche: todos -> 0 (prueba de banco a las 23:59).",
+  "modelos": "MT: el banco casi nunca cambia de día. PP: la fecha se compara siempre. 2O: el rastro de una noche larga queda entero. Inv: no juntar días distintos para siempre. CC: alto.",
+  "tamano": "chico",
+  "archivos": [
+   "src/Alfa_Mundo/Rastro.lua"
+  ]
+ },
+ {
+  "n": 15,
+  "area": "optimizacion",
+  "titulo": "Tu plan no traba el juego mientras caminas a una meta",
+  "hecho": "Tirón de 92 ms en «tarea rutas.planes» y 47 ms al tocar «Mi primera montura». Cada 1,5 s Planes revisa todo, busca el lugar sin ceder (Ce.Lugar) y repinta tres vistas solo porque cambian las yardas.",
+  "solucion": "El reloj solo mide la distancia; la búsqueda del lugar va por partes y reintenta al cambiar de zona, no cada 30 s; la distancia se repinta sola sin rehacer recuadro ni páginas.",
+  "kpi": "Tirón más largo de rutas.planes: 92 ms -> menos de 16 ms; repintados por minuto caminando: ~40 -> 2 o menos.",
+  "modelos": "MT: el banco tiene el entrenador cerca y pintar es gratis. PP: el reloj de 1,5 s y la firma con yardas están en el código. 2O: menos basura y menos tirones. Inv: dejar una revisión completa cada 15 s. CC: alto.",
+  "tamano": "mediano",
+  "archivos": [
+   "src/Alfa_Rutas/Planes.lua",
+   "src/Alfa_Rutas/Cerca.lua",
+   "src/Alfa_Rutas/Rastreador.lua"
+  ]
+ },
+ {
+  "n": 16,
+  "area": "optimizacion",
+  "titulo": "Que todo no despierte a la vez en el segundo 30",
+  "hecho": "En 4 de 5 sesiones largas hay un tirón de 36-50 ms justo a los 30 s de entrar: medir memoria, la flecha y los senderos caen en el mismo cuadro. Varias piezas esperan exactamente 30 s.",
+  "solucion": "Lo que espera a que pase la entrada va a la cola del orquestador, uno por cuadro; separar los tiempos de la flecha y de la medida.",
+  "kpi": "Tirón a los 30 s: 36-50 ms -> menos de 20 ms; trabajos pesados en el mismo cuadro: 3 -> 1.",
+  "modelos": "MT: el banco enciende una pieza a la vez. PP: misma tríada en 4 sesiones. 2O: la flecha fina llega antes. Inv: si hay pelea, la cola espera sin perder nada. CC: alto.",
+  "tamano": "chico",
+  "archivos": [
+   "src/Alfa_Nucleo/Medidas.lua",
+   "motor/Alfa/Viaje/Buscador.lua",
+   "src/Alfa_Mundo/Mundo.lua"
+  ]
+ },
+ {
+  "n": 17,
+  "area": "optimizacion",
+  "titulo": "Que medir la memoria no cueste un tirón",
+  "hecho": "Contar la memoria por addon costó 22-30 ms en tu juego; por eso la muestra de cada 10 min nunca corre y las sesiones largas solo tienen 2 puntos.",
+  "solucion": "Durante el juego, solo el total barato cada 5 min fuera de pelea; el conteo por addon, solo bajo la pantalla de carga y al salir.",
+  "kpi": "Costo visible de medir: 22-30 ms -> 0; puntos de memoria por sesión de 1 h+: 2 -> 12 o más.",
+  "modelos": "MT: en el banco contar es inmediato. PP: el medidor mismo marcó su costo. 2O: con la curva se ve cuándo crece. Inv: el total incluye otros addons: guardarlo aparte. CC: medio-alto.",
+  "tamano": "chico",
+  "archivos": [
+   "src/Alfa_Nucleo/Medidas.lua",
+   "tools/leer_juego.py"
+  ]
+ },
+ {
+  "n": 18,
+  "area": "optimizacion",
+  "titulo": "Saber qué parte de Alfa hace la basura que traba",
+  "hecho": "Hubo recolecciones de 31-55 MB en un cuadro con tirones de 35-611 ms; el reloj mide el tiempo de cada tarea pero nadie mide cuánta memoria aparta.",
+  "solucion": "En los embudos de Alfa (reloj, esperas y eventos), sumar los KB que aparta cada clave y mostrar las 5 peores en /alfa rendimiento; arreglar la primera en la misma versión.",
+  "kpi": "Tirones por recolección en sesión de 1 h+: 1-2 -> 0; cuadros de Alfa de más de 5 ms por hora: hasta 1 490 -> menos de 300.",
+  "modelos": "MT: el banco no cobra la basura como el juego. PP: recolecciones y tirones coinciden. 2O: cada versión baja basura con datos. Inv: medir no debe crear basura. CC: medio-alto.",
+  "tamano": "mediano",
+  "archivos": [
+   "src/Alfa_Nucleo/Reloj.lua",
+   "src/Alfa_Nucleo/Medidas.lua",
+   "motor/Alfa/Base/Eventos.lua"
+  ]
+ },
+ {
+  "n": 19,
+  "area": "optimizacion",
+  "titulo": "Preparar la ventana sin el tirón de los 21 segundos",
+  "hecho": "Dos sesiones de la 1.7.8 tienen 49-58 ms a los 21 s, en Pedazos.lua:108: es la página que se prepara de antemano a los 20 s, con un pedazo que no cede.",
+  "solucion": "Medir el prearmado de cada página en el banco, partir el bloque sin respiro y sumar el caso «prearmado» a prueba_172_paginas con tope de 25 ms.",
+  "kpi": "Tirón del prearmado: 49-58 ms -> menos de 16 ms.",
+  "modelos": "MT: el banco no prearma salvo que se le pida. PP: 2 tirones en la misma línea. 2O: la ventana sigue abriendo al momento sin pagarlo al entrar. Inv: probar también abrir a medio prearmar. CC: alto.",
+  "tamano": "chico",
+  "archivos": [
+   "motor/Alfa/UI/Options.lua",
+   "motor/Alfa/Base/Pedazos.lua",
+   "src/Alfa_Rutas/MisMisionesZonas.lua"
+  ]
+ },
+ {
+  "n": 20,
+  "area": "optimizacion",
+  "titulo": "Abrir Alfa al instante",
+  "hecho": "Abrir o tocar la ventana dio 5 tirones de 32-60 ms (1.7.6 a 1.7.8) sin causa; Medidas ya guarda la página del clic pero leer_juego.py no la muestra. Abriste Alfa 88 veces en 4 días.",
+  "solucion": "Anotar la causa por fase al abrir y mostrar la página del clic; dejar para el cuadro siguiente lo que no se ve al abrir (índice del buscador, avisos de página) y partir lo que pase de 25 ms.",
+  "kpi": "Tirón al abrir Alfa: 32-60 ms -> menos de 25 ms; tirones sin causa al abrir: 5 de 5 -> 0.",
+  "modelos": "MT: prueba_172 pasa con 25 ms y el juego mide 60. PP: los tirones son hechos; la fase, a medir. 2O: abrir seguido deja de molestar. Inv: el buscador debe esperar al índice. CC: alto.",
+  "tamano": "mediano",
+  "archivos": [
+   "motor/Alfa/UI/Options.lua",
+   "src/Alfa_Nucleo/Medidas.lua",
+   "tools/leer_juego.py"
+  ]
+ },
+ {
+  "n": 21,
+  "area": "optimizacion",
+  "titulo": "Enciclopedia: cada paso de fondo dice su nombre y cede",
+  "hecho": "Al tocar «Buscar en la Enciclopedia» en un jefe hubo 74 ms en Enciclopedia/Base.lua:157, la línea común a todas sus tareas: no se sabe cuál fue. Su cola nunca anota la causa.",
+  "solucion": "Si un paso pasa de 8 ms, anotar el nombre de la tarea; con eso, poner su «¿sigo?» al paso largo (índices, orígenes).",
+  "kpi": "Paso más largo de la Enciclopedia: 74 ms -> menos de 12 ms; tirones sin nombre de tarea: 3 de 3 -> 0.",
+  "modelos": "MT: el banco tiene pocas criaturas por zona. PP: 74 ms medidos tras el clic. 2O: el mismo nombre sirve a todo lo que usa la cola. Inv: cortar de más alarga la espera; medir los dos. CC: alto.",
+  "tamano": "chico",
+  "archivos": [
+   "src/Alfa_Enciclopedia/Base.lua",
+   "src/Alfa_Enciclopedia/Indices.lua",
+   "src/Alfa_Enciclopedia/Origen.lua"
+  ]
+ },
+ {
+  "n": 22,
+  "area": "optimizacion",
+  "titulo": "Entrar a una mazmorra sin el tirón de la brújula",
+  "hecho": "Las dos sesiones que empezaron dentro de una mazmorra tienen 78-80 ms al entrar; la brújula (Brujula.lua:982) arma la placa, lee el plano y pinta todo en un cuadro.",
+  "solucion": "Partir la primera pintura en tres cuadros y recordar lo leído del plano por mazmorra.",
+  "kpi": "Tirón al entrar a una mazmorra: 78-80 ms -> menos de 35 ms; parte de la brújula: 50-55 -> menos de 12 ms.",
+  "modelos": "MT: en el banco no despierta todo Alfa junto. PP: 2 de 2 entradas con la misma causa. 2O: la placa sale medio segundo después y nadie la espera antes. Inv: si entra en pelea, se reanuda al terminar. CC: alto.",
+  "tamano": "chico",
+  "archivos": [
+   "src/Alfa_Mazmorras/Brujula.lua",
+   "src/Alfa_Mazmorras/MapaDentro.lua"
+  ]
+ },
+ {
+  "n": 23,
+  "area": "optimizacion",
+  "titulo": "El botín de la mazmorra carga bajo la pantalla de carga",
+  "hecho": "El paquete de botín se cargó con tirón (30-36 ms) en las tres sesiones de mazmorra del 14/12, ya con la pantalla visible.",
+  "solucion": "Al entrar a una mazmorra, cargarlo mientras sigue la pantalla de carga (si el plano con enemigos está prendido); afuera, pedirlo en la cola de lo pesado.",
+  "kpi": "Cargas del botín con la pantalla visible: 3 de 3 -> 0.",
+  "modelos": "MT: el banco no tiene pantalla de carga salvo que se le pida. PP: 20-26 ms de carga medidos. 2O: unos MB más dentro de mazmorras. Inv: si entra en pelea, se carga después como hoy. CC: medio-alto.",
+  "tamano": "chico",
+  "archivos": [
+   "src/Alfa_Nucleo/DatosBotin.lua",
+   "src/Alfa_Mazmorras/MapaDentro.lua"
+  ]
+ },
+ {
+  "n": 24,
+  "area": "optimizacion",
+  "titulo": "Abrir el banco sin trabarse",
+  "hecho": "Abrir el banco dio 35 ms en un oyente: la ventana del banco de Alfa (Bolsas/Ventana.lua:2057) repinta todas las casillas de un jalón.",
+  "solucion": "Pintar primero la pestaña visible y el resto por partes; lo que solo anota espera al cuadro siguiente.",
+  "kpi": "Tirón al abrir el banco: 34-35 ms -> menos de 16 ms.",
+  "modelos": "MT: el banco de pruebas está casi vacío y el tuyo lleno. PP: la causa medida apunta a ese oyente. 2O: las casillas salen en 2-3 cuadros. Inv: si cierras a medias, cortar. CC: alto.",
+  "tamano": "chico",
+  "archivos": [
+   "src/Alfa_Bolsas/Ventana.lua"
+  ]
+ },
+ {
+  "n": 25,
+  "area": "optimizacion",
+  "titulo": "Que cada tirón diga de dónde vino",
+  "hecho": "4 de 13 tirones de la 1.7.8 no traen causa, uno con +9,7 MB en un cuadro. Hay 47 RegisterEvent y 73 OnUpdate propios que no pasan por los embudos medidos.",
+  "solucion": "Una envoltura que mida OnEvent y OnUpdate propios y anote la causa si pasa de 6 ms, más un guardián en trampas.py que solo falle con los nuevos sin medir.",
+  "kpi": "Tirones sin causa por sesión: 31 % -> 0.",
+  "modelos": "MT: el banco no reproduce esos +9,7 MB. PP: 4 sin causa, 120 puntos sin medir. 2O: arreglar con datos, no adivinando. Inv: la envoltura no debe crear basura. CC: alto.",
+  "tamano": "mediano",
+  "archivos": [
+   "src/Alfa_Nucleo/Medidas.lua",
+   "src/Alfa_Nucleo/Kit/Ventanas.lua",
+   "tools/trampas.py"
+  ]
+ },
+ {
+  "n": 26,
+  "area": "optimizacion",
+  "titulo": "Saber qué parte de Alfa tarda en cargar al entrar",
+  "hecho": "La carga de Alfa al entrar varió de 542 ms a 10 099 ms en la 1.7.8, y solo se guarda un total: no se sabe cuál de los 21 addons tardó.",
+  "solucion": "Guardar el momento en que carga cada addon de Alfa y mostrar los tres más lentos en /alfa rendimiento y leer_juego.py, apartando los /reload.",
+  "kpi": "Addons con tiempo de carga conocido: 0 de 21 -> 21 de 21.",
+  "modelos": "MT: el banco carga de un disco rápido. PP: hecho el rango; no se sabe cuánto es de Alfa. 2O: con datos, cargar a pedido lo que no usas. Inv: medir no suma trabajo. CC: medio.",
+  "tamano": "chico",
+  "archivos": [
+   "motor/Alfa/Base/Ciclo.lua",
+   "src/Alfa_Nucleo/Medidas.lua",
+   "tools/leer_juego.py"
+  ]
+ },
+ {
+  "n": 27,
+  "area": "seguimiento",
+  "titulo": "Elegir una misión no te reabre el recuadro que cerraste",
+  "hecho": "Cerraste el recuadro con la × 8 veces y lo abriste a mano 1; su menú tiene 0 usos. Cada misión elegida (18 clics) lo vuelve a abrir (Seguida.lua:136).",
+  "solucion": "Si lo cerraste tú, elegir misión, cadena o «la más cerca» solo cambia la flecha. Se abre con su tecla o el menú. Una línea la primera vez: «Sigo con la flecha».",
+  "kpi": "Cierres con la × por misión elegida: 0,44 -> 0,05 o menos.",
+  "modelos": "MT: el banco abre el recuadro y lo da por bueno. PP: 8 de 9 movimientos fueron cerrarlo. 2O: va junto con la idea del objeto de misión. Inv: un novato debe saber cómo volver a verlo. CC: alto.",
+  "tamano": "chico",
+  "archivos": [
+   "src/Alfa_Rutas/Seguida.lua",
+   "src/Alfa_Rutas/Base.lua"
+  ]
+ },
+ {
+  "n": 28,
+  "area": "seguimiento",
+  "titulo": "Con el recuadro cerrado, la cuenta de tu misión bajo la flecha",
+  "hecho": "Juegas con el recuadro cerrado y la lista del juego oculta: afuera no ves «7/10» en ningún lado. La flecha tiene un renglón de cuenta que solo usan las misiones con tiempo.",
+  "solucion": "Si el recuadro no está a la vista, ese renglón dice lo que falta de la meta («Pantera joven 7/10» o «Lista: entrégala»), también para metas de un plan.",
+  "kpi": "Aperturas de Mis misiones por hora: ~3,1 -> 1,5 o menos.",
+  "modelos": "MT: el banco juega con el recuadro abierto. PP: no hay lista a la vista. 2O: menos aperturas son menos tirones al abrir. Inv: no cortar la meta (prueba_letras). CC: alto.",
+  "tamano": "mediano",
+  "archivos": [
+   "motor/Alfa/Nav/Arrow.lua",
+   "src/Alfa_Rutas/MotorFlecha.lua",
+   "src/Alfa_Rutas/Rastreador.lua"
+  ]
+ },
+ {
+  "n": 29,
+  "area": "seguimiento",
+  "titulo": "El objeto de misión no se pierde con el recuadro cerrado",
+  "hecho": "Con el recuadro cerrado los botones del paso se guardan y ninguno tiene tecla (/alfa confirmar dijo NO); el objeto de misión se usó 0 veces. Los atajos de esos botones están escondidos en una lista larga.",
+  "solucion": "La primera vez que un paso pide un objeto sin tecla ni recuadro: un aviso único con «Abrir el recuadro» o «Ponerle una tecla». En Atajos, un grupo «Botones del paso» arriba.",
+  "kpi": "Botones del paso con tecla: 0 -> 1 o más; la sonda pasa de NO a SÍ.",
+  "modelos": "MT: el banco probó con tecla; en el juego nadie la tiene. PP: 0 teclas y 0 usos. 2O: avisar si la tecla ya estaba ocupada. Inv: nunca en pelea ni repetido. CC: medio.",
+  "tamano": "chico",
+  "archivos": [
+   "src/Alfa_Comodidades/Botones.lua",
+   "src/Alfa_Bienvenida/Teclas.lua"
+  ]
+ },
+ {
+  "n": 30,
+  "area": "seguimiento",
+  "titulo": "Entregaste la que seguías: te sugiere la más cercana",
+  "hecho": "Al entregar la misión elegida, Seguida.lua solo sugiere su cadena; sin cadena vuelve a la guía de antes. Abres Mis misiones 76 veces para elegir la siguiente y Alfa ya sabe cuál queda más cerca.",
+  "solucion": "Sin cadena, una línea por 1-2 min: «La más cercana: X (a 2 min) · Seguirla». En el recuadro si está abierto; si no, un aviso corto. Nada se toma solo.",
+  "kpi": "Elecciones de misión hechas desde la sugerencia: se miden; meta 50 % o más.",
+  "modelos": "MT: el banco sigue guías, tú saltas entre misiones. PP: el código solo ofrece la cadena. 2O: menos aperturas de ventana. Inv: no ofrecer si está en otro continente ni en pelea. CC: alto.",
+  "tamano": "chico",
+  "archivos": [
+   "src/Alfa_Rutas/Seguida.lua",
+   "src/Alfa_Rutas/Hacer.lua"
+  ]
+ },
+ {
+  "n": 31,
+  "area": "seguimiento",
+  "titulo": "«Tus misiones ›» en el clic derecho de la flecha",
+  "hecho": "El menú de la flecha (Flecha.lua) ofrece «La misión más cerca» pero no deja elegir cuál; el del recuadro solo abre la ventana. Para cambiar de misión abres Mis misiones.",
+  "solucion": "Un submenú «Tus misiones ›» con las 5 más cercanas (las listas primero, la que sigues marcada) en la flecha y en el menú del recuadro; «Ver todas» abre la página. Nada en pelea.",
+  "kpi": "Elecciones de misión sin abrir la ventana: 0 % -> 40 % o más.",
+  "modelos": "MT: diseñamos para elegir en la ventana. PP: el menú ya existe y es seguro. 2O: juntar las opciones parecidas para que no crezca. Inv: tope de 5. CC: alto.",
+  "tamano": "chico",
+  "archivos": [
+   "src/Alfa_Rutas/Flecha.lua",
+   "src/Alfa_Rutas/Rastreador.lua"
+  ]
+ },
+ {
+  "n": 32,
+  "area": "seguimiento",
+  "titulo": "Pasar el ratón por el recuadro no lo repinta entero",
+  "hecho": "Rs.Encima (Rastreador.lua:3801) repinta todo el recuadro al entrar y otra vez al salir el ratón, solo para mostrar el pie.",
+  "solucion": "Al pasar el ratón, solo mostrar u ocultar el pie; repintar entero solo si algo cambió.",
+  "kpi": "Repintados completos por pasada del ratón: 2 -> 0, sin cambio en la foto de regresión.",
+  "modelos": "MT: el banco no mueve el ratón como en pelea. PP: mostrar un botón no exige medir textos. 2O: el pie va abajo, no mueve nada. Inv: «Leer mi avance» con estado fresco. CC: alto.",
+  "tamano": "mediano",
+  "archivos": [
+   "src/Alfa_Rutas/Rastreador.lua"
+  ]
+ },
+ {
+  "n": 33,
+  "area": "seguimiento",
+  "titulo": "El registro de misiones se lee una vez por ráfaga",
+  "hecho": "Con cada bicho, MisionesTiempo, el aviso de misiones y el Diario leen el registro completo cada uno: unas 3 lecturas por ráfaga.",
+  "solucion": "Que los dos primeros usen lo que el Diario ya leyó, dejando su lectura propia solo de respaldo.",
+  "kpi": "Lecturas completas del registro por ráfaga: ~3 -> 1.",
+  "modelos": "MT: el juego manda más ráfagas que el banco. PP: un dato se lee una vez. 2O: menos basura en peleas largas. Inv: las misiones con tiempo siguen con su reloj. CC: alto.",
+  "tamano": "mediano",
+  "archivos": [
+   "src/Alfa_Comodidades/MisionesTiempo.lua",
+   "motor/Alfa/Quests/PartyChat.lua",
+   "src/Alfa_Nucleo/Diario.lua"
+  ]
+ },
+ {
+  "n": 34,
+  "area": "seguimiento",
+  "titulo": "Las guías terminadas o ya pasadas se guardan solas",
+  "hecho": "Tu guerrero tiene 6 pestañas de guía: 2 terminadas y 2 de niveles muy atrás.",
+  "solucion": "Al entrar y al subir de nivel, mover en silencio a «Cerradas» las terminadas o pasadas de nivel (se reabren con un clic); nunca la activa ni una de oficio.",
+  "kpi": "Pestañas terminadas o pasadas abiertas: 4 de 6 -> 0.",
+  "modelos": "MT: el banco empieza limpio; tú arrastras semanas. PP: terminadas y pasadas es un hecho. 2O: la flecha no te lleva a zonas viejas. Inv: van a Cerradas, no se borran. CC: alto.",
+  "tamano": "chico",
+  "archivos": [
+   "src/Alfa_Rutas/Motor.lua",
+   "src/Alfa_Rutas/EnCurso.lua"
+  ]
+ },
+ {
+  "n": 35,
+  "area": "seguimiento",
+  "titulo": "Dentro de la mazmorra, la guía de afuera descansa",
+  "hecho": "Las tareas de la guía de nivel siguen corriendo cada 1-2 s dentro de mazmorras, donde el juego no da tu lugar; el modo mazmorra solo duerme a Recolección (Reloj.lua:84).",
+  "solucion": "Dormir también la guía de afuera dentro de una instancia, salvo si la meta es de esa mazmorra; al salir, revisar en el primer cuadro.",
+  "kpi": "Corridas de la guía por minuto dentro de una mazmorra: 30-90 -> 0.",
+  "modelos": "MT: el banco da posición adentro y el juego no. PP: sin lugar, revisar si te moviste no sirve. 2O: más presupuesto al salir de la pelea. Inv: las misiones de adentro se cuentan por el Diario. CC: alto.",
+  "tamano": "chico",
+  "archivos": [
+   "src/Alfa_Nucleo/Reloj.lua",
+   "src/Alfa_Rutas/MotorFlecha.lua"
+  ]
+ },
+ {
+  "n": 36,
+  "area": "seguimiento",
+  "titulo": "La flecha cuenta sus clics",
+  "hecho": "Lo único que tienes siempre a la vista es la flecha, y ni su menú, ni «Otro lugar», ni la placa de llegada cuentan sus usos (Flecha.lua y Arrow.lua: 0).",
+  "solucion": "Contar cada opción de la flecha, solo en tu PC, y mostrarlo en «Qué usas de Alfa».",
+  "kpi": "Acciones de la flecha medidas: 0 de ~10 -> 10 de 10.",
+  "modelos": "MT: ya pasó con el recuadro (menú 0, cerrar 8). PP: sin número no hay «sobra». 2O: alimenta las ideas 30-31. Inv: el conteo tiene tope. CC: alto.",
+  "tamano": "chico",
+  "archivos": [
+   "src/Alfa_Rutas/Flecha.lua",
+   "motor/Alfa/Nav/Arrow.lua",
+   "tools/leer_juego.py"
+  ]
+ },
+ {
+  "n": 37,
+  "area": "seguimiento",
+  "titulo": "«La historia sigue» también con el recuadro cerrado",
+  "hecho": "La siguiente misión de una cadena solo se sugiere como línea del recuadro por 120 s; con el recuadro cerrado nunca la ves. Se tomó 0 veces en 4 días.",
+  "solucion": "Si el recuadro está cerrado, ir al renglón de la flecha o a un aviso que se va al tomarla; esperar hasta cambiar de zona o 10 min. Contar ofrecidas y tomadas.",
+  "kpi": "Cadenas ofrecidas y tomadas: no se cuentan -> se cuentan; meta 50 % tomadas.",
+  "modelos": "MT: el banco acepta al instante. PP: el 0 es un hecho; la causa no. 2O: solo si no sigues otra cosa. Inv: misiones de Forever sin datos se cuentan aparte. CC: medio.",
+  "tamano": "chico",
+  "archivos": [
+   "src/Alfa_Rutas/Seguida.lua",
+   "src/Alfa_Rutas/Rastreador.lua"
+  ]
+ },
+ {
+  "n": 38,
+  "area": "seguimiento",
+  "titulo": "Un plan por plantilla: el nuevo toma el lugar del viejo",
+  "hecho": "Tienes 2 planes de oro y 2 de «rápido» repetidos; Planes solo evita repetir si todo es idéntico. Limpiaste a mano 4 veces.",
+  "solucion": "Al crear desde una plantilla que ya tienes sin terminar, el nuevo reemplaza al viejo, guardando lo hecho, con «Deshacer».",
+  "kpi": "Planes repetidos por plantilla: 2 -> 1 o menos; limpiezas a mano: 4 -> 1 o menos.",
+  "modelos": "MT: el banco crea un plan una vez. PP: los repetidos están en lo guardado. 2O: menos trabajo de revisión. Inv: si querías dos, «Deshacer». CC: alto.",
+  "tamano": "chico",
+  "archivos": [
+   "src/Alfa_Rutas/Planes.lua"
+  ]
+ },
+ {
+  "n": 39,
+  "area": "mapa",
+  "titulo": "Saber qué usas: mapa, entradas, buscadores y avisos",
+  "hecho": "El uso no cuenta el mapa (lo abre la M), ni por dónde abres Alfa, ni los buscadores y filtros, ni qué haces con los avisos (Uso.lua). Así «menos es más» se decide a ciegas.",
+  "solucion": "Contar, solo en tu PC: botones y capas del mapa, puertas de entrada (tecla, minimapa, Esc, recuadro), búsquedas terminadas (sin guardar el texto) y si cada aviso se tocó o se fue solo.",
+  "kpi": "Lugares medidos: 0 -> mapa, 5 entradas, 5 buscadores y todos los avisos; 7 días antes de decidir.",
+  "modelos": "MT: solo tu juego dice qué usas. PP: hoy no se cuenta. 2O: con datos se quitan capas y avisos sin quejas. Inv: contar no debe costar (una suma, con tope). CC: alto.",
+  "tamano": "chico",
+  "archivos": [
+   "src/Alfa_Nucleo/Uso.lua",
+   "src/Alfa_Mundo/Ventana.lua",
+   "motor/Alfa/UI/Options.lua",
+   "tools/leer_juego.py"
+  ]
+ },
+ {
+  "n": 40,
+  "area": "mapa",
+  "titulo": "Una sola capa para quién te da misiones",
+  "hecho": "«Misiones que puedes aceptar» y «Misiones por color» pintan lo mismo y cada una arma su propio índice de misiones.",
+  "solucion": "Una sola capa con los pines de la primera y el color de dificultad de la segunda; una migración la deja prendida si tenías cualquiera.",
+  "kpi": "Capas para lo mismo: 2 -> 1; índices armados por sesión: 2 -> 1.",
+  "modelos": "MT: verificar que no se pierdan misiones aprendidas de Forever. PP: dos índices, dos capas. 2O: panel más corto y menos memoria. Inv: comparar listas antes y después. CC: alto.",
+  "tamano": "mediano",
+  "archivos": [
+   "src/Alfa_Mundo/MisionesColor.lua",
+   "src/Alfa_Mundo/MisionesMapa.lua",
+   "src/Alfa_Mundo/Capas.lua"
+  ]
+ },
+ {
+  "n": 41,
+  "area": "mapa",
+  "titulo": "Raros: una sola capa en vez de dos",
+  "hecho": "«Raros en el mapa» y «Raros de tu zona» salen del mismo índice y pueden salir encimados.",
+  "solucion": "Fundirlas en «Raros de tu zona», con reaparición y «recién visto» en un pin; mientras, que una tape a la otra (CUBRE).",
+  "kpi": "Capas de raros: 2 -> 1; pines encimados: los de hoy -> 0.",
+  "modelos": "MT: no perder raros vistos solo en Forever. PP: un índice, dos capas. 2O: panel más corto. Inv: los tesoros quedan aparte. CC: alto.",
+  "tamano": "chico",
+  "archivos": [
+   "src/Alfa_Mundo/RarosPines.lua",
+   "src/Alfa_Mundo/Pines.lua",
+   "src/Alfa_Mundo/Capas.lua"
+  ]
+ },
+ {
+  "n": 42,
+  "area": "mapa",
+  "titulo": "El mapa suelta su terreno al cerrarlo",
+  "hecho": "El mapa guarda hasta 440 piezas de terreno y no las suelta al cerrarlo (Lienzo.lua); se quedan en memoria toda la sesión.",
+  "solucion": "2 min después de cerrarlo, fuera de pelea, soltar el terreno; al reabrir se pide otra vez con su fundido.",
+  "kpi": "Piezas cargadas 5 min después de cerrar: hasta 440 -> 0; reabrir antes de 2 min: sin cambios.",
+  "modelos": "MT: la memoria de texturas no sale en el banco. PP: no se sueltan al cerrar. 2O: reabrir tarde cuesta unos cuadros. Inv: nunca en pelea. CC: alto.",
+  "tamano": "chico",
+  "archivos": [
+   "src/Alfa_Mundo/Lienzo.lua",
+   "src/Alfa_Mundo/Ventana.lua"
+  ]
+ },
+ {
+  "n": 43,
+  "area": "mapa",
+  "titulo": "Dónde caíste hoy, en el mapa",
+  "hecho": "Moriste 24 veces el 13/12 y 20 el 11/12, y Alfa no guarda dónde caes fuera de instancias.",
+  "solucion": "Una capa «Dónde caíste hoy»: una calavera tenue por caída, con la hora y qué te tumbó; se borra con el rastro del día. Sin avisos.",
+  "kpi": "Caídas del día con su lugar: 0 % -> 100 % fuera de instancias; menos de 1 KB al día (tope 50).",
+  "modelos": "MT: en pelea la posición puede ser secreta: sin dato, no se anota. PP: mueres mucho y no se guarda dónde. 2O: luego puede ayudar a Peligros. Inv: tope y tenues. CC: alto.",
+  "tamano": "chico",
+  "archivos": [
+   "src/Alfa_Mundo/Rastro.lua",
+   "src/Alfa_Mundo/Capas.lua",
+   "src/Alfa_Combate/Caida.lua"
+  ]
+ },
+ {
+  "n": 44,
+  "area": "mapa",
+  "titulo": "Los jefes que marcas en el plano, en la siguiente versión",
+  "hecho": "Solo 1 de 4 mazmorras de Forever con plano real tiene jefes y entrada en su lugar. Los que tú marcas se guardan, pero ninguna herramienta los lee.",
+  "solucion": "Que tools/aprende.py lea tus marcas (solo números) y las pase a LugaresForever.lua, con revisión a mano.",
+  "kpi": "Mazmorras de Forever con jefes en su lugar: 1 de 4 -> 4 de 4 cuando las marques.",
+  "modelos": "MT: Forever no da tu lugar adentro; tus marcas son lo único real. PP: se guardan y no se usan. 2O: la brújula deja de ser esquema. Inv: revisar contra el plano. CC: alto.",
+  "tamano": "chico",
+  "archivos": [
+   "tools/aprende.py",
+   "src/Alfa_Mazmorras/LugaresForever.lua"
+  ]
+ },
+ {
+  "n": 45,
+  "area": "mapa",
+  "titulo": "La lupa del mapa encuentra PNJ, mazmorras y coordenadas",
+  "hecho": "La lupa solo busca continentes, zonas, ciudades y tus marcadores; /alfa ir ya encuentra PNJ y /way entiende coordenadas.",
+  "solucion": "Que la lupa use la misma búsqueda de /alfa ir, sume mazmorras por nombre y entienda «45 60». Clic: el mapa va ahí; Mayús+clic: la flecha.",
+  "kpi": "Tipos que encuentra la lupa: 3 -> 6.",
+  "modelos": "MT: PNJ de Forever solo si Alfa los aprendió. PP: dos buscadores que no se hablan. 2O: menos comandos que recordar. Inv: solo números si el texto entero son dos números. CC: alto.",
+  "tamano": "chico",
+  "archivos": [
+   "src/Alfa_Mundo/Buscar.lua",
+   "src/Alfa_Mundo/Ir.lua"
+  ]
+ },
+ {
+  "n": 46,
+  "area": "mapa",
+  "titulo": "Los peligros rojos también en el minimapa",
+  "hecho": "Los élites que te pasan por 3+ niveles solo se ven abriendo el mapa (Peligros.lua:527, minimapa apagado). Juegas solo y mueres seguido.",
+  "solucion": "Pasar al minimapa solo los peligros rojos, máximo 5, tenues; con su interruptor y respetando el Modo limpio.",
+  "kpi": "Peligros rojos visibles sin abrir el mapa: 0 -> hasta 5.",
+  "modelos": "MT: zonas de Forever pueden no tener datos. PP: mueres mucho; cuántas por élite, lo dirá Caída. 2O: puede asustar de más: solo rojos. Inv: medir el costo del minimapa. CC: medio.",
+  "tamano": "chico",
+  "archivos": [
+   "src/Alfa_Mundo/Peligros.lua",
+   "src/Alfa_Mundo/Capas.lua"
+  ]
+ },
+ {
+  "n": 47,
+  "area": "mapa",
+  "titulo": "«Ver en el mapa» una sola misión",
+  "hecho": "Mis misiones es tu página más abierta, pero nada abre el mapa en una misión: hay que prender una capa que enseña todas.",
+  "solucion": "En el menú del renglón de la misión, «Ver en el mapa»: abre el mapa encuadrado en esa misión y la pinta sola, sin tocar tus capas.",
+  "kpi": "Clics para ver dónde se hace una misión: 3+ -> 1.",
+  "modelos": "MT: misiones de Forever sin lugar aprendido: el botón no sale. PP: no hay camino de la página al mapa. 2O: menos capas fijas prendidas. Inv: la capa temporal se va al cerrar. CC: alto.",
+  "tamano": "mediano",
+  "archivos": [
+   "src/Alfa_Rutas/Pagina.lua",
+   "src/Alfa_Mundo/MisionesMapa.lua",
+   "src/Alfa_Mundo/Ventana.lua"
+  ]
+ },
+ {
+  "n": 48,
+  "area": "mapa",
+  "titulo": "El globo del pin dice cuánto tardas, aun en otro continente",
+  "hecho": "El globo de cada pin dice yardas, pero «en otro continente no dice nada» (DistanciaPines.lua), aunque Alfa ya calcula tiempos de viaje.",
+  "solucion": "En otro continente, «~14 min de viaje (barco)»; lejos en el mismo, el tiempo junto a las yardas. Solo al pasar el ratón, recordado unos segundos.",
+  "kpi": "Pines lejanos con tiempo: 0 % -> 100 % de los que se pueden estimar.",
+  "modelos": "MT: el barco depende de cuándo sale: se dice «~». PP: el dato existe y no se usa. 2O: decides mejor si vale ir. Inv: usar la estimación barata. CC: alto.",
+  "tamano": "chico",
+  "archivos": [
+   "src/Alfa_Mundo/DistanciaPines.lua",
+   "motor/Alfa/Viaje/Velocidad.lua"
+  ]
+ },
+ {
+  "n": 49,
+  "area": "mapa",
+  "titulo": "La entrada de la mazmorra dice tus misiones de ahí",
+  "hecho": "El pin de entrada dice niveles y jefes, pero no tus misiones de adentro; esa cuenta solo la muestra la brújula ya dentro.",
+  "solucion": "El globo de la entrada suma «Tienes 2 misiones aquí» (con Mayús, cuáles). Si son 0, nada.",
+  "kpi": "Entradas que dicen tus misiones de ahí: 0 -> todas las que tengan alguna.",
+  "modelos": "MT: en Forever puede faltar qué misión es de qué mazmorra. PP: la cuenta existe y solo se usa adentro. 2O: decides antes de ir. Inv: dos líneas como mucho en el globo. CC: alto.",
+  "tamano": "chico",
+  "archivos": [
+   "src/Alfa_Mazmorras/Capa.lua",
+   "src/Alfa_Mazmorras/Vuelta.lua"
+  ]
+ },
+ {
+  "n": 50,
+  "area": "filtrados",
+  "titulo": "La Enciclopedia filtra sin trabarse",
+  "hecho": "Al terminar sus tareas, la Enciclopedia busca y cuenta todo el catálogo en un cuadro (Ventana.lua:1214, Catalogo.lua:1140): tirones de 35-74 ms.",
+  "solucion": "Buscar por partes: primero el tipo que ves y sus primeras filas, luego las cuentas de los demás; si escribes otra letra, se deja la búsqueda vieja.",
+  "kpi": "Tirón más largo con la Enciclopedia abierta: 74 ms -> 16 ms o menos; la sonda «Alfa sin tirones» pasa a SÍ.",
+  "modelos": "MT: el catálogo del banco es más chico. PP: buscar y contar son de un jalón. 2O: las cuentas llegan un instante después. Inv: cada búsqueda con su turno. CC: alto.",
+  "tamano": "mediano",
+  "archivos": [
+   "src/Alfa_Enciclopedia/Ventana.lua",
+   "src/Alfa_Enciclopedia/Catalogo.lua"
+  ]
+ },
+ {
+  "n": 51,
+  "area": "filtrados",
+  "titulo": "Buscar un ajuste no carga todos los datos de misiones",
+  "hecho": "Escribir 3 letras en el buscador de Ajustes recorre las misiones de AlfaDatos y lo carga entero (Options.lua:1979, DatosPropios.lua:1411), aunque busques «sonido».",
+  "solucion": "Si los datos aún no están cargados, el grupo Misiones muestra «Buscar también en las misiones» en vez de cargar solo.",
+  "kpi": "Cargas de datos causadas por buscar un ajuste: 1 por sesión -> 0.",
+  "modelos": "MT: en el banco los datos suelen estar cargados. PP: buscar llama a cargar. 2O: un clic de más para quien busca misiones ahí. Inv: revisar que PNJ y objetos tampoco carguen a escondidas. CC: medio.",
+  "tamano": "chico",
+  "archivos": [
+   "motor/Alfa/UI/Options.lua"
+  ]
+ },
+ {
+  "n": 52,
+  "area": "filtrados",
+  "titulo": "Tus misiones salen primero en el buscador, con zona y nivel",
+  "hecho": "El buscador muestra las 5 primeras misiones por número, sin mirar tu registro, sin zona ni nivel, y su clic abre una ficha en vez de llevarte.",
+  "solucion": "Un grupo «Tus misiones» arriba con las de tu registro (clic: te lleva; Mayús: ficha) y debajo de cada misión «Nv 32 · zona».",
+  "kpi": "Una misión de tu registro buscada sale primera: 0 % -> 100 % (banco).",
+  "modelos": "MT: títulos de Forever pueden tardar o venir secretos: leer con N.Texto. PP: orden por número, tope 5. 2O: llegar sin abrir Mis misiones. Inv: el subtítulo se esconde si no cabe. CC: alto.",
+  "tamano": "chico",
+  "archivos": [
+   "motor/Alfa/UI/Options.lua"
+  ]
+ },
+ {
+  "n": 53,
+  "area": "filtrados",
+  "titulo": "Filtro «Zona» en las misiones de la Enciclopedia",
+  "hecho": "Objetos y PNJ tienen filtro de zona con «Donde estoy», pero Misiones solo tiene Nivel y «Para mí», aunque el índice por zona ya existe.",
+  "solucion": "El mismo filtro «Zona» en Misiones; con «Para mí» da «lo que aún puedo hacer aquí», y se puede guardar en Mis búsquedas.",
+  "kpi": "Clics para ver las misiones que te quedan aquí: 4+ -> 2.",
+  "modelos": "MT: misiones de Forever sin área no saldrán: decirlo. PP: el índice existe. 2O: útil para subir de nivel. Inv: en cuevas usar la zona madre. CC: alto.",
+  "tamano": "mediano",
+  "archivos": [
+   "src/Alfa_Enciclopedia/Ventana.lua",
+   "src/Alfa_Enciclopedia/Catalogo.lua"
+  ]
+ },
+ {
+  "n": 54,
+  "area": "filtrados",
+  "titulo": "«Lo que cae aquí» desde tu mazmorra",
+  "hecho": "El botín por lugar funciona en mazmorras, pero nada en Mazmorras ni en la tarjeta de mazmorra de Mis misiones lleva a él: hoy son 3-4 clics en la Enciclopedia.",
+  "solucion": "Un enlace «Lo que cae aquí» en la tarjeta de tu mazmorra y en su ficha, fuera de pelea.",
+  "kpi": "Clics para ver el botín de la mazmorra donde estás: 3-4 -> 1.",
+  "modelos": "MT: adentro los textos son secretos; la lista usa datos, no globos. PP: el camino existe pero escondido. 2O: espera al fin de la pelea. Inv: la cola se pausa en combate. CC: medio.",
+  "tamano": "chico",
+  "archivos": [
+   "src/Alfa_Rutas/Pagina.lua",
+   "src/Alfa_Mazmorras/Vista.lua"
+  ]
+ },
+ {
+  "n": 55,
+  "area": "filtrados",
+  "titulo": "Cada zona de «Por terminar» te lleva con un clic",
+  "hecho": "La cabecera de cada grupo solo tiene «Ver/Ocultar», con 0 clics en 4 días; tocaste renglones de misión 18 veces.",
+  "solucion": "Cambiar ese enlace por «Ir»: la flecha a la más cercana del grupo (o a la entrada si es mazmorra). Plegar queda en el nombre del grupo.",
+  "kpi": "Clics para ir a la zona más cercana: 2 -> 1; uso de «Ir» medido.",
+  "modelos": "MT: no sabemos qué modo de agrupar usas. PP: 0 clics en plegar. 2O: plegar sin querer solo dura la sesión. Inv: elegir la primera con tiempo medido. CC: alto.",
+  "tamano": "chico",
+  "archivos": [
+   "src/Alfa_Rutas/Pagina.lua",
+   "src/Alfa_Rutas/MisMisionesZonas.lua"
+  ]
+ },
+ {
+  "n": 56,
+  "area": "filtrados",
+  "titulo": "Las misiones grises se ven en su lista",
+  "hecho": "Las grises solo se avisan en una tarjeta plegada que nunca abres; en «Por terminar» se ven igual que las demás, aunque Alfa ya sabe cuáles son.",
+  "solucion": "Las grises van al final de su grupo, en tono apagado, con «gris: ya no vale la pena». Nada se abandona solo.",
+  "kpi": "Grises marcadas a la vista: 0 -> todas.",
+  "modelos": "MT: sin datos cargados no se marca nada. PP: la tarjeta está escondida. 2O: puede liberar espacio en el registro. Inv: decir «no vale la pena», no «suéltala». CC: alto.",
+  "tamano": "chico",
+  "archivos": [
+   "src/Alfa_Rutas/Pagina.lua",
+   "src/Alfa_Rutas/Grises.lua"
+  ]
+ },
+ {
+  "n": 57,
+  "area": "filtrados",
+  "titulo": "Mis misiones no se rehace con cada botín",
+  "hecho": "Con Mis misiones abierta, cada cambio de bolsas la rehace entera (Pagina.lua:418), aunque el avance ya llega por el Diario.",
+  "solucion": "Con un cambio de bolsas, rehacer solo si cambió algo que la página muestra (misiones listas u objeto de misión).",
+  "kpi": "Repintados al vender 10 objetos con la página abierta: hasta 10 -> 0.",
+  "modelos": "MT: el comerciante dispara muchos eventos. PP: la página escucha bolsas. 2O: menos basura. Inv: «junta 10» debe pasar a Listas igual. CC: medio.",
+  "tamano": "chico",
+  "archivos": [
+   "src/Alfa_Rutas/Pagina.lua"
+  ]
+ },
+ {
+  "n": 58,
+  "area": "filtrados",
+  "titulo": "El buscador de Alfa también busca en tus bolsas y banco",
+  "hecho": "Alfa ya sabe buscar en bolsas y banco de todos tus personajes, pero solo desde la página Bolsas, que nunca abriste.",
+  "solucion": "Un grupo «En tus bolsas y banco» en el buscador, hasta 5 objetos con dónde están («7 en bolsas · 5 en banco»). Solo lee lo guardado.",
+  "kpi": "Saber si tienes un material lejos del banco: abrir una página que no usas -> escribirlo en el buscador.",
+  "modelos": "MT: el banco del juego solo está al día tras visitarlo: decir «la última vez». PP: la función existe y no se ve. 2O: menos viajes al banco. Inv: tope de 5, lo tuyo primero. CC: alto.",
+  "tamano": "chico",
+  "archivos": [
+   "motor/Alfa/UI/Options.lua",
+   "src/Alfa_Bolsas/Todos.lua"
+  ]
+ },
+ {
+  "n": 59,
+  "area": "filtrados",
+  "titulo": "Dentro de una mazmorra, Mis misiones enseña lo de ahí",
+  "hecho": "Adentro, Mis misiones pone primero lo de la mazmorra, pero los demás grupos siguen abiertos debajo y nunca usas «Ocultar».",
+  "solucion": "Dentro de una instancia, los grupos de otras zonas empiezan plegados (solo esa visita), con «y N misiones de otras zonas».",
+  "kpi": "Renglones dentro de una mazmorra con 20 misiones: ~20 -> las de ahí + 1 línea.",
+  "modelos": "MT: los títulos pueden ser secretos; el grupo sale de los datos. PP: todo sigue abierto. 2O: menos trabajo al pintar. Inv: si no se sabe la mazmorra, no plegar. CC: medio.",
+  "tamano": "chico",
+  "archivos": [
+   "src/Alfa_Rutas/MisMisionesZonas.lua",
+   "src/Alfa_Rutas/Pagina.lua"
+  ]
+ },
+ {
+  "n": 60,
+  "area": "filtrados",
+  "titulo": "El botín de las mazmorras de Forever suma lo que venciste",
+  "hecho": "«Lo que cae donde estoy» solo suma criaturas aprendidas en zonas abiertas (DatosBotin.lua:363); en tu juego salen 6 de 8 que venciste.",
+  "solucion": "Al contar botín dentro, anotar también el mapa de la instancia (si no es secreto) y sumarlo a la lista de esa mazmorra.",
+  "kpi": "Criaturas vencidas que salen en su lista: 6 de 8 -> 8 de 8.",
+  "modelos": "MT: probar con FIEL_MAZMORRA y confirmar en el juego. PP: la rama de mazmorras no suma lo aprendido. 2O: mejora para todos con la manada. Inv: si el mapa es secreto, no se anota. CC: medio-bajo.",
+  "tamano": "mediano",
+  "archivos": [
+   "src/Alfa_Nucleo/DatosBotin.lua",
+   "src/Alfa_Nucleo/Aprende.lua"
+  ]
+ },
+ {
+  "n": 61,
+  "area": "interfaz",
+  "titulo": "Nivel, color y «De grupo» en cada misión de Mis misiones",
+  "hecho": "Los renglones solo llevan título, lo que falta y minutos; Alfa ya sabe el nivel y si es de grupo, pero no lo muestra. Juegas solo y mueres seguido.",
+  "solucion": "Cada renglón lleva «[38]» con el color de dificultad del juego (respetando el modo daltónico) y la insignia «De grupo» cuando aplica.",
+  "kpi": "Renglones con nivel: 0 % -> 100 % de los que tienen nivel conocido.",
+  "modelos": "MT: misiones de Forever pueden no traer nivel. PP: el dato existe y no se pinta. 2O: eliges mejor yendo solo. Inv: el nivel va aparte del título para no cortarlo. CC: alto.",
+  "tamano": "chico",
+  "archivos": [
+   "src/Alfa_Rutas/Hacer.lua",
+   "src/Alfa_Rutas/Pagina.lua"
+  ]
+ },
+ {
+  "n": 62,
+  "area": "interfaz",
+  "titulo": "Tu montura a la vista en Inicio cuando ya casi toca",
+  "hecho": "La tarjeta «camino a tu montura» vive en «Cómo voy», que nunca abriste. Eres nivel 37 y ya tocaste «Mi primera montura».",
+  "solucion": "Del 36 al 39, sin montura, la portada usa un renglón libre de abajo: «Montura: te faltan 2 niveles y 34 de oro · Ver». La franja del lobo no se toca.",
+  "kpi": "Veces que ves el camino a tu montura: 0 -> en cada visita a Inicio del 36 al 39.",
+  "modelos": "MT: el precio cambia con la reputación: «aproximado». PP: la tarjeta está en una página sin visitas. 2O: se va sola al tenerla. Inv: solo si sobra un renglón. CC: alto.",
+  "tamano": "chico",
+  "archivos": [
+   "src/Alfa_Inicio/Portada.lua",
+   "src/Alfa_Inicio/Montura.lua"
+  ]
+ },
+ {
+  "n": 63,
+  "area": "interfaz",
+  "titulo": "«Mientras entrabas: Ver» sin mandarte a otra página",
+  "hecho": "Ese «Ver» abre «Cómo voy» (Portada.lua:161), que tiene 0 visitas; nunca lo tocaste.",
+  "solucion": "«Ver» abre ahí mismo un menú con lo guardado al entrar, cada cosa con su acción, y al final «Ver todo en Lo que me perdí».",
+  "kpi": "Páginas cambiadas para leerlo: 1 -> 0; toques en «Ver»: 0 -> se miden.",
+  "modelos": "MT: probar con la entrada en silencio del banco. PP: lleva a una página sin visitas. 2O: la portada sigue siendo una pantalla. Inv: tope de 5 cosas. CC: alto.",
+  "tamano": "chico",
+  "archivos": [
+   "src/Alfa_Inicio/Portada.lua",
+   "src/Alfa_Nucleo/Entrada.lua"
+  ]
+ },
+ {
+  "n": 64,
+  "area": "interfaz",
+  "titulo": "«Mi manada» compacta cuando nadie más usa Alfa",
+  "hecho": "Nadie más con Alfa entre 22 conectados; en Mi manada solo tocaste «Seguir» y quedan 14 botones apagados con el mismo aviso repetido.",
+  "solucion": "Sin respuesta en la sesión, guarida, llamado y plano se juntan en un renglón; se abren solos en cuanto alguien responde.",
+  "kpi": "Botones apagados a la vista: ~6 -> 1 renglón.",
+  "modelos": "MT: el banco simula lobos. PP: 0 de 22. 2O: página más ligera. Inv: decidir con la sesión, no con el primer segundo. CC: alto.",
+  "tamano": "mediano",
+  "archivos": [
+   "src/Alfa_Manada/Pagina.lua"
+  ]
+ },
+ {
+  "n": 65,
+  "area": "interfaz",
+  "titulo": "Esconder del menú las páginas que nunca abres",
+  "hecho": "8 páginas del menú tienen 0 visitas en 4 días. Solo existe el modo Sencillo, que esconde una lista fija, no las tuyas.",
+  "solucion": "Con 7 días medidos, una tarjeta en Ajustes (no un aviso) ofrece esconderlas con casillas; siguen en el buscador y se vuelven con un clic.",
+  "kpi": "Entradas del menú: 17 -> las que decidas; escondidas sin querer: 0.",
+  "modelos": "MT: 4 días no alcanzan: por eso 7. PP: 0 visitas es un hecho; esconder es tu decisión. 2O: menos páginas armadas. Inv: N.Abrir las abre igual. CC: alto.",
+  "tamano": "mediano",
+  "archivos": [
+   "src/Alfa_Nucleo/Modo.lua",
+   "motor/Alfa/UI/Options.lua"
+  ]
+ },
+ {
+  "n": 66,
+  "area": "interfaz",
+  "titulo": "«Mi primera montura» se abre sin tirón",
+  "hecho": "Tocarla dio 47 ms: la ficha recorre en el mismo cuadro todo lo que vende el vendedor (Coleccion.lua:729-745).",
+  "solucion": "Pintar primero lo que ya se sabe (nivel, equitación, oro) y las monturas del vendedor en el cuadro siguiente, recordándolas por vendedor.",
+  "kpi": "Cuadro más largo al abrir la ficha: 47 ms -> menos de 20 ms.",
+  "modelos": "MT: en el juego el catálogo puede no estar cargado. PP: tirón medido al clic. 2O: el patrón sirve a otras fichas. Inv: reservar el alto para que no salte. CC: alto.",
+  "tamano": "chico",
+  "archivos": [
+   "src/Alfa_Enciclopedia/Coleccion.lua"
+  ]
+ },
+ {
+  "n": 67,
+  "area": "interfaz",
+  "titulo": "«Estilo y sonido» más corta: copias y errores plegados",
+  "hecho": "La página muestra siempre perfiles, respaldos y errores; sus 25 botones quedaron sin tocar.",
+  "solucion": "Juntarlos bajo «Copias, perfiles y errores ›», plegado y con la cuenta de errores en el renglón; «Reportar» se queda a la vista.",
+  "kpi": "Alto de la página: -40 %.",
+  "modelos": "MT: con 2 visitas no sabemos qué buscas ahí. PP: 25 botones, 0 clics. 2O: correr indice_ajustes.py para el buscador. Inv: el buscador debe desplegar lo que encuentra. CC: alto.",
+  "tamano": "chico",
+  "archivos": [
+   "src/Alfa_Bienvenida/Pagina.lua",
+   "tools/indice_ajustes.py"
+  ]
+ },
+ {
+  "n": 68,
+  "area": "interfaz",
+  "titulo": "Mis misiones: tu lista primero, sin tarjeta grande vacía",
+  "hecho": "La página abre con una tarjeta de 60 px; sin nada listo dice «Ninguna misión lista» con un botón de 0 usos y empuja tu lista hacia abajo.",
+  "solucion": "Con misiones listas, igual que hoy; sin ninguna, una línea delgada arriba de la lista. La que sigues va primero.",
+  "kpi": "Alto antes de tu primera misión sin nada listo: 60 px -> 24 px o menos.",
+  "modelos": "MT: diseñamos pensando en un botón que nadie usa. PP: lo más usado va arriba. 2O: con las ideas 28-31 la abrirás menos. Inv: «Misiones cerca» sigue en la línea. CC: alto.",
+  "tamano": "chico",
+  "archivos": [
+   "src/Alfa_Rutas/Pagina.lua"
+  ]
+ },
+ {
+  "n": 69,
+  "area": "interfaz",
+  "titulo": "Botones con nombre propio en el informe de uso",
+  "hecho": "El uso cuenta cada botón por su texto: varios «Ver», «Seguir» o «Elegir» de una misma página suman juntos y no se sabe cuál sobra.",
+  "solucion": "Un guardián que liste los textos repetidos por página y darles un nombre propio («bloque › texto»).",
+  "kpi": "Nombres repetidos por página: al menos 5 -> 0.",
+  "modelos": "MT: prueba_botones ya ve todos los botones. PP: la clave es el texto. 2O: los datos viejos dejan de compararse: anotar la versión. Inv: actualizar botones.json con razón. CC: alto.",
+  "tamano": "chico",
+  "archivos": [
+   "src/Alfa_Nucleo/Uso.lua",
+   "tools/botones.py"
+  ]
+ },
+ {
+  "n": 70,
+  "area": "interfaz",
+  "titulo": "Panel de capas: cuántos hay aquí y lo vacío en tenue",
+  "hecho": "El panel tiene unas 50 capas y cada fila solo dice su nombre, sin decir si hay algo en tu zona (PanelCapas.lua:29).",
+  "solucion": "Junto a cada capa, su cuenta en la zona a la vista («Peligros · 7»); las de 0 en tenue y un grupo vacío plegado. No se apaga nada.",
+  "kpi": "Filas con número: 0 -> todas las que pintan pines.",
+  "modelos": "MT: con datos parciales decir «0 que conozca Alfa». PP: el panel no da cuentas. 2O: menos necesidad del Modo limpio. Inv: solo leer tamaños, sin armar nada. CC: alto.",
+  "tamano": "chico",
+  "archivos": [
+   "src/Alfa_Mundo/PanelCapas.lua",
+   "src/Alfa_Mundo/Pines.lua"
+  ]
+ },
+ {
+  "n": 71,
+  "area": "ia",
+  "titulo": "Lya y la tarjeta del jefe dicen el mismo papel",
+  "hecho": "Lya (Jefes.lua:48) decide tu papel sin mirar tu actitud: un guerrero siempre sale «daño». La tarjeta del jefe sí sabe que en defensiva eres tanque.",
+  "solucion": "Que Lya pregunte el papel a Mazmorras cuando esté cargado y use el suyo solo de respaldo.",
+  "kpi": "Papeles distintos en la misma situación: 2 de 4 casos -> 0 de 4.",
+  "modelos": "MT: el banco prueba cada módulo aparte. PP: dos reglas distintas en el código. 2O: los consejos se mejoran en un solo lugar. Inv: si Mazmorras no cargó, queda lo de hoy. CC: alto.",
+  "tamano": "chico",
+  "archivos": [
+   "src/Alfa_Lya/Jefes.lua",
+   "src/Alfa_Mazmorras/EnVivo.lua"
+  ]
+ },
+ {
+  "n": 72,
+  "area": "ia",
+  "titulo": "Si vas solo a la mazmorra, consejos para uno",
+  "hecho": "Yendo solo, Lya te dice «Deja que el tanque lo tome…»: no hay papel «solo» y nadie revisa si estás en grupo (Jefes.lua).",
+  "solucion": "Un papel «solo» fuera de grupo: consejos de «todos» y de tanque, más unos cortos para uno («Jálalo lejos de los demás»). Sin avisos nuevos.",
+  "kpi": "Consejos que nombran tanque o grupo yendo solo: 1 de 3 -> 0.",
+  "modelos": "MT: el banco arma grupos de 5; tú vas solo. PP: no se consulta el grupo. 2O: abre paso a decir el nivel del jefe. Inv: no contar como solo el instante de entrar. CC: medio.",
+  "tamano": "chico",
+  "archivos": [
+   "src/Alfa_Lya/Jefes.lua",
+   "src/Alfa_Mazmorras/AntesDelJefe.lua"
+  ]
+ },
+ {
+  "n": 73,
+  "area": "ia",
+  "titulo": "Cuando un jefe te gana yendo solo: su nivel y el tuyo",
+  "hecho": "El aviso de caída (Intentos.lua:169) dice siempre «Respiren, esperen el maná» en plural. El 13/12 caíste 24 veces; Alfa ya sabe el nivel y si es élite.",
+  "solucion": "Solo y con 2 caídas ante el mismo jefe, la misma línea dice «Es nivel 42 de élite y eres 37: vuelve en 3-4 niveles». Solo con los datos ya cargados.",
+  "kpi": "Tercera caída seguida ante el mismo jefe yendo solo: se mide -> la mitad.",
+  "modelos": "MT: adentro los nombres son secretos: ir por número de encuentro. PP: texto fijo comprobado. 2O: puede llevar a misionar, que rinde más. Inv: sin nivel conocido, solo singular. CC: medio.",
+  "tamano": "chico",
+  "archivos": [
+   "src/Alfa_Mazmorras/Intentos.lua"
+  ]
+ },
+ {
+  "n": 74,
+  "area": "ia",
+  "titulo": "Tras varias caídas, «¿Qué me tumbó?» en vez de pedir a la manada",
+  "hecho": "Tras 3 caídas, Lya ofrece «Pedir ayuda a la manada» solo porque el módulo existe (Momentos.lua:147), aunque nadie más usa Alfa.",
+  "solucion": "Usar la misma regla que la tarjeta de élite: sin nadie en la red, el botón pasa a «¿Qué me tumbó?», que ya guarda la última caída.",
+  "kpi": "Botones del consuelo que llevan a nada: 1 de 2 -> 0.",
+  "modelos": "MT: el banco siempre tiene lobos. PP: la condición está en el código. 2O: te enseña Combate, que nunca abriste. Inv: si un lobo se conecta, vuelve la manada. CC: alto.",
+  "tamano": "chico",
+  "archivos": [
+   "src/Alfa_Lya/Momentos.lua",
+   "src/Alfa_Combate/Caida.lua"
+  ]
+ },
+ {
+  "n": 75,
+  "area": "ia",
+  "titulo": "«Tu ruta» calcula con tu ritmo, no con 25 s fijos",
+  "hecho": "Cada objetivo de misión vale 25 s fijos (Cerrar.lua:583, Rinde.lua:26); Alfa ya mide tu ritmo real, pero solo lo usan las guías.",
+  "solucion": "Multiplicar el trabajo de objetivos (no el camino) por tu ritmo medido, con tope 0,5-3 y solo con 5+ medidas.",
+  "kpi": "Error entre minutos prometidos y reales: se empieza a medir; meta 20 % o menos.",
+  "modelos": "MT: el banco mata a ritmo fijo. PP: constantes fijas comprobadas. 2O: cambia qué misiones «dan poco». Inv: el ritmo ya aparta AFK y vuelos. CC: medio.",
+  "tamano": "mediano",
+  "archivos": [
+   "src/Alfa_Rutas/Cerrar.lua",
+   "src/Alfa_Rutas/Rinde.lua",
+   "src/Alfa_Rutas/Hora.lua"
+  ]
+ },
+ {
+  "n": 76,
+  "area": "ia",
+  "titulo": "Las historias de Lya ocupan menos",
+  "hecho": "Lo guardado de Lya pesa ~180 KB, casi todo historias de misiones que se guardan siempre, aun con el modo «nunca»; la página Lya nunca se abrió.",
+  "solucion": "Con «nunca», no guardar; si no, solo título, zona y quién. Bajar el tope a 60 000 letras con migración y copia de respaldo.",
+  "kpi": "Peso de lo guardado de Lya: ~180 KB -> 80 KB o menos.",
+  "modelos": "MT: el banco no mide el tamaño real. PP: se guarda sin mirar el modo. 2O: entrar y guardar más ligero. Inv: copia antes de recortar. CC: medio.",
+  "tamano": "chico",
+  "archivos": [
+   "src/Alfa_Lya/Historias.lua"
+  ]
+ },
+ {
+  "n": 77,
+  "area": "ia",
+  "titulo": "Al nivel 40, Lya ofrece el plan de la montura",
+  "hecho": "En el 40 Lya prende la montura en «Cómo voy», página que nunca abres; tú usas Planes (32 veces) y ya tocaste «Mi primera montura».",
+  "solucion": "El globo de Lya del nivel 40 suma «Seguir el plan de la montura», si no lo sigues ya y no tienes montura.",
+  "kpi": "Clics del aviso a seguir la montura: sin camino -> 1.",
+  "modelos": "MT: el banco no sabe qué páginas usas. PP: el destino del aviso está en el código. 2O: la flecha te lleva al instructor. Inv: no ofrecer si ya la tienes. CC: alto.",
+  "tamano": "chico",
+  "archivos": [
+   "src/Alfa_Lya/Sugerencias.lua",
+   "src/Alfa_Rutas/Planes.lua"
+  ]
+ },
+ {
+  "n": 78,
+  "area": "ia",
+  "titulo": "Misión de élite o de grupo: según tu nivel",
+  "hecho": "La tarjeta de élite (Grupo.lua:139-160) sale igual para una misión de nivel 28 que de 40, sin mirar tu nivel.",
+  "solucion": "5+ niveles arriba: no sale; 2-4: «A tu nivel se puede solo con cuidado»; abajo: la de hoy con los niveles.",
+  "kpi": "Tarjetas siendo tú 5+ niveles arriba: todas -> 0.",
+  "modelos": "MT: llegas pasado de nivel a misiones viejas. PP: no se mira el nivel. 2O: más confianza en las que salen. Inv: sin niveles conocidos, queda la de hoy. CC: medio.",
+  "tamano": "chico",
+  "archivos": [
+   "src/Alfa_Rutas/Grupo.lua"
+  ]
+ },
+ {
+  "n": 79,
+  "area": "ia",
+  "titulo": "«Ponte esto»: saber por qué no salió ni una vez",
+  "hecho": "En ~6 h de juego, mucho en mazmorras, las ofertas de equipo marcan «nada medido»: solo se anota cuando una oferta sale, nunca por qué no salió.",
+  "solucion": "Al llegar una pieza nueva, anotar el motivo si no se ofrece (peor, sin datos, pelea, calma, apagado) y mostrarlo en leer_juego.py.",
+  "kpi": "Piezas nuevas con decisión medida: 0 % -> 100 %.",
+  "modelos": "MT: en el banco siempre llega una pieza mejor. PP: 0 ofertas; si hubo mejores, no se sabe. 2O: si es un freno, calla otras cosas útiles. Inv: tope de 30. CC: bajo hasta medir.",
+  "tamano": "chico",
+  "archivos": [
+   "src/Alfa_Bolsas/Mejora.lua",
+   "src/Alfa_Builds/Puntaje.lua",
+   "tools/leer_juego.py"
+  ]
+ },
+ {
+  "n": 80,
+  "area": "ia",
+  "titulo": "La manada descansa cuando nadie más usa Alfa",
+  "hecho": "Con 0 de 22 conectados usando Alfa, siguen corriendo unas 16 tareas de la manada (botín, logros, mentor, tablón…).",
+  "solucion": "Si en 10 min no se oyó a nadie, solo corren las tareas locales; las demás despiertan con el primer mensaje.",
+  "kpi": "Tareas de la manada sin lobos: ~16 -> 3 o menos.",
+  "modelos": "MT: el banco siempre simula lobos. PP: tareas contadas, censo en cero. 2O: el primer lobo espera un ciclo. Inv: marcar las tareas locales para que no se duerman. CC: medio.",
+  "tamano": "mediano",
+  "archivos": [
+   "src/Alfa_Manada/Util.lua",
+   "src/Alfa_Manada/Red.lua"
+  ]
+ }
+]

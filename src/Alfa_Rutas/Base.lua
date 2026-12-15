@@ -390,13 +390,29 @@ end
 -- viaje de Buscar cerca, un Llévame): el rastreador a la vista y las
 -- ventanas de Alfa cerradas (N.EmpezarRuta del núcleo). No para lo que pasa
 -- solo (el paso siguiente, la flecha que avanza sola).
-function M.Empezar()
+-- 1.7.9 (27): op.mision = elegiste una misión (su renglón, «La misión más cerca», la que sigue de una historia). Si
+-- cerraste el recuadro (ui.shown = false: 8 de cada 9 veces que lo tocabas era para cerrarlo), se queda cerrado y
+-- solo cambia la flecha; la primera vez, una línea dice que sigues con la flecha y cómo volver a verlo.
+function M.Empezar(op)
+	local cerrado = type(op) == "table" and op.mision and N.Ajuste("ui.shown") == false or false
 	if N.EmpezarRuta then
 		-- (1.7.0: si se pensó en el fondo, la ventana que abriste mientras tanto no se cierra)
-		N.EmpezarRuta(M.Tareas and M.Tareas.Pedida() or nil)
-	else
+		N.EmpezarRuta(M.Tareas and M.Tareas.Pedida() or nil, cerrado)
+	elseif not cerrado then
 		N.PonerAjuste("ui.shown", true)
 	end
+	if cerrado then M.SigoConLaFlecha() end
+end
+
+-- La primera vez (por cuenta) que una misión elegida deja el recuadro cerrado.
+function M.SigoConLaFlecha()
+	local d = M.Cuenta()
+	if d.flechaSolaDicha then return false end
+	d.flechaSolaDicha = true
+	M.Aviso(L["Sigo con la flecha"], L["Tu recuadro sigue cerrado, como lo dejaste. Para verlo, usa su tecla o el menú de Alfa."], {
+		icono = "ic-flecha", lya = false, sirve = false, pedido = true,
+		accion = { texto = L["Abrir el recuadro"], alClic = function() if AlfaRuta and AlfaRuta.AbrirRastreador then AlfaRuta.AbrirRastreador() end end } })
+	return true
 end
 
 -- Un aviso flotante de la ruta (el del Kit), o una línea en el chat si el
@@ -721,10 +737,156 @@ function M.Plantilla(clave)
 	return nil
 end
 
-function M.DesdePlantilla(clave)
+-- 1.7.9 (38): una ruta por plantilla. Toxic tenía dos «Hacer oro» y dos «Subir rápido» y las limpiaba a mano: crear
+-- desde una plantilla que ya tienes ya no suma otra. La que tenías (la que sigues, o la más nueva) se pone al día con
+-- la plantilla: su id, su guía y lo que llevabas se quedan. Las demás repetidas se van. Todo con «Deshacer»
+-- (M.DeshacerPlantilla), en el aviso.
+-- Revisión (seguimiento de la 38): solo se renueva o se va una ruta que sigue como salió de la plantilla (sin tramos
+-- tuyos, sin otro nombre, sin ser una copia) y que ningún otro personaje sigue (las rutas son de toda la cuenta y lo
+-- que sigues es de cada personaje: M.OtroSigue). Los tramos iguales a los de la plantilla se quedan con su uid: lo
+-- hecho no se pierde y, si nada cambió, la guía ni se toca. Si renuevas la que sigues, tu guía se rehace callada.
+--   M.DesdePlantilla(clave[, op]) -> ruta, renovada   op.seguira = quien llama la va a seguir (no la rehace aquí)
+
+-- Quién sigue qué, por personaje (en la cuenta): se anota al entrar, al seguir algo y al salir.
+--   M.AnotarSiguen()   M.OtroSigue(campo "ruta"|"plan", id, creada) -> ¿otro personaje la sigue, o pudo seguirla
+--   antes de que esto se anotara (creada antes de M.Cuenta().siguenDesde)?
+local function miClave()
+	local n = N.Leer(UnitName and UnitName("player"))
+	if type(n) ~= "string" or n == "" then return nil end
+	local r = N.Reino and N.Reino() or N.Leer(GetRealmName and GetRealmName())
+	return n .. "-" .. (type(r) == "string" and r or "")
+end
+local function siguen()
+	local c = M.Cuenta()
+	if type(c.siguen) ~= "table" then c.siguen = {} end
+	if not tonumber(c.siguenDesde) then c.siguenDesde = time and time() or 0 end
+	return c.siguen, c.siguenDesde
+end
+function M.AnotarSiguen()
+	local k = miClave()
+	local s = siguen()
+	if not k then return end
+	local pj = M.Personaje()
+	s[k] = { ruta = pj.activa, plan = pj.planActivo, t = time and time() or 0 }
+end
+function M.OtroSigue(campo, id, creada)
+	local s, desde = siguen()
+	if (tonumber(creada) or 0) < desde then return true end
+	local yo = miClave()
+	for k, v in pairs(s) do
+		if k ~= yo and type(v) == "table" and v[campo] == id then return true end
+	end
+	return false
+end
+N.AlConectar(function() M.AnotarSiguen() end)
+N.Evento("PLAYER_LOGOUT", function() M.AnotarSiguen() end)
+
+-- Un tramo sin su uid (lo que lo hace igual a otro).
+local function firmaTramo(t)
+	return concat({ t.rama or "", tostring(t.cantidad or ""), tostring(t.item or ""), concat(t.fijas or {}, "."), concat(t.quitar or {}, ".") }, ",")
+end
+local function firmaTramos(lista)
+	local partes = {}
+	for i, t in ipairs(lista or {}) do partes[i] = firmaTramo(t) end
+	return concat(partes, ";")
+end
+M.FirmaTramos = firmaTramos
+
+local deshacerPlantilla -- { r, antes = copia de r, borradas = { { r, at } } }
+function M.DesdePlantilla(clave, op)
 	local p = M.Plantilla(clave)
 	if not p then return nil end
+	op = type(op) == "table" and op or {}
 	local ok, tramos = pcall(p.tramos)
 	if not ok or type(tramos) ~= "table" then tramos = { { rama = "xp", cantidad = 3 } } end
-	return M.NuevaRuta(p.nombre, tramos, p.clave)
+	local nuevos = {}
+	for _, t in ipairs(tramos) do nuevos[#nuevos + 1] = M.NuevoTramo(t) end
+	local firmaNueva = firmaTramos(nuevos)
+	local pj = M.Personaje()
+	M.AnotarSiguen()
+	-- (como salió de la plantilla: con su firma de entonces o, si es de antes, igual a la de ahora)
+	local function sinEditar(r)
+		if r.copia or r.nombre ~= p.nombre then return false end
+		local f = firmaTramos(r.tramos)
+		if r.firmaPlantilla then return f == r.firmaPlantilla end
+		return f == firmaNueva
+	end
+	local viejas = {}
+	for _, r in ipairs(M.Rutas()) do
+		if r.plantilla == p.clave and sinEditar(r) and (r.id == pj.activa or not M.OtroSigue("ruta", r.id, r.creada)) then
+			viejas[#viejas + 1] = r
+		end
+	end
+	if #viejas == 0 then
+		local r = M.NuevaRuta(p.nombre, tramos, p.clave)
+		r.firmaPlantilla = firmaTramos(r.tramos)
+		return r, false
+	end
+	table.sort(viejas, function(a, b)
+		if (a.id == pj.activa) ~= (b.id == pj.activa) then return a.id == pj.activa end
+		return (tonumber(a.creada) or 0) > (tonumber(b.creada) or 0)
+	end)
+	local r = viejas[1]
+	local d = { r = r, antes = M.Copia(r), borradas = {} }
+	local firmaAntes = M.Firma(r)
+	-- (los tramos iguales se quedan con su uid: su avance y su guía siguen valiendo)
+	local usados, lista = {}, {}
+	for _, t in ipairs(nuevos) do
+		local f, igual = firmaTramo(t), nil
+		for i, v in ipairs(r.tramos) do
+			if not usados[i] and firmaTramo(v) == f then igual = i break end
+		end
+		if igual then usados[igual] = true lista[#lista + 1] = r.tramos[igual] else lista[#lista + 1] = t end
+	end
+	r.tramos = lista
+	r.nombre = p.nombre
+	r.firmaPlantilla = firmaTramos(r.tramos)
+	pj.editando = r.id
+	local orden = M.Cuenta().orden
+	for k = 2, #viejas do
+		local x = viejas[k]
+		if x.id ~= pj.activa then
+			local at
+			for i, id in ipairs(orden) do if id == x.id then at = i end end
+			d.borradas[#d.borradas + 1] = { r = M.Copia(x), at = at, plan = M.Copia(pj.planes[x.id]),
+				progreso = M.Copia(pj.progreso[x.id]), guia = M.Copia(pj.guias[x.id]) }
+			M.BorrarRuta(x.id)
+		end
+	end
+	deshacerPlantilla = d
+	M.Cambio(r)
+	M.Avisar("RUTAS")
+	-- (la que sigues, con otros tramos: la guía en marcha se rehace con ellos, sin otro aviso)
+	if M.Firma(r) ~= firmaAntes and pj.activa == r.id and not op.seguira and M.Seguir then M.Seguir(r, "callado") end
+	M.Aviso(L["Tu ruta se renovó"], format(L["La nueva tomó el lugar de «%s»; lo que ya hiciste se queda."], r.nombre), {
+		icono = p.icono or "ic-ruta", lya = false, sirve = false, pedido = true,
+		accion = { texto = L["Deshacer"], alClic = function() M.DeshacerPlantilla() end } })
+	return r, true
 end
+
+-- Vuelve la ruta como estaba y las repetidas que se fueron. -> true
+function M.DeshacerPlantilla()
+	local d = deshacerPlantilla
+	if not d then return false end
+	deshacerPlantilla = nil
+	local c = M.Cuenta()
+	local r = d.r
+	if c.rutas[r.id] == r then
+		for k in pairs(r) do r[k] = nil end
+		for k, v in pairs(d.antes) do r[k] = v end
+		M.Cambio(r)
+	end
+	for _, x in ipairs(d.borradas) do
+		if not c.rutas[x.r.id] then
+			c.rutas[x.r.id] = x.r
+			table.insert(c.orden, math.min(x.at or (#c.orden + 1), #c.orden + 1), x.r.id)
+			local pj = M.Personaje()
+			pj.planes[x.r.id], pj.progreso[x.r.id], pj.guias[x.r.id] = x.plan, x.progreso, x.guia
+		end
+	end
+	M.Avisar("RUTAS")
+	local pj = M.Personaje()
+	if pj.activa == r.id and pj.guias[r.id] and M.Seguir then M.Seguir(r, true) end
+	return true
+end
+function M.PuedeDeshacerPlantilla() return deshacerPlantilla ~= nil end

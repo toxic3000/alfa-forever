@@ -16,13 +16,17 @@
 --   Nm.Cierre() -> { { nombre | nil, muerto } }, total, conSecreto | nil
 --   Nm.Foto()   Nm.AlVencer(enc)   Nm.Procesar() -> nombres aprendidos
 --   Nm.DelBlanco() -> true si aprendió   Nm.AlSalir() -> nombres aprendidos (y los pedidos)
+-- 1.7.9 (13): el jefe vencido que no se pudo nombrar dentro (saliste justo después, o el cierre aún
+-- no lo daba por vencido) ya no se pierde en la pantalla de carga: queda en Nm.PorCompletar() y, al
+-- salir, se completa con su PNJ conocido. Nm.Sonda() -> "si" | "no" | nil, detalle (/alfa confirmar).
 
 local ADDON, M = ...
 local N = AlfaNucleo
 local D = M.D
+local L = N.Textos(M.EN)
 
 local type, ipairs, pairs, pcall, tonumber, rawget = type, ipairs, pairs, pcall, tonumber, rawget
-local min = math.min
+local min, format = math.min, string.format
 
 local Nm = {}
 M.Nombres = Nm
@@ -89,7 +93,24 @@ function Nm.Cierre()
 end
 
 local foto = nil        -- { key, lista } la última lectura del cierre (fuera de una pelea)
-local pendientes = {}   -- encuentros vencidos que esperan su nombre
+local pendientes = {}   -- { { key, enc } } encuentros vencidos que esperan su nombre (dentro)
+-- 1.7.9 (13): los que se nombran al salir, con su PNJ: { { key, enc } }. Antes la pantalla de carga
+-- vaciaba `pendientes` y el último jefe (saliste justo al vencerlo) se quedaba como «Jefe N».
+local porCompletar = {}
+local reintentos = 0    -- lecturas del cierre que aún no daban al jefe por vencido
+Nm.REINTENTOS, Nm.ESPERA_CIERRE = 3, 2
+function Nm.PorCompletar() return porCompletar end
+local function completarLuego(lista)
+	for _, p in ipairs(lista) do
+		if p.key and p.enc then
+			local ya = false
+			for _, q in ipairs(porCompletar) do if q.key == p.key and q.enc == p.enc then ya = true end end
+			if not ya and #porCompletar < 40 then porCompletar[#porCompletar + 1] = { key = p.key, enc = p.enc } end
+		end
+	end
+end
+-- La sonda: cuántos jefes vencidos se nombraron y cuántos se quedaron sin nombre al salir.
+local function sonda() local d = N.Datos(D.ID) if type(d.nombresSonda) ~= "table" then d.nombresSonda = {} end return d.nombresSonda end
 
 function Nm.Foto()
 	local key = dentro() and D.MazmorraActual() or nil
@@ -106,8 +127,15 @@ end
 function Nm.AlVencer(enc)
 	enc = numero(enc)
 	if not enc then return end
-	pendientes[#pendientes + 1] = enc
-	N.FueraDeCombate("mazmorras.nombres", Nm.Procesar)
+	-- (con su mazmorra: si sales antes de nombrarlo, al salir se sabe de dónde era)
+	local key = dentro() and D.MazmorraActual() or (foto and foto.key) or nil
+	pendientes[#pendientes + 1] = { key = key, enc = enc }
+	reintentos = 0
+	if enCombate() then
+		N.FueraDeCombate("mazmorras.nombres", Nm.Procesar)
+	else
+		Nm.Procesar() -- (sin pelea, al momento)
+	end
 end
 
 -- -> cuántos nombres aprendió
@@ -116,7 +144,13 @@ function Nm.Procesar()
 	local key = dentro() and D.MazmorraActual() or nil
 	local pend = pendientes
 	pendientes = {}
-	if not key then foto = nil return 0 end
+	-- (1.7.9, 13: afuera, o los de otra mazmorra, se nombran al salir con su PNJ)
+	if not key then foto = nil completarLuego(pend) return 0 end
+	local aqui = {}
+	for _, p in ipairs(pend) do
+		if p.key == nil or p.key == key then p.key = key aqui[#aqui + 1] = p else completarLuego({ p }) end
+	end
+	pend = aqui
 	local antes = foto and foto.key == key and foto.lista or nil
 	local ahora = Nm.Cierre()
 	local n = 0
@@ -127,7 +161,22 @@ function Nm.Procesar()
 			local era = antes and antes[i] and antes[i].muerto
 			if x.muerto and not era then nuevos[#nuevos + 1] = x end
 		end
-		if #nuevos == 1 and aprender(key, pend[1], nuevos[1].nombre) then n = n + 1 end
+		if #nuevos == 1 then
+			if aprender(key, pend[1].enc, nuevos[1].nombre) then n = n + 1 end
+			local s = sonda()
+			s.dentro = (tonumber(s.dentro) or 0) + 1
+		elseif #nuevos == 0 and reintentos < Nm.REINTENTOS then
+			-- (1.7.9, 13: el cierre del juego aún no lo da por vencido: otra lectura en un momento,
+			-- con la foto de antes)
+			reintentos = reintentos + 1
+			pendientes = pend
+			N.Una("mazmorras.nombresOtraVez", Nm.ESPERA_CIERRE, function() N.FueraDeCombate("mazmorras.nombres", Nm.Procesar) end)
+			return 0
+		else
+			completarLuego(pend)
+		end
+	elseif #pend > 1 then
+		completarLuego(pend) -- (varios a la vez: el cierre no dice quién es quién; su PNJ sí)
 	end
 	foto = ahora and { key = key, lista = ahora } or nil
 	return n
@@ -173,16 +222,49 @@ function Nm.AlSalir()
 	-- (integración 1.7.8: solo con los datos de Alfa ya cargados; al entrar nunca se cargan ~10 MB
 	-- por esto: se aprende en la siguiente pantalla de carga con los datos ya abiertos)
 	if type(AD.Listo) == "function" and not AD.Listo() then return 0 end
+	-- 1.7.9 (13): primero los vencidos que no se nombraron dentro (con el PNJ que se sabe de su
+	-- encuentro: el de los datos, el aprendido al pelear o el visto como boss1..5)
+	local n = 0
+	if #porCompletar > 0 then
+		local quedan, s = {}, sonda()
+		for _, p in ipairs(porCompletar) do
+			local j = jefeDe(p.key, p.enc)
+			if j and not j.nombre then
+				local npcs = {}
+				if tonumber(j.npc) then npcs[1] = tonumber(j.npc) end
+				if D.NpcsDelEncuentro then
+					local ok, l = N.Intentar("mazmorras.nombres", D.NpcsDelEncuentro, p.key, p.enc)
+					for _, x in ipairs(ok and type(l) == "table" and l or {}) do npcs[#npcs + 1] = x end
+				end
+				local listo = false
+				for _, npc in ipairs(npcs) do
+					local ok, nombre = pcall(AD.Nombre, "pnj", npc)
+					if ok and aprender(p.key, p.enc, nombre) then listo = true n = n + 1 s.alSalir = (tonumber(s.alSalir) or 0) + 1 break end
+				end
+				if not listo then
+					if npcs[1] and type(AD.PedirNombre) == "function" then
+						esperando[npcs[1]] = { key = p.key, enc = p.enc, sonda = true }
+						N.Intentar("mazmorras.nombres", AD.PedirNombre, "pnj", npcs[1])
+					else
+						s.sinNombre = (tonumber(s.sinNombre) or 0) + 1 -- (sin PNJ conocido: no hay de dónde sacarlo)
+					end
+				end
+			end
+		end
+		porCompletar = quedan
+	end
 	if not oyendo and type(AD.AlNombre) == "function" then
 		oyendo = true
 		AD.AlNombre(function(tipo, id, nombre)
 			local e = tipo == "pnj" and esperando[tonumber(id)]
 			if not e then return end
 			esperando[tonumber(id)] = nil
-			if not dentro() then aprender(e.key, e.enc, nombre) end
+			if not dentro() and aprender(e.key, e.enc, nombre) and e.sonda then
+				local s = sonda()
+				s.alSalir = (tonumber(s.alSalir) or 0) + 1
+			end
 		end)
 	end
-	local n = 0
 	for mapa in pairs(D.FOREVER or {}) do
 		local key = D.ClaveDe(mapa)
 		for _, j in ipairs(key and D.Jefes(key) or {}) do
@@ -212,11 +294,32 @@ N.Evento("PLAYER_REGEN_DISABLED", function() if dentro() then pcall(Nm.Foto) end
 -- (revisión 1.7.8: y al acabar una pelea sin jefe, fuera de combate, donde el cierre no es secreto)
 N.Evento("PLAYER_REGEN_ENABLED", function() if #pendientes == 0 and dentro() then pcall(Nm.Foto) end end)
 N.Evento("PLAYER_ENTERING_WORLD", function()
-	foto, pendientes = nil, {}
+	-- (1.7.9, 13: lo vencido que esperaba su nombre ya no se tira: se nombra al salir)
+	foto = nil
+	completarLuego(pendientes)
+	pendientes = {}
 	N.Una("mazmorras.nombresEntrar", 3, function()
 		if enCombate() then return end
 		if dentro() then pcall(Nm.Foto) else pcall(Nm.AlSalir) end
 	end)
+end)
+
+-- 1.7.9 (13): ¿quedan jefes vencidos como «Jefe N»? (/alfa confirmar, en silencio)
+function Nm.Sonda()
+	local s = N.Datos(D.ID).nombresSonda
+	if type(s) ~= "table" then return nil end
+	local bien = (tonumber(s.dentro) or 0) + (tonumber(s.alSalir) or 0)
+	local mal = tonumber(s.sinNombre) or 0
+	if bien + mal == 0 then return nil end
+	return mal == 0 and "si" or "no", format(L["%d jefes vencidos con su nombre; %d sin nombre."], bien, mal)
+end
+N.AlConectar(function()
+	if N.PorProbar then
+		N.PorProbar({ id = "mazmorras.jefesNombre", modulo = D.ID, callado = true, version = "1.7.9",
+			titulo = L["¿Cada jefe que vences queda con su nombre?"],
+			paso = L["Vence al último jefe de una mazmorra y sal enseguida; luego abre su mapa."],
+			hecho = Nm.Sonda })
+	end
 end)
 N.Evento("PLAYER_TARGET_CHANGED", function()
 	if not enCombate() and dentro() then pcall(Nm.DelBlanco) end

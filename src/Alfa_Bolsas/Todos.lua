@@ -109,7 +109,14 @@ function Bt.Buscar(texto, opts)
 			end
 		end
 	end
+	-- 1.7.9 (58, revisión): opts.primero = la clave de un personaje: lo suyo va antes de recortar a Bt.MAX (si no, un
+	-- objeto tuyo de calidad común quedaba fuera cuando tus otros personajes tenían más de 40 que coincidían).
+	local primero = opts.primero
+	if primero ~= nil then
+		for _, x in ipairs(res) do x.primero = x.porClave[primero] ~= nil end
+	end
 	table.sort(res, function(a, b)
+		if a.primero ~= b.primero then return a.primero == true end
 		local qa, qb = a.q or 1, b.q or 1
 		if qa ~= qb then return qa > qb end
 		if a.total ~= b.total then return a.total > b.total end
@@ -117,7 +124,7 @@ function Bt.Buscar(texto, opts)
 	end)
 	local cuantos = #res
 	for i = cuantos, Bt.MAX + 1, -1 do res[i] = nil end
-	for _, x in ipairs(res) do x.porClave = nil end
+	for _, x in ipairs(res) do x.porClave, x.primero = nil, nil end
 	return res, cuantos
 end
 
@@ -138,3 +145,67 @@ end
 function Bt.Nombre(x)
 	return O.NombreEnlace(x.link) or O.Info(x.id, x.link).nombre or ("#" .. tostring(x.id))
 end
+
+---------------------------------------------------------------------------
+-- 1.7.9 (58): el buscador de la ventana de Alfa también busca aquí («En tus bolsas y banco»). Antes solo se podía
+-- desde la página Bolsas. Solo lee lo guardado (el banco, como quedó la última vez que lo abriste). Lo tuyo primero
+-- y, sin «Buscar en todos tus personajes», solo lo tuyo.
+--   Bt.TextoCorto(x) -> "7 en bolsas y 5 en banco · Alt: 2 en banco" (lo tuyo sin nombre)
+--   AlfaBolsas.Buscar(texto, n) -> { { id, link, nombre, total, texto, banco }, ... }, cuantos
+--   AlfaBolsas.VerEnPagina(texto)   la página Bolsas con esa búsqueda en «Buscar en todos tus personajes»
+---------------------------------------------------------------------------
+function Bt.TextoCorto(x)
+	local mio = D.Clave()
+	local trozos = {}
+	for _, p in ipairs(x.partes or {}) do
+		local donde = {}
+		if p.bolsas > 0 then donde[#donde + 1] = format(L["%d en bolsas"], p.bolsas) end
+		if p.banco > 0 then donde[#donde + 1] = format(L["%d en banco"], p.banco) end
+		if p.equipo > 0 then donde[#donde + 1] = format(p.equipo == 1 and L["%d equipado"] or L["%d equipados"], p.equipo) end
+		local t = table.concat(donde, L[" y "])
+		if p.clave ~= mio then t = tostring(p.r.nombre or p.clave) .. ": " .. t end
+		trozos[#trozos + 1] = t
+	end
+	return table.concat(trozos, " \194\183 ")
+end
+
+function Bt.BuscarCorto(texto, n)
+	n = tonumber(n) or 5
+	if type(texto) ~= "string" or texto:gsub("%s", "") == "" then return {}, 0 end
+	local mio = D.Clave()
+	local res, cuantos = Bt.Buscar(texto, { clave = M.Get("buscarTodos") == false and mio or nil, primero = mio })
+	-- lo tuyo primero (en su orden: mejor calidad y más cantidad)
+	local tuyo, otros = {}, {}
+	for _, x in ipairs(res) do
+		local esMio = false
+		for _, p in ipairs(x.partes or {}) do if p.clave == mio then esMio = true break end end
+		local l = esMio and tuyo or otros
+		l[#l + 1] = x
+	end
+	local out = {}
+	for _, l in ipairs({ tuyo, otros }) do
+		for _, x in ipairs(l) do
+			if #out >= n then break end
+			local banco = false
+			for _, p in ipairs(x.partes or {}) do if p.banco > 0 then banco = true end end
+			out[#out + 1] = { id = x.id, link = x.link, nombre = Bt.Nombre(x), total = x.total, texto = Bt.TextoCorto(x), banco = banco }
+		end
+	end
+	return out, cuantos
+end
+
+function Bt.VerEnPagina(texto)
+	Bt.pendiente = type(texto) == "string" and texto or nil
+	N.Abrir(M.ID)
+end
+
+AlfaBolsas = type(rawget(_G, "AlfaBolsas")) == "table" and rawget(_G, "AlfaBolsas") or {}
+AlfaBolsas.Buscar = function(texto, n)
+	local ok, out, cuantos = pcall(Bt.BuscarCorto, texto, n)
+	if not ok then
+		if N.Error then N.Error(out) end
+		return {}, 0
+	end
+	return out, cuantos
+end
+AlfaBolsas.VerEnPagina = function(texto) return Bt.VerEnPagina(texto) end

@@ -2358,3 +2358,15 @@ M.EN["¿Dónde hago oro? En Mis oficios te digo qué vender, qué comprar y a d�
 M.EN["Elige una criatura y escribe /alfa botin: te digo todo lo que suelta, con su porcentaje."] = "Pick a creature and type /alfa botin: I'll tell you everything it drops, with its chance."
 -- 1.7.2 (38): el botón de cada página vacía
 M.EN["Buscar misiones"] = "Find quests"
+
+-- 1.7.9 (las 80 mejoras: errores, optimización, seguimiento, mapa, filtrados, interfaz y Lya)
+M.EN["Jálalo lejos de los demás enemigos: uno a la vez se pelea mejor."] = "Pull it away from the other enemies: one at a time is easier."
+M.EN["Antes de jalar, ten la vida y el maná llenos: nadie más te va a curar."] = "Before you pull, have full health and mana: nobody else will heal you."
+M.EN["Si se pone feo, aléjate a tiempo: vale más salir que caer."] = "If it turns ugly, back off in time: better to leave than to fall."
+M.EN["Es el último: con este se acaba la mazmorra. Llega con la vida y el maná llenos."] = "It's the last one: this ends the dungeon. Go in with full health and mana."
+M.EN["¿Qué me tumbó?"] = "What took me down?"
+M.EN["Seguir el plan de la montura"] = "Follow the mount plan"
+M.EN["¡Ya puedes tener montura! ¿Te armo el plan? El oro, tu nivel y la flecha a tu entrenador."] = "You can have a mount now! Shall I set up the plan? The gold, your level and the arrow to your trainer."
+-- 1.7.9: lo nuevo para ti
+M.EN["Si vas solo a una mazmorra, te doy consejos para uno, y si un jefe te gana, te digo su nivel y el tuyo para que vuelvas a tiempo."] = "If you go into a dungeon alone, I give you tips for one, and if a boss beats you, I tell you its level and yours so you come back at the right time."
+M.EN["Aunque cierres el recuadro, te sigo contando en la flecha lo que te falta, y en el mapa marco dónde caíste hoy."] = "Even if you close the tracker, I keep telling you on the arrow what's left, and on the map I mark where you fell today."

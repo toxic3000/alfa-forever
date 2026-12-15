@@ -1,0 +1,11 @@
+{
+  "El juego no confirmó tus talentos y tu árbol sigue igual. Vuelve a aplicarlos en un momento o ponlos en la ventana de talentos (tecla N).": "게임이 특성을 확인하지 않아 특성 트리가 그대로예요. 잠시 후 다시 적용하거나 특성 창(N 키)에서 배워 주세요.",
+  "Ya usaste todos tus puntos y estás en el nivel máximo: este plan pide más puntos de los que hay, así que %s ya no cabe.": "모든 포인트를 썼고 최고 레벨이에요. 이 계획은 있는 것보다 많은 포인트가 필요해서 %s 자리가 더는 없어요.",
+  "Con 1 de tus %d puntos libres se compra 1 rango de %s:": "남은 포인트 %d개 중 1개로 %s 1단계를 배워요:",
+  "Con %d de tus %d puntos libres se compran estos rangos de %s:": "남은 포인트 %d개 중 %d개로 %s의 이 단계들을 배워요:",
+  "%d aviso del sistema": "시스템 알림 %d개",
+  "%d avisos del sistema": "시스템 알림 %d개",
+  "%d jefes vencidos con su nombre; %d sin nombre.": "이름이 있는 처치한 우두머리 %d명, 이름 없는 우두머리 %d명.",
+  "¿Cada jefe que vences queda con su nombre?": "처치한 우두머리마다 이름이 남나요?",
+  "Vence al último jefe de una mazmorra y sal enseguida; luego abre su mapa.": "던전의 마지막 우두머리를 처치하고 바로 나가세요. 그다음 던전 지도를 열어 보세요."
+}

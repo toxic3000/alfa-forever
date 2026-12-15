@@ -1,0 +1,38 @@
+{
+  "El juego no confirmó tus talentos y tu árbol sigue igual. Vuelve a aplicarlos en un momento o ponlos en la ventana de talentos (tecla N).": {
+    "en": "The game didn't confirm your talents and your tree is unchanged. Apply them again in a moment, or set them in the talent window (N key).",
+    "modulo": "Alfa_Builds"
+  },
+  "Ya usaste todos tus puntos y estás en el nivel máximo: este plan pide más puntos de los que hay, así que %s ya no cabe.": {
+    "en": "You've spent all your points and you're at max level: this plan asks for more points than there are, so %s no longer fits.",
+    "modulo": "Alfa_Builds"
+  },
+  "Con 1 de tus %d puntos libres se compra 1 rango de %s:": {
+    "en": "With 1 of your %d free points you buy 1 rank of %s:",
+    "modulo": "Alfa_Builds"
+  },
+  "Con %d de tus %d puntos libres se compran estos rangos de %s:": {
+    "en": "With %d of your %d free points you buy these ranks of %s:",
+    "modulo": "Alfa_Builds"
+  },
+  "%d aviso del sistema": {
+    "en": "%d system notice",
+    "modulo": "Alfa_Nucleo"
+  },
+  "%d avisos del sistema": {
+    "en": "%d system notices",
+    "modulo": "Alfa_Nucleo"
+  },
+  "%d jefes vencidos con su nombre; %d sin nombre.": {
+    "en": "%d defeated bosses with their name; %d without a name.",
+    "modulo": "Alfa_Mazmorras"
+  },
+  "¿Cada jefe que vences queda con su nombre?": {
+    "en": "Does every boss you defeat keep its name?",
+    "modulo": "Alfa_Mazmorras"
+  },
+  "Vence al último jefe de una mazmorra y sal enseguida; luego abre su mapa.": {
+    "en": "Defeat the last boss of a dungeon and leave right away; then open its map.",
+    "modulo": "Alfa_Mazmorras"
+  }
+}

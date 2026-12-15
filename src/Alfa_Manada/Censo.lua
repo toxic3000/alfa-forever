@@ -515,18 +515,33 @@ function Ce.Escuchar()
 	return escuchando
 end
 
+-- 1.7.9 (11): un envío esperando. El forzado (al entrar, al subir de nivel, al cambiar lo que compartes) no lo
+-- reemplaza uno normal (al cambiar de zona): antes los dos usaban la misma clave y, si cambiabas de zona en los 5 s
+-- tras subir de nivel, el normal pisaba al forzado y tu nivel nuevo podía no compartirse (el freno de HUECO lo callaba).
+local forzadoEsperando = false
+function Ce.Programar(seg, forzar)
+	if forzadoEsperando and not forzar then return false end
+	if forzar then forzadoEsperando = true end
+	N.Una("manada.censo.envio", seg, function()
+		local f = forzadoEsperando
+		forzadoEsperando = false
+		Ce.Enviar(f)
+	end)
+	return true
+end
+
 N.Evento("PLAYER_ENTERING_WORLD", function(_, inicial)
 	Ce.Escuchar()
 	podar()
 	if inicial then
-		N.Una("manada.censo.envio", 25, function() Ce.Enviar(true) end)
+		Ce.Programar(25, true)
 		N.Una("manada.censo.pregunta", 35, Ce.Preguntar)
 		N.Una("manada.censo.medir", 80, Ce.Medir, { fueraDeCombate = true })
 	end
 end)
-N.Evento("PLAYER_LEVEL_UP", function() N.Una("manada.censo.envio", 5, function() Ce.Enviar(true) end) end)
+N.Evento("PLAYER_LEVEL_UP", function() Ce.Programar(5, true) end)
 N.Evento("ZONE_CHANGED_NEW_AREA", function()
-	if compartoZona() then N.Una("manada.censo.envio", 15, function() Ce.Enviar() end) end
+	if compartoZona() then Ce.Programar(15) end
 end)
 if N.Escuchar then N.Escuchar("ALFA_MANADA_CENSO", function() if Ce.Visible() then N.Una("manada.censo.ver", 0.5, llenar) end end) end
 

@@ -139,7 +139,7 @@ local GUIA_COMANDOS = {
 		if B.Oculto() then decir(B.T("Alfa quedó escondido. Para volver: clic en el lobo del minimapa o escribe /alfa.")) end
 	end, "Ocultar o mostrar todo Alfa (hide arrow: la flecha se queda al ocultarlo)", true },
 	{ "guides", function() B.Emitir("SHOW_PICKER") end, "Elegir una guía" },
-	{ "options", function(resto) B.Emitir("SHOW_OPTIONS", resto ~= "" and resto or nil) end, "Abrir la ventana de Alfa" },
+	{ "options", function(resto) local V = B.Ventana if V and V.Puerta then V.Puerta("comando") end B.Emitir("SHOW_OPTIONS", resto ~= "" and resto or nil) end, "Abrir la ventana de Alfa" },
 	{ "next", function() local G = conGuia() if G then G.Siguiente() end end, "Mirar el paso siguiente (no omite nada)" },
 	{ "prev", function() local G = conGuia() if G then G.Anterior() end end, "Mirar el paso anterior" },
 	{ "skip", function()

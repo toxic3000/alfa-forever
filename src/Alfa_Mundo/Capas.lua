@@ -219,10 +219,25 @@ local function marcarSuprimida(id, valor)
 	N.PonerAjuste(ID .. ".suprimidas", out)
 end
 
+-- 1.7.9 (39): las capas que prendes o apagas tú (el panel, la página Mundo, la leyenda, el menú del mapa del
+-- juego), en N.Uso («mapa», «capa · id» con si/no). Lo que pide otro módulo (API.*) no cuenta.
+local porModulo = 0
+local function anotarCapa(id, on)
+	if porModulo > 0 or not (N.Uso and N.Uso.Anotar) then return end
+	N.Intentar("uso.capa", N.Uso.Anotar, "mapa", "capa · " .. tostring(id), on and "si" or "no")
+end
+local function deModulo(fn, ...)
+	porModulo = porModulo + 1
+	local ok, r = N.Intentar("mundo.capaDeModulo", fn, ...)
+	porModulo = porModulo - 1
+	return ok and r or false
+end
+
 function Capas.Poner(e, on)
 	if type(e) == "string" then e = porId[e] end
 	if type(e) ~= "table" then return false end
 	on = on and true or false
+	anotarCapa(e.id, on)
 	if e.tipo == "ajuste" then
 		-- Tocarla en modo limpio la saca de lo que se devolverá al salir.
 		local antes = N.Ajuste(ID .. ".antes")
@@ -258,6 +273,7 @@ local ponerLimpio
 function Capas.PonerLimpio(on)
 	on = on and true or false
 	if on == limpio() then return end
+	anotarCapa("limpio", on)
 	enLote(true)
 	local ok, err = pcall(ponerLimpio, on)
 	enLote(false)
@@ -402,6 +418,10 @@ motor(G_GUIA, "guia.vuelo", ID .. ".vueloEnMapa", L["Tu vuelo en el mapa"],
 motor(G_GUIA, "guia.rastro", ID .. ".rastro", L["Tu camino de hoy"],
 	L["Por dónde pasaste hoy, como un rastro de puntitos: tenues los de la mañana, vivos los de hace poco, y una huella donde empezaste."],
 	UI .. "icon-goto", "accent", { propia = true }) -- 1.3.7c (Rastro.lua)
+-- 1.7.9 (mejora 43): dónde caíste hoy, con tu camino del día (Rastro.lua).
+motor(G_GUIA, "guia.caidas", ID .. ".caidas", L["Dónde caíste hoy"],
+	L["Una calavera tenue donde caíste hoy, con la hora y qué te tumbó. Se borra con tu camino del día."],
+	MAPA .. "kill", "danger", { propia = true })
 motor(G_GUIA, "guia.distancia", ID .. ".distanciaPines", L["La distancia en el cuadro de los pines"],
 	L["Al pasar el ratón por un pin del minimapa o de los mapas: a cuántas yardas está y hacia dónde."],
 	MAPA .. "pin", "accent", { esencial = true, propia = true }) -- 1.3.7c (DistanciaPines.lua)
@@ -414,8 +434,11 @@ motor(G_GUIA, "guia.rutaMinimapa", "nav.minimapRoute", L["Ruta en el minimapa"],
 	{ esencial = true, requiere = function() return N.Ajuste("nav.minimapPins") and true or false, L["Enciende primero la guía en el minimapa."] end })
 
 -- Misiones
+-- 1.7.9 (mejora 40): una sola capa para quien te da misiones, con el color de dificultad de la que
+-- era «Misiones por color» (MisionesColor.lua da el índice, MisionesMapa.lua la pinta).
 motor(G_MISIONES, "misiones.disponibles", "qol.availableQuests", L["Misiones que puedes aceptar"],
-	L["Un signo de exclamación sobre quien te da misiones de tu nivel."], MAPA .. "quest-available", "quest", { requiere = conBase })
+	L["Quien te da misiones que ya puedes tomar, del color de lo difícil que son: verde fácil, amarillo buena, naranja difícil y rojo peligrosa."],
+	MAPA .. "quest-available", "quest", { requiere = conBase })
 motor(G_MISIONES, "misiones.entregas", "qol.turnInMarkers", L["Dónde entregar"],
 	L["Un signo de interrogación sobre quien recibe una misión ya lista."], MAPA .. "quest-turnin", "quest", { requiere = conBase })
 motor(G_MISIONES, "misiones.objetivos", "qol.mapObjectives", L["Objetivos de tus misiones"],
@@ -423,14 +446,10 @@ motor(G_MISIONES, "misiones.objetivos", "qol.mapObjectives", L["Objetivos de tus
 motor(G_MISIONES, "misiones.minimapa", "qol.minimapObjectives", L["Misiones en el minimapa"],
 	L["Los mismos marcadores de misiones en el minimapa."], MAPA .. "quest-available", "textDim", { requiere = conBase, minimapa = true })
 
--- 1.3.8: quien te da misiones en tu zona, con el color de lo difícil que es (MisionesColor.lua).
-motor(G_MISIONES, "misiones.color", ID .. ".misionesColor", L["Misiones por color"],
-	L["Quien te da misiones en tu zona que ya puedes tomar: verde fácil, amarillo buena, naranja difícil y rojo peligrosa para tu nivel. Se arman al abrir el mapa de Alfa."],
-	MAPA .. "quest-available", "quest", { propia = true })
+-- (1.3.8-1.7.8: «Misiones por color» era otra capa; desde la 1.7.9 es el color de la de arriba)
 
 -- Raros y tesoros
-motor(G_RAROS, "raros.mapa", "rares.worldRares", L["Raros en el mapa"],
-	L["Cada lugar conocido donde aparece un enemigo raro."], MAPA .. "rare", "rare", { requiere = conRaros })
+-- (1.7.9, mejora 41: «Raros en el mapa» se fundió en «Raros de tu zona», abajo: pintaban lo mismo)
 motor(G_RAROS, "raros.tesoros", "rares.worldTreasures", L["Tesoros en el mapa"],
 	L["Cada cofre o tesoro conocido."], MAPA .. "treasure", "quest", { requiere = conRaros })
 motor(G_RAROS, "raros.minimapa", "rares.minimapRares", L["Raros en el minimapa"],
@@ -444,8 +463,12 @@ motor(G_RAROS, "raros.peligros", ID .. ".peligros", L["Peligros"],
 	MAPA .. "kill", "danger", { propia = true })
 -- 1.5.0 (R54): todos los raros de tu zona, con cada cuánto vuelven (Peligros.lua).
 motor(G_RAROS, "raros.zona", ID .. ".raros", L["Raros de tu zona"],
-	L["Los raros de tu zona con cada cuánto suelen volver y, si viste caer a uno, cuánto le falta. Se arman al abrir el mapa de Alfa."],
+	L["Los raros de tu zona: cada cuánto suelen volver, el que viste hace poco brilla y, si viste caer a uno, cuánto le falta."],
 	MAPA .. "rare", "rare", { propia = true })
+-- 1.7.9 (mejora 46): los peligros rojos también en el minimapa (Peligros.lua).
+motor(G_RAROS, "raros.peligrosMinimapa", ID .. ".peligrosMinimapa", L["Peligros rojos en el minimapa"],
+	L["Los élites que te pasan por 3 niveles o más, también en el minimapa: los 5 más cercanos, tenues."],
+	MAPA .. "kill", "danger", { propia = true, minimapa = true })
 
 -- Entradas y salidas: mazmorras y barcos (capas del motor, con sus ids de
 -- siempre), las salidas de cada zona y los portales (Entradas.lua).
@@ -628,7 +651,7 @@ function API.GuardarCapa(id, on)
 	if not e then return false end
 	on = on and true or false
 	if Capas.Valor(e) == on then return true end
-	return Capas.Poner(e, on)
+	return deModulo(Capas.Poner, e, on)
 end
 
 -- Desde otro módulo: pedir el estado que ya manda no cambia nada. Así un
@@ -639,11 +662,11 @@ function API.ActivarCapa(id, on)
 	if not e then return false end
 	on = on and true or false
 	if Capas.Activa(e) == on then return true end
-	return Capas.Poner(e, on)
+	return deModulo(Capas.Poner, e, on)
 end
 API.PonerCapa = API.ActivarCapa
 function API.ModoLimpio() return limpio() end
-function API.PonerModoLimpio(on) Capas.PonerLimpio(on) end
+function API.PonerModoLimpio(on) deModulo(Capas.PonerLimpio, on) end
 
 -- Una copia de la lista: { { id, grupo, nombre, activa, esencial }, ... }
 function API.Capas()
@@ -799,7 +822,42 @@ function Capas.Reparar156(db, usados)
 	return hecho
 end
 
+---------------------------------------------------------------------------
+-- 1.7.9 (mejoras 40 y 41), migración 15: capas que se volvieron una.
+--  * «Misiones que puedes aceptar» (qol.availableQuests, ahora de fábrica prendida) queda
+--    prendida si tenías cualquiera de las dos («Misiones por color» venía prendida de fábrica);
+--    si tenías las dos apagadas, apagada.
+--  * «Raros en el mapa» (rares.worldRares) prendido: «Raros de tu zona» (mundo.raros) queda
+--    prendida y rares.worldRares vuelve a su valor de fábrica (sus raros ya salen ahí).
+-- Capas.Migrar179(db) -> { misiones = "prendida" | "apagada" | nil, raros = true | nil }
+---------------------------------------------------------------------------
+function Capas.Migrar179(db)
+	local hecho = {}
+	local s = type(db) == "table" and type(db.settings) == "table" and db.settings or nil
+	if not s then return hecho end
+	local qol = type(s.qol) == "table" and s.qol or nil
+	local mundo = type(s.mundo) == "table" and s.mundo or nil
+	local disp = qol and qol.availableQuests
+	local color = mundo and mundo.misionesColor
+	if disp == true or color ~= false then
+		if qol and qol.availableQuests == false then qol.availableQuests = nil end
+		hecho.misiones = "prendida"
+	else
+		if not qol then qol = {} s.qol = qol end
+		qol.availableQuests = false
+		hecho.misiones = "apagada"
+	end
+	local rares = type(s.rares) == "table" and s.rares or nil
+	if rares and rares.worldRares == true then
+		if mundo and mundo.raros == false then mundo.raros = nil end
+		rares.worldRares = nil
+		hecho.raros = true
+	end
+	return hecho
+end
+
 if type(N.Migracion) == "function" then
+	N.Migracion(15, function(db) Capas.Migrar179(db) end)
 	N.Migracion(10, function(db)
 		local b = N.Datos("bienvenida")
 		Capas.Reparar156(db, type(b) == "table" and b.usados or nil)

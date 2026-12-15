@@ -10,6 +10,7 @@
 --   4. (1.3.0) para leer mejor (letra grande, colores para daltonismo,
 --      «¿Qué es esto?»), la pantalla limpia y tus atajos (Teclas.lua);
 --   5. la configuración, lo nuevo de la versión y "Reportar".
+--   6. (1.7.9, 67) tus perfiles, los respaldos y los errores, plegados bajo «Copias, perfiles y errores» (con «Más»).
 
 local ADDON, M = ...
 local N = AlfaNucleo
@@ -438,26 +439,70 @@ local function grupos(ui, padre)
 		filaErrores.alfaDatos.texto = Rs.ResumenErrores() .. " " .. L["«Reportar» ya los lleva."]
 		refrescarErrores(self)
 	end
+	-- 1.7.9 (67): tus perfiles, los respaldos y los errores (25 botones que casi nadie toca) van plegados bajo un
+	-- renglón con la cuenta de errores; «Reportar» sigue a la vista arriba, en «Configuración y ayuda». Se
+	-- despliegan con «Más» (en esta sesión) o al llegar a uno desde el buscador (g.alfaDesplegar).
+	local copias = K.GrupoAjustes(padre, {})
+	local botonCopias
+	local filaCopias = copias:Fila({ titulo = L["Copias, perfiles y errores"], texto = "",
+		control = function(fila)
+			botonCopias = K.Boton(fila, L["Más"], function()
+				M.masCopias = not M.masCopias
+				M.alCambiar()
+			end, { tipo = "secundario", uso = "copias.mas" })
+			return botonCopias
+		end })
+	local refrescarCopias = copias.Refrescar
+	function copias:Refrescar()
+		local n = N.Errores and #N.Errores() or 0
+		filaCopias.alfaDatos.texto = n > 0 and N.Plural(n, L["Tus perfiles, los respaldos de cada semana y %d error atrapado."],
+			L["Tus perfiles, los respaldos de cada semana y %d errores atrapados."])
+			or L["Tus perfiles, los respaldos de cada semana y los errores atrapados (ninguno: todo en orden)."]
+		if botonCopias then botonCopias:SetTexto(M.masCopias and L["Menos"] or L["Más"]) end
+		refrescarCopias(self)
+	end
+	local function desplegarCopias()
+		if M.masCopias then return end
+		M.masCopias = true
+		M.alCambiar()
+	end
+	for _, g in ipairs({ perfiles, respaldos, errores }) do
+		local refrescar = g.Refrescar
+		g.alfaDesplegar = desplegarCopias
+		function g:Refrescar()
+			K.Mostrar(self, M.masCopias == true)
+			if M.masCopias then refrescar(self) end
+		end
+	end
 	-- 1.3.6: «Configuración y ayuda» primero.
 	-- 1.3.7 anuncios: un interruptor y «Probar» por tipo (Alfa_Nucleo/Zonas.lua), después del sonido.
 	-- 1.3.8: «Lo más usado» hasta arriba (Usados.lua; sin nada usado, no sale).
 	local lista = {}
 	if M.Usados then lista[1] = M.Usados.Grupo(padre) end
+	-- 1.7.9 (65): «Tu menú, a tu medida» (Alfa_Nucleo/Modo.lua): las páginas que no abres, para esconderlas; sin nada, no sale.
+	if N.TarjetaMenu then lista[#lista + 1] = N.TarjetaMenu(padre, function() M.alCambiar() end) end
 	lista[#lista + 1] = bienvenida
 	lista.ayuda = bienvenida
 	lista[#lista + 1] = ruido
 	-- 1.5.9: cosa por cosa, solo con «Más».
+	-- 1.7.9 (67): el buscador despliega lo que encuentra (g.alfaDesplegar; motor/Alfa/UI/Options.lua, O.IrAlAjuste).
+	local function desplegarRuido()
+		if M.masRuido then return end
+		M.masRuido = true
+		M.alCambiar()
+	end
 	for _, g in ipairs({ sonido, N.GrupoAnuncios and N.GrupoAnuncios(padre) or false, centro or false }) do
 		if g then
 			lista[#lista + 1] = g
 			local refrescar = g.Refrescar
+			g.alfaDesplegar = desplegarRuido
 			function g:Refrescar()
 				K.Mostrar(self, M.masRuido == true)
 				if M.masRuido then refrescar(self) end
 			end
 		end
 	end
-	for _, g in ipairs({ leer, limpia, atajos, perfiles, respaldos, errores }) do lista[#lista + 1] = g end
+	for _, g in ipairs({ leer, limpia, atajos, copias, perfiles, respaldos, errores }) do lista[#lista + 1] = g end
 	return lista
 end
 

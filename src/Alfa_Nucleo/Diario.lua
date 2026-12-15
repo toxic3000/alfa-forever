@@ -12,6 +12,10 @@
 --   N.QuitarDiario(clave)
 --   N.Diario() -> gen, firma (gen sube con cada cambio; firma = texto corto)
 --   N.RevisarDiario()       lee ya (para el banco y para quien acaba de cambiar algo)
+-- 1.7.9 (mejora 33): lo leído se comparte, para que nadie más recorra el registro en la misma ráfaga:
+--   N.DiarioMisiones(conOcultas) -> { q, ... } | nil   las misiones de la última lectura, en su orden (sin
+--                           encabezados; sin las ocultas salvo conOcultas). nil: aún no se ha leído. Solo leer.
+--   N.DiarioEstado(q) -> "listo:avance:hechos" | nil   su parte de la firma (cambia si cambió algo de ella)
 -- Un error en un oyente se anota (N.AnotarError) y no corta a los demás.
 
 local _, N = ...
@@ -21,6 +25,10 @@ local concat = table.concat
 
 local oyentes, orden = {}, {}
 local gen, firma = 0, ""
+-- 1.7.9 (33): lo de la última lectura (todas = sin encabezados; visibles = también sin las ocultas)
+local todas, visibles, estados
+
+local function secreto(v) return issecretvalue and issecretvalue(v) or false end
 
 local function leerFirma()
 	local C = rawget(_G, "C_QuestLog")
@@ -28,6 +36,7 @@ local function leerFirma()
 	local ok, n = pcall(C.GetNumQuestLogEntries)
 	if not ok or type(n) ~= "number" then return "" end
 	local partes = {}
+	local lt, lv, es = {}, {}, {}
 	for i = 1, n do
 		local ok2, info = pcall(C.GetInfo, i)
 		if ok2 and type(info) == "table" and not info.isHeader and type(info.questID) == "number" then
@@ -56,11 +65,25 @@ local function leerFirma()
 					end
 				end
 			end
-			partes[#partes + 1] = q .. ":" .. listo .. ":" .. avance .. ":" .. hechos
+			local e = listo .. ":" .. avance .. ":" .. hechos
+			partes[#partes + 1] = q .. ":" .. e
+			if not es[q] then
+				lt[#lt + 1] = q
+				local oculta = info.isHidden
+				if secreto(oculta) or oculta ~= true then lv[#lv + 1] = q end
+			end
+			es[q] = e
 		end
 	end
+	todas, visibles, estados = lt, lv, es
 	return concat(partes, ",")
 end
+
+function N.DiarioMisiones(conOcultas)
+	if conOcultas then return todas end
+	return visibles
+end
+function N.DiarioEstado(q) return estados and estados[q] or nil end
 
 function N.RevisarDiario()
 	local nueva = leerFirma()

@@ -41,7 +41,7 @@ end
 
 local function rutaDePlantilla(clave)
 	return function()
-		local r = M.DesdePlantilla(clave)
+		local r = M.DesdePlantilla(clave, { seguira = true })
 		if r and M.Seguir then M.Seguir(r) end
 	end
 end

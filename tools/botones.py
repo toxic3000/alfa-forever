@@ -4,7 +4,7 @@ Uso (después de tools/build.py; ALFA_DIST elige otra carpeta de build):
   python -I tools/botones.py             corre prueba_botones.lua y dice qué hay de nuevo
   python -I tools/botones.py --aceptar   guarda lo de ahora en tools/botones.json
 
-prueba_botones.lua clica cada botón de cada página y anota tres cosas que el
+prueba_botones.lua clica cada botón de cada página y anota cuatro cosas que el
 jugador no puede resolver solo:
   * SIN NOMBRE: un botón de solo ícono, sin texto a la vista ni globo al pasar
     el ratón (no se sabe qué hace);
@@ -14,12 +14,17 @@ jugador no puede resolver solo:
     izquierdo ni como lo usa el jugador (Mayús/Ctrl, clic derecho, arrastrar); lo
     mudo a propósito que la escena reconoce sola (ya elegido, otro clic, se
     arrastra) no llega aquí. «Le di clic y no hizo nada» fue la queja más repetida
-    de Toxic: ningún botón mudo nuevo pasa sin que alguien diga por qué.
+    de Toxic: ningún botón mudo nuevo pasa sin que alguien diga por qué;
+  * NOMBRE REPETIDO (1.7.9, mejora 69): dos botones a la vista de una página con
+    la misma clave de N.Uso (Alfa_Nucleo/Uso.lua): /alfa uso los contaría juntos y
+    no se sabría cuál sobra. El nombre propio («bloque · texto») sale solo; si no
+    alcanza, `uso = "..."` en el botón o alfaUsoBloque en su bloque. Su clave es
+    «página | clave»; uno aceptado lleva su razón, como los mudos.
 Cada uno con una clave estable («archivo | ícono», el título del vacío o
 «carpeta/archivo | texto» con los números como #; sin la página, que cambia con
 el orden en que la recorrida llega a cada botón).
 Como trampas.json: lo que ya estaba no falla; uno nuevo sí. Al arreglar uno,
-`--aceptar` lo quita de la lista. Los mudos aceptados llevan su razón
+`--aceptar` lo quita de la lista. Los mudos y los repetidos aceptados llevan su razón
 ({clave: razón}); uno aceptado con --aceptar entra con «(sin revisar)»: escribe
 su razón a mano.
 tools/prueba.py llama a lineas_para_prueba() con la salida de la escena.
@@ -33,8 +38,9 @@ import sys
 RAIZ = pathlib.Path(__file__).resolve().parent.parent
 LISTA = RAIZ / "tools" / "botones.json"
 ESCENA = "prueba_botones.lua"
-MARCAS = {"BOTON_SIN_NOMBRE": "sin nombre", "VACIO_SIN_SALIDA": "vacío sin salida", "BOTON_SIN_EFECTO": "sin efecto"}
-CON_RAZON = "sin efecto"
+MARCAS = {"BOTON_SIN_NOMBRE": "sin nombre", "VACIO_SIN_SALIDA": "vacío sin salida", "BOTON_SIN_EFECTO": "sin efecto",
+          "BOTON_REPETIDO": "nombre repetido"}
+CON_RAZON = ("sin efecto", "nombre repetido")
 SIN_REVISAR = "(sin revisar)"
 
 
@@ -85,20 +91,22 @@ def lineas_para_prueba(salida: list) -> list:
         return []  # (la escena no llegó al final: ya falla por otro lado)
     nuevas, viejas, arregladas = comparar(salida)
     out = [f"ERROR botones: {m} (nuevo; arréglalo o acéptalo con su razón: python -I tools/botones.py --aceptar)" for m in nuevas]
-    mudos = len(leer(salida).get(CON_RAZON, []))
-    out.append(f"AVISO BOTONES: {len(nuevas)} nuevos, {viejas} conocidos (tools/botones.json), {mudos} mudos con su razón"
+    mudos = len(leer(salida).get("sin efecto", []))
+    repetidos = len(leer(salida).get("nombre repetido", []))
+    out.append(f"AVISO BOTONES: {len(nuevas)} nuevos, {viejas} conocidos (tools/botones.json), {mudos} mudos con su razón, "
+               f"{repetidos} nombres repetidos"
                + (f", {len(arregladas)} ya arreglados (python -I tools/botones.py --aceptar)" if arregladas else ""))
     return out
 
 
 def guardar(salida: list) -> dict:
     d = leer(salida)
-    viejo = _json().get(CON_RAZON) or {}
-    if not isinstance(viejo, dict):
-        viejo = {k: SIN_REVISAR for k in viejo}
     out = {}
     for tipo, claves in d.items():
-        if tipo == CON_RAZON:
+        if tipo in CON_RAZON:
+            viejo = _json().get(tipo) or {}
+            if not isinstance(viejo, dict):
+                viejo = {k: SIN_REVISAR for k in viejo}
             out[tipo] = {k: viejo.get(k, SIN_REVISAR) for k in claves}
         else:
             out[tipo] = claves
@@ -116,9 +124,9 @@ def main() -> int:
         return 1
     if "--aceptar" in sys.argv:
         d = guardar(salida)
-        sin = sum(1 for r in (d.get(CON_RAZON) or {}).values() if r == SIN_REVISAR)
+        sin = sum(1 for t in CON_RAZON for r in (d.get(t) or {}).values() if r == SIN_REVISAR)
         print(f"BOTONES: aceptados {sum(len(v) for v in d.values())} en {LISTA.relative_to(RAIZ)}"
-              + (f" ({sin} mudos sin razón: escríbela en el json)" if sin else ""))
+              + (f" ({sin} sin razón: escríbela en el json)" if sin else ""))
         return 0
     nuevas, viejas, arregladas = comparar(salida)
     for m in nuevas:

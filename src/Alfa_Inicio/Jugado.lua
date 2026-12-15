@@ -73,7 +73,11 @@ N.Evento("TIME_PLAYED_MSG", function(_, total, nivel)
 	total, nivel = num(total), num(nivel)
 	if total then
 		local d = db()
-		d.jugado = { total = total, nivel = nivel or 0, en = ahora(), lv = num(UnitLevel and UnitLevel("player")) }
+		-- 1.7.9 (1): de qué sesión es (cuándo empezó: Sesion.lua), para que el testigo de guardado
+		-- (Alfa_Nucleo/Guardado.lua) no compare con un /played de otra sesión.
+		local a = type(d.actual) == "table" and d.actual or nil
+		d.jugado = { total = total, nivel = nivel or 0, en = ahora(), lv = num(UnitLevel and UnitLevel("player")),
+			sesion = a and num(a.inicio) or nil }
 		medidaSesion = true
 	end
 	if pidio then

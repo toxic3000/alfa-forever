@@ -13,6 +13,9 @@
 -- solo las esconden (Tc.Filtrar).
 --   Tc.Grupos() -> { { id, titulo, atajos = { { accion, nombre }, ... } }, ... }
 --   Tc.Filtrar(texto, soloSin) -> cuántas filas quedan a la vista
+-- 1.7.9 (mejora 29): los botones del paso (el objeto de misión, la tecla del paso, el enemigo, la piedra y el
+-- raro) van arriba, en su propio grupo «Botones del paso»: con el recuadro cerrado su tecla es la única manera
+-- de usarlos. Tc.Abrir({ tecla = accion }) abre y espera la tecla de esa fila (el aviso «Ponerle una tecla»).
 
 local ADDON, M = ...
 local N = AlfaNucleo
@@ -66,9 +69,15 @@ end
 
 -- 1.4.8 (U12): de qué módulo es cada atajo (por el nombre de su acción).
 Tc.GRUPOS = {
+	{ id = "paso", titulo = "Botones del paso" },
 	{ id = "general", titulo = "Para toda Alfa" },
 	{ id = "rutas" }, { id = "lya" }, { id = "mundo" }, { id = "mazmorras" }, { id = "pesca" },
 }
+-- 1.7.9 (29): los botones del paso, en este orden (son de Comodidades: sin ella, en «Para toda Alfa»).
+Tc.PASO = { "CLICK AlfaQuestItemButton:LeftButton", "CLICK AlfaStepButton:LeftButton", "CLICK AlfaTargetButton:LeftButton",
+	"CLICK AlfaHearthButton:LeftButton", "CLICK AlfaRareButton:LeftButton" }
+local enPaso = {}
+for i, a in ipairs(Tc.PASO) do enPaso[a] = i end
 local PREFIJOS = {
 	{ "^ALFA_RUTAS_", "rutas" }, { "^ALFA_NEXT", "rutas" }, { "^ALFA_PREV", "rutas" }, { "^ALFA_CERRAR_MISIONES$", "rutas" },
 	{ "^ALFA_LYA_", "lya" }, { "^ALFA_MUNDO_", "mundo" }, { "^ALFA_MAZMORRA", "mazmorras" },
@@ -76,6 +85,7 @@ local PREFIJOS = {
 }
 function Tc.ModuloDe(accion)
 	if type(accion) ~= "string" then return "general" end
+	if enPaso[accion] then return (N.ModuloPorId and N.ModuloPorId("comodidades")) and "paso" or "general" end
 	for _, p in ipairs(PREFIJOS) do
 		if accion:find(p[1]) then return (N.ModuloPorId and N.ModuloPorId(p[2])) and p[2] or "general" end
 	end
@@ -97,6 +107,9 @@ function Tc.Grupos()
 	for _, t in ipairs(Tc.Lista()) do
 		local g = por[Tc.ModuloDe(t.accion)] or por.general
 		g.atajos[#g.atajos + 1] = t
+	end
+	if #por.paso.atajos > 1 then
+		table.sort(por.paso.atajos, function(a, b) return (enPaso[a.accion] or 99) < (enPaso[b.accion] or 99) end)
 	end
 	local llenos = {}
 	for _, g in ipairs(out) do if #g.atajos > 0 then llenos[#llenos + 1] = g end end
@@ -219,13 +232,14 @@ local function llenar()
 	ui.barra = ui.barra or barra(p)
 	p:Agregar(ui.barra, { espacio = ESP.l })
 	ui.barra:Show()
-	ui.filas, ui.grupos = {}, {}
+	ui.filas, ui.grupos, ui.atajo = {}, {}, {}
 	for _, gr in ipairs(Tc.Grupos()) do
 		local g = K.GrupoAjustes(p, { titulo = gr.titulo })
 		local x = { id = gr.id, titulo = gr.titulo, grupo = g, filas = {} }
 		for _, t in ipairs(gr.atajos) do
-			local fila = g:Fila({ titulo = t.nombre,
-				control = function(fila) return K.Atajo(fila, { accion = t.accion, titulo = t.nombre, ancho = 150 }) end })
+			local fila
+			fila = g:Fila({ titulo = t.nombre,
+				control = function(f) local a = K.Atajo(f, { accion = t.accion, titulo = t.nombre, ancho = 150 }) ui.atajo[t.accion] = a return a end })
 			fila.alfaAccion, fila.alfaNombre = t.accion, t.nombre
 			x.filas[#x.filas + 1] = fila
 			ui.filas[#ui.filas + 1] = fila
@@ -279,20 +293,30 @@ local function armar()
 	v:SetPie({ K.Boton(v, L["Cerrar"], function() v:Cerrar() end, { tipo = "fantasma" }) })
 end
 
-function Tc.Abrir()
+-- op.tecla (1.7.9, 29): la acción cuya tecla se pide al abrir («CLICK AlfaQuestItemButton:LeftButton»): su fila
+-- queda a la vista (sin búsqueda ni «Sin tecla») y espera la tecla, como si le hubieras hecho clic.
+function Tc.Abrir(op)
 	-- Las teclas solo cambian fuera de combate.
 	if InCombatLockdown and InCombatLockdown() then
 		N.Imprimir(L["Tus atajos se abren al terminar el combate."])
-		N.FueraDeCombate("alfa.teclas", Tc.Abrir)
+		N.FueraDeCombate("alfa.teclas", function() Tc.Abrir(op) end)
 		return
 	end
 	if not v then armar() end
 	v:Abrir()
 	llenar()
+	local pedir = type(op) == "table" and op.tecla or nil
+	if pedir and ui.atajo and ui.atajo[pedir] then
+		if ui.buscador and ui.buscador.SetTexto then ui.buscador:SetTexto("") end
+		Tc.Filtrar("", false)
+	end
 	if v.Desplazable then v.Desplazable:IrArriba() end
 	acomodar()
 	K.Despues(0.05, acomodar)
+	local a = pedir and ui.atajo and ui.atajo[pedir]
+	if a and a.Capturar then a:Capturar() end
 end
+function Tc.Atajo(accion) return ui.atajo and ui.atajo[accion] or nil end
 function Tc.Visible() return v ~= nil and v:IsShown() end
 function Tc.Filas() return ui.filas or {} end
 function Tc.Buscador() return ui.buscador end
@@ -303,7 +327,7 @@ N.Comando("teclas", function() Tc.Abrir() end, L["tus atajos de Alfa, para cambi
 
 -- 1.3.6: para el botón de Lya («¿Puedo llamarte con una tecla?», Alfa_Lya/Guia.lua).
 AlfaBienvenida = type(AlfaBienvenida) == "table" and AlfaBienvenida or {}
-function AlfaBienvenida.Teclas() return Tc.Abrir() end
+function AlfaBienvenida.Teclas(op) return Tc.Abrir(op) end
 
 -- 1.3.9 (36): «Cerrar mis misiones» con una tecla: el mismo plan que el botón
 -- de Hoy y de Ruta (AlfaRuta.CerrarTodo; sin él, AlfaRuta.Liberar). En combate

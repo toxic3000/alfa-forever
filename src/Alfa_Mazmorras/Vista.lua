@@ -651,12 +651,36 @@ local function construirResumen(padre)
 		if type(I) == "table" and type(I.RevisarMazmorra) == "function" then llamar(I.RevisarMazmorra, D.Nombre(estado.clave)) end
 	end, { tipo = "fantasma", tam = "chico", icono = "ic-lista",
 		ayuda = L["Mira si llevas lo que hace falta: el equipo reparado, espacio, comida y lo de tu clase."] })
-	B:Set({ r.Revisar, r.VerMapa, r.Antes, r.Olvidar })
+	-- 1.7.9 (54): «Lo que cae aquí»: lo que sueltan sus enemigos y jefes en la Enciclopedia (por datos, no por los
+	-- globos secretos de adentro). Antes eran 3-4 clics en la Enciclopedia. En pelea, al terminar.
+	r.Botin = K.Boton(B, L["Lo que cae aquí"], function() V.BotinDe(estado.clave) end, { tipo = "fantasma", tam = "chico", icono = "ic-raros",
+		ayuda = L["Lo que sueltan sus enemigos y jefes, de lo más probable a lo menos."] })
+	B:Set({ r.Botin, r.Revisar, r.VerMapa, r.Antes, r.Olvidar })
 	return r
 end
 
 -- 1.3.9: la lista de cotejo, como tarjetas chicas: lo hecho con su palomita,
 -- lo que falta con su botón (todo con tu clic).
+-- 1.7.9 (54): el botín de toda la mazmorra (sus enemigos), en la Enciclopedia. -> true si se pudo
+local function botinRef(key)
+	local mapa = D.MapaDe(key)
+	local E = rawget(_G, "AlfaEnciclopedia")
+	if not (mapa and type(E) == "table" and type(E.BotinZona) == "function") then return nil end
+	return "m" .. mapa, E
+end
+V.BotinRef = botinRef
+function V.BotinDe(key)
+	local ref, E = botinRef(key)
+	if not ref then return false end
+	if InCombatLockdown and InCombatLockdown() then
+		N.FueraDeCombate("mazmorras.botinAqui", function() N.Intentar("mazmorras.botinAqui", E.BotinZona, ref) end)
+		if K.Aviso then K.Aviso({ titulo = L["Lo abro en cuanto termine la pelea."], icono = "ic-reloj", tono = "neutro", duracion = 6 }) end
+		return true
+	end
+	local ok = N.Intentar("mazmorras.botinAqui", E.BotinZona, ref)
+	return ok and true or false
+end
+
 local function tarjetasCotejo(key)
 	local Ct = M.Cotejo
 	if not Ct then return {}, 0 end
@@ -762,6 +786,7 @@ local function llenarResumen(r, key, d, e, nivel, lado)
 	r.Antes:SetShown(D.Historia() and not h and total > 0)
 	r.Olvidar:SetShown(h ~= nil or (D.CuentaSiempre(key)) > 0)
 	r.VerMapa:SetShown(d.entrance ~= nil)
+	r.Botin:SetShown(botinRef(key) ~= nil) -- (1.7.9, 54)
 	local I = rawget(_G, "AlfaInicio")
 	r.Revisar:SetShown(type(I) == "table" and type(I.RevisarMazmorra) == "function")
 	K.Mostrar(r.Botones, r.Botones:Hay())
