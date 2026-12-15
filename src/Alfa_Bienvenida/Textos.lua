@@ -1626,6 +1626,11 @@ M.EN["Inicio"] = "Home"
 M.EN["Oficios y oro"] = "Trades and gold"
 M.EN["Mi personaje"] = "My character"
 
+-- 1.7.9: las notas de la versión
+M.EN["Sin tirones"] = "No hitches"
+M.EN["Al terminar una pelea, lo que esperaba se reparte entre varios momentos: ya no se traba el juego justo cuando bajas el arma."] = "When a fight ends, what was waiting is spread over several moments: the game no longer stutters right as you lower your weapon."
+M.EN["Dentro de una mazmorra, Alfa ya no pregunta una y otra vez lo que el juego esconde ahí: tu daño sale de tu propia fila y los nombres esperan a que salgas."] = "Inside a dungeon, Alfa no longer keeps asking for what the game hides there: your damage comes from your own row and names wait until you leave."
+M.EN["/alfa rendimiento cuenta la memoria de verdad: separa la que Alfa usa de la que el juego aún no había recogido, y dice qué parte de Alfa pidió cada tirón."] = "/alfa rendimiento counts memory for real: it separates what Alfa uses from what the game had not collected yet, and says which part of Alfa caused each hitch."
 -- 1.7.8: las notas de la versión
 M.EN["Se acabó el error rojo dentro de las mazmorras de Forever: Alfa ya no lee lo que el juego esconde ahí, y lo vuelve a intentar al salir."] = "No more red error inside Forever's dungeons: Alfa no longer reads what the game hides there, and tries again once you're out."
 M.EN["Dentro de una mazmorra, la M abre su plano: cada jefe brilla en su lugar y tu huella azul dice dónde estás. Se arrastra y se acerca con la rueda; Alt+M, el del juego."] = "Inside a dungeon, M opens its map: each boss glows in its spot and your blue paw print shows where you are. Drag it and zoom with the wheel; Alt+M, the game's."

@@ -3623,6 +3623,10 @@
   "en": "/alfa montura: how to get it",
   "origen": "Alfa_Enciclopedia"
  },
+ "/alfa rendimiento cuenta la memoria de verdad: separa la que Alfa usa de la que el juego aún no había recogido, y dice qué parte de Alfa pidió cada tirón.": {
+  "en": "/alfa rendimiento counts memory for real: it separates what Alfa uses from what the game had not collected yet, and says which part of Alfa caused each hitch.",
+  "origen": "Alfa_Bienvenida"
+ },
  "/alfa seguro": {
   "en": "/alfa seguro",
   "origen": "Alfa_Nucleo"
@@ -6483,6 +6487,10 @@
   "en": "When a fight ends, its summary stays here: your damage, your healing and what hit you hardest.",
   "origen": "Alfa_Combate"
  },
+ "Al terminar una pelea, lo que esperaba se reparte entre varios momentos: ya no se traba el juego justo cuando bajas el arma.": {
+  "en": "When a fight ends, what was waiting is spread over several moments: the game no longer stutters right as you lower your weapon.",
+  "origen": "Alfa_Bienvenida"
+ },
  "Al terminar: cuánto duró, tu daño y tu curación por segundo y lo que más te pegó.": {
   "en": "When it ends: how long it lasted, your damage and healing per second and what hit you hardest.",
   "origen": "Alfa_Combate"
@@ -7526,6 +7534,10 @@
  "Amarillo los últimos 10 segundos y rojo los últimos 3.": {
   "en": "Yellow for the last 10 seconds and red for the last 3.",
   "origen": "Alfa_Comodidades"
+ },
+ "Amarillo: los que faltan": {
+  "en": "Yellow: the ones left",
+  "origen": "Alfa_Mazmorras"
  },
  "Ambas facciones": {
   "en": "Both factions",
@@ -9627,6 +9639,10 @@
   "en": "Near-black midnight blue with moon-silver touches. For hunting at night.",
   "origen": "Alfa_Nucleo"
  },
+ "Azul: tú": {
+  "en": "Blue: you",
+  "origen": "Alfa_Mazmorras"
+ },
  "Aún nada esta semana": {
   "en": "Nothing yet this week",
   "origen": "Alfa_Manada"
@@ -11463,10 +11479,6 @@
   "en": "Skull and cross before a boss",
   "origen": "Alfa_Mazmorras"
  },
- "Calavera: un jefe (resaltada: la que sigue; con palomita: vencido) · Rueda o doble clic: acercar · Arrastra: mover · Clic en un jefe: lo que suelta": {
-  "en": "Skull: a boss (highlighted: next; with a check: defeated) · Wheel or double-click: zoom · Drag: move · Click a boss: what it drops",
-  "origen": "Alfa_Mazmorras"
- },
  "Calculando": {
   "en": "Working",
   "origen": "Alfa_Recoleccion"
@@ -11885,6 +11897,10 @@
  },
  "Cayeron ante %s": {
   "en": "Wiped on %s",
+  "origen": "Alfa_Mazmorras"
+ },
+ "Cayó a los %s de esta vuelta.": {
+  "en": "Fell at %s into this run.",
   "origen": "Alfa_Mazmorras"
  },
  "Caza %d horas": {
@@ -12487,6 +12503,10 @@
   "en": "Right-click: put it on after every fight.",
   "origen": "Alfa_Bolsas"
  },
+ "Clic derecho: quitarla.": {
+  "en": "Right-click: remove it.",
+  "origen": "Alfa_Mazmorras"
+ },
  "Clic derecho: reiniciar, quitar o llevar a Mis planes.": {
   "en": "Right-click: restart, remove or send to My plans.",
   "origen": "Alfa_Pesca"
@@ -12506,6 +12526,14 @@
  "Clic en la flecha: va al enemigo u objeto más cercano que te falta y, fuera de combate, lo selecciona si se puede.": {
   "en": "Click the arrow: it goes to the nearest enemy or object you still need and, out of combat, targets it if possible.",
   "origen": "Alfa_Bienvenida"
+ },
+ "Clic en un jefe de la tira de abajo: verlo en el plano (o ponerlo, si aún no tiene lugar).": {
+  "en": "Click a boss in the strip below: see it on the map (or place it, if it has no spot yet).",
+  "origen": "Alfa_Mazmorras"
+ },
+ "Clic en un jefe: lo que suelta y el jefe en 3D.": {
+  "en": "Click a boss: its loot and the boss in 3D.",
+  "origen": "Alfa_Mazmorras"
  },
  "Clic en un marcador: su ficha (cambiarlo, compartirlo, borrarlo o seguirlo). Mayús+clic: seguirlo de una vez. Clic derecho en cualquier otro pin: seguirlo o guardarlo como marcador.": {
   "en": "Click a marker: its card (change, share, delete or follow it). Shift-click: follow it right away. Right-click any other pin: follow it or save it as a marker.",
@@ -12823,6 +12851,10 @@
   "en": "Click: fold the guide down to just the current step. Drag to move it.",
   "origen": "Alfa_Rutas"
  },
+ "Clic: ponerlo en el plano.": {
+  "en": "Click: place it on the map.",
+  "origen": "Alfa_Mazmorras"
+ },
  "Clic: ponerlo en tu caña. Clic derecho: usarlo siempre que tu tecla ponga cebo.": {
   "en": "Click: put it on your pole. Right-click: always use it when your key applies a lure.",
   "origen": "Alfa_Pesca"
@@ -12914,6 +12946,10 @@
  "Clic: ver tus avisos": {
   "en": "Click: see your notices",
   "origen": "Interfaz"
+ },
+ "Clic: verlo en el plano.": {
+  "en": "Click: see it on the map.",
+  "origen": "Alfa_Mazmorras"
  },
  "Clic: volver a ponerlo.": {
   "en": "Click: put it back on.",
@@ -15687,6 +15723,10 @@
   "en": "How to use it",
   "origen": "Alfa_Mundo"
  },
+ "Cómo se usa el plano": {
+  "en": "How to use the map",
+  "origen": "Alfa_Mazmorras"
+ },
  "Cómo se ve": {
   "en": "How it looks",
   "origen": "Alfa_Mazmorras"
@@ -16551,8 +16591,16 @@
   "en": "Inside dungeons the game doesn't share your position.",
   "origen": "Alfa_Mazmorras"
  },
+ "Dentro de las mazmorras el juego no comparte tu posición: Alfa te marca en la entrada al llegar y junto al último jefe que venciste.": {
+  "en": "Inside dungeons the game doesn't share your position: Alfa marks you at the entrance when you arrive and next to the last boss you defeated.",
+  "origen": "Alfa_Mazmorras"
+ },
  "Dentro de las mazmorras el juego no comparte tu posición: el camino empieza en la entrada.": {
   "en": "Inside dungeons the game doesn't share your position: the path starts at the entrance.",
+  "origen": "Alfa_Mazmorras"
+ },
+ "Dentro de las mazmorras el juego no comparte tu posición: la huella marca al último jefe que venciste.": {
+  "en": "Inside dungeons the game doesn't share your position: the paw print marks the last boss you defeated.",
   "origen": "Alfa_Mazmorras"
  },
  "Dentro de las mazmorras el juego no comparte tu posición: la huella marca el tramo entre el último jefe y el siguiente.": {
@@ -16599,6 +16647,10 @@
   "en": "Inside a dungeon or raid, your tracked quests are only that instance's. Leaving brings back the list you had.",
   "origen": "Alfa_Comodidades"
  },
+ "Dentro de una mazmorra, Alfa ya no pregunta una y otra vez lo que el juego esconde ahí: tu daño sale de tu propia fila y los nombres esperan a que salgas.": {
+  "en": "Inside a dungeon, Alfa no longer keeps asking for what the game hides there: your damage comes from your own row and names wait until you leave.",
+  "origen": "Alfa_Bienvenida"
+ },
  "Dentro de una mazmorra, al apuntar a un jefe sale una tarjeta chica con lo que te toca según tu papel y cómo van tus misiones de ahí. No atrapa clics.": {
   "en": "Inside a dungeon, targeting a boss shows a small card with what to do for your role and how your quests there are going. It never catches clicks.",
   "origen": "Alfa_Mazmorras"
@@ -16611,8 +16663,8 @@
   "en": "Inside a dungeon, the game map gets a button to open its map with zoom, its floors and your boss progress. Also with its key.",
   "origen": "Alfa_Mazmorras"
  },
- "Dentro de una mazmorra, la M abre el plano de Alfa con sus jefes: se arrastra, se acerca con la rueda y un punto por jefe te dice cuánto falta. Alt+M, el del juego.": {
-  "en": "Inside a dungeon, M opens Alfa's layout with its bosses: drag it, zoom with the wheel, and one dot per boss tells you how much is left. Alt+M, the game's.",
+ "Dentro de una mazmorra, la M abre su plano: cada jefe brilla en su lugar y tu huella azul dice dónde estás. Se arrastra y se acerca con la rueda; Alt+M, el del juego.": {
+  "en": "Inside a dungeon, M opens its map: each boss glows in its spot and your blue paw print shows where you are. Drag it and zoom with the wheel; Alt+M, the game's.",
   "origen": "Alfa_Bienvenida"
  },
  "Dentro de una mazmorra, lo que no es urgente espera unos segundos sin pelea (o a que caiga un jefe) y no te sale entre un grupo y otro.": {
@@ -23923,6 +23975,10 @@
   "en": "This boss",
   "origen": "Alfa_Mazmorras"
  },
+ "Este lugar lo pusiste tú.": {
+  "en": "You placed this spot.",
+  "origen": "Alfa_Mazmorras"
+ },
  "Este mes": {
   "en": "This month",
   "origen": "Alfa_Pesca"
@@ -26146,6 +26202,10 @@
  "Haz clic derecho (o Mayús+clic) en el mapa donde quieras uno: le pones nombre, ícono y color, y la flecha te lleva cuando quieras.": {
   "en": "Right-click (or Shift-click) the map where you want one: give it a name, an icon and a colour, and the arrow takes you there whenever you like.",
   "origen": "Alfa_Mundo"
+ },
+ "Haz clic en el plano donde está %s (clic derecho: ya no).": {
+  "en": "Click on the map where %s is (right-click: cancel).",
+  "origen": "Alfa_Mazmorras"
  },
  "Haz clic en la flecha para ir al siguiente lugar": {
   "en": "Click the arrow for the next spot",
@@ -34623,6 +34683,22 @@
   "en": "Shift + drag still moves Alfa's pieces, and alerts and announcements can be dragged with the mouse.",
   "origen": "Alfa_Bienvenida"
  },
+ "Mayús + arrastrar un jefe: moverlo a su lugar. Mayús + clic derecho: volver al de antes.": {
+  "en": "Shift + drag a boss: move it to its spot. Shift + right-click: back to the previous one.",
+  "origen": "Alfa_Mazmorras"
+ },
+ "Mayús + arrastrar: moverlo.": {
+  "en": "Shift + drag: move it.",
+  "origen": "Alfa_Mazmorras"
+ },
+ "Mayús + clic derecho: volver al de antes.": {
+  "en": "Shift + right-click: back to the previous spot.",
+  "origen": "Alfa_Mazmorras"
+ },
+ "Mayús + clic en el plano: tu marca. Clic derecho en ella: quitarla.": {
+  "en": "Shift + click on the map: your mark. Right-click it: remove it.",
+  "origen": "Alfa_Mazmorras"
+ },
  "Mayús + clic en un punto de recolección": {
   "en": "Shift + click a gathering spot",
   "origen": "Alfa_Bienvenida"
@@ -39382,6 +39458,10 @@
  "Paladín": {
   "en": "Paladin",
   "origen": "Alfa_Builds"
+ },
+ "Palomita: vencido": {
+  "en": "Check mark: defeated",
+  "origen": "Alfa_Mazmorras"
  },
  "Pan de especias de Mulgore": {
   "en": "Mulgore Spice Bread",
@@ -44371,6 +44451,10 @@
   "en": "Mouse wheel: bigger or smaller.",
   "origen": "Alfa_Bienvenida"
  },
+ "Rueda o doble clic: acercar. Arrastra: mover el plano.": {
+  "en": "Wheel or double-click: zoom in. Drag: move the map.",
+  "origen": "Alfa_Mazmorras"
+ },
  "Rueda: acerca y aleja. Arrastra para moverte.": {
   "en": "Wheel: zoom in and out. Drag to move around.",
   "origen": "Alfa_Mundo"
@@ -46887,6 +46971,10 @@
   "en": "No tint",
   "origen": "Alfa_Vista"
  },
+ "Sin tirones": {
+  "en": "No hitches",
+  "origen": "Alfa_Bienvenida"
+ },
  "Sin tropiezos": {
   "en": "No stumbles",
   "origen": "Alfa_Bienvenida"
@@ -47474,6 +47562,10 @@
  "Su guía te dice qué hacer, qué te falta y dónde.": {
   "en": "Its guide tells you what to make, what you need and where.",
   "origen": "Alfa_Comercio"
+ },
+ "Su lugar es aproximado.": {
+  "en": "Its spot is approximate.",
+  "origen": "Alfa_Mazmorras"
  },
  "Su líder se esconde bajo Villa Oscura, en Las Minas de la Muerte, construyendo un barco de guerra. Paciencia de lobo, pero mala.": {
   "en": "Their leader hides under Moonbrook, in the Deadmines, building a warship. Wolf-like patience, but the bad kind.",
@@ -52103,6 +52195,10 @@
   "en": "Your mouse map is empty: pick something for a slot first.",
   "origen": "Alfa_Curacion"
  },
+ "Tu marca %d": {
+  "en": "Your mark %d",
+  "origen": "Alfa_Mazmorras"
+ },
  "Tu marcador": {
   "en": "Your marker",
   "origen": "Alfa_Mundo"
@@ -56455,6 +56551,10 @@
   "en": "Green: fine. Yellow: heavy. Red: very heavy. If the game feels slow, turn off the red ones you don't use.",
   "origen": "Alfa_Bienvenida"
  },
+ "Verde: el jefe que sigue": {
+  "en": "Green: the next boss",
+  "origen": "Alfa_Mazmorras"
+ },
  "Verla ahora": {
   "en": "Show it now",
   "origen": "Alfa_Combate"
@@ -58123,6 +58223,10 @@
   "en": "choice",
   "origen": "Alfa_Enciclopedia"
  },
+ "a los %s": {
+  "en": "at %s",
+  "origen": "Alfa_Mazmorras"
+ },
  "a medias": {
   "en": "unfinished",
   "origen": "Alfa_Mazmorras"
@@ -58310,6 +58414,10 @@
  "al oeste": {
   "en": "west",
   "origen": "Alfa_Inicio"
+ },
+ "al salir había %.1f MB de basura que el juego aún no recogía (no cuenta como crecimiento)": {
+  "en": "when you logged out there were %.1f MB of garbage the game had not collected yet (it does not count as growth)",
+  "origen": "Interfaz"
  },
  "al salpicar": {
   "en": "on the splash",

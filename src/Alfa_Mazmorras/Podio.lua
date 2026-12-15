@@ -91,6 +91,16 @@ end
 ---------------------------------------------------------------------------
 -- El medidor del juego (la sesión de todo)
 ---------------------------------------------------------------------------
+-- 1.7.9 (su juego, 14/12: 598 filas con el nombre en secreto, fuera de pelea, en tres sesiones): dentro de una
+-- mazmorra el medidor da los nombres en secreto aun fuera de pelea. Si todos los demás llegan así, las lecturas hasta
+-- la siguiente pantalla de carga solo miran tu fila (que se guarda con tu nombre); antes se leían todas las filas
+-- unas 14 veces por vuelta y se tiraban todas, también la tuya.
+local medidorSecreto = false
+function Po.MedidorSecreto() return medidorSecreto end
+local function miNombre()
+	local n = UnitName and N.Leer(UnitName("player"))
+	return type(n) == "string" and n ~= "" and n or nil
+end
 -- -> { [nombre] = { valor, clase, yo } }, oculto (algo llegó secreto)
 function Po.LeerTipo(tipo)
 	local CD = rawget(_G, "C_DamageMeter")
@@ -103,20 +113,37 @@ function Po.LeerTipo(tipo)
 	if secreto(fuentes) then return {}, true end
 	if type(fuentes) ~= "table" then return {}, false end
 	local out, oculto = {}, false
+	local ajenosSecretos, ajenosLegibles = 0, 0
 	for i = 1, #fuentes do
 		local f = fuentes[i]
 		if secreto(f) then
 			oculto = true
 		elseif type(f) == "table" then
-			local nombre = limpio(N.Leer(f.name))
-			local valor = N.LeerNumero(f.totalAmount)
-			if secreto(f.name) or secreto(f.totalAmount) then oculto = true end
+			local yo = not secreto(f.isLocalPlayer) and N.Si(f.isLocalPlayer) or false
+			local nombre, valor
+			if medidorSecreto and not yo then
+				-- (ya se sabe que aquí los nombres llegan en secreto: de las demás filas no se pregunta nada)
+				oculto = true
+			else
+				if medidorSecreto then
+					nombre = miNombre() -- (tu fila: su nombre ya se sabe)
+				elseif secreto(f.name) then
+					oculto = true
+					if yo then nombre = miNombre() else ajenosSecretos = ajenosSecretos + 1 end -- (tu fila, aunque llegue en secreto)
+				else
+					nombre = limpio(N.Leer(f.name))
+					if not yo then ajenosLegibles = ajenosLegibles + 1 end
+				end
+				if secreto(f.totalAmount) then oculto = true else valor = N.LeerNumero(f.totalAmount) end
+			end
 			if nombre and valor and not out[nombre] then
 				local clase = N.Leer(f.classFilename)
 				out[nombre] = { valor = valor, clase = type(clase) == "string" and clase or nil, yo = N.Si(f.isLocalPlayer), orden = i }
 			end
 		end
 	end
+	-- (todos los demás llegaron en secreto: así es dentro de esta mazmorra hasta la siguiente pantalla de carga)
+	if ajenosSecretos > 0 and ajenosLegibles == 0 then medidorSecreto = true end
 	return out, oculto
 end
 
@@ -751,6 +778,7 @@ local function instancia()
 	return dentro == true, tipo
 end
 N.Evento("PLAYER_ENTERING_WORLD", function()
+	medidorSecreto = false -- (1.7.9: en otro lugar se vuelve a mirar)
 	local f = function()
 		N.FueraDeCombate("mazmorras.podioInicio", function()
 			local dentro, tipo = instancia()

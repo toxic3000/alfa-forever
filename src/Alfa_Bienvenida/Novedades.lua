@@ -35,6 +35,11 @@ M.NOVEDADES = {
 -- prueba_156_ruido.lua) fallan si la versión de tools/alfa.json no trae la suya.
 ---------------------------------------------------------------------------
 M.NOTAS = {
+	{ version = "1.7.9", titulo = "Sin tirones", puntos = {
+		{ "ic-reloj", "Al terminar una pelea, lo que esperaba se reparte entre varios momentos: ya no se traba el juego justo cuando bajas el arma." },
+		{ "ic-mazmorra", "Dentro de una mazmorra, Alfa ya no pregunta una y otra vez lo que el juego esconde ahí: tu daño sale de tu propia fila y los nombres esperan a que salgas.", "mazmorras" },
+		{ "ic-info", "/alfa rendimiento cuenta la memoria de verdad: separa la que Alfa usa de la que el juego aún no había recogido, y dice qué parte de Alfa pidió cada tirón." },
+	} },
 	{ version = "1.7.8", titulo = "Sin tropiezos", puntos = {
 		{ "ic-mazmorra", "Se acabó el error rojo dentro de las mazmorras de Forever: Alfa ya no lee lo que el juego esconde ahí, y lo vuelve a intentar al salir.", "mazmorras" },
 		{ "ic-mapa", "Dentro de una mazmorra, la M abre su plano: cada jefe brilla en su lugar y tu huella azul dice dónde estás. Se arrastra y se acerca con la rueda; Alt+M, el del juego." },

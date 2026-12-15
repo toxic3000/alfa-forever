@@ -1,0 +1,7 @@
+{
+  "al salir había %.1f MB de basura que el juego aún no recogía (no cuenta como crecimiento)": "beim Ausloggen waren %.1f MB Datenmüll da, die das Spiel noch nicht weggeräumt hatte (zählt nicht als Wachstum)",
+  "Sin tirones": "Ohne Ruckler",
+  "Al terminar una pelea, lo que esperaba se reparte entre varios momentos: ya no se traba el juego justo cuando bajas el arma.": "Wenn ein Kampf endet, wird das Wartende auf mehrere Momente verteilt: Das Spiel ruckelt nicht mehr genau dann, wenn du die Waffe senkst.",
+  "Dentro de una mazmorra, Alfa ya no pregunta una y otra vez lo que el juego esconde ahí: tu daño sale de tu propia fila y los nombres esperan a que salgas.": "In einem Dungeon fragt Alfa nicht mehr ständig nach dem, was das Spiel dort versteckt: Dein Schaden kommt aus deiner eigenen Zeile, und Namen warten, bis du gehst.",
+  "/alfa rendimiento cuenta la memoria de verdad: separa la que Alfa usa de la que el juego aún no había recogido, y dice qué parte de Alfa pidió cada tirón.": "/alfa rendimiento zählt den Speicher richtig: Es trennt, was Alfa nutzt, von dem, was das Spiel noch nicht aufgeräumt hatte, und sagt, welcher Teil von Alfa jeden Ruckler auslöste."
+}

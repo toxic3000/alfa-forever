@@ -1,0 +1,7 @@
+{
+  "al salir había %.1f MB de basura que el juego aún no recogía (no cuenta como crecimiento)": "при выходе оставалось %.1f МБ мусора, который игра ещё не убрала (это не рост)",
+  "Sin tirones": "Без рывков",
+  "Al terminar una pelea, lo que esperaba se reparte entre varios momentos: ya no se traba el juego justo cuando bajas el arma.": "Когда бой заканчивается, отложенное распределяется на несколько моментов: игра больше не подтормаживает, как только вы опускаете оружие.",
+  "Dentro de una mazmorra, Alfa ya no pregunta una y otra vez lo que el juego esconde ahí: tu daño sale de tu propia fila y los nombres esperan a que salgas.": "В подземелье Alfa больше не спрашивает снова и снова то, что игра там скрывает: ваш урон берётся из вашей строки, а имена ждут, пока вы выйдете.",
+  "/alfa rendimiento cuenta la memoria de verdad: separa la que Alfa usa de la que el juego aún no había recogido, y dice qué parte de Alfa pidió cada tirón.": "/alfa rendimiento считает память честно: отделяет то, что использует Alfa, от того, что игра ещё не убрала, и говорит, какая часть Alfa вызвала каждый рывок."
+}

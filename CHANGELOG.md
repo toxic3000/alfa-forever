@@ -1,5 +1,25 @@
 # Cambios de Alfa
 
+## 1.7.9 — Sin tirones (14/12/2026)
+
+Lo que se veía pesado en tus medidas de la 1.7.8: el tirón al terminar una pelea, la memoria que parecía crecer y lo que Alfa preguntaba de más dentro de las mazmorras.
+
+**Español**
+
+*Arreglos de lo que viste en el juego*
+- **Al terminar una pelea, sin tirón.** Lo que esperaba al fin de la pelea se reparte entre varios momentos; lo pesado va solo en su cuadro. Si algo se vuelve a pedir sin fin, se suelta tras tres vueltas y queda anotado en `/alfa errores`.
+- **`/alfa rendimiento` dice quién fue.** Cada tirón y cada trabajo de fondo nombra la parte de Alfa que lo pidió (antes todo salía a nombre del Núcleo).
+- **La memoria, contada de verdad.** Al salir, Alfa recoge la basura antes de medir, así que lo que cuenta es solo lo que usa. La basura que el juego aún no recogía sale aparte, sin contar como crecimiento. La base limpia se toma en la primera pantalla de carga. Las preguntas al mapa ya no dejan basura nueva cada vez.
+- **Dentro de una mazmorra, nada de preguntar de más.** Si el medidor de daño esconde los nombres de los demás, el podio deja de releerlos y tu daño sale de tu propia fila (antes también se perdía). Un nombre de PNJ escondido basta: los demás de esa mazmorra esperan a la siguiente pantalla de carga.
+
+**English**
+
+*Fixes for what you saw in the game*
+- **No hitch when a fight ends.** What waited for the end of combat is now spread over several moments, and anything heavy gets a frame of its own. Anything that keeps asking again without end is dropped after three rounds and noted in `/alfa errores`.
+- **`/alfa rendimiento` says who it was.** Each hitch and each piece of background work names the part of Alfa that asked for it (it all used to show up as the Core).
+- **Memory, counted for real.** On logout Alfa collects garbage before measuring, so the number is only what it actually uses. Garbage the game had not collected yet is shown apart and does not count as growth. A clean baseline is taken at the first loading screen. Map lookups no longer leave new garbage each time.
+- **Inside a dungeon, no extra questions.** If the damage meter hides the other names, the podium stops re-reading them, and your damage comes from your own row (it used to be lost too). One hidden NPC name is enough: the rest in that dungeon wait for the next loading screen.
+
 ## 1.7.8 — Sin tropiezos (14/12/2026)
 
 Lo que salió al jugar solo en las mazmorras de Forever: el error rojo, la M que abría el mapa del mundo, el aviso de «por abrir» que no paraba y la sombra negra de los avisos. Y 30 arreglos más para que no vuelva a pasar.

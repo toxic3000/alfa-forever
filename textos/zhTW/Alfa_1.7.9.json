@@ -1,0 +1,7 @@
+{
+  "al salir había %.1f MB de basura que el juego aún no recogía (no cuenta como crecimiento)": "登出時還有 %.1f MB 遊戲尚未回收的垃圾（不算作增長）",
+  "Sin tirones": "不再卡頓",
+  "Al terminar una pelea, lo que esperaba se reparte entre varios momentos: ya no se traba el juego justo cuando bajas el arma.": "戰鬥結束時，等待中的工作會分散到幾個時刻：放下武器的那一刻遊戲不再卡一下。",
+  "Dentro de una mazmorra, Alfa ya no pregunta una y otra vez lo que el juego esconde ahí: tu daño sale de tu propia fila y los nombres esperan a que salgas.": "在地城裡，Alfa 不再反覆詢問遊戲隱藏的內容：你的傷害取自你自己的那一行，名字等你離開後再查。",
+  "/alfa rendimiento cuenta la memoria de verdad: separa la que Alfa usa de la que el juego aún no había recogido, y dice qué parte de Alfa pidió cada tirón.": "/alfa rendimiento 如實統計記憶體：區分 Alfa 實際使用的記憶體和遊戲尚未回收的記憶體，並說明每次卡頓由 Alfa 的哪個部分引起。"
+}

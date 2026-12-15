@@ -50,6 +50,13 @@ local function top(titulo, n, total)
   for i = 1, math.min(n, #l) do
     print(("  %8.2f ms  x%-5d %s"):format(l[i][2] * 1000, l[i][3], l[i][1]))
   end
+  -- (1.7.9: lo mismo por memoria asignada; los que reparten a otros cuentan también la de abajo)
+  local k = {}
+  for c, kb in pairs(PERFIL_KB) do if kb > 0 then k[#k + 1] = { c, kb, PERFIL_N[c] or 0 } end end
+  if #k == 0 then return end
+  table.sort(k, function(a, b) return a[2] > b[2] end)
+  print(("  -- por memoria asignada (%s):"):format(titulo))
+  for i = 1, math.min(n, #k) do print(("  %8.0f KB  x%-5d %s"):format(k[i][2], k[i][3], k[i][1])) end
 end
 local function topEv(n)
   local l = {}

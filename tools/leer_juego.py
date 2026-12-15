@@ -372,7 +372,9 @@ def parte_fluidez(c: dict, jugada: str, detalle: bool) -> list:
         entrada = [(num(tabla(t).get("ms")), tabla(t)) for e in l for t in lista(e.get("tironesE"))]
         entrada += [(num(en(e, "entrada", "pk")), {"ms": num(en(e, "entrada", "pk"))}) for e in l if not e.get("tironesE")]
         tareas = [(num(e.get("tareaP") or e.get("tarea")), str(e.get("tareaDe") or "?")) for e in l if num(e.get("tareaP") or e.get("tarea"))]
-        crece = [(num(e.get("memFin")) - num(e.get("mem")), e) for e in l if num(e.get("mem")) and num(e.get("memFin"))]
+        # 1.7.9: desde la 1.7.9 memFin es lo vivo (sin basura); la base limpia es memL (primera pantalla de carga)
+        def base(e): return num(e.get("memL")) if num(e.get("memL")) else num(e.get("mem"))
+        crece = [(num(e.get("memFin")) - base(e), e) for e in l if base(e) and num(e.get("memFin"))]
         def peor(x): return max(x, key=lambda a: a[0], default=None)
         return {"tirones": tirones, "tiron": peor(tirones), "entrada": peor(entrada), "tarea": peor(tareas), "crece": peor(crece)}
 
@@ -385,8 +387,12 @@ def parte_fluidez(c: dict, jugada: str, detalle: bool) -> list:
         out.append(f"Trabajo de fondo más largo: {r['tarea'][0]:.1f} ms ({r['tarea'][1]}).")
     if r["crece"]:
         e = r["crece"][1]
-        s = f"Memoria: lo que más creció fue de {mb(e['mem'])} a {mb(e['memFin'])} MB en {rato(e.get('sesion'))}"
-        a, b = tabla(e.get("memA")), tabla(e.get("memFinA"))
+        limpia = bool(num(e.get("memL")))
+        s = (f"Memoria: lo que más creció fue de {mb(e['memL'] if limpia else e['mem'])} a {mb(e['memFin'])} MB en {rato(e.get('sesion'))}"
+             + (" (las dos sin basura)" if limpia else ""))
+        if num(e.get("memBasura")):
+            s += f"; al salir había {mb(e['memBasura'])} MB de basura sin recoger, que no cuenta"
+        a, b = tabla(e.get("memLA") if limpia else e.get("memA")), tabla(e.get("memFinA"))
         mas = max(((num(b[k]) - num(a[k]), k) for k in b if k in a), default=None)
         if mas and mas[0] > 1024:
             s += f"; casi todo en {mas[1]} (de {mb(a[mas[1]])} a {mb(b[mas[1]])} MB)"

@@ -1,0 +1,7 @@
+{
+  "al salir había %.1f MB de basura que el juego aún no recogía (no cuenta como crecimiento)": "접속을 종료할 때 게임이 아직 정리하지 않은 쓰레기가 %.1f MB 있었습니다 (증가로 치지 않습니다)",
+  "Sin tirones": "끊김 없이",
+  "Al terminar una pelea, lo que esperaba se reparte entre varios momentos: ya no se traba el juego justo cuando bajas el arma.": "전투가 끝나면 기다리던 작업을 여러 순간에 나눠 처리합니다. 무기를 내리는 순간 게임이 더는 멈칫하지 않습니다.",
+  "Dentro de una mazmorra, Alfa ya no pregunta una y otra vez lo que el juego esconde ahí: tu daño sale de tu propia fila y los nombres esperan a que salgas.": "던전 안에서 Alfa는 게임이 숨기는 것을 더 이상 계속 묻지 않습니다. 피해량은 내 줄에서 가져오고, 이름은 던전을 나갈 때까지 기다립니다.",
+  "/alfa rendimiento cuenta la memoria de verdad: separa la que Alfa usa de la que el juego aún no había recogido, y dice qué parte de Alfa pidió cada tirón.": "/alfa rendimiento가 메모리를 제대로 셉니다. Alfa가 쓰는 메모리와 게임이 아직 정리하지 않은 메모리를 나누고, 각 끊김을 일으킨 Alfa의 부분을 알려줍니다."
+}

@@ -10,6 +10,8 @@
 --     (toda la sesión), tarea (ms: el cuadro más cargado del trabajo de fondo de Alfa),
 --     1.5.7: memA (los 5 addons de Alfa que más pesan a los 30 s: { [nombre] = KB }),
 --     memFin y memFinA (lo mismo al salir: lo que creció en la sesión)
+--     1.7.9: memFin es lo vivo (se recoge la basura antes de contar); memBruta = lo que contaba el juego
+--     antes de recogerla y memBasura = la diferencia; memL y memLA = la base limpia de la primera pantalla de carga
 --     1.5.9 (memoria): serie = la memoria a lo largo de la sesión, { "min;KB;Addon=KB,...", ... } (cada
 --     10 min o en una pantalla de carga; solo las SERIES últimas entradas la conservan); tareaDe = el
 --     archivo del pedazo de fondo más largo; cargas = { [paquete a pedido] = ms }; tirones = los cuadros
@@ -417,7 +419,15 @@ local function salir()
 	end
 	if not actual.arranque and type(B) == "table" and B.medidas and B.medidas.login then actual.arranque = floor(B.medidas.login + 0.5) end
 	-- 1.5.7 (H5): la memoria al salir (lo que creció en la sesión), con lo que más pesaba
+	-- 1.7.9 (lo de Toxic: «el Núcleo creció de 10 a 20 MB»): el juego cuenta también la basura que Lua aún no
+	-- recoge (en la misma sesión soltó 42,6 MB en un cuadro), y al salir la muestra caía en cualquier punto de
+	-- esa sierra. Ahora se cuenta tal cual (memBruta), se recoge la basura (al cerrar ya hay una pausa: no se
+	-- nota) y se vuelve a contar: memFin es lo vivo y memBasura lo que no se había recogido.
+	local bruta = muestra()
+	pcall(collectgarbage, "collect")
 	actual.memFin, actual.memFinA = muestra()
+	actual.memBruta = bruta
+	if bruta and actual.memFin and bruta > actual.memFin then actual.memBasura = bruta - actual.memFin end
 end
 M.Entrar, M.Salir = entrar, salir -- (para el banco)
 
@@ -426,7 +436,14 @@ if N.Evento then
 	N.Evento("PLAYER_LOGOUT", salir)
 	-- 1.5.9: una pantalla de carga a media sesión (mazmorra, barco, portal)
 	N.Evento("PLAYER_ENTERING_WORLD", function(_, inicial, recarga)
-		if inicial == false and recarga == false and actual and actual.mem then muestraSiToca(true) end
+		if inicial == false and recarga == false and actual and actual.mem then
+			-- 1.7.9: la primera pantalla de carga da la base limpia (memL: sin basura, como memFin); ahí no se nota
+			if not actual.memL and not (InCombatLockdown and InCombatLockdown()) then
+				pcall(collectgarbage, "collect")
+				actual.memL, actual.memLA = muestra()
+			end
+			muestraSiToca(true)
+		end
 	end)
 end
 
@@ -500,6 +517,10 @@ function M.Texto(n)
 						or format(T("lo que más pesaba: %s"), lista)
 					out[#out + 1] = "    " .. s
 				end
+			end
+			-- 1.7.9: la basura que el juego aún no recogía al salir no es crecimiento
+			if num(e.memBasura) and e.memBasura >= 1024 then
+				out[#out + 1] = "    " .. format(T("al salir había %.1f MB de basura que el juego aún no recogía (no cuenta como crecimiento)"), e.memBasura / 1024)
 			end
 			-- 1.5.9 (memoria): cómo fue en la sesión, lo que más creció, el trabajo de fondo que se pasó y los tirones
 			local serie = M.Serie(e)

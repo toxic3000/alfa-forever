@@ -1,0 +1,7 @@
+{
+  "al salir había %.1f MB de basura que el juego aún no recogía (no cuenta como crecimiento)": "ao sair havia %.1f MB de lixo que o jogo ainda não tinha recolhido (não conta como crescimento)",
+  "Sin tirones": "Sem travadas",
+  "Al terminar una pelea, lo que esperaba se reparte entre varios momentos: ya no se traba el juego justo cuando bajas el arma.": "Ao terminar uma luta, o que esperava é dividido em vários momentos: o jogo não trava mais bem quando você abaixa a arma.",
+  "Dentro de una mazmorra, Alfa ya no pregunta una y otra vez lo que el juego esconde ahí: tu daño sale de tu propia fila y los nombres esperan a que salgas.": "Dentro de uma masmorra, o Alfa não pergunta mais toda hora o que o jogo esconde ali: seu dano vem da sua própria linha e os nomes esperam você sair.",
+  "/alfa rendimiento cuenta la memoria de verdad: separa la que Alfa usa de la que el juego aún no había recogido, y dice qué parte de Alfa pidió cada tirón.": "/alfa rendimiento conta a memória de verdade: separa o que o Alfa usa do que o jogo ainda não tinha recolhido, e diz qual parte do Alfa causou cada travada."
+}

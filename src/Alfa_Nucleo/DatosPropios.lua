@@ -1008,10 +1008,29 @@ function AD.Mundo(ref)
 	return out
 end
 
-local function vector(x, y)
+-- 1.7.9 (memoria del Núcleo): un solo vector para todas las preguntas al mapa (el juego lo lee al momento y no
+-- lo guarda); antes cada pregunta dejaba uno nuevo de basura. Solo si SetXY/GetXY de verdad lo cambian.
+local vector
+do
+local vec, reusar
+vector = function(x, y)
+	if reusar then vec:SetXY(x, y) return vec end
 	local cv = rawget(_G, "CreateVector2D")
-	if type(cv) == "function" then return cv(x, y) end
-	return { x = x, y = y, GetXY = function(v) return v.x, v.y end }
+	if type(cv) ~= "function" then return { x = x, y = y, GetXY = function(v) return v.x, v.y end } end
+	local v = cv(x, y)
+	if reusar == nil and type(x) == "number" and type(y) == "number" then
+		reusar = false
+		if type(v) == "table" and type(v.SetXY) == "function" and type(v.GetXY) == "function" then
+			local ok = pcall(v.SetXY, v, x + 1, y + 2)
+			local ok2, a, b = pcall(v.GetXY, v)
+			if ok and ok2 and a == x + 1 and b == y + 2 then
+				v:SetXY(x, y)
+				vec, reusar = v, true
+			end
+		end
+	end
+	return v
+end
 end
 
 ---------------------------------------------------------------------------
@@ -3674,6 +3693,8 @@ end
 -- nombres de las criaturas). No se vuelve a mirar su globo hasta la siguiente pantalla de carga:
 -- cada mirada es una pregunta al servidor y la respuesta sería otro secreto.
 local pnjSecreto = {}
+-- (1.7.9: AD._instanciaSecreta = la instancia de ahora ya dio un globo en secreto; sin local nueva: este archivo
+-- está en el tope de 200 locales de Lua)
 -- -> nombre | nil, secreto (true si el juego lo dio en secreto)
 local function pnjDelGlobo(id)
 	local T = rawget(_G, "C_TooltipInfo")
@@ -3702,12 +3723,15 @@ local function delJuego(tipo, id)
 		local s = nombresPnj[id]
 		if s then return s end
 		if pnjSecreto[id] then return nil, true end
+		-- 1.7.9 (4 globos secretos más en su juego, uno por PNJ nuevo): dentro de una instancia que ya dio un
+		-- nombre en secreto, ningún PNJ nuevo se pregunta al servidor hasta la siguiente pantalla de carga.
+		if AD._instanciaSecreta then return nil, true end
 		local secreto
 		s, secreto = pnjDelGlobo(id)
 		-- (solo dentro de una instancia se espera a la siguiente pantalla de carga: afuera un
 		-- secreto suelto se vuelve a intentar como cualquier globo vacío)
 		if secreto and not N.SiJuego(rawget(_G, "IsInInstance")) then secreto = nil end
-		if s then conTope(nombresPnj, ordenNombres, id, s) elseif secreto then pnjSecreto[id] = true end
+		if s then conTope(nombresPnj, ordenNombres, id, s) elseif secreto then pnjSecreto[id] = true AD._instanciaSecreta = true end
 		return s, secreto
 	elseif tipo == "hechizo" then
 		local S = rawget(_G, "C_Spell")
@@ -3874,6 +3898,7 @@ if N.Evento then
 	-- esperaban vuelven a la cola, pero solo fuera de una mazmorra (dentro seguirían en secreto).
 	N.Evento("PLAYER_ENTERING_WORLD", function()
 		pnjSecreto = {}
+		AD._instanciaSecreta = false
 		if N.SiJuego(rawget(_G, "IsInInstance")) then return end
 		local hay = false
 		for _, id in ipairs(AD.PnjAparcados()) do

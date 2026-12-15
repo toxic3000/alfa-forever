@@ -926,38 +926,105 @@ end
 -- espera en la cola y se reparte un momento después.
 -- (sin pcall: el error sigue llegando a quien llamó, con su pila, y lo que fn devuelve también;
 -- la marca guarda el cuadro, así un error a media corrida no la deja puesta para siempre)
-local corriendo = {} -- fn o clave -> GetTime() del cuadro en que corre al momento
-local CICLO_ESPERA = 0.5
+-- 1.7.9 (lo medido en su juego el 14/12: cinco tirones de unos 600 ms al terminar la pelea, que el informe
+-- cargó a «Nucleo.lua:966», el que reparte, y no a quien tardaba). Cinco cosas más:
+--   1. lo que corre desde la cola también lleva su marca: si ahí se vuelve a pedir a sí mismo, no se anida;
+--   2. lo que se vuelve a pedir mientras corre espera aparte (otraVez) CICLO_ESPERA y no vuelve a la cola de
+--      este mismo cuadro (antes se repetía hasta 20 veces por cuadro si la bandera de su módulo se atoraba);
+--   3. lo que se vuelve a pedir más de CICLO_TOPE veces sin una pelea en medio se suelta hasta la siguiente
+--      pelea, anotado en silencio («/alfa errores»);
+--   4. nada corre al momento con más de HONDO_TOPE corridas anidadas en el mismo cuadro (un cierre nuevo
+--      sin clave que se pide a sí mismo ya no revienta la pila: espera como en el punto 2);
+--   5. cada corrida de la cola se mide: el tirón dice «fuera de combate «clave»» (o el archivo que la pidió),
+--      y lo que tardó LARGA_MS o más la vez pasada corre solo en su cuadro.
+local corriendo = {} -- fn o clave -> GetTime() del cuadro en que corre
+local CICLO_ESPERA, CICLO_TOPE, CICLO_VENTANA, HONDO_TOPE, LARGA_MS, CAUSA_MS = 0.5, 3, 10, 3, 16, 8
+local otraVez = {}  -- { fn, clave } que se pidieron a sí mismos mientras corrían
+local ciclos = {}   -- fn o clave -> { n, t }: veces seguidas que se volvió a pedir sin pelea
+local soltadas = {} -- fn o clave -> true: ya no se encola hasta la siguiente pelea
+local costo = {}    -- fn o clave -> ms de su última corrida desde la cola
+local hondo, hondoEn = 0, nil
 local repartir -- (abajo)
 local function cuadro() return GetTime and GetTime() or 0 end
 local function enCurso(k) return k ~= nil and corriendo[k] ~= nil and corriendo[k] == cuadro() end
 local function soltar(k1, k2, ...)
 	corriendo[k1] = nil
 	if k2 then corriendo[k2] = nil end
+	if hondo > 0 then hondo = hondo - 1 end
 	return ...
 end
 local function correrAhora(clave, fn)
 	local t = cuadro()
+	-- (un error a media corrida no baja la cuenta: cada cuadro empieza de cero)
+	if hondoEn ~= t then hondo, hondoEn = 0, t end
+	hondo = hondo + 1
 	corriendo[fn] = t
 	if clave then corriendo[clave] = t end
 	return soltar(fn, clave, fn())
+end
+-- «Rutas/RutaGrupo.lua:558»: quién pidió algo sin clave (solo al encolarlo, pocas veces)
+local function quienPide()
+	local f = rawget(_G, "debugstack")
+	if type(f) ~= "function" then return nil end
+	local ok, s = pcall(f, 2, 8, 0)
+	if not (ok and type(s) == "string") then return nil end
+	for mod, archivo, linea in s:gmatch("(Alfa[%w_]*)[/\\]([^%]:\"\n]+%.lua)[%]\"]*:(%d+)") do
+		if not (mod == "Alfa_Nucleo" and archivo == "Nucleo.lua") then
+			return (mod:gsub("^Alfa_", "")) .. "/" .. (archivo:gsub("\\", "/")) .. ":" .. linea
+		end
+	end
+	return nil
+end
+local function pasarOtraVez()
+	if #otraVez == 0 then return end
+	local l = otraVez
+	otraVez = {}
+	for i = 1, #l do
+		local e = l[i]
+		quitarPendiente(e.clave)
+		pendientes[#pendientes + 1] = e
+		if e.clave then porClave[e.clave] = e end
+	end
+	repartir()
+end
+local function esperarOtraVez(clave, fn)
+	local k = clave or fn
+	if soltadas[k] then return end
+	-- (seguidas: lo de hace más de CICLO_VENTANA s ya no cuenta)
+	local c = ciclos[k]
+	if not c or cuadro() - c.t > CICLO_VENTANA then c = { n = 0, t = cuadro() } ciclos[k] = c end
+	c.n = c.n + 1
+	if c.n > CICLO_TOPE then
+		soltadas[k] = true
+		quitarPendiente(clave)
+		for i = #otraVez, 1, -1 do
+			local e = otraVez[i]
+			if e.fn == fn or (clave and e.clave == clave) then table.remove(otraVez, i) end
+		end
+		if N.AnotarSilencio then
+			pcall(N.AnotarSilencio, "nucleo.cicloFueraDeCombate",
+				"se volvía a pedir sin fin al terminar la pelea: " .. tostring(clave or quienPide() or "?"))
+		end
+		return
+	end
+	for i = 1, #otraVez do
+		local e = otraVez[i]
+		if e.fn == fn or (clave and e.clave == clave) then e.fn = fn return end
+	end
+	otraVez[#otraVez + 1] = { fn = fn, clave = clave, donde = not clave and quienPide() or nil }
+	N.Una("nucleo.fueraDeCombate.ciclo", CICLO_ESPERA, pasarOtraVez)
 end
 function N.FueraDeCombate(a, b)
 	local clave, fn = nil, a
 	if type(a) == "string" then clave, fn = a, b end
 	if type(fn) ~= "function" then return end
-	if not enPelea() and not (enCurso(fn) or enCurso(clave)) then
+	if not enPelea() then
+		if enCurso(fn) or enCurso(clave) or (hondoEn == cuadro() and hondo >= HONDO_TOPE) then
+			-- (se pidió a sí misma mientras corría, o ya van muchas anidadas: espera un momento)
+			return esperarOtraVez(clave, fn)
+		end
 		quitarPendiente(clave)
 		return correrAhora(clave, fn)
-	end
-	if not enPelea() then
-		-- (se pidió a sí misma mientras corría: a la cola, y se reparte en un momento)
-		quitarPendiente(clave)
-		local e = { fn = fn, clave = clave }
-		pendientes[#pendientes + 1] = e
-		if clave then porClave[clave] = e end
-		N.Una("nucleo.fueraDeCombate.ciclo", CICLO_ESPERA, function() repartir() end)
-		return
 	end
 	if clave and porClave[clave] then
 		porClave[clave].fn = fn
@@ -965,7 +1032,7 @@ function N.FueraDeCombate(a, b)
 	end
 	-- La misma función ya en espera no se encola dos veces.
 	for i = 1, #pendientes do local e = pendientes[i] if e and e.fn == fn then return end end
-	local e = { fn = fn, clave = clave }
+	local e = { fn = fn, clave = clave, donde = not clave and quienPide() or nil }
 	pendientes[#pendientes + 1] = e
 	if clave then porClave[clave] = e end
 end
@@ -983,24 +1050,54 @@ repartir = function()
 	-- 1.4.9 (O12): el presupuesto del cuadro es de todos (N.Tarea, Reloj.lua).
 	local Tr = N.Tarea
 	local tt = Tr and Tr.Abrir() or nil
-	local hechas = 0
+	local hechas, peor, peorQuien = 0, 0, nil
+	local function cerrar()
+		if Tr then Tr.Cerrar(tt, peorQuien and ("fuera de combate «" .. peorQuien .. "»") or nil) end
+	end
 	while #pendientes > 0 do
-		local e = table.remove(pendientes, 1)
-		if e then
+		local e = pendientes[1]
+		if not e then
+			table.remove(pendientes, 1)
+		else
+			local k = e.clave or e.fn
+			-- (lo que tardó mucho la vez pasada, solo en su cuadro)
+			if hechas > 0 and (costo[k] or 0) >= LARGA_MS then break end
+			table.remove(pendientes, 1)
 			if e.clave and porClave[e.clave] == e then porClave[e.clave] = nil end
+			local t = cuadro()
+			corriendo[e.fn] = t
+			if e.clave then corriendo[e.clave] = t end
+			local t1 = t0 and reloj() or nil
 			N.Correr(e.fn) -- 1.4.7 (R2): con su pila
+			corriendo[e.fn] = nil
+			if e.clave then corriendo[e.clave] = nil end
+			if t1 then
+				local d = reloj() - t1
+				costo[k] = d
+				local quien = e.clave or e.donde or "?"
+				if d > peor then peor, peorQuien = d, quien end
+				if d >= CAUSA_MS then
+					local Me = N.Medidas
+					if Me and Me.Causa then Me.Causa("fuera de combate " .. quien, d) end
+				end
+			end
 			hechas = hechas + 1
-			if enPelea() then if Tr then Tr.Cerrar(tt) end return end -- (lo que falta, a la próxima salida)
+			if enPelea() then cerrar() return end -- (lo que falta, a la próxima salida)
 			if hechas >= POR_CUADRO or (t0 and reloj() - t0 >= PRESUPUESTO_MS) or (Tr and not Tr.Sigue(tt)) then break end
 		end
 	end
-	if Tr then Tr.Cerrar(tt) end
+	cerrar()
 	if #pendientes > 0 and not repartiendo then
 		repartiendo = true
 		N.Despues(0, repartir)
 	end
 end
 N.Evento("PLAYER_REGEN_ENABLED", repartir)
+-- (una pelea nueva: lo que se soltó por ciclo puede volver a pedirse)
+N.Evento("PLAYER_REGEN_DISABLED", function()
+	for k in pairs(ciclos) do ciclos[k] = nil end
+	for k in pairs(soltadas) do soltadas[k] = nil end
+end)
 
 ---------------------------------------------------------------------------
 -- 1.6.2: Alfa se destraba solo (bug de Toxic: «de vez en cuando el mapa o las bolsas dejan de funcionar, sin

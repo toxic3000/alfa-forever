@@ -1,0 +1,7 @@
+{
+  "al salir había %.1f MB de basura que el juego aún no recogía (no cuenta como crecimiento)": "à la déconnexion, il restait %.1f Mo de déchets que le jeu n'avait pas encore ramassés (ce n'est pas de la croissance)",
+  "Sin tirones": "Sans à-coups",
+  "Al terminar una pelea, lo que esperaba se reparte entre varios momentos: ya no se traba el juego justo cuando bajas el arma.": "À la fin d'un combat, ce qui attendait est réparti sur plusieurs moments : le jeu ne saccade plus au moment où tu baisses ton arme.",
+  "Dentro de una mazmorra, Alfa ya no pregunta una y otra vez lo que el juego esconde ahí: tu daño sale de tu propia fila y los nombres esperan a que salgas.": "Dans un donjon, Alfa ne demande plus sans cesse ce que le jeu y cache : tes dégâts viennent de ta propre ligne et les noms attendent ta sortie.",
+  "/alfa rendimiento cuenta la memoria de verdad: separa la que Alfa usa de la que el juego aún no había recogido, y dice qué parte de Alfa pidió cada tirón.": "/alfa rendimiento compte la mémoire pour de vrai : il sépare ce qu'Alfa utilise de ce que le jeu n'avait pas encore ramassé, et dit quelle partie d'Alfa a causé chaque à-coup."
+}

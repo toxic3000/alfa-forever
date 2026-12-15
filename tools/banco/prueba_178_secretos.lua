@@ -146,7 +146,8 @@ PASO("la cola de nombres no truena y no repregunta", function()
   for i = antes + 1, #m.lineas do
     if m.lineas[i][1] == "GetHyperlink" and tostring(m.lineas[i][2]):find("%-4400002%-") then pedidos = pedidos + 1 end
   end
-  REVISA(pedidos == 1, "el globo del PNJ 4400002 se pidió " .. pedidos .. " veces dentro (una basta: la respuesta es otro secreto)")
+  -- (1.7.9: dentro de una mazmorra que ya dio un globo en secreto, ni esa vez: espera a la pantalla de carga)
+  REVISA(pedidos <= 1, "el globo del PNJ 4400002 se pidió " .. pedidos .. " veces dentro (una basta: la respuesta es otro secreto)")
   -- (y pedir su nombre otra vez dentro tampoco vuelve a mirar el globo)
   local antes2 = #m.lineas
   AD.Nombre("pnj", 4400002)

@@ -66,3 +66,6 @@ EN["Tus líneas de misiones en grupo: %d al grupo, %d solo en tu chat (nadie má
 EN["Lo que el juego esconde en las mazmorras"] = "What the game hides in dungeons"
 EN["Entra a una mazmorra y juega un rato: Alfa anota qué le llega escondido, sin nombres."] = "Go into a dungeon and play for a while: Alfa notes what reaches it hidden, without names."
 EN["%d lugares anotados"] = "%d places noted"
+
+-- 1.7.9 (la memoria al salir, sin la basura: Alfa_Nucleo/Medidas.lua)
+EN["al salir había %.1f MB de basura que el juego aún no recogía (no cuenta como crecimiento)"] = "when you logged out there were %.1f MB of garbage the game had not collected yet (it does not count as growth)"
