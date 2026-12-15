@@ -1,0 +1,70 @@
+{
+  "formato": 2,
+  "tema": "Sin tropiezos",
+  "estilo": "dorado",
+  "tarjetas": [
+    {
+      "etiqueta": "Mapa de la mazmorra",
+      "titulo": "Sabes dónde vas",
+      "subtitulo": "Dentro de una mazmorra, la M abre su plano: cada jefe brilla en su lugar y tu huella azul dice por dónde vas.",
+      "fondo": "forjaz-salon",
+      "capturas": [
+        {
+          "captura": "178-plano-lugar-vencido",
+          "escena": "prueba_178_plano_lugar.lua",
+          "entorno": {
+            "BANCO_FIEL": "1"
+          }
+        }
+      ],
+      "llamada": {
+        "texto": "Te centra en el plano",
+        "boton": "Centrar en mí",
+        "captura": 0
+      },
+      "alt": "Alfa 1.7.8, el plano del Salón de Señores Feudales: los jefes que faltan brillan en amarillo, el siguiente en verde, el vencido con palomita y la huella azul dice «Vas por aquí»."
+    },
+    {
+      "etiqueta": "Mis misiones",
+      "titulo": "Cada misión en su zona",
+      "subtitulo": "«Por terminar» va por zona, la tuya primero. También por continente o todas juntas, y cada grupo se pliega.",
+      "fondo": "campo-niebla",
+      "capturas": [
+        {
+          "captura": "178-misiones-zona",
+          "escena": "prueba_178_misiones_zonas.lua",
+          "entorno": {
+            "BANCO_178_FOTO": "1"
+          }
+        }
+      ],
+      "llamada": {
+        "texto": "Tu zona, primero",
+        "boton": "Por zona",
+        "captura": 0
+      },
+      "alt": "Alfa 1.7.8, Mis misiones: «Por terminar» agrupado por zona, con el Bosque del Ocaso primero («aquí estás») y el Bosque de Elwynn después, y el selector Por zona, Por continente y Todas juntas."
+    },
+    {
+      "etiqueta": "Fin de la mazmorra",
+      "titulo": "Sin tropiezos adentro",
+      "subtitulo": "Se acabó el error rojo, en pelea nada te tapa la vista y la tarjeta del final ya no encima sus cifras.",
+      "fondo": "forja",
+      "capturas": [
+        {
+          "captura": "178-tarjeta-foto-esMX",
+          "escena": "prueba_178_tarjeta.lua",
+          "entorno": {
+            "BANCO_178_FOTO": "1"
+          }
+        }
+      ],
+      "llamada": {
+        "texto": "Cada cifra en su lugar",
+        "boton": "Ver la mazmorra",
+        "captura": 0
+      },
+      "alt": "Alfa 1.7.8, la tarjeta «¡Completaste…!» al terminar una mazmorra: tu tiempo con récord, tu daño y los objetos de botín, cada uno en su columna."
+    }
+  ]
+}

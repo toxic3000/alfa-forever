@@ -160,6 +160,18 @@ PASO("«Por continente» y «Todas juntas», del selector de la página", functi
   REVISA(grupos()[1].nombre == OCASO, "volver a «Por zona» no vuelve: " .. resumen())
 end)
 
+-- Foto para el cartel de la 1.7.8, solo si se pide (BANCO_178_FOTO=1).
+if (os.getenv("BANCO_178_FOTO") or "") ~= "" and DUMP then
+  PASO("foto: «Por terminar» por zona", function()
+    abrir()
+    local o = N.Ventana and N.Ventana.Marco and N.Ventana.Marco()
+    if not REVISA(o and o:IsShown(), "la ventana no está abierta para la foto") then return end
+    SNAPSHOTS = SNAPSHOTS or {}
+    local entries, l, b, w, h = DUMP(o)
+    SNAPSHOTS["178-misiones-zona"] = { entries = entries, l = l, b = b, w = w, h = h }
+  end)
+end
+
 PASO("dentro de la mazmorra va primero la mazmorra, aunque el juego dé los nombres en secreto", function()
   local ii, gi, rz = IsInInstance, GetInstanceInfo, GetRealZoneText
   IsInInstance = function() return true, "party" end

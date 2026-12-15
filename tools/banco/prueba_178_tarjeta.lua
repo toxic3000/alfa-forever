@@ -26,7 +26,11 @@ local VUELTA = rawget(_G, "BANCO_FASE_RECARGA") or 0
 local LOC = (type(AlfaIdioma) == "function" and AlfaIdioma()) or "esMX"
 print("vuelta", VUELTA, "idioma", LOC)
 
-local key = "deadmines"
+-- (la mazmorra de la foto de Toxic; si el banco no la conoce, la primera que haya)
+local key = "the-hall-of-thanes"
+-- (el banco no trae los nombres de los mapas de Forever: el de la foto, que además es largo)
+local nombreMazmorra = MM.D.Nombre
+MM.D.Nombre = function(k) if k == "the-hall-of-thanes" then return "El Salón de Señores Feudales" end return nombreMazmorra(k) end
 if not (MM.D.Nombre and MM.D.Nombre(key)) then
   local lista = MM.D.Lista and MM.D.Lista() or {}
   key = lista[1] and (lista[1].key or lista[1].clave or lista[1].id) or key
