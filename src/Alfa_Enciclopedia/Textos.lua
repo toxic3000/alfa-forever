@@ -878,3 +878,11 @@ M.EN["No sé en qué zona estás (dentro de una mazmorra no se puede saber). Eli
 M.EN["Misiones que me quedan aquí"] = "Quests I still have here"
 M.EN["Las misiones de tu zona que todavía puedes tomar, por nivel."] = "The quests in your zone you can still pick up, by level."
 M.EN["Buscando las monturas de tu vendedor…"] = "Looking up your vendor’s mounts…"
+
+-- 1.7.9: el botín por jefe (BotinJefe.lua)
+M.EN["Botín por jefe"] = "Loot by boss"
+M.EN["Elige la banda o mazmorra y el jefe: todo lo que suelta."] = "Pick the raid or dungeon and the boss: everything it drops."
+M.EN["Todos los jefes"] = "All bosses"
+M.EN["Sin saber de qué jefe"] = "Boss not confirmed"
+M.EN["visto en %d de %d veces"] = "seen %d of %d times"
+M.EN["Alfa todavía no ha visto qué suelta. Se llena solo cuando caiga en tu banda."] = "Alfa hasn't seen its loot yet. It fills in as it drops in your raid."

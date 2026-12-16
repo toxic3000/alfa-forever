@@ -164,8 +164,17 @@ local CLAVES = {
 	[531] = "ahnqiraj-temple", [533] = "naxxramas",
 	-- Las de Forever: las bases no las traen (lo demás, de lo aprendido y del juego).
 	[2959] = "city-of-dalaran", [2998] = "excavation-site-wetlands", [2999] = "ruins-of-lordaeron", [3065] = "the-hall-of-thanes",
+	[2981] = "mount-hyjal", [3052] = "barrow-deeps", -- 1.7.9: las bandas de Forever
 }
-local FOREVER = { [2959] = true, [2998] = true, [2999] = true, [3065] = true }
+local FOREVER = { [2959] = true, [2998] = true, [2999] = true, [3065] = true, [2981] = true, [3052] = true }
+-- 1.7.9: las bandas de Forever. Las bases no las traen: aquí se dice que son bandas y de nivel 60. `encuentros`: los
+-- números de sus jefes en orden, de las correcciones del juego instalado (docs/LEGAL.md). De 3052 el juego instalado
+-- solo enseña cinco: sin lista y sin final (`abierta`), o Alfa diría «¡Completaste!» antes de tiempo.
+local BANDA_FOREVER = {
+	[2981] = { encuentros = { 3337, 3338, 3339, 3340, 3341, 3342, 3343, 3344, 3345, 3346, 3347, 3348, 3349 } },
+	[3052] = { abierta = true },
+}
+D.BANDA_FOREVER = BANDA_FOREVER
 local MAPA_DE = {}
 for mapa, key in pairs(CLAVES) do MAPA_DE[key] = mapa end
 D.CLAVES, D.FOREVER = CLAVES, FOREVER
@@ -323,10 +332,12 @@ local function fila(mapa, key, AD)
 	e = type(e) == "table" and e or {}
 	local en = entradaDe(key, m, D.Aqui and D.Aqui() or nil)
 	local lo, hi = nil, nil
-	if not (m and m.min and m.min > 0) and not e.min then lo, hi = nivelesAprendidos(key) end
+	local banda = BANDA_FOREVER[mapa]
+	if banda then lo, hi = 60, 60 end
+	if not banda and not (m and m.min and m.min > 0) and not e.min then lo, hi = nivelesAprendidos(key) end
 	local d = {
 		key = key, map = mapa, forever = FOREVER[mapa] or nil,
-		kind = (m and m.tipo) or e.tipo or "dungeon",
+		kind = (m and m.tipo) or (banda and "raid") or e.tipo or "dungeon",
 		minLevel = (m and m.min and m.min > 0 and m.min) or e.min or lo,
 		maxLevel = (m and m.max and m.max > 0 and m.max) or e.max or hi,
 		players = m and m.jugadores and m.jugadores > 0 and m.jugadores or nil,
@@ -340,6 +351,7 @@ local function fila(mapa, key, AD)
 	-- (1.5.6, F4: las de Forever, con lo que Alfa sabe de cuántos tiene, no solo los que ya aprendió;
 	-- esa cuenta no se guarda en la entrada: e.jefes es solo lo que se sabía de antes)
 	if not (m and #m.jefes > 0) then jefes = totalAprendido(key) or 0 else d.jefesDeDatos = true end
+	if banda and banda.encuentros and jefes < #banda.encuentros then jefes, d.jefesDeDatos = #banda.encuentros, true end
 	d.bosses = jefes > 0 and jefes or e.jefes
 	-- misiones por bando (para «hay N para ti»). 1.5.0 (rendimiento): se cuentan la
 	-- primera vez que alguien las mira (d.quests), no al armar la lista: Hoy solo mira
@@ -551,7 +563,13 @@ end
 function D.JefesDeDatos(key, AD)
 	AD = AD or datos()
 	local mapa = MAPA_DE[key]
-	if not (AD and mapa) then return VACIO end
+	local banda = mapa and BANDA_FOREVER[mapa]
+	local function deBanda()
+		local l = {}
+		for i, enc in ipairs(banda and banda.encuentros or VACIO) do l[i] = { encuentro = enc, idEnc = true } end
+		return l
+	end
+	if not (AD and mapa) then return deBanda() end
 	local m = AD.Mazmorra and AD.Mazmorra(mapa) or nil
 	local out = {}
 	for _, b in ipairs(m and m.jefes or VACIO) do out[#out + 1] = { npc = b.npc, encuentro = b.encuentro } end
@@ -566,6 +584,7 @@ function D.JefesDeDatos(key, AD)
 		-- (sin la lista del juego, lo de siempre: lo que Alfa aprendió en otras cuentas)
 		if #delJuego > 0 then return delJuego end
 	end
+	if #out == 0 and banda then return deBanda() end
 	return out
 end
 
@@ -633,7 +652,7 @@ function D.Jefes(key, ligero)
 	local finalEnc, finalIdx
 	if deDatos > 0 then
 		finalIdx = deDatos
-	else
+	elseif not (mapa and BANDA_FOREVER[mapa] and BANDA_FOREVER[mapa].abierta) then -- (1.7.9: sin saber cuántos son, ninguno cierra)
 		local a = aprendidasLeer(key)
 		finalEnc = tonumber(a.final)
 		local total = totalAprendido(key, true)
@@ -1135,7 +1154,7 @@ local function clasificar(lista, j)
 			if not diario then
 				local q = calidadDe(id)
 				-- (1.5.6: lo que vio la manada no trae %: cuenta como «del jefe» si es poco común o mejor)
-				local pct = b.pct or (b.manada and PROPIO) or 0
+				local pct = b.pct or ((b.manada or b.visto) and PROPIO) or 0
 				local e = { id = id, chance = b.pct, calidad = q, req = nivelDe(id), jefe = j.id, mision = b.mision, visto = b.visto, manada = b.manada }
 				if b.mision then
 					principal[#principal + 1] = e
@@ -1203,6 +1222,18 @@ function D.BotinDe(key, j)
 	if (not lista or #lista == 0) and j.npc then
 		lista = D.BotinVisto(j.npc)
 		deVistos = lista ~= nil
+	end
+	-- 1.7.9: y lo que cayó en tus bandas, por encuentro (BotinJefe.lua): sin %, porque no abriste tú el cuerpo.
+	local Bj = M.BotinEnc
+	if j.encuentro and Bj and (not lista or #lista == 0 or deVistos) then
+		local v = Bj.Visto(MAPA_DE[key], j.encuentro)
+		if v and #v.objetos > 0 then
+			local ya = {}
+			lista = lista or {}
+			for _, b in ipairs(lista) do ya[b.id] = true end
+			for _, o in ipairs(v.objetos) do if not ya[o.id] then lista[#lista + 1] = { id = o.id, visto = true } end end
+			deVistos = true
+		end
 	end
 	local principal, extra = clasificar(lista, j)
 	-- (sin datos, o con calidades que aún no llegan, no se guarda: se rehace; lo visto
@@ -1841,6 +1872,8 @@ end
 -- diario: lo dijo el diario del juego (ya no lo cambian tus vueltas ni la manada).
 function D.AprenderFinal(key, total, final, f, diario)
 	if not (type(key) == "string" and MAPA_DE[key]) then return false end
+	local banda = BANDA_FOREVER[MAPA_DE[key]]
+	if banda and banda.abierta then return false end -- 1.7.9: una vuelta con los jefes que abrió el juego no dice cuántos son
 	local a = aprendidas(key)
 	local cambio = false
 	total, final = tonumber(total), tonumber(final)
@@ -2316,6 +2349,7 @@ local function contarBotin()
 			if not t[item] then nuevos = true end
 			t[item] = (tonumber(t[item]) or 0) + 1
 		end
+		if M.BotinEnc then N.Intentar("mazmorras.botinCuerpo", M.BotinEnc.DelCuerpo, key, c.npc, c.items) end -- 1.7.9
 		-- 1.5.6 (F4): lo que suelta un jefe de Forever, para tu manada (dos lobos lo confirman).
 		if nuevos and aprendido[c.npc] and Ap and Ap.CompartirBotin then pcall(Ap.CompartirBotin, c.npc) end
 		-- (lo visto cambia lo que la página enseña de ese jefe)

@@ -73,7 +73,6 @@
  "En vuelo: la flecha sigue al bajar.": "비행 중: 내리면 화살표가 이어서 안내합니다.",
  "Encanta tu arma antes de pelear.": "전투 전에 무기에 마법을 부여하세요.",
  "Encantada": "마법부여됨",
- "Enciéndelos en la página Curación.": "치유 페이지에서 켜세요.",
  "Entereza": "인내",
  "Esa cadena no trae ninguna estadística que Alfa puntúe.": "이 문자열에는 Alfa가 점수를 매기는 능력치가 없습니다.",
  "Escala de estadísticas": "능력치 척도",
@@ -248,5 +247,6 @@
  "Zona o raza": "지역 또는 종족",
  "mejor en %d": "최적 레벨 %d",
  "¿Qué buscas?": "무엇을 찾으세요?",
- "La página Curación está apagada.": "치유 페이지가 꺼져 있어요."
+ "La página Grupo y curación está apagada.": "치유 페이지가 꺼져 있어요.",
+ "Enciéndelos en la página Grupo y curación.": "치유 페이지에서 켜세요."
 }

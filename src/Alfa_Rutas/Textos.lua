@@ -1567,7 +1567,7 @@ M.EN["1. Abre las bolsas con un pico de minero o una montura.\nFunciona si: llev
 M.EN["Tus récords de pesca"] = "Your fishing records"
 M.EN["1. Pesca unos peces y abre la página Pesca.\nFunciona si: tus récords dicen la fecha y el lugar."] = "1. Catch a few fish and open the Fishing page.\nWorks if: your records show the date and the place."
 M.EN["El mapa de clics de Curación"] = "Healing's click map"
-M.EN["1. Abre la página Curación y elige tu especialización.\nFunciona si: el dibujo del ratón dice qué hace cada clic."] = "1. Open the Healing page and pick your specialization.\nWorks if: the mouse drawing says what each click does."
+M.EN["1. Abre la página Grupo y curación y elige tu especialización.\nFunciona si: el dibujo del ratón dice qué hace cada clic."] = "1. Open the Healing page and pick your specialization.\nWorks if: the mouse drawing says what each click does."
 M.EN["1. Pelea un par de veces y abre la página Combate.\nFunciona si: ves tus últimas peleas con su resumen."] = "1. Fight a couple of times and open the Combat page.\nWorks if: you see your latest fights with their summary."
 M.EN["Saltada"] = "Skipped"
 M.EN["%d de %d pasos  ·  %d %%"] = "%d of %d steps  ·  %d %%"

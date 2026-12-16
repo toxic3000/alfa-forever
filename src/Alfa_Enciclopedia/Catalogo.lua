@@ -266,7 +266,7 @@ local function etapaTesoros()
 end
 
 local ETAPAS = {
-	objeto = function() return { etapaObjetosEnUna() } end,
+	objeto = function() return { etapaObjetosEnUna(), { recorrer = function(c, poner) Cat.PonerVistos(c, poner) return true end } } end,
 	montura = function() return { etapaGrupo("mount") } end,
 	mascota = function() return { etapaGrupo("pet") } end,
 	pnj = function()
@@ -584,7 +584,76 @@ local function paqueteAparte(D, etapas)
 	return "espera"
 end
 
+-- 1.7.9: lo de Forever que cayó en tus bandas (AlfaMazmorras.ObjetosVistos) y que el catálogo no trae: su fila, con
+-- lo que el juego dice de él (tipo, ranura y nivel). -> cuántas puso
+function Cat.PonerVistos(c, poner)
+	local Maz = rawget(_G, "AlfaMazmorras")
+	local vistos = type(Maz) == "table" and Maz.ObjetosVistos and Maz.ObjetosVistos() or {}
+	if not c.f then c.f, c.req, c.skill = {}, {}, {} end
+	local puestos = 0
+	for id, q in pairs(vistos) do
+		local esta = false
+		for _, t in pairs(c.filaDe) do if t[id] then esta = true end end
+		if not esta and not M.DePrueba(id) then
+			local r = M.Base.DelJuego(id)
+			if r then
+				local n = poner(id, "item", (r.calidad or q) + 1)
+				c.f[n], c.req[n] = Cat.Empacar(r.clase, r.subclase, r.inv), r.req
+				puestos = puestos + 1
+			end
+		end
+	end
+	return puestos
+end
+
 local RECORRER = {} -- (marca: la etapa pone sus filas ella misma)
+-- Una fila nueva en un catálogo -> su número
+local function ponerEn(c, id, kind, q)
+	local n = c.n + 1
+	c.n = n
+	c.id[n], c.k[n], c.q[n] = id, kind, q or 0
+	local f = c.filaDe[kind]
+	if not f then f = {} c.filaDe[kind] = f end
+	f[id] = n
+	local nombre = localName(kind, id)
+	-- (un objeto del mundo sin nombre se busca por lo que es: «cofre», «hierba»)
+	if not nombre and (kind == "object" or kind == "treasure") then nombre = M.NombreProvisional(kind, id) end
+	if nombre then
+		c.nom[n] = fold(nombre)
+	else
+		c.nom[n] = ""
+		-- 1.5.6: las que esperan su nombre del juego (Nombres.lua ya no recorre todo el catálogo)
+		c.sinNombre[#c.sinNombre + 1] = n
+	end
+	return n
+end
+
+-- 1.7.9: lo visto que falta en el catálogo ya armado (cayó con la ventana abierta). -> cuántas filas puso
+function Cat.SumarObjetos()
+	local c = col.objeto
+	if not c then return 0 end
+	return Cat.PonerVistos(c, function(id, kind, q)
+		local n = ponerEn(c, id, kind, q)
+		-- (en su lugar del orden, sin reordenar las demás; si se están reordenando ahora, entra en el siguiente)
+		local de, ord = c.claveDe, c.orden
+		if de and ord and not M.Corriendo("orden:objeto") then
+			de[n] = clave(c, n)
+			local a, b = 1, #ord + 1
+			while a < b do
+				local m = floor((a + b) / 2)
+				if de[ord[m]] < de[n] then a = m + 1 else b = m end
+			end
+			table.insert(ord, a, n)
+			return n
+		end
+		local l = c.cambiadas
+		if not l then l = {} c.cambiadas = l end
+		l[#l + 1] = n
+		c.desordenado = true
+		return n
+	end)
+end
+
 local function armar(tipo)
 	local B = M.DatosListos()
 	local t = M.TIPO[tipo]
@@ -594,25 +663,7 @@ local function armar(tipo)
 	local fin -- (al terminar las etapas: las claves del orden, por partes)
 	avance["cat:" .. tipo] = 0
 	-- Una fila nueva -> su número
-	local function poner(id, kind, q)
-		local n = c.n + 1
-		c.n = n
-		c.id[n], c.k[n], c.q[n] = id, kind, q or 0
-		local f = c.filaDe[kind]
-		if not f then f = {} c.filaDe[kind] = f end
-		f[id] = n
-		local nombre = localName(kind, id)
-		-- (un objeto del mundo sin nombre se busca por lo que es: «cofre», «hierba»)
-		if not nombre and (kind == "object" or kind == "treasure") then nombre = M.NombreProvisional(kind, id) end
-		if nombre then
-			c.nom[n] = fold(nombre)
-		else
-			c.nom[n] = ""
-			-- 1.5.6: las que esperan su nombre del juego (Nombres.lua ya no recorre todo el catálogo)
-			c.sinNombre[#c.sinNombre + 1] = n
-		end
-		return n
-	end
+	local function poner(id, kind, q) return ponerEn(c, id, kind, q) end
 	return function()
 		if not B then return true end
 		-- 1.5.0 (rendimiento): los índices de AlfaDatos se arman en sus cuadros; si
@@ -734,6 +785,7 @@ local function instantaneo(id)
 	if not (ok and rid) then return nil end
 	return c, s, EQUIPO[loc] or 0
 end
+Cat.Instantaneo = instantaneo
 
 -- Un objeto suelto (su ficha): tipo, subtipo, ranura y lo que dice el catálogo
 -- (niveles, clases, estadísticas: el registro de Datos.lua).
@@ -752,6 +804,7 @@ function Cat.DatosRapidos(id, kind)
 end
 
 local function empacar(cls, sb, iv) return ((cls or -1) + 2) * 10000 + ((sb or -1) + 2) * 100 + (iv or 0) end
+Cat.Empacar = empacar
 function Cat.Clase(i) local c = col.objeto local f = c and c.f and c.f[i] return f and floor(f / 10000) - 2 or -1 end
 function Cat.Subtipo(i) local c = col.objeto local f = c and c.f and c.f[i] return f and floor(f / 100) % 100 - 2 or -1 end
 function Cat.Inv(i) local c = col.objeto local f = c and c.f and c.f[i] return f and f % 100 or 0 end
@@ -1283,6 +1336,7 @@ local function contexto(tipo, f)
 		if f.zona then
 			local r = M.BotinZona.Listo(f.zona)
 			ctx.botin = r and r.objetos or {}
+			if f.jefe then ctx.botin = M.BotinJefe.Objetos(M.BotinZona.Ref(f.zona), f.jefe) end -- 1.7.9
 		end
 	elseif tipo == "pnj" then
 		if f.zona then
@@ -1553,6 +1607,7 @@ function Busqueda:Acabar()
 			-- (en una zona, lo que solo cae con su misión va al final: sin la misión no te sirve)
 			local o = ctx.botin and ctx.botin[c.id[salida[k]]]
 			if o and o.mision then p = (p or 0) - 1000 end
+			if o and o.orden then p = o.orden end -- (lo visto en tus bandas, sin %: lo que más cayó primero)
 			claves[k] = floor((100 - min(100, p or -1)) * 100000) * 100000 + k
 		end
 		sort(claves)

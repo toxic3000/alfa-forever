@@ -68,7 +68,7 @@ end
 -- De dónde sale
 ---------------------------------------------------------------------------
 local QUE = {
-	drop = L["Lo suelta %s"], vendor = L["Lo vende %s"], quest = L["Misión: %s"], object = L["De %s"],
+	drop = L["Lo suelta %s"], jefe = L["Lo suelta %s"], vendor = L["Lo vende %s"], quest = L["Misión: %s"], object = L["De %s"],
 	container = L["De %s"], fishing = L["De %s"], gift = L["De %s"], rep = L["De %s"], pvp = L["De %s"],
 }
 
@@ -82,6 +82,11 @@ end
 
 local function derecha(r)
 	local zona = r.zone
+	-- 1.7.9: dentro de una instancia, su nombre (antes decía la zona de la entrada)
+	if r.instance then
+		local i = M.Base.Instance(r.instance)
+		zona = i and i.name or zona
+	end
 	local pct = r.chance and M.Porcentaje and M.Porcentaje(r.chance) or nil
 	if zona and pct and r.type ~= "quest" then return zona .. " · " .. pct end
 	return zona or pct
@@ -174,9 +179,51 @@ function Go.DetalleObjeto(id)
 	return not M.SabidoAparte(id) and M.FilaNoSabe(id).titulo or nil
 end
 
-local function alObjeto(globo, _, id)
+-- 1.7.9: lo que suelta un jefe va aparte y antes que el precio y el equipo, para que no quede escondido con Mayús:
+-- «Lo suelta Ragnaros      Núcleo de Magma · 3 %». Lo que viste caer en tus bandas sale aun sin datos cargados.
+-- -> izquierda, derecha | nil
+function Go.LineaJefe(id)
+	if M.DatosListos and M.DatosListos() and M.ObjetosListos and M.ObjetosListos() then
+		local ok, lista = N.Intentar("enciclopedia.globoJefe", M.Lk.Sources, "item", id)
+		for _, r in ipairs(ok and lista or {}) do
+			if r.available ~= false and (izquierda(r) or r.instance) then
+				-- (solo si su mejor fuente está en una mazmorra o banda: un jefe, su cofre o lo que viste)
+				if not r.instance then return nil end
+				local npc = r.type == "drop" and M.Base.Npc(r.src.npc)
+				if npc and not npc.boss then return nil end
+				local izq = izquierda(r)
+				if izq then return izq, derecha(r) end
+				break
+			end
+		end
+	else
+		Go.PedirDatos()
+	end
+	local Maz = rawget(_G, "AlfaMazmorras")
+	local v = type(Maz) == "table" and Maz.QuienLoSolto and Maz.QuienLoSolto(id)
+	if not v then return nil end
+	local banda = M.Nombre("instance", v.mapa)
+	local jefe = v.enc > 0 and Maz.NombreJefeVisto(v.mapa, v.enc)
+	if jefe then return format(L["Lo suelta %s"], jefe), banda end
+	return format(L["De %s"], banda)
+end
+
+local dicho = setmetatable({}, { __mode = "k" }) -- globo -> el objeto del que ya habló la línea del jefe
+local function alJefe(globo, _, id)
+	dicho[globo] = nil
 	id = tonumber(id)
 	if not id or enCombate() or not prendido("lookup.tooltip") then return end
+	local izq, der = Go.LineaJefe(id)
+	if not izq then return end
+	dicho[globo] = id
+	local lr, lg, lb, rr, rg, rb = colores()
+	N.AgregarLinea(globo, izq, der, lr, lg, lb, rr, rg, rb)
+	if N.Ajuste("lookup.altClick") ~= false then N.AgregarPista(globo, L["Alt+clic: de dónde sale"], rr, rg, rb) end
+end
+
+local function alObjeto(globo, _, id)
+	id = tonumber(id)
+	if not id or enCombate() or not prendido("lookup.tooltip") or dicho[globo] == id then return end
 	local lineas = Go.LineasObjeto(id)
 	local lr, lg, lb, rr, rg, rb = colores()
 	if #lineas == 0 then
@@ -251,6 +298,7 @@ function Go.VerMontura(unidad)
 	return true
 end
 
+if N.LineasObjeto then N.LineasObjeto("enciclopedia.jefe", function(...) N.Intentar("enciclopedia.jefe", alJefe, ...) end) end
 if N.LineasObjeto then N.LineasObjeto("enciclopedia.origen", function(...) pcall(alObjeto, ...) end) end
 if N.LineasUnidad then N.LineasUnidad("enciclopedia.montura", function(...) pcall(alUnidad, ...) end) end
 

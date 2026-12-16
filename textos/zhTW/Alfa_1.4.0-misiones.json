@@ -105,7 +105,6 @@
  "Tus récords de pesca": "你的釣魚紀錄",
  "1. Pesca unos peces y abre la página Pesca.\nFunciona si: tus récords dicen la fecha y el lugar.": "1. 釣幾條魚，打開釣魚頁面。\n正常的表現：紀錄顯示日期和地點。",
  "El mapa de clics de Curación": "治療的點擊圖",
- "1. Abre la página Curación y elige tu especialización.\nFunciona si: el dibujo del ratón dice qué hace cada clic.": "1. 打開治療頁面，選擇你的專精。\n正常的表現：滑鼠圖顯示每次點擊的作用。",
  "1. Pelea un par de veces y abre la página Combate.\nFunciona si: ves tus últimas peleas con su resumen.": "1. 戰鬥幾次，打開戰鬥頁面。\n正常的表現：看到最近的戰鬥和摘要。",
  "Saltada": "已跳過",
  "%d de %d pasos  ·  %d %%": "%d/%d步  ·  %d %%",
@@ -132,5 +131,6 @@
  "En el paso de tus materiales, un botón que pasa lo que te falta a tu lista de compras.": "在材料步驟裡，一個把缺少的東西加入購物清單的按鈕。",
  "tus guías terminadas, con fecha y tiempo": "你完成的指南，附日期和用時",
  "salta a la parte de tu guía que va con tu nivel": "跳到指南中適合你等級的部分",
- "Tu guía no va atrás de tu nivel.": "你的指南沒有落後於你的等級。"
+ "Tu guía no va atrás de tu nivel.": "你的指南沒有落後於你的等級。",
+ "1. Abre la página Grupo y curación y elige tu especialización.\nFunciona si: el dibujo del ratón dice qué hace cada clic.": "1. 打開治療頁面，選擇你的專精。\n正常的表現：滑鼠圖顯示每次點擊的作用。"
 }

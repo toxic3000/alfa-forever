@@ -1,6 +1,6 @@
 # 1.7.9 — Lo que Toxic prueba en el juego
 
-Con WoW cerrado se instala; luego, con tu guerrero. Las 10 primeras son las que importan; lo demás, si te lo cruzas.
+Con WoW cerrado se instala; luego, con tu guerrero. Las 12 primeras son las que importan; lo demás, si te lo cruzas.
 
 1. **Sin tirones.** Entra a una mazmorra y pelea un rato. Al salir de pelea no debe trabarse. Después de una hora, `/alfa rendimiento` y pásame lo que diga.
 2. **El recuadro cerrado.** Ciérralo con la × y elige otra misión: la flecha cambia y el recuadro sigue cerrado. Bajo la flecha sale qué toca; mira que el texto no se corte.
@@ -11,7 +11,9 @@ Con WoW cerrado se instala; luego, con tu guerrero. Las 10 primeras son las que 
 7. **Peligros en el minimapa.** Los élites rojos salen después de abrir el mapa una vez.
 8. **El buscador.** Escribe parte del nombre de una misión que llevas: arriba sale «Tus misiones»; con un clic la flecha va. Busca algo que dejaste en el banco: dice dónde está.
 9. **La Enciclopedia.** En cada zona hay un «Ir». Dentro de una mazmorra, «Lo que cae donde estoy» enseña su botín.
-10. **Lya.** Entra solo a una mazmorra: nada de consejos de tanque ni de grupo. Si caes dos veces con un jefe, te dice su nivel y el tuyo. Tras tres caídas seguidas, «Llévame a reparar» y «¿Qué me tumbó?».
+10. **Lya.** Entra solo a una mazmorra: nada de consejos de tanque ni de grupo. Si caes dos veces con un jefe, te dice su nivel y el tuyo. Tras tres caídas en 10 minutos, «Llévame a reparar» y «¿Qué me tumbó?».
+11. **Tu banda por rol.** Mi personaje > Grupo y curación > «Acomodo en banda» > «Por rol», y «Ver con 40». En una banda de verdad, cámbialo a «Una columna por grupo» y de vuelta: nada se encima y tu grupo de 5 sigue igual.
+12. **Botín por jefe.** `/alfa botin jefes`: elige Núcleo de Magma y Ragnaros. Si vas a una banda nueva, vence a un jefe y mira si lo que cayó aparece solo; `/alfa confirmar` dice por dónde se enteró.
 
 Si te lo cruzas:
 

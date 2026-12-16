@@ -80,7 +80,6 @@
  "En vuelo: la flecha sigue al bajar.": "飛行中：降落後箭頭會繼續指引。",
  "Encanta tu arma antes de pelear.": "戰鬥前為武器附魔。",
  "Encantada": "已附魔",
- "Enciéndelos en la página Curación.": "請在「治療」頁面開啟。",
  "Entereza": "真言術：韌",
  "Entrada": "入口",
  "Esa cadena no trae ninguna estadística que Alfa puntúe.": "該字串中沒有 Alfa 會計分的屬性。",
@@ -248,5 +247,6 @@
  "y 1 pieza más": "另有 1 件",
  "¿Algo raro?": "發現異常？",
  "¿Qué buscas?": "你在找什麼？",
- "La página Curación está apagada.": "治療頁面已關閉。"
+ "La página Grupo y curación está apagada.": "治療頁面已關閉。",
+ "Enciéndelos en la página Grupo y curación.": "請在「治療」頁面開啟。"
 }

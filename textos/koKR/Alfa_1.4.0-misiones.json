@@ -105,7 +105,6 @@
  "Tus récords de pesca": "내 낚시 기록",
  "1. Pesca unos peces y abre la página Pesca.\nFunciona si: tus récords dicen la fecha y el lugar.": "1. 물고기를 몇 마리 낚고 낚시 페이지를 여세요.\n작동 기준: 기록에 날짜와 장소가 나와요.",
  "El mapa de clics de Curación": "치유의 클릭 지도",
- "1. Abre la página Curación y elige tu especialización.\nFunciona si: el dibujo del ratón dice qué hace cada clic.": "1. 치유 페이지를 열고 전문화를 고르세요.\n작동 기준: 마우스 그림에 클릭마다 하는 일이 나와요.",
  "1. Pelea un par de veces y abre la página Combate.\nFunciona si: ves tus últimas peleas con su resumen.": "1. 몇 번 싸우고 전투 페이지를 여세요.\n작동 기준: 최근 전투와 그 요약이 보여요.",
  "Saltada": "건너뜀",
  "%d de %d pasos  ·  %d %%": "%d/%d단계  ·  %d %%",
@@ -132,5 +131,6 @@
  "En el paso de tus materiales, un botón que pasa lo que te falta a tu lista de compras.": "재료 단계에서 부족한 것을 구매 목록에 넣는 버튼.",
  "tus guías terminadas, con fecha y tiempo": "완료한 가이드, 날짜와 시간 포함",
  "salta a la parte de tu guía que va con tu nivel": "가이드에서 내 레벨에 맞는 부분으로 건너뛰기",
- "Tu guía no va atrás de tu nivel.": "가이드가 레벨보다 뒤처지지 않았어요."
+ "Tu guía no va atrás de tu nivel.": "가이드가 레벨보다 뒤처지지 않았어요.",
+ "1. Abre la página Grupo y curación y elige tu especialización.\nFunciona si: el dibujo del ratón dice qué hace cada clic.": "1. 치유 페이지를 열고 전문화를 고르세요.\n작동 기준: 마우스 그림에 클릭마다 하는 일이 나와요."
 }

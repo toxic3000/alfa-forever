@@ -2448,6 +2448,7 @@ local CLAVE_MAZMORRA = {
 	[249] = "onyxias-lair", [469] = "blackwing-lair", [309] = "zulgurub", [509] = "ruins-of-ahnqiraj",
 	[531] = "ahnqiraj-temple", [533] = "naxxramas",
 	[2959] = "city-of-dalaran", [2998] = "excavation-site-wetlands", [2999] = "ruins-of-lordaeron", [3065] = "the-hall-of-thanes",
+	[2981] = "mount-hyjal", [3052] = "barrow-deeps", -- 1.7.9: las bandas de Forever
 }
 local MAPA_DE_CLAVE = {}
 for m, k in pairs(CLAVE_MAZMORRA) do MAPA_DE_CLAVE[k] = m end

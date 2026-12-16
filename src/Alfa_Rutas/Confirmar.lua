@@ -157,7 +157,7 @@ local LISTA = {
 		texto = "1. Pesca unos peces y abre la página Pesca.\nFunciona si: tus récords dicen la fecha y el lugar.",
 		abrir = pagina("pesca") },
 	{ id = "curacion.mapa", area = "Bolsas y más", titulo = "El mapa de clics de Curación",
-		texto = "1. Abre la página Curación y elige tu especialización.\nFunciona si: el dibujo del ratón dice qué hace cada clic.",
+		texto = "1. Abre la página Grupo y curación y elige tu especialización.\nFunciona si: el dibujo del ratón dice qué hace cada clic.",
 		abrir = pagina("curacion") },
 	{ id = "combate.peleas", area = "Bolsas y más", titulo = "Tus últimas peleas",
 		texto = "1. Pelea un par de veces y abre la página Combate.\nFunciona si: ves tus últimas peleas con su resumen.",

@@ -73,7 +73,6 @@
  "En vuelo: la flecha sigue al bajar.": "Im Flug: Der Pfeil macht nach der Landung weiter.",
  "Encanta tu arma antes de pelear.": "Verzaubere deine Waffe vor dem Kampf.",
  "Encantada": "Verzaubert",
- "Enciéndelos en la página Curación.": "Schalte sie auf der Seite Heilung ein.",
  "Entereza": "Seelenstärke",
  "Esa cadena no trae ninguna estadística que Alfa puntúe.": "Dieser Text enthält keinen Wert, den Alfa bewertet.",
  "Escala de estadísticas": "Werteskala",
@@ -248,5 +247,6 @@
  "Zona o raza": "Gebiet oder Volk",
  "mejor en %d": "am besten bei %d",
  "¿Qué buscas?": "Was suchst du?",
- "La página Curación está apagada.": "Die Seite Heilung ist aus."
+ "La página Grupo y curación está apagada.": "Die Seite Heilung ist aus.",
+ "Enciéndelos en la página Grupo y curación.": "Schalte sie auf der Seite Heilung ein."
 }

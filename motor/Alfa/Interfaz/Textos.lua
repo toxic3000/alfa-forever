@@ -57,6 +57,7 @@ M.EN = {
 	["Cómo voy"] = "My progress",
 	["Mis oficios"] = "My trades",
 	["Mi manada"] = "My pack",
+	["Grupo y curación"] = "Group & healing",
 	["Mi personaje"] = "My character",
 	["Vender y subastar"] = "Sell and auction",
 	["Pescar"] = "Fish",

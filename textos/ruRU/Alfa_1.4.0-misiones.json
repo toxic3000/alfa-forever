@@ -105,7 +105,6 @@
  "Tus récords de pesca": "Твои рекорды рыбалки",
  "1. Pesca unos peces y abre la página Pesca.\nFunciona si: tus récords dicen la fecha y el lugar.": "1. Поймай несколько рыб и открой страницу «Рыбалка».\nРаботает, если: в рекордах есть дата и место.",
  "El mapa de clics de Curación": "Карта щелчков «Лечения»",
- "1. Abre la página Curación y elige tu especialización.\nFunciona si: el dibujo del ratón dice qué hace cada clic.": "1. Открой страницу «Лечение» и выбери специализацию.\nРаботает, если: рисунок мыши показывает, что делает каждый щелчок.",
  "1. Pelea un par de veces y abre la página Combate.\nFunciona si: ves tus últimas peleas con su resumen.": "1. Проведи пару боёв и открой страницу «Бой».\nРаботает, если: видны последние бои со сводкой.",
  "Saltada": "Пропущено",
  "%d de %d pasos  ·  %d %%": "Шагов: %d из %d  ·  %d %%",
@@ -132,5 +131,6 @@
  "En el paso de tus materiales, un botón que pasa lo que te falta a tu lista de compras.": "На шаге материалов — кнопка, добавляющая недостающее в список покупок.",
  "tus guías terminadas, con fecha y tiempo": "пройденные гайды с датой и временем",
  "salta a la parte de tu guía que va con tu nivel": "перейти к части гайда по твоему уровню",
- "Tu guía no va atrás de tu nivel.": "Гайд не отстаёт от твоего уровня."
+ "Tu guía no va atrás de tu nivel.": "Гайд не отстаёт от твоего уровня.",
+ "1. Abre la página Grupo y curación y elige tu especialización.\nFunciona si: el dibujo del ratón dice qué hace cada clic.": "1. Открой страницу «Лечение» и выбери специализацию.\nРаботает, если: рисунок мыши показывает, что делает каждый щелчок."
 }

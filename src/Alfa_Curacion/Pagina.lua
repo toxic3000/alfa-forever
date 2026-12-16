@@ -642,6 +642,49 @@ function M.GrupoColor(padre, activo)
 	return g
 end
 
+-- 1.7.9: el acomodo de tu banda (Tamanos.lua), desde la página, el buscador o /alfa banda.
+local DICHO = { rol = "Tu banda quedó por rol.", compacta = "Tu banda quedó compacta.", grupos = "Tu banda quedó con una columna por grupo." }
+local function enBanda() return IsInRaid and N.Si(IsInRaid()) or false end
+local function verCon40() M.Prueba(40) end
+function M.ElegirAcomodo(clave)
+	local puesto, espera = M.Tamanos.PonerAcomodo(clave)
+	if not puesto then return false end
+	local texto, accion = L[DICHO[clave]], nil
+	if espera then
+		texto = L["Tu banda se acomoda al salir de la pelea."]
+	elseif not activo() then
+		texto = texto .. " " .. L["Tus marcos de Curación están apagados."]
+		accion = { texto = L["Encenderlos"], alClic = function() N.Set(ID, "activo", true) end }
+	elseif not enBanda() and M.EnPrueba() ~= 40 then
+		accion = { texto = L["Ver con 40"], alClic = verCon40 } -- (en tu banda ya lo estás viendo)
+	end
+	M.Avisar()
+	K.Aviso({ id = "curacion.acomodo", titulo = L["Acomodo en banda"], texto = texto, icono = "ic-curacion", duracion = 8,
+		pedido = true, lya = false, agrupar = false, accion = accion })
+	return true
+end
+
+local function opcionesAcomodo()
+	local t = { { valor = "grupos", texto = L["Una columna por grupo"] }, { valor = "compacta", texto = L["Compacto"] },
+		{ valor = "rol", texto = L["Por rol: tanques, sanadores y daño"] } }
+	if M.Tamanos.Acomodo() == "medida" then t[#t + 1] = { valor = "medida", texto = L["A tu medida"] } end
+	if not enBanda() then
+		t[#t + 1] = { separador = true }
+		t[#t + 1] = { valor = "ver", texto = L["Ver con 40"] }
+	end
+	return t
+end
+
+local function controlAcomodo(fila)
+	local d = K.Desplegable(fila, { ancho = 290, opciones = opcionesAcomodo(),
+		get = function() return M.Tamanos.Acomodo() end,
+		set = function(v) if v == "ver" then verCon40() elseif v ~= "medida" then M.ElegirAcomodo(v) end end,
+		alCambiar = function(_, yo) yo:Leer() end })
+	local leer = d.Leer
+	function d:Leer() self.opciones = opcionesAcomodo() leer(self) end
+	return d
+end
+
 local function grupos(ui, padre)
 	local clics = K.GrupoAjustes(padre, { titulo = L["Tus clics"] })
 	ui.clics = clics
@@ -682,11 +725,10 @@ local function grupos(ui, padre)
 	end })
 	-- 1.4.0 (40): medidas propias solo, en grupo y en banda (Tamanos.lua).
 	marcos:Fila({ titulo = L["Medidas según tu grupo"], control = interruptor("porTamano"), hija = true, activa = activo,
-		texto = L["Solo, en grupo y en banda recuerdan sus propias medidas: ajústalas estando ahí."]
+		texto = L["Solo, en grupo y en banda recuerdan sus propias medidas y su orden: ajústalos estando ahí."]
 			.. ((M.Tamanos and M.Tamanos.Texto() ~= "") and ("\n" .. M.Tamanos.Texto()) or "") })
-	marcos:Fila({ titulo = L["Banda compacta"], hija = true, activa = function() return activo() and N.Get(ID, "porTamano") ~= false end,
-		texto = L["En banda, marcos chicos (72 × 26) para que quepan los 40."],
-		control = function(fila) return K.Boton(fila, L["Usar"], function() if M.Tamanos then M.Tamanos.BandaCompacta() end M.Avisar() end, { tipo = "secundario", tam = "chico" }) end })
+	marcos:Fila({ titulo = L["Acomodo en banda"], hija = true, activa = activo, control = controlAcomodo,
+		texto = L["Cómo se ordena tu banda. Solo cambia la banda: solo y en grupo siguen igual."] })
 	marcos:Fila({ titulo = L["Orden"], hija = true, activa = activo, control = function(fila)
 		return K.Desplegable(fila, { clave = ID .. ".orden", ancho = 160, opciones = {
 			{ valor = "grupo", texto = L["Por grupo"] }, { valor = "rol", texto = L["Por rol"] },
@@ -855,7 +897,7 @@ local CONTROLES = {
 	-- 1.3.6: «hechizo de apoyo» en vez de «buff».
 	toggle("buffs", L["Le falta tu hechizo de apoyo"], L["Un punto azul abajo a la derecha si a ese compañero le falta tu hechizo de apoyo (el que le das antes de pelear). Se revisa fuera de combate."], "missing buffs, buff, hechizo de apoyo, fortitude, mark of the wild, arcane intellect, blessing"),
 	toggle("buffIcono", L["Ícono de quién no lo tiene"], L["A la izquierda de tus marcos, tu hechizo de apoyo con cuántos no lo tienen; al pasar el ratón, quiénes. Fuera de combate."], "missing buff icon, who is missing, count", true),
-	toggle("porTamano", L["Medidas según tu grupo"], L["Solo, en grupo y en banda recuerdan sus propias medidas: ajústalas estando ahí."], "raid size profiles, solo, party, raid, frame size per group", true),
+	toggle("porTamano", L["Medidas según tu grupo"], L["Solo, en grupo y en banda recuerdan sus propias medidas y su orden: ajústalos estando ahí."], "raid size profiles, solo, party, raid, frame size per group", true),
 	toggle("tanque", L["Tanque en apuros"], L["El marco del tanque late en rojo cuando le queda menos del 40 % de vida."], "tank alert, low health"),
 	toggle("peligro", L["En peligro"], L["Un borde rojo suave respira alrededor de quien baja del 35 % de vida, para verlo a la primera."], "low health, danger, red, alert"),
 	toggle("mana", L["Maná de los curanderos"], L["Arriba de tus marcos, el maná de quienes curan en tu grupo. Se destaca al terminar cada pelea."], "healer mana, group mana"),
@@ -900,6 +942,13 @@ AlfaCuracion = {
 
 -- 1.3.0: Lya sabe contar lo nuevo de Curación (Pregúntale a Lya).
 N.AlConectar(function()
+	-- 1.7.9: «banda», «raid» o «cuadros» en el buscador: tu banda por rol, con un clic.
+	if N.Ventana and N.Ventana.Accion then
+		N.Ventana.Accion({ clave = "curacion.banda", texto = L["Ordenar tu banda por rol"], icono = "ic-curacion", boton = L["Usar"],
+			palabras = "banda raid cuadros cuadritos marcos acomodo orden rol tanques sanadores frames layout role",
+			ayuda = L["Cómo se ordena tu banda. Solo cambia la banda: solo y en grupo siguen igual."],
+			hacer = function() M.ElegirAcomodo("rol") end, si = function() return M.Tamanos.Acomodo() ~= "rol" end })
+	end
 	local Lya = rawget(_G, "AlfaLya")
 	if type(Lya) ~= "table" or type(Lya.Ensenar) ~= "function" then return end
 	for _, p in ipairs({
@@ -953,6 +1002,17 @@ function M.Comando(resto)
 end
 
 N.Comando("curacion", M.Comando, L["abre Curación (también: asistente, prueba, prueba20, mover, listo, listos, blizzard, on, off, reiniciar)"])
+
+-- 1.7.9: /alfa banda [rol | grupos | compacta | prueba]
+function M.ComandoBanda(resto)
+	resto = (type(resto) == "string" and resto or ""):lower():gsub("^%s+", ""):gsub("%s+$", "")
+	if resto == "prueba" then verCon40() elseif not M.ElegirAcomodo(resto) then
+		N.Abrir(ID)
+		local V = N.Ventana
+		if V and V.IrAlAjuste then V.IrAlAjuste({ label = L["Acomodo en banda"] }, ID, "") end -- (la fila, a la vista)
+	end
+end
+N.Comando("banda", M.ComandoBanda, L["abre el acomodo de tu banda (también: rol, grupos, compacta, prueba)"])
 
 -- 1.4.3 (UX-B12): el botón «Copiar mis atajos de Blizzard» siempre contesta.
 function M.CopiarYDecir()

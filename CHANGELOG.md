@@ -12,6 +12,11 @@ Lo que se veía pesado en tus medidas de la 1.7.8: el tirón al terminar una pel
 - **La memoria, contada de verdad.** Al salir, Alfa recoge la basura antes de medir, así que lo que cuenta es solo lo que usa. La basura que el juego aún no recogía sale aparte, sin contar como crecimiento. La base limpia se toma en la primera pantalla de carga. Las preguntas al mapa ya no dejan basura nueva cada vez.
 - **Dentro de una mazmorra, nada de preguntar de más.** Si el medidor de daño esconde los nombres de los demás, el podio deja de releerlos y tu daño sale de tu propia fila (antes también se perdía). Un nombre de PNJ escondido basta: los demás de esa mazmorra esperan a la siguiente pantalla de carga.
 
+*Tu banda y su botín*
+- **Tu banda ordenada por rol**: tanques, sanadores y daño, en filas, con su ícono sin tapar el nombre. Se elige en Mi personaje > Grupo y curación > «Acomodo en banda» (o `/alfa banda`), sirve aunque no cures y tu grupo de 5 sigue igual. «Ver con 40» te lo enseña antes.
+- **Botín por jefe** en la Enciclopedia (o `/alfa botin jefes`): elige la banda y el jefe, filtra o busca. El cuadro de un objeto dice qué jefe lo suelta y en qué banda.
+- **Las bandas nuevas de Forever se llenan jugando**: lo que cae en la tuya queda con su jefe y cuántas veces lo has visto. Solo en tu PC, sin nombres de nadie.
+
 *Errores encontrados*
 - **Talentos de verdad aplicados.** Alfa relee tus rangos unos segundos después de comprar y solo dice «aplicado» si subieron; la línea de compra dice cuántos de tus puntos libres usa.
 - **La misión que sigues no se suelta sola**: ni al entrar con el registro tarde (espera hasta 60 s) ni tras un error.
@@ -19,6 +24,7 @@ Lo que se veía pesado en tus medidas de la 1.7.8: el tirón al terminar una pel
 - **Planes y guías en su orden.** «Deshacer» los regresa donde estaban, y dos guías pedidas en plena pelea se abren las dos.
 - **Tu día completo.** El diario ya no olvida oro, misiones y muertes de las sesiones viejas, y «Tu camino de hoy» no se borra a medianoche jugando.
 - **El último jefe con nombre**: el que vences justo antes de salir se nombra al salir, con lo que ya se sabe de él.
+- **«La pieza que sigue» siempre contesta**: algunos objetos se quedaban sin decir de dónde salen.
 - **Textos sin letras rotas** (se cortan por letras, no por bytes), la caja negra separa los avisos del sistema de las fallas y «lo guardado es de antes» ya no sale sin razón.
 
 *Más ligero*
@@ -75,6 +81,11 @@ Lo que se veía pesado en tus medidas de la 1.7.8: el tirón al terminar una pel
 - **Memory, counted for real.** On logout Alfa collects garbage before measuring, so the number is only what it actually uses. Garbage the game had not collected yet is shown apart and does not count as growth. A clean baseline is taken at the first loading screen. Map lookups no longer leave new garbage each time.
 - **Inside a dungeon, no extra questions.** If the damage meter hides the other names, the podium stops re-reading them, and your damage comes from your own row (it used to be lost too). One hidden NPC name is enough: the rest in that dungeon wait for the next loading screen.
 
+*Your raid and its loot*
+- **Your raid sorted by role**: tanks, healers and damage, in rows, with an icon that no longer covers the name. Pick it in My character > Group & healing > "Raid layout" (or `/alfa banda`); it works even if you don't heal, and your group of 5 stays as it was. "Preview with 40" shows it first.
+- **Loot by boss** in the Encyclopedia (or `/alfa botin jefes`): pick the raid and the boss, filter or search. An item's tooltip says which boss drops it and in which raid.
+- **Forever's new raids fill in as you play**: what drops in yours is kept with its boss and how many times you've seen it. Only on your PC, with nobody's name.
+
 *Bugs found*
 - **Talents really applied.** Alfa re-reads your ranks a few seconds after buying and only says «applied» if they went up; the buy line says how many of your free points it uses.
 - **The quest you follow no longer drops by itself**: not when logging in with a slow quest log (it waits up to 60 s) and not after an error.
@@ -82,6 +93,7 @@ Lo que se veía pesado en tus medidas de la 1.7.8: el tirón al terminar una pel
 - **Plans and guides in order.** «Undo» puts them back where they were, and two guides asked for mid-fight both open.
 - **Your whole day.** The journal no longer forgets gold, quests and deaths from old sessions, and «Your path today» no longer resets at midnight while playing.
 - **The last boss gets its name**: the one you beat right before leaving is named on the way out, with what is already known about it.
+- **"Your next piece" always answers**: some items lost where they come from.
 - **No broken letters** (texts are cut by letters, not bytes), the black box keeps system notices apart from failures, and «saved data is old» no longer shows up for no reason.
 
 *Lighter*

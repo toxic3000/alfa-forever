@@ -1,0 +1,21 @@
+{
+  "Grupo y curación": "Gruppe und Heilung",
+  "Acomodo en banda": "Schlachtzugsanordnung",
+  "Cómo se ordena tu banda. Solo cambia la banda: solo y en grupo siguen igual.": "Wie dein Schlachtzug angeordnet ist. Nur der Schlachtzug ändert sich: Solo und Gruppe bleiben gleich.",
+  "Una columna por grupo": "Eine Spalte pro Gruppe",
+  "Compacto": "Kompakt",
+  "Por rol: tanques, sanadores y daño": "Nach Rolle: Tanks, Heiler, Schaden",
+  "Ver con 40": "Vorschau mit 40",
+  "Tu banda quedó por rol.": "Dein Schlachtzug ist jetzt nach Rolle sortiert.",
+  "Tu banda quedó compacta.": "Dein Schlachtzug ist jetzt kompakt.",
+  "Tu banda quedó con una columna por grupo.": "Dein Schlachtzug hat jetzt eine Spalte pro Gruppe.",
+  "Tu banda se acomoda al salir de la pelea.": "Dein Schlachtzug wird nach dem Kampf neu angeordnet.",
+  "Daño (por su clase)": "Schaden (laut Klasse)",
+  "Ordenar tu banda por rol": "Schlachtzug nach Rolle sortieren",
+  "Solo, en grupo y en banda recuerdan sus propias medidas y su orden: ajústalos estando ahí.": "Solo, Gruppe und Schlachtzug merken sich eigene Größen und ihre Reihenfolge: Passe sie an, während du dort bist.",
+  "abre el acomodo de tu banda (también: rol, grupos, compacta, prueba)": "öffnet die Anordnung deines Schlachtzugs (auch: rol, grupos, compacta, prueba)",
+  "Arrastra para mover tus marcos. Cambia el tamaño y las columnas en «Grupo y curación».": "Ziehen, um deine Rahmen zu verschieben. Größe und Spalten änderst du unter „Gruppe und Heilung“.",
+  "Cada preajuste llena tus clics con los hechizos que ya sabes. Después cambias lo que quieras en «Grupo y curación».": "Jede Voreinstellung belegt deine Klicks mit den Zaubern, die du schon kannst. Später änderst du unter „Gruppe und Heilung“, was du willst.",
+  "Este clic no hace nada. Elígele algo en Tu ratón, en «Grupo y curación».": "Dieser Klick tut nichts. Wähle etwas dafür in „Gruppe und Heilung“ unter „Deine Maus“.",
+  "Un compañero tiene %s y tú lo puedes quitar, pero ningún clic lo hace. Elige «%s» en Tus clics, en «Grupo y curación».": "Ein Gefährte hat %s und du kannst es entfernen, aber kein Klick tut es. Wähle „%s“ in „Gruppe und Heilung“ unter „Deine Klicks“."
+}

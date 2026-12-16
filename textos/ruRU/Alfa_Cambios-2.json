@@ -73,7 +73,6 @@
  "En vuelo: la flecha sigue al bajar.": "В полете: стрелка продолжит после посадки.",
  "Encanta tu arma antes de pelear.": "Зачаруйте оружие перед боем.",
  "Encantada": "Зачаровано",
- "Enciéndelos en la página Curación.": "Включите их на странице «Исцеление».",
  "Entereza": "Стойкость",
  "Esa cadena no trae ninguna estadística que Alfa puntúe.": "В этой строке нет характеристик, которые оценивает Alfa.",
  "Escala de estadísticas": "Шкала характеристик",
@@ -248,5 +247,6 @@
  "Zona o raza": "Зона или раса",
  "mejor en %d": "лучше всего на %d",
  "¿Qué buscas?": "Что ты ищешь?",
- "La página Curación está apagada.": "Страница «Лечение» выключена."
+ "La página Grupo y curación está apagada.": "Страница «Лечение» выключена.",
+ "Enciéndelos en la página Grupo y curación.": "Включите их на странице «Исцеление»."
 }

@@ -1,0 +1,13 @@
+{
+  "Botín por jefe": "Добыча по боссам",
+  "Elige la banda o mazmorra y el jefe: todo lo que suelta.": "Выберите рейд или подземелье и босса: всё, что с него падает.",
+  "Todos los jefes": "Все боссы",
+  "Sin saber de qué jefe": "Босс неизвестен",
+  "visto en %d de %d veces": "замечено %d из %d раз",
+  "Alfa todavía no ha visto qué suelta. Se llena solo cuando caiga en tu banda.": "Alfa ещё не видел, что здесь падает. Список заполнится сам, когда добыча выпадет в вашем рейде.",
+  "Lo que cayó en tus bandas, por jefe": "Что выпало в ваших рейдах, по боссам",
+  "Vence a un jefe en banda y reparte su botín: se marca solo.": "Победите рейдового босса и разделите добычу: отметится само.",
+  "el historial de tiradas": "история бросков",
+  "el aviso del jefe": "сообщение о добыче с босса",
+  "el cuerpo del jefe": "тело босса"
+}

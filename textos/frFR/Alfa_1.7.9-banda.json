@@ -1,0 +1,21 @@
+{
+  "Grupo y curación": "Groupe et soins",
+  "Acomodo en banda": "Disposition du raid",
+  "Cómo se ordena tu banda. Solo cambia la banda: solo y en grupo siguen igual.": "Comment ton raid est rangé. Seul le raid change : seul et en groupe, rien ne bouge.",
+  "Una columna por grupo": "Une colonne par groupe",
+  "Compacto": "Compact",
+  "Por rol: tanques, sanadores y daño": "Par rôle : tanks, soigneurs, dégâts",
+  "Ver con 40": "Aperçu à 40",
+  "Tu banda quedó por rol.": "Ton raid est maintenant rangé par rôle.",
+  "Tu banda quedó compacta.": "Ton raid est maintenant compact.",
+  "Tu banda quedó con una columna por grupo.": "Ton raid a maintenant une colonne par groupe.",
+  "Tu banda se acomoda al salir de la pelea.": "Ton raid se rangera à la fin du combat.",
+  "Daño (por su clase)": "Dégâts (d’après sa classe)",
+  "Ordenar tu banda por rol": "Ranger ton raid par rôle",
+  "Solo, en grupo y en banda recuerdan sus propias medidas y su orden: ajústalos estando ahí.": "Seul, en groupe et en raid retiennent leurs propres tailles et leur ordre : règle-les quand tu y es.",
+  "abre el acomodo de tu banda (también: rol, grupos, compacta, prueba)": "ouvre la disposition de ton raid (aussi : rol, grupos, compacta, prueba)",
+  "Arrastra para mover tus marcos. Cambia el tamaño y las columnas en «Grupo y curación».": "Faites glisser pour déplacer vos cadres. Changez leur taille et leurs colonnes dans « Groupe et soins ».",
+  "Cada preajuste llena tus clics con los hechizos que ya sabes. Después cambias lo que quieras en «Grupo y curación».": "Chaque préréglage remplit vos clics avec les sorts que vous connaissez déjà. Changez ensuite ce que vous voulez dans « Groupe et soins ».",
+  "Este clic no hace nada. Elígele algo en Tu ratón, en «Grupo y curación».": "Ce clic ne fait rien. Choisissez-lui une action dans Votre souris, dans « Groupe et soins ».",
+  "Un compañero tiene %s y tú lo puedes quitar, pero ningún clic lo hace. Elige «%s» en Tus clics, en «Grupo y curación».": "Un compagnon a %s et tu peux le dissiper, mais aucun clic ne le fait. Choisis « %s » dans Tes clics, dans « Groupe et soins »."
+}

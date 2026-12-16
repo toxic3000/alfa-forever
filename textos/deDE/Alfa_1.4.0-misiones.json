@@ -105,7 +105,6 @@
  "Tus récords de pesca": "Deine Angelrekorde",
  "1. Pesca unos peces y abre la página Pesca.\nFunciona si: tus récords dicen la fecha y el lugar.": "1. Fang ein paar Fische und öffne die Angelseite.\nFunktioniert, wenn: deine Rekorde Datum und Ort zeigen.",
  "El mapa de clics de Curación": "Die Klickkarte der Heilung",
- "1. Abre la página Curación y elige tu especialización.\nFunciona si: el dibujo del ratón dice qué hace cada clic.": "1. Öffne die Heilungsseite und wähle deine Spezialisierung.\nFunktioniert, wenn: die Mauszeichnung zeigt, was jeder Klick tut.",
  "1. Pelea un par de veces y abre la página Combate.\nFunciona si: ves tus últimas peleas con su resumen.": "1. Kämpfe ein paarmal und öffne die Kampfseite.\nFunktioniert, wenn: du deine letzten Kämpfe mit Zusammenfassung siehst.",
  "Saltada": "Übersprungen",
  "%d de %d pasos  ·  %d %%": "%d von %d Schritten  ·  %d %%",
@@ -132,5 +131,6 @@
  "En el paso de tus materiales, un botón que pasa lo que te falta a tu lista de compras.": "Im Materialschritt ein Knopf, der das Fehlende auf deine Einkaufsliste setzt.",
  "tus guías terminadas, con fecha y tiempo": "deine abgeschlossenen Leitfäden, mit Datum und Dauer",
  "salta a la parte de tu guía que va con tu nivel": "springe zum Teil deines Leitfadens, der zu deiner Stufe passt",
- "Tu guía no va atrás de tu nivel.": "Dein Leitfaden hinkt deiner Stufe nicht hinterher."
+ "Tu guía no va atrás de tu nivel.": "Dein Leitfaden hinkt deiner Stufe nicht hinterher.",
+ "1. Abre la página Grupo y curación y elige tu especialización.\nFunciona si: el dibujo del ratón dice qué hace cada clic.": "1. Öffne die Heilungsseite und wähle deine Spezialisierung.\nFunktioniert, wenn: die Mauszeichnung zeigt, was jeder Klick tut."
 }

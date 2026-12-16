@@ -107,6 +107,18 @@ local function instanciaDe(ref)
 	local m = D and llamar(D.Mundo, ref)
 	local c = type(m) == "table" and m[1] and m[1].c
 	if c and not ES_CONTINENTE[c] and D.Mazmorra and llamar(D.Mazmorra, c) then return c end
+	-- 1.7.9: un jefe al que hay que llamar (Ragnaros) no tiene lugar en los datos: el de su banda, por su lista de jefes.
+	if not c and D and type(ref) == "number" and ref > 0 and D.Mazmorras and D.JefesMazmorra then
+		if not B.jefesDe then
+			local t = {}
+			for _, mapa in ipairs(llamar(D.Mazmorras) or {}) do
+				for _, j in ipairs(llamar(D.JefesMazmorra, mapa) or {}) do if j.npc then t[j.npc] = mapa end end
+			end
+			if next(t) then B.jefesDe = t end
+			return t[ref]
+		end
+		return B.jefesDe[ref]
+	end
 	return nil
 end
 B.InstanciaDe = instanciaDe
@@ -156,6 +168,11 @@ local function fuentesDe(D, id, o)
 		local g = llamar(D.Fuentes, id)
 		if g then f = { pnj = g.pnj, obj = g.obj, vende = g.vende } end
 	end
+	-- 1.7.9: lo que cayó en tus bandas, por encuentro (Alfa_Mazmorras/BotinJefe.lua)
+	local Maz = rawget(_G, "AlfaMazmorras")
+	local v = type(Maz) == "table" and Maz.QuienLoSolto and llamar(Maz.QuienLoSolto, id)
+	-- (cuántas veces, al pintarlo: cambia con cada derrota y esta ficha se queda en memoria)
+	if v then out[1] = { type = "jefe", mapa = v.mapa, enc = v.enc } end
 	if not f then return out end
 	for _, p in ipairs(f.pnj or {}) do out[#out + 1] = { type = "drop", npc = p.id, chance = p.pct } end
 	for _, p in ipairs(f.obj or {}) do out[#out + 1] = { type = "object", object = p.id, chance = p.pct } end
@@ -181,6 +198,20 @@ local function fuentesDe(D, id, o)
 	return out
 end
 
+-- 1.7.9: un objeto que los datos no traen (lo de Forever), como lo describe el juego. nil: el juego tampoco lo sabe
+-- todavía (se le pide; no se guarda: la próxima vez se vuelve a preguntar).
+function B.DelJuego(id)
+	local C = rawget(_G, "C_Item")
+	if not C then return nil end
+	local cls, sb, iv = M.Cat.Instantaneo(id)
+	if not cls then
+		if C.RequestLoadItemDataByID then pcall(C.RequestLoadItemDataByID, id) end
+		return nil
+	end
+	local _, _, q, il, rq = llamar(C.GetItemInfo, id)
+	return { clase = cls, subclase = sb, inv = iv, calidad = tonumber(q), ilvl = tonumber(il), req = tonumber(rq) or 0, juego = true }
+end
+
 function B.Item(id)
 	id = tonumber(id)
 	if not id then return nil end
@@ -188,9 +219,15 @@ function B.Item(id)
 	if cache[clave] then return cache[clave] end
 	local D = AD()
 	local o = D and D.Objeto and llamar(D.Objeto, id)
+	local delJuego, vio = not o, nil
+	if delJuego then
+		local Maz = rawget(_G, "AlfaMazmorras")
+		vio = D and type(Maz) == "table" and Maz.QuienLoSolto and llamar(Maz.QuienLoSolto, id) or nil
+		o = vio and B.DelJuego(id) or nil
+	end
 	if not o then return nil end
 	local r = {
-		id = id, kind = KIND[o.grupo] or "item", quality = o.calidad, reqLevel = o.req, req = o.req, ilvl = o.ilvl,
+		id = id, kind = KIND[o.grupo] or "item", quality = vio and vio.q or o.calidad, reqLevel = o.req, req = o.req, ilvl = o.ilvl,
 		reqSkill = (o.oficio or 0) > 0 and o.oficio or nil, reqSkillRank = o.rango,
 		repFaction = (o.repFaccion or 0) > 0 and o.repFaccion or nil, repStanding = o.repRango,
 		spell = (o.hechizo or 0) > 0 and o.hechizo or nil, inv = o.inv, class = o.clase, subclass = o.subclase,
@@ -200,9 +237,10 @@ function B.Item(id)
 	r.sources = fuentesDe(D, id, o)
 	if #r.sources == 0 then r.status = "nosource" end
 	conNombre(r, "item", id)
-	cache[clave] = r
+	if not (delJuego and not o.calidad) then cache[clave] = r end
 	return r
 end
+function B.OlvidarItem(id) cache["i:" .. tostring(id)] = nil end
 
 -- Lo que la ficha muestra de un objeto sin pedir nada (clase, subclase, ranura...).
 function B.ObjetoRapido(id)
@@ -250,13 +288,14 @@ function B.Npc(id)
 	if not info and #l == 0 then
 		-- (uno de Forever que Alfa aprendió: solo con su nombre o sus misiones)
 		local p = D.Pnj and llamar(D.Pnj, id)
-		if not p then return nil end
+		-- (1.7.9: o un jefe al que hay que llamar: sin lugar, pero en la lista de su banda)
+		if not p and not instanciaDe(id) then return nil end
 	end
 	local rango = info and info.rango or 0
 	local r = {
 		id = id, level = info and info.nivelMin or nil, levelMax = info and info.nivelMax or nil,
 		elite = RANGO_ELITE[rango] or nil, rare = RANGO_RARO[rango] or nil,
-		boss = (rango == 3 or (D.Botin and llamar(D.Botin, id) ~= nil)) or nil,
+		boss = (rango == 3 or (D.Botin and llamar(D.Botin, id) ~= nil) or (B.jefesDe and B.jefesDe[id] ~= nil)) or nil,
 		faction = info and info.lado or nil, spawns = l, instance = instanciaDe(id), roles = rolesDe(info),
 	}
 	local b = D.Botin and llamar(D.Botin, id)
@@ -389,7 +428,16 @@ function B.Instance(mapa)
 	mapa = tonumber(mapa)
 	local D = AD()
 	local z = mapa and D and D.Mazmorra and llamar(D.Mazmorra, mapa)
-	if not z then return nil end
+	if not z then
+		-- 1.7.9: las de Forever, que las bases no traen: su nombre (lo da el juego) y si es banda
+		local Maz = rawget(_G, "AlfaMazmorras")
+		local x = mapa and type(Maz) == "table" and Maz.DeForever and llamar(Maz.DeForever, mapa)
+		local banda
+		if x then banda = x.banda elseif mapa and type(Maz) == "table" and Maz.Bandas then banda = (llamar(Maz.Bandas) or {})[mapa] end
+		if banda == nil then return nil end
+		return { key = x and Maz.Clave(mapa) or mapa, map = mapa, name = M.Nombre("instance", mapa), kind = banda and "raid" or "dungeon",
+			levels = x and x.nivel and { x.nivel, x.nivel } or nil }
+	end
 	local e = D.EntradaMazmorra and llamar(D.EntradaMazmorra, mapa)
 	local AM = rawget(_G, "AlfaMazmorras")
 	local clave = AM and type(AM.Clave) == "function" and llamar(AM.Clave, mapa) or mapa
@@ -777,6 +825,18 @@ local function filasObjeto(id, p, desde, todos)
 				local e = i and i.entrance
 				if e then r.map, r.x, r.y, r.zone, r.travel, r.guideable = e.map, e.x, e.y, M.Zona(e.map), viaje(desde, e), true end
 			end
+		elseif t == "jefe" then
+			-- 1.7.9: si los datos ya dicen qué jefe lo suelta, con su %, sobra
+			local conPct = false
+			for _, x in ipairs(rec.sources) do
+				local n = x.type == "drop" and B.Npc(x.npc)
+				if n and n.instance == s.mapa then conPct = true end
+			end
+			if not conPct then
+				local Maz = rawget(_G, "AlfaMazmorras")
+				r = fila("jefe", s, s.enc > 0 and Maz and llamar(Maz.NombreJefeVisto, s.mapa, s.enc) or nil)
+				r.instance = s.mapa
+			end
 		elseif t == "vendor" then
 			local n = B.Npc(s.npc)
 			r = fila("vendor", s, M.Nombre("npc", s.npc))
@@ -805,6 +865,8 @@ local function filasObjeto(id, p, desde, todos)
 			local o = B.Object(s.object)
 			r = fila("object", s, M.Nombre("object", s.object))
 			if o then ubicar(r, o.spawns, desde) end
+			-- (1.7.9: el cofre de un jefe dice su banda)
+			r.instance = M.BotinJefe.DeCofre(s.object)
 		elseif t == "container" then
 			r = fila("container", s, M.Nombre("item", s.item))
 		elseif t == "craft" then

@@ -92,6 +92,17 @@ BINDING_NAME_ALFA_BOTIN_BLANCO = L["Lo que suelta mi blanco"]
 function API.BotinZona(ref)
 	return V.Abrir({ tipo = "objeto", texto = "", filtros = { zona = ref or "aqui", orden = "probable" } })
 end
+-- 1.7.9: el botín de una banda o mazmorra, por jefe. ref: "m<mapa>" o el mapa (sin él, la banda donde estás o la
+-- última que miraste); enc: su número de encuentro.
+function API.BotinJefe(ref, enc)
+	if enCombate() then
+		N.FueraDeCombate("enciclopedia.botinJefe", function() API.BotinJefe(ref, enc) end)
+		N.Imprimir(L["Al salir de la pelea te enseño lo que suelta."])
+		return
+	end
+	if type(ref) == "number" then ref = "m" .. ref end
+	return V.Abrir({ tipo = "objeto", texto = "", filtros = { zona = ref or M.BotinJefe.Ref(), jefe = enc, orden = "probable" } })
+end
 function API.Cerrar() return V.Cerrar() end
 function API.Flecha(tipo, id)
 	local kind = M.KindDe(tipo)
@@ -380,6 +391,7 @@ N.Comando("wiki", comando, L["lo mismo que /alfa enciclopedia"])
 N.Comando("botin", function(resto)
 	resto = type(resto) == "string" and resto:gsub("^%s+", ""):gsub("%s+$", "") or ""
 	if resto:lower() == "zona" then return API.BotinZona() end -- 1.7.1
+	if resto:lower() == "jefes" then return API.BotinJefe() end -- 1.7.9
 	if resto ~= "" then return V.Abrir({ tipo = "pnj", texto = resto }) end
 	API.MiBlanco()
 end, L["todo lo que suelta tu blanco, con su % (o búscala: /alfa botin <criatura>; /alfa botin zona, lo que cae donde estás)"])

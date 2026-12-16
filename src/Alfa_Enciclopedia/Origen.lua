@@ -226,6 +226,12 @@ local function analizar(rec, tope)
 	end
 	if mirados > 0 and jefes == mirados then m = ponerBit(m, BIT.jefe) end
 	if mirados > 0 and raros == mirados then m = ponerBit(m, BIT.raro) end
+	-- 1.7.9: lo que cayó en tus bandas y los datos no dicen de quién es
+	if mirados == 0 then
+		for _, s in ipairs(srcs) do
+			if s.type == "jefe" then m, b = ponerBit(ponerBit(m, BIT.suelta), BIT.jefe), lados(b, BANDO.N) end
+		end
+	end
 	local nv, nq = 0, 0
 	for _, s in ipairs(srcs) do
 		local t = s.type

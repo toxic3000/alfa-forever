@@ -3843,7 +3843,7 @@
   "en": "1. Open La Jauría and click the \"Crafting requests\" field.\n2. Open your bags and Shift+click an item.\nIt works if: its link lands in the field (not in chat) and \"Ask\" looks for that item. With the chat box open, the link goes to chat as always.",
   "origen": "Alfa_Manada"
  },
- "1. Abre la página Curación y elige tu especialización.\nFunciona si: el dibujo del ratón dice qué hace cada clic.": {
+ "1. Abre la página Grupo y curación y elige tu especialización.\nFunciona si: el dibujo del ratón dice qué hace cada clic.": {
   "en": "1. Open the Healing page and pick your specialization.\nWorks if: the mouse drawing says what each click does.",
   "origen": "Alfa_Rutas"
  },
@@ -5182,6 +5182,10 @@
  "Acomodar «Cómo voy»": {
   "en": "Arrange “My progress”",
   "origen": "Alfa_Inicio"
+ },
+ "Acomodo en banda": {
+  "en": "Raid layout",
+  "origen": "Alfa_Curacion"
  },
  "Acomodé tu ruta: ahorras %s.": {
   "en": "I rearranged your route: you save %s.",
@@ -7259,6 +7263,10 @@
   "en": "Alfa has lots of pages, can it be simpler?",
   "origen": "Alfa_Bienvenida"
  },
+ "Alfa todavía no ha visto qué suelta. Se llena solo cuando caiga en tu banda.": {
+  "en": "Alfa hasn't seen its loot yet. It fills in as it drops in your raid.",
+  "origen": "Alfa_Enciclopedia"
+ },
  "Alfa todavía no recuerda tus armas: las anota cuando te pones la caña o el equipo de pesca.": {
   "en": "Alfa doesn't remember your weapons yet: it notes them when you put on your fishing pole or fishing gear.",
   "origen": "Alfa_Pesca"
@@ -8735,8 +8743,8 @@
   "en": "Drag to rotate",
   "origen": "Alfa_Inicio"
  },
- "Arrastra para mover tus marcos. Cambia el tamaño y las columnas en la página Curación.": {
-  "en": "Drag to move your frames. Change their size and columns on the Healing page.",
+ "Arrastra para mover tus marcos. Cambia el tamaño y las columnas en «Grupo y curación».": {
+  "en": "Drag to move your frames. Change their size and columns in Group & healing.",
   "origen": "Alfa_Curacion"
  },
  "Arrastra para mover tus marcos. Haz clic (con o sin Mayús, Ctrl o Alt) para ver qué lanzaría.": {
@@ -10039,10 +10047,6 @@
   "en": "Raid",
   "origen": "Alfa_Combate"
  },
- "Banda compacta": {
-  "en": "Compact raid",
-  "origen": "Alfa_Curacion"
- },
  "Banda de %d": {
   "en": "Raid of %d",
   "origen": "Alfa_Curacion"
@@ -10598,6 +10602,14 @@
  "Botín para la manada": {
   "en": "Loot for the pack",
   "origen": "Alfa_Manada"
+ },
+ "Botín por jefe": {
+  "en": "Loot by boss",
+  "origen": "Alfa_Enciclopedia"
+ },
+ "Botín por jefe en la Enciclopedia: elige la banda y el jefe, o busca. En las bandas nuevas se llena solo con lo que cae en la tuya.": {
+  "en": "Loot by boss in the Encyclopedia: pick the raid and the boss, or search. In the new raids it fills in by itself with what drops in yours.",
+  "origen": "Alfa_Bienvenida"
  },
  "Botín rápido": {
   "en": "Fast loot",
@@ -11395,8 +11407,8 @@
   "en": "Every fish you catch has its size: the biggest of each kind stays here.",
   "origen": "Alfa_Pesca"
  },
- "Cada preajuste llena tus clics con los hechizos que ya sabes. Después cambias lo que quieras en la página Curación.": {
-  "en": "Each preset fills your clicks with the spells you already know. Change anything later on the Healing page.",
+ "Cada preajuste llena tus clics con los hechizos que ya sabes. Después cambias lo que quieras en «Grupo y curación».": {
+  "en": "Each preset fills your clicks with the spells you already know. Change anything later in Group & healing.",
   "origen": "Alfa_Curacion"
  },
  "Cada pueblo, zona, nivel, barco o raro se anuncia en el centro de tu pantalla, con una presentación nueva.": {
@@ -13522,6 +13534,10 @@
  "Comodidades pequeñas: misiones, viajes, invitaciones, comerciantes, bolsas, contadores y el mapa.": {
   "en": "Small comforts: quests, travel, invitations, merchants, bags, counters and the map.",
   "origen": "Interfaz"
+ },
+ "Compacto": {
+  "en": "Compact",
+  "origen": "Alfa_Curacion"
  },
  "Compara tu nivel de pescador y tus récords con los lobos de tu hermandad que usan Alfa (solo los de tu facción). Se comparte solo con tu hermandad: nada va a canales públicos.": {
   "en": "Compare your angler level and records with the wolves in your guild who use Alfa (your faction only). It's shared only with your guild: nothing goes to public channels.",
@@ -15859,6 +15875,10 @@
   "en": "How rares are noticed",
   "origen": "Interfaz"
  },
+ "Cómo se ordena tu banda. Solo cambia la banda: solo y en grupo siguen igual.": {
+  "en": "How your raid is arranged. Only the raid changes: solo and party stay the same.",
+  "origen": "Alfa_Curacion"
+ },
  "Cómo se usa": {
   "en": "How to use it",
   "origen": "Alfa_Mundo"
@@ -16062,6 +16082,10 @@
  "Daño": {
   "en": "Damage",
   "origen": "Alfa_Bienvenida"
+ },
+ "Daño (por su clase)": {
+  "en": "Damage (from class)",
+  "origen": "Alfa_Curacion"
  },
  "Daño a distancia": {
   "en": "Ranged damage",
@@ -16790,10 +16814,6 @@
  "Dentro de una mazmorra o banda, la lista de misiones que sigues se queda con las de ahí. Al salir vuelve la de antes.": {
   "en": "Inside a dungeon or raid, your tracked quests are only that instance's. Leaving brings back the list you had.",
   "origen": "Alfa_Comodidades"
- },
- "Dentro de una mazmorra, Alfa ya no pregunta una y otra vez lo que el juego esconde ahí: tu daño sale de tu propia fila y los nombres esperan a que salgas.": {
-  "en": "Inside a dungeon, Alfa no longer keeps asking for what the game hides there: your damage comes from your own row and names wait until you leave.",
-  "origen": "Alfa_Bienvenida"
  },
  "Dentro de una mazmorra, al apuntar a un jefe sale una tarjeta chica con lo que te toca según tu papel y cómo van tus misiones de ahí. No atrapa clics.": {
   "en": "Inside a dungeon, targeting a boss shows a small card with what to do for your role and how your quests there are going. It never catches clicks.",
@@ -19987,6 +20007,10 @@
   "en": "Choose the item in the Encyclopedia.",
   "origen": "Alfa_Rutas"
  },
+ "Elige la banda o mazmorra y el jefe: todo lo que suelta.": {
+  "en": "Pick the raid or dungeon and the boss: everything it drops.",
+  "origen": "Alfa_Enciclopedia"
+ },
  "Elige la opción que nombra tu guía, o abre la tienda o el entrenamiento que necesitas.": {
   "en": "Picks the option your guide names, or opens the shop or training you need.",
   "origen": "Alfa_Bienvenida"
@@ -20726,10 +20750,6 @@
  "En banda la lanza quien la dirige o sus ayudantes.": {
   "en": "In a raid, the leader or their assistants start it.",
   "origen": "Alfa_Combate"
- },
- "En banda, marcos chicos (72 × 26) para que quepan los 40.": {
-  "en": "In a raid, small frames (72 × 26) so all 40 fit.",
-  "origen": "Alfa_Curacion"
  },
  "En banda, un grupo por columna": {
   "en": "In a raid, one group per column",
@@ -22367,7 +22387,7 @@
   "en": "Turn them on below, under Frames, to see your group's health and heal with one click.",
   "origen": "Alfa_Curacion"
  },
- "Enciéndelos en la página Curación.": {
+ "Enciéndelos en la página Grupo y curación.": {
   "en": "Turn them on in the Healing page.",
   "origen": "Alfa_Inicio"
  },
@@ -24119,8 +24139,8 @@
   "en": "This build hits extremely hard but doesn't hold up long: pick your moment well.",
   "origen": "Alfa_Builds"
  },
- "Este clic no hace nada. Elígele algo en Tu ratón, en la página Curación.": {
-  "en": "This click does nothing. Pick something for it in Your mouse, on the Healing page.",
+ "Este clic no hace nada. Elígele algo en Tu ratón, en «Grupo y curación».": {
+  "en": "This click does nothing. Pick something for it in Your mouse, in Group & healing.",
   "origen": "Alfa_Curacion"
  },
  "Este cliente no carga los mosaicos del minimapa: se ve el arte pintado.": {
@@ -25614,6 +25634,10 @@
  "Grupo de 5": {
   "en": "Group of 5",
   "origen": "Alfa_Curacion"
+ },
+ "Grupo y curación": {
+  "en": "Group & healing",
+  "origen": "Interfaz"
  },
  "Guarda %d misiones: las entregas en una guía que sigue.": {
   "en": "Keep %d quests: you turn them in on a later guide.",
@@ -27759,10 +27783,6 @@
   "en": "The Encyclopedia on tooltips is turned off (Options > Encyclopedia).",
   "origen": "Alfa_Enciclopedia"
  },
- "La Enciclopedia filtra sin trabarse y trae el filtro Zona. El buscador de Alfa encuentra también tus misiones y lo que llevas en bolsas y banco.": {
-  "en": "The Encyclopedia filters without stutters and gains a Zone filter. Alfa's search also finds your quests and what you carry in your bags and bank.",
-  "origen": "Alfa_Bienvenida"
- },
  "La Enciclopedia volvió al menú, en Misiones. Elige una zona, una mazmorra o «Donde estoy» y verás todo lo que sueltan sus enemigos, con su porcentaje y a quién te conviene cazar.": {
   "en": "The Encyclopedia is back in the menu, under Quests. Pick a zone, a dungeon or \"Where I am\" and you'll see everything its enemies drop, with the chance and who is best to hunt.",
   "origen": "Alfa_Bienvenida"
@@ -29191,7 +29211,7 @@
   "en": "Next time it shows their order, where they are on the map and what they drop.",
   "origen": "Alfa_Mazmorras"
  },
- "La página Curación está apagada.": {
+ "La página Grupo y curación está apagada.": {
   "en": "The Healing module is not loaded.",
   "origen": "Alfa_Inicio"
  },
@@ -31862,6 +31882,10 @@
  "Lo que cambiaste": {
   "en": "What you changed",
   "origen": "Interfaz"
+ },
+ "Lo que cayó en tus bandas, por jefe": {
+  "en": "What dropped in your raids, by boss",
+  "origen": "Alfa_Mazmorras"
  },
  "Lo que cazas da el doble de experiencia hasta gastar tu descanso. Se llena en una posada o en una ciudad.": {
   "en": "What you hunt gives double experience until your rest runs out. It fills up at an inn or in a city.",
@@ -39543,6 +39567,10 @@
   "en": "Sort by name",
   "origen": "Alfa_Manada"
  },
+ "Ordenar tu banda por rol": {
+  "en": "Sort your raid by role",
+  "origen": "Alfa_Curacion"
+ },
  "Orgrim Martillo Maldito murió peleando junto a Thrall durante la liberación de un campo de internamiento.": {
   "en": "Orgrim Doomhammer died fighting beside Thrall during the liberation of an internment camp.",
   "origen": "Alfa_Lya"
@@ -41801,6 +41829,10 @@
  },
  "Por rol": {
   "en": "By role",
+  "origen": "Alfa_Curacion"
+ },
+ "Por rol: tanques, sanadores y daño": {
+  "en": "By role: tanks, healers, damage",
   "origen": "Alfa_Curacion"
  },
  "Por terminar": {
@@ -47327,6 +47359,10 @@
   "en": "No route: %s.",
   "origen": "Interfaz"
  },
+ "Sin saber de qué jefe": {
+  "en": "Boss not confirmed",
+  "origen": "Alfa_Enciclopedia"
+ },
  "Sin sello": {
   "en": "No seal",
   "origen": "Alfa_Inicio"
@@ -47727,8 +47763,8 @@
   "en": "Only they see your level, zone and current quest.",
   "origen": "Alfa_Manada"
  },
- "Solo, en grupo y en banda recuerdan sus propias medidas: ajústalas estando ahí.": {
-  "en": "Solo, group and raid each remember their own sizes: adjust them while you're there.",
+ "Solo, en grupo y en banda recuerdan sus propias medidas y su orden: ajústalos estando ahí.": {
+  "en": "Solo, group and raid each remember their own sizes and order: adjust them while you're there.",
   "origen": "Alfa_Curacion"
  },
  "Soltar": {
@@ -51115,6 +51151,10 @@
   "en": "All of that kind, or just one (for example, only copper). In brackets, how many are in your zone.",
   "origen": "Alfa_Recoleccion"
  },
+ "Todos los jefes": {
+  "en": "All bosses",
+  "origen": "Alfa_Enciclopedia"
+ },
  "Todos los lugares": {
   "en": "All places",
   "origen": "Alfa_Pesca"
@@ -51658,6 +51698,26 @@
  "Tu banda": {
   "en": "Your raid",
   "origen": "Alfa_Comodidades"
+ },
+ "Tu banda quedó compacta.": {
+  "en": "Your raid is now compact.",
+  "origen": "Alfa_Curacion"
+ },
+ "Tu banda quedó con una columna por grupo.": {
+  "en": "Your raid now has one column per group.",
+  "origen": "Alfa_Curacion"
+ },
+ "Tu banda quedó por rol.": {
+  "en": "Your raid is now sorted by role.",
+  "origen": "Alfa_Curacion"
+ },
+ "Tu banda se acomoda al salir de la pelea.": {
+  "en": "Your raid will be rearranged when the fight ends.",
+  "origen": "Alfa_Curacion"
+ },
+ "Tu banda, ordenada por rol: tanques, sanadores y daño, cada quien con su ícono. Se elige en «Acomodo en banda» y sirve aunque no cures.": {
+  "en": "Your raid, sorted by role: tanks, healers and damage, each with their icon. Pick it in \"Raid layout\"; it works even if you don't heal.",
+  "origen": "Alfa_Bienvenida"
  },
  "Tu bando": {
   "en": "Your faction",
@@ -54499,8 +54559,8 @@
   "en": "A vendor",
   "origen": "Alfa_Builds"
  },
- "Un compañero tiene %s y tú lo puedes quitar, pero ningún clic lo hace. Elige «%s» en Tus clics, en la página Curación.": {
-  "en": "A teammate has %s and you can remove it, but none of your clicks does. Pick \"%s\" in Your clicks, on the Healing page.",
+ "Un compañero tiene %s y tú lo puedes quitar, pero ningún clic lo hace. Elige «%s» en Tus clics, en «Grupo y curación».": {
+  "en": "A teammate has %s and you can remove it, but none of your clicks does. Pick \"%s\" in Your clicks, in Group & healing.",
   "origen": "Alfa_Curacion"
  },
  "Un consejo": {
@@ -54970,6 +55030,10 @@
  "Una ciudad o una zona…": {
   "en": "A city or a zone...",
   "origen": "Alfa_Rutas"
+ },
+ "Una columna por grupo": {
+  "en": "One column per group",
+  "origen": "Alfa_Curacion"
  },
  "Una cuenta de prueba no puede compartir": {
   "en": "A trial account can't share",
@@ -56131,6 +56195,10 @@
   "en": "Defeat its bosses to see what they drop, or turn story mode off.",
   "origen": "Alfa_Mazmorras"
  },
+ "Vence a un jefe en banda y reparte su botín: se marca solo.": {
+  "en": "Defeat a raid boss and hand out its loot: this checks itself.",
+  "origen": "Alfa_Mazmorras"
+ },
  "Vence al último jefe de una mazmorra y sal enseguida; luego abre su mapa.": {
   "en": "Defeat the last boss of a dungeon and leave right away; then open its map.",
   "origen": "Alfa_Mazmorras"
@@ -56525,6 +56593,10 @@
  },
  "Ver con 20": {
   "en": "See with 20",
+  "origen": "Alfa_Curacion"
+ },
+ "Ver con 40": {
+  "en": "Preview with 40",
   "origen": "Alfa_Curacion"
  },
  "Ver cuáles": {
@@ -58747,6 +58819,10 @@
   "en": "opens every page of Alfa and tells you only what fails (errors, cut-off text, windows off the screen)",
   "origen": "Alfa_Nucleo"
  },
+ "abre el acomodo de tu banda (también: rol, grupos, compacta, prueba)": {
+  "en": "opens your raid layout (also: rol, grupos, compacta, prueba)",
+  "origen": "Alfa_Curacion"
+ },
  "abre el menú": {
   "en": "opens the menu",
   "origen": "Alfa_Rutas"
@@ -59507,6 +59583,10 @@
   "en": "the platform",
   "origen": "Interfaz"
  },
+ "el aviso del jefe": {
+  "en": "the boss loot notice",
+  "origen": "Alfa_Mazmorras"
+ },
  "el botín de la zona": {
   "en": "the zone's loot",
   "origen": "Alfa_Enciclopedia"
@@ -59531,6 +59611,10 @@
   "en": "the frame took %d ms",
   "origen": "Interfaz"
  },
+ "el cuerpo del jefe": {
+  "en": "the boss's body",
+  "origen": "Alfa_Mazmorras"
+ },
  "el elevador": {
   "en": "the elevator",
   "origen": "Interfaz"
@@ -59541,6 +59625,10 @@
  },
  "el grupo cayó %d vez ante un jefe": {
   "en": "the group wiped %d time on a boss",
+  "origen": "Alfa_Mazmorras"
+ },
+ "el historial de tiradas": {
+  "en": "the roll history",
   "origen": "Alfa_Mazmorras"
  },
  "el instructor de tu clase": {
@@ -61938,6 +62026,10 @@
  "visto %s": {
   "en": "seen %s",
   "origen": "Alfa_Bolsas"
+ },
+ "visto en %d de %d veces": {
+  "en": "seen %d of %d times",
+  "origen": "Alfa_Enciclopedia"
  },
  "visto por ti: %d de %d": {
   "en": "seen by you: %d of %d",

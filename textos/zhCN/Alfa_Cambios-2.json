@@ -80,7 +80,6 @@
  "En vuelo: la flecha sigue al bajar.": "飞行中：降落后箭头会继续指引。",
  "Encanta tu arma antes de pelear.": "战斗前为武器附魔。",
  "Encantada": "已附魔",
- "Enciéndelos en la página Curación.": "在“治疗”页面中开启。",
  "Entereza": "真言术：韧",
  "Entrada": "入口",
  "Esa cadena no trae ninguna estadística que Alfa puntúe.": "该字符串中没有 Alfa 可评分的属性。",
@@ -248,5 +247,6 @@
  "y 1 pieza más": "另有 1 件",
  "¿Algo raro?": "发现异常？",
  "¿Qué buscas?": "你在找什么？",
- "La página Curación está apagada.": "治疗页面已关闭。"
+ "La página Grupo y curación está apagada.": "治疗页面已关闭。",
+ "Enciéndelos en la página Grupo y curación.": "在“治疗”页面中开启。"
 }

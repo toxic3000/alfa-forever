@@ -80,7 +80,7 @@ end
 local function paso1()
 	return {
 		titulo = L["Elige tus clics"],
-		texto = L["Cada preajuste llena tus clics con los hechizos que ya sabes. Después cambias lo que quieras en la página Curación."],
+		texto = L["Cada preajuste llena tus clics con los hechizos que ya sabes. Después cambias lo que quieras en «Grupo y curación»."],
 		construir = function(pila)
 			ui.p1 = pila
 			pila.tarjetas = {}
@@ -178,8 +178,9 @@ local function paso2()
 			local enCombate = M.EnCombate()
 			K.Escribir(pila.Nota.Texto, enCombate and L["En combate no hay prueba: sal de la pelea y vuelve a este paso."] or "")
 			K.Mostrar(pila.Nota, enCombate)
-			ponerPrueba(M.EnPrueba() or 5)
-			pila.cuantos:SetValor(M.EnPrueba() or 5)
+			local n = M.EnPrueba() == 20 and 20 or 5 -- (1.7.9: «Ver con 40» no es de este paso)
+			ponerPrueba(n)
+			pila.cuantos:SetValor(n)
 			pila.grupo:Refrescar()
 		end,
 	}
@@ -211,7 +212,7 @@ local function llenarPrueba()
 		local nada = type(e) ~= "table" or e.t == "nada"
 		p.Resultado:Set({ icono = "ic-curacion", tono = nada and "aviso" or "exito", sobre = L["Tu prueba"],
 			titulo = M.NombreRanura(r),
-			texto = nada and L["Este clic no hace nada. Elígele algo en Tu ratón, en la página Curación."]
+			texto = nada and L["Este clic no hace nada. Elígele algo en Tu ratón, en «Grupo y curación»."]
 				or format(L["Sobre tu compañero, este clic %s."], M.Frase(e)) })
 	else
 		p.Resultado:Set({ icono = "ic-curacion", tono = "acento", sobre = L["A probar"],

@@ -24,6 +24,7 @@ Página **Curación** de la ventana de Alfa (sección Personaje, orden 16, ícon
 
 - `/alfa curacion`: abre la página.
 - `/alfa curacion asistente`: el asistente de 3 pasos.
+- `/alfa banda`: abre la página en «Acomodo en banda»; `/alfa banda rol`, `grupos` o `compacta` pone ese acomodo en tu banda, y `/alfa banda prueba` enseña 40.
 - `/alfa curacion prueba` / `prueba20` / `listo`: modo prueba con 5 o 20, y quitarlo.
 - `/alfa curacion mover`: desbloquea o fija los marcos.
 - `/alfa curacion blizzard`: usa tu mapa también en los marcos de Blizzard.
@@ -106,3 +107,15 @@ Se guardan en `AlfaDB.settings.curacion`. El mapa del ratón, el preajuste, "el 
 - **La tabla** (`M.TONOS`, `M.TONOS_DALTONICO` con `nucleo.daltonico`) la escribe `python -I tools/tonos.py --escribir A.json --daltonico B.json`; `--revisar` prueba las reglas R1-R9 (nombre blanco legible, ni rojo ni gris de «Muerto», cerca del color de su clase, daltonismo simulado) y `--medir` dice cuántos grupos tienen dos casi iguales. La intensidad mueve el color, no la luz: el nombre se lee igual en Apagado y Vivo.
 - El hueco de la barra es su mismo tono oscurecido (`M.HuecoDe`). Repintar solo cambia colores: nada protegido, también en pelea.
 - Prueba: `tools/banco/prueba_177_cuadritos.lua` (bandas simuladas con `tools/banco/banda.lua`: `BANDA`, `BANDA_AZAR`, `BANDA_LEER_BARRAS`).
+
+## 1.7.9 (la banda por rol)
+
+- **«Acomodo en banda»** (`Tamanos.lua`, `Tm.ACOMODOS`, `Tm.PonerAcomodo`, `Tm.Acomodo`): una columna por grupo, compacto o por rol (filas de 4: tanques, sanadores y daño). Solo cambia la banda. «Por rol» es `groupBy = "ASSIGNEDROLE"` de la cabecera del juego: nadie se arrastra a mano. En pelea, espera a que termine.
+- **El orden también es por situación** (`orden` en `Tm.CLAVES`). Una cuenta de antes, sin orden guardado, sigue con el que tenía en las tres.
+- **Las anclas** (`soltarAnclas`): la cabecera del juego no quita el ancla vieja de cada botón al cambiar de sentido; se quitan antes de que se rehaga.
+- **El rol y el nombre:** el nombre empieza después del ícono (`ROL_SITIO`), también con el rol secreto. Sin rol puesto: el tanque principal, o daño tenue en cazador, pícaro, mago y brujo (`M.SOLO_PEGAN`). En un marco bajo y angosto, «Muerto» y «Fuera» son un dibujo (`c.caido`).
+- **El porcentaje en un marco chico** (menos de 100 x 30): solo el número, nada con la vida llena, y el ícono de rol se quita mientras se ve (`ponerPorcentaje`, `M.LineaBaja`).
+- **Lo de fuera de la banda** se guarda para toda la cuenta en `N.Datos("curacion").base`: el acomodo de banda de un personaje no le llega a otro.
+- **Un cambio de rol** reacomoda la banda (`M.Reordenar`), fuera de combate.
+- **«Ver con 40»** (`M.Prueba(40)`): con el acomodo de la banda aunque estés solo. Los marcos de ejemplo se arman al pedirlos, y los de verdad no se dibujan mientras tanto.
+- Pruebas: `tools/banco/prueba_179_banda_*.lua` (cabecera simulada en `banda179.lua`); fotos: `galeria179_banda.lua`.

@@ -91,6 +91,7 @@ function Z.Opciones()
 	pcall(D.CargarBotin)
 	local zs, ms = D.ZonasConEnemigos()
 	local mio = M.MiNivel() or 0
+	local C = M.DatosListos()
 	local function sumar(lista, refDe, nivelDe)
 		local t = {}
 		for _, id in ipairs(lista) do
@@ -119,12 +120,29 @@ function Z.Opciones()
 		end
 	end
 	sumar(zs, function(id) return id end, M.NivelesZona)
-	sumar(ms, function(id) return "m" .. id end, function(id)
-		local C = M.DatosListos()
+	-- 1.7.9: las bandas primero; las de Forever salen aunque Alfa aún no haya visto qué sueltan.
+	local bandas, resto, ya = {}, {}, {}
+	local function repartir(id)
+		if ya[id] then return end
+		ya[id] = true
+		local i = C and C.Instance and C.Instance(id)
+		local l = i and i.kind == "raid" and bandas or resto
+		l[#l + 1] = id
+	end
+	for _, id in ipairs(ms) do repartir(id) end
+	local Mz = rawget(_G, "AlfaMazmorras")
+	if type(Mz) == "table" and Mz.Bandas and Mz.DeForever then
+		for _, id in ipairs({ 2981, 3052 }) do if Mz.DeForever(id) then repartir(id) end end
+		for id in pairs(Mz.Bandas()) do repartir(id) end
+	end
+	local function nivelDe(id)
 		local i = C and C.Instance and C.Instance(id)
 		local lv = i and i.levels
 		if lv then return lv[1], lv[#lv] end
-	end)
+	end
+	local function refDe(id) return "m" .. id end
+	sumar(bandas, refDe, nivelDe)
+	sumar(resto, refDe, nivelDe)
 	return out
 end
 
@@ -133,7 +151,20 @@ end
 ---------------------------------------------------------------------------
 local armadas, orden = {}, {} -- ref -> registro; las últimas GUARDA
 
-function Z.Olvidar() armadas, orden = {}, {} end
+function Z.Olvidar()
+	armadas, orden = {}, {}
+	if M.BotinJefe then M.BotinJefe.Olvidar() end
+end
+-- 1.7.9: en una banda o mazmorra, también los cofres de sus jefes y lo que cayó en tus bandas (BotinJefe.lua).
+local function sumarJefes(r)
+	for id, o in pairs(M.BotinJefe.Extra(r.ref)) do
+		local x = r.objetos[id]
+		if not x then r.total = r.total + 1 end
+		if not x or (x.visto and o.pct >= x.pct) then r.objetos[id] = o end
+	end
+end
+-- Algo nuevo cayó ahí: la lista armada lo suma sin volver a armarse.
+function Z.SumarVisto(ref) if armadas[ref] then sumarJefes(armadas[ref]) end end
 -- Lo de hace rato se vuelve a juntar al abrir la ventana, no con la lista a la vista (sus filas se quedarían mudas).
 function Z.Vencer()
 	for _, r in pairs(armadas) do if reloj() - r.t > Z.DURA then return Z.Olvidar() end end
@@ -191,6 +222,7 @@ local function armar(ref, fn)
 			i = i + 1
 			sumar(r, enemigos[i], D)
 		end
+		sumarJefes(r)
 		guardar(ref, r)
 		if r.total > 0 and N.Probado then
 			N.Probado("enciclopedia.zona", "si", format(L["%s: %d objetos de %d criaturas"], Z.Nombre(ref) or tostring(ref), r.total, #enemigos))

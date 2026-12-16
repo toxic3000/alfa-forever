@@ -105,7 +105,6 @@
  "Tus récords de pesca": "Seus recordes de pesca",
  "1. Pesca unos peces y abre la página Pesca.\nFunciona si: tus récords dicen la fecha y el lugar.": "1. Pesque alguns peixes e abra a página Pesca.\nFunciona se: seus recordes mostram a data e o lugar.",
  "El mapa de clics de Curación": "O mapa de cliques da Cura",
- "1. Abre la página Curación y elige tu especialización.\nFunciona si: el dibujo del ratón dice qué hace cada clic.": "1. Abra a página Cura e escolha sua especialização.\nFunciona se: o desenho do mouse diz o que cada clique faz.",
  "1. Pelea un par de veces y abre la página Combate.\nFunciona si: ves tus últimas peleas con su resumen.": "1. Lute algumas vezes e abra a página Combate.\nFunciona se: você vê suas últimas lutas com o resumo.",
  "Saltada": "Pulada",
  "%d de %d pasos  ·  %d %%": "%d de %d passos  ·  %d %%",
@@ -132,5 +131,6 @@
  "En el paso de tus materiales, un botón que pasa lo que te falta a tu lista de compras.": "No passo dos materiais, um botão que põe o que falta na sua lista de compras.",
  "tus guías terminadas, con fecha y tiempo": "seus guias concluídos, com data e tempo",
  "salta a la parte de tu guía que va con tu nivel": "pula para a parte do guia que combina com seu nível",
- "Tu guía no va atrás de tu nivel.": "Seu guia não está atrás do seu nível."
+ "Tu guía no va atrás de tu nivel.": "Seu guia não está atrás do seu nível.",
+ "1. Abre la página Grupo y curación y elige tu especialización.\nFunciona si: el dibujo del ratón dice qué hace cada clic.": "1. Abra a página Cura e escolha sua especialização.\nFunciona se: o desenho do mouse diz o que cada clique faz."
 }

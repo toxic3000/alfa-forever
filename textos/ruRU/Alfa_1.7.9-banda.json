@@ -1,0 +1,21 @@
+{
+  "Grupo y curación": "Группа и исцеление",
+  "Acomodo en banda": "Вид рейда",
+  "Cómo se ordena tu banda. Solo cambia la banda: solo y en grupo siguen igual.": "Как расставлен твой рейд. Меняется только рейд: соло и группа остаются как есть.",
+  "Una columna por grupo": "По столбцу на группу",
+  "Compacto": "Компактно",
+  "Por rol: tanques, sanadores y daño": "По ролям: танки, лекари, урон",
+  "Ver con 40": "Показать на 40",
+  "Tu banda quedó por rol.": "Теперь твой рейд расставлен по ролям.",
+  "Tu banda quedó compacta.": "Теперь твой рейд компактный.",
+  "Tu banda quedó con una columna por grupo.": "Теперь в твоём рейде по столбцу на группу.",
+  "Tu banda se acomoda al salir de la pelea.": "Рейд перестроится, когда закончится бой.",
+  "Daño (por su clase)": "Урон (по классу)",
+  "Ordenar tu banda por rol": "Расставить рейд по ролям",
+  "Solo, en grupo y en banda recuerdan sus propias medidas y su orden: ajústalos estando ahí.": "Соло, группа и рейд помнят свои размеры и порядок: настраивай их, находясь там.",
+  "abre el acomodo de tu banda (también: rol, grupos, compacta, prueba)": "открывает вид рейда (ещё: rol, grupos, compacta, prueba)",
+  "Arrastra para mover tus marcos. Cambia el tamaño y las columnas en «Grupo y curación».": "Перетащите, чтобы передвинуть рамки. Размер и столбцы меняются в разделе «Группа и исцеление».",
+  "Cada preajuste llena tus clics con los hechizos que ya sabes. Después cambias lo que quieras en «Grupo y curación».": "Каждый набор заполняет щелчки уже известными вам заклинаниями. Потом можно изменить что угодно в разделе «Группа и исцеление».",
+  "Este clic no hace nada. Elígele algo en Tu ratón, en «Grupo y curación».": "Этот щелчок ничего не делает. Назначьте ему действие в «Ваша мышь» в разделе «Группа и исцеление».",
+  "Un compañero tiene %s y tú lo puedes quitar, pero ningún clic lo hace. Elige «%s» en Tus clics, en «Grupo y curación».": "У союзника %s, и ты можешь это снять, но ни один щелчок этого не делает. Выбери «%s» в «Ваши щелчки» в разделе «Группа и исцеление»."
+}

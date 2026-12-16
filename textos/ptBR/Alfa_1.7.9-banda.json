@@ -1,0 +1,21 @@
+{
+  "Grupo y curación": "Grupo e cura",
+  "Acomodo en banda": "Arranjo da raide",
+  "Cómo se ordena tu banda. Solo cambia la banda: solo y en grupo siguen igual.": "Como a sua raide é organizada. Só a raide muda: sozinho e em grupo continuam iguais.",
+  "Una columna por grupo": "Uma coluna por grupo",
+  "Compacto": "Compacto",
+  "Por rol: tanques, sanadores y daño": "Por função: tanques, curadores e dano",
+  "Ver con 40": "Ver com 40",
+  "Tu banda quedó por rol.": "Sua raide ficou por função.",
+  "Tu banda quedó compacta.": "Sua raide ficou compacta.",
+  "Tu banda quedó con una columna por grupo.": "Sua raide ficou com uma coluna por grupo.",
+  "Tu banda se acomoda al salir de la pelea.": "Sua raide se organiza quando a luta acabar.",
+  "Daño (por su clase)": "Dano (pela classe)",
+  "Ordenar tu banda por rol": "Organizar sua raide por função",
+  "Solo, en grupo y en banda recuerdan sus propias medidas y su orden: ajústalos estando ahí.": "Sozinho, em grupo e em raide lembram seus próprios tamanhos e sua ordem: ajuste-os estando lá.",
+  "abre el acomodo de tu banda (también: rol, grupos, compacta, prueba)": "abre o arranjo da sua raide (também: rol, grupos, compacta, prueba)",
+  "Arrastra para mover tus marcos. Cambia el tamaño y las columnas en «Grupo y curación».": "Arraste para mover seus quadros. Mude o tamanho e as colunas em «Grupo e cura».",
+  "Cada preajuste llena tus clics con los hechizos que ya sabes. Después cambias lo que quieras en «Grupo y curación».": "Cada predefinição preenche seus cliques com os feitiços que você já sabe. Depois você muda o que quiser em «Grupo e cura».",
+  "Este clic no hace nada. Elígele algo en Tu ratón, en «Grupo y curación».": "Este clique não faz nada. Escolha algo para ele em Seu mouse, em «Grupo e cura».",
+  "Un compañero tiene %s y tú lo puedes quitar, pero ningún clic lo hace. Elige «%s» en Tus clics, en «Grupo y curación».": "Um companheiro tem %s e você pode remover, mas nenhum clique faz isso. Escolha «%s» em Seus cliques, em «Grupo e cura»."
+}

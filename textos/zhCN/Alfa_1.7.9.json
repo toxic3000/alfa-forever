@@ -1,12 +1,12 @@
 {
   "al salir había %.1f MB de basura que el juego aún no recogía (no cuenta como crecimiento)": "退出时还有 %.1f MB 游戏尚未回收的垃圾（不算作增长）",
   "Sin tirones": "不再卡顿",
-  "Dentro de una mazmorra, Alfa ya no pregunta una y otra vez lo que el juego esconde ahí: tu daño sale de tu propia fila y los nombres esperan a que salgas.": "在地下城里，Alfa 不再反复询问游戏隐藏的内容：你的伤害取自你自己的那一行，名字等你离开后再查。",
+  "Tu banda, ordenada por rol: tanques, sanadores y daño, cada quien con su ícono. Se elige en «Acomodo en banda» y sirve aunque no cures.": "团队按职责排列：坦克、治疗和输出，各有图标。在团队布局中选择；不当治疗也能用。",
   "Al terminar una pelea, al abrir Alfa, el banco o una mazmorra, el trabajo se reparte en varios momentos: el juego ya no se traba.": "战斗结束时，或打开 Alfa、银行或地下城时，工作会分到多个时刻：游戏不再卡顿。",
   "Con el recuadro cerrado, la flecha dice lo que falta de tu misión y su clic derecho trae «Tus misiones ›». Elegir una ya no te reabre el recuadro.": "关闭追踪框后，箭头会显示任务还差什么，右键可打开“你的任务 ›”。选择任务不再重新打开追踪框。",
   "Mis misiones: cada una con su nivel en color, «Ir» en cada zona y las grises al final. Dentro de una mazmorra, lo de ahí y «Lo que cae aquí».": "我的任务：每个任务的等级用颜色显示，每个区域有“前往”，灰色任务排在最后。在地下城里，显示那里的任务和“这里掉落什么”。",
   "En el mapa, una sola capa para quien te da misiones, dónde caíste hoy y la lupa entiende coordenadas como «45 60». Tras abrirlo, los élites rojos también en el minimapa.": "地图上，任务给予者只用一个图层，显示你今天死亡的位置，放大镜能识别“45 60”这样的坐标。打开地图后，红色精英也会显示在小地图上。",
-  "La Enciclopedia filtra sin trabarse y trae el filtro Zona. El buscador de Alfa encuentra también tus misiones y lo que llevas en bolsas y banco.": "百科全书筛选不再卡顿，并新增区域筛选。Alfa 的搜索也能找到你的任务，以及你背包和银行里的物品。",
+  "Botín por jefe en la Enciclopedia: elige la banda y el jefe, o busca. En las bandas nuevas se llena solo con lo que cae en la tuya.": "百科中的首领掉落：选择团队副本和首领，或直接搜索。新团队副本会随你们团队的掉落自动补全。",
   "Lya: en el nivel 40 te ofrece el plan de tu primera montura y, si vas solo a una mazmorra, te da consejos para uno y el nivel del jefe que te ganó.": "Lya：40 级时会为你提供第一匹坐骑的计划；你独自进入地下城时，会给出单人建议，并告诉你击败你的首领的等级。",
   "Si vas solo a una mazmorra, te doy consejos para uno, y si un jefe te gana, te digo su nivel y el tuyo para que vuelvas a tiempo.": "你独自进入地下城时，我会给你单人建议；如果首领打败了你，我会告诉你它的等级和你的等级，让你在合适的时候再来。",
   "Aunque cierres el recuadro, te sigo contando en la flecha lo que te falta, y en el mapa marco dónde caíste hoy.": "即使你关闭追踪框，我也会在箭头上告诉你还差什么，并在地图上标出你今天倒下的地方。"

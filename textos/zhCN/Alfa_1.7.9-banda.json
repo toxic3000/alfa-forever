@@ -1,0 +1,21 @@
+{
+  "Grupo y curación": "小队与治疗",
+  "Acomodo en banda": "团队排列",
+  "Cómo se ordena tu banda. Solo cambia la banda: solo y en grupo siguen igual.": "团队框体的排列方式。只改变团队：单人和小队保持不变。",
+  "Una columna por grupo": "每个小队一列",
+  "Compacto": "紧凑",
+  "Por rol: tanques, sanadores y daño": "按职责：坦克、治疗、输出",
+  "Ver con 40": "预览 40 人",
+  "Tu banda quedó por rol.": "你的团队已按职责排列。",
+  "Tu banda quedó compacta.": "你的团队已变为紧凑排列。",
+  "Tu banda quedó con una columna por grupo.": "你的团队已按每个小队一列排列。",
+  "Tu banda se acomoda al salir de la pelea.": "战斗结束后会重新排列你的团队。",
+  "Daño (por su clase)": "输出（根据职业）",
+  "Ordenar tu banda por rol": "按职责排列你的团队",
+  "Solo, en grupo y en banda recuerdan sus propias medidas y su orden: ajústalos estando ahí.": "单人、小队和团队各自记住尺寸和顺序：在对应状态下调整即可。",
+  "abre el acomodo de tu banda (también: rol, grupos, compacta, prueba)": "打开团队排列（还有：rol、grupos、compacta、prueba）",
+  "Arrastra para mover tus marcos. Cambia el tamaño y las columnas en «Grupo y curación».": "拖动以移动框体。可在“小队与治疗”调整大小和列数。",
+  "Cada preajuste llena tus clics con los hechizos que ya sabes. Después cambias lo que quieras en «Grupo y curación».": "每个预设都会用你已学会的法术填满点击设置。之后可在“小队与治疗”随意更改。",
+  "Este clic no hace nada. Elígele algo en Tu ratón, en «Grupo y curación».": "这个点击没有任何作用。请在“小队与治疗”的“你的鼠标”中为它选择。",
+  "Un compañero tiene %s y tú lo puedes quitar, pero ningún clic lo hace. Elige «%s» en Tus clics, en «Grupo y curación».": "有队友中了 %s，你可以驱散，但没有设置对应的点击。到“小队与治疗”的“你的点击”中选择“%s”。"
+}

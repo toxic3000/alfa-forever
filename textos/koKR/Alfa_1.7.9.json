@@ -1,12 +1,12 @@
 {
   "al salir había %.1f MB de basura que el juego aún no recogía (no cuenta como crecimiento)": "접속을 종료할 때 게임이 아직 정리하지 않은 쓰레기가 %.1f MB 있었습니다 (증가로 치지 않습니다)",
   "Sin tirones": "끊김 없이",
-  "Dentro de una mazmorra, Alfa ya no pregunta una y otra vez lo que el juego esconde ahí: tu daño sale de tu propia fila y los nombres esperan a que salgas.": "던전 안에서 Alfa는 게임이 숨기는 것을 더 이상 계속 묻지 않습니다. 피해량은 내 줄에서 가져오고, 이름은 던전을 나갈 때까지 기다립니다.",
+  "Tu banda, ordenada por rol: tanques, sanadores y daño, cada quien con su ícono. Se elige en «Acomodo en banda» y sirve aunque no cures.": "공격대를 역할별로 정렬해요: 방어, 치유, 공격 담당이 각자 아이콘과 함께 보여요. 공격대 배치에서 고르세요. 치유를 하지 않아도 쓸 수 있어요.",
   "Al terminar una pelea, al abrir Alfa, el banco o una mazmorra, el trabajo se reparte en varios momentos: el juego ya no se traba.": "전투가 끝나거나 Alfa, 은행, 던전을 열 때 작업을 여러 순간으로 나눕니다. 이제 게임이 멈칫하지 않습니다.",
   "Con el recuadro cerrado, la flecha dice lo que falta de tu misión y su clic derecho trae «Tus misiones ›». Elegir una ya no te reabre el recuadro.": "추적창을 닫아도 화살표가 퀘스트에 남은 것을 알려 주고, 오른쪽 클릭으로 «내 퀘스트 ›»를 엽니다. 하나를 골라도 추적창이 다시 열리지 않습니다.",
   "Mis misiones: cada una con su nivel en color, «Ir» en cada zona y las grises al final. Dentro de una mazmorra, lo de ahí y «Lo que cae aquí».": "내 퀘스트: 각 퀘스트의 레벨을 색으로, 지역마다 «이동», 회색 퀘스트는 마지막에. 던전 안에서는 그곳의 것과 «여기서 나오는 것».",
   "En el mapa, una sola capa para quien te da misiones, dónde caíste hoy y la lupa entiende coordenadas como «45 60». Tras abrirlo, los élites rojos también en el minimapa.": "지도에서 퀘스트를 주는 이를 한 층으로, 오늘 쓰러진 곳을 표시하고, 돋보기는 «45 60» 같은 좌표를 알아듣습니다. 지도를 연 뒤에는 붉은 정예도 미니맵에 나옵니다.",
-  "La Enciclopedia filtra sin trabarse y trae el filtro Zona. El buscador de Alfa encuentra también tus misiones y lo que llevas en bolsas y banco.": "백과사전이 멈칫하지 않고 걸러 내며 지역 필터가 생겼습니다. Alfa 검색은 내 퀘스트와 가방, 은행에 있는 것도 찾습니다.",
+  "Botín por jefe en la Enciclopedia: elige la banda y el jefe, o busca. En las bandas nuevas se llena solo con lo que cae en la tuya.": "백과사전의 우두머리별 전리품: 공격대와 우두머리를 고르거나 검색하세요. 새 공격대는 내 공격대에서 나온 전리품으로 저절로 채워져요.",
   "Lya: en el nivel 40 te ofrece el plan de tu primera montura y, si vas solo a una mazmorra, te da consejos para uno y el nivel del jefe que te ganó.": "Lya: 40레벨에 첫 탈것 계획을 권하고, 혼자 던전에 가면 혼자를 위한 조언과 나를 이긴 우두머리의 레벨을 알려 줍니다.",
   "Si vas solo a una mazmorra, te doy consejos para uno, y si un jefe te gana, te digo su nivel y el tuyo para que vuelvas a tiempo.": "혼자 던전에 가면 혼자를 위한 조언을 주고, 우두머리에게 지면 그 레벨과 네 레벨을 알려 줄게. 알맞은 때에 다시 오도록.",
   "Aunque cierres el recuadro, te sigo contando en la flecha lo que te falta, y en el mapa marco dónde caíste hoy.": "추적창을 닫아도 화살표에 남은 것을 계속 알려 주고, 지도에는 오늘 쓰러진 곳을 표시할게."

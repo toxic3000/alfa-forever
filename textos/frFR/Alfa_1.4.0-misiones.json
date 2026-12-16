@@ -105,7 +105,6 @@
  "Tus récords de pesca": "Tes records de pêche",
  "1. Pesca unos peces y abre la página Pesca.\nFunciona si: tus récords dicen la fecha y el lugar.": "1. Pêche quelques poissons et ouvre la page Pêche.\nFonctionne si : tes records indiquent la date et le lieu.",
  "El mapa de clics de Curación": "La carte des clics de Soins",
- "1. Abre la página Curación y elige tu especialización.\nFunciona si: el dibujo del ratón dice qué hace cada clic.": "1. Ouvre la page Soins et choisis ta spécialisation.\nFonctionne si : le dessin de la souris indique ce que fait chaque clic.",
  "1. Pelea un par de veces y abre la página Combate.\nFunciona si: ves tus últimas peleas con su resumen.": "1. Combats quelques fois et ouvre la page Combat.\nFonctionne si : tu vois tes derniers combats avec leur résumé.",
  "Saltada": "Passée",
  "%d de %d pasos  ·  %d %%": "%d étapes sur %d  ·  %d %%",
@@ -132,5 +131,6 @@
  "En el paso de tus materiales, un botón que pasa lo que te falta a tu lista de compras.": "À l'étape des matériaux, un bouton qui ajoute ce qui manque à ta liste de courses.",
  "tus guías terminadas, con fecha y tiempo": "tes guides terminés, avec date et durée",
  "salta a la parte de tu guía que va con tu nivel": "va à la partie de ton guide qui correspond à ton niveau",
- "Tu guía no va atrás de tu nivel.": "Ton guide n'est pas en retard sur ton niveau."
+ "Tu guía no va atrás de tu nivel.": "Ton guide n'est pas en retard sur ton niveau.",
+ "1. Abre la página Grupo y curación y elige tu especialización.\nFunciona si: el dibujo del ratón dice qué hace cada clic.": "1. Ouvre la page Soins et choisis ta spécialisation.\nFonctionne si : le dessin de la souris indique ce que fait chaque clic."
 }

@@ -73,7 +73,6 @@
  "En vuelo: la flecha sigue al bajar.": "Em voo: a seta continua quando você pousar.",
  "Encanta tu arma antes de pelear.": "Encante sua arma antes de lutar.",
  "Encantada": "Encantada",
- "Enciéndelos en la página Curación.": "Ative-os na página Cura.",
  "Entereza": "Fortitude",
  "Esa cadena no trae ninguna estadística que Alfa puntúe.": "Esse código não traz nenhum atributo que o Alfa pontue.",
  "Escala de estadísticas": "Escala de atributos",
@@ -248,5 +247,6 @@
  "Zona o raza": "Zona ou raça",
  "mejor en %d": "melhor no nível %d",
  "¿Qué buscas?": "O que você procura?",
- "La página Curación está apagada.": "A página Cura está desligada."
+ "La página Grupo y curación está apagada.": "A página Cura está desligada.",
+ "Enciéndelos en la página Grupo y curación.": "Ative-os na página Cura."
 }

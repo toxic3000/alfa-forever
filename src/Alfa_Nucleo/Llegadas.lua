@@ -260,4 +260,14 @@ N.LLEGADAS = {
 	["1.7.1"] = {
 		"comodidades.cuadroTodo",
 	},
+	["1.7.7"] = {
+		"comodidades.pestanaGrupo",
+		"comodidades.pestanaSinLeer",
+	},
+	["1.7.8"] = {
+		"nucleo.calmaMazmorra",
+	},
+	["1.7.9"] = {
+		"mundo.peligrosMinimapa",
+	},
 }

@@ -276,7 +276,7 @@ Pruebas que lo usan (32): `prueba_177_chat_salida.lua`, `prueba_177_pestanas.lua
 - `Vuelo.lua` — la siguiente parada del vuelo
 - `VueloReloj.lua` — el cronómetro de vuelo (1.5.0)
 
-### `src/Alfa_Curacion/` — 16 archivos. 7.996 líneas
+### `src/Alfa_Curacion/` — 16 archivos. 8.278 líneas
 Pruebas que lo usan (30): `prueba_150_comodidades.lua`, `prueba_150_final.lua`, `prueba_151_bugs_visual.lua`, `prueba_155_misiones.lua`, `prueba_156_combate.lua`, `prueba_172_casillas.lua`, `prueba_177_cuadritos.lua`, `prueba_179_errores_cortes.lua` y más
 
 - `Asistente.lua` — el asistente de 3 pasos
@@ -322,11 +322,12 @@ Pruebas que lo usan (30): `prueba_150_comodidades.lua`, `prueba_150_final.lua`, 
 - `Fuentes.lua` — armado por tools/datos.py desde VMaNGOS (GPL-2.0 o posterior) y CMaNGOS Classic-DB (); ver LEEME.md. No se edita a mano. Solo números: los nombres los da el…
 - `Indices.lua` — armado por tools/datos.py desde VMaNGOS (GPL-2.0 o posterior) y CMaNGOS Classic-DB (); ver LEEME.md. No se edita a mano. Solo números: los nombres los da el…
 
-### `src/Alfa_Enciclopedia/` — 20 archivos. 13.217 líneas
+### `src/Alfa_Enciclopedia/` — 21 archivos. 13.696 líneas
 Pruebas que lo usan (41): `prueba_172_enciclopedia_sabe.lua`, `prueba_178_enciclopedia_fondo.lua`, `prueba_178_globo_origen.lua`, `prueba_178_memoria_enciclopedia.lua`, `prueba_179_filtrados.lua`, `prueba_179_filtrados_zona.lua`, `prueba_179_interfaz_montura.lua`, `prueba_179_optimizacion_enciclopedia.lua` y más
 
 - `Base.lua` — lo común
 - `Blanco.lua` — la ficha corta del PNJ en el globo (1.5.0, R60)
+- `BotinJefe.lua` — el botín de una banda o mazmorra, jefe por jefe (1.7.9)
 - `BotinZona.lua` — lo que sueltan los enemigos de una zona (1.7.1)
 - `Busquedas.lua` — tus búsquedas (1.7.1)
 - `Catalogo.lua` — el catálogo de cada tipo, la búsqueda y los filtros
@@ -512,7 +513,7 @@ Pruebas que lo usan (59): `prueba_177_chat_busco.lua`, `prueba_177_equipo_medir.
 - `Viajes.lua` — los viajes que Alfa aprende, compartidos con tu hermandad (1.4.9)
 - `Vigilar.lua` — «Avisarme cuando se conecte» (1.4.2)
 
-### `src/Alfa_Mazmorras/` — 31 archivos. 18.830 líneas
+### `src/Alfa_Mazmorras/` — 32 archivos. 19.375 líneas
 Pruebas que lo usan (54): `prueba_179_errores_nombres.lua`, `prueba_179_filtrados_misiones.lua`, `prueba_179_ia_caidas.lua`, `prueba_179_ia_jefes.lua`, `prueba_179_mapa_entrada.lua`, `prueba_179_mapa_lupa.lua`, `prueba_179_memoria_secretos.lua`, `prueba_179_optimizacion_brujula.lua` y más
 
 - `Ajustes.lua` — sus ajustes, en Ajustes > Descubrir > Mazmorras
@@ -520,6 +521,7 @@ Pruebas que lo usan (54): `prueba_179_errores_nombres.lua`, `prueba_179_filtrado
 - `Aprender.lua` — Alfa aprende las mazmorras de Forever al jugarlas (1.5.6, F4)
 - `Avisos.lua` — los avisos de jefes del propio juego
 - `BotinGrupo.lua` — el botín de tu grupo, con su historial (1.3.7)
+- `BotinJefe.lua` — lo que cae en tus bandas, por jefe (1.7.9)
 - `Brujula.lua` — el mapa y la brújula de la mazmorra (1.4.3)
 - `Capa.lua` — las entradas de mazmorras en los mapas y el minimapa
 - `Consumibles.lua` — lo que te falta tomar antes de un jefe (1.3.7)
@@ -610,7 +612,7 @@ Pruebas que lo usan (68): `prueba_179_mapa_caidas.lua`, `prueba_179_mapa_capas.l
 - `Ventana.lua` — la ventana del mapa continuo
 - `VueloCerca.lua` — «Aquí cerca hay un vuelo que no conoces» 1.4.0 (diario, 99)
 
-### `src/Alfa_Nucleo/` — 60 archivos. 41.658 líneas
+### `src/Alfa_Nucleo/` — 60 archivos. 41.669 líneas
 Pruebas que lo usan (1): `prueba_121.lua`
 
 - `Aprende.lua` — Alfa aprende Forever (1.4.7): quién da y recibe cada misión, dónde están los PNJ y qué sueltan
@@ -938,7 +940,7 @@ Pruebas que lo usan (6): `prueba_132_hoy.lua`, `prueba_137_oficios.lua`, `prueba
 
 - `Reemplazos.lua` — qué ventanas y avisos del motor toma Alfa
 
-### `motor/Alfa/Interfaz/` — 5 archivos. 1.107 líneas
+### `motor/Alfa/Interfaz/` — 5 archivos. 1.108 líneas
 
 - `Textos.lua` — Textos de la interfaz propia del motor
 - `TextosAjustes.lua` — Textos de la ventana de Alfa y de la interfaz de la guía (1.5.0, oleada 3). Mismo formato que Textos.lua: la clave es el texto en español y aquí va su…
@@ -963,7 +965,7 @@ Pruebas que lo usan (6): `prueba_132_hoy.lua`, `prueba_137_oficios.lua`, `prueba
 
 - `Toast.lua` — la tarjeta de un raro
 
-### `motor/Alfa/UI/` — 11 archivos. 6.535 líneas
+### `motor/Alfa/UI/` — 11 archivos. 6.539 líneas
 
 - `Bienvenida.lua` — cuándo sale la bienvenida
 - `Buscador.lua` — el buscador lleva a la Enciclopedia

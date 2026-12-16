@@ -1017,8 +1017,16 @@ local function pintarFila(f, i)
 		local r, g, b = M.ColorCalidad(q)
 		if r then f.Nombre:SetTextColor(r, g, b) else K.ColorTexto(f.Nombre, "objeto") end
 		-- 1.7.1: con una zona elegida, la fila dice a quién cazar y con qué %.
-		local zona = est.tipo == "objeto" and est.filtros.objeto.zona and M.BotinZona.Listo(est.filtros.objeto.zona) or nil
-		local o = zona and zona.objetos[id]
+		local fo = est.filtros.objeto
+		local zona = est.tipo == "objeto" and fo.zona and M.BotinZona.Listo(fo.zona) or nil
+		-- 1.7.9: con un jefe elegido, lo suyo: qué es y qué tan seguido cae
+		local o = zona and (fo.jefe and M.BotinJefe.Objetos(zona.ref, fo.jefe) or zona.objetos)[id]
+		if o and (o.jefe or o.visto) then
+			local linea = lineaObjeto(c, i, kind)
+			K.Escribir(f.Linea, fo.jefe and not o.visto and linea ~= "" and linea or M.BotinJefe.Linea(o))
+			pildorasFila(f, not o.visto and { { M.Porcentaje(o.pct), o.mision and "aviso" or "acento" } } or nil)
+			return
+		end
 		if o then
 			local porDinero = est.filtros.objeto.orden == "deja"
 			K.Escribir(f.Linea, M.BotinZona.DeQuien(o, porDinero))
@@ -1107,6 +1115,11 @@ local function vacioSin(tipo, conFiltros)
 		-- 1.7.9 (53): sin misiones en esa zona (o sin saber dónde estás); las nuevas de Forever sin zona no salen
 		o.texto = Cat.ZonaMision(ref) and L["Aquí no encontré misiones con estos filtros. Algunas misiones nuevas de Forever aún no tienen zona en mis datos y no salen aquí."]
 			or L["No sé en qué zona estás (dentro de una mazmorra no se puede saber). Elige una zona de la lista."]
+		o.accion = { texto = L["Quitar los filtros"], icono = "ic-cerrar", alClic = function() V.QuitarFiltrosDe(tipo) end }
+	elseif zona and tipo == "objeto" and (est.texto or "") == "" and M.BotinJefe.Mapa(zona.ref)
+		and (zona.total == 0 or (est.filtros.objeto.jefe and next(M.BotinJefe.Objetos(zona.ref, est.filtros.objeto.jefe)) == nil)) then
+		-- 1.7.9: una banda o un jefe de los que aún no se sabe nada
+		o.texto = L["Alfa todavía no ha visto qué suelta. Se llena solo cuando caiga en tu banda."]
 		o.accion = { texto = L["Quitar los filtros"], icono = "ic-cerrar", alClic = function() V.QuitarFiltrosDe(tipo) end }
 	elseif ref and (not M.BotinZona.Ref(ref) or (zona and #zona.enemigos == 0)) then
 		o.texto = L["De este lugar todavía no conozco enemigos. Elige otra zona, o caza por aquí: lo que sueltan se va sumando solo."]
@@ -1564,7 +1577,10 @@ function V.NombreBusqueda()
 	return est.tipo ~= "objeto" and (de .. ": " .. s) or s
 end
 
-function V.UsarBusqueda(b) V.Abrir({ tipo = b.tipo, texto = b.texto or "", filtros = b.filtros }) end
+function V.UsarBusqueda(b)
+	if b.porJefe then return AlfaEnciclopedia.BotinJefe() end
+	V.Abrir({ tipo = b.tipo, texto = b.texto or "", filtros = b.filtros })
+end
 
 local NO_GUARDO = { llena = format(L["Ya tienes %d búsquedas guardadas: olvida una primero."], M.Busquedas.TOPE),
 	vacia = L["Primero escribe algo o elige un filtro."], repetida = L["Esa búsqueda ya está guardada."] }
@@ -1652,6 +1668,22 @@ local function armarBarra(tipo)
 			orden:SetValor(f.orden or false)
 			minimo:SetValor(f.minimo or false)
 		end
+		-- 1.7.9: en una banda o mazmorra, el jefe (BotinJefe.lua)
+		local jefe = desplegable(tipo, "jefe", {}, 170)
+		local function segunJefes()
+			local f = est.filtros.objeto
+			local ref = M.BotinZona.Ref(f.zona)
+			local ops = M.BotinJefe.Opciones(ref)
+			jefe.alfaVisible = #ops > 1
+			if #ops == 0 then f.jefe = nil return end
+			M.BotinJefe.Recordar(ref)
+			local esta = not f.jefe
+			for _, o in ipairs(ops) do if o.valor == f.jefe then esta = true end end
+			if not esta then f.jefe = nil end
+			jefe:SetOpciones(ops)
+			jefe:SetValor(f.jefe or false)
+		end
+		bar.Jefes = segunJefes
 		local function alCaer(val)
 			if val and not est.filtros.objeto.orden then est.filtros.objeto.orden = "probable" end
 			segunCae()
@@ -1663,13 +1695,20 @@ local function armarBarra(tipo)
 		cs[10] = deMas(desplegable(tipo, "bando", O.BANDOS, 130))
 		-- 1.7.2 (29): fuera lo que nadie sabe de dónde sale
 		cs[11] = deMas(alternar(tipo, "sabido", L["Se sabe cómo"], L["Solo lo que Alfa sabe cómo se consigue."]))
-		table.insert(cs, 1, filtroZona(tipo, 170, alCaer))
+		table.insert(cs, 1, jefe)
+		table.insert(cs, 1, filtroZona(tipo, 170, function(val)
+			est.filtros.objeto.jefe = nil
+			alCaer(val)
+			segunJefes()
+		end))
 		segunCae()
+		segunJefes()
 		bar.alPoner = function()
 			local ops = est.filtros.objeto.tipo and Cat.OpcionesSubtipo(est.filtros.objeto.tipo)
 			sub.alfaVisible = ops ~= nil
 			if ops then sub:SetOpciones(ops) sub:SetValor(est.filtros.objeto.sub or false) end
 			segunCae()
+			segunJefes()
 		end
 		local mas = K.Boton(ui.barra, "", nil, { tipo = "fantasma", icono = "ic-filtro",
 			ayuda = L["Nivel, ranura, lo que puedes usar, qué tan seguido cae y la facción."] })
@@ -2137,18 +2176,7 @@ end
 
 -- Un catálogo se volvió a ordenar con nombres nuevos: la misma búsqueda, sin
 -- perder la fila elegida ni la ficha abierta.
-M.alNombresOrden = function(tipo)
-	if not V.Visible() then return end
-	if tipo ~= est.tipo or not Cat.Listo(tipo) then return actualizarCuentas() end
-	-- (sin nada elegido ni encontrado, la búsqueda entera: también los parecidos)
-	if #(est.resultados[tipo] or {}) == 0 or est.aprox then return filtrarDeFondo() end
-	-- 1.5.0: con el ratón sobre la lista (leyendo, bajando), las filas no se mueven
-	-- debajo de él: el orden nuevo entra con la siguiente búsqueda o en el siguiente
-	-- reordenar (Nombres.lua, cada 2 min mientras llegan nombres).
-	if ui.zona and ui.zona.IsMouseOver and ui.zona:IsMouseOver() then return actualizarCuentas() end
-	-- (1.7.9, 50: con una búsqueda a medias, esa ya lee los nombres nuevos)
-	if est.buscando then return end
-	-- 1.7.9 (50): por partes, como al escribir; la fila elegida se mira al acabar (la lista no se movió mientras)
+local function sinMover(tipo)
 	buscarPorPartes(tipo, function(res)
 		local lista = ui.lf.Lista
 		local _, elegido = lista:Elegida()
@@ -2161,6 +2189,56 @@ M.alNombresOrden = function(tipo)
 		N.Despues(0, function() if V.Visible() then actualizarCuentas() end end)
 	end)
 end
+M.alNombresOrden = function(tipo)
+	if not V.Visible() then return end
+	if tipo ~= est.tipo or not Cat.Listo(tipo) then return actualizarCuentas() end
+	-- (sin nada elegido ni encontrado, la búsqueda entera: también los parecidos)
+	if #(est.resultados[tipo] or {}) == 0 or est.aprox then return filtrarDeFondo() end
+	-- 1.5.0: con el ratón sobre la lista (leyendo, bajando), las filas no se mueven
+	-- debajo de él: el orden nuevo entra con la siguiente búsqueda o en el siguiente
+	-- reordenar (Nombres.lua, cada 2 min mientras llegan nombres).
+	if ui.zona and ui.zona.IsMouseOver and ui.zona:IsMouseOver() then return actualizarCuentas() end
+	-- (1.7.9, 50: con una búsqueda a medias, esa ya lee los nombres nuevos)
+	if est.buscando then return end
+	-- 1.7.9 (50): por partes, como al escribir; la fila elegida se mira al acabar (la lista no se movió mientras)
+	sinMover(tipo)
+end
+
+-- 1.7.9: cayó algo nuevo en tu banda (Alfa_Mazmorras/BotinJefe.lua). Entra solo en la lista abierta, a lo más una vez
+-- por segundo, sin perder la fila elegida ni el lugar; con el ratón sobre la lista espera a que lo quites.
+local cayeron = {} -- mapa -> true
+local function alCaerAlgo()
+	if not V.Visible() then cayeron = {} return end
+	local mapas = cayeron
+	if ui.zona and ui.zona.IsMouseOver and ui.zona:IsMouseOver() then
+		return N.Una("enciclopedia.cayo", 2, alCaerAlgo, { fueraDeCombate = true })
+	end
+	cayeron = {}
+	local nuevas = Cat.SumarObjetos()
+	local f = est.filtros.objeto
+	local ref = f.zona and M.BotinZona.Ref(f.zona)
+	local mapa = ref and M.BotinJefe.Mapa(ref)
+	local aLaVista = est.tipo == "objeto" and mapa and mapas[mapa]
+	if aLaVista and barras.objeto then barras.objeto.Jefes() acomodar() end
+	local function ver()
+		if not (aLaVista and V.Visible() and est.tipo == "objeto") then return end
+		if #(est.resultados.objeto or {}) == 0 or est.buscando then return filtrarDeFondo() end
+		sinMover("objeto")
+	end
+	if nuevas > 0 and Cat.Reordenando("objeto") then Cat.Reordenar("objeto", ver) else ver() end
+	-- (la ficha abierta de algo de esa banda dice la misma cuenta que la lista)
+	local a, Maz = est.actual, rawget(_G, "AlfaMazmorras")
+	local w = a and M.ES_OBJETO[a.kind] and type(Maz) == "table" and Maz.QuienLoSolto and Maz.QuienLoSolto(a.id)
+	if w and mapas[w.mapa] then rehacerFichaActual() end
+end
+N.Escuchar("ALFA_BOTIN_JEFE", function(mapa, _, objeto)
+	M.BotinJefe.Olvidar()
+	M.BotinZona.SumarVisto("m" .. mapa)
+	if objeto then M.Base.OlvidarItem(objeto) end
+	M.Lk.ResetSources(objeto and "item:" .. objeto or nil)
+	cayeron[mapa] = true
+	N.UnaSiNo("enciclopedia.cayo", 1, alCaerAlgo, { fueraDeCombate = true })
+end)
 
 -- 1.7.2 (30): llegó un nombre que va con lo que buscas: sale solo, a lo más una vez cada
 -- tantos segundos y nunca mientras el ratón está sobre la lista (las filas no se te mueven).
@@ -2257,7 +2335,10 @@ end
 -- 1.7.1: buscando «donde estoy», al cambiar de zona la lista cambia contigo.
 N.Evento("ZONE_CHANGED_NEW_AREA", function()
 	local f = est.filtros[est.tipo]
-	if V.Visible() and f and f.zona == "aqui" then filtrarDeFondo() end
+	if V.Visible() and f and f.zona == "aqui" then
+		if est.tipo == "objeto" and barras.objeto then f.jefe = nil barras.objeto.Jefes() acomodar() end
+		filtrarDeFondo()
+	end
 end)
 -- (y al subir de nivel cambia a quién conviene cazar)
 N.Evento("PLAYER_LEVEL_UP", function()

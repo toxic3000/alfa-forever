@@ -1,0 +1,21 @@
+{
+  "Grupo y curación": "파티와 치유",
+  "Acomodo en banda": "공격대 배치",
+  "Cómo se ordena tu banda. Solo cambia la banda: solo y en grupo siguen igual.": "공격대를 어떻게 배치할지 정합니다. 공격대만 바뀌고 솔로와 파티는 그대로입니다.",
+  "Una columna por grupo": "파티마다 한 줄",
+  "Compacto": "작게",
+  "Por rol: tanques, sanadores y daño": "역할별: 방어, 치유, 공격",
+  "Ver con 40": "40명으로 보기",
+  "Tu banda quedó por rol.": "공격대가 역할별로 정렬되었습니다.",
+  "Tu banda quedó compacta.": "공격대가 작게 정리되었습니다.",
+  "Tu banda quedó con una columna por grupo.": "공격대가 파티마다 한 줄로 정리되었습니다.",
+  "Tu banda se acomoda al salir de la pelea.": "전투가 끝나면 공격대가 다시 배치됩니다.",
+  "Daño (por su clase)": "공격 (직업 기준)",
+  "Ordenar tu banda por rol": "공격대를 역할별로 정렬",
+  "Solo, en grupo y en banda recuerdan sus propias medidas y su orden: ajústalos estando ahí.": "솔로, 파티, 공격대마다 크기와 순서를 따로 기억합니다. 그 상태일 때 조정하세요.",
+  "abre el acomodo de tu banda (también: rol, grupos, compacta, prueba)": "공격대 배치를 엽니다 (추가: rol, grupos, compacta, prueba)",
+  "Arrastra para mover tus marcos. Cambia el tamaño y las columnas en «Grupo y curación».": "끌어서 프레임을 옮기세요. 크기와 열은 '파티와 치유'에서 바꿀 수 있습니다.",
+  "Cada preajuste llena tus clics con los hechizos que ya sabes. Después cambias lo que quieras en «Grupo y curación».": "프리셋마다 이미 아는 주문으로 클릭을 채웁니다. 나중에 '파티와 치유'에서 원하는 대로 바꾸세요.",
+  "Este clic no hace nada. Elígele algo en Tu ratón, en «Grupo y curación».": "이 클릭은 아무것도 하지 않습니다. '파티와 치유'의 내 마우스에서 할 일을 고르세요.",
+  "Un compañero tiene %s y tú lo puedes quitar, pero ningún clic lo hace. Elige «%s» en Tus clics, en «Grupo y curación».": "동료에게 %s이(가) 있고 내가 해제할 수 있지만 그런 클릭이 없어요. '파티와 치유'의 내 클릭에서 '%s'을(를) 고르세요."
+}

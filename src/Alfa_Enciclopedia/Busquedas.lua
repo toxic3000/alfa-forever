@@ -21,6 +21,9 @@ local sort, concat = table.sort, table.concat
 Bq.TOPE = 20
 
 Bq.LISTAS = {
+	-- 1.7.9: la banda donde estás o la última que miraste (la pone V.UsarBusqueda al abrirla)
+	{ tipo = "objeto", filtros = { zona = "banda" }, porJefe = true, nombre = L["Botín por jefe"], icono = "ic-mazmorra",
+		texto = "", ayuda = L["Elige la banda o mazmorra y el jefe: todo lo que suelta."] },
 	{ tipo = "objeto", filtros = { zona = "aqui", orden = "probable" }, nombre = L["Lo que cae donde estoy"], icono = "ic-raros",
 		texto = "", ayuda = L["Todo lo que sueltan los enemigos de tu zona o mazmorra, con su % y a quién cazar."] },
 	{ tipo = "objeto", filtros = { zona = "aqui", orden = "deja" }, nombre = L["Lo que más deja donde estoy"], icono = "ic-oro",

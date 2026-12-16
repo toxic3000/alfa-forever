@@ -213,6 +213,16 @@ local function filaFuente(r, kind, id)
 		end
 		fl.texto = unir(fl.texto, src.npc and vistoTexto(src.npc, id) or nil)
 		fl.orden = -(r.chance or 0)
+	elseif r.type == "jefe" then
+		-- 1.7.9: lo que cayó en tus bandas
+		clave = "instancia"
+		local inst = C.Instance(r.instance)
+		local Maz = rawget(_G, "AlfaMazmorras")
+		local v = type(Maz) == "table" and Maz.QuienLoSolto and Maz.QuienLoSolto(id) or nil
+		fl.icono = { ic = "ic-mazmorra", tono = "mazmorra" }
+		fl.titulo, fl.color = r.label or L["Sin saber de qué jefe"], "pnj"
+		fl.texto = unir(inst and inst.name, v and v.n > 0 and format(L["visto en %d de %d veces"], v.n, math.max(v.k, v.n)) or nil)
+		fl.orden = 0
 	elseif r.type == "vendor" then
 		fl.icono = { ic = "ic-comercio", tono = "acento" }
 		fl.titulo, fl.color = r.label, "pnj"

@@ -80,7 +80,7 @@ end
 
 PASO("las fotos", function()
   Bq.Guardar({ tipo = "objeto", texto = "", filtros = { zona = PARAMOS, calidad = "2+", orden = "probable" }, nombre = "Páramos de Poniente · Poco común o mejor" })
-  V.UsarBusqueda(Bq.LISTAS[2]) esperar()
+  V.UsarBusqueda(Bq.LISTAS[3]) esperar()
   V.ui.lf:Elegir(1) TIEMPO(3)
   foto("zona", AlfaEnciclopediaVentana)
   V.UsarBusqueda({ tipo = "objeto", texto = "", filtros = { zona = "aqui", calidad = "3+", orden = "deja" } }) esperar() -- (una sin guardar)

@@ -174,14 +174,14 @@ PASO("el tope y lo vacío", function()
 end)
 
 PASO("«Donde estoy» va contigo, también en una mazmorra; los enemigos, por nivel", function()
-  V.UsarBusqueda(Bq.LISTAS[1]) listo()
+  V.UsarBusqueda(Bq.LISTAS[2]) listo()
   REVISA(Zn.Ref("aqui") == PARAMOS and V.est.filtros.objeto.zona == "aqui", "no es donde estás")
   local n = #filas()
   aqui[1] = BALDIOS
   FIRE_EVENT("ZONE_CHANGED_NEW_AREA")
   esperar(function() return Zn.Listo(BALDIOS) ~= nil and V.est.pend == nil end)
   REVISA(#filas() > 0 and #filas() ~= n and Zn.Listo(BALDIOS).objetos[idDe(filas()[1])], "al cambiar de zona la lista no cambió")
-  V.UsarBusqueda(Bq.LISTAS[4]) listo()
+  V.UsarBusqueda(Bq.LISTAS[5]) listo()
   local antes = 0
   for _, i in ipairs(filas()) do
     local nv = AD.Info(idDe(i)).nivelMin
@@ -191,7 +191,7 @@ PASO("«Donde estoy» va contigo, también en una mazmorra; los enemigos, por ni
   local I0, G0 = IsInInstance, GetInstanceInfo
   IsInInstance = function() return true, "party" end
   GetInstanceInfo = function() return "Minas", "party", 1, "", 5, 0, false, 36 end
-  V.UsarBusqueda(Bq.LISTAS[1]) esperar(function() return Zn.Listo("m36") ~= nil and V.est.pend == nil end)
+  V.UsarBusqueda(Bq.LISTAS[2]) esperar(function() return Zn.Listo("m36") ~= nil and V.est.pend == nil end)
   REVISA(Zn.Ref("aqui") == "m36" and Zn.Listo("m36").objetos[5187], "en las Minas no sale el martillo de Rhahk'Zor")
   IsInInstance, GetInstanceInfo = I0, G0
   aqui[1] = PARAMOS
@@ -246,7 +246,7 @@ end)
 
 PASO("un lugar sin enemigos lo dice; en combate no carga ni truena", function()
   aqui[1] = VENTORMENTA
-  V.UsarBusqueda(Bq.LISTAS[1])
+  V.UsarBusqueda(Bq.LISTAS[2])
   esperar(function() return Cat.Listo("objeto") and V.est.pend == nil end)
   local s = V.VacioSin("objeto", true)
   REVISA(#filas() > 0 or s.texto:find("no conozco enemigos", 1, true), "sin enemigos no explica por qué: " .. tostring(s.texto))
@@ -259,7 +259,7 @@ PASO("ordenada por dinero, cada fila dice cuánto deja", function()
   E.Nombre = function(kind, id, ...) if kind == "npc" then return "Capataz Zarpa Río" end return N0(kind, id, ...) end -- (un nombre de los del juego)
   rawset(_G, "AlfaComercio", setmetatable({ Valor = function(id) return { neto = 12345, conocido = true } end }, { __index = C0 }))
   aqui[1] = PARAMOS
-  V.UsarBusqueda(Bq.LISTAS[2]) listo() TIEMPO(1)
+  V.UsarBusqueda(Bq.LISTAS[3]) listo() TIEMPO(1)
   local vistas = 0
   for _, f in pairs(V.ui.lf.Lista.filas) do
     if f:IsShown() and tostring(f.Linea:GetText()) ~= "" then
@@ -297,7 +297,7 @@ PASO("las fotos", function()
   foto("171-ficha-zona")
   V.Cerrar()
   Bq.Guardar({ tipo = "objeto", texto = "", filtros = { zona = PARAMOS, calidad = "2+", orden = "probable" }, nombre = "Páramos de Poniente · Poco común o mejor" })
-  V.UsarBusqueda(Bq.LISTAS[2]) listo()
+  V.UsarBusqueda(Bq.LISTAS[3]) listo()
   N.Datos("enciclopedia").masFiltros = true
   V.MenuBusquedas(V.barras.objeto.controles[1]) TIEMPO(1)
   foto("171-busquedas-menu")

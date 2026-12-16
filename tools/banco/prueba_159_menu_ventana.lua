@@ -53,7 +53,7 @@ PASO("siete nombres, y abajo Avisos y Ajustes", function()
   -- (1.7.1: la Enciclopedia regresó al menú; Toxic no la encontraba)
   REVISA(etiquetas("aventura") == "Mis misiones, Mazmorras, Enciclopedia", "Misiones trae: " .. etiquetas("aventura"))
   REVISA(etiquetas("oficios") == "Mis oficios, Juntar, Pescar, Vender y subastar", "Oficios y oro trae: " .. etiquetas("oficios"))
-  REVISA(etiquetas("personaje"):find("^Talentos, Combate, Curación, Bolsas"), "Mi personaje trae: " .. etiquetas("personaje"))
+  REVISA(etiquetas("personaje"):find("^Talentos, Combate, Grupo y curación, Bolsas"), "Mi personaje trae: " .. etiquetas("personaje"))
   REVISA(etiquetas("manada") == "Mi manada, Lya", "Manada trae: " .. etiquetas("manada"))
 end)
 

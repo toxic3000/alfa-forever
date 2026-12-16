@@ -394,6 +394,11 @@ function M.CrearCuerpo(padre)
 	c.rol:SetSize(10, 10)
 	c.rol:SetPoint("TOPLEFT", c, "TOPLEFT", 3, -3)
 	c.rol:Hide()
+	-- 1.7.9: caído o desconectado en un marco chico: su dibujo en vez de la palabra (M.LineaBaja).
+	c.caido = capa:CreateTexture(nil, "OVERLAY")
+	c.caido:SetSize(12, 12)
+	c.caido:SetPoint("LEFT", c.barra, "LEFT", 2, 0)
+	c.caido:Hide()
 	c.amenaza = textura(capa, "OVERLAY")
 	c.amenaza:SetPoint("TOPLEFT", c, "TOPLEFT", 1, -1)
 	c.amenaza:SetPoint("TOPRIGHT", c, "TOPRIGHT", -1, -1)
@@ -445,23 +450,33 @@ local function conRecurso(h)
 	return opt("recurso") and (h or 32) >= 20 and true or false
 end
 
+-- 1.7.9: el lugar del ícono de rol (arriba a la izquierda): el nombre empieza después, no debajo.
+local ROL_SITIO = 12
+local ROL_TENUE = 0.55 -- (el que se deduce de la clase)
+local CALAVERA, SIN_CONEXION = "Interface\\TargetingFrame\\UI-RaidTargetingIcon_8", "Interface\\CharacterFrame\\Disconnect-Icon"
+local CAIDO = { Muerto = CALAVERA, Fantasma = CALAVERA, Desconectado = SIN_CONEXION }
+
 -- El tamaño de las piezas que no siguen solas al marco.
 local function ajustarCuerpo(c, w, h)
 	local rec = conRecurso(h)
 	c.conRecurso = rec
+	c.ancho = w
 	c.barra:ClearAllPoints()
 	c.barra:SetPoint("TOPLEFT", c, "TOPLEFT", 1, -1)
 	c.barra:SetPoint("BOTTOMRIGHT", c, "BOTTOMRIGHT", -1, rec and (1 + RECURSO_H + 1) or 1)
 	if rec then c.recurso:Show() else c.recurso:Hide() end
 	c.altoVida = max(1, h - 2 - (rec and (RECURSO_H + 1) or 0))
 	c.entrantes:SetWidth(max(1, w - 2))
-	c.nombre:SetWidth(max(1, w - 8))
+	c.nombre:SetWidth(max(1, w - 8 - (c.conRol and 2 * ROL_SITIO or 0)))
 	c.estado:SetWidth(max(1, w - 8))
 	c.nombre:ClearAllPoints()
 	c.estado:ClearAllPoints()
-	c.alfaConEstado = nil
+	c.alfaConEstado, c.alfaIzq = nil, nil
 	if h >= 30 then
 		c.bajo = false
+		c.caido:Hide()
+		c.estado:SetAlpha(1)
+		c.rol:SetAlpha(c.alfaRolTenue and ROL_TENUE or 1)
 		c.nombre:SetJustifyH("CENTER")
 		c.estado:SetJustifyH("CENTER")
 		M.LineaAlta(c)
@@ -470,7 +485,6 @@ local function ajustarCuerpo(c, w, h)
 		c.bajo, c.anchoBajo = true, w
 		c.nombre:SetJustifyH("LEFT")
 		c.estado:SetJustifyH("RIGHT")
-		c.nombre:SetPoint("LEFT", c.barra, "LEFT", 3, 0)
 		c.estado:SetPoint("RIGHT", c.barra, "RIGHT", -3, 0)
 		M.LineaBaja(c)
 	end
@@ -498,14 +512,64 @@ end
 function M.LineaBaja(c)
 	local w = c.anchoBajo or 84
 	local ew = 0
-	if c.estado:IsShown() then
+	-- (1.7.9: en uno chico la palabra se comía el nombre, «… Muerto»: va su dibujo, donde iría el del rol.
+	-- Y mientras se ve el número de su vida, el ícono de rol le deja su lugar al nombre.)
+	local chico, conEstado = w < 100, c.estado:IsShown()
+	local caido = conEstado and c.alfaPalabra and CAIDO[c.alfaClave or ""] or nil
+	local cede = caido and chico or false
+	local numero = chico and conEstado and not c.alfaPalabra
+	local sitio = (cede or (c.conRol and not numero)) and ROL_SITIO or 0
+	c.caido:SetShown(cede)
+	if cede then c.caido:SetTexture(caido) end
+	c.estado:SetAlpha(cede and 0 or 1)
+	c.rol:SetAlpha((cede or numero) and 0 or (c.alfaRolTenue and ROL_TENUE or 1))
+	if c.alfaIzq ~= sitio then
+		c.alfaIzq = sitio
+		c.nombre:SetPoint("LEFT", c.barra, "LEFT", 3 + sitio, 0)
+	end
+	if conEstado and not cede then
 		local ok, medida = pcall(c.estado.GetUnboundedStringWidth, c.estado)
-		if not ok or secreto(medida) or type(medida) ~= "number" then medida = 30 end
+		if not ok or secreto(medida) or type(medida) ~= "number" then medida = numero and 22 or 30 end
 		-- (una palabra de estado, «Muerto», puede tomar un poco más que el porcentaje)
 		ew = min(floor(w * (c.alfaPalabra and 0.65 or 0.55)), ceil(medida) + 2)
 	end
 	c.estado:SetWidth(max(1, ew))
-	c.nombre:SetWidth(max(1, w - 8 - ew - (ew > 0 and 3 or 0)))
+	c.nombre:SetWidth(max(1, w - 8 - sitio - ew - (ew > 0 and 3 or 0)))
+end
+
+-- El porcentaje de vida (p puede llegar secreto: se pasa sin leer). 1.7.9: en un marco chico, sin el signo y
+-- nada con la vida llena: ahí el nombre va primero.
+local function ponerPorcentaje(c, p)
+	local chico = c.bajo and (c.anchoBajo or 84) < 100
+	if chico and not secreto(p) and type(p) == "number" and p >= 99.5 then return c.estado:Hide() end
+	c.alfaPalabra = nil
+	c.estado:SetFormattedText(chico and "%.0f" or "%.0f%%", p)
+	c.estado:Show()
+end
+
+-- 1.7.9: lleva (o no) ícono de rol: el nombre le deja su lugar. Solo dibujo: también en pelea.
+local function conRol(c, si, tenue)
+	c.alfaRolTenue = tenue or nil
+	c.rol:SetAlpha(tenue and ROL_TENUE or 1)
+	if (c.conRol or false) ~= si then
+		c.conRol = si
+		if c.ancho and not c.bajo then c.nombre:SetWidth(max(1, c.ancho - 8 - (si and 2 * ROL_SITIO or 0))) end
+	end
+	if c.bajo then M.LineaBaja(c) end
+end
+
+-- r: "TANK" | "HEALER" | "DAMAGER" | otra cosa (sin ícono)
+local function pintarRol(c, r, tenue)
+	local coords = ROLES[r or ""]
+	if coords then
+		c.rol:SetTexture(ROLES_TEX)
+		c.rol:SetTexCoord(coords[1], coords[2], coords[3], coords[4])
+		c.rol:SetSize(11, 11)
+		c.rol:Show()
+	else
+		c.rol:Hide()
+	end
+	conRol(c, coords and true or false, coords and tenue)
 end
 
 -- Los colores del recurso (algo apagados, como la vida), por su nombre en el
@@ -583,11 +647,7 @@ local function vida(b)
 	end
 	if opt("porcentaje") and not b.alfaEstado and curvaPorcentaje and UnitHealthPercent then
 		local ok, p = pcall(UnitHealthPercent, u, true, curvaPorcentaje)
-		if ok then
-			c.alfaPalabra = nil
-			c.estado:SetFormattedText("%.0f%%", p)
-			c.estado:Show()
-		end
+		if ok then ponerPorcentaje(c, p) end
 	elseif not b.alfaEstado then
 		c.estado:Hide()
 	end
@@ -628,7 +688,7 @@ M.Recurso = recurso
 local CORTO = { ["Desconectado"] = "Fuera [desconectado]", ["Fantasma"] = "Muerto" }
 function M.PonerEstado(c, clave)
 	local largo = L[clave]
-	c.alfaPalabra = true
+	c.alfaPalabra, c.alfaClave = true, clave
 	c.estado:SetText(largo)
 	local corta = CORTO[clave]
 	if not corta then return largo end
@@ -676,25 +736,33 @@ local function nombre(b)
 	if ok then b.cuerpo.nombre:SetText(n) end
 end
 
+-- 1.7.9: estas cuatro solo pegan: sin rol puesto, su ícono sale tenue. Las demás pueden hacer dos cosas
+-- o más: no se adivina. (El orden lo pone el juego con el rol de verdad; esto es solo el dibujo.)
+local SOLO_PEGAN = { MAGE = true, ROGUE = true, WARLOCK = true, HUNTER = true }
+M.SOLO_PEGAN = SOLO_PEGAN
+local function rolSinPoner(u)
+	if not (IsInGroup and N.Si(IsInGroup())) then return nil end
+	if GetPartyAssignment and leer(GetPartyAssignment, "MAINTANK", u) then return "TANK" end
+	local ok, _, clase = pcall(UnitClass, u)
+	if ok and not secreto(clase) and SOLO_PEGAN[clase or ""] then return "DAMAGER", true end
+	return nil
+end
+
 local OPC_ROL = { displayRoleIcon = true }
 local function rol(b)
 	local c, u = b.cuerpo, b.unidad
-	if not UnitGroupRolesAssigned then return c.rol:Hide() end
+	b.alfaRolClase = nil
+	if not UnitGroupRolesAssigned then return pintarRol(c, nil) end
 	local ok, r = pcall(UnitGroupRolesAssigned, u)
-	if not ok then return c.rol:Hide() end
+	if not ok then return pintarRol(c, nil) end
 	if not secreto(r) then
-		local coords = ROLES[r or ""]
-		if coords then
-			c.rol:SetTexture(ROLES_TEX)
-			c.rol:SetTexCoord(coords[1], coords[2], coords[3], coords[4])
-			c.rol:SetSize(11, 11)
-			c.rol:Show()
-		else
-			c.rol:Hide()
-		end
-		return
+		local deClase
+		if not ROLES[r or ""] then r, deClase = rolSinPoner(u) end
+		b.alfaRolClase = deClase
+		return pintarRol(c, r, deClase)
 	end
-	-- Rol secreto: Blizzard lo pinta por su vía segura.
+	-- Rol secreto: Blizzard lo pinta por su vía segura (y su lugar se aparta siempre: no se pregunta cuál es).
+	conRol(c, true)
 	local U = rawget(_G, "UnitFrameUtil")
 	if type(U) == "table" and type(U.UpdateUnitFrameRoleIcon) == "function" then
 		if not pcall(U.UpdateUnitFrameRoleIcon, { roleIcon = c.rol, unit = u, optionTable = OPC_ROL }) then c.rol:Hide() end
@@ -780,7 +848,7 @@ function M.AvisarSinQuitar(tipo)
 		end)
 		return false
 	end
-	N.Imprimir(string.format(L["Un compañero tiene %s y tú lo puedes quitar, pero ningún clic lo hace. Elige «%s» en Tus clics, en la página Curación."],
+	N.Imprimir(string.format(L["Un compañero tiene %s y tú lo puedes quitar, pero ningún clic lo hace. Elige «%s» en Tus clics, en «Grupo y curación»."],
 		M.TIPOS[tipo].nombre:lower(), M.NombreHechizo(M.Conocido(k)) or "?"))
 	return true
 end
@@ -1075,6 +1143,7 @@ local function alEntrar(self)
 		GameTooltip:AddLine(r and string.format(L["Le falta %s: dáselo con %s."], n, M.NombreRanura(r):lower())
 			or string.format(L["Le falta %s."], n), ar, ag, ab, true)
 	end
+	if self.alfaRolClase then GameTooltip:AddLine(L["Daño (por su clase)"], 0.7, 0.72, 0.76) end -- 1.7.9
 	GameTooltip:Show()
 end
 
@@ -1124,6 +1193,7 @@ function M.PrepararBoton(b)
 	hl:SetVertexColor(1, 1, 1, 0.08)
 	local w, h = M.Medidas()
 	ajustarCuerpo(b.cuerpo, w, h)
+	b.cuerpo:SetShown(not M.EnPrueba())
 	b:HookScript("OnAttributeChanged", alCambiarAtributo)
 	b:HookScript("OnEnter", alEntrar)
 	b:HookScript("OnLeave", alSalir)
@@ -1142,14 +1212,16 @@ end
 local ancla, cabecera, asa, prueba
 local moviendo, enPrueba = false, nil
 
-function M.Medidas()
-	local w = tonumber(opt("ancho")) or 84
-	local h = tonumber(opt("alto")) or 32
-	local porCol = tonumber(opt("porColumna")) or 5
+-- (m, opcional: las de otra situación, para verlas con «Ver con 40»)
+function M.Medidas(m)
+	local function dato(k) if m and m[k] ~= nil then return m[k] end return opt(k) end
+	local w = tonumber(dato("ancho")) or 84
+	local h = tonumber(dato("alto")) or 32
+	local porCol = tonumber(dato("porColumna")) or 5
 	w = max(40, min(240, floor(w + 0.5)))
 	h = max(16, min(100, floor(h + 0.5)))
 	porCol = max(1, min(MAX, floor(porCol + 0.5)))
-	return w, h, ESPACIO, porCol, opt("crecer") == "derecha" and "derecha" or "abajo"
+	return w, h, ESPACIO, porCol, dato("crecer") == "derecha" and "derecha" or "abajo"
 end
 
 local POS = { punto = "TOPLEFT", rel = "TOPLEFT", x = 24, y = -260 }
@@ -1274,8 +1346,8 @@ local function crearCabecera()
 end
 
 -- ¿En banda, un marco por grupo? (con el orden por grupo y si el juego lo permite)
-function M.ModoGrupos()
-	return opt("porGrupos") and (opt("orden") or "grupo") == "grupo"
+function M.ModoGrupos(orden)
+	return opt("porGrupos") and (orden or opt("orden") or "grupo") == "grupo"
 		and type(RegisterStateDriver) == "function" and type(UnregisterStateDriver) == "function" or false
 end
 
@@ -1285,6 +1357,16 @@ local ORDENES = {
 	clase = { groupBy = "CLASS", groupingOrder = "WARRIOR,PALADIN,PRIEST,DRUID,SHAMAN,HUNTER,ROGUE,MAGE,WARLOCK", sortMethod = "NAME" },
 	nombre = { sortMethod = "NAME" },
 }
+
+-- 1.7.9: la cabecera del juego pone el ancla nueva de cada botón sin quitarle la de antes: al pasar de
+-- «abajo» a «la derecha» se quedaban con las dos y se encimaban. Solo fuera de combate.
+local function soltarAnclas(hd)
+	for i = 1, MAX do
+		local b = hd:GetAttribute("child" .. i)
+		if not b then return end
+		b:ClearAllPoints()
+	end
+end
 
 -- Los atributos de una cabecera de grupo de banda. Solo fuera de combate.
 local function configurarGrupo(hd, g)
@@ -1308,6 +1390,7 @@ local function configurarGrupo(hd, g)
 	hd:SetAttribute("unitsPerColumn", 5)
 	hd:SetAttribute("maxColumns", 1)
 	hd:SetAttribute("sortMethod", "INDEX")
+	soltarAnclas(hd)
 	hd:SetAttribute("_ignore", nil)
 	hd:SetAttribute("alfa-revision", (hd:GetAttribute("alfa-revision") or 0) + 1)
 end
@@ -1342,9 +1425,21 @@ local function configurarCabecera()
 		b:SetSize(w, h)
 		if b.cuerpo then ajustarCuerpo(b.cuerpo, w, h) end
 	end
+	soltarAnclas(cabecera)
 	cabecera:SetAttribute("_ignore", nil)
 	revision = revision + 1
 	cabecera:SetAttribute("alfa-revision", revision)
+end
+
+-- 1.7.9: la cabecera del juego no oye los cambios de rol: si tu orden es «por rol», se le pide otra vuelta.
+local function reordenar()
+	if not cabecera or opt("orden") ~= "rol" or M.EnCombate() then return end
+	revision = revision + 1
+	cabecera:SetAttribute("alfa-revision", revision)
+end
+function M.Reordenar()
+	if opt("orden") ~= "rol" then return end
+	N.UnaSiNo("curacion.reordenar", 0.3, function() N.FueraDeCombate("curacion.reordenar", reordenar) end)
 end
 
 -- Los botones de reserva, fuera de combate (con la cabecera a la vista): 40 en la de siempre y 5 en cada una de grupo.
@@ -1533,6 +1628,34 @@ local EJEMPLOS = {
 	{ "Nube", "PRIEST", 0.81, "HEALER" }, { "Vela", "MAGE", 0.58, nil, lejos = true },
 }
 
+-- 1.7.9: los otros 20 de «Ver con 40»: los de arriba con otro nombre y sin nada que llame la atención.
+-- Se arman al pedirlos.
+local NOMBRES_40 = { "Bruma", "Roble", "Espina", "Nieve", "Cuervo", "Musgo", "Tizón", "Marea", "Faro", "Copo",
+	"Daga", "Hollín", "Helecho", "Forja", "Lirio", "Granizo", "Halcón", "Zarza", "Alba", "Chispa" }
+local LUGAR_ROL = { TANK = 1, HEALER = 2, DAMAGER = 3 }
+local todosEjemplos
+-- Los `n` ejemplos, en el orden en que saldrían.
+local function ejemplos(n, orden)
+	if n > #EJEMPLOS and not todosEjemplos then
+		todosEjemplos = {}
+		for i, e in ipairs(EJEMPLOS) do todosEjemplos[i] = e end
+		for i, nombreEj in ipairs(NOMBRES_40) do
+			local e = EJEMPLOS[i]
+			todosEjemplos[#EJEMPLOS + i] = { nombreEj, e[2], max(0.45, EJEMPLOS[#EJEMPLOS + 1 - i][3]), e[4] }
+		end
+	end
+	local de, lista = todosEjemplos or EJEMPLOS, {}
+	for i = 1, min(n, #de) do lista[i] = de[i] end
+	if orden == "rol" then
+		table.sort(lista, function(a, b)
+			local x, y = LUGAR_ROL[a[4] or ""] or 4, LUGAR_ROL[b[4] or ""] or 4
+			if x ~= y then return x < y end
+			return a[1] < b[1]
+		end)
+	end
+	return lista
+end
+
 local falsos = {}
 
 -- 1.7.7 (frente G): el tono de cada ejemplo, repartido como en un grupo de
@@ -1540,11 +1663,11 @@ local falsos = {}
 -- (Tonos.lua carga después de este archivo).
 local tonoEjemplo
 local function tonoDe(e)
-	if not tonoEjemplo and M.Tonos then
+	if M.Tonos and not (tonoEjemplo and tonoEjemplo[e]) then
 		tonoEjemplo = {}
-		local clases = {}
-		for i, x in ipairs(EJEMPLOS) do clases[i] = x[2] end
-		for i, t in ipairs(M.Tonos.Repartir(clases)) do tonoEjemplo[EJEMPLOS[i]] = t end
+		local clases, de = {}, todosEjemplos or EJEMPLOS
+		for i, x in ipairs(de) do clases[i] = x[2] end
+		for i, t in ipairs(M.Tonos.Repartir(clases)) do tonoEjemplo[de[i]] = t end
 	end
 	return tonoEjemplo and tonoEjemplo[e] or 1
 end
@@ -1578,6 +1701,7 @@ end
 
 local function pintarFalso(f, e)
 	local c = f.cuerpo
+	f.alfaEjemplo = e
 	c.nombre:SetText(e[1])
 	c.barra:SetMinMaxValues(0, 1)
 	c.barra:SetValue(e[3])
@@ -1589,21 +1713,13 @@ local function pintarFalso(f, e)
 	else
 		M.ColorFalso(c, e, tonoDe(e)) -- 1.3.8 (Color.lua); 1.7.7: con su tono
 		if opt("porcentaje") then
-			c.alfaPalabra = nil
-			c.estado:SetFormattedText("%.0f%%", e[3] * 100)
-			c.estado:Show()
+			ponerPorcentaje(c, e[3] * 100)
 		else
 			c.estado:Hide()
 		end
 	end
-	local coords = ROLES[e[4] or ""]
-	if coords then
-		c.rol:SetTexture(ROLES_TEX)
-		c.rol:SetTexCoord(coords[1], coords[2], coords[3], coords[4])
-		c.rol:Show()
-	else
-		c.rol:Hide()
-	end
+	local deClase = not e[4] and SOLO_PEGAN[e[2]] or nil
+	pintarRol(c, e[4] or (deClase and "DAMAGER"), deClase)
 	if e.amenaza and opt("amenaza") then c.amenaza:Show() else c.amenaza:Hide() end
 	if e.disipar and opt("disipar") then
 		colorBorde(c.disipar, e.disipar[1], e.disipar[2], e.disipar[3], 1)
@@ -1659,22 +1775,23 @@ function M.ProbarClic(boton, marco)
 	local e = M.Mapa()[r]
 	if marco and marco.cuerpo and marco.cuerpo.estado then
 		local c = marco.cuerpo
+		c.alfaPalabra = nil
 		c.estado:SetText(M.NombreAccion and M.NombreAccion(e) or "")
 		c.estado:Show()
 		local token = (marco.alfaToque or 0) + 1
 		marco.alfaToque = token
 		N.Despues(1.6, function()
-			if marco.alfaToque == token and enPrueba then
-				local i
-				for k, x in ipairs(falsos) do if x == marco then i = k break end end
-				if i and EJEMPLOS[i] then pintarFalso(marco, EJEMPLOS[i]) end
-			end
+			if marco.alfaToque == token and enPrueba and marco.alfaEjemplo then pintarFalso(marco, marco.alfaEjemplo) end
 		end)
 	end
 	if M.alProbarClic then M.alProbarClic(r, e, marco) end
 end
 
--- n = 5 o 20 muestra la prueba; nil la quita.
+-- 1.7.9: con la prueba a la vista, los de verdad no se dibujan (con otra medida asomaban detrás). Solo el dibujo:
+-- el botón no se toca, también vale en pelea.
+local function verReales(si) for _, b in ipairs(M.botones) do b.cuerpo:SetShown(si) end end
+
+-- n = 5, 20 o 40 muestra la prueba; nil la quita. (40: con el acomodo de tu banda, aunque estés solo)
 function M.Prueba(n)
 	if n and M.EnCombate() then
 		-- 1.4.9 (U26): el modo prueba se abre al terminar la pelea.
@@ -1684,6 +1801,7 @@ function M.Prueba(n)
 	end
 	if not ancla then return end
 	enPrueba = n
+	verReales(not n)
 	if not prueba then
 		prueba = CreateFrame("Frame", nil, ancla)
 		prueba:SetPoint("TOPLEFT", ancla, "TOPLEFT", 0, 0)
@@ -1696,13 +1814,16 @@ function M.Prueba(n)
 		M.Avisar()
 		return
 	end
-	local w, h, esp, porCol, crecer = M.Medidas()
+	local deBanda = n > 20 and M.Tamanos and M.Tamanos.DeBanda() or nil
+	local w, h, esp, porCol, crecer = M.Medidas(deBanda)
+	local orden = deBanda and deBanda.orden or opt("orden")
 	-- 1.3.7: la prueba de banda (más de 5) con «una columna por grupo» se acomoda
 	-- igual que la banda de verdad: de 5 en 5, un grupo por columna (o fila).
-	if n > 5 and M.ModoGrupos() then porCol = 5 end
-	for i = 1, #EJEMPLOS do
-		local f = falso(i)
-		if i <= n then
+	if n > 5 and M.ModoGrupos(orden) then porCol = 5 end
+	local lista = ejemplos(n, n > 5 and orden or nil)
+	for i = 1, max(#lista, #falsos) do -- (solo se arman los que se van a ver)
+		local f = i <= #lista and falso(i) or falsos[i]
+		if i <= #lista then
 			local col, fila = floor((i - 1) / porCol), (i - 1) % porCol
 			local x, y
 			if crecer == "derecha" then
@@ -1714,7 +1835,7 @@ function M.Prueba(n)
 			f:SetPoint("TOPLEFT", prueba, "TOPLEFT", x, y)
 			f:SetSize(w, h)
 			ajustarCuerpo(f.cuerpo, w, h)
-			pintarFalso(f, EJEMPLOS[i])
+			pintarFalso(f, lista[i])
 			f:Show()
 		else
 			f:Hide()
@@ -1733,9 +1854,8 @@ function M.EnPrueba() return enPrueba end
 -- 1.3.8: volver a pintar los marcos de prueba (al cambiar el color).
 function M.RepintarPrueba()
 	if not enPrueba then return end
-	for i = 1, math.min(enPrueba, #EJEMPLOS) do
-		local f = falsos[i]
-		if f then pintarFalso(f, EJEMPLOS[i]) end
+	for _, f in ipairs(falsos) do
+		if f:IsShown() and f.alfaEjemplo then pintarFalso(f, f.alfaEjemplo) end
 	end
 end
 
@@ -1878,7 +1998,7 @@ local function todos(fn)
 end
 
 N.Evento("PLAYER_TARGET_CHANGED", function() todos(objetivo) end)
-N.Evento("PLAYER_ROLES_ASSIGNED", function() todos(rol) M.ProgramarTanques() end)
+N.Evento("PLAYER_ROLES_ASSIGNED", function() todos(rol) M.ProgramarTanques() M.Reordenar() end)
 N.Evento("GROUP_ROSTER_UPDATE", function()
 	M.RelojAlcance()
 	todos(rol)
@@ -1896,6 +2016,7 @@ N.Evento("PLAYER_REGEN_DISABLED", function()
 	-- La prueba no sirve en una pelea: se quita y quedan tus marcos de verdad.
 	if enPrueba and prueba then
 		enPrueba = nil
+		verReales(true)
 		prueba:Hide()
 		if asa and not moviendo then asa:Hide() end
 	end

@@ -2522,7 +2522,7 @@ renderSearch = function(vieja)
 		searchView.psRes = { q = query, groups = groups, count = count, suggestions = suggestions }
 	end
 	-- Alfa (1.3.2): unos pocos por grupo (los que más coinciden) y «N más».
-	if searchView.psQuery ~= query then searchView.psQuery, searchView.psOpen = query, {} end
+	if searchView.psQuery ~= query then searchView.psQuery, searchView.psOpen, searchView.psArriba = query, {}, true end
 	local sections = {}
 	-- 1.5.9: primero lo que puedes hacer.
 	local hacer = corta and {} or O.BuscarAcciones(query)
@@ -2568,6 +2568,9 @@ renderSearch = function(vieja)
 		hideViews()
 		searchView:Show()
 	end
+	-- 1.7.9: otra búsqueda (o recién llegas de una página) empieza arriba: con la página bajada, lo primero no se veía.
+	if searchView.psArriba or not searchView.psEnBusqueda then P.DesplazarA(win.Scroll, 0) end
+	searchView.psArriba = nil
 	esconderSueltos()
 	searchView.psAbajo, searchView.psVieja = nil, vieja
 	local y = layoutSections(searchView, sections, 16)
@@ -2769,7 +2772,8 @@ local SECCIONES = {
 	{ key = "planes", label = "Planes", icon = "ic-lista", pages = { "planes" } },
 	{ key = "oficios", label = "Oficios y oro", icon = "sec-oficios", pages = { "oficios", "recoleccion", "pesca", "comercio" },
 		nombres = { recoleccion = "Juntar", pesca = "Pescar", comercio = "Vender y subastar" } },
-	{ key = "personaje", label = "Mi personaje", icon = "sec-personaje", pages = { "builds", "combate", "curacion", "bolsas", "dia" } },
+	{ key = "personaje", label = "Mi personaje", icon = "sec-personaje", pages = { "builds", "combate", "curacion", "bolsas", "dia" },
+		nombres = { curacion = "Grupo y curación" } },
 	{ key = "mundo", label = "Mapa", icon = "ic-mapa", pages = { "mundo" }, nombres = { mundo = "Mapa" }, abre = abrirMapaAlfa },
 	{ key = "manada", label = "Manada", icon = "sec-manada", pages = { "manada", "lya" }, nombres = { manada = "Mi manada" } },
 }

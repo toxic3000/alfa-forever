@@ -134,7 +134,7 @@ curacion	curacion.alto	Alto
 curacion	curacion.porColumna	Compañeros por columna	Cuántos van en cada columna (o fila) antes de empezar otra. 5 es un grupo por columna.
 curacion	curacion.crecer	Crecen hacia	
 curacion	curacion.porTamano	Medidas según tu grupo	
-curacion		Banda compacta	En banda, marcos chicos (72 × 26) para que quepan los 40.
+curacion		Acomodo en banda	Cómo se ordena tu banda. Solo cambia la banda: solo y en grupo siguen igual.
 curacion	curacion.orden	Orden	
 curacion	curacion.porGrupos	En banda, un grupo por columna	Cada grupo de la banda en su propia columna (o fila), como en la ventana de banda. Con el orden por grupo.
 curacion		Volver a su lugar	Pone los marcos donde estaban al instalar Alfa.

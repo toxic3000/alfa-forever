@@ -1,0 +1,13 @@
+{
+  "Botín por jefe": "依首領查看掉落",
+  "Elige la banda o mazmorra y el jefe: todo lo que suelta.": "選擇團隊副本或地城，再選首領：顯示其全部掉落。",
+  "Todos los jefes": "所有首領",
+  "Sin saber de qué jefe": "首領未確認",
+  "visto en %d de %d veces": "見過 %d 次（共 %d 次）",
+  "Alfa todavía no ha visto qué suelta. Se llena solo cuando caiga en tu banda.": "Alfa 還沒見過這裡的掉落。你的團隊掉落物品後，清單會自動補齊。",
+  "Lo que cayó en tus bandas, por jefe": "你的團隊副本掉落，依首領",
+  "Vence a un jefe en banda y reparte su botín: se marca solo.": "擊敗一個團隊首領並分配戰利品：會自動標記。",
+  "el historial de tiradas": "擲骰紀錄",
+  "el aviso del jefe": "首領戰利品提示",
+  "el cuerpo del jefe": "首領的屍體"
+}

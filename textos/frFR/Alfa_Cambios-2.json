@@ -73,7 +73,6 @@
  "En vuelo: la flecha sigue al bajar.": "En vol : la flèche reprend à l'atterrissage.",
  "Encanta tu arma antes de pelear.": "Enchante ton arme avant de combattre.",
  "Encantada": "Enchantée",
- "Enciéndelos en la página Curación.": "Activez-les sur la page Soins.",
  "Entereza": "Robustesse",
  "Esa cadena no trae ninguna estadística que Alfa puntúe.": "Cette chaîne ne contient aucune statistique notée par Alfa.",
  "Escala de estadísticas": "Échelle de statistiques",
@@ -248,5 +247,6 @@
  "Zona o raza": "Zone ou race",
  "mejor en %d": "idéal au niveau %d",
  "¿Qué buscas?": "Que cherches-tu ?",
- "La página Curación está apagada.": "La page Soins est désactivée."
+ "La página Grupo y curación está apagada.": "La page Soins est désactivée.",
+ "Enciéndelos en la página Grupo y curación.": "Activez-les sur la page Soins."
 }

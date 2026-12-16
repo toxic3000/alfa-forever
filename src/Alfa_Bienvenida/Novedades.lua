@@ -37,11 +37,11 @@ M.NOVEDADES = {
 M.NOTAS = {
 	{ version = "1.7.9", titulo = "Sin tirones", puntos = {
 		{ "ic-reloj", "Al terminar una pelea, al abrir Alfa, el banco o una mazmorra, el trabajo se reparte en varios momentos: el juego ya no se traba." },
-		{ "ic-mazmorra", "Dentro de una mazmorra, Alfa ya no pregunta una y otra vez lo que el juego esconde ahí: tu daño sale de tu propia fila y los nombres esperan a que salgas.", "mazmorras" },
+		{ "ic-manada", "Tu banda, ordenada por rol: tanques, sanadores y daño, cada quien con su ícono. Se elige en «Acomodo en banda» y sirve aunque no cures.", "curacion" },
 		{ "ic-flecha", "Con el recuadro cerrado, la flecha dice lo que falta de tu misión y su clic derecho trae «Tus misiones ›». Elegir una ya no te reabre el recuadro.", "rutas" },
 		{ "ic-misiones", "Mis misiones: cada una con su nivel en color, «Ir» en cada zona y las grises al final. Dentro de una mazmorra, lo de ahí y «Lo que cae aquí».", "rutas" },
 		{ "ic-mapa", "En el mapa, una sola capa para quien te da misiones, dónde caíste hoy y la lupa entiende coordenadas como «45 60». Tras abrirlo, los élites rojos también en el minimapa." },
-		{ "ic-buscar", "La Enciclopedia filtra sin trabarse y trae el filtro Zona. El buscador de Alfa encuentra también tus misiones y lo que llevas en bolsas y banco." },
+		{ "ic-enciclopedia", "Botín por jefe en la Enciclopedia: elige la banda y el jefe, o busca. En las bandas nuevas se llena solo con lo que cae en la tuya.", "enciclopedia" },
 		{ "ic-lobo", "Lya: en el nivel 40 te ofrece el plan de tu primera montura y, si vas solo a una mazmorra, te da consejos para uno y el nivel del jefe que te ganó." },
 	} },
 	{ version = "1.7.8", titulo = "Sin tropiezos", puntos = {
