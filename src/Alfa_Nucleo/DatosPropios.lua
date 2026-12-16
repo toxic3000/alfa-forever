@@ -1325,7 +1325,7 @@ end
 function AD.Fiesta(ref)
 	ref = tonumber(ref)
 	if not ref or ref == 0 then return nil end
-	local clave = "f:" .. ref
+	local clave = "fi:" .. ref -- (1.7.9: era "f:", la misma de AD.FuentesDe: un objeto con el número de un PNJ de fiesta salía sin fuentes)
 	if cache[clave] then return cache[clave] end
 	local s = linea(ref > 0 and "pnj_fiesta" or "obj_fiesta", ref > 0 and ref or -ref)
 	if not s then return nil end

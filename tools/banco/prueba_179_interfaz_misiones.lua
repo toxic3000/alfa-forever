@@ -210,3 +210,4 @@ PASO("68: la que sigues va primero en su lista", function()
   Se.Actual = antes
   rehacer()
 end)
+PRUEBA_FIN("1.7.9 interfaz misiones")

@@ -8,6 +8,9 @@ todas las páginas en los 3 estilos, el mapa (zoom, arrastre, bordes, capas,
 tamaño), las ventanas de cada módulo, Lya, combate y eventos. Después corre las
 escenas de la galería para el detector de textos cortados.
 
+1.7.9: con candado. Avisa a los 15 minutos, se corta sola a los 30 o con 3 escenas atoradas, y dice en qué
+línea se quedaron (código 3; ALFA_PRUEBA_TOPE_MIN=n cambia el tope). Se comprueba con tools/prueba_candado.py.
+
 Termina con código 1 si hay algún error de Lua o algún texto CORTADO. El banco
 corre en otro proceso que se corta si pasa de 3 GB o de 5 minutos (un marco de
 Blizzard que el banco no simula puede comerse la memoria).
@@ -55,6 +58,13 @@ TOPE_MB, TOPE_S = 3000, 300
 # Bienvenida ni Mazmorras) y prueba otra vez cada mudo como lo usa el jugador: con 8 escenas
 # a la vez no cabía en los 5 minutos de siempre.
 TOPES_S = {"prueba_botones.lua": 600}
+# 1.7.9 (el candado, pedido de Toxic): el tope era por escena y nunca por el total. El 16/12 una función que se llamaba a
+# sí misma dejó 45 entradas al juego dando vueltas 5 minutos cada una, y dos veces: 7 horas sin decir nada. Ahora:
+#   * una escena que se corta dice en qué línea iba (ATASCO, tools/banco/run.py) y no se vuelve a correr si iba atorada;
+#   * con ATORADAS_MAX atoradas, o a los TOPE_TOTAL_MIN minutos, la prueba entera se corta, dice dónde y sale con 3;
+#   * a los AVISO_MIN minutos avisa qué sigue corriendo.
+# ALFA_PRUEBA_TOPE_MIN=n cambia el tope total (0 no lo quita: vuelve al de fábrica).
+AVISO_MIN, TOPE_TOTAL_MIN, ATORADAS_MAX, ATASCO_ANTES_S = 15, 30, 3, 15
 DIST = pathlib.Path(os.environ.get("ALFA_DIST") or RAIZ / "dist")
 
 
@@ -157,11 +167,73 @@ def correr(escena: str, entorno: dict | None = None, modulos: str | None = None,
             shutil.rmtree(copia, ignore_errors=True)
 
 
+class Candado:
+    """Lo que corre ahora y lo que se atoró; `vigilar` corta la prueba entera (solo desde main)."""
+
+    def __init__(self):
+        self.vivas, self.atoradas, self.llave, self.grupo = {}, [], threading.Lock(), None
+
+    def entra(self, p, escena):
+        with self.llave:
+            self.vivas[p.pid] = (escena, time.time())
+
+    def sale(self, p, escena, cortado, salida):
+        with self.llave:
+            self.vivas.pop(p.pid, None)
+            if cortado:
+                self.atoradas.append((escena, cortado, next((l for l in salida if l.startswith("ATASCO:")), "")))
+
+    def estado(self) -> list:
+        with self.llave:
+            vivas, atoradas = list(self.vivas.values()), list(self.atoradas)
+        ahora = time.time()
+        return ([f"   sigue: {e}, {ahora - t:.0f} s" for e, t in sorted(vivas, key=lambda x: x[1])]
+                + [f"   atorada: {e} ({c})" + (f"\n      {a[:600]}" if a else "") for e, c, a in atoradas])
+
+    def por_que(self, pasado_s: float, tope_s: float) -> str:
+        """-> por qué hay que cortar ya, o "" si puede seguir."""
+        if len(self.atoradas) >= ATORADAS_MAX:
+            return f"{len(self.atoradas)} escenas se atoraron (tope {ATORADAS_MAX}): algo se queda dando vueltas"
+        if pasado_s > tope_s:
+            return f"pasó el tope de {tope_s / 60:.0f} minutos para toda la prueba"
+        return ""
+
+    def vigilar(self, inicio: float, cortar):
+        tope_s = tope_total_min() * 60
+        avisado = False
+        while True:
+            time.sleep(2)
+            pasado = time.time() - inicio
+            razon = self.por_que(pasado, tope_s)
+            if razon:
+                print("\n".join([f"CANDADO: prueba cortada a los {pasado / 60:.0f} min: {razon}"] + self.estado()
+                                + ["RESULTADO: con problemas (cortada por el candado)"]), flush=True)
+                cortar()
+                return
+            if not avisado and pasado > min(AVISO_MIN * 60, tope_s / 2):
+                avisado = True
+                print("\n".join([f"CANDADO: lleva {pasado / 60:.0f} min (lo normal son de 5 a 8); se corta a los "
+                                 f"{tope_s / 60:.0f}"] + self.estado()), flush=True)
+
+
+CANDADO = Candado()
+
+
+def tope_total_min() -> float:
+    try:
+        return float(os.environ.get("ALFA_PRUEBA_TOPE_MIN") or 0) or TOPE_TOTAL_MIN
+    except ValueError:
+        return TOPE_TOTAL_MIN
+
+
 def _correr(escena: str, entorno: dict, modulos, dist):
     codigo = ("import sys, runpy; sys.path.insert(0, %r); sys.argv = ['run.py', %r, %r, %r]; "
               "runpy.run_path(%r, run_name='__main__')" % (str(SITE), str(dist), modulos or MODULOS, escena, str(RAIZ / "tools" / "banco" / "run.py")))
+    tope_s = TOPES_S.get(escena, TOPE_S)
     p = subprocess.Popen([sys.executable, "-u", "-c", codigo], cwd=RAIZ, stdout=subprocess.PIPE,
-                         stderr=subprocess.STDOUT, env={**os.environ, "PYTHONUNBUFFERED": "1", "PYTHONIOENCODING": "utf-8", **(entorno or {})})
+                         stderr=subprocess.STDOUT, env={"BANCO_ATASCO_S": str(max(1, tope_s - ATASCO_ANTES_S)), **os.environ,
+                                                        "PYTHONUNBUFFERED": "1", "PYTHONIOENCODING": "utf-8", **(entorno or {})})
+    CANDADO.entra(p, escena)
     inicio, salida = time.time(), []
     hilo = threading.Thread(target=lambda: salida.extend(p.stdout.read().decode("utf-8", "replace").splitlines()))
     hilo.start()
@@ -173,12 +245,13 @@ def _correr(escena: str, entorno: dict, modulos, dist):
         except subprocess.TimeoutExpired:
             pass
         mb = memoria_mb(p)
-        if mb > TOPE_MB or time.time() - inicio > TOPES_S.get(escena, TOPE_S):
+        if mb > TOPE_MB or time.time() - inicio > tope_s:
             p.kill()
             p.wait()
             cortado = f"cortado {'por memoria ' if mb > TOPE_MB else ''}a los {time.time() - inicio:.0f} s con {mb} MB"
             break
     hilo.join(10)
+    CANDADO.sale(p, escena, cortado, salida)
     return salida, cortado
 
 
@@ -967,6 +1040,11 @@ def malas_de(salida: list, cortado) -> list:
     return malas
 
 
+def atorada(salida: list, cortado) -> bool:
+    """¿Se cortó dando vueltas (1.7.9)? Esa no se repite: sola tardaría otra vez todo el tope."""
+    return bool(cortado) and any(l.startswith("ATASCO:") for l in salida)
+
+
 def por_tiempo(malas: list) -> bool:
     """¿Todo lo que falló es un tiempo? (Lo demás no se repite: falla a la primera.)"""
     return bool(malas) and all(TIEMPO_RE.search(m) and "SIN FIN" not in m and "por memoria" not in m for m in malas)
@@ -982,7 +1060,7 @@ def decir_escena(escena: str, salida: list, cortado) -> bool:
     if escena != "prueba.lua":
         print("--", escena)
     for l in salida:
-        if l.startswith(("FALLA EN", "   ", "AVISO", "PRUEBA:", "errores al entrar", "ERROR", "CASO ")):
+        if l.startswith(("FALLA EN", "   ", "AVISO", "PRUEBA:", "errores al entrar", "ERROR", "CASO ", "ATASCO:")):
             print(l)
     if cortado:
         print("PRUEBA CORTADA:", escena, cortado)
@@ -1042,10 +1120,14 @@ def _cuenta_nuestra():
     k = ctypes.WinDLL("kernel32")
     k.CreateJobObjectW.restype = k.GetCurrentProcess.restype = wt.HANDLE
     k.AssignProcessToJobObject.argtypes = [wt.HANDLE, wt.HANDLE]
+    k.TerminateJobObject.argtypes = [wt.HANDLE, wt.UINT]
     k.QueryInformationJobObject.argtypes = [wt.HANDLE, ctypes.c_int, ctypes.c_void_p, wt.DWORD, ctypes.c_void_p]
     grupo = k.CreateJobObjectW(None, None)
     if not (grupo and k.AssignProcessToJobObject(grupo, k.GetCurrentProcess())):
         return lambda: 0.0
+
+    # (1.7.9: con el candado se van de un golpe esta prueba y todo lo que abrió; nada queda vivo detrás)
+    CANDADO.grupo = lambda: k.TerminateJobObject(grupo, 3)
 
     def cuanto():
         c = _Cuentas()
@@ -1088,6 +1170,13 @@ def main() -> int:
     malo = False
     salen = 0
 
+    def cortar():
+        sys.stdout.flush()
+        if CANDADO.grupo:
+            CANDADO.grupo()
+        os._exit(3)
+    threading.Thread(target=CANDADO.vigilar, args=(inicio, cortar), daemon=True).start()
+
     # prueba.lua y las pruebas de cada área (tools/banco/prueba_*.lua).
     escenas = ["prueba.lua"] + sorted(x.name for x in (RAIZ / "tools" / "banco").glob("prueba_*.lua"))
     galerias = ("galeria.lua", "galeria110.lua")
@@ -1116,7 +1205,7 @@ def main() -> int:
         for escena in escenas:
             salida, cortado = futuro_escena[escena].result()
             malas = malas_de(salida, cortado)
-            if por_tiempo(malas):
+            if por_tiempo(malas) and not atorada(salida, cortado):
                 print("--", escena)
                 print(f"   se pasó de tiempo con las demás corriendo: se repite sola al final ({_limpia(malas[0])})")
                 con_tiempo.append((escena, malas))

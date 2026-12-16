@@ -245,6 +245,7 @@ end)
 
 PASO("O13: K.Hex guardado por token hasta repintar", function()
   local color, n = K.Color, 0
+  K.Repintar() -- (1.7.9: otro pudo pedirlo antes y ya está guardado: se empieza de cero)
   K.Color = function(...) n = n + 1 return color(...) end
   local a = K.Hex("acento")
   for _ = 1, 10 do K.Hex("acento") end

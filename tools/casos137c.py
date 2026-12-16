@@ -103,6 +103,8 @@ def correr_casos(correr, modulos: str):
         todo.append(f"CASO {nombre}")
         todo += salida
         cortado = cortado or (c and f"{nombre}: {c}")
+        if c:
+            break  # (1.7.9: uno atorado basta; antes los 37 se atoraban uno tras otro, 5 minutos cada uno)
         try:
             guardadas = archivo.read_text(encoding="utf-8")
         except OSError:

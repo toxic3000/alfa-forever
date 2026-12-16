@@ -93,6 +93,22 @@ def main_una() -> int:
     if reloj:
         lua.globals().os.clock = reloj  # (antes de mock.lua: PERFIL_RELOJ y debugprofilestop salen de aquí)
     named = lua.eval("function(src, name) local f, e = loadstring(src, '@' .. name) if not f then error(e) end return f() end")
+    # 1.7.9 (candado): BANCO_ATASCO_S=n: si la escena pasa de n segundos, dice UNA vez en qué línea va («ATASCO: ...») y sigue;
+    # tools/prueba.py lo enseña al cortarla. El gancho va en cada corrutina (en Lua 5.1 cada una tiene el suyo).
+    atasco = float(os.environ.get("BANCO_ATASCO_S") or 0)
+    if atasco > 0:
+        import time as _reloj
+        fin = _reloj.time() + atasco
+        lua.eval("""function(paso, decir)
+          local sethook, traza, dicho = debug.sethook, debug.traceback, false
+          local function gancho()
+            if not dicho and paso() then dicho = true; decir(traza("", 2)) end
+          end
+          sethook(gancho, "", 5000000)
+          local crear = coroutine.create
+          coroutine.create = function(fn) local co = crear(fn); if not dicho then sethook(co, gancho, "", 5000000) end return co end
+        end""")(lambda: _reloj.time() > fin,
+                lambda t: print("ATASCO: " + " < ".join(x.strip() for x in str(t).splitlines()[1:] if x.strip() and "stack traceback" not in x)[:1500], flush=True))
     named((HERE / "mock.lua").read_text(encoding="utf-8"), "mock.lua")
     named((HERE / "api.lua").read_text(encoding="utf-8"), "api.lua")
     named((HERE / "dump.lua").read_text(encoding="utf-8"), "dump.lua")

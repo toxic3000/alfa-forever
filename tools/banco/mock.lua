@@ -9,6 +9,15 @@ end
 -- Frames keep their anchors and sizes and resolve real rectangles; font
 -- strings measure text roughly; unknown globals are "comodin" stand-ins.
 
+-- 1.7.9: el banco vive siempre el mismo día (14/12/2026, mediodía; el reloj sí corre). Con la fecha de la PC, el 16/12
+-- empezó la Fiesta de Invierno y cinco escenas fallaron sin que nadie tocara nada. BANCO_FECHA=real usa la de hoy.
+if not (os.getenv and os.getenv("BANCO_FECHA") == "real") then
+  local ahora, fecha = os.time, os.date
+  local corre = ahora({ year = 2026, month = 12, day = 14, hour = 12, min = 0, sec = 0 }) - ahora()
+  os.time = function(t) if t then return ahora(t) end return ahora() + corre end
+  os.date = function(f, t) return fecha(f or "%c", t or os.time()) end
+end
+
 local real = { string=string, table=table, math=math, pairs=pairs, ipairs=ipairs,
   type=type, tostring=tostring, tonumber=tonumber, select=select, next=next,
   pcall=pcall, xpcall=xpcall, error=error, assert=assert, unpack=unpack,

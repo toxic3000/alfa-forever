@@ -51,6 +51,7 @@ local E = {
   OpenTab = function(id, activar) return G.AbrirPestana(id, activar) end,
 }
 local EC = Ru.EnCurso
+Ru.EnCurso.PASADA = 100 -- (1.7.9, 34: las guías muy pasadas de tu nivel se guardan solas; aquí se prueban las pestañas)
 local MAXI = G.MAX_PESTANAS -- (1.6.0: 5; antes 12)
 
 ---------------------------------------------------------------------------

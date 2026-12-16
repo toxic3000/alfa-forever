@@ -48,7 +48,7 @@ PASO("los primeros 30 s también se vigilan, aparte", function()
   UpdateAddOnMemoryUsage = function() lento = lento + 30 ultimo.todos, ultimo.Alfa = 33, 31 end
   for _ = 1, 340 do
     CUADRO_JUEGO(0.1)
-    if e().mem then break end
+    if e().entrada or e().arranque then break end -- (1.7.9, 17: la memoria se cuenta bajo la pantalla de carga; los 30 s, aquí)
   end
   CUADRO_JUEGO(0.1)
   ultimo.todos, ultimo.Alfa = 2, 1

@@ -4242,7 +4242,7 @@ do
 	function V.Controles(...) return O.Controls(...) end
 	function V.RestablecerPagina(...) return O.ResetPage(...) end
 	function V.PestanaSiguiente(...) return O.StepTab(...) end
-	function V.Puerta(...) return O.Puerta(...) end
+	-- Puerta ya se llama así. (1.7.9: V ES O: una línea «V.X llama a O.X» con el mismo nombre se llama a sí misma y congela el juego.)
 	B.Ventana = V
 	B.Publicar("Ventana")
 end

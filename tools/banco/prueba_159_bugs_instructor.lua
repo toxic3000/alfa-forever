@@ -69,7 +69,7 @@ PASO("a un nivel non, nada; con «Cada nivel», sí; con «Apagado», nunca", fu
   REVISA(subir(38) == 1, "con «Cada nivel», en el 38 debía salir uno y salió: " .. lista())
   REVISA(subir(39) == 1, "con «Cada nivel», en el 39 debía salir uno y salió: " .. lista())
   N.PonerAjuste("behavior.trainReminder", "off")
-  REVISA(subir(40) == 0, "apagado, salió: " .. lista())
+  REVISA(subir(42) == 0, "apagado, salió: " .. lista())
   N.PonerAjuste("behavior.trainReminder", "2")
 end)
 

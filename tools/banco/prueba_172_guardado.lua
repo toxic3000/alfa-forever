@@ -57,7 +57,10 @@ PASO("al salir, sin la copia doble de las historias", function()
   FIRE_EVENT("PLAYER_LEAVING_WORLD") FIRE_EVENT("PLAYER_LOGOUT")
   local h = N.Datos("lya").historias
   local n = 0 for _ in pairs(h.q) do n = n + 1 end
-  REVISA(n == 120, "Lya perdió historias: quedan " .. n)
+  -- (1.7.9, 76: el tope bajó a 60 000 letras: se van las más viejas, pero nunca más de las que hacen falta)
+  local letras = 0
+  for _, r in pairs(h.q) do letras = letras + #(r.t or "") + #(r.d or "") end
+  REVISA(n < 120 and letras <= 60000 and letras > 50000, "Lya se pasa del tope o perdió de más: quedan " .. n .. " con " .. letras .. " letras")
   local r = N.RespaldoDeDatos()
   REVISA(r and r.datos and r.datos.lya and r.datos.lya.recuerdo == "el primer día", "la copia de lo valioso no trae lo de Lya")
   REVISA(r and r.datos and r.datos.lya and not r.datos.lya.historias, "la copia repite las historias")

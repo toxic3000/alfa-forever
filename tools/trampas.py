@@ -399,8 +399,25 @@ def propaga_sin_mirar(limpio: str, crudo: str) -> list[tuple[int, str]]:
 ACEPTADAS = RAIZ / "tools" / "trampas.json"
 
 
+_REENVIO = re.compile(r"\bfunction\s+(\w+)\.(\w+)\s*\([^)]*\)\s*return\s+(\w+)\.(\w+)\s*\([^)]*\)\s*end\b")
+
+
+def se_llama_sola(limpio: str) -> list[tuple[int, str]]:
+    """1.7.9: `local V = O` y luego `function V.Puerta(...) return O.Puerta(...) end`: V ES O, así que se llama a sí misma
+    y el juego se congela al usarla (Options.lua lo tuvo; abrir la ventana no terminaba nunca)."""
+    out = []
+    for m in _REENVIO.finditer(limpio):
+        a, fa, b, fb = m.groups()
+        if fa != fb:
+            continue
+        alias = [x for x in re.finditer(r"\blocal\s+%s\s*=\s*([\w.]+)[ \t]*(?=\n|;|$)" % re.escape(a), limpio[:m.start()])]
+        if a == b or (alias and alias[-1].group(1) == b):
+            out.append((limpio.count("\n", 0, m.start()) + 1, f"{a}.{fa}"))
+    return out
+
+
 def revisar() -> list[tuple]:
-    """-> [(archivo, línea, clase, mensaje)]; clase: and | ShowUIPanel | pairs | cierraChat | AddMessage | ConfirmTalentWipe | secreto | propagar."""
+    """-> [(archivo, línea, clase, mensaje)]; clase: and | ShowUIPanel | pairs | cierraChat | AddMessage | ConfirmTalentWipe | secreto | propagar | sola."""
     hallazgos = []
     for base in BASES:
         carpeta = RAIZ / base
@@ -435,6 +452,9 @@ def revisar() -> list[tuple]:
                 if m and not re.search(r"(?:Leer|LeerNumero)\s*\([^()]*$", linea[:m.start()]):
                     hallazgos.append((rel, n, "secreto", f"«Leer({m.group(1)}) or {m.group(1)}» devuelve el secreto cuando la "
                                                          "lectura lo calla (usa solo N.LeerNumero / N.Leer)"))
+            for n, x in se_llama_sola(limpio):
+                if not ok(n):
+                    hallazgos.append((rel, n, "sola", f"«{x}» se llama a sí misma para siempre (los dos nombres son la misma tabla)"))
             for n in bucles_que_ceden(limpio):
                 if not ok(n):
                     hallazgos.append((rel, n, "pairs", "pairs() en un bucle que cede (saca la lista de claves antes)"))

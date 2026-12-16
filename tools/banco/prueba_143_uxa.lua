@@ -391,6 +391,7 @@ end)
 PASO("UX-A21: «Respaldos» sin ninguno lo explica", function()
   local real = N.Respaldos
   N.Respaldos = function() return {} end
+  Bv.masCopias = true -- (1.7.9, 67: plegada; aquí, con «Más»)
   A.UI.ShowOptions("bienvenida")
   TIEMPO(1)
   local win = rawget(_G, "AlfaOptions")
