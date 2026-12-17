@@ -88,8 +88,11 @@ local DIARIO = {
 		search = "world map key, M, dungeon map, tecla" },
 	{ kind = "toggle", key = ID .. ".mapaDentro", label = L["Botón del mapa por dentro en el mapa del juego"],
 		help = L["Dentro de una mazmorra, el mapa del juego trae un botón para abrir su plano con zoom, sus pisos y tu avance por jefes. También con su tecla."] },
-	{ kind = "toggle", key = ID .. ".historial", label = L["Anotar el botín de mi grupo"],
-		help = L["Quién se llevó qué y con qué tirada, de lo que el juego ya pone en tu chat. Lo ves en Tu progreso; no se anuncia nada."] },
+	{ kind = "toggle", key = ID .. ".historial", label = L["Anotar las tiradas de mi grupo"],
+		help = L["Quién eligió necesidad, codicia o pasó en cada objeto, con su número y quién ganó. Lo ves en Tu progreso > Tiradas; no se anuncia nada."] },
+	-- 1.8.0: la tarjeta junto a la ventana de tirada del juego (TarjetaTirada.lua)
+	{ kind = "toggle", key = ID .. ".tarjetaTiradas", label = L["Ver las tiradas mientras se tira"],
+		help = L["Junto a la ventana de tirada del juego, quién eligió dado, moneda o pasó, con su número y quién va ganando. Se va sola 20 segundos después."] },
 	{ kind = "button", label = L["Borrar todo mi progreso"], button = L["Borrar"], icon = "reset", danger = true,
 		help = L["Jefes vencidos, mazmorras hechas y botín anotado de este personaje. No toca tus ajustes."],
 		confirm = true, confirmTitle = L["¿Borrar todo tu progreso?"], confirmAction = L["Borrar"],

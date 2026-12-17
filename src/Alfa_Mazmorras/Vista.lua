@@ -40,13 +40,15 @@ local V = {}
 M.V = V
 
 local estado = {
-	vista = "inicio",     -- inicio | mazmorra | progreso
+	vista = "inicio",     -- inicio | mazmorra | progreso | tiradas | tirada (1.8.0, VistaTiradas.lua)
 	clave = nil,          -- la mazmorra abierta
 	pestana = "resumen",  -- resumen | jefes | botin | misiones | consejos
 	rango = nil,          -- el rango elegido en Inicio
 	spoiler = {},         -- key:jefe -> sus consejos a la vista sin descubrirlo
 	extra = {},           -- key:jefe -> su botín poco probable a la vista
 	hechas = false,       -- Misiones: las hechas a la vista
+	tirada = nil,         -- 1.8.0: la tirada abierta (Ti.Clave)
+	tiradasVer = nil,     -- 1.8.0: cuántas tiradas a la vista (de 20 en 20)
 }
 V.estado = estado
 
@@ -1249,10 +1251,11 @@ local function construirProgreso(padre)
 	g.SecBotin = g:Agregar(K.Seccion(g, L["Botín obtenido"]))
 	g.Botin = g:Agregar(K.Rejilla(g, { min = 280, gap = ESP.s }), { espacio = ESP.m })
 	-- 1.3.7: el botín de tu grupo, con quién se lo llevó y su tirada (BotinGrupo.lua).
-	g.SecGrupo = g:Agregar(K.Seccion(g, L["Botín de tu grupo"]))
+	-- 1.8.0: «Tiradas», con todos los que tiraron (Tiradas.lua); un clic abre el detalle (VistaTiradas.lua).
+	g.SecGrupo = g:Agregar(K.Seccion(g, L["Tiradas"]))
 	g.NotaGrupo = g:Agregar(Pz.Nota(g, "pequeno", "textoTenue"), { espacio = ESP.s })
-	g.NotaGrupo:Set(L["Quién se llevó qué en tus mazmorras y bandas, y con qué tirada. Solo lo ves tú: Alfa no anuncia nada."])
-	g.Grupo = g:Agregar(K.Rejilla(g, { min = 280, gap = ESP.s }), { espacio = ESP.m })
+	g.NotaGrupo:Set(L["Quién eligió dado, moneda o pasó en cada objeto de tu grupo, con su número. Solo lo ves tú: Alfa no anuncia nada."])
+	g.Grupo = g:Agregar(K.Rejilla(g, { min = 280, gap = ESP.s, variante = "compacta" }), { espacio = ESP.m })
 	g.Vacio = g:Agregar(K.Vacio(g, { lobo = "dormido", titulo = L["Todavía no hay progreso"],
 		texto = L["Cuando venzas a tu primer jefe, tu progreso aparecerá aquí."],
 		accion = { texto = L["Ver la de tu nivel"], alClic = function() V.Ir("inicio") end } }))
@@ -1317,20 +1320,15 @@ local function llenarProgreso(g)
 	g.SecBotin:Set(L["Botín obtenido"], { cuenta = #botin })
 	llenarCeldas(g.Botin, celdas)
 	K.Mostrar(g.SecBotin, #celdas > 0)
-	-- El botín de tu grupo, lo último primero (los 24 más recientes).
-	local Hb = M.Historial
-	local hist = Hb and Hb.Lista(24) or {}
-	local cg = {}
-	for _, e in ipairs(hist) do
-		local o = D.Objeto({ id = e.id })
-		cg[#cg + 1] = { id = e.id, nombre = o.nombre, calidad = o.calidad, icono = o.icono,
-			sub = unir({ Hb.Linea(e), e.k and D.Nombre(e.k) or nil, fecha(e.t) }) }
-	end
-	g.SecGrupo:Set(L["Botín de tu grupo"], { cuenta = #cg, enlace = #cg > 0 and { texto = L["Borrar"], alClic = function()
-		K.Dialogo({ titulo = L["¿Borrar el botín de tu grupo?"], peligro = true, texto = L["Se borra la lista de quién se llevó qué. Tu propio botín se queda."],
-			aceptar = L["Borrar"], alAceptar = function() Hb.Borrar() end })
+	-- 1.8.0: las tiradas de tu grupo, las 6 más nuevas (todas en «Ver todas»).
+	local VT, Ti = M.VT, M.Tiradas
+	local cg = VT and VT.Datos(6) or {}
+	local total = Ti and Ti.Cuantas() or 0
+	g.SecGrupo:Set(L["Tiradas"], { cuenta = total, enlace = total > 0 and { texto = L["Ver todas"], alClic = function()
+		if VT then VT.Abrir(nil) end
 	end } or nil })
-	llenarCeldas(g.Grupo, cg)
+	g.Grupo:Llenar(cg)
+	K.Mostrar(g.Grupo, #cg > 0)
 	K.Mostrar(g.SecGrupo, #cg > 0)
 	K.Mostrar(g.NotaGrupo, #cg > 0)
 	K.Mostrar(g.Vacio, not hay and #cg == 0)
@@ -1364,7 +1362,14 @@ local function render()
 	local margen, ancho = N.MargenPagina(), N.AnchoPagina()
 	local raiz
 	local listo, razon = D.Listo()
-	if not listo then
+	-- 1.8.0: las tiradas no necesitan los datos de las mazmorras.
+	if estado.vista == "tiradas" and ui.tiradas then
+		raiz = ui.tiradas
+		M.VT.Llenar(ui.tiradas)
+	elseif estado.vista == "tirada" and ui.tirada then
+		raiz = ui.tirada
+		M.VT.LlenarDetalle(ui.tirada)
+	elseif not listo then
 		raiz = ui.sinDatos
 		llenarSinDatos(ui.sinDatos, razon)
 	elseif estado.vista == "mazmorra" and D.Info(estado.clave) then
@@ -1378,7 +1383,7 @@ local function render()
 		raiz = ui.inicio
 		llenarInicio(ui.inicio)
 	end
-	for _, r in ipairs({ ui.inicio, ui.mazmorra, ui.progreso, ui.sinDatos }) do r:SetShown(r == raiz) end
+	for _, r in ipairs({ ui.inicio, ui.mazmorra, ui.progreso, ui.sinDatos, ui.tiradas, ui.tirada }) do r:SetShown(r == raiz) end
 	raiz:ClearAllPoints()
 	raiz:SetPoint("TOPLEFT", vista, "TOPLEFT", margen, -ESP.base)
 	local h = raiz:Acomodar(ancho)
@@ -1394,6 +1399,10 @@ function V.Construir(view)
 		progreso = construirProgreso(view),
 		sinDatos = K.Vacio(view, { lobo = "dormido" }),
 	}
+	if M.VT then
+		ui.tiradas = M.VT.Construir(view)
+		ui.tirada = M.VT.ConstruirDetalle(view)
+	end
 	view.Refresh = function()
 		local ok, h = N.LlamarCediendo(render) -- (1.7.2: un pcall que puede seguir en el otro cuadro)
 		if not ok then
@@ -1553,6 +1562,8 @@ N.Modulo({
 		enVivoForma = "linea", resumenFin = true,
 		-- 1.3.7: lo que te falta tomar antes de un jefe (Consumibles.lua) y el botín de tu grupo (BotinGrupo.lua)
 		consumibles = true, historial = true,
+		-- 1.8.0: la tarjeta junto a la ventana de tirada del juego (TarjetaTirada.lua)
+		tarjetaTiradas = true,
 		-- 1.3.9: el botón del mapa por dentro en el mapa del juego (MapaDentro.lua)
 		mapaDentro = true,
 		-- 1.4.0 (43): «¿Qué cae aquí para mí?» al entrar (ParaMi.lua)
@@ -1646,6 +1657,11 @@ end, L["La mazmorra para tu nivel; con un nombre, esa mazmorra (también: progre
 D.AlCambiar(function(que)
 	if que == "botin" or que == "historial" then
 		if estado.vista == "progreso" or (estado.vista == "mazmorra" and estado.pestana == "botin") then V.RefrescarPronto(0.5) end
+		return
+	end
+	-- 1.8.0: una tirada nueva o que cambió (Tiradas.lua)
+	if que == "tiradas" then
+		if estado.vista == "progreso" or estado.vista == "tiradas" or estado.vista == "tirada" then V.RefrescarPronto(0.5) end
 		return
 	end
 	if que == "crono" and estado.vista == "mazmorra" and estado.pestana ~= "resumen" then return end

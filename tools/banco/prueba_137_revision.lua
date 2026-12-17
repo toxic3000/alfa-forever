@@ -196,10 +196,12 @@ step("12: «You won: X» es tuyo, no de «You»", function()
   rawset(_G, "LOOT_ITEM", "%s receives loot: %s.")
   rawset(_G, "LOOT_ITEM_SELF", "You receive loot: %s.")
   local link = "|cff0070dd|Hitem:4242::::::::|h[Espada]|h|r"
+  -- (1.8.0: el lector dice «gana» para los dos y `yo` cuando es tuyo; Tiradas.lua pone tu nombre)
+  if Hb.Rearmar then Hb.Rearmar() end
   local r = Hb.Leer("You won: " .. link)
-  check(r and r.tipo == "gane", "«You won» se leyó como de otro: " .. tostring(r and r.tipo) .. " / " .. tostring(r and r.quien))
+  check(r and r.tipo == "gana" and r.yo and r.quien == nil, "«You won» se leyó como de otro: " .. tostring(r and r.tipo) .. " / " .. tostring(r and r.quien))
   local r2 = Hb.Leer("Ana won: " .. link)
-  check(r2 and r2.tipo == "gano" and r2.quien == "Ana", "«Ana won» ya no se lee")
+  check(r2 and r2.tipo == "gana" and r2.quien == "Ana" and not r2.yo, "«Ana won» ya no se lee")
 end)
 
 step("13: tras reiniciar la instancia, vuelta nueva", function()

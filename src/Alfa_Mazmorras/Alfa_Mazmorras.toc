@@ -25,6 +25,9 @@ Reiniciar.lua
 Resumen.lua
 Consumibles.lua
 BotinGrupo.lua
+Tiradas.lua
+TarjetaTirada.lua
+VistaTiradas.lua
 Cotejo.lua
 JefesInvocados.lua
 Rotulos.lua
