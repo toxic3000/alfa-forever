@@ -14,6 +14,8 @@ local SUAVE = os.getenv("NAV_SUAVE") == "1"
 local IDEAL = os.getenv("NAV_IDEAL") == "1" -- (sigue el camino mismo, no la flecha: ¿el modelo de choque es justo?)
 local DETALLE = os.getenv("NAV_DETALLE")
 local FPS = tonumber(os.getenv("NAV_FPS") or "20")
+local LLEGADA_VIEJA = os.getenv("NAV_LLEGADA_VIEJA") == "1"
+local llegoNav = false
 JUGADOR({ bando = BANDO, nivel = 60, vuelos = {} })
 local todas = assert(loadfile(os.getenv("NAV_LISTA")))()
 local cam = CAMINANTE({ c = todas[1][4], wx = todas[1][5], wy = todas[1][6], fps = FPS })
@@ -44,6 +46,7 @@ do
     if v then poner(P.Seguidor.Paso, n, v, 3) poner(P.Seguidor.Nuevo, n, v, 3) end
   end
 end
+AlfaBase.Escuchar("NAV_ARRIVED", function(t) if type(t) == "table" and t.label == "meta" then llegoNav = true end end)
 N.PonerAjuste("nav.travel", false) -- (solo a pie: aquí se mide la flecha, no el plan)
 
 -- la muestra: repartida por distancia
@@ -117,6 +120,22 @@ local function pasaDe(c, R0, C0, S0, x, y)
   return true, R, C, S2
 end
 local function pasa(c, x, y) return con(function() return pasaDe(c, cu.R, cu.C, cu.S, x, y) end) end
+-- (1.8.0: como el juego, nadas si todo piso en que puedes estar es agua honda; antes el banco decía siempre que no y
+-- Piso.lua te sacaba del agua al piso seco de abajo: la flecha te creía en otro piso)
+if os.getenv("NAV_SIN_NADO") ~= "1" then
+  IsSwimming = function()
+    if not (cu.R and cu.S) then return false end
+    return con(function()
+      local alguna = false
+      for k in pairs(cu.S) do
+        local fl = Se.Bandera(cam.c, cu.R, cu.C, k)
+        if not (fl and Se.ClaseDe(fl) == 2) then return false end
+        alguna = true
+      end
+      return alguna
+    end)
+  end
+end
 local function entrar(R, C, S) cu.R, cu.C, cu.S = R, C, S end
 -- ¿se va derecho (a pasos de 1 yd) de ti a (mx, my)?
 local function seVaDerecho(c, x, y, mx, my)
@@ -189,18 +208,27 @@ local function andar(w)
   local id, paso, tipo, c, x1, y1, x2, y2, z, d = unpack(w)
   if z == false then z = nil end
   OLVIDAR_CAMINOS()
+  -- (1.8.0: cada caminata empieza sin los tramos cerrados de la anterior: Se.Cerrar)
+  if Se.OlvidarCierres then Se.OlvidarCierres() end
   cam.vel = VEL_PIE
   cam._ik, cam._iv = nil, nil
   cam:Poner(c, x1, y1, true)
   FIRE_EVENT("ZONE_CHANGED_NEW_AREA")
   cam:Andar(0.5, "quieto")
   sembrarEn(c, x1, y1)
-  med = { andado = 0, choque = 0, atorado = 0, tiembla = 0, atras = 0, muestras = 0, pared = 0, conMira = 0, sube = 0, versiones = 0 }
+  med = { andado = 0, choque = 0, atorado = 0, tiembla = 0, atras = 0, muestras = 0, pared = 0, conMira = 0, sube = 0, versiones = 0,
+    lento = 0, lentoMax = 0, av_cueva = 0, av_cerro = 0 }
   cam:Destino({ c = c, wx = x2, wy = y2, z = z, nombre = "meta" })
   cam:Andar(1, "quieto") sembrarEn(c, cam.x, cam.y)
+  llegoNav = false
+  local m0 = V.MedidasFlecha and V.MedidasFlecha() or {}
+  med.m0 = { atorado = m0.atorado or 0, atorado20 = m0.atorado20 or 0, cierres = m0.cierres or 0, rebuscas = m0.rebuscas or 0 }
   local rumbos = {}
   local px, py = cam.x, cam.y
   local quieto, qx, qy = 0, cam.x, cam.y
+  -- (1.8.0: atorado de verdad = 20 s caminando sin salir de 10 yd a la redonda; el rodeo del caminante va y viene)
+  local lento, lx, ly, lentoContado = 0, cam.x, cam.y, false
+  local ultAviso -- (1.8.0: los avisos de cueva y cuesta de la flecha, al cambiar)
   local rodea
   local hist = {}
   cam._mover = function(self, modo)
@@ -244,6 +272,18 @@ local function andar(w)
     if not moverFisico(self, dn, dw, paso1) then med.choque = med.choque + 1 / self.fps end
     local m = sqrt((self.x - ax) ^ 2 + (self.y - ay) ^ 2)
     med.andado = med.andado + m
+    local gav = V.CaminoFlecha and V.CaminoFlecha()
+    gav = gav and gav.avisa
+    if gav ~= ultAviso then
+      if gav and med["av_" .. gav] then med["av_" .. gav] = med["av_" .. gav] + 1 end
+      ultAviso = gav
+    end
+    if sqrt((self.x - lx) ^ 2 + (self.y - ly) ^ 2) > 10 then lx, ly, lento, lentoContado = self.x, self.y, 0, false
+    else
+      lento = lento + 1 / self.fps
+      if lento > med.lentoMax then med.lentoMax = lento end
+      if lento >= 20 and not lentoContado then lentoContado = true med.lento = med.lento + 1 end
+    end
     -- ¿atorado? 2 s sin alejarte 3 yd
     if sqrt((self.x - qx) ^ 2 + (self.y - qy) ^ 2) > 3 then qx, qy, quieto = self.x, self.y, 0 else quieto = quieto + 1 / self.fps end
     if quieto > 2 then
@@ -256,7 +296,8 @@ local function andar(w)
           if os.getenv("NAV_ATORO") and med.atorado <= 2 then
           local cs, l = {}, {} for k in pairs(cu.S or {}) do cs[#cs + 1] = k end
           for q = max(1, k - 3), min(#fc.pts / 2, k + 3) do l[#l + 1] = format("%s(%.0f,%.0f)", q == k and "*" or "", fc.pts[2 * q - 1], fc.pts[2 * q]) end
-          print(format("ATORO W%s t %.0f yo (%.1f,%.1f) celda %d,%d capas %s mira (%.1f,%.1f) d %.1f :: %s", tostring(w.n), NOW, self.x, self.y, cu.R, cu.C, table.concat(cs, "/"), fc.miraX or 0, fc.miraY or 0, fc.fuera or -1, table.concat(l, " ")))
+          local pR, pC, pk = V.MiPiso()
+          print(format("ATORO W%s t %.0f yo (%.1f,%.1f) celda %d,%d capas %s (la flecha: %s,%s capa %s) mira (%.1f,%.1f) d %.1f :: %s", tostring(w.n), NOW, self.x, self.y, cu.R, cu.C, table.concat(cs, "/"), tostring(pR), tostring(pC), tostring(pk), fc.miraX or 0, fc.miraY or 0, fc.fuera or -1, table.concat(l, " ")))
         end
         rodea = { x = fc.pts[2 * k - 1], y = fc.pts[2 * k], hasta = NOW + 2 }
         if med.atorado % 2 == 0 and k > 1 then rodea.x, rodea.y = fc.pts[2 * k - 3], fc.pts[2 * k - 2] end
@@ -266,6 +307,28 @@ local function andar(w)
   end
   local op = { acercando = true }
   op.muestra = function(self, est, yd, rumbo, fc)
+    if os.getenv("NAV_ATORO") and V.MedidasFlecha then
+      local mf = V.MedidasFlecha()
+      if mf.rebuscas ~= med.rebAnt then
+        med.rebAnt = mf.rebuscas
+        local cs = {} for k in pairs(cu.S or {}) do cs[#cs + 1] = k end
+        local pR, pC, pk = V.MiPiso()
+        local det = {}
+        if cu.R then
+          con(function()
+            local cps = {}
+            for q = 1, Se.CapasDe(self.c, cu.R, cu.C, cps) do
+              local k = cps[q]
+              local fl = Se.Bandera(self.c, cu.R, cu.C, k)
+              det[#det + 1] = format("%d:z%s:cl%s:zona%s", k, tostring(Se.AlturaDe(self.c, cu.R, cu.C, k) and floor(Se.AlturaDe(self.c, cu.R, cu.C, k))), tostring(fl and Se.ClaseDe(fl)), tostring(Se.ZonaDe(self.c, cu.R, cu.C, k)))
+            end
+          end)
+        end
+        print("   celda:", table.concat(det, " "), "Pi.k", tostring(P.Piso.estado.k), "nado", tostring(IsSwimming()), "otroPiso", tostring(P.Piso.medidas.otroPiso))
+        print(format("OTRO W%s t %.1f yo (%.1f,%.1f) celda %s,%s capas %s (la flecha: capa %s) cierres %d otroPiso %d rebuscas %d", tostring(w.n), self.t, self.x, self.y,
+          tostring(cu.R), tostring(cu.C), table.concat(cs, "/"), tostring(pk), mf.cierres, mf.otroPiso or 0, mf.rebuscas))
+      end
+    end
     if est ~= "travel" or not rumbo then return end
     med.muestras = med.muestras + 1
     if med.rumboAnt then med.giro = (med.giro or 0) + dif(med.rumboAnt, rumbo) end
@@ -319,6 +382,10 @@ local function andar(w)
   end
   local tope = d * 2 / VEL_PIE + 30
   local llego
+  -- (1.8.0: llegar es NAV_ARRIVED de esta meta; antes solo se miraba la flecha en «arrived», y al llegar el destino
+  -- se suelta en el mismo cuadro y sale el punto de la guía: 7 caminatas cortas que sí llegaban contaban como «NO(7)».
+  -- NAV_LLEGADA_VIEJA=1 mide como antes)
+  if not LLEGADA_VIEJA then op.alCuadro = function(self) if llegoNav then self.f = { est = "arrived" } end end end
   while not llego and cam.t < (med.largo and (med.largo * 1.5 / VEL_PIE + 40) or tope) do
     llego = cam:Andar(2, "flecha", op)
   end
@@ -326,10 +393,14 @@ local function andar(w)
   med.llego, med.t = llego, cam.t
   med.sube = cam.m.sube
   med.falta = sqrt((cam.x - x2) ^ 2 + (cam.y - y2) ^ 2)
+  local m1 = V.MedidasFlecha and V.MedidasFlecha() or {}
+  for k, v in pairs(med.m0) do med["v_" .. k] = (m1[k] or 0) - v end
   return med
 end
 
-local tot = { n = 0, llega = 0, choque = 0, atorado = 0, tiembla = 0, atras = 0, muestras = 0, pared = 0, conMira = 0, andado = 0, largo = 0, t = 0 }
+local tot = { n = 0, llega = 0, choque = 0, atorado = 0, tiembla = 0, atras = 0, muestras = 0, pared = 0, conMira = 0, andado = 0, largo = 0, t = 0,
+  lento = 0, v_atorado = 0, v_atorado20 = 0, v_cierres = 0, v_rebuscas = 0, av_cueva = 0, av_cerro = 0 }
+local lentoMax = 0
 local primeros, errores, extra, sinCam = {}, {}, {}, 0
 local filas = {}
 local giros, girosYd = 0, 0
@@ -340,7 +411,8 @@ for q, w in ipairs(lista) do
     tot.n = tot.n + 1
     if m.llego then tot.llega = tot.llega + 1 end
     if m.llego and m.choque < 1 then giros, girosYd = giros + (m.giro or 0), girosYd + m.andado end
-    for _, k in ipairs({ "choque", "atorado", "tiembla", "atras", "muestras", "pared", "conMira", "andado", "t" }) do tot[k] = tot[k] + (m[k] or 0) end
+    for _, k in ipairs({ "choque", "atorado", "tiembla", "atras", "muestras", "pared", "conMira", "andado", "t", "lento", "v_atorado", "v_atorado20", "v_cierres", "v_rebuscas", "av_cueva", "av_cerro" }) do tot[k] = tot[k] + (m[k] or 0) end
+    lentoMax = max(lentoMax, m.lentoMax or 0)
     local err
     if m.largo and m.llego then
       tot.largo = tot.largo + m.largo + m.largoEn
@@ -349,9 +421,9 @@ for q, w in ipairs(lista) do
       if m.seg then err = (m.t - m.segEn - m.seg) / max(5, m.t - m.segEn) errores[#errores + 1] = abs(err) end
     end
     if not m.largo then sinCam = sinCam + 1 end
-    local fila = format("W%-4d %-12s %3d %-8s c%d (%.0f,%.0f)>(%.0f,%.0f) recta %4d camino %s andado %4.0f t %3.0f %s primero %s choque %.1f atorado %d%s pared %d/%d atras %d tiembla %d sube %.0f err %s v%d %s giro %.0f camino gira %.0f",
+    local fila = format("W%-4d %-12s %3d %-8s c%d (%.0f,%.0f)>(%.0f,%.0f) recta %4d camino %s andado %4.0f t %3.0f %s primero %s choque %.1f atorado %d%s pared %d/%d atras %d tiembla %d sube %.0f err %s v%d %s giro %.0f camino gira %.0f lento %.0f cierres %d",
       w.n, w[1], w[2], w[3], w[4], w[5], w[6], w[7], w[8], w[10], m.largo and format("%4.0f", m.largo + m.largoEn) or "----", m.andado, m.t, m.llego and "LLEGA" or format("NO(%.0f)", m.falta),
-      m.primero and format("%.1f", m.primero) or "-", m.choque, m.atorado, m.atoroEn or "", m.pared, m.conMira, m.atras, m.tiembla, m.sube, err and format("%+.0f%%", err * 100) or "-", m.versiones, m.fuentes or "", m.giro or 0, m.giroCam or 0)
+      m.primero and format("%.1f", m.primero) or "-", m.choque, m.atorado, m.atoroEn or "", m.pared, m.conMira, m.atras, m.tiembla, m.sube, err and format("%+.0f%%", err * 100) or "-", m.versiones, m.fuentes or "", m.giro or 0, m.giroCam or 0, m.lentoMax or 0, m.v_cierres or 0)
     filas[#filas + 1] = fila
     if DETALLE then print(fila) end
   end
@@ -362,5 +434,8 @@ print(format("TOTAL %s: %d caminatas, llegan %d, sin camino %d; andado %.0f yd e
   BANDO, tot.n, tot.llega, sinCam, tot.andado, tot.t, PERCENTIL(extra, 0.5), PERCENTIL(extra, 0.9), PERCENTIL(extra, 1), PERCENTIL(primeros, 0.5), PERCENTIL(primeros, 0.9), PERCENTIL(primeros, 1)))
 print(format("TOTAL %s: contra la pared %.0f s (%.1f%% del tiempo), atorado %d; la mira por la pared %d de %d (%.1f%%); hacia atrás %d de %d; tiembla %d; error del tiempo p50 %.1f%% p90 %.1f%%",
   BANDO, tot.choque, 100 * tot.choque / max(1, tot.t), tot.atorado, tot.pared, tot.conMira, 100 * tot.pared / max(1, tot.conMira), tot.atras, tot.muestras, tot.tiembla, 100 * PERCENTIL(errores, 0.5), 100 * PERCENTIL(errores, 0.9)))
+print(format("TOTAL %s: atorado más de 20 s (10 yd a la redonda) %d veces, lo más %.0f s; la flecha contó atorado %d (más de 20 s: %d), cerró %d tramos, volvió a buscar %d",
+  BANDO, tot.lento, lentoMax, tot.v_atorado, tot.v_atorado20, tot.v_cierres, tot.v_rebuscas))
+print(format("TOTAL %s: avisos de la flecha: «entra a la cueva» %d, «cuesta empinada» %d", BANDO, tot.av_cueva, tot.av_cerro))
 print(format("TOTAL %s: la flecha gira %.0f grados cada 100 yd (en las que llegan sin chocar: %.0f yd)", BANDO, 100 * giros / max(1, girosYd), girosYd))
 PRUEBA_FIN("1.5.9b flecha")

@@ -757,6 +757,7 @@ local function pisoYTecho()
 end
 
 local function sinCamino(pc, px, py, motivo)
+	if S.camino ~= false and P.Atorado then P.Atorado.Contar("sinCamino") end
 	S.camino = false
 	S.fallosSeguidos = (S.fallosSeguidos or 0) + 1
 	S.falloEn, S.falloC, S.falloX, S.falloY, S.falloMotivo = P.Ahora(), pc, px, py, motivo
@@ -1008,9 +1009,10 @@ local function caminoNuevo(leg, pc, px, py, tz, ahora)
 		if not puede then return end
 		local r = pedirNuevo(pc, px, py, to, tz)
 		if not r then return end
-		bu = { r = r, c = pc, tx = to.wx, ty = to.wy, para = S.para }
+		bu = { r = r, c = pc, tx = to.wx, ty = to.wy, para = S.para, en = ahora }
 		S.busca = bu
 		S.pedidoEn = ahora
+		if P.Atorado then P.Atorado.Contar("buscas") end -- (1.8.0: medidas de la flecha, Atorado.lua)
 	end
 	local r = bu.r
 	-- (buscando de verdad: «buscando el camino…»; esperando el paquete o la pelea, no)
@@ -1024,6 +1026,7 @@ local function caminoNuevo(leg, pc, px, py, tz, ahora)
 		if otra or senal then
 			S.pedidoEn = ahora
 			if senal then S.reintentos = (S.reintentos or 0) + 1 end
+			if P.Atorado then P.Atorado.Contar("rebuscas") end
 			local r2 = pedirNuevo(pc, px, py, to, tz, senal ~= nil)
 			if r2 and r2 ~= r then bu.r, bu.ver, r = r2, nil, r2 end
 			-- (la misma `r` que vuelve a buscar: su versión sube al terminar; si no busca, la señal se gasta)
@@ -1047,6 +1050,11 @@ local function caminoNuevo(leg, pc, px, py, tz, ahora)
 		end
 		ca = tomarCamino(leg, pts, fuente, e, pc, px, py, dx, dy, r)
 		if fuente == "red" then anotarRed(to, tz, pc, px, py) else S.red = nil end
+		-- (1.8.0: cuánto tardó en hallarlo, desde que se pidió; un camino por cada cambio)
+		if P.Atorado then
+			if not bu.hallado and bu.en then bu.hallado = true P.Atorado.Hallado(ahora - bu.en) end
+			P.Atorado.Contar("caminos")
+		end
 		if e == "listo" and P.AlCaminoNuevo then P.AlCaminoNuevo(leg, ca, pc, px, py) end
 		if e == "listo" and fuente == "senderos" then anotarCaminata(leg, ca, pc, px, py, dx, dy) end
 	elseif e == "fallo" then
@@ -1273,6 +1281,12 @@ local function porCamino(leg, pc, px, py)
 			end
 		end
 	end
+	-- 1.8.0 (cerros y cuevas): antes de entrar a la cueva o de una cuesta empinada, la flecha lo dice (avisoCamino en
+	-- Arrow.lua, después de las bajadas)
+	g.avisa = nil
+	if not g.baja and P.Atorado then g.avisa = P.Atorado.AvisoAdelante(ca) end
+	-- 1.8.0: ¿caminas hacia la flecha sin avanzar? Ese tramo se cierra un rato y se busca otro (Atorado.lua)
+	if S.camino == ca and P.Atorado then P.Atorado.Paso(leg, ca, pc, px, py, mx, my, yd, fuera, ahora) end
 	return mx, my, yd
 end
 S.PorCamino = porCamino

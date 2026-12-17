@@ -205,6 +205,20 @@ def correr() -> tuple[list, int]:
         caso("flecha: no dice las claves", "menu 3" not in t and "clic 7" not in t, t)
         t, ok = leer(*escribir("flechaRara", {"nucleo": {"uso": {"p": {"flecha": {"b": {"menu": "x"}}}}}}))
         caso("flecha con otra forma: no truena", ok is True and "No se pudo leer" not in t, t)
+        # 1.8.0 (punto 11): cómo te llevó la flecha, de las medidas de cada sesión
+        cam = {"nucleo": {"uso": {"p": {"flecha": {"b": {"menu": {"n": 1}}}}}},
+               "medidas": {"entradas": [{"v": "1.8.0", "flecha": {"buscas": 12, "rebuscas": 3, "hallados": 10, "tiempoSuma": 14.0,
+                                                                  "tiempoMax": 3.5, "atorado": 2, "atorado20": 1, "atoradoMax": 24,
+                                                                  "cierres": 1, "otroPiso": 1, "porAquiNo": 1, "celdas": 9}},
+                                        {"v": "1.8.0", "flecha": {"buscas": 3, "hallados": 3, "tiempoSuma": 1.0, "tiempoMax": 0.5}}]}}
+        t, ok = leer(*escribir("flechaCamino", cam))
+        for dicho in ("Por dónde te lleva (2 sesiones): pidió 15 caminos", "1.2 s en promedio, 3.5 s el peor", "volvió a buscar 3 veces",
+                      "Atorado (10 s caminando sin avanzar): 2 veces, 1 de más de 20 s (lo más: 24 s)", "con «Por aquí no» 1", "9 celdas cerradas"):
+            caso(f"flecha camino: dice «{dicho}»", dicho in t, t)
+        t, ok = leer(*escribir("flechaSinCamino", flecha))
+        caso("flecha sin medidas de camino: lo dice", "Por dónde te lleva: nada medido todavía" in t, t)
+        t, ok = leer(*escribir("flechaCaminoRaro", {"medidas": {"entradas": [{"flecha": "x"}, {"flecha": {"buscas": "y"}}]}}))
+        caso("flecha camino con otra forma: no truena", ok is True and "No se pudo leer" not in t, t)
 
         # 1.7.9 (39): el mapa, por dónde abres Alfa, las búsquedas y los avisos (N.Uso), aparte de las páginas.
         aparte = {"nucleo": {"uso": {"p": {

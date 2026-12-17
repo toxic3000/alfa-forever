@@ -2671,3 +2671,5 @@ M.EN["Menú de la flecha"] = "The arrow's menu"
 M.EN["Mover la flecha"] = "Moving the arrow"
 M.EN["Cerrar la tarjeta de viaje"] = "Closing the travel card"
 M.EN["Cambiar a pie o en montura"] = "Switch between on foot and mounted"
+-- 1.8.0 (la flecha, atorado: otro camino): el tramo de adelante se cierra para ti 30 min y la flecha busca otro
+M.EN["Por aquí no"] = "Not this way"
