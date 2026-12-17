@@ -835,6 +835,18 @@ def parte_flecha_camino(c: dict) -> list:
     out = [f"  Por dónde te lleva ({cuantos(len(ent), 'sesión', 'sesiones')}): pidió {cuantos(t.get('buscas', 0), 'camino', 'caminos')}"
            f" y los halló en {tarda}; volvió a buscar {cuantos(t.get('rebuscas', 0), 'vez', 'veces')}"
            f" y no halló camino {cuantos(t.get('sinCamino', 0), 'vez', 'veces')}."]
+    # 1.8.1 (punto 15): en qué se fue ese tiempo: esperando el mapa a pie (su paquete, la pantalla de carga), en pelea o
+    # buscando de verdad (Atorado.lua, At.Hallado). Las sesiones de antes de la 1.8.1 no lo traen.
+    con = [e for e in ent if any(k in e for k in ("datosSuma", "peleaSuma", "buscaSuma"))]
+    if hallados and con:
+        peor = max(con, key=lambda e: num(e.get("tiempoMax")))
+        out.append(f"  De ese tiempo ({cuantos(len(con), 'sesión', 'sesiones')} con partes): {t.get('datosSuma', 0):.1f} s esperando"
+                   f" el mapa a pie, {t.get('peleaSuma', 0):.1f} s en pelea y {t.get('buscaSuma', 0):.1f} s buscando"
+                   f" (la búsqueda más larga: {max(num(e.get('buscaMax')) for e in con):.1f} s). El peor,"
+                   f" {num(peor.get('tiempoMax')):.1f} s: {num(peor.get('peorDatos')):.1f} esperando el mapa a pie,"
+                   f" {num(peor.get('peorPelea')):.1f} en pelea y {num(peor.get('peorBusca')):.1f} buscando.")
+    elif hallados:
+        out.append("  De ese tiempo: sin partes todavía (esperando el mapa a pie, en pelea o buscando: se cuentan desde la 1.8.1).")
     atoro = t.get("atorado", 0)
     out.append(f"  Atorado (10 s caminando sin avanzar): {cuantos(atoro, 'vez', 'veces')}"
                + (f", {t.get('atorado20', 0):.0f} de más de 20 s (lo más: {peor_atoro:.0f} s)" if atoro else "") + ".")

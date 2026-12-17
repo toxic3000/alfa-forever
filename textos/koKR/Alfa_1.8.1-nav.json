@@ -1,0 +1,3 @@
+{
+ "la flecha halló %d caminos en %.1f s de promedio; el peor, %.1f s: %.1f esperando el mapa a pie, %.1f en pelea y %.1f buscando": "화살표가 경로 %d개를 평균 %.1f초 만에 찾음. 가장 느린 것 %.1f초: 도보 지도 대기 %.1f, 전투 중 %.1f, 탐색 %.1f"
+}

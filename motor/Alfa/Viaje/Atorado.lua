@@ -15,7 +15,10 @@
 --
 -- API:
 --   V.MedidasFlecha() -> { buscas, rebuscas, caminos, sinCamino, hallados, tiempoSuma, tiempoMax, atorado,
---                          atorado20, atoradoMax, cierres, otroPiso, muertes, porAquiNo, celdas }  (la tabla viva: cópiala)
+--                          atorado20, atoradoMax, cierres, otroPiso, muertes, porAquiNo, celdas,
+--                          datosSuma, peleaSuma, buscaSuma, buscaMax, peorDatos, peorPelea, peorBusca }  (la tabla viva: cópiala)
+--     1.8.1 (punto 15): el tiempo de hallar un camino, en tres partes: esperando el mapa a pie (datos), en pelea y
+--     buscando de verdad; la suma de cada una, la búsqueda más larga y las tres partes del peor.
 --   V.PorAquiNo() -> celdas cerradas | false, motivo   («Por aquí no»: otro camino)
 --   V.PuedePorAquiNo() -> bool                          (hay un camino a pie que cerrar)
 local V, B = AlfaViaje, AlfaBase
@@ -44,15 +47,23 @@ P.Atorado = At
 -- Medidas (solo al cambiar de estado)
 ---------------------------------------------------------------------------
 local med = { buscas = 0, rebuscas = 0, caminos = 0, sinCamino = 0, hallados = 0, tiempoSuma = 0, tiempoMax = 0,
-	atorado = 0, atorado20 = 0, atoradoMax = 0, cierres = 0, otroPiso = 0, muertes = 0, porAquiNo = 0, celdas = 0 }
+	atorado = 0, atorado20 = 0, atoradoMax = 0, cierres = 0, otroPiso = 0, muertes = 0, porAquiNo = 0, celdas = 0,
+	datosSuma = 0, peleaSuma = 0, buscaSuma = 0, buscaMax = 0, peorDatos = 0, peorPelea = 0, peorBusca = 0 }
 function V.MedidasFlecha() return med end
 function At.Contar(k, n) med[k] = (med[k] or 0) + (n or 1) end
--- El tiempo de pedir un camino a tenerlo (s)
-function At.Hallado(seg)
+-- El tiempo de pedir un camino a tenerlo (s) y sus partes (1.8.1): esperando el mapa a pie, en pelea y buscando.
+local function parte(v) return type(v) == "number" and v > 0 and v or 0 end
+function At.Hallado(seg, datos, pelea, busca)
 	if type(seg) ~= "number" or seg < 0 then return end
+	datos, pelea, busca = parte(datos), parte(pelea), parte(busca)
 	med.hallados = med.hallados + 1
 	med.tiempoSuma = med.tiempoSuma + seg
-	if seg > med.tiempoMax then med.tiempoMax = seg end
+	med.datosSuma, med.peleaSuma, med.buscaSuma = med.datosSuma + datos, med.peleaSuma + pelea, med.buscaSuma + busca
+	if busca > med.buscaMax then med.buscaMax = busca end
+	if seg > med.tiempoMax then
+		med.tiempoMax = seg
+		med.peorDatos, med.peorPelea, med.peorBusca = datos, pelea, busca
+	end
 end
 
 ---------------------------------------------------------------------------

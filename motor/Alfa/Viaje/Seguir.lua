@@ -1017,6 +1017,19 @@ local function caminoNuevo(leg, pc, px, py, tz, ahora)
 	local r = bu.r
 	-- (buscando de verdad: «buscando el camino…»; esperando el paquete o la pelea, no)
 	S.enBusqueda = r.estado == "buscando" and r.motivo == nil
+	-- 1.8.1 (punto 15): de qué se fue el tiempo hasta hallarlo (At.Hallado): esperando el mapa a pie (su paquete, o el
+	-- rato tras una pantalla de carga), en pelea (el buscador va a 1 ms por cuadro o espera) o buscando de verdad.
+	-- Antes se medía todo junto: «7 s el peor» no decía si fue buscar o esperar.
+	if not bu.hallado then
+		local antes = bu.visto or bu.en
+		if antes and ahora > antes then
+			local q = bu.que or "tBusca"
+			bu[q] = (bu[q] or 0) + (ahora - antes)
+		end
+		bu.visto = ahora
+		bu.que = (r.motivo == "combate" or P.EnCombate()) and "tPelea"
+			or ((r.motivo == "esperando" or (V.EsperaDatos and V.EsperaDatos(r))) and "tDatos") or "tBusca"
+	end
 	-- Otra vez desde tu lugar: te saliste del camino (sin vista), o tras un fallo, pasado su rato.
 	if puede and ahora - (S.pedidoEn or -huge) >= RECAMINO then
 		local otra = (ca and ca.pedir and not r.rehaciendo)
@@ -1052,7 +1065,7 @@ local function caminoNuevo(leg, pc, px, py, tz, ahora)
 		if fuente == "red" then anotarRed(to, tz, pc, px, py) else S.red = nil end
 		-- (1.8.0: cuánto tardó en hallarlo, desde que se pidió; un camino por cada cambio)
 		if P.Atorado then
-			if not bu.hallado and bu.en then bu.hallado = true P.Atorado.Hallado(ahora - bu.en) end
+			if not bu.hallado and bu.en then bu.hallado = true P.Atorado.Hallado(ahora - bu.en, bu.tDatos, bu.tPelea, bu.tBusca) end
 			P.Atorado.Contar("caminos")
 		end
 		if e == "listo" and P.AlCaminoNuevo then P.AlCaminoNuevo(leg, ca, pc, px, py) end
@@ -1955,6 +1968,8 @@ function V.Horarios() return X end
 -- V.CaminoFlecha().sigue), `flecha` (su versión) y `buscando` (va derecho buscando: tenue). Las
 -- caminatas de después, lo que el buscador ya sabe sin buscar; si no, la recta. Nunca la red de
 -- los bots (antes se dibujaba mientras la flecha buscaba: la vuelta de 30 000 yd por media Kalimdor).
+-- Cada tramo: { kind, puntos = { c, x1, y1, x2, y2, ... }, actual, flecha, sigue, buscando, fin }; todos los puntos
+-- son del continente c salvo el último si viene `fin` (1.8.1: un barco a otro continente).
 ---------------------------------------------------------------------------
 local LEER = { leer = true }
 -- Lo que el buscador ya sabe de una caminata, sin buscar ni cargar nada | nil
@@ -2005,8 +2020,12 @@ function V.Trazos()
 		else
 			pts = { f.c, f.wx, f.wy, t.wx, t.wy }
 		end
+		-- 1.8.1 (un solo camino): `fin`, el continente del último punto. Un barco o un zepelín de un continente a otro
+		-- llega a otro continente; antes su muelle de llegada se dibujaba con las yardas del de salida: una raya o
+		-- puntos desde el muelle tierra adentro (Menethil hacia el este, en los tres mapas).
 		out[#out + 1] = { kind = leg.kind, puntos = pts, actual = i == ci, flecha = g and g.version or nil,
-			sigue = g and g.sigue or nil, buscando = g and g.fuente == "recta" and g.estado ~= "listo" or nil }
+			sigue = g and g.sigue or nil, buscando = g and g.fuente == "recta" and g.estado ~= "listo" or nil,
+			fin = t.c ~= pts[1] and t.c or nil }
 	end
 	return out
 end

@@ -225,6 +225,21 @@ local function puedeCargar()
 end
 Se.PuedeCargar = puedeCargar
 
+-- 1.8.1 (punto 15): la flecha no espera los 8 s de la entrada: lo suyo (la franja de su salida y su llegada, el grafo
+-- de puertas) se carga a los ESPERA_FLECHA s (Buscador.lua, cargarEspera: uno por cuadro), fuera de pelea y nunca
+-- encima de una animación de Alfa. En el juego de Toxic (1.8.0) la flecha tardó «7,0 s el peor» en hallar un camino;
+-- en el banco, al entrar con una ruta tardaba 7,4 s: 6,5 esperando esto y 0,9 buscando (prueba_181_flecha_entrar).
+-- Con la intro del lobo en pantalla sigue esperando a que acabe (1.5.6, R4: nada pesado encima de una animación).
+-- La memoria es la misma: esa franja se cargaba igual a los 8 s (precargar).
+local ESPERA_FLECHA = 3 -- s
+Se.ESPERA_FLECHA = ESPERA_FLECHA
+function Se.PuedeCargarFlecha()
+	if P.EnCombate() then return false end
+	if P.sincrono then return true end
+	if P.Ahora() - entro < min(espera, ESPERA_FLECHA) then return false end
+	return not animando()
+end
+
 -- Una franja del paquete (nunca en combate ni al entrar; cada una, una vez por sesión).
 -- k: la franja (de omisión, la de donde estás, o la primera). -> true si ya está
 function Se.Cargar(mapa, k)

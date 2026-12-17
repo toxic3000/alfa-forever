@@ -677,7 +677,7 @@ local function franjaPermitida(job, mapa, k)
 	return false
 end
 
-local function cargarEspera(job)
+local function cargarEsperaYa(job)
 	if not Se.PuedeCargar() then return false end
 	if job.franja and not franjaPermitida(job, job.franjaMapa, job.franja) then
 		med.esperaEntrada = (med.esperaEntrada or 0) + 1
@@ -701,6 +701,14 @@ local function cargarEspera(job)
 		Pu.Cargar(m)
 	end
 	return true
+end
+-- 1.8.1 (punto 15): lo de la flecha no espera los 8 s de la entrada, solo Se.ESPERA_FLECHA (Senderos.lua)
+local function cargarEspera(job)
+	local antes = Se.precargando
+	if job.urgente and Se.PuedeCargarFlecha and Se.PuedeCargarFlecha() then Se.precargando = true end
+	local si = cargarEsperaYa(job)
+	Se.precargando = antes
+	return si
 end
 
 -- Corre un pedazo del trabajo con `ms` ms -> ms gastados
@@ -925,6 +933,19 @@ end
 ---------------------------------------------------------------------------
 -- Lo que se pregunta
 ---------------------------------------------------------------------------
+-- 1.8.1 (punto 15): ¿el pedido r espera datos? (el paquete del mapa a pie, una de sus franjas o el grafo de puertas
+-- del continente: tras una pantalla de carga, o mientras el trabajo de fondo no deja cargar). Para medir en qué se
+-- va el tiempo de la flecha (Seguir.lua): r.motivo solo dice la espera del paquete, no la de las puertas.
+function V.EsperaDatos(r)
+	if type(r) ~= "table" then return false end
+	if r.motivo == "esperando" then return true end
+	for k = 1, #trabajos do
+		local job = trabajos[k]
+		if job and job.r == r and not job.muerto then return (job.franja or job.puertas or job.espera) and true or false end
+	end
+	return false
+end
+
 function V.PedirCamino(c, x1, y1, x2, y2, op)
 	c, x1, y1, x2, y2 = tonumber(c), tonumber(x1), tonumber(y1), tonumber(x2), tonumber(y2)
 	if not (c and x1 and y1 and x2 and y2) then return nil, "punto" end

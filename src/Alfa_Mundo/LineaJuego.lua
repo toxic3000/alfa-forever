@@ -36,6 +36,9 @@ local MOVIDO2 = 1                -- yardas² que te mueves antes de redibujar el
 local TOKEN = { walk = "routeWalk", flight = "routeFlight", boat = "routeBoat", zeppelin = "routeZeppelin", tram = "routeTram", lift = "routeTram" }
 local TINTES = { white = { 1, 1, 1 }, cyan = { 0.25, 0.88, 1 }, magenta = { 1, 0.35, 0.85 } }
 local GROSOR = { 2, 8, 4 }
+-- 1.8.1 (punto 5): sin puntos bajo tu flecha del minimapa ni bajo la marca de la meta (px de pantalla). La meta del
+-- mapa del juego y del minimapa es el pin de N.Pines (16 y 14 por 1,4: radio ~11) más medio punto.
+local HUECO_YO, HUECO_META = 9, 14
 
 function Lj.HayMotor()
 	local B = rawget(_G, "AlfaBase")
@@ -107,6 +110,22 @@ local function punto(d, ancla, x, y, col, tam, alfa)
 	t:Show()
 end
 
+-- Los huecos del dibujo de ahora (donde no van puntos): { x, y, r², ... } en las unidades de la superficie.
+local huecos, nHuecos = {}, 0
+local function sinHuecos() nHuecos = 0 end
+local function hueco(x, y, r)
+	if not (x and y and r and r > 0) then return end
+	huecos[nHuecos + 1], huecos[nHuecos + 2], huecos[nHuecos + 3] = x, y, r * r
+	nHuecos = nHuecos + 3
+end
+local function enHueco(x, y)
+	for k = 1, nHuecos, 3 do
+		local dx, dy = x - huecos[k], y - huecos[k + 1]
+		if dx * dx + dy * dy <= huecos[k + 2] then return true end
+	end
+	return false
+end
+
 local function terminar(d)
 	for i = d.nL + 1, d.uL do d.lineas[i]:Hide() d.bordes[i]:Hide() end
 	for i = d.nP + 1, d.uP do d.puntos[i]:Hide() end
@@ -124,7 +143,8 @@ local function pedazo(d, ancla, x1, y1, x2, y2, col, ancho, alfa, fondo, conPunt
 	local paso = max(8, ancho * 3)
 	local t = resto or 0
 	while t < largo do
-		punto(d, ancla, x1 + dx * t / largo, y1 + dy * t / largo, col, ancho + 2, alfa)
+		local x, y = x1 + dx * t / largo, y1 + dy * t / largo
+		if nHuecos == 0 or not enHueco(x, y) then punto(d, ancla, x, y, col, ancho + 2, alfa) end
 		t = t + paso
 	end
 	return t - largo
@@ -235,6 +255,12 @@ local function dibujarMundo()
 		local usados = W.usados
 		for k in pairs(usados) do usados[k] = nil end
 		local desde, yc, yx, yy = avance(lst)
+		sinHuecos()
+		do
+			local u = lst[#lst]
+			local e = u and u.n > 0 and enMapa(u, v.mapID)
+			if e and e.x[u.n] then hueco(w * e.x[u.n] / 100, -h * e.y[u.n] / 100, HUECO_META / s) end
+		end
 		-- (dónde estabas al dibujar: al caminar 10 yd se vuelve a dibujar, alVer)
 		do
 			local Cl = N.Cliente
@@ -388,6 +414,15 @@ local function dibujarMini(forzar)
 	local alcance2 = alcance * alcance
 	empezar(d)
 	local desde = avance(lst)
+	sinHuecos()
+	hueco(0, 0, HUECO_YO)
+	do
+		local u = lst[#lst]
+		if u and u.n > 0 and u.c[u.n] == c then
+			local mx, my = Pn.Proyectar(u.x[u.n] - px, u.y[u.n] - py, giro, radio, mitad, giro ~= nil, cuadrado, nil)
+			hueco(mx, my, HUECO_META)
+		end
+	end
 	for n, path in ipairs(lst) do
 		local col = paleta[path.kind] or paleta.walk
 		local alfa = (path.later and 0.6 or (path.buscando and 0.45 or 1)) * alfaMini

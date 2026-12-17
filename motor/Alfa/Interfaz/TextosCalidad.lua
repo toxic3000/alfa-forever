@@ -22,6 +22,8 @@ EN["Las fallas en silencio son cosas que Alfa intentó y no salieron (no te avis
 EN["Tus últimas entradas, medidas por el juego:"] = "Your last logins, as the game measured them:"
 EN["%s · Alfa %s: tardó %d ms en cargar y %d ms en arrancar"] = "%s · Alfa %s: took %d ms to load and %d ms to start"
 EN["su momento más pesado: %d ms (%s); %d momentos de más de 50 ms"] = "its heaviest moment: %d ms (%s); %d moments over 50 ms"
+-- 1.8.1 (navegación, punto 15): la flecha en /alfa rendimiento (Alfa_Nucleo/Medidas.lua)
+EN["la flecha halló %d caminos en %.1f s de promedio; el peor, %.1f s: %.1f esperando el mapa a pie, %.1f en pelea y %.1f buscando"] = "the arrow found %d paths in %.1f s on average; the worst, %.1f s: %.1f waiting for the walking map, %.1f in combat and %.1f searching"
 
 -- 1.5.6 (pedido del equipo 7): «Minimapa y coordenadas» es una sección de la pestaña «Pantalla»
 -- de Comodidades (UI/Options.lua); el nombre de la pestaña, el mismo que el del módulo.

@@ -58,7 +58,9 @@ local ALCANCE_VUELO = 250   -- yardas: el vuelo
 local MOVIDO = 4            -- yardas que te mueves antes de volver a dibujar
 local DESPEGUE = 20         -- segundos tras elegir el vuelo en que aún se espera despegar
 local VIGENCIA = 3600       -- un vuelo guardado vale una hora (un /reload en el aire)
-local HUECO_PARADA, HUECO_META = 6, 10 -- radio (unidades) sin puntos junto a una parada y al destino
+-- Radio (unidades) sin puntos junto a una parada, al destino y a tu marca. 1.8.1 (punto 5): el aro de la meta mide 30
+-- (radio 15) y un punto 6: con 10 los puntos se metían bajo el aro; bajo tu marca, igual.
+local HUECO_PARADA, HUECO_META, HUECO_YO = 6, 18, 9
 local FICHA_MAX = 380       -- ancho máximo de la ficha
 local TOPE_TRAZOS = 700     -- pedazos por continente, a lo más
 local GROSOR = { 2, 8, 4 }  -- mínimo, máximo y de fábrica de nav.lineWidth
@@ -412,6 +414,10 @@ local function armarRuta(trazos, ver)
 		if kind and type(pts) == "table" and #pts >= 5 then
 			local c, lista = pts[1], {}
 			for k = 2, #pts - 1, 2 do lista[#lista + 1] = { c, pts[k], pts[k + 1] } end
+			-- 1.8.1: el último punto, en su continente (un barco a otro continente: su muelle de llegada está allá;
+			-- antes se dibujaba aquí, tierra adentro). Lo que cruza de un continente a otro no lleva raya.
+			local fin = tonumber(t.fin)
+			if fin and #lista > 0 then lista[#lista][1] = fin end
 			local p = Tr.Camino(kind, lista, not t.actual, claveTramo(ver, i, pts))
 			-- 1.5.8: la caminata que sigue la flecha (su versión): la línea sale de ti hacia el punto
 			-- que ella dice (avanzar); mientras busca, tenue
@@ -897,8 +903,13 @@ function Tr.Avance(lst, c, x, y, esVuelo)
 	return ok and desde or nil
 end
 
--- Dibuja un camino en el marco de su continente.
-local function trazar(d, path, vw, vh, desde, c, x, y, esUltimo, inicio)
+local huecoX, huecoY -- (1.8.1, punto 5) tu marca en la vista, al dibujar
+local metaX, metaY    -- (1.8.1, punto 5) el aro de la meta en la vista (en vuelo, donde aterrizas)
+
+-- Dibuja un camino en el marco del continente dc: solo sus pedazos de ese continente.
+-- 1.8.1 (un solo camino): antes cada marco dibujaba todos los caminos; con una ruta de dos continentes (un barco)
+-- la ruta entera salía dos veces, una encima de la otra.
+local function trazar(d, dc, path, vw, vh, desde, c, x, y, esUltimo, inicio)
 	local col = paleta[path.kind] or paleta.walk
 	local ancho = grosor()
 	-- (1.5.8: la flecha va derecho buscando su camino: la recta, tenue)
@@ -931,7 +942,7 @@ local function trazar(d, path, vw, vh, desde, c, x, y, esUltimo, inicio)
 	while i <= path.n do
 		local ci = path.c[i]
 		local qx, qy = aVista(ci, path.x[i], path.y[i])
-		if qx and pc == ci and px and enVista(px, py, qx, qy, vw, vh) then
+		if qx and pc == ci and ci == dc and px and enVista(px, py, qx, qy, vw, vh) then
 			if puntos then
 				local dx, dy = qx - px, qy - py
 				local largo = sqrt(dx * dx + dy * dy)
@@ -939,6 +950,9 @@ local function trazar(d, path, vw, vh, desde, c, x, y, esUltimo, inicio)
 				while t < largo do
 					local sx, sy = px + dx * t / largo, py + dy * t / largo
 					local lejos = not finX or ((sx - finX) ^ 2 + (sy - finY) ^ 2 > hueco * hueco)
+					-- (1.8.1, punto 5: nada bajo tu marca ni bajo el aro de la meta)
+					if lejos and huecoX and (sx - huecoX) ^ 2 + (sy - huecoY) ^ 2 <= HUECO_YO * HUECO_YO then lejos = false end
+					if lejos and metaX and (sx - metaX) ^ 2 + (sy - metaY) ^ 2 <= HUECO_META * HUECO_META then lejos = false end
 					if lejos and sx >= xMin and sx <= xMax and sy >= yMin and sy <= yMax then punto(d, sx, sy, col, ancho + 2, alfa) end
 					t = t + paso
 				end
@@ -978,6 +992,11 @@ local function dibujar()
 	end
 	local desde = avanzar(lst, c, x, y, v ~= nil, true)
 	local ix0, iy0 = Tr.YoEnVista()
+	huecoX, huecoY = ix0, iy0
+	-- El destino (antes de dibujar: su aro lleva su hueco)
+	local mc, mx, my, nombre, esVuelo = meta()
+	metaX, metaY = nil, nil
+	if mc then metaX, metaY = aVista(mc, mx, my) end
 	local inicio = nil
 	if ix0 then inicio = yoVista inicio[1], inicio[2] = ix0, iy0 end
 	local usados = {}
@@ -991,7 +1010,7 @@ local function dibujar()
 			local d = dueno(pc)
 			d.nLineas, d.nPuntos, d.desdeYo = 0, 0, nil
 			for i, path in ipairs(lst) do
-				trazar(d, path, vw, vh, (i == 1 and desde) or nil, c, x, y, i == #lst, i == 1 and inicio or nil)
+				trazar(d, pc, path, vw, vh, (i == 1 and desde) or nil, c, x, y, i == #lst, i == 1 and inicio or nil)
 			end
 			terminar(d)
 			d:Show()
@@ -1002,7 +1021,6 @@ local function dibujar()
 		if not usados[pc] then limpiar(d) end
 	end
 	-- El destino y la ficha.
-	local mc, mx, my, nombre, esVuelo = meta()
 	local dx, dy
 	if mc then dx, dy = aVista(mc, mx, my) end
 	if dx and dx >= -20 and dy >= -20 and dx <= vw + 20 and dy <= vh + 20 then
@@ -1127,7 +1145,8 @@ function Tr.PonerFicha(nombre, yardas, segs, esVuelo, exacto)
 		ficha.Nombre:SetWidth(0)
 		local wd = datos ~= "" and (K.AlDia(ficha.Datos):GetStringWidth() or 0) + K.ESP.s or 0
 		local libre = FICHA_MAX - (K.ESP.s + 2 + 14 + K.ESP.s) - wd - K.ESP.m
-		local wn = min(K.AlDia(ficha.Nombre):GetStringWidth() or 0, libre)
+		-- (1.8.1: con 2 px de holgura; justo a su ancho, el juego a veces lo corta con «...» por redondeo)
+		local wn = min(math.ceil(K.AlDia(ficha.Nombre):GetStringWidth() or 0) + 2, libre)
 		ficha.Nombre:SetWidth(max(20, wn))
 		ficha:SetWidth(floor(K.ESP.s + 2 + 14 + K.ESP.s + max(20, wn) + wd + K.ESP.m + 0.5))
 	end

@@ -215,6 +215,15 @@ def correr() -> tuple[list, int]:
         for dicho in ("Por dónde te lleva (2 sesiones): pidió 15 caminos", "1.2 s en promedio, 3.5 s el peor", "volvió a buscar 3 veces",
                       "Atorado (10 s caminando sin avanzar): 2 veces, 1 de más de 20 s (lo más: 24 s)", "con «Por aquí no» 1", "9 celdas cerradas"):
             caso(f"flecha camino: dice «{dicho}»", dicho in t, t)
+        caso("flecha camino sin partes (1.8.0): lo dice", "De ese tiempo: sin partes todavía" in t, t)
+        # 1.8.1 (punto 15): el tiempo en partes (esperando el mapa a pie, en pelea, buscando)
+        cam["medidas"]["entradas"].append({"v": "1.8.1", "flecha": {"buscas": 5, "hallados": 5, "tiempoSuma": 9.0, "tiempoMax": 7.0,
+                                                                   "datosSuma": 6.4, "peleaSuma": 1.0, "buscaSuma": 1.6, "buscaMax": 0.9,
+                                                                   "peorDatos": 5.5, "peorPelea": 1.0, "peorBusca": 0.5}})
+        t, ok = leer(*escribir("flechaPartes", cam))
+        for dicho in ("De ese tiempo (1 sesión con partes): 6.4 s esperando el mapa a pie, 1.0 s en pelea y 1.6 s buscando",
+                      "(la búsqueda más larga: 0.9 s)", "El peor, 7.0 s: 5.5 esperando el mapa a pie, 1.0 en pelea y 0.5 buscando"):
+            caso(f"flecha partes: dice «{dicho}»", dicho in t, t)
         t, ok = leer(*escribir("flechaSinCamino", flecha))
         caso("flecha sin medidas de camino: lo dice", "Por dónde te lleva: nada medido todavía" in t, t)
         t, ok = leer(*escribir("flechaCaminoRaro", {"medidas": {"entradas": [{"flecha": "x"}, {"flecha": {"buscas": "y"}}]}}))

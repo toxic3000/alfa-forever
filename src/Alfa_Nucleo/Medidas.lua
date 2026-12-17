@@ -620,7 +620,9 @@ local function salir()
 end
 -- (las claves de V.MedidasFlecha que se guardan; tools/leer_juego.py, «La flecha»)
 M.FLECHA = { "buscas", "rebuscas", "caminos", "sinCamino", "hallados", "tiempoSuma", "tiempoMax", "atorado", "atorado20",
-	"atoradoMax", "cierres", "otroPiso", "muertes", "porAquiNo", "celdas" }
+	"atoradoMax", "cierres", "otroPiso", "muertes", "porAquiNo", "celdas",
+	-- 1.8.1 (punto 15): el tiempo de hallar un camino, en partes (esperando el mapa a pie, en pelea, buscando)
+	"datosSuma", "peleaSuma", "buscaSuma", "buscaMax", "peorDatos", "peorPelea", "peorBusca" }
 M.Entrar, M.Salir = entrar, salir -- (para el banco)
 
 if type(B) == "table" and B.AlConectar then B.AlConectar(entrar) end
@@ -759,6 +761,13 @@ function M.Texto(n)
 				for k, x in ipairs(lentos) do partes[k] = format("%s %d ms", x[1], floor(x[2] + 0.5)) end
 				out[#out + 1] = "    " .. format(e.recarga and T("lo que más tardó en cargar (con /reload): %s") or T("lo que más tardó en cargar: %s"),
 					table.concat(partes, " · "))
+			end
+			-- 1.8.1 (punto 15): la flecha, cuánto tardó en hallar sus caminos y en qué se fue el peor
+			local f = type(e.flecha) == "table" and e.flecha or nil
+			if f and (num(f.hallados) or 0) > 0 then
+				out[#out + 1] = "    " .. format(T("la flecha halló %d caminos en %.1f s de promedio; el peor, %.1f s: %.1f esperando el mapa a pie, %.1f en pelea y %.1f buscando"),
+					num(f.hallados), (num(f.tiempoSuma) or 0) / num(f.hallados), num(f.tiempoMax) or 0, num(f.peorDatos) or 0,
+					num(f.peorPelea) or 0, num(f.peorBusca) or 0)
 			end
 			if type(e.tareaDe) == "string" and num(e.tarea) then
 				out[#out + 1] = "    " .. format(T("su trabajo de fondo más largo: %d ms (%s)"), floor(e.tarea + 0.5), corto(e.tareaDe))

@@ -33,7 +33,10 @@ local RECORRIDO = 25    -- yardas entre un punto y el siguiente
 local MAX = 1800        -- puntos guardados como mucho
 local MAX_DIBUJO = 700  -- puntos dibujados como mucho
 local SEPARA = 6        -- unidades de la vista entre dos puntos dibujados
-local TAM = 5           -- lado de un punto (unidades de la vista)
+-- 1.8.1 (punto 5): más chico y más tenue que la ruta (sus puntos miden 6 y van enteros), para que no parezca otro camino.
+-- Antes 5 y de 0,3 a 0,8: con la ruta en puntos se confundía con ella.
+local TAM = 3           -- lado de un punto (unidades de la vista)
+local ALFA_VIEJO, ALFA_NUEVO = 0.2, 0.45 -- lo de la mañana y lo de hace poco
 local NAV = "Interface\\AddOns\\Alfa\\Media\\Nav\\"
 local UI = "Interface\\AddOns\\Alfa\\Media\\UI\\"
 Ra.RECORRIDO, Ra.MAX = RECORRIDO, MAX
@@ -82,6 +85,29 @@ local function numero(v)
 	return type(v) == "number" and v or nil
 end
 
+-- 1.8.1 (un solo camino): lo que te lleva un barco, un zepelín o el tranvía no es tu camino (antes se anotaba y en el
+-- mapa salía una fila de puntos por el mar hasta el muelle, como otra ruta). Te lleva si tu ruta lo sabe (N.Viaje,
+-- Seguir.lua: el transporte ya salió contigo, o vas a bordo quieto y te mueves) o si te llevaba en la revisión de antes
+-- y sigues quieto moviéndote (el último rato hasta el muelle). Sin ruta, un barco se anota como antes.
+local rev = {} -- la revisión de antes: c, x, y y si te llevaba un transporte
+local function velocidad()
+	local f = rawget(_G, "GetUnitSpeed")
+	if type(f) ~= "function" then return nil end
+	local ok, v = pcall(f, "player")
+	return ok and numero(v) or nil
+end
+local function enTransporte(c, x, y)
+	local V = N.Viaje
+	local S = V and type(V.Seguimiento) == "function" and V.Seguimiento() or nil
+	local quietoTu = velocidad() == 0
+	local movido = rev.c == c and rev.x ~= nil and (x - rev.x) ^ 2 + (y - rev.y) ^ 2 >= 25
+	local si = (type(S) == "table" and (S.salioEn ~= nil or S.enTunel == true or (S.abordo == true and quietoTu and movido)))
+		or (rev.llevado and quietoTu and movido) or false
+	rev.c, rev.x, rev.y, rev.llevado = c, x, y, si
+	return si
+end
+Ra.EnTransporte = function() return rev.llevado == true end -- (para el banco: la última revisión)
+
 local function yo()
 	local C = N.Cliente
 	if not (C and type(C.PosicionJugador) == "function") then return nil end
@@ -120,6 +146,7 @@ function Ra.Anotar()
 	if not prendido() or quieto() then return false end
 	local c, x, y = yo()
 	if not c then return false end
+	if enTransporte(c, x, y) then return false end
 	local r = datos()
 	-- (1.7.9, 14: sin salir del juego, solo si llevas Ra.QUIETO s sin moverte y ya es otro día)
 	if r.dia ~= hoy() and viejo(r) then
@@ -355,7 +382,7 @@ local function pintar(t, huella, alfa, x, y, cr, cg, cb)
 		if huella then
 			t:SetTexture(UI .. "ic-huella")
 			t:SetDrawLayer("OVERLAY")
-			t:SetSize(TAM * 2.6, TAM * 2.6)
+			t:SetSize(13, 13) -- (la huella, como antes: 5 × 2,6)
 		else
 			t:SetTexture(NAV .. "pin-fill")
 			t:SetDrawLayer("ARTWORK")
@@ -418,7 +445,7 @@ local function dibujar()
 			if i == 1 then
 				pintar(punto(n), true, 0.95, px(x), px(y), cr, cg, cb)
 			else
-				pintar(punto(n), false, floor((0.3 + 0.5 * edad) * 50 + 0.5) / 50, px(x), px(y), cr, cg, cb)
+				pintar(punto(n), false, floor((ALFA_VIEJO + (ALFA_NUEVO - ALFA_VIEJO) * edad) * 50 + 0.5) / 50, px(x), px(y), cr, cg, cb)
 			end
 		end
 		-- Del más nuevo al más viejo: si hay que cortar, se queda lo reciente;
