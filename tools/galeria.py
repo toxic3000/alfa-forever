@@ -417,19 +417,21 @@ def portada(vistas):
 
 
 def lya_sprite(cuadro=0, escala=4):
-    """Lya (src/Alfa_Lya/Media/lya-cuerpo*.tga, celda `cuadro`) con su borde verde, en pixel art."""
+    """Lya (src/Alfa_Lya/Media/lya-cuerpo*.tga, celda `cuadro`) con su borde verde. 1.8.0: cuadros de
+    120 x 108 cada 128 texeles, 8 por fila (tools/lya_hd.py --juego); `escala` sigue contando pixeles
+    del dibujo de 60 x 54."""
     media = RAIZ / "src" / "Alfa_Lya" / "Media"
     pelo = Image.open(media / "lya-cuerpo.tga").convert("RGBA")
     borde = Image.open(media / "lya-cuerpo-borde.tga").convert("RGBA")
-    cw, ch, cols = 60, 54, 17
-    x, y = (cuadro % cols) * cw, (cuadro // cols) * ch
+    cw, ch, paso, cols = 120, 108, 128, 8
+    x, y = (cuadro % cols) * paso, (cuadro // cols) * paso
     caja = (x, y, x + cw, y + ch)
     p, b = pelo.crop(caja), borde.crop(caja)
     verde = Image.new("RGBA", b.size, ACENTO + (255,))
     tenido = Image.new("RGBA", b.size, (0, 0, 0, 0))
     tenido.paste(verde, (0, 0), b.split()[3].point(lambda v: int(v * 0.85)))
     tenido.alpha_composite(p)
-    return tenido.resize((cw * escala, ch * escala), Image.NEAREST)
+    return tenido.resize((cw * escala // 2, ch * escala // 2), Image.LANCZOS)
 
 
 def banner():

@@ -62,22 +62,23 @@ end
 -- 2. El cuerpo: *acción* -> pose
 ---------------------------------------------------------------------------
 -- La acción entre asteriscos de cada frase de Frases.lua (en español) y la
--- pose que la hace. Entre paréntesis, la pose nueva que la haría mejor (el
--- dibujo nuevo de Lya: docs/notas-1.8.0/lya-voz.md).
+-- pose que la hace. Entre paréntesis, la pose nueva que la haría mejor y aún
+-- no está dibujada (docs/notas-1.8.0/lya-voz.md y aspecto.md); feliz, comer y
+-- olfatear llegaron con el dibujo nuevo de la 1.8.0.
 Vz.POSE_ACCION = {
-	["mueve la cola"] = "atenta",                    -- (colita: de pie, moviendo la cola)
-	["mueve la cola despacito"] = "sentada",         -- (colita)
-	["mueve la cola a toda velocidad"] = "saltar",   -- (colita)
+	["mueve la cola"] = "feliz",
+	["mueve la cola despacito"] = "sentada",         -- (colita sentada)
+	["mueve la cola a toda velocidad"] = "feliz",
 	["se estira y bosteza"] = "estirarse",
 	["bosteza"] = "estirarse",                       -- (bostezo)
-	["olfatea el aire"] = "atenta",                  -- (olfatear: la nariz arriba)
-	["olfatea el suelo"] = "atenta",                 -- (olfatear: la nariz al suelo)
+	["olfatea el aire"] = "atenta",                  -- (olfatear con la nariz arriba)
+	["olfatea el suelo"] = "olfatear",
 	["persigue su cola un ratito"] = "cola",
 	["se rasca la oreja"] = "sentada",               -- (rascarse)
 	["se echa un ratito"] = "dormir",
 	["se sienta y te mira con ojitos tiernos"] = "pedir",
 	["levanta la manita"] = "pedir",
-	["la devora en un segundo"] = "saltar",          -- (comer)
+	["la devora en un segundo"] = "comer",
 }
 
 -- Sin asteriscos (lo que se guarda en la memoria de la semana).

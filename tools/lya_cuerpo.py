@@ -1,7 +1,13 @@
 """Dibuja a Lya de cuerpo completo en pixel art (toxic3000 / La Jauría). GPL-3.0.
 
 Uso (desde la raíz del proyecto):
-  .venv/Scripts/python -I tools/lya_cuerpo.py [carpeta-para-la-hoja-de-muestra]
+  .venv/Scripts/python -I tools/lya_cuerpo.py carpeta  (solo la hoja de muestra del pixel art)
+
+1.8.0: lo que carga el juego ya no sale de aquí. Toxic eligió la ilustración lisa
+y las hojas las escribe tools/lya_hd.py --juego, que dibuja estas mismas poses
+(la geometría de abajo) con el doble de detalle. Este archivo es la geometría
+(lya_hd.py la importa) y una hoja de muestra del pixel art de antes; ya no
+escribe en src/. Lo de abajo cuenta cómo era hasta la 1.7.9.
 
 Lya es la "loba de perfil estilizada" (la opción B de tools/lya_opciones.py):
 negra con brillos azulados sutiles, ojos ámbar almendrados y su pañoleta verde
@@ -849,25 +855,12 @@ def orden_lua():
 
 
 def main():
-    lista = cuadros()
-    nombres = [n for n, _ in lista]
-    lua = orden_lua()
-    if lua != nombres:
-        print("ORDEN no cuadra con Lya.lua:\n  aquí:", nombres, "\n  Lya.lua:", lua)
+    # 1.8.0: las hojas del juego las escribe tools/lya_hd.py --juego (ilustración lisa, 120 x 108).
+    if len(sys.argv) < 2:
+        print("Las hojas del juego salen de tools/lya_hd.py --juego. Esto solo dibuja la muestra del\n"
+              "pixel art de antes: lya_cuerpo.py carpeta")
         return 1
-    assert len(lista) <= COLS * (HOJA_H // H), "no caben"
-    pelo = Image.new("RGBA", (HOJA_W, HOJA_H), (0, 0, 0, 0))
-    borde = Image.new("RGBA", (HOJA_W, HOJA_H), (255, 255, 255, 0))
-    for i, (n, (p, b)) in enumerate(lista):
-        x, y = (i % COLS) * W, (i // COLS) * H
-        pelo.paste(p, (x, y))
-        borde.paste(b, (x, y))
-    AQUI.mkdir(parents=True, exist_ok=True)
-    pelo.save(AQUI / "lya-cuerpo.tga")
-    borde.save(AQUI / "lya-cuerpo-borde.tga")
-    print(len(lista), "cuadros en", AQUI / "lya-cuerpo.tga")
-    if len(sys.argv) > 1:
-        muestra(lista, pathlib.Path(sys.argv[1]))
+    muestra(cuadros(), pathlib.Path(sys.argv[1]))
     return 0
 
 

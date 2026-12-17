@@ -666,7 +666,8 @@ local BUILTIN = {
 			search = "game menu, escape, esc, main menu, button, open alfa" },
 	} },
 	{ page = LOOK, tab = T("Flecha"), section = T("Flecha"), controls = {
-		{ kind = "dropdown", key = "nav.arrowStyle", label = T("Estilo de la flecha"), choices = { { value = "skin", label = T("La del aspecto") }, { value = "lobo", label = T("Lobo") },
+		{ kind = "dropdown", key = "nav.arrowStyle", label = T("Estilo de la flecha"), choices = { { value = "skin", label = T("La del aspecto") },
+			{ value = "dardo", label = T("Dardo con huella") }, { value = "lobo", label = T("Cabeza de lobo") },
 			{ value = "3d", label = T("3D") }, { value = "flat", label = T("Plana") } } },
 		{ kind = "slider", key = "nav.arrowScale", label = T("Tamaño de la flecha"), min = 0.5, max = 2, step = 0.05, format = percent, search = "arrow size, bigger arrow, smaller arrow" },
 		{ kind = "slider", key = "nav.arrowAlpha", label = T("Opacidad de la flecha"), min = 0.2, max = 1, step = 0.05, format = percent, search = "arrow transparency, alpha" },

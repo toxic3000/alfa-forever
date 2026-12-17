@@ -507,7 +507,9 @@ function Frame:CreateAnimationGroup()
   return g
 end
 -- Textures
-function Frame:SetTexture(t)
+-- (1.8.0: el filtro del cuarto valor, "LINEAR" | "NEAREST" | "TRILINEAR", queda en _filtro; sin él, el del juego)
+function Frame:SetTexture(t, _, _, filtro)
+  self._filtro = filtro
   if self._tex == "color" then -- (ya no es la de SetColorTexture: queda el color que la tiñe, si tenia)
     local v = rawget(self, "_vt")
     self._vc = v and { v[1], v[2], v[3], 1 } or nil

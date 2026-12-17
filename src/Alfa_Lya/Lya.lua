@@ -1,10 +1,12 @@
 -- Alfa - Lya: la loba en pantalla y su globo (toxic3000 / La Jauría). GPL-3.0.
 --
--- Lya es una loba negra de perfil, con su pañoleta verde de Alfa, en pixel art
--- (tools/lya_cuerpo.py): dos hojas de 1024 x 256 con 39 cuadros de 60 x 54 px
--- (sin escalar: un texel = un pixel del dibujo), una con el pelaje, la pañoleta
--- y la salchicha (Media/lya-cuerpo) y otra en blanco con un contorno de un
--- pixel y sus adornos (Media/lya-cuerpo-borde), que se tiñe con el acento del
+-- Lya es una loba negra de perfil, con su pañoleta verde de Alfa. 1.8.0: en
+-- ilustración lisa (tools/lya_hd.py --juego, sobre las poses de
+-- tools/lya_cuerpo.py): dos hojas de 1024 x 1024 con 53 cuadros de 120 x 108
+-- texeles (el doble de detalle que el dibujo de 60 x 54 de antes; cada cuadro
+-- empieza cada 128 texeles, con margen vacío para el filtro), una con el pelaje,
+-- la pañoleta y la salchicha (Media/lya-cuerpo) y otra en blanco con su
+-- contorno y sus adornos (Media/lya-cuerpo-borde), que se tiñe con el acento del
 -- estilo (el oro en Clásico WoW) para que se lea sobre fondos oscuros. Cada cuadro se
 -- elige con SetTexCoord (y se voltea igual): mira siempre hacia el centro de
 -- la pantalla. Su marco (tools/lya_marco.py): una sombra ovalada bajo las
@@ -12,8 +14,10 @@
 -- color del acento con el rombo de Alfa que respira despacio. Sin cuadro de
 -- fondo. Es un marco chico que se arrastra y recuerda su lugar (lya.pos;
 -- lya.bloqueado lo fija); lya.tamano (64) es la escala: a 64, cada pixel del
--- dibujo mide 1 px (ella, unos 57 x 50 parada), con filtro NEAREST para que
--- se vea nítida. Todo se repinta solo al cambiar de estilo (K.Pintar).
+-- dibujo de antes mide 1 px (ella, unos 57 x 50 parada; el mismo tamaño que
+-- antes en cada valor), con filtro LINEAR: lisa a cualquier tamaño (con NEAREST,
+-- 12 de los 13 tamaños daban pixeles disparejos). Todo se repinta solo al
+-- cambiar de estilo (K.Pintar).
 --
 -- Vida (nada en OnUpdate): una tarea del reloj de Alfa (N.Ticker, de 1 a 10
 -- cuadros por segundo según la pose) pasa los cuadros, y solo corre con Lya a
@@ -24,8 +28,14 @@
 --   va y vuelve hacia el centro y regresa a su lugar; nunca
 --   cambia su lugar guardado), cola (se busca la cola dando vueltas), dormir
 --   (enroscada, con sus "z"), aullar, saltar y estirarse (la reverencia y un
---   bostezo). Parpadea con otro temporizador al azar. En combate se queda
+--   bostezo). 1.8.0: feliz (la cola que se menea y la lengua), triste (sentada,
+--   las orejas caídas), comer (la salchicha del suelo, una vez) y olfatear (la
+--   nariz al suelo). Parpadea con otro temporizador al azar. En combate se queda
 --   quieta y tenue; oculta, todo se detiene.
+--
+-- 1.8.0: el globo lleva una colita (Media/lya-colita y su borde, de
+-- tools/lya_hd.py) que sale de su borde de abajo hacia la cabeza de Lya y se
+-- voltea con ella; con el globo debajo o en Clásico WoW no sale.
 --
 -- El globo: una caja del Kit junto a su cabeza, "Lya: texto" en hasta 3 líneas
 -- y hasta dos botones; se va solo a los 8 s (12 con botones, no con el ratón
@@ -55,15 +65,19 @@ M.UI = UI
 local MEDIA = "Interface\\AddOns\\Alfa_Lya\\Media\\"
 local DEFAULT = { "BOTTOMRIGHT", -330, 150 }
 local ANCHO_MAX, ANCHO_MIN, PAD = 300, 170, 12
+-- 1.8.0: la colita del globo (px) y cuánto sube sobre su borde de abajo (tools/lya_hd.py).
+local COLITA = { 32, 16, solape = 1 }
 -- 1.2.6: el tamaño de su letra (rol del Kit) y cuánto más ancho va el globo.
 local LETRA = { normal = "texto", grande = "globoGrande", enorme = "globoEnorme" }
 local ESCALA = { normal = 1, grande = 1.15, enorme = 1.35 }
 
 ---------------------------------------------------------------------------
--- La hoja de cuadros (el mismo orden que ORDEN en tools/lya_cuerpo.py)
+-- La hoja de cuadros (el mismo orden que cuadros_juego en tools/lya_hd.py)
 ---------------------------------------------------------------------------
-local CW, CH, HOJA_W, HOJA_H, COLS = 60, 54, 1024, 256, 17 -- celda y hoja, en px de la textura
-local DIBUJO_W, DIBUJO_H = 60, 54                          -- el cuadro, en pixeles del dibujo
+-- 1.8.0: cada cuadro mide CW x CH texeles y empieza cada PASO (el margen vacío
+-- evita que el filtro lineal tome pixeles del vecino); COLS por fila.
+local CW, CH, PASO, HOJA_W, HOJA_H, COLS = 120, 108, 128, 1024, 1024, 8
+local DIBUJO_W, DIBUJO_H = 60, 54  -- el cuadro, en pixeles del dibujo de antes (el tamaño en pantalla)
 local PISO = 3                     -- de abajo del cuadro a donde pisan las patas (pixeles del dibujo)
 local ORDEN = {
 	"quieta1", "quieta2", "quieta3", "quieta4",
@@ -77,6 +91,11 @@ local ORDEN = {
 	"aullar1", "aullar2",
 	"saltar1", "saltar2", "saltar3",
 	"estirarse1", "estirarse2", "estirarse3",
+	-- 1.8.0
+	"feliz1", "feliz2", "feliz3",
+	"triste1", "triste2", "triste1-parpadeo", "triste2-parpadeo",
+	"comer1", "comer2", "comer3", "comer4",
+	"olfatear1", "olfatear2", "olfatear3",
 }
 local CELDA = {}
 for i, n in ipairs(ORDEN) do CELDA[n] = i - 1 end
@@ -95,11 +114,18 @@ local POSES = {
 	saltar    = { cada = 0.1, unaVez = true, "saltar1", "saltar2", "saltar2", "saltar2", "saltar3" },
 	estirarse = { cada = 0.2, unaVez = true, "estirarse1", "estirarse2", "estirarse2", "estirarse2",
 		"estirarse2", "estirarse3", "estirarse3", "estirarse3", "estirarse3" },
+	-- 1.8.0
+	feliz     = { cada = 0.12, "feliz1", "feliz2", "feliz3", "feliz2" },
+	triste    = { cada = 0.9, parpadeo = true, "triste1", "triste2" },
+	comer     = { cada = 0.22, unaVez = true, "comer1", "comer2", "comer2", "comer3", "comer2", "comer3",
+		"comer4", "comer4", "comer4", "comer4" },
+	olfatear  = { cada = 0.18, "olfatear1", "olfatear2", "olfatear3", "olfatear2" },
 }
 -- 1.8.0: la pose de cada cara mientras habla (c.cara; Voz.lua).
-local CARAS = { feliz = "saltar", triste = "sentada", atenta = "atenta" }
+local CARAS = { feliz = "feliz", triste = "triste", atenta = "atenta" }
 -- Cuánto dura cada una (s) si no se dice; las de una vez duran lo que sus cuadros.
-local DURA = { cola = 2.4, correr = 2.4, sentada = 8, pedir = 4, aullar = 3.5, atenta = 3, dormir = 8 }
+local DURA = { cola = 2.4, correr = 2.4, sentada = 8, pedir = 4, aullar = 3.5, atenta = 3, dormir = 8,
+	feliz = 3, triste = 6, olfatear = 3 }
 -- Las del momento, para que se sienta viva entre globos.
 local DEL_MOMENTO = { "cola", "correr", "estirarse", "sentada" }
 
@@ -145,8 +171,8 @@ local function dibujar()
 	if parpadeando and p.parpadeo and CELDA[nombre .. "-parpadeo"] then nombre = nombre .. "-parpadeo" end
 	local i = CELDA[nombre] or 0
 	local col, fila = i % COLS, floor(i / COLS)
-	local l, r = col * CW / HOJA_W, (col + 1) * CW / HOJA_W
-	local t, b = fila * CH / HOJA_H, (fila + 1) * CH / HOJA_H
+	local l, r = col * PASO / HOJA_W, (col * PASO + CW) / HOJA_W
+	local t, b = fila * PASO / HOJA_H, (fila * PASO + CH) / HOJA_H
 	if alReves ~= vuelta then l, r = r, l end -- mirar a la izquierda: el espejo
 	f.Pelo:SetTexCoord(l, r, t, b)
 	f.Borde:SetTexCoord(l, r, t, b)
@@ -700,10 +726,10 @@ local function construirLya()
 	f.Cuerpo:SetPoint("CENTER", f.Andar, "CENTER", 0, 0)
 	f.Borde = f.Cuerpo:CreateTexture(nil, "ARTWORK", nil, 1)
 	f.Borde:SetAllPoints(f.Cuerpo)
-	f.Borde:SetTexture(MEDIA .. "lya-cuerpo-borde", nil, nil, "NEAREST")
+	f.Borde:SetTexture(MEDIA .. "lya-cuerpo-borde", nil, nil, "LINEAR")
 	f.Pelo = f.Cuerpo:CreateTexture(nil, "ARTWORK", nil, 2)
 	f.Pelo:SetAllPoints(f.Cuerpo)
-	f.Pelo:SetTexture(MEDIA .. "lya-cuerpo", nil, nil, "NEAREST")
+	f.Pelo:SetTexture(MEDIA .. "lya-cuerpo", nil, nil, "LINEAR")
 	for _, tx in ipairs({ f.Borde, f.Pelo }) do
 		if tx.SetSnapToPixelGrid then tx:SetSnapToPixelGrid(true) end
 		if tx.SetTexelSnappingBias then tx:SetTexelSnappingBias(0) end
@@ -849,6 +875,22 @@ local function construirGlobo()
 	g:SetSize(ANCHO_MIN, 48)
 	g.caja = K.Caja(g, { fondo = "panel", borde = "lineaFuerte", corte = K.CORTE.panel })
 	g.Marca = K.Marca(g, K.CORTE.panel, "acento")
+	-- 1.8.0: la colita hacia Lya (tools/lya_hd.py): el relleno del color del
+	-- panel sobre la línea de abajo de la caja y su orilla con la línea fuerte.
+	-- Lado y volteo, en UI.Acomodar; en Clásico WoW (otro marco) no va.
+	g.Colita = g:CreateTexture(nil, "BORDER", nil, 7)
+	g.Colita:SetTexture(MEDIA .. "lya-colita", nil, nil, "LINEAR")
+	g.Colita:SetSize(COLITA[1], COLITA[2])
+	g.ColitaBorde = g:CreateTexture(nil, "ARTWORK", nil, 1)
+	g.ColitaBorde:SetTexture(MEDIA .. "lya-colita-borde", nil, nil, "LINEAR")
+	g.ColitaBorde:SetAllPoints(g.Colita)
+	g.Colita:Hide()
+	g.ColitaBorde:Hide()
+	K.Pintar(g.Colita, function(x)
+		x:SetVertexColor(K.Color("panel"))
+		g.ColitaBorde:SetVertexColor(K.Color("lineaFuerte"))
+		if g.alfaLado then UI.Acomodar() end
+	end)
 	g.Texto = K.Texto(g, "nota", "texto")
 	g.Texto:SetJustifyH("LEFT")
 	-- 1.2.8: cerrar con la X sin hacer nada (Aprende.lua cuenta los de cada tipo).
@@ -946,6 +988,33 @@ function UI.TapaJuego()
 	return nil
 end
 
+-- 1.8.0: la colita sale del borde de abajo del lado de la esquina que queda
+-- junto a Lya (BOTTOMLEFT: a la izquierda, apuntando abajo a la izquierda;
+-- BOTTOMRIGHT: a la derecha, volteada). Con el globo debajo de ella o en
+-- Clásico WoW, sin colita. -> el lado ("izquierda", "derecha") o nil.
+local function ponerColita(esquina)
+	local lado = (esquina == "BOTTOMLEFT" and "izquierda") or (esquina == "BOTTOMRIGHT" and "derecha") or nil
+	if K.Clasico() then lado = nil end
+	g.alfaLado = esquina
+	local c, b = g.Colita, g.ColitaBorde
+	c:ClearAllPoints()
+	if lado == "izquierda" then
+		c:SetPoint("TOPLEFT", g, "BOTTOMLEFT", 0, COLITA.solape)
+		c:SetTexCoord(0, 1, 0, 1)
+		b:SetTexCoord(0, 1, 0, 1)
+	elseif lado == "derecha" then
+		c:SetPoint("TOPRIGHT", g, "BOTTOMRIGHT", 0, COLITA.solape)
+		c:SetTexCoord(1, 0, 0, 1)
+		b:SetTexCoord(1, 0, 0, 1)
+	end
+	c:SetShown(lado ~= nil)
+	b:SetShown(lado ~= nil)
+	g.alfaColita = lado
+	return lado
+end
+-- (para el banco) -> el lado de la colita ("izquierda", "derecha") o nil si no sale.
+function UI.Colita() return g and g.Colita and g.Colita:IsShown() and g.alfaColita or nil end
+
 function UI.Acomodar()
 	if not (g and f) then return end
 	local y = -floor(4 * px() + 0.5)
@@ -955,12 +1024,13 @@ function UI.Acomodar()
 	for i, p in ipairs(lugares) do
 		g:ClearAllPoints()
 		g:SetPoint(p[1], f, p[2], p[3], p[4])
-		if not g:IsShown() or not UI.TapaJuego() then return end
+		if not g:IsShown() or not UI.TapaJuego() then ponerColita(p[1]) return end
 		if i == #lugares then break end
 	end
 	-- Tapa en todos lados: donde siempre.
 	g:ClearAllPoints()
 	g:SetPoint(lugares[1][1], f, lugares[1][2], lugares[1][3], lugares[1][4])
+	ponerColita(lugares[1][1])
 end
 
 -- Al abrirse una de esas ventanas mientras habla, se vuelve a acomodar.
@@ -1058,21 +1128,23 @@ function UI.Hablar(c)
 	end
 	local pose = type(c.pose) == "string" and POSES[c.pose] and c.pose or nil
 	-- 1.8.0: la pose de lo que hace (*se estira y bosteza*) o la de su cara
-	-- (feliz brinca, triste se sienta); las de una vez (estirarse, buscarse la
-	-- cola) pasan y vuelve a la de hablar. Con «Menos movimiento», ninguna.
+	-- (feliz menea la cola, triste se sienta con las orejas caídas); las de una
+	-- vez (estirarse, buscarse la cola, comer) pasan y vuelve a la de su cara o
+	-- a la de hablar. Con «Menos movimiento», ninguna.
 	local unaVez, brinca
 	if not pose and not menos then
 		local p = c.poseAccion or CARAS[c.cara]
 		if p == "saltar" then brinca = true
-		elseif p == "cola" or p == "estirarse" then unaVez = p
+		elseif p == "cola" or p == "estirarse" or p == "comer" then unaVez = p
 		elseif type(p) == "string" and POSES[p] then pose = p end
+		if (unaVez or brinca) and CARAS[c.cara] then pose = CARAS[c.cara] end
 	end
 	hablaPose = pose or ((c.cara == "atenta" or brinca or unaVez or w1 > 0) and "atenta") or nil
 	ponerPose()
 	UI.Acomodar()
 	if c.aullar then
 		UI.Aullar()
-	elseif c.salto or brinca then
+	elseif (c.salto and unaVez ~= "comer") or brinca then -- (1.8.0: comiendo no brinca)
 		UI.Saltar()
 	end
 	if unaVez and not c.aullar then UI.Pose(unaVez) end

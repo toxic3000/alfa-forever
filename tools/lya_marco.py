@@ -80,8 +80,9 @@ def main() -> int:
         Z = 6
         hoja = Image.new("RGB", (W * Z * 2, 40 * Z), (24, 28, 26))
         hoja.paste(Image.new("RGB", (W * Z, 40 * Z), (190, 196, 190)), (W * Z, 0))
-        cuerpo = Image.open(AQUI / "lya-cuerpo.tga").convert("RGBA").crop((0, 0, 60, 54))
-        borde = Image.open(AQUI / "lya-cuerpo-borde.tga").convert("RGBA").crop((0, 0, 60, 54))
+        # (1.8.0: el cuadro es de 120 x 108, el doble del dibujo: se reduce a 60 x 54)
+        cuerpo = Image.open(AQUI / "lya-cuerpo.tga").convert("RGBA").crop((0, 0, 120, 108)).resize((60, 54), Image.LANCZOS)
+        borde = Image.open(AQUI / "lya-cuerpo-borde.tga").convert("RGBA").crop((0, 0, 120, 108)).resize((60, 54), Image.LANCZOS)
         for ox in (0, W):
             capa = Image.new("RGBA", (W, 40), (0, 0, 0, 0))
             s = piezas["lya-suelo"].resize((W, H), Image.NEAREST)
