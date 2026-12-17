@@ -1,49 +1,43 @@
--- Alfa - Mazmorras: el botín de tu grupo, con su historial (1.3.7).
+-- Alfa - Mazmorras: el lector del chat de botín (1.3.7; 1.8.0: todas las líneas de una tirada).
 -- toxic3000 / La Jauría. GPL-3.0.
 --
--- En una mazmorra o una banda con grupo, quién se llevó qué y con qué
--- tirada: se leen los mensajes del botín que el juego ya pone en tu chat
--- (CHAT_MSG_LOOT con los textos del propio cliente: LOOT_ROLL_ROLLED_*,
--- LOOT_ROLL_WON, LOOT_ROLL_YOU_WON, LOOT_ITEM...). Nada se anuncia ni se
--- manda a nadie: es solo tu cuaderno, en la página Mazmorras > Tu progreso.
--- Solo objetos de calidad poco común o mejor. Un texto secreto no se lee.
+-- Lee los mensajes del botín que el juego ya pone en tu chat (CHAT_MSG_LOOT), armados con los textos del
+-- propio cliente: LOOT_ROLL_NEED/GREED/DISENCHANT («X eligió...»), LOOT_ROLL_PASSED («X pasó»),
+-- LOOT_ROLL_ROLLED_* («Tiro por necesidad - 87 para [obj] por X»), LOOT_ROLL_WON y los *_NO_SPAM_*
+-- («X ganó [obj] (Codicia - 41)»), LOOT_ROLL_ALL_PASSED, LOOT_ROLL_STARTED y LOOT_ITEM («X recibe botín»).
+-- Nada se anuncia ni se manda a nadie. Un texto secreto no se lee.
 --
--- Por personaje: N.DatosPersonaje("mazmorras").historial =
---   { { t, k (mazmorra), id, link, quien, tirada, tipo ("necesidad" | "codicia" | "desencantar" | nil) }, ... }
--- (lo más nuevo al final, hasta MAX). Ajuste: mazmorras.historial (sí).
+-- 1.8.0 (H, leído del juego instalado: GlobalStrings de Forever): casi todos esos textos empiezan con
+-- «|HlootHistory:%d|h[Botín]|h: ». Ese número de más corría los huecos: «Tiro por necesidad - %d para %s
+-- por %s» ponía el número del historial donde iba la tirada y la tirada donde iba el objeto, y ninguna
+-- línea de tirada se leía (solo «X recibe botín»). Ahora cada forma dice sus huecos sin ese número y, si el
+-- texto del cliente trae uno más, el primero es el del historial (r.hist).
 --
---   Hb.Lista(n) -> lo más nuevo primero ; Hb.Leer(texto) -> entrada | nil ; Hb.Borrar()
+-- La cuenta de cada objeto, con todos los que tiraron, vive en Tiradas.lua (M.Tiradas). Esto queda como
+-- el lector y como la puerta vieja (M.Historial) para quien la usaba:
+--   Hb.Leer(texto) -> { tipo, eleccion, quien, yo, link, tirada, hist } | nil
+--     tipo = "empieza" | "elige" | "tira" | "gana" | "todos" | "recibo" | "recibe"
+--     eleccion = "necesidad" | "secundaria" | "transfig" | "codicia" | "desencantar" | "paso" | nil
+--   Hb.Lista(n) -> { { t, k, id, link, quien, tirada, tipo }, ... } (el ganador de cada tirada, lo más nuevo primero)
+--   Hb.Borrar() ; Hb.Linea(e) -> «Ana · Necesidad 87» ; Hb.Calidad(link)
 
 local ADDON, M = ...
 local N = AlfaNucleo
 local L = N.Textos(M.EN)
 local D = M.D
 
-local type, ipairs, pairs, tonumber, tostring, pcall = type, ipairs, pairs, tonumber, tostring, pcall
-local match, find, lower = string.match, string.find, string.lower
+local type, ipairs, tonumber, tostring, rawget = type, ipairs, tonumber, tostring, rawget
+local match, lower = string.match, string.lower
 
 local Hb = {}
 M.Historial = Hb
 
-local ID = D.ID
-local MAX = 100
-local REPETIDO = 15 -- s: «X ganó» y luego «X recibe botín» del mismo objeto son uno
-
-local function activo() return N.Get(ID, "historial") ~= false end
-
-local function datos()
-	local d = N.DatosPersonaje(ID)
-	if type(d.historial) ~= "table" then d.historial = {} end
-	return d.historial
-end
-
 -- La calidad por el color del enlace (sin preguntarle al servidor).
 -- 1.5.7 (P3): también la de Forever («|cnIQ2:»: la calidad va en su nombre), con el lector
--- único de enlaces (N.CalidadDeEnlace, Alfa_Nucleo/Enlaces.lua). Antes daba nil y entraba
--- todo: 89 de 100 entradas del historial eran grises o blancas.
+-- único de enlaces (N.CalidadDeEnlace, Alfa_Nucleo/Enlaces.lua).
 local CALIDAD = { ["9d9d9d"] = 0, ffffff = 1, ["1eff00"] = 2, ["0070dd"] = 3, a335ee = 4, ff8000 = 5, e6cc80 = 6 }
 local function calidad(link)
-	if type(link) ~= "string" then return nil end
+	if N.Texto(link) == nil then return nil end
 	if N.CalidadDeEnlace then return N.CalidadDeEnlace(link) end
 	local iq = match(link, "|cnIQ(%d+):")
 	if iq then return tonumber(iq) end
@@ -52,121 +46,125 @@ local function calidad(link)
 end
 Hb.Calidad = calidad
 
--- Los textos del juego, como patrones con el orden de sus huecos.
+-- Las formas del juego: { global, tipo, elección, huecos (en el orden en que el juego los pasa, sin el
+-- número del historial), yo = es tuya }. El orden importa: lo más largo primero (MULTIPLE antes que el
+-- suelto) y «empieza» al final (su hueco se traga todo lo que va después del prefijo).
+local FORMAS = {
+	{ "LOOT_ROLL_YOU_WON_NO_SPAM_NEED_OFF_SPEC", "gana", "secundaria", { "tirada", "link" }, yo = true },
+	{ "LOOT_ROLL_YOU_WON_NO_SPAM_NEED", "gana", "necesidad", { "tirada", "link" }, yo = true },
+	{ "LOOT_ROLL_YOU_WON_NO_SPAM_GREED", "gana", "codicia", { "tirada", "link" }, yo = true },
+	{ "LOOT_ROLL_YOU_WON_NO_SPAM_DE", "gana", "desencantar", { "tirada", "link" }, yo = true },
+	{ "LOOT_ROLL_YOU_WON_NO_SPAM_TRANSMOG", "gana", "transfig", { "tirada", "link" }, yo = true },
+	{ "LOOT_ROLL_WON_NO_SPAM_NEED_OFF_SPEC", "gana", "secundaria", { "quien", "tirada", "link" } },
+	{ "LOOT_ROLL_WON_NO_SPAM_NEED", "gana", "necesidad", { "quien", "tirada", "link" } },
+	{ "LOOT_ROLL_WON_NO_SPAM_GREED", "gana", "codicia", { "quien", "tirada", "link" } },
+	{ "LOOT_ROLL_WON_NO_SPAM_DE", "gana", "desencantar", { "quien", "tirada", "link" } },
+	{ "LOOT_ROLL_WON_NO_SPAM_TRANSMOGRIFICATION", "gana", "transfig", { "quien", "tirada", "link" } },
+	{ "LOOT_ROLL_ROLLED_NEED_ROLE_BONUS", "tira", "necesidad", { "tirada", "link", "quien" } },
+	{ "LOOT_ROLL_ROLLED_NEED", "tira", "necesidad", { "tirada", "link", "quien" } },
+	{ "LOOT_ROLL_ROLLED_GREED", "tira", "codicia", { "tirada", "link", "quien" } },
+	{ "LOOT_ROLL_ROLLED_DE", "tira", "desencantar", { "tirada", "link", "quien" } },
+	{ "LOOT_ROLL_ROLLED_TRANSMOG", "tira", "transfig", { "tirada", "link", "quien" } },
+	-- «Has tirado Necesidad - 34 por: [obj]» (perdiste)
+	{ "LOOT_ROLL_LOST_ROLL", "tira", nil, { "nombreTipo", "tirada", "link" }, yo = true },
+	{ "LOOT_ROLL_NEED_SELF", "elige", "necesidad", { "link" }, yo = true },
+	{ "LOOT_ROLL_GREED_SELF", "elige", "codicia", { "link" }, yo = true },
+	{ "LOOT_ROLL_DISENCHANT_SELF", "elige", "desencantar", { "link" }, yo = true },
+	{ "LOOT_ROLL_PASSED_SELF_AUTO", "elige", "paso", { "link" }, yo = true },
+	{ "LOOT_ROLL_PASSED_SELF", "elige", "paso", { "link" }, yo = true },
+	-- («Everyone passed on: %s» antes que «%s passed on: %s»: si no, «Everyone» sería alguien)
+	{ "LOOT_ROLL_ALL_PASSED", "todos", nil, { "link" } },
+	{ "LOOT_ROLL_PASSED_AUTO_FEMALE", "elige", "paso", { "quien", "link" } },
+	{ "LOOT_ROLL_PASSED_AUTO", "elige", "paso", { "quien", "link" } },
+	{ "LOOT_ROLL_NEED", "elige", "necesidad", { "quien", "link" } },
+	{ "LOOT_ROLL_GREED", "elige", "codicia", { "quien", "link" } },
+	{ "LOOT_ROLL_DISENCHANT", "elige", "desencantar", { "quien", "link" } },
+	{ "LOOT_ROLL_PASSED", "elige", "paso", { "quien", "link" } },
+	-- "You won: %s" / "%s won: %s" (los tuyos primero: en inglés «You won: X» entraba con quien = "You")
+	{ "LOOT_ROLL_YOU_WON", "gana", nil, { "link" }, yo = true },
+	{ "LOOT_ROLL_WON", "gana", nil, { "quien", "link" } },
+	-- "You receive loot: %s." / "%s receives loot: %s." (maestro despojador, libre para todos)
+	{ "LOOT_ITEM_SELF_MULTIPLE", "recibo", nil, { "link", "n" }, yo = true },
+	{ "LOOT_ITEM_SELF", "recibo", nil, { "link" }, yo = true },
+	{ "LOOT_ITEM_MULTIPLE", "recibe", nil, { "quien", "link", "n" } },
+	{ "LOOT_ITEM", "recibe", nil, { "quien", "link" } },
+	{ "LOOT_ROLL_STARTED", "empieza", nil, { "link" } },
+}
+Hb.FORMAS = FORMAS
+
+-- Los textos del juego, como patrones con el orden de sus huecos. Un texto con un hueco de más empieza con
+-- el número del historial; uno con otra cuenta (el cliente trae alguno roto) no se usa.
 local formas
 local function armar()
 	formas = {}
-	local function poner(global, tipo, campos)
-		local p, orden = D.PatronOrden(rawget(_G, global))
-		if p then formas[#formas + 1] = { p = p, orden = orden, tipo = tipo, campos = campos } end
+	for _, f in ipairs(FORMAS) do
+		local fmt = N.Texto(rawget(_G, f[1]))
+		local p, orden = D.PatronOrden(fmt)
+		if p then
+			local campos = f[4]
+			if #orden == #campos + 1 then
+				local c = { "hist" }
+				for i = 1, #campos do c[i + 1] = campos[i] end
+				campos = c
+			end
+			if #orden == #campos then
+				formas[#formas + 1] = { p = p, orden = orden, tipo = f[2], eleccion = f[3], campos = campos, yo = f.yo, global = f[1] }
+			end
+		end
 	end
-	-- "Need Roll - %d for %s by %s"
-	poner("LOOT_ROLL_ROLLED_NEED", "necesidad", { "tirada", "link", "quien" })
-	poner("LOOT_ROLL_ROLLED_GREED", "codicia", { "tirada", "link", "quien" })
-	poner("LOOT_ROLL_ROLLED_DE", "desencantar", { "tirada", "link", "quien" })
-	-- "You won: %s" / "%s won: %s" (1.3.7: los tuyos primero; si no, en inglés
-	-- «You won: X» entraba con quien = "You" y luego otra vez con tu nombre)
-	poner("LOOT_ROLL_YOU_WON", "gane", { "link" })
-	poner("LOOT_ROLL_WON", "gano", { "quien", "link" })
-	-- "You receive loot: %s." / "%s receives loot: %s." (maestro despojador, libre para todos)
-	poner("LOOT_ITEM_SELF_MULTIPLE", "recibo", { "link", "n" })
-	poner("LOOT_ITEM_SELF", "recibo", { "link" })
-	poner("LOOT_ITEM_MULTIPLE", "recibe", { "quien", "link", "n" })
-	poner("LOOT_ITEM", "recibe", { "quien", "link" })
 end
+-- (lo vuelve a armar: el banco cambia los textos del juego a media escena)
+function Hb.Rearmar() formas = nil end
 
--- Un texto del chat -> { tipo, quien, link, tirada } | nil
+-- Un texto del chat -> { tipo, eleccion, quien, yo, link, tirada, hist, id, calidad } | nil
 function Hb.Leer(texto)
-	if type(texto) ~= "string" or D.Legible(texto) == nil then return nil end
+	if N.Texto(texto) == nil then return nil end
 	if not formas or #formas == 0 then armar() end
 	for _, f in ipairs(formas) do
 		local c = { match(texto, f.p) }
 		if c[1] then
-			local r = { tipo = f.tipo }
+			local r = { tipo = f.tipo, eleccion = f.eleccion, yo = f.yo or nil }
 			for i, v in ipairs(c) do
 				local campo = f.campos[f.orden[i] or i]
 				if campo then r[campo] = v end
 			end
-			if r.tirada then r.tirada = tonumber(r.tirada) end
-			if type(r.link) == "string" and find(r.link, "|Hitem:", 1, true) then return r end
+			r.tirada = r.tirada and tonumber(r.tirada) or nil
+			r.hist = r.hist and tonumber(r.hist) or nil
+			-- (el enlace limpio: «[obj]x2.» o un color alrededor no cuentan)
+			local link, id, q = N.Enlace(r.link)
+			-- «empieza» solo si lo que sigue al prefijo es el enlace y nada más
+			if link and (f.tipo ~= "empieza" or link == r.link) then
+				r.link, r.id, r.calidad = link, id, q
+				if type(r.quien) == "string" then r.quien = r.quien:gsub("^%s+", ""):gsub("%s+$", "") end
+				-- («You» o «Tú» en lugar de un nombre: eres tú)
+				local tu = N.Texto(rawget(_G, "YOU"))
+				if r.quien and (r.quien == tu or r.quien == "You") then r.quien, r.yo = nil, true end
+				return r
+			end
 		end
 	end
 	return nil
 end
 
-local function miNombre()
-	local n = UnitName and D.Legible(UnitName("player"))
-	return type(n) == "string" and n or "?"
-end
+---------------------------------------------------------------------------
+-- La puerta vieja (1.3.7-1.7.9): el ganador de cada tirada, sacado de M.Tiradas.
+---------------------------------------------------------------------------
+local VIEJO = { n = "necesidad", s = "necesidad", c = "codicia", d = "desencantar", t = "codicia" }
 
-local tiradas = {} -- link -> { [quien] = { tirada, tipo } } (de este objeto, hasta que alguien lo gane)
-
-local function anotar(link, quien, tirada, tipo)
-	local id = tonumber(match(link, "|Hitem:(%d+)"))
-	if not id then return end
-	local q = calidad(link)
-	if q and q < 2 then return end
-	local h = datos()
-	local t = D.Ahora()
-	-- El mismo objeto para la misma persona, recién anotado: es el mismo.
-	for i = #h, math.max(1, #h - 5), -1 do
-		local e = h[i]
-		if e.id == id and e.quien == quien and t - (e.t or 0) < REPETIDO then
-			if tirada and not e.tirada then e.tirada, e.tipo = tirada, tipo end
-			return
-		end
-	end
-	h[#h + 1] = { t = t, k = D.MazmorraActual(), id = id, link = link, quien = quien, tirada = tirada, tipo = tipo }
-	while #h > MAX do table.remove(h, 1) end
-	D.Avisar("historial")
-end
-
-local function enGrupoDentro()
-	if not (IsInGroup and IsInGroup()) then return false end
-	local C = N.Cliente
-	return C and D.Llamar(C.EnInstancia) and true or false
-end
-
-function Hb.Procesar(texto)
-	if not activo() or not enGrupoDentro() then return end
-	local r = Hb.Leer(texto)
-	if not r then return end
-	if r.tipo == "necesidad" or r.tipo == "codicia" or r.tipo == "desencantar" then
-		tiradas[r.link] = tiradas[r.link] or {}
-		if r.quien then tiradas[r.link][r.quien] = { tirada = r.tirada, tipo = r.tipo } end
-		return
-	end
-	local quien = (r.tipo == "gane" or r.tipo == "recibo") and miNombre() or r.quien
-	if not quien then return end
-	if quien == (rawget(_G, "YOU") or "You") then quien = miNombre() end
-	local tir = tiradas[r.link]
-	local suya = tir and (tir[quien] or (quien == miNombre() and tir[rawget(_G, "YOU") or "You"]))
-	if r.tipo == "gano" or r.tipo == "gane" then tiradas[r.link] = nil end
-	anotar(r.link, quien, suya and suya.tirada, suya and suya.tipo)
-end
-
-N.Evento("CHAT_MSG_LOOT", function(_, texto)
-	if type(texto) ~= "string" or D.Legible(texto) == nil then return end
-	local ok, err = pcall(Hb.Procesar, texto)
-	if not ok then N.Error(err) end
-end)
-
--- (1.5.7, P3: lo gris y blanco que ya quedó guardado con los enlaces de Forever no sale)
 function Hb.Lista(n)
-	local h = datos()
+	local Ti = M.Tiradas
 	local out = {}
-	for i = #h, 1, -1 do
-		local e = h[i]
-		local q = type(e) == "table" and calidad(e.link) or nil
-		if type(e) == "table" and not (q and q < 2) then out[#out + 1] = e end
-		if n and #out >= n then break end
+	if not Ti then return out end
+	for _, e in ipairs(Ti.Lista(n)) do
+		if e.g then
+			out[#out + 1] = { t = e.t, k = e.k, id = e.id, link = e.link, quien = e.g, tirada = e.gx, tipo = VIEJO[e.ge or ""] }
+		end
 	end
 	return out
 end
 
 function Hb.Borrar()
-	N.DatosPersonaje(ID).historial = {}
-	D.Avisar("historial")
+	if M.Tiradas then M.Tiradas.Borrar() end
 end
 
 local TIPO = { necesidad = "Necesidad", codicia = "Codicia", desencantar = "Desencantar" }
