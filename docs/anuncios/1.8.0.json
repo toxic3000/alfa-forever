@@ -1,0 +1,63 @@
+{
+  "formato": 2,
+  "tema": "Lya nueva y tus tiradas",
+  "estilo": "dorado",
+  "tarjetas": [
+    {
+      "etiqueta": "Mazmorras",
+      "titulo": "¿Quién tiró qué?",
+      "subtitulo": "Dado, moneda o pasó, con el número de cada quien. Junto a la ventana de tirada y en Mazmorras > Tiradas.",
+      "fondo": "forjaz-salon",
+      "capturas": [
+        {
+          "captura": "180-tiradas-detalle",
+          "escena": "galeria180_tiradas.lua",
+          "recorte": [440, 400, 2240, 1110]
+        }
+      ],
+      "llamada": {
+        "texto": "Quién ganó y con qué",
+        "boton": "Brisaluna",
+        "captura": 0
+      },
+      "alt": "Alfa 1.8.0, Mazmorras > Tiradas: la Hoja del lobo con quién tiró: Brisaluna ganó con Necesidad 87, Lobato Necesidad 34, Korvak Codicia 55, Durgan y Selenne pasaron. Los nombres son de muestra."
+    },
+    {
+      "etiqueta": "Lya",
+      "titulo": "Lya, nueva y con su voz",
+      "subtitulo": "Dibujada con más detalle y con poses nuevas. Los avisos te los dice ella, en dos renglones y con su botón.",
+      "fondo": "bosque-luz",
+      "capturas": [
+        {
+          "captura": "180-lya-aviso",
+          "escena": "galeria180_aspecto.lua"
+        }
+      ],
+      "llamada": {
+        "texto": "Un clic y te lleva",
+        "boton": "Llévame a reparar",
+        "captura": 0
+      },
+      "alt": "Alfa 1.8.0: Lya, la loba negra de Alfa, con su globo: «Ojo, tu equipo se gasta. Pecho: 18 %» y el botón «Llévame a reparar»."
+    },
+    {
+      "etiqueta": "La flecha",
+      "titulo": "La flecha no se atora",
+      "subtitulo": "Ahora es un dardo con la huella de Lya. Si te atoras, busca otro camino; a una cueva, te lleva a la entrada.",
+      "fondo": "humedales-niebla",
+      "capturas": [
+        {
+          "captura": "180-flecha-menu",
+          "escena": "galeria180_aspecto.lua"
+        }
+      ],
+      "llamada": {
+        "texto": "Con clic derecho",
+        "boton": "Por aquí no",
+        "captura": 0,
+        "globo": [880, 391]
+      },
+      "alt": "Alfa 1.8.0: la flecha en forma de dardo verde con una huella, a 600 yardas de Gornek, con su menú de clic derecho abierto y «Por aquí no» arriba."
+    }
+  ]
+}

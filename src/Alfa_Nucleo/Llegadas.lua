@@ -270,4 +270,7 @@ N.LLEGADAS = {
 	["1.7.9"] = {
 		"mundo.peligrosMinimapa",
 	},
+	["1.8.0"] = {
+		"mazmorras.tarjetaTiradas",
+	},
 }

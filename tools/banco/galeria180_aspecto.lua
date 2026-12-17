@@ -5,6 +5,8 @@
 --   lya-globo           Lya a la izquierda, feliz, con su globo: la colita a la izquierda
 --   lya-globo-derecha   Lya a la derecha, triste: el globo y su colita al espejo
 --   flecha-lejos        el dardo con huella de camino (verde)      flecha-cerca   llegando (el color de llegada)
+--   lya-aviso           Lya dice un aviso de Alfa con su voz: su entrada, el dato y su botón (para el cartel)
+--   flecha-menu         el dardo con su clic derecho abierto: «Por aquí no» (para el cartel)
 -- (el banco no gira las texturas: la flecha sale con la punta arriba)
 PRUEBA_AREA("galería 1.8.0 aspecto")
 PRUEBA_ENTRAR()
@@ -115,6 +117,20 @@ PASO("el globo con su colita", function()
   UI.Aplicar()
 end)
 
+PASO("su voz en un aviso", function()
+  N.Set(ID, "tamano", 64)
+  N.Set(ID, "pos", { "BOTTOMLEFT", 260, 160 })
+  UI.Aplicar()
+  local dijo = K.AvisoPorLya({ titulo = "¡Repara tu equipo!", texto = "Pecho: 18 % Pasa con un herrero antes de la siguiente pelea.",
+    lyaVoz = "hoy.durabilidad", lyaDato = "Pecho: 18 %", acciones = { { texto = "Llévame a reparar", fn = function() end } } })
+  REVISA(dijo, "Lya no dijo el aviso")
+  TIEMPO_CORTO(0.3)
+  foto("lya-aviso", f, { UI.Globo() })
+  UI.Callar(true)
+  N.Set(ID, "pos", nil)
+  UI.Aplicar()
+end)
+
 PASO("la flecha en dardo", function()
   local V = N.Viaje
   local Arrow = V.Flecha()
@@ -139,6 +155,17 @@ PASO("la flecha en dardo", function()
       lejos = 12
       cuadros(6, 0.05)
       foto("flecha-cerca", fr)
+      -- El clic derecho, con camino a pie (para que salga «Por aquí no»)
+      lejos = 600
+      cuadros(6, 0.05)
+      CON(V, { PuedePorAquiNo = function() return true end, PorAquiNo = function() end }, function()
+        local Fl = NS_OF("Alfa_Rutas").Flecha
+        REVISA(Fl and Fl.Menu and Fl.Menu(), "no se abrió el menú de la flecha")
+        TIEMPO_CORTO(0.3)
+        local m = rawget(_G, "AlfaKitMenu")
+        if REVISA(m and m:IsShown(), "no se ve el menú de la flecha") then foto("flecha-menu", fr, { m }) end
+        if m then m:Hide() end
+      end)
     end)
   end)
 end)
