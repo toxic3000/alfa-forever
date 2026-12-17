@@ -5,6 +5,10 @@
 --   gente, un consejo de amiga) o un comentario del momento no se repite en la
 --   misma semana (7 días). Lo que le pides con clic sí lo dice (lo pediste), y
 --   lo importante (morir, subir de nivel, tus logros) siempre sale.
+--   1.8.0: cubre también cada frase de Frases.lua (saludos, ánimos, salchichas,
+--   despedidas, también las de lo importante): al elegir, Cerebro.lua salta las
+--   que ya dijo esta semana y, si ya las dijo todas, esa frase no sale (el
+--   aviso con el dato, como el de tu cuerpo al morir, sí).
 --   Por personaje: N.DatosPersonaje("lya").semana = { [texto] = cuándo }, con
 --   las 300 más nuevas como mucho; lo de hace más de 7 días se olvida solo.
 --   Charla.lua también lo usa al elegir: lo dicho esta semana no se vuelve a
@@ -43,7 +47,11 @@ function Me.Aplica(c)
 	if type(c) ~= "table" or type(c.texto) ~= "string" then return false end
 	if c.semana == false then return false end
 	if c.clase and CLASES[c.clase] then return true end
-	if type(c.id) == "string" and PREFIJOS[c.id:match("^(%a+)") or ""] then return true end
+	local cat = type(c.id) == "string" and c.id:match("^(%a+)") or ""
+	if PREFIJOS[cat] then return true end
+	-- 1.8.0: y toda frase de Frases.lua (saludos, ánimos, salchichas, despedidas…):
+	-- ninguna se repite en la semana (Cerebro.lua, decirDe).
+	if type(M.FRASES) == "table" and type(M.FRASES[cat]) == "table" then return true end
 	return c.semana == true
 end
 

@@ -37,6 +37,10 @@ F.volver = {
 	"¡%s! Hace días que no te veía. En Inicio te digo dónde íbamos.",
 	"¡Te extrañé, %s! Tu ruta sigue donde la dejaste.",
 	"Mucho tiempo sin verte, %s. Repasa tus misiones antes de salir.",
+	-- 1.8.0: más frases, para no repetirse en la semana (al final: el lugar de cada una se guarda)
+	"¡%s, volviste! Guardé tu lugar todos estos días.",
+	"¡Por fin, %s! Ya me aburría de cazar sola.",
+	"¡%s! Cuánto tiempo. Ven, que el mundo te sigue esperando.",
 }
 
 -- Al entrar al juego (1.2.1): llega corriendo a su lugar y te dice que te
@@ -47,6 +51,8 @@ F.llegada = {
 	"¡Ahí estás, %s! Te estaba esperando… te extrañé.",
 	"¡%s, volviste! Te extrañé tanto que no paraba de mover la cola.",
 	"¡Te extrañé, %s! Corrí hasta aquí para verte.",
+	-- 1.8.0: más frases, para no repetirse en la semana (al final: el lugar de cada una se guarda)
+	"¡%s! Te olí desde lejos. ¡Vamos a cazar!",
 }
 
 -- Subir de nivel (%d: el nivel nuevo).
@@ -84,6 +90,10 @@ F.reparar = {
 	"Tu equipo está al %d%%. Mejor repararlo antes de la siguiente pelea.",
 	"Ojo: tu equipo anda al %d%%. Un herrero te lo deja como nuevo.",
 	"Tu armadura ya no aguanta mucho (%d%%). ¿Vamos a reparar?",
+	-- 1.8.0: más frases, para no repetirse en la semana (al final: el lugar de cada una se guarda)
+	"Tu equipo va al %d%%. Si se rompe, ya no te cuida.",
+	"Al %d%% y bajando. Un herrero y quedas listo.",
+	"Escucho rechinar tu armadura: va al %d%%. ¿Pasamos a repararla?",
 }
 
 -- Bolsas casi llenas (%d: espacios libres).
@@ -91,6 +101,10 @@ F.bolsas = {
 	"Bolsas casi llenas (%d libres). Vende lo gris y haz lugar para el botín.",
 	"Ya casi no cabe nada: %d libres. Lo gris es oro fácil con cualquier vendedor.",
 	"Tus bolsas piden auxilio (%d libres). Vende o tira lo que ya no uses.",
+	-- 1.8.0: más frases, para no repetirse en la semana (al final: el lugar de cada una se guarda)
+	"Solo te quedan %d lugares. Lo gris se vende rapidito.",
+	"Bolsas a reventar: %d libres. ¿Pasamos con un vendedor?",
+	"Ya no cabe ni una salchicha: %d libres. Hora de vender.",
 }
 
 -- Habilidades por aprender (%d: cuántas).
@@ -98,6 +112,10 @@ F.entrenar = {
 	"Habilidades nuevas por aprender: %d. Tu entrenador te espera.",
 	"Tienes habilidades sin aprender (%d). Aprenderlas te hace más fuerte.",
 	"Estás en la ciudad y hay habilidades por entrenar (%d). ¡Aprovecha!",
+	-- 1.8.0: más frases, para no repetirse en la semana (al final: el lugar de cada una se guarda)
+	"Tu entrenador tiene %d cosas nuevas para ti. ¡Vamos a aprenderlas!",
+	"Hay %d habilidades esperándote. Más fuerza para la manada.",
+	"Ya que estamos en la ciudad: %d habilidades por aprender.",
 }
 
 -- Misiones listas para entregar (%d: cuántas, 3 o más).
@@ -105,6 +123,10 @@ F.entregar = {
 	"Tienes %d misiones listas para entregar. ¿Las juntamos en una ruta?",
 	"%d misiones listas. Entregarlas de una vez ahorra mucho camino.",
 	"¡Ya terminaste %d misiones! Vamos a cobrar la recompensa.",
+	-- 1.8.0: más frases, para no repetirse en la semana (al final: el lugar de cada una se guarda)
+	"%d misiones listas en tu bolsa. ¡A cobrar se ha dicho!",
+	"Llevas %d misiones terminadas. Las entregamos y seguimos.",
+	"¡%d misiones listas! Huelo recompensas.",
 }
 
 -- Sesión larga (%s: cuánto llevas, "2 h 05 min").
@@ -113,12 +135,20 @@ F.descanso = {
 	"Ya van %s de cacería. Un descanso corto también es de lobos sabios.",
 	"Llevas %s. Si cierras sesión en una posada, ganas XP descansada.",
 	"Llevas %s. La manada te espera aunque te tomes un respiro.",
+	-- 1.8.0: más frases, para no repetirse en la semana (al final: el lugar de cada una se guarda)
+	"Llevas %s. Si te cansan los ojos, una pausa y seguimos.",
+	"%s de cacería. Yo también me echo un ratito, ¿y tú?",
 }
 
 -- Misiones entregadas hoy (%d: cuántas).
 F.misionesHoy = {
 	"¡%d misiones entregadas hoy! Así se caza en manada.",
 	"¡%d misiones hoy! Estás que no te para nadie.",
+	-- 1.8.0: más frases, para no repetirse en la semana (al final: el lugar de cada una se guarda)
+	"¡%d misiones hoy! Qué buen día de caza.",
+	"%d misiones entregadas hoy. ¡Auuu, qué orgullo!",
+	"Hoy van %d misiones. Así me gusta, lobo.",
+	"¡%d misiones hoy! La manada habla de ti.",
 }
 
 -- Consejos del juego (al pedir uno o de vez en cuando).
@@ -157,37 +187,76 @@ F.carino = {
 	"Gracias por dejarme acompañarte.",
 	"Me gusta cuidarte la espalda. Para eso estoy.",
 	"Aquí estoy, como siempre. Nunca dejo a nadie atrás.",
+	-- 1.8.0: más frases, para no repetirse en la semana (al final: el lugar de cada una se guarda)
+	"Me gusta cuando caminamos juntos.",
+	"Eres mi lobo favorito. No se lo digas a nadie.",
+	"Pase lo que pase, aquí me quedo contigo.",
 }
 
 -- Al entrar, según la hora (%s: tu nombre).
 F.saludoManana = {
 	"¡Buenos días, %s! Me estiro, bostezo y estoy lista.",
 	"¡Buen día, %s! El sol ya salió en Azeroth. ¿Vamos?",
+	-- 1.8.0: más frases, para no repetirse en la semana (al final: el lugar de cada una se guarda)
+	"¡Buenos días, %s! ¿Desayunaste? Yo ya quiero salchicha.",
+	"¡Arriba, %s! Mañana fresca, buena para cazar.",
+	"¡Buen día, %s! Hoy huele a buenas aventuras.",
+	"¡Hola, %s! Ya calenté las patas. ¿Salimos?",
 }
 F.saludoTarde = {
 	"¡Buenas tardes, %s! Buena hora para unas misiones.",
 	"¡Hola, %s! La tarde pinta tranquila. ¿Qué cazamos hoy?",
+	-- 1.8.0: más frases, para no repetirse en la semana (al final: el lugar de cada una se guarda)
+	"¡Buenas tardes, %s! Te guardé un rincón a la sombra.",
+	"¡Hola, %s! Justo a tiempo para una buena cacería.",
+	"¡Buenas, %s! ¿Ya comiste? Yo siempre tengo hambre.",
+	"¡%s! La tarde es larga y el mundo, grande. ¿Vamos?",
 }
 -- 1.3.8: según tu hora (HoraReal.lua). De madrugada, bajito.
 F.saludoMadrugada = {
 	"Buenas noches, %s. Ya es muy tarde: te acompaño un ratito, despacito.",
 	"Shh… hola, %s. A estas horas Azeroth está tranquilo. Cazamos sin prisa.",
+	-- 1.8.0: más frases, para no repetirse en la semana (al final: el lugar de cada una se guarda)
+	"Hola, %s. Hablo bajito para no despertar a nadie.",
+	"%s, ¿tampoco puedes dormir? Te acompaño.",
+	"De madrugada y tú aquí, %s. Cazamos tranquilos, sin prisa.",
+	"Shh, %s. A esta hora solo andan despiertos los lobos y los búhos.",
 }
 F.llegadaManana = {
 	"¡Buenos días, %s! Vine corriendo con el sol. ¿Desayunamos aventura?",
 	"¡Buen día, %s! Te extrañé toda la noche. ¿A dónde vamos hoy?",
+	-- 1.8.0: más frases, para no repetirse en la semana (al final: el lugar de cada una se guarda)
+	"¡%s! Llegué corriendo con el sol. ¿Listo para hoy?",
+	"¡Buenos días, %s! Te extrañé. Hoy cazamos juntos.",
+	"¡Ya amaneció y ya llegaste, %s! Qué buen día.",
+	"¡%s! Traigo las patas llenas de rocío. ¿Vamos?",
 }
 F.llegadaNoche = {
 	"Buenas noches, lobo. Vine sin hacer ruido, %s: aquí estoy contigo.",
 	"¡%s! Llegué despacito, que ya es de noche. Te extrañé.",
+	-- 1.8.0: más frases, para no repetirse en la semana (al final: el lugar de cada una se guarda)
+	"¡%s! Seguí tu rastro bajo la luna. Te extrañé.",
+	"Buenas noches, %s. Llegué calladita para no asustar a nadie.",
+	"¡Ahí estás, %s! La noche es mejor contigo.",
+	"¡%s! Vine con las estrellas. ¿Cazamos un rato?",
 }
 F.llegadaMadrugada = {
 	"Buenas noches, %s… ya es de madrugada. Vine calladita a acompañarte.",
 	"Shh, %s, que todos duermen. Te extrañé; cazamos tranquilos.",
+	-- 1.8.0: más frases, para no repetirse en la semana (al final: el lugar de cada una se guarda)
+	"%s… llegué de puntitas. Aquí estoy.",
+	"Hola, %s. Te extrañé, aunque sea de madrugada.",
+	"%s, vine bajito. Cazamos sin hacer ruido, ¿va?",
+	"Shh, %s. Ya llegué. Te cuido mientras todos duermen.",
 }
 F.saludoNoche = {
 	"¡Buenas noches, %s! Las lobas cazamos mejor de noche.",
 	"¡Hola, %s! Noche de luna: perfecta para la manada.",
+	-- 1.8.0: más frases, para no repetirse en la semana (al final: el lugar de cada una se guarda)
+	"¡Buenas noches, %s! Mis ojos brillan mejor en la oscuridad.",
+	"¡Hola, %s! Ya salió la luna. Hora de la manada.",
+	"Buenas noches, %s. Una cacería más y a dormir, ¿va?",
+	"¡%s! La noche está fresca. Perfecta para caminar contigo.",
 }
 
 -- Tiene hambre o se le antoja algo (se sienta a pedir).
@@ -264,6 +333,10 @@ F.mazmorraSin = {
 	"¡Ya estamos en la mazmorra! Deja que el tanque jale primero y quédate cerca de quien cura.",
 	"Mazmorra a la vista. Pelea al objetivo que marque tu grupo y todo sale mejor.",
 	"Aquí adentro se caza en equipo: espera a que quien cura tenga maná antes de seguir.",
+	-- 1.8.0: más frases, para no repetirse en la semana (al final: el lugar de cada una se guarda)
+	"Adentro, despacio: un grupo de enemigos a la vez.",
+	"Si quien cura se queda sin maná, esperamos. Sin prisa.",
+	"En la mazmorra nadie se adelanta y nadie se queda atrás.",
 }
 
 -- Tres caídas en 10 minutos: se sienta a tu lado y te consuela.
@@ -272,6 +345,9 @@ F.consuelo = {
 	"Hoy está difícil, ¿verdad? No pasa nada. Descansa un poco, repara y volvemos con más fuerza.",
 	"Me quedo aquí sentadita contigo. Tres caídas no te hacen menos lobo. ¿Reparamos y pedimos ayuda?",
 	"Calma, que la cacería no se va a ningún lado. Come algo, repara y, si es mucho, la manada te echa la mano.",
+	-- 1.8.0: más frases, para no repetirse en la semana (al final: el lugar de cada una se guarda)
+	"Respira, lobo. Una caída no borra todo lo que has logrado.",
+	"Aquí sigo contigo. Reparamos, comemos algo y lo intentamos con calma.",
 }
 
 -- Dos niveles en menos de media hora (%d: el nivel nuevo).
@@ -279,6 +355,10 @@ F.racha = {
 	"¡Auuuu! ¡Nivel %d y dos niveles en menos de media hora! Vas como lobo en luna llena.",
 	"¡Otro nivel tan pronto! Nivel %d. ¡Auuuu, esta racha no la para nadie!",
 	"¡Nivel %d, y el anterior hace nada! Aúllo dos veces, una por cada uno. ¡Auuuu, auuuu!",
+	-- 1.8.0: más frases, para no repetirse en la semana (al final: el lugar de cada una se guarda)
+	"¡Nivel %d! Otro en un ratito. ¡Auuuu, qué velocidad!",
+	"¡Nivel %d, y seguidito! Esta loba ya no te alcanza.",
+	"¡Auuuu! Nivel %d, dos de golpe. ¡Así se caza!",
 }
 
 -- Te pide una salchicha (se sienta a pedir, con el botón «Darle una salchicha»).
@@ -288,6 +368,8 @@ F.pideSalchicha = {
 	"*mueve la cola* Huelo una salchicha en tu mochila. ¿Me la das?",
 	"Una loba que cuida tan bien a su lobo merece una salchicha, ¿no crees?",
 	"*levanta la manita* ¿Salchicha? Prometo cuidarte el doble.",
+	-- 1.8.0: más frases, para no repetirse en la semana (al final: el lugar de cada una se guarda)
+	"¿Escuchaste eso? Fue mi panza. Pide salchicha.",
 }
 -- Te da las gracias.
 F.gracias = {
@@ -295,27 +377,49 @@ F.gracias = {
 	"*la devora en un segundo* ¡Gracias! Ahora sí, a cazar.",
 	"¡Salchicha! *mueve la cola a toda velocidad* Gracias, gracias.",
 	"Ñam. Esto me da energía para cuidarte otras tres horas.",
+	-- 1.8.0: más frases, para no repetirse en la semana (al final: el lugar de cada una se guarda)
+	"¡Gracias! Era justo lo que necesitaba.",
+	"¡Qué rica! Ahora te cuido con más ganas.",
 }
 -- Te da las gracias y lleva la cuenta (%d: cuántas le has dado).
 F.graciasTotal = {
 	"¡Gracias! Ya van %d salchichas que me das. Las llevo contadas, eh.",
 	"¡Ñam! Con esta van %d. Eres mi persona favorita de todo Azeroth.",
 	"%d salchichas… y cada una me supo a gloria. ¡Gracias!",
+	-- 1.8.0: más frases, para no repetirse en la semana (al final: el lugar de cada una se guarda)
+	"¡Ñam! Ya van %d. Las llevo apuntadas en el corazón.",
+	"¡%d salchichas! Nadie me consiente como tú.",
+	"Gracias. Van %d, y cada una sabe a cariño.",
 }
 
 -- Antes de irte (/camp o /quit): misiones listas (%d: cuántas, 2 o más).
 F.antesDeIrte = {
 	"Antes de irte: tienes %d misiones listas para entregar. ¿Pasamos a cobrarlas?",
 	"¡Espera! Dejas %d misiones listas sin entregar. Si no, mañana empezamos por ahí.",
+	-- 1.8.0: más frases, para no repetirse en la semana (al final: el lugar de cada una se guarda)
+	"Antes de irte: %d misiones listas esperan su entrega.",
+	"¿Ya te vas? Quedan %d misiones listas. Mañana empezamos por ahí.",
+	"Psst: %d misiones listas en tu bolsa. ¿Las entregamos antes?",
+	"Te dejo un recordatorio: %d misiones listas para cobrar.",
 }
 -- Antes de irte, sin pendientes (%s: tu día de caza, "3 misiones en 20 min de caza.").
 F.adios = {
 	"¡Hasta pronto! Hoy cazamos %s Aquí te espero.",
 	"Buena caza hoy: %s Descansa, que yo cuido tu lugar.",
+	-- 1.8.0: más frases, para no repetirse en la semana (al final: el lugar de cada una se guarda)
+	"¡Qué buena caza! %s Aquí te espero.",
+	"Hoy logramos esto: %s ¡Descansa, lobo!",
+	"Me quedo contenta: %s Vuelve pronto.",
+	"Buen trabajo: %s Yo cuido tu lugar.",
 }
 F.adiosSin = {
 	"¡Hasta pronto! Aquí te espero, cuidando tu lugar.",
 	"¿Ya te vas? Descansa bien. Yo me quedo vigilando hasta que vuelvas.",
+	-- 1.8.0: más frases, para no repetirse en la semana (al final: el lugar de cada una se guarda)
+	"¡Hasta luego! Te guardo el lugar calientito.",
+	"Descansa, lobo. Mañana seguimos la cacería.",
+	"Que descanses. Voy a soñar que cazamos juntos.",
+	"¡Nos vemos pronto! Aquí te espero, como siempre.",
 }
 
 -- Cuando ya dijo todo (no se cuenta).

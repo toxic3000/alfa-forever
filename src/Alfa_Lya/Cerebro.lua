@@ -147,6 +147,13 @@ Ce.Intervalo = intervalo -- (para el banco)
 
 local function veces(id) return tonumber(datos().vistos[id]) or 0 end
 local function contar(id) local d = datos() d.vistos[id] = veces(id) + 1 end
+-- Cuándo dijo cada frase de las que nunca se agotan (LIBRES): 1.8.0, solo
+-- cuando de verdad salió en su globo (antes se anotaba al elegirla aunque no la dijera).
+local function cuando(id)
+	local d = datos()
+	d.cuando = type(d.cuando) == "table" and d.cuando or {}
+	return tonumber(d.cuando[id]) or 0, d.cuando
+end
 
 ---------------------------------------------------------------------------
 -- Decir
@@ -457,6 +464,9 @@ end
 
 function Ce.Decir(c)
 	if type(c) ~= "table" or type(c.texto) ~= "string" or c.texto == "" then return false end
+	-- 1.8.0: lo que hace con el cuerpo (*mueve la cola*) es su pose, no texto (Voz.lua).
+	local Vz = M.Voz
+	if Vz then Vz.Cuerpo(c) end
 	-- 1.3.8: un mensaje por suceso: lo que acaba de salir en un aviso, un
 	-- anuncio o el chat no lo repite (un dato de la zona: en 5 min).
 	if not c.pedido and N.YaSeVio and N.YaSeVio(c.texto, c.clase == "dato" and 300 or nil, "lya") then return false, "repetido" end
@@ -512,14 +522,20 @@ function Ce.Decir(c)
 		end
 	end
 	if c.id then contar(c.id) end
+	if c.id and libre(c.id) then local _, t = cuando(c.id) t[c.id] = reloj() end -- 1.8.0: lo dijo de verdad
 	ultimo = ahora()
-	-- 1.2.6: lo que dijo, por si el globo se fue antes de leerlo.
-	table.insert(Ce.historial, 1, { texto = c.texto, acciones = c.acciones, hora = date and date("%H:%M") or "", t = time and time() or nil })
+	-- 1.2.6: lo que dijo, por si el globo se fue antes de leerlo (1.8.0: un aviso con su voz, completo).
+	table.insert(Ce.historial, 1, { texto = c.completo or c.texto, acciones = c.acciones, hora = date and date("%H:%M") or "", t = time and time() or nil })
 	while #Ce.historial > HISTORIAL do table.remove(Ce.historial) end
 	Ce.GuardarHistorial() -- 1.4.7 (R28): por si el juego se cierra sin PLAYER_LOGOUT
-	UI.Hablar(c)
+	-- 1.8.0: 120 letras por globo; lo más largo sigue con «¿Y luego?» (Voz.lua).
+	local partes = Vz and Vz.Partir(c.texto)
+	if partes and #partes > 1 then UI.Hablar(Vz.EnPartes(c, partes, UI.Hablar)) else UI.Hablar(c) end
 	if Me and Me.Aplica(c) then Me.Anotar(c.texto) end -- 1.4.3 (71)
-	if N.Visto then N.Visto(c.texto, "lya") end -- 1.3.8
+	if N.Visto then
+		N.Visto(c.texto, "lya") -- 1.3.8
+		if c.completo then N.Visto(c.completo, "lya") end
+	end
 	if c.voz then Ce.Anotar(c.voz) end
 	if type(c.alDecir) == "function" then K.Llamar(c.alDecir) end
 	return true
@@ -552,44 +568,51 @@ function Ce.Reintento(por)
 	return nil
 end
 
--- La frase de una categoría que menos ha dicho (y menos de 3 veces): id, texto.
-local function cuando(id)
-	local d = datos()
-	d.cuando = type(d.cuando) == "table" and d.cuando or {}
-	return tonumber(d.cuando[id]) or 0, d.cuando
-end
-
-local function frase(cat)
+-- Las frases de una categoría, de la que hace más que no dice a la más
+-- reciente (las que se agotan: las de menos de 3 veces). A igual, la del sorteo.
+-- -> { número, ... }
+local function frases(cat)
 	local lista = F[cat]
-	if type(lista) ~= "table" or #lista == 0 then return nil end
-	local mejor, mejorN
+	if type(lista) ~= "table" or #lista == 0 then return {} end
+	local out, peso, orden = {}, {}, {}
 	local inicio = random(#lista)
 	for k = 0, #lista - 1 do
 		local i = (inicio + k - 1) % #lista + 1
-		local id = cat .. i
-		if LIBRES[cat] then
-			local t = cuando(id)
-			if not mejorN or t < mejorN then mejor, mejorN = i, t end
-		else
-			local n = veces(id)
-			if n < MAX_VECES and (not mejorN or n < mejorN) then mejor, mejorN = i, n end
+		local n
+		if LIBRES[cat] then n = cuando(cat .. i) else n = veces(cat .. i) end
+		if LIBRES[cat] or n < MAX_VECES then
+			out[#out + 1] = i
+			peso[i], orden[i] = n, k
 		end
 	end
-	if not mejor then return nil end
-	if LIBRES[cat] then
-		local _, t = cuando(cat .. mejor)
-		t[cat .. mejor] = reloj()
-	end
-	return cat .. mejor, L[lista[mejor]]
+	table.sort(out, function(a, b)
+		if peso[a] ~= peso[b] then return peso[a] < peso[b] end
+		return orden[a] < orden[b]
+	end)
+	return out
 end
 
 -- Di una frase de esa categoría (los %s/%d con ...). -> true si habló
+-- 1.8.0: lo que ya dijo esta semana no lo repite, sea de la categoría que sea
+-- (Memoria.lua); si ya dijo todas, se calla. Lo que pides con clic, sí.
 local function decirDe(cat, c, ...)
-	local id, texto = frase(cat)
-	if not id then return false end
+	local lista = F[cat]
+	local orden = frases(cat)
+	if #orden == 0 then return false end
 	c = c or {}
+	local Me, Vz = M.Memoria, M.Voz
+	local hay = select("#", ...) > 0
+	local id, texto
+	for _, i in ipairs(orden) do
+		local t = L[lista[i]]
+		if hay then t = format(t, ...) end
+		local limpio = Vz and Vz.Limpio(t) or t
+		if c.pedido or not (Me and Me.EstaSemana(limpio)) then id, texto = cat .. i, t break end
+	end
+	if not id then return false, "semana" end
 	c.id = id
-	c.texto = select("#", ...) > 0 and format(texto, ...) or texto
+	c.texto = texto
+	if c.cara == nil and Vz then c.cara = Vz.CaraDe(cat) end
 	return Ce.Decir(c)
 end
 Ce.DecirDe = decirDe
@@ -1463,14 +1486,23 @@ K.AvisoPorLya = function(o)
 		acciones = {}
 		for i = 1, math.min(2, #o.acciones) do
 			local b = o.acciones[i]
-			if type(b) == "table" and type(b.texto) == "string" and type(b.fn) == "function" and not b.seguro then
-				acciones[#acciones + 1] = { texto = b.texto, fn = b.fn }
+			-- (1.8.0: también los de K.Aviso, con alClic: antes se perdían y el globo salía sin su botón)
+			local fn = type(b) == "table" and (type(b.fn) == "function" and b.fn or b.alClic) or nil
+			if type(b) == "table" and type(b.texto) == "string" and fn and not b.seguro then
+				acciones[#acciones + 1] = { texto = b.texto, fn = type(fn) == "function" and fn or function() K.Llamar(fn) end }
 			end
 		end
 		if #acciones == 0 then acciones = nil end
 	end
-	local dijo = Ce.Decir({ texto = t, pedido = true, acciones = acciones, lineas = 5, ancho = 360,
-		cara = acciones and "atenta" or nil, segundos = tonumber(o.duracion) }) == true
+	-- 1.8.0: con su voz: una entrada suya y luego el dato (Voz.lua); el aviso completo, en su historial.
+	local dicho, cara, anotar = t, nil, nil
+	local Vz = M.Voz
+	if Vz and Vz.Aviso then
+		local ok, v, cv, an = pcall(Vz.Aviso, o)
+		if not ok then N.Error(v) elseif type(v) == "string" and v ~= "" then dicho, cara, anotar = v, cv, an end
+	end
+	local dijo = Ce.Decir({ texto = dicho, completo = dicho ~= t and t or nil, pedido = true, acciones = acciones, lineas = 5, ancho = 360,
+		cara = cara or (acciones and "atenta") or nil, segundos = tonumber(o.duracion), alDecir = anotar }) == true
 	if dijo then
 		-- (1.3.2) Lo de hace más de 90 s ya no frena: se olvida (cada aviso con
 		-- un nombre o un número es un texto nuevo y la tabla crecía sin fin).
