@@ -350,3 +350,41 @@ Las preguntas de abajo.
 2. ¿Qué te molesta del punteado de hoy?
 3. El saco de dormir: ¿sabes qué misión o PNJ lo da, o que Alfa lo aprenda al verlo?
 4. ¿Qué debe recomendar primero el lanzador?
+
+## Decidido contigo (17/12)
+
+1. **El lanzador** va como pestaña **«Para ti»** dentro de Misiones, junto a Mis misiones, Mazmorras y Enciclopedia. El menú se queda con siete nombres.
+2. **El punteado:** lo que molesta es que **a veces salen varios caminos donde debe ir uno**, sobre todo **al llegar de un viaje** en barco, grifo o zepelín. A veces se pierde en el terreno o se mueve al caminar, «pero no está mal, se tiene que adaptar»: resolviendo lo primero queda más que suficiente.
+   - Entra un punto nuevo, **«Un solo camino»** (1b, abajo), y va primero.
+   - Los puntos 1 (las fotos) y 5 (no tapar la meta ni tu flecha) se quedan, porque ayudan a ver el arreglo.
+   - Los puntos 2 (que no se muevan), 3 (contorno), 4 (flechitas y raya en vuelo) y 6 («Chispas») **no entran**: menos es más.
+3. **El saco de dormir:** que Alfa lo aprenda del juego (punto 9) y lo comparta con la manada.
+4. **El orden del lanzador:** Subir de nivel, Objetos para ti, Cadenas que llevan a algo, Mazmorras y oro.
+
+### 1b. Un solo camino  ·  mediano  ·  va primero
+
+- **H (lo que dices):** a veces salen varios caminos por donde debe ir uno, y pasa al llegar de un viaje en barco, grifo o zepelín.
+- **I (de dónde puede salir, por revisar en el banco):**
+  - Dos dibujos de la misma ruta en el mismo mapa: la capa de Alfa en el mapa del juego y la línea del mapa del juego (`LineaJuego.lua`), y uno se queda atrás.
+  - La forma gruesa del camino (por las puertas) y el camino fino juntos un momento.
+  - El tramo de antes del viaje que no se borra al llegar.
+  - «Tu camino de hoy» que anota el vuelo o el barco como si lo hubieras caminado y se ve como otra ruta.
+  - Un barco entre continentes cuyo muelle de llegada se dibuja sobre el continente de salida (`Trayecto.lua:413-414`).
+- **Solución:** primero la escena que lo repite (caminar, tomar un grifo o un barco, llegar) y cuenta los caminos dibujados en cada mapa; luego se arregla lo que la escena diga.
+- **KPI:** caminos dibujados al llegar de un viaje: los que salgan en la escena → 1 por mapa.
+- **Modelos:**
+  - MT: no lo he visto; lo dices tú y el banco nunca lo dibujó con puntos.
+  - Inv: arreglar la causa equivocada. Por eso la escena falla primero con el código de hoy.
+
+### Regla de la 1.8.1: nada repetido (pedido tuyo, 17/12)
+
+«Que no se repita data ni se duplique información en varias pestañas, porque eso haría que no sea del todo responsivo.»
+
+- **Una sola cuenta:** las recomendaciones se calculan una vez, en el fondo (`N.Tarea`, cediendo al cuadro), y todos los lugares leen esa misma lista: la pestaña «Para ti», «Misiones para ti» de «Llévame a…» y la casilla de Inicio. Ninguno vuelve a calcularla.
+- **Sin renglones repetidos:** «Para ti» solo trae lo que **no** está en Mis misiones (lo que aún no tomas, cadenas, mazmorras, oro). Una misión de tu registro vive en Mis misiones y nada más.
+- **Una sola cadena:** la cadena de un objeto (Enciclopedia) y la de una recomendación salen de la misma función (`D.Faltan`), con su memoria de siempre.
+- **Lo que se reemplaza, no se suma:** «Misiones para ti» y las ideas de Planes pasan a leer o abrir «Para ti» en vez de tener su propia lista (con tu visto bueno al verlo).
+- **KPI:**
+  - Cálculos de recomendaciones al abrir tres lugares: 3 → 1.
+  - Misiones que salen a la vez en Mis misiones y en «Para ti»: 0.
+  - Tiempo de cuadro al abrir «Para ti»: 25 ms o menos (la vara de `prueba_172_paginas`).
