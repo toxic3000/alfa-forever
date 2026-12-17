@@ -273,7 +273,7 @@ Según la pregunta 4:
 
 - **Solución:** una lectura por ráfaga.
 - **KPI:** lecturas por ráfaga: 14 → 1.
-- **Hecho (16/12):** `Alfa_Rutas/Cerrar.lua` usa lo que ya leyó el Diario (`N.DiarioMisiones`). Lecturas propias de Cerrar.lua: 2-3 por consulta → 0. Prueba `prueba_180_cerrar_registro.lua` (falla con HEAD).
+- **Hecho (16/12, corregido el 17/12):** `Alfa_Rutas/Cerrar.lua` lee el registro una vez y lo guarda hasta el siguiente aviso del juego (`N.DiarioMarca()` en el Diario del núcleo, 1 s como mucho). La primera idea (usar `N.DiarioMisiones`) quedaba atrasada hasta 0,2 s tras tomar una misión y rompía 4 escenas. Lecturas de Cerrar.lua: 2-3 por consulta → 1 por aviso. Prueba `prueba_180_cerrar_registro.lua` (falla con la 1.7.9 por leer de más y con la primera idea por quedar atrasada).
 
 ### 17. El minimapa sin esperar al mapa  ·  mediano (apuntado)  ·  **espera tu prueba de la 1.7.9**
 
