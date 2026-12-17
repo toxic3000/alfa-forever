@@ -1,6 +1,6 @@
 # Alfa 1.8.0: plan propuesto
 
-Propuesta para que la revises. Nada de esto se desarrolla hasta que contestes las dudas del final.
+Las dudas se aclararon el 16/12 (al final). Lo visual de Lya y de la flecha se te enseña antes de tocar el addon.
 
 Cada mejora trae lo mismo que en la 1.7.9:
 
@@ -158,7 +158,7 @@ Menos es más: son 18 mejoras en seis frentes. Cada una lleva una prueba que pri
   - Inv: que la primera parte no se entienda sola. Cada una cierra su idea.
   - CC: alto.
 
-### 8. Cuánto platica de fábrica  ·  chico  ·  **depende de tu respuesta**
+### 8. Cuánto platica de fábrica  ·  chico  ·  decidido: (a)
 
 - **Solución:** una de dos.
   - (a) Se queda como hoy (solo lo importante), pero con su voz.
@@ -238,7 +238,7 @@ Menos es más: son 18 mejoras en seis frentes. Cada una lleva una prueba que pri
   - Inv: que cuente como «atorado» un rato en que solo estás peleando o hablando. Solo cuenta si caminas.
   - CC: medio.
 
-### 13. Lo que pidas de la flecha  ·  **depende de tu respuesta**
+### 13. Cerros, cuevas y forma nueva  ·  mediano  ·  decidido el 16/12
 
 Según la pregunta 4:
 
@@ -302,12 +302,9 @@ Lo demás de este frente sale de lo que me digas que te estorba en Mis misiones,
 - Más páginas en el menú: las tiradas van dentro de Mazmorras.
 - Compartir las tiradas en el chat del grupo: nada sale solo al chat de otros (regla 3 de REGLAS-BLIZZARD).
 
-## Dudas para ti
+## Decidido contigo (16/12)
 
-1. **Tiradas:** ¿tarjeta junto a la ventana del juego y la lista en Mazmorras, solo la lista, o una línea en tu chat?
-2. **Lya, cómo se ve:**
-   - ¿El mismo dibujo con más detalle, más poses y un globo con colita?
-   - ¿Un lobo negro 3D del propio juego? Se pierde la bufanda.
-   - ¿Solo pulir lo de hoy?
-3. **Lya, cuánto platica:** ¿solo lo importante pero con su voz, o además una charla cada ~15 min?
-4. **La flecha:** ¿qué te molesta? ¿Por dónde te lleva, cómo se ve o lo que dice?
+1. **Tiradas:** tarjeta pegada a la ventana del juego mientras se tira, y la lista en Mazmorras > Tiradas.
+2. **Lya, cómo se ve:** la misma loba (negra, bufanda verde, ojos ámbar) con el doble de detalle, más poses y globo con colita. Primero la hoja de opciones; el addon se toca con tu visto bueno.
+3. **Lya, cuánto platica:** igual que hoy (solo lo importante), pero con su voz. El punto 8 queda en (a).
+4. **La flecha:** por dónde te lleva (puntos 11 y 12, más cerros y cuevas con aviso y la meta a su altura) y cómo se ve (forma nueva en la misma hoja que Lya). «Lo que dice» no entra.

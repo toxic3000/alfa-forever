@@ -1,5 +1,19 @@
 # Cambios de Alfa
 
+## 1.8.0 — (título) (16/12/2026)
+
+(Una línea de qué trae.)
+
+**Español**
+
+*Arreglos de lo que viste en el juego*
+- 
+
+**English**
+
+*Fixes for what you saw in the game*
+- 
+
 ## 1.7.9 — Sin tirones (14/12/2026)
 
 Lo que se veía pesado en tus medidas de la 1.7.8: el tirón al terminar una pelea, la memoria que parecía crecer y lo que Alfa preguntaba de más dentro de las mazmorras. Y 80 mejoras: 14 errores encontrados, lo que trababa, el recuadro y la flecha, el mapa, los filtros, la interfaz y lo que Lya y Alfa piensan por ti.
