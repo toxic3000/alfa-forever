@@ -616,7 +616,7 @@ Pruebas que lo usan (68): `prueba_179_mapa_caidas.lua`, `prueba_179_mapa_capas.l
 - `Ventana.lua` — la ventana del mapa continuo
 - `VueloCerca.lua` — «Aquí cerca hay un vuelo que no conoces» 1.4.0 (diario, 99)
 
-### `src/Alfa_Nucleo/` — 60 archivos. 41.679 líneas
+### `src/Alfa_Nucleo/` — 60 archivos. 41.694 líneas
 Pruebas que lo usan (1): `prueba_121.lua`
 
 - `Aprende.lua` — Alfa aprende Forever (1.4.7): quién da y recibe cada misión, dónde están los PNJ y qué sueltan
@@ -733,8 +733,8 @@ Pruebas que lo usan (30): `prueba_155_caza.lua`, `prueba_155_datos.lua`, `prueba
 
 - `BaseAlfa.lua` — los puntos de la base de nodos propia (1.4.7; 1.5.0 a pedido)
 
-### `src/Alfa_Rutas/` — 100 archivos. 52.101 líneas
-Pruebas que lo usan (142): `prueba_179_mapa_mision.lua`, `prueba_179_optimizacion_planes.lua`, `prueba_179_optimizacion_planes_vista.lua`, `prueba_180_cerrar_registro.lua`, `prueba_botones.lua`, `prueba_humedales.lua`, `prueba_letras.lua`, `prueba_rutas.lua` y más
+### `src/Alfa_Rutas/` — 100 archivos. 52.109 líneas
+Pruebas que lo usan (143): `prueba_179_optimizacion_planes.lua`, `prueba_179_optimizacion_planes_vista.lua`, `prueba_180_cerrar_registro.lua`, `prueba_180_flecha.lua`, `prueba_botones.lua`, `prueba_humedales.lua`, `prueba_letras.lua`, `prueba_rutas.lua` y más
 
 - `Ajustar.lua` — «Tu ruta» se acomoda sola (1.7.0, R3 y R4)
 - `AlDia.lua` — una guía de nivel sigue al jugador 1.5.6 (G2) «Ponerte al día»; 1.5.9b: ya no se pregunta, va sola
@@ -956,7 +956,7 @@ Pruebas que lo usan (6): `prueba_132_hoy.lua`, `prueba_137_oficios.lua`, `prueba
 
 - `MinimapButton.lua` — el lobo del minimapa
 
-### `motor/Alfa/Nav/` — 2 archivos. 3.954 líneas
+### `motor/Alfa/Nav/` — 2 archivos. 3.958 líneas
 
 - `Alerts.lua` — los avisos de transporte (1.5.0, escrito de cero)
 - `Arrow.lua` — la flecha que te lleva (motor/Alfa/Nav/Arrow.lua)
@@ -983,9 +983,10 @@ Pruebas que lo usan (6): `prueba_132_hoy.lua`, `prueba_137_oficios.lua`, `prueba
 - `Options.lua` — La ventana principal de Alfa (docs/INTERFAZ.md). Basada en la ventana de opciones de Polestar (, The Polestar authors); reescrita por Arriba, en el armazon…
 - `Teclas.lua` — los atajos de teclado del addon Alfa
 
-### `motor/Alfa/Viaje/` — 17 archivos. 11.060 líneas
+### `motor/Alfa/Viaje/` — 18 archivos. 11.594 líneas
 
 - `Aprende.lua` — lo que Alfa aprende del juego al viajar (1.4.9)
+- `Atorado.lua` — atorado, otro camino (1.8.0)
 - `Buscador.lua` — el buscador de caminos a pie (1.5.8)
 - `Comando.lua` — /alfa viaje (1.4.9)
 - `Datos.lua` — la red de viaje propia (1.4.9)
