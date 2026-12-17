@@ -212,9 +212,24 @@ function B.DelJuego(id)
 	return { clase = cls, subclase = sb, inv = iv, calidad = tonumber(q), ilvl = tonumber(il), req = tonumber(rq) or 0, juego = true }
 end
 
+-- 1.8.1 (punto 9): ¿alguna misión que Alfa vio en Forever lo da? (N.Aprende; un objeto de Forever que el catálogo no trae)
+local recompensasVistas = 0
+local function deMision(id)
+	local Ap = N.Aprende
+	if not (Ap and Ap.RecompensasDe) then return false end
+	local r = llamar(Ap.RecompensasDe, id)
+	return type(r) == "table" and (#(r.mision or {}) > 0 or #(r.elegir or {}) > 0)
+end
+
 function B.Item(id)
 	id = tonumber(id)
 	if not id then return nil end
+	-- (1.8.1: Alfa aprendió lo que da una misión: las fichas de objetos ya armadas se rehacen)
+	local Ap = N.Aprende
+	if Ap and (Ap.recompensasVersion or 0) ~= recompensasVistas then
+		recompensasVistas = Ap.recompensasVersion or 0
+		for k in pairs(cache) do if k:sub(1, 2) == "i:" then cache[k] = nil end end
+	end
 	local clave = "i:" .. id
 	if cache[clave] then return cache[clave] end
 	local D = AD()
@@ -223,11 +238,11 @@ function B.Item(id)
 	if delJuego then
 		local Maz = rawget(_G, "AlfaMazmorras")
 		vio = D and type(Maz) == "table" and Maz.QuienLoSolto and llamar(Maz.QuienLoSolto, id) or nil
-		o = vio and B.DelJuego(id) or nil
+		o = (vio or (D and deMision(id))) and B.DelJuego(id) or nil
 	end
 	if not o then return nil end
 	local r = {
-		id = id, kind = KIND[o.grupo] or "item", quality = vio and vio.q or o.calidad, reqLevel = o.req, req = o.req, ilvl = o.ilvl,
+		id = id, kind = KIND[o.grupo] or "item", quality = type(vio) == "table" and vio.q or o.calidad, reqLevel = o.req, req = o.req, ilvl = o.ilvl,
 		reqSkill = (o.oficio or 0) > 0 and o.oficio or nil, reqSkillRank = o.rango,
 		repFaction = (o.repFaccion or 0) > 0 and o.repFaccion or nil, repStanding = o.repRango,
 		spell = (o.hechizo or 0) > 0 and o.hechizo or nil, inv = o.inv, class = o.clase, subclass = o.subclase,
@@ -802,6 +817,17 @@ local function vendedoresCercanos(fuentes, desde, p)
 end
 Lk.VendedoresCercanos = vendedoresCercanos
 
+-- 1.8.1 (punto 8): la cadena de una misión que da el objeto, de la única cuenta (AlfaRuta.CadenaDeObjeto,
+-- Rutas/CadenaObjeto.lua). -> la opción de esa misión | nil (Rutas apagado o sin datos)
+local function cadenaDe(item, qid)
+	local R = rawget(_G, "AlfaRuta")
+	local c = type(R) == "table" and llamar(R.CadenaDeObjeto, item) or nil
+	if type(c) ~= "table" then return nil end
+	for _, o in ipairs(c.opciones or {}) do if o.mision == qid then return o end end
+	return nil
+end
+Lk.CadenaDe = cadenaDe
+
 local function filasObjeto(id, p, desde, todos)
 	local rec = B.Item(id)
 	local out = {}
@@ -853,12 +879,21 @@ local function filasObjeto(id, p, desde, todos)
 			local q = B.Quest(s.quest)
 			r = fila("quest", s, M.Nombre("quest", s.quest))
 			if q then
+				-- 1.8.1 (punto 8): con previas que te faltan no está «disponible»: dice cuántas y «Guíame» te lleva a
+				-- la primera que te falta (antes, con quien da la última).
+				local o = cadenaDe(id, s.quest)
+				local ir = q
+				if o and o.puede and o.primera and o.primera ~= s.quest and (o.faltan or 0) > 1 then
+					r.faltan, r.primera = o.faltan - 1, o.primera
+					r.labelIr = M.Nombre("quest", o.primera)
+					ir = B.Quest(o.primera) or q
+				end
 				local da = {}
-				for _, x in ipairs(q.start.npc) do local n = B.Npc(x) for _, l in ipairs(n and n.spawns or {}) do da[#da + 1] = l end end
-				for _, x in ipairs(q.start.object) do local o = B.Object(x) for _, l in ipairs(o and o.spawns or {}) do da[#da + 1] = l end end
+				for _, x in ipairs(ir.start.npc) do local n = B.Npc(x) for _, l in ipairs(n and n.spawns or {}) do da[#da + 1] = l end end
+				for _, x in ipairs(ir.start.object) do local ob = B.Object(x) for _, l in ipairs(ob and ob.spawns or {}) do da[#da + 1] = l end end
 				ubicar(r, da, desde)
 				local why = Lk.QuestBlock(q, p)
-				if why then bloquear(r, why) end
+				if why then bloquear(r, why) elseif r.faltan then bloquear(r, "pre") end
 			end
 			r.chance = not s.choice and 100 or nil
 		elseif t == "object" then

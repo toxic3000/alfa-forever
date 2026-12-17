@@ -82,6 +82,9 @@
 --     Ap.IdsMisiones() = las aprendidas que las bases no traen y se sabe dónde empiezan: AD.Ids y AD.Cada las suman,
 --     y con eso salen en el mapa y en «Tu ruta» (26).
 --     re = 1 si se puede repetir (esas no entran en la lista: saldrían siempre).
+--     1.8.1 (punto 9): rw = { objeto, ... } lo que da fijo y ch = { objeto, ... } lo de elegir, solo lo que las bases no
+--     dicen (la ventana de la misión y lo que el juego te pone en las bolsas al entregarla). Ap.RecompensasDe(item);
+--     AD.FuentesDe y AD.Mision lo suman; la manada lo comparte (Red g, tipo w).
 --     En p[npc]: ho = 1 si la puedes pelear. Lo que llama un jugador (tótems, mascotas) ya no se anota.
 --   b[ref] = { k = veces que se abrió, [itemID] = veces que salió }
 --   1.7.2 (24): bm[ref] = lo que abrió tu hermandad (Alfa_Nucleo/AprendeBotin.lua: Ap.BotinJunto suma los dos)
@@ -195,6 +198,7 @@ function Ap.Olvidar()
 	db, cuentas = nil, nil
 	Ap.OlvidarBotin()
 	Ap.vendeVersion = (Ap.vendeVersion or 0) + 1 -- 1.5.5 (H2)
+	Ap.recompensasVersion = (Ap.recompensasVersion or 0) + 1 -- 1.8.1
 	Ap.Datos()
 end
 
@@ -385,7 +389,14 @@ function Ap.Mision(qid)
 		exclusiva = nil, objetivos = objetivos, area = nil, oficio = {}, limite = nil, entregaObj = {},
 		xp = m.x, dinero = m.o, visto = (m.f or 1) == 1,
 		lugarInicio = lugarDeTabla(m.l),
+		recompensas = Ap.ConCuantos(m.rw), elegir = Ap.ConCuantos(m.ch), -- (1.8.1)
 	}
+end
+-- 1.8.1: { id, ... } -> { { id, n = 1 }, ... } (la forma de AD.Mision)
+function Ap.ConCuantos(l)
+	local out = {}
+	for i, v in ipairs(type(l) == "table" and l or {}) do out[i] = { id = v, n = 1 } end
+	return out
 end
 
 function Ap.Lugares(ref)
@@ -638,6 +649,7 @@ end
 Ap.AnotarBando = anotarBando
 
 function Ap.AlDetalle(_, itemInicio)
+	Ap.CerrarRegalo() -- (1.8.1: otra misión de por medio: lo que llegue ya no es de la que entregaste)
 	if not Ap.PuedeAprender() then return end
 	local m, esNuevo, qid = misionNueva(llamar("GetQuestID"))
 	if not m then return end
@@ -659,7 +671,155 @@ function Ap.AlDetalle(_, itemInicio)
 		m.a, cambio = u.qid, true
 	end
 	m.f = 1
+	if Ap.AprenderRecompensas(qid, m) then cambio = true end -- (1.8.1)
 	if cambio then m.t = ahora() avisar("m", qid, m) end
+end
+
+---------------------------------------------------------------------------
+-- 1.8.1 (datos, punto 9): lo que da cada misión, del juego
+-- La ventana de una misión enseña lo que da: al ofrecértela (QUEST_DETAIL) y al entregarla (QUEST_COMPLETE), lo fijo
+-- (GetNumQuestRewards, GetQuestItemLink("reward", i)) y lo de elegir (GetNumQuestChoices, "choice"). Y al entregarla, lo
+-- que el juego te pone en las bolsas en ese momento (LOOT_ITEM_PUSHED_SELF en Ap.REGALO_SEGUNDOS, sin otra misión de
+-- por medio): lo que la ventana no enseñaba (el saco de dormir). Solo números, y solo lo que las bases no dicen de esa
+-- misión. En m[qid]: rw = { objeto, ... } (fijo), ch = { objeto, ... } (a elegir), hasta Ap.MAX_RECOMPENSAS cada uno.
+--   Ap.AprenderRecompensas(qid, m?) -> aprendió algo (bool)   (lo llaman AlDetalle y AlCompletar)
+--   Ap.RecompensasDe(item) -> { mision = { qid... }, elegir = { qid... } }   (solo leer)
+--   Ap.ObjetosDeMisiones() -> { [item] = true }   lo que alguna misión aprendida da
+--   Ap.recompensasVersion   sube con cada recompensa aprendida (memoria de AlfaRuta.CadenaDeObjeto)
+-- AD.FuentesDe(item) ya las trae (mision, elegir y aprendidas = { [qid] = true }); la manada las comparte (Red g, w).
+---------------------------------------------------------------------------
+Ap.MAX_RECOMPENSAS = 10
+Ap.REGALO_SEGUNDOS = 3
+Ap.recompensasVersion = 0
+local trasEntregar -- { qid, t }: lo que el juego te pone en las bolsas justo al entregarla
+
+-- Los objetos de la ventana de la misión: tipo "reward" | "choice". -> { id, ... }
+local function idsDeLaVentana(tipo, cuantos)
+	local out = {}
+	local n = numero(llamar(cuantos))
+	for i = 1, min(n or 0, Ap.MAX_RECOMPENSAS) do
+		local id = N.IdDeEnlace and N.IdDeEnlace(leer(llamar("GetQuestItemLink", tipo, i)))
+		if not id then id = numero((select(6, llamar("GetQuestItemInfo", tipo, i)))) end
+		if id and id > 0 and id < 100000000 then out[#out + 1] = id end
+	end
+	return out
+end
+
+-- Lo que las bases ya dicen que da (fijo o a elegir). nil: sin el paquete no se sabe.
+local function enLasBases(qid)
+	local AD_ = rawget(_G, "AlfaDatos")
+	local f = Ap.Base and Ap.Base.Mision
+	if not (f and AD_ and AD_.Listo and AD_.Listo()) then return nil end
+	local ok, r = pcall(f, qid)
+	local ya = {}
+	if ok and type(r) == "table" then
+		for _, x in ipairs(r.recompensas or {}) do ya[x.id] = true end
+		for _, x in ipairs(r.elegir or {}) do ya[x.id] = true end
+	end
+	return ya
+end
+
+local function esta(l, v)
+	for _, x in ipairs(type(l) == "table" and l or {}) do if x == v then return true end end
+	return false
+end
+-- Lo nuevo de `ids` (ni en las bases, ni en lo que ya sabías de esa misión).
+local function nuevos(m, ids, ya)
+	local out = {}
+	for _, id in ipairs(ids) do
+		if not (ya and ya[id]) and not (m and (esta(m.rw, id) or esta(m.ch, id))) and not esta(out, id) then out[#out + 1] = id end
+	end
+	return out
+end
+local function sumar(m, campo, ids)
+	if #ids == 0 then return false end
+	local l = type(m[campo]) == "table" and m[campo] or {}
+	local cambio = false
+	for _, id in ipairs(ids) do
+		if #l < Ap.MAX_RECOMPENSAS then l[#l + 1] = id cambio = true end
+	end
+	if cambio then m[campo] = l end
+	return cambio
+end
+local function recompensaNueva(qid, m)
+	Ap.recompensasVersion = Ap.recompensasVersion + 1
+	if Ap.OlvidarIndices then Ap.OlvidarIndices() end
+	avisar("w", qid, { rw = m.rw, ch = m.ch })
+end
+
+function Ap.AprenderRecompensas(qid, m)
+	qid = numero(qid)
+	if not qid then return false end
+	local fijos, elegir = idsDeLaVentana("reward", "GetNumQuestRewards"), idsDeLaVentana("choice", "GetNumQuestChoices")
+	if #fijos == 0 and #elegir == 0 then return false end
+	m = m or Ap.Datos().m[qid]
+	local ya = enLasBases(qid)
+	fijos, elegir = nuevos(m, fijos, ya), nuevos(m, elegir, ya)
+	if #fijos == 0 and #elegir == 0 then return false end
+	if not m then
+		m = misionNueva(qid)
+		if not m then return false end
+		m.f = 1
+	end
+	local a, b = sumar(m, "rw", fijos), sumar(m, "ch", elegir)
+	if not (a or b) then return false end
+	m.t = ahora()
+	recompensaNueva(qid, m)
+	return true
+end
+
+-- Lo que el juego te pone en las bolsas («Recibes objeto: X», no «Recibes botín»).
+local patronesRegalo
+local function regaloPropio(texto)
+	if not patronesRegalo then
+		patronesRegalo = {}
+		for _, g in ipairs({ "LOOT_ITEM_PUSHED_SELF", "LOOT_ITEM_PUSHED_SELF_MULTIPLE" }) do
+			local fmt = rawget(_G, g)
+			if type(fmt) == "string" and fmt ~= "" then
+				local s = fmt:gsub("%%%d*%$?s", "\1"):gsub("%%%d*%$?d", "\2")
+				s = s:gsub("([%^%$%(%)%%%.%[%]%*%+%-%?])", "%%%1"):gsub("\1", "(.+)"):gsub("\2", "(%%d+)")
+				patronesRegalo[#patronesRegalo + 1] = "^" .. s
+			end
+		end
+	end
+	for _, p in ipairs(patronesRegalo) do if texto:find(p) then return true end end
+	return false
+end
+
+-- -> aprendió algo (bool)
+function Ap.AlRegalo(texto)
+	local t = trasEntregar
+	if not t or secreto(texto) or type(texto) ~= "string" then return false end
+	if reloj() - t.t > Ap.REGALO_SEGUNDOS then trasEntregar = nil return false end
+	if not (Ap.PuedeAprender() and regaloPropio(texto)) then return false end
+	local id = N.IdDeEnlace and N.IdDeEnlace(texto)
+	if not id or id <= 0 then return false end
+	local m = Ap.Datos().m[t.qid]
+	local ids = nuevos(m, { id }, enLasBases(t.qid))
+	if #ids == 0 then return false end
+	if not m then
+		m = misionNueva(t.qid)
+		if not m then return false end
+		m.f = 1
+	end
+	if not sumar(m, "rw", ids) then return false end
+	m.t = ahora()
+	recompensaNueva(t.qid, m)
+	return true
+end
+function Ap.CerrarRegalo() trasEntregar = nil end
+
+function Ap.RecompensasDe(item)
+	local i = Ap.Indices()
+	item = tonumber(item) or 0
+	return { mision = i.dan[item] or {}, elegir = i.elegir[item] or {} }
+end
+function Ap.ObjetosDeMisiones()
+	local i = Ap.Indices()
+	local out = {}
+	for item in pairs(i.dan) do out[item] = true end
+	for item in pairs(i.elegir) do out[item] = true end
+	return out
 end
 
 local function objetivos(qid)
@@ -780,6 +940,7 @@ function Ap.OlvidarIdsMisiones() idsMision = nil end
 
 -- QUEST_ACCEPTED(questID) en Forever; (índice, questID) en los clientes viejos.
 function Ap.AlAceptar(_, a, b)
+	Ap.CerrarRegalo() -- (1.8.1)
 	if not Ap.PuedeAprender() then return end
 	local m, esNuevo, qid = misionNueva(numero(b) or numero(a))
 	if not m then return end
@@ -851,13 +1012,16 @@ function Ap.AlCompletar()
 	if not qid then return end
 	local ref = npc()
 	porEntregar = { qid = qid, ref = ref, x = numero(llamar("GetRewardXP")), o = numero(llamar("GetRewardMoney")) }
+	Ap.AprenderRecompensas(qid) -- (1.8.1)
 end
 
 function Ap.AlEntregar(_, qid, xp, dinero)
 	qid = numero(qid)
 	local p = porEntregar
 	porEntregar = nil
+	trasEntregar = nil
 	if not qid or not Ap.PuedeAprender() then return end
+	trasEntregar = { qid = qid, t = reloj() } -- (1.8.1: lo que el juego te pone en las bolsas ahora es de ella)
 	local ref = p and p.qid == qid and p.ref or nil
 	if ref then ultimaEntrega = { qid = qid, ref = ref, t = reloj() } end
 	-- Sin saber quién la recibe (no hubo QUEST_COMPLETE), solo se completa
@@ -1100,6 +1264,7 @@ local function botinPropio(texto)
 end
 
 function Ap.AlRecibir(_, texto)
+	if Ap.AlRegalo(texto) then return end -- (1.8.1: lo que te dio la misión que acabas de entregar)
 	if nSeguidas <= 0 or secreto(texto) or type(texto) ~= "string" then return end
 	if not botinPropio(texto) then return end
 	local id = tonumber(texto:match("|Hitem:(%d+)"))
@@ -1733,6 +1898,37 @@ function Ap.DeLaManada(tipo, id, dato, de)
 			r.f = 2
 		end
 		return sumarVende(r, faltan) > 0 and "nuevo" or "visto"
+	elseif tipo == "w" then
+		-- 1.8.1 (punto 9): lo que da una misión (dato.rw fijo, dato.ch a elegir). Vale con dos lobos que digan la misma
+		-- lista; solo suma lo que no sabías (tú o las bases).
+		local function lista(l)
+			local out = {}
+			for _, v in ipairs(type(l) == "table" and l or {}) do
+				v = tonumber(v)
+				if v and v > 0 and v < 100000000 and v == floor(v) and not esta(out, v) then out[#out + 1] = v end
+			end
+			sort(out)
+			return out
+		end
+		local rw, ch = lista(dato.rw), lista(dato.ch)
+		if (#rw == 0 and #ch == 0) or #rw > Ap.MAX_RECOMPENSAS or #ch > Ap.MAX_RECOMPENSAS or id > 1000000 then return nil end
+		local m = d.m[id]
+		local ya = enLasBases(id)
+		local frw, fch = nuevos(m, rw, ya), nuevos(m, ch, ya)
+		if #frw == 0 and #fch == 0 then return "visto" end
+		local clave = format("w:%d:%d", id, firma(table.concat(rw, ",") .. ";" .. table.concat(ch, ",")))
+		if esperar(clave, de) < 2 then return "espera" end
+		d.j[clave] = nil
+		if type(m) ~= "table" then
+			m = nuevoRegistro(d, "m", id, Ap.MAX.m, "misiones")
+			if not m then return nil end
+			m.f = 2
+		end
+		local a, b = sumar(m, "rw", frw), sumar(m, "ch", fch)
+		if not (a or b) then return "visto" end
+		Ap.recompensasVersion = Ap.recompensasVersion + 1
+		if Ap.OlvidarIndices then Ap.OlvidarIndices() end
+		return "nuevo"
 	elseif tipo == "q" then
 		-- 1.5.6 (F1): los objetivos de una misión con sus ids (dato.ob = { tipo, id, cuantos, ... }).
 		-- Vale con dos lobos que digan la misma lista; solo llena los ids que no sabías.
@@ -1845,13 +2041,16 @@ Ap.AlAprender(function() idx = nil Ap.OlvidarIdsMisiones() end)
 local function indicesAprendidos()
 	if idx then return idx end
 	local d = Ap.Datos()
-	local r = { da = {}, recibe = {}, siguientes = {}, objeto = {}, pnj = {}, roles = {} }
+	local r = { da = {}, recibe = {}, siguientes = {}, objeto = {}, pnj = {}, roles = {}, dan = {}, elegir = {} }
 	local function poner(t, k, v) t[k] = t[k] or {} t[k][#t[k] + 1] = v end
 	for qid, m in pairs(d.m) do
 		if type(m) == "table" then
 			if m.d then poner(r.da, m.d, qid) end
 			if m.r then poner(r.recibe, m.r, qid) end
 			if Ap.VaDespues(m) then poner(r.siguientes, m.a, qid) end
+			-- 1.8.1 (punto 9): lo que da (fijo y a elegir)
+			for _, i in ipairs(type(m.rw) == "table" and m.rw or {}) do poner(r.dan, i, qid) end
+			for _, i in ipairs(type(m.ch) == "table" and m.ch or {}) do poner(r.elegir, i, qid) end
 			local o = type(m.ob) == "table" and m.ob or {}
 			for i = 1, #o - 2, 3 do
 				if o[i + 1] and o[i + 1] > 0 then
@@ -1968,6 +2167,17 @@ local function envolver()
 					local c = {}
 					for k, v in pairs(r) do c[k] = v end
 					r, c.objetivos = c, { unpack(m.ob) }
+				end
+				-- 1.8.1 (punto 9): y lo que viste que da y las bases no dicen (Forever lo cambió)
+				if (type(m.rw) == "table" and m.rw[1]) or (type(m.ch) == "table" and m.ch[1]) then
+					local c = {}
+					for k, v in pairs(r) do c[k] = v end
+					local rw, ch = {}, {}
+					for i, x in ipairs(r.recompensas or {}) do rw[i] = x end
+					for i, x in ipairs(r.elegir or {}) do ch[i] = x end
+					for _, x in ipairs(Ap.ConCuantos(m.rw)) do rw[#rw + 1] = x end
+					for _, x in ipairs(Ap.ConCuantos(m.ch)) do ch[#ch + 1] = x end
+					r, c.recompensas, c.elegir = c, rw, ch
 				end
 				if (sinDa and (m.d or m.i or m.l)) or (sinRecibe and m.r) then
 					local c = {}
@@ -2211,8 +2421,24 @@ local function envolver()
 		return npcId and botinDe(npcId) or nil
 	end
 	if base.FuentesDe then
+		-- 1.8.1 (punto 9): con las misiones que viste que lo dan (Ap.RecompensasDe); un objeto de Forever que el
+		-- catálogo no trae sale solo con ellas (fuente = "aprendido"). aprendidas = { [qid] = true }: las que dijo el juego.
+		local function conMisiones(r, item)
+			local a = Ap.RecompensasDe(item)
+			if #a.mision == 0 and #a.elegir == 0 then return r end
+			local c = { aprendidas = {} }
+			if type(r) == "table" then for k, v in pairs(r) do c[k] = v end
+			else c.pnj, c.obj, c.vende, c.dentro, c.fabrica, c.pesca, c.fuente = {}, {}, {}, {}, {}, {}, "aprendido" end
+			local mision, elegir, ya = {}, {}, {}
+			for _, q in ipairs(c.mision or {}) do mision[#mision + 1] = q ya[q] = true end
+			for _, q in ipairs(c.elegir or {}) do elegir[#elegir + 1] = q ya[q] = true end
+			for _, q in ipairs(a.mision) do if not ya[q] then mision[#mision + 1] = q c.aprendidas[q], ya[q] = true, true end end
+			for _, q in ipairs(a.elegir) do if not ya[q] then elegir[#elegir + 1] = q c.aprendidas[q], ya[q] = true, true end end
+			c.mision, c.elegir = mision, elegir
+			return c
+		end
 		AD.FuentesDe = function(item)
-			return fuentesConLoVisto(base.FuentesDe(item), item)
+			return conMisiones(fuentesConLoVisto(base.FuentesDe(item), item), item)
 		end
 	end
 	AD.Fuentes = function(item)

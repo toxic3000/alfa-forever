@@ -1,0 +1,18 @@
+{
+  "%d misión hecha antes": "이전에 완료한 퀘스트 %d개",
+  "%d misiones hechas antes": "이전에 완료한 퀘스트 %d개",
+  "Al usarlo": "사용 효과",
+  "Aún no sé de dónde sale": "아직 출처를 모름",
+  "El recuadro y la flecha te llevan misión por misión; al terminar, vuelves a lo que hacías.": "추적기와 화살표가 퀘스트를 하나씩 안내합니다. 끝나면 하던 일로 돌아갑니다.",
+  "Lo que sabe Alfa": "Alfa가 아는 것",
+  "Mejora %s para %s": "%s 향상 (%s)",
+  "No la puedes hacer": "수행할 수 없음",
+  "Otra forma: %s en %s": "다른 방법: %s (%s)",
+  "Otra forma: %s": "다른 방법: %s",
+  "Seguir esta cadena": "이 연계 따라가기",
+  "Si lo consigues de una misión, Alfa lo aprende y se lo cuenta a tu manada.": "퀘스트로 얻으면 Alfa가 배우고 무리에게 알려줍니다.",
+  "Te falta %d misión antes": "먼저 퀘스트 %d개 필요",
+  "Te faltan %d misiones antes": "먼저 퀘스트 %d개 필요",
+  "en tu registro": "퀘스트 목록에 있음",
+  "te falta": "남음"
+}

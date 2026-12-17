@@ -38,6 +38,8 @@
 --   Disp.Faltan(qid) -> que, d                 1.7.1 (Previas.lua), con memoria hasta que algo cambie:
 --       "ya" (la puedes tomar, o la llevas) | "faltan" (d.previas = las que van antes, en orden, sin ella)
 --       | "nivel" (d.nivel) | "no" (d.texto: no es para ti, o ya la hiciste) | "nose" (los datos no lo dicen)
+--       1.8.1: con "no", también d.motivo (el de Disp.Estado) y d.bloquea (la de la cadena que la cierra).
+--   Disp.version                               1.8.1: sube con cada D.Limpiar (lo que cambia las respuestas)
 --   Disp.Ficha(qid) -> la ficha (para el banco)
 
 local ADDON, M = ...
@@ -482,8 +484,12 @@ end
 
 local memoBloqueo, memoResumen, memoFaltan = {}, {}, {}
 
+-- 1.8.1 (datos, punto 7): D.version sube cada vez que algo cambia la respuesta. Quien guarde algo
+-- hecho con D.Faltan (la cadena de un objeto, CadenaObjeto.lua) lo compara y no repite la cuenta.
+D.version = 0
 function D.Limpiar()
 	memoBloqueo, memoResumen, memoFaltan = {}, {}, {}
+	D.version = D.version + 1
 end
 
 local NADA = {}
@@ -499,14 +505,15 @@ function D.Faltan(qid)
 	elseif motivo == "previas" or motivo == "nivel" then
 		local r = D.Resolver(qid)
 		if not r.ok then
-			v.que, v.texto = "no", D.Texto(r.motivo, r.info)
+			-- (1.8.1: y cuál de la cadena la cierra, para enseñarla)
+			v.que, v.texto, v.motivo, v.bloquea = "no", D.Texto(r.motivo, r.info), r.motivo, r.bloquea
 		else
 			for i = 1, #r.cadena - 1 do v.previas[i] = r.cadena[i] end
 			v.nivel = r.nivel
 			v.que = #v.previas > 0 and "faltan" or r.nivel and "nivel" or "nose"
 		end
 	elseif motivo ~= "desconocida" then
-		v.que, v.texto = "no", D.Texto(motivo, info)
+		v.que, v.texto, v.motivo = "no", D.Texto(motivo, info), motivo
 	end
 	memoFaltan[qid] = v
 	return v.que, v

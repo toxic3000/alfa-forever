@@ -38,6 +38,9 @@
 --                                         Sale ESPERA_LUGAR segundos después, desde BOTIN_MIN cuerpos, y otra vez solo
 --                                         si creció de verdad; al entrar, hasta PUESTA de las que nadie ha oído en
 --                                         REPASO_DIAS días. Un Alfa de antes lo tira como «malo».
+--   1g|w|<qid>|<fijos>|<objeto>|...      (1.8.1, punto 9) lo que da una misión y las bases no dicen: los primeros
+--                                         <fijos> objetos son fijos, los demás a elegir (hasta 10 y 10); vale con
+--                                         dos lobos que digan la misma lista. Un Alfa de antes lo tira como «malo».
 -- Con la marca de facción (R.Enviar): la otra facción ni lo oye.
 -- Lo que llega vale solo cuando DOS lobos distintos dicen lo mismo, o si ya lo
 -- viste tú (Ap.DeLaManada). Nada de nombres: ni el tuyo ni el del PNJ (cada
@@ -70,6 +73,7 @@ Ma.POR_SESION = 600
 Ma.ENVIAR_SESION = 300
 Ma.MAX_COLA = 200
 Ma.VENDE_POR_MENSAJE = 20 -- 1.5.5 (H2): objetos de un comerciante por mensaje (cabe de sobra en 255)
+Ma.RECOMPENSAS = 10 -- 1.8.1: objetos fijos (y otros tantos a elegir) de una misión por mensaje
 -- 1.7.2 (24): el botín
 Ma.BOTIN_MIN = 3        -- cuerpos: con menos no dice nada
 Ma.BOTIN_SESION = 60    -- mensajes de botín por sesión (de los ENVIAR_SESION)
@@ -141,6 +145,21 @@ function Ma.Mensaje(tipo, id, dato)
 		-- 1.5.7 (H5): la entrada de una mazmorra de Forever (id = el mapa de la instancia)
 		if not (tonumber(dato.ui) and tonumber(dato.x) and tonumber(dato.y)) then return nil end
 		return format("1%s|e|%d|%s|%s|%s", Ma.TIPO, id, n(dato.ui), n(dato.x), n(dato.y))
+	elseif tipo == "w" then
+		-- 1.8.1 (punto 9): lo que da una misión (dato.rw fijo, dato.ch a elegir; hasta Ma.RECOMPENSAS de cada uno)
+		local partes = {}
+		local function poner(l)
+			local k = 0
+			for _, v in ipairs(type(l) == "table" and l or {}) do
+				local s = n(v)
+				if s ~= "" and k < Ma.RECOMPENSAS then partes[#partes + 1] = s k = k + 1 end
+			end
+			return k
+		end
+		local fijos = poner(dato.rw)
+		poner(dato.ch)
+		if #partes == 0 then return nil end
+		return format("1%s|w|%d|%d|%s", Ma.TIPO, id, fijos, concat(partes, "|"))
 	end
 	return nil
 end
@@ -180,7 +199,7 @@ end
 Ma.Salir = salir -- (para el banco)
 
 -- Algo nuevo que viste tú (Núcleo, Ap.AlAprender).
-local ACEPTA = { m = true, p = true, o = true, c = true, v = true, q = true, z = true, j = true, k = true, e = true }
+local ACEPTA = { m = true, p = true, o = true, c = true, v = true, q = true, z = true, j = true, k = true, e = true, w = true }
 function Ma.AlAprender(tipo, id, dato)
 	if not ACEPTA[tipo] then return end
 	if not on() or not U.EnHermandad() then return end
@@ -225,7 +244,7 @@ function Ma.AlAprender(tipo, id, dato)
 	end
 	-- (1.5.3: una criatura espera ESPERA_CRIATURA s: así sale con todos los niveles que viste juntos)
 	-- (1.5.6: los objetivos con sus ids (q), enseguida, como la misión; un jefe (j), como una criatura)
-	local espera = (tipo == "m" or tipo == "q") and 0 or (tipo == "c" or tipo == "j") and Ma.ESPERA_CRIATURA or Ma.ESPERA_LUGAR
+	local espera = (tipo == "m" or tipo == "q" or tipo == "w") and 0 or (tipo == "c" or tipo == "j") and Ma.ESPERA_CRIATURA or Ma.ESPERA_LUGAR
 	cola[k] = { texto = texto, listo = ahora() + espera }
 	programar()
 end
@@ -439,6 +458,21 @@ function Ma.AlMensaje(clave, _, _, f, canal)
 			dato[x[1]] = v
 		end
 		if not dato.enc or (dato.x ~= nil) ~= (dato.y ~= nil) or (dato.x and not dato.ui) then Ma.diag.malos = Ma.diag.malos + 1 return end
+	elseif tipo == "w" then
+		-- 1.8.1 (punto 9): fijos|objeto|... (los primeros <fijos> son fijos; los demás, a elegir)
+		local fijos = entero(f[3], 0, Ma.RECOMPENSAS)
+		local nObj = #f - 3
+		if not fijos or id > 1000000 or nObj < 1 or fijos > nObj or nObj - fijos > Ma.RECOMPENSAS then
+			Ma.diag.malos = Ma.diag.malos + 1
+			return
+		end
+		local rw, ch = {}, {}
+		for i = 4, #f do
+			local v = entero(f[i], 1, 99999999)
+			if not v then Ma.diag.malos = Ma.diag.malos + 1 return end
+			if i - 3 <= fijos then rw[#rw + 1] = v else ch[#ch + 1] = v end
+		end
+		dato.rw, dato.ch = rw, ch
 	elseif tipo == "e" then
 		-- 1.5.7 (H5): plano|x|y (x, y en décimas de %: 0-1000)
 		local ui = entero(f[3], 1, 99999)

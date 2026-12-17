@@ -1603,7 +1603,7 @@ end
 
 -- 1.5.6: un campo de una línea de los índices hechos -> lista nueva de números | nil
 local CAMPO = { da = 1, recibe = 2, daObj = 3, recibeObj = 4, siguientes = 5, exclusivas = 6, objeto = 7, pnj = 8,
-	empieza = 9, zona = 10 }
+	empieza = 9, zona = 10, zonaOtra = 11 }
 local camposA = {}
 local function hecho(campo, id)
 	id = tonumber(id)
@@ -1709,10 +1709,20 @@ function AD.EmpiezanCon(item) return deId("empieza", "empieza", item) end
 -- 1.5.6: las misiones que se toman en una zona (uiMapID), en orden de nivel y de id, tal
 -- como las ordena la Enciclopedia. Solo las de zona sabida en el paquete; las demás (y las
 -- que llegaron después) las da AD.MisionesSinZona() para que quien las use calcule la suya.
-function AD.MisionesDeZona(mapa)
+-- 1.8.1 (punto 17): con todas = true, también las que se toman ahí de otro PNJ u objeto (o de otro lugar del mismo)
+-- y cuya zona de arriba es otra (campo 11 de «alreves»): las de la zona primero, luego esas, sin repetir. El
+-- minimapa (Alfa_Mundo/MisionesColor.lua) lo usa así; la Enciclopedia, sin todas (cada misión en una zona).
+function AD.MisionesDeZona(mapa, todas)
 	mapa = tonumber(mapa)
 	if not mapa or not AD.Cargar() then return {} end
-	return hecho("zona", mapa) or {}
+	local l = hecho("zona", mapa) or {}
+	if not todas then return l end
+	local otras = hecho("zonaOtra", mapa)
+	if not otras then return l end
+	local ya = {}
+	for _, q in ipairs(l) do ya[q] = true end
+	for _, q in ipairs(otras) do if not ya[q] then ya[q] = true l[#l + 1] = q end end
+	return l
 end
 -- 1.5.6 (F2): las líneas de historia de Forever, leídas del juego instalado (tools/datos.py con
 -- tools/casc.py: QuestLineXQuest, QuestPOIBlob, QuestPOIPoint; «historia» y «poi», Historia.lua).
@@ -3327,19 +3337,72 @@ end
 
 ---------------------------------------------------------------------------
 -- 1.5.9: de qué bando es una zona (la tierra de la Alianza o de la Horda; las demás son de los dos).
---   AD.BandoZona(uiMapID | área) -> "A" | "H" | nil     Sin cargar el paquete: son 17 zonas fijas
--- (area_template.team de VMaNGOS: 2 Alianza, 4 Horda), cada una con su mapa y su área.
+-- 1.8.1 (punto 13): todas las zonas, del juego instalado (AreaTable: el grupo de facción y la bandera de santuario),
+-- y los pueblos neutrales (donde para un grifo de los dos bandos). El bloque de abajo lo escribe
+-- `python -I tools/datos.py --bandos`; sin cargar el paquete.
+--   AD.BandoZona(uiMapID | área) -> "A" | "H" | nil, tipo     (el contrato de antes; tipo = "alianza" | "horda" |
+--                                     "disputada" | "santuario" | nil: el segundo valor, para quien lo quiera)
+--   AD.DuenoZona(uiMapID | área) -> "A" | "H" | "disputada" | "santuario" | nil (no es una zona que Alfa conozca)
+--   AD.PueblosNeutrales(uiMapID) -> { { area, c, wx, wy }, ... }   (lista nueva; c, wx, wy: yardas del mundo)
+--   AD.EsPuebloNeutral(área) -> bool
+-- (dentro de un do ... end: este archivo está cerca del tope de 200 locales de Lua)
 ---------------------------------------------------------------------------
-local BANDO_ZONA = {}
-for _, z in ipairs({
-	{ "A", 1426, 1 }, { "A", 1429, 12 }, { "A", 1432, 38 }, { "A", 1436, 40 }, { "A", 1438, 141 }, { "A", 1439, 148 }, -- Dun Morogh, Elwynn, Loch Modan, Páramos de Poniente, Teldrassil, Costa Oscura
-	{ "A", 1453, 1519 }, { "A", 1455, 1537 }, { "A", 1457, 1657 }, -- Ventormenta, Forjaz, Darnassus
-	{ "H", 1411, 14 }, { "H", 1412, 215 }, { "H", 1413, 17 }, { "H", 1420, 85 }, { "H", 1421, 130 }, -- Durotar, Mulgore, Los Baldíos, Tirisfal, Argénteos
-	{ "H", 1454, 1637 }, { "H", 1456, 1638 }, { "H", 1458, 1497 }, -- Orgrimmar, Cima del Trueno, Entrañas
-}) do
-	BANDO_ZONA[z[2]], BANDO_ZONA[z[3]] = z[1], z[1]
+do
+-- (tools/datos.py --bandos: desde aquí; no se edita a mano)
+-- uiMapID = "A" (Alianza) | "H" (Horda) | "D" (disputada: de los dos) | "S" (santuario), de AreaTable
+local DUENO_ZONA = {
+	[1411] = "H", [1412] = "H", [1413] = "H", [1416] = "D", [1417] = "D", [1418] = "D", [1419] = "D", [1420] = "H",
+	[1421] = "H", [1422] = "D", [1423] = "D", [1424] = "D", [1425] = "D", [1426] = "A", [1427] = "D", [1428] = "D",
+	[1429] = "A", [1430] = "D", [1431] = "D", [1432] = "A", [1433] = "D", [1434] = "D", [1435] = "D", [1436] = "A",
+	[1437] = "D", [1438] = "A", [1439] = "A", [1440] = "D", [1441] = "D", [1442] = "D", [1443] = "D", [1444] = "D",
+	[1445] = "D", [1446] = "D", [1447] = "D", [1448] = "D", [1449] = "D", [1450] = "D", [1451] = "D", [1452] = "D",
+	[1453] = "A", [1454] = "H", [1455] = "A", [1456] = "H", [1457] = "A", [1458] = "H", [2482] = "D", [2521] = "S",
+	[2548] = "D", [2652] = "D",
+}
+-- el área de cada zona (AreaTable, la de arriba) -> su uiMapID: AD.BandoZona(área) como antes
+local AREA_ZONA = {
+	[1] = 1426, [3] = 1418, [4] = 1419, [8] = 1435, [10] = 1431, [11] = 1437, [12] = 1429, [14] = 1411,
+	[15] = 1445, [16] = 1447, [17] = 1413, [28] = 1422, [33] = 1434, [36] = 1416, [38] = 1432, [40] = 1436,
+	[41] = 1430, [44] = 1433, [45] = 1417, [46] = 1428, [47] = 1425, [51] = 1427, [85] = 1420, [130] = 1421,
+	[139] = 1423, [141] = 1438, [148] = 1439, [215] = 1412, [267] = 1424, [331] = 1440, [357] = 1444, [361] = 1448,
+	[400] = 1441, [405] = 1443, [406] = 1442, [440] = 1446, [490] = 1449, [493] = 1450, [616] = 2482, [618] = 1452,
+	[1377] = 1451, [1497] = 1458, [1519] = 1453, [1537] = 1455, [1637] = 1454, [1638] = 1456, [1657] = 1457, [16591] = 2548,
+	[16593] = 2521, [16651] = 2652,
+}
+-- los pueblos neutrales: área = { uiMapID de su zona, mapa del servidor, x, y } (yardas del mundo, donde para el grifo)
+local PUEBLOS = {
+	[35] = { 1434, 0, -14444, 510 }, [392] = { 1413, 1, -895, -3773 }, [541] = { 1449, 1, -6114, -1143 },
+	[976] = { 1446, 1, -7224, -3735 }, [1446] = { 1427, 0, -6553, -1168 }, [2255] = { 1452, 1, 6799, -4742 },
+	[2268] = { 1423, 0, 2271, -5341 }, [3425] = { 1451, 1, -6811, 837 }, [16727] = { 2548, 0, -8157, -5725 },
+	[16849] = { 2482, 1, 5283, -3307 }, [16853] = { 2482, 1, 4394, -2836 },
+}
+-- (tools/datos.py --bandos: hasta aquí)
+local TIPO_DUENO = { A = "alianza", H = "horda", D = "disputada", S = "santuario" }
+local function duenoDe(zona)
+	zona = tonumber(zona) or 0
+	return DUENO_ZONA[zona] or DUENO_ZONA[AREA_ZONA[zona] or 0]
 end
-function AD.BandoZona(zona) return BANDO_ZONA[tonumber(zona) or 0] end
+function AD.BandoZona(zona)
+	local d = duenoDe(zona)
+	if d == "A" or d == "H" then return d, TIPO_DUENO[d] end
+	return nil, d and TIPO_DUENO[d] or nil
+end
+function AD.DuenoZona(zona)
+	local d = duenoDe(zona)
+	if d == "A" or d == "H" then return d end
+	return d and TIPO_DUENO[d] or nil
+end
+function AD.PueblosNeutrales(zona)
+	zona = tonumber(zona)
+	local out = {}
+	for a, p in pairs(PUEBLOS) do
+		if p[1] == zona then out[#out + 1] = { area = a, c = p[2], wx = p[3], wy = p[4] } end
+	end
+	sort(out, function(x, y) return x.area < y.area end)
+	return out
+end
+function AD.EsPuebloNeutral(area) return PUEBLOS[tonumber(area) or 0] ~= nil end
+end
 
 ---------------------------------------------------------------------------
 -- 1.5.0 (C8): lo que viste tú. Cuántas veces abriste el botín de ese PNJ u

@@ -494,6 +494,8 @@ local function filaFicha(padre)
 		local texto = d.texto
 		if d.viaje then texto = texto and (texto .. M.SEP .. d.viaje) or d.viaje end
 		K.Escribir(self.Texto, texto or "")
+		-- 1.8.1 (punto 7): una nota con su tono (te falta nivel, aviso; no la puedes hacer, peligro)
+		K.ColorTexto(self.Texto, d.textoTono or "textoTenue")
 		K.Escribir(self.Valor, d.valor or "")
 		self.Flecha:SetShown(d.punto ~= nil)
 		self.Guia:SetShown(d.guia ~= nil)
@@ -583,6 +585,27 @@ local function bloqueSeccion(pila)
 	-- s.alMas; los comerciantes más cercanos de un objeto que venden muchos).
 	b.MasBoton = K.Boton(b, "", nil, { tipo = "fantasma", tam = "chico" })
 	b.MasBoton:Hide()
+	-- 1.8.1 (punto 7): una sección puede traer su botón (s.boton = { texto, alClic, ayuda }: «Seguir esta cadena») y
+	-- una línea tenue que se clica (s.otra = { texto, alClic }: «Otra forma: ...»; al clic la ficha se rehace).
+	-- Se crean la primera vez que una sección los trae.
+	local function accionPropia()
+		if b.Accion then return end
+		b.Accion = K.Boton(b, "", nil, { tipo = "primario", tam = "chico", icono = "ic-seguir" })
+		b.Accion:Hide()
+		b.Otra = CreateFrame("Button", nil, b)
+		b.Otra:RegisterForClicks("LeftButtonUp")
+		b.Otra.Texto = K.Texto(b.Otra, "pequeno", "textoTenue")
+		b.Otra.Texto:SetPoint("TOPLEFT", b.Otra, "TOPLEFT", 0, 0)
+		b.Otra:SetScript("OnEnter", function(self) K.ColorTexto(self.Texto, "texto") end)
+		b.Otra:SetScript("OnLeave", function(self) K.ColorTexto(self.Texto, "textoTenue") end)
+		b.Otra:SetScript("OnClick", function(self)
+			local o = b.alfaS and b.alfaS.otra
+			if not (o and o.alClic) then return end
+			N.Intentar("enciclopedia.otraForma", o.alClic)
+			if rehacerFichaActual then rehacerFichaActual() end
+		end)
+		b.Otra:Hide()
+	end
 	function b:Set(s, clave)
 		self.alfaS, self.alfaClave = s, clave
 		local plegada = s.clave ~= nil and plegadas()[s.clave] and true or false
@@ -629,6 +652,22 @@ local function bloqueSeccion(pila)
 			K.Escribir(self.Mas, n > m and abierta and format(L["y %d más"], n - m) or "")
 		end
 		self.Plegar:SetWidth(30 + math.min(260, K.AnchoTexto(self.Seccion.Titulo) + 40))
+		if (s.boton or s.otra) and not plegada then accionPropia() end
+		if self.Accion then
+			local bt = not plegada and s.boton or nil
+			if bt then
+				self.Accion:SetTexto(bt.texto or "")
+				self.Accion.alClic = function()
+					local ok, bien, msg = N.Intentar("enciclopedia.cadena", bt.alClic)
+					if ok and msg then aviso(bien ~= false, msg) end
+				end
+				if bt.ayuda then K.ConInfo(self.Accion, nil, bt.ayuda) end
+			end
+			self.Accion:SetShown(bt ~= nil)
+			local o = not plegada and s.otra or nil
+			K.Escribir(self.Otra.Texto, o and o.texto or "")
+			self.Otra:SetShown(o ~= nil)
+		end
 	end
 	function b:Acomodar(w)
 		self.Seccion:ClearAllPoints()
@@ -649,6 +688,19 @@ local function bloqueSeccion(pila)
 			self.Mas:ClearAllPoints()
 			self.Mas:SetPoint("TOPLEFT", self, "TOPLEFT", 4, -(y + 4))
 			y = y + 22
+		end
+		-- 1.8.1 (punto 7): el botón de la sección y, debajo, la otra forma (un párrafo que baja de renglón si no cabe)
+		if self.Accion and self.Accion:IsShown() then
+			self.Accion:ClearAllPoints()
+			self.Accion:SetPoint("TOPLEFT", self, "TOPLEFT", 4, -(y + ESP.xs))
+			y = y + ESP.xs + K.num(self.Accion:GetHeight(), 22)
+		end
+		if self.Otra and self.Otra:IsShown() then
+			local h = K.Parrafo(self.Otra.Texto, w - 8)
+			self.Otra:ClearAllPoints()
+			self.Otra:SetPoint("TOPLEFT", self, "TOPLEFT", 4, -(y + ESP.xs))
+			self.Otra:SetSize(w - 8, h)
+			y = y + ESP.xs + h
 		end
 		self:SetHeight(y)
 		return y

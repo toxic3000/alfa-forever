@@ -7,6 +7,8 @@ Uso:
   python -I tools/datos.py               arma fuentes/datos/ y escribe la comparación
   python -I tools/datos.py --sin-comparar  solo arma
   python -I tools/datos.py --mapas         1.5.8: solo compara tools/mapas.json con el juego instalado (UiMapAssignment)
+  python -I tools/datos.py --bandos        1.8.1: solo escribe de quién es cada zona (y sus pueblos neutrales) en
+                                           src/Alfa_Nucleo/DatosPropios.lua, del juego instalado
 
 Sale:
   fuentes/datos/alfa_datos.json   todo junto (para herramientas)
@@ -1319,6 +1321,20 @@ def sumar_aprendido(d: dict, ruta: pathlib.Path = APRENDIDO) -> dict:
         # 1.7.2 (26): y desde qué nivel (el juego no lo dice: lo normal en las clásicas; Ap.ANTES_DE_NIVEL)
         if nueva and not base.get("min") and base.get("nivel"):
             base["min"] = max(1, base["nivel"] - NIVEL_ANTES)
+        # 1.8.1 (punto 9): lo que da (fijo y a elegir) y las bases no dicen: el juego lo enseñó en la ventana de la misión
+        # o te lo puso en las bolsas al entregarla (aprende.py «recompensas» y «elegir»: [objeto, ...]). Entra después de
+        # lo de las bases, como [objeto, 1, ...]: de ahí salen las fuentes de cada objeto (armar_extra).
+        for k in ("recompensas", "elegir"):
+            v = [i for i in (_entero(x) for x in (m.get(k) if isinstance(m.get(k), list) else [])) if i and i > 0]
+            if not v:
+                continue
+            ya = base.setdefault(k, [])
+            tiene = set(ya[0::2])
+            for i in v:
+                if i not in tiene:
+                    ya += [i, 1]
+                    tiene.add(i)
+                    cuenta["recompensas aprendidas"] += 1
         # 1.5.6 (pedido del equipo 5, F1): dónde se cumple cada objetivo de una misión aprendida
         # («zonas»: { "<k>": [[c, x, y], ...] }, "0" = donde el mapa del juego pone los objetivos;
         # formato del equipo 6 en docs/notas-1.5.6/forever.md). Solo va a alfa_datos.json (tools/guias.py
@@ -2207,7 +2223,10 @@ def escribir(ruta: pathlib.Path, texto: str) -> None:
 #   7 las que piden juntar el objeto id   8 las que piden matar al PNJ id
 #   9 las que empieza el objeto id (con_objeto)
 #  10 las de la zona id (uiMapID, donde se toman; en orden de nivel y de id)
-ALREVES_CAMPOS = 10
+#  11 (1.8.1, punto 17) las que también se toman en la zona id, de otro PNJ u objeto que las da (o de otro lugar del
+#     mismo): su zona del campo 10 es otra. AD.MisionesDeZona(mapa, true) junta las dos (el minimapa: la misión
+#     con varios que la dan sale en todas sus zonas); sin el true, solo la 10, como antes.
+ALREVES_CAMPOS = 11
 
 
 def zona_de_mision(d, r, fr, zs=None):
@@ -2230,6 +2249,27 @@ def zona_de_mision(d, r, fr, zs=None):
                 return dm[0] if dm and dm[0] else None
             return None
     return None
+
+
+def zonas_de_mision(d, r, fr, zs=None) -> set:
+    """1.8.1 (punto 17): todas las zonas (uiMapID) donde se toma una misión: cada lugar de cada PNJ u objeto que la
+    da, en un continente, con la zona que le pondría lugares() (a_mapa con la altura más cercana de su piso)."""
+    out = set()
+    if not fr:
+        return out
+    for ref in r["inicio"]:
+        pts = d["pnj"].get(ref) if ref > 0 else d["objetos_mundo"].get(-ref)
+        if not pts:
+            continue
+        zi = (zs or {}).get(ref)
+        for m, x, y, _r, _n in grupos(pts, piso_de(zi)):
+            if m not in CONTINENTES:
+                continue
+            cerca = [(math.hypot(px - x, py - y), pz) for (pm, px, py), pz in (zi or {}).items() if pm == m]
+            dm = a_mapa(fr, m, x, y, min(cerca)[1] if cerca else None)
+            if dm and dm[0]:
+                out.add(dm[0])
+    return out
 
 
 def alreves_misiones(d, fr, vende_ids, zs=None) -> tuple[list, list]:
@@ -2269,6 +2309,8 @@ def alreves_misiones(d, fr, vende_ids, zs=None) -> tuple[list, list]:
         z = zona_de_mision(d, r, fr, zs)
         if z:
             poner(z, 9, q)
+            for otra in sorted(zonas_de_mision(d, r, fr, zs) - {z}):
+                poner(otra, 10, q)
         else:
             sin_zona.append(q)
 
@@ -2276,8 +2318,9 @@ def alreves_misiones(d, fr, vende_ids, zs=None) -> tuple[list, list]:
         n = d["misiones"][q]["nivel"]
         return n if n and n > 0 else 0
     for f in t.values():
-        if f[9]:
-            f[9].sort(key=lambda q: (nivel(q), q))
+        for k in (9, 10):
+            if f[k]:
+                f[k].sort(key=lambda q: (nivel(q), q))
     lineas = [f"{i}\t" + ";".join(lista(x) for x in t[i]).rstrip(";") for i in sorted(t)]
     da = sorted({ref for r in d["misiones"].values() for ref in r["inicio"] if ref > 0})
     recibe = sorted({ref for r in d["misiones"].values() for ref in r["fin"] if ref > 0})
@@ -3393,9 +3436,117 @@ def lugares_de_caza(c, ft, fr) -> tuple[dict, dict]:
     return {n + 1: t for n, t in enumerate(salen)}, dict(cuentas)
 
 
+# ---------------------------------------------------------------------------
+# 1.8.1 (punto 13): de quién es cada zona, del juego instalado
+# ---------------------------------------------------------------------------
+# AreaTable (tools/casc.py) dice el bando de cada zona: FactionGroupMask 2 = Alianza, 4 = Horda, 0 = de los dos; y la
+# bandera 0x800 de sus Flags, santuario (nadie pelea ahí: la Isla Zephras). Las zonas son las áreas de arriba (padre 0)
+# con un mapa (UiMapAssignment) de tipo zona (UiMap tipo 3). Los pueblos neutrales (Bahía del Botín, Gadgetzan,
+# Trinquete, Vista Eterna...) no se distinguen en AreaTable de los de un bando: son los lugares donde para un grifo de
+# los dos bandos (src/Alfa_Viajes/Nodos.lua, los «N» que viajes.py sacó de TaxiNodes del juego), con el área del
+# terreno de ese punto (Terreno.en). Va a un bloque de src/Alfa_Nucleo/DatosPropios.lua (siempre cargado, sin abrir el
+# paquete): AD.BandoZona (el contrato de antes), AD.DuenoZona y AD.PueblosNeutrales. Solo números.
+BANDOS_LUA = RAIZ / "src" / "Alfa_Nucleo" / "DatosPropios.lua"
+BANDOS_INICIO = "-- (tools/datos.py --bandos: desde aquí; no se edita a mano)"
+BANDOS_FIN = "-- (tools/datos.py --bandos: hasta aquí)"
+BANDOS_NODOS = RAIZ / "src" / "Alfa_Viajes" / "Nodos.lua"
+UIMAP_TIPO_ZONA = 3
+SANTUARIO = 0x800
+
+
+def bandos_de_zonas(terreno=None):
+    """-> (dueño { uiMapID: "A" | "H" | "D" | "S" }, área de cada zona { área: uiMapID },
+    pueblos { área: (uiMapID, c, x, y) })"""
+    sys.path.insert(0, str(RAIZ / "tools"))
+    import casc
+    t = terreno or Terreno()
+    area = casc.tabla_completa(t.c, "AreaTable")  # [nombre, nombre, continente, padre, ..., 14 grupo, ..., 22 flags]
+    ui = casc.tabla_completa(t.c, "UiMap")        # [.., id, padre, sistema, ..., 5 tipo]
+    dueno, de_area = {}, {}
+    for a, f in sorted(area.items()):
+        if int(f[3] or 0) != 0 or a not in t.de_area:
+            continue
+        mapa = t.de_area[a]
+        fila = ui.get(mapa)
+        if not fila or int(fila[5] or 0) != UIMAP_TIPO_ZONA:
+            continue
+        grupo, flags = int(f[14] or 0), int((f[22] or (0, 0))[0] or 0)
+        d = "A" if grupo == 2 else "H" if grupo == 4 else "S" if flags & SANTUARIO else "D"
+        if mapa in dueno and dueno[mapa] != d:
+            print(f"BANDOS: el mapa {mapa} tiene dos áreas de arriba con distinto dueño; queda {dueno[mapa]}")
+            continue
+        dueno[mapa], de_area[a] = d, mapa
+    pueblos = {}
+    texto = BANDOS_NODOS.read_text(encoding="utf-8") if BANDOS_NODOS.exists() else ""
+    for linea in texto.splitlines():
+        if "\t" not in linea:
+            continue
+        _, resto = linea.split("\t", 1)
+        c = resto.split(";")
+        if len(c) < 6 or c[5] != "N":
+            continue
+        try:
+            m, x, y = int(c[0]), float(c[1]), float(c[2])
+        except ValueError:
+            continue
+        r = t.en(m, x, y)
+        if not r or not r[0]:
+            continue
+        a = r[0]
+        zona = t.mapa_de(a)
+        if zona is None or a in pueblos:
+            continue
+        # (un pueblo es un área de dentro: si el punto cae en el área de la zona entera, no hay pueblo que nombrar)
+        if a in de_area:
+            continue
+        pueblos[a] = (zona, m, int(round(x)), int(round(y)))
+    return dueno, de_area, pueblos
+
+
+def escribir_bandos(dueno: dict, de_area: dict, pueblos: dict) -> bool:
+    """Reescribe el bloque de DatosPropios.lua. -> cambió"""
+    b = BANDOS_LUA.read_bytes()
+    nl = "\r\n" if b"\r\n" in b else "\n"
+    s = b.decode("utf-8")
+    i, j = s.find(BANDOS_INICIO), s.find(BANDOS_FIN)
+    if i < 0 or j < i:
+        raise SystemExit(f"BANDOS: no encuentro el bloque en {BANDOS_LUA.name}")
+    filas = [BANDOS_INICIO,
+             "-- uiMapID = \"A\" (Alianza) | \"H\" (Horda) | \"D\" (disputada: de los dos) | \"S\" (santuario), de AreaTable"]
+    def tabla(nombre, pares, por_linea):
+        filas.append(f"local {nombre} = {{")
+        for k in range(0, len(pares), por_linea):
+            filas.append("\t" + " ".join(pares[k:k + por_linea]))
+        filas.append("}")
+    tabla("DUENO_ZONA", [f"[{m}] = \"{d}\"," for m, d in sorted(dueno.items())], 8)
+    filas.append("-- el área de cada zona (AreaTable, la de arriba) -> su uiMapID: AD.BandoZona(área) como antes")
+    tabla("AREA_ZONA", [f"[{a}] = {m}," for a, m in sorted(de_area.items())], 8)
+    filas.append("-- los pueblos neutrales: área = { uiMapID de su zona, mapa del servidor, x, y } (yardas del mundo, donde para el grifo)")
+    tabla("PUEBLOS", [f"[{a}] = {{ {z}, {m}, {x}, {y} }}," for a, (z, m, x, y) in sorted(pueblos.items())], 3)
+    nuevo = s[:i] + nl.join(filas) + nl + s[j:]
+    if nuevo == s:
+        return False
+    BANDOS_LUA.write_bytes(nuevo.encode("utf-8"))
+    return True
+
+
+def main_bandos() -> int:
+    dueno, de_area, pueblos = bandos_de_zonas()
+    cuenta = defaultdict(int)
+    for d in dueno.values():
+        cuenta[d] += 1
+    cambio = escribir_bandos(dueno, de_area, pueblos)
+    print(f"BANDOS: {len(dueno)} zonas (Alianza {cuenta['A']}, Horda {cuenta['H']}, disputadas {cuenta['D']}, "
+          f"santuario {cuenta['S']}), {len(pueblos)} pueblos neutrales; "
+          + ("DatosPropios.lua al día" if cambio else "sin cambios"))
+    return 0
+
+
 def main() -> int:
     if hasattr(sys.stdout, "reconfigure"):
         sys.stdout.reconfigure(encoding="utf-8", errors="replace")
+    if "--bandos" in sys.argv:  # 1.8.1 (punto 13)
+        return main_bandos()
     if "--mapas" in sys.argv:  # 1.5.8: solo tools/mapas.json contra el juego instalado
         avisos = revisar_marcos(marcos(), Terreno())
         for a in avisos:

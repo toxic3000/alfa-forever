@@ -1,0 +1,18 @@
+{
+  "%d misión hecha antes": "之前已完成 %d 个任务",
+  "%d misiones hechas antes": "之前已完成 %d 个任务",
+  "Al usarlo": "使用",
+  "Aún no sé de dónde sale": "尚不知道来源",
+  "El recuadro y la flecha te llevan misión por misión; al terminar, vuelves a lo que hacías.": "追踪栏和箭头会逐个任务带你完成；结束后回到你之前在做的事。",
+  "Lo que sabe Alfa": "Alfa 知道的",
+  "Mejora %s para %s": "提升 %s（%s）",
+  "No la puedes hacer": "你无法完成",
+  "Otra forma: %s en %s": "另一种方式：%s（%s）",
+  "Otra forma: %s": "另一种方式：%s",
+  "Seguir esta cadena": "跟随这条任务链",
+  "Si lo consigues de una misión, Alfa lo aprende y se lo cuenta a tu manada.": "如果你从任务中获得它，Alfa 会记住并告诉你的狼群。",
+  "Te falta %d misión antes": "之前还需 %d 个任务",
+  "Te faltan %d misiones antes": "之前还需 %d 个任务",
+  "en tu registro": "在任务日志中",
+  "te falta": "未完成"
+}

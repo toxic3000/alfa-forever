@@ -164,7 +164,10 @@ step("la ficha: cómo se consigue, con el detalle", function()
   end)
   f = qid and E.F.Construir("item", qid)
   local q = f and seccion(f, "quest")
-  check(q and q.filas[1] and q.filas[1].valor == "100 %", "la recompensa de misión no dice 100 %: " .. tostring(q and q.filas[1] and q.filas[1].valor))
+  -- (1.8.1, punto 7: con su cadena, «Cómo conseguirlo» reemplaza a «Recompensa de misión» y la que te lo da lo dice)
+  local cad = f and seccion(f, "cadena")
+  local fq = (q and q.filas[1]) or (cad and cad.filas[#cad.filas])
+  check(fq and fq.valor == "100 %", "la recompensa de misión no dice 100 %: " .. tostring(fq and fq.valor))
   -- En varias facciones: «También en…».
   f = E.F.Construir("item", 6256)
   ins = {}

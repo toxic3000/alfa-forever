@@ -188,7 +188,9 @@ local function paso() -- (true: otro pedazo en el cuadro siguiente; un número: 
 	-- 1.5.6 (R5): los ids de las misiones, por partes (AD.PrepararIds), en el primer paso.
 	if not b.ids and b.zona then
 		-- (las que se toman en esa zona y las que el paquete no ubica: anotar les pone su zona)
-		local ok1, a = N.Intentar("mundo.misionesColor", D.MisionesDeZona, b.zona)
+		-- 1.8.1 (punto 17): «true», también las que da ahí otro PNJ (antes, solo la zona del primero que la da: la
+		-- misión con varios que la dan no salía en el minimapa de la zona del segundo hasta tener el índice entero)
+		local ok1, a = N.Intentar("mundo.misionesColor", D.MisionesDeZona, b.zona, true)
 		local ok2, s = N.Intentar("mundo.misionesColor", D.MisionesSinZona)
 		if ok1 and ok2 and type(a) == "table" and type(s) == "table" then
 			local ids, ya = {}, {}

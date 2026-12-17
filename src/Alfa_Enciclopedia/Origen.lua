@@ -626,7 +626,7 @@ function O.Ficha(f, kind, id, rec, lista)
 			or cat == "rep" and "rep" or cat == "pvp" and "pvp" or cat == "regalo" and "gift" or cat == "contenedor" and "container" or "world"
 		local r = mejorFila(lista, tipo)
 		local src = r and type(r.src) == "table" and r.src or {}
-		local fl = { icono = { ic = ICONO[cat], tono = TONO[cat] }, titulo = textoLargo(cat) }
+		local fl = { icono = { ic = ICONO[cat], tono = TONO[cat] }, titulo = textoLargo(cat), cat = cat } -- (1.8.1: Fichas.lua la quita si va la cadena)
 		local detalle
 		if r then
 			local lugar = r.map and M.Zona(r.map) or nil
@@ -671,7 +671,7 @@ function O.Ficha(f, kind, id, rec, lista)
 		end
 		local texto = #mas > 0 and format(L["%s, y también en %s"], bandoTexto(ls[1]), concat(mas, ", ")) or bandoTexto(ls[1])
 		filas[#filas + 1] = { icono = { ic = bandoIcono(ls[1]), tono = bandoTono(ls[1]) == "neutro" and "acento" or (ls[1] == BANDO.A and "acento" or "peligro") },
-			titulo = texto, texto = #zonas > 0 and concat(zonas, M.SEP) or L["Según quién lo da y dónde está."] }
+			titulo = texto, texto = #zonas > 0 and concat(zonas, M.SEP) or L["Según quién lo da y dónde está."], cat = "bando" }
 	end
 	-- Las insignias de cómo se consigue van antes de las que ya tenía la ficha.
 	local antes = f.insignias or {}

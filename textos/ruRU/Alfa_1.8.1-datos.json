@@ -1,0 +1,18 @@
+{
+  "%d misión hecha antes": "Выполнено раньше: %d",
+  "%d misiones hechas antes": "Выполнено раньше: %d",
+  "Al usarlo": "Использование",
+  "Aún no sé de dónde sale": "Источник пока неизвестен",
+  "El recuadro y la flecha te llevan misión por misión; al terminar, vuelves a lo que hacías.": "Трекер и стрелка ведут вас от задания к заданию; потом вы вернётесь к прежнему делу.",
+  "Lo que sabe Alfa": "Что знает Alfa",
+  "Mejora %s para %s": "Улучшение %s для %s",
+  "No la puedes hacer": "Вам это задание недоступно",
+  "Otra forma: %s en %s": "Другой способ: %s (%s)",
+  "Otra forma: %s": "Другой способ: %s",
+  "Seguir esta cadena": "Следовать цепочке",
+  "Si lo consigues de una misión, Alfa lo aprende y se lo cuenta a tu manada.": "Если получите это за задание, Alfa запомнит и расскажет вашей стае.",
+  "Te falta %d misión antes": "Сначала ещё заданий: %d",
+  "Te faltan %d misiones antes": "Сначала ещё заданий: %d",
+  "en tu registro": "в журнале",
+  "te falta": "осталось"
+}

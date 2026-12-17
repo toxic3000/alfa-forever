@@ -287,7 +287,55 @@ def correr() -> tuple[list, int]:
     caso("1.5.0 o3: el libro que enseña un rango", ofi.get(185, (0,) * 8)[7] == 16073, ofi.get(185))
     experiencia(caso)
     niveles(caso)
+    recompensas_aprendidas(caso)
+    bandos(caso)
     return fallas, casos
+
+
+def recompensas_aprendidas(caso):
+    """1.8.1 (punto 9): lo que da una misión, aprendido en el juego (tools/aprende.py «recompensas» y «elegir»), entra a
+    la misión (como [objeto, 1, ...]) solo donde las bases no lo dicen: de ahí salen las fuentes del objeto."""
+    import json
+    vacia = {k: (list(v) if isinstance(v, list) else v) for k, v in datos.CAMPOS_MISION.items()}
+    d = {"misiones": {697: dict(vacia, recompensas=[4975, 1], elegir=[])}, "pnj": {}, "objetos_mundo": {}}
+    a = {"misiones": {"990101": {"inicio": [268], "fin": [268], "nivel": 30, "recompensas": [211527, 211528],
+                                 "elegir": [880101, 880102]},
+                      "697": {"recompensas": [4975, 999999, -3, "x"]},
+                      "990102": {"recompensas": [211529]}}}  # (a medias: sin quién la recibe, no entra)
+    with tempfile.TemporaryDirectory() as t:
+        ruta = pathlib.Path(t) / "aprendido.json"
+        ruta.write_text(json.dumps(a), encoding="utf-8")
+        cuenta = datos.sumar_aprendido(d, ruta)
+    q = d["misiones"].get(990101) or {}
+    caso("1.8.1 (9): la de Forever entra con lo que da", q.get("recompensas") == [211527, 1, 211528, 1], q.get("recompensas"))
+    caso("1.8.1 (9): y con lo que se elige", q.get("elegir") == [880101, 1, 880102, 1], q.get("elegir"))
+    caso("1.8.1 (9): la de las bases solo suma lo que no tenía (sin basura)",
+         d["misiones"][697]["recompensas"] == [4975, 1, 999999, 1], d["misiones"][697]["recompensas"])
+    caso("1.8.1 (9): una a medias no entra", 990102 not in d["misiones"])
+    caso("1.8.1 (9): se cuentan", cuenta.get("recompensas aprendidas") == 5, dict(cuenta))
+
+
+def bandos(caso):
+    """1.8.1 (punto 13): el bloque de DatosPropios.lua que escribe `datos.py --bandos` (con un archivo de juguete)."""
+    antes = datos.BANDOS_LUA
+    with tempfile.TemporaryDirectory() as t:
+        ruta = pathlib.Path(t) / "DatosPropios.lua"
+        ruta.write_bytes(("a\r\n" + datos.BANDOS_INICIO + "\r\nviejo\r\n" + datos.BANDOS_FIN + "\r\nb\r\n").encode("utf-8"))
+        datos.BANDOS_LUA = ruta
+        try:
+            cambio = datos.escribir_bandos({1429: "A", 1417: "D", 2521: "S"}, {12: 1429, 45: 1417},
+                                           {35: (1434, 0, -14444, 510)})
+            otra = datos.escribir_bandos({1429: "A", 1417: "D", 2521: "S"}, {12: 1429, 45: 1417},
+                                         {35: (1434, 0, -14444, 510)})
+            texto = ruta.read_bytes().decode("utf-8")
+        finally:
+            datos.BANDOS_LUA = antes
+    caso("1.8.1 (13): escribe el bloque", cambio and "viejo" not in texto and '[1417] = "D",' in texto
+         and "[45] = 1417," in texto and "[35] = { 1434, 0, -14444, 510 }," in texto, texto)
+    caso("1.8.1 (13): lo de afuera del bloque no se toca (ni sus finales de línea)",
+         texto.startswith("a\r\n" + datos.BANDOS_INICIO) and texto.endswith(datos.BANDOS_FIN + "\r\nb\r\n")
+         and "\n" not in texto.replace("\r\n", ""), repr(texto[-60:]))
+    caso("1.8.1 (13): la segunda vez, sin cambios", not otra)
 
 
 # Los rangos de nivel de siempre de cada zona clásica, como los dice el mapa del juego (solo

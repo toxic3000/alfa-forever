@@ -20,7 +20,8 @@ Formato (lo lee tools/datos.py al armar el paquete; docs/notas-1.4.7/e.md):
   { "version": 1,
     "misiones": { "<qid>": { "inicio": [ref], "fin": [ref], "nivel": n, "xp": n,
                              "dinero": n, "antes": [qid], "conObjeto": [item],
-                             "objetivos": [tipo, id, cuantos, ...] } },
+                             "objetivos": [tipo, id, cuantos, ...],
+                             "recompensas": [objeto, ...], "elegir": [objeto, ...] } },
     "pnj": { "<id>": [[c, x, y], ...] },
     "objetos_mundo": { "<id>": [[c, x, y], ...] },
     "botin": { "<ref>": { "veces": n, "objetos": { "<item>": n } } },
@@ -345,6 +346,11 @@ def sumar(todo: dict, a: dict):
         todo["bandos"][qid] = todo["bandos"].get(qid, 0) | fa
         # 1.5.6 (F1): los lugares de los objetivos se juntan de todas las cuentas.
         sumar_zonas(todo["zonas"].setdefault(qid, {}), m)
+        # 1.8.1 (punto 9): lo que da (rw fijo, ch a elegir; solo lo que las bases no dicen), de todas las cuentas
+        for k in ("rw", "ch"):
+            ids = {i for i in lista_ob(m.get(k)) if i and i > 0}
+            if ids:
+                todo["recompensas"].setdefault(qid, {}).setdefault(k, set()).update(ids)
         viejo = todo["misiones"].get(qid)
         prioridad = (1 if entero(m.get("f")) == 1 else 0, entero(m.get("t")) or 0)
         if viejo and viejo["_p"] >= prioridad:
@@ -412,6 +418,10 @@ def salida(todo: dict) -> dict:
         z = todo["zonas"].get(qid) or {}
         if z:
             r["zonas"] = {str(k): z[k] for k in sorted(z)}
+        w = todo["recompensas"].get(qid) or {}
+        for k, campo in (("rw", "recompensas"), ("ch", "elegir")):
+            if w.get(k):
+                r[campo] = sorted(w[k])
         if r:
             misiones[str(qid)] = r
     # 1.7.2 (26): una de nivel más bajo que «la de antes» no es su continuación (las da el mismo personaje)
@@ -631,7 +641,7 @@ def main() -> int:
     if "--marcas" in sys.argv:
         return main_marcas(archivos, "--aplicar" in sys.argv)
     todo = {"misiones": {}, "pnj": {}, "objetos_mundo": {}, "botin": {}, "roles": {}, "criaturas": {}, "vende": {},
-            "zonas": {}, "mazmorras": {}, "encuentros": {}, "bandos": {}}
+            "zonas": {}, "mazmorras": {}, "encuentros": {}, "bandos": {}, "recompensas": {}}
     leidos = 0
     for a in archivos:
         try:

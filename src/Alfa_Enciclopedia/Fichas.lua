@@ -300,7 +300,13 @@ local function filaFuente(r, kind, id)
 		return nil
 	end
 	if r.map and r.x then fl.punto = lugarDe(r) end
-	if fl.tenue then
+	-- 1.8.1 (punto 8): una misión con previas que te faltan se puede hacer: no va tenue, dice cuántas y su
+	-- «Guíame» va a la primera que te falta (r.primera, Datos.lua).
+	if r.why == "pre" and r.faltan then
+		fl.tenue = nil
+		fl.texto = unir(N.Plural(r.faltan, L["Te falta %d misión antes"], L["Te faltan %d misiones antes"]), fl.texto)
+		if r.travel then fl.viaje = viaje(r.travel) end
+	elseif fl.tenue then
 		fl.texto = unir(POR_QUE[r.why] or L["Todavía no es para ti"], fl.texto)
 	elseif r.travel and r.type ~= "craft" and clave ~= "instancia" then
 		-- El viaje solo en las fuentes que se recorren.
@@ -308,6 +314,7 @@ local function filaFuente(r, kind, id)
 	end
 	return fl, clave
 end
+F.FilaFuente = filaFuente -- (1.8.1: el banco)
 
 local SECCIONES_OBJETO = {
 	{ "vendor", L["Se vende en"] },
@@ -364,10 +371,171 @@ local function tipoTexto(kind, cls, sb)
 	return t
 end
 
+---------------------------------------------------------------------------
+-- 1.8.1 (punto 7): «Cómo conseguirlo», la cadena de misiones que te lo da. Todo sale de AlfaRuta.CadenaDeObjeto(item)
+-- (Alfa_Rutas/CadenaObjeto.lua): aquí no se recalcula nada. Un renglón por misión, de lo ya hecho (arriba, con su
+-- palomita) a la que te lo da; abajo «Seguir esta cadena» (AlfaRuta.Desbloquear de la que te lo da: un plan con cada
+-- misión que te falta, en orden; el recuadro y la flecha lo siguen y al terminar vuelves a lo de antes) y, si otra
+-- misión también lo da, «Otra forma: ...», que cambia a esa cadena. Nada repetido: con la cadena, las filas de misión
+-- y de bando de «Cómo se consigue» (Origen.lua; lo demás, como vendedores o botín, se queda) y la sección «Recompensa
+-- de misión» no salen, y «Lo mejor para ti» tampoco si era esa misión.
+--   F.Cadena(f, id) -> la opción que se ve | nil     F.cadenaVista[id] = qué opción se ve (la de «Otra forma»)
+---------------------------------------------------------------------------
+F.cadenaVista = {}
+F.CADENA_VISIBLES = 12 -- renglones a la vista; con más, «Ver todas»
+local ICONO_PASO = {
+	hecha = { "check", "exito" }, registro = { "record", "acento" }, falta = { "skin-ring", "neutro" },
+	nivel = { "skin-ring", "aviso" }, no = { "cross", "peligro" },
+}
+local TONO_NOTA = { nivel = "aviso", no = "peligro" }
+
+local function cadenaDe(id)
+	local R = rawget(_G, "AlfaRuta")
+	if not (type(R) == "table" and type(R.CadenaDeObjeto) == "function") then return nil end
+	local ok, r = N.Intentar("enciclopedia.cadena", R.CadenaDeObjeto, id)
+	if not (ok and type(r) == "table" and r.estado == "listo" and type(r.opciones) == "table" and r.opciones[1]) then return nil end
+	return r
+end
+
+local function tituloMision(q)
+	local C = Base()
+	local x = C and C.Quest and C.Quest(q)
+	return x and x.title or M.Nombre("quest", q)
+end
+
+local function estadoPaso(p)
+	if p.estado == "hecha" then return L["hecha"] end
+	if p.estado == "registro" then return L["en tu registro"] end
+	if p.estado == "nivel" then return N.Plural(p.faltaNivel or 1, L["te falta %d nivel"], L["te faltan %d niveles"]) end
+	if p.estado == "no" then return p.razon or L["No la puedes hacer"] end
+	return L["te falta"]
+end
+
+local function filaPaso(p)
+	local ic = ICONO_PASO[p.estado] or ICONO_PASO.falta
+	return { icono = { ic = ic[1], tono = ic[2] }, titulo = tituloMision(p.qid), color = "mision",
+		texto = unir(p.nivel and format(L["nivel %d"], p.nivel) or nil, p.zona and M.Zona(p.zona) or nil, estadoPaso(p)),
+		textoTono = TONO_NOTA[p.estado], ir = { kind = "quest", id = p.qid } }
+end
+
+-- Lo que te falta de una opción (las de «Otra forma»): las suyas, o las que no están hechas.
+local function faltanDe(o)
+	if o.faltan then return o.faltan end
+	local n = 0
+	for _, p in ipairs(o.pasos or {}) do if p.estado ~= "hecha" then n = n + 1 end end
+	return n
+end
+
+local function otraForma(o)
+	local cuantas = N.Plural(max(1, faltanDe(o)), L["%d misión"], L["%d misiones"])
+	local zona = o.zona and M.Zona(o.zona) or nil
+	local t = zona and format(L["Otra forma: %s en %s"], cuantas, zona) or format(L["Otra forma: %s"], cuantas)
+	if not o.puede then t = unir(t, o.razon or L["No la puedes hacer"]) end
+	return t
+end
+
+function F.Cadena(f, id)
+	local r = cadenaDe(id)
+	if not r then return nil end
+	local ops = r.opciones
+	local cual = F.cadenaVista[id]
+	if not (cual and ops[cual]) then cual = 1 end
+	local op = ops[cual]
+	-- Lo hecho de antes, junto (con muchas, solo la última a la vista)
+	local hechas = 0
+	for _, p in ipairs(op.pasos) do if p.estado == "hecha" then hechas = hechas + 1 end end
+	local juntas = hechas > 2 and hechas - 1 or 0
+	local filas, k = {}, 0
+	if juntas > 0 then
+		filas[1] = { icono = { ic = "check", tono = "exito" }, titulo = N.Plural(juntas, L["%d misión hecha antes"], L["%d misiones hechas antes"]), tenue = true }
+	end
+	for _, p in ipairs(op.pasos) do
+		if p.estado == "hecha" then k = k + 1 end
+		if p.estado ~= "hecha" or k > juntas then
+			local fl = filaPaso(p)
+			-- (la que te lo da: seguro, o a elegir; lo decía la fila de «Recompensa de misión», 1.3.8)
+			if p.da then fl.valor = op.elegir and L["a elegir"] or M.Porcentaje(100) end
+			filas[#filas + 1] = fl
+		end
+	end
+	local s = { clave = "cadena", titulo = L["Cómo conseguirlo"], filas = filas, total = #filas, cuenta = "",
+		visibles = min(#filas, F.CADENA_VISIBLES) }
+	if op.puede then
+		local qid = op.mision
+		s.boton = { texto = L["Seguir esta cadena"],
+			ayuda = L["El recuadro y la flecha te llevan misión por misión; al terminar, vuelves a lo que hacías."],
+			alClic = function()
+				local R = rawget(_G, "AlfaRuta")
+				if type(R) == "table" and type(R.Desbloquear) == "function" then R.Desbloquear(qid) end
+			end }
+	end
+	if #ops > 1 then
+		local sig = cual % #ops + 1
+		s.otra = { texto = otraForma(ops[sig]), alClic = function() F.cadenaVista[id] = sig end }
+	end
+	-- Nada repetido: la cadena dice lo de las misiones (Origen.lua marca su fila con .cat)
+	for i = #f.secciones, 1, -1 do
+		local x = f.secciones[i]
+		if x.clave == "quest" then
+			table.remove(f.secciones, i)
+		elseif x.clave == "origen" then
+			-- (y la del bando: la insignia de arriba ya lo dice y sus zonas son las de la cadena)
+			for j = #x.filas, 1, -1 do
+				local c = x.filas[j].cat
+				if c == "mision" or c == "serie" or c == "bando" then table.remove(x.filas, j) end
+			end
+			x.total = #x.filas
+			if #x.filas == 0 then table.remove(f.secciones, i) end
+		end
+	end
+	-- (la primera de todas: lo que queda de «Cómo se consigue», otras formas que no son misiones, va después)
+	table.insert(f.secciones, 1, s)
+	-- Arriba, en la línea de abajo del nombre: «Recompensa de misión · nivel N»
+	local da = op.pasos[#op.pasos]
+	f.subtitulo = unir(L["Recompensa de misión"], da and da.nivel and format(L["nivel %d"], da.nivel) or nil, f.subtitulo)
+	-- y si te sirve (N.Equipo, Alfa_Builds): «Mejora +12 % para Armas»
+	local E = N.Equipo
+	if E and E.EsMejora and E.Rama and E.TextoGanancia and (not E.Activo or E.Activo()) then
+		local ok, si, _, pct = N.Intentar("enciclopedia.mejora", E.EsMejora, id)
+		if ok and si and pct then
+			local _, rama = E.Rama()
+			local gana = E.TextoGanancia(pct)
+			if gana and rama then table.insert(f.insignias, 1, { format(L["Mejora %s para %s"], gana, rama), "exito" }) end
+		end
+	end
+	return op
+end
+
+-- 1.8.1 (punto 9): un objeto de Forever que el juego conoce y nadie ha visto salir de ningún lado (el saco de dormir):
+-- su ficha con lo que sí se sabe (lo que hace, del juego) y «aún no sé de dónde sale». Al verlo salir de una misión,
+-- Alfa lo aprende (Alfa_Nucleo/Aprende.lua) y esta ficha ya trae sus fuentes.
+function F.ObjetoSinFuente(id)
+	local C = Base()
+	local r = C and C.DelJuego and C.DelJuego(id)
+	if not r then return nil end
+	local f = nueva("item", id)
+	f.icono = { objeto = id, calidad = r.calidad }
+	f.titulo = M.Nombre("item", id)
+	local cr, cg, cb = M.ColorCalidad(r.calidad)
+	f.color = cr and { cr, cg, cb } or nil
+	f.sobre = tipoTexto("item", r.clase, r.subclase)
+	f.insignias[#f.insignias + 1] = { L["Aún no sé de dónde sale"], "neutro" }
+	local hace
+	local CI = rawget(_G, "C_Item")
+	if type(CI) == "table" and CI.GetItemSpell then
+		local ok, nombre = pcall(CI.GetItemSpell, id)
+		if ok then hace = N.Texto(nombre) end
+	end
+	if hace then f.datos = { titulo = L["Lo que sabe Alfa"], filas = { { L["Al usarlo"], hace } } } end
+	f.nota = L["Si lo consigues de una misión, Alfa lo aprende y se lo cuenta a tu manada."]
+	f.acciones.vincular = function() return F.Vincular("item", id) end
+	return f
+end
+
 function F.Objeto(id)
 	local C = Base()
 	local rec = C and C.Item(id)
-	if not rec then return nil end
+	if not rec then return F.ObjetoSinFuente(id) end
 	local kind = rec.kind or "item"
 	local f = nueva(kind, id)
 	local cls, sb, iv, rq, il, allow, dbrec = M.Cat.DatosRapidos(id, kind)
@@ -451,6 +619,8 @@ function F.Objeto(id)
 		local okO, e = pcall(M.Origen.Ficha, f, kind, id, rec, lista)
 		if not okO then N.Error(e) end
 	end
+	-- 1.8.1 (punto 7): la cadena de misiones (después de Origen: le quita lo que ella ya dice)
+	local cadena = F.Cadena(f, id)
 
 	-- Lo que se sabe al revés (cuando el índice está listo).
 	if I.Listo("objetos") then
@@ -481,6 +651,8 @@ function F.Objeto(id)
 	if mejor then
 		local fl = filaFuente(mejor, kind, id)
 		if fl then f.mejor = { sobre = L["Lo mejor para ti"], titulo = fl.titulo, texto = unir(fl.texto, fl.valor, fl.viaje), ir = fl.ir, icono = fl.icono and fl.icono.ic } end
+		-- (1.8.1: lo mejor es una misión y la cadena ya la dice, con su botón)
+		if cadena and mejor.type == "quest" then f.mejor = nil end
 	end
 
 	f.acciones.guiar = (mejor or F.EsRecoleccion(kind, id)) and function(dueno) return F.Guiar(kind, id, mejor, dueno, true) end or nil
@@ -1371,8 +1543,8 @@ function F.OpcionesGuiar(lista)
 	local out = {}
 	for _, r in ipairs(lista or {}) do
 		if #out >= 5 then break end
-		if r.available and r.map and r.x and r.y and r.guideable then
-			local partes = { r.label or "?" }
+		if (r.available or (r.why == "pre" and r.faltan)) and r.map and r.x and r.y and r.guideable then
+			local partes = { r.labelIr or r.label or "?" }
 			if r.zone then partes[#partes + 1] = r.zone end
 			if r.chance and r.chance < 100 then partes[#partes + 1] = M.Porcentaje(r.chance) end
 			if r.travel and r.travel >= 3600 then
@@ -1448,6 +1620,11 @@ function F.Guiar(kind, id, fila, dueno, porOmision)
 	if fila and fila.type == "quest" and type(fila.src) == "table" and fila.src.quest and not fila.map then
 		return F.Guiar("quest", fila.src.quest, nil, dueno)
 	end
+	-- 1.8.1 (punto 8): la primera de la cadena que te falta ya está en tu registro: a lo que le falta a ella
+	-- (lo de arriba), no con quien te la dio.
+	if fila and fila.type == "quest" and fila.primera and N.Cliente.EnMision and N.Cliente.EnMision(fila.primera) then
+		return F.Guiar("quest", fila.primera, nil, dueno)
+	end
 	local lista = L2.Sources(kind == "rare" and "rare" or kind, id)
 	-- 1.5.1: con el botón a la mano y varias fuentes con lugar, eliges (la mejor
 	-- primero: camino más lo que tarda en caer), cada una con su probabilidad.
@@ -1469,7 +1646,7 @@ function F.Guiar(kind, id, fila, dueno, porOmision)
 	local r = fila or L2.BestSource(lista)
 	if not r then return false, #lista == 0 and MOTIVO.nosource or MOTIVO.nolocation end
 	if not (r.map and r.x and r.y) then return false, MOTIVO.nolocation end
-	local nombre = r.label or M.Nombre(kind, id)
+	local nombre = r.labelIr or r.label or M.Nombre(kind, id)
 	local V = M.V
 	if V and V.Flecha then V.Flecha({ map = r.map, x = r.x, y = r.y, f = r.f, z = r.z, nombre = nombre }, true) end
 	empezar()

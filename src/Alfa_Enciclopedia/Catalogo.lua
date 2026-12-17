@@ -589,6 +589,15 @@ end
 function Cat.PonerVistos(c, poner)
 	local Maz = rawget(_G, "AlfaMazmorras")
 	local vistos = type(Maz) == "table" and Maz.ObjetosVistos and Maz.ObjetosVistos() or {}
+	-- 1.8.1 (punto 9): y lo que una misión de Forever te dio o te enseñó (N.Aprende): se busca con el nombre del juego
+	local Ap = M.N.Aprende
+	local deMisiones = Ap and Ap.ObjetosDeMisiones and Ap.ObjetosDeMisiones() or {}
+	if next(deMisiones) then
+		local todos = {}
+		for id, q in pairs(vistos) do todos[id] = q end
+		for id in pairs(deMisiones) do if todos[id] == nil then todos[id] = 1 end end
+		vistos = todos
+	end
 	if not c.f then c.f, c.req, c.skill = {}, {}, {} end
 	local puestos = 0
 	for id, q in pairs(vistos) do
@@ -1841,4 +1850,16 @@ end
 function Cat.ProgramarSoltar()
 	if next(col) == nil or not (N and N.Una) then return end
 	N.Una("enciclopedia.soltar", Cat.SOLTAR_TRAS, revisarSoltar, { fueraDeCombate = true })
+end
+
+-- 1.8.1 (punto 9): Alfa aprendió lo que da una misión de Forever: lo nuevo entra a la lista ya armada (como lo que cae
+-- en tus bandas), fuera de la pelea y a lo más una vez cada 2 s.
+do
+	local Ap = M.N.Aprende
+	if Ap and Ap.AlAprender then
+		Ap.AlAprender(function(tipo)
+			if tipo ~= "w" or not col.objeto then return end
+			M.N.UnaSiNo("enciclopedia.recompensa", 2, function() Cat.SumarObjetos() end, { fueraDeCombate = true })
+		end)
+	end
 end
