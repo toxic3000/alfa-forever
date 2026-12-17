@@ -408,8 +408,8 @@ Pruebas que lo usan (50): `prueba_172_perdidos.lua`, `prueba_172_pieza_floja.lua
 - `Textos.lua` — textos en inglés El español es el idioma principal: aquí solo va su traducción al inglés, para los clientes que no son esMX ni esES (N.Textos)
 - `Tiempo.lua` — «¿Cuánto tiempo tienes?», el plan de tu rato de juego -- 1.2.9
 
-### `src/Alfa_Lya/` — 47 archivos. 16.970 líneas
-Pruebas que lo usan (64): `prueba_179_errores_cortes.lua`, `prueba_179_ia_caidas.lua`, `prueba_179_ia_historias.lua`, `prueba_179_ia_jefes.lua`, `prueba_179_ia_montura.lua`, `prueba_180_lya_voz.lua`, `prueba_botones.lua`, `prueba_letras.lua` y más
+### `src/Alfa_Lya/` — 47 archivos. 17.043 líneas
+Pruebas que lo usan (65): `prueba_179_ia_caidas.lua`, `prueba_179_ia_historias.lua`, `prueba_179_ia_jefes.lua`, `prueba_179_ia_montura.lua`, `prueba_180_lya_aspecto.lua`, `prueba_180_lya_voz.lua`, `prueba_botones.lua`, `prueba_letras.lua` y más
 
 - `Ahora.lua` — Lya según el momento (1.2.9)
 - `Animo.lua` — su ánimo, a la vista (1.4.3, 76)
@@ -616,7 +616,7 @@ Pruebas que lo usan (68): `prueba_179_mapa_caidas.lua`, `prueba_179_mapa_capas.l
 - `Ventana.lua` — la ventana del mapa continuo
 - `VueloCerca.lua` — «Aquí cerca hay un vuelo que no conoces» 1.4.0 (diario, 99)
 
-### `src/Alfa_Nucleo/` — 60 archivos. 41.705 líneas
+### `src/Alfa_Nucleo/` — 60 archivos. 41.712 líneas
 Pruebas que lo usan (1): `prueba_121.lua`
 
 - `Aprende.lua` — Alfa aprende Forever (1.4.7): quién da y recibe cada misión, dónde están los PNJ y qué sueltan
@@ -944,7 +944,7 @@ Pruebas que lo usan (6): `prueba_132_hoy.lua`, `prueba_137_oficios.lua`, `prueba
 
 - `Reemplazos.lua` — qué ventanas y avisos del motor toma Alfa
 
-### `motor/Alfa/Interfaz/` — 5 archivos. 1.108 líneas
+### `motor/Alfa/Interfaz/` — 5 archivos. 1.111 líneas
 
 - `Textos.lua` — Textos de la interfaz propia del motor
 - `TextosAjustes.lua` — Textos de la ventana de Alfa y de la interfaz de la guía (1.5.0, oleada 3). Mismo formato que Textos.lua: la clave es el texto en español y aquí va su…
@@ -956,7 +956,7 @@ Pruebas que lo usan (6): `prueba_132_hoy.lua`, `prueba_137_oficios.lua`, `prueba
 
 - `MinimapButton.lua` — el lobo del minimapa
 
-### `motor/Alfa/Nav/` — 2 archivos. 3.958 líneas
+### `motor/Alfa/Nav/` — 2 archivos. 3.970 líneas
 
 - `Alerts.lua` — los avisos de transporte (1.5.0, escrito de cero)
 - `Arrow.lua` — la flecha que te lleva (motor/Alfa/Nav/Arrow.lua)
@@ -969,7 +969,7 @@ Pruebas que lo usan (6): `prueba_132_hoy.lua`, `prueba_137_oficios.lua`, `prueba
 
 - `Toast.lua` — la tarjeta de un raro
 
-### `motor/Alfa/UI/` — 11 archivos. 6.539 líneas
+### `motor/Alfa/UI/` — 11 archivos. 6.540 líneas
 
 - `Bienvenida.lua` — cuándo sale la bienvenida
 - `Buscador.lua` — el buscador lleva a la Enciclopedia
