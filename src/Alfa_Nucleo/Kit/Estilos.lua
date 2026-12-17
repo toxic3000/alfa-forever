@@ -537,10 +537,20 @@ function K.PreguntarTemporada()
 	return true
 end
 
+-- 1.8.0 (18): con un personaje nuevo (nivel 5 o menos) la pregunta espera a que pasen sus primeros 10 minutos.
+-- Ahí ya caben los tres mensajes de la meta de la 1.7.2 (prueba_172_primeros) y una fiesta no corre prisa: el
+-- 16/12 la Fiesta de Invierno sumaba un 4.º mensaje a los 20 s de entrar.
+K.ESPERA_TEMPORADA, K.ESPERA_TEMPORADA_NUEVO = 20, 11 * 60
+function K.EsperaTemporada()
+	local nv = N.LeerNumero and N.LeerNumero(UnitLevel and UnitLevel("player")) or 0
+	if nv > 0 and nv <= 5 then return K.ESPERA_TEMPORADA_NUEVO end
+	return K.ESPERA_TEMPORADA
+end
+
 if N.AlConectar then
 	N.AlConectar(function()
 		escalarTodas()
 		adornarTodas()
-		if N.Una then N.Una("kit.temporada", 20, function() pcall(K.PreguntarTemporada) end, { fueraDeCombate = true }) end
+		if N.Una then N.Una("kit.temporada", K.EsperaTemporada(), function() pcall(K.PreguntarTemporada) end, { fueraDeCombate = true }) end
 	end)
 end
