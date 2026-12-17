@@ -281,7 +281,7 @@
                 {
                   "icono": "personaje",
                   "titulo": "Mein Charakter",
-                  "texto": "Talente, Kampf, Heilung, Taschen und Mein Stand."
+                  "texto": "Talente, Kampf, Gruppe und Heilung, Taschen und Mein Stand."
                 },
                 {"icono": "mapa", "titulo": "Karte", "texto": "Öffnet sofort Alfas Karte."},
                 {"icono": "manada", "titulo": "Rudel", "texto": "Deine Gruppe, das Rudel, der Clan und Lya."},
@@ -871,6 +871,7 @@
               "t": "p",
               "texto": "Filtere nach denen, die du bekommen kannst, die du schon hast oder die dir fehlen, nach Quelle und Fraktion. Der Guide **Mein erstes Reittier** sagt dir, was das Reittraining kostet, welches das günstigste Reittier deines Volkes ist, wie viel Gold dir fehlt und zu wem du gehst."
             },
+            {"t": "p", "texto": "**Beute nach Boss** zeigt, was jeder Boss eines Schlachtzugs oder Dungeons fallen lässt: Wähle Ort und Boss, filtere oder suche. In den neuen Schlachtzügen von Forever ist die Liste anfangs fast leer und füllt sich mit dem, was bei euch fällt. Auch mit `/alfa botin jefes`."},
             {
               "t": "consejo",
               "texto": "Die Enzyklopädie hat auch einen Guide zu den **Vermächtnispunkten** von Forever: was sie sind, wie du sie verdienst und wofür du sie nutzt. Und der Eintrag jedes Gebiets bringt mit, was Lya darüber erzählt."
@@ -1195,7 +1196,7 @@
         },
         {
           "id": "curacion",
-          "titulo": "Heilung",
+          "titulo": "Gruppe und Heilung",
           "lema": "Maus drüber, klicken, heilen.",
           "icono": "curacion",
           "bloques": [
@@ -1292,8 +1293,8 @@
                 },
                 {
                   "icono": "rejilla",
-                  "titulo": "Der Schlachtzug nach Gruppen",
-                  "texto": "Mit „Im Schlachtzug eine Gruppe pro Spalte“ steht jede Gruppe in ihrer eigenen Spalte, wie im Schlachtzugsfenster."
+                  "titulo": "Der Schlachtzug, wie du ihn willst",
+                  "texto": "Bei „Schlachtzugsanordnung“ wählst du eine Spalte pro Gruppe, kompakt oder nach Rolle (Tanks, Heiler, Schaden). **Vorschau mit 40** zeigt es dir vorher. Auch mit `/alfa banda`."
                 },
                 {
                   "icono": "bolsas",
@@ -2776,7 +2777,7 @@
                   "cmd": "/alfa combate corte · pelea",
                   "texto": "Testet den Hinweis zum Unterbrechen; zeigt die Übersicht deines letzten Kampfes noch einmal."
                 },
-                {"cmd": "/alfa curacion", "texto": "Heilung (`asistente`: der Assistent)."},
+                {"cmd": "/alfa curacion", "texto": "Gruppe und Heilung (`asistente`: der Assistent)."},
                 {"cmd": "/alfa bolsas", "texto": "Taschen."},
                 {
                   "cmd": "/alfa bolsas conjunto · guardar <nombre>",
@@ -2942,7 +2943,7 @@
                 },
                 {
                   "q": "Wenn ich mit einem Klick heile, ändert sich mein Ziel.",
-                  "a": "Das ist **Heilen und ins Ziel nehmen**: Der Gefährte, den du heilst, bleibt anvisiert, damit du mit einem Buff oder einer Reinigung weitermachen kannst. Wenn du das nicht willst, schalte es auf der Seite **Heilung** aus."
+                  "a": "Das ist **Heilen und ins Ziel nehmen**: Der Gefährte, den du heilst, bleibt anvisiert, damit du mit einem Buff oder einer Reinigung weitermachen kannst. Wenn du das nicht willst, schalte es auf der Seite **Gruppe und Heilung** aus."
                 },
                 {
                   "q": "Meine Leiste ist beim Wechsel von Gestalt oder Haltung leer.",
@@ -3223,14 +3224,14 @@
   },
   "novedades": {
     "mapa": {
-      "titulo": "Die 1.7.8: ohne Stolpern",
+      "titulo": "Die 1.7.9: ohne Ruckler",
       "items": [
+        "**Weniger Ruckler:** Wenn ein Kampf endet oder du Alfa, die Bank oder einen Dungeon öffnest, verteilt sich die Arbeit auf mehrere Momente.",
+        "**Dein Schlachtzug nach Rolle:** Tanks, Heiler und Schaden, jeder mit seinem Symbol. Auch nützlich, wenn du nicht heilst.",
+        "**Beute nach Boss:** Wähle Schlachtzug und Boss oder suche. Die neuen Schlachtzüge von Forever füllen sich mit dem, was bei euch fällt.",
         "**Ohne Stolpern in Dungeons:** Der rote Fehler ist weg, M öffnet die Dungeonkarte mit ihren Bossen, „zum Öffnen“ kommt einmal und deine Quests gehen nach Zone.",
         "**Alles an seinem Platz:** Die Schaltflächen des Schritts gehören zu deinem Tracker, deine Gruppe hat ihren eigenen Chat-Reiter und in den Gruppenrahmen trägt jeder seinen eigenen Ton.",
-        "**Ohne Hin und Her:** Der Leitfaden macht weiter, wo du warst, und sammelt diese Seite ein, bevor er übers Meer schickt.",
-        "**Weniger Meer:** Bevor dich der Leitfaden übers Meer schickt, lässt er dich hier jagen, wenn eine Quest auf dieser Seite nur auf deine Stufe wartet.",
-        "**Leitfäden aktuell:** Die Leitfäden 1-60 messen jeden Fußweg auf dem echten Weg, und Nachtelf, Gnom und Tauren bekommen eine neue Route.",
-        "**Du machst weiter, wo du warst:** Mitten in einem Leitfaden bleibt Erledigtes erledigt und Übersprungenes übersprungen."
+        "**Ohne Hin und Her:** Der Leitfaden macht weiter, wo du warst, und sammelt diese Seite ein, bevor er übers Meer schickt."
       ]
     }
   },

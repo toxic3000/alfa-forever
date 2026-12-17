@@ -267,7 +267,7 @@
                 {
                   "icono": "personaje",
                   "titulo": "Meu personagem",
-                  "texto": "Talentos, Combate, Cura, Bolsas e Como vou."
+                  "texto": "Talentos, Combate, Grupo e cura, Bolsas e Como vou."
                 },
                 {"icono": "mapa", "titulo": "Mapa", "texto": "Abre o mapa do Alfa na hora."},
                 {"icono": "manada", "titulo": "Matilha", "texto": "Seu grupo, a matilha, o clã e a Lya."},
@@ -841,6 +841,7 @@
               "t": "p",
               "texto": "Filtre pelas que você pode conseguir, pelas que já tem ou que faltam, pela fonte e pela facção. O guia **Minha primeira montaria** diz quanto custa o treinamento, qual é a montaria mais barata da sua raça, quanto ouro falta e a quem procurar."
             },
+            {"t": "p", "texto": "**Saque por chefe** mostra o que cada chefe de uma raide ou masmorra larga: escolha o lugar e o chefe, filtre ou busque. Nas raides novas do Forever começa quase vazio e se preenche com o que cai na sua. Também com `/alfa botin jefes`."},
             {
               "t": "consejo",
               "texto": "A Enciclopédia também traz um guia dos **pontos de Legado** do Forever: o que são, como se ganham e para que servem. E a ficha de cada zona traz o que a Lya conta dela."
@@ -1165,7 +1166,7 @@
         },
         {
           "id": "curacion",
-          "titulo": "Cura",
+          "titulo": "Grupo e cura",
           "lema": "Passe o mouse, clique e cure.",
           "icono": "curacion",
           "bloques": [
@@ -1262,8 +1263,8 @@
                 },
                 {
                   "icono": "rejilla",
-                  "titulo": "A raide por grupos",
-                  "texto": "Com «Em raide, um grupo por coluna», cada grupo fica na sua coluna, como na janela de raide."
+                  "titulo": "A raide do seu jeito",
+                  "texto": "Em «Arranjo da raide» escolha uma coluna por grupo, compacto ou por função (tanques, curadores e dano). **Ver com 40** mostra antes. Também com `/alfa banda`."
                 },
                 {
                   "icono": "bolsas",
@@ -2731,7 +2732,7 @@
                   "cmd": "/alfa combate corte · pelea",
                   "texto": "Testa o aviso para interromper; mostra de novo o resumo da sua última luta."
                 },
-                {"cmd": "/alfa curacion", "texto": "Cura (`asistente`: o assistente)."},
+                {"cmd": "/alfa curacion", "texto": "Grupo e cura (`asistente`: o assistente)."},
                 {"cmd": "/alfa bolsas", "texto": "Bolsas."},
                 {
                   "cmd": "/alfa bolsas conjunto · guardar <nombre>",
@@ -2888,7 +2889,7 @@
                 },
                 {
                   "q": "Ao curar com um clique, meu alvo muda.",
-                  "a": "É o **Curar e selecionar**: o companheiro que você cura fica selecionado para seguir com um buff ou uma limpeza. Se não quiser, desligue na página **Cura**."
+                  "a": "É o **Curar e selecionar**: o companheiro que você cura fica selecionado para seguir com um buff ou uma limpeza. Se não quiser, desligue na página **Grupo e cura**."
                 },
                 {
                   "q": "Minha barra fica vazia ao mudar de forma ou de postura.",
@@ -3157,14 +3158,14 @@
   },
   "novedades": {
     "mapa": {
-      "titulo": "A 1.7.8: sem tropeços",
+      "titulo": "A 1.7.9: sem travadinhas",
       "items": [
+        "**Menos travadinhas:** ao terminar uma luta, ao abrir o Alfa, o banco ou uma masmorra, o trabalho se divide em vários momentos.",
+        "**Sua raide por função:** tanques, curadores e dano, cada um com seu ícone. Serve mesmo que você não cure.",
+        "**Saque por chefe:** escolha a raide e o chefe, ou busque. As raides novas do Forever se preenchem com o que cai na sua.",
         "**Sem tropeços nas masmorras:** acabou o erro vermelho, M abre o mapa da masmorra com os chefes, «para abrir» aparece uma vez e suas missões vão por zona.",
         "**Cada coisa no seu lugar:** os botões do passo vão com o seu rastreador, seu grupo tem sua aba no chat e, nos quadros do grupo, cada um tem seu tom.",
-        "**Sem vai e vem:** o guia segue de onde você estava e recolhe este lado antes de atravessar o mar.",
-        "**Menos mar:** antes de te mandar para o outro lado do mar, o guia te põe para caçar aqui se uma missão deste lado só espera o seu nível.",
-        "**Guias em dia:** os guias de 1 a 60 medem cada caminhada pelo caminho de verdade, e elfo noturno, gnomo e tauren ganham rota nova.",
-        "**Você continua de onde parou:** no meio de um guia, o que fez continua feito e o que pulou continua pulado."
+        "**Sem vai e vem:** o guia segue de onde você estava e recolhe este lado antes de atravessar o mar."
       ]
     }
   },

@@ -278,7 +278,7 @@
                 {
                   "icono": "personaje",
                   "titulo": "Mon personnage",
-                  "texto": "Talents, Combat, Soins, Sacs et Ma progression."
+                  "texto": "Talents, Combat, Groupe et soins, Sacs et Ma progression."
                 },
                 {"icono": "mapa", "titulo": "Carte", "texto": "Ouvre tout de suite la carte d'Alfa."},
                 {"icono": "manada", "titulo": "Meute", "texto": "Votre groupe, la meute, le clan et Lya."},
@@ -860,6 +860,7 @@
               "t": "p",
               "texto": "Filtrez par celles que vous pouvez obtenir, celles que vous avez déjà ou qui vous manquent, la source et la faction. Le guide **Ma première monture** vous dit combien coûte l'apprentissage, quelle est la monture la moins chère de votre race, combien d'or il vous manque et qui aller voir."
             },
+            {"t": "p", "texto": "**Butin par boss** montre ce que lâche chaque boss d’un raid ou d’un donjon : choisis le lieu et le boss, filtre ou cherche. Dans les nouveaux raids de Forever, la liste commence presque vide et se remplit avec ce qui tombe dans le tien. Aussi avec `/alfa botin jefes`."},
             {
               "t": "consejo",
               "texto": "L'Encyclopédie propose aussi un guide des **points d'Héritage** de Forever : ce que c'est, comment les gagner et à quoi ils servent. Et la fiche de chaque zone contient ce que Lya en raconte."
@@ -1189,7 +1190,7 @@
         },
         {
           "id": "curacion",
-          "titulo": "Soins",
+          "titulo": "Groupe et soins",
           "lema": "Survolez, cliquez et soignez.",
           "icono": "curacion",
           "bloques": [
@@ -1286,8 +1287,8 @@
                 },
                 {
                   "icono": "rejilla",
-                  "titulo": "Le raid par groupes",
-                  "texto": "Avec « En raid, un groupe par colonne », chaque groupe a sa colonne, comme dans la fenêtre de raid."
+                  "titulo": "Le raid, à ta façon",
+                  "texto": "Dans « Disposition du raid », choisis une colonne par groupe, compact ou par rôle (tanks, soigneurs, dégâts). **Aperçu à 40** te le montre avant. Aussi avec `/alfa banda`."
                 },
                 {
                   "icono": "bolsas",
@@ -2776,7 +2777,7 @@
                   "cmd": "/alfa combate corte · pelea",
                   "texto": "Teste l'alerte d'interruption ; revoit le résumé de votre dernier combat."
                 },
-                {"cmd": "/alfa curacion", "texto": "Soins (`asistente` : l'assistant)."},
+                {"cmd": "/alfa curacion", "texto": "Groupe et soins (`asistente` : l'assistant)."},
                 {"cmd": "/alfa bolsas", "texto": "Sacs."},
                 {
                   "cmd": "/alfa bolsas conjunto · guardar <nombre>",
@@ -2939,7 +2940,7 @@
                 },
                 {
                   "q": "Quand je soigne en un clic, ma cible change.",
-                  "a": "C'est **Soigner et cibler** : le membre du groupe que vous soignez devient votre cible pour enchaîner avec un buff ou une dissipation. Si vous n'en voulez pas, désactivez-le sur la page **Soins**."
+                  "a": "C'est **Soigner et cibler** : le membre du groupe que vous soignez devient votre cible pour enchaîner avec un buff ou une dissipation. Si vous n'en voulez pas, désactivez-le sur la page **Groupe et soins**."
                 },
                 {
                   "q": "Ma barre est vide quand je change de forme ou de posture.",
@@ -3232,14 +3233,14 @@
   },
   "novedades": {
     "mapa": {
-      "titulo": "La 1.7.8 : sans accroc",
+      "titulo": "La 1.7.9 : sans à-coups",
       "items": [
+        "**Moins d’à-coups :** à la fin d’un combat, ou en ouvrant Alfa, la banque ou un donjon, le travail est réparti sur plusieurs moments.",
+        "**Ton raid par rôle :** tanks, soigneurs et dégâts, chacun avec son icône. Utile même si tu ne soignes pas.",
+        "**Butin par boss :** choisis le raid et le boss, ou cherche. Les nouveaux raids de Forever se remplissent avec ce qui tombe dans le tien.",
         "**Sans accroc en donjon :** fini l’erreur rouge, M ouvre la carte du donjon avec ses boss, « à ouvrir » sort une seule fois et tes quêtes vont par zone.",
         "**Chaque chose à sa place :** les boutons de l’étape suivent ton suivi, ton groupe a son onglet de chat et, dans les cadres du groupe, chacun a sa nuance.",
-        "**Sans allers-retours :** le guide reprend là où tu en étais et ramasse ce côté avant de traverser la mer.",
-        "**Moins de mer :** avant de t'envoyer de l'autre côté de la mer, le guide te fait chasser ici si une quête de ce côté n'attend que ton niveau.",
-        "**Guides à jour :** les guides 1-60 mesurent chaque marche par le vrai chemin, et elfe de la nuit, gnome et tauren ont un nouvel itinéraire.",
-        "**Tu reprends là où tu étais :** au milieu d'un guide, ce que tu as fait reste fait et ce que tu as passé reste passé."
+        "**Sans allers-retours :** le guide reprend là où tu en étais et ramasse ce côté avant de traverser la mer."
       ]
     }
   },

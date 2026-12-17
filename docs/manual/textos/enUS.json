@@ -270,7 +270,7 @@
                 {
                   "icono": "personaje",
                   "titulo": "My character",
-                  "texto": "Talents, Combat, Healing, Bags and My progress."
+                  "texto": "Talents, Combat, Group & healing, Bags and My progress."
                 },
                 {"icono": "mapa", "titulo": "Map", "texto": "Opens Alfa’s map right away."},
                 {"icono": "manada", "titulo": "Pack", "texto": "Your group, the pack, the clan and Lya."},
@@ -848,6 +848,7 @@
               "t": "p",
               "texto": "Filter by the ones you can get, the ones you already have or are missing, the source and the faction. The **My first mount** guide tells you how much riding training costs, which mount is the cheapest for your race, how much gold you still need and who to go to."
             },
+            {"t": "p", "texto": "**Loot by boss** shows what each boss of a raid or dungeon drops: pick the place and the boss, filter or search. In Forever’s new raids it starts almost empty and fills in with what drops in yours. Also with `/alfa botin jefes`."},
             {
               "t": "consejo",
               "texto": "The Encyclopedia also has a guide to Forever’s **Legacy points**: what they are, how to earn them and what they’re for. And each zone’s page includes what Lya tells about it."
@@ -1168,7 +1169,7 @@
         },
         {
           "id": "curacion",
-          "titulo": "Healing",
+          "titulo": "Group & healing",
           "lema": "Hover, click, heal.",
           "icono": "curacion",
           "bloques": [
@@ -1265,8 +1266,8 @@
                 },
                 {
                   "icono": "rejilla",
-                  "titulo": "The raid by groups",
-                  "texto": "With “In a raid, one group per column”, each group goes in its own column, like in the raid window."
+                  "titulo": "The raid, your way",
+                  "texto": "In “Raid layout” pick one column per group, compact or by role (tanks, healers, damage). **Preview with 40** shows it first. Also with `/alfa banda`."
                 },
                 {
                   "icono": "bolsas",
@@ -2728,7 +2729,7 @@
                   "cmd": "/alfa combate corte · pelea",
                   "texto": "Test the interrupt alert; see your last fight’s summary again."
                 },
-                {"cmd": "/alfa curacion", "texto": "Healing (`asistente`: the wizard)."},
+                {"cmd": "/alfa curacion", "texto": "Group & healing (`asistente`: the wizard)."},
                 {"cmd": "/alfa bolsas", "texto": "Bags."},
                 {
                   "cmd": "/alfa bolsas conjunto · guardar <nombre>",
@@ -2873,7 +2874,7 @@
                 },
                 {
                   "q": "When I heal with a click, my target changes.",
-                  "a": "That’s **Heal and target**: the teammate you heal stays targeted so you can follow up with a buff or a cleanse. If you don’t want it, turn it off on the **Healing** page."
+                  "a": "That’s **Heal and target**: the teammate you heal stays targeted so you can follow up with a buff or a cleanse. If you don’t want it, turn it off on the **Group & healing** page."
                 },
                 {
                   "q": "My bar looks empty when I change form or stance.",
@@ -3138,14 +3139,14 @@
   },
   "novedades": {
     "mapa": {
-      "titulo": "1.7.8: no stumbles",
+      "titulo": "1.7.9: no hitches",
       "items": [
+        "**Fewer hitches:** when a fight ends, or when you open Alfa, the bank or a dungeon, the work is spread over several moments.",
+        "**Your raid by role:** tanks, healers and damage, each with their icon. It works even if you don’t heal.",
+        "**Loot by boss:** pick the raid and the boss, or search. Forever’s new raids fill in with what drops in yours.",
         "**No stumbles in dungeons:** the red error is gone, M opens the dungeon map with its bosses, \"to open\" shows once and your quests go by zone.",
         "**Everything in its place:** the step buttons go with your tracker, your group gets its own chat tab and in the group frames everyone has their own shade.",
-        "**No back and forth:** the guide goes on from where you were and picks up this side before crossing the sea.",
-        "**Less sea:** before sending you across the sea, the guide has you hunt here if a quest on this side only waits for your level.",
-        "**Guides up to date:** the 1-60 guides count every walk along the real path, and night elf, gnome and tauren get a new route.",
-        "**You stay where you were:** if you're halfway through a guide, what you did stays done and what you skipped stays skipped."
+        "**No back and forth:** the guide goes on from where you were and picks up this side before crossing the sea."
       ]
     }
   },

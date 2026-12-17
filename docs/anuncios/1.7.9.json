@@ -1,0 +1,67 @@
+{
+  "formato": 2,
+  "tema": "Sin tirones",
+  "estilo": "dorado",
+  "tarjetas": [
+    {
+      "etiqueta": "Botín por jefe",
+      "titulo": "¿Qué suelta cada jefe?",
+      "subtitulo": "Elige la banda y el jefe, o busca. Las bandas nuevas de Forever se llenan solas con lo que cae en la tuya.",
+      "fondo": "forja",
+      "capturas": [
+        {
+          "captura": "179-jefes-lista",
+          "escena": "galeria179_jefes.lua",
+          "entorno": {
+            "BANCO_FIEL": "1"
+          }
+        }
+      ],
+      "llamada": {
+        "texto": "Elige la banda",
+        "boton": "Núcleo de Magma",
+        "captura": 0
+      },
+      "alt": "Alfa 1.7.9, Enciclopedia: Núcleo de Magma con la lista de sus jefes abierta, Ragnaros elegido y sus objetos con porcentaje. Los nombres de los objetos son de muestra."
+    },
+    {
+      "etiqueta": "Grupo y curación",
+      "titulo": "Tu banda, por rol",
+      "subtitulo": "Tanques, sanadores y daño en orden, cada quien con su ícono. Sirve aunque no cures.",
+      "fondo": "menethil-puerta",
+      "capturas": [
+        {
+          "captura": "179-banda-menu",
+          "escena": "galeria179_banda.lua"
+        }
+      ],
+      "llamada": {
+        "texto": "Se elige con un clic",
+        "boton": "Por rol: tanques, sanadores y daño",
+        "captura": 0
+      },
+      "alt": "Alfa 1.7.9, Grupo y curación: el menú «Acomodo en banda» con Una columna por grupo, Compacto, Por rol (elegido) y Ver con 40."
+    },
+    {
+      "etiqueta": "Mis misiones",
+      "titulo": "De un vistazo",
+      "subtitulo": "Cada misión con su nivel en color, «Ir» en cada zona y las grises al final.",
+      "fondo": "campo-niebla",
+      "capturas": [
+        {
+          "captura": "178-misiones-zona",
+          "escena": "prueba_178_misiones_zonas.lua",
+          "entorno": {
+            "BANCO_178_FOTO": "1"
+          }
+        }
+      ],
+      "llamada": {
+        "texto": "Tu zona, primero",
+        "boton": "Por zona",
+        "captura": 0
+      },
+      "alt": "Alfa 1.7.9, Mis misiones: «Por terminar» por zona, con un botón «Ir» en cada una y cada misión con su nivel en color."
+    }
+  ]
+}

@@ -267,7 +267,7 @@
                 {
                   "icono": "personaje",
                   "titulo": "Mi personaje",
-                  "texto": "Talentos, Combate, Curación, Bolsas y Cómo voy."
+                  "texto": "Talentos, Combate, Grupo y curación, Bolsas y Cómo voy."
                 },
                 {"icono": "mapa", "titulo": "Mapa", "texto": "Abre el mapa de Alfa de una vez."},
                 {"icono": "manada", "titulo": "Manada", "texto": "Tu grupo, la manada, el clan y Lya."},
@@ -849,6 +849,7 @@
               "t": "p",
               "texto": "Filtra por las que puedes conseguir, las que ya tienes o te faltan, la fuente y el bando. La guía **Mi primera montura** te dice cuánto cuesta entrenar, cuál es la montura más barata de tu raza, cuánto oro te falta y a quién ir."
             },
+            {"t": "p", "texto": "**Botín por jefe** te enseña lo que suelta cada jefe de una banda o mazmorra: elige el lugar y el jefe, filtra o busca. En las bandas nuevas de Forever empieza casi vacío y se llena con lo que cae en la tuya. También con `/alfa botin jefes`."},
             {
               "t": "consejo",
               "texto": "La Enciclopedia también trae una guía de los **puntos del Legado** de Forever: qué son, cómo se ganan y en qué se usan. Y la ficha de cada zona trae lo que Lya cuenta de ella."
@@ -1173,7 +1174,7 @@
         },
         {
           "id": "curacion",
-          "titulo": "Curación",
+          "titulo": "Grupo y curación",
           "lema": "Pasa el ratón, haz clic y cura.",
           "icono": "curacion",
           "bloques": [
@@ -1270,8 +1271,8 @@
                 },
                 {
                   "icono": "rejilla",
-                  "titulo": "La banda por grupos",
-                  "texto": "Con «En banda, un grupo por columna», cada grupo va en su columna, como en la ventana de banda."
+                  "titulo": "La banda, a tu modo",
+                  "texto": "En «Acomodo en banda» elige una columna por grupo, compacto o por rol (tanques, sanadores y daño). **Ver con 40** te lo enseña antes. También con `/alfa banda`."
                 },
                 {
                   "icono": "bolsas",
@@ -2736,7 +2737,7 @@
                   "cmd": "/alfa combate corte · pelea",
                   "texto": "Prueba el aviso para cortar; ve otra vez el resumen de tu última pelea."
                 },
-                {"cmd": "/alfa curacion", "texto": "Curación (`asistente`: el asistente)."},
+                {"cmd": "/alfa curacion", "texto": "Grupo y curación (`asistente`: el asistente)."},
                 {"cmd": "/alfa bolsas", "texto": "Bolsas."},
                 {
                   "cmd": "/alfa bolsas conjunto · guardar <nombre>",
@@ -2887,7 +2888,7 @@
                 },
                 {
                   "q": "Al curar con un clic, mi objetivo cambia.",
-                  "a": "Es **Curar y seleccionar**: el compañero que curas queda seleccionado para seguir con un buff o una limpieza. Si no lo quieres, apágalo en la página **Curación**."
+                  "a": "Es **Curar y seleccionar**: el compañero que curas queda seleccionado para seguir con un buff o una limpieza. Si no lo quieres, apágalo en la página **Grupo y curación**."
                 },
                 {
                   "q": "Mi barra se ve vacía al cambiar de forma o de actitud.",
@@ -3156,14 +3157,14 @@
   },
   "novedades": {
     "mapa": {
-      "titulo": "La 1.7.8: sin tropiezos",
+      "titulo": "La 1.7.9: sin tirones",
       "items": [
+        "**Menos tirones:** al terminar una pelea, al abrir Alfa, el banco o una mazmorra, el trabajo se reparte en varios momentos.",
+        "**Tu banda por rol:** tanques, sanadores y daño, cada quien con su ícono. Sirve aunque no cures.",
+        "**Botín por jefe:** elige la banda y el jefe, o busca. Las bandas nuevas de Forever se llenan con lo que cae en la tuya.",
         "**Sin tropiezos en las mazmorras:** se acabó el error rojo, la M abre el mapa de la mazmorra con sus jefes, «por abrir» sale una vez y tus misiones van por zona.",
         "**Cada cosa en su lugar:** los botones del paso van con tu recuadro, tu grupo tiene su pestaña en el chat y en los cuadritos cada quien lleva su tono.",
-        "**Sin ir y venir:** la guía sigue por donde ibas y recoge lo de este lado antes de cruzar el mar.",
-        "**Menos mar:** antes de mandarte al otro lado del mar, la guía te pone a cazar aquí si una misión de este lado solo espera tu nivel.",
-        "**Guías al día:** las guías de 1 a 60 cuentan cada caminata por el camino de verdad, y elfo, gnomo y tauren estrenan ruta.",
-        "**Sigues donde ibas:** si vas a media guía, lo que hiciste sigue hecho y lo que omitiste sigue omitido."
+        "**Sin ir y venir:** la guía sigue por donde ibas y recoge lo de este lado antes de cruzar el mar."
       ]
     }
   },
