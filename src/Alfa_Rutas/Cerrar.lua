@@ -35,6 +35,15 @@ local DIRECTO = 240 -- segundos: lo que está así de cerca se mide en línea re
 
 local function CX() return M.BD end
 local function CP() return N.Cliente end
+-- 1.8.0 (16): las misiones de tu registro salen de lo que ya leyó el Diario del
+-- núcleo (una lectura por ráfaga); antes este archivo recorría el registro entero
+-- 14 veces en una ráfaga. Sin el Diario (aún no lee), se le pregunta al juego.
+local function delDiario()
+	local l = N.DiarioMisiones and N.DiarioMisiones()
+	if type(l) == "table" then return l end
+	local Cp = CP()
+	return Cp and Cp.MisionesDelDiario and Cp.MisionesDelDiario() or {}
+end
 
 local function pj() return M.Personaje() end
 local revision -- la última lista revisada
@@ -190,7 +199,7 @@ local function revisar(ceder)
 	local p = I.Jugador()
 	local out, vistos = {}, {}
 	ceder() -- (1.7.3)
-	for _, qid in ipairs(Cp.MisionesDelDiario() or {}) do
+	for _, qid in ipairs(delDiario()) do
 		vistos[qid] = true
 		out[#out + 1] = revisarUna(qid, desde, aqui, p, true, ceder)
 		ceder()
@@ -386,7 +395,7 @@ function Cr.ListasAhora()
 	local Cp = CP()
 	local n = 0
 	if not (Cp and Cp.MisionesDelDiario) then return 0 end
-	for _, qid in ipairs(Cp.MisionesDelDiario() or {}) do
+	for _, qid in ipairs(delDiario()) do
 		if Cp.ListaParaEntregar(qid) then n = n + 1 end
 	end
 	return n
@@ -1162,7 +1171,7 @@ function Cr.AlDia()
 	if type(s) ~= "table" or type(s.log) ~= "table" then return true end
 	local Cp = CP()
 	if not (Cp and Cp.MisionesDelDiario) then return true end
-	for _, qid in ipairs(Cp.MisionesDelDiario() or {}) do
+	for _, qid in ipairs(delDiario()) do
 		local antes = s.log[qid]
 		if antes == nil and not pj().marcas[qid] then return false end
 		if s.filtro == "listas" and antes == false and Cp.ListaParaEntregar(qid) then return false end
@@ -1189,7 +1198,7 @@ function Cr.QuedanParaPlan()
 	local s = pj().liberarSello
 	s = type(s) == "table" and type(s.log) == "table" and s or nil
 	local n = 0
-	for _, qid in ipairs(Cp.MisionesDelDiario() or {}) do
+	for _, qid in ipairs(delDiario()) do
 		local it = enLista[qid]
 		local entra
 		if marcas[qid] then
