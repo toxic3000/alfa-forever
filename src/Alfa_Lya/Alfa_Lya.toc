@@ -9,6 +9,7 @@
 
 Textos.lua
 Frases.lua
+Voz.lua
 Lore.lua
 LoreMas.lua
 Saberes.lua

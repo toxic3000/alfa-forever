@@ -107,6 +107,14 @@ Datos por personaje (`N.DatosPersonaje("lya")`): `vistos`, `presentada`, `silenc
 - «Te perdiste esto» (`Ce.Perdido`, mensaje `ALFA_AVISO_PERDIDO` del Kit): el aviso con botón que se fue sin tocarlo, en «Pregúntale a Lya».
 - Una sola voz con Hoy: `AlfaNucleo.dichosSesion[id]` (`reparar`, `bolsasLlenas`, `entregar`); quien lo dice lo anota y el otro no lo repite en la sesión (`Ce.YaSeDijo`, `Ce.Anotar`).
 
+## 1.8.0: su voz (`Voz.lua`)
+
+- **Los avisos de Alfa que dice ella** (`K.AvisoPorLya`): una entrada suya y el dato (número, nombre) con los botones de siempre, en dos renglones (`Vz.Aviso`; 11 tipos en `Vz.AVISOS`: lista para entregar, bolsas, reparar, entrenar, XP descansada y su fin, bolsa nueva, entrar a una mazmorra, jefe descubierto, al salir de la mazmorra y subir de oficio). Se reconocen por `id`, por `lyaVoz` (los de Hoy, que pasan también `lyaDato`, su renglón con el dato) o por el título en tu idioma. La entrada que dijo se guarda por personaje (`d.voces`); el aviso completo queda en su historial (`c.completo`). `o.lyaVozNo = true` lo deja como antes. Los botones con `alClic` ya no se pierden.
+- **Su cuerpo**: `*mueve la cola*` ya no se escribe: `Vz.Cuerpo` lo quita al empezar `Ce.Decir` y deja `c.accion` y `c.poseAccion` (`Vz.POSE_ACCION`, por la frase en español). `c.cara`: `feliz` brinca, `triste` se sienta, `atenta` se pone atenta. Con «Menos movimiento» no hay pose y el texto dice «(la acción)».
+- **120 letras por globo** (`Vz.TOPE`; chino y coreano cuentan doble): lo largo se parte (`Vz.Partir`) al final de una frase o, si no, en una pausa con «…», y sigue con «¿Y luego?» (`Vz.EnPartes`); los botones van en la última parte y el historial guarda el texto entero.
+- **Sin repetirse**: toda categoría de `Frases.lua` que se repite tiene 6 frases o más; `decirDe` salta las que ya dijo esta semana (`Memoria.lua` cubre todas las categorías, también las de lo importante) y si ya dijo todas, se calla; «cuándo» (`d.cuando`) se anota solo cuando la frase de verdad sale.
+- Frases nuevas y entradas nuevas de su voz: siempre al final de su lista. Prueba: `tools/banco/prueba_180_lya_voz.lua`; medidas: `analisis180_lya_avisos.lua` y `analisis180_lya_largos.lua`.
+
 ## Para verificar en el juego
 
 1. Personaje nuevo: Lya no aparece hasta terminar la bienvenida de Alfa; al terminarla sale y se presenta una sola vez.

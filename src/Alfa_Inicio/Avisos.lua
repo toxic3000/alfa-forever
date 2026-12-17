@@ -317,7 +317,9 @@ function Aviso.Mostrar(spec)
 	-- sus botones; «Probar» sigue mostrando este aviso.
 	if spec.clave ~= "prueba" and K.PorLya and K.PorLya({ titulo = spec.titulo,
 		texto = (spec.linea and spec.linea ~= "" and (spec.linea .. " ") or "") .. (spec.texto or ""),
-		acciones = spec.botones, duracion = spec.segundos, alfaTope = true }) then
+		acciones = spec.botones, duracion = spec.segundos, alfaTope = true,
+		-- 1.8.0: Lya lo dice con su voz y deja el renglón con el dato (Alfa_Lya/Voz.lua).
+		lyaVoz = "hoy." .. tostring(spec.clave), lyaDato = spec.linea }) then
 		-- 1.5.6 (N8): lo urgente dicho por Lya conserva su sonido («¡Repara tu
 		-- equipo!» salía mudo y con la misma cara que un chiste de salchichas).
 		if spec.sonido and N.Get("inicio", "sonido") and N.Sonar then

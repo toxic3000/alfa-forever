@@ -96,6 +96,8 @@ local POSES = {
 	estirarse = { cada = 0.2, unaVez = true, "estirarse1", "estirarse2", "estirarse2", "estirarse2",
 		"estirarse2", "estirarse3", "estirarse3", "estirarse3", "estirarse3" },
 }
+-- 1.8.0: la pose de cada cara mientras habla (c.cara; Voz.lua).
+local CARAS = { feliz = "saltar", triste = "sentada", atenta = "atenta" }
 -- Cuánto dura cada una (s) si no se dice; las de una vez duran lo que sus cuadros.
 local DURA = { cola = 2.4, correr = 2.4, sentada = 8, pedir = 4, aullar = 3.5, atenta = 3, dormir = 8 }
 -- Las del momento, para que se sienta viva entre globos.
@@ -927,6 +929,7 @@ local function rect(x)
 end
 
 function UI.Globo() return g end -- (para el banco)
+function UI.PoseAhora() return poseAhora() end -- 1.8.0 (para el banco)
 
 -- -> el nombre de la ventana del juego que el globo tapa ahora, o nil.
 function UI.TapaJuego()
@@ -997,7 +1000,14 @@ function UI.Hablar(c)
 	local escala = ESCALA[letra] or ESCALA.grande
 	local w1 = ponerBoton(g.B1, acciones[1])
 	local w2 = ponerBoton(g.B2, acciones[2])
-	K.Escribir(g.Texto, K.Tenir(K.Clasico() and "oro" or "acento", L["Lya"] .. ":") .. " " .. (c.texto or ""))
+	-- 1.8.0: lo que hace con el cuerpo (c.accion, Voz.lua) es su pose; con «Menos
+	-- movimiento» no hay pose y el texto lo vuelve a decir, entre paréntesis.
+	local menos = K.MenosMovimiento and K.MenosMovimiento() or false
+	local dice = c.texto or ""
+	if menos and type(c.accion) == "string" and c.accion ~= "" then
+		dice = K.Tenir("textoSuave", "(" .. c.accion .. ")") .. " " .. dice
+	end
+	K.Escribir(g.Texto, K.Tenir(K.Clasico() and "oro" or "acento", L["Lya"] .. ":") .. " " .. dice)
 	local botones = w1 + (w2 > 0 and w2 + 6 or 0)
 	local natural = K.AnchoTexto(g.Texto) + 2 * PAD + 16
 	-- Un dato curioso pide un globo un poco más ancho y alto (c.ancho, c.lineas).
@@ -1047,14 +1057,25 @@ function UI.Hablar(c)
 		pasajera = nil
 	end
 	local pose = type(c.pose) == "string" and POSES[c.pose] and c.pose or nil
-	hablaPose = pose or ((c.cara == "atenta" or w1 > 0) and "atenta") or nil
+	-- 1.8.0: la pose de lo que hace (*se estira y bosteza*) o la de su cara
+	-- (feliz brinca, triste se sienta); las de una vez (estirarse, buscarse la
+	-- cola) pasan y vuelve a la de hablar. Con «Menos movimiento», ninguna.
+	local unaVez, brinca
+	if not pose and not menos then
+		local p = c.poseAccion or CARAS[c.cara]
+		if p == "saltar" then brinca = true
+		elseif p == "cola" or p == "estirarse" then unaVez = p
+		elseif type(p) == "string" and POSES[p] then pose = p end
+	end
+	hablaPose = pose or ((c.cara == "atenta" or brinca or unaVez or w1 > 0) and "atenta") or nil
 	ponerPose()
 	UI.Acomodar()
 	if c.aullar then
 		UI.Aullar()
-	elseif c.salto then
+	elseif c.salto or brinca then
 		UI.Saltar()
 	end
+	if unaVez and not c.aullar then UI.Pose(unaVez) end
 	-- 1.3.7 (70): suena solo en lo importante (y lo que pides); sus comentarios
 	-- sueltos van callados. «Sonidos de Alfa» (nucleo.sonidos) manda.
 	if N.Get(ID, "sonido") and (c.importante or c.pedido) then
