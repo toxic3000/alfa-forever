@@ -560,6 +560,28 @@
               "t": "consejo",
               "texto": "Si un coin n'a pas encore de chemin dans Senderos, la flèche utilise l'ancien réseau de chemins : vous n'êtes donc jamais sans flèche."
             },
+            {"t": "h", "texto": "La flèche de Lya"},
+            {
+              "t": "dos",
+              "img": "flecha",
+              "pie": "La fléchette et son menu du clic droit, avec « Pas par ici » tout en haut.",
+              "lado": "der",
+              "prop": "34",
+              "bloques": [
+                {
+                  "t": "p",
+                  "texto": "La flèche est une fléchette à l'empreinte de Lya. Si la tête de loup vous manque, choisissez-la dans **Réglages > Apparence > Flèche**, à « Style de flèche ». La page Apparence s'affiche en mode complet ; vous la trouvez aussi en tapant « flèche » dans « Chercher dans Alfa »."
+                },
+                {
+                  "t": "lista",
+                  "items": [
+                    "**Si vous êtes coincé.** Si vous marchez 8 secondes sans avancer, ou mourez en la suivant, la flèche met ce tronçon de côté une demi-heure et cherche un autre chemin.",
+                    "**Pas par ici.** D'un clic droit sur la flèche, elle cherche tout de suite un autre chemin.",
+                    "**Elle prévient avant.** Peu avant l'entrée d'une grotte ou une pente raide, la flèche dit « entre dans la grotte » ou « pente raide »."
+                  ]
+                }
+              ]
+            },
             {"t": "h", "texto": "Seulement des quêtes que vous pouvez vraiment faire"},
             {
               "t": "p",
@@ -921,7 +943,7 @@
                 {
                   "icono": "huella",
                   "titulo": "Votre progression",
-                  "texto": "Donjons faits, boss vaincus et butin : `/alfa mazmorras progreso`."
+                  "texto": "Donjons faits, boss vaincus et les jets de votre groupe : `/alfa mazmorras progreso`."
                 }
               ]
             },
@@ -948,6 +970,27 @@
             {
               "t": "p",
               "texto": "Sur la carte du donjon, un clic sur un boss ouvre sa fiche : le boss en 3D (faites-le glisser pour le tourner) et tout son butin, avec pourcentage, quantité et valeur. Les filtres **Pour moi** et **De quête** ne gardent que ce que vous cherchez. Un autre clic sur le même boss la ferme, et elle ne s'ouvre jamais en combat. Le butin vient des données propres d'Alfa."
+            },
+            {"t": "h", "texto": "Les jets de votre groupe"},
+            {
+              "t": "p",
+              "texto": "En groupe ou en raid, quand un objet est mis en jeu, une carte par objet apparaît à côté de la fenêtre de jet du jeu : qui a choisi le dé (Besoin), la pièce (Cupidité) ou a passé, chacun avec son nombre, et en haut, avec une coche, qui mène. En dessous, qui n'a pas encore choisi. Si vous choisissez en premier, la fenêtre du jeu s'en va, mais la carte reste jusqu'à la fin du jet et s'en va seule 20 secondes après."
+            },
+            {
+              "t": "img",
+              "img": "tiradas",
+              "pie": "**Votre progression > Jets** : chaque objet, avec qui l'a gagné et avec quoi."
+            },
+            {
+              "t": "lista",
+              "items": [
+                "Dans **Donjons > Votre progression**, **Jets** montre les plus récents et **Tout voir** ouvre la liste entière. Aussi avec `/alfa tiradas`.",
+                "Un clic sur un objet ouvre **Qui a lancé** : tous ceux qui ont lancé, pas seulement le gagnant, chacun avec son choix et son nombre."
+              ]
+            },
+            {
+              "t": "consejo",
+              "texto": "Tout reste sur votre PC : rien ne part dans le chat ni sur le réseau. Dans les réglages des Donjons, « Voir les jets pendant le tirage » désactive la carte et « Noter les jets de mon groupe » arrête de les garder."
             },
             {"t": "h", "texto": "Le podium de la meute"},
             {
@@ -1495,10 +1538,21 @@
               "t": "lista",
               "titulo": "Ce qu'elle fait",
               "items": [
-                "**Elle vous accompagne.** Elle respire, remue la queue, court, s'étire, hurle quand vous montez de niveau et s'endort roulée en boule si vous vous éloignez un moment. En combat, elle reste immobile et discrète, pour ne pas vous distraire.",
-                "**Elle vous dit les alertes.** Équipement usé, sacs pleins, compétences à apprendre, quêtes prêtes à rendre et les avis d'Alfa, dans sa bulle et avec leur bouton. Si elle est cachée ou que vous êtes en combat, ils s'affichent comme d'habitude.",
+                "**Elle vous accompagne.** Elle respire, remue la queue, court, s'étire, hurle quand vous montez de niveau et s'endort roulée en boule si vous vous éloignez un moment. Elle est maintenant dessinée avec plus de détails, et elle sait aussi être contente ou triste, manger sa saucisse et renifler le sol. En combat, elle reste immobile et discrète, pour ne pas vous distraire.",
+                "**Elle vous dit les alertes.** Équipement usé, sacs pleins, compétences à apprendre, quêtes prêtes à rendre et les avis d'Alfa, à sa façon et avec leur bouton. Si elle est cachée ou que vous êtes en combat, ils s'affichent comme d'habitude.",
                 "**Elle vous raconte des histoires.** Elle garde l'histoire de chaque quête que vous prenez, même si vous l'acceptez sans la lire, et quand vous la rendez, elle vous propose la fin.",
                 "**Elle sait tout.** Le lore de Warcraft, des anecdotes sur chaque zone de Kalimdor et des Royaumes de l'Est, sur votre race, votre classe et vos métiers, et des conseils d'amie."
+              ]
+            },
+            {"t": "h", "texto": "Lya, avec sa propre voix"},
+            {
+              "t": "lista",
+              "items": [
+                "**En deux lignes.** Les avis d'Alfa qui passent par elle, elle les dit à sa façon : en haut ses mots (« Attention, ton équipement s'use. ») et en bas l'info (« Torse : 18 % »), avec leur bouton.",
+                "**Sans se répéter.** Elle ne dit pas deux fois la même phrase dans la semaine, et elle bavarde un peu moins qu'avant.",
+                "**Pas de bulles interminables.** Ce qui dépasse 120 lettres, elle le raconte en deux ou trois bulles : appuyez sur **Et ensuite ?** pour continuer.",
+                "**Elle le montre.** Quand elle remue la queue, se couche ou mange sa saucisse, vous le voyez sur elle : ce n'est plus écrit entre astérisques. Avec « Moins de mouvement », ce qu'elle fait s'affiche entre parenthèses, sans bouger.",
+                "**Sa bulle la désigne.** Une petite pointe se tourne vers Lya et change de côté avec elle."
               ]
             },
             {
@@ -1509,7 +1563,7 @@
               "t": "img",
               "img": "lya-globo",
               "ancho": "media",
-              "pie": "Lya parle dans sa bulle, sans gêner, quand tout est calme."
+              "pie": "Sa bulle pointe vers elle : en haut ce qu'elle dit avec sa voix, en bas l'info, avec son bouton."
             },
             {
               "t": "tarjetas",
@@ -2771,6 +2825,7 @@
                 {"cmd": "/alfa botin", "texto": "Tout ce que lâche la créature que vous ciblez."},
                 {"cmd": "/alfa mazmorras", "texto": "Donjons (`progreso` : votre progression)."},
                 {"cmd": "/alfa listo", "texto": "Vérifie que vous avez le nécessaire pour le donjon."},
+                {"cmd": "/alfa tiradas", "texto": "Les jets de votre groupe : qui a choisi quoi, et avec quel nombre."},
                 {"cmd": "/alfa talentos", "texto": "Talents."},
                 {"cmd": "/alfa combate · /alfa dps", "texto": "Combat et le compteur de dégâts."},
                 {
@@ -2959,6 +3014,14 @@
                   "a": "Le jeu ne dit à aucun addon où vous êtes dans les donjons. Alfa ne l'invente pas : il marque votre salle ou le tronçon entre le dernier boss tombé et le suivant. Si le jeu donne votre position, votre flèche apparaît."
                 },
                 {
+                  "q": "La flèche me fait foncer dans un mur ou une clôture.",
+                  "a": "Si vous marchez 8 secondes sans avancer, la flèche cherche seule un autre chemin. Si vous ne voulez pas attendre, faites un clic droit dessus et choisissez **Pas par ici**."
+                },
+                {
+                  "q": "Puis-je retrouver la flèche à tête de loup ?",
+                  "a": "Oui. Dans **Réglages > Apparence > Flèche**, à « Style de flèche », choisissez **Tête de loup**. La page Apparence s'affiche en mode complet ; vous la trouvez aussi en tapant « flèche » dans « Chercher dans Alfa »."
+                },
+                {
                   "q": "Une nouveauté de cette version me gêne.",
                   "a": "Tapez `/alfa seguro` : il désactive en un clic toutes les nouveautés de cette version, et `/alfa seguro` à nouveau les rend telles quelles. Si vous préférez le minimum, utilisez **Juste l'essentiel** (`/alfa basico`)."
                 }
@@ -3124,7 +3187,8 @@
           {"quiero": "Voir ce que lâche chaque boss du donjon", "cap": "mazmorras"},
           {"quiero": "Savoir ce que lâche une créature", "cap": "enciclopedia", "como": "`/alfa botin`"},
           {"quiero": "Savoir ce qui tombe dans ma zone", "cap": "enciclopedia", "como": "`/alfa botin zona`"},
-          {"quiero": "Voir le podium de votre groupe à la fin du donjon", "cap": "mazmorras", "como": "`/alfa podio`"}
+          {"quiero": "Voir le podium de votre groupe à la fin du donjon", "cap": "mazmorras", "como": "`/alfa podio`"},
+          {"quiero": "Voir qui a choisi quoi aux jets de butin", "cap": "mazmorras", "como": "`/alfa tiradas`"}
         ]
       },
       {
@@ -3233,14 +3297,14 @@
   },
   "novedades": {
     "mapa": {
-      "titulo": "La 1.7.9 : sans à-coups",
+      "titulo": "La 1.8.0 : une nouvelle Lya et vos jets",
       "items": [
+        "**Vos jets :** à côté de la fenêtre de jet, qui a choisi le dé, la pièce ou a passé, avec son nombre et qui mène. Tous dans Donjons (`/alfa tiradas`).",
+        "**Une nouvelle Lya :** plus de détails, de nouvelles poses et sa propre voix : les avis en deux lignes, sans se répéter dans la semaine, et sa bulle pointe vers elle.",
+        "**La flèche de Lya :** une fléchette à son empreinte. Si vous êtes coincé, elle cherche un autre chemin (ou clic droit, « Pas par ici »), et dans les mines et les grottes, elle passe par l'entrée.",
         "**Moins d’à-coups :** à la fin d’un combat, ou en ouvrant Alfa, la banque ou un donjon, le travail est réparti sur plusieurs moments.",
-        "**Ton raid par rôle :** tanks, soigneurs et dégâts, chacun avec son icône. Utile même si tu ne soignes pas.",
-        "**Butin par boss :** choisis le raid et le boss, ou cherche. Les nouveaux raids de Forever se remplissent avec ce qui tombe dans le tien.",
-        "**Sans accroc en donjon :** fini l’erreur rouge, M ouvre la carte du donjon avec ses boss, « à ouvrir » sort une seule fois et tes quêtes vont par zone.",
-        "**Chaque chose à sa place :** les boutons de l’étape suivent ton suivi, ton groupe a son onglet de chat et, dans les cadres du groupe, chacun a sa nuance.",
-        "**Sans allers-retours :** le guide reprend là où tu en étais et ramasse ce côté avant de traverser la mer."
+        "**Votre raid par rôle :** tanks, soigneurs et dégâts, chacun avec son icône. Utile même si vous ne soignez pas.",
+        "**Butin par boss :** choisissez le raid et le boss, ou cherchez. Les nouveaux raids de Forever se remplissent avec ce qui tombe dans le vôtre."
       ]
     }
   },

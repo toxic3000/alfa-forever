@@ -541,6 +541,28 @@
               "t": "consejo",
               "texto": "Se algum canto ainda não tem caminho nos Senderos, a seta usa a rede de caminhos de antes, então você nunca fica sem seta."
             },
+            {"t": "h", "texto": "A seta da Lya"},
+            {
+              "t": "dos",
+              "img": "flecha",
+              "pie": "O dardo e o menu do clique direito, com «Por aqui não» no topo.",
+              "lado": "der",
+              "prop": "34",
+              "bloques": [
+                {
+                  "t": "p",
+                  "texto": "A seta é um dardo com a pegada da Lya. Se você sente falta da cabeça de lobo, escolha-a em **Opções > Aparência > Seta**, em «Estilo da seta». Aparência aparece no Alfa completo; você também a encontra digitando «seta» em «Buscar no Alfa»."
+                },
+                {
+                  "t": "lista",
+                  "items": [
+                    "**Se você empacar.** Se você andar 8 segundos sem avançar, ou morrer enquanto a segue, a seta deixa esse trecho de lado por meia hora e procura outro caminho.",
+                    "**Por aqui não.** Com clique direito na seta, ela procura outro caminho na hora.",
+                    "**Avisa antes.** Pouco antes da entrada de uma caverna ou de uma ladeira íngreme, a seta diz «entre na caverna» ou «ladeira íngreme»."
+                  ]
+                }
+              ]
+            },
             {"t": "h", "texto": "Só missões que você pode mesmo fazer"},
             {
               "t": "p",
@@ -902,7 +924,7 @@
                 {
                   "icono": "huella",
                   "titulo": "Seu progresso",
-                  "texto": "Masmorras feitas, chefes derrotados e saque: `/alfa mazmorras progreso`."
+                  "texto": "Masmorras feitas, chefes derrotados e as rolagens do seu grupo: `/alfa mazmorras progreso`."
                 }
               ]
             },
@@ -929,6 +951,27 @@
             {
               "t": "p",
               "texto": "No mapa da masmorra, um clique em um chefe abre a ficha dele: o chefe em 3D (arraste para girar) e todo o saque, com porcentagem, quantidade e valor. Os filtros **Para mim** e **De missão** deixam só o que você procura. Outro clique no mesmo chefe fecha, e ela nunca abre em combate. O que ele derruba vem dos dados próprios do Alfa."
+            },
+            {"t": "h", "texto": "As rolagens do seu grupo"},
+            {
+              "t": "p",
+              "texto": "Em grupo ou em raide, quando algo é rolado, aparece ao lado da janela de rolagem do jogo um cartão por item: quem escolheu dado (Necessidade), moeda (Ganância) ou passou, cada um com seu número, e no alto, com um visto, quem está ganhando. Embaixo diz quem ainda não escolheu. Se você escolher primeiro, a janela do jogo some, mas o cartão fica até a rolagem acabar e some sozinho 20 segundos depois."
+            },
+            {
+              "t": "img",
+              "img": "tiradas",
+              "pie": "**Seu progresso > Rolagens**: cada item, com quem ganhou e com o quê."
+            },
+            {
+              "t": "lista",
+              "items": [
+                "Em **Masmorras > Seu progresso**, **Rolagens** traz as mais novas e **Ver todas** abre a lista inteira. Também com `/alfa tiradas`.",
+                "Um clique num item abre **Quem rolou**: todos que rolaram, não só o vencedor, cada um com o que escolheu e seu número."
+              ]
+            },
+            {
+              "t": "consejo",
+              "texto": "Tudo fica no seu PC: nada vai para o chat nem para a rede. Nos ajustes de Masmorras, «Ver as rolagens enquanto se rola» desliga o cartão e «Anotar as rolagens do meu grupo» para de guardá-las."
             },
             {"t": "h", "texto": "O pódio da matilha"},
             {
@@ -1475,10 +1518,21 @@
               "t": "lista",
               "titulo": "O que ela faz",
               "items": [
-                "**Acompanha você.** Respira, abana o rabo, corre, se espreguiça, uiva quando você sobe de nível e dorme enroladinha se você se afasta um pouco. Em combate, fica quieta e esmaecida, para não distrair você.",
-                "**Ela dá os avisos.** Equipamento desgastado, bolsas cheias, habilidades para treinar, missões prontas para entregar e os avisos do Alfa, no balão dela e com seu botão. Se ela estiver oculta ou você em combate, eles aparecem como sempre.",
+                "**Acompanha você.** Respira, abana o rabo, corre, se espreguiça, uiva quando você sobe de nível e dorme enroladinha se você se afasta um pouco. Agora ela é desenhada com mais detalhe e também fica feliz, fica triste, come a salsicha dela e fareja o chão. Em combate, fica quieta e esmaecida, para não distrair você.",
+                "**Ela dá os avisos.** Equipamento desgastado, bolsas cheias, habilidades para treinar, missões prontas para entregar e os avisos do Alfa, do jeito dela e com seu botão. Se ela estiver oculta ou você em combate, eles aparecem como sempre.",
                 "**Conta histórias.** Guarda a história de cada missão que você pega, mesmo que aceite sem ler, e ao entregar oferece o final.",
                 "**Sabe de tudo.** Lore de Warcraft, curiosidades de cada zona de Kalimdor e dos Reinos do Leste, da sua raça, sua classe e suas profissões, e conselhos de amiga."
+              ]
+            },
+            {"t": "h", "texto": "Lya, com a própria voz"},
+            {
+              "t": "lista",
+              "items": [
+                "**Em duas linhas.** Os avisos do Alfa que passam por ela, ela diz do jeito dela: em cima as palavras dela («Cuidado, seu equipamento está se desgastando.») e embaixo o dado («Torso: 18 %»), com seu botão.",
+                "**Sem se repetir.** Não diz a mesma frase duas vezes na semana, e fala um pouco menos que antes.",
+                "**Nada de balões enormes.** O que passa de 120 letras ela conta em dois ou três balões: aperte **E depois?** para continuar.",
+                "**Mostra com o corpo.** Quando abana o rabo, se deita ou come a salsicha, você vê nela, e não mais escrito entre asteriscos. Com «Menos movimento», o que ela faz aparece entre parênteses, sem se mexer.",
+                "**O balão aponta para ela.** Tem uma pontinha que aponta para a Lya e muda de lado junto com ela."
               ]
             },
             {
@@ -1489,7 +1543,7 @@
               "t": "img",
               "img": "lya-globo",
               "ancho": "media",
-              "pie": "A Lya fala no balão dela, sem atrapalhar, quando está tudo calmo."
+              "pie": "O balão aponta para ela: em cima ela fala com a própria voz e embaixo vem o dado, com seu botão."
             },
             {
               "t": "tarjetas",
@@ -2726,6 +2780,7 @@
                 {"cmd": "/alfa botin", "texto": "Tudo o que a criatura selecionada derruba."},
                 {"cmd": "/alfa mazmorras", "texto": "Masmorras (`progreso`: seu progresso)."},
                 {"cmd": "/alfa listo", "texto": "Confere se você leva o necessário para a masmorra."},
+                {"cmd": "/alfa tiradas", "texto": "As rolagens do seu grupo: quem escolheu o quê e com que número."},
                 {"cmd": "/alfa talentos", "texto": "Talentos."},
                 {"cmd": "/alfa combate · /alfa dps", "texto": "Combate e o medidor de dano."},
                 {
@@ -2908,6 +2963,14 @@
                   "a": "O jogo não diz a nenhum addon onde você está dentro das masmorras. O Alfa não inventa: marca sua sala ou o trecho entre o último chefe que caiu e o próximo. Se o jogo der sua posição, aparece sua seta."
                 },
                 {
+                  "q": "A seta me leva contra uma parede ou uma cerca.",
+                  "a": "Se você andar 8 segundos sem avançar, a seta procura outro caminho sozinha. Se não quiser esperar, clique nela com o botão direito e escolha **Por aqui não**."
+                },
+                {
+                  "q": "Posso voltar à seta com cabeça de lobo?",
+                  "a": "Pode. Em **Opções > Aparência > Seta**, em «Estilo da seta», escolha **Cabeça de lobo**. Aparência aparece no Alfa completo; você também a encontra digitando «seta» em «Buscar no Alfa»."
+                },
+                {
                   "q": "Algo novo desta versão me atrapalha.",
                   "a": "Digite `/alfa seguro`: desliga num clique tudo o que é novo nesta versão, e `/alfa seguro` de novo traz tudo de volta como estava. Se preferir o mínimo, use **Só o básico** (`/alfa basico`)."
                 }
@@ -3069,7 +3132,8 @@
           {"quiero": "Ver o que cada chefe da masmorra derruba", "cap": "mazmorras"},
           {"quiero": "Saber o que uma criatura derruba", "cap": "enciclopedia", "como": "`/alfa botin`"},
           {"quiero": "Saber o que cai na minha zona", "cap": "enciclopedia", "como": "`/alfa botin zona`"},
-          {"quiero": "Ver o pódio do seu grupo ao terminar a masmorra", "cap": "mazmorras", "como": "`/alfa podio`"}
+          {"quiero": "Ver o pódio do seu grupo ao terminar a masmorra", "cap": "mazmorras", "como": "`/alfa podio`"},
+          {"quiero": "Ver quem escolheu o quê nas rolagens do saque", "cap": "mazmorras", "como": "`/alfa tiradas`"}
         ]
       },
       {
@@ -3158,14 +3222,14 @@
   },
   "novedades": {
     "mapa": {
-      "titulo": "A 1.7.9: sem travadinhas",
+      "titulo": "A 1.8.0: uma Lya nova e suas rolagens",
       "items": [
+        "**Suas rolagens:** ao lado da janela de rolagem, quem escolheu dado, moeda ou passou, com seu número e quem está ganhando. Todas em Masmorras (`/alfa tiradas`).",
+        "**Uma Lya nova:** mais detalhe, poses novas e a própria voz: os avisos em duas linhas, sem repetir na semana, e o balão aponta para ela.",
+        "**A seta da Lya:** um dardo com a pegada dela. Se você empacar, ela procura outro caminho (ou clique direito, «Por aqui não»), e em minas e cavernas leva você pela entrada.",
         "**Menos travadinhas:** ao terminar uma luta, ao abrir o Alfa, o banco ou uma masmorra, o trabalho se divide em vários momentos.",
         "**Sua raide por função:** tanques, curadores e dano, cada um com seu ícone. Serve mesmo que você não cure.",
-        "**Saque por chefe:** escolha a raide e o chefe, ou busque. As raides novas do Forever se preenchem com o que cai na sua.",
-        "**Sem tropeços nas masmorras:** acabou o erro vermelho, M abre o mapa da masmorra com os chefes, «para abrir» aparece uma vez e suas missões vão por zona.",
-        "**Cada coisa no seu lugar:** os botões do passo vão com o seu rastreador, seu grupo tem sua aba no chat e, nos quadros do grupo, cada um tem seu tom.",
-        "**Sem vai e vem:** o guia segue de onde você estava e recolhe este lado antes de atravessar o mar."
+        "**Saque por chefe:** escolha a raide e o chefe, ou busque. As raides novas do Forever se preenchem com o que cai na sua."
       ]
     }
   },

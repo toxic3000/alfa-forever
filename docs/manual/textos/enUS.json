@@ -548,6 +548,28 @@
               "t": "consejo",
               "texto": "If some corner doesn’t have a path in Senderos yet, the arrow uses the old road network, so you’re never left without an arrow."
             },
+            {"t": "h", "texto": "Lya’s arrow"},
+            {
+              "t": "dos",
+              "img": "flecha",
+              "pie": "The dart and its right-click menu, with “Not this way” at the top.",
+              "lado": "der",
+              "prop": "34",
+              "bloques": [
+                {
+                  "t": "p",
+                  "texto": "The arrow is a dart with Lya’s paw print. If you miss the wolf head, pick it in **Settings > Appearance > Arrow**, under “Arrow style”. Appearance shows in Full Alfa; you can also find it by typing “arrow” in “Search Alfa”."
+                },
+                {
+                  "t": "lista",
+                  "items": [
+                    "**If you get stuck.** If you walk for 8 seconds without getting anywhere, or die while following it, the arrow sets that stretch aside for half an hour and finds another way.",
+                    "**Not this way.** Right-click the arrow and it finds another way right away.",
+                    "**It warns you first.** Shortly before a cave entrance or a steep slope, the arrow says “go into the cave” or “steep slope”."
+                  ]
+                }
+              ]
+            },
             {"t": "h", "texto": "Only quests you can actually do"},
             {
               "t": "p",
@@ -905,7 +927,7 @@
                 {
                   "icono": "huella",
                   "titulo": "Your progress",
-                  "texto": "Dungeons done, bosses defeated and loot: `/alfa mazmorras progreso`."
+                  "texto": "Dungeons done, bosses defeated and your group’s rolls: `/alfa mazmorras progreso`."
                 }
               ]
             },
@@ -932,6 +954,27 @@
             {
               "t": "p",
               "texto": "On the dungeon map, clicking a boss opens its card: the boss in 3D (drag it to turn it) and all its loot, with chance, amount and value. The **For me** and **Quest** filters leave only what you’re after. Another click on the same boss closes it, and it never opens in combat. The drops come from Alfa’s own data."
+            },
+            {"t": "h", "texto": "Your group’s rolls"},
+            {
+              "t": "p",
+              "texto": "In a group or raid, when something is rolled for, a card per item shows up next to the game’s roll window: who chose dice (Need), coin (Greed) or passed, each with their number, and at the top, with a check mark, who’s winning. Below, it says who hasn’t chosen yet. If you choose first, the game’s window goes away, but the card stays until the roll ends and leaves on its own 20 seconds later."
+            },
+            {
+              "t": "img",
+              "img": "tiradas",
+              "pie": "**Your progress > Rolls**: each item, with who won it and with what."
+            },
+            {
+              "t": "lista",
+              "items": [
+                "In **Dungeons > Your progress**, **Rolls** shows the newest ones and **See all** opens the whole list. Also with `/alfa tiradas`.",
+                "Click an item to open **Who rolled**: everyone who rolled, not just the winner, each with what they chose and their number."
+              ]
+            },
+            {
+              "t": "consejo",
+              "texto": "It all stays on your PC: nothing goes to chat or the network. In the Dungeons settings, “Show the rolls while rolling” turns off the card and “Record my group's rolls” stops saving them."
             },
             {"t": "h", "texto": "The pack’s podium"},
             {
@@ -1470,10 +1513,21 @@
               "t": "lista",
               "titulo": "What she does",
               "items": [
-                "**She keeps you company.** She breathes, wags her tail, runs, stretches, howls when you level up and curls up to sleep if you step away for a while. In combat she stays still and faint, so she won’t distract you.",
-                "**She tells you the alerts.** Worn gear, full bags, abilities to train, quests ready to turn in and Alfa’s notices, in her bubble and with their button. If she’s hidden or you’re in combat, they show up as usual.",
+                "**She keeps you company.** She breathes, wags her tail, runs, stretches, howls when you level up and curls up to sleep if you step away for a while. She’s now drawn in more detail, and she also gets happy, gets sad, eats her sausage and sniffs the ground. In combat she stays still and faint, so she won’t distract you.",
+                "**She tells you the alerts.** Worn gear, full bags, abilities to train, quests ready to turn in and Alfa’s notices, her way and with their button. If she’s hidden or you’re in combat, they show up as usual.",
                 "**She tells you stories.** She keeps the story of every quest you take, even if you accept it without reading, and when you turn it in she offers you the ending.",
                 "**She knows it all.** Warcraft lore, fun facts about every zone in Kalimdor and the Eastern Kingdoms, about your race, your class and your professions, and advice from a friend."
+              ]
+            },
+            {"t": "h", "texto": "Lya, in her own voice"},
+            {
+              "t": "lista",
+              "items": [
+                "**In two lines.** Alfa’s notices that go through her are said her way: her own words on top (“Careful, your gear is wearing out.”) and the fact below (“Chest: 18%”), with its button.",
+                "**No repeats.** She doesn’t say the same line twice in a week, and she talks a little less than before.",
+                "**No endless bubbles.** Anything over 120 letters comes in two or three bubbles: press **And then?** to go on.",
+                "**She shows it.** When she wags her tail, lies down or eats her sausage, you see her do it; it’s no longer written between asterisks. With “Reduce motion”, what she does shows in parentheses, without moving.",
+                "**Her bubble points at her.** It has a little tail that points toward Lya and flips when she changes sides."
               ]
             },
             {
@@ -1484,7 +1538,7 @@
               "t": "img",
               "img": "lya-globo",
               "ancho": "media",
-              "pie": "Lya talks in her speech bubble, without getting in the way, when things are calm."
+              "pie": "Her bubble points at her: her own words on top and the fact below, with its button."
             },
             {
               "t": "tarjetas",
@@ -2723,6 +2777,7 @@
                 {"cmd": "/alfa botin", "texto": "Everything your targeted creature drops."},
                 {"cmd": "/alfa mazmorras", "texto": "Dungeons (`progreso`: your progress)."},
                 {"cmd": "/alfa listo", "texto": "Checks whether you carry what you need for the dungeon."},
+                {"cmd": "/alfa tiradas", "texto": "Your group’s rolls: who chose what, and with which number."},
                 {"cmd": "/alfa talentos", "texto": "Talents."},
                 {"cmd": "/alfa combate · /alfa dps", "texto": "Combat and the damage meter."},
                 {
@@ -2893,6 +2948,14 @@
                   "a": "The game doesn’t tell any addon where you are inside dungeons. Alfa doesn’t make it up: it marks the room you’re in or the stretch between the last fallen boss and the next. If the game does give your position, your arrow shows."
                 },
                 {
+                  "q": "The arrow walks me into a wall or a fence.",
+                  "a": "If you walk for 8 seconds without getting anywhere, the arrow finds another way by itself. If you don’t want to wait, right-click it and choose **Not this way**."
+                },
+                {
+                  "q": "Can I go back to the wolf head arrow?",
+                  "a": "Yes. In **Settings > Appearance > Arrow**, under “Arrow style”, choose **Wolf head**. Appearance shows in Full Alfa; you can also find it by typing “arrow” in “Search Alfa”."
+                },
+                {
                   "q": "Something new in this version gets in my way.",
                   "a": "Type `/alfa seguro`: it turns off everything new in this version in one click, and `/alfa seguro` again brings it back as it was. If you prefer the minimum, use **Just the basics** (`/alfa basico`)."
                 }
@@ -3054,7 +3117,8 @@
           {"quiero": "See what each dungeon boss drops", "cap": "mazmorras"},
           {"quiero": "Know what a creature drops", "cap": "enciclopedia", "como": "`/alfa botin`"},
           {"quiero": "Know what drops in my zone", "cap": "enciclopedia", "como": "`/alfa botin zona`"},
-          {"quiero": "See your group’s podium when the dungeon ends", "cap": "mazmorras", "como": "`/alfa podio`"}
+          {"quiero": "See your group’s podium when the dungeon ends", "cap": "mazmorras", "como": "`/alfa podio`"},
+          {"quiero": "See who chose what in the loot rolls", "cap": "mazmorras", "como": "`/alfa tiradas`"}
         ]
       },
       {
@@ -3139,14 +3203,14 @@
   },
   "novedades": {
     "mapa": {
-      "titulo": "1.7.9: no hitches",
+      "titulo": "1.8.0: a new Lya and your rolls",
       "items": [
+        "**Your rolls:** next to the roll window, who chose dice, coin or passed, with their number and who’s winning. All of them in Dungeons (`/alfa tiradas`).",
+        "**A new Lya:** more detail, new poses and her own voice: notices in two lines, no repeats within a week, and her bubble points at her.",
+        "**Lya’s arrow:** a dart with her paw print. If you get stuck it finds another way (or right-click, “Not this way”), and it takes you into mines and caves by the entrance.",
         "**Fewer hitches:** when a fight ends, or when you open Alfa, the bank or a dungeon, the work is spread over several moments.",
         "**Your raid by role:** tanks, healers and damage, each with their icon. It works even if you don’t heal.",
-        "**Loot by boss:** pick the raid and the boss, or search. Forever’s new raids fill in with what drops in yours.",
-        "**No stumbles in dungeons:** the red error is gone, M opens the dungeon map with its bosses, \"to open\" shows once and your quests go by zone.",
-        "**Everything in its place:** the step buttons go with your tracker, your group gets its own chat tab and in the group frames everyone has their own shade.",
-        "**No back and forth:** the guide goes on from where you were and picks up this side before crossing the sea."
+        "**Loot by boss:** pick the raid and the boss, or search. Forever’s new raids fill in with what drops in yours."
       ]
     }
   },

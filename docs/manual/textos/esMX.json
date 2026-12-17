@@ -549,6 +549,28 @@
               "t": "consejo",
               "texto": "Si algún rincón todavía no tiene camino en Senderos, la flecha usa la red de caminos de antes, así que nunca te quedas sin flecha."
             },
+            {"t": "h", "texto": "La flecha de Lya"},
+            {
+              "t": "dos",
+              "img": "flecha",
+              "pie": "El dardo y su menú de clic derecho, con «Por aquí no» hasta arriba.",
+              "lado": "der",
+              "prop": "34",
+              "bloques": [
+                {
+                  "t": "p",
+                  "texto": "La flecha es un dardo con la huella de Lya. Si extrañas la cabeza de lobo, elígela en **Ajustes > Apariencia > Flecha**, en «Estilo de la flecha». Apariencia sale con Alfa completo; también la encuentras si escribes «flecha» en «Buscar en Alfa»."
+                },
+                {
+                  "t": "lista",
+                  "items": [
+                    "**Si te atoras.** Si caminas 8 segundos sin avanzar, o caes mientras la sigues, la flecha deja ese tramo de lado media hora y busca otro camino.",
+                    "**Por aquí no.** Con clic derecho en la flecha, busca otro camino al momento.",
+                    "**Te avisa antes.** Poco antes de la entrada de una cueva o de una cuesta empinada, la flecha te dice «entra a la cueva» o «cuesta empinada»."
+                  ]
+                }
+              ]
+            },
             {"t": "h", "texto": "Solo misiones que de verdad puedes hacer"},
             {
               "t": "p",
@@ -910,7 +932,7 @@
                 {
                   "icono": "huella",
                   "titulo": "Tu progreso",
-                  "texto": "Mazmorras hechas, jefes vencidos y botín: `/alfa mazmorras progreso`."
+                  "texto": "Mazmorras hechas, jefes vencidos y las tiradas de tu grupo: `/alfa mazmorras progreso`."
                 }
               ]
             },
@@ -937,6 +959,23 @@
             {
               "t": "p",
               "texto": "En el mapa de la mazmorra, un clic en un jefe abre su ficha: el jefe en 3D (arrástralo para girarlo) y todo su botín, con porcentaje, cantidad y valor. Los filtros **Para mí** y **De misión** dejan solo lo que buscas. Otro clic en el mismo jefe la cierra, y nunca se abre en combate. Lo que suelta sale de los datos propios de Alfa."
+            },
+            {"t": "h", "texto": "Las tiradas de tu grupo"},
+            {
+              "t": "p",
+              "texto": "En grupo o en banda, cuando algo se tira, junto a la ventana de tirada del juego sale una tarjeta por objeto: quién pidió dado (necesidad), moneda (codicia) o pasó, cada quien con su número, y arriba, con su palomita, quien va ganando. Abajo dice quién todavía no elige. Si tú eliges primero, la ventana del juego se va, pero la tarjeta se queda hasta que termina la tirada y se va sola 20 segundos después."
+            },
+            {"t": "img", "img": "tiradas", "pie": "**Tu progreso > Tiradas**: cada objeto, con quién ganó y con qué."},
+            {
+              "t": "lista",
+              "items": [
+                "En **Mazmorras > Tu progreso**, **Tiradas** trae las más nuevas y **Ver todas** abre la lista entera. También con `/alfa tiradas`.",
+                "Un clic en un objeto abre **Quién tiró**: todos los que tiraron, no solo el ganador, cada quien con lo que eligió y su número."
+              ]
+            },
+            {
+              "t": "consejo",
+              "texto": "Todo se queda en tu PC: nada sale al chat ni a la red. En los ajustes de Mazmorras, «Ver las tiradas mientras se tira» apaga la tarjeta y «Anotar las tiradas de mi grupo» deja de guardarlas."
             },
             {"t": "h", "texto": "El podio de la manada"},
             {
@@ -1479,10 +1518,21 @@
               "t": "lista",
               "titulo": "Lo que hace",
               "items": [
-                "**Te acompaña.** Respira, mueve la cola, corre, se estira, aúlla cuando subes de nivel y se duerme enroscada si te alejas un rato. En combate se queda quieta y tenue, para no distraerte.",
-                "**Te dice los avisos.** Equipo gastado, bolsas llenas, habilidades por entrenar, misiones listas para entregar y los avisos de Alfa, en su globo y con su botón. Si está oculta o estás en combate, salen como siempre.",
+                "**Te acompaña.** Respira, mueve la cola, corre, se estira, aúlla cuando subes de nivel y se duerme enroscada si te alejas un rato. Ahora está dibujada con más detalle, y también se pone feliz, se pone triste, se come su salchicha y olfatea el suelo. En combate se queda quieta y tenue, para no distraerte.",
+                "**Te dice los avisos.** Equipo gastado, bolsas llenas, habilidades por entrenar, misiones listas para entregar y los avisos de Alfa, a su modo y con su botón. Si está oculta o estás en combate, salen como siempre.",
                 "**Te cuenta historias.** Guarda la historia de cada misión que tomas, aunque la aceptes sin leerla, y al entregarla te ofrece el final.",
                 "**Sabe de todo.** Lore de Warcraft, datos curiosos de cada zona de Kalimdor y los Reinos del Este, de tu raza, tu clase y tus profesiones, y consejos de amiga."
+              ]
+            },
+            {"t": "h", "texto": "Lya, con su voz"},
+            {
+              "t": "lista",
+              "items": [
+                "**En dos renglones.** Los avisos de Alfa que pasan por ella los dice a su manera: arriba lo suyo («Ojo, tu equipo se gasta.») y abajo el dato («Pecho: 18 %»), con su botón.",
+                "**Sin repetirse.** No te dice la misma frase dos veces en la semana, y platica un poco menos que antes.",
+                "**Nada de globos larguísimos.** Lo que pasa de 120 letras te lo cuenta en dos o tres globos: pulsa **¿Y luego?** para seguir.",
+                "**Lo dice con el cuerpo.** Si mueve la cola, se echa o se come su salchicha, lo ves en ella, ya no escrito entre asteriscos. Con «Menos movimiento», lo que hace sale entre paréntesis, sin moverse.",
+                "**Su globo la señala.** Tiene una colita que apunta hacia Lya y se voltea cuando ella cambia de lado."
               ]
             },
             {
@@ -1493,7 +1543,7 @@
               "t": "img",
               "img": "lya-globo",
               "ancho": "media",
-              "pie": "Lya habla en su globo, sin estorbar, cuando hay calma."
+              "pie": "Su globo apunta hacia ella: arriba lo dice con su voz y abajo va el dato, con su botón."
             },
             {
               "t": "tarjetas",
@@ -2731,6 +2781,7 @@
                 {"cmd": "/alfa botin", "texto": "Todo lo que suelta la criatura que seleccionaste."},
                 {"cmd": "/alfa mazmorras", "texto": "Mazmorras (`progreso`: tu progreso)."},
                 {"cmd": "/alfa listo", "texto": "Revisa si llevas lo necesario para la mazmorra."},
+                {"cmd": "/alfa tiradas", "texto": "Las tiradas de tu grupo: quién pidió qué y con qué número."},
                 {"cmd": "/alfa talentos", "texto": "Talentos."},
                 {"cmd": "/alfa combate · /alfa dps", "texto": "Combate y el medidor de daño."},
                 {
@@ -2907,6 +2958,14 @@
                   "a": "El juego no le dice a ningún addon dónde estás dentro de las mazmorras. Alfa no lo inventa: te marca la sala en la que estás o el tramo entre el último jefe que cayó y el siguiente. Si el juego sí da tu posición, sale tu flecha."
                 },
                 {
+                  "q": "La flecha me mete contra una pared o una cerca.",
+                  "a": "Si caminas 8 segundos sin avanzar, la flecha busca otro camino sola. Si no quieres esperar, dale clic derecho y elige **Por aquí no**."
+                },
+                {
+                  "q": "¿Puedo volver a la flecha con cabeza de lobo?",
+                  "a": "Sí. En **Ajustes > Apariencia > Flecha**, en «Estilo de la flecha», elige **Cabeza de lobo**. Apariencia sale con Alfa completo; también la encuentras si escribes «flecha» en «Buscar en Alfa»."
+                },
+                {
                   "q": "Algo nuevo de esta versión me estorba.",
                   "a": "Escribe `/alfa seguro`: apaga de un clic todo lo nuevo de esta versión, y otra vez `/alfa seguro` lo devuelve tal cual. Si prefieres lo mínimo, usa **Solo lo básico** (`/alfa basico`)."
                 }
@@ -3068,7 +3127,8 @@
           {"quiero": "Ver lo que suelta cada jefe de la mazmorra", "cap": "mazmorras"},
           {"quiero": "Saber qué suelta una criatura", "cap": "enciclopedia", "como": "`/alfa botin`"},
           {"quiero": "Saber qué cae en mi zona", "cap": "enciclopedia", "como": "`/alfa botin zona`"},
-          {"quiero": "Ver el podio de tu grupo al terminar la mazmorra", "cap": "mazmorras", "como": "`/alfa podio`"}
+          {"quiero": "Ver el podio de tu grupo al terminar la mazmorra", "cap": "mazmorras", "como": "`/alfa podio`"},
+          {"quiero": "Ver quién pidió qué en las tiradas del botín", "cap": "mazmorras", "como": "`/alfa tiradas`"}
         ]
       },
       {
@@ -3157,14 +3217,14 @@
   },
   "novedades": {
     "mapa": {
-      "titulo": "La 1.7.9: sin tirones",
+      "titulo": "La 1.8.0: Lya nueva y tus tiradas",
       "items": [
+        "**Tus tiradas:** junto a la ventana de tirada, quién pidió dado, moneda o pasó, con su número y quién va ganando. Todas en Mazmorras (`/alfa tiradas`).",
+        "**Lya nueva:** con más detalle, poses nuevas y su propia voz: los avisos en dos renglones, sin repetirse en la semana, y su globo apunta a ella.",
+        "**La flecha de Lya:** un dardo con su huella. Si te atoras busca otro camino (o clic derecho, «Por aquí no»), y a minas y cuevas te lleva por la entrada.",
         "**Menos tirones:** al terminar una pelea, al abrir Alfa, el banco o una mazmorra, el trabajo se reparte en varios momentos.",
         "**Tu banda por rol:** tanques, sanadores y daño, cada quien con su ícono. Sirve aunque no cures.",
-        "**Botín por jefe:** elige la banda y el jefe, o busca. Las bandas nuevas de Forever se llenan con lo que cae en la tuya.",
-        "**Sin tropiezos en las mazmorras:** se acabó el error rojo, la M abre el mapa de la mazmorra con sus jefes, «por abrir» sale una vez y tus misiones van por zona.",
-        "**Cada cosa en su lugar:** los botones del paso van con tu recuadro, tu grupo tiene su pestaña en el chat y en los cuadritos cada quien lleva su tono.",
-        "**Sin ir y venir:** la guía sigue por donde ibas y recoge lo de este lado antes de cruzar el mar."
+        "**Botín por jefe:** elige la banda y el jefe, o busca. Las bandas nuevas de Forever se llenan con lo que cae en la tuya."
       ]
     }
   },

@@ -567,6 +567,28 @@
               "t": "consejo",
               "texto": "Hat ein Winkel in Senderos noch keinen Weg, nimmt der Pfeil das bisherige Wegenetz. Ohne Pfeil stehst du also nie da."
             },
+            {"t": "h", "texto": "Lyas Pfeil"},
+            {
+              "t": "dos",
+              "img": "flecha",
+              "pie": "Die Pfeilspitze mit Pfote und ihr Rechtsklick-Menü, ganz oben „Hier nicht lang“.",
+              "lado": "der",
+              "prop": "34",
+              "bloques": [
+                {
+                  "t": "p",
+                  "texto": "Der Pfeil ist eine Spitze mit Lyas Pfotenabdruck. Vermisst du den Wolfskopf, wählst du ihn unter **Einstellungen > Aussehen > Pfeil** bei „Pfeilstil“. Aussehen siehst du im vollständigen Modus; du findest es auch, wenn du „Pfeil“ in „Alfa durchsuchen“ eintippst."
+                },
+                {
+                  "t": "lista",
+                  "items": [
+                    "**Wenn du feststeckst.** Läufst du 8 Sekunden, ohne voranzukommen, oder stirbst du, während du ihm folgst, legt der Pfeil dieses Stück für eine halbe Stunde beiseite und sucht einen anderen Weg.",
+                    "**Hier nicht lang.** Per Rechtsklick auf den Pfeil sucht er sofort einen anderen Weg.",
+                    "**Er warnt dich vorher.** Kurz vor einem Höhleneingang oder einem steilen Hang sagt der Pfeil „geh in die Höhle“ oder „steiler Hang“."
+                  ]
+                }
+              ]
+            },
             {"t": "h", "texto": "Nur Quests, die du wirklich machen kannst"},
             {
               "t": "p",
@@ -932,7 +954,7 @@
                 {
                   "icono": "huella",
                   "titulo": "Dein Fortschritt",
-                  "texto": "Dungeons, besiegte Bosse und Beute: `/alfa mazmorras progreso`."
+                  "texto": "Dungeons, besiegte Bosse und die Würfe deiner Gruppe: `/alfa mazmorras progreso`."
                 }
               ]
             },
@@ -959,6 +981,27 @@
             {
               "t": "p",
               "texto": "Auf der Dungeonkarte öffnet ein Klick auf einen Boss seinen Steckbrief: der Boss in 3D (zum Drehen ziehen) und seine ganze Beute mit Chance, Menge und Wert. Die Filter **Für mich** und **Questgegenstände** zeigen nur, was du suchst. Ein weiterer Klick auf denselben Boss schließt ihn, und im Kampf öffnet er sich nie. Die Beute stammt aus Alfas eigenen Daten."
+            },
+            {"t": "h", "texto": "Die Würfe deiner Gruppe"},
+            {
+              "t": "p",
+              "texto": "Wird in einer Gruppe oder einem Schlachtzug um etwas gewürfelt, erscheint neben dem Würfelfenster des Spiels eine Karte pro Gegenstand: wer Würfel (Bedarf), Münze (Gier) oder Passen gewählt hat, jeder mit seiner Zahl, und oben mit Häkchen, wer vorne liegt. Darunter steht, wer noch nicht gewählt hat. Wählst du zuerst, verschwindet das Fenster des Spiels, aber die Karte bleibt, bis das Würfeln endet, und geht 20 Sekunden später von selbst."
+            },
+            {
+              "t": "img",
+              "img": "tiradas",
+              "pie": "**Dein Fortschritt > Würfe**: jeder Gegenstand, mit dem Gewinner und womit er gewonnen hat."
+            },
+            {
+              "t": "lista",
+              "items": [
+                "Unter **Dungeons > Dein Fortschritt** zeigt **Würfe** die neuesten, und **Alle ansehen** öffnet die ganze Liste. Auch mit `/alfa tiradas`.",
+                "Ein Klick auf einen Gegenstand öffnet **Wer gewürfelt hat**: alle, die gewürfelt haben, nicht nur der Gewinner, jeder mit seiner Wahl und seiner Zahl."
+              ]
+            },
+            {
+              "t": "consejo",
+              "texto": "Alles bleibt auf deinem PC: Nichts geht in den Chat oder ins Netz. In den Einstellungen von Dungeons schaltet „Würfe beim Würfeln zeigen“ die Karte ab, und mit „Würfe meiner Gruppe notieren“ hört Alfa auf, sie zu speichern."
             },
             {"t": "h", "texto": "Das Podest des Rudels"},
             {
@@ -1505,10 +1548,21 @@
               "t": "lista",
               "titulo": "Was sie macht",
               "items": [
-                "**Sie begleitet dich.** Sie atmet, wedelt mit dem Schwanz, rennt, streckt sich, heult bei deinem Stufenaufstieg und rollt sich zum Schlafen ein, wenn du eine Weile weg bist. Im Kampf bleibt sie still und blass, um dich nicht abzulenken.",
-                "**Sie sagt dir die Hinweise.** Abgenutzte Ausrüstung, volle Taschen, Fähigkeiten zum Lernen, Quests bereit zur Abgabe und Alfas Hinweise, in ihrer Sprechblase und mit ihrem Button. Ist sie versteckt oder bist du im Kampf, kommen sie wie immer.",
+                "**Sie begleitet dich.** Sie atmet, wedelt mit dem Schwanz, rennt, streckt sich, heult bei deinem Stufenaufstieg und rollt sich zum Schlafen ein, wenn du eine Weile weg bist. Jetzt ist sie detailreicher gezeichnet, und sie freut sich, ist traurig, frisst ihre Wurst und schnüffelt am Boden. Im Kampf bleibt sie still und blass, um dich nicht abzulenken.",
+                "**Sie sagt dir die Hinweise.** Abgenutzte Ausrüstung, volle Taschen, Fähigkeiten zum Lernen, Quests bereit zur Abgabe und Alfas Hinweise, auf ihre Art und mit ihrem Button. Ist sie versteckt oder bist du im Kampf, kommen sie wie immer.",
                 "**Sie erzählt dir Geschichten.** Sie bewahrt die Geschichte jeder Quest auf, die du annimmst, auch wenn du sie ungelesen annimmst, und bei der Abgabe bietet sie dir das Ende an.",
                 "**Sie weiß Bescheid.** Warcraft-Lore, Wissenswertes zu jedem Gebiet in Kalimdor und den Östlichen Königreichen, zu deinem Volk, deiner Klasse und deinen Berufen, und Tipps unter Freunden."
+              ]
+            },
+            {"t": "h", "texto": "Lya, mit ihrer eigenen Stimme"},
+            {
+              "t": "lista",
+              "items": [
+                "**In zwei Zeilen.** Alfas Hinweise, die über sie laufen, sagt sie auf ihre Art: oben ihre eigenen Worte („Vorsicht, deine Ausrüstung nutzt sich ab.“) und unten die Angabe („Brust: 18 %“), mit ihrem Button.",
+                "**Keine Wiederholungen.** Denselben Satz sagt sie in einer Woche nicht zweimal, und sie redet etwas weniger als früher.",
+                "**Keine endlosen Sprechblasen.** Was länger als 120 Zeichen ist, erzählt sie in zwei oder drei Sprechblasen: Drück **Und dann?**, um weiterzulesen.",
+                "**Sie zeigt es.** Wedelt sie mit dem Schwanz, legt sie sich hin oder frisst sie ihre Wurst, siehst du es an ihr, statt es zwischen Sternchen zu lesen. Mit „Weniger Bewegung“ steht, was sie tut, in Klammern, ohne Bewegung.",
+                "**Ihre Sprechblase zeigt auf sie.** Eine kleine Spitze zeigt auf Lya und wechselt mit ihr die Seite."
               ]
             },
             {
@@ -1519,7 +1573,7 @@
               "t": "img",
               "img": "lya-globo",
               "ancho": "media",
-              "pie": "Lya spricht in ihrer Sprechblase, ohne zu stören, wenn gerade Ruhe ist."
+              "pie": "Ihre Sprechblase zeigt auf sie: oben ihre eigenen Worte, unten die Angabe, mit ihrem Button."
             },
             {
               "t": "tarjetas",
@@ -2771,6 +2825,7 @@
                 {"cmd": "/alfa botin", "texto": "Alles, was die angewählte Kreatur fallen lässt."},
                 {"cmd": "/alfa mazmorras", "texto": "Dungeons (`progreso`: dein Fortschritt)."},
                 {"cmd": "/alfa listo", "texto": "Prüft, ob du alles Nötige für den Dungeon dabeihast."},
+                {"cmd": "/alfa tiradas", "texto": "Die Würfe deiner Gruppe: wer was gewählt hat und mit welcher Zahl."},
                 {"cmd": "/alfa talentos", "texto": "Talente."},
                 {"cmd": "/alfa combate · /alfa dps", "texto": "Kampf und der Schadensmesser."},
                 {
@@ -2962,6 +3017,14 @@
                   "a": "Das Spiel verrät keinem Addon, wo du in Dungeons bist. Alfa erfindet es nicht: Es markiert deinen Raum oder den Abschnitt zwischen dem letzten besiegten Boss und dem nächsten. Gibt das Spiel deine Position doch, erscheint dein Pfeil."
                 },
                 {
+                  "q": "Der Pfeil führt mich gegen eine Wand oder einen Zaun.",
+                  "a": "Läufst du 8 Sekunden, ohne voranzukommen, sucht der Pfeil von selbst einen anderen Weg. Willst du nicht warten, klick ihn mit rechts an und wähle **Hier nicht lang**."
+                },
+                {
+                  "q": "Kann ich den Pfeil mit Wolfskopf zurückhaben?",
+                  "a": "Ja. Unter **Einstellungen > Aussehen > Pfeil** wählst du bei „Pfeilstil“ **Wolfskopf**. Aussehen siehst du im vollständigen Modus; du findest es auch, wenn du „Pfeil“ in „Alfa durchsuchen“ eintippst."
+                },
+                {
                   "q": "Etwas Neues in dieser Version stört mich.",
                   "a": "Tippe `/alfa seguro`: Es schaltet alles Neue dieser Version mit einem Klick aus, und noch einmal `/alfa seguro` bringt es genau so zurück. Willst du das Minimum, nimm **Nur das Wichtigste** (`/alfa basico`)."
                 }
@@ -3123,7 +3186,8 @@
           {"quiero": "Sehen, was jeder Dungeonboss fallen lässt", "cap": "mazmorras"},
           {"quiero": "Wissen, was eine Kreatur fallen lässt", "cap": "enciclopedia", "como": "`/alfa botin`"},
           {"quiero": "Wissen, was in meinem Gebiet fällt", "cap": "enciclopedia", "como": "`/alfa botin zona`"},
-          {"quiero": "Das Podest deiner Gruppe am Ende des Dungeons sehen", "cap": "mazmorras", "como": "`/alfa podio`"}
+          {"quiero": "Das Podest deiner Gruppe am Ende des Dungeons sehen", "cap": "mazmorras", "como": "`/alfa podio`"},
+          {"quiero": "Sehen, wer bei der Beute was gewürfelt hat", "cap": "mazmorras", "como": "`/alfa tiradas`"}
         ]
       },
       {
@@ -3224,14 +3288,14 @@
   },
   "novedades": {
     "mapa": {
-      "titulo": "Die 1.7.9: ohne Ruckler",
+      "titulo": "Die 1.8.0: eine neue Lya und eure Würfe",
       "items": [
+        "**Eure Würfe:** Neben dem Würfelfenster siehst du, wer Würfel, Münze oder Passen gewählt hat, mit Zahl und wer vorne liegt. Alle unter Dungeons (`/alfa tiradas`).",
+        "**Eine neue Lya:** detailreicher, mit neuen Posen und ihrer eigenen Stimme: Hinweise in zwei Zeilen, keine Wiederholung in der Woche, und ihre Sprechblase zeigt auf sie.",
+        "**Lyas Pfeil:** eine Spitze mit ihrer Pfote. Steckst du fest, sucht er einen anderen Weg (oder Rechtsklick, „Hier nicht lang“), und in Minen und Höhlen führt er dich durch den Eingang.",
         "**Weniger Ruckler:** Wenn ein Kampf endet oder du Alfa, die Bank oder einen Dungeon öffnest, verteilt sich die Arbeit auf mehrere Momente.",
         "**Dein Schlachtzug nach Rolle:** Tanks, Heiler und Schaden, jeder mit seinem Symbol. Auch nützlich, wenn du nicht heilst.",
-        "**Beute nach Boss:** Wähle Schlachtzug und Boss oder suche. Die neuen Schlachtzüge von Forever füllen sich mit dem, was bei euch fällt.",
-        "**Ohne Stolpern in Dungeons:** Der rote Fehler ist weg, M öffnet die Dungeonkarte mit ihren Bossen, „zum Öffnen“ kommt einmal und deine Quests gehen nach Zone.",
-        "**Alles an seinem Platz:** Die Schaltflächen des Schritts gehören zu deinem Tracker, deine Gruppe hat ihren eigenen Chat-Reiter und in den Gruppenrahmen trägt jeder seinen eigenen Ton.",
-        "**Ohne Hin und Her:** Der Leitfaden macht weiter, wo du warst, und sammelt diese Seite ein, bevor er übers Meer schickt."
+        "**Beute nach Boss:** Wähle Schlachtzug und Boss oder suche. Die neuen Schlachtzüge von Forever füllen sich mit dem, was bei euch fällt."
       ]
     }
   },
