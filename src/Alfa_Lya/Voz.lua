@@ -64,17 +64,19 @@ end
 -- La acción entre asteriscos de cada frase de Frases.lua (en español) y la
 -- pose que la hace. Entre paréntesis, la pose nueva que la haría mejor y aún
 -- no está dibujada (docs/notas-1.8.0/lya-voz.md y aspecto.md); feliz, comer y
--- olfatear llegaron con el dibujo nuevo de la 1.8.0.
+-- olfatear llegaron con el dibujo nuevo de la 1.8.0, y bostezo y rascarse con
+-- la 1.8.1 (docs/notas-1.8.1/lya.md: una vez cada 10 min; con su freno puesto,
+-- Lya.lua hace la de antes, estirarse o sentada).
 Vz.POSE_ACCION = {
 	["mueve la cola"] = "feliz",
 	["mueve la cola despacito"] = "sentada",         -- (colita sentada)
 	["mueve la cola a toda velocidad"] = "feliz",
 	["se estira y bosteza"] = "estirarse",
-	["bosteza"] = "estirarse",                       -- (bostezo)
+	["bosteza"] = "bostezo",
 	["olfatea el aire"] = "atenta",                  -- (olfatear con la nariz arriba)
 	["olfatea el suelo"] = "olfatear",
 	["persigue su cola un ratito"] = "cola",
-	["se rasca la oreja"] = "sentada",               -- (rascarse)
+	["se rasca la oreja"] = "rascarse",
 	["se echa un ratito"] = "dormir",
 	["se sienta y te mira con ojitos tiernos"] = "pedir",
 	["levanta la manita"] = "pedir",

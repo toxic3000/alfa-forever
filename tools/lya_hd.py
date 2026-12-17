@@ -3,6 +3,8 @@
 
 Uso (desde la raíz del proyecto):
   .venv/Scripts/python -I tools/lya_hd.py --juego [carpeta]  (1.8.0: las hojas que carga el juego, en B)
+  .venv/Scripts/python -I tools/lya_hd.py --poses [carpeta]  (1.8.1: bostezo y rascarse, para verlas antes;
+                                                               de fábrica docs/notas-1.8.1/lya-poses; no toca src/)
   .venv/Scripts/python -I tools/lya_hd.py [carpeta [ABC]]  (de fábrica: docs/notas-1.8.0/opciones, las tres)
   .venv/Scripts/python -I tools/lya_hd.py carpeta --prueba (solo las ocho poses de las tres, en prueba.png)
 
@@ -63,13 +65,15 @@ CW, CH = LC.W * T, LC.H * T  # el cuadro nuevo: 120 x 108
 LEJANA, CUERPO, COLA, PATA, FRENTE, TELA, CABEZA = LC.LEJANA, LC.CUERPO, LC.COLA, LC.PATA, LC.FRENTE, LC.CAPA_TELA, LC.CABEZA
 OREJA_C, LENGUA, OBJETO = 7.5, 8, 9     # la oreja de este lado va delante del cráneo
 BOCADO = 6.5                            # lo que muerde: detrás del hocico (comer)
+PATA_ALTA = 6.7                         # 1.8.1: la pata de atrás que rasca: delante de la pañoleta
 GRUPO = {LEJANA: "lejos", CUERPO: "piel", PATA: "piel", COLA: "piel", FRENTE: "piel", CABEZA: "piel",
-         OREJA_C: "piel", TELA: "tela", LENGUA: "lengua", OBJETO: "salchicha", BOCADO: "salchicha"}
+         OREJA_C: "piel", TELA: "tela", LENGUA: "lengua", OBJETO: "salchicha", BOCADO: "salchicha",
+         PATA_ALTA: "piel"}
 # Entre estas no hay orilla: las patas de este lado salen del cuerpo.
 SIN_ORILLA = {(CUERPO, PATA)}
 # Cuánto se redondea cada capa al unir sus piezas (en pixeles del dibujo de hoy): el cuerpo son
 # tres elipses y un cuello, y sin esto se le ven los bultos.
-SUAVE = {CUERPO: 1.15, COLA: 0.3, LEJANA: 0.45, PATA: 0.4, FRENTE: 0.4, CABEZA: 0.55}
+SUAVE = {CUERPO: 1.15, COLA: 0.3, LEJANA: 0.45, PATA: 0.4, FRENTE: 0.4, CABEZA: 0.55, PATA_ALTA: 0.4}
 # Cada volumen se sombrea entero (el cuerpo con sus patas de este lado; lo demás, cada capa).
 VOLUMEN = {CUERPO: CUERPO, PATA: CUERPO}
 
@@ -279,6 +283,9 @@ OREJAS_HD["caidas"] = ([(-4.0, -2.6), (0.4, -4.8), (-9.0, -6.6)], [(-3.4, -3.2),
 # El pelo de los cachetes, en picos hacia atrás (antes era uno).
 GOLA = [[(-4.2, -0.8), (-8.4, 2.2), (-4.6, 2.2)], [(-4.8, 1.4), (-9.6, 5.4), (-3.6, 4.6)],
         [(-2.6, 3.6), (-6.6, 7.8), (-0.8, 5.6)]]
+# Cuánto abre la quijada cada boca abierta (grados). 1.8.1: el bostezo en dos tiempos (medio y
+# grande); "bostezo" es el de estirarse (el de hoy, sin cambios).
+ABRE = {"aullido": 32, "bostezo": 36, "bostezo-medio": 18, "bostezo-grande": 54}
 
 
 def cabeza_hd(lo, cx, cy, giro=0.0, ojos="abiertos", boca="cerrada", orejas="arriba", espejo=False):
@@ -295,9 +302,9 @@ def cabeza_hd(lo, cx, cy, giro=0.0, ojos="abiertos", boca="cerrada", orejas="arr
     lo.poli(t(LC.elipse_pts(-0.6, 2.4, 5.8, 3.8, n=40)), CABEZA)
     for tri in GOLA:
         lo.poli(t(tri), CUERPO)
-    abierta = boca in ("aullido", "bostezo")
+    abierta = boca in ABRE
     if abierta:
-        ang = 32 if boca == "aullido" else 36
+        ang = ABRE[boca]
         bis = (3.6, 3.0)
         lo.poli(t([(3.0, -2.6), (10.6, -0.6), (11.8, 0.9), (10.8, 2.0), (3.8, 2.4)]), CABEZA)
         quij = LC.girar([(3.4, 2.6), (9.8, 2.4), (10.2, 3.4), (9.0, 4.4), (3.8, 5.0)], ang, *bis)
@@ -652,6 +659,103 @@ def _husmeo(lo, x, y):
     return _ondas_de(lo, x, y, (1.6, 2.8), -30, 32, 0.55)
 
 
+# ---------------------------------------------------------------------------
+# 1.8.1: bostezo y rascarse
+# ---------------------------------------------------------------------------
+def rascando(pata=None, cab=(41.4, 19.8), giro=14.0, ojos="felices", boca="cerrada", orejas="caidas",
+             cola_giro=0.0, resp=0.0):
+    """Sentada, rascándose detrás de la oreja con la pata de atrás de este lado. pata = (rodilla, tobillo,
+    pie) en pixeles del dibujo de hoy (None: la pata en el suelo, como en la sentada). La cabeza baja
+    un poco y alza la nariz (gusto), y la oreja de ese lado cae hacia la pata."""
+    lo = LC.Lienzo()
+    r = resp
+    hx, hy = cab
+    baja = hy - 16.6                    # cuánto bajó la cabeza respecto a la sentada
+    # la mano del otro lado, un poco adelante (se ve entre la de este lado y el pecho)
+    lo.trazo([(38.6, 39.0), (39.6, 48.4)], [4.0, 3.0], LEJANA)
+    LC.pie(lo, 39.6, 48.4, LEJANA, cerca=False)
+    if pata is not None:                # la pata de atrás del otro lado, en el suelo
+        lo.elipse(31.2, 48.7, 4.2, 1.5, LEJANA)
+    # el cuerpo de la sentada; el cuello baja con la cabeza
+    lo.elipse(26.4, 43.2 - r * 0.3, 8.2, 6.6 + r * 0.3, CUERPO)
+    lo.elipse(30.4, 37.0 - r * 0.4, 7.0, 8.4 + r * 0.4, CUERPO, ang=14)
+    lo.elipse(34.6, 33.4 - r * 0.5, 6.2, 7.4 + r * 0.3, CUERPO)
+    lo.poli([(29.6, 29.0), (hx - 6.8, hy + 2.0), (hx + 0.6, hy + 3.8), (40.6, 33.0)], CUERPO)
+    LC.cola(lo, (20.0, 46.6), *LC.COLA_SUELO, giro=cola_giro)
+    if pata is None:
+        lo.elipse(32.0, 48.6, 4.4, 1.6, PATA)
+    # la mano de este lado, firme y un poco adelante (aguanta el cuerpo)
+    lo.trazo([(36.6, 37.0), (37.4, 42.8), (37.8, 48.4)], [4.6, 3.9, 3.4], FRENTE)
+    LC.pie(lo, 37.8, 48.4, FRENTE)
+    mechon(lo, 39.6, 36.0, 24, 1.6, 2.4)
+    for th in (205, 228):
+        a = math.radians(th)
+        mechon(lo, 26.4 + 7.6 * math.cos(a), 43.2 + 6.0 * math.sin(a), th, 1.8, 2.6)
+    LC.panoleta(lo, (hx - 7.4, hy + 6.8 - r * 0.3), (hx - 0.4, hy + 9.8 - r * 0.3), (38.6, 35.2 + baja * 0.5 - r * 0.5))
+    if pata is not None:
+        rodilla, tobillo, pie = pata
+        # el muslo es el anca, que se adelanta; lo que se ve subir es la pata desde la rodilla
+        lo.elipse(28.2, 41.8, 8.4, 6.2, CUERPO, ang=-10)
+        lo.trazo([(32.6, 41.6), rodilla, tobillo, pie], [5.0, 4.4, 3.4, 3.0], PATA_ALTA)
+        (tx, ty), (px_, py_) = tobillo, pie
+        a = math.atan2(py_ - ty, px_ - tx)
+        fx, fy = px_ + math.cos(a) * 1.1, py_ + math.sin(a) * 1.1
+        lo.elipse(fx, fy, 2.5, 1.4, PATA_ALTA, ang=math.degrees(a))
+        lo.patas.append((fx, fy, PATA_ALTA, -math.degrees(a)))
+    LC.cabeza(lo, hx, hy - r * 0.5, giro=giro, ojos=ojos, boca=boca, orejas=orejas)
+    return lo
+
+
+def _rasca(lo, pie, lado):
+    """Las rayitas del rasqueo junto al pie (se tiñen): dos arcos cortos por fuera."""
+    x, y = pie
+    if lado:
+        lineas = [[(x - 3.8, y - 3.0), (x - 5.0, y - 1.6), (x - 5.2, y + 0.2)], [(x - 1.6, y - 4.8), (x - 0.2, y - 5.8), (x + 1.4, y - 5.8)]]
+    else:
+        lineas = [[(x - 4.0, y + 0.4), (x - 5.2, y + 2.0), (x - 5.0, y + 3.6)], [(x - 3.0, y - 3.8), (x - 1.8, y - 5.0), (x - 0.2, y - 5.4)]]
+    return _trazos(lo, lineas, 0.75)
+
+
+# Los cuadros nuevos de la 1.8.1 (en este orden, al final de ORDEN de Lya.lua) y cómo pasan (para la hoja
+# y las animaciones; en el juego van en POSES de Lya.lua con estos mismos valores).
+NUEVAS_181 = ["bostezo1", "bostezo2", "bostezo3", "bostezo4", "rascarse1", "rascarse2", "rascarse3", "rascarse4"]
+POSES_181 = {
+    "bostezo": {"cada": 0.22, "unaVez": True,
+                "cuadros": ["bostezo1", "bostezo2", "bostezo2", "bostezo2", "bostezo2", "bostezo2", "bostezo1",
+                            "bostezo3", "bostezo3", "bostezo4", "bostezo4", "bostezo4", "bostezo4", "bostezo4"]},
+    "rascarse": {"cada": 0.1, "unaVez": True,
+                 "cuadros": ["rascarse1"] + ["rascarse2", "rascarse3"] * 6 + ["rascarse1"] + ["rascarse4"] * 8},
+}
+
+
+def cuadros_181():
+    """-> [(nombre, Grabador)]: bostezo1-4 y rascarse1-4 (1.8.1), en el orden de NUEVAS_181."""
+    out = []
+    with Parche():
+        # bostezo: sentada (el de estirarse es de pie): abre poco, abre todo con la cabeza atrás y los
+        # ojos apretados, cierra relamiéndose y se queda con ojos de sueño
+        out.append(("bostezo1", sentada(ojos="apretados", boca="bostezo-medio", orejas="atras", cab=(41.2, 16.4),
+                                        giro=-12, resp=0.5, cola_giro=2)))
+        out.append(("bostezo2", sentada(ojos="apretados", boca="bostezo-grande", orejas="atras", cab=(40.6, 16.2),
+                                        giro=-28, resp=1.0, cola_giro=4)))
+        out.append(("bostezo3", sentada(ojos="cerrados", boca="lengua", orejas="arriba", cab=(41.4, 16.8), giro=-3,
+                                        resp=0.4, cola_giro=2)))
+        out.append(("bostezo4", sentada(ojos="somnolientos", boca="cerrada", orejas="arriba", cab=(41.6, 17.4),
+                                        giro=5, resp=0.0)))
+        # rascarse: sube la pata, rasca rápido detrás de la oreja (dos tiempos con sus rayitas) y se queda contenta
+        out.append(("rascarse1", rascando(((34.6, 41.0), (34.2, 36.2), (33.0, 32.0)), cab=(41.4, 18.4), giro=8,
+                                          ojos="abiertos", orejas="caidas")))
+        lo = rascando(((35.2, 39.8), (32.6, 30.6), (30.4, 22.6)), cab=(41.0, 20.6), giro=-8, ojos="felices",
+                      cola_giro=4)
+        out.append(("rascarse2", _rasca(lo, (29.8, 21.6), True)))
+        lo = rascando(((35.4, 40.4), (33.2, 32.4), (31.2, 25.2)), cab=(41.0, 21.2), giro=-4, ojos="felices",
+                      boca="lengua", cola_giro=-2)
+        out.append(("rascarse3", _rasca(lo, (30.8, 24.2), False)))
+        out.append(("rascarse4", rascando(None, cab=(41.4, 16.8), giro=-4, ojos="felices", boca="lengua",
+                                          orejas="arriba", cola_giro=8)))
+    return out
+
+
 def cuadros_juego():
     """-> [(nombre, Grabador)] en el orden de ORDEN de src/Alfa_Lya/Lya.lua: las 39 poses de hoy (las
     de lya_cuerpo.cuadros, dibujadas de nuevo) y las nuevas de la 1.8.0: feliz, triste, comer y
@@ -769,8 +873,11 @@ def orilla_limpia(im, margen=1):
 def hojas_juego(destino=MEDIA_LYA, muestra=None):
     """Escribe lya-cuerpo.tga y lya-cuerpo-borde.tga (las que carga el juego). -> código de salida."""
     lista = cuadros_juego()
-    nombres = [n.lstrip("~") for n, _ in lista]
     lua = LC.orden_lua()
+    # 1.8.1: bostezo y rascarse entran a la hoja cuando Lya.lua ya los tiene en ORDEN (al final)
+    if NUEVAS_181[0] in lua:
+        lista += cuadros_181()
+    nombres = [n.lstrip("~") for n, _ in lista]
     if lua != nombres:
         print("ORDEN no cuadra con Lya.lua:\n  aquí:", nombres, "\n  Lya.lua:", lua)
         return 1
@@ -941,10 +1048,17 @@ def pintar(rec, ac, w=LC.W, h=LC.H):
     # 5) la cara, las orejas por dentro, la pañoleta y las patitas
     for cara in rec.caras:
         _cara(dib, pelo, cara, e, aa, vista.get(CABEZA))
+    tapa = vista.get(PATA_ALTA)
     for p in rec.panos:
-        _pano(dib, p, e, aa, ac)
+        if tapa is None:
+            _pano(dib, p, e, aa, ac)
+        else:   # 1.8.1: la pata que rasca va delante de la pañoleta: sus pliegues y su rombo no la pisan
+            capa = Image.new("RGBA", pelo.size, (0, 0, 0, 0))
+            _pano(ImageDraw.Draw(capa), p, e, aa, ac)
+            capa.putalpha(menos(capa.getchannel("A"), tapa))
+            pelo.alpha_composite(capa)
     for x, y, c, ang in rec.patas:
-        if c in (PATA, FRENTE):
+        if c in (PATA, FRENTE, PATA_ALTA):
             _dedos(dib, x, y, ang, e, aa, vista.get(c))
     for fn in rec.encima_de_todo:
         fn(dib, e, aa, None)
@@ -985,7 +1099,7 @@ def _pelaje(dib, im, vista, capas, e, aa, ac):
     W, H = im.size
     piel = nueva(W, H)
     for c in capas:
-        if GRUPO[c] == "piel" and c not in (PATA, OREJA_C):
+        if GRUPO[c] == "piel" and c not in (PATA, OREJA_C, PATA_ALTA):
             piel = o_(piel, vista[c])
     pm = piel.load()
     paso = max(2, round(ac["pelaje"] * e))
@@ -1045,8 +1159,8 @@ def _cara(dib, im, cara, e, aa, cabeza):
         hondo = [(cxo + (x - cxo) * 0.55, cyo + (y - cyo) * 0.55 + 0.3) for x, y in de]
         dib.polygon(t(hondo), fill=OREJA_HONDO + (255,))
     # la boca
-    if boca in ("aullido", "bostezo"):
-        ang = 32 if boca == "aullido" else 36
+    if boca in ABRE:
+        ang = ABRE[boca]
         bis = (3.6, 3.0)
         dentro = [(4.2, 2.5), (10.0, 2.0), LC.girar([(9.4, 2.6)], ang, *bis)[0], (4.4, 3.2)]
         dib.polygon(t(dentro), fill=BOCA + (255,))
@@ -1054,6 +1168,15 @@ def _cara(dib, im, cara, e, aa, cabeza):
         if boca == "bostezo":
             dib.polygon(t([LC.girar([(5.4, 3.0)], ang, *bis)[0], LC.girar([(8.6, 2.9)], ang, *bis)[0],
                            LC.girar([(7.8, 3.6)], ang, *bis)[0]]), fill=LC.LENGUA + (255,))
+        elif boca in ("bostezo-medio", "bostezo-grande"):
+            # 1.8.1: la lengua sobre la quijada, con la punta enroscada hacia arriba, y el colmillo de abajo
+            def q(pts):
+                return t(LC.girar(pts, ang, *bis))
+            lengua = [(4.6, 2.9), (7.4, 2.6), (8.9, 2.2), (9.5, 1.5), (9.9, 2.1), (9.4, 3.2), (7.6, 3.7), (5.0, 3.6)]
+            dib.polygon(q(lengua), fill=LC.LENGUA + (255,))
+            _linea(dib, q([(5.6, 3.15), (8.4, 2.85)]), 0.28, LC.LENGUA_SOMBRA + (255,), e)
+            if boca == "bostezo-grande":
+                dib.polygon(q([(8.6, 2.5), (9.3, 2.5), (8.9, 1.5)]), fill=DIENTE + (255,))
     else:
         sonrisa = ojos == "felices" or boca == "lengua"
         if sonrisa:
@@ -1073,9 +1196,11 @@ def _cara(dib, im, cara, e, aa, cabeza):
     _linea(dib, t([(5.0, -1.9), (7.6, -1.3), (9.6, -0.6)]), 0.35, (44, 52, 72, 255), e)
     # el ojo
     almendra = [(2.0, -1.3), (2.8, -2.1), (4.2, -2.25), (5.3, -1.4), (4.4, -0.45), (3.0, -0.4)]
-    if ojos in ("abiertos", "brillosos", "tristes"):
+    if ojos in ("abiertos", "brillosos", "tristes", "somnolientos"):
         if ojos == "tristes":
             almendra = [(2.0, -1.0), (2.9, -1.55), (4.3, -1.65), (5.3, -1.2), (4.4, -0.45), (3.0, -0.4)]
+        elif ojos == "somnolientos":   # 1.8.1: con sueño (tras el bostezo): el párpado a media asta
+            almendra = [(2.0, -0.8), (2.9, -1.1), (4.3, -1.15), (5.3, -0.9), (4.4, -0.45), (3.0, -0.4)]
         mask = Image.new("L", im.size, 0)
         ImageDraw.Draw(mask).polygon(t(almendra, True), fill=255)
         capa = Image.new("RGBA", im.size, (0, 0, 0, 0))
@@ -1084,7 +1209,7 @@ def _cara(dib, im, cara, e, aa, cabeza):
         dc.polygon(t(LC.elipse_pts(4.0, -1.15, 1.0, 1.0, n=20), True), fill=LC.OJO + (255,))
         dc.polygon(t(LC.elipse_pts(4.05, -0.85, 0.75, 0.55, n=16), True), fill=LC.OJO_CLARO + (255,))
         rp = 0.62 if ojos == "brillosos" else 0.45
-        py = -0.8 if ojos == "tristes" else -1.2
+        py = {"tristes": -0.8, "somnolientos": -0.7}.get(ojos, -1.2)
         dc.polygon(t(LC.elipse_pts(4.25, py, rp, rp * 1.05, n=16), True), fill=LC.PUPILA + (255,))
         dc.polygon(t(LC.elipse_pts(4.6, py - 0.45, 0.3, 0.26, n=10), True), fill=LC.BRILLO_OJO + (255,))
         if ojos == "brillosos":
@@ -1094,16 +1219,23 @@ def _cara(dib, im, cara, e, aa, cabeza):
         if ojos == "tristes":
             _linea(dib, t([(1.5, -0.7), (2.0, -1.1), (2.9, -1.65), (4.3, -1.75), (5.4, -1.2)], True), 0.42,
                    LC.PIEL["linea"] + (255,), e)
+        elif ojos == "somnolientos":   # el párpado pesado, más grueso y del tono claro del ojo cerrado
+            _linea(dib, t([(1.5, -0.55), (2.0, -0.85), (2.9, -1.2), (4.3, -1.25), (5.4, -0.9)], True), 0.5,
+                   PARPADO + (255,), e)
         else:
             _linea(dib, t([(1.4, -0.9), (2.0, -1.4), (2.8, -2.2), (4.2, -2.35), (5.4, -1.4)], True), 0.42,
                    LC.PIEL["linea"] + (255,), e)
     elif ojos == "felices":
         _linea(dib, t([(2.2, -0.9), (3.0, -1.9), (4.2, -2.0), (5.1, -1.0)]), 0.5, PARPADO + (255,), e)
+    elif ojos == "apretados":   # 1.8.1: el bostezo: la raya sube hacia el centro (aprieta) y se arruga
+        _linea(dib, t([(1.9, -1.0), (3.0, -1.65), (4.3, -1.6), (5.4, -0.9)]), 0.55, PARPADO + (255,), e)
+        _linea(dib, t([(2.9, -0.35), (4.3, -0.3)]), 0.3, (84, 94, 120, 255), e)
     else:  # cerrados
         _linea(dib, t([(2.0, -1.4), (3.0, -0.8), (4.3, -0.8), (5.3, -1.4)]), 0.45, PARPADO + (255,), e)
     # la ceja: un mechón claro sobre el ojo
     ceja = {"tristes": [(2.6, -2.7), (4.0, -3.1), (5.0, -3.9)], "abiertos": [(2.6, -3.0), (4.0, -3.35), (5.0, -3.2)],
-            "brillosos": [(2.6, -3.2), (4.0, -3.7), (5.0, -3.5)], "felices": [(2.6, -3.0), (4.0, -3.5), (5.0, -3.3)]}
+            "brillosos": [(2.6, -3.2), (4.0, -3.7), (5.0, -3.5)], "felices": [(2.6, -3.0), (4.0, -3.5), (5.0, -3.3)],
+            "apretados": [(2.4, -3.2), (3.8, -3.9), (5.0, -3.5)], "somnolientos": [(2.6, -2.6), (4.0, -2.75), (5.0, -2.55)]}
     if ojos in ceja:
         _linea(dib, t(ceja[ojos]), 0.4, (58, 70, 100, 255), e)
     if ojos == "tristes":
@@ -1811,6 +1943,302 @@ def hoja_resumen(todas, hoy, destino):
     hoja.crop((0, 0, ANCHO, y + 26)).convert("RGB").save(destino)
 
 
+# ---------------------------------------------------------------------------
+# 1.8.1: la hoja de bostezo y rascarse (Toxic las ve antes de que entren al juego)
+# ---------------------------------------------------------------------------
+SALIDA_181 = RAIZ / "docs" / "notas-1.8.1" / "lya-poses"
+TEXTO_181 = {
+    "bostezo": ("Bostezo", "Cuando llevas un rato quieto: se sienta, abre la boca hasta atrás con los ojos apretados, "
+                "se relame y se queda con ojos de sueño.",
+                ["abre la boca", "bien abierta", "se relame", "ojos de sueño"], "puerto-noche", (40, 210)),
+    "rascarse": ("Rascarse", "De vez en cuando, en reposo: se sienta, sube la pata de atrás, se rasca detrás de la "
+                 "oreja (rápido) y se queda contenta.",
+                 ["sube la pata", "rasca: arriba", "rasca: abajo", "contenta"], "humedales-niebla", (0, 180)),
+}
+ANCHO_181 = 1520
+
+
+def _coma(v, d=1):
+    """Un número con coma decimal (como se escribe en México en los textos de Alfa)."""
+    return f"{v:.{d}f}".replace(".", ",")
+
+
+def _celda_juego(par, fondo_c=(22, 28, 25)):
+    celda = Image.new("RGBA", (CW, CH), fondo_c + (255,))
+    celda.alpha_composite(componer(*par))
+    return celda
+
+
+def _tira_juego(nombre_fondo, desde, w, h, lyas, tam, etiquetas=None, piso_margen=30):
+    """Una tira del juego (w x h, a tamaño real) con Lya en cada lugar: lyas = [(par, x)], etiquetas debajo."""
+    t = fondo(nombre_fondo, (desde[0], desde[1], desde[0] + w, desde[1] + h))
+    piso = h - piso_margen
+    for i, (par, x) in enumerate(lyas):
+        _, _, ancho, _ = poner_lya(t, par, x, piso, tam)
+        if etiquetas and etiquetas[i]:
+            texto, color = etiquetas[i]
+            texto_sombra(ImageDraw.Draw(t), (x + ancho // 2, h - 8), texto, inter("semibold", 13), color, ancla="ms")
+    return t
+
+
+def bloque_181(pose, pares):
+    """La tira de una pose nueva: sus cuadros ampliados x2, cómo pasan y a tamaño real (128 y 64) sobre el juego."""
+    nombre, que, partes, fondo_nombre, desde = TEXTO_181[pose]
+    datos = POSES_181[pose]
+    nombres = [n for n in NUEVAS_181 if n.startswith(pose)]
+    total = len(datos["cuadros"]) * datos["cada"]
+    im = Image.new("RGBA", (ANCHO_181, 600), FONDO_HOJA + (255,))
+    d = ImageDraw.Draw(im)
+    titulo(d, (0, 0), f"{nombre} · {len(nombres)} cuadros nuevos", VERDE, 28)
+    nota(d, (ANCHO_181, 10), f"uno cada {_coma(datos['cada'], 2)} s · una sola vez · {_coma(total)} s en total",
+         GRIS_NOTA, 15, "semibold", "ra")
+    nota(d, (0, 44), que, KIT["texto"], 16)
+    y = 80
+    # 1) los cuadros, ampliados x2
+    z = 2
+    cw, chh = CW * z + 24, CH * z + 46
+    for i, n in enumerate(nombres):
+        x = i * (cw + 16)
+        im.alpha_composite(caja(cw, chh, (34, 44, 38)), (x, y))
+        g = ampliar(_celda_juego(pares[n]), z, Image.LANCZOS)
+        im.alpha_composite(redondear(g, 6), (x + 12, y + 34))
+        nota(d, (x + 12, y + 9), f"{i + 1} · {partes[i]}", KIT["texto"], 14, "semibold")
+        nota(d, (x + cw - 12, y + 10), n, GRIS_NOTA, 12, "medium", "ra")
+    # 2) cómo pasan: un cuadrito por cada paso, con el número del cuadro
+    sx = len(nombres) * (cw + 16)
+    sw = ANCHO_181 - sx
+    im.alpha_composite(caja(sw, chh), (sx, y))
+    nota(d, (sx + 14, y + 9), "Así pasan (cada cuadrito es un paso):", KIT["texto"], 14, "semibold")
+    chip, sep = 26, 5
+    por_fila = (sw - 28 + sep) // (chip + sep)
+    rapidos = {2} if pose == "bostezo" else {2, 3}      # en verde, lo que más dura (o lo que se repite)
+    for k, n in enumerate(datos["cuadros"]):
+        num = nombres.index(n) + 1
+        cx = sx + 14 + (k % por_fila) * (chip + sep)
+        cy = y + 40 + (k // por_fila) * (chip + sep)
+        fill = (70, 112, 52) if num in rapidos else (52, 66, 58)
+        d.rounded_rectangle([cx, cy, cx + chip, cy + chip], radius=5, fill=fill + (255,))
+        nota(d, (cx + chip // 2, cy + chip // 2 + 1), str(num), KIT["texto"], 13, "semibold", "mm")
+    filas = -(-len(datos["cuadros"]) // por_fila)
+    yy = y + 40 + filas * (chip + sep) + 10
+    _parrafo(d, (sx + 14, yy), _ASI_PASAN[pose], sw - 28, GRIS_NOTA, 14)
+    y += chh + 18
+    # 3) a tamaño real sobre el juego, en la misma tira: a 128 (la más grande) y a 64 (la de fábrica)
+    h = 172
+    t = fondo(fondo_nombre, (desde[0], desde[1], desde[0] + ANCHO_181, desde[1] + h))
+    dt = ImageDraw.Draw(t)
+    piso = h - 30
+    for tam, x0, paso in ((128, 30, 190), (64, 880, 120)):
+        for i, n in enumerate(nombres):
+            x = x0 + i * paso
+            _, _, w, _ = poner_lya(t, pares[n], x, piso, tam)
+            texto_sombra(dt, (x + w // 2, h - 8), str(i + 1), inter("semibold", 13), KIT["texto"], ancla="ms")
+    texto_sombra(dt, (14, 12), "A 128 (la más grande)", inter("semibold", 14), VERDE)
+    texto_sombra(dt, (866, 12), "A 64 (la de fábrica)", inter("semibold", 14), VERDE)
+    dt.line([(840, 14), (840, h - 14)], fill=(150, 160, 152, 255), width=1)
+    im.alpha_composite(redondear(t, 8), (0, y))
+    y += h
+    return im.crop((0, 0, ANCHO_181, y))
+
+
+_ASI_PASAN = {
+    "bostezo": "Abre la boca y la deja bien abierta un segundo; cierra relamiéndose y se queda con ojos de sueño. "
+               "Luego, lo de antes. Hoy ya bosteza de pie al final de «estirarse»: este es otro, sentada.",
+    "rascarse": "Sube la pata y se rasca rápido seis veces (10 cuadros por segundo, lo más rápido que pasa Lya, "
+                "igual que al correr); baja la pata y se queda contenta un momento. Luego, lo de antes.",
+}
+
+
+def _parrafo(d, xy, texto, ancho, color, tam=14, alto=21):
+    """Un párrafo que se parte por palabras para caber en `ancho` px. -> y de abajo."""
+    x, y = xy
+    fu = inter("regular", tam)
+    linea = ""
+    for palabra in texto.split():
+        prueba_ = (linea + " " + palabra).strip()
+        if linea and d.textlength(prueba_, font=fu) > ancho:
+            d.text((x, y), linea, font=fu, fill=color + (255,))
+            y += alto
+            linea = palabra
+        else:
+            linea = prueba_
+    if linea:
+        d.text((x, y), linea, font=fu, fill=color + (255,))
+        y += alto
+    return y
+
+
+def medir_181(pares):
+    """Si caben en la hoja de hoy: cuántas celdas, memoria, peso en el zip (deflate 9, como empaquetar.py)
+    y que ningún cuadro nuevo toque su orilla. -> (dict, hoja de muestra RGBA con los nuevos puestos)."""
+    import io
+    import zipfile
+    pelo = Image.open(MEDIA_LYA / "lya-cuerpo.tga").convert("RGBA")
+    borde = Image.open(MEDIA_LYA / "lya-cuerpo-borde.tga").convert("RGBA")
+    hoy = len(LC.orden_lua())
+    total = (HOJA_JUEGO[0] // PASO_JUEGO) * (HOJA_JUEGO[1] // PASO_JUEGO)
+
+    def zipeado(*ims):
+        b = io.BytesIO()
+        with zipfile.ZipFile(b, "w", zipfile.ZIP_DEFLATED, compresslevel=9) as z:
+            for i, im in enumerate(ims):
+                t = io.BytesIO()
+                im.save(t, format="TGA")
+                z.writestr(f"{i}.tga", t.getvalue())
+        return len(b.getvalue())
+    antes = zipeado(pelo, borde)
+    pelo2, borde2 = pelo.copy(), borde.copy()
+    sucios = []
+    for k, n in enumerate(NUEVAS_181):
+        i = hoy + k
+        x, y = (i % COLS_JUEGO) * PASO_JUEGO, (i // COLS_JUEGO) * PASO_JUEGO
+        p, b = pares[n]
+        if orilla_limpia(p) or orilla_limpia(b):
+            sucios.append(n)
+        pelo2.paste(p, (x, y))
+        borde2.paste(b, (x, y))
+    despues = zipeado(pelo2, borde2)
+    m = {"hoy": hoy, "nuevas": len(NUEVAS_181), "despues": hoy + len(NUEVAS_181), "celdas": total,
+         "libres": total - hoy - len(NUEVAS_181), "memoria": 2 * HOJA_JUEGO[0] * HOJA_JUEGO[1] * 4,
+         "zip_antes": antes, "zip_despues": despues, "sucios": sucios, "cuadro": (CW, CH), "paso": PASO_JUEGO,
+         "hoja": HOJA_JUEGO}
+    muestra = Image.new("RGBA", HOJA_JUEGO, (13, 17, 15, 255))
+    muestra.alpha_composite(componer(pelo2, borde2))
+    return m, muestra
+
+
+def _seccion_caben(m, muestra):
+    """La hoja de texturas con las celdas nuevas marcadas y las cuentas."""
+    lado = 448
+    im = Image.new("RGBA", (ANCHO_181, lado + 60), FONDO_HOJA + (255,))
+    d = ImageDraw.Draw(im)
+    titulo(d, (0, 0), "¿Caben en las hojas de hoy? Sí", VERDE, 28)
+    y = 48
+    chica = muestra.resize((lado, lado), Image.LANCZOS)
+    dc = ImageDraw.Draw(chica)
+    paso = lado / (HOJA_JUEGO[0] / PASO_JUEGO)
+    for i in range(m["celdas"]):
+        x0, y0 = (i % COLS_JUEGO) * paso, (i // COLS_JUEGO) * paso
+        caja_c = [x0 + 1, y0 + 1, x0 + paso - 2, y0 + paso - 2]
+        if i >= m["despues"]:
+            dc.rectangle(caja_c, outline=(90, 104, 96, 255), width=1)
+            dc.text((x0 + paso / 2, y0 + paso / 2), "libre", font=inter("medium", 11), fill=(120, 134, 124, 255), anchor="mm")
+        elif i >= m["hoy"]:
+            dc.rectangle(caja_c, outline=VERDE + (255,), width=2)
+        else:
+            dc.rectangle(caja_c, outline=(52, 66, 58, 255), width=1)
+    im.alpha_composite(caja(lado + 16, lado + 16, (34, 44, 38)), (0, y - 8))
+    im.alpha_composite(chica, (8, y))
+    x = lado + 48
+    mib = m["memoria"] / 1048576
+    lineas = [
+        (f"Hoy: {m['hoy']} cuadros en {m['celdas']} celdas (8 × 8, una cada {m['paso']} texeles) de dos hojas de "
+         f"{m['hoja'][0]} × {m['hoja'][1]}.", KIT["texto"]),
+        (f"Con bostezo (4) y rascarse (4): {m['despues']} de {m['celdas']}. Quedan {m['libres']} celdas libres.", KIT["texto"]),
+        (f"Memoria: la misma, {_coma(mib, 0)} MiB las dos hojas (TGA de 32 bits). No hace falta otra hoja.", VERDE),
+        (f"Cada cuadro: {m['cuadro'][0]} × {m['cuadro'][1]} texeles, con su margen vacío"
+         + (" (ninguno toca su orilla)." if not m["sucios"] else f" (tocan su orilla: {', '.join(m['sucios'])})."),
+         KIT["texto"]),
+        (f"En el zip: {m['zip_antes'] // 1024} KiB → {m['zip_despues'] // 1024} KiB (+{(m['zip_despues'] - m['zip_antes']) // 1024} KiB, "
+         "medido con la compresión de empaquetar.py).", KIT["texto"]),
+        ("Poses: 14 → 16. En verde, las celdas nuevas; abajo a la derecha, las libres.", GRIS_NOTA),
+    ]
+    for texto, color in lineas:
+        nota(d, (x, y + 6), texto, color, 16)
+        y += 34
+    return im
+
+
+def hoja_poses_181(carpeta=SALIDA_181):
+    """Escribe hoja.png (todo junto), bostezo.png y rascarse.png (una tira por pose) y bostezo.gif y
+    rascarse.gif (cómo se mueve, a 128 sobre el juego). No toca src/. -> código de salida."""
+    carpeta.mkdir(parents=True, exist_ok=True)
+    pares = {n: pintar_juego(n, rec) for n, rec in cuadros_181()}
+    recs = dict(cuadros_juego())
+    hoy = {n: pintar_juego(n, recs[n]) for n in ("quieta1", "sentada1", "estirarse3")}
+    m, muestra = medir_181(pares)
+    if m["sucios"]:
+        print("se salen del cuadro (la orilla debe quedar vacía):", ", ".join(m["sucios"]))
+        return 1
+    M = 40
+    hoja = Image.new("RGBA", (ANCHO_181 + 2 * M, 4000), FONDO_HOJA + (255,))
+    d = ImageDraw.Draw(hoja)
+    titulo(d, (M, 26), "Lya · bostezo y rascarse (1.8.1)", VERDE, 40)
+    nota(d, (M, 84), "Dos poses nuevas en la ilustración lisa que ya está en el juego: la misma loba negra, su pañoleta "
+         "verde con el rombo y sus ojos ámbar.", KIT["texto"], 17)
+    nota(d, (M, 108), "Cada una sale como mucho una vez cada 10 minutos. Todo va sobre fotos del juego a tamaño real de "
+         "una pantalla de 1920 × 1080; los cuadros, ampliados ×2.", GRIS_NOTA, 16)
+    y = 152
+    # 1) junto a las de hoy, a 64 y a 128
+    nota(d, (M, y), "Junto a las de hoy, a tamaño real: Lya a 64 (la de fábrica) y a 128 (la más grande).",
+         KIT["texto"], 16, "semibold")
+    y += 30
+    cuales = [(hoy["quieta1"], ("quieta · hoy", KIT["texto"])), (hoy["sentada1"], ("sentada · hoy", KIT["texto"])),
+              (hoy["estirarse3"], ("estirarse (su bostezo de pie) · hoy", KIT["texto"])),
+              (pares["bostezo2"], ("bostezo · nueva", VERDE)), (pares["rascarse2"], ("rascarse · nueva", VERDE))]
+    for tam, nombre_fondo, desde, h in ((64, "campo-niebla", (0, 300), 118), (128, "menethil-puerta", (0, 170), 176)):
+        slot = ANCHO_181 // len(cuales)
+        w = round(LC.W * tam / 64)
+        lyas = [(par, i * slot + (slot - w) // 2) for i, (par, _) in enumerate(cuales)]
+        t = _tira_juego(nombre_fondo, desde, ANCHO_181, h, lyas, tam, [e for _, e in cuales])
+        texto_sombra(ImageDraw.Draw(t), (ANCHO_181 - 12, 10), f"a {tam}", inter("semibold", 14), KIT["texto"], ancla="ra")
+        hoja.alpha_composite(redondear(t, 8), (M, y))
+        y += h + 12
+    y += 28
+    # 2) cada pose, con sus cuadros en fila
+    for pose in ("bostezo", "rascarse"):
+        b = bloque_181(pose, pares)
+        tira = Image.new("RGBA", (b.width + 2 * 24, b.height + 2 * 24), FONDO_HOJA + (255,))
+        tira.alpha_composite(b, (24, 24))
+        tira.convert("RGB").save(carpeta / f"{pose}.png")
+        hoja.alpha_composite(b, (M, y))
+        y += b.height + 44
+    # 3) si caben
+    c = _seccion_caben(m, muestra)
+    hoja.alpha_composite(c, (M, y))
+    y += c.height + 30
+    hoja.crop((0, 0, ANCHO_181 + 2 * M, y)).convert("RGB").save(carpeta / "hoja.png")
+    for pose in ("bostezo", "rascarse"):
+        animacion_181(pose, pares, hoy["quieta1"], carpeta / f"{pose}.gif")
+    print("hoja:", carpeta / "hoja.png")
+    print(f"caben: {m['hoy']} + {m['nuevas']} = {m['despues']} de {m['celdas']} celdas ({m['libres']} libres); "
+          f"memoria {m['memoria'] // 1048576} MiB igual; zip {m['zip_antes'] // 1024} -> {m['zip_despues'] // 1024} KiB")
+    return 0
+
+
+def animacion_181(pose, pares, quieta, destino, tam=128):
+    """Un GIF de la pose a tamaño real sobre el juego: quieta 1 s, la pose con sus tiempos y quieta otra vez."""
+    _, _, _, fondo_nombre, desde = TEXTO_181[pose]
+    datos = POSES_181[pose]
+    w, h = 300, 170
+    base = fondo(fondo_nombre, (desde[0] + 200, desde[1], desde[0] + 200 + w, desde[1] + h))
+    pasos = [(quieta, 1000)] + [(pares[n], round(datos["cada"] * 1000)) for n in datos["cuadros"]] + [(quieta, 1200)]
+    cuadros, tiempos = [], []
+    x0, piso = (w - 120) // 2, h - 24
+    for par, ms in pasos:
+        t = base.copy()
+        poner_lya(t, par, x0, piso, tam)
+        cuadros.append(t.convert("RGB"))
+        tiempos.append(ms)
+    # Una sola paleta para todos los cuadros (que el fondo no parpadee): 168 colores del fondo, 64 de
+    # Lya y los de sus detalles chicos, fijos (si no, el ámbar de los ojos y la lengua se pierden).
+    caja_lya = (x0 - 10, piso - 120, x0 + 130, piso + 10)
+    lya = Image.new("RGB", (caja_lya[2] - caja_lya[0], (caja_lya[3] - caja_lya[1]) * len(cuadros)))
+    for i, c in enumerate(cuadros):
+        lya.paste(c.crop(caja_lya), (0, i * (caja_lya[3] - caja_lya[1])))
+    fijos = [LC.OJO, LC.OJO_CLARO, LC.OJO_OSCURO, LC.BRILLO_OJO, LC.PUPILA, LC.LENGUA, LC.LENGUA_SOMBRA, BOCA,
+             DIENTE, PARPADO, OREJA, OREJA_HONDO, (255, 170, 186), (206, 92, 116), (150, 56, 80), (246, 255, 232),
+             (214, 240, 196), (168, 212, 146), (110, 138, 196), (58, 70, 100), (196, 150, 90), (120, 90, 70),
+             (230, 239, 228), (163, 177, 164)]
+    colores = (base.convert("RGB").quantize(colors=168, method=Image.Quantize.MEDIANCUT).getpalette()[:168 * 3]
+               + lya.quantize(colors=64, method=Image.Quantize.MEDIANCUT).getpalette()[:64 * 3]
+               + [v for c in fijos for v in c])
+    pal = Image.new("P", (1, 1))
+    pal.putpalette(colores + [0] * (768 - len(colores)))
+    gif = [c.quantize(palette=pal, dither=Image.Dither.NONE) for c in cuadros]
+    gif[0].save(destino, save_all=True, append_images=gif[1:], duration=tiempos, loop=0, optimize=False)
+
+
 def peso_texturas(n_cuadros, w, h):
     """Lo que pesan las dos hojas (pelaje y borde) en TGA de 32 bits, en potencias de 2: (ancho, alto, bytes)."""
     def pot(v):
@@ -1831,6 +2259,8 @@ def main():
     args = [a for a in sys.argv[1:] if not a.startswith("--")]
     if "--juego" in sys.argv:
         return hojas_juego(muestra=pathlib.Path(args[0]) if args else None)
+    if "--poses" in sys.argv:
+        return hoja_poses_181(pathlib.Path(args[0]) if args else SALIDA_181)
     carpeta = pathlib.Path(args[0]) if args else SALIDA
     if "--prueba" in sys.argv:
         prueba(carpeta)

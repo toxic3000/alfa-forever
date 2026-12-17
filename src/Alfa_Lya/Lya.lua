@@ -2,7 +2,7 @@
 --
 -- Lya es una loba negra de perfil, con su pañoleta verde de Alfa. 1.8.0: en
 -- ilustración lisa (tools/lya_hd.py --juego, sobre las poses de
--- tools/lya_cuerpo.py): dos hojas de 1024 x 1024 con 53 cuadros de 120 x 108
+-- tools/lya_cuerpo.py): dos hojas de 1024 x 1024 con 61 cuadros de 120 x 108
 -- texeles (el doble de detalle que el dibujo de 60 x 54 de antes; cada cuadro
 -- empieza cada 128 texeles, con margen vacío para el filtro), una con el pelaje,
 -- la pañoleta y la salchicha (Media/lya-cuerpo) y otra en blanco con su
@@ -30,8 +30,10 @@
 --   (enroscada, con sus "z"), aullar, saltar y estirarse (la reverencia y un
 --   bostezo). 1.8.0: feliz (la cola que se menea y la lengua), triste (sentada,
 --   las orejas caídas), comer (la salchicha del suelo, una vez) y olfatear (la
---   nariz al suelo). Parpadea con otro temporizador al azar. En combate se queda
---   quieta y tenue; oculta, todo se detiene.
+--   nariz al suelo). 1.8.1: bostezo (sentada, cuando llevas un rato quieto:
+--   Cerebro.lua) y rascarse (detrás de la oreja, entre globos), cada una como
+--   mucho una vez cada 10 min (CADA_TANTO). Parpadea con otro temporizador al
+--   azar. En combate se queda quieta y tenue; oculta, todo se detiene.
 --
 -- 1.8.0: el globo lleva una colita (Media/lya-colita y su borde, de
 -- tools/lya_hd.py) que sale de su borde de abajo hacia la cabeza de Lya y se
@@ -49,7 +51,9 @@
 --   M.UI.Dormir(si)  M.UI.Dormida()  M.UI.Saltar()  M.UI.Aullar()  M.UI.Combate(si)
 --   M.UI.Gesto()                 un gesto sin palabras (un saltito, ponerse atenta)
 --   M.UI.Pose(nombre, segundos)  una pose un rato y de vuelta a quieta; sin nombre,
---                                una al azar del momento (cola, correr, estirarse, sentada)
+--                                una al azar del momento (cola, correr, estirarse, sentada, rascarse);
+--                                false si no se pudo (oculta, en combate, o 1.8.1: con su freno puesto)
+--   M.UI.Toca(nombre)            1.8.1: si esa pose ya puede salir (bostezo y rascarse: 10 min de freno)
 
 local ADDON, M = ...
 local N = AlfaNucleo
@@ -58,6 +62,7 @@ local L = M.L
 local ID = M.ID
 
 local floor, max, min, random, type, tonumber, ipairs = math.floor, math.max, math.min, math.random, type, tonumber, ipairs
+local function ahora() return GetTime and GetTime() or 0 end
 
 local UI = {}
 M.UI = UI
@@ -96,6 +101,9 @@ local ORDEN = {
 	"triste1", "triste2", "triste1-parpadeo", "triste2-parpadeo",
 	"comer1", "comer2", "comer3", "comer4",
 	"olfatear1", "olfatear2", "olfatear3",
+	-- 1.8.1
+	"bostezo1", "bostezo2", "bostezo3", "bostezo4",
+	"rascarse1", "rascarse2", "rascarse3", "rascarse4",
 }
 local CELDA = {}
 for i, n in ipairs(ORDEN) do CELDA[n] = i - 1 end
@@ -120,6 +128,14 @@ local POSES = {
 	comer     = { cada = 0.22, unaVez = true, "comer1", "comer2", "comer2", "comer3", "comer2", "comer3",
 		"comer4", "comer4", "comer4", "comer4" },
 	olfatear  = { cada = 0.18, "olfatear1", "olfatear2", "olfatear3", "olfatear2" },
+	-- 1.8.1: bostezo (abre, bien abierta 1 s, se relame, ojos de sueño) y
+	-- rascarse (sube la pata, seis rasqueos, la baja y se queda contenta)
+	bostezo   = { cada = 0.22, unaVez = true, "bostezo1", "bostezo2", "bostezo2", "bostezo2", "bostezo2",
+		"bostezo2", "bostezo1", "bostezo3", "bostezo3", "bostezo4", "bostezo4", "bostezo4", "bostezo4", "bostezo4" },
+	rascarse  = { cada = 0.1, unaVez = true, "rascarse1", "rascarse2", "rascarse3", "rascarse2", "rascarse3",
+		"rascarse2", "rascarse3", "rascarse2", "rascarse3", "rascarse2", "rascarse3", "rascarse2", "rascarse3",
+		"rascarse1", "rascarse4", "rascarse4", "rascarse4", "rascarse4", "rascarse4", "rascarse4", "rascarse4",
+		"rascarse4" },
 }
 -- 1.8.0: la pose de cada cara mientras habla (c.cara; Voz.lua).
 local CARAS = { feliz = "feliz", triste = "triste", atenta = "atenta" }
@@ -127,7 +143,12 @@ local CARAS = { feliz = "feliz", triste = "triste", atenta = "atenta" }
 local DURA = { cola = 2.4, correr = 2.4, sentada = 8, pedir = 4, aullar = 3.5, atenta = 3, dormir = 8,
 	feliz = 3, triste = 6, olfatear = 3 }
 -- Las del momento, para que se sienta viva entre globos.
-local DEL_MOMENTO = { "cola", "correr", "estirarse", "sentada" }
+local DEL_MOMENTO = { "cola", "correr", "estirarse", "sentada", "rascarse" }
+-- 1.8.1: las que no deben cansar salen como mucho una vez cada tanto (s); si
+-- su voz las pide con el freno puesto, hace la de antes (EN_SU_LUGAR).
+local CADA_TANTO = { bostezo = 600, rascarse = 600 }
+local EN_SU_LUGAR = { bostezo = "estirarse", rascarse = "sentada" }
+local ultimaVez = {}
 
 local f, g                       -- Lya y su globo
 local fondo = "quieta"           -- la pose de fondo: quieta o dormir
@@ -307,16 +328,33 @@ end
 local function llegando() return f and f.Llegada and f.Llegada:IsPlaying() or false end
 function UI.Llegando() return llegando() and true or false end
 
+-- 1.8.1: si la pose ya puede salir (las de CADA_TANTO, una vez cada tanto).
+function UI.Toca(nombre)
+	local t, antes = CADA_TANTO[nombre], ultimaVez[nombre]
+	return not (t and antes and ahora() - antes < t)
+end
+
+-- Una del momento al azar, de las que ya pueden salir (rascarse es rápido: con
+-- «Menos movimiento», no).
+local function delMomento()
+	local lista = {}
+	for _, n in ipairs(DEL_MOMENTO) do
+		if UI.Toca(n) and not (n == "rascarse" and K.MenosMovimiento()) then lista[#lista + 1] = n end
+	end
+	return #lista > 0 and lista[random(#lista)] or nil
+end
+
 function UI.Pose(nombre, segundos)
 	if not (f and f:IsVisible()) or combate or llegando() then return false end
 	if nombre == nil then
 		if dormida or UI.Hablando() then return false end
 		-- 1.3.8: de noche, tranquila (HoraReal.lua): se sienta o se estira.
 		-- 1.4.3 (76): y según su ánimo (Animo.lua): contenta, cansada o preocupada.
-		nombre = (M.Animo and M.Animo.Pose()) or (M.HoraReal and M.HoraReal.Pose()) or DEL_MOMENTO[random(#DEL_MOMENTO)]
+		nombre = (M.Animo and M.Animo.Pose()) or (M.HoraReal and M.HoraReal.Pose()) or delMomento()
 	end
 	local p = POSES[nombre]
-	if not p then return false end
+	if not p or not UI.Toca(nombre) then return false end
+	if CADA_TANTO[nombre] then ultimaVez[nombre] = ahora() end
 	-- "quieta" deja la pose de ahora; "dormir" es una siesta (no la despierta)
 	if nombre == "quieta" then terminarPasajera() return true end
 	if nombre ~= "dormir" and dormida then UI.Dormir(false) end
@@ -1129,13 +1167,15 @@ function UI.Hablar(c)
 	local pose = type(c.pose) == "string" and POSES[c.pose] and c.pose or nil
 	-- 1.8.0: la pose de lo que hace (*se estira y bosteza*) o la de su cara
 	-- (feliz menea la cola, triste se sienta con las orejas caídas); las de una
-	-- vez (estirarse, buscarse la cola, comer) pasan y vuelve a la de su cara o
-	-- a la de hablar. Con «Menos movimiento», ninguna.
+	-- vez (estirarse, buscarse la cola, comer; 1.8.1: bostezo y rascarse) pasan
+	-- y vuelve a la de su cara o a la de hablar. Con «Menos movimiento», ninguna.
 	local unaVez, brinca
 	if not pose and not menos then
 		local p = c.poseAccion or CARAS[c.cara]
+		-- 1.8.1: con su freno puesto, la de antes (lo dicho y lo hecho no chocan)
+		if EN_SU_LUGAR[p] and not UI.Toca(p) then p = EN_SU_LUGAR[p] end
 		if p == "saltar" then brinca = true
-		elseif p == "cola" or p == "estirarse" or p == "comer" then unaVez = p
+		elseif p == "cola" or p == "estirarse" or p == "comer" or p == "bostezo" or p == "rascarse" then unaVez = p
 		elseif type(p) == "string" and POSES[p] then pose = p end
 		if (unaVez or brinca) and CARAS[c.cara] then pose = CARAS[c.cara] end
 	end

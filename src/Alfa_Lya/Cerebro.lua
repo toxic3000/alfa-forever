@@ -35,7 +35,7 @@ local UI = M.UI
 local F = M.FRASES
 
 local type, tonumber, ipairs, pairs, pcall, rawget, format = type, tonumber, ipairs, pairs, pcall, rawget, string.format
-local floor, max, min, random = math.floor, math.max, math.min, math.random
+local floor, max, min, random, abs = math.floor, math.max, math.min, math.random, math.abs
 
 local Ce = {}
 M.Cerebro = Ce
@@ -1023,6 +1023,28 @@ local function revisarSueno()
 	UI.Dormir(dormir)
 end
 
+-- 1.8.1: si llevas QUIETO_BOSTEZO s en el mismo lugar, bosteza (como mucho una
+-- vez cada 10 min: el freno es de UI.Pose). Solo compara tu posición
+-- (N.MiPosicion, nada secreto) en cada latido; fuera de combate, contigo vivo
+-- y ella sin hablar ni dormida. -> true si bostezó.
+local QUIETO_BOSTEZO = 120
+local quieto = {}
+local function revisarQuieta()
+	local m, x, y
+	if N.MiPosicion then m, x, y = N.MiPosicion() end
+	m, x, y = num(m), num(x), num(y)
+	local t = ahora()
+	if not (m and x and y) then quieto.m = nil return false end
+	if quieto.m ~= m or abs(quieto.x - x) > 0.03 or abs(quieto.y - y) > 0.03 then
+		quieto.m, quieto.x, quieto.y, quieto.desde = m, x, y, t
+		return false
+	end
+	if t - quieto.desde < QUIETO_BOSTEZO or UI.Dormida() or UI.Hablando() or enCombate()
+		or (UnitIsDeadOrGhost and si(UnitIsDeadOrGhost("player"))) then return false end
+	if UI.Pose("bostezo") then quieto.desde = t return true end
+	return false
+end
+
 ---------------------------------------------------------------------------
 -- El latido (solo con Lya a la vista): sueño, sesión larga y un consejo
 -- suelto tras un buen rato sin hablar.
@@ -1052,6 +1074,7 @@ local function latido()
 	-- minuto, hasta en «Cuando la llame»): te espera en Hoy («Mientras entrabas»)
 	-- y con un clic en ella («¿Qué hay de nuevo?»).
 	revisarSueno()
+	if revisarQuieta() then return end
 	if not UI.Dormida() and not enCombate() then
 		-- 1.4.3: lo de los módulos nuevos (el descanso, tus logros, lo esencial,
 		-- los ajustes de tu nivel): uno por latido, el primero que hable.
