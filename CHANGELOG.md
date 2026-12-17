@@ -1,18 +1,54 @@
 # Cambios de Alfa
 
-## 1.8.1 — (título) (17/12/2026)
+## 1.8.1 — Encontrar qué hacer (17/12/2026)
 
-(Una línea de qué trae.)
+Lo que pediste para esta versión: buscar un objeto y ver las misiones para conseguirlo, misiones recomendadas por lo que te dan, un lanzador con lo importante para decidir si vas (zona, nivel, bando, ruta) que cambie tu seguimiento, y que el punteado del mapa no saque varios caminos.
 
 **Español**
 
-*Arreglos de lo que viste en el juego*
-- 
+*Para ti (Misiones)*
+- **Una pestaña nueva en Misiones**, entre Mis misiones y Mazmorras, con cuatro filtros: Subir de nivel, Objetos para ti, Cadenas, y Mazmorras y oro.
+- **Cada renglón dice lo que necesitas para decidir:** la zona y sus niveles en el color de tu nivel, de quién es la zona (disputada, del otro bando o santuario), a cuántos minutos está, lo que ganas (experiencia, oro o el premio y si te mejora) y el peligro (élite, de grupo, nivel alto).
+- **«Ir» cambia tu seguimiento**: el recuadro y la flecha te llevan, y al terminar vuelves a lo que seguías.
+- **Nada repetido:** lo que ya llevas en tu registro está en Mis misiones y no sale aquí. La lista se arma una sola vez, en el fondo, y «Misiones para ti» de «Llévame a…» lee la misma.
+
+*De un objeto a sus misiones (Enciclopedia)*
+- **«Cómo conseguirlo»** en la ficha de un objeto que dan las misiones: las misiones en orden, desde la primera que te falta hasta la que te lo da, con su nivel, zona y cómo vas (hecha, en tu registro, te falta, te faltan niveles). Con «Seguir esta cadena» y, si hay otra forma, «Otra forma: N misiones en…».
+- **«Guíame»** te lleva a la primera misión que te falta y te dice cuántas son.
+- **Lo de Forever:** Alfa aprende lo que dan las misiones de Forever al abrirlas y lo comparte con tu manada (cuenta cuando dos lobos dicen lo mismo). Así llegan al buscador cosas como el saco de dormir.
+- **De quién es cada zona**, leído del juego: de 17 zonas a 50, y 11 pueblos neutrales.
+
+*El mapa y la flecha*
+- **Un solo camino:** el barco entre continentes ya no se dibuja tierra adentro, la ruta ya no sale dos veces en el mapa de Alfa, y «Tu camino de hoy» no anota lo que hace un barco o un grifo y se ve más tenue.
+- **Nada tapa tu flecha ni la meta**: la ruta deja un hueco alrededor de las dos en los tres mapas.
+- **Al entrar con una ruta**, la flecha encuentra tu camino en unos 3 segundos (antes, 8). `/alfa rendimiento` dice cuánto fue esperar y cuánto buscar.
+- **Minimapa:** una misión que dan varios PNJ sale en las zonas de todos.
+
+*Lya*
+- **Bosteza** si te quedas quieto un rato y **se rasca** detrás de la oreja de vez en cuando (cada una, como mucho una vez cada 10 minutos).
 
 **English**
 
-*Fixes for what you saw in the game*
-- 
+*For you (Quests)*
+- **A new tab in Quests**, between My quests and Dungeons, with four filters: Level up, Items for you, Chains, and Dungeons and gold.
+- **Each row tells you what you need to decide:** the zone and its levels in your level's color, who holds the zone (contested, the other faction's or a sanctuary), how many minutes away it is, what you gain (experience, gold, or the reward and whether it's an upgrade) and the danger (elite, group, high level).
+- **"Go" changes your tracking**: the tracker box and the arrow take you there, and when it's done you go back to what you were following.
+- **Nothing repeated:** what's already in your quest log stays in My quests and doesn't show here. The list is built once, in the background, and "Quests for you" in "Take me to…" reads the same one.
+
+*From an item to its quests (Encyclopedia)*
+- **"How to get it"** on the card of an item that quests give: the quests in order, from the first one you're missing to the one that gives it, with their level, zone and your progress (done, in your log, missing, levels missing). With "Follow this chain" and, if there's another way, "Another way: N quests in…".
+- **"Guide me"** takes you to the first quest you're missing and tells you how many there are.
+- **Forever content:** Alfa learns what Forever quests reward when you open them and shares it with your pack (it counts once two wolves say the same). That's how things like the sleeping bag reach the search.
+- **Who holds each zone**, read from the game: from 17 zones to 50, plus 11 neutral towns.
+
+*The map and the arrow*
+- **A single path:** the boat between continents is no longer drawn inland, the route no longer shows twice on Alfa's map, and "Your path today" doesn't record what a boat or a gryphon does and looks fainter.
+- **Nothing covers your arrow or the goal**: the route leaves a gap around both on all three maps.
+- **When you log in with a route**, the arrow finds your path in about 3 seconds (it used to take 8). `/alfa rendimiento` tells how much was waiting and how much was searching.
+- **Minimap:** a quest given by several NPCs shows in all of their zones.
+
+*Lya*
+- **She yawns** if you stay still for a while and **scratches** behind her ear now and then (each at most once every 10 minutes).
 
 ## 1.8.0 — Lya nueva y tus tiradas (17/12/2026)
 

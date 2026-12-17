@@ -35,6 +35,14 @@ M.NOVEDADES = {
 -- prueba_156_ruido.lua) fallan si la versión de tools/alfa.json no trae la suya.
 ---------------------------------------------------------------------------
 M.NOTAS = {
+	{ version = "1.8.1", titulo = "Encontrar qué hacer", puntos = {
+		{ "ic-misiones", "Para ti, en Misiones: qué hacer ahora, con su zona, niveles, de quién es la zona, a cuántos minutos, lo que ganas y el peligro. «Ir» cambia tu seguimiento.", "rutas" },
+		{ "ic-enciclopedia", "En la Enciclopedia, un objeto te dice cómo conseguirlo: las misiones en orden desde la primera que te falta, y «Seguir esta cadena».", "enciclopedia" },
+		{ "ic-manada", "Alfa aprende lo que dan las misiones de Forever al abrirlas y lo comparte con tu manada: así llegan al buscador cosas como el saco de dormir.", "enciclopedia" },
+		{ "ic-mapa", "La ruta del mapa, un solo camino: el barco ya no se dibuja tierra adentro ni la ruta dos veces, y nada tapa tu flecha ni la meta." },
+		{ "ic-flecha", "Al entrar al juego con una ruta, la flecha encuentra tu camino en unos 3 segundos (antes, 8).", "rutas" },
+		{ "ic-lobo", "Lya bosteza si te quedas quieto un rato, y de vez en cuando se rasca detrás de la oreja." },
+	} },
 	{ version = "1.8.0", titulo = "Lya nueva y tus tiradas", puntos = {
 		{ "ic-mazmorra", "Tiradas a la vista: junto a la ventana de tirada ves quién pidió dado, moneda o pasó, con su número y quién va ganando. Quedan en Mazmorras > Tiradas.", "mazmorras" },
 		{ "ic-lobo", "Lya nueva: dibujada con más detalle, con poses nuevas (feliz, triste, comiendo y olfateando), y su globo apunta a ella." },

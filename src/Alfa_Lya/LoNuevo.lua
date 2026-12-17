@@ -190,6 +190,10 @@ Ln.PUNTOS = {
 	-- 1.8.0: tus tiradas y Lya nueva.
 	{ version = "1.8.0", icono = "ic-mazmorra", modulo = "mazmorras", texto = "En grupo, junto a cada tirada te digo quién pidió dado, moneda o pasó, y con qué número. Lo guardo en Mazmorras > Tiradas.", peso = 8 },
 	{ version = "1.8.0", icono = "ic-lobo", texto = "¿Me ves distinta? Me dibujaron de nuevo, y ahora mi globo te dice que la que habla soy yo.", peso = 7 },
+	-- 1.8.1: encontrar qué hacer.
+	{ version = "1.8.1", icono = "ic-misiones", modulo = "rutas", texto = "¿No sabes qué hacer? En Misiones > Para ti te junto lo que más te conviene, con su zona y su premio. Dale a «Ir» y te llevo.", peso = 8,
+		ver = abrir(function() N.Abrir("parati") end) },
+	{ version = "1.8.1", icono = "ic-lobo", texto = "Cuando te quedas quieto un rato, a veces bostezo; y de vez en cuando me rasco detrás de la oreja.", peso = 6 },
 }
 for _, p in ipairs(Ln.PUNTOS) do p.version = p.version or "1.4.3" p.propio = true end
 

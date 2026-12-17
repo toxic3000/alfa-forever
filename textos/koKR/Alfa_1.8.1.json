@@ -1,1 +1,11 @@
-{}
+{
+  "Encontrar qué hacer": "할 일 찾기",
+  "Para ti, en Misiones: qué hacer ahora, con su zona, niveles, de quién es la zona, a cuántos minutos, lo que ganas y el peligro. «Ir» cambia tu seguimiento.": "퀘스트의 추천: 지금 할 일을 지역, 레벨, 지역의 주인, 몇 분 거리인지, 얻는 것과 위험과 함께 보여 줍니다. \"이동\"을 누르면 추적이 바뀝니다.",
+  "En la Enciclopedia, un objeto te dice cómo conseguirlo: las misiones en orden desde la primera que te falta, y «Seguir esta cadena».": "백과사전에서 아이템이 얻는 방법을 알려 줍니다: 빠진 첫 퀘스트부터 순서대로, 그리고 \"이 연계 따라가기\".",
+  "Alfa aprende lo que dan las misiones de Forever al abrirlas y lo comparte con tu manada: así llegan al buscador cosas como el saco de dormir.": "Alfa는 Forever 퀘스트를 열 때 보상을 배우고 무리와 공유합니다: 그렇게 침낭 같은 것이 검색에 나타납니다.",
+  "La ruta del mapa, un solo camino: el barco ya no se dibuja tierra adentro ni la ruta dos veces, y nada tapa tu flecha ni la meta.": "지도의 경로는 하나의 길: 배가 더 이상 내륙에 그려지지 않고 경로가 두 번 그려지지 않으며, 화살표와 목표를 가리지 않습니다.",
+  "Al entrar al juego con una ruta, la flecha encuentra tu camino en unos 3 segundos (antes, 8).": "경로를 둔 채 접속하면 화살표가 약 3초 만에 길을 찾습니다(이전에는 8초).",
+  "Lya bosteza si te quedas quieto un rato, y de vez en cuando se rasca detrás de la oreja.": "잠시 가만히 있으면 리아가 하품을 하고, 가끔 귀 뒤를 긁습니다.",
+  "¿No sabes qué hacer? En Misiones > Para ti te junto lo que más te conviene, con su zona y su premio. Dale a «Ir» y te llevo.": "뭘 할지 모르겠나요? 퀘스트 > 추천에 지역과 보상과 함께 가장 좋은 것을 모아 둘게요. \"이동\"을 누르면 데려다줄게요.",
+  "Cuando te quedas quieto un rato, a veces bostezo; y de vez en cuando me rasco detrás de la oreja.": "잠시 가만히 있으면 가끔 하품을 하고, 이따금 귀 뒤를 긁어요."
+}

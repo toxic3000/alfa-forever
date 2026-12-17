@@ -1626,6 +1626,14 @@ M.EN["Inicio"] = "Home"
 M.EN["Oficios y oro"] = "Trades and gold"
 M.EN["Mi personaje"] = "My character"
 
+-- 1.8.1: las notas de la versión
+M.EN["Encontrar qué hacer"] = "Finding what to do"
+M.EN["Para ti, en Misiones: qué hacer ahora, con su zona, niveles, de quién es la zona, a cuántos minutos, lo que ganas y el peligro. «Ir» cambia tu seguimiento."] = "For you, in Quests: what to do now, with its zone, levels, who holds the zone, how many minutes away, what you gain and the danger. «Go» changes your tracking."
+M.EN["En la Enciclopedia, un objeto te dice cómo conseguirlo: las misiones en orden desde la primera que te falta, y «Seguir esta cadena»."] = "In the Encyclopedia, an item tells you how to get it: the quests in order from the first one you're missing, and «Follow this chain»."
+M.EN["Alfa aprende lo que dan las misiones de Forever al abrirlas y lo comparte con tu manada: así llegan al buscador cosas como el saco de dormir."] = "Alfa learns what Forever quests reward when you open them and shares it with your pack: that's how things like the sleeping bag reach the search."
+M.EN["La ruta del mapa, un solo camino: el barco ya no se dibuja tierra adentro ni la ruta dos veces, y nada tapa tu flecha ni la meta."] = "The route on the map, a single path: the boat is no longer drawn inland nor the route twice, and nothing covers your arrow or the goal."
+M.EN["Al entrar al juego con una ruta, la flecha encuentra tu camino en unos 3 segundos (antes, 8)."] = "When you log in with a route, the arrow finds your path in about 3 seconds (it used to take 8)."
+M.EN["Lya bosteza si te quedas quieto un rato, y de vez en cuando se rasca detrás de la oreja."] = "Lya yawns if you stay still for a while, and now and then she scratches behind her ear."
 -- 1.8.0: las notas de la versión
 M.EN["Lya nueva y tus tiradas"] = "A new Lya and your loot rolls"
 M.EN["Tiradas a la vista: junto a la ventana de tirada ves quién pidió dado, moneda o pasó, con su número y quién va ganando. Quedan en Mazmorras > Tiradas."] = "Loot rolls in sight: next to the roll window you see who chose dice, coin or pass, with their number and who's winning. They stay in Dungeons > Rolls."

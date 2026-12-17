@@ -2369,6 +2369,9 @@ M.EN["Seguir el plan de la montura"] = "Follow the mount plan"
 M.EN["¡Ya puedes tener montura! ¿Te armo el plan? El oro, tu nivel y la flecha a tu entrenador."] = "You can have a mount now! Shall I set up the plan? The gold, your level and the arrow to your trainer."
 -- 1.7.9: lo nuevo para ti
 M.EN["Si vas solo a una mazmorra, te doy consejos para uno, y si un jefe te gana, te digo su nivel y el tuyo para que vuelvas a tiempo."] = "If you go into a dungeon alone, I give you tips for one, and if a boss beats you, I tell you its level and yours so you come back at the right time."
+-- 1.8.1: Lo nuevo para ti
+M.EN["¿No sabes qué hacer? En Misiones > Para ti te junto lo que más te conviene, con su zona y su premio. Dale a «Ir» y te llevo."] = "Not sure what to do? In Quests > For you I gather what suits you best, with its zone and reward. Hit «Go» and I'll take you."
+M.EN["Cuando te quedas quieto un rato, a veces bostezo; y de vez en cuando me rasco detrás de la oreja."] = "When you stay still for a while, I sometimes yawn; and now and then I scratch behind my ear."
 -- 1.8.0: Lo nuevo para ti
 M.EN["En grupo, junto a cada tirada te digo quién pidió dado, moneda o pasó, y con qué número. Lo guardo en Mazmorras > Tiradas."] = "In a group, next to each roll I tell you who chose dice, coin or pass, and with what number. I keep it in Dungeons > Rolls."
 M.EN["¿Me ves distinta? Me dibujaron de nuevo, y ahora mi globo te dice que la que habla soy yo."] = "Do I look different? I've been drawn anew, and now my bubble shows it's me who's talking."

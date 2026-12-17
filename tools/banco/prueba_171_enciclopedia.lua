@@ -47,7 +47,7 @@ PASO("también con Alfa sencillo, y «Mis misiones» sigue siendo la primera", f
   N.PonerAjuste("bienvenida.modo", "completo")
   local t = {}
   for _, p in ipairs(O.PaginasDe("aventura")) do t[#t + 1] = O.PageLabel(p) end
-  REVISA(table.concat(t, ", ") == "Mis misiones, Mazmorras, Enciclopedia", "Misiones trae: " .. table.concat(t, ", "))
+  REVISA(table.concat(t, ", ") == "Mis misiones, Para ti, Mazmorras, Enciclopedia", "Misiones trae: " .. table.concat(t, ", "))
   REVISA(#O.SECCIONES == 7, "el menú ya no trae siete nombres: " .. #O.SECCIONES)
 end)
 

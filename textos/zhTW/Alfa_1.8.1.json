@@ -1,1 +1,11 @@
-{}
+{
+  "Encontrar qué hacer": "找到要做的事",
+  "Para ti, en Misiones: qué hacer ahora, con su zona, niveles, de quién es la zona, a cuántos minutos, lo que ganas y el peligro. «Ir» cambia tu seguimiento.": "任務中的「適合你」：現在做什麼，附帶區域、等級、區域歸屬、多少分鐘路程、收穫和危險。「前往」會切換你的追蹤。",
+  "En la Enciclopedia, un objeto te dice cómo conseguirlo: las misiones en orden desde la primera que te falta, y «Seguir esta cadena».": "在百科中，物品會告訴你如何取得：從你缺少的第一個任務開始依序排列，還有「跟隨這條任務鏈」。",
+  "Alfa aprende lo que dan las misiones de Forever al abrirlas y lo comparte con tu manada: así llegan al buscador cosas como el saco de dormir.": "開啟 Forever 任務時，Alfa 會學習其獎勵並與你的狼群分享：睡袋之類的物品就這樣出現在搜尋中。",
+  "La ruta del mapa, un solo camino: el barco ya no se dibuja tierra adentro ni la ruta dos veces, y nada tapa tu flecha ni la meta.": "地圖上的路線只有一條：船不再畫到內陸，路線不再重複，也不會遮住你的箭頭和目標。",
+  "Al entrar al juego con una ruta, la flecha encuentra tu camino en unos 3 segundos (antes, 8).": "帶著路線登入時，箭頭約 3 秒就能找到路（以前要 8 秒）。",
+  "Lya bosteza si te quedas quieto un rato, y de vez en cuando se rasca detrás de la oreja.": "你靜止一會兒時莉婭會打哈欠，偶爾還會搔搔耳後。",
+  "¿No sabes qué hacer? En Misiones > Para ti te junto lo que más te conviene, con su zona y su premio. Dale a «Ir» y te llevo.": "不知道做什麼？在 任務 > 適合你 裡，我會把最適合你的整理好，附上區域和獎勵。點「前往」，我帶你去。",
+  "Cuando te quedas quieto un rato, a veces bostezo; y de vez en cuando me rasco detrás de la oreja.": "你靜止一會兒時，我有時會打哈欠；偶爾還會搔搔耳後。"
+}
