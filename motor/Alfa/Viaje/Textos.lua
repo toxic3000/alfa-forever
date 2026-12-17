@@ -212,6 +212,11 @@ local EN = {
 	["Salta al agua"] = "Jump into the water",
 	["déjate caer aquí"] = "drop down here",
 	["Déjate caer aquí"] = "Drop down here",
+	-- 1.8.0 (cerros y cuevas): el aviso de la flecha antes de la boca de una cueva y de una cuesta empinada
+	["entra a la cueva"] = "go into the cave",
+	["Entra a la cueva"] = "Go into the cave",
+	["cuesta empinada"] = "steep slope",
+	["Cuesta empinada"] = "Steep slope",
 	-- 1.5.8 (planificador): /alfa viaje (de dónde salen las yardas de cada caminata, tus vuelos) y /alfa confirmar
 	["A pie, %s (%s)"] = "On foot, %s (%s)",
 	["lo que camina la flecha"] = "what the arrow walks",

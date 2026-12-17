@@ -343,6 +343,7 @@ local function arriba(c, desde, hasta, GR, GC, mejor, enemigo, job)
 	local fin, vistos = nil, 0
 	mejor = mejor or huge
 	local sinReloj = P.Reloj() == 0
+	local cerr = Se.CerradasDe and Se.CerradasDe(c) -- (1.8.0: una puerta cerrada para ti cuesta lo mismo que en el fino)
 	while true do
 		if job.parar then return nil end
 		local u, f = sacar(h)
@@ -358,9 +359,10 @@ local function arriba(c, desde, hasta, GR, GC, mejor, enemigo, job)
 				local a = g.ady[i]
 				for q = 1, #a, 2 do
 					local v, cv = a[q], a[q + 1]
-					if enemigo then
+					if enemigo or cerr then
 						local R2, C2 = deId(v)
-						if Se.EnemigoEn(enemigo, R2, C2) then cv = cv * (1 + ENEMIGO_EXTRA) end
+						if enemigo and Se.EnemigoEn(enemigo, R2, C2) then cv = cv * (1 + ENEMIGO_EXTRA) end
+						if cerr and cerr[R2 * 4096 + C2] then cv = cv + Se.CIERRE_YD end
 					end
 					local nc = gu + cv
 					local viejo = G[v]

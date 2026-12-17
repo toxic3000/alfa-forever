@@ -19,5 +19,7 @@
 	<!-- 1.5.8 (seguidor): cómo sigue la flecha un camino (proyección, mira, vista) -->
 	<Script file="Seguidor.lua"/>
 	<Script file="Seguir.lua"/>
+	<!-- 1.8.0: atorado, otro camino (lo cerrado para ti un rato) y las medidas de la flecha -->
+	<Script file="Atorado.lua"/>
 	<Script file="Comando.lua"/>
 </Ui>

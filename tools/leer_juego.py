@@ -804,8 +804,9 @@ def parte_flecha(c: dict, textos: "Textos") -> list:
     una página (no tiene visitas): sus acciones sin tocar se dicen aquí, de las que el código de ahora cuenta."""
     b = tabla(en(c, "nucleo", "uso", "p", "flecha", "b"))
     nombres = textos.por_pagina.get("flecha", {})
+    camino = parte_flecha_camino(c)
     if not b:
-        return ["La flecha: nada medido todavía (se cuenta desde la 1.7.9)."]
+        return ["La flecha: nada medido todavía (se cuenta desde la 1.7.9)."] + camino
     n = {str(k): num(tabla(v).get("n")) for k, v in b.items()}
     usadas = sorted(((v, k) for k, v in n.items() if v > 0), reverse=True)
     lista_ = ", ".join(f"{nombres.get(k, k)} {v:.0f}" for v, k in usadas) or "nada todavía"
@@ -813,6 +814,35 @@ def parte_flecha(c: dict, textos: "Textos") -> list:
     quietas = [nombres[k] for k in nombres if not n.get(k)]
     if quietas:
         out.append("  Sin tocar: " + ", ".join(quietas) + ".")
+    return out + camino
+
+
+def parte_flecha_camino(c: dict) -> list:
+    """1.8.0 (punto 11): cómo te llevó la flecha en cada sesión (AlfaViaje/Atorado.lua → Medidas.lua, `flecha` de cada
+    entrada): cuántos caminos pidió y cuánto tardó en hallarlos, cuántas veces volvió a buscar y cuántas te atoraste."""
+    ent = [tabla(tabla(e).get("flecha")) for e in lista(en(c, "medidas", "entradas"))]
+    ent = [e for e in ent if e]
+    if not ent:
+        return ["  Por dónde te lleva: nada medido todavía (se cuenta desde la 1.8.0)."]
+    t = {}
+    for e in ent:
+        for k, v in e.items():
+            t[str(k)] = t.get(str(k), 0) + num(v)
+    peor_tarda = max(num(e.get("tiempoMax")) for e in ent)
+    peor_atoro = max(num(e.get("atoradoMax")) for e in ent)
+    hallados = t.get("hallados", 0)
+    tarda = f"{t.get('tiempoSuma', 0) / hallados:.1f} s en promedio, {peor_tarda:.1f} s el peor" if hallados else "sin caminos hallados"
+    out = [f"  Por dónde te lleva ({cuantos(len(ent), 'sesión', 'sesiones')}): pidió {cuantos(t.get('buscas', 0), 'camino', 'caminos')}"
+           f" y los halló en {tarda}; volvió a buscar {cuantos(t.get('rebuscas', 0), 'vez', 'veces')}"
+           f" y no halló camino {cuantos(t.get('sinCamino', 0), 'vez', 'veces')}."]
+    atoro = t.get("atorado", 0)
+    out.append(f"  Atorado (10 s caminando sin avanzar): {cuantos(atoro, 'vez', 'veces')}"
+               + (f", {t.get('atorado20', 0):.0f} de más de 20 s (lo más: {peor_atoro:.0f} s)" if atoro else "") + ".")
+    cerr = t.get("cierres", 0) + t.get("muertes", 0) + t.get("porAquiNo", 0)
+    if cerr or t.get("otroPiso", 0):
+        out.append(f"  Otro camino: al atorarte {t.get('cierres', 0):.0f}, probando otro piso {t.get('otroPiso', 0):.0f},"
+                   f" al morir {t.get('muertes', 0):.0f}, con «Por aquí no» {t.get('porAquiNo', 0):.0f}"
+                   f" ({cuantos(t.get('celdas', 0), 'celda cerrada', 'celdas cerradas')} por 30 min).")
     return out
 
 

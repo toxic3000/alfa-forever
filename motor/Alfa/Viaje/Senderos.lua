@@ -276,6 +276,35 @@ end
 -- números en base 36 (nodo de arriba * 131072 + nodo de abajo * 4 + clase; nodo = celda * 8 + capa).
 -- Clase: 0 al suelo (sin daño), 1 al agua, 2 de muy alto al agua honda (pesa más: solo si ahorra de verdad).
 local vetadas = {}          -- [mapa] = { [id del nodo de arriba] = true } (Se.VetarBajadas)
+-- 1.8.0 (la flecha: atorado, otro camino): celdas cerradas para ti un rato, por donde te atoraste (un poste o una
+-- cerca que el mapa a pie no ve), donde moriste siguiéndola o lo que dijiste con «Por aquí no». No es un muro: entrar
+-- a una cuesta CIERRE_YD yd de más (así el destino sigue al alcance si no hay otro paso) y la recta no la cruza.
+-- [mapa] = { [R * 4096 + C] = hasta (s, P.Ahora) }; lo vencido se quita al mirar (cierreProx: el primero que vence)
+local cerradas, cierreProx = {}, huge
+local CIERRE_YD = 120
+Se.CIERRE_YD = CIERRE_YD
+-- (aquí arriba: la búsqueda y la recta, más abajo, la usan)
+-- Lo cerrado de un mapa que sigue vigente -> { [R * 4096 + C] = hasta } | nil (sin nada: nil, sin mirar el reloj)
+local function vigentes(mapa)
+	local m = cerradas[mapa]
+	if not m then return nil end
+	local ahora = P.Ahora()
+	if ahora < cierreProx then return m end
+	cierreProx = huge
+	for mp, t in pairs(cerradas) do
+		local n = 0
+		for k, hasta in pairs(t) do
+			if hasta <= ahora then t[k] = nil
+			else
+				n = n + 1
+				if hasta < cierreProx then cierreProx = hasta end
+			end
+		end
+		if n == 0 then cerradas[mp] = nil end
+	end
+	return cerradas[mapa]
+end
+Se.CerradasDe = vigentes
 local saltosCrudo = {}      -- [mapa] = { { [clave] = texto }, ... }
 local COSTO_SALTO = { [0] = 60, 50, 60 } -- yardas (tools/senderos_saltos.py COSTO): solo si de veras ahorra
 Se.COSTO_SALTO = COSTO_SALTO
@@ -962,6 +991,8 @@ Se.PISO = PISO
 -- 1.5.8: nunca un nodo de una zona escondida si hay otro (se sigue con los anillos).
 local PISO_LLEGADA = 15 -- yardas: con la altura de un destino (la de su PNJ, que puede estar sobre una tarima), su piso
 Se.PISO_LLEGADA = PISO_LLEGADA
+local bajoTierraLlegada -- (1.8.0: Se.BajoTierra, más abajo)
+local CIMA_ANILLOS = 2 -- 1.8.0: sin altura, sobre una cueva, lo que se mira alrededor (~17 yd) por un piso bajo el cerro
 local TERRENO_ESPERA = 1 -- anillos (~8 yd): lo que el terreno de altura desconocida espera a un piso con techo (con 2, la llegada se alejaba en 79 destinos)
 Se.TERRENO_ESPERA = TERRENO_ESPERA
 local function cercanos(mapa, x, y, radio, z, adentro)
@@ -1028,6 +1059,42 @@ local function cercanos(mapa, x, y, radio, z, adentro)
 	if #out == 0 and terreno then for i = 1, #terreno do out[i] = terreno[i] end end
 	if #out == 0 and otroPiso then out[1] = otroPiso end
 	if #out == 0 and escondidos then out = escondidos end
+	-- 1.8.0 (cerros y cuevas): sin la altura del destino (una veta, un clic en el mapa), no la cima de un cerro con
+	-- una mina o una cueva debajo. Si la celda tiene, bajo el terreno, otro piso a más de PISO_LLEGADA yd (el suelo de
+	-- la cueva o las tablas de la mina), la meta son los pisos de abajo: los de la celda y, a CIMA_ANILLOS anillos, los
+	-- que tienen el cerro encima (bajoTierra); la búsqueda llega al más cercano a pie. Antes llegaba a la cima, y desde el
+	-- llano casi siempre era subir el cerro (prueba_180_flecha: la veta de oro de Las Estepas Ardientes, 492 yd hasta la
+	-- cima; con su altura, 104 yd por la boca de la mina). Sin cima con cueva debajo, nada cambia.
+	if z == nil and #out >= 2 then
+		local sin, cimas = {}, 0
+		for _, n in ipairs(out) do
+			local zn, obj = alturaDe(mapa, n[1], n[2], n[3])
+			local cima = false
+			if zn and not obj then
+				for q = 1, capasDe(mapa, n[1], n[2], capas) do
+					local z2 = alturaDe(mapa, n[1], n[2], capas[q])
+					if z2 and z2 < zn - PISO_LLEGADA then cima = true break end
+				end
+			end
+			if cima then cimas = cimas + 1 else sin[#sin + 1] = n end
+		end
+		if cimas > 0 and #sin > 0 then
+			for dr = -CIMA_ANILLOS, CIMA_ANILLOS do
+				for dc = -CIMA_ANILLOS, CIMA_ANILLOS do
+					-- (los de la celda del destino ya están: repetir una meta no cambia nada)
+					local R, C = R0 + dr, C0 + dc
+					for q = 1, capasDe(mapa, R, C, capas) do
+						local k = capas[q]
+						if not escondida(mapa, zonaDe(mapa, R, C, k)) and bajoTierraLlegada(mapa, R, C, k) then
+							local cx, cy = centro(R, C)
+							sin[#sin + 1] = { R, C, k, sqrt((cx - x) ^ 2 + (cy - y) ^ 2) }
+						end
+					end
+				end
+			end
+			out = sin
+		end
+	end
 	if #out < 2 or (z == nil and adentro == nil) then return out end
 	-- escoger el piso
 	if z then
@@ -1415,6 +1482,7 @@ function Se.Buscar(o)
 	local dentro, enemigo = o.dentro, o.enemigo
 	local tope = o.tope or huge
 	local uG, uId, uCosto = 0, 0, 1
+	local cerr = vigentes(mapa) -- (1.8.0: lo cerrado para ti cuesta CIERRE_YD de más al entrar)
 	local function relajar(R2, C2, capa2, d)
 		if dentro and floor(R2 / 64) * 64 + floor(C2 / 64) ~= dentro then return end
 		local fl, cv = nodoCosto(mapa, R2, C2, capa2)
@@ -1423,6 +1491,7 @@ function Se.Buscar(o)
 		local paso = (d == 2 or d == 3 or d == 6 or d == 7) and DIAG or CEL
 		local nc = uG + (d >= SALTO_D and d - SALTO_D or paso * (uCosto + cv) * 0.5)
 		if enemigo and enemigo[floor(R2 / BLOQUE) * 1024 + floor(C2 / BLOQUE)] then nc = nc + paso * ENEMIGO_EXTRA end
+		if cerr and cerr[R2 * 4096 + C2] then nc = nc + CIERRE_YD end
 		local viejo = G[id2]
 		if not viejo or nc < viejo - 1e-6 then
 			G[id2] = nc
@@ -1556,6 +1625,7 @@ local function derecho(mapa, R1, C1, R2, C2, k1, k2, tope, enemigo)
 	local enCamino, total = (claseDe(fl) == 3) and 1 or 0, 1
 	local i, j = 0, 0
 	local ok = true
+	local cerr = vigentes(mapa) -- (1.8.0: la recta no cruza lo cerrado para ti)
 	while i < aR or j < aC do
 		local dir
 		-- ¿qué lado cruza antes la línea? (con el centro de la celda)
@@ -1590,6 +1660,7 @@ local function derecho(mapa, R1, C1, R2, C2, k1, k2, tope, enemigo)
 			if not varios then ok = false break end
 		end
 		if enemigo and enemigoEn(enemigo, Rn, Cn) then ok = false break end
+		if cerr and cerr[Rn * 4096 + Cn] then ok = false break end
 		R, C, k = Rn, Cn, kn
 		total = total + 1
 		if claseDe(fl2) == 3 then enCamino = enCamino + 1 end
@@ -1697,6 +1768,38 @@ function Se.BajadasDeNodo(mapa, R, C, k, f)
 	end
 end
 -- 1.5.10: en esta sesión no se vuelve a mandar por las bajadas de aquí (no se pudo: una cerca, una pared invisible)
+-- Cierra las celdas (lista plana R1, C1, R2, C2, ...) por `segundos` -> cuántas se cerraron (o alargaron)
+function Se.Cerrar(mapa, celdas, segundos)
+	if not (mapa and type(celdas) == "table") then return 0 end
+	local hasta = P.Ahora() + (tonumber(segundos) or 1800)
+	local m = cerradas[mapa]
+	if not m then m = {} cerradas[mapa] = m end
+	local n = 0
+	for i = 1, #celdas - 1, 2 do
+		local k = celdas[i] * 4096 + celdas[i + 1]
+		if (m[k] or 0) < hasta then m[k] = hasta n = n + 1 end
+	end
+	if n > 0 and hasta < cierreProx then cierreProx = hasta end
+	if n == 0 and next(m) == nil then cerradas[mapa] = nil end
+	return n
+end
+function Se.Cerrada(mapa, R, C)
+	local m = vigentes(mapa)
+	return m ~= nil and m[R * 4096 + C] ~= nil
+end
+-- -> cuántas celdas cerradas hay (todas o de un mapa)
+function Se.Cierres(mapa)
+	local n = 0
+	for mp in pairs(cerradas) do
+		if not mapa or mp == mapa then
+			local m = vigentes(mp)
+			for _ in pairs(m or {}) do n = n + 1 end
+		end
+	end
+	return n
+end
+function Se.OlvidarCierres() cerradas, cierreProx = {}, huge end
+
 function Se.VetarBajadas(mapa, x, y, radio)
 	local R0, C0 = celda(x, y)
 	local m = vetadas[mapa] or {}
@@ -1729,13 +1832,51 @@ local function bajoTierra(mapa, R, C, capa)
 	return false
 end
 Se.BajoTierra = bajoTierra
+bajoTierraLlegada = bajoTierra
 
 -- 1.6.2 (cuevas): un camino que acaba bajo tierra lleva su entrada: el primer nodo del tramo final que
 -- va bajo tierra o por dentro (lo que IsIndoors() da por adentro, la boca de la cueva). -> { x, y,
 -- dentro (ya empiezas dentro), yardas (por el camino hasta la entrada) } | nil
 local cuevaDePts = setmetatable({}, { __mode = "k" })
 function V.CuevaDe(pts) return pts and cuevaDePts[pts] or nil end
-function Se.CopiarCueva(de, a) if de and a then cuevaDePts[a] = cuevaDePts[de] end end
+-- 1.8.0 (cerros y cuevas): las cuestas empinadas del camino (la pendiente sostenida del mapa a pie, de 35° o más:
+-- clase 1 a 3 de tools/senderos_pendiente.py): dónde empieza cada tramo de CUESTA_NODOS nodos seguidos o más (uno de
+-- 40° o más basta). -> { { x, y }, ... } | nil. La búsqueda ya las rodea si hay por dónde (cuestan más), así que salen
+-- poco: donde no hay otra. El paquete no guarda la altura del terreno: si sube o baja no se sabe, solo que es cuesta.
+local cerrosDePts = setmetatable({}, { __mode = "k" })
+function V.CerrosDe(pts) return pts and cerrosDePts[pts] or nil end
+function Se.CopiarCueva(de, a)
+	if de and a then cuevaDePts[a], cerrosDePts[a] = cuevaDePts[de], cerrosDePts[de] end
+end
+local CUESTA_NODOS = 2
+local function pendienteDe(mapa, R, C, capa)
+	local p, cel = pedazoDe(mapa, R, C)
+	if not p then return 0 end
+	local a
+	if capa == 0 then a = p.at and byte(p.at, cel + 1) else a = p.atx and p.atx[cel * CAPAS + capa] end
+	return a and a % 4 or 0
+end
+Se.PendienteDe = pendienteDe
+local function cerrosDe(mapa, celdas)
+	local out, corrida, desde
+	for j = 1, #celdas do
+		local R, C, k = deId(celdas[j])
+		local pd = pendienteDe(mapa, R, C, k)
+		if pd >= 1 then
+			if not corrida then corrida, desde = 0, j end
+			corrida = corrida + 1
+			if (corrida >= CUESTA_NODOS or pd >= 2) and desde then
+				local x, y = centro(deId(celdas[desde]))
+				out = out or {}
+				out[#out + 1] = { x = x, y = y }
+				desde = nil -- (una vez por tramo)
+			end
+		else
+			corrida, desde = nil, nil
+		end
+	end
+	return out
+end
 local function cuevaDe(mapa, celdas)
 	local n = #celdas
 	if n == 0 then return nil end
@@ -1797,6 +1938,7 @@ function Se.Puntos(mapa, celdas, x1, y1, x2, y2, enemigo)
 		cv.i = mejor
 		cuevaDePts[pts] = cv
 	end
+	cerrosDePts[pts] = cerrosDe(mapa, celdas)
 	return pts, yd
 end
 

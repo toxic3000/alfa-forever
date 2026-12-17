@@ -396,6 +396,9 @@ function V.Destino(mapa, x, y, etiqueta, op, parada, z, aviso)
 		propio.npc = pnj
 		local n = P.NombrePnj(pnj)
 		if n then propio.label = n else P.EsperarNombre(propio, pnj) end
+		-- 1.8.0 (cerros y cuevas): la meta a su altura cuando el dato existe. Quien no la dio (Recolección, Desuello) y
+		-- da su PNJ: la de los datos de Alfa en ese lugar, solo si ya están cargados (aquí no se carga nada)
+		if not propio.z and propio.c then propio.z = P.AlturaPnj(pnj, propio.c, propio.wx, propio.wy) end
 	end
 	viaje = nil
 	-- 1.5.5 (NAV6): desde cuándo y si vas hacia allá (abajo, P.SeguirMarcha en el repaso)
@@ -406,6 +409,14 @@ function V.Destino(mapa, x, y, etiqueta, op, parada, z, aviso)
 	end
 	aplicar(true)
 	return propio
+end
+
+-- 1.8.0: la altura de un PNJ en ese lugar (AlfaDatos.Altura), sin cargar los datos -> z | nil
+function P.AlturaPnj(id, c, wx, wy)
+	local AD = rawget(_G, "AlfaDatos")
+	if not (type(AD) == "table" and type(AD.Altura) == "function" and type(AD.Listo) == "function" and AD.Listo()) then return nil end
+	local ok, z = pcall(AD.Altura, id, c, wx, wy)
+	return ok and type(z) == "number" and z or nil
 end
 
 ---------------------------------------------------------------------------

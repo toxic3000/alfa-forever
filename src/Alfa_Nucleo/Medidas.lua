@@ -605,7 +605,22 @@ local function salir()
 	for i, x in ipairs(M.Apartado(5)) do ap[i] = x.que .. "=" .. x.kb end
 	actual.aparta = #ap > 0 and ap or nil
 	if bruta and actual.memFin and bruta > actual.memFin then actual.memBasura = bruta - actual.memFin end
+	-- 1.8.0 (la flecha, punto 11): lo que la flecha contó en la sesión (AlfaViaje/Atorado.lua), con claves fijas
+	-- (el tope: nada crece con la sesión) y solo si la usaste
+	local V = N.Viaje
+	local f = V and type(V.MedidasFlecha) == "function" and V.MedidasFlecha()
+	if type(f) == "table" and ((num(f.buscas) or 0) > 0 or (num(f.porAquiNo) or 0) > 0) then
+		local c = {}
+		for _, k in ipairs(M.FLECHA) do
+			local v = num(f[k])
+			if v and v > 0 then c[k] = floor(v * 10 + 0.5) / 10 end
+		end
+		actual.flecha = c
+	end
 end
+-- (las claves de V.MedidasFlecha que se guardan; tools/leer_juego.py, «La flecha»)
+M.FLECHA = { "buscas", "rebuscas", "caminos", "sinCamino", "hallados", "tiempoSuma", "tiempoMax", "atorado", "atorado20",
+	"atoradoMax", "cierres", "otroPiso", "muertes", "porAquiNo", "celdas" }
 M.Entrar, M.Salir = entrar, salir -- (para el banco)
 
 if type(B) == "table" and B.AlConectar then B.AlConectar(entrar) end

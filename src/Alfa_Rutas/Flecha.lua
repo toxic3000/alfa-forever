@@ -58,7 +58,8 @@ Fl.USO = "flecha"
 Fl.USO_CLAVES = {
 	{ "menu", L["Menú de la flecha"] }, { "clic", L["Clic en la flecha"] }, { "placaSiguiente", L["Siguiente lugar"] },
 	{ "mover", L["Mover la flecha"] }, { "tarjetaCerrar", L["Cerrar la tarjeta de viaje"] },
-	{ "otroLugar", L["Otro lugar"] }, { "saltarTramo", L["Saltar este tramo"] }, { "volverGuia", L["Volver a la guía"] },
+	{ "otroLugar", L["Otro lugar"] }, { "saltarTramo", L["Saltar este tramo"] }, { "porAquiNo", L["Por aquí no"] },
+	{ "volverGuia", L["Volver a la guía"] },
 	{ "masCerca", L["La misión más cerca"] }, { "misiones", L["Tus misiones"] }, { "entregar", L["Entregar lo listo"] },
 	{ "llevame", L["Llévame a…"] }, { "circuito", L["Misiones cerca"] }, { "camino", L["Cambiar a pie o en montura"] },
 	{ "verMapa", L["Ver el camino en el mapa"] }, { "restablecer", L["Devolver la flecha a su lugar"] },
@@ -106,6 +107,11 @@ function Fl.Opciones()
 	-- 1.5.0 (oleada 3, B): saltar el tramo de ahora (N.Viaje; su texto lo da N.Viaje).
 	if V and si(V.PuedeSaltarTramo) then
 		op[#op + 1] = { valor = function() V.SaltarTramo() end, texto = V.TextoSaltarTramo(), icono = "ic-huella", uso = "saltarTramo" }
+	end
+	-- 1.8.0 (atorado: otro camino): por aquí no se pasa (una cerca, un poste, un cerro): el tramo de adelante se cierra para
+	-- ti 30 min y la flecha busca otro desde donde estás (AlfaViaje/Atorado.lua). Solo con un camino a pie que seguir.
+	if V and si(V.PuedePorAquiNo) then
+		op[#op + 1] = { valor = function() V.PorAquiNo() end, texto = L["Por aquí no"], icono = "ic-huella", uso = "porAquiNo" }
 	end
 	if V and destinoAMano(V) and hayGuia() then
 		op[#op + 1] = { valor = function() if V.VolverALaGuia then V.VolverALaGuia() end end, texto = L["Volver a la guía"], icono = "ic-guia", uso = "volverGuia" }

@@ -226,6 +226,34 @@ function Pi.NodoEn(c, x, y)
 	return nil
 end
 
+-- 1.8.0 (atorado: otro camino): llevas ATORADO s caminando hacia la flecha sin avanzar en una celda de varios pisos:
+-- lo seguido por continuidad pudo quedarse en otro piso (el juego no da tu altura). Se prueba el siguiente piso de tu
+-- celda (nunca uno escondido); al volver a atorarte, el siguiente (con dos pisos, el de antes). -> capa nueva | nil
+function Pi.OtroPiso()
+	local c, x, y = P.Mundo(nil)
+	if not (c and x and y) then return nil end
+	local R, C = Se.Celda(x, y)
+	if not (st.c == c and st.R == R and st.C == C and st.k) then Pi.Actualizar(c, x, y) end
+	if not (st.c == c and st.R == R and st.C == C and st.k) then return nil end
+	local n = Se.CapasDe(c, R, C, capas)
+	if n < 2 then return nil end
+	local i = 0
+	for q = 1, n do if capas[q] == st.k then i = q end end
+	-- (nunca uno que contradiga lo que dice el juego: si nadas, uno de agua; si no, uno seco)
+	local nado = nadando()
+	for d = 1, n - 1 do
+		local k = capas[(i + d - 1) % n + 1]
+		if not Se.Escondida(c, Se.ZonaDe(c, R, C, k)) and (nado == nil or nado == aNado(c, R, C, k)) then
+			local z = Se.AlturaDe(c, R, C, k)
+			st.k, st.en, st.x, st.y = k, P.Ahora(), x, y
+			if z then st.z, st.zx, st.zy = z, x, y end
+			Pi.medidas.otroPiso = (Pi.medidas.otroPiso or 0) + 1
+			return k
+		end
+	end
+	return nil
+end
+
 -- Tu nodo ahora (cada MIRAR s si te moviste MOVIDO yd)
 function V.MiPiso()
 	local c, x, y = P.Mundo(nil)
