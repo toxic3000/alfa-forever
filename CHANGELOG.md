@@ -1,5 +1,19 @@
 # Cambios de Alfa
 
+## 1.8.1 — (título) (17/12/2026)
+
+(Una línea de qué trae.)
+
+**Español**
+
+*Arreglos de lo que viste en el juego*
+- 
+
+**English**
+
+*Fixes for what you saw in the game*
+- 
+
 ## 1.8.0 — Lya nueva y tus tiradas (17/12/2026)
 
 Lo que pediste para esta versión: ver quién pidió dado, moneda o pasó en cada tirada, con su número; una Lya renovada en cómo habla y cómo se ve; y una flecha que te lleve mejor.
