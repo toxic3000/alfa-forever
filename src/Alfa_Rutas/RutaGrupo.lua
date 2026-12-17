@@ -938,7 +938,7 @@ N.Evento("ZONE_CHANGED_NEW_AREA", buscarLuego)
 -- 1.7.7 (18): lo que solo el juego contesta, en /alfa confirmar.
 if N.PorProbar then
 	-- (uno de los cinco a la vista: necesita tu clic)
-	N.PorProbar({ id = "rutas.pidesela", modulo = "rutas", orden = 40, minutos = 3, titulo = L["Pídesela"],
+	N.PorProbar({ id = "rutas.pidesela", modulo = "rutas", orden = 40, minutos = 3, version = "1.7.7", titulo = L["Pídesela"],
 		paso = L["En grupo con alguien que lleva una misión que tú ya puedes tomar: en Mis misiones, «Lo que lleva tu grupo», dale clic."],
 		hecho = function()
 			local d = N.Datos(M.ID).quienLleva or {}

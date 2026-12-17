@@ -3,7 +3,9 @@
 -- En la 1.7.9 (notas de seguimiento, mejora 33) se vio que, en una misma ráfaga, Alfa_Rutas/Cerrar.lua
 -- recorría el registro de misiones entero 14 veces: cuatro de sus funciones le preguntaban al juego cada
 -- vez. Desde la 1.7.9 el Diario del núcleo lee una vez por ráfaga y comparte lo leído (N.DiarioMisiones).
--- Aquí: con el Diario ya al día, Cerrar.lua no lee el registro ni una vez, y sus cuentas siguen bien.
+-- Aquí: Cerrar.lua lee el registro una vez y lo guarda hasta el siguiente aviso del juego; sus cuentas
+-- siguen bien y una misión nueva se ve en cuanto llega el aviso (nunca queda atrasado).
+BANCO_CERRAR_GUARDA = true
 PRUEBA_AREA("1.8.0 cerrar mis misiones, sin releer el registro")
 PRUEBA_ENTRAR()
 local N = AlfaNucleo
@@ -46,7 +48,7 @@ local function rafaga(n)
   for _ = 1, 12 do TIEMPO_CORTO(0.25) RUN_TIMERS(1) end
 end
 
-PASO("1. Con el Diario al día, contar las listas y lo que entra a un plan no lee el registro", function()
+PASO("1. Contar las listas y lo que entra a un plan lee el registro una vez", function()
   FIRE_EVENT("PLAYER_ENTERING_WORLD")
   rafaga(5)
   REVISA(type(N.DiarioMisiones()) == "table", "el Diario del núcleo no leyó el registro")
@@ -60,11 +62,11 @@ PASO("1. Con el Diario al día, contar las listas y lo que entra a un plan no le
   REVISA(listas == 1, "debía contar 1 misión lista para entregar y contó " .. tostring(listas))
   REVISA(type(quedan) == "number", "«cuántas entran a un plan» no dio un número: " .. tostring(quedan))
   REVISA(alDia ~= nil, "Cr.AlDia no respondió")
-  REVISA(deCerrar == 0, "Cerrar.lua leyó el registro entero " .. deCerrar .. " veces (debía usar lo del Diario)")
+  REVISA(deCerrar <= 1, "Cerrar.lua leyó el registro entero " .. deCerrar .. " veces (una basta)")
   print(string.format("   LECTURAS DE CERRAR.LUA: %d (listas %s, quedan %s)", deCerrar, tostring(listas), tostring(quedan)))
 end)
 
-PASO("2. Revisar tus misiones para el plan tampoco lee el registro y ve las 12", function()
+PASO("2. Revisar tus misiones para el plan lee el registro una vez y ve las 12", function()
   local Cr = NS_OF("Alfa_Rutas").Cerrar
   if not Cr then return end
   deCerrar = 0
@@ -73,13 +75,17 @@ PASO("2. Revisar tus misiones para el plan tampoco lee el registro y ve las 12",
   for _ = 1, 40 do TIEMPO_CORTO(0.25) RUN_TIMERS(1) if lista then break end end
   lista = lista or Cr.Lista()
   REVISA(type(lista) == "table" and #lista == 12, "la revisión no vio las 12 misiones: " .. tostring(type(lista) == "table" and #lista or lista))
-  REVISA(deCerrar == 0, "al revisar, Cerrar.lua leyó el registro entero " .. deCerrar .. " veces")
+  REVISA(deCerrar <= 1, "al revisar, Cerrar.lua leyó el registro entero " .. deCerrar .. " veces (una basta)")
 end)
 
 PASO("3. Una misión nueva en el registro: tras la ráfaga, Cerrar la ve", function()
   local Cr = NS_OF("Alfa_Rutas").Cerrar
   if not Cr then return end
+  REVISA(Cr.ListasAhora() == 1, "antes de la nueva debía contar 1 lista")
   poner(9013, { obj("Lobo", 5, 5) })
+  -- Al momento del aviso (sin esperar a que el Diario lea), Cerrar ya no usa lo guardado.
+  FIRE_EVENT("QUEST_ACCEPTED", 9013)
+  REVISA(Cr.ListasAhora() == 2, "justo tras el aviso debía contar 2 listas y contó " .. tostring(Cr.ListasAhora()))
   rafaga(3)
   REVISA(Cr.ListasAhora() == 2, "tras la ráfaga debía contar 2 listas y contó " .. tostring(Cr.ListasAhora()))
 end)

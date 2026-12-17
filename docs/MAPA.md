@@ -40,7 +40,7 @@ lo de «Si pasa esto, mira aquí» vive en `tools/mapa.py`). `tools/prueba.py` r
 
 ## Los módulos
 
-### `src/Alfa_Bienvenida/` — 30 archivos. 17.491 líneas
+### `src/Alfa_Bienvenida/` — 30 archivos. 17.507 líneas
 Pruebas que lo usan (60): `prueba_159_calma_lobo.lua`, `prueba_159_calma_mensajes.lua`, `prueba_159_menu_ajustes.lua`, `prueba_172_configura.lua`, `prueba_172_estilo.lua`, `prueba_172_primeros.lua`, `prueba_179_interfaz_estilo.lua`, `prueba_179_seguimiento_tecla.lua` y más
 
 - `Acomodar.lua` — acomodar la pantalla (1.3.1; 1.4.0: todo se mueve)
@@ -408,7 +408,7 @@ Pruebas que lo usan (50): `prueba_172_perdidos.lua`, `prueba_172_pieza_floja.lua
 - `Textos.lua` — textos en inglés El español es el idioma principal: aquí solo va su traducción al inglés, para los clientes que no son esMX ni esES (N.Textos)
 - `Tiempo.lua` — «¿Cuánto tiempo tienes?», el plan de tu rato de juego -- 1.2.9
 
-### `src/Alfa_Lya/` — 47 archivos. 16.964 líneas
+### `src/Alfa_Lya/` — 47 archivos. 16.970 líneas
 Pruebas que lo usan (64): `prueba_179_errores_cortes.lua`, `prueba_179_ia_caidas.lua`, `prueba_179_ia_historias.lua`, `prueba_179_ia_jefes.lua`, `prueba_179_ia_montura.lua`, `prueba_180_lya_voz.lua`, `prueba_botones.lua`, `prueba_letras.lua` y más
 
 - `Ahora.lua` — Lya según el momento (1.2.9)
@@ -616,7 +616,7 @@ Pruebas que lo usan (68): `prueba_179_mapa_caidas.lua`, `prueba_179_mapa_capas.l
 - `Ventana.lua` — la ventana del mapa continuo
 - `VueloCerca.lua` — «Aquí cerca hay un vuelo que no conoces» 1.4.0 (diario, 99)
 
-### `src/Alfa_Nucleo/` — 60 archivos. 41.694 líneas
+### `src/Alfa_Nucleo/` — 60 archivos. 41.705 líneas
 Pruebas que lo usan (1): `prueba_121.lua`
 
 - `Aprende.lua` — Alfa aprende Forever (1.4.7): quién da y recibe cada misión, dónde están los PNJ y qué sueltan
@@ -733,7 +733,7 @@ Pruebas que lo usan (30): `prueba_155_caza.lua`, `prueba_155_datos.lua`, `prueba
 
 - `BaseAlfa.lua` — los puntos de la base de nodos propia (1.4.7; 1.5.0 a pedido)
 
-### `src/Alfa_Rutas/` — 100 archivos. 52.109 líneas
+### `src/Alfa_Rutas/` — 100 archivos. 52.121 líneas
 Pruebas que lo usan (143): `prueba_179_optimizacion_planes.lua`, `prueba_179_optimizacion_planes_vista.lua`, `prueba_180_cerrar_registro.lua`, `prueba_180_flecha.lua`, `prueba_botones.lua`, `prueba_humedales.lua`, `prueba_letras.lua`, `prueba_rutas.lua` y más
 
 - `Ajustar.lua` — «Tu ruta» se acomoda sola (1.7.0, R3 y R4)

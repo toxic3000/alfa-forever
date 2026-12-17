@@ -155,7 +155,7 @@ local function cerrarYOtro(ca, pc, lista, por)
 	end
 	local S = P.S
 	if S and S.camino == ca then
-		if ca.r and V.SoltarCamino then pcall(V.SoltarCamino, ca.r) end
+		if ca.r and V.SoltarCamino then B.Intentar("flecha.soltarCamino", V.SoltarCamino, ca.r) end
 		S.camino, S.busca = nil, nil
 		med.rebuscas = med.rebuscas + 1
 	end
@@ -328,5 +328,5 @@ function At.AlMorir()
 end
 
 if B.Evento then
-	B.Evento("PLAYER_DEAD", function() if B.Intentar then B.Intentar("flecha.alMorir", At.AlMorir) else pcall(At.AlMorir) end end)
+	B.Evento("PLAYER_DEAD", function() B.Intentar("flecha.alMorir", At.AlMorir) end)
 end

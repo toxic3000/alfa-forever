@@ -35,14 +35,26 @@ local DIRECTO = 240 -- segundos: lo que está así de cerca se mide en línea re
 
 local function CX() return M.BD end
 local function CP() return N.Cliente end
--- 1.8.0 (16): las misiones de tu registro salen de lo que ya leyó el Diario del
--- núcleo (una lectura por ráfaga); antes este archivo recorría el registro entero
--- 14 veces en una ráfaga. Sin el Diario (aún no lee), se le pregunta al juego.
+-- 1.8.0 (16): antes este archivo recorría el registro entero 14 veces en una
+-- ráfaga. Ahora lo lee una vez y lo guarda hasta que el registro cambia: el Diario
+-- del núcleo cuenta cada aviso del juego (N.DiarioMarca, sube ANTES de que nadie
+-- más se entere: el núcleo carga primero) y, por si acaso, lo guardado vale 1 s.
+-- En el banco solo con BANCO_CERRAR_GUARDA (sus escenas cambian el registro sin
+-- avisos del juego). Lo devuelto es solo para leer.
+local VALE = 1
+local guardada, guardadaMarca, guardadaT
 local function delDiario()
-	local l = N.DiarioMisiones and N.DiarioMisiones()
-	if type(l) == "table" then return l end
 	local Cp = CP()
-	return Cp and Cp.MisionesDelDiario and Cp.MisionesDelDiario() or {}
+	if not (Cp and Cp.MisionesDelDiario) then return {} end
+	local marca = N.DiarioMarca and N.DiarioMarca()
+	local ahora = GetTime and GetTime() or nil
+	local guarda = marca and ahora and (rawget(_G, "FIRE_EVENT") == nil or rawget(_G, "BANCO_CERRAR_GUARDA") == true)
+	if guarda and guardada and marca == guardadaMarca and ahora - guardadaT < VALE and ahora >= guardadaT then
+		return guardada
+	end
+	local l = Cp.MisionesDelDiario() or {}
+	if guarda then guardada, guardadaMarca, guardadaT = l, marca, ahora else guardada = nil end
+	return l
 end
 
 local function pj() return M.Personaje() end

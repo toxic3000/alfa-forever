@@ -397,7 +397,7 @@ N.Evento("GROUP_ROSTER_UPDATE", contarDentro)
 N.Evento("PLAYER_ENTERING_WORLD", contarDentro)
 
 if N.PorProbar then
-	N.PorProbar({ id = "curacion.tonos", modulo = ID, orden = 30, minutos = 3,
+	N.PorProbar({ id = "curacion.tonos", modulo = ID, orden = 30, minutos = 3, version = "1.7.7",
 		titulo = L["Cada quien su tono"],
 		paso = L["Entra en grupo o escribe /alfa curacion prueba20: los de la misma clase llevan tonos distintos de su color."],
 		ojo = { pregunta = L["¿Distingues a cada quien por su color, aun a dos de la misma clase?"],

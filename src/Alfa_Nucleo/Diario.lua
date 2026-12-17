@@ -16,6 +16,8 @@
 --   N.DiarioMisiones(conOcultas) -> { q, ... } | nil   las misiones de la última lectura, en su orden (sin
 --                           encabezados; sin las ocultas salvo conOcultas). nil: aún no se ha leído. Solo leer.
 --   N.DiarioEstado(q) -> "listo:avance:hechos" | nil   su parte de la firma (cambia si cambió algo de ella)
+-- 1.8.0: N.DiarioMarca() -> número que sube con cada aviso del registro (antes de leer): lo guardado
+--   de antes de otra marca ya es viejo.
 -- Un error en un oyente se anota (N.AnotarError) y no corta a los demás.
 
 local _, N = ...
@@ -85,7 +87,13 @@ function N.DiarioMisiones(conOcultas)
 end
 function N.DiarioEstado(q) return estados and estados[q] or nil end
 
+-- 1.8.0: cuántos avisos del registro han llegado (sube con cada uno, antes de leer):
+-- quien guarde algo del registro lo da por viejo si la marca cambió (Rutas/Cerrar.lua).
+local marca = 0
+function N.DiarioMarca() return marca end
+
 function N.RevisarDiario()
+	marca = marca + 1
 	local nueva = leerFirma()
 	if nueva == firma then return false end
 	firma = nueva
@@ -119,7 +127,10 @@ end
 if N.Reloj and type(N.Reloj.AlDiario) == "function" then N.AlDiario("nucleo.olvidar", N.Reloj.AlDiario) end
 
 local function ponerOido()
-	local alCambiar = function() N.UnaSiNo("nucleo.diario", 0.2, N.RevisarDiario) end
+	local alCambiar = function()
+		marca = marca + 1
+		N.UnaSiNo("nucleo.diario", 0.2, N.RevisarDiario)
+	end
 	for _, ev in ipairs({ "QUEST_LOG_UPDATE", "QUEST_ACCEPTED", "QUEST_REMOVED", "QUEST_TURNED_IN", "PLAYER_ENTERING_WORLD" }) do
 		if N.Evento then N.Evento(ev, alCambiar) end
 	end

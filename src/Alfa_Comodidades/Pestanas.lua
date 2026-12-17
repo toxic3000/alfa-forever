@@ -547,7 +547,7 @@ if N.AlConectar then N.AlConectar(enganchar) end
 
 -- /alfa confirmar: lo que Toxic mira en el juego (la sonda lo marca sola).
 if N.PorProbar then
-	N.PorProbar({ id = "comodidades.pestanaGrupo", modulo = M.ID, orden = 60, minutos = 2,
+	N.PorProbar({ id = "comodidades.pestanaGrupo", modulo = M.ID, orden = 60, minutos = 2, version = "1.7.7",
 		titulo = L["Una pestaña solo para tu grupo"],
 		paso = L["Entra a un grupo y dile «Ábrela»; luego que alguien escriba en el grupo."],
 		hecho = function()

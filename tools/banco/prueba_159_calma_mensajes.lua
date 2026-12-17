@@ -193,7 +193,11 @@ PASO("una hora de juego: unas 4 cosas que saltan y 2 líneas de chat", function(
 end)
 
 PASO("lo urgente sí sale, y una muerte es un solo mensaje", function()
-  REVISA(cuantos(salio, "Repara") >= 1, "no te avisó del equipo a punto de romperse")
+  -- 1.8.0: con Lya a la vista lo dice ella con su voz («Ojo, tu equipo se gasta.» y el dato abajo).
+  local reparar = cuantos(salio, "Repara")
+  local Vz = NS_OF("Alfa_Lya").Voz
+  for _, f in ipairs(Vz and Vz.AVISOS and Vz.AVISOS.reparar or {}) do reparar = reparar + cuantos(salio, f) end
+  REVISA(reparar >= 1, "no te avisó del equipo a punto de romperse")
   local n = 0
   for _, x in ipairs(salio) do if x.t >= 2158 and x.t <= 2310 then n = n + 1 end end
   REVISA(n == 1, n .. " mensajes por una muerte")

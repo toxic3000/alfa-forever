@@ -1217,7 +1217,7 @@ end)
 -- 1.7.7 (R): lo que solo el juego contesta, en /alfa confirmar. Uno a la vista (que se van con el recuadro) y dos
 -- sondas calladas: si la tecla llega a un botón guardado (T4) y qué botones tienen tecla (T3).
 if N.PorProbar then
-	N.PorProbar({ id = "recuadro.botones", modulo = "comodidades", orden = 1, minutos = 2, titulo = L["Los botones se van con tu recuadro"],
+	N.PorProbar({ id = "recuadro.botones", modulo = "comodidades", orden = 1, minutos = 2, version = "1.7.7", titulo = L["Los botones se van con tu recuadro"],
 		paso = L["Con un objeto o un enemigo del paso a la vista, cierra el recuadro con su ×. Luego ábrelo con /alfa guia."],
 		ojo = { pregunta = L["¿Los botones se fueron con el recuadro y volvieron a su línea al abrirlo?"], si = L["Sí, van con él"], no = L["No, se quedaron"] } })
 	N.PorProbar({ id = "recuadro.tecla", modulo = "comodidades", orden = 60, callado = true, sonda = true,
