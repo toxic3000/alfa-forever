@@ -547,10 +547,16 @@ function K.EsperaTemporada()
 	return K.ESPERA_TEMPORADA
 end
 
+-- La pregunta, a su hora: fuera de pelea y (1.8.0, 18) nunca dentro de una mazmorra, banda o campo de batalla:
+-- «kit.temporada» es de afuera (Reloj.lua, DE_AFUERA): duerme adentro y corre al salir.
+function K.ProgramarTemporada()
+	if N.Una then N.Una("kit.temporada", K.EsperaTemporada(), function() pcall(K.PreguntarTemporada) end, { fueraDeCombate = true }) end
+end
+
 if N.AlConectar then
 	N.AlConectar(function()
 		escalarTodas()
 		adornarTodas()
-		if N.Una then N.Una("kit.temporada", K.EsperaTemporada(), function() pcall(K.PreguntarTemporada) end, { fueraDeCombate = true }) end
+		K.ProgramarTemporada()
 	end)
 end

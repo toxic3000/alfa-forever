@@ -84,7 +84,8 @@ end
 -- 1.7.9 (35): también la guía de afuera (sus revisiones de «llegaste» y «te moviste», cada 1-2 s): dentro de una
 -- mazmorra el juego no da tu lugar y no sirven. Quien tenga una excepción (la meta es de esa mazmorra) la dice con
 -- N.DeAfueraSalvo(clave, fn) (fn() -> true: corre aun adentro). Al salir, lo dormido se revisa en el primer cuadro.
-local DE_AFUERA = { "recoleccion.", "rutas.guia.llegar", "rutas.guia.moverse" }
+-- 1.8.0 (18): la pregunta del adorno de la fiesta (Kit/Estilos.lua) tampoco se hace dentro: espera a que salgas.
+local DE_AFUERA = { "recoleccion.", "rutas.guia.llegar", "rutas.guia.moverse", "kit.temporada" }
 local afueraCache = {}
 function N.DeAfuera(clave)
 	local v = afueraCache[clave]

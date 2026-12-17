@@ -293,7 +293,7 @@ Según la pregunta 4:
 - **H:** en los primeros 10 minutos de un personaje nuevo, el tope es de 3 mensajes, pero el aviso de que llegó una fiesta suma un 4.º.
 - **Solución:** que espere su turno como los demás.
 - **KPI:** mensajes en los primeros 10 minutos: 4 → 3.
-- **Hecho (16/12):** con un personaje de nivel 5 o menos, la pregunta del adorno de temporada espera 11 min (`K.EsperaTemporada`, `Kit/Estilos.lua`); con más nivel, 20 s como antes. Hoy empezó la Fiesta de Invierno: le pasaba a todo personaje nuevo. Pruebas `prueba_180_fiesta.lua` y `prueba_180_fiesta_primeros.lua` (la escena de los primeros 10 minutos con la fiesta encendida; las dos fallan con HEAD).
+- **Hecho (16/12):** con un personaje de nivel 5 o menos, la pregunta del adorno de temporada espera 11 min (`K.EsperaTemporada`, `Kit/Estilos.lua`); con más nivel, 20 s como antes. Hoy empezó la Fiesta de Invierno: le pasaba a todo personaje nuevo. Pruebas `prueba_180_fiesta.lua` y `prueba_180_fiesta_primeros.lua` (la escena de los primeros 10 minutos con la fiesta encendida; las dos fallan con HEAD). **17/12:** la batería con la fecha de hoy (`BANCO_FECHA=real`) la vio salir al entrar al juego dentro de una mazmorra con tu grupo: ahora `kit.temporada` es de afuera (`DE_AFUERA` en `Reloj.lua`), duerme adentro y pregunta al salir (paso 4 de `prueba_180_fiesta.lua`, falla sin la regla).
 
 Lo demás de este frente sale de lo que me digas que te estorba en Mis misiones, Planes o el recuadro. No se inventa sin un hecho.
 
