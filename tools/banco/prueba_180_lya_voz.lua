@@ -7,7 +7,8 @@
 --   5. Ninguna categoría de Frases.lua que se repite tiene menos de 6 frases; ninguna frase sale dos
 --      veces en la misma semana sin pedirla; «cuándo la dijo» se anota solo si de verdad salió.
 --   6. *mueve la cola* ya no se escribe: es su pose. Con «Menos movimiento» el texto lo vuelve a decir.
---      La cara triste se sienta.
+--      La cara triste se sienta con las orejas caídas (triste) y la feliz menea la cola (feliz):
+--      las poses nuevas del dibujo de la 1.8.0 (prueba_180_lya_aspecto.lua).
 --   7. Ningún globo pasa de 120 letras (español e inglés): lo largo sigue con «¿Y luego?».
 PRUEBA_AREA("1.8.0 voz de Lya")
 PRUEBA_ENTRAR()
@@ -160,13 +161,13 @@ PASO("6: con «Menos movimiento» no hay pose y el texto dice la acción", funct
   callar()
 end)
 
-PASO("6: la cara: triste se sienta, feliz brinca", function()
+PASO("6: la cara: triste se sienta con las orejas caídas, feliz menea la cola", function()
   callar()
   Ce.Decir({ texto = "Prueba triste.", pedido = true, cara = "triste" })
-  REVISA(poseAhora() == "sentada", "triste no se sentó: " .. tostring(poseAhora()))
+  REVISA(poseAhora() == "triste", "triste no se puso triste: " .. tostring(poseAhora()))
   callar()
   Ce.Decir({ texto = "Prueba feliz.", pedido = true, cara = "feliz" })
-  REVISA(poseAhora() == "saltar" or poseAhora() == "atenta", "feliz: " .. tostring(poseAhora()))
+  REVISA(poseAhora() == "feliz", "feliz: " .. tostring(poseAhora()))
   callar()
 end)
 

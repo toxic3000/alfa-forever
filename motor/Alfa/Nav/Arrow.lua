@@ -13,6 +13,10 @@
 -- encima de las ventanas, el latido) ya era de Alfa.
 --
 -- Estilos (nav.arrowStyle; «skin», el de fábrica, toma el de la piel del Kit):
+--   dardo   1.8.0, el de fábrica (Alfa y Clásico WoW): el dardo con la huella de
+--           Lya (Media/Nav/dardo-lya*, tools/flecha_dardo.py), girado: el dardo
+--           teñido con su halo y la huella negra fija encima; al llegar, la
+--           huella dentro del aro, como el lobo
 --   lobo    la cabeza del lobo vista desde arriba, el hocico por punta
 --           (Media/Nav/lobo-flecha*, tools/flecha_lobo.py), girada, sobre su
 --           contorno oscuro; al llegar, la huella dentro del aro
@@ -78,7 +82,8 @@ AlfaBase.AjusteLibre("nav", "arrowPos", "placasPos") -- dónde las pusiste
 -- borde oscuro de cada dardo (#17130E, de cerca #0B1A0C; #2A1A00) y cuándo
 -- sale la palomita al llegar.
 local PIEL = {
-	estilo = { alfa = "lobo", halo = "halo", hearth = "hearth", forever = "hearth", blizzard = "hearth", classic = "lobo" },
+	estilo = { alfa = "dardo", halo = "halo", hearth = "hearth", forever = "hearth", blizzard = "hearth", classic = "dardo" },
+	conHuella = { lobo = true, dardo = true }, -- 1.8.0: los que llegan con la huella en el aro
 	dardo = 54, aro = 48, cercaYd = 43.7, palomitaTras = 0.6,
 	borde = { halo = { 0.09, 0.075, 0.055 }, haloNear = { 0.043, 0.102, 0.047 }, hearth = { 0.165, 0.102, 0 } },
 }
@@ -134,6 +139,9 @@ for _, d in ipairs({
 	{ "loboBorde", RUTA_NAV .. "lobo-flecha-borde", "ARTWORK", 0, DISCO * 0.95, nil, true },
 	{ "lobo", RUTA_NAV .. "lobo-flecha", "ARTWORK", 1, DISCO * 0.95, nil, true },
 	{ "huella", RUTA_NAV .. "lobo-llegada", "ARTWORK", 2, DISCO * 0.5, nil, true },
+	-- 1.8.0: el dardo de Lya: lo teñido (el dardo y su halo) y encima lo fijo (la huella y el contorno)
+	{ "dardoLya", RUTA_NAV .. "dardo-lya", "ARTWORK", 0, DISCO * 0.95, nil, true },
+	{ "dardoLyaHuella", RUTA_NAV .. "dardo-lya-huella", "ARTWORK", 1, DISCO * 0.95, nil, true },
 	-- los dardos de las pieles y su llegada (el velo del Halo bajo el aro)
 	{ "dardo", RUTA_UI .. "dart", "ARTWORK", nil, PIEL.dardo, nil, true },
 	{ "dardoBorde", RUTA_UI .. "dart-edge", "ARTWORK", 1, PIEL.dardo, nil, true },
@@ -291,6 +299,7 @@ local Arrow = {
 	body = P.cuerpo, facet = P.faceta, glow = P.brillo, sheet = P.hoja, sheetSpec = P.hojaLuz, ring = aro, halo = resplandor,
 	dart = P.dardo, dartEdge = P.dardoBorde, skinRing = aroPiel, skinCheck = palomita, skinDisc = velo,
 	wolf = P.lobo, wolfEdge = P.loboBorde, wolfPaw = huella,
+	lyaDart = P.dardoLya, lyaDartPaw = P.dardoLyaHuella, -- 1.8.0
 }
 V.Flecha = function() return Arrow end
 
@@ -450,8 +459,10 @@ end
 local function esPiel() return estilo == "halo" or estilo == "hearth" end
 
 -- Qué piezas son de cada estilo mientras vas de camino, y cuáles giran.
-local DE_CAMINO = { P.lobo, P.loboBorde, P.cuerpo, P.faceta, P.brillo, P.hoja, P.hojaLuz, P.dardo, P.dardoBorde }
+local DE_CAMINO = { P.lobo, P.loboBorde, P.cuerpo, P.faceta, P.brillo, P.hoja, P.hojaLuz, P.dardo, P.dardoBorde,
+	P.dardoLya, P.dardoLyaHuella }
 local GIRAN = {
+	dardo = { P.dardoLya, P.dardoLyaHuella },
 	lobo = { P.lobo, P.loboBorde },
 	flat = { P.cuerpo, P.faceta, P.brillo },
 	["3d"] = { P.hoja, P.hojaLuz },
@@ -2360,7 +2371,7 @@ local function ponerModo(m)
 	verFlecha(camino)
 	local dePiel = llegadaPiel(llega)
 	aro:SetShown(llega and not dePiel)
-	huella:SetShown(llega and estilo == "lobo")
+	huella:SetShown(llega and PIEL.conHuella[estilo] == true)
 	resplandor:SetShown((llega and not dePiel) or haz)
 	icoTramo:SetShown(haz)
 	ydVistas, etaVista = nil, nil
@@ -2379,6 +2390,7 @@ local function tenir(r, g, b)
 	P.brillo:SetVertexColor(r, g, b, 0.45)
 	P.hoja:SetVertexColor(r, g, b, 1)
 	P.lobo:SetVertexColor(r, g, b, 1)
+	P.dardoLya:SetVertexColor(r, g, b, 1)
 	-- El contorno del lobo, la sombra del tema casi opaca: se lee sobre nieve o pasto.
 	local sr, sg, sb = Arrow.RGB("shade")
 	P.loboBorde:SetVertexColor(sr, sg, sb, 0.82)
@@ -3031,7 +3043,7 @@ local function alCuadro(_, dt)
 		return
 	end
 	-- (1.3.1: con la placa de Alfa el aro viejo está escondido: no late)
-	latir(llega and not llegadaVista, estilo == "lobo")
+	latir(llega and not llegadaVista, PIEL.conHuella[estilo] == true)
 end
 marco:SetScript("OnUpdate", AlfaBase.Medido(alCuadro, "flecha"))
 
@@ -3205,7 +3217,7 @@ function Arrow:OnSettings()
 end
 
 -- El estilo que quiere decir un ajuste: «skin» (o nada) toma el de la piel del Kit.
-local ESTILOS = { flat = true, halo = true, hearth = true, lobo = true }
+local ESTILOS = { flat = true, halo = true, hearth = true, lobo = true, dardo = true }
 function Arrow.StyleFor(v)
 	if v == nil or v == "skin" then
 		local K = nucleoKit()

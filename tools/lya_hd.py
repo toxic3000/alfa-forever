@@ -2,10 +2,18 @@
 (toxic3000 / La Jauría). GPL-3.0.
 
 Uso (desde la raíz del proyecto):
+  .venv/Scripts/python -I tools/lya_hd.py --juego [carpeta]  (1.8.0: las hojas que carga el juego, en B)
   .venv/Scripts/python -I tools/lya_hd.py [carpeta [ABC]]  (de fábrica: docs/notas-1.8.0/opciones, las tres)
   .venv/Scripts/python -I tools/lya_hd.py carpeta --prueba (solo las ocho poses de las tres, en prueba.png)
 
-No toca src/ ni motor/: solo dibuja las propuestas para que Toxic elija (docs/PLAN-1.8.0.md,
+Con --juego escribe lo que carga el juego (Toxic eligió B, la ilustración lisa, el 16/12): en
+src/Alfa_Lya/Media, lya-cuerpo.tga y lya-cuerpo-borde.tga (todas las poses de ORDEN de Lya.lua,
+cuadros de 120 x 108 cada 128 texeles en hojas de 1024 x 1024) y la colita del globo
+(lya-colita.tga y lya-colita-borde.tga); con una carpeta, también lya-juego-hoja.png para revisar.
+Se niega a escribir si ORDEN no cuadra con Lya.lua o si algún cuadro se sale de su celda. La flecha
+en dardo la escribe tools/flecha_dardo.py.
+
+Sin --juego no toca src/ ni motor/: dibuja las propuestas para que Toxic elija (docs/PLAN-1.8.0.md,
 frente 3, puntos 9, 10 y 13). Escribe en la carpeta A.png, B.png, C.png y resumen.png.
 
 Es la misma Lya de tools/lya_cuerpo.py (negra con brillos azulados, ojos ámbar y su pañoleta
@@ -54,8 +62,9 @@ CW, CH = LC.W * T, LC.H * T  # el cuadro nuevo: 120 x 108
 # Las capas de lya_cuerpo (de lejos a cerca) y dos más: la lengua y lo que ella sostiene.
 LEJANA, CUERPO, COLA, PATA, FRENTE, TELA, CABEZA = LC.LEJANA, LC.CUERPO, LC.COLA, LC.PATA, LC.FRENTE, LC.CAPA_TELA, LC.CABEZA
 OREJA_C, LENGUA, OBJETO = 7.5, 8, 9     # la oreja de este lado va delante del cráneo
+BOCADO = 6.5                            # lo que muerde: detrás del hocico (comer)
 GRUPO = {LEJANA: "lejos", CUERPO: "piel", PATA: "piel", COLA: "piel", FRENTE: "piel", CABEZA: "piel",
-         OREJA_C: "piel", TELA: "tela", LENGUA: "lengua", OBJETO: "salchicha"}
+         OREJA_C: "piel", TELA: "tela", LENGUA: "lengua", OBJETO: "salchicha", BOCADO: "salchicha"}
 # Entre estas no hay orilla: las patas de este lado salen del cuerpo.
 SIN_ORILLA = {(CUERPO, PATA)}
 # Cuánto se redondea cada capa al unir sus piezas (en pixeles del dibujo de hoy): el cuerpo son
@@ -252,6 +261,18 @@ class Grabador(LC.Lienzo):
     def dibujo(self, *a, **k):
         pass
 
+    # Las de lya_cuerpo que pintan sobre el mapa de pixeles (de espaldas y de frente), con los
+    # polígonos: el espejo copia lo dibujado al otro lado del eje (x' = eje2 - x, el mismo que
+    # Lienzo.espejar con los pixeles) y lo de encima o debajo lo decide la capa al pintar.
+    def espejar(self, eje2):
+        self.ops += [([(eje2 - x, y) for x, y in pts], capa) for pts, capa in list(self.ops)]
+
+    def encima(self, dibujar):
+        dibujar()
+
+    def debajo(self, dibujar):
+        dibujar()
+
 
 OREJAS_HD = dict(LC.OREJAS)
 OREJAS_HD["caidas"] = ([(-4.0, -2.6), (0.4, -4.8), (-9.0, -6.6)], [(-3.4, -3.2), (-0.6, -4.6), (-7.2, -6.0)])
@@ -350,16 +371,17 @@ def pierna_hd(lo, cadera, a1, a2, l1, l2, anchos, capa, cerca=True, con_pie=True
 
 
 class Parche:
-    """Mientras dura, las poses de lya_cuerpo dibujan en un Grabador con la cara nueva."""
+    """Mientras dura, las poses de lya_cuerpo dibujan en un Grabador con la cara nueva (y parada y
+    sentada con sus mechones, también las que llaman otras poses: saltar, aullar)."""
 
     def __enter__(self):
-        self.viejo = (LC.Lienzo, LC.cabeza, LC.panoleta, LC.pie, LC.pierna, LC.cola)
-        LC.Lienzo, LC.cabeza, LC.panoleta, LC.pie, LC.pierna, LC.cola = (Grabador, cabeza_hd, panoleta_hd, pie_hd,
-                                                                         pierna_hd, cola_hd)
+        self.viejo = (LC.Lienzo, LC.cabeza, LC.panoleta, LC.pie, LC.pierna, LC.cola, LC.parada, LC.sentada)
+        (LC.Lienzo, LC.cabeza, LC.panoleta, LC.pie, LC.pierna, LC.cola, LC.parada,
+         LC.sentada) = (Grabador, cabeza_hd, panoleta_hd, pie_hd, pierna_hd, cola_hd, parada, sentada)
         return self
 
     def __exit__(self, *a):
-        LC.Lienzo, LC.cabeza, LC.panoleta, LC.pie, LC.pierna, LC.cola = self.viejo
+        LC.Lienzo, LC.cabeza, LC.panoleta, LC.pie, LC.pierna, LC.cola, LC.parada, LC.sentada = self.viejo
 
 
 # ---------------------------------------------------------------------------
@@ -384,8 +406,9 @@ def _destello(dib, x, y, r, e):
     dib.polygon(pts, fill=255)
 
 
-def _salchicha(lo, cx, cy, largo, grueso, ang):
-    """La salchicha: una cápsula (capa OBJETO) con sus amarras y su brillo encima."""
+def _salchicha(lo, cx, cy, largo, grueso, ang, capa=OBJETO):
+    """La salchicha: una cápsula (capa OBJETO) con sus amarras y su brillo encima; en BOCADO (la que
+    muerde, detrás del hocico) sin ellos, que se pintarían encima de la cara."""
     n = 14
     r = grueso / 2
     pts = []
@@ -394,7 +417,7 @@ def _salchicha(lo, cx, cy, largo, grueso, ang):
             a = math.radians(a0 + 180 * i / n)
             pts.append((x0 + r * math.cos(a), r * math.sin(a)))
     pts = [(cx + x, cy + y) for x, y in LC.girar(pts, ang)]
-    lo.poli(pts, OBJETO)
+    lo.poli(pts, capa)
 
     def brillo(dib, e, aa, col):
         a = [(cx + x, cy + y) for x, y in LC.girar([(-largo / 2 + r + 0.4, -r * 0.45), (largo / 2 - r - 1.2, -r * 0.45)], ang)]
@@ -403,7 +426,8 @@ def _salchicha(lo, cx, cy, largo, grueso, ang):
             (x, y), = LC.girar([(s * (largo / 2 + 0.1), 0)], ang)
             dib.ellipse([(cx + x - 0.55) * e, (cy + y - 0.55) * e, (cx + x + 0.55) * e, (cy + y + 0.55) * e],
                         fill=(96, 38, 22, 255))
-    lo.encima_de_todo.append(brillo)
+    if capa == OBJETO:
+        lo.encima_de_todo.append(brillo)
 
 
 def mechon(lo, x, y, rumbo, largo=1.8, ancho=2.4, capa=CUERPO):
@@ -415,9 +439,12 @@ def mechon(lo, x, y, rumbo, largo=1.8, ancho=2.4, capa=CUERPO):
              (x - nx * ancho / 2 - ux * 0.6, y - ny * ancho / 2 - uy * 0.6)], capa)
 
 
+_parada_vieja, _sentada_vieja = LC.parada, LC.sentada
+
+
 def parada(**kw):
     """La de lya_cuerpo.parada con mechones en la panza, el muslo y el pecho."""
-    lo = LC.parada(**kw)
+    lo = _parada_vieja(**kw)
     b, r = kw.get("bajar", 0.0), kw.get("resp", 0.0)
     for x in (23.4, 26.8, 30.2):
         mechon(lo, x, 39.6 + b, 104, 1.7, 2.6)
@@ -430,7 +457,7 @@ def parada(**kw):
 
 def sentada(**kw):
     """La de lya_cuerpo.sentada con mechones en el pecho y el anca."""
-    lo = LC.sentada(**kw)
+    lo = _sentada_vieja(**kw)
     mechon(lo, 39.2, 37.2, 30, 1.6, 2.4)
     mechon(lo, 39.8, 34.6, 10, 1.4, 2.2)
     for th in (205, 228):
@@ -480,6 +507,352 @@ def poses():
         lo.adornos.append(brillo)
         out.append(("pedir", lo))
     return out
+
+
+# ---------------------------------------------------------------------------
+# Los cuadros del juego (1.8.0): todas las poses de Lya.lua en el acabado B
+# ---------------------------------------------------------------------------
+def _con_adornos(lo, fn):
+    """Agrega un adorno que se tiñe (fn(dib, e) en pixeles del dibujo de hoy, x e)."""
+    lo.adornos.append(lambda dib, e, aa: fn(dib, e))
+    return lo
+
+
+def _zetas(lo, lista):
+    """Las "z" al dormir: (x, y, tamaño, grosor) en pixeles del dibujo de hoy."""
+    return _con_adornos(lo, lambda dib, e: [_zeta(dib, x, y, t, g, e) for x, y, t, g in lista])
+
+
+def _destellos(lo, lista):
+    return _con_adornos(lo, lambda dib, e: [_destello(dib, x, y, r, e) for x, y, r in lista])
+
+
+def _ondas_de(lo, x0, y0, radios, rumbo, abre, ancho=0.75):
+    return _con_adornos(lo, lambda dib, e: [_onda(dib, x0, y0, r, rumbo, abre, ancho, e) for r in radios])
+
+
+def _trazos(lo, lineas, ancho=0.7):
+    """Rayitas que se tiñen (las de la vuelta al buscarse la cola)."""
+    def fn(dib, e):
+        for pts in lineas:
+            dib.line([(x * e, y * e) for x, y in pts], fill=255, width=max(1, round(ancho * e)), joint="curve")
+    return _con_adornos(lo, fn)
+
+
+def _rayitas(lo, lado):
+    """lya_cuerpo.rayitas, en trazos curvos: dos rayitas de la vuelta, arriba y abajo."""
+    arriba = [(2.4, 10.4), (4.0, 10.6), (5.2, 11.6), (5.9, 12.9)]
+    abajo = [(52.4, 32.4), (53.2, 33.8), (54.4, 34.8), (56.0, 34.9)]
+    if lado < 0:
+        arriba = [(LC.W - x, y) for x, y in arriba]
+        abajo = [(LC.W - x, y) for x, y in abajo]
+    return _trazos(lo, [arriba, abajo])
+
+
+def _cara_frente(lo, cx=30.0):
+    """La cara de frente (cola4): las orejas por dentro, los ojos almendrados, la nariz, la lengua y
+    el rombo de la pañoleta (lya_cuerpo los pone pixel a pixel)."""
+    orejas = [list(t) for t in lo.orejas]
+
+    def fn(dib, e, aa, _):
+        def P(pts):
+            return [(x * e, y * e) for x, y in pts]
+        for tri in orejas:
+            dib.polygon(P(tri), fill=OREJA + (255,))
+            mx, my = sum(x for x, _ in tri) / 3, sum(y for _, y in tri) / 3
+            dib.polygon(P([(mx + (x - mx) * 0.55, my + (y - my) * 0.55 + 0.3) for x, y in tri]), fill=OREJA_HONDO + (255,))
+        for s in (-1, 1):
+            ox = cx + s * 3.6
+            almendra = [(ox - s * 1.6, 16.2), (ox - s * 0.8, 15.1), (ox + s * 0.6, 14.9), (ox + s * 1.5, 15.7),
+                        (ox + s * 0.7, 16.8), (ox - s * 0.6, 16.9)]
+            dib.polygon(P(almendra), fill=LC.OJO_OSCURO + (255,))
+            dib.polygon(P(LC.elipse_pts(ox + s * 0.05, 15.95, 1.05, 0.85, n=16)), fill=LC.OJO + (255,))
+            dib.polygon(P(LC.elipse_pts(ox, 16.0, 0.5, 0.55, n=12)), fill=LC.PUPILA + (255,))
+            dib.polygon(P(LC.elipse_pts(ox - 0.35, 15.6, 0.26, 0.24, n=8)), fill=LC.BRILLO_OJO + (255,))
+            _linea(dib, P([(ox - s * 1.8, 15.9), (ox - s * 0.9, 14.8), (ox + s * 0.6, 14.6), (ox + s * 1.7, 15.5)]),
+                   0.4, LC.PIEL["linea"] + (255,), e)
+        dib.polygon(P(LC.elipse_pts(cx, 19.4, 3.0, 1.5, n=20)), fill=LC.PIEL["medio"] + (255,))
+        dib.polygon(P(LC.elipse_pts(cx, 18.9, 1.45, 1.0, n=18)), fill=LC.NARIZ + (255,))
+        dib.polygon(P(LC.elipse_pts(cx - 0.5, 18.5, 0.5, 0.28, n=10)), fill=LC.NARIZ_BRILLO + (255,))
+        _linea(dib, P([(cx - 1.9, 20.9), (cx - 0.9, 21.4), (cx, 20.6), (cx + 0.9, 21.4), (cx + 1.9, 20.9)]), 0.35,
+               LC.PIEL["linea"] + (255,), e)
+        dib.polygon(P([(cx - 0.9, 21.2), (cx + 0.9, 21.2), (cx + 1.0, 22.6), (cx, 23.4), (cx - 1.0, 22.6)]),
+                    fill=LC.LENGUA + (255,))
+        _linea(dib, P([(cx, 21.6), (cx, 22.8)]), 0.25, LC.LENGUA_SOMBRA + (255,), e)
+        # el rombo de Alfa sobre el pecho, facetado como en _pano
+        rx, ry, R = cx, 28.6, 2.4
+        dib.polygon(P([(rx, ry - R - 0.45), (rx + R * 0.82 + 0.45, ry), (rx, ry + R + 0.45), (rx - R * 0.82 - 0.45, ry)]),
+                    fill=LC.VERDE_LINEA + (255,))
+        for p1, p2, col in (((rx, ry - R), (rx - R * 0.82, ry), (246, 255, 232)), ((rx, ry - R), (rx + R * 0.82, ry), (214, 240, 196)),
+                            ((rx - R * 0.82, ry), (rx, ry + R), (200, 232, 178)), ((rx + R * 0.82, ry), (rx, ry + R), (168, 212, 146))):
+            dib.polygon(P([p1, p2, (rx, ry)]), fill=col + (255,))
+    lo.encima_de_todo.append(fn)
+    return lo
+
+
+def _panoleta_libre(lo, nuca, garganta, tri, nudo=(0.0, 0.0)):
+    """La pañoleta con su triángulo donde se pida (con la cabeza abajo el triángulo cuelga)."""
+    (nx, ny), (gx, gy) = nuca, garganta
+    lo.trazo([(nx, ny), (gx, gy)], [3.8, 3.8], TELA)
+    ndx, ndy = nudo
+    lo.poli([(nx - 0.4, ny - 0.6), (nx - 4.6 + ndx, ny + 2.0 + ndy), (nx - 3.6 + ndx * 0.8, ny + 3.6 + ndy),
+             (nx - 1.8 + ndx * 0.5, ny + 4.4 + ndy)], TELA)
+    lo.poli(tri, TELA)
+    lo.panos.append(dict(nuca=nuca, garganta=garganta, tri=tri, rombo=True, nudo=nudo))
+
+
+def _entre(a, b, t):
+    return (a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t)
+
+
+def agachada(cab=(49.0, 35.4), giro=72.0, ojos="abiertos", boca="cerrada", orejas="atras", cola_giro=8.0, resp=0.0):
+    """De pie con la cabeza abajo, la nariz al suelo (olfatear, comer): el cuerpo de la parada y el
+    cuello que baja hacia adelante. cab = el centro del cráneo; giro = cuánto baja la nariz."""
+    lo = LC.Lienzo()
+    r = resp
+    # las patas del otro lado
+    lo.trazo([(39.6, 36.0), (40.4, 42.2), (40.2, 48.4)], [4.0, 3.4, 3.0], LEJANA)
+    LC.pie(lo, 40.2, 48.4, LEJANA, cerca=False)
+    lo.trazo([(21.6, 36.0), (20.2, 42.6), (21.4, 48.4)], [4.8, 3.2, 2.8], LEJANA)
+    LC.pie(lo, 21.4, 48.4, LEJANA, cerca=False)
+    # el cuerpo (el de la parada)
+    lo.elipse(19.6, 32.0 - r * 0.4, 7.2, 7.4 + r * 0.4, CUERPO)
+    lo.elipse(28.6, 33.2 - r * 0.6, 10.4, 6.8 + r * 0.6, CUERPO)
+    lo.elipse(38.4, 32.6 - r * 0.5, 6.8, 7.8 + r * 0.5, CUERPO)
+    # el cuello: de la cruz y el pecho hacia la nuca y la garganta (baja hacia adelante)
+    hx, hy = cab
+    (nux, nuy), (gax, gay) = LC.girar([(-5.6, -2.2), (-1.6, 4.6)], giro)
+    cruz, nuca_c = (39.8, 24.8), (hx + nux, hy + nuy)
+    pecho, garg_c = (44.2, 38.0), (hx + gax, hy + gay)
+    lo.poli([(33.4, 27.0), cruz, nuca_c, garg_c, pecho, (39.0, 37.0)], CUERPO)
+    for x in (23.4, 26.8, 30.2):
+        mechon(lo, x, 39.6, 104, 1.7, 2.6)
+    for th in (138, 158):
+        a = math.radians(th)
+        mechon(lo, 19.6 + 6.4 * math.cos(a), 32.0 - r * 0.4 + 6.6 * math.sin(a), th + 8, 1.8, 2.6)
+    # la cola arriba (le interesa lo que huele)
+    LC.cola(lo, (13.6, 27.6), *LC.COLA_ALTA, giro=cola_giro)
+    # las patas de este lado
+    lo.trazo([(37.2, 37.0), (37.0, 42.6), (37.8, 48.4)], [4.6, 3.9, 3.4], PATA)
+    LC.pie(lo, 37.8, 48.4, PATA)
+    lo.trazo([(17.8, 36.4), (15.4, 42.6), (16.8, 48.4)], [5.8, 3.6, 3.2], PATA)
+    LC.pie(lo, 16.8, 48.4, PATA)
+    # la pañoleta: la banda rodea el cuello cerca de la cabeza y el triángulo cuelga de la garganta
+    arriba, abajo = _entre(cruz, nuca_c, 0.5), _entre(pecho, garg_c, 0.45)
+    nuca, garganta = _entre(arriba, abajo, 0.2), _entre(arriba, abajo, 0.86)
+    gx, gy = garganta
+    tri = [(gx - 4.2, gy - 0.8), (gx + 2.6, gy + 0.8), (gx - 1.2, gy + 7.6)]
+    _panoleta_libre(lo, nuca, garganta, tri, nudo=(0.6, -0.4))
+    LC.cabeza(lo, hx, hy, giro=giro, ojos=ojos, boca=boca, orejas=orejas)
+    return lo
+
+
+def _husmeo(lo, x, y):
+    """Dos soplidos chiquitos junto a la nariz (se tiñen)."""
+    return _ondas_de(lo, x, y, (1.6, 2.8), -30, 32, 0.55)
+
+
+def cuadros_juego():
+    """-> [(nombre, Grabador)] en el orden de ORDEN de src/Alfa_Lya/Lya.lua: las 39 poses de hoy (las
+    de lya_cuerpo.cuadros, dibujadas de nuevo) y las nuevas de la 1.8.0: feliz, triste, comer y
+    olfatear. Un nombre que empieza con "~" se pinta al espejo (el otro lado de la vuelta)."""
+    out = []
+
+    def add(n, lo):
+        out.append((n, lo))
+    with Parche():
+        QUIETA = [(0, 0.0), (7, 0.5), (13, 1.0), (7, 0.5)]
+        for ojos, suf in (("abiertos", ""), ("cerrados", "-parpadeo")):
+            for i, (cg, r) in enumerate(QUIETA):
+                add(f"quieta{i + 1}{suf}", parada(cola_giro=cg, resp=r, ojos=ojos))
+        for ojos, suf in (("abiertos", ""), ("cerrados", "-parpadeo")):
+            for i, cg in enumerate((1, 13)):
+                add(f"atenta{i + 1}{suf}", parada(cola_giro=cg, orejas="atentas", cab_dy=-1.0, cab_giro=-6, alta=True,
+                                                   ojos=ojos))
+        for ojos, suf in (("abiertos", ""), ("cerrados", "-parpadeo")):
+            for i, (cg, r) in enumerate(((0, 0.0), (10, 1.0))):
+                add(f"sentada{i + 1}{suf}", sentada(cola_giro=cg, resp=r, ojos=ojos, giro=-3))
+        # pedir: la manita arriba, la lengua, la salchicha y su destello (que va y viene)
+        PEDIR = [("una", 0, -10, (41.4, 17.2), 0, 0), ("una", 1, -6, (41.4, 16.8), 12, 1),
+                 ("dos", 1, -12, (42.0, 15.6), 6, 0)]
+        for i, (manos, fase, giro, cab, cg, sy) in enumerate(PEDIR):
+            lo = sentada(boca="lengua", ojos="brillosos", manos=manos, fase=fase, giro=giro, cab=cab, cola_giro=cg)
+            _salchicha(lo, 49.4, 6.4 + sy, 10.4, 4.2, 18)
+            _destellos(lo, [(42.6 + (i % 2) * 14.0, 2.6 + sy + (i % 2) * 9.0, 1.8 - (i % 2) * 0.3)])
+            add(f"pedir{i + 1}", lo)
+        for i in range(6):
+            add(f"correr{i + 1}", LC.correr(i))
+        add("cola1", _rayitas(LC.cola_lado(0), 1))
+        add("cola2", LC.cola_espalda(0))
+        add("~cola3", _rayitas(LC.cola_lado(1), 1))
+        add("cola4", _cara_frente(LC.cola_frente()))
+        for i in range(2):
+            lo = LC.dormir(resp=1.0 * i)
+            if i == 0:
+                _zetas(lo, [(50.2, 27.2, 2.6, 0.7)])
+            else:
+                _zetas(lo, [(51.0, 24.4, 2.6, 0.7), (54.0, 16.2, 3.6, 0.8)])
+            add(f"dormir{i + 1}", lo)
+        for abre in (0, 1):
+            cx, cy, giro = 40.4, 18.4 - abre * 0.6, -40 - 6 * abre
+            lo = sentada(ojos="cerrados", boca="aullido", orejas="arriba", cab=(cx, cy), giro=giro, cola_giro=6 * abre)
+            (nx, ny), = LC.girar([(12.4, 1.6)], giro)
+            add(f"aullar{abre + 1}", _ondas_de(lo, cx + nx, cy + ny, (4.6, 7.4) if not abre else (4.4, 6.8, 9.2), giro, 28))
+        for i in range(3):
+            add(f"saltar{i + 1}", LC.saltar(i))
+        add("estirarse1", LC.reverencia())
+        add("estirarse2", LC.reverencia(ojos="cerrados", boca="bostezo", hondo=1.0, orejas="atras"))
+        add("estirarse3", parada(ojos="cerrados", boca="bostezo", cab_giro=-24, cab_dy=-0.6, cola_giro=-6, orejas="atras"))
+        # --- 1.8.0: las nuevas ---
+        # feliz: la cola arriba que se menea (tres tiempos), la lengua y los ojos contentos
+        for i, (cg, r) in enumerate(((6, 0.2), (17, 0.7), (28, 0.3))):
+            lo = parada(cola_giro=cg, alta=True, boca="lengua", ojos="felices", cab_giro=-5, cab_dy=-0.4, resp=r)
+            if i != 1:
+                (tx, ty), = LC.girar([LC.COLA_ALTA[0][-1]], cg)
+                _ondas_de(lo, 13.6 + tx - 0.6, 27.6 + ty - 1.4, (3.4, 5.4), 232 if i == 0 else 252, 22, 0.7)
+            add(f"feliz{i + 1}", lo)
+        # triste: sentada, la cabeza baja, las orejas caídas y una lágrima; respira despacio
+        for ojos, suf in (("tristes", ""), ("cerrados", "-parpadeo")):
+            for i, (cg, r) in enumerate(((-4, 0.0), (-1, 0.8))):
+                add(f"triste{i + 1}{suf}", sentada(ojos=ojos, orejas="caidas", cab=(41.8, 20.4 - r * 0.3), giro=26,
+                                                    cola_giro=cg, resp=r))
+        # comer: la salchicha en el suelo, la muerde, la mastica y se relame
+        lo = agachada(cab=(49.0, 35.4), giro=72, ojos="brillosos", cola_giro=10)
+        _salchicha(lo, 52.4, 49.0, 9.0, 3.4, -2)
+        add("comer1", lo)
+        lo = agachada(cab=(49.4, 36.2), giro=78, ojos="felices", cola_giro=22)
+        _salchicha(lo, 52.2, 48.8, 9.0, 3.4, -6, capa=BOCADO)
+        add("comer2", lo)
+        lo = agachada(cab=(48.6, 31.0), giro=40, ojos="felices", cola_giro=8, resp=0.4)
+        (bx, by), = LC.girar([(8.4, 3.6)], 40)
+        _salchicha(lo, 48.6 + bx, 31.0 + by + 1.6, 6.4, 3.0, 96, capa=BOCADO)
+        add("comer3", lo)
+        lo = parada(cola_giro=18, alta=True, boca="lengua", ojos="felices", cab_giro=-8, cab_dy=-0.4, resp=0.5)
+        _destellos(lo, [(56.4, 10.6, 1.7), (51.6, 5.2, 1.2)])
+        add("comer4", lo)
+        # olfatear: la nariz al suelo, va y viene un poquito, y dos soplidos
+        for i, (cab, giro, cg) in enumerate((((49.0, 35.4), 72, 8), ((49.4, 36.2), 77, 14), ((48.6, 34.8), 67, 4))):
+            lo = agachada(cab=cab, giro=giro, cola_giro=cg)
+            if i:
+                (nx, ny), = LC.girar([(11.8, 1.2)], giro)
+                _husmeo(lo, cab[0] + nx + 1.6, cab[1] + ny - 0.6)
+            add(f"olfatear{i + 1}", lo)
+    return out
+
+
+# La hoja del juego: cada cuadro de 120 x 108 empieza cada PASO_JUEGO texeles (un margen vacío entre
+# cuadros, para que el filtro lineal del juego no tome pixeles del vecino), 8 por fila en una hoja
+# de 1024 x 1024 (potencia de 2, como pide el juego).
+PASO_JUEGO = 128
+HOJA_JUEGO = (1024, 1024)
+COLS_JUEGO = HOJA_JUEGO[0] // PASO_JUEGO
+
+
+def pintar_juego(nombre, rec):
+    """-> (pelaje, borde) del cuadro en el acabado B (con el espejo si el nombre empieza con "~")."""
+    p, b = pintar(rec, ACABADOS["B"])
+    if nombre.startswith("~"):
+        p, b = p.transpose(Image.FLIP_LEFT_RIGHT), b.transpose(Image.FLIP_LEFT_RIGHT)
+    return p, b
+
+
+def orilla_limpia(im, margen=1):
+    """Cuántos pixeles visibles hay en las `margen` filas y columnas de la orilla del cuadro (0 = nada se corta)."""
+    a = im.getchannel("A")
+    w, h = a.size
+    n = 0
+    for caja in ((0, 0, w, margen), (0, h - margen, w, h), (0, 0, margen, h), (w - margen, 0, w, h)):
+        n += sum(a.crop(caja).histogram()[1:])
+    return n
+
+
+def hojas_juego(destino=MEDIA_LYA, muestra=None):
+    """Escribe lya-cuerpo.tga y lya-cuerpo-borde.tga (las que carga el juego). -> código de salida."""
+    lista = cuadros_juego()
+    nombres = [n.lstrip("~") for n, _ in lista]
+    lua = LC.orden_lua()
+    if lua != nombres:
+        print("ORDEN no cuadra con Lya.lua:\n  aquí:", nombres, "\n  Lya.lua:", lua)
+        return 1
+    filas = -(-len(lista) // COLS_JUEGO)
+    assert filas * PASO_JUEGO <= HOJA_JUEGO[1], "no caben"
+    pelo = Image.new("RGBA", HOJA_JUEGO, (0, 0, 0, 0))
+    borde = Image.new("RGBA", HOJA_JUEGO, (255, 255, 255, 0))
+    malos = []
+    pares = []
+    for i, (n, rec) in enumerate(lista):
+        p, b = pintar_juego(n, rec)
+        assert p.size == (CW, CH), p.size
+        if orilla_limpia(p) or orilla_limpia(b):
+            malos.append(n.lstrip("~"))
+        x, y = (i % COLS_JUEGO) * PASO_JUEGO, (i // COLS_JUEGO) * PASO_JUEGO
+        pelo.paste(p, (x, y))
+        borde.paste(b, (x, y))
+        pares.append((n.lstrip("~"), (p, b)))
+    if malos:
+        print("se salen del cuadro (la orilla debe quedar vacía):", ", ".join(malos))
+        return 1
+    destino.mkdir(parents=True, exist_ok=True)
+    pelo.save(destino / "lya-cuerpo.tga")
+    borde.save(destino / "lya-cuerpo-borde.tga")
+    print(len(lista), "cuadros de", CW, "x", CH, "en", destino / "lya-cuerpo.tga", "(", HOJA_JUEGO, ", paso", PASO_JUEGO, ")")
+    colita(destino)
+    if muestra:
+        hoja_muestra(pares, muestra)
+    return 0
+
+
+def hoja_muestra(pares, carpeta, z=2):
+    """Cada cuadro ampliado sobre fondo oscuro y claro, con su nombre (para revisar a ojo)."""
+    carpeta.mkdir(parents=True, exist_ok=True)
+    cols = 9
+    cw, ch = CW * z + 8, CH * z + 22
+    filas = -(-len(pares) // cols)
+    hoja = Image.new("RGBA", (cols * cw, filas * ch * 2), (0, 0, 0, 255))
+    d = ImageDraw.Draw(hoja)
+    for j, fondo_c in enumerate(((22, 28, 25), (180, 186, 178))):
+        for i, (n, (p, b)) in enumerate(pares):
+            x, y = (i % cols) * cw, (j * filas + i // cols) * ch
+            celda = Image.new("RGBA", (CW, CH), fondo_c + (255,))
+            celda.alpha_composite(componer(p, b))
+            hoja.paste(celda.resize((CW * z, CH * z), Image.LANCZOS), (x + 4, y + 18))
+            d.text((x + 6, y + 3), n, font=inter("medium", 12), fill=(200, 210, 200, 255))
+    destino = carpeta / "lya-juego-hoja.png"
+    hoja.convert("RGB").save(destino)
+    print("hoja:", destino)
+
+
+# ---------------------------------------------------------------------------
+# La colita del globo (1.8.0): sale del borde de abajo y apunta hacia ella
+# ---------------------------------------------------------------------------
+# En el juego se pinta de COLITA_PX[0] x COLITA_PX[1] px (Lya.lua) con su orilla izquierda en la
+# del globo y COLITA_SOLAPE px arriba de su borde de abajo (tapa la línea del borde donde nace). Se
+# dibuja al doble (texturas de 64 x 32) y se tiñe: el relleno con el panel del Kit y la orilla con
+# su línea fuerte. Del lado derecho, el juego la voltea con SetTexCoord.
+COLITA_PX = (32, 16)
+COLITA_SOLAPE = 1.0
+COLITA_BASE = (12.0, 25.0)       # dónde nace (x, en px del cuadro de la colita), en el borde del globo
+COLITA_PUNTA = (3.0, 12.5)       # la punta, abajo a la izquierda (11,5 px bajo el globo)
+
+
+def colita(destino=MEDIA_LYA):
+    """Escribe lya-colita.tga (el relleno) y lya-colita-borde.tga (sus dos orillas), blancas para teñir."""
+    z, k = 2, 8                    # pixeles de la textura por px del juego; sobremuestreo
+    W, H = COLITA_PX[0] * z, COLITA_PX[1] * z
+    e = z * k
+    (b0, b1), (tx, ty) = COLITA_BASE, COLITA_PUNTA
+    s = COLITA_SOLAPE
+    tri = [(b1, s), (tx, ty), (b0, s)]
+    relleno = nueva(W * k, H * k)
+    ImageDraw.Draw(relleno).polygon([(x * e, y * e) for x, y in [(b1, 0.0)] + tri + [(b0, 0.0)]], fill=255)
+    linea = nueva(W * k, H * k)
+    ImageDraw.Draw(linea).line([(x * e, y * e) for x, y in tri], fill=255, width=e, joint="curve")
+    # la línea por fuera del relleno: lo que tapa el relleno del globo se queda adentro
+    for m, nombre in ((relleno, "lya-colita.tga"), (linea, "lya-colita-borde.tga")):
+        im = Image.new("RGBA", (W, H), (255, 255, 255, 0))
+        im.putalpha(m.reduce(k))
+        im.save(destino / nombre)
+    print("colita:", destino / "lya-colita.tga", W, "x", H)
 
 
 # ---------------------------------------------------------------------------
@@ -575,6 +948,10 @@ def pintar(rec, ac, w=LC.W, h=LC.H):
             _dedos(dib, x, y, ang, e, aa, vista.get(c))
     for fn in rec.encima_de_todo:
         fn(dib, e, aa, None)
+    # el polvito del galope (lya_cuerpo.correr: un pixel cada uno), en bolitas suaves fuera del cuerpo
+    for (px_, py_), al in getattr(rec, "polvo", {}).items():
+        x, y, r = (px_ + 0.5) * e, (py_ + 0.5) * e, 0.6 * e
+        dib.ellipse([x - r, y - r, x + r, y + r], fill=LC.POLVO + (al,))
     # 5) el contorno oscuro y, más afuera, el borde que se tiñe
     co, bo = ac["contorno"], ac["borde"]
     if aa:
@@ -1452,6 +1829,8 @@ def peso_texturas(n_cuadros, w, h):
 
 def main():
     args = [a for a in sys.argv[1:] if not a.startswith("--")]
+    if "--juego" in sys.argv:
+        return hojas_juego(muestra=pathlib.Path(args[0]) if args else None)
     carpeta = pathlib.Path(args[0]) if args else SALIDA
     if "--prueba" in sys.argv:
         prueba(carpeta)

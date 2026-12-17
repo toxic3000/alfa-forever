@@ -193,8 +193,9 @@ def pose_lya(nombre: str, escala: int = 6):
     if nombre not in orden:
         return None
     i = orden.index(nombre)
-    w, h, cols = 60, 54, 1024 // 60
-    caja = ((i % cols) * w, (i // cols) * h, (i % cols) * w + w, (i // cols) * h + h)
+    # 1.8.0: cuadros de 120 x 108 cada 128 texeles, 8 por fila (tools/lya_hd.py --juego)
+    w, h, paso, cols = 120, 108, 128, 8
+    caja = ((i % cols) * paso, (i // cols) * paso, (i % cols) * paso + w, (i // cols) * paso + h)
     piel = Image.open(LYA_MEDIA / "lya-cuerpo.tga").convert("RGBA").crop(caja)
     borde = tenir(Image.open(LYA_MEDIA / "lya-cuerpo-borde.tga").crop(caja), VERDE)
     im = Image.new("RGBA", (w, h), (0, 0, 0, 0))
@@ -202,7 +203,7 @@ def pose_lya(nombre: str, escala: int = 6):
     im.alpha_composite(piel)
     caja = im.getbbox() or (0, 0, w, h)
     im = im.crop((caja[0], 0, caja[2], h))   # el suelo siempre a la misma altura
-    return im.resize((im.width * escala, im.height * escala), Image.NEAREST)
+    return im.resize((im.width * escala // 2, im.height * escala // 2), Image.LANCZOS)
 
 
 def estrellas(destino: pathlib.Path, ancho=1240, alto=1754, semilla=7) -> None:
