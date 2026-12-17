@@ -381,8 +381,8 @@ Pruebas que lo usan (41): `prueba_172_enciclopedia_sabe.lua`, `prueba_178_encicl
 
 - `Idioma.lua` — el idioma de Alfa, aunque el juego esté en otro
 
-### `src/Alfa_Inicio/` — 23 archivos. 11.830 líneas
-Pruebas que lo usan (49): `prueba_172_entrenar.lua`, `prueba_172_perdidos.lua`, `prueba_172_pieza_floja.lua`, `prueba_172_primeros.lua`, `prueba_177_equipo_al_subir.lua`, `prueba_179_errores_diario.lua`, `prueba_179_interfaz_portada.lua`, `prueba_179_optimizacion_prearmado.lua` y más
+### `src/Alfa_Inicio/` — 23 archivos. 11.832 líneas
+Pruebas que lo usan (50): `prueba_172_perdidos.lua`, `prueba_172_pieza_floja.lua`, `prueba_172_primeros.lua`, `prueba_177_equipo_al_subir.lua`, `prueba_179_errores_diario.lua`, `prueba_179_interfaz_portada.lua`, `prueba_179_optimizacion_prearmado.lua`, `prueba_180_lya_voz.lua` y más
 
 - `Acomodo.lua` — cómo se acomoda Hoy (1.3.9)
 - `Armas.lua` — tus armas (1.5.7, C2)
@@ -408,8 +408,8 @@ Pruebas que lo usan (49): `prueba_172_entrenar.lua`, `prueba_172_perdidos.lua`, 
 - `Textos.lua` — textos en inglés El español es el idioma principal: aquí solo va su traducción al inglés, para los clientes que no son esMX ni esES (N.Textos)
 - `Tiempo.lua` — «¿Cuánto tiempo tienes?», el plan de tu rato de juego -- 1.2.9
 
-### `src/Alfa_Lya/` — 46 archivos. 16.241 líneas
-Pruebas que lo usan (63): `prueba_177_social_red_vacia.lua`, `prueba_179_errores_cortes.lua`, `prueba_179_ia_caidas.lua`, `prueba_179_ia_historias.lua`, `prueba_179_ia_jefes.lua`, `prueba_179_ia_montura.lua`, `prueba_botones.lua`, `prueba_letras.lua` y más
+### `src/Alfa_Lya/` — 47 archivos. 16.964 líneas
+Pruebas que lo usan (64): `prueba_179_errores_cortes.lua`, `prueba_179_ia_caidas.lua`, `prueba_179_ia_historias.lua`, `prueba_179_ia_jefes.lua`, `prueba_179_ia_montura.lua`, `prueba_180_lya_voz.lua`, `prueba_botones.lua`, `prueba_letras.lua` y más
 
 - `Ahora.lua` — Lya según el momento (1.2.9)
 - `Animo.lua` — su ánimo, a la vista (1.4.3, 76)
@@ -457,6 +457,7 @@ Pruebas que lo usan (63): `prueba_177_social_red_vacia.lua`, `prueba_179_errores
 - `TuHistoria.lua` — tu historia (1.2.8)
 - `VentanaHistorias.lua` — la ventana Historias
 - `VentanaTemporada.lua` — la ventana de tu temporada con la manada (1.4.0, 11)
+- `Voz.lua` — su voz y su cuerpo
 
 ### `src/Alfa_Manada/` — 51 archivos. 21.198 líneas
 Pruebas que lo usan (59): `prueba_177_chat_busco.lua`, `prueba_177_equipo_medir.lua`, `prueba_177_social_cazaron.lua`, `prueba_177_social_limpieza.lua`, `prueba_179_errores_censo.lua`, `prueba_179_ia_caidas.lua`, `prueba_179_ia_grupo.lua`, `prueba_insignias.lua` y más
@@ -513,14 +514,14 @@ Pruebas que lo usan (59): `prueba_177_chat_busco.lua`, `prueba_177_equipo_medir.
 - `Viajes.lua` — los viajes que Alfa aprende, compartidos con tu hermandad (1.4.9)
 - `Vigilar.lua` — «Avisarme cuando se conecte» (1.4.2)
 
-### `src/Alfa_Mazmorras/` — 32 archivos. 19.375 líneas
-Pruebas que lo usan (54): `prueba_179_errores_nombres.lua`, `prueba_179_filtrados_misiones.lua`, `prueba_179_ia_caidas.lua`, `prueba_179_ia_jefes.lua`, `prueba_179_mapa_entrada.lua`, `prueba_179_mapa_lupa.lua`, `prueba_179_memoria_secretos.lua`, `prueba_179_optimizacion_brujula.lua` y más
+### `src/Alfa_Mazmorras/` — 35 archivos. 20.856 líneas
+Pruebas que lo usan (55): `prueba_179_filtrados_misiones.lua`, `prueba_179_ia_caidas.lua`, `prueba_179_ia_jefes.lua`, `prueba_179_mapa_entrada.lua`, `prueba_179_mapa_lupa.lua`, `prueba_179_memoria_secretos.lua`, `prueba_179_optimizacion_brujula.lua`, `prueba_180_tiradas.lua` y más
 
 - `Ajustes.lua` — sus ajustes, en Ajustes > Descubrir > Mazmorras
 - `AntesDelJefe.lua` — antes de jalar a un jefe (1.4.3, mejoras 42 y 48)
 - `Aprender.lua` — Alfa aprende las mazmorras de Forever al jugarlas (1.5.6, F4)
 - `Avisos.lua` — los avisos de jefes del propio juego
-- `BotinGrupo.lua` — el botín de tu grupo, con su historial (1.3.7)
+- `BotinGrupo.lua` — el lector del chat de botín (1.3.7; 1.8.0: todas las líneas de una tirada)
 - `BotinJefe.lua` — lo que cae en tus bandas, por jefe (1.7.9)
 - `Brujula.lua` — el mapa y la brújula de la mazmorra (1.4.3)
 - `Capa.lua` — las entradas de mazmorras en los mapas y el minimapa
@@ -545,8 +546,11 @@ Pruebas que lo usan (54): `prueba_179_errores_nombres.lua`, `prueba_179_filtrado
 - `Reiniciar.lua` — «Reiniciar la mazmorra» al salir 1.4.0 (diario, 91)
 - `Resumen.lua` — el resumen al terminar una mazmorra (1.3.8)
 - `Rotulos.lua` — dónde va cada nombre en el plano (1.7.2, punto 33)
+- `TarjetaTirada.lua` — la tarjeta de la tirada, junto a la ventana de tirada del juego (1.8.0)
 - `Textos.lua` — textos en inglés El español es el idioma principal: cada texto se escribe en español en el código, dentro de L["..."], y aquí va su traducción al inglés.…
+- `Tiradas.lua` — las tiradas del botín, con todos los que tiraron (1.8.0)
 - `Vista.lua` — la página en la ventana de Alfa, hecha con el Kit
+- `VistaTiradas.lua` — «Tiradas», la lista de lo que se tiró en tu grupo y su detalle (1.8.0)
 - `Vuelta.lua` — la vuelta, un solo registro para todo Alfa (1.5.7, P1/P4/P8)
 
 ### `src/Alfa_Mazmorras_Consejos/` — 12 archivos. 622 líneas
@@ -612,7 +616,7 @@ Pruebas que lo usan (68): `prueba_179_mapa_caidas.lua`, `prueba_179_mapa_capas.l
 - `Ventana.lua` — la ventana del mapa continuo
 - `VueloCerca.lua` — «Aquí cerca hay un vuelo que no conoces» 1.4.0 (diario, 99)
 
-### `src/Alfa_Nucleo/` — 60 archivos. 41.669 líneas
+### `src/Alfa_Nucleo/` — 60 archivos. 41.679 líneas
 Pruebas que lo usan (1): `prueba_121.lua`
 
 - `Aprende.lua` — Alfa aprende Forever (1.4.7): quién da y recibe cada misión, dónde están los PNJ y qué sueltan
@@ -729,8 +733,8 @@ Pruebas que lo usan (30): `prueba_155_caza.lua`, `prueba_155_datos.lua`, `prueba
 
 - `BaseAlfa.lua` — los puntos de la base de nodos propia (1.4.7; 1.5.0 a pedido)
 
-### `src/Alfa_Rutas/` — 100 archivos. 52.092 líneas
-Pruebas que lo usan (141): `prueba_179_interfaz_misiones.lua`, `prueba_179_mapa_mision.lua`, `prueba_179_optimizacion_planes.lua`, `prueba_179_optimizacion_planes_vista.lua`, `prueba_botones.lua`, `prueba_humedales.lua`, `prueba_letras.lua`, `prueba_rutas.lua` y más
+### `src/Alfa_Rutas/` — 100 archivos. 52.101 líneas
+Pruebas que lo usan (142): `prueba_179_mapa_mision.lua`, `prueba_179_optimizacion_planes.lua`, `prueba_179_optimizacion_planes_vista.lua`, `prueba_180_cerrar_registro.lua`, `prueba_botones.lua`, `prueba_humedales.lua`, `prueba_letras.lua`, `prueba_rutas.lua` y más
 
 - `Ajustar.lua` — «Tu ruta» se acomoda sola (1.7.0, R3 y R4)
 - `AlDia.lua` — una guía de nivel sigue al jugador 1.5.6 (G2) «Ponerte al día»; 1.5.9b: ya no se pregunta, va sola
