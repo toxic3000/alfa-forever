@@ -269,16 +269,18 @@ Según la pregunta 4:
   - MT: no adivinar.
   - Inv: arreglar lo que el banco dice y no lo que dice tu juego, como pasó en la 1.5.x.
 
-### 16. «Cerrar mis misiones» lee el registro 14 veces por ráfaga  ·  chico (apuntado)
+### 16. «Cerrar mis misiones» lee el registro 14 veces por ráfaga  ·  chico (apuntado)  ·  **hecho**
 
 - **Solución:** una lectura por ráfaga.
 - **KPI:** lecturas por ráfaga: 14 → 1.
+- **Hecho (16/12):** `Alfa_Rutas/Cerrar.lua` usa lo que ya leyó el Diario (`N.DiarioMisiones`). Lecturas propias de Cerrar.lua: 2-3 por consulta → 0. Prueba `prueba_180_cerrar_registro.lua` (falla con HEAD).
 
-### 17. El minimapa sin esperar al mapa  ·  mediano (apuntado)
+### 17. El minimapa sin esperar al mapa  ·  mediano (apuntado)  ·  **espera tu prueba de la 1.7.9**
 
 - **H:** los peligros rojos del minimapa no salen hasta abrir el mapa una vez, y las misiones de varios dadores pierden a alguno.
 - **Solución:** los datos traen cada misión en todas las zonas de sus PNJ, y los PNJ por zona.
 - **KPI:** peligros en el minimapa antes de abrir el mapa: 0 → todos los de la zona.
+- **MT (16/12):** la 1.7.9 (#3 de su revisión de mapa) ya pide el índice del minimapa en cuanto cargan los datos, sin abrir el mapa. Es su punto 7 de prueba: si en tu juego los élites rojos ya salen solos, aquí solo queda lo de las misiones de varios dadores.
 
 ---
 
@@ -286,11 +288,12 @@ Según la pregunta 4:
 
 **H:** lo que más abres es Mis misiones (76), Planes (34) e Inicio (23). Ocho páginas del menú no las has abierto. La 1.7.9 ya trae «Tu menú, a tu medida» para esconderlas con un clic.
 
-### 18. En una fiesta, el 4.º aviso  ·  chico (apuntado)
+### 18. En una fiesta, el 4.º aviso  ·  chico (apuntado)  ·  **hecho**
 
 - **H:** en los primeros 10 minutos de un personaje nuevo, el tope es de 3 mensajes, pero el aviso de que llegó una fiesta suma un 4.º.
 - **Solución:** que espere su turno como los demás.
 - **KPI:** mensajes en los primeros 10 minutos: 4 → 3.
+- **Hecho (16/12):** con un personaje de nivel 5 o menos, la pregunta del adorno de temporada espera 11 min (`K.EsperaTemporada`, `Kit/Estilos.lua`); con más nivel, 20 s como antes. Hoy empezó la Fiesta de Invierno: le pasaba a todo personaje nuevo. Pruebas `prueba_180_fiesta.lua` y `prueba_180_fiesta_primeros.lua` (la escena de los primeros 10 minutos con la fiesta encendida; las dos fallan con HEAD).
 
 Lo demás de este frente sale de lo que me digas que te estorba en Mis misiones, Planes o el recuadro. No se inventa sin un hecho.
 
