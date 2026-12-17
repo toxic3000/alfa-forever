@@ -1,1 +1,11 @@
-{}
+{
+  "Lya nueva y tus tiradas": "全新的莉婭與你的擲骰",
+  "Tiradas a la vista: junto a la ventana de tirada ves quién pidió dado, moneda o pasó, con su número y quién va ganando. Quedan en Mazmorras > Tiradas.": "擲骰一目了然：在擲骰視窗旁可以看到誰選了骰子、硬幣或放棄，以及點數和誰領先。紀錄保存在 地城 > 擲骰。",
+  "Lya nueva: dibujada con más detalle, con poses nuevas (feliz, triste, comiendo y olfateando), y su globo apunta a ella.": "全新的莉婭：畫得更細緻，有新的姿勢（開心、難過、吃東西和嗅聞），對話氣泡也指向她。",
+  "Lya habla con su voz: los avisos de Alfa los dice ella en dos renglones, no repite frases en la semana y lo largo sigue con «¿Y luego?».": "莉婭用自己的聲音說話：她用兩行告訴你 Alfa 的提示，一週內不重複，較長的內容用「然後呢？」接著說。",
+  "La flecha, ahora un dardo con la huella de Lya. Si te atoras o mueres siguiéndola, busca otro camino; con clic derecho, «Por aquí no».": "箭頭現在是帶莉婭爪印的飛鏢。如果你跟著它卡住或死亡，它會另找道路；右鍵點擊選擇「別走這裡」。",
+  "A una mina o una cueva, la flecha te lleva a la entrada y no a la cima del cerro, y te avisa antes de entrar o de subir una cuesta.": "前往礦坑或洞穴時，箭頭會帶你到入口而不是山頂，並在進入或爬坡前提醒你。",
+  "Más ligero al avanzar tus misiones, y un personaje nuevo ya no recibe la pregunta de la fiesta en sus primeros 10 minutos.": "任務推進時更輕快，新角色在最初10分鐘內不會再被問到節日的事。",
+  "En grupo, junto a cada tirada te digo quién pidió dado, moneda o pasó, y con qué número. Lo guardo en Mazmorras > Tiradas.": "在隊伍中，每次擲骰我都會告訴你誰選了骰子、硬幣或放棄，以及點數。我會保存在 地城 > 擲骰。",
+  "¿Me ves distinta? Me dibujaron de nuevo, y ahora mi globo te dice que la que habla soy yo.": "我看起來不一樣了嗎？我被重新畫過了，現在我的氣泡會顯示是我在說話。"
+}

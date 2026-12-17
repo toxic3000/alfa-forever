@@ -1,1 +1,11 @@
-{}
+{
+  "Lya nueva y tus tiradas": "새로운 리아와 주사위 굴림",
+  "Tiradas a la vista: junto a la ventana de tirada ves quién pidió dado, moneda o pasó, con su número y quién va ganando. Quedan en Mazmorras > Tiradas.": "주사위 굴림 한눈에: 굴림 창 옆에서 누가 주사위, 동전, 포기를 골랐는지 숫자와 함께, 그리고 누가 이기고 있는지 보입니다. 던전 > 굴림에 남습니다.",
+  "Lya nueva: dibujada con más detalle, con poses nuevas (feliz, triste, comiendo y olfateando), y su globo apunta a ella.": "새로운 리아: 더 자세하게 그려졌고, 새 자세(기쁨, 슬픔, 먹기, 냄새 맡기)가 생겼으며, 말풍선이 리아를 가리킵니다.",
+  "Lya habla con su voz: los avisos de Alfa los dice ella en dos renglones, no repite frases en la semana y lo largo sigue con «¿Y luego?».": "리아가 자기 목소리로 말합니다: Alfa의 알림을 두 줄로 전하고, 일주일 동안 같은 말을 반복하지 않으며, 긴 이야기는 \"그리고?\"로 이어집니다.",
+  "La flecha, ahora un dardo con la huella de Lya. Si te atoras o mueres siguiéndola, busca otro camino; con clic derecho, «Por aquí no».": "화살표가 이제 리아의 발자국이 있는 다트입니다. 따라가다 막히거나 죽으면 다른 길을 찾고, 오른쪽 클릭으로 \"이쪽 말고\"를 고를 수 있습니다.",
+  "A una mina o una cueva, la flecha te lleva a la entrada y no a la cima del cerro, y te avisa antes de entrar o de subir una cuesta.": "광산이나 동굴로 갈 때 화살표가 언덕 꼭대기가 아니라 입구로 안내하고, 들어가거나 비탈을 오르기 전에 알려 줍니다.",
+  "Más ligero al avanzar tus misiones, y un personaje nuevo ya no recibe la pregunta de la fiesta en sus primeros 10 minutos.": "퀘스트가 진행될 때 더 가벼워졌고, 새 캐릭터는 처음 10분 동안 축제 질문을 받지 않습니다.",
+  "En grupo, junto a cada tirada te digo quién pidió dado, moneda o pasó, y con qué número. Lo guardo en Mazmorras > Tiradas.": "파티에서 굴림마다 누가 주사위, 동전, 포기를 골랐고 몇이 나왔는지 알려 줄게. 던전 > 굴림에 남겨 둘게.",
+  "¿Me ves distinta? Me dibujaron de nuevo, y ahora mi globo te dice que la que habla soy yo.": "나 달라 보여? 새로 그려졌고, 이제 말풍선이 말하는 게 나라는 걸 보여 줘."
+}

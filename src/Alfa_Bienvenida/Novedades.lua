@@ -35,6 +35,14 @@ M.NOVEDADES = {
 -- prueba_156_ruido.lua) fallan si la versión de tools/alfa.json no trae la suya.
 ---------------------------------------------------------------------------
 M.NOTAS = {
+	{ version = "1.8.0", titulo = "Lya nueva y tus tiradas", puntos = {
+		{ "ic-mazmorra", "Tiradas a la vista: junto a la ventana de tirada ves quién pidió dado, moneda o pasó, con su número y quién va ganando. Quedan en Mazmorras > Tiradas.", "mazmorras" },
+		{ "ic-lobo", "Lya nueva: dibujada con más detalle, con poses nuevas (feliz, triste, comiendo y olfateando), y su globo apunta a ella." },
+		{ "ic-lobo", "Lya habla con su voz: los avisos de Alfa los dice ella en dos renglones, no repite frases en la semana y lo largo sigue con «¿Y luego?»." },
+		{ "ic-flecha", "La flecha, ahora un dardo con la huella de Lya. Si te atoras o mueres siguiéndola, busca otro camino; con clic derecho, «Por aquí no».", "rutas" },
+		{ "ic-mapa", "A una mina o una cueva, la flecha te lleva a la entrada y no a la cima del cerro, y te avisa antes de entrar o de subir una cuesta." },
+		{ "ic-reloj", "Más ligero al avanzar tus misiones, y un personaje nuevo ya no recibe la pregunta de la fiesta en sus primeros 10 minutos." },
+	} },
 	{ version = "1.7.9", titulo = "Sin tirones", puntos = {
 		{ "ic-reloj", "Al terminar una pelea, al abrir Alfa, el banco o una mazmorra, el trabajo se reparte en varios momentos: el juego ya no se traba." },
 		{ "ic-manada", "Tu banda, ordenada por rol: tanques, sanadores y daño, cada quien con su ícono. Se elige en «Acomodo en banda» y sirve aunque no cures.", "curacion" },

@@ -1,1 +1,11 @@
-{}
+{
+  "Lya nueva y tus tiradas": "Новая Лия и твои броски",
+  "Tiradas a la vista: junto a la ventana de tirada ves quién pidió dado, moneda o pasó, con su número y quién va ganando. Quedan en Mazmorras > Tiradas.": "Броски на виду: рядом с окном розыгрыша видно, кто выбрал кость, монету или отказ, с числом и кто выигрывает. Они остаются в Подземелья > Броски.",
+  "Lya nueva: dibujada con más detalle, con poses nuevas (feliz, triste, comiendo y olfateando), y su globo apunta a ella.": "Новая Лия: нарисована подробнее, с новыми позами (радостная, грустная, ест и принюхивается), а её облачко указывает на неё.",
+  "Lya habla con su voz: los avisos de Alfa los dice ella en dos renglones, no repite frases en la semana y lo largo sigue con «¿Y luego?».": "Лия говорит своим голосом: она пересказывает подсказки Alfa в две строки, не повторяется в течение недели, а длинное продолжается кнопкой «А дальше?».",
+  "La flecha, ahora un dardo con la huella de Lya. Si te atoras o mueres siguiéndola, busca otro camino; con clic derecho, «Por aquí no».": "Стрелка теперь — дротик со следом лапы Лии. Если ты застрял или погиб, следуя за ней, она ищет другой путь; правый клик — «Не сюда».",
+  "A una mina o una cueva, la flecha te lleva a la entrada y no a la cima del cerro, y te avisa antes de entrar o de subir una cuesta.": "К шахте или пещере стрелка ведёт ко входу, а не на вершину холма, и предупреждает, прежде чем войти или подняться по склону.",
+  "Más ligero al avanzar tus misiones, y un personaje nuevo ya no recibe la pregunta de la fiesta en sus primeros 10 minutos.": "Легче, пока продвигаются задания, и новому персонажу больше не задают вопрос о празднике в первые 10 минут.",
+  "En grupo, junto a cada tirada te digo quién pidió dado, moneda o pasó, y con qué número. Lo guardo en Mazmorras > Tiradas.": "В группе рядом с каждым броском я скажу, кто выбрал кость, монету или отказ и с каким числом. Сохраняю это в Подземелья > Броски.",
+  "¿Me ves distinta? Me dibujaron de nuevo, y ahora mi globo te dice que la que habla soy yo.": "Я выгляжу иначе? Меня нарисовали заново, и теперь моё облачко показывает, что говорю я."
+}

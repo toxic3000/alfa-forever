@@ -1626,6 +1626,14 @@ M.EN["Inicio"] = "Home"
 M.EN["Oficios y oro"] = "Trades and gold"
 M.EN["Mi personaje"] = "My character"
 
+-- 1.8.0: las notas de la versión
+M.EN["Lya nueva y tus tiradas"] = "A new Lya and your loot rolls"
+M.EN["Tiradas a la vista: junto a la ventana de tirada ves quién pidió dado, moneda o pasó, con su número y quién va ganando. Quedan en Mazmorras > Tiradas."] = "Loot rolls in sight: next to the roll window you see who chose dice, coin or pass, with their number and who's winning. They stay in Dungeons > Rolls."
+M.EN["Lya nueva: dibujada con más detalle, con poses nuevas (feliz, triste, comiendo y olfateando), y su globo apunta a ella."] = "A new Lya: drawn in more detail, with new poses (happy, sad, eating and sniffing), and her speech bubble points at her."
+M.EN["Lya habla con su voz: los avisos de Alfa los dice ella en dos renglones, no repite frases en la semana y lo largo sigue con «¿Y luego?»."] = "Lya speaks in her own voice: she tells you Alfa's notices in two lines, doesn't repeat herself within a week, and longer facts go on with \"And then?\"."
+M.EN["La flecha, ahora un dardo con la huella de Lya. Si te atoras o mueres siguiéndola, busca otro camino; con clic derecho, «Por aquí no»."] = "The arrow is now a dart with Lya's paw print. If you get stuck or die following it, it finds another way; right-click it for \"Not this way\"."
+M.EN["A una mina o una cueva, la flecha te lleva a la entrada y no a la cima del cerro, y te avisa antes de entrar o de subir una cuesta."] = "To a mine or a cave, the arrow takes you to the entrance, not the top of the hill, and warns you before you go in or climb a slope."
+M.EN["Más ligero al avanzar tus misiones, y un personaje nuevo ya no recibe la pregunta de la fiesta en sus primeros 10 minutos."] = "Lighter as your quests advance, and a new character is no longer asked about the festival in their first 10 minutes."
 -- 1.7.9: las notas de la versión
 M.EN["Sin tirones"] = "No hitches"
 M.EN["Tu banda, ordenada por rol: tanques, sanadores y daño, cada quien con su ícono. Se elige en «Acomodo en banda» y sirve aunque no cures."] = "Your raid, sorted by role: tanks, healers and damage, each with their icon. Pick it in \"Raid layout\"; it works even if you don't heal."

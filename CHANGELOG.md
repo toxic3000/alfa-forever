@@ -1,18 +1,50 @@
 # Cambios de Alfa
 
-## 1.8.0 — (título) (16/12/2026)
+## 1.8.0 — Lya nueva y tus tiradas (17/12/2026)
 
-(Una línea de qué trae.)
+Lo que pediste para esta versión: ver quién pidió dado, moneda o pasó en cada tirada, con su número; una Lya renovada en cómo habla y cómo se ve; y una flecha que te lleve mejor.
 
 **Español**
 
-*Arreglos de lo que viste en el juego*
-- 
+*Tus tiradas*
+- **Junto a la ventana de tirada del juego**, una tarjeta por objeto: quién pidió dado (necesidad), moneda (codicia) o pasó, con su número, y quién va ganando. Abajo dice quién todavía no elige. Al terminar se queda 20 segundos y se va. Se apaga en los ajustes de Mazmorras.
+- **Mazmorras > Tiradas** (o `/alfa tiradas`): cada objeto con todos los que tiraron, no solo el ganador. Solo en tu PC; nada sale al chat ni a la red.
+- **Arreglado:** en Forever el texto de las tiradas trae un prefijo propio y Alfa nunca leía sus números. Ahora sí.
+
+*Lya*
+- **Nueva**, dibujada con más detalle, con poses nuevas (feliz, triste, comiendo, olfateando), y su globo apunta a ella.
+- **Con su voz**: los avisos de Alfa que pasan por ella los dice a su modo, en dos renglones, con el dato abajo. No repite frases en la semana y lo que pasaba de 120 letras sigue con «¿Y luego?». Lo que hace (mover la cola, echarse) lo hace con el cuerpo, ya no escrito entre asteriscos. Habla un poco menos que antes.
+
+*La flecha*
+- **Un dardo con la huella de Lya** (la cabeza de lobo sigue en los ajustes).
+- **Si te atoras** 8 segundos o mueres siguiéndola, cierra ese tramo 30 minutos y busca otro camino. Con clic derecho, «Por aquí no».
+- **Minas y cuevas:** te lleva a la entrada y no a la cima del cerro, y avisa antes de entrar a una cueva o subir una cuesta.
+- `/alfa rendimiento` y las medidas guardan cuántas veces busca camino y cuántas te atoras, para mejorarla con lo que pasa en tu juego.
+
+*Más ligero*
+- «Cerrar mis misiones» usa la lectura compartida de tu registro (antes lo recorría 14 veces por ráfaga).
+- Un personaje nuevo ya no recibe la pregunta del adorno de la fiesta en sus primeros 10 minutos.
 
 **English**
 
-*Fixes for what you saw in the game*
-- 
+*Your loot rolls*
+- **Next to the game's roll window**, one card per item: who chose dice (need), coin (greed) or passed, with their number, and who's winning. Below, who hasn't chosen yet. When it ends it stays 20 seconds and goes away. Turn it off in the Dungeons settings.
+- **Dungeons > Rolls** (or `/alfa tiradas`): each item with everyone who rolled, not just the winner. Only on your PC; nothing goes to chat or the network.
+- **Fixed:** in Forever the roll text has its own prefix and Alfa never read the numbers. Now it does.
+
+*Lya*
+- **New**, drawn in more detail, with new poses (happy, sad, eating, sniffing), and her bubble points at her.
+- **In her own voice**: Alfa's notices that go through her are said her way, in two lines, with the fact below. She doesn't repeat herself within a week and anything over 120 letters goes on with "And then?". What she does (wagging, lying down) she does with her body, no longer written between asterisks. She talks a little less than before.
+
+*The arrow*
+- **A dart with Lya's paw print** (the wolf head is still in the settings).
+- **If you get stuck** for 8 seconds or die following it, it closes that stretch for 30 minutes and finds another way. Right-click: "Not this way".
+- **Mines and caves:** it takes you to the entrance, not the top of the hill, and warns you before you go into a cave or climb a slope.
+- `/alfa rendimiento` and the measurements keep how often it looks for a path and how often you get stuck, to improve it with what happens in your game.
+
+*Lighter*
+- "Close my quests" uses the shared read of your quest log (it used to go through it 14 times per burst).
+- A new character is no longer asked about the festival decoration in their first 10 minutes.
 
 ## 1.7.9 — Sin tirones (14/12/2026)
 

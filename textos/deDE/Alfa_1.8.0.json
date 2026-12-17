@@ -1,1 +1,11 @@
-{}
+{
+  "Lya nueva y tus tiradas": "Eine neue Lya und deine Würfe",
+  "Tiradas a la vista: junto a la ventana de tirada ves quién pidió dado, moneda o pasó, con su número y quién va ganando. Quedan en Mazmorras > Tiradas.": "Würfe im Blick: Neben dem Würfelfenster siehst du, wer Würfel, Münze oder Passen gewählt hat, mit Zahl und wer vorne liegt. Sie bleiben unter Dungeons > Würfe.",
+  "Lya nueva: dibujada con más detalle, con poses nuevas (feliz, triste, comiendo y olfateando), y su globo apunta a ella.": "Eine neue Lya: detaillierter gezeichnet, mit neuen Posen (fröhlich, traurig, beim Fressen und Schnuppern), und ihre Sprechblase zeigt auf sie.",
+  "Lya habla con su voz: los avisos de Alfa los dice ella en dos renglones, no repite frases en la semana y lo largo sigue con «¿Y luego?».": "Lya spricht mit ihrer eigenen Stimme: Sie sagt dir Alfas Hinweise in zwei Zeilen, wiederholt sich innerhalb einer Woche nicht, und Längeres geht mit „Und dann?“ weiter.",
+  "La flecha, ahora un dardo con la huella de Lya. Si te atoras o mueres siguiéndola, busca otro camino; con clic derecho, «Por aquí no».": "Der Pfeil ist jetzt ein Pfeil mit Lyas Pfotenabdruck. Wenn du feststeckst oder beim Folgen stirbst, sucht er einen anderen Weg; Rechtsklick: „Nicht hier lang“.",
+  "A una mina o una cueva, la flecha te lleva a la entrada y no a la cima del cerro, y te avisa antes de entrar o de subir una cuesta.": "Zu einer Mine oder Höhle führt dich der Pfeil zum Eingang statt auf den Hügel und warnt dich, bevor du hineingehst oder einen Hang hinaufsteigst.",
+  "Más ligero al avanzar tus misiones, y un personaje nuevo ya no recibe la pregunta de la fiesta en sus primeros 10 minutos.": "Leichter, während deine Quests vorankommen, und ein neuer Charakter wird in seinen ersten 10 Minuten nicht mehr nach dem Fest gefragt.",
+  "En grupo, junto a cada tirada te digo quién pidió dado, moneda o pasó, y con qué número. Lo guardo en Mazmorras > Tiradas.": "In einer Gruppe sage ich dir bei jedem Wurf, wer Würfel, Münze oder Passen gewählt hat und mit welcher Zahl. Ich bewahre es unter Dungeons > Würfe auf.",
+  "¿Me ves distinta? Me dibujaron de nuevo, y ahora mi globo te dice que la que habla soy yo.": "Sehe ich anders aus? Ich wurde neu gezeichnet, und jetzt zeigt meine Sprechblase, dass ich es bin, die spricht."
+}

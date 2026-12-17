@@ -187,6 +187,9 @@ Ln.PUNTOS = {
 	-- 1.7.9: sin tirones (y 80 mejoras).
 	{ version = "1.7.9", icono = "ic-mazmorra", modulo = "mazmorras", texto = "Si vas solo a una mazmorra, te doy consejos para uno, y si un jefe te gana, te digo su nivel y el tuyo para que vuelvas a tiempo.", peso = 7 },
 	{ version = "1.7.9", icono = "ic-flecha", modulo = "rutas", texto = "Aunque cierres el recuadro, te sigo contando en la flecha lo que te falta, y en el mapa marco dónde caíste hoy.", peso = 6 },
+	-- 1.8.0: tus tiradas y Lya nueva.
+	{ version = "1.8.0", icono = "ic-mazmorra", modulo = "mazmorras", texto = "En grupo, junto a cada tirada te digo quién pidió dado, moneda o pasó, y con qué número. Lo guardo en Mazmorras > Tiradas.", peso = 8 },
+	{ version = "1.8.0", icono = "ic-lobo", texto = "¿Me ves distinta? Me dibujaron de nuevo, y ahora mi globo te dice que la que habla soy yo.", peso = 7 },
 }
 for _, p in ipairs(Ln.PUNTOS) do p.version = p.version or "1.4.3" p.propio = true end
 
