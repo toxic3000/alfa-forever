@@ -23,7 +23,7 @@ Lo que pediste para esta versión: ver quién pidió dado, moneda o pasó en cad
 
 *Más ligero*
 - «Cerrar mis misiones» usa la lectura compartida de tu registro (antes lo recorría 14 veces por ráfaga).
-- Un personaje nuevo ya no recibe la pregunta del adorno de la fiesta en sus primeros 10 minutos.
+- Un personaje nuevo ya no recibe la pregunta del adorno de la fiesta en sus primeros 10 minutos, y dentro de una mazmorra la pregunta espera a que salgas.
 
 **English**
 
@@ -44,7 +44,7 @@ Lo que pediste para esta versión: ver quién pidió dado, moneda o pasó en cad
 
 *Lighter*
 - "Close my quests" uses the shared read of your quest log (it used to go through it 14 times per burst).
-- A new character is no longer asked about the festival decoration in their first 10 minutes.
+- A new character is no longer asked about the festival decoration in their first 10 minutes, and inside a dungeon the question waits until you leave.
 
 ## 1.7.9 — Sin tirones (14/12/2026)
 
