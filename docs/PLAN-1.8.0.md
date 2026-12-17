@@ -310,5 +310,5 @@ Lo demás de este frente sale de lo que me digas que te estorba en Mis misiones,
 1. **Tiradas:** tarjeta pegada a la ventana del juego mientras se tira, y la lista en Mazmorras > Tiradas.
 2. **Lya, cómo se ve:** la misma loba (negra, bufanda verde, ojos ámbar) con el doble de detalle, más poses y globo con colita. Primero la hoja de opciones; el addon se toca con tu visto bueno.
 3. **Lya, cuánto platica:** igual que hoy (solo lo importante), pero con su voz. El punto 8 queda en (a).
-5. **Hoja de opciones (16/12):** elegiste **B · Ilustración lisa** para Lya y el **dardo con huella** para la flecha (hojas en `docs/notas-1.8.0/opciones/`, notas en `opciones.md`). Ojo de segundo orden: las texturas de Lya pasan de 2 a 8 MiB; si pesan en tu juego, se comprimen a BLP (2 MiB).
 4. **La flecha:** por dónde te lleva (puntos 11 y 12, más cerros y cuevas con aviso y la meta a su altura) y cómo se ve (forma nueva en la misma hoja que Lya). «Lo que dice» no entra.
+5. **Hoja de opciones (16/12):** elegiste **B · Ilustración lisa** para Lya y el **dardo con huella** para la flecha (hojas en `docs/notas-1.8.0/opciones/`, notas en `opciones.md`). Ojo de segundo orden: las texturas de Lya pasan de 2 a 8 MiB; si pesan en tu juego, se comprimen a BLP (2 MiB).
