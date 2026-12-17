@@ -354,7 +354,7 @@ if N.Uso and N.Uso.Nombrar then
 end
 
 N.Modulo({
-	id = ID, nombre = L["Para ti"], icono = "ic-lobo", orden = 13, seccion = "aventura",
+	id = ID, nombre = L["Para ti"], icono = "ic-descubrir", orden = 13, seccion = "aventura",
 	subtitulo = L["Qué hacer ahora: subir, un premio, una cadena o oro."],
 	construir = construir,
 })

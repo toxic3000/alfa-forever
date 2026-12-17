@@ -43,12 +43,29 @@ do
     end
   end
 end
+-- 1.8.1: el bostezo de Lya mira dónde estás en cada latido (cada 60 s: en el juego no corre al entrar). El banco corre
+-- unos 200 latidos seguidos al entrar y cada uno leía tu posición (unos 790 KB): va aparte, como las casillas.
+local kbLatido, nLatido = 0, 0
+do
+  local Ce = NS_OF("Alfa_Lya") and NS_OF("Alfa_Lya").Cerebro
+  local rev = Ce and Ce.RevisarQuieta
+  if rev then
+    Ce.RevisarQuieta = function(...)
+      local k = collectgarbage("count")
+      local r = rev(...)
+      nLatido = nLatido + 1
+      kbLatido = kbLatido + math.max(0, collectgarbage("count") - k)
+      return r
+    end
+  end
+end
 local f = assert(io.open("tools/banco/paridad_carga.lua", "rb"))
 local codigo = f:read("*a")
 f:close()
 assert(loadstring(codigo, "@paridad_carga.lua"))()
 local e = CARGA_RESULTADO and CARGA_RESULTADO.entrar or {}
-local ms, kb = (e.ms or 1e9) - msCasillas, (e.kbAsignados or 1e9) - kbCasillas
+local ms, kb = (e.ms or 1e9) - msCasillas, (e.kbAsignados or 1e9) - kbCasillas - kbLatido
+print(string.format("CARGA latidos de Lya (el bostezo), cada 60 s en el juego: %d, %.0f KB", nLatido, kbLatido))
 print(string.format("CARGA casillas de las bolsas, después de entrar: %.0f ms, %.0f KB", msCasillas, kbCasillas))
 print(string.format("CARGA entrar: %.0f ms, %.0f KB asignados (la 1.4.6: %d ms, %d KB)", ms, kb, REF_MS, REF_KB))
 print("CARGA paquetes: " .. table.concat(pidio, ", "))

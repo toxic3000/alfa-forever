@@ -1044,6 +1044,9 @@ local function revisarQuieta()
 	if UI.Pose("bostezo") then quieto.desde = t return true end
 	return false
 end
+-- (el banco la mide aparte en prueba_150_carga_entrada: el latido de Lya no corre al entrar en el juego,
+-- y el banco sí lo corre muchas veces seguidas)
+Ce.RevisarQuieta = revisarQuieta
 
 ---------------------------------------------------------------------------
 -- El latido (solo con Lya a la vista): sueño, sesión larga y un consejo
@@ -1074,7 +1077,7 @@ local function latido()
 	-- minuto, hasta en «Cuando la llame»): te espera en Hoy («Mientras entrabas»)
 	-- y con un clic en ella («¿Qué hay de nuevo?»).
 	revisarSueno()
-	if revisarQuieta() then return end
+	if Ce.RevisarQuieta() then return end
 	if not UI.Dormida() and not enCombate() then
 		-- 1.4.3: lo de los módulos nuevos (el descanso, tus logros, lo esencial,
 		-- los ajustes de tu nivel): uno por latido, el primero que hable.

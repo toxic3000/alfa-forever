@@ -203,8 +203,8 @@ local memo = {}      -- item -> { r, ver, aver, nivel }
 local ESPERA = {}
 
 local function versionAprendido()
-	local A = Ap()
-	return A and A.recompensasVersion or 0
+	local aprendido = Ap()
+	return aprendido and aprendido.recompensasVersion or 0
 end
 
 function Co.De(item)
