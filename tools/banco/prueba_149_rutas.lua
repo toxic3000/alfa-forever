@@ -296,17 +296,24 @@ end)
 
 ---------------------------------------------------------------------------
 PASO("R20: «Misiones para ti» en Buscar cerca", function()
+  -- (1.8.1: la lista sale de la cuenta de «Para ti», que piensa en el fondo con Tareas.lua: ESPERA_FONDO la deja
+  -- terminar; RUN_TIMERS solo corre los temporizadores)
   local CM = R.CercaMisiones
   REVISA(CM and CM.Lista, "no existe CercaMisiones")
   if not (CM and CM.Lista) then return end
   CM.Olvidar()
+  -- (1.8.1: quien da 990504 está a ~1880 yd, no a más de 2500: Elwynn no es tan grande. Antes pasaba porque 7 misiones
+  -- de la Feria de la Luna Negra, que solo están en la fiesta, llenaban las 8 filas; con la cuenta de «Para ti» ya no
+  -- salen. El radio se acorta aquí para que «de lejos» siga siendo de lejos.)
+  local radio = CM.RADIO
+  CM.RADIO = 1500
   local l, por
   con(_G, { UnitLevel = function() return 5 end }, function()
     aqui(function()
       l, por = CM.Lista()
       for _ = 1, 40 do
         if l then break end
-        RUN_TIMERS(20)
+        ESPERA_FONDO(200) RUN_TIMERS(2)
         l, por = CM.Lista()
       end
     end)
@@ -326,7 +333,7 @@ PASO("R20: «Misiones para ti» en Buscar cerca", function()
     con(Cl, { EnMision = function(q) return q == 990501 end }, function()
       aqui(function()
         local l2 = CM.Lista()
-        for _ = 1, 10 do if l2 then break end RUN_TIMERS(20) l2 = CM.Lista() end
+        for _ = 1, 10 do if l2 then break end ESPERA_FONDO(200) RUN_TIMERS(2) l2 = CM.Lista() end
         local esta = false
         for _, x in ipairs(l2 or {}) do if x.qid == 990501 then esta = true end end
         REVISA(l2 and not esta, "sale una misión que ya llevas")
@@ -343,7 +350,7 @@ PASO("R20: «Misiones para ti» en Buscar cerca", function()
         local F = rawget(_G, "AlfaCercaMenu")
         REVISA(F and F:IsShown(), "Buscar cerca no abrió")
         Ce.Menu(nil, "misiones")
-        for _ = 1, 40 do RUN_TIMERS(20) if CM.Lista() then break end end
+        for _ = 1, 40 do ESPERA_FONDO(200) RUN_TIMERS(2) if CM.Lista() then break end end
         Ce.Repintar()
         REVISA(F and F:IsShown(), "la página de misiones no abrió")
         Ce.Cerrar()
@@ -355,6 +362,7 @@ PASO("R20: «Misiones para ti» en Buscar cerca", function()
     conAvisos(function() CM.Ir(e) end)
   end)
   REVISA(puesto and puesto[1] == 1429, "«Llévame» no puso la flecha en quien la da")
+  CM.RADIO = radio
   CM.Olvidar()
 end)
 

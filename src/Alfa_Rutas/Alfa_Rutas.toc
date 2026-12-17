@@ -102,8 +102,11 @@ Rinde.lua
 Hacer.lua
 Seguida.lua
 Previas.lua
+CadenaObjeto.lua
 VueltaOro.lua
 Ajustar.lua
 Historias.lua
 Legado.lua
 Fiesta.lua
+ParaTi.lua
+VistaParaTi.lua

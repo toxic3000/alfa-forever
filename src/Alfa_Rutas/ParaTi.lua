@@ -1,0 +1,669 @@
+-- Alfa - Rutas: «Para ti», una sola cuenta (1.8.1). toxic3000 / La Jauría. GPL-3.0.
+--
+-- Toxic, 17/12: una pestaña que te dice qué hacer ahora (subir de nivel, un objeto que te sirve, una cadena que
+-- lleva a algo, una mazmorra o oro), con todo lo que hace falta para decidir en el mismo renglón, y «Ir». Y la regla
+-- de la 1.8.1: «que no se repita data ni se duplique información en varias pestañas». Por eso esto es la ÚNICA
+-- cuenta de «lo que puedes hacer ahora»: la pestaña «Para ti» (VistaParaTi.lua) y «Misiones para ti» de Llévame a…
+-- (CercaMisiones.lua) la leen; ninguna calcula la suya.
+--
+-- Cómo se calcula (una vez, en el fondo, con Tareas.lua: cede por misión, nunca en pelea ni dentro de un pcall):
+--   1. el índice de Rutas (Indice.lua, I.Pedir) da tus misiones posibles (facción, raza, clase);
+--   2. de cada una que no hiciste ni llevas en tu registro: si la puedes tomar ya o qué le falta (Disponible.lua,
+--      D.Faltan, la misma cuenta de «Llegar a X»), de quién la da más cerca (I.Puntos; si le faltan previas, quien da
+--      la primera), los minutos en línea recta (I.Viaje), la experiencia (I.XPPara), el dinero (I.Oro) y su premio
+--      juzgado para ti (N.Equipo con el catálogo de Alfa: «≈» mientras el juego no trae el objeto; una bolsa cuenta si
+--      es más grande que tu bolsa más chica);
+--   3. los filtros: «Subir de nivel» (las que puedes tomar o con pocas previas, por experiencia por minuto),
+--      «Objetos para ti» (lo que te sirve hasta tu nivel + Pt.ALCANCE, cadenas incluidas: AlfaRuta.CadenaDeObjeto) y
+--      «Cadenas» (las que acaban en un premio, Cadena.De). De lo que se va a ver: el peligro (I.Objetivo, I.Mazmorra,
+--      AlfaRuta.Riesgo) y los minutos por el camino de verdad de las primeras Pt.AFINAR (N.Viaje.Estimar).
+--   «Mazmorras y oro» no se calcula aquí: se leen la mazmorra de tu nivel (AlfaMazmorras) y la vuelta de oro que ya
+--   piensa «¿Qué quieres hacer?» (AlfaRuta.Hacer.Oro), al pintar.
+--
+-- Cuándo: solo si alguien la mira (la pestaña a la vista o «Misiones para ti» abierta: Pt.Pedir) y lo calculado
+-- vale hasta que subes de nivel, tomas, entregas o quitas una misión, o cambias de zona. Mientras se vuelve a
+-- calcular se enseña lo de antes; lo que ya llevas en tu registro nunca sale (se quita al leer, no al calcular).
+--
+--   Pt.Pedir()                         la calcula si hace falta (sin pelea; con pelea, al terminar si la seguían viendo)
+--   Pt.Estado() -> "listo" | "armando" | "combate" | "datos" | "lugar" | "nada"
+--   Pt.Lista(filtro) -> filas, estado   filtro: "nivel" | "objetos" | "cadenas" | "oro"
+--   Pt.Cuentas() -> { nivel, objetos, cadenas, oro }
+--   Pt.Candidatos() -> { cand, ... } | nil, estado      todas las que puedes hacer (lo lee CercaMisiones)
+--       cand = { qid, nivel, min, que = "ya" | "faltan" | "nivel", previas, gris, punto = { map, x, y, f, id, name },
+--                seg, xp, oro, premio }
+--   fila = { clave, tipo = "mision" | "cadena" | "mazmorra" | "oro", qid, irA, key, minutos, n (de la cadena), titulo?,
+--            mapa, lo, hi, bando = "A" | "H" | "disputada" | "santuario" | nil, seg, xp, oro, cifra, recoger,
+--            premio = { id, pct, vacia, casillas, aprox }, peligro = { elite, grupo, alto } }
+--   Pt.Ir(fila) -> bool                 cambia lo que sigues: una misión o una cadena, su plan «Llegar a X»
+--       (AlfaRuta.Desbloquear); la mazmorra, «Prepárame» (AlfaMazmorras.Preparar); el oro, la vuelta de 30 min
+--       (AlfaRuta.Hacer.Rato). El recuadro y la flecha cambian juntos; al acabar vuelves a lo de antes.
+--   Pt.Medidas() -> { calculos, pedidos, lecturas }     Pt.Olvidar() (el banco)
+--   aviso interno M.Avisar("PARATI"): hay algo nuevo que pintar.
+
+local ADDON, M = ...
+local L, N = M.L, M.N
+local Pt = {}
+M.ParaTi = Pt
+
+local type, ipairs, pairs, tonumber, pcall, rawget, select = type, ipairs, pairs, tonumber, pcall, rawget, select
+local floor, max, min, sort, format = math.floor, math.max, math.min, table.sort, string.format
+
+Pt.ALCANCE = 3          -- niveles arriba del tuyo que aún están a tu alcance (objetos y cadenas)
+Pt.PREVIAS_NIVEL = 2    -- previas que se aceptan en «Subir de nivel»
+Pt.PREVIAS_CADENA = 10  -- y en lo demás (una cadena larga que acaba en algo bueno)
+Pt.TOPE = 8             -- renglones por filtro
+Pt.MIRAR = 16           -- las mejores de cada filtro a las que se les mira el peligro (de ahí salen las Pt.TOPE)
+Pt.AFINAR = 5           -- las primeras de cada filtro miden el camino de verdad
+Pt.CADENAS = 30         -- misiones que abren otras a las que se les mira la cadena completa
+Pt.ALTO = 3             -- «nivel alto (+N)» desde tantos niveles arriba del tuyo
+Pt.ROJA = 4             -- una misión más alta que tu nivel + esto no sale (en rojo: casi imposible a solas)
+Pt.FINAL = 6            -- ni una cadena que acaba más arriba que tu nivel + esto (subes mientras la haces, no tanto)
+Pt.RECTA = 240          -- segundos: más cerca que esto, la línea recta basta
+
+local I, T = M.Indice, M.Tareas
+local NADA = {}
+
+local function CP() return N.Cliente end
+local function enCombate() return InCombatLockdown and InCombatLockdown() and true or false end
+local function ahora() return GetTime and GetTime() or 0 end
+local function AD() local d = rawget(_G, "AlfaDatos") return type(d) == "table" and d or nil end
+
+---------------------------------------------------------------------------
+-- Memoria: lo calculado vale hasta que cambie lo que cambia la respuesta
+---------------------------------------------------------------------------
+local gen = 0         -- sube con cada cosa que cambia la respuesta
+local res = nil       -- { gen, cands, porId, filtros = { nivel, objetos, cadenas }, nivel, faccion }
+local estado = "nada" -- lo que pasa ahora (sin res, o mientras se rehace)
+local pidiendo = false
+local vistoEn = -1e9  -- la última vez que alguien la pidió (para seguir tras la pelea)
+local medidas = { calculos = 0, pedidos = 0, lecturas = 0 }
+
+function Pt.Medidas() return { calculos = medidas.calculos, pedidos = medidas.pedidos, lecturas = medidas.lecturas } end
+
+local function avisar() M.Avisar("PARATI") end
+
+local function caduco() return not res or res.gen ~= gen end
+
+local function cambio()
+	gen = gen + 1
+	if estado == "listo" then estado = "nada" end -- (lo de antes se sigue enseñando, pero ya no está al día)
+	-- (si alguien la está mirando, se rehace sola; si no, cuando la vuelva a ver)
+	if ahora() - vistoEn < 2 then N.Despues(0.5, function() Pt.Pedir(true) end) end
+	avisar()
+end
+for _, ev in ipairs({ "QUEST_ACCEPTED", "QUEST_TURNED_IN", "QUEST_REMOVED", "PLAYER_LEVEL_UP", "ZONE_CHANGED_NEW_AREA" }) do
+	N.Evento(ev, cambio)
+end
+N.Escuchar("ALFA_DATOS_LISTOS", cambio)
+
+function Pt.Olvidar()
+	gen, res, estado, pidiendo, vistoEn = gen + 1, nil, "nada", false, -1e9
+	medidas = { calculos = 0, pedidos = 0, lecturas = 0 }
+	if T.Cancelar then T.Cancelar("parati") end
+end
+
+function Pt.Estado()
+	if res and not caduco() then return "listo" end
+	return estado
+end
+
+---------------------------------------------------------------------------
+-- El premio que te sirve
+---------------------------------------------------------------------------
+
+-- Tu bolsa más chica (las especiales no cuentan: no se cambian por otra) | nil. Una ranura sin bolsa es 0.
+local function bolsaMasChica()
+	local C = rawget(_G, "C_Container")
+	if not (type(C) == "table" and C.GetContainerNumSlots) then return nil end
+	local chica
+	for b = 1, 4 do
+		local ok, n = pcall(C.GetContainerNumSlots, b)
+		n = ok and N.LeerNumero(n, 0) or 0
+		local especial = false
+		if n > 0 and C.GetContainerNumFreeSlots then
+			local ok2, _, familia = pcall(C.GetContainerNumFreeSlots, b)
+			especial = ok2 and (N.LeerNumero(familia, 0) or 0) ~= 0
+		end
+		if not especial and (not chica or n < chica) then chica = n end
+	end
+	return chica
+end
+Pt.BolsaMasChica = bolsaMasChica
+
+local function equipo()
+	local E = N.Equipo
+	if type(E) ~= "table" or type(E.Comparar) ~= "function" then return nil end
+	if E.Activo and not E.Activo() then return nil end
+	return E
+end
+
+-- Lo peor que llevas puesto donde iría (los puntos de N.Equipo; una ranura vacía, 0).
+local function puestoEn(E, inv)
+	local ranuras = E.Ranuras and E.Ranuras(inv)
+	if not ranuras then return nil end
+	local peor
+	for _, s in ipairs(ranuras) do
+		local l
+		if GetInventoryItemLink then
+			local ok, v = pcall(GetInventoryItemLink, "player", s)
+			l = ok and N.Leer(v) or nil
+		end
+		local p = 0
+		if type(l) == "string" then
+			local ok, v = N.Intentar("rutas.parati.puntuar", E.Puntuar, l)
+			p = ok and tonumber(v) or 0
+		end
+		if not peor or p < peor then peor = p end
+	end
+	return peor or 0
+end
+
+-- Un objeto juzgado con el catálogo de Alfa (sin pedirle nada al servidor): { id, pct, vacia, casillas, aprox, delta } | nil
+local function juzgar(id, chica, E)
+	local D = AD()
+	if not D then return nil end
+	local bo = D.Bolsa and D.Bolsa(id)
+	if bo then
+		local cas = tonumber(bo.casillas) or 0
+		if cas > 0 and chica and cas > chica then return { id = id, casillas = cas, delta = cas - chica } end
+		return nil
+	end
+	if not (E and D.Objeto and D.ObjetosListos and D.ObjetosListos()) then return nil end
+	local rec = D.Objeto(id)
+	if not rec then return nil end
+	local ok, info = N.Intentar("rutas.parati.registro", E.DeRegistro, rec, id)
+	if not (ok and info) then return nil end -- (no se equipa)
+	local okU, usable = N.Intentar("rutas.parati.usable", E.Usable, info)
+	if not (okU and usable) then return nil end -- (otra clase, otra armadura, un arma que no sabes usar)
+	local okP, nuevo = N.Intentar("rutas.parati.puntuar", E.Puntuar, info)
+	nuevo = okP and tonumber(nuevo) or nil
+	if not nuevo or nuevo <= 0 then return nil end
+	local viejo = puestoEn(E, info.inv)
+	if not viejo or nuevo <= viejo then return nil end
+	return { id = id, aprox = true, delta = nuevo - viejo, vacia = viejo == 0 or nil,
+		pct = viejo > 0 and ((nuevo - viejo) / viejo * 100) or nil }
+end
+
+-- El mejor premio que te sirve de una misión (fijo o a elegir) | nil. gris: solo bolsas (lo demás ya te queda chico).
+local function premioDe(e, chica, E, gris)
+	if not (e.rew or e.cho) then return nil end
+	local mejor
+	for k = 1, 2 do
+		local l = k == 1 and e.rew or e.cho -- (sin tablas de paso: esto corre por cada misión)
+		for _, id in ipairs(l or NADA) do
+			id = tonumber(id)
+			local j = id and juzgar(id, chica, not gris and E or nil)
+			if j and (not mejor or (j.delta or 0) > (mejor.delta or 0)) then mejor = j end
+		end
+	end
+	return mejor
+end
+
+-- Lo que dice el juego cuando ya trae el objeto (N.Equipo.Comparar, exacto): quita el «≈» o el premio que no sirve.
+-- -> premio (exacto o el de antes) | false (el juego dice que no sirve)
+local function exacto(pr, E)
+	if not (pr and pr.id and not pr.casillas and E) then return pr end
+	local ok, r = N.Intentar("rutas.parati.comparar", E.Comparar, pr.id)
+	if not (ok and type(r) == "table") then return pr end -- (el juego aún no lo trae: queda «≈»; ya se pidió)
+	if not (r.usable and not r.puesto and r.delta and r.delta > 0) then return false end
+	return { id = pr.id, delta = r.delta, pct = r.pct, vacia = r.vacia or nil }
+end
+
+---------------------------------------------------------------------------
+-- Dónde, cuánto y qué tan peligroso
+---------------------------------------------------------------------------
+
+-- Quién da la misión (o la primera previa que te falta), el más cercano: punto | nil
+local function inicioDe(e, que, d, desde, p)
+	local m = e
+	if que == "faltan" and d and d.previas and d.previas[1] then m = { id = d.previas[1] } end
+	local ok, dador = N.Intentar("rutas.parati.puntos", I.Puntos, m, desde, p)
+	return ok and dador or nil
+end
+
+-- Los minutos por el camino de verdad (como Hacer.lua: lo cercano en recta).
+local function medir(a, b, ceder)
+	local s = I.Viaje(a, b)
+	if s > Pt.RECTA and s < I.LEJOS then
+		local V = N.Viaje
+		if V and type(V.Estimar) == "function" then
+			local ok, t = N.Intentar("rutas.parati.estimar", V.Estimar, a, b)
+			if ok and type(t) == "number" and t > 0 then s = t end
+			ceder()
+		end
+	end
+	return s
+end
+
+-- De quién es la zona: "A" | "H" | "disputada" | "santuario" | nil (sin saberlo).
+-- AlfaDatos.DuenoZona (1.8.1, del juego instalado: AreaTable); sin eso, AlfaDatos.BandoZona, las de Alfa (Zonas.lua)
+-- y, en una zona de afuera con niveles que ningún bando tiene, disputada (como en el clásico).
+function Pt.Bando(mapa)
+	mapa = tonumber(mapa)
+	if not mapa then return nil end
+	local D = AD()
+	local b = D and D.DuenoZona and D.DuenoZona(mapa) or nil
+	if b == nil and D and D.BandoZona then b = D.BandoZona(mapa) end
+	if type(b) == "string" then
+		local s = b:lower()
+		if s == "a" or s == "alliance" or s == "alianza" then return "A" end
+		if s == "h" or s == "horde" or s == "horda" then return "H" end
+		if s == "s" or s == "sanctuary" or s:find("^santuario") then return "santuario" end
+		if s == "c" or s == "d" or s == "contested" or s:find("^disputad") then return "disputada" end
+	end
+	local Z = N.Zonas
+	local dueno = Z and Z.DUENO_ALFA and Z.DUENO_ALFA[mapa]
+	if dueno == "sanctuary" then return "santuario" end
+	if dueno == "contested" then return "disputada" end
+	if b == nil and N.NivelesZona and N.NivelesZona(mapa) then return "disputada" end
+	return nil
+end
+
+-- El peligro de una misión: { elite, grupo, alto = N } | nil
+local function peligroDe(e, punto, desde, nivel, ceder)
+	local pe = {}
+	if I.Mazmorra(e.id) then pe.grupo = true
+	else
+		local _, grupo, dentro = I.Objetivo(e, desde, ceder)
+		if grupo then pe.elite = true end
+		-- (lo que pide está dentro de una instancia que no es mazmorra: un campo de batalla, con otros)
+		if dentro then pe.grupo = true end
+	end
+	local lo = punto and N.NivelesZona and N.NivelesZona(punto.map) or nil
+	local alto = max((e.lvl or 0) - nivel, 0)
+	local R = rawget(_G, "AlfaRuta")
+	if punto and type(R) == "table" and type(R.Riesgo) == "function" then
+		local ok, r = N.Intentar("rutas.parati.riesgo", R.Riesgo, { { mapa = punto.map, x = punto.x, y = punto.y, npc = punto.kind == "npc" and punto.id or nil } }, { nivel = nivel })
+		if ok and type(r) == "table" and r.razon == "nivel" and lo then alto = max(alto, lo - nivel) end
+	end
+	if alto >= Pt.ALTO then pe.alto = alto end
+	if not (pe.elite or pe.grupo or pe.alto) then return nil end
+	return pe
+end
+
+---------------------------------------------------------------------------
+-- La cuenta (en el fondo)
+---------------------------------------------------------------------------
+
+local function porXP(c) return (c.xp or 0) / ((c.seg + (c.esf or 60) * (1 + (c.previas or 0))) / 60) end
+
+local function fila(c, tipo, extra)
+	local f = { clave = (tipo == "cadena" and "c:" or "m:") .. c.qid, tipo = tipo, qid = c.qid, irA = c.qid,
+		n = (c.previas or 0) + 1, mapa = c.punto.map, seg = c.seg, xp = c.xp, oro = c.oro, premio = c.premio,
+		cand = c }
+	for k, v in pairs(extra or {}) do f[k] = v end
+	if f.mapa and N.NivelesZona then f.lo, f.hi = N.NivelesZona(f.mapa) end
+	f.bando = Pt.Bando(f.mapa)
+	return f
+end
+
+-- Lo que va arriba en cada filtro: el peligro, el camino de verdad de las primeras y el corte en Pt.TOPE.
+local function rematar(lista, desde, nivel, ceder, ordenar)
+	local out = {}
+	for i, f in ipairs(lista) do
+		if i > Pt.MIRAR then break end
+		local c = f.cand
+		f.peligro = peligroDe({ id = f.qid, lvl = f.nivelMision or c.nivel }, c.punto, desde, nivel, ceder)
+		ceder()
+		out[#out + 1] = f
+	end
+	-- (lo de grupo o élite, después: casi nunca es lo primero que conviene a solas)
+	local solas, juntos = {}, {}
+	for _, f in ipairs(out) do
+		local pe = f.peligro
+		if pe and (pe.grupo or pe.elite) then juntos[#juntos + 1] = f else solas[#solas + 1] = f end
+	end
+	out = {}
+	for _, l in ipairs({ solas, juntos }) do
+		for _, f in ipairs(l) do if #out < Pt.TOPE then out[#out + 1] = f end end
+	end
+	for i, f in ipairs(out) do
+		if i > Pt.AFINAR then break end
+		f.seg = medir(desde, f.cand.punto, ceder)
+		if f.tipo == "mision" and f.cand.xp then f.cand.seg = f.seg end
+	end
+	if ordenar then ordenar(out) end
+	return out
+end
+
+local function armar(idx, ceder)
+	local desde = M.Aqui()
+	if not desde then return { motivo = "lugar" } end
+	local p = I.Jugador()
+	local nivel = p.level
+	local D, Dp = M.Disp, AD()
+	if not (D and D.Faltan and Dp) then return { motivo = "datos" } end
+	local gris = Dp.NivelGris and Dp.NivelGris(nivel) or 0
+	local E = equipo()
+	if E and Dp.CargarObjetos and not Dp.ObjetosListos() then
+		-- (el catálogo, para juzgar premios sin pedirle cada objeto al servidor; es un paquete: no se parte)
+		ceder(true)
+		Dp.CargarObjetos()
+		ceder(true)
+	end
+	local chica = bolsaMasChica()
+	local cands, porId = {}, {}
+	local tope = nivel + Pt.ALCANCE
+	for _, e in ipairs(idx.lista) do
+		local q = e.id
+		if (e.min or 1) <= tope and (e.lvl or 0) <= nivel + Pt.ROJA and not I.Hecha(q) and not I.EnRegistro(q) then
+			local esGris = (e.lvl or 0) > 0 and e.lvl <= gris
+			-- (una gris solo si da algo que te sirve: una bolsa más grande que la tuya)
+			local premio = premioDe(e, chica, E, esGris)
+			if not esGris or premio then
+				local que, d = D.Faltan(q)
+				local previas = que == "faltan" and #(d.previas or {}) or 0
+				local falta = d and tonumber(d.nivel) or nil
+				local vale = que == "ya" or (que == "faltan" and previas <= Pt.PREVIAS_CADENA and not (falta and falta > tope))
+					or (que == "nivel" and falta and falta <= tope)
+				if vale then
+					local punto = inicioDe(e, que, d, desde, p)
+					if punto and punto.map then
+						local c = { qid = q, nivel = e.lvl, min = e.min, que = que, previas = previas, falta = falta,
+							gris = esGris, punto = punto, seg = I.Viaje(desde, punto), xp = I.XPPara(e, nivel),
+							oro = I.Oro(e, false), esf = I.Esfuerzo(e), premio = premio, e = e }
+						cands[#cands + 1] = c
+						porId[q] = c
+					end
+				end
+			end
+		end
+		ceder()
+	end
+	-- Subir de nivel: las que puedes tomar ya (o con pocas previas), por experiencia por minuto.
+	local nivelL = {}
+	for _, c in ipairs(cands) do
+		if not c.gris and c.seg < I.LEJOS and c.xp > 0 and (c.que == "ya" or (c.que == "faltan" and c.previas <= Pt.PREVIAS_NIVEL and not (c.falta and c.falta > nivel))) then
+			c.xpMin = porXP(c)
+			nivelL[#nivelL + 1] = c
+		end
+	end
+	sort(nivelL, function(a, b) if a.xpMin ~= b.xpMin then return a.xpMin > b.xpMin end return a.qid < b.qid end)
+	local filasNivel = {}
+	for i, c in ipairs(nivelL) do
+		if i > Pt.MIRAR then break end
+		filasNivel[i] = fila(c, c.previas > 0 and "cadena" or "mision", { filtro = "nivel" })
+	end
+	ceder()
+	filasNivel = rematar(filasNivel, desde, nivel, ceder, function(l)
+		sort(l, function(a, b)
+			local pa, pb = (a.peligro and (a.peligro.grupo or a.peligro.elite)) and 1 or 0, (b.peligro and (b.peligro.grupo or b.peligro.elite)) and 1 or 0
+			if pa ~= pb then return pa < pb end
+			local xa, xb = porXP(a.cand), porXP(b.cand)
+			if xa ~= xb then return xa > xb end
+			return a.qid < b.qid
+		end)
+	end)
+	-- (regla «nada repetido»: una misión a la que vas, o un premio, sale en un solo filtro: el primero que la trae)
+	local usados = {}
+	local function usar(l)
+		for _, f in ipairs(l) do
+			usados[f.irA or f.qid] = true
+			if f.premio and f.premio.id then usados["o" .. f.premio.id] = true end
+		end
+	end
+	local function usado(irA, item) return usados[irA] or (item and usados["o" .. item]) or false end
+	usar(filasNivel)
+	-- Objetos para ti: un renglón por objeto (el de la misión que te lo da más fácil), lo que más gana primero.
+	local porObjeto = {}
+	for _, c in ipairs(cands) do
+		local pr = c.premio
+		if pr then
+			local o = porObjeto[pr.id]
+			local mejor = not o or (c.que == "ya" and o.que ~= "ya") or (c.que == o.que and (c.previas < o.previas or (c.previas == o.previas and c.seg < o.seg)))
+			if mejor then porObjeto[pr.id] = c end
+		end
+	end
+	local objL = {}
+	for _, c in pairs(porObjeto) do objL[#objL + 1] = c end
+	sort(objL, function(a, b)
+		local da, db = a.premio.delta or 0, b.premio.delta or 0
+		if (a.premio.casillas ~= nil) ~= (b.premio.casillas ~= nil) then return a.premio.casillas ~= nil end
+		if da ~= db then return da > db end
+		if a.seg ~= b.seg then return a.seg < b.seg end
+		return a.qid < b.qid
+	end)
+	local filasObj = {}
+	local R = rawget(_G, "AlfaRuta")
+	for _, c in ipairs(objL) do
+		if #filasObj >= Pt.MIRAR then break end
+		local pr = exacto(c.premio, E)
+		if pr then
+			local cc, n = c, (c.previas or 0) + 1
+			-- (la cadena de un objeto es la de CadenaObjeto.lua: la misma que enseña la Enciclopedia)
+			if R and type(R.CadenaDeObjeto) == "function" then
+				local ok, r = N.Intentar("rutas.parati.cadena", R.CadenaDeObjeto, pr.id)
+				local m = ok and type(r) == "table" and r.estado == "listo" and r.mejor or nil
+				if m and m.puede and m.mision then
+					cc = porId[m.mision] or c
+					n = tonumber(m.faltan) or n
+				end
+			end
+			if not usado(cc.qid, pr.id) then
+				filasObj[#filasObj + 1] = fila(cc, n > 1 and "cadena" or "mision", { premio = pr, n = n, clave = "o:" .. pr.id })
+			end
+		end
+		ceder()
+	end
+	filasObj = rematar(filasObj, desde, nivel, ceder)
+	usar(filasObj)
+	-- Cadenas: las que puedes empezar ya y acaban en un premio.
+	local inicios = {}
+	for _, c in ipairs(cands) do
+		if c.que == "ya" and not c.gris and c.seg < I.LEJOS then inicios[#inicios + 1] = c end
+	end
+	sort(inicios, function(a, b) if a.seg ~= b.seg then return a.seg < b.seg end return a.qid < b.qid end)
+	local filasCad, finales, miradas = {}, {}, 0
+	local Ca, Cs = M.Cadena, M.Cadenas
+	for _, c in ipairs(inicios) do
+		if miradas >= Pt.CADENAS then break end
+		local sig = Cs and Cs.Siguientes(c.qid) or {}
+		if #sig > 0 then
+			miradas = miradas + 1
+			local d = Ca and Ca.De(c.qid)
+			ceder()
+			local rf = d and d.final and M.BD.Mision(d.final)
+			local nf = rf and tonumber(rf.level) or c.nivel or nivel
+			if d and d.final and not finales[d.final] and #(d.premio or {}) > 0 and nf <= nivel + Pt.FINAL then
+				local faltan = 0
+				for _, x in ipairs(d.lista or {}) do if x.estado ~= "hecha" then faltan = faltan + 1 end end
+				if faltan >= 2 then
+					finales[d.final] = true
+					-- (el premio que te sirve; si ninguno, el de mejor calidad)
+					local mejor, sirve, calidad
+					for _, it in ipairs(d.premio) do
+						local j = juzgar(it, chica, E)
+						if j and (not sirve or (j.delta or 0) > (mejor.delta or 0)) then mejor, sirve = j, true end
+						if not sirve then
+							local cal = M.BD.Calidad and tonumber(M.BD.Calidad(it)) or 0
+							if not mejor or cal > (calidad or 0) then mejor, calidad = { id = it }, cal end
+						end
+					end
+					if sirve then
+						local ex = exacto(mejor, E)
+						if ex == false then mejor, sirve = { id = mejor.id }, false else mejor = ex end
+					end
+					if not usado(d.final, mejor.id) then filasCad[#filasCad + 1] = fila(c, "cadena", { clave = "c:" .. d.final, irA = d.final, n = faltan,
+						premio = mejor, sirve = sirve, nivelMision = nf,
+						xp = (d.xp and d.xp > 0) and d.xp or nil, calidad = M.BD.Calidad and M.BD.Calidad(mejor.id) or nil }) end
+				end
+			end
+		end
+	end
+	sort(filasCad, function(a, b)
+		if (a.sirve and 1 or 0) ~= (b.sirve and 1 or 0) then return a.sirve == true end
+		local qa, qb = a.calidad or 0, b.calidad or 0
+		if qa ~= qb then return qa > qb end
+		if a.seg ~= b.seg then return a.seg < b.seg end
+		return a.qid < b.qid
+	end)
+	filasCad = rematar(filasCad, desde, nivel, ceder)
+	return { cands = cands, porId = porId, nivel = nivel, desde = desde, faccion = p.faction,
+		filtros = { nivel = filasNivel, objetos = filasObj, cadenas = filasCad } }
+end
+
+-- Lo calcula si hace falta (y si no hay pelea). desdeCambio: lo pidió un cambio con la pestaña a la vista.
+function Pt.Pedir(desdeCambio)
+	if not desdeCambio then vistoEn = ahora() end
+	if not caduco() or pidiendo or T.Corriendo("parati") then return end
+	if enCombate() then
+		estado = "combate"
+		N.FueraDeCombate("rutas.parati", function() if ahora() - vistoEn < 120 then Pt.Pedir(true) end end)
+		return
+	end
+	local mi = gen
+	pidiendo = true
+	estado = "armando"
+	medidas.pedidos = medidas.pedidos + 1
+	I.Pedir(function(idx, motivo)
+		pidiendo = false
+		if not idx then
+			estado = motivo == "combat" and "combate" or "datos"
+			return avisar()
+		end
+		T.Lanzar("parati", function(ceder) return armar(idx, ceder) end, function(r)
+			if not r then estado = "datos" return avisar() end
+			if r.motivo then estado = r.motivo return avisar() end
+			r.gen = mi
+			res = r
+			medidas.calculos = medidas.calculos + 1
+			estado = "listo"
+			avisar()
+			-- (si algo cambió mientras pensaba y la siguen viendo, otra vez)
+			if mi ~= gen and ahora() - vistoEn < 2 then N.Despues(0.5, function() Pt.Pedir(true) end) end
+		end)
+	end)
+end
+
+---------------------------------------------------------------------------
+-- Leer (lo que ya llevas en tu registro o hiciste nunca sale)
+---------------------------------------------------------------------------
+
+local function sigue(f) return not (f.qid and (I.EnRegistro(f.qid) or I.Hecha(f.qid) or (f.irA and f.irA ~= f.qid and I.Hecha(f.irA)))) end
+
+-- «Mazmorras y oro»: lo que ya saben Mazmorras y «¿Qué quieres hacer?» (nada se vuelve a calcular aquí).
+local MAZMORRAS = 3
+local function mazmorrasYOro()
+	local out = {}
+	local desde = M.Aqui()
+	local nivel = I.Jugador().level
+	local AM = rawget(_G, "AlfaMazmorras")
+	local vistas = {}
+	local function agregar(key, nombre, lo, hi, recoger)
+		if not key or vistas[key] then return end
+		vistas[key] = true
+		local en = M.BD.EntradaMazmorra and M.BD.EntradaMazmorra(key) or nil
+		local f = { clave = "d:" .. key, tipo = "mazmorra", key = key, titulo = nombre, lo = tonumber(lo), hi = tonumber(hi),
+			recoger = recoger, peligro = { grupo = true } }
+		if en and en.map then
+			f.mapa = en.map
+			f.seg = desde and I.Viaje(desde, en) or nil
+			f.bando = Pt.Bando(en.map)
+		end
+		if f.lo and nivel < f.lo - 1 then f.peligro.alto = f.lo - nivel end
+		out[#out + 1] = f
+	end
+	if type(AM) == "table" then
+		local ok, r = N.Intentar("rutas.parati.mazmorra", AM.Recomendada or function() end)
+		if ok and type(r) == "table" and r.key then agregar(r.key, r.nombre, r.min, r.max, r.recoger) end
+		local okL, lista = N.Intentar("rutas.parati.mazmorras", AM.Lista or function() return {} end)
+		local otras = {}
+		for _, d in ipairs(okL and type(lista) == "table" and lista or {}) do
+			local lo, hi = tonumber(d.min), tonumber(d.max)
+			if d.tipo ~= "raid" and lo and hi and lo <= nivel + 1 and hi >= nivel then otras[#otras + 1] = d end
+		end
+		sort(otras, function(a, b) if a.min ~= b.min then return a.min > b.min end return tostring(a.key) < tostring(b.key) end)
+		for _, d in ipairs(otras) do
+			if #out >= MAZMORRAS then break end
+			agregar(d.key, d.nombre, d.min, d.max)
+		end
+	end
+	local H = M.Hacer
+	local okO, o = N.Intentar("rutas.parati.oro", H and H.Oro or function() end)
+	if okO and type(o) == "table" and o.lugar then
+		local l = o.lugar
+		local f = { clave = "o:rato", tipo = "oro", minutos = 30, titulo = o.titulo, mapa = l.map, seg = l.segundos,
+			cifra = o.cifra, porHora = o.porHora }
+		if f.mapa and N.NivelesZona then f.lo, f.hi = N.NivelesZona(f.mapa) end
+		f.bando = Pt.Bando(f.mapa)
+		out[#out + 1] = f
+	end
+	return out
+end
+
+function Pt.Lista(filtro)
+	medidas.lecturas = medidas.lecturas + 1
+	if filtro == "oro" then return mazmorrasYOro(), Pt.Estado() end
+	local l = res and res.filtros and res.filtros[filtro]
+	if not l then return nil, Pt.Estado() end
+	local out = {}
+	for _, f in ipairs(l) do if sigue(f) then out[#out + 1] = f end end
+	return out, Pt.Estado()
+end
+
+function Pt.Cuentas()
+	local out = {}
+	for _, k in ipairs({ "nivel", "objetos", "cadenas" }) do
+		local l = res and res.filtros and res.filtros[k]
+		if l then
+			local n = 0
+			for _, f in ipairs(l) do if sigue(f) then n = n + 1 end end
+			out[k] = n
+		end
+	end
+	return out
+end
+
+function Pt.Candidatos()
+	if not res then return nil, Pt.Estado() end
+	return res.cands, Pt.Estado()
+end
+
+---------------------------------------------------------------------------
+-- Ir: lo que eliges es lo que sigues
+---------------------------------------------------------------------------
+function Pt.Ir(f)
+	if type(f) ~= "table" then return false end
+	if f.tipo == "mazmorra" then
+		local AM = rawget(_G, "AlfaMazmorras")
+		if type(AM) ~= "table" or type(AM.Preparar) ~= "function" then return false end
+		return AM.Preparar(f.key) and true or false
+	elseif f.tipo == "oro" then
+		local H = M.Hacer
+		return H and H.Rato and H.Rato(f.minutos or 30) and true or false
+	end
+	local q = tonumber(f.irA or f.qid)
+	local R = rawget(_G, "AlfaRuta")
+	if not (q and type(R) == "table" and type(R.Desbloquear) == "function") then return false end
+	R.Desbloquear(q)
+	return true
+end
+
+Pt._ = { juzgar = juzgar, exacto = exacto } -- (el banco)
+
+-- El juego trajo un objeto: lo que se juzgó con «≈» se vuelve a mirar (solo lo que se ve; nada de pensar de nuevo).
+local repaso = false
+N.Escuchar("ALFA_EQUIPO", function()
+	if repaso or not res then return end
+	repaso = true
+	N.Despues(1, function()
+		repaso = false
+		if not res or enCombate() then return end
+		local E = equipo()
+		local hubo = false
+		for _, k in ipairs({ "objetos", "cadenas" }) do
+			local l = res.filtros[k] or {}
+			for i = #l, 1, -1 do
+				local f = l[i]
+				if f.premio and f.premio.aprox and (k == "objetos" or f.sirve) then
+					local pr = exacto(f.premio, E)
+					if pr == false then
+						if k == "objetos" then table.remove(l, i) else f.sirve, f.premio = false, { id = f.premio.id } end
+						hubo = true
+					elseif pr ~= f.premio then f.premio, hubo = pr, true end
+				end
+			end
+		end
+		if hubo then avisar() end
+	end)
+end)

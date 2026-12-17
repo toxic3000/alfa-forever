@@ -2767,7 +2767,7 @@ O.AbrirMapaAlfa = abrirMapaAlfa
 local SECCIONES = {
 	{ key = "hoy", label = "Inicio", icon = "sec-hoy", pages = { "inicio" } },
 	-- (1.7.1: la Enciclopedia volvió; la 1.5.9 la dejó fuera del menú y el enlace prometido nunca se puso)
-	{ key = "aventura", label = "Misiones", icon = "ic-misiones", pages = { "rutas", "mazmorras", "enciclopedia" },
+	{ key = "aventura", label = "Misiones", icon = "ic-misiones", pages = { "rutas", "parati", "mazmorras", "enciclopedia" }, -- (1.8.1: «Para ti», el lanzador, Alfa_Rutas/VistaParaTi.lua)
 		nombres = { rutas = "Mis misiones" },
 		acciones = { { key = "elegirGuia", label = "Elegir otra guía", icon = "ic-guia", alClic = function() B.Emitir("SHOW_PICKER") end } } },
 	{ key = "planes", label = "Planes", icon = "ic-lista", pages = { "planes" } },
