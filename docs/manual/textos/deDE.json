@@ -750,6 +750,50 @@
               "t": "p",
               "texto": "**Meine Quests abschließen** baut die beste Reihenfolge, um abzugeben, was schon fertig ist (und zu erledigen, was noch fehlt), mit Flügen, Schiffen und deinem Ruhestein. **Quests in der Nähe** sammelt die besten, die du in der Nähe annehmen kannst, ohne die Grenze deines Questlogs zu überschreiten. Du kannst beides zusammen wählen: Alfa mischt Annehmen, Erledigen und Abgeben in der Reihenfolge, die am wenigsten Zeit kostet, alles auf einmal oder in Etappen. Liegt etwas weit weg, sagt es dir, wie viele Minuten es kostet, und du entscheidest. Beide findest du unter **Quests** und in deinem Guide."
             },
+            {"t": "h", "texto": "Für dich: was du jetzt tun kannst"},
+            {
+              "t": "p",
+              "texto": "Unter **Quests > Für dich** sammelt Alfa, was sich jetzt am meisten lohnt, passend zu deiner Stufe und deinem Ort. Oben wählst du, was du suchst, und jede Zeile hat alles, um ohne Öffnen zu entscheiden."
+            },
+            {
+              "t": "img",
+              "img": "parati",
+              "pie": "Jede Zeile: Gebiet, Stufen, wem es gehört, wie viele Minuten entfernt und was du bekommst. „Los“ ändert, was du verfolgst."
+            },
+            {
+              "t": "tarjetas",
+              "cols": 2,
+              "items": [
+                {
+                  "icono": "nivel",
+                  "titulo": "Leveln",
+                  "texto": "Was dir pro Minute die meiste Erfahrung bringt, in deiner Nähe."
+                },
+                {
+                  "icono": "bolsas",
+                  "titulo": "Gegenstände für dich",
+                  "texto": "Quests mit einer Belohnung, die deine Ausrüstung verbessert, oder eine Tasche, größer als deine kleinste."
+                },
+                {
+                  "icono": "guia",
+                  "titulo": "Questreihen",
+                  "texto": "Reihen, die mit einer guten Belohnung enden, auch wenn das Ende ein paar Stufen höher liegt."
+                },
+                {
+                  "icono": "mazmorra",
+                  "titulo": "Dungeons und Gold",
+                  "texto": "Der Dungeon für deine Stufe, mit „Mach mich bereit“, und eine Goldrunde von 30 Minuten."
+                }
+              ]
+            },
+            {
+              "t": "lista",
+              "items": [
+                "**Auf einen Blick.** Gebiet, Stufen in Farbe, wem es gehört (Allianz, Horde, umkämpft oder neutrale Stadt), wie viele Minuten entfernt, was du bekommst und ob es Elite, Gruppe oder hohe Stufe ist.",
+                "**Los.** Tracker und Pfeil wechseln zu dieser Quest oder zur ersten fehlenden der Reihe. Danach kehrst du zu deinem vorherigen Guide zurück.",
+                "**Nichts doppelt.** Was schon in deinem Questlog steht, findest du unter **Meine Quests**, nicht hier. „Bring mich zu... > Quests für dich“ zeigt die in der Nähe, aus derselben Liste."
+              ]
+            },
             {"t": "h", "texto": "Beim Abgeben"},
             {
               "t": "lista",
@@ -877,6 +921,29 @@
                   "texto": "Mach daraus ein Ziel in deinem Plan."
                 }
               ]
+            },
+            {"t": "h", "texto": "So bekommst du es: die Quests zu einem Gegenstand"},
+            {
+              "t": "p",
+              "texto": "Suche einen Gegenstand, den eine Quest gibt, und öffne seine Karte: **So bekommst du es** zeigt die ganze Reihe, in Reihenfolge, von der ersten Quest bis zu der, die ihn gibt. Erledigtes hat ein Häkchen, und fehlt dir Stufe, steht dabei, wie viel."
+            },
+            {
+              "t": "img",
+              "img": "cadena",
+              "ancho": "media",
+              "pie": "Die Reihe eines Gegenstands: oben das Erledigte, unten „Dieser Kette folgen“."
+            },
+            {
+              "t": "lista",
+              "items": [
+                "**Dieser Kette folgen.** Baut einen Plan mit jeder Quest, die dir fehlt, in Reihenfolge. Tracker und Pfeil folgen ihm, und danach kehrst du zu dem zurück, was du vorher gemacht hast.",
+                "**Führ mich** bei einer Questbelohnung führt dich ebenfalls zur ersten fehlenden Quest („Dir fehlen 3 Quests davor“).",
+                "**Ein anderer Weg.** Gibt eine andere Quest denselben Gegenstand, steht sie darunter und du kannst zu dieser Reihe wechseln."
+              ]
+            },
+            {
+              "t": "consejo",
+              "texto": "Forevers neue Quests stehen in keinen Daten: Alfa lernt ihre Belohnungen, wenn Wölfe deines Rudels sie abgeben. Je mehr Wölfe spielen, desto mehr Gegenstände zeigen ihre Reihe."
             },
             {"t": "h", "texto": "Was jede Kreatur fallen lässt"},
             {"t": "p", "texto": "Wähle eine Kreatur an und drücke **Mein Ziel** (oder schreib `/alfa botin`): Du siehst alles, was sie fallen lässt, mit Chance, und was ein Kill im Schnitt wert ist. Eine eigene Taste geht auch: **Beute meines Ziels**. Und fährst du mit der Maus über die Kreatur, nennt ihr Tooltip schon bis zu drei Gegenstände."},
@@ -1536,7 +1603,12 @@
                 ["estirarse2", "Streckt sich"],
                 ["saltar2", "Springt"],
                 ["aullar2", "Heult"],
-                ["dormir2", "Schläft"]
+                ["dormir2", "Schläft"],
+                ["feliz2", "Freut sich"],
+                ["triste1", "Ist traurig"],
+                ["comer2", "Frisst ihr Würstchen"],
+                ["bostezo2", "Gähnt"],
+                ["rascarse3", "Kratzt sich"]
               ]
             },
             {
@@ -1548,7 +1620,7 @@
               "t": "lista",
               "titulo": "Was sie macht",
               "items": [
-                "**Sie begleitet dich.** Sie atmet, wedelt mit dem Schwanz, rennt, streckt sich, heult bei deinem Stufenaufstieg und rollt sich zum Schlafen ein, wenn du eine Weile weg bist. Jetzt ist sie detailreicher gezeichnet, und sie freut sich, ist traurig, frisst ihre Wurst und schnüffelt am Boden. Im Kampf bleibt sie still und blass, um dich nicht abzulenken.",
+                "**Sie begleitet dich.** Sie atmet, wedelt mit dem Schwanz, rennt, streckt sich, heult bei deinem Stufenaufstieg und rollt sich zum Schlafen ein, wenn du eine Weile weg bist. Jetzt ist sie detailreicher gezeichnet, und sie freut sich, ist traurig, frisst ihre Wurst und schnüffelt am Boden. Stehst du eine Weile still, gähnt sie, und ab und zu kratzt sie sich hinter dem Ohr. Im Kampf bleibt sie still und blass, um dich nicht abzulenken.",
                 "**Sie sagt dir die Hinweise.** Abgenutzte Ausrüstung, volle Taschen, Fähigkeiten zum Lernen, Quests bereit zur Abgabe und Alfas Hinweise, auf ihre Art und mit ihrem Button. Ist sie versteckt oder bist du im Kampf, kommen sie wie immer.",
                 "**Sie erzählt dir Geschichten.** Sie bewahrt die Geschichte jeder Quest auf, die du annimmst, auch wenn du sie ungelesen annimmst, und bei der Abgabe bietet sie dir das Ende an.",
                 "**Sie weiß Bescheid.** Warcraft-Lore, Wissenswertes zu jedem Gebiet in Kalimdor und den Östlichen Königreichen, zu deinem Volk, deiner Klasse und deinen Berufen, und Tipps unter Freunden."
@@ -1875,6 +1947,7 @@
                 "Die Weglinie bis zu deinem Ziel, die pulsiert, damit du sie siehst, mit Entfernung und Restweg.",
                 "Auf dem Greifen die Linie deines Flugs: wo du bist, wo du landest und die restliche Zeit.",
                 "Eine Karte aus einem Stück: Beim Zoomen sieht man keine zusammengeklebten Teile.",
+                "**Ein einziger Weg.** Auf Schiff, Zeppelin oder Greif siehst du nur eine Punktreihe: bis zum Anleger oder Flugmeister und ab deiner Ankunft. Nichts verdeckt deinen Pfeil oder den Ring deines Ziels, und deine heutige Spur ist kleiner und blasser als die Route.",
                 "Wolfsnotizen, Farmspots, die Baue des Rudels und die Markierung eines Rudelrufs erscheinen auch hier (Kapitel „La Jauría“)."
               ]
             },
@@ -3025,6 +3098,10 @@
                   "a": "Ja. Unter **Einstellungen > Aussehen > Pfeil** wählst du bei „Pfeilstil“ **Wolfskopf**. Aussehen siehst du im vollständigen Modus; du findest es auch, wenn du „Pfeil“ in „Alfa durchsuchen“ eintippst."
                 },
                 {
+                  "q": "Ich suche einen Gegenstand und „So bekommst du es“ erscheint nicht.",
+                  "a": "Es erscheint nur, wenn der Gegenstand die Belohnung einer Quest ist, die Alfa kennt. Forevers neue Quests lernt Alfa von deinem Rudel, wenn sie abgegeben werden, also erscheinen mit der Zeit mehr."
+                },
+                {
                   "q": "Etwas Neues in dieser Version stört mich.",
                   "a": "Tippe `/alfa seguro`: Es schaltet alles Neue dieser Version mit einem Klick aus, und noch einmal `/alfa seguro` bringt es genau so zurück. Willst du das Minimum, nimm **Nur das Wichtigste** (`/alfa basico`)."
                 }
@@ -3174,6 +3251,7 @@
         "items": [
           {"quiero": "Dich von Alfa Quest für Quest führen lassen", "cap": "ruta", "como": "`/alfa llevame`"},
           {"quiero": "Alle Quests auf einmal abgeben", "cap": "ruta"},
+          {"quiero": "Wählen, was du jetzt tust: Leveln, eine Belohnung, eine Reihe oder ein Dungeon", "cap": "ruta"},
           {"quiero": "Dich vom Pfeil nur über begehbare Wege führen lassen", "cap": "ruta"},
           {"quiero": "Wissen, welche Talente du wählst", "cap": "talentos", "como": "`/alfa talentos`"},
           {"quiero": "Dich auf einen Dungeon vorbereiten", "cap": "mazmorras", "como": "`/alfa mazmorras`"},
@@ -3199,6 +3277,7 @@
             "cap": "enciclopedia",
             "como": "`/alfa enciclopedia`"
           },
+          {"quiero": "Sehen, welche Quests dir einen Gegenstand geben, in Reihenfolge", "cap": "enciclopedia"},
           {"quiero": "Das Spiel schöner machen, ganz ohne Aufwand", "cap": "paisaje", "como": "`/alfa paisaje`"}
         ]
       },
@@ -3288,16 +3367,16 @@
   },
   "novedades": {
     "mapa": {
-      "titulo": "Die 1.8.0: eine neue Lya und eure Würfe",
-      "items": [
-        "**Eure Würfe:** Neben dem Würfelfenster siehst du, wer Würfel, Münze oder Passen gewählt hat, mit Zahl und wer vorne liegt. Alle unter Dungeons (`/alfa tiradas`).",
-        "**Eine neue Lya:** detailreicher, mit neuen Posen und ihrer eigenen Stimme: Hinweise in zwei Zeilen, keine Wiederholung in der Woche, und ihre Sprechblase zeigt auf sie.",
-        "**Lyas Pfeil:** eine Spitze mit ihrer Pfote. Steckst du fest, sucht er einen anderen Weg (oder Rechtsklick, „Hier nicht lang“), und in Minen und Höhlen führt er dich durch den Eingang.",
-        "**Weniger Ruckler:** Wenn ein Kampf endet oder du Alfa, die Bank oder einen Dungeon öffnest, verteilt sich die Arbeit auf mehrere Momente.",
-        "**Dein Schlachtzug nach Rolle:** Tanks, Heiler und Schaden, jeder mit seinem Symbol. Auch nützlich, wenn du nicht heilst.",
-        "**Beute nach Boss:** Wähle Schlachtzug und Boss oder suche. Die neuen Schlachtzüge von Forever füllen sich mit dem, was bei euch fällt."
-      ]
-    }
+              "titulo": "Die 1.8.1: finden, was zu tun ist",
+              "items": [
+                "**Für dich:** unter Quests das, was sich jetzt am meisten lohnt: Leveln, Gegenstände für dich, Questreihen, Dungeons und Gold. Jede Zeile mit Gebiet, Stufe, Fraktion und Belohnung; „Los“ ändert, was du verfolgst.",
+                "**So bekommst du es:** in der Enzyklopädie die Questreihe zu einem Gegenstand, in Reihenfolge und mit Häkchen bei Erledigtem. „Dieser Kette folgen“ führt dich zur ersten, die dir fehlt.",
+                "**Forevers Eigenes:** Alfa lernt von deinem Rudel, welche Belohnung jede neue Forever-Quest gibt.",
+                "**Ein einziger Weg:** auf Schiff, Zeppelin oder Greif zeigt die Karte nur eine Punktreihe, und nichts verdeckt deinen Pfeil oder dein Ziel.",
+                "**Schnellerer Pfeil:** beim Einloggen oder nach einem /reload findet er seinen Weg in etwa 3 Sekunden.",
+                "**Lya gähnt und kratzt sich:** Stehst du eine Weile still, gähnt sie; und ab und zu kratzt sie sich hinter dem Ohr."
+              ]
+            }
   },
   "contraportada": {
     "titulo": "Komm ins Rudel",

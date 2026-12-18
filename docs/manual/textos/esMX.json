@@ -732,6 +732,50 @@
               "t": "p",
               "texto": "**Terminar mis misiones** arma el mejor orden para entregar lo que ya tienes listo (y terminar lo que falta), contando vuelos, barcos y tu piedra de hogar. **Misiones cerca** junta las mejores que puedes tomar cerca, sin pasarte del límite de tu registro. Puedes pedir las dos juntas: Alfa mezcla tomar, hacer y entregar en el orden que menos tiempo te lleve, ya sea todas de una vez o por tandas. Si algo queda lejos, te dice cuántos minutos suma y tú decides. Las dos están en **Misiones** y en tu guía."
             },
+            {"t": "h", "texto": "Para ti: qué te conviene hacer ahora"},
+            {
+              "t": "p",
+              "texto": "En **Misiones > Para ti** Alfa junta lo que más te conviene hacer ahora, cerca de tu nivel y de donde estás. Arriba eliges qué buscas, y cada renglón trae lo necesario para decidir sin abrir nada."
+            },
+            {
+              "t": "img",
+              "img": "parati",
+              "pie": "Cada renglón: la zona, sus niveles, de quién es, a cuántos minutos y lo que ganas. «Ir» cambia tu seguimiento."
+            },
+            {
+              "t": "tarjetas",
+              "cols": 2,
+              "items": [
+                {
+                  "icono": "nivel",
+                  "titulo": "Subir de nivel",
+                  "texto": "Lo que más experiencia te da por minuto, cerca de ti."
+                },
+                {
+                  "icono": "bolsas",
+                  "titulo": "Objetos para ti",
+                  "texto": "Misiones con un premio que mejora tu equipo, o una bolsa más grande que la más chica que llevas."
+                },
+                {
+                  "icono": "guia",
+                  "titulo": "Cadenas",
+                  "texto": "Las cadenas que terminan en un buen premio, aunque el final quede unos niveles más arriba."
+                },
+                {
+                  "icono": "mazmorra",
+                  "titulo": "Mazmorras y oro",
+                  "texto": "La mazmorra de tu nivel, con «Prepárame», y una vuelta de oro de 30 minutos."
+                }
+              ]
+            },
+            {
+              "t": "lista",
+              "items": [
+                "**De un vistazo.** La zona, sus niveles en color, de quién es (Alianza, Horda, disputada o pueblo neutral), a cuántos minutos queda, lo que ganas y si es élite, de grupo o de nivel alto.",
+                "**Ir.** El recuadro y la flecha van a esa misión, o a la primera que te falta de la cadena. Al terminar vuelves a tu guía de antes.",
+                "**Nada repetido.** Lo que ya llevas en tu registro está en **Mis misiones**, no aquí. «Llévame a… > Misiones para ti» enseña las de aquí cerca, de la misma lista."
+              ]
+            },
             {"t": "h", "texto": "Al entregar"},
             {
               "t": "lista",
@@ -855,6 +899,29 @@
                 {"icono": "mapa", "titulo": "Ver en el mapa", "texto": "Dónde está, en el mapa de Alfa."},
                 {"icono": "mas", "titulo": "Agregar a Mis planes", "texto": "Conviértelo en una meta de tu plan."}
               ]
+            },
+            {"t": "h", "texto": "Cómo conseguirlo: las misiones que te dan un objeto"},
+            {
+              "t": "p",
+              "texto": "Busca un objeto que da una misión y abre su ficha: **Cómo conseguirlo** enseña la cadena completa, en orden, desde la primera misión hasta la que te lo da. Lo que ya hiciste va palomeado, y si te falta nivel te dice cuántos."
+            },
+            {
+              "t": "img",
+              "img": "cadena",
+              "ancho": "media",
+              "pie": "La cadena de un objeto: lo hecho arriba y, abajo, «Seguir esta cadena»."
+            },
+            {
+              "t": "lista",
+              "items": [
+                "**Seguir esta cadena.** Arma un plan con cada misión que te falta, en orden. El recuadro y la flecha lo siguen y, al terminar, vuelves a lo de antes.",
+                "**Guíame** en un premio de misión también te lleva a la primera que te falta («Te faltan 3 misiones antes»).",
+                "**Otra forma.** Si otra misión también da el objeto, sale debajo y puedes cambiar a esa cadena."
+              ]
+            },
+            {
+              "t": "consejo",
+              "texto": "Las misiones nuevas de Forever no vienen en ningún dato: Alfa aprende qué premio dan cuando lobos de tu manada las entregan. Mientras más lobos juegan, más objetos traen su cadena."
             },
             {"t": "h", "texto": "Lo que suelta cada criatura"},
             {"t": "p", "texto": "Selecciona una criatura y pulsa **Mi blanco** (o escribe `/alfa botin`): sale todo lo que suelta, con su porcentaje, y lo que deja matarla en promedio. También puedes darle una tecla: **Lo que suelta mi blanco**. Y al pasar el ratón por la criatura, su cuadro te adelanta hasta tres objetos."},
@@ -1506,7 +1573,12 @@
                 ["estirarse2", "Se estira"],
                 ["saltar2", "Salta"],
                 ["aullar2", "Aúlla"],
-                ["dormir2", "Duerme"]
+                ["dormir2", "Duerme"],
+                ["feliz2", "Se pone feliz"],
+                ["triste1", "Se pone triste"],
+                ["comer2", "Come su salchicha"],
+                ["bostezo2", "Bosteza"],
+                ["rascarse3", "Se rasca"]
               ]
             },
             {
@@ -1518,7 +1590,7 @@
               "t": "lista",
               "titulo": "Lo que hace",
               "items": [
-                "**Te acompaña.** Respira, mueve la cola, corre, se estira, aúlla cuando subes de nivel y se duerme enroscada si te alejas un rato. Ahora está dibujada con más detalle, y también se pone feliz, se pone triste, se come su salchicha y olfatea el suelo. En combate se queda quieta y tenue, para no distraerte.",
+                "**Te acompaña.** Respira, mueve la cola, corre, se estira, aúlla cuando subes de nivel y se duerme enroscada si te alejas un rato. Ahora está dibujada con más detalle, y también se pone feliz, se pone triste, se come su salchicha y olfatea el suelo. Si te quedas quieto un rato, bosteza, y de vez en cuando se rasca detrás de la oreja. En combate se queda quieta y tenue, para no distraerte.",
                 "**Te dice los avisos.** Equipo gastado, bolsas llenas, habilidades por entrenar, misiones listas para entregar y los avisos de Alfa, a su modo y con su botón. Si está oculta o estás en combate, salen como siempre.",
                 "**Te cuenta historias.** Guarda la historia de cada misión que tomas, aunque la aceptes sin leerla, y al entregarla te ofrece el final.",
                 "**Sabe de todo.** Lore de Warcraft, datos curiosos de cada zona de Kalimdor y los Reinos del Este, de tu raza, tu clase y tus profesiones, y consejos de amiga."
@@ -1838,6 +1910,7 @@
                 "La línea del camino hasta tu destino, que late para que lo veas, con la distancia y cuánto falta.",
                 "En grifo, la línea de tu vuelo: por dónde vas, dónde aterrizas y el tiempo que falta.",
                 "Un mapa de una pieza: al acercar no se ven pedazos pegados.",
+                "**Un solo camino.** En barco, zepelín o grifo ves una sola fila de puntos: hasta el muelle o el maestro de vuelo, y desde donde llegas. Nada tapa tu flecha ni el aro de tu meta, y tu camino de hoy va más chico y tenue que la ruta.",
                 "Las notas del lobo, los spots de farmeo, las guaridas de la manada y la marca de un llamado también salen aquí (capítulo «La Jauría»)."
               ]
             },
@@ -2966,6 +3039,10 @@
                   "a": "Sí. En **Ajustes > Apariencia > Flecha**, en «Estilo de la flecha», elige **Cabeza de lobo**. Apariencia sale con Alfa completo; también la encuentras si escribes «flecha» en «Buscar en Alfa»."
                 },
                 {
+                  "q": "Busco un objeto y no sale «Cómo conseguirlo».",
+                  "a": "Sale solo cuando el objeto es premio de una misión que Alfa conoce. Las misiones nuevas de Forever las aprende de tu manada cuando las entregan, así que con el tiempo salen más."
+                },
+                {
                   "q": "Algo nuevo de esta versión me estorba.",
                   "a": "Escribe `/alfa seguro`: apaga de un clic todo lo nuevo de esta versión, y otra vez `/alfa seguro` lo devuelve tal cual. Si prefieres lo mínimo, usa **Solo lo básico** (`/alfa basico`)."
                 }
@@ -3115,6 +3192,7 @@
         "items": [
           {"quiero": "Que Alfa te lleve misión por misión", "cap": "ruta", "como": "`/alfa llevame`"},
           {"quiero": "Entregar todas tus misiones de un jalón", "cap": "ruta"},
+          {"quiero": "Elegir qué hacer ahora: subir, un premio, una cadena o una mazmorra", "cap": "ruta"},
           {"quiero": "Que la flecha te lleve por donde sí se puede caminar", "cap": "ruta"},
           {"quiero": "Saber qué talentos poner", "cap": "talentos", "como": "`/alfa talentos`"},
           {"quiero": "Preparar una mazmorra", "cap": "mazmorras", "como": "`/alfa mazmorras`"},
@@ -3140,6 +3218,7 @@
             "cap": "enciclopedia",
             "como": "`/alfa enciclopedia`"
           },
+          {"quiero": "Ver qué misiones te dan un objeto, en orden", "cap": "enciclopedia"},
           {"quiero": "Que el juego se vea mejor sin complicarte", "cap": "paisaje", "como": "`/alfa paisaje`"}
         ]
       },
@@ -3217,16 +3296,16 @@
   },
   "novedades": {
     "mapa": {
-      "titulo": "La 1.8.0: Lya nueva y tus tiradas",
-      "items": [
-        "**Tus tiradas:** junto a la ventana de tirada, quién pidió dado, moneda o pasó, con su número y quién va ganando. Todas en Mazmorras (`/alfa tiradas`).",
-        "**Lya nueva:** con más detalle, poses nuevas y su propia voz: los avisos en dos renglones, sin repetirse en la semana, y su globo apunta a ella.",
-        "**La flecha de Lya:** un dardo con su huella. Si te atoras busca otro camino (o clic derecho, «Por aquí no»), y a minas y cuevas te lleva por la entrada.",
-        "**Menos tirones:** al terminar una pelea, al abrir Alfa, el banco o una mazmorra, el trabajo se reparte en varios momentos.",
-        "**Tu banda por rol:** tanques, sanadores y daño, cada quien con su ícono. Sirve aunque no cures.",
-        "**Botín por jefe:** elige la banda y el jefe, o busca. Las bandas nuevas de Forever se llenan con lo que cae en la tuya."
-      ]
-    }
+              "titulo": "La 1.8.1: encontrar qué hacer",
+              "items": [
+                "**Para ti:** en Misiones, lo que más te conviene hacer ahora: subir de nivel, objetos para ti, cadenas, mazmorras y oro. Cada renglón con su zona, nivel, bando y lo que ganas; «Ir» cambia tu seguimiento.",
+                "**Cómo conseguirlo:** en la Enciclopedia, la cadena de misiones que te da un objeto, en orden y con lo hecho palomeado. «Seguir esta cadena» te lleva a la primera que te falta.",
+                "**Lo de Forever:** Alfa aprende de tu manada qué premio da cada misión nueva de Forever.",
+                "**Un solo camino:** en barco, zepelín o grifo, el mapa enseña una sola fila de puntos, y nada tapa tu flecha ni tu meta.",
+                "**La flecha, más rápida:** al entrar o tras un /reload, toma su camino en unos 3 segundos.",
+                "**Lya bosteza y se rasca:** si te quedas quieto un rato, bosteza; y de vez en cuando se rasca detrás de la oreja."
+              ]
+            }
   },
   "contraportada": {
     "titulo": "Únete a la manada",

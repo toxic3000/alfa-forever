@@ -73,7 +73,7 @@ IDIOMAS = {
 # Si la versión de tools/alfa.json ya llegó a esa versión, la caja dice "Lo nuevo
 # desde la X" en lugar de "Lo que llega con la X". Para quitarla, borra su bloque
 # {"t": "novedad", ...} de los JSON (o la entrada de aquí: entonces no sale).
-NOVEDADES = {"mapa": "1.8.0"}
+NOVEDADES = {"mapa": "1.8.1"}
 
 # Capturas: id -> (archivo de origen, recorte (x0, y0, x1, y1) o None).
 # Con --capturas se copian a docs/manual/imagenes/<id>.png.
@@ -97,6 +97,8 @@ CAPTURAS = {
     "lya-globo": ("tools/banco/shot-180-lya-aviso.png", None),   # 1.8.0: galeria180_aspecto.lua (al doble)
     "flecha": ("tools/banco/shot-180-flecha-menu.png", (28, 34, 508, 796)),   # 1.8.0: galeria180_aspecto.lua
     "tiradas": ("tools/banco/shot-180-tiradas-lista.png", (450, 412, 2250, 950)),   # 1.8.0: galeria180_tiradas.lua
+    "parati": ("tools/banco/shot-181-parati-nivel.png", (440, 280, 2230, 1280)),   # 1.8.1: galeria181_parati.lua
+    "cadena": ("tools/banco/shot-181-cadena-nivel.png", (1190, 410, 2080, 1110)),   # 1.8.1: galeria181_cadena.lua
     "lya-historias": ("tools/banco/shot-lya-historias.png", None),
     "pesca-diario": ("tools/banco/shot-pesca-diario.png", None),
     "pesca-barra": ("tools/banco/shot-pesca-barra.png", None),

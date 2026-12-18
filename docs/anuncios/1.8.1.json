@@ -1,0 +1,45 @@
+{
+  "formato": 2,
+  "tema": "Encontrar qué hacer",
+  "estilo": "dorado",
+  "tarjetas": [
+    {
+      "etiqueta": "Misiones",
+      "titulo": "¿No sabes qué hacer?",
+      "subtitulo": "Misiones > Para ti junta lo que más te conviene, con su zona, nivel, bando y lo que ganas.",
+      "fondo": "campo-niebla",
+      "capturas": [
+        {
+          "captura": "181-parati-nivel",
+          "escena": "galeria181_parati.lua",
+          "recorte": [440, 180, 2230, 1290]
+        }
+      ],
+      "llamada": {
+        "texto": "Un clic y te lleva",
+        "boton": "Ir",
+        "captura": 0
+      },
+      "alt": "Alfa 1.8.1, Misiones > Para ti, filtro «Subir de nivel»: ocho misiones y cadenas de las Tierras Altas de Arathi, cada una con sus niveles, «Disputada», a cuántos minutos queda, la experiencia que da y el botón «Ir»."
+    },
+    {
+      "etiqueta": "Enciclopedia",
+      "titulo": "De un objeto a sus misiones",
+      "subtitulo": "Busca un objeto y ve la cadena que te lo da, en orden y con lo que ya hiciste palomeado.",
+      "fondo": "menethil-puerta",
+      "capturas": [
+        {
+          "captura": "181-cadena-nivel",
+          "escena": "galeria181_cadena.lua",
+          "recorte": [1190, 410, 2080, 1110]
+        }
+      ],
+      "llamada": {
+        "texto": "Te lleva a la que falta",
+        "boton": "Seguir esta cadena",
+        "captura": 0
+      },
+      "alt": "Alfa 1.8.1, Enciclopedia: «Cómo conseguirlo» de la Rodela del vigía, seis misiones en orden en las Tierras Altas de Arathi, la primera hecha y las demás con «te faltan 4 niveles», y abajo el botón «Seguir esta cadena»."
+    }
+  ]
+}

@@ -731,6 +731,50 @@
               "t": "p",
               "texto": "**Finish my quests** works out the best order to turn in what you already have ready (and finish what’s left), counting flights, boats and your Hearthstone. **Quests nearby** gathers the best ones you can take nearby, without going over your quest log limit. You can ask for both at once: Alfa mixes accepting, doing and turning in, in whatever order takes you the least time, all together or in batches. If something is far away, it tells you how many minutes it adds and you decide. You’ll find both in **Quests** and in your guide."
             },
+            {"t": "h", "texto": "For you: what to do now"},
+            {
+              "t": "p",
+              "texto": "In **Quests > For you**, Alfa gathers what suits you best right now, close to your level and to where you are. Pick what you’re after at the top; each row has what you need to decide without opening anything."
+            },
+            {
+              "t": "img",
+              "img": "parati",
+              "pie": "Each row: the zone, its levels, who holds it, how many minutes away and what you earn. “Go” changes what you’re tracking."
+            },
+            {
+              "t": "tarjetas",
+              "cols": 2,
+              "items": [
+                {
+                  "icono": "nivel",
+                  "titulo": "Level up",
+                  "texto": "What gives you the most experience per minute, near you."
+                },
+                {
+                  "icono": "bolsas",
+                  "titulo": "Items for you",
+                  "texto": "Quests whose reward upgrades your gear, or a bag bigger than your smallest one."
+                },
+                {
+                  "icono": "guia",
+                  "titulo": "Chains",
+                  "texto": "Chains that end in a good reward, even if the last step is a few levels up."
+                },
+                {
+                  "icono": "mazmorra",
+                  "titulo": "Dungeons and gold",
+                  "texto": "The dungeon for your level, with “Get me ready”, and a 30-minute gold run."
+                }
+              ]
+            },
+            {
+              "t": "lista",
+              "items": [
+                "**At a glance.** The zone, its levels in color, who holds it (Alliance, Horde, contested or a neutral town), how many minutes away, what you earn, and whether it’s elite, a group quest or high level.",
+                "**Go.** The tracker and the arrow switch to that quest, or to the first one you’re missing in the chain. When you’re done, you go back to your previous guide.",
+                "**Nothing repeated.** What’s already in your quest log is in **My quests**, not here. “Take me to… > Quests for you” shows the ones nearby, from the same list."
+              ]
+            },
             {"t": "h", "texto": "When turning in"},
             {
               "t": "lista",
@@ -854,6 +898,29 @@
                 {"icono": "mapa", "titulo": "Show on map", "texto": "Where it is, on Alfa’s map."},
                 {"icono": "mas", "titulo": "Add to My plans", "texto": "Turn it into a goal in your plan."}
               ]
+            },
+            {"t": "h", "texto": "How to get it: the quests that give you an item"},
+            {
+              "t": "p",
+              "texto": "Search for an item a quest gives and open its card: **How to get it** shows the whole chain, in order, from the first quest to the one that gives it. What you’ve done is checked off, and if you’re short on level it tells you by how much."
+            },
+            {
+              "t": "img",
+              "img": "cadena",
+              "ancho": "media",
+              "pie": "An item’s chain: what’s done at the top and “Follow this chain” at the bottom."
+            },
+            {
+              "t": "lista",
+              "items": [
+                "**Follow this chain.** Builds a plan with every quest you’re missing, in order. The tracker and the arrow follow it, and when it’s done you go back to what you were doing.",
+                "**Guide me** on a quest reward also takes you to the first quest you’re missing (“3 quests to go before this”).",
+                "**Another way.** If another quest also gives the item, it shows below and you can switch to that chain."
+              ]
+            },
+            {
+              "t": "consejo",
+              "texto": "Forever’s new quests aren’t in any data: Alfa learns what they reward when wolves in your pack turn them in. The more wolves play, the more items come with their chain."
             },
             {"t": "h", "texto": "What each creature drops"},
             {"t": "p", "texto": "Target a creature and press **My target** (or type `/alfa botin`): you get everything it drops, with its chance, and what a kill is worth on average. You can also give it a key: **What my target drops**. And when you hover over the creature, its tooltip previews up to three items."},
@@ -1501,7 +1568,12 @@
                 ["estirarse2", "Stretches"],
                 ["saltar2", "Jumps"],
                 ["aullar2", "Howls"],
-                ["dormir2", "Sleeps"]
+                ["dormir2", "Sleeps"],
+                ["feliz2", "Gets happy"],
+                ["triste1", "Gets sad"],
+                ["comer2", "Eats her sausage"],
+                ["bostezo2", "Yawns"],
+                ["rascarse3", "Scratches"]
               ]
             },
             {
@@ -1513,7 +1585,7 @@
               "t": "lista",
               "titulo": "What she does",
               "items": [
-                "**She keeps you company.** She breathes, wags her tail, runs, stretches, howls when you level up and curls up to sleep if you step away for a while. She’s now drawn in more detail, and she also gets happy, gets sad, eats her sausage and sniffs the ground. In combat she stays still and faint, so she won’t distract you.",
+                "**She keeps you company.** She breathes, wags her tail, runs, stretches, howls when you level up and curls up to sleep if you step away for a while. She’s now drawn in more detail, and she also gets happy, gets sad, eats her sausage and sniffs the ground. If you stand still for a while, she yawns, and now and then she scratches behind her ear. In combat she stays still and faint, so she won’t distract you.",
                 "**She tells you the alerts.** Worn gear, full bags, abilities to train, quests ready to turn in and Alfa’s notices, her way and with their button. If she’s hidden or you’re in combat, they show up as usual.",
                 "**She tells you stories.** She keeps the story of every quest you take, even if you accept it without reading, and when you turn it in she offers you the ending.",
                 "**She knows it all.** Warcraft lore, fun facts about every zone in Kalimdor and the Eastern Kingdoms, about your race, your class and your professions, and advice from a friend."
@@ -1833,6 +1905,7 @@
                 "The route line to your destination, pulsing so you see it, with the distance and how much is left.",
                 "On a gryphon, the line of your flight: where you are, where you land and the time left.",
                 "A one-piece map: zooming in shows no stitched-together tiles.",
+                "**One path.** On a boat, zeppelin or gryphon you see a single line of dots: to the dock or the flight master, and from where you arrive. Nothing covers your arrow or your goal’s ring, and your trail for today is smaller and fainter than the route.",
                 "Wolf notes, farming spots, the pack’s dens and the mark of a call also show up here (chapter “La Jauría”)."
               ]
             },
@@ -2956,6 +3029,10 @@
                   "a": "Yes. In **Settings > Appearance > Arrow**, under “Arrow style”, choose **Wolf head**. Appearance shows in Full Alfa; you can also find it by typing “arrow” in “Search Alfa”."
                 },
                 {
+                  "q": "I search for an item and “How to get it” doesn’t show up.",
+                  "a": "It only shows when the item is the reward of a quest Alfa knows. Alfa learns Forever’s new quests from your pack as they turn them in, so more show up over time."
+                },
+                {
                   "q": "Something new in this version gets in my way.",
                   "a": "Type `/alfa seguro`: it turns off everything new in this version in one click, and `/alfa seguro` again brings it back as it was. If you prefer the minimum, use **Just the basics** (`/alfa basico`)."
                 }
@@ -3105,6 +3182,7 @@
         "items": [
           {"quiero": "Let Alfa take you quest by quest", "cap": "ruta", "como": "`/alfa llevame`"},
           {"quiero": "Turn in all your quests in one go", "cap": "ruta"},
+          {"quiero": "Choose what to do now: level up, a reward, a chain or a dungeon", "cap": "ruta"},
           {"quiero": "Have the arrow take you where you can actually walk", "cap": "ruta"},
           {"quiero": "Know which talents to pick", "cap": "talentos", "como": "`/alfa talentos`"},
           {"quiero": "Get ready for a dungeon", "cap": "mazmorras", "como": "`/alfa mazmorras`"},
@@ -3130,6 +3208,7 @@
             "cap": "enciclopedia",
             "como": "`/alfa enciclopedia`"
           },
+          {"quiero": "See which quests give you an item, in order", "cap": "enciclopedia"},
           {"quiero": "Make the game look better without the hassle", "cap": "paisaje", "como": "`/alfa paisaje`"}
         ]
       },
@@ -3203,16 +3282,16 @@
   },
   "novedades": {
     "mapa": {
-      "titulo": "1.8.0: a new Lya and your rolls",
-      "items": [
-        "**Your rolls:** next to the roll window, who chose dice, coin or passed, with their number and who’s winning. All of them in Dungeons (`/alfa tiradas`).",
-        "**A new Lya:** more detail, new poses and her own voice: notices in two lines, no repeats within a week, and her bubble points at her.",
-        "**Lya’s arrow:** a dart with her paw print. If you get stuck it finds another way (or right-click, “Not this way”), and it takes you into mines and caves by the entrance.",
-        "**Fewer hitches:** when a fight ends, or when you open Alfa, the bank or a dungeon, the work is spread over several moments.",
-        "**Your raid by role:** tanks, healers and damage, each with their icon. It works even if you don’t heal.",
-        "**Loot by boss:** pick the raid and the boss, or search. Forever’s new raids fill in with what drops in yours."
-      ]
-    }
+              "titulo": "1.8.1: finding what to do",
+              "items": [
+                "**For you:** in Quests, what suits you best right now: level up, items for you, chains, dungeons and gold. Each row shows its zone, level, faction and what you earn; “Go” changes what you’re tracking.",
+                "**How to get it:** in the Encyclopedia, the quest chain that gives you an item, in order, with what you’ve done checked off. “Follow this chain” takes you to the first one you’re missing.",
+                "**Forever’s own:** Alfa learns from your pack which reward each new Forever quest gives.",
+                "**One path:** on a boat, zeppelin or gryphon, the map shows a single line of dots, and nothing covers your arrow or your goal.",
+                "**A faster arrow:** when you log in or after a /reload, it finds its path in about 3 seconds.",
+                "**Lya yawns and scratches:** if you stand still for a while, she yawns; and now and then she scratches behind her ear."
+              ]
+            }
   },
   "contraportada": {
     "titulo": "Join the pack",

@@ -743,6 +743,50 @@
               "t": "p",
               "texto": "**Terminer mes quêtes** trouve le meilleur ordre pour rendre ce qui est déjà prêt (et finir ce qui manque), en comptant les vols, les bateaux et votre pierre de foyer. **Quêtes proches** rassemble les meilleures que vous pouvez prendre à proximité, sans dépasser la limite de votre journal. Vous pouvez demander les deux à la fois : Alfa mélange prendre, faire et rendre dans l'ordre qui prend le moins de temps, d'un coup ou par étapes. Si quelque chose est loin, il vous dit combien de minutes cela ajoute et vous décidez. Les deux se trouvent dans **Quêtes** et dans votre guide."
             },
+            {"t": "h", "texto": "Pour vous : quoi faire maintenant"},
+            {
+              "t": "p",
+              "texto": "Dans **Quêtes > Pour vous**, Alfa réunit ce qui vous convient le mieux maintenant, près de votre niveau et de l'endroit où vous êtes. Choisissez en haut ce que vous cherchez ; chaque ligne donne ce qu'il faut pour décider sans rien ouvrir."
+            },
+            {
+              "t": "img",
+              "img": "parati",
+              "pie": "Chaque ligne : la zone, ses niveaux, à qui elle appartient, à combien de minutes et ce que vous gagnez. « Aller » change votre suivi."
+            },
+            {
+              "t": "tarjetas",
+              "cols": 2,
+              "items": [
+                {
+                  "icono": "nivel",
+                  "titulo": "Monter de niveau",
+                  "texto": "Ce qui vous donne le plus d'expérience par minute, près de vous."
+                },
+                {
+                  "icono": "bolsas",
+                  "titulo": "Objets pour vous",
+                  "texto": "Des quêtes dont la récompense améliore votre équipement, ou un sac plus grand que votre plus petit."
+                },
+                {
+                  "icono": "guia",
+                  "titulo": "Suites",
+                  "texto": "Les suites qui finissent par une bonne récompense, même si la fin est quelques niveaux plus haut."
+                },
+                {
+                  "icono": "mazmorra",
+                  "titulo": "Donjons et or",
+                  "texto": "Le donjon de votre niveau, avec « Préparez-moi », et une tournée d'or de 30 minutes."
+                }
+              ]
+            },
+            {
+              "t": "lista",
+              "items": [
+                "**D'un coup d'œil.** La zone, ses niveaux en couleur, à qui elle appartient (Alliance, Horde, contestée ou ville neutre), à combien de minutes, ce que vous gagnez et si c'est élite, de groupe ou de niveau élevé.",
+                "**Aller.** Le suivi et la flèche passent à cette quête, ou à la première qui vous manque dans la suite. Une fois finie, vous revenez à votre guide d'avant.",
+                "**Rien en double.** Ce qui est déjà dans votre journal se trouve dans **Mes quêtes**, pas ici. « Emmène-moi à... > Quêtes pour toi » montre celles qui sont proches, de la même liste."
+              ]
+            },
             {"t": "h", "texto": "Au moment de rendre"},
             {
               "t": "lista",
@@ -866,6 +910,29 @@
                 {"icono": "mapa", "titulo": "Voir sur la carte", "texto": "Où c'est, sur la carte d'Alfa."},
                 {"icono": "mas", "titulo": "Ajouter à Mes plans", "texto": "Faites-en un objectif de votre plan."}
               ]
+            },
+            {"t": "h", "texto": "Comment l'obtenir : les quêtes qui donnent un objet"},
+            {
+              "t": "p",
+              "texto": "Cherchez un objet donné par une quête et ouvrez sa fiche : **Comment l'obtenir** montre toute la suite, dans l'ordre, de la première quête à celle qui le donne. Ce que vous avez fait est coché, et s'il vous manque des niveaux, elle vous dit combien."
+            },
+            {
+              "t": "img",
+              "img": "cadena",
+              "ancho": "media",
+              "pie": "La suite d'un objet : ce qui est fait en haut et, en bas, « Suivre cette chaîne »."
+            },
+            {
+              "t": "lista",
+              "items": [
+                "**Suivre cette chaîne.** Crée un plan avec chaque quête qui vous manque, dans l'ordre. Le suivi et la flèche le suivent et, à la fin, vous revenez à ce que vous faisiez.",
+                "**Me guider** sur une récompense de quête vous mène aussi à la première qui vous manque (« Il vous manque 3 quêtes avant »).",
+                "**Une autre façon.** Si une autre quête donne aussi l'objet, elle apparaît en dessous et vous pouvez passer à cette suite."
+              ]
+            },
+            {
+              "t": "consejo",
+              "texto": "Les nouvelles quêtes de Forever ne sont dans aucune donnée : Alfa apprend leurs récompenses quand des loups de votre meute les rendent. Plus il y a de loups qui jouent, plus les objets ont leur suite."
             },
             {"t": "h", "texto": "Ce que lâche chaque créature"},
             {"t": "p", "texto": "Ciblez une créature et cliquez sur **Ma cible** (ou écrivez `/alfa botin`) : vous voyez tout ce qu'elle lâche, avec son pourcentage, et ce que rapporte sa mort en moyenne. Vous pouvez aussi lui donner une touche : **Le butin de ma cible**. Et au survol de la créature, son infobulle annonce jusqu'à trois objets."},
@@ -1526,7 +1593,12 @@
                 ["estirarse2", "S'étire"],
                 ["saltar2", "Saute"],
                 ["aullar2", "Hurle"],
-                ["dormir2", "Dort"]
+                ["dormir2", "Dort"],
+                ["feliz2", "Est contente"],
+                ["triste1", "Est triste"],
+                ["comer2", "Mange sa saucisse"],
+                ["bostezo2", "Bâille"],
+                ["rascarse3", "Se gratte"]
               ]
             },
             {
@@ -1538,7 +1610,7 @@
               "t": "lista",
               "titulo": "Ce qu'elle fait",
               "items": [
-                "**Elle vous accompagne.** Elle respire, remue la queue, court, s'étire, hurle quand vous montez de niveau et s'endort roulée en boule si vous vous éloignez un moment. Elle est maintenant dessinée avec plus de détails, et elle sait aussi être contente ou triste, manger sa saucisse et renifler le sol. En combat, elle reste immobile et discrète, pour ne pas vous distraire.",
+                "**Elle vous accompagne.** Elle respire, remue la queue, court, s'étire, hurle quand vous montez de niveau et s'endort roulée en boule si vous vous éloignez un moment. Elle est maintenant dessinée avec plus de détails, et elle sait aussi être contente ou triste, manger sa saucisse et renifler le sol. Si vous restez immobile un moment, elle bâille, et de temps en temps elle se gratte derrière l'oreille. En combat, elle reste immobile et discrète, pour ne pas vous distraire.",
                 "**Elle vous dit les alertes.** Équipement usé, sacs pleins, compétences à apprendre, quêtes prêtes à rendre et les avis d'Alfa, à sa façon et avec leur bouton. Si elle est cachée ou que vous êtes en combat, ils s'affichent comme d'habitude.",
                 "**Elle vous raconte des histoires.** Elle garde l'histoire de chaque quête que vous prenez, même si vous l'acceptez sans la lire, et quand vous la rendez, elle vous propose la fin.",
                 "**Elle sait tout.** Le lore de Warcraft, des anecdotes sur chaque zone de Kalimdor et des Royaumes de l'Est, sur votre race, votre classe et vos métiers, et des conseils d'amie."
@@ -1868,6 +1940,7 @@
                 "La ligne du chemin jusqu'à votre destination, qui pulse pour que vous la voyiez, avec la distance et ce qui reste.",
                 "En griffon, la ligne de votre vol : où vous en êtes, où vous atterrissez et le temps qui reste.",
                 "Une carte d'un seul tenant : en zoomant, on ne voit pas de morceaux collés.",
+                "**Un seul chemin.** En bateau, zeppelin ou griffon, vous voyez une seule ligne de points : jusqu'au quai ou au maître de vol, puis depuis votre arrivée. Rien ne cache votre flèche ni l'anneau de votre but, et votre trace du jour est plus petite et plus pâle que l'itinéraire.",
                 "Les notes du loup, les spots de farm, les tanières de la meute et la marque d'un appel apparaissent aussi ici (chapitre « La Jauría »)."
               ]
             },
@@ -3022,6 +3095,10 @@
                   "a": "Oui. Dans **Réglages > Apparence > Flèche**, à « Style de flèche », choisissez **Tête de loup**. La page Apparence s'affiche en mode complet ; vous la trouvez aussi en tapant « flèche » dans « Chercher dans Alfa »."
                 },
                 {
+                  "q": "Je cherche un objet et « Comment l'obtenir » n'apparaît pas.",
+                  "a": "Il n'apparaît que si l'objet est la récompense d'une quête qu'Alfa connaît. Alfa apprend les nouvelles quêtes de Forever de votre meute quand elles sont rendues, donc il y en a de plus en plus avec le temps."
+                },
+                {
                   "q": "Une nouveauté de cette version me gêne.",
                   "a": "Tapez `/alfa seguro` : il désactive en un clic toutes les nouveautés de cette version, et `/alfa seguro` à nouveau les rend telles quelles. Si vous préférez le minimum, utilisez **Juste l'essentiel** (`/alfa basico`)."
                 }
@@ -3175,6 +3252,7 @@
         "items": [
           {"quiero": "Laisser Alfa vous guider quête après quête", "cap": "ruta", "como": "`/alfa llevame`"},
           {"quiero": "Rendre toutes vos quêtes d’un coup", "cap": "ruta"},
+          {"quiero": "Choisir quoi faire maintenant : monter, une récompense, une suite ou un donjon", "cap": "ruta"},
           {"quiero": "Être guidé par la flèche là où l’on peut vraiment marcher", "cap": "ruta"},
           {"quiero": "Savoir quels talents choisir", "cap": "talentos", "como": "`/alfa talentos`"},
           {"quiero": "Préparer un donjon", "cap": "mazmorras", "como": "`/alfa mazmorras`"},
@@ -3200,6 +3278,7 @@
             "cap": "enciclopedia",
             "como": "`/alfa enciclopedia`"
           },
+          {"quiero": "Voir quelles quêtes donnent un objet, dans l'ordre", "cap": "enciclopedia"},
           {"quiero": "Embellir le jeu sans vous compliquer la vie", "cap": "paisaje", "como": "`/alfa paisaje`"}
         ]
       },
@@ -3297,16 +3376,16 @@
   },
   "novedades": {
     "mapa": {
-      "titulo": "La 1.8.0 : une nouvelle Lya et vos jets",
-      "items": [
-        "**Vos jets :** à côté de la fenêtre de jet, qui a choisi le dé, la pièce ou a passé, avec son nombre et qui mène. Tous dans Donjons (`/alfa tiradas`).",
-        "**Une nouvelle Lya :** plus de détails, de nouvelles poses et sa propre voix : les avis en deux lignes, sans se répéter dans la semaine, et sa bulle pointe vers elle.",
-        "**La flèche de Lya :** une fléchette à son empreinte. Si vous êtes coincé, elle cherche un autre chemin (ou clic droit, « Pas par ici »), et dans les mines et les grottes, elle passe par l'entrée.",
-        "**Moins d’à-coups :** à la fin d’un combat, ou en ouvrant Alfa, la banque ou un donjon, le travail est réparti sur plusieurs moments.",
-        "**Votre raid par rôle :** tanks, soigneurs et dégâts, chacun avec son icône. Utile même si vous ne soignez pas.",
-        "**Butin par boss :** choisissez le raid et le boss, ou cherchez. Les nouveaux raids de Forever se remplissent avec ce qui tombe dans le vôtre."
-      ]
-    }
+              "titulo": "La 1.8.1 : trouver quoi faire",
+              "items": [
+                "**Pour vous :** dans Quêtes, ce qui vous convient le mieux maintenant : monter de niveau, objets pour vous, suites, donjons et or. Chaque ligne avec sa zone, son niveau, sa faction et ce que vous gagnez ; « Aller » change votre suivi.",
+                "**Comment l'obtenir :** dans l'Encyclopédie, la suite de quêtes qui donne un objet, dans l'ordre, avec ce qui est fait coché. « Suivre cette chaîne » vous mène à la première qui vous manque.",
+                "**Ce qui est propre à Forever :** Alfa apprend de votre meute quelle récompense donne chaque nouvelle quête de Forever.",
+                "**Un seul chemin :** en bateau, zeppelin ou griffon, la carte montre une seule ligne de points, et rien ne cache votre flèche ni votre but.",
+                "**Une flèche plus rapide :** à la connexion ou après un /reload, elle trouve son chemin en environ 3 secondes.",
+                "**Lya bâille et se gratte :** si vous restez immobile un moment, elle bâille ; et de temps en temps, elle se gratte derrière l'oreille."
+              ]
+            }
   },
   "contraportada": {
     "titulo": "Rejoignez la meute",

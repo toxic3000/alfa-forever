@@ -724,6 +724,50 @@
               "t": "p",
               "texto": "**Terminar minhas missões** monta a melhor ordem para entregar o que você já tem pronto (e terminar o que falta), contando voos, barcos e sua Pedra de Regresso. **Missões por perto** junta as melhores que você pode pegar por perto, sem passar do limite do seu registro. Você pode pedir as duas juntas: a Alfa mistura pegar, fazer e entregar na ordem que leva menos tempo, tudo de uma vez ou em partes. Se algo fica longe, ela diz quantos minutos soma e você decide. As duas estão em **Missões** e no seu guia."
             },
+            {"t": "h", "texto": "Para você: o que fazer agora"},
+            {
+              "t": "p",
+              "texto": "Em **Missões > Para você**, o Alfa junta o que mais vale a pena fazer agora, perto do seu nível e de onde você está. No alto, escolha o que procura; cada linha traz o necessário para decidir sem abrir nada."
+            },
+            {
+              "t": "img",
+              "img": "parati",
+              "pie": "Cada linha: a zona, os níveis, de quem é, a quantos minutos e o que você ganha. “Ir” muda o que você acompanha."
+            },
+            {
+              "t": "tarjetas",
+              "cols": 2,
+              "items": [
+                {
+                  "icono": "nivel",
+                  "titulo": "Subir de nível",
+                  "texto": "O que mais dá experiência por minuto, perto de você."
+                },
+                {
+                  "icono": "bolsas",
+                  "titulo": "Itens para você",
+                  "texto": "Missões com uma recompensa que melhora seu equipamento, ou uma bolsa maior que a menor que você leva."
+                },
+                {
+                  "icono": "guia",
+                  "titulo": "Cadeias",
+                  "texto": "As cadeias que terminam numa boa recompensa, mesmo que o fim fique alguns níveis acima."
+                },
+                {
+                  "icono": "mazmorra",
+                  "titulo": "Masmorras e ouro",
+                  "texto": "A masmorra do seu nível, com “Me prepare”, e uma volta de ouro de 30 minutos."
+                }
+              ]
+            },
+            {
+              "t": "lista",
+              "items": [
+                "**De relance.** A zona, os níveis em cor, de quem é (Aliança, Horda, disputada ou cidade neutra), a quantos minutos fica, o que você ganha e se é elite, em grupo ou de nível alto.",
+                "**Ir.** O rastreador e a seta vão para essa missão, ou para a primeira que falta da cadeia. Ao terminar, você volta ao seu guia de antes.",
+                "**Nada repetido.** O que já está no seu registro fica em **Minhas missões**, não aqui. “Me leve até... > Missões para você” mostra as que estão por perto, da mesma lista."
+              ]
+            },
             {"t": "h", "texto": "Na hora de entregar"},
             {
               "t": "lista",
@@ -847,6 +891,29 @@
                 {"icono": "mapa", "titulo": "Ver no mapa", "texto": "Onde fica, no mapa do Alfa."},
                 {"icono": "mas", "titulo": "Adicionar a Meus planos", "texto": "Transforme em uma meta do seu plano."}
               ]
+            },
+            {"t": "h", "texto": "Como conseguir: as missões que dão um item"},
+            {
+              "t": "p",
+              "texto": "Procure um item que uma missão dá e abra a ficha: **Como conseguir** mostra a cadeia inteira, em ordem, da primeira missão até a que dá o item. O que você já fez vem marcado e, se faltar nível, diz quanto."
+            },
+            {
+              "t": "img",
+              "img": "cadena",
+              "ancho": "media",
+              "pie": "A cadeia de um item: o que foi feito no alto e, embaixo, “Seguir esta cadeia”."
+            },
+            {
+              "t": "lista",
+              "items": [
+                "**Seguir esta cadeia.** Monta um plano com cada missão que falta, em ordem. O rastreador e a seta seguem o plano e, ao terminar, você volta ao que fazia.",
+                "**Me guie** numa recompensa de missão também leva você à primeira que falta (“Faltam 3 missões antes”).",
+                "**Outro jeito.** Se outra missão também dá o item, ela aparece embaixo e você pode trocar para essa cadeia."
+              ]
+            },
+            {
+              "t": "consejo",
+              "texto": "As missões novas de Forever não estão em nenhum dado: o Alfa aprende o que elas dão quando lobos da sua matilha as entregam. Quanto mais lobos jogam, mais itens trazem a sua cadeia."
             },
             {"t": "h", "texto": "O que cada criatura derruba"},
             {"t": "p", "texto": "Selecione uma criatura e clique em **Meu alvo** (ou escreva `/alfa botin`): aparece tudo o que ela derruba, com a porcentagem, e quanto rende matá-la em média. Você também pode dar uma tecla: **O que meu alvo larga**. E ao passar o mouse pela criatura, o quadro dela adianta até três itens."},
@@ -1506,7 +1573,12 @@
                 ["estirarse2", "Se espreguiça"],
                 ["saltar2", "Pula"],
                 ["aullar2", "Uiva"],
-                ["dormir2", "Dorme"]
+                ["dormir2", "Dorme"],
+                ["feliz2", "Fica feliz"],
+                ["triste1", "Fica triste"],
+                ["comer2", "Come a salsicha"],
+                ["bostezo2", "Boceja"],
+                ["rascarse3", "Se coça"]
               ]
             },
             {
@@ -1518,7 +1590,7 @@
               "t": "lista",
               "titulo": "O que ela faz",
               "items": [
-                "**Acompanha você.** Respira, abana o rabo, corre, se espreguiça, uiva quando você sobe de nível e dorme enroladinha se você se afasta um pouco. Agora ela é desenhada com mais detalhe e também fica feliz, fica triste, come a salsicha dela e fareja o chão. Em combate, fica quieta e esmaecida, para não distrair você.",
+                "**Acompanha você.** Respira, abana o rabo, corre, se espreguiça, uiva quando você sobe de nível e dorme enroladinha se você se afasta um pouco. Agora ela é desenhada com mais detalhe e também fica feliz, fica triste, come a salsicha dela e fareja o chão. Se você fica parado um tempo, ela boceja, e de vez em quando coça atrás da orelha. Em combate, fica quieta e esmaecida, para não distrair você.",
                 "**Ela dá os avisos.** Equipamento desgastado, bolsas cheias, habilidades para treinar, missões prontas para entregar e os avisos do Alfa, do jeito dela e com seu botão. Se ela estiver oculta ou você em combate, eles aparecem como sempre.",
                 "**Conta histórias.** Guarda a história de cada missão que você pega, mesmo que aceite sem ler, e ao entregar oferece o final.",
                 "**Sabe de tudo.** Lore de Warcraft, curiosidades de cada zona de Kalimdor e dos Reinos do Leste, da sua raça, sua classe e suas profissões, e conselhos de amiga."
@@ -1838,6 +1910,7 @@
                 "A linha do caminho até seu destino, que pulsa para você ver, com a distância e quanto falta.",
                 "No grifo, a linha do seu voo: por onde você vai, onde pousa e o tempo que falta.",
                 "Um mapa de uma peça só: ao aproximar, não se veem pedaços colados.",
+                "**Um só caminho.** De barco, zepelim ou grifo você vê uma só fileira de pontos: até o cais ou o mestre de voo, e a partir de onde chega. Nada cobre a sua seta nem o anel do destino, e o seu caminho de hoje fica menor e mais suave que a rota.",
                 "As notas do lobo, os spots de farm, as tocas da matilha e a marca de um chamado também aparecem aqui (capítulo «La Jauría»)."
               ]
             },
@@ -2971,6 +3044,10 @@
                   "a": "Pode. Em **Opções > Aparência > Seta**, em «Estilo da seta», escolha **Cabeça de lobo**. Aparência aparece no Alfa completo; você também a encontra digitando «seta» em «Buscar no Alfa»."
                 },
                 {
+                  "q": "Procuro um item e “Como conseguir” não aparece.",
+                  "a": "Só aparece quando o item é recompensa de uma missão que o Alfa conhece. As missões novas de Forever o Alfa aprende com a sua matilha quando são entregues, então com o tempo aparecem mais."
+                },
+                {
                   "q": "Algo novo desta versão me atrapalha.",
                   "a": "Digite `/alfa seguro`: desliga num clique tudo o que é novo nesta versão, e `/alfa seguro` de novo traz tudo de volta como estava. Se preferir o mínimo, use **Só o básico** (`/alfa basico`)."
                 }
@@ -3120,6 +3197,7 @@
         "items": [
           {"quiero": "Deixar o Alfa te levar missão por missão", "cap": "ruta", "como": "`/alfa llevame`"},
           {"quiero": "Entregar todas as missões de uma vez", "cap": "ruta"},
+          {"quiero": "Escolher o que fazer agora: subir, uma recompensa, uma cadeia ou uma masmorra", "cap": "ruta"},
           {"quiero": "Fazer a seta levar você por onde dá para andar de verdade", "cap": "ruta"},
           {"quiero": "Saber quais talentos escolher", "cap": "talentos", "como": "`/alfa talentos`"},
           {"quiero": "Preparar uma masmorra", "cap": "mazmorras", "como": "`/alfa mazmorras`"},
@@ -3145,6 +3223,7 @@
             "cap": "enciclopedia",
             "como": "`/alfa enciclopedia`"
           },
+          {"quiero": "Ver quais missões dão um item, em ordem", "cap": "enciclopedia"},
           {"quiero": "Deixar o jogo mais bonito sem complicação", "cap": "paisaje", "como": "`/alfa paisaje`"}
         ]
       },
@@ -3222,16 +3301,16 @@
   },
   "novedades": {
     "mapa": {
-      "titulo": "A 1.8.0: uma Lya nova e suas rolagens",
-      "items": [
-        "**Suas rolagens:** ao lado da janela de rolagem, quem escolheu dado, moeda ou passou, com seu número e quem está ganhando. Todas em Masmorras (`/alfa tiradas`).",
-        "**Uma Lya nova:** mais detalhe, poses novas e a própria voz: os avisos em duas linhas, sem repetir na semana, e o balão aponta para ela.",
-        "**A seta da Lya:** um dardo com a pegada dela. Se você empacar, ela procura outro caminho (ou clique direito, «Por aqui não»), e em minas e cavernas leva você pela entrada.",
-        "**Menos travadinhas:** ao terminar uma luta, ao abrir o Alfa, o banco ou uma masmorra, o trabalho se divide em vários momentos.",
-        "**Sua raide por função:** tanques, curadores e dano, cada um com seu ícone. Serve mesmo que você não cure.",
-        "**Saque por chefe:** escolha a raide e o chefe, ou busque. As raides novas do Forever se preenchem com o que cai na sua."
-      ]
-    }
+              "titulo": "A 1.8.1: encontrar o que fazer",
+              "items": [
+                "**Para você:** em Missões, o que mais vale a pena fazer agora: subir de nível, itens para você, cadeias, masmorras e ouro. Cada linha com zona, nível, facção e o que você ganha; “Ir” muda o que você acompanha.",
+                "**Como conseguir:** na Enciclopédia, a cadeia de missões que dá um item, em ordem e com o que já foi feito marcado. “Seguir esta cadeia” leva você à primeira que falta.",
+                "**O que é de Forever:** o Alfa aprende com a sua matilha qual recompensa cada missão nova de Forever dá.",
+                "**Um só caminho:** de barco, zepelim ou grifo, o mapa mostra uma só fileira de pontos, e nada cobre a sua seta nem o seu destino.",
+                "**A seta mais rápida:** ao entrar ou depois de um /reload, ela encontra o caminho em uns 3 segundos.",
+                "**Lya boceja e se coça:** se você fica parado um tempo, ela boceja; e de vez em quando coça atrás da orelha."
+              ]
+            }
   },
   "contraportada": {
     "titulo": "Entre para a matilha",
