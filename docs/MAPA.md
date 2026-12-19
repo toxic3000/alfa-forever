@@ -82,7 +82,7 @@ Pruebas que lo usan (65): `prueba_172_primeros.lua`, `prueba_179_interfaz_estilo
 - `Zen.lua` — el modo Zen (1.3.8)
 
 ### `src/Alfa_Bolsas/` — 35 archivos. 14.842 líneas
-Pruebas que lo usan (66): `prueba_187_bateria_banco_200.lua`, `prueba_187_bateria_bolsas_llenas.lua`, `prueba_187_bateria_bolsas_secretas.lua`, `prueba_187_comerciante_sin_repetir.lua`, `prueba_187_franja_primero.lua`, `prueba_187_precio_sin_leer.lua`, `prueba_187_vender_cuanto.lua`, `prueba_190_pulido.lua` y más
+Pruebas que lo usan (67): `prueba_187_bateria_bolsas_llenas.lua`, `prueba_187_bateria_bolsas_secretas.lua`, `prueba_187_comerciante_sin_repetir.lua`, `prueba_187_franja_primero.lua`, `prueba_187_precio_sin_leer.lua`, `prueba_187_vender_cuanto.lua`, `prueba_190_dia_largo.lua`, `prueba_190_pulido.lua` y más
 
 - `Abrir.lua` — «Abrir» y «Aprender» en el momento 1.4.0 (diario, 92 y 93)
 - `Acomodar.lua` — acomodar con un clic 1.3.0
@@ -182,7 +182,7 @@ Pruebas que lo usan (32): `prueba_178_globos.lua`, `prueba_178_globos_modulos.lu
 - `VieneUno.lua` — «Viene uno más» (1.8.2, mejora 12)
 
 ### `src/Alfa_Comercio/` — 42 archivos. 14.100 líneas
-Pruebas que lo usan (71): `prueba_183_valor_enemigo.lua`, `prueba_183_ventas_a_cuanto.lua`, `prueba_184_comerciante.lua`, `prueba_187_confirmar_solo.lua`, `prueba_187_correo_vence.lua`, `prueba_187_en_su_ventana.lua`, `prueba_187_precios_texto.lua`, `prueba_187_subasta_200.lua` y más
+Pruebas que lo usan (72): `prueba_183_ventas_a_cuanto.lua`, `prueba_184_comerciante.lua`, `prueba_187_confirmar_solo.lua`, `prueba_187_correo_vence.lua`, `prueba_187_en_su_ventana.lua`, `prueba_187_precios_texto.lua`, `prueba_187_subasta_200.lua`, `prueba_190_dia_largo.lua` y más
 
 - `AlVender.lua` — qué vender, en el momento (1.7.0, E7)
 - `Buscados.lua` — lo de tu lista, barato en la subasta (1.4.0, plan 46;
@@ -419,7 +419,7 @@ Pruebas que lo usan (57): `prueba_180_lya_voz.lua`, `prueba_182_boton_curar.lua`
 - `Tiempo.lua` — «¿Cuánto tiempo tienes?», el plan de tu rato de juego -- 1.2.9
 
 ### `src/Alfa_Lya/` — 49 archivos. 17.351 líneas
-Pruebas que lo usan (72): `prueba_180_lya_voz.lua`, `prueba_181_lya_poses.lua`, `prueba_182_una_tarjeta.lua`, `prueba_183_lya_su_ritmo.lua`, `prueba_189_lya_habla.lua`, `prueba_190_salto.lua`, `prueba_botones.lua`, `prueba_letras.lua` y más
+Pruebas que lo usan (73): `prueba_181_lya_poses.lua`, `prueba_182_una_tarjeta.lua`, `prueba_183_lya_su_ritmo.lua`, `prueba_189_lya_habla.lua`, `prueba_190_dia_largo.lua`, `prueba_190_salto.lua`, `prueba_botones.lua`, `prueba_letras.lua` y más
 
 - `Ahora.lua` — Lya según el momento (1.2.9)
 - `Animo.lua` — su ánimo, a la vista (1.4.3, 76)
@@ -472,7 +472,7 @@ Pruebas que lo usan (72): `prueba_180_lya_voz.lua`, `prueba_181_lya_poses.lua`, 
 - `Voz.lua` — su voz y su cuerpo
 
 ### `src/Alfa_Manada/` — 51 archivos. 21.397 líneas
-Pruebas que lo usan (63): `prueba_179_errores_censo.lua`, `prueba_179_ia_caidas.lua`, `prueba_179_ia_grupo.lua`, `prueba_181_datos_aprende.lua`, `prueba_182_pedir_grupo.lua`, `prueba_188_bateria_grupo5.lua`, `prueba_189_saludo_reload.lua`, `prueba_insignias.lua` y más
+Pruebas que lo usan (64): `prueba_179_ia_caidas.lua`, `prueba_179_ia_grupo.lua`, `prueba_181_datos_aprende.lua`, `prueba_182_pedir_grupo.lua`, `prueba_188_bateria_grupo5.lua`, `prueba_189_saludo_reload.lua`, `prueba_190_dia_largo.lua`, `prueba_insignias.lua` y más
 
 - `Aprende.lua` — lo que Alfa aprende de Forever, compartido con la hermandad (1.4.7)
 - `Bienvenida.lua` — la bienvenida a la manada (1.4.0, 52)
@@ -527,7 +527,7 @@ Pruebas que lo usan (63): `prueba_179_errores_censo.lua`, `prueba_179_ia_caidas.
 - `Vigilar.lua` — «Avisarme cuando se conecte» (1.4.2)
 
 ### `src/Alfa_Mazmorras/` — 35 archivos. 21.096 líneas
-Pruebas que lo usan (64): `prueba_182_fondo.lua`, `prueba_182_lo_que_llevas.lua`, `prueba_182_pedir_grupo.lua`, `prueba_188_consejo.lua`, `prueba_188_lugar.lua`, `prueba_188_mazmorra_entera.lua`, `prueba_188_pedir_papel.lua`, `prueba_188_tiempo.lua` y más
+Pruebas que lo usan (65): `prueba_182_lo_que_llevas.lua`, `prueba_182_pedir_grupo.lua`, `prueba_188_consejo.lua`, `prueba_188_lugar.lua`, `prueba_188_mazmorra_entera.lua`, `prueba_188_pedir_papel.lua`, `prueba_188_tiempo.lua`, `prueba_190_dia_largo.lua` y más
 
 - `Ajustes.lua` — sus ajustes, en Ajustes > Descubrir > Mazmorras
 - `AntesDelJefe.lua` — antes de jalar a un jefe (1.4.3, mejoras 42 y 48)
@@ -629,7 +629,7 @@ Pruebas que lo usan (79): `prueba_183_ruido_mapa.lua`, `prueba_184_bando.lua`, `
 - `Ventana.lua` — la ventana del mapa continuo
 - `VueloCerca.lua` — «Aquí cerca hay un vuelo que no conoces» 1.4.0 (diario, 99)
 
-### `src/Alfa_Nucleo/` — 64 archivos. 43.292 líneas
+### `src/Alfa_Nucleo/` — 65 archivos. 43.357 líneas
 Pruebas que lo usan (1): `prueba_121.lua`
 
 - `Aprende.lua` — Alfa aprende Forever (1.4.7): quién da y recibe cada misión, dónde están los PNJ y qué sueltan
@@ -637,6 +637,7 @@ Pruebas que lo usan (1): `prueba_121.lua`
 - `Bolsas.lua` — una sola lectura de tus bolsas (1.8.4, extra 1)
 - `Comandos.lua` — los comandos de /alfa a la mano (1.4.0, 110 y 111)
 - `Confirmar.lua` — lo que cada módulo pide confirmar en el juego (1.4.3, mejora 1)
+- `Confirmar190.lua` — lo de la 1.8.2 a la 1.8.9 que solo se ve en el juego, para /alfa confirmar (1.9.0, batería, mejora 4)
 - `DatosBotin.lua` — el botín de cada criatura
 - `DatosPropios.lua` — los datos propios de Alfa en el juego (1.4.6)
 - `Diario.lua` — un solo oído del registro de misiones (1.4.9, mejora O8)
