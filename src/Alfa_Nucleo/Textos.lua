@@ -724,3 +724,8 @@ M.EN["Busco grupo para %s. ¡Susúrrame!"] = "LFG for %s. Whisper me!"
 M.EN["«Pedir grupo» escribe en tu chat"] = "«Ask for a group» writes in your chat"
 M.EN["En una misión de grupo, toca «Pedir grupo»: el mensaje queda en tu caja del chat y tú lo mandas con Intro."] = "On a group quest, tap «Ask for a group»: the message is left in your chat box and you send it with Enter."
 M.EN["Quedó en tu chat %d veces."] = "It was left in your chat %d times."
+-- 1.8.8 (frente grupo, M7): el papel que le falta a tu grupo
+M.EN["un tanque"] = "a tank"
+M.EN["un sanador"] = "a healer"
+M.EN["Nos falta %s para %s en %s. ¡Susúrrame!"] = "We need %s for %s in %s. Whisper me!"
+M.EN["Nos falta %s para %s. ¡Susúrrame!"] = "We need %s for %s. Whisper me!"

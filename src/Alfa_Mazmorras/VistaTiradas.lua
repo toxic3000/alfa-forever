@@ -168,6 +168,63 @@ local function nombreEnColor(p)
 	return format("|cff%02x%02x%02x%s|r", r * 255, gg * 255, b * 255, p.n)
 end
 
+-- 1.8.8 (grupo, M1): en una banda (hasta 40) el detalle no pinta una fila por cada quien que pasó o aún no elige:
+-- los que tiraron van uno por uno (hasta TOPE_FILAS, y tú siempre) y los demás, una fila cada grupo con sus nombres.
+VT.TOPE_FILAS = 12
+local function nombresCortos(lista, tope)
+	local t = {}
+	for i = 1, math.min(#lista, tope) do t[i] = lista[i] end
+	local s = concat(t, ", ")
+	if #lista > tope then s = s .. " " .. format(L["y %d más"], #lista - tope) end
+	return s
+end
+
+local function filaJugador(p)
+	local texto = Ti.TextoEleccion(p.el)
+	if p.g then texto = texto .. DOT .. L["ganó"] end
+	local titulo = nombreEnColor(p)
+	if p.yo then titulo = format(L["%s (tú)"], titulo) end
+	return { variante = "compacta", icono = ICONO_DE[p.el] or "ic-reloj", tenir = ICONO_DE[p.el] and false or nil,
+		titulo = titulo, texto = texto, valor = p.x and tostring(p.x) or nil }
+end
+
+function VT.FilasDetalle(e)
+	local js = Ti.Jugadores(e)
+	local datos = {}
+	if #js <= VT.TOPE_FILAS then
+		for _, p in ipairs(js) do datos[#datos + 1] = filaJugador(p) end
+		return datos
+	end
+	local eligen, pasan, esperan = {}, {}, {}
+	for _, p in ipairs(js) do
+		if p.el == "p" then pasan[#pasan + 1] = p
+		elseif p.el then eligen[#eligen + 1] = p
+		else esperan[#esperan + 1] = p end
+	end
+	local cupo, resto = VT.TOPE_FILAS - ((#pasan > 0 and 1 or 0) + (#esperan > 0 and 1 or 0)), {}
+	-- (tu fila entra aunque no sea de las primeras)
+	for i, p in ipairs(eligen) do
+		if p.yo and i > cupo then table.remove(eligen, i) table.insert(eligen, math.max(1, cupo), p) break end
+	end
+	for i, p in ipairs(eligen) do
+		if i <= cupo then datos[#datos + 1] = filaJugador(p) else resto[#resto + 1] = p.n end
+	end
+	if #resto > 0 then
+		datos[#datos + 1] = { variante = "compacta", icono = "ic-reloj", tenir = nil,
+			titulo = format(L["y %d más"], #resto), texto = nombresCortos(resto, 6) }
+	end
+	local function resumen(l, uno, varios, iconoDe)
+		if #l == 0 then return end
+		local n = {}
+		for i, p in ipairs(l) do n[i] = p.yo and format(L["%s (tú)"], p.n) or p.n end
+		datos[#datos + 1] = { variante = "compacta", icono = iconoDe or "ic-reloj", tenir = iconoDe and false or nil,
+			titulo = format(#l == 1 and uno or varios, #l), texto = nombresCortos(n, 6) }
+	end
+	resumen(pasan, L["%d pasó"], L["%d pasaron"], ICONO_DE.p)
+	resumen(esperan, L["%d todavía no elige"], L["%d todavía no eligen"])
+	return datos
+end
+
 function VT.LlenarDetalle(g)
 	local Vi = V()
 	local e = Vi and Vi.estado.tirada and Ti.Buscar(Vi.estado.tirada)
@@ -181,14 +238,8 @@ function VT.LlenarDetalle(g)
 	g.Cab:Set({ icono = icono or "ic-bolsas", tenir = icono == nil and nil or false, titulo = nombre,
 		texto = unir({ VT.Resumen(e), cuentas(e) }) .. "\n" .. unir({ e.k and D.Nombre(e.k) or nil, fecha(e.t) }),
 		insignias = e.emp and { { L["Empate"], "aviso" } } or nil })
-	local datos = {}
-	for _, p in ipairs(Ti.Jugadores(e)) do
-		local texto = Ti.TextoEleccion(p.el)
-		if p.g then texto = texto .. DOT .. L["ganó"] end
-		datos[#datos + 1] = { variante = "compacta", icono = ICONO_DE[p.el] or "ic-reloj", tenir = ICONO_DE[p.el] and false or nil,
-			titulo = nombreEnColor(p), texto = texto, valor = p.x and tostring(p.x) or nil }
-	end
-	g.Sec:Set(L["Quién tiró"], { cuenta = #datos })
+	local datos = VT.FilasDetalle(e)
+	g.Sec:Set(L["Quién tiró"], { cuenta = #Ti.Jugadores(e) })
 	g.Lista:Llenar(datos)
 	K.Mostrar(g.Lista, #datos > 0)
 	local f = Ti.Fuentes(e)

@@ -86,7 +86,16 @@ function Ct.Lista(key)
 	end
 	-- 3. Tu grupo.
 	local dentro = D.MazmorraActual() == key
-	if enGrupo() then
+	local falta = enGrupo() and N.PedirGrupo and N.PedirGrupo.Falta and N.PedirGrupo.Falta() or nil
+	if falta then
+		-- 1.8.8 (grupo, M7): con 2 a 4 en el grupo, el papel que no tiene nadie: «Pedir un tanque» deja el mensaje en TU chat
+		local Pg = N.PedirGrupo
+		local en = D.Entrada(key)
+		out[#out + 1] = { clave = "grupo", hecho = false,
+			texto = falta == "sanador" and L["A tu grupo le falta un sanador"] or L["A tu grupo le falta un tanque"],
+			accion = { texto = falta == "sanador" and L["Pedir un sanador"] or L["Pedir un tanque"],
+				alClic = function() Pg.Escribir({ mazmorra = nombre, zona = en and Pg.Zona(en.map), falta = falta }) end } }
+	elseif enGrupo() then
 		out[#out + 1] = { clave = "grupo", hecho = true, texto = L["Vas con tu grupo"] }
 	else
 		-- 1.8.2 (10): «Pedir grupo» para todos (antes solo con hermandad y La Jauría, y nadie de la de Toxic usa
