@@ -121,6 +121,27 @@ def main_una() -> int:
           coroutine.create = function(fn) local co = crear(fn); if not dicho then sethook(co, gancho, "", 5000000) end return co end
         end""")(lambda: _reloj.time() > fin,
                 lambda t: print("ATASCO: " + " < ".join(x.strip() for x in str(t).splitlines()[1:] if x.strip() and "stack traceback" not in x)[:1500], flush=True))
+    # 1.9.0 (batería): BANCO_COBERTURA=<archivo.json> anota qué líneas de cada archivo de Alfa corrieron (gancho de líneas de Lua,
+    # también en cada corrutina) y al terminar las guarda ahí, juntándolas con lo que ya hubiera (varias escenas, un solo archivo).
+    # Es lento (de 3 a 6 veces): solo lo prende tools/bateria.py y tools/cobertura.py. Reemplaza al gancho del ATASCO.
+    if os.environ.get("BANCO_COBERTURA"):
+        lua.eval("""function()
+          local sethook, getinfo = debug.sethook, debug.getinfo
+          COBERTURA = {}
+          local C = COBERTURA
+          local function gancho(_, linea)
+            local info = getinfo(2, "S")
+            local s = info and info.source
+            if s and s:sub(2, 5) == "Alfa" then
+              local t = C[s]
+              if not t then t = {} C[s] = t end
+              t[linea] = true
+            end
+          end
+          sethook(gancho, "l")
+          local crear = coroutine.create
+          coroutine.create = function(fn) local co = crear(fn); sethook(co, gancho, "l"); return co end
+        end""")()
     named((HERE / "mock.lua").read_text(encoding="utf-8"), "mock.lua")
     named((HERE / "api.lua").read_text(encoding="utf-8"), "api.lua")
     named((HERE / "dump.lua").read_text(encoding="utf-8"), "dump.lua")
@@ -458,6 +479,21 @@ def main_una() -> int:
         shown.add(k)
         print("ERROR x%d %s" % (seen[k], e))
     print("errors:", len(errs))
+    # 1.9.0 (batería): la cobertura de líneas de esta corrida, juntada con la de las otras (BANCO_COBERTURA=<archivo.json>)
+    if os.environ.get("BANCO_COBERTURA"):
+        try:
+            import json as _json
+            ruta = pathlib.Path(os.environ["BANCO_COBERTURA"])
+            antes = _json.loads(ruta.read_text(encoding="utf-8")) if ruta.exists() else {}
+            tabla = lua_rawget(g, "COBERTURA")
+            for fuente, lineas in (tabla.items() if tabla is not None else []):
+                clave = str(fuente).lstrip("@").replace("\\", "/")
+                viejas = set(antes.get(clave, []))
+                viejas.update(int(k) for k in lineas.keys())
+                antes[clave] = sorted(viejas)
+            ruta.write_text(_json.dumps(antes), encoding="utf-8", newline="\n")
+        except Exception as e:  # noqa: BLE001 (la cobertura nunca tumba una escena)
+            print("COBERTURA: no se pudo guardar:", e)
     return 1 if errs else 0
 
 

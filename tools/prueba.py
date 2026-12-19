@@ -57,7 +57,7 @@ TOPE_MB, TOPE_S = 3000, 300
 # 1.5.6 (C1): prueba_botones clica ahora 1 200 botones (antes 810, sin Talentos, Bolsas,
 # Bienvenida ni Mazmorras) y prueba otra vez cada mudo como lo usa el jugador: con 8 escenas
 # a la vez no cabía en los 5 minutos de siempre.
-TOPES_S = {"prueba_botones.lua": 600}
+TOPES_S = {"prueba_botones.lua": 600, "prueba_190_dia_largo.lua": 600, "prueba_186_ciudades.lua": 600}  # 1.9.0: la corrida larga (4 días + otros 2 tras un /reload)
 # 1.7.9 (el candado, pedido de Toxic): el tope era por escena y nunca por el total. El 16/12 una función que se llamaba a
 # sí misma dejó 45 entradas al juego dando vueltas 5 minutos cada una, y dos veces: 7 horas sin decir nada. Ahora:
 #   * una escena que se corta dice en qué línea iba (ATASCO, tools/banco/run.py) y no se vuelve a correr si iba atorada;

@@ -70,6 +70,7 @@ Experiencia.lua
 Oro.lua
 SuHora.lua
 PorVer.lua
+Confirmar190.lua
 PedirGrupo.lua
 Uso.lua
 Pista.lua
