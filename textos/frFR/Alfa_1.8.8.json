@@ -1,1 +1,9 @@
-{}
+{
+  "Mazmorras y grupo": "Donjons et groupe",
+  "El plano de la mazmorra ya no te pone una flecha falsa en el borde cuando el juego no sabe dónde estás, y te dice por qué no te ve.": "Le plan du donjon ne place plus de fausse flèche sur le bord quand le jeu ignore où tu es, et il te dit pourquoi il ne te voit pas.",
+  "Mazmorras y «Para ti» te cuentan cuánto tardas en cada una, y a qué ritmo ganas experiencia allí frente a las misiones.": "Donjons et « Pour toi » te disent combien de temps tu mets dans chacun, et à quel rythme tu gagnes de l'expérience là-bas par rapport aux quêtes.",
+  "La ficha de cada jefe en el plano trae su consejo, y si sales a mitad de una vuelta te digo cuántos jefes llevas antes de reiniciarla.": "La fiche de chaque boss sur le plan donne son conseil, et si tu pars au milieu d'une course, je te dis combien de boss tu as faits avant de la réinitialiser.",
+  "Si a tu grupo le falta un tanque o un sanador, «Pedir grupo» deja el mensaje con ese papel en tu chat; y te digo quién del grupo no usa Alfa.": "S'il manque un tank ou un soigneur à ton groupe, « Demander un groupe » met le message avec ce rôle dans ton chat ; et je te dis qui, dans le groupe, n'utilise pas Alfa.",
+  "Las tiradas de una banda grande se resumen en una fila por grupo y tu nombre siempre se ve; el botín de cada jefe dice cuándo lo viste por última vez.": "Les jets d'un grand raid sont résumés en une ligne par groupe et ton nom reste toujours visible ; le butin de chaque boss dit quand tu l'as vu pour la dernière fois.",
+  "Te digo qué papel le falta a tu grupo y te doy el consejo de cada jefe en el plano de la mazmorra.": "Je te dis quel rôle manque à ton groupe et te donne le conseil de chaque boss sur le plan du donjon."
+}

@@ -42,7 +42,7 @@ end)
 if not (pp and v) then PRUEBA_FIN() return end
 local c = v.caja
 -- un punto del mundo que cae en (px, py) del plano (0-1): wy = -(x0 + px*ancho), wx = -(y0 + py*alto)
-local function punto(px, py) return -(c.y0 + py * c.alto), -(c.x0 + px * c.ancho), (v.desde and v.hasta and v.hasta < math.huge) and (v.desde + v.hasta) / 2 or 0 end
+local function punto(px, py) return -(c.y0 + py * c.alto), -(c.x0 + px * c.ancho), (v.desde and v.hasta and v.hasta < math.huge and v.desde > -math.huge) and (v.desde + v.hasta) / 2 or 0 end
 
 PASO("L2: dentro del plano, tu lugar sale donde estás", function()
   local wx, wy, z = punto(0.4, 0.6)

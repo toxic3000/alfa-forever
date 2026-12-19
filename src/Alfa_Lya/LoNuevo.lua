@@ -204,6 +204,8 @@ Ln.PUNTOS = {
 	{ version = "1.8.5", icono = "ic-lobo", texto = "Ahora, si caes dos veces en el mismo paso te lo cuento en el recuadro; yo te ayudo a buscar compañía o a saltarlo.", peso = 7 },
 	-- 1.8.6: lo nuevo para ti.
 	{ version = "1.8.6", icono = "ic-flecha", texto = "Si la flecha rodea un tramo, en el mapa te enseño por qué; y si te atoras otra vez en el mismo lugar, te cuento qué hacer.", peso = 7 },
+	-- 1.8.8: lo nuevo para ti.
+	{ version = "1.8.8", icono = "ic-mazmorra", texto = "Te digo qué papel le falta a tu grupo y te doy el consejo de cada jefe en el plano de la mazmorra.", peso = 7 },
 	-- 1.8.7: lo nuevo para ti.
 	{ version = "1.8.7", icono = "ic-oro", texto = "Ahora te digo cuánto vale lo que sacas pescando y lo que traen tus cartas, y qué soltar primero cuando se llenan las bolsas.", peso = 7 },
 }

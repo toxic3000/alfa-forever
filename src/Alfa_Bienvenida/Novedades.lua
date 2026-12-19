@@ -35,6 +35,13 @@ M.NOVEDADES = {
 -- prueba_156_ruido.lua) fallan si la versión de tools/alfa.json no trae la suya.
 ---------------------------------------------------------------------------
 M.NOTAS = {
+	{ version = "1.8.8", titulo = "Mazmorras y grupo", puntos = {
+		{ "ic-mazmorra", "El plano de la mazmorra ya no te pone una flecha falsa en el borde cuando el juego no sabe dónde estás, y te dice por qué no te ve." },
+		{ "ic-mazmorra", "Mazmorras y «Para ti» te cuentan cuánto tardas en cada una, y a qué ritmo ganas experiencia allí frente a las misiones." },
+		{ "ic-mazmorra", "La ficha de cada jefe en el plano trae su consejo, y si sales a mitad de una vuelta te digo cuántos jefes llevas antes de reiniciarla." },
+		{ "ic-manada", "Si a tu grupo le falta un tanque o un sanador, «Pedir grupo» deja el mensaje con ese papel en tu chat; y te digo quién del grupo no usa Alfa." },
+		{ "ic-bolsas", "Las tiradas de una banda grande se resumen en una fila por grupo y tu nombre siempre se ve; el botín de cada jefe dice cuándo lo viste por última vez." },
+	} },
 	{ version = "1.8.7", titulo = "Bolsas, oficios y oro", puntos = {
 		{ "ic-bolsas", "Si tus bolsas se llenan, te digo qué soltar primero y cuánto te dan por ello; y el botón «Vender» te cuenta cuánto recibes antes de que lo pulses." },
 		{ "ic-bolsas", "Con un comerciante y al saquear, una flecha verde marca las piezas que te sirven, para decidir de un vistazo." },

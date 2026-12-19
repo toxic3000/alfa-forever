@@ -1,1 +1,9 @@
-{}
+{
+  "Mazmorras y grupo": "던전과 파티",
+  "El plano de la mazmorra ya no te pone una flecha falsa en el borde cuando el juego no sabe dónde estás, y te dice por qué no te ve.": "던전 지도는 게임이 네 위치를 모를 때 가장자리에 가짜 화살표를 더 이상 놓지 않고, 왜 네가 보이지 않는지 알려 줘요.",
+  "Mazmorras y «Para ti» te cuentan cuánto tardas en cada una, y a qué ritmo ganas experiencia allí frente a las misiones.": "던전과 «너를 위해»는 각 던전에 걸리는 시간과 그곳에서 퀘스트와 비교해 경험치를 얼마나 빨리 얻는지 알려 줘요.",
+  "La ficha de cada jefe en el plano trae su consejo, y si sales a mitad de una vuelta te digo cuántos jefes llevas antes de reiniciarla.": "지도의 각 보스 카드에는 조언이 들어 있고, 한 바퀴 도중에 나가면 초기화하기 전에 보스를 몇 마리 잡았는지 알려 줄게요.",
+  "Si a tu grupo le falta un tanque o un sanador, «Pedir grupo» deja el mensaje con ese papel en tu chat; y te digo quién del grupo no usa Alfa.": "파티에 탱커나 힐러가 없으면 «파티 구하기»가 그 역할이 담긴 메시지를 네 채팅에 남겨 줘요. 그리고 파티에서 누가 Alfa를 쓰지 않는지도 알려 줄게요.",
+  "Las tiradas de una banda grande se resumen en una fila por grupo y tu nombre siempre se ve; el botín de cada jefe dice cuándo lo viste por última vez.": "큰 공격대의 주사위는 파티마다 한 줄로 요약되고 네 이름은 항상 보여요. 각 보스의 전리품에는 마지막으로 본 때가 적혀 있어요.",
+  "Te digo qué papel le falta a tu grupo y te doy el consejo de cada jefe en el plano de la mazmorra.": "파티에 어떤 역할이 부족한지 알려 주고, 던전 지도의 각 보스에 대한 조언을 줄게요."
+}

@@ -1,1 +1,9 @@
-{}
+{
+  "Mazmorras y grupo": "Подземелья и группа",
+  "El plano de la mazmorra ya no te pone una flecha falsa en el borde cuando el juego no sabe dónde estás, y te dice por qué no te ve.": "Карта подземелья больше не ставит ложную стрелку у края, когда игра не знает, где ты, и объясняет, почему тебя не видно.",
+  "Mazmorras y «Para ti» te cuentan cuánto tardas en cada una, y a qué ritmo ganas experiencia allí frente a las misiones.": "Подземелья и «Для тебя» сообщают, сколько времени у тебя уходит на каждое и как быстро ты получаешь там опыт по сравнению с заданиями.",
+  "La ficha de cada jefe en el plano trae su consejo, y si sales a mitad de una vuelta te digo cuántos jefes llevas antes de reiniciarla.": "В карточке каждого босса на карте есть совет, а если ты выйдешь посреди забега, я скажу, сколько боссов ты прошёл, прежде чем ты его сбросишь.",
+  "Si a tu grupo le falta un tanque o un sanador, «Pedir grupo» deja el mensaje con ese papel en tu chat; y te digo quién del grupo no usa Alfa.": "Если твоей группе не хватает танка или лекаря, «Искать группу» оставляет сообщение с этой ролью в твоём чате; и я скажу, кто в группе не пользуется Alfa.",
+  "Las tiradas de una banda grande se resumen en una fila por grupo y tu nombre siempre se ve; el botín de cada jefe dice cuándo lo viste por última vez.": "Броски в большом рейде сводятся в одну строку на группу, а твоё имя всегда видно; в добыче каждого босса указано, когда ты видел её в последний раз.",
+  "Te digo qué papel le falta a tu grupo y te doy el consejo de cada jefe en el plano de la mazmorra.": "Я скажу, какой роли не хватает твоей группе, и дам совет по каждому боссу на карте подземелья."
+}

@@ -1,18 +1,44 @@
 # Cambios de Alfa
 
-## 1.8.8 — (título) (19/12/2026)
+## 1.8.8 — Mazmorras y grupo (19/12/2026)
 
-(Una línea de qué trae.)
+Las mazmorras te dicen cuánto tardas y qué consejo tiene cada jefe, y tu grupo, grande o chico, se ve más claro.
 
 **Español**
 
-*Arreglos de lo que viste en el juego*
-- 
+*Mazmorras*
+- **El plano es honesto:** si el juego no sabe dónde estás, ya no se dibuja una flecha falsa en el borde y te dice por qué no te ve.
+- **Cuánto tardas:** Mazmorras y «Para ti» dicen cuánto sueles tardar en cada una (o tu mejor vuelta), y cuánto más rápido ganas experiencia allí que con misiones.
+- **El consejo del jefe** sale también en su ficha del plano; si sales a mitad de una vuelta, te cuenta cuántos jefes llevas antes de reiniciarla.
+- **Entrar pesa menos:** las tareas de Alfa al entrar a una mazmorra ya no caen todas a la vez.
+
+*Grupo*
+- **Pedir grupo con papel:** si a tu grupo le falta un tanque o un sanador, lo pides desde Mazmorras y el mensaje queda en tu chat.
+- **Tiradas de banda:** con muchos jugadores, quienes pasaron y quienes aún no eligen van en una fila por grupo; tu nombre siempre se ve y el detalle usa menos trabajo.
+- **Buscador de grupo:** con el grupo lleno ya no pregunta a la manada, y quien ya va contigo no sale entre las respuestas.
+- **Quién no usa Alfa** se dice en una línea al pie del panel del grupo.
+- **Botín por jefe:** cada objeto dice cuántas veces lo viste y cuándo fue la última.
+
+*Para medir*
+- Una mazmorra entera con textos secretos, un grupo de 5 con y sin Alfa, 60 tiradas al azar, y 28 objetos de una banda de 40 contados una sola vez: sin errores.
 
 **English**
 
-*Fixes for what you saw in the game*
-- 
+*Dungeons*
+- **The map is honest:** if the game doesn't know where you are, no false arrow is drawn on the edge and it tells you why it can't see you.
+- **How long you take:** Dungeons and "For you" show how long you usually take in each one (or your best run), and how much faster you earn experience there than with quests.
+- **The boss advice** also appears on its card on the map; if you leave in the middle of a run, it tells you how many bosses you have done before you reset it.
+- **Entering weighs less:** Alfa's tasks on entering a dungeon no longer all land at the same time.
+
+*Group*
+- **Ask for a group with a role:** if your group is missing a tank or a healer, you ask for it from Dungeons and the message is left in your chat.
+- **Raid rolls:** with many players, those who passed and those who haven't chosen yet go in one row per group; your name is always shown and the detail takes less work.
+- **Group finder:** with a full group it no longer asks the pack, and anyone already with you is left out of the answers.
+- **Who doesn't use Alfa** is shown in one line at the foot of the group panel.
+- **Loot per boss:** each item says how many times you saw it and when it was last.
+
+*To measure*
+- A whole dungeon with secret texts, a group of 5 with and without Alfa, 60 random rolls, and 28 items from a raid of 40 counted only once: no errors.
 
 ## 1.8.7 — Bolsas, oficios y oro (19/12/2026)
 

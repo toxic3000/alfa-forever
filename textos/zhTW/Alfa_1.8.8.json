@@ -1,1 +1,9 @@
-{}
+{
+  "Mazmorras y grupo": "地城與小隊",
+  "El plano de la mazmorra ya no te pone una flecha falsa en el borde cuando el juego no sabe dónde estás, y te dice por qué no te ve.": "當遊戲不知道你在哪裡時,地城地圖不再在邊緣放一個假箭頭,並會告訴你為什麼看不到你。",
+  "Mazmorras y «Para ti» te cuentan cuánto tardas en cada una, y a qué ritmo ganas experiencia allí frente a las misiones.": "地城和「為你推薦」會告訴你每個地城要花多久,以及你在那裡獲得經驗的速度比任務快多少。",
+  "La ficha de cada jefe en el plano trae su consejo, y si sales a mitad de una vuelta te digo cuántos jefes llevas antes de reiniciarla.": "地圖上每個首領的卡片都附有它的建議;如果你在一輪中途離開,我會在你重置之前告訴你已經打了幾個首領。",
+  "Si a tu grupo le falta un tanque o un sanador, «Pedir grupo» deja el mensaje con ese papel en tu chat; y te digo quién del grupo no usa Alfa.": "如果你的小隊缺坦克或治療,「找小隊」會把帶有該職責的訊息留在你的聊天框裡;我還會告訴你小隊裡誰沒有使用 Alfa。",
+  "Las tiradas de una banda grande se resumen en una fila por grupo y tu nombre siempre se ve; el botín de cada jefe dice cuándo lo viste por última vez.": "大型團隊的擲骰會依小隊彙整成一行,你的名字始終可見;每個首領的戰利品會寫明你上次見到它是什麼時候。",
+  "Te digo qué papel le falta a tu grupo y te doy el consejo de cada jefe en el plano de la mazmorra.": "我會告訴你小隊缺少什麼職責,並給你地城地圖上每個首領的建議。"
+}

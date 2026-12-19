@@ -1,1 +1,9 @@
-{}
+{
+  "Mazmorras y grupo": "Verliese und Gruppe",
+  "El plano de la mazmorra ya no te pone una flecha falsa en el borde cuando el juego no sabe dónde estás, y te dice por qué no te ve.": "Die Verlieskarte setzt dir keinen falschen Pfeil mehr an den Rand, wenn das Spiel deinen Standort nicht kennt, und sagt dir, warum es dich nicht sieht.",
+  "Mazmorras y «Para ti» te cuentan cuánto tardas en cada una, y a qué ritmo ganas experiencia allí frente a las misiones.": "Verliese und „Für dich“ sagen dir, wie lange du für jedes brauchst und wie schnell du dort Erfahrung sammelst im Vergleich zu Quests.",
+  "La ficha de cada jefe en el plano trae su consejo, y si sales a mitad de una vuelta te digo cuántos jefes llevas antes de reiniciarla.": "Die Karte jedes Bosses auf dem Plan bringt ihren Rat mit, und wenn du mitten im Durchlauf gehst, sage ich dir, wie viele Bosse du hast, bevor du ihn zurücksetzt.",
+  "Si a tu grupo le falta un tanque o un sanador, «Pedir grupo» deja el mensaje con ese papel en tu chat; y te digo quién del grupo no usa Alfa.": "Fehlt deiner Gruppe ein Tank oder Heiler, legt „Gruppe suchen“ die Nachricht mit dieser Rolle in deinen Chat; und ich sage dir, wer in der Gruppe Alfa nicht nutzt.",
+  "Las tiradas de una banda grande se resumen en una fila por grupo y tu nombre siempre se ve; el botín de cada jefe dice cuándo lo viste por última vez.": "Würfe in einem großen Schlachtzug werden in einer Zeile pro Gruppe zusammengefasst und dein Name ist immer zu sehen; die Beute jedes Bosses sagt, wann du sie zuletzt gesehen hast.",
+  "Te digo qué papel le falta a tu grupo y te doy el consejo de cada jefe en el plano de la mazmorra.": "Ich sage dir, welche Rolle deiner Gruppe fehlt, und gebe dir den Rat zu jedem Boss auf der Verlieskarte."
+}
