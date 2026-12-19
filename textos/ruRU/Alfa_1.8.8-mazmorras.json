@@ -1,10 +1,10 @@
 {
-  "Estás fuera de lo que muestra el plano.": "Вы за пределами того, что показывает карта.",
-  "El juego guarda tu lugar aquí dentro y no lo comparte.": "Игра скрывает ваше положение здесь и не делится им.",
+  "Estás fuera de lo que muestra el plano.": "Ты за пределами того, что показывает карта.",
+  "El juego guarda tu lugar aquí dentro y no lo comparte.": "Игра скрывает твоё положение здесь и не делится им.",
   "unos %s dentro": "около %s внутри",
-  "tu mejor: %s dentro": "ваш рекорд: %s внутри",
-  "Tu vuelta sigue abierta: %d de %d jefes. Si vuelves pronto sigues donde ibas; si reinicias, empiezas de cero.": "Ваше прохождение ещё открыто: боссов %d из %d. Вернётесь скоро — продолжите с того же места; сбросите — начнёте с нуля.",
+  "tu mejor: %s dentro": "твой рекорд: %s внутри",
+  "Tu vuelta sigue abierta: %d de %d jefes. Si vuelves pronto sigues donde ibas; si reinicias, empiezas de cero.": "Твоё прохождение ещё открыто: боссов %d из %d. Вернёшься скоро — продолжишь с того же места; сбросишь — начнёшь с нуля.",
   "Consejo: %s": "Совет: %s",
-  "Tú: %s XP por hora": "Вы: %s опыта в час",
-  "Tú: %s XP por hora, %d veces más que en misiones": "Вы: %s опыта в час, в %d раз больше, чем за задания"
+  "Tú: %s XP por hora": "Ты: %s опыта в час",
+  "Tú: %s XP por hora, %d veces más que en misiones": "Ты: %s опыта в час, в %d раз больше, чем за задания"
 }

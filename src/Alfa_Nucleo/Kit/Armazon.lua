@@ -801,7 +801,7 @@ local function botonLado(f, i)
 	b.Label:SetWordWrap(true)
 	if b.Label.SetMaxLines then b.Label:SetMaxLines(2) end
 	b.Label:SetPoint("LEFT", b.Icon, "RIGHT", 12, 0)
-	b.Label:SetPoint("RIGHT", b, "RIGHT", -30, 0)
+	-- (1.9.0, 1: el ancho del nombre es fijo —ver seccionesAlLado—; así el banco lo parte en renglones como el juego.)
 	b.Dot = textura(b, "OVERLAY", "circle", "warning")
 	b.Dot:SetSize(6, 6)
 	b.Dot:SetPoint("RIGHT", b, "RIGHT", -12, 0)
@@ -829,6 +829,9 @@ local function seccionesAlLado(f, items, activa)
 	local nav = f.Nav
 	local x, ancho = LADO.pad, LADO.width - LADO.pad * 2
 	local y, abajo = 6, {}
+	-- 1.9.0 (textos, 1): un nombre largo (alemán, ruso, «Oficios y oro») baja a dos renglones y, con la letra
+	-- grande o enorme, dos renglones no caben en 40 de alto: la fila crece con la letra, nunca por debajo de LADO.row.
+	local fila = LADO.row
 	for i, item in ipairs(items) do
 		local b = botonLado(f, i)
 		local on = item.key == activa
@@ -839,14 +842,21 @@ local function seccionesAlLado(f, items, activa)
 		K.Colorear(b.Icon, on and "accent" or "textDim")
 		K.Colorear(b.Label, on and "text" or "navRest")
 		K.Letra(b.Label, on and "heading" or "body")
+		local _, tam = b.Label:GetFont()
+		if tonumber(tam) then fila = math.max(fila, math.ceil(2 * (tam + 3) + 8)) end
 		b.Dot:SetShown(item.dot and true or false)
 		b:SetWidth(ancho)
+		b.Label:SetWidth(ancho - 74) -- ícono (14 + 18) + hueco (12) + el punto de aviso (30)
+	end
+	for i, item in ipairs(items) do
+		local b = f.sectionButtons[i]
+		b:SetHeight(fila)
 		b:ClearAllPoints()
 		if item.right then
 			abajo[#abajo + 1] = b
 		else
 			b:SetPoint("TOPLEFT", nav, "TOPLEFT", x, -y)
-			y = y + LADO.row + LADO.gap
+			y = y + fila + LADO.gap
 		end
 		b.alfaPintor(b)
 		b:Show()
@@ -854,7 +864,7 @@ local function seccionesAlLado(f, items, activa)
 	local yb = 8
 	for _, b in ipairs(abajo) do
 		b:SetPoint("BOTTOMLEFT", nav, "BOTTOMLEFT", x, yb)
-		yb = yb + LADO.row + LADO.gap
+		yb = yb + fila + LADO.gap
 	end
 	if f.SideRule then
 		f.SideRule:ClearAllPoints()

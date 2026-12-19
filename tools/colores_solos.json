@@ -1,0 +1,17 @@
+{
+ "src/Alfa_Bienvenida/Perfiles.lua": "el verde de marca de Alfa en una línea de chat (la palabra va con su texto; no dice bien o mal)",
+ "src/Alfa_Comodidades/Charla.lua": "el verde de marca del enlace del chat: es un enlace, se reconoce por los corchetes",
+ "src/Alfa_Comodidades/Conexiones.lua": "el verde de marca del enlace del chat: es un enlace, se reconoce por los corchetes",
+ "src/Alfa_Comodidades/Mercader.lua": "el verde de marca del enlace del chat: es un enlace, se reconoce por los corchetes",
+ "src/Alfa_Curacion/Color.lua": "el verde de Alfa como color único de las barras; la vida también se lee por su largo",
+ "src/Alfa_Curacion/Hechizos.lua": "el verde del veneno del juego (viene con su ícono de perjuicio y K.ColorPerjuicio lo repinta)",
+ "src/Alfa_Manada/Invitar.lua": "el verde de la hermandad del juego, con la palabra «hermandad» al lado",
+ "src/Alfa_Nucleo/Kit/Bando.lua": "colores de bando (Horda/Alianza) con su escudo y su nombre",
+ "src/Alfa_Nucleo/Kit/Estilos.lua": "color de adorno de una temporada, con su dibujo",
+ "src/Alfa_Nucleo/Kit/Firmas.lua": "color de cada módulo: siempre con su ícono y su nombre",
+ "src/Alfa_Nucleo/Kit/Piel.lua": "ya sigue K.Daltonico (el verde de abajo es el caso sin modo)",
+ "src/Alfa_Nucleo/Nucleo.lua": "verde de marca del prefijo de chat y colores de medalla (oro, plata, bronce), con su número",
+ "src/Alfa_Nucleo/Seguro.lua": "+ y - en el chat de ajustes: el signo dice lo mismo que el color",
+ "src/Alfa_Recoleccion/Catalogo.lua": "color de cada oficio de recolección: siempre con su nombre e ícono",
+ "motor/Alfa/Base/Varios.lua": "verde de marca del prefijo de chat"
+}

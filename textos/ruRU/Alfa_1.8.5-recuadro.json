@@ -1,7 +1,7 @@
 {
   "Nivel %d: 1 misión nueva": "Уровень %d: 1 новое задание",
   "Nivel %d: %d misiones nuevas": "Уровень %d: новых заданий — %d",
-  "Caíste %d vez en este paso": "Вы погибли на этом шаге: %d раз",
-  "Caíste %d veces en este paso": "Вы погибли на этом шаге: %d раз",
+  "Caíste %d vez en este paso": "Смертей на этом шаге: %d",
+  "Caíste %d veces en este paso": "Смертей на этом шаге: %d",
   "Saltar el paso": "Пропустить шаг"
 }

@@ -90,7 +90,7 @@ def limpiar(carpeta: pathlib.Path) -> None:
 
 
 def fallas(salida: list) -> list:
-    return [l for l in salida if l.startswith(("ERROR", "FALLA EN", "CORTADO", "PRUEBA CORTADA", "lupa.lua51.LuaError"))]
+    return [l for l in salida if l.startswith(("ERROR", "FALLA EN", "CORTADO", "SALE", "PRUEBA CORTADA", "lupa.lua51.LuaError"))]
 
 
 def main() -> int:

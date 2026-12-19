@@ -130,6 +130,16 @@ function N.Textos(en)
 			if guardable(k) and (d or ingles) then rawset(t, k, v) end
 			return v
 		end
+		-- 1.9.0 (textos, 5): en inglés cada módulo trae solo su M.EN; un texto que otro módulo ya traduce
+		-- («Consejos» en la página de Lya, que Mazmorras traduce) salía en español. Se busca en los demás.
+		if ingles and guardable(k) then
+			for i = 1, #inglesas do
+				local o = inglesas[i]
+				local w
+				if o ~= en then w = o[k] end
+				if type(w) == "string" then rawset(t, k, w) return w end
+			end
+		end
 		return sinContexto(k)
 	end })
 end

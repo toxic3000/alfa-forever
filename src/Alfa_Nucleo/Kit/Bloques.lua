@@ -442,8 +442,25 @@ function K.Tarjeta(padre, opts)
 			-- 1.3.9 (61): el valor hasta casi la mitad de la tarjeta (con letra
 			-- grande «Aún no lo aprendes» ya no se corta) y el texto en hasta tres
 			-- renglones si no cabe en uno (la tarjeta crece lo justo).
-			local vw = (self.Valor:GetText() or "") ~= "" and (K.Ajustar(self.Valor, max(120, floor(ancho * 0.42))) + 2 + ESP.m) or 0
-			if vw > 0 then self.Valor:SetWidth(vw - ESP.m) end
+			local tope = max(120, floor(ancho * 0.42))
+			local vw, altoValor = 0, 0
+			self.Valor:SetWordWrap(false)
+			if self.Valor.SetMaxLines then self.Valor:SetMaxLines(0) end
+			if (self.Valor:GetText() or "") ~= "" then
+				-- 1.9.0 (textos, 3): un valor que no cabe en un renglón («Solo lo importante» con letra grande, «Compartir» en
+				-- ruso) baja a dos en vez de cortarse con «…»; la tarjeta crece lo justo.
+				local natural = K.Ajustar(self.Valor)
+				if natural > tope then
+					self.Valor:SetWordWrap(true)
+					if self.Valor.SetMaxLines then self.Valor:SetMaxLines(2) end
+					self.Valor:SetWidth(tope + 1)
+					altoValor = K.AltoTexto(self.Valor)
+					vw = tope + 2 + ESP.m
+				else
+					vw = natural + 2 + ESP.m
+				end
+			end
+			if vw > 0 and altoValor == 0 then self.Valor:SetWidth(vw - ESP.m) end
 			local dw = (self.Descartar and self.Descartar:IsShown()) and (20 + ESP.s) or 0
 			if dw > 0 then
 				self.Descartar:ClearAllPoints()
@@ -458,25 +475,28 @@ function K.Tarjeta(padre, opts)
 			self.Titulo:SetWordWrap(false)
 			-- 1.4.3 (UX-A5): un título que no cabe en su renglón se lee completo al pasar
 			-- el ratón (si quien la arma no puso ya su propia ayuda).
+			local desborda = (d.titulo or "") ~= "" and K.AnchoTexto(self.Titulo) > tw + 0.5
 			if not d.ayuda then
-				if (d.titulo or "") ~= "" and K.AnchoTexto(self.Titulo) > tw + 0.5 then
+				if desborda then
 					K.ConInfo(self, d.titulo, d.texto)
 				elseif self.alfaInfo then
 					self.alfaInfo[1], self.alfaInfo[2] = nil, nil
 				end
 			end
-			local th = K.AltoTexto(self.Titulo)
+			-- 1.9.0 (textos, 3): un título que no cabe en un renglón (alemán, ruso, letra enorme: «Salchichas que le
+			-- diste», «Frases dichas») baja a un segundo renglón en vez de cortarse con «…»; la tarjeta crece lo justo.
+			local th = desborda and K.Parrafo(self.Titulo, tw, 2) or K.AltoTexto(self.Titulo)
 			local xh = 0
 			if conTexto then
 				self.Texto:SetWidth(tw)
 				self.Texto:SetWordWrap(false)
 				if K.AnchoTexto(self.Texto) > tw + 0.5 then
-					xh = K.Parrafo(self.Texto, tw, 3)
+					xh = K.Parrafo(self.Texto, tw, 3 + (K.NivelLetra and K.NivelLetra() or 0)) -- (1.9.0: un renglón más por escalón de letra)
 				else
 					xh = K.AltoTexto(self.Texto)
 				end
 			end
-			local bloque = th + (conTexto and (2 + xh) or 0)
+			local bloque = max(th + (conTexto and (2 + xh) or 0), altoValor)
 			local alto = max(K.ALTO.compacta, altoMin or 0, bloque + 2 * ESP.s)
 			local y0 = floor((alto - bloque) / 2)
 			self.Baldosa:ClearAllPoints()
@@ -533,7 +553,10 @@ function K.Tarjeta(padre, opts)
 			y = y + (v == "accion" and 6 or 4)
 			self.Texto:ClearAllPoints()
 			self.Texto:SetPoint("TOPLEFT", self, "TOPLEFT", x, -y)
-			y = y + K.Parrafo(self.Texto, tw, d.lineas or cfg.lineas)
+			-- 1.9.0 (textos, 4): el tope de renglones es para la letra normal; con la grande o la enorme el mismo texto
+			-- ocupa más renglones y se cortaba con «…» (el medidor de Combate, «Alfa dibuja el daño…»): sube con ella.
+			local tope = d.lineas or cfg.lineas
+			y = y + K.Parrafo(self.Texto, tw, math.ceil(tope * (1 + 0.35 * (K.NivelLetra and K.NivelLetra() or 0))))
 			self.Texto:Show()
 		else
 			self.Texto:Hide()

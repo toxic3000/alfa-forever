@@ -159,6 +159,17 @@ def correr(escena: str, entorno: dict | None = None, modulos: str | None = None,
             copia = pathlib.Path(tempfile.mkdtemp(prefix="alfa_cuenta_"))
             shutil.copyfile(origen, copia / origen.name)
             entorno["BANCO_GUARDADAS"] = str(copia / origen.name)
+    # 1.9.0 (textos): «-- banco: BANCO_LENGUA=deDE» corre la escena con Alfa en esa lengua, como tools/lenguas.py (el paquete de la
+    # lengua, Alfa_Idioma y AlfaIdiomaDB.idioma): así una escena de textos falla con el código de antes sin pasar por el
+    # recorrido de las 10 lenguas. Lo que se pase a correr() (BANCO_GUARDADAS, módulos) manda sobre esto.
+    lengua = entorno.get("BANCO_LENGUA")
+    if lengua and not entorno.get("BANCO_GUARDADAS") and modulos is None:
+        import lenguas
+        copia = pathlib.Path(tempfile.mkdtemp(prefix="alfa_lengua_"))
+        (copia / "guardadas.lua").write_text('AlfaIdiomaDB = { ["idioma"] = "%s" }\n' % lengua, encoding="utf-8")
+        entorno["BANCO_GUARDADAS"] = str(copia / "guardadas.lua")
+        entorno.setdefault("BANCO_FORMATO_POSICIONAL", "1")
+        modulos = lenguas.modulos_de(lengua)
     try:
         return _correr(escena, entorno, modulos, dist)
     finally:

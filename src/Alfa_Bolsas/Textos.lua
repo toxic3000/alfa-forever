@@ -754,3 +754,10 @@ M.EN["Tienes %s por abrir"] = "You have %s to open"
 M.EN["En tus bolsas y banco"] = "In your bags and bank"
 -- 1.8.5 (encontrar): lo que sobra de misiones ya entregadas
 M.EN["De una misión que ya entregaste"] = "From a quest you already turned in"
+-- 1.9.0 (textos, 5): el inglés de la franja de bolsas llenas (1.8.7), que solo traía las otras lenguas
+M.EN["Primero: %s · %s"] = "First: %s · %s"
+M.EN["Primero: %s (no se vende)"] = "First: %s (can't be sold)"
+M.EN["%d libres"] = "%d free"
+M.EN["Te dan unos %s."] = "You'd get about %s."
+M.EN["Aún no sé el precio de %d objeto: lo estoy pidiendo."] = "I don't know the price of %d item yet: I'm asking for it."
+M.EN["Aún no sé el precio de %d objetos: los estoy pidiendo."] = "I don't know the price of %d items yet: I'm asking for them."

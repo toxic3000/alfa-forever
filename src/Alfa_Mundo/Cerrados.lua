@@ -108,6 +108,15 @@ local function tip(p)
 	end
 end
 
+-- 1.9.0 (textos, 8): el naranja de «alto» ya no es un valor fijo: es el color de aviso del Kit (con «Colores para daltonismo», el
+-- amarillo de Okabe e Ito). El punto además lleva su ícono de alto: el color no es lo único que dice «cerrado».
+local function colorAviso()
+	local ok, r, g, b = pcall(K.Color, "warning")
+	if ok and type(r) == "number" then return r, g, b end
+	return 1, 0.62, 0.2
+end
+Ce.ColorAviso = colorAviso
+
 -- Pone (o quita) la capa; solo si cambió algo. -> cuántos puntos hay
 function Ce.Actualizar()
 	local Pn = N.Pines
@@ -116,7 +125,8 @@ function Ce.Actualizar()
 	local lista = prendido() and Ce.Puntos() or {}
 	local f = {}
 	for _, p in ipairs(lista) do f[#f + 1] = format("%d:%d:%d:%d:%d", p.c, floor(p.x), floor(p.y), p.n, floor(p.hasta / 30)) end
-	local nueva = table.concat(f, "|")
+	-- (1.9.0, textos: el color sigue «Colores para daltonismo»; cambiarlo vuelve a pintar los puntos)
+	local nueva = table.concat(f, "|") .. (K and K.Daltonico and K.Daltonico() and "|d" or "")
 	if nueva == firma then return #lista end
 	firma = nueva
 	if #lista == 0 then
@@ -124,9 +134,10 @@ function Ce.Actualizar()
 		return 0
 	end
 	local pines = {}
+	local cr, cg, cb = colorAviso()
 	for _, p in ipairs(lista) do
 		pines[#pines + 1] = { c = p.c, wx = p.x, wy = p.y, icon = "map:stop", medal = false, size = 12,
-			color = { 1, 0.62, 0.2, 0.9 }, priority = 1, tooltip = tip(p),
+			color = { cr, cg, cb, 0.9 }, priority = 1, tooltip = tip(p),
 			onClick = function(boton)
 				if boton ~= "LeftButton" then return end
 				if Ce.Reabrir() > 0 then
@@ -142,7 +153,7 @@ end
 
 N.Cada("mundo.cerrados", Ce.CADA, function() Ce.Actualizar() end)
 N.Escuchar("SETTING_CHANGED", function(path)
-	if path == "mundo.rastro" or path == "" or path == "mundo" then firma = "?" Ce.Actualizar() end
+	if path == "mundo.rastro" or path == "nucleo.daltonico" or path == "" or path == "mundo" then firma = "?" Ce.Actualizar() end
 end)
 -- (para el banco: olvida lo publicado)
 function Ce.Olvidar() firma = "" if N.Pines and N.Pines.Limpiar then N.Pines.Limpiar(Ce.CAPA) end end
