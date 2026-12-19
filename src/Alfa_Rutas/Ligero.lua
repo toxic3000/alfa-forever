@@ -295,12 +295,34 @@ local function zonas()
 	return out
 end
 
+-- 1.8.2 (la flecha perdida): la misión que sigues se busca aquí cada vez que el juego avisa de sus marcas, también en
+-- pelea (QUEST_POI_UPDATE llega al matar), y recorrer todas las zonas son ~50 preguntas en un cuadro. Se recuerda dónde
+-- se halló cada misión (Lg.OlvidarJuego no lo borra) y se mira primero ese mapa: una pregunta. Solo si ya no está ahí
+-- se recorren las zonas; en pelea no: vale lo último hallado, por TIBIO s (luego se vuelve a mirar).
+local ultimaZona = {}
+local TIBIO = 3
+local function enPelea()
+	local f = rawget(_G, "InCombatLockdown")
+	return type(f) == "function" and f() == true
+end
 local function enOtraZona(qid)
 	local QL = rawget(_G, "C_QuestLog")
 	if type(QL) == "table" and type(QL.GetQuestsOnMap) == "function" then
+		local u = ultimaZona[qid]
+		if u then
+			local p = marcasDe(QL, u.map)[qid]
+			if p then
+				ultimaZona[qid] = p
+				return { map = p.map, x = p.x, y = p.y, fijo = true }
+			end
+			if enPelea() then return { map = u.map, x = u.x, y = u.y, fijo = true, tibio = true } end
+		end
 		for _, z in ipairs(zonas()) do
 			local p = marcasDe(QL, z)[qid]
-			if p then return { map = p.map, x = p.x, y = p.y, fijo = true } end
+			if p then
+				ultimaZona[qid] = p
+				return { map = p.map, x = p.x, y = p.y, fijo = true }
+			end
 		end
 	end
 	-- Las historias de Forever que Alfa leyó del juego (dónde se entregan).
@@ -324,7 +346,8 @@ function Lg.DelJuego(qid, todo)
 	if not (e and t - e.t < DURA_JUEGO and (not todo or e.todo)) then
 		local p = preguntar(qid)
 		if todo and not (p and p.fijo) then p = enOtraZona(qid) or p end
-		e = { t = t, p = p or false, todo = todo and true or nil }
+		-- (lo último hallado, en pelea: se guarda solo TIBIO s)
+		e = { t = (p and p.tibio) and (t - DURA_JUEGO + TIBIO) or t, p = p or false, todo = todo and true or nil }
 		porMision[qid] = e
 	end
 	local p = e.p

@@ -16,7 +16,8 @@
 -- El Codex se lee solo con tu clic y nunca en combate; sin él, lo que sabe la
 -- base de misiones (Ligero.lua) sirve para entregar y para los enemigos.
 --
---   Ir.Punto(qid, desde, sinCargar) -> punto { map, x, y, f, z, nombre }, que ("objetivo" | "entrega") | nil, motivo
+--   Ir.Punto(qid, desde, sinCargar, todo) -> punto { map, x, y, f, z, nombre }, que ("objetivo" | "entrega") | nil, motivo
+--       (1.8.2, todo: lo que pide un clic: una de Forever también se busca en los mapas de las demás zonas)
 --       (1.7.2: que "pregunta": no se sabe dónde se hace; el punto es quien la recibe, para preguntarle)
 --   Ir.Ir(qid) -> ok, motivo         a esa misión. 1.7.1: pasa a ser la que sigues (Seguida.lua): el recuadro es ella, la
 --                                    flecha va a lo más cerca de lo que falta y, al terminarla, con quien la recibe
@@ -146,29 +147,29 @@ end
 -- 1.5.1: lo que dice el juego, para las misiones que los datos de Alfa no traen
 -- (las propias de Forever, id 30000 o más). 1.5.5: vive en Ligero.lua (Lg.DelJuego,
 -- con su caché por misión) para que la flecha de la guía lo use también.
-local function delJuego(qid)
+local function delJuego(qid, todo)
 	local Lg = M.Ligero
 	if not (Lg and Lg.DelJuego) then return nil end
-	local ok, p = pcall(Lg.DelJuego, qid)
+	local ok, p = pcall(Lg.DelJuego, qid, todo)
 	return ok and p or nil
 end
 Ir.DelJuego = delJuego
 
-function Ir.Punto(qid, desde, sinCargar)
+function Ir.Punto(qid, desde, sinCargar, todo)
 	qid = tonumber(qid)
 	local Cp = CP()
 	if not (qid and Cp and Cp.EnMision and Cp.EnMision(qid)) then return nil, "noEsta" end
 	desde = desde or desdeAqui()
 	if Cp.ListaParaEntregar(qid) then
 		local p, motivo = entrega(qid, desde, sinCargar)
-		if not p and motivo ~= "combat" then p = delJuego(qid) end
+		if not p and motivo ~= "combat" then p = delJuego(qid, todo) end
 		if not p then return nil, motivo end
 		p.sinNombre = not p.nombre
 		p.nombre = p.nombre or L["Quien recibe la misión"]
 		return p, "entrega"
 	end
 	local p, motivo = objetivo(qid, desde, sinCargar)
-	if not p and motivo ~= "combat" and motivo ~= "dentro" then p = delJuego(qid) end
+	if not p and motivo ~= "combat" and motivo ~= "dentro" then p = delJuego(qid, todo) end
 	-- 1.7.2 (15): no se sabe dónde: si se sabe cómo se consigue, se dice; si no, te llevo a preguntarle a quien la recibe.
 	if not p and motivo == "sinLugar" and not sinCargar then
 		local q = codexCargado() and CX().Mision(qid)
@@ -293,7 +294,10 @@ end
 
 function Ir.Ir(qid)
 	qid = tonumber(qid)
-	local p, que, porque = Ir.Punto(qid)
+	-- 1.8.2 (la flecha perdida, Toxic 19/12): es un clic, así que una de Forever se busca también en los mapas de las
+	-- demás zonas (Lg.DelJuego con todo). Antes solo en el tuyo: una lista para entregar en otro continente decía
+	-- «No sé dónde se hace» y aun así pasaba a ser la que sigues, sin lugar: la flecha se iba al momento.
+	local p, que, porque = Ir.Punto(qid, nil, nil, true)
 	-- 1.7.9 (seguimiento de la 30): lo que «La más cercana» y «Tus misiones ›» ofrecen con los datos de Alfa
 	-- (Ir.Cercanas) también se sigue: antes el clic decía «No sé dónde se hace esa misión».
 	if not p and Ir.ConRespaldo(que) then

@@ -78,6 +78,17 @@ Frentes 1 a 3, más la flecha que se pierde (31) y las partidas al azar (40).
 - **Modelos:**
   - MT: no lo he visto; lo dice usted y el banco nunca lo repitió.
   - Inv: arreglar otra cosa. Por eso la escena va primero.
+- **Hecho (19/12), en el banco:**
+  - **La causa:** pasa con una misión propia de Forever (id 30000 o más, que los datos de Alfa no traen) cuya marca está en otra zona. Su lugar lo da el juego, y la flecha de la misión elegida solo lo buscaba en el mapa donde usted está (`Alfa_Rutas/MotorPasos.lua`, `delJuego`).
+    - Mientras duraba lo que había hallado «Tu ruta» (30 s), iba bien. Al vencer ese tiempo, al cambiar de zona o cuando el juego avisaba de sus marcas, ya no hallaba nada y la flecha se soltaba.
+    - Desde ese mapa la marca nunca se ve, así que no volvía.
+    - Su partida guardada lo confirma: seguía «Un mago vino a verme» (93464), lista para entregar en Kalimdor, y usted estaba en los Reinos del Este.
+  - **El arreglo:**
+    - La misión que usted sigue se busca también en los mapas de las demás zonas, igual que con un clic.
+    - Elegirla desde Misiones también la busca ahí (`IrMision.lua`); antes decía «No sé dónde…» y la flecha se iba.
+    - Para que no cueste en pelea, Alfa recuerda en qué mapa la halló y mira ese primero: una pregunta al juego en lugar de unas 50 (`Ligero.lua`).
+  - **La prueba:** `prueba_182_flecha_perdida.lua` falla con el código de antes en 2 de 4 pasos y pasa con el arreglo. Además, otras 10 escenas de misiones y flecha siguen bien.
+  - **Falta verlo en el juego:** que en Forever el juego dé la marca de las demás zonas (en «Tu ruta» sí la daba).
 
 ## Frente 1. Entrar y jugar sin esperas
 

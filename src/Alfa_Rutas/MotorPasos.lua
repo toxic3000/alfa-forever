@@ -1931,7 +1931,13 @@ local function delJuego(o)
 	if tipo == "hacer" and lista(q) then return nil end
 	local Lg = M.Ligero
 	if not (Lg and Lg.DelJuego) then return nil end
-	local ok, j = pcall(Lg.DelJuego, q)
+	-- 1.8.2 (la flecha perdida, Toxic 19/12): la misión que elegiste (Seguida.lua) se busca también en los mapas de las
+	-- demás zonas (con todo, como un clic). Antes solo en el tuyo: lo hallado por «Tu ruta» se guardaba 30 s y, al
+	-- vencer, al cambiar de zona o con un aviso de marcas del juego, no salía nada, la flecha se soltaba y ya no
+	-- volvía (desde aquí esa marca no se ve).
+	local Se = M.Seguida
+	local todo = Se and Se.Actual and Se.Actual() == q or nil
+	local ok, j = pcall(Lg.DelJuego, q, todo)
 	if not (ok and type(j) == "table" and j.map and j.x and j.y) then return nil end
 	local C = Cl()
 	local cc, wx, wy
