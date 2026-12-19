@@ -35,6 +35,14 @@ M.NOVEDADES = {
 -- prueba_156_ruido.lua) fallan si la versión de tools/alfa.json no trae la suya.
 ---------------------------------------------------------------------------
 M.NOTAS = {
+	{ version = "1.8.9", titulo = "Lya, manada y ventana", puntos = {
+		{ "ic-ajustes", "Si abres Alfa seguido desde el minimapa, te ofrezco una tecla libre para abrirla; te lo pregunto una sola vez." },
+		{ "ic-lobo", "Lya habla menos cuando vas en grupo y, si habla de más, te pregunta una vez «¿Te hablo mucho?» para dejarla solo con lo importante." },
+		{ "ic-manada", "«La manada te saluda» ya no se repite cada vez que recargas la interfaz." },
+		{ "ic-alerta", "Si algo no se puede guardar, el aviso trae un botón para ver qué pasó, y ya no tienes que escribir nada en el chat." },
+		{ "ic-ventana", "Talentos, Inicio, Combate y la Enciclopedia muestran menos botones de golpe; lo demás sigue ahí, plegado, y el buscador lo encuentra." },
+		{ "ic-ajustes", "Arreglé ajustes que no se guardaban: los horarios de barcos y las misiones del grupo en el mapa, y «Restablecer todos»." },
+	} },
 	{ version = "1.8.8", titulo = "Mazmorras y grupo", puntos = {
 		{ "ic-mazmorra", "El plano de la mazmorra ya no te pone una flecha falsa en el borde cuando el juego no sabe dónde estás, y te dice por qué no te ve." },
 		{ "ic-mazmorra", "Mazmorras y «Para ti» te cuentan cuánto tardas en cada una, y a qué ritmo ganas experiencia allí frente a las misiones." },

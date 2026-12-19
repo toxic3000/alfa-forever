@@ -41,7 +41,7 @@ local desdeCapa = false
 N.Escuchar("SETTING_CHANGED", function(ruta)
 	if desdeCapa or ruta ~= M.ID .. ".horarios" then return end
 	local Mu = rawget(_G, "AlfaMundo")
-	if type(Mu) == "table" and type(Mu.GuardarCapa) == "function" then pcall(Mu.GuardarCapa, CAPA, encendido()) end
+	if type(Mu) == "table" and type(Mu.GuardarCapa) == "function" then N.Intentar("rutas.barcos.capa", Mu.GuardarCapa, CAPA, encendido()) end
 end)
 
 -- 1.5.0: los horarios son de Alfa (N.Viaje.Horarios: mismos nombres que los del motor)

@@ -1,1 +1,10 @@
-{}
+{
+  "Lya, manada y ventana": "Lya, meute et fenêtre",
+  "Si abres Alfa seguido desde el minimapa, te ofrezco una tecla libre para abrirla; te lo pregunto una sola vez.": "Si tu ouvres souvent Alfa depuis la minicarte, je te propose une touche libre pour l'ouvrir ; je ne te le demande qu'une fois.",
+  "Lya habla menos cuando vas en grupo y, si habla de más, te pregunta una vez «¿Te hablo mucho?» para dejarla solo con lo importante.": "Lya parle moins quand tu es en groupe et, si elle parle trop, te demande une fois « Je parle trop ? » pour ne garder que l'essentiel.",
+  "«La manada te saluda» ya no se repite cada vez que recargas la interfaz.": "« La meute te salue » ne se répète plus à chaque rechargement de l'interface.",
+  "Si algo no se puede guardar, el aviso trae un botón para ver qué pasó, y ya no tienes que escribir nada en el chat.": "Si quelque chose ne peut pas être enregistré, l'alerte a un bouton pour voir ce qui s'est passé, et tu n'as plus rien à taper dans le chat.",
+  "Talentos, Inicio, Combate y la Enciclopedia muestran menos botones de golpe; lo demás sigue ahí, plegado, y el buscador lo encuentra.": "Talents, Accueil, Combat et l'Encyclopédie montrent moins de boutons d'un coup ; le reste est toujours là, replié, et la recherche le trouve.",
+  "Arreglé ajustes que no se guardaban: los horarios de barcos y las misiones del grupo en el mapa, y «Restablecer todos».": "J'ai corrigé des réglages qui ne s'enregistraient pas : les horaires des bateaux et les quêtes du groupe sur la carte, et « Tout réinitialiser ».",
+  "Ahora hablo menos cuando vas en grupo, y si me paso te pregunto una vez: «¿Te hablo mucho?».": "Je parle maintenant moins quand tu es en groupe, et si j'en fais trop, je te demande une fois : « Je parle trop ? »"
+}

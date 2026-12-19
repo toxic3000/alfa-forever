@@ -1,1 +1,10 @@
-{}
+{
+  "Lya, manada y ventana": "Lya, Rudel und Fenster",
+  "Si abres Alfa seguido desde el minimapa, te ofrezco una tecla libre para abrirla; te lo pregunto una sola vez.": "Wenn du Alfa oft über die Minikarte öffnest, biete ich dir eine freie Taste dafür an; ich frage nur einmal.",
+  "Lya habla menos cuando vas en grupo y, si habla de más, te pregunta una vez «¿Te hablo mucho?» para dejarla solo con lo importante.": "Lya spricht weniger, wenn du in einer Gruppe bist, und fragt dich einmal „Rede ich zu viel?“, falls sie zu viel redet, damit sie nur noch das Wichtige sagt.",
+  "«La manada te saluda» ya no se repite cada vez que recargas la interfaz.": "„Das Rudel begrüßt dich“ wiederholt sich nicht mehr bei jedem Neuladen der Oberfläche.",
+  "Si algo no se puede guardar, el aviso trae un botón para ver qué pasó, y ya no tienes que escribir nada en el chat.": "Wenn etwas nicht gespeichert werden kann, hat die Meldung einen Knopf, um zu sehen, was passiert ist, und du musst nichts mehr in den Chat tippen.",
+  "Talentos, Inicio, Combate y la Enciclopedia muestran menos botones de golpe; lo demás sigue ahí, plegado, y el buscador lo encuentra.": "Talente, Start, Kampf und die Enzyklopädie zeigen weniger Knöpfe auf einmal; der Rest ist noch da, eingeklappt, und die Suche findet ihn.",
+  "Arreglé ajustes que no se guardaban: los horarios de barcos y las misiones del grupo en el mapa, y «Restablecer todos».": "Ich habe Einstellungen repariert, die nicht gespeichert wurden: Schiffsfahrpläne und Gruppenquests auf der Karte sowie „Alle zurücksetzen“.",
+  "Ahora hablo menos cuando vas en grupo, y si me paso te pregunto una vez: «¿Te hablo mucho?».": "Ich rede jetzt weniger, wenn du in einer Gruppe bist, und wenn ich es übertreibe, frage ich dich einmal: „Rede ich zu viel?“"
+}

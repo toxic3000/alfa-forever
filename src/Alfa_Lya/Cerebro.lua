@@ -151,9 +151,9 @@ Ce.Intervalo = intervalo -- (para el banco)
 local GRUPO_FACTOR = 2
 local function enGrupo()
 	if not (IsInGroup and GetNumGroupMembers) then return false end
-	local ok, g = pcall(IsInGroup)
+	local ok, g = N.Intentar("lya.enGrupo", IsInGroup)
 	if not ok or not si(g) then return false end
-	local ok2, n = pcall(GetNumGroupMembers)
+	local ok2, n = N.Intentar("lya.enGrupo", GetNumGroupMembers)
 	return ok2 and (num(n) or 0) >= 2
 end
 Ce.EnGrupo = enGrupo

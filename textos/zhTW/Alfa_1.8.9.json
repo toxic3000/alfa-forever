@@ -1,1 +1,10 @@
-{}
+{
+  "Lya, manada y ventana": "莉雅、狼群與視窗",
+  "Si abres Alfa seguido desde el minimapa, te ofrezco una tecla libre para abrirla; te lo pregunto una sola vez.": "如果你常從小地圖開啟 Alfa，我會提供一個空閒按鍵來開啟它；只問一次。",
+  "Lya habla menos cuando vas en grupo y, si habla de más, te pregunta una vez «¿Te hablo mucho?» para dejarla solo con lo importante.": "你在隊伍裡時莉雅話會少一些；如果她說太多，會問你一次「我是不是話太多了？」，只留下重要的內容。",
+  "«La manada te saluda» ya no se repite cada vez que recargas la interfaz.": "「狼群向你問好」不會再在每次重新載入介面時重複。",
+  "Si algo no se puede guardar, el aviso trae un botón para ver qué pasó, y ya no tienes que escribir nada en el chat.": "如果有東西無法儲存，提示會帶一個按鈕來查看發生了什麼，你不用再在聊天裡輸入任何內容。",
+  "Talentos, Inicio, Combate y la Enciclopedia muestran menos botones de golpe; lo demás sigue ahí, plegado, y el buscador lo encuentra.": "天賦、主頁、戰鬥和百科一次顯示的按鈕更少；其餘的仍在，已摺疊，搜尋可以找到。",
+  "Arreglé ajustes que no se guardaban: los horarios de barcos y las misiones del grupo en el mapa, y «Restablecer todos».": "修正了沒有儲存的設定：船隻時刻表、地圖上的隊伍任務，以及「全部重置」。",
+  "Ahora hablo menos cuando vas en grupo, y si me paso te pregunto una vez: «¿Te hablo mucho?».": "現在你在隊伍裡時我會少說話，如果我說多了，會問你一次：「我是不是話太多了？」"
+}

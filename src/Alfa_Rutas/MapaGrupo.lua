@@ -46,7 +46,7 @@ local desdeCapa = false
 N.Escuchar("SETTING_CHANGED", function(ruta)
 	if desdeCapa or ruta ~= M.ID .. ".mapaGrupo" then return end
 	local Mu = rawget(_G, "AlfaMundo")
-	if type(Mu) == "table" and type(Mu.GuardarCapa) == "function" then pcall(Mu.GuardarCapa, CAPA, encendido()) end
+	if type(Mu) == "table" and type(Mu.GuardarCapa) == "function" then N.Intentar("rutas.mapaGrupo.capa", Mu.GuardarCapa, CAPA, encendido()) end
 end)
 
 local function enCombate() return InCombatLockdown and InCombatLockdown() or false end

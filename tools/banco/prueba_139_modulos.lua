@@ -367,9 +367,9 @@ step("84. la página simple de Combate", function()
   A.Fire("SHOW_OPTIONS", "combate")
   T(3)
   local ui = Cb.ui
-  check(ui and ui.ajustes and #ui.ajustes == 7, "la página no tiene sus 7 grupos")
+  check(ui and ui.ajustes and #ui.ajustes == 8, "la página no tiene sus 8 grupos") -- 1.8.9 (C2): «Más avisos» es un grupo más
   if not ui then return end
-  local avanzados = { ui.ajustes[5], ui.ajustes[6], ui.ajustes[7] }
+  local avanzados = { ui.ajustes[5], ui.ajustes[6], ui.ajustes[7], ui.ajustes[8] }
   for _, g in ipairs(avanzados) do check(g.alfaOculto, "un grupo avanzado se ve de fábrica") end
   local hijas = 0
   for _, f in ipairs(ui.ajustes[2].filas) do if f.alfaDatos.hija and f.alfaOculto then hijas = hijas + 1 end end

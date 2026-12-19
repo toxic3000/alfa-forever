@@ -1,1 +1,10 @@
-{}
+{
+  "Lya, manada y ventana": "랴, 무리, 그리고 창",
+  "Si abres Alfa seguido desde el minimapa, te ofrezco una tecla libre para abrirla; te lo pregunto una sola vez.": "미니맵에서 Alfa를 자주 열면, 열 수 있는 빈 키를 제안해 드려요. 딱 한 번만 물어봅니다.",
+  "Lya habla menos cuando vas en grupo y, si habla de más, te pregunta una vez «¿Te hablo mucho?» para dejarla solo con lo importante.": "파티에 있을 때 랴는 말을 덜 하고, 너무 많이 말하면 \"내가 말이 너무 많나요?\"라고 한 번 물어서 중요한 것만 말하게 해 줍니다.",
+  "«La manada te saluda» ya no se repite cada vez que recargas la interfaz.": "\"무리가 인사합니다\"는 이제 인터페이스를 다시 불러올 때마다 반복되지 않습니다.",
+  "Si algo no se puede guardar, el aviso trae un botón para ver qué pasó, y ya no tienes que escribir nada en el chat.": "무언가 저장되지 않으면 알림에 무슨 일이 있었는지 볼 수 있는 버튼이 있고, 더 이상 채팅에 아무것도 입력할 필요가 없습니다.",
+  "Talentos, Inicio, Combate y la Enciclopedia muestran menos botones de golpe; lo demás sigue ahí, plegado, y el buscador lo encuentra.": "특성, 홈, 전투, 백과사전이 한 번에 보여 주는 버튼이 줄었습니다. 나머지는 접힌 채 그대로 있고 검색으로 찾을 수 있습니다.",
+  "Arreglé ajustes que no se guardaban: los horarios de barcos y las misiones del grupo en el mapa, y «Restablecer todos».": "저장되지 않던 설정을 고쳤습니다. 배 시간표, 지도의 파티 퀘스트, 그리고 \"모두 초기화\"입니다.",
+  "Ahora hablo menos cuando vas en grupo, y si me paso te pregunto una vez: «¿Te hablo mucho?».": "이제 파티에 있을 때 말을 덜 하고, 너무 많이 하면 한 번 물어볼게요. \"내가 말이 너무 많나요?\""
+}

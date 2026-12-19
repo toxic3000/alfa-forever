@@ -46,6 +46,8 @@ PASO("I1: el menú de «Otro lugar…» sigue ofreciendo banco y buzón", functi
 end)
 
 PASO("I2: «Cómo voy» plegado trae un solo renglón de ajustes", function()
+  -- «Lo nuevo para ti» (dos tarjetas con su cierre) sale siete días tras cada versión: no es parte de la página.
+  if N.version and N.Kit and N.Kit.Descartar then N.Kit.Descartar("hoy.lonuevo." .. N.version, true) end
   N.Set("inicio", "verAjustes", false)
   local v = P189.Abrir("dia")
   REVISA(v, "no abrió Cómo voy")
@@ -54,7 +56,9 @@ PASO("I2: «Cómo voy» plegado trae un solo renglón de ajustes", function()
   REVISA(tiene(e, "Tus avisos: elige cuáles"), "falta «Tus avisos: elige cuáles y cuándo»")
   REVISA(not tiene(e, "Acomodar"), "«Acomodar «Cómo voy»» se ve plegado")
   REVISA(not tiene(e, "Lugares de"), "«Lugares de Llévame a…» se ve plegado")
-  REVISA(#e <= 16, "Cómo voy trae " .. #e .. " botones (16 o menos)")
+  local n = 0
+  for _, t in ipairs(e) do if not t:find("^Volver a mostrar") then n = n + 1 end end -- (el pie de lo que descartaste no cuenta)
+  REVISA(n <= 16, "Cómo voy trae " .. n .. " botones (16 o menos)")
 end)
 
 PASO("I2: al desplegar salen Acomodar y Lugares", function()

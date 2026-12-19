@@ -1,1 +1,10 @@
-{}
+{
+  "Lya, manada y ventana": "Lya, matilha e janela",
+  "Si abres Alfa seguido desde el minimapa, te ofrezco una tecla libre para abrirla; te lo pregunto una sola vez.": "Se você abre o Alfa seguido pelo minimapa, eu te ofereço uma tecla livre para abri-lo; pergunto só uma vez.",
+  "Lya habla menos cuando vas en grupo y, si habla de más, te pregunta una vez «¿Te hablo mucho?» para dejarla solo con lo importante.": "A Lya fala menos quando você está em grupo e, se falar demais, pergunta uma vez «Falo demais?» para ficar só com o que importa.",
+  "«La manada te saluda» ya no se repite cada vez que recargas la interfaz.": "«A matilha te cumprimenta» não se repete mais cada vez que você recarrega a interface.",
+  "Si algo no se puede guardar, el aviso trae un botón para ver qué pasó, y ya no tienes que escribir nada en el chat.": "Se algo não puder ser salvo, o aviso traz um botão para ver o que aconteceu, e você não precisa mais digitar nada no chat.",
+  "Talentos, Inicio, Combate y la Enciclopedia muestran menos botones de golpe; lo demás sigue ahí, plegado, y el buscador lo encuentra.": "Talentos, Início, Combate e a Enciclopédia mostram menos botões de uma vez; o resto continua lá, recolhido, e a busca o encontra.",
+  "Arreglé ajustes que no se guardaban: los horarios de barcos y las misiones del grupo en el mapa, y «Restablecer todos».": "Corrigi ajustes que não eram salvos: os horários dos barcos e as missões do grupo no mapa, e «Restaurar todos».",
+  "Ahora hablo menos cuando vas en grupo, y si me paso te pregunto una vez: «¿Te hablo mucho?».": "Agora eu falo menos quando você está em grupo, e se eu exagerar, pergunto uma vez: «Falo demais?»"
+}

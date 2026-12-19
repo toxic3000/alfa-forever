@@ -1,18 +1,58 @@
 # Cambios de Alfa
 
-## 1.8.9 — (título) (19/12/2026)
+## 1.8.9 — Lya, manada y ventana (19/12/2026)
 
-(Una línea de qué trae.)
+Lya habla justo lo que necesitas, las páginas de Alfa muestran menos botones a la vez y todos los ajustes se comprueban de ida y vuelta.
 
 **Español**
 
-*Arreglos de lo que viste en el juego*
-- 
+*Lya y la manada*
+- **Una tecla para abrir Alfa:** si abres Alfa seguido desde el minimapa, te ofrece una tecla libre una sola vez («Usar esa» u «Otra»).
+- **Lya más callada en grupo:** con dos o más en el grupo, sus globos sueltos salen a la mitad de seguido; lo importante, lo que pides y los consejos de mazmorra siguen igual.
+- **«¿Te hablo mucho?»:** si Lya dice varios globos sueltos sin que uses ningún botón suyo, te pregunta una vez si prefieres «Solo lo importante» o «Así está bien».
+- **La manada te saluda** una vez cada tres horas, ya no con cada recarga de la interfaz.
+
+*Avisos*
+- **«Algo no se puede guardar»** trae el botón «Ver las fallas», y «La última vez no se guardó todo» trae «Ver qué pasó»; ya no hay que escribir nada en el chat.
+
+*La ventana, con menos a la vista*
+- **Talentos:** los avisos de talentos y entrenador van plegados bajo un renglón; el plan muestra 4 renglones con «Ver todo el plan»; «Abrir la ventana de talentos» ya no sale dos veces y se quitó la tarjeta repetida de Combate.
+- **Inicio:** «Llévame a…» trae de fábrica vender, reparar, instructor y posada (banco y buzón siguen en «Otro lugar…»); quien eligió los suyos los conserva. En «Cómo voy», lo de acomodar y los avisos va plegado.
+- **Combate:** «Tu última caída» sale solo si hay una; los avisos extra y el medidor completo van bajo «Más ajustes».
+- **Enciclopedia:** «Búsquedas a un clic» muestra tus tarjetas y tres hechas, con «Ver todas».
+- **Total:** de 101 a 82 botones a la vista en esas páginas; todo sigue a un toque y el buscador lo encuentra.
+
+*Arreglos*
+- **Horarios de barcos** y **misiones de tu grupo en el mapa** se guardan como los dejas.
+- **«Restablecer todos»** también regresa los ajustes que tu página no muestra y ya no deja un error al repintar las barras.
+
+*Para medir*
+- Todos los ajustes de todas las páginas se cambian, se guardan, se recargan y se restablecen en el banco (513 de 513); 16 cuentas viejas, una por cada versión desde la 1.4.6, entran a la de hoy y juegan 30 minutos sin errores.
 
 **English**
 
-*Fixes for what you saw in the game*
-- 
+*Lya and the pack*
+- **A key to open Alfa:** if you often open Alfa from the minimap, it offers you a free key once ("Use that one" or "Another").
+- **Quieter Lya in a group:** with two or more in the group, her loose bubbles come out half as often; what matters, what you ask for and dungeon advice stay the same.
+- **"Do I talk too much?":** if Lya says several loose bubbles without you using any of her buttons, she asks once whether you prefer "Only what matters" or "It's fine as it is".
+- **The pack greets you** once every three hours, no longer with every reload of the interface.
+
+*Alerts*
+- **"Something can't be saved"** has a "See the failures" button, and "Last time not everything was saved" has "See what happened"; there is nothing to type in chat anymore.
+
+*The window, with less in view*
+- **Talents:** talent and trainer alerts are folded under one row; the plan shows 4 rows with "See the whole plan"; "Open the talents window" no longer appears twice and the repeated Combat card is gone.
+- **Home:** "Take me to…" now comes with sell, repair, trainer and inn (bank and mailbox stay under "Other place…"); anyone who chose their own keeps them. In "How I'm doing", arranging and alerts are folded.
+- **Combat:** "Your last fall" shows only when there is one; the extra alerts and the full meter are under "More settings".
+- **Encyclopedia:** "One-click searches" shows yours and three done, with "See all".
+- **Total:** from 101 to 82 buttons in view on those pages; everything is still one tap away and search finds it.
+
+*Fixes*
+- **Boat schedules** and **your group's quests on the map** are saved as you leave them.
+- **"Reset all"** also restores the settings your page doesn't show and no longer leaves an error when redrawing the action bars.
+
+*To measure*
+- Every setting on every page is changed, saved, reloaded and reset in the test bench (513 of 513); 16 old accounts, one for each version since 1.4.6, enter today's and play 30 minutes without errors.
 
 ## 1.8.8 — Mazmorras y grupo (19/12/2026)
 

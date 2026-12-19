@@ -121,7 +121,7 @@ local function piezaBoton(b)
 	p = { atlas = {} }
 	-- 1.8.9 (paginas, bateria): un botón que no deja crear texturas (el banco da un comodín al que le falta) no tumba el repintado de
 	-- todas las barras: «Restablecer todos los ajustes» dejaba un error de Lua por esto.
-	local ok, forma = pcall(K.Forma, b, K.CORTE.casilla, "BACKGROUND", -8, b)
+	local ok, forma = N.Intentar("comodidades.barras.forma", K.Forma, b, K.CORTE.casilla, "BACKGROUND", -8, b)
 	if not ok then return nil end
 	p.forma = forma
 	p.borde = K.Borde(b, K.CORTE.casilla, "OVERLAY", b)
