@@ -8,6 +8,11 @@ docs/notas-<versión>/tablero.md, que se regenera solo.
 Cómo cuenta una escena a un módulo: el archivo de la escena nombra al módulo (`Alfa_Comercio`, `AlfaComercio`, `N.Viaje`...).
 Es una cuenta por nombre, no de líneas ejecutadas: sirve para saber dónde hay poco, no para jurar que algo está probado.
 
+1.9.0 (batería): además de contar escenas, dice qué archivos de Alfa NINGUNA escena nombra (`sin_nombrar`) y, con lo que
+deja BANCO_COBERTURA=<archivo.json> (tools/banco/run.py: un gancho de líneas de Lua), cuántas líneas de cada módulo corrieron
+de verdad (`por_lineas`). El segundo número es aproximado: las líneas «con código» se estiman leyendo el archivo (sin
+comentarios, sin líneas que solo cierran), y los paquetes de datos (guías, senderos, textos) no cuentan.
+
 Uso:
   python -I tools/cobertura.py            escribe el tablero y lo resume
   python -I tools/cobertura.py --prueba   autoprueba con un banco de mentira
@@ -106,7 +111,101 @@ def errores_del_juego() -> dict[str, int] | None:
     return out
 
 
-def armar(raiz: pathlib.Path = RAIZ, banco: pathlib.Path | None = None, juego: dict | None | bool = False) -> tuple[str, dict]:
+# ---------------------------------------------------------------------------
+# 1.9.0 (batería): lo que ninguna escena nombra, y las líneas que de verdad corrieron
+# ---------------------------------------------------------------------------
+DATOS = re.compile(r"^(Alfa_(Datos|Guias|Guides|Senderos|Viajes|Textos|Idioma|Ingles|Mazmorras_Consejos|Codex)|motor/Media)")
+
+
+def _fuentes(raiz: pathlib.Path) -> list[tuple[str, pathlib.Path]]:
+    """-> [(módulo, ruta)] de cada .lua propio de lógica (sin paquetes de datos ni textos)."""
+    out = []
+    for base in ("src", "motor"):
+        r = raiz / base
+        if not r.is_dir():
+            continue
+        for p in sorted(r.rglob("*.lua")):
+            rel = p.relative_to(raiz)
+            if "Idiomas" in rel.parts or p.name.startswith("Textos"):
+                continue
+            mod = rel.parts[1] if base == "src" else "motor/" + rel.parts[2]
+            if base == "motor" and len(rel.parts) < 4:
+                continue
+            if DATOS.match(mod):
+                continue
+            out.append((mod, p))
+    return out
+
+
+def sin_nombrar(raiz: pathlib.Path = RAIZ, banco: pathlib.Path | None = None) -> dict[str, list[str]]:
+    """-> {módulo: [archivos que ninguna escena (ni su ayudante) nombra]}. Por el nombre del archivo, como todo lo de aquí."""
+    banco = banco or raiz / "tools" / "banco"
+    todo = "\n".join(p.read_text(encoding="utf-8", errors="replace") for p in sorted(banco.glob("*.lua")))
+    out: dict[str, list[str]] = {}
+    for mod, p in _fuentes(raiz):
+        if not re.search(r"(?<![A-Za-z0-9_])" + re.escape(p.stem) + r"(?![A-Za-z0-9_])", todo):
+            out.setdefault(mod, []).append(p.relative_to(raiz).as_posix())
+    return out
+
+
+def lineas_con_codigo(texto: str) -> set[int]:
+    """Las líneas (desde 1) que probablemente llevan instrucciones: sin blancos, sin comentarios (de una línea ni de bloque)
+    y sin las que solo cierran (`end`, `}`, `)`, `else`...). Es una estimación."""
+    res: set[int] = set()
+    en_bloque = False
+    for i, linea in enumerate(texto.splitlines(), 1):
+        s = linea.strip()
+        if en_bloque:
+            if "]]" in s:
+                en_bloque = False
+            continue
+        if s.startswith("--[["):
+            en_bloque = "]]" not in s
+            continue
+        if not s or s.startswith("--"):
+            continue
+        s = re.sub(r"\s*--.*$", "", s) if '"' not in s and "'" not in s else s
+        if re.fullmatch(r"(end|else|do|then|repeat|\)|\}|\},?|end\)|end,|end\),?|\)\)|\}\)|end\}|else\s*\{?)[\s;,]*", s):
+            continue
+        res.add(i)
+    return res
+
+
+def por_lineas(raiz: pathlib.Path, golpes: dict[str, list[int]]) -> dict[str, dict]:
+    """-> {módulo: {"lineas": con código, "corridas": las que corrieron, "archivos": n, "sin_correr": [archivos con 0 %]}}.
+    `golpes` = lo que escribe BANCO_COBERTURA: {"Alfa_Bolsas/Bolsas.lua": [líneas que corrieron]}."""
+    fix = {k.replace("\\", "/").lower(): set(v) for k, v in golpes.items()}
+    out: dict[str, dict] = {}
+    for mod, p in _fuentes(raiz):
+        rel = p.relative_to(raiz).as_posix()
+        # (en el juego el nombre cargado es «Alfa_Mod/Archivo.lua»; el del motor, «Alfa/Mod/Archivo.lua»)
+        clave = rel[4:] if rel.startswith("src/") else rel[len("motor/"):]
+        corridas = fix.get(clave.lower(), set())
+        codigo = lineas_con_codigo(p.read_text(encoding="utf-8", errors="replace"))
+        d = out.setdefault(mod, {"lineas": 0, "corridas": 0, "archivos": 0, "sin_correr": []})
+        d["lineas"] += len(codigo)
+        d["corridas"] += len(codigo & corridas)
+        d["archivos"] += 1
+        if codigo and not (codigo & corridas):
+            d["sin_correr"].append(rel)
+    return out
+
+
+def cargar_golpes(rutas) -> dict[str, list[int]]:
+    """Junta uno o varios archivos de BANCO_COBERTURA."""
+    import json as _json
+    todo: dict[str, set] = {}
+    for r in rutas:
+        try:
+            for k, v in _json.loads(pathlib.Path(r).read_text(encoding="utf-8")).items():
+                todo.setdefault(k, set()).update(v)
+        except (OSError, ValueError):
+            pass
+    return {k: sorted(v) for k, v in todo.items()}
+
+
+def armar(raiz: pathlib.Path = RAIZ, banco: pathlib.Path | None = None, juego: dict | None | bool = False,
+          sinnom: dict | None = None, lineas: dict | None = None) -> tuple[str, dict]:
     banco = banco or raiz / "tools" / "banco"
     mods = modulos(raiz)
     por_mod, por_ver = cuenta_escenas(banco, mods)
@@ -132,16 +231,31 @@ def armar(raiz: pathlib.Path = RAIZ, banco: pathlib.Path | None = None, juego: d
     for v in versiones:
         d = por_ver.get(v, {"escenas": 0, "del_juego": 0})
         L.append(f"| {v} | {d['escenas']} | {d['del_juego']} | {(juego or {}).get(v, 0) if juego is not None else 'sin juego'} |")
+    if sinnom:
+        L += ["", "## Archivos que ninguna escena nombra", "",
+              "Por el nombre del archivo (1.9.0). No quiere decir que nadie los corra (muchas páginas se arman al abrir la "
+              "ventana), sino que ninguna escena los pide por su nombre: ahí hay que mirar primero.", ""]
+        total = sum(len(v) for v in sinnom.values())
+        L.append(f"{total} archivos en {len(sinnom)} módulos.")
+        L.append("")
+        for m, v in sorted(sinnom.items(), key=lambda x: (-len(x[1]), x[0])):
+            L.append(f"- {m}: " + ", ".join(pathlib.PurePosixPath(x).name for x in v[:12]) + ("..." if len(v) > 12 else ""))
+    if lineas:
+        L += ["", "## Líneas que corrieron de verdad", "",
+              "Con `BANCO_COBERTURA` (1.9.0), sobre las escenas de `tools/bateria.py`. Aproximado: las líneas «con código» "
+              "se estiman leyendo el archivo.", "", "| Módulo | Líneas | Corrieron | % | Archivos sin una línea corrida |", "|---|---:|---:|---:|---:|"]
+        for m, d in sorted(lineas.items(), key=lambda x: (x[1]["corridas"] / max(1, x[1]["lineas"]), x[0])):
+            L.append(f"| {m} | {d['lineas']} | {d['corridas']} | {100 * d['corridas'] // max(1, d['lineas'])} | {len(d['sin_correr'])} de {d['archivos']} |")
     L += ["", "## Lo que nunca debe pasar", "",
-          "`tools/banco/nunca.lua`: 10 reglas que corren al final de CADA escena (ratón, guardado, avisos, textos sin armar, "
-          "destino, ventanas, errores guardados, bloqueos, oro). Los botones clicados los cuenta `prueba_botones.lua`.", ""]
-    resumen = {"modulos": len(por_mod), "pocos": pocos, "escenas": sum(d["escenas"] for d in por_ver.values()),
+          "`tools/banco/nunca.lua`: 11 reglas que corren al final de CADA escena (ratón, guardado, avisos, textos sin armar, "
+          "destino, ventanas, errores guardados, bloqueos, oro, colores sin cerrar). Los botones clicados los cuenta `prueba_botones.lua`.", ""]
+    resumen = {"modulos": len(por_mod), "pocos": pocos, "sin_nombrar": sinnom, "por_lineas": lineas, "escenas": sum(d["escenas"] for d in por_ver.values()),
                "sin_ninguna": [m for m, e in por_mod.items() if not e], "version": version}
     return "\n".join(L) + "\n", resumen
 
 
 def escribir(raiz: pathlib.Path = RAIZ) -> tuple[pathlib.Path, dict]:
-    texto, resumen = armar(raiz)
+    texto, resumen = armar(raiz, sinnom=sin_nombrar(raiz))
     version = resumen["version"] or "dev"
     ruta = raiz / "docs" / f"notas-{version}" / "tablero.md"
     ruta.parent.mkdir(parents=True, exist_ok=True)

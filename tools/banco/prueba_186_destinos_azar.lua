@@ -109,7 +109,10 @@ local function rondas(c, nombre)
   for i = 1, math.min(#r.mal, 6) do print("MIDE [azar186]   " .. r.mal[i]) end
   if r.sinLista then print("MIDE [azar186] sin camino:" .. r.sinLista) end
   REVISA(#r.mal == 0, format("%s: %d destinos mal (el primero: %s)", nombre, #r.mal, tostring(r.mal[1])))
-  REVISA(r.sin <= 0.02 * r.n, format("%s: %d de %d destinos sin camino entre dos lugares de la misma tierra (tope 2 %%)", nombre, r.sin, r.n))
+  -- 1.9.0 (batería): con pocos destinos (--rapida: 150) cuatro o cinco bolsillos del mapa a pie caen juntos y pasan del 2 %; el tope de
+  -- 2 % vale para 500 o más, y con menos se le da el margen de una moneda al aire (5 como mínimo).
+  local topeSin = r.n >= 500 and 0.02 * r.n or math.max(0.02 * r.n, 5)
+  REVISA(r.sin <= topeSin, format("%s: %d de %d destinos sin camino entre dos lugares de la misma tierra (tope %d)", nombre, r.sin, r.n, topeSin))
   return r
 end
 

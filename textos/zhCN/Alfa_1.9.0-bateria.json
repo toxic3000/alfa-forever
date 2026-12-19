@@ -1,0 +1,23 @@
+{
+ "La flecha al bajar de un barco": "下船时的箭头",
+ "Con una meta puesta, baja de un barco o de un zepelín y mira la flecha.": "设好目标后,从船或飞艇上下来,看看箭头。",
+ "¿La flecha te llevó sola, sin esperar al mapa a pie?": "箭头是否自己带路,没有等步行地图?",
+ "Lya en un grupo de verdad": "真实队伍里的莉娅",
+ "Juega unos minutos en un grupo de dos o más personas.": "在两人或更多人的队伍里玩几分钟。",
+ "¿Lya habló poco y sin estorbar?": "莉娅说得少,没有打扰吗?",
+ "Abrir el banco con las bolsas llenas": "背包装满时打开银行",
+ "Habla con el banquero con las bolsas llenas y mira cuánto tarda en abrir.": "背包装满时与银行职员对话,看打开要多久。",
+ "¿Se abrió al momento, sin tirón?": "是否立刻打开,没有卡顿?",
+ "El consejo largo de un jefe": "首领的长建议",
+ "En una mazmorra, abre el mapa de Alfa y toca un jefe que tenga mucho consejo.": "在地下城里打开 Alfa 地图,点一个建议很长的首领。",
+ "¿El consejo se leyó entero, dentro de su caja?": "建议是否完整显示在框内?",
+ "Las páginas nuevas de la 1.8.9": "1.8.9 的新页面",
+ "Abre Talentos, Inicio, Cómo voy, Combate y la Enciclopedia, con tu tamaño de letra.": "用你的字号打开天赋、首页、进度、战斗和百科。",
+ "¿Se ven completas, sin textos cortados?": "是否完整显示,没有被截断的文字?",
+ "El aviso de registro de misiones lleno": "任务日志已满的提示",
+ "Se marca solo al llenarse tu registro de misiones.": "任务日志满时会自动标记。",
+ "El aviso de una carta que vence pronto": "信件即将过期的提示",
+ "Se marca solo cuando tengas una carta por vencer en el buzón.": "邮箱里有信件即将过期时会自动标记。",
+ "La tecla libre que Alfa te ofrece": "Alfa 提供的空闲按键",
+ "Se marca sola cuando aceptes o rechaces la tecla que Alfa te ofrece.": "接受或拒绝所提供的按键时会自动标记。"
+}

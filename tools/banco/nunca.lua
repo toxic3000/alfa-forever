@@ -2,7 +2,7 @@
 --
 -- Cada escena revisa lo suyo; nadie revisaba, en todas a la vez, cosas como «un aviso sin manera de salir» o
 -- «un marco que toma el clic y no se ve». PRUEBA_FIN (comun.lua) llama NUNCA_FIN() al terminar CADA escena y corre
--- estas 10 reglas sobre lo que quedó en pie. Una regla que no aplica en la escena (no existe el módulo) no cuenta.
+-- estas 11 reglas sobre lo que quedó en pie. Una regla que no aplica en la escena (no existe el módulo) no cuenta.
 --   N1 raton        ningún marco de Alfa toma el clic o la rueda sin verse (RATON_BARRIDO)
 --   N2 guardado     nada de lo guardado es algo que el juego no puede guardar (N.RevisarGuardado)
 --   N3 aviso        todo aviso importante trae botón o «dónde» (K.AvisosSinQueHacer)
@@ -13,10 +13,12 @@
 --   N8 errores      ninguna falla de Lua guardada por Alfa (N.Errores: «attempt to…», «bad argument»…)
 --   N9 bloqueos     ninguna acción bloqueada por el juego
 --   N10 oro         el oro de la sesión (N.Oro) nunca es un número roto
+--   N11 colores     ningún texto visible de Alfa abre un color («|cff…» o «|cn…:») y no lo cierra con «|r» (1.9.0): en el juego
+--                   el color se le pega a lo que se escriba después (el siguiente renglón, la siguiente línea del chat)
 -- Se apaga una regla (o todas) en una escena que lo hace a propósito, en su cabecera:
 --   -- banco: BANCO_NUNCA=raton,texto      (o  BANCO_NUNCA=todas  para apagarlas todas)
 -- Nunca para tapar un error de Alfa: la razón va en la misma cabecera.
-local NOMBRES = { "raton", "guardado", "aviso", "avisos", "texto", "flecha", "ventana", "errores", "bloqueos", "oro" }
+local NOMBRES = { "raton", "guardado", "aviso", "avisos", "texto", "flecha", "ventana", "errores", "bloqueos", "oro", "colores" }
 
 local function apagadas()
   local e = os and os.getenv and os.getenv("BANCO_NUNCA") or ""
@@ -96,6 +98,38 @@ REGLAS.texto = function(p)
             visto = visto + 1
             if visto <= 5 then
               p[#p + 1] = ("texto sin armar (%s) «%s» en %s"):format(que, tostring(rawget(c, "_text")):sub(1, 50), RATON_NOMBRE and RATON_NOMBRE(f) or "?")
+            end
+          end
+        end
+      end
+    end
+  end
+end
+
+-- 1.9.0 (N11): los colores que se abren y no se cierran. Cuenta «|cXXXXXXXX» y «|cn<nombre>:» contra «|r».
+local function coloresSinCerrar(s)
+  if type(s) ~= "string" or (issecretvalue and issecretvalue(s)) then return nil end
+  local limpio = s:gsub("||", "")
+  local abre = 0
+  for _ in limpio:gmatch("|c%x%x%x%x%x%x%x%x") do abre = abre + 1 end
+  for _ in limpio:gmatch("|cn[%w_]+:") do abre = abre + 1 end
+  local cierra = 0
+  for _ in limpio:gmatch("|r") do cierra = cierra + 1 end
+  if abre > cierra then return abre - cierra end
+  return nil
+end
+NUNCA_COLORES_SIN_CERRAR = coloresSinCerrar -- (para prueba_190_nunca)
+REGLAS.colores = function(p)
+  local visto = 0
+  for _, f in ipairs(ALL_FRAMES()) do
+    if rawget(f, "_shown") and RATON_DE_ALFA and RATON_DE_ALFA(f) and f:IsVisible() then
+      for _, c in ipairs(rawget(f, "_children") or {}) do
+        if rawget(c, "_kind") == "FontString" and rawget(c, "_shown") then
+          local n = coloresSinCerrar(rawget(c, "_text"))
+          if n then
+            visto = visto + 1
+            if visto <= 5 then
+              p[#p + 1] = ("color sin cerrar (%d) en «%s» de %s"):format(n, tostring(rawget(c, "_text")):gsub("|", "¦"):sub(1, 60), RATON_NOMBRE and RATON_NOMBRE(f) or "?")
             end
           end
         end

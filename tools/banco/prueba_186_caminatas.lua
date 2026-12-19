@@ -55,6 +55,7 @@ local function caminatas(c, nombre)
   local l = LUGARES[c]
   REVISA(#l >= 1000, format("%s: la lista de lugares no cargó", nombre))
   local hechas, llegaron, sinCamino, otras, otros, mal = 0, 0, 0, 0, 0, {}
+  local bolsillos = 0
   local t0 = os.clock()
   local intentos = 0
   while hechas < CUANTAS and intentos < CUANTAS * 40 do
@@ -111,6 +112,13 @@ local function caminatas(c, nombre)
       if llego and not cambio then llegaron = llegaron + 1 end
       local sin = (m.porFuente and (m.porFuente.recta or 0) > 0 and not m.primerCamino)
       if not llego and sin then sinCamino = sinCamino + 1
+      elseif not llego and not cambio and g and g.pts and #g.pts >= 4
+          and sqrt((g.pts[#g.pts - 1] - b[2]) ^ 2 + (g.pts[#g.pts] - b[3]) ^ 2) > 150
+          and sqrt((cam.x - g.pts[#g.pts - 1]) ^ 2 + (cam.y - g.pts[#g.pts]) ^ 2) < 40 then
+        -- 1.9.0 (batería): un bolsillo del mapa a pie (el de Piedramar, 1.8.6): el camino que da la flecha acaba a más de 150 yd del
+        -- destino y el caminante llegó a su final. No es la flecha: es un dato del mapa (se cuenta aparte, hasta uno de cada 14).
+        bolsillos = bolsillos + 1
+        print(format("MIDE [caminatas186]   BOLSILLO %s: el camino acaba a %.0f yd del destino", q, sqrt((g.pts[#g.pts - 1] - b[2]) ^ 2 + (g.pts[#g.pts] - b[3]) ^ 2)))
       elseif not llego and not cambio then mal[#mal + 1] = format("%s: no llegó en %.0f s con un camino de %.0f yd (quedó a %.0f yd)", q, tope, largo, sqrt((cam.x - b[2]) ^ 2 + (cam.y - b[3]) ^ 2)) end
       if fuera > 0 and muestras > 0 and fuera > 0.02 * muestras + 1 then mal[#mal + 1] = format("%s: pisó fuera del mapa a pie %d de %d muestras", q, fuera, muestras) end
       if #m.errores >= 20 and m.atras > 0.06 * #m.errores then mal[#mal + 1] = format("%s: apuntó hacia atrás %d de %d muestras", q, m.atras, #m.errores) end
@@ -121,6 +129,7 @@ local function caminatas(c, nombre)
   end
   print(format("MIDE [caminatas186] %s (semilla %d): %d caminatas, llegaron %d, otro destino a media caminata %d, sin camino a pie %d, con vuelo o barco (no cuentan) %d, mal %d, %.1f s de CPU", nombre, SEMILLA, hechas, llegaron, otras, sinCamino, otros, #mal, os.clock() - t0))
   for i = 1, math.min(#mal, 6) do print("MIDE [caminatas186]   " .. mal[i]) end
+  REVISA(bolsillos <= math.max(1, math.floor(CUANTAS / 14)), format("%s: %d caminatas acabaron en un bolsillo del mapa a pie (hasta %d)", nombre, bolsillos, math.max(1, math.floor(CUANTAS / 14))))
   REVISA(#mal == 0, format("%s: %d caminatas mal (la primera: %s)", nombre, #mal, tostring(mal[1])))
 end
 

@@ -2,7 +2,7 @@
 -- Prueba de la 1.8.3 (mejora 48): lo que nunca debe pasar, en todas las escenas (tools/banco/nunca.lua).
 -- El guardián corre al final de CADA escena (PRUEBA_FIN → NUNCA_FIN). Esta escena lo apaga para sí (cabecera) y le pone
 -- delante, a propósito, cada cosa que no debe pasar; tiene que dar la regla correcta, y limpio cuando no hay nada.
---   U1 limpio: sin nada puesto, las 10 reglas corren y ninguna da problema
+--   U1 limpio: sin nada puesto, las 11 reglas corren y ninguna da problema
 --   U2 un texto sin armar («%d») en un marco de Alfa: la regla «texto»
 --   U3 un marco de Alfa que toma el clic y no se ve: la regla «raton»
 --   U4 un aviso importante sin qué hacer: la regla «aviso»
@@ -27,9 +27,9 @@ local puestos = {}
 local deAlfa = RATON_DE_ALFA
 RATON_DE_ALFA = function(f) return puestos[f] or deAlfa(f) end
 
-PASO("U1: limpio, las 10 reglas corren y ninguna da problema", function()
+PASO("U1: limpio, las 11 reglas corren y ninguna da problema", function()
   local n, por, cuantas = reglas()
-  REVISA(n == 10, "corrieron " .. n .. " reglas en vez de 10")
+  REVISA(n == 11, "corrieron " .. n .. " reglas en vez de 11")
   REVISA(cuantas == 0, "sin nada puesto hay problemas: " .. table.concat((function() local t = {} for _, v in pairs(por) do t[#t + 1] = v end return t end)(), " // "))
 end)
 
@@ -89,7 +89,7 @@ end)
 PASO("U6: apagar una regla en la cabecera la salta", function()
   N.AnotarError("Interface/AddOns/Alfa_Nucleo/Prueba.lua:2: attempt to call a nil value (prueba nunca, otra)")
   local n, por = reglas({ errores = true })
-  REVISA(n == 9 and por.errores == nil, "apagada «errores» sigue corriendo o cuenta mal (" .. n .. ")")
+  REVISA(n == 10 and por.errores == nil, "apagada «errores» sigue corriendo o cuenta mal (" .. n .. ")")
 end)
 
 RATON_DE_ALFA = deAlfa

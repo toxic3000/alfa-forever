@@ -1,0 +1,138 @@
+{
+ "nota": "Lo que las baterías de cada versión encontraron DE VERDAD (de las notas docs/notas-1.8.2 a 1.8.9 y de la 1.9.0), para el informe de tools/bateria.py. estado: arreglado | anotado (visto y apuntado, sin arreglar). Un número de casos que nunca falló no se anota: eso lo cuenta el informe.",
+ "versiones": {
+  "1.8.2": {
+   "baterias": "40 partidas al azar con la flecha",
+   "hallazgos": [
+    {
+     "que": "La flecha de una misión de Forever se perdía al cambiar de zona o tras un /reload (la meta desaparecía)",
+     "modulo": "motor/Viaje",
+     "estado": "arreglado",
+     "escena": "prueba_182_azar_flecha"
+    },
+    {
+     "que": "La flecha volvía a buscar el camino sin que te movieras, y a veces «pedía buscar y no buscaba nada»",
+     "modulo": "motor/Viaje",
+     "estado": "arreglado",
+     "escena": "prueba_182_azar_flecha"
+    }
+   ]
+  },
+  "1.8.3": {
+   "baterias": "lo que nunca debe pasar (10 reglas en todas las escenas), errores escondidos, tablero de cobertura",
+   "hallazgos": [
+    {
+     "que": "El aviso «Ya puedes aprender a montar» no decía dónde verlo",
+     "modulo": "Alfa_Inicio",
+     "estado": "arreglado",
+     "escena": "prueba_183_nunca"
+    },
+    {
+     "que": "Una clave de «avisos que aprenden» quedaba con una «é» cortada y rompía lo guardado en 6 escenas",
+     "modulo": "Alfa_Nucleo",
+     "estado": "arreglado",
+     "escena": "prueba_183_nunca"
+    },
+    {
+     "que": "8 avisos importantes viejos salen sin botón ni «dónde» (Te atacan, Misión de escolta, Misión con tiempo, Saca del banco...); la regla solo falla con uno nuevo",
+     "modulo": "Alfa_Nucleo",
+     "estado": "anotado",
+     "escena": "nunca.lua (AVISOS_VIEJOS)"
+    }
+   ]
+  },
+  "1.8.4": {
+   "baterias": "la PC lenta (todo cuesta el doble) y un tope de milisegundos por página",
+   "hallazgos": [
+    {
+     "que": "Una pantalla de carga con la PC lenta daba un cuadro de 136 ms (la recogida de basura iba de un jalón)",
+     "modulo": "Alfa_Nucleo",
+     "estado": "arreglado",
+     "escena": "prueba_184_pc_lenta"
+    },
+    {
+     "que": "Talentos (66 ms) e Inicio (44 ms) pasan del tope de 40 ms por página al abrirse; sus topes quedaron anotados",
+     "modulo": "Alfa_Builds",
+     "estado": "anotado",
+     "escena": "prueba_184_paginas"
+    }
+   ]
+  },
+  "1.8.5": {
+   "baterias": "100 misiones de Forever al azar, el registro lleno, los cuadros en 10 idiomas",
+   "hallazgos": []
+  },
+  "1.8.6": {
+   "baterias": "la flecha en las ciudades y 500 destinos al azar por continente",
+   "hallazgos": [
+    {
+     "que": "10 destinos de 1 000 sin camino a pie: el bolsillo de Piedramar (Pantano de las Penas) queda encerrado en los datos del mapa",
+     "modulo": "motor/Viaje",
+     "estado": "anotado",
+     "escena": "prueba_186_destinos_azar"
+    }
+   ]
+  },
+  "1.8.7": {
+   "baterias": "bolsas llenas, banco y subasta con 200 objetos, el correo que vence",
+   "hallazgos": [
+    {
+     "que": "La subasta se quedaba en 120 de tus 200 subastas (faltaban 80 en «Tus subastas» y en el valor)",
+     "modulo": "Alfa_Comercio",
+     "estado": "arreglado",
+     "escena": "prueba_187_subasta_200"
+    },
+    {
+     "que": "Un saqueo (40 cambios en 2 s) repetía el análisis de las bolsas 40 veces (el cuadro más largo bajó de 135 a 67 ms)",
+     "modulo": "Alfa_Bolsas",
+     "estado": "arreglado",
+     "escena": "prueba_187_bateria_bolsas_llenas"
+    }
+   ]
+  },
+  "1.8.8": {
+   "baterias": "una mazmorra entera con secretos, el grupo de 5 y las tiradas",
+   "hallazgos": []
+  },
+  "1.8.9": {
+   "baterias": "16 cuentas por versión y 513 ajustes de ida y vuelta",
+   "hallazgos": [
+    {
+     "que": "«Horarios de barcos» y «Misiones de tu grupo en el mapa» no se guardaban: al volver a entrar la capa del mapa los volvía a encender",
+     "modulo": "Alfa_Rutas",
+     "estado": "arreglado",
+     "escena": "prueba_189_ajustes_todos"
+    },
+    {
+     "que": "«Restablecer todos los ajustes» no regresaba los que hoy no aplican a tu personaje",
+     "modulo": "motor/UI",
+     "estado": "arreglado",
+     "escena": "prueba_189_ajustes_todos"
+    },
+    {
+     "que": "«Restablecer todos» dejaba un error de Lua al repintar las barras de acción",
+     "modulo": "Alfa_Comodidades",
+     "estado": "arreglado",
+     "escena": "prueba_189_ajustes_todos"
+    }
+   ]
+  },
+  "1.9.0": {
+   "baterias": "la corrida larga, las combinaciones, la regla de colores y el motor casi sin escenas",
+   "hallazgos": [
+    {
+     "que": "En el Este, un camino a pie de 121 yd que sale en sentido contrario al destino (acaba a 906 yd de un destino que está a 867): el caminante llega a su final y se queda. Semilla 7 de las caminatas, el mismo bolsillo del mapa a pie de Piedramar; la prueba lo cuenta aparte (hasta uno de cada 14) y queda apuntado para el mapa de senderos",
+     "modulo": "motor/Viaje",
+     "estado": "anotado",
+     "escena": "prueba_186_caminatas"
+    },
+    {
+     "que": "Con la letra grande, el ruso deja 36 textos cortados o fuera de su caja en 7 páginas (Lya, Mis oficios, Curación, Acerca de, guía...): «Сказанные фразы», «Наборы», «Профессии и золото»; el alemán y el español salen limpios",
+     "modulo": "Alfa_Nucleo",
+     "estado": "anotado",
+     "escena": "prueba_190_combinaciones"
+    }
+   ]
+  }
+ }
+}
