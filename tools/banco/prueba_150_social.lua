@@ -293,14 +293,14 @@ PASO("U43: los lugares de «Buscar cerca» en Hoy los eliges tú", function()
   REVISA(P.RapidosElegidos and P.ElegirRapido and P.MenuRapidos, "faltan los lugares elegibles (Inicio.lua)")
   if not P.ElegirRapido then return end
   local antes = N.Get("inicio", "cercaRapidos")
-  REVISA(N.AjusteDeFabrica("inicio.cercaRapidos") == "vendor,repair,class,bank,innkeeper,mailbox", "los de fábrica no son los de la portada (1.5.9)")
+  REVISA(N.AjusteDeFabrica("inicio.cercaRapidos") == "vendor,repair,class,innkeeper", "los de fábrica no son los de la portada (1.8.9)")
   REVISA(P.ElegirRapido("auction") == true, "no puso la subasta")
   local l = P.RapidosElegidos()
-  REVISA(l[#l] == "auction" and #l == 7, "la subasta no quedó al final")
+  REVISA(l[#l] == "auction" and #l == 5, "la subasta no quedó al final")
   REVISA(P.ElegirRapido("vendor") == false, "no quitó el vendedor")
   l = P.RapidosElegidos()
-  REVISA(l[1] == "repair" and #l == 6, "quitar el vendedor no lo quitó")
-  for _, t in ipairs({ "flight", "food", "stable" }) do P.ElegirRapido(t) end
+  REVISA(l[1] == "repair" and #l == 4, "quitar el vendedor no lo quitó")
+  for _, t in ipairs({ "flight", "food", "stable", "bank" }) do P.ElegirRapido(t) end
   REVISA(P.ElegirRapido("arrows") == false and #P.RapidosElegidos() == 8, "pasó de 8 lugares")
   N.Set("inicio", "cercaRapidos", "bank")
   REVISA(P.ElegirRapido("bank") == true and P.RapidosElegidos()[1] == "bank", "dejó la fila vacía")

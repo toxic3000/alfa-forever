@@ -34,6 +34,16 @@ local type, ipairs, tostring, pcall = type, ipairs, tostring, pcall
 local format, floor, ceil, max, concat = string.format, math.floor, math.ceil, math.max, table.concat
 
 local function encendido() return N.Ajuste(M.ID .. ".horarios") ~= false end
+-- 1.8.9 (paginas, bateria): apagar «Horarios de barcos y zepelines en el mapa» en la página no se guardaba: al volver a entrar, la capa del mapa (que manda) lo
+-- encendía otra vez. Lo que eliges en la página es tu elección de la capa (GuardarCapa); lo que la capa le dice al ajuste
+-- (el modo limpio) no se vuelve elección tuya.
+local desdeCapa = false
+N.Escuchar("SETTING_CHANGED", function(ruta)
+	if desdeCapa or ruta ~= M.ID .. ".horarios" then return end
+	local Mu = rawget(_G, "AlfaMundo")
+	if type(Mu) == "table" and type(Mu.GuardarCapa) == "function" then pcall(Mu.GuardarCapa, CAPA, encendido()) end
+end)
+
 -- 1.5.0: los horarios son de Alfa (N.Viaje.Horarios: mismos nombres que los del motor)
 local function TR()
 	local V = N.Viaje
@@ -251,6 +261,6 @@ N.AlConectar(function()
 	if type(Mu) == "table" and type(Mu.RegistrarCapa) == "function" then
 		pcall(Mu.RegistrarCapa, { id = CAPA, grupo = L["Viajes"], nombre = L["Barcos y zepelines"],
 			ayuda = L["Cada muelle con cuánto falta para que llegue."], color = "acento", activa = encendido(),
-			alCambiar = function(on) N.PonerAjuste(M.ID .. ".horarios", on and true or false) Bc.Pintar() end })
+			alCambiar = function(on) desdeCapa = true N.PonerAjuste(M.ID .. ".horarios", on and true or false) desdeCapa = false Bc.Pintar() end })
 	end
 end)

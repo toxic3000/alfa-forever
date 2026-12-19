@@ -57,6 +57,7 @@ manada	manada.botinCompartir	Compartir mi clase y nivel	Tu hermandad sabe tu cla
 manada	manada.guaridasMapa	Guaridas en el mapa	En el mapa del mundo, cada zona con lobos dice cuántos hay en cada guarida.
 manada	manada.guaridasMinimapa	Guaridas en el minimapa	La misma marca de las guaridas también en el minimapa, cuando la zona queda a la vista.
 manada	manada.calendario	El calendario de la manada	Las citas de los próximos siete días, acomodadas por día.
+builds		Avisos de talentos y entrenador	Qué talento poner, qué hechizos entrenar y los rangos viejos de tus barras.
 builds	builds.aviso	Avisarme del talento que toca	Al subir de nivel (y al entrar, si te quedan puntos), un aviso dice qué talento poner, con el botón para aplicarlo.
 builds	builds.escalaAuto	Comparar equipo con mi plan de talentos	Al elegir un plan de talentos, las flechas de mejora de tus bolsas valoran lo que ese plan necesita.
 builds	qol.levelUpSpells	Avisar los hechizos nuevos para entrenar	Al subir de nivel, un aviso dice qué aprender, cuánto cuesta y con qué entrenador, con el botón Llévame.
@@ -97,11 +98,11 @@ combate	combate.amenazaSonido	Con sonido
 combate	combate.resumen	Resumen al terminar cada pelea	Una tarjeta al terminar: cuánto duró, tu daño y tu curación por segundo y lo que más te pegó. Apagado, tu última pelea se guarda igual y la ves aquí arriba o en el menú del medidor.
 combate	combate.resumenMin	Solo peleas de al menos	En grupo o en una instancia.
 combate	combate.resumenMinSolo	Yendo solo, peleas de al menos	Cuando vas solo por el mundo, así no sale tras cada enemigo.
+combate	combate.recargas	Recargas largas	Tus habilidades que tardan en volver, en una barra discreta con lo que les falta.
+combate		Desde cuántos segundos	
 combate	combate.caida	Al caer, lo que te tumbó	Si mueres en una pelea, un aviso con el golpe final, lo que más te pegó y cuánto se podía evitar. Apagado, se guarda igual y lo ves aquí arriba.
 combate	combate.vieneUno	Aviso si viene uno más	En pelea, yendo solo por el mundo, un pulso en el borde y un sonido corto si un enemigo nuevo va por ti. Necesita las placas de nombre de enemigos.
 combate	combate.puedoCon	¿Puedo con esto?	Al apuntar a un enemigo fuera de pelea, en su cuadro: cuántos hay cerca de él en pantalla, y en rojo si son más de los que aguantas. Necesita las placas de nombre de enemigos.
-combate	combate.recargas	Recargas largas	Tus habilidades que tardan en volver, en una barra discreta con lo que les falta.
-combate		Desde cuántos segundos	
 combate	combate.marcaMision	Marcar a quien te falta para una misión	Un ícono de misión en la placa de nombre de los enemigos y personajes que todavía necesitas para una misión de tu registro. En mazmorras el juego oculta esos datos y no se marcan.
 combate	combate.marcaMisionBrillo	Con un brillo suave	Además del ícono, un brillo dorado que late alrededor de su barra.
 combate		Cuándo sale la gráfica	Automático: sola en grupo, en banda y en mazmorras; yendo solo, no. También con /alfa dps.

@@ -321,7 +321,7 @@
 "inicio.buffCada": 10,
 "inicio.buffQueda": 0,
 "inicio.camino": true,
-"inicio.cercaRapidos": "vendor,repair,class,bank,innkeeper,mailbox",
+"inicio.cercaRapidos": "vendor,repair,class,innkeeper",
 "inicio.comidaAviso": true,
 "inicio.comidaMin": 5,
 "inicio.contexto": true,

@@ -38,7 +38,7 @@ local ui = {}         -- estado de la página (plegados, mensajes)
 local function nivel() return N.Cliente.Legible(UnitLevel("player")) or 1 end
 local function nivelDe(i) return 9 + i end
 
-local PLAN_VISIBLE = 6 -- talentos que siguen, a la vista antes de "Ver todo el plan"
+local PLAN_VISIBLE = 4 -- talentos que siguen, a la vista antes de "Ver todo el plan" (1.8.9: eran 6)
 
 local NOMBRE_ARMAS = { ["2h"] = L["Arma de dos manos"], dual = L["Dos armas"], escudo = L["Arma y escudo"] }
 
@@ -611,11 +611,7 @@ end
 -- La vista Talentos
 ---------------------------------------------------------------------------
 
--- Las ayudas de combate son del área de combate (su página "combate").
-local function hayCombate() return N.ModuloPorId and N.ModuloPorId("combate") ~= nil end
-local function abrirCombate()
-	if AlfaCombate and AlfaCombate.Abrir then AlfaCombate.Abrir() else N.Abrir("combate") end
-end
+-- (1.8.9: las ayudas de combate son de su página «combate»; aquí ya no hay tarjeta.)
 
 local function interruptor(clave)
 	return function(fila) return K.Interruptor(fila, { clave = clave }) end
@@ -719,8 +715,24 @@ local function construirTalentos()
 	ui.domarNota = g:Agregar(parrafo(g, "nota", "textoSuave"))
 	ui.domar = g:Agregar(K.Rejilla(g, { min = 260, gap = ESP.base }), { espacio = ESP.s })
 	t:AgregarBloque(g)
-	-- 7. Avisos
+	-- 7. Avisos. 1.8.9 (paginas, T1): cuatro interruptores que casi nadie toca van plegados bajo un solo renglón con «Más»;
+	-- el buscador los despliega al llegar a uno (g.alfaDesplegar).
+	local avResumen = K.GrupoAjustes(t.Extra, {})
+	local botonAvisos
+	avResumen:Fila({ titulo = L["Avisos de talentos y entrenador"], texto = L["Qué talento poner, qué hechizos entrenar y los rangos viejos de tus barras."],
+		control = function(fila)
+			botonAvisos = K.Boton(fila, L["Más"], function()
+				ui.masAvisos = not ui.masAvisos
+				P.Rehacer()
+			end, { tipo = "secundario", uso = "builds.avisosMas" })
+			return botonAvisos
+		end })
 	local av = K.GrupoAjustes(t.Extra, { titulo = L["Avisos"] })
+	av.alfaDesplegar = function()
+		if ui.masAvisos then return end
+		ui.masAvisos = true
+		P.Rehacer()
+	end
 	av:Fila({ titulo = L["Avisarme del talento que toca"], control = interruptor("builds.aviso"),
 		texto = L["Al subir de nivel (y al entrar, si te quedan puntos), un aviso dice qué talento poner, con el botón para aplicarlo."] })
 	av:Fila({ titulo = L["Comparar equipo con mi plan de talentos"], control = interruptor("builds.escalaAuto"),
@@ -733,7 +745,13 @@ local function construirTalentos()
 		av:Fila({ titulo = L["Avisar rangos viejos en tus barras"], control = interruptor("qol.oldRanks"),
 			texto = L["Cuando aprendes un rango nuevo, un aviso ofrece cambiarlo en tus barras."] })
 	end
-	ui.avisos = t:AgregarBloque(av, { espacio = ESP.xl })
+	ui.avisosResumen = t:AgregarBloque(avResumen, { espacio = ESP.xl })
+	ui.avisos = t:AgregarBloque(av, { espacio = ESP.m })
+	local refrescarAv = av.Refrescar
+	function av:Refrescar()
+		K.Mostrar(self, ui.masAvisos == true)
+		if ui.masAvisos then refrescarAv(self) end
+	end
 
 	local function llenar()
 		local e = M.Estado()
@@ -751,9 +769,11 @@ local function construirTalentos()
 		-- 3.
 		K.Mostrar(ui.arbol, hay or e.vivo ~= nil)
 		ui.lienzo:Set(e)
+		-- 1.8.9 (T2): si lo de arriba ya trae ese mismo botón, aquí no se repite.
+		local yaArriba = type(d) == "table" and type(d.accion) == "table" and d.accion.alClic == abrirVentanaJuego
 		ui.arbol.Seccion:Set(L["Tu árbol"], {
 			cuenta = (e.st and not e.foto) and format("%d/%d", e.st.hechos, e.st.total) or nil,
-			enlace = { texto = L["Abrir la ventana de talentos"], alClic = abrirVentanaJuego, seguro = seguroTalentos },
+			enlace = (not yaArriba) and { texto = L["Abrir la ventana de talentos"], alClic = abrirVentanaJuego, seguro = seguroTalentos } or nil,
 		})
 		-- 4. Lo que sigue, los primeros PLAN_VISIBLE; lo hecho y lo de
 		-- después se ven con "Ver todo el plan".
@@ -804,10 +824,7 @@ local function construirTalentos()
 				insignias = n > 0 and { { n == 1 and L["1 importado"] or format(L["%d importados"], n), "neutro" } } or nil,
 				alClic = function() P.Ir("compartir") end },
 		}
-		if hayCombate() then
-			mas[#mas + 1] = { icono = "ic-alerta", titulo = L["Ayudas de combate"], texto = L["Qué presionar y en qué orden, avisos de reacción, la barra de golpe y el medidor de daño."],
-				alClic = abrirCombate }
-		end
+		-- 1.8.9 (T4): la tarjeta «Ayudas de combate» se fue: es la página Combate, que ya está en el menú de Alfa.
 		ui.mas:Llenar(mas)
 		-- 6b. Domar para enseñar (1.5.7, C1): con los datos de Alfa (se cargan aquí, fuera de combate).
 		local Dm = M.Domar
