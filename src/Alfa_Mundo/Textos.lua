@@ -355,7 +355,7 @@ M.EN = {
 	["En esta página, cuánto llevas descubierto de cada zona de tu continente y lo que te falta."] = "On this page, how much of each zone on your continent you've discovered and what's left.",
 	-- 1.3.7c: tu camino de hoy (Rastro.lua) y la distancia de los pines (DistanciaPines.lua)
 	["Tu camino de hoy"] = "Your trail today",
-	["Por dónde pasaste hoy, como un rastro de puntitos: tenues los de la mañana, vivos los de hace poco, y una huella donde empezaste."] = "Where you went today, as a trail of dots: faint ones from the morning, bright ones from a moment ago, and a paw print where you started.",
+	["Por dónde pasaste hoy en puntitos (tenues los de la mañana) y una huella donde empezaste. Ayer, apenas marcado, y los tramos que la flecha rodea porque te atoraste."] = "Where you walked today as little dots (the morning's faded) and a footprint where you started. Yesterday barely marked, and the stretches the arrow goes around because you got stuck.",
 	["La distancia en el cuadro de los pines"] = "Distance in pin tooltips",
 	["Al pasar el ratón por un pin del minimapa o de los mapas: a cuántas yardas está y hacia dónde."] = "When you hover a pin on the minimap or the maps: how many yards away it is and in which direction.",
 	["Aquí mismo"] = "Right here",
@@ -497,7 +497,17 @@ M.EN["Caíste aquí a las %s."] = "You fell here at %s."
 M.EN["Caíste aquí hoy."] = "You fell here today."
 M.EN["Te tumbó: %s."] = "What took you down: %s."
 M.EN["Dónde caíste hoy"] = "Where you fell today"
-M.EN["Una calavera tenue donde caíste hoy, con la hora y qué te tumbó. Se borra con tu camino del día."] = "A faint skull where you fell today, with the time and what took you down. It clears with your trail of the day."
+M.EN["Una calavera tenue donde caíste, con la hora y qué te tumbó. Las de otros días de la semana salen más chicas."] = "A faint skull where you fell, with the time and what took you down. Skulls from other days this week are smaller."
+-- 1.8.6 (mapa): los tramos que la flecha rodea y las caídas de la semana
+M.EN["Caíste aquí %d veces esta semana (la última, el %s)."] = "You fell here %d times this week (the last on %s)."
+M.EN["Caíste aquí el %s."] = "You fell here on %s."
+M.EN["Aquí caíste %d veces esta semana."] = "You fell here %d times this week."
+M.EN["Esta semana has caído aquí %d veces."] = "You have fallen here %d times this week."
+M.EN["Aquí te atoraste"] = "You got stuck here"
+M.EN["La flecha lo rodea %d min más."] = "The arrow goes around it for %d more min."
+M.EN["Clic: ya puedo pasar, que la flecha lo use otra vez."] = "Click: I can pass now, let the arrow use it again."
+M.EN["Tramos abiertos"] = "Paths reopened"
+M.EN["La flecha vuelve a usar esos tramos."] = "The arrow uses those paths again."
 M.EN["Abrir el mapa del juego"] = "Open the game's map"
 M.EN["Capas de Alfa en el mapa del juego"] = "Alfa layers on the game's map"
 -- 1.8.3 (23): el mapa, con lo que se usa

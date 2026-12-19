@@ -416,11 +416,11 @@ motor(G_GUIA, "guia.vuelo", ID .. ".vueloEnMapa", L["Tu vuelo en el mapa"],
 	L["Mientras vuelas en grifo, la línea de tu viaje en el mapa de Alfa: por dónde vas y dónde aterrizas."],
 	MAPA .. "flightmaster", "success", { esencial = true, propia = true })
 motor(G_GUIA, "guia.rastro", ID .. ".rastro", L["Tu camino de hoy"],
-	L["Por dónde pasaste hoy, como un rastro de puntitos: tenues los de la mañana, vivos los de hace poco, y una huella donde empezaste."],
+	L["Por dónde pasaste hoy en puntitos (tenues los de la mañana) y una huella donde empezaste. Ayer, apenas marcado, y los tramos que la flecha rodea porque te atoraste."],
 	UI .. "icon-goto", "accent", { propia = true }) -- 1.3.7c (Rastro.lua)
 -- 1.7.9 (mejora 43): dónde caíste hoy, con tu camino del día (Rastro.lua).
 motor(G_GUIA, "guia.caidas", ID .. ".caidas", L["Dónde caíste hoy"],
-	L["Una calavera tenue donde caíste hoy, con la hora y qué te tumbó. Se borra con tu camino del día."],
+	L["Una calavera tenue donde caíste, con la hora y qué te tumbó. Las de otros días de la semana salen más chicas."],
 	MAPA .. "kill", "danger", { propia = true })
 motor(G_GUIA, "guia.distancia", ID .. ".distanciaPines", L["La distancia en el cuadro de los pines"],
 	L["Al pasar el ratón por un pin del minimapa o de los mapas: a cuántas yardas está y hacia dónde."],

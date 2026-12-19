@@ -21,7 +21,6 @@
   "Caíste aquí hoy.": "你今天倒在了這裡。",
   "Te tumbó: %s.": "擊倒你的：%s。",
   "Dónde caíste hoy": "今天倒下的地方",
-  "Una calavera tenue donde caíste hoy, con la hora y qué te tumbó. Se borra con tu camino del día.": "在你今天倒下的地方顯示一個淡淡的骷髏，附帶時間和擊倒你的東西。會隨當天的足跡一起清除。",
   "Clic derecho: dónde se hace, en el mapa.": "右鍵：在地圖上查看在哪裡完成。",
   "Todavía no sé dónde se hace esta misión.": "我還不知道這個任務在哪裡完成。",
   "El mapa de Alfa": "Alfa 地圖",
@@ -41,5 +40,6 @@
   "Avisos: salieron %d; tocaste %d, cerraste %d, se fueron solos %d y Lya dijo %d": "提示：出現 %d 次；點擊 %d，關閉 %d，自行消失 %d，Lya 說了 %d",
   "Los avisos que más se van solos: %s": "最常自行消失的提示：%s",
   "Abrir el mapa del juego": "開啟遊戲地圖",
-  "Capas de Alfa en el mapa del juego": "遊戲地圖上的 Alfa 圖層"
+  "Capas de Alfa en el mapa del juego": "遊戲地圖上的 Alfa 圖層",
+  "Una calavera tenue donde caíste, con la hora y qué te tumbó. Las de otros días de la semana salen más chicas.": "你倒下的地方有一個淡淡的骷髏,附有時間和擊倒你的原因。本週其他日子的更小。"
 }

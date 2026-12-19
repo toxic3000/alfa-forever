@@ -1,0 +1,11 @@
+{
+  "Caíste aquí %d veces esta semana (la última, el %s).": "Ты пал здесь %d раз на этой неделе (последний раз %s).",
+  "Caíste aquí el %s.": "Ты пал здесь %s.",
+  "Aquí caíste %d veces esta semana.": "Ты пал здесь %d раз на этой неделе.",
+  "Esta semana has caído aquí %d veces.": "На этой неделе ты пал здесь %d раз.",
+  "Aquí te atoraste": "Здесь ты застрял",
+  "La flecha lo rodea %d min más.": "Стрелка обходит это ещё %d мин.",
+  "Clic: ya puedo pasar, que la flecha lo use otra vez.": "Клик: я могу пройти, пусть стрелка снова использует этот путь.",
+  "Tramos abiertos": "Пути снова открыты",
+  "La flecha vuelve a usar esos tramos.": "Стрелка снова использует эти пути."
+}

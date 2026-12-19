@@ -54,7 +54,6 @@ V.USO_CLAVES = {
 	{ "seguir", L["Seguirme"] },
 	{ "entendido", L["Entendido"] },
 	{ "juego · abierto", L["Abrir el mapa del juego"] },
-	{ "juego · capas", L["Capas de Alfa en el mapa del juego"] },
 	{ "juego · limpio", L["Limpiar mapa"] },
 	{ "juego · alfa", L["Mapa de Alfa"] },
 }
@@ -1157,6 +1156,27 @@ function V.Abrir(mapa)
 	sucio = true
 end
 
+-- 1.8.6 (M3): con la meta lejos (no cabe en la vista de tu zona) el mapa abre centrado en la ruta, de ti a la meta,
+-- en vez de en ti con la meta fuera de la vista. Solo al abrir sin pedir una zona. -> true si encuadró
+function V.AbrirEnRuta()
+	local Tr = M.Trayecto
+	if not (Tr and Tr.Encuadre) then return false end
+	local u0, v0, u1, v1 = Tr.Encuadre()
+	if not u0 then return false end
+	local u, v, mapa = Geo.Jugador()
+	if not u then return false end
+	local Cc = N.Cliente
+	local zona = Cc and type(Cc.ZonaUnidad) == "function" and Cc.ZonaUnidad("player") or mapa
+	local zonaZ = zoomPara(zona) or zoomPara(mapa) or 12
+	local zz, cx, cy = zoomCaja({ u0, v0, u1, v1 })
+	if not zz or zz >= zonaZ * 0.9 then return false end
+	cu, cv, z = cx, cy, max(Z_MIN, min(Z_MAX, zz, tope(cx, cy)))
+	meta.z, meta.cu, meta.cv, meta.u = z, nil, nil, nil
+	sucio = true
+	pintarZoom()
+	return true
+end
+
 function encuadrar()
 	local p = porEncuadrar
 	local vw = tamVista()
@@ -1191,6 +1211,8 @@ function encuadrar()
 	if zz then
 		cu, cv, z = u, v, max(Z_MIN, min(Z_MAX, zz, tope(u, v)))
 		meta.z, meta.cu, meta.cv, meta.u = z, nil, nil, nil
+	elseif p.mapa == nil and V.AbrirEnRuta() then
+		return
 	elseif not centrarEnMi(false, true) then
 		cu, cv, z = 0.5, 0.5, 1
 		meta.z, meta.cu, meta.cv, meta.u = 1, nil, nil, nil

@@ -21,7 +21,6 @@
   "Caíste aquí hoy.": "Du bist heute hier gefallen.",
   "Te tumbó: %s.": "Was dich erwischt hat: %s.",
   "Dónde caíste hoy": "Wo du heute gefallen bist",
-  "Una calavera tenue donde caíste hoy, con la hora y qué te tumbó. Se borra con tu camino del día.": "Ein blasser Totenkopf, wo du heute gefallen bist, mit Uhrzeit und was dich erwischt hat. Er verschwindet mit deinem Weg des Tages.",
   "Clic derecho: dónde se hace, en el mapa.": "Rechtsklick: wo sie erledigt wird, auf der Karte.",
   "Todavía no sé dónde se hace esta misión.": "Ich weiß noch nicht, wo diese Quest erledigt wird.",
   "El mapa de Alfa": "Alfas Karte",
@@ -41,5 +40,6 @@
   "Avisos: salieron %d; tocaste %d, cerraste %d, se fueron solos %d y Lya dijo %d": "Hinweise: %d erschienen; %d angeklickt, %d geschlossen, %d von selbst verschwunden und %d von Lya gesagt",
   "Los avisos que más se van solos: %s": "Hinweise, die am häufigsten von selbst verschwinden: %s",
   "Abrir el mapa del juego": "Spielkarte öffnen",
-  "Capas de Alfa en el mapa del juego": "Alfa-Ebenen auf der Spielkarte"
+  "Capas de Alfa en el mapa del juego": "Alfa-Ebenen auf der Spielkarte",
+  "Una calavera tenue donde caíste, con la hora y qué te tumbó. Las de otros días de la semana salen más chicas.": "Ein blasser Totenkopf dort, wo du gefallen bist, mit Uhrzeit und dem, was dich erwischt hat. Die von anderen Tagen der Woche sind kleiner."
 }
