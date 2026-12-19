@@ -471,7 +471,7 @@ Pruebas que lo usan (73): `prueba_181_lya_poses.lua`, `prueba_182_una_tarjeta.lu
 - `VentanaTemporada.lua` — la ventana de tu temporada con la manada (1.4.0, 11)
 - `Voz.lua` — su voz y su cuerpo
 
-### `src/Alfa_Manada/` — 51 archivos. 21.397 líneas
+### `src/Alfa_Manada/` — 51 archivos. 21.413 líneas
 Pruebas que lo usan (64): `prueba_179_ia_caidas.lua`, `prueba_179_ia_grupo.lua`, `prueba_181_datos_aprende.lua`, `prueba_182_pedir_grupo.lua`, `prueba_188_bateria_grupo5.lua`, `prueba_189_saludo_reload.lua`, `prueba_190_dia_largo.lua`, `prueba_insignias.lua` y más
 
 - `Aprende.lua` — lo que Alfa aprende de Forever, compartido con la hermandad (1.4.7)
