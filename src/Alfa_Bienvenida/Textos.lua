@@ -1822,3 +1822,12 @@ M.EN["Lo nuevo desde tu última versión"] = "What's new since your last version
 M.EN["Lo más importante de %d versiones"] = "The most important of %d versions"
 M.EN["De la %s a la %s"] = "From %s to %s"
 M.EN["Son varias versiones juntas: aquí va lo más importante. Lo demás está en «Ver todo lo nuevo»."] = "That's several versions at once: here is what matters most. The rest is in \"See everything new\"."
+-- 1.9.0: notas de la versión
+M.EN["Pulido y la batería completa"] = "Polish and the full test battery"
+M.EN["Los textos de Alfa caben en los diez idiomas, también con letra grande o enorme: la barra lateral, las tarjetas y los avisos crecen con la letra."] = "Alfa's texts fit in all ten languages, even with large or huge letters: the sidebar, the cards and the alerts grow with the font."
+M.EN["El modo para daltónicos ahora también cambia los tramos cerrados del mapa y el borde del aire, y el inglés ya no deja textos en español."] = "The color-blind mode now also changes the closed stretches on the map and the air border, and English no longer leaves texts in Spanish."
+M.EN["Si llevas varias versiones sin entrar, ves un solo resumen de lo más importante, no una ventana por versión."] = "If you've skipped several versions, you see a single summary of what matters most, not one window per version."
+M.EN["Abrir tus bolsas por primera vez y hablar con el banquero ya no dan tirón."] = "Opening your bags for the first time and talking to the banker no longer cause a hitch."
+M.EN["El manual está al día en los diez idiomas, con todo lo que cambió desde la 1.8.1."] = "The manual is up to date in all ten languages, with everything that changed since 1.8.1."
+M.EN["«/alfa update» te explica cómo actualizar sin palabras técnicas."] = "\"/alfa update\" tells you how to update without technical words."
+M.EN["Si te pierdes varias versiones, te cuento solo lo más importante de una vez, y tus bolsas abren sin dar tirón."] = "If you miss several versions, I tell you just the most important in one go, and your bags open without a hitch."

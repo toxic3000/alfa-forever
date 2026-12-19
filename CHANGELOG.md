@@ -1,18 +1,40 @@
 # Cambios de Alfa
 
-## 1.9.0 — (título) (19/12/2026)
+## 1.9.0 — Pulido y la batería completa (19/12/2026)
 
-(Una línea de qué trae.)
+Lo que entró de la 1.8.2 a la 1.8.9 queda pulido: los textos caben en los diez idiomas y con letra grande, y quien viene de la 1.8.1 ve un solo resumen.
 
 **Español**
 
-*Arreglos de lo que viste en el juego*
-- 
+*Textos y letra*
+- **Todo cabe:** la barra lateral, las tarjetas y los avisos de Alfa crecen con la letra; de 207 textos cortados o que se salían (alemán, ruso, portugués, inglés y más, con letra normal, grande y enorme) a 0.
+- **Inglés completo:** un texto que un módulo no traduce lo busca en los demás; ya no quedan textos de Alfa sin inglés.
+- **Daltónicos:** el punto de «tramo cerrado» del mapa y el borde del aire usan los colores del modo para daltónicos y se repintan al cambiar el ajuste.
+- **Una sola palabra por cosa** y trato de «tú» en las traducciones nuevas (francés, ruso, alemán, portugués).
+
+*Al entrar y al abrir*
+- **Un solo resumen:** si saltas varias versiones, la ventana, la tarjeta de Hoy y Lya cuentan lo más importante de todas juntas («De la 1.8.1 a la 1.9.0»), con «Ver todo lo nuevo» para el resto.
+- **Sin tirón:** abrir el banco y abrir tus bolsas por primera vez se arman por partes (banco: de 49 a 22 ms; bolsas: de 44 a 3 ms en la llamada de abrir).
+- **`/alfa update`** explica cómo actualizar sin hablar de comandos.
+
+*Manual*
+- El manual (10 idiomas) cuenta lo que cambió desde la 1.8.1: ventana, ruta, mazmorras, bolsas, Lya y comercio.
 
 **English**
 
-*Fixes for what you saw in the game*
-- 
+*Texts and font*
+- **Everything fits:** Alfa's sidebar, cards and alerts grow with the font; from 207 cut or overflowing texts (German, Russian, Portuguese, English and more, at normal, large and huge font) down to 0.
+- **Complete English:** a text that a module doesn't translate is looked up in the others; no Alfa text is left without English.
+- **Color-blind mode:** the "closed stretch" dot on the map and the air border use the color-blind mode colors and repaint when you change the setting.
+- **One word per thing** and the informal "you" in the new translations (French, Russian, German, Portuguese).
+
+*On entering and opening*
+- **A single summary:** if you skip several versions, the window, the Home card and Lya tell the most important of all of them together ("From 1.8.1 to 1.9.0"), with "See everything new" for the rest.
+- **No hitch:** opening the bank and opening your bags for the first time are built in parts (bank: from 49 to 22 ms; bags: from 44 to 3 ms in the open call).
+- **`/alfa update`** explains how to update without talking about commands.
+
+*Manual*
+- The manual (10 languages) covers what changed since 1.8.1: window, route, dungeons, bags, Lya and trade.
 
 ## 1.8.9 — Lya, manada y ventana (19/12/2026)
 

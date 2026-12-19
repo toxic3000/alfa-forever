@@ -208,6 +208,8 @@ Ln.PUNTOS = {
 	{ version = "1.8.8", icono = "ic-mazmorra", texto = "Te digo qué papel le falta a tu grupo y te doy el consejo de cada jefe en el plano de la mazmorra.", peso = 7 },
 	-- 1.8.9: lo nuevo para ti.
 	{ version = "1.8.9", icono = "ic-lobo", texto = "Ahora hablo menos cuando vas en grupo, y si me paso te pregunto una vez: «¿Te hablo mucho?».", peso = 7 },
+	-- 1.9.0: lo nuevo para ti.
+	{ version = "1.9.0", icono = "ic-lobo", texto = "Si te pierdes varias versiones, te cuento solo lo más importante de una vez, y tus bolsas abren sin dar tirón.", peso = 7 },
 	-- 1.8.7: lo nuevo para ti.
 	{ version = "1.8.7", icono = "ic-oro", texto = "Ahora te digo cuánto vale lo que sacas pescando y lo que traen tus cartas, y qué soltar primero cuando se llenan las bolsas.", peso = 7 },
 }

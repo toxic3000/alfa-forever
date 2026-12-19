@@ -35,6 +35,14 @@ M.NOVEDADES = {
 -- prueba_156_ruido.lua) fallan si la versión de tools/alfa.json no trae la suya.
 ---------------------------------------------------------------------------
 M.NOTAS = {
+	{ version = "1.9.0", titulo = "Pulido y la batería completa", puntos = {
+		{ "ic-ventana", "Los textos de Alfa caben en los diez idiomas, también con letra grande o enorme: la barra lateral, las tarjetas y los avisos crecen con la letra.", top = 3 },
+		{ "ic-ajustes", "El modo para daltónicos ahora también cambia los tramos cerrados del mapa y el borde del aire, y el inglés ya no deja textos en español." },
+		{ "ic-exito", "Si llevas varias versiones sin entrar, ves un solo resumen de lo más importante, no una ventana por versión.", top = 2 },
+		{ "ic-bolsas", "Abrir tus bolsas por primera vez y hablar con el banquero ya no dan tirón.", top = 2 },
+		{ "ic-lobo", "El manual está al día en los diez idiomas, con todo lo que cambió desde la 1.8.1." },
+		{ "ic-alerta", "«/alfa update» te explica cómo actualizar sin palabras técnicas." },
+	} },
 	{ version = "1.8.9", titulo = "Lya, manada y ventana", puntos = {
 		{ "ic-ajustes", "Si abres Alfa seguido desde el minimapa, te ofrezco una tecla libre para abrirla; te lo pregunto una sola vez." },
 		{ "ic-lobo", "Lya habla menos cuando vas en grupo y, si habla de más, te pregunta una vez «¿Te hablo mucho?» para dejarla solo con lo importante.", top = 2 },
