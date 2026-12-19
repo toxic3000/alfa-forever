@@ -1,5 +1,19 @@
 # Cambios de Alfa
 
+## 1.8.2 — (título) (19/12/2026)
+
+(Una línea de qué trae.)
+
+**Español**
+
+*Arreglos de lo que viste en el juego*
+- 
+
+**English**
+
+*Fixes for what you saw in the game*
+- 
+
 ## 1.8.1 — Encontrar qué hacer (18/12/2026)
 
 Lo que pediste para esta versión: buscar un objeto y ver las misiones para conseguirlo, misiones recomendadas por lo que te dan, un lanzador con lo importante para decidir si vas (zona, nivel, bando, ruta) que cambie tu seguimiento, y que el punteado del mapa no saque varios caminos.
