@@ -573,7 +573,13 @@ local function crearConsejo(f)
 		return L["Se marcan como chatarra"], S.Lineas(lista, 10)
 	end)
 	K.ConInfo(c.Vender, function()
-		return L["Se vende ahora"], L["Lo gris y lo que marcaste como chatarra. Nunca lo que marcaste para conservar ni lo que pide una misión."]
+		local texto = L["Lo gris y lo que marcaste como chatarra. Nunca lo que marcaste para conservar ni lo que pide una misión."]
+		-- 1.8.7 (9): y cuánto te dan, antes de vender (el mismo cálculo de la venta: S.ChatarraAhora).
+		local lista, valor = S.ChatarraAhora()
+		if #lista > 0 and (valor or 0) > 0 then
+			texto = texto .. "\n" .. format(L["Te dan unos %s."], N.Dinero(valor, true))
+		end
+		return L["Se vende ahora"], texto
 	end)
 	c:EnableMouse(true)
 	K.ConInfo(c, function()
@@ -634,11 +640,23 @@ local function acomodarConsejo(f, ancho)
 		end
 		c.Icono:ClearAllPoints()
 		c.Icono:SetPoint("LEFT", c, "TOPLEFT", ESP.m, -alto / 2)
-		K.Escribir(c.Titulo, est.libres == 1 and L["Queda 1 casilla libre."]
-			or format(L["Quedan %d casillas libres."], est.libres))
+		local base = est.libres == 1 and L["Queda 1 casilla libre."]
+			or format(L["Quedan %d casillas libres."], est.libres)
 		c.Titulo:ClearAllPoints()
 		c.Titulo:SetPoint("LEFT", c, "TOPLEFT", x, -alto / 2)
-		K.Ajustar(c.Titulo, max(40, w - x - derecha))
+		-- 1.8.7 (2): con lo primero que soltar y su precio, si cabe entero (nunca cortado: si no cabe, solo lo de siempre).
+		local cupo = max(40, w - x - derecha)
+		local primero = S.PrimeroCorto and S.PrimeroCorto(est)
+		local puesto = base
+		if primero then
+			for _, texto in ipairs({ base .. " " .. primero, format(L["%d libres"], est.libres) .. " · " .. primero }) do
+				K.Escribir(c.Titulo, texto)
+				c.Titulo:SetWidth(0)
+				if K.AnchoTexto(c.Titulo) <= cupo then puesto = texto break end
+			end
+		end
+		K.Escribir(c.Titulo, puesto)
+		K.Ajustar(c.Titulo, cupo)
 		c:SetSize(w, alto)
 		c:Show()
 		return alto
@@ -663,7 +681,7 @@ local function acomodarConsejo(f, ancho)
 	if #est.vender > 0 then
 		texto = format(L["Puedes vender %s (unos %s)."], S.Nombres(est.vender, 3), N.Dinero(est.valorVenta, true))
 	else
-		texto = L["No llevas nada que convenga vender: guarda algo en el banco."]
+		texto = S.SinNada(est) -- 1.8.7 (3)
 	end
 	if #est.conservar > 0 then
 		texto = texto .. " " .. format(L["Conserva %s: vale más de otra forma."], S.Nombres(est.conservar, 2))
