@@ -152,7 +152,7 @@ local function dia(n)
   PASO(d .. "el pueblo: comerciante y subasta, una tarjeta por visita", function()
     for _, q in ipairs({ "MERCHANT", "AUCTION_HOUSE" }) do
       FIRE_EVENT(q .. "_SHOW")
-      TIEMPO(6)
+      TIEMPO(6) TIEMPO(1) TIEMPO(1) -- (1.8.4: el reparto va en tres cuadros; el banco corre una tanda de temporizadores por vez)
       local v = Av.Visita()
       REVISA(v.tarjetas <= 1, "más de una tarjeta en una visita: " .. v.tarjetas)
       if q == "MERCHANT" then
