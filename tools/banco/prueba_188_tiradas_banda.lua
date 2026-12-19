@@ -74,3 +74,5 @@ PASO("M2: tu fila se ve aunque haya 8 que tiraron antes que tú", function()
   REVISA(vista, "tu fila no está en la tarjeta de la banda (se fue a «y N más»)")
 end)
 banda.Salir()
+
+PRUEBA_FIN()

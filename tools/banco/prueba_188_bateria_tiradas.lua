@@ -99,3 +99,5 @@ PASO("40 jugadores, 60 tiradas al azar, líneas repetidas y desordenadas: sin un
   REVISA(enviados == 0, "salió algo al chat")
 end)
 banda.Salir()
+
+PRUEBA_FIN()
