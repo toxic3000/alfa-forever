@@ -19,6 +19,9 @@ local Mu = NS_OF("Alfa_Mundo")
 local Ra = Mu.Rastro
 local Rs = NS_OF("Alfa_Rutas").Rastreador
 local V = N.Viaje
+-- 1.8.5: dos caídas en el mismo paso de la guía son otra línea del recuadro (prueba_185_muertes); aquí, solo el lugar.
+local Mu185 = NS_OF("Alfa_Rutas").Muertes
+if Mu185 then Mu185.VECES = 1e9 end
 
 local function caer(c, x, y)
   FIEL_POSICION(c, x, y)

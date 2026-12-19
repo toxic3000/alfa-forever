@@ -221,10 +221,13 @@ local function alAbandonar()
 	local val = Ch.Valor(qid)
 	local texto = format(L["Si la abandonas, pierdes la cadena: después sigue “%s”."], titulo or "")
 	local valiosa = val and val.valiosa
+	-- 1.8.5: una cadena de poco valor (una misión más, sin premio) no se avisa: el juego ya pregunta si la abandonas y
+	-- este aviso se iba solo (1 de 1). Las valiosas sí, 14 s y sin que otros avisos lo tapen.
+	if not valiosa then return end
 	if val and val.texto then texto = texto .. " " .. val.texto end
 	local Ca = M.Cadena
 	M.Aviso(valiosa and L["Antes de abandonarla: abre una cadena valiosa"] or L["Antes de abandonarla"], texto,
-		{ icono = "ic-aviso", tono = "aviso", duracion = valiosa and 14 or nil, importante = valiosa and "siempre" or nil,
+		{ icono = "ic-aviso", tono = "aviso", duracion = 14, importante = "siempre",
 			accion = Ca and Ca.Abrir and N.Ajuste(M.ID .. ".cadenaCompleta") ~= false
 				and { texto = L["Ver la cadena"], alClic = function() Ca.Abrir(qid) end } or nil })
 end

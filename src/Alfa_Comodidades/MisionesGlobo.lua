@@ -51,7 +51,24 @@ function Gl.Lineas(lista, propio, idPropio, nombrePropio)
 	return out
 end
 
-local function poner(globo, lineas)
+-- 1.8.5: cuántas faltan para el final de su cadena y qué da (Rutas/Cadena.lua, la misma línea del menú de la
+-- misión). UNA sola, de la primera misión del globo que sigue una cadena: es una segunda línea (sale si hay lugar o
+-- con Mayús). -> texto | nil
+local function lineaCadena(lista)
+	local R = rawget(_G, "AlfaRuta")
+	local f = type(R) == "table" and R.LineaCadena
+	if type(f) ~= "function" then return nil end
+	for _, e in ipairs(lista or {}) do
+		if e.q and not e.hecho then
+			local ok, t = pcall(f, e.q)
+			if ok and type(t) == "string" and t ~= "" then return t end
+		end
+	end
+	return nil
+end
+Gl.LineaCadena = lineaCadena
+
+local function poner(globo, lineas, cadena)
 	local K = N.Kit
 	local qr, qg, qb = 0.95, 0.82, 0.42
 	local dr, dg, db, hr, hg, hb = 0.69, 0.72, 0.8, 0.42, 0.85, 0.6
@@ -64,6 +81,7 @@ local function poner(globo, lineas)
 		if l[3] then N.AgregarLinea(globo, l[1], l[2], qr, qg, qb, hr, hg, hb)
 		else N.AgregarLinea(globo, l[1], l[2], qr, qg, qb, dr, dg, db) end
 	end
+	if cadena and N.AgregarDetalle then N.AgregarDetalle(globo, cadena, dr, dg, db, true) end
 end
 
 local function nombreDe(unidad)
@@ -83,7 +101,7 @@ function Gl.Unidad(globo, unidad)
 		if UnitIsPlayer and UnitIsPlayer(unidad) then return end
 		lista = Md.DeNombre(nombre)
 	end
-	if lista then poner(globo, Gl.Lineas(lista, "matar", npc, nombre)) end
+	if lista then poner(globo, Gl.Lineas(lista, "matar", npc, nombre), lineaCadena(lista)) end
 end
 
 function Gl.Objeto(globo, _, item)
@@ -94,14 +112,14 @@ function Gl.Objeto(globo, _, item)
 		local nombre = Cl and Cl.NombreObjeto and Cl.NombreObjeto(item)
 		lista = Md.DeNombre(nombre)
 	end
-	if lista then poner(globo, Gl.Lineas(lista, "juntar", item)) end
+	if lista then poner(globo, Gl.Lineas(lista, "juntar", item), lineaCadena(lista)) end
 end
 
 function Gl.Mundo(globo, obj, nombre)
 	if not encendido() then return end
 	local lista = obj and Md.DeMundo(obj)
 	if not lista and nombre then lista = Md.DeNombre(nombre) end
-	if lista then poner(globo, Gl.Lineas(lista, "usar", obj)) end
+	if lista then poner(globo, Gl.Lineas(lista, "usar", obj), lineaCadena(lista)) end
 end
 
 local function seguro(fn) return function(...) local ok = pcall(fn, ...) return ok end end

@@ -63,6 +63,8 @@ EnBanco.lua
 SalirZona.lua
 IrMision.lua
 MetasMapa.lua
+Lineas.lua
+Muertes.lua
 ListaAviso.lua
 AlSubir.lua
 Pendientes.lua

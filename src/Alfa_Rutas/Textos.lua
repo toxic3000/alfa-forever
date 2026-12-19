@@ -2748,3 +2748,9 @@ M.EN["Clic: lo sigues (cambia lo que sigues ahora)."] = "Click: you follow it (i
 M.EN["Ponle una tecla a este botón: %s (libre)"] = "Give this button a key: %s (free)"
 M.EN["Usar esa"] = "Use that one"
 M.EN["Otra"] = "Another"
+-- 1.8.5 (frente «recuadro»): misiones más finas.
+M.EN["Nivel %d: 1 misión nueva"] = "Level %d: 1 new quest"
+M.EN["Nivel %d: %d misiones nuevas"] = "Level %d: %d new quests"
+M.EN["Caíste %d vez en este paso"] = "You fell %d time on this step"
+M.EN["Caíste %d veces en este paso"] = "You fell %d times on this step"
+M.EN["Saltar el paso"] = "Skip this step"

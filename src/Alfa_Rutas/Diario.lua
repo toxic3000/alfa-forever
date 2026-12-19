@@ -149,6 +149,14 @@ function Di.Revisar()
 	else
 		texto = L["Antes de tomar más, mira cuáles te conviene soltar (lejanas o de otra zona)."]
 	end
+	-- 1.8.5: con el recuadro a la vista es una línea suya (Lineas.lua) mientras siga a 2 o menos del tope
+	local Ln = M.Lineas
+	if Ln and Ln.ALaVista() then
+		Ln.Poner("registro", { tono = "aviso", icono = "ic-misiones", clave = "registro:" .. n,
+			titulo = format(L["Tu registro va %d de %d"], n, tope),
+			uno = { L["Ver cuáles"], function() Di.Abrir() end } }, function() return Di.Cuantas() >= Di.Tope() - CERCA end)
+		return true
+	end
 	M.Aviso(format(L["Tu registro va %d de %d"], n, tope), texto, { icono = "ic-misiones", tono = "aviso", clave = "rutas.diarioLleno",
 		accion = { texto = L["Ver cuáles"], alClic = function() Di.Abrir() end } })
 	return true

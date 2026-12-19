@@ -12,6 +12,9 @@ local N = AlfaNucleo
 local K = N.Kit
 local Ru = NS_OF("Alfa_Rutas")
 local La = Ru and Ru.ListaAviso
+-- 1.8.5: con el recuadro a la vista, la misión lista es una línea suya (prueba_185_lista_linea): aquí, el aviso de la
+-- campanita, con el recuadro escondido.
+if Ru and Ru.Rastreador then Ru.Rastreador.Ocultar() RUN_TIMERS(1) end
 
 local LISTAS = {}
 local function conCliente(fn)

@@ -17,6 +17,7 @@
 --
 --   La.Revisar()   lee tu registro y avisa lo nuevo
 --   La.Listas() -> { [qid] = true }   las listas que conoce
+-- 1.8.5: con el recuadro a la vista, en vez de un aviso es su línea (Lineas.lua, La.Linea).
 -- Ajuste: rutas.avisoLista (de fábrica, sí).
 
 local ADDON, M = ...
@@ -56,6 +57,34 @@ local function cuantasListas()
 	return n
 end
 
+-- 1.8.5: ¿sigue alguna de esas listas sin entregar? (lo usan el aviso y la línea del recuadro)
+local function siguenListas(ids)
+	local Cp = CP()
+	for _, qid in ipairs(ids) do if Cp.EnMision(qid) and Cp.ListaParaEntregar(qid) then return true end end
+	return false
+end
+
+function La.ALaVista() return M.Lineas ~= nil and M.Lineas.ALaVista() end
+
+-- 1.8.5: la línea del recuadro: «<misión> está lista» con «Llévame a entregarla», o «N misiones listas» con
+-- «Entregar lo listo». Se va sola cuando ya no queda ninguna por entregar.
+function La.Linea(quedan)
+	local Ln, Ir = M.Lineas, M.IrMision
+	if not Ln then return false end
+	local d
+	if #quedan == 1 then
+		local qid = quedan[1]
+		d = { tono = "exito", icono = "ic-misiones", clave = "lista:" .. tostring(qid),
+			titulo = format(L["%s está lista"], M.Citar(M.TituloMision(qid))) }
+		if Ir then d.uno = { L["Llévame a entregarla"], function() Ir.Ir(qid) end, L["Entregar"] } end
+	else
+		d = { tono = "exito", icono = "ic-misiones", clave = "lista:" .. tostring(quedan[1]),
+			titulo = format(L["%d misiones listas para entregar"], #quedan),
+			uno = { L["Entregar lo listo"], function() M.EntregarListas() end, L["Entregar"] } }
+	end
+	return Ln.Poner("lista", d, function() return siguenListas(quedan) end)
+end
+
 local function avisar(nuevas)
 	local Cp = CP()
 	local quedan = {}
@@ -75,6 +104,14 @@ local function avisar(nuevas)
 	-- Si la línea no sale (en banda no se escucha el registro), el aviso sí.
 	if yaEnChat and N.Tranquilo and N.Tranquilo() then return end
 	if Cg and Cg.ListaDeMas and Cg.ListaDeMas(true) then return end
+	-- 1.8.5: con el recuadro a la vista, la misión lista es UNA línea suya (se queda hasta que la entregas; con la X se
+	-- va). Antes era un aviso que 3 de 4 veces se fue solo sin que lo tocaras. Con 2 o más, si ya lo dice «Tienes N
+	-- misiones listas» (Vuelta.lua), no se dice dos veces.
+	if La.ALaVista() then
+		if #quedan >= 2 and M.Vuelta and M.Vuelta.Aviso and M.Vuelta.Aviso() then return end
+		La.Linea(quedan)
+		return
+	end
 	-- Fuera de Tranquilo se queda el aviso (trae «Llévame a entregarla») con yaEnChat: al irse solo no pasa a la
 	-- campanita (Momentos.lua).
 	local Ir = M.IrMision
@@ -107,11 +144,7 @@ local function avisar(nuevas)
 		suceso = "rutas.lista." .. tostring(quedan[1]) })
 end
 
-N.SirveSi("rutas.listas", function(ids)
-	local Cp = CP()
-	for _, qid in ipairs(ids) do if Cp.EnMision(qid) and Cp.ListaParaEntregar(qid) then return true end end
-	return false
-end)
+N.SirveSi("rutas.listas", siguenListas)
 
 function La.Revisar()
 	local Cp = CP()
