@@ -1,5 +1,19 @@
 # Cambios de Alfa
 
+## 1.8.4 — (título) (19/12/2026)
+
+(Una línea de qué trae.)
+
+**Español**
+
+*Arreglos de lo que viste en el juego*
+- 
+
+**English**
+
+*Fixes for what you saw in the game*
+- 
+
 ## 1.8.3 — Menos ruido, más oro (19/12/2026)
 
 Tu oro explicado y con planes, menos avisos y menos botones, Lya y las macros de tu clase, y las pruebas revisan en todas partes lo que nunca debe pasar.
