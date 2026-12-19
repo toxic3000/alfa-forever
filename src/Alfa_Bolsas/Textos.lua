@@ -752,3 +752,5 @@ M.EN["Tienes %s por abrir"] = "You have %s to open"
 
 -- 1.7.9 (las 80 mejoras: errores, optimización, seguimiento, mapa, filtrados, interfaz y Lya)
 M.EN["En tus bolsas y banco"] = "In your bags and bank"
+-- 1.8.5 (encontrar): lo que sobra de misiones ya entregadas
+M.EN["De una misión que ya entregaste"] = "From a quest you already turned in"

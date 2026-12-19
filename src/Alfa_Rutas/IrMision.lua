@@ -320,6 +320,22 @@ function Ir.Ir(qid)
 	return true
 end
 
+-- 1.8.5 (encontrar 4): la misión con tiempo a la que le quedan menos de PRISA segundos (el reloj es el de
+-- Comodidades/MisionesTiempo.lua; sin él, nada). -> qid | nil
+Ir.PRISA = 600
+function Ir.QuePrisa(qids)
+	local C = rawget(_G, "AlfaComodidades")
+	if type(C) ~= "table" or type(C.MisionConPrisa) ~= "function" or type(C.TiempoMision) ~= "function" then return nil end
+	local ok, q = pcall(C.MisionConPrisa)
+	q = ok and tonumber(q) or nil
+	if not q then return nil end
+	local okT, seg = pcall(C.TiempoMision, q)
+	seg = okT and tonumber(seg) or nil
+	if not (seg and seg > 0 and seg <= Ir.PRISA) then return nil end
+	for _, x in ipairs(qids) do if x == q then return q end end
+	return nil
+end
+
 function Ir.MasCerca(lista)
 	local Cp = CP()
 	if enCombate() then
@@ -334,20 +350,31 @@ function Ir.MasCerca(lista)
 	end
 	local desde = desdeAqui()
 	local mejor, mq, mque, mc, motivo
+	local conPrisa = Ir.QuePrisa(qids)
+	local sinLugar = 0
 	for _, qid in ipairs(qids) do
 		if not (Cp.MisionFallida and Cp.MisionFallida(qid)) then
-			local p, que = Ir.Punto(qid, desde)
+			-- 1.8.5 (encontrar 1): es un clic, así que una de Forever que está lejos también se busca en los mapas de las
+			-- demás zonas (como Ir.Ir desde la 1.8.2). Antes solo en el tuyo: «La misión más cerca» nunca la ofrecía.
+			local p, que = Ir.Punto(qid, desde, nil, true)
 			if p and que ~= "pregunta" then
 				local c = costo(desde, p)
+				-- 1.8.5 (encontrar 4): la que corre contra el reloj va primero, por lejos que quede.
+				if qid == conPrisa then c = -1 end
 				if not mc or c < mc then mejor, mq, mque, mc = p, qid, que, c end
 			elseif que == "combat" or que == "missing" or que == "disabled" then
 				motivo = que
 				break
+			else
+				sinLugar = sinLugar + 1
 			end
 		end
 	end
+	Ir.UltimaSinLugar = sinLugar
 	if not mejor then
-		M.Aviso(L["La misión más cerca"], motivo and textoMotivo(motivo) or L["No sé dónde se hacen tus misiones: el juego no lo dice."], {
+		-- 1.8.5 (encontrar 11): dice cuántas son, no solo «tus misiones» en general
+		local sin = sinLugar > 1 and format(L["No sé dónde se hacen %d de tus misiones: el juego no lo dice."], sinLugar) or nil
+		M.Aviso(L["La misión más cerca"], motivo and textoMotivo(motivo) or sin or L["No sé dónde se hacen tus misiones: el juego no lo dice."], {
 			icono = "ic-aviso", tono = "aviso" })
 		return false, motivo or "sinLugar"
 	end
@@ -425,7 +452,9 @@ function Ir.Cercanas(op)
 	local out = {}
 	for _, qid in ipairs(Cp.MisionesDelDiario() or {}) do
 		if qid ~= op.sin and not (Cp.MisionFallida and Cp.MisionFallida(qid)) then
-			local ok, p, que = pcall(Ir.Punto, qid, desde, op.sinCargar)
+			-- 1.8.5 (encontrar 10): el menú «Tus misiones ›» (un clic) ofrece también las de Forever que están en otras zonas;
+		-- lo que se pide a cada rato y solo de este lado (mismoContinente: Seguida, Peligro) no las busca allá.
+		local ok, p, que = pcall(Ir.Punto, qid, desde, op.sinCargar, not op.mismoContinente)
 			local lista = Cp.ListaParaEntregar and Cp.ListaParaEntregar(qid) and true or false
 			if ok and p and que ~= "pregunta" then
 				local _, otro = M.Yardas(desde, p)

@@ -266,6 +266,18 @@ local function seguidaPrimero(lista)
 	return lista
 end
 
+-- 1.8.5 (encontrar 3): una misión con tiempo dice cuánto le queda, ahí mismo en su renglón (el reloj es el de
+-- Comodidades/MisionesTiempo.lua; la página se vuelve a pintar cada 15 s mientras corre alguno).
+local function tiempoDe(qid)
+	local C = rawget(_G, "AlfaComodidades")
+	if type(C) ~= "table" or type(C.TiempoMision) ~= "function" then return nil end
+	local ok, seg = pcall(C.TiempoMision, qid)
+	seg = ok and tonumber(seg) or nil
+	if not (seg and seg > 0) then return nil end
+	return format(L["Quedan %s"], N.Duracion(seg, true))
+end
+M.TiempoDeMision = tiempoDe -- (para el banco)
+
 local function renglones(lista, icono, tono, grises)
 	local out = {}
 	local Pv = M.Previas
@@ -285,6 +297,8 @@ local function renglones(lista, icono, tono, grises)
 		if m.grupo then texto = (type(texto) == "string" and texto ~= "") and (deGrupoColor() .. " \194\183 " .. texto) or deGrupoColor() end
 		-- 1.8.2 (10): de grupo o de élite (lo que dice «De grupo», o el juego aunque la razón de «Para después» lo diga)
 		local deGrupo = m.grupo or (qid and M.Rastreador and M.Rastreador.DeGrupo and M.Rastreador.DeGrupo({ quest = qid })) or false
+		local reloj = qid and tiempoDe(qid)
+		if reloj then texto = (type(texto) == "string" and texto ~= "") and (reloj .. " \194\183 " .. texto) or reloj end
 		local nv = m.nivel and nivelColor(m.nivel, yo)
 		if nv then texto = (type(texto) == "string" and texto ~= "") and (nv .. " " .. texto) or nv end
 		out[i] = { variante = "compacta", icono = icono, tono = tono, titulo = m.titulo or "", texto = texto,
@@ -432,7 +446,12 @@ local function opciones()
 			alClic = function() Cr.Ahora() end }
 	end
 	-- 1.5.9: una sola «Misiones cerca» (antes «Recoger misiones» y «Circuito de la zona», casi lo mismo).
-	out[#out + 1] = { icono = "ic-misiones", titulo = L["Misiones cerca"], texto = L["Todas las misiones de aquí en el mejor orden, con la flecha."], alClic = cerca }
+	-- 1.8.5 (encontrar 8): sin nada listo ya está arriba, en la línea delgada de la página (accion): no se repite aquí.
+	local nListas = hacer("Listas")
+	if type(nListas) ~= "number" then nListas = listas end
+	if nListas > 0 then
+		out[#out + 1] = { icono = "ic-misiones", titulo = L["Misiones cerca"], texto = L["Todas las misiones de aquí en el mejor orden, con la flecha."], alClic = cerca }
+	end
 	if M.Viaje and N.Ajuste(M.ID .. ".llevame") ~= false then
 		out[#out + 1] = { icono = "ic-huella", titulo = L["Llévame a…"], texto = L["A cualquier lugar: vuelos, barcos, zepelines, portales y a pie."],
 			alClic = function() M.Viaje.Abrir() end }
@@ -753,6 +772,14 @@ local function luego()
 	pendiente = true
 	N.Despues(0.4, function() pendiente = false rehacer() end)
 end
+-- 1.8.5 (encontrar 3): con una misión con tiempo corriendo, lo que queda se repinta cada 15 s (no cada segundo).
+local ultimoReloj = 0
+N.Escuchar("QUEST_TIMER", function()
+	local t = GetTime and GetTime() or 0
+	if t - ultimoReloj < 15 or not (vista and vista:IsVisible()) then return end
+	ultimoReloj = t
+	luego()
+end)
 N.Evento("QUEST_TURNED_IN", luego)
 N.Evento("QUEST_ACCEPTED", luego)
 N.Evento("QUEST_REMOVED", luego)

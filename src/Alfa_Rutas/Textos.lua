@@ -2765,3 +2765,7 @@ M.EN["ir a mazmorras"] = "run dungeons"
 M.EN["cazar"] = "hunt"
 M.EN["trabajar tus oficios"] = "work your professions"
 M.EN["hacer misiones"] = "do quests"
+-- 1.8.5 (encontrar): misiones más finas
+M.EN["Quedan %s"] = "%s left"
+M.EN["Tu registro está lleno. Suelta %s (%s) y vuelve a tomarla."] = "Your quest log is full. Drop %s (%s) and take it again."
+M.EN["No sé dónde se hacen %d de tus misiones: el juego no lo dice."] = "I don't know where %d of your quests are done: the game doesn't say."
