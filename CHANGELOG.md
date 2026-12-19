@@ -1,5 +1,19 @@
 # Cambios de Alfa
 
+## 1.8.9 — (título) (19/12/2026)
+
+(Una línea de qué trae.)
+
+**Español**
+
+*Arreglos de lo que viste en el juego*
+- 
+
+**English**
+
+*Fixes for what you saw in the game*
+- 
+
 ## 1.8.8 — Mazmorras y grupo (19/12/2026)
 
 Las mazmorras te dicen cuánto tardas y qué consejo tiene cada jefe, y tu grupo, grande o chico, se ve más claro.
