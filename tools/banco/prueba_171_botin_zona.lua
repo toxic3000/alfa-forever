@@ -121,6 +121,8 @@ PASO("filtros encima: mínimo, calidad o mejor y lo que más deja", function()
     local V0, lino = AlfaComercio, r.objetos[2589]
     local caro = math.ceil(1300 * lino.pct * lino.cuantos / (una.pct * una.cuantos) * 2) -- (deja el doble que el lino por muerte)
     rawset(_G, "AlfaComercio", setmetatable({ Valor = function(id) return { neto = id == 2589 and 1300 or id == una.id and caro or 1, conocido = true } end }, { __index = C0 }))
+    -- 1.8.4: lo que vale cada objeto se guarda al armar la zona (o.dejaV); con otros precios puestos a mano se vuelve a contar
+    for _, o in pairs(r.objetos) do o.dejaV = nil end
     deja0 = Zn.Deja(una)
     REVISA(deja0 > Zn.Deja(r.objetos[2589]) and Zn.Ordenados(r, 1)[1].id == 2589, "manda a cazar una criatura que sale una vez: " .. Zn.Ordenados(r, 1)[1].id .. " antes que el lino; " .. una.id .. " de " .. una.npc)
     rawset(_G, "AlfaComercio", V0)

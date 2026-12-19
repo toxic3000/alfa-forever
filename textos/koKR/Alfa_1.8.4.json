@@ -1,1 +1,8 @@
-{}
+{
+  "Sin tirones": "끊김 없이",
+  "Alfa entra y se mueve sin tirones, incluso en una PC lenta: la limpieza de memoria y Comodidades se hacen poco a poco.": "느린 PC에서도 Alfa가 끊김 없이 시작되고 움직입니다. 메모리 정리와 편의 기능이 조금씩 나뉘어 처리돼요.",
+  "Tus bolsas se leen una sola vez por cambio, y el comerciante, el banco y la Enciclopedia ya no congelan la pantalla.": "가방은 바뀔 때마다 한 번만 읽고, 상인·은행·백과사전을 열어도 화면이 멈추지 않아요.",
+  "La flecha, el minimapa y el viaje le preguntan menos al juego: tu bando, tu velocidad y los mapas se leen una vez.": "화살표, 미니맵, 이동이 게임에 묻는 횟수가 줄었어요. 진영, 속도, 지도를 한 번만 읽습니다.",
+  "«/alfa rendimiento» te dice cuánta memoria usa cada parte de Alfa y quién pidió cada paquete.": "「/alfa rendimiento」로 Alfa의 각 부분이 쓰는 메모리와 각 꾸러미를 누가 불렀는지 볼 수 있어요.",
+  "Ahora entro sin tirones y las bolsas se sienten más ligeras; si algo se traba, dímelo con «/alfa rendimiento».": "이제 끊김 없이 시작하고 가방도 더 가벼워요. 뭔가 걸리면 「/alfa rendimiento」로 알려 주세요."
+}

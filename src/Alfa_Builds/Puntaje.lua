@@ -664,8 +664,8 @@ local function leerBolsas(w)
 	if not (C and C.GetContainerNumSlots and C.GetContainerItemLink) then return end
 	local doble = dosArmas()
 	for b = 0, 4 do
-		for s = 1, num(llamar(C.GetContainerNumSlots, b)) or 0 do
-			local l = leer(llamar(C.GetContainerItemLink, b, s))
+		for s = 1, N.BolsaCasillas(b) do -- 1.8.4 (extra 1): la lectura de todos
+			local l = leer(N.BolsaEnlace(b, s))
 			local info = type(l) == "string" and E.Info(l)
 			if info and (UNA_MANO[info.inv] or DE_SEGUNDA[info.inv]) and E.Usable(info) then
 				local yo = E.Jugador()
@@ -802,8 +802,8 @@ function E.YaPuedes(antes)
 	antes = tonumber(antes) or (nivel - 1)
 	local porRanura, vistos, nAprender, hechizo = {}, {}, 0, nil
 	for b = 0, 4 do
-		for s = 1, num(llamar(C.GetContainerNumSlots, b)) or 0 do
-			local l = leer(llamar(C.GetContainerItemLink, b, s))
+		for s = 1, N.BolsaCasillas(b) do -- 1.8.4 (extra 1): la lectura de todos
+			local l = leer(N.BolsaEnlace(b, s))
 			local info = type(l) == "string" and not vistos[l] and E.Info(l)
 			if info then
 				vistos[l] = true

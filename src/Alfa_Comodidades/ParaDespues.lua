@@ -116,9 +116,8 @@ function PD.PorVender()
 	local C = rawget(_G, "C_Container")
 	if not (type(C) == "table" and C.GetContainerNumSlots and C.GetContainerItemInfo) then return out end
 	for bolsa = 0, (tonumber(rawget(_G, "NUM_BAG_SLOTS")) or 4) + 1 do
-		local okN, n = pcall(C.GetContainerNumSlots, bolsa)
-		for ranura = 1, okN and N.LeerNumero(n) or 0 do
-			local ok, info = pcall(C.GetContainerItemInfo, bolsa, ranura)
+		for ranura = 1, N.BolsaCasillas(bolsa) do -- 1.8.4 (extra 1): la lectura de todos
+			local ok, info = true, N.BolsaInfo(bolsa, ranura)
 			local id = ok and type(info) == "table" and N.LeerNumero(info.itemID) or nil
 			if id and not visto[id] and not N.Leer(info.hasNoValue) and PD.Paso(id) then
 				visto[id] = true

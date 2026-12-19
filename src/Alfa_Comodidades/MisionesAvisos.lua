@@ -52,9 +52,8 @@ function Av.Contar()
 	local Cc = C()
 	if not (Cc and Cc.GetContainerNumSlots and Cc.GetContainerItemInfo) then return out end
 	for bolsa = 0, (tonumber(rawget(_G, "NUM_BAG_SLOTS")) or 4) do
-		local ok, n = pcall(Cc.GetContainerNumSlots, bolsa)
-		for ranura = 1, ok and tonumber(n) or 0 do
-			local okI, info = pcall(Cc.GetContainerItemInfo, bolsa, ranura)
+		for ranura = 1, N.BolsaCasillas(bolsa) do -- 1.8.4 (extra 1): la lectura de todos
+			local okI, info = true, N.BolsaInfo(bolsa, ranura)
 			local id = okI and type(info) == "table" and tonumber(info.itemID) or nil
 			if id and Md.Necesita(id) then out[id] = (out[id] or 0) + (tonumber(info.stackCount) or 1) end
 		end

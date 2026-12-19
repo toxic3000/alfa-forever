@@ -196,9 +196,9 @@ local function escanear()
 	local C = rawget(_G, "C_Container")
 	if C and C.GetContainerNumSlots and C.GetContainerItemInfo then
 		for bag = 0, NUM_BAG_SLOTS or 4 do
-			local n = num(llamar(C.GetContainerNumSlots, bag)) or 0
+			local n = N.BolsaCasillas(bag) -- 1.8.4 (extra 1): la lectura de todos
 			for slot = 1, n do
-				local info = llamar(C.GetContainerItemInfo, bag, slot)
+				local info = N.BolsaInfo(bag, slot)
 				if type(info) == "table" then ver(num(info.itemID), num(info.stackCount) or 1) end
 			end
 		end

@@ -105,9 +105,8 @@ end
 local function deBolsas(C, id)
 	local mejor
 	for bolsa = 0, (tonumber(rawget(_G, "NUM_BAG_SLOTS")) or 4) + 1 do
-		local okN, n = pcall(C.GetContainerNumSlots, bolsa)
-		for ranura = 1, okN and num(n) or 0 do
-			local ok, info = pcall(C.GetContainerItemInfo, bolsa, ranura)
+		for ranura = 1, N.BolsaCasillas(bolsa) do -- 1.8.4 (extra 1): la lectura de todos
+			local ok, info = true, N.BolsaInfo(bolsa, ranura)
 			if ok and type(info) == "table" and num(info.itemID) == id and sirve(info, bolsa, ranura, true) then
 				local cuantos = num(info.stackCount) or 1
 				if not mejor or cuantos < mejor.cuantos then
@@ -140,9 +139,8 @@ function EB.Buscar()
 	end
 	local mejor, valor
 	for bolsa = 0, (tonumber(rawget(_G, "NUM_BAG_SLOTS")) or 4) + 1 do
-		local okN, n = pcall(C.GetContainerNumSlots, bolsa)
-		for ranura = 1, okN and num(n) or 0 do
-			local ok, info = pcall(C.GetContainerItemInfo, bolsa, ranura)
+		for ranura = 1, N.BolsaCasillas(bolsa) do -- 1.8.4 (extra 1): la lectura de todos
+			local ok, info = true, N.BolsaInfo(bolsa, ranura)
 			if ok and sirve(info, bolsa, ranura) then
 				local id = num(info.itemID)
 				local cuantos = num(info.stackCount) or 1

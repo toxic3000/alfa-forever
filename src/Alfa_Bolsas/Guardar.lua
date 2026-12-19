@@ -251,8 +251,8 @@ local function contar(cual)
 	local t = { t = ahora() }
 	if C then
 		for _, b in ipairs(cual == "banco" and D.BANCO or ORIGEN) do
-			for s = 1, M.Num(M.Llamar(C.GetContainerNumSlots, b)) or 0 do
-				local info = M.Llamar(C.GetContainerItemInfo, b, s)
+			for s = 1, N.BolsaCasillas(b) do -- 1.8.4 (extra 1): la lectura de todos
+				local info = N.BolsaInfo(b, s)
 				local id = type(info) == "table" and M.Num(info.itemID)
 				if id then t[id] = (t[id] or 0) + (M.Num(info.stackCount) or 1) end
 			end

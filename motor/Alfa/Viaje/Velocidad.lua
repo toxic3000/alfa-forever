@@ -64,16 +64,22 @@ function V.EstadoMovimiento()
 end
 
 -- -> ahora, carrera (yd/s legibles o nil)
+-- 1.8.4 (extra 6): una sola pregunta por cuadro (la flecha, el atorado y esto la pedían cada uno por su cuenta: 570 veces).
+local leidaT, leidaAhora, leidaCorrer, leidaVale, leidaF
 local function leer()
+	local tt = GetTime and GetTime() or nil
 	local f = rawget(_G, "GetUnitSpeed")
+	if tt and leidaVale and leidaT == tt and leidaF == f and not rawget(_G, "BANCO_SIN_GUARDAR") then return leidaAhora, leidaCorrer end
 	if type(f) ~= "function" then return nil, nil end
 	local ok, ahora, correr = pcall(f, "player")
 	if not ok then return nil, nil end
 	ahora, correr = P.Numero(ahora), P.Numero(correr)
 	if ahora and (ahora < 0 or ahora > TOPE) then ahora = nil end
 	if correr and (correr < 1 or correr > TOPE) then correr = nil end
+	leidaT, leidaAhora, leidaCorrer, leidaVale, leidaF = tt, ahora, correr, true, f
 	return ahora, correr
 end
+V.LeerRapidez = leer -- (ahora, carrera) de este cuadro: quien necesite la velocidad la lee de aquí
 
 local function guardadas()
 	local d = P.Personaje and P.Personaje()

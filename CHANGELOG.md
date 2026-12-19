@@ -1,18 +1,32 @@
 # Cambios de Alfa
 
-## 1.8.4 — (título) (19/12/2026)
+## 1.8.4 — Sin tirones (19/12/2026)
 
-(Una línea de qué trae.)
+Alfa entra y se mueve sin tirones, incluso en una PC lenta, y le pregunta menos veces al juego lo mismo.
 
 **Español**
 
-*Arreglos de lo que viste en el juego*
-- 
+*Sin tirones*
+- **Entrar y las pantallas de carga:** la limpieza de memoria se hace por partes (el evento de entrar al mundo pasa de 128 a 6 ms en una PC lenta), Comodidades se arma poco a poco y el nombre de la zona de tu guía se pregunta una vez.
+- **Bolsas, banco y comerciante:** **tus bolsas se leen una sola vez por cambio** para todos (candado, «Abrir», equipo, comida, ventana: de 1 214 lecturas a 106), y el reparto del comerciante se divide en tres cuadros.
+- **Enciclopedia y oficios:** la guía de un oficio, los resúmenes de Objetos, los personajes y «Lo que más deja» de una zona se arman por partes.
+- **Menos preguntas al juego:** tu bando, la información de los mapas, la hora del servidor, si el minimapa gira y tu velocidad se leen una vez por cuadro o por mapa.
+
+*Para medir*
+- **`/alfa rendimiento`** dice cuánta memoria usa cada parte de Alfa, cuánta era basura y quién pidió cada paquete cargado.
+- Dos baterías de pruebas nuevas: una **sesión en una PC lenta** (todo cuesta el doble) y un **tope de milisegundos para cada una de las 32 páginas**, también las que nunca abres.
 
 **English**
 
-*Fixes for what you saw in the game*
-- 
+*No hitches*
+- **Logging in and loading screens:** memory cleanup is done in parts (the enter-world event goes from 128 to 6 ms on a slow PC), Comfort is built little by little and the zone name of your guide is asked once.
+- **Bags, bank and merchant:** **your bags are read once per change** for everyone (lock, "Open", gear, food, window: from 1,214 reads to 106), and the merchant hand-off is split over three frames.
+- **Encyclopedia and professions:** a profession guide, the Items summaries, the characters and a zone's "What drops most" are built in parts.
+- **Fewer questions to the game:** your faction, map information, the server time, whether the minimap rotates and your speed are read once per frame or per map.
+
+*For measuring*
+- **`/alfa rendimiento`** says how much memory each part of Alfa uses, how much was garbage and who asked for each loaded package.
+- Two new test batteries: a **session on a slow PC** (everything costs double) and a **millisecond cap for each of the 32 pages**, including the ones you never open.
 
 ## 1.8.3 — Menos ruido, más oro (19/12/2026)
 

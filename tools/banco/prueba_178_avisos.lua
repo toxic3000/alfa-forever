@@ -39,10 +39,13 @@ local function caja(id, n)
     hyperlink = "|cffffffff|Hitem:" .. id .. "::::::::|h[Caja " .. id .. "]|h|r" }
 end
 local libres = {}
+local function olvidar() if AlfaNucleo and AlfaNucleo.BolsasOlvidar then AlfaNucleo.BolsasOlvidar() end end -- 1.8.4: la lectura de las bolsas se comparte; aquí se cambian sin aviso
 local function vaciar()
+  olvidar()
   for b = 0, 4 do bolsas[b] = {} end
 end
 local function meter(id)
+  olvidar()
   for b = 0, 4 do
     for s = 1, numCasillas[b] do
       local i = bolsas[b][s]

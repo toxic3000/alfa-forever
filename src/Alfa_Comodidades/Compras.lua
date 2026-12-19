@@ -312,9 +312,8 @@ local function enBolsas(dispara)
 	local C = rawget(_G, "C_Container")
 	if not (type(C) == "table" and C.GetContainerNumSlots and C.GetContainerItemInfo) then return out end
 	for bolsa = 0, Ca.UltimaBolsa() do
-		local ok, n = pcall(C.GetContainerNumSlots, bolsa)
-		for s = 1, ok and num(n) or 0 do
-			local okI, info = pcall(C.GetContainerItemInfo, bolsa, s)
+		for s = 1, N.BolsaCasillas(bolsa) do -- 1.8.4 (extra 1): la lectura de todos
+			local okI, info = true, N.BolsaInfo(bolsa, s)
 			local id = okI and type(info) == "table" and num(info.itemID)
 			local t = id and Co.TipoDe(id, dispara)
 			if t then out[t] = out[t] + (num(info.stackCount) or 1) end

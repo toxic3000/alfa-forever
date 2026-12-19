@@ -75,9 +75,9 @@ end
 local function bolsasEnBolsas()
 	local out = {}
 	for _, bolsa in ipairs(D.BOLSAS) do
-		local n = M.Num(M.Llamar(M.CC.GetContainerNumSlots, bolsa)) or 0
+		local n = N.BolsaCasillas(bolsa) -- 1.8.4 (extra 1): la lectura de todos
 		for s = 1, n do
-			local i = M.Llamar(M.CC.GetContainerItemInfo, bolsa, s)
+			local i = N.BolsaInfo(bolsa, s)
 			local id = type(i) == "table" and M.Num(i.itemID)
 			if id then
 				local c, sub = clase(id)

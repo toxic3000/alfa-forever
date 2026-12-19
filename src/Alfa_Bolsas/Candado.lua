@@ -267,8 +267,8 @@ end
 -- con el puro enlace: sin esto, el menú no sabía que tenía candado y quitarlo no lo quitaba.
 local function deTusCasillas(id)
 	for _, bolsa in ipairs(BOLSAS) do
-		for casilla = 1, M.Num(M.Llamar(M.CC.GetContainerNumSlots, bolsa)) or 0 do
-			local info = M.Llamar(M.CC.GetContainerItemInfo, bolsa, casilla)
+		for casilla = 1, N.BolsaCasillas(bolsa) do
+			local info = N.BolsaInfo(bolsa, casilla)
 			if type(info) == "table" and M.Num(info.itemID) == id then
 				return { q = M.Num(info.quality), mision = misionDe(bolsa, casilla) }
 			end
@@ -279,7 +279,7 @@ end
 
 function Cd.TieneCasilla(bolsa, casilla)
 	if not encendido() then return false end
-	local info = M.Llamar(M.CC.GetContainerItemInfo, bolsa, casilla)
+	local info = N.BolsaInfo(bolsa, casilla) -- 1.8.4 (extra 1): la lectura de todos
 	if type(info) ~= "table" then return false end
 	local id = M.Num(info.itemID)
 	if not id then return false end
@@ -973,8 +973,8 @@ function Cd.AlDesencantar()
 	if not encendido() then return end
 	local C = M.CC
 	for _, bolsa in ipairs(BOLSAS) do
-		for s = 1, M.Num(M.Llamar(C.GetContainerNumSlots, bolsa)) or 0 do
-			local info = M.Llamar(C.GetContainerItemInfo, bolsa, s)
+		for s = 1, N.BolsaCasillas(bolsa) do
+			local info = N.BolsaInfo(bolsa, s)
 			if type(info) == "table" and M.Leer(info.isLocked) == true then
 				local id = M.Num(info.itemID)
 				local link = M.Texto(info.hyperlink)

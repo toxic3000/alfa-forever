@@ -1,1 +1,8 @@
-{}
+{
+  "Sin tirones": "Без рывков",
+  "Alfa entra y se mueve sin tirones, incluso en una PC lenta: la limpieza de memoria y Comodidades se hacen poco a poco.": "Alfa запускается и работает без рывков, даже на слабом ПК: очистка памяти и «Удобства» выполняются понемногу.",
+  "Tus bolsas se leen una sola vez por cambio, y el comerciante, el banco y la Enciclopedia ya no congelan la pantalla.": "Твои сумки читаются один раз за изменение, а торговец, банк и Энциклопедия больше не замораживают экран.",
+  "La flecha, el minimapa y el viaje le preguntan menos al juego: tu bando, tu velocidad y los mapas se leen una vez.": "Стрелка, миникарта и путешествие реже спрашивают игру: твоя фракция, скорость и карты читаются один раз.",
+  "«/alfa rendimiento» te dice cuánta memoria usa cada parte de Alfa y quién pidió cada paquete.": "«/alfa rendimiento» покажет, сколько памяти занимает каждая часть Alfa и кто запросил каждый пакет.",
+  "Ahora entro sin tirones y las bolsas se sienten más ligeras; si algo se traba, dímelo con «/alfa rendimiento».": "Теперь я запускаюсь без рывков, а сумки стали легче; если что-то зависнет, скажи мне через «/alfa rendimiento»."
+}

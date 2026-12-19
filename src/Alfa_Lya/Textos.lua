@@ -2506,3 +2506,4 @@ M.EN["Ayer sacaste %s de experiencia en %s, lobo: tu mejor ritmo."] = "Yesterday
 M.EN["Ayer sacaste %s de experiencia en %s, lobo."] = "Yesterday you made %s experience in %s, wolf."
 M.EN["La última vez sacaste %s de experiencia en %s, lobo: tu mejor ritmo."] = "Last time you made %s experience in %s, wolf: your best pace."
 M.EN["La última vez sacaste %s de experiencia en %s, lobo."] = "Last time you made %s experience in %s, wolf."
+M.EN["Ahora entro sin tirones y las bolsas se sienten más ligeras; si algo se traba, dímelo con «/alfa rendimiento»."] = "I now start without hitches and your bags feel lighter; if something stalls, tell me with \"/alfa rendimiento\"."

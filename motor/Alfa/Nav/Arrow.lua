@@ -2984,10 +2984,7 @@ Arrow.Latido = function() return latiendo, latidoLobo, latido end -- (para el ba
 -- 1.4.8 (O23): la siguiente muestra, según cómo vas (CADA).
 local cada = CADA.cerca
 local function parado()
-	local f = rawget(_G, "GetUnitSpeed")
-	if type(f) ~= "function" then return false end
-	local ok, v = pcall(f, "player")
-	if not ok or (issecretvalue and issecretvalue(v)) or type(v) ~= "number" then return false end
+	local v = V.LeerRapidez and V.LeerRapidez() -- 1.8.4 (extra 6): la velocidad de este cuadro, leída una vez
 	return v == 0
 end
 local function siguienteCada(ydAntes, rumboAntes)

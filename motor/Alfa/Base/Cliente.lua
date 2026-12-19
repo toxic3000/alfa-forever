@@ -651,11 +651,23 @@ function Cl.PosicionJugador() return Cl.MiPosicionMundo() end
 
 local TIPO_CONTINENTE, TIPO_ZONA = 2, 3 -- Enum.UIMapType
 
+-- 1.8.4 (extra 3): lo que el juego dice de un mapa (nombre, tipo, padre) no cambia en la sesión: se pregunta una vez por mapa
+-- (la zona, el continente y el nombre lo pedían 1 093 veces en una sesión corta). Solo se guarda si no vino nada en secreto.
+local infoMapas, infoMapaPreguntas = {}, 0
+function Cl.PreguntasInfoMapa() return infoMapaPreguntas end
+local infoMapasF
 local function infoMapa(mapa)
 	local M = C_Map
 	if not (M and M.GetMapInfo) then return nil end
+	if infoMapasF ~= M.GetMapInfo then infoMapas, infoMapasF = {}, M.GetMapInfo end -- (otra función del juego: lo guardado ya no es suyo)
+	local g = infoMapas[mapa]
+	if g then return g end
+	infoMapaPreguntas = infoMapaPreguntas + 1
 	local ok, i = pcall(M.GetMapInfo, mapa)
-	if ok and type(i) == "table" then return i end
+	if ok and type(i) == "table" then
+		if not (secreto(i.name) or secreto(i.mapType) or secreto(i.parentMapID) or secreto(i.mapID)) then infoMapas[mapa] = i end
+		return i
+	end
 	return nil
 end
 

@@ -35,6 +35,12 @@ M.NOVEDADES = {
 -- prueba_156_ruido.lua) fallan si la versión de tools/alfa.json no trae la suya.
 ---------------------------------------------------------------------------
 M.NOTAS = {
+	{ version = "1.8.4", titulo = "Sin tirones", puntos = {
+		{ "ic-reloj", "Alfa entra y se mueve sin tirones, incluso en una PC lenta: la limpieza de memoria y Comodidades se hacen poco a poco." },
+		{ "ic-bolsas", "Tus bolsas se leen una sola vez por cambio, y el comerciante, el banco y la Enciclopedia ya no congelan la pantalla." },
+		{ "ic-flecha", "La flecha, el minimapa y el viaje le preguntan menos al juego: tu bando, tu velocidad y los mapas se leen una vez." },
+		{ "ic-ventana", "«/alfa rendimiento» te dice cuánta memoria usa cada parte de Alfa y quién pidió cada paquete." },
+	} },
 	{ version = "1.8.3", titulo = "Menos ruido, más oro", puntos = {
 		{ "ic-oro", "Tu oro, explicado: de dónde vino y a dónde se fue, qué juntar de paso en tu camino y el plan para llegar listo al 40.", "comercio" },
 		{ "ic-alerta", "Los avisos que ignoras tres veces dejan de salir y quedan en «Lo que me perdí». Lo importante nunca se calla." },

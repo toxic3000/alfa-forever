@@ -670,6 +670,10 @@ do
         iconFileID = 134400, hyperlink = "|cffffffff|Hitem:" .. o[1] .. "::::::::|h[Objeto " .. o[1] .. "]|h|r" }
     end
   end
+  -- 1.8.4: Alfa comparte una sola lectura de las bolsas (N.BolsaInfo). En el juego el aviso de cambio la suelta; aquí las escenas
+  -- cambian BANCO_BOLSAS sin aviso, así que por omisión Núcleo no guarda nada (src/Alfa_Nucleo/Bolsas.lua). Una escena que mida
+  -- la lectura compartida pone BANCO_SIN_GUARDAR = false (prueba_184_bolsas).
+  if rawget(_G, "BANCO_SIN_GUARDAR") == nil then BANCO_SIN_GUARDAR = true end
   local C
   local function info(b, s) local f = C.GetContainerItemInfo return f and f(b, s) end
   local function ranuras(b) local f = C.GetContainerNumSlots return tonumber(f and f(b)) or 0 end

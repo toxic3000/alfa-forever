@@ -1,1 +1,8 @@
-{}
+{
+  "Sin tirones": "不再卡頓",
+  "Alfa entra y se mueve sin tirones, incluso en una PC lenta: la limpieza de memoria y Comodidades se hacen poco a poco.": "即使在較慢的電腦上，Alfa 也能流暢啟動和運作：記憶體清理和便利功能都是一點一點完成的。",
+  "Tus bolsas se leen una sola vez por cambio, y el comerciante, el banco y la Enciclopedia ya no congelan la pantalla.": "背包每次變化只讀取一次，商人、銀行和百科全書也不再讓畫面卡住。",
+  "La flecha, el minimapa y el viaje le preguntan menos al juego: tu bando, tu velocidad y los mapas se leen una vez.": "箭頭、小地圖和旅行向遊戲詢問的次數更少：陣營、速度和地圖都只讀一次。",
+  "«/alfa rendimiento» te dice cuánta memoria usa cada parte de Alfa y quién pidió cada paquete.": "「/alfa rendimiento」會告訴你 Alfa 每個部分佔用多少記憶體，以及每個資源包是誰請求的。",
+  "Ahora entro sin tirones y las bolsas se sienten más ligeras; si algo se traba, dímelo con «/alfa rendimiento».": "我現在進遊戲不再卡頓，背包也更輕快了；如果哪裡卡住，用「/alfa rendimiento」告訴我。"
+}

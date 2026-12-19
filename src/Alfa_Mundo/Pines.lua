@@ -1024,8 +1024,18 @@ local function radioMinimapa()
 	return d / 2
 end
 
+-- 1.8.4 (extra 5): «¿gira el minimapa?» se pregunta una vez por cuadro (el minimapa lo pedía 270 veces en una sesión corta).
+local giraT, giraV
+local function giraCVar()
+	local t = GetTime and GetTime() or nil
+	if t and giraT == t and giraV ~= nil then return giraV end
+	giraV = GetCVar and GetCVar("rotateMinimap") == "1" or false
+	giraT = t
+	return giraV
+end
+
 local function gira()
-	if not GetCVar or GetCVar("rotateMinimap") ~= "1" then return false end
+	if not giraCVar() then return false end
 	local CM = rawget(_G, "C_Minimap")
 	if CM and CM.IsRotateMinimapIgnored and CM.IsRotateMinimapIgnored() then return false end
 	return true

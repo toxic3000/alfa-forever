@@ -1626,6 +1626,12 @@ M.EN["Inicio"] = "Home"
 M.EN["Oficios y oro"] = "Trades and gold"
 M.EN["Mi personaje"] = "My character"
 
+-- 1.8.4: las notas de la versión
+M.EN["Sin tirones"] = "Smooth, no hitches"
+M.EN["Alfa entra y se mueve sin tirones, incluso en una PC lenta: la limpieza de memoria y Comodidades se hacen poco a poco."] = "Alfa starts and runs without hitches, even on a slow PC: memory cleanup and Comfort are done little by little."
+M.EN["Tus bolsas se leen una sola vez por cambio, y el comerciante, el banco y la Enciclopedia ya no congelan la pantalla."] = "Your bags are read once per change, and the merchant, the bank and the Encyclopedia no longer freeze the screen."
+M.EN["La flecha, el minimapa y el viaje le preguntan menos al juego: tu bando, tu velocidad y los mapas se leen una vez."] = "The arrow, the minimap and travel ask the game less: your faction, your speed and the maps are read once."
+M.EN["«/alfa rendimiento» te dice cuánta memoria usa cada parte de Alfa y quién pidió cada paquete."] = "\"/alfa rendimiento\" tells you how much memory each part of Alfa uses and who asked for each package."
 -- 1.8.3: las notas de la versión
 M.EN["Menos ruido, más oro"] = "Less noise, more gold"
 M.EN["Tu oro, explicado: de dónde vino y a dónde se fue, qué juntar de paso en tu camino y el plan para llegar listo al 40."] = "Your gold, explained: where it came from and where it went, what to gather on your way, and the plan to reach 40 ready."

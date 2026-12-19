@@ -77,9 +77,16 @@ end
 
 function P.Reloj() return debugprofilestop and debugprofilestop() or 0 end
 function P.Ahora() return GetTime and GetTime() or 0 end
+-- 1.8.4 (extra 4): la hora del servidor se pregunta una vez por cuadro (cambia cada segundo; los muestreos y los barcos la
+-- pedían 1 079 veces en una sesión corta).
+local servT, servV
 function P.Servidor()
+	local ahora = GetTime and GetTime() or nil
+	if ahora and servT == ahora and servV then return servV end
 	local t = GetServerTime and P.Numero(GetServerTime())
-	return t or (time and time()) or 0
+	t = t or (time and time()) or 0
+	servT, servV = ahora, t
+	return t
 end
 
 function P.Yardas(c1, x1, y1, c2, x2, y2)

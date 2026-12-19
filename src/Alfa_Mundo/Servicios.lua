@@ -127,11 +127,25 @@ function Sv.Datos(id)
 	return c[1], c[2]
 end
 
+-- 1.8.4 (extra 2): tu bando se pregunta una vez por cuadro. Antes cada vendedor le pedía al juego todo tu personaje
+-- (nombre, reino, raza, clase, nivel, experiencia...) solo para saber si eras de la Alianza o la Horda: 942 veces en una sesión corta.
+local bandoT, bando
+local function tuBando()
+	local t = GetTime and GetTime() or 0
+	if bandoT ~= t or bando == nil then
+		bandoT = t
+		local C = N.Cliente
+		local ok, f = pcall(function() return C and C.Faccion and C.Faccion() end)
+		bando = ok and f or false
+	end
+	return bando or nil
+end
+
 -- ¿Te atiende? (sin dato: sí, como antes con lo neutral)
 local function teAtiende(id)
 	local f = Sv.Datos(id)
 	if not f then return true end
-	local mia = info().faction
+	local mia = tuBando()
 	if mia == "Alliance" then return f % 2 == 1 end
 	if mia == "Horde" then return f >= 2 end
 	return f == 3

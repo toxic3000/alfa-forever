@@ -31,6 +31,7 @@ GetInventoryItemID = function(u, r) return Q177.PUESTO[r] end
 function Q177.Poner(r, id) Q177.PUESTO[r] = id end
 -- Lo que hay en la mochila (bolsa 0), en orden.
 function Q177.Bolsa(ids)
+  if AlfaNucleo and AlfaNucleo.BolsasOlvidar then AlfaNucleo.BolsasOlvidar() end -- 1.8.4: la lectura de las bolsas se comparte; el banco cambia las bolsas sin aviso
   BANCO_BOLSAS[0] = {}
   BANCO_TAM[0] = 16
   for s, id in ipairs(ids or {}) do

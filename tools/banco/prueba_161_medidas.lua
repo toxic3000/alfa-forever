@@ -89,7 +89,8 @@ PASO("/alfa rendimiento: la memoria a lo largo de la sesión y los tirones con s
     peso.Alfa_Nucleo = 30000
     quieto(310, 2)
     FIRE_EVENT("PLAYER_ENTERING_WORLD", false, false)
-    quieto(2, 5)
+    -- 1.8.4: la recogida de basura de la primera pantalla de carga va por partes (un trocito por cuadro): la muestra sale al acabar
+    for _ = 1, 3000 do CUADRO_JUEGO(1 / 60) if #Me.Serie(e) >= 2 then break end end
     local s = Me.Serie(e)
     REVISA(#s >= 2 and s[1][3].Nucleo == 12000 and s[#s][3].Nucleo == 30000, "la serie de memoria no siguió la sesión: " .. #s .. " puntos")
     REVISA(#Me.SerieL(e) >= 3, "la memoria barata no siguió la sesión: " .. #Me.SerieL(e) .. " puntos")

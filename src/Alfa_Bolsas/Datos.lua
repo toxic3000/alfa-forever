@@ -391,8 +391,7 @@ end
 
 -- Casillas de una bolsa en vivo: -> { n = casillas, b, nb, f, [casilla] = { i, c, l, q } }
 function D.Escanear(bolsa)
-	local n = C and M.Num(M.Llamar(C.GetContainerNumSlots, bolsa)) or 0
-	n = n or 0
+	local n = C and N.BolsaCasillas(bolsa) or 0 -- 1.8.4 (extra 1): la lectura de todos
 	local t = { n = n }
 	if bolsa ~= D.LLAVERO then
 		local info = D.InfoBolsa(bolsa)
@@ -404,7 +403,7 @@ function D.Escanear(bolsa)
 		if fam ~= 0 then t.f = fam end
 	end
 	for s = 1, n do
-		local info = M.Llamar(C.GetContainerItemInfo, bolsa, s)
+		local info = N.BolsaInfo(bolsa, s)
 		if type(info) == "table" then
 			local id = M.Num(info.itemID)
 			if id then

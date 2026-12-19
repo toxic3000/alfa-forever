@@ -100,10 +100,9 @@ function Em.Revisar()
 	local s = estado()
 	local nivel = num(UnitLevel and UnitLevel("player")) or 1
 	for bolsa = 0, (tonumber(rawget(_G, "NUM_BAG_SLOTS")) or 4) + 1 do
-		local okN, n = pcall(C.GetContainerNumSlots, bolsa)
-		for ranura = 1, okN and num(n) or 0 do
-			local ok, info = pcall(C.GetContainerItemInfo, bolsa, ranura)
-			local id = ok and type(info) == "table" and num(info.itemID) or nil
+		for ranura = 1, N.BolsaCasillas(bolsa) do -- 1.8.4 (extra 1): la lectura de todos
+			local info = N.BolsaInfo(bolsa, ranura)
+			local id = type(info) == "table" and num(info.itemID) or nil
 			if id and hallados[id] == nil then
 				local minimo = nivelMinimo(id)
 				local q = not (minimo and minimo > nivel) and empieza(bolsa, ranura) or nil

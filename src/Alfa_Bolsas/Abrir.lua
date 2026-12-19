@@ -43,16 +43,10 @@ local RECETA = 9 -- Enum.ItemClass.Recipe
 
 local function encendido() return M.Get("porAbrir") ~= false end
 
-local function info(bolsa, casilla)
-	local f = M.CC.GetContainerItemInfo
-	if type(f) ~= "function" then return nil end
-	local ok, i = pcall(f, bolsa, casilla)
-	return ok and type(i) == "table" and i or nil
-end
+-- 1.8.4 (extra 1): una sola lectura de las bolsas para todos (Nucleo/Bolsas.lua).
+local function info(bolsa, casilla) return N.BolsaInfo(bolsa, casilla) end
 
-local function numCasillas(bolsa)
-	return M.Num(M.Llamar(M.CC.GetContainerNumSlots, bolsa)) or 0
-end
+local function numCasillas(bolsa) return N.BolsaCasillas(bolsa) end
 
 local function claseDe(id)
 	local CI = rawget(_G, "C_Item")

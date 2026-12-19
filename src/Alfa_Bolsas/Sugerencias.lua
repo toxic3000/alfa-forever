@@ -141,8 +141,8 @@ local function analizar()
 	if C then
 		for _, bolsa in ipairs(ORIGEN) do
 			Respiro() -- (1.8.2, 3: fuera de un trabajo por partes no hace nada)
-			for s = 1, M.Num(M.Llamar(C.GetContainerNumSlots, bolsa)) or 0 do
-				local info = M.Llamar(C.GetContainerItemInfo, bolsa, s)
+			for s = 1, N.BolsaCasillas(bolsa) do -- 1.8.4 (extra 1): la lectura de todos
+				local info = N.BolsaInfo(bolsa, s)
 				local id = type(info) == "table" and M.Num(info.itemID)
 				if id then
 					local g = grupos[id]

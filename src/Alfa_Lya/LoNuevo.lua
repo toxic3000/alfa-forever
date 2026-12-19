@@ -198,6 +198,8 @@ Ln.PUNTOS = {
 	{ version = "1.8.2", icono = "ic-reloj", texto = "«Su hora» te dice qué actividad te rinde más experiencia y oro por hora. Y te aviso de las zonas peligrosas antes de entrar.", peso = 7 },
 	-- 1.8.3: lo nuevo para ti.
 	{ version = "1.8.3", icono = "ic-lobo", texto = "Al entrar te cuento un dato de tu hora, una vez al día; y en Talentos te dejo macros listas para tu clase.", peso = 7 },
+	-- 1.8.4: lo nuevo para ti.
+	{ version = "1.8.4", icono = "ic-reloj", texto = "Ahora entro sin tirones y las bolsas se sienten más ligeras; si algo se traba, dímelo con «/alfa rendimiento».", peso = 7 },
 }
 for _, p in ipairs(Ln.PUNTOS) do p.version = p.version or "1.4.3" p.propio = true end
 

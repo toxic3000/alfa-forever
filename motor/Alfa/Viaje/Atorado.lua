@@ -86,7 +86,7 @@ end
 local function teMueves()
 	local m = llamar("IsPlayerMoving")
 	if m ~= nil and not (issecretvalue and issecretvalue(m)) then return m == true end
-	local v = P.Numero(llamar("GetUnitSpeed", "player"))
+	local v = V.LeerRapidez and V.LeerRapidez() -- 1.8.4 (extra 6): la velocidad de este cuadro, leída una vez
 	return v ~= nil and v > 0
 end
 

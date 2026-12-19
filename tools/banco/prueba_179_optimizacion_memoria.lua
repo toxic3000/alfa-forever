@@ -48,7 +48,8 @@ PASO("17: en pelea no se anota; en una pantalla de carga sí se cuenta por addon
   REVISA(#Me.SerieL(e) == antes, "anotó la memoria en plena pelea")
   local n0 = #cuentas
   PANTALLA_DE_CARGA()
-  TIEMPO(1)
+  -- 1.8.4: la primera recogida de basura va por partes (Medidas.RecogerPorPartes); la cuenta por addon sale cuando acaba
+  for _ = 1, 600 do CUADROS_JUEGO(1 / 60, 60) if #cuentas > n0 then break end end
   REVISA(#cuentas > n0, "en una pantalla de carga no se contó la memoria por addon")
 end)
 

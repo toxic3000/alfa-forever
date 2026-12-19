@@ -100,7 +100,7 @@ end
 ---------------------------------------------------------------------------
 
 local function leerCasilla(f, bolsa, s)
-	local info = M.Llamar(CC and CC.GetContainerItemInfo, bolsa, s)
+	local info = N.BolsaInfo(bolsa, s) -- 1.8.4 (extra 1): la lectura de todos
 	local clave = bolsa * 1000 + s
 	if type(info) ~= "table" then
 		if f.tipo == "bolsas" then recientes[clave] = nil end
