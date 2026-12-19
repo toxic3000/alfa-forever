@@ -223,6 +223,19 @@ local function armar(ref, fn)
 			sumar(r, enemigos[i], D)
 		end
 		sumarJefes(r)
+		-- 1.8.4 (8): lo que vale cada objeto (AlfaComercio.Valor, ~1 ms cada uno en el banco) se cuenta aquí, por pedazos, y no
+		-- de golpe al ordenar la ficha de la zona o la lista «Lo que más deja»: eran 17-18 ms en un cuadro con 300 objetos.
+		if not r.valores then
+			r.valores = {}
+			for _, o in pairs(r.objetos) do r.valores[#r.valores + 1] = o end
+			r.vi = 0
+		end
+		while r.vi < #r.valores do
+			if r.vi > 0 and not M.Sigue() then return false end
+			r.vi = r.vi + 1
+			Z.Deja(r.valores[r.vi])
+		end
+		r.valores = nil
 		guardar(ref, r)
 		if r.total > 0 and N.Probado then
 			N.Probado("enciclopedia.zona", "si", format(L["%s: %d objetos de %d criaturas"], Z.Nombre(ref) or tostring(ref), r.total, #enemigos))
@@ -256,12 +269,16 @@ function Z.Preparando(ref)
 end
 
 -- Lo que deja en promedio cada muerte: su % por lo que vale (AlfaComercio.Valor, la única cuenta).
+-- (1.8.4 (8): lo que vale se guarda en el objeto de la zona (`o.dejaV`): se arma con la zona, por pedazos)
 function Z.Deja(o)
+	if o.dejaV and o.dejaPct == o.pct then return o.dejaV end
 	local C = rawget(_G, "AlfaComercio")
 	if o.mision or not (type(C) == "table" and type(C.Valor) == "function") then return 0 end
 	local ok, v = pcall(C.Valor, o.id)
 	if not (ok and type(v) == "table") then return 0 end
-	return (o.pct or 0) / 100 * (o.cuantos or 1) * (tonumber(v.neto) or 0)
+	local d = (o.pct or 0) / 100 * (o.cuantos or 1) * (tonumber(v.neto) or 0)
+	o.dejaV, o.dejaPct = d, o.pct
+	return d
 end
 
 -- Para ordenar por dinero: lo que deja, menos si casi no hay de esas en la zona o si es muy fuerte para ti (algo
