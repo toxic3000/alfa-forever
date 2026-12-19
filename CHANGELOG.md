@@ -1,5 +1,19 @@
 # Cambios de Alfa
 
+## 1.8.8 — (título) (19/12/2026)
+
+(Una línea de qué trae.)
+
+**Español**
+
+*Arreglos de lo que viste en el juego*
+- 
+
+**English**
+
+*Fixes for what you saw in the game*
+- 
+
 ## 1.8.7 — Bolsas, oficios y oro (19/12/2026)
 
 Tus bolsas, el comerciante, la subasta y el correo te dicen cuánto vale cada cosa, y todo pesa menos.
