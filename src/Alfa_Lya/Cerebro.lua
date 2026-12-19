@@ -145,6 +145,25 @@ local function intervalo()
 end
 Ce.Intervalo = intervalo -- (para el banco)
 
+-- 1.8.9 (3): con gente en tu grupo Lya habla la mitad de seguido (lo suelto: datos, ánimo, saludos). Los grupos de
+-- misiones y de mazmorra se leen con lo que dice el chat y un globo de más estorba. Lo importante, lo que pides y los
+-- consejos de la mazmorra (c.enMazmorra) siguen igual.
+local GRUPO_FACTOR = 2
+local function enGrupo()
+	if not (IsInGroup and GetNumGroupMembers) then return false end
+	local ok, g = pcall(IsInGroup)
+	if not ok or not si(g) then return false end
+	local ok2, n = pcall(GetNumGroupMembers)
+	return ok2 and (num(n) or 0) >= 2
+end
+Ce.EnGrupo = enGrupo
+local function intervaloDe(c)
+	local t = intervalo()
+	if type(c) == "table" and not c.enMazmorra and enGrupo() then t = t * GRUPO_FACTOR end
+	return t
+end
+Ce.IntervaloDe = intervaloDe -- (para el banco)
+
 local function veces(id) return tonumber(datos().vistos[id]) or 0 end
 local function contar(id) local d = datos() d.vistos[id] = veces(id) + 1 end
 -- Cuándo dijo cada frase de las que nunca se agotan (LIBRES): 1.8.0, solo
@@ -211,7 +230,7 @@ local function motivo(c)
 	if UI.EnFoco and UI.EnFoco() and not c.importante and not c.pedido and not c.enMazmorra then return "foco" end
 	if not c.importante and not c.pedido then
 		if UI.Hablando() or avisoDeHoy() then return "ocupada" end
-		if ahora() - ultimo < intervalo() then return "pronto" end
+		if ahora() - ultimo < intervaloDe(c) then return "pronto" end
 	end
 	return nil
 end
@@ -539,6 +558,7 @@ function Ce.Decir(c)
 	end
 	if c.voz then Ce.Anotar(c.voz) end
 	if type(c.alDecir) == "function" then K.Llamar(c.alDecir) end
+	if M.Hablo then K.Llamar(M.Hablo.Dijo, c) end -- 1.8.9 (4)
 	return true
 end
 
@@ -563,7 +583,7 @@ function Ce.Cola() return cola end
 -- en cuántos segundos vale la pena volver a intentarlo, o nil (oculta,
 -- silenciada, callada, «solo importantes» o ya vista: no se insiste).
 function Ce.Reintento(por)
-	if por == "pronto" then return max(5, intervalo() - (ahora() - ultimo)) + 1 end
+	if por == "pronto" then return max(5, intervaloDe({}) - (ahora() - ultimo)) + 1 end
 	if por == "ocupada" then return 15 end
 	if por == "esperar" or por == "foco" then return 60 end
 	return nil

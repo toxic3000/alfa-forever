@@ -345,3 +345,53 @@ function AlfaBienvenida.CerrarMisiones()
 end
 -- El atajo de una acción como texto («Ctrl-M»), o nil si no tiene.
 function Tc.Tecla(accion) return K.TeclaJuego and K.TeclaJuego(accion) or nil end
+
+---------------------------------------------------------------------------
+-- 1.8.9 (1): una tecla para abrir Alfa, ofrecida una sola vez. En 7 días de juego Alfa se abrió 21 veces y las 21
+-- fue desde el minimapa: nadie había puesto una tecla a «Abrir la ventana de Alfa» (ALFA_OPTIONS). Cuando la has
+-- abierto ABRIR_VECES veces y no tiene tecla, sale un aviso con una tecla LIBRE (la misma búsqueda que la «tecla del
+-- paso», AlfaComodidades.TeclaLibre: Mayús, Alt o Ctrl con una letra que nadie usa): «Usar esa» la pone, «Otra»
+-- abre «Tus atajos» esperando la tecla. Una vez por cuenta (se anota al salir el aviso); nunca en la pelea.
+--   Tc.OfertaAbrir() -> { tecla, texto } | nil      Tc.OfrecerAbrir() -> bool (salió el aviso)
+---------------------------------------------------------------------------
+local ACCION_ABRIR = "ALFA_OPTIONS"
+Tc.ABRIR_VECES = 5
+local function aperturas()
+	local u = N.Datos and N.Datos("nucleo") and N.Datos("nucleo").uso
+	return type(u) == "table" and tonumber(u.aperturas) or 0
+end
+function Tc.TeclaDeAbrir() return Tc.Tecla(ACCION_ABRIR) end
+function Tc.OfertaAbrir()
+	if InCombatLockdown and InCombatLockdown() then return nil end
+	if N.Datos("bienvenida").teclaAbrirOfrecida then return nil end
+	if aperturas() < Tc.ABRIR_VECES then return nil end
+	if Tc.TeclaDeAbrir() then return nil end
+	local C = rawget(_G, "AlfaComodidades")
+	local k = type(C) == "table" and type(C.TeclaLibre) == "function" and C.TeclaLibre() or nil
+	if not k then return nil end
+	return { tecla = k, texto = K.Teclas and K.Teclas.Nombre and K.Teclas.Nombre(k) or k }
+end
+function Tc.OfrecerAbrir()
+	local o = Tc.OfertaAbrir()
+	if not o then return false end
+	if N.Entrando and N.Entrando() then return false end
+	N.Datos("bienvenida").teclaAbrirOfrecida = true
+	K.Aviso({ id = "bienvenida.teclaAbrir", icono = "ic-ajustes", prioridad = 3, sirve = 600,
+		titulo = L["Abre Alfa con una tecla"],
+		texto = string.format(L["La abres siempre desde el minimapa. También puedes abrirla con %s, una tecla libre."], o.texto),
+		acciones = {
+			{ texto = L["Usar esa"], alClic = function()
+				N.FueraDeCombate("bienvenida.teclaAbrir", function()
+					if K.Teclas and K.Teclas.Poner then K.Teclas.Poner(ACCION_ABRIR, o.tecla) end
+				end)
+			end },
+			{ texto = L["Otra"], alClic = function() Tc.Abrir({ tecla = ACCION_ABRIR }) end },
+		} })
+	return true
+end
+if N.Escuchar then
+	N.Escuchar("SHOW_OPTIONS", function()
+		-- (con la ventana ya abierta: la cuenta de aperturas se suma en el mismo mensaje)
+		N.Despues(2, function() Tc.OfrecerAbrir() end)
+	end)
+end

@@ -1803,3 +1803,8 @@ M.EN["La ficha de cada jefe en el plano trae su consejo, y si sales a mitad de u
 M.EN["Si a tu grupo le falta un tanque o un sanador, «Pedir grupo» deja el mensaje con ese papel en tu chat; y te digo quién del grupo no usa Alfa."] = "If your group is missing a tank or a healer, \"Ask for a group\" leaves the message with that role in your chat; and I tell you who in the group doesn't use Alfa."
 M.EN["Las tiradas de una banda grande se resumen en una fila por grupo y tu nombre siempre se ve; el botín de cada jefe dice cuándo lo viste por última vez."] = "Rolls in a big raid are summed up in one row per group and your name is always shown; each boss's loot says when you last saw it."
 M.EN["Te digo qué papel le falta a tu grupo y te doy el consejo de cada jefe en el plano de la mazmorra."] = "I tell you which role your group is missing and give you the advice for each boss on the dungeon map."
+-- 1.8.9 (1): una tecla para abrir Alfa, ofrecida una vez
+M.EN["Abre Alfa con una tecla"] = "Open Alfa with a key"
+M.EN["La abres siempre desde el minimapa. También puedes abrirla con %s, una tecla libre."] = "You always open it from the minimap. You can also open it with %s, a free key."
+M.EN["Usar esa"] = "Use that one"
+M.EN["Otra"] = "Another"

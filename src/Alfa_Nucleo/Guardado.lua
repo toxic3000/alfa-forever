@@ -106,6 +106,24 @@ local function registrar()
 	} })
 end
 
+-- 1.8.9 (9): lo perdido era una línea de chat con palabras técnicas y sin salida. Ahora un aviso callado con lo que pasó
+-- en palabras de todos los días y un botón que abre el punto de /alfa confirmar. Sin K.Aviso (el banco viejo), el chat.
+function G.AvisarPerdido()
+	local K = N.Kit
+	local r = resultado
+	if K and K.Aviso then
+		K.Aviso({ id = "nucleo.guardadoPerdido", icono = "ic-info", prioridad = 3, sirve = 900, lya = false,
+			titulo = L["La última vez no se guardó todo"],
+			texto = format(L["El juego se cerró antes de guardar y Alfa no vio %s de lo que jugaste. Lo que guardaste antes sigue ahí."], duracion(r.hueco or 0)),
+			acciones = { { texto = L["Ver qué pasó"], alClic = function()
+				local C = rawget(_G, "AlfaConfirmar")
+				if type(C) == "table" and type(C.Abrir) == "function" then C.Abrir("guardado") end
+			end } } })
+	elseif N.Imprimir then
+		N.Imprimir(r.texto)
+	end
+end
+
 function N.UltimoGuardado()
 	resultado.texto = texto(resultado)
 	return resultado
@@ -132,7 +150,7 @@ function G.Comparar(total)
 		-- (1.7.9, 12: es un aviso del sistema, no una falla del código: va en su propia lista)
 		local anotar = N.AnotarSistema or N.AnotarSilencio
 		if anotar then anotar("guardado", format("%s (%d s)", resultado.estado, floor(resultado.hueco or 0))) end
-		if resultado.estado == "perdido" and N.Imprimir then N.Imprimir(resultado.texto) end
+		if resultado.estado == "perdido" then G.AvisarPerdido() end
 	end
 	if N.Emitir then N.Emitir("ALFA_GUARDADO", resultado.estado) end
 	return resultado
@@ -244,8 +262,16 @@ function G.Contar()
 		say(format(L["Lo que Alfa guarda está sano: %d valores, %d KB."], g.valores, floor(g.total / 1024 + 0.5)))
 	else
 		local p = g.problemas[1]
-		say(format(L["Alfa tiene %d cosas que el juego no puede guardar (la primera: %s, %s). Escribe /alfa errores para copiarlas."],
-			#g.problemas, tostring(p.ruta), tostring(p.tipo)))
+		-- 1.8.9 (2): con su botón «Ver las fallas» (antes mandaba a escribir /alfa errores). Sin K.Aviso, el chat.
+		local K = N.Kit
+		local t = format(L["Alfa tiene %d cosas que el juego no puede guardar (la primera: %s, %s)."], #g.problemas, tostring(p.ruta), tostring(p.tipo))
+		if K and K.Aviso then
+			K.Aviso({ id = "nucleo.guardadoProblemas", icono = "ic-info", prioridad = 3, sirve = 600, lya = false,
+				titulo = L["Algo no se puede guardar"], texto = t,
+				acciones = { { texto = L["Ver las fallas"], alClic = function() if N.VerErrores then N.VerErrores("copiar") end end } } })
+		else
+			say(t)
+		end
 		-- (1.7.9, 12: esto SÍ es una falla del código de Alfa —un dato que el juego no puede guardar y se pierde al
 		-- salir—: va entre las fallas, con su propia clave para no confundirse con el aviso del testigo)
 		if N.AnotarSilencio then

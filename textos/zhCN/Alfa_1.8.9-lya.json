@@ -1,0 +1,14 @@
+{
+ "Abre Alfa con una tecla": "用一个按键打开 Alfa",
+ "La abres siempre desde el minimapa. También puedes abrirla con %s, una tecla libre.": "你一直是从小地图打开它的。也可以用空闲的按键 %s 打开。",
+ "Alfa tiene %d cosas que el juego no puede guardar (la primera: %s, %s).": "Alfa 有 %d 项游戏无法保存的内容（第一项：%s，%s）。",
+ "Algo no se puede guardar": "有内容无法保存",
+ "Ver las fallas": "查看问题",
+ "La última vez no se guardó todo": "上次没有全部保存",
+ "El juego se cerró antes de guardar y Alfa no vio %s de lo que jugaste. Lo que guardaste antes sigue ahí.": "游戏在保存前关闭了，Alfa 没有看到你玩的 %s。你之前保存的内容仍然在。",
+ "Ver qué pasó": "查看发生了什么",
+ "¿Te hablo mucho? Puedo decirte solo lo importante.": "我是不是话太多了？我可以只说重要的事。",
+ "Solo lo importante": "只说重要的",
+ "Listo. Si me extrañas, vuelve a «Acompáñame» en mi página.": "好的。想我了就在我的页面改回「陪着我」。",
+ "Así está bien": "这样就好"
+}

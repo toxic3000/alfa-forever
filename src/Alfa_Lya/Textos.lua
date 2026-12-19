@@ -2508,3 +2508,8 @@ M.EN["La última vez sacaste %s de experiencia en %s, lobo: tu mejor ritmo."] = 
 M.EN["La última vez sacaste %s de experiencia en %s, lobo."] = "Last time you made %s experience in %s, wolf."
 M.EN["Ahora entro sin tirones y las bolsas se sienten más ligeras; si algo se traba, dímelo con «/alfa rendimiento»."] = "I now start without hitches and your bags feel lighter; if something stalls, tell me with \"/alfa rendimiento\"."
 M.EN["Ahora, si caes dos veces en el mismo paso te lo cuento en el recuadro; yo te ayudo a buscar compañía o a saltarlo."] = "Now, if you fall twice on the same step I tell you in the tracker; I help you find company or skip it."
+-- 1.8.9 (4): «¿Te hablo mucho?»
+M.EN["¿Te hablo mucho? Puedo decirte solo lo importante."] = "Do I talk too much? I can tell you only the important things."
+M.EN["Solo lo importante"] = "Only the important things"
+M.EN["Listo. Si me extrañas, vuelve a «Acompáñame» en mi página."] = "Done. If you miss me, switch back to «Keep me company» on my page."
+M.EN["Así está bien"] = "This is fine"
