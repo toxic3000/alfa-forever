@@ -93,6 +93,8 @@ FIRE_EVENT("BAG_UPDATE", 0)
 RUN_TIMERS(3)
 V.MostrarBolsas(true)
 RUN_TIMERS(4)
+-- 1.9.0: la primera apertura de las bolsas se arma por cuadros
+CUADROS_JUEGO(0.3, 60)
 local win = V.Ventana("bolsas")
 
 -- Aprender la receta: el objeto se va del inventario y el juego avisa.

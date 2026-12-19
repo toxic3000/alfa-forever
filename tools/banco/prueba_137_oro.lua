@@ -83,6 +83,8 @@ end
 
 V.MostrarBolsas(true)
 RUN_TIMERS(4)
+-- 1.9.0: la primera apertura de las bolsas se arma por cuadros
+for _ = 1, 20 do CUADRO_JUEGO(0) end
 local win = V.Ventana("bolsas")
 
 ---------------------------------------------------------------------------

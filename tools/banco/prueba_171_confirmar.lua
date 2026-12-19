@@ -39,7 +39,14 @@ K.Aviso = function(...) avisos = avisos + 1 return avisoReal(...) end
 Sd.Olvidar()
 for i = 1, 20 do Sd.Factura(10000, 120, i == 7 and 480 or 500, 10000 - (i == 7 and 480 or 500) + 120, "carta" .. i) end
 Sd.Escaneo(true, 78439)
-N.Datos("confirmar").pv = nil
+-- 1.9.0: los puntos de la 1.9.0 (Confirmar190) ya están vistos: esta escena solo habla de los suyos.
+local function sin190(pv)
+  for _, lista in ipairs({ N.Confirmar190 and N.Confirmar190.CINCO or {}, N.Confirmar190 and N.Confirmar190.POR_JUGAR or {} }) do
+    for _, p in ipairs(lista) do pv[p.id] = { e = "si", t = 1, v = "1.9.0" } end
+  end
+  return pv
+end
+N.Datos("confirmar").pv = sin190({})
 N.Cliente.RangoOficio = (function(real) return function(l) if l == 333 then return nil end return real(l) end end)(N.Cliente.RangoOficio)
 
 local function punto(id) for _, p in ipairs(N.PuntosPorProbar()) do if p.id == id then return p end end end

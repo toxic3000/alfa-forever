@@ -127,6 +127,8 @@ PASO("las bolsas, abiertas por primera vez en plena pelea", function()
   pelea(true)
   teclaB()
   TIEMPO(1)
+  -- 1.9.0: la primera apertura de las bolsas se arma por cuadros
+  CUADROS_JUEGO(1, 60)
   win = V.Ventana("bolsas")
   REVISA(V.BolsasVisibles(), "en pelea la tecla B no abrió las bolsas de Alfa")
   REVISA(not B.Reemplazo.DelJuegoEnPelea(), "en pelea salen las bolsas del juego en vez de las de Alfa")

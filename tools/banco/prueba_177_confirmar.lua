@@ -23,14 +23,21 @@ if not REVISA(Sb and Sb.Revisar, "no hay sonda de las barras (N.SondaBarras)") t
 if not REVISA(N.POR_PROBAR_DE_ANTES, "Confirmar.lua no sabe qué puntos son de antes de la 1.7.7") then return PRUEBA_FIN() end
 
 -- Lo que guardó su juego el 13/12: 3 sí y 2 no de antes; los demás, sin ver.
+-- 1.9.0: los puntos de la 1.9.0 (Confirmar190) ya están vistos: esta escena solo habla de los suyos.
+local function sin190(pv)
+  for _, lista in ipairs({ N.Confirmar190 and N.Confirmar190.CINCO or {}, N.Confirmar190 and N.Confirmar190.POR_JUGAR or {} }) do
+    for _, p in ipairs(lista) do pv[p.id] = { e = "si", t = 1, v = "1.9.0" } end
+  end
+  return pv
+end
 local function comoEstaba()
-  N.Datos("confirmar").pv = {
+  N.Datos("confirmar").pv = sin190({
     ["comercio.comision"] = { e = "si", t = 1, v = "1.7.1", d = "Comisión de 5.0 %." },
     ["rutas.tranvia"] = { e = "si", t = 1, v = "1.7.0" },
     ["ruido.cuadro"] = { e = "si", t = 1, v = "1.7.2" },
     ["ligera.fondo"] = { e = "no", t = 1, v = "1.7.1", d = "16.5 ms" },
     ["manada.gruposJuego"] = { e = "no", t = 1, v = "1.7.0" },
-  }
+  })
 end
 local NUEVOS = { "recuadro.botones", "chat.pestanas", "curacion.tonos", "social.pidesela", "integrar.libre" }
 local function registrarNuevos(lista)

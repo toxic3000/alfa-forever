@@ -224,6 +224,8 @@ step("Acomodar: «Detener (x/y)» con el ícono de parar mientras vende", functi
   V.MostrarBolsas(true)
   local f = V.Ventana("bolsas")
   RUN_TIMERS(2)
+  -- 1.9.0: la primera apertura de las bolsas se arma por cuadros
+  CUADROS_JUEGO(2, 60)
   check(f.Acomodar and f.Acomodar:IsShown(), "no sale «Acomodar» con el comerciante")
   check(Ac.Hacer(), "«Acomodar» no empezó")
   local texto = f.Acomodar.Texto:GetText()
