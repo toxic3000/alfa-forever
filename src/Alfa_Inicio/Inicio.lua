@@ -1215,7 +1215,7 @@ end
 ---------------------------------------------------------------------------
 
 -- Los de la fila, en este orden y con su nombre corto; el menú tiene los demás.
-local RAPIDOS = { "vendor", "repair", "class", "bank", "innkeeper", "mailbox" }
+local RAPIDOS = { "vendor", "repair", "class", "innkeeper" } -- 1.8.9 (I1): banco y buzón quedan en «Otro lugar…» (eran 6 a la vista)
 local CORTO = { vendor = L["Vender"], flight = L["Vuelo"], innkeeper = L["Posada"], repair = L["Reparar"], bank = L["Banco"],
 	mailbox = L["Buzón"], class = L["Instructor"] }
 
@@ -1943,11 +1943,18 @@ local function nuevosAjustes(padre)
 		K.Mostrar(self.Nota, false)
 		K.Mostrar(self.Seccion, ver)
 		self.Enlace:SetShown(not ver)
+		-- 1.8.9 (paginas, I2): plegado queda un solo renglón («Tus avisos: elige cuáles y cuándo»); «Acomodar» y «Lugares
+		-- de Llévame a…» salen al desplegarlo (eran tres botones a la vista, casi nunca tocados).
+		self.BotonAcomodar:SetShown(ver)
+		self.Lugares:SetShown(ver)
 		self.BotonAcomodar:ClearAllPoints()
+		self.Recuperar:ClearAllPoints()
 		if ver then
 			self.BotonAcomodar:SetPoint("LEFT", self.Acciones, "LEFT", 0, 0)
+			self.Recuperar:SetPoint("LEFT", self.Lugares, "RIGHT", ESP.s, 0)
 		else
 			self.BotonAcomodar:SetPoint("LEFT", self.Enlace, "RIGHT", ESP.s, 0)
+			self.Recuperar:SetPoint("LEFT", self.Enlace, "RIGHT", ESP.s, 0)
 		end
 		if ver and not self.grupos then
 			self.grupos = gruposAvisos(self)

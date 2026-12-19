@@ -119,7 +119,11 @@ local function piezaBoton(b)
 	if p then return p end
 	if not b.CreateTexture then return nil end
 	p = { atlas = {} }
-	p.forma = K.Forma(b, K.CORTE.casilla, "BACKGROUND", -8, b)
+	-- 1.8.9 (paginas, bateria): un botón que no deja crear texturas (el banco da un comodín al que le falta) no tumba el repintado de
+	-- todas las barras: «Restablecer todos los ajustes» dejaba un error de Lua por esto.
+	local ok, forma = pcall(K.Forma, b, K.CORTE.casilla, "BACKGROUND", -8, b)
+	if not ok then return nil end
+	p.forma = forma
 	p.borde = K.Borde(b, K.CORTE.casilla, "OVERLAY", b)
 	p.forma:Hide() p.borde:Hide()
 	botones[b] = p

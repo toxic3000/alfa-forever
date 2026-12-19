@@ -8,7 +8,10 @@
   "Alfa_Inicio/Inicio.lua | Tu sesión / # min": "a propósito: la tarjeta «Tu sesión» solo muestra su globo (ya no se ilumina; equipo 3)",
   "Alfa_Mundo/Mundo.lua | Ir al mapa del juego": "banco: no trae el mapa del juego (C_Map.OpenWorldMap); en el juego abre la M",
   "Alfa_Mundo/Ventana.lua | –": "banco: «Ver el camino» abre el mapa con zoom 1 y el tope es 0,9; ese último alejón se anima en el OnUpdate de la vista, que la recorrida no corre. Ya en el tope, «–» va apagado con su porqué (1.5.7, pintarZoom; prueba_157_oficios P5f)",
-  "Alfa_Nucleo/Kit/Piel.lua | (sin texto)": "a propósito: la flecha de la barra de desplazamiento; con la página de Estilo y sonido ya corta (1.8.3, 24) no hay nada que desplazar y el clic no mueve nada"
+  "Alfa_Nucleo/Kit/Piel.lua | (sin texto)": "a propósito: la flecha de la barra de desplazamiento; con la página de Estilo y sonido ya corta (1.8.3, 24) no hay nada que desplazar y el clic no mueve nada",
+  "Alfa_Enciclopedia/Ventana.lua | Gris al azar / de nivel # a #": "a propósito: es un renglón de información del botín de una criatura (lo que cae al azar, por calidad): sin enlace propio; solo enseña su cuadro al pasar el ratón. Antes no se alcanzaba en la recorrida (1.8.9: la tarjeta de búsquedas ya no abre las 6 de siempre y la recorrida llega a la ficha de un PNJ)",
+  "Alfa_Enciclopedia/Ventana.lua | Blanco al azar / de nivel # a #": "a propósito: es un renglón de información del botín de una criatura (lo que cae al azar, por calidad): sin enlace propio; solo enseña su cuadro al pasar el ratón. Antes no se alcanzaba en la recorrida (1.8.9: la tarjeta de búsquedas ya no abre las 6 de siempre y la recorrida llega a la ficha de un PNJ)",
+  "Alfa_Enciclopedia/Ventana.lua | Verde al azar / de nivel # a #": "a propósito: es un renglón de información del botín de una criatura (lo que cae al azar, por calidad): sin enlace propio; solo enseña su cuadro al pasar el ratón. Antes no se alcanzaba en la recorrida (1.8.9: la tarjeta de búsquedas ya no abre las 6 de siempre y la recorrida llega a la ficha de un PNJ)"
  },
  "nombre repetido": {
   "comercio | Tu lista de compras · Objeto #": "banco: no trae el nombre de esos objetos y quedan como «Objeto 123»; en el juego cada renglón dice el suyo"

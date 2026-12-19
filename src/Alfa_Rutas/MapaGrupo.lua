@@ -39,6 +39,16 @@ local MAX_PINES = 25
 local function CP() return N.Cliente end
 local function CX() return M.BD end
 local function encendido() return N.Ajuste(M.ID .. ".mapaGrupo") ~= false end
+-- 1.8.9 (paginas, bateria): apagar «Misiones de tu grupo en el mapa» en la página no se guardaba: al volver a entrar, la capa
+-- del mapa (que manda) lo encendía otra vez. Lo que eliges en la página es tu elección de la capa (GuardarCapa); lo que la
+-- capa le dice al ajuste (el modo limpio) no se vuelve elección tuya.
+local desdeCapa = false
+N.Escuchar("SETTING_CHANGED", function(ruta)
+	if desdeCapa or ruta ~= M.ID .. ".mapaGrupo" then return end
+	local Mu = rawget(_G, "AlfaMundo")
+	if type(Mu) == "table" and type(Mu.GuardarCapa) == "function" then pcall(Mu.GuardarCapa, CAPA, encendido()) end
+end)
+
 local function enCombate() return InCombatLockdown and InCombatLockdown() or false end
 local function secreto(v) return issecretvalue and issecretvalue(v) or false end
 
@@ -269,7 +279,7 @@ N.AlConectar(function()
 	if type(Mu) == "table" and type(Mu.RegistrarCapa) == "function" then
 		pcall(Mu.RegistrarCapa, { id = CAPA, grupo = L["Viajes"], nombre = L["Misiones de tu grupo"],
 			ayuda = L["Dónde está lo que pide cada misión de tu grupo y quién la lleva."], color = "acento", activa = encendido(),
-			alCambiar = function(on) N.PonerAjuste(M.ID .. ".mapaGrupo", on and true or false) Mg.Pintar() end })
+			alCambiar = function(on) desdeCapa = true N.PonerAjuste(M.ID .. ".mapaGrupo", on and true or false) desdeCapa = false Mg.Pintar() end })
 	end
 	luego()
 end)

@@ -3398,6 +3398,21 @@ function restablecerTodo()
 		end
 		local ok, err = pcall(O.ResetPage, p, GUARDAR_AL_RESTABLECER)
 		if not ok then B.Error(err) end
+		-- 1.8.9 (paginas, bateria): lo que hoy no aplica (una especialización que no es la tuya, una ayuda que tu cliente no
+		-- trae) no está a la vista y «Restablecer página» no lo toca; «Restablecer todos» sí: si no, volvía a salir con lo
+		-- que habías puesto el día que tu personaje o el juego cambiaran.
+		for _, t in ipairs(p.tabs) do
+			for _, s in ipairs(t.sections) do
+				for _, c in ipairs(s.controls) do
+					local k = c.key
+					if k and not c.noReset and not GUARDAR_AL_RESTABLECER[k] and not available(c)
+						and B.Ajuste(k) ~= B.AjusteDeFabrica(k) then
+						n = n + 1
+						B.PonerAjuste(k, nil)
+					end
+				end
+			end
+		end
 	end
 	-- 1.7.2 (45): y lo que moviste o acomodaste (la flecha, Lya, los avisos, el orden de Inicio). No están en ninguna
 	-- página, así que se quedaban donde estaban aunque pidieras restablecer todo.

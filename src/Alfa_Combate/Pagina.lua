@@ -186,7 +186,8 @@ local function herramientas()
 		cd.insignias = cd.insignias or {}
 		cd.insignias[#cd.insignias + 1] = { L["A pedido"], "neutro" }
 	end
-	if Ca then out[#out + 1] = cd end
+	-- 1.8.9 (C1): sin ninguna caída guardada, la tarjeta no sale (antes decía lo que algún día diría)
+	if Ca and uc then out[#out + 1] = cd end
 	local corte = Co.Habilidad()
 	local c = { icono = "ic-alerta", titulo = L["Aviso para cortar"], lineas = 5 }
 	if corte then
@@ -719,17 +720,21 @@ local function grupos(padre)
 		texto = L["En grupo o en una instancia."] })
 	g5:Fila({ titulo = L["Yendo solo, peleas de al menos"], control = deslizador("resumenMinSolo", 0, 60, 5, segundos), hija = true, activa = si("resumen"),
 		texto = L["Cuando vas solo por el mundo, así no sale tras cada enemigo."] })
-	g5:Fila({ titulo = L["Al caer, lo que te tumbó"], control = interruptor("caida"),
-		texto = L["Si mueres en una pelea, un aviso con el golpe final, lo que más te pegó y cuánto se podía evitar. Apagado, se guarda igual y lo ves aquí arriba."] })
-	-- 1.8.2 (12)
-	g5:Fila({ titulo = L["Aviso si viene uno más"], control = interruptor("vieneUno"),
-		texto = L["En pelea, yendo solo por el mundo, un pulso en el borde y un sonido corto si un enemigo nuevo va por ti. Necesita las placas de nombre de enemigos."] })
-	-- 1.8.2 (11)
-	g5:Fila({ titulo = L["¿Puedo con esto?"], control = interruptor("puedoCon"),
-		texto = L["Al apuntar a un enemigo fuera de pelea, en su cuadro: cuántos hay cerca de él en pantalla, y en rojo si son más de los que aguantas. Necesita las placas de nombre de enemigos."] })
 	g5:Fila({ titulo = L["Recargas largas"], control = interruptor("recargas"),
 		texto = L["Tus habilidades que tardan en volver, en una barra discreta con lo que les falta."] })
 	g5:Fila({ titulo = L["Desde cuántos segundos"], control = segmentos("recargasMin", { 30, 60, 120 }), hija = true, activa = si("recargas") })
+
+	-- 1.8.9 (paginas, C2): tres avisos que casi nadie toca (la caída, «viene uno más», «¿puedo con esto?») salieron de
+	-- «Cortar, amenaza y recargas» a su propio grupo, plegado bajo «Más ajustes». El buscador los encuentra igual.
+	local g8 = K.GrupoAjustes(padre, { titulo = L["Más avisos"] })
+	g8:Fila({ titulo = L["Al caer, lo que te tumbó"], control = interruptor("caida"),
+		texto = L["Si mueres en una pelea, un aviso con el golpe final, lo que más te pegó y cuánto se podía evitar. Apagado, se guarda igual y lo ves aquí arriba."] })
+	-- 1.8.2 (12)
+	g8:Fila({ titulo = L["Aviso si viene uno más"], control = interruptor("vieneUno"),
+		texto = L["En pelea, yendo solo por el mundo, un pulso en el borde y un sonido corto si un enemigo nuevo va por ti. Necesita las placas de nombre de enemigos."] })
+	-- 1.8.2 (11)
+	g8:Fila({ titulo = L["¿Puedo con esto?"], control = interruptor("puedoCon"),
+		texto = L["Al apuntar a un enemigo fuera de pelea, en su cuadro: cuántos hay cerca de él en pantalla, y en rojo si son más de los que aguantas. Necesita las placas de nombre de enemigos."] })
 
 	local g4 = K.GrupoAjustes(padre, { titulo = L["Misiones"] })
 	g4:Fila({ titulo = L["Marcar a quien te falta para una misión"], control = interruptor("marcaMision"),
@@ -751,9 +756,9 @@ local function grupos(padre)
 		texto = L["En grupo salen las 5 de tu grupo. Tu fila siempre se ve."] })
 	g3:Fila({ titulo = L["Opacidad de la ventana"], control = deslizador("opacidad", 0.3, 1, 0.05, pct), hija = true, activa = encendido,
 		texto = L["10 segundos después de la pelea se atenúa más; al pasar el ratón vuelve."] })
-	g3:Fila({ titulo = L["Cuántos en el top"], control = deslizador("filas", 3, 10, 1, entero),
+	g3:Fila({ titulo = L["Cuántos en el top"], control = deslizador("filas", 3, 10, 1, entero), hija = true, -- 1.8.9 (C3): plegado
 		texto = L["En la ventana y aquí. Si no estás entre ellos, tu fila sale al final."] })
-	g3:Fila({ titulo = L["Cuántos se anuncian"], control = segmentos("anunciar", { 3, 5, 10 }),
+	g3:Fila({ titulo = L["Cuántos se anuncian"], control = segmentos("anunciar", { 3, 5, 10 }), hija = true, -- 1.8.9 (C3): plegado
 		texto = L["Anunciar escribe 3 líneas cortas en el chat de tu grupo o banda, solo cuando tú le das clic."] })
 
 	-- 1.3.7: jefes y mazmorras, y tus efectos.
@@ -778,7 +783,7 @@ local function grupos(padre)
 	local g7 = K.GrupoAjustes(padre, {})
 	g7:Fila({ titulo = L["Más ajustes"], texto = L["Avisos de reacción, la barra de golpe, jefes y mazmorras, misiones y el detalle de cada herramienta."],
 		control = function(fila) return K.Interruptor(fila, { clave = ID .. ".paginaCompleta" }) end })
-	local avanzados = { g2, g6, g4 }
+	local avanzados = { g2, g8, g6, g4 }
 	local conHijas = { g5, g3 }
 
 	-- Lo que no aplica a ti no se muestra.
@@ -799,7 +804,7 @@ local function grupos(padre)
 		K.Mostrar(rama, R.Fuente() == "alfa" and #P.Ramas() > 0)
 		if type(expl.alfaDatos) == "table" then expl.alfaDatos.texto = textoExplicaciones() end
 	end
-	return { g1, g5, g3, g7, g2, g6, g4 }, filtrar
+	return { g1, g5, g3, g7, g2, g8, g6, g4 }, filtrar
 end
 
 ---------------------------------------------------------------------------

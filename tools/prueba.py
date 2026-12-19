@@ -339,6 +339,21 @@ def _escena_sola(escena: str) -> tuple:
             import shutil
             shutil.rmtree(carpeta, ignore_errors=True)
         return salida, cortado
+    if escena == "prueba_189_ajustes_todos.lua":
+        # 1.8.9 (batería): todos los ajustes de todas las páginas, de ida y vuelta: fase 1 los cambia, fase 2 los lee tras
+        # «recargar» (mismas variables guardadas) y prueba «Restablecer todos».
+        carpeta = pathlib.Path(tempfile.mkdtemp(prefix="alfa_ajustes189_"))
+        archivo = carpeta / "alfa_banco_guardadas.lua"
+        salida, cortado = [], None
+        try:
+            for fase in ("1", "2"):
+                s, c = correr(escena, {"BANCO_GUARDADAS": str(archivo), "BANCO_FASE": fase})
+                salida += s
+                cortado = cortado or c
+        finally:
+            import shutil
+            shutil.rmtree(carpeta, ignore_errors=True)
+        return salida, cortado
     if escena == "prueba_149_cuentas.lua":
         # 1.4.9 (R75): cada cuenta vieja de verdad (tools/banco/cuentas, sin
         # nombres: tools/fixture_wtf.py) como variables guardadas, dos veces:

@@ -295,6 +295,7 @@ local function recientes(padre)
 	return b
 end
 
+M.BUSQUEDAS_VISIBLES = 3 -- 1.8.9 (E1)
 -- 1.7.1: las búsquedas ya hechas y las tuyas, a un clic.
 local function busquedas(padre)
 	local b = K.Pila(padre, { espacio = K.ESP.m })
@@ -302,13 +303,23 @@ local function busquedas(padre)
 	b.Rejilla = b:Agregar(K.Rejilla(b, { min = 240, gap = K.ESP.s, variante = "compacta" }), { espacio = K.ESP.s })
 	function b:Llenar()
 		local Bq, datos = M.Busquedas, {}
-		for _, x in ipairs(Bq.LISTAS) do
-			datos[#datos + 1] = { variante = "compacta", icono = x.icono, titulo = x.nombre, texto = L["Ya hecha"], ayuda = x.ayuda,
-				alClic = function() V.UsarBusqueda(x) end }
-		end
+		-- 1.8.9 (paginas, E1): las tuyas primero; de las ya hechas, tres a la vista y «Ver todas» (eran 6 tarjetas que decían «Ya hecha»).
 		for _, x in ipairs(Bq.Tuyas()) do
 			datos[#datos + 1] = { variante = "compacta", icono = M.TIPO[x.tipo].icono, titulo = x.nombre, texto = L["Tuya"],
 				alClic = function() V.UsarBusqueda(x) end }
+		end
+		local todas = M.masBusquedas == true
+		for i, x in ipairs(Bq.LISTAS) do
+			if todas or i <= M.BUSQUEDAS_VISIBLES then
+				datos[#datos + 1] = { variante = "compacta", icono = x.icono, titulo = x.nombre, texto = L["Ya hecha"], ayuda = x.ayuda,
+					alClic = function() V.UsarBusqueda(x) end }
+			end
+		end
+		if #Bq.LISTAS > M.BUSQUEDAS_VISIBLES then
+			datos[#datos + 1] = { variante = "compacta", icono = todas and "ic-cerrar" or "ic-mas",
+				titulo = todas and L["Ver menos"] or L["Ver todas"],
+				texto = todas and "" or format(L["%d más"], #Bq.LISTAS - M.BUSQUEDAS_VISIBLES),
+				alClic = function() M.masBusquedas = not todas M.alRecientes() end }
 		end
 		self.Rejilla:Llenar(datos)
 	end
