@@ -1,5 +1,19 @@
 # Cambios de Alfa
 
+## 1.8.5 — (título) (19/12/2026)
+
+(Una línea de qué trae.)
+
+**Español**
+
+*Arreglos de lo que viste en el juego*
+- 
+
+**English**
+
+*Fixes for what you saw in the game*
+- 
+
 ## 1.8.4 — Sin tirones (19/12/2026)
 
 Alfa entra y se mueve sin tirones, incluso en una PC lenta, y le pregunta menos veces al juego lo mismo.
