@@ -112,6 +112,15 @@ end
 
 local refrescarBarra -- abajo
 
+-- 1.8.7 (C3): lo que vale lo de una carta, con la cuenta única del oro (AlfaComercio.ValorNeto: la subasta sin la
+-- comisión o el comerciante, lo que más convenga). Sin precio, vale 0 (no se inventa nada).
+function Bz.ValorDe(id, cantidad)
+	local f = M.ValorNeto
+	if type(f) ~= "function" or not id then return 0 end
+	local ok, v = pcall(f, id)
+	return ok and type(v) == "number" and v > 0 and v * (cantidad or 1) or 0
+end
+
 local function abriendoTodo(si)
 	local CM = C_Mail
 	if CM and CM.SetOpeningAll then llamar(CM.SetOpeningAll, si and true or false) end
@@ -148,6 +157,9 @@ local function terminar(corte)
 		end
 	end
 	local partes = { Bz.TextoResumen(t.objetos, dinero) }
+	-- 1.8.7 (C7): y lo que valía lo que tomaste (la cuenta única del oro: AlfaComercio.ValorNeto).
+	local valor = max(0, floor(t.valor or 0))
+	if t.objetos > 0 and valor > 0 then partes[#partes + 1] = format(L["Lo que tomaste vale unos %s."], M.Dinero(valor)) end
 	if corte == "lleno" then
 		partes[#partes + 1] = L["Tus bolsas se llenaron: lo demás sigue en el buzón."]
 	elseif corte == "cerrado" then
@@ -162,7 +174,7 @@ local function terminar(corte)
 			or format(L["Dejé %d cartas que se abren a mano (pago contra entrega o de un MJ)."], t.saltadas)
 	end
 	local texto = table.concat(partes, " ")
-	Bz.ultimo = { objetos = t.objetos, dinero = dinero, saltadas = t.saltadas, corte = corte, texto = texto,
+	Bz.ultimo = { objetos = t.objetos, dinero = dinero, valor = valor, saltadas = t.saltadas, corte = corte, texto = texto,
 		cartas = cuantas(), t = GetTime and GetTime() or 0 }
 	if K and K.Aviso then
 		K.Aviso({ titulo = L["El buzón"], texto = texto, icono = "ic-oro", tono = corte and "aviso" or "exito", duracion = 8 })
@@ -215,7 +227,9 @@ local function paso()
 				t.intentos[clave] = (t.intentos[clave] or 0) + 1
 				llamar(TakeInboxItem, t.i, a)
 				t.objetos = t.objetos + (cantidad or 1)
-				t.pedido = { id = id, cantidad = cantidad or 1 }
+				local vale = id and Bz.ValorDe(id, cantidad or 1) or 0
+				t.valor = (t.valor or 0) + vale
+				t.pedido = { id = id, cantidad = cantidad or 1, valor = vale }
 				t.esperando, t.desde = "evento", ahora
 				return
 			else
@@ -365,6 +379,7 @@ N.Evento("MAIL_FAILED", function(_, id)
 	id = num(id)
 	if t.pedido and (id == nil or id == t.pedido.id) then
 		t.objetos = max(0, t.objetos - (t.pedido.cantidad or 1))
+		t.valor = max(0, (t.valor or 0) - (t.pedido.valor or 0))
 		if t.pedido.id then t.fallidos[t.pedido.id] = true end
 		t.pedido = nil
 	end
@@ -384,26 +399,106 @@ end
 
 -- -> cuántas cartas con objetos vencen en menos de 3 días, la que vence antes
 function Bz.Vencen()
-	local n, menor = 0, nil
+	local n, menor, valor, hoy = 0, nil, 0, 0
 	for i = 1, cuantas() do
 		local c = carta(i)
 		if c.objetos > 0 and c.dias and c.dias < VENCE then
 			n = n + 1
 			if not menor or c.dias < menor then menor = c.dias end
+			if c.dias < 1 then hoy = hoy + 1 end
+			-- 1.8.7 (C3): lo que valen las que vencen.
+			for a = 1, maxAdjuntos() do
+				local _, id, _, cantidad = llamar(GetInboxItem, i, a)
+				id = num(id)
+				if id then valor = valor + Bz.ValorDe(id, num(cantidad) or 1) end
+			end
 		end
 	end
-	return n, menor
+	return n, menor, floor(valor), hoy
 end
+
+-- 1.8.7 (C5): el buzón a tiempo. Cada vez que lo abres, Alfa apunta (en tu cuenta, por personaje) cuándo vence la
+-- primera carta con objetos, cuántas son y lo que valen. Al entrar al juego, si a alguno de tus personajes le vence
+-- una en menos de 2 días, un solo aviso al día, con su nombre y lo que vale; aunque ese personaje no esté jugando.
+-- Es solo lo que viste la última vez que abriste su buzón: si entretanto llegó otra o la tomaste, se corrige al abrirlo.
+Bz.AVISO_DIAS = 2
+local function buzones()
+	local d = M.Datos()
+	d.buzones = type(d.buzones) == "table" and d.buzones or {}
+	return d.buzones
+end
+function Bz.Apuntar()
+	local n, menor, valor = 0, nil, 0
+	local hay = 0
+	for i = 1, cuantas() do
+		local c = carta(i)
+		if c.objetos > 0 and c.dias then
+			hay = hay + 1
+			if not menor or c.dias < menor then menor = c.dias end
+			for a = 1, maxAdjuntos() do
+				local _, id, _, cantidad = llamar(GetInboxItem, i, a)
+				id = num(id)
+				if id then valor = valor + Bz.ValorDe(id, num(cantidad) or 1) end
+			end
+		end
+	end
+	local clave = M.ClavePersonaje()
+	local b = buzones()
+	if hay == 0 then b[clave] = nil return nil end
+	-- (solo las que vencen pronto cuentan para el aviso; el valor es de todo lo que lleva el buzón)
+	b[clave] = { vence = time() + floor(menor * 86400), n = hay, valor = floor(valor), nombre = M.NombrePersonaje() }
+	return b[clave]
+end
+
+-- -> la fila del buzón que vence antes y dentro de AVISO_DIAS, con la clave | nil
+function Bz.PorVencer(ahora)
+	ahora = ahora or time()
+	local mejor, clave
+	for k, b in pairs(buzones()) do
+		if type(b) == "table" and type(b.vence) == "number" then
+			local resta = b.vence - ahora
+			if resta > -86400 and resta < Bz.AVISO_DIAS * 86400 and (not mejor or b.vence < mejor.vence) then mejor, clave = b, k end
+		end
+	end
+	return mejor, clave
+end
+
+function Bz.AvisarAlEntrar()
+	if not M.Ajuste("buzonVence") or enCombate() then return false end
+	local ahora = time()
+	local b, clave = Bz.PorVencer(ahora)
+	if not b then return false end
+	local hoy = floor(ahora / 86400)
+	if b.avisado == hoy then return false end
+	b.avisado = hoy
+	local resta = max(0, b.vence - ahora)
+	local cuando = resta < 3600 and L["menos de una hora"] or textoDias(max(0, resta / 86400))
+	if resta >= 3600 and resta < 86400 then cuando = format(L["%d horas"], floor(resta / 3600)) end
+	local quien = clave == M.ClavePersonaje() and L["tu buzón"] or format(L["el buzón de %s"], b.nombre or clave)
+	local texto = format(L["En %s, la primera carta con objetos vence en %s."], quien, cuando)
+	if (b.valor or 0) > 0 then texto = texto .. " " .. format(L["Lo que lleva vale unos %s."], M.Dinero(b.valor)) end
+	if K and K.Aviso then
+		K.Aviso({ id = "comercio.buzonVenceEntrar", titulo = L["Una carta vence pronto"], texto = texto, icono = "ic-reloj", tono = "aviso",
+			duracion = 10, sirve = 3600, donde = L["Comercio > En el juego"] })
+	end
+	return true
+end
+N.Evento("PLAYER_ENTERING_WORLD", function() N.Una("comercio.buzonVenceEntrar", 30, function() pcall(Bz.AvisarAlEntrar) end) end)
 
 function Bz.RevisarVence()
 	if not M.Ajuste("buzonVence") or enCombate() then return end
 	if cuantas() == 0 then return end
 	avisoVisto = true
-	local n, menor = Bz.Vencen()
+	pcall(Bz.Apuntar) -- 1.8.7 (C5)
+	local n, menor, valor, hoy = Bz.Vencen()
 	if n == 0 or not (K and K.Aviso) then return end
 	local titulo = n == 1 and L["Una carta con objetos vence pronto"] or format(L["%d cartas con objetos vencen pronto"], n)
 	local texto = format(L["La primera vence en %s. Tómala antes de que regrese a quien te la mandó o se pierda."], textoDias(menor))
-	local o = { titulo = titulo, texto = texto, icono = "ic-reloj", tono = "aviso", duracion = 10 }
+	-- 1.8.7 (C3, C4): lo que valen, y cuántas vencen en menos de un día (esas primero).
+	if hoy > 0 then texto = texto .. " " .. N.Plural(hoy, L["%d vence en menos de un día."], L["%d vencen en menos de un día."]) end
+	if valor > 0 then texto = texto .. " " .. format(L["Lo que llevan vale unos %s."], M.Dinero(valor)) end
+	local o = { id = "comercio.buzonVence", titulo = titulo, texto = texto, icono = "ic-reloj", tono = "aviso", duracion = 10, sirve = 3600,
+		primero = hoy > 0 or nil }
 	if M.Ajuste("buzon") then o.accion = { texto = L["Tomar todo"], alClic = Bz.Tomar } end
 	K.Aviso(o)
 end

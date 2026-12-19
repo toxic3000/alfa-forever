@@ -850,3 +850,5 @@ M.EN["Aún no pescas aquí; esto dicen los datos de Alfa. Pica algo con cualquie
 M.EN["Con tu %d todavía no pica nada aquí."] = "With your %d nothing bites here yet."
 M.EN["Aquí pica (datos de Alfa): %s. Pide Pesca %d; desde %d no se te escapa ninguno."] = "What bites here (Alfa's data): %s. Needs Fishing %d; from %d none get away."
 M.EN["Guíame paso a paso"] = "Guide me step by step"
+-- 1.8.7 (comercio: pesca)
+M.EN["vale ~%s"] = "worth ~%s"

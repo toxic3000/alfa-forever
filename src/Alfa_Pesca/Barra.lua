@@ -982,6 +982,9 @@ function M.MostrarCaptura(tomados, nuevo)
 		local _, _, sig = M.Maestria(e and e.n or 0)
 		if e and sig then extra = format(L["%d de %d para la siguiente maestría"], e.n, sig) end
 	end
+	-- 1.8.7 (C11): y lo que vale lo que sacaste (la cuenta única de Comercio: M.ValorDe), con «~» porque es un cálculo.
+	local vale = M.ValeCaptura and M.ValeCaptura(tomados) or 0
+	if vale > 0 then extra = (extra and (extra .. " \194\183 ") or "") .. format(L["vale ~%s"], N.Dinero(vale, true)) end
 	K.Escribir(toast.Texto, extra or "")
 	toast.Texto:ClearAllPoints()
 	toast.Texto:SetPoint("TOPLEFT", toast.Titulo, "BOTTOMLEFT", 0, -4)

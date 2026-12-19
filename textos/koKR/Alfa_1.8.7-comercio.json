@@ -1,0 +1,17 @@
+{
+  "Lo que tomaste vale unos %s.": "가져온 물건의 가치는 약 %s입니다.",
+  "Lo que llevan vale unos %s.": "담겨 있는 물건의 가치는 약 %s입니다.",
+  "%d vence en menos de un día.": "%d통이 하루 안에 만료됩니다.",
+  "%d vencen en menos de un día.": "%d통이 하루 안에 만료됩니다.",
+  "menos de una hora": "1시간 미만",
+  "%d horas": "%d시간",
+  "tu buzón": "내 우편함",
+  "el buzón de %s": "%s의 우편함",
+  "En %s, la primera carta con objetos vence en %s.": "%s: 물건이 든 첫 편지가 %s 후 만료됩니다.",
+  "Lo que lleva vale unos %s.": "담겨 있는 물건의 가치는 약 %s입니다.",
+  "Una carta vence pronto": "편지가 곧 만료됩니다",
+  "Ojo: el comerciante te da %s c/u y aquí te quedarían %s.": "주의: 상인은 개당 %s를 주지만 여기서는 %s가 남습니다.",
+  "Si se vende a ese precio, te quedan unos %s c/u tras la comisión.": "그 가격에 팔리면 수수료를 떼고 개당 약 %s가 남습니다.",
+  "vale ~%s": "가치 ~%s",
+  "Lo que da vale unos %s cada uno.": "얻는 물건의 가치는 개당 약 %s입니다."
+}

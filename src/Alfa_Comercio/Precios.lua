@@ -247,8 +247,73 @@ end
 --   }
 ---------------------------------------------------------------------------
 
+-- 1.8.7 (C1): lo guardado de precios en texto compacto, como el recetario de la 1.7.2. Cada reino llevaba tres
+-- tablas con miles de entradas («[12345] = "100,2000,1,1",» entre tabuladores y comillas); ahora son tres textos
+-- («12345=100,2000,1,1;»). Se abren una sola vez al primer M.Datos() de la sesión (todo el código sigue leyendo
+-- r.p, r.h y r.b como siempre) y se vuelven a cerrar al salir. Lo que no cabe en el formato (precios en la forma
+-- vieja de tabla) se queda como estaba. El tope de precios no se toca: es solo el formato.
+local TEXTO_DE = { p = "ps", h = "hs", b = "bs" }
+local abiertoDatos -- (lo abierto esta sesión; si algo lo pide después de cerrar, se vuelve a abrir: nunca se esconde nada)
+
+local function codificarMapa(t)
+	local partes, n = {}, 0
+	for id, v in pairs(t) do
+		if type(id) ~= "number" or type(v) ~= "string" or v:find("[^%d,:+]") then return nil end
+		n = n + 1
+		partes[n] = id .. "=" .. v .. ";"
+	end
+	if n == 0 then return nil end
+	return table.concat(partes)
+end
+M.CodificarMapa = codificarMapa
+
+function M.AbrirDatos(d)
+	d = d or N.Datos(M.ID)
+	abiertoDatos = d
+	if type(d.reinos) ~= "table" then return 0 end
+	local n = 0
+	for _, r in pairs(d.reinos) do
+		if type(r) == "table" then
+			for campo, clave in pairs(TEXTO_DE) do
+				local s = r[clave]
+				if type(s) == "string" then
+					local destino = type(r[campo]) == "table" and r[campo] or {}
+					r[campo] = destino
+					for id, v in s:gmatch("(%d+)=([^;]*);") do
+						id = tonumber(id)
+						if destino[id] == nil then destino[id] = v n = n + 1 end
+					end
+					r[clave] = nil
+				end
+			end
+		end
+	end
+	return n
+end
+
+function M.CerrarDatos()
+	local d = N.Datos(M.ID)
+	abiertoDatos = nil
+	if type(d.reinos) ~= "table" then return 0 end
+	local n = 0
+	for _, r in pairs(d.reinos) do
+		if type(r) == "table" then
+			for campo, clave in pairs(TEXTO_DE) do
+				local t = r[campo]
+				if type(t) == "table" then
+					local texto = next(t) ~= nil and codificarMapa(t) or nil
+					if texto then r[clave], r[campo] = texto, nil n = n + 1 end
+				end
+			end
+		end
+	end
+	return n
+end
+N.Evento("PLAYER_LOGOUT", function() pcall(M.CerrarDatos) end)
+
 function M.Datos()
 	local d = N.Datos(M.ID)
+	if abiertoDatos ~= d then M.AbrirDatos(d) end
 	d.reinos = type(d.reinos) == "table" and d.reinos or {}
 	d.comprar = type(d.comprar) == "table" and d.comprar or {}
 	d.comprarT = type(d.comprarT) == "table" and d.comprarT or {}

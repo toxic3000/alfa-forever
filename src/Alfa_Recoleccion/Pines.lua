@@ -168,6 +168,10 @@ function P.Info(dueno, idx, i, pista, ancla)
 	tip:SetOwner(dueno, ancla or "ANCHOR_RIGHT")
 	tip:AddLine(icono(g, 16) .. " " .. R.Nombre(g), 1, 0.82, 0)
 	requisito(tip, g)
+	-- 1.8.7 (C12): lo que vale lo que da (la cuenta única de Comercio), para saber si vale la pena el desvío.
+	local gr = M.GRUPOS[g]
+	local vale = gr and gr.item and R.ValorObjeto and R.ValorObjeto(gr.item) or 0
+	if vale > 0 then tip:AddLine(L["Lo que da vale unos %s cada uno."]:format(N.Dinero(vale, true)), 0.55, 0.85, 1) end
 	historia(tip, idx.d[i] or nil)
 	if idx.base[i] and not idx.d[i] then
 		tip:AddLine(L["De la base de datos incluida"], 0.5, 0.5, 0.5)

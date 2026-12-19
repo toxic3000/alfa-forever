@@ -1,0 +1,17 @@
+{
+  "Lo que tomaste vale unos %s.": "Взятое стоит около %s.",
+  "Lo que llevan vale unos %s.": "Вложения стоят около %s.",
+  "%d vence en menos de un día.": "%d истекает меньше чем через день.",
+  "%d vencen en menos de un día.": "%d истекают меньше чем через день.",
+  "menos de una hora": "меньше часа",
+  "%d horas": "%d ч",
+  "tu buzón": "твой почтовый ящик",
+  "el buzón de %s": "почтовый ящик: %s",
+  "En %s, la primera carta con objetos vence en %s.": "%s: первое письмо с предметами истекает через %s.",
+  "Lo que lleva vale unos %s.": "Вложения стоят около %s.",
+  "Una carta vence pronto": "Письмо скоро истечёт",
+  "Ojo: el comerciante te da %s c/u y aquí te quedarían %s.": "Внимание: торговец платит %s за штуку, а здесь останется %s.",
+  "Si se vende a ese precio, te quedan unos %s c/u tras la comisión.": "Если продастся по этой цене, после комиссии останется около %s за штуку.",
+  "vale ~%s": "стоит ~%s",
+  "Lo que da vale unos %s cada uno.": "Добыча стоит около %s за штуку."
+}

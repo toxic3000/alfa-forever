@@ -899,3 +899,17 @@ M.L = AlfaNucleo.Textos(M.EN)
 -- 1.7.2 (38): el botón de cada página vacía
 M.EN["Abrir tus oficios"] = "Open your professions"
 M.EN["Ver mis oficios"] = "See my professions"
+-- 1.8.7 (comercio)
+M.EN["Lo que tomaste vale unos %s."] = "What you took is worth about %s."
+M.EN["Lo que llevan vale unos %s."] = "What they hold is worth about %s."
+M.EN["%d vence en menos de un día."] = "%d expires in less than a day."
+M.EN["%d vencen en menos de un día."] = "%d expire in less than a day."
+M.EN["menos de una hora"] = "less than an hour"
+M.EN["%d horas"] = "%d hours"
+M.EN["tu buzón"] = "your mailbox"
+M.EN["el buzón de %s"] = "%s's mailbox"
+M.EN["En %s, la primera carta con objetos vence en %s."] = "In %s, the first letter with items expires in %s."
+M.EN["Lo que lleva vale unos %s."] = "What it holds is worth about %s."
+M.EN["Una carta vence pronto"] = "A letter expires soon"
+M.EN["Ojo: el comerciante te da %s c/u y aquí te quedarían %s."] = "Careful: the vendor gives you %s each and here you'd keep %s."
+M.EN["Si se vende a ese precio, te quedan unos %s c/u tras la comisión."] = "If it sells at that price, you keep about %s each after the fee."
