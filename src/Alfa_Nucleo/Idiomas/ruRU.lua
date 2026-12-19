@@ -5,6 +5,7 @@
 if not (GetLocale and GetLocale() == "ruRU") then return end
 AlfaNucleoIdiomas = AlfaNucleoIdiomas or {}
 AlfaNucleoIdiomas.ruRU = {
+	["  %s: %.1f MB (%+.1f MB desde que entraste)"] = "  %s: %.1f МБ (%+.1f МБ с момента входа)",
 	["  … y %d más."] = "  … и ещё %d.",
 	[" (%d de %d)"] = " (%d из %d)",
 	[" (a medias)"] = " (неполный)",
@@ -874,6 +875,7 @@ AlfaNucleoIdiomas.ruRU = {
 	["(faltan precios: puede costar más)"] = "(не все цены известны: может выйти дороже)",
 	["(intento %d)"] = "(попытка %d)",
 	["(la tuya)"] = "(твоё)",
+	["(lo pidió %s)"] = "(запросил: %s)",
 	["(puerta abierta)"] = "(дверь открыта)",
 	["(puesto)"] = "(надето)",
 	["(sin comentario)"] = "(без комментария)",
@@ -7816,6 +7818,7 @@ AlfaNucleoIdiomas.ruRU = {
 	["Listo: %s para %s. Revisa la carta y pulsa «Enviar»."] = "Готово: %s для %s. Проверь письмо и нажми «Отправить».",
 	["Listo: 1 habilidad nueva en tu barra de %s."] = "Готово: 1 новая способность на панели «%s».",
 	["Listo: Alfa habla como antes"] = "Готово: Alfa говорит как раньше",
+	["Listo: Alfa soltó %.1f MB de memoria que ya no ocupaba. Ahora usa %.1f MB."] = "Готово: Alfa освободил %.1f МБ ненужной памяти. Сейчас используется %.1f МБ.",
 	["Listo: Alfa soltó la memoria que ya no ocupaba."] = "Готово: Alfa освободил память, которая больше не нужна.",
 	["Listo: Alfa te ofrecerá reponer %s hasta %d."] = "Готово: Alfa предложит пополнить %s до %d.",
 	["Listo: activados y cargados."] = "Готово: включены и загружены.",

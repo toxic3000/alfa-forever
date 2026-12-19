@@ -998,16 +998,29 @@ end
 ---------------------------------------------------------------------------
 -- Las opciones de los filtros (solo lo que hay en el catálogo)
 ---------------------------------------------------------------------------
+-- 1.8.4 (7): las listas de los filtros recorrían los ~17 700 objetos en cada pregunta (tipo, subtipo y ranura, y otra vez
+-- al elegir un tipo o al volver a «Objetos»): ~20 ms en el banco, 8 de ellos en el cuadro de cambiar de tipo. Solo
+-- cambian si cambia el catálogo (otra tabla, o más filas): se arman una vez por catálogo.
+local opciones = setmetatable({}, { __mode = "k" }) -- el catálogo (col.objeto) -> { n, tipo, ranura, sub = { [clase] = lista | false } }
+local function opcionesDe(c)
+	local o = opciones[c]
+	if not o or o.n ~= c.n then o = { n = c.n, sub = {} } opciones[c] = o end
+	return o
+end
+
 function Cat.OpcionesTipo()
 	local c = col.objeto
 	local out = { { valor = false, texto = L["Todo tipo"] } }
 	if not (c and facetas.lista) then return out end
+	local mem = opcionesDe(c)
+	if mem.tipo then return mem.tipo end
 	local cuenta = {}
 	for i = 1, c.n do local v = floor(c.f[i] / 10000) - 2 cuenta[v] = (cuenta[v] or 0) + 1 end
 	local lista = {}
 	for v, n in pairs(cuenta) do if v >= 0 then lista[#lista + 1] = { valor = v, texto = Cat.NombreTipo(v), cuenta = n } end end
 	sort(lista, function(a, b) return a.texto < b.texto end)
 	for _, o in ipairs(lista) do out[#out + 1] = o end
+	mem.tipo = out
 	return out
 end
 
@@ -1015,6 +1028,9 @@ function Cat.OpcionesSubtipo(clase)
 	local c = col.objeto
 	local out = { { valor = false, texto = L["Todo subtipo"] } }
 	if not (c and facetas.lista and clase) then return nil end
+	local mem = opcionesDe(c)
+	local hecha = mem.sub[clase]
+	if hecha ~= nil then return hecha or nil end
 	local cuenta = {}
 	for i = 1, c.n do
 		local f = c.f[i]
@@ -1026,8 +1042,9 @@ function Cat.OpcionesSubtipo(clase)
 		if nombre then lista[#lista + 1] = { valor = s, texto = nombre, cuenta = n } end
 	end
 	sort(lista, function(a, b) return a.texto < b.texto end)
-	if #lista < 2 then return nil end -- un solo subtipo: el filtro no sirve
+	if #lista < 2 then mem.sub[clase] = false return nil end -- un solo subtipo: el filtro no sirve
 	for _, o in ipairs(lista) do out[#out + 1] = o end
+	mem.sub[clase] = out
 	return out
 end
 
@@ -1035,9 +1052,12 @@ function Cat.OpcionesRanura()
 	local c = col.objeto
 	local out = { { valor = false, texto = L["Toda ranura"] } }
 	if not (c and facetas.lista) then return out end
+	local mem = opcionesDe(c)
+	if mem.ranura then return mem.ranura end
 	local hay = {}
 	for i = 1, c.n do local r = RANURA_DE[c.f[i] % 100] if r then hay[r.clave] = true end end
 	for _, r in ipairs(Cat.RANURAS) do if hay[r.clave] then out[#out + 1] = { valor = r.clave, texto = r.texto } end end
+	mem.ranura = out
 	return out
 end
 

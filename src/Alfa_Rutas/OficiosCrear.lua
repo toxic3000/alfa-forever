@@ -1059,6 +1059,19 @@ function C.SegUnidad(ctx, id, hondo)
 	return min(mejor or C.SEG_BOTIN, C.SEG_TOPE)
 end
 
+-- 1.8.4 (1): lo que SegUnidad va a preguntar de un material (lo vivo por zona de su tipo de nodo), antes y por pedazos:
+-- dentro de SegUnidad va con pcall y no puede ceder. Sigue la misma cuenta (barras: su mineral).
+function C.CalentarUnidad(ctx, id, hondo)
+	hondo = hondo or 0
+	if hondo < 2 then
+		if D.FUNDIR[id] and not D.ALEACION[id] then C.CalentarUnidad(ctx, D.FUNDIR[id], hondo + 1) end
+		local al = D.ALEACION[id]
+		if al then C.CalentarUnidad(ctx, al[1], hondo + 1) C.CalentarUnidad(ctx, al[2], hondo + 1) end
+	end
+	local Cs = M.Conseguir
+	if Cs and Cs.CalentarRitmo and ctx.ceder then Cs.CalentarRitmo(id, ctx.ceder) end
+end
+
 function C.Tiempo(ctx)
 	local Ofi = Of()
 	local subir, mats, viajes = 0, 0, 0
@@ -1097,6 +1110,7 @@ function C.Tiempo(ctx)
 				local quien = compra.npc or id
 				if not vendedores[quien] then vendedores[quien] = true mats = mats + C.SEG_VENDEDOR end
 			else
+				C.CalentarUnidad(ctx, id)
 				local juntar = n * C.SegUnidad(ctx, id)
 				if Ofi.Precio(id) and juntar > C.SEG_SUBASTA then
 					-- (en la subasta tarda menos: una sola vuelta para todo lo de ahí)

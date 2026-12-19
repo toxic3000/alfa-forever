@@ -1,0 +1,5 @@
+{
+  "  %s: %.1f MB (%+.1f MB desde que entraste)": "  %s: %.1f MB (접속 후 %+.1f MB)",
+  "Listo: Alfa soltó %.1f MB de memoria que ya no ocupaba. Ahora usa %.1f MB.": "완료: Alfa가 필요 없는 메모리 %.1f MB를 해제했습니다. 이제 %.1f MB를 사용합니다.",
+  "(lo pidió %s)": "(%s 요청)"
+}

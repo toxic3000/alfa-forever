@@ -1,0 +1,5 @@
+{
+  "  %s: %.1f MB (%+.1f MB desde que entraste)": "  %s: %.1f МБ (%+.1f МБ с момента входа)",
+  "Listo: Alfa soltó %.1f MB de memoria que ya no ocupaba. Ahora usa %.1f MB.": "Готово: Alfa освободил %.1f МБ ненужной памяти. Сейчас используется %.1f МБ.",
+  "(lo pidió %s)": "(запросил: %s)"
+}

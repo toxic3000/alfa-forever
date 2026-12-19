@@ -5,6 +5,7 @@
 if not (GetLocale and GetLocale() == "zhTW") then return end
 AlfaNucleoIdiomas = AlfaNucleoIdiomas or {}
 AlfaNucleoIdiomas.zhTW = {
+	["  %s: %.1f MB (%+.1f MB desde que entraste)"] = "  %s：%.1f MB（進入後 %+.1f MB）",
 	["  … y %d más."] = "  … 還有 %d 處。",
 	[" (%d de %d)"] = "（%d/%d）",
 	[" (a medias)"] = "（不完整）",
@@ -874,6 +875,7 @@ AlfaNucleoIdiomas.zhTW = {
 	["(faltan precios: puede costar más)"] = "（缺少部分價格：可能更貴）",
 	["(intento %d)"] = "（第%d次嘗試）",
 	["(la tuya)"] = "（你的）",
+	["(lo pidió %s)"] = "（由 %s 要求）",
 	["(puerta abierta)"] = "（開著門）",
 	["(puesto)"] = "（已穿上）",
 	["(sin comentario)"] = "（無說明）",
@@ -7816,6 +7818,7 @@ AlfaNucleoIdiomas.zhTW = {
 	["Listo: %s para %s. Revisa la carta y pulsa «Enviar»."] = "完成：%s 給 %s。檢查信件後點擊「傳送」。",
 	["Listo: 1 habilidad nueva en tu barra de %s."] = "完成：已將 1 個新技能放到你的%s快捷列上。",
 	["Listo: Alfa habla como antes"] = "好了：Alfa 和以前一樣說話",
+	["Listo: Alfa soltó %.1f MB de memoria que ya no ocupaba. Ahora usa %.1f MB."] = "完成：Alfa 釋放了 %.1f MB 不再使用的記憶體。現在佔用 %.1f MB。",
 	["Listo: Alfa soltó la memoria que ya no ocupaba."] = "完成：Alfa 釋放了不再需要的記憶體。",
 	["Listo: Alfa te ofrecerá reponer %s hasta %d."] = "好了：Alfa會提議把%s補充到%d個。",
 	["Listo: activados y cargados."] = "好了：已開啟並載入。",

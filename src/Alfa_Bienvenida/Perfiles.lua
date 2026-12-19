@@ -604,6 +604,7 @@ function Pf.MedirBasura(nombres, cpu, alTerminar)
 	return true
 end
 
+Pf.PARTES_MAX, Pf.PARTE_MIN_KB = 12, 307.2 -- (1.8.4: hasta 12 partes; de la 7.ª en adelante, las de 0,3 MB o más)
 local function rendimiento()
 	-- 1.3.5: cuánto tardó Alfa al entrar (la base lo mide: AlfaBase.medidas).
 	local rc = N.Base and N.Base.medidas
@@ -623,8 +624,18 @@ local function rendimiento()
 	end
 	sort(lista, function(a, b) return a[2] > b[2] end)
 	N.Imprimir(format(L["Alfa usa %.1f MB de memoria ahora. Lo que más usa:"], total / 1024))
-	for i = 1, math.min(6, #lista) do
-		N.LineaChat(format("  %s: %.1f MB", lista[i][1], lista[i][2] / 1024))
+	-- 1.8.4 (4): cada parte de Alfa que pesa algo (no solo las 6 primeras), con cuánto creció desde que entraste.
+	local _, entrada
+	if N.Medidas and N.Medidas.PorAddon then _, entrada = N.Medidas.PorAddon() end
+	for i = 1, math.min(Pf.PARTES_MAX, #lista) do
+		local nombre, kb = lista[i][1], lista[i][2]
+		if i > 6 and kb < Pf.PARTE_MIN_KB then break end
+		local antes = type(entrada) == "table" and entrada[nombre]
+		if antes and math.abs(kb - antes) >= 204.8 then
+			N.LineaChat(format(L["  %s: %.1f MB (%+.1f MB desde que entraste)"], nombre, kb / 1024, (kb - antes) / 1024))
+		else
+			N.LineaChat(format("  %s: %.1f MB", nombre, kb / 1024))
+		end
 	end
 	-- 1.2.9: el procesador.
 	local como, cpu, cpuTotal = procesador(nombres)
@@ -653,7 +664,17 @@ local function rendimiento()
 		local antes = total
 		pcall(collectgarbage, "collect")
 		if UpdateAddOnMemoryUsage then pcall(UpdateAddOnMemoryUsage) end
-		N.Imprimir(L["Listo: Alfa soltó la memoria que ya no ocupaba."])
+		-- 1.8.4 (5): cuánta era basura sin recoger (el juego la cuenta como de Alfa hasta que la recoge; al salir de una
+		-- sesión de Toxic eran 21,3 MB). Antes solo decía «listo».
+		local despues = 0
+		for _, kb in pairs(memorias(nombres)) do despues = despues + kb end
+		local basura = antes - despues
+		if basura >= 102.4 then
+			N.Imprimir(format(L["Listo: Alfa soltó %.1f MB de memoria que ya no ocupaba. Ahora usa %.1f MB."], basura / 1024, despues / 1024))
+		else
+			N.Imprimir(L["Listo: Alfa soltó la memoria que ya no ocupaba."])
+		end
+		info.basura, info.memoriaDespues = basura, despues
 		-- 1.3.5: y ahora mide la basura de los próximos segundos.
 		if Pf.MedirBasura(nombres, como == "perfilador" and cpu or nil) then
 			N.Imprimir(format(L["Midiendo cuánta memoria va juntando Alfa durante %d segundos…"], MIDE_SEG))
