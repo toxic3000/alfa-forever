@@ -1,6 +1,13 @@
-# Alfa 1.8.2: plan, 30 mejoras
+# Alfa 1.8.2 y 1.8.3: plan, 50 mejoras en dos entregas
 
-Lo que pidió (19/12): un análisis de unas 30 mejoras críticas, útiles y de peso. Afinar mucho lo que ya hay y, en cada afinamiento, sumar lo que Alfa todavía no tiene, para que de verdad sea el todo en uno. «Todo lo de la lista va», en la siguiente versión.
+Lo que pidió (19/12): un análisis de unas 30 mejoras críticas, útiles y de peso. Afinar mucho lo que ya hay y, en cada afinamiento, sumar lo que Alfa todavía no tiene, para que de verdad sea el todo en uno. «Todo lo de la lista va».
+
+**Decidido con usted (19/12, por voz):**
+
+- Son **50 mejoras en dos entregas de 25**: la **1.8.2** (frentes 1 a 3) y la **1.8.3** (frentes 4 a 6).
+- Usted no prueba a la mitad. Cuando las dos estén hechas, se instala la **1.8.3** en su juego, usted la juega y luego se publica.
+- Las mejoras 1 a 30 son las de la primera propuesta; las 31 a 50 son las nuevas.
+- Entra primero **la flecha que se pierde** (31), que usted vio en el juego, y las pruebas pesan más: cada entrega trae las suyas (40, 48, 49 y 50), para saber cuántos errores pueden salir ahora que Alfa crece.
 
 De dónde salen: de lo que guardó su juego (`tools/leer_juego.py`, guardado el 19/12 a las 00:25: 7 días de uso medido, 27 días de experiencia y oro, 3 entradas con la 1.8.1) y del código de hoy. Primero se buscó si ya existía cada idea. Lo que ya está hecho no aparece como nuevo: en su lugar se dice qué se afina.
 
@@ -17,14 +24,14 @@ Cada mejora trae:
   - Inv: Inversión
   - CC: Círculo de competencia
 - **Tamaño:** chico, mediano o grande.
-- **Afinar** o **Nuevo**: 19 afinan lo que hay, 11 traen algo que Alfa no tiene.
+- **Afinar** o **Nuevo**: 35 afinan lo que hay, 15 traen algo que Alfa no tiene.
 
 Reglas que siguen valiendo:
 
 - **Nada repetido** (1.8.1): un solo cálculo por dato; cada lugar lo lee. Aquí, «Su hora» (mejora 7) es la única cuenta de experiencia y oro por actividad. La leen «Para ti», el oro, el plan del 40 y Lya.
 - **Menos es más:** lo nuevo va donde usted ya mira, no en un nombre nuevo del menú. El menú se queda con sus siete nombres.
 - **Pruebas que fallan primero:** cada mejora lleva su escena del banco, que falla con el código de hoy.
-- **Lo visual se le enseña antes de hacerlo:** van marcadas con 👁 (mejoras 6, 9, 11, 22, 23, 24, 25 y 27).
+- **Lo visual se le enseña antes de hacerlo:** van marcadas con 👁. En la 1.8.2: 6, 9, 11, 35 y 37. En la 1.8.3: 22, 23, 24, 25 y 27. Se enseñan juntas, una hoja por entrega.
 
 ---
 
@@ -49,8 +56,28 @@ Reglas que siguen valiendo:
 | Teclas | Ningún botón del paso tiene tecla; abre Alfa siempre por el minimapa (21 de 21) |
 | Su hermandad | Nadie más con Alfa entre 29 conectados |
 | Lo que aprendió de Forever | 77 misiones, 143 PNJ, 26 objetos del mundo y el botín de 180; el comparador falla (KeyError) |
+| La flecha, por dentro | 634 búsquedas repetidas para 141 caminos; del peor (7,0 s), 2,6 s esperando el mapa a pie |
+| Mejoras de equipo | 6 piezas llegaron y ninguna se ofreció (4 peores, 2 que no puede usar) |
+| Lo guardado | 777 KB: comercio 286, el respaldo de la limpieza 182, Lya 74 |
 
 ---
+
+# Primera entrega: la 1.8.2 (25 mejoras)
+
+Frentes 1 a 3, más la flecha que se pierde (31) y las partidas al azar (40).
+
+## Antes de todo
+
+### 31. La flecha que se pierde  ·  mediano  ·  Afinar  ·  va primero
+
+- **H (lo que usted dice, 19/12):** a veces pone una misión y la flecha se va. Aunque toque el ícono para que aparezca, no aparece; solo volvió al desactivar y activar el addon.
+- **H:** con la 1.8.1 su juego no guardó ningún error ni bloqueo. Los errores dentro de la búsqueda de caminos no se guardan (`motor/Alfa/Viaje/Buscador.lua:724`).
+- **I:** es un estado de la sesión que se queda atorado, no un error que salte.
+- **Solución:** primero la escena que lo repite (`tools/banco/prueba_182_flecha_perdida.lua`), que falla con el código de hoy; luego el arreglo.
+- **KPI:** veces que hay que recargar para que vuelva la flecha: las que usted vio → 0.
+- **Modelos:**
+  - MT: no lo he visto; lo dice usted y el banco nunca lo repitió.
+  - Inv: arreglar otra cosa. Por eso la escena va primero.
 
 ## Frente 1. Entrar y jugar sin esperas
 
@@ -98,6 +125,31 @@ Reglas que siguen valiendo:
 - **KPI:** Núcleo a la hora 14,5 → 10 MB o menos; lo guardado de comercio 286 → 150 KB o menos.
 - **Modelos:**
   - Inv: borrar precios que sí sirven. Se poda por antigüedad y solo lo que no está en sus bolsas ni en sus oficios.
+
+### 32. El mapa a pie, listo antes  ·  chico  ·  Afinar
+
+- **H:** de los 7,0 s del peor camino, 2,6 s fueron esperando el mapa a pie (3 sesiones con partes).
+- **Solución:** cargar el pedazo del mapa a pie de donde está y el de su siguiente paso apenas se puede (tras los 3 s de la entrada), en el fondo, antes de que la flecha lo pida.
+- **KPI:** espera del mapa a pie en el peor camino 2,6 → 0,5 s o menos; peor camino 7,0 → 4 s o menos.
+- **Modelos:**
+  - 2O: cargar antes sube la memoria al entrar. Solo el pedazo de donde está y el de su paso, no el continente.
+
+### 33. Menos búsquedas repetidas  ·  chico  ·  Afinar
+
+- **H:** la flecha volvió a buscar 634 veces para 141 caminos (4,5 por camino) en 5 sesiones.
+- **I:** parte de esas vueltas son necesarias (se salió del camino, cambió el paso); otras pueden repetir lo mismo.
+- **Solución:** contar por qué vuelve a buscar (se salió, cambió el destino, llegó tarde) y quitar las que piden lo mismo dos veces.
+- **KPI:** búsquedas repetidas por camino 4,5 → 2 o menos, sin perder la ruta al salirse.
+- **Modelos:**
+  - MT: no sé cuántas sobran. Primero se cuenta la razón; si casi todas hacen falta, se deja como está.
+
+### 34. Lo guardado, más liviano  ·  chico  ·  Afinar
+
+- **H:** lo guardado pesa 777 KB. De eso, 182 KB son el respaldo de la limpieza de la 1.5.6 (`AlfaRespaldosDB`) y 74 KB son de Lya.
+- **Solución:** el respaldo de la limpieza se borra 30 días después de hecho, con un aviso antes (mientras exista, `/alfa limpieza volver` lo regresa). El historial de Lya guarda los últimos 30 días.
+- **KPI:** lo guardado 777 → 450 KB o menos (junto con la poda de comercio de la mejora 5).
+- **Modelos:**
+  - Inv: borrar algo que usted quería recuperar. Se avisa una vez antes y se puede volver hasta ese día.
 
 ---
 
@@ -147,6 +199,20 @@ Reglas que siguen valiendo:
   - 2O: el canal de grupo ya existe en el juego. No se crea otro.
   - Inv: que parezca spam. Solo con su clic y solo en su caja de chat.
 
+### 35. Lo de «Cómo voy», donde usted mira  ·  chico  ·  Afinar  ·  👁
+
+- **H:** «Cómo voy» se abrió 1 vez en 7 días y tiene 19 botones sin tocar; Inicio se abrió 36 veces.
+- **Solución:** sus tres líneas útiles (descanso, montura y entrenador) salen en la portada de Inicio, debajo de la franja del lobo, que no se toca. La página sigue en su lugar para lo demás.
+- **KPI:** cosas de «Cómo voy» que usted ve en una sesión: 0 → 3.
+- **Modelos:**
+  - 2O: la portada gana renglones. Cada uno sale solo cuando dice algo («le faltan 12 de oro para su montura»).
+
+### 36. Mis misiones abre en su lista  ·  chico  ·  Afinar
+
+- **H:** abrió Mis misiones 88 veces y tocó «Tus misiones» 20: muchas veces la página no abre donde usted quiere.
+- **Solución:** la página abre en la última pestaña que usted usó en ella.
+- **KPI:** clics en «Tus misiones» justo después de abrir: 20 por semana → casi 0.
+
 ---
 
 ## Frente 3. Pelear y sobrevivir
@@ -169,6 +235,7 @@ H del frente: 20 muertes el 11/12 y 24 el 13/12. El aviso que más toca es «Zon
 - **KPI:** el mismo de la 11.
 - **Modelos:**
   - Inv: que suene a cada rato en una mazmorra. Va apagado dentro de instancias de grupo y solo cuenta enemigos nuevos.
+  - CC: en pelea el juego da en secreto nombres y vida. Que se pueda contar a los que llegan se prueba primero; si el juego no lo deja, no entra.
 
 ### 13. «¿Qué me tumbó?» que enseña  ·  chico  ·  Afinar
 
@@ -194,7 +261,44 @@ H del frente: 20 muertes el 11/12 y 24 el 13/12. El aviso que más toca es «Zon
 - **Modelos:**
   - 2O: no debe repetir lo de la comida: es una sola cuenta, «lo que lleva», con tres renglones.
 
+### 37. Un botón para curarse  ·  mediano  ·  Nuevo  ·  👁
+
+- **H:** los botones del recuadro (apuntar, objeto de misión, piedra y raro, `Bt.Acoplar`) no traen poción ni venda.
+- **Solución:** un botón más ahí, con la mejor poción o venda que lleve. Se arma fuera de pelea (un botón seguro no se cambia en pelea) y en pelea se usa con un clic o su tecla.
+- **KPI:** el mismo de la 11 (muertes por hora en días malos).
+- **Modelos:**
+  - CC: sé armar botones seguros (ya lo hace el recuadro); no sé qué poción prefiere usted. Va la que más cura, y se puede fijar otra.
+
+### 38. Donde cae seguido  ·  chico  ·  Afinar
+
+- **H:** el mapa ya marca dónde cayó hoy (`Alfa_Mundo/Rastro.lua:317`, ajuste `mundo.caidas`), pero lo olvida al día siguiente.
+- **Solución:** guardar las caídas 7 días. Si la ruta pasa cerca de un lugar donde cayó 2 veces o más, una línea en el recuadro: «Aquí cayó 3 veces».
+- **KPI:** caídas en un lugar donde ya había caído: se mide la base → la mitad.
+
+### 39. Mejoras de equipo que sí le sirven  ·  chico  ·  Afinar
+
+- **H:** llegaron 6 piezas y Alfa no ofreció ninguna: 4 «peor que lo que llevas» y 2 «no es para tu clase o aún no sabes usarla».
+- **I:** puede estar bien, o los pesos del guerrero (`Alfa_Builds/PesosAlfa.lua`) castigan de más alguna estadística.
+- **Solución:** revisar esas 6 en el banco con su equipo de hoy, y que la decisión diga por qué («peor: −4 de fuerza»).
+- **KPI:** piezas con su razón a la vista: 0 → todas.
+- **Modelos:**
+  - MT: «ninguna ofrecida» no quiere decir que falle. Primero se revisan las 6.
+
+## Pruebas de la 1.8.2
+
+### 40. Partidas al azar con la flecha  ·  mediano  ·  Nuevo
+
+- **H (lo que usted pidió, 19/12):** saber cuántos errores pueden empezar a salir ahora que Alfa crece. `prueba_170_azar` juega partidas al azar, pero no pone y quita misiones, ni pasa pantallas de carga con la flecha, ni toca los botones que la muestran.
+- **Solución:** que esas partidas hagan todo eso en orden al azar, con semillas que se pueden repetir, y que tras cada paso revisen lo que nunca debe pasar: hay destino y la flecha no se ve sin decir por qué.
+- **KPI:** semillas por corrida 80 → 200; errores nuevos encontrados por versión: se cuentan.
+- **Modelos:**
+  - Inv: que el azar encuentre cosas que no pasan en el juego. Cada falla se repite con su semilla y se revisa antes de arreglarla.
+
 ---
+
+# Segunda entrega: la 1.8.3 (25 mejoras)
+
+Frentes 4 a 6, más las pruebas que miden cuántos errores pueden salir (48 a 50). Esta es la que usted juega.
 
 ## Frente 4. Oro y el nivel 40
 
@@ -243,6 +347,28 @@ H del frente: menos de 1 de oro por hora en 7 de 10 días; Alfa no ha guardado n
 - **Modelos:**
   - CC: el precio de la subasta cambia y el porcentaje es de las bases clásicas. Se dice «en promedio» y con «~».
 
+### 41. Mis oficios, con su número  ·  chico  ·  Afinar
+
+- **H:** abrió Mis oficios 14 veces y no tocó «Fabricar y ganar», «Una vuelta de oro», «Ver qué vender» ni «Ver ofertas».
+- **Solución:** arriba, una línea: «Hoy sus oficios le dejarían ~4 oro», con el botón de la mejor manera. Sale de la cuenta única (`AlfaComercio.Valor`).
+- **KPI:** usos de las maneras de ganar oro en Mis oficios: 0 → 1 o más por semana.
+
+### 42. Lo que vendió, a cuánto  ·  chico  ·  Afinar
+
+- **H:** vendió 20 cosas en la subasta. «Su semana en la subasta» (`Alfa_Comercio/Semana.lua`) lo anota, pero no lo compara con lo que valía.
+- **Solución:** cada venta junto a lo que Alfa decía que valía; si vendió por debajo, una línea: «3 ventas por debajo: ~1 oro menos».
+- **KPI:** ventas comparadas: 0 → todas.
+- **Modelos:**
+  - CC: el precio de Alfa es un promedio. Se dice «~» y nunca «perdió».
+
+### 43. Entrenar al subir, lo primero  ·  chico  ·  Afinar
+
+- **H:** Alfa aprende la lista y el costo del entrenador (`TRAINER_SHOW`, `Alfa_Inicio/Nivel.lua`) y al subir dice lo ganado.
+- **Solución:** al subir, si el oro no alcanza para todo, el orden de lo que conviene aprender primero para su clase.
+- **KPI:** subidas con ese orden a la vista cuando no alcanza: 0 → todas.
+- **Modelos:**
+  - CC: el orden sale de los datos de Alfa por clase; no sé lo que usted usa más. Lo que ya tiene en sus barras va primero.
+
 ---
 
 ## Frente 5. Menos ruido, todo a la mano
@@ -288,6 +414,18 @@ H del frente: menos de 1 de oro por hora en 7 de 10 días; Alfa no ha guardado n
   - PP: el jugador no sabe en qué página está lo que busca; sabe qué busca.
   - 2O: buscar en todo a la vez puede trabar. Se busca por partes (`O.SetQuery(texto, porPartes)`, 1.7.3), lo cercano primero.
 
+### 44. «Lo nuevo en Alfa», en un solo lugar  ·  chico  ·  Afinar
+
+- **H:** el botón «Lo nuevo en Alfa…» sale en «Estilo y sonido» y en «Cómo voy», y no se tocó en ninguno.
+- **Solución:** uno solo: la franja de novedades de Inicio (`Alfa_Inicio/Franja.lua`).
+- **KPI:** lugares con «Lo nuevo»: 3 → 1.
+
+### 45. Talentos desde la tarjeta de nivel  ·  chico  ·  Afinar
+
+- **H:** abrió Talentos 14 veces y tocó «Aplicar» 2. La tarjeta «¡Nivel N!» (`Alfa_Inicio/Nivel.lua`) no dice qué talento sigue.
+- **Solución:** la tarjeta dice el talento que sigue en su plan, con «Aplicar» (el mismo de Talentos, fuera de pelea).
+- **KPI:** puntos de talento sin poner después de subir: se mide → 0.
+
 ---
 
 ## Frente 6. Compañía y datos de Forever
@@ -331,6 +469,42 @@ H del frente: menos de 1 de oro por hora en 7 de 10 días; Alfa no ha guardado n
   - CC: no sé si Forever deja a un addon crear macros. Se revisa la función en `referencia/` antes de empezar; si no deja, se ofrece el texto para copiar.
   - Inv: llenar sus espacios de macros. Se dice cuántos quedan antes de crear.
 
+### 46. Planes con su tiempo real  ·  chico  ·  Afinar
+
+- **H:** Planes se abrió 42 veces (la segunda página que más usa); sus tiempos son los que calcula Alfa.
+- **Solución:** con «Su hora» (7), cada plan dice cuánto le toma a usted, no a un jugador cualquiera.
+- **KPI:** planes con su tiempo propio: 0 → todos los de actividades que ya se midieron.
+
+### 47. Lo que falta por ver, cuando toca  ·  chico  ·  Afinar
+
+- **H:** en `/alfa confirmar` hay 8 cosas sin ver (desencantar, el plano de la mazmorra, la vuelta de oro, «Pídesela»…).
+- **Solución:** cuando usted está donde se ven (en una mazmorra, frente a la mesa de encantar), Alfa las anota solo. Si hace falta un clic suyo, una línea callada lo dice una vez.
+- **KPI:** cosas sin ver: 8 → 3 o menos.
+
+## Pruebas de la 1.8.3
+
+### 48. Lo que nunca debe pasar, en todas las escenas  ·  mediano  ·  Nuevo
+
+- **H:** cada escena del banco revisa lo suyo; nadie revisa en todas a la vez cosas como «hay destino y no hay flecha» o «un aviso sin manera de cerrarse».
+- **Solución:** un guardián que corre al final de cada escena con unas 10 reglas de lo que nunca debe pasar.
+- **KPI:** reglas que se revisan en todas las escenas: 0 → 10.
+- **Modelos:**
+  - 2O: escenas que hoy pasan pueden empezar a fallar. Cada falla se revisa: o es un error de Alfa o una regla mal puesta.
+
+### 49. Los errores escondidos, a la vista  ·  chico  ·  Afinar
+
+- **H:** los errores dentro de la búsqueda de caminos se cuentan pero no se guardan (`motor/Alfa/Viaje/Buscador.lua:724`, `med.ultimoError`), y `leer_juego.py` no los puede ver.
+- **Solución:** que se guarden con los demás (`N.Error`, `/alfa errores`) y que `leer_juego.py` los diga.
+- **KPI:** lugares de Alfa que atrapan un error sin guardarlo: se cuentan con `tools/trampas.py` → 0.
+
+### 50. El tablero de pruebas  ·  chico  ·  Nuevo
+
+- **H (lo que usted pidió, 19/12):** saber cuánto volumen de errores puede salir. Hoy `prueba.py` dice «todo bien» o qué falló, pero no cuánto cubre cada parte de Alfa.
+- **Solución:** `tools/cobertura.py`: por módulo, cuántas escenas lo prueban, cuántos botones se clicaron, cuántos errores se encontraron en el banco por versión y cuántos llegaron a su juego. Se escribe en las notas de cada versión.
+- **KPI:** módulos con su cobertura medida: 0 → todos. Errores que llegaron a su juego por versión: se cuentan (meta: 0).
+- **Modelos:**
+  - PP: un número de errores por módulo dice dónde probar más, en lugar de probar todo igual.
+
 ---
 
 ## También entra (lo apuntado de la 1.8.1)
@@ -346,7 +520,12 @@ H del frente: menos de 1 de oro por hora en 7 de 10 días; Alfa no ha guardado n
 
 ## Orden
 
-Frente 1 primero: sin la medida buena (mejora 1) no se sabe qué arreglar. Después «Su hora» (7), porque la leen la 6, la 17, la 19 y la 26. Lo visual (👁) se le enseña junto, en una sola hoja, antes de tocarlo.
+1. La flecha que se pierde (31), porque usted la vio en el juego.
+2. La medida buena de la carga (1): sin ella no se sabe qué arreglar.
+3. «Su hora» (7), porque la leen la 6, la 17, la 19, la 26 y la 46.
+4. Lo visual (👁) de cada entrega se le enseña junto, en una sola hoja, antes de tocarlo.
+5. La 1.8.2 cierra con `prueba.py` en «todo bien» y su escena de cada mejora. Luego la 1.8.3, igual.
+6. Con las dos hechas: instalar la 1.8.3 en su juego, usted la juega y se publica.
 
 ## La prueba MAPA
 
@@ -369,7 +548,7 @@ Frente 1 primero: sin la medida buena (mejora 1) no se sabe qué arreglar. Despu
 
 - ¿Le sirve que el recuadro diga una opción de «Para ti» cuando la guía no tiene nada cerca (6), o prefiere el recuadro como está?
 - ¿«Viene uno más» (12) con sonido o solo el pulso?
-- ¿Las 30 en una versión o en dos entregas (frentes 1-3 y 4-6), para jugarla a la mitad?
+- Usted dijo «la 1.8.3 y la 1.8.4». Como la 1.8.2 ya quedó abierta y no se ha publicado, las dos entregas son la 1.8.2 y la 1.8.3. Si prefiere 1.8.3 y 1.8.4, solo cambia el número.
 
 ### A · Aporto contexto
 
