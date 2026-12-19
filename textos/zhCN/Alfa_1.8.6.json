@@ -1,1 +1,9 @@
-{}
+{
+  "El mapa y la flecha": "地图与箭头",
+  "El mapa te enseña por qué la flecha rodea un tramo: un punto donde te atoraste, con cuánto falta para que lo use otra vez, y un clic para decirle «ya puedo pasar».": "地图会告诉你箭头为什么绕开某一段：你卡住的地方有一个点，显示还要多久箭头才会再走，点一下就能告诉它“我现在能过”。",
+  "Si tu meta está lejos, el mapa de Alfa se abre con tu lugar y la meta a la vista; y tus días de antes se ven muy tenues debajo del de hoy, junto con los lugares donde caíste en la semana.": "目标很远时，Alfa 地图打开后会同时显示你和目标；你之前几天的路线会在今天的下面变得很淡，还有你本周倒下的地方。",
+  "«Por aquí no» te contesta cuando lo pulsas, y si vuelves a pasar por donde te atoraste te lo enseño una sola vez.": "按下“此路不通”时它会回应你，如果你再次经过卡住的地方，我只会提醒你一次。",
+  "El tiempo que te digo que falta ya no salta por un sprint o una montura lenta unos segundos: usa tu paso de siempre.": "我告诉你的剩余时间不再因为几秒钟的冲刺或慢速坐骑而跳动：它按你平时的速度计算。",
+  "El mapa del juego tiene un botón menos de Alfa (las capas siguen en la lupa), y revisé la flecha en las ciudades y con 500 destinos al azar por continente para que siempre llegue.": "游戏地图上少了一个 Alfa 按钮（图层仍在放大镜里），而且我在各城市和每个大陆 500 个随机目的地上检查了箭头，确保它总能到达。",
+  "Si la flecha rodea un tramo, en el mapa te enseño por qué; y si te atoras otra vez en el mismo lugar, te cuento qué hacer.": "如果箭头绕开某一段，我会在地图上告诉你原因；如果你又在同一个地方卡住，我会告诉你该怎么做。"
+}

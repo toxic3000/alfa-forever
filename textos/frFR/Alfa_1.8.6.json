@@ -1,1 +1,9 @@
-{}
+{
+  "El mapa y la flecha": "La carte et la flèche",
+  "El mapa te enseña por qué la flecha rodea un tramo: un punto donde te atoraste, con cuánto falta para que lo use otra vez, y un clic para decirle «ya puedo pasar».": "La carte te montre pourquoi la flèche contourne un passage : un point là où tu t'es coincé, le temps restant avant qu'elle le reprenne, et un clic pour lui dire «je peux passer».",
+  "Si tu meta está lejos, el mapa de Alfa se abre con tu lugar y la meta a la vista; y tus días de antes se ven muy tenues debajo del de hoy, junto con los lugares donde caíste en la semana.": "Si ton but est loin, la carte d'Alfa s'ouvre avec toi et le but dans la vue ; et tes jours précédents apparaissent très pâles sous celui d'aujourd'hui, avec les endroits où tu es tombé cette semaine.",
+  "«Por aquí no» te contesta cuando lo pulsas, y si vuelves a pasar por donde te atoraste te lo enseño una sola vez.": "«Pas par ici» te répond quand tu l'actives, et si tu repasses là où tu t'étais coincé, je te le montre une seule fois.",
+  "El tiempo que te digo que falta ya no salta por un sprint o una montura lenta unos segundos: usa tu paso de siempre.": "Le temps que je t'annonce ne saute plus à cause d'un sprint ou d'une monture lente pendant quelques secondes : il utilise ton allure habituelle.",
+  "El mapa del juego tiene un botón menos de Alfa (las capas siguen en la lupa), y revisé la flecha en las ciudades y con 500 destinos al azar por continente para que siempre llegue.": "La carte du jeu a un bouton Alfa de moins (les couches restent dans la loupe), et j'ai vérifié la flèche dans les villes et avec 500 destinations au hasard par continent pour qu'elle arrive toujours.",
+  "Si la flecha rodea un tramo, en el mapa te enseño por qué; y si te atoras otra vez en el mismo lugar, te cuento qué hacer.": "Si la flèche contourne un passage, je te montre pourquoi sur la carte ; et si tu te coinces encore au même endroit, je te dis quoi faire."
+}

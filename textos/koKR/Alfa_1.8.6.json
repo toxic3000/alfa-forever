@@ -1,1 +1,9 @@
-{}
+{
+  "El mapa y la flecha": "지도와 화살표",
+  "El mapa te enseña por qué la flecha rodea un tramo: un punto donde te atoraste, con cuánto falta para que lo use otra vez, y un clic para decirle «ya puedo pasar».": "지도가 화살표가 구간을 돌아가는 이유를 보여 줍니다. 막혔던 곳의 점, 화살표가 그 길을 다시 쓰기까지 남은 시간, 그리고 «이제 지나갈 수 있어»라고 알려 주는 클릭입니다.",
+  "Si tu meta está lejos, el mapa de Alfa se abre con tu lugar y la meta a la vista; y tus días de antes se ven muy tenues debajo del de hoy, junto con los lugares donde caíste en la semana.": "목표가 멀면 Alfa 지도가 나와 목표가 함께 보이게 열립니다. 이전 날들은 오늘 아래에 아주 흐리게 보이고, 이번 주에 쓰러진 곳도 함께 표시됩니다.",
+  "«Por aquí no» te contesta cuando lo pulsas, y si vuelves a pasar por donde te atoraste te lo enseño una sola vez.": "«이쪽은 안 돼»를 누르면 대답하고, 막혔던 곳을 다시 지나가면 딱 한 번만 알려 드립니다.",
+  "El tiempo que te digo que falta ya no salta por un sprint o una montura lenta unos segundos: usa tu paso de siempre.": "내가 알려 주는 남은 시간이 더 이상 질주나 느린 탈것 때문에 몇 초씩 튀지 않습니다. 평소 속도로 계산합니다.",
+  "El mapa del juego tiene un botón menos de Alfa (las capas siguen en la lupa), y revisé la flecha en las ciudades y con 500 destinos al azar por continente para que siempre llegue.": "게임 지도에서 Alfa 버튼이 하나 줄었고(레이어는 돋보기에 그대로 있습니다), 화살표가 항상 도착하도록 도시와 대륙마다 무작위 목적지 500곳으로 확인했습니다.",
+  "Si la flecha rodea un tramo, en el mapa te enseño por qué; y si te atoras otra vez en el mismo lugar, te cuento qué hacer.": "화살표가 구간을 돌아가면 지도에서 이유를 보여 주고, 같은 곳에서 또 막히면 어떻게 하면 되는지 알려 줄게요."
+}

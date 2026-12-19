@@ -1,1 +1,9 @@
-{}
+{
+  "El mapa y la flecha": "Карта и стрелка",
+  "El mapa te enseña por qué la flecha rodea un tramo: un punto donde te atoraste, con cuánto falta para que lo use otra vez, y un clic para decirle «ya puedo pasar».": "Карта показывает, почему стрелка обходит участок: точка там, где ты застрял, сколько ждать, пока она снова его использует, и щелчок, чтобы сказать ей «теперь я пройду».",
+  "Si tu meta está lejos, el mapa de Alfa se abre con tu lugar y la meta a la vista; y tus días de antes se ven muy tenues debajo del de hoy, junto con los lugares donde caíste en la semana.": "Если цель далеко, карта Alfa открывается так, что видны и ты, и цель; а прошлые дни едва заметны под сегодняшним вместе с местами, где ты погибал на этой неделе.",
+  "«Por aquí no» te contesta cuando lo pulsas, y si vuelves a pasar por donde te atoraste te lo enseño una sola vez.": "«Здесь нельзя» отвечает, когда ты его нажимаешь, а если ты снова пройдёшь там, где застрял, я покажу это только один раз.",
+  "El tiempo que te digo que falta ya no salta por un sprint o una montura lenta unos segundos: usa tu paso de siempre.": "Время, которое я называю, больше не скачет из-за рывка или медленного скакуна на несколько секунд: оно считается по твоему обычному темпу.",
+  "El mapa del juego tiene un botón menos de Alfa (las capas siguen en la lupa), y revisé la flecha en las ciudades y con 500 destinos al azar por continente para que siempre llegue.": "На карте игры стало на одну кнопку Alfa меньше (слои остались в лупе), а стрелку я проверила в городах и на 500 случайных целях на каждом континенте, чтобы она всегда доходила.",
+  "Si la flecha rodea un tramo, en el mapa te enseño por qué; y si te atoras otra vez en el mismo lugar, te cuento qué hacer.": "Если стрелка обходит участок, я покажу на карте почему; а если ты снова застрянешь в том же месте, подскажу, что делать."
+}

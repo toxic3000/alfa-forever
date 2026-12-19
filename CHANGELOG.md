@@ -1,18 +1,40 @@
 # Cambios de Alfa
 
-## 1.8.6 — (título) (19/12/2026)
+## 1.8.6 — El mapa y la flecha (19/12/2026)
 
-(Una línea de qué trae.)
+El mapa te cuenta por qué la flecha rodea un tramo, y la flecha llega a más lugares y habla cuando hace falta.
 
 **Español**
 
-*Arreglos de lo que viste en el juego*
-- 
+*El mapa*
+- **Tramos que la flecha rodea:** un punto donde te atoraste (en el mapa del juego, el de Alfa y el minimapa), con cuánto falta para que se abra; con un clic le dices «ya puedo pasar».
+- **Abre en tu ruta:** con la meta lejos, el mapa de Alfa se abre con tu lugar y la meta a la vista.
+- **Tus días de antes** se ven muy tenues bajo el de hoy (hasta dos días), y los lugares donde caíste en la semana tienen su calavera, también en el minimapa cuando te acercas; su globo dice cuántas veces has caído ahí.
+- **Un botón menos** de Alfa junto a la lupa del mapa del juego: las capas siguen en la lupa. Los días guardados pesan mucho menos.
+
+*La flecha*
+- **«Por aquí no»** te contesta («Cerré ese tramo por 30 minutos…» o «No hay un camino a pie que cerrar»), y si vuelves a pasar por donde te atoraste te lo enseño una sola vez.
+- **Tu paso de siempre:** lo aprendido de tu velocidad ya no cambia por un sprint o una montura lenta de unos segundos, y el viaje en pelea usa la misma cuenta de tiempo que todo Alfa.
+- **Lugares sin camino a pie:** quedan anotados (12 como mucho) con tus medidas y `/alfa viaje` dice el último, para revisarlos.
+
+*Para medir*
+- Cada servicio de Orgrimmar, Cima del Trueno y Darnassus (unos 440 caminos) y 500 destinos al azar por continente: la flecha llega, o dice por qué no.
 
 **English**
 
-*Fixes for what you saw in the game*
-- 
+*The map*
+- **Stretches the arrow goes around:** a dot where you got stuck (on the game's map, Alfa's map and the minimap), with how long until it opens again; one click tells it "I can pass now".
+- **Opens on your route:** with a far goal, Alfa's map opens with you and the goal in view.
+- **Your earlier days** show very faintly under today's (up to two days), and the places you fell this week have their skull, also on the minimap when you get close; its tooltip says how many times you have fallen there.
+- **One less Alfa button** next to the game map's magnifier: layers are still in the magnifier. Saved days weigh much less.
+
+*The arrow*
+- **"Not this way"** answers you ("I closed that stretch for 30 minutes..." or "There's no walking path to close"), and if you pass again where you got stuck I show it to you just once.
+- **Your usual pace:** what Alfa learned of your speed no longer changes because of a sprint or a slow mount for a few seconds, and the trip during a fight uses the same time calculation as the rest of Alfa.
+- **Places without a walking path:** they are noted (12 at most) with your measurements and `/alfa viaje` tells you the last one, so they can be reviewed.
+
+*For measuring*
+- Every service in Orgrimmar, Thunder Bluff and Darnassus (about 440 paths) and 500 random destinations per continent: the arrow arrives, or says why not.
 
 ## 1.8.5 — Misiones más finas (19/12/2026)
 

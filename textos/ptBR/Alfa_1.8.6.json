@@ -1,1 +1,9 @@
-{}
+{
+  "El mapa y la flecha": "O mapa e a seta",
+  "El mapa te enseña por qué la flecha rodea un tramo: un punto donde te atoraste, con cuánto falta para que lo use otra vez, y un clic para decirle «ya puedo pasar».": "O mapa mostra por que a seta contorna um trecho: um ponto onde você ficou preso, quanto falta para ela voltar a usá-lo, e um clique para dizer «já posso passar».",
+  "Si tu meta está lejos, el mapa de Alfa se abre con tu lugar y la meta a la vista; y tus días de antes se ven muy tenues debajo del de hoy, junto con los lugares donde caíste en la semana.": "Se a sua meta está longe, o mapa da Alfa abre com você e a meta à vista; e os seus dias anteriores aparecem bem fracos sob o de hoje, junto com os lugares onde você caiu na semana.",
+  "«Por aquí no» te contesta cuando lo pulsas, y si vuelves a pasar por donde te atoraste te lo enseño una sola vez.": "«Por aqui não» responde quando você o aciona, e se você passar de novo por onde ficou preso, eu mostro isso uma única vez.",
+  "El tiempo que te digo que falta ya no salta por un sprint o una montura lenta unos segundos: usa tu paso de siempre.": "O tempo que eu digo que falta não pula mais por causa de um sprint ou de uma montaria lenta por alguns segundos: usa o seu ritmo de sempre.",
+  "El mapa del juego tiene un botón menos de Alfa (las capas siguen en la lupa), y revisé la flecha en las ciudades y con 500 destinos al azar por continente para que siempre llegue.": "O mapa do jogo tem um botão da Alfa a menos (as camadas continuam na lupa), e eu conferi a seta nas cidades e com 500 destinos aleatórios por continente para que ela sempre chegue.",
+  "Si la flecha rodea un tramo, en el mapa te enseño por qué; y si te atoras otra vez en el mismo lugar, te cuento qué hacer.": "Se a seta contorna um trecho, eu mostro por quê no mapa; e se você ficar preso de novo no mesmo lugar, eu conto o que fazer."
+}
