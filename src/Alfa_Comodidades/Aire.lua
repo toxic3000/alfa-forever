@@ -38,9 +38,10 @@ local function armarBorde()
 		{ "TOPLEFT", "BOTTOMLEFT", GROSOR, nil }, { "TOPRIGHT", "BOTTOMRIGHT", GROSOR, nil },
 		{ "TOPLEFT", "TOPRIGHT", nil, GROSOR }, { "BOTTOMLEFT", "BOTTOMRIGHT", nil, GROSOR },
 	}
+	borde.lados = {}
 	for _, l in ipairs(lados) do
 		local t = borde:CreateTexture(nil, "OVERLAY")
-		t:SetColorTexture(0.85, 0.1, 0.1, 0.45)
+		borde.lados[#borde.lados + 1] = t
 		t:SetPoint(l[1])
 		t:SetPoint(l[2])
 		if l[3] then t:SetWidth(l[3]) end
@@ -57,6 +58,16 @@ local function armarBorde()
 	return borde
 end
 Ai.Borde = function() return borde end
+-- 1.9.0 (textos, 8): el rojo del borde es el de peligro del Kit (con «Colores para daltonismo», el bermellón de Okabe e Ito), y se
+-- repinta cada vez que sale: antes era un 0,85-0,1-0,1 fijo que no seguía el modo. Además del color late, suena y parpadea el ícono.
+function Ai.Pintar()
+	if not borde then return end
+	local K = N.Kit
+	local ok, r, g, b = pcall(K.Color, "peligroRelleno")
+	if not (ok and type(r) == "number") then r, g, b = 0.85, 0.1, 0.1 end
+	for _, t in ipairs(borde.lados) do t:SetColorTexture(r, g, b, 0.45) end
+end
+Ai.Armar = armarBorde
 
 local function oculto()
 	local B = rawget(_G, "AlfaBase")
@@ -70,6 +81,7 @@ local function alarma()
 	if type(S) == "table" and S.RAID_WARNING and PlaySound then PlaySound(S.RAID_WARNING, "Master") end
 	if FlashClientIcon then FlashClientIcon() end
 	local b = armarBorde()
+	Ai.Pintar()
 	b:Show()
 	if not N.Ajuste("ui.reduceMotion") then b.Latido:Play() end
 end

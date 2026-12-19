@@ -1901,14 +1901,17 @@ function K.Aviso(o)
 	-- 1.3.9 (98): el título en hasta 2 renglones y el texto en hasta 6: en
 	-- alemán, francés o ruso un aviso de 3 renglones en español se cortaba
 	-- (tools/banco/prueba_139_calidad.lua los mide en los 10 idiomas).
-	local ht = (o.titulo or "") ~= "" and K.Parrafo(a.Titulo, tw, 2) or 0
+	-- 1.9.0 (textos, 7): con la letra grande o enorme el mismo texto ocupa más renglones; los topes suben con el escalón
+	-- (título 2 → 3 → 4, texto 6 → 8 → 11) en vez de cortar la frase con «…» (prueba_190_avisos_largos.lua).
+	local nivel = K.NivelLetra and K.NivelLetra() or 0
+	local ht = (o.titulo or "") ~= "" and K.Parrafo(a.Titulo, tw, 2 + nivel) or 0
 	local y = y0 + ht
 	K.Escribir(a.Texto, o.texto or "")
 	if (o.texto or "") ~= "" then
 		y = y + (ht > 0 and 3 or 0)
 		a.Texto:ClearAllPoints()
 		a.Texto:SetPoint("TOPLEFT", a, "TOPLEFT", x, -y)
-		y = y + K.Parrafo(a.Texto, tw, 6)
+		y = y + K.Parrafo(a.Texto, tw, math.ceil(6 * (1 + 0.35 * nivel)))
 	end
 	-- Con un título corto y sin texto, el título se centra con la baldosa.
 	if ht > 0 and (o.texto or "") == "" and ht < BALDOSA_AVISO then

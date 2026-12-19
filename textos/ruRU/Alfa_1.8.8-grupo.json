@@ -1,13 +1,13 @@
 {
-  "%s (tú)": "%s (вы)",
-  "A tu grupo le falta un tanque": "Вашей группе нужен танк",
-  "A tu grupo le falta un sanador": "Вашей группе нужен лекарь",
+  "%s (tú)": "%s (ты)",
+  "A tu grupo le falta un tanque": "В твоей группе не хватает танк",
+  "A tu grupo le falta un sanador": "В твоей группе не хватает лекарь",
   "Pedir un tanque": "Позвать танка",
   "Pedir un sanador": "Позвать лекаря",
   "un tanque": "танк",
   "un sanador": "лекарь",
   "Nos falta %s para %s en %s. ¡Susúrrame!": "Нам нужен %s: %s, %s. Напишите мне в личку!",
   "Nos falta %s para %s. ¡Susúrrame!": "Нам нужен %s: %s. Напишите мне в личку!",
-  "Tu grupo ya está completo: no cabe nadie más.": "Ваша группа уже полная: места больше нет.",
+  "Tu grupo ya está completo: no cabe nadie más.": "Твоя группа уже полная: места больше нет.",
   "Sin Alfa: %s": "Без Alfa: %s"
 }

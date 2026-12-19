@@ -15,6 +15,8 @@ local T = R170
 T.Poner({ { 322, true }, { 691, false }, { 642, false } })
 local N = T.Entrar()
 local Ru, K = T.Ru, N.Kit
+-- 1.9.0 (textos): BANCO_NIVEL_LETRA=1|2 pinta lo mismo con la letra grande o enorme (prueba_190_recuadro_letra.lua).
+do local nv = tonumber(os.getenv and os.getenv("BANCO_NIVEL_LETRA") or "") if nv and nv > 0 then K.PonerNivelLetra(nv) RUN_TIMERS(2) end end
 local Rs, La, Di, Su, Mu, Gr, Ln = Ru.Rastreador, Ru.ListaAviso, Ru.Diario, Ru.AlSubir, Ru.Muertes, Ru.Grupo, Ru.Lineas
 local LOC = (type(AlfaIdiomaDB) == "table" and AlfaIdiomaDB.idioma) or "esMX"
 local ES = LOC:find("^es") ~= nil

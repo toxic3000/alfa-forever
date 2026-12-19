@@ -778,3 +778,5 @@ M.EN["Curarte: %s"] = "Heal: %s"
 M.EN["Curarte"] = "Heal"
 M.EN["Botón para curarte"] = "Heal button"
 M.EN["La mejor poción de vida o venda que llevas, junto a los botones del paso. En pelea se usa con un clic o su tecla; no se arma durante la pelea. Si no llevas nada, no se ve."] = "The best health potion or bandage you carry, next to the step buttons. In a fight use it with a click or its key; it is not set up during a fight. If you carry nothing, it is hidden."
+-- 1.9.0 (textos, 5): el botón de volver del menú de «Para ti»
+M.EN["‹ Volver"] = "‹ Back"

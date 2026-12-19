@@ -1,23 +1,23 @@
 {
-  "Clic: lo sigues (cambia lo que sigues ahora).": "Щелчок: вы следуете за ним (меняет текущую цель).",
+  "Clic: lo sigues (cambia lo que sigues ahora).": "Щелчок: ты следуешь за ним (меняет текущую цель).",
   "Ponle una tecla a este botón: %s (libre)": "Назначьте клавишу этой кнопке: %s (свободна)",
   "Usar esa": "Эту",
   "Otra": "Другую",
   "Curarte: %s": "Лечиться: %s",
   "Curarte": "Лечиться",
   "Botón para curarte": "Кнопка лечения",
-  "La mejor poción de vida o venda que llevas, junto a los botones del paso. En pelea se usa con un clic o su tecla; no se arma durante la pelea. Si no llevas nada, no se ve.": "Лучшее зелье здоровья или бинт из вашей сумки рядом с кнопками шага. В бою — щелчком или клавишей; во время боя не настраивается. Если ничего нет, не видна.",
+  "La mejor poción de vida o venda que llevas, junto a los botones del paso. En pelea se usa con un clic o su tecla; no se arma durante la pelea. Si no llevas nada, no se ve.": "Лучшее зелье здоровья или бинт из твоей сумки рядом с кнопками шага. В бою — щелчком или клавишей; во время боя не настраивается. Если ничего нет, не видна.",
   "¿Puedo con esto?": "Справлюсь?",
-  "Al apuntar a un enemigo fuera de pelea, en su cuadro: cuántos hay cerca de él en pantalla, y en rojo si son más de los que aguantas. Necesita las placas de nombre de enemigos.": "При выборе врага вне боя в его подсказке строка: сколько их рядом с ним на экране; красным, если больше, чем вы выдержите. Нужны индикаторы имён врагов.",
+  "Al apuntar a un enemigo fuera de pelea, en su cuadro: cuántos hay cerca de él en pantalla, y en rojo si son más de los que aguantas. Necesita las placas de nombre de enemigos.": "При выборе врага вне боя в его подсказке строка: сколько их рядом с ним на экране; красным, если больше, чем ты выдержишь. Нужны индикаторы имён врагов.",
   "Va solo": "Один",
   "nivel %s": "уровень %s",
   "con élite": "с элитой",
   "Cerca de él: %d": "Рядом с ним: %d",
   "peligroso": "опасно",
-  "Lo que tu entrenador de clase ya te puede enseñar, de lo que Alfa vio en él.": "Чему ваш тренер класса уже может научить, по тому, что Альфа увидела у него.",
+  "Lo que tu entrenador de clase ya te puede enseñar, de lo que Alfa vio en él.": "Чему твой тренер класса уже может научить, по тому, что Альфа увидела у него.",
   "¡ya puedes!": "уже можно!",
   "faltan %s": "не хватает: %s",
   "faltan %s y %s de oro": "не хватает: %s и %s золота",
   "faltan %s de oro": "не хватает %s золота",
-  "Curarte con lo mejor que llevas": "Лечиться лучшим, что у вас есть"
+  "Curarte con lo mejor que llevas": "Лечиться лучшим, что у тебя есть"
 }
