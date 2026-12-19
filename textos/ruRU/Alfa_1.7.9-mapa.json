@@ -21,7 +21,6 @@
   "Caíste aquí hoy.": "Сегодня ты пал здесь.",
   "Te tumbó: %s.": "Что тебя свалило: %s.",
   "Dónde caíste hoy": "Где ты пал сегодня",
-  "Una calavera tenue donde caíste hoy, con la hora y qué te tumbó. Se borra con tu camino del día.": "Бледный череп там, где ты пал сегодня, со временем и тем, что тебя свалило. Исчезает вместе с твоим путём за день.",
   "Clic derecho: dónde se hace, en el mapa.": "Правый клик: где её выполнять, на карте.",
   "Todavía no sé dónde se hace esta misión.": "Я пока не знаю, где выполнять это задание.",
   "El mapa de Alfa": "Карта Alfa",
@@ -41,5 +40,6 @@
   "Avisos: salieron %d; tocaste %d, cerraste %d, se fueron solos %d y Lya dijo %d": "Уведомления: показано %d; нажато %d, закрыто %d, исчезли сами %d, Лия сказала %d",
   "Los avisos que más se van solos: %s": "Уведомления, которые чаще всего исчезают сами: %s",
   "Abrir el mapa del juego": "Открыть карту игры",
-  "Capas de Alfa en el mapa del juego": "Слои Alfa на карте игры"
+  "Capas de Alfa en el mapa del juego": "Слои Alfa на карте игры",
+  "Una calavera tenue donde caíste, con la hora y qué te tumbó. Las de otros días de la semana salen más chicas.": "Бледный череп там, где ты пал, со временем и тем, что тебя сразило. Черепа других дней недели меньше."
 }

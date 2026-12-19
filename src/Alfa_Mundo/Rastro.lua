@@ -50,7 +50,42 @@ local revision = 0 -- sube con cada punto nuevo
 
 -- Lo guardado: { dia, t, c = {}, x = {}, y = {} } (x norte, y oeste, en yardas; t = time() del último punto).
 -- (1.7.9, 14: ya no se compara la fecha aquí: a media sesión el día no cambia)
+-- 1.8.6 (M4, M11): el día que se va no se pierde: queda, ralo (Ra.PUNTOS_ANTES como mucho) y tenue, junto al de hoy,
+-- hasta Ra.DIAS_ANTES días y Ra.EDAD_ANTES s. d.antes = { { dia, t, c = {}, x = {}, y = {} }, ... } (el más nuevo primero)
+Ra.DIAS_ANTES = 2
+Ra.PUNTOS_ANTES = 120
+Ra.EDAD_ANTES = 4 * 86400
+local function adelgazar(c, x, y, tope)
+	local n = #c
+	if n <= tope then return c, x, y end
+	local oc, ox, oy = {}, {}, {}
+	local paso = n / tope
+	local i = 1
+	while floor(i + 0.5) <= n and #oc < tope do
+		local j = floor(i + 0.5)
+		oc[#oc + 1], ox[#ox + 1], oy[#oy + 1] = c[j], x[j], y[j]
+		i = i + paso
+	end
+	return oc, ox, oy
+end
+local function guardarAntes(d, r)
+	if type(r) ~= "table" or type(r.c) ~= "table" or type(r.x) ~= "table" or type(r.y) ~= "table" then return end
+	if #r.c < 3 then return end
+	if type(d.antes) ~= "table" then d.antes = {} end
+	local c, x, y = {}, {}, {}
+	local p = d.antes[1]
+	-- (dos ratos del mismo día, uno detrás de otro: un solo día)
+	if type(p) == "table" and p.dia == r.dia and type(p.c) == "table" then
+		for i = 1, #p.c do c[#c + 1], x[#x + 1], y[#y + 1] = p.c[i], p.x[i], p.y[i] end
+		table.remove(d.antes, 1)
+	end
+	for i = 1, #r.c do c[#c + 1], x[#x + 1], y[#y + 1] = r.c[i], r.x[i], r.y[i] end
+	c, x, y = adelgazar(c, x, y, Ra.PUNTOS_ANTES)
+	table.insert(d.antes, 1, { dia = r.dia, t = tonumber(r.t) or ahora(), c = c, x = x, y = y })
+	for k = #d.antes, Ra.DIAS_ANTES + 1, -1 do d.antes[k] = nil end
+end
 local function nuevo(d)
+	guardarAntes(d, d.rastro)
 	local r = { dia = hoy(), t = ahora(), c = {}, x = {}, y = {} }
 	d.rastro = r
 	return r
@@ -345,9 +380,95 @@ function Ra.CaidasEnCamino()
 	return r, (c == r.c and x and (x - r.x) ^ 2 + (y - r.y) ^ 2 <= Ra.CERCA_TI ^ 2) or false
 end
 
+-- 1.8.6 (M5, M8, M9, M10): las caídas de la semana en el mapa, no solo las de hoy.
+--   * Ra.CaidasAntes() -> { { c, x, y, n, t }, ... }: las de otros días de los últimos Ra.DIAS_CAIDAS, juntas por lugar
+--     (t = la última). Las de más días ya no se pintan aunque nadie las haya podado (PodarSemana solo corría al caer).
+--   * la capa «mundo.caidasSemana»: una calavera más chica y tenue por lugar, con cuántas veces y cuándo fue la última;
+--   * la capa «mundo.caidasRepetidas» (solo el minimapa): los lugares donde caíste Ra.MIN_LUGAR veces o más esta semana,
+--     para verlos al acercarte; y la calavera de hoy dice cuántas veces has caído ahí esta semana.
+-- Las tres cuelgan del mismo interruptor (mundo.caidas): ninguno nuevo.
+Ra.CAPA_SEMANA, Ra.CAPA_REPETIDAS = "mundo.caidasSemana", "mundo.caidasRepetidas"
+local function dia(t) return date and date("%Y-%m-%d", t) or "?" end
+local function fechaCorta(t) return date and date("%d/%m", t) or "?" end
+
+function Ra.CaidasAntes()
+	Ra.PodarSemana()
+	local hoyS = hoy()
+	local out = {}
+	for _, p in ipairs(semana().l) do
+		local c, x, y, t = type(p) == "table" and tonumber(p[1]), tonumber(p[2]), tonumber(p[3]), tonumber(p[4])
+		if c and x and y and t and dia(t) ~= hoyS then
+			local g
+			for _, o in ipairs(out) do
+				if o.c == c and (o.x - x) ^ 2 + (o.y - y) ^ 2 <= Ra.JUNTAS ^ 2 then g = o break end
+			end
+			if g then
+				g.x, g.y, g.n, g.t = (g.x * g.n + x) / (g.n + 1), (g.y * g.n + y) / (g.n + 1), g.n + 1, max(g.t, t)
+			else
+				out[#out + 1] = { c = c, x = x, y = y, n = 1, t = t }
+			end
+		end
+	end
+	return out
+end
+
+-- Cuántas caídas de la semana (con la de hoy) hay donde está (c, x, y)
+local function vecesAqui(c, x, y)
+	for _, l in ipairs(Ra.LugaresDeCaida()) do
+		if l.c == c and (l.x - x) ^ 2 + (l.y - y) ^ 2 <= Ra.JUNTAS ^ 2 then return l.n end
+	end
+	return 1
+end
+
+local function colorPeligro()
+	local K = N.Kit
+	if K and type(K.Color) == "function" then
+		local ok, r, g, b = pcall(K.Color, "danger")
+		if ok and type(r) == "number" then return r, g, b end
+	end
+	return 0.94, 0.54, 0.29
+end
+
+function Ra.PublicarSemana()
+	local Pn = N.Pines
+	if not (Pn and Pn.Capa) then return end
+	if not caidasPrendido() then
+		if Pn.Limpiar then Pn.Limpiar(Ra.CAPA_SEMANA) Pn.Limpiar(Ra.CAPA_REPETIDAS) end
+		return
+	end
+	local cr, cg, cb = colorPeligro()
+	local pines = {}
+	for _, o in ipairs(Ra.CaidasAntes()) do
+		local texto = o.n > 1 and string.format(L["Caíste aquí %d veces esta semana (la última, el %s)."], o.n, fechaCorta(o.t))
+			or string.format(L["Caíste aquí el %s."], fechaCorta(o.t))
+		pines[#pines + 1] = { c = o.c, wx = o.x, wy = o.y, icon = "map:kill", medal = false, size = 9,
+			color = { cr, cg, cb, o.n > 1 and 0.4 or 0.28 }, priority = -2, tooltip = texto }
+	end
+	if #pines > 0 then
+		Pn.Capa(Ra.CAPA_SEMANA, pines, { mundo = true, minimapa = false, tipoMinimo = 3 })
+	elseif Pn.Limpiar then
+		Pn.Limpiar(Ra.CAPA_SEMANA)
+	end
+	-- los lugares de siempre (2 o más), para el minimapa
+	local rep = {}
+	for _, l in ipairs(Ra.LugaresDeCaida()) do
+		if l.n >= Ra.MIN_LUGAR then
+			rep[#rep + 1] = { c = l.c, wx = l.x, wy = l.y, icon = "map:kill", medal = false, size = 10,
+				color = { cr, cg, cb, 0.55 }, priority = -2,
+				tooltip = string.format(L["Aquí caíste %d veces esta semana."], l.n) }
+		end
+	end
+	if #rep > 0 then
+		Pn.Capa(Ra.CAPA_REPETIDAS, rep, { mundo = false, minimapa = true, tipoMinimo = 3 })
+	elseif Pn.Limpiar then
+		Pn.Limpiar(Ra.CAPA_REPETIDAS)
+	end
+end
+
 function Ra.PublicarCaidas()
 	local Pn = N.Pines
 	if not (Pn and Pn.Capa) then return end
+	Ra.PublicarSemana()
 	if not caidasPrendido() then
 		if Pn.Limpiar then Pn.Limpiar(CAPA_CAIDAS) end
 		return
@@ -364,8 +485,11 @@ function Ra.PublicarCaidas()
 		if type(p) == "table" and tonumber(p[1]) and tonumber(p[2]) and tonumber(p[3]) then
 			-- Tenues: la más reciente un poco más viva.
 			local a = i == #lista and 0.8 or 0.5
+			local texto = textoCaida(p)
+			local veces = vecesAqui(p[1], p[2], p[3])
+			if veces >= Ra.MIN_LUGAR then texto = texto .. "\n" .. string.format(L["Esta semana has caído aquí %d veces."], veces) end
 			pines[#pines + 1] = { c = p[1], wx = p[2], wy = p[3], icon = "map:kill", medal = false, size = 11,
-				color = { cr, cg, cb, a }, priority = -1, tooltip = textoCaida(p) }
+				color = { cr, cg, cb, a }, priority = -1, tooltip = texto }
 		end
 	end
 	Pn.Capa(CAPA_CAIDAS, pines, { mundo = true, minimapa = false, tipoMinimo = 3 }) -- (3: Enum.UIMapType.Zone)
@@ -436,7 +560,13 @@ do
 	if API then API.CaidasEnCamino = function() return Ra.CaidasEnCamino() end end -- 1.8.2 (38)
 end
 
-function Ra.Olvidar() N.DatosPersonaje("mundo").rastro = nil revision = revision + 1 ultimaCaida = nil Ra.PublicarCaidas() end
+function Ra.Olvidar()
+	local d = N.DatosPersonaje("mundo")
+	d.rastro, d.antes = nil, nil
+	revision = revision + 1
+	ultimaCaida = nil
+	Ra.PublicarCaidas()
+end
 
 N.Cada("mundo.rastro", CADA, function() Ra.Anotar() end)
 N.Evento("PLAYER_ENTERING_WORLD", function(_, inicial)
@@ -462,6 +592,47 @@ local usados = 0
 local dibujada = -1
 local vista = {}
 local lienzoX, lienzoY, lienzoRev = {}, {}, -1
+-- 1.8.6: lo que se dibuja = los días de antes (del más viejo al más nuevo) y luego hoy; sd[i] = 0 hoy, 1 ayer, 2 antes
+local sc, sx, sy, sd, hoy0, serieRev = {}, {}, {}, {}, 1, -1
+local ALFA_ANTES = { 0.16, 0.1 } -- ayer y antes de ayer: más tenues que lo más viejo de hoy (ALFA_VIEJO)
+Ra.ALFA_ANTES = ALFA_ANTES
+
+-- Los días de antes que siguen vigentes -> lista (el más viejo primero, con su dia = 1 ayer, 2...)
+function Ra.DiasAntes()
+	local d = N.DatosPersonaje("mundo")
+	local out = {}
+	if type(d.antes) ~= "table" then return out end
+	local lim = ahora() - Ra.EDAD_ANTES
+	for k = #d.antes, 1, -1 do
+		local a = d.antes[k]
+		if type(a) == "table" and type(a.c) == "table" and type(a.x) == "table" and type(a.y) == "table"
+			and (tonumber(a.t) or 0) >= lim then
+			out[#out + 1] = a
+		end
+	end
+	return out
+end
+
+local function serie(r)
+	if serieRev == revision then return end
+	serieRev = revision
+	local n = 0
+	local antes = Ra.DiasAntes()
+	for k, a in ipairs(antes) do
+		local dia = min(#antes - k + 1, #ALFA_ANTES)
+		for i = 1, #a.c do
+			n = n + 1
+			sc[n], sx[n], sy[n], sd[n] = a.c[i], a.x[i], a.y[i], dia
+		end
+	end
+	hoy0 = n + 1
+	for i = 1, #r.c do
+		n = n + 1
+		sc[n], sx[n], sy[n], sd[n] = r.c[i], r.x[i], r.y[i], 0
+	end
+	for i = #sc, n + 1, -1 do sc[i], sx[i], sy[i], sd[i] = nil, nil, nil, nil end
+end
+function Ra.Serie() serie(datos()) return #sc, hoy0 end -- (para el banco) cuántos puntos y dónde empieza hoy
 local hecho = {}   -- lo del último dibujo completo: k, vw, vh, ox, oy, color...
 
 local function acento()
@@ -484,14 +655,15 @@ end
 -- Cada punto en unidades del lienzo (sin zoom ni arrastre): un pcall por
 -- punto, solo cuando cambian los puntos. -> true si se pudo
 local function aLienzo(r)
+	serie(r)
 	if lienzoRev == revision then return true end
 	local Tr, Lz = M.Trayecto, M.Lienzo
 	local a = Lz and Lz.Ahora and Lz.Ahora()
 	if not (Tr and Tr.AVista and a and a.ox and type(a.k) == "number" and a.k > 0) then return false end
 	local ox, oy, k = a.ox, a.oy, a.k
 	local bien = 0
-	for i = 1, #r.c do
-		local ok, vx, vy = pcall(Tr.AVista, r.c[i], r.x[i], r.y[i])
+	for i = 1, #sc do
+		local ok, vx, vy = pcall(Tr.AVista, sc[i], sx[i], sy[i])
 		if ok and type(vx) == "number" and type(vy) == "number" then
 			bien = bien + 1
 			lienzoX[i], lienzoY[i] = (vx - ox) / k, (vy - oy) / k
@@ -499,9 +671,9 @@ local function aLienzo(r)
 			lienzoX[i], lienzoY[i] = false, false
 		end
 	end
-	for i = #r.c + 1, #lienzoX do lienzoX[i], lienzoY[i] = nil, nil end
+	for i = #sc + 1, #lienzoX do lienzoX[i], lienzoY[i] = nil, nil end
 	-- (sin proyección todavía, se vuelve a intentar en el siguiente dibujo)
-	if bien > 0 or #r.c == 0 then lienzoRev = revision end
+	if bien > 0 or #sc == 0 then lienzoRev = revision end
 	return true
 end
 
@@ -553,7 +725,8 @@ local function dibujar()
 	local a = M.Lienzo and M.Lienzo.Ahora and M.Lienzo.Ahora()
 	local r = datos()
 	if prendido() and not oculto and vista.vw and a and a.ox and aLienzo(r) then
-		local total = #r.c
+		local total = #sc
+		local nh = #r.c -- (los de hoy: de hoy0 a total)
 		local vw, vh, k = vista.vw, vista.vh, a.k
 		local mx, my = vw / 2, vh / 2 -- el margen: media vista alrededor
 		local cr, cg, cb = acento()
@@ -568,11 +741,18 @@ local function dibujar()
 			local x, y = cx * k, cy * k -- desde la esquina del lienzo
 			local vx, vy = x + a.ox, y + a.oy
 			if vx < -mx or vy < -my or vx > vw + mx or vy > vh + my then return end
-			if i ~= 1 and lx and (vx - lx) ^ 2 + (vy - ly) ^ 2 < SEPARA * SEPARA then return end
+			if i ~= hoy0 and lx and (vx - lx) ^ 2 + (vy - ly) ^ 2 < SEPARA * SEPARA then return end
 			lx, ly = vx, vy
 			n = n + 1
-			local edad = total > 1 and (i - 1) / (total - 1) or 1 -- 0 el primero, 1 el último
-			if i == 1 then
+			local dia = sd[i]
+			if dia ~= 0 then
+				-- (1.8.6: un día de antes: sin huella, más tenue cuanto más viejo)
+				pintar(punto(n), false, ALFA_ANTES[dia] or 0.1, px(x), px(y), cr, cg, cb)
+				return
+			end
+			local j = i - hoy0 + 1 -- el n.º dentro de hoy
+			local edad = nh > 1 and (j - 1) / (nh - 1) or 1 -- 0 el primero, 1 el último
+			if j == 1 then
 				pintar(punto(n), true, 0.95, px(x), px(y), cr, cg, cb)
 			else
 				pintar(punto(n), false, floor((ALFA_VIEJO + (ALFA_NUEVO - ALFA_VIEJO) * edad) * 50 + 0.5) / 50, px(x), px(y), cr, cg, cb)
@@ -580,11 +760,17 @@ local function dibujar()
 		end
 		-- Del más nuevo al más viejo: si hay que cortar, se queda lo reciente;
 		-- donde empezaste el día (la huella, el punto 1) sale siempre.
-		for i = total, 2, -1 do
+		for i = total, hoy0 + 1, -1 do
 			if n >= MAX_DIBUJO - 1 then break end
 			uno(i)
 		end
-		if total >= 1 then uno(1) end
+		-- 1.8.6: después, los días de antes (del más nuevo al más viejo), con lo que sobre del tope
+		lx = nil
+		for i = hoy0 - 1, 1, -1 do
+			if n >= MAX_DIBUJO - 1 then break end
+			uno(i)
+		end
+		if nh >= 1 then uno(hoy0) end
 	end
 	for i = n + 1, usados do esconder(puntos[i]) end
 	usados = n

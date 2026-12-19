@@ -37,6 +37,8 @@ local FLECHA = "Interface\\Minimap\\MinimapArrow"
 local CAPAS_MOTOR = {
 	-- 1.7.9 (mejora 43): dónde caíste hoy (Rastro.lua), tenue y debajo de todo, desde la zona
 	{ "mundo.caidas", 2.5 },
+	-- 1.8.6: las caídas de otros días, con los tramos que la flecha rodea (Rastro.lua, Cerrados.lua)
+	{ "mundo.caidasSemana", 2.5 }, { "mundo.cerrados", 2.5 },
 	{ "maps.services", 7 }, { "mundo.provisiones", 5 }, { "mundo.entrenadores", 5 }, { "quests.available", 4 }, { "quests.objectives", 3.5 }, { "quests.turnin", 3.5 },
 	{ "mundo.salidas", 6 }, { "mundo.portales", 3 }, { "mundo.porDescubrir", 2.5 },
 	{ "rares.treasure", 4 }, { "rares.rare", 3.5 }, { "mundo.raros", 3.5 }, { "mundo.peligros", 3 }, { "mundo.misionesColor", 3 }, { "maps.inns", 3.5 }, { "maps.docks", 2.2 }, { "maps.taxi", 1.5 }, { "mundo.vuelosFaltan", 1.5 },

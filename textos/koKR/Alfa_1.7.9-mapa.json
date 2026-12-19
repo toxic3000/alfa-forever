@@ -21,7 +21,6 @@
   "Caíste aquí hoy.": "오늘 여기서 쓰러졌어요.",
   "Te tumbó: %s.": "쓰러뜨린 것: %s.",
   "Dónde caíste hoy": "오늘 쓰러진 곳",
-  "Una calavera tenue donde caíste hoy, con la hora y qué te tumbó. Se borra con tu camino del día.": "오늘 쓰러진 곳에 흐린 해골이 시간과 쓰러뜨린 것과 함께 표시돼요. 오늘의 발자취와 함께 지워져요.",
   "Clic derecho: dónde se hace, en el mapa.": "오른쪽 클릭: 어디서 하는지 지도에서 보기.",
   "Todavía no sé dónde se hace esta misión.": "이 퀘스트를 어디서 하는지 아직 몰라요.",
   "El mapa de Alfa": "Alfa 지도",
@@ -41,5 +40,6 @@
   "Avisos: salieron %d; tocaste %d, cerraste %d, se fueron solos %d y Lya dijo %d": "알림: %d개 표시; 누름 %d, 닫음 %d, 저절로 사라짐 %d, Lya가 말함 %d",
   "Los avisos que más se van solos: %s": "가장 자주 저절로 사라지는 알림: %s",
   "Abrir el mapa del juego": "게임 지도 열기",
-  "Capas de Alfa en el mapa del juego": "게임 지도의 Alfa 레이어"
+  "Capas de Alfa en el mapa del juego": "게임 지도의 Alfa 레이어",
+  "Una calavera tenue donde caíste, con la hora y qué te tumbó. Las de otros días de la semana salen más chicas.": "쓰러진 곳에 은은한 해골이 남고, 시간과 쓰러뜨린 원인이 나옵니다. 이번 주 다른 날의 해골은 더 작아요."
 }

@@ -21,7 +21,6 @@
   "Caíste aquí hoy.": "Você caiu aqui hoje.",
   "Te tumbó: %s.": "O que te derrubou: %s.",
   "Dónde caíste hoy": "Onde você caiu hoje",
-  "Una calavera tenue donde caíste hoy, con la hora y qué te tumbó. Se borra con tu camino del día.": "Uma caveira suave onde você caiu hoje, com a hora e o que te derrubou. Some junto com seu caminho do dia.",
   "Clic derecho: dónde se hace, en el mapa.": "Clique direito: onde se faz, no mapa.",
   "Todavía no sé dónde se hace esta misión.": "Ainda não sei onde se faz esta missão.",
   "El mapa de Alfa": "O mapa do Alfa",
@@ -41,5 +40,6 @@
   "Avisos: salieron %d; tocaste %d, cerraste %d, se fueron solos %d y Lya dijo %d": "Avisos: %d apareceram; você tocou %d, fechou %d, %d sumiram sozinhos e Lya disse %d",
   "Los avisos que más se van solos: %s": "Os avisos que mais somem sozinhos: %s",
   "Abrir el mapa del juego": "Abrir o mapa do jogo",
-  "Capas de Alfa en el mapa del juego": "Camadas do Alfa no mapa do jogo"
+  "Capas de Alfa en el mapa del juego": "Camadas do Alfa no mapa do jogo",
+  "Una calavera tenue donde caíste, con la hora y qué te tumbó. Las de otros días de la semana salen más chicas.": "Uma caveira discreta onde você caiu, com a hora e o que te derrubou. As de outros dias da semana saem menores."
 }

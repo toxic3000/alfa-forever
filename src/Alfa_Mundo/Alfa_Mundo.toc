@@ -45,6 +45,7 @@ InfoMapa.lua
 ClicMapa.lua
 BotonViaje.lua
 Rastro.lua
+Cerrados.lua
 Emergente.lua
 PanelCapas.lua
 Marcadores.lua

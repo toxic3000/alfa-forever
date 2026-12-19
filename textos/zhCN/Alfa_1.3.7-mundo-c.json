@@ -4,7 +4,6 @@
  "≈ %s a pie": "≈ %s（步行）",
  "≈ %s montado": "≈ %s（坐骑）",
  "Tu camino de hoy": "你今天的足迹",
- "Por dónde pasaste hoy, como un rastro de puntitos: tenues los de la mañana, vivos los de hace poco, y una huella donde empezaste.": "你今天走过的路，化作一串小点：早上的淡，刚才的亮，起点处留一个爪印。",
  "La distancia en el cuadro de los pines": "图钉提示中显示距离",
  "Al pasar el ratón por un pin del minimapa o de los mapas: a cuántas yardas está y hacia dónde.": "鼠标移到小地图或地图上的图钉时：显示它有多少码远、在哪个方向。",
  "Aquí mismo": "就在这里",
@@ -13,5 +12,6 @@
  "%d de tus misiones es de aquí": "%d 个任务在这里",
  "%d de tus misiones son de aquí": "%d 个任务在这里",
  "Brincar al llegar": "到达时蹦一下",
- "Cuando llegas a donde apunta la flecha, Lya da un brinco de gusto. Sin palabras ni sonido.": "当你到达箭头所指的地方，莉娅会开心地蹦一下。没有文字，也没有声音。"
+ "Cuando llegas a donde apunta la flecha, Lya da un brinco de gusto. Sin palabras ni sonido.": "当你到达箭头所指的地方，莉娅会开心地蹦一下。没有文字，也没有声音。",
+ "Por dónde pasaste hoy en puntitos (tenues los de la mañana) y una huella donde empezaste. Ayer, apenas marcado, y los tramos que la flecha rodea porque te atoraste.": "用小点显示你今天走过的路(早上的更淡),起点有一个脚印。昨天的几乎看不见,还有因你被卡住而被箭头绕开的路段。"
 }

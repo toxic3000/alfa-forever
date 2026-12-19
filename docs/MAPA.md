@@ -151,7 +151,7 @@ Pruebas que lo usan (26): `prueba_177_equipo_rama.lua`, `prueba_177_equipo_una_l
 - `Textos.lua` — textos en inglés El español es el idioma principal; esta tabla los traduce al inglés para los clientes que no son esMX ni esES
 
 ### `src/Alfa_Combate/` — 26 archivos. 10.110 líneas
-Pruebas que lo usan (30): `prueba_150_comodidades.lua`, `prueba_156_combate.lua`, `prueba_178_globos.lua`, `prueba_178_globos_modulos.lua`, `prueba_179_mapa_caidas.lua`, `prueba_182_puedo_con.lua`, `prueba_182_una_tarjeta.lua`, `prueba_182_viene_uno.lua` y más
+Pruebas que lo usan (31): `prueba_156_combate.lua`, `prueba_178_globos.lua`, `prueba_178_globos_modulos.lua`, `prueba_179_mapa_caidas.lua`, `prueba_182_puedo_con.lua`, `prueba_182_una_tarjeta.lua`, `prueba_182_viene_uno.lua`, `prueba_186_dias.lua` y más
 
 - `Amenaza.lua` — tu amenaza
 - `Caida.lua` — «¿Qué me tumbó?», lo que te tumbó al caer (1.4.2)
@@ -577,12 +577,13 @@ Pruebas que lo usan (59): `prueba_179_mapa_lupa.lua`, `prueba_179_memoria_secret
 - `Consejos/ZahurdaRajacieno.lua` — consejos por jefe para principiantes Zahúrda Rajacieno (razorfen-downs). Formato en LEEME.md
 - `Entregar.lua` — se los da a Alfa_Mazmorras al cargar (1.5.0, O57). Va al final del .toc: para entonces cada archivo de Consejos/ ya puso lo suyo en M.Consejos
 
-### `src/Alfa_Mundo/` — 44 archivos. 21.636 líneas
-Pruebas que lo usan (70): `prueba_179_mapa_lupa.lua`, `prueba_179_mapa_mision.lua`, `prueba_179_mapa_revision.lua`, `prueba_179_mapa_soltar.lua`, `prueba_179_mapa_tiempo.lua`, `prueba_179_mapa_uso.lua`, `prueba_181_datos_minimapa.lua`, `prueba_182_donde_caes.lua` y más
+### `src/Alfa_Mundo/` — 45 archivos. 22.002 líneas
+Pruebas que lo usan (74): `prueba_179_mapa_tiempo.lua`, `prueba_179_mapa_uso.lua`, `prueba_181_datos_minimapa.lua`, `prueba_182_donde_caes.lua`, `prueba_186_boton_mapa.lua`, `prueba_186_cerrados.lua`, `prueba_186_dias.lua`, `prueba_186_ruta_lejos.lua` y más
 
 - `BotonViaje.lua` — el botón del hechizo de viaje bajo la flecha (1.5.0)
 - `Buscar.lua` — buscar un lugar por su nombre y la leyenda de las capas (1.3.9, mejora 78)
 - `Capas.lua` — un solo control de capas para todo lo que se pinta en los mapas
+- `Cerrados.lua` — los tramos que la flecha rodea, en el mapa (1.8.6)
 - `ClicMapa.lua` — ir a cualquier lugar con un clic en el mapa (1.5.0)
 - `CostaDatos.lua` — la costa del terreno del mapa de Alfa (datos). GENERADO por tools/bordes.py costa (1.5.8): Alfa midió en los mosaicos del minimapa del juego instalado dónde…
 - `Datos.lua` — geometría del mapa continuo

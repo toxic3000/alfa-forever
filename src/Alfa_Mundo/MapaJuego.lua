@@ -117,7 +117,7 @@ local function pintarLimpio()
 	K.ConInfo(barra.Limpio, on and L["Ver todo"] or L["Limpiar mapa"], on
 		and format(L["Escondí %d tipos de íconos de Alfa. Un clic y vuelven como estaban."], n)
 		or L["Esconde los íconos de Alfa que no son esenciales: quedan tú, tu grupo, tus marcadores y la guía. Un clic más y vuelven."])
-	barra:SetSize(2 + 26 + 2 + barra.Limpio:AnchoNatural() + 4 + barra.Abrir:GetWidth() + 3, 30)
+	barra:SetSize(2 + barra.Limpio:AnchoNatural() + 4 + barra.Abrir:GetWidth() + 3, 30)
 end
 MJ.PintarLimpio = pintarLimpio
 
@@ -133,22 +133,20 @@ local function crearBarra()
 	local crear = N.MarcoBajo or function(k, n, p) return CreateFrame(k, n, p) end
 	barra = crear("Frame", "AlfaMundoBotonesMapa", WorldMapFrame)
 	barra.caja = K.Caja(barra, { fondo = "fondo", borde = "linea", corte = K.CORTE.chico })
-	barra.Capas = K.BotonIcono(barra, "ic-capas", function(self)
-		Panel.Alternar(self, { punto = "TOPRIGHT", relativo = "BOTTOMRIGHT", x = 0, y = -4, mapa = mapaDelJuego() })
-	end, { tam = 26, icono = 15, ayuda = L["Capas de Alfa: elige qué se ve en el mapa"] })
-	barra.Capas:SetPoint("LEFT", barra, "LEFT", 2, 0)
+	-- 1.8.6 (M6): sin el ícono de capas (0 usos en las sesiones de Toxic): repetía el menú de la lupa («Capas de Alfa»,
+	-- con las mismas capas) y el mapa de Alfa tiene su propio panel. Quedan «Limpiar mapa» y «Mapa de Alfa».
 	barra.Limpio = K.Boton(barra, L["Limpiar mapa"], function()
 		Capas.AlternarLimpio()
 		pintarLimpio()
 	end, { tipo = "secundario", tam = "chico", icono = "ic-filtro" })
-	barra.Limpio:SetPoint("LEFT", barra.Capas, "RIGHT", 2, 0)
+	barra.Limpio:SetPoint("LEFT", barra, "LEFT", 2, 0)
 	barra.Abrir = K.Boton(barra, L["Mapa de Alfa"], function() V.Abrir(mapaDelJuego()) end,
 		{ tipo = "acento", tam = "chico", icono = "ic-mundo",
 		  ayuda = L["Cambia al mapa de Alfa en esta zona: todo el mundo en un solo mapa, con zoom y tus marcadores."] })
 	barra.Abrir:SetPoint("LEFT", barra.Limpio, "RIGHT", 4, 0)
 	-- 1.7.9 (39): lo que usas aquí cuenta en N.Uso con el mapa de Alfa (Ventana.lua, V.USO_CLAVES).
 	barra.alfaPagina = V.USO or "mapa"
-	barra.Capas.alfaUso, barra.Limpio.alfaUso, barra.Abrir.alfaUso = "juego · capas", "juego · limpio", "juego · alfa"
+	barra.Limpio.alfaUso, barra.Abrir.alfaUso = "juego · limpio", "juego · alfa"
 	colocarBarra()
 	mostrarBarra()
 	if Capas.AlCambiar then Capas.AlCambiar(pintarLimpio) end
