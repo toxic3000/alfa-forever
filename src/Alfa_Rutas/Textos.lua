@@ -2775,3 +2775,8 @@ M.EN["Nivel %d: %d misiones nuevas"] = "Level %d: %d new quests"
 M.EN["Caíste %d vez en este paso"] = "You fell %d time on this step"
 M.EN["Caíste %d veces en este paso"] = "You fell %d times on this step"
 M.EN["Saltar el paso"] = "Skip this step"
+-- 1.8.6 (flecha): «Por aquí no», enseñado una vez
+M.EN["Otra vez por aquí"] = "Here again"
+M.EN["Aquí te atoraste hace un rato. Si te pasa de nuevo, clic derecho en la flecha y «Por aquí no»: busco otro camino."] = "You got stuck here a while ago. If it happens again, right-click the arrow and choose \"Not this way\": I'll look for another path."
+M.EN["Cerré ese tramo por 30 minutos y busco otro camino."] = "I closed that stretch for 30 minutes and I'm looking for another path."
+M.EN["No hay un camino a pie que cerrar desde aquí."] = "There's no walking path to close from here."

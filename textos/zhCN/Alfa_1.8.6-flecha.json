@@ -1,0 +1,7 @@
+{
+  "Otra vez por aquí": "又到这里了",
+  "Aquí te atoraste hace un rato. Si te pasa de nuevo, clic derecho en la flecha y «Por aquí no»: busco otro camino.": "你刚才在这里被卡住了。如果再次发生：右键点击箭头并选择「这边走不通」，我会另找一条路。",
+  "Cerré ese tramo por 30 minutos y busco otro camino.": "已封闭这一段 30 分钟，正在另找路线。",
+  "No hay un camino a pie que cerrar desde aquí.": "从这里没有可封闭的步行路线。",
+  "Sin camino a pie en esta sesión: %d lugares; el último, de (%d, %d) a (%d, %d), por «%s».": "本次游戏没有步行路线的地点：%d 处；最近一处，从 (%d, %d) 到 (%d, %d)，原因「%s」。"
+}

@@ -66,8 +66,19 @@ B.Comando("viaje", function()
 	else
 		B.Escribir(T("Camino a pie: derecho, mientras se calcula."))
 	end
+	P.EscribirSinCamino()
 	P.EscribirVuelos()
 end, T("La ruta de Alfa hasta el destino de la flecha y lo que costó calcularla"))
+
+-- 1.8.6 (flecha, 10): los lugares sin camino a pie de esta sesión (los mismos que guardan las medidas y enseña tools/leer_juego.py):
+-- lo que se manda en un reporte («no hay camino a tal lugar») ya lleva de dónde a dónde y por qué.
+function P.EscribirSinCamino()
+	local l = V.SinCaminoLista and V.SinCaminoLista() or {}
+	if #l == 0 then return end
+	local u = l[#l]
+	B.Escribir(format(T("Sin camino a pie en esta sesión: %d lugares; el último, de (%d, %d) a (%d, %d), por «%s»."),
+		#l, u.x, u.y, u.tx, u.ty, tostring(u.motivo)))
+end
 
 -- 1.5.8 (planificador): tus vuelos anotados y la sonda del aterrizaje (Aprende.lua), para revisar
 -- en el juego que Alfa sí aprende cada vuelo (en la 1.5.7 nunca aprendió ninguno).

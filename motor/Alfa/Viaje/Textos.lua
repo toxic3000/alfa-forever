@@ -31,6 +31,8 @@ local EN = {
 	["Camino a pie: por los caminos generales (el mapa a pie no halló paso desde aquí; lo vuelve a intentar al moverte)."] =
 		"Walking path: on the general roads (the walking map found no way from here; it tries again as you move).",
 	["Camino a pie: derecho, mientras se calcula."] = "Walking path: straight ahead while it's worked out.",
+	-- 1.8.6 (flecha, 10): los lugares sin camino a pie, en /alfa viaje
+	["Sin camino a pie en esta sesión: %d lugares; el último, de (%d, %d) a (%d, %d), por «%s»."] = "No walking path this session: %d places; the last one, from (%d, %d) to (%d, %d), because of \"%s\".",
 	["faltan los datos de viaje de Alfa"] = "Alfa's travel data is missing",
 	["en combate"] = "in combat",
 	["no sé dónde estás"] = "I don't know where you are",

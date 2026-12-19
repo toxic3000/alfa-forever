@@ -423,12 +423,14 @@ end
 -- planea en combate, pero si queda a EN_PELEA yd o menos, una sola caminata: la flecha va por el mapa a pie
 -- (su búsqueda, 1 ms por cuadro) en vez de derecho por la pared. Al salir de la pelea, el plan de siempre.
 local EN_PELEA = 1500 -- yd
+local SOLO_CAMINAR = { recta = true, estado = "pie" }
 local function soloCaminar()
 	local pc, px, py = P.Mundo(nil)
 	local tc, tx, ty, tz = V.MundoDestino()
 	local d = pc and tc and yardas(pc, px, py, tc, tx, ty) or huge
 	if d > EN_PELEA then return nil end
-	local seg = floor(d * 1.25 / 7 + 0.5)
+	-- 1.8.6 (flecha, 2): la cuenta de todo Alfa (V.Segundos, a TU paso a pie), no un 7 yd/s de fábrica
+	local seg = floor((V.Segundos(d, SOLO_CAMINAR) or d * 1.25 / 7) + 0.5)
 	return { { tipo = "pie", kind = "walk", desde = { c = pc, wx = px, wy = py }, hasta = { c = tc, wx = tx, wy = ty, z = tz },
 		yardas = floor(d * 1.25 + 0.5), recta = floor(d + 0.5), segundos = seg, seconds = seg, resto = 0, rest = 0, final = true } }
 end
@@ -791,8 +793,12 @@ local function pisoYTecho()
 	return z, adentro
 end
 
-local function sinCamino(pc, px, py, motivo)
-	if S.camino ~= false and P.Atorado then P.Atorado.Contar("sinCamino") end
+local function sinCamino(pc, px, py, motivo, to)
+	if S.camino ~= false and P.Atorado then
+		P.Atorado.Contar("sinCamino")
+		-- 1.8.6 (3): de dónde a dónde no hubo camino (se guarda con las medidas; tools/leer_juego.py lo enseña)
+		if to and P.Atorado.AnotarSin then P.Atorado.AnotarSin(pc, px, py, to.wx, to.wy, motivo) end
+	end
 	S.camino = false
 	S.fallosSeguidos = (S.fallosSeguidos or 0) + 1
 	S.falloEn, S.falloC, S.falloX, S.falloY, S.falloMotivo = P.Ahora(), pc, px, py, motivo
@@ -1124,7 +1130,7 @@ local function caminoNuevo(leg, pc, px, py, tz, ahora)
 		local desde = r.desde
 		local dx, dy = desde and (desde.x or desde[1]), desde and (desde.y or desde[2])
 		if fuente == "red" and redLarga(pts, pc, dx or px, dy or py, to) then
-			if not (ca and ca.pts) then sinCamino(pc, px, py, "redLarga") end
+			if not (ca and ca.pts) then sinCamino(pc, px, py, "redLarga", to) end
 			return
 		end
 		ca = tomarCamino(leg, pts, fuente, e, pc, px, py, dx, dy, r)
@@ -1139,7 +1145,7 @@ local function caminoNuevo(leg, pc, px, py, tz, ahora)
 	elseif e == "fallo" then
 		-- (un camino que ya iba bien se sigue aunque rehacerlo desde ti falle)
 		if not (ca and ca.pts) then
-			sinCamino(pc, px, py, r.motivo)
+			sinCamino(pc, px, py, r.motivo, to)
 			anotarSinCamino(r, pc, px, py, to)
 		end
 	elseif ca == false then
@@ -1226,7 +1232,7 @@ local function caminoViejo(leg, pc, px, py, tz, ahora)
 				S.esperaHasta = ahora + ESPERA_PAQUETE
 				if ca == false then S.camino = nil end
 			elseif not (ca and ca.pts) then
-				sinCamino(pc, px, py, "redLarga")
+				sinCamino(pc, px, py, "redLarga", to)
 			end
 			return
 		end
@@ -1243,7 +1249,7 @@ local function caminoViejo(leg, pc, px, py, tz, ahora)
 		S.enBusqueda = true
 	elseif pts or SIN_CAMINO[motivo] then
 		S.busca = nil
-		if ca and ca.pts then S.pedidosSin = (S.pedidosSin or 0) + 1 else sinCamino(pc, px, py, motivo) end
+		if ca and ca.pts then S.pedidosSin = (S.pedidosSin or 0) + 1 else sinCamino(pc, px, py, motivo, to) end
 	else
 		-- (en combate, el paquete por cargar...: se vuelve a pedir en un rato)
 		S.busca = nil

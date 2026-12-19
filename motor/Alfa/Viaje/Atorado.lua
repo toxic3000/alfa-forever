@@ -26,6 +26,11 @@
 --     reDestino (el plan se rehízo y la flecha pidió otra vez un destino que el buscador ya tenía: va en `buscas`).
 --   V.PorAquiNo() -> celdas cerradas | false, motivo   («Por aquí no»: otro camino)
 --   V.PuedePorAquiNo() -> bool                          (hay un camino a pie que cerrar)
+-- 1.8.6 (flecha, 1): «Por aquí no» se enseña UNA vez, cuando hace falta: si pasas otra vez (minutos después) por donde
+-- te atoraste, sale el mensaje ALFA_VIAJE_ATORO_REPETIDO (una vez por sesión; quien lo dice y lo guarda por cuenta es
+-- Alfa_Rutas/PorAquiNo.lua). Nada por cuadro: las marcas son 6 como mucho y se miran en cada muestra de la flecha.
+-- 1.8.6 (flecha, 3): los lugares sin camino se anotan para revisarlos con las herramientas:
+--   V.SinCaminoLista() -> { { c, x, y, tx, ty, motivo, n }, ... }   (12 como mucho, los distintos; n = las veces)
 local V, B = AlfaViaje, AlfaBase
 local P = V._p
 
@@ -47,6 +52,63 @@ local EP_CUENTA, EP_LARGO = 10, 20 -- s: lo que cuenta como «atorado» y «ator
 
 local At = {}
 P.Atorado = At
+
+---------------------------------------------------------------------------
+-- 1.8.6 (1): dónde te atoraste, para enseñarte «Por aquí no» si vuelves
+---------------------------------------------------------------------------
+local VUELVE_YD = 25      -- yd: «otra vez aquí»
+local VUELVE_DESPUES = 60 -- s: lo que se tarda en volver para que cuente (no es el mismo atoro)
+local VUELVE_HASTA = 10800 -- s: más tarde (3 h) ya no es «lo de hace un rato»
+local MARCAS = 6
+local marcas = {}
+At.marcas = marcas
+
+local function marcar(c, x, y, ahora)
+	for i = 1, #marcas do
+		local m = marcas[i]
+		if m.c == c and (m.x - x) ^ 2 + (m.y - y) ^ 2 < VUELVE_YD * VUELVE_YD then m.t = ahora return end
+	end
+	if #marcas >= MARCAS then table.remove(marcas, 1) end
+	marcas[#marcas + 1] = { c = c, x = x, y = y, t = ahora }
+end
+
+-- ¿Pasas otra vez por donde te atoraste? -> true la primera vez de la sesión
+local function vuelves(c, x, y, ahora)
+	if At.ensenado or #marcas == 0 then return false end
+	for i = 1, #marcas do
+		local m = marcas[i]
+		local edad = ahora - m.t
+		if m.c == c and edad >= VUELVE_DESPUES and edad <= VUELVE_HASTA
+			and (m.x - x) ^ 2 + (m.y - y) ^ 2 < VUELVE_YD * VUELVE_YD then
+			At.ensenado = true
+			return true
+		end
+	end
+	return false
+end
+At.Vuelves = vuelves
+function At.Marcar(c, x, y, ahora) marcar(c, x, y, ahora) end
+
+---------------------------------------------------------------------------
+-- 1.8.6 (3): lugares sin camino
+---------------------------------------------------------------------------
+local SIN_LISTA, SIN_JUNTO = 12, 40
+local sinLista = {}
+function V.SinCaminoLista() return sinLista end
+function At.AnotarSin(c, x, y, tx, ty, motivo)
+	if type(c) ~= "number" or type(x) ~= "number" or type(y) ~= "number" or type(tx) ~= "number" or type(ty) ~= "number" then return end
+	motivo = type(motivo) == "string" and motivo or "?"
+	for i = 1, #sinLista do
+		local l = sinLista[i]
+		if l.c == c and l.motivo == motivo and (l.x - x) ^ 2 + (l.y - y) ^ 2 < SIN_JUNTO ^ 2
+			and (l.tx - tx) ^ 2 + (l.ty - ty) ^ 2 < SIN_JUNTO ^ 2 then
+			l.n = l.n + 1
+			return
+		end
+	end
+	if #sinLista >= SIN_LISTA then return end
+	sinLista[#sinLista + 1] = { c = c, x = floor(x + 0.5), y = floor(y + 0.5), tx = floor(tx + 0.5), ty = floor(ty + 0.5), motivo = motivo, n = 1 }
+end
 
 ---------------------------------------------------------------------------
 -- Medidas (solo al cambiar de estado)
@@ -209,7 +271,11 @@ function At.Paso(leg, ca, pc, px, py, mx, my, yd, fuera, ahora)
 	if dt > 1 then dt = 1 end
 	-- (caminas con la flecha puesta, avances o no, peleando o no: si mueres en los siguientes MUERTE_RECIENTE s, fue
 	-- siguiéndola)
-	if teMueves() then ep.andarEn = ahora end
+	if teMueves() then
+		ep.andarEn = ahora
+		-- 1.8.6 (1): otra vez por donde te atoraste, minutos después: «Por aquí no» se enseña ahora (una vez)
+		if not enOtraCosa() and vuelves(pc, px, py, ahora) and B.Emitir then B.Intentar("flecha.atoroRepetido", B.Emitir, "ALFA_VIAJE_ATORO_REPETIDO") end
+	end
 	-- (un camino nuevo: lo que falta se vuelve a medir desde aquí; cambiar de camino no es avanzar)
 	if ep.ca ~= ca then ep.ca, ep.mejor = ca, yd end
 	if yd < ep.mejor - AVANZA then
@@ -237,6 +303,7 @@ function At.Paso(leg, ca, pc, px, py, mx, my, yd, fuera, ahora)
 		-- Cada vez el siguiente, sin cerrar nada, hasta volver al de antes; luego sí se cierra lo de adelante)
 		local Pi, Se = P.Piso, P.Senderos
 		local R, C = Se.Celda(px, py)
+		marcar(pc, px, py, ahora) -- (1.8.6, 1)
 		if ep.celda ~= R * 4096 + C then ep.celda, ep.pisos = R * 4096 + C, 0 end
 		local n = Se.CapasDe(pc, R, C, capas) or 0
 		if n >= 2 and ep.pisos < n and Pi and Pi.OtroPiso and Pi.OtroPiso() then

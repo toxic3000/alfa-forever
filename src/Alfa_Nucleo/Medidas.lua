@@ -646,6 +646,18 @@ local function salir()
 		end
 		actual.flecha = c
 	end
+	-- 1.8.6 (flecha, 3): de dónde a dónde no hubo camino (12 como mucho, en texto «c,x,y,tx,ty,motivo,veces»: tools/leer_juego.py
+	-- los enseña y tools/banco/referencia los puede volver escenas)
+	local sl = V and type(V.SinCaminoLista) == "function" and V.SinCaminoLista()
+	if type(sl) == "table" and #sl > 0 then
+		local lista = {}
+		for i, l in ipairs(sl) do
+			if i > 12 then break end
+			lista[i] = format("%d,%d,%d,%d,%d,%s,%d", num(l.c) or 0, num(l.x) or 0, num(l.y) or 0, num(l.tx) or 0, num(l.ty) or 0,
+				tostring(l.motivo), num(l.n) or 1)
+		end
+		actual.sinCamino = lista
+	end
 end
 -- (las claves de V.MedidasFlecha que se guardan; tools/leer_juego.py, «La flecha»)
 M.FLECHA = { "buscas", "rebuscas", "caminos", "sinCamino", "hallados", "tiempoSuma", "tiempoMax", "atorado", "atorado20",

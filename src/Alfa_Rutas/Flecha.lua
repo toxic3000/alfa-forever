@@ -98,6 +98,20 @@ local function esconder()
 			alClic = contar("mostrar", function() N.PonerAjuste("nav.arrow", true) end) } } })
 end
 
+-- 1.8.6 (flecha, 8): «Por aquí no» ya no calla: antes, tras el clic solo cambiaba la flecha (y si no había nada que cerrar, ni eso). Ahora
+-- dice qué pasó, en una línea (es la respuesta a tu clic: sale aunque haya otros avisos). -> true si cerró un tramo
+function Fl.PorAquiNo()
+	local V = N.Viaje
+	if not (V and type(V.PorAquiNo) == "function") then return false end
+	local n = V.PorAquiNo()
+	if n and n ~= false then
+		M.Aviso(L["Por aquí no"], L["Cerré ese tramo por 30 minutos y busco otro camino."], { icono = "ic-flecha", lya = false, sirve = false, pedido = true, duracion = 6 })
+		return true
+	end
+	M.Aviso(L["Por aquí no"], L["No hay un camino a pie que cerrar desde aquí."], { icono = "ic-flecha", lya = false, sirve = false, pedido = true, duracion = 6 })
+	return false
+end
+
 function Fl.Opciones()
 	local op = {}
 	local Ar, V = arrow(), N.Viaje
@@ -111,7 +125,7 @@ function Fl.Opciones()
 	-- 1.8.0 (atorado: otro camino): por aquí no se pasa (una cerca, un poste, un cerro): el tramo de adelante se cierra para
 	-- ti 30 min y la flecha busca otro desde donde estás (AlfaViaje/Atorado.lua). Solo con un camino a pie que seguir.
 	if V and si(V.PuedePorAquiNo) then
-		op[#op + 1] = { valor = function() V.PorAquiNo() end, texto = L["Por aquí no"], icono = "ic-huella", uso = "porAquiNo" }
+		op[#op + 1] = { valor = function() Fl.PorAquiNo() end, texto = L["Por aquí no"], icono = "ic-huella", uso = "porAquiNo" }
 	end
 	if V and destinoAMano(V) and hayGuia() then
 		op[#op + 1] = { valor = function() if V.VolverALaGuia then V.VolverALaGuia() end end, texto = L["Volver a la guía"], icono = "ic-guia", uso = "volverGuia" }
