@@ -5,6 +5,7 @@
 if not (GetLocale and GetLocale() == "deDE") then return end
 AlfaNucleoIdiomas = AlfaNucleoIdiomas or {}
 AlfaNucleoIdiomas.deDE = {
+	["  %s: %.1f MB (%+.1f MB desde que entraste)"] = "  %s: %.1f MB (%+.1f MB seit dem Betreten)",
 	["  … y %d más."] = "  … und %d weitere.",
 	[" (%d de %d)"] = " (%d von %d)",
 	[" (a medias)"] = " (unvollständig)",
@@ -878,6 +879,7 @@ AlfaNucleoIdiomas.deDE = {
 	["(faltan precios: puede costar más)"] = "(Preise fehlen: kann mehr kosten)",
 	["(intento %d)"] = "(Versuch %d)",
 	["(la tuya)"] = "(deiner)",
+	["(lo pidió %s)"] = "(angefordert von %s)",
 	["(puerta abierta)"] = "(Tür offen)",
 	["(puesto)"] = "(angelegt)",
 	["(sin comentario)"] = "(kein Kommentar)",
@@ -7857,6 +7859,7 @@ AlfaNucleoIdiomas.deDE = {
 	["Listo: %s para %s. Revisa la carta y pulsa «Enviar»."] = "Fertig: %s für %s. Prüf den Brief und klick auf «Senden».",
 	["Listo: 1 habilidad nueva en tu barra de %s."] = "Fertig: 1 neue Fähigkeit in deiner Leiste für %s.",
 	["Listo: Alfa habla como antes"] = "Fertig: Alfa redet wie vorher",
+	["Listo: Alfa soltó %.1f MB de memoria que ya no ocupaba. Ahora usa %.1f MB."] = "Fertig: Alfa hat %.1f MB nicht mehr benötigten Speicher freigegeben. Jetzt nutzt es %.1f MB.",
 	["Listo: Alfa soltó la memoria que ya no ocupaba."] = "Fertig: Alfa hat den Speicher freigegeben, der nicht mehr gebraucht wurde.",
 	["Listo: Alfa te ofrecerá reponer %s hasta %d."] = "Erledigt: Alfa bietet dir an, %s bis %d aufzufüllen.",
 	["Listo: activados y cargados."] = "Fertig: eingeschaltet und geladen.",

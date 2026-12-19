@@ -291,6 +291,9 @@ local function rolesDe(info)
 end
 B.RolesDe = rolesDe
 
+-- 1.8.4 (3): ¿ya está armado? (la lista lo pregunta para no armar de un jalón todas sus filas)
+function B.NpcListo(id) return cache["n:" .. tostring(tonumber(id))] ~= nil end
+
 function B.Npc(id)
 	id = tonumber(id)
 	if not id then return nil end

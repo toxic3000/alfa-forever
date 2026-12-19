@@ -716,6 +716,10 @@ M.EN["lo que más tardó en cargar (con /reload): %s"] = "what took longest to l
 -- 1.8.2 (frente 1, la carga medida: Medidas.lua, /alfa rendimiento)
 M.EN["antes de entrar, esperando al juego (no cuenta como carga): %s"] = "before entering, waiting for the game (not counted as loading): %s"
 M.EN["paquetes que cargó jugando (%d): %s"] = "packages loaded while playing (%d): %s"
+-- 1.8.4 (datos): /alfa rendimiento por parte, basura soltada y quién pidió cada paquete
+M.EN["  %s: %.1f MB (%+.1f MB desde que entraste)"] = "  %s: %.1f MB (%+.1f MB since you logged in)"
+M.EN["Listo: Alfa soltó %.1f MB de memoria que ya no ocupaba. Ahora usa %.1f MB."] = "Done: Alfa released %.1f MB of memory it no longer needed. It now uses %.1f MB."
+M.EN["(lo pidió %s)"] = "(requested by %s)"
 -- 1.8.2 (frente 2, «Pedir grupo»: PedirGrupo.lua)
 M.EN["Busco grupo para %s en %s (nivel %d). ¡Susúrrame!"] = "LFG for %s in %s (level %d). Whisper me!"
 M.EN["Busco grupo para %s en %s. ¡Susúrrame!"] = "LFG for %s in %s. Whisper me!"

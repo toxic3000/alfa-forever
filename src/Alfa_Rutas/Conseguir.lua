@@ -390,19 +390,68 @@ Cs.NODOS_HORA_MIN = 2  -- «Junta y vende» no ofrece lo que no llega a esto por
 Cs.CACHE_RITMO = 300   -- segundos que vale lo vivo por zona
 
 local vivos, ritmos = {}, {} -- clave/tipo -> { t, porMapa } ; item -> { t, r }
-local function vivoPorZona(clave, claves)
+-- 1.8.4 (1): con `ceder` (una tarea de fondo) la cuenta de las zonas va por pedazos y sin pcall (Lua 5.1 no cede dentro
+-- de uno): Cs.CalentarRitmo la deja lista antes de que RitmoObjeto la pida (sin ceder, como siempre).
+local function vivoPorZona(clave, claves, ceder)
 	local c = vivos[clave]
 	if c and ahora() - c.t < Cs.CACHE_RITMO then return c.porMapa end
 	local R = AR()
 	local porMapa = {}
 	if R and type(R.Zonas) == "function" and #claves > 0 then
-		local zs = llamar(R.Zonas, { claves = claves, actual = -1, pos = { -1 } })
+		local op = { claves = claves, actual = -1, pos = { -1 }, ceder = ceder }
+		local zs
+		if ceder then
+			zs = R.Zonas(op) -- (sin pcall: dentro de una tarea, un error lo atrapa la tarea)
+		else
+			zs = llamar(R.Zonas, op)
+		end
 		for _, z in ipairs(type(zs) == "table" and zs or {}) do
 			if z.mapa then porMapa[z.mapa] = tonumber(z.efectivo) or tonumber(z.puntos) or 0 end
 		end
 	end
 	vivos[clave] = { t = ahora(), porMapa = porMapa }
 	return porMapa
+end
+
+-- Los grupos de nodos de un tipo y los que dan ese objeto (con su %). -> todas (claves), grupos { { clave, pct } }
+local function gruposDeItem(item, tipo, Dr, Dt)
+	local pctDe = {}
+	local f = Dt and Dt.FuentesDe and llamar(Dt.FuentesDe, item)
+	for _, x in ipairs(type(f) == "table" and f.obj or {}) do pctDe[x.id] = max(pctDe[x.id] or 0, tonumber(x.pct) or 0) end
+	local todas, grupos = {}, {}
+	for _, gr in ipairs(Dr.grupos) do
+		if gr.tipo == tipo and type(gr.niveles) == "table" then
+			todas[#todas + 1] = gr.clave
+			local p = 0
+			for _, oid in ipairs(gr.ids or {}) do p = max(p, pctDe[oid] or 0) end
+			if p <= 0 and gr.item == item then p = 100 end
+			if p > 0 then grupos[#grupos + 1] = { clave = gr.clave, pct = min(100, p) } end
+		end
+	end
+	return todas, grupos
+end
+
+-- 1.8.4 (1): deja en la caché lo vivo por zona de ese objeto (el de su tipo y el de cada grupo suyo), por pedazos con
+-- `ceder` y fuera de cualquier pcall. La primera vez, RitmoObjeto lo calculaba de un jalón: 24 ms en el banco, 85-119 ms
+-- en el juego al abrir la guía de Encantamiento (cada tipo de nodo, una vez; luego valen 5 minutos).
+function Cs.CalentarRitmo(item, ceder)
+	item = tonumber(item)
+	if not item or not ceder or enCombate() then return false end
+	local R = AR()
+	local tipo = Cs.TipoNodo(item)
+	local Dr = R and type(R.Datos) == "function" and llamar(R.Datos) or nil
+	local Ofi = Of()
+	local Dt = Ofi and Ofi.DatosAlfa and Ofi.DatosAlfa()
+	if not (tipo and Dr and type(Dr.grupos) == "table") then return false end
+	local todas, grupos = gruposDeItem(item, tipo, Dr, Dt)
+	if #grupos == 0 then return false end
+	ceder()
+	vivoPorZona("tipo:" .. tipo, todas, ceder)
+	for _, g in ipairs(grupos) do
+		ceder()
+		vivoPorZona("g:" .. g.clave, { g.clave }, ceder)
+	end
+	return true
 end
 
 function Cs.RitmoObjeto(item, zona)
@@ -422,19 +471,7 @@ function Cs.RitmoObjeto(item, zona)
 	-- 1.5.9: lo que deja cada nodo, de los datos: una veta se mina unas 3 veces antes de acabarse (antes se
 	-- contaba un minuto por CADA mineral: 40 de cobre salían en 40 nodos). Tu ritmo ya es por cada vez que juntas.
 	if e and tonumber(e.cuantos) then por = e.tuyo and e.cuantos or e.cuantos * max(1, tonumber(e.veces) or 1) end
-	local pctDe = {}
-	local f = Dt and Dt.FuentesDe and llamar(Dt.FuentesDe, item)
-	for _, x in ipairs(type(f) == "table" and f.obj or {}) do pctDe[x.id] = max(pctDe[x.id] or 0, tonumber(x.pct) or 0) end
-	local todas, grupos = {}, {}
-	for _, gr in ipairs(Dr.grupos) do
-		if gr.tipo == tipo and type(gr.niveles) == "table" then
-			todas[#todas + 1] = gr.clave
-			local p = 0
-			for _, oid in ipairs(gr.ids or {}) do p = max(p, pctDe[oid] or 0) end
-			if p <= 0 and gr.item == item then p = 100 end
-			if p > 0 then grupos[#grupos + 1] = { clave = gr.clave, pct = min(100, p) } end
-		end
-	end
+	local todas, grupos = gruposDeItem(item, tipo, Dr, Dt)
 	if #grupos == 0 then return nil end
 	local total = vivoPorZona("tipo:" .. tipo, todas)
 	-- Por zona: objetos por nodo que juntas ahí (de cualquier nodo de su tipo) y nodos suyos.

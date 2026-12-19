@@ -103,6 +103,32 @@ local function alCargarAddon(_, nombre)
 	end
 end
 
+-- 1.8.4 (6): quién pidió cada paquete que se cargó jugando, B.medidas.pidio[nombre] = "Alfa_Rutas/Oro.lua:267 < …": el
+-- primer lugar de Alfa que no sea esta carga (hasta tres, de quien lo pidió hacia atrás). Así /alfa rendimiento puede decir
+-- «Alfa_Datos_Botin lo pidió Rutas/Oro.lua» y se ve cuáles se cargan sin que abras nada. Una vez por paquete (~60 como mucho).
+B.medidas.pidio = {}
+local SALTAR_PIDIO = { ["Alfa/Base/Ciclo.lua"] = true, ["Alfa_Nucleo/Reloj.lua"] = true, ["Alfa/Base/Base.lua"] = true,
+	["Alfa/Base/Tiempos.lua"] = true, ["Alfa_Nucleo/DatosBotin.lua"] = true, ["Alfa_Nucleo/DatosObjetos.lua"] = true,
+	["Alfa_Nucleo/DatosPropios.lua"] = true, ["Alfa_Nucleo/Nucleo.lua"] = true }
+local function anotarPedido(nombre)
+	local pidio = B.medidas.pidio
+	if pidio[nombre] then return end
+	local ds = rawget(_G, "debugstack")
+	if type(ds) ~= "function" then return end
+	local ok, pila = pcall(ds, 2, 12, 0)
+	if not ok or type(pila) ~= "string" then return end
+	local partes, vistos = {}, {}
+	for ruta, n in pila:gmatch("(Alfa[%w_]*[/\\][^:\"%]\n]-%.lua)[\"%]]*:(%d+)") do
+		ruta = ruta:gsub("\\", "/")
+		if not SALTAR_PIDIO[ruta] and not vistos[ruta] then
+			vistos[ruta] = true
+			partes[#partes + 1] = ruta .. ":" .. n
+			if #partes >= 3 then break end
+		end
+	end
+	pidio[nombre] = #partes > 0 and table.concat(partes, " < ") or "?"
+end
+
 function B.CargarPaquete(nombre)
 	if type(nombre) ~= "string" or nombre == "" then return false, "MISSING" end
 	local CA = rawget(_G, "C_AddOns")
@@ -125,6 +151,7 @@ function B.CargarPaquete(nombre)
 	-- 1.8.2 (4): un paquete no se puede partir. Dentro de un trabajo por partes (una página que se arma: «Para ti», la
 	-- Enciclopedia), va solo en su cuadro: lo de antes y lo de después siguen en otros. En el juego, abrir por primera
 	-- vez «Para ti» o la Enciclopedia daba un cuadro de 27 a 44 ms: los 24 del catálogo de objetos y la página encima.
+	if conectado then anotarPedido(nombre) end
 	local enTrabajo = conectado and type(B.EnTrabajo) == "function" and B.EnTrabajo()
 	if enTrabajo then B.OtroCuadro() end
 	local reloj = debugprofilestop

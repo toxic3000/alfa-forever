@@ -5,6 +5,7 @@
 if not (GetLocale and GetLocale() == "frFR") then return end
 AlfaNucleoIdiomas = AlfaNucleoIdiomas or {}
 AlfaNucleoIdiomas.frFR = {
+	["  %s: %.1f MB (%+.1f MB desde que entraste)"] = "  %s : %.1f Mo (%+.1f Mo depuis ton entrée)",
 	["  … y %d más."] = "  … et %d de plus.",
 	[" (%d de %d)"] = " (%d sur %d)",
 	[" (a medias)"] = " (partiel)",
@@ -878,6 +879,7 @@ AlfaNucleoIdiomas.frFR = {
 	["(faltan precios: puede costar más)"] = "(prix manquants : ça peut coûter plus)",
 	["(intento %d)"] = "(essai %d)",
 	["(la tuya)"] = "(la tienne)",
+	["(lo pidió %s)"] = "(demandé par %s)",
 	["(puerta abierta)"] = "(porte ouverte)",
 	["(puesto)"] = "(porté)",
 	["(sin comentario)"] = "(sans commentaire)",
@@ -7857,6 +7859,7 @@ AlfaNucleoIdiomas.frFR = {
 	["Listo: %s para %s. Revisa la carta y pulsa «Enviar»."] = "Prêt : %s pour %s. Vérifie la lettre et clique sur «Envoyer».",
 	["Listo: 1 habilidad nueva en tu barra de %s."] = "C'est fait : 1 nouvelle technique sur ta barre pour %s.",
 	["Listo: Alfa habla como antes"] = "Voilà : Alfa parle comme avant",
+	["Listo: Alfa soltó %.1f MB de memoria que ya no ocupaba. Ahora usa %.1f MB."] = "Terminé : Alfa a libéré %.1f Mo de mémoire inutile. Il en utilise maintenant %.1f Mo.",
 	["Listo: Alfa soltó la memoria que ya no ocupaba."] = "C'est fait : Alfa a libéré la mémoire qui ne servait plus.",
 	["Listo: Alfa te ofrecerá reponer %s hasta %d."] = "C'est fait : Alfa te proposera de reprendre %s jusqu'à %d.",
 	["Listo: activados y cargados."] = "C'est fait : activées et chargées.",

@@ -1051,15 +1051,50 @@ end
 local ICONO_TIPO = { npc = { "ic-personajes", "acento" }, rare = { "ic-raros", "raro" }, treasure = { "ic-raros", "oro" },
 	quest = { "ic-misiones", "oro" }, zone = { "ic-mapa", "acento" }, mountspell = { "ic-huella", "clase" } }
 
+-- 1.8.4 (3): armar un PNJ la primera vez (sus lugares, su nivel, su facción) cuesta ~1,5 ms en el banco y las filas a la
+-- vista son 14: el juego midió 30-43 ms al cambiar a «Personajes» o terminar una búsqueda (Ventana.lua:1312/1318).
+-- Cada cuadro arma los que quepan en TANDA_PNJ ms; la fila que no cupo sale con su nombre y su línea llega en el cuadro
+-- siguiente (la lista se refresca sola): nada de la fila cambia, solo cuándo llega su segunda línea.
+V.TANDA_PNJ = 6 -- ms por cuadro
+local tandaPnj, tandaPendiente, tandaCuadro = 0, false, false
+local function hayLugarPnj(id)
+	if M.Base.NpcListo and M.Base.NpcListo(id) then return true end
+	local a = Cat.Reloj()
+	if not a then return true end -- (sin reloj fino: como siempre)
+	if not tandaCuadro then
+		tandaCuadro, tandaPnj = true, 0
+		N.Despues(0, function() tandaCuadro = false end)
+	end
+	if tandaPnj >= V.TANDA_PNJ then
+		if not tandaPendiente then
+			tandaPendiente = true
+			N.Despues(0, function()
+				tandaPendiente = false
+				if V.Visible() and (est.tipo == "pnj" or est.tipo == "raro") and ui.lf then ui.lf.Lista:Refrescar() end
+			end)
+		end
+		return false
+	end
+	-- (lo que cueste armarlo se suma: lo mide quien lo arma, abajo)
+	return true, a
+end
+local function sumarPnj(desde)
+	local b = desde and Cat.Reloj()
+	if b then tandaPnj = tandaPnj + (b - desde) end
+end
+
 local function pintarFila(f, i)
 	local c = Cat.Col(est.tipo)
 	if not c then return end
 	local kind, id = Cat.Kind(c, i), c.id[i]
 	local nombre = M.Nombre(kind, id)
 	K.Escribir(f.Nombre, nombre)
+	local conPnj = (kind == "npc" or kind == "rare")
+	local lugar, desde = true, nil
+	if conPnj then lugar, desde = hayLugarPnj(id) end
 	-- 1.3.8: un PNJ de la otra facción, atenuado (va al final de la lista).
 	local mio = est.tipo == "pnj" and M.MiBando and M.MiBando()
-	local suyo = mio and Cat.BandoPnj(id)
+	local suyo = mio and lugar and Cat.BandoPnj(id)
 	f:SetAlpha((suyo and suyo ~= mio) and 0.6 or 1)
 	if M.ES_OBJETO[kind] then
 		f.Objeto:Show()
@@ -1091,8 +1126,15 @@ local function pintarFila(f, i)
 		end
 		K.Escribir(f.Linea, lineaObjeto(c, i, kind))
 		-- (1.5.6, R2: las etiquetas si ya se saben; las demás llegan en los cuadros siguientes: M.alEtiquetas)
+		-- 1.8.4 (2): `EtiquetasSiSe(...) or O.Etiquetas(...)` calculaba las de cada fila de todos modos: «no se sabe todavía»
+		-- da nil, y el `or` iba a las eager. Es el cuadro de 30-43 ms (Ventana.lua:1318) que el juego midió al cambiar de
+		-- tipo o terminar una búsqueda. Ahora una fila que aún no se sabe sale sin etiquetas y se repinta al saberlas.
 		local O = est.tipo == "objeto" and M.Origen or nil
-		pildorasFila(f, O and (O.EtiquetasSiSe and O.EtiquetasSiSe(id, 3) or O.Etiquetas(id, 3)) or nil)
+		local etiquetas
+		if O then
+			if O.EtiquetasSiSe then etiquetas = O.EtiquetasSiSe(id, 3) else etiquetas = O.Etiquetas(id, 3) end
+		end
+		pildorasFila(f, etiquetas)
 	else
 		f.Objeto:Hide()
 		f.Baldosa:Show()
@@ -1104,7 +1146,12 @@ local function pintarFila(f, i)
 			K.Escribir(f.Linea, M.Col.Linea(c, i, kind))
 		else
 			K.ColorTexto(f.Nombre, kind == "quest" and "mision" or (kind == "zone" and "lugar" or "pnj"))
-			K.Escribir(f.Linea, lineaDe(kind, id))
+			if lugar then
+				K.Escribir(f.Linea, lineaDe(kind, id))
+				if conPnj then sumarPnj(desde) end
+			else
+				K.Escribir(f.Linea, "")
+			end
 		end
 	end
 end

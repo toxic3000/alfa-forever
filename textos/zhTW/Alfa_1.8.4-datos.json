@@ -1,0 +1,5 @@
+{
+  "  %s: %.1f MB (%+.1f MB desde que entraste)": "  %s：%.1f MB（進入後 %+.1f MB）",
+  "Listo: Alfa soltó %.1f MB de memoria que ya no ocupaba. Ahora usa %.1f MB.": "完成：Alfa 釋放了 %.1f MB 不再使用的記憶體。現在佔用 %.1f MB。",
+  "(lo pidió %s)": "（由 %s 要求）"
+}

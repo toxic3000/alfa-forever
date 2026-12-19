@@ -5,6 +5,7 @@
 if not (GetLocale and GetLocale() == "koKR") then return end
 AlfaNucleoIdiomas = AlfaNucleoIdiomas or {}
 AlfaNucleoIdiomas.koKR = {
+	["  %s: %.1f MB (%+.1f MB desde que entraste)"] = "  %s: %.1f MB (접속 후 %+.1f MB)",
 	["  … y %d más."] = "  … 그리고 %d개 더.",
 	[" (%d de %d)"] = " (%d/%d)",
 	[" (a medias)"] = " (일부)",
@@ -878,6 +879,7 @@ AlfaNucleoIdiomas.koKR = {
 	["(faltan precios: puede costar más)"] = "(가격 일부 모름: 더 들 수 있어요)",
 	["(intento %d)"] = "(%d번째 시도)",
 	["(la tuya)"] = "(내 굴)",
+	["(lo pidió %s)"] = "(%s 요청)",
 	["(puerta abierta)"] = "(문 열림)",
 	["(puesto)"] = "(착용 중)",
 	["(sin comentario)"] = "(설명 없음)",
@@ -7857,6 +7859,7 @@ AlfaNucleoIdiomas.koKR = {
 	["Listo: %s para %s. Revisa la carta y pulsa «Enviar»."] = "완료: %s → %s. 편지를 확인하고 «보내기»를 누르세요.",
 	["Listo: 1 habilidad nueva en tu barra de %s."] = "완료: 새 기술 1개를 %s 단축바에 넣었습니다.",
 	["Listo: Alfa habla como antes"] = "완료: Alfa가 예전처럼 말해요",
+	["Listo: Alfa soltó %.1f MB de memoria que ya no ocupaba. Ahora usa %.1f MB."] = "완료: Alfa가 필요 없는 메모리 %.1f MB를 해제했습니다. 이제 %.1f MB를 사용합니다.",
 	["Listo: Alfa soltó la memoria que ya no ocupaba."] = "완료: Alfa가 더 필요 없는 메모리를 비웠어요.",
 	["Listo: Alfa te ofrecerá reponer %s hasta %d."] = "완료: Alfa가 %s을(를) %d개까지 보충하자고 할게요.",
 	["Listo: activados y cargados."] = "완료: 켜고 불러왔어요.",

@@ -5,6 +5,7 @@
 if not (GetLocale and GetLocale() == "ptBR") then return end
 AlfaNucleoIdiomas = AlfaNucleoIdiomas or {}
 AlfaNucleoIdiomas.ptBR = {
+	["  %s: %.1f MB (%+.1f MB desde que entraste)"] = "  %s: %.1f MB (%+.1f MB desde que você entrou)",
 	["  … y %d más."] = "  … e mais %d.",
 	[" (%d de %d)"] = " (%d de %d)",
 	[" (a medias)"] = " (parcial)",
@@ -878,6 +879,7 @@ AlfaNucleoIdiomas.ptBR = {
 	["(faltan precios: puede costar más)"] = "(faltam preços: pode custar mais)",
 	["(intento %d)"] = "(tentativa %d)",
 	["(la tuya)"] = "(a sua)",
+	["(lo pidió %s)"] = "(pedido por %s)",
 	["(puerta abierta)"] = "(porta aberta)",
 	["(puesto)"] = "(em uso)",
 	["(sin comentario)"] = "(sem comentário)",
@@ -7857,6 +7859,7 @@ AlfaNucleoIdiomas.ptBR = {
 	["Listo: %s para %s. Revisa la carta y pulsa «Enviar»."] = "Pronto: %s para %s. Confira a carta e clique em «Enviar».",
 	["Listo: 1 habilidad nueva en tu barra de %s."] = "Pronto: 1 habilidade nova na sua barra de %s.",
 	["Listo: Alfa habla como antes"] = "Pronto: o Alfa fala como antes",
+	["Listo: Alfa soltó %.1f MB de memoria que ya no ocupaba. Ahora usa %.1f MB."] = "Pronto: o Alfa liberou %.1f MB de memória que não usava mais. Agora usa %.1f MB.",
 	["Listo: Alfa soltó la memoria que ya no ocupaba."] = "Pronto: o Alfa liberou a memória que não usava mais.",
 	["Listo: Alfa te ofrecerá reponer %s hasta %d."] = "Pronto: Alfa vai oferecer reabastecer %s até %d.",
 	["Listo: activados y cargados."] = "Pronto: ligados e carregados.",

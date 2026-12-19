@@ -1,0 +1,5 @@
+{
+  "  %s: %.1f MB (%+.1f MB desde que entraste)": "  %s: %.1f MB (%+.1f MB desde que você entrou)",
+  "Listo: Alfa soltó %.1f MB de memoria que ya no ocupaba. Ahora usa %.1f MB.": "Pronto: o Alfa liberou %.1f MB de memória que não usava mais. Agora usa %.1f MB.",
+  "(lo pidió %s)": "(pedido por %s)"
+}

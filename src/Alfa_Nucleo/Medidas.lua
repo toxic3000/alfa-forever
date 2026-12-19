@@ -113,23 +113,34 @@ end
 -- 1.5.7 (H5): también los TOP que más pesan, { [nombre corto] = KB } (para saber cuál
 -- crece en una sesión: antes solo el total).
 local TOP = 5
+-- 1.8.4 (4): la memoria de CADA parte de Alfa en la última cuenta (porAddon) y en la primera de la sesión (baseAddon, la
+-- de la entrada): /alfa rendimiento dice cuánto creció cada una desde que entraste, no solo el total. Ya se contaba
+-- por addon; solo se guardaba el top 5.
+local porAddon, baseAddon
 local function memoria()
 	if type(UpdateAddOnMemoryUsage) ~= "function" or type(GetAddOnMemoryUsage) ~= "function" then return nil end
 	pcall(UpdateAddOnMemoryUsage)
-	local total, l = 0, {}
+	local total, l, todos = 0, {}, {}
 	for _, nombre in ipairs(deAlfa()) do
 		local ok, kb = pcall(GetAddOnMemoryUsage, nombre)
 		kb = ok and num(kb) or 0
 		total = total + kb
-		if kb > 0 then l[#l + 1] = { nombre, kb } end
+		if kb > 0 then l[#l + 1] = { nombre, kb } todos[nombre] = kb end
 	end
 	if total <= 0 then return nil end
+	porAddon = todos
+	if not baseAddon then
+		baseAddon = {}
+		for nombre, kb in pairs(todos) do baseAddon[nombre] = kb end
+	end
 	table.sort(l, function(a, b) return a[2] > b[2] end)
 	local top = {}
 	for i = 1, math.min(TOP, #l) do top[(l[i][1]:gsub("^Alfa_", ""))] = floor(l[i][2]) end
 	return floor(total), top
 end
 M.Memoria = memoria
+-- -> { nombre = KB } de la última cuenta, { nombre = KB } de la primera de la sesión | nil, nil
+function M.PorAddon() return porAddon, baseAddon end
 
 ---------------------------------------------------------------------------
 -- 1.5.9 (memoria): los tirones. El perfilador del juego decía «el peor momento de Alfa fue de 259 ms»
@@ -594,12 +605,18 @@ local function salir()
 	if type(tarea) == "table" then
 		actual.tareaDe = type(tarea.quien) == "string" and tarea.quien or nil
 		if num(tarea.peor) and tarea.peor > 0 then actual.tareaP = floor(tarea.peor * 10 + 0.5) / 10 end -- (1.7.1)
-		local c, hay = {}, false
+		local c, hay, quien = {}, false, {}
+		local pidio = type(B) == "table" and type(B.medidas) == "table" and B.medidas.pidio
 		for _, x in ipairs(type(tarea.cargas) == "table" and tarea.cargas or {}) do
-			c[(tostring(x[1]):gsub("^Alfa_", ""))] = floor((num(x[2]) or 0) + 0.5)
+			local corto = (tostring(x[1]):gsub("^Alfa_", ""))
+			c[corto] = floor((num(x[2]) or 0) + 0.5)
 			hay = true
+			-- 1.8.4 (6): quién lo pidió (el primer lugar de Alfa; sin «Alfa_» ni nombres de nadie)
+			local p = type(pidio) == "table" and pidio[tostring(x[1])]
+			if type(p) == "string" and p ~= "?" then quien[corto] = (p:match("^[^<]+"):gsub("^%s+", ""):gsub("%s+$", ""):gsub("^Alfa_", "")) end
 		end
 		actual.cargas = hay and c or nil
+		actual.cargasQuien = next(quien) and quien or nil
 	end
 	if not actual.arranque and type(B) == "table" and B.medidas and B.medidas.login then actual.arranque = floor(B.medidas.login + 0.5) end
 	-- 1.5.7 (H5): la memoria al salir (lo que creció en la sesión), con lo que más pesaba
@@ -793,7 +810,12 @@ function M.Texto(n)
 				local l, partes = {}, {}
 				for nombre, ms in pairs(e.cargas) do if num(ms) then l[#l + 1] = { tostring(nombre), num(ms) } end end
 				table.sort(l, function(a, b) return a[2] > b[2] end)
-				for k = 1, math.min(4, #l) do partes[k] = format("%s %d ms", l[k][1], floor(l[k][2] + 0.5)) end
+				local quien = type(e.cargasQuien) == "table" and e.cargasQuien or {}
+				for k = 1, math.min(4, #l) do
+					partes[k] = format("%s %d ms", l[k][1], floor(l[k][2] + 0.5))
+					-- 1.8.4 (6): y quién lo pidió, para ver cuáles se cargan sin que abras nada
+					if type(quien[l[k][1]]) == "string" then partes[k] = partes[k] .. " " .. format(T("(lo pidió %s)"), quien[l[k][1]]) end
+				end
 				if #partes > 0 then
 					out[#out + 1] = "    " .. format(T("paquetes que cargó jugando (%d): %s"), #l, table.concat(partes, " · "))
 				end
