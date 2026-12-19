@@ -1817,3 +1817,8 @@ M.EN["Si algo no se puede guardar, el aviso trae un botón para ver qué pasó, 
 M.EN["Talentos, Inicio, Combate y la Enciclopedia muestran menos botones de golpe; lo demás sigue ahí, plegado, y el buscador lo encuentra."] = "Talents, Home, Combat and the Encyclopedia show fewer buttons at once; the rest is still there, folded, and search finds it."
 M.EN["Arreglé ajustes que no se guardaban: los horarios de barcos y las misiones del grupo en el mapa, y «Restablecer todos»."] = "I fixed settings that were not being saved: boat schedules and group quests on the map, and \"Reset all\"."
 M.EN["Ahora hablo menos cuando vas en grupo, y si me paso te pregunto una vez: «¿Te hablo mucho?»."] = "I now talk less when you are in a group, and if I overdo it I ask you once: \"Do I talk too much?\""
+-- 1.9.0 (1): el salto de versiones, un solo resumen
+M.EN["Lo nuevo desde tu última versión"] = "What's new since your last version"
+M.EN["Lo más importante de %d versiones"] = "The most important of %d versions"
+M.EN["De la %s a la %s"] = "From %s to %s"
+M.EN["Son varias versiones juntas: aquí va lo más importante. Lo demás está en «Ver todo lo nuevo»."] = "That's several versions at once: here is what matters most. The rest is in \"See everything new\"."

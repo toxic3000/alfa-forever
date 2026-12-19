@@ -13,7 +13,6 @@
  "1 tótem puesto": "1 totem posé",
  "A un clic": "En un clic",
  "Abrir la ventana de Alfa": "Ouvrir la fenêtre d'Alfa",
- "Actualízalo con la app de CurseForge o con el zip más reciente y luego reinicia el juego o usa /reload.": "Mettez-le à jour avec l'application CurseForge ou le zip le plus récent, puis relancez le jeu ou faites /reload.",
  "Agua y comida": "Eau et nourriture",
  "Al día": "À jour",
  "Alertas": "Alertes",
@@ -248,5 +247,6 @@
  "mejor en %d": "idéal au niveau %d",
  "¿Qué buscas?": "Que cherches-tu ?",
  "La página Grupo y curación está apagada.": "La page Soins est désactivée.",
- "Enciéndelos en la página Grupo y curación.": "Activez-les sur la page Soins."
+ "Enciéndelos en la página Grupo y curación.": "Activez-les sur la page Soins.",
+ "Actualízalo con la app de CurseForge o con el zip más reciente y luego reinicia el juego.": "Mettez-le à jour avec l'application CurseForge ou le zip le plus récent, puis relancez le jeu."
 }

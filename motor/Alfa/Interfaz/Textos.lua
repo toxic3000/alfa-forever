@@ -171,7 +171,7 @@ M.EN = {
 	["El objeto que usa el paso actual, o el objeto de misión que junta, brilla en tus bolsas. Un objeto que necesita un paso más adelante lleva un candado, para que no lo vendas."] = "The item the current step uses, or a quest item it collects, glows in your bags. An item a later step needs gets a lock, so you don't sell it.",
 
 	-- Actualizaciones e instalación (UI/UpdateCard.lua, Core/Update.lua, Core/Data.lua; parches)
-	["Actualízalo con la app de CurseForge o con el zip más reciente y luego reinicia el juego o usa /reload."] = "Update it with the CurseForge app or the latest zip, then restart the game or /reload.",
+	["Actualízalo con la app de CurseForge o con el zip más reciente y luego reinicia el juego."] = "Update it with the CurseForge app or the latest zip, then restart the game or /reload.",
 	["No se conoce ningún Alfa más reciente. La app de CurseForge o la página de versiones lo dicen con seguridad."] = "No newer Alfa is known. The CurseForge app or the releases page say for sure.",
 	["Tu instalación está mezclada o incompleta (%s). Cierra el juego, borra todas las carpetas de Alfa en Interface/AddOns e instala Alfa de nuevo con la app de CurseForge o el zip más reciente (no \"Source code\")."] = "Your install is mixed or incomplete (%s). Close the game, delete every Alfa folder in Interface/AddOns and install Alfa again with the CurseForge app or the latest zip (not \"Source code\").",
 	-- Créditos y licencias (UI/Options.lua, Acerca de)

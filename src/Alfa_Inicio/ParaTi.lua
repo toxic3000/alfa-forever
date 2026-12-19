@@ -75,6 +75,20 @@ local function loNuevo(lista)
 	if (time and time() or 0) - desde > DIAS_NUEVO then return end
 	local clave = "hoy.lonuevo." .. v
 	if oculto(clave) then return end
+	-- 1.9.0 (1): viniendo de varias versiones atrás, UNA tarjeta (lo que más te sirve de todas) que abre el resumen.
+	local B = rawget(_G, "AlfaBienvenida")
+	local salto = type(B) == "table" and type(B.Salto) == "function" and llamar(B.Salto) or nil
+	if type(salto) == "table" and type(salto.versiones) == "table" then
+		local uno = llamar(fn, nil, 1, salto.versiones)
+		local p = type(uno) == "table" and uno[1] or nil
+		if p then
+			lista[#lista + 1] = { clave = "lonuevo1", icono = p.icono or "ic-info", tono = "acento",
+				sobre = format(L["Lo nuevo para ti desde la %s"], salto.desde or "?"), titulo = L["Lo que más te va a servir"], texto = p.texto,
+				descartar = descartar(clave),
+				accion = { texto = L["Ver"], icono = "ic-seguir", alClic = function() if B.Notas then K.Llamar(B.Notas) end end } }
+		end
+		return
+	end
 	local puntos = llamar(fn, nil, 2)
 	if type(puntos) ~= "table" then return end
 	for i, p in ipairs(puntos) do

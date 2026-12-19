@@ -15,7 +15,6 @@
  "Abiertas": "已開啟",
  "Abre la ventana principal de Alfa.": "開啟 Alfa 主視窗。",
  "Abrir la ventana de Alfa": "開啟 Alfa 視窗",
- "Actualízalo con la app de CurseForge o con el zip más reciente y luego reinicia el juego o usa /reload.": "請使用 CurseForge 應用程式或最新的壓縮檔更新，然後重新啟動遊戲或輸入 /reload。",
  "Agua y comida": "水和食物",
  "Al día": "已分配完",
  "Alertas": "警示",
@@ -248,5 +247,6 @@
  "¿Algo raro?": "發現異常？",
  "¿Qué buscas?": "你在找什麼？",
  "La página Grupo y curación está apagada.": "治療頁面已關閉。",
- "Enciéndelos en la página Grupo y curación.": "請在「治療」頁面開啟。"
+ "Enciéndelos en la página Grupo y curación.": "請在「治療」頁面開啟。",
+ "Actualízalo con la app de CurseForge o con el zip más reciente y luego reinicia el juego.": "請使用 CurseForge 應用程式或最新的壓縮檔更新，然後重新啟動遊戲。"
 }

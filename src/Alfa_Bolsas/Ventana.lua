@@ -39,6 +39,11 @@ local CAB_H, FRANJA_H, PIE_H = 48, 44, 36
 local PAD, GAP, CAB_CAT = ESP.m, 4, 26
 local MIN_W = 400
 local TOPE_PINTAR, TOPE_CREAR = 48, 40
+-- 1.9.0 (4): la primera vez que una ventana se arma en vivo (aún sin todos sus botones), se crean TOPE_PRIMERA por
+-- cuadro y el acomodo espera a tenerlos todos: antes se acomodaba la ventana entera en cada cuadro de creación
+-- (el banco con 294 casillas: 8 cuadros de 55 a 68 ms) y la primera apertura de las bolsas gastaba 44 ms de golpe.
+local TOPE_PRIMERA = 14
+local TOPE_PINTAR_PRIMERA = 16 -- (y se pintan de a tantas la primera vez)
 V.BANCO_POR_CUADRO = 2 -- (1.7.9, 24) contenedores del banco en vivo que se leen por cuadro
 
 local CC = M.CC
@@ -201,6 +206,7 @@ end
 ---------------------------------------------------------------------------
 
 local function entrada(bolsa, s, rec, propio)
+	N.Respiro() -- 1.9.0 (4): acomodar corre por partes (acomodarPorPartes); fuera de un trabajo no hace nada
 	local ent = { bolsa = bolsa, casilla = s, rec = rec, orden = (bolsa + 2) * 1000 + s }
 	if rec then
 		local e = O.Info(rec.i, rec.l)
@@ -785,6 +791,7 @@ local function acomodar(f)
 	end
 
 	local function poner(ent, col, yFila)
+		N.Respiro() -- 1.9.0 (4)
 		local b, esVivo = boton(ent.bolsa, ent.casilla)
 		if not b then return end
 		b:ClearAllPoints()
@@ -1100,7 +1107,9 @@ end
 
 local function pintarLote(f)
 	local cola, i, n = f.cola, f.colaI, 0
-	while i <= #cola and n < TOPE_PINTAR do
+	-- 1.9.0 (4): la primera vez que se pinta una ventana, de a poco (cada casilla estrena sus partes)
+	local tope = f.pintadaUnaVez and TOPE_PINTAR or TOPE_PINTAR_PRIMERA
+	while i <= #cola and n < tope do
 		local q = cola[i]
 		B.Pintar(q.b, q.ent)
 		local p = B.Partes[q.b]
@@ -1111,6 +1120,7 @@ local function pintarLote(f)
 		n = n + 1
 	end
 	f.colaI = i
+	if i > #cola and #cola > 0 then f.pintadaUnaVez = true end
 end
 
 -- Con el ratón sobre la ventana (vendiendo, usando), las casillas no cambian
@@ -1150,11 +1160,25 @@ local function faltanBotones(f)
 	return n
 end
 
+-- 1.9.0 (4): acomodar es el trozo más largo de abrir una ventana (la primera vez de las bolsas, 44 ms; el banco
+-- con 294 casillas, 60 ms): corre por partes (N.EnPedazos, unos 8 ms por cuadro) y, mientras tanto, nada más
+-- repinta ni reacomoda. La pelea lo termina de una vez (listaParaPelea), antes del candado.
+V.TOPE_ACOMODAR_MS = 8
+local function acomodarPorPartes(f)
+	if f.armando and not f.armando.acabado then return end
+	if not N.EnPedazos then acomodar(f) return end
+	f.armando = N.EnPedazos(function() acomodar(f) end, { tope = V.TOPE_ACOMODAR_MS, alAcabar = function(ok)
+		if ok == false then f.reacomodar, f.forzar = true, true end -- (no se pudo: se intenta otra vez)
+		despertar(f)
+	end })
+end
+
 local function trabajar(f)
 	if not f:IsShown() then
 		f:SetScript("OnUpdate", nil)
 		return
 	end
+	if f.armando and not f.armando.acabado then return end -- (1.9.0, 4) se está acomodando por partes
 	local vivo = enVivo(f)
 	local completos = true
 	-- 1.5.0: si el juego protege las casillas en vivo (1.7.1: se le pregunta, M.Bloqueado), en
@@ -1216,8 +1240,12 @@ local function trabajar(f)
 			f.reacomodar, f.cambio = true, true
 			if next(f.porEscanear) then return end -- (sigue en el cuadro que viene)
 		end
-		completos = crearLote(f)
-		if not completos then f.reacomodar = true end
+		completos = crearLote(f, not f.vivoListo and TOPE_PRIMERA or nil)
+		if completos then f.vivoListo = true end
+		if not completos then
+			f.reacomodar = true
+			if not f.vivoListo then return end -- (1.9.0, 4) sigue en el cuadro que viene; se acomoda con todos sus botones
+		end
 	end
 	if f.reacomodar or f.esVivo ~= vivo then
 		local esperar = vivo and f.esVivo == vivo and completos and not f.forzar and f.vistaCat
@@ -1229,10 +1257,11 @@ local function trabajar(f)
 			end
 		else
 			f.reacomodar, f.forzar, f.cambio = false, false, false
-			acomodar(f)
+			acomodarPorPartes(f)
 			if not completos then f.reacomodar = true end
 		end
 	end
+	if f.armando and not f.armando.acabado then return end -- (1.9.0, 4) lo que falta de acomodar sigue en el cuadro que viene
 	pintarLote(f)
 	if f.colaI > #f.cola and not f.reacomodar and not next(f.porEscanear) then
 		f:SetScript("OnUpdate", nil)
@@ -1667,7 +1696,11 @@ local function crear(tipo)
 		-- 1.7.9 (24): tu banco en vivo se lee y se pinta desde el cuadro siguiente, por partes (BANCO_POR_CUADRO
 		-- contenedores por cuadro). Antes, todo en el mismo oyente de BANKFRAME_OPENED: 34-35 ms con el banco lleno.
 		self.alfaAbierta = GetTime and GetTime() or 0
-		if not (self.tipo == "banco" and enVivo(self)) then trabajar(self) end
+		-- 1.9.0 (4): la primera vez, tus bolsas también se arman desde el cuadro siguiente y por partes (la ventana ya
+		-- sale con su fundido); las veces que siguen, igual que antes (todo listo al abrir).
+		if not (self.tipo == "banco" and enVivo(self)) then
+			if enVivo(self) and not self.vivoListo and not M.Bloqueado() then despertar(self) else trabajar(self) end
+		end
 		franja(self)
 		sonido(true)
 		if K.Animar then K.Animar(self, "alpha", 0, 1, K.RAPIDO, "out") end
@@ -2074,6 +2107,8 @@ end)
 -- o la pelea llegó antes de acabar de crearlas). Abiertas, y si el juego las protege, quedan
 -- listas (todo lo pendiente, de una vez) para que en pelea solo se repinten donde están.
 local function listaParaPelea(f)
+	-- 1.9.0 (4): lo que se acomodaba por partes se termina ya, antes del candado
+	if f and f.armando and not f.armando.acabado then f.armando:Terminar() end
 	if not (f and f:IsShown() and enVivo(f)) then return end
 	if not f.colocados then
 		for _, bolsa in ipairs(contenedores(f)) do f.porEscanear[bolsa] = true end
