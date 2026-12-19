@@ -224,6 +224,14 @@ def correr() -> tuple[list, int]:
         for dicho in ("De ese tiempo (1 sesión con partes): 6.4 s esperando el mapa a pie, 1.0 s en pelea y 1.6 s buscando",
                       "(la búsqueda más larga: 0.9 s)", "El peor, 7.0 s: 5.5 esperando el mapa a pie, 1.0 en pelea y 0.5 buscando"):
             caso(f"flecha partes: dice «{dicho}»", dicho in t, t)
+        # 1.8.6 (flecha, 3): de dónde a dónde no hubo camino
+        cam["medidas"]["entradas"].append({"v": "1.8.6", "flecha": {"buscas": 4, "sinCamino": 3}, "sinCamino": [
+            "1,8793,968,6743,-4695,sinCamino,2", "1,8791,970,6740,-4700,sinCamino,1", "0,-8805,515,-8610,364,lejos,1", "raro", "x,y,z,w,v,u,t"]})
+        t, ok = leer(*escribir("flechaSinCaminoLugares", cam))
+        for dicho in ("Sin camino a pie (2 lugares", "Kalimdor: de (8793, 968) a (6743, -4695), «sinCamino», 3 veces.",
+                      "Reinos del Este: de (-8805, 515) a (-8610, 364), «lejos», 1 vez."):
+            caso(f"flecha sin camino: dice «{dicho}»", dicho in t, t)
+        caso("flecha sin camino: no truena con lo raro", ok is True and "No se pudo leer" not in t, t)
         t, ok = leer(*escribir("flechaSinCamino", flecha))
         caso("flecha sin medidas de camino: lo dice", "Por dónde te lleva: nada medido todavía" in t, t)
         t, ok = leer(*escribir("flechaCaminoRaro", {"medidas": {"entradas": [{"flecha": "x"}, {"flecha": {"buscas": "y"}}]}}))

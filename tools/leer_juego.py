@@ -850,11 +850,43 @@ def parte_flecha_camino(c: dict) -> list:
     atoro = t.get("atorado", 0)
     out.append(f"  Atorado (10 s caminando sin avanzar): {cuantos(atoro, 'vez', 'veces')}"
                + (f", {t.get('atorado20', 0):.0f} de más de 20 s (lo más: {peor_atoro:.0f} s)" if atoro else "") + ".")
+    out += _sin_camino(c)
     cerr = t.get("cierres", 0) + t.get("muertes", 0) + t.get("porAquiNo", 0)
     if cerr or t.get("otroPiso", 0):
         out.append(f"  Otro camino: al atorarte {t.get('cierres', 0):.0f}, probando otro piso {t.get('otroPiso', 0):.0f},"
                    f" al morir {t.get('muertes', 0):.0f}, con «Por aquí no» {t.get('porAquiNo', 0):.0f}"
                    f" ({cuantos(t.get('celdas', 0), 'celda cerrada', 'celdas cerradas')} por 30 min).")
+    return out
+
+
+CONTINENTES = {0: "Reinos del Este", 1: "Kalimdor", 2: "Zephras"}
+
+
+def _sin_camino(c: dict) -> list:
+    """1.8.6 (flecha, 3): de dónde a dónde la flecha no halló camino a pie (`sinCamino` de cada sesión, en texto
+    «c,x,y,tx,ty,motivo,veces»; AlfaViaje/Atorado.lua → Medidas.lua). Sin nombres: solo coordenadas del mundo. Se juntan los
+    iguales entre sesiones y salen los más repetidos primero; con cada uno, el comando del banco que lo repite."""
+    juntos: dict = {}
+    for e in lista(en(c, "medidas", "entradas")):
+        for t in lista(tabla(e).get("sinCamino")):
+            partes = str(t).split(",")
+            if len(partes) != 7:
+                continue
+            try:
+                cc, x, y, tx, ty, veces = int(partes[0]), int(partes[1]), int(partes[2]), int(partes[3]), int(partes[4]), int(partes[6])
+            except ValueError:
+                continue
+            clave = (cc, x // 40, y // 40, tx // 40, ty // 40, partes[5])
+            v = juntos.setdefault(clave, [cc, x, y, tx, ty, partes[5], 0])
+            v[6] += veces
+    if not juntos:
+        return []
+    filas = sorted(juntos.values(), key=lambda v: -v[6])
+    out = [f"  Sin camino a pie ({cuantos(len(filas), 'lugar', 'lugares')}; para revisarlos con tools/banco/prueba_186_destinos_azar.lua):"]
+    for cc, x, y, tx, ty, motivo, veces in filas[:6]:
+        out.append(f"    {CONTINENTES.get(cc, 'mapa ' + str(cc))}: de ({x}, {y}) a ({tx}, {ty}), «{motivo}», {cuantos(veces, 'vez', 'veces')}.")
+    if len(filas) > 6:
+        out.append(f"    ... y {len(filas) - 6} más.")
     return out
 
 

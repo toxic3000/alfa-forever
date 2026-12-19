@@ -83,6 +83,14 @@ local function guardadas()
 end
 
 -- Lo que el juego dice ahora, al estado en que estás (no en vuelo: el grifo no es tuyo).
+-- 1.8.6 (flecha, 2): lo aprendido es TU paso de siempre, no lo de un momento: un sprint, un aspecto del guepardo o un
+-- frenazo duran unos segundos y antes pisaban lo aprendido (y con ello «cuánto tardarías montado» y el tiempo de cada
+-- plan). Un valor distinto solo reemplaza a lo aprendido si el juego lo dice ESTABLE_S segundos seguidos en ese estado;
+-- el primero de cada estado, al momento. (V.Velocidad() del estado de ahora sigue leyendo el juego: lo de ahora es de ahora.)
+local ESTABLE_S = 30      -- lecturas (una por segundo como mucho) iguales para cambiar lo aprendido
+local MISMA = 0.1         -- yd/s: dos lecturas así de cerca son la misma
+local nuevo = { estado = nil, v = nil, n = 0 }
+V.ESTABLE_S = ESTABLE_S
 function P.AnotarVelocidad()
 	local estado = V.EstadoMovimiento()
 	if estado == "vuelo" then return nil end
@@ -90,8 +98,22 @@ function P.AnotarVelocidad()
 	if not correr then return nil end
 	local g = guardadas()
 	if not g then return nil end
+	local antes = g[estado]
+	if type(antes) == "number" and antes - correr < MISMA and correr - antes < MISMA then
+		nuevo.n = 0
+		return correr
+	end
+	if type(antes) == "number" then
+		if nuevo.estado == estado and nuevo.v and nuevo.v - correr < MISMA and correr - nuevo.v < MISMA then
+			nuevo.n = nuevo.n + 1
+		else
+			nuevo.estado, nuevo.v, nuevo.n = estado, correr, 1
+		end
+		if nuevo.n < ESTABLE_S then return correr end
+	end
+	nuevo.estado, nuevo.v, nuevo.n = nil, nil, 0
 	if estado == "montado" and correr >= EPICA then g.epica = true elseif estado == "montado" then g.epica = nil end
-	if g[estado] ~= correr then g[estado] = correr end
+	g[estado] = correr
 	return correr
 end
 

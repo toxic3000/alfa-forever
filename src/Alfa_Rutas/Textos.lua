@@ -2720,3 +2720,8 @@ M.EN["Busco la mazmorra de tu nivel y dónde hacer oro: en un momento sale aquí
 M.EN["Ver Mis misiones"] = "See My quests"
 M.EN["Lo que ya llevas en tu registro está en Mis misiones: aquí no se repite."] = "What's already in your quest log is in My quests: it isn't repeated here."
 M.EN["Qué hacer ahora: subir, un premio, una cadena o oro."] = "What to do now: level up, a reward, a chain or gold."
+-- 1.8.6 (flecha): «Por aquí no», enseñado una vez
+M.EN["Otra vez por aquí"] = "Here again"
+M.EN["Aquí te atoraste hace un rato. Si te pasa de nuevo, clic derecho en la flecha y «Por aquí no»: busco otro camino."] = "You got stuck here a while ago. If it happens again, right-click the arrow and choose \"Not this way\": I'll look for another path."
+M.EN["Cerré ese tramo por 30 minutos y busco otro camino."] = "I closed that stretch for 30 minutes and I'm looking for another path."
+M.EN["No hay un camino a pie que cerrar desde aquí."] = "There's no walking path to close from here."

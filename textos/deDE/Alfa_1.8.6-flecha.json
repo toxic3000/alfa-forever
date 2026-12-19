@@ -1,0 +1,7 @@
+{
+  "Otra vez por aquí": "Schon wieder hier",
+  "Aquí te atoraste hace un rato. Si te pasa de nuevo, clic derecho en la flecha y «Por aquí no»: busco otro camino.": "Hier bist du vorhin steckengeblieben. Passiert es wieder: Rechtsklick auf den Pfeil und «Hier nicht lang»: Ich suche einen anderen Weg.",
+  "Cerré ese tramo por 30 minutos y busco otro camino.": "Ich habe diesen Abschnitt für 30 Minuten gesperrt und suche einen anderen Weg.",
+  "No hay un camino a pie que cerrar desde aquí.": "Von hier gibt es keinen Fußweg, den ich sperren könnte.",
+  "Sin camino a pie en esta sesión: %d lugares; el último, de (%d, %d) a (%d, %d), por «%s».": "Kein Fußweg in dieser Sitzung: %d Orte; der letzte, von (%d, %d) nach (%d, %d), wegen «%s»."
+}

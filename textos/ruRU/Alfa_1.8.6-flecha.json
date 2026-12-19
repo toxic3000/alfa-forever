@@ -1,0 +1,7 @@
+{
+  "Otra vez por aquí": "Снова здесь",
+  "Aquí te atoraste hace un rato. Si te pasa de nuevo, clic derecho en la flecha y «Por aquí no»: busco otro camino.": "Недавно ты застрял здесь. Если повторится: щёлкни правой кнопкой по стрелке и выбери «Не сюда»: я найду другой путь.",
+  "Cerré ese tramo por 30 minutos y busco otro camino.": "Я закрыл этот участок на 30 минут и ищу другой путь.",
+  "No hay un camino a pie que cerrar desde aquí.": "Отсюда нет пешего пути, который можно закрыть.",
+  "Sin camino a pie en esta sesión: %d lugares; el último, de (%d, %d) a (%d, %d), por «%s».": "Нет пешего пути в этом сеансе: мест — %d; последнее, из (%d, %d) в (%d, %d), по причине «%s»."
+}

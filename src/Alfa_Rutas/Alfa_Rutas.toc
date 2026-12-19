@@ -67,6 +67,7 @@ ListaAviso.lua
 AlSubir.lua
 Pendientes.lua
 Flecha.lua
+PorAquiNo.lua
 Barcos.lua
 MapaGrupo.lua
 RutaGrupo.lua
