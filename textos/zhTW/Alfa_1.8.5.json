@@ -1,1 +1,8 @@
-{}
+{
+  "Misiones más finas": "更細緻的任務",
+  "«La misión más cerca» y el menú de la flecha ya ofrecen también las de otras zonas, y la que está por vencer va primero.": "「最近的任務」和箭頭選單現在也會列出其他區域的任務，快到期的會排在最前面。",
+  "Una misión lista para entregar, tu registro lleno y las misiones nuevas de tu nivel salen como una línea en tu recuadro, no como un aviso que se va solo.": "可繳交的任務、已滿的任務日誌和你等級的新任務，會以一行出現在追蹤欄裡，而不是自己消失的提示。",
+  "Si caes dos veces en el mismo paso, el recuadro te ofrece pedir grupo o saltarlo, y el globo de una misión te cuenta cuántas le faltan a su cadena.": "如果你在同一步驟裡倒下兩次，追蹤欄會建議你找隊伍或跳過它；任務的提示也會告訴你它的任務鏈還剩幾個。",
+  "Mis misiones te dice cuánto tiempo te queda, «Para ti» pone primero lo de tu zona y las bolsas te ofrecen lo que sobró de misiones ya entregadas.": "「我的任務」會告訴你還剩多少時間，「為你」會把你所在的區域排在前面，背包還會提示已交付任務留下的物品。",
+  "Ahora, si caes dos veces en el mismo paso te lo cuento en el recuadro; yo te ayudo a buscar compañía o a saltarlo.": "現在，如果你在同一步驟裡倒下兩次，我會在追蹤欄裡告訴你；我會幫你找同伴或跳過它。"
+}

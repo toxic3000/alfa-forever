@@ -518,6 +518,8 @@ end)
 -- 8. Registro lleno, en común, el objeto y por qué no
 ---------------------------------------------------------------------------
 step("Registro casi lleno: avisa y sugiere cuáles soltar", function()
+  -- 1.8.5: con el recuadro a la vista, este aviso es una línea suya (prueba_185_*); aquí se prueba el aviso de la campanita.
+  if Ru and Ru.Rastreador and Ru.Rastreador.Ocultar then Ru.Rastreador.Ocultar() RUN_TIMERS(1) end
   local Di = Ru.Diario
   check(Di and Di.Revisar, "falta Diario.lua")
   avisos = {}

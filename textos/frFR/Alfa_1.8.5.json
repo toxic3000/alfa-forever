@@ -1,1 +1,8 @@
-{}
+{
+  "Misiones más finas": "Des quêtes plus fines",
+  "«La misión más cerca» y el menú de la flecha ya ofrecen también las de otras zonas, y la que está por vencer va primero.": "« La quête la plus proche » et le menu de la flèche proposent aussi les quêtes d'autres zones, et celle qui va expirer passe en premier.",
+  "Una misión lista para entregar, tu registro lleno y las misiones nuevas de tu nivel salen como una línea en tu recuadro, no como un aviso que se va solo.": "Une quête prête à rendre, ton journal plein et les nouvelles quêtes de ton niveau apparaissent comme une ligne dans ton suivi, et non comme une alerte qui disparaît toute seule.",
+  "Si caes dos veces en el mismo paso, el recuadro te ofrece pedir grupo o saltarlo, y el globo de una misión te cuenta cuántas le faltan a su cadena.": "Si tu meurs deux fois au même pas, le suivi te propose de demander un groupe ou de le sauter, et l'infobulle d'une quête te dit combien il en reste dans sa chaîne.",
+  "Mis misiones te dice cuánto tiempo te queda, «Para ti» pone primero lo de tu zona y las bolsas te ofrecen lo que sobró de misiones ya entregadas.": "Mes quêtes te dit combien de temps il te reste, « Pour toi » met ta zone en premier et tes sacs te proposent ce qui reste de quêtes déjà rendues.",
+  "Ahora, si caes dos veces en el mismo paso te lo cuento en el recuadro; yo te ayudo a buscar compañía o a saltarlo.": "Maintenant, si tu meurs deux fois au même pas, je te le dis dans le suivi ; je t'aide à trouver de la compagnie ou à le sauter."
+}

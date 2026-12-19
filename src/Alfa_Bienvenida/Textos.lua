@@ -1772,3 +1772,9 @@ M.EN["Lya: en el nivel 40 te ofrece el plan de tu primera montura y, si vas solo
 -- 1.8.3 (24): Estilo y sonido más corto
 M.EN["Más ajustes"] = "More settings"
 M.EN["El recorrido, el modo seguro, lo básico, revisar Alfa, acomodar la pantalla, pantalla limpia, la ventana, tus atajos y el resto de «Para leer mejor»."] = "The tour, safe mode, basics only, check Alfa, arrange the screen, clean screen, the window, your shortcuts and the rest of “For easier reading”."
+-- 1.8.5: las notas de la versión
+M.EN["Misiones más finas"] = "Finer quests"
+M.EN["«La misión más cerca» y el menú de la flecha ya ofrecen también las de otras zonas, y la que está por vencer va primero."] = "\"The nearest quest\" and the arrow menu now also offer quests in other zones, and the one about to expire goes first."
+M.EN["Una misión lista para entregar, tu registro lleno y las misiones nuevas de tu nivel salen como una línea en tu recuadro, no como un aviso que se va solo."] = "A quest ready to turn in, your full quest log and the new quests of your level show up as a line in your tracker, not as an alert that fades by itself."
+M.EN["Si caes dos veces en el mismo paso, el recuadro te ofrece pedir grupo o saltarlo, y el globo de una misión te cuenta cuántas le faltan a su cadena."] = "If you fall twice on the same step, the tracker offers to ask for a group or to skip it, and a quest's tooltip tells you how many are left in its chain."
+M.EN["Mis misiones te dice cuánto tiempo te queda, «Para ti» pone primero lo de tu zona y las bolsas te ofrecen lo que sobró de misiones ya entregadas."] = "My quests tells you how much time you have left, \"For you\" puts your own zone first and your bags offer what is left over from quests you already turned in."

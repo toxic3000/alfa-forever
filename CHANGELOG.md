@@ -1,18 +1,42 @@
 # Cambios de Alfa
 
-## 1.8.5 — (título) (19/12/2026)
+## 1.8.5 — Misiones más finas (19/12/2026)
 
-(Una línea de qué trae.)
+Encontrar qué hacer es más fácil, y el recuadro te habla con una línea en vez de avisos que se van solos.
 
 **Español**
 
-*Arreglos de lo que viste en el juego*
-- 
+*Encontrar la misión*
+- **«La misión más cerca» y el menú de la flecha** también ofrecen las de otras zonas, y la que tiene el reloj por vencer va primero; si no sé dónde se hacen, te digo cuántas son.
+- **Mis misiones** muestra «Quedan 4 min» en las que tienen tiempo, y «Misiones cerca» ya no sale dos veces. **«Para ti»** pone lo de tu zona arriba.
+- **Registro lleno:** si el juego no te deja tomar otra, te digo qué soltar y te llevo a ver cuáles.
+- **Bolsas:** los objetos de misiones que ya entregaste se ofrecen en «Lo que me sobra» y pierden su candado.
+
+*El recuadro*
+- **Una línea en vez de un aviso:** «está lista, llévame a entregarla», registro casi lleno, misiones nuevas de tu nivel y «Sigue la cadena» salen en tu recuadro cuando lo tienes a la vista. «Guardé tu guía» solo sale la primera vez y «Antes de abandonarla» solo si la cadena vale.
+- **Si caes dos veces en el mismo paso,** el recuadro te ofrece «Pedir grupo» (nunca se manda solo) o saltar el paso, y «Mejor no ir sin compañía» también te deja pedir grupo.
+- **El globo de una misión** dice cuántas le faltan a su cadena y qué da al final.
+- **La cabecera del recuadro** ya no corta su texto en anchos justos, probado en los 10 idiomas.
+
+*Para medir*
+- Cien misiones de Forever al azar y un registro lleno a tope: la flecha siempre tiene lugar o dice por qué.
 
 **English**
 
-*Fixes for what you saw in the game*
-- 
+*Finding the quest*
+- **"The nearest quest" and the arrow menu** also offer quests in other zones, and the one about to expire goes first; if I don't know where they are done, I tell you how many there are.
+- **My quests** shows "4 min left" on timed quests, and "Quests nearby" no longer shows twice. **"For you"** puts your own zone on top.
+- **Full quest log:** if the game won't let you take another, I tell you what to drop and take you to see which ones.
+- **Bags:** items from quests you already turned in are offered in "What I have left over" and lose their lock.
+
+*The tracker*
+- **A line instead of an alert:** "is ready, take me to turn it in", almost-full log, new quests for your level and "Follow the chain" appear in your tracker when it is in view. "I saved your guide" only shows the first time and "Before abandoning it" only if the chain is worth it.
+- **If you fall twice on the same step,** the tracker offers "Ask for a group" (never sent by itself) or to skip the step, and "Better not go without company" also lets you ask for a group.
+- **A quest's tooltip** says how many are left in its chain and what it gives at the end.
+- **The tracker header** no longer cuts its text at tight widths, tested in all 10 languages.
+
+*For measuring*
+- A hundred random Forever quests and a completely full quest log: the arrow always has a place or says why.
 
 ## 1.8.4 — Sin tirones (19/12/2026)
 

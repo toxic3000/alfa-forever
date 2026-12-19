@@ -1,1 +1,8 @@
-{}
+{
+  "Misiones más finas": "Feinere Quests",
+  "«La misión más cerca» y el menú de la flecha ya ofrecen también las de otras zonas, y la que está por vencer va primero.": "„Die nächste Quest“ und das Pfeilmenü bieten jetzt auch Quests in anderen Zonen an, und die kurz vor dem Ablauf kommt zuerst.",
+  "Una misión lista para entregar, tu registro lleno y las misiones nuevas de tu nivel salen como una línea en tu recuadro, no como un aviso que se va solo.": "Eine abgabebereite Quest, dein volles Questlog und die neuen Quests deiner Stufe erscheinen als Zeile in deiner Übersicht, nicht als Hinweis, der von selbst verschwindet.",
+  "Si caes dos veces en el mismo paso, el recuadro te ofrece pedir grupo o saltarlo, y el globo de una misión te cuenta cuántas le faltan a su cadena.": "Wenn du zweimal am selben Schritt stirbst, bietet die Übersicht an, eine Gruppe zu suchen oder ihn zu überspringen, und der Tooltip einer Quest sagt dir, wie viele in ihrer Kette noch fehlen.",
+  "Mis misiones te dice cuánto tiempo te queda, «Para ti» pone primero lo de tu zona y las bolsas te ofrecen lo que sobró de misiones ya entregadas.": "Meine Quests zeigt dir, wie viel Zeit dir bleibt, „Für dich“ stellt deine Zone nach vorn und die Taschen bieten an, was von schon abgegebenen Quests übrig ist.",
+  "Ahora, si caes dos veces en el mismo paso te lo cuento en el recuadro; yo te ayudo a buscar compañía o a saltarlo.": "Wenn du jetzt zweimal am selben Schritt stirbst, sage ich es dir in der Übersicht; ich helfe dir, Begleitung zu finden oder ihn zu überspringen."
+}

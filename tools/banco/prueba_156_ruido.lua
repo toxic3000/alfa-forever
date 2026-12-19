@@ -252,6 +252,8 @@ local function conCadena(d, fn)
 end
 
 PASO("N2: «Sigue la cadena» solo cuando falta la última", function()
+  -- 1.8.5: con el recuadro a la vista, este aviso es una línea suya (prueba_185_*); aquí se prueba el aviso de la campanita.
+  if Ru and Ru.Rastreador and Ru.Rastreador.Ocultar then Ru.Rastreador.Ocultar() RUN_TIMERS(1) end
   REVISA(Ca and Ca.AlEntregar, "no está Cadena.AlEntregar")
   if not (Ca and Ca.AlEntregar) then return end
   avisosCadena = {}
@@ -271,6 +273,8 @@ PASO("N2: «Sigue la cadena» solo cuando falta la última", function()
 end)
 
 PASO("B4: el aviso de la cadena espera el nombre del premio, nunca «Objeto 13958»", function()
+  -- 1.8.5: con el recuadro a la vista, este aviso es una línea suya (prueba_185_*); aquí se prueba el aviso de la campanita.
+  if Ru and Ru.Rastreador and Ru.Rastreador.Ocultar then Ru.Rastreador.Ocultar() RUN_TIMERS(1) end
   if not (Ca and Ca.AlEntregar) then return end
   objetosDeMentira()
   -- El juego aún no sabe el nombre: el aviso espera.

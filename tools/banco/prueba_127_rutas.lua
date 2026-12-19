@@ -61,7 +61,7 @@ local AD = rawget(_G, "AlfaDatos")
 local enAD = false
 local function conBase(fn)
   if not enAD and AD and AD.Cargar and AD.Cargar() then
-    AD.Agregar("misiones", "990001\t10;1;;;;;;;;;;\n990002\t22;1;;;;;;990001;;;;\n990003\t23;1;;;;;;;;;;")
+    AD.Agregar("misiones", "990001\t10;1;;;;;;;;;;\n990002\t22;1;;;;;;990001;;;;\n990003\t23;1;;;;;;;;;;\n990004\t24;1;;;;;;990002;;;;") -- 1.8.5: una cadena de 2 o más misiones; la de una sola ya no se avisa
     if AD.OlvidarIndices then AD.OlvidarIndices() end
     if Ru.Disp and Ru.Disp.Olvidar then Ru.Disp.Olvidar() end
     if Ru.Cadenas and Ru.Cadenas.Olvidar then Ru.Cadenas.Olvidar() end

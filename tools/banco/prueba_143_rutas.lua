@@ -402,6 +402,8 @@ end)
 
 ---------------------------------------------------------------------------
 PASO("39. Cadenas: cuántas faltan para terminarla y qué da al final", function()
+  -- 1.8.5: con el recuadro a la vista, este aviso es una línea suya (prueba_185_*); aquí se prueba el aviso de la campanita.
+  if Ru and Ru.Rastreador and Ru.Rastreador.Ocultar then Ru.Rastreador.Ocultar() RUN_TIMERS(1) end
   local Ca = Ru.Cadena
   REVISA(Ca and Ca.LineaFaltan and Ca.AlEntregar, "no existe Cadena.LineaFaltan / AlEntregar")
   if not (Ca and Ca.LineaFaltan) then return end

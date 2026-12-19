@@ -227,7 +227,7 @@ local function alAbandonar()
 	if val and val.texto then texto = texto .. " " .. val.texto end
 	local Ca = M.Cadena
 	M.Aviso(valiosa and L["Antes de abandonarla: abre una cadena valiosa"] or L["Antes de abandonarla"], texto,
-		{ icono = "ic-aviso", tono = "aviso", duracion = 14, importante = "siempre",
+		{ icono = "ic-aviso", tono = "aviso", duracion = 14, importante = "siempre", sirve = 14, -- (lo pide el jugador al abandonar)
 			accion = Ca and Ca.Abrir and N.Ajuste(M.ID .. ".cadenaCompleta") ~= false
 				and { texto = L["Ver la cadena"], alClic = function() Ca.Abrir(qid) end } or nil })
 end

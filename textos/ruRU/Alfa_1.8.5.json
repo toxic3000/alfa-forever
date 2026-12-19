@@ -1,1 +1,8 @@
-{}
+{
+  "Misiones más finas": "Задания точнее",
+  "«La misión más cerca» y el menú de la flecha ya ofrecen también las de otras zonas, y la que está por vencer va primero.": "«Ближайшее задание» и меню стрелки теперь предлагают и задания из других зон, а то, что скоро истечёт, идёт первым.",
+  "Una misión lista para entregar, tu registro lleno y las misiones nuevas de tu nivel salen como una línea en tu recuadro, no como un aviso que se va solo.": "Готовое к сдаче задание, полный журнал и новые задания твоего уровня появляются строкой в твоём списке, а не оповещением, которое исчезает само.",
+  "Si caes dos veces en el mismo paso, el recuadro te ofrece pedir grupo o saltarlo, y el globo de una misión te cuenta cuántas le faltan a su cadena.": "Если ты дважды погибнешь на одном шаге, список предложит позвать группу или пропустить его, а подсказка задания скажет, сколько осталось в его цепочке.",
+  "Mis misiones te dice cuánto tiempo te queda, «Para ti» pone primero lo de tu zona y las bolsas te ofrecen lo que sobró de misiones ya entregadas.": "«Мои задания» показывают, сколько у тебя времени, «Для тебя» ставит твою зону первой, а сумки предлагают то, что осталось от сданных заданий.",
+  "Ahora, si caes dos veces en el mismo paso te lo cuento en el recuadro; yo te ayudo a buscar compañía o a saltarlo.": "Теперь, если ты дважды погибнешь на одном шаге, я скажу об этом в списке; помогу найти компанию или пропустить его."
+}
