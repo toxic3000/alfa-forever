@@ -111,7 +111,22 @@ local cache, sucio = nil, true
 -- botón de Comodidades y el aviso de bolsas llenas). En el juego, entrar con las bolsas casi llenas daba un cuadro de
 -- 118 ms («tarea comodidades.bolsas», 66 suyos) y cada cambio en las bolsas, uno de 29-35 ms (el aviso). `vuelta`
 -- cambia con cada S.Invalidar: un análisis que se pausó y vio cambiar las bolsas en medio no se queda como el bueno.
-function S.Invalidar() sucio = true vuelta = vuelta + 1 end
+-- 1.8.7 (5): un cambio «suave» (se movió algo en las bolsas, llegó el nombre de un objeto) no obliga a un análisis nuevo
+-- si se acaba de hacer uno: durante un saqueo (40 cambios en 2 s) se repetía el análisis entero por cada uno, 30 ms cada
+-- vez en el juego. Se sirve el de hace un instante y el cambio se ve en <= REPOSO s. Lo «duro» (S.Invalidar() sin nada:
+-- tus marcas, el candado, una venta, «fresco») sigue siendo al momento.
+S.REPOSO = 1.5
+local duro, ultimoAnalisis, esperaReposo = false, nil, false
+function S.Invalidar(suave)
+	sucio = true
+	vuelta = vuelta + 1
+	if not suave then duro = true end
+end
+-- 1.8.7 (1): «fresco» (el que pide el comerciante al abrirse, Comodidades, Hoy) solo repite el análisis si algo pudo
+-- cambiar desde el último: tus bolsas, tu equipo, tu nivel o los precios. Antes cada visita al comerciante lo repetía.
+local tocadas = true
+function S.Tocar() tocadas = true end
+function S.Fresco() if tocadas then S.Invalidar() end end
 local Respiro = N.Respiro or function() end
 
 -- ¿Se puede sugerir venderlo aunque no sea chatarra? Solo cuando se sabe
@@ -163,6 +178,7 @@ local function analizar()
 	end
 	local vender, conservar, tirar = {}, {}, {}
 	local valorVenta, casillasVenta, sinMarcar = 0, 0, 0
+	local sinPrecio = 0 -- 1.8.7 (3)
 	for _, g in ipairs(orden) do
 		Respiro() -- (1.8.2, 3: cada objeto con su consejo de Comercio y si es mejora: lo que pesa)
 		local e = O.Info(g.id, g.link)
@@ -190,6 +206,12 @@ local function analizar()
 			local basura = Mk and M.Leer(M.Llamar(Mk.Junk, g.id)) and true or false
 			local conocido = precioConocido(g.id)
 			local venta = conocido or 0
+			-- 1.8.7 (3): un objeto cuyo precio el juego aún no ha dado no es «nada que vender»: se pide y se cuenta.
+			if conocido == nil and not g.sinValor then
+				sinPrecio = sinPrecio + 1
+				local Cl = N.Cliente
+				if Cl and Cl.PedirObjeto then pcall(Cl.PedirObjeto, g.id) end
+			end
 			-- 1.5.7 (P1): lo gris (o la basura marcada, común o menos) que el
 			-- comerciante no compra: solo sirve tirarlo y no pierdes nada. Va primero.
 			if g.sobraMision then
@@ -243,7 +265,7 @@ local function analizar()
 	return {
 		libres = libres, total = total, lleno = total > 0 and libres <= umbral,
 		vender = vender, conservar = conservar, valorVenta = valorVenta, casillasVenta = casillasVenta,
-		sinMarcar = sinMarcar, conComercio = CM ~= nil,
+		sinMarcar = sinMarcar, conComercio = CM ~= nil, sinPrecio = sinPrecio,
 		-- 1.5.7 (P1): lo que solo se tira y lo primero de todo (el aviso, el
 		-- botón de Comodidades y Hoy nombran este mismo objeto).
 		tirar = tirar, primero = tirar[1] or vender[1],
@@ -262,9 +284,28 @@ function S.Estado()
 		N.OtroCuadro()
 		if not t or GetTime() == t then break end -- (no pudo esperar: lo hace él)
 	end
+	if sucio and cache and not duro and ultimoAnalisis and enCurso == 0 then
+		local ahora = GetTime and GetTime() or 0
+		local falta = S.REPOSO - (ahora - ultimoAnalisis)
+		if falta > 0 then
+			if not esperaReposo then
+				esperaReposo = true
+				N.Despues(falta + 0.05, function()
+					esperaReposo = false
+					if sucio then M.Avisar("SUGERENCIAS") end
+				end)
+			end
+			S.reposos = (S.reposos or 0) + 1
+			return cache
+		end
+	end
 	if sucio or not cache then
 		-- 1.8.2 (3): N.LlamarCediendo es pcall, y dentro de un trabajo por partes deja que el análisis siga en otro cuadro
 		local antes = vuelta
+		S.analisis = (S.analisis or 0) + 1 -- 1.8.7 (1): cuántos análisis completos van (la prueba lo cuenta)
+		tocadas = false
+		duro = false
+		ultimoAnalisis = GetTime and GetTime() or 0
 		enCurso = enCurso + 1
 		local ok, r = (N.LlamarCediendo or pcall)(analizar)
 		enCurso = enCurso - 1
@@ -447,13 +488,31 @@ local function nombreDe(g)
 	return g.cantidad > 1 and format("%s \195\151%d", g.nombre, g.cantidad) or g.nombre
 end
 
+-- 1.8.7 (3): «nada que vender» solo si de verdad se miró todo: con precios que el juego aún no da, lo dice.
+function S.SinNada(est)
+	local n = est and est.sinPrecio or 0
+	if n > 0 then
+		return N.Plural(n, L["Aún no sé el precio de %d objeto: lo estoy pidiendo."], L["Aún no sé el precio de %d objetos: los estoy pidiendo."])
+	end
+	return L["No llevas nada que convenga vender: guarda algo en el banco."]
+end
+
+-- 1.8.7 (2): lo primero que soltar, con su precio, en una frase corta para la franja de tus bolsas.
+-- -> texto | nil
+function S.PrimeroCorto(est)
+	local g = est and est.primero
+	if not g then return nil end
+	if g.tirar then return format(L["Primero: %s (no se vende)"], nombreDe(g)) end
+	return format(L["Primero: %s · %s"], nombreDe(g), N.Dinero(g.valor or 0, true))
+end
+
 -- Lo que dicen el aviso, la franja de la página y el globo del botón de Comodidades.
 local function textoAviso(est)
 	local base = est.libres == 0 and L["Ya no te queda ninguna casilla libre."]
 		or est.libres == 1 and L["Te queda 1 casilla libre."]
 		or format(L["Te quedan %d casillas libres."], est.libres)
 	local g = est.primero
-	if not g then return base .. " " .. L["No llevas nada que convenga vender: guarda algo en el banco."] end
+	if not g then return base .. " " .. S.SinNada(est) end
 	local texto
 	if g.tirar then
 		texto = base .. " " .. format(L["Lo primero que puedes tirar: %s (el comerciante no lo compra)."], nombreDe(g))
@@ -635,8 +694,10 @@ function S.RevisarPorPartes()
 	if not acabo then repaso = j end
 end
 
-local function programar(seg)
-	S.Invalidar()
+local function programar(seg, igual)
+	-- 1.8.7 (1): abrir o cerrar al comerciante no cambia lo que llevas: el análisis de antes sigue valiendo
+	-- (en el juego, cerrarlo repetía el análisis entero: ~28 ms). Lo que sí cambia (venderlo) llega por BAG_UPDATE_DELAYED.
+	if not igual then S.Invalidar(true) end
 	M.Avisar("SUGERENCIAS")
 	if pendiente then return end
 	pendiente = true
@@ -644,6 +705,10 @@ local function programar(seg)
 end
 
 N.Evento("BAG_UPDATE_DELAYED", function() programar(1) end)
+for _, ev in ipairs({ "BAG_UPDATE", "PLAYER_EQUIPMENT_CHANGED", "PLAYER_LEVEL_UP", "BANKFRAME_OPENED", "BANKFRAME_CLOSED" }) do
+	N.Evento(ev, S.Tocar) -- 1.8.7 (1)
+end
+N.Escuchar("ALFA_EQUIPO", S.Tocar)
 N.Evento("PLAYER_ENTERING_WORLD", function(_, inicial, recarga)
 	if inicial == true or recarga == true then
 		baseHasta = (GetTime and GetTime() or 0) + BASE_SEG
@@ -651,13 +716,13 @@ N.Evento("PLAYER_ENTERING_WORLD", function(_, inicial, recarga)
 	end
 end)
 N.Evento("PLAYER_REGEN_ENABLED", function() if not estabaLleno or avisoPendiente then programar(2) end end)
-N.Evento("MERCHANT_SHOW", function() comercianteAbierto = true programar(1.5) end)
+N.Evento("MERCHANT_SHOW", function() comercianteAbierto = true programar(1.5, true) end)
 N.Evento("MERCHANT_CLOSED", function()
 	comercianteAbierto = false
-	programar(0.5)
+	programar(0.5, true)
 end)
 N.Escuchar("ITEM_MARKS", function() programar(0.2) end)
-N.Escuchar("ALFA_COMERCIO", function() programar(2) end)
+N.Escuchar("ALFA_COMERCIO", function() S.Tocar() programar(2) end)
 N.Escuchar("SETTING_CHANGED", function(ruta)
 	if ruta == M.ID .. ".avisoLibres" or ruta == M.ID .. ".avisoLleno" then
 		estabaLleno = false
@@ -668,7 +733,7 @@ end)
 N.Escuchar("SETTING_CHANGED", function(ruta)
 	if ruta == M.ID .. ".separarEpicos" or ruta == M.ID .. ".candadoAuto" then programar(0.2) end
 end)
-M.Escuchar("ITEM", function() S.Invalidar() end)
+M.Escuchar("ITEM", function() S.Invalidar(true) end)
 
 ---------------------------------------------------------------------------
 -- 1.5.7 (P1): para los demás módulos (el botón de Comodidades y Hoy nombran
@@ -680,7 +745,7 @@ M.Escuchar("ITEM", function() S.Invalidar() end)
 ---------------------------------------------------------------------------
 AlfaBolsas = type(rawget(_G, "AlfaBolsas")) == "table" and rawget(_G, "AlfaBolsas") or {}
 AlfaBolsas.LoPrimero = function(fresco)
-	if fresco then S.Invalidar() end
+	if fresco then S.Fresco() end
 	local g, que = S.LoPrimero()
 	if not g then return nil end
 	return { id = g.id, nombre = g.nombre, cantidad = g.cantidad, casillas = g.casillas, valor = g.valor,
@@ -693,7 +758,7 @@ AlfaBolsas.Avisa = function() return M.Get("avisoLleno") and true or false end
 -- arriba: ni mejoras, ni lo protegido, ni lo de misiones o de tu guía), para la tarjeta del comerciante.
 --   AlfaBolsas.ParaVender(fresco) -> { { id, nombre, cantidad, casillas, valor, chatarra }, ... }
 AlfaBolsas.ParaVender = function(fresco)
-	if fresco then S.Invalidar() end
+	if fresco then S.Fresco() end
 	local out = {}
 	for _, g in ipairs(S.Estado().vender or {}) do
 		out[#out + 1] = { id = g.id, nombre = g.nombre, cantidad = g.cantidad, casillas = g.casillas, valor = g.valor,

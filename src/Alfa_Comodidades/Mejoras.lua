@@ -265,10 +265,74 @@ local function engancharBolsas()
 end
 N.AlConectar(engancharBolsas)
 
+-- 1.8.7 (4): la misma flecha verde en lo que vende el comerciante: se ve ahí mismo qué te sirve, sin pasar el
+-- ratón por cada cosa. Mismo cálculo (N.Equipo.Flecha) y mismo ajuste (gear.bagArrows) que en las bolsas.
+local function marcarTienda()
+	local MF = rawget(_G, "MerchantFrame")
+	if type(MF) ~= "table" or not (MF.IsShown and MF:IsShown()) then return end
+	local tab = MF.selectedTab
+	local on = flechasPrendidas() and (tab == nil or tab == 1)
+	local porPag = tonumber(rawget(_G, "MERCHANT_ITEMS_PER_PAGE")) or 10
+	local pag = tonumber(MF.page) or 1
+	local link = rawget(_G, "GetMerchantItemLink")
+	for i = 1, porPag do
+		local b = rawget(_G, "MerchantItem" .. i .. "ItemButton")
+		if type(b) == "table" then
+			local enlace
+			if on and type(link) == "function" then
+				local ok, l = pcall(link, (pag - 1) * porPag + i)
+				enlace = ok and N.Leer(l) or nil
+			end
+			if on and Mj.Flecha(enlace) then flechaDe(b):Show() elseif flechas[b] then flechas[b]:Hide() end
+		end
+	end
+end
+Mj.MarcarTienda = marcarTienda
+
+local tiendaEnganchada = false
+local function engancharTienda()
+	if tiendaEnganchada then return end
+	local hs = juego("hooksecurefunc")
+	if not (hs and type(rawget(_G, "MerchantFrame_UpdateMerchantInfo")) == "function") then return end
+	hs("MerchantFrame_UpdateMerchantInfo", function() N.LlamarProtegido(marcarTienda) end)
+	tiendaEnganchada = true
+end
+N.AlConectar(engancharTienda)
+N.Evento("MERCHANT_SHOW", function()
+	engancharTienda()
+	N.LlamarProtegido(marcarTienda)
+end)
+
+-- 1.8.7 (10): y en lo que cae al saquear (la ventana del botín del juego): la flecha en la pieza que te sirve, para
+-- decidir de un vistazo qué llevarte. La ranura de cada botón es la del juego (button.slot).
+local function marcarBotin()
+	local LF = rawget(_G, "LootFrame")
+	if type(LF) ~= "table" or not (LF.IsShown and LF:IsShown()) then return end
+	local on = flechasPrendidas()
+	local enlaceDe = rawget(_G, "GetLootSlotLink")
+	for i = 1, tonumber(rawget(_G, "LOOTFRAME_NUMBUTTONS")) or 4 do
+		local b = rawget(_G, "LootButton" .. i)
+		if type(b) == "table" then
+			local enlace
+			local ranura = b.slot or (b.GetID and b:GetID())
+			if on and ranura and type(enlaceDe) == "function" and b.IsShown and b:IsShown() then
+				local ok, l = pcall(enlaceDe, ranura)
+				enlace = ok and N.Leer(l) or nil
+			end
+			if on and Mj.Flecha(enlace) then flechaDe(b):Show() elseif flechas[b] then flechas[b]:Hide() end
+		end
+	end
+end
+Mj.MarcarBotin = marcarBotin
+local function botinPronto() if N.UnaSiNo then N.UnaSiNo("comodidades.flechasBotin", 0.1, marcarBotin) else N.LlamarProtegido(marcarBotin) end end
+for _, ev in ipairs({ "LOOT_OPENED", "LOOT_SLOT_CHANGED", "LOOT_SLOT_CLEARED" }) do N.Evento(ev, botinPronto) end
+
 function Mj.Repintar()
 	for f in pairs(enganchados) do
 		if f.IsShown and f:IsShown() then N.LlamarProtegido(marcarBolsa, f) end
 	end
+	N.LlamarProtegido(marcarTienda)
+	N.LlamarProtegido(marcarBotin)
 end
 local function pronto() if N.UnaSiNo then N.UnaSiNo("comodidades.flechas", 0.2, Mj.Repintar) else Mj.Repintar() end end
 N.Escuchar("ALFA_EQUIPO", pronto)
