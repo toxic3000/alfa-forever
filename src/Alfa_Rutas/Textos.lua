@@ -2780,3 +2780,6 @@ M.EN["Otra vez por aquí"] = "Here again"
 M.EN["Aquí te atoraste hace un rato. Si te pasa de nuevo, clic derecho en la flecha y «Por aquí no»: busco otro camino."] = "You got stuck here a while ago. If it happens again, right-click the arrow and choose \"Not this way\": I'll look for another path."
 M.EN["Cerré ese tramo por 30 minutos y busco otro camino."] = "I closed that stretch for 30 minutes and I'm looking for another path."
 M.EN["No hay un camino a pie que cerrar desde aquí."] = "There's no walking path to close from here."
+-- 1.8.8 (frente mazmorras: «Para ti» con lo que tardas)
+M.EN["unos %s dentro"] = "about %s inside"
+M.EN["tu mejor: %s dentro"] = "your best: %s inside"

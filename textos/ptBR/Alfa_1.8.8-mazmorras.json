@@ -1,0 +1,10 @@
+{
+  "Estás fuera de lo que muestra el plano.": "Você está fora do que o mapa mostra.",
+  "El juego guarda tu lugar aquí dentro y no lo comparte.": "O jogo mantém sua posição escondida aqui dentro e não a compartilha.",
+  "unos %s dentro": "cerca de %s lá dentro",
+  "tu mejor: %s dentro": "seu melhor: %s lá dentro",
+  "Tu vuelta sigue abierta: %d de %d jefes. Si vuelves pronto sigues donde ibas; si reinicias, empiezas de cero.": "Sua corrida ainda está aberta: %d de %d chefes. Volte logo e você continua de onde parou; se reiniciar, começa do zero.",
+  "Consejo: %s": "Dica: %s",
+  "Tú: %s XP por hora": "Você: %s XP por hora",
+  "Tú: %s XP por hora, %d veces más que en misiones": "Você: %s XP por hora, %d vezes mais que em missões"
+}

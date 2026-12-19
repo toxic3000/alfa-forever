@@ -580,6 +580,11 @@ local function mazmorrasYOro()
 			f.bando = Pt.Bando(en.map)
 		end
 		if f.lo and nivel < f.lo - 1 then f.peligro.alto = f.lo - nivel end
+		-- 1.8.8 (4, mazmorras): con lo que tardas tú dentro (AlfaMazmorras.Duracion: tus vueltas, nunca inventado)
+		if type(AM) == "table" and type(AM.Duracion) == "function" then
+			local okD, seg, de = N.Intentar("rutas.parati.duracion", AM.Duracion, key)
+			if okD and tonumber(seg) then f.duracion, f.duracionDe = tonumber(seg), de end
+		end
 		out[#out + 1] = f
 	end
 	if type(AM) == "table" then

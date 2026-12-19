@@ -334,7 +334,7 @@ N.Evento("PLAYER_ENTERING_WORLD", function()
 	foto = nil
 	completarLuego(pendientes)
 	pendientes = {}
-	N.Una("mazmorras.nombresEntrar", 3, function()
+	N.Una("mazmorras.nombresEntrar", 3.8, function() -- (1.8.8: su turno, aparte de la vuelta y de lo aprendido)
 		if enCombate() then return end
 		if dentro() then pcall(Nm.Foto) else Nm.AlSalirPorPartes() end
 	end)
