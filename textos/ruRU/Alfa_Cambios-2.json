@@ -13,7 +13,6 @@
  "1 tótem puesto": "1 тотем",
  "A un clic": "В один щелчок",
  "Abrir la ventana de Alfa": "Открыть окно Alfa",
- "Actualízalo con la app de CurseForge o con el zip más reciente y luego reinicia el juego o usa /reload.": "Обновите его через приложение CurseForge или свежим zip, затем перезапустите игру или введите /reload.",
  "Agua y comida": "Вода и еда",
  "Al día": "Актуально",
  "Alertas": "Оповещения",
@@ -248,5 +247,6 @@
  "mejor en %d": "лучше всего на %d",
  "¿Qué buscas?": "Что ты ищешь?",
  "La página Grupo y curación está apagada.": "Страница «Лечение» выключена.",
- "Enciéndelos en la página Grupo y curación.": "Включите их на странице «Исцеление»."
+ "Enciéndelos en la página Grupo y curación.": "Включите их на странице «Исцеление».",
+ "Actualízalo con la app de CurseForge o con el zip más reciente y luego reinicia el juego.": "Обновите его через приложение CurseForge или свежим zip, затем перезапустите игру."
 }

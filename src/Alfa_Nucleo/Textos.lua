@@ -12,7 +12,7 @@ M.EN = {
 	["No tienes la guía %s abierta: tienes %d."] = "You don't have guide %s open: you have %d.",
 	["Estás en %s (mapa %s), en %s."] = "You're in %s (map %s), at %s.",
 	["Hay una versión nueva de Alfa: %s"] = "There's a new version of Alfa: %s",
-	["Actualízalo con la app de CurseForge o con el zip más reciente y luego reinicia el juego o usa /reload."] = "Update it with the CurseForge app or the latest zip, then restart the game or /reload.",
+	["Actualízalo con la app de CurseForge o con el zip más reciente y luego reinicia el juego."] = "Update it with the CurseForge app or the latest zip, then restart the game.",
 	["No se conoce ningún Alfa más reciente. La app de CurseForge o la página de versiones lo dicen con seguridad."] = "No newer Alfa is known. The CurseForge app or the releases page say for sure.",
 	-- 1.5.0 (oleada 3, B1): el olfato de raros propio (Raros.lua)
 	["Un raro sin nombre"] = "Unknown rare",

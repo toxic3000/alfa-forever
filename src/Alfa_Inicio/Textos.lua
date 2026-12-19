@@ -1061,3 +1061,6 @@ M.EN["Aún no te alcanza para ninguno. Cuando junte oro, empieza por: %s."] = "Y
 M.EN["Aprende primero: %s."] = "Learn first: %s."
 M.EN["Aprende primero: %s. Después, cuando te alcance: %s."] = "Learn first: %s. Then, when you can afford it: %s."
 M.EN["%s y %d más"] = "%s and %d more"
+-- 1.9.0 (1): viniendo de varias versiones atrás, una sola tarjeta de lo nuevo
+M.EN["Lo nuevo para ti desde la %s"] = "New for you since %s"
+M.EN["Lo que más te va a servir"] = "What will help you most"

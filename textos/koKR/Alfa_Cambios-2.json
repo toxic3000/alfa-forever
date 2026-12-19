@@ -13,7 +13,6 @@
  "1 tótem puesto": "토템 1개",
  "A un clic": "바로 가기",
  "Abrir la ventana de Alfa": "Alfa 창 열기",
- "Actualízalo con la app de CurseForge o con el zip más reciente y luego reinicia el juego o usa /reload.": "CurseForge 앱이나 최신 zip으로 업데이트한 다음 게임을 다시 시작하거나 /reload를 입력하세요.",
  "Agua y comida": "물과 음식",
  "Al día": "최신 상태",
  "Alertas": "경고",
@@ -248,5 +247,6 @@
  "mejor en %d": "최적 레벨 %d",
  "¿Qué buscas?": "무엇을 찾으세요?",
  "La página Grupo y curación está apagada.": "치유 페이지가 꺼져 있어요.",
- "Enciéndelos en la página Grupo y curación.": "치유 페이지에서 켜세요."
+ "Enciéndelos en la página Grupo y curación.": "치유 페이지에서 켜세요.",
+ "Actualízalo con la app de CurseForge o con el zip más reciente y luego reinicia el juego.": "CurseForge 앱이나 최신 zip으로 업데이트한 다음 게임을 다시 시작하세요."
 }

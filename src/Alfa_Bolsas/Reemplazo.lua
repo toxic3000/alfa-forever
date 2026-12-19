@@ -554,7 +554,16 @@ N.Evento("BANKFRAME_OPENED", function()
 	V.MostrarBanco(nil)
 	if not V.BolsasVisibles() then
 		abiertaPor = ABIERTA_POR_BANCO
-		V.MostrarBolsas(true)
+		-- 1.9.0 (4): las bolsas se arman en el cuadro que sigue: armar las dos ventanas en el mismo evento eran 45 ms
+		-- (BANKFRAME_OPENED); ahora son dos de la mitad. Si el banco se cerró entre tanto, no se abren.
+		M.Luego(0, function()
+			if abiertaPor ~= ABIERTA_POR_BANCO or V.BolsasVisibles() then return end
+			V.Ventana("bolsas") -- (armar la ventana, en un cuadro; mostrarla, en el siguiente)
+			M.Luego(0.02, function()
+				if abiertaPor ~= ABIERTA_POR_BANCO or V.BolsasVisibles() then return end
+				V.MostrarBolsas(true)
+			end)
+		end)
 	end
 end)
 

@@ -90,20 +90,113 @@ function M.MarcarNotasVistas(version)
 	if version then datos().versionVista = version end
 end
 
+-- 1.9.0 (1): el salto de versiones. Quien actualiza de la 1.8.1 a la 1.9.0 no
+-- ve una ventana por versión ni una línea con ocho números: ve UNA, «Lo nuevo
+-- desde tu última versión», con lo más importante de todas (hasta SALTO_PUNTOS
+-- puntos: el mejor de cada versión y, si sobra lugar, los que pesan más) y
+-- «Ver todo lo nuevo». Un punto de M.NOTAS pesa 1 y, si lleva `top = 2` o `3`,
+-- más. Con una sola versión nueva sale su nota de siempre.
+M.SALTO_MIN = 2    -- desde cuántas versiones con notas juntas sale el resumen
+M.SALTO_PUNTOS = 6 -- cuántos puntos lleva el resumen
+
+-- Las notas de las versiones entre la que viste (sin contarla) y la de ahora (contándola), de la más nueva a la más vieja.
+function M.NotasDelSalto(vista, actual)
+	local lista = {}
+	if not (vista and actual and M.NOTAS) then return lista end
+	for _, n in ipairs(M.NOTAS) do
+		if M.CompararVersion(n.version, actual) <= 0 and M.CompararVersion(n.version, vista) > 0 then lista[#lista + 1] = n end
+	end
+	return lista
+end
+
+local function pesoPunto(p) return tonumber(type(p) == "table" and p.top) or 1 end
+
+-- -> la nota resumen de esas versiones (nunca más de SALTO_PUNTOS puntos, ninguno repetido).
+function M.ResumenDeSalto(notas, vista, actual)
+	local elegidos, lista, usados = {}, {}, {}
+	-- 1) el mejor de cada versión: que ninguna quede sin voz mientras haya lugar
+	for _, n in ipairs(notas) do
+		local mejor
+		for i, p in ipairs(n.puntos or {}) do
+			if type(p) == "table" and type(p[2]) == "string" and (not mejor or pesoPunto(p) > pesoPunto(mejor.p)) then mejor = { p = p, i = i, n = n } end
+		end
+		if mejor then lista[#lista + 1] = mejor end
+	end
+	table.sort(lista, function(a, b)
+		if pesoPunto(a.p) ~= pesoPunto(b.p) then return pesoPunto(a.p) > pesoPunto(b.p) end
+		return M.CompararVersion(a.n.version, b.n.version) > 0
+	end)
+	for _, x in ipairs(lista) do
+		if #elegidos < M.SALTO_PUNTOS then elegidos[#elegidos + 1] = x usados[x.p] = true end
+	end
+	-- 2) si sobra lugar (pocas versiones), lo que más pesa del resto
+	if #elegidos < M.SALTO_PUNTOS then
+		local resto = {}
+		for _, n in ipairs(notas) do
+			for i, p in ipairs(n.puntos or {}) do
+				if type(p) == "table" and type(p[2]) == "string" and not usados[p] then resto[#resto + 1] = { p = p, i = i, n = n } end
+			end
+		end
+		table.sort(resto, function(a, b)
+			if pesoPunto(a.p) ~= pesoPunto(b.p) then return pesoPunto(a.p) > pesoPunto(b.p) end
+			local c = M.CompararVersion(a.n.version, b.n.version)
+			if c ~= 0 then return c > 0 end
+			return a.i < b.i
+		end)
+		for _, x in ipairs(resto) do
+			if #elegidos >= M.SALTO_PUNTOS then break end
+			elegidos[#elegidos + 1] = x
+		end
+	end
+	-- 3) se leen de la versión más nueva a la más vieja
+	table.sort(elegidos, function(a, b)
+		local c = M.CompararVersion(a.n.version, b.n.version)
+		if c ~= 0 then return c > 0 end
+		return a.i < b.i
+	end)
+	local puntos, versiones = {}, {}
+	for _, x in ipairs(elegidos) do
+		local c = { x.p[1], x.p[2], x.p[3], de = x.n.version }
+		puntos[#puntos + 1] = c
+	end
+	for _, n in ipairs(notas) do versiones[#versiones + 1] = n.version end
+	return { version = actual, titulo = "Lo nuevo desde tu última versión", resumen = true, desde = vista,
+		nVersiones = #notas, versiones = versiones, puntos = puntos }
+end
+
 -- Las notas que te tocan al entrar, o nil. La de tu versión (o la más nueva
--- con notas que no pase de ella) si es más nueva que la última que viste.
+-- con notas que no pase de ella) si es más nueva que la última que viste; con
+-- dos o más versiones sin ver, el resumen de todas (1.9.0).
+local resumenGuardado
 function M.NotasPorVer()
 	if M.Pendiente() or not (M.VersionAlfa and M.NOTAS) then return nil end
 	local actual = M.VersionAlfa()
 	if not actual then return nil end
 	local vista = M.VersionVista()
 	if vista and M.CompararVersion(vista, actual) >= 0 then return nil end
+	if vista then
+		local clave = vista .. ">" .. actual .. ":" .. #M.NOTAS
+		if resumenGuardado and resumenGuardado.clave == clave then return resumenGuardado.nota end
+		local juntas = M.NotasDelSalto(vista, actual)
+		if #juntas >= M.SALTO_MIN then
+			resumenGuardado = { clave = clave, nota = M.ResumenDeSalto(juntas, vista, actual) }
+			return resumenGuardado.nota
+		end
+	end
 	for _, n in ipairs(M.NOTAS) do
 		if M.CompararVersion(n.version, actual) <= 0 and (not vista or M.CompararVersion(n.version, vista) > 0) then
 			return n
 		end
 	end
 	return nil
+end
+
+-- 1.9.0 (1): ¿vienes de varias versiones atrás? -> { desde, hasta, versiones = { "1.8.9", ... } } | nil
+-- (Hoy y Lya dicen UNA cosa en vez de una por versión.)
+function M.Salto()
+	local n = M.NotasPorVer()
+	if type(n) ~= "table" or not n.resumen then return nil end
+	return { desde = n.desde, hasta = n.version, versiones = n.versiones }
 end
 
 function M.Visto() return (tonumber(datos().visto) or 0) >= M.VERSION end
@@ -525,6 +618,7 @@ function AlfaBienvenida.Exigir() return M.Exigir() end
 function AlfaBienvenida.Aullar(forzar) return M.Aullar(forzar and true or nil) end
 function AlfaBienvenida.Visto() return M.Visto() end
 function AlfaBienvenida.Notas() return M.AbrirNotas and M.AbrirNotas() or false end
+function AlfaBienvenida.Salto() return M.Salto() end
 
 ---------------------------------------------------------------------------
 -- 1.5.6 (EXP-H1): la franja de lo nuevo arriba de Hoy (Alfa_Inicio/Franja.lua).
@@ -539,19 +633,27 @@ function M.Franja()
 	if M.Pendiente() then return nil end
 	local actual = M.VersionAlfa and M.VersionAlfa()
 	local nota = actual and M.NotaDe and M.NotaDe(actual)
-	if not nota or not M.NotasPorVer() then return nil end
+	local porVer = M.NotasPorVer()
+	if not porVer then return nil end
+	-- 1.9.0 (1): de varias versiones atrás, la franja habla del resumen (una sola).
+	local titulo = nota and L[nota.titulo]
+	if porVer.resumen then
+		nota = porVer
+		titulo = string.format(L["Lo más importante de %d versiones"], porVer.nVersiones or 2)
+	end
+	if not nota then return nil end
 	local d = datos()
 	if d.franjaCerrada == actual then return nil end
 	local t = time and time() or 0
 	if type(d.franjaDesde) ~= "table" or d.franjaDesde.v ~= actual then d.franjaDesde = { v = actual, t = t } end
 	if t - (tonumber(d.franjaDesde.t) or t) > FRANJA_DIAS * 86400 then return nil end
 	local p1 = type(nota.puntos) == "table" and nota.puntos[1] or nil
-	return { version = actual, titulo = L[nota.titulo], icono = type(p1) == "table" and p1[1] or "ic-lobo" }
+	return { version = actual, titulo = titulo, icono = type(p1) == "table" and p1[1] or "ic-lobo" }
 end
 function AlfaBienvenida.Franja() return M.Franja() end
 function AlfaBienvenida.VerFranja()
 	local a = M.VersionAlfa and M.VersionAlfa()
-	return M.AbrirNotas and M.AbrirNotas(a and M.NotaDe(a) or nil) or false
+	return M.AbrirNotas and M.AbrirNotas(M.NotasPorVer() or (a and M.NotaDe(a)) or nil) or false
 end
 function AlfaBienvenida.CerrarFranja()
 	local a = M.VersionAlfa and M.VersionAlfa()

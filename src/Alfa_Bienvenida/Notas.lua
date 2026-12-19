@@ -408,8 +408,11 @@ local function armar()
 	ui.otras = ui.pila:Agregar(nota(ui.pila), { espacio = ESP.l })
 	ui.seguir = K.Boton(v, L["Seguir jugando"], cerrar, { tipo = "primario", icono = "ic-seguir" })
 	ui.todo = K.Boton(v, L["Ver todo lo nuevo"], function()
+		local resumen = ui.nota and ui.nota.resumen
 		cerrar()
 		M.Abrir("pedido", "portada")
+		-- 1.9.0 (1): desde un resumen, «todo» es todo: las versiones de antes salen desplegadas.
+		if resumen and M.PlegarViejas then pcall(M.PlegarViejas, false) end
 	end, { tipo = "secundario" })
 	-- 1.4.0 (65): «Enséñamelo», el recorrido de lo nuevo, a la izquierda.
 	ui.recorrido = K.Boton(v, L["Enséñamelo"], function() M.RecorridoNotas(ui.nota) end, { tipo = "fantasma", icono = "ic-seguir" })
@@ -454,6 +457,8 @@ function M.NotasVisibles() return v ~= nil and v:IsShown() end
 function M.CerrarNotas() if v and v:IsShown() then v:Cerrar() end end
 
 function M.AbrirNotas(n)
+	-- 1.9.0 (1): sin pedir una en particular, lo que te toca ver (el resumen si vienes de varias versiones atrás)
+	if not n and M.NotasPorVer then n = M.NotasPorVer() end
 	if not n then
 		-- las de tu versión o, si no tiene, las más nuevas que no pasen de ella
 		-- (1.5.6: la más nueva de verdad, aunque la lista quede en otro orden)
@@ -464,7 +469,7 @@ function M.AbrirNotas(n)
 	end
 	if not n then return false end
 	if not v then armar() end
-	local otras = intermedias(n)
+	local otras = not n.resumen and intermedias(n) or nil
 	if M.MarcarNotasVistas then M.MarcarNotasVistas() end
 	-- 1.3.3: vistas: fuera de lo guardado al entrar y sin su punto en «Lo nuevo».
 	if N.OlvidarAlEntrar then N.OlvidarAlEntrar("bienvenida.novedades") end
@@ -476,9 +481,14 @@ function M.AbrirNotas(n)
 	-- 1.4.0 (84): una versión grande trae su bienvenida, más ancha y en tarjetas.
 	local grande = n.bienvenida and true or false
 	ui.ancho = grande and ANCHO_BIENVENIDA or ANCHO
-	ui.cabeza:Set(grande and format(L["Bienvenido a Alfa %s"], n.version) or format(L["Versión %s"], n.version), L[n.titulo],
-		grande and L["Alfa cambió por fuera y por dentro. Prueba cada novedad con un clic, o deja que te las enseñe una por una."]
-		or L["¡Qué gusto verte de vuelta! Esto es lo que trae esta versión para ti y tu manada."])
+	local sobre = grande and format(L["Bienvenido a Alfa %s"], n.version) or format(L["Versión %s"], n.version)
+	local saludo = grande and L["Alfa cambió por fuera y por dentro. Prueba cada novedad con un clic, o deja que te las enseñe una por una."]
+		or L["¡Qué gusto verte de vuelta! Esto es lo que trae esta versión para ti y tu manada."]
+	if n.resumen then
+		sobre = format(L["De la %s a la %s"], n.desde or "?", n.version)
+		saludo = L["Son varias versiones juntas: aquí va lo más importante. Lo demás está en «Ver todo lo nuevo»."]
+	end
+	ui.cabeza:Set(sobre, L[n.titulo], saludo)
 	ui.puntos:Set(n)
 	ui.tarjetas:Set(n)
 	K.Mostrar(ui.puntos, not grande)

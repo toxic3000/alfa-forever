@@ -210,7 +210,7 @@ Co.VIEJOS_PROPIOS = {
 		local v = type(M) == "table" and type(M.VersionNueva) == "function" and M.VersionNueva() or nil
 		if v then
 			N.Imprimir(format(L["Hay una versión nueva de Alfa: %s"], tostring(v)) .. " "
-				.. L["Actualízalo con la app de CurseForge o con el zip más reciente y luego reinicia el juego o usa /reload."])
+				.. L["Actualízalo con la app de CurseForge o con el zip más reciente y luego reinicia el juego."])
 		else
 			N.Imprimir(L["No se conoce ningún Alfa más reciente. La app de CurseForge o la página de versiones lo dicen con seguridad."])
 		end

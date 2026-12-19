@@ -228,7 +228,19 @@ local function versionDeAhora()
 end
 Ln.VersionDeAhora = versionDeAhora
 
+-- 1.9.0 (1): `version` también puede ser una lista de versiones ({ "1.8.9", "1.9.0" }): quien viene de varias
+-- atrás recibe lo de todas juntas (sin repetir un mismo texto) y de ahí Lya dice UNA cosa, no una por versión.
 function Ln.Todos(version)
+	if type(version) == "table" then
+		local out, vistos = {}, {}
+		for _, v in ipairs(version) do
+			for _, p in ipairs(Ln.Todos(v)) do
+				local clave = p.propio and L[p.texto] or p.texto
+				if not vistos[clave] then vistos[clave] = true out[#out + 1] = p end
+			end
+		end
+		return out
+	end
 	version = version or versionDeAhora()
 	local out, vistos = {}, {}
 	local function poner(p, propio)
@@ -289,8 +301,8 @@ local function cuanto(p, yo)
 	return (tonumber(p.peso) or 1) + extra
 end
 
-function Ln.Para(puntos, n)
-	puntos = type(puntos) == "table" and puntos or Ln.Todos()
+function Ln.Para(puntos, n, versiones)
+	puntos = type(puntos) == "table" and puntos or Ln.Todos(versiones)
 	local yo = Ln.Perfil()
 	local l = {}
 	for i, p in ipairs(puntos) do
