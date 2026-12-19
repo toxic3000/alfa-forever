@@ -293,12 +293,32 @@ function Ca.LineaFaltan(qid, d)
 	return base
 end
 
+-- 1.8.5: lo mismo para el globo de una misión (Comodidades/MisionesGlobo.lua), que pregunta a cada pasada del ratón:
+-- se guarda 30 s por misión y se olvida al tomar, entregar o soltar una. -> texto | nil
+local cacheGlobo = {}
+Ca.GLOBO_SEG = 30
+function Ca.LineaGlobo(qid)
+	qid = tonumber(qid)
+	if not qid or enCombate() or not codexListo() then return nil end
+	local t = GetTime and GetTime() or 0
+	local c = cacheGlobo[qid]
+	if c and t - c.t < Ca.GLOBO_SEG then return c.l end
+	local l = Ca.LineaFaltan(qid)
+	cacheGlobo[qid] = { t = t, l = l }
+	return l
+end
+function Ca.OlvidarGlobo() cacheGlobo = {} end
+for _, e in ipairs({ "QUEST_ACCEPTED", "QUEST_TURNED_IN", "QUEST_REMOVED" }) do N.Evento(e, Ca.OlvidarGlobo) end
+AlfaRuta = type(rawget(_G, "AlfaRuta")) == "table" and rawget(_G, "AlfaRuta") or {}
+AlfaRuta.LineaCadena = function(qid) return Ca.LineaGlobo(qid) end
+
 -- Al entregar una de la cadena: cuántas siguen y el premio del final.
 -- 1.5.6 (N2): solo cuando falta la última. Lo de en medio ya lo dice el
 -- rastreador (Ca.LineaFaltan) y en una hora de misiones salían 5 «Sigue la
 -- cadena». (B4) El aviso sale una sola vez: si el juego aún no trae el nombre
 -- del premio, lo espera hasta 3 s (N.ObjetoListo) y, si no llega, va sin él.
 local ESPERA_NOMBRE = 3
+Ca.LINEA_SEG = 180 -- cuánto se queda su línea del recuadro (1.8.5)
 function Ca.AlEntregar(qid, esperado)
 	if N.Ajuste(M.ID .. ".cadenaFalta") == false then return false end
 	if enCombate() or not codexListo() then return false end
@@ -328,6 +348,14 @@ function Ca.AlEntregar(qid, esperado)
 	local texto = faltan == 1 and format(L["Te falta la última de %d para terminar la cadena."], total)
 		or format(L["Te faltan %d de %d para terminar la cadena."], faltan, total)
 	if p then texto = texto .. " " .. format(L["Al final: %s."], p) end
+	-- 1.8.5: con el recuadro a la vista es una línea suya (Lineas.lua; 3 minutos o hasta que entregues otra): el aviso
+	-- de la campanita se iba solo antes de leerlo.
+	local Ln = M.Lineas
+	if Ln and Ln.ALaVista() then
+		Ln.Poner("cadena", { tono = "acento", icono = "ic-ruta", clave = "cadena:" .. tostring(qid), titulo = texto,
+			uno = { L["Ver la cadena"], function() Ca.Abrir(qid) end } }, nil, Ca.LINEA_SEG)
+		return true
+	end
 	M.Aviso(L["Sigue la cadena"], texto, { icono = "ic-ruta", prioridad = 4, caduca = 60,
 		acciones = { { texto = L["Ver la cadena"], alClic = function() Ca.Abrir(qid) end } } })
 	return true

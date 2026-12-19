@@ -225,6 +225,9 @@ PASO("3. «¡Lista para entregar!» de una misión que tu guía no entrega", fun
   local La = Ru and Ru.ListaAviso
   REVISA(La, "no existe Rutas/ListaAviso.lua")
   if not La then return end
+  -- 1.8.5: con el recuadro a la vista, estos avisos son una línea suya (prueba_185_lista_linea, prueba_185_registro_nivel);
+  -- aquí se prueba el aviso de la campanita: el recuadro, escondido.
+  Ru.Rastreador.Ocultar() RUN_TIMERS(1)
   NOW = NOW + 10 -- pasado el rato de entrar (solo se aprende)
   La.Revisar()
   tomar(104, "Pieles de jabalí")

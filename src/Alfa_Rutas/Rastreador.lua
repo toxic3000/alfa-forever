@@ -594,6 +594,10 @@ end
 function Rs.OcultarConAviso()
 	Rs.Ocultar()
 	if not (K and K.Aviso) then return end
+	-- 1.8.5: solo la primera vez (te dice cómo volver). Después sabes que lo cerraste tú: el aviso se iba solo, 1 de 2.
+	local d = datos()
+	if d.ocultoDicho then return end
+	d.ocultoDicho = true
 	K.Aviso({ titulo = L["Guardé tu guía"], texto = L["Sigue donde la dejaste. Vuelve con /alfa guia o desde Inicio."],
 		icono = "ic-guia", duracion = 7, lya = false, clave = "rutas.ocultar", sirve = false,
 		accion = { texto = L["Mostrarla"], alClic = function() Rs.Mostrar() end } })
@@ -2025,6 +2029,7 @@ local function enRuta()
 	local H = M.Hacer
 	return H and H.Ruta and H.Ruta() or nil
 end
+function Rs.EnRuta() return enRuta() ~= nil end -- (1.8.5: Lineas.lua; un campo, no un local: el archivo está al tope)
 
 ---------------------------------------------------------------------------
 -- 1.7.0: la fila «Ahora», con los botones del paso dentro
@@ -2816,6 +2821,13 @@ local function aviso(v, live)
 		local d = Rs.Sugerencia(M.Grupo and M.Grupo.Aviso(v, live))
 		if d then return d end
 	end
+	-- 1.8.5: lo que antes iba a la campanita y ahora es una línea de aquí (Lineas.lua). Lo urgente (dos caídas en el
+	-- mismo paso) va primero; la misión lista, el registro lleno y las misiones nuevas, después de lo que pide tu guía.
+	do
+		local Ln = M.Lineas
+		local d = Ln and Ln.Siguiente(true)
+		if d then return d end
+	end
 	-- 1.8.2 (38): tu camino pasa por donde caíste 2 veces o más esta semana (también siguiendo una misión).
 	do
 		local d = Rs.Sugerencia(Rs.AvisoCaidas())
@@ -2832,7 +2844,10 @@ local function aviso(v, live)
 		if d then return d end
 	end
 	-- 1.7.1: elegiste una misión: lo demás que hay por hacer espera a que la entregues.
-	if Rs.EsMision(Gu.Actual()) then return nil end
+	if Rs.EsMision(Gu.Actual()) then
+		local Ln = M.Lineas
+		return Ln and Ln.Siguiente() or nil -- (1.8.5: salvo lo tuyo de misiones: lista, registro lleno)
+	end
 	-- 1.4.0: la guía va atrás de tu nivel (MiNivel.lua, 26) y, en una guía de
 	-- oficio, lo que te falta para el tramo (Comprar.lua, 31).
 	do
@@ -2861,6 +2876,12 @@ local function aviso(v, live)
 	-- 1.3.7: dentro de una mazmorra, su siguiente jefe y lo que te falta ahí (111).
 	d = Rs.Sugerencia(Rs.AvisoMazmorra())
 	if d then return d end
+	-- 1.8.5: misión lista, registro lleno, misiones nuevas, lo que sigue de la cadena (Lineas.lua)
+	do
+		local Ln = M.Lineas
+		d = Ln and Ln.Siguiente()
+		if d then return d end
+	end
 	-- 1.8.2 (6): sin paso cerca (o la guía se acabó), lo mejor de «Para ti», en la misma línea de siempre.
 	return Rs.Sugerencia(Rs.AvisoParaTi(v, live)) or nil
 end
@@ -3408,6 +3429,7 @@ local function resumenGuia(g, v)
 	return nombre, linea, done, total, corta, cortas
 end
 
+Rs.MARGEN_CABECERA = 3 -- (1.8.5) píxeles que sobran en la línea de la cabecera
 local function cabecera(g, v, hecha)
 	local c = ui.cab
 	local nombre, linea, done, total, corta, cortas = resumenGuia(g, v)
@@ -3430,7 +3452,8 @@ local function cabecera(g, v, hecha)
 	K.Escribir(c.Sub, linea)
 	-- Con la guarida, solo si cabe entera (nada de textos cortados); y si aún no
 	-- cabe, sin los pasos, sin el tiempo y luego sin el %.
-	local tope = c.alfaAnchoTitulo or (ANCHO - 120)
+	-- 1.8.5: 3 de margen: el texto medía 223 de 224 y el dibujo real lo cortaba (la cabecera plegada de Cocina).
+	local tope = (c.alfaAnchoTitulo or (ANCHO - 120)) - Rs.MARGEN_CABECERA
 	for _, otra in ipairs(cortas or { corta }) do
 		if K.AnchoTexto(c.Sub) <= tope then break end
 		if otra ~= linea then
@@ -3439,7 +3462,7 @@ local function cabecera(g, v, hecha)
 		end
 	end
 	-- 1.3.8: terminada y sin lugar para los pasos: solo «Terminada».
-	if hecha and linea ~= L["Terminada"] and K.AnchoTexto(c.Sub) > (c.alfaAnchoTitulo or (ANCHO - 120)) then
+	if hecha and linea ~= L["Terminada"] and K.AnchoTexto(c.Sub) > tope then
 		linea = L["Terminada"]
 		K.Escribir(c.Sub, linea)
 	end

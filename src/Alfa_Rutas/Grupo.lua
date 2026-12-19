@@ -182,6 +182,11 @@ local function avisoElite(v, live)
 	if puede then
 		d.uno = { L["Llamar a la manada"], function() Gr.Llamar() entendido() end }
 		d.dos = { L["Entendido"], entendido }
+	elseif tonumber(el.quest) and AlfaRuta and AlfaRuta.PedirGrupo then
+		-- 1.8.5: sin nadie de la manada cerca, «Mejor no ir sin compañía» solo traía «Entendido» (un callejón sin
+		-- salida). Ahora «Pedir grupo» deja el mensaje escrito en tu caja del chat (N.PedirGrupo; tú das Intro).
+		d.uno = { L["Pedir grupo"], function() AlfaRuta.PedirGrupo(tonumber(el.quest)) entendido() end }
+		d.dos = { L["Entendido"], entendido }
 	else
 		d.uno = { L["Entendido"], entendido }
 	end
