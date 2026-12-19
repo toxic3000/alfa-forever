@@ -1,0 +1,13 @@
+{
+  "%s (tú)": "%s (나)",
+  "A tu grupo le falta un tanque": "파티에 탱커가 필요해요",
+  "A tu grupo le falta un sanador": "파티에 힐러가 필요해요",
+  "Pedir un tanque": "탱커 구하기",
+  "Pedir un sanador": "힐러 구하기",
+  "un tanque": "탱커",
+  "un sanador": "힐러",
+  "Nos falta %s para %s en %s. ¡Susúrrame!": "%s이(가) 필요합니다: %s, %s. 귓속말 주세요!",
+  "Nos falta %s para %s. ¡Susúrrame!": "%s이(가) 필요합니다: %s. 귓속말 주세요!",
+  "Tu grupo ya está completo: no cabe nadie más.": "파티가 이미 가득 찼어요. 더 들어올 자리가 없어요.",
+  "Sin Alfa: %s": "알파 없음: %s"
+}

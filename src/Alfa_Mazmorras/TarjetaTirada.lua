@@ -220,6 +220,14 @@ local function contenido(e, cupo)
 				cuenta = L["%d todavía no eligen"], cuentaUno = L["%d todavía no elige"] }
 		end
 	end
+	-- 1.8.8 (grupo, M2): en una banda de 40 tu fila no se queda en «y N más»: va justo después de quien gana.
+	for i, p in ipairs(eligen) do
+		if p.yo and i > 1 and not p.g then
+			table.remove(eligen, i)
+			table.insert(eligen, (eligen[1] and eligen[1].g) and 2 or 1, p)
+			break
+		end
+	end
 	local filas = {}
 	-- Lo que cabe: las elecciones primero; si todos los que pasaron no caben, van en una línea.
 	local libres = cupo - #extra - (espera and 1 or 0)

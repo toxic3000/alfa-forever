@@ -177,6 +177,23 @@ local function repintar(l)
 		y = y + h + 2
 	end
 	for i = #l + 1, #F.filas do F.filas[i]:Hide() end
+	-- 1.8.8 (grupo, M12): una línea con quienes del grupo no usan Alfa (o no comparten), para que no parezca que faltan
+	local sin = G() and G().SinAlfa and G().SinAlfa() or {}
+	if #sin > 0 then
+		if not F.Pie then
+			F.Pie = K.Texto(F, "pequeno", "textoTenue")
+			F.Pie:SetJustifyH("LEFT")
+		end
+		K.Escribir(F.Pie, string.format(L["Sin Alfa: %s"], concat(sin, ", ")))
+		F.Pie:ClearAllPoints()
+		F.Pie:SetPoint("TOPLEFT", F, "TOPLEFT", MARGEN, -y)
+		F.Pie:SetWidth(ANCHO - MARGEN * 2)
+		if K.Encajar then K.Encajar(F.Pie, ANCHO - MARGEN * 2, { "pequeno" }) end
+		F.Pie:Show()
+		y = y + (K.AlDia(F.Pie):GetStringHeight() or 11) + 4
+	elseif F.Pie then
+		F.Pie:Hide()
+	end
 	F:SetHeight(floor(y + MARGEN - 2 + 0.5))
 	if Gp.Atenuar then Gp.Atenuar() end -- (una fila nueva en combate tampoco toma el ratón)
 end

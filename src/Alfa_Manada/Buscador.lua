@@ -80,6 +80,7 @@ Bu.MOTIVOS = {
 	red = "Ahora no se puede hablar con la manada. Prueba en un rato.",
 	mision = "No sé qué misión es esta.",
 	anuncio = "Ya la anunciaste hace poco: espera unos minutos.",
+	lleno = "Tu grupo ya está completo: no cabe nadie más.",
 }
 function Bu.Motivo(por)
 	local t = Bu.MOTIVOS[por]
@@ -189,11 +190,35 @@ function Bu.Espera()
 	return falta > 0 and math.ceil(falta) or 0
 end
 
+-- 1.8.8 (grupo, M9): con 5 en el grupo (no banda) buscar a otros no sirve: no cabe nadie y la manada recibiría un
+-- mensaje de balde.
+local function grupoLleno()
+	local g, r = rawget(_G, "IsInGroup"), rawget(_G, "IsInRaid")
+	if not (g and N.Si(g())) or (r and N.Si(r())) then return false end
+	return (N.LeerNumero(rawget(_G, "GetNumGroupMembers") and GetNumGroupMembers(), 0) or 0) >= 5
+end
+Bu.GrupoLleno = grupoLleno
+
 local function puedePreguntar(q)
 	if not q or q <= 0 then return false, "mision" end
 	if not activo() then return false, "compartir" end
 	if U.EnInstancia() then return false, "instancia" end
+	if grupoLleno() then return false, "lleno" end
 	return true
+end
+
+-- 1.8.8 (grupo, M10): quien ya va en tu grupo no es una respuesta: no hay a quién invitar.
+local function enMiGrupo(destino)
+	local C = N.Cliente
+	if not (C and C.RemitenteEs and type(destino) == "string") then return false end
+	if C.RemitenteEs(destino, "player") then return true end
+	local g = rawget(_G, "IsInGroup")
+	if not (g and N.Si(g())) then return false end
+	local n = N.LeerNumero(rawget(_G, "GetNumSubgroupMembers") and GetNumSubgroupMembers(), 0) or 0
+	for i = 1, math.min(n, 4) do
+		if C.RemitenteEs(destino, "party" .. i) then return true end
+	end
+	return false
 end
 
 local function preguntar(q, anuncio)
@@ -382,7 +407,7 @@ function Bu.Resultados()
 	if not c then return out end
 	local Ca = M.Callados
 	for clave, r in pairs(c.respuestas) do
-		if not (Ca and Ca.Esta and Ca.Esta(clave)) then
+		if not (Ca and Ca.Esta and Ca.Esta(clave)) and not enMiGrupo(r.destino) then
 			local lugar, yd, nombreZona = Bu.DondeEsta(clave, r.zona)
 			r.lugar, r.yardas, r.nombreZona = lugar, yd, nombreZona
 			r.mas = masContigo(r.destino, c.q)

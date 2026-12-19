@@ -1,0 +1,13 @@
+{
+  "%s (tú)": "%s (toi)",
+  "A tu grupo le falta un tanque": "Il manque un tank à ton groupe",
+  "A tu grupo le falta un sanador": "Il manque un soigneur à ton groupe",
+  "Pedir un tanque": "Chercher un tank",
+  "Pedir un sanador": "Chercher un soigneur",
+  "un tanque": "un tank",
+  "un sanador": "un soigneur",
+  "Nos falta %s para %s en %s. ¡Susúrrame!": "Il nous manque %s pour %s à %s. Chuchote-moi !",
+  "Nos falta %s para %s. ¡Susúrrame!": "Il nous manque %s pour %s. Chuchote-moi !",
+  "Tu grupo ya está completo: no cabe nadie más.": "Ton groupe est déjà complet : il n'y a plus de place.",
+  "Sin Alfa: %s": "Sans Alfa : %s"
+}

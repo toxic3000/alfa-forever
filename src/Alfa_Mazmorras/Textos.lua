@@ -634,6 +634,10 @@ M.EN["Esta vez el medidor del juego no trae a nadie. Revisa que esté encendido 
 M.EN["Al centro"] = "Center stage"
 M.EN["Lugar %d"] = "Spot %d"
 M.EN["%s (tú)"] = "%s (you)"
+M.EN["A tu grupo le falta un tanque"] = "Your group needs a tank"
+M.EN["A tu grupo le falta un sanador"] = "Your group needs a healer"
+M.EN["Pedir un tanque"] = "Ask for a tank"
+M.EN["Pedir un sanador"] = "Ask for a healer"
 M.EN["También: %s"] = "Also: %s"
 M.EN["El podio se abre al salir de combate."] = "The podium opens once you leave combat."
 M.EN["Todavía no hay podio: termina una mazmorra o un campo de batalla con tu grupo."] = "No podium yet: finish a dungeon or a battleground with your group."
@@ -966,3 +970,5 @@ M.EN["Junto a la ventana de tirada del juego, quién eligió dado, moneda o pas�
 M.EN["Ver todas"] = "See all"
 -- 1.8.2 (frente 2, «Pedir grupo» en «Todavía vas solo»: Cotejo.lua)
 M.EN["Pedir grupo"] = "Ask for a group"
+-- 1.8.8 (frente grupo): tiradas de banda
+M.EN["%s (tú)"] = "%s (you)"

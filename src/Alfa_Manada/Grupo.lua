@@ -445,8 +445,10 @@ local function conectado(u)
 	return c ~= false
 end
 
+local llegada = {} -- 1.8.8 (grupo, M12): cuándo vimos llegar a cada quien (para no decir «sin Alfa» antes de que pueda contestar)
 local function olvidarTodo()
 	local habia = next(miembros) ~= nil or next(lista) ~= nil
+	llegada = {}
 	lista, unidades, hablo, miembros, mandado = {}, {}, {}, {}, {}
 	compartido, debe, holaDebe, holaVeces, quienMandado, pasoMandado = false, nil, false, 0, nil, nil
 	if habia then avisarCambio() end
@@ -472,6 +474,7 @@ local function leerLista()
 			if conectado(u) then
 				nueva[clave] = corto or clave
 				if not lista[clave] then
+					llegada[clave] = ahora()
 					gano = true
 					if not hablo[clave] then nuevo = true end
 				end
@@ -730,6 +733,25 @@ function G.Hablo(nombre)
 	return hablo[nombre] == true
 end
 
+-- 1.8.8 (grupo, M12): quienes van en tu grupo, conectados, y no han dicho que usan Alfa (12 s después de llegar: el
+-- saludo tarda de 3 a 6 s en ir y venir). Nada de esto sale del grupo: son nombres que el juego ya te da.
+G.ESPERA_SIN_ALFA = 12
+function G.SinAlfa()
+	local out = {}
+	if not enGrupo() or motorParty() then return out end
+	local n = GetNumSubgroupMembers and GetNumSubgroupMembers() or 0
+	if secreto(n) then return out end
+	for i = 1, n do
+		local u = "party" .. i
+		local clave, corto = nombreDe(u)
+		if clave and conectado(u) and not hablo[clave] and llegada[clave]
+			and ahora() - llegada[clave] >= G.ESPERA_SIN_ALFA then
+			out[#out + 1] = corto or clave
+		end
+	end
+	return out
+end
+
 function G.TodosConAlfa()
 	local P = motorParty()
 	if P and P.AllRunAlfa then return P.AllRunAlfa() and true or false end
@@ -880,5 +902,5 @@ function G.Olvidar() olvidarTodo() dichos = {} antesShare = nil end
 
 AlfaGrupo = {
 	Activo = G.Activo, Miembros = G.Miembros, Progreso = G.Progreso, Lista = G.Lista, TodosConAlfa = G.TodosConAlfa,
-	Hablo = G.Hablo, Necesitan = G.Necesitan, TextoNecesita = G.TextoNecesita, Diagnostico = G.Diagnostico,
+	Hablo = G.Hablo, SinAlfa = G.SinAlfa, Necesitan = G.Necesitan, TextoNecesita = G.TextoNecesita, Diagnostico = G.Diagnostico,
 }

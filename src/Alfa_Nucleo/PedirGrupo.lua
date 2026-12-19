@@ -49,8 +49,63 @@ function Pg.Zona(mapa)
 	return N.Texto(info.name)
 end
 
+-- 1.8.8 (grupo, M7): el papel que le falta a tu grupo (de 2 a 4 personas; en banda o con 5 no se pide nada).
+-- Primero lo que dice el juego (UnitGroupRolesAssigned: TANK, HEALER, DAMAGER); quien no tiene papel puesto cuenta por
+-- su clase: quien puede tanquear (guerrero, paladín, druida) o sanar (sacerdote, paladín, druida, chamán).
+-- -> "tanque" | "sanador" | nil. Una sola cuenta: Mazmorras la usa para ofrecer «Pedir un tanque».
+local PUEDE = {
+	tanque = { WARRIOR = true, PALADIN = true, DRUID = true },
+	sanador = { PRIEST = true, PALADIN = true, DRUID = true, SHAMAN = true },
+}
+local ROL = { tanque = "TANK", sanador = "HEALER" }
+function Pg.Falta()
+	local grupo, banda = rawget(_G, "IsInGroup"), rawget(_G, "IsInRaid")
+	if not (grupo and N.Si(grupo())) or (banda and N.Si(banda())) then return nil end
+	local n = N.LeerNumero(rawget(_G, "GetNumSubgroupMembers") and GetNumSubgroupMembers(), 0) or 0
+	if n < 1 or n >= 4 then return nil end
+	local hay = { tanque = false, sanador = false }
+	for i = 0, n do
+		local u = i == 0 and "player" or ("party" .. i)
+		local rol
+		local f = rawget(_G, "UnitGroupRolesAssigned")
+		if f then
+			local ok, r = pcall(f, u)
+			r = ok and N.Texto(r) or nil
+			if r and r ~= "NONE" then rol = r end
+		end
+		local clase
+		if not rol then
+			local ok, _, c = pcall(UnitClass, u)
+			clase = ok and N.Texto(c) or nil
+		end
+		for papel in pairs(hay) do
+			if rol then
+				if rol == ROL[papel] then hay[papel] = true end
+			elseif clase and PUEDE[papel][clase] then
+				hay[papel] = true
+			end
+		end
+	end
+	if not hay.tanque then return "tanque" end
+	if not hay.sanador then return "sanador" end
+	return nil
+end
+
 function Pg.Texto(o)
 	if type(o) ~= "table" then return nil end
+	if o.falta and N.Texto(o.mazmorra) then
+		-- «Nos falta un tanque para [mazmorra] en [zona]. ¡Susúrrame!» (el papel que le falta a tu grupo)
+		local T = L()
+		local rol = o.falta == "sanador" and T["un sanador"] or T["un tanque"]
+		local zona = o.zona
+		if type(zona) == "number" then zona = Pg.Zona(zona) end
+		zona = N.Texto(zona)
+		if zona then
+			local s = format(T["Nos falta %s para %s en %s. ¡Susúrrame!"], rol, o.mazmorra, zona)
+			if #s <= Pg.TOPE then return s end
+		end
+		return format(T["Nos falta %s para %s. ¡Susúrrame!"], rol, o.mazmorra)
+	end
 	local que
 	if o.qid then que = enlaceMision(tonumber(o.qid))
 	elseif N.Texto(o.mazmorra) then que = o.mazmorra end

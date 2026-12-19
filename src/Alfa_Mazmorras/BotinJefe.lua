@@ -246,7 +246,7 @@ function Be.Visto(mapa, enc)
 	if type(r) ~= "table" or (mapa and r.m ~= tonumber(mapa)) then return nil end
 	local out = {}
 	for id, o in pairs(r) do
-		if type(id) == "number" and type(o) == "table" then out[#out + 1] = { id = id, n = tonumber(o.n) or 0, q = o.q } end
+		if type(id) == "number" and type(o) == "table" then out[#out + 1] = { id = id, n = tonumber(o.n) or 0, q = o.q, u = tonumber(o.u) or nil } end
 	end
 	sort(out, function(a, b) if a.n ~= b.n then return a.n > b.n end return a.id < b.id end)
 	return { k = tonumber(r.k) or 0, objetos = out }

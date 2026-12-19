@@ -1,0 +1,13 @@
+{
+  "%s (tú)": "%s(你)",
+  "A tu grupo le falta un tanque": "你的队伍缺一名坦克",
+  "A tu grupo le falta un sanador": "你的队伍缺一名治疗",
+  "Pedir un tanque": "找坦克",
+  "Pedir un sanador": "找治疗",
+  "un tanque": "一名坦克",
+  "un sanador": "一名治疗",
+  "Nos falta %s para %s en %s. ¡Susúrrame!": "我们缺%s,去%s(%s)。请密语我!",
+  "Nos falta %s para %s. ¡Susúrrame!": "我们缺%s,去%s。请密语我!",
+  "Tu grupo ya está completo: no cabe nadie más.": "你的队伍已经满员,没有空位了。",
+  "Sin Alfa: %s": "没有 Alfa:%s"
+}

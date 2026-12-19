@@ -743,3 +743,8 @@ M.EN["Vas en grupo: si alguien lleva una misión que tú puedes tomar, pídesela
 M.EN["Vas en grupo: mira si distingues a cada quien por su color y dímelo en /alfa confirmar."] = "You are in a group: see if you can tell everyone apart by color and tell me in /alfa confirmar."
 -- 1.8.3 (oro): oro, el 40 y tus oficios
 M.EN["Lo que usas sin abrir su página: %s"] = "What you use without opening its page: %s"
+-- 1.8.8 (frente grupo, M7): el papel que le falta a tu grupo
+M.EN["un tanque"] = "a tank"
+M.EN["un sanador"] = "a healer"
+M.EN["Nos falta %s para %s en %s. ¡Susúrrame!"] = "We need %s for %s in %s. Whisper me!"
+M.EN["Nos falta %s para %s. ¡Susúrrame!"] = "We need %s for %s. Whisper me!"

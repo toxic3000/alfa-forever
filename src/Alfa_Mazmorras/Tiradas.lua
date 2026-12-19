@@ -358,7 +358,12 @@ end
 ---------------------------------------------------------------------------
 -- Fuente 1: la ventana de tirada del juego (START_LOOT_ROLL)
 ---------------------------------------------------------------------------
+-- 1.8.8 (grupo, M3): con 4 objetos a la vez en una banda de 40 se leían 160 nombres; ahora una sola lectura por
+-- segundo (y de nuevo al cambiar el grupo): el mismo dato no se pregunta dos veces.
+local cacheGrupo, cacheHasta
 local function grupoActual()
+	local ya = reloj()
+	if cacheGrupo and ya < cacheHasta then return cacheGrupo end
 	local out = {}
 	local function una(u)
 		if not N.SiJuego(rawget(_G, "UnitExists"), u) then return end
@@ -374,8 +379,10 @@ local function grupoActual()
 		local n = N.LeerNumero(D.Llamar(rawget(_G, "GetNumSubgroupMembers"))) or 0
 		for i = 1, math.min(n, 4) do una("party" .. i) end
 	end
+	cacheGrupo, cacheHasta = out, ya + 1
 	return out
 end
+N.Evento("GROUP_ROSTER_UPDATE", function() cacheGrupo = nil end)
 
 function Ti.Ventana(rollID, rollTime)
 	rollID = N.LeerNumero(rollID)
@@ -628,8 +635,9 @@ function Ti.Vivo(e) return vivos[e] end
 function Ti.Jugadores(e)
 	local js = leer(e)
 	local out = {}
+	local yo = miNombre() -- 1.8.8 (grupo, M2): cada fila dice si es la tuya (una sola cuenta; la tarjeta y la vista la leen)
 	for _, p in ipairs(js.lista) do
-		out[#out + 1] = { n = p.n, c = p.c, el = p.el, x = p.x, g = (e.g == p.n) or nil }
+		out[#out + 1] = { n = p.n, c = p.c, el = p.el, x = p.x, g = (e.g == p.n) or nil, yo = (yo ~= nil and p.n == yo) or nil }
 	end
 	sort(out, orden)
 	return out

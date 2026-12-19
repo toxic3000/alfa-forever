@@ -89,7 +89,7 @@ local function deLoVisto(t, mapa, enc, nombre, npc)
 	for _, o in ipairs(v and v.objetos or {}) do
 		local k = math.max(v.k, o.n)
 		poner(t, { id = o.id, pct = 0, enc = enc, jefe = nombre, n = 1, de = 1, conviene = 0,
-			npc = npc, visto = { n = o.n, k = k }, orden = k > 0 and o.n / k / 100 or 0 })
+			npc = npc, visto = { n = o.n, k = k, u = o.u }, orden = k > 0 and o.n / k / 100 or 0 })
 	end
 end
 
@@ -140,7 +140,14 @@ function Jb.Linea(o)
 	local quien = nombreDe(o.npc, o.jefe)
 	local s = quien and format(L["Lo suelta %s"], quien) or L["Sin saber de qué jefe"]
 	local v = o.visto
-	if v and v.n > 0 then s = s .. M.SEP .. format(L["visto en %d de %d veces"], v.n, v.k) end
+	if v and v.n > 0 then
+		s = s .. M.SEP .. format(L["visto en %d de %d veces"], v.n, v.k)
+		-- 1.8.8 (grupo, BJ1): y cuándo fue la última, si ya pasó un día o más (el mismo día no dice nada)
+		local C = N.Cliente
+		local ahora = C and C.Ahora and C.Ahora()
+		local dias = (v.u and v.u > 0 and ahora) and math.floor((ahora - v.u) / 86400) or 0
+		if dias >= 1 then s = s .. M.SEP .. format(dias == 1 and L["hace %d día"] or L["hace %d días"], dias) end
+	end
 	return s
 end
 
