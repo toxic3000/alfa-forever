@@ -1755,3 +1755,8 @@ M.EN["Mis misiones: cada una con su nivel en color, «Ir» en cada zona y las gr
 M.EN["En el mapa, una sola capa para quien te da misiones, dónde caíste hoy y la lupa entiende coordenadas como «45 60». Tras abrirlo, los élites rojos también en el minimapa."] = "On the map, one layer for quest givers, where you died today, and the search understands coordinates like «45 60». Once you open it, red elites also show on the minimap."
 M.EN["Botín por jefe en la Enciclopedia: elige la banda y el jefe, o busca. En las bandas nuevas se llena solo con lo que cae en la tuya."] = "Loot by boss in the Encyclopedia: pick the raid and the boss, or search. In the new raids it fills in by itself with what drops in yours."
 M.EN["Lya: en el nivel 40 te ofrece el plan de tu primera montura y, si vas solo a una mazmorra, te da consejos para uno y el nivel del jefe que te ganó."] = "Lya: at level 40 she offers your first mount plan, and if you enter a dungeon alone she gives solo tips and the level of the boss that beat you."
+-- 1.8.9 (1): una tecla para abrir Alfa, ofrecida una vez
+M.EN["Abre Alfa con una tecla"] = "Open Alfa with a key"
+M.EN["La abres siempre desde el minimapa. También puedes abrirla con %s, una tecla libre."] = "You always open it from the minimap. You can also open it with %s, a free key."
+M.EN["Usar esa"] = "Use that one"
+M.EN["Otra"] = "Another"

@@ -23,6 +23,7 @@ Dia.lua
 Momentos.lua
 Guia.lua
 Aprende.lua
+Hablo.lua
 Oficios.lua
 TuHistoria.lua
 Temporada.lua

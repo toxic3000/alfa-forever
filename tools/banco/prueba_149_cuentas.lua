@@ -48,6 +48,29 @@ if FASE == "1" or FASE == "2" then
     end
   end)
 
+  -- 1.8.9 (batería): y juega un rato con esa cuenta: media hora, las páginas más usadas abiertas y una vuelta de todos los
+  -- relojes por minuto. Sin un error, y Lya no habla de más: «menos es más» (como mucho TOPE_GLOBOS globos solos).
+  if FASE == "1" then
+    PASO("juega media hora con esta cuenta sin un error", function()
+      local Ly = NS_OF and NS_OF("Alfa_Lya")
+      local globos = 0
+      local UI = Ly and Ly.UI
+      local hablar = UI and UI.Hablar
+      if hablar then UI.Hablar = function(c, ...) if type(c) == "table" and not c.pedido then globos = globos + 1 end return hablar(c, ...) end end
+      local antes = #ERRORS
+      for _, pagina in ipairs({ "inicio", "planes", "rutas", "manada", "lya" }) do
+        local ok, e = pcall(N.Abrir, pagina)
+        if not ok then NOTE("abrir " .. pagina, e) end
+        RUN_TIMERS(2)
+      end
+      for _ = 1, 6 do TIEMPO(300) RUN_TIMERS(1) end
+      if hablar then UI.Hablar = hablar end
+      print("globos de Lya sin pedirlos en 30 min:", globos, "cuenta:", CUENTA)
+      REVISA(#ERRORS == antes, (#ERRORS - antes) .. " errores al jugar media hora con la cuenta " .. CUENTA)
+      REVISA(globos <= 6, "Lya dijo " .. globos .. " globos solos en 30 minutos con la cuenta " .. CUENTA .. " (tope 6)")
+    end)
+  end
+
   PASO("R9: la huella no da una falsa alarma", function()
     REVISA(N.DatosDanados() == nil, "con la cuenta " .. CUENTA .. " dijo que los datos llegaron dañados")
     if FASE == "2" then

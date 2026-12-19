@@ -1,0 +1,14 @@
+{
+ "Abre Alfa con una tecla": "Открывай Alfa одной клавишей",
+ "La abres siempre desde el minimapa. También puedes abrirla con %s, una tecla libre.": "Ты всегда открываешь её через миникарту. Её можно открывать и клавишей %s — она свободна.",
+ "Alfa tiene %d cosas que el juego no puede guardar (la primera: %s, %s).": "У Alfa есть %d вещей, которые игра не может сохранить (первая: %s, %s).",
+ "Algo no se puede guardar": "Кое-что нельзя сохранить",
+ "Ver las fallas": "Посмотреть проблемы",
+ "La última vez no se guardó todo": "В прошлый раз сохранилось не всё",
+ "El juego se cerró antes de guardar y Alfa no vio %s de lo que jugaste. Lo que guardaste antes sigue ahí.": "Игра закрылась до сохранения, и Alfa не увидела %s твоей игры. То, что ты сохранил раньше, на месте.",
+ "Ver qué pasó": "Посмотреть, что случилось",
+ "¿Te hablo mucho? Puedo decirte solo lo importante.": "Я слишком много болтаю? Могу говорить только о важном.",
+ "Solo lo importante": "Только важное",
+ "Listo. Si me extrañas, vuelve a «Acompáñame» en mi página.": "Готово. Если соскучишься, вернись к «Будь рядом» на моей странице.",
+ "Así está bien": "Так хорошо"
+}

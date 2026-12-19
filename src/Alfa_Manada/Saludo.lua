@@ -59,12 +59,23 @@ function Sa.Texto()
 	return format(L["Andan conectados: %s."], texto)
 end
 
+-- 1.8.9 (10): con /reload la variable de abajo vuelve a false y el saludo salía otra vez a los 30 s. Ahora también se
+-- anota cuándo se dijo (por personaje) y no se repite en SALUDO_HORAS horas: es el mismo rato de juego.
+local SALUDO_HORAS = 3
 local dicho = false
+local function reciente()
+	local d = N.DatosPersonaje(ID)
+	local t = type(d) == "table" and tonumber(d.saludoEn) or nil
+	local ahora = time and time() or 0
+	return t ~= nil and ahora >= t and ahora - t < SALUDO_HORAS * 3600
+end
 function Sa.Decir()
-	if dicho or not encendido() then return false end
+	if dicho or reciente() or not encendido() then return false end
 	local texto = Sa.Texto()
 	if not texto then return false end
 	dicho = true
+	local d = N.DatosPersonaje(ID)
+	if type(d) == "table" then d.saludoEn = time and time() or nil end
 	local K = N.Kit
 	local o = { titulo = L["La manada te saluda"], texto = texto, icono = "ic-manada", duracion = 12, detalle = true }
 	if M.U and M.U.Aviso then M.U.Aviso(o) else U.Decir(o.titulo .. " " .. texto) end
@@ -72,7 +83,13 @@ function Sa.Decir()
 end
 
 -- Para el banco.
-function Sa.Olvidar() dicho = false end
+function Sa.Olvidar()
+	dicho = false
+	local d = N.DatosPersonaje(ID)
+	if type(d) == "table" then d.saludoEn = nil end
+end
+-- (como un /reload: la variable de este archivo se pierde, lo guardado no)
+function Sa.Recargar() dicho = false end
 
 local function pedirLista()
 	local GI = C_GuildInfo
@@ -81,7 +98,7 @@ local function pedirLista()
 end
 
 local function intentar(intento)
-	if dicho or not encendido() or not U.EnHermandad() then return end
+	if dicho or reciente() or not encendido() or not U.EnHermandad() then return end
 	-- En combate, en un rato (nada se abre en medio de una pelea).
 	if (InCombatLockdown and InCombatLockdown()) or (intento == 1 and select(2, Sa.Lista()) == 0) then
 		if intento < 3 then

@@ -2498,3 +2498,8 @@ M.EN["%d misiones listas para entregar"] = "%d quests ready to turn in"
 M.EN["Descubriste a %s"] = "You discovered %s"
 -- 1.8.0 (Voz.lua: varias misiones listas, con sus nombres)
 M.EN["%d listas: %s"] = "%d ready: %s"
+-- 1.8.9 (4): «¿Te hablo mucho?»
+M.EN["¿Te hablo mucho? Puedo decirte solo lo importante."] = "Do I talk too much? I can tell you only the important things."
+M.EN["Solo lo importante"] = "Only the important things"
+M.EN["Listo. Si me extrañas, vuelve a «Acompáñame» en mi página."] = "Done. If you miss me, switch back to «Keep me company» on my page."
+M.EN["Así está bien"] = "This is fine"

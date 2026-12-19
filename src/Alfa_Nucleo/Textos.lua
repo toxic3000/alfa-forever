@@ -639,7 +639,13 @@ M.EN["Alfa aún no tiene con qué comparar: lo sabrá la próxima vez que entres
 M.EN["Alfa lo sabe unos segundos después de entrar, cuando el juego le da tu tiempo jugado."] = "Alfa knows a few seconds after you log in, when the game gives it your played time."
 M.EN["1. Juega unos minutos y sal del juego como siempre.\n2. Entra otra vez y abre /alfa confirmar.\nFunciona si: este punto dice que tu última salida se guardó bien. Si cierras el juego a la fuerza (Administrador de tareas), al volver dice cuántos minutos no vio."] = "1. Play a few minutes and log out as usual.\n2. Log in again and open /alfa confirmar.\nWorks if: this item says your last logout was saved fine. If you force-close the game (Task Manager), when you come back it says how many minutes it missed."
 M.EN["Lo que Alfa guarda está sano: %d valores, %d KB."] = "What Alfa saves is healthy: %d values, %d KB."
-M.EN["Alfa tiene %d cosas que el juego no puede guardar (la primera: %s, %s). Escribe /alfa errores para copiarlas."] = "Alfa has %d things the game can't save (the first: %s, %s). Type /alfa errores to copy them."
+M.EN["Alfa tiene %d cosas que el juego no puede guardar (la primera: %s, %s)."] = "Alfa has %d things the game can't save (the first: %s, %s)."
+-- 1.8.9 (2, 9): lo que el guardado dice trae su botón
+M.EN["Algo no se puede guardar"] = "Something can't be saved"
+M.EN["Ver las fallas"] = "See the problems"
+M.EN["La última vez no se guardó todo"] = "Not everything was saved last time"
+M.EN["El juego se cerró antes de guardar y Alfa no vio %s de lo que jugaste. Lo que guardaste antes sigue ahí."] = "The game closed before saving and Alfa missed %s of what you played. What you saved before is still there."
+M.EN["Ver qué pasó"] = "See what happened"
 
 -- 1.5.9 (calma): Tranquilo, como viene Alfa
 M.EN["Callado: Alfa está en Tranquilo"] = "Silenced: Alfa is on Quiet"

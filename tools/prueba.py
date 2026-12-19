@@ -350,9 +350,20 @@ def _escena_sola(escena: str) -> tuple:
         carpeta = pathlib.Path(tempfile.mkdtemp(prefix="alfa_cuentas_"))
         salida, cortado = [], None
         try:
-            for c in cuentas:
+            # 1.8.9: y las de cada versión que no se guardó nunca (tools/cuentas_versiones.py: cuenta_actual con las
+            # migraciones de después sin hacer), que también entran, migran y juegan un rato.
+            try:
+                import cuentas_versiones
+                armadas = cuentas_versiones.armar(carpeta / "armadas")
+            except Exception as e:  # noqa: BLE001
+                armadas = []
+                salida.append(f"ERROR cuentas por versión: {e}")
+            for c in cuentas + armadas:
                 archivo = carpeta / c.name
-                shutil.copyfile(c, archivo)
+                if c.parent != carpeta / "armadas":
+                    shutil.copyfile(c, archivo)
+                else:
+                    archivo = c
                 for fase in ("1", "2"):
                     s, x = correr(escena, {"BANCO_GUARDADAS": str(archivo), "BANCO_FASE": fase, "BANCO_CUENTA": c.stem,
                                            "BANCO_REVISA_GUARDADO": "1"})  # 1.5.8: y el guardián de lo guardado
@@ -614,6 +625,13 @@ def g_datos_py() -> bool:
             print("CUENTAS", m)
         print(f"CUENTAS: {len(problemas_cuentas)} cuentas del banco con datos de alguien")
         malo = bool(problemas_cuentas) or malo
+        # 1.8.9: ¿hay una migración nueva sin su cuenta de versión?
+        import cuentas_versiones
+        problemas_versiones = cuentas_versiones.revisar()
+        for m in problemas_versiones:
+            print("CUENTAS-VERSIONES", m)
+        print(f"CUENTAS-VERSIONES: {len(problemas_versiones)} problemas con las cuentas de cada versión")
+        malo = bool(problemas_versiones) or malo
     except Exception as e:  # noqa: BLE001 (una herramienta rota no debe tumbar la prueba sin decirlo)
         print("DATOS.PY: no se pudo revisar:", e)
         malo = True

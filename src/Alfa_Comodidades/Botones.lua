@@ -1004,6 +1004,8 @@ local function teclaLibre()
 	end
 	return nil
 end
+-- 1.8.9 (1): la misma tecla libre le sirve a «Abrir Alfa» (Alfa_Bienvenida/Teclas.lua): una sola búsqueda de teclas libres.
+if type(AlfaComodidades) == "table" then AlfaComodidades.TeclaLibre = function() return teclaLibre() end end
 function Bt.RespondioTecla(como)
 	local d = N.Datos("comodidades")
 	d.teclaPasoRespuesta = como or "no"
