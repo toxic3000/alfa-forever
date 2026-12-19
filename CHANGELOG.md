@@ -1,5 +1,19 @@
 # Cambios de Alfa
 
+## 1.8.6 — (título) (19/12/2026)
+
+(Una línea de qué trae.)
+
+**Español**
+
+*Arreglos de lo que viste en el juego*
+- 
+
+**English**
+
+*Fixes for what you saw in the game*
+- 
+
 ## 1.8.5 — Misiones más finas (19/12/2026)
 
 Encontrar qué hacer es más fácil, y el recuadro te habla con una línea en vez de avisos que se van solos.
