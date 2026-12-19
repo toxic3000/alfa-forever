@@ -1,0 +1,23 @@
+{
+  "Clic: lo sigues (cambia lo que sigues ahora).": "클릭: 따라갑니다(지금 따라가는 대상이 바뀝니다).",
+  "Ponle una tecla a este botón: %s (libre)": "이 버튼에 단축키를 지정하세요: %s (사용 가능)",
+  "Usar esa": "이걸로",
+  "Otra": "다른 키",
+  "Curarte: %s": "치료: %s",
+  "Curarte": "치료",
+  "Botón para curarte": "치료 버튼",
+  "La mejor poción de vida o venda que llevas, junto a los botones del paso. En pelea se usa con un clic o su tecla; no se arma durante la pelea. Si no llevas nada, no se ve.": "가진 것 중 가장 좋은 체력 물약이나 붕대를 단계 버튼 옆에 둡니다. 전투 중에는 클릭이나 단축키로 쓰며, 전투 중에는 설정되지 않습니다. 없으면 보이지 않습니다.",
+  "¿Puedo con esto?": "감당할 수 있을까?",
+  "Al apuntar a un enemigo fuera de pelea, en su cuadro: cuántos hay cerca de él en pantalla, y en rojo si son más de los que aguantas. Necesita las placas de nombre de enemigos.": "전투 밖에서 적을 대상으로 잡으면 툴팁에 한 줄: 화면에서 그 주변에 몇 마리 있는지, 감당할 수 있는 수보다 많으면 빨간색. 적 이름표가 필요합니다.",
+  "Va solo": "혼자",
+  "nivel %s": "레벨 %s",
+  "con élite": "정예 포함",
+  "Cerca de él: %d": "주변: %d",
+  "peligroso": "위험",
+  "Lo que tu entrenador de clase ya te puede enseñar, de lo que Alfa vio en él.": "Alfa가 본 바로는 직업 훈련사가 이미 가르쳐 줄 수 있는 것.",
+  "¡ya puedes!": "이제 가능!",
+  "faltan %s": "%s 남음",
+  "faltan %s y %s de oro": "%s 및 골드 %s 남음",
+  "faltan %s de oro": "골드 %s 남음",
+  "Curarte con lo mejor que llevas": "가진 것 중 가장 좋은 것으로 치료"
+}

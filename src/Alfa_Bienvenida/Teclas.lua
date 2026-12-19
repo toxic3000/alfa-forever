@@ -75,7 +75,7 @@ Tc.GRUPOS = {
 }
 -- 1.7.9 (29): los botones del paso, en este orden (son de Comodidades: sin ella, en «Para toda Alfa»).
 Tc.PASO = { "CLICK AlfaQuestItemButton:LeftButton", "CLICK AlfaStepButton:LeftButton", "CLICK AlfaTargetButton:LeftButton",
-	"CLICK AlfaHearthButton:LeftButton", "CLICK AlfaRareButton:LeftButton" }
+	"CLICK AlfaHearthButton:LeftButton", "CLICK AlfaRareButton:LeftButton", "CLICK AlfaHealButton:LeftButton" }
 local enPaso = {}
 for i, a in ipairs(Tc.PASO) do enPaso[a] = i end
 local PREFIJOS = {

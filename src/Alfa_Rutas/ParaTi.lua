@@ -37,6 +37,15 @@
 --   Pt.Ir(fila) -> bool                 cambia lo que sigues: una misión o una cadena, su plan «Llegar a X»
 --       (AlfaRuta.Desbloquear); la mazmorra, «Prepárame» (AlfaMazmorras.Preparar); el oro, la vuelta de 30 min
 --       (AlfaRuta.Hacer.Rato). El recuadro y la flecha cambian juntos; al acabar vuelves a lo de antes.
+--   1.8.2 (7): «Su hora» (N.SuHora, Alfa_Nucleo/SuHora.lua) es lo que de verdad te funciona. Cada renglón de una
+--       actividad que ya mediste lleva fila.suHora = { act, xpHora, oroHora } (misión y cadena: «misiones»; mazmorra;
+--       oro: «caza»). Si en mazmorras haces Pt.VECES veces o más la experiencia de tus misiones, la mazmorra de tu
+--       nivel va arriba de «Subir de nivel» con fila.veces (y sale de «Mazmorras y oro»: nada repetido); «Mazmorras y
+--       oro» se ordena por el oro por hora que mediste. Sin nada medido todo sigue igual que en la 1.8.1.
+--   1.8.2 (8): lo que dijiste que no al quitar un plan (M.Rechazos.Ofrece) no sale: misión y cadena son «mision»,
+--       la mazmorra «mazmorra» y el oro «hacer».
+--   1.8.2 (10): Pt.PideGrupo(fila) -> bool (de élite o de grupo) y Pt.PedirGrupo(fila): «Busco grupo para [misión] en
+--       [zona]» en tu caja del chat (AlfaRuta.PedirGrupo / N.PedirGrupo; nunca se manda solo).
 --   Pt.Medidas() -> { calculos, pedidos, lecturas }     Pt.Olvidar() (el banco)
 --   aviso interno M.Avisar("PARATI"): hay algo nuevo que pintar.
 
@@ -59,6 +68,7 @@ Pt.ALTO = 3             -- «nivel alto (+N)» desde tantos niveles arriba del t
 Pt.ROJA = 4             -- una misión más alta que tu nivel + esto no sale (en rojo: casi imposible a solas)
 Pt.FINAL = 6            -- ni una cadena que acaba más arriba que tu nivel + esto (subes mientras la haces, no tanto)
 Pt.RECTA = 240          -- segundos: más cerca que esto, la línea recta basta
+Pt.VECES = 2            -- 1.8.2 (7): la mazmorra sube a «Subir de nivel» si ahí haces tantas veces la experiencia
 
 local I, T = M.Indice, M.Tareas
 local NADA = {}
@@ -541,6 +551,15 @@ end
 
 local function sigue(f) return not (f.qid and (I.EnRegistro(f.qid) or I.Hecha(f.qid) or (f.irA and f.irA ~= f.qid and I.Hecha(f.irA)))) end
 
+-- 1.8.2 (8): lo que dijiste que no (Rechazos.lua: lejos, difícil, ya no me interesa) no se vuelve a ofrecer.
+local FAMILIA = { mision = "mision", cadena = "mision", mazmorra = "mazmorra", oro = "hacer" }
+local function ofrece(f)
+	local Rz = M.Rechazos
+	if not (Rz and Rz.Ofrece) then return true end
+	return Rz.Ofrece({ familia = FAMILIA[f.tipo], clave = f.key or f.irA or f.qid, seg = f.seg, peligro = f.peligro })
+end
+local function visible(f) return sigue(f) and ofrece(f) end
+
 -- «Mazmorras y oro»: lo que ya saben Mazmorras y «¿Qué quieres hacer?» (nada se vuelve a calcular aquí).
 local MAZMORRAS = 3
 local function mazmorrasYOro()
@@ -591,13 +610,71 @@ local function mazmorrasYOro()
 	return out
 end
 
+---------------------------------------------------------------------------
+-- 1.8.2 (7): «Su hora», lo que de verdad te funciona (se lee al pintar; no se guarda nada aquí)
+---------------------------------------------------------------------------
+local ACTIVIDAD = { mision = "misiones", cadena = "misiones", mazmorra = "mazmorra", oro = "caza" }
+
+local function conSuHora(f)
+	local Sh = N.SuHora
+	local act = ACTIVIDAD[f.tipo]
+	f.suHora = nil
+	if not (type(Sh) == "table" and Sh.Ritmo and act) then return f end
+	local r = Sh.Ritmo(act)
+	if r and r.medido then f.suHora = { act = act, xpHora = r.xpHora, oroHora = r.oroHora } end
+	return f
+end
+
+-- -> cuántas veces más experiencia por hora haces en mazmorras que en misiones, si son Pt.VECES o más | nil
+local function vecesMazmorra()
+	local Sh = N.SuHora
+	local v = type(Sh) == "table" and Sh.Veces and Sh.Veces("mazmorra", "misiones") or nil
+	if v and v >= Pt.VECES then return v end
+	return nil
+end
+
+-- «Mazmorras y oro» con lo que mediste: lo que más oro por hora te da, primero (lo no medido conserva su lugar).
+local function porOroMedido(l)
+	for i, f in ipairs(l) do f.alfaOrden = i end
+	sort(l, function(a, b)
+		local oa = a.suHora and a.suHora.oroHora or -1
+		local ob = b.suHora and b.suHora.oroHora or -1
+		if oa ~= ob and oa >= 0 and ob >= 0 then return oa > ob end
+		return a.alfaOrden < b.alfaOrden
+	end)
+	for _, f in ipairs(l) do f.alfaOrden = nil end
+	return l
+end
+
 function Pt.Lista(filtro)
 	medidas.lecturas = medidas.lecturas + 1
-	if filtro == "oro" then return mazmorrasYOro(), Pt.Estado() end
+	local veces = (filtro == "oro" or filtro == "nivel") and vecesMazmorra() or nil
+	if filtro == "oro" then
+		local l = mazmorrasYOro()
+		local out = {}
+		local subio = false
+		for _, f in ipairs(l) do
+			-- (la que subió a «Subir de nivel» ya no se repite aquí)
+			if veces and not subio and f.tipo == "mazmorra" and ofrece(f) then subio = true
+			elseif ofrece(f) then out[#out + 1] = conSuHora(f) end
+		end
+		return porOroMedido(out), Pt.Estado()
+	end
 	local l = res and res.filtros and res.filtros[filtro]
 	if not l then return nil, Pt.Estado() end
 	local out = {}
-	for _, f in ipairs(l) do if sigue(f) then out[#out + 1] = f end end
+	if veces then
+		for _, f in ipairs(mazmorrasYOro()) do
+			if f.tipo == "mazmorra" and ofrece(f) then
+				f.veces = veces
+				out[1] = conSuHora(f)
+				break
+			end
+		end
+	end
+	for _, f in ipairs(l) do
+		if visible(f) then out[#out + 1] = conSuHora(f) end
+	end
 	return out, Pt.Estado()
 end
 
@@ -607,8 +684,14 @@ function Pt.Cuentas()
 		local l = res and res.filtros and res.filtros[k]
 		if l then
 			local n = 0
-			for _, f in ipairs(l) do if sigue(f) then n = n + 1 end end
+			for _, f in ipairs(l) do if visible(f) then n = n + 1 end end
 			out[k] = n
+		end
+	end
+	-- 1.8.2 (7): la mazmorra que subió a «Subir de nivel» cuenta ahí (la misma que pone Pt.Lista)
+	if out.nivel and vecesMazmorra() then
+		for _, f in ipairs(mazmorrasYOro()) do
+			if f.tipo == "mazmorra" and ofrece(f) then out.nivel = out.nivel + 1 break end
 		end
 	end
 	return out
@@ -637,6 +720,75 @@ function Pt.Ir(f)
 	if not (q and type(R) == "table" and type(R.Desbloquear) == "function") then return false end
 	R.Desbloquear(q)
 	return true
+end
+
+---------------------------------------------------------------------------
+-- 1.8.2 (6): «Para ti» donde ya miras. La misma lista, leída por el recuadro (una línea) y por Mis misiones (tres
+-- renglones): nada se cuenta otra vez aquí.
+---------------------------------------------------------------------------
+-- El título de un renglón (lo que ven la pestaña, el recuadro y Mis misiones).
+function Pt.Titulo(f)
+	if type(f) ~= "table" then return "" end
+	if f.tipo == "oro" then return f.titulo or L["Hacer oro un rato"] end
+	if f.tipo == "mazmorra" then return f.titulo or L["Una mazmorra"] end
+	return M.TituloMision(f.irA or f.qid)
+end
+
+-- Las n mejores de todas: la primera de cada filtro, en el orden de la pestaña (subir de nivel, objetos, cadenas,
+-- mazmorras y oro), y luego la segunda de cada uno. -> { fila, ... }, estado
+function Pt.Mejores(n)
+	n = tonumber(n) or 3
+	local out, vistas = {}, {}
+	local listas = {}
+	for i, k in ipairs({ "nivel", "objetos", "cadenas", "oro" }) do listas[i] = Pt.Lista(k) or {} end
+	for ronda = 1, 2 do
+		for _, l in ipairs(listas) do
+			local f = l[ronda]
+			if f and not vistas[f.clave] and #out < n then
+				vistas[f.clave] = true
+				out[#out + 1] = f
+			end
+		end
+	end
+	return out, Pt.Estado()
+end
+
+-- Una línea corta para el recuadro: «Monasterio Escarlata · 32-42 · 18 min».
+function Pt.Resumen(f)
+	if type(f) ~= "table" then return "" end
+	local partes = { Pt.Titulo(f) }
+	if f.lo and f.hi then partes[#partes + 1] = f.lo == f.hi and tostring(f.lo) or (f.lo .. "-" .. f.hi) end
+	if f.seg and f.seg < M.LEJOS then partes[#partes + 1] = M.Minutos(f.seg) end
+	return table.concat(partes, " \194\183 ")
+end
+
+-- «Ir» desde el recuadro o desde Mis misiones: el mismo que el de la pestaña (cambia lo que sigues).
+function Pt.IrDe(f, donde)
+	local Us = N.Uso
+	if Us and Us.Anotar then Us.Anotar("parati", "ir." .. tostring(donde or "otro")) end
+	return Pt.Ir(f)
+end
+
+---------------------------------------------------------------------------
+-- 1.8.2 (10): «Pedir grupo» en un renglón de élite o de grupo (una misión, una cadena o la mazmorra)
+---------------------------------------------------------------------------
+function Pt.PideGrupo(f)
+	if type(f) ~= "table" or f.tipo == "oro" then return false end
+	local p = f.peligro
+	return type(p) == "table" and (p.grupo or p.elite) and true or false
+end
+
+function Pt.PedirGrupo(f)
+	if not Pt.PideGrupo(f) then return false end
+	local zona = f.mapa and M.Zona(f.mapa) or nil
+	if f.tipo == "mazmorra" then
+		local Pg = N.PedirGrupo
+		return Pg and Pg.Escribir and Pg.Escribir({ mazmorra = f.titulo, zona = zona }) or false
+	end
+	local R = rawget(_G, "AlfaRuta")
+	local q = tonumber(f.qid)
+	if not (q and type(R) == "table" and type(R.PedirGrupo) == "function") then return false end
+	return R.PedirGrupo(q, zona)
 end
 
 Pt._ = { juzgar = juzgar, exacto = exacto } -- (el banco)

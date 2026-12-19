@@ -19,6 +19,7 @@
 --
 --   V.PedirCamino(c, x1, y1, x2, y2, op) -> r          V.CaminoDesde(r, px, py, out) -> pts, yd, i
 --   V.SoltarCamino(r)    V.VistaRecta(c, x1, y1, x2, y2) -> bool
+--   V.RehariaCamino(r, x1, y1, hasta) -> bool   (1.8.2: ¿volver a pedirlo buscaría algo? op.hasta de V.PedirCamino)
 --   V.CostoCaminar(c, x1, y1, x2, y2) -> yardas, exacto     V.MedirCaminatas(c, x2, y2, lista, fn)
 --   V.CostosVersion() -> n     V.BuscadorMedidas() -> { ... }
 --   (lo de antes, con el buscador nuevo por dentro) V.Sendero, V.Camino, V.FuenteCamino, V.SenderoMeta
@@ -43,6 +44,7 @@ local ADELANTE_ALC = 60    -- yd: al alcanzarte, se mira desde lo ya caminado ha
 local CORTA = 1200         -- yd en recta: se busca plano primero, con tope (barato y exacto: de 400 a 1 000 yd la
                            -- mediana son ~1 600 nodos contra los ~8 000 de los dos árboles de la búsqueda por niveles)
 local TOPE_CORTA = 6000    -- nodos de esa búsqueda plana corta (si no alcanza, por niveles)
+Bu.CORTA = CORTA           -- (1.8.2, 32: Seguir.lua carga antes las puertas de una caminata así de larga o más)
 local TOPE_PLANA = 300000  -- nodos de la búsqueda plana cuando no hay puertas (un paquete de antes)
 local MAX_PEDIDOS = 4      -- destinos recordados (el más viejo se suelta)
 local REINTENTO_SEG, REINTENTO_YD = 15, 25 -- un fallo se vuelve a buscar pasado esto y movido esto
@@ -258,11 +260,45 @@ function V.CaminoDesde(r, px, py, out, lejos)
 end
 
 -- ¿Estás cerca del camino de r? -> bool, yardas
-local function cercaDe(r, px, py)
+-- 1.8.2 (33): `hasta` (el tramo pts[hasta..hasta+3] por donde va la flecha, Seguidor.lua): solo cuenta lo ya caminado y
+-- ese tramo. Cerca de una parte de MÁS ADELANTE (cortaste una vuelta del camino) no es «en el camino» para la flecha: su
+-- seguidor no salta hacia adelante y te mandaba de regreso a la parte de antes mientras este «sí, estás cerca» hacía
+-- que pedir otro camino no buscara nada (prueba_182_rebuscas).
+local function cercaDe(r, px, py, hasta)
 	local pts = r.pts
 	if not (pts and #pts >= 4) then return false, huge end
+	if hasta then
+		local md = huge
+		for k = 1, min(hasta, #pts - 3), 2 do
+			local ax, ay, bx, by = pts[k], pts[k + 1], pts[k + 2], pts[k + 3]
+			local vx, vy = bx - ax, by - ay
+			local l2 = vx * vx + vy * vy
+			local t = l2 > 0 and ((px - ax) * vx + (py - ay) * vy) / l2 or 0
+			if t < 0 then t = 0 elseif t > 1 then t = 1 end
+			local d = yd(px, py, ax + vx * t, ay + vy * t)
+			if d <= ALCANCE then return true, d end
+			if d < md then md = d end
+		end
+		return false, md
+	end
 	local k, _, d = proyeccion(pts, px, py, 1)
 	return k ~= nil, d
+end
+
+-- 1.8.2 (33): ¿pedir otra vez un camino ya hallado, desde (x1, y1), lo rehace desde ahí? Una sola respuesta: la usa
+-- V.PedirCamino y la flecha antes de pedir (V.RehariaCamino, Seguir.lua). En el juego de Toxic la flecha «volvió a buscar»
+-- 4,5 veces por camino; en el banco, 22 de cada 27 de esas vueltas no buscaban nada: pedían lo mismo otra vez.
+local function rehace(r, x1, y1, hasta, ahora)
+	if ahora < (r.noRehacerHasta or 0) then return false end
+	-- (cerca del camino, pero desde otro piso junto a donde se buscó: bajo techo y el camino salió de
+	-- afuera, o al revés; p. ej. Entrañas bajo las ruinas: se rehace desde tu piso. Caminando, entrar a un
+	-- edificio lejos de la salida no cuenta)
+	local ad = Se.Adentro()
+	local d = r.desde
+	if ad ~= nil and r.adentroSalida ~= nil and ad ~= r.adentroSalida and d and yd(d.x, d.y, x1, y1) <= ALCANCE then
+		return true
+	end
+	return not cercaDe(r, x1, y1, hasta)
 end
 
 ---------------------------------------------------------------------------
@@ -927,7 +963,11 @@ rehacerSiToca = function(r)
 	if not u or P.Ahora() - u.en > REHACER_SEG or u.hecho then return end
 	u.hecho = true
 	if r.desde and r.desde.x == u.x and r.desde.y == u.y then return end
-	if not cercaDe(r, u.x, u.y) then empezar(r, u.x, u.y) end
+	if not cercaDe(r, u.x, u.y) then
+		-- (1.8.2, 33: una vuelta a buscar más, la de «llegó tarde»: Atorado.lua la cuenta aparte)
+		if P.Atorado then P.Atorado.Contar("reTarde") end
+		empezar(r, u.x, u.y)
+	end
 end
 
 ---------------------------------------------------------------------------
@@ -1005,17 +1045,7 @@ function V.PedirCamino(c, x1, y1, x2, y2, op)
 		return r
 	end
 	if r.estado == "listo" or r.estado == "forma" then
-		-- (cerca del camino, pero desde otro piso junto a donde se buscó: bajo techo y el camino salió de
-		-- afuera, o al revés; p. ej. Entrañas bajo las ruinas: se rehace desde tu piso. Caminando, entrar a un
-		-- edificio lejos de la salida no cuenta)
-		local otroPiso = false
-		local ad = Se.Adentro()
-		local d = r.desde
-		if ad ~= nil and r.adentroSalida ~= nil and ad ~= r.adentroSalida and d and yd(d.x, d.y, x1, y1) <= ALCANCE then
-			otroPiso = true
-		end
-		if (cercaDe(r, x1, y1) and not otroPiso) or ahora < (r.noRehacerHasta or 0) then return r end
-		empezar(r, x1, y1)
+		if rehace(r, x1, y1, op and tonumber(op.hasta), ahora) then empezar(r, x1, y1) end
 		return r
 	end
 	-- buscando sin trabajo (lo nuevo, o lo que esperó la pelea)
@@ -1025,6 +1055,15 @@ function V.PedirCamino(c, x1, y1, x2, y2, op)
 		empezar(r, x1, y1)
 	end
 	return r
+end
+
+-- 1.8.2 (33): ¿V.PedirCamino(…, { hasta = hasta }) desde (x1, y1) buscaría algo con el pedido r? Sin buscar ni tocar
+-- nada: la flecha lo pregunta antes de volver a pedir (Seguir.lua). Con uno en vuelo, no (al terminar, si ya no estás
+-- cerca, se rehace solo); sin camino o buscando, lo decide quien pregunta (sus esperas tras un fallo).
+function V.RehariaCamino(r, x1, y1, hasta)
+	if type(r) ~= "table" or r.soltado or r.trabajo then return false end
+	if r.estado ~= "listo" and r.estado ~= "forma" then return true end
+	return rehace(r, x1, y1, tonumber(hasta), P.Ahora())
 end
 
 -- Para el banco: termina ya lo que corre (sin cuadros)

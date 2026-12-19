@@ -9,8 +9,17 @@
 -- niveles propios toma los de su zona. Nunca en instancias ni en combate (lo
 -- de una pelea se dice al terminarla). Ajuste rutas.zonaPeligrosa.
 --
+-- 1.8.2 (14): antes y con salida. Este aviso (el que más le tocaba a Toxic) salía ya adentro. Ahora
+-- Alfa mira lo que tienes por delante cada 2 s (Pg.Adelante: el camino de la flecha, N.Viaje.CaminoFlecha,
+-- o sin flecha hacia donde vas) y avisa unos Pg.ADELANTE yd antes de cruzar, con «Una misión de tu nivel»
+-- (la más cercana de tu registro fuera de esa zona) o «Llévame a una zona de tu nivel». Al entrar ya no
+-- lo repite; si entras sin aviso (piedra, portal) sale el de siempre. KPI: rutas.peligroAvisos =
+-- { antes, dentro } (tools/leer_juego.py). «Llévame por otro lado» no está: la flecha no sabe rodear una
+-- zona (N.Viaje no tiene zonas prohibidas; notas en docs/notas-1.8.2/sobrevivir.md).
+--
 --   Peligro.Revisar() -> dijo, por qué   lo mira ahora (el banco lo llama)
 --   Peligro.Niveles(uiMapID) -> min, max, uiMapID de la zona | nil
+--   Peligro.Adelante() -> { zona, nombre, rango, yd } | nil, motivo   Peligro.MirarAdelante() -> dijo
 
 local ADDON, M = ...
 local L = M.L
@@ -119,10 +128,12 @@ function Pg.Revisar()
 		end
 		esperaAnuncio[zona] = nil
 		dichas[zona] = true
+		Pg.Contar("dentro") -- 1.8.2 (14): lo dijo el anuncio de la zona, ya adentro
 		return false, "dicha"
 	end
 	esperaAnuncio[zona] = nil
 	dichas[zona] = true
+	Pg.Contar("dentro") -- 1.8.2 (14): este llega ya adentro
 	local rango = lo == hi and tostring(lo) or (lo .. "–" .. hi)
 	-- 1.3.3: con salida: la guía que mejor te queda (Siguiente.lua) te lleva.
 	local o = { icono = "ic-aviso", tono = "aviso", duracion = 12 }
@@ -153,7 +164,7 @@ function Pg.Salida()
 end
 
 -- Para el banco.
-function Pg.Reiniciar() dichas, esperando, esperaAnuncio = {}, false, {} end
+function Pg.Reiniciar() dichas, esperando, esperaAnuncio = {}, false, {} if Pg.OlvidarAdelante then Pg.OlvidarAdelante() end end
 
 -- 1.3.8: el anuncio de zona peligrosa ofrece esta misma salida con un clic.
 if N then N.SalidaPeligro = function() return Pg.Salida() end end
@@ -500,6 +511,7 @@ function Pg.AvisarRiesgo(destinos, op)
 	local clave = tostring(op.clave or ("zona:" .. tostring(r.zona)))
 	if Pg.Dicho(clave) then return false end
 	anotar(clave)
+	Pg.Contar("antes") -- 1.8.2 (14)
 	if r.zona then
 		anotar("zona:" .. r.zona)
 		dichas[r.zona] = true -- (al llegar ya no lo repite)
@@ -524,6 +536,153 @@ function Pg.AvisarRiesgo(destinos, op)
 		} })
 	return true
 end
+
+---------------------------------------------------------------------------
+-- 1.8.2 (14): lo que tienes por delante
+---------------------------------------------------------------------------
+Pg.ADELANTE = 320       -- yd que se miran por delante (a pie, unos 45 s)
+Pg.PASO_ADELANTE = 80   -- yd entre punto y punto
+Pg.MOVERSE = 4          -- yd en un latido para saber hacia dónde vas (sin flecha)
+Pg.CADA = 2             -- s entre una mirada y otra
+
+function Pg.Contar(que)
+	local p = M.Personaje()
+	if type(p.peligroAvisos) ~= "table" then p.peligroAvisos = { antes = 0, dentro = 0 } end
+	p.peligroAvisos[que] = (tonumber(p.peligroAvisos[que]) or 0) + 1
+end
+
+local function si(f) return type(f) == "function" and N.SiJuego(f, "player") or false end
+
+local antes -- { c, x, y } de la mirada anterior
+
+-- Los puntos de adelante: el camino de la flecha (lo que falta: desde ti al punto que sigue y de ahí en
+-- adelante) o, sin él, la recta hacia donde te moviste en el último latido.
+Pg.SALTO = 60          -- yd en un latido: más es un salto (piedra, portal, pantalla de carga), no un rumbo
+local function puntosAdelante(c, x, y)
+	local out = {}
+	local V = N.Viaje
+	local g = V and type(V.CaminoFlecha) == "function" and V.CaminoFlecha() or nil
+	local pts = type(g) == "table" and g.c == c and g.pts or nil
+	if type(pts) == "table" and #pts >= 2 then
+		local sig = tonumber(g.sigue) or 1
+		local px, py, falta = x, y, Pg.ADELANTE
+		local resto = Pg.PASO_ADELANTE
+		for k = math.max(1, 2 * sig - 1), #pts - 1, 2 do
+			local qx, qy = pts[k], pts[k + 1]
+			local dx, dy = qx - px, qy - py
+			local d = sqrt(dx * dx + dy * dy)
+			local hecho = 0
+			while d - hecho >= resto and falta > 0 do
+				hecho = hecho + resto
+				falta = falta - resto
+				out[#out + 1] = { px + dx * hecho / d, py + dy * hecho / d }
+				resto = Pg.PASO_ADELANTE
+			end
+			if falta <= 0 then break end
+			resto = resto - (d - hecho)
+			px, py = qx, qy
+		end
+		if #out > 0 or #pts >= 4 then return out, "camino" end
+	end
+	if not (antes and antes.c == c) then return out, "quieto" end
+	local dx, dy = x - antes.x, y - antes.y
+	local d = sqrt(dx * dx + dy * dy)
+	if d < Pg.MOVERSE then return out, "quieto" end
+	if d > Pg.SALTO then return out, "salto" end
+	for paso = Pg.PASO_ADELANTE, Pg.ADELANTE, Pg.PASO_ADELANTE do
+		out[#out + 1] = { x + dx * paso / d, y + dy * paso / d }
+	end
+	return out, "rumbo"
+end
+
+function Pg.Adelante()
+	if N.Ajuste(M.ID .. ".zonaPeligrosa") == false then return nil, "apagado" end
+	if enInstancia() then return nil, "instancia" end
+	if enCombate() then return nil, "combate" end
+	if si(rawget(_G, "UnitOnTaxi")) then antes = nil return nil, "vuelo" end
+	if si(rawget(_G, "UnitIsDeadOrGhost")) or si(rawget(_G, "UnitIsGhost")) then antes = nil return nil, "muerto" end
+	local Cp = N.Cliente
+	local c, x, y
+	if Cp and Cp.PosicionJugador then c, x, y = Cp.PosicionJugador() end
+	if not (c and x and y) then return nil, "sinPosicion" end
+	local pts, como = puntosAdelante(c, x, y)
+	antes = { c = c, x = x, y = y }
+	if #pts == 0 then return nil, como end
+	local nivel = nivelJugador()
+	local mapa = mapaJugador()
+	if not (nivel and mapa) then return nil, "sinDatos" end
+	local _, _, aqui = Pg.Niveles(mapa)
+	local cont = Cp.Continente and Cp.Continente(mapa)
+	local vistas = {}
+	for i, p in ipairs(pts) do
+		local z = zonaEn(c, p[1], p[2], cont)
+		if z and z ~= mapa and not vistas[z] then
+			vistas[z] = true
+			local lo, hi, zona = Pg.Niveles(z)
+			if lo and zona ~= aqui and lo >= nivel + ARRIBA then
+				return { zona = zona, nombre = nombreDe(zona), rango = lo == hi and tostring(lo) or (lo .. "–" .. hi),
+					yd = i * Pg.PASO_ADELANTE, como = como }
+			end
+		end
+	end
+	return nil, "segura"
+end
+
+-- La misión más cercana de tu registro que es de tu nivel y no está en esa zona (ni en otra alta).
+local function misionFuera(zona, nivel)
+	local Ir = M.IrMision
+	if not (Ir and Ir.Cercanas) then return nil end
+	local ok, lista = pcall(Ir.Cercanas, { mismoContinente = true, porDistancia = true, tope = 8, sinCargar = true })
+	local Cp = N.Cliente
+	for _, e in ipairs(ok and type(lista) == "table" and lista or {}) do
+		local mapa = type(e.p) == "table" and num(e.p.map)
+		local lo, _, z = Pg.Niveles(mapa)
+		local nq = Cp and Cp.NivelMision and Cp.NivelMision(e.qid)
+		if mapa and (z or mapa) ~= zona and not (lo and lo >= nivel + ARRIBA) and not (nq and nq > nivel + MAS) then
+			local titulo = Cp and Cp.TituloMision and Cp.TituloMision(e.qid)
+			return e.qid, type(titulo) == "string" and titulo ~= "" and titulo or nil
+		end
+	end
+	return nil
+end
+
+local function avisarAdelante(r)
+	local nivel = nivelJugador() or 0
+	dichas[r.zona] = true -- (al entrar ya no lo repite)
+	anotar("zona:" .. r.zona)
+	Pg.Contar("antes")
+	-- (y el anuncio de la zona, al entrar, sale con su nombre, no otra vez en rojo: Alfa_Nucleo/Zonas.lua)
+	local Zs = N.Zonas
+	if Zs and Zs.SucesoAdelante and N.Suceso then N.Suceso(Zs.SucesoAdelante(r.nombre), 600) end
+	local texto = format(L["%s es nivel %s y eres %d."], r.nombre, r.rango, nivel)
+	local acciones = {}
+	local qid, titulo = misionFuera(r.zona, nivel)
+	if qid then
+		if titulo then texto = texto .. " " .. format(L["De tu nivel tienes «%s» cerca."], titulo) end
+		acciones[1] = { texto = L["Una misión de tu nivel"], alClic = function()
+			N.FueraDeCombate("rutas.peligro.mision", function() N.Intentar("rutas.peligro", M.IrMision.Ir, qid) end)
+		end }
+	elseif M.Siguiente and M.Siguiente.Buscar then
+		acciones[1] = { texto = L["Llévame a una zona de tu nivel"], alClic = function()
+			N.FueraDeCombate("rutas.peligro.otra", function() N.Intentar("rutas.peligro", Pg.Salida) end)
+		end }
+	end
+	acciones[#acciones + 1] = { texto = L["Ir de todos modos"], alClic = function() end }
+	M.K.Aviso({ id = "rutas.peligroAdelante", modulo = "ruta", titulo = L["Zona peligrosa adelante"], texto = texto,
+		icono = "ic-alerta", tono = "aviso", importante = true, lya = false, queEs = false, agrupar = false,
+		duracion = 20, sirve = 90, acciones = acciones })
+	return true
+end
+
+function Pg.MirarAdelante()
+	local r = Pg.Adelante()
+	if not r or dichas[r.zona] then return false end
+	-- (si «Ojo antes de salir» lo dijo hace poco, ya está avisado)
+	if Pg.Dicho("zona:" .. r.zona, 600) then dichas[r.zona] = true return false end
+	return avisarAdelante(r)
+end
+
+N.Cada("rutas.peligro.adelante", Pg.CADA, function() N.Intentar("rutas.peligro", Pg.MirarAdelante) end)
 
 -- A dónde va la flecha ahora (la guía que abriste, «Llévame», un plan...): una vez por ruta.
 function Pg.RevisarCamino()
@@ -560,6 +719,8 @@ function Pg.Luego(seg)
 	Pg.porMirar = seg == nil or nil
 	N.Una("rutas.peligro.camino", seg or 1.5, function() N.Intentar("rutas.peligro", Pg.RevisarCamino) end)
 end
+
+function Pg.OlvidarAdelante() antes = nil end
 
 function Pg.ReiniciarCamino()
 	camino, calladas = { clave = nil }, {}

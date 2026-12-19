@@ -138,6 +138,7 @@ local NOMBRES = {
 	{ "CLICK AlfaTargetButton:LeftButton", "Seleccionar al enemigo de la misión" },
 	{ "CLICK AlfaRareButton:LeftButton", "Seleccionar al raro" },
 	{ "CLICK AlfaHearthButton:LeftButton", "Usar la piedra de hogar" },
+	{ "CLICK AlfaHealButton:LeftButton", "Curarte con lo mejor que llevas" },
 	{ "CLICK AlfaStepButton:LeftButton", "Usar el botón del paso" },
 	{ "CLICK AlfaTravelButton:LeftButton", "Usar el botón de viaje" },
 	{ "CLICK AlfaBagButton:LeftButton", "Borrar la basura más barata" },

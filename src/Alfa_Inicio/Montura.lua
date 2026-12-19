@@ -126,6 +126,18 @@ end
 -- (Portada.lua, Po.Urgentes) usa un renglón libre de abajo: lo que te falta y «Ver» (la guía «Mi primera montura»).
 -- Se va sola al tenerla o al pasar del 39 (entonces «¡Ya puedes!» vive en Cómo voy). Precio aproximado: lo dice su ayuda.
 Mo.PORTADA = { desde = 36, hasta = 39 }
+-- 1.8.2 (35): la montura en una frase corta para la portada: «faltan 2 niveles y 62 de oro» (sin punto ni «Te»).
+function Mo.Corto(e)
+	e = e or Mo.Estado()
+	if not (e and e.meta) then return nil end
+	local niveles = e.faltanNiveles > 0 and N.Plural(e.faltanNiveles, L["%d nivel"], L["%d niveles"]) or nil
+	if e.listo then return L["¡ya puedes!"] end
+	if e.meta.clase then return niveles and format(L["faltan %s"], niveles) or L["¡ya puedes!"] end
+	if niveles and e.faltaOro > 0 then return format(L["faltan %s y %s de oro"], niveles, dinero(e.faltaOro)) end
+	if niveles then return format(L["faltan %s"], niveles) end
+	return format(L["faltan %s de oro"], dinero(e.faltaOro))
+end
+
 function Mo.Renglon()
 	local e = Mo.Estado()
 	if not (e and e.meta) or e.tiene or e.meta.epica then return nil end
@@ -133,7 +145,7 @@ function Mo.Renglon()
 	local t = Mo.Tarjeta()
 	if not t then return nil end
 	local g = guia()
-	return { clave = "montura", icono = "ic-huella", tono = "neutro", titulo = t.titulo, texto = t.texto, ayuda = t.ayuda,
+	return { clave = "montura", icono = "ic-huella", tono = "neutro", titulo = t.titulo, texto = Mo.Corto(e) or t.texto, ayuda = t.ayuda,
 		accion = g and { texto = L["Ver"], tipo = "secundario", alClic = g.alClic } or nil }
 end
 

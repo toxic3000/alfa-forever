@@ -1,0 +1,105 @@
+-- Alfa - Núcleo: «Pedir grupo» en un clic (1.8.2, mejora 10). toxic3000 / La Jauría. GPL-3.0.
+--
+-- Toxic, 18/12: el juego no deja armar grupo para sus misiones (/alfa confirmar: NO en 16 de 16) y nadie de su
+-- hermandad tiene Alfa, así que el buscador de la manada no encontraba a nadie. El canal para pedir grupo ya existe en
+-- el juego: Alfa solo te deja escrito el mensaje en TU caja del chat, con el enlace de la misión, y tú eliges el
+-- canal y lo mandas con Intro. Nunca se manda nada solo (regla 3 de docs/REGLAS-BLIZZARD.md). ChatFrameUtil.OpenChat
+-- no es protegido (N.AbrirChat, motor/Alfa/Base/Varios.lua): responde a tu clic también en pelea.
+--
+-- Es el ÚNICO texto de «Busco grupo» de Alfa: lo usan «Para ti», Mis misiones (Mayús+clic en una de grupo), el
+-- registro de misiones (Contrato.lua), Mazmorras («Todavía vas solo») y La Jauría (Buscador.TextoChat, el recuadro).
+--
+--   N.PedirGrupo.Texto(o) -> texto | nil
+--       o = { qid, zona? }                «Busco grupo para [enlace de la misión] en [zona] (nivel 37). ¡Susúrrame!»
+--         | { mazmorra = nombre, zona? }  «Busco grupo para [mazmorra] en [zona] (nivel 37). ¡Susúrrame!»
+--       zona = su nombre, o un uiMapID (se lee del juego); de una misión sin zona, la de tu registro
+--       (AlfaRuta.ZonaMision). Sin zona: «Busco grupo para [x] (nivel 37). ¡Susúrrame!». Nunca más de
+--       N.PedirGrupo.TOPE letras (el chat corta en 255): primero se va la zona.
+--   N.PedirGrupo.Escribir(o) -> true si quedó en tu caja del chat (nunca lo manda)
+--   N.PedirGrupo.Zona(mapa) -> el nombre de una zona (uiMapID) | nil
+-- Lo guardado: N.Datos("pedirgrupo") = { n = cuántas veces quedó escrito } (lo lee /alfa confirmar).
+
+local _, N = ...
+
+local type, tonumber, pcall, rawget = type, tonumber, pcall, rawget
+local format = string.format
+
+local Pg = {}
+N.PedirGrupo = Pg
+Pg.TOPE = 255
+
+local function L() return (N.Kit and N.Kit.L) or (N.Textos and N.Textos(N.EN)) or {} end
+
+local function enlaceMision(q)
+	local Cg = rawget(_G, "AlfaBase") and AlfaBase.ChatGrupo
+	if Cg and Cg.Enlace then
+		local ok, l = pcall(Cg.Enlace, q)
+		if ok and N.Texto(l) then return l end
+	end
+	local t, bien = N.TituloMision(q)
+	if bien and N.Texto(t) then return "\194\171" .. t .. "\194\187" end
+	return nil
+end
+
+function Pg.Zona(mapa)
+	mapa = N.LeerNumero(mapa)
+	if not (mapa and C_Map and C_Map.GetMapInfo) then return nil end
+	local ok, info = pcall(C_Map.GetMapInfo, mapa)
+	if not ok or type(info) ~= "table" then return nil end
+	return N.Texto(info.name)
+end
+
+function Pg.Texto(o)
+	if type(o) ~= "table" then return nil end
+	local que
+	if o.qid then que = enlaceMision(tonumber(o.qid))
+	elseif N.Texto(o.mazmorra) then que = o.mazmorra end
+	if not que then return nil end
+	local zona = o.zona
+	if zona == nil and o.qid then
+		local R = rawget(_G, "AlfaRuta")
+		if type(R) == "table" and type(R.ZonaMision) == "function" then
+			local ok, z = pcall(R.ZonaMision, tonumber(o.qid))
+			zona = ok and z or nil
+		end
+	end
+	if type(zona) == "number" then zona = Pg.Zona(zona) end
+	zona = N.Texto(zona)
+	local T = L()
+	-- (tu nivel y «¡Susúrrame!», como desde la 1.7.7: quien lo lee sabe si le sirves y cómo contestarte)
+	local n = N.LeerNumero(UnitLevel and UnitLevel("player"), 0) or 0
+	if zona then
+		local s = n > 0 and format(T["Busco grupo para %s en %s (nivel %d). ¡Susúrrame!"], que, zona, n)
+			or format(T["Busco grupo para %s en %s. ¡Susúrrame!"], que, zona)
+		if #s <= Pg.TOPE then return s end
+	end
+	if n > 0 then return format(T["Busco grupo para %s (nivel %d). ¡Susúrrame!"], que, n) end
+	return format(T["Busco grupo para %s. ¡Susúrrame!"], que)
+end
+
+function Pg.Escribir(o)
+	local s = Pg.Texto(o)
+	if not s or not N.AbrirChat then return false end
+	local ok = N.AbrirChat(s) and true or false
+	if ok then
+		local d = N.Datos("pedirgrupo")
+		d.n = (tonumber(d.n) or 0) + 1
+	end
+	return ok
+end
+
+-- Lo único que solo se ve en el juego: que el mensaje quede en tu caja del chat, con su enlace.
+if N.AlConectar then
+	N.AlConectar(function()
+		if not N.PorProbar then return end
+		local T = L()
+		N.PorProbar({ id = "nucleo.pedirGrupo", modulo = "nucleo", orden = 80, callado = true,
+			titulo = T["«Pedir grupo» escribe en tu chat"],
+			paso = T["En una misión de grupo, toca «Pedir grupo»: el mensaje queda en tu caja del chat y tú lo mandas con Intro."],
+			hecho = function()
+				local n = tonumber(N.Datos("pedirgrupo").n) or 0
+				if n == 0 then return nil end
+				return "si", format(T["Quedó en tu chat %d veces."], n)
+			end })
+	end)
+end

@@ -172,8 +172,13 @@ end)
 -- o "global" (solo el GetItemCount viejo, de respaldo). Las dos deben contar igual.
 local function conMazmorra(clase, cosas, fn, extra, forma)
   local items = function(id) return (cosas.items or {})[id] or 0 end
+  -- 1.8.2 (15): «Listo para salir» también pide con qué curarte (menos de 2 pociones o vendas, desde el nivel 10). Quien
+  -- no lo prueba aquí lleva pociones de salud (118); cosas.sinCurar = true es el que no lleva.
+  local bol = {}
+  for k, v in pairs(cosas.bolsas or {}) do bol[k] = v end
+  if not cosas.sinCurar then bol[118] = bol[118] or 5 end
   local g = { UnitClass = function() return "X", clase, 1 end, AlfaCerca = CercaFalsa,
-    C_Container = bolsas(cosas.bolsas or {}), UnitPowerMax = function() return cosas.mana and 900 or 0 end,
+    C_Container = bolsas(bol), UnitPowerMax = function() return cosas.mana and 900 or 0 end,
     GetItemCount = forma == "global" and items or NADA,
     IsPlayerSpell = function(id) return (cosas.hechizos or {})[id] or false end,
     GetInventoryItemCount = function(u, slot) return slot == 0 and (cosas.municion or 0) or 0 end }

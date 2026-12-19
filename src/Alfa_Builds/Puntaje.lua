@@ -37,6 +37,10 @@
 --   1.7.7: E.ArmaduraPorAprender() -> hechizo, subclase | nil (29) ; E.YaPuedes(nivelAntes) -> lista, hechizo, n (30)
 --          E.ParaTi(enlace) -> «Para ti: +12 % · Cabeza» | nil (36) ; E.Anotar(que, id) (40)
 --   1.7.9 (79): E.Decidir(id, que) ; E.PorQueNo(enlace) -> que | nil ; E.AnotarApagada()
+--   1.8.2 (39): E.Motivo(enlace) -> código | nil   por qué no te conviene, corto y sin idioma (lo guarda la decisión):
+--                 "2m" (tendrías que quitar tu arma de dos manos), "str:-3" (la estadística que más pierdes, con lo que
+--                 pierdes), "nv:41" (desde el nivel 41) o el motivo de E.Usable ("class", "skill", ...)
+--               E.PorQue(enlace) -> texto | nil ; E.TextoMotivo(código) -> texto | nil  (en tu idioma: «-3 Fuerza»)
 --
 -- Nada pesado en combate: las bolsas solo se recorren fuera de combate.
 
@@ -116,6 +120,7 @@ local NOMBRE_RANURA = {
 -- ella (varios: el juego tiene, por ejemplo, el crítico general y el cuerpo a
 -- cuerpo); de ahí sale STATS[nombre del juego] = clave de Alfa.
 local STATS = {}
+local NOMBRE_STAT = { armor = "RESISTANCE0_NAME" } -- 1.8.2 (39): clave de Alfa -> el nombre del juego (para «-3 Fuerza»)
 for clave, nombres in pairs({
 	str = "STRENGTH", agi = "AGILITY", sta = "STAMINA", int = "INTELLECT", spi = "SPIRIT",
 	health = "HEALTH", mana = "MANA", dps = "DAMAGE_PER_SECOND",
@@ -127,7 +132,10 @@ for clave, nombres in pairs({
 	defense = "DEFENSE_SKILL_RATING", dodge = "DODGE_RATING", parry = "PARRY_RATING",
 	block = "BLOCK_RATING", blockValue = "BLOCK_VALUE",
 }) do
-	for nombre in nombres:gmatch("%S+") do STATS["ITEM_MOD_" .. nombre .. "_SHORT"] = clave end
+	for nombre in nombres:gmatch("%S+") do
+		STATS["ITEM_MOD_" .. nombre .. "_SHORT"] = clave
+		NOMBRE_STAT[clave] = NOMBRE_STAT[clave] or ("ITEM_MOD_" .. nombre .. "_SHORT")
+	end
 end
 STATS.RESISTANCE0_NAME = "armor"
 E.STATS = STATS
@@ -681,11 +689,13 @@ end
 local function puntosEn(r) local e = puesto[r] return e and e.puntos or 0 end
 
 -- Una opción: poner la pieza en la ranura r contra lo que se quita.
-local function opcion(res, r, viejo, nuevo, vacia)
+-- 1.8.2 (39): quita2m = para ponerla tendrías que quitar tu arma de dos manos (el motivo de un escudo o una daga «peor»).
+local function opcion(res, r, viejo, nuevo, vacia, quita2m)
 	local delta = nuevo - viejo
 	if res.delta == nil or delta > res.delta then
 		res.ranura, res.viejo, res.nuevo, res.delta, res.vacia = r, viejo, nuevo, delta, vacia
 		res.pct = (not vacia and viejo > 0) and (delta / viejo * 100) or nil
+		res.quita2m = quita2m or nil
 	end
 end
 
@@ -732,10 +742,10 @@ local function comparar(l)
 				-- Quitar el de dos manos: la otra mano se llena con lo mejor de las bolsas.
 				local otra = mejorEnBolsa(bolsa.segunda, l)
 				local mas, menos = porVelocidad(info, puesto[PRINCIPAL].info, w)
-				opcion(res, r, puntosEn(PRINCIPAL) + menos, puntuar(info, w, false) + otra + mas, false)
+				opcion(res, r, puntosEn(PRINCIPAL) + menos, puntuar(info, w, false) + otra + mas, false, true)
 			elseif r == SEGUNDA and mano2 then
 				local otra = mejorEnBolsa(bolsa.principal, l)
-				opcion(res, r, puntosEn(PRINCIPAL), puntuar(info, w, true) + otra, false)
+				opcion(res, r, puntosEn(PRINCIPAL), puntuar(info, w, true) + otra, false, true)
 			else
 				local nuevo = (r == SEGUNDA) and puntuar(info, w, true) or (r == PRINCIPAL and puntuar(info, w, false) or res.puntos)
 				local mas, menos = 0, 0
@@ -875,6 +885,8 @@ E.DECISION = { ofrecida = true, cola = true, pelea = true, calma = true, peor = 
 	nopuedes = true, sindatos = true, aparte = true, dosmanos = true, apagado = true }
 E.DECISION_TOPE = 30
 E.decididas = {} -- id -> su renglón de esta sesión
+local CON_MOTIVO = { peor = true, poco = true, nivel = true, nopuedes = true } -- 1.8.2 (39)
+local motivos = {} -- 1.8.2 (39): id -> el motivo de la última E.PorQueNo (lo guarda E.Decidir)
 
 local function registroDecision()
 	local d = N.DatosPersonaje and N.DatosPersonaje(M.ID)
@@ -903,6 +915,8 @@ function E.Decidir(id, que)
 		r.l[#r.l + 1] = x
 		while #r.l > E.DECISION_TOPE do table.remove(r.l, 1) end
 	end
+	-- 1.8.2 (39): y por qué (el motivo de E.PorQueNo: «str:-3», «2m», «skill», «nv:41»)
+	x.p = CON_MOTIVO[que] and motivos[id] or nil
 	r.n[que] = (tonumber(r.n[que]) or 0) + 1
 end
 
@@ -910,14 +924,95 @@ function E.PorQueNo(l)
 	if not E.Activo() then return "apagado" end
 	local r = E.Comparar(l)
 	if not r then return "sindatos" end
-	if not r.usable then return "nopuedes" end
-	if r.puesto then return "igual" end
-	if not r.ahora then return "nivel" end
-	if not r.delta then return "sindatos" end
-	if r.delta <= 0 then return "peor" end
-	if E.EsMejora(l) then return nil end
-	return "poco"
+	local id = idDe(l)
+	if id then motivos[id] = nil end
+	local que
+	if not r.usable then que = "nopuedes"
+	elseif r.puesto then return "igual"
+	elseif not r.ahora then que = "nivel"
+	elseif not r.delta then return "sindatos"
+	elseif r.delta <= 0 then que = "peor"
+	elseif E.EsMejora(l) then return nil
+	else que = "poco" end
+	if id then motivos[id] = E.Motivo(l) end
+	return que
 end
+
+-- 1.8.2 (39): Toxic recibió 6 piezas y ninguna se le ofreció; el registro solo decía «peor». Ahora la decisión y la
+-- línea del globo dicen por qué, con una sola cuenta (esta): lo que hay que quitar para ponértela, la estadística que
+-- más pierdes contra lo que llevas, el nivel o el motivo de E.Usable.
+local function cifra(v)
+	if v == floor(v) then return format("%+d", v) end
+	return format("%+.1f", v)
+end
+
+-- La estadística que más pesa en contra (en puntos de tus pesos) entre la pieza nueva y lo que quitas -> clave, cuánto
+local function loQueMasPierdes(info, r, w)
+	local quitas = {}
+	if info.inv == DOS_MANOS then
+		quitas[1] = puesto[PRINCIPAL] and puesto[PRINCIPAL].info
+		quitas[2] = puesto[SEGUNDA] and puesto[SEGUNDA].info
+	else
+		quitas[1] = r.ranura and puesto[r.ranura] and puesto[r.ranura].info
+	end
+	local antes = {}
+	for _, q in pairs(quitas) do
+		for k, v in pairs(q and q.stats or {}) do antes[k] = (antes[k] or 0) + v end
+	end
+	local peso = function(k)
+		if k == "dps" then
+			if A_DISTANCIA[info.inv] then return w.rdps or 0 end
+			return CUERPO[info.inv] and (w.dps or 0) * ((r.ranura == SEGUNDA) and SEGUNDA_MITAD or 1) or 0
+		end
+		return w[k] or 0
+	end
+	local peor, cuanto, enPuntos
+	local function mirar(k)
+		local d = (info.stats[k] or 0) - (antes[k] or 0)
+		local p = peso(k) * d
+		if d < 0 and p < 0 and (not enPuntos or p < enPuntos) then peor, cuanto, enPuntos = k, d, p end
+	end
+	for k in pairs(info.stats) do mirar(k) end
+	for k in pairs(antes) do if info.stats[k] == nil then mirar(k) end end
+	return peor, cuanto
+end
+
+function E.Motivo(l)
+	local r = E.Comparar(l)
+	if not r or r.puesto then return nil end
+	if not r.usable then return r.razon end
+	if not r.ahora then return r.nivelMin and ("nv:" .. r.nivelMin) or nil end
+	if not r.delta or E.EsMejora(l) then return nil end
+	if r.quita2m then return "2m" end
+	local info, w = E.Info(l), E.Pesos()
+	if not (info and w) then return nil end
+	local k, d = loQueMasPierdes(info, r, w)
+	if not k then return nil end
+	d = floor(d * 10 + 0.5) / 10
+	return k .. ":" .. (d == floor(d) and format("%d", d) or format("%.1f", d))
+end
+
+local RAZON -- (los textos se leen al usarlos)
+function E.TextoMotivo(c)
+	if type(c) ~= "string" then return nil end
+	RAZON = RAZON or {
+		class = L["no es para tu clase"], armor = L["armadura que no puedes llevar"],
+		weapon = L["arma que no puedes usar"], dualwield = L["necesitas llevar dos armas"],
+		skill = L["te falta entrenar esa arma"],
+		-- 1.7.7 (29): placas o malla con el nivel, pero aún sin aprenderlas con tu instructor
+		learn = L["aprende Placas o Malla con tu instructor"],
+		["2m"] = L["quitas tu arma de dos manos"],
+	}
+	if RAZON[c] then return RAZON[c] end
+	local nv = tonumber(c:match("^nv:(%d+)$"))
+	if nv then return format(L["desde el nivel %d"], nv) end
+	local k, d = c:match("^(%a+):(%-?[%d%.]+)$")
+	local nombre = k and NOMBRE_STAT[k] and rawget(_G, NOMBRE_STAT[k])
+	if type(nombre) ~= "string" or nombre == "" or not tonumber(d) then return nil end
+	return cifra(tonumber(d)) .. " " .. nombre
+end
+
+function E.PorQue(l) return E.TextoMotivo(E.Motivo(l)) end
 
 -- Si la oferta está apagada, las piezas nuevas ni se miran: se anota desde cuándo (y se borra al prenderla).
 function E.AnotarApagada()

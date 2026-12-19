@@ -7,8 +7,8 @@
 --      (lo que revisa «Listo para la mazmorra» de Alfa_Inicio, AlfaInicio.Faltas);
 --   3. tu grupo;
 --   4. llegar a la entrada.
--- Cada cosa que falta trae su botón (recoger, llévame al vendedor, buscar
--- grupo en tu hermandad, la flecha a la entrada); todo lo hace tu clic.
+-- Cada cosa que falta trae su botón (recoger, llévame al vendedor, pedir
+-- grupo en tu chat, la flecha a la entrada); todo lo hace tu clic.
 -- Después de «Prepárame», al quedar todo marcado, un aviso «¡Todo listo!»
 -- (una vez). Se revisa fuera de combate y con calma (N.Una).
 --   Ct.Lista(key) -> { { clave, texto, hecho, accion = { texto, alClic } }, ... }
@@ -65,8 +65,11 @@ function Ct.Lista(key)
 		else
 			for _, f in ipairs(faltas) do
 				local ir = f.ir
-				out[#out + 1] = { clave = "falta:" .. tostring(f.clave), hecho = false, texto = f.texto,
-					accion = ir and { texto = L["Llévame"], alClic = function() llamar(G("AlfaCerca"), "Ir", ir) if N.EmpezarRuta then N.EmpezarRuta() end end } or nil }
+				-- 1.8.2 (15): con qué curarte ya va abajo, con lo que conviene para esta mazmorra (Consumibles.lua)
+				if f.clave ~= "curar" or not (M.Consumibles and M.Consumibles.Recomendados) then
+					out[#out + 1] = { clave = "falta:" .. tostring(f.clave), hecho = false, texto = f.texto,
+						accion = ir and ir ~= "curar" and { texto = L["Llévame"], alClic = function() llamar(G("AlfaCerca"), "Ir", ir) if N.EmpezarRuta then N.EmpezarRuta() end end } or nil }
+				end
 			end
 		end
 	end
@@ -86,10 +89,18 @@ function Ct.Lista(key)
 	if enGrupo() then
 		out[#out + 1] = { clave = "grupo", hecho = true, texto = L["Vas con tu grupo"] }
 	else
-		local Mn = G("AlfaManada")
+		-- 1.8.2 (10): «Pedir grupo» para todos (antes solo con hermandad y La Jauría, y nadie de la de Toxic usa
+		-- Alfa): «Busco grupo para [mazmorra] en [zona]» queda en tu caja del chat (N.PedirGrupo) y tú das Intro. Con
+		-- hermandad y La Jauría, además va al tablón, como antes.
+		local Pg = N.PedirGrupo
+		local en = D.Entrada(key)
 		out[#out + 1] = { clave = "grupo", hecho = false, texto = L["Todavía vas solo"],
-			accion = Mn and type(Mn.BuscoGrupo) == "function" and IsInGuild and IsInGuild() and { texto = L["Buscar en mi hermandad"],
-				alClic = function() Mn.BuscoGrupo(format(L["Busco grupo para %s"], nombre), "m") end } or nil }
+			accion = Pg and Pg.Escribir and { texto = L["Pedir grupo"],
+				alClic = function()
+					if not Pg.Escribir({ mazmorra = nombre, zona = en and Pg.Zona(en.map) }) then return end
+					local Mn = G("AlfaManada")
+					if Mn and type(Mn.AlTablon) == "function" then pcall(Mn.AlTablon, format(L["Busco grupo para %s"], nombre), "m") end
+				end } or nil }
 	end
 	-- 4. La entrada.
 	out[#out + 1] = { clave = "entrada", hecho = dentro, texto = dentro and L["Ya estás dentro"] or L["Llega a la entrada"],

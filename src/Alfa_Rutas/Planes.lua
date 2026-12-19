@@ -1260,6 +1260,19 @@ function Pl.YaLaTienes(p)
 	return false
 end
 
+-- 1.8.2 (8): ¿Alfa te ofrece esta plantilla? No si es de una clase a la que dijiste que no (Rechazos.lua). Las ideas
+-- de Planes, la biblioteca y el asistente preguntan aquí; Pl.Plantillas sigue dando todas (para armar una a mano).
+function Pl.Ofrece(p)
+	local Rz = M.Rechazos
+	if type(p) ~= "table" or not (Rz and Rz.Ofrece) then return true end
+	return Rz.Ofrece({ familia = Rz.DePlantilla(p.clave), clave = p.clave })
+end
+function Pl.Ofrecidas()
+	local out = {}
+	for _, p in ipairs(Pl.Plantillas()) do if Pl.Ofrece(p) then out[#out + 1] = p end end
+	return out
+end
+
 -- Una plantilla como plan nuevo (para seguirla o editarla). -> plan, renovado
 -- 1.7.9 (38): un plan por plantilla. Si ya tienes uno de esa plantilla sin terminar, se pone al día con ella: el mismo
 -- plan (si lo seguías, lo sigues) con las metas de ahora, que se revisan de nuevo (lo que ya tienes, como el oro o el

@@ -68,7 +68,7 @@ function B.LlamarCediendo(fn, ...)
 	local hilo = crear(fn)
 	hilos[hilo] = j
 	local function tras(...)
-		if estado(hilo) ~= "suspended" then return ... end
+		if estado(hilo) ~= "suspended" then hilos[hilo] = nil return ... end
 		parar()
 		return tras(seguir(hilo))
 	end
@@ -83,6 +83,9 @@ local function pedazo(j)
 		actual, j.corre = antes, nil
 		if estado(j.hilo) == "suspended" then return end
 		j.acabado = true
+		-- 1.8.2: Lua 5.1 no tiene efímeros: «hilos[hilo] = j» con j.hilo = hilo no se suelta nunca (clave y valor se sostienen).
+		-- Cada trabajo por partes que acababa dejaba su corrutina en la memoria (unos 4 KB por cambio en las bolsas).
+		hilos[j.hilo] = nil
 		if not ok then
 			local eh = geterrorhandler and geterrorhandler()
 			if type(eh) == "function" then eh((...)) end

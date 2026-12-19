@@ -215,6 +215,34 @@ end
 local esperando = {}    -- npc -> { key, enc } (pedidos al juego)
 local oyendo = false
 
+-- 1.8.2 (4): tras cada pantalla de carga, afuera, por partes (Nm.TOPE_MS por cuadro): repasar a los jefes de las
+-- mazmorras de Forever sin nombre (y preguntarle al juego por cada uno) era el tirón más largo jugando en el juego de
+-- Toxic, 54-57 ms de un jalón («tarea mazmorras.nombresEntrar»). Uno a la vez; si entras a pelear o a una mazmorra a
+-- medias, lo que falte espera a la siguiente pantalla de carga.
+Nm.TOPE_MS = 6 -- (cada jefe cuesta lo suyo después de mirar el reloj: con 6, el cuadro queda en unos 8)
+local repasando
+function Nm.AlSalirPorPartes()
+	if repasando or not N.EnPedazos then
+		if not repasando then N.Intentar("mazmorras.nombres", Nm.AlSalir) end
+		return
+	end
+	local acabo = false
+	-- (empieza en el cuadro que sigue, no encima de la pantalla de carga que acaba de irse; un error se anota callado,
+	-- como con el pcall de antes, y puede pausar adentro: N.LlamarCediendo)
+	local function repaso()
+		if N.OtroCuadro then N.OtroCuadro() end
+		local ok, err = (N.LlamarCediendo or pcall)(Nm.AlSalir)
+		if not ok and N.AnotarSilencio then N.AnotarSilencio("mazmorras.nombres", err) end
+	end
+	local j = N.EnPedazos(repaso, { tope = Nm.TOPE_MS, alAcabar = function() acabo, repasando = true, nil end })
+	if not acabo then repasando = j end
+end
+-- (entre jefe y jefe: en un trabajo por partes, si el cuadro ya gastó lo suyo, sigue en el otro; -> sigue afuera y en paz)
+local function respiro()
+	if N.Respiro then N.Respiro() end
+	return not (enCombate() or dentro())
+end
+
 function Nm.AlSalir()
 	if enCombate() or dentro() then return 0 end
 	local AD = rawget(_G, "AlfaDatos")
@@ -227,7 +255,11 @@ function Nm.AlSalir()
 	local n = 0
 	if #porCompletar > 0 then
 		local quedan, s = {}, sonda()
-		for _, p in ipairs(porCompletar) do
+		for i, p in ipairs(porCompletar) do
+			if not respiro() then -- (1.8.2, 4: lo que falte, en la siguiente pantalla de carga)
+				for k = i, #porCompletar do quedan[#quedan + 1] = porCompletar[k] end
+				break
+			end
 			local j = jefeDe(p.key, p.enc)
 			if j and not j.nombre then
 				local npcs = {}
@@ -265,10 +297,14 @@ function Nm.AlSalir()
 			end
 		end)
 	end
-	for mapa in pairs(D.FOREVER or {}) do
+	-- (1.8.2, 4: las claves primero: entre una pausa y otra, nadie más escribe esta tabla, pero así no importa)
+	local mapas = {}
+	for mapa in pairs(D.FOREVER or {}) do mapas[#mapas + 1] = mapa end
+	for _, mapa in ipairs(mapas) do
 		local key = D.ClaveDe(mapa)
 		for _, j in ipairs(key and D.Jefes(key) or {}) do
 			local npc = tonumber(j.npc)
+			if not respiro() then return n end
 			if not j.rol and not j.nombre and npc and j.encuentro then
 				local ok, nombre = pcall(AD.Nombre, "pnj", npc)
 				if ok and aprender(key, j.encuentro, nombre) then
@@ -300,7 +336,7 @@ N.Evento("PLAYER_ENTERING_WORLD", function()
 	pendientes = {}
 	N.Una("mazmorras.nombresEntrar", 3, function()
 		if enCombate() then return end
-		if dentro() then pcall(Nm.Foto) else pcall(Nm.AlSalir) end
+		if dentro() then pcall(Nm.Foto) else Nm.AlSalirPorPartes() end
 	end)
 end)
 

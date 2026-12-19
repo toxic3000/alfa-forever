@@ -28,6 +28,11 @@
 --
 --   Li.Cuenta(db) -> cuántas claves quitó      Li.Personaje() -> cuántas quitó
 --   Li.Volver() -> cuántas regresó             Li.Respaldo() -> la copia | nil
+--   Li.Caducar() -> true si la borró           Li.AvisarAntes() -> true si avisó
+--
+-- 1.8.2 (34): un aviso, una vez, en los últimos Li.AVISO_DIAS días de la copia (solo si guarda algo que
+-- «/alfa limpieza volver» regresa: lo de la cuenta o de un personaje). La copia de Toxic pesaba 182 KB de sus 777, y
+-- se iba sin decir nada. Se queda en 14 días (no 30): lleva nombres de otros jugadores y pesa en cada carga.
 
 local ADDON, M = ...
 local N, L = M.N, M.L
@@ -42,6 +47,7 @@ Li.PERSONAJE = { "stepKeys", "shapes", "ownShapes", "shapeVersions", "closedTabs
 	"instanceRuns", "dungeonPickup", "dungeonToastSeen", "pickupOffer", "classToastSeen", "added", "trainDueShown",
 	"classTrainVisit", "classTrainLevel", "passedBefore", "activeTab" }
 Li.DIAS = 14
+Li.AVISO_DIAS = 3
 
 local function ahora() return type(time) == "function" and time() or 0 end
 
@@ -162,6 +168,41 @@ function Li.Caducar()
 	return false
 end
 
+-- 1.8.2 (34): ¿guarda la copia algo que «volver» regresa? (lo de la mudanza de Lya o de la manada, no: eso ya no lo
+-- lee nadie y solo se guardó por si acaso)
+local function conAlgo(t) return type(t) == "table" and next(t) ~= nil end
+function Li.HayQueVolver()
+	local r = Li.Respaldo()
+	if not r then return false end
+	if conAlgo(r.cuenta) then return true end
+	for _, mio in pairs(type(r.pj) == "table" and r.pj or {}) do
+		if conAlgo(mio) then return true end
+	end
+	return false
+end
+
+local function fecha(t) return date and date("%d/%m/%Y", tonumber(t) or 0) or "?" end
+
+-- 1.8.2 (34): antes de borrarla, una vez, se dice (y hasta ese día, «volver» la regresa).
+function Li.AvisarAntes()
+	local r = Li.Respaldo()
+	local hasta = r and tonumber(r.hasta) or 0
+	if not r or r.avisado or hasta <= 0 or hasta - ahora() > Li.AVISO_DIAS * 86400 or not Li.HayQueVolver() then return false end
+	r.avisado = true
+	local K = N.Kit
+	local texto = format(L["El %s Alfa borra la copia de los datos viejos que quitó de tus archivos. Si los quieres de vuelta, escribe /alfa limpieza volver antes de ese día."], fecha(hasta))
+	if K and type(K.Aviso) == "function" then
+		K.Aviso({ id = "comodidades.limpieza", titulo = L["Una copia que se va"], texto = texto, icono = "ic-alerta",
+			tono = "aviso", prioridad = "util", lya = false, sirve = math.max(60, hasta - ahora()),
+			acciones = { { texto = L["Regresarlos"], alClic = function()
+				if (Li.Volver() or 0) > 0 then N.Imprimir(L["Listo: volvió lo que Alfa había limpiado de tus archivos."]) end
+			end } } })
+	else
+		N.Imprimir(texto)
+	end
+	return true
+end
+
 N.Migracion(11, function(db)
 	Li.Cuenta(db)
 	Li.Personaje()
@@ -169,6 +210,7 @@ end)
 N.AlConectar(function()
 	N.LlamarProtegido(Li.Personaje)
 	N.LlamarProtegido(Li.Caducar)
+	N.LlamarProtegido(Li.AvisarAntes)
 end)
 
 N.Comando("limpieza", function(arg)
@@ -185,7 +227,7 @@ N.Comando("limpieza", function(arg)
 	local r = Li.Respaldo()
 	if r then
 		N.Imprimir(format(L["Alfa quitó de tus archivos datos viejos que ya nadie leía. Hay respaldo hasta el %s: /alfa limpieza volver los regresa."],
-			date and date("%d/%m/%Y", tonumber(r.hasta) or 0) or "?"))
+			fecha(r.hasta)))
 	else
 		N.Imprimir(L["No hay nada que volver: no queda respaldo de la limpieza."])
 	end

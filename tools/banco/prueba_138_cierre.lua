@@ -59,6 +59,9 @@ local K = N.Kit
 local E = A.Engine
 local Ru = NS_OF("Alfa_Rutas")
 local Rs = Ru.Rastreador
+-- 1.8.2 (6): sin paso cerca (y al terminar la guía), el recuadro sugiere lo mejor de «Para ti» donde estaba la sugerencia
+-- de la siguiente guía; esta escena mide la tarjeta de «terminaste» y su X, no esa sugerencia (prueba_182_parati_recuadro).
+Rs.PARATI_ESPERA = 1e12
 if N.Entrando then N.Entrando = function() return false end end
 if A.UI.Options.frame then A.UI.Options.frame:Hide() end
 
@@ -339,6 +342,9 @@ end)
 ---------------------------------------------------------------------------
 
 step("La X: el rastreador queda en su cabecera y la tarjeta vuelve con otra guía", function()
+  -- 1.8.2 (37): con una poción en la bolsa, el recuadro trae su fila «A la mano» con «Curarte» (los botones van dentro);
+  -- aquí se mide la cabecera sola, así que ese botón va aparte (prueba_182_boton_curar lo prueba).
+  A.Set("qol.healButton", false) N.PonerAjuste("qol.healButton", false) FIRE_EVENT("BAG_UPDATE_DELAYED") RUN_TIMERS(2)
   A.Set("rutas.seguimientoCompleto", false)
   Rs.Plegar(false)
   conCierre(function()

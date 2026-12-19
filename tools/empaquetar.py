@@ -311,14 +311,26 @@ def main() -> int:
     texto_sello = (f"Alfa {version}\ncommit {s['commit']}{' (con cambios sin commit)' if s['sin_commit'] else ''}\n"
                    f"armado {s['armado']}\n")
     total = 0
-    with zipfile.ZipFile(salida, "w", zipfile.ZIP_DEFLATED, compresslevel=9) as z:
-        for c in carpetas:
-            for f in sorted(c.rglob("*")):
-                if f.is_file():
-                    z.write(f, f.relative_to(DIST).as_posix())
-                    total += f.stat().st_size
-        z.write(DIST / "NOTICE-ALFA.txt", "Alfa/NOTICE-ALFA.txt")
-        z.writestr("Alfa/SELLO-ALFA.txt", texto_sello)
+    # 1.8.2 (mejora 2): el zip lleva los archivos de cada addon juntos en uno (tools/juntar.py): al entrar, el juego
+    # tarda ~6 ms por archivo. Lo de arriba se revisó en dist/ (sueltos); ALFA_SIN_JUNTAR=1 arma el zip sueltos.
+    import shutil
+    sys.path.insert(0, str(RAIZ / "tools"))
+    import juntar
+    fuente, cuenta = juntar.para_el_juego(DIST)
+    if cuenta:
+        print(f"JUNTOS: archivos de código {sum(a for a, _ in cuenta.values())} -> {sum(d for _, d in cuenta.values())}")
+    try:
+        with zipfile.ZipFile(salida, "w", zipfile.ZIP_DEFLATED, compresslevel=9) as z:
+            for c in sorted(p for p in fuente.iterdir() if p.is_dir()):
+                for f in sorted(c.rglob("*")):
+                    if f.is_file():
+                        z.write(f, f.relative_to(fuente).as_posix())
+                        total += f.stat().st_size
+            z.write(DIST / "NOTICE-ALFA.txt", "Alfa/NOTICE-ALFA.txt")
+            z.writestr("Alfa/SELLO-ALFA.txt", texto_sello)
+    finally:
+        if fuente != DIST:
+            shutil.rmtree(fuente, ignore_errors=True)
     tam_zip = salida.stat().st_size
     resumen = {"version": version, "zip": salida.name, "zip_mb": round(tam_zip / 1048576, 1),
                "sin_comprimir_mb": round(total / 1048576, 1), "carpetas": [c.name for c in carpetas],

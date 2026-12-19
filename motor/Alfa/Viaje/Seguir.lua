@@ -348,8 +348,43 @@ local function guardar()
 		salio = S.salioEn and (P.Servidor() - (P.Ahora() - S.salioEn)) or nil }
 end
 
+-- 1.8.2 (32): el mapa a pie, listo antes (Senderos.lua, Se.Prever). Lo que la flecha pedirá con este plan: la franja de
+-- donde estás, las de las puntas de la caminata de ahora y de la que sigue (la que va tras el barco, el portal, el vuelo o
+-- la piedra) y el grafo de puertas del continente de las que son largas (Buscador.lua: lo corto se busca sin puertas). Se
+-- carga en el fondo antes de que la flecha lo pida; nada del resto del continente. Una lista que se reusa.
+local prever, nPrever = {}, 0
+local function puntoPrever(c, x, largo)
+	if not (c and x) then return end
+	prever[nPrever + 1], prever[nPrever + 2], prever[nPrever + 3] = c, x, largo or false
+	nPrever = nPrever + 3
+end
+local function caminataPrever(leg, c, x, y)
+	local a, b = leg.from, leg.to
+	if not c and a then c, x, y = a.c, a.wx, a.wy end
+	if not (b and c == b.c and x) then return end
+	local largo = yardas(c, x, y, b.c, b.wx, b.wy) >= (P.Buscador and P.Buscador.CORTA or 1200)
+	puntoPrever(c, x, largo)
+	puntoPrever(b.c, b.wx, largo)
+end
+local function preverMapa()
+	local Se = P.Senderos
+	if not (Se and Se.Prever) then return end
+	nPrever = 0
+	local pc, px, py = P.Mundo(nil)
+	puntoPrever(pc, px)
+	local legs, ci = S.legs, S.ci or 1
+	local leg = legs and legs[ci]
+	if leg and leg.kind == "walk" then caminataPrever(leg, pc, px, py) end
+	for j = ci + 1, legs and #legs or 0 do
+		if legs[j].kind == "walk" then caminataPrever(legs[j]) break end
+	end
+	for k = #prever, nPrever + 1, -1 do prever[k] = nil end
+	Se.Prever(prever)
+end
+
 local function avisar()
 	S.version = S.version + 1
+	preverMapa()
 	-- 1.5.8: el camino a pie y su búsqueda se quedan: si la caminata de ahora es la misma (el
 	-- mismo destino y fin de tramo), la flecha sigue el camino que ya iba bien (antes cada plan
 	-- nuevo lo tiraba y se buscaba otra vez: en el caso «corredor», dos búsquedas de 11 s); si es
@@ -994,10 +1029,19 @@ local function factorBusca(pc, px, py, to, ahora)
 end
 
 -- Con el buscador de la 1.5.8 (V.PedirCamino: docs/notas-1.5.8/buscador.md).
-local function pedirNuevo(pc, px, py, to, tz, otraVez)
-	local ok, r = pcall(V.PedirCamino, pc, px, py, to.wx, to.wy, { z2 = tz, urgente = true, alCambiar = alCambiar, otraVez = otraVez })
+-- (1.8.2, 33: `hasta`, el tramo del camino por donde vas: estar junto a lo ya caminado es seguir en él; ver V.RehariaCamino)
+local function pedirNuevo(pc, px, py, to, tz, otraVez, hasta)
+	local ok, r = pcall(V.PedirCamino, pc, px, py, to.wx, to.wy, { z2 = tz, urgente = true, alCambiar = alCambiar, otraVez = otraVez,
+		hasta = hasta })
 	if ok and type(r) == "table" then return r end
 	return nil
+end
+
+-- 1.8.2 (33): lo que el buscador lleva contado (Senderos.lua, Se.medidas): `buscadas` sube con cada búsqueda que
+-- empieza y `pedidos` con cada destino nuevo. Así se sabe, sin preguntarle nada más, si volver a pedir buscó algo.
+local function medBuscador()
+	local m = P.Senderos and P.Senderos.medidas
+	return m and m.buscadas or 0, m and m.pedidos or 0
 end
 
 local function caminoNuevo(leg, pc, px, py, tz, ahora)
@@ -1007,12 +1051,17 @@ local function caminoNuevo(leg, pc, px, py, tz, ahora)
 	local puede = not S.sinBuscar
 	if not bu then
 		if not puede then return end
+		local _, pedidos0 = medBuscador()
 		local r = pedirNuevo(pc, px, py, to, tz)
 		if not r then return end
 		bu = { r = r, c = pc, tx = to.wx, ty = to.wy, para = S.para, en = ahora }
 		S.busca = bu
 		S.pedidoEn = ahora
-		if P.Atorado then P.Atorado.Contar("buscas") end -- (1.8.0: medidas de la flecha, Atorado.lua)
+		if P.Atorado then
+			P.Atorado.Contar("buscas") -- (1.8.0: medidas de la flecha, Atorado.lua)
+			-- (1.8.2, 33: un destino que el buscador ya tenía: el plan se rehízo y se pidió otra vez el mismo lugar)
+			if select(2, medBuscador()) == pedidos0 then P.Atorado.Contar("reDestino") end
+		end
 	end
 	local r = bu.r
 	-- (buscando de verdad: «buscando el camino…»; esperando el paquete o la pelea, no)
@@ -1032,15 +1081,32 @@ local function caminoNuevo(leg, pc, px, py, tz, ahora)
 	end
 	-- Otra vez desde tu lugar: te saliste del camino (sin vista), o tras un fallo, pasado su rato.
 	if puede and ahora - (S.pedidoEn or -huge) >= RECAMINO then
-		local otra = (ca and ca.pedir and not r.rehaciendo)
+		-- 1.8.2 (33): te saliste, y se pide otra vez solo si el buscador de veras buscaría desde aquí (V.RehariaCamino): no
+		-- si vas junto a lo ya caminado (regresaste por el camino: la flecha ya te lleva hacia adelante) ni si ya lo rehace.
+		-- Antes se pedía cada RECAMINO s y en el banco 22 de cada 27 veces no buscaba nada; en el juego de Toxic, 4,5
+		-- vueltas por camino. Cerca de una parte de más adelante (cortaste una vuelta) ahora sí busca desde ti.
+		local salio = ca and ca.pedir and not r.rehaciendo
+		local hasta = ca and ca.sg and ca.pts == r.pts and (2 * ca.sg.k - 1) or nil
+		if salio and V.RehariaCamino then
+			if ahora - (S.salioMirado or -huge) < RECAMINO then salio = false
+			else
+				S.salioMirado = ahora
+				salio = V.RehariaCamino(r, px, py, hasta)
+			end
+		end
+		local otra = salio
 			or (r.estado == "fallo" and ahora >= (tonumber(r.reintento) or huge) and S.falloC and reintentarFallo(pc, px, py, ahora))
 		-- (1.5.8: tras un fallo, salir de un edificio, cambiar de piso o un fallo de paso: otra vez, sin moverte)
 		local senal = not otra and r.estado == "fallo" and senalFallo(ahora) or nil
 		if otra or senal then
 			S.pedidoEn = ahora
 			if senal then S.reintentos = (S.reintentos or 0) + 1 end
-			if P.Atorado then P.Atorado.Contar("rebuscas") end
-			local r2 = pedirNuevo(pc, px, py, to, tz, senal ~= nil)
+			-- 1.8.2 (33): por qué vuelve a buscar, y si de veras buscó (Atorado.lua, las medidas)
+			local por = senal and "reSenal" or salio and "reSalio" or "reFallo"
+			local buscadas0 = medBuscador()
+			if P.Atorado then P.Atorado.Contar("rebuscas") P.Atorado.Contar(por) end
+			local r2 = pedirNuevo(pc, px, py, to, tz, senal ~= nil, hasta)
+			if P.Atorado and medBuscador() == buscadas0 then P.Atorado.Contar("reVacias") end
 			if r2 and r2 ~= r then bu.r, bu.ver, r = r2, nil, r2 end
 			-- (la misma `r` que vuelve a buscar: su versión sube al terminar; si no busca, la señal se gasta)
 			if senal and r.estado == "fallo" and not r.trabajo then

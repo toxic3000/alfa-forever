@@ -401,9 +401,58 @@ def con_causa(t: dict) -> bool:
     return bool(t.get("q")) and (qm is None or qm >= num(t.get("ms")) / 2)
 
 
+def antes_de(e: dict, version: tuple) -> bool:
+    """Si la entrada es de una versión anterior a esa (la «v» que guardó el juego)."""
+    n = tuple(int(x) for x in re.findall(r"\d+", str(e.get("v") or ""))[:3])
+    return bool(n) and n < version
+
+
+def archivos_instalados(juego: pathlib.Path = JUEGO) -> dict:
+    """1.8.2 (1): {nombre corto: (archivos que el juego abre para cargarlo, si es a pedido)} de lo instalado."""
+    out = {}
+    try:
+        sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
+        import juntar
+        for c in (juego / "Interface" / "AddOns").glob("Alfa*"):
+            r = c.is_dir() and juntar.leer_toc(c)
+            if r:
+                lod = "loadondemand: 1" in r["toc"].read_text(encoding="utf-8", errors="replace").lower()
+                out[re.sub(r"^Alfa_", "", c.name)] = (len(r["lua"]) + len(r["xml"]) + len(r["otros"]), lod)
+    except (OSError, ImportError):
+        pass
+    return out
+
+
+def por_archivo(con: list, archivos: dict) -> tuple | None:
+    """1.8.2 (1): la recta «ms = a·archivos + b» sobre los addons que cargan al entrar (cargaA), -> (a, r², archivos).
+    Lo que midió el juego (19/12/2026): en frío, ~6 ms por archivo pese lo que pese (R² 0,99); con /reload, < 1 ms."""
+    xs, ys = [], []
+    for e in con:
+        for k, v in tabla(e.get("cargaA")).items():
+            n, lod = archivos.get(str(k), (None, True))
+            if n and not lod:
+                xs.append(n)
+                ys.append(num(v))
+    if len(set(xs)) < 4:
+        return None
+    mx, my = sum(xs) / len(xs), sum(ys) / len(ys)
+    sxx = sum((x - mx) ** 2 for x in xs)
+    sxy = sum((x - mx) * (y - my) for x, y in zip(xs, ys))
+    syy = sum((y - my) ** 2 for y in ys)
+    if not sxx or not syy:
+        return None
+    a = sxy / sxx
+    return a, sxy * sxy / (sxx * syy), sum(n for n, lod in archivos.values() if not lod)
+
+
 def parte_carga(ent: list, detalle: bool) -> list:
-    """1.7.9 (26): lo que tarda en cargar cada addon de Alfa al entrar (cargaA), con los /reload aparte (recarga)."""
+    """1.7.9 (26): lo que tarda en cargar cada addon de Alfa al entrar (cargaA), con los /reload aparte (recarga).
+    1.8.2 (1): desde la 1.8.2 un paquete a pedido cuenta solo SU carga y lo que se esperó antes de pedirlo va aparte
+    (esperaA): antes, «Guias_Alianza_2 6906 ms» era casi todo espera del juego. También cuánto cuesta cada archivo
+    (la recta sobre lo instalado, solo con las entradas de la versión instalada) y los paquetes que cargó jugando."""
     out = []
+    instalada = version_instalada()
+    archivos = archivos_instalados()
     for titulo, l in (("Al entrar al juego", [e for e in ent if not e.get("recarga")]),
                       ("Con /reload", [e for e in ent if e.get("recarga")])):
         con = [e for e in l if tabla(e.get("cargaA"))]
@@ -415,9 +464,31 @@ def parte_carga(ent: list, detalle: bool) -> list:
                 por.setdefault(str(k), []).append(num(v))
         lentos = sorted(((sum(v) / len(v), max(v), k) for k, v in por.items()), reverse=True)[:3]
         total = sorted(sum(num(v) for v in tabla(e.get("cargaA")).values()) for e in con)
+        # (antes de la 1.8.2, un paquete a pedido cargado antes de entrar traía la espera dentro)
+        viejas = {k for e in con if antes_de(e, (1, 8, 2)) for k in tabla(e.get("cargaA"))
+                  if archivos.get(str(k), (0, False))[1]}
         out.append(f"{titulo} ({cuantos(len(con), 'vez', 'veces')}, {len(por)} addons de Alfa medidos; carga de Alfa "
                    f"{total[len(total) // 2]:.0f} ms a la mitad): lo que más tarda, "
-                   + ", ".join(f"{k} {media:.0f} ms (hasta {peor:.0f})" for media, peor, k in lentos) + ".")
+                   + ", ".join(f"{k} {media:.0f} ms (hasta {peor:.0f}){' con la espera dentro' if k in viejas else ''}"
+                               for media, peor, k in lentos) + ".")
+        espera = [(sum(num(v) for v in tabla(e.get("esperaA")).values()), e) for e in con if tabla(e.get("esperaA"))]
+        if espera:
+            ms, e = max(espera, key=lambda x: x[0])
+            top = sorted(((num(v), k) for k, v in tabla(e.get("esperaA")).items()), reverse=True)[:3]
+            out.append(f"  Antes de entrar, esperando al juego (no cuenta como carga de Alfa): hasta {ms / 1000:.1f} s ("
+                       + ", ".join(f"{k} {v / 1000:.1f} s" for v, k in top) + ").")
+        recta = por_archivo([e for e in con if instalada and str(e.get("v")) == instalada], archivos)
+        if recta:
+            a, r2, n = recta
+            out.append(f"  Cada archivo cuesta unos {a:.1f} ms (R² {r2:.2f}; lo instalado abre {n} archivos al entrar: "
+                       f"~{a * n / 1000:.1f} s solo por abrirlos).")
+    jugando: dict = {}
+    for e in ent:
+        for k, v in tabla(e.get("cargas")).items():
+            jugando.setdefault(str(k), []).append(num(v))
+    if jugando:
+        top = sorted(((max(v), k) for k, v in jugando.items()), reverse=True)[:4]
+        out.append(f"Paquetes que cargó jugando ({len(jugando)}): " + ", ".join(f"{k} {v:.0f} ms" for v, k in top) + ".")
     if not out:
         out.append("Carga por addon: sin datos (se guarda desde la 1.7.9).")
     if detalle:
@@ -633,6 +704,27 @@ DECISION = (("ofrecida", "te la ofreció"), ("cola", "esperó detrás de otra of
             ("nopuedes", "no es para tu clase o aún no sabes usarla"), ("sindatos", "el juego aún no daba sus datos"),
             ("aparte", "«Esta no», la guía o marcada como basura"), ("dosmanos", "una mano contra tu arma de dos manos"),
             ("apagado", "la oferta estaba apagada"))
+# 1.8.2 (39): por qué no se ofreció (el código corto que guarda N.Equipo.Decidir en x.p)
+MOTIVO = {"2m": "tendría que quitar el arma de dos manos", "class": "no es para su clase",
+          "armor": "armadura que no puede llevar", "weapon": "arma que no puede usar",
+          "dualwield": "le falta Doble arma", "skill": "le falta entrenar esa arma",
+          "learn": "le falta aprender Placas o Malla"}
+ESTADISTICA = {"str": "fuerza", "agi": "agilidad", "sta": "aguante", "int": "intelecto", "spi": "espíritu",
+               "armor": "armadura", "dps": "daño por segundo", "ap": "poder de ataque", "crit": "crítico", "hit": "golpe"}
+
+
+def motivo(c) -> str | None:
+    if not isinstance(c, str) or not c:
+        return None
+    if c in MOTIVO:
+        return MOTIVO[c]
+    m = re.fullmatch(r"nv:(\d+)", c)
+    if m:
+        return f"pide el nivel {m.group(1)}"
+    m = re.fullmatch(r"(\w+):(-?[\d.]+)", c)
+    if m:
+        return f"{m.group(2)} de {ESTADISTICA.get(m.group(1), m.group(1))}"
+    return c
 
 
 def parte_decision(pjs: list) -> list:
@@ -656,7 +748,16 @@ def parte_decision(pjs: list) -> list:
         ult = [tabla(x) for r in regs for x in lista(r.get("l"))]
         if ult:
             u = max(ult, key=lambda x: num(x.get("t")))
-            out.append(f"  La última pieza: {dict(DECISION).get(u.get('q'), u.get('q') or '?')}, {fecha(u.get('t'))}.")
+            por = motivo(u.get("p"))
+            out.append(f"  La última pieza: {dict(DECISION).get(u.get('q'), u.get('q') or '?')}"
+                       + (f" ({por})" if por else "") + f", {fecha(u.get('t'))}.")
+            cuenta = {}
+            for x in ult:
+                m = motivo(x.get("p"))
+                if m:
+                    cuenta[m] = cuenta.get(m, 0) + 1
+            if cuenta:
+                out.append("  Por qué no se ofrecieron: " + "; ".join(f"{m} {c}" for m, c in sorted(cuenta.items(), key=lambda x: -x[1])) + ".")
     if apagada:
         out.append(f"  La oferta «Ponte esto» está apagada desde el {fecha(min(apagada))}: las piezas nuevas ni se miran.")
     return out
@@ -847,6 +948,19 @@ def parte_flecha_camino(c: dict) -> list:
                    f" {num(peor.get('peorPelea')):.1f} en pelea y {num(peor.get('peorBusca')):.1f} buscando.")
     elif hallados:
         out.append("  De ese tiempo: sin partes todavía (esperando el mapa a pie, en pelea o buscando: se cuentan desde la 1.8.1).")
+    # 1.8.2 (33): por qué volvió a buscar (Atorado.lua). Lo que vale 0 no se guarda: una sesión de la 1.8.2 que volvió a
+    # buscar trae al menos una razón; las de antes, ninguna.
+    razones = ("reSalio", "reFallo", "reSenal", "reAtorado", "reVacias", "reTarde", "reDestino")
+    con_por = [e for e in ent if any(k in e for k in razones)]
+    if con_por:
+        s = {k: sum(num(e.get(k)) for e in con_por) for k in razones + ("rebuscas", "buscas")}
+        por = f", {s['rebuscas'] / s['buscas']:.1f} por camino" if s["buscas"] else ""
+        out.append(f"  Por qué volvió a buscar ({cuantos(len(con_por), 'sesión', 'sesiones')}{por}): te saliste del camino"
+                   f" {s['reSalio']:.0f}, no había camino y te moviste {s['reFallo']:.0f}, algo cambió sin moverte"
+                   f" {s['reSenal']:.0f}, atorado o al morir {s['reAtorado']:.0f}; de esas, {s['reVacias']:.0f} no buscaron nada."
+                   f" Aparte: el camino llegó tarde {s['reTarde']:.0f} y el mismo destino otra vez {s['reDestino']:.0f}.")
+    elif t.get("rebuscas", 0):
+        out.append("  Por qué volvió a buscar: sin razones todavía (te saliste, sin camino, atorado: se cuentan desde la 1.8.2).")
     atoro = t.get("atorado", 0)
     out.append(f"  Atorado (10 s caminando sin avanzar): {cuantos(atoro, 'vez', 'veces')}"
                + (f", {t.get('atorado20', 0):.0f} de más de 20 s (lo más: {peor_atoro:.0f} s)" if atoro else "") + ".")
@@ -950,6 +1064,50 @@ def parte_peso(todo: dict, ruta: pathlib.Path) -> list:
     return [f"{real / 1024:.0f} KB. Lo que más: " + ", ".join(f"{k} {n / total * real / 1024:.0f}" for n, k in partes[:6]) + " KB (aproximado)."]
 
 
+def parte_sobrevivir(pjs: list) -> list:
+    """1.8.2 (frente 3): por qué caes y si los avisos llegan a tiempo. Las caídas de 7 días (Alfa_Combate/Caida.lua,
+    «combate.caidas»), las que fueron donde ya habías caído (Alfa_Mundo/Rastro.lua, «mundo.caidasSemana»), los avisos
+    de zona peligrosa antes y ya adentro (Alfa_Rutas/Peligro.lua, «rutas.peligroAvisos»), las salidas sin pociones ni
+    vendas (Alfa_Inicio/Comida.lua, «inicio.salidas») y la sonda de «Viene uno más» (Alfa_Combate/VieneUno.lua)."""
+    out = []
+    caidas = [tabla(x) for _, p in pjs for x in lista(en(p, "combate", "caidas", "l"))]
+    if caidas:
+        dentro = sum(1 for x in caidas if x.get("dentro"))
+        varios = sum(1 for x in caidas if num(x.get("cuantos")) >= 2)
+        leidas = sum(1 for x in caidas if x.get("final"))
+        out.append(f"Caídas guardadas (7 días): {len(caidas)}, {dentro} en mazmorra o banda y {len(caidas) - dentro} afuera; "
+                   f"de las {leidas} con lo que te tumbó, {varios} con 2 o más pegándote.")
+        quien: dict = {}
+        zonas: dict = {}
+        for x in caidas:
+            if isinstance(x.get("final"), str):
+                quien[x["final"]] = quien.get(x["final"], 0) + 1
+            z = x.get("mazmorra") or x.get("zona")
+            if isinstance(z, str):
+                zonas[z] = zonas.get(z, 0) + 1
+        if quien:
+            out.append("  Lo que más te tumbó: " + ", ".join(f"«{k}» {n}" for k, n in sorted(quien.items(), key=lambda kv: -kv[1])[:3]) + ".")
+        if zonas:
+            out.append("  Dónde: " + ", ".join(f"{k} {n}" for k, n in sorted(zonas.items(), key=lambda kv: -kv[1])[:4]) + ".")
+    else:
+        out.append("Caídas guardadas: ninguna todavía (se guardan desde la 1.8.2).")
+    for _, p in pjs:
+        s = tabla(en(p, "mundo", "caidasSemana"))
+        if num(s.get("n")):
+            out.append(f"Caíste donde ya habías caído esa semana: {num(s.get('rep'))} de {num(s.get('n'))} caídas.")
+        k = tabla(en(p, "rutas", "peligroAvisos"))
+        if num(k.get("antes")) or num(k.get("dentro")):
+            out.append(f"Zona peligrosa: {num(k.get('antes'))} avisos antes de entrar y {num(k.get('dentro'))} ya adentro.")
+        sal = tabla(en(p, "inicio", "salidas"))
+        if num(sal.get("n")):
+            out.append(f"Salidas a cazar sin pociones ni vendas: {num(sal.get('sin'))} de {num(sal.get('n'))} (desde el {fecha(sal.get('desde'))}).")
+        v = tabla(en(p, "combate", "vieneUno"))
+        if v:
+            out.append(f"«Viene uno más»: {num(v.get('avisos'))} avisos; en pelea el juego dio la amenaza legible {num(v.get('legible'))} veces"
+                       f" y en secreto {num(v.get('secreto'))}.")
+    return out
+
+
 # ------------------------------------------------------------------------------------------------ todo junto
 def informe(ruta: pathlib.Path, personajes: list, detalle: bool = False, raiz: pathlib.Path = RAIZ,
             instalada: str | None = None, textos: "Textos | None" = None) -> tuple[list, bool]:
@@ -994,6 +1152,7 @@ def informe(ruta: pathlib.Path, personajes: list, detalle: bool = False, raiz: p
 
     seccion("7. QUÉ USAS DE ALFA", uso)
     seccion("8. LO QUE PESA LO GUARDADO", parte_peso, todo, de)
+    seccion("9. PELEAR Y SOBREVIVIR", parte_sobrevivir, pjs)  # 1.8.2 (frente 3)
     nombres = nombres_privados(c, pjs)
     return [tapar(l, nombres) for l in out], True
 

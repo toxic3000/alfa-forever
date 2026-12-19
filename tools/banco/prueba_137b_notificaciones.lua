@@ -304,8 +304,9 @@ step("Quitar una guía y deshacer: vuelve a su lugar y sigues con la tuya", func
   check(EC.Quitar(it), "no la quitó")
   check(#abiertas() == MAXI - 1, "no quedaron " .. (MAXI - 1))
   for _, id in ipairs(abiertas()) do check(id ~= it.id, "la guía quitada sigue abierta") end
-  local o = ultimoDicho("Plan quitado")
-  check(o and o.acciones and o.acciones[1] and o.acciones[1].texto == "Deshacer", "el aviso de quitar no trae «Deshacer»")
+  -- (1.8.2, mejora 8: quitar ya no avisa «Plan quitado»: se iba solo sin que nadie lo leyera. «Deshacer» va en la
+  -- pregunta de por qué lo quitaste, la primera vez de cada clase: prueba_182_planes_quitar.lua)
+  check(ultimoDicho("Plan quitado") == nil, "quitar todavía avisa «Plan quitado»")
   check(EC.Deshacer(), "Deshacer no hizo nada")
   local despues = abiertas()
   check(#despues == MAXI and despues[3] == it.id, "la guía no volvió a su lugar: " .. table.concat(despues, ","))

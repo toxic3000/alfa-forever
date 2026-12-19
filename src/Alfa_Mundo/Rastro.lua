@@ -183,6 +183,13 @@ function Ra.Puntos() return #datos().c end
 --   Ra.AnotarCaida() -> true si se anotó   Ra.CaidaQue(texto) -> true si se le puso a la última
 --   Ra.Caidas() -> { { c, x, y, minuto, n.º en r.tumbo }, ... }   Ra.Tumbo(p) -> texto | nil
 --   Ra.PublicarCaidas()
+-- 1.8.2 (38): dónde caes seguido. El rastro de hoy (y sus calaveras) se borra cada día; las caídas también se guardan 7
+-- días aparte (N.DatosPersonaje("mundo").caidasSemana = { l = { {c, x, y, t}, ... }, n, rep }), y si el camino de la
+-- flecha pasa cerca de un lugar donde caíste 2 veces o más, el recuadro lo dice en una línea («Aquí caíste 3 veces»).
+-- n y rep son el KPI: caídas y cuántas fueron donde ya habías caído esa semana (lo lee tools/leer_juego.py).
+--   Ra.CaidasSemana() -> { {c, x, y, t}, ... }   Ra.LugaresDeCaida() -> { { c, x, y, n }, ... }
+--   Ra.CaidasEnCamino() -> lugar | nil, aqui     (AlfaMundo.CaidasEnCamino; aqui = a menos de Ra.CERCA_TI de ti)
+--   Ra.PodarSemana()
 Ra.TOPE_CAIDAS = 50
 Ra.QUE_LETRAS = 48       -- qué te tumbó, como mucho (lo guardado pesa poco)
 Ra.QUE_ESPERA = 120      -- s tras caer en los que Combate puede decir qué te tumbó
@@ -226,6 +233,118 @@ local function textoCaida(p)
 end
 Ra.TextoCaida = textoCaida
 
+---------------------------------------------------------------------------
+-- 1.8.2 (38): las caídas de la semana
+---------------------------------------------------------------------------
+Ra.DIAS_CAIDAS = 7
+Ra.TOPE_SEMANA = 150   -- caídas guardadas como mucho (20 al día de 7 días)
+Ra.JUNTAS = 40         -- yd: dos caídas así de cerca son el mismo lugar
+Ra.CERCA_CAMINO = 60   -- yd: el camino pasa por un lugar
+Ra.CERCA_TI = 120      -- yd: «Aquí» (si no, «En tu camino»)
+Ra.MIN_LUGAR = 2       -- caídas para que un lugar cuente
+local revCaidas = 0    -- sube con cada cambio de la semana
+
+local function semana()
+	local d = N.DatosPersonaje("mundo")
+	local s = d.caidasSemana
+	if type(s) ~= "table" or type(s.l) ~= "table" then
+		s = { l = {}, n = 0, rep = 0 }
+		-- (lo de hoy anotado antes de la 1.8.2 entra con su hora)
+		local r = d.rastro
+		local m0 = minutoDelDia()
+		if type(r) == "table" and type(r.caidas) == "table" and r.dia == hoy() then
+			for _, p in ipairs(r.caidas) do
+				if type(p) == "table" and tonumber(p[1]) and tonumber(p[2]) and tonumber(p[3]) then
+					local hace = (m0 and tonumber(p[4])) and max(0, m0 - p[4]) * 60 or 0
+					s.l[#s.l + 1] = { p[1], p[2], p[3], ahora() - hace }
+				end
+			end
+		end
+		d.caidasSemana = s
+		revCaidas = revCaidas + 1
+	end
+	return s
+end
+function Ra.CaidasSemana() return semana().l end
+
+function Ra.PodarSemana()
+	local s = semana()
+	local l, lim, j = s.l, ahora() - Ra.DIAS_CAIDAS * 86400, 0
+	for i = 1, #l do
+		local p = l[i]
+		if type(p) == "table" and (tonumber(p[4]) or 0) >= lim then j = j + 1 l[j] = p end
+	end
+	for i = #l, j + 1, -1 do l[i] = nil end
+	while #l > Ra.TOPE_SEMANA do table.remove(l, 1) end
+	revCaidas = revCaidas + 1
+end
+
+-- Los lugares: las caídas a menos de Ra.JUNTAS una de otra, juntas (el centro es su promedio).
+local lugares, lugaresRev
+function Ra.LugaresDeCaida()
+	if lugares and lugaresRev == revCaidas then return lugares end
+	local out = {}
+	for _, p in ipairs(semana().l) do
+		local c, x, y = type(p) == "table" and tonumber(p[1]), type(p) == "table" and tonumber(p[2]), type(p) == "table" and tonumber(p[3])
+		if c and x and y then
+			local g
+			for _, o in ipairs(out) do
+				if o.c == c and (o.x - x) ^ 2 + (o.y - y) ^ 2 <= Ra.JUNTAS ^ 2 then g = o break end
+			end
+			if g then
+				g.x, g.y, g.n = (g.x * g.n + x) / (g.n + 1), (g.y * g.n + y) / (g.n + 1), g.n + 1
+			else
+				out[#out + 1] = { c = c, x = x, y = y, n = 1 }
+			end
+		end
+	end
+	lugares, lugaresRev = out, revCaidas
+	return out
+end
+
+-- Lo que separa (px, py) del tramo (ax, ay) -> (bx, by).
+local function alTramo(px, py, ax, ay, bx, by)
+	local vx, vy = bx - ax, by - ay
+	local l2 = vx * vx + vy * vy
+	local t = l2 > 0 and ((px - ax) * vx + (py - ay) * vy) / l2 or 0
+	if t < 0 then t = 0 elseif t > 1 then t = 1 end
+	local qx, qy = ax + vx * t - px, ay + vy * t - py
+	return math.sqrt(qx * qx + qy * qy)
+end
+
+-- ¿El camino de la flecha (lo que te falta de él: N.Viaje.CaminoFlecha, desde el tramo en que vas) pasa por un lugar
+-- donde caíste Ra.MIN_LUGAR veces o más? -> el de más caídas, y si está junto a ti. Se guarda por versión del camino,
+-- caídas y avance (el recuadro lo pregunta en cada repintado).
+local enCamino = {}
+function Ra.CaidasEnCamino()
+	if not caidasPrendido() then return nil end
+	local V = N.Viaje
+	local g = V and type(V.CaminoFlecha) == "function" and V.CaminoFlecha() or nil
+	local pts = type(g) == "table" and g.pts
+	if type(pts) ~= "table" or #pts < 2 then return nil end
+	local sig = tonumber(g.sigue) or 1
+	local clave = tostring(g.version) .. ":" .. revCaidas .. ":" .. floor(sig / 4)
+	local r = enCamino.r
+	if enCamino.clave ~= clave then
+		r = nil
+		local desde = max(1, 2 * sig - 3)
+		for _, l in ipairs(Ra.LugaresDeCaida()) do
+			if l.n >= Ra.MIN_LUGAR and l.c == g.c and (not r or l.n > r.n) then
+				local cerca = #pts < 4 and alTramo(l.x, l.y, pts[1], pts[2], pts[1], pts[2]) <= Ra.CERCA_CAMINO
+				for k = desde, #pts - 3, 2 do
+					if cerca then break end
+					cerca = alTramo(l.x, l.y, pts[k], pts[k + 1], pts[k + 2], pts[k + 3]) <= Ra.CERCA_CAMINO
+				end
+				if cerca then r = l end
+			end
+		end
+		enCamino.clave, enCamino.r = clave, r
+	end
+	if not r then return nil end
+	local c, x, y = yo()
+	return r, (c == r.c and x and (x - r.x) ^ 2 + (y - r.y) ^ 2 <= Ra.CERCA_TI ^ 2) or false
+end
+
 function Ra.PublicarCaidas()
 	local Pn = N.Pines
 	if not (Pn and Pn.Capa) then return end
@@ -261,6 +380,15 @@ function Ra.AnotarCaida()
 	local lista = Ra.Caidas()
 	lista[#lista + 1] = { c, floor(x + 0.5), floor(y + 0.5), minutoDelDia() }
 	while #lista > Ra.TOPE_CAIDAS do table.remove(lista, 1) end
+	-- 1.8.2 (38): y en la semana, con el KPI (¿ya habías caído aquí?)
+	local s = semana()
+	local ya = false
+	for _, l in ipairs(Ra.LugaresDeCaida()) do
+		if l.c == c and (l.x - x) ^ 2 + (l.y - y) ^ 2 <= Ra.JUNTAS ^ 2 then ya = true break end
+	end
+	s.n, s.rep = (tonumber(s.n) or 0) + 1, (tonumber(s.rep) or 0) + (ya and 1 or 0)
+	s.l[#s.l + 1] = { c, floor(x + 0.5), floor(y + 0.5), ahora() }
+	Ra.PodarSemana()
 	ultimaCaida = ahora()
 	Ra.PublicarCaidas()
 	return true
@@ -305,6 +433,7 @@ end
 do
 	local API = type(rawget(_G, "AlfaMundo")) == "table" and AlfaMundo or nil
 	if API then API.CaidaQue = function(que) return Ra.CaidaQue(que) end end
+	if API then API.CaidasEnCamino = function() return Ra.CaidasEnCamino() end end -- 1.8.2 (38)
 end
 
 function Ra.Olvidar() N.DatosPersonaje("mundo").rastro = nil revision = revision + 1 ultimaCaida = nil Ra.PublicarCaidas() end
@@ -313,6 +442,7 @@ N.Cada("mundo.rastro", CADA, function() Ra.Anotar() end)
 N.Evento("PLAYER_ENTERING_WORLD", function(_, inicial)
 	Ra.AlEntrar(inicial == true)
 	Ra.PublicarCaidas()
+	if inicial == true then Ra.PodarSemana() end -- 1.8.2 (38)
 end)
 N.Evento("PLAYER_DEAD", function() Ra.AnotarCaida() end)
 

@@ -274,10 +274,31 @@ local function agregarAlMenu(root, qid)
 		root:CreateButton(L["Alfa: ver la cadena completa"], function() M.Cadena.Abrir(qid) end)
 	end
 	-- 1.3.8: de élite, de grupo o de mazmorra: «Busco grupo» a tu manada (La Jauría).
-	local Ma = rawget(_G, "AlfaManada")
-	if type(Ma) == "table" and type(Ma.BuscoGrupo) == "function" and M.Rastreador.DeGrupo({ quest = qid }) then
-		root:CreateButton(L["Alfa: busco grupo para esta misión"], function() Ma.BuscoGrupo(M.TituloMision(qid), "q", { qid = qid }) end)
+	-- 1.8.2 (10): también sin La Jauría: el texto queda en tu caja del chat (R.PedirGrupo)
+	if M.Rastreador.DeGrupo({ quest = qid }) then
+		root:CreateButton(L["Alfa: busco grupo para esta misión"], function() R.PedirGrupo(qid) end)
 	end
+end
+
+-- 1.8.2 (10): «Pedir grupo» en un clic. La zona de una misión (la de tu registro, o la de sus datos) y el mensaje
+-- «Busco grupo para [misión] en [zona]» escrito en tu caja del chat (N.PedirGrupo: nunca se manda solo; tú das
+-- Intro). Con La Jauría y hermandad, además va al tablón, como «Busco grupo» desde la 1.3.8.
+function R.ZonaMision(qid)
+	qid = tonumber(qid)
+	local Zm = M.MisionesZonas
+	if not (qid and Zm and Zm.ZonaDe) then return nil end
+	return Zm.ZonaDe(qid)
+end
+function R.PedirGrupo(qid, zona)
+	qid = tonumber(qid)
+	local Pg = N.PedirGrupo
+	if not (qid and Pg and Pg.Escribir) then return false end
+	local escrito = Pg.Escribir({ qid = qid, zona = zona })
+	local Ma = rawget(_G, "AlfaManada")
+	if escrito and type(Ma) == "table" and type(Ma.AlTablon) == "function" and IsInGuild and IsInGuild() then
+		N.Intentar("rutas.pedirGrupo", Ma.AlTablon, M.TituloMision(qid), "q", { qid = qid })
+	end
+	return escrito
 end
 
 -- 1.3.8: tu guía de ahora y seguir una por su id (La Jauría: compartir tu ruta).

@@ -245,6 +245,12 @@ local function enlaceMision(q)
 	return nil
 end
 function Bu.TextoChat(q)
+	-- 1.8.2 (10): un solo texto de «Busco grupo» en Alfa, con la zona (N.PedirGrupo, Alfa_Nucleo/PedirGrupo.lua)
+	local Pg = N.PedirGrupo
+	if Pg and Pg.Texto then
+		local s = Pg.Texto({ qid = q })
+		if s then return s end
+	end
 	local n = miNivel()
 	local l = enlaceMision(q)
 	if l then
@@ -259,6 +265,8 @@ end
 function Bu.EscribirEnChat(q)
 	q = tonumber(q)
 	if not q then return false end
+	local Pg = N.PedirGrupo
+	if Pg and Pg.Escribir then return Pg.Escribir({ qid = q }) end -- (1.8.2: el mismo texto, y se cuenta)
 	return N.AbrirChat(Bu.TextoChat(q))
 end
 

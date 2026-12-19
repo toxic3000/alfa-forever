@@ -19,6 +19,11 @@
 --                          datosSuma, peleaSuma, buscaSuma, buscaMax, peorDatos, peorPelea, peorBusca }  (la tabla viva: cópiala)
 --     1.8.1 (punto 15): el tiempo de hallar un camino, en tres partes: esperando el mapa a pie (datos), en pelea y
 --     buscando de verdad; la suma de cada una, la búsqueda más larga y las tres partes del peor.
+--     1.8.2 (33): por qué volvió a buscar. `rebuscas` = reSalio (te saliste del camino) + reFallo (no había camino y te
+--     moviste) + reSenal (no había camino y algo cambió sin moverte: techo, piso, un rato) + reAtorado (atorado, al morir,
+--     «Por aquí no», otro piso); reVacias = de esas, las que no buscaron nada (el buscador ya tenía ese camino, o lo
+--     estaba rehaciendo). Aparte: reTarde (el camino llegó tarde y ya no estabas en él: lo rehízo el buscador solo) y
+--     reDestino (el plan se rehízo y la flecha pidió otra vez un destino que el buscador ya tenía: va en `buscas`).
 --   V.PorAquiNo() -> celdas cerradas | false, motivo   («Por aquí no»: otro camino)
 --   V.PuedePorAquiNo() -> bool                          (hay un camino a pie que cerrar)
 local V, B = AlfaViaje, AlfaBase
@@ -48,7 +53,8 @@ P.Atorado = At
 ---------------------------------------------------------------------------
 local med = { buscas = 0, rebuscas = 0, caminos = 0, sinCamino = 0, hallados = 0, tiempoSuma = 0, tiempoMax = 0,
 	atorado = 0, atorado20 = 0, atoradoMax = 0, cierres = 0, otroPiso = 0, muertes = 0, porAquiNo = 0, celdas = 0,
-	datosSuma = 0, peleaSuma = 0, buscaSuma = 0, buscaMax = 0, peorDatos = 0, peorPelea = 0, peorBusca = 0 }
+	datosSuma = 0, peleaSuma = 0, buscaSuma = 0, buscaMax = 0, peorDatos = 0, peorPelea = 0, peorBusca = 0,
+	reSalio = 0, reFallo = 0, reSenal = 0, reAtorado = 0, reVacias = 0, reTarde = 0, reDestino = 0 }
 function V.MedidasFlecha() return med end
 function At.Contar(k, n) med[k] = (med[k] or 0) + (n or 1) end
 -- El tiempo de pedir un camino a tenerlo (s) y sus partes (1.8.1): esperando el mapa a pie, en pelea y buscando.
@@ -168,7 +174,7 @@ local function cerrarYOtro(ca, pc, lista, por)
 	if S and S.camino == ca then
 		if ca.r and V.SoltarCamino then B.Intentar("flecha.soltarCamino", V.SoltarCamino, ca.r) end
 		S.camino, S.busca = nil, nil
-		med.rebuscas = med.rebuscas + 1
+		med.rebuscas, med.reAtorado = med.rebuscas + 1, med.reAtorado + 1
 	end
 	return n
 end

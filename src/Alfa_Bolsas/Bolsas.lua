@@ -432,12 +432,12 @@ function M.Avisar(que, ...)
 end
 
 -- fn en el siguiente cuadro (o ya, si no hay temporizador).
+-- 1.8.2 (3): fn va tal cual a N.Despues (ya la protege: un error se anota igual) y con `return` (llamada de cola):
+-- el tirón y la memoria dicen quién la pidió. Antes todo lo de Bolsas salía a nombre de esta línea («temporizador
+-- Bolsas/Bolsas.lua:437», 29-35 ms en el juego) y no se sabía cuál de sus 20 esperas era la lenta.
 function M.Luego(seg, fn)
-	if N.Despues then
-		N.Despues(seg or 0, function() M.Seguro(fn) end)
-	else
-		M.Seguro(fn)
-	end
+	if N.Despues then return N.Despues(seg or 0, fn) end
+	M.Seguro(fn)
 end
 
 ---------------------------------------------------------------------------

@@ -56,11 +56,7 @@ end
 
 local function nivelJugador() return N.LeerNumero(UnitLevel and UnitLevel("player"), 1) or 1 end
 
-local function titulo(d)
-	if d.tipo == "oro" then return d.titulo or L["Hacer oro un rato"] end -- (dónde: lo que dice «¿Qué quieres hacer?»)
-	if d.tipo == "mazmorra" then return d.titulo or L["Una mazmorra"] end
-	return M.TituloMision(d.irA or d.qid)
-end
+local function titulo(d) return Pt.Titulo(d) end -- (1.8.2, 6: el mismo para el recuadro y Mis misiones)
 
 local function deTipo(d)
 	if d.tipo == "cadena" then return format(L["cadena de %d"], d.n or 2) end
@@ -104,6 +100,10 @@ local function ganancia(d)
 		end
 	end
 	if d.tipo == "oro" and d.cifra then partes[#partes + 1] = color("oro", d.cifra) end
+	-- 1.8.2 (7): la mazmorra que subió a «Subir de nivel» dice por qué, con tus números (N.SuHora)
+	if d.tipo == "mazmorra" and d.veces then
+		partes[#partes + 1] = color("exito", format(L["en mazmorras haces %d veces más"], floor(d.veces + 0.5)))
+	end
 	if d.tipo == "mazmorra" and (d.recoger or 0) > 0 then
 		partes[#partes + 1] = color("acento", M.Plural(d.recoger, L["%d misión para recoger"], L["%d misiones para recoger"]))
 	end
@@ -156,12 +156,27 @@ function M.LineaParaTi(d)
 	return concat(partes, SEP), #partes
 end
 
+-- 1.8.2 (7): tu ritmo medido en esa actividad (N.SuHora), para el globo de «Ir».
+local function tuRitmo(d)
+	local r = d.suHora
+	if not r then return nil end
+	local donde = (r.act == "mazmorra" and L["en mazmorras"]) or (r.act == "caza" and L["cazando"]) or L["en misiones"]
+	if d.tipo == "oro" and (r.oroHora or 0) >= 100 and N.DineroTexto then
+		return format(L["Tú, %s: %s por hora."], donde, N.DineroTexto(floor(r.oroHora), true))
+	end
+	if (r.xpHora or 0) > 0 then return format(L["Tú, %s: %s XP por hora."], donde, M.Miles(r.xpHora)) end
+	return nil
+end
+
 -- Qué hace «Ir» con ese renglón (en su globo).
 local function queHaceIr(d)
-	if d.tipo == "mazmorra" then return L["Recojo sus misiones y te llevo a la entrada. Lo sigues en tu recuadro y con la flecha."] end
-	if d.tipo == "oro" then return L["Armo una vuelta de oro de 30 minutos. Al terminar vuelves a lo que seguías."] end
-	if d.tipo == "cadena" then return L["Armo el plan con lo que va antes, en orden. Lo sigues en tu recuadro y con la flecha; al terminar vuelves a lo de antes."] end
-	return L["Te llevo a tomarla, a hacerla y a entregarla. Lo sigues en tu recuadro y con la flecha; al terminar vuelves a lo de antes."]
+	local que
+	if d.tipo == "mazmorra" then que = L["Recojo sus misiones y te llevo a la entrada. Lo sigues en tu recuadro y con la flecha."]
+	elseif d.tipo == "oro" then que = L["Armo una vuelta de oro de 30 minutos. Al terminar vuelves a lo que seguías."]
+	elseif d.tipo == "cadena" then que = L["Armo el plan con lo que va antes, en orden. Lo sigues en tu recuadro y con la flecha; al terminar vuelves a lo de antes."]
+	else que = L["Te llevo a tomarla, a hacerla y a entregarla. Lo sigues en tu recuadro y con la flecha; al terminar vuelves a lo de antes."] end
+	local r = tuRitmo(d)
+	return r and (que .. "\n\n" .. r) or que
 end
 
 ---------------------------------------------------------------------------
@@ -176,6 +191,13 @@ local function filaParaTi(p)
 		local d = b:GetParent().alfaDatos
 		if d then Pt.Ir(d) end
 	end, { tipo = "secundario", tam = "chico" })
+	-- 1.8.2 (10): de élite o de grupo, «Pedir grupo» deja el mensaje en tu caja del chat (tú das Intro)
+	f.Pedir = K.Boton(f, L["Pedir grupo"], function(b)
+		local d = b:GetParent().alfaDatos
+		if d then Pt.PedirGrupo(d) end
+	end, { tipo = "fantasma", tam = "chico" })
+	f.Pedir.alfaUso = "pedirGrupo"
+	K.ConInfo(f.Pedir, L["Pedir grupo"], L["Te dejo escrito en tu chat «Busco grupo para…» con el enlace. Tú eliges el canal y lo mandas con Intro."])
 	f.Linea = K.Plano(f, "linea", "BORDER")
 	f.Linea:SetHeight(1)
 	f.Linea:SetPoint("BOTTOMLEFT", f, "BOTTOMLEFT", ESP.m, 0)
@@ -189,6 +211,7 @@ local function filaParaTi(p)
 		K.Escribir(self.Sub, linea)
 		self.Ir.alfaUso = "ir." .. tostring(d.tipo) -- (N.Uso: un «Ir» por tipo, no uno por renglón)
 		K.ConInfo(self.Ir, L["Ir"], queHaceIr(d))
+		K.Mostrar(self.Pedir, Pt.PideGrupo(d))
 		K.Mostrar(self.Linea, not d.ultima)
 	end
 	function f:Acomodar(ancho)
@@ -196,6 +219,11 @@ local function filaParaTi(p)
 		local x = pad + 16 + ESP.m
 		self.Ir:SetAncho(nil)
 		local wi = self.Ir:AnchoNatural()
+		local conPedir = self.Pedir:IsShown()
+		if conPedir then
+			self.Pedir:SetAncho(nil)
+			wi = wi + ESP.s + self.Pedir:AnchoNatural()
+		end
 		local tw = max(80, ancho - x - pad - wi - ESP.m)
 		local th = K.Parrafo(self.Titulo, tw, 2)
 		local sh = (self.Sub:GetText() or "") ~= "" and K.Parrafo(self.Sub, tw, 3) or 0
@@ -210,6 +238,10 @@ local function filaParaTi(p)
 		self.Sub:SetPoint("TOPLEFT", self.Titulo, "BOTTOMLEFT", 0, -2)
 		self.Ir:ClearAllPoints()
 		self.Ir:SetPoint("RIGHT", self, "RIGHT", -pad, 0)
+		if conPedir then
+			self.Pedir:ClearAllPoints()
+			self.Pedir:SetPoint("RIGHT", self.Ir, "LEFT", -ESP.s, 0)
+		end
 		self:SetSize(ancho, alto)
 		return alto
 	end

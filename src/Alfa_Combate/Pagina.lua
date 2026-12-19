@@ -721,6 +721,12 @@ local function grupos(padre)
 		texto = L["Cuando vas solo por el mundo, así no sale tras cada enemigo."] })
 	g5:Fila({ titulo = L["Al caer, lo que te tumbó"], control = interruptor("caida"),
 		texto = L["Si mueres en una pelea, un aviso con el golpe final, lo que más te pegó y cuánto se podía evitar. Apagado, se guarda igual y lo ves aquí arriba."] })
+	-- 1.8.2 (12)
+	g5:Fila({ titulo = L["Aviso si viene uno más"], control = interruptor("vieneUno"),
+		texto = L["En pelea, yendo solo por el mundo, un pulso en el borde y un sonido corto si un enemigo nuevo va por ti. Necesita las placas de nombre de enemigos."] })
+	-- 1.8.2 (11)
+	g5:Fila({ titulo = L["¿Puedo con esto?"], control = interruptor("puedoCon"),
+		texto = L["Al apuntar a un enemigo fuera de pelea, en su cuadro: cuántos hay cerca de él en pantalla, y en rojo si son más de los que aguantas. Necesita las placas de nombre de enemigos."] })
 	g5:Fila({ titulo = L["Recargas largas"], control = interruptor("recargas"),
 		texto = L["Tus habilidades que tardan en volver, en una barra discreta con lo que les falta."] })
 	g5:Fila({ titulo = L["Desde cuántos segundos"], control = segmentos("recargasMin", { 30, 60, 120 }), hija = true, activa = si("recargas") })
@@ -946,6 +952,10 @@ local CONTROLES = {
 		format = segundos, child = true, disabled = no(si("resumen")), search = "fight summary solo minimum" },
 	toggle("caida", L["Al caer, lo que te tumbó"], L["Si mueres en una pelea, un aviso con el golpe final, lo que más te pegó y cuánto se podía evitar. Apagado, se guarda igual y lo ves aquí arriba."], nil,
 		"death recap, what killed me, died, muerte, que me mato"),
+	toggle("vieneUno", L["Aviso si viene uno más"], L["En pelea, yendo solo por el mundo, un pulso en el borde y un sonido corto si un enemigo nuevo va por ti. Necesita las placas de nombre de enemigos."], nil,
+		"add coming, another enemy, extra pull, viene otro, adds"), -- 1.8.2 (12)
+	toggle("puedoCon", L["¿Puedo con esto?"], L["Al apuntar a un enemigo fuera de pelea, en su cuadro: cuántos hay cerca de él en pantalla, y en rojo si son más de los que aguantas. Necesita las placas de nombre de enemigos."], nil,
+		"can i take this, pack size, enemies nearby, pull, cerca de el, jalar"), -- 1.8.2 (11)
 	toggle("recargas", L["Recargas largas"], L["Tus habilidades que tardan en volver, en una barra discreta con lo que les falta."], nil,
 		"cooldowns, long cooldown bar, timers"),
 	{ kind = "dropdown", key = clave("recargasMin"), label = L["Desde cuántos segundos"], choices = numeros({ 30, 60, 120 }),

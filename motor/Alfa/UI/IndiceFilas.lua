@@ -98,6 +98,8 @@ combate	combate.resumen	Resumen al terminar cada pelea	Una tarjeta al terminar: 
 combate	combate.resumenMin	Solo peleas de al menos	En grupo o en una instancia.
 combate	combate.resumenMinSolo	Yendo solo, peleas de al menos	Cuando vas solo por el mundo, así no sale tras cada enemigo.
 combate	combate.caida	Al caer, lo que te tumbó	Si mueres en una pelea, un aviso con el golpe final, lo que más te pegó y cuánto se podía evitar. Apagado, se guarda igual y lo ves aquí arriba.
+combate	combate.vieneUno	Aviso si viene uno más	En pelea, yendo solo por el mundo, un pulso en el borde y un sonido corto si un enemigo nuevo va por ti. Necesita las placas de nombre de enemigos.
+combate	combate.puedoCon	¿Puedo con esto?	Al apuntar a un enemigo fuera de pelea, en su cuadro: cuántos hay cerca de él en pantalla, y en rojo si son más de los que aguantas. Necesita las placas de nombre de enemigos.
 combate	combate.recargas	Recargas largas	Tus habilidades que tardan en volver, en una barra discreta con lo que les falta.
 combate		Desde cuántos segundos	
 combate	combate.marcaMision	Marcar a quien te falta para una misión	Un ícono de misión en la placa de nombre de los enemigos y personajes que todavía necesitas para una misión de tu registro. En mazmorras el juego oculta esos datos y no se marcan.

@@ -402,6 +402,11 @@ function Z.SucesoPeligro(zona)
 	local n = N.Normalizar and N.Normalizar(zona) or zona
 	return "peligro:" .. tostring(n or "?")
 end
+-- 1.8.2 (14): Rutas avisó antes de cruzar a esa zona («Zona peligrosa adelante», Rutas/Peligro.lua).
+function Z.SucesoAdelante(zona)
+	local n = N.Normalizar and N.Normalizar(zona) or zona
+	return "peligroAdelante:" .. tostring(n or "?")
+end
 
 -- 1.5.9: ¿este anuncio de zona sobra? (ya la conoces y no es peligrosa ni llegaste de viaje)
 local function sobra(o) return soloNueva() and o.estilo ~= "peligro" and not o.viaje and not Z.PrimeraVez(Z.MapaZona()) end
@@ -423,7 +428,10 @@ function Z.Zona()
 		-- mismo que el mapa del juego: Maps.LevelColor).
 		partes[#partes + 1] = nivelesColor(lo, hi)
 	end
-	if lo and hi and nivel and lo >= nivel + PELIGRO and K.AnuncioPrendido("peligro") then
+	-- 1.8.2 (14): si Rutas ya te avisó antes de cruzar (Peligro.lua, «Zona peligrosa adelante»), al entrar
+	-- sale el nombre de la zona con su nivel en color, no otra vez el aviso rojo.
+	local yaAvisada = lo and hi and nivel and N.SucesoDicho and N.SucesoDicho(Z.SucesoAdelante(zona), 600)
+	if lo and hi and nivel and lo >= nivel + PELIGRO and K.AnuncioPrendido("peligro") and not yaAvisada then
 		o.estilo, o.color, o.sobre = "peligro", "peligro", L["Zona peligrosa"]
 		-- 1.4.0: tu nivel junto al de la zona (lo que el juego no dice).
 		partes = { format(L["Zona de nivel %s y tú eres %d: ve con cuidado"], rango(lo, hi), nivel) }

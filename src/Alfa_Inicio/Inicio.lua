@@ -2489,7 +2489,7 @@ N.Modulo({
 
 --   AlfaInicio.RevisarMazmorra(nombre) -> faltas   «Listo para la mazmorra» (el aviso con lo que falta)
 --   AlfaInicio.Faltas() -> { { clave, texto, ir }, ... }   lo mismo, sin aviso
---   AlfaInicio.Comida() -> comida, agua           lo que llevas
+--   AlfaInicio.Comida() -> comida, agua, curar    lo que llevas (1.8.2, 15: pociones y vendas)
 --   AlfaInicio.TengoTiempo(minutos) -> plan        el plan para ese tiempo (sin empezarlo)
 --   AlfaInicio.Plan() -> plan en curso | nil
 --   AlfaInicio.Camino()                            abre «Camino al 60»
@@ -2497,6 +2497,7 @@ AlfaInicio = type(rawget(_G, "AlfaInicio")) == "table" and rawget(_G, "AlfaInici
 AlfaInicio.RevisarMazmorra = function(nombre) return M.Listo.Revisar("boton", nombre) end
 AlfaInicio.Faltas = function() return M.Listo.Faltas() end
 AlfaInicio.Comida = function() return M.Comida.Contar() end
+AlfaInicio.MejorCurar = function() return M.Comida.MejorCurar() end -- 1.8.2 (37): el botón de curarte
 AlfaInicio.TengoTiempo = function(minutos) return M.Tiempo.Armar(minutos) end
 AlfaInicio.Plan = function() return M.Tiempo.Actual() end
 AlfaInicio.Camino = function() P.AbrirCamino() end

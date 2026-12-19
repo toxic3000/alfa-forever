@@ -26,6 +26,8 @@ Amenaza.lua
 Cuidar.lua
 Resumen.lua
 Caida.lua
+VieneUno.lua
+PuedoCon.lua
 Panel.lua
 Medidor.lua
 Ventana.lua

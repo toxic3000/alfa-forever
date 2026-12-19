@@ -283,12 +283,20 @@ local function renglones(lista, icono, tono, grises)
 		if type(con) == "string" then texto = (type(texto) == "string" and texto ~= "") and (texto .. " · " .. con) or con end
 		-- 1.7.9 (61): «[38] De grupo · lo que falta»
 		if m.grupo then texto = (type(texto) == "string" and texto ~= "") and (deGrupoColor() .. " \194\183 " .. texto) or deGrupoColor() end
+		-- 1.8.2 (10): de grupo o de élite (lo que dice «De grupo», o el juego aunque la razón de «Para después» lo diga)
+		local deGrupo = m.grupo or (qid and M.Rastreador and M.Rastreador.DeGrupo and M.Rastreador.DeGrupo({ quest = qid })) or false
 		local nv = m.nivel and nivelColor(m.nivel, yo)
 		if nv then texto = (type(texto) == "string" and texto ~= "") and (nv .. " " .. texto) or nv end
 		out[i] = { variante = "compacta", icono = icono, tono = tono, titulo = m.titulo or "", texto = texto,
 			uso = L["Tus misiones"], -- (1.7.2, 47: N.Uso cuenta un solo botón, no uno por misión)
 			valor = m.minutos and N.Duracion(m.minutos * 60, true) or nil,
 			alClic = function()
+				-- 1.8.2 (10): Mayús+clic en una de grupo (como un enlace del juego): «Busco grupo para [misión] en
+				-- [zona]» en tu caja del chat; tú das Intro
+				if deGrupo and qid and IsShiftKeyDown and IsShiftKeyDown() and AlfaRuta.PedirGrupo then
+					AlfaRuta.PedirGrupo(qid)
+					return
+				end
 				if type(ir) == "function" then K.Llamar(ir) else AlfaRuta.LlevameMision(qid) end
 			end,
 			elegida = M.Seguida.Actual() == qid or nil, -- (1.7.1: la que sigues ahora)
@@ -298,6 +306,11 @@ local function renglones(lista, icono, tono, grises)
 			local r = out[i]
 			r.alClicDerecho = function() verEnMapa(qid) end
 			r.ayuda = r.ayuda .. "\n" .. L["Clic derecho: dónde se hace, en el mapa."]
+		end
+		if qid and deGrupo then
+			local r = out[i]
+			r.pideGrupo = true -- (para el banco)
+			r.ayuda = r.ayuda .. "\n" .. L["Mayús+clic: pide grupo en tu chat (tú lo mandas con Intro)."]
 		end
 		if qid and grises and grises[qid] then
 			local r = out[i]
@@ -576,6 +589,9 @@ local function construir(view)
 	local barra = t:AgregarBloque(K.Barra(x))
 	local linea = t:AgregarBloque(lineaDelgada(x)) -- (1.7.9, 68)
 	local dentro = t:AgregarBloque(K.Rejilla(x, { min = 600, gap = 6, variante = "compacta" }), { espacio = K.ESP.s })
+	-- 1.8.2 (6): las tres primeras de «Para ti» (ParaTi.lua: la misma lista de la pestaña), arriba de lo demás
+	local secParaTi = t:AgregarBloque(K.Seccion(x, L["Para ti"]), { espacio = K.ESP.m })
+	local paraTi = t:AgregarBloque(K.Rejilla(x, { min = 600, gap = 6, variante = "compacta" }), { espacio = K.ESP.s })
 	local secListas = t:AgregarBloque(K.Seccion(x, L["Listas"]), { espacio = K.ESP.m })
 	local listas = t:AgregarBloque(K.Rejilla(x, { min = 600, gap = 6, variante = "compacta" }), { espacio = K.ESP.s })
 	local secFaltan = t:AgregarBloque(K.Seccion(x, L["Por terminar"]), { espacio = K.ESP.m })
@@ -616,7 +632,7 @@ local function construir(view)
 	local otras = t:AgregarBloque(K.Rejilla(x, { min = 200 }), { espacio = K.ESP.m })
 	-- (lo plegado no se arma hasta que se pide)
 	local bloques
-	M.PaginaUI = { barra = barra, linea = linea, dentro = dentro, listas = listas, faltan = faltan, grupo = grupo, mas = secMas, otras = otras,
+	M.PaginaUI = { paraTi = paraTi, secParaTi = secParaTi, barra = barra, linea = linea, dentro = dentro, listas = listas, faltan = faltan, grupo = grupo, mas = secMas, otras = otras,
 		modo = modo, grupos = {}, otrasZonas = otrasZonas } -- (para el banco)
 	-- 1.7.8: «Por terminar» por grupos: { clave, nombre, n, aqui, mazmorra, plegado, sec, rej } en el orden de la página.
 	local function pintarFaltan(fa)
@@ -682,6 +698,23 @@ local function construir(view)
 		local botin = mz and botinAqui() or nil -- (1.7.9, 54)
 		dentro:Llenar(botin and { mz, botin } or { mz })
 		K.Mostrar(dentro, mz ~= nil)
+		-- 1.8.2 (6): tres renglones de «Para ti» (el mismo «Ir» de la pestaña: cambia lo que sigues)
+		local Pt = M.ParaTi
+		local tres = {}
+		if Pt and Pt.Mejores then
+			Pt.Pedir()
+			for _, f in ipairs((Pt.Mejores(3))) do
+				tres[#tres + 1] = { variante = "compacta", icono = "ic-descubrir", tono = "acento", titulo = Pt.Titulo(f),
+					texto = M.LineaParaTi and (M.LineaParaTi(f)) or nil, uso = format(L["Para ti: %s"], L["Ir"] .. " " .. (#tres + 1)), -- (un nombre por renglón: nunca dos iguales en la página)
+					valor = L["Ir"], ayuda = L["Clic: lo sigues (cambia lo que sigues ahora)."],
+					alClic = function() Pt.IrDe(f, "misiones") end }
+			end
+		end
+		secParaTi:Set(L["Para ti"], { cuenta = #tres > 0 and #tres or nil,
+			enlace = { texto = L["Ver todo"], alClic = function() N.Abrir("parati") end } })
+		paraTi:Llenar(tres)
+		K.Mostrar(secParaTi, #tres > 0)
+		K.Mostrar(paraTi, #tres > 0)
 		local li, fa = misMisiones()
 		firmaPintada = firmaBolsas() -- (1.7.9, 57)
 		listas:Llenar(renglones(li, "ic-exito", "exito"))
@@ -725,6 +758,7 @@ N.Evento("QUEST_ACCEPTED", luego)
 N.Evento("QUEST_REMOVED", luego)
 N.Evento("ZONE_CHANGED_NEW_AREA", luego) -- 1.7.8: «Por terminar» pone primero la zona donde estás
 M.AlDiario("pagina", luego) -- 1.5.9: una misión que queda lista pasa a «Listas» con la página abierta
+M.Escuchar("PARATI", luego) -- 1.8.2 (6): lo de «Para ti» llegó o cambió
 -- 1.7.9 (57): solo si cambió lo que la página muestra (firmaBolsas)
 N.Evento("BAG_UPDATE_DELAYED", function()
 	if pendiente or not (vista and vista:IsVisible()) then return end

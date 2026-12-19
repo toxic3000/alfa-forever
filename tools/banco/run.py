@@ -9,6 +9,18 @@ import lupa.lua51 as lua51
 
 HERE = pathlib.Path(__file__).resolve().parent
 DIST = pathlib.Path(sys.argv[1]).resolve()
+# 1.8.2 (mejora 2): BANCO_JUNTADO=1 corre con los archivos de cada addon juntos en uno, como van al juego
+# (tools/juntar.py): una copia de DIST en una carpeta temporal, que se borra al terminar.
+if os.environ.get("BANCO_JUNTADO") not in (None, "", "0"):
+    import atexit
+    import shutil
+    import tempfile
+    sys.path.insert(0, str(HERE.parent))
+    import juntar
+    _JUNTOS = pathlib.Path(tempfile.mkdtemp(prefix="alfa_banco_juntos_"))
+    juntar.juntar(DIST, _JUNTOS)
+    DIST = _JUNTOS
+    atexit.register(shutil.rmtree, _JUNTOS, True)
 ADDONS = sys.argv[2].split(",") if len(sys.argv) > 2 else ["Alfa"]
 SCRIPT = (HERE / (sys.argv[3] if len(sys.argv) > 3 else "drive.lua")).read_text(encoding="utf-8")
 

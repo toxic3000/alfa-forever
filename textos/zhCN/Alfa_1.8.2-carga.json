@@ -1,0 +1,7 @@
+{
+  "antes de entrar, esperando al juego (no cuenta como carga): %s": "进入前等待游戏（不计入加载）：%s",
+  "paquetes que cargó jugando (%d): %s": "游戏中加载的包（%d）：%s",
+  "Una copia que se va": "即将删除的备份",
+  "El %s Alfa borra la copia de los datos viejos que quitó de tus archivos. Si los quieres de vuelta, escribe /alfa limpieza volver antes de ese día.": "%s Alfa 将删除从你的文件中移除的旧数据的备份。若想找回，请在那天之前输入 /alfa limpieza volver。",
+  "Regresarlos": "找回"
+}

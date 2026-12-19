@@ -89,7 +89,7 @@ ATAJOS_FIJOS = [
     "ALFA_TOGGLE", "ALFA_HIDE", "ALFA_NEXT", "ALFA_PREV", "ALFA_FOCUS", "ALFA_MENU", "ALFA_OPTIONS",
     "ALFA_REPORT", "ALFA_NEXT_WAYPOINT", "ALFA_PREV_WAYPOINT", "ALFA_REOPEN_TAB",
     "CLICK AlfaQuestItemButton:LeftButton", "CLICK AlfaTargetButton:LeftButton", "CLICK AlfaRareButton:LeftButton",
-    "CLICK AlfaHearthButton:LeftButton", "CLICK AlfaStepButton:LeftButton", "CLICK AlfaTravelButton:LeftButton",
+    "CLICK AlfaHearthButton:LeftButton", "CLICK AlfaHealButton:LeftButton", "CLICK AlfaStepButton:LeftButton", "CLICK AlfaTravelButton:LeftButton",
     "CLICK AlfaBagButton:LeftButton",
 ]
 # Las carpetas que armaba Alfa hasta la 1.4.9 (desde Polestar) y que ya no existen: el

@@ -41,6 +41,7 @@
 	<Binding name="CLICK AlfaTargetButton:LeftButton" category="Alfa" searchTags="BINDING_TAG_ALFA"/>
 	<Binding name="CLICK AlfaRareButton:LeftButton" category="Alfa" searchTags="BINDING_TAG_ALFA"/>
 	<Binding name="CLICK AlfaHearthButton:LeftButton" category="Alfa" searchTags="BINDING_TAG_ALFA"/>
+	<Binding name="CLICK AlfaHealButton:LeftButton" category="Alfa" searchTags="BINDING_TAG_ALFA"/>
 	<Binding name="CLICK AlfaStepButton:LeftButton" category="Alfa" searchTags="BINDING_TAG_ALFA"/>
 	<Binding name="CLICK AlfaTravelButton:LeftButton" category="Alfa" searchTags="BINDING_TAG_ALFA"/>
 	<Binding name="CLICK AlfaBagButton:LeftButton" category="Alfa" searchTags="BINDING_TAG_ALFA"/>

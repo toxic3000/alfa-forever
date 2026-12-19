@@ -1,0 +1,23 @@
+{
+  "Clic: lo sigues (cambia lo que sigues ahora).": "点击：跟随它（会改变你当前跟随的目标）。",
+  "Ponle una tecla a este botón: %s (libre)": "给这个按钮设一个按键：%s（空闲）",
+  "Usar esa": "用这个",
+  "Otra": "换一个",
+  "Curarte: %s": "治疗：%s",
+  "Curarte": "治疗",
+  "Botón para curarte": "治疗按钮",
+  "La mejor poción de vida o venda que llevas, junto a los botones del paso. En pelea se usa con un clic o su tecla; no se arma durante la pelea. Si no llevas nada, no se ve.": "你携带的最好的生命药水或绷带，放在步骤按钮旁。战斗中点击或按键使用；战斗中不会设置。没有就不显示。",
+  "¿Puedo con esto?": "我能对付吗？",
+  "Al apuntar a un enemigo fuera de pelea, en su cuadro: cuántos hay cerca de él en pantalla, y en rojo si son más de los que aguantas. Necesita las placas de nombre de enemigos.": "战斗外选中敌人时，在其提示中加一行：屏幕上它附近有多少敌人，超过你能承受的就显示红色。需要敌方姓名板。",
+  "Va solo": "单独",
+  "nivel %s": "等级 %s",
+  "con élite": "含精英",
+  "Cerca de él: %d": "它附近：%d",
+  "peligroso": "危险",
+  "Lo que tu entrenador de clase ya te puede enseñar, de lo que Alfa vio en él.": "根据 Alfa 在那里看到的，你的职业训练师现在能教你的东西。",
+  "¡ya puedes!": "现在可以了！",
+  "faltan %s": "还差 %s",
+  "faltan %s y %s de oro": "还差 %s 和 %s 金币",
+  "faltan %s de oro": "还差 %s 金币",
+  "Curarte con lo mejor que llevas": "用你携带的最好的来治疗"
+}

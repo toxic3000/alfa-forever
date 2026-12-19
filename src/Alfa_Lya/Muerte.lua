@@ -12,6 +12,9 @@
 --   del motor): la debilidad sale de tu nivel (Forever: nada hasta el 10).
 --   lya.muerte lo apaga.
 --
+--   1.8.2 (13): si la tarjeta de la caída (Alfa_Combate/Caida.lua, AlfaCombate.TarjetaCaida) ya dijo qué
+--   conviene y trae «Vuelve a tu cuerpo», Lya no saca otra: solo pone la flecha si conviene tu cuerpo.
+--
 --   Mu.Consejo() -> { cuerpoYd, cuerpoSeg, choice, sickness, via, mapa, x, y, motor } | nil
 --   Mu.Aconsejar() -> true si habló   Mu.Flecha(c) -> true si puso la flecha
 
@@ -180,6 +183,14 @@ function Mu.Aconsejar()
 	if N.Get(ID, "muerte") == false or dicho or not esEspiritu() then return false end
 	local c = Mu.Consejo()
 	if not c then return false end
+	-- 1.8.2 (13): una sola tarjeta por caída.
+	local Co = rawget(_G, "AlfaCombate")
+	local tj = type(Co) == "table" and type(Co.TarjetaCaida) == "function" and Co.TarjetaCaida() or nil
+	if type(tj) == "table" and tj.choice then
+		if not c.motor and c.mapa and c.choice == "corpse" then Mu.Flecha(c) end
+		dicho = true
+		return true
+	end
 	local acciones
 	-- Sin el motor, Lya pone la flecha ella misma (si conviene el cuerpo).
 	if not c.motor and c.mapa then

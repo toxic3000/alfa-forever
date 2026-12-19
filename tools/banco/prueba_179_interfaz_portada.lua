@@ -35,8 +35,9 @@ local function repintar()
   if Po.view then N.RehacerPagina(Po.view) end
   RUN_TIMERS(2)
 end
+-- 1.8.2 (35): la montura ya no ocupa un renglón de «lo urgente»: va debajo de la franja del lobo (Po.Vamos).
 local function renglon(titulo)
-  for _, u in ipairs(Po.Urgentes()) do if u.titulo == titulo then return u end end
+  for _, u in ipairs(Po.Vamos()) do if u.titulo == titulo then return u end end
 end
 
 -- El jugador de Toxic: nivel 37, sin equitación, 66 de oro (le faltan 3 niveles y 34 de oro).
@@ -60,7 +61,7 @@ PASO("62. del 36 al 39, sin montura, la portada dice lo que te falta", function(
   REVISA(type(r.ayuda) == "string" and r.ayuda:find("reputación", 1, true), "no dice que el precio es aproximado")
   -- (se ve en la portada y su «Ver» abre la guía de la montura)
   local b
-  for _, x in ipairs(Po.ui.urgentesPool) do if x:IsShown() and x.Titulo and x.Titulo:GetText() == "Tu montura" then b = x end end
+  for _, x in ipairs(Po.ui.vamos.filas) do if x:IsShown() and x.alfaDatos and x.alfaDatos.titulo == "Tu montura" then b = x end end
   if REVISA(b, "el renglón de la montura no se ve en la portada") then
     local E = AlfaEnciclopedia
     local abrio
@@ -72,7 +73,7 @@ PASO("62. del 36 al 39, sin montura, la portada dice lo que te falta", function(
     REVISA(abrio == "guia/montura", "«Ver» no abre la guía de tu montura: " .. tostring(abrio))
   end
   -- La portada sigue cabiendo sin bajar.
-  REVISA(Po.view:GetHeight() <= N.AltoPagina() + 1, "con el renglón de la montura hay que bajar")
+  REVISA(Po.view:GetHeight() <= N.AltoPagina() + 1, "con el renglón de la montura hay que bajar (" .. Po.view:GetHeight() .. " > " .. N.AltoPagina() .. ")")
 end)
 
 PASO("62. fuera del 36 al 39, con montura o sin lugar, no sale", function()
@@ -87,11 +88,13 @@ PASO("62. fuera del 36 al 39, con montura o sin lugar, no sale", function()
   N.PonerAjuste("inicio.montura", false)
   REVISA(not renglon("Tu montura"), "con el ajuste de la montura apagado sale igual")
   N.PonerAjuste("inicio.montura", true)
-  -- Lo urgente va antes: con dos cosas urgentes, no hay renglón libre.
+  -- Lo urgente va aparte: con dos cosas urgentes, la montura ya no les quita el lugar ni se repite en ellas.
   roto = true
   repintar()
   local u = Po.Urgentes()
-  REVISA(#u == 2 and not renglon("Tu montura"), "con el equipo roto y las bolsas llenas la montura quita un renglón urgente")
+  REVISA(#u == 2, "con el equipo roto y las bolsas llenas faltan sus dos renglones urgentes")
+  for _, x in ipairs(u) do REVISA(x.titulo ~= "Tu montura", "la montura sigue en lo urgente, repetida") end
+  REVISA(renglon("Tu montura"), "con lo urgente a la vista, la montura se fue")
   roto = false
   repintar()
 end)

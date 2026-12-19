@@ -66,9 +66,18 @@ end
 
 local function precioVenta(id) return precioConocido(id) or 0 end
 
+-- 1.8.2 (3): la primera pregunta tras un cambio en las bolsas arma el puntaje de todo tu equipo de una vez (Builds,
+-- N.Equipo.Flecha: 12 de los 66 ms del análisis en prueba_182_bolsas_entrar, y las demás no cuestan nada). En un
+-- trabajo por partes, esa empieza en un cuadro nuevo: así no se suma a lo que el cuadro ya llevaba.
+local vuelta = 0 -- (cambia con cada S.Invalidar; ver abajo)
+local mejoraEn
 local function esMejora(link)
 	local E = N.Equipo
 	if not (E and E.Flecha and type(link) == "string") then return false end
+	if mejoraEn ~= vuelta and N.EnTrabajo and N.EnTrabajo() then
+		mejoraEn = vuelta
+		N.OtroCuadro()
+	end
 	return M.Leer(M.Llamar(E.Flecha, link)) and true or false
 end
 
@@ -98,7 +107,12 @@ end
 ---------------------------------------------------------------------------
 
 local cache, sucio = nil, true
-function S.Invalidar() sucio = true end
+-- 1.8.2 (3): el análisis se reparte en varios cuadros cuando corre dentro de un trabajo por partes (N.EnPedazos: el
+-- botón de Comodidades y el aviso de bolsas llenas). En el juego, entrar con las bolsas casi llenas daba un cuadro de
+-- 118 ms («tarea comodidades.bolsas», 66 suyos) y cada cambio en las bolsas, uno de 29-35 ms (el aviso). `vuelta`
+-- cambia con cada S.Invalidar: un análisis que se pausó y vio cambiar las bolsas en medio no se queda como el bueno.
+function S.Invalidar() sucio = true vuelta = vuelta + 1 end
+local Respiro = N.Respiro or function() end
 
 -- ¿Se puede sugerir venderlo aunque no sea chatarra? Solo cuando se sabe
 -- que no vale más de otra forma: equipo que no es mejora (el verde, si está
@@ -126,6 +140,7 @@ local function analizar()
 	local grupos, orden = {}, {}
 	if C then
 		for _, bolsa in ipairs(ORIGEN) do
+			Respiro() -- (1.8.2, 3: fuera de un trabajo por partes no hace nada)
 			for s = 1, M.Num(M.Llamar(C.GetContainerNumSlots, bolsa)) or 0 do
 				local info = M.Llamar(C.GetContainerItemInfo, bolsa, s)
 				local id = type(info) == "table" and M.Num(info.itemID)
@@ -149,6 +164,7 @@ local function analizar()
 	local vender, conservar, tirar = {}, {}, {}
 	local valorVenta, casillasVenta, sinMarcar = 0, 0, 0
 	for _, g in ipairs(orden) do
+		Respiro() -- (1.8.2, 3: cada objeto con su consejo de Comercio y si es mejora: lo que pesa)
 		local e = O.Info(g.id, g.link)
 		g.nombre = e.nombre or (g.link and g.link:match("%[(.-)%]")) or ("#" .. g.id)
 		-- 1.3.0: Mk.Get por M.Llamar (sin él, un motor sin Get dejaba vacía la sugerencia).
@@ -224,14 +240,27 @@ end
 
 local VACIO = { libres = 0, total = 0, lleno = false, vender = {}, conservar = {}, tirar = {}, valorVenta = 0, casillasVenta = 0, sinMarcar = 0 }
 
+-- (1.8.2, 3: cuántos análisis van a medias, en pausa hasta el siguiente cuadro)
+local enCurso = 0
 function S.Estado()
+	-- 1.8.2 (3): uno a la vez. Si otro trabajo por partes ya lo lleva a medias (el botón de Comodidades y el aviso
+	-- se piden juntos al cambiar las bolsas), éste espera a que acabe y usa el mismo, en vez de empezar otro.
+	while enCurso > 0 and (sucio or not cache) and N.EnTrabajo and N.EnTrabajo() do
+		local t = GetTime and GetTime()
+		N.OtroCuadro()
+		if not t or GetTime() == t then break end -- (no pudo esperar: lo hace él)
+	end
 	if sucio or not cache then
-		local ok, r = pcall(analizar)
+		-- 1.8.2 (3): N.LlamarCediendo es pcall, y dentro de un trabajo por partes deja que el análisis siga en otro cuadro
+		local antes = vuelta
+		enCurso = enCurso + 1
+		local ok, r = (N.LlamarCediendo or pcall)(analizar)
+		enCurso = enCurso - 1
 		if ok then cache = r else
 			cache = VACIO
 			N.Error(r)
 		end
-		sucio = false
+		if vuelta == antes then sucio = false end
 	end
 	return cache
 end
@@ -572,12 +601,34 @@ local function revisar()
 	end
 end
 
+-- 1.8.2 (3): el repaso tras un cambio en las bolsas, por partes (S.TOPE_MS ms por cuadro como mucho: con las bolsas
+-- casi llenas, el análisis entero eran 29-35 ms en un cuadro en el juego). Uno a la vez: si llega otro cambio mientras
+-- corre, se repasa otra vez al acabar.
+S.TOPE_MS = 8
+local repaso, otraVez = nil, false
+function S.RevisarPorPartes()
+	if repaso then
+		otraVez = true
+		return
+	end
+	if not N.EnPedazos then return revisar() end
+	local acabo = false
+	local j = N.EnPedazos(revisar, { tope = S.TOPE_MS, alAcabar = function()
+		acabo, repaso = true, nil
+		if otraVez then
+			otraVez = false
+			N.Despues(0, S.RevisarPorPartes)
+		end
+	end })
+	if not acabo then repaso = j end
+end
+
 local function programar(seg)
 	S.Invalidar()
 	M.Avisar("SUGERENCIAS")
 	if pendiente then return end
 	pendiente = true
-	M.Luego(seg or 1, revisar)
+	M.Luego(seg or 1, S.RevisarPorPartes)
 end
 
 N.Evento("BAG_UPDATE_DELAYED", function() programar(1) end)

@@ -8,6 +8,7 @@ Pasos:
 1. Comprueba que WoW este cerrado: el juego reescribe los ajustes al salir.
 2. Respalda WTF/ en respaldos/WTF-<fecha>.zip.
 3. Copia dist/Alfa* a Interface/AddOns (reemplaza solo carpetas Alfa*).
+   1.8.2 (mejora 2): con los archivos de cada addon juntos en uno (tools/juntar.py; ALFA_SIN_JUNTAR=1, sueltos).
    1.5.0: las carpetas de Alfa que ya no vienen en el build (las del camino de
    Polestar: Alfa_Codex*, Alfa_Guides*, Alfa_Nav*, Alfa_QuestDB, Alfa_ItemDB,
    Alfa_<idioma>...) se quitan de AddOns, antes respaldadas en
@@ -37,6 +38,7 @@ import sys
 import zipfile
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
+import juntar  # noqa: E402
 import renombrar  # noqa: E402
 
 RAIZ = pathlib.Path(__file__).resolve().parent.parent
@@ -151,7 +153,11 @@ def main() -> int:
                 if p.is_file():
                     z.write(p, p.relative_to(WTF.parent))
 
-    carpetas = sorted(p for p in dist.iterdir() if p.is_dir())
+    # 1.8.2 (mejora 2): lo que va al juego, con los archivos de cada addon juntos (al entrar, cada archivo cuesta ~6 ms)
+    fuente, cuenta = juntar.para_el_juego(dist)
+    if cuenta:
+        print(f"- archivos de código juntos: {sum(a for a, _ in cuenta.values())} -> {sum(d for _, d in cuenta.values())}")
+    carpetas = sorted(p for p in fuente.iterdir() if p.is_dir())
     for c in carpetas:
         destino = ADDONS / c.name
         print(f"- copiar {c.name} a AddOns{' (reemplaza)' if destino.exists() else ''}")
@@ -198,6 +204,8 @@ def main() -> int:
               + ", ".join(apagar))
         if aplicar:
             lista.write_text("".join(f"{k}: {v}\n" for k, v in estado.items()), encoding="utf-8")
+    if fuente != dist:
+        shutil.rmtree(fuente, ignore_errors=True)
     print("Listo." if aplicar else "Fin de la simulacion.")
     return 0
 

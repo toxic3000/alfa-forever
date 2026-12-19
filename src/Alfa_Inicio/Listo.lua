@@ -3,7 +3,9 @@
 -- Antes de una mazmorra, lo que hace falta llevar: el equipo reparado
 -- (inicio.listoDur), espacio en las bolsas (inicio.listoBolsas), comida y,
 -- si usas maná, agua (inicio.listoComida), la munición del cazador y los
--- componentes de tu clase (solo los de hechizos que ya sabes). Lo que falta
+-- componentes de tu clase (solo los de hechizos que ya sabes) y, 1.8.2 (15),
+-- con qué curarte (pociones, vendas, piedras: la misma cuenta que la comida,
+-- M.Comida.Contar; con menos de 2, desde el nivel 10). Lo que falta
 -- sale en un aviso (por Lya si está a la vista) con la flecha a donde se
 -- consigue lo primero: reparar, comida, munición, componentes o un vendedor.
 --
@@ -162,6 +164,7 @@ end
 local IR = {
 	repair = L["Llévame a reparar"], food = L["Llévame a comprar comida"], arrows = L["Llévame por flechas"],
 	bullets = L["Llévame por balas"], reagents = L["Llévame por componentes"], vendor = L["Llévame a un vendedor"],
+	curar = L["Llévame por pociones"], -- 1.8.2 (15)
 }
 Li.IR = IR
 
@@ -190,6 +193,22 @@ function Li.Faltas()
 		if Co.NecesitaAgua() and agua < minimo then
 			faltas[#faltas + 1] = { clave = "agua", ir = "food",
 				texto = format(L["Agua: llevas %d (mejor %d o más). A tu nivel: %s"], agua, minimo, Co.Nombre(s.agua)) }
+		end
+		-- 1.8.2 (15): con qué curarte, el tercer renglón de la misma cuenta, con dónde comprar.
+		local curar = select(3, Co.Contar()) or 0
+		if Co.Curar and nivel() >= 10 and curar < Co.CURAR_MIN then
+			local id = Co.Curar()
+			local d = Co.DondeCurar(id)
+			local nombre = Co.NombreCurar(id)
+			local t
+			if d and d.nombre and d.zona then
+				t = format(L["Para curarte llevas %d. %s: lo vende %s en %s"], curar, nombre, d.nombre, d.zona)
+			elseif d and d.zona then
+				t = format(L["Para curarte llevas %d. %s: lo venden en %s"], curar, nombre, d.zona)
+			else
+				t = format(L["Para curarte llevas %d (pociones o vendas). A tu nivel: %s"], curar, nombre)
+			end
+			faltas[#faltas + 1] = { clave = "curar", ir = "curar", texto = t }
 		end
 	end
 	-- La munición.
@@ -248,7 +267,10 @@ function Li.Revisar(motivo, nombre)
 	local ir = primeraIda(faltas)
 	local titulo = nombre and format(L["Antes de %s te falta:"], nombre) or L["Antes de la mazmorra te falta:"]
 	K.Aviso({ titulo = titulo, texto = table.concat(lineas, "\n"), icono = "ic-mazmorra", tono = "aviso", duracion = 14,
-		accion = ir and { texto = IR[ir] or L["Llévame"], alClic = function() if M.Rec then M.Rec.IrA(ir) end end } or nil })
+		accion = ir and { texto = IR[ir] or L["Llévame"], alClic = function()
+			if ir == "curar" and M.Comida then return M.Comida.IrCurar() end -- 1.8.2 (15)
+			if M.Rec then M.Rec.IrA(ir) end
+		end } or nil })
 	return faltas
 end
 
@@ -286,6 +308,7 @@ local function alEntrar()
 		dentro = true
 		return
 	end
+	if not dentro and M.Comida and M.Comida.Salida then M.Comida.Salida("mazmorra") end -- 1.8.2 (15): el KPI
 	if dentro or not on("listoAuto") then return end
 	dentro = true
 	-- 1.5.6 (N7, pedido del equipo 6): con Mazmorras, ella avisa ANTES de entrar

@@ -127,7 +127,8 @@ function EB.Buscar()
 	local B = bolsasMod()
 	if B then
 		for intento = 1, 2 do
-			local okB, g, que = pcall(B.LoPrimero, intento == 2)
+			-- (1.8.2, 3: como pcall, pero en el repaso por partes el análisis de Bolsas puede seguir en otro cuadro)
+			local okB, g, que = (N.LlamarCediendo or pcall)(B.LoPrimero, intento == 2)
 			if okB and type(g) == "table" then
 				if que ~= "tirar" and not g.chatarra then return nil end -- vale algo: el aviso dice «Llévame al comerciante»
 				local j = deBolsas(C, g.id)
@@ -355,7 +356,29 @@ function EB.Tocar()
 	return "listo"
 end
 
-local function pronto() N.UnaSiNo("comodidades.bolsas", 0.2, function() M.Seguro(EB.Repasar) end) end
+-- 1.8.2 (3): el repaso, por partes (EB.TOPE_MS por cuadro como mucho). En el juego, entrar con las bolsas casi llenas
+-- daba un cuadro de 118 ms: «tarea comodidades.bolsas» se llevaba 66 (el análisis entero de Bolsas de un jalón, bajo
+-- la pantalla de carga). Uno a la vez: lo que llegue mientras corre se repasa al acabar. Un clic tuyo (EB.Tocar) sigue
+-- siendo de un jalón: ahí esperas la respuesta.
+EB.TOPE_MS = 8
+local repaso, otraVez = nil, false
+local function repasarPorPartes()
+	if repaso then
+		otraVez = true
+		return
+	end
+	if not N.EnPedazos then return M.Seguro(EB.Repasar) end
+	local acabo = false
+	local j = N.EnPedazos(EB.Repasar, { tope = EB.TOPE_MS, alAcabar = function()
+		acabo, repaso = true, nil
+		if otraVez then
+			otraVez = false
+			EB.Pronto()
+		end
+	end })
+	if not acabo then repaso = j end
+end
+local function pronto() N.UnaSiNo("comodidades.bolsas", 0.2, repasarPorPartes) end
 EB.Pronto = pronto
 
 N.AlConectar(pronto)

@@ -41,14 +41,6 @@ local function E() return Rc.Equipo() end
 
 local function lineasPropias() return Ca.Manda("equipo") and N.Ajuste("gear.enabled") ~= false end
 
-local RAZON = {
-	class = L["no es para tu clase"], armor = L["armadura que no puedes llevar"],
-	weapon = L["arma que no puedes usar"], dualwield = L["necesitas llevar dos armas"],
-	skill = L["te falta entrenar esa arma"],
-	-- 1.7.7 (29): placas o malla con el nivel, pero aún sin aprenderlas con tu instructor
-	learn = L["aprende Placas o Malla con tu instructor"],
-}
-
 local function prefijo(Eq)
 	local etiqueta
 	if Eq.Rama then
@@ -67,9 +59,11 @@ function Mj.Linea(enlace)
 	if not r or r.puesto then return nil end
 	local K = N.Kit
 	if not r.usable then
-		if not r.razon or not RAZON[r.razon] then return nil end
+		-- 1.8.2 (39): el texto del motivo es uno solo, el de N.Equipo (el mismo que guarda la decisión)
+		local t = r.razon and Eq.TextoMotivo and Eq.TextoMotivo(r.razon)
+		if not t then return nil end
 		local cr, cg, cb = K.Color("textoTenue")
-		return prefijo(Eq), RAZON[r.razon], cr, cg, cb, r.razon
+		return prefijo(Eq), t, cr, cg, cb, r.razon
 	end
 	if not r.delta then return nil end
 	local der, color
@@ -88,11 +82,17 @@ function Mj.Linea(enlace)
 	if despues and (r.vacia or (r.pct and r.pct > 0)) then
 		der, color = der .. " " .. format(L["desde el nivel %d"], r.nivelMin), "aviso"
 	end
-	local ranura = r.ranura and not r.vacia and Eq.NombreRanura and Eq.NombreRanura(r.ranura)
-	if ranura then der = der .. " · " .. ranura end
+	-- 1.8.2 (39): si es peor, por qué («-3 Fuerza», «quitas tu arma de dos manos») en vez de la ranura (la línea no crece)
+	local porque
+	if color == "peligro" and Eq.PorQue then
+		local okP, t = pcall(Eq.PorQue, enlace)
+		porque = okP and t or nil
+	end
+	local ranura = not porque and r.ranura and not r.vacia and Eq.NombreRanura and Eq.NombreRanura(r.ranura)
+	if porque or ranura then der = der .. " · " .. (porque or ranura) end
 	-- 1.7.7 (26 y 27): en la misma línea (nunca una más en el globo), si el arma no es la de tu plan o tu habilidad es baja
 	local B = rawget(_G, "AlfaBuilds")
-	if type(B) == "table" and type(B.LineaArma) == "function" then
+	if not porque and type(B) == "table" and type(B.LineaArma) == "function" then
 		local ok, arma = pcall(B.LineaArma, enlace)
 		if ok and type(arma) == "string" and arma ~= "" then der, color = der .. " · " .. arma, "aviso" end
 	end

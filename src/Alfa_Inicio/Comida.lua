@@ -8,14 +8,19 @@
 -- con maná. Sugiere qué comprar a tu nivel (la comida de vendedor por
 -- niveles, Co.NIVELES) y la flecha al vendedor de comida más cercano.
 --
---   M.Comida.Contar() -> comida, agua      lo que llevas en las bolsas
+--   M.Comida.Contar() -> comida, agua, curar   lo que llevas en las bolsas (1.8.2 (15): «lo que llevas», una sola
+--                                          cuenta con tres renglones: curar = pociones de salud, vendas y piedras de salud)
 --   M.Comida.NecesitaAgua() -> bool        tu clase usa maná
 --   M.Comida.Sugerencia(nivel) -> { comida = id, agua = id, nivel }
 --   M.Comida.Nombre(id) -> texto           el nombre del objeto (el del juego si ya lo sabe)
---   M.Comida.Estado() -> { comida, agua, agua?, bajo = { comida = bool, agua = bool } }
+--   M.Comida.Estado() -> { comida, agua, agua?, curar, bajo = { comida = bool, agua = bool } }
 --   M.Comida.Bajo() -> bool                ya avisó y sigue bajo (la alerta de Hoy)
 --   M.Comida.Revisar(silencio)             vuelve a contar (y avisa si toca)
 --   M.Comida.Ir()                          la flecha al vendedor de comida
+--   1.8.2 (15): M.Comida.Curar(nivel) -> id   la poción de vendedor de tu nivel
+--               M.Comida.DondeCurar(id) -> { nombre, zona, mapa, x, y } | nil   el vendedor más cercano (AlfaDatos)
+--               M.Comida.IrCurar()           la flecha a ese vendedor (si no se sabe, «Cómo conseguirlo»)
+--               M.Comida.Salida(motivo)      cuenta una salida (otra zona o una mazmorra) y si ibas sin con qué curarte
 
 local ADDON, M = ...
 local N = AlfaNucleo
@@ -58,6 +63,19 @@ for _, id in ipairs({ 5350, 2288, 2136, 3772, 8077, 8078, 8079 }) do CONOCIDOS[i
 for _, id in ipairs({ 5349, 1113, 1114, 1487, 8075, 8076, -- pan conjurado
 	2070, 414, 422, 1707, 3927, 8932, 787, 4592, 4593, 4594, 8957, 4536, 4537, 4538, 4539, 4602, 8953,
 	4604, 4605, 4606, 4607, 4608, 8948 }) do CONOCIDOS[id] = "comida" end
+-- 1.8.2 (15): para curarte (sin cocinar ni beber): pociones de salud, vendas y piedras de salud del brujo. Las de
+-- Forever que no están aquí se reconocen por su hechizo («Primeros auxilios» y las pociones de curación).
+Co.CURAR = {
+	pociones = { 118, 858, 929, 1710, 3928, 13446, 18839, 17349, 17348, 2456, 18253 },
+	vendas = { 1251, 2581, 3530, 3531, 6450, 6451, 8544, 8545, 14529, 14530, 19066, 19067, 19068, 19307,
+		20065, 20066, 20067, 20232, 20234, 20235, 20237, 20243, 20244, 23684 },
+	piedras = { 5512, 19004, 19005, 5511, 19006, 19007, 5509, 19008, 19009, 5510, 19010, 19011, 9421, 19012, 19013 },
+}
+for _, l in pairs(Co.CURAR) do for _, id in ipairs(l) do CONOCIDOS[id] = "curar" end end
+-- Las pociones que venden los comerciantes, por el nivel que piden.
+Co.CURAR_NIVELES = { { nivel = 1, id = 858 }, { nivel = 12, id = 929 }, { nivel = 21, id = 1710 }, { nivel = 35, id = 3928 },
+	{ nivel = 45, id = 13446 } }
+Co.CURAR_MIN = 2 -- con menos, «Listo para salir» lo dice
 Co.CONOCIDOS = CONOCIDOS
 
 local MANA = { MAGE = true, PRIEST = true, WARLOCK = true, DRUID = true, SHAMAN = true, PALADIN = true, HUNTER = true }
@@ -95,13 +113,19 @@ local function nombreHechizo(id)
 	return texto(n)
 end
 
-local hechizos -- { [nombre] = "comida" | "agua" }
+local hechizos -- { [nombre] = "comida" | "agua" | "curar" }
+-- 1.8.2 (15): Primeros auxilios (las vendas) y los hechizos de las pociones de curación.
+local HECHIZOS_CURAR = { 746, 439, 440, 441, 2024, 4042, 17534 }
 local function porHechizo()
 	if hechizos then return hechizos end
 	local h = {}
 	local comida, bebida = nombreHechizo(433), nombreHechizo(430)
 	if comida then h[comida] = "comida" end
 	if bebida then h[bebida] = "agua" end
+	for _, id in ipairs(HECHIZOS_CURAR) do
+		local n = nombreHechizo(id)
+		if n and not h[n] then h[n] = "curar" end
+	end
 	if next(h) then hechizos = h end
 	return h
 end
@@ -137,33 +161,74 @@ function Co.NecesitaAgua()
 	return MANA[texto(file) or ""] or false
 end
 
--- Lo que llevas: comida y agua (la que sirve para las dos cuenta en cada una).
-function Co.Contar()
-	local comida, agua = 0, 0
+-- 1.8.2 (37): qué tanto cura cada poción y venda (más alto, mejor). Las vendas, por su lugar en la lista de arriba
+-- (de lino a tela de las Tierras de la Peste y más allá); las pociones, a mano.
+Co.POTENCIA = { [118] = 1, [858] = 2, [2456] = 2, [929] = 3, [1710] = 4, [3928] = 5, [17349] = 5, [18839] = 5.5,
+	[13446] = 6, [17348] = 6, [18253] = 6 }
+local POT_VENDA = {}
+for i, id in ipairs(Co.CURAR.vendas) do POT_VENDA[id] = i end
+local POCION = {}
+for _, id in ipairs(Co.CURAR.pociones) do POCION[id] = true end
+
+-- ¿Se puede usar ya (nivel, clase)? Sin la pregunta del juego, sí.
+local function sePuede(id)
+	local CI = rawget(_G, "C_Item")
+	local f = type(CI) == "table" and CI.IsUsableItem or rawget(_G, "IsUsableItem")
+	if type(f) ~= "function" then return true end
+	local ok, si = pcall(f, id)
+	return not ok or N.Leer(si) ~= false
+end
+
+-- Lo que llevas, en una sola vuelta por las bolsas: la cuenta de cada tipo y, 1.8.2 (37), con qué curarte mejor
+-- (una poción antes que una venda: la poción sirve en la pelea; la venda, no). Lo leen Contar y MejorCurar.
+local function escanear()
+	local cuenta = { comida = 0, agua = 0, curar = 0 }
+	local mejor, rango = nil, -1
+	local function ver(id, n)
+		local t = id and Co.Tipo(id)
+		if not t then return end
+		cuenta[t] = cuenta[t] + n
+		if t == "curar" and (POCION[id] or POT_VENDA[id]) and sePuede(id) then
+			local r = POCION[id] and (100 + (Co.POTENCIA[id] or 0)) or POT_VENDA[id]
+			if r > rango then mejor, rango = id, r end
+		end
+	end
 	local C = rawget(_G, "C_Container")
 	if C and C.GetContainerNumSlots and C.GetContainerItemInfo then
 		for bag = 0, NUM_BAG_SLOTS or 4 do
 			local n = num(llamar(C.GetContainerNumSlots, bag)) or 0
 			for slot = 1, n do
 				local info = llamar(C.GetContainerItemInfo, bag, slot)
-				local id = type(info) == "table" and num(info.itemID) or nil
-				local t = id and Co.Tipo(id)
-				if t then
-					local c = num(info.stackCount) or 1
-					if t == "agua" then agua = agua + c else comida = comida + c end
-				end
+				if type(info) == "table" then ver(num(info.itemID), num(info.stackCount) or 1) end
 			end
 		end
-		return comida, agua
+		return cuenta, mejor
 	end
 	local contar = deItem("GetItemCount")
 	if contar then
 		for id, t in pairs(CONOCIDOS) do
-			local c = num(llamar(contar, id)) or 0
-			if t == "agua" then agua = agua + c else comida = comida + c end
+			local k = num(llamar(contar, id)) or 0
+			cuenta[t] = cuenta[t] + k
+			if t == "curar" and k > 0 and (POCION[id] or POT_VENDA[id]) and sePuede(id) then
+				local r = POCION[id] and (100 + (Co.POTENCIA[id] or 0)) or POT_VENDA[id]
+				if r > rango then mejor, rango = id, r end
+			end
 		end
 	end
-	return comida, agua
+	return cuenta, mejor
+end
+
+-- Lo que llevas: comida y agua (la que sirve para las dos cuenta en cada una) y, 1.8.2 (15), con qué curarte.
+function Co.Contar()
+	local cuenta = escanear()
+	return cuenta.comida, cuenta.agua, cuenta.curar
+end
+
+-- 1.8.2 (37): la mejor poción de vida (o, sin ella, venda) que llevas -> itemID | nil. El botón de curarse del
+-- recuadro (Alfa_Comodidades/Botones.lua) lee esto: nada se cuenta dos veces.
+function Co.MejorCurar()
+	local _, mejor = escanear()
+	return mejor
 end
 
 function Co.Sugerencia(lv)
@@ -184,6 +249,79 @@ end
 function Co.Ir()
 	if M.Rec and M.Rec.IrA then M.Rec.IrA("food") end
 end
+
+---------------------------------------------------------------------------
+-- 1.8.2 (15): con qué curarte
+---------------------------------------------------------------------------
+
+function Co.Curar(lv)
+	lv = num(lv) or nivel()
+	local id = Co.CURAR_NIVELES[1].id
+	for _, x in ipairs(Co.CURAR_NIVELES) do if x.nivel <= lv then id = x.id end end
+	return id
+end
+
+function Co.NombreCurar(id)
+	return texto((llamar(deItem("GetItemInfo"), id))) or L["Pociones de salud"]
+end
+
+-- El vendedor más cercano de esa poción (de los datos de Alfa; nunca los carga en combate).
+function Co.DondeCurar(id)
+	local AD = rawget(_G, "AlfaDatos")
+	if combate() or type(AD) ~= "table" or not (AD.VendedorCercano and AD.EnMapa) then return nil end
+	if AD.Listo and not AD.Listo() and not (AD.Cargar and llamar(AD.Cargar)) then return nil end
+	local v = llamar(AD.VendedorCercano, id)
+	if type(v) ~= "table" or not (v.c and v.wx and v.wy) then return nil end
+	local mapa, x, y = llamar(AD.EnMapa, v.c, v.wx, v.wy, nil, v.zona)
+	if not (mapa and x and y) then return nil end
+	local CM = rawget(_G, "C_Map")
+	local mi = CM and CM.GetMapInfo and llamar(CM.GetMapInfo, mapa)
+	local zona = type(mi) == "table" and texto(mi.name) or nil
+	local nombre = AD.Nombre and texto((llamar(AD.Nombre, "pnj", v.ref))) or nil
+	return { ref = v.ref, nombre = nombre, zona = zona, mapa = mapa, x = x, y = y }
+end
+
+function Co.IrCurar()
+	local id = Co.Curar()
+	local d = Co.DondeCurar(id)
+	local V = N.Viaje
+	if d and V and V.Destino then
+		local ok, si = pcall(V.Destino, d.mapa, d.x, d.y, d.nombre or Co.NombreCurar(id))
+		if ok and si ~= false then return true end
+	end
+	local R = rawget(_G, "AlfaRuta")
+	if type(R) == "table" and type(R.Conseguir) == "function" then
+		N.Intentar("inicio.curar", R.Conseguir, id, Co.CURAR_MIN)
+		return true
+	end
+	return false
+end
+
+-- El KPI: cuántas veces saliste (a otra zona o a una mazmorra) sin con qué curarte. Solo se cuenta, en tu PC:
+-- N.DatosPersonaje("inicio").salidas = { n, sin, desde, ultima }. Lo lee tools/leer_juego.py.
+function Co.Salida(motivo)
+	if nivel() < 10 or combate() then return end
+	local d = N.DatosPersonaje and N.DatosPersonaje("inicio")
+	if type(d) ~= "table" then return end
+	local s = type(d.salidas) == "table" and d.salidas or { n = 0, sin = 0, desde = time and time() or 0 }
+	d.salidas = s
+	local _, _, curar = Co.Contar()
+	s.n = (tonumber(s.n) or 0) + 1
+	if curar < Co.CURAR_MIN then s.sin = (tonumber(s.sin) or 0) + 1 end
+	s.ultima = motivo
+end
+
+-- Salir a otra zona (fuera de instancias; la mazmorra la cuenta Listo.lua al entrar).
+local ultimaZona
+N.Evento("ZONE_CHANGED_NEW_AREA", function()
+	if IsInInstance and N.Leer((IsInInstance())) == true then return end
+	local CM = rawget(_G, "C_Map")
+	local z = CM and CM.GetBestMapForUnit and num(llamar(CM.GetBestMapForUnit, "player")) or nil
+	if not z or z == ultimaZona then return end
+	local antes = ultimaZona
+	ultimaZona = z
+	if antes then Co.Salida("zona") end
+end)
 
 ---------------------------------------------------------------------------
 -- El aviso
@@ -234,10 +372,10 @@ function Co.Revisar(silencio)
 		N.FueraDeCombate("inicio.comida", function() Co.Revisar(silencio) end)
 		return
 	end
-	local comida, agua = Co.Contar()
+	local comida, agua, curar = Co.Contar()
 	local umbral = tonumber(N.Get("inicio", "comidaMin")) or 5
 	local mana = Co.NecesitaAgua()
-	estado.comida, estado.agua, estado.mana = comida, agua, mana
+	estado.comida, estado.agua, estado.mana, estado.curar = comida, agua, mana, curar
 	local gc = grado(comida, umbral)
 	local ga = mana and grado(agua, umbral) or 0
 	local faltan, nada, sube = {}, false, false

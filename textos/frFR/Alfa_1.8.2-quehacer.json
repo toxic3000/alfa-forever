@@ -1,0 +1,21 @@
+{
+  "Busco grupo para %s en %s (nivel %d). ¡Susúrrame!": "Cherche groupe pour %s à %s (niveau %d). Chuchotez-moi !",
+  "Busco grupo para %s en %s. ¡Susúrrame!": "Cherche groupe pour %s à %s. Chuchotez-moi !",
+  "«Pedir grupo» escribe en tu chat": "«Chercher un groupe» écrit dans ton chat",
+  "En una misión de grupo, toca «Pedir grupo»: el mensaje queda en tu caja del chat y tú lo mandas con Intro.": "Sur une quête de groupe, touche «Chercher un groupe» : le message reste dans ta zone de chat et tu l'envoies avec Entrée.",
+  "Quedó en tu chat %d veces.": "Laissé dans ton chat %d fois.",
+  "en mazmorras haces %d veces más": "en donjon tu gagnes %d fois plus",
+  "en mazmorras": "en donjon",
+  "cazando": "en chassant",
+  "en misiones": "en quêtes",
+  "Tú, %s: %s por hora.": "Toi, %s : %s par heure.",
+  "Tú, %s: %s XP por hora.": "Toi, %s : %s d'XP par heure.",
+  "¿Por qué lo quitaste?": "Pourquoi l'as-tu retiré ?",
+  "Está lejos": "C'est trop loin",
+  "Es difícil": "C'est trop dur",
+  "Ya no me interesa": "Ça ne m'intéresse plus",
+  "Mejor no digo": "Je préfère ne pas dire",
+  "Pedir grupo": "Chercher un groupe",
+  "Te dejo escrito en tu chat «Busco grupo para…» con el enlace. Tú eliges el canal y lo mandas con Intro.": "Je t'écris «Cherche groupe pour…» avec le lien dans le chat. Tu choisis le canal et tu l'envoies avec Entrée.",
+  "Mayús+clic: pide grupo en tu chat (tú lo mandas con Intro).": "Maj+clic : chercher un groupe dans ton chat (tu l'envoies avec Entrée)."
+}

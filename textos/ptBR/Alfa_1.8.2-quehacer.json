@@ -1,0 +1,21 @@
+{
+  "Busco grupo para %s en %s (nivel %d). ¡Susúrrame!": "Procuro grupo para %s em %s (nível %d). Me sussurre!",
+  "Busco grupo para %s en %s. ¡Susúrrame!": "Procuro grupo para %s em %s. Me sussurre!",
+  "«Pedir grupo» escribe en tu chat": "«Pedir grupo» escreve no seu chat",
+  "En una misión de grupo, toca «Pedir grupo»: el mensaje queda en tu caja del chat y tú lo mandas con Intro.": "Numa missão de grupo, toque em «Pedir grupo»: a mensagem fica na caixa do chat e você envia com Enter.",
+  "Quedó en tu chat %d veces.": "Ficou no seu chat %d vezes.",
+  "en mazmorras haces %d veces más": "em masmorras você ganha %d vezes mais",
+  "en mazmorras": "em masmorras",
+  "cazando": "caçando",
+  "en misiones": "em missões",
+  "Tú, %s: %s por hora.": "Você, %s: %s por hora.",
+  "Tú, %s: %s XP por hora.": "Você, %s: %s XP por hora.",
+  "¿Por qué lo quitaste?": "Por que você tirou?",
+  "Está lejos": "Está longe",
+  "Es difícil": "É difícil",
+  "Ya no me interesa": "Não me interessa mais",
+  "Mejor no digo": "Prefiro não dizer",
+  "Pedir grupo": "Pedir grupo",
+  "Te dejo escrito en tu chat «Busco grupo para…» con el enlace. Tú eliges el canal y lo mandas con Intro.": "Deixo escrito no seu chat «Procuro grupo para…» com o link. Você escolhe o canal e envia com Enter.",
+  "Mayús+clic: pide grupo en tu chat (tú lo mandas con Intro).": "Shift+clique: pedir grupo no chat (você envia com Enter)."
+}

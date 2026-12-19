@@ -228,6 +228,8 @@ PASO("el globo de un objeto con el juicio de Alfa (N.Equipo)", function()
     EsMejora = function(l) if l == "item:1" then return true, 5, 12.4 end return false end,
     TextoGanancia = function(p) return "+" .. math.floor(p + 0.5) .. " %", false end,
     NombreRanura = function() return "Cabeza" end,
+    -- (1.8.2 (39): el texto del motivo es uno solo, el de N.Equipo; este es el de verdad, Puntaje.lua)
+    TextoMotivo = function(r) return ({ armor = "armadura que no puedes llevar" })[r] end,
   }
   local izq, der = Mj.Linea("item:1")
   REVISA(izq == "Alfa · Armas" and der and der:find("+12 %", 1, true) and der:find("Cabeza", 1, true), "la línea de mejora no es la de Alfa: " .. tostring(izq) .. " / " .. tostring(der))

@@ -964,3 +964,5 @@ M.EN["Quién eligió necesidad, codicia o pasó en cada objeto, con su número y
 M.EN["Ver las tiradas mientras se tira"] = "Show the rolls while rolling"
 M.EN["Junto a la ventana de tirada del juego, quién eligió dado, moneda o pasó, con su número y quién va ganando. Se va sola 20 segundos después."] = "Next to the game's roll window: who picked dice, coin or passed, with their number and who's winning. It goes away on its own 20 seconds later."
 M.EN["Ver todas"] = "See all"
+-- 1.8.2 (frente 2, «Pedir grupo» en «Todavía vas solo»: Cotejo.lua)
+M.EN["Pedir grupo"] = "Ask for a group"

@@ -93,7 +93,7 @@ local function ideas(p)
 		if not plantillas or not cuando or ahora - cuando > 30 then plantillas, cuando = Pl.Plantillas(), ahora end
 		local lista = {}
 		for _, x in ipairs(plantillas) do
-			if not Pl.YaLaTienes(x) then lista[#lista + 1] = x end
+			if not Pl.YaLaTienes(x) and Pl.Ofrece(x) then lista[#lista + 1] = x end -- (1.8.2: Pl.Ofrece, en cada repintado)
 		end
 		self.botones = {}
 		self.ideas = self.ideas or {}
@@ -165,7 +165,7 @@ local function tarjetaGuia(it)
 		texto = ahora and (format(L["Ahora: %s"], ahora) .. aCuanto()) or nil,
 		progreso = (it.total and it.total > 0) and { actual = it.hechos or 0, total = it.total, huellas = it.total <= 12, texto = EC.Linea(it, true) } or nil,
 		accion = { texto = L["Ver en el mapa"], icono = "ic-mapa", alClic = Up.Con("guia.mapa", function() M.VerPlanEnMapa(it) end) },
-		tercera = { texto = L["Ya no lo quiero"], alClic = Up.Con("guia.yaNo", function() EC.Quitar(it) end) },
+		tercera = { texto = L["Ya no lo quiero"], alClic = Up.Con("guia.yaNo", function() EC.Quitar(it, { dueno = ui.secAhora }) end) },
 		insignias = { { L["De Alfa"], "acento" } },
 	}
 	if not d.progreso then d.texto = (d.texto and (d.texto .. "\n") or "") .. EC.Linea(it, true) end
@@ -297,7 +297,7 @@ local function filaGuia(it)
 		menu = {
 			{ texto = L["Ver en el mapa"], icono = "ic-mapa", uso = "espera.mapa", alClic = function() M.VerPlanEnMapa(it) end },
 			{ texto = it.fijada and L["Soltar"] or L["Fijar"], icono = "ic-candado", uso = "espera.fijar", alClic = function() EC.Fijar(it.id) end },
-			{ texto = L["Quitar"], icono = "ic-cerrar", uso = "espera.quitar", alClic = function() EC.Quitar(it) end },
+			{ texto = L["Quitar"], icono = "ic-cerrar", uso = "espera.quitar", alClic = function() EC.Quitar(it, { dueno = ui.secAhora }) end },
 		},
 	}
 end

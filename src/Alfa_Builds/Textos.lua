@@ -929,3 +929,13 @@ M.EN["El juego no confirmó tus talentos y tu árbol sigue igual. Vuelve a aplic
 M.EN["Ya usaste todos tus puntos y estás en el nivel máximo: este plan pide más puntos de los que hay, así que %s ya no cabe."] = "You've spent all your points and you're at max level: this plan asks for more points than there are, so %s no longer fits."
 M.EN["Con 1 de tus %d puntos libres se compra 1 rango de %s:"] = "With 1 of your %d free points you buy 1 rank of %s:"
 M.EN["Con %d de tus %d puntos libres se compran estos rangos de %s:"] = "With %d of your %d free points you buy these ranks of %s:"
+
+-- 1.8.2 (39: por qué no te conviene una pieza; vinieron de Alfa_Comodidades, ahora el texto es uno solo, el de N.Equipo)
+M.EN["no es para tu clase"] = "not for your class"
+M.EN["armadura que no puedes llevar"] = "armor you cannot wear"
+M.EN["arma que no puedes usar"] = "weapon you cannot use"
+M.EN["necesitas llevar dos armas"] = "needs Dual Wield"
+M.EN["te falta entrenar esa arma"] = "weapon skill not trained"
+M.EN["aprende Placas o Malla con tu instructor"] = "learn Plate or Mail from your trainer"
+M.EN["quitas tu arma de dos manos"] = "you'd drop your two-hander"
+M.EN["desde el nivel %d"] = "from level %d"

@@ -1,0 +1,21 @@
+{
+  "Busco grupo para %s en %s (nivel %d). ¡Susúrrame!": "%s 求组，地点：%s（等级 %d）。请密我！",
+  "Busco grupo para %s en %s. ¡Susúrrame!": "%s 求组，地点：%s。请密我！",
+  "«Pedir grupo» escribe en tu chat": "「求组」会写进你的聊天框",
+  "En una misión de grupo, toca «Pedir grupo»: el mensaje queda en tu caja del chat y tú lo mandas con Intro.": "在团队任务上点「求组」：消息会留在你的聊天输入框，由你按回车发送。",
+  "Quedó en tu chat %d veces.": "已写进聊天 %d 次。",
+  "en mazmorras haces %d veces más": "地下城里你多得 %d 倍",
+  "en mazmorras": "在地下城",
+  "cazando": "打猎时",
+  "en misiones": "做任务时",
+  "Tú, %s: %s por hora.": "你，%s：每小时 %s。",
+  "Tú, %s: %s XP por hora.": "你，%s：每小时 %s 经验。",
+  "¿Por qué lo quitaste?": "为什么移除它？",
+  "Está lejos": "太远了",
+  "Es difícil": "太难了",
+  "Ya no me interesa": "不再感兴趣",
+  "Mejor no digo": "不想说",
+  "Pedir grupo": "求组",
+  "Te dejo escrito en tu chat «Busco grupo para…» con el enlace. Tú eliges el canal y lo mandas con Intro.": "我会在聊天框写好「求组…」并附上链接。你选频道，按回车发送。",
+  "Mayús+clic: pide grupo en tu chat (tú lo mandas con Intro).": "Shift+点击：在聊天里求组（由你按回车发送）。"
+}

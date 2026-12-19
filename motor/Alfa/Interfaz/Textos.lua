@@ -435,8 +435,8 @@ do
 		local d = type(todos) == "table" and todos[loc] or nil
 		if d == nil and not pedido[loc] then
 			pedido[loc] = true
-			local cargar = (C_AddOns and C_AddOns.LoadAddOn) or rawget(_G, "LoadAddOn")
-			if cargar then pcall(cargar, "Alfa_Textos_" .. loc) end
+			-- (1.8.2 (1): por B.CargarPaquete, medido como los demás paquetes)
+			if type(B) == "table" and B.CargarPaquete then B.CargarPaquete("Alfa_Textos_" .. loc) end
 			todos = rawget(_G, "AlfaNucleoIdiomas")
 			d = type(todos) == "table" and todos[loc] or nil
 		end

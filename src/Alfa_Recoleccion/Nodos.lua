@@ -86,13 +86,11 @@ function R.CargarBase(ya)
 		end
 		return nil
 	end
-	local C = rawget(_G, "C_AddOns")
-	local cargar = (type(C) == "table" and C.LoadAddOn) or rawget(_G, "LoadAddOn")
-	if type(cargar) ~= "function" then return nil end
+	if type(N.CargarPaquete) ~= "function" then return nil end
 	cargando = true
-	local ok, si, motivo = pcall(cargar, R.PAQUETE)
+	local si, motivo = N.CargarPaquete(R.PAQUETE) -- (1.8.2 (1): medido)
 	cargando = false
-	R.motivoBase = (not ok and "error") or (not si and (motivo or "MISSING")) or nil
+	R.motivoBase = (motivo == "ERROR" and "error") or (not si and (motivo or "MISSING")) or nil
 	if base then
 		R.OlvidarIndices()
 		R.Avisar("nodos")

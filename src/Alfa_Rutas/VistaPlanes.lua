@@ -1101,7 +1101,7 @@ function M.BloquePlanes(padre, alCambiar)
 		if not plantillas or not cuando or ahora - cuando > 30 then plantillas, cuando = Pl.Plantillas(), ahora end
 		local pd = {}
 		for _, p in ipairs(plantillas) do
-			if not Pl.YaLaTienes(p) then pd[#pd + 1] = tarjetaPlantilla(p) end
+			if not Pl.YaLaTienes(p) and Pl.Ofrece(p) then pd[#pd + 1] = tarjetaPlantilla(p) end -- (1.8.2: Pl.Ofrece)
 		end
 		self.Plantillas:Llenar(pd)
 		for _, c in ipairs(self.Plantillas.pool) do conTercera(c) end

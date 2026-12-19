@@ -1,18 +1,58 @@
 # Cambios de Alfa
 
-## 1.8.2 — (título) (19/12/2026)
+## 1.8.2 — Sin tropiezos y al momento (19/12/2026)
 
-(Una línea de qué trae.)
+La flecha que se perdía con una misión de Forever de otra zona, Alfa más ligero al entrar y cinco frentes de mejoras: carga, qué hacer, sobrevivir, lo que ya miras y las pruebas.
 
 **Español**
 
-*Arreglos de lo que viste en el juego*
-- 
+*Lo que viste en el juego*
+- **La flecha ya no se pierde** al elegir una misión de Forever lista para entregar en otra zona o continente: se mira primero donde estaba y no hace falta apagar y encender el addon.
+- **Busca el camino menos veces:** antes volvía a buscar unas 4,5 veces por camino, casi siempre sin necesidad; ahora menos de 1.
+
+*Carga*
+- **Alfa entra más ligero:** la carga se mide de verdad, los archivos se juntan en uno por módulo, el primer cuadro al entrar no se atora y el trabajo de fondo no te da tirones. Lo guardado pesa menos.
+- Si algo raro pasa al entrar, existe la opción de cargar como antes.
+
+*Qué hacer*
+- **«Su hora»:** qué actividad te da más experiencia y oro por hora; la leen «Para ti», el oro y los planes.
+- **Planes que no se tiran** al cerrar o cambiar de guía, y **«Pedir grupo» en un clic**.
+- **Cada sección de Alfa abre donde la dejaste.**
+- **«Para ti» donde ya miras** (el recuadro), **una tecla para el paso** y **«Cómo voy» en Inicio**.
+
+*Sobrevivir*
+- **«Viene uno más»**, **«¿Puedo con esto?»** y **«Zona peligrosa»** avisan antes, con salida.
+- **Una sola tarjeta al caer**, y Alfa te dice **dónde caes seguido**.
+- **Lo que llevas para no morir** y **mejoras de equipo que sí te sirven**, con su porqué.
+- **Un botón para curarte** con un clic.
+
+*Pruebas*
+- **Partidas al azar con la flecha:** cada versión juega 40 partidas que ponen y quitan misiones, cambian de zona, recargan, pelean y navegan, y revisan que la flecha nunca se quede sin meta.
 
 **English**
 
-*Fixes for what you saw in the game*
-- 
+*What you saw in the game*
+- **The arrow no longer gets lost** when you pick a Forever quest that is ready to turn in in another zone or continent: it looks first where it was found, and you no longer need to disable and re-enable the addon.
+- **It searches for your path far less often:** it used to search again about 4.5 times per path, mostly for nothing; now under 1.
+
+*Loading*
+- **Alfa loads lighter:** loading is measured for real, each module's files are joined into one, the first frame on entering no longer stalls and background work no longer causes hitches. Saved data is smaller.
+- If anything odd happens on entering, there is a switch to load the old way.
+
+*What to do*
+- **"Your hour":** which activity gives you the most experience and gold per hour; "For you", gold and plans all read it.
+- **Plans that are no longer thrown away** when you close or change guide, and **"Ask for a group" in one click**.
+- **Every section of Alfa opens where you left it.**
+- **"For you" where you already look** (the tracker), **one key for the next step** and **"How I'm doing" in Home**.
+
+*Staying alive*
+- **"One more is coming"**, **"Can I take this?"** and **"Dangerous zone"** warn you earlier, with a way out.
+- **One card when you fall**, and Alfa tells you **where you keep dying**.
+- **What you carry to stay alive** and **gear upgrades that really help you**, with the reason.
+- **A one-click heal button.**
+
+*Tests*
+- **Random games with the arrow:** every version plays 40 games that add and drop quests, change zone, reload, fight and sail, and check that the arrow never ends up without a destination.
 
 ## 1.8.1 — Encontrar qué hacer (18/12/2026)
 

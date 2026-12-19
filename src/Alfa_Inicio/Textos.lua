@@ -1028,3 +1028,19 @@ M.EN["Aprende Placas o Malla con tu instructor: llevas piezas que ya te tocan."]
 
 -- 1.7.9 (las 80 mejoras: errores, optimización, seguimiento, mapa, filtrados, interfaz y Lya)
 M.EN["Ver todo en Lo que me perdí"] = "See it all in What I missed"
+
+-- 1.8.2 (15: lo que llevas para no morir)
+M.EN["Pociones de salud"] = "Healing potions"
+M.EN["Llévame por pociones"] = "Take me to buy potions"
+M.EN["Para curarte llevas %d. %s: lo vende %s en %s"] = "To heal yourself you carry %d. %s: sold by %s in %s"
+M.EN["Para curarte llevas %d. %s: lo venden en %s"] = "To heal yourself you carry %d. %s: sold in %s"
+M.EN["Para curarte llevas %d (pociones o vendas). A tu nivel: %s"] = "To heal yourself you carry %d (potions or bandages). At your level: %s"
+-- 1.8.2 (visual, 35: lo de «Cómo voy» debajo de la franja del lobo)
+M.EN["%d %% de un nivel"] = "%d %% of a level"
+M.EN["%d cosa nueva"] = "%d new thing"
+M.EN["%d cosas nuevas"] = "%d new things"
+M.EN["Lo que tu entrenador de clase ya te puede enseñar, de lo que Alfa vio en él."] = "What your class trainer can already teach you, from what Alfa saw there."
+M.EN["¡ya puedes!"] = "you can now!"
+M.EN["faltan %s"] = "%s to go"
+M.EN["faltan %s y %s de oro"] = "%s and %s gold to go"
+M.EN["faltan %s de oro"] = "%s gold to go"

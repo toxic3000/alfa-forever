@@ -1,0 +1,21 @@
+{
+  "Busco grupo para %s en %s (nivel %d). ¡Susúrrame!": "%s 徵隊，地點：%s（等級 %d）。請密我！",
+  "Busco grupo para %s en %s. ¡Susúrrame!": "%s 徵隊，地點：%s。請密我！",
+  "«Pedir grupo» escribe en tu chat": "「徵隊」會寫進你的聊天框",
+  "En una misión de grupo, toca «Pedir grupo»: el mensaje queda en tu caja del chat y tú lo mandas con Intro.": "在團隊任務上點「徵隊」：訊息會留在你的聊天輸入框，由你按 Enter 送出。",
+  "Quedó en tu chat %d veces.": "已寫進聊天 %d 次。",
+  "en mazmorras haces %d veces más": "地城裡你多得 %d 倍",
+  "en mazmorras": "在地城",
+  "cazando": "打獵時",
+  "en misiones": "做任務時",
+  "Tú, %s: %s por hora.": "你，%s：每小時 %s。",
+  "Tú, %s: %s XP por hora.": "你，%s：每小時 %s 經驗。",
+  "¿Por qué lo quitaste?": "為什麼移除它？",
+  "Está lejos": "太遠了",
+  "Es difícil": "太難了",
+  "Ya no me interesa": "不再感興趣",
+  "Mejor no digo": "不想說",
+  "Pedir grupo": "徵隊",
+  "Te dejo escrito en tu chat «Busco grupo para…» con el enlace. Tú eliges el canal y lo mandas con Intro.": "我會在聊天框寫好「徵隊…」並附上連結。你選頻道，按 Enter 送出。",
+  "Mayús+clic: pide grupo en tu chat (tú lo mandas con Intro).": "Shift+點擊：在聊天裡徵隊（由你按 Enter 送出）。"
+}

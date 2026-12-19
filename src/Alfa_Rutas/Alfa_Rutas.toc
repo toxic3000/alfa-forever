@@ -91,6 +91,7 @@ Biblioteca.lua
 Asistente.lua
 VistaMisiones.lua
 VistaArbol.lua
+Rechazos.lua
 EnCurso.lua
 UsoPlanes.lua
 PaginaPlanes.lua

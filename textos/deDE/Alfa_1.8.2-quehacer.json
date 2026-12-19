@@ -1,0 +1,21 @@
+{
+  "Busco grupo para %s en %s (nivel %d). ¡Susúrrame!": "Suche Gruppe für %s in %s (Stufe %d). Flüstert mich an!",
+  "Busco grupo para %s en %s. ¡Susúrrame!": "Suche Gruppe für %s in %s. Flüstert mich an!",
+  "«Pedir grupo» escribe en tu chat": "«Gruppe suchen» schreibt in deinen Chat",
+  "En una misión de grupo, toca «Pedir grupo»: el mensaje queda en tu caja del chat y tú lo mandas con Intro.": "Tippe bei einer Gruppenquest auf «Gruppe suchen»: Die Nachricht steht in deinem Chatfeld und du sendest sie mit Eingabe.",
+  "Quedó en tu chat %d veces.": "Stand %d-mal in deinem Chat.",
+  "en mazmorras haces %d veces más": "in Dungeons schaffst du %d-mal mehr",
+  "en mazmorras": "in Dungeons",
+  "cazando": "beim Jagen",
+  "en misiones": "bei Quests",
+  "Tú, %s: %s por hora.": "Du, %s: %s pro Stunde.",
+  "Tú, %s: %s XP por hora.": "Du, %s: %s EP pro Stunde.",
+  "¿Por qué lo quitaste?": "Warum hast du es entfernt?",
+  "Está lejos": "Zu weit weg",
+  "Es difícil": "Zu schwer",
+  "Ya no me interesa": "Interessiert mich nicht mehr",
+  "Mejor no digo": "Sage ich lieber nicht",
+  "Pedir grupo": "Gruppe suchen",
+  "Te dejo escrito en tu chat «Busco grupo para…» con el enlace. Tú eliges el canal y lo mandas con Intro.": "Ich schreibe dir «Suche Gruppe für…» mit dem Link in den Chat. Du wählst den Kanal und sendest mit Eingabe.",
+  "Mayús+clic: pide grupo en tu chat (tú lo mandas con Intro).": "Umschalt+Klick: Gruppe im Chat suchen (du sendest mit Eingabe)."
+}

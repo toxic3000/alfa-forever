@@ -43,6 +43,11 @@ local reloj = type(debugprofilestop) == "function" and debugprofilestop or nil
 local tareas = {} -- clave -> { co, fin, avance }
 local inicio, cuenta = 0, 0
 local ultimo = 0 -- (1.7.2: cuándo cedió por última vez: lo que tardó su último trozo)
+-- 1.8.2 (4): el trozo más largo de la tarea que corre (de este pedazo y, a la mitad, de los de antes) y lo que se deja
+-- libre por si el que sigue sale más largo. En el juego, «hacer:armar» llegó a 10,1 ms con el tope en 8: tras trozos
+-- cortos vino uno largo (y la basura que el juego recoge en medio cae en quien esté corriendo).
+local mayor = 0
+local MARGEN = 1 -- ms (solo con un tope de 4 ms o más: con menos, cede tras cada trozo, como siempre)
 local limite = PRESUPUESTO -- (los ms de este pedazo: paso() los pone)
 local marco
 
@@ -65,7 +70,10 @@ local function ceder(ya)
 		local t = reloj()
 		local trozo = t - ultimo
 		ultimo = t
-		if t - inicio + trozo >= limite then
+		if trozo > mayor then mayor = trozo end
+		-- (1.8.2, 4: el que sigue se cuenta como el más largo visto, hasta la mitad del tope, más el margen)
+		local siguiente = mayor > limite / 2 and limite / 2 or mayor
+		if t - inicio + siguiente + (limite >= 4 and MARGEN or 0) >= limite then
 			co_yield()
 			ultimo = reloj()
 		end
@@ -161,7 +169,9 @@ local function pedazo()
 		inicio, cuenta = reloj and reloj() or 0, 0
 		ultimo = inicio
 		actual = t
+		mayor = (t.mayor or 0) / 2 -- (1.8.2, 4: lo de pedazos de antes pesa la mitad)
 		local ok, res = co_resume(t.co, ceder)
+		t.mayor = mayor
 		actual = nil
 		if co_status(t.co) == "dead" then acabo(clave, t, ok, res) end
 		if Tr then Tr.Cerrar(tt, t.nombre) end

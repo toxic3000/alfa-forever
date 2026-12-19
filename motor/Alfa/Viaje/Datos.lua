@@ -68,14 +68,13 @@ function V.Cargar()
 	intentado = true
 	local t0 = P.Reloj()
 	if callado then callado = false revisar() end -- (ya está en memoria)
-	local C = rawget(_G, "C_AddOns")
-	local f = (C and C.LoadAddOn) or rawget(_G, "LoadAddOn")
-	if type(f) ~= "function" and not cargado then
+	if type(B.CargarPaquete) ~= "function" and not cargado then
 		motivo = "SIN_CARGADOR"
 		return false
 	end
+	-- (1.8.2 (1): por B.CargarPaquete, que lo mide como a todo paquete; un error da "ERROR")
 	local ok, bien, por = true, true, nil
-	if not cargado then ok, bien, por = pcall(f, V.ADDON) end
+	if not cargado then bien, por = B.CargarPaquete(V.ADDON) ok = por ~= "ERROR" end
 	if not ok then
 		motivo = "ERROR"
 	elseif not cargado then
@@ -98,11 +97,9 @@ end
 -- -> bool (quedó en memoria)
 function P.Precargar()
 	if cargado or callado or intentado then return callado end
-	local C = rawget(_G, "C_AddOns")
-	local f = (C and C.LoadAddOn) or rawget(_G, "LoadAddOn")
-	if type(f) ~= "function" then return false end
+	if type(B.CargarPaquete) ~= "function" then return false end
 	callado = true
-	B.Intentar("viaje.cargar", f, V.ADDON) -- (1.7.8: la falla se anota)
+	B.Intentar("viaje.cargar", B.CargarPaquete, V.ADDON) -- (1.7.8: la falla se anota; 1.8.2 (1): medido)
 	local completo = esquema == V.ESQUEMA
 	for _, t in ipairs(V.TIPOS) do completo = completo and crudo[t] ~= nil end
 	if not completo then callado = false return false end

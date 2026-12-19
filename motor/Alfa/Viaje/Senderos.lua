@@ -383,6 +383,79 @@ precargar = function()
 	end
 end
 
+---------------------------------------------------------------------------
+-- 1.8.2 (32): el mapa a pie, listo antes
+---------------------------------------------------------------------------
+-- Hasta la 1.8.1 la flecha cargaba su franja y el grafo de puertas (Puertas.lua) al pedir el camino, y esperaba: tras el
+-- barco a Theramore, 1,6 s yendo derecho por el mapa a pie de Kalimdor (en el juego de Toxic, «1,6 s esperando el mapa a
+-- pie» el peor). Ahora quien sabe el plan (Seguir.lua) dice qué pedirá la flecha (Se.Prever: la franja de donde estás, las
+-- de las puntas de la caminata de ahora y de la que sigue, y el grafo de puertas de las largas) y aquí se carga en el
+-- fondo, apenas se puede: como lo de la flecha (Se.PuedeCargarFlecha: a los 3 s de entrar, 1,5 s tras una pantalla de
+-- carga; nunca en pelea ni encima de una animación de Alfa), una cosa cada PREVER_CADA s y con el cuadro de fondo libre
+-- (N.Tarea; si no, a los PREVER_ESPERA cuadros). Solo esas franjas, no el continente: lo mismo que la flecha cargaría
+-- después, antes.
+local PREVER_CADA = 0.5   -- s entre dos cargas (lo que deja Se.calma tras cada una)
+local PREVER_ESPERA = 10  -- cuadros que se espera a que el cuadro de fondo tenga lugar
+local previa, nPrevia = {}, 0 -- pares mapa, franja (0: su grafo de puertas)
+local previaEsperas = 0
+local previaVa, previaVisto = false, 0 -- (una sola tarea: B.PorPedazos no ve la que espera su rato entre dos cargas)
+Se.medidas.previas = 0
+local tickPrevia
+local function anotarPrevia(mapa, f)
+	for j = 1, nPrevia - 1, 2 do if previa[j] == mapa and previa[j + 1] == f then return end end
+	previa[nPrevia + 1], previa[nPrevia + 2] = mapa, f
+	nPrevia = nPrevia + 2
+end
+-- lista = { mapa, x, puertas, mapa, x, puertas, ... } (x del mundo: la franja va por filas, que salen de x). Reemplaza lo
+-- de antes: un plan nuevo dice lo que hace falta ahora.
+function Se.Prever(lista)
+	for k = nPrevia, 1, -1 do previa[k] = nil end
+	nPrevia = 0
+	local Pu = P.Puertas
+	for i = 1, #lista - 2, 3 do
+		local mapa, x, conPuertas = lista[i], lista[i + 1], lista[i + 2]
+		local k = partesDe(mapa) and franjaDe(mapa, x)
+		if k and not franjaLista(mapa, k) and not Se.Pedida(mapa, k) then anotarPrevia(mapa, k) end
+		if conPuertas and Pu and Pu.Hay(mapa) and not Pu.Cargado(mapa) then anotarPrevia(mapa, 0) end
+	end
+	previaEsperas = 0
+	if nPrevia > 0 and B.PorPedazos and not P.sincrono and (not previaVa or P.Ahora() - previaVisto > 5) then
+		previaVa, previaVisto = true, P.Ahora()
+		B.PorPedazos(tickPrevia)
+	end
+end
+function Se.Previstos() return nPrevia / 2 end -- (para el banco)
+
+tickPrevia = function()
+	previaVisto = P.Ahora()
+	if nPrevia == 0 then previaVa = false return nil end
+	-- (lo de la flecha: a sus 3 s de la entrada; en pelea o con una animación de Alfa, se vuelve a ver al rato)
+	if not Se.PuedeCargarFlecha() then return PREVER_CADA end
+	if P.Ahora() < (Se.calma or 0) then return Se.calma - P.Ahora() + 0.05 end
+	local Tr = tarea()
+	if Tr and Tr.Queda and Tr.Queda() < (Tr.TOPE or 8) * 0.5 and previaEsperas < PREVER_ESPERA then
+		previaEsperas = previaEsperas + 1
+		return true
+	end
+	previaEsperas = 0
+	local mapa, k = previa[1], previa[2]
+	table.remove(previa, 1)
+	table.remove(previa, 1)
+	nPrevia = nPrevia - 2
+	local antes = Se.precargando
+	Se.precargando = true
+	if k == 0 then
+		local Pu = P.Puertas
+		if Pu and not Pu.Cargado(mapa) and Pu.Cargar(mapa) then Se.medidas.previas = Se.medidas.previas + 1 end
+	elseif not franjaLista(mapa, k) and Se.Cargar(mapa, k) then
+		Se.medidas.previas = Se.medidas.previas + 1
+	end
+	Se.precargando = antes
+	if nPrevia > 0 then return PREVER_CADA end
+	previaVa = false
+	return nil
+end
+
 function V.SenderosListos(c)
 	return crudo[c] ~= nil
 end

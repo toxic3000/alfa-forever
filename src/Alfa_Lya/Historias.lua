@@ -184,12 +184,17 @@ local function letras(r)
 	return n
 end
 
+-- 1.8.2 (34): y solo las de los últimos H.DIAS días (la última vez que la viste, r.u). Lo de Lya era lo tercero que más
+-- pesaba en tus archivos (74 KB); con el tope de letras ya no crece, y esto suelta lo que dejaste de jugar.
+H.DIAS = 30
+local function vieja(r, desde) local u = num(r.u) return u ~= nil and u < desde end
 -- Las 500 más recientes y no más de 450 000 letras: se va lo más viejo.
 local function podar()
 	local s = almacen()
 	local lista, total = {}, 0
+	local desde = reloj() - H.DIAS * 86400
 	for q, r in pairs(s) do
-		if type(r) ~= "table" then
+		if type(r) ~= "table" or vieja(r, desde) then
 			s[q] = nil
 		else
 			lista[#lista + 1] = q
@@ -268,7 +273,11 @@ function H.Aligerar()
 	end
 	return quitadas
 end
-N.AlConectar(function() if N.Podador then N.Podador(ID, function() return H.Aligerar() end) end end)
+N.AlConectar(function()
+	if N.Podador then N.Podador(ID, function() return H.Aligerar() end) end
+	podar() -- (1.8.2, 34: lo de más de H.DIAS días se va también si no tomas misiones nuevas; son 500 como mucho)
+end)
+H.Podar = podar -- (para el banco)
 
 -- 1.7.9 (76): la mudanza 1 de los datos de Lya. Lo guardado bajaba de 180 KB solo con el tope nuevo
 -- (MAX_LETRAS); se van las más viejas, y con «nunca» todos los textos. Antes, una copia.

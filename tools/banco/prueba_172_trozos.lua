@@ -46,7 +46,9 @@ end)
 PASO("trozos chicos: el cuadro se llena", function()
   local c, peor, hecho = correr(repetir(0.5, 100))
   REVISA(hecho, "la tarea no acabó")
-  REVISA(peor <= 5 and #c <= 12, fmt("trozos de 0,5 ms: %d cuadros, el más largo %s ms", #c, tostring(peor)))
+  -- 1.8.2 (4): a propósito, el cuadro deja 1 ms libre y lo que mide el trozo más largo visto (Tareas.lua, MARGEN): con
+  -- trozos de 0,5 ms llena unos 3,5 de 5, no 5 (antes 12 cuadros; ahora hasta 16), y a cambio ningún cuadro pasa del tope.
+  REVISA(peor <= 5 and #c <= 16, fmt("trozos de 0,5 ms: %d cuadros, el más largo %s ms", #c, tostring(peor)))
 end)
 PASO("un trozo más largo que el límite va solo", function()
   local c, peor, hecho, n = correr({ 1, 1, 9, 1, 1, 9, 9, 1 })

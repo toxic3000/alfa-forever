@@ -16,6 +16,9 @@ local Ru = T.Ru
 local H, Vt, G, P, Rs, L = AlfaRuta.Hacer, Ru.Vuelta, Ru.Guia, Ru.GuiaP, Ru.Rastreador, Ru.L
 local F = T.Recuadro()
 Rs.Mostrar()
+-- 1.8.2 (9): la oferta de una tecla para el botón es otra sugerencia (la prueba_182_tecla_paso la vigila): aquí ya se contestó.
+N.Datos("comodidades").teclaPasoRespuesta = "no"
+Rs.PASO_LEJOS = 1e9 -- (y «Para ti» en el recuadro, igual: prueba_182_parati_recuadro)
 
 dofile("tools/banco/recuadro170.lua")
 local C = R170C

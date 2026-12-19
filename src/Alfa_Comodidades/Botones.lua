@@ -58,7 +58,7 @@ M.Botones = Bt
 
 local TAM, ESPACIO = 36, 44
 local LUGAR = { "CENTER", "CENTER", 260, -140 }
-local FILA = { AlfaHearthButton = 1, AlfaQuestItemButton = 0, AlfaTargetButton = -1, AlfaRareButton = -2 }
+local FILA = { AlfaHearthButton = 1, AlfaQuestItemButton = 0, AlfaTargetButton = -1, AlfaRareButton = -2, AlfaHealButton = 2 }
 local PIEDRA = 6948
 local TOPE_MACRO = 255
 local MEDIA = "Interface\\AddOns\\" .. ADDON .. "\\Media\\"
@@ -69,7 +69,7 @@ local function enCombate() local f = juego("InCombatLockdown") return f and f() 
 local function Cl() return N.Cliente or {} end
 
 local function manda()
-	return Ca.Manda("itemButton") or Ca.Manda("targetButton") or Ca.Manda("hearthButton") or Ca.Manda("rareButton")
+	return Ca.Manda("itemButton") or Ca.Manda("targetButton") or Ca.Manda("hearthButton") or Ca.Manda("rareButton") or Ca.Manda("healButton")
 end
 
 ---------------------------------------------------------------------------
@@ -297,7 +297,7 @@ end
 ---------------------------------------------------------------------------
 -- Los botones
 ---------------------------------------------------------------------------
-local base, item, piedra, blanco, raro, tecla
+local base, item, piedra, blanco, raro, tecla, curar
 local juego_ = {}
 
 local function lugarGuardado()
@@ -516,14 +516,26 @@ local function dice(b)
 		return t and format(L["Usar: %s"], t) or L["El objeto del paso"]
 	elseif b.alfaClave == "piedra" then
 		return L["Usa tu piedra de hogar"]
+	elseif b.alfaClave == "curar" then
+		-- 1.8.2 (37): lo mejor que llevas para curarte
+		local n = nombreObjeto(b.id)
+		return n and format(L["Curarte: %s"], n) or L["Curarte"]
 	end
 	local t = b.Etiqueta:GetText() or ""
 	if b.alfaClave == "raro" then return format(L["Raro cerca: %s"], t) end
 	return format(L["Apuntar a %s"], t)
 end
 
+-- 1.8.2 (37): la mejor poción o venda que llevas (Alfa_Inicio/Comida.lua cuenta lo que llevas; aquí solo se lee) | nil
+function Bt.MejorCurar()
+	local I = rawget(_G, "AlfaInicio")
+	if type(I) ~= "table" or type(I.MejorCurar) ~= "function" then return nil end
+	local ok, id = pcall(I.MejorCurar)
+	return ok and num(id) or nil
+end
+
 -- El que mejor explica la fila: lo que no esperabas va primero.
-local PESO = { raro = 3, piedra = 2, objeto = 1, blanco = 0 }
+local PESO = { raro = 3, piedra = 2, objeto = 1, blanco = 0, curar = 0 }
 local acciones = {}
 function Bt.Acciones()
 	if not adentro then return nil end
@@ -958,11 +970,65 @@ end
 function Bt.ConTecla()
 	local f, out = juego("GetBindingKey"), {}
 	if not f then return out end
-	for _, n in ipairs({ "AlfaQuestItemButton", "AlfaTargetButton", "AlfaHearthButton", "AlfaRareButton" }) do
+	for _, n in ipairs({ "AlfaQuestItemButton", "AlfaTargetButton", "AlfaHearthButton", "AlfaRareButton", "AlfaHealButton" }) do
 		local ok, k = pcall(f, "CLICK " .. n .. ":LeftButton")
 		if ok and type(k) == "string" and k ~= "" then out[#out + 1] = n end
 	end
 	return out
+end
+
+---------------------------------------------------------------------------
+-- 1.8.2 (9): «Ponle una tecla a este botón». Ningún botón del paso tenía tecla (/alfa confirmar: NO). Una sola vez,
+-- en el recuadro, una línea con una tecla LIBRE (nada asignado en el juego: GetBindingAction) para el botón que
+-- más explica la fila: «Usar esa» la pone (SetBinding y SaveBindings, fuera de pelea: K.Teclas.Poner), «Otra» abre
+-- «Tus atajos» esperando la tecla y «No» (la X) no vuelve a preguntar. Si ya hay una tecla en cualquiera de los
+-- botones del paso, no sale. Nunca en pelea.
+--   Bt.OfertaTecla() -> { tecla, texto, accion, boton } | nil     Bt.PonerTecla(o)     Bt.RespondioTecla(como)
+---------------------------------------------------------------------------
+-- (en este orden: Mayús, Alt y Ctrl con letras que el juego casi nunca usa; nunca una tecla sola)
+Bt.TECLAS_LIBRES = { "SHIFT-E", "SHIFT-Q", "SHIFT-R", "SHIFT-F", "SHIFT-G", "SHIFT-X", "ALT-E", "ALT-Q", "ALT-R", "ALT-F",
+	"ALT-G", "CTRL-E", "CTRL-Q", "CTRL-R" }
+local libreEn, libreK = -1e9, nil -- (el recuadro se pinta seguido: la búsqueda vale 3 s)
+local function teclaLibre()
+	local f = juego("GetBindingAction")
+	if not f then return nil end
+	local t = GetTime and GetTime() or 0
+	if libreK and t - libreEn < 3 then
+		local ok, a = pcall(f, libreK, true)
+		if ok and (a == nil or a == "") then return libreK end
+	end
+	libreEn, libreK = t, nil
+	for _, k in ipairs(Bt.TECLAS_LIBRES) do
+		local ok, a = pcall(f, k, true)
+		if ok and (a == nil or a == "") then libreK = k return k end
+	end
+	return nil
+end
+function Bt.RespondioTecla(como)
+	local d = N.Datos("comodidades")
+	d.teclaPasoRespuesta = como or "no"
+end
+function Bt.OfertaTecla()
+	if enCombate() or not juego("SetBinding") then return nil end
+	if N.Datos("comodidades").teclaPasoRespuesta then return nil end
+	local acc = Bt.Acciones()
+	local p = acc and acc.primera
+	local b = p and p.boton
+	if not (b and b.GetName and b:GetName()) then return nil end
+	if #Bt.ConTecla() > 0 or Bt.TieneTeclaObjeto() then return nil end
+	local k = teclaLibre()
+	local Te = N.Kit and N.Kit.Teclas
+	if not (k and Te and Te.Poner) then return nil end
+	return { tecla = k, texto = Te.Nombre(k) or k, accion = "CLICK " .. b:GetName() .. ":LeftButton", boton = b }
+end
+function Bt.PonerTecla(o)
+	if type(o) ~= "table" then return false end
+	Bt.RespondioTecla("si")
+	N.FueraDeCombate("comodidades.teclaPaso", function()
+		local Te = N.Kit and N.Kit.Teclas
+		if Te and Te.Poner then Te.Poner(o.accion, o.tecla) end
+	end)
+	return true
 end
 
 ---------------------------------------------------------------------------
@@ -1072,9 +1138,11 @@ local function armar()
 			ponerBlanco(blanco)
 		end
 	end)
-	juego_ = { piedra, item, blanco, raro }
-	piedra.alfaClave, item.alfaClave, blanco.alfaClave, raro.alfaClave = "piedra", "objeto", "blanco", "raro"
-	orden[1], orden[2], orden[3], orden[4] = blanco, item, piedra, raro
+	-- 1.8.2 (37): el de curarte, la mejor poción o venda que llevas (se arma fuera de pelea, como todos)
+	curar = nuevo("AlfaHealButton", globoObjeto)
+	juego_ = { piedra, item, blanco, raro, curar }
+	piedra.alfaClave, item.alfaClave, blanco.alfaClave, raro.alfaClave, curar.alfaClave = "piedra", "objeto", "blanco", "raro", "curar"
+	orden[1], orden[2], orden[3], orden[4], orden[5] = blanco, item, piedra, raro, curar
 	for _, b in ipairs(juego_) do
 		b:HookScript("OnShow", function() for _, o in ipairs(juego_) do ponerEtiqueta(o) end end)
 		b:HookScript("PostClick", function(self, _, abajo)
@@ -1085,7 +1153,7 @@ local function armar()
 			if U and U.Anotar and self.alfaClave then U.Anotar("recuadro", "boton." .. self.alfaClave) end
 		end)
 	end
-	Bt.item, Bt.piedra, Bt.blanco, Bt.raro, Bt.tecla = item, piedra, blanco, raro, tecla
+	Bt.item, Bt.piedra, Bt.blanco, Bt.raro, Bt.tecla, Bt.curar = item, piedra, blanco, raro, tecla, curar
 	acomodar()
 	N.Emitir("ALFA_BOTONES") -- (el recuadro, ya pintado, les da su lugar)
 end
@@ -1100,6 +1168,7 @@ function Bt.Repasar()
 		if item then
 			ponerObjeto(item, nil)
 			ponerObjeto(piedra, nil)
+			ponerObjeto(curar, nil)
 			estado.lista, estado.firma = {}, nil
 			ponerBlanco(blanco)
 			raros.lista, raros.firma = {}, nil
@@ -1126,6 +1195,8 @@ function Bt.Repasar()
 	ponerObjeto(item, obj)
 	if obj and not empieza then Bt.OfrecerTecla(obj) end
 	ponerObjeto(piedra, Ca.Activa("hearthButton") and visible and Bt.QuierePiedra() and PIEDRA or nil)
+	-- 1.8.2 (37): lo mejor que llevas para curarte (Alfa_Inicio/Comida.lua: la misma cuenta de «lo que llevas»)
+	ponerObjeto(curar, Ca.Activa("healButton") and visible and Bt.MejorCurar() or nil)
 
 	local l, t = {}, {}
 	if Ca.Activa("targetButton") and visible and paso then l, t = Bt.Nombres(paso) end
@@ -1182,6 +1253,7 @@ end
 local function repintarObjetos()
 	if item and item.id then pintarObjeto(item) end
 	if piedra and piedra.id then pintarObjeto(piedra) end
+	if curar and curar.id then pintarObjeto(curar) end
 end
 
 Pa.AlCambiar(Bt.Pronto)

@@ -504,9 +504,7 @@ local function cargarConsejos()
 	if M.Consejos and next(M.Consejos) then return true end
 	if consejosIntentado or (InCombatLockdown and InCombatLockdown()) then return false end
 	consejosIntentado = true
-	local C = rawget(_G, "C_AddOns")
-	local f = (C and C.LoadAddOn) or rawget(_G, "LoadAddOn")
-	if type(f) == "function" then pcall(f, D.ADDON_CONSEJOS) end
+	if N.CargarPaquete then N.CargarPaquete(D.ADDON_CONSEJOS) end -- (1.8.2 (1): medido)
 	return M.Consejos ~= nil and next(M.Consejos) ~= nil
 end
 D.CargarConsejos = cargarConsejos

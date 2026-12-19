@@ -102,7 +102,7 @@ B.TOPE_GLOBO = 2
 -- ti, quién es de la manada y su guarida, a quién apunta y su montura. El ID, al final (sale con Mayús).
 local ORDEN = {}
 B.ORDEN_GLOBO = {
-	"comodidades.misiones", "Alfa_Comodidades_ParaDespues", "enciclopedia.jefe", "comercio", "comodidades.equipo", "Alfa_Bolsas_Comparar",
+	"Alfa_Combate:puedo", "comodidades.misiones", "Alfa_Comodidades_ParaDespues", "enciclopedia.jefe", "comercio", "comodidades.equipo", "Alfa_Bolsas_Comparar",
 	"Alfa_Bolsas_Candado", "comodidades.marcas", "Alfa_Comercio_Pila", "enciclopedia.origen", "Alfa_Bolsas",
 	"Alfa_Manada:reloj", "Alfa_Enciclopedia:blanco", "Alfa_Manada", "Alfa_Manada:guaridas", "Alfa_Manada:companeros", "Alfa_Comodidades",
 	"enciclopedia.montura", "Alfa_Comodidades:ids", "Alfa_Comodidades:ids:u",

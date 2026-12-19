@@ -43,6 +43,36 @@ do
     end
   end
 end
+-- 1.8.2 (14): «Zona peligrosa» mira lo que tienes por delante cada 2 s (Peligro.lua, Pg.MirarAdelante). En el juego, al
+-- entrar corre 1 o 2 veces; el banco corre los temporizadores al instante y la contaba cientos de veces como «entrar»: va aparte.
+local kbAdelante, nAdelante = 0, 0
+local kbHora, nHora = 0, 0 -- (1.8.2 (7): «Su hora» anota un rato cada 15 s: Sh.Tic; igual, sale de «entrar»)
+do
+  local Pg = NS_OF("Alfa_Rutas") and NS_OF("Alfa_Rutas").Peligro
+  local mira = Pg and Pg.MirarAdelante
+  if mira then
+    Pg.MirarAdelante = function(...)
+      local k = collectgarbage("count")
+      local r = mira(...)
+      nAdelante = nAdelante + 1
+      kbAdelante = kbAdelante + math.max(0, collectgarbage("count") - k)
+      return r
+    end
+  end
+end
+do
+  local Sh = AlfaNucleo and AlfaNucleo.SuHora
+  local tic = Sh and Sh.Tic
+  if tic then
+    Sh.Tic = function(...)
+      local k = collectgarbage("count")
+      local r = tic(...)
+      nHora = nHora + 1
+      kbHora = kbHora + math.max(0, collectgarbage("count") - k)
+      return r
+    end
+  end
+end
 -- 1.8.1: el bostezo de Lya mira dónde estás en cada latido (cada 60 s: en el juego no corre al entrar). El banco corre
 -- unos 200 latidos seguidos al entrar y cada uno leía tu posición (unos 790 KB): va aparte, como las casillas.
 local kbLatido, nLatido = 0, 0
@@ -64,7 +94,9 @@ local codigo = f:read("*a")
 f:close()
 assert(loadstring(codigo, "@paridad_carga.lua"))()
 local e = CARGA_RESULTADO and CARGA_RESULTADO.entrar or {}
-local ms, kb = (e.ms or 1e9) - msCasillas, (e.kbAsignados or 1e9) - kbCasillas - kbLatido
+local ms, kb = (e.ms or 1e9) - msCasillas, (e.kbAsignados or 1e9) - kbCasillas - kbLatido - kbAdelante - kbHora
+print(string.format("CARGA «Zona peligrosa» mirando adelante, cada 2 s en el juego: %d, %.0f KB", nAdelante, kbAdelante))
+print(string.format("CARGA «Su hora», cada 15 s en el juego: %d, %.0f KB", nHora, kbHora))
 print(string.format("CARGA latidos de Lya (el bostezo), cada 60 s en el juego: %d, %.0f KB", nLatido, kbLatido))
 print(string.format("CARGA casillas de las bolsas, después de entrar: %.0f ms, %.0f KB", msCasillas, kbCasillas))
 print(string.format("CARGA entrar: %.0f ms, %.0f KB asignados (la 1.4.6: %d ms, %d KB)", ms, kb, REF_MS, REF_KB))

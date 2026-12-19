@@ -17,7 +17,8 @@
 --
 --   EC.Lista() -> { { tipo = "guia" | "plan", id, nombre, activa, fijada, paso, pasos, hechos, total, tocada }, ... }
 --   EC.Cuantas() -> guías abiertas, máximo, ¿lleno?     EC.CuentaTexto() -> "10/12", tono | nil
---   EC.Abrir()  EC.Seguir(it)  EC.Quitar(it)  EC.QuitarOtras(sinPreguntar)  EC.Deshacer()
+--   EC.Abrir()  EC.Seguir(it)  EC.Quitar(it[, op])  EC.QuitarOtras(sinPreguntar)  EC.Deshacer()
+--       (1.8.2: EC.Quitar no avisa; pregunta por qué una vez por clase: Rechazos.lua)
 --   EC.Fijada(id)  EC.Fijar(id, si)  EC.Candidata() -> la que se quitaría sola
 --   EC.HacerLugar(nuevoId) -> true   EC.Elegir(nuevoId)   el cuadro de elegir
 --   EC.AvisoLleno(texto)  ya no cabe otra (todas fijadas): el cuadro, o el aviso
@@ -236,8 +237,13 @@ local function cerrarGuia(id)
 	return indiceDe(id) == nil
 end
 
-function EC.Quitar(it)
+-- 1.8.2 (8): quitar ya no avisa (el aviso «Plan quitado» se iba solo, sin que nadie lo leyera). La primera vez de
+-- cada clase se pregunta por qué, con «Deshacer» ahí mismo (Rechazos.lua). op = { dueno = el marco del que cuelga la
+-- pregunta, seg = a cuánto estaba } (sin dueño: la página de Planes, si se ve).
+function EC.Quitar(it, op)
 	if type(it) ~= "table" then return false end
+	local Rz = M.Rechazos
+	local seg = Rz and Rz.SegDe and Rz.SegDe(it, op) -- (antes de soltar la flecha)
 	if it.tipo == "plan" then
 		local Pl = M.Planes
 		if not (Pl and Pl.Dejar) then return false end
@@ -248,7 +254,6 @@ function EC.Quitar(it)
 		Pl.Dejar()
 		deshacer = { plan = it.id }
 		if at and cerrarGuia(g) then deshacer.guias, deshacer.activa = { { id = g, at = at } }, g end
-		avisoDeshacer(L["Dejaste de seguir tu plan"], it.nombre)
 	else
 		local activa = guiaActiva()
 		local at = indiceDe(it.id)
@@ -259,10 +264,12 @@ function EC.Quitar(it)
 			deshacer.plan = suyo.id
 			M.Planes.Dejar()
 		end
-		avisoDeshacer(L["Plan quitado"], it.nombre)
 	end
 	if refrescar then refrescar() end
 	M.Avisar("SEGUIR", "encurso")
+	if Rz and Rz.AlQuitar then
+		N.Intentar("rutas.rechazos", Rz.AlQuitar, it, { dueno = type(op) == "table" and op.dueno or nil, seg = seg, deshacer = EC.Deshacer })
+	end
 	return true
 end
 

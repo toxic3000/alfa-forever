@@ -436,7 +436,7 @@ do
 	local T = { TOPE = 8 }
 	N.Tarea = T
 	local LARGO = 8 -- ms: de un pedazo así se anota quién lo corrió (1.7.1: 12 → 8, la meta del trabajo de fondo)
-	local MAX_CARGAS = 12
+	local MAX_CARGAS = 24 -- (1.8.2 (1): 12 → 24; ahora cuentan también las guías y lo demás que se carga jugando)
 	local cuadro, gastado, pedazos = nil, 0, 0
 	local nCuadros = 0 -- (1.7.0: cuántos cuadros distintos vio este reloj, para lo urgente)
 	local trabajo = 0 -- (lo gastado en este cuadro sin los paquetes cargados: lo que se mide)
@@ -572,6 +572,9 @@ do
 		cargas = {}
 		medidas = { cuadros = 0, ms = 0, max = 0, pedazos = 0, peor = 0, quien = nil }
 	end
+	-- 1.8.2 (1): ya jugando, lo que carga N.CargarPaquete (motor/Alfa/Base/Ciclo.lua) se guarda aquí; antes de entrar
+	-- lo guarda la base (B.medidas.cargas), con lo que se esperó aparte.
+	if type(N.Base) == "table" then N.Base.AlMedirPaquete = T.Carga end
 end
 
 ---------------------------------------------------------------------------

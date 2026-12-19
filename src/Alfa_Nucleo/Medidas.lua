@@ -27,6 +27,9 @@
 --     { "min;KB", ... } (no es solo de Alfa: va aparte de serie)
 --     1.7.9 (26): cargaA = lo que tardó en cargar cada addon de Alfa antes de entrar, { [nombre corto] = ms }
 --     (motor/Alfa/Base/Ciclo.lua); recarga = true si la entrada fue un /reload (se cuenta aparte)
+--     1.8.2 (1): cargaA de un paquete a pedido es lo que tardó SU carga; esperaA = { [nombre corto] = ms } lo que se
+--     esperó antes de pedirlo (no es de Alfa) y `carga` ya no lo cuenta; cargas (los de ya jugando) son todos los
+--     paquetes, también las guías
 -- pk = el momento más largo de un addon de Alfa (ms) y de = cuál; c5/c10/c50 = cuántos
 -- cuadros pasaron de 5/10/50 ms (C_AddOnProfiler, si el juego lo trae y responde).
 --   N.Medidas.Entradas() -> el anillo      N.Medidas.Texto() -> líneas para el chat
@@ -503,18 +506,25 @@ function M.SerieL(e)
 end
 
 -- 1.7.9 (26): lo que tardó en cargar cada addon de Alfa (Ciclo.lua: B.medidas.cargas) -> { [nombre corto] = ms } | nil
+-- 1.8.2 (1): -> cargaA, esperaA (lo que se esperó antes de pedir cada paquete; nil si nada)
 local function cargasDeAhora(med)
 	local l = type(med) == "table" and type(med.cargas) == "table" and med.cargas or nil
 	if not l then return nil end
-	local out, hay = {}, false
+	local out, hay, espera = {}, false, nil
 	for _, x in ipairs(l) do
 		local ms = type(x) == "table" and num(x[2])
 		if ms and type(x[1]) == "string" then
-			out[(x[1]:gsub("^Alfa_", ""))] = floor(ms * 10 + 0.5) / 10
+			local corto = (x[1]:gsub("^Alfa_", ""))
+			out[corto] = floor(ms * 10 + 0.5) / 10
 			hay = true
+			local e = num(x[3])
+			if e and e >= 1 then
+				espera = espera or {}
+				espera[corto] = floor(e + 0.5)
+			end
 		end
 	end
-	return hay and out or nil
+	return hay and out or nil, espera
 end
 -- -> { { nombre, ms }, ... } los n que más tardaron en cargar en la entrada e (n = todos si nil)
 function M.LentosCarga(e, n)
@@ -538,9 +548,10 @@ end
 
 local function entrar()
 	local med = type(B) == "table" and B.medidas or {}
-	local carga = (med.start and med.last) and floor(med.last - med.start + 0.5) or nil
+	-- (1.8.2 (1): sin lo que se esperó antes de pedir un paquete: eso no lo tardó Alfa)
+	local carga = (med.start and med.last) and floor(med.last - med.start - math.max(0, num(med.espera) or 0) + 0.5) or nil
 	actual = { v = tostring(N.version or "dev"), f = date and date("%d/%m %H:%M") or "", carga = carga }
-	actual.cargaA = cargasDeAhora(med) -- (1.7.9, 26)
+	actual.cargaA, actual.esperaA = cargasDeAhora(med) -- (1.7.9, 26; 1.8.2, 1)
 	t0 = GetTime and GetTime() or 0
 	base = M.Perfilador()
 	local l = M.Entradas()
@@ -623,6 +634,11 @@ M.FLECHA = { "buscas", "rebuscas", "caminos", "sinCamino", "hallados", "tiempoSu
 	"atoradoMax", "cierres", "otroPiso", "muertes", "porAquiNo", "celdas",
 	-- 1.8.1 (punto 15): el tiempo de hallar un camino, en partes (esperando el mapa a pie, en pelea, buscando)
 	"datosSuma", "peleaSuma", "buscaSuma", "buscaMax", "peorDatos", "peorPelea", "peorBusca" }
+-- 1.8.2 (33, la flecha): por qué volvió a buscar (AlfaViaje/Atorado.lua: te saliste, sin camino, atorado; las que no
+-- buscaron nada; el camino que llegó tarde y el mismo destino otra vez). Siete claves fijas: nada crece con la sesión.
+for _, k in ipairs({ "reSalio", "reFallo", "reSenal", "reAtorado", "reVacias", "reTarde", "reDestino" }) do
+	M.FLECHA[#M.FLECHA + 1] = k
+end
 M.Entrar, M.Salir = entrar, salir -- (para el banco)
 
 if type(B) == "table" and B.AlConectar then B.AlConectar(entrar) end
@@ -761,6 +777,26 @@ function M.Texto(n)
 				for k, x in ipairs(lentos) do partes[k] = format("%s %d ms", x[1], floor(x[2] + 0.5)) end
 				out[#out + 1] = "    " .. format(e.recarga and T("lo que más tardó en cargar (con /reload): %s") or T("lo que más tardó en cargar: %s"),
 					table.concat(partes, " · "))
+			end
+			-- 1.8.2 (1): lo que se esperó antes de pedir un paquete (el juego aún no te dejaba entrar): no es de Alfa
+			if type(e.esperaA) == "table" then
+				local l, partes = {}, {}
+				for nombre, ms in pairs(e.esperaA) do if num(ms) then l[#l + 1] = { tostring(nombre), num(ms) } end end
+				table.sort(l, function(a, b) return a[2] > b[2] end)
+				for k = 1, math.min(3, #l) do partes[k] = format("%s %.1f s", l[k][1], l[k][2] / 1000) end
+				if #partes > 0 then
+					out[#out + 1] = "    " .. format(T("antes de entrar, esperando al juego (no cuenta como carga): %s"), table.concat(partes, " · "))
+				end
+			end
+			-- 1.8.2 (1): los paquetes que cargaron ya jugando, con lo que tardó cada uno
+			if type(e.cargas) == "table" then
+				local l, partes = {}, {}
+				for nombre, ms in pairs(e.cargas) do if num(ms) then l[#l + 1] = { tostring(nombre), num(ms) } end end
+				table.sort(l, function(a, b) return a[2] > b[2] end)
+				for k = 1, math.min(4, #l) do partes[k] = format("%s %d ms", l[k][1], floor(l[k][2] + 0.5)) end
+				if #partes > 0 then
+					out[#out + 1] = "    " .. format(T("paquetes que cargó jugando (%d): %s"), #l, table.concat(partes, " · "))
+				end
 			end
 			-- 1.8.1 (punto 15): la flecha, cuánto tardó en hallar sus caminos y en qué se fue el peor
 			local f = type(e.flecha) == "table" and e.flecha or nil

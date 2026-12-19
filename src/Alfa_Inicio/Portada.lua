@@ -8,6 +8,9 @@
 --   4. «Llévame a…»: los lugares de siempre a un clic;
 --   5. solo si hace falta, hasta dos renglones: lo urgente (reparar, bolsas llenas) y, si queda lugar, «Mientras
 --      entrabas: 3 cosas», cuyo «Ver» abre ahí mismo un menú con ellas (1.7.9), y del 36 al 39 tu montura (1.7.9).
+--   1.8.2 (35): debajo de la franja del lobo (que no se toca), hasta tres líneas que solo salen cuando dicen algo,
+--      de «Cómo voy»: tu descanso, tu montura (del 36 al 39) y lo nuevo en tu entrenador, con «Llévame». Lo leen de
+--      lo que Alfa ya calcula (Subir.lua, Montura.lua, Recordatorios.lua); la página «Cómo voy» sigue igual.
 -- Los días de versión nueva, la franja de lo nuevo va al final (Franja.lua). Lo demás que traía Hoy (tus números,
 -- el camino al 60, ¿cuánto tiempo tienes?, tu clase, tu diario) vive en Mi personaje > Cómo voy (Inicio.lua).
 --
@@ -160,16 +163,106 @@ function Po.Urgentes()
 			titulo = N.Plural(n, L["Mientras entrabas: %d cosa"], L["Mientras entrabas: %d cosas"]),
 			accion = { texto = L["Ver"], tipo = "secundario", alClic = function(boton) Po.MenuEntrabas(boton) end } }
 	end
-	-- 1.7.9 (62): del 36 al 39 sin montura, lo que te falta para ella, solo si sobra un renglón (Montura.lua).
-	local Mo = M.Montura
-	if #lista < MAX_URGENTES and Mo and Mo.Renglon then
-		local ok, r = N.Intentar("inicio.montura", Mo.Renglon)
-		if ok and r then
-			r.alto = K.ALTO.compacta
-			lista[#lista + 1] = r
-		end
-	end
+	-- (1.8.2, 35: la montura pasó a Po.Vamos, debajo de la franja del lobo: una sola vez, no aquí también)
 	return lista
+end
+
+---------------------------------------------------------------------------
+-- 1.8.2 (35): lo de «Cómo voy» donde ya miras
+---------------------------------------------------------------------------
+Po.MAX_VAMOS = 3
+
+-- -> { { clave, icono, tono, titulo, texto, ayuda, accion = { texto, alClic } }, ... } (solo lo que dice algo)
+function Po.Vamos()
+	local lista = {}
+	-- Descansado: tu descanso, en lo que vale (un nivel entero = 100 %).
+	local Sb = M.Subir
+	local ok, d = N.Intentar("inicio.vamos.descanso", function() return Sb and Sb.Datos() end)
+	if ok and type(d) == "table" and not d.maximo and (d.descanso or 0) > 0 and (d.xpMax or 0) > 0 then
+		local pct = math.max(1, math.floor(d.descanso / d.xpMax * 100 + 0.5))
+		lista[#lista + 1] = { clave = "descanso", icono = "ic-hoy", tono = "neutro", titulo = L["Descansado"],
+			texto = format(L["%d %% de un nivel"], pct),
+			ayuda = L["Lo que cazas da el doble de experiencia hasta gastar tu descanso. Se llena en una posada o en una ciudad."] }
+	end
+	-- Tu montura (del 36 al 39, sin montura: Montura.lua).
+	local Mo = M.Montura
+	if Mo and Mo.Renglon then
+		local ok2, r = N.Intentar("inicio.montura", Mo.Renglon)
+		if ok2 and r then lista[#lista + 1] = r end
+	end
+	-- Entrenador: lo que ya te puede enseñar (Recordatorios.lua lo cuenta de lo que Alfa leyó en tu instructor).
+	local Rc = M.Rec
+	local e = Rc and Rc.Entrenar and Rc.Entrenar()
+	if type(e) == "table" and e.listo and (e.n or 0) > 0 then
+		local texto = N.Plural(e.n, L["%d cosa nueva"], L["%d cosas nuevas"])
+		if (e.costo or 0) > 0 then texto = texto .. " \194\183 " .. N.Dinero(e.costo) end
+		lista[#lista + 1] = { clave = "entrenador", icono = "ic-nivel", tono = "acento", titulo = L["Entrenador"], texto = texto,
+			ayuda = L["Lo que tu entrenador de clase ya te puede enseñar, de lo que Alfa vio en él."],
+			accion = { texto = L["Llévame"], alClic = function() if Rc.IrA then Rc.IrA("class") end end } }
+	end
+	while #lista > Po.MAX_VAMOS do lista[#lista] = nil end
+	return lista
+end
+
+-- Las líneas: un ícono, «Titulo: texto» en una sola línea y, si trae, su botón.
+local FILA_VAMOS = 20
+local function armarVamos(padre)
+	local f = CreateFrame("Frame", nil, padre)
+	f.filas = {}
+	local function fila(i)
+		local r = f.filas[i]
+		if r then return r end
+		r = CreateFrame("Frame", nil, f)
+		r:SetHeight(FILA_VAMOS)
+		r.Icono = K.Icono(r, "ic-hoy", 14, "acento")
+		r.Icono:SetPoint("LEFT", r, "LEFT", 4, 0)
+		r.Texto = K.Texto(r, "cuerpo", "texto")
+		r.Texto:SetPoint("LEFT", r.Icono, "RIGHT", ESP.s, 0)
+		r.Texto:SetJustifyH("LEFT")
+		r.Texto:SetWordWrap(false)
+		r.Boton = K.Boton(r, L["Llévame"], function(b)
+			local d = b:GetParent().alfaDatos
+			local a = d and d.accion
+			if a and a.alClic then
+				if N.Uso and N.Uso.Anotar then N.Uso.Anotar("inicio", "vamos." .. tostring(d.clave)) end
+				K.Llamar(a.alClic, b)
+			end
+		end, { tipo = "secundario", tam = "chico" })
+		r.Boton:SetPoint("RIGHT", r, "RIGHT", 0, 0)
+		f.filas[i] = r
+		return r
+	end
+	function f:Poner(lista)
+		self.lista = lista or {}
+		for i, d in ipairs(self.lista) do
+			local r = fila(i)
+			r.alfaDatos = d
+			K.SetIcono(r.Icono, d.icono or "ic-hoy", d.tono == "acento" and "acento" or "textoSuave")
+			r.Texto:SetText((d.titulo or "") .. ": " .. (d.texto or ""))
+			local a = d.accion
+			r.Boton:SetShown(a and true or false)
+			if a then r.Boton:SetTexto(a.texto or L["Llévame"]) end
+			if d.ayuda then K.ConInfo(r, d.titulo, d.ayuda) end
+			r:Show()
+		end
+		for i = #self.lista + 1, #self.filas do self.filas[i].alfaDatos = nil self.filas[i]:Hide() end
+	end
+	function f:Acomodar(ancho)
+		local n = self.lista and #self.lista or 0
+		for i = 1, n do
+			local r = self.filas[i]
+			r:ClearAllPoints()
+			r:SetPoint("TOPLEFT", self, "TOPLEFT", 0, -(i - 1) * FILA_VAMOS)
+			r:SetSize(ancho, FILA_VAMOS)
+			local a = self.lista[i].accion
+			local ocupa = a and (r.Boton:GetWidth() + ESP.s) or 0
+			r.Texto:SetWidth(math.max(40, ancho - 4 - 14 - ESP.s - ocupa))
+		end
+		local alto = n * FILA_VAMOS
+		self:SetSize(ancho, math.max(1, alto))
+		return alto
+	end
+	return f
 end
 
 -- 1.7.9 (63): «Mientras entrabas: Ver» ya no te manda a Cómo voy (una página que casi nadie abre): abre ahí mismo un
@@ -232,7 +325,9 @@ local ui
 
 -- Todo lo que se ve, en una sola firma: si no cambió, no se vuelve a acomodar nada.
 local function leer()
-	local d = { guia = Po.BarraGuia(), casillas = casillas(), ruta = nil, lugares = lugares(), urgentes = Po.Urgentes() }
+	local d = { guia = Po.BarraGuia(), casillas = casillas(), ruta = nil, lugares = lugares(), urgentes = Po.Urgentes(), vamos = Po.Vamos() }
+	-- (con algo urgente a la vista, «Cómo voy» espera: la portada cabe sin bajar)
+	while #d.urgentes > 0 and #d.vamos > 0 do d.vamos[#d.vamos] = nil end
 	if #d.casillas > 0 then d.ruta = barraRuta() end
 	-- Con algo urgente, los renglones van más juntos: todo sigue cabiendo sin bajar.
 	if #d.urgentes > 0 then
@@ -251,6 +346,7 @@ local function leer()
 	anotar(d.ruta)
 	for _, o in ipairs(d.lugares) do f[#f + 1] = o.valor end
 	for _, u in ipairs(d.urgentes) do anotar(u) end
+	for _, v in ipairs(d.vamos) do anotar(v) end
 	d.firma = concat(f, "\2")
 	return d
 end
@@ -260,6 +356,8 @@ local function llenar()
 	Po.firma = d.firma
 	P.franja:Llenar()
 	P.saludo:Llenar()
+	ui.vamos:Poner(d.vamos) -- 1.8.2 (35)
+	K.Mostrar(ui.vamos, #d.vamos > 0)
 	ui.guia:Set(d.guia)
 	local conCasillas = #d.casillas > 0
 	ui.casillas:Llenar(d.casillas)
@@ -338,6 +436,8 @@ function Po.Construir(view)
 	ui = { urgentesPool = {} }
 	Po.ui = ui
 	P.saludo = t:AgregarBloque(P.NuevoSaludo(x))
+	-- 1.8.2 (35): debajo de la franja del lobo (que no se toca), lo de «Cómo voy» que dice algo
+	ui.vamos = t:AgregarBloque(armarVamos(x), { espacio = ESP.s })
 	ui.guia = t:AgregarBloque(K.Barra(x), { espacio = ESP.m })
 	ui.secHacer = t:AgregarBloque(K.Seccion(x, L["¿Qué quieres hacer? Marca una o varias"]), { espacio = ESP.s })
 	ui.casillas = t:AgregarBloque(K.Casillas(x), { espacio = ESP.xs })

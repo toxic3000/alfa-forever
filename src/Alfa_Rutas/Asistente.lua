@@ -274,7 +274,7 @@ local function opciones(camino)
 		out[#out + 1] = { icono = "ic-mas", tono = "acento", titulo = L["Armar un plan nuevo"],
 			texto = L["Primero un objeto, luego oro, luego una profesión y al final el banco: tú eliges el orden."],
 			accion = { texto = L["Nuevo plan"], icono = "ic-mas" }, alClic = hacer(function() VP.Nuevo() end) }
-		for _, p in ipairs(Pl.Plantillas()) do
+		for _, p in ipairs(Pl.Ofrecidas()) do -- (1.8.2: sin las que dijiste que no)
 			local clave = p.clave
 			out[#out + 1] = { icono = p.icono, tono = "neutro", titulo = p.nombre, texto = p.texto,
 				alClic = hacer(function()

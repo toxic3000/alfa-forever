@@ -312,11 +312,9 @@ end
 -- carga como siempre. -> bool (quedó en memoria)
 function AD.Precargar()
 	if cargado or callado or intentado then return callado end
-	local C = rawget(_G, "C_AddOns")
-	local f = (C and C.LoadAddOn) or rawget(_G, "LoadAddOn")
-	if type(f) ~= "function" then return false end
+	if type(N.CargarPaquete) ~= "function" then return false end
 	callado = true
-	pcall(f, AD.ADDON)
+	N.CargarPaquete(AD.ADDON) -- (1.8.2 (1): medido como todo paquete; antes de entrar, sin la espera)
 	if #faltan() > 0 or esquema ~= AD.ESQUEMA then callado = false end
 	return callado
 end
@@ -341,13 +339,10 @@ function AD.Cargar(sinIndices_)
 			return true
 		end
 	end
-	local C = rawget(_G, "C_AddOns")
-	local f = (C and C.LoadAddOn) or rawget(_G, "LoadAddOn")
-	if type(f) ~= "function" then motivo = "SIN_API" return false end
-	local reloj = rawget(_G, "debugprofilestop")
-	local t0 = type(reloj) == "function" and reloj() or nil
-	local ok, cargo, razon = pcall(f, AD.ADDON)
-	if N.Tarea and N.Tarea.Carga then N.Tarea.Carga(AD.ADDON, t0) end -- (1.6.1: cuánto tardó, para /alfa rendimiento)
+	if type(N.CargarPaquete) ~= "function" then motivo = "SIN_API" return false end
+	-- (1.8.2 (1): N.CargarPaquete lo mide, antes y después de entrar: antes lo medía cada quien)
+	local cargo, razon = N.CargarPaquete(AD.ADDON)
+	local ok = razon ~= "ERROR"
 	if cargado then
 		motivo = nil
 		N.Datos("nucleo").usaDatos = true -- (1.7.2: la próxima vez, bajo la pantalla de carga)
@@ -402,13 +397,9 @@ function AD.CargarObjetos()
 	end
 	if obj.intentado then return false end
 	obj.intentado = true
-	local C = rawget(_G, "C_AddOns")
-	local f = (C and C.LoadAddOn) or rawget(_G, "LoadAddOn")
-	if type(f) ~= "function" then obj.motivo = "SIN_API" return false end
-	local reloj = rawget(_G, "debugprofilestop")
-	local t0 = type(reloj) == "function" and reloj() or nil
-	local ok, cargo, razon = pcall(f, AD.ADDON_OBJETOS)
-	if N.Tarea and N.Tarea.Carga then N.Tarea.Carga(AD.ADDON_OBJETOS, t0) end -- (1.6.1)
+	if type(N.CargarPaquete) ~= "function" then obj.motivo = "SIN_API" return false end
+	local cargo, razon = N.CargarPaquete(AD.ADDON_OBJETOS) -- (1.8.2 (1): medido ahí)
+	local ok = razon ~= "ERROR"
 	if obj.cargado then
 		obj.motivo = nil
 	elseif not ok then

@@ -138,6 +138,13 @@ local function deMision(qid, cab)
 	return c
 end
 Zm.DeMision = deMision
+-- 1.8.2 (10): el nombre de la zona de una misión (para «Pedir grupo»): la del encabezado de tu registro o la de sus
+-- datos (la mazmorra, si es de una). -> nombre | nil
+function Zm.ZonaDe(qid)
+	qid = tonumber(qid)
+	if not qid then return nil end
+	return deMision(qid, encabezados()[qid]).nombre
+end
 
 -- Dónde estás: { zona = uiMapID, c = continente, nombre, texto (el del juego), mz = instancia }.
 local function octavo(ok, ...)

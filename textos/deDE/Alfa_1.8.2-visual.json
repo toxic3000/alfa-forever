@@ -1,0 +1,23 @@
+{
+  "Clic: lo sigues (cambia lo que sigues ahora).": "Klick: Du folgst ihr (ändert, was du gerade verfolgst).",
+  "Ponle una tecla a este botón: %s (libre)": "Belege diese Schaltfläche mit einer Taste: %s (frei)",
+  "Usar esa": "Diese nehmen",
+  "Otra": "Andere",
+  "Curarte: %s": "Heilen: %s",
+  "Curarte": "Heilen",
+  "Botón para curarte": "Heilknopf",
+  "La mejor poción de vida o venda que llevas, junto a los botones del paso. En pelea se usa con un clic o su tecla; no se arma durante la pelea. Si no llevas nada, no se ve.": "Der beste Heiltrank oder Verband, den du dabeihast, neben den Schrittknöpfen. Im Kampf per Klick oder Taste; wird nicht im Kampf eingerichtet. Ohne Vorrat unsichtbar.",
+  "¿Puedo con esto?": "Schaffe ich das?",
+  "Al apuntar a un enemigo fuera de pelea, en su cuadro: cuántos hay cerca de él en pantalla, y en rojo si son más de los que aguantas. Necesita las placas de nombre de enemigos.": "Beim Anvisieren eines Feindes außerhalb des Kampfes in dessen Tooltip: wie viele auf dem Bildschirm in der Nähe sind, rot, wenn es mehr sind, als du verkraftest. Braucht die Namensplaketten von Feinden.",
+  "Va solo": "Allein",
+  "nivel %s": "Stufe %s",
+  "con élite": "mit Elite",
+  "Cerca de él: %d": "In seiner Nähe: %d",
+  "peligroso": "gefährlich",
+  "Lo que tu entrenador de clase ya te puede enseñar, de lo que Alfa vio en él.": "Was dein Klassenlehrer dir schon beibringen kann, nach dem, was Alfa dort gesehen hat.",
+  "¡ya puedes!": "du kannst jetzt!",
+  "faltan %s": "%s fehlen",
+  "faltan %s y %s de oro": "%s und %s Gold fehlen",
+  "faltan %s de oro": "%s Gold fehlen",
+  "Curarte con lo mejor que llevas": "Heilen mit dem Besten, was du dabeihast"
+}

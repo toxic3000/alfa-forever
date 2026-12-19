@@ -52,6 +52,7 @@ Ca.FABRICA = {
 	-- Fantasma.lua, Experiencia.lua), con los valores de siempre.
 	itemButton = true, targetButton = true, targetPlate = true, targetAnnounce = false,
 	rareButton = true, hearthButton = true, markTarget = false, pingTarget = false,
+	healButton = true, -- 1.8.2 (37): un botón para curarte (la mejor poción o venda que llevas)
 	markMob = "8", markNpc = "1", buttonScale = 1, buttonTextSide = "right",
 	buttonDock = true, -- 1.7.0: los botones del paso, dentro del recuadro de tu guía
 	xpTracker = true, xpTargetMark = true, boostedRest = true,
@@ -102,6 +103,7 @@ Ca.PROPIAS = {
 	-- 1.5.0
 	itemButton = true, targetButton = true, targetPlate = true, targetAnnounce = true,
 	rareButton = true, hearthButton = true, markTarget = true, pingTarget = true,
+	healButton = true,
 	markMob = true, markNpc = true, buttonScale = true, buttonTextSide = true, buttonDock = true,
 	xpTargetMark = true, boostedRest = true,
 	buyGoals = true, restock = true,

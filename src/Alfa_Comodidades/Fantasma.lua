@@ -15,8 +15,15 @@
 -- su entrada (AlfaDatos.EntradaMazmorra) cuenta como tu cuerpo
 -- (AlfaCharDB.qol.diedIn, lo de siempre).
 --
+-- 1.8.2 (13): una sola tarjeta al caer. «Lo que te tumbó» (Alfa_Combate/Caida.lua) pregunta al caer qué
+-- conviene (AlfaComodidades.CuerpoOAngel: tu cuerpo es donde estás y el espíritu aparece junto al ángel más
+-- cercano) y lo dice con su botón «Vuelve a tu cuerpo» (AlfaComodidades.AlCuerpo: la flecha va a tu cuerpo
+-- aunque el ángel saliera mejor). Ya como espíritu, la línea del chat solo sale si la tarjeta no lo dijo
+-- (AlfaCombate.TarjetaCaida) o si cambió lo que conviene.
+--
 --   Ft.Consejo() -> { choice = "corpse" | "healer", corpseYards, healerYards,
 --                     corpseSeconds, healerSeconds, sickness, note } | nil
+--   Ft.AlCaer() -> { choice, nota } | nil      Ft.AlCuerpo()
 --   Ft.Decidir(yardasCuerpo, yardasAngel, velocidad, nivel, antes, visto) -> eleccion, sCuerpo, sAngel, mareo
 --   Ft.Mareo(nivel, visto) -> segundos
 
@@ -128,6 +135,7 @@ local function cuerpo()
 end
 
 local consejo, actual, sostenido, dicho = {}, nil, false, false
+local quiere -- 1.8.2 (13): pediste ir a tu cuerpo con el botón de la tarjeta
 
 -- Donde moriste, si fue en una mazmorra o banda: { map } hasta que revivas.
 local function anotarDondeMoriste()
@@ -233,6 +241,7 @@ function Ft.Revisar()
 	local hc, hwx, hwy, ya = Ft.AngelCerca(pc, px, py)
 	local e, sc, sa, mareo = Ft.Decidir(yc, ya, velocidad(), nivelTuyo(), actual, Ca.Estado().resSickness)
 	if not e then return nil end
+	if quiere == "corpse" and (yc or via) then e = "corpse" end
 	local a = consejo
 	a.choice, a.sickness = e, mareo
 	a.corpseYards, a.corpseSeconds, a.healerYards, a.healerSeconds = yc, sc, ya, sa
@@ -245,9 +254,45 @@ function Ft.Revisar()
 	pines(a)
 	if not dicho or cambio then
 		dicho = true
-		N.Imprimir(a.note)
+		-- 1.8.2 (13): lo que ya dijo la tarjeta de la caída no se repite en el chat.
+		local Co = rawget(_G, "AlfaCombate")
+		local t = type(Co) == "table" and type(Co.TarjetaCaida) == "function" and Co.TarjetaCaida() or nil
+		if not (type(t) == "table" and t.choice == e) then N.Imprimir(a.note) end
 	end
 	return a
+end
+
+-- 1.8.2 (13): al caer (aún no eres espíritu): tu cuerpo es donde estás; al liberarte apareces junto al
+-- ángel más cercano, así que la carrera es de ese ángel a ti. -> { choice, nota } | nil
+function Ft.AlCaer()
+	if not Ca.Activa("deathHelper") then return nil end
+	local C = Cl()
+	if C.EnInstancia then
+		local dentro, tipo = C.EnInstancia()
+		if dentro and (tipo == "party" or tipo == "raid") then
+			return { choice = "corpse", nota = L["Tu cuerpo queda adentro: al liberarte, la flecha te lleva a la entrada."] }
+		end
+	end
+	local pc, px, py
+	if C.PosicionJugador then pc, px, py = C.PosicionJugador() end
+	if not pc then return nil end
+	local _, _, _, yd = Ft.AngelCerca(pc, px, py)
+	if not yd then return nil end
+	local e, sc, _, mareo = Ft.Decidir(yd, 0, CORRE, nivelTuyo(), nil, Ca.Estado().resSickness)
+	if e == "corpse" then
+		return { choice = e, nota = format(L["Corre a tu cuerpo: %s (~%s)."], distancia(yd), duracion(sc)) }
+	end
+	if (mareo or 0) <= 0 then return { choice = e, nota = L["Revive con el ángel: a tu nivel no hay mareo."] } end
+	return { choice = e, nota = format(L["Revive con el ángel: tu cuerpo está a %s."], distancia(yd)) }
+end
+
+-- 1.8.2 (13): «Vuelve a tu cuerpo» de la tarjeta: la flecha a tu cuerpo (ya, o en cuanto seas espíritu).
+function Ft.AlCuerpo()
+	quiere = "corpse"
+	if fantasma() then
+		sostenido = false
+		Ft.Revisar()
+	end
 end
 
 function Ft.Consejo()
@@ -259,7 +304,7 @@ local function soltar()
 	N.Quitar(CAPA)
 	local V = N.Viaje
 	if sostenido and V and V.DejarDeSostener then pcall(V.DejarDeSostener) end
-	sostenido, actual, dicho = false, nil, false
+	sostenido, actual, dicho, quiere = false, nil, false, nil
 	local P = N.Pines
 	if P and P.Limpiar then pcall(P.Limpiar, CAPA) end
 	pinesPuestos.e, pinesPuestos.h, pinesPuestos.c = nil, nil, nil
@@ -287,6 +332,12 @@ Ca.MientrasOn({ "deathHelper" }, "PLAYER_DEAD", function() anotarDondeMoriste() 
 Ca.MientrasOn({ "deathHelper" }, "PLAYER_ALIVE", Ft.Mirar)
 Ca.MientrasOn({ "deathHelper" }, "PLAYER_UNGHOST", vivo)
 Ca.MientrasOn({ "deathHelper" }, "PLAYER_ENTERING_WORLD", vivo)
+-- 1.8.2 (13): para la tarjeta de la caída (Alfa_Combate/Caida.lua).
+if type(AlfaComodidades) == "table" then
+	AlfaComodidades.CuerpoOAngel = function() return Ft.AlCaer() end
+	AlfaComodidades.AlCuerpo = function() return Ft.AlCuerpo() end
+end
+
 N.Escuchar("SETTING_CHANGED", function(ruta)
 	if ruta == "qol.deathHelper" or ruta == "qol" or ruta == "" then Ft.Mirar() end
 end)

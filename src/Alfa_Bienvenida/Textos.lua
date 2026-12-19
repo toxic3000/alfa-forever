@@ -1626,6 +1626,14 @@ M.EN["Inicio"] = "Home"
 M.EN["Oficios y oro"] = "Trades and gold"
 M.EN["Mi personaje"] = "My character"
 
+-- 1.8.2: las notas de la versión
+M.EN["Sin tropiezos y al momento"] = "Smooth and instant"
+M.EN["La flecha ya no se pierde cuando eliges una misión de Forever de otra zona, y busca tu camino menos veces de más."] = "The arrow no longer gets lost when you pick a Forever quest from another zone, and it searches for your path less often than before."
+M.EN["Alfa entra más ligero: carga más rápido y sin tirones en los primeros segundos."] = "Alfa loads lighter: it starts faster and without hitches in the first seconds."
+M.EN["«Para ti» y «Cómo voy» están donde ya miras, y una tecla te muestra el siguiente paso. Tus planes ya no se tiran solos."] = "\"For you\" and \"How I'm doing\" are where you already look, and one key shows you the next step. Your plans are no longer thrown away."
+M.EN["¿Puedo con esto? y «Viene uno más» te avisan del peligro antes de pelear, y un botón te cura con un clic."] = "\"Can I take this?\" and \"One more is coming\" warn you of danger before you fight, and a button heals you in one click."
+M.EN["Una sola tarjeta al caer, y las zonas peligrosas se avisan antes de entrar."] = "One single card when you fall, and dangerous zones are announced before you enter."
+M.EN["«Su hora» te dice qué actividad te rinde más experiencia y oro, y «Pedir grupo» sale en un clic."] = "\"Your hour\" tells you which activity gives you the most experience and gold, and \"Ask for a group\" takes one click."
 -- 1.8.1: las notas de la versión
 M.EN["Encontrar qué hacer"] = "Finding what to do"
 M.EN["Para ti, en Misiones: qué hacer ahora, con su zona, niveles, de quién es la zona, a cuántos minutos, lo que ganas y el peligro. «Ir» cambia tu seguimiento."] = "For you, in Quests: what to do now, with its zone, levels, who holds the zone, how many minutes away, what you gain and the danger. «Go» changes your tracking."

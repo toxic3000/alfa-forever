@@ -1,0 +1,191 @@
+-- Alfa - Combate: «¿Puedo con esto?» (1.8.2, mejora 11). toxic3000 / La Jauría. GPL-3.0.
+--
+-- Muchas caídas son jalar a uno y que lleguen tres. Antes de pelear, al apuntar a un enemigo, UNA línea en su
+-- cuadro: «Cerca de él: 3 (nivel 36-38) · peligroso» (rojo si la suma pasa de lo que aguantas; gris si no) o
+-- «Va solo» (gris). Nunca dice «fácil»: solo cuenta lo que ve y lo dice así.
+--
+-- Cómo se sabe quién está cerca (sin adivinar lo que el juego no da):
+--   * El juego NO da la posición de un enemigo (UnitPosition solo sirve con tu grupo) ni la distancia entre dos
+--     enemigos. Lo que sí hay: las placas de nombre de enemigos (C_NamePlate), cada una en un lugar de la pantalla.
+--   * «Cerca de él» = placas de enemigos vivos que están a menos de Pc.RADIO (en alto de pantalla) de la placa
+--     de tu objetivo. Es cercanía EN PANTALLA: dos que se ven pegados pueden estar a distinta profundidad. Por eso
+--     la línea dice «cerca de él», no «a 8 yardas», y el radio es corto.
+--   * Sin placas de enemigos (apagadas en el juego) o sin la del objetivo, no se dice nada: no hay línea.
+--   * Nada dentro de la pelea (todo se lee fuera de ella). Dentro de una instancia el juego puede dar en secreto
+--     el nivel o el estado: ese enemigo no se cuenta (y se anota en la sonda), nada se compara a ciegas.
+--   * La suma: cada enemigo pesa 1 a tu nivel, 0,25 más por cada nivel sobre el tuyo (menos por cada uno bajo);
+--     con calavera (??) cuenta como +10 niveles y un élite pesa el doble. Aguantas Pc.AGUANTE (más por cada
+--     miembro de tu grupo, hasta 5).
+-- Ajuste combate.puedoCon (sí). La línea va con N.AgregarLinea (nunca tooltip:AddLine): cuenta en las dos líneas
+-- que Alfa puede poner en un cuadro (B.ORDEN_GLOBO).
+--
+--   Pc.Contar(unidad?) -> { cerca, lo, hi, elites, suma, aguante, peligroso, solo } | nil, motivo
+--   Pc.Linea(r) -> texto, "peligro" | "textoTenue"
+
+local ADDON, M = ...
+local N, K, L = M.N, M.K, M.L
+local Pc = {}
+M.PuedoCon = Pc
+
+local type, rawget, pcall, ipairs, tonumber = type, rawget, pcall, ipairs, tonumber
+local format, min, max = string.format, math.min, math.max
+
+M.AJUSTES.puedoCon = true
+
+Pc.RADIO = 0.18    -- de lo alto de la pantalla: más cerca que esto de la placa de tu objetivo = «cerca de él»
+Pc.AGUANTE = 2.2   -- lo que aguantas solo (un enemigo de tu nivel pesa 1)
+Pc.PLACAS = 40     -- placas que se miran
+Pc.VALE = 0.4      -- s: lo que vale una cuenta (el cuadro se rehace seguido)
+
+local function sonda()
+	local d = N.DatosPersonaje(M.ID)
+	if type(d.puedoCon) ~= "table" then d.puedoCon = { lineas = 0, rojas = 0, sinPlaca = 0, secretos = 0 } end
+	return d.puedoCon
+end
+
+local function miNivel() return M.Legible(M.Llamar(UnitLevel, "player")) or 1 end
+
+-- ¿Es un enemigo vivo que puedo atacar? -> true | false | "secreto"
+local function enemigo(u)
+	if M.Legible(M.Llamar(UnitExists, u)) ~= true then return false end
+	local ataca = M.Llamar(UnitCanAttack, "player", u)
+	if M.Secreto(ataca) then return "secreto" end
+	if ataca ~= true then return false end
+	local muerto = M.Llamar(UnitIsDead, u)
+	if M.Secreto(muerto) then return "secreto" end
+	if muerto == true then return false end
+	local jugador = M.Llamar(UnitIsPlayer, u)
+	if M.Secreto(jugador) then return "secreto" end
+	return jugador ~= true
+end
+
+-- Lo que pesa un enemigo para ti (1 = uno de tu nivel).
+function Pc.Peso(nivel, elite, yo)
+	local d
+	if nivel == nil then d = 0 elseif nivel < 0 then d = 10 else d = nivel - (yo or 1) end
+	local p = 1 + 0.25 * d
+	if p < 0.25 then p = 0.25 elseif p > 3 then p = 3 end
+	if elite then p = p * 2 end
+	return p
+end
+
+local ELITES = { elite = true, rareelite = true, worldboss = true }
+local function datosDe(u, yo)
+	local nivel = M.Legible(M.Llamar(UnitLevel, u))
+	if type(nivel) ~= "number" then nivel = nil end
+	local clase = M.Legible(M.Llamar(UnitClassification, u))
+	local elite = type(clase) == "string" and ELITES[clase] == true
+	return nivel, elite, Pc.Peso(nivel, elite, yo)
+end
+
+-- El centro de la placa de un enemigo, en unidades de UIParent | nil
+local function centro(u)
+	local CN = rawget(_G, "C_NamePlate")
+	if type(CN) ~= "table" or type(CN.GetNamePlateForUnit) ~= "function" then return nil end
+	local ok, placa = pcall(CN.GetNamePlateForUnit, u)
+	if not ok or type(placa) ~= "table" or type(placa.GetCenter) ~= "function" then return nil end
+	if placa.IsVisible and not placa:IsVisible() then return nil end
+	local ok2, x, y = pcall(placa.GetCenter, placa)
+	if not ok2 or type(x) ~= "number" or type(y) ~= "number" or M.Secreto(x) or M.Secreto(y) then return nil end
+	local e = (placa.GetEffectiveScale and placa:GetEffectiveScale() or 1)
+	local ue = (UIParent and UIParent.GetEffectiveScale and UIParent:GetEffectiveScale()) or 1
+	if type(e) ~= "number" or type(ue) ~= "number" or ue == 0 then return nil end
+	return x * e / ue, y * e / ue
+end
+
+local cache = { t = -1e9 }
+local function ahora() return GetTime and GetTime() or 0 end
+
+-- -> { cerca, lo, hi, elites, suma, aguante, peligroso, solo } | nil, motivo
+function Pc.Contar()
+	if not M.Opt("puedoCon") then return nil, "apagado" end
+	if M.EnCombate() then return nil, "combate" end
+	if enemigo("target") ~= true then return nil, "blanco" end
+	local t = ahora()
+	local g = M.Legible(M.Llamar(UnitGUID, "target"))
+	if cache.r and cache.g == g and t - cache.t < Pc.VALE then return cache.r end
+	local s = sonda()
+	local tx, ty = centro("target")
+	if not tx then
+		s.sinPlaca = s.sinPlaca + 1
+		return nil, "sinPlaca"
+	end
+	local yo = miNivel()
+	local nT, eT, pT = datosDe("target", yo)
+	local alto = (UIParent and UIParent.GetHeight and UIParent:GetHeight()) or 768
+	local radio = Pc.RADIO * alto
+	local cerca, lo, hi, elites, suma = 0, nil, nil, 0, pT
+	for i = 1, Pc.PLACAS do
+		local u = "nameplate" .. i
+		if M.Legible(M.Llamar(UnitExists, u)) == true then
+			local es = M.Llamar(UnitIsUnit, u, "target")
+			if not M.Secreto(es) and es ~= true then
+				local e = enemigo(u)
+				if e == "secreto" then
+					s.secretos = s.secretos + 1
+				elseif e == true then
+					local x, y = centro(u)
+					if x and (x - tx) * (x - tx) + (y - ty) * (y - ty) <= radio * radio then
+						local n, el, p = datosDe(u, yo)
+						cerca, suma = cerca + 1, suma + p
+						if el then elites = elites + 1 end
+						if n and n > 0 then
+							lo = (lo and min(lo, n)) or n
+							hi = (hi and max(hi, n)) or n
+						end
+					end
+				end
+			end
+		end
+	end
+	local miembros = 1
+	if IsInGroup and M.Legible(M.Llamar(IsInGroup)) == true and GetNumGroupMembers then
+		miembros = min(5, max(1, M.Legible(M.Llamar(GetNumGroupMembers)) or 1))
+	end
+	local aguante = Pc.AGUANTE * miembros
+	local r = { cerca = cerca, lo = lo, hi = hi, elites = elites, suma = suma, aguante = aguante,
+		peligroso = cerca > 0 and suma > aguante, solo = cerca == 0, nivel = nT, elite = eT }
+	cache.t, cache.g, cache.r = t, g, r
+	return r
+end
+
+-- El texto y su color (de Alfa) | nil
+function Pc.Linea(r)
+	if type(r) ~= "table" then return nil end
+	if r.solo then return L["Va solo"], "textoTenue" end
+	local partes = {}
+	if r.lo then
+		partes[#partes + 1] = format(L["nivel %s"], r.lo == r.hi and tostring(r.lo) or (r.lo .. "-" .. r.hi))
+	end
+	if r.elites > 0 then partes[#partes + 1] = L["con élite"] end
+	local texto = format(L["Cerca de él: %d"], r.cerca)
+	if #partes > 0 then texto = texto .. " (" .. table.concat(partes, " \194\183 ") .. ")" end
+	if r.peligroso then return texto .. " \194\183 " .. L["peligroso"], "peligro" end
+	return texto, "textoTenue"
+end
+
+local function alGlobo(globo, unidad)
+	if not unidad or M.Secreto(unidad) then return end
+	local es = M.Llamar(UnitIsUnit, unidad, "target")
+	if M.Secreto(es) or es ~= true then return end
+	local r = Pc.Contar()
+	if not r then return end
+	local texto, tono = Pc.Linea(r)
+	if not texto then return end
+	local rr, gg, bb = K.Color(tono)
+	N.AgregarLinea(globo, texto, nil, rr, gg, bb)
+	local s = sonda()
+	s.lineas = s.lineas + 1
+	if r.peligroso then s.rojas = s.rojas + 1 end
+end
+Pc.AlGlobo = alGlobo
+
+if N.LineasUnidad then
+	N.LineasUnidad("Alfa_Combate:puedo", function(globo, unidad)
+		local ok, err = pcall(alGlobo, globo, unidad)
+		if not ok and N.Error then N.Error(err) end
+	end)
+end
+
+function Pc.Olvidar() cache = { t = -1e9 } end
+N.Evento("PLAYER_TARGET_CHANGED", Pc.Olvidar)

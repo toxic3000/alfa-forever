@@ -2816,6 +2816,16 @@ local function aviso(v, live)
 		local d = Rs.Sugerencia(M.Grupo and M.Grupo.Aviso(v, live))
 		if d then return d end
 	end
+	-- 1.8.2 (38): tu camino pasa por donde caíste 2 veces o más esta semana (también siguiendo una misión).
+	do
+		local d = Rs.Sugerencia(Rs.AvisoCaidas())
+		if d then return d end
+	end
+	-- 1.8.2 (9): «Ponle una tecla a este botón» (una vez; con una tecla libre).
+	do
+		local d = Rs.Sugerencia(Rs.AvisoTecla())
+		if d then return d end
+	end
 	-- 1.7.1: elegiste una misión: lo demás que hay por hacer espera a que la entregues.
 	if Rs.EsMision(Gu.Actual()) then return nil end
 	-- 1.4.0: la guía va atrás de tu nivel (MiNivel.lua, 26) y, en una guía de
@@ -2844,7 +2854,64 @@ local function aviso(v, live)
 	d = Rs.Sugerencia(M.Nivel and M.Nivel.Aviso(v, live) or nil)
 	if d then d.ahora = true return d end
 	-- 1.3.7: dentro de una mazmorra, su siguiente jefe y lo que te falta ahí (111).
-	return Rs.Sugerencia(Rs.AvisoMazmorra()) or nil
+	d = Rs.Sugerencia(Rs.AvisoMazmorra())
+	if d then return d end
+	-- 1.8.2 (6): sin paso cerca (o la guía se acabó), lo mejor de «Para ti», en la misma línea de siempre.
+	return Rs.Sugerencia(Rs.AvisoParaTi(v, live)) or nil
+end
+
+-- 1.8.2 (9): una línea con una tecla libre para el botón del paso que más explica la fila (Comodidades/Botones.lua
+-- decide cuál y la pone; aquí solo se pinta). «Usar esa» la pone, «Otra» abre «Tus atajos» esperando la tecla y la X
+-- («No») no vuelve a preguntar. Una sola vez en la vida de la cuenta.
+function Rs.AvisoTecla()
+	local C = comodidades()
+	if not (C and C.OfertaTecla) then return nil end
+	local o = C.OfertaTecla()
+	if not o then return nil end
+	return { tono = "acento", icono = "ic-ajustes", clave = "tecla:" .. o.accion,
+		titulo = format(L["Ponle una tecla a este botón: %s (libre)"], o.texto),
+		uno = { L["Usar esa"], function()
+			C.PonerTecla(o)
+			if Rs.Luego then Rs.Luego() end
+		end },
+		dos = { L["Otra"], function()
+			C.RespondioTecla("otra")
+			local Bv = rawget(_G, "AlfaBienvenida")
+			if type(Bv) == "table" and type(Bv.Teclas) == "function" then Bv.Teclas({ tecla = o.accion }) end
+			if Rs.Luego then Rs.Luego() end
+		end },
+		cerrar = function() C.RespondioTecla("no") end }
+end
+
+-- 1.8.2 (6): «Para ti» donde ya miras. Cuando la guía no tiene un paso cerca (no hay paso vivo, ya terminó o
+-- el viaje al paso pasa de Rs.PASO_LEJOS s), la sugerencia es la mejor opción de «Para ti» (ParaTi.lua: la misma
+-- lista, ninguna cuenta nueva), con el «Ir» de la pestaña. Nunca estorba a quien sigue su guía de cerca ni en pelea.
+Rs.PASO_LEJOS = 600 -- segundos de viaje: más que esto, el paso «no está cerca»
+Rs.PARATI_ESPERA = 120 -- segundos que espera, tras entrar, para armar «Para ti» por primera vez
+Rs._paraTiPedida = -1e9 -- (no un local: el archivo está al tope de los 200 del juego)
+function Rs.SinPasoCerca(v, live)
+	if not (v and live) then return true end
+	if M.GuiaTerminada and M.GuiaTerminada() then return true end
+	local _, seg = Rs.ComoLaFlecha()
+	return type(seg) == "number" and seg >= Rs.PASO_LEJOS
+end
+function Rs.AvisoParaTi(v, live)
+	local Pt = M.ParaTi
+	if not (Pt and Pt.Mejores) or (InCombatLockdown and InCombatLockdown()) then return nil end
+	if not Rs.SinPasoCerca(v, live) then return nil end
+	local t = GetTime and GetTime() or 0
+	-- (la lista de «Para ti» carga el botín, los objetos y los consejos de mazmorra: no al entrar. Tarda en pedirse
+	-- Rs.PARATI_ESPERA s desde la primera vez que el recuadro la necesitó; si ya se armó antes, se lee y ya)
+	Rs._paraTiDesde = Rs._paraTiDesde or t
+	local armada = Pt.Estado and Pt.Estado() == "listo"
+	if t - Rs._paraTiPedida > 20 and (armada or t - Rs._paraTiDesde >= Rs.PARATI_ESPERA) then Rs._paraTiPedida = t Pt.Pedir() end -- (lo arma por partes; avisa con PARATI)
+	if not armada and t - Rs._paraTiDesde < Rs.PARATI_ESPERA then return nil end
+	local l = Pt.Mejores(1)
+	local f = l and l[1]
+	if not f then return nil end
+	return { tono = "acento", icono = "ic-descubrir", clave = "parati:" .. tostring(f.clave),
+		titulo = format(L["Para ti: %s"], Pt.Resumen(f)),
+		uno = { L["Ir"], function() Pt.IrDe(f, "recuadro") end } }
 end
 
 -- 1.3.8: una sugerencia del rastreador con su X. La que trae su propio
@@ -2861,6 +2928,17 @@ function Rs.Sugerencia(d)
 	return d
 end
 function Rs.OlvidarCerradas() calladas = {} end -- (para el banco)
+
+-- 1.8.2 (38): «Aquí caíste 3 veces», una línea (Alfa_Mundo/Rastro.lua decide si el camino pasa por ahí; la X la calla
+-- en la sesión para ese lugar).
+function Rs.AvisoCaidas()
+	local Mu = rawget(_G, "AlfaMundo")
+	if type(Mu) ~= "table" or type(Mu.CaidasEnCamino) ~= "function" then return nil end
+	local ok, l, aqui = pcall(Mu.CaidasEnCamino)
+	if not ok or type(l) ~= "table" or not tonumber(l.n) then return nil end
+	return { tono = "aviso", icono = "ic-aviso", clave = format("caidas:%s:%d:%d", tostring(l.c), floor(l.x / 40), floor(l.y / 40)),
+		titulo = format(aqui and L["Aquí caíste %d veces"] or L["En tu camino caíste %d veces"], l.n) }
+end
 
 -- 1.3.7: AlfaMazmorras.Dentro() (área Mundo), protegido y guardado unos
 -- segundos (el rastreador se repinta seguido); nada en combate.
@@ -4427,6 +4505,8 @@ local function luego()
 	N.Despues(0.05, pintarTanda)
 end
 Rs.Luego = luego
+-- 1.8.2 (6): la cuenta de «Para ti» terminó o cambió: la línea del recuadro se rehace.
+M.Escuchar("PARATI", function() luego() end)
 -- 1.7.0 (G1, G4): el número de lobos de cada misión (Juntos.lua) y el avance de tu grupo (Grupo.lua).
 if N.Escuchar then
 	N.Escuchar("ALFA_MANADA_MISIONES", function() luego() end)

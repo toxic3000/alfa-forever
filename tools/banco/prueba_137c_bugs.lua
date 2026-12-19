@@ -455,7 +455,12 @@ if C.fugas or C.vieja or C.nombre == "suelto" then
       local c60 = contar()
       local siguen = {}
       for _, ruta in ipairs(crecen) do
-        if (c60[ruta] or 0) > (c30[ruta] or 0) then
+        -- 1.8.2 (13): las caídas de «Dónde caes» llevan su tope (Ca.TOPE_HISTORIA = 100 caídas, y cada una guarda 4 o 5
+        -- campos): una por vuelta, en 60 vueltas, aún no llega a él. Solo es fuga si pasa del tope.
+        local tope = ruta == "AlfaNucleoCharDB.combate.caidas.l" and 100 or ruta == "AlfaNucleoCharDB.combate.caidas.l.#" and 600 or nil
+        if tope and (c60[ruta] or 0) <= tope then
+          -- (con tope: no es fuga)
+        elseif (c60[ruta] or 0) > (c30[ruta] or 0) then
           siguen[#siguen + 1] = ("%s %d -> %d -> %d"):format(ruta, c5[ruta] or 0, c30[ruta] or 0, c60[ruta] or 0)
         end
       end

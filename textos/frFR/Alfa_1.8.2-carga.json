@@ -1,0 +1,7 @@
+{
+  "antes de entrar, esperando al juego (no cuenta como carga): %s": "avant d'entrer, en attendant le jeu (ne compte pas comme chargement) : %s",
+  "paquetes que cargó jugando (%d): %s": "paquets chargés en jouant (%d) : %s",
+  "Una copia que se va": "Une sauvegarde qui s'en va",
+  "El %s Alfa borra la copia de los datos viejos que quitó de tus archivos. Si los quieres de vuelta, escribe /alfa limpieza volver antes de ese día.": "Le %s, Alfa efface la sauvegarde des vieilles données retirées de tes fichiers. Si tu veux les récupérer, tape /alfa limpieza volver avant ce jour.",
+  "Regresarlos": "Les remettre"
+}

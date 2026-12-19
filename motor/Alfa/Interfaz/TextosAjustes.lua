@@ -424,6 +424,7 @@ EN["Usar el objeto de misión"] = "Use the quest item"
 EN["Seleccionar al enemigo de la misión"] = "Target the quest enemy"
 EN["Seleccionar al raro"] = "Target the rare"
 EN["Usar la piedra de hogar"] = "Use the hearthstone"
+EN["Curarte con lo mejor que llevas"] = "Heal with the best you carry" -- 1.8.2 (37)
 EN["Usar el botón del paso"] = "Use the step button"
 EN["Usar el botón de viaje"] = "Use the travel button"
 EN["Borrar la basura más barata"] = "Delete the cheapest junk"

@@ -3141,9 +3141,15 @@ function O.RefreshNav()
 end
 
 -- A section's page: the one last shown there, else its first.
+-- 1.8.2 (36): «la última que usaste en ella» también tras /reload o al volver a entrar (AlfaCharDB.ui.optionsSecciones):
+-- Mis misiones abrió 88 veces y no siempre donde Toxic la había dejado.
 function O.SelectSection(key, porPartes)
 	local pages = pagesOf(key)
 	local want = ultima[key]
+	if not want then
+		local u = Pr.estadoVentana(false)
+		want = type(u) == "table" and type(u.optionsSecciones) == "table" and u.optionsSecciones[key] or nil
+	end
 	for _, p in ipairs(pages) do
 		if p.key == want then return O.Select(p.key, nil, porPartes) end
 	end
@@ -3490,6 +3496,9 @@ function O.Select(key, tabName, porPartes)
 		u.optionsPage = p.key
 		u.optionsTabs = type(u.optionsTabs) == "table" and u.optionsTabs or {}
 		u.optionsTabs[p.key] = t.name ~= "" and t.name or nil
+		-- 1.8.2 (36): la última página de cada sección (una clave por sección: chico)
+		u.optionsSecciones = type(u.optionsSecciones) == "table" and u.optionsSecciones or {}
+		u.optionsSecciones[sectionOf(p)] = p.key
 	end
 	p.views = p.views or {}
 	local view = p.views[t.name]

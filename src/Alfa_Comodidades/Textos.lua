@@ -429,11 +429,6 @@ M.EN["Espíritu sanador"] = "Spirit Healer"
 M.EN["la mazmorra"] = "the dungeon"
 M.EN["Ruta: vuela a %s."] = "Route: fly to %s."
 M.EN["No te alcanza para volar a %s: cuesta %s."] = "Not enough money to fly to %s: it costs %s."
-M.EN["no es para tu clase"] = "not for your class"
-M.EN["armadura que no puedes llevar"] = "armor you cannot wear"
-M.EN["arma que no puedes usar"] = "weapon you cannot use"
-M.EN["necesitas llevar dos armas"] = "needs Dual Wield"
-M.EN["te falta entrenar esa arma"] = "weapon skill not trained"
 M.EN["mejora (ranura vacía)"] = "upgrade (empty slot)"
 M.EN["igual a lo que llevas"] = "same as equipped"
 M.EN["mejor"] = "upgrade"
@@ -765,11 +760,21 @@ M.EN["Se marca sola al entrar."] = "Checks itself when you log in."
 M.EN["Apuntar, usar el objeto y lo que empieza una misión van en el recuadro, en la línea «Ahora», y se guardan con él (su tecla sigue sirviendo). Apagado, sueltos en la pantalla."] = "Target, use item and quest starters sit in the tracker's “Now” line and hide with it (their keys still work). Off: loose on screen."
 M.EN["El de Alfa ya te dice lo que sigue; el del juego se esconde. En una mazmorra vuelve, con solo sus misiones, si el de Alfa no está a la vista."] = "Alfa's tells you what's next; the game's is hidden. In a dungeon it comes back, with just its quests, if Alfa's isn't showing."
 
--- 1.7.7 (equipo: 29, la razón en el globo del objeto)
-M.EN["aprende Placas o Malla con tu instructor"] = "learn Plate or Mail from your trainer"
-
 -- 1.7.9 (las 80 mejoras: errores, optimización, seguimiento, mapa, filtrados, interfaz y Lya)
 M.EN["Tu objeto de misión, a la mano"] = "Your quest item, close at hand"
 M.EN["Este paso pide usar un objeto y tu recuadro está cerrado. Ábrelo para ver su botón o ponle una tecla y úsalo sin abrirlo."] = "This step asks you to use an item and your tracker is closed. Open it to see its button, or give it a key and use it without opening it."
 M.EN["Abrir el recuadro"] = "Open the tracker"
 M.EN["Ponerle una tecla"] = "Give it a key"
+-- 1.8.2 (13: una tarjeta al caer)
+M.EN["Tu cuerpo queda adentro: al liberarte, la flecha te lleva a la entrada."] = "Your body stays inside: once you release, the arrow takes you to the entrance."
+M.EN["Revive con el ángel: a tu nivel no hay mareo."] = "Resurrect at the Spirit Healer: at your level there's no sickness."
+M.EN["Revive con el ángel: tu cuerpo está a %s."] = "Resurrect at the Spirit Healer: your body is %s away."
+-- 1.8.2 (34, frente 1: la copia de la limpieza avisa antes de irse; Limpieza.lua)
+M.EN["Una copia que se va"] = "A backup that's going away"
+M.EN["El %s Alfa borra la copia de los datos viejos que quitó de tus archivos. Si los quieres de vuelta, escribe /alfa limpieza volver antes de ese día."] = "On %s Alfa deletes the backup of the old data it removed from your files. If you want it back, type /alfa limpieza volver before that day."
+M.EN["Regresarlos"] = "Bring them back"
+-- 1.8.2 (visual, 37: un botón para curarte)
+M.EN["Curarte: %s"] = "Heal: %s"
+M.EN["Curarte"] = "Heal"
+M.EN["Botón para curarte"] = "Heal button"
+M.EN["La mejor poción de vida o venda que llevas, junto a los botones del paso. En pelea se usa con un clic o su tecla; no se arma durante la pelea. Si no llevas nada, no se ve."] = "The best health potion or bandage you carry, next to the step buttons. In a fight use it with a click or its key; it is not set up during a fight. If you carry nothing, it is hidden."

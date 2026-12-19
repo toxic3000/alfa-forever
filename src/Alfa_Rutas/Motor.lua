@@ -295,11 +295,9 @@ function P.Cargar(id)
 		N.FueraDeCombate("rutas.guia.paquete", function() P.Cargar(id) P.Pedir() end)
 		return false, "combate"
 	end
-	local CA = rawget(_G, "C_AddOns")
-	local cargar = (CA and CA.LoadAddOn) or rawget(_G, "LoadAddOn")
-	if type(cargar) ~= "function" then return false, "paquete" end
-	local ok, hecho = pcall(cargar, paq)
-	if not (ok and hecho) then cargando[paq] = "falla" return false, "paquete" end
+	-- 1.8.2 (1): por N.CargarPaquete, que lo mide (antes de entrar, sin la espera): las guías no se medían
+	if type(N.CargarPaquete) ~= "function" then return false, "paquete" end
+	if not N.CargarPaquete(paq) then cargando[paq] = "falla" return false, "paquete" end
 	return guias[id] ~= nil, guias[id] == nil and "nada" or nil
 end
 

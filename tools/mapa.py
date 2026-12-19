@@ -68,6 +68,29 @@ SINTOMAS = [
     ("Un saltito al abrir una ventana o al tocar un botón de Alfa",
      "Lo largo va por tareas repartidas: Rutas `src/Alfa_Rutas/Tareas.lua` (`T.Lanzar`), Comercio `M.Tarea` (`src/Alfa_Comercio/Precios.lua`), el cuadro compartido `N.Tarea` (`src/Alfa_Nucleo/Reloj.lua`).",
      "`prueba_157_integracion.lua`, `analisis156_rendimiento_tirones.lua`"),
+    # 1.8.2 (frente 3: pelear y sobrevivir)
+    ("Al caer salen varios mensajes, o la tarjeta no dice qué conviene ni trae «Vuelve a tu cuerpo»",
+     "`src/Alfa_Combate/Caida.lua` (`Ca.Ver`, `Ca.Consejo`, `AlfaCombate.TarjetaCaida/TarjetaAlCaer`), `src/Alfa_Comodidades/Fantasma.lua` (`Ft.AlCaer`, `Ft.AlCuerpo`), `src/Alfa_Lya/Muerte.lua` y `Cerebro.lua` (callan lo que ya dijo la tarjeta).",
+     "`prueba_182_una_tarjeta.lua`, `prueba_142_combate.lua`"),
+    ("«Zona peligrosa» llega ya adentro, o no llega",
+     "`src/Alfa_Rutas/Peligro.lua` (`Pg.Adelante`, `Pg.MirarAdelante`: lo que tienes por delante cada 2 s), `src/Alfa_Nucleo/Zonas.lua` (`Z.SucesoAdelante`).",
+     "`prueba_182_peligro_antes.lua`, `prueba_159_calma_peligro.lua`"),
+    ("«Viene uno más» no suena, o suena de más",
+     "`src/Alfa_Combate/VieneUno.lua` (`Vu.Mirar`; la sonda `combate.vieneUno` dice si el juego da la amenaza en secreto).",
+     "`prueba_182_viene_uno.lua`"),
+    ("«Aquí caíste N veces» no sale o sale donde no",
+     "`src/Alfa_Mundo/Rastro.lua` (`Ra.CaidasEnCamino`, 7 días en `mundo.caidasSemana`), `src/Alfa_Rutas/Rastreador.lua` (`Rs.AvisoCaidas`).",
+     "`prueba_182_donde_caes.lua`, `prueba_179_mapa_caidas.lua`"),
+    # 1.8.2 (frente 1: entrar y jugar sin esperas)
+    ("Alfa tarda en entrar, o un paquete «tarda» segundos",
+     "`tools/leer_juego.py` (la carga: lo de cada paquete sin la espera, y cuánto cuesta cada archivo); `motor/Alfa/Base/Ciclo.lua` (`B.CargarPaquete`: todo paquete pasa por ahí); `tools/juntar.py` (los archivos van juntos al juego; `ALFA_SIN_JUNTAR=1` instala como antes).",
+     "`prueba_182_carga_medida.lua`, `prueba_182_entrar_juntos.lua`"),
+    ("Un tirón al entrar con las bolsas, tras una pantalla de carga o al abrir la Enciclopedia la primera vez",
+     "`src/Alfa_Bolsas/Sugerencias.lua` y `src/Alfa_Comodidades/EspacioBolsas.lua` (por partes), `src/Alfa_Mazmorras/Nombres.lua` (`Nm.AlSalirPorPartes`), `src/Alfa_Rutas/Tareas.lua` (`ceder`: el trozo más largo).",
+     "`prueba_182_bolsas_entrar.lua`, `prueba_182_fondo.lua`"),
+    ("Lo guardado pesa mucho",
+     "`tools/leer_juego.py` (lo que más pesa); `src/Alfa_Comodidades/Limpieza.lua` (la copia de 14 días y su aviso), `src/Alfa_Lya/Historias.lua` (30 días), `src/Alfa_Comercio/Precios.lua` (`PODAR_DIAS`, `TOPE_OBJETOS`).",
+     "`prueba_182_guardado.lua`"),
 ]
 
 AGREGAR = """## Para agregar algo nuevo

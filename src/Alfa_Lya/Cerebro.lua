@@ -1338,6 +1338,13 @@ N.Evento("PLAYER_DEAD", function()
 	-- 1.5.9: una caída, un mensaje: en «Tranquilo» solo el que sirve, dónde quedó
 	-- tu cuerpo (Muerte.lua, al liberar el espíritu).
 	if N.Tranquilo and N.Tranquilo() and N.Get(ID, "muerte") ~= false then return end
+	-- 1.8.2 (13): una caída, una tarjeta: si va a salir «Lo que te tumbó» (con qué conviene y «Vuelve a tu
+	-- cuerpo»), Lya no dice otra cosa encima.
+	local Co = rawget(_G, "AlfaCombate")
+	if type(Co) == "table" and type(Co.TarjetaAlCaer) == "function" then
+		local ok, va = pcall(Co.TarjetaAlCaer)
+		if ok and va then return end
+	end
 	decirDe("muerte", { importante = true, tope = false, cara = "atenta", segundos = 10 })
 end)
 

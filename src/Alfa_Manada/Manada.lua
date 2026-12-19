@@ -199,6 +199,11 @@ function AlfaManada.BuscoGrupo(texto, tipo, opts)
 	if escrito and not (IsInGuild and IsInGuild()) then return true end
 	return M.Tablon.PonerYDecir(tipo or "m", texto, opts) or escrito
 end
+-- 1.8.2 (10): solo el tablón de tu hermandad (quien ya dejó el texto en tu chat con N.PedirGrupo: Rutas y Mazmorras).
+function AlfaManada.AlTablon(texto, tipo, opts)
+	if not (M.Tablon and IsInGuild and IsInGuild()) then return false end
+	return M.Tablon.PonerYDecir(tipo or "m", texto, opts) and true or false
+end
 -- 1.3.8: la ficha de un lobo por su nombre (la página de La Jauría la abre con un clic).
 function AlfaManada.Ficha(nombre)
 	if not (M.Ficha and nombre) then return false end

@@ -713,3 +713,14 @@ M.EN["Lo que más memoria apartó en esta sesión: %s"] = "What took the most me
 M.EN["la memoria de todos tus addons en la sesión: %s"] = "the memory of all your addons this session: %s"
 M.EN["lo que más tardó en cargar: %s"] = "what took longest to load: %s"
 M.EN["lo que más tardó en cargar (con /reload): %s"] = "what took longest to load (after /reload): %s"
+-- 1.8.2 (frente 1, la carga medida: Medidas.lua, /alfa rendimiento)
+M.EN["antes de entrar, esperando al juego (no cuenta como carga): %s"] = "before entering, waiting for the game (not counted as loading): %s"
+M.EN["paquetes que cargó jugando (%d): %s"] = "packages loaded while playing (%d): %s"
+-- 1.8.2 (frente 2, «Pedir grupo»: PedirGrupo.lua)
+M.EN["Busco grupo para %s en %s (nivel %d). ¡Susúrrame!"] = "LFG for %s in %s (level %d). Whisper me!"
+M.EN["Busco grupo para %s en %s. ¡Susúrrame!"] = "LFG for %s in %s. Whisper me!"
+M.EN["Busco grupo para %s (nivel %d). ¡Susúrrame!"] = "LFG for %s (level %d). Whisper me!"
+M.EN["Busco grupo para %s. ¡Susúrrame!"] = "LFG for %s. Whisper me!"
+M.EN["«Pedir grupo» escribe en tu chat"] = "«Ask for a group» writes in your chat"
+M.EN["En una misión de grupo, toca «Pedir grupo»: el mensaje queda en tu caja del chat y tú lo mandas con Intro."] = "On a group quest, tap «Ask for a group»: the message is left in your chat box and you send it with Enter."
+M.EN["Quedó en tu chat %d veces."] = "It was left in your chat %d times."

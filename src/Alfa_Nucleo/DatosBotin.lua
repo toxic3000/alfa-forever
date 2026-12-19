@@ -63,13 +63,9 @@ function AD.CargarBotin()
 	end
 	if bot.intentado then return false end
 	bot.intentado = true
-	local C = rawget(_G, "C_AddOns")
-	local f = (C and C.LoadAddOn) or rawget(_G, "LoadAddOn")
-	if type(f) ~= "function" then bot.motivo = "SIN_API" return false end
-	local reloj = rawget(_G, "debugprofilestop")
-	local t0 = type(reloj) == "function" and reloj() or nil
-	local ok, cargo, razon = pcall(f, AD.ADDON_BOTIN)
-	if N.Tarea and N.Tarea.Carga then N.Tarea.Carga(AD.ADDON_BOTIN, t0) end -- (/alfa rendimiento)
+	if type(N.CargarPaquete) ~= "function" then bot.motivo = "SIN_API" return false end
+	local cargo, razon = N.CargarPaquete(AD.ADDON_BOTIN) -- (1.8.2 (1): medido ahí, para /alfa rendimiento)
+	local ok = razon ~= "ERROR"
 	if AD.BotinListo() then
 		bot.motivo = nil
 	elseif not ok then

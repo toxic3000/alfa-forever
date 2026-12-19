@@ -80,6 +80,8 @@ function Op.Secciones()
 				help = L["El objeto que pide el paso brilla en las bolsas de Alfa."] },
 			{ kind = "toggle", key = "qol.hearthButton", label = L["Botón de la piedra de hogar"],
 				help = L["Tu piedra de hogar mientras la guía dice volver con ella. Puedes ponerle tecla."] },
+			{ kind = "toggle", key = "qol.healButton", label = L["Botón para curarte"],
+				help = L["La mejor poción de vida o venda que llevas, junto a los botones del paso. En pelea se usa con un clic o su tecla; no se arma durante la pelea. Si no llevas nada, no se ve."] },
 			{ kind = "toggle", key = "qol.markTarget", label = L["Marcar a quien apuntan"],
 				help = L["El botón para apuntar y la tecla del paso le ponen un ícono de banda. En un grupo que no diriges, solo a quien no tiene uno."] },
 			{ kind = "toggle", key = "qol.pingTarget", label = L["Señalar a quien apuntan"],
@@ -328,6 +330,9 @@ C.ObjetoDelPaso = function() return M.Botones.Objeto() end
 -- 1.7.7 (R): razon = "pelea" si el recuadro se escondió solo por la pelea; Tenue, el recuadro atenuado; Estado,
 -- dónde andan («dentro», «guardados», «quietos», «sueltos»); AhoraNo/Apartados/Volver, lo que empieza una misión.
 C.Acoplar = function(marco, x, y, razon) return M.Botones.Acoplar(marco, x, y, razon) end
+C.OfertaTecla = function() return M.Botones.OfertaTecla() end -- 1.8.2 (9)
+C.PonerTecla = function(o) return M.Botones.PonerTecla(o) end
+C.RespondioTecla = function(como) return M.Botones.RespondioTecla(como) end
 C.BotonesTenue = function(si) M.Botones.Tenue(si) end
 C.EstadoBotones = function() return M.Botones.Estado() end
 C.EmpiezaAhoraNo = function() return M.Empieza.AhoraNo() end

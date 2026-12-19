@@ -35,6 +35,14 @@ M.NOVEDADES = {
 -- prueba_156_ruido.lua) fallan si la versión de tools/alfa.json no trae la suya.
 ---------------------------------------------------------------------------
 M.NOTAS = {
+	{ version = "1.8.2", titulo = "Sin tropiezos y al momento", puntos = {
+		{ "ic-flecha", "La flecha ya no se pierde cuando eliges una misión de Forever de otra zona, y busca tu camino menos veces de más.", "rutas" },
+		{ "ic-reloj", "Alfa entra más ligero: carga más rápido y sin tirones en los primeros segundos." },
+		{ "ic-misiones", "«Para ti» y «Cómo voy» están donde ya miras, y una tecla te muestra el siguiente paso. Tus planes ya no se tiran solos.", "rutas" },
+		{ "ic-alerta", "¿Puedo con esto? y «Viene uno más» te avisan del peligro antes de pelear, y un botón te cura con un clic.", "combate" },
+		{ "ic-mazmorra", "Una sola tarjeta al caer, y las zonas peligrosas se avisan antes de entrar.", "mazmorras" },
+		{ "ic-lobo", "«Su hora» te dice qué actividad te rinde más experiencia y oro, y «Pedir grupo» sale en un clic." },
+	} },
 	{ version = "1.8.1", titulo = "Encontrar qué hacer", puntos = {
 		{ "ic-misiones", "Para ti, en Misiones: qué hacer ahora, con su zona, niveles, de quién es la zona, a cuántos minutos, lo que ganas y el peligro. «Ir» cambia tu seguimiento.", "rutas" },
 		{ "ic-enciclopedia", "En la Enciclopedia, un objeto te dice cómo conseguirlo: las misiones en orden desde la primera que te falta, y «Seguir esta cadena».", "enciclopedia" },

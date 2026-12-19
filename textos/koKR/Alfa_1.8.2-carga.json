@@ -1,0 +1,7 @@
+{
+  "antes de entrar, esperando al juego (no cuenta como carga): %s": "입장 전 게임 대기 (불러오기로 치지 않음): %s",
+  "paquetes que cargó jugando (%d): %s": "플레이 중 불러온 패키지 (%d): %s",
+  "Una copia que se va": "곧 지워질 백업",
+  "El %s Alfa borra la copia de los datos viejos que quitó de tus archivos. Si los quieres de vuelta, escribe /alfa limpieza volver antes de ese día.": "%s에 Alfa가 파일에서 지운 오래된 데이터의 백업을 삭제합니다. 되돌리고 싶다면 그날 전에 /alfa limpieza volver를 입력하세요.",
+  "Regresarlos": "되돌리기"
+}

@@ -25,14 +25,21 @@ local function copia() local t = {} for k, v in pairs(med()) do t[k] = v end ret
 local function n(x) return tonumber(x) or 0 end
 local function hasta(seg, fn) for _ = 1, seg * 4 do if fn() then return true end cam:Andar(0.25, "quieto") end return fn() end
 
+-- (1.8.2, mejora 32: desde ahí el mapa a pie de Kalimdor se carga antes, en el muelle, y tras el barco ya no se espera;
+-- eso lo mide prueba_182_mapa_antes. Aquí se apaga lo de antes, Se.Prever, para medir lo que sigue pasando cuando no hubo
+-- rato de cargarlo antes: que la espera se cuente como espera.)
+local Se = AlfaNucleo.Viaje._p.Senderos
 PASO("A. del barco a otro continente: esperando el mapa a pie", function()
-  cam:Destino(DIRGE)
-  cam:Andar(5, "quieto")
-  local m0 = copia()
-  PANTALLA_DE_CARGA(THERAMORE_MUELLE.c, THERAMORE_MUELLE.wx, THERAMORE_MUELLE.wy)
-  local hallo = hasta(30, function() return n(med().hallados) > n(m0.hallados) end)
-  REVISA(hallo, "la flecha no halló el camino tras el barco en 30 s")
-  local m = med()
+  local m0, m
+  CON(Se, { Prever = function() end }, function()
+    cam:Destino(DIRGE)
+    cam:Andar(5, "quieto")
+    m0 = copia()
+    PANTALLA_DE_CARGA(THERAMORE_MUELLE.c, THERAMORE_MUELLE.wx, THERAMORE_MUELLE.wy)
+    local hallo = hasta(30, function() return n(med().hallados) > n(m0.hallados) end)
+    REVISA(hallo, "la flecha no halló el camino tras el barco en 30 s")
+    m = med()
+  end)
   local total = n(m.tiempoSuma) - n(m0.tiempoSuma)
   local datos, pelea, busca = n(m.datosSuma) - n(m0.datosSuma), n(m.peleaSuma) - n(m0.peleaSuma), n(m.buscaSuma) - n(m0.buscaSuma)
   print(format("MEDIDA TRAS_BARCO total=%.2f datos=%.2f pelea=%.2f busca=%.2f peor=%.2f (datos %.2f, pelea %.2f, busca %.2f)", total,

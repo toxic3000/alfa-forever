@@ -1,0 +1,21 @@
+{
+  "Busco grupo para %s en %s (nivel %d). ¡Susúrrame!": "%s 파티 구해요, 장소: %s (레벨 %d). 귓속말 주세요!",
+  "Busco grupo para %s en %s. ¡Susúrrame!": "%s 파티 구해요, 장소: %s. 귓속말 주세요!",
+  "«Pedir grupo» escribe en tu chat": "«파티 구하기»가 채팅에 적어요",
+  "En una misión de grupo, toca «Pedir grupo»: el mensaje queda en tu caja del chat y tú lo mandas con Intro.": "파티 퀘스트에서 «파티 구하기»를 누르면 메시지가 채팅 입력창에 남고, Enter로 직접 보내요.",
+  "Quedó en tu chat %d veces.": "채팅에 %d번 남겼어요.",
+  "en mazmorras haces %d veces más": "던전에서 %d배 더 얻어요",
+  "en mazmorras": "던전에서",
+  "cazando": "사냥하며",
+  "en misiones": "퀘스트로",
+  "Tú, %s: %s por hora.": "내 기록, %s: 시간당 %s.",
+  "Tú, %s: %s XP por hora.": "내 기록, %s: 시간당 %s 경험치.",
+  "¿Por qué lo quitaste?": "왜 뺐나요?",
+  "Está lejos": "너무 멀어요",
+  "Es difícil": "너무 어려워요",
+  "Ya no me interesa": "더는 관심 없어요",
+  "Mejor no digo": "말하지 않을래요",
+  "Pedir grupo": "파티 구하기",
+  "Te dejo escrito en tu chat «Busco grupo para…» con el enlace. Tú eliges el canal y lo mandas con Intro.": "채팅에 «파티 구해요…»를 링크와 함께 적어 둘게요. 채널을 고르고 Enter로 보내세요.",
+  "Mayús+clic: pide grupo en tu chat (tú lo mandas con Intro).": "Shift+클릭: 채팅으로 파티 구하기 (Enter로 직접 보내요)."
+}
