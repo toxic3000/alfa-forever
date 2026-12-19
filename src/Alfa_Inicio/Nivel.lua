@@ -280,6 +280,82 @@ function Nv.PorAprender(nivel)
 end
 N.PorAprender = Nv.PorAprender
 
+-- 1.8.3 (43): al subir, si el oro no alcanza para todo lo que tu instructor ya te puede enseñar, en qué orden conviene.
+-- El orden sale de lo que Alfa leyó en tu instructor (nada de tablas por clase copiadas de otro lado) y de tus barras:
+--   1. lo que ya tienes en tus barras (el mismo hechizo, un rango menor: el nuevo rango mejora lo que ya usas);
+--   2. lo de nivel más alto (lo más reciente);   3. lo más barato primero (así caben más).
+-- No sabe lo que usas más que lo que ves en tus barras: lo dice («empieza por lo que ya usas»).
+--   Nv.Orden(nivel[, oro]) -> { primeros = { {n, r, c, texto, barra} }, despues = {...}, costo, oro, falta } | nil, por
+--       por: "instructor" (Alfa aún no lo ve) | "nada" (no hay nada por aprender) | "alcanza" (el oro alcanza para todo)
+--   Nv.TextoOrden(o) -> «Aprende primero: A, B. Después: C.» (de 200 letras como mucho)
+if N.Uso and N.Uso.Declarar then N.Uso.Declarar("inicio", { "orden al subir", "camino al 40" }) end
+Nv.ORDEN_TOPE = 3 -- los que se nombran de cada lado
+local function nombresEnBarras()
+	local set = {}
+	local GAI = rawget(_G, "GetActionInfo")
+	if type(GAI) ~= "function" then return set end
+	local S = rawget(_G, "C_Spell")
+	for casilla = 1, 180 do
+		local ok, tipo, id = pcall(GAI, casilla)
+		if ok and tipo == "spell" and not N.Secreto(id) and num(id) then
+			local n
+			if type(S) == "table" and S.GetSpellName then n = S.GetSpellName(id) elseif GetSpellInfo then n = GetSpellInfo(id) end
+			if type(n) == "string" and not N.Secreto(n) and n ~= "" then set[n] = true end
+		end
+	end
+	return set
+end
+
+function Nv.Orden(nivel, oro)
+	nivel = num(nivel) or num(uno("UnitLevel", "player"))
+	oro = num(oro) or num(uno("GetMoney")) or 0
+	local c = deMiClase()
+	if not (c and nivel and next(c.hechizos)) then return nil, "instructor" end
+	local pend, costo = {}, 0
+	for _, s in pairs(c.hechizos) do
+		if type(s) == "table" and type(s.l) == "number" and s.l <= nivel and not s.s and type(s.n) == "string" then
+			pend[#pend + 1] = { n = s.n, r = s.r, l = s.l, c = num(s.c) or 0, texto = nombreCon(s.n, s.r) }
+			costo = costo + (num(s.c) or 0)
+		end
+	end
+	if #pend == 0 then return nil, "nada" end
+	if costo <= oro then return nil, "alcanza" end
+	local barras = nombresEnBarras()
+	for _, x in ipairs(pend) do x.barra = barras[x.n] == true end
+	sort(pend, function(a, b)
+		if a.barra ~= b.barra then return a.barra end
+		if a.l ~= b.l then return a.l > b.l end
+		if a.c ~= b.c then return a.c < b.c end
+		return a.texto < b.texto
+	end)
+	local resto, primeros, despues = oro, {}, {}
+	for _, x in ipairs(pend) do
+		if x.c <= resto then primeros[#primeros + 1] = x resto = resto - x.c else despues[#despues + 1] = x end
+	end
+	return { primeros = primeros, despues = despues, costo = costo, oro = oro, falta = costo - oro }
+end
+N.OrdenAprender = Nv.Orden
+
+local function nombrar(l)
+	local out = {}
+	for i = 1, math.min(Nv.ORDEN_TOPE, #l) do out[i] = l[i].texto end
+	local s = concat(out, ", ")
+	if #l > Nv.ORDEN_TOPE then s = format(L["%s y %d más"], s, #l - Nv.ORDEN_TOPE) end
+	return s
+end
+function Nv.TextoOrden(o)
+	if type(o) ~= "table" then return nil end
+	local t
+	if #o.primeros == 0 then
+		t = format(L["Aún no te alcanza para ninguno. Cuando junte oro, empieza por: %s."], nombrar(o.despues))
+	elseif #o.despues == 0 then
+		t = format(L["Aprende primero: %s."], nombrar(o.primeros))
+	else
+		t = format(L["Aprende primero: %s. Después, cuando te alcance: %s."], nombrar(o.primeros), nombrar(o.despues))
+	end
+	return t
+end
+
 -- 1.5.0 (oleada 3, B2): lo nuevo para ti justo en `nivel` (lo que no sabías al
 -- visitar a tu instructor), para el aviso de hechizos nuevos (Alfa_Builds/Hechizos.lua).
 --   N.HechizosDeNivel(nivel) -> { { nombre, rango, costo } } | nil (Alfa aún no vio a tu instructor)
@@ -396,6 +472,19 @@ local function lineaInstructor(f)
 	return nil
 end
 
+-- 1.8.3 (43): el orden de lo que conviene aprender, solo si no alcanza; cuenta cada vez que se dice (KPI: subidas con el orden
+-- a la vista cuando no alcanza). -> texto | nil
+function Nv.OrdenDeSubida(f)
+	if not f or enCombate() then return nil end
+	local ok, o = pcall(Nv.Orden, f.nivel)
+	if not ok or type(o) ~= "table" then return nil end
+	local d = N.DatosPersonaje("inicio")
+	d.ordenSubidas = (num(d.ordenSubidas) or 0) + 1
+	f.orden = o
+	if N.Uso and N.Uso.Fuera then N.Intentar("uso.orden", N.Uso.Fuera, "inicio", "orden al subir") end
+	return Nv.TextoOrden(o)
+end
+
 local ESPERA_RESUMEN = 15 -- s que el anuncio espera las partes del resumen de Núcleo
 
 -- 1.7.7 (30): al subir no cambió tu bolsa, cambiaste tú: lo que llevas y ya te puedes poner (N.Equipo.YaPuedes).
@@ -456,7 +545,12 @@ mostrar = function(nivel)
 	end
 	if #hacer > 0 then lineas[#lineas + 1] = concat(hacer, PUNTO) end
 	if nivel == 60 then lineas[#lineas + 1] = L["Llegaste a la cima, alfa. Lya está orgullosa de ti."] end
-	if #lineas < 3 then
+	-- 1.8.3 (43): si el oro no alcanza para todo lo de tu instructor, esta línea dice por dónde empezar (en vez de la
+	-- cuenta de cosas nuevas: va sobre lo mismo)
+	local orden = Nv.OrdenDeSubida(f)
+	if orden then
+		lineas[#lineas + 1] = orden
+	elseif #lineas < 3 then
 		local li = lineaInstructor(f)
 		if li then lineas[#lineas + 1] = li end
 	end
@@ -638,6 +732,7 @@ function Nv.Pintar()
 		for _, s in ipairs(f.instructor) do l[#l + 1] = s.texto end
 		K.Escribir(ui.instructor, concat(l, "\n"))
 		nota = L["Los nombres son los que me enseñó tu instructor la última vez que lo visitaste."]
+		if f.orden then nota = Nv.TextoOrden(f.orden) .. " " .. nota end -- 1.8.3 (43)
 		-- 1.4.9 (C39): saltaste niveles: lo de todos.
 		if (f.desdeNivel or f.nivel) < f.nivel then nota = format(L["Desde el nivel %d: lo de todos los niveles que subiste."], f.desdeNivel) .. " " .. nota end
 	elseif f.instructor and (f.desdeNivel or f.nivel) < f.nivel then

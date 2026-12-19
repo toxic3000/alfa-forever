@@ -348,6 +348,14 @@ PASO("6. Clic derecho en la flecha: su menú", function()
   for _, o in ipairs(abierto.op) do
     if o.texto then textos[#textos + 1] = o.texto end
     if o.texto == "Esconder la flecha" then esconder = o end
+    -- 1.8.3 (22): lo que no se usa seguido va en «Más ›» (un segundo menú): se abre y se suma
+    if type(o.texto) == "string" and o.texto:find("^Más") and type(o.valor) == "function" then
+      local menuAntes, mas = K.Menu, nil
+      K.Menu = function(dueno, opciones) mas = opciones end
+      o.valor()
+      K.Menu = menuAntes
+      for _, x in ipairs(mas or {}) do if x.texto then textos[#textos + 1] = x.texto end end
+    end
   end
   local dicho = table.concat(textos, " | ")
   REVISA(dicho:find("La misión más cerca", 1, true), "el menú de la flecha no trae «La misión más cerca»: " .. dicho)

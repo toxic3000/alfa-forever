@@ -776,6 +776,59 @@ end
 -- (las guaridas abiertas a mano en esta sesión, con «Ver»)
 P.guaridasVer = false
 
+-- 1.8.3 (27): ¿hay otros lobos con Alfa? Nadie a la vista, nadie de tu hermandad en el censo, ningún lobo en el
+-- marcador y nadie ha respondido en esta sesión. La página se arma con esto (y se rehace sola cuando llega el
+-- primero: va en la firma): lo que necesita a otros lobos se junta en un renglón y lo que sirve solo (seguir,
+-- invitar, las notas, tu clan) queda como siempre.
+function P.SinLobos(gente)
+	if gente == nil then gente = M.Gente.Manada() end
+	if #gente > 0 then return false end
+	if P.HayRespuesta() then return false end
+	if P.LobosCenso(true) > 0 then return false end
+	if (M.Gente.Lobos and M.Gente.Lobos() or 0) > 0 then return false end
+	return true
+end
+-- Los bloques que no hacen nada sin otros lobos con Alfa (los de la manada: guarida, llamado, plano, citas,
+-- tablón, guaridas de la manada, «¿Quién tiene…?», encargos, mentor).
+local NECESITAN_LOBOS = { "citas", "tablon", "guaridasVivo", "quienTiene", "encargos", "mentor" }
+P.NECESITAN_LOBOS = NECESITAN_LOBOS
+
+local function bloqueSinLobos(padre)
+	local b = CreateFrame("Frame", nil, padre)
+	b.caja = K.Caja(b, { fondo = "panel", borde = "linea", corte = K.CORTE.panel })
+	b.Icono = K.Icono(b, "ic-manada", 24, "acento")
+	b.Sobre = K.Texto(b, "mayus", "textoTenue")
+	b.Texto = K.Texto(b, "texto", "textoSuave")
+	function b:Llenar()
+		K.Escribir(self.Sobre, U.Mayus(L["Tu hermandad"]))
+		-- (sin hermandad, lo primero es tener una: así se entiende el vacío)
+		if IsInGuild and not IsInGuild() then
+			K.Escribir(self.Texto, L["Para ver lo de la manada necesitas una hermandad con otros lobos de Alfa. Cuando la tengas, aquí aparecen la guarida, el llamado, las citas, el tablón y lo demás de la manada."])
+		else
+			K.Escribir(self.Texto, L["Nadie de tu hermandad usa Alfa todavía. Cuando alguien la instale, aquí aparecen la guarida, el llamado, las citas, el tablón y lo demás de la manada."])
+		end
+	end
+	function b:Acomodar(ancho)
+		self:SetWidth(ancho)
+		local pad = ESP.l
+		local xt = pad + 24 + ESP.base
+		local w = ancho - xt - pad
+		self.Icono:ClearAllPoints()
+		self.Icono:SetPoint("TOPLEFT", self, "TOPLEFT", pad, -(pad + 2))
+		local y = pad
+		self.Sobre:ClearAllPoints()
+		self.Sobre:SetPoint("TOPLEFT", self, "TOPLEFT", xt, -y)
+		self.Sobre:SetWidth(w)
+		y = y + K.AltoTexto(self.Sobre) + 4
+		self.Texto:ClearAllPoints()
+		self.Texto:SetPoint("TOPLEFT", self, "TOPLEFT", xt, -y)
+		y = y + K.Parrafo(self.Texto, min(w, 720)) + pad
+		self:SetHeight(y)
+		return y
+	end
+	return b
+end
+
 local function bloqueGuaridas(padre)
 	local Gu = M.Guaridas
 	local b = CreateFrame("Frame", nil, padre)
@@ -2135,6 +2188,7 @@ local function firma(ui, gente)
 	partes[#partes + 1] = (M.Encargos and M.Encargos.version or 0) .. ":" .. (M.Hazanas and M.Hazanas.version or 0)
 	-- 1.5.7 (P4): lo que compartes con tu hermandad y cuántos lobos comparten.
 	partes[#partes + 1] = M.Hermandad and M.Hermandad.Firma() or ""
+	partes[#partes + 1] = P.SinLobos(gente) and "sin" or "" -- 1.8.3 (27)
 	return table.concat(partes, "|")
 end
 
@@ -2195,6 +2249,7 @@ local function llenar(ui)
 		if ver then ui.hermandad:Llenar() end
 		K.Mostrar(ui.hermandad, ver)
 	end
+	ui.sinLobos:Llenar()
 	ui.guaridas:Llenar()
 	ui.citas:Llenar()
 	ui.notas:Llenar()
@@ -2215,6 +2270,10 @@ local function llenar(ui)
 		if ui[bloque] then K.Mostrar(ui[bloque], N.Get(ID, clave) ~= false) end
 	end
 	-- 1.4.9 (U62): «Más de la manada», plegado o abierto (lo apagado no cuenta).
+	-- 1.8.3 (27): sin otros lobos, lo que los necesita no sale (un renglón lo dice arriba).
+	local sin = P.SinLobos(gente)
+	local NEC = {}
+	for _, k in ipairs(NECESITAN_LOBOS) do NEC[k] = sin end
 	local abierto, cuantos = P.MasAbierto(), 0
 	for _, bloque in ipairs(MAS) do
 		local b = ui[bloque]
@@ -2222,10 +2281,15 @@ local function llenar(ui)
 			local clave = BLOQUE_AJUSTE[bloque]
 			local prendido = (clave == nil or N.Get(ID, clave) ~= false)
 			if bloque == "calendario" then prendido = citas and N.Get(ID, "calendario") ~= false end
+			if NEC[bloque] then prendido = false end
 			if prendido then cuantos = cuantos + 1 end
 			K.Mostrar(b, prendido and abierto)
 		end
 	end
+	for _, k in ipairs(NECESITAN_LOBOS) do
+		if NEC[k] and ui[k] then K.Mostrar(ui[k], false) end
+	end
+	K.Mostrar(ui.sinLobos, sin)
 	if ui.secMas then
 		ui.secMas:Set(L["Más de la manada"], { cuenta = cuantos > 0 and cuantos or nil,
 			enlace = { texto = abierto and L["Ocultar"] or L["Ver"], alClic = function() P.PlegarMas() end } })
@@ -2333,6 +2397,7 @@ function P.Construir(view)
 	if M.Marcador then ui.marcador = t:AgregarBloque(M.Marcador.Nuevo(t.Extra)) end
 	-- 1.5.7 (P4): la pregunta de la hermandad, arriba (se va al contestarla).
 	ui.hermandad = t:AgregarBloque(bloqueHermandad(t.Extra), ui.marcador and { espacio = ESP.l } or nil)
+	ui.sinLobos = t:AgregarBloque(bloqueSinLobos(t.Extra), { espacio = ESP.l }) -- 1.8.3 (27)
 	ui.guaridas = t:AgregarBloque(bloqueGuaridas(t.Extra), { espacio = ESP.l })
 	ui.citas = t:AgregarBloque(bloqueCitas(t.Extra), { espacio = ESP.l })
 	-- 1.4.9 (U62): lo esencial primero; lo demás, plegado bajo «Más de la manada».

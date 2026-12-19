@@ -39,9 +39,17 @@ function M.AnotarMovimiento(k, nombre, cantidad, cobre, id)
 	cobre = tonumber(cobre)
 	if k == "x" then cobre = 0 -- (lo que volvió: sin dinero)
 	elseif (k ~= "v" and k ~= "c") or not cobre or cobre <= 0 then return false end
+	if k == "v" and N.Oro and N.Oro.Pista then N.Oro.Pista("subasta", cobre) end -- 1.8.3 (17): el oro que llega es de la subasta
 	local l = lista()
-	l[#l + 1] = { t = ahora(), k = k, n = type(nombre) == "string" and N.Cortar(nombre, 80) or nil, -- (1.7.9, 6: por letras)
+	local m = { t = ahora(), k = k, n = type(nombre) == "string" and N.Cortar(nombre, 80) or nil, -- (1.7.9, 6: por letras)
 		id = tonumber(id), q = max(1, floor(tonumber(cantidad) or 1)), c = floor(cobre) }
+	-- 1.8.3 (42): junto a lo que cobraste, lo que Alfa decía que valía (la cuenta única, neto de la comisión)
+	if k == "v" and m.id and M.ValorNeto then
+		local ok, v = pcall(M.ValorNeto, m.id)
+		v = ok and tonumber(type(v) == "table" and v.neto or v) or nil
+		if v and v > 0 then m.v = floor(v * m.q) end
+	end
+	l[#l + 1] = m
 	local limite = ahora() - GUARDA
 	while #l > 0 and ((tonumber(l[1].t) or 0) < limite or #l > MAX) do table.remove(l, 1) end
 	M.Cambio()
@@ -61,7 +69,22 @@ function M.Semana(dias)
 		end
 	end
 	out.neto = out.vendido - out.comprado
+	-- 1.8.3 (42): ventas comparadas con lo que Alfa decía que valían, y las que salieron por debajo (un promedio: «~»)
+	out.comparadas, out.debajo, out.menos = 0, 0, 0
+	for _, m in ipairs(out.lista) do
+		if m.k == "v" and tonumber(m.v) then
+			out.comparadas = out.comparadas + 1
+			if (m.c or 0) < m.v then out.debajo, out.menos = out.debajo + 1, out.menos + (m.v - (m.c or 0)) end
+		end
+	end
 	return out
+end
+
+-- 1.8.3 (42): «3 ventas por debajo: ~1 de oro menos» | nil (sin ventas por debajo no se dice nada)
+function M.LineaDebajo(s)
+	s = s or M.Semana(7)
+	if (s.debajo or 0) < 1 or (s.menos or 0) < 1 then return nil end
+	return N.Plural(s.debajo, L["%d venta por debajo"], L["%d ventas por debajo"]) .. ": " .. format(L["~%s menos"], M.Dinero(s.menos))
 end
 
 function M.Devueltas(dias)

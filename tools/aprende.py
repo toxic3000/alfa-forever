@@ -334,6 +334,13 @@ def invocado(id_: int, r) -> bool:
     return id_ >= PNJ_FOREVER and bool(l1 and l2) and l2 - l1 > CRECE
 
 
+def todo_vacio() -> dict:
+    """1.8.3 (28): el cuaderno vacío donde se suma todo (una sola lista de claves: tools/leer_juego.py la usaba copiada y
+    le faltó «recompensas» cuando se agregó: KeyError al comparar lo aprendido)."""
+    return {k: {} for k in ("misiones", "pnj", "objetos_mundo", "botin", "roles", "criaturas", "vende", "zonas",
+                            "mazmorras", "encuentros", "bandos", "recompensas")}
+
+
 def sumar(todo: dict, a: dict):
     if isinstance(a.get("mazmorras"), dict):
         sumar_mazmorras(todo, a["mazmorras"])
@@ -458,6 +465,9 @@ def salida(todo: dict) -> dict:
     }
 
 
+CONTRADICHAS: list = []  # 1.8.3 (28): los campos que lo nuevo contradijo (se cuentan al escribir)
+
+
 def juntar_con(viejo: dict, nuevo: dict) -> dict:
     """1.7.2 (25): lo nuevo encima de lo que ya había en tools/aprendido.json. En una misión manda lo nuevo y lo
     que hoy no se sabe se queda como estaba; los lugares se juntan; del botín queda la cuenta que más abrió."""
@@ -472,6 +482,12 @@ def juntar_con(viejo: dict, nuevo: dict) -> dict:
         return l
     def mision(a, b):
         r = {**a, **b}
+        # 1.8.3 (28): un dato mal aprendido no entra. Si lo nuevo contradice lo que ya estaba (quién la da, quién la recibe,
+        # el nivel), se queda lo de antes y se dice: un juego que cambia de opinión una vez no vale más que lo ya visto.
+        for campo in ("inicio", "fin", "nivel"):
+            if a.get(campo) and b.get(campo) and a[campo] != b[campo]:
+                r[campo] = a[campo]
+                CONTRADICHAS.append(campo)
         if a.get("bando") != b.get("bando"):  # (las dos facciones la tienen, o antes no se sabía)
             r.pop("bando", None)
             if not (a.get("bando") and b.get("bando")) and (a.get("inicio") == b.get("inicio")):
@@ -640,8 +656,7 @@ def main() -> int:
     archivos = [pathlib.Path(a) for a in args] or sorted(WTF.glob("Account/*/SavedVariables/Alfa_Nucleo.lua"))
     if "--marcas" in sys.argv:
         return main_marcas(archivos, "--aplicar" in sys.argv)
-    todo = {"misiones": {}, "pnj": {}, "objetos_mundo": {}, "botin": {}, "roles": {}, "criaturas": {}, "vende": {},
-            "zonas": {}, "mazmorras": {}, "encuentros": {}, "bandos": {}, "recompensas": {}}
+    todo = todo_vacio()
     leidos = 0
     for a in archivos:
         try:
@@ -674,6 +689,8 @@ def main() -> int:
         else:
             partes.append(f'"{k}": ' + json.dumps(v))
     SALIDA.write_bytes(("{\n" + ",\n".join(partes) + "\n}\n").encode("utf-8"))
+    if CONTRADICHAS:
+        print(f"AVISO: {len(CONTRADICHAS)} datos nuevos contradecían lo ya aprendido ({', '.join(sorted(set(CONTRADICHAS)))}): se quedó lo de antes.")
     print(f"Escrito {SALIDA.relative_to(RAIZ).as_posix()}: " + ", ".join(f"{k} {len(v)}" for k, v in datos.items() if isinstance(v, dict)))
     return 0
 

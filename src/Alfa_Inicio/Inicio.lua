@@ -1503,6 +1503,8 @@ function P.TarjetaSesion(e)
 		if (e.descansoXP or 0) >= 1 then ayuda[#ayuda + 1] = format(L["De tu descanso: %s XP."], miles(e.descansoXP)) end
 	end
 	ayuda[#ayuda + 1] = format(L["Oro ganado: %s. Gastado: %s."], N.Dinero(e.ganado or 0), N.Dinero(e.gastado or 0))
+	local deDonde = S.OroPartes and S.OroPartes(e) -- 1.8.3 (17): de dónde vino y a dónde se fue
+	if deDonde then ayuda[#ayuda + 1] = deDonde end
 	return { variante = "compacta", icono = "ic-reloj", titulo = L["Tu sesión"],
 		texto = table.concat(partes, DOT), valor = N.Duracion(e.dur or 0), colorValor = "acento",
 		ayuda = table.concat(ayuda, "\n") }

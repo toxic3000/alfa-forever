@@ -2205,6 +2205,22 @@ do
 	end
 end
 
+-- 1.8.3 (25): los lugares (zonas, ciudades, mazmorras y tus marcadores) en el mismo buscador. Quien sabe de mapas
+-- (Alfa_Mundo/Buscar.lua) pone O.FuenteLugares(texto, n) -> { { title, subtitle, ir = fn(verEnMapa) } }; aquí solo se pregunta.
+function Pr.buscarLugares(q, n)
+	local f = O.FuenteLugares
+	if type(f) ~= "function" then return nil end
+	local lista = f(q, n)
+	local filas = {}
+	for _, x in ipairs(type(lista) == "table" and lista or {}) do
+		if #filas >= n then break end
+		if type(x) == "table" and type(x.ir) == "function" and type(x.title) == "string" then
+			filas[#filas + 1] = { kind = "lugar", id = x.title, title = x.title, subtitle = x.subtitle, ir = x.ir }
+		end
+	end
+	return filas
+end
+
 -- -> { { kind, titulo, filas = { result, ... } }, ... }
 function O.BuscarTodo(q)
 	local grupos = {}
@@ -2215,6 +2231,8 @@ function O.BuscarTodo(q)
 		-- 1.7.9 (52): tus misiones, arriba de todo
 		local okT, tuyas = B.Intentar("buscador.tuyas", Pr.buscarTuyas, fq, TODO_POR_GRUPO)
 		if okT and type(tuyas) == "table" and #tuyas > 0 then grupos[#grupos + 1] = { kind = "quest", titulo = T("Tus misiones"), filas = tuyas } end
+		local okLu, lugares = B.Intentar("buscador.lugares", Pr.buscarLugares, q, TODO_POR_GRUPO)
+		if okLu and type(lugares) == "table" and #lugares > 0 then grupos[#grupos + 1] = { kind = "lugar", titulo = T("Lugares"), filas = lugares } end
 		local cmds, teclas = {}, {}
 		B.Intentar("buscador.comandos", buscarComandos, fq, cmds)
 		B.Intentar("buscador.teclas", buscarTeclas, fq, teclas)
@@ -2262,6 +2280,11 @@ function O.AbrirTodo(r)
 			B.Intentar("buscador.llevame", R.LlevameMision, r.id)
 			return
 		end
+	end
+	if type(r) == "table" and r.kind == "lugar" and type(r.ir) == "function" then
+		-- Clic: la flecha te lleva; Mayús+clic: verlo en el mapa de Alfa.
+		B.Intentar("buscador.lugar", r.ir, IsShiftKeyDown and IsShiftKeyDown() and true or false)
+		return
 	end
 	if type(r) == "table" and r.kind == "comando" then
 		local Nu = rawget(_G, "AlfaNucleo")
@@ -2362,6 +2385,7 @@ local function layoutTodo(grupos, y)
 					or T("Lo que llevas en tus bolsas. Clic: abrir Bolsas."))
 				or (r.kind == "comando") and T("Dejarlo escrito en tu chat: pulsa Enter para usarlo")
 				or (r.kind == "tecla") and T("Abrir tus atajos para cambiarla")
+				or (r.kind == "lugar") and T("Clic: la flecha te lleva. Mayús+clic: verlo en el mapa.")
 				or T("Poner la flecha hasta ahí")
 			P.TextoEnlace(link, tostring(r.title or r.id))
 			link:ClearAllPoints()

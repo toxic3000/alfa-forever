@@ -113,7 +113,7 @@ local function pnjs(q, out)
 	end
 end
 
-function Bu.Buscar(texto)
+function Bu.Buscar(texto, sinPnj)
 	local q = Bu.Simple(texto)
 	local out = {}
 	if q == "" then return out end
@@ -140,11 +140,36 @@ function Bu.Buscar(texto)
 	end
 	mazmorras(q, empieza, medio)
 	local gente = {}
-	pnjs(q, gente)
+	if not sinPnj then pnjs(q, gente) end -- (1.8.3: el buscador de la ventana busca a los PNJ aparte)
 	for _, l in ipairs(empieza) do if #out < MAX_RESULTADOS then out[#out + 1] = l end end
 	for _, l in ipairs(medio) do if #out < MAX_RESULTADOS then out[#out + 1] = l end end
 	for _, l in ipairs(gente) do if #out < MAX_RESULTADOS then out[#out + 1] = l end end
 	return out
+end
+
+-- 1.8.3 (25): el buscador de la ventana de Alfa también encuentra lugares (zonas, ciudades, mazmorras, tus marcadores).
+-- Clic: la flecha te lleva; Mayús+clic: el mapa de Alfa va ahí. Sin PNJ (los busca la ventana, en su grupo).
+if N.Ventana then
+	N.Ventana.FuenteLugares = function(texto, n)
+		local out = {}
+		for _, r in ipairs(Bu.Buscar(texto, true)) do
+			if #out >= (tonumber(n) or 5) then break end
+			if r.tipo ~= "coordenadas" and r.tipo ~= "pnj" then
+				local sub = r.sub
+				local niv = r.lo and r.hi and Geo.TextoNiveles and Geo.TextoNiveles(r.lo, r.hi)
+				if niv then sub = (sub and (sub .. "  \194\183  ") or "") .. niv end
+				out[#out + 1] = { title = r.nombre, subtitle = sub, ir = function(verEnMapa)
+					if verEnMapa then
+						if M.Ventana and M.Ventana.Abrir then M.Ventana.Abrir(r.mapa) end
+						Bu.Ir(r, false)
+					else
+						Bu.Ir(r, true)
+					end
+				end }
+			end
+		end
+		return out
+	end
 end
 
 -- Clic: el mapa va ahí. Mayús+clic (1.7.9): la flecha te lleva.

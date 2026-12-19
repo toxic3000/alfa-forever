@@ -345,3 +345,6 @@ M.EN["Instructores"] = "Trainers"
 M.EN["Instructor de Desuello"] = "Skinning trainer"
 -- 1.7.2 (38): el botón de cada página vacía
 M.EN["Ver mis oficios"] = "See my professions"
+-- 1.8.3 (oro): oro, el 40 y tus oficios
+M.EN["+%d min: %s"] = "+%d min: %s"
+M.EN["Sumar"] = "Add"

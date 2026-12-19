@@ -130,7 +130,7 @@ local function grupos(ui, padre)
 	leer:Fila({ titulo = L["Colores para daltonismo"],
 		texto = L["Lo bueno en azul, los avisos en amarillo y el peligro en naranja, y los perjuicios con colores que se distinguen sin el rojo y el verde."],
 		control = function(fila) return K.Interruptor(fila, { clave = "nucleo.daltonico" }) end })
-	leer:Fila({ titulo = L["«¿Qué es esto?»"],
+	local filaQueEs = leer:Fila({ titulo = L["«¿Qué es esto?»"],
 		texto = L["Deja esta tecla abajo y pasa el ratón por cualquier cosa de Alfa: te digo para qué sirve."],
 		control = function(fila) return K.Desplegable(fila, { opciones = M.OPCIONES_AYUDA(), clave = "nucleo.ayudaTecla", ancho = 150 }) end })
 	-- 1.3.8: la escala de las ventanas de Alfa (Kit/Estilos.lua).
@@ -142,6 +142,7 @@ local function grupos(ui, padre)
 			d.alfaAnchoFila = 220
 			return d
 		end })
+	local nLeer = #leer.filas -- 1.8.3 (24): lo de arriba (letra, contraste, daltonismo, tamaño); lo demás, plegado
 	-- 1.4.3 (81): el tamaño de cada ventana por separado (Kit/Ventanas.lua).
 	leer:Fila({ titulo = L["El tamaño de cada ventana"], hija = true,
 		texto = L["Con Ctrl apretado, mueve la rueda del ratón sobre la barra de arriba de una ventana de Alfa: solo esa crece o se achica, y lo recuerda. Ctrl + clic derecho la regresa."],
@@ -257,7 +258,7 @@ local function grupos(ui, padre)
 	local bienvenida = K.GrupoAjustes(padre, { titulo = L["Configuración y ayuda"] })
 	-- 1.2.9: Alfa sencillo o completo (Alfa_Nucleo/Modo.lua).
 	-- 1.3.6: dice «Mundo», como la página.
-	bienvenida:Fila({ titulo = L["Cómo ves Alfa"], texto = L["Sencillo: todo el menú, con menos ajustes y menos avisos. Completo: todo a la vista."],
+	local filaComoVes = bienvenida:Fila({ titulo = L["Cómo ves Alfa"], texto = L["Sencillo: todo el menú, con menos ajustes y menos avisos. Completo: todo a la vista."],
 		control = function(fila) return K.Desplegable(fila, { opciones = M.OPCIONES_MODO(), clave = ID .. ".modo", ancho = 150 }) end })
 	-- 1.4.3 (23): «Solo lo básico» de un clic (Alfa_Nucleo/Seguro.lua), con Deshacer.
 	bienvenida:Fila({ titulo = L["Solo lo básico"], hija = true,
@@ -305,18 +306,64 @@ local function grupos(ui, padre)
 		-- 1.3.6: el recorrido ya no tiene 5 pasos fijos (depende de lo que tengas a la vista).
 		texto = L["Lya te enseña la ventana de Alfa paso a paso. También con /alfa recorrido."],
 		control = function(fila) return K.Boton(fila, L["Ver"], function() if M.Recorrido then M.Recorrido.Empezar() end end, { tipo = "secundario", icono = "ic-lobo" }) end })
-	bienvenida:Fila({ titulo = L["Reportar un error, una mejora o un comentario"],
+	local filaReportar = bienvenida:Fila({ titulo = L["Reportar un error, una mejora o un comentario"],
 		texto = L["Cuéntanos qué pasó y dale «Enviar»: le llega directo al desarrollador de Alfa. También con /alfa reportar."],
 		control = function(fila) return K.Boton(fila, L["Reportar"], function() M.AbrirReporte() end, { tipo = "secundario" }) end })
 	bienvenida:Fila({ titulo = L["Revisar Alfa"],
 		texto = L["Busca addons que chocan con Alfa, partes apagadas y ajustes raros, con el arreglo a un clic. También con /alfa diagnostico."],
 		control = function(fila) return K.Boton(fila, L["Revisar"], function() M.Diagnostico.Abrir() end, { tipo = "secundario", icono = "ic-buscar" }) end })
-	bienvenida:Fila({ titulo = format(L["Lo nuevo en Alfa %s"], M.VERSION_ALFA),
-		texto = L["La bienvenida con las novedades de esta versión."],
-		control = function(fila) return K.Boton(fila, L["Ver"], function()
-			if M.AbrirNotas and M.AbrirNotas() then return end
-			M.Abrir("pedido", "portada")
-		end, { tipo = "secundario" }) end })
+	-- 1.8.3 (44): «Lo nuevo en Alfa» ya no sale aquí: vive en un solo lugar, la franja de novedades de Inicio.
+	-- 1.8.3 (24): «Estilo y sonido» traía 31 botones y no tocó ninguno. A la vista queda lo que se cambia seguido
+	-- (estilo, cuánto ruido, letra, contraste, daltonismo, tamaño, cómo ves Alfa, reportar); lo demás, plegado
+	-- bajo «Más ajustes» (en esta sesión) o al llegar a un ajuste desde el buscador (alfaDesplegar).
+	local botonResto
+	local filaResto = bienvenida:Fila({ titulo = L["Más ajustes"],
+		texto = L["El recorrido, el modo seguro, lo básico, revisar Alfa, acomodar la pantalla, pantalla limpia, la ventana, tus atajos y el resto de «Para leer mejor»."],
+		control = function(fila)
+			botonResto = K.Boton(fila, L["Más"], function()
+				M.masResto = not M.masResto
+				M.alCambiar()
+			end, { tipo = "secundario", uso = "resto.mas" })
+			return botonResto
+		end })
+	local function desplegarResto()
+		if M.masResto then return end
+		M.masResto = true
+		M.alCambiar()
+	end
+	local plegadas = {}
+	for _, f in ipairs(bienvenida.filas) do
+		if f ~= filaComoVes and f ~= filaReportar and f ~= filaResto then plegadas[#plegadas + 1] = f end
+	end
+	for i = nLeer + 1, #leer.filas do plegadas[#plegadas + 1] = leer.filas[i] end
+	plegadas[#plegadas + 1] = filaQueEs
+	for _, f in ipairs(plegadas) do f.alfaDesplegar = desplegarResto end
+	do
+		local refrescar = bienvenida.Refrescar
+		function bienvenida:Refrescar()
+			refrescar(self)
+			for _, f in ipairs(plegadas) do
+				if f.alfaGrupo == self then K.Mostrar(f, M.masResto == true) end
+			end
+			if botonResto then botonResto:SetTexto(M.masResto and L["Menos"] or L["Más"]) end
+		end
+		local refrescarLeer = leer.Refrescar
+		function leer:Refrescar()
+			refrescarLeer(self)
+			for _, f in ipairs(plegadas) do
+				if f.alfaGrupo == self then K.Mostrar(f, M.masResto == true) end
+			end
+		end
+	end
+	M.PLEGADAS_RESTO = plegadas
+	for _, g in ipairs({ acomodar, limpia, vent, atajos }) do
+		local refrescar = g.Refrescar
+		g.alfaDesplegar = desplegarResto
+		function g:Refrescar()
+			K.Mostrar(self, M.masResto == true)
+			if M.masResto then refrescar(self) end
+		end
+	end
 	-- 1.2.7: tus perfiles y la copia de tus ajustes (Perfiles.lua).
 	local Pf = M.Perfiles
 	local perfiles = K.GrupoAjustes(padre, { titulo = L["Tus perfiles"] })
@@ -502,7 +549,9 @@ local function grupos(ui, padre)
 			end
 		end
 	end
-	for _, g in ipairs({ leer, limpia, atajos, copias, perfiles, respaldos, errores }) do lista[#lista + 1] = g end
+	-- 1.8.3 (24): «Acomodar la pantalla» y «La ventana de Alfa» no estaban en la lista (se armaban y nunca se acomodaban):
+	-- ahora van con lo plegado de «Más ajustes».
+	for _, g in ipairs({ leer, acomodar, limpia, vent, atajos, copias, perfiles, respaldos, errores }) do lista[#lista + 1] = g end
 	return lista
 end
 
@@ -672,17 +721,6 @@ local CONTROLES = {
 		onClick = function() M.Respaldos.Ahora() end, search = "backup, restore, settings backup, respaldo" },
 	{ kind = "button", label = L["Errores atrapados"], button = L["Copiar"], icon = "info",
 		help = L["Los errores de Alfa que se atraparon, para copiarlos en tu reporte."], onClick = function() M.Respaldos.CopiarErrores() end, search = "errors, lua errors, bugs, copy errors" },
-	{ kind = "button", label = function()
-			-- 1.3.3: con las novedades sin ver, un punto (no se abren solas al entrar).
-			local t = format(L["Lo nuevo en Alfa %s"], M.VERSION_ALFA)
-			if M.NotasPorVer and M.NotasPorVer() then t = t .. "  " .. K.Tenir("acento", "\226\151\143") end
-			return t
-		end, button = L["Ver"], icon = "info",
-		help = L["La bienvenida con las novedades de esta versión."],
-		onClick = function()
-			if M.AbrirNotas and M.AbrirNotas() then return end
-			M.Abrir("pedido", "portada")
-		end, search = "whats new, changelog, patch notes, release notes, version" },
 }
 
 -- 1.3.7: los de los momentos (Alfa_Nucleo/Momentos.lua), para la búsqueda.
@@ -707,8 +745,7 @@ N.Modulo({
 		atajosVentana = true, recordarVentana = true },
 	controles = CONTROLES,
 	construir = construir,
-	-- 1.3.3: un punto en la página (y en Ajustes) con las novedades sin ver.
-	dot = function() return M.NotasPorVer ~= nil and M.NotasPorVer() ~= nil end,
+	-- 1.8.3 (44): el punto de las novedades sin ver ya no va aquí: lo avisa la franja de Inicio.
 	-- 1.3.2: «Restablecer página» devuelve también el estilo y su color de
 	-- acento (los que se eligen arriba, en las tarjetas) y dice exactamente qué
 	-- vuelve; «Cómo ves Alfa» no cambia (noReset).

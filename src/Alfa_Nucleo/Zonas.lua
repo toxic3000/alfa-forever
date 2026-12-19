@@ -243,7 +243,17 @@ Z.NIVELES = {
 }
 -- Quién es la zona cuando el juego no lo dice (las nuevas de Forever, o un
 -- cliente que devuelve nada): el color y el sobretítulo de siempre.
-Z.DUENO_ALFA = { [1450] = "sanctuary", [2482] = "contested", [2521] = "contested", [2548] = "contested" }
+-- 1.8.3 (29): ya no es una tabla a mano. Claro de la Luna y Zephras estaban al revés de lo que dice el juego
+-- (AreaTable, del juego instalado: Claro de la Luna disputada, Zephras santuario). Ahora es UNA sola fuente,
+-- AlfaDatos.DuenoZona (tools/datos.py --bandos); aquí solo se traduce a las claves del anuncio. La tierra de la
+-- Alianza o de la Horda no sale: eso lo dice el juego al llegar (Z.Dueno: amiga u hostil).
+Z.DUENO_ALFA = setmetatable({}, { __index = function(_, mapa)
+	local AD = N.DatosPropios
+	local d = AD and AD.DuenoZona and AD.DuenoZona(mapa) or nil
+	if d == "santuario" then return "sanctuary" end
+	if d == "disputada" then return "contested" end
+	return nil
+end })
 -- Las zonas nuevas de Forever (para revisarlas en el juego y en el banco).
 Z.NUEVAS_FOREVER = { [2482] = "Mount Hyjal", [2521] = "Zephras Isle", [2548] = "Riverglades" }
 

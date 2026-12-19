@@ -83,12 +83,12 @@
  "Lo que contesta un botón de Alfa sale en un aviso junto a la ventana, y /alfa raton dice qué hay bajo tu ratón.": "Ce que répond un bouton d'Alfa s'affiche dans une alerte à côté de la fenêtre, et /alfa raton te dit ce qu'il y a sous ta souris.",
  "Ver lo nuevo": "Voir les nouveautés",
  "Ya lo vi": "C'est noté",
- "La franja no vuelve a salir en esta versión. Lo nuevo sigue en Ajustes > Estilo y sonido.": "Le bandeau ne s'affichera plus dans cette version. Les nouveautés restent dans Réglages > Style et son.",
  "Lo nuevo de Alfa": "Nouveautés d'Alfa",
  "Clic para ver lo que trae esta versión.": "Clique pour voir ce qu'apporte cette version.",
  "Nuevo en Alfa %s: %s": "Nouveau dans Alfa %s : %s",
  "¡Dos niveles seguidos!": "Deux niveaux d'affilée !",
  "Ahora te hablo menos y mejor: ya no te repito el objetivo de cada misión, mi aullido respeta tus sonidos y cada rincón te lo anuncio una vez cada media hora.": "Maintenant je te parle moins et mieux : je ne te répète plus l'objectif de chaque quête, mon hurlement respecte tes réglages de son et je ne t'annonce chaque coin qu'une fois par demi-heure.",
  "Al tomar una misión, de vez en cuando te doy un consejito a mi modo; lo que hay que hacer ya lo dice tu guía. La historia completa sigue en «Historias».": "Quand tu prends une quête, je te donne de temps en temps un petit conseil à ma façon ; ce qu'il faut faire, ton guide le dit déjà. L'histoire complète reste dans « Histoires ».",
- "Al tomar una misión, de vez en cuando Lya te da un consejito suyo. Lo que hay que hacer ya lo dice tu guía.": "Quand tu prends une quête, Lya te donne de temps en temps un petit conseil à elle. Ce qu'il faut faire, ton guide le dit déjà."
+ "Al tomar una misión, de vez en cuando Lya te da un consejito suyo. Lo que hay que hacer ya lo dice tu guía.": "Quand tu prends une quête, Lya te donne de temps en temps un petit conseil à elle. Ce qu'il faut faire, ton guide le dit déjà.",
+ "La franja no vuelve a salir en esta versión. Lo nuevo sigue con Lya, en «Lo nuevo de esta versión».": "Le bandeau ne s'affichera plus dans cette version. Les nouveautés restent dans Réglages > Style et son."
 }

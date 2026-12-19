@@ -69,6 +69,7 @@ Medidas.lua
 Experiencia.lua
 Oro.lua
 SuHora.lua
+PorVer.lua
 PedirGrupo.lua
 Uso.lua
 Pista.lua

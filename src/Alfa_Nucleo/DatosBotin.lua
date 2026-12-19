@@ -279,9 +279,18 @@ function AD.PorMuerte(npc)
 		local pct = AD.PctBotin(o)
 		if not o.mision and pct > 0 and valor then
 			local ok, v = pcall(valor, o.id)
+			local neto
 			if ok and type(v) == "table" and v.conocido ~= false then
+				neto = tonumber(v.neto) or 0
+			elseif AD.ObjetosListos and AD.ObjetosListos() and AD.Objeto then
+				-- 1.8.3 (20): un objeto que el juego aún no trae: lo que paga el comerciante, del catálogo de Alfa (lo mismo que
+				-- hace «Hacer oro», Rutas/Oro.lua): así todo enemigo con botín y precio tiene su valor
+				local okO, ob = pcall(AD.Objeto, o.id)
+				if okO and type(ob) == "table" and tonumber(ob.venta) then neto = tonumber(ob.venta) end
+			end
+			if neto then
 				sabidos = sabidos + 1
-				obj = obj + pct / 100 * ((tonumber(o.min) or 1) + (tonumber(o.max) or 1)) / 2 * (tonumber(v.neto) or 0)
+				obj = obj + pct / 100 * ((tonumber(o.min) or 1) + (tonumber(o.max) or 1)) / 2 * neto
 			elseif pct >= 5 then
 				faltan = faltan + 1
 			end

@@ -606,6 +606,11 @@ end
 -- 1.5.9: con tu ritmo de verdad (lo que llevas ganado desde que entraste; antes de un cuarto de hora no
 -- se promete nada). -> segundos | nil
 function Pl.TiempoOro(cobre)
+	-- 1.8.3 (46): primero TU ritmo de los últimos días (N.SuHora: lo que ganas por hora jugada, no solo desde que
+	-- entraste); sin medir todavía, el de esta sesión de antes.
+	local Sh = N.SuHora
+	local t = type(Sh) == "table" and Sh.RitmoTotal and Sh.RitmoTotal() or nil
+	if t and t.medido and t.oroHora >= 100 then return cobre / t.oroHora * 3600, "suhora" end
 	local Co = rawget(_G, "AlfaComercio")
 	local d = type(Co) == "table" and llamar(Co.OroPorHora)
 	if type(d) ~= "table" or (tonumber(d.segundos) or 0) < 900 or (tonumber(d.porHora) or 0) < 100 then return nil end
@@ -613,9 +618,14 @@ function Pl.TiempoOro(cobre)
 end
 function Pl.TiempoNivel()
 	local X = N.Experiencia
-	local r = type(X) == "table" and llamar(X.Ritmo)
 	local xp, tope = UnitXP and N.LeerNumero(UnitXP("player")), UnitXPMax and N.LeerNumero(UnitXPMax("player"))
-	if type(r) ~= "number" or r <= 0 or not xp or not tope or tope <= xp then return nil end
+	if not xp or not tope or tope <= xp then return nil end
+	-- 1.8.3 (46): primero TU ritmo de los últimos días (N.SuHora); sin medir, el de los últimos 15 min de antes.
+	local Sh = N.SuHora
+	local t = type(Sh) == "table" and Sh.RitmoTotal and Sh.RitmoTotal() or nil
+	if t and t.medido and t.xpHora > 0 then return (tope - xp) / t.xpHora * 3600, "suhora" end
+	local r = type(X) == "table" and llamar(X.Ritmo)
+	if type(r) ~= "number" or r <= 0 then return nil end
 	return (tope - xp) / r * 3600
 end
 
@@ -1110,6 +1120,80 @@ end
 
 Pl.Equitacion = equitacion
 
+-- 1.8.3 (19): «Listo para el 40»: el oro de la montura y de tu instructor, cuánto tardas a TU ritmo y qué lo acelera.
+-- No guarda nada propio: lee lo que ya existe (la montura: `equitacion`; lo del instructor: N.PorAprender, de lo que Alfa leyó en él;
+-- tu ritmo y lo que mejor te funciona: N.SuHora; lo que vendes ya: AlfaBolsas.Venta).
+--   Pl.Listo40() -> { montura, instructor (cobre), total, falta, ritmo (cobre por hora de tu día, todo junto) | nil,
+--       mejor = { actividad, oroHora } | nil, venta (cobre que sacas YA vendiendo lo que no usas),
+--       horasAhora (a tu ritmo) | nil, horasPlan (vendiendo lo que no usas y haciendo lo que más te deja) | nil } | nil (no aplica)
+local function deActividad(a)
+	if a == "mazmorra" then return L["ir a mazmorras"] elseif a == "caza" then return L["cazar"] elseif a == "oficio" then return L["trabajar tus oficios"] end
+	return L["hacer misiones"]
+end
+function Pl.Listo40()
+	if rango(RIDING) > 0 then return nil end
+	local _, costoMontura = equitacion()
+	local clase = UnitClass and select(2, UnitClass("player"))
+	if clase == "PALADIN" or clase == "WARLOCK" then costoMontura = 0 end
+	local r = { montura = costoMontura }
+	local costoInstr, conocido
+	if N.PorAprender then _, costoInstr, conocido = N.PorAprender(40) end
+	r.instructor = conocido and costoInstr or 0
+	r.instructorConocido = conocido and true or false
+	r.total = r.montura + r.instructor
+	r.falta = max(0, r.total - dinero())
+	local Sh = N.SuHora
+	if type(Sh) == "table" and Sh.Ritmo then
+		local seg, cobre = 0, 0
+		for _, a in ipairs(Sh.ACTIVIDADES or {}) do
+			local x = Sh.Ritmo(a)
+			if x then seg, cobre = seg + x.seg, cobre + x.cobre end
+		end
+		if seg >= (Sh.MIN_MEDIDA or 600) and cobre > 0 then r.ritmo = cobre / seg * 3600 end
+		local act, x = Sh.Mejor("oro", true)
+		if act and x and x.oroHora > 0 then r.mejor = { actividad = act, oroHora = x.oroHora } end
+	end
+	-- lo que sacas ya, vendiendo lo que nadie usa
+	r.venta = 0
+	local B = rawget(_G, "AlfaBolsas")
+	if type(B) == "table" and type(B.Venta) == "function" then
+		local n, valor = llamar(B.Venta)
+		if type(n) == "number" and n > 0 and type(valor) == "number" and valor > 0 then r.venta = valor end
+	end
+	if r.falta > 0 and r.ritmo and r.ritmo > 0 then
+		r.horasAhora = r.falta / r.ritmo
+		local ritmoPlan = r.ritmo
+		if r.mejor and r.mejor.oroHora > ritmoPlan then ritmoPlan = r.mejor.oroHora end
+		r.horasPlan = max(0, r.falta - r.venta) / ritmoPlan
+	end
+	return r
+end
+
+-- Las dos frases del plan: lo que falta y cuánto tardas, y qué lo acelera. -> texto
+function Pl.TextoListo40(r, faltanN)
+	local p = {}
+	local niveles = faltanN and faltanN > 0 and M.Plural(faltanN, L["%d nivel"], L["%d niveles"]) or nil
+	local oro = r.falta > 0 and N.DineroTexto(r.falta, true) or nil
+	if niveles and oro then p[1] = format(L["Te faltan %s y %s (la montura y tu instructor)."], niveles, oro)
+	elseif niveles then p[1] = format(L["El oro ya lo tienes: te faltan %s."], niveles)
+	elseif oro then p[1] = format(L["Ya tienes el nivel: te faltan %s (la montura y tu instructor)."], oro)
+	else p[1] = L["¡Ya puedes! Alfa te lleva a aprender a montar."] end
+	if r.horasAhora and r.falta > 0 then
+		local s = format(L["El oro, en ≈ %s a tu ritmo."], N.Duracion(r.horasAhora * 3600, true))
+		if r.horasPlan and r.horasPlan < r.horasAhora * 0.9 then
+			s = s .. " " .. format(L["Con eso, en ≈ %s."], N.Duracion(r.horasPlan * 3600, true))
+		end
+		p[#p + 1] = s
+	end
+	local a = {}
+	if r.venta > 0 then a[#a + 1] = format(L["vender lo que no usas (%s)"], N.DineroTexto(r.venta, true)) end
+	if r.mejor and r.ritmo and r.mejor.oroHora > r.ritmo * 1.2 then
+		a[#a + 1] = format(L["%s (%s por hora)"], deActividad(r.mejor.actividad), N.DineroTexto(r.mejor.oroHora, true))
+	end
+	if #a > 0 then p[#p + 1] = format(L["Lo que más lo acelera: %s."], table.concat(a, " y ")) end
+	return table.concat(p, " ")
+end
+
 local CANA = 6256 -- Caña de pescar
 local PESCA, COCINA = 356, 185
 -- La misión que enseña el rango de Artesano (de 225 en adelante; de los datos de Alfa, OficiosGuia.MisionRango).
@@ -1173,8 +1257,8 @@ local PLANTILLAS = {
 			if n > 0 then p[2] = M.Plural(n, L["Llevas %d misión para ahí."], L["Llevas %d misiones para ahí."]) end
 			return out, p[2] and (p[1] .. " " .. p[2]) or (p[1] .. " " .. L["Reparar, comida y bebida, tu grupo y su entrada."])
 		end },
-	{ clave = "montura", icono = "ic-lobo", nombre = L["Mi primera montura"],
-		texto = L["Nivel 40, el oro, tu entrenador de equitación y aprender a montar."],
+	{ clave = "montura", icono = "ic-lobo", nombre = L["Listo para el 40"],
+		texto = L["Nivel 40, el oro de la montura y de tu instructor, y aprender a montar."],
 		metas = function()
 			if rango(RIDING) > 0 then return nil end
 			local e, costo = equitacion()
@@ -1182,13 +1266,20 @@ local PLANTILLAS = {
 			local clase = UnitClass and select(2, UnitClass("player"))
 			if clase == "PALADIN" or clase == "WARLOCK" then costo = 0 e = nil end
 			local out = {}
+			-- 1.8.3 (19): el oro es el de la montura y el de lo que tu instructor te enseña hasta el 40
+			local r = Pl.Listo40()
+			if r then costo = r.total end
 			local faltanN, faltaOro = max(0, 40 - nivel()), max(0, costo - dinero())
 			if faltaOro > 0 then out[#out + 1] = { tipo = "oro", cobre = costo } end
 			if faltanN > 0 then out[#out + 1] = { tipo = "nivel", nivel = 40 } end
 			if costo == 0 then out[#out + 1] = { tipo = "lugar", modo = "servicio", servicio = "class", nombre = L["Tu entrenador de clase"] } end
 			if e then out[#out + 1] = { tipo = "lugar", modo = "punto", mapa = e.mapa, x = e.x, y = e.y, nombre = L["Tu entrenador de equitación"] } end
 			out[#out + 1] = { tipo = "prof", linea = RIDING, nivel = 1 }
-			-- Lo que te falta, y en cuánto a tu ritmo.
+			-- Lo que te falta, y en cuánto a tu ritmo (1.8.3, 19: con tu ritmo de «Su hora» y lo que lo acelera).
+			if r then
+				if N.Uso and N.Uso.Fuera then N.Intentar("uso.listo40", N.Uso.Fuera, "inicio", "camino al 40") end
+				return out, Pl.TextoListo40(r, faltanN)
+			end
 			local niveles = faltanN > 0 and M.Plural(faltanN, L["%d nivel"], L["%d niveles"])
 			local oro = faltaOro > 0 and N.DineroTexto(faltaOro, true)
 			local t = (niveles and oro and format(L["Te faltan %s y %s."], niveles, oro)) or (niveles and format(L["El oro ya lo tienes: te faltan %s."], niveles))

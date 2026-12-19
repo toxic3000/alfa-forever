@@ -126,6 +126,36 @@ function Pu.Oro()
 	return d
 end
 
+-- 1.8.3 (41): UNA línea con el número de hoy: «Hoy tus oficios te dejarían ~4 de oro», con el botón de la mejor manera.
+-- Sale de la cuenta única (AlfaComercio.Valor): lo que puedes fabricar con lo que ya tienes (la ganancia de
+-- M.Fabricar) y lo que traes para vender (AlVender.Reparto). Un promedio, así que dice «~»; sin nada, no sale.
+--   Pu.Numero() -> { total, fabricar, vender, mejor = "fabricar" | "vender" } | nil
+function Pu.Numero()
+	local fab, vend = 0, 0
+	if M.Fabricar then
+		local lista = M.Fabricar({ soloMias = true })
+		for _, x in ipairs(type(lista) == "table" and lista or {}) do fab = fab + (x.total or 0) end
+	end
+	local r = M.AlVender and llamar(M.AlVender.Reparto)
+	if type(r) == "table" and r.total then vend = max(r.total, (r.comerciante and r.comerciante.valor) or 0) end
+	if fab <= 0 and vend <= 0 then return nil end
+	return { total = fab + vend, fabricar = fab, vender = vend, mejor = fab >= vend and "fabricar" or "vender" }
+end
+
+function Pu.TarjetaNumero()
+	local n = Pu.Numero()
+	if not n then return nil end
+	local d = { tono = "oro", lineas = 2, uso = "puerta.numero", titulo = format(L["Hoy tus oficios te dejarían ~%s"], M.Dinero(n.total)) }
+	if n.mejor == "fabricar" then
+		d.texto = L["Lo que más: fabricar con lo que ya tienes."]
+		d.accion = { texto = L["Fabricar y ganar"], icono = "ic-oficios", alClic = function() if M.VentanaOficios then M.VentanaOficios.Abrir() end end }
+	else
+		d.texto = L["Lo que más: vender lo que traes."]
+		d.accion = { texto = L["Ver qué vender"], icono = "ic-comercio", alClic = function() N.Abrir(M.ID) end }
+	end
+	return d
+end
+
 function Pu.Tarjetas()
 	local out = {}
 	for _, f in ipairs({ Pu.Vendo, Pu.Compro, Pu.Oro }) do

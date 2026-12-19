@@ -47,14 +47,14 @@ PASO("con una guía: una fila más, con lo que llevas; no otra tarjeta", functio
   seguir(Pl.DesdePlantilla("montura"))
   local nombre, toca, cuenta, mas, bot = fila()
   print("PRUEBA: la fila del plan: " .. tostring(nombre) .. " | " .. tostring(toca) .. " | " .. tostring(cuenta) .. " | " .. tostring(mas) .. " | " .. tostring(bot))
-  REVISA(nombre == "Mi primera montura", "no dice cuál plan: " .. tostring(nombre))
+  REVISA(nombre == "Listo para el 40", "no dice cuál plan: " .. tostring(nombre))
   REVISA(toca and toca:find("^Juntar 100"), "no dice qué toca: " .. tostring(toca))
   REVISA(cuenta == "18/100", "no dice cuánto llevas: " .. tostring(cuenta))
   REVISA(bot == "Cómo hacer oro", "no dice cómo hacerlo: " .. tostring(bot))
   REVISA(p.plan.caja == nil and not p.plan.Uno:IsShown() and not p.plan.Dos:IsShown(), "sigue siendo otra tarjeta, con sus botones")
   local alto = T.Recuadro():GetHeight() - solaC
   REVISA(alto <= 72, ("ocupa %d px de más (antes eran 102)"):format(alto))
-  REVISA(p.cab.Titulo:GetText() ~= "Mi primera montura", "la cabecera ya no dice tu guía")
+  REVISA(p.cab.Titulo:GetText() ~= "Listo para el 40", "la cabecera ya no dice tu guía")
   for _, compacta in ipairs({ true, false }) do
     vista(compacta)
     local donde = "con guía, " .. (compacta and "compacta" or "amplia")
@@ -110,7 +110,7 @@ PASO("si es lo único que sigues, el recuadro entero es tu plan", function()
   for _, compacta in ipairs({ true, false }) do
     vista(compacta)
     local donde = "solo el plan, " .. (compacta and "compacta" or "amplia")
-    REVISA(p.cab.Titulo:GetText() == "Mi primera montura", donde .. ": la cabecera dice «" .. tostring(p.cab.Titulo:GetText()) .. "»")
+    REVISA(p.cab.Titulo:GetText() == "Listo para el 40", donde .. ": la cabecera dice «" .. tostring(p.cab.Titulo:GetText()) .. "»")
     REVISA((p.cab.Sub:GetText() or ""):find("^0 de %d metas$"), donde .. ": no dice cuántas llevas: " .. tostring(p.cab.Sub:GetText()))
     REVISA(p.cab.Avance:IsShown(), donde .. ": sin la barra de su avance")
     local nombre, toca, cuenta = fila()
@@ -239,7 +239,7 @@ end)
 PASO("nombres largos, en cada ancho y en las dos vistas: nada se corta ni se encima", function()
   local LARGO = "Todo lo que me falta para entrar con mi hermandad a la Torre de la Espiral Negra"
   local PLANES = {
-    { "Mi primera montura", Pl.DesdePlantilla("montura").metas },
+    { "Listo para el 40", Pl.DesdePlantilla("montura").metas },
     { LARGO, { { tipo = "oro", cobre = 12000000 }, { tipo = "nota", texto = "Arma tu grupo de 5 (buscador de grupos o tu manada) y avisa a qué hora salen." } } },
     { "Preparar la mazmorra", Pl.DesdePlantilla("mazmorra").metas },
     { LARGO, { { tipo = "nota", texto = "Arma tu grupo de 5 (buscador de grupos o tu manada) y avisa a qué hora salen." }, { tipo = "oro", cobre = 12000000 } } },

@@ -194,6 +194,10 @@ Ln.PUNTOS = {
 	{ version = "1.8.1", icono = "ic-misiones", modulo = "rutas", texto = "¿No sabes qué hacer? En Misiones > Para ti te junto lo que más te conviene, con su zona y su premio. Dale a «Ir» y te llevo.", peso = 8,
 		ver = abrir(function() N.Abrir("parati") end) },
 	{ version = "1.8.1", icono = "ic-lobo", texto = "Cuando te quedas quieto un rato, a veces bostezo; y de vez en cuando me rasco detrás de la oreja.", peso = 6 },
+	-- 1.8.2: lo nuevo para ti.
+	{ version = "1.8.2", icono = "ic-reloj", texto = "«Su hora» te dice qué actividad te rinde más experiencia y oro por hora. Y te aviso de las zonas peligrosas antes de entrar.", peso = 7 },
+	-- 1.8.3: lo nuevo para ti.
+	{ version = "1.8.3", icono = "ic-lobo", texto = "Al entrar te cuento un dato de tu hora, una vez al día; y en Talentos te dejo macros listas para tu clase.", peso = 7 },
 }
 for _, p in ipairs(Ln.PUNTOS) do p.version = p.version or "1.4.3" p.propio = true end
 

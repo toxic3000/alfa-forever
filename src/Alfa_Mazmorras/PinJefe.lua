@@ -842,8 +842,10 @@ function Pj.AlEsperar()
 	elseif quedan and N.Una then N.Una("mazmorras.jefeEspera", Pj.ESPERA, Pj.AlEsperar) end
 end
 
+if N.Uso and N.Uso.Declarar then N.Uso.Declarar("mazmorras", { "ficha del jefe" }) end -- 1.8.3 (16)
 function Pj.Abrir(plano, pin)
 	if enCombate() or type(pin) ~= "table" or not plano then return false end
+	if N.Uso and N.Uso.Fuera then N.Intentar("uso.mazmorras", N.Uso.Fuera, "mazmorras", "ficha del jefe") end
 	if not Pj.validado then Pj.validado = true pcall(Pj.Validar) end
 	if not panel then armar() end
 	if panel:GetParent() ~= plano then

@@ -5,6 +5,7 @@
   "temporizadores": 0,
   "pcall": 512,
   "errores": 5,
-  "scripts": 72
+  "scripts": 72,
+  "escondidos": 0
  }
 }

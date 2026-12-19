@@ -277,6 +277,7 @@ local function cerrar(a)
 		oro = (num(a.oro) or 0) - (num(a.oro0) or 0),
 		ganado = num(a.ganado) or 0, gastado = num(a.gastado) or 0,
 		correo = (num(a.correo) or 0) > 0 and num(a.correo) or nil, -- 1.7.0 (E2)
+		gana = type(a.gana) == "table" and a.gana or nil, gasta = type(a.gasta) == "table" and a.gasta or nil, -- 1.8.3 (17)
 		misiones = mis, niveles = nv, muertes = num(a.muertes) or 0,
 		nivel0 = num(a.nivel0), nivel = num(a.nivel),
 		pausa = min(dur, num(a.pausa) or 0), -- 1.3.7
@@ -305,6 +306,14 @@ local ticker
 
 function S.Empezada() return empezado end
 
+-- 1.8.3 (17): lo logrado y, debajo, de dónde vino tu oro (solo si cabe: un aviso no pasa de 200 letras)
+function S.ConPartes(logros, s)
+	local p = S.OroPartes(s)
+	if not p then return logros end
+	local junto = (logros and (logros .. "\n") or "") .. p
+	return #junto <= 200 and junto or logros
+end
+
 local function mostrarResumen(s)
 	local modo = N.Get("inicio", "resumen")
 	if modo == "no" or N.Oculto() then return end
@@ -319,7 +328,7 @@ local function mostrarResumen(s)
 			titulo = L["¡De vuelta con la manada!"],
 			-- arriba cuándo y cuánto jugaste; abajo lo que lograste (el oro con sus monedas)
 			linea = format(L["Tu última sesión: %s · %s"], cuando, N.Duracion(s.dur or 0)),
-			texto = S.Logros(s) or L["Una sesión tranquila: nada nuevo que contar."], segundos = 14,
+			texto = S.ConPartes(S.Logros(s), s) or L["Una sesión tranquila: nada nuevo que contar."], segundos = 14,
 			botones = { { texto = L["Ver mi diario"], fn = function() N.Abrir("inicio") end } },
 		})
 	end
@@ -394,10 +403,17 @@ end)
 -- 1.7.0 (E2): el cambio y de dónde vino, del único contador del oro (N.Oro,
 -- ALFA_ORO), con su regla: el oro del buzón ya no es «ganado» (va en a.correo),
 -- igual que en tus bolsas. Antes aquí se contaba aparte y salía otra cifra.
-N.Escuchar("ALFA_ORO", function(d, origen, m)
+N.Escuchar("ALFA_ORO", function(d, origen, m, parteDada)
 	if not empezado or type(d) ~= "number" then return end
 	local a = S.Actual()
 	local que = N.Oro.Que(d, origen)
+	-- 1.8.3 (17): de dónde vino y a dónde se fue (N.Oro.Parte: una sola cuenta; todo cambio cae en una parte)
+	local parte = que and (parteDada or (N.Oro.Parte and N.Oro.Parte(d, origen)))
+	if parte then
+		local t = d > 0 and "gana" or "gasta"
+		if type(a[t]) ~= "table" then a[t] = {} end
+		a[t][parte] = (num(a[t][parte]) or 0) + (d > 0 and d or -d)
+	end
 	if que == "ganado" then
 		a.ganado = (num(a.ganado) or 0) + d
 	elseif que == "correo" then
@@ -486,6 +502,7 @@ function S.Estado()
 	e.oro = m - (num(a.oro0) or m)
 	e.ganado, e.gastado = num(a.ganado) or 0, num(a.gastado) or 0
 	e.correo = num(a.correo) or 0 -- 1.7.0 (E2): lo del buzón, aparte
+	e.gana, e.gasta = a.gana, a.gasta -- 1.8.3 (17): por partes
 	e.misiones, e.niveles, e.muertes = num(a.misiones) or 0, num(a.niveles) or 0, num(a.muertes) or 0
 	e.nivel0 = num(a.nivel0)
 
@@ -533,6 +550,48 @@ local function textoXP(s)
 	return "+" .. miles(xp) .. " XP"
 end
 S.TextoXP = textoXP
+
+-- 1.8.3 (17): el oro explicado por partes. s = la sesión de ahora o una del diario. -> «Vino de: misiones 3 de plata,
+-- subasta 1 de oro.», «Se fue en: reparar 20 de plata.» (nil: nada que decir). Las partes más grandes primero, hasta 3.
+local NOMBRE_GANA = { mision = "misiones [oro]", botin = "botín [oro]", venta = "ventas al comerciante [oro]",
+	subasta = "subasta [oro]", correo = "correo [oro]", otro = "otros [oro]" }
+local NOMBRE_GASTA = { reparar = "reparar [oro]", entrenar = "entrenar [oro]", vuelo = "vuelos [oro]", compra = "compras [oro]",
+	subasta = "subasta [oro]", correo = "correo [oro]", otro = "otros [oro]" }
+local function listaPartes(t, nombres)
+	if type(t) ~= "table" then return nil, 0 end
+	local l, total = {}, 0
+	for k, v in pairs(t) do
+		v = tonumber(v) or 0
+		if v > 0 then l[#l + 1] = { k, v } total = total + v end
+	end
+	if #l == 0 then return nil, 0 end
+	table.sort(l, function(x, y) if x[2] ~= y[2] then return x[2] > y[2] end return x[1] < y[1] end)
+	local out = {}
+	for i = 1, math.min(3, #l) do out[i] = format("%s %s", L[nombres[l[i][1]] or "otros [oro]"], N.DineroTexto(l[i][2], true)) end
+	return table.concat(out, ", "), total
+end
+function S.OroPartes(s)
+	if type(s) ~= "table" then return nil end
+	local vino = listaPartes(s.gana, NOMBRE_GANA)
+	local fue = listaPartes(s.gasta, NOMBRE_GASTA)
+	local a = vino and format(L["Vino de: %s."], vino) or nil
+	local b = fue and format(L["Se fue en: %s."], fue) or nil
+	if a and b then return a .. " " .. b, a, b end
+	return a or b, a, b
+end
+-- (lo explicado: cuánto de lo que entró y salió tiene su parte; para el banco y la prueba de la mejora)
+function S.OroExplicado(s)
+	if type(s) ~= "table" then return 0, 0 end
+	local suma = 0
+	for _, t in ipairs({ s.gana, s.gasta }) do
+		for k, v in pairs(type(t) == "table" and t or {}) do if k ~= "otro" then suma = suma + (tonumber(v) or 0) end end
+	end
+	local todo = 0
+	for _, t in ipairs({ s.gana, s.gasta }) do
+		for _, v in pairs(type(t) == "table" and t or {}) do todo = todo + (tonumber(v) or 0) end
+	end
+	return suma, todo
+end
 
 -- «≈ 12,340»: lo medido es una estimación.
 function S.Aprox(s) return "\226\137\136 " .. tostring(s) end
@@ -600,4 +659,6 @@ N.Comando("sesion", function()
 		local subir = e.subir and S.Aprox(N.Duracion(e.subir)) or "?"
 		N.Imprimir(format(L["Ritmo: %s XP por hora; subes de nivel en %s."], S.Aprox(miles(e.ritmo)), subir))
 	end
+	local p = S.OroPartes(e) -- 1.8.3 (17)
+	if p then N.Imprimir(p) end
 end, L["tu sesión de ahora en el chat"], true)

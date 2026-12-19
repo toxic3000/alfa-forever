@@ -547,6 +547,7 @@ bienvenida		Tu configuración de Alfa	El idioma, el estilo, lo que Alfa hace sol
 bienvenida		El recorrido por Alfa	Lya te enseña la ventana de Alfa paso a paso. También con /alfa recorrido.
 bienvenida		Reportar un error, una mejora o un comentario	Cuéntanos qué pasó y dale «Enviar»: le llega directo al desarrollador de Alfa. También con /alfa reportar.
 bienvenida		Revisar Alfa	Busca addons que chocan con Alfa, partes apagadas y ajustes raros, con el arreglo a un clic. También con /alfa diagnostico.
+bienvenida		Más ajustes	El recorrido, el modo seguro, lo básico, revisar Alfa, acomodar la pantalla, pantalla limpia, la ventana, tus atajos y el resto de «Para leer mejor».
 bienvenida		Guardar mi configuración	Guarda cómo tienes Alfa ahora con el nombre de tu personaje, para volver a ella con un clic. Útil si juegas con varios personajes.
 bienvenida		Usar un perfil	Pone los ajustes de un perfil que guardaste. Algunas cosas se ven completas al recargar.
 bienvenida		Borrar un perfil	Quita un perfil que ya no usas. Tus ajustes de ahora no cambian.

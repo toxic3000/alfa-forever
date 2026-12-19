@@ -194,7 +194,10 @@ local function abrirVentana(pestana)
 	if M.V then M.V.Abrir(pestana) end
 end
 
+-- 1.8.3 (16): la barra de pesca se usa sin abrir la página de Pescar: cada botón se anota donde ocurre.
+if N.Uso and N.Uso.Declarar then N.Uso.Declarar("pesca", { "barra · equipo", "barra · cebo", "barra · cocina", "barra · juguetes", "barra · metas", "barra · diario", "barra · ajustes", "barra · cerrar" }) end
 local function alClicBoton(id, b)
+	if N.Uso and N.Uso.Fuera then N.Intentar("uso.pesca", N.Uso.Fuera, "pesca", "barra · " .. tostring(id)) end
 	if id == "cerrar" then M.CerrarModo() return end
 	if id == "ajustes" then N.Abrir(ID) return end
 	if id == "diario" then abrirVentana("diario") return end

@@ -83,13 +83,17 @@ PASO("O58: la cuenta de marcadores de la cabecera sigue al día", function()
   local antes = Mk.Cuantos()
   local m = Mk.Crear({ mapa = 1411, x = 40, y = 40, nombre = "Prueba 148" })
   TIEMPO(2)
+  -- 1.8.3 (23): la cuenta ya no está en la cabecera: vive en el menú de «Más» («Tus marcadores · N»)
   local vista = false
-  for _, f in ipairs(todos(W)) do
-    for _, r in ipairs({ f:GetRegions() }) do
-      if r.GetText and r:GetText() == tostring(antes + 1) and r:IsShown() then vista = true end
-    end
+  local K = N.Kit
+  local menuAntes, opciones = K.Menu, nil
+  K.Menu = function(dueno, ops) opciones = ops end
+  if W.BAjustes then W.BAjustes:Click() end
+  K.Menu = menuAntes
+  for _, o in ipairs(opciones or {}) do
+    if type(o.texto) == "string" and o.texto:find("Tus marcadores", 1, true) and o.texto:find(tostring(antes + 1), 1, true) then vista = true end
   end
-  REVISA(vista, "la cuenta de marcadores de la cabecera no subió a " .. (antes + 1))
+  REVISA(vista, "la cuenta de marcadores del menú «Más» no subió a " .. (antes + 1))
   if m and m.id then Mk.Borrar(m.id, true) end
   Mu.Ventana.Cerrar()
 end)

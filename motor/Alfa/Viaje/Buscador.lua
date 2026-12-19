@@ -773,7 +773,8 @@ local function correr(job, ms)
 			terminarFallo(r, "error", false)
 		end
 		job.muerto = true
-		if B.Error then B.Error(err) end
+		-- 1.8.3 (49): el error se guarda con lo que buscaba (la fase), no solo el texto: /alfa errores y leer_juego.py lo dicen
+		if B.Error then B.Error(("Buscador (%s): %s"):format(tostring(job.fase or "?"), tostring(err))) end
 	elseif coroutine.status(job.co) == "dead" then
 		job.muerto = true
 		if r.trabajo == job then r.trabajo = nil end

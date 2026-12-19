@@ -500,3 +500,6 @@ M.EN["Dónde caíste hoy"] = "Where you fell today"
 M.EN["Una calavera tenue donde caíste hoy, con la hora y qué te tumbó. Se borra con tu camino del día."] = "A faint skull where you fell today, with the time and what took you down. It clears with your trail of the day."
 M.EN["Abrir el mapa del juego"] = "Open the game's map"
 M.EN["Capas de Alfa en el mapa del juego"] = "Alfa layers on the game's map"
+-- 1.8.3 (23): el mapa, con lo que se usa
+M.EN["Más"] = "More"
+M.EN["Modo limpio, tus marcadores, seguirme, el mapa del juego y el estilo del mapa."] = "Clean mode, your markers, follow me, the game map and the map style."

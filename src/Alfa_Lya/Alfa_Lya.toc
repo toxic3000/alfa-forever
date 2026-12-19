@@ -54,3 +54,4 @@ Jefes.lua
 TuFicha.lua
 Compartir.lua
 Contrato143.lua
+SuRitmo.lua

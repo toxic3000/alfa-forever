@@ -1,4 +1,6 @@
 -- Prueba de la 1.5.9 (calma): Alfa habla menos («hay muchos mensajes»).
+-- 1.8.3 (48): esta escena arma a propósito un aviso importante sin botón («Tres») para ver que sale; lo que nunca debe pasar no lo juzga.
+-- banco: BANCO_NUNCA=aviso
 --
 -- La misma hora de juego de la retrospectiva (docs/notas-1.5.9/retro-calma.md): nivel 35, dos misiones que se completan y
 -- se entregan, equipo que se gasta, rincones cada 4 min, tres cambios de zona, una muerte, 10 min en la ciudad y dos amigos

@@ -804,6 +804,11 @@ local function construirTalentos()
 				insignias = n > 0 and { { n == 1 and L["1 importado"] or format(L["%d importados"], n), "neutro" } } or nil,
 				alClic = function() P.Ir("compartir") end },
 		}
+		-- 1.8.3 (30): macros listas para tu clase (Macros.lua): una fila más, solo si tu clase tiene.
+		if M.Macros and M.Macros.Hay() then
+			mas[#mas + 1] = { icono = "ic-mas", titulo = L["Macros para tu clase"], texto = L["Unas cinco macros de siempre, listas: las creas con un clic y las arrastras a tu barra."],
+				alClic = function() P.Ir("macros") end }
+		end
 		if hayCombate() then
 			mas[#mas + 1] = { icono = "ic-alerta", titulo = L["Ayudas de combate"], texto = L["Qué presionar y en qué orden, avisos de reacción, la barra de golpe y el medidor de daño."],
 				alClic = abrirCombate }
@@ -1342,7 +1347,10 @@ end
 -- La página
 ---------------------------------------------------------------------------
 
-local CONSTRUIR = { talentos = construirTalentos, equipo = construirEquipo, compartir = construirCompartir }
+-- 1.8.3 (30): la vista de macros vive en Macros.lua; aquí solo se le da la página y su encabezado.
+local function construirMacros() return M.Macros.Construir(view, P, encabezado) end
+
+local CONSTRUIR = { talentos = construirTalentos, equipo = construirEquipo, compartir = construirCompartir, macros = construirMacros }
 
 local function vistaDe(clave)
 	local v = vistas[clave]

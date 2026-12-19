@@ -1,4 +1,6 @@
 -- banco: BANCO_JUNTADO=1
+-- 1.8.3 (48): esta escena planta una falla de Lua a propósito (Alfa_Prueba/a.lua) para ver que no tumba la entrada.
+-- banco: BANCO_NUNCA=errores
 -- Prueba de la 1.8.2 (mejora 2): Alfa entra más ligero.
 --
 -- Lo que midió el juego de Toxic (tools/leer_juego.py, 19/12/2026): al entrar en frío, cada archivo que el juego abre

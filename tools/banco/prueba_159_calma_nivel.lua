@@ -98,7 +98,9 @@ end)
 PASO("lo que se pesca, se pesca", function()
   -- Serviola moteada (4603): antes, a Tanaris con una criatura de 42
   local m = AD.MejorFuente(4603, nil, { pesca = true })
-  REVISA(m and m.tipo == "pesca", "te manda con " .. tostring(m and m.tipo) .. " " .. tostring(m and m.id))
+  -- 1.8.3 (28): un lobo vio que el pescadero 6807 la vende (aprendido en Forever): vale, y es lo más cerca; lo que no vale es
+  -- mandarte a cazar una criatura. Lo que se pesca, o se pesca o se compra.
+  REVISA(m and (m.tipo == "pesca" or m.tipo == "vende"), "te manda con " .. tostring(m and m.tipo) .. " " .. tostring(m and m.id))
   REVISA(m and m.lugar and m.lugar.map and m.lugar.x, "sin lugar")
   REVISA(Pe.V.Guiar("item", 4603), "la cocina de Pesca no te llevó")
   local t = destino()

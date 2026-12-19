@@ -19,6 +19,7 @@ Minimapa.lua
 MapaMundo.lua
 Ruta.lua
 Llevar.lua
+EnElCamino.lua
 Junta.lua
 Avisos.lua
 Subir.lua

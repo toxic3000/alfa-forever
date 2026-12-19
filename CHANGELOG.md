@@ -1,18 +1,46 @@
 # Cambios de Alfa
 
-## 1.8.3 — (título) (19/12/2026)
+## 1.8.3 — Menos ruido, más oro (19/12/2026)
 
-(Una línea de qué trae.)
+Tu oro explicado y con planes, menos avisos y menos botones, Lya y las macros de tu clase, y las pruebas revisan en todas partes lo que nunca debe pasar.
 
 **Español**
 
-*Arreglos de lo que viste en el juego*
-- 
+*Oro*
+- **De dónde vino y a dónde se fue** el oro de tu sesión, **a cuánto vendiste** cada cosa contra lo que Alfa decía, y **cuánto vale** cada enemigo con botín.
+- **Juntar en el camino:** si pasas junto a un nodo de tu oficio, el recuadro ofrece sumarlo («+1 min»), solo si añade un minuto o menos.
+- **«Listo para el 40»:** tu plan para la montura y el instructor, con el tiempo según tu ritmo. **Mis oficios** abre con lo que hoy te dejarían.
+
+*Menos ruido*
+- **Los avisos que ignoras tres veces dejan de salir** y quedan en «Lo que me perdí»; lo importante nunca se calla.
+- **La flecha, el mapa y los ajustes con menos botones a la vista** (lo demás, en «Más»), un solo buscador que también encuentra lugares, y aplicas tu talento desde la tarjeta de nivel.
+
+*Compañía*
+- **Lya** te cuenta al entrar un dato de tu hora, una vez al día. **Macros para tu clase** (cinco por clase) en Talentos, que se crean solo con tu clic.
+- **Lo que aprende un lobo en Forever llega a todos** (79 misiones y 75 PNJ más en los datos), Moonglade y Zephras siguen al juego, y «Mi manada» ya no tiene botones que no hacen nada sin lobos.
+- **Entrenar al subir de nivel va primero**, los planes usan tu tiempo real y `/alfa confirmar` te dice dónde ver lo que falta.
+
+*Pruebas*
+- **Lo que nunca debe pasar** se revisa al final de cada escena del banco (10 reglas: ratón, guardado, avisos, textos sin armar, ventanas, errores, bloqueos…), los errores de la búsqueda de caminos quedan guardados con su fase y hay un **tablero de pruebas** (`tools/cobertura.py`) con las escenas por módulo.
 
 **English**
 
-*Fixes for what you saw in the game*
-- 
+*Gold*
+- **Where your session gold came from and where it went**, **what you sold things for** against what Alfa estimated, and **what each enemy is worth** when it drops loot.
+- **Gather on the way:** if you pass next to a node of your profession, the tracker offers to add it ("+1 min"), only when it costs a minute or less.
+- **"Ready for 40":** your plan for the mount and the trainer, with the time based on your own pace. **My professions** opens with what they would earn you today.
+
+*Less noise*
+- **Alerts you ignore three times stop showing up** and wait in "What I missed"; the important ones are never silenced.
+- **The arrow, the map and the settings show fewer buttons** (the rest under "More"), one search that also finds places, and you apply your talent from the level-up card.
+
+*Company*
+- **Lya** tells you something about your hour when you log in, once a day. **Macros for your class** (five per class) in Talents, created only when you click.
+- **What one wolf learns in Forever reaches everyone** (79 more quests and 75 NPCs in the data), Moonglade and Zephras follow the game, and "My pack" no longer has buttons that do nothing without other wolves.
+- **Training when you level up comes first**, plans use your real time, and `/alfa confirmar` tells you where to see what is left.
+
+*Tests*
+- **What must never happen** is checked at the end of every bench scene (10 rules: mouse, saved data, alerts, unfilled texts, windows, errors, blocks…), errors in path searching are now saved with their phase, and there is a **test board** (`tools/cobertura.py`) with the scenes per module.
 
 ## 1.8.2 — Sin tropiezos y al momento (19/12/2026)
 

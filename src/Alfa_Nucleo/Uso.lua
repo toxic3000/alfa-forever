@@ -55,10 +55,10 @@ Us.CLAVES = 2 -- (1.7.9, 69: la forma de las claves; 2 = «bloque · texto» si 
 -- 1.7.7 (mejora 16): el recuadro de tu guía no es una página, pero cuenta igual: sus controles con sus claves
 -- (Alfa_Rutas/Rastreador.lua, Rs.USO_CLAVES; los botones del paso, Alfa_Comodidades/Botones.lua).
 -- 1.7.7 (mejora 40): los avisos de equipo («Ponte esto»: ofrecida, puesta, «Esta no», ignorada, tirada; N.Equipo.Anotar).
-Us.EXPLICITAS = { planes = true, recuadro = true, ["equipo.avisos"] = true, entradas = true, buscadores = true, avisos = true }
+Us.EXPLICITAS = { planes = true, recuadro = true, ["equipo.avisos"] = true, entradas = true, buscadores = true, avisos = true, fuera = true }
 -- 1.7.9 (39): lo que no es una página (sin visitas): se cuenta y se dice aparte, no entre las páginas.
-Us.GRUPOS = { entradas = true, buscadores = true, avisos = true }
-Us.TOPES = { mapa = 120, avisos = 150 } -- (claves por «página»; las demás, Us.TOPE)
+Us.GRUPOS = { entradas = true, buscadores = true, avisos = true, fuera = true }
+Us.TOPES = { mapa = 120, avisos = 150, fuera = 80 } -- (claves por «página»; las demás, Us.TOPE)
 Us.PUERTA_VALE = 3 -- s entre decir la puerta y que la ventana enseñe su página
 Us.BUSCA_MIN = 2 -- letras para que una búsqueda cuente
 local OTROS = "otros"
@@ -294,6 +294,50 @@ function Us.Sembrar(p, claves)
 	for _, clave in ipairs(type(claves) == "table" and claves or {}) do entrada(p, clave) end
 end
 
+-- 1.8.3 (16): lo que se usa SIN abrir la página. «Vender y subastar», «Pescar» y «Juntar» salían como nunca
+-- abiertos, pero se usan desde la tarjeta al vender, la barra de pesca o los puntos del mapa: «nunca abierto» puede ser
+-- «usado sin abrir». Cada módulo anota su uso donde ocurre, con la misma cuenta, en la «página» «fuera» (clave
+-- «módulo · qué»). Un módulo se declara con Us.Declarar(módulo, { claves }) al cargar (con 0, para ver lo que sobra).
+--   N.Uso.Fuera(modulo, clave) ; N.Uso.Declarar(modulo, claves) ; N.Uso.Cobertura() -> { medidos, total, faltan = { ... } }
+--   N.Uso.UsadosFuera() -> { [modulo] = n }
+Us.FUERA = { "comercio", "pesca", "recoleccion", "mazmorras", "inicio" } -- los módulos que se usan fuera de su página
+local declarados, semillas = {}, {}
+
+function Us.Declarar(modulo, claves)
+	if type(modulo) ~= "string" or modulo == "" then return end
+	declarados[modulo] = true
+	semillas[modulo] = type(claves) == "table" and claves or {}
+end
+
+-- (con 0, para ver lo que sobra: ya con los datos guardados a mano, no al cargar el archivo)
+function Us.SembrarFuera()
+	for m, claves in pairs(semillas) do
+		for _, c in ipairs(claves) do entrada("fuera", m .. " \194\183 " .. c) end
+	end
+end
+
+function Us.Fuera(modulo, clave)
+	if type(modulo) ~= "string" or modulo == "" or type(clave) ~= "string" or clave == "" then return end
+	declarados[modulo] = true
+	return Us.Anotar("fuera", modulo .. " \194\183 " .. clave)
+end
+
+function Us.UsadosFuera()
+	local out = {}
+	local x = Us.Datos().p.fuera
+	for clave, e in pairs(type(x) == "table" and type(x.b) == "table" and x.b or {}) do
+		local m = tostring(clave):match("^(.-) \194\183 ")
+		if m and type(e) == "table" and (tonumber(e.n) or 0) > 0 then out[m] = (out[m] or 0) + e.n end
+	end
+	return out
+end
+
+function Us.Cobertura()
+	local faltan = {}
+	for _, m in ipairs(Us.FUERA) do if not declarados[m] then faltan[#faltan + 1] = m end end
+	return { medidos = #Us.FUERA - #faltan, total = #Us.FUERA, faltan = faltan }
+end
+
 function Us.Nombrar(p, fn) nombres[p] = type(fn) == "function" and fn or nil end
 
 -- Un clic en un botón del Kit.
@@ -473,6 +517,7 @@ if N.Evento then
 			local u = Us.Datos()
 			u.entradas = (u.entradas or 0) + 1
 		end
+		N.Intentar("uso.fuera", Us.SembrarFuera)
 	end)
 end
 
@@ -538,6 +583,12 @@ function Us.LineasGrupos(out, de, tope)
 	if #partes > 0 then out[#out + 1] = format(L["Cómo abres Alfa: %s"], lista(partes, tope + 3)) end
 	partes = cuentas(b("buscadores"), function(k) return nombreBuscador(L, de, k) end)
 	if #partes > 0 then out[#out + 1] = format(L["Lo que buscas (búsquedas terminadas): %s"], lista(partes, tope + 3)) end
+	-- 1.8.3 (16): lo que usas sin abrir su página (la tarjeta al vender, la barra de pesca, los puntos del mapa)
+	partes = cuentas(b("fuera"), function(k)
+		local m, c = tostring(k):match("^(.-) \194\183 (.+)$")
+		return m and (nombreDe(de, m) .. ": " .. c) or k
+	end)
+	if #partes > 0 then out[#out + 1] = format(L["Lo que usas sin abrir su página: %s"], lista(partes, tope + 3)) end
 	local av = b("avisos")
 	if type(av) ~= "table" then return out end
 	local suma, solos = { n = 0, toco = 0, x = 0, esc = 0, solo = 0, lya = 0 }, {}
@@ -590,10 +641,10 @@ function Us.Lineas()
 	for i, a in ipairs(abiertas) do partes[i] = format("%s %d", nombreDe(de, a[1]), a[2]) end
 	out[1] = format(L["Desde el %s: entradas al juego, %d; Alfa abierta, %d. Lo que más ves: %s"], fechaDe(u.desde), u.entradas or 0,
 		u.aperturas or 0, #partes > 0 and lista(partes, 6) or L["nada aún"])
-	local nunca = {}
+	local nunca, fuera = {}, Us.UsadosFuera() -- 1.8.3 (16): lo usado sin abrir su página no es «nunca abierto»
 	for _, p in ipairs(todas) do
 		local x = u.p[p]
-		if not (type(x) == "table" and (tonumber(x.n) or 0) > 0) then nunca[#nunca + 1] = nombreDe(de, p) end
+		if not (type(x) == "table" and (tonumber(x.n) or 0) > 0) and not fuera[p] then nunca[#nunca + 1] = nombreDe(de, p) end
 	end
 	if #nunca > 0 then out[#out + 1] = format(L["Lo que nunca abriste: %s"], lista(nunca, 8)) end
 	if #botones > 0 then

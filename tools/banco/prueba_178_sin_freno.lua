@@ -1,4 +1,6 @@
 -- Prueba de la 1.7.8: ningún aviso se salta el freno sin decir hasta cuándo sirve.
+-- 1.8.3 (48): esta escena arma a propósito avisos importantes sin botón («Siempre que se repite», «Tabla que se repite») para ver el freno.
+-- banco: BANCO_NUNCA=aviso
 --
 -- El freno de repeticiones (N.Repeticion, N.YaSeVio) no mira un aviso con botón seguro, de prioridad 1
 -- o importante = "siempre". Así el de «por abrir» de Toxic no paraba de salir en la mazmorra. Ahora

@@ -35,6 +35,14 @@ M.NOVEDADES = {
 -- prueba_156_ruido.lua) fallan si la versión de tools/alfa.json no trae la suya.
 ---------------------------------------------------------------------------
 M.NOTAS = {
+	{ version = "1.8.3", titulo = "Menos ruido, más oro", puntos = {
+		{ "ic-oro", "Tu oro, explicado: de dónde vino y a dónde se fue, qué juntar de paso en tu camino y el plan para llegar listo al 40.", "comercio" },
+		{ "ic-alerta", "Los avisos que ignoras tres veces dejan de salir y quedan en «Lo que me perdí». Lo importante nunca se calla." },
+		{ "ic-flecha", "La flecha, el mapa y los ajustes con menos botones a la vista: lo demás está en «Más». El buscador también encuentra lugares." },
+		{ "ic-lobo", "Lya te cuenta al entrar un dato de tu hora, y en Talentos tienes macros listas para tu clase, que creas con un clic.", "lya" },
+		{ "ic-manada", "Lo que aprende un lobo en Forever llega a todos, y en Mi manada ya no hay botones que no hacen nada sin lobos.", "manada" },
+		{ "ic-exito", "Al subir de nivel, entrenar va primero, y Moonglade y Zephras dicen de quién son según el juego." },
+	} },
 	{ version = "1.8.2", titulo = "Sin tropiezos y al momento", puntos = {
 		{ "ic-flecha", "La flecha ya no se pierde cuando eliges una misión de Forever de otra zona, y busca tu camino menos veces de más.", "rutas" },
 		{ "ic-reloj", "Alfa entra más ligero: carga más rápido y sin tirones en los primeros segundos." },

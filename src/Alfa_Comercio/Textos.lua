@@ -899,3 +899,11 @@ M.L = AlfaNucleo.Textos(M.EN)
 -- 1.7.2 (38): el botón de cada página vacía
 M.EN["Abrir tus oficios"] = "Open your professions"
 M.EN["Ver mis oficios"] = "See my professions"
+-- 1.8.3 (oro): oro, el 40 y tus oficios
+M.EN["Hoy tus oficios te dejarían ~%s"] = "Today your professions could earn you ~%s"
+M.EN["Lo que más: fabricar con lo que ya tienes."] = "Best: craft with what you already have."
+M.EN["Lo que más: vender lo que traes."] = "Best: sell what you're carrying."
+M.EN["%d venta por debajo"] = "%d sale below"
+M.EN["%d ventas por debajo"] = "%d sales below"
+M.EN["~%s menos"] = "~%s less"
+M.EN["Alfa decía ~%s"] = "Alfa said ~%s"

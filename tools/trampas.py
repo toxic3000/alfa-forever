@@ -557,9 +557,13 @@ _SUELTOS_CASA = {"temporizadores": ("motor/Alfa/Base/Tiempos.lua", "src/Alfa_Nuc
 _SCRIPT_SUELTO = re.compile(r"[:.](?:SetScript|HookScript)\(\s*[\"']On(?:Update|Event)[\"']\s*,(?!\s*nil\b)(?!\s*[NB]\.Medir\b)(?!\s*[\w.]*Medid[oa]\b)")
 
 
+_ULTIMO_ERROR = re.compile(r"\.ultimoError\s*=[^=]")
+_GUARDA_ERROR = re.compile(r"\b(?:B|N|AlfaBase|AlfaNucleo)\.(?:Error|Intentar|AnotarError|AnotarSilencio)\(")
+
+
 def sueltos() -> dict[str, list[tuple[str, int]]]:
     """-> {"temporizadores": [(archivo, línea)], "pcall": [...], "errores": [...]} en src/ y motor/Alfa/."""
-    out = {"temporizadores": [], "pcall": [], "errores": [], "scripts": []}
+    out = {"temporizadores": [], "pcall": [], "errores": [], "scripts": [], "escondidos": []}
     for base in BASES:
         carpeta = RAIZ / base
         if not carpeta.is_dir():
@@ -596,7 +600,7 @@ def sueltos_para_prueba() -> tuple[list[str], bool]:
     """-> (líneas para tools/prueba.py, ¿alguna cuenta pasa de su marca?)."""
     s, marcas = sueltos(), marcas_sueltos()
     lineas, malo = [], False
-    for k in ("temporizadores", "pcall", "errores", "scripts"):
+    for k in ("temporizadores", "pcall", "errores", "scripts", "escondidos"):
         n, tope = len(s[k]), marcas.get(k)
         if tope is None:
             lineas.append(f"SUELTOS: {k} {n} (sin marca en tools/trampas.json: python -I tools/trampas.py --aceptar)")

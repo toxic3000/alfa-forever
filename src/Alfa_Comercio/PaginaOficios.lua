@@ -128,6 +128,9 @@ local function barras(padre)
 end
 
 local function llenar()
+	local num = M.Puerta and M.Puerta.TarjetaNumero and llamar(M.Puerta.TarjetaNumero) or nil -- 1.8.3 (41)
+	if num then ui.numero:Set(num) end
+	K.Mostrar(ui.numero, num ~= nil)
 	local tarjetas = M.Puerta and M.Puerta.Tarjetas() or {}
 	ui.puerta:Llenar(tarjetas)
 	K.Mostrar(ui.puerta, #tarjetas > 0)
@@ -156,6 +159,7 @@ local function construir(view)
 	local x = t.Extra
 	ui = {}
 	Po.ui = ui
+	ui.numero = t:AgregarBloque(K.Tarjeta(x, { variante = "accion" }), { espacio = ESP.s }) -- 1.8.3 (41)
 	ui.puerta = t:AgregarBloque(K.Rejilla(x, { min = 210, gap = ESP.s, variante = "accion" })) -- 1.7.0 (E6)
 	ui.elegir = t:AgregarBloque(K.Tarjeta(x, { variante = "accion" }), { espacio = ESP.l })
 	ui.secMios = t:AgregarBloque(K.Seccion(x, L["Tus oficios"]), { espacio = ESP.m })

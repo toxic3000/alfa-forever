@@ -1,0 +1,16 @@
+{
+  "Dejo de avisarte de esto": "이 알림은 더 이상 알려 드리지 않을게요",
+  "No tocaste «%s» tres veces seguidas. Ya no sale; queda en «Lo que me perdí».": "«%s»을(를) 세 번 연속으로 누르지 않으셨어요. 더 이상 나오지 않고 «놓친 것»에 남아요.",
+  "Volver a avisar": "다시 알려 주기",
+  "este aviso": "이 알림",
+  "Aplicar": "적용",
+  "sigue %s": "다음: %s",
+  "Más": "더 보기",
+  "La flecha tiene más": "화살표에 더 있어요",
+  "Clic derecho en la flecha: otro lugar, saltar este tramo o esconderla. Lo demás está en «Más».": "화살표를 우클릭: 다른 장소, 이 구간 건너뛰기, 숨기기. 나머지는 «더 보기»에 있어요.",
+  "Modo limpio, tus marcadores, seguirme, el mapa del juego y el estilo del mapa.": "깔끔한 모드, 내 표식, 나를 따라오기, 게임 지도와 지도 스타일.",
+  "Más ajustes": "설정 더 보기",
+  "El recorrido, el modo seguro, lo básico, revisar Alfa, acomodar la pantalla, pantalla limpia, la ventana, tus atajos y el resto de «Para leer mejor».": "둘러보기, 안전 모드, 기본만, Alfa 점검, 화면 배치, 깔끔한 화면, 창, 단축키와 «읽기 편하게»의 나머지.",
+  "Lugares": "장소",
+  "Clic: la flecha te lleva. Mayús+clic: verlo en el mapa.": "클릭: 화살표가 안내해요. Shift+클릭: 지도에서 보기."
+}

@@ -489,7 +489,7 @@ end
 -- El título llega hasta el botón de más a la izquierda que se ve.
 local function acomodarTitulo()
 	local c = F.Cabecera
-	local izq = F.BCerca:IsShown() and F.BCerca or F.BMarcas
+	local izq = F.BCerca:IsShown() and F.BCerca or F.BCapas
 	-- 1.3.9 (78): la lupa va a la izquierda de todos.
 	if F.BBuscar then
 		F.BBuscar:ClearAllPoints()
@@ -516,11 +516,9 @@ local function pintarBotones(forzar)
 		F.BCerca:SetShown(cerca)
 		acomodarTitulo()
 	end
-	F.BLimpio:SetMarcado(limpio)
+	-- 1.8.3 (23): «Modo limpio» y «Tus marcadores» viven en el menú de «Más»; se marca «Más» si alguno está activo.
 	F.BCapas:SetMarcado(capas)
-	F.BMarcas:SetMarcado(marcas)
-	-- 1.3.6: con K.Escribir, como todo texto de Alfa.
-	K.Escribir(F.Cuenta, n > 0 and tostring(n) or "")
+	F.BAjustes:SetMarcado(limpio or marcas)
 end
 
 ---------------------------------------------------------------------------
@@ -873,14 +871,54 @@ end
 
 -- El engrane: el estilo del mapa (terreno o clásico; 1.5.0: el terreno volvió) y las
 -- opciones de Mundo.
+-- 1.8.3 (23): cuántos botones del mapa se ven (sin la X): capas, «Llévame a…», buscar, «Más» y los tres de la
+-- esquina (acercar, alejar, centrar). Eran 16.
+function V.BotonesAVista()
+	local n = 0
+	if not F then return 0 end
+	for _, campo in ipairs({ "BCapas", "BCerca", "BBuscar", "BAjustes", "Mas", "Menos", "Centrar", "BJuego", "BLimpio", "BMarcas", "BSeguir" }) do
+		local b = F[campo]
+		if b and b.IsShown and b:IsShown() then n = n + 1 end
+	end
+	return n
+end
+function V.UsoMenu(clave)
+	local U = N.Uso
+	if U and U.Anotar then pcall(U.Anotar, V.USO, clave) end
+end
 local function menuAjustes(boton)
-	local opciones = {}
+	-- 1.8.3 (23): lo que se usa menos que centrar, buscar, «Llévame a…» y las capas: en «Más».
+	local n = tonumber(Mk.Cuantos()) or 0
+	local opciones = {
+		{ valor = "limpio", texto = L["Modo limpio"], icono = Capas.Limpio() and "ic-exito" or "ic-descubrir" },
+		{ valor = "marcas", texto = n > 0 and (L["Tus marcadores"] .. "  \194\183  " .. n) or L["Tus marcadores"], icono = "ic-huella" },
+		{ valor = "seguir", texto = L["Seguirme"], icono = siguiendo and "ic-exito" or "ic-seguir" },
+		{ valor = "juego", texto = L["Ir al mapa del juego"], icono = "ic-mapa" },
+		{ separador = true },
+	}
 	for _, o in ipairs(M.OpcionesEstilo and M.OpcionesEstilo() or {}) do opciones[#opciones + 1] = o end
 	if #opciones > 0 then opciones[#opciones + 1] = { separador = true } end
 	opciones[#opciones + 1] = { valor = "opciones", texto = L["Más opciones en la página Mundo"], icono = "ic-ajustes" }
 	local actual = N.Ajuste("mundo.estiloMapa") == "clasico" and "clasico" or "terreno"
 	K.Menu(boton, opciones, actual, function(v)
-		if v == "opciones" then
+		if v == "limpio" then
+			V.UsoMenu("limpio")
+			Capas.AlternarLimpio()
+		elseif v == "marcas" then
+			V.UsoMenu("marcas")
+			PM.Alternar(boton)
+			pintarBotones()
+		elseif v == "seguir" then
+			V.UsoMenu("seguir")
+			if not siguiendo and not Geo.Jugador() then
+				V.Decir(L["Aquí el juego no da tu posición (por ejemplo, dentro de una mazmorra)."], "info")
+			else
+				V.Seguir(not siguiendo)
+			end
+		elseif v == "juego" then
+			V.UsoMenu("juego")
+			V.AlMapaDelJuego()
+		elseif v == "opciones" then
 			N.Abrir("mundo")
 		elseif v == "terreno" or v == "clasico" then
 			N.PonerAjuste("mundo.estiloMapa", v)
@@ -928,41 +966,30 @@ local function construir()
 	local c = F.Cabecera
 
 	-- Los botones de la cabecera, de derecha a izquierda junto a la X.
-	F.BAjustes = botonCab("ic-ajustes", L["Ajustes del mapa"], function(self) menuAjustes(self) end,
-		L["El estilo del mapa (terreno como el minimapa, o el arte clásico) y la página Mundo, con todas las opciones del mapa."]) -- 1.3.6: Mundo es la página del mapa de Alfa
+	-- 1.8.3 (23): solo lo que se usa: capas, «Llévame a…» y buscar; lo demás (modo limpio, marcadores, seguirme,
+	-- el mapa del juego, el estilo) va en «Más» (el engrane de siempre). Nada se borró: cambió de lugar.
+	F.BAjustes = botonCab("ic-ajustes", L["Más"], function(self) menuAjustes(self) end,
+		L["Modo limpio, tus marcadores, seguirme, el mapa del juego y el estilo del mapa."])
 	F.BAjustes:SetPoint("RIGHT", c.Cerrar, "LEFT", -ESP.xs, 0)
-	F.BJuego = botonCab("ic-mapa", L["Ir al mapa del juego"], function() V.AlMapaDelJuego() end,
-		L["Abre el mapa del juego en esta misma zona. En combate el mapa del juego no se abre desde Alfa."])
-	F.BJuego:SetPoint("RIGHT", F.BAjustes, "LEFT", -ESP.xs, 0)
 	F.Sep = K.Linea(c, "linea", true)
 	F.Sep:SetHeight(22)
-	F.Sep:SetPoint("RIGHT", F.BJuego, "LEFT", -ESP.s, 0)
-	F.BLimpio = botonCab("ic-descubrir", L["Modo limpio"], function() Capas.AlternarLimpio() end,
-		L["Deja solo lo esencial: tú, tu grupo, tus marcadores y el siguiente paso de la guía."])
-	F.BLimpio:SetPoint("RIGHT", F.Sep, "LEFT", -ESP.s, 0)
+	F.Sep:SetPoint("RIGHT", F.BAjustes, "LEFT", -ESP.s, 0)
 	F.BCapas = botonCab("ic-capas", L["Capas de Alfa"], function(self)
 		Panel.Alternar(self, { punto = "TOPRIGHT", relativo = "BOTTOMRIGHT", x = 0, y = -6, sinMapa = true })
 		pintarBotones()
 	end, L["Elige qué se ve en el mapa: guía, misiones, raros, viajes, zonas y lo que agregan otros módulos."])
-	F.BCapas:SetPoint("RIGHT", F.BLimpio, "LEFT", -ESP.xs, 0)
-	F.BMarcas = botonCab("ic-huella", L["Tus marcadores"], function(self)
-		PM.Alternar(self)
-		pintarBotones()
-	end, L["Tu lista: síguelos con la flecha, compártelos con el grupo, cámbialos o bórralos."])
-	F.BMarcas:SetPoint("RIGHT", F.BCapas, "LEFT", -ESP.xs, 0)
-	F.Cuenta = K.Texto(F.BMarcas, "insignia", "acento")
-	F.Cuenta:SetPoint("BOTTOMRIGHT", F.BMarcas, "BOTTOMRIGHT", 2, -1)
+	F.BCapas:SetPoint("RIGHT", F.Sep, "LEFT", -ESP.s, 0)
 	-- Buscar cerca (Alfa_Rutas): solo se ve si su API está; se mira otra vez al hacer clic.
 	F.BCerca = botonCab("ic-cerca", L["Llévame a… (vuelo, posada, banco)"], function(self)
 		if hayCerca() then K.Llamar(AlfaCerca.Menu, self) end
 	end)
-	F.BCerca:SetPoint("RIGHT", F.BMarcas, "LEFT", -ESP.xs, 0)
+	F.BCerca:SetPoint("RIGHT", F.BCapas, "LEFT", -ESP.xs, 0)
 	F.BCerca:SetShown(hayCerca())
 	-- 1.3.9 (78): buscar un lugar por su nombre y, sin escribir, la leyenda de las capas (Buscar.lua).
 	F.BBuscar = botonCab("ic-buscar", L["Buscar un lugar y leyenda"], function(self)
 		if M.Buscar then M.Buscar.Alternar(self) end
 	end, L["Escribe una zona, una ciudad o uno de tus marcadores y el mapa va hasta ahí. Sin escribir nada, la leyenda: qué pinta cada capa."])
-	F.BBuscar:SetPoint("RIGHT", F.BCerca:IsShown() and F.BCerca or F.BMarcas, "LEFT", -ESP.xs, 0)
+	F.BBuscar:SetPoint("RIGHT", F.BCerca:IsShown() and F.BCerca or F.BCapas, "LEFT", -ESP.xs, 0)
 	acomodarTitulo()
 	c.Subtitulo:SetWordWrap(false)
 
@@ -995,7 +1022,7 @@ local function construir()
 
 	-- Zoom y centrar, abajo a la derecha de la vista.
 	local zoom = CreateFrame("Frame", nil, vista)
-	zoom:SetSize(32, 32 * 4 + ESP.xs * 3)
+	zoom:SetSize(32, 32 * 3 + ESP.xs * 2)
 	zoom:SetPoint("BOTTOMRIGHT", vista, "BOTTOMRIGHT", -ESP.m, ESP.m)
 	-- Encima del lienzo y de los pines (Marcas: hasta ~100 sobre su capa).
 	zoom:SetFrameLevel(vista:GetFrameLevel() + (Lz.NIVELES or 30) + 130)
@@ -1016,18 +1043,8 @@ local function construir()
 		pintarZoom()
 	end, { tam = 32, icono = 16, tipo = "secundario", ayuda = L["Centrar en mí"] }) -- 1.4.7 (U51): igual en el mapa de la mazmorra
 	F.Centrar:SetPoint("TOP", F.Menos, "BOTTOM", 0, -ESP.xs)
-	-- 1.5.1: «Seguirme» (la vista va tras de ti; se apaga al arrastrar el mapa).
-	F.BSeguir = K.BotonIcono(zoom, "ic-seguir", function()
-		if not siguiendo and not Geo.Jugador() then
-			V.Decir(L["Aquí el juego no da tu posición (por ejemplo, dentro de una mazmorra)."], "info")
-			return
-		end
-		V.Seguir(not siguiendo)
-	end, { tam = 32, icono = 16, tipo = "secundario", ayuda = L["Seguirme"],
-		ayudaTexto = L["El mapa va tras de ti mientras caminas. Se apaga solo al arrastrar el mapa."] })
-	F.BSeguir:SetPoint("TOP", F.Centrar, "BOTTOM", 0, -ESP.xs)
-	pintarSeguir = function() if F and F.BSeguir and F.BSeguir.SetMarcado then F.BSeguir:SetMarcado(siguiendo) end end
-	pintarSeguir()
+	-- 1.5.1: «Seguirme» (la vista va tras de ti; se apaga al arrastrar el mapa). 1.8.3 (23): ahora en «Más».
+	pintarSeguir = function() end
 
 	-- Pie: zona bajo el cursor, ayuda y coordenadas.
 	local pie = CreateFrame("Frame", nil, F.Cuerpo)

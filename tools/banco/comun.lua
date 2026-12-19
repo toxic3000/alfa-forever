@@ -201,6 +201,8 @@ function PRUEBA_FIN(nombre, n)
       PELEA_AVISOS or 0, #(rawget(_G, "BLOQUEOS_BANCO") or {})))
   end
   if AVISOS_REPETIDOS_FIN then AVISOS_REPETIDOS_FIN() end
+  -- 1.8.3 (mejora 48): lo que nunca debe pasar, en todas las escenas (tools/banco/nunca.lua).
+  if NUNCA_FIN then NUNCA_FIN(nombre) end
   print(("PRUEBA: %s, %d pasos, %d errores"):format(tostring(nombre or area), tonumber(n) or pasos, #ERRORS))
   print("errors: " .. #ERRORS)
 end

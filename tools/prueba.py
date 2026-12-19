@@ -985,6 +985,15 @@ def g_avisos() -> bool:
     return malo
 
 
+def g_tablero() -> bool:
+    # 1.8.3 (mejora 50): el tablero de pruebas (tools/cobertura.py): escenas por módulo y errores por versión, en
+    # docs/notas-<versión>/tablero.md. Solo informa: nunca falla.
+    import cobertura
+    for l in cobertura.lineas_para_prueba():
+        print(l)
+    return False
+
+
 def g_errores_banco() -> bool:
     # 1.7.8 (guardianes, ficha 9): cada Archivo.lua:línea de un error del juego de verdad (lo guardado en tu WTF, con
     # esta versión o la anterior) tiene su escena con «-- juego: <lugar>» (tools/errores_banco.py). Sin juego, no falla.
@@ -1010,7 +1019,7 @@ def g_prisa() -> bool:
 GUARDIANES = ("visual", "orillas", "texturas", "globales", "latidos", "idiomas", "legal", "planos_juego", "cartel", "datos", "botin", "objetos", "valor",
               "datos_py", "leer_juego", "mapas", "claves", "guias", "viajes", "pisos", "cliente", "talentos", "restringidas", "tonos", "memoria",
               "secretos", "trampas", "red", "notas", "mapa", "polestar", "parecido", "texturas_propias", "bordes", "prisa",
-              "avisos", "errores_banco")
+              "avisos", "errores_banco", "tablero")
 GUARDIANES_LARGOS = ("visual", "parecido", "trampas", "globales", "cartel", "botin", "objetos", "polestar")
 
 

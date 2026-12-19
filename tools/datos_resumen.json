@@ -2,41 +2,41 @@
  "cuentas": {
   "botin": 253,
   "encuentros": 332,
-  "lugares objetos_mundo": 38583,
-  "lugares pnj": 36239,
-  "misiones": 4434,
+  "lugares objetos_mundo": 38585,
+  "lugares pnj": 36253,
+  "misiones": 4438,
   "obj_fiesta": 301,
   "objetos": 9872,
   "objetos_info": 2110,
-  "objetos_mundo": 8144,
-  "pnj": 7770,
+  "objetos_mundo": 8146,
+  "pnj": 7782,
   "pnj_fiesta": 153,
-  "pnj_info": 7786,
-  "vende": 961
+  "pnj_info": 7803,
+  "vende": 963
  },
  "esquema": 5,
  "paquete": {
   "Botin.lua": 37328,
   "Contenido.lua": 36229,
   "Historia.lua": 2652,
-  "Indices.lua": 179303,
+  "Indices.lua": 179493,
   "Mazmorras.lua": 90982,
   "Metas.lua": 16487,
-  "Misiones.lua": 306457,
-  "Objetos.lua": 469707,
-  "ObjetosMundo.lua": 796939,
-  "Pnj.lua": 913517
+  "Misiones.lua": 306624,
+  "Objetos.lua": 469850,
+  "ObjetosMundo.lua": 796997,
+  "Pnj.lua": 914152
  },
  "radios": {
   "objetos_mundo": [
-   36783,
+   36785,
    1767,
    33,
    0,
    0
   ],
   "pnj": [
-   30146,
+   30160,
    5957,
    136,
    0,

@@ -331,7 +331,7 @@ end)
 ---------------------------------------------------------------------------
 PASO("F1: una misión de Forever que ya llevabas: nivel, objetivos y dónde se hacen", function()
   REVISA(Ap and type(Ap.RevisarRegistro) == "function", "Alfa no aprende del registro de misiones")
-  local QID = 88756
+  local QID = 99756 -- (1.8.3: era 88756, que ya es una misión real aprendida en los datos; este número no existe)
   local ob = { { type = "monster", numFulfilled = 0, numRequired = 6 }, { type = "item", numFulfilled = 0, numRequired = 3 } }
   local QL = C_QuestLog
   CON(QL, {

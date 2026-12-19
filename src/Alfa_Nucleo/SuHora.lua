@@ -323,6 +323,18 @@ function Sh.Veces(a, b, campo)
 	return ra[k] / rb[k]
 end
 
+-- 1.8.3 (46): tu ritmo de todo junto (las cinco actividades de los últimos Sh.DIAS días, el viaje también: es lo que de
+-- verdad ganas por hora de juego). Lo lee Planes para «≈ 2 h a tu ritmo»; nadie suma por su cuenta.
+--   Sh.RitmoTotal() -> r | nil      r = { seg, xp, cobre, xpHora, oroHora, medido }
+function Sh.RitmoTotal()
+	local suma = { s = 0, x = 0, c = 0 }
+	for _, a in ipairs(Sh.ACTIVIDADES) do
+		local r = Sh.Ritmo(a)
+		if r then sumar(suma, r.seg, r.xp, r.cobre) end
+	end
+	return ritmoDe(suma)
+end
+
 function Sh.Mejor(campo, sinViaje)
 	local k = campoDe(campo)
 	local mejor, r
@@ -347,6 +359,52 @@ function Sh.Zonas(act, campo)
 		if a.r[k] ~= b.r[k] then return a.r[k] > b.r[k] end
 		return tostring(a.zona) < tostring(b.zona)
 	end)
+	return out
+end
+
+-- 1.8.3 (26): el último día anterior a hoy en que jugaste lo bastante para medirse (la frase de Lya al entrar).
+--   Sh.UltimoDia() -> { dia = "aaaammdd", ayer = bool, seg, xp, cobre, xpHora, mejor = bool } | nil
+--   `mejor`: su ritmo de experiencia superó al de todos los demás días medidos que se guardan.
+local function totalDia(dia)
+	local t = { s = 0, x = 0, c = 0 }
+	if type(dia) == "table" then
+		for _, a in ipairs(Sh.ACTIVIDADES) do
+			local b = dia[a]
+			if type(b) == "table" then sumar(t, tonumber(b.s), tonumber(b.x), tonumber(b.c)) end
+		end
+	end
+	return t
+end
+
+function Sh.UltimoDia()
+	local d = db()
+	local k = hoy()
+	local claves = {}
+	for dia, v in pairs(d.dias) do
+		dia = tostring(dia)
+		if dia < k and type(v) == "table" then claves[#claves + 1] = dia end
+	end
+	sort(claves, function(a, b) return a > b end)
+	local out
+	local ritmos = {}
+	for _, dia in ipairs(claves) do
+		local t = totalDia(d.dias[dia])
+		if t.s >= Sh.MIN_MEDIDA and t.x > 0 then
+			local r = t.x / t.s * 3600
+			if not out then
+				out = { dia = dia, seg = t.s, xp = t.x, cobre = t.c, xpHora = r }
+			else
+				ritmos[#ritmos + 1] = r
+			end
+		end
+	end
+	if not out then return nil end
+	out.mejor = #ritmos > 0
+	for _, r in ipairs(ritmos) do
+		if r >= out.xpHora then out.mejor = false end
+	end
+	local ok, ayer = pcall(date, "%Y%m%d", (time and time() or 0) - 86400)
+	out.ayer = ok and ayer == out.dia
 	return out
 end
 

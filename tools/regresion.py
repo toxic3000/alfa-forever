@@ -121,7 +121,7 @@ def imagen_dif(nombre, antes, ahora, nuevas, fuera):
             for m in marcas:
                 _, _, l, b, w, h = m
                 x0, y1 = (l - l0) * sx, img.height - (b - b0) * sy
-                d.rectangle([x0, y1 - h * sy, x0 + w * sx, y1], outline=(235, 60, 60), width=2)
+                d.rectangle([x0, y1 - abs(h) * sy, x0 + abs(w) * sx, y1], outline=(235, 60, 60), width=2)  # (1.8.3: un alto negativo tumbaba el guardián)
             imgs.append(img)
         render.CORTES.clear()
         render.SALEN.clear()

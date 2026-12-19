@@ -1266,3 +1266,7 @@ M.EN["Busco grupo para %s. ¡Susúrrame!"] = "LFG for %s. Whisper me!"
 -- 1.7.9 (las 80 mejoras: errores, optimización, seguimiento, mapa, filtrados, interfaz y Lya)
 M.EN["Nadie más con Alfa te ha respondido en esta sesión. Tu guarida, el llamado y el cambio de plano se abren solos cuando alguien conteste."] = "No one else with Alfa has answered you this session. Your den, the call and the layer change open by themselves when someone answers."
 M.EN["Abrir mi guarida, llamar a la manada y cambiar de plano, aunque nadie con Alfa te oiga todavía."] = "Open my den, call the pack and change layer, even if no one with Alfa can hear you yet."
+
+-- 1.8.3 (27): Mi manada sin huecos
+M.EN["Nadie de tu hermandad usa Alfa todavía. Cuando alguien la instale, aquí aparecen la guarida, el llamado, las citas, el tablón y lo demás de la manada."] = "No one in your guild uses Alfa yet. When someone installs it, the den, the call, the dates, the board and the rest of the pack show up here."
+M.EN["Para ver lo de la manada necesitas una hermandad con otros lobos de Alfa. Cuando la tengas, aquí aparecen la guarida, el llamado, las citas, el tablón y lo demás de la manada."] = "To see the pack features you need a guild with other Alfa wolves. Once you have one, the den, the call, the meetups, the board and the rest of the pack show up here."

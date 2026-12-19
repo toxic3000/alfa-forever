@@ -172,6 +172,8 @@ local function avisar(t)
 	local o = { titulo = titulo, texto = texto, icono = "ic-lobo", origen = "comodidades", importante = true }
 	if t.entrenador and t.entrenador.mapa then
 		o.accion = { texto = L["Llévame"], alClic = function() llevar(t.entrenador, t.escalon) end }
+	else
+		o.donde = L["Tu instructor de equitación"] -- 1.8.3 (48): lo importante dice qué hacer o dónde verlo
 	end
 	if K and K.Aviso then K.Aviso(o) else N.Imprimir(titulo .. ": " .. texto) end
 end

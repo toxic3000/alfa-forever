@@ -125,6 +125,7 @@ def main_una() -> int:
     named((HERE / "api.lua").read_text(encoding="utf-8"), "api.lua")
     named((HERE / "dump.lua").read_text(encoding="utf-8"), "dump.lua")
     named((HERE / "raton.lua").read_text(encoding="utf-8"), "raton.lua")  # 1.4.1: el barrido del ratón
+    named((HERE / "nunca.lua").read_text(encoding="utf-8"), "nunca.lua")  # 1.8.3 (48): lo que nunca debe pasar
     named((HERE / "comun.lua").read_text(encoding="utf-8"), "comun.lua")  # 1.4.1: PASO, REVISA, PRUEBA_ENTRAR...
     # 1.7.7 (B-3): el chat del juego (ventanas, FCF_*, filtros, menú de la pestaña); solo se prende con BANCO_CHAT=1.
     if (HERE / "chat.lua").exists():

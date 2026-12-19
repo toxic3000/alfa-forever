@@ -234,6 +234,8 @@ M.EN = {
 	["Gracias por hacer posible el motor de Alfa."] = "Thank you for making Alfa's engine possible.",
 	-- 1.2.8: Buscar en todo Alfa (UI/Options.lua)
 	["En todo Alfa"] = "Across Alfa",
+	["Lugares"] = "Places",
+	["Clic: la flecha te lleva. Mayús+clic: verlo en el mapa."] = "Click: the arrow takes you. Shift+click: see it on the map.",
 	["Misiones"] = "Quests",
 	["Raros"] = "Rares",
 	["PNJ"] = "NPCs",

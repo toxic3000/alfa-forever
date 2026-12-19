@@ -1626,6 +1626,14 @@ M.EN["Inicio"] = "Home"
 M.EN["Oficios y oro"] = "Trades and gold"
 M.EN["Mi personaje"] = "My character"
 
+-- 1.8.3: las notas de la versión
+M.EN["Menos ruido, más oro"] = "Less noise, more gold"
+M.EN["Tu oro, explicado: de dónde vino y a dónde se fue, qué juntar de paso en tu camino y el plan para llegar listo al 40."] = "Your gold, explained: where it came from and where it went, what to gather on your way, and the plan to reach 40 ready."
+M.EN["Los avisos que ignoras tres veces dejan de salir y quedan en «Lo que me perdí». Lo importante nunca se calla."] = "Alerts you ignore three times stop showing up and wait in \"What I missed\". The important ones are never silenced."
+M.EN["La flecha, el mapa y los ajustes con menos botones a la vista: lo demás está en «Más». El buscador también encuentra lugares."] = "The arrow, the map and the settings show fewer buttons: the rest is under \"More\". The search also finds places."
+M.EN["Lya te cuenta al entrar un dato de tu hora, y en Talentos tienes macros listas para tu clase, que creas con un clic."] = "Lya tells you something about your hour when you log in, and Talents has ready-made macros for your class that you create with one click."
+M.EN["Lo que aprende un lobo en Forever llega a todos, y en Mi manada ya no hay botones que no hacen nada sin lobos."] = "What one wolf learns in Forever reaches everyone, and My pack no longer has buttons that do nothing without other wolves."
+M.EN["Al subir de nivel, entrenar va primero, y Moonglade y Zephras dicen de quién son según el juego."] = "When you level up, training comes first, and Moonglade and Zephras say whose they are according to the game."
 -- 1.8.2: las notas de la versión
 M.EN["Sin tropiezos y al momento"] = "Smooth and instant"
 M.EN["La flecha ya no se pierde cuando eliges una misión de Forever de otra zona, y busca tu camino menos veces de más."] = "The arrow no longer gets lost when you pick a Forever quest from another zone, and it searches for your path less often than before."
@@ -1755,3 +1763,6 @@ M.EN["Mis misiones: cada una con su nivel en color, «Ir» en cada zona y las gr
 M.EN["En el mapa, una sola capa para quien te da misiones, dónde caíste hoy y la lupa entiende coordenadas como «45 60». Tras abrirlo, los élites rojos también en el minimapa."] = "On the map, one layer for quest givers, where you died today, and the search understands coordinates like «45 60». Once you open it, red elites also show on the minimap."
 M.EN["Botín por jefe en la Enciclopedia: elige la banda y el jefe, o busca. En las bandas nuevas se llena solo con lo que cae en la tuya."] = "Loot by boss in the Encyclopedia: pick the raid and the boss, or search. In the new raids it fills in by itself with what drops in yours."
 M.EN["Lya: en el nivel 40 te ofrece el plan de tu primera montura y, si vas solo a una mazmorra, te da consejos para uno y el nivel del jefe que te ganó."] = "Lya: at level 40 she offers your first mount plan, and if you enter a dungeon alone she gives solo tips and the level of the boss that beat you."
+-- 1.8.3 (24): Estilo y sonido más corto
+M.EN["Más ajustes"] = "More settings"
+M.EN["El recorrido, el modo seguro, lo básico, revisar Alfa, acomodar la pantalla, pantalla limpia, la ventana, tus atajos y el resto de «Para leer mejor»."] = "The tour, safe mode, basics only, check Alfa, arrange the screen, clean screen, the window, your shortcuts and the rest of “For easier reading”."

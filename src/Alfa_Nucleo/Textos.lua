@@ -724,3 +724,18 @@ M.EN["Busco grupo para %s. ¡Susúrrame!"] = "LFG for %s. Whisper me!"
 M.EN["«Pedir grupo» escribe en tu chat"] = "«Ask for a group» writes in your chat"
 M.EN["En una misión de grupo, toca «Pedir grupo»: el mensaje queda en tu caja del chat y tú lo mandas con Intro."] = "On a group quest, tap «Ask for a group»: the message is left in your chat box and you send it with Enter."
 M.EN["Quedó en tu chat %d veces."] = "It was left in your chat %d times."
+-- 1.8.3 (21, 45): avisos que aprenden y el talento que sigue en la tarjeta de nivel
+M.EN["Dejo de avisarte de esto"] = "I'll stop telling you about this"
+M.EN["No tocaste «%s» tres veces seguidas. Ya no sale; queda en «Lo que me perdí»."] = "You didn't touch “%s” three times in a row. It won't show anymore; it stays in “What I missed”."
+M.EN["Volver a avisar"] = "Tell me again"
+M.EN["este aviso"] = "this notice"
+M.EN["Aplicar"] = "Apply"
+M.EN["sigue %s"] = "next: %s"
+
+-- 1.8.3 (47): PorVer.lua
+M.EN["Estás en una mazmorra: aprieta M para ver el plano de Alfa y dime en /alfa confirmar si te sirvió."] = "You are in a dungeon: press M to see Alfa's map and tell me in /alfa confirmar if it helped."
+M.EN["Con tu ventana de oficio abierta: desencanta tres cosas verdes o mejores y Alfa anota lo que sale."] = "With your profession window open: disenchant three green or better items and Alfa notes what comes out."
+M.EN["Vas en grupo: si alguien lleva una misión que tú puedes tomar, pídesela en Mis misiones (/alfa confirmar)."] = "You are in a group: if someone has a quest you can take, ask for it in My quests (/alfa confirmar)."
+M.EN["Vas en grupo: mira si distingues a cada quien por su color y dímelo en /alfa confirmar."] = "You are in a group: see if you can tell everyone apart by color and tell me in /alfa confirmar."
+-- 1.8.3 (oro): oro, el 40 y tus oficios
+M.EN["Lo que usas sin abrir su página: %s"] = "What you use without opening its page: %s"

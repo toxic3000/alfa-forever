@@ -118,7 +118,10 @@ PASO("PL1/PL3: Cocina 225 (Pesca 100): materiales por receta, los peces dicen d�
   local Or = Cr.Origen
   REVISA(type(Or) == "function", "sin OficiosCrear.Origen")
   if Or then
-    for _, id in ipairs({ SALMON, LANGOSTA, SERVIOLA }) do
+    -- 1.8.3 (28): un lobo vio en Forever que el pescadero 6807 vende la serviola (4603): ahora se compra, no solo se pesca
+    local t4603 = tostring(Or(ctx, SERVIOLA, {}))
+    REVISA(t4603:find("venden", 1, true), "la serviola (4603) ya la vende el pescadero 6807: " .. t4603)
+    for _, id in ipairs({ SALMON, LANGOSTA }) do
       local t = tostring(Or(ctx, id, {}))
       REVISA(t:find("pesca", 1, true) and t:find("Pesca", 1, true), "el origen de " .. id .. " no dice que se pesca ni con cuánta Pesca: " .. t)
     end
@@ -180,7 +183,8 @@ PASO("PL4: el tiempo y el % de la guía de Cocina salen de lo que falta", functi
   P.Pedir(true)
   local m = H.Estimado()
   print("Cocina 225, ≈ min:", tostring(m))
-  REVISA(m and m >= 30 and m <= 24 * 60, "75 puntos de Cocina con los peces por juntar: «≈ " .. tostring(m) .. " min»")
+  -- (1.8.3, 28: la serviola ya se compra, así que bajó el tiempo de juntar: de 30 a 5 min como mínimo)
+  REVISA(m and m >= 5 and m <= 24 * 60, "75 puntos de Cocina con los peces por juntar: «≈ " .. tostring(m) .. " min»")
   REVISA(type(H.Porcentaje) == "function" and H.Porcentaje() == 75, "el % de la guía de oficio no es por tu habilidad (225/300 = 75): " ..
     tostring(H.Porcentaje and H.Porcentaje()))
   -- Subir 10 puntos acorta el tiempo

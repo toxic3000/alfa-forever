@@ -896,7 +896,14 @@ end
 local function quitar(a)
 	local vivo = a.alfaVivo
 	a.alfaVivo = nil
-	if vivo then usoFin(a, a.alfaUsoComo or (a.alfaConX and "x") or (a.alfaConEsc and "esc") or "otro") end
+	if vivo then
+		local como = a.alfaUsoComo or (a.alfaConX and "x") or (a.alfaConEsc and "esc") or "otro"
+		-- 1.8.3 (21): cómo terminó, para que el tipo aprenda (N.AvisoAprendeFin)
+		local c = a.alfaAprende
+		a.alfaAprende = nil
+		if c and N.AvisoAprendeFin then N.Intentar("aprende.aviso", N.AvisoAprendeFin, c, como, a.alfaTitulo) end
+		usoFin(a, como)
+	end
 	-- 1.4.0 (81): se va suave (un desvanecido corto); sin animación, al instante.
 	if vivo and a:IsShown() and animaDeVerdad(a.salida) and not (InCombatLockdown and InCombatLockdown()) then
 		a:EnableMouse(false)
@@ -1793,6 +1800,16 @@ function K.Aviso(o)
 			o = N.AvisoCallado(o, clave)
 		end
 	end
+	-- 1.8.3 (21): un tipo que se fue solo o con la X tres veces seguidas ya no sale (N.AvisoAprende).
+	local claveAprende
+	if not pedido and not seguro and not juntado and prio > 1 and o.importante ~= "siempre" and N.AvisoAprende then
+		local r, c = N.AvisoAprende(o)
+		if r == "callado" then
+			if N.AvisoReciente then pcall(N.AvisoReciente, o, "callado") end
+			return false
+		end
+		claveAprende = c
+	end
 	-- 1.5.9: en «Tranquilo», lo que no urge sale uno cada rato; lo demás queda en
 	-- la campanita (N.TopeCalla, Momentos.lua). -> true, como si lo dijera Lya.
 	-- 1.7.8 (16): tope de avisos útiles (prioridad 3 o más) que no pediste: N.AVISOS_POR_MINUTO
@@ -1963,6 +1980,7 @@ function K.Aviso(o)
 	a.alfaConX = nil
 	a.alfaAlCerrar = o.alCerrar
 	a.alfaO = o -- 1.3.3: para «Te perdiste esto» (N.Perdido y ALFA_AVISO_PERDIDO)
+	a.alfaAprende, a.alfaTitulo = claveAprende, o.titulo -- 1.8.3 (21)
 	a.alfaPrioridad = prio
 	a.alfaTurno = (a.alfaTurno or 0) + 1
 	a.turno = a.alfaTurno
@@ -2018,6 +2036,7 @@ function K.Aviso(o)
 			return
 		end
 		a.alfaUsoComo = "solo" -- 1.7.9 (39)
+		if a.alfaLeido then a.alfaAprende = nil end -- 1.8.3 (21): lo leíste con el ratón: no es ignorado
 		perdido(a) -- se acabó su tiempo sin que lo tocaras
 		quitar(a)
 	end

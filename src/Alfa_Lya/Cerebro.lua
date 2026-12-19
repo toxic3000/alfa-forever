@@ -180,6 +180,7 @@ local LIBRES = {
 	-- 1.2.7: las mazmorras, los ánimos de racha, la salchicha y la despedida (Momentos.lua)
 	mazmorra = true, mazmorraSin = true, consuelo = true, racha = true, pideSalchicha = true,
 	gracias = true, graciasTotal = true, antesDeIrte = true, adios = true, adiosSin = true,
+	suRitmo = true, -- 1.8.3 (26): tu ritmo de ayer, una vez por día (SuRitmo.lua)
 }
 local function libre(id) return type(id) == "string" and LIBRES[id:match("^(%a+)") or ""] or false end
 
@@ -1225,6 +1226,8 @@ N.Evento("PLAYER_ENTERING_WORLD", function(_, esLogin, esRecarga)
 	end
 	local function saludoDeEntrada()
 		local nombre = nombreJugador()
+		-- 1.8.3 (26): una vez al día el saludo es un dato tuyo (SuRitmo.lua): reemplaza al de hoy, no se suma.
+		if M.SuRitmo and M.SuRitmo.Decir(llegada.corrio and { cara = "atenta", importante = true, alEntrar = true } or { salto = true }) then return end
 		if antes and reloj() - antes > 3 * 86400 then
 			decirDe("volver", { salto = true, acciones = N.ModuloPorId("inicio") and { { texto = L["Abrir Inicio"], fn = function() N.Abrir("inicio") end } } or nil }, nombre)
 		elseif llegada.corrio then

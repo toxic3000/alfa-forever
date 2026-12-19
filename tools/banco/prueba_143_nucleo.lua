@@ -417,7 +417,8 @@ local TECHOS = { -- «KB» del banco (lo que cuelga de su espacio), medidos al c
   -- de 10 a 33 KB, ya no se guarda en tu archivo)
   -- (1.7.3: Alfa_Bolsas pasa de 600 a 2000. Se mide con la ventana y sus casillas creadas, como después de la primera pelea:
   -- 1 615 KB, y la 1.7.2 igual medida da 1 569. Antes daba ~130 porque aquí nunca hay pelea; ahora se crean al entrar)
-  Alfa_Nucleo = 3600, Alfa_Bienvenida = 7000, Alfa_Inicio = 400, Alfa_Rutas = 2000, Alfa_Lya = 900, Alfa_Manada = 400,
+  -- (1.8.3: Alfa_Rutas pasa de 2000 a 2100. Pasó a 2001 con «Listo para el 40», el aviso de juntar en el camino y el menú de la flecha)
+  Alfa_Nucleo = 3600, Alfa_Bienvenida = 7000, Alfa_Inicio = 400, Alfa_Rutas = 2100, Alfa_Lya = 900, Alfa_Manada = 400,
   Alfa_Pesca = 500, Alfa_Bolsas = 2000, Alfa_Builds = 700, Alfa_Combate = 2100, Alfa_Comercio = 600, Alfa_Comodidades = 3900,
   Alfa_Curacion = 700, Alfa_Enciclopedia = 400, Alfa_Mazmorras = 500, Alfa_Mundo = 680, Alfa_Recoleccion = 1100, Alfa_Vista = 300,
 }

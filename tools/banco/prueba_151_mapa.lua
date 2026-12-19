@@ -335,8 +335,16 @@ end)
 
 ---------------------------------------------------------------------------
 PASO("5a. «Seguirme»: la vista te sigue y se apaga al arrastrar", function()
-  REVISA(F.BSeguir, "no está el botón «Seguirme»")
-  if not (F.BSeguir and V.Seguir and V.Vista) then return end
+  -- 1.8.3 (23): «Seguirme» ya no es un botón de la esquina: vive en el menú de «Más» (se abre y se busca ahí)
+  local K = AlfaNucleo.Kit
+  local menuAntes, opciones = K.Menu, nil
+  K.Menu = function(dueno, ops) opciones = ops end
+  if F.BAjustes then F.BAjustes:Click() end
+  K.Menu = menuAntes
+  local esta = false
+  for _, o in ipairs(opciones or {}) do if o.valor == "seguir" then esta = true end end
+  REVISA(esta, "no está «Seguirme» en el menú de «Más»")
+  if not (esta and V.Seguir and V.Vista) then return end
   local u0, v0, m0, x0, y0 = Geo.Jugador()
   V.Seguir(true)
   TIEMPO(1)

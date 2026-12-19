@@ -2810,7 +2810,7 @@ local function aviso(v, live)
 	if enRuta() then
 		local o = M.Hacer.Oferta and M.Hacer.Oferta()
 		return o and Rs.Sugerencia({ tono = "exito", icono = o.icono, clave = o.clave, titulo = o.texto,
-			uno = { o.si, o.alSi }, cerrar = o.alNo }) or nil
+			uno = { o.si, o.alSi }, cerrar = o.alNo }) or Rs.AvisoJuntar()
 	end
 	if not (M.Foco and M.Foco.Activo()) then
 		local d = Rs.Sugerencia(M.Grupo and M.Grupo.Aviso(v, live))
@@ -2824,6 +2824,11 @@ local function aviso(v, live)
 	-- 1.8.2 (9): «Ponle una tecla a este botón» (una vez; con una tecla libre).
 	do
 		local d = Rs.Sugerencia(Rs.AvisoTecla())
+		if d then return d end
+	end
+	-- 1.8.3 (18): lo que juntas a 1 minuto o menos de tu camino (también siguiendo una misión: ahí se pierde más oro)
+	do
+		local d = Rs.AvisoJuntar()
 		if d then return d end
 	end
 	-- 1.7.1: elegiste una misión: lo demás que hay por hacer espera a que la entregues.
@@ -2858,6 +2863,16 @@ local function aviso(v, live)
 	if d then return d end
 	-- 1.8.2 (6): sin paso cerca (o la guía se acabó), lo mejor de «Para ti», en la misma línea de siempre.
 	return Rs.Sugerencia(Rs.AvisoParaTi(v, live)) or nil
+end
+
+-- 1.8.3 (18): «+1 min: Hierro · Sumar» (Alfa_Recoleccion/EnElCamino.lua: solo con un oficio de recolección y a 1 min o
+-- menos de tu camino; un clic la suma, la X la calla un rato).
+function Rs.AvisoJuntar()
+	local Rc = rawget(_G, "AlfaRecoleccion")
+	if type(Rc) ~= "table" or type(Rc.EnElCamino) ~= "function" then return nil end
+	local ok, o = pcall(Rc.EnElCamino)
+	if not ok or type(o) ~= "table" then return nil end
+	return Rs.Sugerencia({ tono = "exito", icono = o.icono, clave = o.clave, titulo = o.texto, uno = { o.si, o.alSi }, cerrar = o.alNo })
 end
 
 -- 1.8.2 (9): una línea con una tecla libre para el botón del paso que más explica la fila (Comodidades/Botones.lua

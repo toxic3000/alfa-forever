@@ -369,6 +369,7 @@ end)
 
 step("Respaldos: la sección en Estilo y sonido", function()
   M.masCopias = true -- (1.7.9, 67: plegada bajo «Copias, perfiles y errores»: aquí, con «Más»)
+  M.masResto = true -- (1.8.3, 24: «Revisar Alfa» y lo demás van plegados bajo «Más ajustes»; a propósito)
   N.Abrir("bienvenida")
   T(2)
   local vista = M.vista

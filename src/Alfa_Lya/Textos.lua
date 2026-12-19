@@ -2369,6 +2369,9 @@ M.EN["Seguir el plan de la montura"] = "Follow the mount plan"
 M.EN["¡Ya puedes tener montura! ¿Te armo el plan? El oro, tu nivel y la flecha a tu entrenador."] = "You can have a mount now! Shall I set up the plan? The gold, your level and the arrow to your trainer."
 -- 1.7.9: lo nuevo para ti
 M.EN["Si vas solo a una mazmorra, te doy consejos para uno, y si un jefe te gana, te digo su nivel y el tuyo para que vuelvas a tiempo."] = "If you go into a dungeon alone, I give you tips for one, and if a boss beats you, I tell you its level and yours so you come back at the right time."
+-- 1.8.2 y 1.8.3: Lo nuevo para ti
+M.EN["«Su hora» te dice qué actividad te rinde más experiencia y oro por hora. Y te aviso de las zonas peligrosas antes de entrar."] = "\"Your hour\" tells you which activity gives you the most experience and gold per hour. And I warn you about dangerous zones before you enter."
+M.EN["Al entrar te cuento un dato de tu hora, una vez al día; y en Talentos te dejo macros listas para tu clase."] = "When you log in I tell you something about your hour, once a day; and in Talents I leave you ready-made macros for your class."
 -- 1.8.1: Lo nuevo para ti
 M.EN["¿No sabes qué hacer? En Misiones > Para ti te junto lo que más te conviene, con su zona y su premio. Dale a «Ir» y te llevo."] = "Not sure what to do? In Quests > For you I gather what suits you best, with its zone and reward. Hit «Go» and I'll take you."
 M.EN["Cuando te quedas quieto un rato, a veces bostezo; y de vez en cuando me rasco detrás de la oreja."] = "When you stay still for a while, I sometimes yawn; and now and then I scratch behind my ear."
@@ -2498,3 +2501,8 @@ M.EN["%d misiones listas para entregar"] = "%d quests ready to turn in"
 M.EN["Descubriste a %s"] = "You discovered %s"
 -- 1.8.0 (Voz.lua: varias misiones listas, con sus nombres)
 M.EN["%d listas: %s"] = "%d ready: %s"
+-- 1.8.3 (26): SuRitmo.lua
+M.EN["Ayer sacaste %s de experiencia en %s, lobo: tu mejor ritmo."] = "Yesterday you made %s experience in %s, wolf: your best pace."
+M.EN["Ayer sacaste %s de experiencia en %s, lobo."] = "Yesterday you made %s experience in %s, wolf."
+M.EN["La última vez sacaste %s de experiencia en %s, lobo: tu mejor ritmo."] = "Last time you made %s experience in %s, wolf: your best pace."
+M.EN["La última vez sacaste %s de experiencia en %s, lobo."] = "Last time you made %s experience in %s, wolf."

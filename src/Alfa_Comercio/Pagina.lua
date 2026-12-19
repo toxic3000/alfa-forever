@@ -752,6 +752,8 @@ local function bloqueSemana(padre)
 				N.Plural(s.compras, L["%d cosa"], L["%d cosas"]):format(s.compras), M.Dinero(s.comprado))
 			-- 1.7.0 (E8): lo que volvió sin venderse
 			if (s.vencidas or 0) > 0 then d.texto = d.texto .. " " .. N.Plural(s.vencidas, L["%d volvió sin venderse."], L["%d volvieron sin venderse."]) end
+			local debajo = M.LineaDebajo(s) -- 1.8.3 (42)
+			if debajo then d.texto = d.texto .. " " .. debajo .. "." end
 			d.estado = { texto = L["7 días"], tono = "neutro" }
 		end
 		self.Seccion:Set(L["Tu semana en la subasta"], { cuenta = #s.lista > 0 and #s.lista or nil })
@@ -762,7 +764,8 @@ local function bloqueSemana(padre)
 			local vendio = m.k == "v"
 			filas[i] = {
 				id = m.id, cantidad = m.q, nombre = m.n or L["Objeto"],
-				detalle = (vendio and L["Vendiste"] or L["Compraste"]) .. DOT .. M.Hace(m.t),
+				detalle = (vendio and L["Vendiste"] or L["Compraste"]) .. DOT .. M.Hace(m.t)
+					.. ((vendio and tonumber(m.v)) and (DOT .. format(L["Alfa decía ~%s"], M.Dinero(m.v))) or ""), -- 1.8.3 (42)
 				chip = vendio and L["Venta"] or L["Compra"], tono = vendio and "exito" or "neutro",
 				valor = (vendio and "+" or "-") .. M.Dinero(m.c or 0),
 			}

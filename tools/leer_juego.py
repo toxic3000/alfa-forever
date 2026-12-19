@@ -802,7 +802,7 @@ def parte_aprendido(c: dict, raiz: pathlib.Path) -> list:
     try:
         import json
         import aprende
-        todo = {k: {} for k in ("misiones", "pnj", "objetos_mundo", "botin", "roles", "criaturas", "vende", "zonas", "mazmorras", "encuentros", "bandos")}
+        todo = aprende.todo_vacio()  # 1.8.3 (28): la lista de claves es de aprende.py (antes, copiada aquí: KeyError)
         aprende.sumar(todo, {"m": a.get("m"), "p": a.get("p"), "o": a.get("o"), "b": a.get("b"), "bando": None, "mazmorras": c.get("mazmorras")})
         nuevo, ya = aprende.salida(todo), json.loads((raiz / "tools" / "aprendido.json").read_text(encoding="utf-8"))
         faltan = {k: len(set(map(str, nuevo.get(k) or {})) - set(ya.get(k) or {})) for k in ("misiones", "pnj", "objetos_mundo", "botin", "mazmorras")}

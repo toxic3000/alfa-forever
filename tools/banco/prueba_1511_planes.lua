@@ -1,4 +1,7 @@
 -- banco: BANCO_FIEL=1
+-- 1.8.3 (48): esta escena termina con la ventana de Ajustes a medio fundido (alfa 0, sin correr los relojes):
+-- lo que nunca debe pasar no puede juzgar el ratón en ese instante.
+-- banco: BANCO_NUNCA=raton
 -- Prueba de la 1.5.11: Planes, «la misma página, menos cosas».
 --
 -- Toxic: «siento que está algo rebuscada, sobre todo el tema de los planes». La junta de modelos coincidió en

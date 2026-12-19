@@ -1557,8 +1557,15 @@ mostrarResumen = function()
 	if type(B) == "table" and type(B.SiguienteTalento) == "function" and not (N.Ajuste and N.Ajuste("builds.aviso") == false) then
 		local ok, s = pcall(B.SiguienteTalento)
 		if ok and type(s) == "table" and s.ahora and (tonumber(s.libres) or 0) > 0 then
-			items[#items + 1] = { clave = "talento", texto = N.Plural(s.libres, L["%d punto de talento"], L["%d puntos de talento"]),
-				boton = { texto = L["Ver talentos"], alClic = function() if B.Abrir then B.Abrir() end end } }
+			-- 1.8.3 (45): dice qué talento sigue en tu plan y, con «Aplicar», lo pones sin abrir Talentos
+			-- (el mismo diálogo de Talentos: vista previa, fuera de combate). Sin «Aplicar» disponible, «Ver talentos».
+			local cual = type(s.nombre) == "string" and not secreto(s.nombre) and s.nombre ~= "" and s.nombre or nil
+			local texto = N.Plural(s.libres, L["%d punto de talento"], L["%d puntos de talento"])
+			if cual then texto = texto .. " (" .. format(L["sigue %s"], cual) .. ")" end
+			local aplicar = type(B.Aplicar) == "function"
+			items[#items + 1] = { clave = "talento", texto = texto,
+				boton = aplicar and { texto = L["Aplicar"], alClic = function() B.Aplicar() end }
+					or { texto = L["Ver talentos"], alClic = function() if B.Abrir then B.Abrir() end end } }
 			N.Anotar("talento:" .. lv)
 		end
 	end
@@ -1937,18 +1944,105 @@ function N.AvisoCallado(o, c)
 	return nuevo
 end
 
+-- 1.8.3 (21): avisos que aprenden. Un TIPO de aviso (su id, o su título sin números)
+-- que se va solo o con la X tres veces seguidas deja de salir: queda en «Lo que me
+-- perdí». Una sola vez se dice que pasó y cómo volverlo; tocarlo (un botón, un clic)
+-- vuelve a contar desde cero. Nunca se callan el peligro, lo urgente, lo importante,
+-- lo que pediste ni lo que lleva un botón seguro. Se guarda en tu cuenta (kit.aprendidos).
+N.IGNORADOS_PARA_CALLAR = 3
+local function tipoAviso(o)
+	local id = o.id
+	if id == nil then id = o.clave end
+	if id ~= nil then return "id:" .. tostring(id) end
+	local t = type(o.titulo) == "string" and not secreto(o.titulo) and o.titulo or ""
+	t = N.Normalizar and N.Normalizar(t) or t
+	t = t and (t:gsub("%d+", "#")) or ""
+	-- 1.8.3: esta clave se GUARDA en tu cuenta: solo letras sin acento (N.Normalizar puede dejar a medias una «é»; un texto
+	-- con UTF-8 roto no se puede volcar ni respaldar). Los acentos se van igual siempre, así que la clave sigue siendo la misma.
+	t = t:gsub("[\128-\255]", "")
+	return t ~= "" and ("t:" .. t) or nil
+end
+local function sinAprender(o, prio)
+	if o.aprende == false or o.pedido == true or o.alfaPedido or o.importante or o.tono == "peligro" then return true end
+	if o.tope == false or (prio or 3) <= 2 or o.alfaCallado or o.alfaPreguntaCallar then return true end
+	if type(o.accion) == "table" and o.accion.seguro then return true end
+	if type(o.acciones) == "table" then
+		for _, b in ipairs(o.acciones) do if type(b) == "table" and b.seguro then return true end end
+	end
+	return false
+end
+local function aprendidos()
+	local d = N.Datos and N.Datos("kit")
+	if not d then return nil end
+	if type(d.aprendidos) ~= "table" then d.aprendidos = {} end
+	return d.aprendidos
+end
+-- -> "callado" (no sale; ya quedó en «Lo que me perdí») o "sale", clave
+function N.AvisoAprende(o)
+	if type(o) ~= "table" then return "sale" end
+	local prio = prioridadAviso(o)
+	if sinAprender(o, prio) then return "sale" end
+	local c = tipoAviso(o)
+	local t = c and aprendidos()
+	if not t then return "sale" end
+	local r = t[c]
+	if r and r.callado then
+		r.seguidos = (r.seguidos or 0)
+		pcall(N.Perdido, N.ConVida({ titulo = o.titulo, texto = o.texto, icono = o.icono or (o.lobo and "ic-lobo") or nil,
+			origen = "aprendido", accion = type(o.accion) == "table" and o.accion or (type(o.acciones) == "table" and o.acciones[1]) or nil,
+			pagina = o.pagina }, o))
+		return "callado", c
+	end
+	return "sale", c
+end
+-- Cómo terminó un aviso que salió: "toco" (lo usaste) reinicia; "solo" o "x" suman.
+function N.AvisoAprendeFin(c, como, titulo)
+	local t = c and aprendidos()
+	if not t then return end
+	local r = t[c]
+	if como == "toco" then
+		if r and not r.callado then t[c] = nil end
+		return
+	end
+	if como ~= "solo" and como ~= "x" then return end
+	if r and r.callado then return end
+	r = r or {}
+	t[c] = r
+	r.seguidos = (r.seguidos or 0) + 1
+	if not secreto(titulo) and type(titulo) == "string" then r.titulo = titulo end
+	if r.seguidos < N.IGNORADOS_PARA_CALLAR then return end
+	r.callado = true
+	local nombre = r.titulo or L["este aviso"]
+	if K and K.Aviso then
+		K.Aviso({ titulo = L["Dejo de avisarte de esto"], icono = "ic-aviso", pedido = true, lya = false, aprende = false, duracion = 15,
+			texto = format(L["No tocaste «%s» tres veces seguidas. Ya no sale; queda en «Lo que me perdí»."], nombre),
+			acciones = { { texto = L["Volver a avisar"], alClic = function() N.Reactivar(c) end } } })
+	end
+end
+function N.AvisosAprendidos()
+	local t, n = aprendidos(), 0
+	for _, r in pairs(t or {}) do if r.callado then n = n + 1 end end
+	return n
+end
+
 function N.Reactivar(c)
-	if c ~= nil then repetidos[c] = nil end
+	if c ~= nil then
+		repetidos[c] = nil
+		local t = aprendidos() -- 1.8.3 (21)
+		if t then t[c] = nil end
+	end
 	if refrescarCentro then pcall(refrescarCentro) end
 end
 function N.ReactivarTodos()
 	repetidos = {}
+	local t = aprendidos() -- 1.8.3 (21)
+	if t then for c in pairs(t) do t[c] = nil end end
 	if refrescarCentro then pcall(refrescarCentro) end
 end
 function N.Callados()
 	local n = 0
 	for _, r in pairs(repetidos) do if r.callado then n = n + 1 end end
-	return n
+	return n + (N.AvisosAprendidos and N.AvisosAprendidos() or 0)
 end
 
 ---------------------------------------------------------------------------

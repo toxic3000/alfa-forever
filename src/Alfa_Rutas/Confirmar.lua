@@ -619,6 +619,8 @@ local function responder(e)
 end
 
 local function armar()
+	-- 1.8.3 (47): quien abre esta lista una vez quiere que Alfa le diga, callada, dónde ver lo que falta (N.PorVer)
+	datos().abierto = true
 	v = K.Ventana({ nombre = "AlfaConfirmarVentana", titulo = L["Confirma en el juego"], icono = "ic-exito",
 		subtitulo = L["Lo que solo se confirma jugando: una por una"], ancho = ANCHO, alto = ALTO, desplazar = true })
 	local c = v.Cuerpo

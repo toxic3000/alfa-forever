@@ -554,11 +554,15 @@ function Ll.ZonaConLugares(cosa, op)
 end
 
 -- La zona y la ruta: -> true, zona | false, motivo
+-- 1.8.3 (16): «Llévame» sale de los puntos del mapa y de otras ventanas, casi nunca de la página de Juntar.
+if N.Uso and N.Uso.Declarar then N.Uso.Declarar("recoleccion", { "llevame", "en el camino" }) end
+
 function Ll.Llevar(cosa, op)
 	if type(cosa) == "string" and not grupo(cosa) then cosa = Ll.Buscar(cosa) end
 	local pd = Ll.Pedido(cosa)
 	if not pd then return false, "nodo" end
 	if InCombatLockdown and InCombatLockdown() then return false, "combate" end
+	if N.Uso and N.Uso.Fuera then N.Intentar("uso.recoleccion", N.Uso.Fuera, "recoleccion", "llevame") end
 	op = op or {}
 	op.claves, op.anfitriones = pd.claves, pd.anfitriones
 	-- (O60: los puntos de la base; R55: lo de AlfaDatos, si ya está cargado: no se carga por esto)

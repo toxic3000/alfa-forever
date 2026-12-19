@@ -117,32 +117,32 @@ function Fl.Opciones()
 		op[#op + 1] = { valor = function() if V.VolverALaGuia then V.VolverALaGuia() end end, texto = L["Volver a la guía"], icono = "ic-guia", uso = "volverGuia" }
 	end
 	if M.IrMision then
-		op[#op + 1] = { valor = function() M.IrMision.MasCerca() end, texto = L["La misión más cerca"], icono = "ic-misiones", uso = "masCerca" }
+		op[#op + 1] = { valor = function() M.IrMision.MasCerca() end, texto = L["La misión más cerca"], icono = "ic-misiones", uso = "masCerca", mas = true }
 	end
 	-- 1.7.9 (31): elegir cuál, sin abrir la ventana
 	local tm = Fl.OpcionMisiones(marco())
-	if tm then tm.uso = "misiones" op[#op + 1] = tm end
+	if tm then tm.uso = "misiones" tm.mas = true op[#op + 1] = tm end
 	local Ca = M.ListaAviso
 	local listas = 0
 	if Ca then for _ in pairs(Ca.Listas()) do listas = listas + 1 end end
 	if listas >= 2 and N.Ajuste(M.ID .. ".vueltaEntregar") ~= false then
-		op[#op + 1] = { valor = function() M.EntregarListas() end, texto = format(L["Entregar lo listo (%d)"], listas), icono = "ic-misiones", uso = "entregar" }
+		op[#op + 1] = { valor = function() M.EntregarListas() end, texto = format(L["Entregar lo listo (%d)"], listas), icono = "ic-misiones", uso = "entregar", mas = true }
 	end
 	-- 1.5.9: un solo «Llévame a…» (los lugares de cerca; su última fila abre las ciudades y zonas).
 	if M.Cerca then
-		op[#op + 1] = { valor = function() M.Cerca.Menu(marco()) end, texto = L["Llévame a…"], icono = "ic-huella", uso = "llevame" }
+		op[#op + 1] = { valor = function() M.Cerca.Menu(marco()) end, texto = L["Llévame a…"], icono = "ic-huella", uso = "llevame", mas = true }
 	elseif M.Viaje and N.Ajuste(M.ID .. ".llevame") ~= false then
-		op[#op + 1] = { valor = function() M.Viaje.Abrir() end, texto = L["Llévame a…"], icono = "ic-huella", uso = "llevame" }
+		op[#op + 1] = { valor = function() M.Viaje.Abrir() end, texto = L["Llévame a…"], icono = "ic-huella", uso = "llevame", mas = true }
 	end
 	-- 1.4.3 (31): el circuito de la zona a un clic (Circuito.lua).
 	if M.Circuito and N.Ajuste(M.ID .. ".circuito") ~= false then
-		op[#op + 1] = { valor = function() M.Circuito.Ahora() end, texto = L["Misiones cerca"], icono = "ic-ruta", uso = "circuito" }
+		op[#op + 1] = { valor = function() M.Circuito.Ahora() end, texto = L["Misiones cerca"], icono = "ic-ruta", uso = "circuito", mas = true }
 	end
 	-- 1.4.3 (36): el camino pensado a pie o en montura (Montura.lua); el clic pasa al siguiente modo.
 	local Mt = M.Montura
 	if Mt then
 		local sig = Mt.Siguiente()
-		op[#op + 1] = { valor = function() Mt.Cambiar(sig, true) end, icono = "ic-flecha", uso = "camino",
+		op[#op + 1] = { valor = function() Mt.Cambiar(sig, true) end, icono = "ic-flecha", uso = "camino", mas = true,
 			texto = format(L["Camino: %s"], L[Mt.NOMBRE[Mt.Modo()]]) }
 	end
 	if M.Rastreador and M.Rastreador.VerEnMapa then
@@ -151,7 +151,7 @@ function Fl.Opciones()
 	op[#op + 1] = { separador = true }
 	local Vr = N.Viaje
 	if Vr and type(Vr.RestablecerFlecha) == "function" and N.Ajuste("nav.arrowPos") ~= nil then
-		op[#op + 1] = { valor = function() Vr.RestablecerFlecha() end, texto = L["Devolver la flecha a su lugar"], icono = "ic-ventana", uso = "restablecer" }
+		op[#op + 1] = { valor = function() Vr.RestablecerFlecha() end, texto = L["Devolver la flecha a su lugar"], icono = "ic-ventana", uso = "restablecer", mas = true }
 	end
 
 	op[#op + 1] = { valor = esconder, texto = L["Esconder la flecha"], icono = "ic-cerrar", uso = "esconder" }
@@ -160,6 +160,36 @@ function Fl.Opciones()
 		if o.uso and type(o.valor) == "function" then o.valor = contar(o.uso, o.valor) end
 	end
 	return op
+end
+
+-- 1.8.3 (22): el menú a la vista deja lo que importa (otro lugar, saltar este tramo, por aquí no, volver a
+-- la guía, ver en el mapa, esconderla) y lo demás va en «Más ›». Fl.Opciones() sigue trayendo todo (lo que
+-- cada opción hace y su `mas`); lo que se ve lo arma Fl.Vista().
+--   Fl.Vista() -> opciones a la vista (con «Más ›» al final si hay más)     Fl.OpcionesMas() -> las de «Más»
+function Fl.OpcionesMas()
+	local mas = {}
+	for _, o in ipairs(Fl.Opciones()) do if o.mas then mas[#mas + 1] = o end end
+	return mas
+end
+function Fl.Vista()
+	local vista, mas = {}, 0
+	for _, o in ipairs(Fl.Opciones()) do
+		if o.mas then
+			mas = mas + 1
+		elseif not o.separador then
+			vista[#vista + 1] = o
+		end
+	end
+	if mas > 0 then
+		vista[#vista + 1] = { texto = L["Más"] .. " \226\128\186", icono = "ic-lista", valor = function()
+			if InCombatLockdown and InCombatLockdown() then return end
+			local f = marco()
+			if f and K and K.Menu then
+				K.Menu(f, Fl.OpcionesMas(), nil, function(fn) if type(fn) == "function" then fn() end end, 220)
+			end
+		end }
+	end
+	return vista
 end
 
 -- 1.7.9 (31): para cambiar de misión abrías Mis misiones (76 veces). «Tus misiones ›» abre otro menú en el mismo
@@ -209,7 +239,7 @@ function Fl.Menu()
 	local f = marco()
 	if not (f and K and K.Menu) then return false end
 	Fl.Uso("menu")
-	K.Menu(f, Fl.Opciones(), nil, function(fn) if type(fn) == "function" then fn() end end, 220)
+	K.Menu(f, Fl.Vista(), nil, function(fn) if type(fn) == "function" then fn() end end, 220)
 	return true
 end
 
@@ -220,6 +250,27 @@ function Fl.Globo()
 		GameTooltip:AddLine(L["Clic derecho: más opciones."], r, g, b)
 		GameTooltip:Show()
 	end
+end
+
+-- 1.8.3 (22): Lya lo dice una vez, la primera vez que la flecha te lleva lejos (más de 3 min).
+Fl.LEJOS_SEGUNDOS = 180
+function Fl.EnsenarLejos(segundos)
+	local d = N.Datos and N.Datos(M.ID)
+	if not d or d.menuFlechaDicho or type(segundos) ~= "number" or segundos < Fl.LEJOS_SEGUNDOS then return false end
+	d.menuFlechaDicho = true
+	M.Aviso(L["La flecha tiene más"], L["Clic derecho en la flecha: otro lugar, saltar este tramo o esconderla. Lo demás está en «Más»."], {
+		icono = "ic-flecha", duracion = 14, id = "rutas.menuFlecha" })
+	return true
+end
+if N.Escuchar then
+	N.Escuchar("ALFA_VIAJE_RUTA", function()
+		N.Despues(2, function()
+			local V = N.Viaje
+			if not (V and V.UltimaMuestra) then return end
+			local _, _, _, seg = V.UltimaMuestra()
+			Fl.EnsenarLejos(seg)
+		end)
+	end)
 end
 
 local enganchada = false

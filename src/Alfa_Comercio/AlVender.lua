@@ -112,7 +112,7 @@ function Av.Tarjeta(donde, r)
 	if donde == "comerciante" and co.n > 0 then
 		d.accion = { texto = format(L["Vender lo del comerciante (%s)"], M.Dinero(co.valor)), alClic = function() Av.Vender() end }
 	end
-	d.acciones = { { texto = L["Ver qué vender"], alClic = function() N.Abrir(M.ID) end } }
+	d.acciones = { { texto = L["Ver qué vender"], alClic = function() Av.Uso("ver") N.Abrir(M.ID) end } }
 	return d
 end
 
@@ -132,6 +132,12 @@ local function casillas(ids)
 	return out
 end
 
+-- 1.8.3 (16): lo que haces con la tarjeta no pasa en la página de Comercio: se anota donde ocurre.
+if N.Uso and N.Uso.Declarar then N.Uso.Declarar("comercio", { "tarjeta · vender", "tarjeta · ver" }) end
+function Av.Uso(que)
+	if N.Uso and N.Uso.Fuera then N.Intentar("uso.comercio", N.Uso.Fuera, "comercio", "tarjeta · " .. que) end
+end
+
 function Av.Vender()
 	local C = rawget(_G, "AlfaComodidades")
 	if not (C and type(C.Vender) == "function") or not abierto.comerciante or enCombate() then return false end
@@ -141,6 +147,7 @@ function Av.Vender()
 	end
 	local l = casillas(Av.Reparto().comerciante.ids)
 	if #l == 0 then return false end
+	Av.Uso("vender")
 	return C.Vender(l, { motivo = "comercio" }) and true or false
 end
 
