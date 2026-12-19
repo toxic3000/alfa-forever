@@ -67,12 +67,15 @@ local function sumar(t, id, nombre, cantidad, valor)
 	end
 end
 
+local seguroListo -- 1.8.4 (momentos, 6): lo de ParaVender, pensado en el cuadro anterior (Av.Preparar)
 function Av.Reparto()
 	local datos, tot = M.AnalizarBolsas()
 	local function nuevo() return { n = 0, valor = 0, nombres = {}, ids = {} } end
 	local r = { total = tot and tot.consejo or 0, comerciante = nuevo(), subasta = nuevo(), oficio = nuevo() }
 	local B = rawget(_G, "AlfaBolsas")
-	local seguro = B and llamar(B.ParaVender, true)
+	local seguro = seguroListo
+	seguroListo = nil
+	if seguro == nil then seguro = B and llamar(B.ParaVender, true) end
 	if type(seguro) == "table" then
 		for _, g in ipairs(seguro) do
 			if not g.chatarra and (g.valor or 0) > 0 then sumar(r.comerciante, g.id, g.nombre, g.cantidad, g.valor) end
@@ -180,6 +183,17 @@ local function aUnClic(d)
 		sirve = "comercio.alVender" })
 end
 
+-- 1.8.4 (momentos, 6): el reparto son dos cálculos de ~8 y ~20 ms (tus bolsas, y lo que Bolsas ve seguro de vender) y la tarjeta: cada uno en su cuadro.
+function Av.Preparar(luego)
+	M.AnalizarBolsas()
+	local B = rawget(_G, "AlfaBolsas")
+	if not (B and B.ParaVender) or not (N.Despues and luego) then return luego and luego() end
+	N.Despues(0.05, function()
+		seguroListo = llamar(B.ParaVender, true)
+		N.Despues(0.05, luego) -- (y la tarjeta, en el siguiente)
+	end)
+end
+
 function Av.Mostrar(donde)
 	if not encendido() or enCombate() or visita.dicha or not abierto[donde] then return nil end
 	if not (K and K.Aviso) then return nil end
@@ -211,7 +225,12 @@ local function alAbrir(donde)
 	if not encendido() then return end
 	N.Una("comercio.alVender", Av.ESPERA, function()
 		if not abierto[donde] or enCombate() then return end
-		N.AlLibre("comercio.alVender", function() Av.Mostrar(donde) end, "importante", { caduca = Av.CADUCA })
+		N.AlLibre("comercio.alVender", function()
+			Av.Preparar(function()
+				if abierto[donde] and not enCombate() then Av.Mostrar(donde) end
+				seguroListo = nil
+			end)
+		end, "importante", { caduca = Av.CADUCA })
 	end)
 end
 

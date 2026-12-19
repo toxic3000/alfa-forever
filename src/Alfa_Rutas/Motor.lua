@@ -179,15 +179,24 @@ end
 function G.Ficha(id) return catalogo[id] end
 
 -- El nombre de la guía: el suyo (texto de Alfa) o su zona y sus niveles, del juego.
+-- 1.8.4 (momentos, 2): el título se arma una vez por guía. G.Actual lo pedía en CADA llamada (y G.Omitido, G.Estado... llaman a
+-- G.Actual por paso: abrir tus bolsas llenas recorría 400 pasos y le preguntaba su nombre al mapa del juego 400 veces).
+-- Solo se guarda si el juego dio el nombre de la zona (si no, «Tu ruta» y se vuelve a preguntar).
+local titulos = {}
 function G.Titulo(id)
 	local f = catalogo[id]
 	if not f then return nil end
 	if f.titulo then return f.titulo end
+	local t = titulos[id]
+	if t and t.f == f then return t.texto end
 	local Cl = N.Cliente
 	local zona = f.zona and Cl and Cl.NombreMapa and Cl.NombreMapa(f.zona) or nil
-	if type(zona) ~= "string" or zona == "" then zona = L["Tu ruta"] end
-	if f.desde and f.hasta then return format("%s · %d-%d", zona, f.desde, f.hasta) end
-	return zona
+	local sabida = type(zona) == "string" and zona ~= ""
+	if not sabida then zona = L["Tu ruta"] end
+	local texto = zona
+	if f.desde and f.hasta then texto = format("%s · %d-%d", zona, f.desde, f.hasta) end
+	if sabida or not f.zona then titulos[id] = { f = f, texto = texto } end
+	return texto
 end
 
 -- ¿Le sirve esta guía a tu personaje (facción, raza, clase)?

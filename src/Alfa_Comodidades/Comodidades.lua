@@ -249,9 +249,24 @@ N.Escuchar("SETTING_CHANGED", function(path)
 	end
 end)
 
+-- 1.8.4 (momentos, 5): las ~40 partes (chat, mapa, bolsas, barras...) ya no se arman todas en el mismo cuadro de PLAYER_LOGIN
+-- (77 ms en una PC lenta, la mitad de todo lo que Alfa hace al entrar): unas 6 ms por cuadro, en el mismo orden. Con
+-- BANCO_COMODIDADES_JUNTAS (el banco) o sin N.PorPedazos, de un jalón como antes.
 N.AlConectar(function()
 	M.conectadas = true -- (1.7.2: hasta aquí el cambio de aspecto no las toca: Estilo.lua)
-	for i = 1, #partes do M.Seguro(partes[i].fn) end
+	if not N.PorPedazos or rawget(_G, "BANCO_COMODIDADES_JUNTAS") then
+		for i = 1, #partes do M.Seguro(partes[i].fn) end
+		return
+	end
+	local i = 0
+	N.PorPedazos(function()
+		local t0 = debugprofilestop and debugprofilestop() or 0
+		while i < #partes do
+			i = i + 1
+			M.Seguro(partes[i].fn)
+			if debugprofilestop and debugprofilestop() - t0 >= 6 then return true end
+		end
+	end)
 end)
 
 ---------------------------------------------------------------------------
