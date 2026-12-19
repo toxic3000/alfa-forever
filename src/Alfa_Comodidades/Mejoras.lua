@@ -280,7 +280,7 @@ local function marcarTienda()
 		if type(b) == "table" then
 			local enlace
 			if on and type(link) == "function" then
-				local ok, l = pcall(link, (pag - 1) * porPag + i)
+				local ok, l = N.Intentar("comodidades.mejoras", link, (pag - 1) * porPag + i)
 				enlace = ok and N.Leer(l) or nil
 			end
 			if on and Mj.Flecha(enlace) then flechaDe(b):Show() elseif flechas[b] then flechas[b]:Hide() end
@@ -316,7 +316,7 @@ local function marcarBotin()
 			local enlace
 			local ranura = b.slot or (b.GetID and b:GetID())
 			if on and ranura and type(enlaceDe) == "function" and b.IsShown and b:IsShown() then
-				local ok, l = pcall(enlaceDe, ranura)
+				local ok, l = N.Intentar("comodidades.mejoras", enlaceDe, ranura)
 				enlace = ok and N.Leer(l) or nil
 			end
 			if on and Mj.Flecha(enlace) then flechaDe(b):Show() elseif flechas[b] then flechas[b]:Hide() end

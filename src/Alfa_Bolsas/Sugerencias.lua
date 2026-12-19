@@ -210,7 +210,7 @@ local function analizar()
 			if conocido == nil and not g.sinValor then
 				sinPrecio = sinPrecio + 1
 				local Cl = N.Cliente
-				if Cl and Cl.PedirObjeto then pcall(Cl.PedirObjeto, g.id) end
+				if Cl and Cl.PedirObjeto then N.Intentar("bolsas.sugerencias", Cl.PedirObjeto, g.id) end
 			end
 			-- 1.5.7 (P1): lo gris (o la basura marcada, común o menos) que el
 			-- comerciante no compra: solo sirve tirarlo y no pierdes nada. Va primero.

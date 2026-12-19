@@ -181,21 +181,40 @@ end
 -- cada una; 150 ms por 200 objetos). Ahora la lista ya ordenada se guarda mientras nada cambie (la misma lista de
 -- cada personaje, con el mismo largo y la misma hora de lectura) y no pase de un minuto.
 local cacheTodas
+-- La «firma»: por cada personaje con lista, su lista (la misma tabla), su largo y su hora de lectura; más el minuto y
+-- quién eres. Se compara pieza por pieza (sin pasar tablas ni números por texto, que en una mazmorra con secretos no
+-- se puede ordenar).
 local function firmaTodas(ahora)
-	local partes = { M.ClavePersonaje(), math.floor(ahora / 60) }
+	local claves = {}
 	for clave, s in pairs(raiz()) do
-		if type(s) == "table" and type(s.lista) == "table" then
-			partes[#partes + 1] = clave .. tostring(s.lista) .. #s.lista .. "/" .. tostring(s.t)
-		end
+		if type(clave) == "string" and type(s) == "table" and type(s.lista) == "table" then claves[#claves + 1] = clave end
 	end
-	table.sort(partes, function(a, b) return tostring(a) < tostring(b) end)
-	return table.concat(partes, "|")
+	table.sort(claves)
+	-- Con secretos (una mazmorra de Forever) no se puede comparar quién eres: sin caché, como antes.
+	local yo, minuto = M.ClavePersonaje(), N.Leer and N.Leer(ahora)
+	if N.Secreto(yo) or N.Secreto(ahora) or type(minuto) ~= "number" then return nil end
+	local firma = { yo = yo, minuto = math.floor(minuto / 60), n = #claves }
+	for i, clave in ipairs(claves) do
+		local s = raiz()[clave]
+		firma[i] = { clave = clave, lista = s.lista, largo = #s.lista, t = s.t }
+	end
+	return firma
+end
+
+local function mismaFirma(a, b)
+	if not (a and b) or a.yo ~= b.yo or a.minuto ~= b.minuto or a.n ~= b.n then return false end
+	for i = 1, a.n do
+		local x, y = a[i], b[i]
+		if x.clave ~= y.clave or x.lista ~= y.lista or x.largo ~= y.largo or x.t ~= y.t then return false end
+	end
+	return true
 end
 
 function Su.Todas()
 	local ahora = M.Ahora()
 	local firma = firmaTodas(ahora)
-	if cacheTodas and cacheTodas.firma == firma then return cacheTodas.out end
+	if not firma then return Su.TodasNuevas() end
+	if cacheTodas and mismaFirma(cacheTodas.firma, firma) then return cacheTodas.out end
 	local out = Su.TodasNuevas()
 	cacheTodas = { firma = firma, out = out }
 	return out

@@ -181,7 +181,7 @@ Pruebas que lo usan (31): `prueba_156_combate.lua`, `prueba_178_globos.lua`, `pr
 - `Ventana.lua` — la ventana del medidor de daño
 - `VieneUno.lua` — «Viene uno más» (1.8.2, mejora 12)
 
-### `src/Alfa_Comercio/` — 42 archivos. 14.081 líneas
+### `src/Alfa_Comercio/` — 42 archivos. 14.100 líneas
 Pruebas que lo usan (71): `prueba_183_valor_enemigo.lua`, `prueba_183_ventas_a_cuanto.lua`, `prueba_184_comerciante.lua`, `prueba_187_confirmar_solo.lua`, `prueba_187_correo_vence.lua`, `prueba_187_en_su_ventana.lua`, `prueba_187_precios_texto.lua`, `prueba_187_subasta_200.lua` y más
 
 - `AlVender.lua` — qué vender, en el momento (1.7.0, E7)

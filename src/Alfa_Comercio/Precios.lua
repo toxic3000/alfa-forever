@@ -309,7 +309,7 @@ function M.CerrarDatos()
 	end
 	return n
 end
-N.Evento("PLAYER_LOGOUT", function() pcall(M.CerrarDatos) end)
+N.Evento("PLAYER_LOGOUT", function() N.Intentar("comercio.precios", M.CerrarDatos) end)
 
 function M.Datos()
 	local d = N.Datos(M.ID)

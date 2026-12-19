@@ -483,13 +483,13 @@ function Bz.AvisarAlEntrar()
 	end
 	return true
 end
-N.Evento("PLAYER_ENTERING_WORLD", function() N.Una("comercio.buzonVenceEntrar", 30, function() pcall(Bz.AvisarAlEntrar) end) end)
+N.Evento("PLAYER_ENTERING_WORLD", function() N.Una("comercio.buzonVenceEntrar", 30, function() N.Intentar("comercio.buzon", Bz.AvisarAlEntrar) end) end)
 
 function Bz.RevisarVence()
 	if not M.Ajuste("buzonVence") or enCombate() then return end
 	if cuantas() == 0 then return end
 	avisoVisto = true
-	pcall(Bz.Apuntar) -- 1.8.7 (C5)
+	N.Intentar("comercio.buzon", Bz.Apuntar) -- 1.8.7 (C5)
 	local n, menor, valor, hoy = Bz.Vencen()
 	if n == 0 or not (K and K.Aviso) then return end
 	local titulo = n == 1 and L["Una carta con objetos vence pronto"] or format(L["%d cartas con objetos vencen pronto"], n)
