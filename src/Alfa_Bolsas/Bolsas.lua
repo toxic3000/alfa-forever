@@ -135,6 +135,34 @@ function M.GuardaLaGuia(id)
 	local C = M.Comodidades()
 	return C and type(C.LoProtege) == "function" and C.LoProtege("guia", id) or false
 end
+-- 1.8.5 (encontrar 7): un objeto de misión que ya no le sirve a ninguna. Todas las misiones que lo piden (los datos de
+-- Alfa, AlfaDatos.PideObjeto) ya las entregaste y ninguna está en tu registro, ni se repite. Hasta aquí esas cosas
+-- se quedaban en las bolsas para siempre (el candado de «misión» no las dejaba vender ni tirar, y nadie las
+-- ofrecía). Sin los datos de Alfa a la mano, o en pelea, nadie sobra: nunca los carga. Se guarda la respuesta por
+-- objeto hasta que tu registro cambia.
+local sobraMision = {}
+local function olvidarSobra() sobraMision = {} if M.Sugerencias and M.Sugerencias.Invalidar then M.Sugerencias.Invalidar() end end
+for _, ev in ipairs({ "QUEST_ACCEPTED", "QUEST_TURNED_IN", "QUEST_REMOVED" }) do N.Evento(ev, olvidarSobra) end
+function M.SobraDeMisiones(id)
+	id = tonumber(id)
+	if not id then return false end
+	local c = sobraMision[id]
+	if c ~= nil then return c end
+	local AD = rawget(_G, "AlfaDatos")
+	local Cl = N.Cliente
+	if not (type(AD) == "table" and AD.PideObjeto and AD.IndicesListos and Cl and Cl.EnMision and Cl.MisionHecha) then return false end
+	if (InCombatLockdown and InCombatLockdown()) or not AD.IndicesListos() then return false end
+	local ok, qs = pcall(AD.PideObjeto, id)
+	if not (ok and type(qs) == "table" and #qs > 0) then return false end
+	local sobra = true
+	for _, q in ipairs(qs) do
+		-- (una repetible se puede volver a tomar: «repite» en lo entregado hoy; su objeto no sobra)
+		if Cl.EnMision(q) or not Cl.MisionHecha(q) or (Cl.Entregadas and Cl.Entregadas[q] == "repite") then sobra = false break end
+	end
+	sobraMision[id] = sobra
+	return sobra
+end
+
 M.ID = "bolsas"
 
 local type, tonumber, pairs, pcall = type, tonumber, pairs, pcall

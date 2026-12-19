@@ -646,6 +646,21 @@ local function porOroMedido(l)
 	return l
 end
 
+-- 1.8.5 (encontrar 6): lo de la zona donde estás, arriba (en su mismo orden; lo demás sigue como estaba). Solo el mapa
+-- de la zona: nada se vuelve a calcular. Sin saber dónde estás, la lista queda tal cual.
+local function zonaPrimero(l)
+	local aqui = M.Aqui and M.Aqui()
+	local m = aqui and aqui.map
+	if not m then return l end
+	local de, resto = {}, {}
+	for _, f in ipairs(l) do
+		if f.mapa == m then de[#de + 1] = f else resto[#resto + 1] = f end
+	end
+	if #de == 0 or #resto == 0 then return l end
+	for _, f in ipairs(resto) do de[#de + 1] = f end
+	return de
+end
+
 function Pt.Lista(filtro)
 	medidas.lecturas = medidas.lecturas + 1
 	local veces = (filtro == "oro" or filtro == "nivel") and vecesMazmorra() or nil
@@ -672,9 +687,11 @@ function Pt.Lista(filtro)
 			end
 		end
 	end
+	local resto = {}
 	for _, f in ipairs(l) do
-		if visible(f) then out[#out + 1] = conSuHora(f) end
+		if visible(f) then resto[#resto + 1] = f end
 	end
+	for _, f in ipairs(zonaPrimero(resto)) do out[#out + 1] = conSuHora(f) end
 	return out, Pt.Estado()
 end
 

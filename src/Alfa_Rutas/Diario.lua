@@ -154,6 +154,34 @@ function Di.Revisar()
 	return true
 end
 
+-- 1.8.5 (encontrar 2): el juego te dice «tu registro de misiones está lleno» justo cuando quieres tomar otra, y eso
+-- Alfa no lo sabía (el aviso de arriba sale al tomar una, no al no poder). Ahora, en ese momento, dice cuál soltar:
+-- la que menos te sirve (Di.Sugerencias) con su porqué, y «Ver cuáles» abre la ventana. Una vez cada 20 s.
+local CADA_LLENO = 20
+local ultimoLleno = -1000
+function Di.Lleno()
+	if not encendido() then return false end
+	local t = GetTime and GetTime() or 0
+	if t - ultimoLleno < CADA_LLENO then return false end
+	ultimoLleno = t
+	local n, tope = Di.Cuantas(), Di.Tope()
+	local function decir(mejor)
+		local texto = mejor and format(L["Tu registro está lleno. Suelta %s (%s) y vuelve a tomarla."], M.Citar(mejor.titulo or ""), mejor.por or "")
+			or L["Ya no te cabe otra. Te digo cuáles soltar: las que menos te sirven ahora."]
+		M.Aviso(format(L["Tu registro va %d de %d"], n, tope), texto, { icono = "ic-misiones", tono = "aviso", clave = "rutas.diarioLleno",
+			accion = { texto = L["Ver cuáles"], alClic = function() Di.Abrir() end } })
+	end
+	if enCombate() then return false end
+	local sugerida
+	Di.Sugerencias(function(lista) sugerida = type(lista) == "table" and lista[1] or nil decir(sugerida) end)
+	return true
+end
+N.Evento("UI_ERROR_MESSAGE", function(_, _, msg)
+	if type(msg) ~= "string" or (N.Secreto and N.Secreto(msg)) then return end
+	local lleno = rawget(_G, "ERR_QUEST_LOG_FULL")
+	if type(lleno) == "string" and msg == lleno then Di.Lleno() end
+end)
+
 N.Evento("QUEST_ACCEPTED", function()
 	if not encendido() then return end
 	N.Despues(1, function()

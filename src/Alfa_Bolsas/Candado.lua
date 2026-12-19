@@ -208,14 +208,16 @@ function Cd.Auto(id, o)
 	id = tonumber(id)
 	if not id then return nil end
 	if id == PIEDRA_HOGAR then return "hogar" end
-	if o and o.mision then return "mision" end
+	-- (1.8.5, 7: el de una misión que ya entregaste y nadie más pide no lleva candado: se puede vender o tirar)
+	local sobra = M.SobraDeMisiones and M.SobraDeMisiones(id)
+	if o and o.mision and not sobra then return "mision" end
 	local q, clase = o and o.q, o and o.clase
 	if q == nil or clase == nil then
 		local gq, gc = infoJuego(id)
 		if q == nil then q = gq end
 		if clase == nil then clase = gc end
 	end
-	if clase == 12 then return "mision" end
+	if clase == 12 and not sobra then return "mision" end
 	if type(q) == "number" and q >= 4 then return "epico" end
 	if enConjunto(id) then return "conjunto" end
 	-- 1.3.9: herramientas de oficio y objetos de viaje.

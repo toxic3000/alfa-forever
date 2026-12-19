@@ -169,8 +169,10 @@ local function analizar()
 		g.nombre = e.nombre or (g.link and g.link:match("%[(.-)%]")) or ("#" .. g.id)
 		-- 1.3.0: Mk.Get por M.Llamar (sin él, un motor sin Get dejaba vacía la sugerencia).
 		local conservarlo = Mk and M.Llamar(Mk.Get, g.id) == "keep"
-		local guardar = (Mk and (conservarlo or M.Leer(M.Llamar(Mk.Protected, g.id)))) or g.mision
-			or e.clase == 12 or g.id == PIEDRA_HOGAR or guardaLaGuia(g.id)
+		-- 1.8.5 (encontrar 7): lo de una misión que ya entregaste (y nadie más pide) deja de ser «de misión»
+		g.sobraMision = (g.mision or e.clase == 12) and M.SobraDeMisiones and M.SobraDeMisiones(g.id) or false
+		local guardar = (Mk and (conservarlo or M.Leer(M.Llamar(Mk.Protected, g.id)))) or (g.mision and not g.sobraMision)
+			or (e.clase == 12 and not g.sobraMision) or g.id == PIEDRA_HOGAR or guardaLaGuia(g.id)
 		-- 1.3.9: con bolsas.separarEpicos, lo épico con candado (que nunca se
 		-- vende) sí sale como «a la subasta» si su mejor destino es ese. Solo
 		-- en «conservar»: el candado sigue sin dejarlo vender ni borrar.
@@ -190,7 +192,17 @@ local function analizar()
 			local venta = conocido or 0
 			-- 1.5.7 (P1): lo gris (o la basura marcada, común o menos) que el
 			-- comerciante no compra: solo sirve tirarlo y no pierdes nada. Va primero.
-			if (g.q == 0 or (basura and (g.q or 1) <= 1)) and (g.sinValor or conocido == 0) then
+			if g.sobraMision then
+				-- (se vende si el comerciante lo compra; si no, solo sirve tirarlo)
+				g.motivo = L["De una misión que ya entregaste"]
+				if g.sinValor or conocido == 0 then
+					g.tirar, g.chatarra, g.valor = true, true, 0
+					tirar[#tirar + 1] = g
+				elseif conocido then
+					g.chatarra, g.valor = true, venta * g.cantidad
+					vender[#vender + 1] = g
+				end
+			elseif (g.q == 0 or (basura and (g.q or 1) <= 1)) and (g.sinValor or conocido == 0) then
 				g.tirar, g.chatarra, g.valor = true, true, 0
 				tirar[#tirar + 1] = g
 			elseif (g.q == 0 or basura) and not g.sinValor and venta > 0 then
