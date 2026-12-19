@@ -19,7 +19,6 @@ Lo que entró de la 1.8.2 a la 1.8.9 queda pulido: los textos caben en los diez 
 
 *Manual*
 - El manual (10 idiomas) cuenta lo que cambió desde la 1.8.1: ventana, ruta, mazmorras, bolsas, Lya y comercio.
-
 - **`/alfa confirmar`** trae lo de la 1.8.2 a la 1.8.9 que solo se ve jugando (la flecha al bajar de un barco, Lya en grupo, el banco y las bolsas llenas…), con «Sí» / «No» en cada punto.
 
 **English**
@@ -37,7 +36,6 @@ Lo que entró de la 1.8.2 a la 1.8.9 queda pulido: los textos caben en los diez 
 
 *Manual*
 - The manual (10 languages) covers what changed since 1.8.1: window, route, dungeons, bags, Lya and trade.
-
 - **`/alfa confirmar`** lists what from 1.8.2 to 1.8.9 can only be seen by playing (the arrow when leaving a ship, Lya in a group, the bank and full bags…), with "Yes" / "No" on each point.
 
 ## 1.8.9 — Lya, manada y ventana (19/12/2026)
