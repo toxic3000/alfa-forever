@@ -510,13 +510,29 @@ local function miembroDe(clave, corto)
 end
 
 local dichos = {}
+-- 1.9.0 (batería): lo dicho de cada compañero se guarda (N.Datos("manada").versionDicha): tras un /reload o al entrar otra
+-- vez no se repite el mismo aviso («Ana usa Alfa 1.8.9») hasta que ella cambie de versión.
+local function yaDicha(clave, v)
+	local d = N.Datos and N.Datos("manada")
+	return type(d) == "table" and type(d.versionDicha) == "table" and d.versionDicha[clave] == v
+end
+local function anotarDicha(clave, v)
+	local d = N.Datos and N.Datos("manada")
+	if type(d) ~= "table" then return end
+	if type(d.versionDicha) ~= "table" then d.versionDicha = {} end
+	local n = 0
+	for _ in pairs(d.versionDicha) do n = n + 1 end
+	if n > 200 then d.versionDicha = {} end
+	d.versionDicha[clave] = v
+end
 local function decirVersion(clave, nombre, v)
-	if not ajuste("show") or type(v) ~= "string" or not v:match("^%d+[%.%d]*$") or dichos[clave] == v then return end
+	if not ajuste("show") or type(v) ~= "string" or not v:match("^%d+[%.%d]*$") or dichos[clave] == v or yaDicha(clave, v) then return end
 	local mia = N.version
 	if type(mia) ~= "string" or not mia:match("^%d+[%.%d]*$") then return end
 	local nueva = G.MasNueva(v, mia)
 	if not (nueva or G.MasNueva(mia, v)) then return end
 	dichos[clave] = v
+	anotarDicha(clave, v)
 	if nueva then
 		N.Imprimir(L["%s usa Alfa %s: sus guías pueden ser otras. Ya salió una versión más nueva."]:format(nombre, v))
 	else
