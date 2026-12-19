@@ -401,6 +401,7 @@ local CADA_PANTALLA, MAX_SERIE, SERIES = 300, 18, 3
 local CADA_LIGERA, MAX_SERIE_L = 300, 48
 M.CADA_LIGERA = CADA_LIGERA
 local ultimaMuestra, costoMuestra = -1e9, nil
+local recogiendo -- (1.8.4: ¿hay una recogida de basura por partes en marcha?)
 -- (una sesión muy larga: se queda una de cada dos, y la última)
 local function podarSerie(s, tope)
 	if #s <= tope then return s end
@@ -625,6 +626,29 @@ M.FLECHA = { "buscas", "rebuscas", "caminos", "sinCamino", "hallados", "tiempoSu
 	"datosSuma", "peleaSuma", "buscaSuma", "buscaMax", "peorDatos", "peorPelea", "peorBusca" }
 M.Entrar, M.Salir = entrar, salir -- (para el banco)
 
+-- 1.8.4 (momentos, 3): una recogida completa de basura repartida en cuadros. collectgarbage("step", KB) trabaja un poco y dice
+-- si el ciclo ya acabó. Sin N.PorPedazos (o si algo falla), la de siempre de un jalón. luego(acabo) corre al acabar (una vez).
+local PASO_BASURA_KB, TOPE_CUADROS_BASURA = 128, 2400
+recogiendo = false
+function M.RecogerPorPartes(luego)
+	if recogiendo then return false end
+	if not (N.PorPedazos and type(collectgarbage) == "function") then
+		pcall(collectgarbage, "collect")
+		if luego then luego(true) end
+		return true
+	end
+	recogiendo = true
+	local cuadros = 0
+	N.PorPedazos(function()
+		cuadros = cuadros + 1
+		if InCombatLockdown and InCombatLockdown() and cuadros < TOPE_CUADROS_BASURA then return true end -- (en pelea no se trabaja: se espera)
+		local ok, acabo = pcall(collectgarbage, "step", PASO_BASURA_KB)
+		if ok and acabo ~= true and cuadros < TOPE_CUADROS_BASURA then return true end
+		recogiendo = false
+		if luego then luego(ok and acabo == true) end
+	end)
+	return true
+end
 if type(B) == "table" and B.AlConectar then B.AlConectar(entrar) end
 if N.Evento then
 	N.Evento("PLAYER_LOGOUT", salir)
@@ -638,11 +662,17 @@ if N.Evento then
 		end
 		if inicial == false and recarga == false and actual and actual.mem then
 			-- 1.7.9: la primera pantalla de carga da la base limpia (memL: sin basura, como memFin); ahí no se nota
-			if not actual.memL and not (InCombatLockdown and InCombatLockdown()) then
-				pcall(collectgarbage, "collect")
-				actual.memL, actual.memLA = muestra()
+			-- 1.8.4 (momentos, 3): la recogida completa de basura se hacía aquí de un jalón («collect»): con ~60 MB de Lua, 100 ms
+			-- o más en este mismo evento (PLAYER_ENTERING_WORLD #25: 157 ms en tu juego). Ahora se hace en trocitos, uno por cuadro,
+			-- y al acabar el ciclo se toma la base limpia (memL), igual que antes pero sin un cuadro de más de 100 ms.
+			if not actual.memL and not recogiendo and not (InCombatLockdown and InCombatLockdown()) then
+				M.RecogerPorPartes(function(acabo)
+					if acabo and actual and not actual.memL then actual.memL, actual.memLA = muestra() end
+					muestraSiToca(true)
+				end)
+			else
+				muestraSiToca(true)
 			end
-			muestraSiToca(true)
 		end
 	end)
 end
