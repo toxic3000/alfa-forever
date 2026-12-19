@@ -1,0 +1,17 @@
+{
+  "Lo que tomaste vale unos %s.": "Was du genommen hast, ist etwa %s wert.",
+  "Lo que llevan vale unos %s.": "Was sie enthalten, ist etwa %s wert.",
+  "%d vence en menos de un día.": "%d läuft in weniger als einem Tag ab.",
+  "%d vencen en menos de un día.": "%d laufen in weniger als einem Tag ab.",
+  "menos de una hora": "weniger als eine Stunde",
+  "%d horas": "%d Stunden",
+  "tu buzón": "dein Briefkasten",
+  "el buzón de %s": "der Briefkasten von %s",
+  "En %s, la primera carta con objetos vence en %s.": "In %s läuft der erste Brief mit Gegenständen in %s ab.",
+  "Lo que lleva vale unos %s.": "Was er enthält, ist etwa %s wert.",
+  "Una carta vence pronto": "Ein Brief läuft bald ab",
+  "Ojo: el comerciante te da %s c/u y aquí te quedarían %s.": "Achtung: Der Händler zahlt %s pro Stück, hier bleiben dir %s.",
+  "Si se vende a ese precio, te quedan unos %s c/u tras la comisión.": "Wenn es zu diesem Preis verkauft wird, bleiben dir nach der Gebühr etwa %s pro Stück.",
+  "vale ~%s": "wert ~%s",
+  "Lo que da vale unos %s cada uno.": "Was es ergibt, ist etwa %s pro Stück wert."
+}

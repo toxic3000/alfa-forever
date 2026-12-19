@@ -1,0 +1,17 @@
+{
+  "Lo que tomaste vale unos %s.": "你取走的東西價值約 %s。",
+  "Lo que llevan vale unos %s.": "裡面的東西價值約 %s。",
+  "%d vence en menos de un día.": "%d 封不到一天就會過期。",
+  "%d vencen en menos de un día.": "%d 封不到一天就會過期。",
+  "menos de una hora": "不到一小時",
+  "%d horas": "%d 小時",
+  "tu buzón": "你的信箱",
+  "el buzón de %s": "%s 的信箱",
+  "En %s, la primera carta con objetos vence en %s.": "%s：第一封帶物品的信件將在 %s 後過期。",
+  "Lo que lleva vale unos %s.": "裡面的東西價值約 %s。",
+  "Una carta vence pronto": "有一封信快過期了",
+  "Ojo: el comerciante te da %s c/u y aquí te quedarían %s.": "注意：商人每件給 %s，在這裡扣費後只剩 %s。",
+  "Si se vende a ese precio, te quedan unos %s c/u tras la comisión.": "如果按這個價格賣出，扣除手續費後每件約剩 %s。",
+  "vale ~%s": "價值約 %s",
+  "Lo que da vale unos %s cada uno.": "產出價值約每個 %s。"
+}

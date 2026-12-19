@@ -348,3 +348,5 @@ M.EN["Ver mis oficios"] = "See my professions"
 -- 1.8.3 (oro): oro, el 40 y tus oficios
 M.EN["+%d min: %s"] = "+%d min: %s"
 M.EN["Sumar"] = "Add"
+-- 1.8.7 (comercio: juntar)
+M.EN["Lo que da vale unos %s cada uno."] = "What it gives is worth about %s each."

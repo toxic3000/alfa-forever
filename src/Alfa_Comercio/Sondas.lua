@@ -131,6 +131,8 @@ function Sd.Desencanto(id, lootIds)
 		if not esperados[x] then ok = false end
 	end
 	agregar(Sd.Datos().desencantar, { id = id, ok = ok, t = ahora(), mats = not ok and table.concat(lootIds, ",") or nil })
+	-- 1.8.7 (C8): se confirma sola al usarse (antes solo se marcaba al abrir /alfa confirmar, y el autor nunca lo abrió).
+	if N.UnaSiNo and N.RevisarPorProbar then N.UnaSiNo("comercio.confirmarSolo", 2, N.RevisarPorProbar, { fueraDeCombate = true }) end
 	return true
 end
 

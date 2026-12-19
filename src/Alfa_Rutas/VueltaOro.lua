@@ -165,6 +165,8 @@ function Vo.Cerrar(o, v)
 	v.estimado, v.crudo = enEso(ritmo), enEso(M.num(o.crudo, ritmo))
 	v.compara = (v.hecha and v.estimado and activo >= Vo.MIN_SEG and activo <= 3 * 60 * M.num(v.m, 30)
 		and (M.num(o.vendido, 0) > 0 or v.guardado > 0)) and true or nil
+	-- 1.8.7 (C9): la vuelta de oro se confirma sola al cerrarse una que sirve para medir (en /alfa confirmar).
+	if v.compara and N.UnaSiNo and N.RevisarPorProbar then N.UnaSiNo("rutas.vueltaOro.confirmar", 2, N.RevisarPorProbar, { fueraDeCombate = true }) end
 	return v
 end
 

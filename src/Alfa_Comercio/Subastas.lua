@@ -54,7 +54,7 @@ local type, ipairs, pairs, pcall, tonumber, floor, max, min, format =
 local Su = {}
 M.Subastas = Su
 
-local MAX_LISTA = 120
+local MAX_LISTA = 200 -- 1.8.7 (C2): antes 120; la subasta deja 200 puestas y 80 no se contaban
 local VIEJA = 7 * 86400 -- una foto de más de una semana ya no dice nada
 
 local function encendido() return M.Ajuste("subastas") ~= false end
@@ -177,7 +177,31 @@ function Su.Leer()
 end
 
 -- Las subastas de todos tus personajes: { { clave, nombre, propio, id, q, u, fin, v, n } }
+-- 1.8.7 (C2): con 200 subastas, preguntar por cada objeto de tus bolsas armaba y ordenaba las 200 cada vez (0,75 ms
+-- cada una; 150 ms por 200 objetos). Ahora la lista ya ordenada se guarda mientras nada cambie (la misma lista de
+-- cada personaje, con el mismo largo y la misma hora de lectura) y no pase de un minuto.
+local cacheTodas
+local function firmaTodas(ahora)
+	local partes = { M.ClavePersonaje(), math.floor(ahora / 60) }
+	for clave, s in pairs(raiz()) do
+		if type(s) == "table" and type(s.lista) == "table" then
+			partes[#partes + 1] = clave .. tostring(s.lista) .. #s.lista .. "/" .. tostring(s.t)
+		end
+	end
+	table.sort(partes, function(a, b) return tostring(a) < tostring(b) end)
+	return table.concat(partes, "|")
+end
+
 function Su.Todas()
+	local ahora = M.Ahora()
+	local firma = firmaTodas(ahora)
+	if cacheTodas and cacheTodas.firma == firma then return cacheTodas.out end
+	local out = Su.TodasNuevas()
+	cacheTodas = { firma = firma, out = out }
+	return out
+end
+
+function Su.TodasNuevas()
 	local out = {}
 	local propio = M.ClavePersonaje()
 	local ahora = M.Ahora()

@@ -163,6 +163,15 @@ function Ve.Leer()
 	if e.precio and ref and ref > 0 and e.precio < ref * (1 - umbral) then
 		e.bajo = (ref - e.precio) / ref
 	end
+	-- 1.8.7 (C10): lo que te queda de verdad. Con el precio que pusiste (o el sugerido), por unidad y ya sin la comisión
+	-- (M.NetoSubasta), contra lo que te daría el comerciante: si el comerciante da más, se dice (la subasta no siempre gana).
+	local base = e.precio or e.sugerido
+	if base and M.NetoSubasta then
+		e.neto = M.NetoSubasta(base)
+		local info = M.InfoObjeto and M.InfoObjeto(id)
+		local venta = type(info) == "table" and tonumber(info.venta) or 0
+		if venta > 0 then e.comerciante = venta end
+	end
 	return e
 end
 
@@ -191,6 +200,7 @@ local function crear()
 	panel.Mucho = K.Texto(panel, "nota", "aviso") -- 1.7.0 (E8)
 	panel.Aviso = K.Texto(panel, "nota", "aviso")
 	panel.Ultima = K.Texto(panel, "nota", "textoSuave") -- 1.4.2
+	panel.Neto = K.Texto(panel, "nota", "textoSuave") -- 1.8.7 (C10)
 	panel.Historia = K.Texto(panel, "pequeno", "textoTenue")
 	panel.Pie = K.Texto(panel, "pequeno", "textoTenue")
 	panel.barras = {}
@@ -257,6 +267,18 @@ local function pintar(e)
 	poner(p.Mucho, e.mucho and format(L["Hay %d a la venta: puede tardar en venderse o volver por el buzón."], e.mucho) or nil)
 	-- 1.4.2: «La última vez lo pusiste a 1o 20p c/u, hace 3 d.»
 	poner(p.Ultima, e.ultimo and format(L["La última vez lo pusiste a %s c/u, %s."], M.Dinero(e.ultimo), M.Hace(e.ultimoT)) or nil)
+	-- 1.8.7 (C10): lo que te queda tras la comisión, o que el comerciante da más.
+	if e.neto and e.neto > 0 then
+		if e.comerciante and e.comerciante > e.neto then
+			poner(p.Neto, format(L["Ojo: el comerciante te da %s c/u y aquí te quedarían %s."], M.Dinero(e.comerciante), M.Dinero(e.neto)))
+			K.ColorTexto(p.Neto, "aviso")
+		else
+			poner(p.Neto, format(L["Si se vende a ese precio, te quedan unos %s c/u tras la comisión."], M.Dinero(e.neto)))
+			K.ColorTexto(p.Neto, "textoSuave")
+		end
+	else
+		poner(p.Neto, nil)
+	end
 	if e.bajo then
 		poner(p.Aviso, format(L["¡Ojo! Tu precio está %d %% por debajo de lo que vale."], floor(e.bajo * 100 + 0.5)))
 	else
@@ -304,7 +326,7 @@ function Ve.Refrescar()
 	local e = Ve.Leer()
 	if not e then return ocultar() end
 	local clave = table.concat({ e.id, e.precio or 0, e.sugerido or 0, #(e.historia or {}), e.bajo and 1 or 0, M.version or 0, e.ultimo or 0, e.tendencia or "",
-		e.sueltas and e.sueltas.cuantas or 0, e.mucho or 0 }, ":")
+		e.sueltas and e.sueltas.cuantas or 0, e.mucho or 0, e.neto or 0, e.comerciante or 0 }, ":")
 	if estado and estado.clave == clave and panel and panel:IsShown() then return end
 	-- 1.3.8: un objeto con candado (Alfa_Bolsas, Candado.lua) en la subasta: un aviso.
 	if not (estado and estado.id == e.id) and AlfaBolsas and AlfaBolsas.AvisarCandado then

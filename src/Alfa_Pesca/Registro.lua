@@ -298,6 +298,16 @@ function M.ValorDe(id)
 	return venta, nil
 end
 
+-- 1.8.7 (C11): lo que vale lo que sacaste de una vez (cobre): la subasta sin comisión si ahí conviene, si no el comerciante.
+function M.ValeCaptura(tomados)
+	local total = 0
+	for _, o in ipairs(type(tomados) == "table" and tomados or {}) do
+		local venta, sub = M.ValorDe(o.id)
+		total = total + (sub or venta or 0) * (tonumber(o.cantidad) or 1)
+	end
+	return math.floor(total + 0.5)
+end
+
 ---------------------------------------------------------------------------
 -- Los momentos de la pesca (los llama Pesca.lua)
 ---------------------------------------------------------------------------
