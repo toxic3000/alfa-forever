@@ -16,6 +16,12 @@
 PRUEBA_AREA("1.9.0 letra grande, daltonismo y PC lenta")
 BANCO_MOMENTOS = true
 BANCO_LETRA = 0.64 -- (como vistas.lua: el ancho de la letra con que el detector de textos cortados mide)
+-- (el cirílico en negrita mide ~0,69 em por letra con la letra de verdad: con 0,64 el título «Наборы» salía cortado solo en el
+-- dibujo; igual que en prueba_190_paginas_letra. En el juego GetStringWidth mide con la letra real.)
+do
+  local loc = type(AlfaIdiomaDB) == "table" and AlfaIdiomaDB.idioma or ""
+  if loc == "ruRU" then BANCO_LETRA = 0.7 end
+end
 SNAPSHOTS = {}
 local function SNAP(nombre, raiz)
   local entries, l, b, w, h = DUMP(raiz)
