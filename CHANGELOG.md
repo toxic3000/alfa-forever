@@ -1,5 +1,19 @@
 # Cambios de Alfa
 
+## 1.8.3 — (título) (19/12/2026)
+
+(Una línea de qué trae.)
+
+**Español**
+
+*Arreglos de lo que viste en el juego*
+- 
+
+**English**
+
+*Fixes for what you saw in the game*
+- 
+
 ## 1.8.2 — Sin tropiezos y al momento (19/12/2026)
 
 La flecha que se perdía con una misión de Forever de otra zona, Alfa más ligero al entrar y cinco frentes de mejoras: carga, qué hacer, sobrevivir, lo que ya miras y las pruebas.
