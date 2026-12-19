@@ -1,1 +1,10 @@
-{}
+{
+  "Bolsas, oficios y oro": "背包、專業與金幣",
+  "Si tus bolsas se llenan, te digo qué soltar primero y cuánto te dan por ello; y el botón «Vender» te cuenta cuánto recibes antes de que lo pulses.": "背包滿了時，我會告訴你先丟什麼、能換多少錢；「出售」按鈕在你按下之前就會告訴你能收到多少。",
+  "Con un comerciante y al saquear, una flecha verde marca las piezas que te sirven, para decidir de un vistazo.": "在商人處和拾取戰利品時，綠色箭頭會標出對你有用的物品，一眼就能決定。",
+  "Junto a la subasta te digo cuánto te queda tras la comisión, y te aviso si el comerciante te paga más.": "在拍賣行旁邊，我會告訴你扣除手續費後還剩多少，如果商人給的價更高也會提醒你。",
+  "Lo que sacas pescando y lo que da un nodo en el mapa ahora dicen cuánto valen.": "釣到的東西和地圖上採集點能給的東西，現在都會顯示價值。",
+  "Las cartas que vencen dicen lo que valen y las de hoy van primero; si a alguno de tus personajes le vence una, te lo cuento una vez al día al entrar.": "快過期的信件會顯示價值，今天到期的排在最前；如果你的某個角色有信件快過期，登入時我每天提醒你一次。",
+  "La subasta aguanta hasta 200 puestas y lo que Alfa guarda de precios pesa menos.": "拍賣行最多可承載 200 件拍品，Alfa 儲存的價格資料也更輕了。",
+  "Ahora te digo cuánto vale lo que sacas pescando y lo que traen tus cartas, y qué soltar primero cuando se llenan las bolsas.": "現在我會告訴你釣到的東西和信件值多少錢，以及背包滿了時先丟什麼。"
+}

@@ -180,8 +180,8 @@ mundo		En los mapas
 mundo		En el minimapa	
 mundo		Línea de la ruta	
 mundo		Tu vuelo en el mapa	
-mundo		Tu camino de hoy	
-mundo		Dónde caíste hoy	
+mundo		Tu camino de hoy	Por dónde pasaste hoy en puntitos (tenues los de la mañana) y una huella donde empezaste. Ayer, apenas marcado, y los tramos que la flecha rodea porque te atoraste.
+mundo		Dónde caíste hoy	Una calavera tenue donde caíste, con la hora y qué te tumbó. Las de otros días de la semana salen más chicas.
 mundo		La distancia en el cuadro de los pines	
 mundo		Pasos que siguen, numerados	Un pin pequeño con su número donde te llevan los próximos pasos.
 mundo		La guía en el minimapa	

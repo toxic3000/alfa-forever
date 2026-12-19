@@ -1,18 +1,42 @@
 # Cambios de Alfa
 
-## 1.8.7 — (título) (19/12/2026)
+## 1.8.7 — Bolsas, oficios y oro (19/12/2026)
 
-(Una línea de qué trae.)
+Tus bolsas, el comerciante, la subasta y el correo te dicen cuánto vale cada cosa, y todo pesa menos.
 
 **Español**
 
-*Arreglos de lo que viste en el juego*
-- 
+*Bolsas*
+- **Qué soltar primero:** con las bolsas casi llenas, la franja dice lo primero que conviene soltar y cuánto te dan; si aún no sé los precios de algunos objetos, te lo digo en vez de afirmar que no llevas nada que vender.
+- **«Vender» te cuenta:** su cuadro dice cuánto te dan antes de pulsarlo.
+- **La flecha verde de mejora** sale también en lo que vende el comerciante y en las piezas del botín que te sirven.
+- **Más ligeras:** cerrar al comerciante ya no repite el análisis de tus bolsas, y un saqueo largo lo repite mucho menos.
+
+*Oficios y oro*
+- **Subasta y buzón:** junto a la subasta ves lo que te queda tras la comisión, o que el comerciante paga más. Las cartas por vencer dicen lo que valen, las que vencen hoy van primero, y «Tomar todo» te cuenta cuánto valía lo recibido. Si a alguno de tus personajes le vence una carta, te aviso una vez al día al entrar.
+- **Pesca y recolección:** el aviso de lo que sacaste y el cuadro de un nodo en el mapa dicen cuánto valen.
+- **Lo que sale al desencantar** y la vuelta de oro se marcan solos en `/alfa confirmar` cuando ya hay con qué medir.
+- **La subasta cuenta hasta 200 puestas** y los precios guardados ocupan una cuarta parte menos.
+
+*Para medir*
+- Bolsas llenas, el banco con 200 objetos, bolsas llenas dentro de una mazmorra con secretos, una subasta con 200 objetos y un buzón con 60 cartas por vencer: sin errores y sin marcos de más.
 
 **English**
 
-*Fixes for what you saw in the game*
-- 
+*Bags*
+- **What to drop first:** with your bags almost full, the strip says what is best to drop first and how much it gets you; if I don't know the prices of some items yet, I say so instead of claiming you carry nothing to sell.
+- **"Sell" tells you:** its tooltip says how much you get before you press it.
+- **The green upgrade arrow** also shows on what the vendor sells and on the loot pieces that are useful to you.
+- **Lighter:** closing the vendor no longer repeats the analysis of your bags, and a long looting spree repeats it far less.
+
+*Professions and gold*
+- **Auction house and mailbox:** next to the auction house you see what you keep after the fee, or that the vendor pays more. Letters about to expire say what they are worth, those expiring today go first, and "Take all" tells you what you received was worth. If one of your characters has a letter expiring, I tell you once a day when you log in.
+- **Fishing and gathering:** the notice of what you caught and a node's tooltip on the map say how much they are worth.
+- **What comes out of disenchanting** and the gold run are ticked by themselves in `/alfa confirmar` once there is something to measure.
+- **The auction house counts up to 200 postings** and saved prices take a quarter less room.
+
+*For measuring*
+- Full bags, the bank with 200 items, full bags inside a dungeon with secrets, an auction house with 200 items and a mailbox with 60 expiring letters: no errors and no extra frames.
 
 ## 1.8.6 — El mapa y la flecha (19/12/2026)
 

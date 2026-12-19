@@ -1,1 +1,10 @@
-{}
+{
+  "Bolsas, oficios y oro": "Sacs, métiers et or",
+  "Si tus bolsas se llenan, te digo qué soltar primero y cuánto te dan por ello; y el botón «Vender» te cuenta cuánto recibes antes de que lo pulses.": "Quand tes sacs se remplissent, je te dis quoi jeter en premier et combien ça te rapporte ; et le bouton « Vendre » t'indique ce que tu vas recevoir avant que tu l'appuies.",
+  "Con un comerciante y al saquear, una flecha verde marca las piezas que te sirven, para decidir de un vistazo.": "Chez un marchand et en fouillant un butin, une flèche verte marque les pièces qui te servent, pour décider d'un coup d'œil.",
+  "Junto a la subasta te digo cuánto te queda tras la comisión, y te aviso si el comerciante te paga más.": "À côté de l'hôtel des ventes, je te dis ce qu'il te reste après la commission, et je te préviens si le marchand paie plus.",
+  "Lo que sacas pescando y lo que da un nodo en el mapa ahora dicen cuánto valen.": "Ce que tu pêches et ce que donne un gisement sur la carte indiquent maintenant leur valeur.",
+  "Las cartas que vencen dicen lo que valen y las de hoy van primero; si a alguno de tus personajes le vence una, te lo cuento una vez al día al entrar.": "Les lettres qui vont expirer indiquent leur valeur et celles d'aujourd'hui passent en premier ; si une lettre expire pour l'un de tes personnages, je te le dis une fois par jour à la connexion.",
+  "La subasta aguanta hasta 200 puestas y lo que Alfa guarda de precios pesa menos.": "L'hôtel des ventes supporte jusqu'à 200 annonces et ce qu'Alfa garde des prix pèse moins.",
+  "Ahora te digo cuánto vale lo que sacas pescando y lo que traen tus cartas, y qué soltar primero cuando se llenan las bolsas.": "Maintenant je te dis ce que valent tes prises de pêche et tes lettres, et quoi jeter en premier quand les sacs se remplissent."
+}

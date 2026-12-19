@@ -907,7 +907,6 @@ M.EN["%d venta por debajo"] = "%d sale below"
 M.EN["%d ventas por debajo"] = "%d sales below"
 M.EN["~%s menos"] = "~%s less"
 M.EN["Alfa decía ~%s"] = "Alfa said ~%s"
-=======
 -- 1.8.7 (comercio)
 M.EN["Lo que tomaste vale unos %s."] = "What you took is worth about %s."
 M.EN["Lo que llevan vale unos %s."] = "What they hold is worth about %s."

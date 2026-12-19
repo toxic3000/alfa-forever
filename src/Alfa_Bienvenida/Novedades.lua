@@ -35,6 +35,14 @@ M.NOVEDADES = {
 -- prueba_156_ruido.lua) fallan si la versión de tools/alfa.json no trae la suya.
 ---------------------------------------------------------------------------
 M.NOTAS = {
+	{ version = "1.8.7", titulo = "Bolsas, oficios y oro", puntos = {
+		{ "ic-bolsas", "Si tus bolsas se llenan, te digo qué soltar primero y cuánto te dan por ello; y el botón «Vender» te cuenta cuánto recibes antes de que lo pulses." },
+		{ "ic-bolsas", "Con un comerciante y al saquear, una flecha verde marca las piezas que te sirven, para decidir de un vistazo." },
+		{ "ic-comercio", "Junto a la subasta te digo cuánto te queda tras la comisión, y te aviso si el comerciante te paga más." },
+		{ "ic-pesca", "Lo que sacas pescando y lo que da un nodo en el mapa ahora dicen cuánto valen." },
+		{ "ic-alerta", "Las cartas que vencen dicen lo que valen y las de hoy van primero; si a alguno de tus personajes le vence una, te lo cuento una vez al día al entrar." },
+		{ "ic-oro", "La subasta aguanta hasta 200 puestas y lo que Alfa guarda de precios pesa menos." },
+	} },
 	{ version = "1.8.6", titulo = "El mapa y la flecha", puntos = {
 		{ "ic-mapa", "El mapa te enseña por qué la flecha rodea un tramo: un punto donde te atoraste, con cuánto falta para que lo use otra vez, y un clic para decirle «ya puedo pasar»." },
 		{ "ic-mapa", "Si tu meta está lejos, el mapa de Alfa se abre con tu lugar y la meta a la vista; y tus días de antes se ven muy tenues debajo del de hoy, junto con los lugares donde caíste en la semana." },

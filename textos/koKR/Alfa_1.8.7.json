@@ -1,1 +1,10 @@
-{}
+{
+  "Bolsas, oficios y oro": "가방, 전문 기술, 골드",
+  "Si tus bolsas se llenan, te digo qué soltar primero y cuánto te dan por ello; y el botón «Vender» te cuenta cuánto recibes antes de que lo pulses.": "가방이 가득 차면 무엇부터 버릴지와 그걸로 얼마를 받는지 알려 드려요. 그리고 '판매' 버튼은 누르기 전에 얼마를 받는지 알려 줘요.",
+  "Con un comerciante y al saquear, una flecha verde marca las piezas que te sirven, para decidir de un vistazo.": "상인 앞과 전리품을 주울 때, 도움이 되는 물건에 초록색 화살표가 표시되어 한눈에 고를 수 있어요.",
+  "Junto a la subasta te digo cuánto te queda tras la comisión, y te aviso si el comerciante te paga más.": "경매장 옆에서 수수료를 뗀 뒤 얼마가 남는지 알려 드리고, 상인이 더 많이 쳐주면 알려 드려요.",
+  "Lo que sacas pescando y lo que da un nodo en el mapa ahora dicen cuánto valen.": "낚시로 잡은 것과 지도의 채집 지점에서 나오는 것에 이제 가치가 표시돼요.",
+  "Las cartas que vencen dicen lo que valen y las de hoy van primero; si a alguno de tus personajes le vence una, te lo cuento una vez al día al entrar.": "곧 만료되는 편지에 가치가 표시되고 오늘 만료되는 편지가 먼저 나와요. 캐릭터 중 하나의 편지가 만료되면 접속할 때 하루에 한 번 알려 드려요.",
+  "La subasta aguanta hasta 200 puestas y lo que Alfa guarda de precios pesa menos.": "경매장은 최대 200개의 등록을 감당하고, Alfa가 저장하는 가격 정보는 더 가벼워졌어요.",
+  "Ahora te digo cuánto vale lo que sacas pescando y lo que traen tus cartas, y qué soltar primero cuando se llenan las bolsas.": "이제 낚시로 잡은 것과 편지의 가치, 그리고 가방이 가득 찼을 때 무엇부터 버릴지 알려 드려요."
+}
