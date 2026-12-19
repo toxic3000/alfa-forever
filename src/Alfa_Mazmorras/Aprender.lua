@@ -515,7 +515,7 @@ N.Evento("ENCOUNTER_START", function(_, enc, nombre) pcall(Fa.AlEmpezar, enc, no
 
 local estaba -- la mazmorra en la que estabas (para saber cuándo sales)
 N.Evento("PLAYER_ENTERING_WORLD", function()
-	N.Una("mazmorras.aprenderEntrada", 3, function()
+	N.Una("mazmorras.aprenderEntrada", 3.4, function() -- (1.8.8: ni junto al cronómetro ni a los nombres)
 		N.FueraDeCombate("mazmorras.aprenderEntrada", function()
 			local key = D.MazmorraActual and D.MazmorraActual()
 			if key then

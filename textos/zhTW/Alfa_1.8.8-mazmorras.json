@@ -1,0 +1,10 @@
+{
+  "Estás fuera de lo que muestra el plano.": "你在地圖顯示範圍之外。",
+  "El juego guarda tu lugar aquí dentro y no lo comparte.": "遊戲在這裡面隱藏了你的位置,不會分享。",
+  "unos %s dentro": "裡面大約 %s",
+  "tu mejor: %s dentro": "你的最佳:裡面 %s",
+  "Tu vuelta sigue abierta: %d de %d jefes. Si vuelves pronto sigues donde ibas; si reinicias, empiezas de cero.": "你的這一輪仍然有效:首領 %d/%d。盡快回來就能接著打;重置的話就要從頭開始。",
+  "Consejo: %s": "提示:%s",
+  "Tú: %s XP por hora": "你:每小時 %s 經驗",
+  "Tú: %s XP por hora, %d veces más que en misiones": "你:每小時 %s 經驗,是任務的 %d 倍"
+}

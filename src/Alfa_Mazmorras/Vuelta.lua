@@ -654,7 +654,7 @@ end
 -- Afuera: una vuelta que se quedó abierta se cierra a la media hora (o al entrar al juego, si ya pasó).
 N.Evento("PLAYER_ENTERING_WORLD", function()
 	if not N.Una then return end
-	N.Una("mazmorras.vueltaRevisar", 6, function()
+	N.Una("mazmorras.vueltaRevisar", 6.5, function() -- (1.8.8: aparte del podio)
 		N.FueraDeCombate("mazmorras.vueltaRevisar", function()
 			if D.MazmorraActual() then return end
 			pcall(Vu.Revisar)

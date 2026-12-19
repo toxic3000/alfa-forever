@@ -650,6 +650,16 @@ local function encima(f)
 	end
 end
 
+-- 1.8.8 (8, mazmorras): «Consejo: ...» del jefe de este pin | nil (sin consejos en los datos o en pelea)
+function Pj.Consejo(pin)
+	if type(pin) ~= "table" or type(pin.jefe) ~= "table" or enCombate() then return nil end
+	local f = AlfaMazmorras and AlfaMazmorras.ConsejoJefe
+	if type(f) ~= "function" then return nil end
+	local ok, texto = pcall(f, nil, pin.jefe)
+	if not ok or secreto(texto) or type(texto) ~= "string" or texto == "" then return nil end
+	return format(L["Consejo: %s"], texto)
+end
+
 local function pintar()
 	if not (panel and panel:IsShown()) then return end
 	local pin = panel.pin or {}
@@ -701,12 +711,16 @@ local function pintar()
 	if grupo and oro and (oro.max or 0) > 0 and #sub > 1 then
 		textoSub = table.concat(sub, ", ", 1, #sub - 1) .. "\n" .. sub[#sub]
 	end
+	-- 1.8.8 (8, mazmorras): el consejo de este jefe (AlfaMazmorras.ConsejoJefe, el de tu papel) donde lo miras: en su
+	-- ficha del plano. Antes solo salía en la brújula y con Lya. -> Pj.Consejo(pin)
+	local consejo = not grupo and Pj.Consejo(pin) or nil
+	if consejo then textoSub = (textoSub ~= "" and (textoSub .. "\n") or "") .. consejo end
 	K.Escribir(panel.Sub, textoSub)
 	panel.Sub:SetShown(textoSub ~= "")
 	if textoSub ~= "" then
 		panel.Sub:ClearAllPoints()
 		panel.Sub:SetPoint("TOPLEFT", panel, "TOPLEFT", x0, -y)
-		y = y + K.Parrafo(panel.Sub, ancho, 3) + ESP.s
+		y = y + K.Parrafo(panel.Sub, ancho, consejo and 6 or 3) + ESP.s
 	end
 	-- Los filtros (solo con botín).
 	panel.Seccion:Hide()

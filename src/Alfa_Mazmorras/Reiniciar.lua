@@ -128,10 +128,25 @@ end
 
 local ultima -- el nombre de la última mazmorra que se ofreció (una vez por salida)
 
+-- 1.8.8 (9, mazmorras): salir a la mitad no es acabar. Si tu vuelta sigue abierta con jefes vencidos y otros sin
+-- vencer (Vuelta.lua, media hora para volver), el aviso lo dice con tu avance, porque reiniciar los borra: antes
+-- ofrecía «reiníciala» como si ya hubieras terminado. -> texto | nil (nada a medias: el texto de siempre)
+function Re.TextoAMedias()
+	local Vu = M.Vuelta
+	local v = Vu and Vu.Actual and Vu.Actual()
+	if type(v) ~= "table" or type(v.key) ~= "string" then return nil end
+	local n, total = Vu.Cuenta(v.key)
+	n, total = tonumber(n), tonumber(total)
+	if not (n and total and n > 0 and n < total) then return nil end
+	local t = format(L["Tu vuelta sigue abierta: %d de %d jefes. Si vuelves pronto sigues donde ibas; si reinicias, empiezas de cero."], n, total)
+	return t
+end
+
 function Re.AlSalir(nombre)
 	if not encendido() or not (K and K.Aviso) then return nil end
 	if not Re.Puede() then return nil end
-	local t = nombre and format(L["Si vas a repetir %s, reiníciala: los enemigos y el botín vuelven."], nombre)
+	local t = Re.TextoAMedias()
+		or nombre and format(L["Si vas a repetir %s, reiníciala: los enemigos y el botín vuelven."], nombre)
 		or L["Si vas a repetir la mazmorra, reiníciala: los enemigos y el botín vuelven."]
 	local h = lineaHora()
 	if h then t = t .. " " .. h end

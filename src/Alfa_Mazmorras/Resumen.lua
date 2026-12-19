@@ -743,6 +743,29 @@ function Rs.ConPodio(r, key)
 	return false
 end
 
+-- 1.8.8 (3, mazmorras): cuánto TARDAS tú en esta mazmorra, para ofrecerla con su tiempo («Para ti», Mazmorras).
+-- Es la mediana de tus vueltas completas de verdad (5 min o más); sin ninguna, tu mejor tiempo («mejor»); sin nada,
+-- nil: Alfa no inventa un tiempo. -> segundos, "tuyas" | "mejor" | nil
+Rs.MIN_VUELTA = 300
+function Rs.Duracion(key)
+	if type(key) ~= "string" then return nil end
+	local h = Rs.Historial(key)
+	if not h then return nil end
+	local lista = {}
+	for _, u in ipairs(h.ultimas or {}) do
+		local seg = type(u) == "table" and tonumber(u.seg)
+		if seg and seg >= Rs.MIN_VUELTA and (u.motivo or "completa") == "completa" then lista[#lista + 1] = seg end
+	end
+	if #lista > 0 then
+		table.sort(lista)
+		local n = #lista
+		return n % 2 == 1 and lista[(n + 1) / 2] or floor((lista[n / 2] + lista[n / 2 + 1]) / 2), "tuyas"
+	end
+	local mejor = tonumber(h.mejor)
+	if mejor and mejor >= Rs.MIN_VUELTA then return mejor, "mejor" end
+	return nil
+end
+
 -- 1.5.6 (N7): el último final que se contó (Lya lo usa para no contarlo otra vez al salir):
 -- -> { key, t (GetTime) } | nil
 function Rs.UltimoFin() return fin end
@@ -750,6 +773,7 @@ function Rs.UltimoFin() return fin end
 -- Para Lya (su resumen al salir, Lya/FinMazmorra.lua): ¿la tarjeta de la vuelta ya contó el
 -- final? -> { key, nombre, hace = segundos } | nil
 AlfaMazmorras = type(AlfaMazmorras) == "table" and AlfaMazmorras or {}
+AlfaMazmorras.Duracion = function(key) return Rs.Duracion(key) end
 AlfaMazmorras.UltimoFin = function()
 	if type(fin) ~= "table" then return nil end
 	return { key = fin.key, nombre = D.Nombre(fin.key), hace = ((GetTime and GetTime()) or 0) - (fin.t or 0) }

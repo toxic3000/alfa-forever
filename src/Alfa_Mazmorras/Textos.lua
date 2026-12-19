@@ -966,3 +966,12 @@ M.EN["Junto a la ventana de tirada del juego, quién eligió dado, moneda o pas�
 M.EN["Ver todas"] = "See all"
 -- 1.8.2 (frente 2, «Pedir grupo» en «Todavía vas solo»: Cotejo.lua)
 M.EN["Pedir grupo"] = "Ask for a group"
+-- 1.8.8 (frente mazmorras)
+M.EN["Estás fuera de lo que muestra el plano."] = "You're outside what the map shows."
+M.EN["El juego guarda tu lugar aquí dentro y no lo comparte."] = "The game keeps your position hidden in here and doesn't share it."
+M.EN["unos %s dentro"] = "about %s inside"
+M.EN["tu mejor: %s dentro"] = "your best: %s inside"
+M.EN["Tu vuelta sigue abierta: %d de %d jefes. Si vuelves pronto sigues donde ibas; si reinicias, empiezas de cero."] = "Your run is still open: %d of %d bosses. Come back soon and you pick up where you left off; reset and you start from zero."
+M.EN["Consejo: %s"] = "Tip: %s"
+M.EN["Tú: %s XP por hora"] = "You: %s XP per hour"
+M.EN["Tú: %s XP por hora, %d veces más que en misiones"] = "You: %s XP per hour, %d times more than questing"

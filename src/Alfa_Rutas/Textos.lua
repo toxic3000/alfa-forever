@@ -2748,3 +2748,6 @@ M.EN["Clic: lo sigues (cambia lo que sigues ahora)."] = "Click: you follow it (i
 M.EN["Ponle una tecla a este botón: %s (libre)"] = "Give this button a key: %s (free)"
 M.EN["Usar esa"] = "Use that one"
 M.EN["Otra"] = "Another"
+-- 1.8.8 (frente mazmorras: «Para ti» con lo que tardas)
+M.EN["unos %s dentro"] = "about %s inside"
+M.EN["tu mejor: %s dentro"] = "your best: %s inside"

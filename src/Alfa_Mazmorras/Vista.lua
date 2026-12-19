@@ -273,7 +273,7 @@ V.Recomendada = function()
 	V.memoRecomendada = { nivel = nivel, lado = lado, aqui = aqui, mapa = mapa, t = ahora, d = d, modo = modo, mejoras = mejoras }
 	-- 1.7.7 (35): las que aún no tienen su cuenta, después, fuera de combate y en pedazos (nunca en este cuadro).
 	if #faltan > 0 and M.ParaMi and M.ParaMi.PrepararCuentas and N.Una then
-		N.Una("mazmorras.cuentasRecomendada", 2, function() M.ParaMi.PrepararCuentas(faltan) end, { fueraDeCombate = true })
+		N.Una("mazmorras.cuentasRecomendada", 2.6, --[[1.8.8: su turno]] function() M.ParaMi.PrepararCuentas(faltan) end, { fueraDeCombate = true })
 	end
 	return d, modo, mejoras
 end
@@ -353,6 +353,28 @@ local function rangoDeNivel(nivel)
 	return "50"
 end
 
+-- 1.8.8 (5, mazmorras): «unos 45 min dentro» / «tu mejor: 35 min dentro» | nil (la cuenta es AlfaMazmorras.Duracion)
+function V.TiempoTexto(key)
+	local Rs = M.ResumenVuelta
+	if not (Rs and Rs.Duracion) then return nil end
+	local seg, de = Rs.Duracion(key)
+	if not seg then return nil end
+	return format(de == "mejor" and L["tu mejor: %s dentro"] or L["unos %s dentro"], N.Duracion(seg, true))
+end
+
+-- 1.8.8 (7, mazmorras): lo que de verdad te rinde en mazmorras («Su hora», N.SuHora: la única cuenta) | nil mientras
+-- no lo hayas medido (10 min o más): nada inventado. Y si rinde 2 veces o más que tus misiones, lo dice.
+function V.RitmoTexto()
+	local Sh = N.SuHora
+	local r = type(Sh) == "table" and Sh.Ritmo and Sh.Ritmo("mazmorra") or nil
+	if not (r and r.medido and (tonumber(r.xpHora) or 0) > 0) then return nil end
+	local veces = Sh.Veces and Sh.Veces("mazmorra", "misiones") or nil
+	if veces and veces >= 2 then
+		return format(L["Tú: %s XP por hora, %d veces más que en misiones"], N.Numero(r.xpHora), floor(veces + 0.5))
+	end
+	return format(L["Tú: %s XP por hora"], N.Numero(r.xpHora))
+end
+
 local function accionInicio(d, modo, nivel, mejoras)
 	local abrir = function() V.AbrirMazmorra(d.key) end
 	local t = { icono = "ic-mazmorra", tono = "acento", titulo = d.name or d.key, alClic = abrir, lineas = 4 }
@@ -397,6 +419,11 @@ local function accionInicio(d, modo, nivel, mejoras)
 		if #e.esperan > 0 then ins[#ins + 1] = { cuantas(#e.esperan, L["1 para después"], L["%d para después"]), "aviso" } end
 		-- 1.7.7 (35): lo que cae para ti, si ya se contó («4 mejoras para ti»).
 		if (mejoras or 0) > 0 then ins[#ins + 1] = { N.Plural(mejoras, L["%d mejora para ti"], L["%d mejoras para ti"]), "exito" } end
+		-- 1.8.8 (5, mazmorras): lo que tardas tú dentro (tus vueltas; nada si aún no la haces completa)
+		local tiempo = V.TiempoTexto(d.key)
+		if tiempo then ins[#ins + 1] = { tiempo, "acento" } end
+		local ritmo = V.RitmoTexto()
+		if ritmo then ins[#ins + 1] = { ritmo, "exito" } end
 	end
 	if h then
 		ins[#ins + 1] = { L["Ya la completaste"], "exito" }

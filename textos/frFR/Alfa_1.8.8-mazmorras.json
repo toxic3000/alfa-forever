@@ -1,0 +1,10 @@
+{
+  "Estás fuera de lo que muestra el plano.": "Tu es en dehors de ce que montre la carte.",
+  "El juego guarda tu lugar aquí dentro y no lo comparte.": "Le jeu garde ta position secrète ici et ne la partage pas.",
+  "unos %s dentro": "environ %s à l'intérieur",
+  "tu mejor: %s dentro": "ton meilleur : %s à l'intérieur",
+  "Tu vuelta sigue abierta: %d de %d jefes. Si vuelves pronto sigues donde ibas; si reinicias, empiezas de cero.": "Ta session est encore ouverte : %d boss sur %d. Reviens vite et tu reprends où tu en étais ; si tu réinitialises, tu repars de zéro.",
+  "Consejo: %s": "Conseil : %s",
+  "Tú: %s XP por hora": "Toi : %s PX par heure",
+  "Tú: %s XP por hora, %d veces más que en misiones": "Toi : %s PX par heure, %d fois plus qu'en quêtes"
+}

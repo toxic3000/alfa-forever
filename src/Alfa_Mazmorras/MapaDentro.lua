@@ -215,15 +215,22 @@ end
 
 -- Tu lugar en la instancia por UnitPosition (wx, wy, z) | nil. Solo si el juego lo da
 -- para ESA instancia y nada viene secreto (en el resto del mundo lo pide N.Cliente).
+-- 1.8.8 (1, mazmorras): si no lo da, se anota POR QUÉ (Md.SinLugar): el juego no lo da (`nada`), lo da escondido
+-- (`secreto`), lo da de otra instancia (`otra`) o cae fuera del plano (`fuera`, PosicionPropia). Así el plano
+-- nunca pinta un «tú estás aquí» que no es tuyo y puede decir de qué se trata.
+local razonSinLugar
+function Md.SinLugar() return razonSinLugar end
 function Md.MiLugarMundo(inst)
+	razonSinLugar = "nada"
 	local f = rawget(_G, "UnitPosition")
 	if type(f) ~= "function" then return nil end
 	local ok, wx, wy, z, c = pcall(f, "player")
 	if not ok then return nil end
-	if N.Secreto and (N.Secreto(wx) or N.Secreto(wy) or N.Secreto(z) or N.Secreto(c)) then return nil end
+	if N.Secreto and (N.Secreto(wx) or N.Secreto(wy) or N.Secreto(z) or N.Secreto(c)) then razonSinLugar = "secreto" return nil end
 	wx, wy, z, c = tonumber(wx), tonumber(wy), tonumber(z), tonumber(c)
 	if not (wx and wy and c) or (wx == 0 and wy == 0) then return nil end
-	if inst and c ~= inst then return nil end
+	if inst and c ~= inst then razonSinLugar = "otra" return nil end
+	razonSinLugar = nil
 	return wx, wy, z, c
 end
 
@@ -798,8 +805,15 @@ function Md.PosicionPropia(mapa)
 	local i, wx, wy = Md.VistaDondeEstas(pp)
 	if not i or i ~= v.i then return nil end
 	local x, y = aPlano(v.caja, wx, wy)
+	-- 1.8.8 (1, mazmorras): un punto bien fuera del plano (otra ala sin dibujar, una zona sin mapa) ya no se pega al
+	-- borde como si fueras tú ahí: no hay lugar que enseñar (Md.SinLugar dice «fuera»).
+	if x < -Md.MARGEN_FUERA or x > 1 + Md.MARGEN_FUERA or y < -Md.MARGEN_FUERA or y > 1 + Md.MARGEN_FUERA then
+		razonSinLugar = "fuera"
+		return nil
+	end
 	return max(0.01, min(0.99, x)), max(0.01, min(0.99, y))
 end
+Md.MARGEN_FUERA = 0.1 -- (un poco de orilla sí se perdona: el plano se dibuja con su margen)
 
 -- ¿Hay un plano que enseñar? (el del juego, solo de la mazmorra donde estás, o el de Alfa)
 function Md.HayPlano(x)
@@ -2073,7 +2087,13 @@ local function pintar()
 			elseif d then porque = L["Dentro de las mazmorras el juego no comparte tu posición: la huella marca el tramo entre el último jefe y el siguiente."] end
 			-- (1.7.8: en el plano real, sin lugar aproximado no se dice nada: menos texto)
 			if d then partes[#partes + 1] = L["Tu lugar en el plano es aproximado."]
-			elseif not s.juego then partes[#partes + 1] = L["El juego no dice dónde estás aquí dentro."] end
+			elseif not s.juego then
+				-- 1.8.8 (2, mazmorras): el porqué de verdad (Md.SinLugar), no siempre el mismo
+				local r = Md.SinLugar()
+				partes[#partes + 1] = (r == "fuera" and L["Estás fuera de lo que muestra el plano."])
+					or (r == "secreto" and L["El juego guarda tu lugar aquí dentro y no lo comparte."])
+					or L["El juego no dice dónde estás aquí dentro."]
+			end
 		end
 		if s.piso and #s.pisos > 1 and (not s.propio or s.real) then partes[#partes + 1] = format(L["Piso: %s."], s.pisos[s.piso].nombre) end
 		-- 1.7.0 (M5): en el plano de Alfa, si falta el lugar de alguno, se dice (y cómo llega).

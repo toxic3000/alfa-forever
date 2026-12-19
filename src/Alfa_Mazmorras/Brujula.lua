@@ -1177,7 +1177,7 @@ N.Script(oido, "OnEvent", function(_, ev, login, recarga)
 	if ev == "PLAYER_ENTERING_WORLD" then
 		-- (1.5.7: tras recargar dentro, solo la sonda: no es la entrada)
 		if login or recarga then N.Una("mazmorras.entradaAlEntrar", 3, function() pcall(Bj.Sonda, "recarga") end) return end
-		N.Una("mazmorras.entradaAlEntrar", 2, function() pcall(Bj.AlEntrar) end)
+		N.Una("mazmorras.entradaAlEntrar", 2.2, function() pcall(Bj.AlEntrar) end) -- (1.8.8: su turno)
 	elseif ev == "UPDATE_BINDINGS" then
 		if Bj.AlCambiarTeclas then Bj.AlCambiarTeclas() end
 	end

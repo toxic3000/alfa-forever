@@ -149,6 +149,10 @@ function M.LineaParaTi(d)
 		if d.seg >= M.LEJOS then partes[#partes + 1] = L["en otro continente"]
 		else partes[#partes + 1] = format(L["a %s"], M.Minutos(d.seg)) end
 	end
+	-- 1.8.8 (4, mazmorras): lo que tardas tú dentro (tus vueltas; solo si ya la hiciste completa)
+	if d.tipo == "mazmorra" and d.duracion then
+		partes[#partes + 1] = format(d.duracionDe == "mejor" and L["tu mejor: %s dentro"] or L["unos %s dentro"], M.Minutos(d.duracion))
+	end
 	local g = ganancia(d)
 	if g then partes[#partes + 1] = g end
 	local pe = textoPeligro(d.peligro)

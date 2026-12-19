@@ -1,0 +1,10 @@
+{
+  "Estás fuera de lo que muestra el plano.": "지도에 표시되는 범위 밖에 있습니다.",
+  "El juego guarda tu lugar aquí dentro y no lo comparte.": "게임이 이 안에서는 당신의 위치를 숨기고 공유하지 않습니다.",
+  "unos %s dentro": "안에서 약 %s",
+  "tu mejor: %s dentro": "최고 기록: 안에서 %s",
+  "Tu vuelta sigue abierta: %d de %d jefes. Si vuelves pronto sigues donde ibas; si reinicias, empiezas de cero.": "진행 중인 던전이 아직 열려 있습니다: 우두머리 %d/%d. 곧 돌아오면 하던 곳에서 이어가고, 초기화하면 처음부터 시작합니다.",
+  "Consejo: %s": "조언: %s",
+  "Tú: %s XP por hora": "나: 시간당 경험치 %s",
+  "Tú: %s XP por hora, %d veces más que en misiones": "나: 시간당 경험치 %s, 퀘스트보다 %d배"
+}
