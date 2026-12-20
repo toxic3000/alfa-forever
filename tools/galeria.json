@@ -1,51 +1,494 @@
 {
  "01-inicio.png": {
   "captura": "shot-159-manual-inicio.png",
-  "version": "1.7.1",
-  "fecha": "2026-12-11 19:05",
+  "version": "1.9.0",
+  "fecha": "2026-12-20 12:37",
   "versiones_en_texto": [
-   "1.7.1"
+   "1.9.0"
   ],
+  "estilo": "marco"
+ },
+ "02-asistente.png": {
+  "captura": "shot-v-asistente.png",
+  "version": "1.9.0",
+  "fecha": "2026-12-20 12:36",
+  "versiones_en_texto": [],
   "estilo": "marco"
  },
  "03-rutas.png": {
   "captura": "shot-159-manual-rutas.png",
-  "version": "1.7.1",
-  "fecha": "2026-12-11 19:05",
+  "version": "1.9.0",
+  "fecha": "2026-12-20 12:37",
   "versiones_en_texto": [
-   "1.7.1"
+   "1.9.0"
   ],
+  "estilo": "marco"
+ },
+ "04-biblioteca.png": {
+  "captura": "shot-v-biblioteca.png",
+  "version": "1.9.0",
+  "fecha": "2026-12-20 12:36",
+  "versiones_en_texto": [],
   "estilo": "marco"
  },
  "05-enciclopedia.png": {
   "captura": "shot-v-enciclopedia.png",
-  "version": "1.7.1",
-  "fecha": "2026-12-11 19:05",
+  "version": "1.9.0",
+  "fecha": "2026-12-20 12:37",
   "versiones_en_texto": [],
   "estilo": "marco"
  },
  "06-mazmorras.png": {
   "captura": "shot-159-manual-mazmorras.png",
-  "version": "1.7.1",
-  "fecha": "2026-12-11 19:05",
+  "version": "1.9.0",
+  "fecha": "2026-12-20 12:37",
   "versiones_en_texto": [
-   "1.7.1"
+   "1.9.0"
+  ],
+  "estilo": "marco"
+ },
+ "07-bolsas.png": {
+  "captura": "shot-g-bolsas.png",
+  "version": "1.9.0",
+  "fecha": "2026-12-20 12:36",
+  "versiones_en_texto": [
+   "1.9.0"
+  ],
+  "estilo": "marco"
+ },
+ "08-manada.png": {
+  "captura": "shot-g-manada.png",
+  "version": "1.9.0",
+  "fecha": "2026-12-20 12:36",
+  "versiones_en_texto": [
+   "1.9.0"
+  ],
+  "estilo": "marco"
+ },
+ "09-bv-quees.png": {
+  "captura": "shot-bv-quees.png",
+  "version": "1.9.0",
+  "fecha": "2026-12-20 12:36",
+  "versiones_en_texto": [],
+  "estilo": "marco"
+ },
+ "10-lya-historias.png": {
+  "captura": "shot-lya-historias.png",
+  "version": "1.9.0",
+  "fecha": "2026-12-20 12:36",
+  "versiones_en_texto": [],
+  "estilo": "marco"
+ },
+ "12-pesca-guia.png": {
+  "captura": "shot-pesca-guia.png",
+  "version": "1.9.0",
+  "fecha": "2026-12-20 12:36",
+  "versiones_en_texto": [],
+  "estilo": "marco"
+ },
+ "13-vista.png": {
+  "captura": "shot-vista.png",
+  "version": "1.9.0",
+  "fecha": "2026-12-20 12:36",
+  "versiones_en_texto": [],
+  "estilo": "marco"
+ },
+ "14-planes.png": {
+  "captura": "shot-planes.png",
+  "version": "1.9.0",
+  "fecha": "2026-12-20 12:36",
+  "versiones_en_texto": [],
+  "estilo": "marco"
+ },
+ "18-intro.png": {
+  "captura": "shot-intro.png",
+  "version": "1.9.0",
+  "fecha": "2026-12-20 12:36",
+  "versiones_en_texto": [],
+  "estilo": "marco"
+ },
+ "20-136-buscador.png": {
+  "captura": "shot-136-buscador.png",
+  "version": "1.9.0",
+  "fecha": "2026-12-20 12:36",
+  "versiones_en_texto": [
+   "1.9.0"
+  ],
+  "estilo": "marco"
+ },
+ "21-136-lya-guia.png": {
+  "captura": "shot-136-lya-guia.png",
+  "version": "1.9.0",
+  "fecha": "2026-12-20 12:36",
+  "versiones_en_texto": [],
+  "estilo": "marco"
+ },
+ "22-137-medidor.png": {
+  "captura": "shot-137-medidor.png",
+  "version": "1.9.0",
+  "fecha": "2026-12-20 12:36",
+  "versiones_en_texto": [],
+  "estilo": "marco"
+ },
+ "23-builds.png": {
+  "captura": "shot-g-builds.png",
+  "version": "1.9.0",
+  "fecha": "2026-12-20 12:36",
+  "versiones_en_texto": [
+   "1.9.0"
+  ],
+  "estilo": "marco"
+ },
+ "24-manual-curacion.png": {
+  "captura": "shot-manual-curacion.png",
+  "version": "1.9.0",
+  "fecha": "2026-12-20 12:36",
+  "versiones_en_texto": [
+   "1.9.0"
   ],
   "estilo": "marco"
  },
  "25-mundo.png": {
   "captura": "shot-159-manual-mundo.png",
-  "version": "1.7.1",
-  "fecha": "2026-12-11 19:05",
+  "version": "1.9.0",
+  "fecha": "2026-12-20 12:37",
   "versiones_en_texto": [
-   "1.7.1"
+   "1.9.0"
   ],
   "estilo": "marco"
  },
  "26-rastreador.png": {
   "captura": "shot-159-manual-rastreador.png",
-  "version": "1.7.0",
-  "fecha": "2026-12-10 21:27",
+  "version": "1.9.0",
+  "fecha": "2026-12-20 12:37",
+  "versiones_en_texto": [],
+  "estilo": "marco"
+ },
+ "27-manual-comercio.png": {
+  "captura": "shot-manual-comercio.png",
+  "version": "1.9.0",
+  "fecha": "2026-12-20 12:36",
+  "versiones_en_texto": [
+   "1.9.0"
+  ],
+  "estilo": "marco"
+ },
+ "28-manual-recoleccion.png": {
+  "captura": "shot-manual-recoleccion.png",
+  "version": "1.9.0",
+  "fecha": "2026-12-20 12:36",
+  "versiones_en_texto": [
+   "1.9.0"
+  ],
+  "estilo": "marco"
+ },
+ "29-manual-comodidades.png": {
+  "captura": "shot-manual-comodidades.png",
+  "version": "1.9.0",
+  "fecha": "2026-12-20 12:36",
+  "versiones_en_texto": [
+   "1.9.0"
+  ],
+  "estilo": "marco"
+ },
+ "30-137-oro.png": {
+  "captura": "shot-137-oro.png",
+  "version": "1.9.0",
+  "fecha": "2026-12-20 12:36",
+  "versiones_en_texto": [],
+  "estilo": "marco"
+ },
+ "31-137-zona.png": {
+  "captura": "shot-137-zona.png",
+  "version": "1.9.0",
+  "fecha": "2026-12-20 12:36",
+  "versiones_en_texto": [],
+  "estilo": "marco"
+ },
+ "32-137-descubrir.png": {
+  "captura": "shot-137-descubrir.png",
+  "version": "1.9.0",
+  "fecha": "2026-12-20 12:36",
+  "versiones_en_texto": [],
+  "estilo": "marco"
+ },
+ "33-137-mazmorra.png": {
+  "captura": "shot-137-mazmorra.png",
+  "version": "1.9.0",
+  "fecha": "2026-12-20 12:36",
+  "versiones_en_texto": [],
+  "estilo": "marco"
+ },
+ "35-137-pesca.png": {
+  "captura": "shot-137-pesca.png",
+  "version": "1.9.0",
+  "fecha": "2026-12-20 12:36",
+  "versiones_en_texto": [],
+  "estilo": "marco"
+ },
+ "36-137-perdi.png": {
+  "captura": "shot-137-perdi.png",
+  "version": "1.9.0",
+  "fecha": "2026-12-20 12:36",
+  "versiones_en_texto": [],
+  "estilo": "marco"
+ },
+ "37-137-info.png": {
+  "captura": "shot-137-info.png",
+  "version": "1.9.0",
+  "fecha": "2026-12-20 12:36",
+  "versiones_en_texto": [],
+  "estilo": "marco"
+ },
+ "38-138-pantallas.png": {
+  "captura": "shot-138-pantallas.png",
+  "version": "1.9.0",
+  "fecha": "2026-12-20 12:36",
+  "versiones_en_texto": [],
+  "estilo": "marco"
+ },
+ "39-138-editor.png": {
+  "captura": "shot-138-editor.png",
+  "version": "1.9.0",
+  "fecha": "2026-12-20 12:36",
+  "versiones_en_texto": [],
+  "estilo": "marco"
+ },
+ "40-138-flecha-barco.png": {
+  "captura": "shot-138-flecha-barco.png",
+  "version": "1.9.0",
+  "fecha": "2026-12-20 12:36",
+  "versiones_en_texto": [],
+  "estilo": "marco"
+ },
+ "41-138-pesca-previa.png": {
+  "captura": "shot-138-pesca-previa.png",
+  "version": "1.9.0",
+  "fecha": "2026-12-20 12:36",
+  "versiones_en_texto": [],
+  "estilo": "marco"
+ },
+ "42-138-pesca-pescador.png": {
+  "captura": "shot-138-pesca-pescador.png",
+  "version": "1.9.0",
+  "fecha": "2026-12-20 12:36",
+  "versiones_en_texto": [],
+  "estilo": "marco"
+ },
+ "44-138-candado-bolsas.png": {
+  "captura": "shot-138-candado-bolsas.png",
+  "version": "1.9.0",
+  "fecha": "2026-12-20 12:36",
+  "versiones_en_texto": [],
+  "estilo": "marco"
+ },
+ "46-139i-bienvenida-3.png": {
+  "captura": "shot-139i-bienvenida-3.png",
+  "version": "1.9.0",
+  "fecha": "2026-12-20 12:36",
+  "versiones_en_texto": [],
+  "estilo": "marco"
+ },
+ "47-139i-acomodar-hoy.png": {
+  "captura": "shot-139i-acomodar-hoy.png",
+  "version": "1.9.0",
+  "fecha": "2026-12-20 12:36",
+  "versiones_en_texto": [],
+  "estilo": "marco"
+ },
+ "48-139i-primera-vez.png": {
+  "captura": "shot-139i-primera-vez.png",
+  "version": "1.9.0",
+  "fecha": "2026-12-20 12:36",
+  "versiones_en_texto": [
+   "1.9.0"
+  ],
+  "estilo": "marco"
+ },
+ "49-140-ventana-hoy.png": {
+  "captura": "shot-140-ventana-hoy.png",
+  "version": "1.9.0",
+  "fecha": "2026-12-20 12:36",
+  "versiones_en_texto": [
+   "1.9.0"
+  ],
+  "estilo": "marco"
+ },
+ "50-140-ventana-bienvenida.png": {
+  "captura": "shot-140-ventana-bienvenida.png",
+  "version": "1.9.0",
+  "fecha": "2026-12-20 12:36",
+  "versiones_en_texto": [
+   "1.4.0"
+  ],
+  "estilo": "marco"
+ },
+ "51-140-ventana-hoy-horda.png": {
+  "captura": "shot-140-ventana-hoy-horda.png",
+  "version": "1.9.0",
+  "fecha": "2026-12-20 12:36",
+  "versiones_en_texto": [
+   "1.9.0"
+  ],
+  "estilo": "marco"
+ },
+ "52-140-ventana-ajustes.png": {
+  "captura": "shot-140-ventana-ajustes.png",
+  "version": "1.9.0",
+  "fecha": "2026-12-20 12:36",
+  "versiones_en_texto": [
+   "1.9.0"
+  ],
+  "estilo": "marco"
+ },
+ "53-140-temporada.png": {
+  "captura": "shot-140-temporada.png",
+  "version": "1.9.0",
+  "fecha": "2026-12-20 12:36",
+  "versiones_en_texto": [],
+  "estilo": "marco"
+ },
+ "54-140-pantallas.png": {
+  "captura": "shot-140-pantallas.png",
+  "version": "1.9.0",
+  "fecha": "2026-12-20 12:36",
+  "versiones_en_texto": [],
+  "estilo": "marco"
+ },
+ "55-140-mundo-viaje-boat-muelle.png": {
+  "captura": "shot-140-mundo-viaje-boat-muelle.png",
+  "version": "1.9.0",
+  "fecha": "2026-12-20 12:36",
+  "versiones_en_texto": [],
+  "estilo": "marco"
+ },
+ "56-142-ficha.png": {
+  "captura": "shot-142-ficha.png",
+  "version": "1.9.0",
+  "fecha": "2026-12-20 12:36",
+  "versiones_en_texto": [],
+  "estilo": "marco"
+ },
+ "57-142-personajes.png": {
+  "captura": "shot-142-personajes.png",
+  "version": "1.9.0",
+  "fecha": "2026-12-20 12:36",
+  "versiones_en_texto": [],
+  "estilo": "marco"
+ },
+ "58-142-portada.png": {
+  "captura": "shot-142-portada.png",
+  "version": "1.9.0",
+  "fecha": "2026-12-20 12:36",
+  "versiones_en_texto": [
+   "1.9.0"
+  ],
+  "estilo": "marco"
+ },
+ "59-142-mapa.png": {
+  "captura": "shot-142-mapa.png",
+  "version": "1.9.0",
+  "fecha": "2026-12-20 12:36",
+  "versiones_en_texto": [],
+  "estilo": "marco"
+ },
+ "60-142-lista.png": {
+  "captura": "shot-142-lista.png",
+  "version": "1.9.0",
+  "fecha": "2026-12-20 12:36",
+  "versiones_en_texto": [],
+  "estilo": "marco"
+ },
+ "61-142-nuevas.png": {
+  "captura": "shot-142-nuevas.png",
+  "version": "1.9.0",
+  "fecha": "2026-12-20 12:36",
+  "versiones_en_texto": [],
+  "estilo": "marco"
+ },
+ "62-142-caida.png": {
+  "captura": "shot-142-caida.png",
+  "version": "1.9.0",
+  "fecha": "2026-12-20 12:36",
+  "versiones_en_texto": [],
+  "estilo": "marco"
+ },
+ "63-142-medidor.png": {
+  "captura": "shot-142-medidor.png",
+  "version": "1.9.0",
+  "fecha": "2026-12-20 12:36",
+  "versiones_en_texto": [],
+  "estilo": "marco"
+ },
+ "64-142-revivir.png": {
+  "captura": "shot-142-revivir.png",
+  "version": "1.9.0",
+  "fecha": "2026-12-20 12:36",
+  "versiones_en_texto": [],
+  "estilo": "marco"
+ },
+ "65-142-companeros.png": {
+  "captura": "shot-142-companeros.png",
+  "version": "1.9.0",
+  "fecha": "2026-12-20 12:36",
+  "versiones_en_texto": [],
+  "estilo": "marco"
+ },
+ "66-142-reponer.png": {
+  "captura": "shot-142-reponer.png",
+  "version": "1.9.0",
+  "fecha": "2026-12-20 12:36",
+  "versiones_en_texto": [],
+  "estilo": "marco"
+ },
+ "67-142-subastas.png": {
+  "captura": "shot-142-subastas.png",
+  "version": "1.9.0",
+  "fecha": "2026-12-20 12:36",
+  "versiones_en_texto": [
+   "1.9.0"
+  ],
+  "estilo": "marco"
+ },
+ "68-142-aqui.png": {
+  "captura": "shot-142-aqui.png",
+  "version": "1.9.0",
+  "fecha": "2026-12-20 12:36",
+  "versiones_en_texto": [],
+  "estilo": "marco"
+ },
+ "70-143-brujula.png": {
+  "captura": "shot-143-brujula.png",
+  "version": "1.9.0",
+  "fecha": "2026-12-20 12:36",
+  "versiones_en_texto": [],
+  "estilo": "marco"
+ },
+ "73-143-banco.png": {
+  "captura": "shot-143-banco.png",
+  "version": "1.9.0",
+  "fecha": "2026-12-20 12:36",
+  "versiones_en_texto": [],
+  "estilo": "marco"
+ },
+ "74-146-podio.png": {
+  "captura": "shot-146-podio.png",
+  "version": "1.9.0",
+  "fecha": "2026-12-20 12:36",
+  "versiones_en_texto": [],
+  "estilo": "marco"
+ },
+ "75-146-botin-vancleef.png": {
+  "captura": "shot-146-botin-vancleef.png",
+  "version": "1.9.0",
+  "fecha": "2026-12-20 12:36",
+  "versiones_en_texto": [],
+  "estilo": "marco"
+ },
+ "77-150-avisos.png": {
+  "captura": "shot-150-avisos.png",
+  "version": "1.9.0",
+  "fecha": "2026-12-20 12:36",
   "versiones_en_texto": [],
   "estilo": "marco"
  }

@@ -1,0 +1,56 @@
+{
+  "formato": 2,
+  "tema": "Pulida y probada como nunca",
+  "estilo": "dorado",
+  "tarjetas": [
+    {
+      "etiqueta": "Misiones",
+      "titulo": "¿Qué hago ahora?",
+      "subtitulo": "Para ti pone primero lo de tu zona y te dice cuánto sueles tardar en cada mazmorra.",
+      "fondo": "campo-niebla",
+      "capturas": [
+        {
+          "captura": "181-parati-nivel",
+          "escena": "galeria181_parati.lua",
+          "recorte": [
+            440,
+            180,
+            2230,
+            1290
+          ]
+        }
+      ],
+      "llamada": {
+        "texto": "Un clic y te lleva",
+        "boton": "Ir",
+        "captura": 0
+      },
+      "alt": "Alfa 1.9.0, Misiones > Para ti: misiones, cadenas y mazmorras a tu medida, ordenadas con lo de tu zona primero, cada una con su nivel, su zona y el botón «Ir»."
+    },
+    {
+      "etiqueta": "Para todos",
+      "titulo": "Cada texto cabe",
+      "subtitulo": "Más de 200 mejoras, y ningún texto cortado en 10 idiomas, aun con letra grande.",
+      "fondo": "forjaz-salon",
+      "capturas": [
+        {
+          "captura": "190-pagina-inicio-grande",
+          "escena": "prueba_190_paginas_letra.lua",
+          "entorno": {
+            "BANCO_VISTAS": "inicio"
+          }
+        }
+      ],
+      "llamada": {
+        "texto": "Tus lugares, a un clic",
+        "boton": "Reparar",
+        "captura": 0,
+        "globo": [
+          760,
+          598
+        ]
+      },
+      "alt": "Alfa 1.9.0, la página de Inicio con la letra grande: todo cabe en su caja, y «Llévame a…» trae a la mano vender, reparar, el instructor y la posada."
+    }
+  ]
+}

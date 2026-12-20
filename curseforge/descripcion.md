@@ -14,7 +14,32 @@
 
 ---
 
-## 🆕 New in 1.7.2 — right away / Lo nuevo: al momento
+## 🆕 New in 1.9.0 — polished, and tested like never before / Lo nuevo: pulida y probada como nunca
+
+1.9.0 brings together everything from 1.8.2 to 1.9.0: more than 200 improvements, each one tested on Alfa's test bench before it reached the game. · La 1.9.0 junta todo lo de la 1.8.2 a la 1.9.0: más de 200 mejoras, cada una probada en el banco de pruebas de Alfa antes de llegar al juego.
+
+- **⚡ No more stutter / Sin tirones** — Alfa loads lighter and no longer stutters, even on a slow PC; opening the bank, your bags or a vendor no longer freezes the screen. · Alfa entra más ligero y sin tirones, aun en una PC lenta; abrir el banco, las bolsas o al comerciante ya no congela la pantalla.
+- **🎯 What to do next / Qué hacer** — "Its hour" tells you which activity pays the most experience and gold per hour, the nearest quest also looks in other zones, and "Can I take this?" warns you before you fight. · «Su hora» te dice qué rinde más experiencia y oro por hora, la misión más cerca busca también en otras zonas y «¿Puedo con esto?» te avisa antes de pelear.
+- **🤫 Less noise / Menos ruido** — alerts you ignore three times wait in "What I missed", many alerts are now one line of your tracker, and there are fewer buttons in view. · Los avisos que ignoras tres veces esperan en «Lo que me perdí», muchos son ahora una línea de tu recuadro y hay menos botones a la vista.
+- **🧭 The map and the arrow / El mapa y la flecha** — the map shows why the arrow goes around a stretch, "Not this way" answers you, and the arrow was tested in the big cities and with 500 random destinations per continent. · El mapa enseña por qué la flecha rodea un tramo, «Por aquí no» te contesta y la flecha se probó en las ciudades grandes y con 500 destinos al azar por continente.
+- **💰 Your gold, explained / Tu oro, explicado** — where your gold came from and went, what to drop first when your bags are full, what you keep after the auction cut, and letters about to expire with their value. · De dónde vino y a dónde fue tu oro, qué soltar primero con las bolsas llenas, lo que te queda tras la comisión y las cartas por vencer con su valor.
+- **🏰 Dungeons and groups / Mazmorras y grupo** — how long you usually take in each dungeon, every boss's tip on the map, "Ask for a group" with the missing role, and raid rolls in one row per group. · Cuánto sueles tardar en cada mazmorra, el consejo de cada jefe en el plano, «Pedir grupo» con el papel que falta y las tiradas de banda en una fila por grupo.
+- **🐺 Lya / Lya** — she talks less in a group and asks you once "Do I talk too much?"; Talents has macros for your class, created only with your click. · Habla menos en grupo y te pregunta una vez «¿Te hablo mucho?»; en Talentos hay macros de tu clase que se crean solo con tu clic.
+- **🔤 Every text fits / Cada texto cabe** — no cut-off text in the 10 languages, with large or huge font; colour-blind mode on everything new, and the manual updated in 10 languages. · Ningún texto cortado en los 10 idiomas, con letra grande o enorme; el modo daltónico en todo lo nuevo y el manual al día en 10 idiomas.
+- **📰 One summary when you update / Un solo resumen al actualizar** — if you skip versions, Alfa gives you one summary of what matters most instead of a card per version. · Si te saltas versiones, Alfa te da un solo resumen de lo más importante en vez de una tarjeta por versión.
+
+---
+
+## 1.7.3 to 1.8.1 — the road here / el camino hasta aquí
+
+- **1.8.1** — "For you": quests, items, chains and dungeons that suit you, sorted by zone. · «Para ti»: misiones, objetos, cadenas y mazmorras a tu medida, por zona.
+- **1.8.0** — the new Lya, drawn again with 14 poses, and your loot rolls on a card. · La nueva Lya, dibujada otra vez con 14 poses, y tus tiradas del botín en una tarjeta.
+- **1.7.9 and 1.7.8** — no stutter and no stumbles: a dungeon plan with your place and the bosses, and calm between fights. · Sin tirones ni tropiezos: plano de la mazmorra con tu lugar y los jefes, y calma entre peleas.
+- **1.7.7 to 1.7.3** — everything in its place, level guides up to date and less back-and-forth across the sea. · Cada cosa en su lugar, guías de nivel al día y menos ir y venir por el mar.
+
+---
+
+## 1.7.2 — right away / al momento
 
 - **⚡ Every page opens smoothly / Cada página abre sin tirones** — it's built piece by piece while the game keeps going, changing style no longer freezes it, and "What do you want to do?" gives you your route in about half a second. · Se arma por partes mientras el juego sigue, cambiar de estilo ya no lo congela y «¿Qué quieres hacer?» te da tu ruta en cerca de medio segundo.
 - **📜 Every quest says what to do / Cada misión dice qué hacer** — its place on the map, how to get what it asks for or who to ask. Your route says how much experience it gives, and offers apart what gives little for the time it takes. · Su lugar en el mapa, cómo se consigue lo que pide o a quién preguntarle. Tu ruta dice cuánta experiencia da, y lo que da poco por lo que tarda te lo ofrece aparte.

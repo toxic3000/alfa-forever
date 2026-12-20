@@ -41,6 +41,11 @@ Resumen de todo lo publicado entre la 1.8.2 y la 1.9.0 (las versiones 1.8.2 a 1.
 **Un solo resumen al actualizar**
 - Si actualizas saltándote versiones, Alfa te da un único resumen de lo más importante, con «Ver todo lo nuevo»; ya no recibes una tarjeta por cada versión.
 
+**Cada texto cabe (1.9.0)**
+- Ningún texto cortado en los 10 idiomas, con letra grande o enorme; el modo daltónico en todo lo nuevo y el inglés completo.
+- El manual, al día en 10 idiomas (PDF en GitHub).
+- Por dentro, una batería de pruebas completa (casi 6 000 casos) revisó esta versión antes de llegarte.
+
 ## English
 
 **No more stutter**
@@ -79,3 +84,8 @@ Resumen de todo lo publicado entre la 1.8.2 y la 1.9.0 (las versiones 1.8.2 a 1.
 
 **One summary when you update**
 - If you update and skip versions, Alfa gives you a single summary of what matters most, with “See everything new”; you no longer get a card for every version.
+
+**Every text fits (1.9.0)**
+- No cut-off text in the 10 languages, with large or huge font; colour-blind mode on everything new, and English complete.
+- The manual is up to date in 10 languages (PDF on GitHub).
+- Behind the scenes, a full test battery (almost 6,000 cases) checked this version before it reached you.
