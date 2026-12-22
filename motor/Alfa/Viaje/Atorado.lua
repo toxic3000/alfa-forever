@@ -175,6 +175,11 @@ local function haciaLaMira(px, py, mx, my)
 	return a * 180 / pi <= MIRA_ANGULO
 end
 
+-- 1.9.1 (8): ¿caminas ahora hacia donde apunta la flecha (mx, my)? Quieto, o andando hacia otro lado, no.
+function At.VaHacia(px, py, mx, my)
+	return teMueves() and haciaLaMira(px, py, mx, my)
+end
+
 ---------------------------------------------------------------------------
 -- Las celdas de un tramo
 ---------------------------------------------------------------------------

@@ -1067,6 +1067,29 @@ function V.RehariaCamino(r, x1, y1, hasta)
 	return rehace(r, x1, y1, tonumber(hasta), P.Ahora())
 end
 
+-- 1.9.1 (9): la flecha vuelve a un destino que dejó hace poco (fuiste por tu cuerpo, la guía cambió de paso y regresó)
+-- con el pedido que ya tenía: vuelve a ser el suyo, sin pedir ni buscar nada. -> false si ya se soltó (hay que pedirlo)
+function V.RetomarCamino(r, alCambiar)
+	if type(r) ~= "table" or r.soltado then return false end
+	local esta = false
+	for k = 1, #pedidos do
+		if pedidos[k] == r then
+			table.remove(pedidos, k)
+			table.insert(pedidos, 1, r)
+			esta = true
+			break
+		end
+	end
+	if not esta then return false end
+	for _, otro in ipairs(pedidos) do
+		otro.urgente = otro == r
+		if otro.trabajo then otro.trabajo.urgente = otro.urgente end
+	end
+	r.usado = P.Ahora()
+	r.alCambiar = alCambiar or r.alCambiar
+	return true
+end
+
 -- Para el banco: termina ya lo que corre (sin cuadros)
 function Bu.TerminarYa(r)
 	local job = r and r.trabajo
