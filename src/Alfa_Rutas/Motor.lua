@@ -837,7 +837,7 @@ G.ELEGIR_S = 2 -- s después de alEntrar: la guía elegida (su paquete), a los 3
 -- Abre la guía que te sirve ahora si no tienes ninguna (behavior.autoSelectGuide).
 -- -> id | nil, motivo ("apagado", "abierta", "ninguna", o el de G.Abrir)
 G.DATOS_S = 2 -- s después de abrir la guía al entrar: los datos de Alfa, a los 5 s de entrar
-G.DATOS_ESPERA, G.DATOS_INTENTOS = 2, 30 -- 1.5.6 (R4): con algo animándose, otra vez en 2 s (hasta 60 s)
+G.DATOS_ESPERA, G.DATOS_INTENTOS = 3, 20 -- 1.5.6 (R4): con algo animándose, otra vez en 3 s (hasta 60 s; 1.9.1: eran 2)
 -- enEntrada: al entrar, primero solo el paquete de la guía; los datos de Alfa, G.DATOS_S
 -- segundos después y fuera de combate (con ALFA_DATOS_LISTOS la flecha va a su paso).
 function G.ElegirPorTi(enEntrada)

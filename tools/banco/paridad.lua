@@ -533,6 +533,7 @@ if parte("mapa") then
     Mu.Ventana.IrAZona(1429)
     TIEMPO(1)
     for _ = 1, 3 do
+      Mu.Ventana.Asomar(true) -- (1.9.1, 43: los botones salen al acercar el ratón)
       local b = buscarBoton(mapa(), "+")
       if not b then error("el mapa no tiene botón «+»") end
       clic(b)

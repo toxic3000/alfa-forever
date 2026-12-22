@@ -327,14 +327,16 @@ end
 -- lejano y el de la flecha primero; en una meta de hablar, aceptar o entregar, esa persona.
 -- -> { id, ... }, yardas al más cercano de todos, "mob" | "npc"
 function G.PnjCerca()
-	local o, _, paso = objetivoDe(mio)
+	local d = mio -- (al leer el paso la guía puede soltar la flecha: con el de ahora se contesta)
+	if not d then return {} end -- (1.9.1: la guía soltó la flecha entre que se ofreció el clic y se preguntó)
+	local o, _, paso = objetivoDe(d)
 	local c, x, y = P.Aqui()
 	local out, cerca = {}, {}
 	if not (o and c and x) then return out end
 	local puntos = P.PuntosAbiertos(o)
 	if not puntos then
 		local v = G.Vista(paso)
-		local m = v and v.objetivos[mio.goalIndex]
+		local m = v and v.objetivos[d.goalIndex]
 		if m and m.pnj and m.mundo and not m.lineas then return { m.pnj }, P.Dist(c, x, y, m.mundo), "npc" end
 		return out
 	end

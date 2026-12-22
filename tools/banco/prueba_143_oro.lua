@@ -434,7 +434,11 @@ PASO("10. (plan 59) El concurso de pesca y los peces de horario", function()
   REVISA(x and x.desde == 0 and x.largo == 4, "no aprendió que ese pez pica de 0 a 4: " .. tostring(x and x.desde) .. "-" .. tostring(x and x.largo))
   REVISA(not Tm.Horario(6291), "un pez de todo el día salió con horario")
   avisos = {}
+  -- (1.9.1, 36: va a la campanita, sin aviso)
+  local deLaCampana = N.AvisoReciente
+  N.AvisoReciente = function(o, ...) avisos[#avisos + 1] = o return deLaCampana(o, ...) end
   Tm.Revisar(base + 3600)
+  N.AvisoReciente = deLaCampana
   REVISA(avisoCon("pesca.horario"), "no avisó que es la hora del pez en su zona")
   avisos = {}
   Tm.Revisar(base + 3600 + 60)

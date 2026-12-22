@@ -109,7 +109,7 @@ PASO("3. un aviso", function()
     TIEMPO_CORTO(0.5)
     v:Hide()
   end
-  REVISA(#S.avisos > a0 or S.Dicho("Durotar") > 0, "no salió el aviso del viaje")
+  REVISA(#S.avisos > a0 or S.Dicho("Durotar") > 0 or NS_OF("Alfa_Rutas").Lineas.ALaVista(), "no salió el aviso del viaje")
   revisarIngles("el aviso")
   local K = N.Kit
   local vivos = K.AvisosVivos and K.AvisosVivos()

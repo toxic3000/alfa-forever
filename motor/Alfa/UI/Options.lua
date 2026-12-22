@@ -3682,7 +3682,7 @@ function O.Select(key, tabName, porPartes)
 		B.Llenando(true)
 		if Ki and Ki.DespertarEn then Ki.DespertarEn(view) end
 		return view.Refresh()
-	end, { tope = Pr.TOPE_PAGINA, primero = math.max(3, Pr.TOPE_PAGINA - gastado), alAcabar = function(ok, h)
+	end, { tope = Pr.TOPE_PAGINA, primero = math.max(3, Pr.TOPE_PAGINA - gastado), segundo = 3, alAcabar = function(ok, h)
 		-- (acabó en el mismo cuadro del clic: lo que tardó armarla, sin lo de mostrarla, que mide sus fases)
 		if enClic then fase("armar la página", tp, p) end
 		acabo, armando = true, nil

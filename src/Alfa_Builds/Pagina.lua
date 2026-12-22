@@ -340,6 +340,7 @@ local function bloqueCamino(padre)
 		end
 		self.Objetivo.Seg:SetOpciones(ops)
 		self.Objetivo.Seg:SetValor(el.objetivo)
+		N.Respiro()
 		ops = {}
 		for _, s in ipairs(M.ESTILOS) do
 			local hay = M.Hay(el.objetivo, s.clave)
@@ -348,6 +349,7 @@ local function bloqueCamino(padre)
 		end
 		self.Estilo.Seg:SetOpciones(ops)
 		self.Estilo.Seg:SetValor(el.estilo)
+		N.Respiro()
 		-- Ramas posibles para el objetivo (solo si hay más de una).
 		local ramas, vistas_ = {}, {}
 		local dc = M.DatosClase()
@@ -362,6 +364,7 @@ local function bloqueCamino(padre)
 		self.Rama.Seg:SetOpciones(ramas)
 		self.Rama.Seg:SetValor(b and b.spec)
 		self.Rama.oculta = #ramas < 2
+		N.Respiro()
 		-- El build que resulta.
 		K.Mostrar(self.Build, b ~= nil)
 		if not b then return end

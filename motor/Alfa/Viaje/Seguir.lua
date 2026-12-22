@@ -786,13 +786,16 @@ local function dejarBusca()
 	end
 	S.busca, S.enBusqueda = nil, false
 end
-local function retomarBusca(pc, to, tz, aviso)
+local function retomarBusca(pc, px, py, to, tz, aviso)
 	if not V.RetomarCamino then return nil end
 	for k = 1, #dejadas do
 		local bu = dejadas[k]
 		if deEsta(bu, pc, to, tz) then
 			table.remove(dejadas, k)
-			if bu.r.estado == "fallo" or not V.RetomarCamino(bu.r, aviso) then return nil end
+			if bu.r.estado == "fallo" then return nil end
+			-- (su camino salía de otro lado: aquí ya no sirve; se pide y busca desde ti, sin ir en recta mientras)
+			if V.RehariaCamino and not bu.r.trabajo and V.RehariaCamino(bu.r, px, py) then return nil end
+			if not V.RetomarCamino(bu.r, aviso) then return nil end
 			-- (lo que estuvo dejada no cuenta como tiempo de hallarlo)
 			bu.ver, bu.visto = nil, nil
 			if not bu.hallado then bu.en, bu.tDatos, bu.tPelea, bu.tBusca = P.Ahora(), nil, nil, nil end
@@ -1114,7 +1117,7 @@ local function caminoNuevo(leg, pc, px, py, tz, ahora)
 	if bu and ca == nil and bu.ver == bu.r.version and (bu.r.estado == "fallo" or bu.r.pts) then bu, S.busca = nil, nil end
 	if not bu then
 		if not puede then return end
-		bu = retomarBusca(pc, to, tz, alCambiar) -- (1.9.1, 9)
+		bu = retomarBusca(pc, px, py, to, tz, alCambiar) -- (1.9.1, 9)
 	end
 	if not bu then
 		local _, pedidos0 = medBuscador()

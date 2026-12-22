@@ -220,6 +220,7 @@ PASO("C10: la meta de la manada sale de la semana pasada y Lya la festeja una ve
   REVISA((Lo.TextoMeta(r) or ""):find("110 misiones (50)", 1, true), "el texto de la meta: " .. tostring(Lo.TextoMeta(r)))
   -- La página: el texto y la barra.
   local P = MN.Pagina
+  P.verCompleta = true -- (1.9.1, 42)
   P.PlegarMas(true)
   N.Abrir("manada")
   RUN_TIMERS(3)

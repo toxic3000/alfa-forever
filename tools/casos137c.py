@@ -24,7 +24,7 @@ APAGABLES = ["Alfa_Inicio", "Alfa_Rutas", "Alfa_Enciclopedia", "Alfa_Builds", "A
              "Alfa_Mazmorras", "Alfa_Mundo", "Alfa_Comodidades", "Alfa_Comercio", "Alfa_Recoleccion", "Alfa_Pesca",
              "Alfa_Combate", "Alfa_Curacion", "Alfa_Bienvenida", "Alfa_Lya", "Alfa_Vista", "Alfa_Codex",
              "Alfa_Idioma", "Alfa_Nav_Kalimdor"]
-SOLO_NUCLEO = ["Alfa", "Alfa_esMX", "Alfa_Nucleo"]
+SOLO_NUCLEO = ["Alfa", "Alfa_Nucleo"]
 
 
 def lua(v) -> str:

@@ -191,7 +191,11 @@ PASO("1. «Alfa: llévame» desde tu registro: al objetivo que te falta o a quie
     local e = boton(botonesDelMenu(102), "Alfa: llévame a entregarla")
     REVISA(e, "una misión lista no dice «Alfa: llévame a entregarla»")
     if e then
-      local av = conAvisos(function() e.alClic() end)
+      -- (1.9.1, 36: solo se dice si el recuadro no se ve)
+      local av
+      con(AlfaRutas and AlfaRutas.Lineas or NS_OF("Alfa_Rutas").Lineas, { ALaVista = function() return false end }, function()
+        av = conAvisos(function() e.alClic() end)
+      end)
       REVISA(flecha.actual and flecha.actual.x == 30 and flecha.actual.label == "Gornek", "la flecha no fue con quien la recibe (Gornek)")
       REVISA(av[1] and tostring(av[1].texto):find("Gornek", 1, true), "el aviso no dice con quién se entrega")
     end

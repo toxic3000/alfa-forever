@@ -9,6 +9,7 @@
 --       trabajo.acabado       true al terminar
 --       trabajo:Terminar()    lo que falte, ahora mismo
 --       op.primero (1.9.1)    los ms del primer pedazo, si en este cuadro ya se gastó algo
+--       op.segundo (1.9.1)    los ms del segundo pedazo: tras un clic cae en el mismo cuadro que el primero
 --       op.alSeguir / op.alPausar (1.9.1): fn() antes de cada pedazo / al soltar el cuadro a medias
 --   N.Respiro(pieza)          entre bloque y bloque: si el cuadro ya gastó lo suyo, sigue en el otro. Fuera de un trabajo no
 --                             hace nada. Donde no se puede parar (dentro de un pcall, de un table.sort: Lua no deja) sigue
@@ -112,6 +113,7 @@ function B.EnPedazos(fn, op)
 		alSeguir = op.alSeguir, alPausar = op.alPausar, primero = op.primero }, Trabajo)
 	hilos[j.hilo] = j
 	pedazo(j)
+	j.primero = op.segundo
 	if not j.acabado then
 		B.PorPedazos(function()
 			j.pedazos = j.pedazos + 1

@@ -409,10 +409,22 @@ local function yaElegido(b)
   return false
 end
 -- El archivo del que responde al clic (carpeta/archivo.lua) y su línea.
+-- (1.9.1: B.Clic envuelve el clic para medirlo; el que responde es el de adentro)
+local function deAdentro(fn)
+  if type(fn) == "function" and tostring(debug.getinfo(fn, "S").short_src):find("Eventos.lua", 1, true) then
+    for i = 1, 20 do
+      local nombre, v = debug.getupvalue(fn, i)
+      if not nombre then break end
+      if nombre == "fn" and type(v) == "function" then return v end
+    end
+  end
+  return fn
+end
 local function manejador(b)
   local fn = rawget(b, "alClic") or (type(rawget(b, "alfaDatos")) == "table" and b.alfaDatos.alClic)
     or (rawget(b, "_scripts") and (b._scripts.OnClick or b._scripts.OnMouseUp or b._scripts.OnMouseDown))
   if type(fn) ~= "function" then return "?", nil end
+  fn = deAdentro(fn)
   local info = debug.getinfo(fn, "S")
   local src = tostring(info.short_src):gsub("\\", "/")
   src = src:match("(Alfa[%w_]*/.+)$") or src:gsub("^.*/", "")
@@ -437,6 +449,7 @@ end
 local sinNombre, vaciosSinSalida = {}, {}
 local function archivoDe(fn)
   if type(fn) ~= "function" then return "?" end
+  fn = deAdentro(fn)
   local info = debug.getinfo(fn, "S")
   return (tostring(info.short_src):gsub("^.*[/\\]", ""))
 end

@@ -4532,7 +4532,7 @@ function Rs.FilasMeta() return cxR and cxR.metas or {} end -- 1.5.1 (para el ban
 local function cargando() return type(N.Cargando) == "function" and N.Cargando() == true end
 local pintarTanda
 pintarTanda = function()
-	if cargando() then N.Despues(0.25, pintarTanda) return end
+	if cargando() then N.Despues(0.4, pintarTanda) return end
 	est.pendiente = false
 	Rs.Pintar()
 	Rs.PintarDetalle()

@@ -40,6 +40,13 @@ PASO("2. La Jauría: cada vacío se entiende y trae algo que hacer", function()
   O.Abrir("manada")
   TIEMPO(1)
   local raiz = O.Marco()
+  -- 1.9.1 (42): solo, de entrada va corta: cuatro botones que sí sirven; lo demás, con «Ver toda la página»
+  local corta = S.Textos(raiz)
+  REVISA(S.Boton("Buscar grupo", raiz) and S.Boton("Invitar a alguien", raiz), "la página corta no trae con qué dejar de estar solo")
+  local MP = NS_OF("Alfa_Manada").Pagina
+  MP.verCompleta = true
+  N.RehacerPagina(O.Vista())
+  TIEMPO(1)
   local vista = S.Textos(raiz)
   REVISA(S.Hay(vista, "invita a la manada"), "el conteo de la manada no dice qué hacer estando solo")
   REVISA(S.Hay(vista, "necesitas una"), "las citas no dicen que hacen falta una hermandad")

@@ -414,10 +414,10 @@ precargar = function()
 		if B.Despues then B.Despues(5, function() precargar() end) end
 		return
 	end
-	-- 1.5.6 (R4): nunca encima de la intro, las notas o un anuncio; se vuelve a ver en 2 s.
+	-- 1.5.6 (R4): nunca encima de la intro, las notas o un anuncio; se vuelve a ver en 3 s.
 	if animando() and not P.sincrono then
 		Se.medidas.esperoAnimacion = (Se.medidas.esperoAnimacion or 0) + 1
-		if B.Despues then B.Despues(2, function() precargar() end) end
+		if B.Despues then B.Despues(3, function() precargar() end) end
 		return
 	end
 	-- (1.5.7: la franja donde estás, no el continente entero)

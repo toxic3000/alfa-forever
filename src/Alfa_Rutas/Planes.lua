@@ -1327,6 +1327,7 @@ local PLANTILLAS = {
 function Pl.Plantillas()
 	local out = {}
 	for _, p in ipairs(PLANTILLAS) do
+		N.Respiro() -- (1.9.1: la de mazmorras carga un paquete: cada una puede ir en otro cuadro)
 		-- (1.5.9: cada una dice lo tuyo: cuánto te falta, dónde y en cuánto)
 		local ok, metas, texto = N.Intentar("rutas.plantilla." .. p.clave, p.metas)
 		if ok and type(metas) == "table" and #metas > 0 then

@@ -222,7 +222,9 @@ if FASE == "1" then
     local dichos = {}
     for _, a in ipairs(S.avisos) do dichos[#dichos + 1] = a.titulo .. ": " .. a.texto end
     for _, l in ipairs(S.chat) do dichos[#dichos + 1] = l end
-    REVISA(S.Dicho("Vamos a") > 0, "«Llévame a…» no dijo a dónde vamos (dijo: " .. table.concat(dichos, " / ") .. ")")
+    -- (1.9.1, 36: con el recuadro a la vista no se repite en un aviso: lo dice el recuadro)
+    local Ln = NS_OF("Alfa_Rutas").Lineas
+    REVISA(S.Dicho("Vamos a") > 0 or (Ln and Ln.ALaVista()), "«Llévame a…» no dijo a dónde vamos (dijo: " .. table.concat(dichos, " / ") .. ")")
     local tt = tipos()
     REVISA(tt:find(VJ.medio, 1, true), "«Llévame a…» no va en " .. VJ.medio .. ": [" .. tt .. "]")
     -- a 150 yardas del muelle, caminando: la tarjeta dice lo que sigue
