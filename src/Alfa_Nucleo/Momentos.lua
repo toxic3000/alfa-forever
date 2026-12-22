@@ -2015,6 +2015,8 @@ end
 function N.AvisoLoDijoLya(c, titulo, o)
 	local t = c and aprendidos()
 	if not t or N.LYA_NO_CALLA[c] or (type(o) == "table" and o.suceso ~= nil) then return end
+	-- (sin botón no hay qué tocar: que no lo toques no dice nada)
+	if type(o) == "table" and type(o.accion) ~= "table" and not (type(o.acciones) == "table" and o.acciones[1]) then return end
 	local r = t[c] or {}
 	t[c] = r
 	r.lya = r.lya or reloj()

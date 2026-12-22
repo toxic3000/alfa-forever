@@ -547,8 +547,9 @@ local function velocidad()
 		if ok and type(v2) == "number" and v2 > 0 then v = v2 end
 	end
 	-- (1.9.1, 14: tu paso de verdad, con lo que te detienes en el camino: el plan y la flecha cuentan igual)
-	if P.Cumple then v = v / P.Cumple.Factor() end
+	-- (los topes van antes: después de tu paso, el plan contaría otra velocidad que la flecha)
 	if v < VEL_MIN then v = VEL_MIN elseif v > VEL_MAX then v = VEL_MAX end
+	if P.Cumple then v = v / P.Cumple.Factor() end
 	return v
 end
 P.Velocidad = velocidad

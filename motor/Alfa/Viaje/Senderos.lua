@@ -1627,8 +1627,10 @@ function Se.Buscar(o)
 	local dentro, enemigo = o.dentro, o.enemigo
 	local tope = o.tope or huge
 	local uG, uId, uCosto = 0, 0, 1
-	local cerr = estorbo(mapa) -- (1.8.0: lo cerrado para ti cuesta CIERRE_YD de más al entrar; 1.9.1: y lo que rodeas)
-	local zonas = evBloques[mapa] ~= nil
+	-- (1.8.0: lo cerrado para ti cuesta CIERRE_YD de más al entrar; 1.9.1: y lo que rodeas. o.medida: es una distancia para
+	-- el plan, no un camino: lo que prefieres rodear no la alarga)
+	local cerr = (o.medida and vigentes or estorbo)(mapa)
+	local zonas = not o.medida and evBloques[mapa] ~= nil
 	local function relajar(R2, C2, capa2, d)
 		if dentro and floor(R2 / 64) * 64 + floor(C2 / 64) ~= dentro then return end
 		local id2 = (R2 * 4096 + C2) * CAPAS + capa2

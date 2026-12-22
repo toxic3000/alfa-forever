@@ -81,7 +81,7 @@ function Ab.SePuedeAprender(bolsa, casilla)
 end
 
 function Ab.Revisar()
-	local out = { abrir = {}, aprender = {}, marcas = {} }
+	local out = { abrir = {}, aprender = {}, marcas = {}, ids = {} }
 	local vistos = { abrir = {}, aprender = {} }
 	for _, bolsa in ipairs(D.BOLSAS) do
 		for casilla = 1, numCasillas(bolsa) do
@@ -95,7 +95,7 @@ function Ab.Revisar()
 					tipo = "aprender"
 				end
 				if tipo then
-					out.marcas[bolsa * 1000 + casilla] = tipo
+					out.marcas[bolsa * 1000 + casilla], out.ids[bolsa * 1000 + casilla] = tipo, id
 					local cuantos = M.Num(i.stackCount) or 1
 					local e = vistos[tipo][id]
 					if e then
@@ -115,13 +115,18 @@ end
 ---------------------------------------------------------------------------
 -- 1.9.1 (35): la marca en el objeto
 ---------------------------------------------------------------------------
-local pend = { abrir = {}, aprender = {}, marcas = {} }
+local pend = { abrir = {}, aprender = {}, marcas = {}, ids = {} }
 Ab.ICONO = { abrir = "ic-mas", aprender = "ic-oficios" }
 
 function Ab.Pendientes(tipo) return pend[tipo] or {} end
 function Ab.Marca(bolsa, casilla)
 	if type(bolsa) ~= "number" or type(casilla) ~= "number" or not encendido() then return nil end
-	return pend.marcas[bolsa * 1000 + casilla]
+	local k = bolsa * 1000 + casilla
+	if not pend.marcas[k] then return nil end
+	-- (en pelea no se vuelve a mirar: si en esa casilla ya hay otra cosa, la marca no es suya)
+	local i = info(bolsa, casilla)
+	if not i or M.Num(i.itemID) ~= pend.ids[k] then return nil end
+	return pend.marcas[k]
 end
 
 -- Una marca (icono y su fondo) sobre `capa`, en la esquina de arriba a la izquierda de `b`. -> textura

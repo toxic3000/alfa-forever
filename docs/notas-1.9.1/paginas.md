@@ -11,3 +11,11 @@ Boceto aprobado: `boceto-paginas.png`. Nada se borró: todo sigue a un clic y en
 | 43 | El mapa en reposo | 7 botones y la X | 2 y la X; los demás salen al acercar el ratón | `prueba_191_paginas_reposo` |
 
 Medido en el banco. Falta verlo en el juego.
+
+## Revisión antes de instalar (22/12): dónde quedó
+
+Cinco revisores y cinco verificadores leyeron todo lo cambiado desde la 1.9.0: 17 hallazgos, 16 confirmados y uno probable.
+Los 17 tienen su arreglo escrito (Seguir, Senderos, Buscador, Ruta, PuedoCon, Caida, Hacer, VueltaOro, Rechazos, ParaTi,
+Enciclopedia/Ventana, Precios, Guardado, Abrir, Manada/Pagina, Inicio, Options, Momentos). FALTA: una prueba de cada uno que
+falle con el código anterior (a13eaadb), poner al día prueba_191_avance_oro (H.MiradaAlDia) y prueba_191_guardado (ps2), la
+prueba completa, instalar con WoW cerrado y avisar.

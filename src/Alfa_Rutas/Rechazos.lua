@@ -180,7 +180,9 @@ local function anotar(familia, clave, razon, seg)
 		db().f[familia] = x
 	end
 	-- (1.9.1: una razón nueva no borra la de antes; de «lejos», lo más cerca que te quedó lejos)
-	x.r, x.c, x.t = razon or x.r or false, clave, reloj()
+	-- (sin razón, la fecha no se mueve: quitar otra cosa no alarga los 30 días de la de antes)
+	x.r, x.c = razon or x.r or false, clave
+	if razon or not x.t then x.t = reloj() end
 	if razon == "lejos" then
 		seg = floor(tonumber(seg) or Rz.LEJOS)
 		x.s = x.s and math.min(x.s, seg) or seg

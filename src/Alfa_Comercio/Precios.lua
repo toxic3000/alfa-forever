@@ -356,13 +356,18 @@ function M.AbrirDatos(d)
 				if type(s) == "string" then
 					local destino = type(r[campo]) == "table" and r[campo] or {}
 					r[campo] = destino
-					if s:sub(1, 2) == "2;" then n = n + abrirCorto(s, destino) s = "" end -- (1.9.1)
 					for id, v in s:gmatch("(%d+)=([^;]*);") do
 						id = tonumber(id)
 						if destino[id] == nil then destino[id] = v n = n + 1 end
 					end
 					r[clave] = nil
 				end
+			end
+			-- (1.9.1: el texto corto va en su propia clave: una versión de antes no lo entiende y, en «ps», lo borraría)
+			if type(r.ps2) == "string" then
+				r.p = type(r.p) == "table" and r.p or {}
+				n = n + abrirCorto(r.ps2, r.p)
+				r.ps2 = nil
 			end
 		end
 	end
@@ -379,8 +384,10 @@ function M.CerrarDatos()
 			for campo, clave in pairs(TEXTO_DE) do
 				local t = r[campo]
 				if type(t) == "table" then
-					local texto = next(t) ~= nil and (campo == "p" and cerrarCorto(t) or codificarMapa(t)) or nil
-					if texto then r[clave], r[campo] = texto, nil n = n + 1 end
+					local hay = next(t) ~= nil
+					local corto = hay and campo == "p" and cerrarCorto(t) or nil
+					local texto = corto or (hay and codificarMapa(t)) or nil
+					if texto then r[corto and "ps2" or clave], r[campo] = texto, nil n = n + 1 end
 				end
 			end
 		end

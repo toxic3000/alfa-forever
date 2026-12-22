@@ -2464,6 +2464,12 @@ local function construir(view)
 		N.Set("inicio", "verAjustes", true)
 		N.RehacerPagina(view)
 	end
+	view.alfaDesplegar = P.ajustes.alfaDesplegar -- (los avisos se arman hasta que los abres: el buscador aún no halla la fila)
+	P.hora.Otro.alfaDesplegar = function()
+		P.horaOtro, P.horaElegida = true, true
+		N.Set("inicio", "diaTodo", true)
+		N.RehacerPagina(view)
+	end
 	P.resto = t:AgregarBloque(nuevoResto(t.Extra), { espacio = ESP.m })
 	-- 1.3.9 (76): cada parte con su id (Acomodo.lua: orden y ocultas).
 	P.abajo = {}

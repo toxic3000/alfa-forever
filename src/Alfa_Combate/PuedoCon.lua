@@ -121,7 +121,7 @@ function Pc.Contar()
 	local alto = (UIParent and UIParent.GetHeight and UIParent:GetHeight()) or 768
 	local radio = Pc.RADIO * alto
 	local cerca, lo, hi, elites, suma = 0, nil, nil, 0, pT
-	local placas = 0
+	local placas, otras = 0, 0 -- (otras: enemigos con placa que no son tu objetivo)
 	for i = 1, Pc.PLACAS do
 		local u = "nameplate" .. i
 		if M.Legible(M.Llamar(UnitExists, u)) == true then
@@ -131,7 +131,9 @@ function Pc.Contar()
 				local e = enemigo(u)
 				if e == "secreto" then
 					s.secretos = s.secretos + 1
+					otras = -1e9
 				elseif e == true then
+					otras = otras + 1
 					local x, y
 					if not vista then x, y = centro(u) end
 					local entra
@@ -149,7 +151,8 @@ function Pc.Contar()
 			end
 		end
 	end
-	if vista and placas == 0 then return nil, "sinPlaca" end -- (placas apagadas: no se sabe nada)
+	-- (placas apagadas, solo la de tu objetivo o la de un amigo, o alguna en secreto: no se sabe si está solo, y no se dice)
+	if vista and (placas == 0 or (cerca == 0 and otras <= 0)) then return nil, "sinPlaca" end
 	local miembros = 1
 	if IsInGroup and M.Legible(M.Llamar(IsInGroup)) == true and GetNumGroupMembers then
 		miembros = min(5, max(1, M.Legible(M.Llamar(GetNumGroupMembers)) or 1))

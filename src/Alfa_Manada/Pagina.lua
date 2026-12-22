@@ -2388,6 +2388,11 @@ local CON_RELOJ = { "citas", "calendario", "notas", "cazados", "encargos", "tabl
 -- medir con su mismo ancho; si alguna cambia de alto, -> false (y la página se
 -- rehace entera). Lo escondido no se toca: se llena la próxima vez.
 function P.RefrescarVivo(ui, gente)
+	-- (1.9.1: la corta tiene su propia tarjeta y nada con reloj)
+	if P.Corta(gente) then
+		ui.firmaViva = firmaViva(ui, gente)
+		return true
+	end
 	local t = ui.tablero
 	local igual = true
 	local function medir(b, llenar)
@@ -2482,6 +2487,13 @@ function P.Construir(view)
 	ui.mas = t:AgregarBloque(bloqueMas(t.Extra), { espacio = ESP.l }) -- 1.4.3
 	ui.ajustes = grupos(ui, t.Extra)
 	for i, g in ipairs(ui.ajustes) do t:AgregarBloque(g, { espacio = i == 1 and ESP.xl or ESP.l }) end
+	-- (el buscador llega a un ajuste con la página corta: la completa. Se arma ya: O.IrAlAjuste mide la fila enseguida)
+	local function desplegar()
+		if P.verCompleta then return end
+		P.verCompleta = true
+		N.RehacerPagina(view)
+	end
+	for _, b in ipairs(ui.bloques) do if b ~= ui.corto then b.alfaDesplegar = b.alfaDesplegar or desplegar end end
 	K.EnPagina(view, t, function() llenar(ui) end)
 	P.view = view
 	view:HookScript("OnShow", alMostrar)

@@ -845,6 +845,10 @@ local function porCuadros(fn, alFin, alPausar)
 		alAcabar = function() 
 			trabajo = nil
 			if alFin then alFin(tarde) end
+			-- (los nombres que llegaron mientras se armaba: sus renglones quedaron con «Cargando nombre…»)
+			local ll, e = est.llegaron, est.esperaNombres
+			est.llegaron = nil
+			for k in pairs(ll or {}) do if e and e[k] then V.RehacerPronto() break end end
 			if est.rehacer then
 				est.rehacer = nil
 				N.Despues(0, function() if rehacerFichaActual then rehacerFichaActual() end end)
@@ -917,7 +921,7 @@ end
 
 -- 1.7.2: la ficha, y los nombres que el juego aún no le dijo (al llegar, se rehace: M.alNombreFicha).
 local function construir(kind, id)
-	M.esperados = {}
+	M.esperados, est.llegaron = {}, nil
 	local ok, f = N.LlamarCediendo(F.Construir, kind, id) -- (pcall que deja parar: Fichas.lua suelta el cuadro entre sección y sección)
 	est.esperaNombres, M.esperados = M.esperados, nil
 	return ok, f
@@ -2452,10 +2456,18 @@ M.alHallado = function(tipo, fila)
 end
 
 -- 1.7.2: un nombre que la ficha abierta esperaba («Cargando nombre…» en una de sus filas).
-M.alNombreFicha = function(tipo, id)
-	local e = est.esperaNombres
-	if not (e and e[tipo .. ":" .. tostring(id)]) or not V.Visible() then return end
+function V.RehacerPronto()
 	N.UnaSiNo("enciclopedia.fichaNombres", 1, function() if V.Visible() then rehacerFichaActual() end end)
+end
+M.alNombreFicha = function(tipo, id)
+	if not V.Visible() then return end
+	local k = tipo .. ":" .. tostring(id)
+	if trabajo and not trabajo.acabado then
+		est.llegaron = est.llegaron or {}
+		est.llegaron[k] = true
+	end
+	local e = est.esperaNombres
+	if e and e[k] then V.RehacerPronto() end
 end
 
 M.alFacetas = function(cual)
@@ -2469,7 +2481,9 @@ M.alIndice = function(cual)
 	if not V.Visible() then return end
 	if est.pend and ((cual == "misiones" and est.tipo == "mision") or (cual == "raros" and est.tipo == "raro")
 		or (cual == "origenes" and est.tipo == "objeto") or (cual == "botin" and est.pend == "botin")) then filtrar() end
-	if est.ficha and est.ficha.nota then rehacerFichaActual() end
+	-- (con una a medio armar, al acabar se rehace: pudo leer el índice antes de que estuviera)
+	if trabajo and not trabajo.acabado then est.rehacer = true
+	elseif est.ficha and est.ficha.nota then rehacerFichaActual() end
 end
 
 -- Tus monturas o mascotas cambiaron (aprendiste una, la compraste...).

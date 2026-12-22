@@ -942,6 +942,9 @@ end
 -- Para las páginas Misiones y Oficios y oro
 ---------------------------------------------------------------------------
 
+-- ¿Lo mirado es de aquí y de ahora? (H.Oro contesta lo último que miró, aunque sea de otra zona, y pide otra mirada)
+function H.MiradaAlDia() return mirada ~= nil and ahora() - mirada.t < DURA_MIRADA and mirada.firma == firma() end
+
 function H.Oro()
 	pedirMirada()
 	local o = mirada and mirada.oro

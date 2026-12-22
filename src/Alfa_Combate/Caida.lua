@@ -158,6 +158,8 @@ function Ca.Leer()
 		final = Ca.UltimoGolpe(fn, guid)
 		aprox = final and final.aprox or nil
 	end
+	-- (1.9.1: si el golpe que te tumbó fue de una criatura, el jugador que te pegó antes no es la causa)
+	if final and final.quien and not aprox then jugador = nil end
 	table.sort(todos, function(a, b) return a.valor > b.valor end)
 	local golpes = {}
 	for i = 1, min(Ca.TOPE, #todos) do

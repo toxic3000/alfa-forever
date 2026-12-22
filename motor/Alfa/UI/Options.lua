@@ -3755,6 +3755,12 @@ function O.IrAlAjuste(c, pageKey, tabName)
 			end
 		end
 		buscar(view, 0)
+		-- (1.9.1: una página que arma esos ajustes hasta que se abren: los abre y se busca otra vez)
+		local abrir = not w and rawget(view, "alfaDesplegar")
+		if type(abrir) == "function" then
+			abrir()
+			buscar(view, 0)
+		end
 	end
 	-- 1.7.9 (67): una fila dentro de un grupo plegado (Estilo y sonido: copias, perfiles y errores; sonido, anuncios
 	-- y centro con «Más») se despliega antes de buscarle lugar: su grupo, o uno de sus padres, sabe hacerlo.

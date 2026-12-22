@@ -923,8 +923,8 @@ function Pt.RevisarRitmo()
 	local texto = format(L["Te rinde más: %s"], Pt.Resumen(f))
 	local function ir() Pt.IrDe(f, "ritmo") end
 	if M.Lineas and M.Lineas.ALaVista() then
-		M.Lineas.Poner("ritmo", { tono = "acento", icono = "ic-descubrir", titulo = titulo, texto = texto, uno = { L["Ir"], ir } },
-			function() return visible(f) end, 900)
+		M.Lineas.Poner("ritmo", { tono = "acento", icono = "ic-descubrir", titulo = titulo, texto = texto,
+			uno = { L["Ir"], function() M.Lineas.Quitar("ritmo") ir() end } }, function() return visible(f) end, 900)
 		return true
 	end
 	return Pt.UnaAlDia(titulo, texto, "rutas.ritmo", { texto = L["Ir"], alClic = ir })

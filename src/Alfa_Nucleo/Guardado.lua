@@ -181,7 +181,8 @@ registrar()
 local TEXTO_MAX = 20000
 -- 1.9.1 (23): los únicos textos largos a propósito, lo que se guarda en su forma corta: los precios (Comercio/Precios.lua) y
 -- las dos copias comprimidas (Respaldos.lua). Con su propio tope: 4 000 precios son 71 KB y la copia de la limpieza, 87.
-local EMPACADOS = { "^AlfaNucleoDB%.comercio%.reinos%..+%.[phb]s$", "^AlfaRespaldosDB%.limpieza%.z$", "^AlfaRespaldosDB%.datos%.z$" }
+local EMPACADOS = { "^AlfaNucleoDB%.comercio%.reinos%..+%.[phb]s$", "^AlfaNucleoDB%.comercio%.reinos%..+%.ps2$",
+	"^AlfaRespaldosDB%.limpieza%.z$", "^AlfaRespaldosDB%.datos%.z$" }
 local EMPACADO_MAX = 250000
 local function topeDe(ruta)
 	for _, p in ipairs(EMPACADOS) do if ruta:find(p) then return EMPACADO_MAX end end

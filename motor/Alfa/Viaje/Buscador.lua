@@ -343,12 +343,12 @@ end
 
 -- Un árbol dentro de un pedazo (Dijkstra) desde unos nodos: el costo a cada puerta del pedazo
 -- (y si llega, a una meta). -> { [id de puerta] = costo }, o (sus tablas), metaHallada, costoMeta
-local function arbol(c, ini, clave, g, metas, enemigo, alReves)
+local function arbol(c, ini, clave, g, metas, enemigo, alReves, medida)
 	local puertas = {}
 	local faltan = g and g.n or 0
 	local metaId, metaG
 	local idx = g and g.idx
-	local o = { mapa = c, ini = ini, W = 0, dentro = clave, enemigo = enemigo, alReves = alReves }
+	local o = { mapa = c, ini = ini, W = 0, dentro = clave, enemigo = enemigo, alReves = alReves, medida = medida }
 	o.alCerrar = function(id, gc)
 		if metas and metas[id] and not metaId then metaId, metaG = id, gc end
 		if idx and idx[id] and not puertas[id] then
@@ -1332,7 +1332,7 @@ local function delPunto(job, c, x, y, otros, todos)
 	end
 	local idx = g.idx
 	-- (hacia él, como lo camina la flecha: a una saliente se llega dejándose caer, aunque salir sea dar la vuelta)
-	local o = { mapa = c, ini = ini, W = 0, dentro = clave, alReves = true }
+	local o = { mapa = c, ini = ini, W = 0, dentro = clave, alReves = true, medida = true }
 	o.alCerrar = function(id, gc)
 		local i = idx[id]
 		if i and not t[i] then t[i] = gc faltan = faltan - 1 end
@@ -1446,7 +1446,7 @@ function V.MedirCaminatas(c, x2, y2, lista, alTerminar)
 			else
 				local finIni = {}
 				for _, n in ipairs(fin) do finIni[#finIni + 1] = { n[1], n[2], n[3], 0 } end
-				hasta = arbol(c, finIni, cg, gg, nil, nil)
+				hasta = arbol(c, finIni, cg, gg, nil, nil, nil, true)
 			end
 			local h = { n = 0, f = {}, v = {} }
 			for id, g0 in pairs(hasta) do G[id] = g0 Se.Empujar(h, g0, id) end

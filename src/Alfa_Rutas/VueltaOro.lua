@@ -268,12 +268,14 @@ local function hoy() return type(date) == "function" and date("%Y%m%d") or "?" e
 -- -> lo que hay cerca (H.Oro), lo que sacas por hora (cobre) | nil, por qué
 function Vo.Cerca()
 	if ruta() then return nil, "ruta" end
+	local Rz = M.Rechazos -- (dijiste «Ya no me interesa»)
+	if Rz and Rz.Ofrece and not Rz.Ofrece({ familia = "hacer" }) then return nil, "no" end
 	if (InCombatLockdown and InCombatLockdown()) or N.SiJuego(rawget(_G, "IsInInstance")) then return nil, "ahora" end
 	local Sh = N.SuHora
 	local mio = Sh and Sh.RitmoTotal and Sh.RitmoTotal()
 	if not (mio and mio.medido) then return nil, "medir" end
 	local o = H.Oro()
-	if not o then return nil, "pensando" end
+	if not (o and H.MiradaAlDia()) then return nil, "pensando" end -- (lo de la zona de antes no es «aquí cerca»)
 	if o.lugar.segundos > Vo.OFRECE_CERCA then return nil, "lejos" end
 	if o.porHora < mio.oroHora * Vo.OFRECE_VECES then return nil, "poco" end
 	return o, mio.oroHora
