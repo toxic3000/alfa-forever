@@ -326,6 +326,7 @@
 "inicio.comidaMin": 5,
 "inicio.contexto": true,
 "inicio.descansoBajo": 5,
+"inicio.diaTodo": false,
 "inicio.diarioMax": 30,
 "inicio.durAviso": 30,
 "inicio.durUrgente": 10,

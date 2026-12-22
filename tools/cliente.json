@@ -47,7 +47,7 @@
    "quitadas": []
   },
   "Map": {
-   "filas": 8,
+   "filas": 9,
    "nuevas": [],
    "quitadas": []
   },
@@ -77,7 +77,7 @@
   "1": 0,
   "2991": 0
  },
- "juego": "1.60.1.71346",
+ "juego": "1.60.1.71542",
  "minimapa": {
   "0": {
    "firma": "3bd20a5a2c52",
@@ -100,7 +100,7 @@
   },
   "Map": {
    "filas": 75,
-   "firma": "917f22ed7802"
+   "firma": "3c0813d9f094"
   },
   "QuestLineXQuest": {
    "filas": 22,
