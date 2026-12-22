@@ -290,6 +290,7 @@ end
 -- vuelta para llegar al agua de abajo). Una bajada va en UN sentido, dentro de un pedazo: el texto de cada pedazo son
 -- números en base 36 (nodo de arriba * 131072 + nodo de abajo * 4 + clase; nodo = celda * 8 + capa).
 -- Clase: 0 al suelo (sin daño), 1 al agua, 2 de muy alto al agua honda (pesa más: solo si ahorra de verdad).
+-- 1.9.1: 3 buceando (tools/senderos_buceo.py): la entrada bajo el agua de una cueva; va de ida y de vuelta.
 local vetadas = {}          -- [mapa] = { [id del nodo de arriba] = true } (Se.VetarBajadas)
 -- 1.8.0 (la flecha: atorado, otro camino): celdas cerradas para ti un rato, por donde te atoraste (un poste o una
 -- cerca que el mapa a pie no ve), donde moriste siguiéndola o lo que dijiste con «Por aquí no». No es un muro: entrar
@@ -321,7 +322,7 @@ local function vigentes(mapa)
 end
 Se.CerradasDe = vigentes
 local saltosCrudo = {}      -- [mapa] = { { [clave] = texto }, ... }
-local COSTO_SALTO = { [0] = 60, 50, 60 } -- yardas (tools/senderos_saltos.py COSTO): solo si de veras ahorra
+local COSTO_SALTO = { [0] = 60, 50, 60, 60 } -- yardas (tools/senderos_saltos.py COSTO): solo si de veras ahorra
 Se.COSTO_SALTO = COSTO_SALTO
 function AlfaSenderos.AgregarSaltos(mapa, t)
 	if type(mapa) ~= "number" or type(t) ~= "table" then return end

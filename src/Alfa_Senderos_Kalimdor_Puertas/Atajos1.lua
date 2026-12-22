@@ -84,7 +84,7 @@ S.AgregarAtajos(1, {
 [1514]="glc:jcx.4n,m4g.5e",
 [1515]="f0a:feg.1w",
 [1517]="jqw:mwo.3e,p7s.5f",
-[1566]="8o:6w.3m 9k:6pk.cx bs:6w.96,6pk.bw 3js:6w.gv,9k.em,bs.dk 6pk:9k.eo,bs.dn",
+[1566]="20:48.dp,49.eq 3y8:48.eh,49.fi 7wg:48.eo,49.fp d14:48.lm,49.mn kjk:48.tx,49.uy p1c:48.lc,49.md p68:48.m9,49.na 48:20.i3,7wg.hv,d14.nh,p1c.n8,p68.o4,49.d6 8o:6w.3m 9k:6pk.cx bs:6w.96,6pk.bw 3js:6w.gv,9k.em,bs.dk 6pk:9k.eo,bs.dn 49:20.j4,7wg.iw,d14.oi,p1c.o9,p68.p5,48.d6",
 [1567]="p0w:p4o.9p p28:g6w.da,mwo.db,p4o.9i",
 [1568]="jr4:fsw.3j",
 [1575]="28:3s.6h,5c.6k 3k0:3s.8h,5c.8k 1c:o.47,28.4l,1kw.44,3k0.4g 2w:28.3t,3s.81,5c.85 oxk:ozc.49 p3s:p3c.25",

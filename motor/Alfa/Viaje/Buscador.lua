@@ -543,6 +543,8 @@ local function buscarDesde(job)
 		end
 	end
 	if not i2 then i2, f2 = Se.ZonaAlcanza(c, ini, fin) end -- (1.5.10)
+	-- (1.9.1: tu piso es de una zona chica, pero de otro piso de ahí se baja o se bucea hasta allá)
+	if not i2 and todos then i2, f2 = Se.ZonaAlcanza(c, todos, fin) end
 	if not i2 then
 		med.alInstante = (med.alInstante or 0) + 1
 		return terminarFallo(r, "sinCamino", true)
@@ -869,6 +871,8 @@ local function sinCaminoYa(r, x1, y1)
 		local fin = r.fin or Se.Llegada(c, r.tx, r.ty, r.z2)
 		if #todos == 0 or #fin == 0 then return false end
 		if Se.MismaZona(c, todos, fin) then return false end
+		-- (1.9.1: ni cuando se baja o se bucea hasta allá: esta cuenta corta no miraba las bajadas y decía «sin camino»)
+		if Se.ZonaAlcanza(c, todos, fin) then return false end
 		if r.z2 and not Se.CeldaCalza(c, r.tx, r.ty, r.z2) then
 			local zonas = {}
 			for _, n in ipairs(todos) do

@@ -2581,8 +2581,9 @@ end
 -- (V.CaminoFlecha: la misma verdad que la línea). Solo escribe cuando cambia el tiempo o el aviso.
 local AVISO_CAMINO = { buscando = { "buscando el camino…", "Buscando el camino…" },
 	sinCamino = { "sin camino a pie", "Sin camino a pie: ve derecho" } }
--- 1.5.10: el camino sigue abajo (V.BajadasDe: 0 al suelo, 1 y 2 al agua)
+-- 1.5.10: el camino sigue abajo (V.BajadasDe: 0 al suelo, 1 y 2 al agua, 3 buceando)
 local AVISO_BAJA = { [0] = { "déjate caer aquí", "Déjate caer aquí" }, { "salta al agua", "Salta al agua" }, { "salta al agua", "Salta al agua" },
+	{ "bucea aquí", "Bucea aquí" }, -- 1.9.1: 3, se entra o se sale por debajo del agua (el Templo Sumergido)
 	-- 1.8.0 (cerros y cuevas): antes de la boca de la cueva y de una cuesta empinada (g.avisa, Atorado.lua)
 	cueva = { "entra a la cueva", "Entra a la cueva" }, cerro = { "cuesta empinada", "Cuesta empinada" } }
 local AVISO_SEP = "  \194\183  "
