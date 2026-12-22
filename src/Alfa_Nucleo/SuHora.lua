@@ -38,6 +38,8 @@
 --       | "oro"); nil si alguna no está medida o `b` es 0. «En mazmorras haces 4 veces más»: Sh.Veces("mazmorra", "misiones").
 --   Sh.Mejor([campo[, sinViaje]]) -> actividad, r | nil    la de más por hora (solo medidas)
 --   Sh.Zonas(actividad[, campo]) -> { { zona, r }, ... }     sus zonas medidas, la mejor primero
+--   Sh.Reciente() -> r | nil              (1.9.1) tus últimos Sh.RECIENTE segundos activos (en memoria: con un /reload
+--       empieza otra vez); nil mientras no los juntas
 --   Sh.Ahora() -> actividad | nil         lo que haces ahora (nil: quieto o en pausa)
 --   Sh.Senal(actividad)                   una seña a mano (un módulo que sabe algo que aquí no se ve)
 --   Sh.Tic()                              anota el rato (lo llama su reloj, «nucleo.suhora»; sirve al banco)
@@ -65,6 +67,8 @@ Sh.TOPE_RATO = 60     -- un rato no cuenta más que esto (pantalla de carga, el 
 Sh.TRAS = 1800        -- lo que vendes al comerciante va a lo que hiciste hasta hace esto
 Sh.DIAS = 14          -- días guardados
 Sh.ZONAS = 40         -- zonas guardadas
+Sh.RECIENTE = 1200    -- 1.9.1 (28): los 20 min activos de Sh.Reciente
+Sh.RECIENTE_VALE = 2700 -- y no más viejos que esto (te fuiste a comer: se empieza de nuevo)
 Sh.MIN_MEDIDA = 600   -- segundos de una actividad para decir su ritmo
 local PRIORIDAD = { "misiones", "caza", "oficio" }
 
@@ -83,6 +87,7 @@ local lugar = {}          -- { c, x, y } del último rato
 local enPelea, enOficio = false, false
 local inst = { dentro = false, pvp = false, id = nil } -- lo que dijo la última pantalla de carga
 local pendiente = { x = 0, c = 0, venta = 0 }          -- lo ganado desde el último rato
+local recientes = {}      -- { { t, s, x, c } } los ratos activos de los últimos Sh.RECIENTE segundos
 local ultimo = {}         -- { act, zona, t } el último rato con actividad; ultimo.noViaje: el último que no fue viaje
 
 ---------------------------------------------------------------------------
@@ -257,6 +262,15 @@ function Sh.Tic()
 	local x, c, venta = pendiente.x, pendiente.c, pendiente.venta
 	pendiente.x, pendiente.c, pendiente.venta = 0, 0, 0
 	if act and dt > 0 then anotar(act, zona, dt, 0, 0) end
+	if act or x > 0 or c + venta > 0 then
+		recientes[#recientes + 1] = { t = t, s = act and dt or 0, x = x, c = c + venta }
+		local suma = 0
+		for _, r in ipairs(recientes) do suma = suma + r.s end
+		while recientes[1] and (t - recientes[1].t > Sh.RECIENTE_VALE or suma - recientes[1].s >= Sh.RECIENTE) do
+			suma = suma - recientes[1].s
+			table.remove(recientes, 1)
+		end
+	end
 	-- lo ganado: con lo de este rato; sin actividad (quieto en el pueblo), con lo último que hubo
 	local reciente = ultimo.act and t - (ultimo.t or -1e9) <= Sh.TRAS
 	local para, paraZona = act, zona
@@ -332,6 +346,16 @@ function Sh.RitmoTotal()
 		local r = Sh.Ritmo(a)
 		if r then sumar(suma, r.seg, r.xp, r.cobre) end
 	end
+	return ritmoDe(suma)
+end
+
+-- 1.9.1 (28): cómo te va ahora mismo.
+function Sh.Reciente()
+	local suma, t = { s = 0, x = 0, c = 0 }, ahora()
+	for _, r in ipairs(recientes) do
+		if t - r.t <= Sh.RECIENTE_VALE then sumar(suma, r.s, r.x, r.c) end
+	end
+	if suma.s < Sh.RECIENTE then return nil end
 	return ritmoDe(suma)
 end
 
@@ -413,6 +437,7 @@ function Sh.Olvidar()
 	for k in pairs(d) do d[k] = nil end
 	for k in pairs(senal) do senal[k] = nil end
 	for k in pairs(ultimo) do ultimo[k] = nil end
+	for k in pairs(recientes) do recientes[k] = nil end
 	ultimoTic, ultimoHecho, enPelea, enOficio = nil, nil, false, false
 	lugar.c, lugar.x, lugar.y = nil, nil, nil
 	pendiente.x, pendiente.c, pendiente.venta = 0, 0, 0

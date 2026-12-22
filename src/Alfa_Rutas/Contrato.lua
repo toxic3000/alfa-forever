@@ -118,6 +118,8 @@ function R.QuitarMision(qid)
 end
 
 function R.EnPlan(qid) return Cr.EnPlan(qid) end
+-- 1.9.1: ¿ya te dije que este objeto lo tienes en el banco? (Bolsas/ParaMisiones.lua no lo repite)
+function R.DijoDelBanco(item) return M.EnBanco ~= nil and M.EnBanco.Dijo(item) or false end
 function R.Desbloquear(qid) M.Previas.Plan(qid) end -- (1.7.1: con su plan, que lleva la cuenta)
 
 function R.Disponible(qid)

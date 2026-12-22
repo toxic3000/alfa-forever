@@ -119,7 +119,7 @@ local function instalarYAbrir(def, exito, texto)
 	end
 	local i, por = M.Guias.Abrir(def.id)
 	if i then
-		M.Aviso(exito, texto or L["Sigue la flecha."], { lobo = "aullando" })
+		M.Confirma(exito, texto or L["Sigue la flecha."], { lobo = "aullando" })
 	elseif por == "tabs" then
 		M.EnCurso.AvisoLleno()
 	end

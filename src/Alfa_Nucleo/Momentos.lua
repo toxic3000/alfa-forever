@@ -1949,7 +1949,16 @@ end
 -- perdí». Una sola vez se dice que pasó y cómo volverlo; tocarlo (un botón, un clic)
 -- vuelve a contar desde cero. Nunca se callan el peligro, lo urgente, lo importante,
 -- lo que pediste ni lo que lleva un botón seguro. Se guarda en tu cuenta (kit.aprendidos).
+-- 1.9.1 (36 y 37): lo que dice Lya también aprende. Toxic, del 12 al 20/12: 40 de 66 avisos los dijo ella, y ninguno
+-- contaba como ignorado (su globo no se cierra como una tarjeta): «Tus bolsas están llenas» y «Qué vender» salieron 7 y
+-- 8 veces sin un solo clic. Ahora, si al volver a decirlo no tocaste el de antes, cuenta; a las N.IGNORADOS_LYA veces se
+-- queda en «Lo que me perdí» sin más aviso, y a los N.LYA_VUELVE_DIAS días te lo dice una vez más.
 N.IGNORADOS_PARA_CALLAR = 3
+N.IGNORADOS_LYA = 2
+N.LYA_VUELVE_DIAS = 7
+N.LYA_APARTE = 120
+-- (no se callan por aquí: lo que te tumbó, y lo que cuenta algo nuevo cada vez, o.suceso: «¡Lista para entregar!»)
+N.LYA_NO_CALLA = { ["id:combate.caida"] = true }
 local function tipoAviso(o)
 	local id = o.id
 	if id == nil then id = o.clave end
@@ -1986,6 +1995,12 @@ function N.AvisoAprende(o)
 	local t = c and aprendidos()
 	if not t then return "sale" end
 	local r = t[c]
+	-- (1.9.1: el de Lya de la otra vez se quedó sin tu clic; uno seguido de otro es el mismo rato y no cuenta)
+	if r and r.lya and reloj() - (tonumber(r.lya) or 0) >= N.LYA_APARTE then
+		r.lya = nil
+		N.AvisoAprendeFin(c, "lya", o.titulo)
+	end
+	if r and r.callado and tonumber(r.hasta) and reloj() >= r.hasta then r.callado, r.hasta = nil, nil end
 	if r and r.callado then
 		r.seguidos = (r.seguidos or 0)
 		pcall(N.Perdido, N.ConVida({ titulo = o.titulo, texto = o.texto, icono = o.icono or (o.lobo and "ic-lobo") or nil,
@@ -1996,6 +2011,15 @@ function N.AvisoAprende(o)
 	return "sale", c
 end
 -- Cómo terminó un aviso que salió: "toco" (lo usaste) reinicia; "solo" o "x" suman.
+-- "lya": lo dijo ella y no lo tocaste; se calla sin otro aviso (queda en la campanita, con «Volver a avisar»).
+function N.AvisoLoDijoLya(c, titulo, o)
+	local t = c and aprendidos()
+	if not t or N.LYA_NO_CALLA[c] or (type(o) == "table" and o.suceso ~= nil) then return end
+	local r = t[c] or {}
+	t[c] = r
+	r.lya = r.lya or reloj()
+	if not secreto(titulo) and type(titulo) == "string" then r.titulo = titulo end
+end
 function N.AvisoAprendeFin(c, como, titulo)
 	local t = c and aprendidos()
 	if not t then return end
@@ -2004,15 +2028,22 @@ function N.AvisoAprendeFin(c, como, titulo)
 		if r and not r.callado then t[c] = nil end
 		return
 	end
-	if como ~= "solo" and como ~= "x" then return end
+	if como ~= "solo" and como ~= "x" and como ~= "lya" then return end
 	if r and r.callado then return end
 	r = r or {}
 	t[c] = r
 	r.seguidos = (r.seguidos or 0) + 1
 	if not secreto(titulo) and type(titulo) == "string" then r.titulo = titulo end
-	if r.seguidos < N.IGNORADOS_PARA_CALLAR then return end
+	if r.seguidos < (como == "lya" and N.IGNORADOS_LYA or N.IGNORADOS_PARA_CALLAR) then return end
 	r.callado = true
 	local nombre = r.titulo or L["este aviso"]
+	if como == "lya" then
+		r.hasta = reloj() + N.LYA_VUELVE_DIAS * 86400
+		pcall(N.Perdido, { titulo = L["Dejo de avisarte de esto"], icono = "ic-aviso", origen = "aprendido",
+			texto = format(L["No tocaste «%s» %d veces seguidas. Queda en «Lo que me perdí»; en una semana te lo digo otra vez."], nombre, r.seguidos),
+			accion = { texto = L["Volver a avisar"], alClic = function() N.Reactivar(c) end } })
+		return
+	end
 	if K and K.Aviso then
 		K.Aviso({ titulo = L["Dejo de avisarte de esto"], icono = "ic-aviso", pedido = true, lya = false, aprende = false, duracion = 15,
 			texto = format(L["No tocaste «%s» tres veces seguidas. Ya no sale; queda en «Lo que me perdí»."], nombre),

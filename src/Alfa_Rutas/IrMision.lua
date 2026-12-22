@@ -278,11 +278,11 @@ local function avisoIr(qid, p, que)
 	-- 1.7.2: sin saber su nombre, dicho a media frase («…con Quien recibe la misión» salía con mayúscula)
 	local quien = p.sinNombre and L["quien la recibe"] or p.nombre
 	if que == "entrega" then
-		M.Aviso(L["Llévame"], format(L["Vamos a entregar %s con %s: sigue la flecha."], titulo, quien), { icono = "ic-flecha" })
+		M.Confirma(L["Llévame"], format(L["Vamos a entregar %s con %s: sigue la flecha."], titulo, quien), { icono = "ic-flecha" })
 	elseif que == "pregunta" then
 		M.Aviso(L["Llévame"], format(L["No sé dónde se hace %s. Te llevo a preguntarle a %s."], titulo, quien), { icono = "ic-flecha" })
 	else
-		M.Aviso(L["Llévame"], format(L["Vamos a %s: %s. Sigue la flecha."], titulo, p.nombre), { icono = "ic-flecha" })
+		M.Confirma(L["Llévame"], format(L["Vamos a %s: %s. Sigue la flecha."], titulo, p.nombre), { icono = "ic-flecha" })
 	end
 end
 

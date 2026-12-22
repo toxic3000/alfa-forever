@@ -1827,7 +1827,10 @@ function K.Aviso(o)
 		N.TopeAnotar(o, prio)
 	end
 	if cuentaMinuto then anotarMinuto() end
+	-- 1.9.1 (37): su clic en el globo de Lya cuenta como tocarlo (Cerebro.lua lo llama)
+	if claveAprende and N.AvisoAprendeFin then o.alfaTocoLya = function() N.AvisoAprendeFin(claveAprende, "toco") end end
 	if o.lya ~= false and not seguro and porLya(o) then
+		if claveAprende and N.AvisoLoDijoLya then N.Intentar("aprende.aviso", N.AvisoLoDijoLya, claveAprende, o.titulo, o) end
 		-- 1.3.7: lo que dijo Lya también queda en «Avisos» (la campanita), como visto.
 		if N.AvisoReciente then pcall(N.AvisoReciente, o, "lya") end
 		if N.Uso and N.Uso.AvisoSalio then N.Intentar("uso.aviso", N.Uso.AvisoSalio, o, "lya") end -- 1.7.9 (39)

@@ -126,6 +126,7 @@ local function textoDe(t)
 		format(L["Tienes %s desde que la aceptes. Si se acaba, la misión falla y la vuelves a pedir."], N.Duracion and N.Duracion(t.segundos, true) or M.Minutos(t.segundos))
 end
 
+local alTomar = {} -- [qid] = true: tocaste «Seguirla» antes de tomarla
 function Es.Revisar(qid, texto)
 	if not encendido() or dentro() then return false end
 	qid = N.LeerNumero(qid)
@@ -134,15 +135,19 @@ function Es.Revisar(qid, texto)
 	if not t then return false end
 	dichas[qid] = true
 	local titulo, cuerpo = textoDe(t)
+	-- 1.9.1 (38): «Seguirla»: la flecha y el recuadro van con ella (si aún no la tomas, en cuanto la tomes).
+	local accion = { texto = L["Seguirla"], alClic = function()
+		if not (M.Seguida and M.Seguida.Seguir(qid)) then alTomar[qid] = true end
+	end }
 	local function decir()
 		M.Aviso(titulo, M.Citar(M.TituloMision(qid)) .. "\n" .. cuerpo,
-			{ icono = t.escolta and "ic-manada" or "ic-reloj", tono = "aviso", prioridad = 2, caduca = 60})
+			{ icono = t.escolta and "ic-manada" or "ic-reloj", tono = "aviso", prioridad = 2, caduca = 60, accion = accion })
 	end
 	if enCombate() and N.FueraDeCombate then N.FueraDeCombate("rutas.escolta", decir) else decir() end
 	return true
 end
 
-function Es.Olvidar() dichas = {} end
+function Es.Olvidar() dichas, alTomar = {}, {} end
 
 local function idDeLaVentana()
 	local fn = rawget(_G, "GetQuestID")
@@ -162,6 +167,10 @@ end)
 N.Evento("QUEST_ACCEPTED", function(_, a, b)
 	local qid = N.LeerNumero(b) or N.LeerNumero(a)
 	if not qid or qid <= 0 then return end
+	if alTomar[qid] then
+		alTomar[qid] = nil
+		N.Despues(0.2, function() if M.Seguida then M.Seguida.Seguir(qid) end end)
+	end
 	if N.Una then N.Una("rutas.escolta." .. qid, 0.5, function() Es.Revisar(qid, nil) end)
 	else Es.Revisar(qid, nil) end
 end)

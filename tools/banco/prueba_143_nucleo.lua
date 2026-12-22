@@ -78,7 +78,7 @@ PASO("Nada del Kit escribe en los marcos del juego (el banco, la subasta, los cu
   espiando = true
   local pop = marcos.StaticPopup1
   pop:Show()
-  K.Aviso({ titulo = "Compra una casilla del banco", texto = "Un aviso mientras el juego pregunta.", duracion = 30, lya = false, importante = "siempre" })
+  K.Aviso({ titulo = "Prueba: compra una casilla del banco", texto = "Un aviso mientras el juego pregunta.", duracion = 30, lya = false, importante = "siempre" })
   TIEMPO_CORTO(0.5)
   if K.Anuncio then pcall(K.Anuncio, { titulo = "Orgrimmar", texto = "La capital de la Horda", segundos = 2 }) end
   TIEMPO(3)

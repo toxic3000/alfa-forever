@@ -76,9 +76,9 @@ function Sa.Decir()
 	dicho = true
 	local d = N.DatosPersonaje(ID)
 	if type(d) == "table" then d.saludoEn = time and time() or nil end
-	local K = N.Kit
 	local o = { titulo = L["La manada te saluda"], texto = texto, icono = "ic-manada", duracion = 12, detalle = true }
-	if M.U and M.U.Aviso then M.U.Aviso(o) else U.Decir(o.titulo .. " " .. texto) end
+	-- 1.9.1 (36): es bueno saberlo y no hay nada que hacer con ello: a la campanita («Avisos»), sin aviso
+	if N.AvisoReciente then N.AvisoReciente(o, "callado") end
 	return true
 end
 

@@ -190,7 +190,7 @@ local function juzgar(id, chica, E)
 	if not nuevo or nuevo <= 0 then return nil end
 	local viejo = puestoEn(E, info.inv)
 	if not viejo or nuevo <= viejo then return nil end
-	return { id = id, aprox = true, delta = nuevo - viejo, vacia = viejo == 0 or nil,
+	return { id = id, aprox = true, inv = info.inv, delta = nuevo - viejo, vacia = viejo == 0 or nil,
 		pct = viejo > 0 and ((nuevo - viejo) / viejo * 100) or nil }
 end
 
@@ -216,7 +216,7 @@ local function exacto(pr, E)
 	local ok, r = N.Intentar("rutas.parati.comparar", E.Comparar, pr.id)
 	if not (ok and type(r) == "table") then return pr end -- (el juego aún no lo trae: queda «≈»; ya se pidió)
 	if not (r.usable and not r.puesto and r.delta and r.delta > 0) then return false end
-	return { id = pr.id, delta = r.delta, pct = r.pct, vacia = r.vacia or nil }
+	return { id = pr.id, inv = pr.inv, delta = r.delta, pct = r.pct, vacia = r.vacia or nil }
 end
 
 ---------------------------------------------------------------------------
@@ -820,6 +820,108 @@ function Pt.PedirGrupo(f)
 end
 
 Pt._ = { juzgar = juzgar, exacto = exacto } -- (el banco)
+
+---------------------------------------------------------------------------
+-- 1.9.1 (34): te llegó una pieza que no te sirve: dónde está la que sí, de esa misma ranura. La lee el globo (Comodidades,
+-- Mejoras.lua): solo lo que «Para ti» ya armó; al pasar el ratón nunca se piensa nada.
+--   Pt.MejoraDe(inv) -> { id, mision (la que sigues), titulo, seg, zona, pct } | nil     inv: la clase de ranura (E.Info(l).inv)
+---------------------------------------------------------------------------
+local MISMA = { [20] = 5, [13] = 21, [17] = 21, [22] = 23, [14] = 23, [15] = 26, [25] = 26, [28] = 26 } -- (toga = peto, una mano = mano principal...)
+function Pt.MejoraDe(inv)
+	inv = tonumber(inv)
+	if not (inv and res) then return nil end
+	inv = MISMA[inv] or inv
+	local mejor
+	local function mirarFila(irA, qid, pr, seg, mapa)
+		if not (pr and pr.inv and (MISMA[pr.inv] or pr.inv) == inv) then return end
+		if not visible({ tipo = "mision", qid = qid, irA = irA, seg = seg }) then return end
+		if not mejor or (pr.delta or 0) > mejor.delta then
+			mejor = { id = pr.id, mision = irA, titulo = M.TituloMision(irA), seg = seg, zona = mapa and M.Zona(mapa) or nil, pct = pr.pct, delta = pr.delta or 0 }
+		end
+	end
+	for _, f in ipairs(res.filtros and res.filtros.objetos or NADA) do mirarFila(f.irA, f.qid, f.premio, f.seg, f.mapa) end
+	if not mejor then for _, c in ipairs(res.cands or NADA) do mirarFila(c.qid, c.qid, c.premio, c.seg, c.punto and c.punto.map) end end
+	return mejor
+end
+-- (llegó una pieza que no sirve: la lista se arma en el fondo para cuando la mires; una vez cada 10 min)
+local pedidaEn = -1e9
+function Pt.PedirMejoras()
+	if enCombate() or not caduco() or ahora() - pedidaEn < 600 then return false end
+	pedidaEn = ahora()
+	Pt.Pedir()
+	return true
+end
+AlfaRuta = type(rawget(_G, "AlfaRuta")) == "table" and rawget(_G, "AlfaRuta") or {}
+AlfaRuta.MejoraDe = Pt.MejoraDe
+AlfaRuta.PedirMejoras = Pt.PedirMejoras
+
+---------------------------------------------------------------------------
+-- 1.9.1 (28): 20 min activos muy por debajo de lo tuyo: una propuesta mejor, en la línea del recuadro (con el recuadro
+-- cerrado, un aviso al día como mucho, junto con la vuelta de oro: Pt.UnaAlDia). La cuenta es de N.SuHora.
+---------------------------------------------------------------------------
+Pt.BAJO = 0.6            -- por debajo de esto de tu promedio
+Pt.BAJO_BASE = 7200      -- segundos medidos para tener un promedio
+Pt.BAJO_CADA = 7200      -- una vez dicho, no otra vez en esto
+Pt.BAJO_MEJOR = 1.3      -- una actividad tuya vale la pena desde esto de tu promedio
+local dichoRitmo = -1e9
+
+-- -> reciente, promedio (experiencia por hora) si vas bajo | nil
+function Pt.RitmoBajo()
+	local Sh = N.SuHora
+	if not (Sh and Sh.Reciente) or enCombate() then return nil end
+	local nivel, top = N.LeerNumero(UnitLevel and UnitLevel("player")), N.LeerNumero(GetMaxPlayerLevel and GetMaxPlayerLevel()) or 60
+	if not nivel or nivel >= top then return nil end
+	if N.SiJuego(rawget(_G, "IsInInstance")) then return nil end
+	local r, base = Sh.Reciente(), Sh.RitmoTotal()
+	if not (r and base and base.seg >= Pt.BAJO_BASE and base.xpHora > 0) then return nil end
+	if r.xpHora >= base.xpHora * Pt.BAJO then return nil end
+	return r.xpHora, base.xpHora
+end
+
+-- Lo que te conviene en su lugar: la mazmorra si ahí te rinde más de verdad; si no, lo primero de «Subir de nivel».
+function Pt.MejorQue(base)
+	local act, r = N.SuHora.Mejor("xp", true)
+	if act == "mazmorra" and r.xpHora >= base * Pt.BAJO_MEJOR then
+		for _, f in ipairs(Pt.Lista("oro") or NADA) do if f.tipo == "mazmorra" then return f end end
+	end
+	local sigo = M.Seguida and M.Seguida.Actual and M.Seguida.Actual()
+	for _, f in ipairs(Pt.Lista("nivel") or NADA) do
+		if (f.irA or f.qid) ~= sigo then return f end
+	end
+	return nil
+end
+
+-- Lo que se propone sin que lo pidas y no cabe en el recuadro: un aviso al día entre todo.
+function Pt.UnaAlDia(titulo, texto, id, boton)
+	local d = M.Personaje()
+	local hoy = date and date("%Y%m%d") or "?"
+	if d.propuestaDia == hoy then return false end
+	d.propuestaDia = hoy
+	M.Aviso(titulo, texto, { id = id, icono = "ic-descubrir", prioridad = 3, caduca = 300, accion = boton })
+	return true
+end
+
+function Pt.RevisarRitmo()
+	if ahora() - dichoRitmo < Pt.BAJO_CADA or (M.Hacer and M.Hacer._.ruta()) then return false end
+	local va, base = Pt.RitmoBajo()
+	if not va then return false end
+	if Pt.Estado() ~= "listo" then Pt.Pedir() return false end -- (en el siguiente rato ya está)
+	local f = Pt.MejorQue(base)
+	if not f then return false end
+	dichoRitmo = ahora()
+	local function redondo(n) return N.Numero(floor(n / 50 + 0.5) * 50) end
+	local titulo = format(L["Vas a %s XP/h; lo tuyo son %s"], redondo(va), redondo(base))
+	local texto = format(L["Te rinde más: %s"], Pt.Resumen(f))
+	local function ir() Pt.IrDe(f, "ritmo") end
+	if M.Lineas and M.Lineas.ALaVista() then
+		M.Lineas.Poner("ritmo", { tono = "acento", icono = "ic-descubrir", titulo = titulo, texto = texto, uno = { L["Ir"], ir } },
+			function() return visible(f) end, 900)
+		return true
+	end
+	return Pt.UnaAlDia(titulo, texto, "rutas.ritmo", { texto = L["Ir"], alClic = ir })
+end
+function Pt.OlvidarRitmo() dichoRitmo = -1e9 end -- (el banco)
+N.Escuchar("ALFA_SU_HORA", function() N.Intentar("rutas.ritmo", Pt.RevisarRitmo) end)
 
 -- El juego trajo un objeto: lo que se juzgó con «≈» se vuelve a mirar (solo lo que se ve; nada de pensar de nuevo).
 local repaso = false

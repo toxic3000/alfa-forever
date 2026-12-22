@@ -29,7 +29,7 @@ local function solapa(a, b)
 end
 
 PASO("Un aviso no se empalma con «Liberar espíritu»", function()
-  K.Aviso({ titulo = "Tienes algo por abrir", texto = "[Almeja gruesa]. Ábrelo de un clic y libera espacio.", duracion = 30, lya = false, importante = "siempre" })
+  K.Aviso({ titulo = "Prueba: algo por abrir", texto = "[Almeja gruesa]. Ábrelo de un clic y libera espacio.", duracion = 30, lya = false, importante = "siempre" })
   TIEMPO_CORTO(0.5)
   local a = K.Avisos()[1]
   REVISA(a and a:IsShown(), "no salió el aviso")

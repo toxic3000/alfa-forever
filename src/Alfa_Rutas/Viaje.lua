@@ -192,7 +192,7 @@ function Vj.Ir(d)
 	-- 1.4.2: el viaje sigue después de /reload (IrMision.lua).
 	if M.IrMision then M.IrMision.Recordar(t, { map = d.map, x = d.x, y = d.y, f = d.f, nombre = nombre, etiqueta = L["Llévame a…"] }) end
 	M.Empezar()
-	M.Aviso(L["Llévame a…"], format(L["Vamos a %s: sigue la flecha."], nombre), { icono = "ic-huella" })
+	M.Confirma(L["Llévame a…"], format(L["Vamos a %s: sigue la flecha."], nombre), { icono = "ic-huella" })
 	return true
 end
 

@@ -175,6 +175,31 @@ function Ca.Hoy()
 	return max(0, (tonumber(d.hasta) or 0) - (tonumber(d.desde) or 0)), tonumber(d.seg) or 0
 end
 
+-- 1.9.1 (29): tu XP por hora de los días guardados, sin hoy (hoy es lo que se compara) | nil si no hay 2 h medidas.
+Ca.PROMEDIO_MIN = 7200
+function Ca.Promedio()
+	local xp, seg = 0, 0
+	for _, d in ipairs(Ca.Dias()) do
+		if not d.hoy then xp, seg = xp + d.xp, seg + d.seg end
+	end
+	if seg < Ca.PROMEDIO_MIN or xp <= 0 then return nil end
+	return xp / seg * 3600
+end
+
+-- 1.9.1 (32): días de juego (los que juegas) hasta llegar a `nivel`, a tu ritmo y con lo que juegas al día | nil
+function Ca.DiasHasta(nivel)
+	local lv, mx = nivelJugador(), num(UnitXPMax and UnitXPMax("player"))
+	nivel = tonumber(nivel) or 0
+	if nivel <= lv then return 0 end
+	local ritmo = Ca.Ritmo()
+	local seg, n = 0, 0
+	for _, d in ipairs(Ca.Dias(Ca.RITMO_DIAS)) do if not d.hoy then seg, n = seg + d.seg, n + 1 end end
+	if not ritmo or ritmo <= 0 or n < 2 or seg <= 0 then return nil end
+	local falta = max(0, (mx or Ca.XP[lv] or 0) - (num(UnitXP and UnitXP("player")) or 0))
+	for l = lv + 1, nivel - 1 do falta = falta + (Ca.XP[l] or 0) end
+	return max(1, math.ceil(falta / ritmo / (seg / n / 3600)))
+end
+
 -- Tu XP por hora: la de tus últimos días, o la de esta sesión.
 function Ca.Ritmo()
 	local xp, seg = 0, 0

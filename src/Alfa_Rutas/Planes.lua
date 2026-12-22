@@ -1042,7 +1042,7 @@ function Pl.Seguir(id, callado)
 	local m = Pl.Actual(pl, true)
 	M.Empezar()
 	if m then
-		if not callado then M.Aviso(format(L["Plan en marcha: %s"], pl.nombre), format(L["Primero: %s"], Pl.Titulo(m)), { lobo = "aullando" }) end
+		if not callado then M.Confirma(format(L["Plan en marcha: %s"], pl.nombre), format(L["Primero: %s"], Pl.Titulo(m)), { lobo = "aullando" }) end
 		alLlegarTurno(m)
 	end
 	return true

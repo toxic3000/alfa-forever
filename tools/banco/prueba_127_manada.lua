@@ -232,9 +232,11 @@ step("El saludo de la manada", function()
     if not f then return nil end
     return f[1], "Lobo", 1, 30, "Guerrero", f[3], "", "", f[2], 0, "WARRIOR", 0, 0, false
   end
-  local av = K.Aviso
+  -- 1.9.1 (36): el saludo ya no es un aviso: queda en la campanita (N.AvisoReciente).
+  local av, re, saltaron = K.Aviso, AlfaNucleo.AvisoReciente, 0
   local dichos = {}
-  K.Aviso = function(o) dichos[#dichos + 1] = o return true end
+  K.Aviso = function() saltaron = saltaron + 1 return true end
+  AlfaNucleo.AvisoReciente = function(o) dichos[#dichos + 1] = o end
   Sa.Olvidar()
   check(Sa.Decir(), "no saludó con la manada conectada")
   local t = dichos[1] and dichos[1].texto or ""
@@ -251,7 +253,8 @@ step("El saludo de la manada", function()
   A.Set("manada.saludo", false)
   check(not Sa.Decir(), "apagado, saludó")
   A.Set("manada.saludo", true)
-  K.Aviso = av
+  check(saltaron == 0, "el saludo salió como aviso")
+  K.Aviso, AlfaNucleo.AvisoReciente = av, re
   for k, v in pairs(g) do _G[k] = v end
   Sa.Olvidar()
 end)

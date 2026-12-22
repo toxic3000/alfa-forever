@@ -1064,3 +1064,8 @@ M.EN["%s y %d más"] = "%s and %d more"
 -- 1.9.0 (1): viniendo de varias versiones atrás, una sola tarjeta de lo nuevo
 M.EN["Lo nuevo para ti desde la %s"] = "New for you since %s"
 M.EN["Lo que más te va a servir"] = "What will help you most"
+M.EN["Tu promedio de otros días: %s XP por hora."] = "Your average on other days: %s XP per hour."
+M.EN["hoy, %s de %s"] = "today, %s of %s"
+M.EN["A tu paso te queda %d día de juego: por eso esa meta."] = "At your pace you have %d play day left: that's where this goal comes from."
+M.EN["A tu paso te quedan %d días de juego: por eso esa meta."] = "At your pace you have %d play days left: that's where this goal comes from."
+M.EN["hoy ya juntaste %s"] = "today's goal done: %s"

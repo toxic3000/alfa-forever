@@ -250,7 +250,7 @@ PASO("34. «Eso ya lo tienes guardado»: en tu banco, con otro personaje, y al a
   local avisos = conAvisos(function()
     con(A, { QuestDB = questdb }, function()
       con(B, {
-        EnBanco = false,
+        EnBanco = false, AvisaMisiones = function() return true end,
         Cuantos = function(id) local g = guardado[id] or { 0, 0 } return g[1] + g[2], g[1], g[2], g[1] + g[2] end,
         QuienTiene = function(id) if id == 730 then return { { nombre = "Lunanegra", bolsas = 1, banco = 3 } } end return {} end,
       }, function()
@@ -258,6 +258,9 @@ PASO("34. «Eso ya lo tienes guardado»: en tu banco, con otro personaje, y al a
         Eb.Revisar(101) -- una vez por misión
         Eb.Revisar(102)
         con(COMPAT, { GetLogQuests = function() return { 101 } end, IsQuestReadyForTurnIn = function() return false end }, function()
+          -- 1.9.1 (36): si Bolsas ya lo dice («Saca lo de tus misiones»), Rutas no lo repite; con lo de Bolsas apagado, sí.
+          REVISA(Eb.AlBanco() == false, "Rutas repite lo que Bolsas ya dice al abrir el banco")
+          B.AvisaMisiones = function() return false end
           Eb.AlBanco()
         end)
       end)

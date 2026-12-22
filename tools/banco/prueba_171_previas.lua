@@ -191,7 +191,14 @@ PASO("«Hacer lo que falta»: un plan con las tres, en orden, y su guía", funct
   REVISA(V.DestinoActual() ~= nil, "la flecha no va a la primera")
   local en = 0
   for _, o in ipairs(avisos) do if tostring(o.titulo):find("en marcha", 1, true) then en = en + 1 end end
-  REVISA(en == 1, "un solo aviso al empezar; salieron " .. en .. ": " .. dichos())
+  -- 1.9.1 (36): con el recuadro a la vista, que ya enseña el plan, no hay aviso de tu propio clic; escondido, uno.
+  REVISA(M.Lineas.ALaVista(), "el recuadro no quedó a la vista")
+  REVISA(en == 0, "con el recuadro a la vista, avisos al empezar: " .. en .. ": " .. dichos())
+  local vista, n = M.Lineas.ALaVista, #avisos
+  M.Lineas.ALaVista = function() return false end
+  M.Confirma("Plan en marcha: prueba", "x")
+  M.Lineas.ALaVista = vista
+  REVISA(#avisos == n + 1, "con el recuadro escondido no lo dijo")
 end)
 
 PASO("el recuadro es ese plan: su nombre, su cuenta y cada misión una vez", function()
