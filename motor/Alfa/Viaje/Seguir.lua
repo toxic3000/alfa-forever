@@ -762,8 +762,45 @@ end
 S.PublicarRecta = publicarRecta
 
 -- ¿Es de esta caminata? (el mismo destino y el mismo fin de tramo)
-local function deEsta(x, pc, to)
-	return x.c == pc and abs(x.tx - to.wx) < CAMBIO_YD and abs(x.ty - to.wy) < CAMBIO_YD and (x.para == nil or x.para == S.para)
+-- 1.9.1 (9): el mismo lugar puesto otra vez (la guía lo repite: otra tabla) es la misma caminata, si va al mismo piso.
+-- Antes se tiraban el camino y su búsqueda y se pedía otra vez el mismo destino (13 veces en 57 min de juego).
+local MISMO_PISO = 4 -- yd de altura
+local function deEsta(x, pc, to, tz)
+	if not (x.c == pc and abs(x.tx - to.wx) < CAMBIO_YD and abs(x.ty - to.wy) < CAMBIO_YD) then return false end
+	if x.para == nil or x.para == S.para then return true end
+	if (x.tz == nil) ~= (tz == nil) or (tz and abs(x.tz - tz) > MISMO_PISO) then return false end
+	x.para = S.para
+	return true
+end
+
+-- 1.9.1 (9): las últimas caminatas que la flecha dejó por otro destino (tu cuerpo, un paso de la guía que va y viene):
+-- al volver a una, sigue con su pedido, sin pedirlo otra vez. DEJADAS como mucho (el buscador recuerda pocos).
+local DEJADAS = 3
+local dejadas = {}
+local function dejarBusca()
+	local bu = S.busca
+	if bu and bu.r and not bu.r.soltado then
+		for k = #dejadas, 1, -1 do if dejadas[k].r == bu.r then table.remove(dejadas, k) end end
+		table.insert(dejadas, 1, bu)
+		dejadas[DEJADAS + 1] = nil
+	end
+	S.busca, S.enBusqueda = nil, false
+end
+local function retomarBusca(pc, to, tz, aviso)
+	if not V.RetomarCamino then return nil end
+	for k = 1, #dejadas do
+		local bu = dejadas[k]
+		if deEsta(bu, pc, to, tz) then
+			table.remove(dejadas, k)
+			if bu.r.estado == "fallo" or not V.RetomarCamino(bu.r, aviso) then return nil end
+			-- (lo que estuvo dejada no cuenta como tiempo de hallarlo)
+			bu.ver, bu.visto = nil, nil
+			if not bu.hallado then bu.en, bu.tDatos, bu.tPelea, bu.tBusca = P.Ahora(), nil, nil, nil end
+			S.busca = bu
+			return bu
+		end
+	end
+	return nil
 end
 
 -- Un camino nuevo para la flecha: el seguidor te alcanza sobre él (empieza donde vas: si se pidió
@@ -1050,17 +1087,40 @@ local function medBuscador()
 	return m and m.buscadas or 0, m and m.pedidos or 0
 end
 
+-- 1.9.1 (8): te saliste del camino: ¿ya toca buscar otro? Solo si lo vas a seguir: caminas hacia la flecha. Si vas a otra
+-- cosa (tras una presa, a recoger, a pelear) o estás quieto, cada búsqueda caducaba a los 25 yd (62 de las 66 vueltas de
+-- la sesión del 21/12): se espera a que voltees, y mientras la flecha apunta a su camino. Si te vas de veras por otro
+-- lado, a los OTRO_LADO yd de donde te saliste se busca igual (peleando, no).
+local OTRO_LADO = 120
+local function quiereOtro(r, px, py)
+	local At, g = P.Atorado, geo
+	if not (At and At.VaHacia and g) or At.VaHacia(px, py, g.miraX, g.miraY) then return true end
+	local de = S.salioDesde
+	if not de or de.r ~= r or de.version ~= r.version then
+		S.salioDesde = { r = r, version = r.version, x = px, y = py }
+		return false
+	end
+	if P.EnCombate() then return false end
+	return sqrt((px - de.x) ^ 2 + (py - de.y) ^ 2) >= OTRO_LADO
+end
+
 local function caminoNuevo(leg, pc, px, py, tz, ahora)
 	local to = leg.to
 	local bu = S.busca
 	local ca = S.camino
 	local puede = not S.sinBuscar
+	-- (1.9.1: su camino ya se tomó y se tiró: no se queda esperando una versión que no llegará)
+	-- (mientras busca, `ca` también es nil y se sigue con ella: solo si ya contestó)
+	if bu and ca == nil and bu.ver == bu.r.version and (bu.r.estado == "fallo" or bu.r.pts) then bu, S.busca = nil, nil end
 	if not bu then
 		if not puede then return end
+		bu = retomarBusca(pc, to, tz, alCambiar) -- (1.9.1, 9)
+	end
+	if not bu then
 		local _, pedidos0 = medBuscador()
 		local r = pedirNuevo(pc, px, py, to, tz)
 		if not r then return end
-		bu = { r = r, c = pc, tx = to.wx, ty = to.wy, para = S.para, en = ahora }
+		bu = { r = r, c = pc, tx = to.wx, ty = to.wy, tz = tz, para = S.para, en = ahora }
 		S.busca = bu
 		S.pedidoEn = ahora
 		if P.Atorado then
@@ -1092,12 +1152,13 @@ local function caminoNuevo(leg, pc, px, py, tz, ahora)
 		-- Antes se pedía cada RECAMINO s y en el banco 22 de cada 27 veces no buscaba nada; en el juego de Toxic, 4,5
 		-- vueltas por camino. Cerca de una parte de más adelante (cortaste una vuelta) ahora sí busca desde ti.
 		local salio = ca and ca.pedir and not r.rehaciendo
+		if not salio then S.salioDesde = nil end
 		local hasta = ca and ca.sg and ca.pts == r.pts and (2 * ca.sg.k - 1) or nil
 		if salio and V.RehariaCamino then
 			if ahora - (S.salioMirado or -huge) < RECAMINO then salio = false
 			else
 				S.salioMirado = ahora
-				salio = V.RehariaCamino(r, px, py, hasta)
+				salio = V.RehariaCamino(r, px, py, hasta) and quiereOtro(r, px, py)
 			end
 		end
 		local otra = salio
@@ -1134,6 +1195,7 @@ local function caminoNuevo(leg, pc, px, py, tz, ahora)
 			return
 		end
 		ca = tomarCamino(leg, pts, fuente, e, pc, px, py, dx, dy, r)
+		ca.tz = tz
 		if fuente == "red" then anotarRed(to, tz, pc, px, py) else S.red = nil end
 		-- (1.8.0: cuánto tardó en hallarlo, desde que se pidió; un camino por cada cambio)
 		if P.Atorado then
@@ -1290,12 +1352,12 @@ local function porCamino(leg, pc, px, py)
 	-- Lo de otra caminata (otro destino u otro fin de tramo) ya no vale; rehacer el plan con la misma
 	-- caminata sí conserva el camino y la búsqueda (1.5.8: antes cada plan nuevo los tiraba).
 	local ca = S.camino
-	if ca and ca.tx and not deEsta(ca, pc, to) then ca = nil S.camino, S.fallosSeguidos = nil, 0 end
+	if ca and ca.tx and not deEsta(ca, pc, to, tz) then ca = nil S.camino, S.fallosSeguidos = nil, 0 end
 	if ca == false and not (S.falloC == pc and S.falloPara == S.para and S.falloTx == to.wx and S.falloTy == to.wy) then
 		ca = nil
 		S.camino, S.fallosSeguidos = nil, 0
 	end
-	if S.busca and not deEsta(S.busca, pc, to) then S.busca, S.enBusqueda = nil, false end
+	if S.busca and not deEsta(S.busca, pc, to, tz) then dejarBusca() end
 	-- (1.5.8, integración: los fallos seguidos son de ESTA caminata: los de otro destino no doblan su espera;
 	-- antes un destino sin camino a pie hacía esperar 8 veces más los reintentos del siguiente)
 	if ca == nil and (S.fallosSeguidos or 0) > 0
@@ -1341,6 +1403,7 @@ local function porCamino(leg, pc, px, py)
 	local g = geo
 	S.geoTocada = true
 	g.sigue, g.miraX, g.miraY, g.yardas, g.fuera = ca.sg.sigue, mx, my, yd, fuera
+	if P.Cumple then P.Cumple.Paso(pc, to.wx, to.wy, yd, ahora) end -- (1.9.1, 14: lo prometido contra lo real)
 	-- 1.5.10: aquí adelante se baja (saltar al agua, dejarte caer): la flecha lo dice (avisoCamino en Arrow.lua)
 	local bajas = V.BajadasDe and V.BajadasDe(ca.pts)
 	g.baja = nil
@@ -1676,6 +1739,7 @@ local function directa(t, pc, px, py)
 		if d > r + max(5, r * 0.5) or piso then S.llego = nil end
 	elseif d <= r and not piso then
 		S.llego = t
+		if P.Cumple then P.Cumple.Llego(tc, tx, ty, P.Ahora()) end
 		-- (el repaso sin flecha a la vista no suena: solo avisa que llegaste)
 		if not S.sinBuscar and B.Ajuste and B.Ajuste("nav.arrivalSound") and B.SonidoDelMotor then
 			B.Intentar("flecha.sonidoLlegada", B.SonidoDelMotor, (SOUNDKIT and SOUNDKIT.MAP_PING) or 3175, "SFX", true)

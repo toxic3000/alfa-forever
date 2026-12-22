@@ -371,6 +371,9 @@ local function planear(red, q)
 	-- salen dos caminatas seguidas.
 	local n2 = n + n
 	local tiempo, costo, via, de, listo, ydVia, comoVia = {}, {}, {}, {}, {}, {}, {}
+	-- 1.9.1 (13): en qué maestro te subiste: un vuelo que da la vuelta y te deja ahí mismo no es un viaje (en Forjaz, con el
+	-- destino «sin camino a pie», ganaba «vuela de Forjaz a Forjaz», 214 s: así se volvía a caminar desde el mismo lugar)
+	local sube = {}
 	for i = 1, n2 do tiempo[i], costo[i] = huge, huge end
 	tiempo[1], costo[1] = 0, 0
 	local velocidad = q.velocidad or A_PIE
@@ -381,6 +384,7 @@ local function planear(red, q)
 		local cc = costo[s] + seg + (extra or 0)
 		if cc < costo[t] then
 			costo[t], tiempo[t], de[t], via[t] = cc, tt, s, como
+			sube[t] = como == VUELA and (via[s] == VUELA and sube[s] or (s > n and s - n or s)) or nil
 			ydVia[t], comoVia[t] = yd, medida
 		end
 	end
@@ -412,11 +416,12 @@ local function planear(red, q)
 			local nd = vref[u]
 			local salen = vuelos[nd.id]
 			local m = medidos[nd.id]
+			local subio = via[s] == VUELA and sube[s] or u
 			local subir = via[s] ~= VUELA and SUBIR or nil -- (una escala del mismo vuelo no es subirse otra vez)
 			if salen then
 				for b, y in pairs(salen) do
 					local v = taxiV[b]
-					if v and not aprender[v] and not listo[v] then
+					if v and v ~= subio and not aprender[v] and not listo[v] then
 						relajar(s, v, (m and m[b]) or (y / VUELO + ESCALA), subir, VUELA)
 					end
 				end
@@ -425,7 +430,7 @@ local function planear(red, q)
 			if m then
 				for b, sg in pairs(m) do
 					local v = taxiV[b]
-					if v and not aprender[v] and not listo[v] and not (salen and salen[b]) then relajar(s, v, sg, subir, VUELA) end
+					if v and v ~= subio and not aprender[v] and not listo[v] and not (salen and salen[b]) then relajar(s, v, sg, subir, VUELA) end
 				end
 			end
 		elseif viajaA[u] then
@@ -541,6 +546,8 @@ local function velocidad()
 		local ok, v2 = pcall(plan, v)
 		if ok and type(v2) == "number" and v2 > 0 then v = v2 end
 	end
+	-- (1.9.1, 14: tu paso de verdad, con lo que te detienes en el camino: el plan y la flecha cuentan igual)
+	if P.Cumple then v = v / P.Cumple.Factor() end
 	if v < VEL_MIN then v = VEL_MIN elseif v > VEL_MAX then v = VEL_MAX end
 	return v
 end

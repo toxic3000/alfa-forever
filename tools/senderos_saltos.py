@@ -284,7 +284,7 @@ AHORRA = 60.0       # yd: lo que ahorra una bajada contra el camino a pie, ya co
 SEPARA = 4          # celdas: una cada 33 yd de la misma orilla
 MARGEN = 24         # celdas alrededor del pedazo donde se busca el camino a pie
 SUELO_C, AGUA_C, ALTO_C = 0, 1, 2
-COSTO = {SUELO_C: 60.0, AGUA_C: 50.0, ALTO_C: 60.0}  # yd: lo que pesa bajar (Senderos.lua, Se.COSTO_SALTO)
+COSTO = {SUELO_C: 60.0, AGUA_C: 50.0, ALTO_C: 60.0, 3: 60.0}  # yd: lo que pesa bajar (Senderos.lua, Se.COSTO_SALTO)
 
 
 def clase(dz, al_agua):
@@ -490,6 +490,9 @@ def empacar(mapa):
     t0 = time.time()
     with open(ruta, "rb") as f:
         sal = pickle.load(f)
+    # 1.9.1: y los pasos buceando (tools/senderos_buceo.py), de ida y de vuelta
+    import senderos_buceo as BU
+    sal = [tuple(t[:3]) for t in sal] + BU.de(mapa)
     fino = SL.Fino.de_archivos(mapa, pendiente=PE.MULT)
     por_clave, zonas = {}, set()
     for a, b, k, *_ in sal:

@@ -154,6 +154,8 @@ function V.Segundos(yardas, op)
 	if not (v and v > 0) then v = V.Velocidad(op and op.estado or nil) end
 	if not (type(v) == "number" and v > 0) then v = FABRICA.pie end
 	local f = op and op.recta and (tonumber(V.RODEO) or 1.25) or 1
+	-- (1.9.1, 14: por lo que de veras tardaste en tus últimas caminatas: Cumple.lua)
+	if P.Cumple then f = f * P.Cumple.Factor(op and op.estado) end
 	return yardas * f / v
 end
 

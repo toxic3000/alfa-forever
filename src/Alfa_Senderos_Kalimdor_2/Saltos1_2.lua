@@ -2,7 +2,7 @@
 -- instalado. No se edita a mano. GPL-3.0.
 local S = AlfaSenderos if not (S and S.AgregarSaltos) then return end
 S.AgregarSaltos(1, {
-[1566]="mh5kw 457jzc 53s62w 75zx5s esrv6y esrv7k fxtm8y hlofs4 iq9af4 j7teo9 y8e9b4 13bbhb4 1ei054w",
+[1566]="mh5kw 457jzc 53s62w 75zx5s esrv6y esrv7k fvbpu3 fvy6x7 fw1013 fw101z fxtm8y hlofs4 iq9af4 j7teo9 y8e9b4 13bbhb4 1ei054w",
 [1567]="68r5kw 6hht4w 9rhjz8 ikn1y8 1ix7aww",
 [1568]="zo7pk4 145adsw 1iduha8 1jmssgw",
 [1569]="846hkw 10yesm8 1gpwxs4 1ngun4w",
@@ -27,7 +27,7 @@ S.AgregarSaltos(1, {
 [1640]="g8egw 426140 oxrg74 1f6z40w 1g8fl34 1ifpzr4 1vn4zgg",
 [1641]="isr8f4 kcbjcw 19fpb5s 1nfism8 1tpiuu8",
 [1642]="4qfsww 5fetcw d8cns5 iepjfw 1864lz4 1sabyw5",
-[1643]="75uaw4 iiufsw o6de0w pizp51 10lxdk5 17265b5",
+[1643]="75uaw4 gausgf gb37ur iiufsw o6de0w pizp51 10lxdk5 17265b5",
 [1644]="19jg476",
 [1690]="6km545 bvnjj5 c6ywo0 klony9 slhs84 ui62f6 102ng8w 1kaiw8w",
 [1691]="4dbr5 5oupk0 7xb7sw j0veww j58qo4 11t2xs0 1b6r9r4 1d3flkw 1fbz01s",

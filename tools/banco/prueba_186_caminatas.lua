@@ -108,6 +108,15 @@ local function caminatas(c, nombre)
       local m = cam:Informe(format("%s %d: %d -> %d (%.0f yd)", nombre, hechas, a[1], b[1], recta))
       local q = format("%d -> %d (%.0f, %.0f -> %.0f, %.0f; %.0f yd)", a[1], b[1], a[2], a[3], b[2], b[3], recta)
       local fuente = V.FuenteCamino and V.FuenteCamino()
+      -- (1.9.1, 13: el plan pudo cambiar a otro medio después de esos 6 s —el maestro de vuelo de Menethil—: el camino acaba ahí
+      -- porque ahí te subes, no es un camino malo)
+      if not llego and not cambio then
+        for _, t in ipairs(V.Ruta() or {}) do if t.tipo ~= "pie" then otroMedio = true end end
+      end
+      if otroMedio then
+        otros = otros + 1
+        hechas = hechas - 1
+      else
       if cambio then otras = otras + 1 end
       if llego and not cambio then llegaron = llegaron + 1 end
       local sin = (m.porFuente and (m.porFuente.recta or 0) > 0 and not m.primerCamino)
@@ -120,6 +129,7 @@ local function caminatas(c, nombre)
         bolsillos = bolsillos + 1
         print(format("MIDE [caminatas186]   BOLSILLO %s: el camino acaba a %.0f yd del destino", q, sqrt((g.pts[#g.pts - 1] - b[2]) ^ 2 + (g.pts[#g.pts] - b[3]) ^ 2)))
       elseif not llego and not cambio then mal[#mal + 1] = format("%s: no llegó en %.0f s con un camino de %.0f yd (quedó a %.0f yd)", q, tope, largo, sqrt((cam.x - b[2]) ^ 2 + (cam.y - b[3]) ^ 2)) end
+      end
       if fuera > 0 and muestras > 0 and fuera > 0.02 * muestras + 1 then mal[#mal + 1] = format("%s: pisó fuera del mapa a pie %d de %d muestras", q, fuera, muestras) end
       if #m.errores >= 20 and m.atras > 0.06 * #m.errores then mal[#mal + 1] = format("%s: apuntó hacia atrás %d de %d muestras", q, m.atras, #m.errores) end
       if P.Senderos and P.Senderos.Olvidar then P.Senderos.Olvidar(true) end

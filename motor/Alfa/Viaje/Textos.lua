@@ -214,6 +214,9 @@ local EN = {
 	["Salta al agua"] = "Jump into the water",
 	["déjate caer aquí"] = "drop down here",
 	["Déjate caer aquí"] = "Drop down here",
+	-- 1.9.1: se sigue por debajo del agua
+	["bucea aquí"] = "dive here",
+	["Bucea aquí"] = "Dive here",
 	-- 1.8.0 (cerros y cuevas): el aviso de la flecha antes de la boca de una cueva y de una cuesta empinada
 	["entra a la cueva"] = "go into the cave",
 	["Entra a la cueva"] = "Go into the cave",

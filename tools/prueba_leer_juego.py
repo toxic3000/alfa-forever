@@ -234,6 +234,14 @@ def correr() -> tuple[list, int]:
         caso("flecha sin camino: no truena con lo raro", ok is True and "No se pudo leer" not in t, t)
         t, ok = leer(*escribir("flechaSinCamino", flecha))
         caso("flecha sin medidas de camino: lo dice", "Por dónde te lleva: nada medido todavía" in t, t)
+        # 1.9.1 (14): el tiempo prometido contra el real (Alfa.lua del personaje); lo dañado no cuenta
+        caso("flecha tiempo sin medir: lo dice", "El tiempo que promete la flecha: nada medido todavía" in t, t)
+        ruta, pjs = escribir("flechaTiempo", flecha, pj=PERSONAJE)
+        pjs[0].with_name("Alfa.lua").write_text("\nAlfaCharDB = " + lua({"alfaViaje": {"cumple": [
+            "pie,100,150,150", "pie,100,120,150", "montado,100,100,160", "x", "pie,0,0,0", 7]}}) + "\n", encoding="utf-8")
+        t, ok = leer(ruta, pjs)
+        for dicho in ("falló un 20 % en medio en 3 caminatas", "sin corregirse, un 33 %", "tardas 1.50 veces"):
+            caso(f"flecha tiempo: dice «{dicho}»", dicho in t, t)
         t, ok = leer(*escribir("flechaCaminoRaro", {"medidas": {"entradas": [{"flecha": "x"}, {"flecha": {"buscas": "y"}}]}}))
         caso("flecha camino con otra forma: no truena", ok is True and "No se pudo leer" not in t, t)
 
