@@ -200,7 +200,8 @@ function Sb.Teclas()
 	for _, cmd in ipairs(ACCIONES) do
 		local ok, k1, k2 = pcall(clave, cmd)
 		if ok then
-			for _, k in ipairs({ leer(k1), leer(k2) }) do
+			for i = 1, 2 do -- (1.9.1: una por una: con la primera secreta, ipairs se cortaba y la segunda no se miraba)
+				local k = leer(i == 1 and k1 or k2)
 				if type(k) == "string" and k ~= "" then
 					local okA, a = pcall(accion, k, true)
 					a = okA and leer(a) or nil

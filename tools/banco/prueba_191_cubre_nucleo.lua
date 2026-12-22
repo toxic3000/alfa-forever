@@ -101,9 +101,8 @@ PASO("Limpia: esconde lo elegido, lo devuelve igual y no toca lo protegido en pe
   Pl.Aplicar()
   N.PonerAjuste("nucleo.limpiaAuras", false) TIEMPO(1)
   REVISA(buff:GetAlpha() == 0.7, "quitar un grupo no lo devuelve: " .. buff:GetAlpha())
-  -- PENDIENTE: src/Alfa_Nucleo/Limpia.lua (tocar): al dejar de esconder un grupo con la pantalla limpia puesta, vuelve a verse pero
-  -- se queda sin ratón hasta quitar la pantalla limpia (el ratón solo se devuelve con `not activa`).
-  -- REVISA(buff:IsMouseClickEnabled() and hijo:IsMouseClickEnabled(), "se ve otra vez y no toma el ratón")
+  -- (1.9.1: volvía a verse, pero sin ratón hasta quitar la pantalla limpia)
+  REVISA(buff:IsMouseClickEnabled() and hijo:IsMouseClickEnabled(), "se ve otra vez y no toma el ratón")
   N.PonerAjuste("nucleo.limpiaAuras", true) TIEMPO(1)
   REVISA(Pl.Alternar() == false and buff:GetAlpha() == 0.7 and barra:GetAlpha() == 0.9, "no volvió como estaba")
   REVISA(buff:IsMouseClickEnabled() and hijo:IsMouseClickEnabled() and Pl.Escondidos() == 0, "el ratón no volvió")
@@ -162,9 +161,8 @@ PASO("SondasJuego: tus teclas de las barras", function()
   local prestada = false
   CON(_G, { GetBindingKey = function(c) if c == "ACTIONBUTTON1" then return "1" end if c == "ACTIONBUTTON2" then return SECRETO("9"), "2" end end,
     GetBindingAction = function(k) return hace[k] end, C_ActionBar = { IsPossessBarVisible = function() return prestada end } }, function()
-    -- PENDIENTE: src/Alfa_Nucleo/SondasJuego.lua (Sb.Teclas): `ipairs({ leer(k1), leer(k2) })` se corta si la primera tecla
-    -- llega secreta, y la segunda (que hace otra cosa) no se avisa.
-    -- REVISA(#Sb.Teclas() == 1, "con la primera tecla secreta no mira la segunda")
+    -- (1.9.1: con la primera tecla secreta, la segunda, que hace otra cosa, no se miraba)
+    REVISA(#Sb.Teclas() == 1, "con la primera tecla secreta no mira la segunda")
     REVISA(type(Sb.Teclas()) == "table", "truena con una tecla secreta")
   end)
   CON(_G, { GetBindingKey = function(c) if c == "ACTIONBUTTON1" then return "1" end if c == "ACTIONBUTTON2" then return "2" end end,

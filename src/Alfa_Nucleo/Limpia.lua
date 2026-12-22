@@ -87,12 +87,24 @@ local function sinRaton(f, prof)
 		if ok then for _, h in ipairs(hijos) do sinRaton(h, prof + 1) end end
 	end
 end
+local function devolverRaton(f)
+	local r = ratones[f]
+	if not r then return end
+	if f.SetMouseClickEnabled then pcall(f.SetMouseClickEnabled, f, r[1]) else pcall(f.EnableMouse, f, r[1] or r[2]) end
+	if f.SetMouseMotionEnabled then pcall(f.SetMouseMotionEnabled, f, r[2]) end
+	if f.EnableMouseWheel then pcall(f.EnableMouseWheel, f, r[3]) end
+	ratones[f] = nil
+end
 local function devolverRatones()
-	for f, r in pairs(ratones) do
-		if f.SetMouseClickEnabled then pcall(f.SetMouseClickEnabled, f, r[1]) else pcall(f.EnableMouse, f, r[1] or r[2]) end
-		if f.SetMouseMotionEnabled then pcall(f.SetMouseMotionEnabled, f, r[2]) end
-		if f.EnableMouseWheel then pcall(f.EnableMouseWheel, f, r[3]) end
-		ratones[f] = nil
+	for f in pairs(ratones) do devolverRaton(f) end
+end
+-- 1.9.1: un marco y sus hijos (los mismos que recorre sinRaton).
+local function devolverDe(f, prof)
+	if prof > 4 or type(f) ~= "table" or (f.IsForbidden and f:IsForbidden()) then return end
+	devolverRaton(f)
+	if f.GetChildren then
+		local ok, hijos = pcall(function() return { f:GetChildren() } end)
+		if ok then for _, h in ipairs(hijos) do devolverDe(h, prof + 1) end end
 	end
 end
 
@@ -119,6 +131,7 @@ local function tocar(m, limpiar)
 	elseif guardados[m] ~= nil then
 		pcall(m.SetAlpha, m, guardados[m])
 		guardados[m] = nil
+		devolverDe(m, 0) -- (1.9.1: si dejas de esconderlo con la pantalla limpia puesta, también vuelve a tomar el ratón)
 	end
 	return true
 end
