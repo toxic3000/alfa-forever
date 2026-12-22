@@ -140,7 +140,7 @@ PASO("Los 66 sucesos de tus 9 días", function()
       local x, i = e[1], e[2]
       sucesos = sucesos + 1
       pasado = pasado + 300
-      TIEMPO(75)
+      RATON_ADELANTAR(75, 0.5) -- (la espera entre sucesos, a 2 cuadros por segundo: a 20 la escena pasaba de 5 minutos)
       local deLya = i <= x[3]
       dicePorLya = deLya
       local op = x[4](i)
@@ -156,7 +156,7 @@ PASO("Los 66 sucesos de tus 9 días", function()
         local como = x[5] and x[5][vistas[x[1]]] or "solo"
         if como == "toco" and r.Boton and r.Boton:IsShown() then r.Boton:Click()
         elseif como == "x" then r.alfaConX = true r:Cerrar()
-        else TIEMPO(40) end
+        else RATON_ADELANTAR(40, 0.5) end
       elseif x[6] then callado[#callado + 1] = x[1] .. " " .. i end
       TIEMPO(5)
     end

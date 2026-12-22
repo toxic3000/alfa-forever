@@ -44,6 +44,10 @@ _dump = None
 def _compilador():
     global _dump
     if _dump is None:
+        import pathlib as _p, sys as _s
+        _s.path.insert(0, str(_p.Path(__file__).resolve().parent))
+        from sitio import sitio  # 1.9.1: también en un worktree sin .venv
+        _s.path.insert(0, str(sitio(_p.Path(__file__).resolve().parent.parent)))
         import lupa.lua51 as lua51
         lua = lua51.LuaRuntime(unpack_returned_tuples=True, encoding=None)
         _dump = lua.eval("function(src, name) local f = loadstring(src, name) if not f then return nil end "

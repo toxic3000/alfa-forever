@@ -18,7 +18,10 @@ import pathlib
 import re
 import sys
 
-import lupa.lua51 as lua51
+sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
+from sitio import sitio  # noqa: E402  (1.9.1: también en un worktree sin .venv)
+sys.path.insert(0, str(sitio(pathlib.Path(__file__).resolve().parent.parent)))
+import lupa.lua51 as lua51  # noqa: E402
 
 RAIZ = pathlib.Path(__file__).resolve().parent.parent
 DIST = pathlib.Path(os.environ.get("ALFA_DIST") or RAIZ / "dist")
