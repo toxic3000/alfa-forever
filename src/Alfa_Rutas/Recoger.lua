@@ -112,18 +112,34 @@ function R.Armar(alTerminar)
 	end)
 end
 
-local function instalarYAbrir(def, exito, texto)
+-- 1.9.1 (19): guardarla, abrirla, la flecha y mostrar el recuadro, cada cosa en su cuadro (T.Luego): juntas eran 12,3 ms en
+-- el juego, «desbloquear» al terminar. alFin(bien): cuando ya está.
+local function instalarYAbrir(def, exito, texto, alFin)
+	alFin = alFin or function() end
 	if not M.Guias.Instalar(def) then
 		M.Aviso(L["No armé la guía"], L["No pude abrir la guía. Prueba en un momento; si sigue, cuéntanos con /alfa reportar."], { icono = "ic-aviso", tono = "aviso" })
-		return false
+		return alFin(false)
 	end
-	local i, por = M.Guias.Abrir(def.id)
-	if i then
-		M.Confirma(exito, texto or L["Sigue la flecha."], { lobo = "aullando" })
-	elseif por == "tabs" then
-		M.EnCurso.AvisoLleno()
-	end
-	return i ~= nil
+	T.Luego(function()
+		local Gp = M.GuiaP
+		local habia = Gp.EnPestana(def.id) ~= nil
+		Gp.flechaLuego = true
+		local ok, i, por = pcall(M.Guias.Abrir, def.id, { solo = true })
+		Gp.flechaLuego = nil
+		if not ok then N.Error(i) i = nil end
+		if not i then
+			if por == "tabs" then M.EnCurso.AvisoLleno() end
+			return alFin(false)
+		end
+		T.Luego(function()
+			if Gp.Flecha then Gp.Flecha() end
+			T.Luego(function()
+				if not habia then M.Empezar() end -- (como Guias.Abrir: si ya era la de tu pestaña, tu ventana se queda)
+				M.Confirma(exito, texto or L["Sigue la flecha."], { lobo = "aullando" })
+				alFin(true)
+			end)
+		end)
+	end)
 end
 
 function R.Ahora()
@@ -210,7 +226,9 @@ function R.Desbloquear(qid, alTerminar, dice)
 			-- (Rastreador.lua: antes te quedabas en «no tiene un paso para ti»).
 			M.Guias.RecordarVuelta()
 			M.Personaje().desbloqueando = qid -- (1.7.1: de cuál es esta guía)
-			alTerminar(instalarYAbrir(def, dice and dice.titulo or L["Guía para desbloquearla en marcha"], dice and dice.texto))
+			T.Luego(function()
+				instalarYAbrir(def, dice and dice.titulo or L["Guía para desbloquearla en marcha"], dice and dice.texto, alTerminar)
+			end)
 		end)
 	end)
 end

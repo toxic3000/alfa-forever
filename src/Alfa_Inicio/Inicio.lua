@@ -340,7 +340,7 @@ local function nuevaCifra(padre)
 	c.Titulo:SetPoint("LEFT", c.Icono, "RIGHT", 5, 0)
 	c.Valor = K.Texto(c, "cifra", "texto")
 	c.Valor:SetPoint("BOTTOMLEFT", c, "BOTTOMLEFT", 10, 9)
-	c:SetScript("OnClick", function(self) if self.alfaClic then K.Llamar(self.alfaClic) end end)
+	N.Clic(c, function(self) if self.alfaClic then K.Llamar(self.alfaClic) end end)
 	return c
 end
 
@@ -371,7 +371,7 @@ local function nuevoSaludo(padre)
 	-- 1.4.2: un clic en el lobo (o el emblema de tu bando) abre tu ficha (Ficha.lua).
 	b.Toque = CreateFrame("Button", nil, b)
 	b.Toque:SetAllPoints(b.Emblema)
-	b.Toque:SetScript("OnClick", function() if M.Ficha then M.Ficha.Abrir("yo") end end)
+	N.Clic(b.Toque, function() if M.Ficha then M.Ficha.Abrir("yo") end end)
 	-- 1.5.0 (UX, Toxic: «nadie sabe que el lobo se clica»): el cuadro de ayuda
 	-- dice qué abre, y al pasar el ratón el lobo se ilumina.
 	K.ConInfo(b.Toque, L["Tu ficha"], L["Clic para abrir tu ficha: tu personaje en 3D, tus cifras, tus oficios y todos tus personajes. También con /alfa ficha."])

@@ -292,21 +292,41 @@ local function engancharCaja(r)
 	caja:HookScript("OnEditFocusLost", foco)
 end
 
+local function aplicarA(cf, si)
+	local r = si and crear(cf) or pieles[cf]
+	if not r then return end
+	if si then
+		r.activo = true
+		engancharCaja(r)
+		pintar(r)
+	elseif r.activo then
+		quitar(r)
+	end
+end
+-- 1.9.1 (20): al entrar, la piel de tus diez ventanas de chat iba en un solo cuadro (13 ms en una PC lenta): ahora, las
+-- que quepan en 5 ms por cuadro. Si algo pide aplicarla otra vez, o empieza una pelea, lo que falte se hace como siempre.
+local vuelta = 0
 aplicar = function()
 	local si = M.Get("chat")
 	if si then enganchar() end
-	for _, cf in ipairs(marcos()) do
-		local r = si and crear(cf) or pieles[cf]
-		if r then
-			if si then
-				r.activo = true
-				engancharCaja(r)
-				pintar(r)
-			elseif r.activo then
-				quitar(r)
-			end
-		end
+	local lista = marcos()
+	local B = N.Base
+	vuelta = vuelta + 1
+	if not (si and B and B.EnEntrada and B.EnEntrada() and N.PorPedazos and debugprofilestop) then
+		for _, cf in ipairs(lista) do aplicarA(cf, si) end
+		return
 	end
+	local mia, i = vuelta, 0
+	N.PorPedazos(function()
+		if mia ~= vuelta then return end
+		if InCombatLockdown and InCombatLockdown() then N.FueraDeCombate(aplicar) return end
+		local t0 = debugprofilestop()
+		while i < #lista do
+			i = i + 1
+			M.Seguro(aplicarA, lista[i], true)
+			if debugprofilestop() - t0 >= 5 then return i < #lista end
+		end
+	end)
 end
 
 M.AlCambiar({ "chat", "chatEstilo", "chatOpacidad", "chatPestanas", "chatEscribir", "chatLetra", "chatBotones" },

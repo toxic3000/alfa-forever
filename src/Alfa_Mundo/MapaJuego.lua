@@ -247,9 +247,11 @@ local function alEntrar()
 	if not mando() and Menu and type(Menu.ModifyMenu) == "function" then
 		Menu.ModifyMenu("MENU_WORLD_MAP_TRACKING", menu)
 	end
-	crearBarra()
-	engancharLienzo()
 	aplicarTecla()
+	N.Despues(0, function() -- (1.9.1, 20: armar la barra, en otro cuadro que el de entrar)
+		crearBarra()
+		engancharLienzo()
+	end)
 end
 
 if type(N.AlConectar) == "function" then N.AlConectar(alEntrar) end

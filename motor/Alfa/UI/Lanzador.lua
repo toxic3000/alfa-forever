@@ -99,7 +99,7 @@ local function crear()
 	K.Pintar(brillo, pintarBrillo)
 	if hooksecurefunc then hooksecurefunc(brillo, "SetAlpha", pintarBrillo) end
 	b.Hover = brillo
-	b:SetScript("OnClick", function(self, cual)
+	B.Clic(b, function(self, cual)
 		local m = Mm()
 		if cual == "RightButton" then
 			quitarGlobo(self)

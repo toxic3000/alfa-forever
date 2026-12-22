@@ -56,7 +56,7 @@ function P.NuevaFranja(padre)
 	b.Ver = K.Boton(b, L["Ver lo nuevo"], ver, { tipo = "secundario", tam = "chico", icono = "ic-seguir" })
 	b.Cerrar = K.BotonIcono(b, "ic-cerrar", cerrar, { tam = CERRAR, ayuda = L["Ya lo vi"],
 		ayudaTexto = L["La franja no vuelve a salir en esta versión. Lo nuevo sigue con Lya, en «Lo nuevo de esta versión»."] })
-	b:SetScript("OnClick", ver)
+	N.Clic(b, ver)
 	K.ConInfo(b, L["Lo nuevo de Alfa"], L["Clic para ver lo que trae esta versión."])
 	b:Hide()
 

@@ -489,7 +489,7 @@ function foto(l)
 	l.listos = ahora
 end
 Li.Foto = foto
-N.AlConectar(function() foto() end)
+N.AlConectar(function() N.Despues(0, function() foto() end) end) -- (1.9.1, 20: lee tus bolsas y tus recetas: en otro cuadro)
 
 AlfaComercio = type(AlfaComercio) == "table" and AlfaComercio or {}
 AlfaComercio.Lista = {

@@ -69,9 +69,43 @@ local function archivo()
 	return db
 end
 
+-- 1.9.1 (23): mientras vence, la copia se guarda comprimida (N.Empacar: r.z) y se abre cuando hace falta: al «volver», al
+-- avisar o si algo más se va a copiar. Lo que ya estaba en la copia manda sobre lo que se copie después, como siempre.
+local PARTES = { "cuenta", "pj", "nucleo" }
+function Li.Abrir(r)
+	if type(r) ~= "table" or r.z == nil then return r end
+	local dentro = N.Desempacar and N.Desempacar(r.z)
+	if not dentro then return r end -- (no se pudo: se deja como está)
+	for _, k in ipairs(PARTES) do
+		local vieja, nueva = dentro[k], r[k]
+		if type(vieja) == "table" then
+			for a, v in pairs(type(nueva) == "table" and nueva or {}) do if vieja[a] == nil then vieja[a] = v end end
+			r[k] = vieja
+		end
+	end
+	r.z = nil
+	return r
+end
+function Li.Cerrar()
+	local r = archivo().limpieza
+	if type(r) ~= "table" or not N.Empacar then return false end
+	local algo = false
+	for _, k in ipairs(PARTES) do if type(r[k]) == "table" and next(r[k]) ~= nil then algo = true end end
+	if not algo then return false end -- (nada, o ya comprimida)
+	if r.z ~= nil then
+		Li.Abrir(r)
+		if r.z ~= nil then return false end
+	end
+	local z = N.Empacar({ cuenta = r.cuenta, pj = r.pj, nucleo = r.nucleo })
+	if not z then return false end
+	r.z, r.cuenta, r.pj, r.nucleo = z, nil, nil, nil
+	return true
+end
+if N.AlFinal then N.AlFinal(function() pcall(Li.Cerrar) end) end
+
 function Li.Respaldo()
 	local r = archivo().limpieza
-	return type(r) == "table" and r or nil
+	return type(r) == "table" and Li.Abrir(r) or nil
 end
 
 local function respaldo()
@@ -82,6 +116,7 @@ local function respaldo()
 		r = { t = t, hasta = t + Li.DIAS * 86400, v = "1.5.6", cuenta = {}, pj = {} }
 		db.limpieza = r
 	end
+	Li.Abrir(r)
 	r.cuenta = type(r.cuenta) == "table" and r.cuenta or {}
 	r.pj = type(r.pj) == "table" and r.pj or {}
 	return r
@@ -185,7 +220,8 @@ local function fecha(t) return date and date("%d/%m/%Y", tonumber(t) or 0) or "?
 
 -- 1.8.2 (34): antes de borrarla, una vez, se dice (y hasta ese día, «volver» la regresa).
 function Li.AvisarAntes()
-	local r = Li.Respaldo()
+	local r = archivo().limpieza
+	r = type(r) == "table" and r or nil
 	local hasta = r and tonumber(r.hasta) or 0
 	if not r or r.avisado or hasta <= 0 or hasta - ahora() > Li.AVISO_DIAS * 86400 or not Li.HayQueVolver() then return false end
 	r.avisado = true

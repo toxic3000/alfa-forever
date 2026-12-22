@@ -575,15 +575,17 @@ function F.Objeto(id)
 	-- Monturas y mascotas: si ya la tienes y qué pide (Coleccion.lua).
 	if (kind == "mount" or kind == "pet") and M.Col then M.Col.Enriquecer(f, rec, kind, id) end
 
+	N.Respiro() -- (1.9.1, 26)
 	-- De dónde sale (M.Lk ordena: lo que puedes primero, lo más cerca).
 	local lista = {}
 	local L2 = Lk()
 	if L2 and L2.Sources then
-		local ok, l = pcall(L2.Sources, kind, id)
+		local ok, l = N.LlamarCediendo(L2.Sources, kind, id)
 		if ok and type(l) == "table" then lista = l end
 	end
 	local grupos = {}
 	for _, fr in ipairs(lista) do
+		N.Respiro()
 		local fl, clave = filaFuente(fr, kind, id)
 		if fl then
 			grupos[clave] = grupos[clave] or {}
@@ -614,14 +616,17 @@ function F.Objeto(id)
 			seccion(f, d[1], d[2], filas, extra)
 		end
 	end
+	N.Respiro() -- (1.9.1, 26)
 	-- 1.3.8: cómo se consigue y de qué facción es (Origen.lua): sus insignias y su sección, primero.
 	if M.Origen then
-		local okO, e = pcall(M.Origen.Ficha, f, kind, id, rec, lista)
+		local okO, e = N.LlamarCediendo(M.Origen.Ficha, f, kind, id, rec, lista)
 		if not okO then N.Error(e) end
 	end
+	N.Respiro() -- (1.9.1, 26)
 	-- 1.8.1 (punto 7): la cadena de misiones (después de Origen: le quita lo que ella ya dice)
 	local cadena = F.Cadena(f, id)
 
+	N.Respiro() -- (1.9.1, 26)
 	-- Lo que se sabe al revés (cuando el índice está listo).
 	if I.Listo("objetos") then
 		local dentro = {}
@@ -641,10 +646,11 @@ function F.Objeto(id)
 		for _, q in ipairs(I.EmpiezaItem(id)) do empieza[#empieza + 1] = filaMision(q) end
 		seccion(f, "empieza", L["Empieza una misión"], empieza)
 		local piden = {}
-		for _, q in ipairs(I.PideItem(id)) do piden[#piden + 1] = filaMision(q) end
+		for _, q in ipairs(I.PideItem(id)) do N.Respiro() piden[#piden + 1] = filaMision(q) end
 		seccion(f, "pide", L["Lo piden estas misiones"], piden)
 	end
 
+	N.Respiro() -- (1.9.1, 26)
 	-- Lo mejor para ti: la mejor fuente (lo que puedes, lo más cerca).
 	local mejor
 	if L2 and L2.BestSource then mejor = L2.BestSource(lista) end
@@ -769,7 +775,7 @@ local function seccionesBotin(f, id)
 	local r = D.SueltaConLoVisto(id)
 	if not r then return false end
 	local filas = {}
-	for _, o in ipairs(r.objetos) do filas[#filas + 1] = filaBotin(o, nil) end
+	for _, o in ipairs(r.objetos) do N.Respiro() filas[#filas + 1] = filaBotin(o, nil) end
 	seccion(f, "suelta", L["Suelta"], filas)
 	local azar = {}
 	for _, m in ipairs(r.mundo or {}) do
@@ -779,7 +785,7 @@ local function seccionesBotin(f, id)
 	end
 	seccion(f, "azar", L["Además, al azar (como casi todas de su nivel)"], azar)
 	local piel = {}
-	for _, o in ipairs(r.desuello or {}) do piel[#piel + 1] = filaBotin(o, nil, o.pct) end
+	for _, o in ipairs(r.desuello or {}) do N.Respiro() piel[#piel + 1] = filaBotin(o, nil, o.pct) end
 	seccion(f, "desuello", L["Al desollarla"], piel)
 	-- (lo que se roba, solo a quien puede robar)
 	local okC, _, clase = false, nil, nil
@@ -850,14 +856,16 @@ function F.Pnj(id, kindPedido)
 		if n and #f.insignias < 5 then f.insignias[#f.insignias + 1] = { n, "acento" } end
 	end
 
+	N.Respiro() -- (1.9.1, 26)
 	-- 1.7.0 (M7): primero lo que suelta (es lo que se pregunta de una criatura); debajo, dónde hay más.
 	local conBotin = seccionesBotin(f, id)
 
+	N.Respiro() -- (1.9.1, 26)
 	-- Dónde está (M.Lk lo ordena por lo cerca que te queda).
 	local lugares = {}
 	local L2 = Lk()
 	if L2 and L2.Sources then
-		local ok, l = pcall(L2.Sources, kind, id)
+		local ok, l = N.LlamarCediendo(L2.Sources, kind, id)
 		if ok and type(l) == "table" then lugares = l end
 	end
 	local icono = npc.rare and "map:rare" or "map:target"
@@ -890,6 +898,7 @@ function F.Pnj(id, kindPedido)
 		seccion(f, "domar", L["Al domarla, tu mascota aprende"], filas)
 	end
 
+	N.Respiro() -- (1.9.1, 26)
 	-- Si es raro: la última vez que lo vieron en este reino.
 	if kind == "rare" then
 		local cuando, e = ultimaVez("rare", id)
@@ -914,6 +923,7 @@ function F.Pnj(id, kindPedido)
 	elseif not conBotin then
 		f.nota = f.nota or L["Preparando lo que vende y suelta… la ficha se completa sola."]
 	end
+	N.Respiro() -- (1.9.1, 26)
 	-- El botín destacado de un raro (el Codex lo trae aunque el índice no esté).
 	if not conBotin and npc.loot and #npc.loot > 0 then
 		local filas2 = {}
@@ -922,8 +932,8 @@ function F.Pnj(id, kindPedido)
 	end
 	if I.Listo("misiones") then
 		local da, recibe, matar = {}, {}, {}
-		for _, q in ipairs(I.DaNpc(id)) do da[#da + 1] = filaMision(q) end
-		for _, q in ipairs(I.RecibeNpc(id)) do recibe[#recibe + 1] = filaMision(q) end
+		for _, q in ipairs(I.DaNpc(id)) do N.Respiro() da[#da + 1] = filaMision(q) end
+		for _, q in ipairs(I.RecibeNpc(id)) do N.Respiro() recibe[#recibe + 1] = filaMision(q) end
 		for _, q in ipairs(I.PideMatar(id)) do matar[#matar + 1] = filaMision(q) end
 		seccion(f, "da", L["Misiones que da"], da)
 		seccion(f, "recibe", L["Misiones que recibe"], recibe)

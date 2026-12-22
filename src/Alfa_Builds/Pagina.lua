@@ -488,7 +488,7 @@ local function filaPlan(padre)
 	f.Estado = K.Insignia(f, "", "neutro")
 	f:SetScript("OnEnter", function(self) infoHechizo(self, self.spell, self.lineas, true) end)
 	f:SetScript("OnLeave", function(self) sinInfo(self) end)
-	f:SetScript("OnClick", function(self) enlazarHechizo(self.spell) end)
+	N.Clic(f, function(self) enlazarHechizo(self.spell) end)
 	function f:Set(x, foto)
 		self.spell = x.spell
 		K.Escribir(self.Nivel, textoNiveles(x))
@@ -689,22 +689,26 @@ local function construirTalentos()
 	t:AgregarBloque(ui.renglones)
 	-- 2. Tu camino
 	ui.camino = t:AgregarBloque(bloqueCamino(t.Extra))
+	N.Respiro()
 	-- 3. Tu árbol
 	local g = grupo(t.Extra, L["Tu árbol"])
 	ui.arbol = g
 	ui.lienzo = g:Agregar(M.Lienzo.Nuevo(g))
 	t:AgregarBloque(g)
+	N.Respiro()
 	-- 4. El plan por nivel
 	g = grupo(t.Extra, L["Plan por nivel"])
 	ui.gPlan = g
 	ui.plan = g:Agregar(bloquePlan(g))
 	ui.planNota = g:Agregar(parrafo(g, "nota", "textoTenue"))
 	t:AgregarBloque(g)
+	N.Respiro()
 	-- 5. Consejos
 	g = grupo(t.Extra, L["Consejos para jugarlo"])
 	ui.gConsejos = g
 	ui.consejos = g:Agregar(bloqueConsejos(g))
 	t:AgregarBloque(g)
+	N.Respiro()
 	-- 6. Más para tu personaje
 	g = grupo(t.Extra, L["Más para tu personaje"])
 	ui.mas = g:Agregar(K.Rejilla(g, { min = 240, gap = ESP.base }))
@@ -761,11 +765,14 @@ local function construirTalentos()
 		iconoJuego(t.Accion, tex)
 		local b = e.build
 		local hay = b ~= nil
+		N.Respiro()
 		-- 1b.
 		P.LlenarRenglones(e)
+		N.Respiro()
 		-- 2.
 		K.Mostrar(ui.camino, hay)
 		if hay then ui.camino:Llenar(e) end
+		N.Respiro()
 		-- 3.
 		K.Mostrar(ui.arbol, hay or e.vivo ~= nil)
 		ui.lienzo:Set(e)
@@ -775,6 +782,7 @@ local function construirTalentos()
 			cuenta = (e.st and not e.foto) and format("%d/%d", e.st.hechos, e.st.total) or nil,
 			enlace = (not yaArriba) and { texto = L["Abrir la ventana de talentos"], alClic = abrirVentanaJuego, seguro = seguroTalentos } or nil,
 		})
+		N.Respiro()
 		-- 4. Lo que sigue, los primeros PLAN_VISIBLE; lo hecho y lo de
 		-- después se ven con "Ver todo el plan".
 		if hay then
@@ -811,10 +819,12 @@ local function construirTalentos()
 			ui.planNota:Set(table.concat(partes, " "))
 		end
 		K.Mostrar(ui.gPlan, hay)
+		N.Respiro()
 		-- 5.
 		local consejos = b and b.consejos or {}
 		K.Mostrar(ui.gConsejos, #consejos > 0)
 		ui.consejos:Llenar(consejos)
+		N.Respiro()
 		-- 6.
 		local n = #M.Compartir.Lista()
 		local mas = {
@@ -831,6 +841,7 @@ local function construirTalentos()
 		end
 		-- 1.8.9 (T4): la tarjeta «Ayudas de combate» se fue: es la página Combate, que ya está en el menú de Alfa.
 		ui.mas:Llenar(mas)
+		N.Respiro()
 		-- 6b. Domar para enseñar (1.5.7, C1): con los datos de Alfa (se cargan aquí, fuera de combate).
 		local Dm = M.Domar
 		local sug = Dm and Dm.Sugerencias(Dm.MAX, true) or {}
@@ -1384,9 +1395,17 @@ function P.Construir(v)
 	view:HookScript("OnHide", function() vista = "talentos" end)
 	view.Refresh = function()
 		local actual = CONSTRUIR[vista] and vista or "talentos"
+		-- 1.9.1 (25): 50 ms en un cuadro. Refresh arma la vista la primera vez, y llenando no se para entre pieza y pieza;
+		-- y lo que llena iba dentro de un pcall, donde no se puede parar. A medio armar nadie más la llena (alfaArmando).
+		local nueva = not vistas[actual] and N.EnTrabajo()
+		if nueva then N.Llenando(false) end
 		local x = vistaDe(actual)
+		if nueva then N.Llenando(true) end
 		for k, otra in pairs(vistas) do otra.t:SetShown(k == actual) end
-		K.Llamar(x.llenar)
+		N.Respiro()
+		local ok, err = N.LlamarCediendo(x.llenar)
+		if not ok then N.Error(err) end
+		N.Respiro()
 		return x.t:Acomodar(N.AnchoPagina())
 	end
 end

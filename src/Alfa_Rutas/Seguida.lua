@@ -89,10 +89,12 @@ end
 -- Fuera: su pestaña se cierra y, si era la de arriba, vuelves a la que llevabas.
 -- 1.7.9 (4): lo que llama al motor de guías va protegido (N.Intentar anota la falla): la bandera `poniendo`
 -- se apaga siempre; antes, un error en medio la dejaba prendida y la misión ya no se soltaba ni cambiaba hasta /reload.
-local function quitar()
+-- (luego, 1.9.1: nadie espera de un clic: la flecha, en el cuadro que sigue)
+local function quitar(luego)
 	local d = datos()
 	if not d or poniendo then return false end
 	poniendo = true
+	M.GuiaP.flechaLuego = luego
 	local Gu = M.Guia
 	local ok = N.Intentar("rutas.seguida.quitar", function()
 		local a = Gu.Actual()
@@ -107,7 +109,10 @@ local function quitar()
 	end)
 	if not ok then olvidar() end
 	poniendo = false
-	if M.GuiaP.Flecha then M.GuiaP.Flecha() end
+	M.GuiaP.flechaLuego = nil
+	if M.GuiaP.Flecha then
+		if luego then N.Despues(0, function() M.GuiaP.Flecha() end) else M.GuiaP.Flecha() end
+	end
 	-- (en «Tu ruta», lo que cambió mientras tanto: entregas, misiones nuevas)
 	if d.antes == M.Guias.IdEspecial("hacer") and M.Hacer.Revisar then N.Despues(0.5, M.Hacer.Revisar) end
 	return true
@@ -151,14 +156,29 @@ end
 ---------------------------------------------------------------------------
 
 -- Entregada, o fuera de tu registro: al siguiente cuadro (el motor aún está contando).
-local function revisar()
+local revisar
+revisar = function()
 	local d = datos()
 	if not d then return end
-	if not CP().EnMision(d.mision) then quitar() end
+	if CP().EnMision(d.mision) then return end
+	-- 1.9.1 (15): 53 ms en el juego al entregarla: el paquete de tu guía (11), armar sus pasos, cambiar de guía y pintar,
+	-- todo en un cuadro. Ahora el paquete y sus pasos van en uno (si no estaban), y volver a ella en el que sigue.
+	local P = M.GuiaP
+	local id = d.antes
+	if type(id) == "string" and P.guias and not (P.guias[id] and P.guias[id].pasos) and not P.EnCombate() then
+		N.Intentar("rutas.seguida.traer", function()
+			if P.Cargar(id) then N.Despues(0, function() P.Pasos(id) N.Despues(0, revisar) end) else quitar(true) end
+		end)
+		return
+	end
+	quitar(true)
 end
 local function luego(_, qid)
 	local d = datos()
-	if d and tonumber(qid) == d.mision then N.Despues(0.05, revisar) end
+	if d and tonumber(qid) == d.mision then
+		if N.AbrirEntrada then N.AbrirEntrada(1) end -- (1.9.1, 15: el recuadro y el mapa se repintan en otros cuadros)
+		N.Despues(0.05, revisar)
+	end
 end
 N.Evento("QUEST_REMOVED", luego)
 

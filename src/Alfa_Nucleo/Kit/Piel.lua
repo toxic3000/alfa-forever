@@ -884,7 +884,7 @@ local function botonCerrar(f, host, tam, punto, x, y)
 	b:ClearAllPoints()
 	b:SetPoint(punto, host, punto, x, y)
 	if not b.alfaListo then
-		b:SetScript("OnClick", function()
+		N.Clic(b, function()
 			local c = rawget(f, "Close")
 			if c and c.Click then c:Click() else f:Hide() end
 		end)
@@ -1241,7 +1241,7 @@ function JUEGO_PINTA.scrollbar(bar)
 		t:SetAllPoints(b)
 		if not b.alfaListo then
 			b.alfaObvio = true -- (1.7.2, 39: la flecha de una barra de desplazamiento; un globo ahí solo estorba)
-			b:SetScript("OnClick", function()
+			N.Clic(b, function()
 				if sf then
 					sf:SetVerticalScroll(max(0, sf:GetVerticalScroll() + dir * 40))
 					local fn = sf:GetScript("OnMouseWheel")

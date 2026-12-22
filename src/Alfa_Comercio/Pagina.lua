@@ -341,7 +341,7 @@ local function nuevaFila(padre)
 		self.velo:Hide()
 		if GameTooltip and GameTooltip:GetOwner() == self then GameTooltip:Hide() end
 	end)
-	f:SetScript("OnClick", function(self)
+	N.Clic(f, function(self)
 		local d = self.dato
 		if d and d.alClic and not (IsModifiedClick and IsModifiedClick()) then K.Llamar(d.alClic, self) return end
 		if not (d and d.id and IsModifiedClick and IsModifiedClick()) then return end

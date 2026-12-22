@@ -4,7 +4,7 @@
 -- Pescar, Vender y subastar, Talentos, Lya, Combate, Para ti, Curación). PC lenta (todo cuesta x2), cuenta real.
 --   Tope: 40 ms por cuadro en la segunda vez de cada página; en la primera, 40 salvo las que ya pasaban y se anotan abajo con
 --   su razón (su tope es lo que medían más un margen: bajarlas es un trabajo aparte). Una página NUEVA no tiene excepción.
---   KPI: antes no había cuenta de ninguna; ahora las 32 páginas tienen tope (hoy solo Talentos, 66 ms, e Inicio, 44, pasan de 40).
+--   KPI: antes no había cuenta de ninguna; ahora las 32 páginas tienen tope (en la 1.9.0 Talentos, 66 ms, e Inicio, 44; desde la 1.9.1 los dos bajo 40).
 PRUEBA_AREA("1.8.4 cada página en una PC lenta")
 BANCO_MOMENTOS = true
 dofile("tools/banco/lento.lua")
@@ -15,10 +15,8 @@ local O = Alfa.Options or Alfa.UI and Alfa.UI.Options
 local TOPE, TOPE2 = 40, 40
 -- (medido en x2 el 19/12: primera apertura; la razón es lo que carga la primera vez)
 local EXCEPCIONES = {
-  builds = 95,      -- Talentos: arma el árbol del juego (76)
   combate = 75,     -- Combate: medidor y sus pestañas (60)
   oficios = 70,     -- Mis oficios: lee tus recetas (55)
-  inicio = 65,      -- Inicio: portada y lobo (51)
   planes = 52,      -- Planes (40)
   mazmorras = 48,   -- (36)
   parati = 48,      -- Para ti (35)

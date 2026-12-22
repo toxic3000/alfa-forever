@@ -1322,7 +1322,7 @@ local function armarAviso()
 	-- seguro): esa solo la hace su botón, con el clic del juego (K.Seguro).
 	-- 1.4.9 (U28): clic derecho: «Callar los avisos de «Módulo»» (con Deshacer).
 	a:RegisterForClicks("LeftButtonUp", "RightButtonUp")
-	a:SetScript("OnClick", function(self, boton)
+	N.Clic(a, function(self, boton)
 		if boton == "RightButton" then K.MenuAviso(self) return end
 		local ac = self.alfaAccion
 		if ac and ac.alClic and not ac.seguro then self.alfaUsoComo = "toco" K.Llamar(ac.alClic, self) quitar(self) end

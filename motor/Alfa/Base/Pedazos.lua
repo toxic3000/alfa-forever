@@ -8,6 +8,8 @@
 --       corre el primer pedazo ya; si acaba ahí, alAcabar() corre ya también (todo queda como una llamada normal)
 --       trabajo.acabado       true al terminar
 --       trabajo:Terminar()    lo que falte, ahora mismo
+--       op.primero (1.9.1)    los ms del primer pedazo, si en este cuadro ya se gastó algo
+--       op.alSeguir / op.alPausar (1.9.1): fn() antes de cada pedazo / al soltar el cuadro a medias
 --   N.Respiro(pieza)          entre bloque y bloque: si el cuadro ya gastó lo suyo, sigue en el otro. Fuera de un trabajo no
 --                             hace nada. Donde no se puede parar (dentro de un pcall, de un table.sort: Lua no deja) sigue
 --                             de largo y para en la que venga. pieza = true: entre piezas sueltas (un botón, una tarjeta);
@@ -77,11 +79,13 @@ end
 
 local function pedazo(j)
 	if j.acabado or j.corre then return end
+	if j.alSeguir then j.alSeguir() end
 	local antes = actual
 	actual, j.corre, j.desde, j.miro = j, true, reloj(), 0
+	if j.primero then j.desde, j.primero = j.desde - (j.tope - j.primero), nil end
 	local function tras(ok, ...)
 		actual, j.corre = antes, nil
-		if estado(j.hilo) == "suspended" then return end
+		if estado(j.hilo) == "suspended" then if j.alPausar then j.alPausar() end return end
 		j.acabado = true
 		-- 1.8.2: Lua 5.1 no tiene efímeros: «hilos[hilo] = j» con j.hilo = hilo no se suelta nunca (clave y valor se sostienen).
 		-- Cada trabajo por partes que acababa dejaba su corrutina en la memoria (unos 4 KB por cambio en las bolsas).
@@ -104,7 +108,8 @@ end
 
 function B.EnPedazos(fn, op)
 	op = op or {}
-	local j = setmetatable({ hilo = crear(fn), tope = op.tope or 10, alAcabar = op.alAcabar, desde = 0, miro = 0, pedazos = 0 }, Trabajo)
+	local j = setmetatable({ hilo = crear(fn), tope = op.tope or 10, alAcabar = op.alAcabar, desde = 0, miro = 0, pedazos = 0,
+		alSeguir = op.alSeguir, alPausar = op.alPausar, primero = op.primero }, Trabajo)
 	hilos[j.hilo] = j
 	pedazo(j)
 	if not j.acabado then

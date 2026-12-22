@@ -566,6 +566,15 @@ local function visible(f) return sigue(f) and ofrece(f) end
 -- 1.9.1 (30): quitaste un plan (Rechazos.lua): la lista se vuelve a llenar la próxima vez que alguien la mire.
 function Pt.AlRechazar() cambio() end
 
+-- 1.9.1 (24): lo primero que se pide de Mazmorras carga sus datos (23 ms y 20 ms en una PC lenta): si es una página que se
+-- arma por partes, puede soltar el cuadro entre paquete y paquete (dentro de N.Intentar, un pcall, no podía).
+local function intentar(clave, fn, ...)
+	if not (N.EnTrabajo and N.EnTrabajo()) then return N.Intentar(clave, fn, ...) end
+	local ok, r = N.LlamarCediendo(fn, ...)
+	if not ok then N.Error(r) end
+	return ok, r
+end
+
 -- «Mazmorras y oro»: lo que ya saben Mazmorras y «¿Qué quieres hacer?» (nada se vuelve a calcular aquí).
 local MAZMORRAS = 3
 local function mazmorrasYOro()
@@ -594,9 +603,9 @@ local function mazmorrasYOro()
 		out[#out + 1] = f
 	end
 	if type(AM) == "table" then
-		local ok, r = N.Intentar("rutas.parati.mazmorra", AM.Recomendada or function() end)
+		local ok, r = intentar("rutas.parati.mazmorra", AM.Recomendada or function() end)
 		if ok and type(r) == "table" and r.key then agregar(r.key, r.nombre, r.min, r.max, r.recoger) end
-		local okL, lista = N.Intentar("rutas.parati.mazmorras", AM.Lista or function() return {} end)
+		local okL, lista = intentar("rutas.parati.mazmorras", AM.Lista or function() return {} end)
 		local otras = {}
 		for _, d in ipairs(okL and type(lista) == "table" and lista or {}) do
 			local lo, hi = tonumber(d.min), tonumber(d.max)

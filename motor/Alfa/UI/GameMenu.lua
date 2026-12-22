@@ -92,7 +92,7 @@ local function crear(menu, plantilla)
 	b:SetSize(144, 21)
 	b:SetText("Alfa")
 	b:RegisterForClicks("LeftButtonUp", "RightButtonUp")
-	b:SetScript("OnClick", function(self, cual)
+	B.Clic(b, function(self, cual)
 		if SOUNDKIT and SOUNDKIT.IG_MAINMENU_OPTION then B.Sonido(SOUNDKIT.IG_MAINMENU_OPTION) end
 		if cual == "RightButton" then Be.Menu(self) else Be.Abrir() end
 	end)

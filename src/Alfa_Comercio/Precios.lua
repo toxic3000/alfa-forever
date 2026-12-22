@@ -267,6 +267,83 @@ local function codificarMapa(t)
 end
 M.CodificarMapa = codificarMapa
 
+-- 1.9.1 (23): los precios, aún más cortos (175 KB -> 71 KB en la cuenta de Toxic, los mismos 4 000 precios con todo lo
+-- suyo). El texto empieza con «2;» y va por número de objeto: cada renglón guarda la diferencia con el de antes (objeto y
+-- fecha), el precio de costumbre como diferencia con el precio, y los números en base 36:
+--   «objeto,precio,fecha,cantidad,fuente[,días[,costumbre]];»   (fecha vacía = la de antes; fuente vacía = 1)
+-- Si algún precio no se puede escribir así, o al volver a leerlo no queda idéntico, se usa el formato de la 1.8.7.
+local CIFRAS = "0123456789abcdefghijklmnopqrstuvwxyz"
+local TOPE36 = 2 ^ 31 -- (tonumber(s, 36) usa 32 bits)
+local function a36(n)
+	if n < 36 then return CIFRAS:sub(n + 1, n + 1) end
+	local s = ""
+	while n > 0 do
+		local m = n % 36
+		s = CIFRAS:sub(m + 1, m + 1) .. s
+		n = (n - m) / 36
+	end
+	return s
+end
+local function conSigno(n) return a36(n >= 0 and 2 * n or -2 * n - 1) end
+local function deSigno(s)
+	local n = tonumber(s, 36)
+	return n % 2 == 0 and n / 2 or -(n + 1) / 2
+end
+
+local function abrirCorto(s, destino)
+	-- (lo que se repite, fecha, cantidad, fuente y días, se convierte una vez: la mitad del tiempo)
+	local n, id, fecha, textoFecha = 0, 0, 0, ",0"
+	local suelto = setmetatable({}, { __index = function(t, k) local v = "," .. tonumber(k, 36) t[k] = v return v end })
+	suelto[""] = ""
+	local tonumber = tonumber
+	for i, p, f, c, fu, d, c2 in s:gmatch("(%w+),(%w+),(%w*),(%w+),(%w*),?(%w*),?(%w*);") do
+		id = id + tonumber(i, 36)
+		if f ~= "" then fecha = fecha + deSigno(f) textoFecha = "," .. fecha end
+		if destino[id] == nil then
+			local precio = tonumber(p, 36)
+			fu = fu == "" and ",1" or suelto[fu]
+			if c2 == "" then
+				destino[id] = precio .. textoFecha .. suelto[c] .. fu .. suelto[d]
+			else
+				local m = tonumber(c2, 36)
+				destino[id] = precio .. textoFecha .. suelto[c] .. fu .. suelto[d] .. "," .. (precio + (m % 2 == 0 and m / 2 or -(m + 1) / 2))
+			end
+			n = n + 1
+		end
+	end
+	return n
+end
+
+local function cerrarCorto(t)
+	local ids = {}
+	for id, v in pairs(t) do
+		if type(id) ~= "number" or type(v) ~= "string" or id < 0 or id >= TOPE36 or id % 1 ~= 0 then return nil end
+		ids[#ids + 1] = id
+	end
+	if #ids == 0 then return nil end
+	table.sort(ids)
+	local partes, antesId, antesFecha = { "2;" }, 0, 0
+	for k = 1, #ids do
+		local id = ids[k]
+		local p, f, c, fu, d, c2 = t[id]:match("^(%d+),(%d+),(%d+),(%d+),?(%d*),?(%d*)$")
+		p, f, c, fu = tonumber(p), tonumber(f), tonumber(c), tonumber(fu)
+		if not p then return nil end
+		local s = a36(id - antesId) .. "," .. a36(p) .. "," .. (f == antesFecha and "" or conSigno(f - antesFecha)) .. "," .. a36(c)
+			.. "," .. (fu == 1 and "" or a36(fu))
+		if d ~= "" then s = s .. "," .. a36(tonumber(d)) end
+		if c2 ~= "" then s = s .. "," .. conSigno(tonumber(c2) - p) end
+		partes[k + 1] = s .. ";"
+		antesId, antesFecha = id, f
+	end
+	local texto = table.concat(partes)
+	-- (se vuelve a leer: solo se guarda así si queda idéntico)
+	local otra = {}
+	if abrirCorto(texto, otra) ~= #ids then return nil end
+	for id, v in pairs(t) do if otra[id] ~= v then return nil end end
+	return texto
+end
+M.CerrarPrecios, M.AbrirPrecios = cerrarCorto, abrirCorto -- (para el banco)
+
 function M.AbrirDatos(d)
 	d = d or N.Datos(M.ID)
 	abiertoDatos = d
@@ -279,6 +356,7 @@ function M.AbrirDatos(d)
 				if type(s) == "string" then
 					local destino = type(r[campo]) == "table" and r[campo] or {}
 					r[campo] = destino
+					if s:sub(1, 2) == "2;" then n = n + abrirCorto(s, destino) s = "" end -- (1.9.1)
 					for id, v in s:gmatch("(%d+)=([^;]*);") do
 						id = tonumber(id)
 						if destino[id] == nil then destino[id] = v n = n + 1 end
@@ -301,7 +379,7 @@ function M.CerrarDatos()
 			for campo, clave in pairs(TEXTO_DE) do
 				local t = r[campo]
 				if type(t) == "table" then
-					local texto = next(t) ~= nil and codificarMapa(t) or nil
+					local texto = next(t) ~= nil and (campo == "p" and cerrarCorto(t) or codificarMapa(t)) or nil
 					if texto then r[clave], r[campo] = texto, nil n = n + 1 end
 				end
 			end
@@ -309,7 +387,12 @@ function M.CerrarDatos()
 	end
 	return n
 end
-N.Evento("PLAYER_LOGOUT", function() N.Intentar("comercio.precios", M.CerrarDatos) end)
+-- 1.9.1 (23): al final de la salida. Con el oyente de siempre, el recetario (el que seguía) volvía a abrir los precios un
+-- instante después y se guardaban enteros: lo de la 1.8.7 nunca llegó al archivo de nadie.
+N.AlFinal(function()
+	N.Intentar("comercio.recetario", M.CerrarCatalogo)
+	N.Intentar("comercio.precios", M.CerrarDatos)
+end)
 
 function M.Datos()
 	local d = N.Datos(M.ID)

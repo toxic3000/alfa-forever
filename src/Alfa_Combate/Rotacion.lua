@@ -660,12 +660,12 @@ end
 -- ¿Se ve? En combate, fuera con un enemigo (si quieres) o mientras lo mueves.
 function R.Ver()
 	if not M.Opt("rotacion") then ocultar() return end
-	crear()
 	local hay = R.Fuente() ~= nil
 	local combate = M.EnCombate()
 	local mover = M.Desbloqueado()
 	local ver = mover or (hay and (combate or (M.Opt("fuera") and M.HayEnemigo())))
 	if not ver then ocultar() return end
+	crear() -- (1.9.1, 20: cuando se va a ver; antes, siempre al entrar: 11 ms en una PC lenta)
 	ultimo = nil
 	for _, s in ipairs(f.Siguientes) do s.alfaId = nil end
 	acomodar()

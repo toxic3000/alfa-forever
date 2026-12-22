@@ -360,7 +360,7 @@ function M.CerrarCatalogo()
 	end
 	return n
 end
-N.Evento("PLAYER_LOGOUT", function() pcall(M.CerrarCatalogo) end)
+-- (1.9.1, 23: al salir lo cierra Precios.lua, justo antes que los precios: leerlo los volvía a abrir)
 
 local function catalogo(linea)
 	local todo = M.Catalogo()

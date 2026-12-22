@@ -154,6 +154,7 @@ function M.PorAddon() return porAddon, baseAddon end
 -- una versión nueva llegó a 214 ms y tampoco se sabía de qué.
 ---------------------------------------------------------------------------
 local TIRON, MAX_TIRONES, MAX_ENTRADA, CAUSAS = 25, 6, 3, 4
+local BASURA_JALON = 8 -- MB que suelta de una vez
 local cuadroA, cuadroB = { n = 0, q = {}, ms = {} }, { n = 0, q = {}, ms = {} } -- (este cuadro y el anterior; se reúsan)
 local tirones, tironesE, enEntrada = {}, {}, false
 function M.Causa(que, ms)
@@ -215,9 +216,7 @@ if N.Evento then
 	end)
 end
 -- -> el texto del botón de Alfa que acababas de tocar, y su página | nil
-local function elClic()
-	local f = clicEn
-	if type(f) ~= "table" or (GetTime and GetTime() or 0) - clicT > CLIC_VALE then return nil end
+local function deBoton(f)
 	local clave = N.Uso and N.Uso.Clave and N.Uso.Clave(f) or nil
 	local pag, deAlfa
 	for _ = 1, 40 do
@@ -232,6 +231,16 @@ local function elClic()
 	end
 	if not (deAlfa or pag) then return nil end
 	return clave or "?", type(pag) == "string" and pag or nil
+end
+local function elClic()
+	if type(clicEn) ~= "table" or (GetTime and GetTime() or 0) - clicT > CLIC_VALE then return nil end
+	return deBoton(clicEn)
+end
+if type(B) == "table" then -- (1.9.1, 27: ver B.Clic, Base/Eventos.lua)
+	B.NombreClic = function(f)
+		local ok, clave = pcall(deBoton, f)
+		return ok and type(clave) == "string" and "«" .. clave .. "»" or nil
+	end
 end
 -- Las causas de ese cuadro -> la más larga, las demás («X 12; Y 8»), ms de la más larga
 local function lasCausas()
@@ -271,6 +280,8 @@ local function vigilar()
 		if type(dt) == "number" then mas.cu = floor(dt * 1000 + 0.5) end
 		local mb = mem and memAntes and (mem - memAntes) / 1024 or 0
 		if mb >= 1 or mb <= -1 then mas.mb = floor(mb * 10 + 0.5) / 10 end
+		-- (1.9.1, 27: el juego recogió la basura de un jalón y nada de Alfa tardó: esa es la causa)
+		if not que and mb <= -BASURA_JALON then que = "el juego recogió la basura" end
 		local l = {}
 		for i = 1, #cargados do
 			local v = cargados[i] ~= quien and num(uno(cargados[i], LAST)) or 0
@@ -279,6 +290,8 @@ local function vigilar()
 		if #l > 0 then mas.otros = table.concat(l, "; ") end
 		local ok, clic, pag = pcall(elClic)
 		if ok then mas.clic, mas.pag = clic, pag end
+		-- (1.9.1, 27: un botón que aún no pasa por N.Clic: al menos se sabe tras cuál)
+		if not que and ok and clic then que = "tras tocar «" .. tostring(clic) .. "»" end
 		if N.Cargando and N.Cargando() then mas.carga = true end
 		if InCombatLockdown and InCombatLockdown() then mas.pelea = true end
 		anotarTiron(suma, quien, que, mas)
@@ -424,6 +437,29 @@ local function podarSerie(s, tope)
 	corta[#corta + 1] = s[#s]
 	return corta
 end
+-- 1.9.1 (16 y 17): los tirones de 59 y 44 ms del 21/12 (PLAYER_ENTERING_WORLD #25 y «recoger basura») no eran la guía ni la
+-- basura: 41 y 44 de esos ms eran esta cuenta (UpdateAddOnMemoryUsage: no se puede partir, y crece con todos tus addons).
+-- Medir no puede ser el tirón: lo que costó se guarda (medidas.costoMem) y, si pasa de CARA ms, ya no se cuenta en las
+-- pantallas de carga (ni se recoge la basura para eso): ahí se anota el total barato. Al entrar se cuenta una vez por
+-- versión (lo que pesa Alfa recién cargada no cambia de una entrada a otra) y las demás usan esa (medidas.baseMem).
+-- Al salir y en /alfa rendimiento se cuenta como siempre: así lo que creció cada parte se sigue sabiendo.
+local CARA = 8
+local function guardadas() return N.Datos("medidas") end
+function M.EsCara()
+	local g = guardadas()
+	local c = costoMuestra or (g and num(g.costoMem))
+	return c ~= nil and c >= CARA
+end
+local function anotarSerie(total, top, minuto)
+	local l = {}
+	for nombre, kb in pairs(top) do l[#l + 1] = { nombre, kb } end
+	table.sort(l, function(x, y) if x[2] ~= y[2] then return x[2] > y[2] end return x[1] < y[1] end)
+	local partes = {}
+	for i = 1, #l do partes[i] = l[i][1] .. "=" .. l[i][2] end
+	local s = type(actual.serie) == "table" and actual.serie or {}
+	s[#s + 1] = format("%d;%d;%s", minuto, total, table.concat(partes, ","))
+	actual.serie = podarSerie(s, MAX_SERIE)
+end
 local function muestra()
 	if not actual then return nil end
 	local reloj = rawget(_G, "debugprofilestop")
@@ -435,21 +471,40 @@ local function muestra()
 		costoMuestra = b - a
 		-- 1.7.1 (L2): contar la memoria también es un tirón (25-38 ms en el juego): que diga que fue esto
 		if costoMuestra >= 6 then M.Causa("contar la memoria", costoMuestra) end
+		local g = guardadas()
+		if g then g.costoMem = floor(costoMuestra + 0.5) end
 	end
 	local ahora = GetTime and GetTime() or 0
 	ultimaMuestra = ahora
-	local l = {}
-	for nombre, kb in pairs(top) do l[#l + 1] = { nombre, kb } end
-	table.sort(l, function(x, y) if x[2] ~= y[2] then return x[2] > y[2] end return x[1] < y[1] end)
-	local partes = {}
-	for i = 1, #l do partes[i] = l[i][1] .. "=" .. l[i][2] end
-	local s = type(actual.serie) == "table" and actual.serie or {}
-	actual.serie = s
-	s[#s + 1] = format("%d;%d;%s", floor((ahora - (t0 or ahora)) / 60 + 0.5), total, table.concat(partes, ","))
-	actual.serie = podarSerie(s, MAX_SERIE)
+	anotarSerie(total, top, floor((ahora - (t0 or ahora)) / 60 + 0.5))
 	return total, top
 end
 M.Muestra = muestra
+-- La memoria de la entrada: la guardada de esta versión si contarla sale cara; si no, se cuenta (en su propio cuadro)
+local function muestraDeEntrada()
+	if not actual or actual.mem then return end
+	local g = guardadas()
+	local b = g and type(g.baseMem) == "table" and g.baseMem or nil
+	if b and b.v == actual.v and num(b.kb) and type(b.top) == "table" and type(b.por) == "table" and M.EsCara() then
+		actual.mem, actual.memA = b.kb, {}
+		for nombre, kb in pairs(b.top) do actual.memA[nombre] = kb end
+		if not baseAddon then
+			baseAddon = {}
+			for nombre, kb in pairs(b.por) do baseAddon[nombre] = kb end
+		end
+		anotarSerie(b.kb, actual.memA, 0)
+		return
+	end
+	N.Despues(0, function()
+		if not actual or actual.mem then return end
+		actual.mem, actual.memA = muestra()
+		if g and actual.mem then
+			g.baseMem = { v = actual.v, kb = actual.mem, top = {}, por = {} }
+			for nombre, kb in pairs(actual.memA) do g.baseMem.top[nombre] = kb end
+			for nombre, kb in pairs(porAddon or {}) do g.baseMem.por[nombre] = floor(kb) end
+		end
+	end)
+end
 -- 1.7.9 (17): el total barato (todos los addons, sin pedirle al juego que cuente) -> KB | nil. Nada en pelea.
 local function muestraLigera()
 	if not actual or (InCombatLockdown and InCombatLockdown()) then return nil end
@@ -491,6 +546,7 @@ local function muestraSiToca(pantalla)
 	local ahora = GetTime and GetTime() or 0
 	if ahora - ultimaMuestra < CADA_PANTALLA then return end
 	if InCombatLockdown and InCombatLockdown() then return end
+	if M.EsCara() then return muestraLigera() end -- (1.9.1)
 	muestra()
 end
 M.MuestraSiToca = muestraSiToca
@@ -702,10 +758,11 @@ if N.Evento then
 		-- 1.7.9 (17 y 26): la pantalla de carga de la entrada (o de un /reload): la memoria por addon, ahí no se nota
 		if (inicial == true or recarga == true) and actual and not actual.mem then
 			actual.recarga = recarga == true or nil
-			actual.mem, actual.memA = muestra()
+			muestraDeEntrada()
 			return
 		end
 		if inicial == false and recarga == false and actual and actual.mem then
+			if M.EsCara() then muestraLigera() return end -- (1.9.1, 16 y 17)
 			-- 1.7.9: la primera pantalla de carga da la base limpia (memL: sin basura, como memFin); ahí no se nota
 			-- 1.8.4 (momentos, 3): la recogida completa de basura se hacía aquí de un jalón («collect»): con ~60 MB de Lua, 100 ms
 			-- o más en este mismo evento (PLAYER_ENTERING_WORLD #25: 157 ms en tu juego). Ahora se hace en trocitos, uno por cuadro,
