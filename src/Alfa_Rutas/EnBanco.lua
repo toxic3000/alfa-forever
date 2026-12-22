@@ -108,41 +108,55 @@ function Eb.Tienes(id)
 end
 
 -- Las líneas de lo que ya tienes guardado para la misión (lo que no llevas encima).
+-- 1.9.1 (38): -> líneas, a dónde ir por ello ("bank" | "mailbox"), los objetos que dije que están en tu banco
 local function lineas(qid)
-	local out = {}
+	local out, donde, ids = {}, nil, {}
 	for _, p in ipairs(Eb.Pide(qid)) do
 		local t = Eb.Tienes(p.id)
 		if t.bolsas < p.cuenta then
 			local nombre = M.NombreObjeto(p.id)
 			if t.banco > 0 then
 				out[#out + 1] = format(L["Ya tienes %d %s en tu banco (pide %d)."], t.banco, nombre, p.cuenta)
+				donde = "bank"
+				ids[#ids + 1] = p.id
 			elseif t.otros[1] then
+				donde = donde or "mailbox"
 				local o = t.otros[1]
 				out[#out + 1] = format(L["Tu personaje %s tiene %d %s: mándatelos por correo."], o.nombre, o.n, nombre)
 			end
 		end
 		if #out >= MAX_LINEAS then break end
 	end
-	return out
+	return out, donde, ids
 end
 Eb.Lineas = lineas
+
+-- (1.9.1: lo que ya dije que tienes en el banco; Bolsas/ParaMisiones.lua no lo repite al tomar la misión)
+local enBancoDicho = {}
+function Eb.Dijo(item) return enBancoDicho[num(item) or 0] == true end
 
 function Eb.Revisar(qid)
 	qid = num(qid)
 	if not qid or not encendido() or dichas[qid] then return false end
-	local l = lineas(qid)
+	local l, donde, ids = lineas(qid)
 	if #l == 0 then return false end
 	dichas[qid] = true
+	for _, id in ipairs(ids) do enBancoDicho[id] = true end
+	local Ce = M.Cerca
+	local accion = donde and Ce and Ce.Ir and { texto = donde == "bank" and L["Llévame al banco"] or L["Llévame al buzón"], alClic = function() Ce.Ir(donde) end } or nil
 	local function decir()
 		M.Aviso(L["Eso ya lo tienes guardado"], M.Citar(M.TituloMision(qid)) .. "\n" .. concat(l, "\n"),
-			{ icono = "ic-bolsas", prioridad = 3, caduca = 90 })
+			{ icono = "ic-bolsas", prioridad = 3, caduca = 90, accion = accion })
 	end
 	if enCombate() and N.FueraDeCombate then N.FueraDeCombate("rutas.enBanco", decir) else decir() end
 	return true
 end
 
--- Al abrir el banco: lo que conviene sacar para tus misiones de ahora.
+-- Al abrir el banco: lo que conviene sacar para tus misiones de ahora. 1.9.1 (36 y 38): si Bolsas ya lo dice («Saca lo de
+-- tus misiones», con «Sacarlo»), aquí nada: eran dos avisos de lo mismo; y si lo dice este, también saca de un clic.
 function Eb.AlBanco()
+	local B = bolsas()
+	if B and type(B.AvisaMisiones) == "function" and B.AvisaMisiones() then return false end
 	if not encendido() or enCombate() then return false end
 	local Cp = N.Cliente
 	local ids = Cp and Cp.MisionesDelDiario and Cp.MisionesDelDiario() or {}
@@ -161,11 +175,12 @@ function Eb.AlBanco()
 		if #out >= MAX_LINEAS then break end
 	end
 	if #out == 0 then return false end
-	M.Aviso(L["Saca del banco"], concat(out, "\n"), { icono = "ic-bolsas", prioridad = 3, caduca = 60 })
+	M.Aviso(L["Saca del banco"], concat(out, "\n"), { icono = "ic-bolsas", prioridad = 3, caduca = 60, donde = true,
+		accion = B and type(B.SacarDeMisiones) == "function" and { texto = L["Sacarlo"], alClic = function() B.SacarDeMisiones() end } or nil })
 	return true
 end
 
-function Eb.Olvidar() dichas = {} end
+function Eb.Olvidar() dichas, enBancoDicho = {}, {} end
 
 local function idDeLaVentana()
 	local fn = rawget(_G, "GetQuestID")

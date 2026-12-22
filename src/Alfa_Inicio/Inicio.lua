@@ -1432,6 +1432,8 @@ local function oroDeHoy(e)
 	return neto, ganado, gastado
 end
 
+S.OroDeHoy = function() return oroDeHoy(S.Estado()) end -- (1.9.1: la meta de la montura, Montura.lua)
+
 -- La manada (área La Jauría, AlfaManada.Resumen): los que comparten su
 -- ubicación y tu grupo. Si no compartes, la tarjeta te invita a hacerlo.
 local function manada()
@@ -1486,12 +1488,20 @@ local function citaManada()
 end
 
 -- 1.4.0 (57): la tarjeta «Tu sesión». e = S.Estado().
+P.SESION_MIN = 600 -- (menos rato activo que esto no se compara)
 function P.TarjetaSesion(e)
-	local partes = {}
+	local partes, contra = {}, nil
 	local mis = e.misiones or 0
 	if not e.maximo then
 		local xph = (e.ritmo and e.ritmo > 0) and e.ritmo or e.prom
 		partes[#partes + 1] = (xph and xph > 0) and format(L["%s XP/h"], S.Aprox(miles(xph))) or L["XP/h: aún no"]
+		-- 1.9.1 (29): contra lo tuyo de tus otros días: «3,341 XP/h (-28 %)»; el número completo, en la ayuda.
+		local mio = M.Camino and M.Camino.Promedio and M.Camino.Promedio()
+		if mio and xph and xph > 0 and (e.activo or 0) >= P.SESION_MIN then
+			local dif = math.floor((xph / mio - 1) * 100 + 0.5)
+			partes[#partes] = format("%s (%s%d %%)", partes[#partes], dif > 0 and "+" or "", dif)
+			contra = format(L["Tu promedio de otros días: %s XP por hora."], miles(mio))
+		end
 	end
 	partes[#partes + 1] = format(L["+%s de oro"], N.Dinero(math.max(0, e.ganado or 0), true))
 	if mis > 0 then partes[#partes + 1] = N.Plural and N.Plural(mis, L["%d misión"], L["%d misiones"]) or format(L["%d misiones"], mis) end
@@ -1499,6 +1509,7 @@ function P.TarjetaSesion(e)
 	ayuda[#ayuda + 1] = mis == 1 and L["1 misión entregada"] or format(L["%d misiones entregadas"], mis)
 	if not e.maximo then
 		ayuda[#ayuda + 1] = format(L["XP ganada: %s."], miles(e.xp or 0))
+		if contra then ayuda[#ayuda + 1] = contra end
 		-- 1.4.8 (C35): lo que fue de tu descanso, aparte.
 		if (e.descansoXP or 0) >= 1 then ayuda[#ayuda + 1] = format(L["De tu descanso: %s XP."], miles(e.descansoXP)) end
 	end

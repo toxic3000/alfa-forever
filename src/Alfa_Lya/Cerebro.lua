@@ -1534,8 +1534,10 @@ K.AvisoPorLya = function(o)
 	if type(a) == "table" and (a.importante or (type(a.acciones) == "table" and #a.acciones > 0)) then return false end
 	local acciones
 	local ac = o.accion
+	-- (1.9.1, 37: su botón dice que te sirvió: el tipo no se calla; N.AvisoAprendeFin)
+	local function toco() if type(o.alfaTocoLya) == "function" then K.Llamar(o.alfaTocoLya) end end
 	if type(ac) == "table" and type(ac.texto) == "string" and ac.texto ~= "" then
-		acciones = { { texto = ac.texto, fn = function() K.Llamar(ac.alClic) end } }
+		acciones = { { texto = ac.texto, fn = function() toco() K.Llamar(ac.alClic) end } }
 	elseif type(o.acciones) == "table" then
 		-- (los avisos de Hoy: { { texto, fn }, ... }, hasta dos)
 		for _, b in ipairs(o.acciones) do if type(b) == "table" and b.seguro then return false end end
@@ -1545,7 +1547,7 @@ K.AvisoPorLya = function(o)
 			-- (1.8.0: también los de K.Aviso, con alClic: antes se perdían y el globo salía sin su botón)
 			local fn = type(b) == "table" and (type(b.fn) == "function" and b.fn or b.alClic) or nil
 			if type(b) == "table" and type(b.texto) == "string" and fn and not b.seguro then
-				acciones[#acciones + 1] = { texto = b.texto, fn = type(fn) == "function" and fn or function() K.Llamar(fn) end }
+				acciones[#acciones + 1] = { texto = b.texto, fn = function(...) toco() if type(fn) == "function" then return fn(...) end K.Llamar(fn) end }
 			end
 		end
 		if #acciones == 0 then acciones = nil end

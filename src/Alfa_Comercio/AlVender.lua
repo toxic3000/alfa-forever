@@ -109,7 +109,7 @@ function Av.Tarjeta(donde, r)
 	if co.n > 0 then partes[#partes + 1] = format(L["Al comerciante: %s (%s)."], lista(co), M.Dinero(co.valor)) end
 	if su.n > 0 then partes[#partes + 1] = format(L["A la subasta: %s (%s)."], lista(su), M.Dinero(su.valor)) end
 	if of.n > 0 then partes[#partes + 1] = format(L["Guárdalo para tus oficios: %s."], lista(of)) end
-	local d = { id = "comercio.alVender", icono = "ic-comercio", tono = "oro", duracion = 16, prioridad = "importante",
+	local d = { id = "comercio.alVender", icono = "ic-comercio", tono = "oro", duracion = 16, prioridad = "util", -- (1.9.1, 36: útil, no importante: así se calla si no lo usas)
 		titulo = format(L["Lo que llevas vale %s"], M.Dinero(r.total)), texto = table.concat(partes, " "),
 		donde = donde == "subasta" and L["La casa de subastas"] or L["La ventana del comerciante"] }
 	if donde == "comerciante" and co.n > 0 then

@@ -138,6 +138,36 @@ function Mo.Corto(e)
 	return format(L["faltan %s de oro"], dinero(e.faltaOro))
 end
 
+-- 1.9.1 (32): cuánto oro hoy para llegar con todo al nivel de la montura. Lo que falta (con lo que hoy ya ganaste de
+-- vuelta) entre los días de juego que te quedan (Camino.lua); con el nivel ya hecho o sin datos, en una semana.
+--   Mo.Hoy(e) -> { meta, llevas (cobre), dias } | nil
+Mo.DIAS = 7
+function Mo.Hoy(e)
+	e = e or Mo.Estado()
+	if not (e and e.meta) or e.meta.clase or e.faltaOro <= 0 then return nil end
+	local Ca = M.Camino
+	local d = Ca and Ca.Dias and Ca.Dias(1)[1]
+	local S = M.Sesion
+	local _, ganado = nil, 0
+	if S and S.OroDeHoy then _, ganado = S.OroDeHoy() elseif d and d.hoy then ganado = d.ganado or 0 end
+	ganado = max(0, tonumber(ganado) or 0)
+	local dias = e.faltanNiveles > 0 and Ca and Ca.DiasHasta and Ca.DiasHasta(e.meta.nivel) or nil
+	dias = max(1, dias or Mo.DIAS)
+	return { meta = max(1, floor((e.faltaOro + ganado) / dias + 0.5)), llevas = ganado, dias = dias }
+end
+-- «faltan 2 niveles · hoy, 3 de 9 de oro» | nil. Redondo: oro entero desde 1 de oro; menos, plata entera.
+local function redondo(c)
+	local paso = c >= ORO and ORO or 100
+	return floor(c / paso) * paso
+end
+function Mo.TextoHoy(h, e)
+	if not h then return nil end
+	local t = redondo(h.llevas) >= max(100, redondo(h.meta)) and format(L["hoy ya juntaste %s"], dinero(redondo(h.llevas)))
+		or format(L["hoy, %s de %s"], dinero(redondo(h.llevas)), dinero(max(100, redondo(h.meta))))
+	if e and e.faltanNiveles > 0 then t = format(L["faltan %s"], N.Plural(e.faltanNiveles, L["%d nivel"], L["%d niveles"])) .. " \194\183 " .. t end
+	return t
+end
+
 function Mo.Renglon()
 	local e = Mo.Estado()
 	if not (e and e.meta) or e.tiene or e.meta.epica then return nil end
@@ -145,7 +175,13 @@ function Mo.Renglon()
 	local t = Mo.Tarjeta()
 	if not t then return nil end
 	local g = guia()
-	return { clave = "montura", icono = "ic-huella", tono = "neutro", titulo = t.titulo, texto = Mo.Corto(e) or t.texto, ayuda = t.ayuda,
+	-- (1.9.1: la meta de hoy en lugar de lo que falta en total, que pasa a la ayuda: el renglón no crece)
+	local h = Mo.Hoy(e)
+	local texto, ayuda = Mo.TextoHoy(h, e), t.ayuda
+	if h then
+		ayuda = Mo.Texto(e) .. " " .. N.Plural(h.dias, L["A tu paso te queda %d día de juego: por eso esa meta."], L["A tu paso te quedan %d días de juego: por eso esa meta."]) .. "\n" .. ayuda
+	end
+	return { clave = "montura", icono = "ic-huella", tono = "neutro", titulo = t.titulo, texto = texto or Mo.Corto(e) or t.texto, ayuda = ayuda,
 		accion = g and { texto = L["Ver"], tipo = "secundario", alClic = g.alClic } or nil }
 end
 

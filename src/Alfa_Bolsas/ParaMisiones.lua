@@ -136,10 +136,13 @@ local avisados = {} -- id -> true (al aceptar una misión, una vez por objeto)
 local function alAceptar()
 	if not encendido() or M.EnCombate() or D.BancoAbierto() or not (K and K.Aviso) then return end
 	local lista, nuevos = Pm.Lista(false), {}
+	-- (1.9.1: lo que Rutas ya dijo al ver la misión, «Eso ya lo tienes guardado», no se dice dos veces)
+	local R = rawget(_G, "AlfaRuta")
+	local dijo = type(R) == "table" and type(R.DijoDelBanco) == "function" and R.DijoDelBanco or function() return false end
 	for _, e in ipairs(lista) do
 		if not avisados[e.id] then
 			avisados[e.id] = true
-			nuevos[#nuevos + 1] = e
+			if not dijo(e.id) then nuevos[#nuevos + 1] = e end
 		end
 	end
 	if #nuevos == 0 then return end
@@ -162,6 +165,11 @@ local function alAbrirBanco()
 		acciones = { { texto = L["Sacarlo"], alClic = function() Pm.Sacar(lista) end } },
 	})
 end
+
+-- (1.9.1: para «Saca del banco» de Rutas, EnBanco.lua: quién lo dice, y sacarlo de un clic)
+AlfaBolsas = type(rawget(_G, "AlfaBolsas")) == "table" and rawget(_G, "AlfaBolsas") or {}
+AlfaBolsas.AvisaMisiones = function() return encendido() end
+AlfaBolsas.SacarDeMisiones = function() return Pm.Sacar() end
 
 N.Evento("QUEST_ACCEPTED", function()
 	N.Una("bolsas.paraMisiones", 1.5, function() N.FueraDeCombate("bolsas.paraMisiones", alAceptar) end)

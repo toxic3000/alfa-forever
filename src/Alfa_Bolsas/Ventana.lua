@@ -218,6 +218,8 @@ local function entrada(bolsa, s, rec, propio)
 			if propio and link and M.Get("marcaMejora") then ent.mejora = esMejora(link) end
 		end
 		ent.cat = O.Categoria(rec, e, bolsa)
+		-- 1.9.1 (35): lo que se abre y las recetas que ya puedes aprender (Abrir.lua)
+		if propio and M.Abrir then ent.abrir = M.Abrir.Marca(bolsa, s) end
 	end
 	return ent
 end
@@ -227,7 +229,7 @@ local function firma(ent)
 	if not r then return "v" .. tostring(ent.libre or "") .. (ent.reagentes and "r" or "") end
 	return r.i .. ":" .. (r.c or 1) .. ":" .. (r.l or "") .. ":" .. (r.bloq and 1 or 0) .. (r.nuevo and 1 or 0)
 		.. (r.mision and 1 or 0) .. (r.bang and 1 or 0) .. (ent.mejora and 1 or 0) .. (r.basura and 1 or 0) .. ":" .. (ent.nivel or 0)
-		.. ":" .. tostring(r.icono or 0) .. ((ent.e and ent.e.listo) and "+" or "-")
+		.. ":" .. tostring(r.icono or 0) .. ((ent.e and ent.e.listo) and "+" or "-") .. (ent.abrir or "")
 end
 
 ---------------------------------------------------------------------------
@@ -1962,6 +1964,11 @@ function V.Ajuste(clave)
 	if clave == "ordenar" or clave == nil then
 		for _, f in pairs(ventanas) do if f:IsShown() then franja(f) end end
 	end
+end
+
+-- 1.9.1 (35): lo que cambió se repinta (cada casilla, solo si su firma es otra).
+function V.Repasar()
+	for _, f in pairs(ventanas) do if f:IsShown() then ya(f) end end
 end
 
 function V.RepintarTodo()

@@ -391,6 +391,8 @@ local function conArreglo(por, o)
 	local B = rawget(_G, "AlfaBienvenida")
 	if (por == "disabled" or por == "motor") and type(B) == "table" and type(B.Diagnostico) == "function" then
 		o.accion = { texto = L["Revisar Alfa"], icono = "ic-ajustes", alClic = function() B.Diagnostico() end }
+	elseif M.Viaje and M.Viaje.Abrir then -- (1.9.1, 38: si no hay de eso, a dónde sí)
+		o.accion = { texto = L["Elegir otro lugar"], alClic = function() M.Viaje.Abrir() end }
 	end
 	return o
 end
@@ -430,7 +432,7 @@ function Ce.Ir(tipo, linea, auto)
 		return false
 	end
 	if not t or not claseMotor(t) then
-		M.Aviso(L["Llévame a…"], motivoLargo(t, linea, "kind"), { icono = "ic-aviso", tono = "aviso" })
+		M.Aviso(L["Llévame a…"], motivoLargo(t, linea, "kind"), conArreglo("kind", { icono = "ic-aviso", tono = "aviso" }))
 		return false
 	end
 	linea = tonumber(linea)
@@ -882,7 +884,7 @@ N.Comando("cerca", function(resto)
 		if t == "trainer" and mas ~= "" then
 			linea = oficioDe(mas)
 			if not linea then
-				M.Aviso(L["Llévame a…"], format(L["No conozco la profesión «%s»."], mas), { icono = "ic-aviso", tono = "aviso" })
+				M.Aviso(L["Llévame a…"], format(L["No conozco la profesión «%s»."], mas), conArreglo("kind", { icono = "ic-aviso", tono = "aviso" }))
 				return
 			end
 		end

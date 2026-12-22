@@ -100,6 +100,28 @@ function Mj.Linea(enlace)
 	return prefijo(Eq), der, cr, cg, cb
 end
 
+-- 1.9.1 (34): a Toxic le llegaron 8 piezas y ninguna servía. En una que no te sirve, el globo dice dónde está la mejora de
+-- esa ranura: la misión de «Para ti» que la da (Rutas/ParaTi.lua: lo ya armado, nada se busca al pasar el ratón).
+-- -> «Mejora para ahí: Peto de placas, de la misión «El ladrón» (Arathi)» | nil
+function Mj.DondeMejora(enlace)
+	local Eq, R = E(), rawget(_G, "AlfaRuta")
+	if not (Eq and Eq.Info and type(R) == "table" and R.MejoraDe) then return nil end
+	local ok, r = pcall(Eq.Comparar, enlace)
+	if not ok or type(r) ~= "table" or r.puesto or (r.usable and not (r.delta and r.delta <= 0)) then return nil end
+	local okI, info = pcall(Eq.Info, enlace)
+	local inv = okI and type(info) == "table" and info.inv or nil
+	local okM, m = pcall(R.MejoraDe, inv)
+	if not (okM and m) or m.id == num(tostring(enlace):match("item:(%d+)")) then return nil end
+	local Cl = N.Cliente
+	local nombre = Cl and Cl.NombreObjeto and Cl.NombreObjeto(m.id)
+	if type(nombre) ~= "string" or nombre == "" then
+		if Cl and Cl.PedirObjeto then pcall(Cl.PedirObjeto, m.id) end
+		nombre = nil
+	end
+	local de = format(L["la misión «%s»"], m.titulo) .. (type(m.zona) == "string" and m.zona ~= "" and " (" .. m.zona .. ")" or "")
+	return nombre and format(L["Mejora para ahí: %s, de %s"], nombre, de) or format(L["Mejora para ahí: la da %s"], de)
+end
+
 -- La mejor recompensa a elegir de una misión: -> { id, mejora } | false (en caché)
 local eleccion, deObjeto = {}, {}
 function Mj.EleccionDe(q)
@@ -181,6 +203,11 @@ N.LineasObjeto("comodidades.equipo", function(globo, enlace, id)
 			local linea = type(Ar) == "table" and Ar.LineaDe and Ar.LineaDe(enlace)
 			local m = linea and Ar.QuienEnsena(linea, false)
 			if m then N.AgregarTexto(globo, Ar.TextoMaestro(m, linea), r, g, b, true) end
+		end
+		local donde = Mj.DondeMejora(enlace)
+		if donde then
+			local er, eg, eb = N.Kit.Color("exito")
+			N.AgregarTexto(globo, donde, er, eg, eb, true)
 		end
 	end
 	local x = tonumber(id) or tonumber(enlace:match("item:(%d+)"))
@@ -429,6 +456,9 @@ function Mj.Revisar()
 						if decidir then N.Intentar("comodidades.mejoras", decidir, id, "cola") end
 					elseif not ranura and decidir then
 						local ok, que = pcall(Eq.PorQueNo, nuevos[id])
+						-- (1.9.1, 34: para decirte en su globo dónde está la que sí)
+						local R = rawget(_G, "AlfaRuta")
+						if ok and que and type(R) == "table" and R.PedirMejoras then N.Intentar("comodidades.mejoras", R.PedirMejoras) end
 						N.Intentar("comodidades.mejoras", decidir, id, ok and (que or "dosmanos") or "sindatos")
 					end
 				end

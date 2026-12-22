@@ -427,6 +427,13 @@ function M.Aviso(titulo, texto, extra)
 	N.Escribir(texto and (titulo .. " " .. texto) or titulo)
 end
 
+-- 1.9.1 (36): «Vamos a X: sigue la flecha», «Plan en marcha: Y»: lo pediste con un clic y el recuadro ya lo enseña. Solo
+-- se dice si el recuadro no se ve.
+function M.Confirma(titulo, texto, extra)
+	if M.Lineas and M.Lineas.ALaVista() then return nil end
+	return M.Aviso(titulo, texto, extra)
+end
+
 -- 1.4.8 (U26): lo que pediste en plena pelea y es seguro hacerlo después
 -- (abrir una ventana, armar una ruta, poner la flecha) queda en espera y se
 -- hace solo al terminar; antes decía «Se puede al salir de combate.» y nada.

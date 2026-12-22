@@ -247,7 +247,7 @@ function Cu.Ir(s)
 	if type(Nav.Empezar) == "function" then pcall(Nav.Empezar, t, nombre, L["Llévame a…"]) end
 	if M.IrMision then M.IrMision.Recordar(t, { map = s.map, x = s.x, y = s.y, f = s.f, nombre = nombre, etiqueta = L["Llévame a…"] }) end
 	M.Empezar()
-	M.Aviso(L["Llévame a…"], format(L["Vamos a %s, en %s: sigue la flecha."], nombre, M.Zona(s.map) or "?"), { icono = "ic-huella" })
+	M.Confirma(L["Llévame a…"], format(L["Vamos a %s, en %s: sigue la flecha."], nombre, M.Zona(s.map) or "?"), { icono = "ic-huella" })
 	return true
 end
 

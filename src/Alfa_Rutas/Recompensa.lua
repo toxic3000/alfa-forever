@@ -231,7 +231,9 @@ function Rc.Decir(qid)
 	elseif v then
 		l[#l + 1] = format(L["Y es también la que más vale al venderla (%s)."], N.Dinero and N.Dinero(v.venta, true) or tostring(v.venta))
 	end
-	M.Aviso(L["Qué recompensa te conviene"], M.Citar(M.TituloMision(qid)) .. "\n" .. table.concat(l, "\n"), { icono = "ic-bolsas", duracion = 15 })
+	M.Aviso(L["Qué recompensa te conviene"], M.Citar(M.TituloMision(qid)) .. "\n" .. table.concat(l, "\n"), { icono = "ic-bolsas", duracion = 15,
+		-- (1.9.1, 38: y qué hacer con eso)
+		accion = N.Cliente and N.Cliente.EnMision and N.Cliente.EnMision(qid) and { texto = L["Seguirla"], alClic = function() M.Seguida.Seguir(qid) end } or nil, donde = true })
 	return true
 end
 

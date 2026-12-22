@@ -46,15 +46,9 @@ M.EN = {
 	-- 1.4.0 (diario): mejoras del día a día
 	["%d cosa"] = "%d thing",
 	["%d cosas"] = "%d things",
-	["Tienes algo por abrir"] = "You have something to open",
-	["Ya puedes aprender una receta"] = "You can learn a recipe now",
-	["Abrir"] = "Open",
-	["Aprender"] = "Learn",
-	["Ábrelo de un clic y libera espacio."] = "Open it in one click and free up space.",
-	["Apréndela de un clic y libera espacio."] = "Learn it in one click and free up space.",
 	["y %s más"] = "and %s more",
-	["Avisar lo que se abre, las recetas y las bolsas nuevas"] = "Tell me about things to open, recipes and new bags",
-	["Al conseguir una almeja o una caja que se abre, una receta que ya puedes aprender o una bolsa nueva, un aviso con «Abrir», «Aprender» o «Ponérmela» a un clic."] = "When you get a clam or box that opens, a recipe you can already learn or a new bag, a notice with \"Open\", \"Learn\" or \"Equip it\" one click away.",
+	["Marcar lo que se abre y las recetas por aprender"] = "Mark what opens and recipes to learn",
+	["En tus bolsas, una marca en la esquina de lo que se abre (almejas, cajas) y de las recetas que ya puedes aprender: clic derecho y listo. Si llega una bolsa nueva, te lo digo con «Ponérmela» a un clic."] = "In your bags, a mark in the corner of what opens (clams, boxes) and of recipes you can already learn: right-click and done. If a new bag arrives, I tell you, with \"Equip it\" one click away.",
 	["Esto ya lo tienes en el banco"] = "You already have this in the bank",
 	["El juego solo cuenta lo que llevas en las bolsas."] = "The game only counts what you carry in your bags.",
 	["Saca lo de tus misiones"] = "Take out your quest items",
@@ -748,7 +742,6 @@ M.EN["Con tus bolsas de ahora no hay una que te dé más lugar."] = "With your c
 M.EN["Ojo: %s."] = "Heads up: %s."
 M.EN["Esta no"] = "Not this one"
 -- 1.7.8 (avisos): lo que se abre, por tandas («Tienes 10 cosas por abrir»)
-M.EN["Tienes %s por abrir"] = "You have %s to open"
 
 -- 1.7.9 (las 80 mejoras: errores, optimización, seguimiento, mapa, filtrados, interfaz y Lya)
 M.EN["En tus bolsas y banco"] = "In your bags and bank"

@@ -213,8 +213,9 @@ function Tm.Revisar(ahora)
 		for _, z in ipairs(x.zonas) do if z == zona then aqui = true end end
 		if aqui and h and enVentana(x, h) and not t[clave] then
 			t[clave] = ahora
-			K.Aviso({ id = "pesca.horario", titulo = format(L["Es la hora de %s"], x.nombre), icono = "ic-pesca", tono = "acento", duracion = 10,
-				texto = format(L["Aquí lo has sacado %s (tu hora). Según tus capturas, a otras horas no pica."], textoHoras(x)) })
+			-- 1.9.1 (36): sin nada que tocar y casi nunca vas a pescar en ese momento: a la campanita, sin aviso
+			N.AvisoReciente({ id = "pesca.horario", titulo = format(L["Es la hora de %s"], x.nombre), icono = "ic-pesca", tono = "acento", duracion = 10,
+				texto = format(L["Aquí lo has sacado %s (tu hora). Según tus capturas, a otras horas no pica."], textoHoras(x)) }, "callado")
 		end
 	end
 	-- Lo viejo se olvida (más de 8 días).

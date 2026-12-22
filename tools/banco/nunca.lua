@@ -63,11 +63,9 @@ REGLAS.guardado = function(p)
   for i = 1, math.min(#(g.problemas or {}), 5) do p[#p + 1] = (g.problemas[i].tipo or "?") .. " " .. tostring(g.problemas[i].ruta) end
 end
 
--- Avisos importantes de antes de la 1.8.3 que salen sin botón ni «dónde»: se arreglan con calma (cada uno, en su módulo);
--- la regla falla con uno NUEVO. «Prueba ...» son los que las escenas arman a propósito.
-local AVISOS_VIEJOS = { "Te atacan", "Tienes algo por abrir", "Compra una casilla del banco", "Misión de escolta",
-  "Misión con tiempo", "Eso ya lo tienes guardado", "Saca del banco", "Qué recompensa te conviene", "Llévame a…",
-  "Prueba", "Urgente" } -- («Prueba…» y «Urgente…» los arman las escenas a propósito)
+-- Todo aviso importante trae botón o «dónde». «Prueba ...» son los que las escenas arman a propósito.
+-- 1.9.1 (38): los ocho que quedaban ya traen su botón (prueba_191_avisos_boton.lua); la lista es solo de las escenas.
+local AVISOS_VIEJOS = { "Prueba", "Urgente" } -- («Prueba…» y «Urgente…» los arman las escenas a propósito)
 local function avisoViejo(t)
   for _, v in ipairs(AVISOS_VIEJOS) do if t:sub(1, #v) == v then return true end end
   return false

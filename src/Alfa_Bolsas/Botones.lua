@@ -525,6 +525,7 @@ function B.Pintar(b, ent)
 		p.mision:Hide()
 		sinBrillo(p)
 		p.mejora:Hide()
+		if p.abrir then M.Abrir.PonerMarca(p.abrir, nil) end
 		p.chatarra:Hide()
 		p.nivel:SetText("")
 		if p.anim:IsPlaying() then p.anim:Stop() end
@@ -601,6 +602,10 @@ function B.Pintar(b, ent)
 	else
 		p.mejora:Hide()
 	end
+
+	-- 1.9.1 (35): se abre o se aprende con un clic derecho (Abrir.lua), en la esquina de la mejora (nunca coinciden)
+	if ent.abrir and not p.abrir then p.abrir = M.Abrir.CrearMarca(p.capa, b) end
+	if p.abrir then M.Abrir.PonerMarca(p.abrir, ent.abrir, p.tam) end
 
 	-- 1.5.0 (oleada 3): qol.bagGlow, el objeto que pide el paso de la guía también brilla.
 	local esMision = rec.mision or e.clase == 12 or M.DelPaso(rec.i)

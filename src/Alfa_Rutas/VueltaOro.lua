@@ -43,6 +43,7 @@ local ruta, enMinutos = H._.ruta, H._.enMinutos
 local pairs, ipairs, type, pcall, rawget, huge = pairs, ipairs, type, pcall, rawget, math.huge
 local floor, max, min, abs, format, concat = math.floor, math.max, math.min, math.abs, string.format, table.concat
 
+Vo.OFRECE_CERCA, Vo.OFRECE_VECES = 180, 2 -- 1.9.1 (33): a 3 min o menos y el doble de lo que sacas
 Vo.MIN_SEG = 300 -- menos que esto no es una vuelta: sin cifras
 Vo.CASI = 0.05   -- hasta aquí, «casi igual»
 Vo.QUIETO_SEG = 120                -- comer, vender o esperar a que reviva un enemigo es parte de cazar; esto ya no
@@ -256,3 +257,56 @@ function Vo.LineaCifras()
 		or L["Vueltas de oro (%d): ganaste el %d %% de lo calculado; a menos de 30 %% del cálculo, %d: no coincide"],
 		r.n, floor(r.razon * 100 + 0.5), r.dentro)
 end
+
+---------------------------------------------------------------------------
+-- 1.9.1 (33): la vuelta de oro se ofrece donde rinde: si a 3 min o menos hay de lo que más deja a tu nivel y es al menos
+-- el doble de lo que sacas (N.SuHora), una línea en el recuadro; con el recuadro cerrado, el aviso del día (Pt.UnaAlDia).
+-- Una vez al día. Se mira al llegar a una zona, nunca en la pelea, en una mazmorra ni con otra ruta en marcha.
+---------------------------------------------------------------------------
+local function hoy() return type(date) == "function" and date("%Y%m%d") or "?" end
+
+-- -> lo que hay cerca (H.Oro), lo que sacas por hora (cobre) | nil, por qué
+function Vo.Cerca()
+	if ruta() then return nil, "ruta" end
+	if (InCombatLockdown and InCombatLockdown()) or N.SiJuego(rawget(_G, "IsInInstance")) then return nil, "ahora" end
+	local Sh = N.SuHora
+	local mio = Sh and Sh.RitmoTotal and Sh.RitmoTotal()
+	if not (mio and mio.medido) then return nil, "medir" end
+	local o = H.Oro()
+	if not o then return nil, "pensando" end
+	if o.lugar.segundos > Vo.OFRECE_CERCA then return nil, "lejos" end
+	if o.porHora < mio.oroHora * Vo.OFRECE_VECES then return nil, "poco" end
+	return o, mio.oroHora
+end
+
+function Vo.Ofrecer()
+	local d = M.Personaje()
+	if d.oroOfrecido == hoy() then return false, "hoy" end
+	local o, mio = Vo.Cerca()
+	if not o then return false, mio end
+	local titulo = format(L["Aquí cerca hay %s"], o.cifra)
+	local texto = format(L["Tú sacas %s por hora. %s, a %s."], N.Dinero(floor(mio), true), o.titulo, enMinutos(o.lugar.segundos))
+	local function ir() H.Rato(30) end
+	if M.Lineas and M.Lineas.ALaVista() then
+		M.Lineas.Poner("oro", { tono = "oro", icono = "ic-oro", titulo = titulo, texto = texto, uno = { L["30 min de oro"], ir } },
+			function() return not ruta() end, 600)
+	elseif not (M.ParaTi and M.ParaTi.UnaAlDia and M.ParaTi.UnaAlDia(titulo, texto, "rutas.oroCerca", { texto = L["30 min de oro"], alClic = ir })) then
+		return false, "aviso"
+	end
+	d.oroOfrecido = hoy()
+	return true
+end
+
+local intentos = 0
+local function mirarOferta()
+	local ok, si, por = N.Intentar("rutas.oroCerca", Vo.Ofrecer)
+	if ok and not si and por == "pensando" and intentos < 3 then
+		intentos = intentos + 1
+		N.Una("rutas.oroCerca", 10, mirarOferta) -- (H.Oro lo está pensando en el fondo)
+	end
+end
+N.Evento("ZONE_CHANGED_NEW_AREA", function()
+	if M.Personaje().oroOfrecido == hoy() then return end
+	intentos = 0
+	N.Una("rutas.oroCerca", 60, mirarOferta) -- (al llegar, con calma)
+end)

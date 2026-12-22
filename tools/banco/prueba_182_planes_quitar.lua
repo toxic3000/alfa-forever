@@ -6,7 +6,8 @@
 -- de ofrecer los parecidos. El caso: su guerrero de la Alianza, nivel 37, en Arathi (ruta170.lua).
 --   Q1  quitar desde Planes («Ya no lo quiero») no avisa y pregunta por qué, con «Deshacer» y «Mejor no digo»
 --   Q2  «Está lejos»: «Para ti» ya no ofrece misiones más lejos que eso
---   Q3  quitar otra de la misma clase ya no pregunta (una vez por clase) ni avisa
+--   Q3  quitar otra de la misma clase no avisa; 1.9.1 (30 y 31): sale otra vez la pregunta, con su «Deshacer» (antes,
+--       la segunda se quedaba sin él)
 --   Q4  «Deshacer» en la pregunta te devuelve el plan; «Ya no me interesa» quita esa clase de Planes y de «Para ti»
 --   Q5  en pelea no pregunta (y se pregunta la próxima vez)
 --   Q6  a los 30 días todo vuelve a ofrecerse
@@ -114,7 +115,7 @@ PASO("Q2: «Está lejos»: «Para ti» ya no ofrece misiones más lejos", functi
   REVISA(#(Pt.Lista("nivel") or {}) > 0, "«Subir de nivel» se quedó vacío")
 end)
 
-PASO("Q3: otra de la misma clase ya no pregunta ni avisa", function()
+PASO("Q3: otra de la misma clase no avisa y trae su «Deshacer»", function()
   local f = seguirMision(1)
   abrirPlanes()
   local c = tarjeta(function(d) return d.alfaIt and d.alfaIt.plan end)
@@ -124,7 +125,9 @@ PASO("Q3: otra de la misma clase ya no pregunta ni avisa", function()
   c.Tercera:Click("LeftButton")
   RUN_TIMERS(2)
   REVISA(avisoDeQuitar() == nil, "quitar la segunda avisó")
-  REVISA(not menuAbierto(), "preguntó otra vez por la misma clase")
+  REVISA(menuAbierto() and textosMenu():find("Deshacer", 1, true), "la segunda se quedó sin «Deshacer»")
+  K.CerrarMenu()
+  REVISA(Rz.Razon("mision") == "lejos", "saltar la segunda pregunta borró lo que dijiste antes")
   REVISA(Rz.Cuenta(7) == 2, "la cuenta de quitados dice " .. tostring(Rz.Cuenta(7)) .. " (eran 2)")
 end)
 

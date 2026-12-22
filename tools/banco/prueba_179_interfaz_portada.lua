@@ -55,7 +55,8 @@ PASO("62. del 36 al 39, sin montura, la portada dice lo que te falta", function(
   repintar()
   local r = renglon("Tu montura")
   if not REVISA(r, "nivel 37 sin montura: la portada no dice nada de tu montura") then return end
-  REVISA(tostring(r.texto):find("3 niveles", 1, true) and tostring(r.texto):find("34", 1, true),
+  -- 1.9.1 (32): el renglón dice los niveles y la meta de oro de hoy; lo que falta en total (34) pasó a su ayuda.
+  REVISA(tostring(r.texto):find("3 niveles", 1, true) and tostring(r.texto):find("hoy", 1, true) and tostring(r.ayuda):find("34", 1, true),
     "el renglón no dice los niveles y el oro que faltan: " .. tostring(r.texto))
   REVISA(r.accion and r.accion.texto == "Ver" and r.accion.alClic, "el renglón de la montura no lleva «Ver»")
   REVISA(type(r.ayuda) == "string" and r.ayuda:find("reputación", 1, true), "no dice que el precio es aproximado")
