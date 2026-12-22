@@ -632,7 +632,7 @@ local function construir(view)
 			b:SetPoint("TOPLEFT", p.sec.Titulo, "TOPLEFT", -12, 4)
 			b:SetPoint("BOTTOMRIGHT", p.sec.Cuenta, "BOTTOMRIGHT", 4, -4)
 			b:RegisterForClicks("LeftButtonUp")
-			b:SetScript("OnClick", function(self)
+			N.Clic(b, function(self)
 				local clave = self.alfaClave
 				if not clave then return end
 				Zm.Plegar(clave, not Zm.Plegado(clave))
@@ -718,6 +718,7 @@ local function construir(view)
 		dentro:Llenar(botin and { mz, botin } or { mz })
 		K.Mostrar(dentro, mz ~= nil)
 		-- 1.8.2 (6): tres renglones de «Para ti» (el mismo «Ir» de la pestaña: cambia lo que sigues)
+		N.OtroCuadro() -- (1.9.1, 24: lo de mazmorras son 20 ms o más la primera vez, en una PC lenta: en su propio cuadro)
 		local Pt = M.ParaTi
 		local tres = {}
 		if Pt and Pt.Mejores then
@@ -729,12 +730,15 @@ local function construir(view)
 					alClic = function() Pt.IrDe(f, "misiones") end }
 			end
 		end
+		N.Respiro()
 		secParaTi:Set(L["Para ti"], { cuenta = #tres > 0 and #tres or nil,
 			enlace = { texto = L["Ver todo"], alClic = function() N.Abrir("parati") end } })
 		paraTi:Llenar(tres)
 		K.Mostrar(secParaTi, #tres > 0)
 		K.Mostrar(paraTi, #tres > 0)
+		N.Respiro()
 		local li, fa = misMisiones()
+		N.Respiro()
 		firmaPintada = firmaBolsas() -- (1.7.9, 57)
 		listas:Llenar(renglones(li, "ic-exito", "exito"))
 		K.Mostrar(secListas, #li > 0)
@@ -742,6 +746,7 @@ local function construir(view)
 		secFaltan:Set(L["Por terminar"], { cuenta = #fa > 0 and #fa or nil })
 		K.Mostrar(secFaltan, #fa > 0)
 		pintarFaltan(fa)
+		N.Respiro()
 		local gr = delGrupo()
 		grupo:Llenar(gr)
 		K.Mostrar(secGrupo, #gr > 0)

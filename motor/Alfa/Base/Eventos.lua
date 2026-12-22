@@ -92,6 +92,15 @@ function B.CuantosEnEvento(ev)
 	return n
 end
 
+-- 1.9.1 (23): B.AlFinal(fn): al salir del juego, después de todos los oyentes de PLAYER_LOGOUT. Es para cerrar lo guardado
+-- en su forma corta: los precios se cerraban en medio de la salida y el oyente que seguía los volvía a abrir enteros.
+local finales = {}
+function B.AlFinal(fn)
+	if type(fn) ~= "function" then return false end
+	finales[#finales + 1] = fn
+	return B.Evento("PLAYER_LOGOUT", finales[1])
+end
+
 marco:SetScript("OnEvent", function(_, ev, ...)
 	local lista = oyentes[ev]
 	if not lista then return end
@@ -113,7 +122,7 @@ marco:SetScript("OnEvent", function(_, ev, ...)
 	local m0 = apartar and gcount("count") or nil
 	for i = 1, n do
 		local o = lista[i]
-		if o and o.vivo then
+		if o and o.vivo and not (ev == "PLAYER_LOGOUT" and o.fn == finales[1]) then
 			llamar(o.fn, ev, ...)
 			if t0 then
 				local t1 = reloj()
@@ -130,6 +139,7 @@ marco:SetScript("OnEvent", function(_, ev, ...)
 	end
 	-- (1.7.1, L2: muchos oyentes cortos también hacen un tirón: el evento entero)
 	if desde and t0 - desde >= 2 * LENTO and mayor < (t0 - desde) / 2 then llamar(lento, ev, "entre todos", t0 - desde) end
+	if ev == "PLAYER_LOGOUT" then for i = 1, #finales do llamar(finales[i], ev, ...) end end
 	repartiendo = repartiendo - 1
 	if e0 and repartiendo == 0 then B.SumarCuadro(B.RelojMs() - e0, true) end
 	if repartiendo == 0 and sucio then
@@ -183,4 +193,20 @@ function B.Script(marco, script, fn, que)
 	return marco:SetScript(script, medido(fn, que or dondeLlama(3, script)))
 end
 
-B.Publicar("Evento", "QuitarEvento", "Medir", "Script")
+-- 1.9.1 (27): los clics no pasaban por ningún embudo: 2 tirones de la 1.9.0 (35 y 25 ms) salieron sin causa, los dos justo
+-- al tocar un botón. N.Clic(boton, fn) es boton:SetScript("OnClick", fn) medido: si tarda, el tirón dice «al tocar X» (su
+-- texto: B.NombreClic lo pone Alfa_Nucleo/Medidas.lua). El nombre se busca solo si tardó: crear un botón no cuesta más.
+--   N.Clic(boton, fn | nil)
+function B.Clic(boton, fn)
+	if type(fn) ~= "function" then return boton:SetScript("OnClick", fn) end
+	return boton:SetScript("OnClick", function(self, ...)
+		local lento = B.AlLento
+		if not lento then return fn(self, ...) end
+		local t0 = reloj()
+		fn(self, ...)
+		local d = reloj() - t0
+		if d >= LENTO then llamar(lento, "al tocar", B.NombreClic and B.NombreClic(self) or "un botón", d) end
+	end)
+end
+
+B.Publicar("Evento", "QuitarEvento", "Medir", "Script", "Clic", "AlFinal")

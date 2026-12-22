@@ -328,7 +328,7 @@ function K.Tarjeta(padre, opts)
 	c.Valor:SetJustifyH("RIGHT")
 	c.insignias = {}
 	c.alfaTarjeta = true -- (1.7.0, E5: con alClic es un botón más para N.Uso)
-	c:SetScript("OnClick", function(self, boton)
+	N.Clic(c, function(self, boton)
 		local d = self.alfaDatos
 		if boton == "RightButton" then
 			if d and d.alClicDerecho then K.Llamar(d.alClicDerecho, self) end
@@ -761,7 +761,7 @@ local function filaDe(l, i)
 	f.Barra:SetPoint("TOPLEFT", f, "TOPLEFT", 0, -4)
 	f.Barra:SetPoint("BOTTOMLEFT", f, "BOTTOMLEFT", 0, 4)
 	if l.alfaCrear then K.Llamar(l.alfaCrear, f) end
-	f:SetScript("OnClick", function(self, boton)
+	N.Clic(f, function(self, boton)
 		local lista = self.alfaLista
 		-- El índice y el dato se toman antes de elegir: Elegir puede desplazar la
 		-- lista y esta fila pasar a mostrar otra.

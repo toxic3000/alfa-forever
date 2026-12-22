@@ -266,7 +266,7 @@ local function filaNav(f, i)
 	b.Dot:SetPoint("RIGHT", b, "RIGHT", -SH.side, 0)
 	K.Colorear(b.Dot, "warning")
 	b.Dot:Hide()
-	b:SetScript("OnClick", function(self) if f.psOnNav and not self.psHeading then f.psOnNav(self.psKey) end end)
+	N.Clic(b, function(self) if f.psOnNav and not self.psHeading then f.psOnNav(self.psKey) end end)
 	f.navButtons[i] = b
 	return b
 end
@@ -417,7 +417,7 @@ local function pestana(f, i)
 	t.Label = texto(t, "label", "textDim")
 	t.Label:SetPoint("CENTER", t, "CENTER", 0, 0)
 	piel().Pintar(t, "tab")
-	t:SetScript("OnClick", function(self) if f.psOnTab then f.psOnTab(self.psKey) end end)
+	N.Clic(t, function(self) if f.psOnTab then f.psOnTab(self.psKey) end end)
 	f.tabButtons[i] = t
 	return t
 end
@@ -597,7 +597,7 @@ function Ar.Pie(f, izquierda, derecha)
 			if op and op.confirm then
 				piezas().Confirmar(b, d.label, d.onClick)
 			else
-				b:SetScript("OnClick", d.onClick)
+				N.Clic(b, d.onClick)
 			end
 			piel().Repintar(b)
 			piezas().RepintarBoton(b)
@@ -770,7 +770,7 @@ local function botonSeccion(f, i)
 		self.Ground:SetColor(K.Color("panelAlt"))
 		self.Ground:SetShown(self.psOn and true or false)
 	end)
-	b:SetScript("OnClick", function(self) if f.psOnSection then f.psOnSection(self.psKey) end end)
+	N.Clic(b, function(self) if f.psOnSection then f.psOnSection(self.psKey) end end)
 	b:SetScript("OnEnter", mostrarGlobo)
 	b:SetScript("OnLeave", quitarGlobo)
 	b.psTipAnchor = "ANCHOR_BOTTOM"
@@ -815,7 +815,7 @@ local function botonLado(f, i)
 		self.Ground:SetShown(on and not delJuego and true or false)
 		self.Bar:SetShown(on and not delJuego and true or false)
 	end)
-	b:SetScript("OnClick", function(self) if f.psOnSection then f.psOnSection(self.psKey) end end)
+	N.Clic(b, function(self) if f.psOnSection then f.psOnSection(self.psKey) end end)
 	b:SetScript("OnEnter", mostrarGlobo)
 	b:SetScript("OnLeave", quitarGlobo)
 	b.psTipAnchor = "ANCHOR_RIGHT"
@@ -958,7 +958,7 @@ local function pastilla(f, i)
 	b.Dot:SetSize(6, 6)
 	b.Dot:SetPoint("TOPRIGHT", b, "TOPRIGHT", -6, -3)
 	b.Dot:Hide()
-	b:SetScript("OnClick", function(self) if f.psOnPill then f.psOnPill(self.psKey) end end)
+	N.Clic(b, function(self) if f.psOnPill then f.psOnPill(self.psKey) end end)
 	b:SetScript("OnEnter", function(self) self.psLit = true pintarPastilla(self) mostrarGlobo(self) end)
 	b:SetScript("OnLeave", function(self) self.psLit = false pintarPastilla(self) quitarGlobo(self) end)
 	K.Pintar(b, pintarPastilla)
@@ -1754,7 +1754,7 @@ local function botonRiel(f, i)
 	b.Label:SetJustifyH("CENTER")
 	b.Label:SetWidth(f.psRail - 4)
 	b.Label:SetPoint("TOP", b.Icon, "BOTTOM", 0, -6)
-	b:SetScript("OnClick", function(self) if self.psOnClick then self.psOnClick(self.psKey) end end)
+	N.Clic(b, function(self) if self.psOnClick then self.psOnClick(self.psKey) end end)
 	b:SetScript("OnEnter", mostrarGlobo)
 	b:SetScript("OnLeave", quitarGlobo)
 	b.psTipAnchor = "ANCHOR_RIGHT"

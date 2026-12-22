@@ -358,7 +358,7 @@ function K.Boton(padre, texto, alClic, opts)
 	K.Escribir(b.Texto, texto or "")
 	b.alClic = alClic
 	b.alfaBoton, b.alfaUso = true, opts.uso -- (1.7.0, E5: N.Uso cuenta sus clics en las páginas vigiladas)
-	b:SetScript("OnClick", function(self, boton)
+	N.Clic(b, function(self, boton)
 		if N.Uso then N.Intentar("uso.clic", N.Uso.Clic, self) end
 		if self.alClic then K.Llamar(self.alClic, self, boton) end
 	end)
@@ -785,7 +785,7 @@ function K.BotonIcono(padre, icono, alClic, opts)
 	b.Icono:SetPoint("CENTER")
 	b.alClic = alClic
 	b.alfaBoton, b.alfaUso = true, opts.uso -- (1.7.0, E5)
-	b:SetScript("OnClick", function(self, boton)
+	N.Clic(b, function(self, boton)
 		if N.Uso then N.Intentar("uso.clic", N.Uso.Clic, self) end
 		if self.alClic then K.Llamar(self.alClic, self, boton) end
 	end)
@@ -961,7 +961,7 @@ function K.Interruptor(padre, opts)
 		if on == false then self:Disable() else self:Enable() end
 		self:SetAlpha(on == false and 0.45 or 1)
 	end
-	s:SetScript("OnClick", function(self, boton)
+	N.Clic(s, function(self, boton)
 		-- 1.4.9 (U19): el derecho, a como venía (solo con clave y fuera de combate)
 		if boton == "RightButton" then K.InterruptorDeFabrica(self) return end
 		local v = not self.alfaValor
@@ -1125,7 +1125,7 @@ local function botonSegmento(seg, i)
 	b.Barra:SetPoint("BOTTOMLEFT", b, "BOTTOMLEFT", 6, 0)
 	b.Barra:SetPoint("BOTTOMRIGHT", b, "BOTTOMRIGHT", -6, 0)
 	b.Barra:Hide()
-	b:SetScript("OnClick", function(self)
+	N.Clic(b, function(self)
 		local g = self.alfaGrupo
 		if g.alfaValor == self.alfaValorOpcion then return end
 		g:SetValor(self.alfaValorOpcion)
@@ -1390,7 +1390,7 @@ local function armarMenu()
 	atrapa:SetAllPoints(UIParent)
 	atrapa:SetFrameStrata("FULLSCREEN_DIALOG")
 	atrapa:RegisterForClicks("AnyUp")
-	atrapa:SetScript("OnClick", cerrarMenu)
+	N.Clic(atrapa, cerrarMenu)
 	atrapa:Hide()
 	menu = CreateFrame("Frame", "AlfaKitMenu", UIParent)
 	menu:SetFrameStrata("FULLSCREEN_DIALOG")
@@ -1642,7 +1642,7 @@ function K.Desplegable(padre, opts)
 		if on == false then self:Disable() else self:Enable() end
 		self:SetAlpha(on == false and 0.45 or 1)
 	end
-	d:SetScript("OnClick", function(self)
+	N.Clic(d, function(self)
 		K.Menu(self, self.opciones or {}, self.alfaValor, function(v)
 			self:SetValor(v)
 			guardarControl(self, v)
@@ -1873,7 +1873,7 @@ function K.IconoObjeto(padre, tam)
 	ic:SetScript("OnLeave", function(self)
 		if GameTooltip and GameTooltip:GetOwner() == self then GameTooltip:Hide() end
 	end)
-	ic:SetScript("OnClick", function(self)
+	N.Clic(ic, function(self)
 		local d = self.alfaDato
 		if not (d and d.id and IsModifiedClick and IsModifiedClick()) then return end
 		local C = N.Cliente

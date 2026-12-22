@@ -716,7 +716,9 @@ local function conectar()
 			while #historial > HISTORIAL_MAX do tremove(historial, 1) end
 		end
 		if panel then panel:Hide() end
-		despues()
+		-- 1.9.1 (18): al salir el «‹» la barra se vuelve a pintar entera (10 ms en una PC lenta): con un clic, unos cuadros
+		-- después (la página tampoco sale completa hasta entonces)
+		if (...) then N.Despues(0.05, despues) else despues() end
 		return r1, r2
 	end
 	local refrescar = O.RefreshNav

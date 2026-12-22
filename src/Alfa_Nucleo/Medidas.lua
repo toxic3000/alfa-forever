@@ -154,6 +154,7 @@ function M.PorAddon() return porAddon, baseAddon end
 -- una versión nueva llegó a 214 ms y tampoco se sabía de qué.
 ---------------------------------------------------------------------------
 local TIRON, MAX_TIRONES, MAX_ENTRADA, CAUSAS = 25, 6, 3, 4
+local BASURA_JALON = 8 -- MB que suelta de una vez
 local cuadroA, cuadroB = { n = 0, q = {}, ms = {} }, { n = 0, q = {}, ms = {} } -- (este cuadro y el anterior; se reúsan)
 local tirones, tironesE, enEntrada = {}, {}, false
 function M.Causa(que, ms)
@@ -215,9 +216,7 @@ if N.Evento then
 	end)
 end
 -- -> el texto del botón de Alfa que acababas de tocar, y su página | nil
-local function elClic()
-	local f = clicEn
-	if type(f) ~= "table" or (GetTime and GetTime() or 0) - clicT > CLIC_VALE then return nil end
+local function deBoton(f)
 	local clave = N.Uso and N.Uso.Clave and N.Uso.Clave(f) or nil
 	local pag, deAlfa
 	for _ = 1, 40 do
@@ -232,6 +231,16 @@ local function elClic()
 	end
 	if not (deAlfa or pag) then return nil end
 	return clave or "?", type(pag) == "string" and pag or nil
+end
+local function elClic()
+	if type(clicEn) ~= "table" or (GetTime and GetTime() or 0) - clicT > CLIC_VALE then return nil end
+	return deBoton(clicEn)
+end
+if type(B) == "table" then -- (1.9.1, 27: ver B.Clic, Base/Eventos.lua)
+	B.NombreClic = function(f)
+		local ok, clave = pcall(deBoton, f)
+		return ok and type(clave) == "string" and "«" .. clave .. "»" or nil
+	end
 end
 -- Las causas de ese cuadro -> la más larga, las demás («X 12; Y 8»), ms de la más larga
 local function lasCausas()
@@ -271,6 +280,8 @@ local function vigilar()
 		if type(dt) == "number" then mas.cu = floor(dt * 1000 + 0.5) end
 		local mb = mem and memAntes and (mem - memAntes) / 1024 or 0
 		if mb >= 1 or mb <= -1 then mas.mb = floor(mb * 10 + 0.5) / 10 end
+		-- (1.9.1, 27: el juego recogió la basura de un jalón y nada de Alfa tardó: esa es la causa)
+		if not que and mb <= -BASURA_JALON then que = "el juego recogió la basura" end
 		local l = {}
 		for i = 1, #cargados do
 			local v = cargados[i] ~= quien and num(uno(cargados[i], LAST)) or 0
@@ -279,6 +290,8 @@ local function vigilar()
 		if #l > 0 then mas.otros = table.concat(l, "; ") end
 		local ok, clic, pag = pcall(elClic)
 		if ok then mas.clic, mas.pag = clic, pag end
+		-- (1.9.1, 27: un botón que aún no pasa por N.Clic: al menos se sabe tras cuál)
+		if not que and ok and clic then que = "tras tocar «" .. tostring(clic) .. "»" end
 		if N.Cargando and N.Cargando() then mas.carga = true end
 		if InCombatLockdown and InCombatLockdown() then mas.pelea = true end
 		anotarTiron(suma, quien, que, mas)

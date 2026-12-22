@@ -92,7 +92,7 @@ local function nodo(padre)
 	b.Orden.Texto:SetPoint("CENTER", b.Orden, "CENTER", 0, 0)
 	b:SetScript("OnEnter", info)
 	b:SetScript("OnLeave", fueraInfo)
-	b:SetScript("OnClick", enlazar)
+	N.Clic(b, enlazar)
 	return b
 end
 

@@ -459,7 +459,7 @@ function P.BotonIcono(padre, icono, tam, globo, alClic, tamGlifo)
 	-- Al apretar, el glifo baja un pixel, como una tecla.
 	b:SetScript("OnMouseDown", function(self) if self:IsEnabled() then self.Icon:SetPoint("CENTER", self, "CENTER", 0, -1) end end)
 	b:SetScript("OnMouseUp", function(self) self.Icon:SetPoint("CENTER", self, "CENTER", 0, 0) end)
-	if alClic then b:SetScript("OnClick", alClic) end
+	if alClic then N.Clic(b, alClic) end
 	return b
 end
 
@@ -545,7 +545,7 @@ function P.Boton(padre, txt, alClic, op)
 	b:SetScript("OnMouseUp", function(self) self.Label:SetPoint("CENTER", self, "CENTER", self.psLabelX or 0, 0) end)
 	b:SetScript("OnEnter", globoPropio)
 	b:SetScript("OnLeave", sinGlobo)
-	if alClic then b:SetScript("OnClick", alClic) end
+	if alClic then N.Clic(b, alClic) end
 	P.TextoBoton(b, txt)
 	return b
 end
@@ -601,7 +601,7 @@ function P.Enlace(padre, txt, alClic, op)
 		self.Line:Hide()
 		sinGlobo(self)
 	end)
-	if alClic then b:SetScript("OnClick", alClic) end
+	if alClic then N.Clic(b, alClic) end
 	P.TextoEnlace(b, txt)
 	return b
 end
@@ -615,7 +615,7 @@ end
 -- Un botón que solo actúa con un segundo clic antes de 3 s.
 function P.Confirmar(b, txt, fn)
 	b.psConfirmText, b.psConfirmFn = txt, fn
-	b:SetScript("OnClick", function(self)
+	N.Clic(b, function(self)
 		local ahora = GetTime()
 		if self.psArmed and ahora - self.psArmed < 3 then
 			self.psArmed = nil
@@ -640,7 +640,7 @@ function P.Casilla(padre, alClic)
 	local c = CreateFrame("CheckButton", nil, padre)
 	c:SetSize(18, 18)
 	Pi.Pintar(c, "checkbox")
-	if alClic then c:SetScript("OnClick", alClic) end
+	if alClic then N.Clic(c, alClic) end
 	return c
 end
 
@@ -1008,7 +1008,7 @@ function P.DetallesFila(fila, op)
 		b.psTip = T("Restablecer valor predeterminado")
 		b:SetScript("OnEnter", function(self) colorear(self.Glyph, "text") globoPropio(self) end)
 		b:SetScript("OnLeave", function(self) colorear(self.Glyph, "textDim") sinGlobo(self) end)
-		b:SetScript("OnClick", function()
+		N.Clic(b, function()
 			local clic = fila:GetScript("OnClick")
 			if clic and P.Prendido(fila) then clic(fila, "RightButton") end
 			b:Hide()
@@ -1144,7 +1144,7 @@ function P.Interruptor(padre, etiqueta, ruta, desc, depende, op)
 	end
 	-- Clic: lo voltea; clic derecho: de fábrica.
 	fila:RegisterForClicks("LeftButtonUp", "RightButtonUp")
-	fila:SetScript("OnClick", function(self, boton)
+	N.Clic(fila, function(self, boton)
 		if not P.Prendido(self) then return end
 		if self.psSet then
 			if boton == "RightButton" then self.psSet(nil) else self.psSet(not valorLlave(self)) end
@@ -1167,7 +1167,7 @@ function P.Llave(padre, get, set, globo)
 	b:SetSize(ANCHO_LLAVE + 8, 24)
 	armarLlave(b, { "CENTER", 0 })
 	b.psGet, b.psTip = get, globo
-	b:SetScript("OnClick", function(self)
+	N.Clic(b, function(self)
 		set(not valorLlave(self))
 		self:Refresh()
 	end)
@@ -1362,7 +1362,7 @@ function P.Deslizador(padre, etiqueta, ruta, lo, hi, paso, formato, desc, depend
 	end)
 	-- Clic derecho en la fila: de fábrica.
 	fila:RegisterForClicks("RightButtonUp")
-	fila:SetScript("OnClick", function(self, boton)
+	N.Clic(fila, function(self, boton)
 		if boton == "RightButton" and P.Prendido(self) then guardarValor(self, nil) end
 	end)
 	fila:SetScript("OnEnter", globoPropio)
@@ -1435,7 +1435,7 @@ local function armarMenu()
 	atrapa:SetFrameStrata("FULLSCREEN_DIALOG")
 	atrapa:SetFrameLevel(1)
 	atrapa:RegisterForClicks("AnyUp")
-	atrapa:SetScript("OnClick", function() P.CerrarMenu() end)
+	N.Clic(atrapa, function() P.CerrarMenu() end)
 	atrapa:Hide()
 	menu = CreateFrame("Frame", "AlfaMenu", UIParent)
 	menu:SetFrameStrata("FULLSCREEN_DIALOG")
@@ -1466,7 +1466,7 @@ local function filaMenu(i)
 	f.Check:SetTexture(K.Medio("check"))
 	f.Check:SetSize(12, 12)
 	f.Check:SetPoint("RIGHT", f, "RIGHT", -10, 0)
-	f:SetScript("OnClick", clicFilaMenu)
+	N.Clic(f, clicFilaMenu)
 	f:SetScript("OnEnter", function(self)
 		if not self.psArmed then pintarFilaMenu(self, true) end
 		if self.psItem and self.psItem.tip then P.Globo(self, "ANCHOR_RIGHT", self.psItem.text, { self.psItem.tip }) end
@@ -1675,11 +1675,11 @@ function P.Desplegable(padre, etiqueta, ruta, opciones, desc, depende, op)
 	colorear(b.Arrow, "textDim")
 	Pi.Pintar(b, "dropdown")
 	b.psRow = fila
-	b:SetScript("OnClick", abrirOpciones)
+	N.Clic(b, abrirOpciones)
 	fila.Button = b
 	hastaControl(fila, b, tomaDesplegable)
 	fila:RegisterForClicks("LeftButtonUp", "RightButtonUp")
-	fila:SetScript("OnClick", function(_, boton)
+	N.Clic(fila, function(_, boton)
 		if boton == "RightButton" then
 			if P.Prendido(fila) then
 				P.CerrarMenu()
@@ -1758,7 +1758,7 @@ function P.Muestra(padre, etiqueta, ruta, desc, op)
 	fila.Note:SetPoint("RIGHT", chip, "LEFT", -8, 0)
 	hastaControl(fila, fila.Note, function(self) return 12 + 34 + 8 + ceil(anchoDe(self.Note)) + 10 end)
 	fila:RegisterForClicks("LeftButtonUp", "RightButtonUp")
-	fila:SetScript("OnClick", function(self, boton)
+	N.Clic(fila, function(self, boton)
 		if not P.Prendido(self) then return end
 		if boton == "RightButton" then N.PonerAjuste(self.psPath, nil) else abrirSelector(self) end
 	end)
@@ -1837,7 +1837,7 @@ function P.Mosaico(padre, icono, titulo, desc, alClic, op)
 		self.Title:SetText(t)
 		colorear(self.Title, t == self.psTitle and "text" or "danger")
 	end
-	if op.confirm then P.Confirmar(b, titulo, alClic) else b:SetScript("OnClick", alClic) end
+	if op.confirm then P.Confirmar(b, titulo, alClic) else N.Clic(b, alClic) end
 	return b
 end
 
@@ -2237,7 +2237,7 @@ local function armarModal()
 	-- La fuerza del velo va en su color (no SetAlpha: en el juego la opacidad
 	-- de una textura es la de su color, y un repintado la dejaba sólida).
 	s.Scrim = colorear(P.Relleno(s, "scrim", "BACKGROUND"), "scrim", VELO_MODAL)
-	s:SetScript("OnClick", function() cerrarModal(false) end)
+	N.Clic(s, function() cerrarModal(false) end)
 	local caja = CreateFrame("Frame", nil, s)
 	caja:SetWidth(ANCHO_MODAL)
 	caja:SetPoint("CENTER", UIParent, "CENTER", 0, 40)

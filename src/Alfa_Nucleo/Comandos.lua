@@ -308,7 +308,7 @@ local function nuevaFila(padre)
 	f.Ayuda:SetPoint("TOPLEFT", f, "TOPLEFT", K.ESP.s + COL, -FILA_PAD)
 	f:SetScript("OnEnter", function(self) self.Fondo:Show() end)
 	f:SetScript("OnLeave", function(self) self.Fondo:Hide() end)
-	f:SetScript("OnClick", alClicFila)
+	N.Clic(f, alClicFila)
 	K.ConInfo(f, function(self)
 		local t = L["Clic: lo dejo escrito en tu chat; pulsa Enter para usarlo."]
 		if Co.SePuedeCorrer(self.alfaNombre) then t = t .. "\n" .. L["Ctrl+clic: lo uso ya."] end

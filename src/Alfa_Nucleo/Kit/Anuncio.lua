@@ -1126,7 +1126,7 @@ local function armar()
 	f.Toque:SetPoint("TOP", C, "TOP", 0, 0)
 	f.Toque:SetSize(200, 120)
 	if f.Toque.RegisterForClicks then f.Toque:RegisterForClicks("LeftButtonUp", "RightButtonUp") end
-	f.Toque:SetScript("OnClick", function(_, boton) tocar(boton) end)
+	N.Clic(f.Toque, function(_, boton) tocar(boton) end)
 	-- 1.4.1 (Toxic: «cualquier cosa se pueda mover»): arrastrar el anuncio lo
 	-- mueve (y lo guarda, como «Acomodar»), sin tener que usar Mayús; soltarlo
 	-- no lo cierra. Nunca en combate.

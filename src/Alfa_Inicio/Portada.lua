@@ -325,7 +325,16 @@ local ui
 
 -- Todo lo que se ve, en una sola firma: si no cambió, no se vuelve a acomodar nada.
 local function leer()
-	local d = { guia = Po.BarraGuia(), casillas = casillas(), ruta = nil, lugares = lugares(), urgentes = Po.Urgentes(), vamos = Po.Vamos() }
+	-- (1.9.1, 25: entre dato y dato, N.Respiro: con un clic, lo que no quepa sigue en el otro cuadro)
+	local d = { guia = Po.BarraGuia() }
+	N.Respiro()
+	d.casillas = casillas()
+	N.Respiro()
+	d.lugares = lugares()
+	d.urgentes = Po.Urgentes()
+	N.Respiro()
+	d.vamos = Po.Vamos()
+	N.Respiro()
 	-- (con algo urgente a la vista, «Cómo voy» espera: la portada cabe sin bajar)
 	while #d.urgentes > 0 and #d.vamos > 0 do d.vamos[#d.vamos] = nil end
 	if #d.casillas > 0 then d.ruta = barraRuta() end
@@ -354,17 +363,24 @@ end
 local function llenar()
 	local d = leer()
 	Po.firma = d.firma
+	N.Respiro()
 	P.franja:Llenar()
+	N.Respiro()
 	P.saludo:Llenar()
+	N.Respiro()
 	ui.vamos:Poner(d.vamos) -- 1.8.2 (35)
 	K.Mostrar(ui.vamos, #d.vamos > 0)
+	N.Respiro()
 	ui.guia:Set(d.guia)
+	N.Respiro()
 	local conCasillas = #d.casillas > 0
 	ui.casillas:Llenar(d.casillas)
 	K.Mostrar(ui.secHacer, conCasillas)
 	K.Mostrar(ui.casillas, conCasillas)
+	N.Respiro()
 	if d.ruta then ui.ruta:Set(d.ruta) end
 	K.Mostrar(ui.ruta, d.ruta ~= nil)
+	N.Respiro()
 	ui.lugares:SetOpciones(d.lugares)
 	for i, o in ipairs(d.lugares) do
 		if o.valor ~= OTRO then K.ConInfo(ui.lugares.botones[i], P.InfoLugar(o.valor)) end
@@ -373,6 +389,7 @@ local function llenar()
 	K.Mostrar(ui.lugares, #d.lugares > 0)
 	local visibles = {}
 	for i, u in ipairs(d.urgentes) do
+		N.Respiro()
 		local b = ui.urgentesPool[i]
 		if not b then
 			b = K.Barra(ui.urgentes)

@@ -199,7 +199,7 @@ local function opcionEstilo(padre, e, sel)
 	o.Texto = K.Texto(o, "nota", "textoSuave")
 	K.Escribir(o.Texto, L[e.texto])
 	o.Marca = K.Icono(o, "ic-exito", 16, "acento")
-	o:SetScript("OnClick", function(self)
+	N.Clic(o, function(self)
 		if K.Estilo() == self.alfaId then return end
 		K.SetEstilo(self.alfaId)
 		if sel.alCambiar then K.Llamar(sel.alCambiar, self.alfaId) end
@@ -237,7 +237,7 @@ function K.SelectorEstilo(padre, opts)
 	local sel = K.Rejilla(padre, { min = opts.min or 220, gap = ESP.base })
 	sel.alCambiar = opts.alCambiar
 	sel.opciones = {}
-	for i, e in ipairs(K.ESTILOS) do sel.opciones[i] = opcionEstilo(sel, e, sel) end
+	for i, e in ipairs(K.ESTILOS) do N.Respiro(true) sel.opciones[i] = opcionEstilo(sel, e, sel) end -- (1.9.1: 24 ms juntas)
 	sel:SetElementos(sel.opciones)
 	function sel:Leer() for _, o in ipairs(self.opciones) do pintarOpcion(o) end end
 	return sel
@@ -286,7 +286,7 @@ function K.SelectorAcento(padre, opts)
 		b.Marca:SetSize(16, 16)
 		b.Marca:SetPoint("CENTER")
 		K.ConInfo(b, L[a.nombre])
-		b:SetScript("OnClick", function(self)
+		N.Clic(b, function(self)
 			if self.alfaId == "clase" then
 				if N.PonerAjuste then N.PonerAjuste("ui.classAccent", true) end
 			else

@@ -1015,7 +1015,7 @@ pintarContador = function()
 			local fn = b.GetScript and b:GetScript(script)
 			if fn then K.Llamar(fn, b, ...) end
 		end
-		c:SetScript("OnClick", function(self)
+		N.Clic(c, function(self)
 			K.OcultarInfo(self)
 			N.VerAvisos()
 		end)
