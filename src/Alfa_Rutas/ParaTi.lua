@@ -308,14 +308,18 @@ local function fila(c, tipo, extra)
 end
 
 -- Lo que va arriba en cada filtro: el peligro, el camino de verdad de las primeras y el corte en Pt.TOPE.
+-- 1.9.1 (30): lo que dijiste que no ni se mira: su lugar es de otra (antes se quedaba el hueco y la lista se vaciaba).
+local ofrece
 local function rematar(lista, desde, nivel, ceder, ordenar)
 	local out = {}
-	for i, f in ipairs(lista) do
-		if i > Pt.MIRAR then break end
-		local c = f.cand
-		f.peligro = peligroDe({ id = f.qid, lvl = f.nivelMision or c.nivel }, c.punto, desde, nivel, ceder)
-		ceder()
-		out[#out + 1] = f
+	for _, f in ipairs(lista) do
+		if #out >= Pt.MIRAR then break end
+		if ofrece(f) then
+			local c = f.cand
+			f.peligro = peligroDe({ id = f.qid, lvl = f.nivelMision or c.nivel }, c.punto, desde, nivel, ceder)
+			ceder()
+			out[#out + 1] = f
+		end
 	end
 	-- (lo de grupo o élite, después: casi nunca es lo primero que conviene a solas)
 	local solas, juntos = {}, {}
@@ -553,12 +557,14 @@ local function sigue(f) return not (f.qid and (I.EnRegistro(f.qid) or I.Hecha(f.
 
 -- 1.8.2 (8): lo que dijiste que no (Rechazos.lua: lejos, difícil, ya no me interesa) no se vuelve a ofrecer.
 local FAMILIA = { mision = "mision", cadena = "mision", mazmorra = "mazmorra", oro = "hacer" }
-local function ofrece(f)
+ofrece = function(f)
 	local Rz = M.Rechazos
 	if not (Rz and Rz.Ofrece) then return true end
-	return Rz.Ofrece({ familia = FAMILIA[f.tipo], clave = f.key or f.irA or f.qid, seg = f.seg, peligro = f.peligro })
+	return Rz.Ofrece({ familia = FAMILIA[f.tipo], clave = f.key or f.irA or f.qid, qid = f.qid, seg = f.seg, peligro = f.peligro })
 end
 local function visible(f) return sigue(f) and ofrece(f) end
+-- 1.9.1 (30): quitaste un plan (Rechazos.lua): la lista se vuelve a llenar la próxima vez que alguien la mire.
+function Pt.AlRechazar() cambio() end
 
 -- «Mazmorras y oro»: lo que ya saben Mazmorras y «¿Qué quieres hacer?» (nada se vuelve a calcular aquí).
 local MAZMORRAS = 3

@@ -2783,3 +2783,5 @@ M.EN["No hay un camino a pie que cerrar desde aquí."] = "There's no walking pat
 -- 1.8.8 (frente mazmorras: «Para ti» con lo que tardas)
 M.EN["unos %s dentro"] = "about %s inside"
 M.EN["tu mejor: %s dentro"] = "your best: %s inside"
+M.EN["Quitaste %d plan"] = "You removed %d plan"
+M.EN["Quitaste %d planes"] = "You removed %d plans"

@@ -1,8 +1,10 @@
 -- Alfa - Rutas: planes que no se tiran (1.8.2, mejora 8). toxic3000 / La Jauría. GPL-3.0.
 --
 -- Toxic, del 12 al 18/12: en Planes tocó «Ya no lo quiero» 5 veces y «Quitar» 2, y el aviso «Plan quitado» se fue
--- solo 2 de 2 (nadie lo leyó). Ahora quitar no avisa: la primera vez que quitas uno de cada clase, Alfa pregunta UNA
--- vez por qué (se puede saltar: un clic fuera o «Mejor no digo») y deja de ofrecerte los parecidos:
+-- solo 2 de 2 (nadie lo leyó). Desde la 1.8.2 quitar no avisa: ahí mismo sale por qué (se puede saltar: un clic fuera o
+-- «Mejor no digo») con su «Deshacer», y Alfa deja de ofrecerte los parecidos. 1.9.1 (30 y 31): sale cada vez (antes, solo
+-- la primera de cada clase: la segunda se quedaba sin «Deshacer» y sin aprender nada), lo que respondes se suma a lo de
+-- antes en vez de borrarlo, y justo lo que quitaste (esa misión, esa mazmorra, esa idea) no vuelve aunque no digas por qué:
 --   lejos       los de esa clase más lejos que el que quitaste (o que Rz.LEJOS, si no se sabía a cuánto estaba);
 --   dificil     los de esa clase con peligro (élite, de grupo, nivel alto); una mazmorra siempre es de grupo;
 --   nointeresa  toda esa clase (de una misión, solo esa misión: las demás no se parecen tanto).
@@ -16,16 +18,17 @@
 --   Rz.DePlantilla(clave) -> familia | nil      de una plantilla de Planes (mazmorra, montura, oficios…)
 --   Rz.AlQuitar(it, op) -> true si preguntó     lo llama EC.Quitar después de quitar; op = { dueno = marco del que
 --       cuelga la pregunta, deshacer = fn, seg = a cuánto estaba }; sin dueño y sin la página de Planes a la vista,
---       no pregunta (se pregunta la próxima vez). Nunca en pelea (K.Menu no se abre en pelea).
---   Rz.Ofrece(o) -> bool      o = { familia, clave?, seg?, peligro? = { elite, grupo, alto } }: ¿se ofrece?
+--       no pregunta (se pregunta la próxima vez); familia y clave: lo de Rz.Familia antes de cerrarlo. Nunca en pelea (K.Menu no se abre en pelea).
+--   Rz.Ofrece(o) -> bool      o = { familia, clave?, qid? (la primera de la cadena), seg?, peligro? = { elite, grupo, alto } }: ¿se ofrece?
 --       Lo leen las ideas de Planes (Pl.Ofrecidas: PaginaPlanes, VistaPlanes, Asistente) y «Para ti» (Pt.Lista).
 --   Rz.SegDe(it, op) -> segundos | nil     a cuánto estaba (lo que decía la flecha si era lo que seguías)
---   Rz.Razon(familia) -> razon | false (la saltaste) | nil (nunca se preguntó)
+--   Rz.Razon(familia) -> razon (la última) | false (la saltaste) | nil (nunca se preguntó)
 --   Rz.Cuenta(dias) -> cuántos de Alfa quitaste en los últimos `dias` (el KPI: la base es la primera semana)
 --   Rz.Olvidar() (el banco)     M.RechazosUI = { menu = las opciones de la última pregunta } (el banco)
 --
--- Lo guardado (por personaje, chico): M.Personaje().rechazos = { f = { [familia] = { r, s, c, t } },
---   n = { ["aaaammdd"] = cuantos } } — r = razón o false, s = segundos de lejos, c = la clave, t = cuándo.
+-- Lo guardado (por personaje, chico): M.Personaje().rechazos = { f = { [familia] = { r, s, d, i, c, t } },
+--   n = { ["aaaammdd"] = cuantos }, q = { ["familia:clave"] = cuándo } } — r = la última razón o false, s = segundos de
+--   lejos, d = difícil, i = ya no me interesa, c = la clave, t = cuándo; q = lo que quitaste (Rz.QUITADOS como mucho).
 
 local ADDON, M = ...
 local L, N = M.L, M.N
@@ -41,6 +44,7 @@ local floor, max = math.floor, math.max
 Rz.DIAS = 30        -- lo que dura un «no» (días)
 Rz.LEJOS = 600      -- «está lejos» sin saber a cuánto estaba: más de 10 min de camino
 Rz.CERCA = 300      -- «está lejos» nunca quita lo que está a menos de esto (5 min)
+Rz.QUITADOS = 30    -- cuántas cosas quitadas se recuerdan una por una
 Rz.CUENTA_DIAS = 35 -- días de la cuenta de quitados (el KPI)
 
 local PLANTILLA = { mazmorra = "mazmorra", montura = "montura", oficios = "oficio", cocinaPesca = "oficio", conseguir = "objeto" }
@@ -63,11 +67,13 @@ local function db()
 	end
 	if type(r.f) ~= "table" then r.f = {} end
 	if type(r.n) ~= "table" then r.n = {} end
+	if type(r.q) ~= "table" then r.q = {} end
 	-- (lo de más de Rz.DIAS días vuelve a ofrecerse; la cuenta guarda Rz.CUENTA_DIAS días)
 	local ya = reloj()
 	for k, x in pairs(r.f) do
 		if type(x) ~= "table" or ya - (tonumber(x.t) or 0) > Rz.DIAS * 86400 then r.f[k] = nil end
 	end
+	for k, t in pairs(r.q) do if ya - (tonumber(t) or 0) > Rz.DIAS * 86400 then r.q[k] = nil end end
 	local dias = {}
 	for k in pairs(r.n) do dias[#dias + 1] = tostring(k) end
 	if #dias > Rz.CUENTA_DIAS then
@@ -106,7 +112,11 @@ function Rz.Familia(it)
 	local id = tostring(it.id or "")
 	local pack, resto = id:match("^([^/]+)/(.+)$")
 	if pack == M.PACK then
-		return ESPECIAL[resto], nil -- (las demás de «mis-rutas» son tus rutas)
+		-- (1.9.1: y de qué misión es, para no volver a ofrecerla; las demás de «mis-rutas» son tus rutas)
+		local q
+		if resto == "desbloquear" then q = tonumber(M.Personaje().desbloqueando)
+		elseif resto == "mision" then q = M.Seguida and M.Seguida.Actual() end
+		return ESPECIAL[resto], q
 	end
 	if M.Oficios and pack == M.Oficios.PACK then return "oficio", id end
 	local G = M.Guias
@@ -127,17 +137,19 @@ end
 
 function Rz.Ofrece(o)
 	if type(o) ~= "table" or not o.familia then return true end
-	local x = db().f[o.familia]
+	local r = db()
+	if o.clave and r.q[o.familia .. ":" .. tostring(o.clave)] then return false end -- (1.9.1: justo lo que quitaste)
+	if o.qid and r.q[o.familia .. ":" .. tostring(o.qid)] then return false end -- (o la cadena que empieza con ella)
+	local x = r.f[o.familia]
 	if type(x) ~= "table" or not x.r then return true end
-	if x.r == "nointeresa" then
-		if o.familia == "mision" then return not (x.c and o.clave and tostring(x.c) == tostring(o.clave)) end
-		return false
+	if x.i or x.r == "nointeresa" then
+		if o.familia ~= "mision" then return false end
+		if x.c and o.clave and tostring(x.c) == tostring(o.clave) then return false end
 	end
-	if x.r == "dificil" then return not conPeligro(o) end
-	if x.r == "lejos" then
+	if (x.d or x.r == "dificil") and conPeligro(o) then return false end
+	if x.s or x.r == "lejos" then
 		local seg = tonumber(o.seg)
-		if not seg then return true end
-		return seg <= max(Rz.CERCA, tonumber(x.s) or Rz.LEJOS)
+		if seg and seg > max(Rz.CERCA, tonumber(x.s) or Rz.LEJOS) then return false end
 	end
 	return true
 end
@@ -167,9 +179,26 @@ local function anotar(familia, clave, razon, seg)
 		x = {}
 		db().f[familia] = x
 	end
-	x.r, x.c, x.t = razon or false, clave, reloj()
-	-- (de «lejos»: lo más cerca que te quedó lejos)
-	if razon == "lejos" and seg then x.s = floor(seg) else x.s = nil end
+	-- (1.9.1: una razón nueva no borra la de antes; de «lejos», lo más cerca que te quedó lejos)
+	x.r, x.c, x.t = razon or x.r or false, clave, reloj()
+	if razon == "lejos" then
+		seg = floor(tonumber(seg) or Rz.LEJOS)
+		x.s = x.s and math.min(x.s, seg) or seg
+	elseif razon == "dificil" then x.d = true
+	elseif razon == "nointeresa" then x.i = true end
+end
+
+-- 1.9.1 (30): justo lo que quitaste, para no volver a ofrecerlo (si == false: «Deshacer»).
+local function recordar(familia, clave, si)
+	if clave == nil then return end
+	local q = db().q
+	q[familia .. ":" .. tostring(clave)] = si ~= false and reloj() or nil
+	local n, vieja = 0, nil
+	for k, t in pairs(q) do
+		n = n + 1
+		if not vieja or t < q[vieja] or (t == q[vieja] and k < vieja) then vieja = k end
+	end
+	if n > Rz.QUITADOS then q[vieja] = nil end
 end
 
 local function contar(d)
@@ -177,6 +206,7 @@ local function contar(d)
 	local k = hoy()
 	r.n[k] = max(0, (tonumber(r.n[k]) or 0) + d)
 	if r.n[k] == 0 then r.n[k] = nil end
+	db() -- (y lo de más días se va)
 end
 
 -- A cuánto estaba lo que quitas: lo que dice la flecha si era lo que seguías.
@@ -190,6 +220,11 @@ function Rz.SegDe(it, op)
 	return nil
 end
 
+local function parati()
+	local Pt = M.ParaTi
+	if Pt and Pt.AlRechazar then Pt.AlRechazar() end -- (avisa con PARATI)
+end
+
 local function anclaPlanes()
 	local ui = M.PlanesUI
 	local s = ui and ui.secAhora
@@ -199,10 +234,12 @@ end
 
 function Rz.AlQuitar(it, op)
 	op = type(op) == "table" and op or {}
-	local familia, clave = Rz.Familia(it)
+	local familia, clave = op.familia, op.clave
+	if not familia then familia, clave = Rz.Familia(it) end
 	if not familia then return false end
 	contar(1)
-	if db().f[familia] ~= nil then return false end -- (ya se preguntó por esta clase)
+	recordar(familia, clave)
+	parati()
 	local dueno = op.dueno
 	if not (dueno and dueno.IsVisible and dueno:IsVisible()) then dueno = anclaPlanes() end
 	if not dueno or enCombate() or not (K and K.Menu) then return false end
@@ -217,21 +254,39 @@ function Rz.AlQuitar(it, op)
 	}
 	if deshacer then opciones[#opciones + 1] = { valor = "deshacer", texto = L["Deshacer"], icono = "ic-flecha" } end
 	opciones[#opciones + 1] = { valor = "saltar", texto = L["Mejor no digo"] }
-	-- (se pregunta una vez: cerrar la pregunta con un clic fuera cuenta como saltarla)
+	-- (cerrar la pregunta con un clic fuera cuenta como saltarla; «Deshacer» deja lo aprendido como estaba)
+	local antes = db().f[familia]
+	local copia
+	if antes then
+		copia = {}
+		for k, v in pairs(antes) do copia[k] = v end
+	end
 	anotar(familia, clave, false)
 	M.RechazosUI.menu, M.RechazosUI.familia = opciones, familia
 	K.Menu(dueno, opciones, nil, function(v)
 		if v == "deshacer" then
-			db().f[familia] = nil
+			db().f[familia] = copia
+			recordar(familia, clave, false)
 			contar(-1)
+			parati()
 			if deshacer then deshacer() end
 		elseif v == "lejos" or v == "dificil" or v == "nointeresa" then
 			anotar(familia, clave, v, seg)
 			if N.Uso and N.Uso.Anotar then N.Uso.Anotar("planes", "porque." .. v) end
-			M.Avisar("PARATI")
+			parati()
 			M.Avisar("PLAN_AVANCE")
 		end
 	end, 220)
+	return true
+end
+
+-- 1.9.1 (31): «Deshacer» ahí mismo, sin aviso (quitar varios de una vez). -> true si salió
+function Rz.MenuDeshacer(titulo, deshacer)
+	local dueno = anclaPlanes()
+	if not dueno or enCombate() or not (K and K.Menu) then return false end
+	local opciones = { { valor = "titulo", texto = titulo, apagada = true }, { valor = "deshacer", texto = L["Deshacer"], icono = "ic-flecha" } }
+	M.RechazosUI.menu, M.RechazosUI.familia = opciones, nil
+	K.Menu(dueno, opciones, nil, function(v) if v == "deshacer" then deshacer() end end, 220)
 	return true
 end
 
