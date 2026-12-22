@@ -332,24 +332,37 @@ def medir(tope: int = CORTA) -> int:
     """1.9.1 (45): las líneas que corren de verdad, con muchas escenas a la vez (antes, las 3 de tools/bateria.py). Cada
     escena escribe su propio archivo y se juntan al final (dos procesos en el mismo se pisaban)."""
     import concurrent.futures as cf
-    import shutil
+    import hashlib
     import time
     sys.path.insert(0, str(RAIZ / "tools"))
     import prueba
     escenas = elegir_escenas(tope)
-    d = pathlib.Path(tempfile.mkdtemp(prefix="alfa_lineas_"))
+    # Lo medido se guarda por escena y se reusa mientras no cambien ni el armado ni la escena: si se corta, sigue donde iba.
+    # Con el gancho de líneas cada escena tarda de 2 a 4 veces más: aquí (y solo aquí) tiene más tiempo que en prueba.py.
+    banco = RAIZ / "tools" / "banco"
+    base = hashlib.sha1()
+    for f in sorted(prueba.DIST.rglob("*.lua")) + sorted(x for x in banco.iterdir() if x.suffix in (".lua", ".py") and not x.name.startswith("prueba_")):
+        base.update(f.name.encode() + f.read_bytes())
+    d = pathlib.Path(tempfile.gettempdir()) / "alfa_cobertura"
+    d.mkdir(exist_ok=True)
+    prueba.TOPE_S = max(prueba.TOPE_S, 900)
     inicio = time.time()
-    try:
-        def una(k_e):
-            k, e = k_e
-            r = d / f"{k}.json"
-            _, cortado = prueba.correr(e, {"BANCO_COBERTURA": str(r)})
-            return e if (cortado or not r.exists()) else None
-        with cf.ThreadPoolExecutor(prueba.hilos()) as ex:
-            sin = [e for e in ex.map(una, enumerate(escenas)) if e]
-        lineas = por_lineas(RAIZ, cargar_golpes(sorted(d.glob("*.json"))))
-    finally:
-        shutil.rmtree(d, ignore_errors=True)
+
+    def una(e):
+        r = d / (hashlib.sha1(base.digest() + e.encode() + (banco / e).read_bytes()).hexdigest() + ".json")
+        if not r.exists():
+            tmp = r.with_suffix(".tmp")
+            tmp.unlink(missing_ok=True)
+            _, cortado = prueba.correr(e, {"BANCO_COBERTURA": str(tmp)})
+            if cortado or not tmp.exists():
+                return e, None
+            tmp.replace(r)
+        print(f"  medida {e} ({time.time() - inicio:.0f} s)", flush=True)
+        return e, r
+    with cf.ThreadPoolExecutor(prueba.hilos()) as ex:
+        res = list(ex.map(una, escenas))
+    sin = [e for e, r in res if not r]
+    lineas = por_lineas(RAIZ, cargar_golpes([r for _, r in res if r]))
     total, corr = sum(x["lineas"] for x in lineas.values()), sum(x["corridas"] for x in lineas.values())
     for m, x in sorted(lineas.items(), key=lambda q: q[1]["corridas"] / max(q[1]["lineas"], 1)):
         if x["lineas"]:

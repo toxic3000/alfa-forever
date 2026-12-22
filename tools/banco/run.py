@@ -129,14 +129,18 @@ def main_una() -> int:
           local sethook, getinfo = debug.sethook, debug.getinfo
           COBERTURA = {}
           local C = COBERTURA
+          -- 1.9.1 (45): se recuerda de qué archivo es cada función (preguntar el texto en cada línea era lo caro).
+          local de = setmetatable({}, { __mode = "k" })
           local function gancho(_, linea)
-            local info = getinfo(2, "S")
-            local s = info and info.source
-            if s and s:sub(2, 5) == "Alfa" then
-              local t = C[s]
-              if not t then t = {} C[s] = t end
-              t[linea] = true
+            local f = getinfo(2, "f").func
+            local t = de[f]
+            if t == nil then
+              local s = getinfo(2, "S").source
+              t = false
+              if s and s:sub(2, 5) == "Alfa" then t = C[s] if not t then t = {} C[s] = t end end
+              de[f] = t
             end
+            if t then t[linea] = true end
           end
           sethook(gancho, "l")
           local crear = coroutine.create
