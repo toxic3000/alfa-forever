@@ -120,7 +120,7 @@ Pruebas que lo usan (69): `prueba_187_comerciante_sin_repetir.lua`, `prueba_187_
 - `Uso.lua` — tus bolsas por uso 1.4.3 (52)
 - `Ventana.lua` — las ventanas de bolsas y de banco
 
-### `src/Alfa_Builds/` — 27 archivos. 11.413 líneas
+### `src/Alfa_Builds/` — 27 archivos. 11.416 líneas
 Pruebas que lo usan (29): `prueba_177_talentos_barra.lua`, `prueba_177_talentos_clase.lua`, `prueba_177_talentos_oficio.lua`, `prueba_177_talentos_pagina.lua`, `prueba_179_errores_talentos.lua`, `prueba_183_macros_clase.lua`, `prueba_191_cubre_datos.lua`, `prueba_191_equipo_basura.lua` y más
 
 - `Arbol.lua` — el árbol de talentos real del juego
@@ -332,7 +332,7 @@ Pruebas que lo usan (30): `prueba_150_comodidades.lua`, `prueba_150_final.lua`, 
 - `Fuentes.lua` — armado por tools/datos.py desde VMaNGOS (GPL-2.0 o posterior) y CMaNGOS Classic-DB (); ver LEEME.md. No se edita a mano. Solo números: los nombres los da el…
 - `Indices.lua` — armado por tools/datos.py desde VMaNGOS (GPL-2.0 o posterior) y CMaNGOS Classic-DB (); ver LEEME.md. No se edita a mano. Solo números: los nombres los da el…
 
-### `src/Alfa_Enciclopedia/` — 21 archivos. 14.198 líneas
+### `src/Alfa_Enciclopedia/` — 21 archivos. 14.197 líneas
 Pruebas que lo usan (50): `prueba_181_datos_cadena.lua`, `prueba_181_datos_ficha.lua`, `prueba_183_valor_enemigo.lua`, `prueba_184_botin_zona.lua`, `prueba_184_enciclopedia.lua`, `prueba_189_enciclopedia.lua`, `prueba_191_cubre_datos.lua`, `prueba_191_ficha.lua` y más
 
 - `Base.lua` — lo común
@@ -752,7 +752,7 @@ Pruebas que lo usan (35): `prueba_157_memoria.lua`, `prueba_170_valor.lua`, `pru
 
 - `BaseAlfa.lua` — los puntos de la base de nodos propia (1.4.7; 1.5.0 a pedido)
 
-### `src/Alfa_Rutas/` — 107 archivos. 55.404 líneas
+### `src/Alfa_Rutas/` — 107 archivos. 55.406 líneas
 Pruebas que lo usan (164): `prueba_191_cubre_datos.lua`, `prueba_191_cubre_mundo.lua`, `prueba_191_entrar_cuadros.lua`, `prueba_191_otro_lado.lua`, `prueba_botones.lua`, `prueba_humedales.lua`, `prueba_letras.lua`, `prueba_rutas.lua` y más
 
 - `Ajustar.lua` — «Tu ruta» se acomoda sola (1.7.0, R3 y R4)
@@ -950,7 +950,7 @@ Pruebas que lo usan (6): `prueba_132_hoy.lua`, `prueba_137_oficios.lua`, `prueba
 - `Textos.lua` — textos en inglés para clientes que no son esMX/esES El español es el idioma principal
 - `Ventana.lua` — la ventana
 
-### `motor/Alfa/Base/` — 13 archivos. 3.174 líneas
+### `motor/Alfa/Base/` — 13 archivos. 3.176 líneas
 
 - `Ajustes.lua` — los ajustes de Alfa en AlfaDB.settings (1.4.7)
 - `Base.lua` — la base propia de Alfa (1.4.7), sin Polestar
@@ -1009,7 +1009,7 @@ Pruebas que lo usan (6): `prueba_132_hoy.lua`, `prueba_137_oficios.lua`, `prueba
 - `Options.lua` — La ventana principal de Alfa (docs/INTERFAZ.md). Basada en la ventana de opciones de Polestar (, The Polestar authors); reescrita por Arriba, en el armazon…
 - `Teclas.lua` — los atajos de teclado del addon Alfa
 
-### `motor/Alfa/Viaje/` — 19 archivos. 12.326 líneas
+### `motor/Alfa/Viaje/` — 19 archivos. 12.327 líneas
 
 - `Aprende.lua` — lo que Alfa aprende del juego al viajar (1.4.9)
 - `Atorado.lua` — atorado, otro camino (1.8.0)

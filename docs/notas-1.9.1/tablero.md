@@ -37,7 +37,7 @@ Se regenera solo con `python -I tools/cobertura.py` (y con cada `tools/prueba.py
 | Alfa_Bienvenida | 135 | prueba_rutas.lua |
 | motor/Viaje | 156 | prueba_botones.lua |
 | Alfa_Rutas | 189 | prueba_rutas.lua |
-| Alfa_Datos | 244 | prueba_nucleo.lua |
+| Alfa_Datos | 245 | prueba_nucleo.lua |
 | Alfa_Nucleo | 689 | prueba_rutas.lua |
 
 Módulos con menos de 3 escenas: 4 de 33: motor/Core, motor/Interfaz, motor/Media, motor/Quests.

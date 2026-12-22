@@ -535,13 +535,12 @@ end
 local pendientes, nPend = {}, 0
 local function pasoEtiquetas()
 	return function()
-		local hechas = 0
 		for id in pairs(pendientes) do
 			pendientes[id] = nil
 			nPend = nPend - 1
 			O.Resumen(id)
-			hechas = hechas + 1
-			if hechas % 2 == 0 and not M.Sigue() then return next(pendientes) == nil end
+			-- (1.9.1: se pregunta en cada uno: el agua de manantial, con cientos de vendedores, cuesta 7 ms ella sola)
+			if not M.Sigue() then return next(pendientes) == nil end
 		end
 		nPend = 0
 		return true

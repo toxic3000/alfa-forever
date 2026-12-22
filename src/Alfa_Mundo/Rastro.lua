@@ -519,11 +519,11 @@ function Ra.AnotarCaida()
 	if N.SiJuego(UnitOnTaxi, "player") then return false end
 	local c, x, y = yo()
 	if not c then return false end
+	local s = semana() -- (1.9.1: antes de anotar la de hoy: la primera vez copia las de hoy, y esta entraba dos veces)
 	local lista = Ra.Caidas()
 	lista[#lista + 1] = { c, floor(x + 0.5), floor(y + 0.5), minutoDelDia() }
 	while #lista > Ra.TOPE_CAIDAS do table.remove(lista, 1) end
 	-- 1.8.2 (38): y en la semana, con el KPI (¿ya habías caído aquí?)
-	local s = semana()
 	local ya = false
 	for _, l in ipairs(Ra.LugaresDeCaida()) do
 		if l.c == c and (l.x - x) ^ 2 + (l.y - y) ^ 2 <= Ra.JUNTAS ^ 2 then ya = true break end
