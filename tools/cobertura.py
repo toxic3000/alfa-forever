@@ -15,6 +15,7 @@ comentarios, sin líneas que solo cierran), y los paquetes de datos (guías, sen
 
 Uso:
   python -I tools/cobertura.py            escribe el tablero y lo resume
+  python -I tools/cobertura.py --medir [n]  cuántas líneas corren de verdad con n escenas (de fábrica 60)
   python -I tools/cobertura.py --prueba   autoprueba con un banco de mentira
 """
 from __future__ import annotations
@@ -305,10 +306,60 @@ def autoprueba() -> int:
     return 1 if malas else 0
 
 
+def elegir_escenas(tope: int, banco: pathlib.Path | None = None) -> list[str]:
+    """Las escenas para medir: por turnos, las más nuevas que nombran a cada módulo (así ninguno se queda sin las suyas)."""
+    banco = banco or RAIZ / "tools" / "banco"
+    por_mod, _ = cuenta_escenas(banco, modulos(RAIZ))
+    colas = [list(reversed(e)) for _, e in sorted(por_mod.items(), key=lambda x: len(x[1]))]
+    out: list[str] = []
+    while len(out) < tope and any(colas):
+        for c in colas:
+            while c:
+                e = c.pop(0)
+                if e not in out:
+                    out.append(e)
+                    break
+    return out[:tope]
+
+
+def medir(tope: int = 60) -> int:
+    """1.9.1 (45): las líneas que corren de verdad, con muchas escenas a la vez (antes, las 3 de tools/bateria.py). Cada
+    escena escribe su propio archivo y se juntan al final (dos procesos en el mismo se pisaban)."""
+    import concurrent.futures as cf
+    import shutil
+    import time
+    sys.path.insert(0, str(RAIZ / "tools"))
+    import prueba
+    escenas = elegir_escenas(tope)
+    d = pathlib.Path(tempfile.mkdtemp(prefix="alfa_lineas_"))
+    inicio = time.time()
+    try:
+        def una(k_e):
+            k, e = k_e
+            r = d / f"{k}.json"
+            _, cortado = prueba.correr(e, {"BANCO_COBERTURA": str(r)})
+            return e if (cortado or not r.exists()) else None
+        with cf.ThreadPoolExecutor(prueba.hilos()) as ex:
+            sin = [e for e in ex.map(una, enumerate(escenas)) if e]
+        lineas = por_lineas(RAIZ, cargar_golpes(sorted(d.glob("*.json"))))
+    finally:
+        shutil.rmtree(d, ignore_errors=True)
+    total, corr = sum(x["lineas"] for x in lineas.values()), sum(x["corridas"] for x in lineas.values())
+    for m, x in sorted(lineas.items(), key=lambda q: q[1]["corridas"] / max(q[1]["lineas"], 1)):
+        if x["lineas"]:
+            print(f"  {100 * x['corridas'] / x['lineas']:3.0f} %  {m}: {x['corridas']} de {x['lineas']}")
+    print(f"COBERTURA: {100 * corr / max(total, 1):.1f} % ({corr} de {total} líneas) con {len(escenas) - len(sin)} escenas, "
+          f"{time.time() - inicio:.0f} s" + (f"; sin medir: {', '.join(sin)}" if sin else ""))
+    return 0
+
+
 def main() -> int:
     sys.stdout.reconfigure(encoding="utf-8", errors="backslashreplace")
     if "--prueba" in sys.argv:
         return autoprueba()
+    if "--medir" in sys.argv:
+        n = next((int(a) for a in sys.argv[1:] if a.isdigit()), 60)
+        return medir(n)
     print("\n".join(lineas_para_prueba()))
     return 0
 

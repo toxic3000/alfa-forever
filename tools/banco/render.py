@@ -563,7 +563,11 @@ def render(entries, rect, out_path, fonts_dir, scale=1.25):
                 px1, py1 = px0 + e["pw"] * scale, py0 + e["ph"] * scale
                 ty0 = ty - total
                 hol, holv = 2 * scale, 5 * scale
-                if e["pw"] > 8 and e["ph"] > 8 and (caja_texto[0] < px0 - hol or caja_texto[1] > px1 + hol
+                # (1.9.1, 50: el contador de un punto del mapa —hasta 3 cifras sobre un punto de 22 px o menos, que empieza
+                # adentro— va montado en su esquina a propósito; todo lo demás se sigue marcando)
+                contador = (plain(text).isdigit() and len(plain(text)) <= 3 and max(e["pw"], e["ph"]) <= 22
+                            and px0 <= caja_texto[0] <= px1 and py0 <= (ty0 + ty) / 2 <= py1)
+                if not contador and e["pw"] > 8 and e["ph"] > 8 and (caja_texto[0] < px0 - hol or caja_texto[1] > px1 + hol
                                                      or ty0 < py0 - holv or ty > py1 + holv):
                     SALEN.append((out_path.stem if hasattr(out_path, "stem") else str(out_path), plain(text)[:90]))
     restaurar()
