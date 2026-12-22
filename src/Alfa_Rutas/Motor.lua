@@ -413,7 +413,9 @@ local function cambio(id)
 	P.Olvidar()
 	N.Emitir("ALFA_GUIA", id)
 	N.Emitir("ALFA_GUIA_PESTANAS")
-	P.Pedir(true)
+	-- 1.9.1 (15): casi siempre quien oye «ALFA_GUIA» ya la hizo evaluar (P.Olvidar la dejó sin nada): otra evaluación
+	-- entera, recién hecha, daba lo mismo. Solo si nadie la miró o algo cambió desde entonces.
+	P.Evaluar()
 end
 
 function G.Pestanas()
@@ -475,14 +477,16 @@ function G.AbrirPestana(id, activar, en)
 end
 
 function G.Abrir(id)
+	-- los datos de Alfa (lugares, quién da cada misión) se cargan ahora, fuera de combate
+	-- (1.9.1, 15: antes de abrirla: así se evalúa una vez, ya con ellos)
+	local AD = rawget(_G, "AlfaDatos")
+	if AD and AD.Cargar and not enCombate() then pcall(AD.Cargar) end
+	local evaluada = P.ev and P.ev.gen
 	local i, motivo = G.AbrirPestana(id, true)
 	if i then
 		local g = P.DeGuia(id, true)
 		g.vista = nil
-		-- los datos de Alfa (lugares, quién da cada misión) se cargan ahora, fuera de combate
-		local AD = rawget(_G, "AlfaDatos")
-		if AD and AD.Cargar and not enCombate() then pcall(AD.Cargar) end
-		P.Pedir(true)
+		if P.ev and P.ev.gen ~= evaluada then P.Evaluar() else P.Pedir(true) end
 	elseif motivo == "combate" then
 		-- 1.5.0 (serie de pruebas, escenario 4): lo que espera a la pelea es abrirla entera
 		-- (con los datos de Alfa y la flecha), no solo su pestaña (la misma clave la reemplaza).

@@ -57,7 +57,8 @@ local function medido(fn) return B.Medido(fn, "temporizador", (B.AlLento or B.Al
 -- eso: vencen todos a la vez): 118 ms en el juego, y ninguno pasaba solo de 24. Ahora, en los primeros ENTRADA s, un
 -- temporizador que vence en un cuadro que ya gastó TOPE ms espera su turno en el que sigue. En orden: el que llegó
 -- antes, antes. Nadie espera más de TARDE s. En pelea no se reparte nada.
---   B.AbrirEntrada()        (Eventos.lua: con PLAYER_LOGIN y PLAYER_ENTERING_WORLD)
+--   B.AbrirEntrada(seg)     (Eventos.lua: con PLAYER_LOGIN y PLAYER_ENTERING_WORLD; Seguida.lua, 1 s: al entregar la
+--                           misión que sigues también vence todo junto: volver a tu guía, el recuadro y el mapa)
 --   B.EnEntrada() -> bool   ¿se está repartiendo?
 --   B.SumarCuadro(ms)       lo que otro (los eventos) gastó en este cuadro
 ---------------------------------------------------------------------------
@@ -77,7 +78,10 @@ local function alDia(evento)
 	deEventos = evento or false
 	return t
 end
-function B.AbrirEntrada() hasta = ahora() + ENTRADA end
+function B.AbrirEntrada(seg)
+	local h = ahora() + (seg or ENTRADA)
+	if h > hasta then hasta = h end
+end
 function B.EnEntrada()
 	return ahora() < hasta and not (InCombatLockdown and InCombatLockdown())
 end
@@ -156,4 +160,4 @@ function B.PorPedazos(fn)
 	end)
 end
 
-B.Publicar("Despues", "Temporizador", "PorPedazos")
+B.Publicar("Despues", "Temporizador", "PorPedazos", "AbrirEntrada")

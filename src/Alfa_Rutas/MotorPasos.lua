@@ -1161,7 +1161,10 @@ function P.Evaluar()
 	local metasVivo = vivo ~= nil and vivo == antes and vivoMetas ~= ev.vivoMetas
 	ev.vivoMetas = vivoMetas
 	if P.Flecha and (vivo ~= antes or primera or cambio or metasVivo or gd ~= ev.diario or P.flechaSucia) then
-		ev.diario, P.flechaSucia = gd, nil
+		ev.diario = gd
+		-- 1.9.1 (15): quien cambia de guía sin que nadie espere (Seguida.lua) la pide para el cuadro que sigue
+		if P.flechaLuego then P.flechaSucia = true return end
+		P.flechaSucia = nil
 		P.Flecha()
 	end
 end
