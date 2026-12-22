@@ -463,7 +463,7 @@ local function filaFicha(padre)
 		Cu.Salir(self)
 		K.OcultarInfo(self)
 	end)
-	r:SetScript("OnClick", function(self, boton)
+	N.Clic(r, function(self, boton)
 		local d = self.dato
 		if not d then return end
 		-- Clic derecho en un objeto: su menú (comparar, guiar, la lista de compras, vincular).
@@ -568,7 +568,7 @@ local function bloqueSeccion(pila)
 	b.Plegar:SetPoint("BOTTOMLEFT", b.Seccion, "BOTTOMLEFT", 8, 0)
 	b.Plegar:SetWidth(120)
 	b.Plegar:RegisterForClicks("LeftButtonUp")
-	b.Plegar:SetScript("OnClick", function()
+	N.Clic(b.Plegar, function()
 		local s, clave = b.alfaS, b.alfaClave
 		if not s then return end
 		local p = plegadas()
@@ -598,7 +598,7 @@ local function bloqueSeccion(pila)
 		b.Otra.Texto:SetPoint("TOPLEFT", b.Otra, "TOPLEFT", 0, 0)
 		b.Otra:SetScript("OnEnter", function(self) K.ColorTexto(self.Texto, "texto") end)
 		b.Otra:SetScript("OnLeave", function(self) K.ColorTexto(self.Texto, "textoTenue") end)
-		b.Otra:SetScript("OnClick", function(self)
+		N.Clic(b.Otra, function(self)
 			local o = b.alfaS and b.alfaS.otra
 			if not (o and o.alClic) then return end
 			N.Intentar("enciclopedia.otraForma", o.alClic)
@@ -639,6 +639,7 @@ local function bloqueSeccion(pila)
 			self.filas[i] = r
 			r:Set(s.filas[i])
 			r:Show()
+			N.Respiro()
 		end
 		for i = m + 1, #self.filas do self.filas[i]:Hide() self.filas[i].dato = nil end
 		self.alfaN = m
@@ -818,9 +819,45 @@ local function notaBloque()
 	return B.nota
 end
 
+-- 1.9.1 (26): abrir la ficha de un personaje paraba el juego 36 ms y la de un objeto 31: buscar lo suyo, armar sus renglones
+-- y acomodarlos iba en un solo cuadro (y al abrirla desde fuera, además, los filtros y otra vez la ficha de antes). Ahora va
+-- por partes, a V.TOPE_FICHA ms por cuadro; mientras se arma no se ve a medias. Si cabe en el cuadro, todo queda como antes.
+-- Una cosa a la vez: quien toque la ficha o los filtros con algo a medias, primero lo termina.
+V.TOPE_FICHA = 6
+local trabajo
+local function terminar()
+	local t = trabajo
+	if t and not t.acabado and not N.EnTrabajo() then t:Terminar() end
+end
+V.TerminarFicha = terminar
+-- fn por partes; alFin(tarde) al acabar (tarde = no cupo en este cuadro); alPausar() cada vez que suelta el cuadro
+local function porCuadros(fn, alFin, alPausar)
+	if N.EnTrabajo() then fn() if alFin then alFin(false) end return end
+	terminar()
+	local esperados, tarde = nil, false
+	local j = N.EnPedazos(fn, { tope = V.TOPE_FICHA,
+		alSeguir = function() if tarde then M.esperados = esperados end end, -- (los nombres que espera esta ficha, no los de otra)
+		alPausar = function()
+			esperados, M.esperados = M.esperados, nil
+			tarde = true
+			if alPausar then alPausar() end
+		end,
+		alAcabar = function() 
+			trabajo = nil
+			if alFin then alFin(tarde) end
+			if est.rehacer then
+				est.rehacer = nil
+				N.Despues(0, function() if rehacerFichaActual then rehacerFichaActual() end end)
+			end
+		end })
+	trabajo = not j.acabado and j or nil
+end
+
 local function pintarFicha(f, conVolver)
 	B.cab:Set(f, conVolver)
+	N.Respiro()
 	B.acc:Set(f)
+	N.Respiro()
 	local hayAcciones = false
 	for _, bt in ipairs(B.acc.lista) do if bt:IsShown() then hayAcciones = true end end
 	K.Mostrar(B.acc, hayAcciones)
@@ -833,11 +870,13 @@ local function pintarFicha(f, conVolver)
 	K.Mostrar(B.mejor, f.mejor ~= nil)
 	if f.datos and #f.datos.filas > 0 then B.datos:Set(f.datos) end
 	K.Mostrar(B.datos, f.datos ~= nil and #f.datos.filas > 0)
+	N.Respiro()
 	local clave = f.kind .. ":" .. tostring(f.id)
 	for i, s in ipairs(f.secciones) do
 		local b = seccionN(i)
 		b:Set(s, clave .. ":" .. s.clave)
 		K.Mostrar(b, true)
+		N.Respiro()
 	end
 	for i = #f.secciones + 1, #B.secciones do K.Mostrar(B.secciones[i], false) end
 	local arriba, abajo = {}, {}
@@ -879,7 +918,7 @@ end
 -- 1.7.2: la ficha, y los nombres que el juego aún no le dijo (al llegar, se rehace: M.alNombreFicha).
 local function construir(kind, id)
 	M.esperados = {}
-	local ok, f = pcall(F.Construir, kind, id)
+	local ok, f = N.LlamarCediendo(F.Construir, kind, id) -- (pcall que deja parar: Fichas.lua suelta el cuadro entre sección y sección)
 	est.esperaNombres, M.esperados = M.esperados, nil
 	return ok, f
 end
@@ -887,7 +926,6 @@ end
 -- Lo que la ListaFicha llama al elegir: un número (una fila del catálogo) o
 -- { kind, id, nav, atras } (desde otra ficha o desde fuera).
 local function llenarFicha(pila, dato)
-	armarBloques(pila)
 	local kind, id
 	if type(dato) == "number" then
 		local c = Cat.Col(est.tipo)
@@ -899,30 +937,54 @@ local function llenarFicha(pila, dato)
 		if not dato.nav then est.pila = {} end
 	end
 	if not (kind and id) then return end
-	local ok, f = construir(kind, id)
-	if not ok then
-		N.Error(f)
-		f = nil
+	-- (1.9.1: la que se abrió desde fuera y que la lista elige un instante después: ya está a la vista)
+	local r = est.recien
+	est.recien = nil
+	if r and r.kind == kind and r.id == id and not (type(dato) == "table" and dato.nav) then
+		ui.lf.alfaIgual = true
+		return
 	end
-	if not f then
-		f = { kind = kind, id = id, titulo = M.Nombre(kind, id), sobre = L["Sin datos"], insignias = {}, secciones = {}, acciones = {},
-			icono = { ic = "ic-info", tono = "neutro" }, nota = L["Alfa no tiene datos de esto todavía."] }
-	end
-	est.actual = { kind = kind, id = id }
-	est.ficha = f
-	pintarFicha(f, #est.pila > 0)
-	recordar(kind, id)
+	terminar()
+	porCuadros(function()
+		armarBloques(pila)
+		N.Respiro()
+		local ok, f = construir(kind, id)
+		if not ok then
+			N.Error(f)
+			f = nil
+		end
+		if not f then
+			f = { kind = kind, id = id, titulo = M.Nombre(kind, id), sobre = L["Sin datos"], insignias = {}, secciones = {}, acciones = {},
+				icono = { ic = "ic-info", tono = "neutro" }, nota = L["Alfa no tiene datos de esto todavía."] }
+		end
+		est.actual = { kind = kind, id = id }
+		est.ficha = f
+		N.Respiro()
+		pintarFicha(f, #est.pila > 0)
+		recordar(kind, id)
+	end, function(tarde)
+		if not tarde then return end
+		pila:SetAlpha(1)
+		ui.lf:RehacerFicha()
+		ui.lf.FichaDesp:IrArriba()
+	end, function() pila:SetAlpha(0) end)
 end
 
 -- Rehace la ficha a la vista (algo terminó de prepararse), sin moverla.
 rehacerFichaActual = function()
 	if not (v and v:IsShown() and est.actual and B.cab) then return end
+	-- (con una ficha a medio armar, espera a que acabe: no la obliga a acabar de golpe)
+	if trabajo and not trabajo.acabado then est.rehacer = true return end
 	local a = est.actual
-	local ok, f = construir(a.kind, a.id)
-	if not (ok and f) then return end
-	est.ficha = f
-	pintarFicha(f, #est.pila > 0)
-	ui.lf:RehacerFicha()
+	porCuadros(function()
+		local ok, f = construir(a.kind, a.id)
+		if not (ok and f) or est.actual ~= a then return end
+		est.ficha = f
+		N.Respiro()
+		pintarFicha(f, #est.pila > 0)
+		N.Respiro()
+		ui.lf:RehacerFicha()
+	end)
 end
 
 ---------------------------------------------------------------------------
@@ -1607,7 +1669,7 @@ local function filtroZona(tipo, ancho, alCambiar, opcionesDe)
 	d = desplegable(tipo, "zona", {}, ancho, alCambiar)
 	ponerOpciones(false)
 	local abrir = d:GetScript("OnClick")
-	d:SetScript("OnClick", function(self, ...)
+	N.Clic(d, function(self, ...)
 		ponerOpciones(true)
 		return abrir(self, ...)
 	end)
@@ -1960,6 +2022,7 @@ V.acomodarArriba = acomodarArriba
 
 acomodar = function()
 	if not v then return end
+	terminar()
 	local w = v:AnchoCuerpo()
 	local x = v.margen
 	local y = ESP.base
@@ -2158,6 +2221,7 @@ function V.Abrir(p)
 	if N.Permitido and not N.Permitido() then return end
 	p = p or {}
 	if not v then crear() end
+	terminar()
 	-- 1.3.7: si la pantalla cambió (la escala de la interfaz), que siga cabiendo.
 	local w, h = V.Tamano()
 	if not v:IsShown() and (floor(K.num(v:GetWidth(), 0)) ~= w or floor(K.num(v:GetHeight(), 0)) ~= h) then v:SetTamano(w, h) end
@@ -2205,23 +2269,34 @@ function V.Abrir(p)
 			if not Cat.Listo(t) then ui.lf:MostrarFicha({ kind = kind, id = id }) end
 			return
 		end
-		if tipo then V.SetTipo(tipo, true) end
 		-- Lo buscamos por su nombre (el que ya da el juego; si no, por su número),
 		-- así queda elegido en la lista.
 		local nombre = M.NombreSiSe(kind, id)
 		est.texto = nombre or ("#" .. tostring(id))
-		ui.buscador:SetTexto(est.texto, true)
-		acomodar()
 		if tipo then
+			est.tipo = tipo
+			ui.tipos:SetValor(tipo)
+		end
+		-- (1.9.1, 26: por partes, y la ficha de antes ya no se mide otra vez: se va a cambiar)
+		ui.lf.FichaDesp:Hide()
+		est.recien = nil
+		porCuadros(function()
+			ui.buscador:SetTexto(est.texto, true)
+			N.Respiro()
+			acomodar()
+			N.Respiro()
+			local listo = tipo and Cat.Listo(tipo)
 			-- Con el catálogo listo elige ya; si no, lo pide y elige al terminar
 			-- (un filtrar() suelto elegiría después la primera fila: otra del mismo nombre).
-			filtrar({ kind = kind, id = id })
+			if tipo and not listo then filtrar({ kind = kind, id = id }) end
 			-- 1.5.0 (rendimiento): su ficha no espera a que se arme el catálogo entero
 			-- (miles de filas, por partes): sale ya; al estar, queda elegida en la lista.
-			if not Cat.Listo(tipo) then ui.lf:MostrarFicha({ kind = kind, id = id }) end
-		else
 			ui.lf:MostrarFicha({ kind = kind, id = id })
-		end
+			if not tipo then return end
+			est.recien = { kind = kind, id = id }
+			N.Respiro()
+			if listo then filtrar({ kind = kind, id = id }) end
+		end, function() ui.lf.FichaPila:SetAlpha(1) end, function() ui.lf.FichaPila:SetAlpha(0) end)
 		return
 	end
 	if p.tipo and M.TIPO[p.tipo] then V.SetTipo(p.tipo, true) end
@@ -2447,4 +2522,4 @@ N.Evento("PLAYER_LEVEL_UP", function()
 end)
 
 -- Para el banco de pruebas (tools/banco): las piezas y el estado.
-V.ui, V.est, V.barras = ui, est, barras
+V.ui, V.est, V.barras, V.B = ui, est, barras, B

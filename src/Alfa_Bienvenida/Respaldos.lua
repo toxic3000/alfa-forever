@@ -148,7 +148,9 @@ function Rs.AlMigrar(r, corridas)
 	return true
 end
 -- (1.9.1, 20: la migración corre en el cuadro de la entrada, el más cargado; su aviso, en otro)
-N.Escuchar("ALFA_MIGRADO", function(r, corridas) N.Despues(0, function() Rs.AlMigrar(r, corridas) end) end)
+N.Escuchar("ALFA_MIGRADO", function(r, corridas)
+	if AlfaBase.EnEntrada and AlfaBase.EnEntrada() then N.Despues(0, function() Rs.AlMigrar(r, corridas) end) else Rs.AlMigrar(r, corridas) end
+end)
 
 ---------------------------------------------------------------------------
 -- Los errores atrapados

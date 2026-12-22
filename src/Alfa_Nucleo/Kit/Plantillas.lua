@@ -120,7 +120,18 @@ function K.ListaFicha(padre, opts)
 		local hay = dato ~= nil
 		self.FichaDesp:SetShown(hay)
 		self.FichaVacia:SetShown(not hay)
-		if hay and opts.ficha then K.Llamar(opts.ficha, self.FichaPila, dato, self) end
+		if hay and opts.ficha then
+			-- (1.9.1, 26: dentro de un trabajo por partes, la ficha también puede soltar el cuadro a medias)
+			if N.EnTrabajo and N.EnTrabajo() then
+				local ok, err = N.LlamarCediendo(opts.ficha, self.FichaPila, dato, self)
+				if not ok then N.Error(err) end
+				N.Respiro()
+			else
+				K.Llamar(opts.ficha, self.FichaPila, dato, self)
+			end
+			-- (quien la llena dice que ya es la que se ve: no se vuelve a medir ni se sube)
+			if self.alfaIgual then self.alfaIgual = nil return end
+		end
 		self:RehacerFicha()
 		self.FichaDesp:IrArriba()
 	end

@@ -727,6 +727,7 @@ function Lk.Nearest(spawns, desde)
 	if not c0 then return spawns[1], nil end
 	local mejor, dm, otro
 	for _, s in ipairs(spawns) do
+		N.Respiro() -- (1.9.1: una veta tiene cientos de lugares)
 		local c, x, y = alMundo(s)
 		if c == c0 then
 			local d = (x - x0) ^ 2 + (y - y0) ^ 2
@@ -837,8 +838,10 @@ local function filasObjeto(id, p, desde, todos)
 	if not rec then return out end
 	local elegidos, ocultos = nil, 0
 	if not todos then elegidos, ocultos = vendedoresCercanos(rec.sources or {}, desde, p) end
+	N.Respiro()
 	out.vendedoresOcultos = ocultos > 0 and ocultos or nil
 	for _, s in ipairs(rec.sources or {}) do
+		N.Respiro() -- (1.9.1, 26: al abrir su ficha, entre fuente y fuente)
 		local t = s.type
 		local r
 		if t == "vendor" and elegidos and not elegidos[s] then
