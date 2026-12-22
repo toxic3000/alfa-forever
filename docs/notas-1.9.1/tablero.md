@@ -21,24 +21,24 @@ Se regenera solo con `python -I tools/cobertura.py` (y con cada `tools/prueba.py
 | Alfa_Pesca | 40 | prueba_191_ruido.lua |
 | Alfa_Recoleccion | 40 | prueba_combate.lua |
 | Alfa_Builds | 42 | prueba_nucleo.lua |
-| Alfa_Combate | 42 | prueba_letras.lua |
+| Alfa_Combate | 43 | prueba_letras.lua |
 | motor/Nav | 54 | prueba_155_viajes.lua |
 | Alfa_Comodidades | 62 | prueba_combate.lua |
-| Alfa_Enciclopedia | 69 | prueba_rutas.lua |
-| Alfa_Inicio | 74 | prueba_191_paginas_cortas.lua |
+| Alfa_Enciclopedia | 70 | prueba_rutas.lua |
+| Alfa_Inicio | 75 | prueba_191_rev_paginas.lua |
 | motor/UI | 78 | prueba_nucleo.lua |
 | motor/Base | 81 | prueba_nucleo.lua |
-| Alfa_Manada | 85 | prueba_insignias.lua |
+| Alfa_Manada | 86 | prueba_insignias.lua |
 | Alfa_Mazmorras | 88 | prueba_191_cubre_mazmorras.lua |
-| Alfa_Comercio | 95 | prueba_combate.lua |
-| Alfa_Mundo | 95 | prueba_191_rodear.lua |
+| Alfa_Comercio | 96 | prueba_combate.lua |
+| Alfa_Mundo | 96 | prueba_191_rodear.lua |
 | Alfa_Lya | 97 | prueba_letras.lua |
-| Alfa_Bolsas | 98 | prueba_combate.lua |
+| Alfa_Bolsas | 99 | prueba_combate.lua |
 | Alfa_Bienvenida | 135 | prueba_rutas.lua |
-| motor/Viaje | 156 | prueba_botones.lua |
+| motor/Viaje | 157 | prueba_botones.lua |
 | Alfa_Rutas | 189 | prueba_rutas.lua |
-| Alfa_Datos | 245 | prueba_nucleo.lua |
-| Alfa_Nucleo | 689 | prueba_rutas.lua |
+| Alfa_Datos | 246 | prueba_nucleo.lua |
+| Alfa_Nucleo | 692 | prueba_rutas.lua |
 
 Módulos con menos de 3 escenas: 4 de 33: motor/Core, motor/Interfaz, motor/Media, motor/Quests.
 
@@ -105,7 +105,7 @@ Escenas = las `prueba_<versión>_*` del banco. Del juego = las que nacieron de u
 | 1.8.8 | 11 | 0 | 0 |
 | 1.8.9 | 9 | 0 | 0 |
 | 1.9.0 | 15 | 0 | 0 |
-| 1.9.1 | 36 | 0 | 0 |
+| 1.9.1 | 40 | 0 | 0 |
 
 ## Archivos que ninguna escena nombra
 

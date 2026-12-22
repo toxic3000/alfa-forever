@@ -131,19 +131,24 @@ local function llenar()
 	local num = M.Puerta and M.Puerta.TarjetaNumero and llamar(M.Puerta.TarjetaNumero) or nil -- 1.8.3 (41)
 	if num then ui.numero:Set(num) end
 	K.Mostrar(ui.numero, num ~= nil)
+	N.Respiro()
 	local tarjetas = M.Puerta and M.Puerta.Tarjetas() or {}
 	ui.puerta:Llenar(tarjetas)
 	K.Mostrar(ui.puerta, #tarjetas > 0)
+	N.Respiro()
 	local el = M.Elegir and M.Elegir.Tarjeta() or nil
 	if el then
 		el.descartar = { clave = M.Elegir.OCULTO, alDescartar = rehacer }
 		ui.elegir:Set(el)
 	end
 	K.Mostrar(ui.elegir, el ~= nil)
+	N.Respiro()
 	local mios, otros = Po.Oficios()
+	N.Respiro()
 	ui.secMios:Set(L["Tus oficios"], { enlace = { texto = L["Fabricar y ganar"], alClic = function() M.VentanaOficios.Abrir() end } })
 	ui.mios:Poner(mios)
 	K.Mostrar(ui.vacio, #mios == 0)
+	N.Respiro()
 	-- (sin oficios, los demás salen abiertos: «Elige uno de abajo»)
 	ui.secOtros:Set(L["Otros oficios"], { cuenta = #otros, enlace = #mios > 0 and { texto = verOtros and L["Ocultar"] or L["Ver"], alClic = function()
 		verOtros = not verOtros
@@ -161,13 +166,17 @@ local function construir(view)
 	Po.ui = ui
 	ui.numero = t:AgregarBloque(K.Tarjeta(x, { variante = "accion" }), { espacio = ESP.s }) -- 1.8.3 (41)
 	ui.puerta = t:AgregarBloque(K.Rejilla(x, { min = 210, gap = ESP.s, variante = "accion" })) -- 1.7.0 (E6)
+	N.Respiro() -- (1.9.1: la primera vez, en varios cuadros: el del clic paraba 25 ms en una PC lenta)
 	ui.elegir = t:AgregarBloque(K.Tarjeta(x, { variante = "accion" }), { espacio = ESP.l })
 	ui.secMios = t:AgregarBloque(K.Seccion(x, L["Tus oficios"]), { espacio = ESP.m })
 	ui.mios = t:AgregarBloque(barras(x), { espacio = ESP.s })
+	N.Respiro()
 	ui.vacio = t:AgregarBloque(K.Vacio(x, { lobo = "atento", titulo = L["Todavía no tienes oficios"],
 		texto = L["Elige uno de abajo y te llevo a aprenderlo."], sinSalida = true }), { espacio = ESP.s }) -- (la salida son los de abajo)
+	N.Respiro()
 	ui.secOtros = t:AgregarBloque(K.Seccion(x, L["Otros oficios"]), { espacio = ESP.l })
 	ui.otros = t:AgregarBloque(barras(x), { espacio = ESP.s })
+	N.Respiro()
 	K.EnPagina(view, t, llenar)
 end
 
