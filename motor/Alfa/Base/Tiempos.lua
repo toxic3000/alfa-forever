@@ -110,19 +110,26 @@ vaciar = function()
 	if primero > ultimo then primero, ultimo = 1, 0 return end
 	if not andando then andando = true C_Timer.After(0, vaciar) end
 end
-local function encolar(fn)
-	ultimo = ultimo + 1
-	cola[ultimo] = { fn = fn, t = ahora() }
+local function encolar(fn, antes)
+	local x = { fn = fn, t = ahora() }
+	if antes then
+		primero = primero - 1
+		cola[primero] = x
+	else
+		ultimo = ultimo + 1
+		cola[ultimo] = x
+	end
 	if not andando then andando = true C_Timer.After(0, vaciar) end
 end
 
-function B.Despues(seg, fn)
+-- (antes = true: si le toca esperar, va primero de la cola; lo que el jugador está esperando ver, como el rastreador)
+function B.Despues(seg, fn, antes)
 	local f = medido(fn)
 	if f == nil then return C_Timer.After(seg, f) end
 	return C_Timer.After(seg, function()
 		if primero > ultimo and not B.EnEntrada() then return f() end
 		alDia()
-		if primero <= ultimo or gastado >= TOPE then return encolar(f) end
+		if primero <= ultimo or gastado >= TOPE then return encolar(f, antes) end
 		correr(f)
 	end)
 end
