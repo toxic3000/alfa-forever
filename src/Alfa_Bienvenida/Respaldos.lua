@@ -147,7 +147,8 @@ function Rs.AlMigrar(r, corridas)
 		accion = { texto = L["Volver como estaban"], alClic = function() Rs.Restaurar(r, { sinMigrar = true }) end } })
 	return true
 end
-N.Escuchar("ALFA_MIGRADO", function(r, corridas) Rs.AlMigrar(r, corridas) end)
+-- (1.9.1, 20: la migración corre en el cuadro de la entrada, el más cargado; su aviso, en otro)
+N.Escuchar("ALFA_MIGRADO", function(r, corridas) N.Despues(0, function() Rs.AlMigrar(r, corridas) end) end)
 
 ---------------------------------------------------------------------------
 -- Los errores atrapados

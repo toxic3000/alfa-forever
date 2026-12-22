@@ -4574,8 +4574,25 @@ function Rs.DebeVerse()
 	return true
 end
 
-local function pedidoVentana(p)
+-- 1.9.1 (20): al entrar se arma por partes (24 ms en una PC lenta: el cuadro más largo tras la pantalla de carga). A
+-- medias nadie lo ve: F solo existe mientras corre un pedazo. Quien lo necesite ya (una pelea, abrirlo) lo termina.
+do
+local armado, medio = nil, nil
+function Rs.ConstruirYa()
+	if armado then armado:Terminar() end
 	if not F then construir() end
+end
+function Rs.ConstruirPorPartes(luegoDe)
+	if F or armado or not N.EnPedazos then Rs.ConstruirYa() return luegoDe() end
+	armado = N.EnPedazos(construir, { tope = 5,
+		alSeguir = function() if medio then F, medio = medio, nil end end,
+		alPausar = function() medio, F = F, nil end,
+		alAcabar = function() armado = nil luegoDe() end })
+	if F then armado = nil end -- (cupo en un cuadro)
+end
+end
+local function pedidoVentana(p)
+	if not F then Rs.ConstruirYa() end
 	est.mostrar = Rs.DebeVerse()
 	if est.mostrar then
 		-- 1.4.5 (15): al mostrarse, se pinta una vez (su OnShow); ya a la
@@ -4645,10 +4662,11 @@ local function armarPronto()
 	N.Despues(0, function()
 		if Gu.PasoVivo then Gu.PasoVivo() end -- (los botones de Comodidades la preguntan en este mismo cuadro: se lee una vez)
 		N.Despues(0, function()
-			if not F then construir() end
-			N.Despues(0, function()
-				porArmar = false
-				if F:IsShown() ~= Rs.DebeVerse() then revisarVentana() end -- (si alguien ya lo enseñó, ya está pintado)
+			Rs.ConstruirPorPartes(function()
+				N.Despues(0, function()
+					porArmar = false
+					if not F or F:IsShown() ~= Rs.DebeVerse() then revisarVentana() end -- (si alguien ya lo enseñó, ya está pintado)
+				end)
 			end)
 		end)
 	end)

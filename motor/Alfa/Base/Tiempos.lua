@@ -19,7 +19,8 @@
 
 local B = AlfaBase
 local llamar = B.LlamarProtegido
-local reloj = type(debugprofilestop) == "function" and debugprofilestop or function() return 0 end
+local function reloj() return debugprofilestop and debugprofilestop() or 0 end -- (cada vez: el banco pone el suyo)
+B.RelojMs = reloj
 
 function B.Medido(fn, nombre, donde)
 	if fn == nil then return nil end
@@ -50,7 +51,77 @@ local function quien()
 end
 local function medido(fn) return B.Medido(fn, "temporizador", (B.AlLento or B.AlApartar) and debugstack and quien() or nil) end
 
-function B.Despues(seg, fn) return C_Timer.After(seg, medido(fn)) end
+---------------------------------------------------------------------------
+-- 1.9.1 (20): la entrada, repartida. En el primer cuadro tras una pantalla de carga caían juntos PLAYER_LOGIN,
+-- PLAYER_ENTERING_WORLD y todo lo que cada módulo dejó para «ahora mismo» o «en 1 s» (la pantalla de carga dura más que
+-- eso: vencen todos a la vez): 118 ms en el juego, y ninguno pasaba solo de 24. Ahora, en los primeros ENTRADA s, un
+-- temporizador que vence en un cuadro que ya gastó TOPE ms espera su turno en el que sigue. En orden: el que llegó
+-- antes, antes. Nadie espera más de TARDE s. En pelea no se reparte nada.
+--   B.AbrirEntrada()        (Eventos.lua: con PLAYER_LOGIN y PLAYER_ENTERING_WORLD)
+--   B.EnEntrada() -> bool   ¿se está repartiendo?
+--   B.SumarCuadro(ms)       lo que otro (los eventos) gastó en este cuadro
+---------------------------------------------------------------------------
+local ENTRADA, TOPE, TARDE = 8, 8, 1
+local CEDE = 10 -- (cuadros que un trabajo por pedazos espera, como mucho)
+local hasta, cuadro, gastado = -1, nil, 0
+local cola, primero, ultimo, andando = {}, 1, 0, false
+local function ahora() return GetTime and GetTime() or 0 end
+-- (los eventos llegan antes que los temporizadores del mismo cuadro: lo suyo cuenta hasta que corre el primero de estos)
+local deEventos = false
+local function alDia(evento)
+	local t = ahora()
+	if t ~= cuadro then
+		cuadro = t
+		if not deEventos then gastado = 0 end
+	end
+	deEventos = evento or false
+	return t
+end
+function B.AbrirEntrada() hasta = ahora() + ENTRADA end
+function B.EnEntrada()
+	return ahora() < hasta and not (InCombatLockdown and InCombatLockdown())
+end
+function B.SumarCuadro(ms, evento)
+	alDia(evento)
+	gastado = gastado + ms
+end
+local function correr(fn)
+	local t0 = reloj()
+	fn()
+	B.SumarCuadro(reloj() - t0)
+end
+local vaciar
+vaciar = function()
+	andando = false
+	local tope = ultimo -- (lo que se pida mientras tanto espera al que sigue)
+	local reparte = B.EnEntrada()
+	while primero <= tope do
+		local x = cola[primero]
+		local t = alDia()
+		if reparte and gastado >= TOPE and t - x.t < TARDE then break end
+		cola[primero] = nil
+		primero = primero + 1
+		correr(x.fn)
+	end
+	if primero > ultimo then primero, ultimo = 1, 0 return end
+	if not andando then andando = true C_Timer.After(0, vaciar) end
+end
+local function encolar(fn)
+	ultimo = ultimo + 1
+	cola[ultimo] = { fn = fn, t = ahora() }
+	if not andando then andando = true C_Timer.After(0, vaciar) end
+end
+
+function B.Despues(seg, fn)
+	local f = medido(fn)
+	if f == nil then return C_Timer.After(seg, f) end
+	return C_Timer.After(seg, function()
+		if primero > ultimo and not B.EnEntrada() then return f() end
+		alDia()
+		if primero <= ultimo or gastado >= TOPE then return encolar(f) end
+		correr(f)
+	end)
+end
 function B.Temporizador(seg, fn) return C_Timer.NewTimer(seg, medido(fn)) end
 function B.Repetidor(seg, fn, n) return C_Timer.NewTicker(seg, medido(fn), n) end
 
@@ -65,10 +136,19 @@ function B.PorPedazos(fn)
 	porPedazos[fn] = va
 	local sigue, t
 	local pedazo = medido(function() sigue = fn() end)
+	local cedio = 0
 	t = C_Timer.NewTicker(0, function()
+		-- (1.9.1, 20: al entrar, un cuadro que ya gastó lo suyo no lleva además un pedazo; como mucho CEDE cuadros)
+		if cedio < CEDE and B.EnEntrada() then
+			alDia()
+			if gastado >= TOPE then cedio = cedio + 1 return end
+		end
+		cedio = 0
+		local t0 = reloj()
 		sigue, va.otra, va.dentro = nil, nil, true
 		pedazo()
 		va.dentro = nil
+		B.SumarCuadro(reloj() - t0)
 		if sigue == true or va.otra then return end
 		t:Cancel()
 		porPedazos[fn] = nil

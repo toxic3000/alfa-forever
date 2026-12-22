@@ -904,8 +904,10 @@ N.AlConectar(function()
 	R.Refiltrar()
 	R.Sesion()
 	M.Mapa.Instalar()
-	M.Mini.Instalar()
-	if M.MapaMundo then M.MapaMundo.Instalar() end
+	N.Despues(0, function() -- (1.9.1, 20: los puntos de tu zona, en otro cuadro que el de entrar)
+		M.Mini.Instalar()
+		if M.MapaMundo then M.MapaMundo.Instalar() end
+	end)
 	-- Las habilidades pueden llegar tarde.
 	N.Despues(3, releer)
 end)

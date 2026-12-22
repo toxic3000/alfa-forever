@@ -99,6 +99,9 @@ marco:SetScript("OnEvent", function(_, ev, ...)
 	-- (1.6.2: también protegidos: un error aquí cortaba el reparto de este evento entero, o dejaba
 	-- `repartiendo` sin bajar y la lista sin limpiar para siempre)
 	if antes then llamar(antes) end
+	-- (1.9.1, 20: al entrar, lo que gastan los eventos cuenta en el cuadro: Tiempos.lua reparte lo demás)
+	if (ev == "PLAYER_LOGIN" or ev == "PLAYER_ENTERING_WORLD") and B.AbrirEntrada then B.AbrirEntrada() end
+	local e0 = B.EnEntrada and B.EnEntrada() and B.RelojMs() or nil
 	repartiendo = repartiendo + 1
 	-- (los que se agregan durante el reparto esperan al siguiente)
 	local n = #lista
@@ -128,6 +131,7 @@ marco:SetScript("OnEvent", function(_, ev, ...)
 	-- (1.7.1, L2: muchos oyentes cortos también hacen un tirón: el evento entero)
 	if desde and t0 - desde >= 2 * LENTO and mayor < (t0 - desde) / 2 then llamar(lento, ev, "entre todos", t0 - desde) end
 	repartiendo = repartiendo - 1
+	if e0 and repartiendo == 0 then B.SumarCuadro(B.RelojMs() - e0, true) end
 	if repartiendo == 0 and sucio then
 		sucio = false
 		local cuales = {}
