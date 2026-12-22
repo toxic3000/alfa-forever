@@ -1110,7 +1110,8 @@ local function caminoNuevo(leg, pc, px, py, tz, ahora)
 	local ca = S.camino
 	local puede = not S.sinBuscar
 	-- (1.9.1: su camino ya se tomó y se tiró: no se queda esperando una versión que no llegará)
-	if bu and bu.ver and ca == nil then bu, S.busca = nil, nil end
+	-- (mientras busca, `ca` también es nil y se sigue con ella: solo si ya contestó)
+	if bu and ca == nil and bu.ver == bu.r.version and (bu.r.estado == "fallo" or bu.r.pts) then bu, S.busca = nil, nil end
 	if not bu then
 		if not puede then return end
 		bu = retomarBusca(pc, to, tz, alCambiar) -- (1.9.1, 9)
