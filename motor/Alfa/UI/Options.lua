@@ -3060,6 +3060,27 @@ local function defaultPage()
 	return pagesOf(AJUSTES.key)[1] or pageList[1]
 end
 
+-- 1.9.1 (39): lo que nunca abriste se junta en «Más», al final de la fila; al abrirla vuelve a su lugar (AlfaNucleo.Uso.Plegada).
+local MAS = "mas"
+local function kitDeAlfa()
+	local Nu = rawget(_G, "AlfaNucleo")
+	return type(Nu) == "table" and Nu or nil
+end
+local function sinUsar(clave)
+	local Nu = kitDeAlfa()
+	if not (Nu and Nu.Kit and Nu.Kit.Menu and Nu.Uso and Nu.Uso.Plegada) then return false end
+	local ok, si = pcall(Nu.Uso.Plegada, clave)
+	return ok and si == true
+end
+local function abrirMas(guardadas)
+	local Nu = kitDeAlfa()
+	for _, b in ipairs(win.pillButtons or {}) do
+		if b:IsShown() and b.psKey == MAS then
+			return Nu.Kit.Menu(b, guardadas, nil, function(clave) O.Select(clave, nil, true) end)
+		end
+	end
+end
+
 -- The sections and, under the chosen one, its pages as pills (a section of
 -- one page shows its title instead). While searching, no section is marked.
 local function renderNav()
@@ -3089,9 +3110,15 @@ local function renderNav()
 		Ar.Pildoras(win, nil)
 		return
 	end
-	local pills = {}
+	local pills, guardadas = {}, {}
 	for i, p in ipairs(pages) do
-		pills[i] = { key = p.key, label = O.PageLabel(p), icon = p.icon, dot = p.dot and p.dot() or nil }
+		local punto = p.dot and p.dot() or nil
+		-- (1.9.1, 39: la primera, la que ves y la que trae algo nuevo siempre están a la vista)
+		if i > 1 and p ~= current and not punto and sinUsar(p.key) then
+			guardadas[#guardadas + 1] = { valor = p.key, texto = O.PageLabel(p), icono = p.icon }
+		else
+			pills[#pills + 1] = { key = p.key, label = O.PageLabel(p), icon = p.icon, dot = punto }
+		end
 	end
 	-- 1.5.9: pastillas que no son páginas («Elegir otra guía» abre la biblioteca).
 	local porClave = {}
@@ -3099,7 +3126,9 @@ local function renderNav()
 		pills[#pills + 1] = { key = a.key, label = T(a.label), icon = a.icon }
 		porClave[a.key] = a
 	end
+	if guardadas[1] then pills[#pills + 1] = { key = MAS, label = T("Más"), tip = T("Páginas que no has abierto") } end
 	Ar.Pildoras(win, pills, current.key, function(k)
+		if k == MAS then return abrirMas(guardadas) end
 		if porClave[k] then return B.Intentar("ventana.pastilla", porClave[k].alClic) end
 		O.Select(k, nil, true)
 	end)

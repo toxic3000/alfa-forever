@@ -46,6 +46,7 @@ local AJUSTES = {
 	resumen = "aviso", segAviso = 10, sonido = true, diarioMax = 30,
 	-- Lo plegable de abajo: el diario completo y los ajustes de los avisos.
 	verDiario = false, verAjustes = false,
+	diaTodo = false, -- 1.9.1 (40): «Cómo voy» corta (tu camino y tu tiempo) o con todo
 	-- 1.2.9: tu tiempo de juego, el camino al 60, listo para la mazmorra y la comida.
 	horaPlan = true, horaMin = 60, horaAuto = true, camino = true,
 	listoAuto = true, listoDur = 50, listoBolsas = 6, listoComida = 10,
@@ -1557,14 +1558,14 @@ function P.OroPorHora()
 		ayuda = table.concat(ayuda, "\n") }
 end
 
-local function numeros()
+local function numeros(deInicio) -- (deInicio: 1.9.1, 40: solo los tres de la portada)
 	local e = S.Estado()
 	local lista = {}
 	if not e.maximo then
 		local ritmo = e.ritmo and e.ritmo > 0
 		lista[#lista + 1] = { variante = "compacta", icono = "ic-huella", titulo = L["XP por hora"],
 			texto = ritmo and L["Tu ritmo de los últimos 15 minutos"] or L["Gana un poco de XP y Alfa lo calcula"],
-			valor = ritmo and S.Aprox(miles(e.ritmo)) or "\226\128\148",
+			valor = ritmo and S.Aprox(miles(e.ritmo)) or "\226\128\148", clave = "xp",
 			ayuda = format(L["Promedio de la sesión: %s XP por hora. XP ganada: %s."], miles(e.prom), miles(e.xp))
 				.. (((e.descansoXP or 0) >= 1) and ("\n" .. format(L["De tu descanso: %s XP."], miles(e.descansoXP))) or "") }
 		-- 1.3.7: con tus misiones listas y tu descanso (Subir.lua, 99 y 169).
@@ -1582,10 +1583,10 @@ local function numeros()
 		if not subir then ayuda[#ayuda + 1] = L["El tiempo sale cuando Alfa conoce tu ritmo: gana un poco de XP."] end
 		lista[#lista + 1] = { variante = "compacta", icono = "ic-nivel", titulo = L["Para subir de nivel"],
 			texto = (Sb and Sb.Texto(d)) or format(L["Te faltan %s XP para el nivel %d"], miles(e.falta), (e.nivel or 1) + 1),
-			valor = subir and (subir >= 360000 and L["más de 99 h"] or S.Aprox(N.Duracion(subir, true))) or "\226\128\148",
+			valor = subir and (subir >= 360000 and L["más de 99 h"] or S.Aprox(N.Duracion(subir, true))) or "\226\128\148", clave = "nivel",
 			ayuda = table.concat(ayuda, "\n") }
 		-- 1.3.7: tu descanso a la vista (99).
-		if desc then
+		if desc and not deInicio then
 			lista[#lista + 1] = { variante = "compacta", icono = "ic-hoy", titulo = L["Descansado"], texto = desc,
 				valor = format("%d%%", floor((e.descanso or 0) / math.max(1, e.xpMax or 1) * 100 + 0.5)), colorValor = "acento",
 				ayuda = L["Lo que cazas da el doble de experiencia hasta gastar tu descanso. Se llena en una posada o en una ciudad."]
@@ -1596,7 +1597,7 @@ local function numeros()
 	end
 	-- 1.3.7: tu reputación al día (177).
 	local Rp = M.Reputacion
-	local rep = Rp and Rp.Actual()
+	local rep = not deInicio and Rp and Rp.Actual()
 	if rep and not rep.maximo and rep.siguiente then
 		-- 1.5.7 (oficios, C5; integración): un clic arma un plan hasta el rango que sigue.
 		local accionRep = Rp.Accion and Rp.Accion(rep)
@@ -1611,7 +1612,7 @@ local function numeros()
 	end
 	-- 1.3.7: tu tiempo jugado, sin chat (191).
 	local J = M.Jugado
-	local jd = N.Get("inicio", "jugado") ~= false and J and J.Datos()
+	local jd = not deInicio and N.Get("inicio", "jugado") ~= false and J and J.Datos()
 	if jd then
 		local partes = {}
 		if jd.nivel then partes[#partes + 1] = format(L["En este nivel: %s"], N.Duracion(jd.nivel, true)) end
@@ -1621,12 +1622,26 @@ local function numeros()
 			ayuda = L["Con este personaje, en total. Alfa lo pregunta al entrar sin escribir en tu chat."] }
 	end
 	-- 1.4.3 (60): tu oro por hora de esta sesión.
-	local oph = P.OroPorHora()
+	local oph = not deInicio and P.OroPorHora()
 	if oph then lista[#lista + 1] = oph end
 	local neto, ganado, gastado = oroDeHoy(e)
-	lista[#lista + 1] = { variante = "compacta", icono = "ic-oro", titulo = L["Oro de hoy"],
+	lista[#lista + 1] = { variante = "compacta", icono = "ic-oro", titulo = L["Oro de hoy"], clave = "oro",
 		texto = format(L["Ganado %s"], N.Dinero(ganado, true)), valor = (neto > 0 and "+" or "") .. N.Dinero(neto, true),
 		ayuda = format(L["Ganado: %s. Gastado: %s. Suma tus sesiones de hoy con este personaje."], N.Dinero(ganado), N.Dinero(gastado)) }
+	if deInicio then
+		for _, t in ipairs(lista) do
+			if t.clave == "xp" then
+				local mio = M.Camino and M.Camino.Promedio and M.Camino.Promedio()
+				t.texto = mio and format(L["Tu promedio: %s"], miles(mio)) or e.ritmo and e.ritmo > 0 and L["Últimos 15 minutos"] or L["Gana un poco de XP"]
+			elseif t.clave == "nivel" then
+				t.titulo = format(L["Nivel %d"], (e.nivel or 1) + 1)
+				t.texto = format(L["Te faltan %s XP"], miles(e.falta))
+			else
+				t.texto = L["Ganado menos gastado"]
+			end
+		end
+		return lista
+	end
 	-- 1.4.0 (57): «Tu sesión» en una sola tarjeta, siempre al día (se repinta
 	-- cada segundo con Hoy abierto): el tiempo, tu XP por hora y el oro que
 	-- ganaste en esta sesión; el detalle al pasar el ratón.
@@ -1636,6 +1651,26 @@ local function numeros()
 	local cita = citaManada()
 	if cita then lista[#lista + 1] = cita end
 	return lista
+end
+
+-- 1.9.1 (40): los tres números de «Cómo voy» que van en la portada (Portada.lua): tu XP por hora, tu nivel y tu oro.
+function P.NuevosNumerosInicio(padre)
+	local b = K.Pila(padre, { espacio = ESP.m })
+	b.Rejilla = b:Agregar(K.Rejilla(b, { min = 200, gap = ESP.s }))
+	function b:Llenar() llenar(self.Rejilla, numeros(true)) end
+	-- (el valor cambia solo, sin acomodar la página; con otra cantidad de tarjetas, true)
+	function b:Repintar()
+		local lista = numeros(true)
+		if #lista ~= #self.Rejilla.elementos then return true end
+		llenar(self.Rejilla, lista)
+		if self.alfaAncho then self.Rejilla:Acomodar(self.alfaAncho) end
+	end
+	local acomodar = b.Acomodar
+	function b:Acomodar(ancho)
+		self.alfaAncho = ancho
+		return acomodar(self, ancho)
+	end
+	return b
 end
 
 local function nuevoNumeros(padre)
@@ -1991,7 +2026,10 @@ local function opcionesHora()
 		{ valor = OTRO, texto = L["Otro"], ayuda = L["Elige tus minutos con la barra de abajo."] } }
 end
 
+local function corta() return not N.Get("inicio", "diaTodo") end
+
 local function valorHora()
+	if corta() and not P.horaElegida then return "" end -- (1.9.1, 40: en la corta, el plan sale al tocar un tiempo)
 	local m = tonumber(N.Get("inicio", "horaMin")) or 60
 	if P.horaOtro then return OTRO end
 	for _, v in ipairs(TM.OPCIONES) do if v == m then return m end end
@@ -2014,6 +2052,8 @@ local function nuevaHora(padre)
 	-- 1.3.3: el plan que venció sin terminar deja su nota (con «Listo»).
 	b.Vencido = b:Agregar(K.Tarjeta(b, { variante = "normal" }), { espacio = ESP.s })
 	b.Elegir = b:Agregar(K.Segmentos(b, { estilo = "segmentos", opciones = opcionesHora(), valor = 60, alCambiar = function(v)
+		P.horaElegida = true
+		if v == N.Get("inicio", "horaMin") then P.Relayout() end
 		if v == OTRO then
 			P.horaOtro = true
 			P.Relayout()
@@ -2094,8 +2134,18 @@ local function nuevaHora(padre)
 		end
 		self.Seccion:Set(L["¿Cuánto tiempo tienes?"], {})
 		local v = valorHora()
+		if self.alfaCorta ~= corta() then
+			self.alfaCorta = corta()
+			local o = opcionesHora()
+			if self.alfaCorta then o[#o] = nil end -- («Otro», en la completa)
+			self.Elegir:SetOpciones(o)
+		end
 		self.Elegir:SetValor(v)
 		K.Mostrar(self.Elegir, true)
+		if v == "" then
+			for _, x in ipairs({ self.Otro, self.Ahora, self.Pasos, self.Pie }) do K.Mostrar(x, false) end
+			return false
+		end
 		K.Mostrar(self.Otro, v == OTRO)
 		if v == OTRO then self.Otro:Refrescar() end
 		local plan = TM.Armar(tonumber(N.Get("inicio", "horaMin")) or 60)
@@ -2295,7 +2345,36 @@ P.AbrirCamino = function() abrirCamino() end
 -- clase y tu diario. La portada de Alfa (la franja del lobo, tu guía, «¿Qué quieres hacer?» y «Llévame a…») es
 -- Inicio (Portada.lua); tus misiones, Misiones > Mis misiones (Alfa_Rutas/Pagina.lua).
 
+-- 1.9.1 (40): lo demás de la página, detrás de un «Ver» (Toxic la abrió una vez y no tocó ninguno de sus 19 botones). Lo que
+-- de verdad miras está en Inicio; aquí quedan tu camino al 60 y «¿Cuánto tiempo tienes?». Tu elección se queda guardada.
+local function nuevoResto(padre)
+	local b = K.GrupoAjustes(padre, {})
+	b.Fila1 = b:Fila({ titulo = L["Tu semana y todo lo demás"], texto = L["Tu clase, tus avisos, tu diario y tus números."],
+		control = function(fila)
+			b.Boton = K.Boton(fila, L["Ver"], function() N.Set("inicio", "diaTodo", corta()) end, { tipo = "secundario", tam = "chico" })
+			return b.Boton
+		end })
+	function b:Llenar() self.Boton:SetTexto(corta() and L["Ver"] or L["Ver menos"]) end
+	return b
+end
+
+local function llenarCorta()
+	P.plan:Llenar()
+	N.Respiro()
+	P.camino:Llenar()
+	N.Respiro()
+	P.enHora = P.hora:Llenar()
+	P.resto:Llenar()
+	for _, id in ipairs({ "alEntrar", "alertas", "paraTi", "clase", "numeros", "revision", "diario", "ajustes" }) do K.Mostrar(P[id], false) end
+	local a = P.abajo
+	P.tablero.Extra.bloques = { a.plan, a.camino, a.hora, a.resto, a.numeros, a.alertas, a.paraTi, a.clase, a.alEntrar, a.revision, a.diario, a.ajustes }
+end
+
 local function llenarTodo()
+	if corta() then return llenarCorta() end
+	P.resto:Llenar()
+	K.Mostrar(P.ajustes, true)
+	K.Mostrar(P.numeros, true)
 	-- (1.7.2: entre parte y parte, N.Respiro: con un clic, lo que no quepa en este cuadro sigue en el otro)
 	R.Leer()
 	P.plan:Llenar()
@@ -2346,9 +2425,10 @@ function P.AcomodarAbajo()
 		end
 	end
 	for _, e in ipairs(t.Extra.bloques) do
-		if not ya[e] and e ~= P.abajo.ajustes then orden[#orden + 1] = e ya[e] = true end
+		if not ya[e] and e ~= P.abajo.ajustes and e ~= P.abajo.resto then orden[#orden + 1] = e ya[e] = true end
 	end
 	if P.abajo.ajustes then orden[#orden + 1] = P.abajo.ajustes end
+	if P.abajo.resto then orden[#orden + 1] = P.abajo.resto end
 	-- La primera parte no lleva el espacio grande de «Lo demás» (ESP.xl): el de siempre.
 	for i, e in ipairs(orden) do
 		if e == P.abajo.revision then e.espacio = i > 1 and ESP.xl or nil end
@@ -2371,10 +2451,16 @@ local function construir(view)
 	P.revision = t:AgregarBloque(nuevaRevision(t.Extra), { espacio = ESP.xl })
 	P.diario = t:AgregarBloque(nuevoDiario(t.Extra))
 	P.ajustes = t:AgregarBloque(nuevosAjustes(t.Extra))
+	P.ajustes.alfaDesplegar = function() -- (el buscador llega a un aviso: la página completa, con sus ajustes abiertos)
+		N.Set("inicio", "diaTodo", true)
+		N.Set("inicio", "verAjustes", true)
+		N.RehacerPagina(view)
+	end
+	P.resto = t:AgregarBloque(nuevoResto(t.Extra), { espacio = ESP.m })
 	-- 1.3.9 (76): cada parte con su id (Acomodo.lua: orden y ocultas).
 	P.abajo = {}
 	for _, e in ipairs(t.Extra.bloques) do
-		for _, id in ipairs({ "hora", "plan", "alEntrar", "alertas", "paraTi", "clase", "numeros", "camino", "revision", "diario", "ajustes" }) do
+		for _, id in ipairs({ "hora", "plan", "alEntrar", "alertas", "paraTi", "clase", "numeros", "camino", "revision", "diario", "ajustes", "resto" }) do
 			if e.b == P[id] then P.abajo[id] = e end
 		end
 	end
@@ -2417,6 +2503,10 @@ local CADA_COMPLETO = 3
 local function pintar(completo)
 	local view = P.view
 	if not (view and view:IsVisible()) or P.acomodando or not P.tablero then return end
+	if corta() then
+		if P.hora:Repintar() or P.camino:Repintar() then return relayoutPronto() end
+		return
+	end
 	if completo and firmaAlertas(alertas()) ~= P.firmaAlertas then return relayoutPronto() end
 	if P.numeros:Repintar() or P.clase:Repintar() or P.diario:Repintar() or P.hora:Repintar() or P.camino:Repintar() then return relayoutPronto() end
 end
@@ -2456,7 +2546,7 @@ for _, msg in ipairs({ "INICIO_DIARIO", "ALFA_REEMPLAZO", "ALFA_CURACION_ASISTEN
 end
 N.Escuchar("SETTING_CHANGED", function(path)
 	if type(path) ~= "string" then return end
-	if path == "inicio.verDiario" or path == "inicio.verAjustes" or path == "curacion.activo" or path == "manada.compartir"
+	if path == "inicio.diaTodo" or path == "inicio.verDiario" or path == "inicio.verAjustes" or path == "curacion.activo" or path == "manada.compartir"
 		or path == "inicio.orden" or path == "inicio.ocultas" or path == "inicio.contexto"
 		or path == "rutas.cercaHoy"
 		or path == "inicio.horaPlan" or path == "inicio.horaMin" or path == "inicio.camino" or path == "inicio.comidaAviso"

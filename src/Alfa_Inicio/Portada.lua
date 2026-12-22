@@ -373,6 +373,8 @@ local function llenar()
 	N.Respiro()
 	ui.guia:Set(d.guia)
 	N.Respiro()
+	ui.numeros:Llenar()
+	N.Respiro()
 	local conCasillas = #d.casillas > 0
 	ui.casillas:Llenar(d.casillas)
 	K.Mostrar(ui.secHacer, conCasillas)
@@ -419,7 +421,10 @@ local function latido()
 	if not (Po.view and Po.view:IsVisible() and ui) then return end
 	Po.tick = (Po.tick or 0) + 1
 	if P.saludo:Repintar() then return Po.Relayout() end
-	if Po.tick % CADA_COMPLETO == 0 then Po.Revisar() end
+	if Po.tick % CADA_COMPLETO == 0 then
+		if ui.numeros:Repintar() then return Po.Relayout() end
+		Po.Revisar()
+	end
 end
 Po.Latido = latido
 
@@ -456,6 +461,8 @@ function Po.Construir(view)
 	-- 1.8.2 (35): debajo de la franja del lobo (que no se toca), lo de «Cómo voy» que dice algo
 	ui.vamos = t:AgregarBloque(armarVamos(x), { espacio = ESP.s })
 	ui.guia = t:AgregarBloque(K.Barra(x), { espacio = ESP.m })
+	-- 1.9.1 (40): tu XP por hora, tu nivel y tu oro de hoy (lo útil de «Cómo voy»)
+	ui.numeros = t:AgregarBloque(P.NuevosNumerosInicio(x), { espacio = ESP.s })
 	ui.secHacer = t:AgregarBloque(K.Seccion(x, L["¿Qué quieres hacer? Marca una o varias"]), { espacio = ESP.s })
 	ui.casillas = t:AgregarBloque(K.Casillas(x), { espacio = ESP.xs })
 	ui.casillas.alCambiar = function(clave, si)

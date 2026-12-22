@@ -269,6 +269,8 @@ M.EN = {
 	-- 1.3.6: la ventana de Alfa y su buscador
 	["Clic: pregúntale a Lya"] = "Click: ask Lya",
 	["Buscar en Alfa"] = "Search Alfa",
+	["Más"] = "More", -- 1.9.1 (39)
+	["Páginas que no has abierto"] = "Pages you have not opened",
 	["Páginas de Alfa"] = "Alfa pages",
 	["Abrir"] = "Open",
 	["Escribe un poco más para buscar."] = "Type a little more to search.",

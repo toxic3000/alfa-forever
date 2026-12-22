@@ -97,6 +97,19 @@ end
 
 function Us.Olvidar() N.Datos("nucleo").uso = nil end
 
+-- 1.9.1 (39): ¿esta página se guarda en «Más»? Solo si nunca la abriste, Alfa ya te conoce (Us.PLIEGA_DIAS días contando y
+-- Us.PLIEGA_ABRES veces abierto) y la página no es nueva: la que llega en otra versión tiene sus propios días a la vista.
+Us.PLIEGA_DIAS, Us.PLIEGA_ABRES = 7, 10
+function Us.Plegada(p)
+	if type(p) ~= "string" then return false end
+	local u = Us.Datos()
+	local x = u.p[p]
+	if type(x) == "table" and (tonumber(x.n) or 0) > 0 then return false end
+	if type(u.alta) ~= "table" then u.alta, u.altaV = {}, version() or "" end
+	if not tonumber(u.alta[p]) then u.alta[p] = u.altaV == (version() or "") and tonumber(u.desde) or ahora() end
+	return (tonumber(u.aperturas) or 0) >= Us.PLIEGA_ABRES and ahora() - u.alta[p] >= Us.PLIEGA_DIAS * 86400
+end
+
 -- Un texto del juego como clave: sin colores, íconos ni números, hasta `tope` bytes (nil: vacío o secreto).
 local function limpio(s, tope)
 	if type(s) ~= "string" or (issecretvalue and issecretvalue(s)) or s == "" then return nil end
