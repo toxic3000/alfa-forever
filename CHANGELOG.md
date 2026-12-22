@@ -1,5 +1,19 @@
 # Cambios de Alfa
 
+## 1.9.1 — (título) (21/12/2026)
+
+(Una línea de qué trae.)
+
+**Español**
+
+*Arreglos de lo que viste en el juego*
+- 
+
+**English**
+
+*Fixes for what you saw in the game*
+- 
+
 ## 1.9.0 — Pulido y la batería completa (19/12/2026)
 
 Lo que entró de la 1.8.2 a la 1.8.9 queda pulido: los textos caben en los diez idiomas y con letra grande, y quien viene de la 1.8.1 ve un solo resumen.
