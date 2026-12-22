@@ -1,18 +1,74 @@
 # Cambios de Alfa
 
-## 1.9.1 — (título) (21/12/2026)
+## 1.9.1 — Lo que se usa, a la vista (21/12/2026)
 
-(Una línea de qué trae.)
+Cincuenta mejoras salidas de tus propias horas de juego: caer menos, llegar antes, menos avisos y páginas más cortas.
 
 **Español**
 
-*Arreglos de lo que viste en el juego*
-- 
+*Sobrevivir*
+- **Qué te tumbó:** si el juego no lo dice claro, Alfa cuenta el golpe que más te pegó, y a la tercera caída en dos horas te ofrece otra zona.
+- **Llévame por otro lado:** el aviso de zona peligrosa trae el botón, y la flecha rodea los lugares donde ya caíste dos veces esa semana.
+- **¿Puedo con esto?** contesta también cuando el juego no deja medir a los enemigos, y dice cómo lo sabe; el borde de aviso crece si vienen dos o tres.
+
+*Rutas y flecha*
+- La flecha halla su primer camino en la mitad del tiempo, no pide dos veces lo mismo y ya no propone un vuelo que da la vuelta.
+- El tiempo que promete se corrige con lo que tardas tú.
+- Hay camino a donde se entra buceando (Templo Sumergido, Cavernas de Brazanegra).
+
+*Más fluido*
+- Entregar la misión que sigues, abrir páginas, fichas de la Enciclopedia y guías se reparte por cuadros en vez de hacerse de golpe.
+
+*Avance y oro*
+- Alfa compara tu ritmo con el tuyo de siempre y, si vas a menos de la mitad, propone algo que rinda más.
+- La meta de la montura va por día; una vuelta de oro solo se ofrece si estás cerca y deja el doble.
+- Lo que puedes abrir y las recetas que te faltan llevan marca en las bolsas. «Ya no lo quiero» trae siempre «Deshacer».
+
+*Menos ruido*
+- Los avisos que nunca tocas se quedan en la campanita; el peligro siempre se avisa. Los importantes traen su botón.
+
+*Páginas*
+- **Pestañas:** las que nunca abres van en «Más»; al abrir una, vuelve a su lugar.
+- **Inicio** trae tu XP por hora, lo que falta para tu nivel y tu oro de hoy. **Cómo voy** queda en lo esencial; **Estilo y sonido**, en ocho renglones.
+- **Mi manada** va corta si nadie más usa Alfa cerca y vuelve completa sola.
+- **El mapa** queda con tres botones hasta que acercas el ratón.
+
+*Arreglos*
+- Con la pantalla limpia, al dejar de esconder algo ya recibe tus clics.
+- El aviso de teclas en conflicto mira las dos teclas de cada acción.
 
 **English**
 
-*Fixes for what you saw in the game*
-- 
+*Staying alive*
+- **What took you down:** when the game isn't clear, Alfa names the hit that hurt you most, and on your third fall in two hours it offers another zone.
+- **Take me around:** the dangerous zone alert has the button, and the arrow goes around places where you fell twice that week.
+- **Can I take this?** also answers when the game won't let enemies be measured, and says how it knows; the warning border grows when two or three come.
+
+*Routes and arrow*
+- The arrow finds its first path in half the time, never asks for the same one twice and no longer suggests a flight that loops back.
+- The time it promises adjusts to how long you take.
+- There is a path to places you enter by diving (Sunken Temple, Blackfathom Deeps).
+
+*Smoother*
+- Turning in the quest you follow and opening pages, Encyclopedia entries and guides is spread over frames instead of done at once.
+
+*Progress and gold*
+- Alfa compares your pace with your usual one and, at less than half, suggests something better.
+- The mount goal goes day by day; a gold run is offered only when you are close and it pays double.
+- Things you can open and recipes you're missing get a mark in your bags. "I don't want it anymore" always has "Undo".
+
+*Less noise*
+- Alerts you never touch stay in the bell; danger always alerts you. Important ones come with their button.
+
+*Pages*
+- **Tabs** you never open go into "More"; open one and it returns to its place.
+- **Home** shows your XP per hour, what's left to your level and today's gold. **How I'm doing** keeps the essentials; **Style and sound**, eight rows.
+- **My pack** goes short when nobody else nearby uses Alfa, and comes back in full on its own.
+- **The map** keeps three buttons until you move the mouse closer.
+
+*Fixes*
+- With the clean screen, things you stop hiding take your clicks again.
+- The key conflict alert checks both keys of each action.
 
 ## 1.9.0 — Pulido y la batería completa (19/12/2026)
 

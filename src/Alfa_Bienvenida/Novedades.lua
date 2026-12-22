@@ -35,6 +35,15 @@ M.NOVEDADES = {
 -- prueba_156_ruido.lua) fallan si la versión de tools/alfa.json no trae la suya.
 ---------------------------------------------------------------------------
 M.NOTAS = {
+	{ version = "1.9.1", titulo = "Lo que se usa, a la vista", puntos = {
+		{ "ic-alerta", "Si caes, te digo qué te tumbó aunque el juego no lo diga claro. A la tercera caída seguida en una zona te ofrezco otra, y la flecha rodea los lugares donde ya caíste.", top = 3 },
+		{ "ic-flecha", "La flecha encuentra tu camino más rápido, puede llevarte por otro lado si hay una zona peligrosa enfrente y ajusta el tiempo a lo que tardas de verdad.", top = 2 },
+		{ "ic-aviso", "Menos avisos: lo que nunca tocas se queda en la campanita, y los importantes traen su botón. El peligro siempre se avisa.", top = 2 },
+		{ "ic-ventana", "Páginas más cortas: lo que nunca abres va en «Más», «Cómo voy» y «Estilo y sonido» muestran solo lo que se usa, y el mapa queda con tres botones hasta que acercas el ratón.", top = 3 },
+		{ "ic-hoy", "Inicio te dice tu XP por hora, cuánto falta para tu siguiente nivel y tu oro de hoy; si vas a menos de la mitad de tu ritmo, te propongo algo que te rinda más." },
+		{ "ic-bolsas", "Lo que puedes abrir y las recetas que te faltan llevan una marca en tus bolsas, sin aviso." },
+		{ "ic-exito", "«Ya no lo quiero» trae siempre su «Deshacer», y lo que quitaste no se vuelve a ofrecer." },
+	} },
 	{ version = "1.9.0", titulo = "Pulido y la batería completa", puntos = {
 		{ "ic-ventana", "Los textos de Alfa caben en los diez idiomas, también con letra grande o enorme: la barra lateral, las tarjetas y los avisos crecen con la letra.", top = 3 },
 		{ "ic-ajustes", "El modo para daltónicos ahora también cambia los tramos cerrados del mapa y el borde del aire, y el inglés ya no deja textos en español." },

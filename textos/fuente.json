@@ -1,4 +1,8 @@
 {
+ "  %s: %.1f MB (%+.1f MB desde que entraste)": {
+  "en": "  %s: %.1f MB (%+.1f MB since you logged in)",
+  "origen": "Alfa_Nucleo"
+ },
  "  … y %d más.": {
   "en": "  … and %d more.",
   "origen": "Alfa_Nucleo"
@@ -845,7 +849,7 @@
  },
  "%d horas": {
   "en": "%d hours",
-  "origen": "Alfa_Nucleo"
+  "origen": "Alfa_Comercio"
  },
  "%d importados": {
   "en": "%d imported",
@@ -878,6 +882,10 @@
  "%d jugadores": {
   "en": "%d players",
   "origen": "Alfa_Mazmorras"
+ },
+ "%d libres": {
+  "en": "%d free",
+  "origen": "Alfa_Bolsas"
  },
  "%d libres de %d": {
   "en": "%d of %d free",
@@ -1707,12 +1715,28 @@
   "en": "%d times the bar stayed on another page (the last one, %s).",
   "origen": "Alfa_Nucleo"
  },
+ "%d vence en menos de un día.": {
+  "en": "%d expires in less than a day.",
+  "origen": "Alfa_Comercio"
+ },
+ "%d vencen en menos de un día.": {
+  "en": "%d expire in less than a day.",
+  "origen": "Alfa_Comercio"
+ },
  "%d vencidos": {
   "en": "%d defeated",
   "origen": "Alfa_Mazmorras"
  },
  "%d vencieron y vuelven por el buzón.": {
   "en": "%d expired and come back by mail.",
+  "origen": "Alfa_Comercio"
+ },
+ "%d venta por debajo": {
+  "en": "%d sale below",
+  "origen": "Alfa_Comercio"
+ },
+ "%d ventas por debajo": {
+  "en": "%d sales below",
   "origen": "Alfa_Comercio"
  },
  "%d vez": {
@@ -1846,6 +1870,10 @@
  "%s (%s c/u)": {
   "en": "%s (%s each)",
   "origen": "Alfa_Comercio"
+ },
+ "%s (%s por hora)": {
+  "en": "%s (%s per hour)",
+  "origen": "Alfa_Rutas"
  },
  "%s (%s por punto)": {
   "en": "%s (%s per point)",
@@ -3479,6 +3507,10 @@
   "en": "(yours)",
   "origen": "Alfa_Manada"
  },
+ "(lo pidió %s)": {
+  "en": "(requested by %s)",
+  "origen": "Alfa_Nucleo"
+ },
  "(puerta abierta)": {
   "en": "(door open)",
   "origen": "Alfa_Manada"
@@ -3638,6 +3670,10 @@
  "+%d en Botín": {
   "en": "+%d in Loot",
   "origen": "Alfa_Mazmorras"
+ },
+ "+%d min: %s": {
+  "en": "+%d min: %s",
+  "origen": "Alfa_Recoleccion"
  },
  "+%d misiones más contigo": {
   "en": "+%d more quests with you",
@@ -4251,6 +4287,10 @@
   "en": "30 min of quiet",
   "origen": "Interfaz"
  },
+ "30 min de oro": {
+  "en": "30 min of gold",
+  "origen": "Alfa_Rutas"
+ },
  "30 min sin avisos": {
   "en": "30 min without alerts",
   "origen": "Interfaz"
@@ -4507,6 +4547,14 @@
   "en": "For your ad: \"%s\".",
   "origen": "Alfa_Manada"
  },
+ "A tu grupo le falta un sanador": {
+  "en": "Your group needs a healer",
+  "origen": "Alfa_Mazmorras"
+ },
+ "A tu grupo le falta un tanque": {
+  "en": "Your group needs a tank",
+  "origen": "Alfa_Mazmorras"
+ },
  "A tu gusto": {
   "en": "Your way",
   "origen": "Alfa_Vista"
@@ -4545,6 +4593,14 @@
  },
  "A tu nivel: %s": {
   "en": "At your level: %s",
+  "origen": "Alfa_Inicio"
+ },
+ "A tu paso te queda %d día de juego: por eso esa meta.": {
+  "en": "At your pace you have %d play day left: that's where this goal comes from.",
+  "origen": "Alfa_Inicio"
+ },
+ "A tu paso te quedan %d días de juego: por eso esa meta.": {
+  "en": "At your pace you have %d play days left: that's where this goal comes from.",
   "origen": "Alfa_Inicio"
  },
  "A tu ritmo de esta sesión: %s de experiencia por hora.": {
@@ -4670,6 +4726,10 @@
  "Abre %d misión más": {
   "en": "Opens %d more quest",
   "origen": "Alfa_Rutas"
+ },
+ "Abre Alfa con una tecla": {
+  "en": "Open Alfa with a key",
+  "origen": "Alfa_Bienvenida"
  },
  "Abre Heridas profundas.": {
   "en": "Opens Deep Wounds.",
@@ -5059,6 +5119,10 @@
   "en": "Open your key bindings to change it",
   "origen": "Interfaz"
  },
+ "Abrir tus bolsas por primera vez y hablar con el banquero ya no dan tirón.": {
+  "en": "Opening your bags for the first time and talking to the banker no longer cause a hitch.",
+  "origen": "Alfa_Bienvenida"
+ },
  "Abrir tus oficios": {
   "en": "Open your professions",
   "origen": "Alfa_Comercio"
@@ -5363,7 +5427,7 @@
   "en": "Update it with the CurseForge app or the latest zip, then close and reopen the game.",
   "origen": "Alfa_Inicio"
  },
- "Actualízalo con la app de CurseForge o con el zip más reciente y luego reinicia el juego o usa /reload.": {
+ "Actualízalo con la app de CurseForge o con el zip más reciente y luego reinicia el juego.": {
   "en": "Update it with the CurseForge app or the latest zip, then restart the game or /reload.",
   "origen": "Interfaz"
  },
@@ -5607,6 +5671,10 @@
   "en": "The game won't let you chat right now. Try again in a moment.",
   "origen": "Alfa_Rutas"
  },
+ "Ahora entro sin tirones y las bolsas se sienten más ligeras; si algo se traba, dímelo con «/alfa rendimiento».": {
+  "en": "I now start without hitches and your bags feel lighter; if something stalls, tell me with \"/alfa rendimiento\".",
+  "origen": "Alfa_Lya"
+ },
  "Ahora está apagado: no te saldrá hasta que lo prendas.": {
   "en": "It's off right now: you won't see it until you turn it on.",
   "origen": "Alfa_Nucleo"
@@ -5618,6 +5686,10 @@
  "Ahora ganas la XP normal": {
   "en": "You now earn normal XP",
   "origen": "Alfa_Inicio"
+ },
+ "Ahora hablo menos cuando vas en grupo, y si me paso te pregunto una vez: «¿Te hablo mucho?».": {
+  "en": "I now talk less when you are in a group, and if I overdo it I ask you once: \"Do I talk too much?\"",
+  "origen": "Alfa_Bienvenida"
  },
  "Ahora juntas: %s.": {
   "en": "You'd gather now: %s.",
@@ -5723,6 +5795,10 @@
   "en": "Now I draw you the map of each dungeon, with its bosses numbered and the path, and I keep track of your run: bosses, time and record.",
   "origen": "Alfa_Lya"
  },
+ "Ahora te digo cuánto vale lo que sacas pescando y lo que traen tus cartas, y qué soltar primero cuando se llenan las bolsas.": {
+  "en": "Now I tell you how much your fishing catch and your letters are worth, and what to drop first when your bags fill up.",
+  "origen": "Alfa_Bienvenida"
+ },
  "Ahora te hablo menos y mejor: ya no te repito el objetivo de cada misión, mi aullido respeta tus sonidos y cada rincón te lo anuncio una vez cada media hora.": {
   "en": "Now I talk less and better: I no longer repeat each quest's objective, my howl respects your sound settings and I announce each spot once every half hour.",
   "origen": "Alfa_Lya"
@@ -5774,6 +5850,10 @@
  "Ahora, cada vez que subas de nivel, te diré qué hay nuevo para ti en tu instructor.": {
   "en": "From now on, every time you level up I'll tell you what's new for you at your trainer.",
   "origen": "Alfa_Inicio"
+ },
+ "Ahora, si caes dos veces en el mismo paso te lo cuento en el recuadro; yo te ayudo a buscar compañía o a saltarlo.": {
+  "en": "Now, if you fall twice on the same step I tell you in the tracker; I help you find company or skip it.",
+  "origen": "Alfa_Lya"
  },
  "Ahora: %d %% del nivel %d": {
   "en": "Now: %d %% into level %d",
@@ -6047,10 +6127,6 @@
   "en": "Completing a quest shows in your chat again: \"[Quest] is ready to turn in\" and \"Quest complete!\". Turn it on and your group sees it too.",
   "origen": "Alfa_Bienvenida"
  },
- "Al conseguir una almeja o una caja que se abre, una receta que ya puedes aprender o una bolsa nueva, un aviso con «Abrir», «Aprender» o «Ponérmela» a un clic.": {
-  "en": "When you get a clam or box that opens, a recipe you can already learn or a new bag, a notice with \"Open\", \"Learn\" or \"Equip it\" one click away.",
-  "origen": "Alfa_Bolsas"
- },
  "Al curar con un clic, ese compañero queda seleccionado para tus otros poderes.": {
   "en": "When you heal with a click, that teammate stays targeted for your other powers.",
   "origen": "Alfa_Curacion"
@@ -6174,6 +6250,10 @@
  "Al entrar solo sale la animación; lo demás te espera en Hoy y con Lya.": {
   "en": "At login only the animation plays; the rest waits for you on Today and with Lya.",
   "origen": "Alfa_Bienvenida"
+ },
+ "Al entrar te cuento un dato de tu hora, una vez al día; y en Talentos te dejo macros listas para tu clase.": {
+  "en": "When you log in I tell you something about your hour, once a day; and in Talents I leave you ready-made macros for your class.",
+  "origen": "Alfa_Lya"
  },
  "Al entrar, Alfa tardó %.0f ms en cargar sus archivos y %.0f ms en arrancar.": {
   "en": "When you logged in, Alfa took %.0f ms to load its files and %.0f ms to start.",
@@ -6533,6 +6613,10 @@
  },
  "Al subir de nivel, Alfa espera a la animación del juego y te da un solo resumen.": {
   "en": "When you level up, Alfa waits for the game's animation and gives you one summary.",
+  "origen": "Alfa_Bienvenida"
+ },
+ "Al subir de nivel, entrenar va primero, y Moonglade y Zephras dicen de quién son según el juego.": {
+  "en": "When you level up, training comes first, and Moonglade and Zephras say whose they are according to the game.",
   "origen": "Alfa_Bienvenida"
  },
  "Al subir de nivel, lo que tu instructor de clase tiene para ti (cuando Alfa ya lo conoce).": {
@@ -6927,6 +7011,10 @@
   "en": "Alpha of the Waters",
   "origen": "Alfa_Pesca"
  },
+ "Alfa decía ~%s": {
+  "en": "Alfa said ~%s",
+  "origen": "Alfa_Comercio"
+ },
  "Alfa dibuja el daño de tu grupo con el medidor oficial del juego, y tu cliente no lo trae. Por eso la gráfica no sale sola.": {
   "en": "Alfa draws your group's damage with the game's official meter, and your client doesn't have it. That's why the chart doesn't show up by itself.",
   "origen": "Alfa_Combate"
@@ -6985,6 +7073,10 @@
  },
  "Alfa entra más ligero: carga más rápido y sin tirones en los primeros segundos.": {
   "en": "Alfa loads lighter: it starts faster and without hitches in the first seconds.",
+  "origen": "Alfa_Bienvenida"
+ },
+ "Alfa entra y se mueve sin tirones, incluso en una PC lenta: la limpieza de memoria y Comodidades se hacen poco a poco.": {
+  "en": "Alfa starts and runs without hitches, even on a slow PC: memory cleanup and Comfort are done little by little.",
   "origen": "Alfa_Bienvenida"
  },
  "Alfa es el todo en uno de La Jauría para WoW Forever: guías, mapa, bolsas, builds, pesca, comercio y tu manada, en un solo lugar y con un solo estilo.": {
@@ -7363,8 +7455,8 @@
   "en": "Alfa recommends: %s",
   "origen": "Alfa_Comodidades"
  },
- "Alfa tiene %d cosas que el juego no puede guardar (la primera: %s, %s). Escribe /alfa errores para copiarlas.": {
-  "en": "Alfa has %d things the game can't save (the first: %s, %s). Type /alfa errores to copy them.",
+ "Alfa tiene %d cosas que el juego no puede guardar (la primera: %s, %s).": {
+  "en": "Alfa has %d things the game can't save (the first: %s, %s).",
   "origen": "Alfa_Nucleo"
  },
  "Alfa tiene muchas páginas, ¿se puede más sencillo?": {
@@ -7534,6 +7626,10 @@
  "Algo no anda bien en el árbol: los furbolgs que viven en él se están volviendo agresivos.": {
   "en": "Something's not right in the tree: the furbolgs living on it are turning aggressive.",
   "origen": "Alfa_Lya"
+ },
+ "Algo no se puede guardar": {
+  "en": "Something can't be saved",
+  "origen": "Alfa_Nucleo"
  },
  "Algo nuevo en tu diario: +%d. Un récord: +%d (en una zona: +%d). Un ejemplar: +%d.": {
   "en": "Something new in your journal: +%d. A record: +%d (in a zone: +%d). A real beauty: +%d.",
@@ -8059,6 +8155,10 @@
   "en": "Off",
   "origen": "Alfa_Combate"
  },
+ "Apagada, descansa hasta que la llames.": {
+  "en": "When off, she rests until you call her.",
+  "origen": "Alfa_Bienvenida"
+ },
  "Apagadas": {
   "en": "Off",
   "origen": "Alfa_Bolsas"
@@ -8263,6 +8363,14 @@
   "en": "Learn both, get a pole and cook what you catch up to 75.",
   "origen": "Alfa_Rutas"
  },
+ "Aprende primero: %s.": {
+  "en": "Learn first: %s.",
+  "origen": "Alfa_Inicio"
+ },
+ "Aprende primero: %s. Después, cuando te alcance: %s.": {
+  "en": "Learn first: %s. Then, when you can afford it: %s.",
+  "origen": "Alfa_Inicio"
+ },
  "Aprende sus jefes al pelear con ellos: aquí verás su orden y quién cayó.": {
   "en": "It learns its bosses as you fight them: here you'll see their order and who fell.",
   "origen": "Alfa_Mazmorras"
@@ -8270,10 +8378,6 @@
  "Aprende un golpe activo nuevo (un talento o con tu instructor) y mira tus barras.": {
   "en": "Learn a new active ability (a talent or from your trainer) and check your bars.",
   "origen": "Alfa_Builds"
- },
- "Aprender": {
-  "en": "Learn",
-  "origen": "Alfa_Bolsas"
  },
  "Aprender %d de %d (%s)": {
   "en": "Learn %d of %d (%s)",
@@ -8338,10 +8442,6 @@
  "Apréndela con tu instructor: %s.": {
   "en": "Learn it from your trainer: %s.",
   "origen": "Alfa_Rutas"
- },
- "Apréndela de un clic y libera espacio.": {
-  "en": "Learn it in one click and free up space.",
-  "origen": "Alfa_Bolsas"
  },
  "Apréndelos con el entrenador de tu clase, en cualquier capital.": {
   "en": "Learn them from your class trainer, in any capital city.",
@@ -8409,6 +8509,14 @@
  },
  "Aquí caíste %d veces": {
   "en": "You fell here %d times",
+  "origen": "Alfa_Rutas"
+ },
+ "Aquí caíste %d veces esta semana.": {
+  "en": "You fell here %d times this week.",
+  "origen": "Alfa_Mundo"
+ },
+ "Aquí cerca hay %s": {
+  "en": "Nearby: %s",
   "origen": "Alfa_Rutas"
  },
  "Aquí cerca, de tu nivel. Cálculo: %s.": {
@@ -8602,6 +8710,14 @@
  "Aquí sigue tu juego, y tus paneles al lado. Todavía no se movió nada: es solo para que lo veas.": {
   "en": "Your game stays here, with your panels beside it. Nothing has moved yet: this is just so you can see it.",
   "origen": "Alfa_Bienvenida"
+ },
+ "Aquí te atoraste": {
+  "en": "You got stuck here",
+  "origen": "Alfa_Mundo"
+ },
+ "Aquí te atoraste hace un rato. Si te pasa de nuevo, clic derecho en la flecha y «Por aquí no»: busco otro camino.": {
+  "en": "You got stuck here a while ago. If it happens again, right-click the arrow and choose \"Not this way\": I'll look for another path.",
+  "origen": "Alfa_Rutas"
  },
  "Aquí te cuento lo que vea mientras juegas. ¿Una salchicha?": {
   "en": "I'll tell you here what I see while you play. A sausage?",
@@ -8935,6 +9051,10 @@
   "en": "Fixes: \"Close my quests\" builds your route again, the rotation helper tells you what to use again and the map no longer shows pasted rectangles when zooming in.",
   "origen": "Alfa_Bienvenida"
  },
+ "Arreglé ajustes que no se guardaban: los horarios de barcos y las misiones del grupo en el mapa, y «Restablecer todos».": {
+  "en": "I fixed settings that were not being saved: boat schedules and group quests on the map, and \"Reset all\".",
+  "origen": "Alfa_Bienvenida"
+ },
  "Arriba": {
   "en": "Above",
   "origen": "Alfa_Bienvenida"
@@ -9106,6 +9226,10 @@
  "Así cazó tu manada en esta vuelta. Cada lobo, su premio.": {
   "en": "This is how your pack hunted this run. Every wolf, its award.",
   "origen": "Alfa_Mazmorras"
+ },
+ "Así está bien": {
+  "en": "This is fine",
+  "origen": "Alfa_Lya"
  },
  "Así hace cada botón de tu ratón sobre el compañero que tienes debajo.": {
   "en": "This is what each mouse button does on the party member under your cursor.",
@@ -9563,10 +9687,6 @@
   "en": "Announce in chat when you complete a quest",
   "origen": "Alfa_Bienvenida"
  },
- "Avisar lo que se abre, las recetas y las bolsas nuevas": {
-  "en": "Tell me about things to open, recipes and new bags",
-  "origen": "Alfa_Bolsas"
- },
  "Avisar los hechizos nuevos para entrenar": {
   "en": "Tell me about new spells to train",
   "origen": "Alfa_Builds"
@@ -9630,6 +9750,10 @@
  "Avisarme al entrar a una mazmorra": {
   "en": "Tell me when I enter a dungeon",
   "origen": "Alfa_Mazmorras"
+ },
+ "Avisarme cuando ande cerca alguien con Alfa": {
+  "en": "Tell me when someone with Alfa is nearby",
+  "origen": "Alfa_Manada"
  },
  "Avisarme cuando mi equipo se gaste": {
   "en": "Warn me when my gear wears down",
@@ -9734,6 +9858,10 @@
  "Avisos de reacción, la barra de golpe, jefes y mazmorras, misiones y el detalle de cada herramienta.": {
   "en": "Reaction alerts, the swing bar, bosses and dungeons, quests and each tool's detail.",
   "origen": "Alfa_Combate"
+ },
+ "Avisos de talentos y entrenador": {
+  "en": "Talent and trainer alerts",
+  "origen": "Alfa_Builds"
  },
  "Avisos de transporte": {
   "en": "Transport alerts",
@@ -10015,9 +10143,21 @@
   "en": "I don't know where to pick it up yet",
   "origen": "Alfa_Rutas"
  },
+ "Aún no sé el precio de %d objeto: lo estoy pidiendo.": {
+  "en": "I don't know the price of %d item yet: I'm asking for it.",
+  "origen": "Alfa_Bolsas"
+ },
+ "Aún no sé el precio de %d objetos: los estoy pidiendo.": {
+  "en": "I don't know the price of %d items yet: I'm asking for them.",
+  "origen": "Alfa_Bolsas"
+ },
  "Aún no sé qué te deja más": {
   "en": "I don't know yet what pays best",
   "origen": "Alfa_Rutas"
+ },
+ "Aún no te alcanza para ninguno. Cuando junte oro, empieza por: %s.": {
+  "en": "You can't afford any yet. When you have the gold, start with: %s.",
+  "origen": "Alfa_Inicio"
  },
  "Aún no tengo los lugares de viaje": {
   "en": "I don't have the travel places yet",
@@ -10575,6 +10715,10 @@
   "en": "Bags and more",
   "origen": "Alfa_Rutas"
  },
+ "Bolsas, oficios y oro": {
+  "en": "Bags, trades and gold",
+  "origen": "Alfa_Bienvenida"
+ },
  "Bolsas: %d de %d libres": {
   "en": "Bags: %d of %d free",
   "origen": "Alfa_Bolsas"
@@ -10927,6 +11071,10 @@
   "en": "Compass inside the dungeon",
   "origen": "Alfa_Mazmorras"
  },
+ "Bucea aquí": {
+  "en": "Dive here",
+  "origen": "Interfaz"
+ },
  "Buen lanzamiento": {
   "en": "Good cast",
   "origen": "Alfa_Pesca"
@@ -11234,6 +11382,10 @@
  "Buscar equipo para mi nivel": {
   "en": "Find gear for my level",
   "origen": "Alfa_Builds"
+ },
+ "Buscar grupo": {
+  "en": "Find a group",
+  "origen": "Alfa_Manada"
  },
  "Buscar guías por nombre o zona": {
   "en": "Search guides by name or zone",
@@ -12299,6 +12451,10 @@
   "en": "You died %d times",
   "origen": "Alfa_Mazmorras"
  },
+ "Caíste %d veces en este paso": {
+  "en": "You fell %d times on this step",
+  "origen": "Alfa_Rutas"
+ },
  "Caíste %d veces, pero saliste de pie.": {
   "en": "You fell %d times, but you walked out on your feet.",
   "origen": "Alfa_Lya"
@@ -12311,6 +12467,10 @@
   "en": "You died %d time",
   "origen": "Alfa_Mazmorras"
  },
+ "Caíste %d vez en este paso": {
+  "en": "You fell %d time on this step",
+  "origen": "Alfa_Rutas"
+ },
  "Caíste %d vez, pero te levantaste.": {
   "en": "You fell %d time, but you got back up.",
   "origen": "Alfa_Lya"
@@ -12319,8 +12479,16 @@
   "en": "You fell to %s",
   "origen": "Alfa_Mazmorras"
  },
+ "Caíste aquí %d veces esta semana (la última, el %s).": {
+  "en": "You fell here %d times this week (the last on %s).",
+  "origen": "Alfa_Mundo"
+ },
  "Caíste aquí a las %s.": {
   "en": "You fell here at %s.",
+  "origen": "Alfa_Mundo"
+ },
+ "Caíste aquí el %s.": {
+  "en": "You fell here on %s.",
   "origen": "Alfa_Mundo"
  },
  "Caíste aquí hoy.": {
@@ -12526,6 +12694,10 @@
  "Cerré %d pestañas de Alfa.": {
   "en": "Closed %d Alfa tabs.",
   "origen": "Alfa_Comodidades"
+ },
+ "Cerré ese tramo por 30 minutos y busco otro camino.": {
+  "en": "I closed that stretch for 30 minutes and I'm looking for another path.",
+  "origen": "Alfa_Rutas"
  },
  "Champiñón fantasma": {
   "en": "Ghost Mushroom",
@@ -13318,6 +13490,10 @@
  "Clic: volver a ponerlo.": {
   "en": "Click: put it back on.",
   "origen": "Alfa_Comodidades"
+ },
+ "Clic: ya puedo pasar, que la flecha lo use otra vez.": {
+  "en": "Click: I can pass now, let the arrow use it again.",
+  "origen": "Alfa_Mundo"
  },
  "Clima": {
   "en": "Weather",
@@ -14339,6 +14515,10 @@
   "en": "That shortcut leaves none",
   "origen": "Alfa_Rutas"
  },
+ "Con eso, en ≈ %s.": {
+  "en": "With that, in ≈ %s.",
+  "origen": "Alfa_Rutas"
+ },
  "Con este nivel no se abre ninguna misión cerca de ti. «Misiones cerca» busca las mejores que ya puedes tomar.": {
   "en": "No quest opens near you at this level. “Quests nearby” finds the best ones you can already take.",
   "origen": "Alfa_Rutas"
@@ -14555,6 +14735,10 @@
   "en": "With a vendor or banker open, \"Tidy up\" in your bags sells your junk or stores your materials in the bank. One click, and another to stop it.",
   "origen": "Alfa_Bolsas"
  },
+ "Con un comerciante y al saquear, una flecha verde marca las piezas que te sirven, para decidir de un vistazo.": {
+  "en": "With a vendor and when looting, a green arrow marks the pieces that are useful to you, so you can decide at a glance.",
+  "origen": "Alfa_Bienvenida"
+ },
  "Con un enemigo elegido, antes de empezar la pelea, y transparente para que no estorbe.": {
   "en": "With an enemy targeted, before the fight starts, and see-through so it stays out of the way.",
   "origen": "Alfa_Combate"
@@ -14730,6 +14914,10 @@
  "Consejo en el cuadro de los objetos": {
   "en": "Advice in item tooltips",
   "origen": "Alfa_Comercio"
+ },
+ "Consejo: %s": {
+  "en": "Tip: %s",
+  "origen": "Alfa_Mazmorras"
  },
  "Consejo: prueba con una palabra más corta o como la dirías en el juego («bolsas», «flecha», «talentos»).": {
   "en": "Tip: try a shorter word, or the one you'd use in the game (\"bags\", \"arrow\", \"talents\").",
@@ -15258,6 +15446,10 @@
  "Cuando alguien lanza la cuenta del juego, un anuncio con quién la lanzó y cuánto falta.": {
   "en": "When someone starts the game's countdown, an announcement with who started it and how long is left.",
   "origen": "Alfa_Combate"
+ },
+ "Cuando alguien más entre con Alfa, la página completa vuelve sola.": {
+  "en": "When someone else logs in with Alfa, the full page comes back on its own.",
+  "origen": "Alfa_Manada"
  },
  "Cuando alguien pregunta «¿Listos?»: tu comida, munición, equipo y espacio, y a quién le falta un hechizo de apoyo, con un botón para dar el tuyo. También con /alfa curacion listos.": {
   "en": "When someone asks «Ready?»: your food, ammo, gear and bag space, and who is missing a buff, with a button to give yours. Also with /alfa curacion listos.",
@@ -16243,6 +16435,10 @@
   "en": "Copy it with Ctrl+C and keep it, or pass it to the pack. To bring it back: \"Import\".",
   "origen": "Alfa_Bienvenida"
  },
+ "Cópialo con Ctrl+C y pégaselo a quien quieras.": {
+  "en": "Copy it with Ctrl+C and paste it to anyone you like.",
+  "origen": "Alfa_Manada"
+ },
  "Cópialo con Ctrl+C. Luego abre «Hermandad y comunidades», elige %s, pulsa «Invitar a miembro» y pégalo con Ctrl+V.": {
   "en": "Copy it with Ctrl+C. Then open \"Guild & Communities\", pick %s, press \"Invite Member\" and paste it with Ctrl+V.",
   "origen": "Alfa_Manada"
@@ -16603,6 +16799,10 @@
   "en": "Boss drop",
   "origen": "Alfa_Enciclopedia"
  },
+ "De la %s a la %s": {
+  "en": "From %s to %s",
+  "origen": "Alfa_Bienvenida"
+ },
  "De la Alianza": {
   "en": "Alliance land",
   "origen": "Alfa_Rutas"
@@ -16758,6 +16958,10 @@
  "De un banco de peces: +%d. El pez de la semana: +%d cada uno, y +%d al sacar %d.": {
   "en": "From a fish school: +%d. The fish of the week: +%d each, and +%d when you catch %d.",
   "origen": "Alfa_Pesca"
+ },
+ "De una misión que ya entregaste": {
+  "en": "From a quest you already turned in",
+  "origen": "Alfa_Bolsas"
  },
  "De vez en cuando Lya te pide una. Te las tiene bien contadas.": {
   "en": "Every now and then Lya asks you for one. She keeps careful count.",
@@ -19063,6 +19267,10 @@
   "en": "The game on one screen and Alfa on the other. You try it first and, if you don't like it, everything goes back as it was.",
   "origen": "Alfa_Bienvenida"
  },
+ "El juego guarda tu lugar aquí dentro y no lo comparte.": {
+  "en": "The game keeps your position hidden in here and doesn't share it.",
+  "origen": "Alfa_Mazmorras"
+ },
  "El juego la creó %d de %d veces.": {
   "en": "The game created it %d of %d times.",
   "origen": "Alfa_Builds"
@@ -19251,6 +19459,10 @@
   "en": "The game answers, but says nothing about your bosses here.",
   "origen": "Alfa_Mazmorras"
  },
+ "El juego se cerró antes de guardar y Alfa no vio %s de lo que jugaste. Lo que guardaste antes sigue ahí.": {
+  "en": "The game closed before saving and Alfa missed %s of what you played. What you saved before is still there.",
+  "origen": "Alfa_Nucleo"
+ },
  "El juego solo cuenta lo que llevas en las bolsas.": {
   "en": "The game only counts what you carry in your bags.",
   "origen": "Alfa_Bolsas"
@@ -19383,6 +19595,10 @@
   "en": "The mage that does the most damage: fire spells and crits that burn.",
   "origen": "Alfa_Builds"
  },
+ "El manual está al día en los diez idiomas, con todo lo que cambió desde la 1.8.1.": {
+  "en": "The manual is up to date in all ten languages, with everything that changed since 1.8.1.",
+  "origen": "Alfa_Bienvenida"
+ },
  "El mapa a tu gusto": {
   "en": "The map your way",
   "origen": "Alfa_Mundo"
@@ -19443,6 +19659,10 @@
   "en": "The dungeon map recognizes each boss properly and learns the room you're fighting in.",
   "origen": "Alfa_Bienvenida"
  },
+ "El mapa del juego tiene un botón menos de Alfa (las capas siguen en la lupa), y revisé la flecha en las ciudades y con 500 destinos al azar por continente para que siempre llegue.": {
+  "en": "The game's map has one less Alfa button (layers are still in the magnifier), and I checked the arrow in the cities and with 500 random destinations per continent so it always arrives.",
+  "origen": "Alfa_Bienvenida"
+ },
  "El mapa dentro de su panel": {
   "en": "The map inside its panel",
   "origen": "Alfa_Bienvenida"
@@ -19463,6 +19683,10 @@
   "en": "The map looks cleaner: no thin lines between its pieces and no dark halos on the edges of zones.",
   "origen": "Alfa_Bienvenida"
  },
+ "El mapa te enseña por qué la flecha rodea un tramo: un punto donde te atoraste, con cuánto falta para que lo use otra vez, y un clic para decirle «ya puedo pasar».": {
+  "en": "The map shows you why the arrow goes around a stretch: a dot where you got stuck, how long until it can use it again, and a click to tell it \"I can pass now\".",
+  "origen": "Alfa_Bienvenida"
+ },
  "El mapa trae los servicios de tu zona, los pasos que siguen con su número y el botón «Seguirme» para ir tras de ti.": {
   "en": "The map shows your zone's services, the upcoming steps with their numbers and a \"Follow me\" button that keeps up with you.",
   "origen": "Alfa_Lya"
@@ -19470,6 +19694,10 @@
  "El mapa va tras de ti mientras caminas. Se apaga solo al arrastrar el mapa.": {
   "en": "The map follows you as you walk. It turns off by itself when you drag the map.",
   "origen": "Alfa_Mundo"
+ },
+ "El mapa y la flecha": {
+  "en": "The map and the arrow",
+  "origen": "Alfa_Bienvenida"
  },
  "El mapa y las bolsas, bien en plena pelea: abren completos, dejan pasar tus teclas y lo que saqueas aparece al momento.": {
   "en": "Map and bags, right in the middle of a fight: they open in full, let your keys through and show your loot right away.",
@@ -19606,6 +19834,10 @@
  "El modelo no lleva nada aquí.": {
   "en": "The model wears nothing here.",
   "origen": "Alfa_Comodidades"
+ },
+ "El modo para daltónicos ahora también cambia los tramos cerrados del mapa y el borde del aire, y el inglés ya no deja textos en español.": {
+  "en": "The color-blind mode now also changes the closed stretches on the map and the air border, and English no longer leaves texts in Spanish.",
+  "origen": "Alfa_Bienvenida"
  },
  "El modo pesca se abre al salir de combate.": {
   "en": "Fishing mode opens when you leave combat.",
@@ -19798,6 +20030,10 @@
  "El plano de la mazmorra": {
   "en": "The dungeon plan",
   "origen": "Alfa_Mazmorras"
+ },
+ "El plano de la mazmorra ya no te pone una flecha falsa en el borde cuando el juego no sabe dónde estás, y te dice por qué no te ve.": {
+  "en": "The dungeon map no longer puts a false arrow on the edge when the game doesn't know where you are, and it tells you why it can't see you.",
+  "origen": "Alfa_Bienvenida"
  },
  "El plano de la mazmorra, con tu avance": {
   "en": "The dungeon's map, with your progress",
@@ -20075,6 +20311,10 @@
   "en": "The text arrived cut or changed: copy it again.",
   "origen": "Alfa_Rutas"
  },
+ "El tiempo que te digo que falta ya no salta por un sprint o una montura lenta unos segundos: usa tu paso de siempre.": {
+  "en": "The time I say is left no longer jumps because of a sprint or a slow mount for a few seconds: it uses your usual pace.",
+  "origen": "Alfa_Bienvenida"
+ },
  "El tiempo sale cuando Alfa conoce tu ritmo: gana un poco de XP.": {
   "en": "The time shows up once Alfa knows your pace: earn a little XP.",
   "origen": "Alfa_Inicio"
@@ -20254,6 +20494,10 @@
  "Elegir otro": {
   "en": "Choose another",
   "origen": "Alfa_Curacion"
+ },
+ "Elegir otro lugar": {
+  "en": "Pick another place",
+  "origen": "Alfa_Rutas"
  },
  "Elegir otro plan de Alfa": {
   "en": "Pick another Alfa plan",
@@ -20758,6 +21002,10 @@
  "En %s ya casi nada te da puntos. Ahora te conviene %s (criaturas de %s).": {
   "en": "Almost nothing in %s gives you points anymore. %s suits you better now (creatures of %s).",
   "origen": "Alfa_Recoleccion"
+ },
+ "En %s, la primera carta con objetos vence en %s.": {
+  "en": "In %s, the first letter with items expires in %s.",
+  "origen": "Alfa_Comercio"
  },
  "En %s, sin cebo se te escapan muchos: con %s (+%d) pican más o menos %d de cada 10. La flecha te lleva a quien lo vende.": {
   "en": "In %s many get away without a lure: with %s (+%d) about %d out of 10 bite. The arrow takes you to whoever sells it.",
@@ -22458,6 +22706,10 @@
  "En tus bolsas, el botín, el chat o cualquier enlace: Alt+clic abre la guía para conseguirlo o, si no hay, su ficha en la enciclopedia.": {
   "en": "In your bags, loot, chat or any link: Alt+click opens the guide to get it or, if there is none, its page in the encyclopedia.",
   "origen": "Alfa_Enciclopedia"
+ },
+ "En tus bolsas, una marca en la esquina de lo que se abre (almejas, cajas) y de las recetas que ya puedes aprender: clic derecho y listo. Si llega una bolsa nueva, te lo digo con «Ponérmela» a un clic.": {
+  "en": "In your bags, a mark in the corner of what opens (clams, boxes) and of recipes you can already learn: right-click and done. If a new bag arrives, I tell you, with \"Equip it\" one click away.",
+  "origen": "Alfa_Bolsas"
  },
  "En tus bolsas: Alt + clic derecho sobre el objeto.": {
   "en": "In your bags: Alt + right-click the item.",
@@ -24455,6 +24707,10 @@
   "en": "This week",
   "origen": "Alfa_Pesca"
  },
+ "Esta semana has caído aquí %d veces.": {
+  "en": "You have fallen here %d times this week.",
+  "origen": "Alfa_Mundo"
+ },
  "Esta semana llevas %s": {
   "en": "This week you have %s",
   "origen": "Alfa_Lya"
@@ -24713,6 +24969,10 @@
  },
  "Estilo": {
   "en": "Style",
+  "origen": "Alfa_Bienvenida"
+ },
+ "Estilo de Alfa": {
+  "en": "Alfa's style",
   "origen": "Alfa_Bienvenida"
  },
  "Estilo de la flecha": {
@@ -24994,6 +25254,10 @@
  "Estás en: %s.": {
   "en": "You're on: %s.",
   "origen": "Alfa_Bienvenida"
+ },
+ "Estás fuera de lo que muestra el plano.": {
+  "en": "You're outside what the map shows.",
+  "origen": "Alfa_Mazmorras"
  },
  "Estás por aquí": {
   "en": "You're around here",
@@ -25543,6 +25807,10 @@
   "en": "It was the Legion that corrupted the orcs with demon blood. That's why Thrall fights so hard so it never happens again.",
   "origen": "Alfa_Lya"
  },
+ "Fue otro jugador: revive lejos.": {
+  "en": "It was another player: revive away.",
+  "origen": "Alfa_Combate"
+ },
  "Fuego": {
   "en": "Fire",
   "origen": "Alfa_Builds"
@@ -25723,6 +25991,10 @@
   "en": "Gadgetzan has one of the neutral auction houses, where Alliance and Horde trade.",
   "origen": "Alfa_Lya"
  },
+ "Gana un poco de XP": {
+  "en": "Earn a bit of XP",
+  "origen": "Alfa_Inicio"
+ },
  "Gana un poco de XP y Alfa calcula cuánto te falta.": {
   "en": "Earn a little XP and Alfa works out how long is left.",
   "origen": "Alfa_Inicio"
@@ -25742,6 +26014,10 @@
  "Ganado el %s": {
   "en": "Earned on %s",
   "origen": "Alfa_Lya"
+ },
+ "Ganado menos gastado": {
+  "en": "Earned minus spent",
+  "origen": "Alfa_Inicio"
  },
  "Ganado: %s. Gastado: %s. Suma tus sesiones de hoy con este personaje.": {
   "en": "Earned: %s. Spent: %s. Adds up today's sessions with this character.",
@@ -27307,6 +27583,10 @@
   "en": "Today in numbers",
   "origen": "Alfa_Bienvenida"
  },
+ "Hoy eres el único lobo por aquí": {
+  "en": "You are the only wolf around today",
+  "origen": "Alfa_Manada"
+ },
  "Hoy es el aniversario de tu primera caza con %s.": {
   "en": "Today is the anniversary of your first hunt with %s.",
   "origen": "Alfa_Manada"
@@ -27370,6 +27650,10 @@
  "Hoy todavía no cazamos nada. ¿Salimos?": {
   "en": "We haven't hunted anything yet today. Shall we head out?",
   "origen": "Alfa_Lya"
+ },
+ "Hoy tus oficios te dejarían ~%s": {
+  "en": "Today your professions could earn you ~%s",
+  "origen": "Alfa_Comercio"
  },
  "Hoy van %d misiones. Así me gusta, lobo.": {
   "en": "That's %d quests today. That's how I like it, wolf.",
@@ -27603,6 +27887,10 @@
   "en": "Horizon start",
   "origen": "Alfa_Vista"
  },
+ "Inicio te dice tu XP por hora, cuánto falta para tu siguiente nivel y tu oro de hoy; si vas a menos de la mitad de tu ritmo, te propongo algo que te rinda más.": {
+  "en": "Home shows your XP per hour, what's left to your next level and today's gold; if you're at less than half your usual pace, I suggest something better.",
+  "origen": "Alfa_Bienvenida"
+ },
  "Inicio y avisos": {
   "en": "Home and notices",
   "origen": "Alfa_Rutas"
@@ -27763,6 +28051,10 @@
   "en": "Wintersbite",
   "origen": "Alfa_Recoleccion"
  },
+ "Invita a alguien a la manada": {
+  "en": "Invite someone to the pack",
+  "origen": "Alfa_Manada"
+ },
  "Invita a cualquiera que te pida «inv», no solo a tus amigos y tu hermandad. Útil cuando armas grupo en el canal.": {
   "en": "Invites anyone who asks \"inv\", not just your friends and guild. Handy when you build a group in a channel.",
   "origen": "Alfa_Comodidades"
@@ -27793,6 +28085,10 @@
  },
  "Invitar a %s": {
   "en": "Invite to %s",
+  "origen": "Alfa_Manada"
+ },
+ "Invitar a alguien": {
+  "en": "Invite someone",
   "origen": "Alfa_Manada"
  },
  "Invitar a quien te pide «inv»": {
@@ -28019,6 +28315,10 @@
   "en": "Play for a bit and Alfa works out how much is left at your pace.",
   "origen": "Alfa_Inicio"
  },
+ "Juego con Alfa, un compañero para WoW Forever. Búscalo en CurseForge como «Alfa Forever» y cazamos juntos. %s": {
+  "en": "I play with Alfa, a companion for WoW Forever. Find it on CurseForge as \"Alfa Forever\" and let's hunt together. %s",
+  "origen": "Alfa_Manada"
+ },
  "Jueves": {
   "en": "Thursday",
   "origen": "Alfa_Manada"
@@ -28150,6 +28450,10 @@
  "Junto a la lupa del mapa del juego: las capas, el modo limpio y «Mapa de Alfa» para cambiar al de Alfa.": {
   "en": "Next to the game map's magnifying glass: layers, clean mode and \"Alfa's map\" to switch to Alfa's.",
   "origen": "Alfa_Mundo"
+ },
+ "Junto a la subasta te digo cuánto te queda tras la comisión, y te aviso si el comerciante te paga más.": {
+  "en": "Next to the auction house I tell you how much you keep after the fee, and I warn you if the vendor pays more.",
+  "origen": "Alfa_Bienvenida"
  },
  "Junto a la ventana de tirada del juego, quién eligió dado, moneda o pasó, con su número y quién va ganando. Se va sola 20 segundos después.": {
   "en": "Next to the game's roll window: who picked dice, coin or passed, with their number and who's winning. It goes away on its own 20 seconds later.",
@@ -28531,6 +28835,10 @@
   "en": "The Tower of Azora, in eastern Elwynn, is home to Theocritus, a mage in the kingdom's service.",
   "origen": "Alfa_Lya"
  },
+ "La abres siempre desde el minimapa. También puedes abrirla con %s, una tecla libre.": {
+  "en": "You always open it from the minimap. You can also open it with %s, a free key.",
+  "origen": "Alfa_Bienvenida"
+ },
  "La aldea Sen'jin, en la costa de Durotar, lleva el nombre del líder que dio su vida por su pueblo.": {
   "en": "Sen'jin Village, on Durotar's coast, bears the name of the leader who gave his life for his people.",
   "origen": "Alfa_Lya"
@@ -28827,6 +29135,10 @@
   "en": "The Barov family handed their castle at Caer Darrow to the Cult in exchange for eternal life. That's how Scholomance was born, and look how it went for them.",
   "origen": "Alfa_Lya"
  },
+ "La ficha de cada jefe en el plano trae su consejo, y si sales a mitad de una vuelta te digo cuántos jefes llevas antes de reiniciarla.": {
+  "en": "Each boss card on the map comes with its advice, and if you leave in the middle of a run I tell you how many bosses you have done before you reset it.",
+  "origen": "Alfa_Bienvenida"
+ },
  "La fiesta de hoy": {
   "en": "Today's festival",
   "origen": "Alfa_Rutas"
@@ -28883,9 +29195,17 @@
   "en": "The arrow finds the way in a second or two and no longer loses it while you move: no more detours across half of Kalimdor after a /reload or getting off a boat.",
   "origen": "Alfa_Bienvenida"
  },
+ "La flecha encuentra tu camino más rápido, puede llevarte por otro lado si hay una zona peligrosa enfrente y ajusta el tiempo a lo que tardas de verdad.": {
+  "en": "The arrow finds your way faster, can take you around a dangerous zone ahead, and adjusts its time to how long you really take.",
+  "origen": "Alfa_Bienvenida"
+ },
  "La flecha llega al piso correcto en 152 lugares más: puentes, torres, repisas y lagos. Y ya conoce el tranvía de Forjaz a Ventormenta, con su horario.": {
   "en": "The arrow reaches the right floor in 152 more places: bridges, towers, ledges and lakes. And it now knows the Deeprun Tram between Ironforge and Stormwind, with its schedule.",
   "origen": "Alfa_Bienvenida"
+ },
+ "La flecha lo rodea %d min más.": {
+  "en": "The arrow goes around it for %d more min.",
+  "origen": "Alfa_Mundo"
  },
  "La flecha no está disponible ahora.": {
   "en": "The arrow isn't available right now.",
@@ -29031,6 +29351,10 @@
   "en": "The arrow goes back to your guide.",
   "origen": "Alfa_Rutas"
  },
+ "La flecha vuelve a usar esos tramos.": {
+  "en": "The arrow uses those paths again.",
+  "origen": "Alfa_Mundo"
+ },
  "La flecha y el camino": {
   "en": "The arrow and the path",
   "origen": "Alfa_Bienvenida"
@@ -29075,8 +29399,16 @@
   "en": "The arrow, the map and the tracker show the same distance and take you to what's truly nearest: no more detours out of a city.",
   "origen": "Alfa_Lya"
  },
+ "La flecha, el mapa y los ajustes con menos botones a la vista: lo demás está en «Más». El buscador también encuentra lugares.": {
+  "en": "The arrow, the map and the settings show fewer buttons: the rest is under \"More\". The search also finds places.",
+  "origen": "Alfa_Bienvenida"
+ },
  "La flecha, el mapa, el rastreador y Hoy dicen la misma distancia y el mismo tiempo.": {
   "en": "The arrow, the map, the tracker and Today show the same distance and the same time.",
+  "origen": "Alfa_Bienvenida"
+ },
+ "La flecha, el minimapa y el viaje le preguntan menos al juego: tu bando, tu velocidad y los mapas se leen una vez.": {
+  "en": "The arrow, the minimap and travel ask the game less: your faction, your speed and the maps are read once.",
   "origen": "Alfa_Bienvenida"
  },
  "La flecha, tus misiones y tus bolsas; lo demás se calla.": {
@@ -29931,6 +30263,10 @@
   "en": "The soft shadow under each window.",
   "origen": "Interfaz"
  },
+ "La subasta aguanta hasta 200 puestas y lo que Alfa guarda de precios pesa menos.": {
+  "en": "The auction house handles up to 200 postings and what Alfa saves of prices weighs less.",
+  "origen": "Alfa_Bienvenida"
+ },
  "La subasta deja escanear todo cada 15 minutos. Falta %s.": {
   "en": "The auction house allows a full scan every 15 minutes. %s to go.",
   "origen": "Alfa_Comercio"
@@ -30207,6 +30543,10 @@
   "en": "Last time you listed it at %s each, %s.",
   "origen": "Alfa_Comercio"
  },
+ "La última vez no se guardó todo": {
+  "en": "Not everything was saved last time",
+  "origen": "Alfa_Nucleo"
+ },
  "La última vez sacaste %s de experiencia en %s, lobo.": {
   "en": "Last time you made %s experience in %s, wolf.",
   "origen": "Alfa_Lya"
@@ -30414,6 +30754,10 @@
  "Las cartas de la Luna Negra caen de enemigos por todo el mundo; un mazo completo se cambia en la Feria por un abalorio poderoso.": {
   "en": "Darkmoon cards drop from enemies all over the world; a complete deck is traded at the Faire for a powerful trinket.",
   "origen": "Alfa_Lya"
+ },
+ "Las cartas que vencen dicen lo que valen y las de hoy van primero; si a alguno de tus personajes le vence una, te lo cuento una vez al día al entrar.": {
+  "en": "Letters about to expire say what they are worth and today's go first; if one of your characters has a letter expiring, I tell you once a day when you log in.",
+  "origen": "Alfa_Bienvenida"
  },
  "Las casas de subastas neutrales de Bahía del Botín, Gadgetzan y Vista Eterna cobran más comisión, pero te dejan comerciar con el otro bando.": {
   "en": "The neutral auction houses in Booty Bay, Gadgetzan and Everlook take a bigger cut, but let you trade with the other faction.",
@@ -30859,6 +31203,10 @@
   "en": "The suggestions and alerts you hid with \"Don't show again\" come back.",
   "origen": "Alfa_Inicio"
  },
+ "Las tiradas de una banda grande se resumen en una fila por grupo y tu nombre siempre se ve; el botín de cada jefe dice cuándo lo viste por última vez.": {
+  "en": "Rolls in a big raid are summed up in one row per group and your name is always shown; each boss's loot says when you last saw it.",
+  "origen": "Alfa_Bienvenida"
+ },
  "Las una o dos mejores fuentes de un objeto para este personaje, con su zona o su probabilidad.": {
   "en": "The one or two best sources of an item for this character, with their zone or chance.",
   "origen": "Alfa_Comodidades"
@@ -30958,6 +31306,10 @@
  "Le hacen una señal para que tu grupo lo vea. Nunca en una banda en la que no mandas.": {
   "en": "They ping it so your group sees it. Never in a raid you don't lead or assist.",
   "origen": "Alfa_Comodidades"
+ },
+ "Le llega directo al desarrollador de Alfa.": {
+  "en": "It goes straight to Alfa's developer.",
+  "origen": "Alfa_Bienvenida"
  },
  "Le pediste a %s que te las comparta.": {
   "en": "You asked %s to share them with you.",
@@ -31283,6 +31635,10 @@
   "en": "Ready to heal",
   "origen": "Alfa_Curacion"
  },
+ "Listo para el 40": {
+  "en": "Ready for 40",
+  "origen": "Alfa_Rutas"
+ },
  "Listo para entrar a %s": {
   "en": "Ready to enter %s",
   "origen": "Alfa_Mazmorras"
@@ -31319,6 +31675,10 @@
   "en": "Done. Now: %s",
   "origen": "Alfa_Inicio"
  },
+ "Listo. Si me extrañas, vuelve a «Acompáñame» en mi página.": {
+  "en": "Done. If you miss me, switch back to «Keep me company» on my page.",
+  "origen": "Alfa_Lya"
+ },
  "Listo: %d ajustes volvieron a como venían. Tus guías y tu avance siguen igual.": {
   "en": "Done: %d settings went back to how they came. Your guides and progress are the same.",
   "origen": "Interfaz"
@@ -31349,6 +31709,10 @@
  },
  "Listo: Alfa habla como antes": {
   "en": "Done: Alfa talks like before",
+  "origen": "Alfa_Nucleo"
+ },
+ "Listo: Alfa soltó %.1f MB de memoria que ya no ocupaba. Ahora usa %.1f MB.": {
+  "en": "Done: Alfa released %.1f MB of memory it no longer needed. It now uses %.1f MB.",
   "origen": "Alfa_Nucleo"
  },
  "Listo: Alfa soltó la memoria que ya no ocupaba.": {
@@ -31975,6 +32339,10 @@
   "en": "Take me to get arrows",
   "origen": "Alfa_Inicio"
  },
+ "Llévame por otro lado": {
+  "en": "Take me another way",
+  "origen": "Alfa_Rutas"
+ },
  "Llévame por pociones": {
   "en": "Take me to buy potions",
   "origen": "Alfa_Inicio"
@@ -32275,6 +32643,10 @@
   "en": "Your most worn piece is at %d %%. I'll take you to someone who repairs.",
   "origen": "Alfa_Lya"
  },
+ "Lo más importante de %d versiones": {
+  "en": "The most important of %d versions",
+  "origen": "Alfa_Bienvenida"
+ },
  "Lo más ligero: para equipos modestos o para subir los FPS en peleas grandes.": {
   "en": "The lightest: for modest PCs or to raise FPS in big fights.",
   "origen": "Alfa_Vista"
@@ -32323,6 +32695,10 @@
   "en": "What's new in %s · %d of %d",
   "origen": "Alfa_Bienvenida"
  },
+ "Lo nuevo desde tu última versión": {
+  "en": "What's new since your last version",
+  "origen": "Alfa_Bienvenida"
+ },
  "Lo nuevo en Alfa %s": {
   "en": "What's new in Alfa %s",
   "origen": "Alfa_Bienvenida"
@@ -32333,6 +32709,10 @@
  },
  "Lo nuevo en tu instructor": {
   "en": "New at your trainer",
+  "origen": "Alfa_Inicio"
+ },
+ "Lo nuevo para ti desde la %s": {
+  "en": "New for you since %s",
   "origen": "Alfa_Inicio"
  },
  "Lo nuevo para ti en %s": {
@@ -32459,6 +32839,10 @@
   "en": "What you arrange is saved for this character only. The arrow already remembers its place on each one.",
   "origen": "Alfa_Bienvenida"
  },
+ "Lo que aprende un lobo en Forever llega a todos, y en Mi manada ya no hay botones que no hacen nada sin lobos.": {
+  "en": "What one wolf learns in Forever reaches everyone, and My pack no longer has buttons that do nothing without other wolves.",
+  "origen": "Alfa_Bienvenida"
+ },
  "Lo que buscas (búsquedas terminadas): %s": {
   "en": "What you search for (finished searches): %s",
   "origen": "Alfa_Nucleo"
@@ -32538,6 +32922,10 @@
  "Lo que da": {
   "en": "What it gives",
   "origen": "Alfa_Enciclopedia"
+ },
+ "Lo que da vale unos %s cada uno.": {
+  "en": "What it gives is worth about %s each.",
+  "origen": "Alfa_Recoleccion"
  },
  "Lo que dan las misiones a tu alcance no supera lo que llevas puesto ni tus bolsas.": {
   "en": "What the quests within reach give doesn't beat what you're wearing or your bags.",
@@ -32703,9 +33091,17 @@
   "en": "What your group has",
   "origen": "Alfa_Rutas"
  },
+ "Lo que lleva vale unos %s.": {
+  "en": "What it holds is worth about %s.",
+  "origen": "Alfa_Comercio"
+ },
  "Lo que llevan puesto": {
   "en": "What they're wearing",
   "origen": "Alfa_Bolsas"
+ },
+ "Lo que llevan vale unos %s.": {
+  "en": "What they hold is worth about %s.",
+  "origen": "Alfa_Comercio"
  },
  "Lo que llevas": {
   "en": "What you carry",
@@ -32799,6 +33195,10 @@
   "en": "What matters most: %s",
   "origen": "Alfa_Mazmorras"
  },
+ "Lo que más lo acelera: %s.": {
+  "en": "What speeds it up most: %s.",
+  "origen": "Alfa_Rutas"
+ },
  "Lo que más memoria apartó en esta sesión: %s": {
   "en": "What took the most memory this session: %s",
   "origen": "Alfa_Nucleo"
@@ -32839,6 +33239,18 @@
   "en": "What hit you hardest: %s, from %s (%s).",
   "origen": "Alfa_Combate"
  },
+ "Lo que más te va a servir": {
+  "en": "What will help you most",
+  "origen": "Alfa_Inicio"
+ },
+ "Lo que más: fabricar con lo que ya tienes.": {
+  "en": "Best: craft with what you already have.",
+  "origen": "Alfa_Comercio"
+ },
+ "Lo que más: vender lo que traes.": {
+  "en": "Best: sell what you're carrying.",
+  "origen": "Alfa_Comercio"
+ },
  "Lo que no está a la vista no sale aquí.": {
   "en": "Anything not on screen won't show here.",
   "origen": "Alfa_Bienvenida"
@@ -32874,6 +33286,10 @@
  "Lo que piden tus misiones y está en tu banco": {
   "en": "What your quests need that's in your bank",
   "origen": "Alfa_Bolsas"
+ },
+ "Lo que puedes abrir y las recetas que te faltan llevan una marca en tus bolsas, sin aviso.": {
+  "en": "Things you can open and recipes you're missing get a mark in your bags, with no alert.",
+  "origen": "Alfa_Bienvenida"
  },
  "Lo que quieras contarle al desarrollador de Alfa.": {
   "en": "Whatever you'd like to tell Alfa's developer.",
@@ -32911,6 +33327,10 @@
   "en": "What you catch in %s: %s.",
   "origen": "Alfa_Pesca"
  },
+ "Lo que sacas pescando y lo que da un nodo en el mapa ahora dicen cuánto valen.": {
+  "en": "What you catch fishing and what a node gives on the map now say how much they are worth.",
+  "origen": "Alfa_Bienvenida"
+ },
  "Lo que sale al desencantar": {
   "en": "What disenchanting gives",
   "origen": "Alfa_Comercio"
@@ -32934,6 +33354,10 @@
  "Lo que se queda la subasta de cada venta. Suele ser 5 % en la de tu facción y 15 % en la neutral. Es un estimado.": {
   "en": "What the auction house keeps from each sale. Usually 5% at your faction's and 15% at the neutral one. It is an estimate.",
   "origen": "Alfa_Comercio"
+ },
+ "Lo que se usa, a la vista": {
+  "en": "What you use, up front",
+  "origen": "Alfa_Bienvenida"
  },
  "Lo que sigo": {
   "en": "What I follow",
@@ -33083,6 +33507,10 @@
   "en": "What you have for sale, what sold and when it expires, on this page and in each item's tooltip. It's read when you open the auction house.",
   "origen": "Alfa_Comercio"
  },
+ "Lo que tomaste vale unos %s.": {
+  "en": "What you took is worth about %s.",
+  "origen": "Alfa_Comercio"
+ },
  "Lo que trae esta versión, contado corto. Míralo cuando quieras.": {
   "en": "What this version brings, told short. Look at it whenever you like.",
   "origen": "Alfa_Bienvenida"
@@ -33122,6 +33550,10 @@
  "Lo que tus misiones piden, para los globos y los avisos de abajo. Apagado, nada de esto.": {
   "en": "What your quests ask for, for the tooltips and the alerts below. Off, none of this.",
   "origen": "Alfa_Comodidades"
+ },
+ "Lo que usas sin abrir su página: %s": {
+  "en": "What you use without opening its page: %s",
+  "origen": "Alfa_Nucleo"
  },
  "Lo que vale": {
   "en": "What it's worth",
@@ -33631,6 +34063,10 @@
   "en": "Alfa's small alerts are said by Lya in her bubble, with their button, instead of popping up at the top. If she's hidden or you're in combat, they show as usual.",
   "origen": "Alfa_Lya"
  },
+ "Los avisos que ignoras tres veces dejan de salir y quedan en «Lo que me perdí». Lo importante nunca se calla.": {
+  "en": "Alerts you ignore three times stop showing up and wait in \"What I missed\". The important ones are never silenced.",
+  "origen": "Alfa_Bienvenida"
+ },
  "Los avisos que más se van solos: %s": {
   "en": "Notices that most often go away on their own: %s",
   "origen": "Alfa_Nucleo"
@@ -33642,6 +34078,10 @@
  "Los avisos rojos del juego («No puedes hacer eso todavía») no salen en medio de la pantalla.": {
   "en": "The game's red messages («You can't do that yet») don't show in the middle of the screen.",
   "origen": "Alfa_Comodidades"
+ },
+ "Los avisos, la letra, la pantalla, tus atajos, tus copias y la ayuda, por tema.": {
+  "en": "Alerts, text, screen, shortcuts, backups and help, by topic.",
+  "origen": "Alfa_Bienvenida"
  },
  "Los ayudantes de los enemigos.": {
   "en": "Enemies' helpers.",
@@ -34519,6 +34959,10 @@
   "en": "Treasures on the minimap too.",
   "origen": "Alfa_Mundo"
  },
+ "Los textos de Alfa caben en los diez idiomas, también con letra grande o enorme: la barra lateral, las tarjetas y los avisos crecen con la letra.": {
+  "en": "Alfa's texts fit in all ten languages, even with large or huge letters: the sidebar, the cards and the alerts grow with the font.",
+  "origen": "Alfa_Bienvenida"
+ },
  "Los textos nuevos de la 1.5.1 a la 1.5.3 ya salen traducidos en todos los idiomas.": {
   "en": "The new texts from 1.5.1 to 1.5.3 now show translated in every language.",
   "origen": "Alfa_Bienvenida"
@@ -34803,6 +35247,10 @@
   "en": "Lya speaks in her own voice: she tells you Alfa's notices in two lines, doesn't repeat herself within a week, and longer facts go on with \"And then?\".",
   "origen": "Alfa_Bienvenida"
  },
+ "Lya habla menos cuando vas en grupo y, si habla de más, te pregunta una vez «¿Te hablo mucho?» para dejarla solo con lo importante.": {
+  "en": "Lya talks less when you are in a group and, if she talks too much, asks you once \"Do I talk too much?\" so you can keep only what matters.",
+  "origen": "Alfa_Bienvenida"
+ },
  "Lya habla menos y mejor: ya no repite el objetivo de cada misión, su aullido respeta tus sonidos y al subir de nivel ya no hablan dos a la vez.": {
   "en": "Lya talks less and better: she no longer repeats each quest's objective, her howl respects your sound settings, and leveling up no longer brings two voices at once.",
   "origen": "Alfa_Bienvenida"
@@ -34866,6 +35314,10 @@
  "Lya te cuenta": {
   "en": "Lya tells you",
   "origen": "Alfa_Enciclopedia"
+ },
+ "Lya te cuenta al entrar un dato de tu hora, y en Talentos tienes macros listas para tu clase, que creas con un clic.": {
+  "en": "Lya tells you something about your hour when you log in, and Talents has ready-made macros for your class that you create with one click.",
+  "origen": "Alfa_Bienvenida"
  },
  "Lya te cuenta cuánto tardaron, cuántas veces caíste y lo mejor que sacaste.": {
   "en": "Lya tells you how long it took, how many times you fell and the best thing you got.",
@@ -34985,6 +35437,10 @@
  },
  "Lya, la manada y tus récords": {
   "en": "Lya, the pack and your records",
+  "origen": "Alfa_Bienvenida"
+ },
+ "Lya, manada y ventana": {
+  "en": "Lya, pack and window",
   "origen": "Alfa_Bienvenida"
  },
  "Lya, tu guía, la flecha, los avisos, la pesca y los marcos de Combate y Curación: los arrastras a donde quieras. También con /alfa acomodar.": {
@@ -35495,6 +35951,10 @@
   "en": "Mark what is new in Forever",
   "origen": "Alfa_Comodidades"
  },
+ "Marcar lo que se abre y las recetas por aprender": {
+  "en": "Mark what opens and recipes to learn",
+  "origen": "Alfa_Bolsas"
+ },
  "Marcar para abandonar": {
   "en": "Mark to abandon",
   "origen": "Alfa_Rutas"
@@ -35779,6 +36239,10 @@
   "en": "Dungeons and battlegrounds",
   "origen": "Interfaz"
  },
+ "Mazmorras y grupo": {
+  "en": "Dungeons and groups",
+  "origen": "Alfa_Bienvenida"
+ },
  "Mazmorras y oro": {
   "en": "Dungeons and gold",
   "origen": "Alfa_Rutas"
@@ -35790,6 +36254,10 @@
  "Mazmorras y viajes": {
   "en": "Dungeons and travel",
   "origen": "Interfaz"
+ },
+ "Mazmorras y «Para ti» te cuentan cuánto tardas en cada una, y a qué ritmo ganas experiencia allí frente a las misiones.": {
+  "en": "Dungeons and \"For you\" tell you how long each one takes you, and how fast you earn experience there compared with quests.",
+  "origen": "Alfa_Bienvenida"
  },
  "Mazmorras: los avisos de jefes que tu juego sí trae ya no salen apagados.": {
   "en": "Dungeons: the boss warnings your game does have no longer show as off.",
@@ -35987,6 +36455,14 @@
   "en": "Minimum upgrade",
   "origen": "Alfa_Comodidades"
  },
+ "Mejora para ahí: %s, de %s": {
+  "en": "Upgrade for that slot: %s, from %s",
+  "origen": "Alfa_Comodidades"
+ },
+ "Mejora para ahí: la da %s": {
+  "en": "Upgrade for that slot: from %s",
+  "origen": "Alfa_Comodidades"
+ },
  "Mejora para subir": {
   "en": "Leveling Enhancement",
   "origen": "Alfa_Builds"
@@ -36023,6 +36499,10 @@
   "en": "Less",
   "origen": "Alfa_Bienvenida"
  },
+ "Menos avisos: lo que nunca tocas se queda en la campanita, y los importantes traen su botón. El peligro siempre se avisa.": {
+  "en": "Fewer alerts: the ones you never touch stay in the bell, and the important ones come with their button. Danger always alerts you.",
+  "origen": "Alfa_Bienvenida"
+ },
  "Menos consejos": {
   "en": "Fewer tips",
   "origen": "Alfa_Lya"
@@ -36054,6 +36534,10 @@
  "Menos ruido": {
   "en": "Less noise",
   "origen": "Alfa_Comodidades"
+ },
+ "Menos ruido, más oro": {
+  "en": "Less noise, more gold",
+  "origen": "Alfa_Bienvenida"
  },
  "Menos ruido: cada rincón se anuncia a lo más cada 30 minutos, Lya habla menos y mejor, y en la pelea solo suena lo que sirve.": {
   "en": "Less noise: each spot is announced at most every 30 minutes, Lya talks less and better, and in a fight only what helps makes a sound.",
@@ -36499,6 +36983,10 @@
   "en": "My quests",
   "origen": "Interfaz"
  },
+ "Mis misiones te dice cuánto tiempo te queda, «Para ti» pone primero lo de tu zona y las bolsas te ofrecen lo que sobró de misiones ya entregadas.": {
+  "en": "My quests tells you how much time you have left, \"For you\" puts your own zone first and your bags offer what is left over from quests you already turned in.",
+  "origen": "Alfa_Bienvenida"
+ },
  "Mis misiones va por zona, la tuya primero, con las de mazmorra juntas. También por continente o todas juntas, y cada grupo se pliega.": {
   "en": "My quests goes by zone, yours first, with dungeon quests together. Also by continent or all together, and each group folds.",
   "origen": "Alfa_Bienvenida"
@@ -36586,6 +37074,10 @@
  "Misiones grises": {
   "en": "Grey quests",
   "origen": "Alfa_Rutas"
+ },
+ "Misiones más finas": {
+  "en": "Finer quests",
+  "origen": "Alfa_Bienvenida"
  },
  "Misiones más rápidas": {
   "en": "Faster questing",
@@ -37330,6 +37822,10 @@
  "Más armadura, atributos y resistencias. Dásela a todo el grupo.": {
   "en": "More armor, stats and resistances. Give it to the whole group.",
   "origen": "Alfa_Lya"
+ },
+ "Más avisos": {
+  "en": "More alerts",
+  "origen": "Alfa_Combate"
  },
  "Más ayuda": {
   "en": "Most help",
@@ -38323,6 +38819,10 @@
   "en": "Level %d: %d new spells to learn",
   "origen": "Alfa_Builds"
  },
+ "Nivel %d: %d misiones nuevas": {
+  "en": "Level %d: %d new quests",
+  "origen": "Alfa_Rutas"
+ },
  "Nivel %d: %s": {
   "en": "Level %d: %s",
   "origen": "Alfa_Inicio"
@@ -38330,6 +38830,10 @@
  "Nivel %d: %s, %s, %s%s": {
   "en": "Level %d: %s, %s, %s%s",
   "origen": "Alfa_Comodidades"
+ },
+ "Nivel %d: 1 misión nueva": {
+  "en": "Level %d: 1 new quest",
+  "origen": "Alfa_Rutas"
  },
  "Nivel %d: aún te queda grande": {
   "en": "Level %d: still too tough for you",
@@ -38354,6 +38858,10 @@
  "Nivel %s de %d": {
   "en": "Level %s of %d",
   "origen": "Alfa_Inicio"
+ },
+ "Nivel 40, el oro de la montura y de tu instructor, y aprender a montar.": {
+  "en": "Level 40, the gold for the mount and your trainer, and learning to ride.",
+  "origen": "Alfa_Rutas"
  },
  "Nivel 40, el oro, tu entrenador de equitación y aprender a montar.": {
   "en": "Level 40, the gold, your riding trainer and learning to ride.",
@@ -38671,6 +39179,10 @@
   "en": "Not in your tree, skipped: %s.",
   "origen": "Alfa_Builds"
  },
+ "No estás en grupo.": {
+  "en": "You are not in a group.",
+  "origen": "Alfa_Manada"
+ },
  "No estás en una hermandad: por ahora la tabla solo te muestra a ti.": {
   "en": "You're not in a guild: for now the board only shows you.",
   "origen": "Alfa_Pesca"
@@ -38818,6 +39330,10 @@
  "No hay un build exacto para %s y %s: este es el que más se parece.": {
   "en": "There's no exact build for %s and %s: this is the closest one.",
   "origen": "Alfa_Builds"
+ },
+ "No hay un camino a pie que cerrar desde aquí.": {
+  "en": "There's no walking path to close from here.",
+  "origen": "Alfa_Rutas"
  },
  "No hay un camino que Alfa pueda guiar para esto.": {
   "en": "There's no path Alfa can guide for this.",
@@ -39283,6 +39799,10 @@
   "en": "I don't know where that quest is done: the game doesn't say.",
   "origen": "Alfa_Rutas"
  },
+ "No sé dónde se hacen %d de tus misiones: el juego no lo dice.": {
+  "en": "I don't know where %d of your quests are done: the game doesn't say.",
+  "origen": "Alfa_Rutas"
+ },
  "No sé dónde se hacen tus misiones: el juego no lo dice.": {
   "en": "I don't know where your quests are done: the game doesn't say.",
   "origen": "Alfa_Rutas"
@@ -39495,6 +40015,10 @@
   "en": "You have no seal up: put one on.",
   "origen": "Alfa_Combate"
  },
+ "No tocaste «%s» %d veces seguidas. Queda en «Lo que me perdí»; en una semana te lo digo otra vez.": {
+  "en": "You ignored \"%s\" %d times in a row. It stays in \"What I missed\"; I'll tell you again in a week.",
+  "origen": "Alfa_Nucleo"
+ },
  "No tocaste «%s» tres veces seguidas. Ya no sale; queda en «Lo que me perdí».": {
   "en": "You didn't touch “%s” three times in a row. It won't show anymore; it stays in “What I missed”.",
   "origen": "Alfa_Nucleo"
@@ -39510,6 +40034,10 @@
  "No traes tu piedra de hogar.": {
   "en": "You don't have your Hearthstone.",
   "origen": "Interfaz"
+ },
+ "No veo a otros enemigos": {
+  "en": "No other enemies in view",
+  "origen": "Alfa_Combate"
  },
  "No volver a mostrar": {
   "en": "Don't show again",
@@ -39642,6 +40170,14 @@
  "Normal [color]": {
   "en": "Normal",
   "origen": "Alfa_Curacion"
+ },
+ "Nos falta %s para %s en %s. ¡Susúrrame!": {
+  "en": "We need %s for %s in %s. Whisper me!",
+  "origen": "Alfa_Nucleo"
+ },
+ "Nos falta %s para %s. ¡Susúrrame!": {
+  "en": "We need %s for %s. Whisper me!",
+  "origen": "Alfa_Nucleo"
  },
  "Nota aquí": {
   "en": "Note here",
@@ -40135,6 +40671,10 @@
   "en": "Heads up: %s.",
   "origen": "Alfa_Bolsas"
  },
+ "Ojo: el comerciante te da %s c/u y aquí te quedarían %s.": {
+  "en": "Careful: the vendor gives you %s each and here you'd keep %s.",
+  "origen": "Alfa_Comercio"
+ },
  "Ojo: el juego solo me avisa de tus amigos y de tu hermandad. Agrégalo a tus amigos para que te avise.": {
   "en": "Heads up: the game only tells me about your friends and your guild. Add them as a friend so I can tell you.",
   "origen": "Alfa_Manada"
@@ -40385,7 +40925,7 @@
  },
  "Otra": {
   "en": "Another",
-  "origen": "Alfa_Rutas"
+  "origen": "Alfa_Bienvenida"
  },
  "Otra buena opción: %s.": {
   "en": "Another good option: %s.",
@@ -40419,9 +40959,13 @@
   "en": "Another goal of this step",
   "origen": "Alfa_Rutas"
  },
+ "Otra vez por aquí": {
+  "en": "Here again",
+  "origen": "Alfa_Rutas"
+ },
  "Otra zona": {
   "en": "Another zone",
-  "origen": "Alfa_Recoleccion"
+  "origen": "Alfa_Combate"
  },
  "Otras": {
   "en": "Other",
@@ -40498,6 +41042,10 @@
  "Otros": {
   "en": "Other",
   "origen": "Alfa_Bolsas"
+ },
+ "Otros a la vista: %d": {
+  "en": "Others in view: %d",
+  "origen": "Alfa_Combate"
  },
  "Otros addons": {
   "en": "Other addons",
@@ -41059,6 +41607,10 @@
   "en": "To see the pack's dens, let them see you on the map.",
   "origen": "Alfa_Manada"
  },
+ "Para ver lo de la manada necesitas una hermandad con otros lobos de Alfa. Cuando la tengas, aquí aparecen la guarida, el llamado, las citas, el tablón y lo demás de la manada.": {
+  "en": "To see the pack features you need a guild with other Alfa wolves. Once you have one, the den, the call, the meetups, the board and the rest of the pack show up here.",
+  "origen": "Alfa_Manada"
+ },
  "Para ver y romper los tótems enemigos.": {
   "en": "To spot and break enemy totems.",
   "origen": "Alfa_Vista"
@@ -41342,6 +41894,14 @@
  "Pedir otra vez": {
   "en": "Ask again",
   "origen": "Alfa_Manada"
+ },
+ "Pedir un sanador": {
+  "en": "Ask for a healer",
+  "origen": "Alfa_Mazmorras"
+ },
+ "Pedir un tanque": {
+  "en": "Ask for a tank",
+  "origen": "Alfa_Mazmorras"
  },
  "Pedirla en combate": {
   "en": "Asking for it in combat",
@@ -42519,8 +43079,8 @@
   "en": "The way you travelled before",
   "origen": "Interfaz"
  },
- "Por dónde pasaste hoy, como un rastro de puntitos: tenues los de la mañana, vivos los de hace poco, y una huella donde empezaste.": {
-  "en": "Where you went today, as a trail of dots: faint ones from the morning, bright ones from a moment ago, and a paw print where you started.",
+ "Por dónde pasaste hoy en puntitos (tenues los de la mañana) y una huella donde empezaste. Ayer, apenas marcado, y los tramos que la flecha rodea porque te atoraste.": {
+  "en": "Where you walked today as little dots (the morning's faded) and a footprint where you started. Yesterday barely marked, and the stretches the arrow goes around because you got stuck.",
   "origen": "Alfa_Mundo"
  },
  "Por dónde sale: %s": {
@@ -43171,6 +43731,14 @@
   "en": "First: %s",
   "origen": "Alfa_Rutas"
  },
+ "Primero: %s (no se vende)": {
+  "en": "First: %s (can't be sold)",
+  "origen": "Alfa_Bolsas"
+ },
+ "Primero: %s · %s": {
+  "en": "First: %s · %s",
+  "origen": "Alfa_Bolsas"
+ },
  "Primeros auxilios": {
   "en": "First Aid",
   "origen": "Alfa_Builds"
@@ -43595,6 +44163,10 @@
   "en": "Worn",
   "origen": "Alfa_Bolsas"
  },
+ "Pulido y la batería completa": {
+  "en": "Polish and the full test battery",
+  "origen": "Alfa_Bienvenida"
+ },
  "Pulsa %s %s": {
   "en": "Press %s %s",
   "origen": "Alfa_Pesca"
@@ -43715,6 +44287,14 @@
   "en": "Alfa pages",
   "origen": "Interfaz"
  },
+ "Páginas más cortas: lo que nunca abres va en «Más», «Cómo voy» y «Estilo y sonido» muestran solo lo que se usa, y el mapa queda con tres botones hasta que acercas el ratón.": {
+  "en": "Shorter pages: what you never open goes into \"More\", \"How I'm doing\" and \"Style and sound\" show only what gets used, and the map keeps three buttons until you move the mouse closer.",
+  "origen": "Alfa_Bienvenida"
+ },
+ "Páginas que no has abierto": {
+  "en": "Pages you have not opened",
+  "origen": "Interfaz"
+ },
  "Pálida": {
   "en": "Fadeleaf",
   "origen": "Alfa_Recoleccion"
@@ -43742,6 +44322,10 @@
  "Pídeselas y, si quieres, sigue su ruta: tu flecha irá con la suya.": {
   "en": "Ask for them and, if you like, follow their route: your arrow will go with theirs.",
   "origen": "Alfa_Rutas"
+ },
+ "Que Lya te acompañe": {
+  "en": "Let Lya keep you company",
+  "origen": "Alfa_Bienvenida"
  },
  "Que Lya te la cuente": {
   "en": "Have Lya tell it",
@@ -44083,8 +44667,16 @@
   "en": "You removed %d guides; you keep the current one.",
   "origen": "Alfa_Rutas"
  },
+ "Quitaste %d plan": {
+  "en": "You removed %d plan",
+  "origen": "Alfa_Rutas"
+ },
  "Quitaste %d plan; sigues con el de ahora.": {
   "en": "You removed %d plan; you keep the current one.",
+  "origen": "Alfa_Rutas"
+ },
+ "Quitaste %d planes": {
+  "en": "You removed %d plans",
   "origen": "Alfa_Rutas"
  },
  "Quitaste %d planes; sigues con el de ahora.": {
@@ -44378,6 +44970,10 @@
  "Qué talento poner y por qué, ayuda de rotación y el daño del grupo.": {
   "en": "Which talent to take and why, a rotation helper and your group's damage.",
   "origen": "Alfa_Bienvenida"
+ },
+ "Qué talento poner, qué hechizos entrenar y los rangos viejos de tus barras.": {
+  "en": "Which talent to pick, which spells to train and the old ranks on your bars.",
+  "origen": "Alfa_Builds"
  },
  "Qué tan ancho es el rastreador de la guía. Más ancho, menos renglones por meta.": {
   "en": "How wide the guide tracker is. Wider means fewer lines per goal.",
@@ -46075,6 +46671,10 @@
   "en": "Skip to my level",
   "origen": "Alfa_Rutas"
  },
+ "Saltar el paso": {
+  "en": "Skip this step",
+  "origen": "Alfa_Rutas"
+ },
  "Saltar esta parada": {
   "en": "Skip this stop",
   "origen": "Alfa_Rutas"
@@ -46542,6 +47142,10 @@
  "Se fabrica con un oficio": {
   "en": "Made with a profession",
   "origen": "Alfa_Enciclopedia"
+ },
+ "Se fue en: %s.": {
+  "en": "Went to: %s.",
+  "origen": "Alfa_Inicio"
  },
  "Se hace con %s, y no la tienes.": {
   "en": "It's made with %s, which you don't have.",
@@ -47159,6 +47763,10 @@
   "en": "If Toxic, the founder of La Jauría, is nearby, Alfa tells you so you can say hi.",
   "origen": "Alfa_Bienvenida"
  },
+ "Si a tu grupo le falta un tanque o un sanador, «Pedir grupo» deja el mensaje con ese papel en tu chat; y te digo quién del grupo no usa Alfa.": {
+  "en": "If your group is missing a tank or a healer, \"Ask for a group\" leaves the message with that role in your chat; and I tell you who in the group doesn't use Alfa.",
+  "origen": "Alfa_Bienvenida"
+ },
  "Si a un lugar no se llega a pie desde donde estás, la flecha lo sabe al instante y te lleva por otro lado.": {
   "en": "If a place can't be reached on foot from where you are, the arrow knows right away and takes you another way.",
   "origen": "Alfa_Lya"
@@ -47166,6 +47774,10 @@
  "Si abandonas una misión de la guía": {
   "en": "If you abandon a guide quest",
   "origen": "Interfaz"
+ },
+ "Si abres Alfa seguido desde el minimapa, te ofrezco una tecla libre para abrirla; te lo pregunto una sola vez.": {
+  "en": "If you often open Alfa from the minimap, I offer you a free key to open it; I ask only once.",
+  "origen": "Alfa_Bienvenida"
  },
  "Si abres otra, Alfa quita sola la que tocaste hace más tiempo (nunca la que sigues ni las fijadas).": {
   "en": "If you open another, Alfa removes the one you touched longest ago on its own (never the one you follow nor the pinned ones).",
@@ -47177,6 +47789,10 @@
  },
  "Si ahí no puedes o no quieres saltar, busca otro camino. Y solo propone caídas cortas o al agua honda.": {
   "en": "If you can't or won't jump there, it finds another way. And it only suggests short drops or jumps into deep water.",
+  "origen": "Alfa_Bienvenida"
+ },
+ "Si algo no se puede guardar, el aviso trae un botón para ver qué pasó, y ya no tienes que escribir nada en el chat.": {
+  "en": "If something can't be saved, the alert has a button to see what happened, and you no longer have to type anything in chat.",
   "origen": "Alfa_Bienvenida"
  },
  "Si algo nuevo de la %s te estorba (en una banda, por ejemplo), lo apago todo de un clic. Otro clic lo devuelve como estaba. También con /alfa seguro.": {
@@ -47219,9 +47835,17 @@
   "en": "If you go down the Great Lift, you'll see why it's called that: hundreds of rock needles.",
   "origen": "Alfa_Lya"
  },
+ "Si caes dos veces en el mismo paso, el recuadro te ofrece pedir grupo o saltarlo, y el globo de una misión te cuenta cuántas le faltan a su cadena.": {
+  "en": "If you fall twice on the same step, the tracker offers to ask for a group or to skip it, and a quest's tooltip tells you how many are left in its chain.",
+  "origen": "Alfa_Bienvenida"
+ },
  "Si caes en una pelea, aquí queda lo que te tumbó: el golpe final, lo que más te pegó y cuánto se podía evitar.": {
   "en": "If you die in a fight, what took you down stays here: the killing blow, what hit you hardest and how much could have been avoided.",
   "origen": "Alfa_Combate"
+ },
+ "Si caes, te digo qué te tumbó aunque el juego no lo diga claro. A la tercera caída seguida en una zona te ofrezco otra, y la flecha rodea los lugares donde ya caíste.": {
+  "en": "If you fall, I tell you what took you down even when the game isn't clear. On your third fall in a zone I offer you another one, and the arrow goes around places where you already fell.",
+  "origen": "Alfa_Bienvenida"
  },
  "Si cambias de idea: Ajustes, Estilo y sonido, «¿Cuánto ruido?».": {
   "en": "If you change your mind: Settings, Style and sound, «How much noise?».",
@@ -47335,6 +47959,10 @@
   "en": "If you finish before %d min, the first ones won't be back yet: loop around the zone or do something else.",
   "origen": "Alfa_Recoleccion"
  },
+ "Si la flecha rodea un tramo, en el mapa te enseño por qué; y si te atoras otra vez en el mismo lugar, te cuento qué hacer.": {
+  "en": "If the arrow goes around a stretch, I show you why on the map; and if you get stuck again in the same place, I tell you what to do.",
+  "origen": "Alfa_Bienvenida"
+ },
  "Si la guía te lleva a terminar algo en una zona por la que ya pasaste, luego sigue por donde ibas: ya no te regresa al otro lado del mar por lo que quedó atrás.": {
   "en": "If the guide takes you to finish something in a zone you already passed through, it then goes on from where you were: no more sending you back across the sea for what was left behind.",
   "origen": "Alfa_Bienvenida"
@@ -47398,6 +48026,10 @@
  "Si llevas un objeto que empieza una misión que puedes tomar, sale en el botón del objeto, brillando, mientras el paso no pida otro.": {
   "en": "If you carry an item that starts a quest you can take, it shows on the item button, glowing, while the step asks for no other item.",
   "origen": "Alfa_Comodidades"
+ },
+ "Si llevas varias versiones sin entrar, ves un solo resumen de lo más importante, no una ventana por versión.": {
+  "en": "If you've skipped several versions, you see a single summary of what matters most, not one window per version.",
+  "origen": "Alfa_Bienvenida"
  },
  "Si lo cierras y lo vuelves a abrir antes de tres minutos, el mapa queda donde lo estabas mirando. Si no, se abre sobre ti.": {
   "en": "If you close it and open it again within three minutes, the map stays where you were looking. Otherwise it opens on you.",
@@ -47519,6 +48151,10 @@
   "en": "If it turns ugly, back off in time: better to leave than to fall.",
   "origen": "Alfa_Lya"
  },
+ "Si se vende a ese precio, te quedan unos %s c/u tras la comisión.": {
+  "en": "If it sells at that price, you keep about %s each after the fee.",
+  "origen": "Alfa_Comercio"
+ },
  "Si sigues el consejo": {
   "en": "If you follow the advice",
   "origen": "Alfa_Comercio"
@@ -47587,6 +48223,10 @@
   "en": "If you get hit while bandaging, it stops: step away a bit before using it.",
   "origen": "Alfa_Lya"
  },
+ "Si te pierdes varias versiones, te cuento solo lo más importante de una vez, y tus bolsas abren sin dar tirón.": {
+  "en": "If you miss several versions, I tell you just the most important in one go, and your bags open without a hitch.",
+  "origen": "Alfa_Bienvenida"
+ },
  "Si te queda otro cebo, un aviso con el botón para ponerlo. Tu tecla de pesca también lo pone.": {
   "en": "If you have another lure, a notice with the button to put it on. Your fishing key puts it on too.",
   "origen": "Alfa_Pesca"
@@ -47631,6 +48271,10 @@
   "en": "If your guild allows it, the repair comes from its bank; if not, from your purse.",
   "origen": "Alfa_Comodidades"
  },
+ "Si tu meta está lejos, el mapa de Alfa se abre con tu lugar y la meta a la vista; y tus días de antes se ven muy tenues debajo del de hoy, junto con los lugares donde caíste en la semana.": {
+  "en": "If your goal is far away, Alfa's map opens with you and the goal in view; and your earlier days show very faintly under today's, along with the places you fell this week.",
+  "origen": "Alfa_Bienvenida"
+ },
  "Si tu objetivo es un jugador, su fondo toma el color de su clase en lugar del de su reacción.": {
   "en": "When your target is a player, its background takes their class colour instead of their reaction's.",
   "origen": "Alfa_Comodidades"
@@ -47641,6 +48285,10 @@
  },
  "Si tu rango lo permite, la hermandad paga y tu dinero pone el resto.": {
   "en": "If your rank allows it, the guild pays and your money covers the rest.",
+  "origen": "Alfa_Bienvenida"
+ },
+ "Si tus bolsas se llenan, te digo qué soltar primero y cuánto te dan por ello; y el botón «Vender» te cuenta cuánto recibes antes de que lo pulses.": {
+  "en": "When your bags fill up, I tell you what to drop first and how much it gets you; and the \"Sell\" button tells you how much you'll receive before you press it.",
   "origen": "Alfa_Bienvenida"
  },
  "Si tú o tus personajes pueden": {
@@ -48071,6 +48719,10 @@
   "en": "Silithus is the gateway to Ahn'Qiraj, where the silithid and the qiraji serve the Old God C'Thun.",
   "origen": "Alfa_Lya"
  },
+ "Sin Alfa: %s": {
+  "en": "Without Alfa: %s",
+  "origen": "Alfa_Manada"
+ },
  "Sin Minería no ves filones; sin Herboristería, hierbas; sin Pesca, bancos. Los tesoros siempre se ven.": {
   "en": "Without Mining you see no veins; without Herbalism, no herbs; without Fishing, no pools. Treasures always show.",
   "origen": "Alfa_Recoleccion"
@@ -48146,6 +48798,10 @@
  "Sin cambios": {
   "en": "No change",
   "origen": "Alfa_Inicio"
+ },
+ "Sin camino a pie en esta sesión: %d lugares; el último, de (%d, %d) a (%d, %d), por «%s».": {
+  "en": "No walking path this session: %d places; the last one, from (%d, %d) to (%d, %d), because of \"%s\".",
+  "origen": "Interfaz"
  },
  "Sin camino a pie: ve derecho": {
   "en": "No walking path: head straight",
@@ -48552,7 +49208,7 @@
   "origen": "Alfa_Bienvenida"
  },
  "Solo lo importante": {
-  "en": "Only what matters",
+  "en": "Only the important things",
   "origen": "Alfa_Lya"
  },
  "Solo lo importante: al caer, al subir de nivel, tus logros y lo que tú le pidas.": {
@@ -48759,6 +49415,10 @@
   "en": "Soft shadows",
   "origen": "Alfa_Vista"
  },
+ "Son %d en tu grupo.": {
+  "en": "There are %d of you in your group.",
+  "origen": "Alfa_Manada"
+ },
  "Son %s más que venderlo todo al comerciante.": {
   "en": "That's %s more than vendoring it all.",
   "origen": "Alfa_Comercio"
@@ -48774,6 +49434,10 @@
  "Son tres enanos que pelean juntos: uno dispara de lejos, otro es muy veloz y otro se protege con escudo. Mátenlos uno por uno.": {
   "en": "Three dwarves fighting together: one shoots from range, one is very fast and one shields himself. Kill them one by one.",
   "origen": "Alfa_Mazmorras_Consejos/Consejos"
+ },
+ "Son varias versiones juntas: aquí va lo más importante. Lo demás está en «Ver todo lo nuevo».": {
+  "en": "That's several versions at once: here is what matters most. The rest is in \"See everything new\".",
+  "origen": "Alfa_Bienvenida"
  },
  "Sonido": {
   "en": "Sound",
@@ -49273,7 +49937,7 @@
  },
  "Sumar": {
   "en": "Add",
-  "origen": "Alfa_Rutas"
+  "origen": "Alfa_Recoleccion"
  },
  "Sumar %d y empezar": {
   "en": "Add %d and start",
@@ -49549,6 +50213,10 @@
  },
  "Talentos y combate": {
   "en": "Talents and combat",
+  "origen": "Alfa_Bienvenida"
+ },
+ "Talentos, Inicio, Combate y la Enciclopedia muestran menos botones de golpe; lo demás sigue ahí, plegado, y el buscador lo encuentra.": {
+  "en": "Talents, Home, Combat and the Encyclopedia show fewer buttons at once; the rest is still there, folded, and search finds it.",
   "origen": "Alfa_Bienvenida"
  },
  "Talentos: qué poner ahora y tu build (/alfa builds aplicar | equipo | compartir)": {
@@ -49943,6 +50611,10 @@
   "en": "Welcome to Alfa, La Jauría's all-in-one.",
   "origen": "Interfaz"
  },
+ "Te dan unos %s.": {
+  "en": "You'd get about %s.",
+  "origen": "Alfa_Bolsas"
+ },
  "Te deja ≈ %s cada vez con los precios de la subasta.": {
   "en": "Earns you ≈ %s each time at auction prices.",
   "origen": "Alfa_Rutas"
@@ -49978,6 +50650,10 @@
  "Te dice si un botón de tus barras tiene un rango viejo y lo cambia por el nuevo con un clic.": {
   "en": "Tells you when a button on your bars holds an old rank and swaps in the new one with a click.",
   "origen": "Alfa_Comodidades"
+ },
+ "Te digo qué papel le falta a tu grupo y te doy el consejo de cada jefe en el plano de la mazmorra.": {
+  "en": "I tell you which role your group is missing and give you the advice for each boss on the dungeon map.",
+  "origen": "Alfa_Bienvenida"
  },
  "Te enseña %s.": {
   "en": "It teaches you %s.",
@@ -50275,6 +50951,10 @@
   "en": "You're %s short",
   "origen": "Alfa_Enciclopedia"
  },
+ "Te faltan %s XP": {
+  "en": "%s XP to go",
+  "origen": "Alfa_Inicio"
+ },
  "Te faltan %s XP para el nivel %d": {
   "en": "%s XP to level %d",
   "origen": "Alfa_Inicio"
@@ -50297,6 +50977,10 @@
  },
  "Te faltan %s para comprarlo.": {
   "en": "You're %s short to buy it.",
+  "origen": "Alfa_Rutas"
+ },
+ "Te faltan %s y %s (la montura y tu instructor).": {
+  "en": "You need %s and %s (the mount and your trainer).",
   "origen": "Alfa_Rutas"
  },
  "Te faltan %s y %s de oro.": {
@@ -50659,6 +51343,10 @@
   "en": "I'll remind you of «%s» 15 minutes before.",
   "origen": "Alfa_Manada"
  },
+ "Te rinde más: %s": {
+  "en": "This pays more: %s",
+  "origen": "Alfa_Rutas"
+ },
  "Te saluda según la hora, comenta la zona y a veces se sienta a pedirte algo con su huesito.": {
   "en": "She greets you by time of day, comments on the zone and sometimes sits to beg with her little bone.",
   "origen": "Alfa_Bienvenida"
@@ -50702,6 +51390,10 @@
  "Te teletransportas unos metros hacia adelante. Para escapar de raíces y aturdimientos.": {
   "en": "Teleports you a few yards forward. Escapes roots and stuns.",
   "origen": "Alfa_Lya"
+ },
+ "Te tumbó otro jugador: si te espera junto a tu cuerpo, revive lejos o ve con el ángel.": {
+  "en": "Another player took you down: if they wait by your body, revive away from it or go to the spirit healer.",
+  "origen": "Alfa_Combate"
  },
  "Te tumbó: %s.": {
   "en": "What took you down: %s.",
@@ -51211,10 +51903,6 @@
   "en": "You have %s from the moment you accept it. If time runs out, the quest fails and you ask for it again.",
   "origen": "Alfa_Rutas"
  },
- "Tienes %s por abrir": {
-  "en": "You have %s to open",
-  "origen": "Alfa_Bolsas"
- },
  "Tienes %s precios de tus búsquedas. Para conocer todos, escanea en la casa de subastas.": {
   "en": "You have %s prices from your searches. To know them all, scan at the auction house.",
   "origen": "Alfa_Comercio"
@@ -51246,10 +51934,6 @@
  "Tienes activado «Rechazar invitaciones a hermandad» en Ajustes > Ayudas automáticas > Social: apágalo para que te llegue la invitación.": {
   "en": "“Decline guild invites” is on in Settings > Automatic help > Social: turn it off so the invite reaches you.",
   "origen": "Alfa_Manada"
- },
- "Tienes algo por abrir": {
-  "en": "You have something to open",
-  "origen": "Alfa_Bolsas"
  },
  "Tienes cambios sin confirmar en la ventana de talentos: se descartan antes de aplicar.": {
   "en": "You have unconfirmed changes in the talent window: they are discarded before applying.",
@@ -51991,6 +52675,10 @@
   "en": "All of Alfa's text a little bigger.",
   "origen": "Alfa_Bienvenida"
  },
+ "Todo el texto de Alfa, un poco más grande.": {
+  "en": "All of Alfa's text, a bit bigger.",
+  "origen": "Alfa_Bienvenida"
+ },
  "Todo en orden": {
   "en": "All good",
   "origen": "Alfa_Inicio"
@@ -52402,6 +53090,10 @@
  "Tramo %d de %d: %s.": {
   "en": "Leg %d of %d: %s.",
   "origen": "Alfa_Rutas"
+ },
+ "Tramos abiertos": {
+  "en": "Paths reopened",
+  "origen": "Alfa_Mundo"
  },
  "Trampas, golpes cuerpo a cuerpo de emergencia y mucha agilidad: el cazador más difícil de atrapar.": {
   "en": "Traps, emergency melee strikes and lots of agility: the hardest hunter to catch.",
@@ -52835,6 +53527,10 @@
   "en": "Your outing, %s",
   "origen": "Alfa_Manada"
  },
+ "Tu clan, tu guarida, lo que compartes y los demás ajustes.": {
+  "en": "Your clan, your den, what you share and the other settings.",
+  "origen": "Alfa_Manada"
+ },
  "Tu clase la gana con esta cadena de misiones.": {
   "en": "Your class earns it with this quest chain.",
   "origen": "Alfa_Enciclopedia"
@@ -52866,6 +53562,10 @@
  "Tu clase y nivel, tu semana y tus logros, y contestas «¿Quién tiene…?» con cuántos llevas. Nunca dónde estás.": {
   "en": "Your class and level, your week and your achievements, and you answer “Who has…?” with how many you carry. Never where you are.",
   "origen": "Alfa_Manada"
+ },
+ "Tu clase, tus avisos, tu diario y tus números.": {
+  "en": "Your class, your alerts, your journal and your numbers.",
+  "origen": "Alfa_Inicio"
  },
  "Tu cliente no deja cambiar talentos desde un addon. Usa la ventana de talentos del juego (tecla N).": {
   "en": "Your client does not let an addon change talents. Use the game's talent window (N key).",
@@ -53301,6 +54001,10 @@
  },
  "Tu grupo y tú ven cómo van las misiones de cada quien. Lo apagas en Ajustes > Misiones > Grupo.": {
   "en": "Party sync is on: you and your party see each other's quest progress. Turn it off in Settings > Quests > Group.",
+  "origen": "Alfa_Manada"
+ },
+ "Tu grupo ya está completo: no cabe nadie más.": {
+  "en": "Your group is already full: there's no room for anyone else.",
   "origen": "Alfa_Manada"
  },
  "Tu grupo, tu hermandad y tus amigos en el mapa, con Seguir y la página del clan.": {
@@ -53867,6 +54571,10 @@
   "en": "Your gold per hour also counts what you gather and fish.",
   "origen": "Alfa_Lya"
  },
+ "Tu oro, explicado: de dónde vino y a dónde se fue, qué juntar de paso en tu camino y el plan para llegar listo al 40.": {
+  "en": "Your gold, explained: where it came from and where it went, what to gather on your way, and the plan to reach 40 ready.",
+  "origen": "Alfa_Bienvenida"
+ },
  "Tu oro, una sola vez: un clic en las monedas y ves cuánto tiene cada personaje.": {
   "en": "Your gold, just once: click the coins to see what each character has.",
   "origen": "Alfa_Bienvenida"
@@ -54215,6 +54923,14 @@
   "en": "Your progress",
   "origen": "Alfa_Mazmorras"
  },
+ "Tu promedio de otros días: %s XP por hora.": {
+  "en": "Your average on other days: %s XP per hour.",
+  "origen": "Alfa_Inicio"
+ },
+ "Tu promedio: %s": {
+  "en": "Your average: %s",
+  "origen": "Alfa_Inicio"
+ },
  "Tu propia lista de metas, en el orden que quieras: un objeto, oro, una profesión, un lugar, una misión, un nivel o una nota. Alfa las mide solas y te lleva a cada una.": {
   "en": "Your own list of goals, in the order you want: an item, gold, a profession, a place, a quest, a level or a note. Alfa tracks them by itself and takes you to each one.",
   "origen": "Alfa_Rutas"
@@ -54265,6 +54981,10 @@
  },
  "Tu registro dice a dónde ir": {
   "en": "Your quest log says where to go",
+  "origen": "Alfa_Rutas"
+ },
+ "Tu registro está lleno. Suelta %s (%s) y vuelve a tomarla.": {
+  "en": "Your quest log is full. Drop %s (%s) and take it again.",
   "origen": "Alfa_Rutas"
  },
  "Tu registro está lleno: cierra algunas misiones primero.": {
@@ -54414,6 +55134,10 @@
  "Tu semana solo la ves tú. Compártela en los ajustes de abajo para sumar con la manada.": {
   "en": "Only you see your week. Share it in the settings below to add up with the pack.",
   "origen": "Alfa_Manada"
+ },
+ "Tu semana y todo lo demás": {
+  "en": "Your week and everything else",
+  "origen": "Alfa_Inicio"
  },
  "Tu semana: %s": {
   "en": "Your week: %s",
@@ -54623,6 +55347,10 @@
   "en": "Your run in %s: %s, %s.",
   "origen": "Alfa_Mazmorras"
  },
+ "Tu vuelta sigue abierta: %d de %d jefes. Si vuelves pronto sigues donde ibas; si reinicias, empiezas de cero.": {
+  "en": "Your run is still open: %d of %d bosses. Come back soon and you pick up where you left off; reset and you start from zero.",
+  "origen": "Alfa_Mazmorras"
+ },
  "Tu zona": {
   "en": "Your zone",
   "origen": "Alfa_Mundo"
@@ -54778,6 +55506,10 @@
  "Tus bolsas se están llenando: quedan %d casillas.": {
   "en": "Your bags are filling up: %d slots left.",
   "origen": "Alfa_Bolsas"
+ },
+ "Tus bolsas se leen una sola vez por cambio, y el comerciante, el banco y la Enciclopedia ya no congelan la pantalla.": {
+  "en": "Your bags are read once per change, and the merchant, the bank and the Encyclopedia no longer freeze the screen.",
+  "origen": "Alfa_Bienvenida"
  },
  "Tus bolsas se llenaron: lo demás sigue en el buzón.": {
   "en": "Your bags filled up: the rest is still in the mailbox.",
@@ -55423,6 +56155,10 @@
   "en": "You know how to make it: %s.",
   "origen": "Alfa_Manada"
  },
+ "Tú sacas %s por hora. %s, a %s.": {
+  "en": "You make %s per hour. %s, %s away.",
+  "origen": "Alfa_Rutas"
+ },
  "Tú también contestas: si alguien busca algo que llevas, Alfa le dice cuántos tienes (solo eso).": {
   "en": "You answer too: if someone looks for something you carry, Alfa tells them how many you have (only that).",
   "origen": "Alfa_Manada"
@@ -55439,6 +56175,14 @@
   "en": "Just you for now: invite the pack",
   "origen": "Alfa_Manada"
  },
+ "Tú: %s XP por hora": {
+  "en": "You: %s XP per hour",
+  "origen": "Alfa_Mazmorras"
+ },
+ "Tú: %s XP por hora, %d veces más que en misiones": {
+  "en": "You: %s XP per hour, %d times more than questing",
+  "origen": "Alfa_Mazmorras"
+ },
  "Ubicación de %s": {
   "en": "Location from %s",
   "origen": "Alfa_Manada"
@@ -55454,6 +56198,10 @@
  "Un anuncio arriba con la cuenta hasta que llega. Un clic lo cierra.": {
   "en": "An announcement at the top with the countdown until it arrives. A click closes it.",
   "origen": "Interfaz"
+ },
+ "Un anuncio corto, para que lo saludes.": {
+  "en": "A short notice, so you can say hi.",
+  "origen": "Alfa_Manada"
  },
  "Un arma en cada mano y mucha ira: el que más daño hace en grupo.": {
   "en": "A weapon in each hand and lots of rage: the one that does the most damage in a group.",
@@ -56039,8 +56787,8 @@
   "en": "A line of text carries a whole build: you copy it, pass it on and they paste it.",
   "origen": "Alfa_Builds"
  },
- "Una calavera tenue donde caíste hoy, con la hora y qué te tumbó. Se borra con tu camino del día.": {
-  "en": "A faint skull where you fell today, with the time and what took you down. It clears with your trail of the day.",
+ "Una calavera tenue donde caíste, con la hora y qué te tumbó. Las de otros días de la semana salen más chicas.": {
+  "en": "A faint skull where you fell, with the time and what took you down. Skulls from other days this week are smaller.",
   "origen": "Alfa_Mundo"
  },
  "Una cantidad de oro; se cumple cuando la llevas encima.": {
@@ -56061,6 +56809,10 @@
  },
  "Una carta con objetos vence pronto": {
   "en": "A letter with items expires soon",
+  "origen": "Alfa_Comercio"
+ },
+ "Una carta vence pronto": {
+  "en": "A letter expires soon",
   "origen": "Alfa_Comercio"
  },
  "Una categoría…": {
@@ -56294,6 +57046,10 @@
  "Una misión de tu oficio: la necesitas para seguir subiendo. Tómala y entrégala; la flecha te lleva.": {
   "en": "A quest for your profession: you need it to keep leveling. Pick it up and turn it in; the arrow takes you.",
   "origen": "Alfa_Rutas"
+ },
+ "Una misión lista para entregar, tu registro lleno y las misiones nuevas de tu nivel salen como una línea en tu recuadro, no como un aviso que se va solo.": {
+  "en": "A quest ready to turn in, your full quest log and the new quests of your level show up as a line in your tracker, not as an alert that fades by itself.",
+  "origen": "Alfa_Bienvenida"
  },
  "Una moneda sobre lo gris y lo que marcaste como chatarra.": {
   "en": "A coin on grey items and what you marked as junk.",
@@ -56737,7 +57493,7 @@
  },
  "Usar esa": {
   "en": "Use that one",
-  "origen": "Alfa_Rutas"
+  "origen": "Alfa_Bienvenida"
  },
  "Usar esta": {
   "en": "Use this one",
@@ -57015,6 +57771,14 @@
   "en": "%d going",
   "origen": "Alfa_Manada"
  },
+ "Van %d caídas aquí y %d min en volver.": {
+  "en": "%d falls here and %d min getting back.",
+  "origen": "Alfa_Combate"
+ },
+ "Van %d caídas en esta zona.": {
+  "en": "%d falls in this zone.",
+  "origen": "Alfa_Combate"
+ },
  "Van %d intentos. Respira, espera a tener maná y vuelve.": {
   "en": "%d tries so far. Breathe, wait for your mana and go again.",
   "origen": "Alfa_Mazmorras"
@@ -57114,6 +57878,10 @@
  "Vas": {
   "en": "Going",
   "origen": "Alfa_Manada"
+ },
+ "Vas a %s XP/h; lo tuyo son %s": {
+  "en": "You're at %s XP/h; your usual is %s",
+  "origen": "Alfa_Rutas"
  },
  "Vas a acompañar a alguien. Quédate cerca y defiéndelo: si muere o te alejas, la misión falla. Tómala sin prisas.": {
   "en": "You'll escort someone. Stay close and defend them: if they die or you wander off, the quest fails. Take it when you're not in a hurry.",
@@ -57843,9 +58611,17 @@
   "en": "See the quest",
   "origen": "Alfa_Mazmorras"
  },
+ "Ver la página completa": {
+  "en": "See the full page",
+  "origen": "Alfa_Manada"
+ },
  "Ver la que te toca": {
   "en": "See the one for you",
   "origen": "Alfa_Mazmorras"
+ },
+ "Ver las fallas": {
+  "en": "See the problems",
+  "origen": "Alfa_Nucleo"
  },
  "Ver las historias": {
   "en": "See the stories",
@@ -57925,7 +58701,7 @@
  },
  "Ver menos": {
   "en": "Show less",
-  "origen": "Alfa_Builds"
+  "origen": "Alfa_Bienvenida"
  },
  "Ver mi banco": {
   "en": "View my bank",
@@ -58026,6 +58802,10 @@
  "Ver qué me falta": {
   "en": "See what I need",
   "origen": "Alfa_Rutas"
+ },
+ "Ver qué pasó": {
+  "en": "See what happened",
+  "origen": "Alfa_Nucleo"
  },
  "Ver qué talento sigue": {
   "en": "See which talent is next",
@@ -58310,6 +59090,10 @@
  "Vincular la piedra en la posada de la guía": {
   "en": "Set your home at the guide's inn",
   "origen": "Alfa_Comodidades"
+ },
+ "Vino de: %s.": {
+  "en": "Came from: %s.",
+  "origen": "Alfa_Inicio"
  },
  "Violeta": {
   "en": "Violet",
@@ -59339,10 +60123,6 @@
   "en": "You can learn journeyman riding now",
   "origen": "Alfa_Comodidades"
  },
- "Ya puedes aprender una receta": {
-  "en": "You can learn a recipe now",
-  "origen": "Alfa_Bolsas"
- },
  "Ya puedes clicar enemigos a lo lejos, girar la cámara, usar las pestañas de profesiones y mover el volumen: Alfa ya no se queda con tus clics.": {
   "en": "You can click far-off enemies, turn the camera, use the profession tabs and move the volume again: Alfa no longer keeps your clicks.",
   "origen": "Alfa_Bienvenida"
@@ -59586,6 +60366,10 @@
  "Ya tienes el banco del juego a la vista": {
   "en": "You already have the game's bank in front of you",
   "origen": "Alfa_Bolsas"
+ },
+ "Ya tienes el nivel: te faltan %s (la montura y tu instructor).": {
+  "en": "You have the level: you need %s (the mount and your trainer).",
+  "origen": "Alfa_Rutas"
  },
  "Ya tienes el nivel: te faltan %s de oro.": {
   "en": "You have the level: you need %s gold.",
@@ -59833,6 +60617,10 @@
  },
  "Zonas, barcos, raros y mazmorras con un anuncio grande y animado, como la intro, en vez de una tarjeta. Cada tipo se elige abajo, en Anuncios.": {
   "en": "Zones, boats, rares and dungeons with a big animated announcement, like the intro, instead of a card. Pick each type below, under Announcements.",
+  "origen": "Alfa_Bienvenida"
+ },
+ "Zonas, barcos, raros y mazmorras, en grande.": {
+  "en": "Zones, boats, rares and dungeons, shown big.",
   "origen": "Alfa_Bienvenida"
  },
  "Zonas: %s": {
@@ -60291,6 +61079,10 @@
   "en": "bag",
   "origen": "Alfa_Bolsas"
  },
+ "botín [oro]": {
+  "en": "loot",
+  "origen": "Alfa_Inicio"
+ },
  "botín de criaturas": {
   "en": "creature drop",
   "origen": "Alfa_Comercio"
@@ -60298,6 +61090,10 @@
  "botín del mundo": {
   "en": "world drop",
   "origen": "Alfa_Comercio"
+ },
+ "bucea aquí": {
+  "en": "dive here",
+  "origen": "Interfaz"
  },
  "busca en la Enciclopedia la montura de tu blanco": {
   "en": "looks up your target's mount in the Encyclopedia",
@@ -60346,6 +61142,10 @@
  "cazando: %s": {
   "en": "hunting: %s",
   "origen": "Alfa_Inicio"
+ },
+ "cazar": {
+  "en": "hunt",
+  "origen": "Alfa_Rutas"
  },
  "cazar %s": {
   "en": "hunt %s",
@@ -60431,6 +61231,10 @@
   "en": "reagents",
   "origen": "Alfa_Mazmorras"
  },
+ "compras [oro]": {
+  "en": "purchases",
+  "origen": "Alfa_Inicio"
+ },
  "comunidad": {
   "en": "community",
   "origen": "Alfa_Manada"
@@ -60490,6 +61294,10 @@
  "copia las últimas líneas de tu chat (nada se envía)": {
   "en": "copies the last lines of your chat (nothing is sent)",
   "origen": "Alfa_Comodidades"
+ },
+ "correo [oro]": {
+  "en": "mail",
+  "origen": "Alfa_Inicio"
  },
  "crear %s": {
   "en": "craft %s",
@@ -60743,6 +61551,10 @@
   "en": "the floating button",
   "origen": "Alfa_Nucleo"
  },
+ "el buzón de %s": {
+  "en": "%s's mailbox",
+  "origen": "Alfa_Comercio"
+ },
  "el canal oculto de Alfa": {
   "en": "Alfa's hidden channel",
   "origen": "Alfa_Manada"
@@ -60983,6 +61795,10 @@
   "en": "turned in",
   "origen": "Alfa_Lya"
  },
+ "entrenar [oro]": {
+  "en": "training",
+  "origen": "Alfa_Inicio"
+ },
  "espacio en las bolsas": {
   "en": "bag space",
   "origen": "Alfa_Mazmorras"
@@ -61139,6 +61955,10 @@
   "en": "a little while ago",
   "origen": "Alfa_Manada"
  },
+ "hacer misiones": {
+  "en": "do quests",
+  "origen": "Alfa_Rutas"
+ },
  "hacer oro": {
   "en": "make gold",
   "origen": "Alfa_Rutas"
@@ -61183,9 +62003,21 @@
   "en": "today at %s",
   "origen": "Alfa_Inicio"
  },
+ "hoy ya juntaste %s": {
+  "en": "today's goal done: %s",
+  "origen": "Alfa_Inicio"
+ },
+ "hoy, %s de %s": {
+  "en": "today, %s of %s",
+  "origen": "Alfa_Inicio"
+ },
  "igual a lo que llevas": {
   "en": "same as equipped",
   "origen": "Alfa_Comodidades"
+ },
+ "ir a mazmorras": {
+  "en": "run dungeons",
+  "origen": "Alfa_Rutas"
  },
  "jefe": {
   "en": "boss",
@@ -61334,6 +62166,10 @@
  "la misión %d": {
   "en": "quest %d",
   "origen": "Alfa_Rutas"
+ },
+ "la misión «%s»": {
+  "en": "the quest \"%s\"",
+  "origen": "Alfa_Comodidades"
  },
  "la opción %d": {
   "en": "option %d",
@@ -61835,6 +62671,10 @@
   "en": "less than a day",
   "origen": "Alfa_Comercio"
  },
+ "menos de una hora": {
+  "en": "less than an hour",
+  "origen": "Alfa_Comercio"
+ },
  "menos del 1 %": {
   "en": "less than 1 %",
   "origen": "Alfa_Rutas"
@@ -61866,6 +62706,10 @@
  "misiones %d de %d": {
   "en": "quests %d of %d",
   "origen": "Alfa_Mazmorras"
+ },
+ "misiones [oro]": {
+  "en": "quests",
+  "origen": "Alfa_Inicio"
  },
  "misión": {
   "en": "quest",
@@ -62130,6 +62974,10 @@
  "otro plano": {
   "en": "another layer",
   "origen": "Alfa_Manada"
+ },
+ "otros [oro]": {
+  "en": "other",
+  "origen": "Alfa_Inicio"
  },
  "pantalla de carga": {
   "en": "loading screen",
@@ -62439,6 +63287,10 @@
   "en": "quest reward",
   "origen": "Alfa_Comercio"
  },
+ "reparar [oro]": {
+  "en": "repairs",
+  "origen": "Alfa_Inicio"
+ },
  "reparar tu equipo": {
   "en": "repairing your gear",
   "origen": "Alfa_Mazmorras"
@@ -62727,6 +63579,10 @@
   "en": "auction %d (%s)",
   "origen": "Alfa_Comercio"
  },
+ "subasta [oro]": {
+  "en": "auction",
+  "origen": "Alfa_Inicio"
+ },
  "subastar": {
   "en": "auction it",
   "origen": "Alfa_Comercio"
@@ -62871,6 +63727,10 @@
   "en": "takes the best quests nearby",
   "origen": "Alfa_Rutas"
  },
+ "trabajar tus oficios": {
+  "en": "work your professions",
+  "origen": "Alfa_Rutas"
+ },
  "tranquila": {
   "en": "calm",
   "origen": "Alfa_Lya"
@@ -62886,6 +63746,10 @@
  "tu avance, tu nivel, tu zona y tu idioma en una misión, solo si alguien pregunta quién la hace": {
   "en": "your progress, level, zone and language on a quest, only if someone asks who is on it",
   "origen": "Alfa_Manada"
+ },
+ "tu buzón": {
+  "en": "your mailbox",
+  "origen": "Alfa_Comercio"
  },
  "tu camino al 60": {
   "en": "your road to 60",
@@ -62945,6 +63809,10 @@
  },
  "tu instructor": {
   "en": "your trainer",
+  "origen": "Alfa_Mazmorras"
+ },
+ "tu mejor: %s dentro": {
+  "en": "your best: %s inside",
   "origen": "Alfa_Mazmorras"
  },
  "tu montura en «Cómo voy», con lo que te falta": {
@@ -63139,6 +64007,14 @@
   "en": "a quest item",
   "origen": "Alfa_Mazmorras"
  },
+ "un sanador": {
+  "en": "a healer",
+  "origen": "Alfa_Nucleo"
+ },
+ "un tanque": {
+  "en": "a tank",
+  "origen": "Alfa_Nucleo"
+ },
  "una armadura de mago": {
   "en": "a mage armor",
   "origen": "Alfa_Inicio"
@@ -63191,6 +64067,10 @@
   "en": "about %s XP",
   "origen": "Alfa_Inicio"
  },
+ "unos %s dentro": {
+  "en": "about %s inside",
+  "origen": "Alfa_Mazmorras"
+ },
  "usa un perfil de La Jauría con su código corto (JAURIA-BANDA, JAURIA-CAZA...)": {
   "en": "uses a La Jauría profile by its short code (JAURIA-BANDA, JAURIA-CAZA...)",
   "origen": "Alfa_Bienvenida"
@@ -63202,6 +64082,10 @@
  "vale %s": {
   "en": "worth %s",
   "origen": "Alfa_Enciclopedia"
+ },
+ "vale ~%s": {
+  "en": "worth ~%s",
+  "origen": "Alfa_Pesca"
  },
  "vas": {
   "en": "you're going",
@@ -63247,6 +64131,10 @@
   "en": "sell to a vendor",
   "origen": "Alfa_Comercio"
  },
+ "vender lo que no usas (%s)": {
+  "en": "sell what you don't use (%s)",
+  "origen": "Alfa_Rutas"
+ },
  "vender y reparar": {
   "en": "sell and repair",
   "origen": "Alfa_Rutas"
@@ -63254,6 +64142,10 @@
  "venta de oro": {
   "en": "gold selling",
   "origen": "Alfa_Comodidades"
+ },
+ "ventas al comerciante [oro]": {
+  "en": "vendor sales",
+  "origen": "Alfa_Inicio"
  },
  "verde": {
   "en": "green",
@@ -63282,6 +64174,10 @@
  "visto por tu hermandad: %d de %d": {
   "en": "seen by your guild: %d of %d",
   "origen": "Alfa_Enciclopedia"
+ },
+ "vuelos [oro]": {
+  "en": "flights",
+  "origen": "Alfa_Inicio"
  },
  "vuelta %d": {
   "en": "run %d",
@@ -63434,6 +64330,10 @@
  "~%s de viaje (%s)": {
   "en": "~%s trip (%s)",
   "origen": "Alfa_Mundo"
+ },
+ "~%s menos": {
+  "en": "~%s less",
+  "origen": "Alfa_Comercio"
  },
  "~%s por muerte": {
   "en": "~%s per kill",
@@ -64855,6 +65755,14 @@
   "en": "\"%s\"… that was %s ago. What a great hunt that was!",
   "origen": "Alfa_Lya"
  },
+ "«/alfa rendimiento» te dice cuánta memoria usa cada parte de Alfa y quién pidió cada paquete.": {
+  "en": "\"/alfa rendimiento\" tells you how much memory each part of Alfa uses and who asked for each package.",
+  "origen": "Alfa_Bienvenida"
+ },
+ "«/alfa update» te explica cómo actualizar sin palabras técnicas.": {
+  "en": "\"/alfa update\" tells you how to update without technical words.",
+  "origen": "Alfa_Bienvenida"
+ },
  "«Ahora no» o «No volver a mostrar».": {
   "en": "\"Not now\" or \"Don't show again\".",
   "origen": "Alfa_Nucleo"
@@ -64939,9 +65847,17 @@
   "en": "\"Invite to guild or community\" on right-click",
   "origen": "Alfa_Manada"
  },
+ "«La manada te saluda» ya no se repite cada vez que recargas la interfaz.": {
+  "en": "\"The pack greets you\" no longer repeats every time you reload the interface.",
+  "origen": "Alfa_Bienvenida"
+ },
  "«La mejor elección» en las recompensas": {
   "en": "«Best choice» on rewards",
   "origen": "Alfa_Comodidades"
+ },
+ "«La misión más cerca» y el menú de la flecha ya ofrecen también las de otras zonas, y la que está por vencer va primero.": {
+  "en": "\"The nearest quest\" and the arrow menu now also offer quests in other zones, and the one about to expire goes first.",
+  "origen": "Alfa_Bienvenida"
  },
  "«Llegaste», «Usa tu piedra de hogar» y los viajes salen aquí.": {
   "en": "\"You made it\", \"Use your hearthstone\" and trips show up here.",
@@ -65031,6 +65947,10 @@
   "en": "\"Put this on\", a shopping list, professions 1 to 300 and easy auctions.",
   "origen": "Alfa_Bienvenida"
  },
+ "«Por aquí no» te contesta cuando lo pulsas, y si vuelves a pasar por donde te atoraste te lo enseño una sola vez.": {
+  "en": "\"Not this way\" answers when you press it, and if you pass again where you got stuck I show it to you just once.",
+  "origen": "Alfa_Bienvenida"
+ },
  "«Prepárame» recoge solo las que ya puedes tomar y te lleva a la entrada.": {
   "en": "\"Get me ready\" picks up only the ones you can take now and takes you to the entrance.",
   "origen": "Alfa_Mazmorras"
@@ -65066,6 +65986,10 @@
  "«Solo lo básico»": {
   "en": "\"Just the basics\"",
   "origen": "Alfa_Nucleo"
+ },
+ "«Su hora» te dice qué actividad te rinde más experiencia y oro por hora. Y te aviso de las zonas peligrosas antes de entrar.": {
+  "en": "\"Your hour\" tells you which activity gives you the most experience and gold per hour. And I warn you about dangerous zones before you enter.",
+  "origen": "Alfa_Lya"
  },
  "«Su hora» te dice qué actividad te rinde más experiencia y oro, y «Pedir grupo» sale en un clic.": {
   "en": "\"Your hour\" tells you which activity gives you the most experience and gold, and \"Ask for a group\" takes one click.",
@@ -65121,6 +66045,10 @@
  },
  "«Ver el siguiente» te deja mirar el paso que viene y lo dice claro; y un solo contador de pasos hechos.": {
   "en": "\"See the next one\" lets you look at the coming step and says so clearly; plus a single count of steps done.",
+  "origen": "Alfa_Bienvenida"
+ },
+ "«Ya no lo quiero» trae siempre su «Deshacer», y lo que quitaste no se vuelve a ofrecer.": {
+  "en": "\"I don't want it anymore\" always comes with \"Undo\", and what you removed isn't offered again.",
   "origen": "Alfa_Bienvenida"
  },
  "«[12]» antes de cada misión en la charla, el saludo y la misión abierta (el registro ya lo trae).": {
@@ -66399,6 +67327,10 @@
   "en": "Want me to show you its inside map? You'll see its floors, its bosses and where you are.",
   "origen": "Alfa_Mazmorras"
  },
+ "¿Te hablo mucho? Puedo decirte solo lo importante.": {
+  "en": "Do I talk too much? I can tell you only the important things.",
+  "origen": "Alfa_Lya"
+ },
  "¿Te llevas bien con mi mascota?": {
   "en": "Do you get along with my pet?",
   "origen": "Alfa_Lya"
@@ -66555,10 +67487,6 @@
   "en": "Open it with /alfa or the wolf on the minimap. To change any of this: /alfa bienvenida.",
   "origen": "Alfa_Bienvenida"
  },
- "Ábrelo de un clic y libera espacio.": {
-  "en": "Open it in one click and free up space.",
-  "origen": "Alfa_Bolsas"
- },
  "Ámbar": {
   "en": "Amber",
   "origen": "Alfa_Manada"
@@ -66675,6 +67603,10 @@
   "en": "Last scan %s · %s items with a price.",
   "origen": "Alfa_Comercio"
  },
+ "Últimos 15 minutos": {
+  "en": "Last 15 minutes",
+  "origen": "Alfa_Inicio"
+ },
  "Únete a un grupo o banda para anunciar el top.": {
   "en": "Join a group or raid to announce the top.",
   "origen": "Alfa_Combate"
@@ -66782,6 +67714,10 @@
  "‹ Otra cosa": {
   "en": "‹ Something else",
   "origen": "Alfa_Rutas"
+ },
+ "‹ Volver": {
+  "en": "‹ Back",
+  "origen": "Alfa_Comodidades"
  },
  "‹ Volver a las ciudades": {
   "en": "‹ Back to cities",
