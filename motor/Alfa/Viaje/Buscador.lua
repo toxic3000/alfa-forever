@@ -43,13 +43,15 @@ V.ALCANCE = ALCANCE
 local ADELANTE_ALC = 60    -- yd: al alcanzarte, se mira desde lo ya caminado hasta esto más adelante
 local CORTA = 1200         -- yd en recta: se busca plano primero, con tope (barato y exacto: de 400 a 1 000 yd la
                            -- mediana son ~1 600 nodos contra los ~8 000 de los dos árboles de la búsqueda por niveles)
-local TOPE_CORTA = 6000    -- nodos de esa búsqueda plana corta (si no alcanza, por niveles)
+local TOPE_CORTA = 1300    -- nodos de esa búsqueda plana corta (si no alcanza, por niveles). 1.9.1 (11): eran 6 000. De 55
+                           -- que salen bien, 51 gastan menos de 1 100; la que no sale tiraba medio segundo antes de empezar
 Bu.CORTA = CORTA           -- (1.8.2, 32: Seguir.lua carga antes las puertas de una caminata así de larga o más)
 local TOPE_PLANA = 300000  -- nodos de la búsqueda plana cuando no hay puertas (un paquete de antes)
 local MAX_PEDIDOS = 4      -- destinos recordados (el más viejo se suelta)
 local REINTENTO_SEG, REINTENTO_YD = 15, 25 -- un fallo se vuelve a buscar pasado esto y movido esto
 local RED_MAX = 1.6        -- la red de los bots solo si mide así o menos veces la recta
 local MS_URGENTE, MS_PELEA, MS_FONDO_MIN = 3, 1, 0.5
+local MS_PRIMERO = 3.6    -- 1.9.1 (11): mientras la flecha no tiene ningún camino que seguir (va recta), un poco más
 -- 1.5.8 (integración): lo de fondo (medir caminatas para el plan: V.MedirCaminatas) toma a lo más MS_FONDO ms de
 -- lo que deje N.Tarea, no el cuadro entero: tomaba los 8 ms del trabajo de fondo de todo Alfa (y con lo que se
 -- pasa antes de ceder, 9: prueba_150_carga_entrada 2b) y los demás (la Enciclopedia, Rutas...) se quedaban con
@@ -395,14 +397,16 @@ local function arriba(c, desde, hasta, GR, GC, mejor, enemigo, job)
 				local a = g.ady[i]
 				for q = 1, #a, 2 do
 					local v, cv = a[q], a[q + 1]
-					if enemigo or cerr then
+					local viejo = G[v]
+					-- (1.9.1: si ni sin recargos gana, no se mira si cae en un pueblo enemigo: eran casi todos)
+					local gana = not viejo or gu + cv < viejo - 1e-6
+					if gana and (enemigo or cerr) then
 						local R2, C2 = deId(v)
 						if enemigo and Se.EnemigoEn(enemigo, R2, C2) then cv = cv * (1 + ENEMIGO_EXTRA) end
 						if cerr and cerr[R2 * 4096 + C2] then cv = cv + Se.CIERRE_YD end
 					end
 					local nc = gu + cv
-					local viejo = G[v]
-					if not viejo or nc < viejo - 1e-6 then
+					if gana and (not viejo or nc < viejo - 1e-6) then
 						G[v] = nc
 						DE[v] = u
 						empujar(h, nc + est(v), v)
@@ -814,6 +818,7 @@ tick = function()
 					local ms
 					if urg then
 						ms = quedaU
+						if not pelea and ms == MS_URGENTE and job.r.estado == "buscando" then ms = MS_PRIMERO end
 					else
 						ms = min(Tr and Tr.Queda and Tr.Queda() or MS_URGENTE, MS_FONDO)
 						if P.Ahora() < (Se.calma or 0) then ms = min(ms, 1) end

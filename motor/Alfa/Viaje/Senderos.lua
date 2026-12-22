@@ -231,12 +231,16 @@ Se.PuedeCargar = puedeCargar
 -- en el banco, al entrar con una ruta tardaba 7,4 s: 6,5 esperando esto y 0,9 buscando (prueba_181_flecha_entrar).
 -- Con la intro del lobo en pantalla sigue esperando a que acabe (1.5.6, R4: nada pesado encima de una animación).
 -- La memoria es la misma: esa franja se cargaba igual a los 8 s (precargar).
-local ESPERA_FLECHA = 3 -- s
+-- 1.9.1 (10): 3 -> 1,2 s al entrar, y 0,25 tras un barco, un portal o una mazmorra (ahí Alfa no arma nada más). En el juego
+-- de Toxic (21/12) la flecha esperó hasta 1,6 s con el destino ya puesto; en el banco, lo mismo: lo pide a 1,4 s de
+-- entrar y esperaba a los 3. Sigue siendo una cosa por cuadro, fuera de pelea y nunca encima de una animación.
+local ESPERA_FLECHA = 1.2 -- s
+local FLECHA_PANTALLA = 0.25 -- s
 Se.ESPERA_FLECHA = ESPERA_FLECHA
 function Se.PuedeCargarFlecha()
 	if P.EnCombate() then return false end
 	if P.sincrono then return true end
-	if P.Ahora() - entro < min(espera, ESPERA_FLECHA) then return false end
+	if P.Ahora() - entro < (espera == ESPERA_PANTALLA and FLECHA_PANTALLA or ESPERA_FLECHA) then return false end
 	return not animando()
 end
 
@@ -391,7 +395,7 @@ end
 -- barco a Theramore, 1,6 s yendo derecho por el mapa a pie de Kalimdor (en el juego de Toxic, «1,6 s esperando el mapa a
 -- pie» el peor). Ahora quien sabe el plan (Seguir.lua) dice qué pedirá la flecha (Se.Prever: la franja de donde estás, las
 -- de las puntas de la caminata de ahora y de la que sigue, y el grafo de puertas de las largas) y aquí se carga en el
--- fondo, apenas se puede: como lo de la flecha (Se.PuedeCargarFlecha: a los 3 s de entrar, 1,5 s tras una pantalla de
+-- fondo, apenas se puede: como lo de la flecha (Se.PuedeCargarFlecha: a los ESPERA_FLECHA s de entrar, menos tras una pantalla de
 -- carga; nunca en pelea ni encima de una animación de Alfa), una cosa cada PREVER_CADA s y con el cuadro de fondo libre
 -- (N.Tarea; si no, a los PREVER_ESPERA cuadros). Solo esas franjas, no el continente: lo mismo que la flecha cargaría
 -- después, antes.
@@ -430,7 +434,7 @@ function Se.Previstos() return nPrevia / 2 end -- (para el banco)
 tickPrevia = function()
 	previaVisto = P.Ahora()
 	if nPrevia == 0 then previaVa = false return nil end
-	-- (lo de la flecha: a sus 3 s de la entrada; en pelea o con una animación de Alfa, se vuelve a ver al rato)
+	-- (lo de la flecha: a su rato de la entrada; en pelea o con una animación de Alfa, se vuelve a ver al rato)
 	if not Se.PuedeCargarFlecha() then return PREVER_CADA end
 	if P.Ahora() < (Se.calma or 0) then return Se.calma - P.Ahora() + 0.05 end
 	local Tr = tarea()
@@ -930,6 +934,7 @@ Se.CapasDe = capasDe
 -- Los vecinos de un nodo: fn(R2, C2, capa2, dir)
 -- 1.5.8: con `soloClave`, los de otro pedazo ni se miran (una búsqueda que no sale de su pedazo no lee el de al lado:
 -- al entrar, ni carga su franja)
+local DOBLE = { [0] = 32, 64, 128, 256 } -- (el lado d está puesto en el byte b si b % DOBLE[d] >= DOBLE[d] / 2)
 local function vecinos(mapa, R, C, capa, fn, soloClave)
 	local p, cel = pedazoDe(mapa, R, C)
 	if not p then return end
@@ -937,13 +942,22 @@ local function vecinos(mapa, R, C, capa, fn, soloClave)
 	-- este pedazo; así nunca se mira un pedazo ya olvidado)
 	local lst = p.l and p.l[cel * CAPAS + capa]
 	if capa == 0 then
-		local b = byte(p.l0, cel + 1)
-		for d = 0, 3 do
-			if bit(b, 4 + d) then fn(R + DR[d], C + DC[d], 0, d) end
+		local l0 = p.l0
+		local b = byte(l0, cel + 1)
+		if b >= 16 then
+			for d = 0, 3 do
+				if b % DOBLE[d] >= DOBLE[d] / 2 then fn(R + DR[d], C + DC[d], 0, d) end
+			end
 		end
+		-- (1.9.1: lejos de la orilla del pedazo las vecinas son de este mismo: se leen de su texto, sin buscarlo)
+		local r, c = R % 64, C % 64
+		local dentro = r > 0 and r < 63 and c > 0 and c < 63
 		for d = 4, 7 do
 			local R2, C2 = R + DR[d], C + DC[d]
-			if not soloClave or floor(R2 / 64) * 64 + floor(C2 / 64) == soloClave then
+			if dentro then
+				local m = DOBLE[ATRAS[d]]
+				if byte(l0, cel + 1 + DR[d] * 64 + DC[d]) % m >= m / 2 then fn(R2, C2, 0, d) end
+			elseif not soloClave or floor(R2 / 64) * 64 + floor(C2 / 64) == soloClave then
 				local b2 = cero(mapa, R2, C2)
 				if b2 > 0 and bit(b2, 4 + ATRAS[d]) then fn(R2, C2, 0, d) end
 			end
@@ -1574,14 +1588,16 @@ function Se.Buscar(o)
 	local cerr = vigentes(mapa) -- (1.8.0: lo cerrado para ti cuesta CIERRE_YD de más al entrar)
 	local function relajar(R2, C2, capa2, d)
 		if dentro and floor(R2 / 64) * 64 + floor(C2 / 64) ~= dentro then return end
+		local id2 = (R2 * 4096 + C2) * CAPAS + capa2
+		-- (1.9.1: ya se llegó ahí por menos de lo que llevas: ni se lee su suelo; eran más de la mitad de las lecturas)
+		local viejo = G[id2]
+		if viejo and viejo <= uG then return end
 		local fl, cv = nodoCosto(mapa, R2, C2, capa2)
 		if not fl then return end
-		local id2 = (R2 * 4096 + C2) * CAPAS + capa2
 		local paso = (d == 2 or d == 3 or d == 6 or d == 7) and DIAG or CEL
 		local nc = uG + (d >= SALTO_D and d - SALTO_D or paso * (uCosto + cv) * 0.5)
 		if enemigo and enemigo[floor(R2 / BLOQUE) * 1024 + floor(C2 / BLOQUE)] then nc = nc + paso * ENEMIGO_EXTRA end
 		if cerr and cerr[R2 * 4096 + C2] then nc = nc + CIERRE_YD end
-		local viejo = G[id2]
 		if not viejo or nc < viejo - 1e-6 then
 			G[id2] = nc
 			DE[id2] = uId
