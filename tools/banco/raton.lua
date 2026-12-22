@@ -239,7 +239,8 @@ function RATON_ADELANTAR(seg, paso, sinRelojes)
   for _ = 1, n do
     NOW = (NOW or 0) + paso
     local lista = {}
-    for _, f in ipairs(ALL_FRAMES()) do
+    -- (1.9.1: solo los que alguna vez tuvieron OnUpdate; con los miles de ALL_FRAMES media hora de juego pasaba de 300 s)
+    for _, f in ipairs(CON_ONUPDATE or ALL_FRAMES()) do
       local s, h = rawget(f, "_scripts"), rawget(f, "_hooks")
       if ((s and s.OnUpdate) or (h and h.OnUpdate)) and f:IsVisible() then lista[#lista + 1] = f end
     end
