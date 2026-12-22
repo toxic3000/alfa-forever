@@ -1831,3 +1831,12 @@ M.EN["Abrir tus bolsas por primera vez y hablar con el banquero ya no dan tirón
 M.EN["El manual está al día en los diez idiomas, con todo lo que cambió desde la 1.8.1."] = "The manual is up to date in all ten languages, with everything that changed since 1.8.1."
 M.EN["«/alfa update» te explica cómo actualizar sin palabras técnicas."] = "\"/alfa update\" tells you how to update without technical words."
 M.EN["Si te pierdes varias versiones, te cuento solo lo más importante de una vez, y tus bolsas abren sin dar tirón."] = "If you miss several versions, I tell you just the most important in one go, and your bags open without a hitch."
+-- 1.9.1 (41, 42)
+M.EN["Estilo de Alfa"] = "Alfa's style"
+M.EN["Ver menos"] = "Show less"
+M.EN["Todo el texto de Alfa, un poco más grande."] = "All of Alfa's text, a bit bigger."
+M.EN["Que Lya te acompañe"] = "Let Lya keep you company"
+M.EN["Apagada, descansa hasta que la llames."] = "When off, she rests until you call her."
+M.EN["Zonas, barcos, raros y mazmorras, en grande."] = "Zones, boats, rares and dungeons, shown big."
+M.EN["Le llega directo al desarrollador de Alfa."] = "It goes straight to Alfa's developer."
+M.EN["Los avisos, la letra, la pantalla, tus atajos, tus copias y la ayuda, por tema."] = "Alerts, text, screen, shortcuts, backups and help, by topic."

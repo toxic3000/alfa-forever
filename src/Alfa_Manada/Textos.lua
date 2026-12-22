@@ -1272,3 +1272,17 @@ M.EN["Abrir mi guarida, llamar a la manada y cambiar de plano, aunque nadie con 
 -- 1.8.3 (27): Mi manada sin huecos
 M.EN["Nadie de tu hermandad usa Alfa todavía. Cuando alguien la instale, aquí aparecen la guarida, el llamado, las citas, el tablón y lo demás de la manada."] = "No one in your guild uses Alfa yet. When someone installs it, the den, the call, the dates, the board and the rest of the pack show up here."
 M.EN["Para ver lo de la manada necesitas una hermandad con otros lobos de Alfa. Cuando la tengas, aquí aparecen la guarida, el llamado, las citas, el tablón y lo demás de la manada."] = "To see the pack features you need a guild with other Alfa wolves. Once you have one, the den, the call, the meetups, the board and the rest of the pack show up here."
+-- 1.9.1 (41, 42)
+M.EN["Invita a alguien a la manada"] = "Invite someone to the pack"
+M.EN["Juego con Alfa, un compañero para WoW Forever. Búscalo en CurseForge como «Alfa Forever» y cazamos juntos. %s"] = "I play with Alfa, a companion for WoW Forever. Find it on CurseForge as \"Alfa Forever\" and let's hunt together. %s"
+M.EN["Cópialo con Ctrl+C y pégaselo a quien quieras."] = "Copy it with Ctrl+C and paste it to anyone you like."
+M.EN["Buscar grupo"] = "Find a group"
+M.EN["Avisarme cuando ande cerca alguien con Alfa"] = "Tell me when someone with Alfa is nearby"
+M.EN["Un anuncio corto, para que lo saludes."] = "A short notice, so you can say hi."
+M.EN["Ver la página completa"] = "See the full page"
+M.EN["Tu clan, tu guarida, lo que compartes y los demás ajustes."] = "Your clan, your den, what you share and the other settings."
+M.EN["Son %d en tu grupo."] = "There are %d of you in your group."
+M.EN["No estás en grupo."] = "You are not in a group."
+M.EN["Hoy eres el único lobo por aquí"] = "You are the only wolf around today"
+M.EN["Cuando alguien más entre con Alfa, la página completa vuelve sola."] = "When someone else logs in with Alfa, the full page comes back on its own."
+M.EN["Invitar a alguien"] = "Invite someone"

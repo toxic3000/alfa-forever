@@ -54,7 +54,54 @@ local function bloqueEstilos(ui, padre)
 	return b
 end
 
+-- 1.9.1 (41): lo que de verdad se cambia, en 8 renglones (Toxic la abrió varias veces y no tocó ninguno de sus 31
+-- botones). Los otros ajustes siguen aquí, por tema, detrás de «Más ajustes» (en esta sesión) o al llegar desde el buscador.
+local function completa(si)
+	if (M.masResto == true) == si then return end
+	M.masResto = si
+	M.alCambiar()
+end
+
+local function grupoCorto(padre)
+	local g = K.GrupoAjustes(padre, {})
+	local estilo = g:Fila({ titulo = L["Estilo de Alfa"], texto = "",
+		control = function(fila)
+			g.BotonEstilo = K.Boton(fila, L["Cambiar"], function()
+				M.verEstilos = not M.verEstilos
+				M.alCambiar()
+			end, { tipo = "secundario", uso = "estilo.cambiar" })
+			return g.BotonEstilo
+		end })
+	g:Fila({ titulo = L["Letra más grande"], texto = L["Todo el texto de Alfa, un poco más grande."],
+		control = function(fila) return K.Interruptor(fila, { clave = "nucleo.letraGrande" }) end })
+	g:Fila({ titulo = L["Cómo ves Alfa"], texto = L["Sencillo: todo el menú, con menos ajustes y menos avisos. Completo: todo a la vista."],
+		control = function(fila) return K.Desplegable(fila, { opciones = M.OPCIONES_MODO(), clave = ID .. ".modo", ancho = 150 }) end })
+	if N.FilaSonidos then N.FilaSonidos(g) end
+	if rawget(_G, "AlfaLya") ~= nil and N.Ajuste("lya.mostrar") ~= nil then
+		g:Fila({ titulo = L["Que Lya te acompañe"], texto = L["Apagada, descansa hasta que la llames."],
+			control = function(fila) return K.Interruptor(fila, { clave = "lya.mostrar" }) end })
+	end
+	g:Fila({ titulo = L["Anuncios animados"], texto = L["Zonas, barcos, raros y mazmorras, en grande."],
+		control = function(fila) return K.Interruptor(fila, { clave = ID .. ".anuncios" }) end })
+	g:Fila({ titulo = L["Reportar un error, una mejora o un comentario"], texto = L["Le llega directo al desarrollador de Alfa."],
+		control = function(fila) return K.Boton(fila, L["Reportar"], function() M.AbrirReporte() end, { tipo = "secundario" }) end })
+	g:Fila({ titulo = L["Más ajustes"], texto = L["Los avisos, la letra, la pantalla, tus atajos, tus copias y la ayuda, por tema."],
+		control = function(fila)
+			g.BotonMas = K.Boton(fila, L["Ver"], function() completa(not M.masResto) end, { tipo = "secundario", uso = "resto.mas" })
+			return g.BotonMas
+		end })
+	local refrescar = g.Refrescar
+	function g:Refrescar()
+		estilo.alfaDatos.texto = K.NombreEstilo(K.Estilo()) or ""
+		self.BotonEstilo:SetTexto(M.verEstilos and L["Ocultar"] or L["Cambiar"])
+		self.BotonMas:SetTexto(M.masResto and L["Ver menos"] or L["Ver"])
+		refrescar(self)
+	end
+	return g
+end
+
 local function grupos(ui, padre)
+	local corto = grupoCorto(padre)
 	-- 1.5.9: a la vista queda solo «¿Cuánto ruido?»; lo demás, cosa por cosa, con «Más».
 	local ruido = K.GrupoAjustes(padre, { titulo = L["Avisos y sonido"] })
 	local sonido = K.GrupoAjustes(padre, { titulo = L["Sonido"] })
@@ -104,9 +151,7 @@ local function grupos(ui, padre)
 	sonido:Fila({ titulo = L["Cuándo te recibe"], hija = true, activa = function() return N.Get(ID, "introSiempre") ~= false end,
 		control = function(fila) return K.Desplegable(fila, { clave = ID .. ".introCada", ancho = 200, opciones = {
 			{ valor = "dia", texto = L["Una vez al día"] }, { valor = "siempre", texto = L["Cada vez que entras"] } } }) end })
-	sonido:Fila({ titulo = L["Anuncios animados"],
-		texto = L["Zonas, barcos, raros y mazmorras con un anuncio grande y animado, como la intro, en vez de una tarjeta. Cada tipo se elige abajo, en Anuncios."],
-		control = function(fila) return K.Interruptor(fila, { clave = ID .. ".anuncios" }) end })
+	-- (1.9.1, 41: «Anuncios animados» y «Sonidos de Alfa», arriba)
 	-- 1.3.5: para equipos modestos (Alfa_Nucleo/Reloj.lua, N.Ligero).
 	sonido:Fila({ titulo = L["Modo ligero"],
 		texto = L["Para computadoras modestas: lo que Alfa revisa en segundo plano va a la mitad de velocidad, Lya se anima más despacio y los anuncios salen como tarjeta, sin animación."],
@@ -114,15 +159,12 @@ local function grupos(ui, padre)
 	sonido:Fila({ titulo = L["Escuchar el aullido"], texto = L["Suena ahora, aunque el aullido esté apagado."],
 		control = function(fila) return K.Boton(fila, L["Escuchar"], function() M.Aullar(true) end, { tipo = "secundario", icono = "ic-lobo" }) end })
 	-- 1.3.7: «Sonidos de Alfa» y No molestar (Alfa_Nucleo/Momentos.lua).
-	if N.FilasMomentos then N.FilasMomentos(sonido) end
+	if N.FilasMomentos then N.FilasMomentos(sonido, true) end
 	-- 1.3.9 (67): el Centro de avisos (Momentos.lua): cada tipo con su interruptor y «Probar».
 	local centro = N.GrupoCentroAvisos and N.GrupoCentroAvisos(padre) or nil
 
 	-- 1.3.0: para leer mejor (Kit/Tokens.lua, Kit/Ayuda.lua).
 	local leer = K.GrupoAjustes(padre, { titulo = L["Para leer mejor"] })
-	leer:Fila({ titulo = L["Letra más grande"],
-		texto = L["Todo el texto de Alfa un poco más grande, en cada ventana. Se suma al tamaño de Ajustes > Apariencia."],
-		control = function(fila) return K.Interruptor(fila, { clave = "nucleo.letraGrande" }) end })
 	-- 1.4.0 (66): alto contraste (Kit/Tokens.lua, un retoque del tema).
 	leer:Fila({ titulo = L["Alto contraste"],
 		texto = L["Texto blanco, fondos opacos y bordes marcados en todas las ventanas de Alfa, en cualquier estilo. Se suma a la letra grande y a los colores para daltonismo."],
@@ -130,7 +172,7 @@ local function grupos(ui, padre)
 	leer:Fila({ titulo = L["Colores para daltonismo"],
 		texto = L["Lo bueno en azul, los avisos en amarillo y el peligro en naranja, y los perjuicios con colores que se distinguen sin el rojo y el verde."],
 		control = function(fila) return K.Interruptor(fila, { clave = "nucleo.daltonico" }) end })
-	local filaQueEs = leer:Fila({ titulo = L["«¿Qué es esto?»"],
+	leer:Fila({ titulo = L["«¿Qué es esto?»"],
 		texto = L["Deja esta tecla abajo y pasa el ratón por cualquier cosa de Alfa: te digo para qué sirve."],
 		control = function(fila) return K.Desplegable(fila, { opciones = M.OPCIONES_AYUDA(), clave = "nucleo.ayudaTecla", ancho = 150 }) end })
 	-- 1.3.8: la escala de las ventanas de Alfa (Kit/Estilos.lua).
@@ -142,7 +184,6 @@ local function grupos(ui, padre)
 			d.alfaAnchoFila = 220
 			return d
 		end })
-	local nLeer = #leer.filas -- 1.8.3 (24): lo de arriba (letra, contraste, daltonismo, tamaño); lo demás, plegado
 	-- 1.4.3 (81): el tamaño de cada ventana por separado (Kit/Ventanas.lua).
 	leer:Fila({ titulo = L["El tamaño de cada ventana"], hija = true,
 		texto = L["Con Ctrl apretado, mueve la rueda del ratón sobre la barra de arriba de una ventana de Alfa: solo esa crece o se achica, y lo recuerda. Ctrl + clic derecho la regresa."],
@@ -258,8 +299,6 @@ local function grupos(ui, padre)
 	local bienvenida = K.GrupoAjustes(padre, { titulo = L["Configuración y ayuda"] })
 	-- 1.2.9: Alfa sencillo o completo (Alfa_Nucleo/Modo.lua).
 	-- 1.3.6: dice «Mundo», como la página.
-	local filaComoVes = bienvenida:Fila({ titulo = L["Cómo ves Alfa"], texto = L["Sencillo: todo el menú, con menos ajustes y menos avisos. Completo: todo a la vista."],
-		control = function(fila) return K.Desplegable(fila, { opciones = M.OPCIONES_MODO(), clave = ID .. ".modo", ancho = 150 }) end })
 	-- 1.4.3 (23): «Solo lo básico» de un clic (Alfa_Nucleo/Seguro.lua), con Deshacer.
 	bienvenida:Fila({ titulo = L["Solo lo básico"], hija = true,
 		texto = L["¿Te abruma? Deja la flecha, tus misiones y tus bolsas, y Alfa se calla lo demás. Nada se borra: lo prendes cuando quieras. También con /alfa basico."],
@@ -306,64 +345,11 @@ local function grupos(ui, padre)
 		-- 1.3.6: el recorrido ya no tiene 5 pasos fijos (depende de lo que tengas a la vista).
 		texto = L["Lya te enseña la ventana de Alfa paso a paso. También con /alfa recorrido."],
 		control = function(fila) return K.Boton(fila, L["Ver"], function() if M.Recorrido then M.Recorrido.Empezar() end end, { tipo = "secundario", icono = "ic-lobo" }) end })
-	local filaReportar = bienvenida:Fila({ titulo = L["Reportar un error, una mejora o un comentario"],
-		texto = L["Cuéntanos qué pasó y dale «Enviar»: le llega directo al desarrollador de Alfa. También con /alfa reportar."],
-		control = function(fila) return K.Boton(fila, L["Reportar"], function() M.AbrirReporte() end, { tipo = "secundario" }) end })
 	bienvenida:Fila({ titulo = L["Revisar Alfa"],
 		texto = L["Busca addons que chocan con Alfa, partes apagadas y ajustes raros, con el arreglo a un clic. También con /alfa diagnostico."],
 		control = function(fila) return K.Boton(fila, L["Revisar"], function() M.Diagnostico.Abrir() end, { tipo = "secundario", icono = "ic-buscar" }) end })
 	-- 1.8.3 (44): «Lo nuevo en Alfa» ya no sale aquí: vive en un solo lugar, la franja de novedades de Inicio.
-	-- 1.8.3 (24): «Estilo y sonido» traía 31 botones y no tocó ninguno. A la vista queda lo que se cambia seguido
-	-- (estilo, cuánto ruido, letra, contraste, daltonismo, tamaño, cómo ves Alfa, reportar); lo demás, plegado
-	-- bajo «Más ajustes» (en esta sesión) o al llegar a un ajuste desde el buscador (alfaDesplegar).
-	local botonResto
-	local filaResto = bienvenida:Fila({ titulo = L["Más ajustes"],
-		texto = L["El recorrido, el modo seguro, lo básico, revisar Alfa, acomodar la pantalla, pantalla limpia, la ventana, tus atajos y el resto de «Para leer mejor»."],
-		control = function(fila)
-			botonResto = K.Boton(fila, L["Más"], function()
-				M.masResto = not M.masResto
-				M.alCambiar()
-			end, { tipo = "secundario", uso = "resto.mas" })
-			return botonResto
-		end })
-	local function desplegarResto()
-		if M.masResto then return end
-		M.masResto = true
-		M.alCambiar()
-	end
-	local plegadas = {}
-	for _, f in ipairs(bienvenida.filas) do
-		if f ~= filaComoVes and f ~= filaReportar and f ~= filaResto then plegadas[#plegadas + 1] = f end
-	end
-	for i = nLeer + 1, #leer.filas do plegadas[#plegadas + 1] = leer.filas[i] end
-	plegadas[#plegadas + 1] = filaQueEs
-	for _, f in ipairs(plegadas) do f.alfaDesplegar = desplegarResto end
-	do
-		local refrescar = bienvenida.Refrescar
-		function bienvenida:Refrescar()
-			refrescar(self)
-			for _, f in ipairs(plegadas) do
-				if f.alfaGrupo == self then K.Mostrar(f, M.masResto == true) end
-			end
-			if botonResto then botonResto:SetTexto(M.masResto and L["Menos"] or L["Más"]) end
-		end
-		local refrescarLeer = leer.Refrescar
-		function leer:Refrescar()
-			refrescarLeer(self)
-			for _, f in ipairs(plegadas) do
-				if f.alfaGrupo == self then K.Mostrar(f, M.masResto == true) end
-			end
-		end
-	end
-	M.PLEGADAS_RESTO = plegadas
-	for _, g in ipairs({ acomodar, limpia, vent, atajos }) do
-		local refrescar = g.Refrescar
-		g.alfaDesplegar = desplegarResto
-		function g:Refrescar()
-			K.Mostrar(self, M.masResto == true)
-			if M.masResto then refrescar(self) end
-		end
-	end
+	local function desplegarResto() completa(true) end
 	-- 1.2.7: tus perfiles y la copia de tus ajustes (Perfiles.lua).
 	local Pf = M.Perfiles
 	local perfiles = K.GrupoAjustes(padre, { titulo = L["Tus perfiles"] })
@@ -509,33 +495,45 @@ local function grupos(ui, padre)
 		refrescarCopias(self)
 	end
 	local function desplegarCopias()
-		if M.masCopias then return end
-		M.masCopias = true
+		if M.masCopias and M.masResto then return end
+		M.masCopias, M.masResto = true, true
 		M.alCambiar()
 	end
 	for _, g in ipairs({ perfiles, respaldos, errores }) do
 		local refrescar = g.Refrescar
 		g.alfaDesplegar = desplegarCopias
 		function g:Refrescar()
-			K.Mostrar(self, M.masCopias == true)
+			K.Mostrar(self, M.masResto == true and M.masCopias == true)
 			if M.masCopias then refrescar(self) end
 		end
 	end
 	-- 1.3.6: «Configuración y ayuda» primero.
 	-- 1.3.7 anuncios: un interruptor y «Probar» por tipo (Alfa_Nucleo/Zonas.lua), después del sonido.
 	-- 1.3.8: «Lo más usado» hasta arriba (Usados.lua; sin nada usado, no sale).
-	local lista = {}
-	if M.Usados then lista[1] = M.Usados.Grupo(padre) end
+	local lista = { corto }
+	lista.ayuda = corto
+	if M.Usados then lista[#lista + 1] = M.Usados.Grupo(padre) end
 	-- 1.7.9 (65): «Tu menú, a tu medida» (Alfa_Nucleo/Modo.lua): las páginas que no abres, para esconderlas; sin nada, no sale.
 	if N.TarjetaMenu then lista[#lista + 1] = N.TarjetaMenu(padre, function() M.alCambiar() end) end
 	lista[#lista + 1] = bienvenida
-	lista.ayuda = bienvenida
 	lista[#lista + 1] = ruido
+	-- 1.9.1 (41): en corto, ninguno de estos sale (cada uno decide además si tiene algo que mostrar).
+	local conResto = {}
+	for i = 2, #lista do conResto[i - 1] = lista[i] end
+	for _, g in ipairs({ leer, acomodar, limpia, vent, atajos, copias }) do conResto[#conResto + 1] = g end
+	for _, g in ipairs(conResto) do
+		local refrescar = g.Refrescar
+		g.alfaDesplegar = g.alfaDesplegar or desplegarResto
+		function g:Refrescar()
+			K.Mostrar(self, M.masResto == true)
+			if M.masResto and refrescar then refrescar(self) end
+		end
+	end
 	-- 1.5.9: cosa por cosa, solo con «Más».
 	-- 1.7.9 (67): el buscador despliega lo que encuentra (g.alfaDesplegar; motor/Alfa/UI/Options.lua, O.IrAlAjuste).
 	local function desplegarRuido()
-		if M.masRuido then return end
-		M.masRuido = true
+		if M.masRuido and M.masResto then return end
+		M.masRuido, M.masResto = true, true
 		M.alCambiar()
 	end
 	for _, g in ipairs({ sonido, N.GrupoAnuncios and N.GrupoAnuncios(padre) or false, centro or false }) do
@@ -544,7 +542,7 @@ local function grupos(ui, padre)
 			local refrescar = g.Refrescar
 			g.alfaDesplegar = desplegarRuido
 			function g:Refrescar()
-				K.Mostrar(self, M.masRuido == true)
+				K.Mostrar(self, M.masResto == true and M.masRuido == true)
 				if M.masRuido then refrescar(self) end
 			end
 		end
@@ -567,8 +565,10 @@ local function construir(view)
 		if g == ui.grupos.ayuda then ui.estilos = t:AgregarBloque(estilos, { espacio = ESP.xl }) end
 	end
 	K.EnPagina(view, t, function()
-		t:SetAccion(estado())
-		ui.estilos:Refrescar()
+		t:SetAccion(M.masResto and estado() or nil)
+		local ver = (M.masResto or M.verEstilos) and true or false
+		K.Mostrar(ui.estilos, ver)
+		if ver then ui.estilos:Refrescar() end
 		for _, g in ipairs(ui.grupos) do g:Refrescar() end
 	end)
 	M.vista = view

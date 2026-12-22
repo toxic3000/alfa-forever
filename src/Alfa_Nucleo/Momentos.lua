@@ -2138,11 +2138,15 @@ local function opcionesSonido()
 		{ valor = "ninguno", texto = L["Ninguno [sonidos]"] } }
 end
 
-function N.FilasMomentos(grupo)
-	if not (grupo and grupo.Fila and K) then return end
+function N.FilaSonidos(grupo)
 	grupo:Fila({ titulo = L["Sonidos de Alfa"],
 		texto = L["Cada aviso suena suave según su tipo. Con «Solo los importantes», lo demás sale callado."],
 		control = function(fila) return K.Desplegable(fila, { opciones = opcionesSonido(), clave = "nucleo.sonidos", ancho = 180 }) end })
+end
+
+function N.FilasMomentos(grupo, sinSonidos)
+	if not (grupo and grupo.Fila and K) then return end
+	if not sinSonidos then N.FilaSonidos(grupo) end
 	grupo:Fila({ titulo = L["No molestar"],
 		texto = L["Con /alfa calma, Alfa no te avisa nada que no sea urgente por 30 min, 1 h o la sesión. También respeta el /dnd del juego. Lo callado queda en tus avisos (la campanita)."],
 		control = function(fila) return K.Boton(fila, L["30 min de calma"], function() N.Calma("30") end, { tipo = "secundario", icono = "ic-aviso" }) end })

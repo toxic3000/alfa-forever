@@ -488,13 +488,9 @@ end
 -- El título llega hasta el botón de más a la izquierda que se ve.
 local function acomodarTitulo()
 	local c = F.Cabecera
-	local izq = F.BCerca:IsShown() and F.BCerca or F.BCapas
-	-- 1.3.9 (78): la lupa va a la izquierda de todos.
-	if F.BBuscar then
-		F.BBuscar:ClearAllPoints()
-		F.BBuscar:SetPoint("RIGHT", izq, "LEFT", -ESP.xs, 0)
-		izq = F.BBuscar
-	end
+	-- 1.9.1 (43): la lupa va junto a la X (siempre a la vista); a su izquierda, lo que sale al acercar el ratón. El título
+	-- deja libre ese lugar siempre: nada brinca.
+	local izq = hayCerca() and F.BCerca or F.BCapas
 	c.Subtitulo:SetPoint("RIGHT", izq, "LEFT", -ESP.base, 0)
 	c.Titulo:SetPoint("RIGHT", izq, "LEFT", -ESP.base, 0)
 end
@@ -504,6 +500,26 @@ end
 -- 1.4.8 (O58): se comparan los valores sueltos (antes se armaba un texto con
 -- format cada medio segundo solo para compararlo: basura para el recolector).
 local ultimo = {}
+-- 1.9.1 (43): en reposo el mapa queda con tres botones: buscar, centrar en ti y cerrar. Marcadores, capas, «Llévame a…»,
+-- «Más», acercar y alejar salen al llevar el ratón a la barra de arriba o a la esquina de abajo, y se van poco después.
+V.ESPERA = 0.6 -- s que se quedan al quitar el ratón
+local asomado, asomadoHasta = nil, 0
+local function sobreBotones()
+	if F.Cabecera:IsMouseOver() or (F.Zoom and F.Zoom:IsMouseOver(ESP.xl, -ESP.xl, -ESP.xl, ESP.xl)) then return true end
+	local m = rawget(_G, "AlfaKitMenu")
+	return (m and m:IsShown()) or Panel.Visible() or PM.Visible() or (AlfaCerca and AlfaCerca.Visible and AlfaCerca.Visible()) or false
+end
+function V.Asomar(forzar)
+	if not (F and F.Mas) then return end
+	local t = GetTime and GetTime() or 0
+	if forzar == true or (forzar == nil and sobreBotones()) then asomadoHasta = t + V.ESPERA end
+	local ver = forzar ~= false and t < asomadoHasta
+	if ver == asomado then return ver end
+	asomado = ver
+	for _, b in ipairs({ F.BMarcas, F.BCapas, F.BAjustes, F.Sep, F.Mas, F.Menos }) do b:SetShown(ver) end
+	F.BCerca:SetShown(ver and hayCerca())
+	return ver
+end
 local function pintarBotones(forzar)
 	if not F then return end
 	local cerca = hayCerca()
@@ -511,13 +527,12 @@ local function pintarBotones(forzar)
 	local u = ultimo
 	if not forzar and u.cerca == cerca and u.limpio == limpio and u.capas == capas and u.marcas == marcas and u.n == n then return end
 	u.cerca, u.limpio, u.capas, u.marcas, u.n = cerca, limpio, capas, marcas, n
-	if F.BCerca:IsShown() ~= cerca then
-		F.BCerca:SetShown(cerca)
-		acomodarTitulo()
-	end
+	F.BCerca:SetShown(cerca and asomado == true)
+	acomodarTitulo()
 	-- 1.8.3 (23): «Modo limpio» y «Tus marcadores» viven en el menú de «Más»; se marca «Más» si alguno está activo.
 	F.BCapas:SetMarcado(capas)
-	F.BAjustes:SetMarcado(limpio or marcas)
+	F.BAjustes:SetMarcado(limpio)
+	F.BMarcas:SetMarcado(marcas)
 end
 
 ---------------------------------------------------------------------------
@@ -808,6 +823,7 @@ local function alActualizar(_, dt)
 	reloj = reloj + dt
 	if reloj >= LATIDO then
 		reloj = 0
+		V.Asomar()
 		if not sucio then
 			Mc.Latido()
 			aparte(Tr.Latido)
@@ -945,6 +961,8 @@ local function construir()
 		ancho = w, alto = h,
 		alAbrir = function(self)
 			mostrado.zona, mostrado.coords = -1, nil
+			asomado = nil
+			V.Asomar(false)
 			pintarBotones(true)
 			actualizarTitulo()
 			mostrarAtajos()
@@ -967,9 +985,13 @@ local function construir()
 	-- Los botones de la cabecera, de derecha a izquierda junto a la X.
 	-- 1.8.3 (23): solo lo que se usa: capas, «Llévame a…» y buscar; lo demás (modo limpio, marcadores, seguirme,
 	-- el mapa del juego, el estilo) va en «Más» (el engrane de siempre). Nada se borró: cambió de lugar.
+	F.BBuscar = botonCab("ic-buscar", L["Buscar un lugar y leyenda"], function(self)
+		if M.Buscar then M.Buscar.Alternar(self) end
+	end, L["Escribe una zona, una ciudad o uno de tus marcadores y el mapa va hasta ahí. Sin escribir nada, la leyenda: qué pinta cada capa."])
+	F.BBuscar:SetPoint("RIGHT", c.Cerrar, "LEFT", -ESP.xs, 0)
 	F.BAjustes = botonCab("ic-ajustes", L["Más"], function(self) menuAjustes(self) end,
 		L["Modo limpio, tus marcadores, seguirme, el mapa del juego y el estilo del mapa."])
-	F.BAjustes:SetPoint("RIGHT", c.Cerrar, "LEFT", -ESP.xs, 0)
+	F.BAjustes:SetPoint("RIGHT", F.BBuscar, "LEFT", -ESP.xs, 0)
 	F.Sep = K.Linea(c, "linea", true)
 	F.Sep:SetHeight(22)
 	F.Sep:SetPoint("RIGHT", F.BAjustes, "LEFT", -ESP.s, 0)
@@ -977,18 +999,18 @@ local function construir()
 		Panel.Alternar(self, { punto = "TOPRIGHT", relativo = "BOTTOMRIGHT", x = 0, y = -6, sinMapa = true })
 		pintarBotones()
 	end, L["Elige qué se ve en el mapa: guía, misiones, raros, viajes, zonas y lo que agregan otros módulos."])
-	F.BCapas:SetPoint("RIGHT", F.Sep, "LEFT", -ESP.s, 0)
+	F.BMarcas = botonCab("ic-huella", L["Tus marcadores"], function(self)
+		V.UsoMenu("marcas")
+		PM.Alternar(self)
+		pintarBotones()
+	end)
+	F.BMarcas:SetPoint("RIGHT", F.Sep, "LEFT", -ESP.s, 0)
+	F.BCapas:SetPoint("RIGHT", F.BMarcas, "LEFT", -ESP.xs, 0)
 	-- Buscar cerca (Alfa_Rutas): solo se ve si su API está; se mira otra vez al hacer clic.
 	F.BCerca = botonCab("ic-cerca", L["Llévame a… (vuelo, posada, banco)"], function(self)
 		if hayCerca() then K.Llamar(AlfaCerca.Menu, self) end
 	end)
 	F.BCerca:SetPoint("RIGHT", F.BCapas, "LEFT", -ESP.xs, 0)
-	F.BCerca:SetShown(hayCerca())
-	-- 1.3.9 (78): buscar un lugar por su nombre y, sin escribir, la leyenda de las capas (Buscar.lua).
-	F.BBuscar = botonCab("ic-buscar", L["Buscar un lugar y leyenda"], function(self)
-		if M.Buscar then M.Buscar.Alternar(self) end
-	end, L["Escribe una zona, una ciudad o uno de tus marcadores y el mapa va hasta ahí. Sin escribir nada, la leyenda: qué pinta cada capa."])
-	F.BBuscar:SetPoint("RIGHT", F.BCerca:IsShown() and F.BCerca or F.BCapas, "LEFT", -ESP.xs, 0)
 	acomodarTitulo()
 	c.Subtitulo:SetWordWrap(false)
 
@@ -1021,6 +1043,7 @@ local function construir()
 
 	-- Zoom y centrar, abajo a la derecha de la vista.
 	local zoom = CreateFrame("Frame", nil, vista)
+	F.Zoom = zoom
 	zoom:SetSize(32, 32 * 3 + ESP.xs * 2)
 	zoom:SetPoint("BOTTOMRIGHT", vista, "BOTTOMRIGHT", -ESP.m, ESP.m)
 	-- Encima del lienzo y de los pines (Marcas: hasta ~100 sobre su capa).

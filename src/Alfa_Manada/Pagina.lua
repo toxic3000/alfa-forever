@@ -2188,7 +2188,7 @@ local function firma(ui, gente)
 	partes[#partes + 1] = (M.Encargos and M.Encargos.version or 0) .. ":" .. (M.Hazanas and M.Hazanas.version or 0)
 	-- 1.5.7 (P4): lo que compartes con tu hermandad y cuántos lobos comparten.
 	partes[#partes + 1] = M.Hermandad and M.Hermandad.Firma() or ""
-	partes[#partes + 1] = P.SinLobos(gente) and "sin" or "" -- 1.8.3 (27)
+	partes[#partes + 1] = (P.SinLobos(gente) and "sin" or "") .. (P.Corta(gente) and "c" .. tostring(GetNumGroupMembers and U.Leer(GetNumGroupMembers()) or 0) or "") -- 1.8.3 (27), 1.9.1 (42)
 	return table.concat(partes, "|")
 end
 
@@ -2225,9 +2225,65 @@ function P.PlegarMas(abierto)
 	return abierto and true or false
 end
 
+-- 1.9.1 (42): sin ningún otro lobo con Alfa, la página va corta: una tarjeta y tres renglones (tenía 56 botones y casi
+-- ninguno hace algo sin alguien más). Cuando alguien responde, la completa vuelve sola; «Ver» la trae cuando quieras.
+function P.Corta(gente)
+	return not N.Datos(ID).verCompleta and not M.Seguir.Actual() and P.SinLobos(gente)
+end
+
+local function invitarAAlfa()
+	K.Copiar(L["Invita a alguien a la manada"], format(L["Juego con Alfa, un compañero para WoW Forever. Búscalo en CurseForge como «Alfa Forever» y cazamos juntos. %s"], enlaceDiscord()),
+		{ hint = L["Cópialo con Ctrl+C y pégaselo a quien quieras."] })
+end
+
+-- La ventana de grupos del juego (fuera de pelea); sin ella, las mazmorras de Alfa.
+local function buscarGrupo()
+	local fn = rawget(_G, "ToggleGroupFinderFrame")
+	N.FueraDeCombate("manada.buscarGrupo", function()
+		if type(fn) ~= "function" or not pcall(fn) then N.Abrir("mazmorras") end
+	end)
+end
+
+local function bloqueCorto(padre)
+	local g = K.GrupoAjustes(padre, {})
+	local grupo = g:Fila({ titulo = L["Tu grupo"], texto = "",
+		control = function(fila) return K.Boton(fila, L["Buscar grupo"], buscarGrupo, { tipo = "secundario" }) end })
+	g:Fila({ titulo = L["Avisarme cuando ande cerca alguien con Alfa"], texto = L["Un anuncio corto, para que lo saludes."],
+		control = interruptor("lobosCerca") })
+	g:Fila({ titulo = L["Ver la página completa"], texto = L["Tu clan, tu guarida, lo que compartes y los demás ajustes."],
+		control = function(fila)
+			return K.Boton(fila, L["Ver"], function() N.Datos(ID).verCompleta = true M.Avisar() end, { tipo = "secundario", uso = "completa.ver" })
+		end })
+	function g:Llenar()
+		local n = GetNumGroupMembers and U.Leer(GetNumGroupMembers()) or 0
+		grupo.alfaDatos.texto = type(n) == "number" and n > 1 and format(L["Son %d en tu grupo."], n) or L["No estás en grupo."]
+		self:Refrescar()
+	end
+	return g
+end
+
+local function llenarCorta(ui)
+	local t = ui.tablero
+	t:SetAccion({ lobo = "atento", tono = "acento", sobre = U.Mayus(L["La Jauría"]), titulo = L["Hoy eres el único lobo por aquí"],
+		texto = L["Cuando alguien más entre con Alfa, la página completa vuelve sola."],
+		accion = { texto = L["Invitar a alguien"], icono = "ic-manada", alClic = invitarAAlfa },
+		secundaria = not on("compartir") and { texto = L["Que me vean en el mapa"], alClic = function() P.Preguntar() end } or nil })
+	t:SetOpciones({}, false)
+	for _, b in ipairs(ui.bloques) do K.Mostrar(b, b == ui.corto) end
+	ui.corto:Llenar()
+	-- (tu clan te sigue preguntando lo suyo: compartir con tu hermandad, si tienes)
+	if ui.hermandad and P.PreguntaHermandadVisible() then
+		ui.hermandad:Llenar()
+		K.Mostrar(ui.hermandad, true)
+	end
+	ui.firma, ui.firmaViva = firma(ui, {}), firmaViva(ui, {})
+end
+
 local function llenar(ui)
 	local t = ui.tablero
 	local gente = P.Ordenar(M.Gente.Manada())
+	if P.Corta(gente) then return llenarCorta(ui) end
+	for _, b in ipairs(ui.bloques) do K.Mostrar(b, b ~= ui.corto) end
 	t:SetAccion(accion(ui, gente))
 	local n = ui.verTodo and #gente or min(#gente, VISIBLES)
 	local lista = {}
@@ -2393,6 +2449,14 @@ function P.Construir(view)
 	P.ui = ui
 	local t = K.Tablero(view, { margen = N.MargenPagina(), accion = "accion", tituloOpciones = L["La manada a la vista"], min = 256 })
 	ui.tablero = t
+	-- 1.9.1 (42): cada bloque queda en ui.bloques, para guardarlos o traerlos juntos.
+	ui.bloques = {}
+	local agregar = t.AgregarBloque
+	function t:AgregarBloque(b, o)
+		ui.bloques[#ui.bloques + 1] = b
+		return agregar(self, b, o)
+	end
+	ui.corto = t:AgregarBloque(bloqueCorto(t.Extra), { espacio = ESP.l })
 	-- 1.3.9 (102): el marcador por bando (Marcador.lua), arriba de todo lo demás.
 	if M.Marcador then ui.marcador = t:AgregarBloque(M.Marcador.Nuevo(t.Extra)) end
 	-- 1.5.7 (P4): la pregunta de la hermandad, arriba (se va al contestarla).
