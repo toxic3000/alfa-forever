@@ -26,7 +26,7 @@ local N, K, L = M.N, M.K, M.L
 local Vu = {}
 M.VieneUno = Vu
 
-local type, rawget, pcall, ipairs = type, rawget, pcall, ipairs
+local type, rawget, pcall, ipairs, min, max = type, rawget, pcall, ipairs, math.min, math.max
 
 M.AJUSTES.vieneUno = true
 
@@ -35,6 +35,8 @@ Vu.ENTRE = 3      -- s entre un aviso y otro, como mucho
 Vu.TOPE = 5       -- avisos por pelea, como mucho
 Vu.PLACAS = 40    -- placas que se miran al cerrar el jalón
 Vu.GROSOR = 18    -- px del borde
+-- 1.9.1 (5): uno, dos, tres o más que llegaron en esta pelea: el borde crece y se nota más (el sonido, uno solo).
+Vu.NIVELES = { { 18, 0.45 }, { 32, 0.65 }, { 48, 0.85 } }
 
 local function ahora() return GetTime and GetTime() or 0 end
 
@@ -79,6 +81,7 @@ local function guid(u) return M.Legible(M.Llamar(UnitGUID, u)) end
 -- El borde
 ---------------------------------------------------------------------------
 local marco, ag
+local lados = {}
 local function armar()
 	if marco then return marco end
 	marco = CreateFrame("Frame", "AlfaCombateVieneUno", UIParent)
@@ -98,6 +101,7 @@ local function armar()
 		t:SetPoint(p2)
 		if ancho then t:SetWidth(ancho) end
 		if alto then t:SetHeight(alto) end
+		lados[#lados + 1] = { t = t, ancho = ancho ~= nil, c = { r, g, b } }
 		return t
 	end
 	borde("TOPLEFT", "TOPRIGHT", nil, Vu.GROSOR)
@@ -116,8 +120,13 @@ local function armar()
 end
 function Vu.Marco() return armar() end
 
-function Vu.Pulso()
+function Vu.Pulso(cuantos, callado)
 	local f = armar()
+	local nv = Vu.NIVELES[min(max(cuantos or 1, 1), #Vu.NIVELES)]
+	for _, l in ipairs(lados) do
+		if l.ancho then l.t:SetWidth(nv[1]) else l.t:SetHeight(nv[1]) end
+		l.t:SetColorTexture(l.c[1], l.c[2], l.c[3], nv[2])
+	end
 	f:Show()
 	if ag and ag:IsPlaying() then ag:Stop() end
 	if not (ag and K.Latir and K.Latir(ag, true)) then
@@ -125,7 +134,7 @@ function Vu.Pulso()
 		f:SetAlpha(0.7)
 		N.Despues(0.8, function() f:SetAlpha(0) f:Hide() end)
 	end
-	if M.Sonar then M.Sonar("RAID_WARNING", 8959) end
+	if M.Sonar and not callado then M.Sonar("RAID_WARNING", 8959) end
 end
 
 ---------------------------------------------------------------------------
@@ -171,10 +180,17 @@ function Vu.Mirar(u)
 	if t - pelea.inicio < Vu.GRACIA then return end
 	-- (el que buscaste tú no es sorpresa)
 	if u == "target" or (guid("target") ~= nil and guid("target") == id) then return end
-	if pelea.avisos >= Vu.TOPE or t - (pelea.ultimo or -100) < Vu.ENTRE then return end
+	-- (dos juntos: el segundo no espera los Vu.ENTRE s si sube de nivel, que es lo que decide si te vas)
+	pelea.llegaron = (pelea.llegaron or 0) + 1
+	local nivel = min(pelea.llegaron, #Vu.NIVELES)
+	if pelea.avisos >= Vu.TOPE or (t - (pelea.ultimo or -100) < Vu.ENTRE and nivel <= (pelea.nivel or 0)) then return end
+	pelea.nivel = nivel
+	-- (si sube antes de los Vu.ENTRE s, solo crece el borde: el sonido no se repite)
+	local callado = t - (pelea.sono or -100) < Vu.ENTRE
+	if not callado then pelea.sono = t end
 	pelea.avisos, pelea.ultimo = pelea.avisos + 1, t
 	s.avisos = (s.avisos or 0) + 1
-	Vu.Pulso()
+	Vu.Pulso(nivel, callado)
 end
 
 N.Evento("PLAYER_REGEN_DISABLED", function() K.Llamar(Vu.Empieza) end)

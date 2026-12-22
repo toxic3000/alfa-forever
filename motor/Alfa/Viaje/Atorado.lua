@@ -241,6 +241,42 @@ local function cerrarYOtro(ca, pc, lista, por)
 	return n
 end
 
+-- 1.9.1 (2 y 3): lo que rodeas cambió: el camino de ahora se vuelve a pedir. bloques: { [clave] = true } | nil
+function V.RodearZona(mapa, bloques)
+	local Se = P.Senderos
+	if not (Se and Se.EvitarBloques) then return false end
+	Se.EvitarBloques(mapa, bloques)
+	if V.SoltarTodos then V.SoltarTodos() end
+	local S = P.S
+	if S and S.camino then cerrarYOtro(S.camino, mapa, nil, "evitar") end
+	return true
+end
+local firmaLugares = ""
+function V.RodearLugares(porMapa, radio)
+	local Se = P.Senderos
+	if not (Se and Se.EvitarLugares) then return false end
+	-- (se llama en cada publicación de las caídas: sin cambios, no se suelta nada)
+	local f = {}
+	for mapa, l in pairs(porMapa or {}) do
+		for i = 1, #l - 1, 2 do f[#f + 1] = mapa .. ":" .. floor(l[i]) .. ":" .. floor(l[i + 1]) end
+	end
+	table.sort(f)
+	f = table.concat(f, ";")
+	if f == firmaLugares then return true end
+	firmaLugares = f
+	Se.EvitarLugares(porMapa, radio or 4)
+	if V.SoltarTodos then V.SoltarTodos() end
+	local S = P.S
+	if S and S.camino then cerrarYOtro(S.camino, nil, nil, "evitar") end
+	return true
+end
+-- El bloque de un punto del mundo (para armar los de una zona) y lo que mide de lado, en yd
+function V.BloqueDe(x, y)
+	local Se = P.Senderos
+	local R, C = Se.Celda(x, y)
+	return floor(R / Se.EVITA_B) * 256 + floor(C / Se.EVITA_B)
+end
+
 ---------------------------------------------------------------------------
 -- Cada muestra de la flecha con un camino a pie (Seguir.lua, porCamino)
 ---------------------------------------------------------------------------

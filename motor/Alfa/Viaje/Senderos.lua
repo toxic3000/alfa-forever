@@ -320,6 +320,48 @@ local function vigentes(mapa)
 	return cerradas[mapa]
 end
 Se.CerradasDe = vigentes
+-- 1.9.1 (2 y 3): lo que prefieres rodear. Zonas peligrosas por bloques de EVITA_B celdas y lugares donde caes seguido por
+-- celda. No es un muro: cuesta de más, y si no hay rodeo razonable el camino pasa. Aparte de «cerradas» (eso se ve en el mapa y
+-- vence solo). Se.Estorbo(mapa) -> tabla que se lee como la de cerradas ([R * 4096 + C]) | nil
+local EVITA_B = 16
+Se.EVITA_B, Se.EVITA_VECES = EVITA_B, 15
+local evBloques, evCeldas, estorbos = {}, {}, {}
+local function evitada(mapa, k)
+	local b = evBloques[mapa]
+	if not b then return nil end
+	local C = k % 4096
+	return b[floor((k - C) / 4096 / EVITA_B) * 256 + floor(C / EVITA_B)]
+end
+local function estorbo(mapa)
+	local m = vigentes(mapa)
+	if not (evBloques[mapa] or evCeldas[mapa]) then return m end
+	local e = estorbos[mapa]
+	if not e then
+		e = setmetatable({}, { __index = function(_, k)
+			local ce, a = evCeldas[mapa], cerradas[mapa]
+			return (a and a[k]) or (ce and ce[k]) or evitada(mapa, k)
+		end })
+		estorbos[mapa] = e
+	end
+	return e
+end
+Se.Estorbo = estorbo
+function Se.EsEvitada(mapa, R, C) return evitada(mapa, R * 4096 + C) == true end
+-- bloques = { [clave] = true } | nil (nada)          celdas = { x1, y1, x2, y2, ... } (mundo), a `radio` celdas a la redonda
+function Se.EvitarBloques(mapa, bloques) evBloques[mapa] = bloques and next(bloques) and bloques or nil end
+function Se.EvitarLugares(porMapa, radio)
+	evCeldas = {}
+	for mapa, l in pairs(porMapa or {}) do
+		local t = {}
+		for i = 1, #l - 1, 2 do
+			local R0, C0 = Se.Celda(l[i], l[i + 1])
+			for R = R0 - radio, R0 + radio do
+				for C = C0 - radio, C0 + radio do t[R * 4096 + C] = true end
+			end
+		end
+		if next(t) then evCeldas[mapa] = t end
+	end
+end
 local saltosCrudo = {}      -- [mapa] = { { [clave] = texto }, ... }
 local COSTO_SALTO = { [0] = 60, 50, 60 } -- yardas (tools/senderos_saltos.py COSTO): solo si de veras ahorra
 Se.COSTO_SALTO = COSTO_SALTO
@@ -1570,7 +1612,8 @@ function Se.Buscar(o)
 	local dentro, enemigo = o.dentro, o.enemigo
 	local tope = o.tope or huge
 	local uG, uId, uCosto = 0, 0, 1
-	local cerr = vigentes(mapa) -- (1.8.0: lo cerrado para ti cuesta CIERRE_YD de más al entrar)
+	local cerr = estorbo(mapa) -- (1.8.0: lo cerrado para ti cuesta CIERRE_YD de más al entrar; 1.9.1: y lo que rodeas)
+	local zonas = evBloques[mapa] ~= nil
 	local function relajar(R2, C2, capa2, d)
 		if dentro and floor(R2 / 64) * 64 + floor(C2 / 64) ~= dentro then return end
 		local fl, cv = nodoCosto(mapa, R2, C2, capa2)
@@ -1579,7 +1622,9 @@ function Se.Buscar(o)
 		local paso = (d == 2 or d == 3 or d == 6 or d == 7) and DIAG or CEL
 		local nc = uG + (d >= SALTO_D and d - SALTO_D or paso * (uCosto + cv) * 0.5)
 		if enemigo and enemigo[floor(R2 / BLOQUE) * 1024 + floor(C2 / BLOQUE)] then nc = nc + paso * ENEMIGO_EXTRA end
-		if cerr and cerr[R2 * 4096 + C2] then nc = nc + CIERRE_YD end
+		if cerr and cerr[R2 * 4096 + C2] then
+			if zonas and evitada(mapa, R2 * 4096 + C2) then nc = nc + paso * Se.EVITA_VECES else nc = nc + CIERRE_YD end
+		end
 		local viejo = G[id2]
 		if not viejo or nc < viejo - 1e-6 then
 			G[id2] = nc
@@ -1713,7 +1758,7 @@ local function derecho(mapa, R1, C1, R2, C2, k1, k2, tope, enemigo)
 	local enCamino, total = (claseDe(fl) == 3) and 1 or 0, 1
 	local i, j = 0, 0
 	local ok = true
-	local cerr = vigentes(mapa) -- (1.8.0: la recta no cruza lo cerrado para ti)
+	local cerr = estorbo(mapa) -- (1.8.0: la recta no cruza lo cerrado para ti)
 	while i < aR or j < aC do
 		local dir
 		-- ¿qué lado cruza antes la línea? (con el centro de la celda)

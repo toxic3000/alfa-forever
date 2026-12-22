@@ -41,7 +41,9 @@ import time
 from concurrent.futures import ThreadPoolExecutor
 
 RAIZ = pathlib.Path(__file__).resolve().parent.parent
-SITE = RAIZ / ".venv" / "Lib" / "site-packages"
+sys.path.insert(0, str(RAIZ / "tools"))
+from sitio import sitio  # noqa: E402
+SITE = sitio(RAIZ)
 BANCO = RAIZ / "tools" / "banco"
 BASE = RAIZ / "dist-paridad"
 REF = "v1.4.6"

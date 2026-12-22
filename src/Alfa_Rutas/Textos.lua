@@ -1197,6 +1197,7 @@ M.EN = {
 	["Soltaste %d misiones grises."] = "You dropped %d grey quests.", -- 1.3.3
 	["¿Soltar estas %d misiones?"] = "Drop these %d quests?", -- 1.3.3
 	["Soltar las %d"] = "Drop all %d", -- 1.3.3
+	["Llévame por otro lado"] = "Take me another way", -- 1.9.1
 	["Llévame a una zona de tu nivel"] = "Take me to a zone for my level", -- 1.3.3
 	["Zona peligrosa"] = "Dangerous zone", -- 1.3.3
 	["No encontré una guía para tu nivel: abre la biblioteca de guías."] = "I couldn't find a guide for your level: open the guide library.", -- 1.3.3

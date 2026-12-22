@@ -524,14 +524,22 @@ function Pg.AvisarRiesgo(destinos, op)
 		resuelto = true
 		if type(op.seguir) == "function" then M.K.Llamar(op.seguir) end
 	end
+	-- 1.9.1 (2): si el destino es seguro y lo peligroso es el camino, la salida es rodear, no buscar otra cosa.
+	local primera = { texto = L["Buscar otra"], alClic = function()
+		resuelto = true
+		local otra = type(op.otra) == "function" and op.otra or function() buscarOtra(t) end
+		N.FueraDeCombate("rutas.peligro.otra", function() M.K.Llamar(otra) end)
+	end }
+	if r.porCamino and Pg.PuedeRodear(r.zona) then
+		primera = { texto = L["Llévame por otro lado"], alClic = function()
+			seguir()
+			N.Intentar("rutas.peligro", Pg.Rodear, r.zona)
+		end }
+	end
 	M.K.Aviso({ id = "rutas.peligro", modulo = "ruta", titulo = L["Ojo antes de salir"], texto = r.texto, icono = "ic-alerta",
 		importante = true, lya = false, queEs = false, agrupar = false, duracion = 30, alCerrar = seguir,
 		acciones = {
-			{ texto = L["Buscar otra"], alClic = function()
-				resuelto = true
-				local otra = type(op.otra) == "function" and op.otra or function() buscarOtra(t) end
-				N.FueraDeCombate("rutas.peligro.otra", function() M.K.Llamar(otra) end)
-			end },
+			primera,
 			{ texto = L["Ir de todos modos"], alClic = seguir },
 		} })
 	return true
@@ -646,6 +654,76 @@ local function misionFuera(zona, nivel)
 	return nil
 end
 
+-- 1.9.1 (2): «Llévame por otro lado». Los bloques de la zona (muestreando su rectángulo en el mapa del continente, por
+-- pedazos) van al buscador como algo que rodear. Se olvida al llegar, con otro destino o al subir de nivel.
+Pg.LADO_BLOQUE = 100 -- yd entre muestras (un bloque mide 133)
+local rodeo -- { c, zona, clave }
+local function celdasDe(zona, c, cont, listo)
+	local Cp, V, CM = N.Cliente, N.Viaje, C_Map
+	if not (Cp and Cp.MapaAMundo and V and V.BloqueDe and CM) then return false end
+	local x0, x1, y0, y1
+	for _, q in ipairs({ { 0, 0 }, { 100, 0 }, { 0, 100 }, { 100, 100 } }) do
+		local ok, qc, wx, wy = pcall(Cp.MapaAMundo, zona, q[1], q[2])
+		if not (ok and qc == c and wx and wy) then return false end
+		x0, x1 = math.min(x0 or wx, wx), math.max(x1 or wx, wx)
+		y0, y1 = math.min(y0 or wy, wy), math.max(y1 or wy, wy)
+	end
+	local bloques, x = {}, x0
+	N.PorPedazos(function()
+		local y = y0
+		while y <= y1 do
+			local z = zonaEn(c, x, y, cont)
+			if z then
+				local _, _, zz = Pg.Niveles(z)
+				if z == zona or zz == zona then bloques[V.BloqueDe(x, y)] = true end
+			end
+			y = y + Pg.LADO_BLOQUE
+		end
+		x = x + Pg.LADO_BLOQUE
+		if x <= x1 then return true end
+		listo(bloques)
+	end)
+	return true
+end
+function Pg.OlvidarRodeo()
+	if not rodeo then return end
+	local c = rodeo.c
+	rodeo = nil
+	N.Viaje.RodearZona(c, nil)
+end
+function Pg.Rodear(zona)
+	local V, Cp = N.Viaje, N.Cliente
+	local t = V and V.DestinoActual and V.DestinoActual()
+	local mapa = mapaJugador()
+	local cont = mapa and Cp and Cp.Continente and Cp.Continente(mapa)
+	local c = Cp and Cp.PosicionJugador and Cp.PosicionJugador()
+	if not (type(t) == "table" and cont and c and V.RodearZona) then return false end
+	local clave = claveCamino(t)
+	return celdasDe(zona, c, cont, function(b)
+		local a = V.DestinoActual and V.DestinoActual()
+		if type(a) ~= "table" or claveCamino(a) ~= clave then return end
+		rodeo = { c = c, zona = zona, clave = clave }
+		V.RodearZona(c, b)
+	end)
+end
+function Pg.Rodeando() return rodeo and rodeo.zona or nil end
+if N.Escuchar then
+	N.Escuchar("ALFA_VIAJE_RUTA", function()
+		if not rodeo then return end
+		local a = N.Viaje.DestinoActual and N.Viaje.DestinoActual()
+		if type(a) ~= "table" or claveCamino(a) ~= rodeo.clave then Pg.OlvidarRodeo() end
+	end)
+end
+N.Evento("PLAYER_LEVEL_UP", function() Pg.OlvidarRodeo() end)
+-- (se puede si la flecha va a otro lado: con el destino adentro no hay rodeo)
+function Pg.PuedeRodear(zona)
+	local V = N.Viaje
+	local t = V and V.DestinoActual and V.DestinoActual()
+	if type(t) ~= "table" or rodeo or not V.RodearZona then return false end
+	local _, _, zd = Pg.Niveles(t.map)
+	return zd ~= zona
+end
+
 local function avisarAdelante(r)
 	local nivel = nivelJugador() or 0
 	dichas[r.zona] = true -- (al entrar ya no lo repite)
@@ -657,7 +735,9 @@ local function avisarAdelante(r)
 	local texto = format(L["%s es nivel %s y eres %d."], r.nombre, r.rango, nivel)
 	local acciones = {}
 	local qid, titulo = misionFuera(r.zona, nivel)
-	if qid then
+	if r.como == "camino" and Pg.PuedeRodear(r.zona) then
+		acciones[1] = { texto = L["Llévame por otro lado"], alClic = function() N.Intentar("rutas.peligro", Pg.Rodear, r.zona) end }
+	elseif qid then
 		if titulo then texto = texto .. " " .. format(L["De tu nivel tienes «%s» cerca."], titulo) end
 		acciones[1] = { texto = L["Una misión de tu nivel"], alClic = function()
 			N.FueraDeCombate("rutas.peligro.mision", function() N.Intentar("rutas.peligro", M.IrMision.Ir, qid) end)
@@ -699,7 +779,7 @@ function Pg.RevisarCamino()
 	if not r then
 		local c = Pg.Camino()
 		if c and not dichas[c.zona] then
-			r = { razon = "nivel", zona = c.zona, texto = format(L["El camino pasa por %s, nivel %s, y eres %d."], c.nombre, c.rango, nivelJugador() or 0) }
+			r = { razon = "nivel", zona = c.zona, porCamino = true, texto = format(L["El camino pasa por %s, nivel %s, y eres %d."], c.nombre, c.rango, nivelJugador() or 0) }
 		end
 	end
 	if not r then return false, "nada" end

@@ -78,6 +78,12 @@ local function datosDe(u, yo)
 	return nivel, elite, Pc.Peso(nivel, elite, yo)
 end
 
+-- ¿Te ataca si te ve? (los neutrales no se suman a la pelea)
+local function hostil(u)
+	local r = M.Legible(M.Llamar(UnitReaction, u, "player"))
+	return type(r) == "number" and r <= 3
+end
+
 -- El centro de la placa de un enemigo, en unidades de UIParent | nil
 local function centro(u)
 	local CN = rawget(_G, "C_NamePlate")
@@ -106,26 +112,31 @@ function Pc.Contar()
 	if cache.r and cache.g == g and t - cache.t < Pc.VALE then return cache.r end
 	local s = sonda()
 	local tx, ty = centro("target")
-	if not tx then
-		s.sinPlaca = s.sinPlaca + 1
-		return nil, "sinPlaca"
-	end
+	-- 1.9.1 (6): en el juego de Toxic, 40 de 40 veces sin lugar en pantalla (el juego no lo deja medir) y la línea nunca salió.
+	-- Sin eso se cuentan los hostiles con placa que tienes a la vista, y se dice así: «A la vista».
+	local vista = not tx
+	if vista then s.sinPlaca = s.sinPlaca + 1 end
 	local yo = miNivel()
 	local nT, eT, pT = datosDe("target", yo)
 	local alto = (UIParent and UIParent.GetHeight and UIParent:GetHeight()) or 768
 	local radio = Pc.RADIO * alto
 	local cerca, lo, hi, elites, suma = 0, nil, nil, 0, pT
+	local placas = 0
 	for i = 1, Pc.PLACAS do
 		local u = "nameplate" .. i
 		if M.Legible(M.Llamar(UnitExists, u)) == true then
+			placas = placas + 1
 			local es = M.Llamar(UnitIsUnit, u, "target")
 			if not M.Secreto(es) and es ~= true then
 				local e = enemigo(u)
 				if e == "secreto" then
 					s.secretos = s.secretos + 1
 				elseif e == true then
-					local x, y = centro(u)
-					if x and (x - tx) * (x - tx) + (y - ty) * (y - ty) <= radio * radio then
+					local x, y
+					if not vista then x, y = centro(u) end
+					local entra
+					if vista then entra = hostil(u) else entra = x and (x - tx) * (x - tx) + (y - ty) * (y - ty) <= radio * radio end
+					if entra then
 						local n, el, p = datosDe(u, yo)
 						cerca, suma = cerca + 1, suma + p
 						if el then elites = elites + 1 end
@@ -138,13 +149,14 @@ function Pc.Contar()
 			end
 		end
 	end
+	if vista and placas == 0 then return nil, "sinPlaca" end -- (placas apagadas: no se sabe nada)
 	local miembros = 1
 	if IsInGroup and M.Legible(M.Llamar(IsInGroup)) == true and GetNumGroupMembers then
 		miembros = min(5, max(1, M.Legible(M.Llamar(GetNumGroupMembers)) or 1))
 	end
 	local aguante = Pc.AGUANTE * miembros
 	local r = { cerca = cerca, lo = lo, hi = hi, elites = elites, suma = suma, aguante = aguante,
-		peligroso = cerca > 0 and suma > aguante, solo = cerca == 0, nivel = nT, elite = eT }
+		vista = vista or nil, peligroso = not vista and cerca > 0 and suma > aguante, solo = cerca == 0, nivel = nT, elite = eT }
 	cache.t, cache.g, cache.r = t, g, r
 	return r
 end
@@ -152,13 +164,13 @@ end
 -- El texto y su color (de Alfa) | nil
 function Pc.Linea(r)
 	if type(r) ~= "table" then return nil end
-	if r.solo then return L["Va solo"], "textoTenue" end
+	if r.solo then return r.vista and L["No veo a otros enemigos"] or L["Va solo"], "textoTenue" end
 	local partes = {}
 	if r.lo then
 		partes[#partes + 1] = format(L["nivel %s"], r.lo == r.hi and tostring(r.lo) or (r.lo .. "-" .. r.hi))
 	end
 	if r.elites > 0 then partes[#partes + 1] = L["con élite"] end
-	local texto = format(L["Cerca de él: %d"], r.cerca)
+	local texto = format(r.vista and L["Otros a la vista: %d"] or L["Cerca de él: %d"], r.cerca)
 	if #partes > 0 then texto = texto .. " (" .. table.concat(partes, " \194\183 ") .. ")" end
 	if r.peligroso then return texto .. " \194\183 " .. L["peligroso"], "peligro" end
 	return texto, "textoTenue"

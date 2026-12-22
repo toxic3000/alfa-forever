@@ -34,7 +34,9 @@ RAIZ = pathlib.Path(__file__).resolve().parent.parent
 try:
     import lupa.lua51 as lua51
 except ImportError:
-    sys.path.insert(0, str(RAIZ / ".venv" / "Lib" / "site-packages"))
+    sys.path.insert(0, str(RAIZ / "tools"))
+    from sitio import sitio
+    sys.path.insert(0, str(sitio(RAIZ)))
     import lupa.lua51 as lua51
 sys.path.insert(0, str(RAIZ / "tools"))
 

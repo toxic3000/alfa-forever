@@ -23,7 +23,9 @@ import sys
 import zipfile
 
 RAIZ = pathlib.Path(__file__).resolve().parent.parent
-SITE = RAIZ / ".venv" / "Lib" / "site-packages"
+sys.path.insert(0, str(RAIZ / "tools"))
+from sitio import sitio  # noqa: E402
+SITE = sitio(RAIZ)
 RESPALDOS = RAIZ / "respaldos"
 
 # Techos en KB (lo escrito en el disco, sin comprimir). "*" vale para la clave

@@ -29,7 +29,9 @@ import time
 
 RAIZ = pathlib.Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
-SITE = RAIZ / ".venv" / "Lib" / "site-packages"
+sys.path.insert(0, str(RAIZ / "tools"))
+from sitio import sitio  # noqa: E402
+SITE = sitio(RAIZ)
 
 INFORME = RAIZ / "docs" / "notas-1.9.0" / "bateria.md"
 HISTORIA = pathlib.Path(__file__).resolve().parent / "bateria_versiones.json"

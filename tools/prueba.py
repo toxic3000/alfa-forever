@@ -39,7 +39,9 @@ import threading
 import time
 
 RAIZ = pathlib.Path(__file__).resolve().parent.parent
-SITE = RAIZ / ".venv" / "Lib" / "site-packages"
+sys.path.insert(0, str(RAIZ / "tools"))
+from sitio import sitio  # noqa: E402
+SITE = sitio(RAIZ)
 # Lo que el juego carga al entrar (lo demás, a pedido). 1.5.0: sin los paquetes del
 # motor de Polestar; el catálogo de las guías de Alfa (Alfa_Guias) sí carga al entrar.
 MODULOS = ",".join([
@@ -263,6 +265,9 @@ def _correr(escena: str, entorno: dict, modulos, dist):
             break
     hilo.join(10)
     CANDADO.sale(p, escena, cortado, salida)
+    # 1.9.1: si el banco se cayó en Python (lupa que falta, una escena que no existe), no corrió: nunca cuenta como buena.
+    if not cortado and any(l.startswith("Traceback (most recent call last)") for l in salida):
+        cortado = "el banco no corrió: " + next((l for l in reversed(salida) if l.strip()), "sin motivo")
     return salida, cortado
 
 

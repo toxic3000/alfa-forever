@@ -137,11 +137,14 @@ end)
 
 PASO("muchos a la vez: no suena a cada rato", function()
   if not Vu then return end
+  local sAntes = sonidos
   empieza()
   llega("nameplate1", "Creature-0-1-0-1-5-1")
   TIEMPO_CORTO(4)
   for i = 2, 9 do llega("nameplate" .. i, "Creature-0-1-0-1-5-" .. i) TIEMPO_CORTO(0.5) end
-  REVISA(pulsos - 1 <= 2, "sonó " .. (pulsos - 1) .. " veces en 4 s")
+  -- (1.9.1, 5: el borde puede crecer al llegar el segundo y el tercero; lo que no se repite es el sonido)
+  REVISA(sonidos - sAntes <= 2, "sonó " .. (sonidos - sAntes) .. " veces en 4 s")
+  REVISA(pulsos - 1 <= 4, "el borde salió " .. (pulsos - 1) .. " veces en 4 s")
   termina()
 end)
 

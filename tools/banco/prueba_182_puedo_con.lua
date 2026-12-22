@@ -153,7 +153,9 @@ PASO("E3: en pelea, apagado, un amigo, sin placa o el cuadro de otro: nada", fun
   limpiar()
   enemigo("nameplate1", 37, 0, 0, { sinPlaca = true })
   enemigo("nameplate2", 37, 0.05, 0.02)
-  REVISA(#ver() == 0, "inventa algo sin la placa del objetivo")
+  -- (1.9.1, 6: sin poder medir la placa dice lo que ve, nunca «cerca» ni «peligroso»)
+  local lv = tostring(ver()[1])
+  REVISA(not lv:find("Cerca", 1, true) and not lv:find("peligroso", 1, true), "inventa algo sin la placa del objetivo: " .. lv)
   local s = N.DatosPersonaje(M.ID).puedoCon
   REVISA(s and s.sinPlaca >= 1, "no anota que faltó la placa")
   limpiar()

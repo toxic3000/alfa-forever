@@ -801,3 +801,12 @@ M.EN["con élite"] = "with an elite"
 M.EN["Cerca de él: %d"] = "Near it: %d"
 M.EN["peligroso"] = "dangerous"
 M.EN["Más avisos"] = "More alerts"
+
+-- 1.9.1 (sobrevivir)
+M.EN["Te tumbó otro jugador: si te espera junto a tu cuerpo, revive lejos o ve con el ángel."] = "Another player took you down: if they wait by your body, revive away from it or go to the spirit healer."
+M.EN["Fue otro jugador: revive lejos."] = "It was another player: revive away."
+M.EN["Van %d caídas aquí y %d min en volver."] = "%d falls here and %d min getting back."
+M.EN["Van %d caídas en esta zona."] = "%d falls in this zone."
+M.EN["Otra zona"] = "Another zone"
+M.EN["No veo a otros enemigos"] = "No other enemies in view"
+M.EN["Otros a la vista: %d"] = "Others in view: %d"

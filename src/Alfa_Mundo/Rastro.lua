@@ -337,6 +337,23 @@ function Ra.LugaresDeCaida()
 	return out
 end
 
+-- 1.9.1 (3): la flecha rodea los lugares con Ra.MIN_LUGAR caídas o más (con el mismo interruptor de las caídas).
+function Ra.Rodear()
+	local V = N.Viaje
+	if not (V and V.RodearLugares) then return false end
+	local por = {}
+	if N.Ajuste("mundo.caidas") ~= false then
+		for _, l in ipairs(Ra.LugaresDeCaida()) do
+			if l.n >= Ra.MIN_LUGAR then
+				local t = por[l.c] or {}
+				por[l.c] = t
+				t[#t + 1], t[#t + 2] = l.x, l.y
+			end
+		end
+	end
+	return V.RodearLugares(por)
+end
+
 -- Lo que separa (px, py) del tramo (ax, ay) -> (bx, by).
 local function alTramo(px, py, ax, ay, bx, by)
 	local vx, vy = bx - ax, by - ay
@@ -430,6 +447,7 @@ local function colorPeligro()
 end
 
 function Ra.PublicarSemana()
+	N.Intentar("mundo.rodear", Ra.Rodear) -- 1.9.1 (3)
 	local Pn = N.Pines
 	if not (Pn and Pn.Capa) then return end
 	if not caidasPrendido() then
@@ -515,6 +533,7 @@ function Ra.AnotarCaida()
 	Ra.PodarSemana()
 	ultimaCaida = ahora()
 	Ra.PublicarCaidas()
+	N.Intentar("mundo.rodear", Ra.Rodear)
 	return true
 end
 

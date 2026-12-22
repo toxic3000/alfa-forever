@@ -83,6 +83,16 @@ local function nombreGolpe(id, quien)
 	return L["El entorno (una caída, lava o el agua)"]
 end
 
+-- 1.9.1 (1): un golpe sin nombre de criatura puede ser de otro jugador: el medidor da su clase aparte. Solo la clase
+-- (nunca su nombre: no se guarda ni se enseña). Si el juego no la da, no se adivina. -> "WARRIOR" | nil
+local function claseJugador(d)
+	if M.Secreto(d) or type(d) ~= "table" then return nil end
+	if M.Legible(d.isMob) ~= false or M.Legible(d.isPet) == true then return nil end
+	local nombre, clase = texto(d.unitName), texto(d.unitClassFilename)
+	if not clase or (nombre and nombre == M.Legible(M.Llamar(UnitName, "player"))) then return nil end
+	return clase
+end
+
 function Ca.Leer()
 	local D = M.Medidor
 	if not (D and D.Existe() and D.Disponible()) then return nil end
@@ -99,6 +109,7 @@ function Ca.Leer()
 	if type(lista) ~= "table" then return nil end
 	local todos, total, evitable, final = {}, 0, 0, nil
 	local oculto, traeMortal = false, false
+	local jugador -- 1.9.1 (1): la clase de otro jugador que te pegó
 	local porNombre = {} -- 1.8.2 (13): nombre -> { [hechizo] = veces }
 	local juntos = {}    -- 1.8.2 (13): el mismo golpe del mismo nombre, en un renglón
 	for _, x in ipairs(lista) do
@@ -109,6 +120,7 @@ function Ca.Leer()
 			if v and v > 0 then
 				local id = numero(x.spellID)
 				local quien = texto(x.creatureName)
+				if not quien and not jugador then jugador = claseJugador(x.combatSpellDetails) end
 				if quien then
 					local t = porNombre[quien] or {}
 					porNombre[quien] = t
@@ -152,7 +164,7 @@ function Ca.Leer()
 		local g = todos[i]
 		golpes[i] = { nombre = g.nombre, quien = g.quien, valor = g.valor, evitable = g.evitable, veces = g.veces > 1 and g.veces or nil }
 	end
-	return { total = total, evitable = evitable, golpes = golpes, cuantos = cuantos > 0 and cuantos or nil,
+	return { total = total, evitable = evitable, golpes = golpes, jugador = jugador, cuantos = cuantos > 0 and cuantos or nil,
 		final = final and { nombre = final.nombre, quien = final.quien, aprox = aprox } or nil }
 end
 
@@ -260,6 +272,9 @@ local function colaEvitable(p)
 end
 function Ca.Consejo(c)
 	if type(c) ~= "table" then return nil end
+	if c.jugador then
+		return L["Te tumbó otro jugador: si te espera junto a tu cuerpo, revive lejos o ve con el ángel."], L["Fue otro jugador: revive lejos."]
+	end
 	local p = pct(c)
 	if p >= 20 then return colaEvitable(p) end
 	local n = tonumber(c.cuantos) or 0
@@ -414,8 +429,14 @@ function Ca.Ver(pedido)
 			Ca.Volver()
 		end }
 	end
+	-- 1.9.1 (4): a la tercera caída en la misma zona, la salida va en esta misma tarjeta (ningún aviso más).
+	local racha = ahora and Ca.Racha() or nil
+	if racha then
+		t = t .. "\n" .. Ca.TextoRacha(racha)
+		acciones[#acciones + 1] = Ca.BotonOtraZona()
+	end
 	-- 1.4.3 (UX-B24): «Ver en Combate» abre la página con tu caída (si no estás peleando).
-	acciones[#acciones + 1] = { texto = L["Ver en Combate"], alClic = function()
+	if not racha then acciones[#acciones + 1] = { texto = L["Ver en Combate"], alClic = function()
 		-- 1.4.8 (U26): en combate queda en espera y se abre al terminar.
 		if InCombatLockdown and InCombatLockdown() then
 			N.FueraDeCombate("combate.verCaida", function() N.Abrir(M.ID) end)
@@ -423,7 +444,7 @@ function Ca.Ver(pedido)
 			return
 		end
 		N.Abrir(M.ID)
-	end }
+	end } end
 	K.Aviso({ id = "combate.caida", titulo = L["Lo que te tumbó"], texto = t, icono = "ic-alerta", tono = "aviso", sirve = 600,
 		duracion = ahora and 30 or 16, pedido = pedido and true or nil, prioridad = 3, agrupar = false,
 		donde = L["Combate > Tu última caída"], acciones = acciones })
@@ -478,6 +499,41 @@ function Ca.Anotar()
 	while #h.l > Ca.TOPE_HISTORIA do table.remove(h.l, 1) end
 end
 
+-- 1.9.1 (4): las caídas de las últimas dos horas en la zona donde estás (fuera de mazmorras).
+Ca.RACHA, Ca.RACHA_SEG = 3, 7200
+function Ca.Racha()
+	local h = historia().l
+	local u = h[#h]
+	if type(u) ~= "table" or u.dentro or not u.mapa then return nil end
+	local n, perdido, hoy = 0, 0, time and time() or 0
+	for _, x in ipairs(h) do
+		if x.mapa == u.mapa and not x.dentro and hoy - (tonumber(x.t) or 0) <= Ca.RACHA_SEG then
+			n, perdido = n + 1, perdido + (tonumber(x.perdido) or 0)
+		end
+	end
+	if n < Ca.RACHA then return nil end
+	return { n = n, perdido = perdido }
+end
+function Ca.TextoRacha(r)
+	local min1 = floor((r.perdido or 0) / 60 + 0.5)
+	if min1 >= 1 then return format(L["Van %d caídas aquí y %d min en volver."], r.n, min1) end
+	return format(L["Van %d caídas en esta zona."], r.n)
+end
+function Ca.BotonOtraZona()
+	return { texto = L["Otra zona"], alClic = function()
+		if type(N.SalidaPeligro) == "function" then N.FueraDeCombate("combate.otraZona", N.SalidaPeligro) end
+	end }
+end
+-- 1.9.1 (7): lo que tardaste en volver (de caer a estar vivo otra vez), en esa caída. Más de media hora no es volver: no cuenta.
+Ca.VOLVER_MAX = 1800
+function Ca.AlRevivir()
+	local h = historia().l
+	local x = h[#h]
+	if type(x) ~= "table" or x.perdido then return end
+	local s = (time and time() or 0) - (tonumber(x.t) or 0)
+	if s >= 0 and s <= Ca.VOLVER_MAX then x.perdido = s end
+end
+
 -- Lo leído del medidor, a la caída de hace un momento.
 local function completar(c)
 	local h = historia().l
@@ -485,6 +541,13 @@ local function completar(c)
 	local ahora = time and time() or 0
 	if type(x) ~= "table" or ahora - (tonumber(x.t) or 0) > 180 then return end
 	x.final = AlfaCombate and AlfaCombate.GolpeFinal and AlfaCombate.GolpeFinal(c) or nil
+	x.jugador = c.jugador
+	-- 1.9.1 (1): sin golpe final, el que más te pegó (el juego los dio y se perdían: 0 de 5 caídas con su causa).
+	local g = c.golpes and c.golpes[1]
+	if not x.final and type(g) == "table" and g.nombre then
+		x.final, x.aprox = AlfaCombate and AlfaCombate.GolpeFinal and AlfaCombate.GolpeFinal({ final = g }) or g.nombre, true
+	end
+	x.sin = nil
 	x.cuantos = c.cuantos
 	local p = pct(c)
 	x.ev = p > 0 and p or nil
@@ -526,9 +589,19 @@ Ca.Decir = decir
 local function revisar()
 	local c, porque = Ca.Leer()
 	if not c then
-		if (porque == "secreto" or porque == "combate") and intentos < Ca.INTENTOS then
+		-- 1.9.1 (1): vacío también se reintenta (el medidor cierra la pelea un momento después); si no hay modo, queda por qué.
+		if intentos < Ca.INTENTOS then
 			intentos = intentos + 1
 			N.Una("combate.caida", Ca.ESPERA, function() N.FueraDeCombate("combate.caida", revisar) end)
+		else
+			local h = historia().l
+			local x = h[#h]
+			if type(x) == "table" and not x.final then x.sin = porque or "vacio" end
+			local r = M.Opt("caida") and (muerto() or espiritu()) and Ca.Racha()
+			if r then
+				K.Aviso({ id = "combate.caida", titulo = L["Lo que te tumbó"], texto = Ca.TextoRacha(r), icono = "ic-alerta", tono = "aviso",
+					sirve = 600, duracion = 30, prioridad = 3, agrupar = false, acciones = { Ca.BotonOtraZona() } })
+			end
 		end
 		return false
 	end
@@ -592,8 +665,8 @@ end
 
 N.Evento("PLAYER_DEAD", function() K.Llamar(Ca.AlCaer) end)
 -- 1.8.2 (13): vivo otra vez, la tarjeta de esa caída ya no cuenta.
-N.Evento("PLAYER_UNGHOST", function() tarjeta = nil end)
-N.Evento("PLAYER_ALIVE", function() if not (muerto() or espiritu()) then tarjeta = nil end end)
+N.Evento("PLAYER_UNGHOST", function() tarjeta = nil K.Llamar(Ca.AlRevivir) end)
+N.Evento("PLAYER_ALIVE", function() if not (muerto() or espiritu()) then tarjeta = nil K.Llamar(Ca.AlRevivir) end end)
 
 N.AlConectar(function()
 	M.Ensenar({ id = "combate.caida", icono = "ic-alerta",

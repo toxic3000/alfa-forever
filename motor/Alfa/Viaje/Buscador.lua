@@ -379,7 +379,7 @@ local function arriba(c, desde, hasta, GR, GC, mejor, enemigo, job)
 	local fin, vistos = nil, 0
 	mejor = mejor or huge
 	local sinReloj = P.Reloj() == 0
-	local cerr = Se.CerradasDe and Se.CerradasDe(c) -- (1.8.0: una puerta cerrada para ti cuesta lo mismo que en el fino)
+	local cerr = Se.Estorbo and Se.Estorbo(c) -- (1.8.0: una puerta cerrada para ti cuesta lo mismo que en el fino)
 	while true do
 		if job.parar then return nil end
 		local u, f = sacar(h)
@@ -398,7 +398,7 @@ local function arriba(c, desde, hasta, GR, GC, mejor, enemigo, job)
 					if enemigo or cerr then
 						local R2, C2 = deId(v)
 						if enemigo and Se.EnemigoEn(enemigo, R2, C2) then cv = cv * (1 + ENEMIGO_EXTRA) end
-						if cerr and cerr[R2 * 4096 + C2] then cv = cv + Se.CIERRE_YD end
+						if cerr and cerr[R2 * 4096 + C2] then cv = Se.EsEvitada(c, R2, C2) and cv * (1 + Se.EVITA_VECES) or cv + Se.CIERRE_YD end
 					end
 					local nc = gu + cv
 					local viejo = G[v]
@@ -985,6 +985,13 @@ function V.EsperaDatos(r)
 		if job and job.r == r and not job.muerto then return (job.franja or job.puertas or job.espera) and true or false end
 	end
 	return false
+end
+
+-- 1.9.1 (2 y 3): cambió lo que se rodea: lo ya buscado no sirve (se pedía otra vez y volvía el camino de antes).
+function V.SoltarTodos()
+	local l = {}
+	for i, r in ipairs(pedidos) do l[i] = r end
+	for _, r in ipairs(l) do V.SoltarCamino(r) end
 end
 
 function V.PedirCamino(c, x1, y1, x2, y2, op)
