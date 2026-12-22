@@ -59,6 +59,8 @@ local function camino(c, a, b)
   return ok, pts, info
 end
 
+-- 1.9.1 (49): BANCO_MITAD=1|2, solo la primera o la segunda mitad de los mismos destinos (el tope de 2 % sigue sumando igual).
+local MITAD = tonumber(os.getenv("BANCO_MITAD"))
 local function rondas(c, nombre)
   local l = LUGARES[c]
   REVISA(#l >= 1000, format("%s: la lista de lugares no cargó (%d)", nombre, #l))
@@ -67,7 +69,7 @@ local function rondas(c, nombre)
   for i = 1, CUANTOS do
     local a, b = l[azar(#l)], l[azar(#l)]
     if os.getenv("BANCO_FALLA_DESTINOS") and i == 7 then b = { 0, a[2] + 90000, a[3], nil } end
-    if a[1] ~= b[1] then
+    if a[1] ~= b[1] and (not MITAD or (i <= CUANTOS / 2) == (MITAD == 1)) then
       r.n = r.n + 1
       local ok, pts, info = camino(c, a, b)
       local que = format("%d -> %d (%.0f, %.0f -> %.0f, %.0f)", a[1], b[1], a[2], a[3], b[2], b[3])

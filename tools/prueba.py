@@ -342,7 +342,7 @@ def mazmorra_fiel_lineas(escena: str, salida: list, cortado) -> list:
 
 # 1.9.1 (49): las 40 partidas al azar con la flecha, las mismas en 5 trozos (en fila pasaban de los 300 s de tope con la PC ocupada)
 PARTIDAS = {"prueba_182_azar_flecha.lua": [{"BANCO_AZAR": x} for x in ("1-8", "9-16", "17-24", "25-32", "33-40")],
-            "prueba_186_destinos_azar.lua": [{"BANCO_CONTINENTE": x} for x in ("0", "1")]}
+            "prueba_186_destinos_azar.lua": [{"BANCO_CONTINENTE": x, "BANCO_MITAD": m} for x in "01" for m in "12"]}
 PARTES_CUENTAS = 4  # 1.9.1 (49): las cuentas viejas, en 4 trozos que corren a la vez (en fila eran unos 20 minutos)
 
 
