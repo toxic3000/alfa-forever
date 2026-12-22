@@ -138,7 +138,8 @@ end)
 
 PASO("O. la vuelta de oro, donde rinde y una vez al día", function()
   local H = Ru.Hacer
-  local oro, rato = H.Oro, H.Rato
+  local oro, rato, alDia = H.Oro, H.Rato, H.MiradaAlDia
+  H.MiradaAlDia = function() return true end -- (lo mirado, de aquí y de ahora)
   local lugar = { segundos = 90, map = 1417, x = 0.5, y = 0.45 }
   local ph = 90000
   local pedidos = 0
@@ -170,7 +171,7 @@ PASO("O. la vuelta de oro, donde rinde y una vez al día", function()
     Pt.OlvidarRitmo()
     REVISA(Pt.UnaAlDia("x", "y", "z") == false, "el mismo día salieron dos propuestas")
   end
-  H.Oro, H.Rato = oro, rato
+  H.Oro, H.Rato, H.MiradaAlDia = oro, rato, alDia
 end)
 
 PASO("E. la pieza que no te sirve: dónde está la que sí", function()

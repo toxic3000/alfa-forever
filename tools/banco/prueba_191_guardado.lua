@@ -29,7 +29,7 @@ local function distinto(a, b, ruta)
   for k in pairs(b) do if a[k] == nil then return ruta .. "." .. tostring(k) .. " de más" end end
 end
 local function cuenta(t) local n = 0 for _ in pairs(t or {}) do n = n + 1 end return n end
-local function reinoCon(reinos, campo) for _, r in pairs(reinos) do if type(r) == "table" and (r[campo] or r[campo .. "s"]) then return r end end end
+local function reinoCon(reinos, campo) for _, r in pairs(reinos) do if type(r) == "table" and (r[campo] or r[campo .. "s"] or r[campo .. "s2"]) then return r end end end
 
 -- El compresor del juego, de mentiras: guarda la tabla y da un texto corto (lo que se prueba es el camino, no Deflate).
 local guardadas, rompe = {}, false
@@ -63,7 +63,7 @@ PASO("A. al salir del juego quedan cerrados, y nada los vuelve a abrir", functio
   local r = reinoCon(crudo.reinos, "p")
   print(format("MEDIDA 23: %d precios; los reinos pesan %d bytes al salir (abiertos, %d)", n, pesa(crudo.reinos), enteros))
   REVISA(n == 4000, "no son los 4 000 precios: " .. n)
-  REVISA(type(r.ps) == "string" and r.p == nil, "al salir, los precios quedaron abiertos en miles de renglones")
+  REVISA(type(r.ps2) == "string" and r.ps == nil and r.p == nil, "al salir, los precios quedaron abiertos en miles de renglones")
   REVISA(pesa(crudo.reinos) <= enteros * 0.55, "lo guardado no bajó a casi la mitad")
 end)
 PASO("B. al volver a entrar, precio por precio, lo mismo", function()
