@@ -341,7 +341,8 @@ def mazmorra_fiel_lineas(escena: str, salida: list, cortado) -> list:
 
 
 # 1.9.1 (49): las 40 partidas al azar con la flecha, las mismas en 5 trozos (en fila pasaban de los 300 s de tope con la PC ocupada)
-PARTIDAS = {"prueba_182_azar_flecha.lua": ("1-8", "9-16", "17-24", "25-32", "33-40")}
+PARTIDAS = {"prueba_182_azar_flecha.lua": [{"BANCO_AZAR": x} for x in ("1-8", "9-16", "17-24", "25-32", "33-40")],
+            "prueba_186_destinos_azar.lua": [{"BANCO_CONTINENTE": x} for x in ("0", "1")]}
 PARTES_CUENTAS = 4  # 1.9.1 (49): las cuentas viejas, en 4 trozos que corren a la vez (en fila eran unos 20 minutos)
 
 
@@ -487,7 +488,7 @@ LARGAS = ("prueba_botones.lua", "prueba_137c_bugs.lua", "prueba_140_dia.lua", "p
           "prueba_141_raton.lua", "prueba_143_lya.lua", "prueba_170_dia.lua", "prueba_172_enciclopedia_nombres.lua",
           "prueba_139_calidad.lua", "prueba_170_ruta_mixta.lua", "prueba_170_azar.lua", "prueba_159_menu_ventana.lua",
           "prueba_171_uso.lua", "prueba_170_recuadro.lua", "prueba_172_plano.lua", "prueba_158_ciudades.lua", "prueba_149_cuentas.lua",
-          "prueba_182_azar_flecha.lua", "prueba_190_dia_largo.lua", "prueba_191_cuatro_horas.lua", "prueba_191_ruido.lua")
+          "prueba_182_azar_flecha.lua", "prueba_186_destinos_azar.lua", "prueba_190_dia_largo.lua", "prueba_191_cuatro_horas.lua", "prueba_191_ruido.lua")
 # De la 1.5.0 a la 1.7.1 las escenas que miden milisegundos (SOLAS) corrían una por una antes que las demás: con 8 a
 # la vez el reloj del banco, que era el de la pared, les cobraba los tirones de las otras (entrar al juego dio de 794 a
 # 1 130 ms; sola, de 508 a 607). 1.7.2: con el reloj de trabajo dan lo mismo acompañadas. Los topes nunca cambiaron.
@@ -1275,7 +1276,7 @@ def main() -> int:
             if e == "prueba_149_cuentas.lua":
                 return Junta([pool.submit(_escena_sola, e, (k, PARTES_CUENTAS)) for k in range(PARTES_CUENTAS)])
             if e in PARTIDAS:
-                return Junta([pool.submit(correr, e, {"BANCO_AZAR": x}) for x in PARTIDAS[e]])
+                return Junta([pool.submit(correr, e, x) for x in PARTIDAS[e]])
             return pool.submit(_escena, e)
         futuro_escena = {e: lanzar(e) for e in orden if e in LARGAS}
         futuro_guardian = {n: pool.submit(guardian, n) for n in GUARDIANES_LARGOS}

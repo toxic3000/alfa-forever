@@ -116,7 +116,10 @@ local function rondas(c, nombre)
   return r
 end
 
-PASO("500 destinos al azar en los Reinos del Este", function() rondas(0, "Reinos del Este") end)
-PASO("500 destinos al azar en Kalimdor", function() rondas(1, "Kalimdor") end)
+-- 1.9.1 (49): BANCO_CONTINENTE=0|1 corre solo ese (tools/prueba.py los corre a la vez); los destinos son los mismos que en fila.
+local SOLO = tonumber(os.getenv("BANCO_CONTINENTE"))
+if SOLO ~= 1 then PASO("500 destinos al azar en los Reinos del Este", function() rondas(0, "Reinos del Este") end)
+else for _ = 1, CUANTOS * 2 do azar(1) end end
+if SOLO ~= 0 then PASO("500 destinos al azar en Kalimdor", function() rondas(1, "Kalimdor") end) end
 PASO("el ratón sigue siendo del jugador", function() RATON_LIMPIO("al final") end)
 PRUEBA_FIN("1.8.6 destinos al azar")
