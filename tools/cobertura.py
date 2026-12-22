@@ -15,7 +15,7 @@ comentarios, sin líneas que solo cierran), y los paquetes de datos (guías, sen
 
 Uso:
   python -I tools/cobertura.py            escribe el tablero y lo resume
-  python -I tools/cobertura.py --medir [n]  cuántas líneas corren de verdad con n escenas (de fábrica 60)
+  python -I tools/cobertura.py --medir [n]  cuántas líneas corren de verdad con n escenas (de fábrica 24; con más de 40 entran las lentas y tarda media hora)
   python -I tools/cobertura.py --prueba   autoprueba con un banco de mentira
 """
 from __future__ import annotations
@@ -306,6 +306,12 @@ def autoprueba() -> int:
     return 1 if malas else 0
 
 
+# Tardan minutos con el gancho de líneas: no entran en la medida corta (con más de MUCHAS escenas, sí).
+LENTAS = {"prueba_190_dia_largo.lua", "prueba_191_rodear.lua", "prueba_191_cuatro_horas.lua", "prueba_190_paginas_letra.lua",
+          "prueba_172_datos.lua", "prueba_174_guias_al_dia.lua", "prueba_188_mazmorra_entera.lua", "prueba_botones.lua", "prueba_letras.lua"}
+CORTA, MUCHAS = 24, 40
+
+
 def elegir_escenas(tope: int, banco: pathlib.Path | None = None) -> list[str]:
     """Las escenas para medir: por turnos, las más nuevas que nombran a cada módulo (así ninguno se queda sin las suyas)."""
     banco = banco or RAIZ / "tools" / "banco"
@@ -316,13 +322,13 @@ def elegir_escenas(tope: int, banco: pathlib.Path | None = None) -> list[str]:
         for c in colas:
             while c:
                 e = c.pop(0)
-                if e not in out:
+                if e not in out and (tope > MUCHAS or e not in LENTAS):
                     out.append(e)
                     break
     return out[:tope]
 
 
-def medir(tope: int = 60) -> int:
+def medir(tope: int = CORTA) -> int:
     """1.9.1 (45): las líneas que corren de verdad, con muchas escenas a la vez (antes, las 3 de tools/bateria.py). Cada
     escena escribe su propio archivo y se juntan al final (dos procesos en el mismo se pisaban)."""
     import concurrent.futures as cf
@@ -358,7 +364,7 @@ def main() -> int:
     if "--prueba" in sys.argv:
         return autoprueba()
     if "--medir" in sys.argv:
-        n = next((int(a) for a in sys.argv[1:] if a.isdigit()), 60)
+        n = next((int(a) for a in sys.argv[1:] if a.isdigit()), CORTA)
         return medir(n)
     print("\n".join(lineas_para_prueba()))
     return 0
