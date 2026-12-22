@@ -2228,7 +2228,7 @@ end
 -- 1.9.1 (42): sin ningún otro lobo con Alfa, la página va corta: una tarjeta y tres renglones (tenía 56 botones y casi
 -- ninguno hace algo sin alguien más). Cuando alguien responde, la completa vuelve sola; «Ver» la trae cuando quieras.
 function P.Corta(gente)
-	return not N.Datos(ID).verCompleta and not M.Seguir.Actual() and P.SinLobos(gente)
+	return not P.verCompleta and not M.Seguir.Actual() and P.SinLobos(gente)
 end
 
 local function invitarAAlfa()
@@ -2252,7 +2252,7 @@ local function bloqueCorto(padre)
 		control = interruptor("lobosCerca") })
 	g:Fila({ titulo = L["Ver la página completa"], texto = L["Tu clan, tu guarida, lo que compartes y los demás ajustes."],
 		control = function(fila)
-			return K.Boton(fila, L["Ver"], function() N.Datos(ID).verCompleta = true M.Avisar() end, { tipo = "secundario", uso = "completa.ver" })
+			return K.Boton(fila, L["Ver"], function() P.verCompleta = true M.Avisar() end, { tipo = "secundario", uso = "completa.ver" })
 		end })
 	function g:Llenar()
 		local n = GetNumGroupMembers and U.Leer(GetNumGroupMembers()) or 0

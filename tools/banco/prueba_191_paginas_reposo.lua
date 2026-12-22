@@ -56,17 +56,17 @@ PASO("42: sin nadie más, una tarjeta y tres renglones", function()
   local R = MN.Red
   if R.OlvidarCerca then R.OlvidarCerca() end
   if R.diag then R.diag.recibidoEn = nil end
-  N.Datos("manada").verCompleta = nil
+  MN.Pagina.verCompleta = nil
   N.Abrir("manada") TIEMPO(1)
   local n, filas = cuenta(O.view)
   print("KPI Mi manada sin nadie: " .. n .. " botones, " .. filas .. " renglones")
   foto("manada")
   REVISA(n <= 6 and filas == 3, "sin nadie quedan " .. n .. " botones y " .. filas .. " renglones")
-  N.Datos("manada").verCompleta = true MN.Avisar() TIEMPO(2)
+  MN.Pagina.verCompleta = true MN.Avisar() TIEMPO(2)
   local n2 = cuenta(O.view)
   print("KPI Mi manada completa: " .. n2)
   REVISA(n2 > 30, "«Ver la página completa» no la trajo")
-  N.Datos("manada").verCompleta = nil MN.Avisar() TIEMPO(2)
+  MN.Pagina.verCompleta = nil MN.Avisar() TIEMPO(2)
   R.diag.recibidoEn = GetTime()
   TIEMPO(12)
   REVISA(cuenta(O.view) > 30, "al responder alguien, la página completa no volvió sola")
