@@ -45,6 +45,19 @@ PASO("las páginas que tú nunca abres están en la lista", function()
   for k in pairs(EXCEPCIONES) do REVISA(hay[k], "la excepción «" .. k .. "» ya no es una página") end
 end)
 
+-- (1.9.1: el catálogo de objetos lo carga «Para ti» de fondo, cuando le toca, en un cuadro suyo: caía encima de una página
+-- distinta cada vez y salía como lentitud de ella. Es un paquete, no se parte: aquí va antes y con su propio tope)
+PASO("el catálogo de objetos, en su cuadro", function()
+  local AD = rawget(_G, "AlfaDatos")
+  if not (AD and AD.CargarObjetos) or AD.ObjetosListos() then return end
+  local t = LENTO.Ahora()
+  REVISA(AD.CargarObjetos(), "no cargó el catálogo de objetos")
+  local d = LENTO.Ahora() - t
+  print(string.format("  el catálogo de objetos: %.1f ms (tope 52)", d))
+  REVISA(d <= 52, string.format("el catálogo de objetos tardó %.0f ms (tope 52)", d))
+  CUADROS_JUEGO(1, 60)
+end)
+
 PASO("primera apertura de cada página", function()
   for _, k in ipairs(paginas) do
     local peor, q = abrir(k)
