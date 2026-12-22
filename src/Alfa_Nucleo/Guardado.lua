@@ -179,6 +179,14 @@ registrar()
 -- El guardián
 ---------------------------------------------------------------------------
 local TEXTO_MAX = 20000
+-- 1.9.1 (23): los únicos textos largos a propósito, lo que se guarda en su forma corta: los precios (Comercio/Precios.lua) y
+-- las dos copias comprimidas (Respaldos.lua). Con su propio tope: 4 000 precios son 71 KB y la copia de la limpieza, 87.
+local EMPACADOS = { "^AlfaNucleoDB%.comercio%.reinos%..+%.[phb]s$", "^AlfaRespaldosDB%.limpieza%.z$", "^AlfaRespaldosDB%.datos%.z$" }
+local EMPACADO_MAX = 250000
+local function topeDe(ruta)
+	for _, p in ipairs(EMPACADOS) do if ruta:find(p) then return EMPACADO_MAX end end
+	return TEXTO_MAX
+end
 
 function N.RevisarGuardado(op)
 	op = op or {}
@@ -197,7 +205,7 @@ function N.RevisarGuardado(op)
 		local t = type(v)
 		if t == "string" then
 			peso = peso + #v + 3
-			if #v > TEXTO_MAX then mal("texto", ruta) end
+			if #v > TEXTO_MAX and #v > topeDe(ruta) then mal("texto", ruta) end
 			out.valores = out.valores + 1
 		elseif t == "number" then
 			peso = peso + 8

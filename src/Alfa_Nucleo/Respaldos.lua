@@ -329,6 +329,36 @@ local function huellaActual()
 	return h
 end
 
+-- 1.9.1 (23): lo que se guarda por si acaso y casi nunca se lee, comprimido con lo que trae el propio juego
+-- (C_EncodingUtil: CBOR, Deflate y base 64). Solo si al volver a abrirlo queda idéntico; si no, o si el juego no lo trae, se
+-- queda como estaba. La copia de la limpieza pasa de 182 a 87 KB y la de tus datos, de 40 a 10 (cuenta de Toxic).
+--   N.Empacar(tabla) -> texto | nil       N.Desempacar(texto) -> tabla | nil
+local function iguales(a, b)
+	if type(a) ~= "table" or type(b) ~= "table" then return a == b end
+	for k, v in pairs(a) do if not iguales(v, b[k]) then return false end end
+	for k in pairs(b) do if a[k] == nil then return false end end
+	return true
+end
+function N.Desempacar(s)
+	local C = rawget(_G, "C_EncodingUtil")
+	if type(s) ~= "string" or type(C) ~= "table" then return nil end
+	local ok, t = pcall(function() return C.DeserializeCBOR(C.DecompressString(C.DecodeBase64(s))) end)
+	return ok and type(t) == "table" and t or nil
+end
+function N.Empacar(t)
+	local C = rawget(_G, "C_EncodingUtil")
+	if type(t) ~= "table" or type(C) ~= "table" then return nil end
+	local ok, s = pcall(function() return C.EncodeBase64(C.CompressString(C.SerializeCBOR(t))) end)
+	if not ok or type(s) ~= "string" then return nil end
+	local otra = N.Desempacar(s)
+	return otra and iguales(t, otra) and s or nil
+end
+-- Lo que guarda la copia de tus datos, abierta (no la cambia).
+local function deLaCopia(r)
+	if type(r) ~= "table" then return nil end
+	return type(r.datos) == "table" and r.datos or N.Desempacar(r.z)
+end
+
 function N.HuellaDatos() return d().huella end
 function N.DatosDanados() return datosDanados end
 function N.RespaldoDeDatos() return d().datos end
@@ -368,6 +398,9 @@ function N.AlSalirRespaldos()
 	local h = huellaActual()
 	d().huella = h
 	pcall(N.RespaldarDatos)
+	local r = d().datos
+	local z = type(r) == "table" and N.Empacar(r.datos)
+	if z then r.z, r.datos = z, nil end
 	return true
 end
 
@@ -387,11 +420,11 @@ end
 -- «Restaurar»: lo valioso vuelve a su lugar (solo en las partes que llegaron
 -- vacías: lo que ya volviste a anotar no se pisa). -> cuántas partes volvieron
 function N.RestaurarDatos()
-	local r = d().datos
-	if type(r) ~= "table" or type(r.datos) ~= "table" then return 0 end
+	local r = deLaCopia(d().datos)
+	if not r then return 0 end
 	AlfaNucleoDB = type(AlfaNucleoDB) == "table" and AlfaNucleoDB or {}
 	local n = 0
-	for id, x in pairs(r.datos) do
+	for id, x in pairs(r) do
 		local ahora = AlfaNucleoDB[id]
 		if type(x) == "table" and (type(ahora) ~= "table" or next(ahora) == nil) then
 			AlfaNucleoDB[id] = copia(x)
@@ -410,7 +443,8 @@ function N.AvisarDatosDanados()
 	if not (x and K and K.Aviso) then return false end
 	local L = K.L or {}
 	local r = d().datos
-	local hay = type(r) == "table" and type(r.datos) == "table" and next(r.datos) ~= nil
+	local dentro = deLaCopia(r)
+	local hay = dentro ~= nil and next(dentro) ~= nil
 	K.Aviso({
 		titulo = L["Tus datos de Alfa llegaron vacíos"],
 		texto = hay and string.format(L["El archivo de Alfa llegó casi vacío (el juego lo cortó o se borró). Tengo una copia del %s: tus candados, lugares de ventanas, tu ficha y tus récords."], tostring(r.cuando or "?"))
