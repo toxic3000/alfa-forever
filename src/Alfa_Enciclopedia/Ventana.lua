@@ -922,8 +922,11 @@ end
 -- 1.7.2: la ficha, y los nombres que el juego aún no le dijo (al llegar, se rehace: M.alNombreFicha).
 local function construir(kind, id)
 	M.esperados, est.llegaron = {}, nil
+	M.Lk.ResetSources() -- (sus fuentes se guardan 5 s con el nombre ya escrito: podía ser «Cargando nombre…»)
+	local falta = not (I.Listo("misiones") and I.Listo("objetos"))
 	local ok, f = N.LlamarCediendo(F.Construir, kind, id) -- (pcall que deja parar: Fichas.lua suelta el cuadro entre sección y sección)
 	est.esperaNombres, M.esperados = M.esperados, nil
+	if ok and f then f.faltaIndice = falta end
 	return ok, f
 end
 
@@ -935,10 +938,8 @@ local function llenarFicha(pila, dato)
 		local c = Cat.Col(est.tipo)
 		if not c then return end
 		kind, id = Cat.Kind(c, dato), c.id[dato]
-		est.pila = {}
 	elseif type(dato) == "table" then
 		kind, id = dato.kind, dato.id
-		if not dato.nav then est.pila = {} end
 	end
 	if not (kind and id) then return end
 	-- (1.9.1: la que se abrió desde fuera y que la lista elige un instante después: ya está a la vista)
@@ -948,6 +949,7 @@ local function llenarFicha(pila, dato)
 		ui.lf.alfaIgual = true
 		return
 	end
+	if not (type(dato) == "table" and dato.nav) then est.pila = {} end
 	terminar()
 	porCuadros(function()
 		armarBloques(pila)
@@ -1599,7 +1601,16 @@ filtrar = function(elegir)
 		K.Escribir(ui.lf.Cuenta, cuentaTexto(0))
 		vigilarAvance()
 		if not elegir and vuelve then elegir = { kind = vuelve.kind, id = vuelve.id } end
+		local texto = est.texto
 		Cat.Pedir(tipo, function(ok, motivo)
+			-- (1.9.1: si ya estás en otra lista, no te regresa a la ficha de antes)
+			if est.tipo ~= tipo or est.texto ~= texto then elegir = nil end
+			-- (y si desde esa ficha ya abriste otra, elige la que ves)
+			local a = est.actual
+			if elegir and a and not (trabajo and not trabajo.acabado) and (a.kind ~= elegir.kind or a.id ~= elegir.id) then
+				elegir = { kind = a.kind, id = a.id }
+				est.recien = { kind = a.kind, id = a.id }
+			end
 			-- (1.5.6: lo que se pidió al abrir llega solo: sin armar la ficha en ese cuadro)
 			if ok then if elegir then filtrar(elegir) else filtrarDeFondo() end else V.MostrarMotivo(motivo) end
 		end)
@@ -2483,7 +2494,7 @@ M.alIndice = function(cual)
 		or (cual == "origenes" and est.tipo == "objeto") or (cual == "botin" and est.pend == "botin")) then filtrar() end
 	-- (con una a medio armar, al acabar se rehace: pudo leer el índice antes de que estuviera)
 	if trabajo and not trabajo.acabado then est.rehacer = true
-	elseif est.ficha and est.ficha.nota then rehacerFichaActual() end
+	elseif est.ficha and (est.ficha.nota or (est.ficha.faltaIndice and (cual == "misiones" or cual == "objetos"))) then rehacerFichaActual() end
 end
 
 -- Tus monturas o mascotas cambiaron (aprendiste una, la compraste...).

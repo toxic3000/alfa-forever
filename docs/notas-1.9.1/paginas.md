@@ -12,10 +12,8 @@ Boceto aprobado: `boceto-paginas.png`. Nada se borró: todo sigue a un clic y en
 
 Medido en el banco. Falta verlo en el juego.
 
-## Revisión antes de instalar (22/12): dónde quedó
+## Revisión antes de instalar (22/12)
 
-Cinco revisores y cinco verificadores leyeron todo lo cambiado desde la 1.9.0: 17 hallazgos, 16 confirmados y uno probable.
-Los 17 tienen su arreglo escrito (Seguir, Senderos, Buscador, Ruta, PuedoCon, Caida, Hacer, VueltaOro, Rechazos, ParaTi,
-Enciclopedia/Ventana, Precios, Guardado, Abrir, Manada/Pagina, Inicio, Options, Momentos). FALTA: una prueba de cada uno que
-falle con el código anterior (a13eaadb), poner al día prueba_191_avance_oro (H.MiradaAlDia) y prueba_191_guardado (ps2), la
-prueba completa, instalar con WoW cerrado y avisar.
+17 hallazgos sobre todo lo cambiado desde la 1.9.0 y lo que salió al probarlos. Cada uno con su paso en
+prueba_191_rev_{flecha,rutas,datos,paginas}.lua, que falla con a13eaadb y pasa ahora. Apuntado para la siguiente: el buscador
+abre los grupos plegados de Comodidades, Mundo y Combate (hoy baja hasta ellos).

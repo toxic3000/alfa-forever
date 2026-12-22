@@ -127,6 +127,7 @@ function Pc.Contar()
 		if M.Legible(M.Llamar(UnitExists, u)) == true then
 			placas = placas + 1
 			local es = M.Llamar(UnitIsUnit, u, "target")
+			if M.Secreto(es) then otras = -1e9 end -- (puede ser otro: no se sabe)
 			if not M.Secreto(es) and es ~= true then
 				local e = enemigo(u)
 				if e == "secreto" then
@@ -137,7 +138,11 @@ function Pc.Contar()
 					local x, y
 					if not vista then x, y = centro(u) end
 					local entra
-					if vista then entra = hostil(u) else entra = x and (x - tx) * (x - tx) + (y - ty) * (y - ty) <= radio * radio end
+					if vista then
+						entra = hostil(u)
+						if M.Secreto(M.Llamar(UnitReaction, u, "player")) then s.secretos, otras = s.secretos + 1, -1e9 end
+					else entra = x and (x - tx) * (x - tx) + (y - ty) * (y - ty) <= radio * radio
+					end
 					if entra then
 						local n, el, p = datosDe(u, yo)
 						cerca, suma = cerca + 1, suma + p
@@ -152,7 +157,7 @@ function Pc.Contar()
 		end
 	end
 	-- (placas apagadas, solo la de tu objetivo o la de un amigo, o alguna en secreto: no se sabe si está solo, y no se dice)
-	if vista and (placas == 0 or (cerca == 0 and otras <= 0)) then return nil, "sinPlaca" end
+	if (vista and placas == 0) or (cerca == 0 and (otras < 0 or (vista and otras == 0))) then return nil, "sinPlaca" end
 	local miembros = 1
 	if IsInGroup and M.Legible(M.Llamar(IsInGroup)) == true and GetNumGroupMembers then
 		miembros = min(5, max(1, M.Legible(M.Llamar(GetNumGroupMembers)) or 1))

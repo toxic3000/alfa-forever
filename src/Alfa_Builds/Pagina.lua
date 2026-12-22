@@ -738,7 +738,7 @@ local function construirTalentos()
 	av.alfaDesplegar = function()
 		if ui.masAvisos then return end
 		ui.masAvisos = true
-		P.Rehacer()
+		N.RehacerPagina(view) -- (ya: el buscador mide la fila enseguida)
 	end
 	av:Fila({ titulo = L["Avisarme del talento que toca"], control = interruptor("builds.aviso"),
 		texto = L["Al subir de nivel (y al entrar, si te quedan puntos), un aviso dice qué talento poner, con el botón para aplicarlo."] })

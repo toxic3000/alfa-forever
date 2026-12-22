@@ -289,9 +289,11 @@ function Vo.Ofrecer()
 	local titulo = format(L["Aquí cerca hay %s"], o.cifra)
 	local texto = format(L["Tú sacas %s por hora. %s, a %s."], N.Dinero(floor(mio), true), o.titulo, enMinutos(o.lugar.segundos))
 	local function ir() H.Rato(30) end
+	local function mapa() local a = M.Aqui() return a and a.map end
+	local aqui = mapa() -- (en otra zona ya no es «aquí cerca»)
 	if M.Lineas and M.Lineas.ALaVista() then
 		M.Lineas.Poner("oro", { tono = "oro", icono = "ic-oro", titulo = titulo, texto = texto, uno = { L["30 min de oro"], ir } },
-			function() return not ruta() end, 600)
+			function() local a = mapa() return not ruta() and (a == nil or a == aqui) end, 600)
 	elseif not (M.ParaTi and M.ParaTi.UnaAlDia and M.ParaTi.UnaAlDia(titulo, texto, "rutas.oroCerca", { texto = L["30 min de oro"], alClic = ir })) then
 		return false, "aviso"
 	end

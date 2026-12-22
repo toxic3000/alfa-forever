@@ -2464,8 +2464,11 @@ local function construir(view)
 		N.Set("inicio", "verAjustes", true)
 		N.RehacerPagina(view)
 	end
-	view.alfaDesplegar = P.ajustes.alfaDesplegar -- (los avisos se arman hasta que los abres: el buscador aún no halla la fila)
+	view.alfaDesplegar = function(c) -- (los avisos se arman hasta que los abres: el buscador aún no halla la fila)
+		for _, x in ipairs(CONTROLES) do if x == c or (c.key and x.key == c.key) or x.label == c.label then return P.ajustes.alfaDesplegar() end end
+	end
 	P.hora.Otro.alfaDesplegar = function()
+		if not N.Get("inicio", "horaPlan") or TM.Actual() then return end -- (apagado o con un plan en marcha, no sale)
 		P.horaOtro, P.horaElegida = true, true
 		N.Set("inicio", "diaTodo", true)
 		N.RehacerPagina(view)

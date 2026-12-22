@@ -63,7 +63,7 @@ PASO("A. al salir del juego quedan cerrados, y nada los vuelve a abrir", functio
   local r = reinoCon(crudo.reinos, "p")
   print(format("MEDIDA 23: %d precios; los reinos pesan %d bytes al salir (abiertos, %d)", n, pesa(crudo.reinos), enteros))
   REVISA(n == 4000, "no son los 4 000 precios: " .. n)
-  REVISA(type(r.ps2) == "string" and r.ps == nil and r.p == nil, "al salir, los precios quedaron abiertos en miles de renglones")
+  REVISA(type(r.ps2) == "string" and #r.ps < 100 and r.p == nil, "al salir, los precios quedaron abiertos en miles de renglones")
   REVISA(pesa(crudo.reinos) <= enteros * 0.55, "lo guardado no bajó a casi la mitad")
 end)
 PASO("B. al volver a entrar, precio por precio, lo mismo", function()

@@ -140,7 +140,9 @@ function Ca.Leer()
 				if M.Legible(x.isAvoidable) == true then evitable = evitable + v g.evitable = true end
 				-- El golpe final: el que el juego marca como mortal, o el que pasó de largo tu vida.
 				local mortal = M.Legible(x.isDeadly) == true or (numero(x.overkillAmount) or 0) > 0
-				if mortal and (not final or v > final.valor) then final = { nombre = g.nombre, quien = g.quien, valor = v } end
+				if mortal and (not final or v > final.valor) then 
+					final = { nombre = g.nombre, quien = g.quien, valor = v, clase = not quien and claseJugador(x.combatSpellDetails) or nil }
+				end
 			end
 		end
 	end
@@ -158,8 +160,8 @@ function Ca.Leer()
 		final = Ca.UltimoGolpe(fn, guid)
 		aprox = final and final.aprox or nil
 	end
-	-- (1.9.1: si el golpe que te tumbó fue de una criatura, el jugador que te pegó antes no es la causa)
-	if final and final.quien and not aprox then jugador = nil end
+	-- (1.9.1: sabiendo cuál golpe te tumbó, la causa es quien lo dio, no el jugador que te pegó antes)
+	if final and not aprox then jugador = final.clase end
 	table.sort(todos, function(a, b) return a.valor > b.valor end)
 	local golpes = {}
 	for i = 1, min(Ca.TOPE, #todos) do
@@ -202,7 +204,8 @@ function Ca.UltimoGolpe(fn, guid)
 			for _, x in ipairs(lista) do
 				if type(x) == "table" and M.Legible(x.isDeadly) == true then
 					local id, quien = numero(x.spellID), texto(x.creatureName)
-					return { nombre = nombreGolpe(id, quien), quien = quien, valor = numero(x.totalAmount) or 0 }
+					return { nombre = nombreGolpe(id, quien), quien = quien, valor = numero(x.totalAmount) or 0,
+						clase = not quien and claseJugador(x.combatSpellDetails) or nil }
 				end
 			end
 			return mayorDe(lista)

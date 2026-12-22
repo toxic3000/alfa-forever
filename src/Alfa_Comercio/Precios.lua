@@ -253,6 +253,8 @@ end
 -- r.p, r.h y r.b como siempre) y se vuelven a cerrar al salir. Lo que no cabe en el formato (precios en la forma
 -- vieja de tabla) se queda como estaba. El tope de precios no se toca: es solo el formato.
 local TEXTO_DE = { p = "ps", h = "hs", b = "bs" }
+local juntarHistoria -- (más abajo)
+local JUNTO_AL_CORTO = { h = "hs2", b = "bs2" }
 local abiertoDatos -- (lo abierto esta sesión; si algo lo pide después de cerrar, se vuelve a abrir: nunca se esconde nada)
 
 local function codificarMapa(t)
@@ -363,7 +365,20 @@ function M.AbrirDatos(d)
 					r[clave] = nil
 				end
 			end
-			-- (1.9.1: el texto corto va en su propia clave: una versión de antes no lo entiende y, en «ps», lo borraría)
+			-- (1.9.1: el texto corto y lo que va con él, en sus propias claves: una versión de antes no lo entiende y lo
+			-- borraría. Lo que ella haya anotado mientras tanto es más nuevo y gana)
+			for campo, clave in pairs(JUNTO_AL_CORTO) do
+				local s = r[clave]
+				if type(s) == "string" then
+					local destino = type(r[campo]) == "table" and r[campo] or {}
+					r[campo], r[clave] = destino, nil
+					for id, v in s:gmatch("(%d+)=([^;]*);") do
+						id = tonumber(id)
+						if destino[id] == nil then destino[id] = v n = n + 1
+						elseif campo == "h" then destino[id] = juntarHistoria(v, destino[id]) end
+					end
+				end
+			end
 			if type(r.ps2) == "string" then
 				r.p = type(r.p) == "table" and r.p or {}
 				n = n + abrirCorto(r.ps2, r.p)
@@ -381,14 +396,22 @@ function M.CerrarDatos()
 	local n = 0
 	for _, r in pairs(d.reinos) do
 		if type(r) == "table" then
+			local p = r.p
+			local corto = type(p) == "table" and next(p) ~= nil and cerrarCorto(p) or nil
+			if corto then
+				-- (y un precio como antes, el más nuevo: con ninguno, la 1.9.0 da el reino por vacío y lo tira)
+				local id, fecha
+				for i, v in pairs(p) do
+					local f = tonumber(tostring(v):match("^%d+,(%d+)")) or 0
+					if not fecha or f > fecha then id, fecha = i, f end
+				end
+				r.ps2, r.ps, r.p = corto, id .. "=" .. p[id] .. ";", nil
+				n = n + 1
+			end
 			for campo, clave in pairs(TEXTO_DE) do
 				local t = r[campo]
-				if type(t) == "table" then
-					local hay = next(t) ~= nil
-					local corto = hay and campo == "p" and cerrarCorto(t) or nil
-					local texto = corto or (hay and codificarMapa(t)) or nil
-					if texto then r[corto and "ps2" or clave], r[campo] = texto, nil n = n + 1 end
-				end
+				local texto = type(t) == "table" and next(t) ~= nil and codificarMapa(t) or nil
+				if texto then r[corto and JUNTO_AL_CORTO[campo] or clave], r[campo] = texto, nil n = n + 1 end
 			end
 		end
 	end
@@ -998,7 +1021,7 @@ end
 -- verdad en cuanto Alfa lo sabe (N.Reino): precios (el más nuevo gana), su
 -- historial (el mínimo de cada día), el último escaneo, tus recetas y tu
 -- Encantamiento. -> cuántas cosas se mudaron
-local function juntarHistoria(a, b)
+juntarHistoria = function(a, b)
 	local dias = {}
 	for _, s in ipairs({ a, b }) do
 		for _, e in ipairs(M.LeerHistoria(s)) do

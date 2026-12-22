@@ -3741,6 +3741,7 @@ function O.IrAlAjuste(c, pageKey, tabName)
 	-- la fila cuyo control guarda esa clave, o la que se llama igual.
 	if not w and view and view.GetChildren then
 		local label = labelOf(c)
+		local oculta -- (1.9.1: dos filas con el mismo ajuste, la de la página corta y la de la completa: la que se ve)
 		local function buscar(f, prof)
 			if w or prof > 12 then return end
 			for _, h in ipairs({ f:GetChildren() }) do
@@ -3748,18 +3749,20 @@ function O.IrAlAjuste(c, pageKey, tabName)
 				local d = rawget(h, "alfaDatos")
 				if type(ctl) == "table" and ((c.key and rawget(ctl, "alfaClave") == c.key)
 					or (type(d) == "table" and label and d.titulo == label)) then
-					w = h
-					return
+					if h:IsVisible() then w = h return end
+					oculta = oculta or h
 				end
 				buscar(h, prof + 1)
 			end
 		end
 		buscar(view, 0)
+		w = w or oculta
 		-- (1.9.1: una página que arma esos ajustes hasta que se abren: los abre y se busca otra vez)
 		local abrir = not w and rawget(view, "alfaDesplegar")
 		if type(abrir) == "function" then
-			abrir()
+			abrir(c)
 			buscar(view, 0)
+			w = w or oculta
 		end
 	end
 	-- 1.7.9 (67): una fila dentro de un grupo plegado (Estilo y sonido: copias, perfiles y errores; sonido, anuncios
@@ -3788,6 +3791,12 @@ function O.IrAlAjuste(c, pageKey, tabName)
 		w = antes or w
 	end
 	if not (w and w.GetTop and view.GetTop) then return false end
+	if not w:IsVisible() then -- (1.9.1: plegada: baja hasta su grupo, pero no la da por enseñada)
+		local f = w
+		while f and f ~= view and not f:IsVisible() do f = f:GetParent() end
+		if f and f ~= view then P.DesplazarA(win.Scroll, math.max(0, (view:GetTop() or 0) - (f:GetTop() or 0) - 40)) end
+		return false
+	end
 	local dy = (view:GetTop() or 0) - (w:GetTop() or 0)
 	if type(dy) == "number" and dy > 40 then P.DesplazarA(win.Scroll, math.max(0, dy - 40)) end
 	if not w.psResalte then

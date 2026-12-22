@@ -197,7 +197,8 @@ Ab.RevisarAhora = revisar
 -- Un instante después del último cambio (una vez por ráfaga de botín) y nunca en pelea.
 local function pronto()
 	N.Una("bolsas.porAbrir", 0.4, function()
-		if M.EnCombate() then N.FueraDeCombate("bolsas.porAbrir", pronto) return end
+		-- (en pelea solo se quita la marca de lo que ya no está; lo que se abre se mira al acabar)
+		if M.EnCombate() then M.Seguro(Ab.Juego) N.FueraDeCombate("bolsas.porAbrir", pronto) return end
 		revisar()
 	end)
 end

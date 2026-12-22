@@ -181,13 +181,13 @@ local function anotar(familia, clave, razon, seg)
 	end
 	-- (1.9.1: una razón nueva no borra la de antes; de «lejos», lo más cerca que te quedó lejos)
 	-- (sin razón, la fecha no se mueve: quitar otra cosa no alarga los 30 días de la de antes)
-	x.r, x.c = razon or x.r or false, clave
+	x.r = razon or x.r or false
 	if razon or not x.t then x.t = reloj() end
 	if razon == "lejos" then
 		seg = floor(tonumber(seg) or Rz.LEJOS)
 		x.s = x.s and math.min(x.s, seg) or seg
 	elseif razon == "dificil" then x.d = true
-	elseif razon == "nointeresa" then x.i = true end
+	elseif razon == "nointeresa" then x.i, x.c = true, clave end
 end
 
 -- 1.9.1 (30): justo lo que quitaste, para no volver a ofrecerlo (si == false: «Deshacer»).

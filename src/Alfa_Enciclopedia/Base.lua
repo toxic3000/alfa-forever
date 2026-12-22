@@ -217,6 +217,7 @@ M.TIPO_AD = TIPO_AD
 -- id -> nombre (lo que el juego ya contestó en esta sesión). 1.7.8: con tope (M.PNJ_TOPE): en una
 -- sesión larga crecía con cada criatura; al pasarlo se vacía (los nombres se vuelven a pedir al juego).
 M.PNJ_TOPE = 1500
+local pidio = {}  -- "pnj:id" -> momento en que se le preguntó al juego
 do
 	local cuenta = 0
 	M.nombresPnj = setmetatable({}, { __newindex = function(t, k, v)
@@ -224,13 +225,14 @@ do
 		if cuenta >= M.PNJ_TOPE then
 			for clave in pairs(t) do t[clave] = nil end
 			cuenta = 0
+			-- (1.9.1: y se olvida que ya se pidieron; si no, quedaban en «Cargando nombre…» toda la sesión)
+			for clave in pairs(pidio) do if clave:sub(1, 4) == "pnj:" then pidio[clave] = nil end end
 		end
 		cuenta = cuenta + 1
 		rawset(t, k, v)
 	end })
 	function M.CuentaNombresPnj() return cuenta end
 end
-local pidio = {}  -- "pnj:id" -> momento en que se le preguntó al juego
 local segundo, directos = 0, 0
 M.ESPERA_NOMBRE = 12 -- segundos: «Cargando nombre…» antes de rendirse
 
@@ -328,7 +330,15 @@ function M.Nombre(kind, id)
 						return v
 					end
 				end
-				if D.PedirNombre then pcall(D.PedirNombre, "pnj", n) end
+				-- (true: ya lo sabe y no va a avisar)
+				local ok, ya = pcall(D.PedirNombre or function() end, "pnj", n)
+				if ok and ya == true then
+					local ok2, v = pcall(D.Nombre, "pnj", n)
+					if ok2 and type(v) == "string" and v ~= "" then
+						M.nombresPnj[n] = v
+						return v
+					end
+				end
 			elseif (t == "objeto" or t == "mision") and D.PedirNombre then
 				pcall(D.PedirNombre, t, n)
 			end

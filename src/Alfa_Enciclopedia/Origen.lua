@@ -535,12 +535,14 @@ end
 local pendientes, nPend = {}, 0
 local function pasoEtiquetas()
 	return function()
+		local desde = debugprofilestop and debugprofilestop()
 		for id in pairs(pendientes) do
 			pendientes[id] = nil
 			nPend = nPend - 1
 			O.Resumen(id)
 			-- (1.9.1: se pregunta en cada uno: el agua de manantial, con cientos de vendedores, cuesta 7 ms ella sola)
-			if not M.Sigue() then return next(pendientes) == nil end
+			-- (y a los 3 ms suelta el cuadro: el que sigue puede ser uno de esos)
+			if not M.Sigue() or (desde and debugprofilestop() - desde > 3) then return next(pendientes) == nil end
 		end
 		nPend = 0
 		return true
