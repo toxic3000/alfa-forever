@@ -86,122 +86,24 @@ local function limpio()
   cerrarTodos()
   salidos, enPelea = {}, 0
   vaciar()
-  if Ab and Ab.Olvidar then Ab.Olvidar() end
-  if Ab then Ab.Base() end
   TIEMPO(1)
 end
 
 PASO("cargó lo de «por abrir»", function() REVISA(Ab ~= nil and Ab.RevisarAhora ~= nil, "no cargó Alfa_Bolsas/Abrir.lua") end)
 
-PASO("diez cajas en una pelea: un solo aviso, al terminar, con las diez", function()
+-- (1.9.1, mejora 35: los pasos 1 a 6 medían las tandas del aviso; ya no hay aviso, el objeto lleva una marca:
+-- prueba_191_abrir_marca.lua. Aquí queda lo que Toxic pidió: que no moleste, ni en pelea ni después)
+PASO("diez cajas en una pelea y diez peleas con una: ningún aviso", function()
   if not Ab then return end
   limpio()
   empieza()
-  for k = 1, 10 do
-    meter(k <= 6 and 4632 or 4633)
-    botin()
-    TIEMPO(2)
-  end
-  REVISA(#salidos == 0, "salieron " .. #salidos .. " avisos en plena pelea")
+  for k = 1, 10 do meter(k <= 6 and 4632 or 4633) botin() TIEMPO(2) end
   acaba()
   botin()
   TIEMPO(8)
-  REVISA(#salidos == 1, "diez cajas en una pelea dieron " .. #salidos .. " avisos (debía ser uno)")
-  REVISA(enPelea == 0, "un aviso salió en plena pelea")
-  local o = salidos[1] and salidos[1].o
-  local todo = o and ((o.titulo or "") .. " " .. (o.texto or "")) or ""
-  REVISA(todo:find("10", 1, true) ~= nil, "el aviso no cuenta las diez cajas: «" .. todo .. "»")
-  print("UNA PELEA: " .. #salidos .. " aviso(s): " .. todo)
-end)
-
-PASO("diez peleas, una caja en cada una: un solo aviso", function()
-  if not Ab then return end
-  limpio()
-  for k = 1, 10 do
-    empieza()
-    TIEMPO(8)
-    acaba()
-    meter(4632)
-    botin()
-    TIEMPO(12)
-  end
-  REVISA(#salidos <= 1, "diez peleas con una caja cada una dieron " .. #salidos .. " avisos")
-  REVISA(enPelea == 0, "un aviso salió en plena pelea")
-  print("DIEZ PELEAS: " .. #salidos .. " aviso(s)")
-end)
-
-PASO("con el aviso a la vista, lo nuevo no lo cierra ni saca otro", function()
-  if not Ab then return end
-  limpio()
-  meter(4632)
-  botin()
-  TIEMPO_CORTO(4) -- (la tanda: 3 s sin botín nuevo; el aviso dura 12 s)
-  REVISA(#salidos == 1, "la primera caja no avisó")
-  local a = salidos[1] and salidos[1].a
-  local turno = a and a.turno
-  for _ = 1, 4 do
-    meter(4633)
-    botin()
-    TIEMPO_CORTO(1)
-  end
-  REVISA(#salidos == 1, "con el aviso a la vista salieron " .. (#salidos - 1) .. " más")
-  REVISA(a and a.alfaVivo and a.turno == turno, "el aviso a la vista se cerró y volvió a salir")
-end)
-
-PASO("cerrado con su X, se calla aunque sigan llegando cajas", function()
-  if not Ab then return end
-  limpio()
-  meter(4632)
-  botin()
-  TIEMPO(5)
-  local a = salidos[1] and salidos[1].a
-  REVISA(a ~= nil, "la primera caja no avisó")
-  if a and a.BotonCerrar then a.BotonCerrar:Click() end
-  TIEMPO(1)
-  for _ = 1, 6 do
-    empieza()
-    TIEMPO(5)
-    acaba()
-    meter(4633)
-    botin()
-    RUN_TIMERS(120)
-  end
-  REVISA(#salidos == 1, "tras cerrarlo con la X volvió " .. (#salidos - 1) .. " veces")
-end)
-
-PASO("con «Abrir» (tu clic) vuelve con lo que falta", function()
-  if not Ab then return end
-  limpio()
-  meter(4632) meter(4632) meter(4632)
-  botin()
-  TIEMPO(5)
-  local o = salidos[1] and salidos[1].o
-  REVISA(o ~= nil, "no avisó las cajas")
-  local ac = o and o.acciones and o.acciones[1]
-  REVISA(ac and type(ac.seguro) == "table" and (ac.seguro.macrotext or ""):find("item:4632", 1, true), "el botón «Abrir» no es seguro")
-  if ac and ac.trasClic then ac.trasClic() end
-  bolsas[0][1].stackCount = 2
-  botin()
-  -- (a clics seguidos: vuelve al momento, sin esperar la tanda de 3 s)
-  TIEMPO_CORTO(1.5)
-  REVISA(#salidos == 2, "tras abrir una no volvió al momento con las que faltan (" .. #salidos .. ")")
-  TIEMPO(5)
-  REVISA(#salidos == 2, "tras abrir una no volvió con las que faltan")
-end)
-
-PASO("pasada la calma, lo nuevo se avisa otra vez (una)", function()
-  if not Ab then return end
-  limpio()
-  meter(4632)
-  botin()
-  TIEMPO(5)
-  cerrarTodos() -- (se fue solo, no con la X)
-  local calma = (Ab.CALMA or 300) + 10
-  RUN_TIMERS(calma)
-  meter(4633)
-  botin()
-  TIEMPO(5)
-  REVISA(#salidos == 2, "pasados los minutos de calma no avisó lo nuevo (" .. #salidos .. ")")
+  for _ = 1, 10 do empieza() TIEMPO(8) acaba() meter(4632) botin() TIEMPO(12) end
+  REVISA(#salidos == 0, "lo que se abre dio " .. #salidos .. " avisos")
+  REVISA(#Ab.Pendientes("abrir") == 2, "no quedaron marcadas las dos clases de caja")
 end)
 
 PASO("la tarjeta de aviso casi no tiene sombra alrededor", function()

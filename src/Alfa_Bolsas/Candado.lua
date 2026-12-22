@@ -813,6 +813,8 @@ local function bolsaDe(b)
 	return p and p.GetID and p:GetID() or nil
 end
 
+Cd.BotonesJuego, Cd.BolsaDe = botonesJuego, bolsaDe -- (1.9.1: Abrir.lua marca en las mismas)
+
 local function pintarJuego(b, si)
 	local j = juego[b]
 	if not si then

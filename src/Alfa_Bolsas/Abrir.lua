@@ -1,5 +1,5 @@
--- Alfa - Bolsas: «Abrir» y «Aprender» en el momento (toxic3000 / La Jauría).
--- GPL-3.0. 1.4.0 (diario, 92 y 93)
+-- Alfa - Bolsas: lo que se abre y las recetas que ya puedes aprender, marcados en tus bolsas (toxic3000 / La Jauría).
+-- GPL-3.0. 1.4.0 (diario, 92 y 93); 1.9.1 (35): una marca en el objeto, sin aviso.
 --
 -- Dos cosas que se quedan olvidadas en las bolsas ocupando lugar:
 --   * lo que se abre (almejas, bolsitas, cajas ya forzadas, regalos): el
@@ -7,34 +7,23 @@
 --   * las recetas que ya puedes aprender: clase de objeto 9 (Receta), sin el
 --     «Ya lo conoces» del juego (ITEM_SPELL_KNOWN) y sin requisitos en rojo en
 --     su cuadro (C_TooltipInfo.GetBagItem, el mismo que ve el jugador).
--- Cuando una de esas llega a tus bolsas (no lo que ya traías al entrar), un
--- aviso chico con un botón seguro: «Abrir» o «Aprender» (/use item:<id>, el
--- clic es tuyo y del juego). Tras abrir una, si quedan más, el aviso vuelve
--- con las que faltan, así abres todo a clics seguidos.
--- Nada en combate (el aviso espera); nunca abre ni aprende solo; lo que tiene
--- candado no se toca. Ajuste bolsas.porAbrir (sí).
--- 1.7.8 (Toxic, en una mazmorra: «si estoy matando algo que suelta algo que
--- se abre, no para de mandar esa notificación»): cada caja nueva cerraba el
--- aviso y sacaba otro (su botón es seguro: ningún freno de K.Aviso lo
--- paraba). Ahora va por tandas:
---   * se junta lo que vas recogiendo: espera Ab.TANDA s sin botín nuevo y a
---     que acabe la pelea (y otra tanda después, lo que saqueas al terminar);
---     el título cuenta todo («Tienes 10 cosas por abrir»);
---   * con el aviso a la vista, lo nuevo no lo cierra ni saca otro;
---   * entre dos avisos sin clic tuyo, Ab.CALMA s; lo que llegue en medio se
---     avisa (uno, con todo) cuando se acaba la calma;
---   * cerrado con su X, se calla Ab.CALLADO s;
---   * tu clic en «Abrir» sigue trayendo lo que falta, al momento.
+-- Hasta la 1.9.0 salía un aviso con «Abrir» o «Aprender» (y en la 1.7.8 hubo que frenarlo: en una mazmorra no paraba).
+-- El juego ya lo hace con un clic derecho: lo que faltaba era verlo. Ahora el objeto lleva una marca en la esquina de
+-- arriba a la izquierda (la de la flecha de mejora, que nunca toca a estos), en las bolsas de Alfa (Botones.lua) y en
+-- las del juego (Ab.Juego). Nada en pelea (la marca espera al final); lo que tiene candado no se marca. Ajuste
+-- bolsas.porAbrir (sí).
 --
---   Ab.Revisar() -> { abrir = { { id, bolsa, casilla, cuantos, link } }, aprender = { ... } }
---   Ab.Pendientes(tipo) -> lista        Ab.Base()  (marca lo de ahora como ya visto)
+--   Ab.Revisar() -> { abrir = { { id, bolsa, casilla, cuantos, link } }, aprender = { ... }, marcas = { [bolsa*1000+casilla] = tipo } }
+--   Ab.Pendientes(tipo) -> lista        Ab.Marca(bolsa, casilla) -> "abrir" | "aprender" | nil
+--   Ab.ICONO[tipo]    Ab.RevisarAhora() (relee y repinta si algo cambió)    Ab.Juego() -> marcas en las bolsas del juego
 
 local ADDON, M = ...
 local N, L = M.N, M.L
 local D = M.Datos
 local K = N.Kit
 
-local type, ipairs, pairs, tonumber, pcall, format = type, ipairs, pairs, tonumber, pcall, string.format
+local type, ipairs, pairs, pcall, rawget = type, ipairs, pairs, pcall, rawget
+local floor, max = math.floor, math.max
 
 local Ab = {}
 M.Abrir = Ab
@@ -92,7 +81,7 @@ function Ab.SePuedeAprender(bolsa, casilla)
 end
 
 function Ab.Revisar()
-	local out = { abrir = {}, aprender = {} }
+	local out = { abrir = {}, aprender = {}, marcas = {} }
 	local vistos = { abrir = {}, aprender = {} }
 	for _, bolsa in ipairs(D.BOLSAS) do
 		for casilla = 1, numCasillas(bolsa) do
@@ -106,6 +95,7 @@ function Ab.Revisar()
 					tipo = "aprender"
 				end
 				if tipo then
+					out.marcas[bolsa * 1000 + casilla] = tipo
 					local cuantos = M.Num(i.stackCount) or 1
 					local e = vistos[tipo][id]
 					if e then
@@ -122,154 +112,97 @@ function Ab.Revisar()
 	return out
 end
 
--- Lo que ya traías (o ya se avisó): id -> cuántos había.
-local base = { abrir = nil, aprender = nil }
-local seguir = {} -- tipo -> true tras un clic en su botón (vuelve con lo que falta)
-local actual = {} -- tipo -> el aviso a la vista
-local pend = { abrir = {}, aprender = {} }
+---------------------------------------------------------------------------
+-- 1.9.1 (35): la marca en el objeto
+---------------------------------------------------------------------------
+local pend = { abrir = {}, aprender = {}, marcas = {} }
+Ab.ICONO = { abrir = "ic-mas", aprender = "ic-oficios" }
 
 function Ab.Pendientes(tipo) return pend[tipo] or {} end
-
--- 1.7.8: las tandas (segundos).
-Ab.TANDA = 3      -- sin botín nuevo tanto rato antes de avisar (se junta lo que recoges)
-Ab.CALMA = 300    -- entre dos avisos iguales sin clic tuyo
-Ab.CALLADO = 1800 -- tras cerrarlo con la X
-local ultimo = {}  -- tipo -> GetTime del último aviso
-local callado = {} -- tipo -> hasta cuándo (lo cerraste con la X)
-local nuevo = {}   -- tipo -> llegó algo que aún no se avisó
-local function ahora() return (GetTime and GetTime()) or 0 end
-local function aLaVista(tipo)
-	local av = actual[tipo]
-	return av and av.alfaVivo and av.turno == av.alfaTurnoAbrir and true or false
+function Ab.Marca(bolsa, casilla)
+	if type(bolsa) ~= "number" or type(casilla) ~= "number" or not encendido() then return nil end
+	return pend.marcas[bolsa * 1000 + casilla]
 end
--- (para el banco: olvida las tandas, como al entrar)
-function Ab.Olvidar()
-	ultimo, callado, nuevo, seguir = {}, {}, {}, {}
-	for tipo, av in pairs(actual) do
-		if aLaVista(tipo) and av.Cerrar then pcall(av.Cerrar, av, av.turno) end
-		actual[tipo] = nil
+
+-- Una marca (icono y su fondo) sobre `capa`, en la esquina de arriba a la izquierda de `b`. -> textura
+function Ab.CrearMarca(capa, b)
+	local t = capa:CreateTexture(nil, "OVERLAY", nil, 7)
+	t:SetPoint("TOPLEFT", b, "TOPLEFT", 2, -2)
+	local fondo = capa:CreateTexture(nil, "OVERLAY", nil, 6)
+	fondo:SetTexture("Interface\\Buttons\\WHITE8x8")
+	fondo:SetVertexColor(0, 0, 0, 0.65)
+	fondo:SetPoint("TOPLEFT", t, "TOPLEFT", -1, 1)
+	fondo:SetPoint("BOTTOMRIGHT", t, "BOTTOMRIGHT", 1, -1)
+	t.fondo = fondo
+	t:Hide()
+	fondo:Hide()
+	return t
+end
+function Ab.PonerMarca(t, tipo, tam)
+	if not t then return end
+	if tipo then
+		local lado = max(11, floor((tam or 36) * 0.36 + 0.5))
+		t:SetTexture(K.Ruta(Ab.ICONO[tipo]))
+		t:SetSize(lado, lado)
+		t:SetVertexColor(M.Acento())
 	end
+	t:SetShown(tipo and true or false)
+	t.fondo:SetShown(tipo and true or false)
 end
 
-function Ab.Base()
-	local r = Ab.Revisar()
-	for _, tipo in ipairs({ "abrir", "aprender" }) do
-		local b = {}
-		for _, e in ipairs(r[tipo]) do b[e.id] = e.cuantos end
-		base[tipo] = b
-		pend[tipo] = r[tipo]
+-- Las bolsas del juego (si Alfa no las reemplaza): la misma marca.
+local juego = setmetatable({}, { __mode = "k" }) -- botón del juego -> textura
+function Ab.Juego()
+	local R, Cd = M.Reemplazo, M.Candado
+	local n = 0
+	if (R and R.Activo and R.Activo()) or not (Cd and Cd.BotonesJuego) then
+		for _, t in pairs(juego) do Ab.PonerMarca(t, nil) end
+		return n
 	end
-end
-
-local function nombreDe(e)
-	local link = e.link
-	if link then return link end
-	local CI = rawget(_G, "C_Item")
-	local n = CI and CI.GetItemNameByID and M.Texto(M.Llamar(CI.GetItemNameByID, e.id))
-	return n or L["un objeto"]
-end
-
-local TEXTOS = {
-	abrir = { titulo = "Tienes algo por abrir", boton = "Abrir" },
-	aprender = { titulo = "Ya puedes aprender una receta", boton = "Aprender" },
-}
-
-local function avisar(tipo, lista)
-	if not (K and K.Aviso) or #lista == 0 then return end
-	local e = lista[1]
-	local resto = 0
-	for k = 2, #lista do resto = resto + lista[k].cuantos end
-	local total = e.cuantos + resto
-	local t = nombreDe(e)
-	if e.cuantos > 1 then t = t .. " ×" .. e.cuantos end
-	if resto > 0 then t = t .. " " .. format(L["y %s más"], N.Plural(resto, L["%d cosa"], L["%d cosas"])) end
-	if tipo == "abrir" then
-		t = t .. ". " .. L["Ábrelo de un clic y libera espacio."]
-	else
-		t = t .. ". " .. L["Apréndela de un clic y libera espacio."]
-	end
-	local tx = TEXTOS[tipo]
-	local titulo = L[tx.titulo]
-	if tipo == "abrir" and total > 1 then titulo = format(L["Tienes %s por abrir"], N.Plural(total, L["%d cosa"], L["%d cosas"])) end
-	local id = e.id
-	if aLaVista(tipo) then pcall(actual[tipo].Cerrar, actual[tipo], actual[tipo].turno) end
-	local av = K.Aviso({
-		id = "bolsas.porAbrir." .. tipo, titulo = titulo, texto = t, icono = "ic-bolsas",
-		textura = (type(e.icono) == "number" or type(e.icono) == "string") and e.icono or nil,
-		tono = "acento", duracion = 12, prioridad = "util", lya = false, sirve = "bolsas.tienes", dato = id,
-		acciones = { { texto = L[tx.boton], seguro = { type = "macro", macrotext = "/use [nocombat] item:" .. id },
-			trasClic = function() seguir[tipo] = true end } },
-		-- 1.7.8: cerrado con su X, se calla un rato (si se fue solo o con tu clic, no).
-		alCerrar = function(a)
-			if a and a.alfaConX then callado[tipo] = ahora() + Ab.CALLADO end
-		end,
-	})
-	ultimo[tipo] = ahora()
-	nuevo[tipo] = nil
-	if type(av) == "table" then
-		av.alfaTurnoAbrir = av.turno
-		actual[tipo] = av
-	else
-		actual[tipo] = nil
-	end
-end
-
--- 1.7.2 (36): el aviso que no viste sirve mientras lo lleves.
-N.SirveSi("bolsas.tienes", function(id) return (M.Num(M.Llamar(C_Item and C_Item.GetItemCount, id)) or 0) > 0 end)
-
-local pronto
-local function revisar()
-	if not encendido() or M.EnCombate() then return end
-	local r = Ab.Revisar()
-	for _, tipo in ipairs({ "abrir", "aprender" }) do
-		local lista = r[tipo]
-		pend[tipo] = lista
-		if base[tipo] == nil then
-			-- Lo que ya traías al entrar no se avisa.
-			local b = {}
-			for _, e in ipairs(lista) do b[e.id] = e.cuantos end
-			base[tipo] = b
-		else
-			local nuevos = {}
-			for _, e in ipairs(lista) do
-				if e.cuantos > (base[tipo][e.id] or 0) then nuevos[#nuevos + 1] = e end
-			end
-			local b = {}
-			for _, e in ipairs(lista) do b[e.id] = e.cuantos end
-			base[tipo] = b
-			if #nuevos > 0 then nuevo[tipo] = true end
-			if #lista == 0 then nuevo[tipo] = nil end
-			local t = ahora()
-			if seguir[tipo] then
-				-- Tu clic en «Abrir»: lo que falta, al momento (sin calma).
-				seguir[tipo] = nil
-				if #lista > 0 then avisar(tipo, lista) end
-			elseif nuevo[tipo] and not aLaVista(tipo) then
-				if callado[tipo] and t < callado[tipo] then
-					-- (lo cerraste con la X: se queda en tus bolsas, sin aviso)
-					nuevo[tipo] = nil
-				elseif ultimo[tipo] and t - ultimo[tipo] < Ab.CALMA then
-					-- Al acabarse la calma, si sigue habiendo algo nuevo, un aviso con todo.
-					N.Una("bolsas.porAbrir.calma", Ab.CALMA - (t - ultimo[tipo]) + 1, function() pronto() end)
-				else
-					avisar(tipo, lista)
-				end
-			end
+	for _, b in ipairs(Cd.BotonesJuego()) do
+		local tipo = Ab.Marca(Cd.BolsaDe(b), b.GetID and M.Num(b:GetID()))
+		if tipo and not juego[b] then
+			local capa = CreateFrame("Frame", nil, b)
+			capa:SetAllPoints(b)
+			capa:SetFrameLevel(b:GetFrameLevel() + 3)
+			juego[b] = Ab.CrearMarca(capa, b)
 		end
+		if juego[b] then Ab.PonerMarca(juego[b], tipo, M.Num(b:GetWidth())) end
+		if tipo then n = n + 1 end
 	end
+	return n
+end
+
+local function iguales(a, b)
+	for k, v in pairs(a) do if b[k] ~= v then return false end end
+	for k, v in pairs(b) do if a[k] ~= v then return false end end
+	return true
+end
+
+local function revisar()
+	if M.EnCombate() then return end
+	local r = encendido() and Ab.Revisar() or { abrir = {}, aprender = {}, marcas = {} }
+	local igual = iguales(pend.marcas, r.marcas)
+	pend = r
+	if not igual and M.Ventana and M.Ventana.Repasar then M.Ventana.Repasar() end
+	Ab.Juego()
 end
 Ab.RevisarAhora = revisar
 
--- Se junta lo que vas recogiendo: Ab.TANDA s sin botín nuevo, fuera de pelea
--- (al acabar, otra tanda: lo que saqueas de los cuerpos).
--- Tras tu clic en «Abrir», lo que falta vuelve al momento (0,6 s, como antes):
--- la tanda es para lo que llega solo, no para lo que abres a clics seguidos.
-pronto = function()
-	local espera = (seguir.abrir or seguir.aprender) and 0.6 or Ab.TANDA
-	N.Una("bolsas.porAbrir", espera, function()
+-- Un instante después del último cambio (una vez por ráfaga de botín) y nunca en pelea.
+local function pronto()
+	N.Una("bolsas.porAbrir", 0.4, function()
 		if M.EnCombate() then N.FueraDeCombate("bolsas.porAbrir", pronto) return end
 		revisar()
 	end)
 end
 N.Evento("BAG_UPDATE_DELAYED", pronto)
 N.Evento("PLAYER_ENTERING_WORLD", pronto)
+N.Escuchar("SETTING_CHANGED", function(ruta)
+	if ruta == "" or ruta == M.ID or ruta == M.ID .. ".porAbrir" then pronto() end
+end)
+for _, cual in ipairs({ "ToggleAllBags", "ToggleBackpack", "ToggleBag", "OpenAllBags", "OpenBackpack", "OpenBag" }) do
+	if type(rawget(_G, cual)) == "function" and hooksecurefunc then
+		hooksecurefunc(cual, function() N.Una("bolsas.porAbrir.juego", 0.1, function() M.Seguro(Ab.Juego) end) end)
+	end
+end

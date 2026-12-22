@@ -311,8 +311,8 @@ local CONTROLES = {
 		help = L["En tus bolsas: lo que te sobra para venderlo de un clic con un comerciante o mandárselo a otro de tus personajes desde el buzón. Nunca toca lo que tiene candado."],
 		search = "leftovers, surplus, sell, send to alt, mail" },
 	-- 1.4.0 (diario)
-	{ kind = "toggle", key = clave("porAbrir"), label = L["Avisar lo que se abre, las recetas y las bolsas nuevas"],
-		help = L["Al conseguir una almeja o una caja que se abre, una receta que ya puedes aprender o una bolsa nueva, un aviso con «Abrir», «Aprender» o «Ponérmela» a un clic."],
+	{ kind = "toggle", key = clave("porAbrir"), label = L["Marcar lo que se abre y las recetas por aprender"],
+		help = L["En tus bolsas, una marca en la esquina de lo que se abre (almejas, cajas) y de las recetas que ya puedes aprender: clic derecho y listo. Si llega una bolsa nueva, te lo digo con «Ponérmela» a un clic."],
 		search = "open, clam, container, lockbox, recipe, learn, abrir, almeja, receta, aprender" },
 	{ kind = "toggle", key = clave("paraMisiones"), label = L["Lo que piden tus misiones y está en tu banco"],
 		help = L["Si una misión pide algo que guardaste en el banco, Alfa te lo dice; con el banco abierto, «Sacarlo» lo pasa a tus bolsas."],

@@ -188,28 +188,18 @@ local CI = {}
 for k, v in pairs(C_Item) do CI[k] = v end
 CI.GetItemInfoInstant = function(id) local c = CLASES[id] or { 0, 0 } return id, "", "", "", 0, c[1], c[2] end
 
-step("92. lo que se abre: avisa lo que llega (no lo que ya traías) con «Abrir» seguro y vuelve tras abrir", function()
+-- (1.9.1, mejora 35: ya no sale un aviso; el objeto lleva una marca en tus bolsas. Lo demás, igual)
+step("92. lo que se abre: se marca en el objeto, sin aviso; con candado o bloqueada, no", function()
   local Ab = Bo.Abrir
   check(Ab ~= nil, "no cargó Abrir.lua")
-  bolsas[0][1] = objeto(5523, 1, { hasLoot = true }) -- ya la traías
+  bolsas[0][1] = objeto(5523, 1, { hasLoot = true })
   con({ C_Container = CC, C_Item = CI }, function()
-    Ab.Base()
     limpiar()
-    Ab.RevisarAhora()
-    check(avisoCon("bolsas.porAbrir.abrir") == nil, "avisó lo que ya traías al entrar")
     bolsas[0][2] = objeto(5523, 2, { hasLoot = true })
     Ab.RevisarAhora()
-    local o = avisoCon("bolsas.porAbrir.abrir")
-    check(o ~= nil, "no avisó la almeja nueva")
-    local ac = o and o.acciones and o.acciones[1]
-    check(ac and type(ac.seguro) == "table" and ac.seguro.macrotext == "/use [nocombat] item:5523", "el botón «Abrir» no es seguro con /use item: " .. tostring(ac and ac.seguro and ac.seguro.macrotext))
-    check(o and o.texto:find("×3", 1, true), "no cuenta las 3 almejas: " .. tostring(o and o.texto))
-    -- Abres una (el clic es del juego): vuelve con las que faltan.
-    limpiar()
-    if ac and ac.trasClic then ac.trasClic() end
-    bolsas[0][2] = objeto(5523, 1, { hasLoot = true })
-    Ab.RevisarAhora()
-    check(avisoCon("bolsas.porAbrir.abrir") ~= nil, "tras abrir una no volvió con las que faltan")
+    check(avisoCon("bolsas.porAbrir.abrir") == nil, "avisó la almeja nueva (ahora es una marca)")
+    check(Ab.Marca(0, 1) == "abrir" and Ab.Marca(0, 2) == "abrir", "no marcó las almejas")
+    check((Ab.Pendientes("abrir")[1] or {}).cuantos == 3, "no cuenta las 3 almejas")
     -- Lo que tiene candado no se toca; una casilla bloqueada tampoco.
     bolsas[0][1], bolsas[0][2] = nil, nil
     bolsas[0][3] = objeto(5523, 1, { hasLoot = true, isLocked = true })
@@ -228,22 +218,17 @@ step("93. las recetas: solo las que ya puedes aprender (sin «Ya lo conoces» ni
     end,
   }
   con({ C_Container = CC, C_Item = CI, C_TooltipInfo = TIP }, function()
-    Ab.Base()
     limpiar()
     bolsas[0][4] = objeto(2555)
     cuadros["0:4"] = { { leftText = "Receta: Poción", leftColor = { r = 1, g = 1, b = 1 } }, { leftText = "Requiere Alquimia (50)", leftColor = { r = 1, g = 0.125, b = 0.125 } } }
     bolsas[0][5] = objeto(2556)
     cuadros["0:5"] = { { leftText = "Receta: Elixir" }, { leftText = "Ya lo conoces", leftColor = { r = 1, g = 0.125, b = 0.125 } } }
     Ab.RevisarAhora()
-    check(avisoCon("bolsas.porAbrir.aprender") == nil, "avisó una receta que aún no puedes aprender o que ya conoces")
+    check(Ab.Marca(0, 4) == nil and Ab.Marca(0, 5) == nil, "marcó una receta que aún no puedes aprender o que ya conoces")
     cuadros["0:4"][2].leftColor = { r = 1, g = 1, b = 1 }
-    bolsas[0][4] = nil
     Ab.RevisarAhora()
-    bolsas[0][4] = objeto(2555)
-    Ab.RevisarAhora()
-    local o = avisoCon("bolsas.porAbrir.aprender")
-    check(o ~= nil, "no avisó la receta que ya puedes aprender")
-    check(o and o.acciones[1].seguro.macrotext:find("item:2555", 1, true), "«Aprender» no usa la receta")
+    check(Ab.Marca(0, 4) == "aprender", "no marcó la receta que ya puedes aprender")
+    check(avisoCon("bolsas.porAbrir.aprender") == nil, "avisó la receta (ahora es una marca)")
     -- Sin el cuadro del juego no se adivina.
     bolsas[0][4], bolsas[0][5] = nil, nil
   end)
