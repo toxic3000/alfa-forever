@@ -1,3 +1,4 @@
+-- banco: BANCO_COMPLETAS=1
 -- Prueba de la 1.4.3: Lya y Hoy (agente lya).
 --
 -- Lo que se revisa (docs/PLAN-1.4.3.md):

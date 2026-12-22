@@ -1,3 +1,4 @@
+-- banco: BANCO_COMPLETAS=1
 -- Prueba de la 1.4.0, área «pulido» (mejoras 110 a 121):
 --   110. /alfa con un error de dedo: «¿Quisiste decir…?» sin llenar el chat.
 --   111. /alfa comandos: la ventana con todos los comandos y su buscador.

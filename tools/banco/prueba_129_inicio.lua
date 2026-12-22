@@ -1,3 +1,4 @@
+-- banco: BANCO_COMPLETAS=1
 -- Prueba de la 1.2.9, lo de Hoy (tools/prueba.py la corre con las demás prueba_*.lua):
 --   * «¿Cuánto tiempo tienes?»: el plan para 30 min, 1 h y 2 h (entregar,
 --     tu zona, la mazmorra si cabe, recolectar, tu guía y la entrega del

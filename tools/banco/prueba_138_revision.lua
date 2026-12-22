@@ -248,7 +248,7 @@ end)
 ---------------------------------------------------------------------------
 step("11. Lo urgente no se calla", function()
   N.Visto("Te atacan prueba", "aviso")
-  local r = K.Aviso({ id = "prueba.urgente", titulo = "Te atacan", texto = "prueba", prioridad = 1, importante = "siempre", lya = false })
+  local r = K.Aviso({ id = "prueba.urgente", titulo = "Te atacan", texto = "prueba", donde = "aquí", prioridad = 1, importante = "siempre", lya = false })
   check(r ~= false, "lo urgente se calló por N.YaSeVio")
 end)
 

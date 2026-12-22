@@ -306,8 +306,8 @@ step("Avisos de detalle: los festejos no salen con Alfa sencillo", function()
   Sa.Texto = texto
   K.Aviso = real
   A.Set("bienvenida.modo", modo)
-  check(vistos[1] and vistos[1].detalle == true, "el saludo de la manada no es un aviso de detalle")
-  check(salen[1] == false, "con Alfa sencillo salió el saludo de la manada")
+  -- (1.9.1, 36: va directo a la campanita, sin aviso, también con Alfa completo)
+  check(#vistos == 0 and #salen == 0, "el saludo de la manada salió como aviso")
   -- Los que importan no son de detalle.
   check(real({ titulo = "Prueba", texto = "Un aviso normal." }) ~= false, "un aviso normal no salió")
 end)

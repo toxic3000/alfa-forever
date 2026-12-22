@@ -1,3 +1,4 @@
+-- banco: BANCO_COMPLETAS=1
 -- Prueba de la 1.4.3: 25 mejoras de experiencia (agente uxa).
 --
 -- Áreas: Núcleo (Kit), Bienvenida, Hoy, Lya, Comodidades, Vista y la ventana

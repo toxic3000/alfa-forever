@@ -1,3 +1,4 @@
+-- banco: BANCO_COMPLETAS=1
 -- Prueba de la 1.3.9, área «bandos»:
 --   * la tarjeta del viaje de la flecha (pedido urgente de Toxic): los cuatro
 --     estados (camino, muelle, a bordo, llegando) y los cinco transportes,

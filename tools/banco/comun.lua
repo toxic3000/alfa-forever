@@ -1517,3 +1517,20 @@ if os and os.getenv and os.getenv("BANCO_MAZMORRA_SECRETA") == "1" then
   MAZMORRA_ACTUAL = MAZMORRA_SECRETA({})
   FIRE_EVENT = fire
 end
+
+-- 1.9.1 (40 a 42): «Cómo voy», «Estilo y sonido» y «Mi manada» abren cortas. Las escenas de antes que miran lo que va detrás de
+-- su «Ver» piden la página completa en su cabecera: «-- banco: BANCO_COMPLETAS=1».
+if os.getenv("BANCO_COMPLETAS") then
+  local fuego = FIRE_EVENT
+  function FIRE_EVENT(ev, ...)
+    if ev == "PLAYER_LOGIN" and type(rawget(_G, "AlfaNucleo")) == "table" then
+      local B, M = NS_OF("Alfa_Bienvenida"), NS_OF("Alfa_Manada")
+      if B then B.masResto = true end
+      if M and M.Pagina then M.Pagina.verCompleta = true end
+      local r = { fuego(ev, ...) }
+      if AlfaNucleo.Set and NS_OF("Alfa_Inicio") then AlfaNucleo.Set("inicio", "diaTodo", true) end
+      return unpack(r)
+    end
+    return fuego(ev, ...)
+  end
+end

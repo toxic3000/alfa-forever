@@ -1,3 +1,4 @@
+-- banco: BANCO_COMPLETAS=1
 -- Prueba de la 1.3.3, la entrada en silencio en Hoy, Bolsas y Comercio
 -- (tools/prueba.py la corre con las demás prueba_*.lua):
 --   1. mientras entras, los avisos de Hoy no salen: se guardan para la fila

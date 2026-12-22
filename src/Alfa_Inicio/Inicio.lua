@@ -2365,9 +2365,8 @@ local function llenarCorta()
 	N.Respiro()
 	P.enHora = P.hora:Llenar()
 	P.resto:Llenar()
+	P.AcomodarAbajo() -- (tu orden, lo que ocultaste y, si hay un plan en marcha, ese hasta arriba)
 	for _, id in ipairs({ "alEntrar", "alertas", "paraTi", "clase", "numeros", "revision", "diario", "ajustes" }) do K.Mostrar(P[id], false) end
-	local a = P.abajo
-	P.tablero.Extra.bloques = { a.plan, a.camino, a.hora, a.resto, a.numeros, a.alertas, a.paraTi, a.clase, a.alEntrar, a.revision, a.diario, a.ajustes }
 end
 
 local function llenarTodo()
