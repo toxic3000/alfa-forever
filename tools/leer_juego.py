@@ -28,6 +28,7 @@ from __future__ import annotations
 import datetime
 import pathlib
 import re
+import statistics
 import sys
 
 RAIZ = pathlib.Path(__file__).resolve().parent.parent
@@ -1004,6 +1005,28 @@ def _sin_camino(c: dict) -> list:
     return out
 
 
+def parte_flecha_tiempo(personajes: list) -> list:
+    """1.9.1 (14): lo que la flecha prometió contra lo que tardó (AlfaViaje/Cumple.lua: AlfaCharDB.alfaViaje.cumple de cada
+    personaje, en texto «modo,esperado,dicho,real»). Está en el Alfa.lua del personaje, no en el del Núcleo."""
+    con, sin, veces = [], [], []
+    for r in personajes:
+        d, _ = cargar(pathlib.Path(r).with_name("Alfa.lua"), [])
+        for t in lista(en(tabla(d.get("AlfaCharDB")), "alfaViaje", "cumple")):
+            m = re.fullmatch(r"(?:pie|montado),(\d+),(\d+),(\d+)", str(t))
+            if not m:
+                continue
+            esperado, dicho, real = (int(x) for x in m.groups())
+            if esperado and real:
+                con.append(abs(dicho - real) / real)
+                sin.append(abs(esperado - real) / real)
+                veces.append(real / esperado)
+    if not con:
+        return ["  El tiempo que promete la flecha: nada medido todavía (se cuenta desde la 1.9.1)."]
+    medio = lambda t: statistics.median(t)  # noqa: E731
+    return [f"  El tiempo que promete la flecha: falló un {medio(con) * 100:.0f} % en medio en {cuantos(len(con), 'caminata', 'caminatas')}"
+            f" (sin corregirse, un {medio(sin) * 100:.0f} %; la meta, menos de 20); tardas {medio(veces):.2f} veces lo que tardarías sin detenerte."]
+
+
 def _cuentas(b: dict) -> dict:
     return {str(k): num(tabla(v).get("n")) for k, v in tabla(b).items()}
 
@@ -1180,7 +1203,7 @@ def informe(ruta: pathlib.Path, personajes: list, detalle: bool = False, raiz: p
     def uso():
         t = textos or Textos(raiz)
         return (parte_uso(c, pjs, detalle, raiz, t) + parte_mapa(c, t) + parte_entradas(c) + parte_buscadores(c)
-                + parte_avisos(c, detalle) + parte_flecha(c, t) + parte_equipo(c, pjs))
+                + parte_avisos(c, detalle) + parte_flecha(c, t) + parte_flecha_tiempo(personajes) + parte_equipo(c, pjs))
 
     seccion("7. QUÉ USAS DE ALFA", uso)
     seccion("8. LO QUE PESA LO GUARDADO", parte_peso, todo, de)

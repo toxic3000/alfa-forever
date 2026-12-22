@@ -1109,6 +1109,8 @@ local function caminoNuevo(leg, pc, px, py, tz, ahora)
 	local bu = S.busca
 	local ca = S.camino
 	local puede = not S.sinBuscar
+	-- (1.9.1: su camino ya se tomó y se tiró: no se queda esperando una versión que no llegará)
+	if bu and bu.ver and ca == nil then bu, S.busca = nil, nil end
 	if not bu then
 		if not puede then return end
 		bu = retomarBusca(pc, to, tz, alCambiar) -- (1.9.1, 9)
@@ -1400,6 +1402,7 @@ local function porCamino(leg, pc, px, py)
 	local g = geo
 	S.geoTocada = true
 	g.sigue, g.miraX, g.miraY, g.yardas, g.fuera = ca.sg.sigue, mx, my, yd, fuera
+	if P.Cumple then P.Cumple.Paso(pc, to.wx, to.wy, yd, ahora) end -- (1.9.1, 14: lo prometido contra lo real)
 	-- 1.5.10: aquí adelante se baja (saltar al agua, dejarte caer): la flecha lo dice (avisoCamino en Arrow.lua)
 	local bajas = V.BajadasDe and V.BajadasDe(ca.pts)
 	g.baja = nil
@@ -1735,6 +1738,7 @@ local function directa(t, pc, px, py)
 		if d > r + max(5, r * 0.5) or piso then S.llego = nil end
 	elseif d <= r and not piso then
 		S.llego = t
+		if P.Cumple then P.Cumple.Llego(tc, tx, ty, P.Ahora()) end
 		-- (el repaso sin flecha a la vista no suena: solo avisa que llegaste)
 		if not S.sinBuscar and B.Ajuste and B.Ajuste("nav.arrivalSound") and B.SonidoDelMotor then
 			B.Intentar("flecha.sonidoLlegada", B.SonidoDelMotor, (SOUNDKIT and SOUNDKIT.MAP_PING) or 3175, "SFX", true)

@@ -16,8 +16,10 @@ PRUEBA_AREA("1.8.6 sin camino")
 local format = string.format
 
 JUGADOR_TOXIC()
-local FUERA = { c = 0, wx = -10643, wy = -3986 }       -- Pantano de las Penas, afuera de Stonard
-local STONARD = { c = 0, wx = -10346, wy = -4071, nombre = "Stonard" }
+-- (1.9.1: era «Stonard», que en realidad es el Templo Sumergido: ya tiene camino, buceando. Ahora, Dalaran tras su cúpula y lo de atrás
+-- de la Muralla de Cringris: cerrados de verdad)
+local FUERA = { c = 0, wx = 480, wy = 1520 }       -- Bosque de Argénteos, el Sepulcro
+local CERRADO = { c = 0, wx = 309, wy = 186, z = 43, nombre = "Dalaran" }
 local cam = CAMINANTE({ c = FUERA.c, wx = FUERA.wx, wy = FUERA.wy, fps = 30, vel = VEL_PIE })
 ENTRAR_FIEL({ asentado = true })
 local N = AlfaNucleo
@@ -34,14 +36,14 @@ PASO("un destino sin camino deja de dónde a dónde y por qué", function()
   cam:Poner(FUERA.c, FUERA.wx, FUERA.wy, true)
   cam:Andar(1, "quieto")
   local antes = #lista()
-  cam:Destino(STONARD)
+  cam:Destino(CERRADO)
   cam:Andar(6, "quieto")
   local l = lista()
   local u = l[#l]
   print(format("MIDE [sincamino] %d lugares; el último: mapa %s, de (%s, %s) a (%s, %s), «%s», %s vez/veces", #l, tostring(u and u.c), tostring(u and u.x),
     tostring(u and u.y), tostring(u and u.tx), tostring(u and u.ty), tostring(u and u.motivo), tostring(u and u.n)))
-  REVISA(#l == antes + 1, format("pedir Stonard dejó %d líneas nuevas (debe ser 1)", #l - antes))
-  REVISA(u and u.c == 0 and math.abs(u.tx - STONARD.wx) <= 1 and math.abs(u.ty - STONARD.wy) <= 1 and math.abs(u.x - FUERA.wx) <= 1,
+  REVISA(#l == antes + 1, format("pedir Dalaran dejó %d líneas nuevas (debe ser 1)", #l - antes))
+  REVISA(u and u.c == 0 and math.abs(u.tx - CERRADO.wx) <= 1 and math.abs(u.ty - CERRADO.wy) <= 1 and math.abs(u.x - FUERA.wx) <= 1,
     "la línea no dice de dónde a dónde")
   REVISA(u and u.motivo == "sinCamino" and u.n == 1, "la línea no dice el motivo o las veces")
   local f = V.MedidasFlecha()
@@ -58,16 +60,16 @@ PASO("el mismo lugar otra vez suma una vez; otro lugar, otra línea", function()
   -- (cambiar de destino y volver al mismo, desde unas yardas más allá)
   OLVIDAR_CAMINOS()
   cam:Poner(FUERA.c, FUERA.wx + 12, FUERA.wy + 5, true)
-  cam:Destino(STONARD)
+  cam:Destino(CERRADO)
   cam:Andar(6, "quieto")
   REVISA(#lista() == n0, format("el mismo lugar hizo otra línea (%d -> %d)", n0, #lista()))
   REVISA(lista()[n0] and lista()[n0].n > veces, format("el mismo lugar no sumó la vez (%s -> %s)", tostring(veces), tostring(lista()[n0] and lista()[n0].n)))
-  -- otro lugar de Stonard, muy lejos del primero para la lista (> 40 yd): otra línea
+  -- otro lugar cerrado, lejos del primero para la lista (> 40 yd): otra línea
   OLVIDAR_CAMINOS()
   cam:Poner(FUERA.c, FUERA.wx, FUERA.wy, true)
-  cam:Destino({ c = 0, wx = -10223, wy = -4000, nombre = "Stonard 2" })
+  cam:Destino({ c = 0, wx = -755, wy = 1497, z = 17, nombre = "tras la Muralla" })
   cam:Andar(6, "quieto")
-  print(format("MIDE [sincamino] tras otro lugar de Stonard: %d líneas", #lista()))
+  print(format("MIDE [sincamino] tras otro lugar cerrado: %d líneas", #lista()))
   REVISA(#lista() >= n0 + 1, "otro lugar sin camino no dejó otra línea")
 end)
 

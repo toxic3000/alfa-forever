@@ -16,6 +16,8 @@
 	<Script file="Ruta.lua"/>
 	<Script file="Aprende.lua"/>
 	<Script file="Velocidad.lua"/>
+	<!-- 1.9.1: el tiempo prometido contra el que tardas de verdad (corrige V.Segundos) -->
+	<Script file="Cumple.lua"/>
 	<!-- 1.5.8 (seguidor): cómo sigue la flecha un camino (proyección, mira, vista) -->
 	<Script file="Seguidor.lua"/>
 	<Script file="Seguir.lua"/>
