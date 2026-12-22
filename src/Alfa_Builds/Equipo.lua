@@ -182,6 +182,11 @@ local function puesto(w)
 	return out
 end
 
+-- ¿Entraría en la lista? (llena y con el último igual o mejor, no)
+local function entra(lista, puntos, tope)
+	local ultimo = lista and lista[tope or POR_GRUPO]
+	return not ultimo or puntos > ultimo.puntos
+end
 local function insertar(lista, e, tope)
 	tope = tope or POR_GRUPO
 	local pos = #lista + 1
@@ -322,6 +327,19 @@ local function paso()
 	end
 end
 
+-- 1.9.1 (21): lo barato primero. Antes se armaba el registro completo (con sus tablas) de cada uno de los ~17 000 objetos
+-- del catálogo, y sus fuentes, para quedarse con unos cientos: 78 MB de basura en una sesión del juego de Toxic. Ahora se leen
+-- cinco números de la línea y solo se arma el que pasa. -> false si seguro no sirve
+local function puede(AD, id, t)
+	if not AD.Campos then return true end
+	local calidad, inv, req, ilvl, grupo = AD.Campos("catalogo", id, 3, 4, 5, 6, 13)
+	if not calidad then return true end -- (sin línea o sin calidad: lo dice su registro)
+	if calidad < 2 or calidad > 4 or not grupoDeInv[inv or 0] or AD.GRUPO[grupo or 0] then return false end
+	req, ilvl = req or 0, ilvl or 0
+	if req > 0 then return req <= t.nivel + ADELANTE and req >= t.nivel - ATRAS end
+	return ilvl <= t.nivel + ADELANTE + 2 and ilvl >= t.nivel - ATRAS
+end
+
 trozo = function(t)
 	local Q, AD = Eq(), Datos()
 	local Tr = N.Tarea
@@ -329,7 +347,7 @@ trozo = function(t)
 	for k = t.i + 1, fin do
 		if t.t0 and k > t.i + 1 and k % 5 == 0 and not Tr.Sigue(t.t0) then fin = k - 1 break end
 		local id = t.ids[k]
-		local rec = registro(AD, id)
+		local rec = puede(AD, id, t) and registro(AD, id) or nil
 		if rec and not rec.grupo and grupoDeInv[rec.inv] and (rec.calidad or 0) >= 2 and (rec.calidad or 0) <= 4 then
 			local req = rec.req or 0
 			local cerca
@@ -338,16 +356,19 @@ trozo = function(t)
 			else
 				cerca = (rec.ilvl or 0) <= t.nivel + ADELANTE + 2 and (rec.ilvl or 0) >= t.nivel - ATRAS
 			end
-			-- (solo lo que se consigue: con alguna fuente en los datos)
-			if cerca and AD.FuentesDe(id) and (not t.vale or t.vale(id)) then
+			if cerca then
 				local info = Q.DeRegistro(rec, id)
 				if info then
 					local ok, usable, _, minLevel = pcall(Q.Usable, info)
+					local sale -- (solo lo que se consigue: con alguna fuente en los datos; se mira al final, que es lo que más cuesta)
 					if ok and usable and (minLevel or 0) <= t.nivel + ADELANTE then
 						for _, g in ipairs(grupoDeInv[rec.inv]) do
 							if permitido(t.build, g, rec.inv, t) then
 								local s = puntuar(info, t.w, g.clave == "secundaria")
-								if s and s > 0 then
+								if s and s > 0 and sale ~= false and entra(t.mejores[g.clave], s, t.porGrupo) then
+									if sale == nil then sale = (AD.FuentesDe(id) and (not t.vale or t.vale(id))) and true or false end
+								end
+								if s and s > 0 and sale and entra(t.mejores[g.clave], s, t.porGrupo) then
 									t.mejores[g.clave] = t.mejores[g.clave] or {}
 									insertar(t.mejores[g.clave], { id = id, puntos = s, req = math.max(req, minLevel or 0), calidad = rec.calidad }, t.porGrupo)
 								end

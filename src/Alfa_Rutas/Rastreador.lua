@@ -4666,10 +4666,10 @@ local function armarPronto()
 				N.Despues(0, function()
 					porArmar = false
 					if not F or F:IsShown() ~= Rs.DebeVerse() then revisarVentana() end -- (si alguien ya lo enseñó, ya está pintado)
-				end)
+				end, true)
 			end)
-		end)
-	end)
+		end, true)
+	end, true) -- (1.9.1: en la cola de la entrada, primero que lo demás)
 end
 for _, ev in ipairs({ "PLAYER_ENTERING_WORLD", "PLAYER_REGEN_DISABLED", "PLAYER_REGEN_ENABLED" }) do
 	N.Evento(ev, function(e)
