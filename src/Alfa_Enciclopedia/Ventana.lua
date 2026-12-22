@@ -230,10 +230,10 @@ local function bloqueCabecera(pila)
 			self.Sub:Hide()
 		end
 		y = max(44, y)
-		if self.alfaN > 0 then
+		if (self.alfaN or 0) > 0 then -- (1.9.1, 26: con la ficha por cuadros puede acomodarse antes de llenarse)
 			y = y + ESP.s + 2
 			local ix, iy = 0, y
-			for i = 1, self.alfaN do
+			for i = 1, self.alfaN or 0 do
 				local ch = self.insignias[i]
 				local cw = K.num(ch:GetWidth(), 0)
 				if ix > 0 and ix + cw > w then ix, iy = 0, iy + K.ALTO.insignia + 6 end
@@ -399,7 +399,7 @@ local function bloqueDatos(pila)
 		-- 1.4.0 (83): un dato largo («Druidas Garra Nocturna · Nivel 7») salía
 		-- «Druidas Gar...» en media columna: ese par va solo, a lo ancho.
 		local fila, col = 0, 0
-		for i = 1, self.alfaN do
+		for i = 1, self.alfaN or 0 do
 			local p = self.pares[i]
 			local ew = math.min(K.AnchoTexto(p.E), floor(cw * 0.6))
 			local ancho = K.AnchoTexto(p.V) > cw - ew - ESP.s
@@ -675,7 +675,7 @@ local function bloqueSeccion(pila)
 		self.Seccion:SetPoint("TOPLEFT", self, "TOPLEFT", 0, 0)
 		self.Seccion:SetWidth(w)
 		local y = self.Seccion:Acomodar(w) + ESP.xs
-		for i = 1, self.alfaN do
+		for i = 1, self.alfaN or 0 do
 			local r = self.filas[i]
 			r:ClearAllPoints()
 			r:SetPoint("TOPLEFT", self, "TOPLEFT", 0, -y)
@@ -734,7 +734,7 @@ local function bloqueParrafos(pila)
 		self.Seccion:SetPoint("TOPLEFT", self, "TOPLEFT", 0, 0)
 		self.Seccion:SetWidth(w)
 		local y = self.Seccion:Acomodar(w) + ESP.s
-		for i = 1, self.alfaN do
+		for i = 1, self.alfaN or 0 do
 			local fs = self.textos[i]
 			fs:ClearAllPoints()
 			fs:SetPoint("TOPLEFT", self, "TOPLEFT", 4, -y)

@@ -1,3 +1,4 @@
+-- banco: BANCO_COMPLETAS=1
 -- Prueba de la 1.4.9, paquete C: La Jauría, Lya, Bienvenida, Hoy y Comercio.
 --   Red v   los vuelos y barcos que Alfa aprende salen a tu hermandad (solo
 --           lo que mediste tú, solo por GUILD) y lo de otros vale cuando dos

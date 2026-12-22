@@ -1,3 +1,4 @@
+-- banco: BANCO_COMPLETAS=1
 -- Prueba de la 1.7.9 (interfaz, mejora 65): esconder del menú las páginas que nunca abres.
 --
 -- En 4 días, 8 páginas del menú tenían 0 visitas, y solo existía Sencillo (una lista fija). Ahora, con 7 días medidos

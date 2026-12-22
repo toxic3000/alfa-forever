@@ -16,7 +16,7 @@ PASO("siete botones o menos a la vista", function()
   TIEMPO(1)
   local n = V.BotonesAVista()
   print("botones a la vista: " .. n)
-  REVISA(n >= 4 and n <= 7, "a la vista hay " .. n .. " botones (7 o menos)")
+  REVISA(n >= 2 and n <= 7, "a la vista hay " .. n .. " botones (7 o menos)")
 end)
 
 PASO("lo que se movió sigue a un clic en «Más»", function()

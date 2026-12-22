@@ -6,9 +6,13 @@
 local B = AlfaBase
 B.IndiceFilas = [==[
 dia	inicio.horaMin	Tu tiempo de juego	De 15 minutos a 4 horas.
-manada	manada.compartir	Que la manada vea a mi personaje en el mapa	Quienes usan Alfa y comparten te ven en su mapa, y tú a ellos: zona, posición, nivel y clase, nunca en mazmorras. Va por un canal oculto: no sale en el chat, pero otro addon podría leerlo.
+dia		Tu semana y todo lo demás	Tu clase, tus avisos, tu diario y tus números.
+manada		Tu grupo	No estás en grupo.
+manada	manada.lobosCerca	Avisarme cuando ande cerca alguien con Alfa	Un anuncio corto, para que lo saludes.
+manada		Ver la página completa	Tu clan, tu guarida, lo que compartes y los demás ajustes.
+manada	manada.compartir	Que la manada vea a mi personaje en el mapa	
 manada		Lo que compartes con la manada	
-manada		Compartir con mi hermandad	Tu hermandad solo sabe tu versión de Alfa. Con un clic compartes tu clase y nivel, tu semana y tus logros (nunca dónde estás).
+manada		Compartir con mi hermandad	
 manada	manada.capaGrupo	Tu grupo en el mapa	Tu grupo o banda en el mapa y el minimapa, con el color de su clase.
 manada	manada.capaJauria	La Jauría en el mapa	Los lobos que se dejan ver en el mapa. Un clic en su marca y la flecha te lleva.
 manada	manada.minimapa	También en el minimapa	Las marcas de la manada también en el minimapa, no solo en el mapa del mundo.
@@ -35,7 +39,7 @@ manada	manada.aprendeCompartir	Compartir lo que Alfa aprende	Quién da cada misi
 manada	manada.censo	Lobos con Alfa	Tu versión de Alfa a tu hermandad, para saber quién usa Alfa y quién debe actualizar. Tu nivel y tu zona solo si los compartes.
 manada	manada.bienvenida	Bienvenida a la manada	Una tarjeta al entrar a una hermandad, y otra cuando llega un lobo con Alfa a la tuya, con «Darle la bienvenida».
 manada	manada.semanaLogros	Logros de la semana	Lya festeja cuando tu semana llega a una meta: misiones, peces o lobos ayudados.
-manada		Lobos silenciados	Nadie. Desde la ficha de un lobo eliges «Silenciar sus avisos»; aquí se lo quitas cuando quieras.
+manada		Lobos silenciados	
 manada	manada.vigilar	«Avisarme cuando se conecte»	Clic derecho en un amigo o alguien de tu hermandad y «Avisarme cuando se conecte»: cuando entre, te lo digo con «Susurrar» e «Invitar». También /alfa avisame <nombre>.
 manada	manada.companeros	Recordar con quién cazaste	Alfa recuerda a la gente de tus grupos para volver a invitarla, y te dice quién es cuando te invita alguien con quien ya cazaste.
 manada	manada.encargos	Encargos de oficio	Pregunta quién te fabrica algo y contesta cuando alguien pide lo que sabes hacer (solo lo que coincide, nunca tu lista entera).
@@ -477,16 +481,22 @@ comodidades	comodidades.probador	Mejorar el probador	Enciende los cambios de aba
 comodidades	comodidades.probadorBotones	Botones de objetos	A los lados del modelo, un botón por ranura: un clic oculta esa pieza y otro la vuelve a poner.
 comodidades	comodidades.probadorAnimacion	Control de animación	Abajo del modelo, elige lo que hace tu personaje (caminar, bailar, saludar…) y páusalo.
 comodidades	comodidades.vueloParada	Mostrar la siguiente parada	En un vuelo con escalas, una línea bajo el temporizador dice dónde es la siguiente parada y cuánto falta para llegar. Necesita el temporizador de vuelo encendido.
+bienvenida		Estilo de Alfa	Alfa
+bienvenida	nucleo.letraGrande	Letra más grande	Todo el texto de Alfa, un poco más grande.
+bienvenida	bienvenida.modo	Cómo ves Alfa	Sencillo: todo el menú, con menos ajustes y menos avisos. Completo: todo a la vista.
+bienvenida	nucleo.sonidos	Sonidos de Alfa	Cada aviso suena suave según su tipo. Con «Solo los importantes», lo demás sale callado.
+bienvenida	lya.mostrar	Que Lya te acompañe	Apagada, descansa hasta que la llames.
+bienvenida	bienvenida.anuncios	Anuncios animados	Zonas, barcos, raros y mazmorras, en grande.
+bienvenida		Reportar un error, una mejora o un comentario	Le llega directo al desarrollador de Alfa.
+bienvenida		Más ajustes	Los avisos, la letra, la pantalla, tus atajos, tus copias y la ayuda, por tema.
 bienvenida		¿Cuánto ruido?	Tranquilo (como viene): solo lo urgente, lo que pides y lo que es ahora o nunca. Normal: también los avisos de cada día. Todo: además los avisos al entrar y la plática de Lya. Lo puedes deshacer.
 bienvenida		Alfa ahora habla menos	¿Lo quieres como lo tenías antes de actualizar?
 bienvenida		Cosa por cosa	El aullido, el lobo que te recibe, los anuncios de las zonas y qué partes de Alfa te avisan.
 bienvenida	bienvenida.aullido	Aullido al abrir Alfa	Un aullido de lobo, del propio juego, la primera vez que abres Alfa en cada sesión.
 bienvenida	bienvenida.introSiempre	El lobo te recibe al entrar	La intro del lobo y la luna te da la bienvenida al entrar al juego. Un clic o Esc la saltan.
 bienvenida	bienvenida.introCada	Cuándo te recibe	
-bienvenida	bienvenida.anuncios	Anuncios animados	Zonas, barcos, raros y mazmorras con un anuncio grande y animado, como la intro, en vez de una tarjeta. Cada tipo se elige abajo, en Anuncios.
 bienvenida	nucleo.ligero	Modo ligero	Para computadoras modestas: lo que Alfa revisa en segundo plano va a la mitad de velocidad, Lya se anima más despacio y los anuncios salen como tarjeta, sin animación.
 bienvenida		Escuchar el aullido	Suena ahora, aunque el aullido esté apagado.
-bienvenida	nucleo.sonidos	Sonidos de Alfa	Cada aviso suena suave según su tipo. Con «Solo los importantes», lo demás sale callado.
 bienvenida		No molestar	Con /alfa calma, Alfa no te avisa nada que no sea urgente por 30 min, 1 h o la sesión. También respeta el /dnd del juego. Lo callado queda en tus avisos (la campanita).
 bienvenida	nucleo.callarRepetidos	Callar lo que se repite	
 bienvenida		Avisos callados	Los que se callaron en esta sesión por repetirse.
@@ -508,7 +518,6 @@ bienvenida		Enciclopedia
 bienvenida		Ayudas automáticas	
 bienvenida		Alfa	
 bienvenida		Errores de Alfa	Cuando Alfa atrapa un error suyo, un aviso chico te ofrece reportarlo. Nunca en combate.
-bienvenida	nucleo.letraGrande	Letra más grande	Todo el texto de Alfa un poco más grande, en cada ventana. Se suma al tamaño de Ajustes > Apariencia.
 bienvenida	nucleo.altoContraste	Alto contraste	Texto blanco, fondos opacos y bordes marcados en todas las ventanas de Alfa, en cualquier estilo. Se suma a la letra grande y a los colores para daltonismo.
 bienvenida	nucleo.daltonico	Colores para daltonismo	Lo bueno en azul, los avisos en amarillo y el peligro en naranja, y los perjuicios con colores que se distinguen sin el rojo y el verde.
 bienvenida	nucleo.ayudaTecla	«¿Qué es esto?»	Deja esta tecla abajo y pasa el ratón por cualquier cosa de Alfa: te digo para qué sirve.
@@ -541,14 +550,11 @@ bienvenida	bienvenida.atajosVentana	Atajos de teclado en la ventana	Con la venta
 bienvenida	bienvenida.recordarVentana	Recordar su alto y su lugar	La esquina de abajo a la derecha la hace más alta. Alfa la abre donde la dejaste y del alto que la dejaste.
 bienvenida		La ventana como venía	Vuelve a su alto de siempre, en el centro de la pantalla.
 bienvenida		Tus atajos de Alfa	Todas las teclas de Alfa en un lugar, para cambiarlas ahí mismo. También con /alfa teclas.
-bienvenida	bienvenida.modo	Cómo ves Alfa	Sencillo: todo el menú, con menos ajustes y menos avisos. Completo: todo a la vista.
 bienvenida		Solo lo básico	¿Te abruma? Deja la flecha, tus misiones y tus bolsas, y Alfa se calla lo demás. Nada se borra: lo prendes cuando quieras. También con /alfa basico.
 bienvenida		Modo seguro	
 bienvenida		Tu configuración de Alfa	El idioma, el estilo, lo que Alfa hace sola por ti y La Jauría, con «Cambiar» en cada cosa. También con /alfa bienvenida.
 bienvenida		El recorrido por Alfa	Lya te enseña la ventana de Alfa paso a paso. También con /alfa recorrido.
-bienvenida		Reportar un error, una mejora o un comentario	Cuéntanos qué pasó y dale «Enviar»: le llega directo al desarrollador de Alfa. También con /alfa reportar.
 bienvenida		Revisar Alfa	Busca addons que chocan con Alfa, partes apagadas y ajustes raros, con el arreglo a un clic. También con /alfa diagnostico.
-bienvenida		Más ajustes	El recorrido, el modo seguro, lo básico, revisar Alfa, acomodar la pantalla, pantalla limpia, la ventana, tus atajos y el resto de «Para leer mejor».
 bienvenida		Guardar mi configuración	Guarda cómo tienes Alfa ahora con el nombre de tu personaje, para volver a ella con un clic. Útil si juegas con varios personajes.
 bienvenida		Usar un perfil	Pone los ajustes de un perfil que guardaste. Algunas cosas se ven completas al recargar.
 bienvenida		Borrar un perfil	Quita un perfil que ya no usas. Tus ajustes de ahora no cambian.
@@ -559,7 +565,7 @@ bienvenida		Memoria de Alfa	Cuánta memoria usa cada parte de Alfa ahora, y suel
 bienvenida		Respaldo de tus ajustes	Alfa guarda una copia de tus ajustes y perfiles cada semana y antes de cada actualización. Quedan las últimas 3.
 bienvenida		Errores de Alfa	
 bienvenida		Borrar la lista	Empieza de cero, por ejemplo después de mandar tu reporte.
-bienvenida		Copias, perfiles y errores	Tus perfiles, los respaldos de cada semana y los errores atrapados (ninguno: todo en orden).
+bienvenida		Copias, perfiles y errores	
 bienvenida		Alfa anuncia las zonas	Al llegar a una zona, su nombre en grande con el color de quién es y sus niveles, y el del juego se esconde para que no salgan dos. Nunca en grifo ni en combate.
 bienvenida	anuncios.zonaSoloNueva	Solo la primera vez	El anuncio grande sale la primera vez que pisas una zona; después, el nombre que pone el juego. Las peligrosas, siempre.
 bienvenida		Los rincones de cada zona	Al pasar a un pueblo, una mina o un lago, su nombre. Cada uno una vez cada 10 minutos.

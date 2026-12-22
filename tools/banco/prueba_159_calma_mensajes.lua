@@ -1,3 +1,4 @@
+-- banco: BANCO_COMPLETAS=1
 -- Prueba de la 1.5.9 (calma): Alfa habla menos («hay muchos mensajes»).
 -- 1.8.3 (48): esta escena arma a propósito un aviso importante sin botón («Tres») para ver que sale; lo que nunca debe pasar no lo juzga.
 -- banco: BANCO_NUNCA=aviso

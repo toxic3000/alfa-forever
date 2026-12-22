@@ -1,3 +1,4 @@
+-- banco: BANCO_COMPLETAS=1
 -- banco: BANCO_FIEL=1
 -- Prueba de la 1.5.9 (menu): la portada (Inicio), Mis misiones y Mis oficios.
 --

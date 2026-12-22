@@ -1,3 +1,4 @@
+-- banco: BANCO_COMPLETAS=1
 -- Prueba de la 1.8.9 (paginas): Inicio (portada, SIN la franja del lobo) y «Cómo voy» con menos botones.
 --
 -- Datos de su juego: Inicio 9 botones y «Cómo voy» 19 que nunca tocó.
@@ -57,7 +58,7 @@ PASO("I2: «Cómo voy» plegado trae un solo renglón de ajustes", function()
   REVISA(not tiene(e, "Acomodar"), "«Acomodar «Cómo voy»» se ve plegado")
   REVISA(not tiene(e, "Lugares de"), "«Lugares de Llévame a…» se ve plegado")
   local n = 0
-  for _, t in ipairs(e) do if not t:find("^Volver a mostrar") then n = n + 1 end end -- (el pie de lo que descartaste no cuenta)
+  for _, t in ipairs(e) do if not t:find("^Volver a mostrar") and not t:find("Ver menos", 1, true) then n = n + 1 end end -- (el pie de lo que descartaste no cuenta; ni «Ver menos», 1.9.1: la vuelve corta)
   REVISA(n <= 16, "Cómo voy trae " .. n .. " botones (16 o menos)")
 end)
 

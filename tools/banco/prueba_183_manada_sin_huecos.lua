@@ -1,3 +1,4 @@
+-- banco: BANCO_COMPLETAS=1
 -- Prueba de la 1.8.3 (frente compañía, mejora 27): Mi manada sin huecos.
 --
 -- Nadie más de la hermandad de Toxic tiene Alfa: en «Mi manada» había 16 botones a la vista que no hacen nada sin

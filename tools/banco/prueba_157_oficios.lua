@@ -202,6 +202,7 @@ PASO("P5f: el zoom en su tope va apagado y «Centrar en mí» dice algo", functi
   V.Abrir()
   TIEMPO(2)
   local mapa = rawget(_G, "AlfaMundoMapa")
+  if mapa and V.Asomar then mapa.Cabecera.IsMouseOver = function() return true end TIEMPO(1) end -- (1.9.1, 43: salen al acercar el ratón)
   local menos = botonCon("\226\128\147", mapa)
   REVISA(menos ~= nil, "no hay «–» en el mapa de Alfa")
   if not menos then return end

@@ -1,3 +1,4 @@
+-- banco: BANCO_COMPLETAS=1
 -- Prueba de la 1.7.9 (interfaz, mejora 64): «Mi manada» compacta cuando nadie más usa Alfa.
 --
 -- Toxic: nadie más con Alfa entre 22 conectados; en Mi manada solo tocó «Seguir», y las guaridas, el llamado y

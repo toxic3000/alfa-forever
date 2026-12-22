@@ -297,7 +297,8 @@ step("76: ocultar y reordenar las partes de Hoy, y volver al de fábrica", funct
   local f = abrirHoy()
   check(P.camino and not P.camino:IsShown(), "«Camino al 60» oculto sigue en Hoy")
   local orden = P.tablero.Extra.bloques
-  check(orden[#orden].b == P.ajustes, "los ajustes de tus avisos no quedaron al final")
+  -- (1.9.1, 40: después va solo el renglón de «Ver menos»)
+  check(orden[#orden].b == P.resto and orden[#orden - 1].b == P.ajustes, "los ajustes de tus avisos no quedaron al final")
   Ac.Abrir() RUN_TIMERS(1)
   local w = rawget(_G, "AlfaHoyAcomodo")
   check(w and w:IsShown(), "no se abrió «Acomodar Hoy»")

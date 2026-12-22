@@ -363,6 +363,9 @@ end
 local function llenar()
 	local d = leer()
 	Po.firma = d.firma
+	Po.vamosDe = d.vamos
+	ui.numeros.bajo = false
+	K.Mostrar(ui.numeros, true)
 	N.Respiro()
 	P.franja:Llenar()
 	N.Respiro()
@@ -482,6 +485,37 @@ function Po.Construir(view)
 	end }), { espacio = ESP.xs })
 	ui.urgentes = t:AgregarBloque(K.Rejilla(x, { min = 340, gap = ESP.s }), { espacio = ESP.m })
 	P.franja = t:AgregarBloque(P.NuevaFranja(x), { espacio = ESP.m })
+	-- 1.9.1 (40): todo cabe sin bajar. Si va llena (un destino marcado, algo urgente, la montura), primero se va «Descansado»
+	-- (ya lo dice la barra de arriba), luego los tres números quedan en un renglón y, si aún no cabe, esperan.
+	local acomodar = t.Acomodar
+	local pasos = {
+		function()
+			local v = Po.vamosDe or {}
+			for i, x in ipairs(v) do
+				if x.clave == "descanso" then
+					table.remove(v, i)
+					ui.vamos:Poner(v)
+					K.Mostrar(ui.vamos, #v > 0)
+					return true
+				end
+			end
+		end,
+		function()
+			if ui.numeros.bajo or not ui.numeros:IsShown() then return end
+			ui.numeros.bajo = true
+			ui.numeros:Llenar()
+			return true
+		end,
+		function() K.Mostrar(ui.numeros, false) return true end,
+	}
+	function t:Acomodar(ancho)
+		local alto = acomodar(self, ancho)
+		for _, paso in ipairs(pasos) do
+			if (N.AltoPagina and N.AltoPagina() or alto) >= alto then break end
+			if paso() then alto = acomodar(self, ancho) end
+		end
+		return alto
+	end
 	K.EnPagina(view, t, function()
 		llenar()
 		-- (la ventana crea la vista ya visible: su primer OnShow no llega)

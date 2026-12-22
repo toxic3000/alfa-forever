@@ -1,3 +1,4 @@
+-- banco: BANCO_COMPLETAS=1
 -- Prueba de la 1.7.9 (interfaz, mejora 67): «Estilo y sonido» más corta.
 --
 -- La página enseñaba siempre tus perfiles, los respaldos y los errores atrapados: 25 botones sin un clic en dos
@@ -61,6 +62,15 @@ PASO("plegada de entrada: la página es más corta", function()
   REVISA(seVe(filaDe(v, "Guardar mi configuración")) and seVe(filaDe(v, "Respaldo de tus ajustes")) and seVe(filaDe(v, "Errores de Alfa")),
     "«Más» no despliega perfiles, respaldos y errores")
   REVISA(fila.Control.Texto:GetText() == "Menos", "abierta, el botón no dice «Menos»: " .. tostring(fila.Control.Texto:GetText()))
+  -- (1.9.1, 41: de entrada van plegados todos los ajustes, no solo estos: así la ve quien la abre)
+  local MB = NS_OF("Alfa_Bienvenida")
+  MB.masResto = false
+  N.RehacerPagina(v)
+  RUN_TIMERS(1)
+  plegada = v:GetHeight()
+  MB.masResto = true
+  N.RehacerPagina(v)
+  RUN_TIMERS(1)
   print(string.format("PRUEBA: alto de Estilo y sonido: %d plegada, %d abierta (%d %% menos)", plegada, abierta,
     math.floor((1 - plegada / abierta) * 100 + 0.5)))
   -- (la ficha de la mejora pedía 40 %: en el banco la página mide más de lo que se calculó; lo plegado son ~900 de alto)

@@ -1573,11 +1573,11 @@ local function numeros(deInicio) -- (deInicio: 1.9.1, 40: solo los tres de la po
 		local d = Sb and Sb.Datos()
 		local subir = d and d.segundos or e.subir
 		local ayuda = { format(L["Te faltan %s XP para el nivel %d"], miles(e.falta), (e.nivel or 1) + 1) }
-		if d and d.listas > 0 and d.listasXP > 0 then
+		if d and (d.listas or 0) > 0 and (d.listasXP or 0) > 0 then
 			ayuda[#ayuda + 1] = d.listas == 1 and format(L["Tu misión lista da unos %s XP"], miles(d.listasXP))
 				or format(L["Tus %d misiones listas dan unos %s XP"], d.listas, miles(d.listasXP))
 		end
-		local desc = Sb and Sb.Descanso(d)
+		local desc = Sb and d and d.siguiente and Sb.Descanso(d)
 		if desc then ayuda[#ayuda + 1] = desc end
 		-- 1.4.3 (UX-A16): con «—» dice por qué y cuándo sale (igual que «XP por hora»).
 		if not subir then ayuda[#ayuda + 1] = L["El tiempo sale cuando Alfa conoce tu ritmo: gana un poco de XP."] end
@@ -1657,10 +1657,19 @@ end
 function P.NuevosNumerosInicio(padre)
 	local b = K.Pila(padre, { espacio = ESP.m })
 	b.Rejilla = b:Agregar(K.Rejilla(b, { min = 200, gap = ESP.s }))
-	function b:Llenar() llenar(self.Rejilla, numeros(true)) end
+	-- (bajo: en un solo renglón, cuando la portada va llena: Portada.lua; lo que decía el texto queda en la ayuda)
+	local function datos()
+		local lista = numeros(true)
+		if b.bajo then
+			for _, t in ipairs(lista) do t.ayuda, t.texto = t.texto .. (t.ayuda and ("\n" .. t.ayuda) or ""), nil end
+		end
+		return lista
+	end
+	function b:Llenar() llenar(self.Rejilla, datos()) end
 	-- (el valor cambia solo, sin acomodar la página; con otra cantidad de tarjetas, true)
 	function b:Repintar()
-		local lista = numeros(true)
+		if not self:IsShown() then return end
+		local lista = datos()
 		if #lista ~= #self.Rejilla.elementos then return true end
 		llenar(self.Rejilla, lista)
 		if self.alfaAncho then self.Rejilla:Acomodar(self.alfaAncho) end

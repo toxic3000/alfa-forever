@@ -2282,6 +2282,7 @@ end
 local function llenar(ui)
 	local t = ui.tablero
 	local gente = P.Ordenar(M.Gente.Manada())
+	P.LobosCenso() -- (al llenar, la cuenta es la de ahora: con ella decide si va corta)
 	if P.Corta(gente) then return llenarCorta(ui) end
 	for _, b in ipairs(ui.bloques) do K.Mostrar(b, b ~= ui.corto) end
 	t:SetAccion(accion(ui, gente))
