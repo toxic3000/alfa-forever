@@ -40,7 +40,8 @@ import time
 
 RAIZ = pathlib.Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(RAIZ / "tools"))
-from sitio import sitio  # noqa: E402
+from sitio import media_maquina, sitio  # noqa: E402
+media_maquina()
 SITE = sitio(RAIZ)
 # Lo que el juego carga al entrar (lo demás, a pedido). 1.5.0: sin los paquetes del
 # motor de Polestar; el catálogo de las guías de Alfa (Alfa_Guias) sí carga al entrar.
@@ -339,7 +340,22 @@ def mazmorra_fiel_lineas(escena: str, salida: list, cortado) -> list:
             + [f"AVISO MAZMORRA FIEL: {_limpia(m)} (aceptada en tools/mazmorra_fiel.json)" for m in malas[:3]] + ["errors: 0"])
 
 
-def _escena_sola(escena: str) -> tuple:
+PARTES_CUENTAS = 4  # 1.9.1 (49): las cuentas viejas, en 4 trozos que corren a la vez (en fila eran unos 20 minutos)
+
+
+class Junta:
+    """Varios trozos de una escena como si fuera una: .result() -> (todas las salidas, el primer corte)."""
+
+    def __init__(self, futuros):
+        self.futuros = futuros
+
+    def result(self):
+        partes = [f.result() for f in self.futuros]
+        return [l for s, _ in partes for l in s], next((c for _, c in partes if c), None)
+
+
+def _escena_sola(escena: str, parte: tuple | None = None) -> tuple:
+    """`parte` = (k, n), k desde 0: solo las cuentas k, k + n, k + 2n... (prueba_149_cuentas.lua). Sin ella, todas."""
     if escena == "prueba_ajustes.lua":
         # Dos corridas con las mismas variables guardadas: como un /reload (1.1.9).
         # 1.4.3: el archivo es de esta corrida (otra prueba a la vez no lo pisa).
@@ -389,7 +405,8 @@ def _escena_sola(escena: str) -> tuple:
             except Exception as e:  # noqa: BLE001
                 armadas = []
                 salida.append(f"ERROR cuentas por versión: {e}")
-            for c in cuentas + armadas:
+            todas = cuentas + armadas
+            for c in (todas[parte[0]::parte[1]] if parte else todas):
                 archivo = carpeta / c.name
                 if c.parent != carpeta / "armadas":
                     shutil.copyfile(c, archivo)
@@ -1251,7 +1268,11 @@ def main() -> int:
     # 1.7.2 (49): todo en una sola fila de trabajos, lo más largo primero: las escenas, los guardianes (antes, uno tras
     # otro al final: 5 minutos con la PC ocupada), las lenguas y la serie 1.5.0 (antes, al final y con su propia fila).
     with ThreadPoolExecutor(max_workers=hilos()) as pool:
-        futuro_escena = {e: pool.submit(_escena, e) for e in orden if e in LARGAS}
+        def lanzar(e):
+            if e == "prueba_149_cuentas.lua":
+                return Junta([pool.submit(_escena_sola, e, (k, PARTES_CUENTAS)) for k in range(PARTES_CUENTAS)])
+            return pool.submit(_escena, e)
+        futuro_escena = {e: lanzar(e) for e in orden if e in LARGAS}
         futuro_guardian = {n: pool.submit(guardian, n) for n in GUARDIANES_LARGOS}
         futuro_serie = {n: [(fn, pool.submit(fn)) for fn in fns] for n, (_, fns) in serie.items()}
         futuro_escena.update({e: pool.submit(_escena, e) for e in orden if e not in LARGAS})

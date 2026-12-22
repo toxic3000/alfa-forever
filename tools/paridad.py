@@ -42,7 +42,8 @@ from concurrent.futures import ThreadPoolExecutor
 
 RAIZ = pathlib.Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(RAIZ / "tools"))
-from sitio import sitio  # noqa: E402
+from sitio import media_maquina, sitio  # noqa: E402
+media_maquina()
 SITE = sitio(RAIZ)
 BANCO = RAIZ / "tools" / "banco"
 BASE = RAIZ / "dist-paridad"

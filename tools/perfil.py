@@ -11,7 +11,8 @@ import sys
 
 RAIZ = pathlib.Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(RAIZ / "tools"))
-from sitio import sitio  # noqa: E402
+from sitio import media_maquina, sitio  # noqa: E402
+media_maquina()
 SITE = sitio(RAIZ)
 DIST = pathlib.Path(os.environ.get("ALFA_DIST") or RAIZ / "dist")
 

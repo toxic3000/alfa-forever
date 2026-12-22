@@ -58,7 +58,7 @@ def azar_flecha(trozos=4, por=50):
 # 1.9.0: con --rapida, una sola corrida de 6 partidas de la primera
 _rapida_flecha = [{"escena": "prueba_182_azar_flecha.lua", "entorno": {"BANCO_AZAR": "1-6"}, "casos": 6, "etiqueta": "semillas 1-6"}]
 bat("flecha", "1.8.2", "La flecha, partidas al azar (misiones, zonas, barcos, vuelos, /reload, peleas)", "partidas", "motor/Viaje",
-    azar_flecha(3, 50), None)
+    azar_flecha(6, 25), None)
 B[-1]["rapida_corridas"] = _rapida_flecha
 bat("nunca", "1.8.3", "Lo que nunca debe pasar (las reglas de nunca.lua, probadas con cosas puestas a propósito)", "reglas", "motor/Base",
     [("prueba_183_nunca.lua", {}, 11, "las reglas"), ("prueba_190_nunca.lua", {}, 1, "la regla nueva")], [0, 1])
@@ -74,9 +74,9 @@ bat("misiones", "1.8.5", "100 misiones de Forever al azar y el registro lleno", 
     + [("prueba_185_registro_lleno.lua", {}, 25, "25 de 25")], [0, 7])
 bat("ciudades", "1.8.6", "La flecha en las ciudades y 500 destinos por continente", "destinos", "motor/Viaje",
     [("prueba_186_ciudades.lua", {}, 442, "3 ciudades, cada PNJ")]
-    + [("prueba_186_destinos_azar.lua", {"BANCO_AZAR": s}, 1000, f"semilla {s}") for s in ("186", "1", "2")]
+    + [("prueba_186_destinos_azar.lua", {"BANCO_AZAR": s, "BANCO_DESTINOS": "250"}, 500, f"semilla {s}") for s in ("186", "1", "2", "3", "4", "5")]
     + [("prueba_186_caminatas.lua", {"BANCO_AZAR": s}, 30, f"semilla {s}") for s in ("7", "42", "186")],
-    [0, 1, 5])
+    [0, 1, 8])
 B[-1]["rapida_entorno"] = {"prueba_186_destinos_azar.lua": {"BANCO_DESTINOS": "150"}}
 bat("bolsas", "1.8.7", "Bolsas llenas, banco con 200 objetos, subasta con 200 y el correo que vence", "objetos", "Alfa_Bolsas",
     [("prueba_187_bateria_bolsas_llenas.lua", {}, 80, "5 bolsas llenas y un saqueo"), ("prueba_187_bateria_banco_200.lua", {}, 280, "banco con 200"),
@@ -89,7 +89,8 @@ bat("grupo", "1.8.8", "El grupo de 5, las tiradas del botín (60 al azar) y una 
                                                               ({"BANCO_PELEA": "azar"}, "con peleas al azar"))]
     + [("prueba_188_tiradas_banda.lua", {}, 40, "banda de 40")], [0, 1, 5, 8])
 bat("cuentas", "1.8.9", "16 cuentas viejas (de la 1.4.6 a hoy) que entran y juegan, y 513 ajustes de ida y vuelta", "cuentas y ajustes", "Alfa_Nucleo",
-    [("prueba_149_cuentas.lua", {}, 16, "16 cuentas, dos fases"), ("prueba_189_ajustes_todos.lua", {}, 513, "513 ajustes, dos fases")], [1])
+    [("prueba_149_cuentas.lua", {"PARTE": f"{k}/4"}, 4, f"cuentas, trozo {k + 1} de 4") for k in range(4)]
+    + [("prueba_189_ajustes_todos.lua", {}, 513, "513 ajustes, dos fases")], [4])
 bat("dia", "1.9.0", "La corrida larga: un día de juego con todo prendido (4 días, un /reload, 2 días más)", "días", "Alfa_Nucleo",
     [("prueba_190_dia_largo.lua", {}, 6, "4 + 2 días"), ("prueba_190_dia_largo.lua", {"BANCO_SECRETOS": "azar", "BANCO_DIA_DIAS": "4", "BANCO_RECARGA": "1"}, 4, "secretos al azar"),
      ("prueba_190_dia_largo.lua", {"BANCO_PELEA": "azar", "BANCO_DIA_DIAS": "4", "BANCO_RECARGA": "1"}, 4, "peleas al azar")], [0])
@@ -166,7 +167,9 @@ def correr_trabajo(prueba, t: dict) -> dict:
                 "medidas": []}
     parpadeos = 0
     while True:
-        if esp in ("prueba_189_ajustes_todos.lua", "prueba_149_cuentas.lua") and not t["entorno"]:
+        if t["entorno"].get("PARTE"):
+            salida, cortado = prueba._escena_sola(esp, tuple(int(n) for n in t["entorno"]["PARTE"].split("/")))
+        elif esp in ("prueba_189_ajustes_todos.lua", "prueba_149_cuentas.lua") and not t["entorno"]:
             salida, cortado = prueba._escena_sola(esp)
         else:
             salida, cortado = prueba.correr(esp, t["entorno"] or None)
