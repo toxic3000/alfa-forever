@@ -231,6 +231,9 @@ end
 -- vez que abrías Alfa): se piden un momento después, fuera de combate, y Hoy se
 -- rehace al llegar (ALFA_DATOS_LISTOS, Inicio.lua).
 local pidioDatos = false
+-- (1.9.1: la cuenta puede seguir en otro cuadro; si en medio pasó algo que la cambia, no se guarda)
+local genReco = 0
+local function olvidarReco() V.memoRecomendada, genReco = nil, genReco + 1 end
 V.Recomendada = function()
 	local AD = rawget(_G, "AlfaDatos")
 	if type(AD) == "table" and type(AD.Listo) == "function" and not AD.Listo() then
@@ -270,21 +273,21 @@ V.Recomendada = function()
 	if m and m.nivel == nivel and m.lado == lado and m.aqui == aqui and m.mapa == mapa and ahora - m.t < 10 then
 		return m.d, m.modo, m.mejoras
 	end
-	local faltan = {}
+	local faltan, gen = {}, genReco
 	local d, modo, mejoras = recomendada(D.Lista(), nivel, lado, faltan)
-	V.memoRecomendada = { nivel = nivel, lado = lado, aqui = aqui, mapa = mapa, t = ahora, d = d, modo = modo, mejoras = mejoras }
+	if gen == genReco then V.memoRecomendada = { nivel = nivel, lado = lado, aqui = aqui, mapa = mapa, t = ahora, d = d, modo = modo, mejoras = mejoras } end
 	-- 1.7.7 (35): las que aún no tienen su cuenta, después, fuera de combate y en pedazos (nunca en este cuadro).
 	if #faltan > 0 and M.ParaMi and M.ParaMi.PrepararCuentas and N.Una then
 		N.Una("mazmorras.cuentasRecomendada", 2.6, --[[1.8.8: su turno]] function() M.ParaMi.PrepararCuentas(faltan) end, { fueraDeCombate = true })
 	end
 	return d, modo, mejoras
 end
-N.Escuchar("ALFA_MAZMORRAS_CUENTAS", function() V.memoRecomendada = nil end)
+N.Escuchar("ALFA_MAZMORRAS_CUENTAS", olvidarReco)
 -- (lo que cambia la respuesta la olvida al momento)
 for _, ev in ipairs({ "QUEST_ACCEPTED", "QUEST_REMOVED", "QUEST_TURNED_IN", "PLAYER_LEVEL_UP", "ZONE_CHANGED_NEW_AREA", "PLAYER_ENTERING_WORLD" }) do
-	N.Evento(ev, function() V.memoRecomendada = nil end)
+	N.Evento(ev, olvidarReco)
 end
-N.Escuchar("ALFA_DATOS_LISTOS", function() V.memoRecomendada = nil end)
+N.Escuchar("ALFA_DATOS_LISTOS", olvidarReco)
 
 ---------------------------------------------------------------------------
 -- Tarjetas de mazmorra
@@ -1218,6 +1221,10 @@ local function llenarMazmorra(p)
 	D.RevisarMisiones(key)
 	local e = P.Estado(key)
 	local jefes = D.Jefes(key)
+	-- (1.9.1: en pelea no se cargan los consejos: al salir, la página se llena otra vez con ellos)
+	if jefes.sinConsejos and InCombatLockdown and InCombatLockdown() then
+		N.FueraDeCombate("mazmorras.consejos", function() V.RefrescarPronto() end)
+	end
 	local v, total = D.Cuenta(key)
 	local h = D.Hecha(key)
 	-- Cabecera

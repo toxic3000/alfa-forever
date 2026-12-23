@@ -48,6 +48,37 @@ PASO("y la idea de la mazmorra sigue saliendo", function()
   REVISA(hay and #hay.metas >= 4, "«Preparar la mazmorra» con sus metas")
 end)
 
+PASO("si algo cambia a media cuenta de la mazmorra, la respuesta vieja no se guarda", function()
+  local V = NS_OF("Alfa_Mazmorras").V
+  V.memoRecomendada = nil
+  local r, una = N.Respiro, false
+  N.Respiro = function(...) if not una then una = true FIRE_EVENT("QUEST_ACCEPTED", 1) end return r(...) end
+  AlfaMazmorras.Recomendada()
+  N.Respiro = r
+  REVISA(una, "la cuenta pasó por un respiro")
+  REVISA(V.memoRecomendada == nil, "se guardó la cuenta que empezó antes del cambio")
+  AlfaMazmorras.Recomendada()
+  REVISA(V.memoRecomendada ~= nil, "la siguiente sí se guarda")
+end)
+
+PASO("abrir una mazmorra en plena pelea: al salir, sus consejos llegan solos", function()
+  local Mz = NS_OF("Alfa_Mazmorras")
+  local key = AlfaMazmorras.Recomendada().key
+  local icl, uac, pelea = InCombatLockdown, UnitAffectingCombat, true
+  InCombatLockdown = function() return pelea end
+  UnitAffectingCombat = function() return pelea end
+  FIRE_EVENT("PLAYER_REGEN_DISABLED")
+  AlfaMazmorras.Abrir(key, "jefes")
+  CUADROS_JUEGO(15, 10) -- (que se asiente: los nombres que llegan también repintan)
+  REVISA(not cargo.Alfa_Mazmorras_Consejos, "en pelea no se carga nada")
+  REVISA(Mz.V.Visible(), "la página de la mazmorra está a la vista")
+  pelea = false
+  FIRE_EVENT("PLAYER_REGEN_ENABLED")
+  CUADROS_JUEGO(0.5, 30)
+  InCombatLockdown, UnitAffectingCombat = icl, uac
+  REVISA(cargo.Alfa_Mazmorras_Consejos, "al salir de la pelea la página se llenó otra vez con los consejos")
+end)
+
 PASO("quien sí quiere los consejos los recibe después de contar", function()
   local D = NS_OF("Alfa_Mazmorras").D
   local key = AlfaMazmorras.Recomendada().key
