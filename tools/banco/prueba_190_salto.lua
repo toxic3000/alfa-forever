@@ -188,3 +188,4 @@ PASO("7. «Ver todo lo nuevo» desde el resumen despliega las versiones de antes
 end)
 
 print("SALTO listo")
+PRUEBA_FIN()
