@@ -30,6 +30,9 @@ import sys
 
 RAIZ = pathlib.Path(__file__).resolve().parent.parent
 DOCS = RAIZ / "referencia" / "wow-ui-source" / "Interface" / "AddOns" / "Blizzard_APIDocumentationGenerated"
+# (en una copia de trabajo de git, .claude/worktrees/<nombre>, la referencia esta en la carpeta principal)
+if not DOCS.is_dir() and RAIZ.parent.name == "worktrees":
+    DOCS = RAIZ.parents[2] / DOCS.relative_to(RAIZ)
 LISTA = RAIZ / "tools" / "restringidas.json"
 CARPETAS = ("src", "motor")
 POR_REVISAR = "por revisar"
