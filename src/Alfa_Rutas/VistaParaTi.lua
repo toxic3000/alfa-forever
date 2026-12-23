@@ -260,11 +260,11 @@ local function listaParaTi(p)
 	function l:Llenar(datos)
 		self.datos = datos
 		for i, d in ipairs(datos) do
+			N.Respiro() -- (1.9.1: antes de mirar si ya existe; el que había no para mientras se llena, y salían todos de un jalón)
 			local f = self.filas[i]
 			if not f then
 				f = filaParaTi(self)
 				self.filas[i] = f
-				N.Respiro(true)
 			end
 			d.ultima = i == #datos
 			f:Set(d)

@@ -180,6 +180,7 @@ local function recomendada(lista, nivel, lado, faltan)
 	for _, tipo in ipairs({ "dungeon", "raid" }) do
 		local cand = {}
 		for _, d in ipairs(lista) do
+			N.Respiro() -- (1.9.1: Planes la pide al abrirse: 20 ms de un jalón en el juego)
 			if d.kind == tipo and paraTuNivel(d, nivel, lado) then cand[#cand + 1] = { d = d, p = puntaje(d, nivel, cerca) } end
 		end
 		if #cand > 0 then
@@ -190,6 +191,7 @@ local function recomendada(lista, nivel, lado, faltan)
 				-- 1.5.0 (paridad con la 1.4.6): solo entre las que te quedan a tu nivel (a 2 de su
 				-- mejor nivel o menos). Con los datos de Alfa, las Cuevas de los Lamentos (mejor a 20)
 				-- ganaban a nivel 23 al Castillo de Colmillo Oscuro (mejor a 23) por 6 misiones.
+				N.Respiro()
 				local d = cand[i].d
 				local best = mejorNivel(d.key) or floor(((d.minLevel or 1) + (d.maxLevel or d.minLevel or 60)) / 2)
 				if abs(best - nivel) <= 2 then
@@ -506,6 +508,7 @@ local function llenarInicio(t)
 	local alFinal = {}
 	for _, x in ipairs(lista) do
 		if rangoDe(x) == estado.rango then
+			N.Respiro()
 			local dt = datosTarjeta(x, nivel, lado)
 			if enemiga(x.key) then alFinal[#alFinal + 1] = dt else datos[#datos + 1] = dt end
 		end

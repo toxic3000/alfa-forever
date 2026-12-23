@@ -1437,7 +1437,7 @@ end
 function D.CuentaSiempre(key)
 	local v, total = 0, 0
 	local t = prog().jefes[key]
-	local jefes = D.Jefes(key)
+	local jefes = D.Jefes(key, true) -- (1.9.1: contar no pide los consejos: abrir Planes cargaba su paquete)
 	if #jefes == 0 then
 		local e = cuenta().entradas[key]
 		total = totalAprendido(key) or (e and e.jefes) or 0

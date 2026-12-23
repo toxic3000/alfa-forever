@@ -1237,7 +1237,7 @@ local PLANTILLAS = {
 		texto = L["Reparar, comida y bebida, tu grupo y su entrada."],
 		metas = function()
 			local AM = AlfaMazmorras
-			local reco = AM and AM.Recomendada and llamar(AM.Recomendada)
+			local reco = AM and AM.Recomendada and select(2, N.LlamarCediendo(AM.Recomendada))
 			local e = reco and reco.key and M.BD.EntradaMazmorra(reco.key)
 			if not (e and e.map and e.x and e.y) then return nil end
 			local nombre = reco.nombre or "?"
@@ -1329,7 +1329,9 @@ function Pl.Plantillas()
 	for _, p in ipairs(PLANTILLAS) do
 		N.Respiro() -- (1.9.1: la de mazmorras carga un paquete: cada una puede ir en otro cuadro)
 		-- (1.5.9: cada una dice lo tuyo: cuánto te falta, dónde y en cuánto)
-		local ok, metas, texto = N.Intentar("rutas.plantilla." .. p.clave, p.metas)
+		-- (1.9.1: mientras la página se arma, la de mazmorras puede soltar el cuadro a medias; un pcall no la deja)
+		local ok, metas, texto = N.LlamarCediendo(p.metas)
+		if not ok then N.Intentar("rutas.plantilla." .. p.clave, error, metas, 0) end
 		if ok and type(metas) == "table" and #metas > 0 then
 			out[#out + 1] = { clave = p.clave, nombre = p.nombre, texto = texto or p.texto, icono = p.icono, metas = metas }
 		end

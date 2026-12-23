@@ -159,6 +159,7 @@ end
 function Pu.Tarjetas()
 	local out = {}
 	for _, f in ipairs({ Pu.Vendo, Pu.Compro, Pu.Oro }) do
+		N.Respiro() -- (1.9.1: las tres juntas, 20 ms la primera vez)
 		local d = llamar(f)
 		if type(d) == "table" then out[#out + 1] = d end
 	end
