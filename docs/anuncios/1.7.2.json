@@ -21,10 +21,6 @@
       ],
       "llamada": {
         "texto": "Tu ruta, con un clic",
-        "globo": [
-          838,
-          626
-        ],
         "boton": "Empezar",
         "captura": 0
       },
@@ -67,10 +63,6 @@
       ],
       "llamada": {
         "texto": "Todos, sin acercarte",
-        "globo": [
-          505,
-          232
-        ],
         "boton": "Ver todo",
         "captura": 0
       },

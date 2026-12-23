@@ -64,7 +64,6 @@
    ],
    "llamada": {
     "texto": "Te lleva al mejor lugar",
-    "globo": [790, 509],
     "boton": "Llévame",
     "captura": 0
    },
