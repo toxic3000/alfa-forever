@@ -212,6 +212,14 @@ Ln.PUNTOS = {
 	{ version = "1.9.0", icono = "ic-lobo", texto = "Si te pierdes varias versiones, te cuento solo lo más importante de una vez, y tus bolsas abren sin dar tirón.", peso = 7 },
 	-- 1.8.7: lo nuevo para ti.
 	{ version = "1.8.7", icono = "ic-oro", texto = "Ahora te digo cuánto vale lo que sacas pescando y lo que traen tus cartas, y qué soltar primero cuando se llenan las bolsas.", peso = 7 },
+	-- 1.9.1: caer menos, llegar antes y menos ruido.
+	{ version = "1.9.1", icono = "ic-alerta", modulo = "rutas", texto = "Si una zona se puso peligrosa, «Llévame por otro lado» hace que la flecha la rodee, y ya evita los lugares donde caíste dos veces.", peso = 6 },
+	{ version = "1.9.1", icono = "ic-misiones", modulo = "rutas", texto = "La misión que entregas se quita sola de Planes, y al quitar una ya puedes decir «Ya lo hice».", peso = 5,
+		ver = abrir(function() N.Abrir("planes") end) },
+	{ version = "1.9.1", icono = "ic-bolsas", modulo = "bolsas", texto = "Lo que puedes abrir y las recetas que te faltan llevan una marca en tus bolsas.", peso = 4 },
+	{ version = "1.9.1", icono = "ic-oro", modulo = "inicio", texto = "Juntas para tu montura: te digo cuánto oro toca hoy.", nivelMin = 36, nivelMax = 39, peso = 6, ver = abrir(hoy) },
+	{ version = "1.9.1", icono = "ic-hoy", modulo = "inicio", texto = "En Inicio ves tu experiencia por hora, lo que falta para tu nivel y tu oro de hoy.", nivelMax = 59, peso = 3, ver = abrir(hoy) },
+	{ version = "1.9.1", icono = "ic-lobo", texto = "Los avisos que nunca tocas se quedan en la campanita. El peligro te lo digo siempre.", peso = 2 },
 }
 for _, p in ipairs(Ln.PUNTOS) do p.version = p.version or "1.4.3" p.propio = true end
 

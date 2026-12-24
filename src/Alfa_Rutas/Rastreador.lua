@@ -704,9 +704,12 @@ local function menuGuia(dueno)
 		local pl = M.Previas.DeLaGuia(e.id)
 		if pl then
 			op[#op + 1] = { valor = function() M.VistaPlanes.Abrir(pl.id) end, texto = L["Ver mi plan"], icono = "ic-lista" }
-			op[#op + 1] = { valor = function() M.EnCurso.Quitar({ tipo = "plan", id = pl.id, nombre = pl.nombre }) end, texto = L["Dejar de seguirlo"], icono = "ic-cerrar" }
+			op[#op + 1] = { valor = function() M.EnCurso.Quitar({ tipo = "plan", id = pl.id, nombre = pl.nombre }, { pausa = true }) end, texto = L["Dejar de seguirlo"], icono = "ic-cerrar" }
 		else
-			op[#op + 1] = { valor = function() Gu.CerrarPestana(activa) end, texto = L["Cerrar esta pestaña"], icono = "ic-cerrar" }
+			op[#op + 1] = { valor = function()
+				if M.Personaje().vuelta == e.id then M.Personaje().vuelta = nil end
+				Gu.CerrarPestana(activa)
+			end, texto = L["Cerrar esta pestaña"], icono = "ic-cerrar" }
 		end
 	end
 	op[#op + 1] = { valor = function() if N.Uso then N.Uso.Puerta("recuadro") end N.Abrir(M.ID) end, texto = L["Mis misiones"], icono = "ic-ruta" } -- (1.7.9, 39: la puerta)
@@ -3073,7 +3076,7 @@ function Rs.MenuPlan(dueno)
 	if d.ir and not d.fin then op[#op + 1] = { valor = d.ir[2], texto = d.ir[1], icono = "ic-flecha" } end
 	if d.hecha then op[#op + 1] = { valor = d.hecha, texto = L["Ya la hice"], icono = "ic-exito" } end
 	op[#op + 1] = { valor = function() Rs.VerPlan(true) end, texto = L["Ver mi plan"], icono = "ic-lista" }
-	op[#op + 1] = { valor = function() M.EnCurso.Quitar({ tipo = "plan", id = d.plan.id, nombre = d.nombre }) end,
+	op[#op + 1] = { valor = function() M.EnCurso.Quitar({ tipo = "plan", id = d.plan.id, nombre = d.nombre }, { pausa = true }) end,
 		texto = L["Dejar de seguirlo"], icono = "ic-cerrar" }
 	K.Menu(dueno, op, nil, function(fn) if type(fn) == "function" then fn() end end, 220)
 end
@@ -4788,7 +4791,22 @@ end
 local function revisarDesbloqueo()
 	local g = Gu.Actual()
 	local id = type(g) == "table" and g.id
-	if M.Guias and M.Guias.Especial(id) == "desbloquear" and M.GuiaTerminada and M.GuiaTerminada() then volverDeDesbloquear() end
+	if M.Guias and M.Guias.Especial(id) == "desbloquear" then
+		if M.GuiaTerminada and M.GuiaTerminada() then volverDeDesbloquear() end
+		return
+	end
+	-- 1.9.1: la que está en espera y ya entregaste (de otra partida, o seguías otra guía): se va sin mover la tuya
+	local p = M.Personaje()
+	local q = tonumber(p.desbloqueando)
+	if not (q and N.Cliente and N.Cliente.MisionHecha and N.Cliente.MisionHecha(q)) then return end
+	for i, t in ipairs((Gu.Pestanas())) do
+		if M.Guias.Especial(t.id) == "desbloquear" then
+			Gu.CerrarPestana(i, true)
+			p.desbloqueando, p.vuelta = nil, nil
+			if M.EnCurso and M.EnCurso.Refrescar then M.EnCurso.Refrescar() end
+			return
+		end
+	end
 end
 for _, msg in ipairs({ "ALFA_GUIA_FIN", "ALFA_GUIA_PASO", "ALFA_GUIA_AVANCE" }) do N.Escuchar(msg, revisarDesbloqueo) end
 N.Evento("QUEST_TURNED_IN", function() N.Despues(1, revisarDesbloqueo) end)

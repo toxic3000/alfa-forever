@@ -36,6 +36,11 @@ Cincuenta mejoras salidas de tus propias horas de juego: caer menos, llegar ante
 *Arreglos*
 - Con la pantalla limpia, al dejar de esconder algo ya recibe tus clics.
 - El aviso de teclas en conflicto mira las dos teclas de cada acción.
+- La misión que entregas se quita sola de Planes, y al quitar una puedes decir «Ya lo hice».
+- Los botones y las coordenadas de Alfa ya no tapan el registro de misiones del juego.
+- El tiempo de una poción cabe en su botón.
+- El medidor de daño que abres yendo solo ya no se cierra al cambiar de zona.
+- «Misión de escolta» solo sale en las que lo son.
 
 **English**
 
@@ -69,6 +74,11 @@ Cincuenta mejoras salidas de tus propias horas de juego: caer menos, llegar ante
 *Fixes*
 - With the clean screen, things you stop hiding take your clicks again.
 - The key conflict alert checks both keys of each action.
+- The quest you turn in leaves Plans by itself, and when removing one you can say "I already did it".
+- Alfa's buttons and coordinates no longer cover the game's quest log.
+- A potion's cooldown fits in its button.
+- The damage meter you open while solo no longer closes when you change zones.
+- "Escort quest" only shows on quests that are one.
 
 ## 1.9.0 — Pulido y la batería completa (19/12/2026)
 

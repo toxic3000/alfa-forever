@@ -318,7 +318,7 @@ end
 local function firma(r, filas)
 	if r.secreto then return nil end
 	local p = { tostring(r.ok), tostring(r.vacia), tostring(r.sinAnterior), tostring(r.motivo), r.tipo.clave, tostring(r.sesion),
-		tostring(r.dur and floor(r.dur) or ""), tostring(r.max), filas, tostring(D.Encendido()) }
+		tostring(r.dur and floor(r.dur) or ""), tostring(r.max), filas, r.vacia and tostring(D.Apagado()) or "" }
 	for _, x in ipairs(r.filas) do
 		p[#p + 1] = format("%s|%s|%s|%s|%s|%s|%s", tostring(x.pos), tostring(x.nombre), tostring(x.clase), tostring(x.valor),
 			tostring(x.porSeg), x.yo and "y" or "", x.aparte and "a" or "")

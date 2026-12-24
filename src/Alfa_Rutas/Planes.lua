@@ -756,8 +756,9 @@ end
 -- 1.9.1: ¿es de los que arma Alfa y ya cumpliste todo? (los tuyos nunca: esos los quitas tú)
 function Pl.Terminado(pl)
 	if type(pl) ~= "table" or type(pl.metas) ~= "table" or #pl.metas == 0 then return false end
-	local deAlfa = pl.mision or pl.plantilla
-	for _, m in ipairs(pl.metas) do if m.mazmorra then deAlfa = true end end
+	-- (una plantilla cuenta mientras siga como salió: con tu nombre, tus metas o copiada ya es tuya)
+	local deAlfa = pl.mision or pl.deAlfa or (pl.firmaPlantilla and not pl.copia and pl.nombre == pl.nombrePlantilla
+		and Pl.FirmaMetas(pl.metas) == pl.firmaPlantilla)
 	if not deAlfa then return false end
 	if pl.mision and N.Cliente and N.Cliente.MisionHecha and N.Cliente.MisionHecha(pl.mision) then return true end
 	local n, total = Pl.Avance(pl)
@@ -1441,7 +1442,7 @@ function Pl.DesdePlantilla(clave, op)
 	end
 	if #viejos == 0 then
 		local pl = Pl.Nuevo(p.nombre, p.metas, p.clave)
-		pl.firmaPlantilla = firmaMetas(pl.metas)
+		pl.firmaPlantilla, pl.nombrePlantilla = firmaMetas(pl.metas), pl.nombre
 		return pl, false
 	end
 	table.sort(viejos, function(a, b)
@@ -1460,7 +1461,7 @@ function Pl.DesdePlantilla(clave, op)
 		if igual then usados[igual] = true lista[#lista + 1] = pl.metas[igual] else lista[#lista + 1] = m end
 	end
 	pl.metas, pl.nombre = lista, p.nombre
-	pl.firmaPlantilla = firmaMetas(pl.metas)
+	pl.firmaPlantilla, pl.nombrePlantilla = firmaMetas(pl.metas), pl.nombre
 	local orden = cuenta().orden
 	for k = 2, #viejos do
 		local x = viejos[k]

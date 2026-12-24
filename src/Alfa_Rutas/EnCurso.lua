@@ -277,7 +277,7 @@ function EC.Quitar(it, op)
 	if refrescar then refrescar() end
 	M.Avisar("SEGUIR", "encurso")
 	if Rz and Rz.AlQuitar then
-		N.Intentar("rutas.rechazos", Rz.AlQuitar, it, { dueno = type(op) == "table" and op.dueno or nil, seg = seg, familia = familia, clave = clave, hecha = hecha, deshacer = EC.Deshacer })
+		N.Intentar("rutas.rechazos", Rz.AlQuitar, it, { dueno = type(op) == "table" and op.dueno or nil, seg = seg, familia = familia, clave = clave, hecha = hecha, pausa = type(op) == "table" and op.pausa or nil, deshacer = EC.Deshacer })
 	end
 	return true
 end
@@ -302,6 +302,8 @@ function EC.QuitarOtras(sinPreguntar)
 		end
 		if #hechas > 0 then
 			deshacer = { guias = hechas, activa = activa }
+			local pj = M.Personaje()
+			for _, h in ipairs(hechas) do if pj.vuelta == h.id then deshacer.vuelta, pj.vuelta = h.id, nil end end -- (1.9.1)
 			-- 1.9.1 (31): «Deshacer» cuelga de la página, donde diste el clic; el aviso, solo si ya no la ves
 			local Rz = M.Rechazos
 			if not (Rz and Rz.MenuDeshacer and Rz.MenuDeshacer(N.Plural(#hechas, L["Quitaste %d plan"], L["Quitaste %d planes"]), EC.Deshacer)) then

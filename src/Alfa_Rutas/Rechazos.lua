@@ -247,7 +247,8 @@ function Rz.AlQuitar(it, op)
 	-- 1.9.1: quitar algo que ya terminaste no es un rechazo: ni se cuenta ni se pregunta por qué.
 	if op.hecha then return Rz.MenuDeshacer(L["Ya lo habías terminado"], op.deshacer) end
 	contar(1)
-	recordar(familia, clave)
+	-- (1.9.1: «Dejar de seguirlo» es una pausa: se queda en espera, salvo que elijas un motivo)
+	if not op.pausa then recordar(familia, clave) end
 	parati()
 	local dueno = op.dueno
 	if not (dueno and dueno.IsVisible and dueno:IsVisible()) then dueno = anclaPlanes() end
@@ -284,11 +285,13 @@ function Rz.AlQuitar(it, op)
 			-- (1.9.1: no enseña nada de los parecidos ni cuenta como rechazo; solo no se vuelve a ofrecer)
 			db().f[familia] = copia
 			contar(-1)
+			recordar(familia, clave)
 			if N.Uso and N.Uso.Anotar then N.Uso.Anotar("planes", "porque.hecha") end
 			parati()
 			M.Avisar("PLAN_AVANCE")
 		elseif v == "lejos" or v == "dificil" or v == "nointeresa" then
 			anotar(familia, clave, v, seg)
+			recordar(familia, clave)
 			if N.Uso and N.Uso.Anotar then N.Uso.Anotar("planes", "porque." .. v) end
 			parati()
 			M.Avisar("PLAN_AVANCE")

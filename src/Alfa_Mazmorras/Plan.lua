@@ -557,6 +557,7 @@ local function seguirPlan(nombrePlan, paradas, final, verbo, deMision, entrenar)
 	if type(Pl) == "table" and type(Pl.Recibir) == "function" and type(Pl.Seguir) == "function" then
 		local ok, pl = pcall(Pl.Recibir, nombrePlan, metas)
 		if ok and type(pl) == "table" and pl.id then
+			pl.deAlfa = true -- (1.9.1: lo armó Alfa: cumplido, no se queda en espera)
 			pcall(Pl.Seguir, pl.id)
 			if N.EmpezarRuta then N.EmpezarRuta() end
 			return true

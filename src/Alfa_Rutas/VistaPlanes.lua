@@ -1018,7 +1018,7 @@ local function tarjetaPlan(pl, activo)
 	end
 	if sigo then
 		-- (con «Deshacer», como las guías)
-		d.tercera = { texto = L["Dejar de seguir"], alClic = function() M.EnCurso.Quitar({ tipo = "plan", id = id, nombre = pl.nombre }) end }
+		d.tercera = { texto = L["Dejar de seguir"], alClic = function() M.EnCurso.Quitar({ tipo = "plan", id = id, nombre = pl.nombre }, { pausa = true }) end }
 	else
 		d.tercera = { texto = L["Quitar"], alClic = function() VP.Borrar(pl) end }
 	end

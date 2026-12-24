@@ -2299,6 +2299,12 @@ M.EN["Lo importante: al caer, al subir de nivel, tus logros y lo que tú le pida
 M.EN["Cuando la llame: nada por su cuenta. Te contesta cuando le das clic, con su tecla o con «Pregúntale a Lya»; tus avisos salen como avisos."] = "When I call her: nothing on her own. She answers when you click her, with her key or with \"Ask Lya\"; your notices show up as notices."
 M.EN["Acompáñame (platica), Lo importante (al caer, al subir de nivel, tus logros y lo que le pidas) o Cuando la llame (solo si le hablas)."] = "Keep me company (she chats), Just what matters (when you fall, when you level up, your achievements and whatever you ask) or When I call her (only if you talk to her)."
 -- 1.5.0 (arreglos): «Lo nuevo para ti» de la 1.5.0
+M.EN["Si una zona se puso peligrosa, «Llévame por otro lado» hace que la flecha la rodee, y ya evita los lugares donde caíste dos veces."] = "If a zone got dangerous, “Take me another way” makes the arrow avoid it, and it already keeps away from places where you fell twice."
+M.EN["La misión que entregas se quita sola de Planes, y al quitar una ya puedes decir «Ya lo hice»."] = "The quest you turn in leaves Plans by itself, and when you remove one you can now say “I already did it”."
+M.EN["Lo que puedes abrir y las recetas que te faltan llevan una marca en tus bolsas."] = "Things you can open and recipes you're missing carry a mark in your bags."
+M.EN["Juntas para tu montura: te digo cuánto oro toca hoy."] = "Saving for your mount: I tell you how much gold to aim for today."
+M.EN["En Inicio ves tu experiencia por hora, lo que falta para tu nivel y tu oro de hoy."] = "Home shows your experience per hour, what's left to your level and today's gold."
+M.EN["Los avisos que nunca tocas se quedan en la campanita. El peligro te lo digo siempre."] = "Alerts you never touch stay in the bell. Danger I always tell you."
 M.EN["Alfa ya camina sola: sus guías, su mapa, su flecha y sus ventanas son de Alfa, sin depender de otro addon."] = "Alfa now walks on her own: her guides, her map, her arrow and her windows are all Alfa's, with no other addon needed."
 M.EN["Tú eliges cuánto te platico: «Acompáñame», «Lo importante» o «Cuando la llame». De fábrica te digo solo lo importante."] = "You choose how much I chat: \"Keep me company\", \"Just what matters\" or \"When I call her\". Out of the box I only tell you what matters."
 
