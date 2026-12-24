@@ -563,9 +563,8 @@ M.EN = {
 	-- 1.3.7: el medidor como gráfica pequeña
 	["Siempre"] = "Always",
 	["Siempre a la vista."] = "Always on screen.",
-	["Sale en grupo"] = "Shows in a group",
 	["%dm [recarga]"] = "%dm",
-	["Sale solo en grupo, en banda y en mazmorras."] = "It shows up by itself in a group, in a raid and in dungeons.",
+	["Sale en grupo, en banda y en mazmorras; si juegas solo, al pelear."] = "It shows up in a group, in a raid and in dungeons; when you play solo, while you fight.",
 	["Apagado: sale solo si lo abres tú (/alfa dps)."] = "Off: it only shows if you open it (/alfa dps).",
 	["Una gráfica pequeña con el daño de tu grupo, abajo a la derecha. Clic derecho sobre ella: qué se mide, anunciar y más."] = "A small chart with your group's damage, at the bottom right. Right-click it: what it measures, announce and more.",
 	["Alfa dibuja el daño de tu grupo con el medidor oficial del juego, y tu cliente no lo trae. Por eso la gráfica no sale sola."] = "Alfa draws your group's damage with the game's official meter, and your client doesn't have it. That's why the chart doesn't show up by itself.",
@@ -573,7 +572,7 @@ M.EN = {
 	["Con %s no sale sola, para que no veas dos medidores."] = "With %s it doesn't show up by itself, so you don't see two meters.",
 	["Esconderla"] = "Hide it",
 	["Cuándo sale la gráfica"] = "When the chart shows",
-	["Automático: sola en grupo, en banda y en mazmorras; yendo solo, no. También con /alfa dps."] = "Automatic: by itself in a group, in a raid and in dungeons; not when you're solo. Also with /alfa dps.",
+	["Automático: en grupo, en banda y en mazmorras, siempre; si juegas solo, al pelear, y se esconde unos 20 segundos después. También con /alfa dps."] = "Automatic: always in a group, a raid and dungeons; when you play solo, while you fight, and it hides about 20 seconds later. Also with /alfa dps.",
 	["Filas en banda"] = "Rows in a raid",
 	["En grupo salen las 5 de tu grupo. Tu fila siempre se ve."] = "In a group, the 5 of your group show. Your row is always visible.",
 	["10 segundos después de la pelea se atenúa más; al pasar el ratón vuelve."] = "10 seconds after the fight it fades more; it comes back when you hover it.",
@@ -586,9 +585,9 @@ M.EN = {
 	["El medidor del juego está apagado"] = "The game's meter is off",
 	["Alfa lee el medidor oficial del juego para mostrarte el daño de tu grupo."] = "Alfa reads the game's official meter to show you your group's damage.",
 	["¿Dónde veo el daño de mi grupo?"] = "Where do I see my group's damage?",
-	["En grupo o en mazmorra sale sola una gráfica chica, abajo a la derecha, con el daño de cada quien. Clic derecho: cambiar qué mide o anunciarlo. Su X la esconde. También /alfa dps."] = "In a group or a dungeon, a small chart shows up at the bottom right with everyone's damage. Right-click: change what it measures or announce it. Its X hides it. Also /alfa dps.",
+	["En grupo o en mazmorra sale sola una gráfica chica, abajo a la derecha, con el daño de cada quien; si juegas solo, sale al pelear. Clic derecho: cambiar qué mide o anunciarlo. Su X la esconde. También /alfa dps."] = "In a group or a dungeon, a small chart shows up at the bottom right with everyone's damage; when you play solo, it shows while you fight. Right-click: change what it measures or announce it. Its X hides it. Also /alfa dps.",
 	["La gráfica de daño de tu grupo"] = "Your group's damage chart",
-	["Sale sola en grupo, en banda y en mazmorras, pequeña y abajo a la derecha. Yendo solo, no."] = "It shows up by itself in a group, a raid and dungeons, small, at the bottom right. Not when you're solo.",
+	["Sale sola en grupo, en banda y en mazmorras; si juegas solo, al pelear. Es pequeña y va abajo a la derecha."] = "It shows up by itself in a group, a raid and dungeons; when you play solo, while you fight. It's small and sits at the bottom right.",
 
 	-- 1.3.7: jefes y mazmorras
 	["Jefes y mazmorras"] = "Bosses and dungeons",

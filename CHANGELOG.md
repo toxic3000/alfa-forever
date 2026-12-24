@@ -39,7 +39,7 @@ Cincuenta mejoras salidas de tus propias horas de juego: caer menos, llegar ante
 - La misión que entregas se quita sola de Planes, y al quitar una puedes decir «Ya lo hice».
 - Los botones y las coordenadas de Alfa ya no tapan el registro de misiones del juego.
 - El tiempo de una poción cabe en su botón.
-- El medidor de daño que abres yendo solo ya no se cierra al cambiar de zona.
+- El medidor de daño también sale cuando peleas solo y se esconde unos 20 segundos después; si lo abres tú, ya no se cierra al cambiar de zona.
 - «Misión de escolta» solo sale en las que lo son.
 - Al agregar un objeto o una misión a tu plan, la búsqueda ya termina sola.
 - Abrir una meta de tu plan y guardarla ya no le quita su paso, ni la plata, ni mueve el lugar que guardaste.
@@ -83,7 +83,7 @@ Cincuenta mejoras salidas de tus propias horas de juego: caer menos, llegar ante
 - The quest you turn in leaves Plans by itself, and when removing one you can say "I already did it".
 - Alfa's buttons and coordinates no longer cover the game's quest log.
 - A potion's cooldown fits in its button.
-- The damage meter you open while solo no longer closes when you change zones.
+- The damage meter also shows when you fight solo and hides about 20 seconds later; if you open it yourself, it no longer closes when you change zones.
 - "Escort quest" only shows on quests that are one.
 - When you add an item or a quest to your plan, the search now finishes by itself.
 - Opening a goal in your plan and saving it no longer drops its step or its silver, or moves the place you saved.

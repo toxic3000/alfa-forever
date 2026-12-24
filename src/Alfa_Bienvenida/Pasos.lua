@@ -320,7 +320,7 @@ function M.PantallasDeAjustes()
 						local C = rawget(_G, "AlfaCombate")
 						local t = function(k) return (type(C) == "table" and type(C.Texto) == "function") and C.Texto(k) or k end
 						return { id = "medidor", clave = "combate.medidorModo", titulo = t("La gráfica de daño de tu grupo"),
-							texto = t("Sale sola en grupo, en banda y en mazmorras, pequeña y abajo a la derecha. Yendo solo, no."),
+							texto = t("Sale sola en grupo, en banda y en mazmorras; si juegas solo, al pelear. Es pequeña y va abajo a la derecha."),
 							existe = function() return hay("combate") and type(C) == "table" and type(C.ModoMedidor) == "function" end,
 							get = function() return C.ModoMedidor() ~= "apagado" end,
 							set = function(v) C.SetModoMedidor(v and "auto" or "apagado") end }

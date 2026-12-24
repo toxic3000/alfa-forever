@@ -109,7 +109,7 @@ combate	combate.vieneUno	Aviso si viene uno más	En pelea, yendo solo por el mun
 combate	combate.puedoCon	¿Puedo con esto?	Al apuntar a un enemigo fuera de pelea, en su cuadro: cuántos hay cerca de él en pantalla, y en rojo si son más de los que aguantas. Necesita las placas de nombre de enemigos.
 combate	combate.marcaMision	Marcar a quien te falta para una misión	Un ícono de misión en la placa de nombre de los enemigos y personajes que todavía necesitas para una misión de tu registro. En mazmorras el juego oculta esos datos y no se marcan.
 combate	combate.marcaMisionBrillo	Con un brillo suave	Además del ícono, un brillo dorado que late alrededor de su barra.
-combate		Cuándo sale la gráfica	Automático: sola en grupo, en banda y en mazmorras; yendo solo, no. También con /alfa dps.
+combate		Cuándo sale la gráfica	Automático: en grupo, en banda y en mazmorras, siempre; si juegas solo, al pelear, y se esconde unos 20 segundos después. También con /alfa dps.
 combate	combate.filasBanda	Filas en banda	En grupo salen las 5 de tu grupo. Tu fila siempre se ve.
 combate	combate.opacidad	Opacidad de la ventana	10 segundos después de la pelea se atenúa más; al pasar el ratón vuelve.
 combate	combate.filas	Cuántos en el top	En la ventana y aquí. Si no estás entre ellos, tu fila sale al final.

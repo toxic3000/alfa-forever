@@ -151,8 +151,8 @@ Pruebas que lo usan (30): `prueba_177_talentos_clase.lua`, `prueba_177_talentos_
 - `Puntaje.lua` — N.Equipo, el juicio de equipo propio de Alfa
 - `Textos.lua` — textos en inglés El español es el idioma principal; esta tabla los traduce al inglés para los clientes que no son esMX ni esES
 
-### `src/Alfa_Combate/` — 26 archivos. 10.257 líneas
-Pruebas que lo usan (39): `prueba_189_combate.lua`, `prueba_191_caida_causa.lua`, `prueba_191_cubre_datos.lua`, `prueba_191_hueco_grupo_pelea.lua`, `prueba_191_partida2.lua`, `prueba_191_puedo_vista.lua`, `prueba_191_rev_rutas.lua`, `prueba_191_viene_cuantos.lua` y más
+### `src/Alfa_Combate/` — 26 archivos. 10.297 líneas
+Pruebas que lo usan (40): `prueba_191_caida_causa.lua`, `prueba_191_cubre_datos.lua`, `prueba_191_hueco_grupo_pelea.lua`, `prueba_191_medidor_solo.lua`, `prueba_191_partida2.lua`, `prueba_191_puedo_vista.lua`, `prueba_191_rev_rutas.lua`, `prueba_191_viene_cuantos.lua` y más
 
 - `Amenaza.lua` — tu amenaza
 - `Caida.lua` — «¿Qué me tumbó?», lo que te tumbó al caer (1.4.2)

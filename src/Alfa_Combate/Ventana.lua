@@ -4,7 +4,8 @@
 -- default y que no sea tan invasivo»). Una gráfica pequeña de 220 px con
 -- barras de 16 px del color de cada clase:
 --   * De fábrica en «automático» (combate.medidorModo = "auto"): sale sola en
---     grupo, en banda o dentro de una mazmorra; yendo solo por el mundo, no.
+--     grupo, en banda o dentro de una mazmorra. 1.9.1 (pedido de Toxic): yendo
+--     solo por el mundo sale al pelear y se esconde 20 s después.
 --     "siempre" la deja a la vista y "apagado" no la saca nunca sola.
 --   * Arriba, una línea: «DPS · 1:23». Lo demás (qué se mide, qué pelea,
 --     anunciar, empezar de cero, ajustes) va en su clic derecho.
@@ -174,6 +175,8 @@ local LUGARES = { PUNTO, { "BOTTOMRIGHT", "BOTTOMRIGHT", -16, 200 }, { "BOTTOMRI
 local v
 local enGrupoAntes = false -- (1.9.1)
 local aMano = false   -- la abriste tú (/alfa dps, el menú): sale aunque vayas solo
+local verHasta        -- 1.9.1: yendo solo, hasta cuándo se queda tras la pelea (GetTime)
+local SOLO_DESPUES = 20
 local dichoX = false  -- «vuelve en tu próximo grupo», una vez por sesión
 
 local function datos() return N.DatosPersonaje(M.ID) end
@@ -379,7 +382,10 @@ function V.Pintar(forzar)
 		y = y + FILA + GAP
 	end
 	for i = n + 1, #v.filas do v.filas[i]:Hide() end
-	if n == 0 then
+	-- 1.9.1: yendo solo, recién empezada la pelea todavía no hay números: solo la cabecera, sin el letrero.
+	if n == 0 and select(2, V.Quiere()) == "pelea" then
+		v.Vacio:Hide()
+	elseif n == 0 then
 		local titulo, texto, boton = M.EstadoMedidor(r)
 		v.Vacio:ClearAllPoints()
 		v.Vacio:SetPoint("TOPLEFT", v, "TOPLEFT", BORDE + 2, -y)
@@ -412,13 +418,14 @@ function V.OtroMedidor()
 end
 
 -- -> sale, por qué (para la página y el banco): "mover", "mano", "apagado",
---    "sinMedidor", "cerrada", "siempre", "otroMedidor", "grupo", "solo"
+--    "sinMedidor", "cerrada", "siempre", "otroMedidor", "grupo", "pelea", "solo"
 function V.Quiere()
 	if M.Desbloqueado() then return true, "mover" end
 	local d = datos()
 	local g = M.EnGrupo()
 	-- La X vale hasta tu próximo grupo: cambiaste de «en grupo» a «solo» (o al revés).
-	if d.medidorCerrado ~= nil and d.medidorCerrado ~= g then d.medidorCerrado = nil end
+	-- 1.9.1: yendo solo se guarda "solo"; el «false» de antes (cuando solo no salía) ya no cuenta.
+	if d.medidorCerrado ~= nil and d.medidorCerrado ~= (g and true or "solo") then d.medidorCerrado = nil end
 	if aMano then return true, "mano" end
 	local modo = M.ModoMedidor()
 	if modo == "apagado" then return false, "apagado" end
@@ -428,6 +435,8 @@ function V.Quiere()
 	-- Con otro medidor (Details, Recount, Skada) el automático no sale: verías dos.
 	if V.OtroMedidor() then return false, "otroMedidor" end
 	if g then return true, "grupo" end
+	-- 1.9.1: solo por el mundo, mientras peleas y un rato después (si el juego de verdad registra el daño).
+	if (peleando() or (verHasta and GetTime() < verHasta)) and not D.Apagado() then return true, "pelea" end
 	return false, "solo"
 end
 
@@ -446,7 +455,9 @@ local function avisarRegistro()
 end
 
 function V.Ver()
-	local quiere = V.Quiere()
+	local quiere, porque = V.Quiere()
+	-- 1.9.1: en tu primera pelea el juego puede no tener números todavía: al llegar los primeros se vuelve a ver.
+	V.espera = porque == "solo" and peleando()
 	if not quiere then
 		if v then v:Hide() end
 		return
@@ -463,7 +474,31 @@ function V.Ver()
 end
 
 -- Al empezar y al terminar la pelea (Combate.lua): el ratón y la luz.
+-- 1.9.1: yendo solo, además sale al empezar y se esconde un rato después.
+local function esconderSolo()
+	if peleando() then return end
+	-- Con el ratón encima o mirando un detalle, espera.
+	if v and v:IsShown() and ((v.IsMouseOver and v:IsMouseOver()) or (M.Detalle and M.Detalle.Abierto and M.Detalle.Abierto())) then
+		verHasta = GetTime() + 5
+		N.Una("combate.medidorSolo", 5.1, esconderSolo)
+		return
+	end
+	verHasta = nil
+	V.Ver()
+end
+
 function V.Pelea(empieza)
+	N.Quitar("combate.medidorSolo")
+	if empieza then
+		verHasta = nil
+		if not V.Abierta() then V.Ver() end
+	else
+		V.espera = false
+		if V.Abierta() and not M.EnGrupo() then
+			verHasta = GetTime() + SOLO_DESPUES
+			N.Una("combate.medidorSolo", SOLO_DESPUES + 0.1, esconderSolo)
+		end
+	end
 	if not (v and v:IsShown()) then return end
 	raton(not empieza)
 	if empieza and M.Detalle then M.Detalle.Cerrar() end
@@ -477,7 +512,7 @@ function V.Tenue() return v ~= nil and v.alfaTenue == true end
 -- La X: hasta tu próximo grupo.
 function V.Cerrar()
 	aMano = false
-	datos().medidorCerrado = M.EnGrupo()
+	datos().medidorCerrado = M.EnGrupo() and true or "solo"
 	if v then v:Hide() end
 	if not dichoX then
 		dichoX = true
@@ -598,5 +633,5 @@ end
 N.AlConectar(function()
 	M.Ensenar({ id = "combate.medidor", icono = "ic-manada",
 		pregunta = L["¿Dónde veo el daño de mi grupo?"],
-		respuesta = L["En grupo o en mazmorra sale sola una gráfica chica, abajo a la derecha, con el daño de cada quien. Clic derecho: cambiar qué mide o anunciarlo. Su X la esconde. También /alfa dps."] })
+		respuesta = L["En grupo o en mazmorra sale sola una gráfica chica, abajo a la derecha, con el daño de cada quien; si juegas solo, sale al pelear. Clic derecho: cambiar qué mide o anunciarlo. Su X la esconde. También /alfa dps."] })
 end)

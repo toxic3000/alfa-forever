@@ -76,5 +76,9 @@
  "Punto guardado: %s %.1f, %.1f.": "已保存的地点：%s %.1f, %.1f。",
  "Usar donde estoy ahora": "使用我现在的位置",
  "1. Escribe /alfa forever.\n2. Mira las historias y su avance.\nFunciona si: cada historia sale con su nombre del juego (no «Una historia de Forever»), «5 de 11» cuadra con lo que hiciste y «Llévame» pone la flecha donde empieza la siguiente. Al terminar una, Lya lo festeja.": "1. 输入 /alfa forever。\n2. 查看故事和进度。\n成功的标志：每段故事都显示游戏里的名字（不是“一段 Forever 的故事”），“5/11”和你做过的一致，“带我去”把箭头指向下一个任务开始的地方。完成一段时，Lya 会庆祝。",
- "Son las misiones propias de Forever, en cadena. En «Cómo voy» te digo cuál llevas y cuántas te faltan, con «Llévame»; todas están en /alfa forever.": "这是 Forever 自己的连续任务。在“我的进度”里我会告诉你在做哪一段、还剩几个，并有“带我去”；全部都在 /alfa forever。"
+ "Son las misiones propias de Forever, en cadena. En «Cómo voy» te digo cuál llevas y cuántas te faltan, con «Llévame»; todas están en /alfa forever.": "这是 Forever 自己的连续任务。在“我的进度”里我会告诉你在做哪一段、还剩几个，并有“带我去”；全部都在 /alfa forever。",
+ "Sale sola en grupo, en banda y en mazmorras; si juegas solo, al pelear. Es pequeña y va abajo a la derecha.": "在小队、团队和地下城中自动出现；单独游戏时，在战斗中出现。小巧，位于右下角。",
+ "Automático: en grupo, en banda y en mazmorras, siempre; si juegas solo, al pelear, y se esconde unos 20 segundos después. También con /alfa dps.": "自动：在小队、团队和地下城中始终显示；单独游戏时，在战斗中出现，约20秒后隐藏。也可用 /alfa dps。",
+ "Sale en grupo, en banda y en mazmorras; si juegas solo, al pelear.": "在小队、团队和地下城中显示；单独游戏时，在战斗中出现。",
+ "En grupo o en mazmorra sale sola una gráfica chica, abajo a la derecha, con el daño de cada quien; si juegas solo, sale al pelear. Clic derecho: cambiar qué mide o anunciarlo. Su X la esconde. También /alfa dps.": "在小队或地下城中，右下角会自动出现一个小图表，显示每个人的伤害；单独游戏时，它在战斗中出现。右键：更改统计内容或通报。点X可隐藏。也可用 /alfa dps。"
 }

@@ -76,5 +76,9 @@
  "Punto guardado: %s %.1f, %.1f.": "저장된 지점: %s %.1f, %.1f.",
  "Usar donde estoy ahora": "지금 내 위치 사용",
  "1. Escribe /alfa forever.\n2. Mira las historias y su avance.\nFunciona si: cada historia sale con su nombre del juego (no «Una historia de Forever»), «5 de 11» cuadra con lo que hiciste y «Llévame» pone la flecha donde empieza la siguiente. Al terminar una, Lya lo festeja.": "1. /alfa forever를 입력해.\n2. 이야기와 진행도를 봐.\n성공 조건: 이야기마다 게임의 이름이 나오고('Forever 이야기'가 아니라), '5/11'이 네가 한 것과 맞고, '길 안내'가 다음 퀘스트가 시작되는 곳을 가리키면 돼. 하나를 끝내면 Lya가 축하해.",
- "Son las misiones propias de Forever, en cadena. En «Cómo voy» te digo cuál llevas y cuántas te faltan, con «Llévame»; todas están en /alfa forever.": "Forever만의 연속 퀘스트야. 내 진행에서 어떤 걸 하는 중이고 몇 개 남았는지 '길 안내'와 함께 알려 줄게. 전부 /alfa forever에 있어."
+ "Son las misiones propias de Forever, en cadena. En «Cómo voy» te digo cuál llevas y cuántas te faltan, con «Llévame»; todas están en /alfa forever.": "Forever만의 연속 퀘스트야. 내 진행에서 어떤 걸 하는 중이고 몇 개 남았는지 '길 안내'와 함께 알려 줄게. 전부 /alfa forever에 있어.",
+ "Sale sola en grupo, en banda y en mazmorras; si juegas solo, al pelear. Es pequeña y va abajo a la derecha.": "파티, 공격대, 던전에서 저절로 나타나고, 혼자 할 때는 전투 중에 나타납니다. 작고 오른쪽 아래에 있습니다.",
+ "Automático: en grupo, en banda y en mazmorras, siempre; si juegas solo, al pelear, y se esconde unos 20 segundos después. También con /alfa dps.": "자동: 파티, 공격대, 던전에서는 항상, 혼자 할 때는 전투 중에 나타났다가 약 20초 뒤에 숨습니다. /alfa dps로도 열 수 있습니다.",
+ "Sale en grupo, en banda y en mazmorras; si juegas solo, al pelear.": "파티, 공격대, 던전에서 나타나고, 혼자 할 때는 전투 중에 나타납니다.",
+ "En grupo o en mazmorra sale sola una gráfica chica, abajo a la derecha, con el daño de cada quien; si juegas solo, sale al pelear. Clic derecho: cambiar qué mide o anunciarlo. Su X la esconde. También /alfa dps.": "파티나 던전에서는 오른쪽 아래에 각자의 피해를 보여 주는 작은 그래프가 저절로 나타나고, 혼자 할 때는 전투 중에 나타납니다. 오른쪽 클릭: 측정할 것을 바꾸거나 알립니다. X를 누르면 숨습니다. /alfa dps도 됩니다."
 }

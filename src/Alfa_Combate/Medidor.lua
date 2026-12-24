@@ -380,7 +380,13 @@ local function alguienMira()
 end
 
 function D.Pedir()
-	if pendiente or not alguienMira() then return end
+	if pendiente then return end
+	if not alguienMira() then
+		-- 1.9.1: peleas solo y la gráfica esperaba los primeros números.
+		local V = M.Ventana
+		if V and V.espera and N.UnaSiNo then N.UnaSiNo("combate.medidorEspera", 0.5, function() if V.espera then K.Llamar(V.Ver) end end) end
+		return
+	end
 	pendiente = true
 	local function pintar()
 		pendiente = false

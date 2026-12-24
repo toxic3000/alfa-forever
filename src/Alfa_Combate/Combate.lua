@@ -89,7 +89,7 @@ M.AJUSTES = {
 	recargas = true,      -- tus recargas largas en una barra discreta (Recargas.lua)
 	recargasMin = 30,     -- desde cuántos segundos cuenta como larga (30, 60, 120)
 	-- Medidor
-	-- 1.3.7: cuándo sale la gráfica: "auto" (en grupo, banda o mazmorra),
+	-- 1.3.7: cuándo sale la gráfica: "auto" (en grupo, banda o mazmorra; solo, al pelear),
 	-- "siempre" o "apagado". Quien tenía la ventana abierta (medidor = true)
 	-- pasa a "siempre" (o a "auto" si la tenía solo en grupo): M.ConvertirMedidor.
 	medidorModo = "auto",
@@ -118,7 +118,7 @@ function M.ModoMedidor()
 end
 
 -- Los textos de la fila del asistente (Alfa_Bienvenida/Pasos.lua los pide con AlfaCombate.Texto).
-M.TEXTOS_ASISTENTE = { L["La gráfica de daño de tu grupo"], L["Sale sola en grupo, en banda y en mazmorras, pequeña y abajo a la derecha. Yendo solo, no."] }
+M.TEXTOS_ASISTENTE = { L["La gráfica de daño de tu grupo"], L["Sale sola en grupo, en banda y en mazmorras; si juegas solo, al pelear. Es pequeña y va abajo a la derecha."] }
 
 function M.OpcionesModo()
 	return { { valor = "auto", texto = L["Automático"] }, { valor = "siempre", texto = L["Siempre"] }, { valor = "apagado", texto = L["Apagado"] } }

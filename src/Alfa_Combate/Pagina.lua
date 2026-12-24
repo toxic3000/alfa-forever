@@ -108,11 +108,11 @@ local function herramientas()
 		m.accion = D.AccionEncender()
 	else
 		local cuando = (modo == "siempre" and L["Siempre a la vista."]) or (modo == "apagado" and L["Apagado: sale solo si lo abres tú (/alfa dps)."])
-			or L["Sale solo en grupo, en banda y en mazmorras."]
+			or L["Sale en grupo, en banda y en mazmorras; si juegas solo, al pelear."]
 		local otro = modo == "auto" and M.Ventana.OtroMedidor()
 		if otro then cuando = format(L["Con %s no sale sola, para que no veas dos medidores."], otro) end
 		m.texto = L["Una gráfica pequeña con el daño de tu grupo, abajo a la derecha. Clic derecho sobre ella: qué se mide, anunciar y más."] .. " " .. cuando
-		local insignia = (modo == "siempre" and { L["Siempre"], "exito" }) or (modo == "apagado" and { L["Apagado"], "neutro" }) or { L["Sale en grupo"], "exito" }
+		local insignia = (modo == "siempre" and { L["Siempre"], "exito" }) or (modo == "apagado" and { L["Apagado"], "neutro" }) or { L["Automático"], "exito" }
 		m.insignias = { insignia }
 		m.accion = { texto = abierta and L["Esconderla"] or L["Verla ahora"], alClic = function() M.Ventana.Alternar() end }
 	end
@@ -745,7 +745,7 @@ local function grupos(padre)
 	local g3 = K.GrupoAjustes(padre, { titulo = L["Medidor de daño"] })
 	-- 1.3.7: cuándo sale la gráfica (automático de fábrica) y cuántas filas en banda.
 	local function encendido() return M.ModoMedidor() ~= "apagado" end
-	g3:Fila({ titulo = L["Cuándo sale la gráfica"], texto = L["Automático: sola en grupo, en banda y en mazmorras; yendo solo, no. También con /alfa dps."],
+	g3:Fila({ titulo = L["Cuándo sale la gráfica"], texto = L["Automático: en grupo, en banda y en mazmorras, siempre; si juegas solo, al pelear, y se esconde unos 20 segundos después. También con /alfa dps."],
 		control = function(fila)
 			local s = K.Segmentos(fila, { estilo = "segmentos", opciones = M.OpcionesModo(), valor = M.ModoMedidor(),
 				alCambiar = function(v) M.SetOpt("medidorModo", v) end })
@@ -969,7 +969,7 @@ local CONTROLES = {
 		"quest mobs, nameplate quest icon"),
 	toggle("marcaMisionBrillo", L["Con un brillo suave"], L["Además del ícono, un brillo dorado que late alrededor de su barra."], "marcaMision", "quest glow"),
 	{ kind = "dropdown", key = clave("medidorModo"), label = L["Cuándo sale la gráfica"],
-		help = L["Automático: sola en grupo, en banda y en mazmorras; yendo solo, no. También con /alfa dps."],
+		help = L["Automático: en grupo, en banda y en mazmorras, siempre; si juegas solo, al pelear, y se esconde unos 20 segundos después. También con /alfa dps."],
 		choices = function()
 			local o = {}
 			for _, x in ipairs(M.OpcionesModo()) do o[#o + 1] = { value = x.valor, label = x.texto } end
