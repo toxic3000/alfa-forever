@@ -107,6 +107,7 @@ local function crear()
 	luz:SetAllPoints(b.icono)
 	b.recarga = CreateFrame("Cooldown", nil, b, "CooldownFrameTemplate")
 	b.recarga:SetAllPoints(b.icono)
+	K.LetraRecarga(b.recarga, TAM)
 	b:SetScript("OnEnter", function(self)
 		if not GameTooltip then return end
 		GameTooltip:SetOwner(self, "ANCHOR_RIGHT")

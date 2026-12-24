@@ -1878,6 +1878,18 @@ function K.FuenteSegura(obj, cara, tam, banderas)
 	end
 end
 
+-- 1.9.1: el número que el juego pone sobre una recarga (Cooldown), a la medida de su cuadro. La letra de fábrica es para
+-- botones de 36 o más: en uno de 24, «1:32» se salía y tapaba al de junto. Y más de un minuto va corto («2 m»).
+function K.LetraRecarga(cd, lado)
+	if type(cd) ~= "table" then return end
+	if cd.SetCountdownAbbrevThreshold then pcall(cd.SetCountdownAbbrevThreshold, cd, 0) end
+	local ok, fs = false, nil
+	if cd.GetCountdownFontString then ok, fs = pcall(cd.GetCountdownFontString, cd) end
+	if ok and type(fs) == "table" and fs.SetFont then
+		K.FuenteSegura(fs, K.Cara("semibold"), max(9, min(16, floor(lado * 0.42))), "OUTLINE")
+	end
+end
+
 -- Ajusta el ancho de un texto de una línea a lo que mide, sin pasar de `tope`.
 function K.Ajustar(fs, tope)
 	fs:SetWidth(0)

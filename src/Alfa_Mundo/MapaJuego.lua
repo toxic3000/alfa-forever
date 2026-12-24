@@ -87,15 +87,12 @@ local function colocarBarra()
 	barra:ClearAllPoints()
 	local lupa = mapa.WorldMapTrackingOptionsButton
 	local host = mapa.ScrollContainer or mapa
-	if lupa and lupa.GetPoint then
-		-- Lupa arriba a la derecha (diseño principal): los botones a su izquierda;
-		-- lupa junto a la barra de navegación: a su derecha.
-		local punto = lupa:GetPoint(1)
-		if punto == "TOPRIGHT" or punto == "RIGHT" then
-			barra:SetPoint("RIGHT", lupa, "LEFT", -2, 0)
-		else
-			barra:SetPoint("LEFT", lupa, "RIGHT", 4, 0)
-		end
+	-- Lupa arriba a la derecha del mapa (diseño principal): los botones, a su izquierda. En Forever la lupa va junto a la
+	-- barra de navegación y a su derecha no hay lugar: con el registro abierto los botones tapaban su buscador (1.9.1,
+	-- visto por Toxic). Ahí van dentro del mapa, en su esquina de arriba a la derecha, que está libre.
+	local punto = lupa and lupa.GetPoint and lupa:GetPoint(1)
+	if punto == "TOPRIGHT" or punto == "RIGHT" then
+		barra:SetPoint("RIGHT", lupa, "LEFT", -2, 0)
 		barra:SetFrameLevel((lupa:GetFrameLevel() or 1) + 2)
 	else
 		barra:SetPoint("TOPRIGHT", host, "TOPRIGHT", -8, -8)
@@ -169,7 +166,7 @@ local function crearBarra()
 		end)
 	end
 end
-MJ.CrearBarra = crearBarra
+MJ.CrearBarra, MJ.ColocarBarra = crearBarra, colocarBarra
 
 ---------------------------------------------------------------------------
 -- Mayús+clic derecho en el mapa del juego: un marcador ahí
