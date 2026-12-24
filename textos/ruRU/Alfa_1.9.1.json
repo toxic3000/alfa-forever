@@ -62,5 +62,13 @@
  "hoy, %s de %s": "сегодня %s из %s",
  "la misión «%s»": "задание «%s»",
  "«Ya no lo quiero» trae siempre su «Deshacer», y lo que quitaste no se vuelve a ofrecer.": "У «Больше не нужен» всегда есть «Отменить», а удаленное больше не предлагается.",
- "Últimos 15 minutos": "Последние 15 минут"
+ "Últimos 15 minutos": "Последние 15 минут",
+ "En Inicio ves tu experiencia por hora, lo que falta para tu nivel y tu oro de hoy.": "На главной видно опыт в час, сколько осталось до уровня и золото за сегодня.",
+ "Juntas para tu montura: te digo cuánto oro toca hoy.": "Копите на транспорт: я подскажу, сколько золота собрать сегодня.",
+ "La misión que entregas se quita sola de Planes, y al quitar una ya puedes decir «Ya lo hice».": "Сданное задание само уходит из планов, а убирая план, теперь можно ответить «Уже сделано».",
+ "Lo que puedes abrir y las recetas que te faltan llevan una marca en tus bolsas.": "То, что можно открыть, и рецепты, которых вам не хватает, отмечены в сумках.",
+ "Los avisos que nunca tocas se quedan en la campanita. El peligro te lo digo siempre.": "Оповещения, которые вы не трогаете, остаются в колокольчике. Об опасности я скажу всегда.",
+ "Si una zona se puso peligrosa, «Llévame por otro lado» hace que la flecha la rodee, y ya evita los lugares donde caíste dos veces.": "Если в зоне стало опасно, «Проведи меня в обход» заставит стрелку обойти её, а места, где вы погибли дважды, она уже обходит.",
+ "Ya lo habías terminado": "Вы уже это закончили",
+ "Ya lo hice": "Уже сделано"
 }

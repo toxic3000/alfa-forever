@@ -62,5 +62,13 @@
  "hoy, %s de %s": "今天 %s / %s",
  "la misión «%s»": "任务«%s»",
  "«Ya no lo quiero» trae siempre su «Deshacer», y lo que quitaste no se vuelve a ofrecer.": "«不想要了»总是带有«撤销»，你移除的不会再推荐。",
- "Últimos 15 minutos": "最近 15 分钟"
+ "Últimos 15 minutos": "最近 15 分钟",
+ "En Inicio ves tu experiencia por hora, lo que falta para tu nivel y tu oro de hoy.": "在首页可以看到每小时经验、离升级还差多少，以及今天的金币。",
+ "Juntas para tu montura: te digo cuánto oro toca hoy.": "正在为坐骑攒钱：我会告诉你今天该攒多少金币。",
+ "La misión que entregas se quita sola de Planes, y al quitar una ya puedes decir «Ya lo hice».": "交掉的任务会自动离开计划；移除计划时，现在可以回答「已经做过了」。",
+ "Lo que puedes abrir y las recetas que te faltan llevan una marca en tus bolsas.": "能打开的物品和你还缺的配方，会在背包里带上标记。",
+ "Los avisos que nunca tocas se quedan en la campanita. El peligro te lo digo siempre.": "你从不点的提醒会留在铃铛里。危险我一定会告诉你。",
+ "Si una zona se puso peligrosa, «Llévame por otro lado» hace que la flecha la rodee, y ya evita los lugares donde caíste dos veces.": "如果某个区域变得危险，「带我绕路」会让箭头绕开它；你倒下过两次的地方，它也会避开。",
+ "Ya lo habías terminado": "你之前已经完成了",
+ "Ya lo hice": "已经做过了"
 }

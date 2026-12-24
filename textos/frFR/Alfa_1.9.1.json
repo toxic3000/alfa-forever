@@ -62,5 +62,13 @@
  "hoy, %s de %s": "aujourd'hui, %s sur %s",
  "la misión «%s»": "la quête «%s»",
  "«Ya no lo quiero» trae siempre su «Deshacer», y lo que quitaste no se vuelve a ofrecer.": "«Je n'en veux plus» a toujours son «Annuler», et ce que tu as retiré n'est plus proposé.",
- "Últimos 15 minutos": "15 dernières minutes"
+ "Últimos 15 minutos": "15 dernières minutes",
+ "En Inicio ves tu experiencia por hora, lo que falta para tu nivel y tu oro de hoy.": "L'accueil montre votre expérience par heure, ce qu'il manque pour votre niveau et votre or du jour.",
+ "Juntas para tu montura: te digo cuánto oro toca hoy.": "Vous économisez pour votre monture : je vous dis combien d'or viser aujourd'hui.",
+ "La misión que entregas se quita sola de Planes, y al quitar una ya puedes decir «Ya lo hice».": "La quête que vous rendez quitte les Plans toute seule, et en en retirant une vous pouvez dire « C'est déjà fait ».",
+ "Lo que puedes abrir y las recetas que te faltan llevan una marca en tus bolsas.": "Ce que vous pouvez ouvrir et les recettes qui vous manquent portent une marque dans vos sacs.",
+ "Los avisos que nunca tocas se quedan en la campanita. El peligro te lo digo siempre.": "Les alertes que vous ne touchez jamais restent dans la cloche. Le danger, je vous le dis toujours.",
+ "Si una zona se puso peligrosa, «Llévame por otro lado» hace que la flecha la rodee, y ya evita los lugares donde caíste dos veces.": "Si une zone devient dangereuse, « Emmène-moi par un autre côté » fait contourner la flèche, et elle évite déjà les endroits où vous êtes tombé deux fois.",
+ "Ya lo habías terminado": "Vous l'aviez déjà terminé",
+ "Ya lo hice": "C'est déjà fait"
 }

@@ -62,5 +62,13 @@
  "hoy, %s de %s": "heute %s von %s",
  "la misión «%s»": "die Quest „%s“",
  "«Ya no lo quiero» trae siempre su «Deshacer», y lo que quitaste no se vuelve a ofrecer.": "„Will ich nicht mehr“ hat immer sein „Rückgängig“, und was du entfernt hast, wird nicht wieder angeboten.",
- "Últimos 15 minutos": "Letzte 15 Minuten"
+ "Últimos 15 minutos": "Letzte 15 Minuten",
+ "En Inicio ves tu experiencia por hora, lo que falta para tu nivel y tu oro de hoy.": "Auf der Startseite siehst du deine Erfahrung pro Stunde, was bis zur nächsten Stufe fehlt und dein Gold von heute.",
+ "Juntas para tu montura: te digo cuánto oro toca hoy.": "Du sparst für dein Reittier: Ich sage dir, wie viel Gold heute dran ist.",
+ "La misión que entregas se quita sola de Planes, y al quitar una ya puedes decir «Ya lo hice».": "Die Quest, die du abgibst, verschwindet von selbst aus den Plänen, und beim Entfernen kannst du jetzt „Schon erledigt“ sagen.",
+ "Lo que puedes abrir y las recetas que te faltan llevan una marca en tus bolsas.": "Was du öffnen kannst und Rezepte, die dir fehlen, sind in deinen Taschen markiert.",
+ "Los avisos que nunca tocas se quedan en la campanita. El peligro te lo digo siempre.": "Hinweise, die du nie anklickst, bleiben in der Glocke. Gefahr sage ich dir immer.",
+ "Si una zona se puso peligrosa, «Llévame por otro lado» hace que la flecha la rodee, y ya evita los lugares donde caíste dos veces.": "Wird ein Gebiet gefährlich, lässt „Führ mich außen herum“ den Pfeil einen Bogen machen, und er meidet schon Orte, an denen du zweimal gefallen bist.",
+ "Ya lo habías terminado": "Das hattest du schon erledigt",
+ "Ya lo hice": "Schon erledigt"
 }

@@ -418,7 +418,7 @@ Pruebas que lo usan (60): `prueba_182_lo_que_llevas.lua`, `prueba_183_entrenar_o
 - `Textos.lua` — textos en inglés El español es el idioma principal: aquí solo va su traducción al inglés, para los clientes que no son esMX ni esES (N.Textos)
 - `Tiempo.lua` — «¿Cuánto tiempo tienes?», el plan de tu rato de juego -- 1.2.9
 
-### `src/Alfa_Lya/` — 49 archivos. 17.353 líneas
+### `src/Alfa_Lya/` — 49 archivos. 17.367 líneas
 Pruebas que lo usan (74): `prueba_182_una_tarjeta.lua`, `prueba_183_lya_su_ritmo.lua`, `prueba_189_lya_habla.lua`, `prueba_190_dia_largo.lua`, `prueba_190_salto.lua`, `prueba_191_cubre_datos.lua`, `prueba_botones.lua`, `prueba_letras.lua` y más
 
 - `Ahora.lua` — Lya según el momento (1.2.9)
@@ -526,7 +526,7 @@ Pruebas que lo usan (67): `prueba_182_pedir_grupo.lua`, `prueba_188_bateria_grup
 - `Viajes.lua` — los viajes que Alfa aprende, compartidos con tu hermandad (1.4.9)
 - `Vigilar.lua` — «Avisarme cuando se conecte» (1.4.2)
 
-### `src/Alfa_Mazmorras/` — 35 archivos. 21.107 líneas
+### `src/Alfa_Mazmorras/` — 35 archivos. 21.108 líneas
 Pruebas que lo usan (67): `prueba_188_consejo.lua`, `prueba_188_lugar.lua`, `prueba_188_mazmorra_entera.lua`, `prueba_188_pedir_papel.lua`, `prueba_188_tiempo.lua`, `prueba_190_dia_largo.lua`, `prueba_191_cubre_mazmorras.lua`, `prueba_191_partida.lua` y más
 
 - `Ajustes.lua` — sus ajustes, en Ajustes > Descubrir > Mazmorras
@@ -752,7 +752,7 @@ Pruebas que lo usan (35): `prueba_157_memoria.lua`, `prueba_170_valor.lua`, `pru
 
 - `BaseAlfa.lua` — los puntos de la base de nodos propia (1.4.7; 1.5.0 a pedido)
 
-### `src/Alfa_Rutas/` — 107 archivos. 55.495 líneas
+### `src/Alfa_Rutas/` — 107 archivos. 55.519 líneas
 Pruebas que lo usan (165): `prueba_191_cubre_mundo.lua`, `prueba_191_entrar_cuadros.lua`, `prueba_191_otro_lado.lua`, `prueba_191_partida.lua`, `prueba_botones.lua`, `prueba_humedales.lua`, `prueba_letras.lua`, `prueba_rutas.lua` y más
 
 - `Ajustar.lua` — «Tu ruta» se acomoda sola (1.7.0, R3 y R4)

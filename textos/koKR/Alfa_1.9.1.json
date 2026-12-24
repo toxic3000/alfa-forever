@@ -62,5 +62,13 @@
  "hoy, %s de %s": "오늘 %s / %s",
  "la misión «%s»": "퀘스트 «%s»",
  "«Ya no lo quiero» trae siempre su «Deshacer», y lo que quitaste no se vuelve a ofrecer.": "«이제 필요 없어요»에는 항상 «되돌리기»가 있고, 뺀 것은 다시 권하지 않아요.",
- "Últimos 15 minutos": "최근 15분"
+ "Últimos 15 minutos": "최근 15분",
+ "En Inicio ves tu experiencia por hora, lo que falta para tu nivel y tu oro de hoy.": "홈에서 시간당 경험치, 레벨까지 남은 양, 오늘 번 골드를 볼 수 있어요.",
+ "Juntas para tu montura: te digo cuánto oro toca hoy.": "탈것을 위해 모으는 중이죠: 오늘 모을 골드를 알려 드려요.",
+ "La misión que entregas se quita sola de Planes, y al quitar una ya puedes decir «Ya lo hice».": "완료한 퀘스트는 계획에서 저절로 빠지고, 계획을 뺄 때 이제 「이미 했어요」라고 답할 수 있어요.",
+ "Lo que puedes abrir y las recetas que te faltan llevan una marca en tus bolsas.": "열 수 있는 것과 아직 없는 제조법은 가방에 표시가 붙어요.",
+ "Los avisos que nunca tocas se quedan en la campanita. El peligro te lo digo siempre.": "누르지 않는 알림은 종에 남아요. 위험은 언제나 알려 드려요.",
+ "Si una zona se puso peligrosa, «Llévame por otro lado» hace que la flecha la rodee, y ya evita los lugares donde caíste dos veces.": "지역이 위험해지면 「다른 길로 안내해 줘」로 화살표가 돌아가고, 두 번 쓰러진 곳은 이미 피해 갑니다.",
+ "Ya lo habías terminado": "이미 끝낸 거예요",
+ "Ya lo hice": "이미 했어요"
 }

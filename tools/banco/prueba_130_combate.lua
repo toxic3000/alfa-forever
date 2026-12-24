@@ -473,7 +473,7 @@ step("Recargas: Temeridad entra a la barra con su tiempo y se puede ocultar", fu
   check(visible(f), "Temeridad no entró a la barra de recargas")
   if not f then return end
   local b = f.cuadros[1]
-  check(b and b:IsShown() and texto(b.Texto):find(":", 1, true), "el tiempo de Temeridad no sale en minutos: " .. (b and texto(b.Texto) or "?"))
+  check(b and b:IsShown() and texto(b.Texto) == "30m", "el tiempo de Temeridad no sale en minutos: " .. (b and texto(b.Texto) or "?"))
   sinRaton(f, "barra de recargas")
   local lista = Rg.Conocidas()
   check(#lista == 1 and lista[1].nombre == "Temeridad", "la lista de recargas largas no tiene a Temeridad")
