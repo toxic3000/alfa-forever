@@ -1339,6 +1339,24 @@ local function mejorArmadura(E, clase, nivel)
 	return mejor
 end
 
+-- 1.9.1: el equipo cuyos datos el juego todavía no entrega (la primera vez que lo ves) no es
+-- «no te sirve». Se le espera ESPERA_DATOS segundos, o hasta que el juego diga que no lo tiene.
+D.ESPERA_DATOS = 10
+local esperaDesde = {} -- id -> cuándo se vio sin datos | false: no va a llegar
+local function esperaDatos(id)
+	local CI = rawget(_G, "C_Item")
+	if not CI or esperaDesde[id] == false then return false end
+	if legible(llamar(CI.GetItemInfo, id)) ~= nil then return false end
+	local _, _, _, ranura = llamar(CI.GetItemInfoInstant, id)
+	ranura = legible(ranura)
+	if type(ranura) ~= "string" or ranura == "" or ranura == "INVTYPE_NON_EQUIP_IGNORE" then return false end
+	local t = GetTime()
+	esperaDesde[id] = esperaDesde[id] or t
+	return t - esperaDesde[id] < D.ESPERA_DATOS
+end
+function D.NoLlega(id) if id then esperaDesde[id] = false end end
+
+-- -> true | false | nil; false, "espera": aún no se sabe
 function D.MeSirve(id)
 	local E = equipo()
 	if not (E and E.Usable) then return nil end
@@ -1346,7 +1364,10 @@ function D.MeSirve(id)
 	local link = (C and llamar(C.EnlaceObjeto, id)) or id
 	local jugador = llamar(E.Jugador)
 	local info = llamar(E.Info, link)
-	if type(info) ~= "table" then return false end
+	if type(info) ~= "table" then
+		if esperaDatos(id) then return false, "espera" end
+		return false
+	end
 	if llamar(E.Usable, info) ~= true then return false end
 	if info.clase == 4 and type(info.subclase) == "number" and info.subclase >= 1 and info.subclase <= 4
 		and not SIN_ARMADURA[info.inv] and type(jugador) == "table" and E.PuedeLlevar then

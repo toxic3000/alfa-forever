@@ -134,12 +134,13 @@ function Di.ContarSemana()
 	return true
 end
 
--- Lya lo cuenta (o lo dice en el chat si no está a la vista).
+-- Lya lo cuenta (o lo dice en el chat si no está a la vista). 1.9.1: es algo que pediste
+-- (pedido): con «Solo lo importante» o recién hablado se iba al chat.
 function Di.Contar()
 	local r = Di.Resumen()
 	local t = r and format(L["Hoy llevas %s"], r) or L["Hoy todavía no cazamos nada. ¿Salimos?"]
 	local Ce = M.Cerebro
-	if Ce and Ce.Activa and Ce.Activa() and Ce.Decir({ texto = t, salto = true }) then return true end
+	if Ce and Ce.Activa and Ce.Activa() and Ce.Decir({ texto = t, salto = true, pedido = true, lineas = 5 }) then return true end
 	N.Imprimir(t)
 	return true
 end

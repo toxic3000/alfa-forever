@@ -70,5 +70,11 @@
  "Los avisos que nunca tocas se quedan en la campanita. El peligro te lo digo siempre.": "누르지 않는 알림은 종에 남아요. 위험은 언제나 알려 드려요.",
  "Si una zona se puso peligrosa, «Llévame por otro lado» hace que la flecha la rodee, y ya evita los lugares donde caíste dos veces.": "지역이 위험해지면 「다른 길로 안내해 줘」로 화살표가 돌아가고, 두 번 쓰러진 곳은 이미 피해 갑니다.",
  "Ya lo habías terminado": "이미 끝낸 거예요",
- "Ya lo hice": "이미 했어요"
+ "Ya lo hice": "이미 했어요",
+ "Aún no lo encuentro: el juego no me ha dado todos los nombres. Búscalo en la Enciclopedia y saldrá aquí.": "아직 찾지 못했습니다. 게임이 모든 이름을 알려 주지 않았습니다. 백과사전에서 찾으면 여기에 나타납니다.",
+ "Hacerla entera": "처음부터 끝까지",
+ "Punto guardado: %s %.1f, %.1f.": "저장된 지점: %s %.1f, %.1f.",
+ "Usar donde estoy ahora": "지금 내 위치 사용",
+ "1. Escribe /alfa forever.\n2. Mira las historias y su avance.\nFunciona si: cada historia sale con su nombre del juego (no «Una historia de Forever»), «5 de 11» cuadra con lo que hiciste y «Llévame» pone la flecha donde empieza la siguiente. Al terminar una, Lya lo festeja.": "1. /alfa forever를 입력해.\n2. 이야기와 진행도를 봐.\n성공 조건: 이야기마다 게임의 이름이 나오고('Forever 이야기'가 아니라), '5/11'이 네가 한 것과 맞고, '길 안내'가 다음 퀘스트가 시작되는 곳을 가리키면 돼. 하나를 끝내면 Lya가 축하해.",
+ "Son las misiones propias de Forever, en cadena. En «Cómo voy» te digo cuál llevas y cuántas te faltan, con «Llévame»; todas están en /alfa forever.": "Forever만의 연속 퀘스트야. 내 진행에서 어떤 걸 하는 중이고 몇 개 남았는지 '길 안내'와 함께 알려 줄게. 전부 /alfa forever에 있어."
 }

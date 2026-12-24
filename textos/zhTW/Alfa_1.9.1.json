@@ -70,5 +70,11 @@
  "Los avisos que nunca tocas se quedan en la campanita. El peligro te lo digo siempre.": "你從不點的提醒會留在鈴鐺裡。危險我一定會告訴你。",
  "Si una zona se puso peligrosa, «Llévame por otro lado» hace que la flecha la rodee, y ya evita los lugares donde caíste dos veces.": "如果某個區域變得危險，「帶我繞路」會讓箭頭繞開它；你倒下過兩次的地方，它也會避開。",
  "Ya lo habías terminado": "你之前已經完成了",
- "Ya lo hice": "已經做過了"
+ "Ya lo hice": "已經做過了",
+ "Aún no lo encuentro: el juego no me ha dado todos los nombres. Búscalo en la Enciclopedia y saldrá aquí.": "暫時找不到：遊戲還沒有把所有名字告訴我。在百科裡查找它，它就會出現在這裡。",
+ "Hacerla entera": "從頭到尾完成",
+ "Punto guardado: %s %.1f, %.1f.": "已儲存的地點：%s %.1f, %.1f。",
+ "Usar donde estoy ahora": "使用我現在的位置",
+ "1. Escribe /alfa forever.\n2. Mira las historias y su avance.\nFunciona si: cada historia sale con su nombre del juego (no «Una historia de Forever»), «5 de 11» cuadra con lo que hiciste y «Llévame» pone la flecha donde empieza la siguiente. Al terminar una, Lya lo festeja.": "1. 輸入 /alfa forever。\n2. 查看故事和進度。\n成功的標誌：每段故事都顯示遊戲裡的名字（不是「一段 Forever 的故事」），「5/11」和你做過的一致，「帶我去」把箭頭指向下一個任務開始的地方。完成一段時，Lya 會慶祝。",
+ "Son las misiones propias de Forever, en cadena. En «Cómo voy» te digo cuál llevas y cuántas te faltan, con «Llévame»; todas están en /alfa forever.": "這是 Forever 自己的連續任務。在「我的進度」裡我會告訴你在做哪一段、還剩幾個，並有「帶我去」；全部都在 /alfa forever。"
 }

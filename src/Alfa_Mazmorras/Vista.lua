@@ -1004,6 +1004,7 @@ end
 local function llenarBotin(b, key)
 	local jefes = D.Jefes(key)
 	local todos, mios, ocultos = 0, 0, 0
+	local esperan = false -- 1.9.1: algún objeto sin datos todavía
 	local grupos = {}
 	local meSirve = N.Get(ID, "meSirve") and true or false
 	for _, jf in ipairs(jefes) do
@@ -1012,19 +1013,26 @@ local function llenarBotin(b, key)
 			local vis, ext = {}, {}
 			for _, it in ipairs(principal) do
 				todos = todos + 1
-				local ok = D.MeSirve(it.id) ~= false
+				local si, por = D.MeSirve(it.id)
+				local ok = si ~= false
+				if por == "espera" then esperan = true end
 				if ok then mios = mios + 1 end
 				if not meSirve or ok then vis[#vis + 1] = it end
 			end
-			for _, it in ipairs(extra) do if sirve(it) then ext[#ext + 1] = it end end
+			for _, it in ipairs(extra) do
+				if sirve(it) then ext[#ext + 1] = it
+				elseif select(2, D.MeSirve(it.id)) == "espera" then esperan = true end
+			end
 			if #vis + #ext > 0 then grupos[#grupos + 1] = { j = jf, vis = vis, ext = ext } end
 		else
 			ocultos = ocultos + #principal
 		end
 	end
+	-- Si algo no llega nunca, al vencer la espera se repinta sin él.
+	if esperan then N.Una("mazmorras.botinEspera", D.ESPERA_DATOS + 0.5, function() V.Refrescar() end) end
 	b.Filtro:SetOpciones({
 		{ valor = "todo", texto = L["Todo"], cuenta = todos },
-		{ valor = "mio", texto = L["Lo que me sirve"], cuenta = mios,
+		{ valor = "mio", texto = L["Lo que me sirve"], cuenta = not esperan and mios or nil,
 			ayuda = L["Solo lo que tu clase puede usar y le conviene a tu especialización."] },
 	})
 	b.Filtro:SetValor(meSirve and "mio" or "todo")
@@ -1054,7 +1062,10 @@ local function llenarBotin(b, key)
 	end
 	K.Mostrar(b.Nota, ocultos > 0 and #grupos > 0)
 	if #grupos == 0 then
-		if meSirve and todos > 0 then
+		if meSirve and esperan then
+			b.Vacio:Set({ lobo = "dormido", titulo = L["Cargando…"],
+				accion = { texto = L["Ver todo"], alClic = function() N.Set(ID, "meSirve", false) end } })
+		elseif meSirve and todos > 0 then
 			b.Vacio:Set({ lobo = "vacio", titulo = L["Nada de esto le sirve a tu clase"], texto = L["Cambia a «Todo» para ver su botín completo."],
 				accion = { texto = L["Ver todo"], alClic = function() N.Set(ID, "meSirve", false) end } })
 		elseif ocultos > 0 then
@@ -1711,7 +1722,8 @@ N.Escuchar("SETTING_CHANGED", function(path)
 	end
 end)
 N.Escuchar("ALFA_EQUIPO", function() if estado.vista ~= "inicio" then V.RefrescarPronto(0.3) end end)
-N.Evento("GET_ITEM_INFO_RECEIVED", function()
+N.Evento("GET_ITEM_INFO_RECEIVED", function(_, id, exito)
+	if exito == false then D.NoLlega(N.LeerNumero(id)) end
 	if estado.vista ~= "inicio" and (estado.pestana == "botin" or estado.pestana == "jefes" or estado.vista == "progreso") then V.RefrescarPronto(0.5) end
 end)
 for _, ev in ipairs({ "PLAYER_LEVEL_UP", "QUEST_ACCEPTED", "QUEST_TURNED_IN", "QUEST_REMOVED" }) do

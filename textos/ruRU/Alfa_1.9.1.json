@@ -70,5 +70,11 @@
  "Los avisos que nunca tocas se quedan en la campanita. El peligro te lo digo siempre.": "Оповещения, которые вы не трогаете, остаются в колокольчике. Об опасности я скажу всегда.",
  "Si una zona se puso peligrosa, «Llévame por otro lado» hace que la flecha la rodee, y ya evita los lugares donde caíste dos veces.": "Если в зоне стало опасно, «Проведи меня в обход» заставит стрелку обойти её, а места, где вы погибли дважды, она уже обходит.",
  "Ya lo habías terminado": "Вы уже это закончили",
- "Ya lo hice": "Уже сделано"
+ "Ya lo hice": "Уже сделано",
+ "Aún no lo encuentro: el juego no me ha dado todos los nombres. Búscalo en la Enciclopedia y saldrá aquí.": "Пока не могу найти: игра передала мне не все названия. Найдите это в энциклопедии, и оно появится здесь.",
+ "Hacerla entera": "Пройти целиком",
+ "Punto guardado: %s %.1f, %.1f.": "Сохранённая точка: %s %.1f, %.1f.",
+ "Usar donde estoy ahora": "Взять моё текущее место",
+ "1. Escribe /alfa forever.\n2. Mira las historias y su avance.\nFunciona si: cada historia sale con su nombre del juego (no «Una historia de Forever»), «5 de 11» cuadra con lo que hiciste y «Llévame» pone la flecha donde empieza la siguiente. Al terminar una, Lya lo festeja.": "1. Введи /alfa forever.\n2. Посмотри истории и их прогресс.\nРаботает, если: каждая история показана с названием из игры (не «История Forever»), «5 из 11» совпадает с тем, что ты сделал, а «Отведи меня» направляет стрелку туда, где начинается следующее задание. Когда завершишь историю, Лия порадуется.",
+ "Son las misiones propias de Forever, en cadena. En «Cómo voy» te digo cuál llevas y cuántas te faltan, con «Llévame»; todas están en /alfa forever.": "Это собственные задания Forever, цепочкой. В «Мои успехи» я скажу, какую ты проходишь и сколько осталось, с «Отведи меня»; все они в /alfa forever."
 }

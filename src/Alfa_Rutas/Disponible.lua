@@ -37,7 +37,7 @@
 --   Disp.Resumen(qid) -> antes | nil, noDisponible | nil   (para Mis planes)
 --   Disp.Faltan(qid) -> que, d                 1.7.1 (Previas.lua), con memoria hasta que algo cambie:
 --       "ya" (la puedes tomar, o la llevas) | "faltan" (d.previas = las que van antes, en orden, sin ella)
---       | "nivel" (d.nivel) | "no" (d.texto: no es para ti, o ya la hiciste) | "nose" (los datos no lo dicen)
+--       | "nivel" (d.nivel) | "no" (d.texto: no es para ti, ya la hiciste o pide otra en tu registro) | "nose" (los datos no lo dicen)
 --       1.8.1: con "no", también d.motivo (el de Disp.Estado) y d.bloquea (la de la cadena que la cierra).
 --   Disp.version                               1.8.1: sube con cada D.Limpiar (lo que cambia las respuestas)
 --   Disp.Ficha(qid) -> la ficha (para el banco)
@@ -144,6 +144,10 @@ local function deAlfa(qid)
 		if #g > 0 then f.preAnyG[#f.preAnyG + 1] = g end
 	end
 	for _, a in ipairs(m.activaAntes or {}) do f.activa[#f.activa + 1] = a end
+	-- (1.9.1: si los datos piden la misma ya entregada, no puede seguir en tu registro: basta con haberla hecho)
+	local antes = {}
+	for _, a in ipairs(f.preAll) do antes[a] = true end
+	for _, a in ipairs(f.activa) do if antes[a] then f.activa = {} break end end
 	f.exclusiva = (m.exclusiva and m.exclusiva > 0) and m.exclusiva or nil
 	local of = m.oficio or {}
 	if (of[1] or 0) > 0 then f.skill = of[1] end
@@ -157,8 +161,10 @@ local function deAlfa(qid)
 	if d.EsDeFiesta and #(m.inicio or {}) > 0 then
 		local todas = true
 		for _, ref in ipairs(m.inicio) do if not d.EsDeFiesta(ref) then todas = false break end end
-		if todas then f.fiesta = true end
+		if todas then f.fiesta = d.Fiesta and d.Fiesta(m.inicio[1]) or {} end
 	end
+	-- 1.9.1: o los datos la ponen en una fiesta, aunque quien la da no esté marcado (el regalo 8767, de guerrero)
+	if d.FiestaDeMision then f.fiesta = d.FiestaDeMision(qid) or f.fiesta end
 	return f
 end
 
@@ -202,6 +208,18 @@ local function excluidaPor(f, usadas)
 	return nil
 end
 
+-- 1.9.1: ¿hoy es alguna de sus fiestas? (Fiesta.lua: el calendario del juego; vale 60 s o hasta D.Limpiar)
+local hoy = { t = -1e9, ids = {} }
+local function enFiesta(fiestas)
+	local t = GetTime and GetTime() or 0
+	if t - hoy.t >= 60 then
+		hoy = { t = t, ids = {} }
+		for _, x in ipairs(M.Fiesta and M.Fiesta.Hoy() or {}) do if x.id then hoy.ids[x.id] = true end end
+	end
+	for _, id in ipairs(fiestas) do if hoy.ids[id] then return true end end
+	return false
+end
+
 -- Lo que la cierra a ella misma, sin contar sus previas ni el nivel: lo que
 -- no se arregla haciendo otras misiones. usadas: las que la ruta hace antes.
 -- -> motivo, info | nil
@@ -222,7 +240,7 @@ local function cerrada(f, p, usadas)
 	if c and c > 0 and p.clase and band(c, 2 ^ (p.clase - 1)) == 0 then return "clase", {} end
 	if f.nadie then return "nadie", {} end
 	if f.soloDe and p.faction and f.soloDe ~= p.faction then return "faccion", {} end
-	if f.fiesta then return "fiesta", {} end
+	if f.fiesta and not enFiesta(f.fiesta) then return "fiesta", {} end
 	local x = excluidaPor(f, usadas)
 	if x then return "excluida", { por = x ~= true and x or nil } end
 	if f.skill and rango(f.skill) == 0 then return "profesion", { linea = f.skill } end
@@ -417,6 +435,13 @@ local function visitar(qid, ctx, prof)
 			deps[#deps + 1] = mejor.p
 		end
 	end
+	-- 1.9.1: la que solo se toma con otra en tu registro: esa se lleva sin entregar, y en una cadena en orden no
+	-- cabe. Se dice cuál falta, como en D.Estado.
+	if #f.activa > 0 then
+		local alguna = false
+		for _, a in ipairs(f.activa) do if enRegistro(a) or ctx.usadas[a] then alguna = true break end end
+		if not alguna then return falla("previas", { faltan = { f.activa[1] }, bloquea = qid }) end
+	end
 	ctx.visitando[qid] = nil
 	sumar(out, { qid }, en)
 	ctx.dep[qid] = deps
@@ -489,6 +514,7 @@ local memoBloqueo, memoResumen, memoFaltan = {}, {}, {}
 D.version = 0
 function D.Limpiar()
 	memoBloqueo, memoResumen, memoFaltan = {}, {}, {}
+	hoy.t = -1e9
 	D.version = D.version + 1
 end
 
@@ -566,7 +592,8 @@ end
 
 -- Lo que cambia la respuesta: una misión tomada, entregada o quitada, el
 -- nivel, las profesiones, las reputaciones y los datos al cargar.
-for _, ev in ipairs({ "QUEST_ACCEPTED", "QUEST_TURNED_IN", "QUEST_REMOVED", "PLAYER_LEVEL_UP", "SKILL_LINES_CHANGED", "UPDATE_FACTION" }) do
+for _, ev in ipairs({ "QUEST_ACCEPTED", "QUEST_TURNED_IN", "QUEST_REMOVED", "PLAYER_LEVEL_UP", "SKILL_LINES_CHANGED", "UPDATE_FACTION",
+	"CALENDAR_UPDATE_EVENT_LIST" }) do -- (1.9.1: las fiestas del día, al contestar el calendario)
 	if N.Evento then N.Evento(ev, D.Limpiar) end
 end
 if N.Escuchar then

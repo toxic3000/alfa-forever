@@ -8,7 +8,8 @@
 --   * en Hoy, «Para ti ahora», una tarjeta con la historia que llevas (o la que
 --     te espera a tu nivel): su nombre (del juego), «5 de 11» y la siguiente
 --     misión con «Llévame»;
---   * /alfa historias abre las tres, cada una con su avance y su «Llévame»;
+--   * /alfa forever abre las tres, cada una con su avance y su «Llévame» (1.9.1: /alfa historias es de Lya, que
+--     carga después y se quedaba con él);
 --   * al terminar una, Lya lo festeja (una página de tu historia).
 -- Solo números en los datos: el nombre de cada línea y de cada misión lo da el
 -- juego (C_QuestLine.GetQuestLineInfo, C_QuestLog). Una línea que el juego no
@@ -349,7 +350,7 @@ end
 if N.Confirmar then
 	N.Confirmar("rutas", {
 		{ id = "historias", area = L["Historias de Forever"], titulo = L["Las historias de Forever en «Cómo voy»"],
-			texto = L["1. Escribe /alfa historias.\n2. Mira las historias y su avance.\nFunciona si: cada historia sale con su nombre del juego (no «Una historia de Forever»), «5 de 11» cuadra con lo que hiciste y «Llévame» pone la flecha donde empieza la siguiente. Al terminar una, Lya lo festeja."],
+			texto = L["1. Escribe /alfa forever.\n2. Mira las historias y su avance.\nFunciona si: cada historia sale con su nombre del juego (no «Una historia de Forever»), «5 de 11» cuadra con lo que hiciste y «Llévame» pone la flecha donde empieza la siguiente. Al terminar una, Lya lo festeja."],
 			abrir = function() Hs.Abrir() end },
 	})
 end
@@ -358,7 +359,7 @@ N.Evento("QUEST_TURNED_IN", function(_, qid) N.Intentar("rutas.historias", Hs.Al
 N.Evento("QUEST_ACCEPTED", function() Hs.Olvidar() end)
 N.Escuchar("ALFA_DATOS_LISTOS", function() Hs.Olvidar() end)
 
-N.Comando("historias", function() Hs.Abrir() end, L["las historias propias de Forever, con su avance y «Llévame»"])
+N.Comando("forever", function() Hs.Abrir() end, L["las historias propias de Forever, con su avance y «Llévame»"])
 
 -- Lya sabe contar lo nuevo de Forever (Pregúntale a Lya).
 N.AlConectar(function()
@@ -366,7 +367,7 @@ N.AlConectar(function()
 	if not (type(Ly) == "table" and type(Ly.Ensenar) == "function") then return end
 	for _, p in ipairs({
 		{ id = "rutas.historias", icono = "ic-guia", pregunta = L["¿Qué son las historias de Forever?"],
-			respuesta = L["Son las misiones propias de Forever, en cadena. En «Cómo voy» te digo cuál llevas y cuántas te faltan, con «Llévame»; todas están en /alfa historias."] },
+			respuesta = L["Son las misiones propias de Forever, en cadena. En «Cómo voy» te digo cuál llevas y cuántas te faltan, con «Llévame»; todas están en /alfa forever."] },
 		{ id = "rutas.legado", icono = "ic-nivel", pregunta = L["¿Qué reto del Legado me queda de camino?"],
 			respuesta = L["En «Cómo voy», «Reto del Legado» te dice el reto que tienes más a la mano y lo que te falta, con «Guíame» al más cercano. Y cuando lo avanzas, te lo digo."] },
 		{ id = "rutas.fiesta", icono = "ic-raros", pregunta = L["¿Qué hay en la fiesta de hoy?"],

@@ -250,10 +250,10 @@ function Pl.NuevaMeta(m)
 		t.faccion = tonumber(m.faccion)
 		if not t.faccion then return nil end
 		t.rango = max(5, min(8, floor(M.num(tonumber(m.rango), 5))))
-		t.nombre = type(m.nombre) == "string" and m.nombre:sub(1, 60) or nil
+		t.nombre = type(m.nombre) == "string" and N.Cortar(m.nombre, 60) or nil
 		t.desde = tonumber(m.desde)
 	elseif m.tipo == "nota" then
-		t.texto = type(m.texto) == "string" and m.texto:sub(1, 200) or ""
+		t.texto = type(m.texto) == "string" and N.Cortar(m.texto, 200) or "" -- (1.9.1: por letras, como cuenta el campo)
 		if t.texto == "" then return nil end
 	end
 	return t
@@ -348,8 +348,9 @@ function Pl.Renombrar(id, nombre)
 	local pl = Pl.De(id)
 	if not pl or type(nombre) ~= "string" then return end
 	nombre = nombre:gsub("^%s+", ""):gsub("%s+$", "")
-	if nombre == "" or nombre:sub(1, 60) == pl.nombre then return end
-	pl.nombre = nombre:sub(1, 60)
+	nombre = N.Cortar(nombre, 60) -- (1.9.1: por letras; por bytes partía una ñ o una rusa)
+	if nombre == "" or nombre == pl.nombre then return end
+	pl.nombre = nombre
 	pl.objeto = false -- 1.4.8: el nombre que le pones manda sobre el del objeto
 	cambio(pl)
 end

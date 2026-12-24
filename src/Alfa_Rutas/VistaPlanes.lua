@@ -189,12 +189,13 @@ end
 
 -- Busca por nombre (1.5.0: el buscador de la Enciclopedia, con los nombres del
 -- juego en tu idioma; su catálogo se arma la primera vez, fuera de combate).
--- -> { { id, kind, titulo, sub } }, motivo
-local function buscarEn(tipo, texto, kinds, cuantos)
+-- alListo(ok) (1.9.1): corre cuando ese catálogo termina de armarse.
+-- -> { { id, kind, titulo, sub } }, motivo, nombres que faltan
+local function buscarEn(tipo, texto, kinds, cuantos, alListo)
 	local E = rawget(_G, "AlfaEnciclopedia")
 	if not (type(E) == "table" and type(E.Resultados) == "function") then return nil, L["El buscador no está disponible."] end
 	if InCombatLockdown and InCombatLockdown() then return nil, L["No pude buscar ahora: inténtalo al salir de combate."] end
-	local lista = llamar(E.Resultados, tipo, texto, cuantos or 8)
+	local lista, faltan = llamar(E.Resultados, tipo, texto, cuantos or 8, alListo)
 	if type(lista) ~= "table" then return nil, L["Buscando…"] end
 	local out = {}
 	for _, r in ipairs(lista) do
@@ -203,20 +204,24 @@ local function buscarEn(tipo, texto, kinds, cuantos)
 			out[#out + 1] = { id = r.id, kind = r.kind, titulo = r.title or tostring(r.id), sub = type(sub) == "string" and sub or nil }
 		end
 	end
-	return out
+	return out, nil, faltan
 end
-local function buscar(texto, kinds, cuantos)
+local function buscar(texto, kinds, cuantos, alListo)
 	if (texto or ""):len() < 2 then return {}, nil end
-	local out, motivo = {}, nil
+	local out, motivo, faltan = {}, nil, nil
 	for tipo, kind in pairs({ objeto = "item", mision = "quest" }) do
 		local quiere = kinds[kind] or (tipo == "objeto" and (kinds.mount or kinds.pet or kinds.recipe or kinds.tabard))
 		if quiere then
-			local l, m = buscarEn(tipo, texto, kinds, cuantos)
+			local l, m, x = buscarEn(tipo, texto, kinds, cuantos, alListo)
 			for _, r in ipairs(l or {}) do out[#out + 1] = r end
-			motivo = motivo or m
+			motivo, faltan = motivo or m, faltan or x and tipo
 		end
 	end
 	if #out > 0 then return out end
+	-- (1.9.1: con nombres por llegar no se sabe todavía; -> también de qué tipo faltan)
+	if faltan and not motivo then
+		return out, L["Aún no lo encuentro: el juego no me ha dado todos los nombres. Búscalo en la Enciclopedia y saldrá aquí."], faltan
+	end
 	return out, motivo or L["Nada con ese nombre."]
 end
 
@@ -403,19 +408,44 @@ local FORMAS = {}
 
 -- Buscar y elegir (objetos o misiones).
 local function formaBuscar(p, kinds, ayuda, etiqueta)
-	local f = { elegido = nil }
+	local f = { elegido = nil, turno = 0 }
 	f.res = resultados(p, function(d)
 		f.elegido = d
 		f.res:Set(f.res.datos, d.id)
 		f.estado:Set(format(L["Elegiste: %s"], d.titulo))
 		acomodar()
 	end)
-	f.buscador = K.Buscador(p, { ayuda = ayuda, retraso = 0.35, alCambiar = function(t)
-		local lista, motivo = buscar(t, kinds)
+	-- 1.9.1: la búsqueda se repite sola al armarse el catálogo o al llegar nombres; con la ventana cerrada
+	-- u otro texto, ya no (antes se quedaba en «Buscando…» hasta que cambiaras una letra).
+	local function buscarAhora(t)
+		f.turno = f.turno + 1
+		local turno, fallo = f.turno, false
+		local function vigente() return turno == f.turno and f.buscador:IsVisible() and f.buscador:Texto() == t end
+		local lista, motivo, faltan = buscar(t, kinds, nil, function(ok)
+			fallo = not ok
+			if not vigente() then return end
+			-- (en el otro cuadro: el catálogo acaba de armarse y aún no cuenta los nombres que le faltan)
+			if ok then return N.Despues(0, function() if vigente() then buscarAhora(t) end end) end
+			f.estado:Set(L["El buscador no está disponible."])
+			acomodar()
+		end)
+		if fallo then motivo = L["El buscador no está disponible."] end
 		f.res:Set(lista, f.elegido and f.elegido.id)
 		f.estado:Set(motivo or (f.elegido and format(L["Elegiste: %s"], f.elegido.titulo)) or "")
 		acomodar()
-	end })
+		if not faltan then return end
+		-- (cada 3 s solo mira la cuenta de nombres; busca otra vez si cambió)
+		local E = AlfaEnciclopedia
+		local antes = llamar(E.NombresFaltan, faltan)
+		local function mirar()
+			if not vigente() then return end
+			-- (si la Enciclopedia soltó su catálogo por no usarse, aquí no se vuelve a armar: se espera a que ella lo haga)
+			if llamar(E.CatalogoListo, faltan) and llamar(E.NombresFaltan, faltan) ~= antes then return buscarAhora(t) end
+			N.Una("rutas.planNombres", 3, mirar, { fueraDeCombate = true })
+		end
+		N.Una("rutas.planNombres", 3, mirar, { fueraDeCombate = true })
+	end
+	f.buscador = K.Buscador(p, { ayuda = ayuda, retraso = 0.35, alCambiar = buscarAhora })
 	function f.buscador:Acomodar(ancho) self:SetWidth(min(ancho, 420)) return K.ALTO.control end
 	p:Agregar(filaForm(p, etiqueta, f.buscador))
 	f.estado = p:Agregar(nota(p), { espacio = ESP.s })
@@ -433,9 +463,17 @@ FORMAS.objeto = function(p)
 		self.elegido = m and { id = m.item, kind = m.kind, titulo = Pl.NombreObjeto(m) } or nil
 		self.estado:Set(self.elegido and format(L["Elegiste: %s"], self.elegido.titulo) or L["Escribe al menos dos letras."])
 		self.cantidad:SetTexto(m and m.cantidad or 1)
+		self.meta = m
 	end
 	function f:Leer()
 		if not self.elegido then return nil, L["Busca y elige un objeto."] end
+		-- 1.9.1: el mismo objeto conserva su paso (fundir, fabricar…) y lo que ya cuenta; solo cambia cuántos
+		if self.meta and self.meta.item == self.elegido.id then
+			local c = M.Copia(self.meta)
+			c.cantidad = tonumber(self.cantidad:Texto()) or 1
+			if c.cantidad ~= self.meta.cantidad then c.veces = nil end
+			return c
+		end
 		return { tipo = "objeto", item = self.elegido.id, kind = self.elegido.kind, nombre = self.elegido.titulo, cantidad = tonumber(self.cantidad:Texto()) or 1 }
 	end
 	return f
@@ -443,15 +481,18 @@ end
 
 FORMAS.mision = function(p)
 	local f = formaBuscar(p, { quest = true }, L["Nombre de la misión"], L["La misión"])
-	f.verbo = K.Segmentos(p, { estilo = "segmentos", valor = "turnin", opciones = {
-		{ valor = "accept", texto = L["Tomarla"] }, { valor = "complete", texto = L["Completarla"] }, { valor = "turnin", texto = L["Entregarla"] } } })
+	local VERBOS = { { valor = "accept", texto = L["Tomarla"] }, { valor = "complete", texto = L["Completarla"] }, { valor = "turnin", texto = L["Entregarla"] } }
+	-- (1.9.1: la de «Llegar a una misión» es de principio a fin; sin esta opción, guardarla la volvía «Entregar»)
+	local CON_HACER = { { valor = "hacer", texto = L["Hacerla entera"] }, VERBOS[1], VERBOS[2], VERBOS[3] }
+	f.verbo = K.Segmentos(p, { estilo = "segmentos", valor = "turnin", opciones = VERBOS })
 	p:Agregar(filaForm(p, L["Qué hacer con ella"], f.verbo))
 	function f:Cargar(m)
 		self.buscador:SetTexto("", true)
 		self.res:Set({})
 		self.elegido = m and { id = m.quest, titulo = m.titulo or M.TituloMision(m.quest) } or nil
 		self.estado:Set(self.elegido and format(L["Elegiste: %s"], self.elegido.titulo) or L["Escribe al menos dos letras."])
-		self.verbo:SetValor(m and m.verbo ~= "hacer" and m.verbo or "turnin")
+		self.verbo:SetOpciones(m and m.verbo == "hacer" and CON_HACER or VERBOS)
+		self.verbo:SetValor(m and m.verbo or "turnin")
 	end
 	function f:Leer()
 		if not self.elegido then return nil, L["Busca y elige una misión."] end
@@ -466,10 +507,13 @@ FORMAS.oro = function(p)
 	f.fila = p:Agregar(filaForm(p, L["Cuánto oro"], f.oro, " "))
 	function f:Cargar(m)
 		self.oro:SetTexto(m and floor(m.cobre / 10000) or "")
+		self.meta = m
 		self.fila:SetNota(format(L["Llevas %s ahora. Solo oro entero (10 = 10 de oro)."], N.Dinero(GetMoney and GetMoney() or 0, true)))
 	end
 	function f:Leer()
 		local o = tonumber(self.oro:Texto())
+		-- (1.9.1: sin tocar el número, su plata y su cobre se quedan)
+		if self.meta and o == floor(self.meta.cobre / 10000) then return { tipo = "oro", cobre = self.meta.cobre } end
 		if not o or o < 1 then return nil, L["Escribe cuánto oro (1 o más)."] end
 		return { tipo = "oro", cobre = o * 10000 }
 	end
@@ -649,6 +693,22 @@ FORMAS.lugar = function(p)
 	f.mazmorra = desplegable(p, { opciones = {}, ancho = 360 })
 	f.filaMazmorra = p:Agregar(filaForm(p, L["La mazmorra"], f.mazmorra, L["La flecha te lleva a su entrada."]))
 	f.aqui = p:Agregar(nota(p))
+	-- 1.9.1: el punto guardado se queda; solo este botón lo cambia por donde estás.
+	f.mover = CreateFrame("Frame", nil, p)
+	f.mover.Boton = K.Boton(f.mover, L["Usar donde estoy ahora"], function()
+		-- (el nombre que era solo el de su zona, fuera: ya es otra)
+		if f.punto and f.nombre:Texto() == M.Zona(f.punto.mapa) then f.nombre:SetTexto("") end
+		f.punto = nil
+		f:Pintar()
+		acomodar()
+	end, { tipo = "secundario", tam = "chico", icono = "ic-huella" })
+	f.mover.Boton:SetPoint("TOPLEFT", f.mover, "TOPLEFT", 0, 0)
+	function f.mover:Acomodar(ancho)
+		local h = K.num(self.Boton:GetHeight(), K.ALTO.boton)
+		self:SetSize(ancho, h)
+		return h
+	end
+	p:Agregar(f.mover, { espacio = ESP.s })
 	f.nombre = campo(p, { ayuda = L["Opcional: cómo la llamas"], max = 50, ancho = 360 })
 	p:Agregar(filaForm(p, L["Nombre"], f.nombre))
 	function f:Pintar()
@@ -658,9 +718,13 @@ FORMAS.lugar = function(p)
 		K.Mostrar(self.filaMazmorra, modo == "mazmorra")
 		K.Mostrar(self.aqui, modo == "aqui" or (modo == "marcador" and #self.marcador.opciones == 0)
 			or (modo == "mazmorra" and #self.mazmorra.opciones == 0) or (modo == "servicio" and #self.servicio.opciones == 0))
+		K.Mostrar(self.mover, false)
 		if modo == "aqui" then
 			local mapa, x, y = aqui()
-			self.aqui:Set(mapa and format(L["Aquí: %s %.1f, %.1f. Se guarda este punto."], M.Zona(mapa) or "?", x, y) or L["El juego no da tu posición aquí (en una instancia, por ejemplo)."])
+			local g = self.punto
+			K.Mostrar(self.mover, g ~= nil and mapa ~= nil)
+			self.aqui:Set(g and format(L["Punto guardado: %s %.1f, %.1f."], M.Zona(g.mapa) or "?", g.x, g.y)
+				or mapa and format(L["Aquí: %s %.1f, %.1f. Se guarda este punto."], M.Zona(mapa) or "?", x, y) or L["El juego no da tu posición aquí (en una instancia, por ejemplo)."])
 		elseif modo == "marcador" and #self.marcador.opciones == 0 then
 			self.aqui:Set(L["No tienes marcadores en el mapa de Alfa. Pon uno en el mapa y vuelve aquí."])
 		elseif modo == "mazmorra" and #self.mazmorra.opciones == 0 then
@@ -727,10 +791,9 @@ FORMAS.lugar = function(p)
 			return { tipo = "lugar", modo = "punto", mapa = e.map, x = e.x, y = e.y, f = e.f, mazmorra = d.key,
 				nombre = nombre or format(L["La entrada de %s"], d.name or d.key) }
 		end
+		local g = self.punto
+		if g then return { tipo = "lugar", modo = "punto", mapa = g.mapa, x = g.x, y = g.y, f = g.f, nombre = nombre or M.Zona(g.mapa) } end
 		local mapa, x, y = aqui()
-		if not mapa and self.punto then
-			return { tipo = "lugar", modo = "punto", mapa = self.punto.mapa, x = self.punto.x, y = self.punto.y, f = self.punto.f, nombre = nombre or self.punto.nombre }
-		end
 		if not mapa then return nil, L["El juego no da tu posición aquí (en una instancia, por ejemplo)."] end
 		return { tipo = "lugar", modo = "punto", mapa = mapa, x = x, y = y, nombre = nombre or M.Zona(mapa) }
 	end

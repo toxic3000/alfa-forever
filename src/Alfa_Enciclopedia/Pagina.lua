@@ -135,12 +135,13 @@ end
 -- 1.5.0 (oleada 3): lo que se llama como `texto` en un tipo ("mision", "raro",
 -- "pnj"...), para «Buscar en todo Alfa» de la ventana de Alfa. Solo con el
 -- catálogo de ese tipo ya armado; si no, lo pide (fuera de combate) y da nil.
--- -> { { kind, id, title } } | nil
-function API.Resultados(tipo, texto, n)
+-- -> { { kind, id, title } } | nil, nombres que faltan por llegar | nil
+-- 1.9.1: aviso(ok), si lo hay, corre cuando ese catálogo termina de armarse (el editor de planes repite su búsqueda).
+function API.Resultados(tipo, texto, n, aviso)
 	local Cat = M.Cat
 	if not (Cat and Cat.Col and Cat.Listo and M.TIPO[tipo]) then return nil end
 	if not Cat.Listo(tipo) then
-		if Cat.Pedir and not (InCombatLockdown and InCombatLockdown()) then pcall(Cat.Pedir, tipo, function() end) end
+		if Cat.Pedir and not (InCombatLockdown and InCombatLockdown()) then pcall(Cat.Pedir, tipo, aviso or function() end) end
 		return nil
 	end
 	local ok, filas = pcall(Cat.Buscar, tipo, texto, {})
@@ -154,7 +155,15 @@ function API.Resultados(tipo, texto, n)
 		local nombre = AD and type(AD.Nombre) == "function" and AD.Nombre(tipo == "raro" and "pnj" or tipo, id) or nil
 		out[#out + 1] = { kind = Cat.Kind(c, i), id = id, title = nombre or tostring(id) }
 	end
-	return out
+	return out, API.NombresFaltan(tipo)
+end
+function API.CatalogoListo(tipo) return M.Cat and M.Cat.Listo and M.Cat.Listo(tipo) or false end
+-- 1.9.1: cuántos de ese tipo siguen sin nombre en el juego -> n | nil (ya están todos, o su catálogo no está armado)
+function API.NombresFaltan(tipo)
+	local Nm = M.Nombres
+	if not (Nm and Nm.Avance) then return nil end
+	local sabidos, total = Nm.Avance(tipo)
+	return sabidos and total > sabidos and total - sabidos or nil
 end
 -- 1.3.9: lo último que viste, para el Escritorio -> { { kind, id, nombre } }
 function API.Recientes()

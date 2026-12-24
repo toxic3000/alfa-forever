@@ -196,15 +196,21 @@ R.TipoRuta = tipoRuta
 -- La flecha al instructor de una profesión más cercano (1.5.0: con lo propio
 -- de Alfa, Llevar.lua Ll.IrServicio); sin eso, cómo encontrarlo.
 local OFICIO_TIPO = { [186] = "mineria", [182] = "hierbas", [356] = "pesca" }
+-- 1.9.1: en pelea lo dice y te lleva al terminar (antes te mandaba con un guardia).
+local function alTerminar(fn)
+	N.Imprimir(L["Te llevo en cuanto termine la pelea."])
+	N.FueraDeCombate("recoleccion.instructor", fn)
+end
 local function irInstructor(linea)
 	local Ll = M.Llevar
 	local tipo = OFICIO_TIPO[linea]
 	if tipo and Ll and Ll.IrServicio then
-		local ok = Ll.IrServicio(tipo, L["Instructor de %s"]:format(R.NombreOficio(tipo) or ""))
+		local ok, por = Ll.IrServicio(tipo, L["Instructor de %s"]:format(R.NombreOficio(tipo) or ""))
 		if ok then
 			if N.EmpezarRuta then N.EmpezarRuta() end
 			return
 		end
+		if por == "combate" then return alTerminar(function() irInstructor(linea) end) end
 	end
 	N.Imprimir(L["Pregúntale a un guardia de la ciudad por el instructor de la profesión."])
 end
@@ -212,7 +218,9 @@ end
 -- 1.5.7 (P8): el instructor de Desuello (Desuello.lua) y, en el menú, los de Minería y Herboristería.
 local function irDesuello()
 	local De = M.Desuello
-	local ok = De and De.Instructor and De.Instructor()
+	local ok, por
+	if De and De.Instructor then ok, por = De.Instructor() end
+	if por == "combate" then return alTerminar(irDesuello) end
 	if not ok then N.Imprimir(L["Pregúntale a un guardia de la ciudad por el instructor de la profesión."]) end
 end
 function M.MenuInstructores(dueno)

@@ -41,6 +41,12 @@ Cincuenta mejoras salidas de tus propias horas de juego: caer menos, llegar ante
 - El tiempo de una poción cabe en su botón.
 - El medidor de daño que abres yendo solo ya no se cierra al cambiar de zona.
 - «Misión de escolta» solo sale en las que lo son.
+- Al agregar un objeto o una misión a tu plan, la búsqueda ya termina sola.
+- Abrir una meta de tu plan y guardarla ya no le quita su paso, ni la plata, ni mueve el lugar que guardaste.
+- Tu ruta ya no te manda por misiones de una fiesta que no es hoy, ni por las que piden otra en tu registro.
+- Las historias de Forever se abren con `/alfa forever`; `/alfa historias` es de las que Lya te guarda.
+- Un marcador que esperaba salir de la instancia ya no se va a tu siguiente grupo, y si el juego lo frena, se reintenta.
+- Si pides un instructor en plena pelea, Alfa te lleva al terminar.
 
 **English**
 
@@ -79,6 +85,12 @@ Cincuenta mejoras salidas de tus propias horas de juego: caer menos, llegar ante
 - A potion's cooldown fits in its button.
 - The damage meter you open while solo no longer closes when you change zones.
 - "Escort quest" only shows on quests that are one.
+- When you add an item or a quest to your plan, the search now finishes by itself.
+- Opening a goal in your plan and saving it no longer drops its step or its silver, or moves the place you saved.
+- Your route no longer sends you for quests of a holiday that isn't today, or for ones that need another quest in your log.
+- The Forever stories open with `/alfa forever`; `/alfa historias` is for the ones Lya saves for you.
+- A marker waiting for you to leave the instance no longer goes to your next group, and if the game holds it back, it tries again.
+- If you ask for a trainer mid-fight, Alfa takes you there when it ends.
 
 ## 1.9.0 — Pulido y la batería completa (19/12/2026)
 

@@ -407,6 +407,21 @@ local function enviar(m)
 	return ok and (r == nil or r == true or r == exito)
 end
 
+-- Envía y lo dice; si el servidor frena, un segundo intento enseguida y, si tampoco, avisa.
+local function mandar(m)
+	if enviar(m) then
+		N.Imprimir(format(L["Compartiste %s con tu grupo."], m.nombre))
+		return true
+	end
+	if type(N.Despues) == "function" then
+		N.Despues(2, function()
+			if enviar(m) then N.Imprimir(format(L["Compartiste %s con tu grupo."], m.nombre))
+			else error_(L["El juego no dejó compartir el marcador ahora. Prueba en un momento."]) end
+		end)
+	end
+	return false
+end
+
 function Mk.Compartir(id)
 	local m = type(id) == "table" and id or Mk.PorId(id)
 	if not m then return false end
@@ -420,18 +435,7 @@ function Mk.Compartir(id)
 		end
 		return false
 	end
-	if enviar(m) then
-		N.Imprimir(format(L["Compartiste %s con tu grupo."], m.nombre))
-		return true
-	end
-	-- El servidor frenó: un segundo intento enseguida.
-	if type(N.Despues) == "function" then
-		N.Despues(2, function()
-			if enviar(m) then N.Imprimir(format(L["Compartiste %s con tu grupo."], m.nombre))
-			else error_(L["El juego no dejó compartir el marcador ahora. Prueba en un momento."]) end
-		end)
-	end
-	return false
+	return mandar(m)
 end
 
 local function vaciarEspera()
@@ -440,7 +444,7 @@ local function vaciarEspera()
 	enEspera = {}
 	for id in pairs(ids) do
 		local m = Mk.PorId(id)
-		if m and enviar(m) then N.Imprimir(format(L["Compartiste %s con tu grupo."], m.nombre)) end
+		if m then mandar(m) end -- 1.9.1: con su segundo intento; antes se perdía sin decirlo
 	end
 end
 
@@ -520,6 +524,8 @@ N.Evento("ZONE_CHANGED_NEW_AREA", vaciarEspera)
 local ultimoCanal = false
 N.Evento("GROUP_ROSTER_UPDATE", function()
 	local c = canal() or false
+	-- 1.9.1: sin grupo, lo que esperaba salir de la instancia se olvida (se iba solo al grupo siguiente).
+	if not c then enEspera = {} end
 	if c == ultimoCanal then return end
 	ultimoCanal = c
 	for i = 1, #oyentes do K.Llamar(oyentes[i]) end

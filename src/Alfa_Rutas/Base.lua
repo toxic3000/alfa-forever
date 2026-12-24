@@ -685,7 +685,7 @@ function M.LeerImportacion(texto)
 		end
 	end
 	if #tramos == 0 then return nil, L["La ruta no trae tramos."] end
-	nombre = unesc(nombre):sub(1, 60)
+	nombre = N.Cortar(unesc(nombre), 60)
 	return nombre ~= "" and nombre or L["Ruta importada"], tramos
 end
 

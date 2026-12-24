@@ -241,6 +241,7 @@ function M.Pedir(cvar, valor, quieto, libre)
 		valor = (tonumber(valor) or 0) ~= 0 and "1" or "0"
 	end
 	guardarOriginal(cvar)
+	soltar[cvar] = nil -- 1.9.1: lo que eliges después de «Deshacer» manda (Deshacer pone la suya tras pedir)
 	if enCombate() then
 		pendientes[cvar] = valor
 		programar()
@@ -260,6 +261,7 @@ function M.Restablecer(cvar)
 	local def = M.Defecto(cvar)
 	if def == nil then return "falta" end
 	guardarOriginal(cvar)
+	soltar[cvar] = nil
 	if enCombate() then
 		pendientes[cvar] = false
 		programar()
@@ -297,7 +299,10 @@ function M.AplicarPreset(nombre)
 	for cvar in pairs(p.valores) do
 		if M.Existe(cvar) then
 			antes[cvar] = pendientes[cvar] or M.Leer(cvar)
-			elegidas[cvar] = d.valores[cvar] ~= nil and d.valores[cvar] or false
+			-- (1.9.1: lo que un «Deshacer» en combate dejó por soltar manda sobre lo guardado)
+			local s = soltar[cvar]
+			if s == true then elegidas[cvar] = false
+			else elegidas[cvar] = s or d.valores[cvar] or false end
 		end
 	end
 	d.deshacer = { preset = p.id, valores = antes, elegidas = elegidas }

@@ -70,5 +70,11 @@
  "Los avisos que nunca tocas se quedan en la campanita. El peligro te lo digo siempre.": "Os avisos em que você nunca toca ficam no sininho. O perigo eu sempre aviso.",
  "Si una zona se puso peligrosa, «Llévame por otro lado» hace que la flecha la rodee, y ya evita los lugares donde caíste dos veces.": "Se uma zona ficou perigosa, “Me leve por outro lado” faz a seta contorná-la, e ela já evita os lugares onde você caiu duas vezes.",
  "Ya lo habías terminado": "Você já tinha terminado",
- "Ya lo hice": "Já fiz isso"
+ "Ya lo hice": "Já fiz isso",
+ "Aún no lo encuentro: el juego no me ha dado todos los nombres. Búscalo en la Enciclopedia y saldrá aquí.": "Ainda não encontrei: o jogo não me deu todos os nomes. Procure na Enciclopédia e vai aparecer aqui.",
+ "Hacerla entera": "Fazê-la inteira",
+ "Punto guardado: %s %.1f, %.1f.": "Ponto salvo: %s %.1f, %.1f.",
+ "Usar donde estoy ahora": "Usar onde estou agora",
+ "1. Escribe /alfa forever.\n2. Mira las historias y su avance.\nFunciona si: cada historia sale con su nombre del juego (no «Una historia de Forever»), «5 de 11» cuadra con lo que hiciste y «Llévame» pone la flecha donde empieza la siguiente. Al terminar una, Lya lo festeja.": "1. Digite /alfa forever.\n2. Veja as histórias e o progresso.\nFunciona se: cada história aparece com o nome do jogo (não “Uma história de Forever”), “5 de 11” bate com o que você fez e “Me leve” aponta a seta para onde começa a próxima. Ao terminar uma, a Lya comemora.",
+ "Son las misiones propias de Forever, en cadena. En «Cómo voy» te digo cuál llevas y cuántas te faltan, con «Llévame»; todas están en /alfa forever.": "São as missões próprias de Forever, em cadeia. Em Como vou eu digo qual você está fazendo e quantas faltam, com “Me leve”; todas estão em /alfa forever."
 }

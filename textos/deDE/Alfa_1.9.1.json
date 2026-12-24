@@ -70,5 +70,11 @@
  "Los avisos que nunca tocas se quedan en la campanita. El peligro te lo digo siempre.": "Hinweise, die du nie anklickst, bleiben in der Glocke. Gefahr sage ich dir immer.",
  "Si una zona se puso peligrosa, «Llévame por otro lado» hace que la flecha la rodee, y ya evita los lugares donde caíste dos veces.": "Wird ein Gebiet gefährlich, lässt „Führ mich außen herum“ den Pfeil einen Bogen machen, und er meidet schon Orte, an denen du zweimal gefallen bist.",
  "Ya lo habías terminado": "Das hattest du schon erledigt",
- "Ya lo hice": "Schon erledigt"
+ "Ya lo hice": "Schon erledigt",
+ "Aún no lo encuentro: el juego no me ha dado todos los nombres. Búscalo en la Enciclopedia y saldrá aquí.": "Ich finde es noch nicht: Das Spiel hat mir noch nicht alle Namen gegeben. Such es in der Enzyklopädie, dann erscheint es hier.",
+ "Hacerla entera": "Ganz erledigen",
+ "Punto guardado: %s %.1f, %.1f.": "Gespeicherter Punkt: %s %.1f, %.1f.",
+ "Usar donde estoy ahora": "Meinen jetzigen Standort nehmen",
+ "1. Escribe /alfa forever.\n2. Mira las historias y su avance.\nFunciona si: cada historia sale con su nombre del juego (no «Una historia de Forever»), «5 de 11» cuadra con lo que hiciste y «Llévame» pone la flecha donde empieza la siguiente. Al terminar una, Lya lo festeja.": "1. Tippe /alfa forever.\n2. Schau dir die Geschichten und ihren Fortschritt an.\nFunktioniert, wenn: jede Geschichte mit ihrem Namen aus dem Spiel erscheint (nicht „Eine Forever-Geschichte“), „5 von 11“ zu dem passt, was du gemacht hast, und „Bring mich hin“ den Pfeil dorthin richtet, wo die nächste beginnt. Wenn du eine beendest, feiert Lya.",
+ "Son las misiones propias de Forever, en cadena. En «Cómo voy» te digo cuál llevas y cuántas te faltan, con «Llévame»; todas están en /alfa forever.": "Das sind die eigenen Quests von Forever, als Kette. In Mein Stand sage ich dir, an welcher du bist und wie viele fehlen, mit „Bring mich hin“; alle findest du unter /alfa forever."
 }

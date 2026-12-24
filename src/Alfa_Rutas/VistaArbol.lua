@@ -173,6 +173,7 @@ local function ventanaTexto(modo)
 	end
 	local r = ruta()
 	vt.Error:SetText("")
+	vt.Campo:SetMaxLetters(modo ~= "exportar" and modo ~= "importar" and 60 or 0) -- (1.9.1: 0 = sin tope)
 	if modo == "exportar" then
 		vt:SetTitulo(L["Compartir esta ruta"], r and r.nombre or "")
 		K.Escribir(vt.Texto, L["Copia este texto (Ctrl+C) y pásalo a tu manada. Lo pegan en Importar."])
@@ -199,7 +200,7 @@ local function ventanaTexto(modo)
 		vt.alAceptar = function()
 			local t = (vt.Campo:GetText() or ""):gsub("^%s+", ""):gsub("%s+$", "")
 			if r and t ~= "" then
-				r.nombre = t:sub(1, 60)
+				r.nombre = N.Cortar(t, 60)
 				M.Cambio(r)
 			end
 			vt:Cerrar()

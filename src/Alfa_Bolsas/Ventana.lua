@@ -657,7 +657,8 @@ local function acomodarConsejo(f, ancho)
 		local primero = S.PrimeroCorto and S.PrimeroCorto(est)
 		local puesto = base
 		if primero then
-			for _, texto in ipairs({ base .. " " .. primero, format(L["%d libres"], est.libres) .. " · " .. primero }) do
+			local corto = est.libres == 1 and L["1 libre"] or format(L["%d libres"], est.libres)
+			for _, texto in ipairs({ base .. " " .. primero, corto .. " · " .. primero }) do
 				K.Escribir(c.Titulo, texto)
 				c.Titulo:SetWidth(0)
 				if K.AnchoTexto(c.Titulo) <= cupo then puesto = texto break end
