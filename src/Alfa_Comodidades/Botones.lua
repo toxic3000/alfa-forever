@@ -637,6 +637,7 @@ local function nuevo(nombre, globo)
 	b.Recarga = CreateFrame("Cooldown", nil, b, "CooldownFrameTemplate")
 	b.Recarga:SetAllPoints(b.Icono)
 	K.LetraRecarga(b.Recarga, TAM)
+	b.Recarga:HookScript("OnCooldownDone", function() b.Cuenta:Show() b.Tecla:Show() end)
 	b.Cuenta = b:CreateFontString(nil, "OVERLAY")
 	K.Fuente(b.Cuenta, "insignia")
 	b.Cuenta:SetPoint("BOTTOMRIGHT", -3, 3)
@@ -703,6 +704,10 @@ local function pintarObjeto(b)
 	if type(f) == "function" then ok, ini, dur = pcall(f, id) end
 	ini, dur = ok and num(ini) or 0, ok and num(dur) or 0
 	local cd = b.Recarga
+	-- (1.9.1: con la recarga corriendo, su número va solo: la cuenta y la tecla quedaban encimadas debajo)
+	local corre = dur > 2 and ini + dur > GetTime()
+	b.Cuenta:SetShown(not corre)
+	b.Tecla:SetShown(not corre)
 	if dur and dur > 0 then
 		if cd.SetCooldown then cd:SetCooldown(ini, dur) end
 	elseif cd.Clear then

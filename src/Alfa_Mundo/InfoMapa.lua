@@ -250,6 +250,23 @@ local function zonaDe(id, i, cx, cy)
 	return nil
 end
 
+-- 1.9.1: la barra mide lo que dice y va a la derecha. De lado a lado tapaba el botón del juego que abre el registro de
+-- misiones (abajo a la derecha, 32) y sus coordenadas (abajo a la izquierda).
+local BOTON, SUYAS = 36, 180
+local function medirBarra()
+	local base = mapa.ScrollContainer or mapa
+	local tope = (tonumber(base:GetWidth()) or 0) - BOTON - SUYAS
+	barra.zona:SetWidth(0)
+	local z, c = barra.zona:GetStringWidth() or 0, barra.coords:GetStringWidth() or 0
+	if tope > 100 and z > 0 and z + c + 40 > tope then
+		z = math.max(1, tope - c - 40)
+		barra.zona:SetWidth(z)
+	end
+	local ancho = 20 + z + c + ((z > 0 and c > 0) and 20 or 0)
+	barra:SetWidth(math.ceil(ancho / 16) * 16) -- (de 16 en 16: no baila con cada número)
+	barra:SetAlpha((z > 0 or c > 0) and 1 or 0)
+end
+
 local function pintarBarra(forzar)
 	if not (barra and vista) then return end
 	local id = vista.mapID
@@ -286,6 +303,7 @@ local function pintarBarra(forzar)
 	else
 		barra.coords:SetText("")
 	end
+	medirBarra()
 end
 
 local function armarBarra()
@@ -293,8 +311,7 @@ local function armarBarra()
 	local base = mapa.ScrollContainer or mapa
 	barra = N.MarcoBajo("Frame", "AlfaMapInfo", mapa)
 	barra:SetHeight(22)
-	barra:SetPoint("BOTTOMLEFT", base, "BOTTOMLEFT", 0, 0)
-	barra:SetPoint("BOTTOMRIGHT", base, "BOTTOMRIGHT", 0, 0)
+	barra:SetPoint("BOTTOMRIGHT", base, "BOTTOMRIGHT", -BOTON, 0)
 	barra:SetFrameLevel((base:GetFrameLevel() or 1) + 20)
 	barra:EnableMouse(false)
 	local fondo = K.Plano(barra, "bg", "BACKGROUND")
@@ -305,6 +322,7 @@ local function armarBarra()
 	raya:SetPoint("TOPRIGHT", barra, "TOPRIGHT", 0, 0)
 	barra.zona = K.Texto(barra, "pequeno", "quest")
 	barra.zona:SetPoint("LEFT", barra, "LEFT", 10, 0)
+	barra.zona:SetWordWrap(false)
 	barra.coords = K.Texto(barra, "pequeno", "textDim")
 	barra.coords:SetPoint("RIGHT", barra, "RIGHT", -10, 0)
 	barra.coords:SetJustifyH("RIGHT")

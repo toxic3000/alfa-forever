@@ -102,7 +102,7 @@ local function herramientas()
 	elseif not disponible then
 		m.texto = motivo
 		m.insignias = { { L["No disponible"], "aviso" } }
-	elseif D.Encendido() == false and D.Leer("todo", "dano", 1).vacia then
+	elseif D.Apagado() then
 		m.texto = L["El registro de daño del juego está apagado: enciéndelo para ver el top de tu grupo."]
 		m.insignias = { { L["Apagado"], "neutro" } }
 		m.accion = D.AccionEncender()

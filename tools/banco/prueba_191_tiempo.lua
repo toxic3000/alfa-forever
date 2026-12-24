@@ -100,6 +100,25 @@ PASO("a quien nada lo detiene no se le infla", function()
   REVISA(#e == 6 and mediana(e) < 0.10, "sin peleas el tiempo salió mal")
 end)
 
+-- Las 10 caminatas que guardó su partida del 24/12 (lo previsto y lo que tardó), en orden.
+PASO("con viajes que no se parecen, corregir no es peor que no corregir", function()
+  local C = P.Cumple
+  local CAMINATAS = { { 56, 183 }, { 204, 563 }, { 31, 36 }, { 24, 72 }, { 326, 849 }, { 265, 372 }, { 37, 41 }, { 19, 30 }, { 22, 24 }, { 43, 45 } }
+  local con, sin, l = {}, {}, {}
+  for _, x in ipairs(CAMINATAS) do
+    local copia = {}
+    for i, t in ipairs(l) do copia[i] = t end
+    P.Personaje().cumple = copia
+    con[#con + 1] = abs(x[1] * C.Factor("pie") - x[2]) / x[2]
+    sin[#sin + 1] = abs(x[1] - x[2]) / x[2]
+    l[#l + 1] = format("pie,%d,%d,%d", x[1], x[1], x[2])
+  end
+  P.Personaje().cumple = nil
+  local a, b = mediana(con), mediana(sin)
+  print(format("MEDIDA TIEMPO sus 10 caminatas: error en medio %.0f %%, sin corregir %.0f %%", a * 100, b * 100))
+  REVISA(a <= b, format("corregir (%.0f %%) es peor que no corregir (%.0f %%)", a * 100, b * 100))
+end)
+
 PASO("guarda poco, con tope, y lo dañado no truena", function()
   local C = P.Cumple
   REVISA(C ~= nil, "no hay P.Cumple")

@@ -137,7 +137,7 @@ function M.EstadoMedidor(r)
 	if not r.ok then
 		return L["El medidor no está disponible"], r.motivo
 	end
-	if D.Encendido() == false then
+	if D.Apagado() then
 		return L["El registro de daño del juego está apagado"],
 			L["Alfa lee el medidor oficial del juego. Enciéndelo y aquí verás el daño de tu grupo; su ventana puedes ocultarla en el Modo de edición."],
 			D.AccionEncender()
@@ -172,6 +172,7 @@ local LUGARES = { PUNTO, { "BOTTOMRIGHT", "BOTTOMRIGHT", -16, 200 }, { "BOTTOMRI
 	{ "BOTTOMRIGHT", "BOTTOMRIGHT", -290, 180 } }
 
 local v
+local enGrupoAntes = false -- (1.9.1)
 local aMano = false   -- la abriste tú (/alfa dps, el menú): sale aunque vayas solo
 local dichoX = false  -- «vuelve en tu próximo grupo», una vez por sesión
 
@@ -433,7 +434,7 @@ end
 -- 27: el registro del juego apagado, una sola vez por cuenta (Lya lo dice si
 -- está a la vista: K.Aviso pasa por ella).
 local function avisarRegistro()
-	if not D.Existe() or D.Encendido() ~= false then return end
+	if not D.Existe() or not D.Apagado() then return end
 	local d = N.Datos(M.ID)
 	if d.avisoRegistro then return end
 	d.avisoRegistro = true
@@ -504,6 +505,7 @@ function V.Alternar()
 		V.Cerrar()
 	else
 		aMano = true
+		enGrupoAntes = M.EnGrupo() and true or false
 		datos().medidorCerrado = nil
 		V.Ver()
 		M.Avisar()
@@ -512,7 +514,10 @@ end
 
 -- Salir de un grupo cuenta como «próximo grupo» para lo que abriste a mano.
 function V.CambioDeGrupo()
-	if aMano and not M.EnGrupo() and M.ModoMedidor() ~= "siempre" then aMano = false end
+	-- 1.9.1: solo al SALIR del grupo. Yendo solo, cada cambio de zona y cada pantalla de carga cerraban el que abriste.
+	local g = M.EnGrupo() and true or false
+	if aMano and enGrupoAntes and not g and M.ModoMedidor() ~= "siempre" then aMano = false end
+	enGrupoAntes = g
 	V.Ver()
 end
 

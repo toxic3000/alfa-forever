@@ -220,7 +220,9 @@ local function pintar()
 			b.Icono:SetVertexColor(1, 1, 1, 1)
 			if b.Recarga then pcall(b.Recarga.SetCooldown, b.Recarga, x.inicio, x.dur) end
 		end
-		b.Texto:SetText(Rg.Tiempo(max(0, x.inicio + x.dur - ahora)))
+		local falta = max(0, x.inicio + x.dur - ahora)
+		-- (1.9.1: de 10 minutos en adelante, «15m»: «15:00» no cabe en el cuadro)
+		b.Texto:SetText(falta >= 600 and format(L["%dm [recarga]"], math.ceil(falta / 60)) or Rg.Tiempo(falta))
 		b:ClearAllPoints()
 		b:SetPoint("LEFT", f, "LEFT", (i - 1) * (TAM + ESP.xs), 0)
 		b:Show()

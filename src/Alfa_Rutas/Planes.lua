@@ -753,6 +753,17 @@ function Pl.Avance(pl)
 	return n, #pl.metas
 end
 
+-- 1.9.1: ¿es de los que arma Alfa y ya cumpliste todo? (los tuyos nunca: esos los quitas tú)
+function Pl.Terminado(pl)
+	if type(pl) ~= "table" or type(pl.metas) ~= "table" or #pl.metas == 0 then return false end
+	local deAlfa = pl.mision or pl.plantilla
+	for _, m in ipairs(pl.metas) do if m.mazmorra then deAlfa = true end end
+	if not deAlfa then return false end
+	if pl.mision and N.Cliente and N.Cliente.MisionHecha and N.Cliente.MisionHecha(pl.mision) then return true end
+	local n, total = Pl.Avance(pl)
+	return n == total
+end
+
 function Pl.MarcarHecha(pl, m, si)
 	hechas(pl)[m.uid] = si and true or nil
 	if si then soltarFlecha(m.uid) end
@@ -1034,6 +1045,7 @@ function Pl.Seguir(id, callado)
 	local pl = Pl.De(id)
 	if not pl then return false end
 	soltarFlecha()
+	if pl.mision and M.Rechazos then M.Rechazos.Volver("mision", pl.mision) end -- (1.9.1: la quieres otra vez)
 	personaje().planActivo = pl.id
 	if M.AnotarSiguen then M.AnotarSiguen() end -- (1.7.9: lo que sigue cada personaje, en la cuenta)
 	ultima = nil

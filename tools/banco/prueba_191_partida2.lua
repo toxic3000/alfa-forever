@@ -35,10 +35,39 @@ PASO("2. el número de la recarga cabe en su cuadro", function()
     local fs = { SetFont = function(_, _, t) tam = t return true end }
     local cd = { GetCountdownFontString = function() return fs end, SetCountdownAbbrevThreshold = function(_, s) umbral = s end }
     K.LetraRecarga(cd, lado)
-    REVISA(tam and tam * 0.62 * 3 <= lado, "con " .. lado .. " la letra es de " .. tostring(tam))
+    REVISA(tam and tam * 2.45 <= lado - 4, "con " .. lado .. " la letra es de " .. tostring(tam))
     REVISA(umbral == 0, "más de un minuto va corto, sin «1:32»")
   end
   K.LetraRecarga(nil, 24) -- (sin Cooldown no truena)
   K.LetraRecarga({}, 24)
+end)
+
+PASO("3. el medidor que abriste yendo solo no se cierra al cambiar de zona", function()
+  local M = NS_OF("Alfa_Combate")
+  local V = M.Ventana
+  local grupo = false
+  local antes = M.EnGrupo
+  M.EnGrupo = function() return grupo end
+  if V.Abierta() then V.Cerrar() end
+  V.Alternar()
+  local antesDe = select(2, V.Quiere())
+  V.CambioDeGrupo()
+  REVISA(antesDe == "mano" and select(2, V.Quiere()) == "mano", "se cerró solo: " .. tostring(select(2, V.Quiere())))
+  grupo = true V.CambioDeGrupo()
+  grupo = false V.CambioDeGrupo()
+  REVISA(select(2, V.Quiere()) ~= "mano", "al salir del grupo sigue abierto a mano")
+  M.EnGrupo = antes
+end)
+
+PASO("4. «apagado» solo si de verdad no registra", function()
+  local M = NS_OF("Alfa_Combate")
+  local D = M.Medidor
+  local cv, leer = D.Encendido, D.Leer
+  D.Encendido = function() return false end
+  D.Leer = function() return { ok = true, vacia = true, filas = {} } end
+  REVISA(D.Apagado and D.Apagado(), "apagado y sin datos no lo dice")
+  D.Leer = function() return { ok = true, filas = { {} } } end
+  REVISA(D.Apagado and not D.Apagado(), "hay peleas registradas y dice «apagado»")
+  D.Encendido, D.Leer = cv, leer
 end)
 PRUEBA_FIN()

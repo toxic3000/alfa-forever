@@ -259,12 +259,15 @@ end
 function Pv.AlTerminar(pl)
 	local P = M.Personaje()
 	local id = P.planVuelta
-	if not (pl and pl.mision and id) then return end
+	if not (pl and pl.mision) then return end
 	P.planVuelta = nil
 	N.Despues(2, function()
 		local Pl = M.Planes
 		local a = Pl.Activo()
-		if a and a.id == pl.id and Pl.De(id) then Pl.Seguir(id, true) end
+		if not (a and a.id == pl.id) then return end
+		if id and Pl.De(id) then Pl.Seguir(id, true)
+		-- 1.9.1: sin otro al cual volver, este se suelta solo (antes se quedaba en «Ahora sigues», ya terminado)
+		elseif Pl.Terminado(a) then Pl.Dejar() end
 	end)
 end
 

@@ -246,6 +246,10 @@ function EC.Quitar(it, op)
 	local seg = Rz and Rz.SegDe and Rz.SegDe(it, op) -- (antes de soltar la flecha)
 	local familia, clave
 	if Rz and Rz.Familia then familia, clave = Rz.Familia(it) end
+	-- 1.9.1: ¿ya estaba terminado? (antes de cerrarlo: después ya no se sabe). Entonces no es un «no lo quiero».
+	local hecha = familia == "mision" and tonumber(clave) and N.Cliente and N.Cliente.MisionHecha and N.Cliente.MisionHecha(tonumber(clave)) and true or false
+	if not hecha and it.tipo == "plan" then hecha = M.Planes and M.Planes.Terminado(M.Planes.De(it.id)) or false
+	elseif not hecha then hecha = it.activa and M.GuiaTerminada and M.GuiaTerminada() and true or false end
 	if it.tipo == "plan" then
 		local Pl = M.Planes
 		if not (Pl and Pl.Dejar) then return false end
@@ -267,10 +271,13 @@ function EC.Quitar(it, op)
 			M.Planes.Dejar()
 		end
 	end
+	-- (1.9.1: quitaste la guía a la que «desbloquear» iba a volver)
+	local pj = M.Personaje()
+	if it.id ~= nil and pj.vuelta == it.id then deshacer.vuelta, pj.vuelta = it.id, nil end
 	if refrescar then refrescar() end
 	M.Avisar("SEGUIR", "encurso")
 	if Rz and Rz.AlQuitar then
-		N.Intentar("rutas.rechazos", Rz.AlQuitar, it, { dueno = type(op) == "table" and op.dueno or nil, seg = seg, familia = familia, clave = clave, deshacer = EC.Deshacer })
+		N.Intentar("rutas.rechazos", Rz.AlQuitar, it, { dueno = type(op) == "table" and op.dueno or nil, seg = seg, familia = familia, clave = clave, hecha = hecha, deshacer = EC.Deshacer })
 	end
 	return true
 end
@@ -326,6 +333,7 @@ function EC.Deshacer()
 	local d = deshacer
 	if not d then return false end
 	deshacer = nil
+	if d.vuelta then M.Personaje().vuelta = d.vuelta end
 	local hizo = false
 	if d.plan then
 		local Pl = M.Planes

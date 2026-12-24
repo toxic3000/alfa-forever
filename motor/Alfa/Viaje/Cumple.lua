@@ -10,6 +10,7 @@
 --   * lo esperado se suma por tramos a tu paso de ese momento: si te montas a la mitad, cada parte con lo suyo;
 --   * a pie y montado, cada uno con lo suyo; nadando y en forma cuentan como a pie.
 -- La corrección es la mediana de las últimas USA de ese modo, desde MIN_VIAJES, entre CORTO y LARGO: un viaje raro no la mueve.
+-- Si los viajes no se parecen entre sí, se corrige a medias o nada (`calcular`).
 -- Se guardan TOPE por personaje (AlfaCharDB.alfaViaje.cumple, un texto de unos 20 bytes cada una): «modo,esperado,dicho,real».
 -- Lo lee tools/leer_juego.py. Nada por cuadro: corre con la muestra de la flecha.
 --
@@ -76,7 +77,14 @@ local function calcular(l)
 			if mk == m then t[#t + 1] = r / e end
 			if #t == USA then break end
 		end
-		if #t >= MIN_VIAJES then factores[m] = max(CORTO, min(LARGO, mediana(t))) end
+		if #t >= MIN_VIAJES then
+			-- 1.9.1 (su partida del 24/12): dos viajes con muchas peleas (tres veces lo previsto) duplicaban la promesa de los
+			-- siguientes: fallaba 61 % en medio, contra 33 % sin corregir. Ahora pesa lo que se parecen: 26 %.
+			local med = mediana(t)
+			for i = 1, #t do t[i] = abs(t[i] - med) end
+			local parecido = max(0, 1 - 2 * mediana(t) / med)
+			factores[m] = 1 + (max(CORTO, min(LARGO, med)) - 1) * parecido
+		end
 	end
 end
 function Cu.Factor(estado)

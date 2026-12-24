@@ -3664,12 +3664,30 @@ local volviendo = false
 local function volverDeDesbloquear()
 	if volviendo then return end
 	volviendo = true
+	local cual = M.Personaje().desbloqueando
 	N.Despues(1.5, function()
 		volviendo = false
-		local g = Gu.Actual()
-		local suyo = g and M.Previas.DeLaGuia(g.id)
-		if not (M.Guias and M.Guias.Volver and M.Guias.Volver()) then return end
-		if M.Aviso and not suyo then M.Aviso(L["¡Ya la desbloqueaste!"], L["Volvemos a tu guía: la misión que esperabas ya está lista para ti."], { lobo = "aullando" }) end
+		-- 1.9.1 (Toxic: «hice una misión y la tuve que quitar de Planes a mano»): la guía terminada se cierra siempre. Antes
+		-- solo volvía a la de antes: sin una de antes se quedaba en «Ahora sigues», y con ella, en espera al 100 %.
+		local p, g = M.Personaje(), Gu.Actual()
+		local id = g and g.id
+		if not (M.Guias and M.Guias.Especial(id) == "desbloquear" and p.desbloqueando == cual and M.GuiaTerminada()) then return end
+		local suyo = M.Previas.DeLaGuia(id)
+		local function cerrar()
+			for i, t in ipairs((Gu.Pestanas())) do if t.id == id then return Gu.CerrarPestana(i, true) end end
+		end
+		-- (la de antes ya no está abierta: primero se cierra esta, para que no quite a otra de su lugar)
+		if p.vuelta and not M.Guias.Abierta(p.vuelta) then cerrar() end
+		local volvio = M.Guias.Volver()
+		cerrar()
+		p.desbloqueando = nil
+		if M.EnCurso and M.EnCurso.Refrescar then M.EnCurso.Refrescar() end
+		if not M.Aviso or suyo then return end
+		if volvio then
+			M.Aviso(L["¡Ya la desbloqueaste!"], L["Volvemos a tu guía: la misión que esperabas ya está lista para ti."], { lobo = "aullando" })
+		elseif cual then
+			M.Aviso(M.Citar(M.TituloMision(cual)), L["Ya la hiciste."], { lobo = "aullando" })
+		end
 	end)
 end
 
@@ -4774,6 +4792,17 @@ local function revisarDesbloqueo()
 end
 for _, msg in ipairs({ "ALFA_GUIA_FIN", "ALFA_GUIA_PASO", "ALFA_GUIA_AVANCE" }) do N.Escuchar(msg, revisarDesbloqueo) end
 N.Evento("QUEST_TURNED_IN", function() N.Despues(1, revisarDesbloqueo) end)
+-- 1.9.1: y al entrar, lo que ya quedó terminado de otra partida (la guía y su plan).
+N.AlConectar(function()
+	N.Despues(6, function()
+		N.FueraDeCombate("rutas.terminado", function()
+			revisarDesbloqueo()
+			local Pl = M.Planes
+			local pl = Pl and Pl.Activo()
+			if pl and pl.mision and Pl.Terminado(pl) then M.Previas.AlTerminar(pl) end
+		end)
+	end)
+end)
 
 for _, msg in ipairs({ "ALFA_GUIA", "ALFA_GUIA_PASO", "ALFA_GUIA_AVANCE", "ALFA_GUIA_VISTA", "ALFA_GUIA_PESTANAS",
 	"ALFA_GUIA_FIN", "ALFA_GUIA_OMITIDO", "WAYPOINT_CHANGED", "QUEST_TIMER" }) do

@@ -537,7 +537,8 @@ local function seguirPlan(nombrePlan, paradas, final, verbo, deMision, entrenar)
 		metas[1] = { tipo = "lugar", modo = "punto", mapa = entrenar.punto.map, x = entrenar.punto.x, y = entrenar.punto.y,
 			-- (la parada dice cuánto aprendes y lo que cuesta: «Entrenar con X (3 cosas · 1 oro)»)
 			nombre = format(L["Entrenar con %s"], entrenar.nombre or L["tu instructor"])
-				.. " (" .. cuantas(entrenar.n or 0, L["1 cosa"], L["%d cosas"]) .. " · " .. N.Dinero(entrenar.costo or 0, true) .. ")" }
+				.. " (" .. cuantas(entrenar.n or 0, L["1 cosa"], L["%d cosas"])
+				.. ((entrenar.costo or 0) > 0 and " · " .. N.DineroTexto(entrenar.costo, true) or "") .. ")" } -- (1.9.1: se guarda: sin dibujos; y sin saber el costo, no dice 0)
 	end
 	for _, p in ipairs(paradas) do
 		local titulos = {}

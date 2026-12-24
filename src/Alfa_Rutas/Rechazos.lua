@@ -7,6 +7,7 @@
 -- antes en vez de borrarlo, y justo lo que quitaste (esa misión, esa mazmorra, esa idea) no vuelve aunque no digas por qué:
 --   lejos       los de esa clase más lejos que el que quitaste (o que Rz.LEJOS, si no se sabía a cuánto estaba);
 --   dificil     los de esa clase con peligro (élite, de grupo, nivel alto); una mazmorra siempre es de grupo;
+--   hecha       (1.9.1) ya lo hizo: nada de los parecidos, solo no se vuelve a ofrecer;
 --   nointeresa  toda esa clase (de una misión, solo esa misión: las demás no se parecen tanto).
 -- Todo vuelve a ofrecerse a los Rz.DIAS días (a lo mejor ya te interesa) y entonces se puede volver a preguntar.
 --
@@ -203,6 +204,10 @@ local function recordar(familia, clave, si)
 	if n > Rz.QUITADOS then q[vieja] = nil end
 end
 
+-- 1.9.1: ¿la quitaste? (y Rz.Volver: la elegiste otra vez)
+function Rz.Quitada(familia, clave) return db().q[familia .. ":" .. tostring(clave)] ~= nil end
+function Rz.Volver(familia, clave) if Rz.Quitada(familia, clave) then recordar(familia, clave, false) end end
+
 local function contar(d)
 	local r = db()
 	local k = hoy()
@@ -239,6 +244,8 @@ function Rz.AlQuitar(it, op)
 	local familia, clave = op.familia, op.clave
 	if not familia then familia, clave = Rz.Familia(it) end
 	if not familia then return false end
+	-- 1.9.1: quitar algo que ya terminaste no es un rechazo: ni se cuenta ni se pregunta por qué.
+	if op.hecha then return Rz.MenuDeshacer(L["Ya lo habías terminado"], op.deshacer) end
 	contar(1)
 	recordar(familia, clave)
 	parati()
@@ -249,6 +256,7 @@ function Rz.AlQuitar(it, op)
 	local deshacer = op.deshacer
 	local opciones = {
 		{ valor = "titulo", texto = L["¿Por qué lo quitaste?"], apagada = true },
+		{ valor = "hecha", texto = L["Ya lo hice"], icono = "ic-exito" },
 		{ valor = "lejos", texto = L["Está lejos"], icono = "ic-mapa" },
 		{ valor = "dificil", texto = L["Es difícil"], icono = "ic-alerta" },
 		{ valor = "nointeresa", texto = L["Ya no me interesa"], icono = "ic-cerrar" },
@@ -272,6 +280,13 @@ function Rz.AlQuitar(it, op)
 			contar(-1)
 			parati()
 			if deshacer then deshacer() end
+		elseif v == "hecha" then
+			-- (1.9.1: no enseña nada de los parecidos ni cuenta como rechazo; solo no se vuelve a ofrecer)
+			db().f[familia] = copia
+			contar(-1)
+			if N.Uso and N.Uso.Anotar then N.Uso.Anotar("planes", "porque.hecha") end
+			parati()
+			M.Avisar("PLAN_AVANCE")
 		elseif v == "lejos" or v == "dificil" or v == "nointeresa" then
 			anotar(familia, clave, v, seg)
 			if N.Uso and N.Uso.Anotar then N.Uso.Anotar("planes", "porque." .. v) end

@@ -365,7 +365,8 @@ end
 -- ella al terminar. Se guarda por personaje (sobrevive a un /reload).
 function G.RecordarVuelta()
 	local id = M.Seguida.Antes(activaId()) -- (1.7.1: de una misión elegida, la guía de abajo)
-	if type(id) ~= "string" or G.Especial(id) == "desbloquear" then return end
+	if type(id) ~= "string" then M.Personaje().vuelta = nil return end -- (1.9.1: sin guía abierta no hay a cuál volver; la de otra vez no cuenta)
+	if G.Especial(id) == "desbloquear" then return end
 	M.Personaje().vuelta = id
 end
 

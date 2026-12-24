@@ -353,7 +353,9 @@ local function llenar()
 	local filas = {}
 	for _, it in ipairs(guias) do filas[#filas + 1] = filaGuia(it) end
 	for _, pl in ipairs(Pl.Lista()) do
-		if not (activo and activo.id == pl.id) then filas[#filas + 1] = filaPlan(pl) end
+		-- 1.9.1: ni lo ya cumplido ni la misión que quitaste con «Ya no lo quiero» (salía aquí y había que quitarla otra vez)
+		if not (activo and activo.id == pl.id) and not Pl.Terminado(pl)
+			and not (pl.mision and M.Rechazos and M.Rechazos.Quitada("mision", pl.mision)) then filas[#filas + 1] = filaPlan(pl) end
 	end
 	local sueltas = 0
 	for _, it in ipairs(guias) do if not it.fijada then sueltas = sueltas + 1 end end

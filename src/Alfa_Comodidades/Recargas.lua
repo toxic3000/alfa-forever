@@ -100,7 +100,7 @@ end
 
 local function tamano(r)
 	local w = r.b.GetWidth and tonumber(r.b:GetWidth()) or 36
-	return max(12, min(20, floor(w * 0.45 + 0.5)))
+	return max(10, min(20, floor(w * 0.38 + 0.5))) -- (1.9.1: 0.45 se salía con «15m»)
 end
 
 local function cara()

@@ -2331,7 +2331,7 @@ function Md.BotonMapaJuego()
 		local host = W.ScrollContainer or W
 		boton = K.Boton(W, L["Mapa de Alfa de esta mazmorra"], function() Md.Abrir() end,
 			{ tipo = "acento", tam = "chico", icono = "ic-mazmorra", ayuda = L["Su plano con zoom, sus pisos y por dónde vas con tus jefes."] })
-		boton:SetPoint("TOP", host, "TOP", 0, -8)
+		boton:SetPoint("TOPRIGHT", host, "TOPRIGHT", -8, -42) -- (1.9.1: bajo «Limpiar mapa» y «Mapa de Alfa»)
 		boton:SetFrameLevel((host:GetFrameLevel() or 1) + 30)
 		boton:Hide()
 	end

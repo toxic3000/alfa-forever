@@ -126,12 +126,15 @@ local function textoDe(t)
 		format(L["Tienes %s desde que la aceptes. Si se acaba, la misión falla y la vuelves a pedir."], N.Duracion and N.Duracion(t.segundos, true) or M.Minutos(t.segundos))
 end
 
+local sospecha = {} -- [qid] = true: solo su historia habla de escoltar (1.9.1)
 local alTomar = {} -- [qid] = true: tocaste «Seguirla» antes de tomarla
 function Es.Revisar(qid, texto)
 	if not encendido() or dentro() then return false end
 	qid = N.LeerNumero(qid)
 	if not qid or dichas[qid] then return false end
 	local t = Es.Tipo(qid, texto)
+	-- (1.9.1: lo decía la historia y el registro trae un suceso: sí es de escolta)
+	if sospecha[qid] and tieneSuceso(qid) then t = t or { segundos = segundos(qid) } t.escolta = true end
 	if not t then return false end
 	dichas[qid] = true
 	local titulo, cuerpo = textoDe(t)
@@ -147,7 +150,7 @@ function Es.Revisar(qid, texto)
 	return true
 end
 
-function Es.Olvidar() dichas, alTomar = {}, {} end
+function Es.Olvidar() dichas, alTomar, sospecha = {}, {}, {} end
 
 local function idDeLaVentana()
 	local fn = rawget(_G, "GetQuestID")
@@ -159,7 +162,10 @@ end
 N.Evento("QUEST_DETAIL", function()
 	local qid = idDeLaVentana()
 	if not qid then return end
-	Es.Revisar(qid, leerTexto("GetQuestText") .. "\n" .. leerTexto("GetObjectiveText"))
+	-- 1.9.1: manda el objetivo. La historia puede nombrar a una escolta sin que la misión lo sea (salía «Misión de escolta»
+	-- en «El sendero Escarlata»): eso espera a que la tomes y el registro diga si hay un suceso.
+	if hablaDeEscolta(leerTexto("GetQuestText")) then sospecha[qid] = true end
+	Es.Revisar(qid, leerTexto("GetObjectiveText"))
 end)
 
 -- Aceptada sin ver la ventana (aceptar solo, compartida por el grupo): el

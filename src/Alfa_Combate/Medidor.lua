@@ -358,9 +358,19 @@ end
 local pendiente = false
 D.lecturas = 0 -- para el banco: cuántas veces se leyó el medidor
 local leerBase = D.Leer
+local huboDatos = false
 function D.Leer(...)
 	D.lecturas = D.lecturas + 1
-	return leerBase(...)
+	local r = leerBase(...)
+	if r.ok and not r.vacia then huboDatos = true end
+	return r
+end
+
+-- 1.9.1: ¿de verdad está apagado? El ajuste del juego solo esconde su ventana en algunos clientes: si ya se leyó una
+-- pelea, sí registra, y una lectura vacía es que no hay nada de eso (antes decía «apagado» igual).
+function D.Apagado()
+	if D.Encendido() ~= false or huboDatos then return false end
+	return D.Leer("todo", "dano", 1).vacia and true or false
 end
 
 local function alguienMira()

@@ -564,6 +564,7 @@ M.EN = {
 	["Siempre"] = "Always",
 	["Siempre a la vista."] = "Always on screen.",
 	["Sale en grupo"] = "Shows in a group",
+	["%dm [recarga]"] = "%dm",
 	["Sale solo en grupo, en banda y en mazmorras."] = "It shows up by itself in a group, in a raid and in dungeons.",
 	["Apagado: sale solo si lo abres tú (/alfa dps)."] = "Off: it only shows if you open it (/alfa dps).",
 	["Una gráfica pequeña con el daño de tu grupo, abajo a la derecha. Clic derecho sobre ella: qué se mide, anunciar y más."] = "A small chart with your group's damage, at the bottom right. Right-click it: what it measures, announce and more.",

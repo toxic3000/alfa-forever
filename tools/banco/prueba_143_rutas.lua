@@ -193,6 +193,18 @@ PASO("32. Misión de escolta o con tiempo: el aviso antes de aceptarla", functio
         GetObjectiveText = function() return "Lleva a Kaya sana y salva." end }, function()
         FIRE_EVENT("QUEST_DETAIL")
         FIRE_EVENT("QUEST_DETAIL") -- la misma misión: no se repite
+        -- (1.9.1: solo su historia dice «escolta»; se confirma al tomarla, con el suceso del registro)
+        conG({ C_QuestLog = setmetatable({ GetQuestObjectives = function() return { { type = "event", text = "Kaya a salvo" } } end }, { __index = C_QuestLog }) }, function()
+          FIRE_EVENT("QUEST_ACCEPTED", 309)
+          RUN_TIMERS(1)
+        end)
+      end)
+      -- (y una que solo la nombra en su historia, sin suceso: no avisa)
+      conG({ GetQuestID = function() return 1052 end, GetQuestText = function() return "La escolta de Vorrel cayó." end,
+        GetObjectiveText = function() return "Habla con Raleigh." end }, function()
+        FIRE_EVENT("QUEST_DETAIL")
+        FIRE_EVENT("QUEST_ACCEPTED", 1052)
+        RUN_TIMERS(1)
       end)
       QDB.limites[1327] = 900
       conG({ GetQuestID = function() return 1327 end, GetQuestText = function() return "Prueba del lago." end,
