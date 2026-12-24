@@ -192,5 +192,51 @@ step("con el registro del juego apagado no estorba; al llegar números, sale", f
   if not salio then falla("llegaron los números a media pelea y no salió") end
 end)
 
+step("se escondió atenuado: al volver sale con toda su luz", function()
+  limpio()
+  pelea(true) PASA(2) pelea(false) PASA(25)
+  if aLaVista() then falla("no se escondió") end
+  grupo = true evento("GROUP_JOINED")
+  local a = marco():GetAlpha()
+  grupo = false evento("GROUP_LEFT")
+  if a < 0.99 then falla("en tu grupo nuevo salió apagado: " .. tostring(a)) end
+end)
+
+step("con su menú abierto, espera; al esconderse avisa a la página", function()
+  limpio()
+  pelea(true) PASA(2) pelea(false)
+  V.Menu(marco())
+  local menu = rawget(_G, "AlfaKitMenu")
+  if not (menu and menu:IsShown()) then falla("no abrió su menú") return end
+  local mio = menu.dueno
+  -- (el ratón está en el menú: que no se cierre solo)
+  local viejo = rawget(menu, "IsMouseOver")
+  menu.IsMouseOver = function() return true end
+  PASA(24)
+  local abierto, sigue = menu:IsShown(), aLaVista()
+  menu.IsMouseOver = viejo
+  menu:Hide()
+  local avisos, avisar = 0, M.Avisar
+  M.Avisar = function() avisos = avisos + 1 return avisar() end
+  PASA(8)
+  M.Avisar = avisar
+  if not abierto then falla("el menú se cerró: la prueba no prueba nada") end
+  if not sigue then falla("se escondió con su menú abierto") end
+  if aLaVista() then falla("cerrado el menú ya no se escondió") end
+  if avisos == 0 then falla("la página sigue diciendo «Esconderla»") end
+end)
+
+step("«Siempre», cerrado antes yendo solo: sigue cerrado", function()
+  limpio()
+  M.SetOpt("medidorModo", "siempre")
+  N.DatosPersonaje("combate").medidorCerrado = false
+  V.Ver()
+  local salio = aLaVista()
+  N.DatosPersonaje("combate").medidorCerrado = nil
+  M.SetOpt("medidorModo", "auto")
+  V.Ver()
+  if salio then falla("volvió sin grupo nuevo") end
+end)
+
 print(("PRUEBA: medidor solo 1.9.1, %d pasos, errores: %d"):format(pasos, #ERRORS))
 PRUEBA_FIN()

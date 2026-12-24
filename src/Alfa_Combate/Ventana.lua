@@ -425,6 +425,8 @@ function V.Quiere()
 	local g = M.EnGrupo()
 	-- La X vale hasta tu próximo grupo: cambiaste de «en grupo» a «solo» (o al revés).
 	-- 1.9.1: yendo solo se guarda "solo"; el «false» de antes (cuando solo no salía) ya no cuenta.
+	-- (en «siempre» sí valía: se convierte).
+	if d.medidorCerrado == false and M.ModoMedidor() == "siempre" then d.medidorCerrado = "solo" end
 	if d.medidorCerrado ~= nil and d.medidorCerrado ~= (g and true or "solo") then d.medidorCerrado = nil end
 	if aMano then return true, "mano" end
 	local modo = M.ModoMedidor()
@@ -465,6 +467,7 @@ function V.Ver()
 	crear()
 	if not v:IsShown() then
 		v.alfaFirma, v.alfaAlto = nil, nil
+		v.alfaTenue = nil -- 1.9.1: se escondió atenuada; al volver sale con toda su luz
 		v:Show()
 	end
 	raton(not peleando())
@@ -477,14 +480,19 @@ end
 -- 1.9.1: yendo solo, además sale al empezar y se esconde un rato después.
 local function esconderSolo()
 	if peleando() then return end
-	-- Con el ratón encima o mirando un detalle, espera.
-	if v and v:IsShown() and ((v.IsMouseOver and v:IsMouseOver()) or (M.Detalle and M.Detalle.Abierto and M.Detalle.Abierto())) then
+	-- Con el ratón encima, su menú abierto o mirando un detalle, espera.
+	local menu = rawget(_G, "AlfaKitMenu")
+	if v and v:IsShown() and ((v.IsMouseOver and v:IsMouseOver()) or (M.Detalle and M.Detalle.Abierto and M.Detalle.Abierto())
+		or (menu and menu:IsShown() and (menu.dueno == v))) then
 		verHasta = GetTime() + 5
 		N.Una("combate.medidorSolo", 5.1, esconderSolo)
 		return
 	end
 	verHasta = nil
+	local antes = V.Abierta()
 	V.Ver()
+	-- La página de Combate dice «Esconderla» o «Verla ahora».
+	if antes ~= V.Abierta() then M.Avisar() end
 end
 
 function V.Pelea(empieza)

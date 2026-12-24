@@ -384,7 +384,7 @@ function D.Pedir()
 	if not alguienMira() then
 		-- 1.9.1: peleas solo y la gráfica esperaba los primeros números.
 		local V = M.Ventana
-		if V and V.espera and N.UnaSiNo then N.UnaSiNo("combate.medidorEspera", 0.5, function() if V.espera then K.Llamar(V.Ver) end end) end
+		if V and V.espera and N.UnaSiNo then N.UnaSiNo("combate.medidorEspera", 0.5, function() if V.espera then K.Llamar(V.Ver) if V.Abierta() then M.Avisar() end end end) end
 		return
 	end
 	pendiente = true
