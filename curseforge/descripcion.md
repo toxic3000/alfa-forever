@@ -14,7 +14,21 @@
 
 ---
 
-## 🆕 New in 1.9.0 — polished, and tested like never before / Lo nuevo: pulida y probada como nunca
+## 🆕 New in 1.9.1 — what you use, in view / Lo nuevo: lo que se usa, a la vista
+
+Fifty improvements that came from real hours of play: fall less, get there sooner, fewer alerts and shorter pages. · Cincuenta mejoras salidas de horas de juego de verdad: caer menos, llegar antes, menos avisos y páginas más cortas.
+
+- **🛟 Fall less / Caer menos** — Alfa tells you what took you down, offers another zone if you fall three times in two hours, and the arrow goes around places where you already fell twice that week. · Alfa te dice qué te tumbó, te ofrece otra zona si caes tres veces en dos horas y la flecha rodea los lugares donde ya caíste dos veces esa semana.
+- **🧭 The arrow / La flecha** — it finds its first path in half the time, the time it promises adjusts to how long you take, and when a quest point falls on top of a building (the Scarlet Monastery Library) it takes you by land. · Halla su primer camino en la mitad del tiempo, el tiempo que promete se corrige con lo que tardas tú y, si el punto de una misión cae sobre un edificio (la Biblioteca del Monasterio Escarlata), te lleva por tierra.
+- **📈 Your pace / Tu ritmo** — Alfa compares your experience per hour with your usual one and suggests something better if you drop below half. · Alfa compara tu experiencia por hora con la tuya de siempre y te propone algo mejor si vas a menos de la mitad.
+- **🤫 Less noise / Menos ruido** — alerts you never touch stay in the bell; danger always warns you. · Los avisos que nunca tocas se quedan en la campanita; el peligro siempre se avisa.
+- **📑 Shorter pages / Páginas más cortas** — tabs you never open go under "More", and come back to their place when you open one. · Las pestañas que nunca abres van en «Más» y, al abrir una, vuelve a su lugar.
+- **⚔️ Damage meter / Medidor de daño** — it also shows when you fight alone and hides about 20 seconds later. · Sale también cuando peleas solo y se esconde unos 20 segundos después.
+- **🗒️ Plans / Planes** — a quest you turn in leaves your plan by itself, and when you remove one you can say "Already done". · La misión que entregas se quita sola de tu plan y, al quitar una, puedes decir «Ya lo hice».
+
+---
+
+## 1.9.0 — polished, and tested like never before / pulida y probada como nunca
 
 1.9.0 brings together everything from 1.8.2 to 1.9.0: more than 200 improvements, each one tested on Alfa's test bench before it reached the game. · La 1.9.0 junta todo lo de la 1.8.2 a la 1.9.0: más de 200 mejoras, cada una probada en el banco de pruebas de Alfa antes de llegar al juego.
 
