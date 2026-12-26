@@ -1,0 +1,38 @@
+{
+  "formato": 2,
+  "tema": "Lo que se usa, a la vista",
+  "estilo": "dorado",
+  "tarjetas": [
+    {
+      "etiqueta": "Sobrevivir",
+      "titulo": "Cae menos",
+      "subtitulo": "Si tu camino cruza una zona peligrosa, un clic y la flecha te lleva por otro lado.",
+      "fondo": "bosque-luz",
+      "capturas": [
+        {
+          "captura": "191-otro-lado",
+          "escena": "galeria191_otro_lado.lua"
+        }
+      ],
+      "llamada": {
+        "texto": "Un clic y rodea",
+        "boton": "Llévame por otro lado",
+        "captura": 0
+      },
+      "alt": "Alfa 1.9.1: el aviso de zona peligrosa con el botón «Llévame por otro lado», que hace que la flecha rodee la zona."
+    },
+    {
+      "etiqueta": "Combate",
+      "titulo": "Tu daño, también solo",
+      "subtitulo": "El medidor sale al empezar la pelea y se esconde unos 20 segundos después.",
+      "fondo": "menethil-puerta",
+      "capturas": [
+        {
+          "captura": "191-medidor",
+          "escena": "galeria191_medidor.lua"
+        }
+      ],
+      "alt": "Alfa 1.9.1: el medidor de daño, una gráfica pequeña con tu daño por segundo, que ahora también sale cuando peleas solo."
+    }
+  ]
+}

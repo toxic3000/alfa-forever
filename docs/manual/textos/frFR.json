@@ -1496,7 +1496,7 @@
                 {
                   "icono": "reloj",
                   "titulo": "Compteur de dégâts",
-                  "texto": "Les dégâts de votre groupe, quand votre jeu a le compteur (`/alfa dps`)."
+                  "texto": "Les dégâts de votre groupe, quand votre jeu a le compteur (`/alfa dps`). Si vous jouez seul, il s'affiche pendant le combat et se cache environ 20 secondes après."
                 }
               ]
             },
@@ -3589,8 +3589,8 @@
                   "texto": "Enfile un ensemble d'équipement, ou enregistre ce que vous portez sous ce nom."
                 },
                 {
-                  "cmd": "/alfa lya · /alfa historias",
-                  "texto": "Affiche ou masque Lya ; ses histoires."
+                  "cmd": "/alfa lya · /alfa historias · /alfa forever",
+                  "texto": "Affiche ou masque Lya ; les histoires qu'elle vous garde ; les histoires de Forever."
                 },
                 {
                   "cmd": "/alfa lya dia · semana",
@@ -4321,16 +4321,15 @@
   },
   "novedades": {
     "mapa": {
-      "titulo": "De la 1.8.2 à la 1.9.0 : ce qui a changé",
+      "titulo": "De la 1.9.0 à la 1.9.1 : ce qui a changé",
       "items": [
-        "**Sans saccades :** Alfa démarre et tourne tout en douceur, même sur un PC lent ; vos sacs, la banque et le marchand ne figent plus l'écran.",
-        "**Moins de bruit :** les alertes que vous ignorez trois fois cessent de s'afficher et attendent dans « Ce que j'ai manqué » ; beaucoup de choses tiennent désormais en une ligne de votre cadre.",
-        "**Votre or, expliqué :** d'où il vient et où il part, quoi vendre en premier quand les sacs se remplissent, et ce qu'il vous reste après la commission de l'hôtel des ventes.",
-        "**Trouver quoi faire :** « Son heure » vous dit ce qui rapporte le plus, « Quête la plus proche » propose aussi des quêtes d'autres zones et « Puis-je l'affronter ? » vous prévient avant le combat.",
-        "**La carte et la flèche :** la carte montre pourquoi la flèche contourne un tronçon, « Pas par ici » vous répond, et la flèche a été testée dans les villes et avec 500 destinations au hasard.",
-        "**Donjons et groupe :** combien de temps vous prenez dans chacun, le conseil de chaque boss sur le plan, « Chercher un groupe » avec le rôle manquant et les jets de raid sur une ligne par groupe.",
-        "**Une Lya plus discrète :** elle parle moins en groupe, vous demande une fois « Je parle trop ? », vous donne une info sur votre heure à la connexion, et les Talents offrent des macros pour votre classe.",
-        "**Un seul résumé :** si vous mettez à jour en sautant des versions, Alfa vous donne un unique résumé de l'essentiel, avec « Voir toutes les nouveautés »."
+        "**Tomber moins :** Alfa vous dit ce qui vous a mis à terre, vous propose une autre zone si vous tombez souvent, et la flèche contourne les endroits où vous êtes tombé deux fois dans la semaine.",
+        "**La flèche :** elle trouve son premier chemin en deux fois moins de temps, et la durée annoncée s'adapte au temps que vous mettez.",
+        "**Votre progression :** Accueil affiche votre XP par heure, ce qui manque pour votre niveau et votre or du jour ; à moins de la moitié de votre rythme, Alfa propose mieux.",
+        "**Moins de bruit :** les alertes que vous ne touchez jamais restent dans la cloche ; le danger est toujours signalé.",
+        "**Pages plus courtes :** les onglets que vous n'ouvrez jamais vont dans « Plus » ; ouvrez-en un et il reprend sa place.",
+        "**Compteur de dégâts :** il s'affiche aussi quand vous combattez seul et se cache environ 20 secondes après.",
+        "**Plans :** la quête rendue disparaît toute seule, et en retirant une quête vous pouvez dire « C'est déjà fait »."
       ]
     }
   },

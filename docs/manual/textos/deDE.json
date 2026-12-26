@@ -1496,7 +1496,7 @@
                 {
                   "icono": "reloj",
                   "titulo": "Schadensmesser",
-                  "texto": "Der Schaden deiner Gruppe, wenn dein Spiel den Messer hat (`/alfa dps`)."
+                  "texto": "Der Schaden deiner Gruppe, wenn dein Spiel den Messer hat (`/alfa dps`). Spielst du allein, erscheint er beim Kämpfen und verschwindet etwa 20 Sekunden danach."
                 }
               ]
             },
@@ -3589,8 +3589,8 @@
                   "texto": "Zieht ein Ausrüstungsset an oder speichert, was du trägst, unter diesem Namen."
                 },
                 {
-                  "cmd": "/alfa lya · /alfa historias",
-                  "texto": "Zeigt oder versteckt Lya; ihre Geschichten."
+                  "cmd": "/alfa lya · /alfa historias · /alfa forever",
+                  "texto": "Zeigt oder versteckt Lya; die Geschichten, die sie für dich aufhebt; die Geschichten von Forever."
                 },
                 {
                   "cmd": "/alfa lya dia · semana",
@@ -4321,16 +4321,15 @@
   },
   "novedades": {
     "mapa": {
-      "titulo": "Von 1.8.2 bis 1.9.0: was sich geändert hat",
+      "titulo": "Von 1.9.0 bis 1.9.1: was sich geändert hat",
       "items": [
-        "**Ohne Ruckler:** Alfa startet und läuft flüssig, auch auf einem langsamen PC; deine Taschen, die Bank und der Händler frieren den Bildschirm nicht mehr ein.",
-        "**Weniger Lärm:** Hinweise, die du dreimal ignorierst, erscheinen nicht mehr und warten unter „Was ich verpasst habe“; vieles ist jetzt eine Zeile in deinem Fenster.",
-        "**Dein Gold, erklärt:** woher es kam und wohin es ging, was du zuerst loswerden solltest, wenn die Taschen voll sind, und was dir nach der Auktionshaus-Gebühr bleibt.",
-        "**Herausfinden, was zu tun ist:** „Seine Stunde“ sagt dir, was sich am meisten lohnt, „Nächste Quest“ bietet auch Quests aus anderen Gebieten an und „Schaffe ich das?“ warnt dich vor dem Kampf.",
-        "**Karte und Pfeil:** Die Karte zeigt, warum der Pfeil einen Abschnitt umgeht, „Hier nicht lang“ antwortet dir, und der Pfeil wurde in den Städten und mit 500 zufälligen Zielen getestet.",
-        "**Dungeons und Gruppe:** wie lange du für jeden brauchst, der Tipp zu jedem Boss auf der Karte, „Gruppe suchen“ mit der fehlenden Rolle und Schlachtzug-Würfe in einer Zeile pro Gruppe.",
-        "**Eine ruhigere Lya:** Sie redet in der Gruppe weniger, fragt dich einmal „Rede ich zu viel?“, erzählt dir beim Einloggen etwas zu deiner Stunde, und bei den Talenten gibt es Makros für deine Klasse.",
-        "**Eine Zusammenfassung:** Wenn du beim Aktualisieren Versionen überspringst, bekommst du eine einzige Zusammenfassung des Wichtigsten, mit „Alle Neuerungen ansehen“."
+        "**Seltener fallen:** Alfa sagt dir, was dich umgehauen hat, bietet dir eine andere Zone an, wenn du oft fällst, und der Pfeil umgeht Orte, an denen du in der Woche schon zweimal gefallen bist.",
+        "**Der Pfeil:** Er findet seinen ersten Weg in der halben Zeit, und die versprochene Zeit passt sich daran an, wie lange du brauchst.",
+        "**Dein Fortschritt:** Die Startseite zeigt deine EP pro Stunde, was bis zu deinem Level fehlt und dein Gold von heute; bei weniger als der Hälfte deines üblichen Tempos schlägt Alfa etwas Besseres vor.",
+        "**Weniger Lärm:** Hinweise, die du nie anklickst, bleiben in der Glocke; vor Gefahr wirst du immer gewarnt.",
+        "**Kürzere Seiten:** Reiter, die du nie öffnest, stehen unter „Mehr“; öffnest du einen, kehrt er an seinen Platz zurück.",
+        "**Schadensmesser:** Er erscheint auch, wenn du allein kämpfst, und verschwindet etwa 20 Sekunden danach.",
+        "**Pläne:** Eine abgegebene Quest verschwindet von selbst, und beim Entfernen kannst du „Schon erledigt“ wählen."
       ]
     }
   },

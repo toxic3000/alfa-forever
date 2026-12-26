@@ -15,6 +15,7 @@ Cincuenta mejoras salidas de tus propias horas de juego: caer menos, llegar ante
 - La flecha halla su primer camino en la mitad del tiempo, no pide dos veces lo mismo y ya no propone un vuelo que da la vuelta.
 - El tiempo que promete se corrige con lo que tardas tú.
 - Hay camino a donde se entra buceando (Templo Sumergido, Cavernas de Brazanegra).
+- Si el punto de una misión cae sobre un edificio (la Biblioteca del Monasterio Escarlata), la flecha te lleva por tierra en vez de ir derecho por las montañas.
 
 *Más fluido*
 - Entregar la misión que sigues, abrir páginas, fichas de la Enciclopedia y guías se reparte por cuadros en vez de hacerse de golpe.
@@ -59,6 +60,7 @@ Cincuenta mejoras salidas de tus propias horas de juego: caer menos, llegar ante
 - The arrow finds its first path in half the time, never asks for the same one twice and no longer suggests a flight that loops back.
 - The time it promises adjusts to how long you take.
 - There is a path to places you enter by diving (Sunken Temple, Blackfathom Deeps).
+- When a quest point falls on top of a building (the Scarlet Monastery Library), the arrow takes you by land instead of straight over the mountains.
 
 *Smoother*
 - Turning in the quest you follow and opening pages, Encyclopedia entries and guides is spread over frames instead of done at once.

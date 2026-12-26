@@ -1496,7 +1496,7 @@
                 {
                   "icono": "reloj",
                   "titulo": "Damage meter",
-                  "texto": "Your group’s damage, when your game includes the meter (`/alfa dps`)."
+                  "texto": "Your group’s damage, when your game includes the meter (`/alfa dps`). When you play solo, it shows while you fight and hides about 20 seconds later."
                 }
               ]
             },
@@ -3589,8 +3589,8 @@
                   "texto": "Put on a gear set, or save what you’re wearing under that name."
                 },
                 {
-                  "cmd": "/alfa lya · /alfa historias",
-                  "texto": "Shows or hides Lya; her stories."
+                  "cmd": "/alfa lya · /alfa historias · /alfa forever",
+                  "texto": "Shows or hides Lya; the stories she saves for you; the Forever stories."
                 },
                 {
                   "cmd": "/alfa lya dia · semana",
@@ -4321,16 +4321,15 @@
   },
   "novedades": {
     "mapa": {
-      "titulo": "From 1.8.2 to 1.9.0: what changed",
+      "titulo": "From 1.9.0 to 1.9.1: what changed",
       "items": [
-        "**No more stutter:** Alfa loads and runs smoothly, even on a slow PC; your bags, the bank and the vendor no longer freeze the screen.",
-        "**Less noise:** alerts you ignore three times stop appearing and wait in “What I missed”; many things are now one line in your tracker.",
-        "**Your gold, explained:** where it came from and where it went, what to drop first when your bags fill up, and what you keep after the auction house cut.",
-        "**Finding what to do:** “Its hour” tells you what pays best, “Nearest quest” offers quests from other zones, and “Can I take this?” warns you before you fight.",
-        "**The map and the arrow:** the map shows why the arrow goes around a stretch, “Not this way” answers you, and the arrow was tested in the cities and with 500 random destinations.",
-        "**Dungeons and groups:** how long each one takes you, each boss's tip on the map, “Ask for a group” with the missing role, and raid rolls in one row per group.",
-        "**A quieter Lya:** she talks less in a group, asks you once “Do I talk too much?”, tells you a fact about your hour when you log in, and Talents has macros for your class.",
-        "**One summary:** if you update and skip versions, Alfa gives you a single summary of what matters most, with “See everything new”."
+        "**Fewer falls:** Alfa tells you what took you down, offers another zone if you fall often, and the arrow goes around places where you fell twice that week.",
+        "**The arrow:** it finds its first path in half the time, and the time it promises adjusts to how long you take.",
+        "**Your progress:** Home shows your XP per hour, what's left to your level and today's gold; at less than half your usual pace, it suggests something better.",
+        "**Less noise:** alerts you never touch stay in the bell; danger always alerts you.",
+        "**Shorter pages:** tabs you never open go into “More”; open one and it returns to its place.",
+        "**Damage meter:** it also shows when you fight solo and hides about 20 seconds later.",
+        "**Plans:** the quest you turn in leaves by itself, and when removing one you can say “I already did it”."
       ]
     }
   },

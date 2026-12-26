@@ -527,7 +527,7 @@ Pruebas que lo usan (67): `prueba_182_pedir_grupo.lua`, `prueba_188_bateria_grup
 - `Vigilar.lua` — «Avisarme cuando se conecte» (1.4.2)
 
 ### `src/Alfa_Mazmorras/` — 35 archivos. 21.141 líneas
-Pruebas que lo usan (69): `prueba_188_mazmorra_entera.lua`, `prueba_188_pedir_papel.lua`, `prueba_188_tiempo.lua`, `prueba_190_dia_largo.lua`, `prueba_191_arreglo_resto.lua`, `prueba_191_cubre_mazmorras.lua`, `prueba_191_hueco_grupo_mazmorra.lua`, `prueba_191_partida.lua` y más
+Pruebas que lo usan (70): `prueba_188_pedir_papel.lua`, `prueba_188_tiempo.lua`, `prueba_190_dia_largo.lua`, `prueba_191_arreglo_resto.lua`, `prueba_191_cubre_mazmorras.lua`, `prueba_191_hueco_grupo_mazmorra.lua`, `prueba_191_partida.lua`, `prueba_191_punto_suelto.lua` y más
 
 - `Ajustes.lua` — sus ajustes, en Ajustes > Descubrir > Mazmorras
 - `AntesDelJefe.lua` — antes de jalar a un jefe (1.4.3, mejoras 42 y 48)
@@ -1009,7 +1009,7 @@ Pruebas que lo usan (8): `prueba_132_hoy.lua`, `prueba_137_oficios.lua`, `prueba
 - `Options.lua` — La ventana principal de Alfa (docs/INTERFAZ.md). Basada en la ventana de opciones de Polestar (, The Polestar authors); reescrita por Arriba, en el armazon…
 - `Teclas.lua` — los atajos de teclado del addon Alfa
 
-### `motor/Alfa/Viaje/` — 19 archivos. 12.339 líneas
+### `motor/Alfa/Viaje/` — 19 archivos. 12.353 líneas
 
 - `Aprende.lua` — lo que Alfa aprende del juego al viajar (1.4.9)
 - `Atorado.lua` — atorado, otro camino (1.8.0)

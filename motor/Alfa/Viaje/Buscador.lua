@@ -481,6 +481,37 @@ local function terminarFallo(r, motivo, alInstante)
 end
 
 -- La búsqueda de un pedido desde (x1, y1). Corre en su corutina.
+-- La llegada más cerca en alguna zona de tu salida, cuando la celda del destino no se une con ella.
+--   * con la altura del destino (1.5.8, Forjaz: la celda del PNJ es la montaña de encima de su cuarto): a 3 celdas o
+--     menos y SOLO en un piso de altura conocida a PISO yd o menos de la suya. Dalaran tras su cúpula y la Muralla de
+--     Cringris siguen cerradas.
+--   * sin ella (1.9.1, la Biblioteca del Monasterio Escarlata: el juego da el punto de la misión sin altura y su celda es
+--     la montaña de debajo del edificio): solo si el destino es de un pedazo chico, de puro terreno
+--     (altura desconocida: la montaña bajo el edificio) y el suelo unido está a 2 celdas o menos (25 yd). Con un piso
+--     conocido ahí, está cerrado de verdad: el otro lado de la Muralla de Cringris.
+-- -> lista de nodos | nil
+local ZONA_CHICA = 7 -- (las zonas van de la más grande a la más chica: hasta la 6, tierras grandes, como en Seguir.lua)
+local function otraLlegada(r, todos, fin)
+	if #todos == 0 then return nil end
+	local c, radio = r.c, 3
+	if r.z2 then
+		if Se.CeldaCalza(c, r.tx, r.ty, r.z2) then return nil end
+	else
+		radio = 2
+		for _, n in ipairs(fin) do
+			local zn = Se.ZonaDe(c, n[1], n[2], n[3])
+			if not zn or zn < ZONA_CHICA or Se.AlturaDe(c, n[1], n[2], n[3]) then return nil end
+		end
+	end
+	local zonas = {}
+	for _, n in ipairs(todos) do
+		local zn = Se.ZonaDe(c, n[1], n[2], n[3])
+		if zn then zonas[zn] = true end
+	end
+	local fin2 = Se.CercanosEnZonas(c, r.tx, r.ty, radio, zonas, r.z2, r.z2 ~= nil)
+	return #fin2 > 0 and fin2 or nil
+end
+
 local function buscarDesde(job)
 	local r, x1, y1 = job.r, job.x1, job.y1
 	local c = r.c
@@ -529,19 +560,9 @@ local function buscarDesde(job)
 		i2, f2 = Se.MismaZona(c, todos, fin)
 		if i2 then job.otroPiso = true end
 	end
-	if not i2 and todos and #todos > 0 and r.z2 and not Se.CeldaCalza(c, r.tx, r.ty, r.z2) then
-		-- 1.5.8 (Forjaz): la celda de la llegada solo tiene nodos de una zona chica (la montaña de
-		-- arriba del cuarto del PNJ): la llegada más cerca en alguna zona de tu salida, a 3 celdas o menos y
-		-- SOLO en un piso de altura conocida a PISO yd o menos de la del destino (el piso de la Gran Fundición).
-		-- Sin la altura del destino, o con solo terreno cerca, «sinCamino» de siempre: Dalaran tras su cúpula
-		-- y la Muralla de Cringris siguen cerradas.
-		local zonas = {}
-		for _, n in ipairs(todos) do
-			local zn = Se.ZonaDe(c, n[1], n[2], n[3])
-			if zn then zonas[zn] = true end
-		end
-		local fin2 = Se.CercanosEnZonas(c, r.tx, r.ty, 3, zonas, r.z2, true)
-		if #fin2 > 0 then
+	if not i2 and todos then
+		local fin2 = otraLlegada(r, todos, fin)
+		if fin2 then
 			i2, f2 = Se.MismaZona(c, todos, fin2)
 			if i2 then job.otraLlegada = true med.otraLlegada = (med.otraLlegada or 0) + 1 end
 		end
@@ -878,14 +899,7 @@ local function sinCaminoYa(r, x1, y1)
 		if Se.MismaZona(c, todos, fin) then return false end
 		-- (1.9.1: ni cuando se baja o se bucea hasta allá: esta cuenta corta no miraba las bajadas y decía «sin camino»)
 		if Se.ZonaAlcanza(c, todos, fin) then return false end
-		if r.z2 and not Se.CeldaCalza(c, r.tx, r.ty, r.z2) then
-			local zonas = {}
-			for _, n in ipairs(todos) do
-				local zn = Se.ZonaDe(c, n[1], n[2], n[3])
-				if zn then zonas[zn] = true end
-			end
-			if #Se.CercanosEnZonas(c, r.tx, r.ty, 3, zonas, r.z2, true) > 0 then return false end
-		end
+		if otraLlegada(r, todos, fin) then return false end
 		return true
 	end)
 	Ri.noCeder = antes

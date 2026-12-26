@@ -1496,7 +1496,7 @@
                 {
                   "icono": "reloj",
                   "titulo": "Medidor de dano",
-                  "texto": "O dano do seu grupo, quando seu jogo traz o medidor (`/alfa dps`)."
+                  "texto": "O dano do seu grupo, quando seu jogo traz o medidor (`/alfa dps`). Se você joga sozinho, ele aparece ao lutar e se esconde uns 20 segundos depois."
                 }
               ]
             },
@@ -3589,8 +3589,8 @@
                   "texto": "Veste um conjunto de equipamento, ou salva o que você está usando com esse nome."
                 },
                 {
-                  "cmd": "/alfa lya · /alfa historias",
-                  "texto": "Mostra ou oculta a Lya; as histórias dela."
+                  "cmd": "/alfa lya · /alfa historias · /alfa forever",
+                  "texto": "Mostra ou oculta a Lya; as histórias que ela guarda para você; as histórias de Forever."
                 },
                 {
                   "cmd": "/alfa lya dia · semana",
@@ -4321,16 +4321,15 @@
   },
   "novedades": {
     "mapa": {
-      "titulo": "Da 1.8.2 à 1.9.0: o que mudou",
+      "titulo": "Da 1.9.0 à 1.9.1: o que mudou",
       "items": [
-        "**Sem travadas:** o Alfa abre e roda com leveza, até em um PC lento; suas bolsas, o banco e o comerciante não congelam mais a tela.",
-        "**Menos barulho:** os avisos que você ignora três vezes deixam de aparecer e ficam em “O que eu perdi”; muita coisa agora é uma linha do seu quadro.",
-        "**Seu ouro, explicado:** de onde veio e para onde foi, o que soltar primeiro quando as bolsas enchem e quanto sobra depois da comissão do leilão.",
-        "**Descobrir o que fazer:** “Sua hora” diz o que rende mais, “Missão mais perto” oferece também as de outras zonas e “Dou conta disto?” avisa antes da luta.",
-        "**O mapa e a seta:** o mapa mostra por que a seta contorna um trecho, “Por aqui não” responde a você, e a seta foi testada nas cidades e com 500 destinos aleatórios.",
-        "**Masmorras e grupo:** quanto você demora em cada uma, a dica de cada chefe no mapa, “Pedir grupo” com o papel que falta e as rolagens de raide em uma linha por grupo.",
-        "**Uma Lya mais quieta:** ela fala menos em grupo, pergunta uma vez “Falo demais?”, conta uma curiosidade da sua hora ao entrar e em Talentos você tem macros da sua classe.",
-        "**Um só resumo:** se você atualiza pulando versões, o Alfa dá um único resumo do mais importante, com “Ver todas as novidades”."
+        "**Cair menos:** o Alfa diz o que derrubou você, oferece outra zona se você cai com frequência, e a seta contorna os lugares onde você já caiu duas vezes na semana.",
+        "**A seta:** acha o primeiro caminho na metade do tempo, e o tempo que ela promete se ajusta ao que você leva.",
+        "**Seu avanço:** Início traz sua XP por hora, o que falta para o seu nível e seu ouro de hoje; com menos da metade do seu ritmo, ele propõe algo melhor.",
+        "**Menos barulho:** os avisos que você nunca toca ficam no sininho; o perigo sempre é avisado.",
+        "**Páginas mais curtas:** as abas que você nunca abre vão para “Mais”; ao abrir uma, ela volta ao lugar.",
+        "**Medidor de dano:** também aparece quando você luta sozinho e se esconde uns 20 segundos depois.",
+        "**Planos:** a missão que você entrega sai sozinha e, ao tirar uma, você pode dizer “Já fiz isso”."
       ]
     }
   },

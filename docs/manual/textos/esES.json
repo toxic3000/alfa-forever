@@ -1496,7 +1496,7 @@
                 {
                   "icono": "reloj",
                   "titulo": "Medidor de daño",
-                  "texto": "El daño de tu grupo, cuando tu juego incluye el medidor (`/alfa dps`)."
+                  "texto": "El daño de tu grupo, cuando tu juego incluye el medidor (`/alfa dps`). Si juegas solo, sale al pelear y se esconde unos 20 segundos después."
                 }
               ]
             },
@@ -3589,8 +3589,8 @@
                   "texto": "Ponte un conjunto de equipo, o guarda lo que llevas con ese nombre."
                 },
                 {
-                  "cmd": "/alfa lya · /alfa historias",
-                  "texto": "Muestra u oculta a Lya; sus historias."
+                  "cmd": "/alfa lya · /alfa historias · /alfa forever",
+                  "texto": "Muestra u oculta a Lya; las historias que te guarda; las historias de Forever."
                 },
                 {
                   "cmd": "/alfa lya dia · semana",
@@ -4321,16 +4321,15 @@
   },
   "novedades": {
     "mapa": {
-      "titulo": "De la 1.8.2 a la 1.9.0: lo que ha cambiado",
+      "titulo": "De la 1.9.0 a la 1.9.1: lo que ha cambiado",
       "items": [
-        "**Sin tirones:** Alfa entra y se mueve con soltura, incluso en un ordenador lento; tus bolsas, el banco y el comerciante ya no congelan la pantalla.",
-        "**Menos ruido:** los avisos que ignoras tres veces dejan de salir y quedan en «Lo que me perdí»; muchas cosas son ahora una línea de tu recuadro.",
-        "**Tu oro, explicado:** de dónde vino y adónde se fue, qué soltar primero cuando se llenan las bolsas y cuánto te queda tras la comisión de la subasta.",
-        "**Encontrar qué hacer:** «Su hora» te dice qué te rinde más, «La misión más cerca» ofrece las de otras zonas y «¿Puedo con esto?» te avisa antes de pelear.",
-        "**El mapa y la flecha:** el mapa enseña por qué la flecha rodea un tramo, «Por aquí no» te contesta y la flecha se probó en las ciudades y con 500 destinos al azar.",
-        "**Mazmorras y grupo:** cuánto tardas en cada una, el consejo de cada jefe en el plano, «Pedir grupo» con el papel que falta y las tiradas de banda en una fila por grupo.",
-        "**Lya, más callada:** habla menos en grupo, te pregunta una vez «¿Te hablo mucho?», te cuenta un dato de tu hora al entrar y en Talentos tienes macros de tu clase.",
-        "**Un solo resumen:** si actualizas saltándote versiones, Alfa te da un único resumen de lo más importante, con «Ver todo lo nuevo»."
+        "**Caer menos:** Alfa te dice qué te ha tumbado, te ofrece otra zona si caes a menudo y la flecha rodea los lugares donde ya has caído dos veces esa semana.",
+        "**La flecha:** encuentra su primer camino en la mitad de tiempo, y el tiempo que promete se corrige con lo que tardas tú.",
+        "**Tu avance:** Inicio trae tu XP por hora, lo que falta para tu nivel y tu oro de hoy; si vas a menos de la mitad de tu ritmo, te propone algo mejor.",
+        "**Menos ruido:** los avisos que nunca tocas se quedan en la campanita; el peligro siempre se avisa.",
+        "**Páginas más cortas:** las pestañas que nunca abres van en «Más»; al abrir una, vuelve a su sitio.",
+        "**Medidor de daño:** también sale cuando peleas solo y se esconde unos 20 segundos después.",
+        "**Planes:** la misión que entregas se quita sola, y al quitar una puedes decir «Ya lo hice»."
       ]
     }
   },
