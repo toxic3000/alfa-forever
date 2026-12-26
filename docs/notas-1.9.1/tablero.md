@@ -29,16 +29,16 @@ Se regenera solo con `python -I tools/cobertura.py` (y con cada `tools/prueba.py
 | motor/UI | 78 | prueba_nucleo.lua |
 | motor/Base | 82 | prueba_nucleo.lua |
 | Alfa_Manada | 86 | prueba_insignias.lua |
-| Alfa_Mazmorras | 92 | prueba_191_partida.lua |
+| Alfa_Mazmorras | 93 | prueba_191_punto_suelto.lua |
 | Alfa_Comercio | 97 | prueba_combate.lua |
 | Alfa_Mundo | 100 | prueba_191_rodear.lua |
 | Alfa_Bolsas | 101 | prueba_combate.lua |
 | Alfa_Lya | 101 | prueba_letras.lua |
 | Alfa_Bienvenida | 137 | prueba_rutas.lua |
-| motor/Viaje | 164 | prueba_botones.lua |
+| motor/Viaje | 165 | prueba_botones.lua |
 | Alfa_Rutas | 190 | prueba_rutas.lua |
-| Alfa_Datos | 257 | prueba_nucleo.lua |
-| Alfa_Nucleo | 713 | prueba_rutas.lua |
+| Alfa_Datos | 258 | prueba_nucleo.lua |
+| Alfa_Nucleo | 714 | prueba_rutas.lua |
 
 Módulos con menos de 3 escenas: 4 de 33: motor/Core, motor/Interfaz, motor/Media, motor/Quests.
 
@@ -105,7 +105,7 @@ Escenas = las `prueba_<versión>_*` del banco. Del juego = las que nacieron de u
 | 1.8.8 | 11 | 0 | 0 |
 | 1.8.9 | 9 | 0 | 0 |
 | 1.9.0 | 15 | 0 | 0 |
-| 1.9.1 | 69 | 0 | 0 |
+| 1.9.1 | 70 | 0 | 0 |
 
 ## Archivos que ninguna escena nombra
 
