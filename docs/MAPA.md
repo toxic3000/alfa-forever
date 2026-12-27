@@ -227,7 +227,7 @@ Pruebas que lo usan (77): `prueba_187_precios_texto.lua`, `prueba_187_subasta_20
 - `Vender.lua` — subastar fácil 1.2.9
 - `VentanaOficios.lua` — la ventana de oficios de 1 a 300 1.2.9
 
-### `src/Alfa_Comodidades/` — 56 archivos. 18.152 líneas
+### `src/Alfa_Comodidades/` — 56 archivos. 18.174 líneas
 Pruebas que lo usan (46): `prueba_185_globo_cadena.lua`, `prueba_189_tecla_abrir.lua`, `prueba_190_daltonico.lua`, `prueba_191_avance_oro.lua`, `prueba_191_cubre_comercio.lua`, `prueba_191_guardado.lua`, `prueba_191_hueco_mundo_comodidades.lua`, `prueba_192_vuelo_y_cursor.lua` y más
 
 - `Aire.lua` — el aviso de que se te acaba el aire (1.5.0)
