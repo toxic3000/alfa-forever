@@ -38,7 +38,7 @@ M.NOTAS = {
 	{ version = "1.9.2", titulo = "Vuelo y cursor", puntos = {
 		{ "ic-ruta", "La barra de vuelo dice de dónde sales, a dónde vas, cuánto falta y cuánto dura todo el vuelo.", top = 2 },
 		{ "ic-mapa", "En un vuelo con escalas, cada una va marcada en la línea y tú avanzas sobre ella. Pasa el ratón para ver el recorrido." },
-		{ "ic-ajustes", "¿Pierdes el cursor en plena pelea? Prende su círculo en Comodidades › Cursor. Viene apagado y no estorba tus clics.", top = 2 },
+		{ "ic-ajustes", "¿Pierdes el cursor en plena pelea? Prende su círculo en Ayudas automáticas › Cursor. Viene apagado y no estorba tus clics.", top = 2 },
 		{ "ic-talentos", "El círculo puede llevar dos aros: por dentro, la recarga global; por fuera, lo que lanzas o canalizas." },
 	} },
 	{ version = "1.9.1", titulo = "Lo que se usa, a la vista", puntos = {

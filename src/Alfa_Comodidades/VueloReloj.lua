@@ -274,7 +274,7 @@ local function armar()
 	f.Encima = CreateFrame("Frame", nil, f)
 	f.Encima:SetAllPoints(f.Progress)
 	f.Encima:SetFrameLevel(K.num(f.Progress:GetFrameLevel(), 1) + 2)
-	f.Icono = K.Icono(f.Encima, "icon-fly", 16, "acento", "OVERLAY")
+	f.Icono = K.Icono(f.Encima, "icon-fly", 16, "texto", "OVERLAY") -- (sobre la línea de acento, el del texto)
 	f.Marcas = {}
 	f.Origen = K.Texto(f, "pequeno", "textoTenue")
 	f.Origen:SetPoint("BOTTOMLEFT", f, "BOTTOMLEFT", MARGEN, 6)

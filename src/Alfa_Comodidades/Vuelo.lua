@@ -214,6 +214,35 @@ local function enElAire()
 	return Cl and Cl.EnVuelo and Cl.EnVuelo() or false
 end
 
+-- 1.9.2: el tramo y cuánto llevas de él: por tu posición y, sin ella, por el
+-- reloj. Una ruta que se dobla sobre sí misma pasa cerca de un tramo de más
+-- adelante: si la posición salta más de SALTO del viaje por delante del reloj,
+-- manda el reloj (como el tramo nunca retrocede, un salto falso se quedaba).
+local SALTO = 0.35
+local function recorrido(v, k, fraccion)
+	local total, llevas = 0, 0
+	for i = 1, #v.paradas do
+		local seg = segundosTramo(i == 1 and v.origen or v.paradas[i - 1], v.paradas[i])
+		if not seg or seg <= 0 then return nil end
+		if i < k then llevas = llevas + seg elseif i == k then llevas = llevas + seg * (fraccion or 0) end
+		total = total + seg
+	end
+	return llevas / total
+end
+local function enCual(v)
+	local yo = miPosicion()
+	local k, fraccion
+	if yo then k, fraccion = dondeVoy(v, yo) end
+	if k == v.tramo then return k, fraccion end
+	local kt, ft = porTiempo(v)
+	if not k then return kt, ft end
+	if kt and k > kt then
+		local a, b = recorrido(v, k, fraccion), recorrido(v, kt, ft)
+		if a and b and a - b > SALTO then return kt, ft end
+	end
+	return k, fraccion
+end
+
 -- 1.9.2: para la línea del cronómetro: por dónde vas (0..1 de todo el viaje) y
 -- cada escala intermedia { nombre, donde = 0..1, pasada }, repartidas por lo que
 -- dura cada tramo. nil en un vuelo directo, con el ajuste apagado o si falta el
@@ -230,10 +259,7 @@ local function lineaDelViaje()
 		if not seg or seg <= 0 then return nil end
 		total = total + seg
 	end
-	local yo = miPosicion()
-	local k, fraccion
-	if yo then k, fraccion = dondeVoy(v, yo) end
-	if not k then k, fraccion = porTiempo(v) end
+	local k, fraccion = enCual(v)
 	k = max(k or 1, v.tramo)
 	local llevas, avance = 0, 0
 	for i = 1, n do
@@ -268,14 +294,9 @@ end
 local function actualizar()
 	local v = viaje
 	if not (v and activo() and enElAire()) then return ocultar() end
-	local yo = miPosicion()
-	local k, fraccion
-	if yo then k, fraccion = dondeVoy(v, yo) end
-	if not k then
-		-- 1.3.7 (160): sin posiciones, el reloj: con lo que tarda cada tramo
-		-- (lo que estimó N.Viaje al despegar) se sabe en cuál vas, y las escalas avanzan.
-		k, fraccion = porTiempo(v)
-	end
+	-- 1.3.7 (160): sin posiciones, el reloj: con lo que tarda cada tramo
+	-- (lo que estimó N.Viaje al despegar) se sabe en cuál vas, y las escalas avanzan.
+	local k, fraccion = enCual(v)
 	if not k then
 		-- Sin posiciones ni tiempos: las escalas que faltan en orden, sin el destino final.
 		local nombres = {}

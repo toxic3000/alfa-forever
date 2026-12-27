@@ -18991,6 +18991,10 @@
   "en": "The Steamwheedle Cartel runs Booty Bay, Ratchet, Gadgetzan and Everlook. That's why those ports welcome everyone.",
   "origen": "Alfa_Lya"
  },
+ "El círculo puede llevar dos aros: por dentro, la recarga global; por fuera, lo que lanzas o canalizas.": {
+  "en": "The circle can carry two rings: the global cooldown inside, and what you cast or channel outside.",
+  "origen": "Alfa_Bienvenida"
+ },
  "El daño o la curación de cada quien, en vivo.": {
   "en": "Everyone's damage or healing, live.",
   "origen": "Alfa_Bienvenida"
@@ -22785,6 +22789,10 @@
  },
  "En un viaje te dice a cuál ir: el nombre del muelle, la torre o el maestro de vuelo.": {
   "en": "On a trip it says which one to go to: the name of the dock, the tower or the flight master.",
+  "origen": "Alfa_Bienvenida"
+ },
+ "En un vuelo con escalas, cada una va marcada en la línea y tú avanzas sobre ella. Pasa el ratón para ver el recorrido.": {
+  "en": "On a flight with stops, each one is marked on the line and you move along it. Hover to see the route.",
   "origen": "Alfa_Bienvenida"
  },
  "En un vuelo con escalas, el temporizador marca cada una en su línea y debajo dice cuál sigue y cuánto falta para llegar. Necesita el temporizador de vuelo encendido.": {
@@ -28910,6 +28918,10 @@
  "La barra de vida con el color de la clase de cada uno. Apagado: barra verde y el nombre con su color.": {
   "en": "The health bar in each member's class color. Off: a green bar and the name in their color.",
   "origen": "Alfa_Curacion"
+ },
+ "La barra de vuelo dice de dónde sales, a dónde vas, cuánto falta y cuánto dura todo el vuelo.": {
+  "en": "The flight bar shows where you left from, where you're going, how long is left and how long the whole flight takes.",
+  "origen": "Alfa_Bienvenida"
  },
  "La barra del lanzado": {
   "en": "The cast bar",
@@ -59455,6 +59467,10 @@
   "en": "Flight to %s",
   "origen": "Interfaz"
  },
+ "Vuelo y cursor": {
+  "en": "Flight and cursor",
+  "origen": "Alfa_Bienvenida"
+ },
  "Vuelos desde aquí": {
   "en": "Flights from here",
   "origen": "Alfa_Mundo"
@@ -66882,6 +66898,10 @@
  "¿Paramos a comer? Mi panza ya está aullando.": {
   "en": "Shall we stop to eat? My tummy is howling already.",
   "origen": "Alfa_Lya"
+ },
+ "¿Pierdes el cursor en plena pelea? Prende su círculo en Ayudas automáticas › Cursor. Viene apagado y no estorba tus clics.": {
+  "en": "Losing your cursor mid-fight? Turn on its circle in Automatic help › Cursor. It's off by default and doesn't get in the way of your clicks.",
+  "origen": "Alfa_Bienvenida"
  },
  "¿Por dónde empiezo?": {
   "en": "Where do I start?",

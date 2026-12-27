@@ -1852,5 +1852,5 @@ M.EN["«Ya no lo quiero» trae siempre su «Deshacer», y lo que quitaste no se 
 M.EN["Vuelo y cursor"] = "Flight and cursor"
 M.EN["La barra de vuelo dice de dónde sales, a dónde vas, cuánto falta y cuánto dura todo el vuelo."] = "The flight bar shows where you left from, where you're going, how long is left and how long the whole flight takes."
 M.EN["En un vuelo con escalas, cada una va marcada en la línea y tú avanzas sobre ella. Pasa el ratón para ver el recorrido."] = "On a flight with stops, each one is marked on the line and you move along it. Hover to see the route."
-M.EN["¿Pierdes el cursor en plena pelea? Prende su círculo en Comodidades › Cursor. Viene apagado y no estorba tus clics."] = "Losing your cursor mid-fight? Turn on its circle in Comforts › Cursor. It's off by default and doesn't get in the way of your clicks."
+M.EN["¿Pierdes el cursor en plena pelea? Prende su círculo en Ayudas automáticas › Cursor. Viene apagado y no estorba tus clics."] = "Losing your cursor mid-fight? Turn on its circle in Automatic help › Cursor. It's off by default and doesn't get in the way of your clicks."
 M.EN["El círculo puede llevar dos aros: por dentro, la recarga global; por fuera, lo que lanzas o canalizas."] = "The circle can carry two rings: the global cooldown inside, and what you cast or channel outside."

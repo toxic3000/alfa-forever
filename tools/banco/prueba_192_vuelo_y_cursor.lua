@@ -17,7 +17,7 @@ local NOMBRES = { "Orgrimmar, Durotar", "Encrucijada, Los Baldíos", "Campamento
 local SEG = { ["901>902"] = 40, ["902>903"] = 40, ["903>904"] = 80, ["901>904"] = 160 }
 
 local function volando(fn)
-  local e = { aire = false, x = 0 }
+  local e = { aire = false, x = 0, reloj = 1790000000 }
   local VR, V = MC.VueloReloj, MC.Vuelo
   CON(AlfaBase, SIN_MOTOR, function()
   CON(_G, {
@@ -30,7 +30,7 @@ local function volando(fn)
       for i = 1, 4 do t[i] = { nodeID = 900 + i, slotIndex = i, name = NOMBRES[i], state = i == 1 and 0 or 1 } end
       return t
     end },
-    UnitOnTaxi = function() return e.aire end,
+    UnitOnTaxi = function() return e.aire end, time = function() return e.reloj end,
   }, function()
   CON(N.Viaje, { Nodo = function(id) return NODOS[id] end, TiempoVuelo = function(a, b) return SEG[a .. ">" .. b], true end }, function()
   CON(N.Cliente, { EnVuelo = function() return e.aire end, PosicionJugador = function() if e.x then return 1, e.x, 0 end end }, function()
@@ -63,6 +63,7 @@ PASO("la barra dice de dónde sales, el total y las escalas", function()
       "las escalas no van donde toca según lo que dura cada tramo")
     -- a mitad del segundo tramo: 60 de 160 s
     e.x = 1500
+    e.reloj = e.reloj + 50 -- (el reloj va algo atrás: manda tu posición)
     VR.Latir()
     local va = f.Progress.alfaFrac or 0
     REVISA(math.abs(va - 0.375) < 0.01, "la línea no te sigue: " .. tostring(va))
@@ -82,6 +83,23 @@ PASO("la barra dice de dónde sales, el total y las escalas", function()
     VR.Latir()
     REVISA(visibles(f) == 0, "con el ajuste apagado siguen las marcas")
     N.Set("comodidades", "vueloParada", true)
+  end)
+end)
+
+PASO("una ruta que se dobla no salta a la última escala", function()
+  local V = MC.Vuelo
+  if not V.Linea then REVISA(false, "falta la línea") return end
+  volando(function(e)
+    -- va al este 3 000 yd y regresa casi por encima: al salir, el último tramo queda más cerca que el primero
+    CON(NODOS, { [902] = { c = 1, wx = 1500, wy = 60 }, [903] = { c = 1, wx = 3000, wy = 0 }, [904] = { c = 1, wx = 100, wy = 0 } }, function()
+      FIRE_EVENT("TAXIMAP_OPENED")
+      V.AlTomar(4)
+      e.aire, e.x = true, 400
+      V.Actualizar()
+      local va, escalas = V.Linea()
+      REVISA(va and va < 0.35, "al despegar la línea ya va por " .. tostring(va))
+      REVISA(escalas and not escalas[1].pasada, "da por pasada la primera escala")
+    end)
   end)
 end)
 

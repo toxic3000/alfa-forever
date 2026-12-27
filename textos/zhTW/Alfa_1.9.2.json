@@ -18,6 +18,6 @@
  "Vuelo y cursor": "飛行與游標",
  "La barra de vuelo dice de dónde sales, a dónde vas, cuánto falta y cuánto dura todo el vuelo.": "飛行條顯示你的出發地、目的地、剩餘時間和全程時間。",
  "En un vuelo con escalas, cada una va marcada en la línea y tú avanzas sobre ella. Pasa el ratón para ver el recorrido.": "中途有停靠點的飛行中，每一站都標在進度線上，你的圖示沿線前進。滑鼠懸停可查看完整路線。",
- "¿Pierdes el cursor en plena pelea? Prende su círculo en Comodidades › Cursor. Viene apagado y no estorba tus clics.": "戰鬥中找不到游標？在便利功能 › 游標中開啟游標圓環。預設關閉，不影響點擊。",
+ "¿Pierdes el cursor en plena pelea? Prende su círculo en Ayudas automáticas › Cursor. Viene apagado y no estorba tus clics.": "戰鬥中找不到游標？在自動幫手 › 游標中開啟游標圓環。預設關閉，不影響點擊。",
  "El círculo puede llevar dos aros: por dentro, la recarga global; por fuera, lo que lanzas o canalizas.": "圓環可以帶兩個環：內環是共用冷卻，外環是你正在施放或引導的法術。"
 }
