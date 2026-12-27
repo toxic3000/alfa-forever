@@ -135,7 +135,7 @@ function Op.Secciones()
 		} },
 		{ "comodidades", L["Viajes"], L["En vuelo"], {
 			{ kind = "toggle", key = "maps.flightTimer", label = L["Cronómetro de vuelo"],
-				help = L["Mientras vuelas, a dónde vas y cuánto falta. Arrástralo para moverlo."] },
+				help = L["Mientras vuelas, de dónde a dónde vas, cuánto falta y cuánto dura todo el vuelo. Arrástralo para moverlo."] },
 		} },
 		{ "comodidades", L["Viajes"], L["Equitación"], {
 			{ kind = "toggle", key = "qol.ridingReminder", label = L["Recordar la equitación"],

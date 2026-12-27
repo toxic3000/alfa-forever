@@ -66,6 +66,8 @@ M.AJUSTES = {
 	info = false,
 	-- Números en las recargas de tus barras (Recargas.lua)
 	recargas = false, recargasColor = true, recargasDestello = true,
+	-- 1.9.2: el círculo del cursor (Cursor.lua): cursorCuando = "siempre" | "pelea" | "mazmorra"
+	cursor = false, cursorCuando = "siempre", cursorTam = 1, cursorOpacidad = 0.8, cursorGlobal = true, cursorLanzar = true,
 	-- Tu chat (Charla.lua): la hora, colores de clase, copiar, susurros y spam
 	chatHora = false, chatClase = false, chatCopiar = true,
 	susurros = false, susurrosSonido = true,

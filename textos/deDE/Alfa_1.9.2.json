@@ -1,0 +1,23 @@
+{
+ "Un círculo en el cursor": "Ein Kreis am Mauszeiger",
+ "Un aro alrededor del cursor para no perderlo de vista. No estorba tus clics.": "Ein Ring um den Mauszeiger, damit du ihn nie aus den Augen verlierst. Er stört deine Klicks nicht.",
+ "Cuándo se ve": "Wann er erscheint",
+ "Todo el tiempo, solo mientras peleas o solo dentro de mazmorras y bandas.": "Immer, nur im Kampf oder nur in Dungeons und Schlachtzügen.",
+ "Tamaño del círculo": "Größe des Kreises",
+ "Agranda o achica el círculo y sus aros.": "Macht den Kreis und seine Ringe größer oder kleiner.",
+ "Opacidad del círculo": "Deckkraft des Kreises",
+ "Qué tanto se ve sobre el juego.": "Wie stark er sich vom Spiel abhebt.",
+ "Aro de la recarga global": "Ring der globalen Abklingzeit",
+ "Un aro por dentro que se vacía: al terminar puedes usar la siguiente habilidad.": "Ein innerer Ring, der sich leert: Danach kannst du die nächste Fähigkeit einsetzen.",
+ "Aro de lo que lanzas": "Zauberring",
+ "Un aro por fuera que se llena mientras lanzas un hechizo y se vacía mientras lo canalizas.": "Ein äußerer Ring, der sich beim Wirken füllt und beim Kanalisieren leert.",
+ "Solo peleando": "Nur im Kampf",
+ "Solo en mazmorras y bandas": "Nur in Dungeons und Schlachtzügen",
+ "En un vuelo con escalas, el temporizador marca cada una en su línea y debajo dice cuál sigue y cuánto falta para llegar. Necesita el temporizador de vuelo encendido.": "Bei einem Flug mit Zwischenstopps markiert der Timer jeden auf seiner Linie und zeigt darunter, welcher als Nächstes kommt und wie lange es noch dauert. Der Flugtimer muss eingeschaltet sein.",
+ "Mientras vuelas, de dónde a dónde vas, cuánto falta y cuánto dura todo el vuelo. Arrástralo para moverlo.": "Während du fliegst: von wo, wohin, wie lange noch und wie lange der ganze Flug dauert. Zum Verschieben ziehen.",
+ "Vuelo y cursor": "Flug und Mauszeiger",
+ "La barra de vuelo dice de dónde sales, a dónde vas, cuánto falta y cuánto dura todo el vuelo.": "Die Flugleiste zeigt, von wo du startest, wohin es geht, wie lange es noch dauert und wie lang der ganze Flug ist.",
+ "En un vuelo con escalas, cada una va marcada en la línea y tú avanzas sobre ella. Pasa el ratón para ver el recorrido.": "Bei einem Flug mit Zwischenstopps ist jeder auf der Linie markiert und du bewegst dich darauf. Fahre mit der Maus darüber, um die Strecke zu sehen.",
+ "¿Pierdes el cursor en plena pelea? Prende su círculo en Comodidades › Cursor. Viene apagado y no estorba tus clics.": "Verlierst du im Kampf den Mauszeiger? Schalte seinen Kreis unter Komfort › Cursor ein. Er ist anfangs aus und stört deine Klicks nicht.",
+ "El círculo puede llevar dos aros: por dentro, la recarga global; por fuera, lo que lanzas o canalizas.": "Der Kreis kann zwei Ringe tragen: innen die globale Abklingzeit, außen das, was du wirkst oder kanalisierst."
+}

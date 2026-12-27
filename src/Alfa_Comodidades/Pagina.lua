@@ -180,6 +180,22 @@ local GRUPOS = {
 		{ k = "recargasDestello", hija = "recargas", titulo = L["Destello al quedar lista"],
 			texto = L["El botón brilla un momento cuando la habilidad vuelve a estar lista (no con la recarga global)."], buscar = "cooldown flash, ready flash, pulse" },
 	} },
+	-- 1.9.2: el círculo del cursor (Cursor.lua).
+	{ k = "cursor", titulo = L["Cursor"], filas = {
+		{ k = "cursor", titulo = L["Un círculo en el cursor"],
+			texto = L["Un aro alrededor del cursor para no perderlo de vista. No estorba tus clics."],
+			buscar = "cursor circle, cursor ring, mouse circle, find cursor, mouse highlight, cursor trail" },
+		{ k = "cursorCuando", hija = "cursor", tipo = "desplegable", titulo = L["Cuándo se ve"], opciones = function() return M.Cursor.Cuandos() end,
+			texto = L["Todo el tiempo, solo mientras peleas o solo dentro de mazmorras y bandas."], buscar = "combat only, instances only, always show" },
+		{ k = "cursorTam", hija = "cursor", tipo = "deslizador", min = 0.5, max = 2, paso = 0.1, titulo = L["Tamaño del círculo"],
+			texto = L["Agranda o achica el círculo y sus aros."], buscar = "cursor size, circle size, scale" },
+		{ k = "cursorOpacidad", hija = "cursor", tipo = "deslizador", min = 0.2, max = 1, paso = 0.05, titulo = L["Opacidad del círculo"],
+			texto = L["Qué tanto se ve sobre el juego."], buscar = "cursor opacity, alpha, transparency" },
+		{ k = "cursorGlobal", hija = "cursor", titulo = L["Aro de la recarga global"],
+			texto = L["Un aro por dentro que se vacía: al terminar puedes usar la siguiente habilidad."], buscar = "global cooldown, gcd ring, gcd circle" },
+		{ k = "cursorLanzar", hija = "cursor", titulo = L["Aro de lo que lanzas"],
+			texto = L["Un aro por fuera que se llena mientras lanzas un hechizo y se vacía mientras lo canalizas."], buscar = "cast bar, cast ring, cast circle, channel" },
+	} },
 	{ k = "estiloChat", titulo = L["Estilo del chat"], filas = {
 		{ k = "chat", titulo = L["Dar al chat el estilo de Alfa"],
 			texto = L["Las ventanas de chat, sus pestañas y la caja para escribir toman el estilo que elijas abajo y cambian con él. Al apagarlo vuelve el chat de siempre, al momento."],
@@ -244,7 +260,7 @@ local GRUPOS = {
 	} },
 	{ k = "viajes", titulo = L["Viajes"], filas = {
 		{ k = "vueloParada", titulo = L["Mostrar la siguiente parada"],
-			texto = L["En un vuelo con escalas, una línea bajo el temporizador dice dónde es la siguiente parada y cuánto falta para llegar. Necesita el temporizador de vuelo encendido."],
+			texto = L["En un vuelo con escalas, el temporizador marca cada una en su línea y debajo dice cuál sigue y cuánto falta para llegar. Necesita el temporizador de vuelo encendido."],
 			activa = function() return N.Ajuste("maps.flightTimer") and true or false end,
 			buscar = "flight bar, next stop, next hop, taxi, flight path" },
 	} },

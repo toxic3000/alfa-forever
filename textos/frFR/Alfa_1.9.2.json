@@ -1,0 +1,23 @@
+{
+ "Un círculo en el cursor": "Un cercle sur le curseur",
+ "Un aro alrededor del cursor para no perderlo de vista. No estorba tus clics.": "Un anneau autour du curseur pour ne jamais le perdre de vue. Il ne gêne pas tes clics.",
+ "Cuándo se ve": "Quand il s'affiche",
+ "Todo el tiempo, solo mientras peleas o solo dentro de mazmorras y bandas.": "Tout le temps, seulement en combat, ou seulement dans les donjons et les raids.",
+ "Tamaño del círculo": "Taille du cercle",
+ "Agranda o achica el círculo y sus aros.": "Agrandit ou réduit le cercle et ses anneaux.",
+ "Opacidad del círculo": "Opacité du cercle",
+ "Qué tanto se ve sobre el juego.": "À quel point il se voit par-dessus le jeu.",
+ "Aro de la recarga global": "Anneau du temps de recharge global",
+ "Un aro por dentro que se vacía: al terminar puedes usar la siguiente habilidad.": "Un anneau intérieur qui se vide : à la fin, tu peux utiliser la technique suivante.",
+ "Aro de lo que lanzas": "Anneau d'incantation",
+ "Un aro por fuera que se llena mientras lanzas un hechizo y se vacía mientras lo canalizas.": "Un anneau extérieur qui se remplit pendant une incantation et se vide pendant une canalisation.",
+ "Solo peleando": "Seulement en combat",
+ "Solo en mazmorras y bandas": "Seulement dans les donjons et les raids",
+ "En un vuelo con escalas, el temporizador marca cada una en su línea y debajo dice cuál sigue y cuánto falta para llegar. Necesita el temporizador de vuelo encendido.": "Lors d'un vol avec escales, le minuteur marque chacune sur sa ligne et indique dessous laquelle vient ensuite et dans combien de temps. Le minuteur de vol doit être activé.",
+ "Mientras vuelas, de dónde a dónde vas, cuánto falta y cuánto dura todo el vuelo. Arrástralo para moverlo.": "Pendant le vol : d'où tu pars, où tu vas, le temps restant et la durée totale du vol. Fais-le glisser pour le déplacer.",
+ "Vuelo y cursor": "Vol et curseur",
+ "La barra de vuelo dice de dónde sales, a dónde vas, cuánto falta y cuánto dura todo el vuelo.": "La barre de vol indique d'où tu pars, où tu vas, le temps restant et la durée totale du vol.",
+ "En un vuelo con escalas, cada una va marcada en la línea y tú avanzas sobre ella. Pasa el ratón para ver el recorrido.": "Lors d'un vol avec escales, chacune est marquée sur la ligne et tu avances dessus. Passe la souris pour voir le trajet.",
+ "¿Pierdes el cursor en plena pelea? Prende su círculo en Comodidades › Cursor. Viene apagado y no estorba tus clics.": "Tu perds le curseur en plein combat ? Active son cercle dans Confort de jeu › Curseur. Il est désactivé au départ et ne gêne pas tes clics.",
+ "El círculo puede llevar dos aros: por dentro, la recarga global; por fuera, lo que lanzas o canalizas.": "Le cercle peut porter deux anneaux : le temps de recharge global à l'intérieur, et ce que tu incantes ou canalises à l'extérieur."
+}

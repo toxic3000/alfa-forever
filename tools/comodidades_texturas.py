@@ -10,6 +10,7 @@ juego con SetVertexColor, del color del estilo):
   com-moneda.tga   moneda (la recompensa que más vale)
   com-mira.tga     mira (el botón de blanco y el de raros)
   com-brillo.tga   brillo suave redondo (detrás de un botón)
+  cursor-aro.tga   aro delgado (el círculo del cursor y sus dos aros: Cursor.lua)
   com-infinito.tga el ∞ de las misiones nuevas de Forever (MisionesDatos.lua)
 Nada copiado: son formas geométricas con borde suavizado (4x4 muestras por píxel).
 """
@@ -58,6 +59,7 @@ FLECHA = [(0.0, 0.86), (0.72, 0.1), (0.3, 0.1), (0.3, -0.82), (-0.3, -0.82), (-0
 def main():
     SALIDA.mkdir(parents=True, exist_ok=True)
     tga("com-anillo.tga", 64, lambda x, y: 1.0 if 0.72 <= math.hypot(x, y) <= 0.92 else 0.0)
+    tga("cursor-aro.tga", 128, lambda x, y: 1.0 if 0.84 <= math.hypot(x, y) <= 0.97 else 0.0)
     tga("com-subir.tga", 32, lambda x, y: dentro_poligono(x, y, FLECHA))
     tga("com-bajar.tga", 32, lambda x, y: dentro_poligono(x, -y, FLECHA))
 

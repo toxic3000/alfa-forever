@@ -1,0 +1,23 @@
+{
+ "Un círculo en el cursor": "游標圓環",
+ "Un aro alrededor del cursor para no perderlo de vista. No estorba tus clics.": "在游標周圍顯示一個圓環，讓你不會找不到它。不影響點擊。",
+ "Cuándo se ve": "何時顯示",
+ "Todo el tiempo, solo mientras peleas o solo dentro de mazmorras y bandas.": "總是顯示、僅在戰鬥中，或僅在地城和團隊副本中。",
+ "Tamaño del círculo": "圓環大小",
+ "Agranda o achica el círculo y sus aros.": "放大或縮小圓環及其內外環。",
+ "Opacidad del círculo": "圓環不透明度",
+ "Qué tanto se ve sobre el juego.": "它在遊戲畫面上有多明顯。",
+ "Aro de la recarga global": "共用冷卻環",
+ "Un aro por dentro que se vacía: al terminar puedes usar la siguiente habilidad.": "逐漸清空的內環：清空後就能使用下一個技能。",
+ "Aro de lo que lanzas": "施法環",
+ "Un aro por fuera que se llena mientras lanzas un hechizo y se vacía mientras lo canalizas.": "外環：施法時逐漸填滿，引導時逐漸清空。",
+ "Solo peleando": "僅在戰鬥中",
+ "Solo en mazmorras y bandas": "僅在地城和團隊副本中",
+ "En un vuelo con escalas, el temporizador marca cada una en su línea y debajo dice cuál sigue y cuánto falta para llegar. Necesita el temporizador de vuelo encendido.": "中途有停靠點的飛行中，計時器會在進度線上標出每一站，並在下方顯示下一站和抵達所需時間。需要開啟飛行計時器。",
+ "Mientras vuelas, de dónde a dónde vas, cuánto falta y cuánto dura todo el vuelo. Arrástralo para moverlo.": "飛行時顯示出發地、目的地、剩餘時間和全程時間。拖曳即可移動。",
+ "Vuelo y cursor": "飛行與游標",
+ "La barra de vuelo dice de dónde sales, a dónde vas, cuánto falta y cuánto dura todo el vuelo.": "飛行條顯示你的出發地、目的地、剩餘時間和全程時間。",
+ "En un vuelo con escalas, cada una va marcada en la línea y tú avanzas sobre ella. Pasa el ratón para ver el recorrido.": "中途有停靠點的飛行中，每一站都標在進度線上，你的圖示沿線前進。滑鼠懸停可查看完整路線。",
+ "¿Pierdes el cursor en plena pelea? Prende su círculo en Comodidades › Cursor. Viene apagado y no estorba tus clics.": "戰鬥中找不到游標？在便利功能 › 游標中開啟游標圓環。預設關閉，不影響點擊。",
+ "El círculo puede llevar dos aros: por dentro, la recarga global; por fuera, lo que lanzas o canalizas.": "圓環可以帶兩個環：內環是共用冷卻，外環是你正在施放或引導的法術。"
+}

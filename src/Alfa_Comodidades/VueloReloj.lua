@@ -13,6 +13,8 @@
 --     al aterrizar a menos de 300 yd del destino, de 5 s a 1 h) y si no una
 --     estimación por los vuelos que conoces (con «~»). Sin nada, la cuenta sube;
 --   * un /reload en el aire sigue la cuenta.
+-- 1.9.2: también de dónde sales, el tiempo total junto al que falta, y sobre la
+-- línea tú (el ícono) y las escalas (Vuelo.Linea). Al pasar el ratón, la lista.
 -- Guardado (de cada personaje): AlfaNucleoCharDB.vuelos.tiempos[«de>a»] = s y
 -- .ahora = { from, to, fromName, toName, started }; la migración 7
 -- (Alfa_Nucleo/Raros.lua) copió ahí lo del motor (AlfaCharDB.flightTimes/flightNow),
@@ -30,7 +32,7 @@ local N, L = M.N, M.L
 local K = N.Kit
 
 local type, pairs, ipairs, tonumber, rawget, pcall = type, pairs, ipairs, tonumber, rawget, pcall
-local floor, huge, lower = math.floor, math.huge, string.lower
+local floor, max, min, huge, lower = math.floor, math.max, math.min, math.huge, string.lower
 
 local LATIDO = 0.2
 local ABORDAR = 10        -- segundos entre elegir el destino y estar en el aire
@@ -204,6 +206,8 @@ end
 ---------------------------------------------------------------------------
 -- La barra
 ---------------------------------------------------------------------------
+local ANCHO, ALTO, ALTO_CORTO = 260, 54, 38 -- (corto: sin saber de dónde sales)
+local MARGEN = 12 -- de la línea a los lados
 local marco
 local ranuras, actual = {}, nil
 local elegido   -- { a, b, na, nb, en }   elegido, aún en tierra
@@ -231,7 +235,7 @@ local function armar()
 	if marco or hayMotor() or not K then return marco end
 	local padre = type(N.Capa) == "table" and N.Capa or UIParent
 	local f = CreateFrame("Frame", "AlfaFlightTimer", padre)
-	f:SetSize(220, 34)
+	f:SetSize(ANCHO, ALTO)
 	f:SetFrameStrata("MEDIUM")
 	f:SetClampedToScreen(true)
 	f:SetMovable(true)
@@ -254,17 +258,29 @@ local function armar()
 	end)
 	f:EnableMouse(true)
 	f.caja = K.Caja(f, { fondo = "panel", borde = "lineaFuerte", corte = K.CORTE.panel })
-	f.Icono = K.Icono(f, "icon-fly", 16, "acento")
-	f.Icono:SetPoint("LEFT", f, "LEFT", 10, 1)
+	f.Total = K.Texto(f, "pequeno", "textoTenue")
+	f.Total:SetPoint("TOPRIGHT", f, "TOPRIGHT", -MARGEN, -8)
+	f.Total:SetJustifyH("RIGHT")
 	f.Time = K.Texto(f, "numero", "texto")
-	f.Time:SetPoint("RIGHT", f, "RIGHT", -10, 1)
+	f.Time:SetPoint("RIGHT", f.Total, "LEFT", 0, 0)
 	f.Time:SetJustifyH("RIGHT")
 	f.Dest = K.Texto(f, "cuerpo", "texto")
-	f.Dest:SetPoint("LEFT", f.Icono, "RIGHT", 8, 0)
+	f.Dest:SetPoint("LEFT", f, "TOPLEFT", MARGEN, -14)
 	f.Dest:SetPoint("RIGHT", f.Time, "LEFT", -8, 0)
-	f.Progress = K.Progreso(f, { alto = 2, fondo = "linea" })
-	f.Progress:SetPoint("BOTTOMLEFT", f, "BOTTOMLEFT", 1, 1)
-	f.Progress:SetPoint("BOTTOMRIGHT", f, "BOTTOMRIGHT", -1, 1)
+	f.Progress = K.Progreso(f, { alto = 3, fondo = "linea" })
+	f.Progress:SetPoint("TOPLEFT", f, "TOPLEFT", MARGEN, -29)
+	f.Progress:SetPoint("TOPRIGHT", f, "TOPRIGHT", -MARGEN, -29)
+	-- Encima de la línea: las escalas y tú.
+	f.Encima = CreateFrame("Frame", nil, f)
+	f.Encima:SetAllPoints(f.Progress)
+	f.Encima:SetFrameLevel(K.num(f.Progress:GetFrameLevel(), 1) + 2)
+	f.Icono = K.Icono(f.Encima, "icon-fly", 16, "acento", "OVERLAY")
+	f.Marcas = {}
+	f.Origen = K.Texto(f, "pequeno", "textoTenue")
+	f.Origen:SetPoint("BOTTOMLEFT", f, "BOTTOMLEFT", MARGEN, 6)
+	f.Origen:SetPoint("RIGHT", f, "RIGHT", -MARGEN, 0)
+	f:SetScript("OnEnter", function(self) M.Seguro(VR.Globo, self) end)
+	f:SetScript("OnLeave", function(self) K.OcultarInfo(self) end)
 	f.Place = posicion
 	marco = f
 	posicion()
@@ -273,6 +289,53 @@ local function armar()
 end
 VR.Marco = function() return marco end
 VR.Armar = armar -- (para el banco)
+
+-- La línea: hasta dónde vas y las escalas (nunca hacia atrás en el mismo vuelo).
+local function pintarLinea(porReloj)
+	local V = M.Vuelo
+	local avance, escalas
+	if V and V.Linea then avance, escalas = V.Linea() end
+	local va = max(vuelo.avance or 0, min(1, avance or porReloj))
+	vuelo.avance = va
+	marco.Progress:Set(va)
+	local ancho = ANCHO - 2 * MARGEN
+	marco.Icono:ClearAllPoints()
+	marco.Icono:SetPoint("CENTER", marco.Encima, "LEFT", floor(ancho * va + 0.5), 0)
+	local n = escalas and #escalas or 0
+	for i = 1, n do
+		local m = marco.Marcas[i]
+		if not m then
+			m = K.Plano(marco.Encima, "textoTenue", "ARTWORK", 2)
+			m:SetSize(3, 9)
+			marco.Marcas[i] = m
+		end
+		local e = escalas[i]
+		if m.alfaDonde ~= e.donde then
+			m.alfaDonde = e.donde
+			m:ClearAllPoints()
+			m:SetPoint("CENTER", marco.Encima, "LEFT", floor(ancho * e.donde + 0.5), 0)
+		end
+		if m.alfaPasada ~= e.pasada then
+			m.alfaPasada = e.pasada
+			K.ColorPlano(m, e.pasada and "acento" or "textoTenue")
+		end
+		m:Show()
+	end
+	for i = n + 1, #marco.Marcas do marco.Marcas[i]:Hide() end
+end
+
+-- Al pasar el ratón: de dónde a dónde y las escalas en orden.
+function VR.Globo(f)
+	if not vuelo then return end
+	local V = M.Vuelo
+	local _, escalas
+	if V and V.Linea then _, escalas = V.Linea() end
+	local t = {}
+	if vuelo.na then t[#t + 1] = vuelo.na end
+	for _, e in ipairs(escalas or {}) do t[#t + 1] = e.nombre end
+	if vuelo.nb then t[#t + 1] = vuelo.nb end
+	if #t > 0 then K.MostrarInfo(f, L["En vuelo"], table.concat(t, "  ›  ")) end
+end
 
 local function pintar()
 	if not marco then return end
@@ -285,11 +348,10 @@ local function pintar()
 	if vuelo.total then
 		local falta = vuelo.total - paso
 		if falta <= 0 then estado, seg = "tarde", 0 else estado, seg = vuelo.fuente, floor(falta + 0.5) end
-		marco.Progress:Set(paso / vuelo.total)
 	else
 		estado, seg = "sube", floor(paso)
-		marco.Progress:Set(0)
 	end
+	pintarLinea(vuelo.total and paso / vuelo.total or 0)
 	if seg ~= visto or estado ~= vistoEstado then
 		visto, vistoEstado = seg, estado
 		if estado == "tarde" then
@@ -299,9 +361,12 @@ local function pintar()
 		else
 			marco.Time:SetText(formato(seg))
 		end
+		marco.Total:SetText(vuelo.total and estado ~= "tarde" and " / " .. formato(vuelo.total) or "")
 	end
 	if not marco:IsShown() then
 		marco.Dest:SetText(vuelo.nb or L["En vuelo"])
+		marco.Origen:SetText(vuelo.na and L["Desde %s"]:format(vuelo.na) or "")
+		marco:SetHeight(vuelo.na and ALTO or ALTO_CORTO)
 		marco:Show()
 	end
 end

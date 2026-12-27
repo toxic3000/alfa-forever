@@ -1848,3 +1848,9 @@ M.EN["Páginas más cortas: lo que nunca abres va en «Más», «Cómo voy» y �
 M.EN["Inicio te dice tu XP por hora, cuánto falta para tu siguiente nivel y tu oro de hoy; si vas a menos de la mitad de tu ritmo, te propongo algo que te rinda más."] = "Home shows your XP per hour, what's left to your next level and today's gold; if you're at less than half your usual pace, I suggest something better."
 M.EN["Lo que puedes abrir y las recetas que te faltan llevan una marca en tus bolsas, sin aviso."] = "Things you can open and recipes you're missing get a mark in your bags, with no alert."
 M.EN["«Ya no lo quiero» trae siempre su «Deshacer», y lo que quitaste no se vuelve a ofrecer."] = "\"I don't want it anymore\" always comes with \"Undo\", and what you removed isn't offered again."
+-- 1.9.2 (las notas de la versión)
+M.EN["Vuelo y cursor"] = "Flight and cursor"
+M.EN["La barra de vuelo dice de dónde sales, a dónde vas, cuánto falta y cuánto dura todo el vuelo."] = "The flight bar shows where you left from, where you're going, how long is left and how long the whole flight takes."
+M.EN["En un vuelo con escalas, cada una va marcada en la línea y tú avanzas sobre ella. Pasa el ratón para ver el recorrido."] = "On a flight with stops, each one is marked on the line and you move along it. Hover to see the route."
+M.EN["¿Pierdes el cursor en plena pelea? Prende su círculo en Comodidades › Cursor. Viene apagado y no estorba tus clics."] = "Losing your cursor mid-fight? Turn on its circle in Comforts › Cursor. It's off by default and doesn't get in the way of your clicks."
+M.EN["El círculo puede llevar dos aros: por dentro, la recarga global; por fuera, lo que lanzas o canalizas."] = "The circle can carry two rings: the global cooldown inside, and what you cast or channel outside."

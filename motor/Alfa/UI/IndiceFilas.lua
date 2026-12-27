@@ -459,6 +459,12 @@ comodidades	comodidades.barraForma	Avisar si la barra de una forma está vacía	
 comodidades	comodidades.recargas	Números en las recargas	Sobre cada botón de tus barras que espera su recarga, cuánto le falta en grande. Usa los números del juego con la letra de Alfa, así siguen en mazmorras.
 comodidades	comodidades.recargasColor	Color según lo que falta	Amarillo los últimos 10 segundos y rojo los últimos 3.
 comodidades	comodidades.recargasDestello	Destello al quedar lista	El botón brilla un momento cuando la habilidad vuelve a estar lista (no con la recarga global).
+comodidades	comodidades.cursor	Un círculo en el cursor	Un aro alrededor del cursor para no perderlo de vista. No estorba tus clics.
+comodidades	comodidades.cursorCuando	Cuándo se ve	Todo el tiempo, solo mientras peleas o solo dentro de mazmorras y bandas.
+comodidades	comodidades.cursorTam	Tamaño del círculo	Agranda o achica el círculo y sus aros.
+comodidades	comodidades.cursorOpacidad	Opacidad del círculo	Qué tanto se ve sobre el juego.
+comodidades	comodidades.cursorGlobal	Aro de la recarga global	Un aro por dentro que se vacía: al terminar puedes usar la siguiente habilidad.
+comodidades	comodidades.cursorLanzar	Aro de lo que lanzas	Un aro por fuera que se llena mientras lanzas un hechizo y se vacía mientras lo canalizas.
 comodidades	comodidades.chat	Dar al chat el estilo de Alfa	Las ventanas de chat, sus pestañas y la caja para escribir toman el estilo que elijas abajo y cambian con él. Al apagarlo vuelve el chat de siempre, al momento.
 comodidades	comodidades.chatEstilo	Estilo	«Igual que Alfa» sigue el estilo de Ajustes > Apariencia y cambia con él.
 comodidades	comodidades.chatOpacidad	Opacidad del fondo	Cuánto se ve el fondo de las ventanas de chat; en cero solo queda el borde.
@@ -480,7 +486,7 @@ comodidades	comodidades.camara	Alejar más la cámara	Lleva al máximo la distan
 comodidades	comodidades.probador	Mejorar el probador	Enciende los cambios de abajo en el probador (Ctrl + clic en un objeto).
 comodidades	comodidades.probadorBotones	Botones de objetos	A los lados del modelo, un botón por ranura: un clic oculta esa pieza y otro la vuelve a poner.
 comodidades	comodidades.probadorAnimacion	Control de animación	Abajo del modelo, elige lo que hace tu personaje (caminar, bailar, saludar…) y páusalo.
-comodidades	comodidades.vueloParada	Mostrar la siguiente parada	En un vuelo con escalas, una línea bajo el temporizador dice dónde es la siguiente parada y cuánto falta para llegar. Necesita el temporizador de vuelo encendido.
+comodidades	comodidades.vueloParada	Mostrar la siguiente parada	En un vuelo con escalas, el temporizador marca cada una en su línea y debajo dice cuál sigue y cuánto falta para llegar. Necesita el temporizador de vuelo encendido.
 bienvenida		Estilo de Alfa	Alfa
 bienvenida	nucleo.letraGrande	Letra más grande	Todo el texto de Alfa, un poco más grande.
 bienvenida	bienvenida.modo	Cómo ves Alfa	Sencillo: todo el menú, con menos ajustes y menos avisos. Completo: todo a la vista.

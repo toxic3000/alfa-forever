@@ -1,5 +1,29 @@
 # Cambios de Alfa
 
+## 1.9.2 — Vuelo y cursor (27/12/2026)
+
+Dos cosas que pediste: una barra de vuelo que cuenta el viaje entero y un círculo para no perder el cursor.
+
+**Español**
+
+*Barra de vuelo*
+- Dice de dónde sales, a dónde vas, cuánto falta y cuánto dura todo el vuelo.
+- En un vuelo con escalas, cada una va marcada en la línea y tu ícono avanza sobre ella. Al pasar el ratón ves el recorrido completo.
+
+*Círculo del cursor* (Comodidades › Cursor; viene apagado)
+- Un aro alrededor del cursor, con el tamaño y la opacidad que quieras: siempre, solo peleando o solo en mazmorras y bandas. No estorba tus clics.
+- Por dentro, un aro para la recarga global; por fuera, uno para lo que lanzas o canalizas. Cada uno se apaga aparte.
+
+**English**
+
+*Flight bar*
+- Shows where you left from, where you're going, how long is left and how long the whole flight takes.
+- On a flight with stops, each one is marked on the line and your icon moves along it. Hover to see the full route.
+
+*Cursor circle* (Comforts › Cursor; off by default)
+- A ring around your cursor, at the size and opacity you like: always, only in combat, or only in dungeons and raids. It doesn't get in the way of your clicks.
+- An inner ring for the global cooldown and an outer one for what you cast or channel. Each can be turned off on its own.
+
 ## 1.9.1 — Lo que se usa, a la vista (21/12/2026)
 
 Cincuenta mejoras salidas de tus propias horas de juego: caer menos, llegar antes, menos avisos y páginas más cortas.

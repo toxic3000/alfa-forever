@@ -47,7 +47,7 @@ lo de «Si pasa esto, mira aquí» vive en `tools/mapa.py`). `tools/prueba.py` r
 
 ## Los módulos
 
-### `src/Alfa_Bienvenida/` — 30 archivos. 17.924 líneas
+### `src/Alfa_Bienvenida/` — 30 archivos. 17.936 líneas
 Pruebas que lo usan (69): `prueba_183_ruido_ajustes.lua`, `prueba_184_memoria.lua`, `prueba_189_tecla_abrir.lua`, `prueba_190_salto.lua`, `prueba_191_hueco_nucleo_ajustes.lua`, `prueba_191_hueco_nucleo_escritorio.lua`, `prueba_191_paginas_reposo.lua`, `prueba_191_ventana.lua` y más
 
 - `Acomodar.lua` — acomodar la pantalla (1.3.1; 1.4.0: todo se mueve)
@@ -227,8 +227,8 @@ Pruebas que lo usan (77): `prueba_187_precios_texto.lua`, `prueba_187_subasta_20
 - `Vender.lua` — subastar fácil 1.2.9
 - `VentanaOficios.lua` — la ventana de oficios de 1 a 300 1.2.9
 
-### `src/Alfa_Comodidades/` — 55 archivos. 17.701 líneas
-Pruebas que lo usan (45): `prueba_184_titulo.lua`, `prueba_185_globo_cadena.lua`, `prueba_189_tecla_abrir.lua`, `prueba_190_daltonico.lua`, `prueba_191_avance_oro.lua`, `prueba_191_cubre_comercio.lua`, `prueba_191_guardado.lua`, `prueba_191_hueco_mundo_comodidades.lua` y más
+### `src/Alfa_Comodidades/` — 56 archivos. 18.131 líneas
+Pruebas que lo usan (46): `prueba_185_globo_cadena.lua`, `prueba_189_tecla_abrir.lua`, `prueba_190_daltonico.lua`, `prueba_191_avance_oro.lua`, `prueba_191_cubre_comercio.lua`, `prueba_191_guardado.lua`, `prueba_191_hueco_mundo_comodidades.lua`, `prueba_192_vuelo_y_cursor.lua` y más
 
 - `Aire.lua` — el aviso de que se te acaba el aire (1.5.0)
 - `Barras.lua` — las barras de abajo con el estilo de Alfa
@@ -242,6 +242,7 @@ Pruebas que lo usan (45): `prueba_184_titulo.lua`, `prueba_185_globo_cadena.lua`
 - `Conexiones.lua` — quién se conecta, con su nivel, su clase y dónde anda (1.4.2)
 - `CopiarNombre.lua` — «Copiar el nombre» en el clic derecho de un jugador (1.4.2)
 - `Cuadro.lua` — el cuadro de información de las unidades (a quién apunta, rango de hermandad, ocultarlo en combate y verlo con Mayús)
+- `Cursor.lua` — el círculo del cursor (1.9.2)
 - `Dialogos.lua` — lo que se elige al hablar con un PNJ, con código propio (1.5.0)
 - `Empieza.lua` — lo que empieza una misión, en el botón del objeto (1.5.0)
 - `EspacioBolsas.lua` — el botón de las bolsas casi llenas (1.5.0)
@@ -995,7 +996,7 @@ Pruebas que lo usan (8): `prueba_132_hoy.lua`, `prueba_137_oficios.lua`, `prueba
 
 - `Toast.lua` — la tarjeta de un raro
 
-### `motor/Alfa/UI/` — 11 archivos. 6.643 líneas
+### `motor/Alfa/UI/` — 11 archivos. 6.649 líneas
 
 - `Bienvenida.lua` — cuándo sale la bienvenida
 - `Buscador.lua` — el buscador lleva a la Enciclopedia

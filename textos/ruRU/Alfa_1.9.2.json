@@ -1,0 +1,23 @@
+{
+ "Un círculo en el cursor": "Круг у курсора",
+ "Un aro alrededor del cursor para no perderlo de vista. No estorba tus clics.": "Кольцо вокруг курсора, чтобы не терять его из виду. Не мешает щелчкам.",
+ "Cuándo se ve": "Когда показывать",
+ "Todo el tiempo, solo mientras peleas o solo dentro de mazmorras y bandas.": "Всегда, только в бою или только в подземельях и рейдах.",
+ "Tamaño del círculo": "Размер круга",
+ "Agranda o achica el círculo y sus aros.": "Увеличивает или уменьшает круг и его кольца.",
+ "Opacidad del círculo": "Непрозрачность круга",
+ "Qué tanto se ve sobre el juego.": "Насколько он заметен поверх игры.",
+ "Aro de la recarga global": "Кольцо общей перезарядки",
+ "Un aro por dentro que se vacía: al terminar puedes usar la siguiente habilidad.": "Внутреннее кольцо, которое пустеет: когда закончится, можно применить следующую способность.",
+ "Aro de lo que lanzas": "Кольцо применения заклинания",
+ "Un aro por fuera que se llena mientras lanzas un hechizo y se vacía mientras lo canalizas.": "Внешнее кольцо: заполняется, пока вы произносите заклинание, и пустеет, пока вы его поддерживаете.",
+ "Solo peleando": "Только в бою",
+ "Solo en mazmorras y bandas": "Только в подземельях и рейдах",
+ "En un vuelo con escalas, el temporizador marca cada una en su línea y debajo dice cuál sigue y cuánto falta para llegar. Necesita el temporizador de vuelo encendido.": "В полёте с пересадками таймер отмечает каждую на своей линии, а ниже показывает, какая следующая и сколько до неё осталось. Нужен включённый таймер полёта.",
+ "Mientras vuelas, de dónde a dónde vas, cuánto falta y cuánto dura todo el vuelo. Arrástralo para moverlo.": "Во время полёта: откуда и куда вы летите, сколько осталось и сколько длится весь полёт. Перетащите, чтобы переместить.",
+ "Vuelo y cursor": "Полёт и курсор",
+ "La barra de vuelo dice de dónde sales, a dónde vas, cuánto falta y cuánto dura todo el vuelo.": "Полоса полёта показывает, откуда и куда вы летите, сколько осталось и сколько длится весь полёт.",
+ "En un vuelo con escalas, cada una va marcada en la línea y tú avanzas sobre ella. Pasa el ratón para ver el recorrido.": "В полёте с пересадками каждая отмечена на линии, и вы движетесь по ней. Наведите курсор, чтобы увидеть маршрут.",
+ "¿Pierdes el cursor en plena pelea? Prende su círculo en Comodidades › Cursor. Viene apagado y no estorba tus clics.": "Теряете курсор в бою? Включите его круг: Удобства › Курсор. Изначально он выключен и не мешает щелчкам.",
+ "El círculo puede llevar dos aros: por dentro, la recarga global; por fuera, lo que lanzas o canalizas.": "У круга может быть два кольца: внутри общая перезарядка, снаружи то, что вы произносите или поддерживаете."
+}

@@ -1,0 +1,23 @@
+{
+ "Un círculo en el cursor": "커서에 원 표시",
+ "Un aro alrededor del cursor para no perderlo de vista. No estorba tus clics.": "커서를 놓치지 않도록 둘레에 고리를 보여 줍니다. 클릭을 방해하지 않습니다.",
+ "Cuándo se ve": "표시할 때",
+ "Todo el tiempo, solo mientras peleas o solo dentro de mazmorras y bandas.": "항상, 전투 중에만, 또는 던전과 공격대 안에서만.",
+ "Tamaño del círculo": "원 크기",
+ "Agranda o achica el círculo y sus aros.": "원과 고리를 키우거나 줄입니다.",
+ "Opacidad del círculo": "원 불투명도",
+ "Qué tanto se ve sobre el juego.": "게임 화면 위에 얼마나 진하게 보일지 정합니다.",
+ "Aro de la recarga global": "전역 재사용 대기시간 고리",
+ "Un aro por dentro que se vacía: al terminar puedes usar la siguiente habilidad.": "비워지는 안쪽 고리입니다. 다 비워지면 다음 능력을 쓸 수 있습니다.",
+ "Aro de lo que lanzas": "시전 고리",
+ "Un aro por fuera que se llena mientras lanzas un hechizo y se vacía mientras lo canalizas.": "주문을 시전하는 동안 차오르고 정신을 집중하는 동안 비워지는 바깥쪽 고리입니다.",
+ "Solo peleando": "전투 중에만",
+ "Solo en mazmorras y bandas": "던전과 공격대에서만",
+ "En un vuelo con escalas, el temporizador marca cada una en su línea y debajo dice cuál sigue y cuánto falta para llegar. Necesita el temporizador de vuelo encendido.": "경유지가 있는 비행에서는 타이머가 선 위에 각 경유지를 표시하고, 아래에 다음 경유지와 남은 시간을 알려 줍니다. 비행 타이머가 켜져 있어야 합니다.",
+ "Mientras vuelas, de dónde a dónde vas, cuánto falta y cuánto dura todo el vuelo. Arrástralo para moverlo.": "비행하는 동안 출발지와 목적지, 남은 시간과 전체 비행 시간을 보여 줍니다. 끌어서 옮길 수 있습니다.",
+ "Vuelo y cursor": "비행과 커서",
+ "La barra de vuelo dice de dónde sales, a dónde vas, cuánto falta y cuánto dura todo el vuelo.": "비행 막대가 출발지와 목적지, 남은 시간과 전체 비행 시간을 알려 줍니다.",
+ "En un vuelo con escalas, cada una va marcada en la línea y tú avanzas sobre ella. Pasa el ratón para ver el recorrido.": "경유지가 있는 비행에서는 각 경유지가 선 위에 표시되고 내가 그 위를 따라 움직입니다. 마우스를 올리면 전체 경로가 보입니다.",
+ "¿Pierdes el cursor en plena pelea? Prende su círculo en Comodidades › Cursor. Viene apagado y no estorba tus clics.": "전투 중에 커서를 놓치나요? 편의 기능 › 커서에서 원을 켜세요. 처음에는 꺼져 있고 클릭을 방해하지 않습니다.",
+ "El círculo puede llevar dos aros: por dentro, la recarga global; por fuera, lo que lanzas o canalizas.": "원에는 고리를 두 개 달 수 있습니다. 안쪽은 전역 재사용 대기시간, 바깥쪽은 시전하거나 정신을 집중하는 주문입니다."
+}

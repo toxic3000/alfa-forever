@@ -31,7 +31,7 @@ M.EN = {
 
 	-- Pagina.lua: Viajes
 	["Mostrar la siguiente parada"] = "Show the next stop",
-	["En un vuelo con escalas, una línea bajo el temporizador dice dónde es la siguiente parada y cuánto falta para llegar. Necesita el temporizador de vuelo encendido."] = "On a flight with stops, a line under the timer says where the next stop is and how long until you get there. Needs the flight timer on.",
+	["En un vuelo con escalas, el temporizador marca cada una en su línea y debajo dice cuál sigue y cuánto falta para llegar. Necesita el temporizador de vuelo encendido."] = "On a flight with stops, the timer marks each one on its line and says below which comes next and how long until you get there. Needs the flight timer on.",
 
 	-- Pagina.lua: Minimapa
 	["Mejorar el minimapa"] = "Enhance the minimap",
@@ -560,7 +560,7 @@ M.EN["Con un PNJ del paso o el cadáver de uno de sus bichos, la tecla del paso 
 M.EN["Que brille en tus bolsas lo que pide el paso"] = "Highlight the step's item in your bags"
 M.EN["El objeto que pide el paso brilla en las bolsas de Alfa."] = "The item the step asks for glows in Alfa's bags."
 M.EN["Cronómetro de vuelo"] = "Flight timer"
-M.EN["Mientras vuelas, a dónde vas y cuánto falta. Arrástralo para moverlo."] = "While flying, where you're going and how long is left. Drag it to move it."
+M.EN["Mientras vuelas, de dónde a dónde vas, cuánto falta y cuánto dura todo el vuelo. Arrástralo para moverlo."] = "While you fly: where from, where to, how long is left and how long the whole flight takes. Drag it to move it."
 M.EN["Equitación"] = "Riding"
 M.EN["Recordar la equitación"] = "Riding reminder"
 M.EN["Al nivel 40 y al 60, dónde está tu instructor de equitación y cuánto cuesta. Una vez por personaje."] = "At levels 40 and 60, where your riding trainer is and what it costs. Once per character."
@@ -783,3 +783,22 @@ M.EN["‹ Volver"] = "‹ Back"
 M.EN["la misión «%s»"] = "the quest \"%s\""
 M.EN["Mejora para ahí: %s, de %s"] = "Upgrade for that slot: %s, from %s"
 M.EN["Mejora para ahí: la da %s"] = "Upgrade for that slot: from %s"
+
+-- 1.9.2: la barra de vuelo con paradas (VueloReloj.lua) y el círculo del cursor (Cursor.lua)
+M.EN["Desde %s"] = "From %s"
+M.EN["Cursor"] = "Cursor"
+M.EN["Un círculo en el cursor"] = "A circle on the cursor"
+M.EN["Un aro alrededor del cursor para no perderlo de vista. No estorba tus clics."] = "A ring around the cursor so you never lose sight of it. It doesn't get in the way of your clicks."
+M.EN["Cuándo se ve"] = "When it shows"
+M.EN["Todo el tiempo, solo mientras peleas o solo dentro de mazmorras y bandas."] = "All the time, only while you fight, or only inside dungeons and raids."
+M.EN["Tamaño del círculo"] = "Circle size"
+M.EN["Agranda o achica el círculo y sus aros."] = "Makes the circle and its rings bigger or smaller."
+M.EN["Opacidad del círculo"] = "Circle opacity"
+M.EN["Qué tanto se ve sobre el juego."] = "How much it stands out over the game."
+M.EN["Aro de la recarga global"] = "Global cooldown ring"
+M.EN["Un aro por dentro que se vacía: al terminar puedes usar la siguiente habilidad."] = "An inner ring that empties: when it's done you can use your next ability."
+M.EN["Aro de lo que lanzas"] = "Cast ring"
+M.EN["Un aro por fuera que se llena mientras lanzas un hechizo y se vacía mientras lo canalizas."] = "An outer ring that fills while you cast a spell and empties while you channel it."
+M.EN["Siempre"] = "Always"
+M.EN["Solo peleando"] = "Only in combat"
+M.EN["Solo en mazmorras y bandas"] = "Only in dungeons and raids"

@@ -53,6 +53,7 @@ Probador.lua
 Sonidos.lua
 Info.lua
 Recargas.lua
+Cursor.lua
 Charla.lua
 Ids.lua
 Conexiones.lua

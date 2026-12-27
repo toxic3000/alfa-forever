@@ -214,6 +214,42 @@ local function enElAire()
 	return Cl and Cl.EnVuelo and Cl.EnVuelo() or false
 end
 
+-- 1.9.2: para la línea del cronómetro: por dónde vas (0..1 de todo el viaje) y
+-- cada escala intermedia { nombre, donde = 0..1, pasada }, repartidas por lo que
+-- dura cada tramo. nil en un vuelo directo, con el ajuste apagado o si falta el
+-- tiempo de algún tramo (la línea sigue entonces con el reloj, sin marcas).
+local linea = {}
+local function lineaDelViaje()
+	local v = viaje
+	if not (v and activo()) then return nil end
+	local n = #v.paradas
+	if n < 2 then return nil end
+	local total = 0
+	for k = 1, n do
+		local seg = segundosTramo(k == 1 and v.origen or v.paradas[k - 1], v.paradas[k])
+		if not seg or seg <= 0 then return nil end
+		total = total + seg
+	end
+	local yo = miPosicion()
+	local k, fraccion
+	if yo then k, fraccion = dondeVoy(v, yo) end
+	if not k then k, fraccion = porTiempo(v) end
+	k = max(k or 1, v.tramo)
+	local llevas, avance = 0, 0
+	for i = 1, n do
+		local seg = v.paradas[i].seg
+		if i == k then avance = (llevas + seg * (fraccion or 0)) / total end
+		llevas = llevas + seg
+		if i < n then
+			local e = linea[i] or {}
+			linea[i] = e
+			e.nombre, e.donde, e.pasada = v.paradas[i].nombre, llevas / total, i < k
+		end
+	end
+	for i = #linea, n, -1 do linea[i] = nil end
+	return avance, linea
+end
+
 local function lugar(nombre)
 	return "|c" .. K.Hex("place") .. nombre .. "|r"
 end
@@ -338,4 +374,4 @@ M.AlCambiar({ "vueloParada" }, function()
 end)
 
 -- Para pruebas.
-M.Vuelo = { AlTomar = alTomar, DondeVoy = dondeVoy, Actualizar = actualizar, PorTiempo = porTiempo, Viaje = function() return viaje end }
+M.Vuelo = { AlTomar = alTomar, DondeVoy = dondeVoy, Actualizar = actualizar, PorTiempo = porTiempo, Linea = lineaDelViaje, Viaje = function() return viaje end }
