@@ -206,8 +206,9 @@ function C.Toca()
 	local cuando = N.Get(ID, "cursorCuando")
 	if cuando == "pelea" then return peleando end
 	if cuando == "mazmorra" then
-		local dentro = N.Cliente.EnInstancia()
-		return dentro and true or false
+		-- (un campo de batalla también es una instancia; sin poder leer el tipo, se muestra)
+		local dentro, tipo = N.Cliente.EnInstancia()
+		return dentro and (tipo == nil or tipo == "party" or tipo == "raid") or false
 	end
 	return true
 end

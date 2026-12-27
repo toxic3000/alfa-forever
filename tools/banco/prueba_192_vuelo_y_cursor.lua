@@ -103,6 +103,48 @@ PASO("una ruta que se dobla no salta a la última escala", function()
   end)
 end)
 
+PASO("tras un /reload en el aire, el reloj adelantado no deja la línea al final", function()
+  volando(function(e, VR, V)
+    local f = VR.Marco()
+    FIRE_EVENT("TAXIMAP_OPENED")
+    V.AlTomar(4)
+    VR.AlTomar(4)
+    e.aire, e.x = true, 1000
+    local linea = V.Linea
+    V.Linea = function() return nil end -- (Vuelo.lua aún no recupera el viaje)
+    VR.Latir()
+    NOW = NOW + 200
+    VR.Latir()
+    V.Linea = linea
+    VR.Latir()
+    REVISA((f.Progress.alfaFrac or 1) < 0.6, "la línea se queda adelantada: " .. tostring(f.Progress.alfaFrac))
+  end)
+end)
+
+PASO("con la letra grande los renglones no se enciman", function()
+  local antes = N.Ajuste("ui.textSize")
+  for _, t in ipairs({ 1, 1.4 }) do
+    N.PonerAjuste("ui.textSize", t)
+    TIEMPO(1)
+    volando(function(e, VR, V)
+      local f = VR.Marco()
+      FIRE_EVENT("TAXIMAP_OPENED")
+      V.AlTomar(4)
+      VR.AlTomar(4)
+      e.aire = true
+      VR.Latir()
+      REVISA(f.Origen:GetTop() <= f.Icono:GetBottom() + 1, "letra " .. t .. ": «Desde…» toca tu ícono")
+      REVISA(f.Dest:GetBottom() >= f.Icono:GetTop() - 1, "letra " .. t .. ": el destino toca tu ícono")
+      REVISA(f.Origen:GetBottom() >= f:GetBottom(), "letra " .. t .. ": «Desde…» se sale de la caja")
+      local y = f.Time:GetBottom()
+      f.Total:SetText("")
+      REVISA(math.abs(f.Time:GetBottom() - y) < 0.5, "sin total, el tiempo se mueve de renglón")
+    end)
+  end
+  N.PonerAjuste("ui.textSize", antes)
+  TIEMPO(1)
+end)
+
 PASO("un vuelo directo no hereda marcas ni avance", function()
   volando(function(e, VR, V)
     local f = VR.Marco()
@@ -215,6 +257,9 @@ PASO("cuándo se ve: peleando o en mazmorras; apagado no queda nada", function()
     dentro = true
     FIRE_EVENT("PLAYER_ENTERING_WORLD")
     REVISA(f:IsShown(), "«Solo en mazmorras» no se ve adentro")
+    N.Cliente.EnInstancia = function() return true, "pvp" end
+    FIRE_EVENT("PLAYER_ENTERING_WORLD")
+    REVISA(not f:IsShown(), "«Solo en mazmorras» se ve en un campo de batalla")
   end)
   N.Set("comodidades", "cursorCuando", "siempre")
   N.Set("comodidades", "cursor", false)

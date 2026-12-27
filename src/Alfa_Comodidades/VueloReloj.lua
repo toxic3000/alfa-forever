@@ -206,8 +206,9 @@ end
 ---------------------------------------------------------------------------
 -- La barra
 ---------------------------------------------------------------------------
-local ANCHO, ALTO, ALTO_CORTO = 260, 54, 38 -- (corto: sin saber de dónde sales)
+local ANCHO = 260
 local MARGEN = 12 -- de la línea a los lados
+local ICONO = 16
 local marco
 local ranuras, actual = {}, nil
 local elegido   -- { a, b, na, nb, en }   elegido, aún en tierra
@@ -231,11 +232,34 @@ local function posicion()
 	end
 end
 
+-- Tres renglones (a dónde vas y el tiempo, la línea contigo, de dónde sales), a
+-- la medida de tu letra: con la letra grande no se enciman. Sin saber de dónde
+-- sales, dos. Cada renglón se ancla por su centro (un texto vacío no lo mueve).
+local function acomodar(f)
+	local alto1 = max(K.Tamano("cuerpo"), K.Tamano("numero")) * 1.2
+	local alto3 = K.Tamano("pequeno") * 1.2
+	local y1 = floor(6 + alto1 / 2 + 0.5)
+	local y2 = floor(y1 + alto1 / 2 + ICONO / 2 + 0.5)
+	local y3 = floor(y2 + ICONO / 2 + alto3 / 2 + 0.5)
+	f.Total:ClearAllPoints()
+	f.Total:SetPoint("RIGHT", f, "TOPRIGHT", -MARGEN, -y1)
+	f.Dest:ClearAllPoints()
+	f.Dest:SetPoint("LEFT", f, "TOPLEFT", MARGEN, -y1)
+	f.Dest:SetPoint("RIGHT", f.Time, "LEFT", -8, 0)
+	f.Progress:ClearAllPoints()
+	f.Progress:SetPoint("LEFT", f, "TOPLEFT", MARGEN, -y2)
+	f.Progress:SetPoint("RIGHT", f, "TOPRIGHT", -MARGEN, -y2)
+	f.Origen:ClearAllPoints()
+	f.Origen:SetPoint("LEFT", f, "TOPLEFT", MARGEN, -y3)
+	f.Origen:SetPoint("RIGHT", f, "TOPRIGHT", -MARGEN, -y3)
+	f:SetHeight(f.conOrigen and floor(y3 + alto3 / 2 + 6 + 0.5) or y2 + ICONO / 2 + 4)
+end
+
 local function armar()
 	if marco or hayMotor() or not K then return marco end
 	local padre = type(N.Capa) == "table" and N.Capa or UIParent
 	local f = CreateFrame("Frame", "AlfaFlightTimer", padre)
-	f:SetSize(ANCHO, ALTO)
+	f:SetSize(ANCHO, 54) -- (el alto lo pone acomodar)
 	f:SetFrameStrata("MEDIUM")
 	f:SetClampedToScreen(true)
 	f:SetMovable(true)
@@ -259,26 +283,20 @@ local function armar()
 	f:EnableMouse(true)
 	f.caja = K.Caja(f, { fondo = "panel", borde = "lineaFuerte", corte = K.CORTE.panel })
 	f.Total = K.Texto(f, "pequeno", "textoTenue")
-	f.Total:SetPoint("TOPRIGHT", f, "TOPRIGHT", -MARGEN, -8)
 	f.Total:SetJustifyH("RIGHT")
 	f.Time = K.Texto(f, "numero", "texto")
 	f.Time:SetPoint("RIGHT", f.Total, "LEFT", 0, 0)
 	f.Time:SetJustifyH("RIGHT")
 	f.Dest = K.Texto(f, "cuerpo", "texto")
-	f.Dest:SetPoint("LEFT", f, "TOPLEFT", MARGEN, -14)
-	f.Dest:SetPoint("RIGHT", f.Time, "LEFT", -8, 0)
 	f.Progress = K.Progreso(f, { alto = 3, fondo = "linea" })
-	f.Progress:SetPoint("TOPLEFT", f, "TOPLEFT", MARGEN, -29)
-	f.Progress:SetPoint("TOPRIGHT", f, "TOPRIGHT", -MARGEN, -29)
 	-- Encima de la línea: las escalas y tú.
 	f.Encima = CreateFrame("Frame", nil, f)
 	f.Encima:SetAllPoints(f.Progress)
 	f.Encima:SetFrameLevel(K.num(f.Progress:GetFrameLevel(), 1) + 2)
-	f.Icono = K.Icono(f.Encima, "icon-fly", 16, "texto", "OVERLAY") -- (sobre la línea de acento, el del texto)
+	f.Icono = K.Icono(f.Encima, "icon-fly", ICONO, "texto", "OVERLAY") -- (sobre la línea de acento, el del texto)
 	f.Marcas = {}
 	f.Origen = K.Texto(f, "pequeno", "textoTenue")
-	f.Origen:SetPoint("BOTTOMLEFT", f, "BOTTOMLEFT", MARGEN, 6)
-	f.Origen:SetPoint("RIGHT", f, "RIGHT", -MARGEN, 0)
+	K.Pintar(f, acomodar) -- (y otra vez si cambia el tamaño de la letra)
 	f:SetScript("OnEnter", function(self) M.Seguro(VR.Globo, self) end)
 	f:SetScript("OnLeave", function(self) K.OcultarInfo(self) end)
 	f.Place = posicion
@@ -296,7 +314,9 @@ local function pintarLinea(porReloj)
 	local avance, escalas
 	if V and V.Linea then avance, escalas = V.Linea() end
 	local va = max(vuelo.avance or 0, min(1, avance or porReloj))
-	vuelo.avance = va
+	-- Solo se guarda lo que dice tu posición: tras un /reload en el aire, el primer
+	-- cuadro va con el reloj, que puede ir adelantado.
+	if avance then vuelo.avance = va end
 	marco.Progress:Set(va)
 	local ancho = ANCHO - 2 * MARGEN
 	marco.Icono:ClearAllPoints()
@@ -366,7 +386,8 @@ local function pintar()
 	if not marco:IsShown() then
 		marco.Dest:SetText(vuelo.nb or L["En vuelo"])
 		marco.Origen:SetText(vuelo.na and L["Desde %s"]:format(vuelo.na) or "")
-		marco:SetHeight(vuelo.na and ALTO or ALTO_CORTO)
+		marco.conOrigen = vuelo.na and true or false
+		acomodar(marco)
 		marco:Show()
 	end
 end
