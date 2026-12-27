@@ -185,7 +185,7 @@ local function armar()
 	marco.Global = aro(1)
 	marco.Lanzar = aro(1)
 	K.Pintar(marco, pintar)
-	marco:SetScript("OnUpdate", seguir)
+	N.Script(marco, "OnUpdate", seguir, "OnUpdate Comodidades: círculo del cursor")
 	return marco
 end
 C.Marco = function() return marco end
@@ -278,7 +278,7 @@ local function alOir(ev, _, _, id)
 		C.LeerLanzar()
 	end
 end
-oye:SetScript("OnEvent", function(_, ev, ...) M.Seguro(alOir, ev, ...) end)
+N.Script(oye, "OnEvent", function(_, ev, ...) M.Seguro(alOir, ev, ...) end, "OnEvent Comodidades: círculo del cursor")
 C.AlOir = alOir -- (para el banco)
 
 function C.Cuandos()
