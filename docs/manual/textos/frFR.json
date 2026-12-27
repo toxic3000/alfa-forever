@@ -3355,7 +3355,12 @@
                 {
                   "icono": "seguir",
                   "titulo": "Voyages",
-                  "texto": "La prochaine étape des vols avec escales, et le temps restant."
+                  "texto": "La barre de vol indique d'où tu pars, où tu vas, le temps restant et la durée totale du vol. Lors d'un vol avec escales, chacune est marquée sur la ligne et tu avances dessus. Passe la souris pour voir le trajet."
+                },
+                {
+                  "icono": "ventana",
+                  "titulo": "Curseur",
+                  "texto": "Un anneau autour du curseur pour ne jamais le perdre de vue. Il ne gêne pas tes clics. Le cercle peut porter deux anneaux : le temps de recharge global à l'intérieur, et ce que tu incantes ou canalises à l'extérieur."
                 },
                 {
                   "icono": "mapa",
@@ -4321,15 +4326,12 @@
   },
   "novedades": {
     "mapa": {
-      "titulo": "De la 1.9.0 à la 1.9.1 : ce qui a changé",
+      "titulo": "De la 1.9.1 à la 1.9.2 : ce qui a changé",
       "items": [
-        "**Tomber moins :** Alfa vous dit ce qui vous a mis à terre, vous propose une autre zone si vous tombez souvent, et la flèche contourne les endroits où vous êtes tombé deux fois dans la semaine.",
-        "**La flèche :** elle trouve son premier chemin en deux fois moins de temps, et la durée annoncée s'adapte au temps que vous mettez.",
-        "**Votre progression :** Accueil affiche votre XP par heure, ce qui manque pour votre niveau et votre or du jour ; à moins de la moitié de votre rythme, Alfa propose mieux.",
-        "**Moins de bruit :** les alertes que vous ne touchez jamais restent dans la cloche ; le danger est toujours signalé.",
-        "**Pages plus courtes :** les onglets que vous n'ouvrez jamais vont dans « Plus » ; ouvrez-en un et il reprend sa place.",
-        "**Compteur de dégâts :** il s'affiche aussi quand vous combattez seul et se cache environ 20 secondes après.",
-        "**Plans :** la quête rendue disparaît toute seule, et en retirant une quête vous pouvez dire « C'est déjà fait »."
+        "La barre de vol indique d'où tu pars, où tu vas, le temps restant et la durée totale du vol.",
+        "Lors d'un vol avec escales, chacune est marquée sur la ligne et tu avances dessus. Passe la souris pour voir le trajet.",
+        "Tu perds le curseur en plein combat ? Active son cercle dans Aides automatiques › Curseur. Il est désactivé au départ et ne gêne pas tes clics.",
+        "Le cercle peut porter deux anneaux : le temps de recharge global à l'intérieur, et ce que tu incantes ou canalises à l'extérieur."
       ]
     }
   },

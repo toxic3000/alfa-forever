@@ -14,7 +14,16 @@
 
 ---
 
-## 🆕 New in 1.9.1 — what you use, in view / Lo nuevo: lo que se usa, a la vista
+## 🆕 New in 1.9.2 — flight and cursor / Lo nuevo: vuelo y cursor
+
+A flight bar that tells the whole trip, and a circle so you never lose your cursor. · Una barra de vuelo que cuenta el viaje entero y un círculo para no perder el cursor.
+
+- **🦅 Flight bar / Barra de vuelo** — where you left from, where you're going, how long is left and how long the whole flight takes. On a flight with stops, each one is marked on the line and your icon moves along it. · De dónde sales, a dónde vas, cuánto falta y cuánto dura todo el vuelo. En un vuelo con escalas, cada una va marcada en la línea y tu ícono avanza sobre ella.
+- **⭕ Cursor circle / Círculo del cursor** — a ring around your cursor, with an inner one for the global cooldown and an outer one for what you cast. Always, only in combat, or only in dungeons and raids. Off by default: Settings › Automatic help › Cursor. · Un aro alrededor del cursor, con otro por dentro para la recarga global y otro por fuera para lo que lanzas. Siempre, solo peleando o solo en mazmorras y bandas. Viene apagado: Ajustes › Ayudas automáticas › Cursor.
+
+---
+
+## 1.9.1 — what you use, in view / lo que se usa, a la vista
 
 Fifty improvements that came from real hours of play: fall less, get there sooner, fewer alerts and shorter pages. · Cincuenta mejoras salidas de horas de juego de verdad: caer menos, llegar antes, menos avisos y páginas más cortas.
 

@@ -1,0 +1,33 @@
+{
+  "formato": 2,
+  "tema": "Vuelo y cursor",
+  "estilo": "dorado",
+  "tarjetas": [
+    {
+      "etiqueta": "Viajes",
+      "titulo": "Tu vuelo, completo",
+      "subtitulo": "De dónde sales, cuánto falta, cuánto dura todo y cada escala marcada en la línea.",
+      "fondo": "campo-niebla",
+      "capturas": [
+        {
+          "captura": "192-vuelo",
+          "escena": "galeria192_vuelo.lua"
+        }
+      ],
+      "alt": "Alfa 1.9.2: la barra de vuelo dice de dónde sales, a dónde vas, cuánto falta y cuánto dura todo, con las escalas marcadas en la línea."
+    },
+    {
+      "etiqueta": "Combate",
+      "titulo": "No pierdas el cursor",
+      "subtitulo": "Un círculo que lo sigue, con un aro para la recarga global y otro para lo que lanzas. Lo prendes en Ajustes.",
+      "fondo": "forja",
+      "capturas": [
+        {
+          "captura": "192-cursor",
+          "escena": "galeria192_cursor.lua"
+        }
+      ],
+      "alt": "Alfa 1.9.2: los ajustes del círculo del cursor: cuándo se ve, tamaño, opacidad, aro de la recarga global y aro de lo que lanzas."
+    }
+  ]
+}

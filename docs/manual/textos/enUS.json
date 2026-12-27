@@ -3355,7 +3355,12 @@
                 {
                   "icono": "seguir",
                   "titulo": "Travel",
-                  "texto": "The next stop on flights with layovers, and how long is left."
+                  "texto": "The flight bar shows where you left from, where you're going, how long is left and how long the whole flight takes. On a flight with stops, each one is marked on the line and you move along it. Hover to see the route."
+                },
+                {
+                  "icono": "ventana",
+                  "titulo": "Cursor",
+                  "texto": "A ring around the cursor so you never lose sight of it. It doesn't get in the way of your clicks. The circle can carry two rings: the global cooldown inside, and what you cast or channel outside."
                 },
                 {
                   "icono": "mapa",
@@ -4321,15 +4326,12 @@
   },
   "novedades": {
     "mapa": {
-      "titulo": "From 1.9.0 to 1.9.1: what changed",
+      "titulo": "From 1.9.1 to 1.9.2: what changed",
       "items": [
-        "**Fewer falls:** Alfa tells you what took you down, offers another zone if you fall often, and the arrow goes around places where you fell twice that week.",
-        "**The arrow:** it finds its first path in half the time, and the time it promises adjusts to how long you take.",
-        "**Your progress:** Home shows your XP per hour, what's left to your level and today's gold; at less than half your usual pace, it suggests something better.",
-        "**Less noise:** alerts you never touch stay in the bell; danger always alerts you.",
-        "**Shorter pages:** tabs you never open go into “More”; open one and it returns to its place.",
-        "**Damage meter:** it also shows when you fight solo and hides about 20 seconds later.",
-        "**Plans:** the quest you turn in leaves by itself, and when removing one you can say “I already did it”."
+        "The flight bar shows where you left from, where you're going, how long is left and how long the whole flight takes.",
+        "On a flight with stops, each one is marked on the line and you move along it. Hover to see the route.",
+        "Losing your cursor mid-fight? Turn on its circle in Automatic help › Cursor. It's off by default and doesn't get in the way of your clicks.",
+        "The circle can carry two rings: the global cooldown inside, and what you cast or channel outside."
       ]
     }
   },

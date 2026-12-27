@@ -3355,7 +3355,12 @@
                 {
                   "icono": "seguir",
                   "titulo": "Viajes",
-                  "texto": "La siguiente parada en vuelos con escalas, y cuánto falta."
+                  "texto": "La barra de vuelo dice de dónde sales, a dónde vas, cuánto falta y cuánto dura todo el vuelo. En un vuelo con escalas, cada una va marcada en la línea y tú avanzas sobre ella. Pasa el ratón para ver el recorrido."
+                },
+                {
+                  "icono": "ventana",
+                  "titulo": "Cursor",
+                  "texto": "Un aro alrededor del cursor para no perderlo de vista. No estorba tus clics. El círculo puede llevar dos aros: por dentro, la recarga global; por fuera, lo que lanzas o canalizas."
                 },
                 {
                   "icono": "mapa",
@@ -4321,15 +4326,12 @@
   },
   "novedades": {
     "mapa": {
-      "titulo": "De la 1.9.0 a la 1.9.1: lo que ha cambiado",
+      "titulo": "De la 1.9.1 a la 1.9.2: lo que ha cambiado",
       "items": [
-        "**Caer menos:** Alfa te dice qué te ha tumbado, te ofrece otra zona si caes a menudo y la flecha rodea los lugares donde ya has caído dos veces esa semana.",
-        "**La flecha:** encuentra su primer camino en la mitad de tiempo, y el tiempo que promete se corrige con lo que tardas tú.",
-        "**Tu avance:** Inicio trae tu XP por hora, lo que falta para tu nivel y tu oro de hoy; si vas a menos de la mitad de tu ritmo, te propone algo mejor.",
-        "**Menos ruido:** los avisos que nunca tocas se quedan en la campanita; el peligro siempre se avisa.",
-        "**Páginas más cortas:** las pestañas que nunca abres van en «Más»; al abrir una, vuelve a su sitio.",
-        "**Medidor de daño:** también sale cuando peleas solo y se esconde unos 20 segundos después.",
-        "**Planes:** la misión que entregas se quita sola, y al quitar una puedes decir «Ya lo hice»."
+        "La barra de vuelo dice de dónde sales, a dónde vas, cuánto falta y cuánto dura todo el vuelo.",
+        "En un vuelo con escalas, cada una va marcada en la línea y tú avanzas sobre ella. Pasa el ratón para ver el recorrido.",
+        "¿Pierdes el cursor en plena pelea? Prende su círculo en Ayudas automáticas › Cursor. Viene apagado y no estorba tus clics.",
+        "El círculo puede llevar dos aros: por dentro, la recarga global; por fuera, lo que lanzas o canalizas."
       ]
     }
   },

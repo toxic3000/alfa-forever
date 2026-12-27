@@ -3355,7 +3355,12 @@
                 {
                   "icono": "seguir",
                   "titulo": "Reisen",
-                  "texto": "Der nächste Halt bei Flügen mit Zwischenstopps und wie lange es noch dauert."
+                  "texto": "Die Flugleiste zeigt, von wo du startest, wohin es geht, wie lange es noch dauert und wie lang der ganze Flug ist. Bei einem Flug mit Zwischenstopps ist jeder auf der Linie markiert und du bewegst dich darauf. Fahre mit der Maus darüber, um die Strecke zu sehen."
+                },
+                {
+                  "icono": "ventana",
+                  "titulo": "Mauszeiger",
+                  "texto": "Ein Ring um den Mauszeiger, damit du ihn nie aus den Augen verlierst. Er stört deine Klicks nicht. Der Kreis kann zwei Ringe tragen: innen die globale Abklingzeit, außen das, was du wirkst oder kanalisierst."
                 },
                 {
                   "icono": "mapa",
@@ -4321,15 +4326,12 @@
   },
   "novedades": {
     "mapa": {
-      "titulo": "Von 1.9.0 bis 1.9.1: was sich geändert hat",
+      "titulo": "Von 1.9.1 bis 1.9.2: was sich geändert hat",
       "items": [
-        "**Seltener fallen:** Alfa sagt dir, was dich umgehauen hat, bietet dir eine andere Zone an, wenn du oft fällst, und der Pfeil umgeht Orte, an denen du in der Woche schon zweimal gefallen bist.",
-        "**Der Pfeil:** Er findet seinen ersten Weg in der halben Zeit, und die versprochene Zeit passt sich daran an, wie lange du brauchst.",
-        "**Dein Fortschritt:** Die Startseite zeigt deine EP pro Stunde, was bis zu deinem Level fehlt und dein Gold von heute; bei weniger als der Hälfte deines üblichen Tempos schlägt Alfa etwas Besseres vor.",
-        "**Weniger Lärm:** Hinweise, die du nie anklickst, bleiben in der Glocke; vor Gefahr wirst du immer gewarnt.",
-        "**Kürzere Seiten:** Reiter, die du nie öffnest, stehen unter „Mehr“; öffnest du einen, kehrt er an seinen Platz zurück.",
-        "**Schadensmesser:** Er erscheint auch, wenn du allein kämpfst, und verschwindet etwa 20 Sekunden danach.",
-        "**Pläne:** Eine abgegebene Quest verschwindet von selbst, und beim Entfernen kannst du „Schon erledigt“ wählen."
+        "Die Flugleiste zeigt, von wo du startest, wohin es geht, wie lange es noch dauert und wie lang der ganze Flug ist.",
+        "Bei einem Flug mit Zwischenstopps ist jeder auf der Linie markiert und du bewegst dich darauf. Fahre mit der Maus darüber, um die Strecke zu sehen.",
+        "Verlierst du im Kampf den Mauszeiger? Schalte seinen Kreis unter Automatische Hilfe › Cursor ein. Er ist anfangs aus und stört deine Klicks nicht.",
+        "Der Kreis kann zwei Ringe tragen: innen die globale Abklingzeit, außen das, was du wirkst oder kanalisierst."
       ]
     }
   },
