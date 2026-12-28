@@ -69,7 +69,9 @@ PASO("/alfa rendimiento: la memoria a lo largo de la sesión y los tirones con s
     Me.Entrar()
     -- (1.7.9, 17: por addon se cuenta bajo la pantalla de carga de la entrada, ya no a los 30 s)
     FIRE_EVENT("PLAYER_ENTERING_WORLD", true, false)
-    quieto(32, 10)
+    -- (1.9.4: la medida de la entrada, a los 30 s, cede hasta M.SOLO_CUADROS cuadros si el fondo va lleno, 3 s a este paso;
+    -- con 32 s la escena fallaba a ratos con la máquina ocupada, también con el código de la 1.9.3)
+    quieto(35, 10)
     local l = Me.Entradas()
     local e = l[#l]
     REVISA(e.mem and e.memA and e.memA.Nucleo == 12000, "al entrar no guardó la memoria")

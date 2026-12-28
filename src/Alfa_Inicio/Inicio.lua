@@ -1419,18 +1419,24 @@ end
 local function mismoDia(a, b) return a.year == b.year and a.yday == b.yday end
 
 -- El oro de hoy: las sesiones del diario que empezaron hoy y la de ahora.
+-- 1.9.4 (3): -> neto, ganado, gastado, subasta (lo que te quedó de tus ventas). El neto es ganado más subasta menos
+-- gastado: ya no trae el oro que te mandó otro personaje. El depósito de la subasta no cuenta al pagarlo ni al volver
+-- (casi siempre se paga un día y vuelve otro).
+local function depositos(s) return type(s.gasta) == "table" and tonumber(s.gasta.deposito) or 0 end
+local function aparte(s) return (tonumber(s.correo) or 0) - depositos(s) end -- (`correo` ya trae el que vuelve)
 local function oroDeHoy(e)
 	local hoy = date("*t")
-	local neto, ganado, gastado = e.oro or 0, e.ganado or 0, e.gastado or 0
+	local neto, ganado, gastado, subasta = (e.oro or 0) - aparte(e), e.ganado or 0, (e.gastado or 0) - depositos(e), e.subasta or 0
 	for _, s in ipairs(S.Sesiones()) do
 		local t = date("*t", tonumber(s.inicio) or 0)
 		if mismoDia(t, hoy) then
-			neto = neto + (tonumber(s.oro) or 0)
+			neto = neto + (tonumber(s.oro) or 0) - aparte(s)
+			subasta = subasta + (tonumber(s.subasta) or 0)
 			ganado = ganado + (tonumber(s.ganado) or 0)
-			gastado = gastado + (tonumber(s.gastado) or 0)
+			gastado = gastado + (tonumber(s.gastado) or 0) - depositos(s)
 		end
 	end
-	return neto, ganado, gastado
+	return neto, ganado, gastado, subasta
 end
 
 S.OroDeHoy = function() return oroDeHoy(S.Estado()) end -- (1.9.1: la meta de la montura, Montura.lua)
@@ -1504,7 +1510,7 @@ function P.TarjetaSesion(e)
 			contra = format(L["Tu promedio de otros días: %s XP por hora."], miles(mio))
 		end
 	end
-	partes[#partes + 1] = format(L["+%s de oro"], N.Dinero(math.max(0, e.ganado or 0), true))
+	partes[#partes + 1] = format(L["+%s de oro"], N.Dinero(math.max(0, (e.ganado or 0) + (e.subasta or 0)), true)) -- (1.9.4: con tus ventas)
 	if mis > 0 then partes[#partes + 1] = N.Plural and N.Plural(mis, L["%d misión"], L["%d misiones"]) or format(L["%d misiones"], mis) end
 	local ayuda = { format(L["Empezó %s."], S.Cuando(e.inicio)) }
 	ayuda[#ayuda + 1] = mis == 1 and L["1 misión entregada"] or format(L["%d misiones entregadas"], mis)
@@ -1515,6 +1521,7 @@ function P.TarjetaSesion(e)
 		if (e.descansoXP or 0) >= 1 then ayuda[#ayuda + 1] = format(L["De tu descanso: %s XP."], miles(e.descansoXP)) end
 	end
 	ayuda[#ayuda + 1] = format(L["Oro ganado: %s. Gastado: %s."], N.Dinero(e.ganado or 0), N.Dinero(e.gastado or 0))
+	if (e.subasta or 0) > 0 then ayuda[#ayuda + 1] = format(L["De tus ventas en la subasta: %s."], N.Dinero(e.subasta)) end
 	local deDonde = S.OroPartes and S.OroPartes(e) -- 1.8.3 (17): de dónde vino y a dónde se fue
 	if deDonde then ayuda[#ayuda + 1] = deDonde end
 	return { variante = "compacta", icono = "ic-reloj", titulo = L["Tu sesión"],
@@ -1624,10 +1631,12 @@ local function numeros(deInicio) -- (deInicio: 1.9.1, 40: solo los tres de la po
 	-- 1.4.3 (60): tu oro por hora de esta sesión.
 	local oph = not deInicio and P.OroPorHora()
 	if oph then lista[#lista + 1] = oph end
-	local neto, ganado, gastado = oroDeHoy(e)
+	local neto, ganado, gastado, subasta = oroDeHoy(e)
+	local separado = subasta > 0 and format(L["Ganado %s · subasta %s"], N.Dinero(ganado, true), N.Dinero(subasta, true)) or nil
 	lista[#lista + 1] = { variante = "compacta", icono = "ic-oro", titulo = L["Oro de hoy"], clave = "oro",
-		texto = format(L["Ganado %s"], N.Dinero(ganado, true)), valor = (neto > 0 and "+" or "") .. N.Dinero(neto, true),
-		ayuda = format(L["Ganado: %s. Gastado: %s. Suma tus sesiones de hoy con este personaje."], N.Dinero(ganado), N.Dinero(gastado)) }
+		texto = separado or format(L["Ganado %s"], N.Dinero(ganado, true)), valor = (neto > 0 and "+" or "") .. N.Dinero(neto, true),
+		ayuda = format(L["Ganado: %s. Gastado: %s. Suma tus sesiones de hoy con este personaje."], N.Dinero(ganado), N.Dinero(gastado))
+			.. (subasta > 0 and "\n" .. format(L["De tus ventas en la subasta: %s, ya sin la comisión. El depósito de publicar y el oro de tus otros personajes no cuentan."], N.Dinero(subasta)) or "") }
 	if deInicio then
 		for _, t in ipairs(lista) do
 			if t.clave == "xp" then
@@ -1637,7 +1646,7 @@ local function numeros(deInicio) -- (deInicio: 1.9.1, 40: solo los tres de la po
 				t.titulo = format(L["Nivel %d"], (e.nivel or 1) + 1)
 				t.texto = format(L["Te faltan %s XP"], miles(e.falta))
 			else
-				t.texto = L["Ganado menos gastado"]
+				t.texto = separado or L["Ganado menos gastado"]
 			end
 		end
 		return lista

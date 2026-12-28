@@ -11,29 +11,36 @@
 --     origen: "correo" (buzón abierto o cerrado hace menos de CORREO_GRACIA s),
 --             "botin" (ventana de botín abierta o cerrada hace menos de 1 s),
 --             "comerciante" (su ventana abierta), "comercio" (cambio con otro jugador),
---             "mision" (entregaste una misión hace menos de 1 s), "otro"
---   N.Oro.Que(d, origen) -> "ganado" | "gastado" | "correo" | nil   la regla, una sola:
+--             "mision" (entregaste una misión hace menos de 1 s),
+--             "subasta" (1.9.4: lo que te quedó de una venta, al tomar su carta), "otro"
+--   N.Oro.Que(d, origen) -> "ganado" | "gastado" | "correo" | "subasta" | nil   la regla, una sola:
 --     lo que baja es gastado (también el porte de una carta); lo que sube del
---     buzón va aparte (ya era tuyo: tu otro personaje, la subasta); todo lo
---     demás que sube es ganado.
+--     buzón va aparte (ya era tuyo: tu otro personaje, el depósito que vuelve);
+--     lo que te quedó de una venta es «subasta» (1.9.4); todo lo demás que sube es ganado.
 --   N.Oro.Origen() -> origen de un cambio que llegara ahora (sirve a las pruebas)
 --   N.Oro.Dinero() -> cobre que tienes (lo último leído) | nil
 --   N.Oro.Parte(d, origen) -> clave | nil   (1.8.3, 17) DE DÓNDE VINO o A DÓNDE SE FUE ese cambio, una sola cuenta:
 --     lo que sube: "mision", "botin" (monedas de los cuerpos), "venta" (lo que le vendiste al comerciante), "subasta"
---       (la carta de una venta que tomaste del buzón: N.Oro.Pista("subasta")), "correo" (lo demás del buzón: tu otro
---       personaje), "otro";
---     lo que baja: "reparar", "entrenar", "vuelo", "compra" (al comerciante), "subasta" (depósitos y pujas), "correo"
+--       (la puja menos la comisión de una venta que tomaste del buzón), "deposito" (1.9.4: el depósito que vuelve con
+--       ella: ya era tuyo), "correo" (lo demás del buzón: tu otro personaje), "otro";
+--     lo que baja: "reparar", "entrenar", "vuelo", "compra" (al comerciante), "subasta" (compras y pujas), "deposito"
+--       (1.9.4: el de publicar en la subasta; sin su aviso, N.Oro.Pista("deposito"), va en "subasta"), "correo"
 --       (el porte), "otro".
 --     Todo cambio cae en una clave (nunca se pierde un cobre): la suma de las partes es la suma del oro.
 --   N.Oro.Pista(clave) lo dicen quienes saben algo que aquí no se ve (reparar, vuelo, subasta) un momento antes de que
 --     llegue el cambio; vale O.PISTA segundos.
+--   N.Oro.Carta(clave, total, neto)   (1.9.4, 3) una carta con dinero que se acaba de pedir: `total`, lo que trae;
+--     `neto`, lo que de eso es de una venta (puja menos comisión; 0 si la carta no es de una venta). Antes había una
+--     sola pista: con varias cartas seguidas cada una borraba a la anterior, y como el dinero que llega trae también el
+--     depósito, casi toda venta acababa en «correo». Ahora cada carta espera su dinero y el cambio se reparte entre
+--     las que lo explican (una, varias juntas o todas): un cambio puede dar varios ALFA_ORO, uno por parte.
 -- Lo que se suma y en qué ventana (la sesión de tus bolsas, el diario de Hoy,
 -- el día de Lya, el oro por hora) lo lleva cada quien; la regla y el origen,
 -- aquí. Un valor secreto o que no es número no cuenta.
 
 local _, N = ...
 
-local type, rawget, pcall = type, rawget, pcall
+local type, rawget, pcall, ipairs, select, tonumber = type, rawget, pcall, ipairs, select, tonumber
 
 local O = {}
 N.Oro = O
@@ -71,32 +78,74 @@ end
 function O.Que(d, origen)
 	if type(d) ~= "number" or d == 0 then return nil end
 	if d < 0 then return "gastado" end
+	if origen == "subasta" then return "subasta" end
 	return origen == "correo" and "correo" or "ganado"
 end
 
 -- 1.8.3 (17): de dónde vino y a dónde se fue cada cambio.
 local pistas = {}
--- `cobre`: lo que se espera (la carta de una venta de la subasta trae 5 de oro: solo ese cambio es de la subasta; el oro
--- de tu otro personaje que llega en el mismo rato sigue siendo «correo»).
-local esperado = {}
-function O.Pista(clave, cobre)
-	if type(clave) ~= "string" then return end
-	pistas[clave] = ahora()
-	esperado[clave] = tonumber(cobre)
+local puestas = {} -- 1.9.4 (3): cuándo publicaste cada cosa en la subasta: cada una explica un solo pago
+function O.Pista(clave)
+	if clave == "deposito" then puestas[#puestas + 1] = ahora()
+	elseif type(clave) == "string" then pistas[clave] = ahora() end
 end
 local function conPista(clave) return ahora() - (pistas[clave] or -1000) < O.PISTA end
+
+local function esDeposito()
+	while puestas[1] and ahora() - puestas[1] >= O.PISTA do table.remove(puestas, 1) end
+	return table.remove(puestas, 1) ~= nil
+end
+
+-- 1.9.4 (3): las cartas que esperan su dinero, en el orden en que se pidieron: { clave, total, neto, t }
+O.CARTA = 30 -- segundos: con mucho retraso del servidor llega antes; después ya no vale
+local cartas = {}
+function O.Carta(clave, total, neto)
+	total, neto = tonumber(total), tonumber(neto) or 0
+	if clave == nil or not total or total <= 0 then return false end
+	neto = math.max(0, math.min(total, neto))
+	for _, c in ipairs(cartas) do
+		if c.clave == clave then c.total, c.neto, c.t = total, neto, ahora() return true end
+	end
+	cartas[#cartas + 1] = { clave = clave, total = total, neto = neto, t = ahora() }
+	return true
+end
+local function podarCartas()
+	local t = ahora()
+	for i = #cartas, 1, -1 do if t - cartas[i].t > O.CARTA then table.remove(cartas, i) end end
+end
+-- Qué cartas explican `d`: una sola; si no, las primeras seguidas (o todas). -> { índice = true }, exacto
+local function cuales(d)
+	for i, c in ipairs(cartas) do if c.total == d then return { [i] = true }, true end end
+	local suma, estas = 0, {}
+	for i, c in ipairs(cartas) do
+		suma, estas[i] = suma + c.total, true
+		if suma == d then return estas, true end
+		if suma > d then break end
+	end
+	-- (algo no cuadra al cobre: las que quepan enteras; lo que sobra se queda en «correo»)
+	suma, estas = 0, {}
+	for i, c in ipairs(cartas) do if suma + c.total <= d then suma, estas[i] = suma + c.total, true end end
+	return estas, false
+end
+-- Lo que subió del buzón, repartido. -> cobre de ventas, depósitos que vuelven, lo demás
+local function repartir(d)
+	podarCartas()
+	local estas = cuales(d)
+	local venta, deposito = 0, 0
+	for i = #cartas, 1, -1 do
+		if estas[i] then
+			local c = table.remove(cartas, i)
+			if c.neto > 0 then venta, deposito = venta + c.neto, deposito + c.total - c.neto end
+		end
+	end
+	return venta, deposito, d - venta - deposito
+end
 
 function O.Parte(d, origen)
 	if type(d) ~= "number" or d == 0 then return nil end
 	if d > 0 then
-		if origen == "correo" then
-			local resto = esperado.subasta
-			if conPista("subasta") and (resto == nil or d <= resto) then
-				if resto then esperado.subasta = resto - d end
-				return "subasta"
-			end
-			return "correo"
-		end
+		if origen == "subasta" then return "subasta" end
+		if origen == "correo" then return "correo" end
 		if origen == "mision" then return "mision" end
 		if origen == "botin" then return "botin" end
 		if origen == "comerciante" then return "venta" end
@@ -106,7 +155,7 @@ function O.Parte(d, origen)
 	if conPista("vuelo") or reciente("vuelo", O.GRACIA) then return "vuelo" end
 	if reciente("entrenador", O.GRACIA) then return "entrenar" end
 	if origen == "correo" then return "correo" end
-	if reciente("subasta", O.GRACIA) then return "subasta" end
+	if reciente("subasta", O.GRACIA) then return esDeposito() and "deposito" or "subasta" end
 	if origen == "comerciante" then return "compra" end
 	return "otro"
 end
@@ -120,8 +169,21 @@ function O.AlDinero()
 	dinero = m
 	if not antes or m == antes then return end
 	local origen = O.Origen()
-	-- (la parte se decide una sola vez, aquí: quien la lee de nuevo no gasta la pista)
-	N.Emitir("ALFA_ORO", m - antes, origen, m, O.Parte(m - antes, origen))
+	local d = m - antes
+	-- (1.9.4: la última carta puede llegar ya cerrado el buzón: si una espera justo eso, es suya)
+	if d > 0 and origen == "otro" and #cartas > 0 then
+		podarCartas()
+		if select(2, cuales(d)) then origen = "correo" end
+	end
+	if d > 0 and origen == "correo" then
+		local venta, deposito, resto = repartir(d)
+		if venta > 0 then N.Emitir("ALFA_ORO", venta, "subasta", m, "subasta") end
+		if deposito > 0 then N.Emitir("ALFA_ORO", deposito, "correo", m, "deposito") end
+		if resto > 0 then N.Emitir("ALFA_ORO", resto, "correo", m, "correo") end
+		return
+	end
+	-- (la parte se decide una sola vez, aquí)
+	N.Emitir("ALFA_ORO", d, origen, m, O.Parte(d, origen))
 end
 
 -- Para las pruebas (y tras una pantalla de carga): lo que tienes, sin contarlo.

@@ -524,9 +524,19 @@ function Ca.TextoRacha(r)
 	if min1 >= 1 then return format(L["Van %d caídas aquí y %d min en volver."], r.n, min1) end
 	return format(L["Van %d caídas en esta zona."], r.n)
 end
+-- 1.9.4 (6): «Otra zona» arma la tanda tranquila, fuera de esta (AlfaRuta.OtraZona); si no se puede, la guía de tu nivel.
 function Ca.BotonOtraZona()
 	return { texto = L["Otra zona"], alClic = function()
-		if type(N.SalidaPeligro) == "function" then N.FueraDeCombate("combate.otraZona", N.SalidaPeligro) end
+		N.FueraDeCombate("combate.otraZona", function()
+			local R = rawget(_G, "AlfaRuta")
+			local h = historia().l
+			local u = h[#h]
+			if type(R) == "table" and type(R.OtraZona) == "function" then
+				local ok, si = N.Intentar("combate.otraZona", R.OtraZona, type(u) == "table" and u.mapa or nil)
+				if ok and si then return end
+			end
+			if type(N.SalidaPeligro) == "function" then N.SalidaPeligro() end
+		end)
 	end }
 end
 -- 1.9.1 (7): lo que tardaste en volver (de caer a estar vivo otra vez), en esa caída. Más de media hora no es volver: no cuenta.
@@ -547,6 +557,12 @@ local function completar(c)
 	if type(x) ~= "table" or ahora - (tonumber(x.t) or 0) > 180 then return end
 	x.final = AlfaCombate and AlfaCombate.GolpeFinal and AlfaCombate.GolpeFinal(c) or nil
 	x.jugador = c.jugador
+	if c.jugador then -- (1.9.4, 6: ni la misión ni el lugar tuvieron la culpa)
+		for _, t in ipairs({ "AlfaRuta", "AlfaMundo" }) do
+			local api = rawget(_G, t)
+			if type(api) == "table" and type(api.CaidaDeJugador) == "function" then N.Intentar("combate.jugador", api.CaidaDeJugador) end
+		end
+	end
 	-- 1.9.1 (1): sin golpe final, el que más te pegó (el juego los dio y se perdían: 0 de 5 caídas con su causa).
 	local g = c.golpes and c.golpes[1]
 	if not x.final and type(g) == "table" and g.nombre then

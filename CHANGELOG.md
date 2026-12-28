@@ -1,18 +1,42 @@
 # Cambios de Alfa
 
-## 1.9.4 — (título) (28/12/2026)
+## 1.9.4 — Rumbo al 40 (28/12/2026)
 
-(Una línea de qué trae.)
+Tu tanda en Mis misiones, tu oro contado de verdad y todo lo de la montura en un solo viaje.
 
 **Español**
 
-*Arreglos de lo que viste en el juego*
-- 
+*Tu montura*
+- **En un solo viaje:** desde el nivel 39, «Hacerlo en un viaje» arma tu ruta con lo que te toca de esto: buzón, banco, subasta, equitación, montura e instructor de clase. Si te falta nivel u oro, arma lo que sí se puede; si a medio viaje ya te alcanza, te ofrece ir por ella.
+- **Lo que cuesta de verdad:** habla una vez con tu maestro de equitación y Alfa usa el precio que te cobra a ti.
+
+*Tu oro*
+- **Las ventas de la subasta cuentan** en tu oro de hoy, en la meta de tu montura y en «Listo para el 40», ya sin la comisión. El depósito de publicar (ni al pagarlo ni al volver) y el oro de tus otros personajes no cuentan.
+- **El oro que tienes en el banco:** te dice cuánto valen, entre tanto y tanto, los materiales que no te hacen falta. No cuenta lo que piden tus misiones, tu guía, tu plan o el siguiente rango de tus profesiones. Con el banco abierto llevan una marca y los sacas de un clic.
+
+*Tus misiones*
+- **La tanda, en Mis misiones:** cuántas misiones, dónde, cuánta experiencia y cuánto toma, con su botón. Si tienes algo listo, primero va entregarlo. «Misiones cerca» queda en las opciones.
+- **La experiencia completa:** suma la de entregar y la de los enemigos que vas a matar, y te dice cuánto es de cada una. Si lo que juntas cae pocas veces, cuenta más enemigos y más tiempo.
+- **Donde ya caíste, al final:** una misión que te tumbó dos veces en la semana baja al final hasta que subas de nivel o vayas en grupo. Si te tumbó otro jugador, no cuenta.
+- **«Otra zona»** (cuando caes seguido) arma una tanda tranquila lejos de ahí.
+- **Al acabar te dice cómo salió:** los minutos y la experiencia que prometió, y los que de verdad fueron.
 
 **English**
 
-*Fixes for what you saw in the game*
-- 
+*Your mount*
+- **In a single trip:** from level 39, “Do it in one trip” builds your route with whatever applies to you: mailbox, bank, auction house, riding, mount and class trainer. If you're short on level or gold, it builds what can be done; if you can afford the mount midway, it offers to go get it.
+- **What it really costs:** talk to your riding trainer once and Alfa uses the price they charge you.
+
+*Your gold*
+- **Auction sales count** toward today's gold, your mount goal and “Ready for 40”, after the fee. The listing deposit (paid or returned) and gold from your other characters don't count.
+- **The gold in your bank:** it tells you a range for what the materials you don't need are worth. It leaves out what your quests, your guide, your plan or your professions' next rank need. With the bank open they're marked and you take them out with one click.
+
+*Your quests*
+- **The batch, in My quests:** how many quests, where, how much experience and how long, with its button. If something is ready, turning it in comes first. “Quests nearby” is now in the options.
+- **The full experience:** it adds what you get for turning quests in and for the enemies you'll kill, and tells you how much is each. If what you gather rarely drops, it counts more enemies and more time.
+- **Where you've died, last:** a quest that killed you twice in a week drops to the end until you level up or join a group. If another player killed you, it doesn't count.
+- **“Another zone”** (when you keep dying) builds a calm batch away from there.
+- **When you finish it tells you how it went:** the minutes and experience it promised, and what they really were.
 
 ## 1.9.3 — Misiones a tu ritmo (28/12/2026)
 

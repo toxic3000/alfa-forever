@@ -209,6 +209,8 @@ local function paso()
 		elseif c.dinero > 0 and not t.dineroPedido[t.i] then
 			t.dineroPedido[t.i] = true
 			t.dineroMonto[t.i] = c.dinero
+			-- 1.9.4 (3): antes de pedirlo, mientras la carta todavía dice cuánto trae y de qué venta es
+			if M.RevisarCarta then llamar(M.RevisarCarta, t.i) end
 			llamar(TakeInboxMoney, t.i)
 			t.esperando, t.desde = "evento", ahora
 			return

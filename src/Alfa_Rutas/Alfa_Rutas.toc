@@ -105,6 +105,7 @@ Contrato.lua
 Oro.lua
 Rinde.lua
 Hacer.lua
+Prometido.lua
 Seguida.lua
 Previas.lua
 CadenaObjeto.lua
@@ -115,4 +116,5 @@ Legado.lua
 Fiesta.lua
 ParaTi.lua
 Tanda.lua
+Dia40.lua
 VistaParaTi.lua

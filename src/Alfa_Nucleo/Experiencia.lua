@@ -22,7 +22,7 @@
 --   N.Experiencia.Tic()           anota el tiempo de ahora (lo llama su reloj; sirve a las pruebas)
 --   N.Experiencia.Olvidar()       olvida la medida (no lo ganado)
 --   N.Experiencia.Pausado() -> bool, motivo   ("ausente" | "subasta" | "vuelo")
---   Mensaje ALFA_XP(d, bono) al ganar experiencia.
+--   Mensaje ALFA_XP(d, bono) al ganar experiencia; ALFA_XP_DESCANSO(extra) si el descanso bajó después (1.9.4).
 -- Vive en memoria: tras /reload se mide de nuevo (como antes cada una).
 
 local _, N = ...
@@ -166,6 +166,7 @@ local function alCambiarDescanso()
 		sesion.bono = sesion.bono + extra
 		local u = muestras[#muestras]
 		if u then u.bono = sesion.bono end
+		if N.Emitir then N.Emitir("ALFA_XP_DESCANSO", extra) end -- (1.9.4: SuHora.lua)
 	end
 end
 

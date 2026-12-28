@@ -950,6 +950,7 @@ local function preparar(linea, ceder)
 	local def, ctx = Of.Armar(linea, ceder)
 	if not def then return nil, ctx end
 	ctx.ceder()
+	def.pide = ctx.pide -- (1.9.4: los materiales de cada receta por hacer)
 	local r = { linea = linea, def = def, ctx = ctx, guia = aGuia(def, linea) }
 	ctx.ceder()
 	-- 1.5.5 (PL4): cuánto te falta de verdad (Hora.lua lo dice en el rastreador y en Hoy)
@@ -1628,6 +1629,44 @@ AlfaRuta.SiguientePasoOficio = function(linea, alCambiar)
 		if s.title == titulo then return titulo, s.note end
 	end
 	return titulo
+end
+-- 1.9.4 (4): los materiales de tus profesiones hasta el siguiente rango: { [item] = cuántos } | false (se están armando sus
+-- guías en el fondo: alCambiar avisa). Una de juntar no pide nada.
+-- Lo que lleva cada receta no cambia con un botín: se guarda por oficio y se rehace solo si cambió tu habilidad, tus
+-- recetas o tu nivel (con Of.Vista, cada cosa que juntabas volvía a armar la guía entera). Mientras se rehace vale lo de
+-- antes: con la habilidad más baja pide de más, nunca de menos.
+local pideDe = {} -- linea -> { rank, pide, vieja }
+local function pideOficio(linea, rank, alCambiar)
+	local p = pideDe[linea]
+	if (not p or p.vieja or p.rank ~= rank) and not (InCombatLockdown and InCombatLockdown()) then
+		Of.EnFondo(linea, function(r)
+			if not r then return end
+			pideDe[linea] = { rank = rank, pide = r.def.pide or {} }
+			if alCambiar then alCambiar() end
+		end)
+	end
+	return p and p.pide
+end
+for _, ev in ipairs({ "NEW_RECIPE_LEARNED", "LEARNED_SPELL_IN_SKILL_LINE", "PLAYER_LEVEL_UP" }) do
+	N.Evento(ev, function() for _, p in pairs(pideDe) do p.vieja = true end end)
+end
+AlfaRuta.MaterialesOficio = function(alCambiar)
+	local out, falta = {}, false
+	for _, o in ipairs(Of.Mios()) do
+		local _, hasta = M.Planes.Siguiente(o.linea)
+		if hasta then
+			local pide = pideOficio(o.linea, o.rank, alCambiar)
+			if not pide then falta = true end
+			for _, x in ipairs(pide or {}) do
+				if x.desde < hasta then
+					for id, n in pairs(x.d) do out[id] = (out[id] or 0) + n end
+				end
+			end
+		end
+	end
+	if falta then return false end
+	for id, n in pairs(out) do out[id] = math.ceil(n - 0.001) end
+	return out
 end
 -- 1.5.6 (L3): los pasos de la guía de un oficio, para enseñarlos fuera de ella (la pestaña
 -- Guía de la ventana de Pesca dice lo mismo que «Pesca 1-300»). Arma la guía (sin registrarla).

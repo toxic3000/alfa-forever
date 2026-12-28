@@ -1479,9 +1479,13 @@ local function menuDepositar(f, ancla)
 		local n = cuentas[o.clave] or 0
 		if n > 0 then ops[#ops + 1] = { valor = o.clave, texto = format("%s  ·  %d", o.texto, n) } end
 	end
+	-- 1.9.4 (4): y al revés: lo que tienes guardado y vale vender (BancoOro.lua), a tus bolsas
+	local vale = M.BancoOro and M.BancoOro.Estado()
+	if vale then ops[#ops + 1] = { valor = "sacarOro", texto = format("%s  ·  %s", L["Sacar lo que vale vender"], M.BancoOro.Texto(vale)) } end
 	if #ops == 0 then ops[1] = { valor = "", texto = L["No llevas nada que depositar"] } end
 	K.Menu(ancla, ops, M.Get("deposito"), function(clave)
 		if clave == "" then return end
+		if clave == "sacarOro" then M.BancoOro.Sacar() return end
 		if clave ~= "categoria" then
 			Bc.Depositar(clave)
 			return
@@ -1911,6 +1915,7 @@ function V.Recolocar()
 	end
 end
 
+function V.DelBanco() return ventanas.banco end -- (para la prueba del banco)
 function V.BancoVisible()
 	local f = ventanas.banco
 	return f and f:IsShown() or false

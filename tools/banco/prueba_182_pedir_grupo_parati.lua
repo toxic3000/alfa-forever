@@ -69,7 +69,12 @@ PASO("F2: el botón de la mazmorra escribe en tu caja, nunca manda", function()
 end)
 
 PASO("F3: el de una misión de élite deja su enlace", function()
-  local f = (Pt.Lista("nivel") or {})[1]
+  -- (1.9.4: con la experiencia completa cambia cuál va primero; se pide con la primera que el banco sabe cómo se llama)
+  local f
+  for _, x in ipairs(Pt.Lista("nivel") or {}) do
+    local _, bien = N.TituloMision(x.qid)
+    if not f and bien then f = x end
+  end
   REVISA(f and f.qid, "no hay misión en «Subir de nivel»")
   if not f then return end
   local copia = {}

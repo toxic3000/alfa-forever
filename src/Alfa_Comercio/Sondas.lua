@@ -270,6 +270,15 @@ if N.PorProbar then
 			if d.n > 0 then s = s .. " " .. format(L["El depósito volvió en %d de %d cartas."], d.valor, d.n) end
 			return (c.estado == "distinta" or d.estado == "distinta") and "no" or "si", s
 		end })
+	-- 1.9.4 (3): el dinero de cada venta, contra lo que decía su carta (puja menos comisión)
+	N.PorProbar({ id = "comercio.ventas", modulo = "comercio", orden = 15, solo = true, version = "1.9.4", titulo = L["Tus ventas cuentan en «Oro de hoy»"],
+		paso = L["Cobra en el buzón varias ventas de la subasta (con «Tomar todo» o una por una) y mira «Oro de hoy» en Inicio."],
+		hecho = function()
+			local c = M.Cobros and M.Cobros()
+			if not c or c.anotadas == 0 or c.cobrado <= 0 then return nil end
+			return math.abs(c.cobrado - c.anotado) <= c.anotado * 0.01 and "si" or "no",
+				N.Plural(c.anotadas, L["%d venta cobrada"], L["%d ventas cobradas"]) .. ": " .. format(L["la carta decía %s y contó %s."], N.Dinero(c.anotado, true), N.Dinero(c.cobrado, true))
+		end })
 	-- 1.7.2 (42): callada. Nadie escanea dos veces en media hora jugando normal (en una semana, los dos de Toxic llegaron
 	-- 21 y 27 h después del anterior), y pedirlo no cambia nada: si la subasta no responde, Alfa ya lo dice ahí mismo. La
 	-- sonda sigue anotando y /alfa comercio cifras lo enseña; si un escaneo falla con los 15 minutos cumplidos, aquí sale.

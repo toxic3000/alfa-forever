@@ -223,6 +223,11 @@ Ln.PUNTOS = {
 	-- 1.9.3: misiones a tu ritmo.
 	{ version = "1.9.3", icono = "ic-guia", modulo = "rutas", texto = "Tus guías van en tramos de 2 o 3 niveles, y en «Para ti» eliges cuánto peligro quieres y te armo una tanda de misiones.", nivelMax = 59, peso = 7,
 		ver = abrir(function() local R = rawget(_G, "AlfaRuta") if R and R.AbrirSubirNivel then R.AbrirSubirNivel() end end) },
+	-- 1.9.4: rumbo al 40.
+	{ version = "1.9.4", icono = "ic-lobo", modulo = "rutas", clases = { "WARRIOR", "ROGUE", "PRIEST", "MAGE", "DRUID", "HUNTER", "SHAMAN" }, texto = "Vas por tu montura: desde el 39 te armo un solo viaje con todo lo que te toca, y tus ventas de la subasta ya cuentan.", nivelMin = 36, nivelMax = 40, montura = true, peso = 8, ver = abrir(function() N.Abrir("planes") end) },
+	{ version = "1.9.4", icono = "ic-misiones", modulo = "rutas", texto = "En Mis misiones te tengo lista una tanda: cuánta experiencia da de verdad y cuánto toma.", nivelMax = 59, peso = 7,
+		ver = abrir(function() N.Abrir("questing") end) },
+	{ version = "1.9.4", icono = "ic-bolsas", modulo = "bolsas", texto = "Reviso tu banco y te digo cuánto vale lo que no te hace falta.", peso = 5 },
 }
 for _, p in ipairs(Ln.PUNTOS) do p.version = p.version or "1.4.3" p.propio = true end
 

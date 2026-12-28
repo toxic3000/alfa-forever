@@ -30,7 +30,7 @@ PASO("tu ruta dice cuanta experiencia da", function()
   print("PRUEBA: " .. tostring(r and r.titulo) .. " | " .. tostring(r and r.texto))
   if not REVISA(r and r.estado == "lista", "no armo la ruta") then return end
   REVISA(r.titulo:find("min", 1, true), "no dice cuanto tarda: " .. r.titulo)
-  REVISA(r.texto:find("^[%d,]+ de experiencia"), "no dice cuanta experiencia da: " .. r.texto)
+  REVISA(r.texto:find("^unos [%d,]+ de experiencia"), "no dice cuanta experiencia da: " .. r.texto)
 end)
 
 PASO("la que da poco por lo que tarda no entra sola", function()
@@ -39,9 +39,13 @@ PASO("la que da poco por lo que tarda no entra sola", function()
   local q = enRuta()
   REVISA(not q[POBRE], "metio la " .. POBRE .. ", que da poco por lo que tarda")
   REVISA(q[1008] and q[991] and cuantas(q) == 4, "faltan las que si valen: van " .. cuantas(q))
-  -- lo que dice es lo que de verdad dan las que van
-  local xp = 0
-  for m in pairs(q) do xp = xp + (Ru.XPMision(m) or 0) end
+  -- lo que dice es lo que de verdad dan las que van (1.9.4: entregarlas y lo que matas para hacerlas)
+  local xp, solo = 0, 0
+  for m in pairs(q) do
+    xp = xp + Ru.Rinde.Completa(m, Ru.Indice.PasosMision(Ru.BD.Mision(m), Ru.Aqui())).total
+    solo = solo + (Ru.XPMision(m) or 0)
+  end
+  REVISA(xp > solo and solo == 5580, "no suma lo que matas: " .. xp .. " contra " .. solo)
   REVISA(r.texto:find(Ru.Miles(xp) .. " de experiencia", 1, true), "dice «" .. r.texto .. "» y dan " .. xp)
 end)
 

@@ -2521,3 +2521,7 @@ M.EN["Listo. Si me extrañas, vuelve a «Acompáñame» en mi página."] = "Done
 M.EN["Así está bien"] = "This is fine"
 -- 1.9.3
 M.EN["Tus guías van en tramos de 2 o 3 niveles, y en «Para ti» eliges cuánto peligro quieres y te armo una tanda de misiones."] = "Your guides come in stretches of 2 or 3 levels, and in “For you” you choose how much danger you want and I put together a batch of quests."
+-- 1.9.4
+M.EN["Vas por tu montura: desde el 39 te armo un solo viaje con todo lo que te toca, y tus ventas de la subasta ya cuentan."] = "You're after your mount: from 39 I build a single trip with everything you need, and your auction sales now count."
+M.EN["En Mis misiones te tengo lista una tanda: cuánta experiencia da de verdad y cuánto toma."] = "In My quests I have a batch ready for you: how much experience it really gives and how long it takes."
+M.EN["Reviso tu banco y te digo cuánto vale lo que no te hace falta."] = "I check your bank and tell you what the things you don't need are worth."

@@ -315,11 +315,12 @@ function Ra.PodarSemana()
 end
 
 -- Los lugares: las caídas a menos de Ra.JUNTAS una de otra, juntas (el centro es su promedio).
+-- (1.9.4: sirve: qué caídas entran | nil, todas)
 local lugares, lugaresRev
-function Ra.LugaresDeCaida()
-	if lugares and lugaresRev == revCaidas then return lugares end
+local function juntar(sirve)
 	local out = {}
 	for _, p in ipairs(semana().l) do
+		if type(p) == "table" and sirve and not sirve(p) then p = nil end
 		local c, x, y = type(p) == "table" and tonumber(p[1]), type(p) == "table" and tonumber(p[2]), type(p) == "table" and tonumber(p[3])
 		if c and x and y then
 			local g
@@ -333,8 +334,33 @@ function Ra.LugaresDeCaida()
 			end
 		end
 	end
-	lugares, lugaresRev = out, revCaidas
 	return out
+end
+function Ra.LugaresDeCaida()
+	if not (lugares and lugaresRev == revCaidas) then lugares, lugaresRev = juntar(), revCaidas end
+	return lugares
+end
+
+-- 1.9.4 (6): los lugares con Ra.MIN_LUGAR caídas o más desde `desde` (cuando subiste de nivel), sin las que fueron de otro
+-- jugador (p[5]): los lee Rutas (Muertes.lua) para dejar al final lo que se hace ahí. AlfaMundo.LugaresPeligro(desde)
+local malos, malosRev, malosDesde
+function Ra.LugaresPeligro(desde)
+	desde = tonumber(desde) or 0
+	if malos and malosRev == revCaidas and malosDesde == desde then return malos end
+	malos, malosRev, malosDesde = {}, revCaidas, desde
+	for _, l in ipairs(juntar(function(p) return not p[5] and (tonumber(p[4]) or 0) >= desde end)) do
+		if l.n >= Ra.MIN_LUGAR then malos[#malos + 1] = l end
+	end
+	return malos
+end
+-- La última caída fue de otro jugador (lo llama Combate, Caida.lua).
+function Ra.CaidaDeJugador()
+	local l = semana().l
+	local p = l[#l]
+	if type(p) ~= "table" or not ultimaCaida or ahora() - ultimaCaida > 180 then return false end
+	p[5] = true
+	revCaidas = revCaidas + 1
+	return true
 end
 
 -- 1.9.1 (3): la flecha rodea los lugares con Ra.MIN_LUGAR caídas o más (con el mismo interruptor de las caídas).
@@ -576,6 +602,7 @@ end
 do
 	local API = type(rawget(_G, "AlfaMundo")) == "table" and AlfaMundo or nil
 	if API then API.CaidaQue = function(que) return Ra.CaidaQue(que) end end
+	if API then API.LugaresPeligro, API.CaidaDeJugador = Ra.LugaresPeligro, Ra.CaidaDeJugador end -- 1.9.4 (6)
 	if API then API.CaidasEnCamino = function() return Ra.CaidasEnCamino() end end -- 1.8.2 (38)
 end
 

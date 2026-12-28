@@ -765,6 +765,9 @@ local function pasoMateriales(ctx, pz, hechosAntes, reservado)
 	if not pz.hasta or ctx.rank >= pz.hasta then return nil end
 	local k = max(pz.desde or 1, ctx.rank)
 	local d, orden = demandaPieza(ctx, pz, k)
+	-- 1.9.4 (4): todo lo que lleva, lo tengas o no (AlfaRuta.MaterialesOficio: lo que no conviene vender del banco)
+	ctx.pide = ctx.pide or {}
+	ctx.pide[#ctx.pide + 1] = { desde = k, d = d }
 	local lineas, metas, comprar, faltanL = lineasMateriales(ctx, d, orden, hechosAntes, reservado)
 	if #lineas == 0 then return nil end
 	if #metas == 0 then return nil, lineas end

@@ -166,6 +166,7 @@ function M.LineaParaTi(d)
 	if g then partes[#partes + 1] = g end
 	local pe = textoPeligro(d.peligro)
 	if pe then partes[#partes + 1] = pe end
+	if d.caidas then partes[#partes + 1] = color("aviso", L["ya caíste ahí"]) end -- 1.9.4 (6)
 	return concat(partes, SEP), #partes
 end
 
@@ -188,6 +189,10 @@ local function queHaceIr(d)
 	elseif d.tipo == "oro" then que = L["Armo una vuelta de oro de 30 minutos. Al terminar vuelves a lo que seguías."]
 	elseif d.tipo == "cadena" then que = L["Armo el plan con lo que va antes, en orden. Lo sigues en tu recuadro y con la flecha; al terminar vuelves a lo de antes."]
 	else que = L["Te llevo a tomarla, a hacerla y a entregarla. Lo sigues en tu recuadro y con la flecha; al terminar vuelves a lo de antes."] end
+	-- 1.9.4 (2): de dónde sale esa experiencia
+	local c = d.filtro == "nivel" and d.tipo == "mision" and d.cand
+	local x = c and M.Rinde.Texto(c.xp, c.entregar, c.enemigos, true)
+	if x then que = que .. "\n\n" .. x end
 	local r = tuRitmo(d)
 	return r and (que .. "\n\n" .. r) or que
 end

@@ -623,6 +623,13 @@ local function paradasDe(partes, maxFinas)
 			for _, pid in ipairs(pm.q.pre or {}) do pide(pid) end
 			for _, pid in ipairs(pm.q.preAny or {}) do pide(pid) end
 		end
+		for _, id in ipairs(mio and pm.antes or {}) do -- (1.9.4: un mandado que va después de otro: Dia40.lua)
+			local otro = porQuest[id]
+			if otro then
+				local deps = paradas[mio.t].deps
+				deps[#deps + 1] = otro.t
+			end
+		end
 	end
 	return paradas
 end

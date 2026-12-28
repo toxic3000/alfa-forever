@@ -12,6 +12,11 @@
 -- (30 días como mucho y 300 movimientos).
 --   M.Semana(dias) -> { vendido, comprado, neto, ventas, compras, lista = { ... } (lo más nuevo primero) }
 --   M.AnotarMovimiento(k, nombre, cantidad, cobre, id)
+--   1.9.4 (3): cada carta con dinero se avisa al contador del oro (N.Oro.Carta) con lo que trae y lo que de eso es de la
+--   venta (puja menos comisión): lo demás de esa carta es el depósito que vuelve. También las que no son de una venta (el
+--   oro de tu otro personaje), para que no se confundan. M.Cobros() -> { anotadas, anotado, cobrado }: lo que dicen las
+--   cartas contra lo que el contador vio llegar (para revisarlo en el juego: /alfa confirmar).
+--   AlfaComercio.Semana(dias) para los demás módulos (Listo para el 40).
 --
 -- 1.7.0 (E8): también lo que volvió sin venderse (k = "x"): la carta que la casa de subastas manda
 -- al vencer (su asunto es el del juego, AUCTION_EXPIRED_MAIL_SUBJECT, en tu idioma), al tomar su
@@ -39,7 +44,6 @@ function M.AnotarMovimiento(k, nombre, cantidad, cobre, id)
 	cobre = tonumber(cobre)
 	if k == "x" then cobre = 0 -- (lo que volvió: sin dinero)
 	elseif (k ~= "v" and k ~= "c") or not cobre or cobre <= 0 then return false end
-	if k == "v" and N.Oro and N.Oro.Pista then N.Oro.Pista("subasta", cobre) end -- 1.8.3 (17): el oro que llega es de la subasta
 	local l = lista()
 	local m = { t = ahora(), k = k, n = type(nombre) == "string" and N.Cortar(nombre, 80) or nil, -- (1.7.9, 6: por letras)
 		id = tonumber(id), q = max(1, floor(tonumber(cantidad) or 1)), c = floor(cobre) }
@@ -103,11 +107,20 @@ local function leer(v) if N.Secreto and N.Secreto(v) then return nil end return 
 local function factura(i)
 	local f = rawget(_G, "GetInboxInvoiceInfo")
 	if type(f) ~= "function" then return nil end
-	local ok, tipo, objeto, _, puja, _, _, comision, _, _, _, cantidad = pcall(f, i)
+	local ok, tipo, objeto, _, puja, _, deposito, comision, _, _, _, cantidad = pcall(f, i)
 	if not ok then return nil end
 	tipo, objeto, puja, comision, cantidad = leer(tipo), leer(objeto), leer(puja), leer(comision), leer(cantidad)
 	if type(tipo) ~= "string" or type(puja) ~= "number" then return nil end
-	return tipo, objeto, puja, tonumber(comision) or 0, tonumber(cantidad) or 1
+	return tipo, objeto, puja, tonumber(comision) or 0, tonumber(cantidad) or 1, tonumber(leer(deposito)) or 0
+end
+
+-- Lo que trae la carta i, en cobre (0 si no se sabe).
+local function dineroDe(i)
+	local f = rawget(_G, "GetInboxHeaderInfo")
+	if type(f) ~= "function" then return 0 end
+	local ok, _, _, _, _, d = pcall(f, i)
+	d = ok and leer(d) or nil
+	return type(d) == "number" and d or 0
 end
 
 local function idDe(nombre)
@@ -136,10 +149,55 @@ local function vencida(i)
 end
 M.CartaVencida = vencida
 
--- Se llama al tomar el dinero o el objeto de la carta i.
-function M.RevisarCarta(i)
+local function cobros()
+	local d = N.DatosPersonaje(M.ID)
+	if type(d.cobros) ~= "table" then d.cobros = { anotadas = 0, anotado = 0, cobrado = 0 } end
+	return d.cobros
+end
+function M.Cobros()
+	local c = cobros()
+	return { anotadas = tonumber(c.anotadas) or 0, anotado = tonumber(c.anotado) or 0, cobrado = tonumber(c.cobrado) or 0 }
+end
+N.Escuchar("ALFA_ORO", function(d, _, _, parte)
+	if parte == "subasta" and type(d) == "number" and d > 0 then local c = cobros() c.cobrado = (tonumber(c.cobrado) or 0) + d end
+end)
+
+-- 1.9.4 (5): las cartas con dinero que siguen en tu buzón (las que ya pediste no cuentan), de la última vez que lo viste.
+local avisadas, ronda = {}, 0 -- (como `vistas`: una vez por carta en esta visita)
+local function mirarCartas()
+	local f = rawget(_G, "GetInboxNumItems")
+	if type(f) ~= "function" then return end
+	local ok, n = pcall(f)
+	n = ok and leer(n) or nil
+	if type(n) ~= "number" then return end
+	local k = 0
+	for i = 1, n do if not avisadas[ronda .. "|" .. i] and dineroDe(i) > 0 then k = k + 1 end end
+	N.DatosPersonaje(M.ID).conDinero = k > 0 and k or nil
+end
+function M.CartasConDinero() return tonumber(N.DatosPersonaje(M.ID).conDinero) or 0 end
+
+-- 1.9.4 (3): la carta i va a soltar su dinero: el contador del oro sabrá qué parte es de una venta.
+local function avisarDinero(i, tipo, puja, comision, deposito)
+	if not (N.Oro and N.Oro.Carta) then return end
+	local neto = tipo == "seller" and max(0, puja - comision) or 0
+	local total = dineroDe(i)
+	if total <= 0 and neto > 0 then total = neto + deposito end
+	local clave = ronda .. "|" .. i
+	if total <= 0 or avisadas[clave] then return end
+	avisadas[clave] = true
+	N.Oro.Carta(clave, total, neto)
+	mirarCartas()
+	if neto > 0 then
+		local c = cobros()
+		c.anotadas, c.anotado = (tonumber(c.anotadas) or 0) + 1, (tonumber(c.anotado) or 0) + math.min(total, neto)
+	end
+end
+
+-- Se llama al tomar el dinero o el objeto de la carta i (sinDinero: solo su objeto).
+function M.RevisarCarta(i, sinDinero)
 	if type(i) ~= "number" then return end
-	local tipo, objeto, puja, comision, cantidad = factura(i)
+	local tipo, objeto, puja, comision, cantidad, deposito = factura(i)
+	if not sinDinero then avisarDinero(i, tipo, puja, comision, deposito) end
 	if not tipo then
 		local que, cuantas = vencida(i)
 		if not que then return end
@@ -161,7 +219,7 @@ local function antesDe(nombre)
 	if type(rawget(_G, nombre)) ~= "function" or type(hooksecurefunc) ~= "function" then return end
 	-- hooksecurefunc no ensucia lo del juego; corre justo después de la llamada,
 	-- cuando la carta sigue en el buzón (el servidor la quita después).
-	hooksecurefunc(nombre, function(i) pcall(M.RevisarCarta, i) end)
+	hooksecurefunc(nombre, function(i) pcall(M.RevisarCarta, i, nombre == "TakeInboxItem") end)
 end
 antesDe("TakeInboxMoney")
 antesDe("TakeInboxItem")
@@ -179,12 +237,17 @@ local function cuentaCartas()
 	return type(n) == "number" and n or nil
 end
 M.CuentaCartas = cuentaCartas
-N.Evento("MAIL_SHOW", function() vistas = {}; cuantas = cuentaCartas() end)
+local function olvidarCartas() vistas, avisadas, ronda = {}, {}, ronda + 1 end
+N.Evento("MAIL_SHOW", function() olvidarCartas() cuantas = cuentaCartas() end)
 N.Evento("MAIL_INBOX_UPDATE", function()
 	local n = cuentaCartas()
-	if n ~= cuantas then vistas = {} end
+	if n ~= cuantas then olvidarCartas() end
 	cuantas = n
+	mirarCartas()
 end)
+
+AlfaComercio = type(rawget(_G, "AlfaComercio")) == "table" and rawget(_G, "AlfaComercio") or {}
+AlfaComercio.Semana = function(dias) return M.Semana(dias) end
 
 ---------------------------------------------------------------------------
 -- /alfa comercio semana

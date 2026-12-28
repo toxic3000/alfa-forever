@@ -12,7 +12,7 @@ antes); tirones, trabajo de fondo y memoria (AlfaNucleoDB.medidas, Alfa_Nucleo/M
 hora de cada día (Alfa_Inicio: camino.dias y sesiones, de cada personaje); vueltas de oro; lo que faltaba confirmar
 (confirmar.pv contra los N.PorProbar del código); lo aprendido de Forever y cuánto falta pasar a
 tools/aprendido.json (tools/aprende.py); qué páginas y botones usas y con cuántos días medidos (nucleo.uso); y qué
-pesa en el archivo.
+pesa en el archivo. Al final, esta versión contra la anterior (1.9.4: medidas.versiones, Alfa_Nucleo/MedidaVersion.lua).
 
 Aguanta lo que venga: un archivo vacío o a medio escribir (lee la copia .bak del juego y lo dice), de otra versión
 (lo que no trae sale como «sin datos») o campos con otra forma. Sale con 1 solo si no pudo leer nada.
@@ -789,6 +789,7 @@ def parte_confirmar(c: dict, raiz: pathlib.Path) -> list:
     out.append(f"{len(si)} {'va' if len(si) == 1 else 'van'} bien, {len(no)} no {'salió' if len(no) == 1 else 'salieron'} como se esperaba y "
                f"{len(faltan)} {'sigue' if len(faltan) == 1 else 'siguen'} sin verse (de {len([i for i in dudas if i not in calladas or i in vistas])} que pregunta el código de ahora).")
     out += no + si
+    out += parte_sondas194(c)
     if faltan:
         out.append("  Sin ver: " + "; ".join(faltan) + ".")
     return out
@@ -1165,6 +1166,212 @@ def parte_sobrevivir(pjs: list) -> list:
     return out
 
 
+def parte_sondas194(c: dict) -> list:
+    """1.9.4 (9): las preguntas calladas al juego (Alfa_Nucleo/Sondas194.lua, sondas.s194), con sus cuentas."""
+    s = tabla(en(c, "sondas", "s194"))
+    if not s:
+        return ["  Preguntas calladas al juego: sin respuestas todavía (se hacen solas al jugar, desde la 1.9.4)."]
+    out = [f"  Preguntas calladas al juego (con la {s.get('v') or '?'}):"]
+    n = lambda t, k: int(num(tabla(t).get(k)))  # noqa: E731
+    sitios = (("fuera", "fuera de pelea"), ("pelea", "en pelea"), ("dentro", "en pelea dentro de una mazmorra"))
+    for f, que in (("UnitHealth", "Su vida"), ("UnitHealthPercent", "Su vida en porcentaje")):
+        dichos = []
+        for k, donde in sitios:
+            t = tabla(en(s, "vida", k, f))
+            total = sum(n(t, x) for x in "lsn")
+            if total:
+                dichos.append(f"{donde}, se leyó {n(t, 'l')} de {total}" + (f" (en secreto {n(t, 's')})" if n(t, "s") else "")
+                              + (f" (sin respuesta {n(t, 'n')})" if n(t, "n") else ""))
+        if dichos:
+            out.append(f"    {que}: " + "; ".join(dichos) + ".")
+    t = tabla(s.get("curva"))
+    if t:
+        out.append(f"    Un ícono con la opacidad de una curva: con la vida en secreto, el juego la aceptó {n(t, 'a')} veces, no hizo caso {n(t, 'i')},"
+                   f" dio error {n(t, 'e')} y no hubo con qué {n(t, 'n')}; con la vida legible, bien {n(t, 'l')}. (Aceptarla no prueba que se vea: falta el ojo.)")
+    t = tabla(s.get("actitud"))
+    if t:
+        f, o = tabla(t.get("forma")), tabla(t.get("otra"))
+        out.append(f"    La actitud en pelea: se leyó {n(f, 'l')} de {sum(n(f, x) for x in 'lsn')}; una habilidad de otra actitud: «se puede» {n(o, 'si')}, "
+                   f"«falta ira» {n(o, 'ira')}, «no se puede» {n(o, 'no')}, en secreto {n(o, 's')}, sin respuesta {n(o, 'n')}.")
+    t = tabla(s.get("chat"))
+    if t:
+        canales = sorted(((n(x, "g"), n(x, "m"), str(k)) for k, x in tabla(t.get("c")).items()), key=lambda x: (-x[0], -x[1], x[2]))
+        out.append(f"    Grupos para mazmorra por el chat: {n(t, 'g')} de {n(t, 'm')} mensajes"
+                   + (" (" + ", ".join(f"{k} {g} de {m}" for g, m, k in canales[:6]) + ")" if canales else "")
+                   + (f"; {n(t, 's')} llegaron en secreto" if n(t, "s") else "") + ".")
+    if s.get("bolsa"):
+        out.append("    La quinta bolsa: " + {"normal": "lleva una bolsa normal, así que sí cabe", "componentes": "lleva una de componentes: no dice si cabe una normal",
+                                              "vacia": "está vacía: no se puede saber leyendo"}.get(str(s["bolsa"]), "?") + ".")
+    return out
+
+
+# ------------------------------------------------------------------------------------------------ versión contra versión
+HORAS_PARA_COMPARAR = 3
+ACTIVIDADES = (("misiones", "misiones"), ("caza", "caza"), ("mazmorra", "mazmorra"), ("oficio", "oficio"))
+
+
+def sesiones_con_fecha(c: dict, guardado: float) -> list:
+    """[(versión, empieza, acaba, entrada)] de las últimas entradas. El juego guarda «dd/mm HH:MM» sin año: es el último
+    que no pase de cuando se guardó el archivo."""
+    out, tope = [], dia_de(guardado) or datetime.datetime.now()
+    for e in (tabla(x) for x in lista(en(c, "medidas", "entradas"))):
+        m = re.fullmatch(r"(\d\d)/(\d\d) (\d\d):(\d\d)", str(e.get("f") or ""))
+        if not m or not e.get("v"):
+            continue
+        d, mes, h, mi = map(int, m.groups())
+        for anio in (tope.year, tope.year - 1):
+            try:
+                t = datetime.datetime(anio, mes, d, h, mi)
+            except ValueError:
+                continue
+            if t <= tope + datetime.timedelta(minutes=5):
+                version = ".".join(map(str, version_de(e["v"]))) or str(e["v"])
+                out.append((version, t, t + datetime.timedelta(seconds=num(e.get("sesion"))), e))
+                break
+    return out
+
+
+def ficha_rearmada(c: dict, pjs: list, version: str, sesiones: list, guardado: float) -> dict:
+    """Lo mismo que guarda la 1.9.4, sacado de lo que ya había: las entradas con su versión, los días de «Su hora» que se
+    jugaron con una sola versión y las caídas con su hora. Lo que no se puede saber no se pone."""
+    mias = [s for s in sesiones if s[0] == version]
+    r: dict = {"rearmada": True, "n": len(mias), "s": sum(num(s[3].get("sesion")) for s in mias), "act": {}}
+    tirones = [num(tabla(t).get("ms")) for s in mias for t in lista(s[3].get("tirones")) if not tabla(t).get("carga")]
+    r["ti"], r["tm"] = len(tirones), max(tirones, default=0)
+    fines = [s[3] for s in mias if num(s[3].get("memFin"))]
+    if fines:
+        r["me"] = num(fines[-1].get("memFin"))
+        crece = [num(e.get("memFin")) - (num(e.get("memL")) or num(e.get("mem"))) for e in fines if num(e.get("memL")) or num(e.get("mem"))]
+        r["mc"] = max(crece, default=0)
+    de_quien: dict = {}
+    for v, a, b, _ in sesiones:
+        while a.date() <= b.date():
+            de_quien.setdefault(a.strftime("%Y%m%d"), set()).add(v)
+            a += datetime.timedelta(days=1)
+    primero = min((s[1].strftime("%Y%m%d") for s in sesiones), default="")
+    for _, p in pjs:
+        for k, d in tabla(en(p, "suhora", "dias")).items():
+            # (el día de la entrada más vieja pudo tener otra antes, que ya no está: no se sabe de quién es)
+            if de_quien.get(str(k)) != {version} or (str(k) == primero and len(sesiones) >= 10):
+                continue
+            for act, x in tabla(d).items():
+                b = r["act"].setdefault(str(act), {})
+                for campo in ("s", "x", "c", "vu", "pi", "ci"):
+                    b[campo] = num(b.get(campo)) + num(tabla(x).get(campo))
+                r["xm"], r["d"] = num(r.get("xm")) + num(tabla(x).get("xm")), num(r.get("d")) + num(tabla(x).get("d"))
+    # (las caídas se guardan 7 días: solo se cuentan contra las horas de esos días)
+    desde = (dia_de(guardado) or datetime.datetime.now()) - datetime.timedelta(days=7)
+    recientes = [s for s in mias if s[1] >= desde]
+    if recientes and any("caidas" in tabla(p.get("combate")) for _, p in pjs):
+        r["caS"] = sum(num(s[3].get("sesion")) for s in recientes)
+        horas = [dia_de(tabla(x).get("t")) for _, p in pjs for x in lista(en(p, "combate", "caidas", "l"))]
+        # (la entrada dice el minuto, no el segundo)
+        r["ca"] = sum(1 for t in horas if t and any(a <= t <= b + datetime.timedelta(minutes=1) for _, a, b, _ in recientes))
+    return r
+
+
+def fichas_de_version(c: dict, pjs: list, guardado: float) -> dict:
+    """{versión: ficha}: la que guardó el juego (desde la 1.9.4) o, si no hay, la rearmada."""
+    out = {}
+    for v, f in tabla(en(c, "medidas", "versiones")).items():
+        if version_de(v) and num(tabla(f).get("s")) + num(tabla(f).get("n")) > 0:
+            f = dict(f)
+            if num(f.get("s")) and "ca" not in f and not f.get("re"):
+                f["ca"] = 0  # (sin caídas no se escribe nada: cero de verdad)
+            if f.get("re"):  # (la armó Mv.Sembrar con lo de antes de la 1.9.4)
+                f["rearmada"] = True
+            else:
+                f["caS"] = f.get("s")
+            out[str(v)] = f
+    sesiones = sesiones_con_fecha(c, guardado)
+    for v in {s[0] for s in sesiones} - set(out):
+        if version_de(v):
+            out[v] = ficha_rearmada(c, pjs, v, sesiones, guardado)
+    return out
+
+
+def renglones_de(f: dict) -> list:
+    """[(qué, texto, falta poco para fiarse)] de una ficha; «sin datos» si no se sabe."""
+    act = tabla(f.get("act"))
+    activo = sum(num(tabla(x).get("s")) for x in act.values())
+    horas = num(f.get("s")) / 3600
+    nada = "sin datos"
+    out = [("Horas jugadas", rato(f.get("s")))]
+    x_total = sum(num(tabla(x).get("x")) for x in act.values())
+    out.append(("Experiencia por hora, todo junto", miles(x_total / activo * 3600) if activo >= 600 else nada))
+    for clave, nombre in ACTIVIDADES:
+        a = tabla(act.get(clave))
+        medido = num(a.get("s")) >= 600  # (Sh.MIN_MEDIDA: antes es un dato, no un ritmo)
+        out.append((f"  en {nombre}", f"{miles(num(a.get('x')) / a['s'] * 3600)} ({oro(num(a.get('c')) / a['s'] * 3600)})" if medido else nada))
+    out.append(("Experiencia que puso el descanso", f"{num(f.get('d')) / f['xm'] * 100:.0f} %" if num(f.get("xm")) else nada))
+    v = tabla(act.get("viaje"))
+    out.append(("Tiempo en viaje", f"{num(v.get('s')) / activo * 100:.0f} %" if activo >= 600 else nada))
+    partes = [(nombre, num(v.get(k))) for k, nombre in (("vu", "vuelo"), ("pi", "camino"), ("ci", "ciudad"))]
+    separado = sum(x for _, x in partes)
+    out.append(("  de ese viaje", ", ".join(f"{nombre} {x / separado * 100:.0f} %" for nombre, x in partes) if separado else nada))
+    out.append(("Caídas por hora", f"{num(f.get('ca')) / f['caS'] * 3600:.1f} ({num(f.get('ca')):.0f})" if num(f.get("caS")) and "ca" in f else nada))
+    out.append(("Tirones por hora", (f"{num(f.get('ti')) / horas:.1f}" + (" o más" if f.get("rearmada") else "")
+                                     + (f"; el peor, {num(f.get('tm')):.0f} ms" if num(f.get("tm")) else "")) if horas and "ti" in f else nada))
+    out.append(("Memoria al salir", f"{mb(f['me'])} MB (creció hasta {mb(f.get('mc'))})" if num(f.get("me")) else nada))
+    fl = [num(x) for x in lista(f.get("fl"))]
+    out.append(("Error de la flecha, en medio", f"{statistics.median(fl):.0f} % en {cuantos(len(fl), 'caminata', 'caminatas')}" if fl else nada))
+    out.append(("Avisos tocados", f"{num(f.get('at')):.0f} de {num(f.get('as')):.0f}" if num(f.get("as")) else nada))
+    out.append(("Tandas", nada if f.get("rearmada") else f"{num(f.get('ta')):.0f} acabadas de {num(f.get('te')):.0f}"))
+    out.append(("Oro que dejó la subasta", nada if f.get("rearmada") else oro(f.get("sb"))))
+    return out
+
+
+def parte_versiones(c: dict, pjs: list, guardado: float, instalada: str | None = None) -> list:
+    """1.9.4 (8): la última versión jugada contra la anterior. Con menos de HORAS_PARA_COMPARAR, lo dice."""
+    fichas = fichas_de_version(c, pjs, guardado)
+    if not fichas:
+        return ["Nada que comparar todavía: no hay ninguna sesión guardada con su versión."]
+    orden = sorted(fichas, key=version_de, reverse=True)
+    ahora, antes = orden[0], orden[1] if len(orden) > 1 else None
+    a, b = fichas[ahora], fichas[antes] if antes else None
+    out = []
+    if instalada and version_de(instalada) > version_de(ahora):
+        out.append(f"FALTA JUGAR: la {instalada} está instalada y no tiene ninguna sesión guardada. Lo que sigue es de las anteriores.")
+    for v, f in ((ahora, a), (antes, b)):
+        if f is not None and num(f.get("s")) < HORAS_PARA_COMPARAR * 3600:
+            out.append(f"FALTA JUGAR: con la {v} hay {rato(f.get('s'))} y hacen falta {HORAS_PARA_COMPARAR} h; sus números todavía no prueban nada.")
+    ra, rb = renglones_de(a), renglones_de(b) if b else []
+    filas = [("", ahora, antes or "")] + [(que, x, rb[i][1] if rb else "") for i, (que, x) in enumerate(ra)]
+    ancho = [max(len(f[i]) for f in filas) for i in range(3)]
+    out += ["  " + "  ".join(f[i].ljust(ancho[i]) for i in range(3)).rstrip() for f in filas]
+    viejas = [v for v, f in ((ahora, a), (antes, b)) if f and f.get("rearmada")]
+    if viejas:
+        out.append(f"  (La {' y la '.join(viejas)} no llevaba{'n' if len(viejas) > 1 else ''} esta cuenta: se rearmó con sus últimas entradas, sus días y sus caídas de 7 días.)")
+    return out
+
+
+def parte_tandas(pjs: list) -> list:
+    """1.9.3 y 1.9.4: su meta de dos niveles, el peligro que eligió y cómo salieron sus tandas."""
+    out = []
+    for _, p in pjs:
+        r = tabla(p.get("rutas"))
+        m = tabla(r.get("tandaMeta"))
+        if num(m.get("desde")) and num(m.get("hasta")):
+            out.append(f"Su meta: del nivel {num(m['desde']):.0f} al {num(m['hasta']):.0f}"
+                       + f"; peligro elegido: {r['paratiPeligro'] if isinstance(r.get('paratiPeligro'), str) else 'equilibrado (el de siempre)'}.")
+        # 1.9.4 (7): lo prometido contra lo que fue (Alfa_Rutas/Prometido.lua, rutas.prometido)
+        l = [x for x in map(tabla, lista(r.get("prometido"))) if num(x.get("ps")) > 0 and num(x.get("s")) > 0]
+        hechas = [x for x in l if x.get("h") is True]
+        if l:
+            out.append(f"Lo que Alfa prometió en {cuantos(len(l), 'ruta', 'rutas')} ({len(hechas)} acabada{'' if len(hechas) == 1 else 's'}):")
+        if hechas:
+            tarda = statistics.median(x["s"] / x["ps"] for x in hechas)
+            con_xp = [num(x.get("x")) / x["px"] for x in hechas if num(x.get("px")) > 0]
+            out.append(f"  En medio, tardó {tarda:.2f} veces lo prometido" + (f" y dio {statistics.median(con_xp):.2f} veces la experiencia" if con_xp else "") + ".")
+        for x in reversed(l[-8:]):
+            fue = f"{miles(x.get('x'))} de experiencia" if isinstance(x.get("x"), (int, float)) else "sin saber la experiencia"
+            out.append(f"  {fecha(x.get('t'))}, {'tanda' if x.get('que') == 'tanda' else 'ruta'}{' en grupo' if x.get('g') else ''}, nivel {num(x.get('nv')):.0f}: "
+                       f"prometió {rato(x['ps'])}" + (f" y {miles(x['px'])} de experiencia" if num(x.get("px")) > 0 else "") + f"; fueron {rato(x['s'])} y {fue}, "
+                       f"{cuantos(num(x.get('c')), 'caída', 'caídas')}, {num(x.get('mh')):.0f} de {num(x.get('mi')):.0f} misiones"
+                       + (f", saltó {num(x.get('sl')):.0f}" if num(x.get("sl")) else "") + ("." if x.get("h") else "; la dejó antes."))
+    return out or ["Tandas y meta de dos niveles (1.9.3): ninguna guardada todavía."]
+
+
 # ------------------------------------------------------------------------------------------------ todo junto
 def informe(ruta: pathlib.Path, personajes: list, detalle: bool = False, raiz: pathlib.Path = RAIZ,
             instalada: str | None = None, textos: "Textos | None" = None) -> tuple[list, bool]:
@@ -1210,6 +1417,8 @@ def informe(ruta: pathlib.Path, personajes: list, detalle: bool = False, raiz: p
     seccion("7. QUÉ USAS DE ALFA", uso)
     seccion("8. LO QUE PESA LO GUARDADO", parte_peso, todo, de)
     seccion("9. PELEAR Y SOBREVIVIR", parte_sobrevivir, pjs)  # 1.8.2 (frente 3)
+    # 1.9.4 (8 y 10)
+    seccion("10. ESTA VERSIÓN CONTRA LA ANTERIOR", lambda: parte_versiones(c, pjs, de.stat().st_mtime, instalada) + parte_tandas(pjs))
     nombres = nombres_privados(c, pjs)
     return [tapar(l, nombres) for l in out], True
 

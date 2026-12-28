@@ -109,13 +109,26 @@ local function marca(b, p)
 	return t
 end
 
+local function ponerMarca(b, p, clase)
+	local t = marca(b, p)
+	local lado = math.max(10, math.floor((p.tam or 36) * 0.36 + 0.5))
+	t:SetSize(lado, lado)
+	t:SetTexture(K.Ruta(clase == "subasta" and MARTILLO or MONEDA))
+	if clase == "subasta" then t:SetVertexColor(M.Acento()) else t:SetVertexColor(1, 0.82, 0.25, 1) end
+	t:Show()
+	t.fondo:Show()
+end
+
 function Sp.Pintar(b, p, ent)
 	if not p then return end
 	local rec = ent and ent.rec
 	local on = Sp.Activo() and rec ~= nil
 	local clase = on and Sp.Clase(tonumber(rec.i)) or nil
 	if not on then
-		if p.separa then p.separa:Hide() p.separa.fondo:Hide() end
+		-- 1.9.4 (4): en el banco abierto, lo que vale vender (BancoOro.lua) lleva la misma marca, sin atenuar lo demás
+		local vale = rec and M.BancoOro and M.BancoOro.Marca(ent.bolsa, ent.casilla)
+		if vale then ponerMarca(b, p, vale)
+		elseif p.separa then p.separa:Hide() p.separa.fondo:Hide() end
 		if p.separaAtenuado then
 			p.icono:SetAlpha(1)
 			p.separaAtenuado = nil
@@ -123,19 +136,22 @@ function Sp.Pintar(b, p, ent)
 		return
 	end
 	if clase then
-		local t = marca(b, p)
-		local lado = math.max(10, math.floor((p.tam or 36) * 0.36 + 0.5))
-		t:SetSize(lado, lado)
-		t:SetTexture(K.Ruta(clase == "subasta" and MARTILLO or MONEDA))
-		if clase == "subasta" then t:SetVertexColor(M.Acento()) else t:SetVertexColor(1, 0.82, 0.25, 1) end
-		t:Show()
-		t.fondo:Show()
+		ponerMarca(b, p, clase)
 		p.icono:SetAlpha(1)
 		p.separaAtenuado = nil
 	else
 		if p.separa then p.separa:Hide() p.separa.fondo:Hide() end
 		p.icono:SetAlpha(0.3)
 		p.separaAtenuado = true
+	end
+end
+
+-- 1.9.4 (4): solo las marcas del banco, sin repintar las 200 casillas (abrir el banco se pasaba de su tiempo).
+function Sp.PintarBanco()
+	local D = M.Datos
+	for b, p in pairs(M.Botones and M.Botones.Partes or {}) do
+		local ent = p.ent
+		if ent and ent.rec and D.EsBanco[ent.bolsa] and b:IsShown() then Sp.Pintar(b, p, ent) end
 	end
 end
 

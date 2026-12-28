@@ -157,6 +157,7 @@ local TIRON, MAX_TIRONES, MAX_ENTRADA, CAUSAS = 25, 6, 3, 4
 local BASURA_JALON = 8 -- MB que suelta de una vez
 local cuadroA, cuadroB = { n = 0, q = {}, ms = {} }, { n = 0, q = {}, ms = {} } -- (este cuadro y el anterior; se reúsan)
 local tirones, tironesE, enEntrada = {}, {}, false
+M.cuentaTirones, M.peorTiron = 0, 0 -- (1.9.4, 8: todos los de la sesión, no solo los que se guardan; MedidaVersion.lua)
 function M.Causa(que, ms)
 	ms = num(ms)
 	if not ms or ms <= 0 then return end
@@ -311,6 +312,10 @@ local function vigilar()
 				if v > peor then peor, quien = v, cargados[i] end
 			end
 			if suma >= TIRON * 0.6 then
+				-- (los de la entrada y los que tapa una pantalla de carga no se sienten: no cuentan)
+				if not enEntrada and not (N.Cargando and N.Cargando()) then
+					M.cuentaTirones, M.peorTiron = M.cuentaTirones + 1, math.max(M.peorTiron, suma)
+				end
 				local ultimo = enEntrada and tironesE[MAX_ENTRADA] or not enEntrada and tirones[MAX_TIRONES]
 				if not ultimo or (ultimo.carga and not enEntrada) or suma > ultimo.ms then revisar(suma, peor, quien, dt, mem) end
 			end
@@ -628,6 +633,7 @@ local function entrar()
 	-- 1.5.9: la serie de memoria, solo de las últimas sesiones (lo guardado no crece)
 	for i = 1, #l - SERIES do if type(l[i]) == "table" then l[i].serie, l[i].serieL = nil, nil end end
 	tirones, tironesE, enEntrada, ultimaMuestra, costoMuestra = {}, {}, true, -1e9, nil
+	M.cuentaTirones, M.peorTiron = 0, 0
 	vigilar() -- (1.7.1: desde que entras; antes, a los 30 s)
 	-- A los 30 s, fuera de pelea: lo que costó arrancar, la memoria y los primeros tirones.
 	if N.Despues then
@@ -714,6 +720,8 @@ local function salir()
 		end
 		actual.sinCamino = lista
 	end
+	-- 1.9.4 (8): y el resumen de esta versión
+	if N.MedidaVersion then N.Intentar("medidas.version", N.MedidaVersion.Cerrar, actual) end
 end
 -- (las claves de V.MedidasFlecha que se guardan; tools/leer_juego.py, «La flecha»)
 M.FLECHA = { "buscas", "rebuscas", "caminos", "sinCamino", "hallados", "tiempoSuma", "tiempoMax", "atorado", "atorado20",

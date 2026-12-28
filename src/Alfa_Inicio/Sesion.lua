@@ -277,6 +277,7 @@ local function cerrar(a)
 		oro = (num(a.oro) or 0) - (num(a.oro0) or 0),
 		ganado = num(a.ganado) or 0, gastado = num(a.gastado) or 0,
 		correo = (num(a.correo) or 0) > 0 and num(a.correo) or nil, -- 1.7.0 (E2)
+		subasta = (num(a.subasta) or 0) > 0 and num(a.subasta) or nil, -- 1.9.4 (3): lo cobrado de tus ventas
 		gana = type(a.gana) == "table" and a.gana or nil, gasta = type(a.gasta) == "table" and a.gasta or nil, -- 1.8.3 (17)
 		misiones = mis, niveles = nv, muertes = num(a.muertes) or 0,
 		nivel0 = num(a.nivel0), nivel = num(a.nivel),
@@ -416,6 +417,8 @@ N.Escuchar("ALFA_ORO", function(d, origen, m, parteDada)
 	end
 	if que == "ganado" then
 		a.ganado = (num(a.ganado) or 0) + d
+	elseif que == "subasta" then -- 1.9.4 (3): puja menos comisión; ni «ganado» (es de otro rato) ni «correo»
+		a.subasta = (num(a.subasta) or 0) + d
 	elseif que == "correo" then
 		a.correo = (num(a.correo) or 0) + d
 	elseif que == "gastado" then
@@ -502,6 +505,7 @@ function S.Estado()
 	e.oro = m - (num(a.oro0) or m)
 	e.ganado, e.gastado = num(a.ganado) or 0, num(a.gastado) or 0
 	e.correo = num(a.correo) or 0 -- 1.7.0 (E2): lo del buzón, aparte
+	e.subasta = num(a.subasta) or 0 -- 1.9.4 (3)
 	e.gana, e.gasta = a.gana, a.gasta -- 1.8.3 (17): por partes
 	e.misiones, e.niveles, e.muertes = num(a.misiones) or 0, num(a.niveles) or 0, num(a.muertes) or 0
 	e.nivel0 = num(a.nivel0)
@@ -554,9 +558,9 @@ S.TextoXP = textoXP
 -- 1.8.3 (17): el oro explicado por partes. s = la sesión de ahora o una del diario. -> «Vino de: misiones 3 de plata,
 -- subasta 1 de oro.», «Se fue en: reparar 20 de plata.» (nil: nada que decir). Las partes más grandes primero, hasta 3.
 local NOMBRE_GANA = { mision = "misiones [oro]", botin = "botín [oro]", venta = "ventas al comerciante [oro]",
-	subasta = "subasta [oro]", correo = "correo [oro]", otro = "otros [oro]" }
+	subasta = "subasta [oro]", deposito = "depósito devuelto [oro]", correo = "correo [oro]", otro = "otros [oro]" }
 local NOMBRE_GASTA = { reparar = "reparar [oro]", entrenar = "entrenar [oro]", vuelo = "vuelos [oro]", compra = "compras [oro]",
-	subasta = "subasta [oro]", correo = "correo [oro]", otro = "otros [oro]" }
+	subasta = "subasta [oro]", deposito = "depósito de la subasta [oro]", correo = "correo [oro]", otro = "otros [oro]" }
 local function listaPartes(t, nombres)
 	if type(t) ~= "table" then return nil, 0 end
 	local l, total = {}, 0

@@ -66,6 +66,7 @@ PASO("a la tercera caída en la zona, la misma tarjeta ofrece otra zona y dice e
   REVISA(boton(avisos[n], "Otra zona") == nil, "lo ofreció a la segunda")
   local fue = 0
   N.SalidaPeligro = function() fue = fue + 1 end
+  if AlfaRuta then AlfaRuta.OtraZona = function() return false end end -- (1.9.4: primero la tanda tranquila; sin ella, esta)
   caer(60)
   REVISA(#avisos == n + 1, "salieron " .. (#avisos - n) .. " tarjetas")
   local o = avisos[#avisos]

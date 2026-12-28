@@ -1073,7 +1073,9 @@ local function tarjetaPlan(pl, activo)
 		-- (una sola meta: su propio avance)
 		if total == 1 and x.frac then d.progreso = { actual = x.frac, total = 1 } end
 		local ir = Pl.TextoIr(m)
-		d.accion = ir and { texto = ir, icono = "ic-seguir", alClic = function(b) Pl.Ir(m, nil, b) end }
+		local viaje = M.Dia40 and Pl.DeMontura(pl) and M.Dia40.Ofrece() -- (1.9.4: el día del 40)
+		d.accion = viaje and { texto = L["Hacerlo en un viaje"], icono = "ic-seguir", alClic = function() M.Dia40.Empezar() end }
+			or ir and { texto = ir, icono = "ic-seguir", alClic = function(b) Pl.Ir(m, nil, b) end }
 			or { texto = L["Ya la hice"], icono = "ic-exito", alClic = function() Pl.MarcarHecha(pl, m, true) end }
 	else
 		d.texto = format(L["Sigue: %s"], Pl.Titulo(m))

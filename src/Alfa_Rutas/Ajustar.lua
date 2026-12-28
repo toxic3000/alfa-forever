@@ -92,7 +92,7 @@ local function loQueFalta(r, faltan, saltadas, desde, ceder)
 		for _, g in ipairs(s.goals or {}) do if g.quest then conMision = true meter(g.quest) end end
 		if not conMision then
 			local g = (s.goals or s.objetivos)[1]
-			partes[#partes + 1] = { q = { id = -#partes - 1 }, objetivos = {}, listo = true, paso = s, segundos = s.hace or H._.MANDADO_SEG,
+			partes[#partes + 1] = { q = { id = s.mid or -#partes - 1 }, antes = s.antes, objetivos = {}, listo = true, paso = s, segundos = s.hace or H._.MANDADO_SEG,
 				fin = { map = g.map or g.mapa, x = g.x, y = g.y, f = g.f or g.marco } }
 		end
 	end

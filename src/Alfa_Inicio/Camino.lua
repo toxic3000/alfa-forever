@@ -14,7 +14,7 @@
 --   M.Camino.Resumen() -> { nivel, frac, faltan, xp, ritmo, horas, hoy, porDia, dias? } | nil (nivel máximo)
 --   M.Camino.Tramos() -> { { desde, hasta, titulo, zona, id, mazmorras = { ... } }, ... }
 --   M.Camino.Mazmorras() -> { { key, nombre, nivel, min, max }, ... }
---   M.Camino.Dias(n) -> { { t, niveles, seg, xp, oro, ganado, gastado, misiones, muertes, sesiones }, ... }
+--   M.Camino.Dias(n) -> { { t, niveles, seg, xp, oro, ganado, gastado, misiones, muertes, sesiones, subasta }, ... }
 --       los últimos n días que jugaste, el más nuevo primero (1.7.9, 7: con lo de las sesiones de ese día: las que
 --       siguen en el diario y las que ya salieron de él, sumadas a su día con M.Camino.SumarSesion)
 --   M.Camino.SumarSesion(s)   una sesión que sale del diario, a su día (una vez: d.hastaSes marca hasta cuál)
@@ -109,7 +109,7 @@ end
 
 -- 1.7.9 (7): lo de una sesión que sale del diario, a su día. d.hastaSes = el inicio de la última sumada: una sesión
 -- de ese día que empezó antes ya está en el día (no se cuenta dos veces, ni aquí ni en Ca.Dias).
-local SUMA = { "oro", "ganado", "gastado", "misiones", "muertes" }
+local SUMA = { "oro", "ganado", "subasta", "gastado", "misiones", "muertes" } -- (subasta: 1.9.4)
 function Ca.SumarSesion(s)
 	local ini = type(s) == "table" and tonumber(s.inicio)
 	if not ini then return false end

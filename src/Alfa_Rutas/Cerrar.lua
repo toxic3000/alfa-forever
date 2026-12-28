@@ -602,7 +602,7 @@ end
 -- Antes dejaba las entregas al final de cada zona aunque alargara el camino.
 local TRABAJO_MISION = 60 -- segundos por misión por terminar, más...
 local TRABAJO_OBJETIVO = 25 -- ...por cada cosa que pide (matar, juntar, usar)
-local TOPE_TRABAJO = 600
+local TOPE_TRABAJO = 1200 -- (1.9.4: 600; lo que sueltan 3 de cada 10 pide más: el mismo tope de enemigos de Rinde.lua)
 -- (1.5.5, NAV11: lo que tarda una recta sin camino medido sale de la cuenta de N.Viaje, M.SegundosRecta)
 local OTRO_CONTINENTE = 1200 -- segundos: un barco o un vuelo largo
 local OTRA_ZONA = 480 -- segundos: a otra zona sin camino medido
@@ -636,8 +636,7 @@ local function trabajo(s)
 	local lleva = I.EnRegistro(pm.q.id) and Cp and Cp.ObjetivosMision and Cp.ObjetivosMision(pm.q.id) or nil
 	local n = 0
 	for _, g in ipairs(s.metas or pm.objetivos or {}) do
-		local o = lleva and lleva[g.oi or 0]
-		n = n + max(0, o and (o.finished and 0 or o.numRequired - o.numFulfilled) or M.num(g.count, 1))
+		n = n + M.Rinde.Veces(g, M.Rinde.Faltan(g, lleva)) -- (1.9.4: los enemigos que hay que matar, no las cosas)
 	end
 	return min(TOPE_TRABAJO, TRABAJO_MISION / max(1, s.metas and pm.hacer and #pm.hacer or 1) + TRABAJO_OBJETIVO * n) * Cr.Ritmo()
 end

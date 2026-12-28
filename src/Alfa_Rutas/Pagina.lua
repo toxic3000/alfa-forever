@@ -3,7 +3,8 @@
 --
 -- 1.5.9 (menos es más): lo que llevas y qué ya puedes entregar, en un Tablero del Kit:
 --   1. «N misiones listas para entregar», con Entregar lo listo (AlfaRuta.Hacer; sin él, la vuelta de siempre);
---      sin ninguna lista, «Misiones cerca» (1.7.9, 68: en una línea delgada, no en la tarjeta grande);
+--      sin ninguna lista, tu tanda (1.9.4: M.Tanda; ya pensada, con «Empezar la tanda»; si no, «Armar mi tanda») o, si no hay
+--      tanda, «Misiones cerca» (1.7.9, 68: en una línea delgada, no en la tarjeta grande). Una sola oferta;
 --   2. Listas y Por terminar: un renglón por misión; un clic y la flecha te lleva (1.7.8: «Por terminar» por zona,
 --      por continente o todas juntas, cada grupo plegable: MisMisionesZonas.lua). 1.7.9 (61): cada renglón empieza
 --      con su nivel «[38]» en el color de dificultad del juego (o la paleta de daltonismo) y «De grupo» si lo es;
@@ -97,6 +98,33 @@ local function entregar()
 	M.EntregarListas()
 end
 
+-- 1.9.4 (1): tu tanda, donde estaba «Misiones cerca». Aquí solo se lee: se piensa en el fondo (y solo si «Para ti» ya está
+-- al día) o con tu clic. -> lo de la línea | nil (nivel más alto, en una instancia, o no hay tanda: va «Misiones cerca»), por qué no hubo
+local function pensarTanda()
+	if vista and vista:IsVisible() and M.Tanda and M.ParaTi.Estado() == "listo" and Cr.ListasAhora() == 0 then M.Tanda.Pedir() end
+end
+local function tanda()
+	local Td = M.Tanda
+	local e = Td and Td.Estado()
+	if not e then return nil end
+	local out = { icono = "ic-ruta", tono = "acento", alto = 60, delgada = true, titulo = L["Ninguna misión lista para entregar"] }
+	if e.estado == "marcha" then
+		out.titulo = e.texto or e.titulo
+	elseif e.estado == "lista" then
+		out.titulo = e.corto
+		out.texto = e.texto .. "\n\n" .. e.riesgo
+		out.accion = { texto = L["Empezar la tanda"], icono = "ic-seguir", alClic = function() Td.Empezar() end }
+	elseif Td.Esperando() then
+		out.titulo = L["Armando tu tanda…"]
+	elseif e.estado == "nada" then
+		return nil, Td.Hecha() and e.texto or nil
+	else
+		out.texto = L["Escojo un puñado de misiones de tu nivel por aquí, en orden, y te llevo."]
+		out.accion = { texto = L["Armar mi tanda"], icono = "ic-seguir", alClic = function() Td.Empezar() end }
+	end
+	return out
+end
+
 -- 1. Entregar lo listo.
 local function accion()
 	local n, zonas, min = hacer("Listas")
@@ -111,8 +139,10 @@ local function accion()
 		return { icono = "ic-exito", tono = "exito", elegida = true, alto = 60, titulo = M.Plural(n, L["%d misión lista para entregar"], L["%d misiones listas para entregar"]),
 			texto = texto, accion = { texto = armandoEntrega() and L["Armando tu ruta…"] or L["Entregar lo listo"], icono = "ic-seguir", alClic = entregar } }
 	end
+	local t, porque = tanda()
+	if t then return t end
 	-- 1.7.9 (68): sin nada listo ya no es una tarjeta de 60 px que empuja tu lista: una línea delgada (delgada = true)
-	return { icono = "ic-misiones", tono = "neutro", alto = 60, delgada = true, titulo = L["Ninguna misión lista para entregar"],
+	return { icono = "ic-misiones", tono = "neutro", alto = 60, delgada = true, cerca = true, titulo = porque or L["Ninguna misión lista para entregar"],
 		texto = L["Te llevo por las de tu nivel que hay cerca."],
 		accion = { texto = L["Misiones cerca"], icono = "ic-seguir", alClic = cerca } }
 end
@@ -447,9 +477,8 @@ local function opciones()
 	end
 	-- 1.5.9: una sola «Misiones cerca» (antes «Recoger misiones» y «Circuito de la zona», casi lo mismo).
 	-- 1.8.5 (encontrar 8): sin nada listo ya está arriba, en la línea delgada de la página (accion): no se repite aquí.
-	local nListas = hacer("Listas")
-	if type(nListas) ~= "number" then nListas = listas end
-	if nListas > 0 then
+	-- 1.9.4: ni cuando arriba va tu tanda.
+	if not accion().cerca then
 		out[#out + 1] = { icono = "ic-misiones", titulo = L["Misiones cerca"], texto = L["Todas las misiones de aquí en el mejor orden, con la flecha."], alClic = cerca }
 	end
 	if M.Viaje and N.Ajuste(M.ID .. ".llevame") ~= false then
@@ -722,7 +751,9 @@ local function construir(view)
 		local Pt = M.ParaTi
 		local tres = {}
 		if Pt and Pt.Mejores then
-			Pt.Pedir()
+			-- (1.9.4: abrir la página no carga los datos del mundo de un jalón: los lee H.Listas en el fondo y avisa)
+			if M.BD.Listo() then Pt.Pedir() end
+			if Pt.Estado() == "listo" then N.Una("rutas.pagina.tanda", 0.5, pensarTanda) end
 			for _, f in ipairs((Pt.Mejores(3))) do
 				tres[#tres + 1] = { variante = "compacta", icono = "ic-descubrir", tono = "acento", titulo = Pt.Titulo(f),
 					texto = M.LineaParaTi and (M.LineaParaTi(f)) or nil, uso = format(L["Para ti: %s"], L["Ir"] .. " " .. (#tres + 1)), -- (un nombre por renglón: nunca dos iguales en la página)

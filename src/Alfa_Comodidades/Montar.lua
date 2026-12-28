@@ -117,9 +117,12 @@ function Mt.Estado()
 	if not esc then return nil end
 	local clase = claseQueda(info, esc)
 	local fac = faccionCiudad(info)
+	-- (1.9.4: lo que de verdad cobra, si Alfa ya lo leyó en el maestro: Alfa_Rutas/Dia40.lua)
+	local R = rawget(_G, "AlfaRuta")
+	local real = esc == 1 and type(R) == "table" and llamar(R.CostoEquitacion) or nil
 	return {
 		escalon = esc, sabe = Mt.Sabe(esc), clase = clase, faccion = fac,
-		costo = clase and 0 or Mt.Costo(esc, fac), entrenador = Mt.Entrenador(info),
+		costo = clase and 0 or real or Mt.Costo(esc, fac), entrenador = Mt.Entrenador(info),
 	}
 end
 

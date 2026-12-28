@@ -164,9 +164,15 @@ PASO("68: sin nada listo, una línea delgada arriba (no la tarjeta de 60 px)", f
   local alto = ui.linea:GetHeight()
   print(string.format("MEDIDA alto antes de tu primera misión sin nada listo: %d px (antes 60)", alto))
   REVISA(alto <= 24, "la línea mide " .. tostring(alto) .. " px (24 como mucho)")
+  -- (1.9.4: ahí va tu tanda; «Misiones cerca» solo si no hay tanda, como en el nivel más alto. Lo demás: prueba_194_mis_misiones_tanda)
+  REVISA(tostring(ui.linea.Boton.Texto:GetText()):find("tanda", 1, true), "la línea no ofrece la tanda")
+  local Td = Ru.Tanda
+  local estado = Td.Estado
+  Td.Estado = function() return nil end
+  rehacer()
   REVISA(tostring(ui.linea.Texto:GetText()):find("Ninguna misión lista", 1, true), "la línea no dice que no hay nada listo")
   local b = ui.linea.Boton
-  REVISA(b and b:IsShown() and tostring(b.Texto and b.Texto:GetText()):find("Misiones cerca", 1, true), "«Misiones cerca» no sigue en la línea")
+  REVISA(b and b:IsShown() and tostring(b.Texto and b.Texto:GetText()):find("Misiones cerca", 1, true), "sin tanda, «Misiones cerca» no sigue en la línea")
   local fue
   local Ci, Rc = Ru.Circuito, Ru.Recoger
   local a1, a2 = Ci and Ci.Ahora, Rc and Rc.Ahora
@@ -176,6 +182,7 @@ PASO("68: sin nada listo, una línea delgada arriba (no la tarjeta de 60 px)", f
   if Ci then Ci.Ahora = a1 end
   if Rc then Rc.Ahora = a2 end
   REVISA(fue, "el botón de la línea no arma «Misiones cerca»")
+  Td.Estado = estado
 end)
 
 PASO("68: con misiones listas, la tarjeta de siempre (y la línea se va)", function()

@@ -27,6 +27,7 @@
 --     ya no cuenta: Alfa no te manda a subastar con un precio así.
 --   * La subasta gana al comerciante solo si deja por lo menos M.MARGEN más
 --     (10 %): por un poco más no vale el viaje ni la espera.
+--   * Muchos a la vez: M.ValorDeN(id, n) da un rango (1.9.4).
 --   * Lo de una misión no se vende: vale 0 y no hay dónde.
 -- Lo que NO dice: qué se vende. La subasta no da ventas; solo cuántas hay a
 -- la venta (aLaVenta). Por eso Alfa nunca dice «se vende rápido».
@@ -113,3 +114,20 @@ end
 AlfaComercio = type(AlfaComercio) == "table" and AlfaComercio or {}
 AlfaComercio.Valor = M.Valor
 AlfaComercio.ValorNeto = M.ValorNeto
+
+-- 1.9.4 (4): lo que dejarían n juntos, en un rango prudente (cobre por todos). Arriba: todos a lo de M.Valor. Abajo: al más
+-- bajo entre el precio de ahora y el de costumbre (M.Normal), y solo tantos como había a la venta: que se vendan más no
+-- consta, así que los demás van a lo que paga el comerciante. -> { bajo, alto, donde, dias (del precio) } | nil
+function M.ValorDeN(id, n)
+	n = tonumber(n) or 0
+	local v = n > 0 and M.Valor(id) or nil
+	if not v or not v.donde or v.neto <= 0 then return nil end
+	if v.donde == "comerciante" then return { bajo = v.neto * n, alto = v.neto * n, donde = "comerciante" } end
+	local s = v.subasta
+	local normal = M.Normal and M.Normal(v.id)
+	local neto = normal and normal < s.bruto and M.NetoSubasta(normal) or s.neto
+	neto = max(neto, v.venta)
+	local seguros = math.min(n, max(0, s.cantidad))
+	return { bajo = floor(seguros * neto + (n - seguros) * v.venta), alto = floor(n * v.neto), donde = "subasta", dias = v.dias }
+end
+AlfaComercio.ValorDeN = M.ValorDeN

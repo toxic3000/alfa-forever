@@ -68,6 +68,10 @@ function Mo.Estado()
 	local meta
 	if not tiene then meta = Mo.NORMAL elseif not epica then meta = Mo.EPICA end
 	local e = { tiene = tiene, epica = epica, nivel = nivel, oro = numero(GetMoney and GetMoney()) or 0, clase = clase }
+	-- 1.9.4 (5): lo que de verdad te cobran, si Alfa ya lo leyó en tu maestro de equitación
+	local R = rawget(_G, "AlfaRuta")
+	local real = meta == Mo.NORMAL and type(R) == "table" and type(R.CostoMontura) == "function" and R.CostoMontura() or nil
+	if real then meta = { nivel = meta.nivel, oro = real, desde = meta.desde } end
 	if not meta or nivel < meta.desde then e.meta = nil return e end
 	e.meta = { nivel = meta.nivel, oro = meta.oro, epica = meta.epica, clase = Mo.DE_CLASE[clase] == true }
 	e.faltanNiveles = max(0, meta.nivel - nivel)
@@ -85,6 +89,15 @@ local function guia()
 		return { texto = L["Cómo conseguirla"], icono = "ic-enciclopedia", alClic = function() pcall(E.Abrir, "guia", "montura") end }
 	end
 	return nil
+end
+
+-- 1.9.4 (5): del 39 en adelante, lo de la montura en un solo viaje (Alfa_Rutas/Dia40.lua) -> botón, texto | nil
+local function viaje()
+	local R = rawget(_G, "AlfaRuta")
+	local D = type(R) == "table" and R.Dia40
+	local o = type(D) == "table" and D.Ofrece() or nil
+	if not o then return nil end
+	return { texto = L["Hacerlo en un viaje"], icono = "ic-seguir", alClic = function() D.Empezar() end }, D.Texto(o)
 end
 
 -- Lo que te falta, en una línea.
@@ -117,6 +130,14 @@ function Mo.Tarjeta()
 	else
 		t.progreso = { actual = min(monedas(e.oro), monedas(e.meta.oro)), total = monedas(e.meta.oro),
 			texto = format(L["%s de %s de oro"], N.Numero and N.Numero(min(monedas(e.oro), monedas(e.meta.oro))) or monedas(e.oro), N.Numero and N.Numero(monedas(e.meta.oro)) or monedas(e.meta.oro)) }
+		-- 1.9.4 (4): lo que ya tienes guardado y no te hace falta
+		local B = rawget(_G, "AlfaBolsas")
+		local b = e.faltaOro > 0 and type(B) == "table" and type(B.OroDelBanco) == "function" and B.OroDelBanco() or nil
+		if b then t.texto = t.texto .. " " .. B.LineaOroDelBanco(b) end
+		if not e.meta.epica then
+			local boton, dice = viaje()
+			if boton then t.accion, t.texto = boton, t.texto .. " " .. dice end
+		end
 		t.ayuda = format(L["Cuesta unos %s entre la equitación y la montura, desde el nivel %d. Con buena reputación con tu ciudad sale un poco más barata."], dinero(e.meta.oro), e.meta.nivel)
 	end
 	return t
@@ -125,6 +146,7 @@ end
 -- 1.7.9 (62): la tarjeta vive en «Cómo voy», que casi nadie abre. Del nivel 36 al 39, sin montura, la portada
 -- (Portada.lua, Po.Urgentes) usa un renglón libre de abajo: lo que te falta y «Ver» (la guía «Mi primera montura»).
 -- Se va sola al tenerla o al pasar del 39 (entonces «¡Ya puedes!» vive en Cómo voy). Precio aproximado: lo dice su ayuda.
+-- 1.9.4: al 40 sigue ahí solo mientras haya un viaje que ofrecer; su botón («Ir») lo arma.
 Mo.PORTADA = { desde = 36, hasta = 39 }
 -- 1.8.2 (35): la montura en una frase corta para la portada: «faltan 2 niveles y 62 de oro» (sin punto ni «Te»).
 function Mo.Corto(e)
@@ -148,9 +170,10 @@ function Mo.Hoy(e)
 	local Ca = M.Camino
 	local d = Ca and Ca.Dias and Ca.Dias(1)[1]
 	local S = M.Sesion
-	local _, ganado = nil, 0
-	if S and S.OroDeHoy then _, ganado = S.OroDeHoy() elseif d and d.hoy then ganado = d.ganado or 0 end
-	ganado = max(0, tonumber(ganado) or 0)
+	-- 1.9.4 (3): lo ganado y lo que te quedó de tus ventas en la subasta (lo que compras no se resta de la meta)
+	local _, ganado, subasta = nil, 0, nil
+	if S and S.OroDeHoy then _, ganado, _, subasta = S.OroDeHoy() elseif d and d.hoy then ganado, subasta = d.ganado or 0, d.subasta end
+	ganado = max(0, tonumber(ganado) or 0) + max(0, tonumber(subasta) or 0)
 	local dias = e.faltanNiveles > 0 and Ca and Ca.DiasHasta and Ca.DiasHasta(e.meta.nivel) or nil
 	dias = max(1, dias or Mo.DIAS)
 	return { meta = max(1, floor((e.faltaOro + ganado) / dias + 0.5)), llevas = ganado, dias = dias }
@@ -171,18 +194,20 @@ end
 function Mo.Renglon()
 	local e = Mo.Estado()
 	if not (e and e.meta) or e.tiene or e.meta.epica then return nil end
-	if e.nivel < Mo.PORTADA.desde or e.nivel > Mo.PORTADA.hasta then return nil end
+	if e.nivel < Mo.PORTADA.desde or e.nivel > Mo.PORTADA.hasta + 1 then return nil end
 	local t = Mo.Tarjeta()
 	if not t then return nil end
 	local g = guia()
+	local v = viaje()
+	if e.nivel > Mo.PORTADA.hasta and not v then return nil end
 	-- (1.9.1: la meta de hoy en lugar de lo que falta en total, que pasa a la ayuda: el renglón no crece)
 	local h = Mo.Hoy(e)
 	local texto, ayuda = Mo.TextoHoy(h, e), t.ayuda
 	if h then
-		ayuda = Mo.Texto(e) .. " " .. N.Plural(h.dias, L["A tu paso te queda %d día de juego: por eso esa meta."], L["A tu paso te quedan %d días de juego: por eso esa meta."]) .. "\n" .. ayuda
+		ayuda = t.texto .. " " .. N.Plural(h.dias, L["A tu paso te queda %d día de juego: por eso esa meta."], L["A tu paso te quedan %d días de juego: por eso esa meta."]) .. "\n" .. ayuda
 	end
 	return { clave = "montura", icono = "ic-huella", tono = "neutro", titulo = t.titulo, texto = texto or Mo.Corto(e) or t.texto, ayuda = ayuda,
-		accion = g and { texto = L["Ver"], tipo = "secundario", alClic = g.alClic } or nil }
+		accion = v and { texto = L["Ir"], tipo = "secundario", alClic = v.alClic } or g and { texto = L["Ver"], tipo = "secundario", alClic = g.alClic } or nil }
 end
 
 AlfaInicio = type(rawget(_G, "AlfaInicio")) == "table" and rawget(_G, "AlfaInicio") or {}

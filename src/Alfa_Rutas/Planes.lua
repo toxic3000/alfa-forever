@@ -604,6 +604,20 @@ function Pl.Falta(m)
 	return max(0, (m.cantidad or 1) - n)
 end
 
+-- 1.9.4 (4): cuántos de ese objeto pide tu plan activo en las metas que te faltan. -> n
+function Pl.Pide(item)
+	local pl, n = Pl.Activo(), 0
+	for _, m in ipairs(pl and pl.metas or {}) do
+		if m.tipo == "objeto" and m.item == item then
+			local _, hecho = Pl.Cuantos(m)
+			n = n + max(0, (tonumber(m.cantidad) or 1) - (tonumber(hecho) or 0))
+		end
+	end
+	return n
+end
+AlfaRuta = type(rawget(_G, "AlfaRuta")) == "table" and rawget(_G, "AlfaRuta") or {}
+AlfaRuta.PlanPide = function(item) return Pl.Pide(item) end
+
 -- 1.5.9: con tu ritmo de verdad (lo que llevas ganado desde que entraste; antes de un cuarto de hora no
 -- se promete nada). -> segundos | nil
 function Pl.TiempoOro(cobre)
@@ -1075,6 +1089,12 @@ end
 -- Lo que muestran el rastreador y Hoy: la meta de ahora
 ---------------------------------------------------------------------------
 
+-- ¿El plan es el de aprender a montar? (1.9.4)
+function Pl.DeMontura(pl)
+	for _, m in ipairs(pl and pl.metas or {}) do if m.tipo == "prof" and m.linea == RIDING then return true end end
+	return false
+end
+
 -- -> { plan, meta, indice, hechas, total, titulo, texto, extra, actual, tope, frac, icono, ir = { texto, fn }, hecha = fn, fin } | nil
 function Pl.Tarjeta()
 	local pl = Pl.Activo()
@@ -1098,6 +1118,12 @@ function Pl.Tarjeta()
 	if m.tipo == "mision" and m.quest and M.Disp then d.antes, d.noDisponible = M.Disp.Resumen(m.quest) end
 	local ir = Pl.TextoIr(m)
 	if ir then d.ir = { ir, function() Pl.Ir(m) end } end
+	-- 1.9.4 (5): del 39 en adelante, el de la montura se hace en un solo viaje
+	local o = M.Dia40 and Pl.DeMontura(pl) and M.Dia40.Ofrece()
+	if o then
+		d.texto = (d.texto and d.texto ~= "" and d.texto .. "\n" or "") .. M.Dia40.Texto(o)
+		d.ir = { L["Hacerlo en un viaje"], function() M.Dia40.Empezar() end }
+	end
 	d.hecha = function() Pl.MarcarHecha(pl, m, true) end
 	return d
 end
@@ -1129,6 +1155,8 @@ local function equitacion()
 	local costo = 1000000
 	local Ac = rawget(_G, "AlfaComodidades")
 	if type(Ac) == "table" and type(Ac.CostoMontar) == "function" then costo = M.num(llamar(Ac.CostoMontar, 1, e and e.faccion), costo) end
+	-- 1.9.4 (5): lo que de verdad te cobra tu maestro de equitación, si Alfa ya lo leyó en él, y la montura
+	costo = M.Dia40 and M.Dia40.CostoMontura() or costo
 	return e, costo
 end
 
@@ -1138,7 +1166,9 @@ Pl.Equitacion = equitacion
 -- No guarda nada propio: lee lo que ya existe (la montura: `equitacion`; lo del instructor: N.PorAprender, de lo que Alfa leyó en él;
 -- tu ritmo y lo que mejor te funciona: N.SuHora; lo que vendes ya: AlfaBolsas.Venta).
 --   Pl.Listo40() -> { montura, instructor (cobre), total, falta, ritmo (cobre por hora de tu día, todo junto) | nil,
+--       banco (1.9.4: AlfaBolsas.OroDelBanco: { bajo, alto, foto, montones... }) | nil,
 --       mejor = { actividad, oroHora } | nil, venta (cobre que sacas YA vendiendo lo que no usas),
+--       ventasHora (1.9.4: lo cobrado en la subasta, por hora jugada; ya va en `ritmo`; ritmoSolo, sin ello) | nil,
 --       horasAhora (a tu ritmo) | nil, horasPlan (vendiendo lo que no usas y haciendo lo que más te deja) | nil } | nil (no aplica)
 local function deActividad(a)
 	if a == "mazmorra" then return L["ir a mazmorras"] elseif a == "caza" then return L["cazar"] elseif a == "oficio" then return L["trabajar tus oficios"] end
@@ -1166,7 +1196,15 @@ function Pl.Listo40()
 		if seg >= (Sh.MIN_MEDIDA or 600) and cobre > 0 then r.ritmo = cobre / seg * 3600 end
 		local act, x = Sh.Mejor("oro", true)
 		if act and x and x.oroHora > 0 then r.mejor = { actividad = act, oroHora = x.oroHora } end
+		-- 1.9.4 (3): y lo que cobraste de tus ventas en esos mismos días, por hora jugada (Su hora no lo cuenta: no es de
+		-- ninguna actividad). «mejor» sigue siendo lo de la actividad sola.
+		local Co = rawget(_G, "AlfaComercio")
+		local s = type(Co) == "table" and llamar(Co.Semana, Sh.DIAS or 14)
+		local vendido = type(s) == "table" and tonumber(s.vendido) or 0
+		if vendido > 0 and seg >= (Sh.MIN_MEDIDA or 600) then r.ventasHora = vendido / seg * 3600 end
 	end
+	r.ritmoSolo = r.ritmo
+	if r.ventasHora then r.ritmo = (r.ritmo or 0) + r.ventasHora end
 	-- lo que sacas ya, vendiendo lo que nadie usa
 	r.venta = 0
 	local B = rawget(_G, "AlfaBolsas")
@@ -1174,11 +1212,16 @@ function Pl.Listo40()
 		local n, valor = llamar(B.Venta)
 		if type(n) == "number" and n > 0 and type(valor) == "number" and valor > 0 then r.venta = valor end
 	end
+	-- 1.9.4 (4): y lo que tienes guardado en el banco y no te hace falta (se cuenta la parte baja del rango)
+	if r.falta > 0 and type(B) == "table" and type(B.OroDelBanco) == "function" then
+		local b = llamar(B.OroDelBanco)
+		if type(b) == "table" and (tonumber(b.bajo) or 0) > 0 then r.banco = b end
+	end
 	if r.falta > 0 and r.ritmo and r.ritmo > 0 then
 		r.horasAhora = r.falta / r.ritmo
 		local ritmoPlan = r.ritmo
-		if r.mejor and r.mejor.oroHora > ritmoPlan then ritmoPlan = r.mejor.oroHora end
-		r.horasPlan = max(0, r.falta - r.venta) / ritmoPlan
+		if r.mejor and r.mejor.oroHora + (r.ventasHora or 0) > ritmoPlan then ritmoPlan = r.mejor.oroHora + (r.ventasHora or 0) end
+		r.horasPlan = max(0, r.falta - r.venta - (r.banco and r.banco.bajo or 0)) / ritmoPlan
 	end
 	return r
 end
@@ -1201,10 +1244,14 @@ function Pl.TextoListo40(r, faltanN)
 	end
 	local a = {}
 	if r.venta > 0 then a[#a + 1] = format(L["vender lo que no usas (%s)"], N.DineroTexto(r.venta, true)) end
-	if r.mejor and r.ritmo and r.mejor.oroHora > r.ritmo * 1.2 then
+	local solo = r.ritmoSolo or r.ritmo
+	if r.mejor and solo and r.mejor.oroHora > solo * 1.2 then
 		a[#a + 1] = format(L["%s (%s por hora)"], deActividad(r.mejor.actividad), N.DineroTexto(r.mejor.oroHora, true))
 	end
 	if #a > 0 then p[#p + 1] = format(L["Lo que más lo acelera: %s."], table.concat(a, " y ")) end
+	if r.banco then p[#p + 1] = llamar(rawget(_G, "AlfaBolsas").LineaOroDelBanco, r.banco) end
+	local o = M.Dia40 and M.Dia40.Ofrece()
+	if o then p[#p + 1] = M.Dia40.Texto(o) end
 	return table.concat(p, " ")
 end
 

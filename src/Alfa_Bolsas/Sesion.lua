@@ -15,7 +15,7 @@
 -- página pidió los datos antes de entrar), sigue la guardada si es de hace
 -- menos de RECIENTE segundos. Y cuenta tu farmeo: lo que recoges (botín, su
 -- precio de venta) y el oro de cada zona, para decirte tu mejor zona.
---   AlfaBolsas.Sesion() -> { oro = cambio neto en cobre, ganado, gastado, correo,
+--   AlfaBolsas.Sesion() -> { oro = cambio neto en cobre, ganado, gastado, correo, subasta (1.9.4),
 --                            segundos = tiempo de la sesión,
 --                            porHora = cobre por hora (de lo ganado),
 --                            botin = objetos recogidos, valor = su precio de venta,
@@ -142,6 +142,7 @@ local function alCambiar(delta, origen, d)
 	if not ultimo then nueva() return end
 	local que = N.Oro.Que(delta, origen)
 	if que == "correo" then s.correo = (tonumber(s.correo) or 0) + delta
+	elseif que == "subasta" then s.subasta = (tonumber(s.subasta) or 0) + delta -- 1.9.4 (3): tus ventas, ya sin comisión
 	elseif que == "ganado" then
 		s.ganado = (tonumber(s.ganado) or 0) + delta
 		local z = zona(s)
@@ -255,6 +256,7 @@ function Se.Datos()
 	return {
 		oro = (tonumber(s.ultimo) or 0) - (tonumber(s.base) or 0), ganado = ganado,
 		gastado = tonumber(s.gastado) or 0, correo = tonumber(s.correo) or 0,
+		subasta = tonumber(s.subasta) or 0,
 		segundos = floor(seg), porHora = porHora,
 		botin = tonumber(s.botin) or 0, valor = tonumber(s.valor) or 0,
 		mejor = mejorZona(s),
@@ -277,6 +279,7 @@ function Se.Lineas()
 	local out = {}
 	out[#out + 1] = format(L["Ganaste: %s"], N.Dinero(s.ganado, true))
 	if s.gastado > 0 then out[#out + 1] = format(L["Gastaste: %s"], N.Dinero(s.gastado, true)) end
+	if s.subasta > 0 then out[#out + 1] = format(L["De la subasta: %s (no cuenta por hora)"], N.Dinero(s.subasta, true)) end
 	if s.correo > 0 then out[#out + 1] = format(L["Del buzón: %s (no cuenta por hora)"], N.Dinero(s.correo, true)) end
 	local neto = s.oro >= 0 and ("+" .. N.Dinero(s.oro, true)) or N.Dinero(s.oro, true)
 	out[#out + 1] = format(L["En total: %s"], neto)

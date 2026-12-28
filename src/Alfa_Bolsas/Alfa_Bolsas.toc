@@ -37,6 +37,7 @@ BolsaNueva.lua
 # 1.5.7 (bolsas): tu siguiente bolsa (C3)
 Siguiente.lua
 ParaMisiones.lua
+BancoOro.lua
 Barra.lua
 Oro.lua
 Ventana.lua

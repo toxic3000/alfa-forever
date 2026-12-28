@@ -527,8 +527,8 @@ local function armar(claves, ceder, seguras)
 		end
 	end
 	if n > 0 then table.insert(que, 1, M.Plural(n, L["%d entrega"], L["%d entregas"])) end
-	local xp = M.Rinde.XP(partes)
-	if xp then table.insert(que, 1, format(L["%s de experiencia"], M.Miles(xp))) end
+	local xp, _, cazando = M.Rinde.XP(partes) -- (1.9.4: con la de lo que matas para hacerlas; esa es un cálculo: «unos»)
+	if xp then table.insert(que, 1, format((cazando or 0) > 0 and L["unos %s de experiencia"] or L["%s de experiencia"], M.Miles(xp))) end
 	if claves.oro then
 		local o = M.Oro.Mejor(fin, ceder)
 		if o then
@@ -545,7 +545,7 @@ local function armar(claves, ceder, seguras)
 	end
 	local destinos = destinosDe(pasos)
 	return { pasos = pasos, misiones = misiones, fuera = fuera, aparte = aparte, claves = claves, destinos = destinos, riesgo = riesgo(destinos),
-		sinMedir = sinMedir, xp = xp, poco = poco,
+		sinMedir = sinMedir, xp = xp, poco = poco, seg = segundos,
 		titulo = M.Plural(#pasos, L["%d parada"], L["%d paradas"]) .. ", " .. format(L["unos %s"], enMinutos(segundos)),
 		texto = concat(que, " \194\183 ") }
 end
@@ -595,6 +595,7 @@ local function limpiarAntes(res)
 	local Gu = M.Guia
 	local r, a = ruta(), Gu.Actual()
 	cerrarOro("otra")
+	M.Prometido.Acabar(r, false)
 	local id = M.Seguida.Antes(a and a.id) -- (1.7.1: de una misión elegida, la guía de abajo)
 	local antes = (id ~= ID and id) or (r and r.antes) or nil
 	M.Guias.Olvidar(ID)
@@ -612,7 +613,8 @@ local function abrirRuta(res, antes)
 	if ok then
 		datos().ruta = { antes = antes, misiones = M.Copia(res.misiones), oro = res.oro and M.Copia(res.oro) or nil,
 			claves = res.claves and M.Copia(res.claves) or nil, aparte = res.aparte and M.Copia(res.aparte) or nil, habia = loQueTraes(), no = {},
-			poco = res.poco and M.Copia(res.poco) or nil, tanda = res.tanda and M.Copia(res.tanda) or nil }
+			poco = res.poco and M.Copia(res.poco) or nil, tanda = res.tanda and M.Copia(res.tanda) or nil, dia40 = res.dia40 }
+		M.Prometido.Empezar(datos().ruta, res) -- (1.9.4, 7)
 		i, por = M.Guias.Abrir(ID)
 	end
 	instalando = false
@@ -676,6 +678,7 @@ function H.Saltar()
 		end
 	end
 	Gu.Omitir(k)
+	M.Prometido.Salto()
 	return true
 end
 
@@ -694,6 +697,7 @@ function H.Terminar(callado, hecha)
 		end
 		Vt.Quedan(quedan)
 	end
+	local _, fue = M.Prometido.Acabar(r, hecha) -- (1.9.4, 7: lo prometido contra lo que fue)
 	datos().ruta = nil
 	local i = pestana()
 	if i then Gu.CerrarPestana(i, true) end
@@ -708,9 +712,10 @@ function H.Terminar(callado, hecha)
 		if vuelta then
 			M.VueltaOro.Tarjeta(vuelta, hecha) -- (1.7.1, U3: lo que ganaste, en cuánto tiempo y lo calculado)
 		elseif r.tanda and hecha and M.Tanda then
-			M.Tanda.AlAcabar() -- (1.9.3: cuánto falta para tu meta, y la que sigue)
+			M.Tanda.AlAcabar(fue) -- (1.9.3: cuánto falta para tu meta, y la que sigue)
 		else
-			M.Aviso(hecha and L["¡Listo! Acabaste tu ruta"] or L["Dejaste tu ruta"], Gu.Actual() and L["La flecha vuelve a tu guía."] or nil,
+			M.Aviso(hecha and L["¡Listo! Acabaste tu ruta"] or L["Dejaste tu ruta"],
+				hecha and fue or Gu.Actual() and L["La flecha vuelve a tu guía."] or nil, -- (lo de la flecha se ve solo; lo prometido, no)
 				hecha and { lobo = "aullando", tono = "exito" } or { icono = "ic-ruta" })
 		end
 	end
@@ -736,6 +741,7 @@ end
 local function revisarPestana()
 	if ruta() and not instalando and N.Conectado() and not pestana() then
 		cerrarOro("pestana")
+		M.Prometido.Acabar(ruta(), false)
 		datos().ruta = nil
 		Vt.Repintar()
 		emitir()
@@ -1260,10 +1266,11 @@ function H.Mirada() return mirada end
 -- 1.9.3: el nombre de la que va (la tanda conserva el suyo cuando se acomoda).
 local function nombreRuta()
 	local r = ruta()
-	return r and r.tanda and L["Tu tanda"] or L["Tu ruta"]
+	return r and (r.tanda and L["Tu tanda"] or r.dia40 and (r.dia40 == "completo" and L["Tu día del 40"] or L["Junta para tu montura"])) or L["Tu ruta"]
 end
 H._ = { ID = ID, nombre = nombreRuta, ruta = ruta, laMia = laMia, parteEntrega = parteEntrega, misDelDiario = misDelDiario, loQueTraes = loQueTraes, enMinutos = enMinutos, repartir = repartir,
 	instalarLuego = instalarLuego, destinosDe = destinosDe, alFallar = alFallar, -- (1.9.3: Tanda.lua)
+	parteMandado = parteMandado, pasoNota = pasoNota, marcar = marcar, -- (1.9.4: Dia40.lua)
 	CERCA_SEG = CERCA_SEG, MANDADO_SEG = MANDADO_SEG, emitir = emitir }
 
 AlfaRuta.Hacer = H

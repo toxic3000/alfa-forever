@@ -35,6 +35,13 @@ M.NOVEDADES = {
 -- prueba_156_ruido.lua) fallan si la versión de tools/alfa.json no trae la suya.
 ---------------------------------------------------------------------------
 M.NOTAS = {
+	{ version = "1.9.4", titulo = "Rumbo al 40", puntos = {
+		{ "ic-lobo", "Desde el nivel 39, «Hacerlo en un viaje» arma la ruta de tu montura: buzón, banco, subasta, equitación y montura, solo con lo que te toca.", top = 3 },
+		{ "ic-oro", "Lo que cobras en la subasta ya cuenta en tu oro de hoy y en la meta de tu montura, ya sin la comisión. El depósito de publicar no cuenta.", top = 3 },
+		{ "ic-bolsas", "Te digo cuánto valen los materiales de tu banco que no te hacen falta. Con el banco abierto llevan una marca y salen de un clic." },
+		{ "ic-misiones", "Tu tanda ya está en Mis misiones, y su experiencia cuenta también los enemigos que vas a matar. Al acabar te digo lo que prometí y lo que fue.", top = 3 },
+		{ "ic-alerta", "Una misión que te tumbó dos veces en la semana baja al final hasta que subas de nivel o vayas en grupo." },
+	} },
 	{ version = "1.9.3", titulo = "Misiones a tu ritmo", puntos = {
 		{ "ic-guia", "Las guías de nivel van en tramos cortos, de 2 o 3 niveles. Abre el detalle de una guía y mira las misiones, la experiencia, el tiempo y el peligro de cada tramo.", top = 2 },
 		{ "ic-descubrir", "En «Para ti» eliges cuánto peligro quieres: Tranquilo, Equilibrado o Arriesgado. Cada uno te dice qué ganas y a qué te arriesgas.", top = 3 },

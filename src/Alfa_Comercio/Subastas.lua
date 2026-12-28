@@ -335,17 +335,20 @@ function Su.AlPublicar(loc, cantidad, unidad)
 	if type(mio) ~= "table" then mio = {} M.Reino().mio = mio end
 	mio[id] = { floor(unidad + 0.5), M.Ahora() }
 end
+-- 1.9.4 (3): lo que baje tu oro justo después de publicar es el depósito, no un gasto (N.Oro)
+local function alPagarDeposito() if N.Oro and N.Oro.Pista then N.Oro.Pista("deposito") end end
 local enganchado = {}
 function Su.Enganchar()
 	local AH = api()
 	if not AH or type(hooksecurefunc) ~= "function" then return end
 	if type(AH.PostCommodity) == "function" and not enganchado.c then
 		enganchado.c = true
-		hooksecurefunc(AH, "PostCommodity", function(loc, _, q, unitPrice) pcall(Su.AlPublicar, loc, q, unitPrice) end)
+		hooksecurefunc(AH, "PostCommodity", function(loc, _, q, unitPrice) alPagarDeposito() pcall(Su.AlPublicar, loc, q, unitPrice) end)
 	end
 	if type(AH.PostItem) == "function" and not enganchado.i then
 		enganchado.i = true
 		hooksecurefunc(AH, "PostItem", function(loc, _, q, bid, buyout)
+			alPagarDeposito()
 			local total = num(buyout) or num(bid)
 			q = max(1, num(q) or 1)
 			if total then pcall(Su.AlPublicar, loc, q, total / q) end
@@ -414,3 +417,6 @@ end
 AlfaComercio = type(rawget(_G, "AlfaComercio")) == "table" and rawget(_G, "AlfaComercio") or {}
 AlfaComercio.EnSubasta = function(id) return Su.EnSubasta(id) end
 AlfaComercio.UltimoPrecio = function(id) return Su.UltimoPrecio(id) end
+-- 1.9.4 (5): lo que te espera en el buzón -> cuántas: las ventas de este personaje desde la última vez que lo abriste y las
+-- cartas con dinero que dejaste ahí (Semana.lua). La foto de la subasta no sirve: las sigue enseñando ya cobradas.
+AlfaComercio.PorCobrar = function() return (tonumber(porCobrar().n) or 0) + (M.CartasConDinero and M.CartasConDinero() or 0) end

@@ -17,7 +17,12 @@
 --   M.Tanda.Estado() -> { estado = "pensando" | "nada" | "lista" | "marcha", titulo, texto, riesgo } | nil
 --   M.Tanda.Empezar() -> bool      la abre como «Tu ruta»
 --   M.Tanda.Armar(ceder) -> { pasos, misiones, xp, riesgos, ... } | { porque }     (dentro de una tarea; el banco)
---   M.Tanda.AlAcabar()             el aviso del final (lo llama Hacer.lua)
+--   M.Tanda.AlAcabar(fue)          el aviso del final (lo llama Hacer.lua; fue: lo prometido contra lo que fue, Prometido.lua)
+--
+-- 1.9.4: la experiencia es la completa (entregarlas y lo que matas para hacerlas: M.Rinde.Completa); con ella se escoge la zona,
+-- se corta al llegar a tu meta y se dice. Lo que ya te tumbó seguido (M.Muertes.Evitar) entra al final, solo si queda lugar.
+--   M.Tanda.OtraZona(mapa) -> bool  una tranquila, lejos de ese mapa (el botón «Otra zona» de la tarjeta de una caída)
+--   M.Tanda.Esperando() -> bool     la pediste con un clic y se está armando
 
 local ADDON, M = ...
 local L, N = M.L, M.N
@@ -68,16 +73,17 @@ end
 ---------------------------------------------------------------------------
 -- Elegir
 ---------------------------------------------------------------------------
-local function cerca(a, b) return not (b and b.map) or I.Viaje(a, b) <= Td.RADIO[Pt.Modo()] end
+local function cerca(a, b, modo) return not (b and b.map) or I.Viaje(a, b) <= Td.RADIO[modo] end
 
 -- ¿Esta misión, ya con sus lugares, entra? (todo a la mano de `ancla`, y sin lo que el peligro elegido evita)
-local function entra(pm, ancla, modo, faccion, nivel)
+local function entra(pm, ancla, modo, faccion, nivel, fuera)
 	if pm.dentro or pm.sinCargar or (pm.grupo and modo ~= "arriesgado") then return false end
-	if not cerca(ancla, pm.fin) or (pm.dador and not cerca(ancla, pm.dador)) then return false end
+	if not cerca(ancla, pm.fin, modo) or (pm.dador and not cerca(ancla, pm.dador, modo)) then return false end
+	if fuera and (pm.fin.map == fuera or pm.dador and pm.dador.map == fuera) then return false end -- (1.9.4: «Otra zona»)
 	local calma = modo == "tranquilo"
 	if calma and (Pt.Ajena(Pt.Bando(pm.fin.map), faccion) or M.num(pm.q and pm.q.level, 0) > nivel + Pt.TECHO.tranquilo) then return false end
 	for _, g in ipairs(pm.objetivos) do
-		if not cerca(ancla, g) or (calma and g.map and Pt.Ajena(Pt.Bando(g.map), faccion)) then return false end
+		if not cerca(ancla, g, modo) or (fuera and g.map == fuera) or (calma and g.map and Pt.Ajena(Pt.Bando(g.map), faccion)) then return false end
 	end
 	return true
 end
@@ -105,8 +111,25 @@ end
 
 local function paradasDe(pm) return pm.listo and 1 or #pm.objetivos + 2 end
 
+-- 1.9.4 (2): lo que da una completa, y los segundos de hacerla (los de Cerrar.lua: 60 y 25 por cosa)
+local function completa(pm)
+	local x = M.Rinde.Completa(pm.q.id, pm)
+	return x.total, pm.listo and 30 or 60 + 25 * x.cosas
+end
+-- 1.9.4 (6): ¿ya caíste seguido haciéndola, o donde se hace?
+local function caiste(qid, pm)
+	local Mu = M.Muertes
+	return Mu and Mu.Evitar and Mu.Evitar(qid, pm and pm.objetivos) ~= nil or false
+end
+-- (lo que más vale primero; donde ya caíste, al final)
+local function porPeso(a, b)
+	if a.malo ~= b.malo then return b.malo end
+	if a.peso ~= b.peso then return a.peso > b.peso end
+	return a.c.qid < b.c.qid
+end
+
 -- Las zonas con algo que hacer (por tomar o que ya traes), la que más rinde primero (lo que dan entre llegar y hacerlas).
-local function zonasDe(nivel, modo, faccion, cuantas, tuyas, cupo)
+local function zonasDe(nivel, modo, faccion, cuantas, tuyas, cupo, fuera)
 	local de, zonas = {}, {}
 	local function zona(m)
 		local z = de[m]
@@ -117,22 +140,19 @@ local function zonasDe(nivel, modo, faccion, cuantas, tuyas, cupo)
 		return z
 	end
 	for _, x in ipairs(tuyas) do
-		if x.seg < I.LEJOS and (x.pm.listo or entra(x.pm, x.punto, modo, faccion, nivel)) then
+		if x.seg < I.LEJOS and x.punto.map ~= fuera and (x.pm.listo or entra(x.pm, x.punto, modo, faccion, nivel, fuera)) then
 			local l = zona(x.punto.map).tuyas
 			l[#l + 1] = x
 		end
 	end
 	for _, c in ipairs(cupo > 0 and Pt.Candidatos() or {}) do
-		if c.que == "ya" and not c.gris and (c.xp or 0) > 0 and c.seg < I.LEJOS and Pt.Cabe(c, nivel, modo, faccion) and Pt.Libre(c) then
+		if c.que == "ya" and not c.gris and (c.xp or 0) > 0 and c.seg < I.LEJOS and c.punto.map ~= fuera and Pt.Cabe(c, nivel, modo, faccion) and Pt.Libre(c) then
 			local z = zona(c.punto.map)
-			z.lista[#z.lista + 1] = { c = c, peso = Pt.Peso(c, nivel, modo) }
+			z.lista[#z.lista + 1] = { c = c, peso = Pt.Peso(c, nivel, modo), malo = caiste(c.qid) }
 		end
 	end
 	for _, z in ipairs(zonas) do
-		sort(z.lista, function(a, b)
-			if a.peso ~= b.peso then return a.peso > b.peso end
-			return a.c.qid < b.c.qid
-		end)
+		sort(z.lista, porPeso)
 		local xp, seg, llegar = 0, 0, I.LEJOS
 		sort(z.tuyas, function(a, b)
 			if a.seg ~= b.seg then return a.seg < b.seg end
@@ -140,7 +160,8 @@ local function zonasDe(nivel, modo, faccion, cuantas, tuyas, cupo)
 		end)
 		for i = 1, min(cuantas, #z.tuyas) do
 			local x = z.tuyas[i]
-			xp, seg, llegar = xp + M.num(M.XPMision(x.pm.q.id), 0), seg + (x.pm.listo and 30 or 180), min(llegar, x.seg)
+			local da, tarda = completa(x.pm)
+			xp, seg, llegar = xp + da, seg + tarda, min(llegar, x.seg)
 		end
 		for i = 1, min(cuantas - min(cuantas, #z.tuyas), #z.lista) do
 			local c = z.lista[i].c
@@ -157,33 +178,31 @@ local function zonasDe(nivel, modo, faccion, cuantas, tuyas, cupo)
 end
 
 -- Las de la zona y luego las de las zonas de al lado que quedan a la mano (cada grupo, la que más rinde primero).
-local function conVecinas(z, zonas, ancla)
+local function conVecinas(z, zonas, ancla, modo)
 	local out, otras = {}, {}
 	for _, x in ipairs(z.lista) do out[#out + 1] = x end
 	for _, v in ipairs(zonas) do
-		for _, x in ipairs(v ~= z and v.lista or {}) do if cerca(ancla, x.c.punto) then otras[#otras + 1] = x end end
+		for _, x in ipairs(v ~= z and v.lista or {}) do if cerca(ancla, x.c.punto, modo) then otras[#otras + 1] = x end end
 	end
-	sort(otras, function(a, b)
-		if a.peso ~= b.peso then return a.peso > b.peso end
-		return a.c.qid < b.c.qid
-	end)
+	sort(otras, porPeso)
 	for _, x in ipairs(otras) do out[#out + 1] = x end
 	return out
 end
 
 -- Lo que ya traes y se hace o se entrega por ahí: va primero (no pide lugar en tu registro).
-local function lasTuyas(ancla, modo, faccion, nivel, tuyas)
+local function lasTuyas(ancla, modo, faccion, nivel, tuyas, fuera)
 	local out = {}
 	for _, x in ipairs(tuyas) do
-		if x.pm.listo and cerca(ancla, x.punto) or not x.pm.listo and entra(x.pm, ancla, modo, faccion, nivel) then out[#out + 1] = x.pm end
+		if x.pm.listo and cerca(ancla, x.punto, modo) and x.punto.map ~= fuera or not x.pm.listo and entra(x.pm, ancla, modo, faccion, nivel, fuera) then out[#out + 1] = x.pm end
 	end
 	return out
 end
 
 -- A qué te arriesgas, de verdad: lo que traen las misiones elegidas.
 local function riesgosDe(partes, nivel, faccion)
-	local r = { elite = 0, alto = 0, disputada = false, ajena = false }
+	local r = { elite = 0, alto = 0, caidas = 0, disputada = false, ajena = false }
 	for _, pm in ipairs(partes) do
+		if not pm.listo and caiste(pm.q.id, pm) then r.caidas = r.caidas + 1 end
 		if pm.grupo then r.elite = r.elite + 1 end
 		if not pm.listo and M.num(pm.q.level, 0) >= nivel + Pt.ALTO then r.alto = r.alto + 1 end
 		local function mirar(p)
@@ -212,12 +231,13 @@ local function zonaDe(partes)
 	return mejor
 end
 
-function Td.Armar(ceder)
+-- op (1.9.4): { modo = "tranquilo", fuera = mapa } en vez de lo que elegiste
+function Td.Armar(ceder, op)
 	local desde = M.Aqui()
 	if not desde then return { porque = L["Aquí adentro no puedo: al salir te la armo."] } end
 	local ok, motivo = I.CodexListo()
 	if not ok then return { porque = I.TextoMotivo(motivo) } end
-	local p, modo = I.Jugador(), Pt.Modo()
+	local p, modo, fuera = I.Jugador(), op and op.modo or Pt.Modo(), op and op.fuera
 	local nivel, faccion, meta = p.level, p.faction, Td.Meta()
 	if not meta then return { porque = L["Ya tienes el nivel más alto."] } end
 	local cuantas, cupo = Td.CUANTAS[modo], M.Cupo()
@@ -225,7 +245,7 @@ function Td.Armar(ceder)
 	local listas = Vt.Listas() or {}
 	ceder()
 	local tuyas = loTuyo(desde, modo, faccion, revisadas, listas)
-	local zonas = zonasDe(nivel, modo, faccion, cuantas, tuyas, cupo) -- (con el registro lleno, solo lo que traes)
+	local zonas = zonasDe(nivel, modo, faccion, cuantas, tuyas, cupo, fuera) -- (con el registro lleno, solo lo que traes)
 	ceder()
 	local AD = rawget(_G, "AlfaDatos")
 	local mejor
@@ -233,15 +253,18 @@ function Td.Armar(ceder)
 		local z = zonas[k]
 		local ancla = z.lista[1] and z.lista[1].c.punto or z.tuyas[1].punto
 		local partes, misiones = {}, {}
-		local paradas, xp, nuevas = 0, 0, 0
-		for _, pm in ipairs(lasTuyas(ancla, modo, faccion, nivel, tuyas)) do
-			if #partes < cuantas and not misiones[pm.q.id] and paradas + paradasDe(pm) <= Td.PARADAS then
-				partes[#partes + 1] = pm
-				misiones[pm.q.id] = true
-				paradas, xp = paradas + paradasDe(pm), xp + M.num(M.XPMision(pm.q.id), 0)
-			end
+		local paradas, xp, nuevas, luego = 0, 0, 0, {}
+		-- llevas: ya está en tu registro
+		local function meter(pm, llevas)
+			if #partes >= cuantas or misiones[pm.q.id] ~= nil or paradas + paradasDe(pm) > Td.PARADAS or (not llevas and nuevas >= cupo) then return end
+			partes[#partes + 1] = pm
+			misiones[pm.q.id] = llevas
+			paradas, xp, nuevas = paradas + paradasDe(pm), xp + completa(pm), nuevas + (llevas and 0 or 1)
 		end
-		local lista = conVecinas(z, zonas, ancla)
+		for _, pm in ipairs(lasTuyas(ancla, modo, faccion, nivel, tuyas, fuera)) do
+			if not pm.listo and caiste(pm.q.id, pm) then luego[#luego + 1] = { pm, true } else meter(pm, true) end
+		end
+		local lista = conVecinas(z, zonas, ancla, modo)
 		for i = 1, min(Td.MIRAR, #lista) do
 			if #partes >= cuantas or nuevas >= cupo or xp >= meta.falta then break end
 			local c = lista[i].c
@@ -250,13 +273,13 @@ function Td.Armar(ceder)
 			-- (sin saber qué pide, y se entrega ahí mismo: no se sabe qué hacer)
 			if pm then pm.q = q end
 			if pm and pm.aceptar and pm.dador and (#pm.objetivos > 0 or pm.fin.id ~= pm.dador.id)
-				and entra(pm, ancla, modo, faccion, nivel) and paradas + paradasDe(pm) <= Td.PARADAS then
-				partes[#partes + 1] = pm
-				misiones[c.qid] = false
-				paradas, xp, nuevas = paradas + paradasDe(pm), xp + (c.xp or 0), nuevas + 1
+				and entra(pm, ancla, modo, faccion, nivel, fuera) then
+				if caiste(c.qid, pm) then luego[#luego + 1] = { pm, false } else meter(pm, false) end
 			end
 			ceder()
 		end
+		-- 1.9.4 (6): donde ya caíste seguido, solo si queda lugar
+		for _, x in ipairs(luego) do if xp < meta.falta then meter(x[1], x[2]) end end
 		if #partes > 0 and (not mejor or #partes > #mejor.partes) then mejor = { partes = partes, misiones = misiones } end
 		if mejor and #mejor.partes >= Td.POCAS then break end
 	end
@@ -267,8 +290,9 @@ function Td.Armar(ceder)
 	end
 	local pasos, _, calc = Cr.EnOrden(mejor.partes, desde, ceder, { cupo = cupo })
 	if #pasos == 0 then return { porque = L["No encontré misiones de tu nivel a la mano. Prueba en otra zona."] } end
+	local total, entregar, enemigos = M.Rinde.XP(mejor.partes)
 	return { pasos = pasos, misiones = mejor.misiones, fuera = {}, aparte = {}, claves = { cerca = true }, destinos = H._.destinosDe(pasos),
-		sinMedir = calc.sinMedir, seg = calc.segundos, n = #mejor.partes, mapa = zonaDe(mejor.partes), xp = M.Rinde.XP(mejor.partes) or 0,
+		sinMedir = calc.sinMedir, seg = calc.segundos, n = #mejor.partes, mapa = zonaDe(mejor.partes), xp = total or 0, entregar = entregar, enemigos = enemigos,
 		riesgos = riesgosDe(mejor.partes, nivel, faccion), partes = mejor.partes, nombre = L["Tu tanda"],
 		tanda = { desde = meta.desde, hasta = meta.hasta, modo = modo } }
 end
@@ -278,10 +302,11 @@ end
 ---------------------------------------------------------------------------
 local hecha = nil      -- { firma, res, desde }
 local pensando = nil   -- la firma de la que se piensa
-local empezar = nil    -- { modo, t }: tocaste el botón antes de que estuviera
+local empezar = nil    -- { modo, t, op }: tocaste el botón antes de que estuviera (op: «Otra zona»)
 local sinDatos = false -- «Para ti» no pudo leer los datos del mundo
 
-local function firma() return tostring(Pt.Cuenta()) .. "|" .. Pt.Modo() .. "|" .. I.Jugador().level end
+local function firma() return tostring(Pt.Cuenta()) .. "|" .. Pt.Modo() .. "|" .. I.Jugador().level
+	.. "|" .. (M.Muertes and M.Muertes.Revision() or 0) end -- (1.9.4: caíste: lo que conviene pudo cambiar)
 
 -- La que vale ahora: de la misma cuenta, el mismo peligro y el mismo nivel, y pensada desde por aquí.
 local function vigente()
@@ -294,7 +319,7 @@ end
 -- ¿Se sigue esperando la que pediste? (con otro peligro, o mucho después, ya no se abre sola)
 local function esperada()
 	local e = empezar
-	return e and e.modo == Pt.Modo() and GetTime() - e.t < Td.ESPERA or false
+	return e and (e.op or e.modo == Pt.Modo()) and GetTime() - e.t < Td.ESPERA or false
 end
 
 local function enMarcha()
@@ -304,13 +329,35 @@ end
 
 local function salir(res)
 	H._.instalarLuego(res, function(ok, por)
-		if not ok then H._.alFallar(por) end
+		if not ok then H._.alFallar(por)
+		elseif N.MedidaVersion then N.MedidaVersion.Sumar("te") end -- (1.9.4: tandas empezadas, tools/leer_juego.py)
 		hecha = nil -- (la siguiente se piensa desde donde acabes)
 		avisar()
 	end)
 end
 
+-- 1.9.4 (6): la de «Otra zona»: se arma aparte y se abre sola (fue tu clic); si no hay nada tranquilo, la guía de tu nivel.
+local function salidaDeSiempre() if type(N.SalidaPeligro) == "function" then N.SalidaPeligro() end end
+local function pedirOtra()
+	local op = empezar.op
+	T.Lanzar("hacer:tanda", function(ceder) return Td.Armar(ceder, op) end, function(res)
+		pensando, empezar = nil, nil
+		if res and res.pasos then salir(res) else salidaDeSiempre() end
+		avisar()
+	end)
+end
+function Td.OtraZona(mapa)
+	local aqui = M.Aqui()
+	if enCombate() or not aqui or not Td.Meta() or sinDatos then return false end
+	empezar = { modo = "tranquilo", t = GetTime(), op = { modo = "tranquilo", fuera = tonumber(mapa) or aqui.map } }
+	if Pt.Estado() == "listo" then pedirOtra() else Pt.Pedir() end
+	return true
+end
+AlfaRuta.OtraZona = Td.OtraZona
+function Td.Esperando() return esperada() end
+
 function Td.Pedir()
+	if esperada() and empezar.op then return end -- (se está armando la que pediste)
 	if enCombate() then N.FueraDeCombate("rutas.tanda", avisar) return end -- (la página a la vista la vuelve a pedir)
 	if enMarcha() or Pt.Estado() ~= "listo" or not Td.Meta() then return end
 	local f, desde = firma(), M.Aqui()
@@ -353,9 +400,12 @@ M.Escuchar("PARATI", function()
 	if e == "datos" then sinDatos = true elseif e == "listo" then sinDatos = false end
 	if not empezar then return end
 	if not esperada() then empezar = nil
-	elseif e == "listo" then Td.Pedir()
+	elseif e == "listo" then
+		if not empezar.op then Td.Pedir() elseif not T.Corriendo("hacer:tanda") then pedirOtra() end
 	elseif e == "datos" or e == "lugar" then
+		local otra = empezar.op
 		empezar = nil
+		if otra then return salidaDeSiempre() end
 		H._.alFallar(Td.Estado().texto)
 	end
 end)
@@ -370,6 +420,7 @@ function Td.TextoRiesgo(r)
 	local l = {}
 	if r.elite > 0 then l[#l + 1] = M.Plural(r.elite, L["%d misión de élite o de grupo"], L["%d misiones de élite o de grupo"]) end
 	if r.alto > 0 then l[#l + 1] = M.Plural(r.alto, L["%d misión de nivel alto"], L["%d misiones de nivel alto"]) end
+	if (r.caidas or 0) > 0 then l[#l + 1] = M.Plural(r.caidas, L["%d misión donde ya caíste"], L["%d misiones donde ya caíste"]) end
 	if r.ajena then l[#l + 1] = L["territorio del otro bando"] end
 	if r.disputada then l[#l + 1] = L["zona disputada, puede haber jugadores del otro bando"] end
 	if #l == 0 then return L["Sin élites, sin nivel alto y fuera de zonas disputadas."] end
@@ -393,13 +444,17 @@ function Td.Estado()
 		return { estado = "pensando", titulo = titulo, texto = enCombate() and L["En plena pelea no busco nada: en cuanto termines, te digo."] or L["Escogiendo tus misiones…"] }
 	end
 	if not res.pasos then return { estado = "nada", titulo = titulo, texto = res.porque } end
+	local cuantas, zona = M.Plural(res.n, L["%d misión"], L["%d misiones"]), M.Zona(res.mapa) or L["tu zona"]
+	local xp = M.Rinde.Texto(res.xp, res.entregar, res.enemigos)
 	return { estado = "lista", titulo = titulo, riesgo = Td.TextoRiesgo(res.riesgos),
-		texto = format(L["%s en %s: %s XP al entregarlas, unos %s."], M.Plural(res.n, L["%d misión"], L["%d misiones"]),
-			M.Zona(res.mapa) or L["tu zona"], M.Miles(res.xp), M.Minutos(res.seg)) }
+		corto = format(xp and L["%s en %s: unos %s XP, unos %s"] or L["%s en %s: %s XP, unos %s"], cuantas, zona, M.Miles(res.xp), M.Minutos(res.seg)),
+		texto = xp and format(L["%s en %s, unos %s."], cuantas, zona, M.Minutos(res.seg)) .. " " .. xp or format(L["%s en %s: %s XP al entregarlas, unos %s."], cuantas, zona, M.Miles(res.xp), M.Minutos(res.seg)) }
 end
 
-function Td.AlAcabar()
+function Td.AlAcabar(fue)
+	if N.MedidaVersion then N.MedidaVersion.Sumar("ta") end
 	local meta = Td.Meta()
-	M.Aviso(L["¡Listo! Acabaste tu tanda"], meta and format(L["Del nivel %d al %d: te faltan %s XP"], meta.desde, meta.hasta, M.Miles(meta.falta)) or nil,
+	local falta = meta and format(L["Del nivel %d al %d: te faltan %s XP"], meta.desde, meta.hasta, M.Miles(meta.falta)) or nil
+	M.Aviso(L["¡Listo! Acabaste tu tanda"], fue and (falta and fue .. "\n" .. falta or fue) or falta,
 		{ lobo = "aullando", tono = "exito", accion = meta and { texto = L["Ver la siguiente"], alClic = Pt.AbrirNivel } or nil })
 end

@@ -113,6 +113,8 @@ local function terminar()
 	if not l then return end
 	l[#l + 1] = (x.montado > x.esperado / 2 and "montado" or "pie") .. "," .. floor(x.esperado + 0.5) .. ","
 		.. floor(x.dicho + 0.5) .. "," .. floor(x.real + 0.5)
+	-- (1.9.4: el resumen por versión, Alfa_Nucleo/MedidaVersion.lua)
+	if Cu.AlTerminar then B.Intentar("flecha.cumple", Cu.AlTerminar, x.dicho, x.real) end
 	while #l > TOPE do remove(l, 1) end
 	factores = nil
 end

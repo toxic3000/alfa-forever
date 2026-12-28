@@ -51,6 +51,10 @@
 --       nivel + 1, sin élites ni grupo, nada en tierra del otro bando, y lo de zona disputada al final (desde el 25-30
 --       casi todas lo son: sin ellas la lista se quedaba vacía). Arriesgado: primero lo de más nivel que el tuyo, y lo
 --       de élite o de grupo en su lugar, no al final.
+--   1.9.4 (2): la experiencia de una candidata es la completa (M.Rinde.Completa: entregarla y lo que matas para hacerla;
+--       cand.entregar y cand.enemigos, por separado). En grupo cambia, así que entrar o salir de uno la vuelve a calcular.
+--   1.9.4 (6): fila.caidas = "mision" | "lugar": ya caíste seguido haciéndola, o donde se hace (Muertes.lua, Mu.Evitar):
+--       va al final hasta que subas de nivel o vayas en grupo.
 --   Pt.Medidas() -> { calculos, pedidos, lecturas }     Pt.Olvidar() (el banco)
 --   aviso interno M.Avisar("PARATI"): hay algo nuevo que pintar.
 
@@ -115,6 +119,15 @@ for _, ev in ipairs({ "QUEST_ACCEPTED", "QUEST_TURNED_IN", "QUEST_REMOVED", "PLA
 	N.Evento(ev, cambio)
 end
 N.Escuchar("ALFA_DATOS_LISTOS", cambio)
+do -- 1.9.4 (2)
+	local en
+	N.Evento("GROUP_ROSTER_UPDATE", function()
+		local Ri = M.Rinde
+		local si = Ri and Ri.EnGrupo() or false
+		if en == nil then en = res and res.grupo or false end
+		if si ~= en then en = si cambio() end
+	end)
+end
 
 -- 1.9.3: cuánto peligro quieres (de fábrica, equilibrado: no se guarda)
 function Pt.Modo()
@@ -293,13 +306,13 @@ function Pt.Bando(mapa)
 	return nil
 end
 
--- El peligro de una misión: { elite, grupo, alto = N } | nil, el mapa donde se hace (si se sabe)
+-- El peligro de una misión: { elite, grupo, alto = N } | nil, el lugar donde se hace (si se sabe)
 local function peligroDe(e, punto, desde, nivel, ceder)
 	local pe, donde = {}, nil
 	if I.Mazmorra(e.id) then pe.grupo = true
 	else
 		local lugar, grupo, dentro = I.Objetivo(e, desde, ceder)
-		donde = type(lugar) == "table" and lugar.map or nil
+		donde = type(lugar) == "table" and lugar.map and lugar or nil -- (1.9.4: el punto, no solo su mapa)
 		if grupo then pe.elite = true end
 		-- (lo que pide está dentro de una instancia que no es mazmorra: un campo de batalla, con otros)
 		if dentro then pe.grupo = true end
@@ -360,7 +373,7 @@ local function previasEnCalma(c, desde, nivel, faccion, ceder)
 		if not q or M.num(q.level, 0) > nivel + Pt.TECHO.tranquilo then return false end
 		local pe, donde = peligroDe({ id = id, lvl = q.level }, nil, desde, nivel, ceder)
 		ceder()
-		if pe or donde and ajena(Pt.Bando(donde), faccion) then return false end
+		if pe or donde and ajena(Pt.Bando(donde.map), faccion) then return false end
 	end
 	return true
 end
@@ -371,9 +384,10 @@ local function rematar(lista, desde, nivel, ceder, ordenar, modo, faccion) -- (m
 		if ofrece(f) then
 			local c = f.cand
 			local donde
-			f.peligro, donde = peligroDe({ id = f.qid, lvl = f.nivelMision or c.nivel }, c.punto, desde, nivel, ceder)
+			f.peligro, f.lugar = peligroDe({ id = f.qid, lvl = f.nivelMision or c.nivel }, c.punto, desde, nivel, ceder)
 			ceder()
 			-- (1.9.3: tranquilo: ni élite, ni grupo, ni nivel alto, ni ir a hacerla a tierra ajena; su lugar es de otra)
+			donde = f.lugar and f.lugar.map
 			f.donde = donde
 			if modo ~= "tranquilo" or not (f.peligro or donde and ajena(Pt.Bando(donde), faccion)) and previasEnCalma(c, desde, nivel, faccion, ceder) then out[#out + 1] = f end
 		end
@@ -430,8 +444,9 @@ local function armar(idx, ceder)
 				if vale then
 					local punto = inicioDe(e, que, d, desde, p)
 					if punto and punto.map then
+						local x = M.Rinde.Completa(q, nil, { nivel = nivel, entregar = I.XPPara(e, nivel) }) -- (1.9.4)
 						local c = { qid = q, nivel = e.lvl, min = e.min, que = que, previas = previas, falta = falta,
-							gris = esGris, punto = punto, seg = I.Viaje(desde, punto), xp = I.XPPara(e, nivel),
+							gris = esGris, punto = punto, seg = I.Viaje(desde, punto), xp = x.total, entregar = x.entregar, enemigos = x.enemigos,
 							oro = I.Oro(e, false), esf = I.Esfuerzo(e), premio = premio, e = e,
 							lista = previas > 0 and previas <= Pt.PREVIAS_NIVEL and { d.previas[1], d.previas[2] } or nil }
 						cands[#cands + 1] = c
@@ -572,7 +587,7 @@ local function armar(idx, ceder)
 		return a.qid < b.qid
 	end)
 	filasCad = rematar(filasCad, desde, nivel, ceder)
-	return { cands = cands, porId = porId, nivel = nivel, desde = desde, faccion = p.faction, modo = modo,
+	return { cands = cands, porId = porId, nivel = nivel, grupo = M.Rinde.EnGrupo(), desde = desde, faccion = p.faction, modo = modo,
 		filtros = { nivel = filasNivel, objetos = filasObj, cadenas = filasCad } }
 end
 
@@ -756,6 +771,20 @@ local function calmaPrimero(l)
 	return calma
 end
 
+-- 1.9.4 (6): donde ya caíste seguido, al final (lo demás conserva su orden).
+local function caidasAlFinal(l)
+	local Mu = M.Muertes
+	if not (Mu and Mu.Evitar) then return l end
+	local bien, mal = {}, {}
+	for _, f in ipairs(l) do
+		f.caidas = Mu.Evitar(f.qid, f.lugar and { f.lugar } or nil)
+		if f.caidas then mal[#mal + 1] = f else bien[#bien + 1] = f end
+	end
+	if #mal == 0 then return l end
+	for _, f in ipairs(mal) do bien[#bien + 1] = f end
+	return bien
+end
+
 -- 1.9.3: acabas de elegir Tranquilo y la lista aún es la de antes (en pelea o en una mazmorra no se rehace): lo que ya
 -- se sabe que no es tranquilo no se enseña mientras tanto.
 local function delModo(filtro, f)
@@ -796,7 +825,7 @@ function Pt.Lista(filtro)
 	end
 	resto = zonaPrimero(resto)
 	if filtro == "nivel" and Pt.Modo() == "tranquilo" then resto = calmaPrimero(resto) end
-	for _, f in ipairs(resto) do out[#out + 1] = conSuHora(f) end
+	for _, f in ipairs(caidasAlFinal(resto)) do out[#out + 1] = conSuHora(f) end
 	return out, Pt.Estado()
 end
 

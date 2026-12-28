@@ -73,9 +73,13 @@ PorVer.lua
 Confirmar190.lua
 PedirGrupo.lua
 Uso.lua
+# 1.9.4: un resumen chico de cada version (tools/leer_juego.py)
+MedidaVersion.lua
 Pista.lua
 # 1.7.7: sondas de solo lectura (las barras de accion, T3 y T9)
 SondasJuego.lua
+# 1.9.4: preguntas calladas al juego (/alfa confirmar)
+Sondas194.lua
 Sistema.lua
 # 1.8.4: una sola lectura de las bolsas
 Bolsas.lua

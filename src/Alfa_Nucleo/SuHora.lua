@@ -28,6 +28,10 @@
 --   { v = 1, dias = { ["aaaammdd"] = { [actividad] = { s, x, c } } },     los últimos Sh.DIAS días
 --            zonas = { [zona] = { t, [actividad] = { s, x, c } } } }      las Sh.ZONAS zonas más recientes
 --   s = segundos, x = experiencia, c = cobre; zona = el uiMapID ("1436") o "i<id de instancia>" dentro.
+--   1.9.4 (8): solo en los días, y solo lo que se vio desde la 1.9.4 (lo de antes se queda como está, sin repartir):
+--     viaje: vu, pi, ci = de esos segundos, los de vuelo, los de camino y los de caminar por una ciudad o posada (donde
+--            descansas); s - vu - pi - ci es lo de antes, sin separar.
+--     todas: xm = la experiencia de la que se sabe si traía descanso; d = de esa, lo que puso el descanso.
 --
 --   Sh.ACTIVIDADES = { "misiones", "mazmorra", "caza", "oficio", "viaje" }
 --   Sh.Ritmo(actividad[, zona]) -> r | nil
@@ -40,6 +44,8 @@
 --   Sh.Zonas(actividad[, campo]) -> { { zona, r }, ... }     sus zonas medidas, la mejor primero
 --   Sh.Reciente() -> r | nil              (1.9.1) tus últimos Sh.RECIENTE segundos activos (en memoria: con un /reload
 --       empieza otra vez); nil mientras no los juntas
+--   Sh.Viaje() -> { seg, vuelo, camino, ciudad, sinSeparar } (segundos) | nil   (1.9.4) en qué se fue el viaje de tus Sh.DIAS días
+--   Sh.Descanso() -> { xp, conDescanso, sinDescanso } | nil   (1.9.4) de la experiencia medida, la que puso el descanso
 --   Sh.Ahora() -> actividad | nil         lo que haces ahora (nil: quieto o en pausa)
 --   Sh.Senal(actividad)                   una seña a mano (un módulo que sabe algo que aquí no se ve)
 --   Sh.Tic()                              anota el rato (lo llama su reloj, «nucleo.suhora»; sirve al banco)
@@ -86,7 +92,7 @@ local ultimoHecho         -- la última vez que te moviste, peleaste, ganaste o 
 local lugar = {}          -- { c, x, y } del último rato
 local enPelea, enOficio = false, false
 local inst = { dentro = false, pvp = false, id = nil } -- lo que dijo la última pantalla de carga
-local pendiente = { x = 0, c = 0, venta = 0 }          -- lo ganado desde el último rato
+local pendiente = { x = 0, c = 0, venta = 0, d = 0 }   -- lo ganado desde el último rato (d: de la experiencia, lo del descanso)
 local recientes = {}      -- { { t, s, x, c } } los ratos activos de los últimos Sh.RECIENTE segundos
 local ultimo = {}         -- { act, zona, t } el último rato con actividad; ultimo.noViaje: el último que no fue viaje
 
@@ -129,13 +135,17 @@ local function podarZonas(d, menos)
 	end
 end
 
+local PARTE_VIAJE = { vuelo = "vu", camino = "pi", ciudad = "ci" }
 local function sumar(b, s, x, c)
 	b.s = (tonumber(b.s) or 0) + (s or 0)
 	b.x = (tonumber(b.x) or 0) + (x or 0)
 	b.c = (tonumber(b.c) or 0) + (c or 0)
 end
 
-local function anotar(act, zona, s, x, c)
+-- d: de esa experiencia, lo del descanso; parte: "vuelo" | "camino" | "ciudad" (solo el viaje)
+local function anotar(act, zona, s, x, c, d, parte)
+	local ds, k2 = d or 0, act == "viaje" and PARTE_VIAJE[parte] or nil
+	if N.MedidaVersion then N.MedidaVersion.Actividad(act, s, x, c, ds, k2) end
 	local d = db()
 	local k = hoy()
 	local dia = d.dias[k]
@@ -145,7 +155,13 @@ local function anotar(act, zona, s, x, c)
 		podarDias(d)
 	end
 	if type(dia[act]) ~= "table" then dia[act] = {} end
-	sumar(dia[act], s, x, c)
+	local b = dia[act]
+	sumar(b, s, x, c)
+	if x > 0 then
+		b.xm = (tonumber(b.xm) or 0) + x
+		b.d = (tonumber(b.d) or 0) + min(x, ds)
+	end
+	if k2 and s > 0 then b[k2] = (tonumber(b[k2]) or 0) + s end
 	if zona then
 		local z = d.zonas[zona]
 		if type(z) ~= "table" then
@@ -241,6 +257,13 @@ end
 
 function Sh.Ahora() return actividad(ahora()) end
 
+-- 1.9.4 (8): de qué fue este rato de viaje. Descansar (IsResting) es estar en una ciudad o en una posada.
+local function parteViaje()
+	if N.SiJuego(juego("UnitOnTaxi"), "player") then return "vuelo" end
+	if N.SiJuego(juego("IsResting")) then return "ciudad" end
+	return "camino"
+end
+
 ---------------------------------------------------------------------------
 -- El rato
 ---------------------------------------------------------------------------
@@ -259,9 +282,9 @@ function Sh.Tic()
 	local dt = floor(min(t - antes, Sh.TOPE_RATO) + 0.5)
 	local act = actividad(t, movido)
 	local zona = zonaAhora()
-	local x, c, venta = pendiente.x, pendiente.c, pendiente.venta
-	pendiente.x, pendiente.c, pendiente.venta = 0, 0, 0
-	if act and dt > 0 then anotar(act, zona, dt, 0, 0) end
+	local x, c, venta, desc = pendiente.x, pendiente.c, pendiente.venta, pendiente.d
+	pendiente.x, pendiente.c, pendiente.venta, pendiente.d = 0, 0, 0, 0
+	if act and dt > 0 then anotar(act, zona, dt, 0, 0, 0, act == "viaje" and parteViaje() or nil) end
 	if act or x > 0 or c + venta > 0 then
 		recientes[#recientes + 1] = { t = t, s = act and dt or 0, x = x, c = c + venta }
 		local suma = 0
@@ -275,7 +298,7 @@ function Sh.Tic()
 	local reciente = ultimo.act and t - (ultimo.t or -1e9) <= Sh.TRAS
 	local para, paraZona = act, zona
 	if not para and reciente then para, paraZona = ultimo.act, ultimo.zona end
-	if para and (x > 0 or c > 0) then anotar(para, paraZona, 0, x, c) end
+	if para and (x > 0 or c > 0) then anotar(para, paraZona, 0, x, c, desc) end
 	if venta > 0 then
 		local v = ultimo.noViaje
 		if v and t - (v.t or -1e9) <= Sh.TRAS then anotar(v.act, v.zona, 0, 0, venta)
@@ -347,6 +370,34 @@ function Sh.RitmoTotal()
 		if r then sumar(suma, r.seg, r.xp, r.cobre) end
 	end
 	return ritmoDe(suma)
+end
+
+-- 1.9.4 (8): en qué se fue el viaje y cuánta experiencia puso el descanso (de los días guardados).
+function Sh.Viaje()
+	local r = { seg = 0, vuelo = 0, camino = 0, ciudad = 0 }
+	for _, dia in pairs(db().dias) do
+		local b = type(dia) == "table" and dia.viaje
+		if type(b) == "table" then
+			r.seg = r.seg + (tonumber(b.s) or 0)
+			for nombre, k in pairs(PARTE_VIAJE) do r[nombre] = r[nombre] + (tonumber(b[k]) or 0) end
+		end
+	end
+	if r.seg <= 0 then return nil end
+	r.sinSeparar = max(0, r.seg - r.vuelo - r.camino - r.ciudad)
+	return r
+end
+
+function Sh.Descanso()
+	local xp, d = 0, 0
+	for _, dia in pairs(db().dias) do
+		for _, a in ipairs(Sh.ACTIVIDADES) do
+			local b = type(dia) == "table" and dia[a]
+			if type(b) == "table" then xp, d = xp + (tonumber(b.xm) or 0), d + (tonumber(b.d) or 0) end
+		end
+	end
+	if xp <= 0 then return nil end
+	d = min(xp, d)
+	return { xp = xp, conDescanso = d, sinDescanso = xp - d }
 end
 
 -- 1.9.1 (28): cómo te va ahora mismo.
@@ -440,7 +491,7 @@ function Sh.Olvidar()
 	for k in pairs(recientes) do recientes[k] = nil end
 	ultimoTic, ultimoHecho, enPelea, enOficio = nil, nil, false, false
 	lugar.c, lugar.x, lugar.y = nil, nil, nil
-	pendiente.x, pendiente.c, pendiente.venta = 0, 0, 0
+	pendiente.x, pendiente.c, pendiente.venta, pendiente.d = 0, 0, 0, 0
 	leerInstancia()
 end
 
@@ -450,11 +501,16 @@ Sh._ = { pendiente = pendiente, inst = inst, actividad = actividad }
 ---------------------------------------------------------------------------
 -- Lo que escucha
 ---------------------------------------------------------------------------
-N.Escuchar("ALFA_XP", function(d)
+N.Escuchar("ALFA_XP", function(d, bono)
 	d = tonumber(d)
 	if not d or d <= 0 then return end
 	pendiente.x = pendiente.x + d
+	pendiente.d = pendiente.d + (tonumber(bono) or 0)
 	ultimoHecho = ahora()
+end)
+-- (el juego a veces baja tu descanso un momento después de darte la experiencia: Experiencia.lua lo dice aparte)
+N.Escuchar("ALFA_XP_DESCANSO", function(extra)
+	if pendiente.x > 0 then pendiente.d = min(pendiente.x, pendiente.d + (tonumber(extra) or 0)) end
 end)
 N.Escuchar("ALFA_ORO", function(d, origen)
 	d = tonumber(d)

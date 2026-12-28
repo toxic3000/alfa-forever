@@ -72,6 +72,7 @@ local function banco(enVivo)
 	end
 	return out
 end
+Pm.Banco = banco -- (1.9.4: BancoOro.lua)
 
 function Pm.Lista(enVivo)
 	local q = Q()

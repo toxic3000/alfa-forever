@@ -38,7 +38,11 @@ PASO("P1: cada cambio cae en su parte", function()
   FIRE_EVENT("MERCHANT_SHOW") cambia(700) cambia(-200) FIRE_EVENT("MERCHANT_CLOSED") TIEMPO(3)
   -- la subasta: tomas del buzón la carta de una venta (5 de oro) y 10 de oro de tu otro personaje
   FIRE_EVENT("MAIL_SHOW")
-  Co.AnotarMovimiento("v", "Hierro", 5, 50000, 2772) -- (la pista dice 5 de oro)
+  -- (1.9.4: la espera la da la carta, no lo anotado en «Tu semana»: puja 52 000, comisión 2 000)
+  GetInboxNumItems = function() return 1, 1 end
+  GetInboxHeaderInfo = function() return nil, nil, "Subasta", "Venta", 50000, 0, 30, 0 end
+  GetInboxInvoiceInfo = function() return "seller", "Hierro", "x", 52000, 52000, 0, 2000, 0, 0, 0, 5 end
+  Co.RevisarCarta(1)
   cambia(50000)
   cambia(100000)
   FIRE_EVENT("MAIL_CLOSED") TIEMPO(5)
@@ -61,7 +65,9 @@ PASO("P2: lo explicado es todo (la subasta y el correo dentro)", function()
   for _, v in pairs(e.gana or {}) do suma = suma + v end
   local sale = 0
   for _, v in pairs(e.gasta or {}) do sale = sale + v end
-  REVISA(suma == e.ganado + e.correo, format("las partes que entraron suman %d y el oro que entró es %d", suma, e.ganado + e.correo))
+  -- (1.9.4: lo de tus ventas va en `subasta`, ya no dentro de `correo`)
+  local entro = e.ganado + e.correo + (e.subasta or 0)
+  REVISA(suma == entro, format("las partes que entraron suman %d y el oro que entró es %d", suma, entro))
   REVISA(sale == e.gastado, format("las partes que salieron suman %d y se gastó %d", sale, e.gastado))
   local explicado, todo = S.OroExplicado(e)
   print(format("MEDIDA OROEXPLICADO %d de %d (%d%%)", explicado, todo, todo > 0 and math.floor(explicado / todo * 100) or 0))

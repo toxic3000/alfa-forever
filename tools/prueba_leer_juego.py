@@ -12,6 +12,7 @@ from __future__ import annotations
 
 import datetime
 import pathlib
+import re
 import shutil
 import sys
 import tempfile
@@ -271,6 +272,66 @@ def correr() -> tuple[list, int]:
         t = "\n".join(lj.parte_errores({"errores": {"silencio": dict(enumerate(sil, 1))}}, "1.7.9", False))  # (lista de Lua: claves 1..n)
         caso("dato que no se guarda: cuenta 1 falla", "CON LA 1.7.9: 1 falla que Alfa atrapó sola." in t, t)
         caso("testigo de guardado: cuenta 1 aviso del sistema", "CON LA 1.7.9: 1 aviso del sistema." in t, t)
+
+        # 1.9.4 (8): esta versión contra la anterior, con lo que guarda Alfa_Nucleo/MedidaVersion.lua.
+        act = {"misiones": {"s": 7200, "x": 40000, "c": 20000}, "caza": {"s": 3600, "x": 9000, "c": 0},
+               "viaje": {"s": 3600, "x": 0, "c": 0, "vu": 1800, "pi": 1500, "ci": 300}}
+        nueva = {"n": 3, "s": 4 * 3600, "act": act, "xm": 49000, "d": 12250, "ca": 2, "ti": 8, "tm": 71, "me": 80 * 1024, "mc": 10 * 1024,
+                 "fl": [10, 30, 20], "as": 9, "at": 4, "te": 3, "ta": 2, "sb": 12000}
+        vieja = {"n": 5, "s": 5 * 3600, "re": True, "act": {"misiones": {"s": 3600, "x": 10000, "c": 0}}, "caS": 7200, "ca": 4}
+        corta = {"n": 1, "s": 1800, "act": {}}
+
+        def fila(texto, que):
+            return next((x for x in texto.splitlines() if x.strip().startswith(que)), "")
+        t, ok = leer(*escribir("versiones", {"medidas": {"versiones": {"1.9.9": vieja, "1.9.10": nueva, "1.9.1": corta}}}))
+        caso("versiones: compara la 1.9.10 con la 1.9.9, no con la 1.9.1", re.search(r"1\.9\.10 +1\.9\.9$", t, re.M) is not None, t)
+        for que, dichos in (("en misiones", ("20 000", "10 000")), ("Experiencia que puso", ("25 %", "sin datos")), ("Tiempo en viaje", ("25 %",)),
+                            ("de ese viaje", ("vuelo 50 %, camino 42 %, ciudad 8 %",)), ("Caídas por hora", ("0.5 (2)", "2.0 (4)")),
+                            ("Tirones por hora", ("2.0; el peor, 71 ms",)), ("Error de la flecha", ("20 % en 3 caminatas", "sin datos")),
+                            ("Avisos tocados", ("4 de 9", "sin datos")), ("Tandas", ("2 acabadas de 3", "sin datos")), ("en mazmorra", ("sin datos",))):
+            caso(f"versiones: {que}", all(d in fila(t, que) for d in dichos), fila(t, que))
+        caso("versiones: con horas de sobra no pide jugar más", "hacen falta 3 h" not in t, t)
+        t, ok = leer(*escribir("versionCorta", {"medidas": {"versiones": {"1.9.9": vieja, "1.9.10": corta}}}))
+        caso("versiones: con media hora dice que falta jugar", "FALTA JUGAR: con la 1.9.10 hay 30 min y hacen falta 3 h" in t, t)
+        caso("versiones: sin caídas son cero, no «sin datos»", "0.0 (0)" in fila(t, "Caídas por hora"), fila(t, "Caídas por hora"))
+        # ...y con lo de antes de la 1.9.4: se rearma con las entradas, los días y las caídas, sin repartir un día de dos versiones
+        hoy = datetime.datetime.now().replace(hour=12, minute=0, second=0, microsecond=0)
+        dia = lambda n: hoy - datetime.timedelta(days=n)  # noqa: E731
+        ent = lambda v, t, h: {"v": v, "f": t.strftime("%d/%m %H:%M"), "sesion": h * 3600, "tirones": [{"ms": 60}]}  # noqa: E731
+        antes_de = {"medidas": {"entradas": [ent("1.9.0", dia(4), 1), ent("1.9.1", dia(3), 4), ent("1.9.0", dia(2), 1), ent("1.9.1", dia(2), 1)]}}
+        pj = {"suhora": {"dias": {dia(4).strftime("%Y%m%d"): {"caza": {"s": 1800, "x": 2000, "c": 0}},
+                                  dia(3).strftime("%Y%m%d"): {"caza": {"s": 3600, "x": 9000, "c": 0}},
+                                  dia(2).strftime("%Y%m%d"): {"caza": {"s": 3600, "x": 999999, "c": 0}}}},
+              "combate": {"caidas": {"l": [{"t": int((dia(3) + datetime.timedelta(minutes=9)).timestamp())}, {"t": int(dia(6).timestamp())}]}}}
+        t, ok = leer(*escribir("versionesViejas", antes_de, pj=pj))
+        caso("versiones viejas: las rearma y lo dice", ok is True and "se rearmó con sus últimas entradas" in t, t)
+        caso("versiones viejas: la caza, sin el día de dos versiones", all(x in fila(t, "en caza") for x in ("9 000", "4 000")), fila(t, "en caza"))
+        caso("versiones viejas: las caídas de sus horas", all(x in fila(t, "Caídas por hora") for x in ("0.2 (1)", "0.0 (0)")), fila(t, "Caídas por hora"))
+        caso("versiones viejas: la 1.9.0 tiene poco", "FALTA JUGAR: con la 1.9.0 hay 2 h" in t, t)
+        t, ok = leer(*escribir("versionesRaras", {"medidas": {"versiones": {"1.9.4": 3, "x": {}, "1.9.5": {"s": "a", "n": 1, "act": [1], "fl": "z"}}}}))
+        caso("versiones con otra forma: no truena", ok is True and "No se pudo leer" not in t, t)
+
+        # 1.9.4 (9): las preguntas calladas al juego (Alfa_Nucleo/Sondas194.lua).
+        s194 = {"v": "1.9.4", "vida": {"fuera": {"UnitHealth": {"l": 6}}, "pelea": {"UnitHealth": {"s": 5, "l": 1}}}, "curva": {"a": 5, "l": 6},
+                "actitud": {"forma": {"l": 5}, "otra": {"si": 1, "ira": 2, "no": 3}}, "chat": {"m": 40, "g": 7, "s": 2, "c": {"BuscarGrupo": {"m": 10, "g": 7}}},
+                "bolsa": "componentes"}
+        t, ok = leer(*escribir("s194", {"sondas": {"s194": s194}}))
+        for dicho in ("fuera de pelea, se leyó 6 de 6; en pelea, se leyó 1 de 6 (en secreto 5)", "el juego la aceptó 5 veces", "falta el ojo",
+                      "se leyó 5 de 5", "«se puede» 1, «falta ira» 2, «no se puede» 3", "7 de 40 mensajes (BuscarGrupo 7 de 10); 2 llegaron en secreto",
+                      "no dice si cabe una normal"):
+            caso(f"preguntas calladas: dice «{dicho}»", dicho in t, t)
+        t, ok = leer(*escribir("s194raro", {"sondas": {"s194": {"vida": 3, "curva": "x", "actitud": [1], "chat": {"c": 5}, "bolsa": 9}}}))
+        caso("preguntas calladas con otra forma: no truena", ok is True and "No se pudo leer" not in t, t)
+
+        # 1.9.4 (10): lo de la 1.9.3 que falta ver: su meta y el peligro que eligió.
+        t, ok = leer(*escribir("meta193", {"nucleo": {}}, pj={"rutas": {"tandaMeta": {"desde": 39, "hasta": 41}, "paratiPeligro": "arriesgado", "prometido": [
+            {"t": hora(12, 20), "que": "tanda", "nv": 39, "ps": 3000, "px": 24000, "s": 3600, "x": 30000, "c": 1, "p": 9, "mi": 6, "mh": 6, "h": True},
+            {"t": hora(12, 22), "que": "ruta", "nv": 39, "ps": 1200, "s": 600, "x": 500, "c": 0, "p": 4, "sl": 2, "mi": 3, "mh": 1, "h": False}, {"ps": "x"}, 4]}}))
+        for dicho in ("Lo que Alfa prometió en 2 rutas (1 acabada)", "tardó 1.20 veces lo prometido y dio 1.25 veces la experiencia",
+                      "tanda, nivel 39: prometió 50 min y 24 000 de experiencia; fueron 1 h 00 min y 30 000 de experiencia, 1 caída, 6 de 6 misiones.",
+                      "ruta, nivel 39: prometió 20 min; fueron 10 min y 500 de experiencia, 0 caídas, 1 de 3 misiones, saltó 2; la dejó antes."):
+            caso(f"lo prometido: dice «{dicho}»", dicho in t, t)
+        caso("la meta y el peligro de la 1.9.3", "Su meta: del nivel 39 al 41; peligro elegido: arriesgado." in t, t)
 
         for c in sorted((RAIZ / "tools" / "banco" / "cuentas").glob("*.lua")):
             t, ok = leer(c)
