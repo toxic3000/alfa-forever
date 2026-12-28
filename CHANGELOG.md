@@ -1,5 +1,19 @@
 # Cambios de Alfa
 
+## 1.9.4 — (título) (28/12/2026)
+
+(Una línea de qué trae.)
+
+**Español**
+
+*Arreglos de lo que viste en el juego*
+- 
+
+**English**
+
+*Fixes for what you saw in the game*
+- 
+
 ## 1.9.3 — Misiones a tu ritmo (28/12/2026)
 
 Los tramos de 10 niveles se hacían eternos. Ahora la guía va en tramos cortos y tú eliges cuánto peligro quieres.
