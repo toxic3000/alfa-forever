@@ -217,6 +217,10 @@ PASO("en la pelea el juego no bloquea nada y los botones siguen en su fila", fun
   end)
   -- …la guía cambia de nombre por uno de dos renglones…
   local largo = "Las Tierras Altas de Arathi, el peñasco de los ogros y lo que queda por hacer"
+  -- (1.9.3: en una guía de nivel el nombre sale de su tramo corto: aquí, sin él, el de la guía)
+  local Tr = Ru.Tramos or {}
+  local ahora = Tr.Ahora
+  Tr.Ahora = function() return nil end
   CON(G, { Titulo = function() return largo end }, function()
     pintar()
     REVISA(Rs.Piezas().cab.Titulo:GetText() == largo, "la escena no cambió el nombre")
@@ -228,6 +232,7 @@ PASO("en la pelea el juego no bloquea nada y los botones siguen en su fila", fun
     t0 = select(4, caja(F))
     pelear()
   end)
+  Tr.Ahora = ahora
   pintar()
   REVISA(revisar("en la pelea, de dos renglones a uno"), "la fila se subió y los botones no pueden")
   -- …la acabas y el paso cambia: lo siguiente es ir a entregarla, a 900 yd
