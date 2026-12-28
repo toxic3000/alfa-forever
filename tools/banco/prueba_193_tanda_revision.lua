@@ -49,6 +49,30 @@ PASO("R2: con el registro lleno, lo dice", function()
   Td.Olvidar()
 end)
 
+PASO("R12: lleno, y con objetivos sin lugar, sale lo que traes", function()
+  local cupo, revisar = Ru.Cupo, Ru.Cerrar.RevisarAhora
+  Ru.Cupo = function() return 0 end
+  local sin = {}
+  Ru.Cerrar.RevisarAhora = function(...)
+    local l = revisar(...)
+    for _, it in ipairs(l) do
+      if it.enLog and it.pm and not it.listo and it.pm.fin and it.pm.fin.map and #it.pm.objetivos > 0 then
+        it.pm.objetivos = { { t = "complete", quest = it.id } }
+        sin[it.id] = true
+      end
+    end
+    return l
+  end
+  Td.Olvidar()
+  REVISA(calcular(), "no terminó")
+  local res, n = Td.Hecha(), 0
+  for q in pairs(res and res.misiones or {}) do if sin[q] then n = n + 1 end end
+  REVISA(res and res.pasos, "lleno: no ofrece lo que traes: " .. tostring(res and res.porque))
+  REVISA(next(sin) and n > 0, "deja fuera las que no dicen dónde se hacen")
+  Ru.Cupo, Ru.Cerrar.RevisarAhora = cupo, revisar
+  Td.Olvidar()
+end)
+
 PASO("R5: si te alejas, se piensa otra vez", function()
   REVISA(calcular(), "no terminó")
   local aqui = Ru.Aqui

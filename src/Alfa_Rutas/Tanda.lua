@@ -93,7 +93,9 @@ local function loTuyo(desde, modo, faccion, revisadas, listas)
 	local marcas = M.Personaje().marcas
 	for _, it in ipairs(revisadas) do
 		if it.enLog and it.pm and not it.listo and not it.fallida and not it.despues and not marcas[it.id] then
-			local p = it.pm.objetivos[1] or it.pm.fin
+			-- (explorar, escoltar: su objetivo no dice dónde; vale donde se entrega)
+			local p = it.pm.fin
+			for _, g in ipairs(it.pm.objetivos) do if g.map then p = g break end end
 			if p and p.map then out[#out + 1] = { pm = it.pm, punto = p } end
 		end
 	end
@@ -104,7 +106,7 @@ end
 local function paradasDe(pm) return pm.listo and 1 or #pm.objetivos + 2 end
 
 -- Las zonas con algo que hacer (por tomar o que ya traes), la que más rinde primero (lo que dan entre llegar y hacerlas).
-local function zonasDe(nivel, modo, faccion, cuantas, tuyas)
+local function zonasDe(nivel, modo, faccion, cuantas, tuyas, cupo)
 	local de, zonas = {}, {}
 	local function zona(m)
 		local z = de[m]
@@ -120,7 +122,7 @@ local function zonasDe(nivel, modo, faccion, cuantas, tuyas)
 			l[#l + 1] = x
 		end
 	end
-	for _, c in ipairs(Pt.Candidatos() or {}) do
+	for _, c in ipairs(cupo > 0 and Pt.Candidatos() or {}) do
 		if c.que == "ya" and not c.gris and (c.xp or 0) > 0 and c.seg < I.LEJOS and Pt.Cabe(c, nivel, modo, faccion) and Pt.Libre(c) then
 			local z = zona(c.punto.map)
 			z.lista[#z.lista + 1] = { c = c, peso = Pt.Peso(c, nivel, modo) }
@@ -223,7 +225,7 @@ function Td.Armar(ceder)
 	local listas = Vt.Listas() or {}
 	ceder()
 	local tuyas = loTuyo(desde, modo, faccion, revisadas, listas)
-	local zonas = zonasDe(nivel, modo, faccion, cuantas, tuyas)
+	local zonas = zonasDe(nivel, modo, faccion, cuantas, tuyas, cupo) -- (con el registro lleno, solo lo que traes)
 	ceder()
 	local AD = rawget(_G, "AlfaDatos")
 	local mejor
