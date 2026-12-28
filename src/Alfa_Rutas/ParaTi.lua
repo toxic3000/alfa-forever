@@ -353,6 +353,17 @@ end
 -- Lo que va arriba en cada filtro: el peligro, el camino de verdad de las primeras y el corte en Pt.TOPE.
 -- 1.9.1 (30): lo que dijiste que no ni se mira: su lugar es de otra (antes se quedaba el hueco y la lista se vaciaba).
 local ofrece
+-- 1.9.3: en tranquilo cuentan también las previas que te faltan (son las primeras que harías): ni una sola complicada.
+local function previasEnCalma(c, desde, nivel, faccion, ceder)
+	for _, id in ipairs(c.lista or NADA) do
+		local q = M.BD.Mision(id)
+		if not q or M.num(q.level, 0) > nivel + Pt.TECHO.tranquilo then return false end
+		local pe, donde = peligroDe({ id = id, lvl = q.level }, nil, desde, nivel, ceder)
+		ceder()
+		if pe or donde and ajena(Pt.Bando(donde), faccion) then return false end
+	end
+	return true
+end
 local function rematar(lista, desde, nivel, ceder, ordenar, modo, faccion) -- (modo: solo «Subir de nivel»)
 	local out = {}
 	for _, f in ipairs(lista) do
@@ -363,7 +374,8 @@ local function rematar(lista, desde, nivel, ceder, ordenar, modo, faccion) -- (m
 			f.peligro, donde = peligroDe({ id = f.qid, lvl = f.nivelMision or c.nivel }, c.punto, desde, nivel, ceder)
 			ceder()
 			-- (1.9.3: tranquilo: ni élite, ni grupo, ni nivel alto, ni ir a hacerla a tierra ajena; su lugar es de otra)
-			if not (modo == "tranquilo" and (f.peligro or donde and ajena(Pt.Bando(donde), faccion))) then out[#out + 1] = f end
+			f.donde = donde
+			if modo ~= "tranquilo" or not (f.peligro or donde and ajena(Pt.Bando(donde), faccion)) and previasEnCalma(c, desde, nivel, faccion, ceder) then out[#out + 1] = f end
 		end
 	end
 	-- (lo de grupo o élite, después: casi nunca es lo primero que conviene a solas)
@@ -420,7 +432,8 @@ local function armar(idx, ceder)
 					if punto and punto.map then
 						local c = { qid = q, nivel = e.lvl, min = e.min, que = que, previas = previas, falta = falta,
 							gris = esGris, punto = punto, seg = I.Viaje(desde, punto), xp = I.XPPara(e, nivel),
-							oro = I.Oro(e, false), esf = I.Esfuerzo(e), premio = premio, e = e }
+							oro = I.Oro(e, false), esf = I.Esfuerzo(e), premio = premio, e = e,
+							lista = previas > 0 and previas <= Pt.PREVIAS_NIVEL and { d.previas[1], d.previas[2] } or nil }
 						cands[#cands + 1] = c
 						porId[q] = c
 					end
@@ -559,7 +572,7 @@ local function armar(idx, ceder)
 		return a.qid < b.qid
 	end)
 	filasCad = rematar(filasCad, desde, nivel, ceder)
-	return { cands = cands, porId = porId, nivel = nivel, desde = desde, faccion = p.faction,
+	return { cands = cands, porId = porId, nivel = nivel, desde = desde, faccion = p.faction, modo = modo,
 		filtros = { nivel = filasNivel, objetos = filasObj, cadenas = filasCad } }
 end
 
@@ -737,10 +750,18 @@ end
 local function calmaPrimero(l)
 	local calma, resto = {}, {}
 	for _, f in ipairs(l) do
-		if f.bando == "disputada" then resto[#resto + 1] = f else calma[#calma + 1] = f end
+		if f.bando == "disputada" or f.donde and Pt.Bando(f.donde) == "disputada" then resto[#resto + 1] = f else calma[#calma + 1] = f end
 	end
 	for _, f in ipairs(resto) do calma[#calma + 1] = f end
 	return calma
+end
+
+-- 1.9.3: acabas de elegir Tranquilo y la lista aún es la de antes (en pelea o en una mazmorra no se rehace): lo que ya
+-- se sabe que no es tranquilo no se enseña mientras tanto.
+local function delModo(filtro, f)
+	if filtro ~= "nivel" or Pt.Modo() ~= "tranquilo" or res.modo == "tranquilo" then return true end
+	return not f.peligro and not f.cand.lista and (f.cand.nivel or 0) <= res.nivel + Pt.TECHO.tranquilo
+		and not ajena(f.bando, res.faccion) and not (f.donde and ajena(Pt.Bando(f.donde), res.faccion))
 end
 
 function Pt.Lista(filtro)
@@ -771,7 +792,7 @@ function Pt.Lista(filtro)
 	end
 	local resto = {}
 	for _, f in ipairs(l) do
-		if visible(f) then resto[#resto + 1] = f end
+		if visible(f) and delModo(filtro, f) then resto[#resto + 1] = f end
 	end
 	resto = zonaPrimero(resto)
 	if filtro == "nivel" and Pt.Modo() == "tranquilo" then resto = calmaPrimero(resto) end
@@ -785,7 +806,7 @@ function Pt.Cuentas()
 		local l = res and res.filtros and res.filtros[k]
 		if l then
 			local n = 0
-			for _, f in ipairs(l) do if visible(f) then n = n + 1 end end
+			for _, f in ipairs(l) do if visible(f) and delModo(k, f) then n = n + 1 end end
 			out[k] = n
 		end
 	end

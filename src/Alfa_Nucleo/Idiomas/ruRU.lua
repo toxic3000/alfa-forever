@@ -13801,6 +13801,7 @@ AlfaNucleoIdiomas.ruRU = {
 	["Tu registro dice a dónde ir"] = "Куда идти, сказано в журнале заданий",
 	["Tu registro está lleno. Suelta %s (%s) y vuelve a tomarla."] = "Журнал заданий полон. Откажись от %s (%s) и возьми его снова.",
 	["Tu registro está lleno: cierra algunas misiones primero."] = "Журнал заданий заполнен: сначала закройте некоторые задания.",
+	["Tu registro está lleno: entrega o deja una misión y te armo la tanda."] = "Журнал заданий заполнен: сдайте или отмените одно, и я соберу серию.",
 	["Tu registro está vacío"] = "Журнал заданий пуст",
 	["Tu registro va %d de %d"] = "В журнале %d из %d",
 	["Tu registro va lleno"] = "Журнал почти полон",

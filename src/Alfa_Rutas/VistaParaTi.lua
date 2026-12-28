@@ -341,15 +341,17 @@ local TONO_TANDA = { lista = "acento", marcha = "exito", nada = "neutro", pensan
 local function llenarTanda()
 	local Td = M.Tanda
 	local va = filtro == "nivel" and Td.Estado() or nil
-	K.Mostrar(ui.peligro, va ~= nil)
-	K.Mostrar(ui.notaPeligro, va ~= nil)
+	-- (en el nivel más alto no hay tanda, pero la lista sigue haciendo caso al peligro: se puede cambiar)
+	K.Mostrar(ui.peligro, filtro == "nivel")
+	K.Mostrar(ui.notaPeligro, filtro == "nivel")
 	K.Mostrar(ui.tanda, va ~= nil)
-	if not va then return end
-	Td.Pedir()
+	if filtro ~= "nivel" then return end
 	local modo = Pt.Modo()
 	ui.peligro:SetOpciones(PELIGRO)
 	ui.peligro:SetValor(modo)
 	K.Escribir(ui.notaPeligro.Texto, AYUDA_PELIGRO[modo])
+	if not va then return end
+	Td.Pedir()
 	ui.tanda:Set({ icono = "ic-ruta", tono = TONO_TANDA[va.estado], titulo = va.titulo,
 		texto = (va.texto or "") .. (va.riesgo and " " .. va.riesgo or ""),
 		accion = va.estado == "lista" and { texto = L["Empezar la tanda"], icono = "ic-seguir", alClic = Td.Empezar } or nil })
@@ -372,6 +374,16 @@ local function llenar()
 	if #filas == 0 then ui.vacio:Set(vacioDe(filtro, filtro == "oro" and "listo" or estado)) end
 	K.Mostrar(ui.vacio, #filas == 0)
 end
+
+-- «Subir de nivel» a la vista, aunque la dejaste en otro filtro (ahí están el peligro y la tanda).
+function Pt.AbrirNivel()
+	filtro = "nivel"
+	M.Personaje().paratiFiltro = "nivel"
+	N.Abrir(ID)
+	if vista and vista:IsVisible() then N.RehacerPagina(vista) end
+end
+AlfaRuta = type(rawget(_G, "AlfaRuta")) == "table" and rawget(_G, "AlfaRuta") or {}
+AlfaRuta.AbrirSubirNivel = Pt.AbrirNivel -- (Lya: «Lo nuevo para ti»)
 
 local pendiente = false
 local function luego()

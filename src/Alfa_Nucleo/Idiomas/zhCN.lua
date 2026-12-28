@@ -13801,6 +13801,7 @@ AlfaNucleoIdiomas.zhCN = {
 	["Tu registro dice a dónde ir"] = "任务日志写着该去哪里",
 	["Tu registro está lleno. Suelta %s (%s) y vuelve a tomarla."] = "你的任务日志已满。放弃 %s（%s）后再重新接取。",
 	["Tu registro está lleno: cierra algunas misiones primero."] = "你的任务日志已满：请先完成一些任务。",
+	["Tu registro está lleno: entrega o deja una misión y te armo la tanda."] = "任务日志已满：交掉或放弃一个任务，我就为你安排这批任务。",
 	["Tu registro está vacío"] = "你的任务日志是空的",
 	["Tu registro va %d de %d"] = "任务日志：%d / %d",
 	["Tu registro va lleno"] = "你的任务日志快满了",

@@ -13801,6 +13801,7 @@ AlfaNucleoIdiomas.ptBR = {
 	["Tu registro dice a dónde ir"] = "Seu registro diz para onde ir",
 	["Tu registro está lleno. Suelta %s (%s) y vuelve a tomarla."] = "Seu diário de missões está cheio. Largue %s (%s) e pegue-a de novo.",
 	["Tu registro está lleno: cierra algunas misiones primero."] = "Seu registro está cheio: feche algumas missões primeiro.",
+	["Tu registro está lleno: entrega o deja una misión y te armo la tanda."] = "Seu registro está cheio: entregue ou abandone uma missão e eu monto a leva.",
 	["Tu registro está vacío"] = "Seu registro está vazio",
 	["Tu registro va %d de %d"] = "Seu registro está em %d de %d",
 	["Tu registro va lleno"] = "Seu registro está enchendo",

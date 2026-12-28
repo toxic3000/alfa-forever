@@ -13801,6 +13801,7 @@ AlfaNucleoIdiomas.deDE = {
 	["Tu registro dice a dónde ir"] = "Dein Questlog sagt, wohin",
 	["Tu registro está lleno. Suelta %s (%s) y vuelve a tomarla."] = "Dein Questlog ist voll. Gib %s (%s) ab und nimm sie dann erneut an.",
 	["Tu registro está lleno: cierra algunas misiones primero."] = "Dein Questlog ist voll: Schließ zuerst ein paar Quests ab.",
+	["Tu registro está lleno: entrega o deja una misión y te armo la tanda."] = "Dein Questlog ist voll: Gib eine Quest ab oder brich eine ab, dann stelle ich dir die Runde zusammen.",
 	["Tu registro está vacío"] = "Dein Questlog ist leer",
 	["Tu registro va %d de %d"] = "Dein Questlog: %d von %d",
 	["Tu registro va lleno"] = "Dein Questlog wird voll",

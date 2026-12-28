@@ -342,7 +342,7 @@ local function poner(res)
 	elseif ahora and res.cambio then
 		ahora.por = format(L["Acomodé tu ruta: ahorras %s."], enMinutos(res.cambio))
 	end
-	M.Guias.Instalar(M.Guias.Def(H._.ID, L["Tu ruta"], pasos, { zone = res.zona }))
+	M.Guias.Instalar(M.Guias.Def(H._.ID, H._.nombre(), pasos, { zone = res.zona }))
 	Vt.Repintar()
 	H._.emitir()
 end

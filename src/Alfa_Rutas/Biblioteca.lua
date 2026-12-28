@@ -382,7 +382,8 @@ local det -- { v, tarjeta, texto, id, tramos }
 function B.TextoTramo(t)
 	local partes = {}
 	if t.misiones > 0 then
-		partes[1] = format(L["%s: %s XP al entregarlas"], M.Plural(t.misiones, L["%d misión"], L["%d misiones"]), M.Miles(t.xp))
+		local cuantas = M.Plural(t.misiones, L["%d misión"], L["%d misiones"])
+		partes[1] = t.xp and format(L["%s: %s XP al entregarlas"], cuantas, M.Miles(t.xp)) or cuantas
 	end
 	if t.seg > 0 then
 		local m = max(1, floor(t.seg * M.Hora.Factor() / 60 + 0.5))
@@ -417,7 +418,7 @@ local function llenarTramos(lista)
 		b:Set({ icono = "ic-ruta", tono = aqui and "acento" or "neutro", titulo = B.TituloTramo(t), texto = B.TextoTramo(t), elegida = aqui,
 			accion = not aqui and M.Tramos.Puede(t) and { texto = L["Empezar aquí"], tipo = "secundario", alClic = function()
 				det.v:Cerrar()
-				M.Tramos.Empezar(det.id, i)
+				M.Tramos.Empezar(det.id, i, est.nueva)
 			end } or nil })
 		b:Show()
 	end

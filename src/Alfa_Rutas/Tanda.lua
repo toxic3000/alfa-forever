@@ -34,6 +34,8 @@ Td.ZONAS = 3          -- zonas que se prueban, si la primera da muy poco
 Td.POCAS = 3          -- con menos misiones que estas, se prueba otra zona
 -- segundos en línea recta: todo lo de la tanda, a esto o menos de quien da la primera (tranquilo camina más: hay menos)
 Td.RADIO = { tranquilo = 900, equilibrado = 600, arriesgado = 600 }
+Td.QUIETO = 60         -- segundos en línea recta: si te alejaste más que esto de donde se pensó, se piensa otra vez
+Td.ESPERA = 60         -- segundos que se espera la tanda que pediste con el botón (luego, ya no se abre sola)
 Td.PARADAS = 55       -- (con más de 60, el orden junta cada misión en una sola parada: Cerrar.lua, FINAS)
 
 local function enCombate() return InCombatLockdown and InCombatLockdown() and true or false end
@@ -80,18 +82,47 @@ local function entra(pm, ancla, modo, faccion, nivel)
 	return true
 end
 
+-- Lo que traes y se puede hacer o entregar: { pm, punto, seg } (sin mirar aún si queda a la mano de lo demás).
+local function loTuyo(desde, modo, faccion, revisadas, listas)
+	local out = {}
+	for _, it in ipairs(listas) do
+		if it.p and it.p.map and not (modo == "tranquilo" and Pt.Ajena(Pt.Bando(it.p.map), faccion)) then
+			out[#out + 1] = { pm = H._.parteEntrega(it), punto = it.p }
+		end
+	end
+	local marcas = M.Personaje().marcas
+	for _, it in ipairs(revisadas) do
+		if it.enLog and it.pm and not it.listo and not it.fallida and not it.despues and not marcas[it.id] then
+			local p = it.pm.objetivos[1] or it.pm.fin
+			if p and p.map then out[#out + 1] = { pm = it.pm, punto = p } end
+		end
+	end
+	for _, x in ipairs(out) do x.seg = I.Viaje(desde, x.punto) end
+	return out
+end
+
 local function paradasDe(pm) return pm.listo and 1 or #pm.objetivos + 2 end
 
--- Las zonas con candidatas, la que más rinde primero (lo que dan sus mejores entre llegar y hacerlas).
-local function zonasDe(nivel, modo, faccion, cuantas)
+-- Las zonas con algo que hacer (por tomar o que ya traes), la que más rinde primero (lo que dan entre llegar y hacerlas).
+local function zonasDe(nivel, modo, faccion, cuantas, tuyas)
 	local de, zonas = {}, {}
+	local function zona(m)
+		local z = de[m]
+		if not z then
+			z = { mapa = m, lista = {}, tuyas = {} }
+			de[m], zonas[#zonas + 1] = z, z
+		end
+		return z
+	end
+	for _, x in ipairs(tuyas) do
+		if x.seg < I.LEJOS and (x.pm.listo or entra(x.pm, x.punto, modo, faccion, nivel)) then
+			local l = zona(x.punto.map).tuyas
+			l[#l + 1] = x
+		end
+	end
 	for _, c in ipairs(Pt.Candidatos() or {}) do
 		if c.que == "ya" and not c.gris and (c.xp or 0) > 0 and c.seg < I.LEJOS and Pt.Cabe(c, nivel, modo, faccion) and Pt.Libre(c) then
-			local z = de[c.punto.map]
-			if not z then
-				z = { mapa = c.punto.map, lista = {} }
-				de[z.mapa], zonas[#zonas + 1] = z, z
-			end
+			local z = zona(c.punto.map)
 			z.lista[#z.lista + 1] = { c = c, peso = Pt.Peso(c, nivel, modo) }
 		end
 	end
@@ -101,7 +132,15 @@ local function zonasDe(nivel, modo, faccion, cuantas)
 			return a.c.qid < b.c.qid
 		end)
 		local xp, seg, llegar = 0, 0, I.LEJOS
-		for i = 1, min(cuantas, #z.lista) do
+		sort(z.tuyas, function(a, b)
+			if a.seg ~= b.seg then return a.seg < b.seg end
+			return a.pm.q.id < b.pm.q.id
+		end)
+		for i = 1, min(cuantas, #z.tuyas) do
+			local x = z.tuyas[i]
+			xp, seg, llegar = xp + M.num(M.XPMision(x.pm.q.id), 0), seg + (x.pm.listo and 30 or 180), min(llegar, x.seg)
+		end
+		for i = 1, min(cuantas - min(cuantas, #z.tuyas), #z.lista) do
 			local c = z.lista[i].c
 			xp, seg, llegar = xp + c.xp, seg + (c.esf or 60) + 60, min(llegar, c.seg)
 		end
@@ -131,18 +170,10 @@ local function conVecinas(z, zonas, ancla)
 end
 
 -- Lo que ya traes y se hace o se entrega por ahí: va primero (no pide lugar en tu registro).
-local function lasTuyas(ancla, modo, faccion, nivel, revisadas, listas)
+local function lasTuyas(ancla, modo, faccion, nivel, tuyas)
 	local out = {}
-	for _, it in ipairs(listas) do
-		if it.p and it.p.map and cerca(ancla, it.p) then
-			out[#out + 1] = H._.parteEntrega(it)
-		end
-	end
-	local marcas = M.Personaje().marcas
-	for _, it in ipairs(revisadas) do
-		if it.enLog and it.pm and not it.listo and not it.fallida and not it.despues and not marcas[it.id] and entra(it.pm, ancla, modo, faccion, nivel) then
-			out[#out + 1] = it.pm
-		end
+	for _, x in ipairs(tuyas) do
+		if x.pm.listo and cerca(ancla, x.punto) or not x.pm.listo and entra(x.pm, ancla, modo, faccion, nivel) then out[#out + 1] = x.pm end
 	end
 	return out
 end
@@ -188,22 +219,25 @@ function Td.Armar(ceder)
 	local nivel, faccion, meta = p.level, p.faction, Td.Meta()
 	if not meta then return { porque = L["Ya tienes el nivel más alto."] } end
 	local cuantas, cupo = Td.CUANTAS[modo], M.Cupo()
-	local zonas = zonasDe(nivel, modo, faccion, cuantas)
-	ceder()
 	local revisadas = Cr.RevisarAhora(ceder)
 	local listas = Vt.Listas() or {}
+	ceder()
+	local tuyas = loTuyo(desde, modo, faccion, revisadas, listas)
+	local zonas = zonasDe(nivel, modo, faccion, cuantas, tuyas)
 	ceder()
 	local AD = rawget(_G, "AlfaDatos")
 	local mejor
 	for k = 1, min(Td.ZONAS, #zonas) do
 		local z = zonas[k]
-		local ancla = z.lista[1].c.punto
-		local partes, misiones = lasTuyas(ancla, modo, faccion, nivel, revisadas, listas), {}
-		while #partes > cuantas do partes[#partes] = nil end
+		local ancla = z.lista[1] and z.lista[1].c.punto or z.tuyas[1].punto
+		local partes, misiones = {}, {}
 		local paradas, xp, nuevas = 0, 0, 0
-		for _, pm in ipairs(partes) do
-			misiones[pm.q.id] = true
-			paradas, xp = paradas + paradasDe(pm), xp + M.num(M.XPMision(pm.q.id), 0)
+		for _, pm in ipairs(lasTuyas(ancla, modo, faccion, nivel, tuyas)) do
+			if #partes < cuantas and not misiones[pm.q.id] and paradas + paradasDe(pm) <= Td.PARADAS then
+				partes[#partes + 1] = pm
+				misiones[pm.q.id] = true
+				paradas, xp = paradas + paradasDe(pm), xp + M.num(M.XPMision(pm.q.id), 0)
+			end
 		end
 		local lista = conVecinas(z, zonas, ancla)
 		for i = 1, min(Td.MIRAR, #lista) do
@@ -224,6 +258,7 @@ function Td.Armar(ceder)
 		if #partes > 0 and (not mejor or #partes > #mejor.partes) then mejor = { partes = partes, misiones = misiones } end
 		if mejor and #mejor.partes >= Td.POCAS then break end
 	end
+	if not mejor and cupo == 0 then return { porque = L["Tu registro está lleno: entrega o deja una misión y te armo la tanda."] } end
 	if not mejor then
 		return { porque = modo == "tranquilo" and L["No hay misiones tranquilas de tu nivel a la mano. Prueba Equilibrado o cambia de zona."]
 			or L["No encontré misiones de tu nivel a la mano. Prueba en otra zona."] }
@@ -239,11 +274,26 @@ end
 ---------------------------------------------------------------------------
 -- Pensarla y empezarla
 ---------------------------------------------------------------------------
-local hecha = nil      -- { firma, res }
+local hecha = nil      -- { firma, res, desde }
 local pensando = nil   -- la firma de la que se piensa
-local empezar = false  -- tocaste el botón antes de que estuviera
+local empezar = nil    -- { modo, t }: tocaste el botón antes de que estuviera
+local sinDatos = false -- «Para ti» no pudo leer los datos del mundo
 
 local function firma() return tostring(Pt.Cuenta()) .. "|" .. Pt.Modo() .. "|" .. I.Jugador().level end
+
+-- La que vale ahora: de la misma cuenta, el mismo peligro y el mismo nivel, y pensada desde por aquí.
+local function vigente()
+	if not hecha or hecha.firma ~= firma() then return nil end
+	local aqui = M.Aqui()
+	if aqui and hecha.desde and I.Viaje(hecha.desde, aqui) > Td.QUIETO then return nil end
+	return hecha
+end
+
+-- ¿Se sigue esperando la que pediste? (con otro peligro, o mucho después, ya no se abre sola)
+local function esperada()
+	local e = empezar
+	return e and e.modo == Pt.Modo() and GetTime() - e.t < Td.ESPERA or false
+end
 
 local function enMarcha()
 	local r = H._.ruta()
@@ -259,15 +309,17 @@ local function salir(res)
 end
 
 function Td.Pedir()
-	if enCombate() or enMarcha() or Pt.Estado() ~= "listo" or not Td.Meta() then return end
-	local f = firma()
-	if (hecha and hecha.firma == f) or (pensando == f and T.Corriendo("hacer:tanda")) then return end
+	if enCombate() then N.FueraDeCombate("rutas.tanda", avisar) return end -- (la página a la vista la vuelve a pedir)
+	if enMarcha() or Pt.Estado() ~= "listo" or not Td.Meta() then return end
+	local f, desde = firma(), M.Aqui()
+	if vigente() or (pensando == f and T.Corriendo("hacer:tanda")) then return end
 	pensando = f
 	T.Lanzar("hacer:tanda", Td.Armar, function(res)
 		pensando = nil
-		hecha = { firma = f, res = res or { porque = L["No pude armar tu ruta. Prueba otra vez."] } }
-		if empezar then
-			empezar = false
+		hecha = { firma = f, desde = desde, res = res or { porque = L["No pude armar tu ruta. Prueba otra vez."] } }
+		local abrir = esperada()
+		empezar = nil
+		if abrir then
 			if hecha.res.pasos then return salir(hecha.res) end
 			H._.alFallar(hecha.res.porque)
 		end
@@ -281,19 +333,33 @@ function Td.Empezar()
 		return false
 	end
 	if enMarcha() then return false end
-	if hecha and hecha.firma == firma() then
+	if vigente() then
 		if not hecha.res.pasos then return false end
 		salir(hecha.res)
 		return true
 	end
-	empezar = true
-	Td.Pedir()
-	if not T.Corriendo("hacer:tanda") then empezar = false return false end
+	if not Td.Meta() then return false end
+	empezar = { modo = Pt.Modo(), t = GetTime() }
+	-- (si «Para ti» no está al día —subiste de nivel en la pelea—, primero ella: al terminar avisa y se sigue abajo)
+	if Pt.Estado() == "listo" then Td.Pedir() else Pt.Pedir() end
+	avisar()
 	return true
 end
 
-function Td.Olvidar() hecha, pensando, empezar = nil, nil, false end -- (el banco)
-function Td.Hecha() return hecha and hecha.firma == firma() and hecha.res or nil end -- (la de ahora)
+M.Escuchar("PARATI", function()
+	local e = Pt.Estado()
+	if e == "datos" then sinDatos = true elseif e == "listo" then sinDatos = false end
+	if not empezar then return end
+	if not esperada() then empezar = nil
+	elseif e == "listo" then Td.Pedir()
+	elseif e == "datos" or e == "lugar" then
+		empezar = nil
+		H._.alFallar(Td.Estado().texto)
+	end
+end)
+
+function Td.Olvidar() hecha, pensando, empezar, sinDatos = nil, nil, nil, false end -- (el banco)
+function Td.Hecha() return vigente() and hecha.res or nil end -- (la de ahora)
 
 ---------------------------------------------------------------------------
 -- Lo que se dice
@@ -316,7 +382,11 @@ function Td.Estado()
 		local va = H.Ruta()
 		return { estado = "marcha", titulo = titulo, texto = va and format(L["Tu tanda va en marcha: parada %d de %d."], va.i, va.total) or nil }
 	end
+	if not M.Aqui() then return { estado = "nada", titulo = titulo, texto = L["Aquí adentro no puedo: al salir te la armo."] } end
 	local res = Td.Hecha()
+	if not res and sinDatos and not enCombate() then
+		return { estado = "nada", titulo = titulo, texto = L["Alfa_Datos no está cargado. Revisa que esté prendido en la lista de addons."] }
+	end
 	if not res then
 		return { estado = "pensando", titulo = titulo, texto = enCombate() and L["En plena pelea no busco nada: en cuanto termines, te digo."] or L["Escogiendo tus misiones…"] }
 	end
@@ -329,5 +399,5 @@ end
 function Td.AlAcabar()
 	local meta = Td.Meta()
 	M.Aviso(L["¡Listo! Acabaste tu tanda"], meta and format(L["Del nivel %d al %d: te faltan %s XP"], meta.desde, meta.hasta, M.Miles(meta.falta)) or nil,
-		{ lobo = "aullando", tono = "exito", accion = meta and { texto = L["Ver la siguiente"], alClic = function() N.Abrir("parati") end } or nil })
+		{ lobo = "aullando", tono = "exito", accion = meta and { texto = L["Ver la siguiente"], alClic = Pt.AbrirNivel } or nil })
 end

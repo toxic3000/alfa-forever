@@ -222,7 +222,7 @@ Ln.PUNTOS = {
 	{ version = "1.9.1", icono = "ic-lobo", texto = "Los avisos que nunca tocas se quedan en la campanita. El peligro te lo digo siempre.", peso = 2 },
 	-- 1.9.3: misiones a tu ritmo.
 	{ version = "1.9.3", icono = "ic-guia", modulo = "rutas", texto = "Tus guías van en tramos de 2 o 3 niveles, y en «Para ti» eliges cuánto peligro quieres y te armo una tanda de misiones.", nivelMax = 59, peso = 7,
-		ver = abrir(function() N.Abrir("parati") end) },
+		ver = abrir(function() local R = rawget(_G, "AlfaRuta") if R and R.AbrirSubirNivel then R.AbrirSubirNivel() end end) },
 }
 for _, p in ipairs(Ln.PUNTOS) do p.version = p.version or "1.4.3" p.propio = true end
 

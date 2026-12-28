@@ -69,7 +69,14 @@ PASO("T1 y T2: tramos cortos que cubren toda la guía, con sus datos", function(
   print(fmt("MEDIDA TRAMOS guias=%d tramos=%d el mas largo=%d niveles", guias, nTramos, peorTramo))
   REVISA(guias >= 6, "se probaron muy pocas guías: " .. guias)
   REVISA(peorTramo <= 5, "un tramo de " .. peorTramo .. " niveles sigue siendo largo")
-  for _, t in ipairs(Tr.De("a/humano/4") or {}) do print("  " .. Ru.Biblioteca.TituloTramo(t) .. " | " .. Ru.Biblioteca.TextoTramo(t)) end
+end)
+
+PASO("T2: el detalle trae la experiencia", function()
+  local l
+  Tr.Pedir("a/humano/4", function(x) l = x end)
+  R170.Correr()
+  for _, t in ipairs(l or {}) do print("  " .. Ru.Biblioteca.TituloTramo(t) .. " | " .. Ru.Biblioteca.TextoTramo(t)) end
+  REVISA(l and l[1].xp and l[1].xp > 10000, "sin experiencia en los tramos")
 end)
 
 PASO("T3 y T4: empezar en un tramo no omite nada, y la cabecera dice el tramo", function()

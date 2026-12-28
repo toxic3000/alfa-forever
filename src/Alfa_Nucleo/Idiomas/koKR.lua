@@ -13801,6 +13801,7 @@ AlfaNucleoIdiomas.koKR = {
 	["Tu registro dice a dónde ir"] = "퀘스트 목록에 갈 곳이 나와 있음",
 	["Tu registro está lleno. Suelta %s (%s) y vuelve a tomarla."] = "퀘스트 목록이 가득 찼습니다. %s(%s)을(를) 포기한 뒤 다시 받으세요.",
 	["Tu registro está lleno: cierra algunas misiones primero."] = "퀘스트 목록이 가득 찼습니다. 먼저 몇 개를 끝내세요.",
+	["Tu registro está lleno: entrega o deja una misión y te armo la tanda."] = "퀘스트 목록이 가득 찼습니다. 하나를 완료하거나 포기하면 묶음을 준비해 드립니다.",
 	["Tu registro está vacío"] = "퀘스트 목록이 비어 있음",
 	["Tu registro va %d de %d"] = "퀘스트 목록 %d/%d",
 	["Tu registro va lleno"] = "퀘스트 목록이 차고 있어요",

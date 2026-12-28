@@ -3385,7 +3385,11 @@ function Rs.AvanceTexto(done, total, minutos) -- (minutos: los del tramo, si lo 
 	-- 1.5.9b: donde el número del paso sobra, solo el %.
 	local solo = format("%d %%", pct)
 	local medio = sinNumero(Gu.Actual()) and solo or format(L["%d de %d pasos  ·  %d %%"], done, total, pct)
-	local falta = done < total and (minutos or H and H.Estimado and H.Estimado()) or nil
+	local falta = nil
+	if done < total then
+		if minutos then falta = minutos > 0 and minutos or nil -- (1.9.3: el del tramo; 0, no se sabe: no el de toda la guía)
+		else falta = H and H.Estimado and H.Estimado() or nil end
+	end
 	local largo = tiempoMas(medio, falta)
 	return largo, medio, falta and medio ~= solo and (tiempoMas(solo, falta)) or nil
 end

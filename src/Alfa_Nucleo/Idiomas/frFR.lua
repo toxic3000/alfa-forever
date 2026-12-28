@@ -13801,6 +13801,7 @@ AlfaNucleoIdiomas.frFR = {
 	["Tu registro dice a dónde ir"] = "Ton journal dit où aller",
 	["Tu registro está lleno. Suelta %s (%s) y vuelve a tomarla."] = "Ton journal de quêtes est plein. Abandonne %s (%s) puis reprends-la.",
 	["Tu registro está lleno: cierra algunas misiones primero."] = "Votre journal est plein : terminez d'abord quelques quêtes.",
+	["Tu registro está lleno: entrega o deja una misión y te armo la tanda."] = "Ton journal est plein : rends ou abandonne une quête et je te prépare la série.",
 	["Tu registro está vacío"] = "Votre journal est vide",
 	["Tu registro va %d de %d"] = "Ton journal : %d sur %d",
 	["Tu registro va lleno"] = "Ton journal se remplit",

@@ -769,7 +769,7 @@ local function sinMisiones(quitar)
 		if gg and type(gg.tomadas) == "table" then gg.tomadas[q] = nil end
 	end
 	if #pasos == 0 then return H.Terminar(false, true) end
-	M.Guias.Instalar(M.Guias.Def(ID, L["Tu ruta"], pasos, { zone = g.zone }))
+	M.Guias.Instalar(M.Guias.Def(ID, H._.nombre(), pasos, { zone = g.zone }))
 	Vt.Repintar()
 end
 
@@ -1257,7 +1257,12 @@ function H.Olvidar() mirada, plan, armando, empezar, intento = nil, nil, nil, fa
 function H.Mirada() return mirada end
 
 -- Para Ajustar.lua (la ruta en marcha).
-H._ = { ID = ID, ruta = ruta, laMia = laMia, parteEntrega = parteEntrega, misDelDiario = misDelDiario, loQueTraes = loQueTraes, enMinutos = enMinutos, repartir = repartir,
+-- 1.9.3: el nombre de la que va (la tanda conserva el suyo cuando se acomoda).
+local function nombreRuta()
+	local r = ruta()
+	return r and r.tanda and L["Tu tanda"] or L["Tu ruta"]
+end
+H._ = { ID = ID, nombre = nombreRuta, ruta = ruta, laMia = laMia, parteEntrega = parteEntrega, misDelDiario = misDelDiario, loQueTraes = loQueTraes, enMinutos = enMinutos, repartir = repartir,
 	instalarLuego = instalarLuego, destinosDe = destinosDe, alFallar = alFallar, -- (1.9.3: Tanda.lua)
 	CERCA_SEG = CERCA_SEG, MANDADO_SEG = MANDADO_SEG, emitir = emitir }
 
