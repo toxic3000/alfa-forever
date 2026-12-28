@@ -1,5 +1,19 @@
 # Cambios de Alfa
 
+## 1.9.5 — (título) (28/12/2026)
+
+(Una línea de qué trae.)
+
+**Español**
+
+*Arreglos de lo que viste en el juego*
+- 
+
+**English**
+
+*Fixes for what you saw in the game*
+- 
+
 ## 1.9.4 — Rumbo al 40 (28/12/2026)
 
 Tu tanda en Mis misiones, tu oro contado de verdad y todo lo de la montura en un solo viaje.
