@@ -14,7 +14,17 @@
 
 ---
 
-## 🆕 New in 1.9.2 — flight and cursor / Lo nuevo: vuelo y cursor
+## 🆕 New in 1.9.3 — quests at your pace / Lo nuevo: misiones a tu ritmo
+
+Shorter leveling stretches, and you choose how much danger you want. · Tramos más cortos para subir de nivel, y tú eliges cuánto peligro quieres.
+
+- **🧭 Short stretches / Tramos cortos** — leveling guides are shown in stretches of 2 or 3 levels instead of 10. Each one tells you its quests, experience, time and danger, with "Start here" on those at your level. · Las guías de nivel se ven en tramos de 2 o 3 niveles en vez de 10. Cada uno dice sus misiones, experiencia, tiempo y peligro, con «Empezar aquí» en los de tu nivel.
+- **⚖️ How much danger / Cuánto peligro** — Calm, Balanced or Risky, and what you gain and risk with each one. Calm: easy quests, no elites or groups, contested zones last. · Tranquilo, Equilibrado o Arriesgado, y qué ganas y arriesgas con cada uno. Tranquilo: misiones fáciles, sin élites ni grupo y lo de zonas disputadas al final.
+- **📋 The batch / La tanda** — a handful of nearby quests, already in order, toward your next two levels. When you finish it, the next one is waiting. · Un puñado de misiones cercanas, ya en orden, rumbo a tus siguientes dos niveles. Al acabarla te espera la siguiente.
+
+---
+
+## 1.9.2 — flight and cursor / vuelo y cursor
 
 A flight bar that tells the whole trip, and a circle so you never lose your cursor. · Una barra de vuelo que cuenta el viaje entero y un círculo para no perder el cursor.
 

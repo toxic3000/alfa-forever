@@ -930,7 +930,7 @@
                 {
                   "icono": "nivel",
                   "titulo": "Subir de nível",
-                  "texto": "O que mais dá experiência por minuto, perto de você."
+                  "texto": "O que mais dá experiência por minuto, perto de você. Você escolhe o perigo: Tranquilo, Equilibrado ou Arriscado, e o Alfa monta uma leva em ordem."
                 },
                 {
                   "icono": "bolsas",
@@ -4326,12 +4326,11 @@
   },
   "novedades": {
     "mapa": {
-      "titulo": "Da 1.9.1 à 1.9.2: o que mudou",
+      "titulo": "Da 1.9.2 à 1.9.3: o que mudou",
       "items": [
-        "A barra de voo diz de onde você sai, para onde vai, quanto falta e quanto dura o voo todo.",
-        "Em um voo com escalas, cada uma fica marcada na linha e você avança sobre ela. Passe o mouse para ver o trajeto.",
-        "Perde o cursor no meio da luta? Ligue o círculo dele em Ajudas automáticas › Cursor. Vem desligado e não atrapalha seus cliques.",
-        "O círculo pode ter dois anéis: por dentro, a recarga global; por fora, o que você lança ou canaliza."
+        "Os guias de nível agora vêm em trechos curtos, de 2 ou 3 níveis. Abra o detalhe de um guia e veja as missões, a experiência, o tempo e o perigo de cada trecho.",
+        "Em “Para você” você escolhe quanto perigo quer: Tranquilo, Equilibrado ou Arriscado. Cada um diz o que você ganha e o que arrisca.",
+        "Novidade: a leva. Um punhado de missões próximas, já em ordem, para subir dois níveis. Ao terminar, digo quanto falta e ofereço a próxima."
       ]
     }
   },

@@ -930,7 +930,7 @@
                 {
                   "icono": "nivel",
                   "titulo": "Monter de niveau",
-                  "texto": "Ce qui vous donne le plus d'expérience par minute, près de vous."
+                  "texto": "Ce qui vous donne le plus d'expérience par minute, près de vous. Vous choisissez le danger : Tranquille, Équilibré ou Risqué, et Alfa vous prépare une série dans l’ordre."
                 },
                 {
                   "icono": "bolsas",
@@ -4326,12 +4326,11 @@
   },
   "novedades": {
     "mapa": {
-      "titulo": "De la 1.9.1 à la 1.9.2 : ce qui a changé",
+      "titulo": "De la 1.9.2 à la 1.9.3 : ce qui a changé",
       "items": [
-        "La barre de vol indique d'où tu pars, où tu vas, le temps restant et la durée totale du vol.",
-        "Lors d'un vol avec escales, chacune est marquée sur la ligne et tu avances dessus. Passe la souris pour voir le trajet.",
-        "Tu perds le curseur en plein combat ? Active son cercle dans Aides automatiques › Curseur. Il est désactivé au départ et ne gêne pas tes clics.",
-        "Le cercle peut porter deux anneaux : le temps de recharge global à l'intérieur, et ce que tu incantes ou canalises à l'extérieur."
+        "Les guides de niveau vont par étapes courtes de 2 ou 3 niveaux. Ouvre le détail d'un guide pour voir les quêtes, l'expérience, le temps et le danger de chacune.",
+        "Dans « Pour vous », choisis le danger voulu : Tranquille, Équilibré ou Risqué. Chacun dit ce que tu gagnes et ce que tu risques.",
+        "Nouveau : la série. Quelques quêtes proches, déjà dans l'ordre, pour gagner deux niveaux. À la fin, je te dis ce qu'il manque et propose la suivante."
       ]
     }
   },

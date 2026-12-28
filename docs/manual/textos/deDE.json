@@ -930,7 +930,7 @@
                 {
                   "icono": "nivel",
                   "titulo": "Leveln",
-                  "texto": "Was dir pro Minute die meiste Erfahrung bringt, in deiner Nähe."
+                  "texto": "Was dir pro Minute die meiste Erfahrung bringt, in deiner Nähe. Du wählst die Gefahr: Ruhig, Ausgewogen oder Riskant, und Alfa stellt dir eine geordnete Runde zusammen."
                 },
                 {
                   "icono": "bolsas",
@@ -4326,12 +4326,11 @@
   },
   "novedades": {
     "mapa": {
-      "titulo": "Von 1.9.1 bis 1.9.2: was sich geändert hat",
+      "titulo": "Von 1.9.2 bis 1.9.3: was sich geändert hat",
       "items": [
-        "Die Flugleiste zeigt, von wo du startest, wohin es geht, wie lange es noch dauert und wie lang der ganze Flug ist.",
-        "Bei einem Flug mit Zwischenstopps ist jeder auf der Linie markiert und du bewegst dich darauf. Fahre mit der Maus darüber, um die Strecke zu sehen.",
-        "Verlierst du im Kampf den Mauszeiger? Schalte seinen Kreis unter Automatische Hilfe › Cursor ein. Er ist anfangs aus und stört deine Klicks nicht.",
-        "Der Kreis kann zwei Ringe tragen: innen die globale Abklingzeit, außen das, was du wirkst oder kanalisierst."
+        "Die Stufen-Guides sind jetzt in kurze Abschnitte von 2 oder 3 Stufen geteilt. In den Details eines Guides siehst du Quests, Erfahrung, Zeit und Gefahr jedes Abschnitts.",
+        "Unter „Für dich“ wählst du, wie viel Gefahr du willst: Ruhig, Ausgewogen oder Riskant. Jede Wahl sagt dir, was du gewinnst und was du riskierst.",
+        "Neu: die Runde. Eine Handvoll naher Quests, schon geordnet, für zwei Stufen. Danach sage ich dir, wie viel noch fehlt, und biete dir die nächste an."
       ]
     }
   },

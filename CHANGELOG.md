@@ -1,6 +1,6 @@
 # Cambios de Alfa
 
-## 1.9.3 — Misiones a tu ritmo (27/12/2026)
+## 1.9.3 — Misiones a tu ritmo (28/12/2026)
 
 Los tramos de 10 niveles se hacían eternos. Ahora la guía va en tramos cortos y tú eliges cuánto peligro quieres.
 

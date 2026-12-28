@@ -1,0 +1,33 @@
+{
+  "formato": 2,
+  "tema": "Misiones a tu ritmo",
+  "estilo": "dorado",
+  "tarjetas": [
+    {
+      "etiqueta": "Guías",
+      "titulo": "Tramos cortos",
+      "subtitulo": "Tus guías van de 2 o 3 niveles en vez de 10. Cada tramo dice sus misiones, su XP, su tiempo y su peligro.",
+      "fondo": "humedales-niebla",
+      "capturas": [
+        {
+          "captura": "193-tramos",
+          "escena": "galeria193_tramos.lua"
+        }
+      ],
+      "alt": "Alfa 1.9.3: una guía partida en tramos de 2 niveles, cada uno con sus misiones, su experiencia, su tiempo y su peligro."
+    },
+    {
+      "etiqueta": "Para ti",
+      "titulo": "Tú eliges el peligro",
+      "subtitulo": "Tranquilo, Equilibrado o Arriesgado: qué ganas, a qué te arriesgas y una tanda de misiones ya en orden.",
+      "fondo": "forjaz-salon",
+      "capturas": [
+        {
+          "captura": "193-peligro",
+          "escena": "galeria193_peligro.lua"
+        }
+      ],
+      "alt": "Alfa 1.9.3: en Para ti eliges Tranquilo, Equilibrado o Arriesgado, y Alfa te arma una tanda de misiones cercanas con su experiencia, su tiempo y su riesgo."
+    }
+  ]
+}

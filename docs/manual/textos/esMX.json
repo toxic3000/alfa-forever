@@ -930,7 +930,7 @@
                 {
                   "icono": "nivel",
                   "titulo": "Subir de nivel",
-                  "texto": "Lo que más experiencia te da por minuto, cerca de ti."
+                  "texto": "Lo que más experiencia te da por minuto, cerca de ti. Tú eliges el peligro: Tranquilo, Equilibrado o Arriesgado, y Alfa te arma una tanda en orden."
                 },
                 {
                   "icono": "bolsas",
@@ -4326,12 +4326,11 @@
   },
   "novedades": {
     "mapa": {
-      "titulo": "De la 1.9.1 a la 1.9.2: lo que cambió",
+      "titulo": "De la 1.9.2 a la 1.9.3: lo que cambió",
       "items": [
-        "La barra de vuelo dice de dónde sales, a dónde vas, cuánto falta y cuánto dura todo el vuelo.",
-        "En un vuelo con escalas, cada una va marcada en la línea y tú avanzas sobre ella. Pasa el ratón para ver el recorrido.",
-        "¿Pierdes el cursor en plena pelea? Prende su círculo en Ayudas automáticas › Cursor. Viene apagado y no estorba tus clics.",
-        "El círculo puede llevar dos aros: por dentro, la recarga global; por fuera, lo que lanzas o canalizas."
+        "Las guías de nivel van en tramos cortos, de 2 o 3 niveles. Abre el detalle de una guía y mira las misiones, la experiencia, el tiempo y el peligro de cada tramo.",
+        "En «Para ti» eliges cuánto peligro quieres: Tranquilo, Equilibrado o Arriesgado. Cada uno te dice qué ganas y a qué te arriesgas.",
+        "Nueva: la tanda. Un puñado de misiones cercanas, ya en orden, para subir dos niveles. Al acabarla te digo cuánto te falta y te ofrezco la siguiente."
       ]
     }
   },

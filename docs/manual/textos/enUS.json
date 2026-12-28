@@ -930,7 +930,7 @@
                 {
                   "icono": "nivel",
                   "titulo": "Level up",
-                  "texto": "What gives you the most experience per minute, near you."
+                  "texto": "What gives you the most experience per minute, near you. You choose the danger: Calm, Balanced or Risky, and Alfa puts together a batch in order."
                 },
                 {
                   "icono": "bolsas",
@@ -4326,12 +4326,11 @@
   },
   "novedades": {
     "mapa": {
-      "titulo": "From 1.9.1 to 1.9.2: what changed",
+      "titulo": "From 1.9.2 to 1.9.3: what changed",
       "items": [
-        "The flight bar shows where you left from, where you're going, how long is left and how long the whole flight takes.",
-        "On a flight with stops, each one is marked on the line and you move along it. Hover to see the route.",
-        "Losing your cursor mid-fight? Turn on its circle in Automatic help › Cursor. It's off by default and doesn't get in the way of your clicks.",
-        "The circle can carry two rings: the global cooldown inside, and what you cast or channel outside."
+        "Leveling guides now come in short stretches of 2 or 3 levels. Open a guide's details to see each stretch's quests, experience, time and danger.",
+        "In “For you” you choose how much danger you want: Calm, Balanced or Risky. Each one tells you what you gain and what you risk.",
+        "New: the batch. A handful of nearby quests, already in order, to gain two levels. When you finish it I tell you how much is left and offer the next one."
       ]
     }
   },
