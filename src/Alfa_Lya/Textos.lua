@@ -2519,3 +2519,5 @@ M.EN["¿Te hablo mucho? Puedo decirte solo lo importante."] = "Do I talk too muc
 M.EN["Solo lo importante"] = "Only the important things"
 M.EN["Listo. Si me extrañas, vuelve a «Acompáñame» en mi página."] = "Done. If you miss me, switch back to «Keep me company» on my page."
 M.EN["Así está bien"] = "This is fine"
+-- 1.9.3
+M.EN["Tus guías van en tramos de 2 o 3 niveles, y en «Para ti» eliges cuánto peligro quieres y te armo una tanda de misiones."] = "Your guides come in stretches of 2 or 3 levels, and in “For you” you choose how much danger you want and I put together a batch of quests."

@@ -31,6 +31,15 @@ local FILTROS = {
 	{ valor = "cadenas", texto = L["Cadenas"], ayuda = L["Cadenas de misiones que puedes empezar ya y acaban en un premio."] },
 	{ valor = "oro", texto = L["Mazmorras y oro"], ayuda = L["La mazmorra de tu nivel y una vuelta para hacer oro."] },
 }
+-- 1.9.3: cuánto peligro quieres (Pt.Modo): qué ganas y a qué te arriesgas, dicho en una línea al elegirlo.
+local PELIGRO = {
+	{ valor = "tranquilo", texto = L["Tranquilo [peligro]"], ayuda = L["Misiones fáciles, sin élites ni grupo y, si se puede, fuera de zonas disputadas. Cada una da menos: van más."] },
+	{ valor = "equilibrado", texto = L["Equilibrado [peligro]"], ayuda = L["Lo que más experiencia te da por minuto a solas. Puede haber misiones de más nivel y zonas disputadas."] },
+	{ valor = "arriesgado", texto = L["Arriesgado [peligro]"], ayuda = L["Misiones de más nivel, de élite y de grupo: cada una da más, pero puedes caer y pueden atacarte en zonas disputadas."] },
+}
+local AYUDA_PELIGRO = {}
+for _, p in ipairs(PELIGRO) do AYUDA_PELIGRO[p.valor] = p.ayuda end
+
 local VALIDO = {}
 for _, f in ipairs(FILTROS) do VALIDO[f.valor] = true end
 
@@ -314,8 +323,10 @@ local VACIO = {
 	cadenas = { lobo = "dormido", titulo = L["Sin cadenas con premio a la vista"], texto = L["Cuando una misión que puedas tomar abra una cadena con premio, sale aquí."], sinSalida = true },
 	oro = { lobo = "atento", titulo = L["Pensando en tu oro…"], texto = L["Busco la mazmorra de tu nivel y dónde hacer oro: en un momento sale aquí."], sinSalida = true },
 }
+VACIO.tranquilo = { lobo = "dormido", titulo = L["Nada tranquilo de tu nivel"], texto = L["Lo que hay pide más nivel o grupo. Prueba Equilibrado o cambia de zona."], sinSalida = true }
 VACIO.nivel.accion = { texto = L["Ver Mis misiones"], icono = "ic-misiones", alClic = function() N.Abrir(M.ID) end }
 local function vacioDe(filtro, estado)
+	if estado == "listo" and filtro == "nivel" and Pt.Modo() == "tranquilo" then return VACIO.tranquilo end
 	if estado == "listo" then return VACIO[filtro] or VACIO.armando end
 	return VACIO[estado] or VACIO.armando
 end
@@ -324,6 +335,25 @@ end
 -- La página
 ---------------------------------------------------------------------------
 local filtro
+
+-- 1.9.3: el peligro y la tanda, solo en «Subir de nivel» (lo demás no cambia con ellos).
+local TONO_TANDA = { lista = "acento", marcha = "exito", nada = "neutro", pensando = "neutro" }
+local function llenarTanda()
+	local Td = M.Tanda
+	local va = filtro == "nivel" and Td.Estado() or nil
+	K.Mostrar(ui.peligro, va ~= nil)
+	K.Mostrar(ui.notaPeligro, va ~= nil)
+	K.Mostrar(ui.tanda, va ~= nil)
+	if not va then return end
+	Td.Pedir()
+	local modo = Pt.Modo()
+	ui.peligro:SetOpciones(PELIGRO)
+	ui.peligro:SetValor(modo)
+	K.Escribir(ui.notaPeligro.Texto, AYUDA_PELIGRO[modo])
+	ui.tanda:Set({ icono = "ic-ruta", tono = TONO_TANDA[va.estado], titulo = va.titulo,
+		texto = (va.texto or "") .. (va.riesgo and " " .. va.riesgo or ""),
+		accion = va.estado == "lista" and { texto = L["Empezar la tanda"], icono = "ic-seguir", alClic = Td.Empezar } or nil })
+end
 
 local function llenar()
 	-- (solo con la pestaña a la vista: lo calcula si hace falta, una sola vez para todo Alfa)
@@ -334,6 +364,7 @@ local function llenar()
 	for i, f in ipairs(FILTROS) do op[i] = { valor = f.valor, texto = f.texto, ayuda = f.ayuda, cuenta = cuentas[f.valor] } end
 	ui.filtros:SetOpciones(op)
 	ui.filtros:SetValor(filtro)
+	llenarTanda()
 	local filas, estado = Pt.Lista(filtro)
 	filas = filas or {}
 	ui.lista:Llenar(filas)
@@ -363,11 +394,18 @@ local function construir(view)
 		if N.Uso and N.Uso.Anotar then N.Uso.Anotar(ID, "filtro." .. v) end
 		if vista then N.RehacerPagina(vista) end
 	end }))
+	ui.peligro = t:AgregarBloque(K.Segmentos(t.Extra, { estilo = "pildoras", opciones = PELIGRO, valor = Pt.Modo(), alCambiar = function(v)
+		if not Pt.PonerModo(v) then return end
+		if N.Uso and N.Uso.Anotar then N.Uso.Anotar(ID, "peligro." .. v) end
+		if vista then N.RehacerPagina(vista) end
+	end }), { espacio = ESP.m })
+	ui.notaPeligro = t:AgregarBloque(nota(t.Extra, AYUDA_PELIGRO[Pt.Modo()]), { espacio = ESP.s })
+	ui.tanda = t:AgregarBloque(K.Barra(t.Extra), { espacio = ESP.m })
 	ui.lista = t:AgregarBloque(listaParaTi(t.Extra), { espacio = ESP.m })
 	ui.vacio = t:AgregarBloque(K.Vacio(t.Extra, VACIO.armando), { espacio = ESP.m })
 	ui.nota = t:AgregarBloque(nota(t.Extra, L["Lo que ya llevas en tu registro está en Mis misiones: aquí no se repite."]), { espacio = ESP.l })
 	M.Escuchar("PARATI", luego) -- (subir de nivel, tomar, entregar o cambiar de zona llegan por aquí)
-	N.Escuchar("ALFA_HACER", function() if filtro == "oro" then luego() end end)
+	N.Escuchar("ALFA_HACER", function() if filtro == "oro" or filtro == "nivel" then luego() end end)
 	N.Escuchar("ALFA_TITULO_MISION", luego)
 	ui.vista = view
 	M.ParaTiUI = ui -- (para el banco)
@@ -382,6 +420,10 @@ if N.Uso and N.Uso.Nombrar then
 		local f = clave:match("^filtro%.(.+)$")
 		if f then
 			for _, x in ipairs(FILTROS) do if x.valor == f then return x.texto end end
+		end
+		local pe = clave:match("^peligro%.(.+)$")
+		if pe then
+			for _, x in ipairs(PELIGRO) do if x.valor == pe then return x.texto end end
 		end
 		local tipo = clave:match("^ir%.(.+)$")
 		if tipo and NOMBRES[tipo] then return L["Ir"] .. " \194\183 " .. NOMBRES[tipo] end

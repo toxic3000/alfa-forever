@@ -376,7 +376,54 @@ end
 -- pasos ni carga nada: todo sale de su ficha.
 ---------------------------------------------------------------------------
 
-local det -- { v, tarjeta, texto, id }
+local det -- { v, tarjeta, texto, id, tramos }
+
+-- 1.9.3: lo que dice un tramo corto: «14 misiones, 52,000 XP · ≈ 3 h» y su peligro.
+function B.TextoTramo(t)
+	local partes = {}
+	if t.misiones > 0 then
+		partes[1] = format(L["%s: %s XP al entregarlas"], M.Plural(t.misiones, L["%d misión"], L["%d misiones"]), M.Miles(t.xp))
+	end
+	if t.seg > 0 then
+		local m = max(1, floor(t.seg * M.Hora.Factor() / 60 + 0.5))
+		if m >= 60 then m = floor(m / 5 + 0.5) * 5 end
+		partes[#partes + 1] = format(L["≈ %s"], N.Duracion(m * 60, true))
+		if t.caza > t.seg / 2 then partes[#partes + 1] = L["sobre todo cazar"] end
+	end
+	partes[#partes + 1] = (t.ajena and L["pasa por territorio del otro bando"]) or (t.disputada and L["pasa por zonas disputadas"]) or L["poco peligro"]
+	return table.concat(partes, " \194\183 ")
+end
+
+function B.TituloTramo(t)
+	local zonas = {}
+	for _, z in ipairs(t.zonas) do
+		local n = #zonas < 2 and M.Zona(z)
+		if n then zonas[#zonas + 1] = n end
+	end
+	local nv = format(L["Nivel %s"], M.Guias.Niveles(t.desde, t.hasta))
+	return #zonas > 0 and nv .. " \194\183 " .. table.concat(zonas, ", ") or nv
+end
+
+local function llenarTramos(lista)
+	local a = AG().Actual()
+	local va = a and a.id == det.id and M.Tramos.Ahora(a)
+	for i, t in ipairs(lista or {}) do
+		local b = det.tramos[i]
+		if not b then
+			b = K.Barra(det.v.Cuerpo)
+			det.tramos[i] = b
+		end
+		local aqui = va and va.tramo == t
+		b:Set({ icono = "ic-ruta", tono = aqui and "acento" or "neutro", titulo = B.TituloTramo(t), texto = B.TextoTramo(t), elegida = aqui,
+			accion = not aqui and M.Tramos.Puede(t) and { texto = L["Empezar aquí"], tipo = "secundario", alClic = function()
+				det.v:Cerrar()
+				M.Tramos.Empezar(det.id, i)
+			end } or nil })
+		b:Show()
+	end
+	det.cuantos = #(lista or {})
+	for i = det.cuantos + 1, #det.tramos do det.tramos[i]:Hide() end
+end
 
 function B.LineasDetalle(g)
 	local lineas = {}
@@ -400,7 +447,8 @@ function B.Detalle(id)
 	if not g then return end
 	if not det then
 		det = {}
-		det.v = K.Ventana({ nombre = "AlfaBibliotecaDetalle", titulo = L["Detalle de la guía"], icono = "ic-guia", ancho = 460, alto = 400 })
+		det.v = K.Ventana({ nombre = "AlfaBibliotecaDetalle", titulo = L["Detalle de la guía"], icono = "ic-guia", ancho = 460, alto = 520, desplazar = true })
+		det.tramos, det.cuantos = {}, 0
 		det.tarjeta = K.Tarjeta(det.v.Cuerpo, { variante = "accion" })
 		det.texto = K.Texto(det.v.Cuerpo, "cuerpo", "textoSuave")
 		det.texto:SetWordWrap(true)
@@ -413,10 +461,19 @@ function B.Detalle(id)
 			det.tarjeta:Acomodar(ancho)
 			det.texto:ClearAllPoints()
 			det.texto:SetPoint("TOPLEFT", det.tarjeta, "BOTTOMLEFT", 0, -K.ESP.m)
-			K.Parrafo(det.texto, ancho, 12)
+			local y = K.ESP.base + det.tarjeta:GetHeight() + K.ESP.m + K.Parrafo(det.texto, ancho, 12)
+			for i = 1, det.cuantos do -- (1.9.3: sus tramos cortos)
+				local b = det.tramos[i]
+				y = y + (i == 1 and K.ESP.m or K.ESP.s)
+				b:ClearAllPoints()
+				b:SetPoint("TOPLEFT", det.v.Cuerpo, "TOPLEFT", m, -y)
+				y = y + b:Acomodar(ancho)
+			end
+			det.v:SetAltoContenido(y + K.ESP.base)
 		end
 		det.v.alAcomodar = function() det.Acomodar() end
 	end
+	if det.id ~= id then llenarTramos(nil) end
 	det.id = id
 	local abierta = pestana(id) ~= nil
 	local lv = M.Guias.Niveles(g.minLevel, g.maxLevel)
@@ -434,6 +491,14 @@ function B.Detalle(id)
 	det.v:SetTitulo(L["Detalle de la guía"], nil, "ic-guia")
 	if not det.v:IsShown() then det.v:Abrir() end
 	det.Acomodar()
+	-- (sus tramos piden sus pasos: se cargan en el fondo, y salen cuando están; en pelea no se carga nada)
+	if M.AlDia.DeNivel(id) and not (InCombatLockdown and InCombatLockdown()) then
+		M.Tramos.Pedir(id, function(lista)
+			if not (det.id == id and det.v:IsShown()) then return end
+			llenarTramos(lista)
+			det.Acomodar()
+		end)
+	end
 	return det
 end
 function B.DatosBanco() return datos() end -- (para el banco)

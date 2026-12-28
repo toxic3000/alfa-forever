@@ -1854,3 +1854,8 @@ M.EN["La barra de vuelo dice de dónde sales, a dónde vas, cuánto falta y cuá
 M.EN["En un vuelo con escalas, cada una va marcada en la línea y tú avanzas sobre ella. Pasa el ratón para ver el recorrido."] = "On a flight with stops, each one is marked on the line and you move along it. Hover to see the route."
 M.EN["¿Pierdes el cursor en plena pelea? Prende su círculo en Ayudas automáticas › Cursor. Viene apagado y no estorba tus clics."] = "Losing your cursor mid-fight? Turn on its circle in Automatic help › Cursor. It's off by default and doesn't get in the way of your clicks."
 M.EN["El círculo puede llevar dos aros: por dentro, la recarga global; por fuera, lo que lanzas o canalizas."] = "The circle can carry two rings: the global cooldown inside, and what you cast or channel outside."
+-- 1.9.3
+M.EN["Misiones a tu ritmo"] = "Quests at your pace"
+M.EN["Las guías de nivel van en tramos cortos, de 2 o 3 niveles. Abre el detalle de una guía y mira las misiones, la experiencia, el tiempo y el peligro de cada tramo."] = "Leveling guides now come in short stretches of 2 or 3 levels. Open a guide's details to see each stretch's quests, experience, time and danger."
+M.EN["En «Para ti» eliges cuánto peligro quieres: Tranquilo, Equilibrado o Arriesgado. Cada uno te dice qué ganas y a qué te arriesgas."] = "In “For you” you choose how much danger you want: Calm, Balanced or Risky. Each one tells you what you gain and what you risk."
+M.EN["Nueva: la tanda. Un puñado de misiones cercanas, ya en orden, para subir dos niveles. Al acabarla te digo cuánto te falta y te ofrezco la siguiente."] = "New: the batch. A handful of nearby quests, already in order, to gain two levels. When you finish it I tell you how much is left and offer the next one."

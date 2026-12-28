@@ -35,6 +35,11 @@ M.NOVEDADES = {
 -- prueba_156_ruido.lua) fallan si la versión de tools/alfa.json no trae la suya.
 ---------------------------------------------------------------------------
 M.NOTAS = {
+	{ version = "1.9.3", titulo = "Misiones a tu ritmo", puntos = {
+		{ "ic-guia", "Las guías de nivel van en tramos cortos, de 2 o 3 niveles. Abre el detalle de una guía y mira las misiones, la experiencia, el tiempo y el peligro de cada tramo.", top = 2 },
+		{ "ic-descubrir", "En «Para ti» eliges cuánto peligro quieres: Tranquilo, Equilibrado o Arriesgado. Cada uno te dice qué ganas y a qué te arriesgas.", top = 3 },
+		{ "ic-ruta", "Nueva: la tanda. Un puñado de misiones cercanas, ya en orden, para subir dos niveles. Al acabarla te digo cuánto te falta y te ofrezco la siguiente.", top = 2 },
+	} },
 	{ version = "1.9.2", titulo = "Vuelo y cursor", puntos = {
 		{ "ic-ruta", "La barra de vuelo dice de dónde sales, a dónde vas, cuánto falta y cuánto dura todo el vuelo.", top = 2 },
 		{ "ic-mapa", "En un vuelo con escalas, cada una va marcada en la línea y tú avanzas sobre ella. Pasa el ratón para ver el recorrido." },

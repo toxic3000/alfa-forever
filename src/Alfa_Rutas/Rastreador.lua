@@ -3370,7 +3370,7 @@ local function avanceRuta(va)
 	if ultima and M.num(paso and paso.extra and paso.extra.hace, 0) < HACER_AHI then return medio, medio end
 	return tiempoMas(medio, M.Hora and M.Hora.Estimado and M.Hora.Estimado() or nil)
 end
-function Rs.AvanceTexto(done, total)
+function Rs.AvanceTexto(done, total, minutos) -- (minutos: los del tramo, si lo que se cuenta es un tramo; 1.9.3)
 	local va = enRuta()
 	if va then return avanceRuta(va) end
 	done, total = M.num(done, 0), M.num(total, 0)
@@ -3385,7 +3385,7 @@ function Rs.AvanceTexto(done, total)
 	-- 1.5.9b: donde el número del paso sobra, solo el %.
 	local solo = format("%d %%", pct)
 	local medio = sinNumero(Gu.Actual()) and solo or format(L["%d de %d pasos  ·  %d %%"], done, total, pct)
-	local falta = done < total and H and H.Estimado and H.Estimado() or nil
+	local falta = done < total and (minutos or H and H.Estimado and H.Estimado()) or nil
 	local largo = tiempoMas(medio, falta)
 	return largo, medio, falta and medio ~= solo and (tiempoMas(solo, falta)) or nil
 end
@@ -3411,11 +3411,14 @@ local function resumenGuia(g, v)
 	-- Un solo número: los pasos hechos (el número del paso que miras lo dice
 	-- la vista previa; "Paso 2" junto a "54 %" se contradecía).
 	local done, total = Gu.Avance()
+	-- 1.9.3: una guía de nivel se ve por su tramo corto («Arathi · 32-34»), con sus pasos y su tiempo, no los de 10 niveles.
+	local tramo = g and M.Tramos.Ahora(g)
+	if tramo then nombre, done, total = tramo.nombre, tramo.hechos, tramo.total end
 	local linea = (total and total > 0) and format(L["%d de %d pasos hechos"], done or 0, total) or ""
 	-- 1.4.0 (25): el % y lo que te falta por tu ritmo (Hora.lua): «12 de 80
 	-- pasos · 15 % · ≈ 40 min». Lo que no quepa se quita (primero el tiempo).
 	local base = linea
-	local largo, medio, sinPasos = Rs.AvanceTexto(done, total)
+	local largo, medio, sinPasos = Rs.AvanceTexto(done, total, tramo and tramo.minutos)
 	if largo then linea, base = largo, medio end
 	-- Tu guarida (1.2.5, La Jauría): «· Guarida Colmillo» al final.
 	local Ma = rawget(_G, "AlfaManada")

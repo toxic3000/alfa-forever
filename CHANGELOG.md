@@ -1,5 +1,37 @@
 # Cambios de Alfa
 
+## 1.9.3 — Misiones a tu ritmo (27/12/2026)
+
+Los tramos de 10 niveles se hacían eternos. Ahora la guía va en tramos cortos y tú eliges cuánto peligro quieres.
+
+**Español**
+
+*Tramos cortos*
+- Cada guía de nivel se ve en tramos de 2 o 3 niveles: el recuadro dice «32-34» en lugar de «30-40», con los pasos y el tiempo de ese tramo.
+- En el detalle de una guía, cada tramo dice sus misiones, la experiencia que dan, cuánto toma y si pasa por zonas disputadas. Los de tu nivel traen «Empezar aquí», sin saltarte nada de lo anterior.
+
+*Cuánto peligro* (Misiones › Para ti › Subir de nivel)
+- **Tranquilo:** misiones fáciles, sin élites ni grupo, nada en tierra del otro bando y lo de zonas disputadas al final. Cada una da menos, así que van más.
+- **Equilibrado:** como hasta ahora.
+- **Arriesgado:** misiones de más nivel, de élite y de grupo. Cada una da más y te digo a qué te arriesgas.
+
+*La tanda*
+- Un puñado de misiones cercanas, ya en orden, para subir dos niveles: cuántas son, cuánta experiencia dan, cuánto toman y su peligro. Al acabarla te digo cuánto te falta y te ofrezco la siguiente.
+
+**English**
+
+*Short stretches*
+- Each leveling guide is shown in stretches of 2 or 3 levels: the tracker says “32-34” instead of “30-40”, with that stretch's steps and time.
+- In a guide's details, each stretch tells you its quests, the experience they give, how long it takes and whether it goes through contested zones. Those at your level have “Start here”, without skipping anything before them.
+
+*How much danger* (Quests › For you › Level up)
+- **Calm:** easy quests, no elites or groups, nothing in the other faction's land, and contested zones last. Each one gives less, so there are more of them.
+- **Balanced:** same as before.
+- **Risky:** higher-level, elite and group quests. Each one gives more, and I tell you what you're risking.
+
+*The batch*
+- A handful of nearby quests, already in order, to gain two levels: how many, how much experience, how long and how dangerous. When you finish it I tell you how much is left and offer the next one.
+
 ## 1.9.2 — Vuelo y cursor (27/12/2026)
 
 Dos cosas que pediste: una barra de vuelo que cuenta el viaje entero y un círculo para no perder el cursor.

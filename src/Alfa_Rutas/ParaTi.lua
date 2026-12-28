@@ -46,6 +46,11 @@
 --       la mazmorra «mazmorra» y el oro «hacer».
 --   1.8.2 (10): Pt.PideGrupo(fila) -> bool (de élite o de grupo) y Pt.PedirGrupo(fila): «Busco grupo para [misión] en
 --       [zona]» en tu caja del chat (AlfaRuta.PedirGrupo / N.PedirGrupo; nunca se manda solo).
+--   1.9.3: cuánto peligro quieres (por personaje): Pt.Modo() -> "tranquilo" | "equilibrado" | "arriesgado";
+--       Pt.PonerModo(m). Cambia «Subir de nivel» y la tanda (Tanda.lua). Equilibrado: como siempre. Tranquilo: hasta tu
+--       nivel + 1, sin élites ni grupo, nada en tierra del otro bando, y lo de zona disputada al final (desde el 25-30
+--       casi todas lo son: sin ellas la lista se quedaba vacía). Arriesgado: primero lo de más nivel que el tuyo, y lo
+--       de élite o de grupo en su lugar, no al final.
 --   Pt.Medidas() -> { calculos, pedidos, lecturas }     Pt.Olvidar() (el banco)
 --   aviso interno M.Avisar("PARATI"): hay algo nuevo que pintar.
 
@@ -69,6 +74,11 @@ Pt.ROJA = 4             -- una misión más alta que tu nivel + esto no sale (en
 Pt.FINAL = 6            -- ni una cadena que acaba más arriba que tu nivel + esto (subes mientras la haces, no tanto)
 Pt.RECTA = 240          -- segundos: más cerca que esto, la línea recta basta
 Pt.VECES = 2            -- 1.8.2 (7): la mazmorra sube a «Subir de nivel» si ahí haces tantas veces la experiencia
+
+Pt.MODOS = { "tranquilo", "equilibrado", "arriesgado" } -- 1.9.3: cuánto peligro
+Pt.TECHO = { tranquilo = 1, equilibrado = Pt.ROJA, arriesgado = Pt.ROJA } -- niveles arriba del tuyo de una misión
+Pt.DISPUTADA = 0.5      -- tranquilo: una de zona disputada vale la mitad al ordenar
+Pt.RETO = 1.5           -- arriesgado: una de más nivel que el tuyo + 1 vale esto al ordenar
 
 local I, T = M.Indice, M.Tareas
 local NADA = {}
@@ -105,6 +115,20 @@ for _, ev in ipairs({ "QUEST_ACCEPTED", "QUEST_TURNED_IN", "QUEST_REMOVED", "PLA
 	N.Evento(ev, cambio)
 end
 N.Escuchar("ALFA_DATOS_LISTOS", cambio)
+
+-- 1.9.3: cuánto peligro quieres (de fábrica, equilibrado: no se guarda)
+function Pt.Modo()
+	local m = M.Personaje().paratiPeligro
+	return Pt.TECHO[m] and m or "equilibrado"
+end
+function Pt.PonerModo(m)
+	if not Pt.TECHO[m] or m == Pt.Modo() then return false end
+	M.Personaje().paratiPeligro = m ~= "equilibrado" and m or nil
+	cambio()
+	return true
+end
+-- De qué cuenta es lo que se lee ahora (Tanda.lua: la suya vale mientras no cambie).
+function Pt.Cuenta() return res and res.gen or nil end
 
 function Pt.Olvidar()
 	gen, res, estado, pidiendo, vistoEn = gen + 1, nil, "nada", false, -1e9
@@ -269,12 +293,13 @@ function Pt.Bando(mapa)
 	return nil
 end
 
--- El peligro de una misión: { elite, grupo, alto = N } | nil
+-- El peligro de una misión: { elite, grupo, alto = N } | nil, el mapa donde se hace (si se sabe)
 local function peligroDe(e, punto, desde, nivel, ceder)
-	local pe = {}
+	local pe, donde = {}, nil
 	if I.Mazmorra(e.id) then pe.grupo = true
 	else
-		local _, grupo, dentro = I.Objetivo(e, desde, ceder)
+		local lugar, grupo, dentro = I.Objetivo(e, desde, ceder)
+		donde = type(lugar) == "table" and lugar.map or nil
 		if grupo then pe.elite = true end
 		-- (lo que pide está dentro de una instancia que no es mazmorra: un campo de batalla, con otros)
 		if dentro then pe.grupo = true end
@@ -287,8 +312,8 @@ local function peligroDe(e, punto, desde, nivel, ceder)
 		if ok and type(r) == "table" and r.razon == "nivel" and lo then alto = max(alto, lo - nivel) end
 	end
 	if alto >= Pt.ALTO then pe.alto = alto end
-	if not (pe.elite or pe.grupo or pe.alto) then return nil end
-	return pe
+	if not (pe.elite or pe.grupo or pe.alto) then return nil, donde end
+	return pe, donde
 end
 
 ---------------------------------------------------------------------------
@@ -296,6 +321,24 @@ end
 ---------------------------------------------------------------------------
 
 local function porXP(c) return (c.xp or 0) / ((c.seg + (c.esf or 60) * (1 + (c.previas or 0))) / 60) end
+
+-- 1.9.3: ¿esa zona es del otro bando? (faccion: la del juego, "Alliance" | "Horde")
+local function ajena(bando, faccion)
+	return bando == "A" and faccion == "Horde" or bando == "H" and faccion == "Alliance"
+end
+-- ¿Entra con el peligro que elegiste? Lo que se sabe sin abrir la misión: su nivel y la tierra de quien la da.
+function Pt.Cabe(c, nivel, modo, faccion)
+	if (c.nivel or 0) > nivel + Pt.TECHO[modo] then return false end
+	return modo ~= "tranquilo" or not ajena(Pt.Bando(c.punto and c.punto.map), faccion)
+end
+-- Lo que vale al ordenar: la experiencia por minuto, según el peligro que elegiste.
+function Pt.Peso(c, nivel, modo)
+	local x = porXP(c)
+	if modo == "tranquilo" and Pt.Bando(c.punto and c.punto.map) == "disputada" then return x * Pt.DISPUTADA end
+	if modo == "arriesgado" and (c.nivel or 0) > nivel + 1 then return x * Pt.RETO end
+	return x
+end
+Pt.Ajena = ajena
 
 local function fila(c, tipo, extra)
 	local f = { clave = (tipo == "cadena" and "c:" or "m:") .. c.qid, tipo = tipo, qid = c.qid, irA = c.qid,
@@ -310,22 +353,24 @@ end
 -- Lo que va arriba en cada filtro: el peligro, el camino de verdad de las primeras y el corte en Pt.TOPE.
 -- 1.9.1 (30): lo que dijiste que no ni se mira: su lugar es de otra (antes se quedaba el hueco y la lista se vaciaba).
 local ofrece
-local function rematar(lista, desde, nivel, ceder, ordenar)
+local function rematar(lista, desde, nivel, ceder, ordenar, modo, faccion) -- (modo: solo «Subir de nivel»)
 	local out = {}
 	for _, f in ipairs(lista) do
 		if #out >= Pt.MIRAR then break end
 		if ofrece(f) then
 			local c = f.cand
-			f.peligro = peligroDe({ id = f.qid, lvl = f.nivelMision or c.nivel }, c.punto, desde, nivel, ceder)
+			local donde
+			f.peligro, donde = peligroDe({ id = f.qid, lvl = f.nivelMision or c.nivel }, c.punto, desde, nivel, ceder)
 			ceder()
-			out[#out + 1] = f
+			-- (1.9.3: tranquilo: ni élite, ni grupo, ni nivel alto, ni ir a hacerla a tierra ajena; su lugar es de otra)
+			if not (modo == "tranquilo" and (f.peligro or donde and ajena(Pt.Bando(donde), faccion))) then out[#out + 1] = f end
 		end
 	end
 	-- (lo de grupo o élite, después: casi nunca es lo primero que conviene a solas)
 	local solas, juntos = {}, {}
 	for _, f in ipairs(out) do
 		local pe = f.peligro
-		if pe and (pe.grupo or pe.elite) then juntos[#juntos + 1] = f else solas[#solas + 1] = f end
+		if modo ~= "arriesgado" and pe and (pe.grupo or pe.elite) then juntos[#juntos + 1] = f else solas[#solas + 1] = f end
 	end
 	out = {}
 	for _, l in ipairs({ solas, juntos }) do
@@ -385,29 +430,31 @@ local function armar(idx, ceder)
 		ceder()
 	end
 	-- Subir de nivel: las que puedes tomar ya (o con pocas previas), por experiencia por minuto.
+	local modo = Pt.Modo()
 	local nivelL = {}
 	for _, c in ipairs(cands) do
-		if not c.gris and c.seg < I.LEJOS and c.xp > 0 and (c.que == "ya" or (c.que == "faltan" and c.previas <= Pt.PREVIAS_NIVEL and not (c.falta and c.falta > nivel))) then
-			c.xpMin = porXP(c)
+		if not c.gris and c.seg < I.LEJOS and c.xp > 0 and (c.que == "ya" or (c.que == "faltan" and c.previas <= Pt.PREVIAS_NIVEL and not (c.falta and c.falta > nivel))) and Pt.Cabe(c, nivel, modo, p.faction) then
+			c.xpMin = Pt.Peso(c, nivel, modo)
 			nivelL[#nivelL + 1] = c
 		end
 	end
 	sort(nivelL, function(a, b) if a.xpMin ~= b.xpMin then return a.xpMin > b.xpMin end return a.qid < b.qid end)
 	local filasNivel = {}
 	for i, c in ipairs(nivelL) do
-		if i > Pt.MIRAR then break end
+		if i > (modo == "tranquilo" and 2 * Pt.MIRAR or Pt.MIRAR) then break end -- (tranquilo quita más: mira más)
 		filasNivel[i] = fila(c, c.previas > 0 and "cadena" or "mision", { filtro = "nivel" })
 	end
 	ceder()
 	filasNivel = rematar(filasNivel, desde, nivel, ceder, function(l)
 		sort(l, function(a, b)
-			local pa, pb = (a.peligro and (a.peligro.grupo or a.peligro.elite)) and 1 or 0, (b.peligro and (b.peligro.grupo or b.peligro.elite)) and 1 or 0
+			local pa, pb = 0, 0
+			if modo ~= "arriesgado" then pa, pb = (a.peligro and (a.peligro.grupo or a.peligro.elite)) and 1 or 0, (b.peligro and (b.peligro.grupo or b.peligro.elite)) and 1 or 0 end
 			if pa ~= pb then return pa < pb end
-			local xa, xb = porXP(a.cand), porXP(b.cand)
+			local xa, xb = Pt.Peso(a.cand, nivel, modo), Pt.Peso(b.cand, nivel, modo)
 			if xa ~= xb then return xa > xb end
 			return a.qid < b.qid
 		end)
-	end)
+	end, modo, p.faction)
 	-- (regla «nada repetido»: una misión a la que vas, o un premio, sale en un solo filtro: el primero que la trae)
 	local usados = {}
 	local function usar(l)
@@ -562,6 +609,10 @@ ofrece = function(f)
 	if not (Rz and Rz.Ofrece) then return true end
 	return Rz.Ofrece({ familia = FAMILIA[f.tipo], clave = f.key or f.irA or f.qid, qid = f.qid, seg = f.seg, peligro = f.peligro })
 end
+-- 1.9.3: ¿una candidata sigue libre? (ni la llevas, ni la hiciste, ni dijiste que no)
+function Pt.Libre(c)
+	return ofrece({ tipo = "mision", qid = c.qid, irA = c.qid, seg = c.seg }) and not I.EnRegistro(c.qid) and not I.Hecha(c.qid)
+end
 local function visible(f) return sigue(f) and ofrece(f) end
 -- 1.9.1 (30): quitaste un plan (Rechazos.lua): la lista se vuelve a llenar la próxima vez que alguien la mire.
 function Pt.AlRechazar() cambio() end
@@ -647,6 +698,7 @@ end
 
 -- -> cuántas veces más experiencia por hora haces en mazmorras que en misiones, si son Pt.VECES o más | nil
 local function vecesMazmorra()
+	if Pt.Modo() == "tranquilo" then return nil end -- (1.9.3: es de grupo)
 	local Sh = N.SuHora
 	local v = type(Sh) == "table" and Sh.Veces and Sh.Veces("mazmorra", "misiones") or nil
 	if v and v >= Pt.VECES then return v end
@@ -681,6 +733,16 @@ local function zonaPrimero(l)
 	return de
 end
 
+-- 1.9.3: en tranquilo, lo de zona disputada va al final (lo demás conserva su orden).
+local function calmaPrimero(l)
+	local calma, resto = {}, {}
+	for _, f in ipairs(l) do
+		if f.bando == "disputada" then resto[#resto + 1] = f else calma[#calma + 1] = f end
+	end
+	for _, f in ipairs(resto) do calma[#calma + 1] = f end
+	return calma
+end
+
 function Pt.Lista(filtro)
 	medidas.lecturas = medidas.lecturas + 1
 	local veces = (filtro == "oro" or filtro == "nivel") and vecesMazmorra() or nil
@@ -711,7 +773,9 @@ function Pt.Lista(filtro)
 	for _, f in ipairs(l) do
 		if visible(f) then resto[#resto + 1] = f end
 	end
-	for _, f in ipairs(zonaPrimero(resto)) do out[#out + 1] = conSuHora(f) end
+	resto = zonaPrimero(resto)
+	if filtro == "nivel" and Pt.Modo() == "tranquilo" then resto = calmaPrimero(resto) end
+	for _, f in ipairs(resto) do out[#out + 1] = conSuHora(f) end
 	return out, Pt.Estado()
 end
 
@@ -890,7 +954,7 @@ end
 -- Lo que te conviene en su lugar: la mazmorra si ahí te rinde más de verdad; si no, lo primero de «Subir de nivel».
 function Pt.MejorQue(base)
 	local act, r = N.SuHora.Mejor("xp", true)
-	if act == "mazmorra" and r.xpHora >= base * Pt.BAJO_MEJOR then
+	if act == "mazmorra" and Pt.Modo() ~= "tranquilo" and r.xpHora >= base * Pt.BAJO_MEJOR then
 		for _, f in ipairs(Pt.Lista("oro") or NADA) do if f.tipo == "mazmorra" then return f end end
 	end
 	local sigo = M.Seguida and M.Seguida.Actual and M.Seguida.Actual()

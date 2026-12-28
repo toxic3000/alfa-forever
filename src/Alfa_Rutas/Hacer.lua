@@ -612,7 +612,7 @@ local function abrirRuta(res, antes)
 	if ok then
 		datos().ruta = { antes = antes, misiones = M.Copia(res.misiones), oro = res.oro and M.Copia(res.oro) or nil,
 			claves = res.claves and M.Copia(res.claves) or nil, aparte = res.aparte and M.Copia(res.aparte) or nil, habia = loQueTraes(), no = {},
-			poco = res.poco and M.Copia(res.poco) or nil }
+			poco = res.poco and M.Copia(res.poco) or nil, tanda = res.tanda and M.Copia(res.tanda) or nil }
 		i, por = M.Guias.Abrir(ID)
 	end
 	instalando = false
@@ -707,6 +707,8 @@ function H.Terminar(callado, hecha)
 	if not callado then
 		if vuelta then
 			M.VueltaOro.Tarjeta(vuelta, hecha) -- (1.7.1, U3: lo que ganaste, en cuánto tiempo y lo calculado)
+		elseif r.tanda and hecha and M.Tanda then
+			M.Tanda.AlAcabar() -- (1.9.3: cuánto falta para tu meta, y la que sigue)
 		else
 			M.Aviso(hecha and L["¡Listo! Acabaste tu ruta"] or L["Dejaste tu ruta"], Gu.Actual() and L["La flecha vuelve a tu guía."] or nil,
 				hecha and { lobo = "aullando", tono = "exito" } or { icono = "ic-ruta" })
@@ -1256,6 +1258,7 @@ function H.Mirada() return mirada end
 
 -- Para Ajustar.lua (la ruta en marcha).
 H._ = { ID = ID, ruta = ruta, laMia = laMia, parteEntrega = parteEntrega, misDelDiario = misDelDiario, loQueTraes = loQueTraes, enMinutos = enMinutos, repartir = repartir,
+	instalarLuego = instalarLuego, destinosDe = destinosDe, alFallar = alFallar, -- (1.9.3: Tanda.lua)
 	CERCA_SEG = CERCA_SEG, MANDADO_SEG = MANDADO_SEG, emitir = emitir }
 
 AlfaRuta.Hacer = H

@@ -47,7 +47,7 @@ lo de «Si pasa esto, mira aquí» vive en `tools/mapa.py`). `tools/prueba.py` r
 
 ## Los módulos
 
-### `src/Alfa_Bienvenida/` — 30 archivos. 17.936 líneas
+### `src/Alfa_Bienvenida/` — 30 archivos. 17.946 líneas
 Pruebas que lo usan (69): `prueba_183_ruido_ajustes.lua`, `prueba_184_memoria.lua`, `prueba_189_tecla_abrir.lua`, `prueba_190_salto.lua`, `prueba_191_hueco_nucleo_ajustes.lua`, `prueba_191_hueco_nucleo_escritorio.lua`, `prueba_191_paginas_reposo.lua`, `prueba_191_ventana.lua` y más
 
 - `Acomodar.lua` — acomodar la pantalla (1.3.1; 1.4.0: todo se mueve)
@@ -419,7 +419,7 @@ Pruebas que lo usan (61): `prueba_183_entrenar_orden.lua`, `prueba_183_oro_parte
 - `Textos.lua` — textos en inglés El español es el idioma principal: aquí solo va su traducción al inglés, para los clientes que no son esMX ni esES (N.Textos)
 - `Tiempo.lua` — «¿Cuánto tiempo tienes?», el plan de tu rato de juego -- 1.2.9
 
-### `src/Alfa_Lya/` — 49 archivos. 17.368 líneas
+### `src/Alfa_Lya/` — 49 archivos. 17.373 líneas
 Pruebas que lo usan (77): `prueba_190_dia_largo.lua`, `prueba_190_salto.lua`, `prueba_191_arreglo_resto.lua`, `prueba_191_cubre_datos.lua`, `prueba_191_hueco_nucleo_ajustes.lua`, `prueba_191_hueco_nucleo_lya.lua`, `prueba_botones.lua`, `prueba_letras.lua` y más
 
 - `Ahora.lua` — Lya según el momento (1.2.9)
@@ -753,7 +753,7 @@ Pruebas que lo usan (37): `prueba_170_vuelta_oro.lua`, `prueba_182_carga_medida.
 
 - `BaseAlfa.lua` — los puntos de la base de nodos propia (1.4.7; 1.5.0 a pedido)
 
-### `src/Alfa_Rutas/` — 107 archivos. 55.617 líneas
+### `src/Alfa_Rutas/` — 109 archivos. 56.344 líneas
 Pruebas que lo usan (165): `prueba_191_cubre_mundo.lua`, `prueba_191_entrar_cuadros.lua`, `prueba_191_otro_lado.lua`, `prueba_191_partida.lua`, `prueba_botones.lua`, `prueba_humedales.lua`, `prueba_letras.lua`, `prueba_rutas.lua` y más
 
 - `Ajustar.lua` — «Tu ruta» se acomoda sola (1.7.0, R3 y R4)
@@ -850,8 +850,10 @@ Pruebas que lo usan (165): `prueba_191_cubre_mundo.lua`, `prueba_191_entrar_cuad
 - `Senalar.lua` — señalar los objetos de tus misiones (1.4.2)
 - `Siguiente.lua` — la siguiente guía, sola 1.2.9
 - `SinLugar.lua` — lo que pide una misión y nadie del mapa lo da (1.7.2)
+- `Tanda.lua` — la tanda para llegar al siguiente tramo (1.9.3)
 - `Tareas.lua` — trabajo en segundo plano. Leer miles de misiones u objetos de una vez congelaría el juego, así que cada trabajo corre en una corrutina que se reparte en…
 - `Textos.lua` — textos en inglés (el español es el idioma principal)
+- `Tramos.lua` — los tramos cortos de una guía de nivel (1.9.3)
 - `UsoPlanes.lua` — qué botones de Planes usas (1.6.1; 1.7.1, U1: con la cuenta de toda Alfa)
 - `VentanaSimple.lua` — una ventana sencilla con una línea de arriba y una lista 1.3.0: la usan las misiones grises, la cadena completa y «Llévame a…»
 - `Viaje.lua` — «Llévame a…», de donde estés a donde quieras 1.3.0

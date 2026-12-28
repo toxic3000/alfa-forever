@@ -38,6 +38,7 @@ CerrarTodo.lua
 Restablecer.lua
 AlDia.lua
 Hora.lua
+Tramos.lua
 Cadenas.lua
 Grises.lua
 Diario.lua
@@ -113,4 +114,5 @@ Historias.lua
 Legado.lua
 Fiesta.lua
 ParaTi.lua
+Tanda.lua
 VistaParaTi.lua
