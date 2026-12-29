@@ -1,5 +1,19 @@
 # Cambios de Alfa
 
+## 1.9.6 — (título) (28/12/2026)
+
+(Una línea de qué trae.)
+
+**Español**
+
+*Arreglos de lo que viste en el juego*
+- 
+
+**English**
+
+*Fixes for what you saw in the game*
+- 
+
 ## 1.9.5 — Ningún viaje en balde (28/12/2026)
 
 Menos vueltas: qué misión te rinde más, qué queda de camino y una tanda que cabe en el tiempo que tienes.
