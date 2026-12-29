@@ -655,7 +655,8 @@ local function aplica(o, cx)
 		end
 		if SOLO_FABRICA[q] and not hecha(q) and not laPuedeFabricar(q) then return false, "oficio" end
 		if grises and grises[q] and not hecha(q) and not enMision(q) then return false, "gris" end
-		if camino.idx and not hecha(q) and not camino.omitidas[q] then
+		-- (2.0.0: lo que en esta vuelta ya se vio que sí se puede, no se vuelve a preguntar)
+		if camino.idx and camino.memo[q] ~= true and not hecha(q) and not camino.omitidas[q] then
 			local a = alcanzable(q)
 			if a ~= true then return false, a end
 		end

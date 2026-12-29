@@ -152,7 +152,7 @@ Pruebas que lo usan (35): `prueba_191_cubre_datos.lua`, `prueba_191_equipo_basur
 - `Puntaje.lua` — N.Equipo, el juicio de equipo propio de Alfa
 - `Textos.lua` — textos en inglés El español es el idioma principal; esta tabla los traduce al inglés para los clientes que no son esMX ni esES
 
-### `src/Alfa_Combate/` — 31 archivos. 12.017 líneas
+### `src/Alfa_Combate/` — 31 archivos. 12.018 líneas
 Pruebas que lo usan (51): `prueba_197_defiende.lua`, `prueba_197_puedo_avisa.lua`, `prueba_197_quien_tumbo.lua`, `prueba_197_teclas_efectos.lua`, `prueba_197_vida_baja.lua`, `prueba_200_buscador_grupos.lua`, `prueba_200_lecciones.lua`, `prueba_200_teclas_tamanos.lua` y más
 
 - `Actitud.lua` — cambiar de actitud cuando se gana algo (1.9.7, punto 5)
@@ -652,7 +652,7 @@ Pruebas que lo usan (91): `prueba_191_partida2.lua`, `prueba_191_rev_flecha.lua`
 - `Ventana.lua` — la ventana del mapa continuo
 - `VueloCerca.lua` — «Aquí cerca hay un vuelo que no conoces» 1.4.0 (diario, 99)
 
-### `src/Alfa_Nucleo/` — 70 archivos. 44.646 líneas
+### `src/Alfa_Nucleo/` — 70 archivos. 44.752 líneas
 Pruebas que lo usan (1): `prueba_121.lua`
 
 - `Aprende.lua` — Alfa aprende Forever (1.4.7): quién da y recibe cada misión, dónde están los PNJ y qué sueltan
@@ -780,7 +780,7 @@ Pruebas que lo usan (38): `prueba_182_carga_medida.lua`, `prueba_183_juntar_cami
 
 - `BaseAlfa.lua` — los puntos de la base de nodos propia (1.4.7; 1.5.0 a pedido)
 
-### `src/Alfa_Rutas/` — 121 archivos. 61.121 líneas
+### `src/Alfa_Rutas/` — 121 archivos. 61.122 líneas
 Pruebas que lo usan (181): `prueba_199_planes_hoy.lua`, `prueba_199_subasta_mejora.lua`, `prueba_199_una_cuenta.lua`, `prueba_200_plurales.lua`, `prueba_botones.lua`, `prueba_humedales.lua`, `prueba_letras.lua`, `prueba_rutas.lua` y más
 
 - `Ajustar.lua` — «Tu ruta» se acomoda sola (1.7.0, R3 y R4)
