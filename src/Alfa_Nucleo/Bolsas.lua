@@ -7,9 +7,7 @@
 --   N.BolsaCasillas(bolsa)        -> cuántas casillas tiene la bolsa (0 si no hay)
 --   N.BolsaInfo(bolsa, casilla)   -> la tabla de C_Container.GetContainerItemInfo | nil (NO se modifica: es de todos)
 --   N.BolsaEnlace(bolsa, casilla) -> su enlace (info.hyperlink) | nil
---   N.BolsasRevision()            -> número que sube cada vez que algo cambió (para quien guarda cuentas propias)
 --   N.BolsasOlvidar()             -> suelta lo guardado ya (el juego avisa solo; esto es para el banco de pruebas)
---   N.BolsasLecturas()            -> cuántas veces se le preguntó de verdad al juego (para medir)
 --
 -- Lo guardado se suelta en cuanto el juego avisa de un cambio (bolsas, bloqueo de un objeto, banco, entrar al mundo) y,
 -- por si algún aviso no llega, a los 5 s.
@@ -37,8 +35,6 @@ end
 
 -- Lo guardado ya no sirve (para quien cambió las bolsas sin que el juego lo avise: las escenas del banco).
 function N.BolsasOlvidar() soltar() end
-function N.BolsasRevision() fresco() return rev end
-function N.BolsasLecturas() return lecturas end
 
 function N.BolsaCasillas(bolsa)
 	fresco()

@@ -68,6 +68,13 @@ local function lugar()
 	f:SetPoint(p[1], UIParent, p[1], tonumber(p[2]) or 0, tonumber(p[3]) or 0)
 end
 
+-- Lo que se guarda en la campanita de un aviso que no viste: su dato; si explicaba algo por primera vez
+-- (2.0.0, spec.leccion), también la explicación, que no se repite.
+local function resumen(spec)
+	local linea = spec.linea and spec.linea ~= "" and spec.linea or nil
+	return linea and spec.leccion and spec.texto and (linea .. "\n" .. spec.texto) or linea or spec.texto
+end
+
 -- El alCerrar de un aviso, una sola vez.
 local function avisarCierre(spec)
 	if type(spec) ~= "table" or spec.alfaCerrado then return end
@@ -157,7 +164,7 @@ local function vencer(mio)
 	local s = actual
 	if s and not f.alfaLeida and s.clave ~= "prueba" and N.Perdido then
 		local b1 = type(s.botones) == "table" and s.botones[1] or nil
-		pcall(N.Perdido, N.ConVida({ titulo = s.titulo, texto = s.linea or s.texto, icono = s.icono or "ic-hoy", origen = "hoy",
+		pcall(N.Perdido, N.ConVida({ titulo = s.titulo, texto = resumen(s), icono = s.icono or "ic-hoy", origen = "hoy",
 			accion = b1 and type(b1.fn) == "function" and { texto = b1.texto, alClic = b1.fn } or nil }, s))
 	end
 	f.alfaLeida = nil
@@ -291,7 +298,7 @@ function Aviso.Mostrar(spec)
 		local oc, motivo = N.Ocupado("hoy", spec.tipo == "peligro" and 2 or 3)
 		if oc and motivo == "calma" then
 			local b1 = type(spec.botones) == "table" and spec.botones[1] or nil
-			if N.Perdido then N.Perdido(N.ConVida({ titulo = spec.titulo, texto = spec.linea or spec.texto, icono = spec.icono or "ic-hoy",
+			if N.Perdido then N.Perdido(N.ConVida({ titulo = spec.titulo, texto = resumen(spec), icono = spec.icono or "ic-hoy",
 				accion = b1 and type(b1.fn) == "function" and { texto = b1.texto, alClic = b1.fn } or nil, origen = "hoy" }, spec)) end
 			avisarCierre(spec)
 			return
@@ -305,7 +312,8 @@ function Aviso.Mostrar(spec)
 		end
 	end
 	-- 1.5.9: en «Tranquilo», lo que no urge no salta: ya está en Hoy (y en la campanita).
-	if spec.clave ~= "prueba" and spec.tipo ~= "peligro" and not spec.alEntrar and N.TopeCalla then
+	-- (2.0.0: spec.leccion, la primera vez que se explica algo, sí: Alfa_Nucleo/Lecciones.lua)
+	if spec.clave ~= "prueba" and spec.tipo ~= "peligro" and not spec.alEntrar and not spec.leccion and N.TopeCalla then
 		local b1 = type(spec.botones) == "table" and spec.botones[1] or nil
 		if N.TopeCalla(N.ConVida({ titulo = spec.titulo, texto = spec.linea or spec.texto, icono = spec.icono or "ic-hoy", menor = true,
 			accion = b1 and type(b1.fn) == "function" and { texto = b1.texto, alClic = b1.fn } or nil }, spec), 3) then
@@ -319,7 +327,7 @@ function Aviso.Mostrar(spec)
 		texto = (spec.linea and spec.linea ~= "" and (spec.linea .. " ") or "") .. (spec.texto or ""),
 		acciones = spec.botones, duracion = spec.segundos, alfaTope = true,
 		-- 1.8.0: Lya lo dice con su voz y deja el renglón con el dato (Alfa_Lya/Voz.lua).
-		lyaVoz = "hoy." .. tostring(spec.clave), lyaDato = spec.linea }) then
+		lyaVoz = "hoy." .. tostring(spec.clave), lyaDato = spec.linea, lyaVozNo = spec.leccion }) then
 		-- 1.5.6 (N8): lo urgente dicho por Lya conserva su sonido («¡Repara tu
 		-- equipo!» salía mudo y con la misma cara que un chiste de salchichas).
 		if spec.sonido and N.Get("inicio", "sonido") and N.Sonar then

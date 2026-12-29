@@ -994,7 +994,7 @@ function Cs.TextoPaso(p)
 		return concat(partes, " ")
 	end
 	if p.bolsas > 0 or p.banco > 0 or p.otros > 0 then
-		partes[#partes + 1] = format(L["Te faltan %d de %d (lo que tienes ya está contado)."], p.falta, p.pedido)
+		partes[#partes + 1] = format(p.falta == 1 and L["Te falta %d de %d (lo que tienes ya está contado)."] or L["Te faltan %d de %d (lo que tienes ya está contado)."], p.falta, p.pedido)
 	elseif p.falta == 1 then
 		partes[#partes + 1] = L["Te falta uno."]
 	else

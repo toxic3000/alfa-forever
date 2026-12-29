@@ -794,6 +794,12 @@ local function grupos(padre)
 	local avanzados = { g2, g8, g6, g4 }
 	local conHijas = { g5, g3 }
 
+	-- 2.0.0 (9): el buscador de ajustes abre lo plegado antes de llevarte a la fila (UI/Options.lua, O.IrAlAjuste): lo del
+	-- ícono, con su «Más»; lo demás, con «Más ajustes».
+	g1.alfaDesplegar = function() M.masIcono = true M.Avisar() end
+	local function completa() M.SetOpt("paginaCompleta", true) M.Avisar() end
+	for _, l in ipairs({ avanzados, conHijas }) do for _, g in ipairs(l) do g.alfaDesplegar = completa end end
+
 	-- Lo que no aplica a ti no se muestra.
 	local function filtrar()
 		local completa = M.Opt("paginaCompleta") and true or false

@@ -92,6 +92,8 @@ function Ce.Reabrir()
 	if not (Se and type(Se.Cierres) == "function" and type(Se.OlvidarCierres) == "function") then return 0 end
 	local n = Se.Cierres() or 0
 	Se.OlvidarCierres()
+	-- (2.0.0: también lo que se recuerda de un día para otro: Viaje/Recuerda.lua)
+	if N.Viaje.OlvidarAtoros then N.Viaje.OlvidarAtoros() end
 	Ce.Actualizar()
 	return n
 end
@@ -103,7 +105,8 @@ local function tip(p)
 	return function(t)
 		local mins = max(1, floor(Ce.Restante(p) / 60 + 0.5))
 		t:SetText(L["Aquí te atoraste"], 1, 0.82, 0.3)
-		t:AddLine(format(L["La flecha lo rodea %d min más."], mins), 0.9, 0.9, 0.9, true)
+		-- (2.0.0: lo que ya te atoró en dos días distintos queda cerrado toda la sesión)
+		t:AddLine(mins > 60 and L["Ya te pasó en dos días distintos: la flecha lo rodea."] or format(L["La flecha lo rodea %d min más."], mins), 0.9, 0.9, 0.9, true)
 		t:AddLine(L["Clic: ya puedo pasar, que la flecha lo use otra vez."], 0.6, 0.6, 0.6, true)
 	end
 end

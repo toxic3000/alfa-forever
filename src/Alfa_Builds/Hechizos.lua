@@ -174,10 +174,6 @@ Hc.HechizoEn = hechizoEn
 
 function Hc.Guardado(id) return estado("keptRanks")[id] == true end
 function Hc.Guardar(id, si) estado("keptRanks")[id] = (si ~= false) or nil end
-function Hc.OlvidarGuardados()
-	local s = rawget(_G, "AlfaCharDB")
-	if type(s) == "table" and type(s.qol) == "table" then s.qol.keptRanks, s.qol.keptSlots = nil, nil end
-end
 
 local function masAlto(id, libro)
 	local r, n = Hc.Rango(id), nombre(id)

@@ -577,7 +577,7 @@ local function leerVentana()
 			if type(vieja) == "table" and type(vieja.d) == "number" then antes[rid] = vieja.d end
 			ficha.r[rid] = rec
 		end
-		if linea and M.AlCambiarColores then pcall(M.AlCambiarColores, linea, antes, nuevas) end
+		if linea and M.AlCambiarColores then N.Intentar("comercio.alCambiarColores", M.AlCambiarColores, linea, antes, nuevas) end
 		if base and type(base.skillLevel) == "number" then ficha.profs[profesion] = base.skillLevel end
 		M.RecetasCambiaron()
 	end)

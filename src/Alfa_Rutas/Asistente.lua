@@ -46,18 +46,6 @@ local function rutaDePlantilla(clave)
 	end
 end
 
--- Las guías de una categoría para tu personaje, las sugeridas primero.
-local function guiasDe(cat, cuantas)
-	local Gu = AG()
-	if not (Gu and Gu.Lista) then return {} end
-	local out = {}
-	for _, f in ipairs(Gu.Lista({ paraMi = true })) do
-		local g = M.Guias.Info(f.id)
-		if g and g.category == cat then out[#out + 1] = g end
-	end
-	return out
-end
-
 ---------------------------------------------------------------------------
 -- 1.5.5 (PL20, equipo H1): tu oficio en su tope. Antes decía siempre «toca ir con el
 -- instructor», pero Cocina, Primeros auxilios y Pesca suben Experto con un libro y Artesano

@@ -46,6 +46,7 @@ Kit\Bando.lua
 Momentos.lua
 Zonas.lua
 UltimaVez.lua
+Lecciones.lua
 Modo.lua
 Limpia.lua
 Informe.lua
@@ -65,6 +66,9 @@ Raros.lua
 Viejas.lua
 Mando.lua
 Medidas.lua
+# 2.0.0: el modo ligero solo y de que esta hecha la memoria del Nucleo
+Cuadros.lua
+Inventario.lua
 # 1.5.7 (bolsas): una sola XP por hora y las pistas de los gestos
 Experiencia.lua
 Oro.lua

@@ -1310,7 +1310,6 @@ local function miAltura()
 	end
 	return nil
 end
-function P.OlvidarAlturas() vistos, ultima = {}, nil end
 P.MiAltura = miAltura
 local function subida(p, zyo)
 	local z = zyo and p and tonumber(p.alt)
@@ -1653,7 +1652,6 @@ local function puntosPesca(d, item, c, x, y)
 	pescaCache[item] = { celda = celda, t = ahora, lista = l }
 	return l
 end
-function P.OlvidarPesca() pescaCache = {} end
 
 local juntos = setmetatable({}, { __mode = "k" }) -- (lo de siempre + el agua: la misma lista mientras no cambie)
 -- (ancla, 1.5.8: a dónde vas después; ver elegir)

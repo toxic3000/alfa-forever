@@ -136,7 +136,7 @@ function Rl.Anotar(nombre, map, x, y, muerto, por, soloVisto)
 	if not por then
 		compartir(e)
 		-- 1.2.9: tu semana y el logro de la manada (Logros.lua), solo si es tu caza.
-		if not soloVisto and M.Logros and M.Logros.Raro then pcall(M.Logros.Raro, nombre) end
+		if not soloVisto and M.Logros and M.Logros.Raro then N.Intentar("manada.logros.Raro", M.Logros.Raro, nombre) end
 	end
 	cambio()
 	return e

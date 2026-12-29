@@ -828,9 +828,6 @@ function V.Estimar(desde, hasta, op, sinPiedra)
 	return responder(desde, hasta, op, "estimar")
 end
 
--- Para V.Tramos() sin motor: la última ruta propia al destino.
-function P.RutaPropia() return P.rutaPropia end
-
 ---------------------------------------------------------------------------
 -- 1.5.8 (planificador): lo que se camina, para quien lo pregunte (la flecha mientras busca,
 -- el rastreador, Hoy), con la misma cuenta que el plan; y lo que mide la flecha, para el plan.

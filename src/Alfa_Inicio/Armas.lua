@@ -281,7 +281,6 @@ local function revisarRanura(ranura)
 	end
 end
 Ar.RevisarRanura = revisarRanura
-function Ar.RevisarMano() return revisarRanura(16) end
 
 local VIGILADA = { [16] = true, [17] = true, [18] = true }
 N.Evento("PLAYER_EQUIPMENT_CHANGED", function(_, ranura)

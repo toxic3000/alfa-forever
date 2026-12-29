@@ -35,6 +35,15 @@ M.NOVEDADES = {
 -- prueba_156_ruido.lua) fallan si la versión de tools/alfa.json no trae la suya.
 ---------------------------------------------------------------------------
 M.NOTAS = {
+	{ version = "2.0.0", titulo = "Redonda", puntos = {
+		{ "ic-hoy", "¿Vuelves tras unos días? Inicio te dice en qué zona estabas y qué hacías, y lo retomas de un clic.", top = 3 },
+		{ "ic-nivel", "Al llegar al 60, tu camino sigue: tus accesos, tu pieza más floja con dónde mejorarla y el oro de tu montura épica.", top = 2 },
+		{ "ic-flecha", "Si tus caminatas varían, la flecha te da un rango, como «5 a 8 min». Y si te atoras en el mismo lugar dos días distintos, ya lo rodea desde el principio.", top = 2 },
+		{ "ic-reloj", "Modo ligero automático: si tu juego va lento unos minutos, Alfa trabaja menos, y vuelve a lo normal cuando se recupera. Tú puedes elegir Siempre o Nunca.", top = 2 },
+		{ "ic-personaje", "¿Personaje nuevo? Elige el perfil recomendado para tu clase. El de tu otro personaje queda guardado y lo puedes deshacer." },
+		{ "ic-lobo", "¿Apenas empiezas a jugar? Tu primera entrega, entrenador, posada, vuelo y caída te explican qué son, en el mismo mensaje de siempre." },
+		{ "ic-exito", "Detalles: Inicio ya no esconde tu XP por hora, tu nivel y tu oro, el buscador abre el grupo del ajuste y una compra de la subasta ya no se cuenta dos veces." },
+	} },
 	{ version = "1.9.9", titulo = "Tu equipo y tus metas", puntos = {
 		{ "ic-comercio", "En la subasta te digo hasta cinco piezas que te mejoran y te alcanzan, sin tocar el oro de tu primera montura ni el de tu plan. Compras tú.", top = 3 },
 		{ "ic-personaje", "«Mejorar mi equipo», en Planes: tus piezas más flojas y tu mejor arma a tu alcance, de dónde sale cada una y «Llévame».", top = 3 },

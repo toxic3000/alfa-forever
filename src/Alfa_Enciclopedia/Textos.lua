@@ -5,8 +5,6 @@ local ADDON, M = ...
 M.EN = {
 	-- Datos y carga
 	["Se abre al salir de combate."] = "It opens when combat ends.",
-	["El paquete de datos de Alfa (Alfa_Codex) está desactivado: actívalo en la lista de addons y recarga."] = "Alfa's data pack (Alfa_Codex) is disabled: enable it in the AddOns list and reload.",
-	["Falta el paquete de datos de Alfa (Alfa_Codex): vuelve a instalar Alfa completo."] = "Alfa's data pack (Alfa_Codex) is missing: reinstall the whole of Alfa.",
 	["Cargando los datos…"] = "Loading the data…",
 	["Los datos de Alfa no cargaron (%s)."] = "Alfa's data did not load (%s).",
 
@@ -361,7 +359,6 @@ M.EN = {
 	["No se sabe en qué lugar está."] = "Its location is unknown.",
 	["Se puede al salir de combate."] = "Possible once combat ends.",
 	["Ahora no puedo armar la guía. Prueba en un momento; si sigue, cuéntanos con /alfa reportar."] = "The engine can't build guides right now.",
-	["Te llevo a la mejor fuente. Recuerda que una montura pide nivel, equitación y oro."] = "Taking you to the best source. Remember that a mount needs level, riding and gold.",
 	["Guía abierta en una pestaña nueva: sigue la flecha."] = "Guide opened in a new tab: follow the arrow.",
 	["No se pudo armar la guía (%s)."] = "The guide could not be built (%s).",
 	["Esto no se puede vincular."] = "This can't be linked.",
@@ -431,7 +428,6 @@ M.EN = {
 	["La enciclopedia no puede abrir todavía"] = "The encyclopedia can't open yet",
 	["Intentar otra vez"] = "Try again",
 	["Todo el juego, aunque no lo tengas"] = "The whole game, even what you don't have",
-	["Busca cualquier cosa, en español o en inglés…"] = "Look up anything, in Spanish or English…",
 	["Elige algo de la lista"] = "Pick something from the list",
 	["Verás de dónde sale, dónde está, cómo llegar y qué hacer después."] = "You'll see where it comes from, where it is, how to get there and what to do next.",
 
@@ -681,7 +677,6 @@ M.EN = {
 	["%s, y también en %s"] = "%s, and also in %s",
 	["Según quién lo da y dónde está."] = "Based on who gives it and where it is.",
 	["Más probable primero"] = "Most likely first",
-	["Los que caen más seguido van arriba: la mejor probabilidad de cada objeto, de más a menos."] = "The ones that drop most often go on top: each item's best chance, from highest to lowest.",
 	["cómo se consigue cada objeto"] = "how each item is obtained",
 	-- 1.3.9 (módulos)
 	["Clic: plegar o abrir esta sección."] = "Click: collapse or expand this section.",

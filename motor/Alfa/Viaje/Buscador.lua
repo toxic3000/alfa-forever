@@ -337,12 +337,14 @@ local function plana(c, ini, fin, GR, GC, w, tope, enemigo)
 	local o = { mapa = c, ini = ini, metas = metas, GR = GR, GC = GC, W = w, tope = tope, enemigo = enemigo }
 	local hallado, motivo, vistos = Se.Buscar(o)
 	contarNodos(vistos)
-	if not hallado then return nil, motivo, vistos end
-	return Se.Cadena(o, hallado), nil, vistos
+	local cadena = hallado and Se.Cadena(o, hallado) or nil
+	Se.SoltarBusqueda(o)
+	if not cadena then return nil, motivo, vistos end
+	return cadena, nil, vistos
 end
 
 -- Un árbol dentro de un pedazo (Dijkstra) desde unos nodos: el costo a cada puerta del pedazo
--- (y si llega, a una meta). -> { [id de puerta] = costo }, o (sus tablas), metaHallada, costoMeta
+-- (y si llega, a una meta). -> { [id de puerta] = costo }, o (sus tablas: Se.SoltarBusqueda al acabar), metaHallada, costoMeta
 local function arbol(c, ini, clave, g, metas, enemigo, alReves, medida)
 	local puertas = {}
 	local faltan = g and g.n or 0
@@ -366,8 +368,11 @@ end
 -- La búsqueda de arriba: de las puertas de la salida (con su costo) a las de la llegada (con lo
 -- que les falta). A* sobre las puertas. -> lista de puertas (de la salida a la llegada), costo | nil
 local function arriba(c, desde, hasta, GR, GC, mejor, enemigo, job)
-	local G, DE = {}, {}
-	local h = { n = 0, f = {}, v = {} }
+	local G, DE, nG = Se.Prestar(), Se.Prestar(), 0
+	local h = { n = 0, f = Se.Prestar(), v = Se.Prestar() }
+	local function soltar()
+		Se.Devolver(G, nG) Se.Devolver(DE, nG) Se.Devolver(h.f, nG) Se.Devolver(h.v, nG)
+	end
 	local empujar, sacar = Se.Empujar, Se.Sacar
 	local function est(id)
 		local R, C = deId(id)
@@ -376,6 +381,7 @@ local function arriba(c, desde, hasta, GR, GC, mejor, enemigo, job)
 	for id, g0 in pairs(desde) do
 		G[id] = g0
 		DE[id] = false
+		nG = nG + 1
 		empujar(h, g0 + est(id), id)
 	end
 	local fin, vistos = nil, 0
@@ -383,7 +389,7 @@ local function arriba(c, desde, hasta, GR, GC, mejor, enemigo, job)
 	local sinReloj = P.Reloj() == 0
 	local cerr = Se.Estorbo and Se.Estorbo(c) -- (1.8.0: una puerta cerrada para ti cuesta lo mismo que en el fino)
 	while true do
-		if job.parar then return nil end
+		if job.parar then soltar() return nil end
 		local u, f = sacar(h)
 		if not u then break end
 		local gu = G[u]
@@ -407,6 +413,7 @@ local function arriba(c, desde, hasta, GR, GC, mejor, enemigo, job)
 					end
 					local nc = gu + cv
 					if gana and (not viejo or nc < viejo - 1e-6) then
+						if not viejo then nG = nG + 1 end
 						G[v] = nc
 						DE[v] = u
 						empujar(h, nc + est(v), v)
@@ -425,13 +432,14 @@ local function arriba(c, desde, hasta, GR, GC, mejor, enemigo, job)
 	for _ in pairs(desde) do nd = nd + 1 end
 	for _ in pairs(hasta) do nh = nh + 1 end
 	med.arriba = { desde = nd, hasta = nh, vistos = vistos, hallada = fin ~= nil }
-	if not fin then return nil, mejor end
+	if not fin then soltar() return nil, mejor end
 	local lista = {}
 	local id = fin
 	while id do
 		lista[#lista + 1] = id
 		id = DE[id]
 	end
+	soltar()
 	for a2 = 1, floor(#lista / 2) do lista[a2], lista[#lista + 1 - a2] = lista[#lista + 1 - a2], lista[a2] end
 	return lista, mejor
 end
@@ -605,12 +613,13 @@ local function buscarDesde(job)
 		if not hasta or r.puertasClave ~= cg then
 			local finIni = {}
 			for _, n in ipairs(fin) do finIni[#finIni + 1] = { n[1], n[2], n[3], 0 } end
-			local vistosM
-			hasta, vistosM = arbol(c, finIni, cg, gg, nil, enemigo, true)
+			local oFin
+			hasta, oFin = arbol(c, finIni, cg, gg, nil, enemigo, true)
+			Se.SoltarBusqueda(oFin) -- (2.0.0: esas tablas se quedaban vivas en las medidas hasta la búsqueda que sigue)
 			r.puertasMeta, r.puertasClave = hasta, cg
 			local nh = 0
 			for _ in pairs(hasta) do nh = nh + 1 end
-			med.ultimaMeta = { clave = cg, puertas = gg.n, alcanzadas = nh, fin = #fin, vistos = vistosM }
+			med.ultimaMeta = { clave = cg, puertas = gg.n, alcanzadas = nh, fin = #fin, vistos = oFin.vistos }
 		end
 		if job.parar then return end
 		-- lo de la salida: el costo a cada puerta de su pedazo (y a la llegada, si es del mismo)
@@ -623,9 +632,13 @@ local function buscarDesde(job)
 		if job.parar then return end
 		if not lista and metaId then
 			-- (lo directo dentro del pedazo gana)
-			return terminarListo(r, c, Se.Cadena(oIni, metaId), x1, y1, "senderos", enemigo)
+			local cadena = Se.Cadena(oIni, metaId)
+			Se.SoltarBusqueda(oIni)
+			return terminarListo(r, c, cadena, x1, y1, "senderos", enemigo)
 		end
-		if lista then
+		if not lista then
+			Se.SoltarBusqueda(oIni)
+		else
 			-- la forma, al instante
 			local fpts, flargo = forma(lista, x1, y1, r.tx, r.ty)
 			r.desde = { x = x1, y = y1 }
@@ -635,7 +648,7 @@ local function buscarDesde(job)
 			publicar(r, "forma", fpts, flargo, 1, "forma", nil)
 			-- el camino fino, pedazo a pedazo (lo de adelante primero)
 			local cadena = Se.Cadena(oIni, lista[1])
-			oIni = nil
+			Se.SoltarBusqueda(oIni)
 			local tramos = 0
 			for q = 2, #lista do
 				if job.parar then return end
@@ -651,12 +664,14 @@ local function buscarDesde(job)
 					local hallado, motivo, vistos = Se.Buscar(o)
 					contarNodos(vistos)
 					if not hallado then
+						Se.SoltarBusqueda(o)
 						-- (las puertas dicen que se unen y la celda no: datos de otra versión) plano desde aquí
 						job.incoherente = true
 						break
 					end
 					local n0 = #cadena
 					Se.Cadena(o, hallado, cadena)
+					Se.SoltarBusqueda(o)
 					-- (la primera de lo nuevo es la última de antes)
 					table.remove(cadena, n0 + 1)
 					tramos = tramos + 1
@@ -686,9 +701,11 @@ local function buscarDesde(job)
 					dentro = cg, enemigo = enemigo }
 				local hallado, _, vistos = Se.Buscar(o)
 				contarNodos(vistos)
+				if not hallado then Se.SoltarBusqueda(o) end
 				if hallado then
 					local n0 = #cadena
 					Se.Cadena(o, hallado, cadena)
+					Se.SoltarBusqueda(o)
 					table.remove(cadena, n0 + 1)
 					return terminarListo(r, c, cadena, x1, y1, "senderos", enemigo)
 				end
@@ -1120,31 +1137,7 @@ function V.RetomarCamino(r, alCambiar)
 	return true
 end
 
--- Para el banco: termina ya lo que corre (sin cuadros)
-function Bu.TerminarYa(r)
-	local job = r and r.trabajo
-	if not job then return end
-	local vueltas = 0
-	while not job.muerto and vueltas < 100000 do
-		vueltas = vueltas + 1
-		if job.franja then
-			local mapa, k = job.franjaMapa, job.franja
-			job.franja, job.franjaMapa = nil, nil
-			Se.Cargar(mapa, k)
-		end
-		if job.puertas then
-			local m = job.puertas
-			job.puertas = nil
-			Pu.Cargar(m)
-		end
-		correr(job, 1e9)
-	end
-	for k = #trabajos, 1, -1 do if trabajos[k] == job then table.remove(trabajos, k) end end
-	avisar(r)
-end
-
 function Bu.Pedidos() return pedidos end
-function Bu.Trabajos() return trabajos end
 
 ---------------------------------------------------------------------------
 -- La vista recta
@@ -1357,6 +1350,7 @@ local function delPunto(job, c, x, y, otros, todos)
 	end
 	local _, _, vistos = Se.Buscar(o)
 	contarNodos(vistos)
+	Se.SoltarBusqueda(o)
 	if not puntosP[llave] then
 		if nPuntosP >= PUNTOS_MAX then puntosP, nPuntosP = {}, 0 end
 		nPuntosP = nPuntosP + 1
@@ -1450,7 +1444,7 @@ function V.MedirCaminatas(c, x2, y2, lista, alTerminar)
 		end
 		puntos[n + 1] = nil
 		-- Dijkstra hacia atrás desde la llegada sobre las puertas (hasta MEDIR_MAX en recta)
-		local G = {}
+		local G, nG = Se.Prestar(), 0
 		local tope = MEDIR_MAX * 1.6
 		local hastaTope = false -- (se acabó por lejos, no por no haber más camino)
 		if gg then
@@ -1460,10 +1454,12 @@ function V.MedirCaminatas(c, x2, y2, lista, alTerminar)
 			else
 				local finIni = {}
 				for _, n in ipairs(fin) do finIni[#finIni + 1] = { n[1], n[2], n[3], 0 } end
-				hasta = arbol(c, finIni, cg, gg, nil, nil, nil, true)
+				local oFin
+				hasta, oFin = arbol(c, finIni, cg, gg, nil, nil, nil, true)
+				Se.SoltarBusqueda(oFin)
 			end
-			local h = { n = 0, f = {}, v = {} }
-			for id, g0 in pairs(hasta) do G[id] = g0 Se.Empujar(h, g0, id) end
+			local h = { n = 0, f = Se.Prestar(), v = Se.Prestar() }
+			for id, g0 in pairs(hasta) do nG = nG + 1 G[id] = g0 Se.Empujar(h, g0, id) end
 			local vistos = 0
 			-- 1.7.0: se acaba al tener lo de todos los puntos pedidos (una puerta que falta ya cuesta más que
 			-- lo mejor de cada uno): una ruta de misiones mide 12 lugares de 300 a 1500 yd, no 6400 a la redonda.
@@ -1502,12 +1498,19 @@ function V.MedirCaminatas(c, x2, y2, lista, alTerminar)
 						local a = g.ady[i]
 						for q = 1, #a, 2 do
 							local v, nc = a[q], f + a[q + 1]
-							if not G[v] or nc < G[v] - 1e-6 then G[v] = nc Se.Empujar(h, nc, v) end
+							local viejo = G[v]
+							if not viejo or nc < viejo - 1e-6 then
+								if not viejo then nG = nG + 1 end
+								G[v] = nc
+								Se.Empujar(h, nc, v)
+							end
 						end
 					end
 					if vistos % 32 == 0 then Se.CederSiToca() end
 				end
 			end
+			Se.Devolver(h.f, nG)
+			Se.Devolver(h.v, nG)
 		end
 		-- cada punto: lo menor de (lo de él a una puerta de su pedazo + lo de esa puerta). Sin saber lo primero, la recta * 1,1
 		for _, p in ipairs(puntos) do
@@ -1539,6 +1542,7 @@ function V.MedirCaminatas(c, x2, y2, lista, alTerminar)
 			end
 			Se.CederSiToca()
 		end
+		Se.Devolver(G, nG)
 		if not costos[llave] then nCostos = nCostos + 1 end
 		costos[llave] = m
 		costosVersion = costosVersion + 1

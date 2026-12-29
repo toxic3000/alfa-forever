@@ -225,7 +225,7 @@ local function ahora()
 		if rs then
 			local rec = M.Dia.Record()
 			lista[#lista + 1] = { icono = "ic-nivel", titulo = L["Tu semana de caza"],
-				texto = format(L["Esta semana llevas %s"], rs) .. ((rec and (tonumber(rec.misiones) or 0) > 0) and (" " .. format(L["Tu mejor día: %d misiones."], rec.misiones)) or ""),
+				texto = format(L["Esta semana llevas %s"], rs) .. ((rec and (tonumber(rec.misiones) or 0) > 0) and (" " .. N.Plural(rec.misiones, L["Tu mejor día: %d misión."], L["Tu mejor día: %d misiones."])) or ""),
 				existe = true }
 		end
 	end

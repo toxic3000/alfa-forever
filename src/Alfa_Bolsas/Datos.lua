@@ -158,8 +158,6 @@ local function esElMismo(r, otra)
 	return true
 end
 
-function D.OlvidarClave() clave, juntadoSupuesto = nil, nil end -- (para el banco: otro personaje)
-
 function D.JuntarSinReino(nombre, buena)
 	local lista = D.Raiz().personajes
 	for _, k in ipairs({ nombre .. "-", nombre }) do

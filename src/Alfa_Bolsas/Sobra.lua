@@ -243,7 +243,7 @@ function Sb.Mandar(nombre)
 			if puestos > 0 then
 				local resto = #a.piezas - puestos
 				local texto = format(L["Listo: %s en la carta para %s. Revísala y dale «Enviar»."], N.Plural(puestos, L["%d objeto"], L["%d objetos"]), nombre)
-				if resto > 0 then texto = texto .. " " .. format(L["Quedan %d para otra carta."], resto) end
+				if resto > 0 then texto = texto .. " " .. N.Plural(resto, L["Queda %d para otra carta."], L["Quedan %d para otra carta."]) end
 				N.Imprimir(texto)
 			end
 		end,

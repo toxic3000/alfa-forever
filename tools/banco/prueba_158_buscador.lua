@@ -152,7 +152,7 @@ PASO("Theramore → Gadgetzan montado (11,2 yd/s) a 30 c/s: el camino llega pron
     local ar = m.arriba
     if ar then print(format("MIDE   arriba: %d puertas de salida, %d de llegada, %d vistas, hallada %s", ar.desde, ar.hasta, ar.vistos, tostring(ar.hallada))) end
     local um = m.ultimaMeta
-    if um then print(format("MIDE   última llegada: pedazo %d con %d puertas, alcanzadas %d, %d nodos de llegada, árbol %s nodos (%s)", um.clave, um.puertas, um.alcanzadas, um.fin, tostring(um.vistos and um.vistos.vistos), tostring(um.vistos and um.vistos.motivo))) end
+    if um then print(format("MIDE   última llegada: pedazo %d con %d puertas, alcanzadas %d, %d nodos de llegada, árbol %s nodos (%s)", um.clave, um.puertas, um.alcanzadas, um.fin, tostring(um.vistos), "2.0.0: ya no guarda el árbol")) end
     print("MIDE   errores " .. tostring(m.errores) .. " " .. tostring(m.ultimoError))
     for i, q in ipairs(Bu.Pedidos()) do
       print(format("MIDE   pedido %d: a (%.0f, %.0f) %s urgente %s", i, q.tx, q.ty, tostring(q.estado), tostring(q.urgente)))

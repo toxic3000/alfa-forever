@@ -1336,7 +1336,7 @@ local function alSubir(nivel, racha)
 			c.acciones = HITOS[nivel]()
 			if c.acciones and decirDe("hito" .. nivel, c) then return end
 		end
-		if M.UI and M.UI.Aullar then pcall(M.UI.Aullar) end
+		if M.UI and M.UI.Aullar then N.Intentar("lya.uI.Aullar", M.UI.Aullar) end
 		return
 	end
 	if racha and Mo and Mo.Festejar and Mo.Festejar(nivel) then return end
@@ -1352,8 +1352,8 @@ N.Evento("PLAYER_LEVEL_UP", function(_, nivel)
 	local Mo = M.Momentos
 	local racha = Mo and Mo.AlSubir and Mo.AlSubir(nivel) or false -- la racha se cuenta al momento
 	-- 1.4.3 (76, 27): se pone contenta; en 10, 20, 40 y 60, los ajustes para tu nivel (después del aullido).
-	if M.Animo then pcall(M.Animo.Alegrar, "nivel") end
-	if M.Sugerencias then pcall(M.Sugerencias.AlSubir, nivel) end
+	if M.Animo then N.Intentar("lya.animo.Alegrar", M.Animo.Alegrar, "nivel") end
+	if M.Sugerencias then N.Intentar("lya.sugerencias.AlSubir", M.Sugerencias.AlSubir, nivel) end
 	if N.AlLibre then N.AlLibre("lya.nivel", function() alSubir(nivel, racha) end, 2, { tipo = "lya", caduca = 60 }) else alSubir(nivel, racha) end
 end)
 

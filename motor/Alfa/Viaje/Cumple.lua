@@ -17,6 +17,8 @@
 --   P.Cumple.Paso(c, tx, ty, yd, ahora)   (Seguir.lua, en cada muestra con camino) yd: lo que falta de esta caminata
 --   P.Cumple.Llego(c, tx, ty, ahora)   la flecha dio por llegado su destino (su radio puede ser de más de LLEGO_YD)
 --   P.Cumple.Factor([estado]) -> número   por cuánto se multiplica lo prometido (1 mientras no se sabe)
+--   P.Cumple.Rango([estado]) -> menos, más | nil   2.0.0: entre cuántas veces lo prometido tardas la mitad de las veces, solo
+--     si tus viajes varían (VARIA); si se parecen, o no se sabe, nil: la flecha dice un solo número
 --   P.Cumple.Error() -> cuántas, mediana del error (0-1) con lo dicho, y con lo esperado sin corregir
 
 local V, B = AlfaViaje, AlfaBase
@@ -35,6 +37,7 @@ local HUECO_S = 5        -- s sin muestras: una pantalla de carga; esa caminata 
 local TOPE = 24          -- caminatas guardadas por personaje
 local USA, MIN_VIAJES = 9, 3
 local CORTO, LARGO = 0.8, 2.5
+local VARIA = 0.25       -- lo que se separan tus viajes de su mediana (de ida y vuelta) para decir un rango
 local RARO = 5           -- tardar más de estas veces lo esperado es que te fuiste a otra cosa
 Cu.TOPE, Cu.MIN_YD = TOPE, MIN_YD
 
@@ -67,9 +70,10 @@ local function mediana(t)
 	return n % 2 == 1 and t[(n + 1) / 2] or (t[n / 2] + t[n / 2 + 1]) / 2
 end
 
+local rangos -- { [modo] = { menos, más } } de la misma lista
 local factores, deQuien = nil, nil -- { pie, montado } de la lista `deQuien` (se rehace al anotar o al cambiar de personaje)
 local function calcular(l)
-	factores, deQuien = { pie = 1, montado = 1 }, l
+	factores, deQuien, rangos = { pie = 1, montado = 1 }, l, {}
 	for m in pairs(factores) do
 		local t = {}
 		for k = #l, 1, -1 do
@@ -82,8 +86,14 @@ local function calcular(l)
 			-- siguientes: fallaba 61 % en medio, contra 33 % sin corregir. Ahora pesa lo que se parecen: 26 %.
 			local med = mediana(t)
 			for i = 1, #t do t[i] = abs(t[i] - med) end
-			local parecido = max(0, 1 - 2 * mediana(t) / med)
-			factores[m] = 1 + (max(CORTO, min(LARGO, med)) - 1) * parecido
+			local separan = mediana(t)
+			local parecido = max(0, 1 - 2 * separan / med)
+			local f = 1 + (max(CORTO, min(LARGO, med)) - 1) * parecido
+			factores[m] = f
+			-- 2.0.0: el rango, con la misma cuenta. Lo que ya se promete siempre queda adentro.
+			if 1 - parecido >= VARIA then
+				rangos[m] = { min(1, max(CORTO, med - separan) / f), max(1, min(LARGO, med + separan) / f) }
+			end
 		end
 	end
 end
@@ -92,6 +102,13 @@ function Cu.Factor(estado)
 	if not l or #l < MIN_VIAJES then return 1 end
 	if deQuien ~= l or not factores then calcular(l) end
 	return factores[modo(estado)] or 1
+end
+
+function Cu.Rango(estado)
+	Cu.Factor(estado) -- (deja `rangos` al día)
+	local l = guardadas()
+	local r = l and #l >= MIN_VIAJES and rangos and rangos[modo(estado)]
+	if r then return r[1], r[2] end
 end
 
 function Cu.Error()

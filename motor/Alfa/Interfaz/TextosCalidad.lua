@@ -83,3 +83,13 @@ EN["Clic: te llevo. Mayús+clic: su ficha."] = "Click: I'll take you. Shift+clic
 EN["Carga los datos de Alfa una vez y busca también en misiones, PNJ y objetos."] = "Loads Alfa's data once and also searches quests, NPCs and items."
 EN["Lo que viste la última vez en tus bolsas y bancos. Clic: abrir Bolsas."] = "What you had the last time you looked in your bags and banks. Click: open Bags."
 EN["Lo que llevas en tus bolsas. Clic: abrir Bolsas."] = "What you carry in your bags. Click: open Bags."
+
+-- 2.0.0: el modo ligero solo y de qué está hecha la memoria del Núcleo (Alfa_Nucleo/Cuadros.lua e Inventario.lua)
+EN["Modo ligero: entró solo, tu juego va a unos %d cuadros por segundo."] = "Light mode: it turned on by itself, your game runs at about %d frames per second."
+EN["Modo ligero: entró solo un rato y ya salió, tu juego se recuperó."] = "Light mode: it turned on by itself for a while and is off again, your game recovered."
+EN["Modo ligero: en automático, sin hacer falta (unos %d cuadros por segundo)."] = "Light mode: on automatic, not needed (about %d frames per second)."
+EN["el texto de los datos del juego"] = "the text of the game data"
+EN["las fichas ya leídas"] = "the pages already read"
+EN["los índices para encontrarlas"] = "the indexes to find them"
+EN["las ventanas que has abierto y lo demás %.1f MB"] = "the windows you've opened and everything else %.1f MB"
+EN["De qué está hecho el Núcleo (estimado): %s."] = "What the Core is made of (estimated): %s."

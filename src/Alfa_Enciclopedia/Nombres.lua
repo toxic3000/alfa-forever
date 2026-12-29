@@ -21,6 +21,8 @@
 --
 --   Nm.Empezar(tipo)            pide los que faltan de ese catálogo (Catalogo.lua lo llama)
 --   Nm.Buscar(texto, tipo)      lo que escribiste y dónde (Ventana.lua); sin texto, al ritmo de fondo
+--   Nm.BuscarDesde(texto, tipo, vigente, alHallar)   lo mismo desde otra ventana, con la Enciclopedia cerrada (2.0.0: el
+--                               editor de planes): pide mientras vigente() sea cierto; alHallar() al llegar uno que va
 --   Nm.Avance(tipo) -> sabidos, total | nil   (nil: ya están todos)
 --   Nm.Falta(tipo) -> segundos | nil          cuánto falta al ritmo de ahora (nil: no se sabe)
 --   Nm.Ritmo() -> { objeto, enVuelo, mision, misionEnVuelo, pnj }   por segundo, y sin contestar (para el banco)
@@ -42,6 +44,7 @@ Nm.MISIONES_POR_SEGUNDO = 3  -- (entre los dos, los 15 de siempre)
 Nm.PNJ_POR_SEGUNDO = 8   -- PNJ que el juego no conocía, por segundo
 Nm.SABIDOS_POR_PASO = 800  -- filas cuyo nombre se busca en la caché del juego por segundo (no cuesta)
 Nm.REINTENTO = 4         -- segundos antes de volver a mirar un PNJ que no contestó
+Nm.TOPE_MS = 3        -- lo que gasta cada catálogo en una vuelta (2.0.0); lo demás, en la siguiente
 Nm.INTENTOS = 3
 Nm.ORDENAR_CADA = 120    -- segundos: reordenar mientras siguen llegando (1.5.9: antes 30; con la ventana abierta,
                          -- cada 30 s eran ~5 cuadros de más de 10 ms y 2,7 MB de basura por minuto)
@@ -71,7 +74,13 @@ local busca -- { texto, tipo, p = Cat.Preparar(texto) } mientras hay algo escrit
 local function AD() local d = rawget(_G, "AlfaDatos") return type(d) == "table" and d or nil end
 local function ahora() return GetTime and GetTime() or 0 end
 local function enCombate() return InCombatLockdown and InCombatLockdown() and true or false end
-local function abierta() return not (M.V and M.V.Visible) or M.V.Visible() end
+local fuera -- 2.0.0: { tipo, p, vigente, alHallar } mientras otra ventana de Alfa busca (Nm.BuscarDesde)
+local function abierta()
+	if not (M.V and M.V.Visible) or M.V.Visible() then return true end
+	if fuera and not fuera.vigente() then fuera, busca = nil, nil end
+	if fuera then Cat.Usado() end -- (se está usando: que no se suelte a media búsqueda)
+	return fuera ~= nil
+end
 
 -- Un solo temporizador: pedirlo antes adelanta el que había.
 local tick
@@ -186,6 +195,14 @@ function Nm.Buscar(texto, tipo)
 	if next(trabajo) then programar(Nm.PASO) end
 end
 
+function Nm.BuscarDesde(texto, tipo, vigente, alHallar)
+	local p = type(texto) == "string" and Cat.Preparar(texto) or nil
+	if not (p and p.q and #p.cuerpo >= 2) or p.id or type(vigente) ~= "function" then return false end
+	fuera = { tipo = tipo, p = p, vigente = vigente, alHallar = alHallar }
+	if not (M.V and M.V.Visible and M.V.Visible()) then Nm.Buscar(texto, tipo) end -- (abierta, manda lo que buscas en ella)
+	return true
+end
+
 function Nm.Empezar(tipo)
 	local c = Cat.Col(tipo)
 	if not c then trabajo[tipo] = nil return end -- 1.5.7 (H5): catálogo suelto, su lista de pendientes también
@@ -239,6 +256,7 @@ local function poner(kind, id, nombre)
 				local w = trabajo[tipo]
 				if w and not (w.nunca and w.nunca[i]) then resolver(tipo, w) end
 				-- 1.7.2 (30): ¿es de lo que estás buscando? Que salga solo (Ventana.lua, sin prisa).
+				if fuera and fuera.tipo == tipo and fuera.alHallar and Cat.VaCon(tipo, i, fuera.p) then K.Llamar(fuera.alHallar) end
 				if busca and busca.tipo == tipo and M.alHallado and Cat.VaCon(tipo, i, busca.p) then K.Llamar(M.alHallado, tipo, i) end
 			end
 		end
@@ -338,6 +356,14 @@ local function pasoDe(tipo, w, cuenta, cupos, sabidos)
 	if tipo == "objeto" and not ordenarCola(w, c) then return false end
 	local revisadas = 0
 	local t = ahora()
+	-- (2.0.0: recorrer las filas que ya tienen nombre no tenía tope: miles en un cuadro, encima de la ficha que abrías)
+	local reloj0 = Cat.Reloj()
+	local vueltas = 0
+	local function seAcabo()
+		vueltas = vueltas + 1
+		if not reloj0 or vueltas % 64 ~= 0 then return false end
+		return Cat.Reloj() - reloj0 >= Nm.TOPE_MS
+	end
 	-- Primero los PNJ que no contestaron la vez pasada.
 	local quedan = {}
 	for _, r in ipairs(w.reintentos) do
@@ -360,6 +386,7 @@ local function pasoDe(tipo, w, cuenta, cupos, sabidos)
 	w.reintentos = quedan
 	-- 1) Lo que el juego ya sabe (su caché): sin preguntar nada, muchas por segundo.
 	while (w.revisadas or 0) < #w.filas and revisadas < sabidos do
+		if seAcabo() then return false end
 		w.revisadas = (w.revisadas or 0) + 1
 		local i = w.filas[w.revisadas]
 		if (c.nom[i] or "") == "" then
@@ -371,6 +398,7 @@ local function pasoDe(tipo, w, cuenta, cupos, sabidos)
 	end
 	-- 2) Lo demás se le pregunta al juego, de a pocos por segundo.
 	while true do
+		if seAcabo() then return false end
 		if w.pos >= #w.filas then
 			-- (las que nunca contestaron, una vez más)
 			if not w.otraVez then break end

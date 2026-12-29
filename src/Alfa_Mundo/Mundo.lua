@@ -222,7 +222,7 @@ local function bloqueCapas(ui, padre)
 	b.Nota = b:Agregar(K.Texto(b, "nota", "textoSuave"), { espacio = ESP.s })
 	K.Escribir(b.Nota, L["El mapa de Alfa, el del juego y el minimapa. Si algo te estorba, apágalo aquí; los otros módulos de Alfa agregan sus capas a esta misma lista."])
 	function b.Nota:Acomodar(ancho) return K.Parrafo(self, ancho) end
-	b.Grupos = b:Agregar(K.Segmentos(b, { estilo = "pildoras", alCambiar = function(v)
+	local function elegir(v)
 		ui.grupoCapas = v
 		-- 1.3.6: la píldora solo muestra ese grupo y oculta los otros; la
 		-- página se vuelve a acomodar sin rellenar nada más (ui.soloAcomodar).
@@ -230,7 +230,8 @@ local function bloqueCapas(ui, padre)
 		ui.soloAcomodar = true
 		N.RehacerPagina(ui.view)
 		ui.soloAcomodar = nil
-	end }))
+	end
+	b.Grupos = b:Agregar(K.Segmentos(b, { estilo = "pildoras", alCambiar = elegir }))
 	b.grupos = {}   -- nombre -> K.GrupoAjustes
 	b.vistas = {}   -- nombre -> { [capa] = true }
 	function b:Llenar()
@@ -251,6 +252,8 @@ local function bloqueCapas(ui, padre)
 			if not ga then
 				ga = self:Agregar(K.GrupoAjustes(self, {}), { espacio = ESP.base })
 				self.grupos[g.nombre] = ga
+				-- 2.0.0 (9): el buscador de ajustes pasa a este grupo antes de llevarte a la capa (O.IrAlAjuste)
+				ga.alfaDesplegar = function() self.Grupos:SetValor(g.nombre) elegir(g.nombre) end
 				self.vistas[g.nombre] = {}
 			end
 			-- Las capas que llegan tarde (otros módulos) se suman a su grupo.

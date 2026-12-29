@@ -345,96 +345,42 @@ local function opcionesTraducidas(f)
 	return out
 end
 
-local function textoOpcion(f, valor)
-	for _, o in ipairs(f.opciones or {}) do if o.valor == valor then return L[o.texto] end end
-	return tostring(valor or "")
-end
-
--- Lo que dice el resumen de una pantalla: lo que Alfa hará sola (las filas
--- destacadas tienen su propia fila en el resumen y aquí no se repiten).
-local function resumenPantalla(grupos)
-	local si, total = {}, 0
-	for _, g in ipairs(grupos) do
-		for _, f in ipairs(g.filas) do
-			if not f.destacar then
-				total = total + 1
-				local ok, x = pcall(f.leer)
-				if f.opciones then
-					si[#si + 1] = L[f.titulo] .. ": " .. textoOpcion(f, ok and x or nil)
-				elseif ok and x then
-					si[#si + 1] = L[f.titulo]
-				end
-			end
-		end
-	end
-	if #si == 0 then return L["Nada: todo esto lo haces tú."] end
-	return format(L["%d de %d: %s."], #si, total, table.concat(si, ", "))
-end
-
 -- Una fila destacada en el resumen: "Sí" o "No" y su explicación corta.
 local function resumenFila(f)
 	local ok, x = pcall(f.leer)
 	return (ok and x) and L["Sí"] or L["No"]
 end
 
-local function pasoAjustes(p, grupos)
-	local bloques = {}
-	local destacadas = {}
-	for _, g in ipairs(grupos) do
-		for _, f in ipairs(g.filas) do if f.destacar then destacadas[#destacadas + 1] = f end end
-	end
-	return {
-		destacadas = destacadas,
-		id = p.id, corto = p.corto,
-		titulo = L[p.titulo], texto = L[p.texto],
-		construir = function(pila)
-			for i, g in ipairs(grupos) do
-				local ga = K.GrupoAjustes(pila, { titulo = L[g.titulo] })
-				local porId = {}
-				for _, f in ipairs(g.filas) do porId[f.id] = f end
-				for _, f in ipairs(g.filas) do
-					local madre = f.hija and porId[f.hija]
-					ga:Fila({
-						titulo = L[f.titulo], texto = L[f.texto], hija = madre ~= nil,
-						activa = madre and function() local ok, x = pcall(madre.leer) return ok and x and true or false end or nil,
-						control = function(fila)
-							if f.opciones then
-								return K.Desplegable(fila, { opciones = opcionesTraducidas(f), ancho = 170, get = f.leer, set = f.escribir })
-							end
-							return K.Interruptor(fila, { get = f.leer, set = f.escribir, alCambiar = function()
-								for _, b in ipairs(bloques) do b:Refrescar() end
-							end })
-						end,
-					})
-				end
-				bloques[#bloques + 1] = pila:Agregar(ga, { espacio = i > 1 and ESP.l or nil })
-			end
-		end,
-		alMostrar = function() for _, b in ipairs(bloques) do b:Refrescar() end end,
-		resumen = function() return resumenPantalla(grupos) end,
-	}
-end
-
 -- Lo recomendado para tu clase y tu rol, solo la primera vez que alguien
 -- configura Alfa (quien ya la configuró conserva lo suyo).
-local function recomendar()
-	local d = datos()
-	if d.recomendado or (tonumber(d.respondio) or 0) > 0 then return end
-	d.recomendado = true
-	local rol = M.Rol()
+-- 2.0.0: M.Recomendado(soloMirar) -> cuántos cambian (los pone, o solo los cuenta): también para un personaje nuevo que
+-- entró con lo de otro (Perfiles.lua).
+function M.Recomendado(soloMirar)
+	local rol, n = M.Rol(), 0
 	for _, p in ipairs(M.PantallasDeAjustes()) do
 		for _, g in ipairs(p.grupos) do
 			for _, f in ipairs(g.filas) do
 				if f.recomendar and existeFila(f) then
 					local ok, x = pcall(f.recomendar, rol)
 					if ok and x ~= nil then
-						local _, escribir = accesos(f)
-						pcall(escribir, x)
+						local leer, escribir = accesos(f)
+						local okl, hoy = pcall(leer)
+						if not (okl and hoy == x) then
+							n = n + 1
+							if not soloMirar then pcall(escribir, x) end
+						end
 					end
 				end
 			end
 		end
 	end
+	return n
+end
+local function recomendar()
+	local d = datos()
+	if d.recomendado or (tonumber(d.respondio) or 0) > 0 then return end
+	d.recomendado = true
+	M.Recomendado()
 end
 
 ---------------------------------------------------------------------------
@@ -966,7 +912,7 @@ local function pasosCortos()
 end
 
 local function pasos()
-	-- 1.2.4: siete pasos en vez de diez, sin listas a la vista (pasoAjustes
+	-- 1.2.4: siete pasos en vez de diez, sin listas a la vista (el paso de ajustes
 	-- queda para quien quiera volver a las pantallas de interruptores).
 	local lista = { pasoIdioma(), lyaHay() and pasoLya() or pasoQueEs(), pasoEstilo(), pasoPerfil() }
 	local extras = pasoExtras()

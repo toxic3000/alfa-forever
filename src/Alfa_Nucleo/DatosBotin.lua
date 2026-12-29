@@ -19,7 +19,6 @@
 --                                    intento (motivo "COMBATE")
 --   AD.ConBotin(clave, fn)           fn() con el paquete cargado: ya, o al salir de combate (una por clave)
 --   AD.MotivoBotin() -> código | nil (los de AD.Motivo; las palabras las pone quien lo usa)
---   AD.ActivarBotin() -> bool        prenderlo en la lista de addons y cargarlo
 --   AD.SueltaDe(npc) -> registro | nil  (nil: sin paquete o sin dato; solo para leer: se guarda en un anillo)
 --     { objetos  = { { id, pct, mision, min, max }, ... }  de más probable a menos (pct siempre > 0)
 --       mundo    = { { calidad, pct, nivelMin, nivelMax }, ... }  lo «de todo el mundo», por calidad
@@ -82,16 +81,6 @@ AD.PAQUETE_DE.suelta = AD.CargarBotin
 function AD.MotivoBotin()
 	if AD.BotinListo() or not bot.motivo then return nil end
 	return bot.motivo
-end
-
-function AD.ActivarBotin()
-	local C = rawget(_G, "C_AddOns")
-	local en = (C and C.EnableAddOn) or rawget(_G, "EnableAddOn")
-	if type(en) ~= "function" then return false end
-	local yo = UnitName and UnitName("player")
-	if not (type(yo) == "string" and pcall(en, AD.ADDON_BOTIN, yo)) then pcall(en, AD.ADDON_BOTIN) end
-	bot.intentado = false
-	return AD.CargarBotin()
 end
 
 -- fn() con el paquete: ya, o en cuanto acabe la pelea (N.FueraDeCombate, una por clave).

@@ -202,6 +202,7 @@ local EN = {
 	["¡Ya casi llegas!"] = "Almost there!",
 	["¡Ya llegó! Vamos, manada"] = "We're here! Let's go, pack",
 	["¡Ya se ve la torre! Bajas en %s"] = "The tower is in sight! You step off in %s",
+	["%d a %d min"] = "%d to %d min", -- 2.0.0: cuando tus viajes varían
 	["≈ %s a pie"] = "≈ %s on foot",
 	["≈ %s montado"] = "≈ %s mounted",
 	-- 1.5.8 (seguidor): la flecha va derecho mientras busca su camino a pie, o no lo hay

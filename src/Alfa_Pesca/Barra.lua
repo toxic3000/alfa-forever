@@ -783,7 +783,7 @@ B.MENUS = {
 		if #filas == 0 then
 			nota = L["No llevas nada de pesca. Compra una caña con un vendedor de suministros de pesca: la guía te dice dónde."]
 		elseif cambios > 0 then
-			nota = format(L["Tienes %d piezas mejores para pescar en tus bolsas."], cambios)
+			nota = N.Plural(cambios, L["Tienes %d pieza mejor para pescar en tus bolsas."], L["Tienes %d piezas mejores para pescar en tus bolsas."])
 		end
 		return {
 			titulo = L["Equipo de pesca"], nota = nota, filas = filas,

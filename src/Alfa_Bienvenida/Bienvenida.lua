@@ -97,7 +97,7 @@ end
 -- «Ver todo lo nuevo». Un punto de M.NOTAS pesa 1 y, si lleva `top = 2` o `3`,
 -- más. Con una sola versión nueva sale su nota de siempre.
 M.SALTO_MIN = 2    -- desde cuántas versiones con notas juntas sale el resumen
-M.SALTO_PUNTOS = 6 -- cuántos puntos lleva el resumen
+M.SALTO_PUNTOS = 7 -- cuántos puntos lleva el resumen (2.0.0: de la 1.9.3 a la 2.0.0 son siete versiones, una voz cada una)
 
 -- Las notas de las versiones entre la que viste (sin contarla) y la de ahora (contándola), de la más nueva a la más vieja.
 function M.NotasDelSalto(vista, actual)

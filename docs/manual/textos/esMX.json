@@ -2181,7 +2181,7 @@
               "items": [
                 "No te repite el mismo dato en la semana, y en su globo se nota su ánimo.",
                 "Te avisa cuando tienes descanso por ganar y te lleva a la posada.",
-                "Comenta tu ficha y, si vas empezando, te cuenta lo esencial de Alfa en un minuto.",
+                "Comenta tu ficha y, si se lo pides con `/alfa lya esencial`, te cuenta lo esencial de Alfa en un minuto.",
                 "Antes de cada jefe, fuera de combate, te da el consejo de tu papel.",
                 "**Cuánto habla Lya** tiene tres niveles, para que platique lo que tú quieras."
               ]
@@ -3256,7 +3256,7 @@
                 "En **Ajustes > Estilo y sonido > Tus perfiles**, guarda tu configuración con un nombre y vuelve a ella con un clic.",
                 "**Exportar** te da tus ajustes como un texto para respaldarlos o pasárselos a un amigo; **Importar** pega uno y lo aplica.",
                 "Ese texto solo trae ajustes: Alfa nunca ejecuta nada de lo que pegas.",
-                "**Un perfil por personaje.** Si juegas con varios personajes, Alfa te ofrece con un clic guardar un perfil para cada uno."
+                "**Un perfil por personaje.** Si juegas con varios personajes, Alfa te ofrece con un clic guardar un perfil para cada uno. Con uno nuevo también puedes elegir el recomendado para tu clase."
               ]
             },
             {
@@ -4326,11 +4326,12 @@
   },
   "novedades": {
     "mapa": {
-      "titulo": "De la 1.9.2 a la 1.9.3: lo que cambió",
+      "titulo": "De la 1.9.3 a la 2.0.0: lo que cambió",
       "items": [
-        "Las guías de nivel van en tramos cortos, de 2 o 3 niveles. Abre el detalle de una guía y mira las misiones, la experiencia, el tiempo y el peligro de cada tramo.",
-        "En «Para ti» eliges cuánto peligro quieres: Tranquilo, Equilibrado o Arriesgado. Cada uno te dice qué ganas y a qué te arriesgas.",
-        "Nueva: la tanda. Un puñado de misiones cercanas, ya en orden, para subir dos niveles. Al acabarla te digo cuánto te falta y te ofrezco la siguiente."
+        "**Mis misiones** te dice cuánta experiencia deja cada una y unos cuántos minutos toma. Elige 30 min, 1 h o 2 h, y tu tanda cabe en ese rato.",
+        "**Tu oro:** la subasta te enseña qué publicar, a cuánto y qué pieza te mejora. Publicas y compras tú.",
+        "**Cuando caes,** la tarjeta te dice quién te tumbó. Y si te pegan varios a la vez, la rotación te enseña primero con qué defenderte.",
+        "**Al llegar al 60,** en «Cómo voy» ves los accesos, el equipo y el oro que te faltan. Si vuelves tras dos días o más, Inicio te dice dónde quedaste."
       ]
     }
   },

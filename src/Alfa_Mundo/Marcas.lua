@@ -341,7 +341,6 @@ local function encimado(x, y)
 	end
 	return false
 end
-Mc.Encimado = function(x, y) return encimado(x, y) end
 
 -- 1.5.4: las líneas de las capas con enlaces (N.Pines: op.enlaces), bajo los pines,
 -- recortadas a la vista (más un margen). Se rehacen con los pines (Mc.Colocar).

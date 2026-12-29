@@ -731,6 +731,9 @@ end, L["cuánta memoria y procesador usa cada parte de Alfa"])
 -- otros, ofrece guardar los de ahora como el suyo. Nunca en combate.
 --   Pf.DelPersonaje() -> nombre | nil       Pf.Vincular(nombre | nil)
 --   Pf.Difiere(nombre) -> bool              Pf.Automatico() -> bool   Pf.PonerAutomatico(si)
+-- 2.0.0: el personaje nuevo entra con los ajustes del que jugó antes. El mismo aviso trae «El recomendado para tu clase»
+-- cuando de verdad cambia algo (M.Recomendado, lo mismo que el asistente la primera vez): guarda antes el perfil del otro con
+-- su nombre (o, si ya tenía y cambió algo después, aparte: «X, lo último»), y se deshace con un clic. Sin perfiles guardados, solo sale para uno de nivel bajo.
 --   Pf.OfrecerAlEntrar() -> "puesto" | "ofrecido" | "guardar" | nil, por qué
 ---------------------------------------------------------------------------
 local function delPersonaje() return N.DatosPersonaje(M.ID) end
@@ -772,6 +775,32 @@ local function ponerSuyo(nombre, solo)
 	return true
 end
 
+local NUEVO = 15 -- nivel: hasta aquí un personaje sin perfil es «nuevo»
+local anterior   -- con quién jugaste antes de entrar con este (nil: no se sabe)
+function Pf.Anterior(nombre) if nombre ~= nil then anterior = nombre or nil end return anterior end
+
+-- «El recomendado para tu clase»: primero el perfil del otro, luego lo de tu clase con «Deshacer» y, si se quedó, el tuyo.
+local function ponerRecomendado(mio)
+	local quedo = anterior and anterior ~= mio and anterior or L[Pf.ANTES]
+	if quedo == anterior and type(guardados()[anterior]) == "table" then
+		-- (su perfil lo guardó él: no se pisa. Lo que cambió después va aparte, y no en «Antes de usar un perfil», que se
+		-- escribe encima en cuanto él vuelve y pone el suyo)
+		if Pf.Difiere(anterior) then quedo = format(L["%s, lo último"], anterior) Pf.Guardar(quedo) end
+	else
+		Pf.Guardar(quedo)
+	end
+	local _, n = N.ConDeshacer({ titulo = L["Alfa quedó para tu clase"], icono = "ic-exito",
+		texto = format(L["Lo de antes quedó guardado como «%s»."], quedo) },
+		function() M.Recomendado() end)
+	-- (ya pasado el rato de deshacer: si lo deshiciste, no hay perfil que guardar)
+	N.Despues(12, function()
+		if M.Recomendado(true) > 0 then return end
+		Pf.Guardar(mio)
+		Pf.Vincular(mio)
+	end)
+	return n
+end
+
 local ofrecido = false
 function Pf.OfrecerAlEntrar()
 	if ofrecido then return nil, "ya" end
@@ -799,31 +828,42 @@ function Pf.OfrecerAlEntrar()
 	-- Sin perfil suyo, pero con perfiles de otros: guardar los de ahora como el suyo.
 	local otros = 0
 	for n in pairs(guardados()) do if n ~= L[Pf.ANTES] and n ~= L["Antes de restaurar"] then otros = otros + 1 end end
-	if otros == 0 then return nil, "sinPerfiles" end
+	local n = Pf.NombreSugerido()
+	local rec = M.Recomendado and M.Recomendado(true) > 0
+	local nivel = N.LeerNumero(UnitLevel and UnitLevel("player"), 99)
+	if otros == 0 and not (rec and anterior and anterior ~= n and nivel <= NUEVO) then return nil, "sinPerfiles" end
 	if d.perfilOfrecido then return nil, "yaOfrecido" end
 	ofrecido = true
 	d.perfilOfrecido = true
 	if not K.Aviso then return nil, "sinAviso" end
-	local n = Pf.NombreSugerido()
 	K.Aviso({ id = "bienvenida.perfilGuardar", titulo = L["Un perfil para este personaje"], icono = "ic-ajustes", prioridad = 3,
-		texto = format(L["Tus otros personajes tienen su perfil. ¿Guardo cómo tienes Alfa ahora como «%s»? Al volver con este personaje te lo ofrezco."], n),
+		texto = otros == 0 and L["Alfa está como lo dejaste con tu otro personaje. ¿Lo dejo así o pongo el recomendado para tu clase?"]
+			or format(L["Tus otros personajes tienen su perfil. ¿Guardo cómo tienes Alfa ahora como «%s»? Al volver con este personaje te lo ofrezco."], n),
 		acciones = { { texto = L["Guardar su perfil"], alClic = function()
 			Pf.Guardar(n)
 			Pf.Vincular(n)
 			K.Aviso({ titulo = L["Perfil guardado"], texto = format(L["Tu configuración quedó guardada como «%s»."], n), icono = "ic-exito", lya = false })
-		end } } })
+		end }, rec and { texto = L["El recomendado para tu clase"], alClic = function()
+			if N.FueraDeCombate then N.FueraDeCombate("bienvenida.recomendado", function() ponerRecomendado(n) end) else ponerRecomendado(n) end
+		end } or nil } })
 	return "guardar"
 end
 -- (para el banco) como recién entrando.
 function Pf.OlvidarOfrecido() ofrecido = false end
 
 -- Al entrar: cuando ya hay calma (sin pelea ni pantalla de carga).
-N.AlConectar(function()
+function Pf.AlEntrar()
+	-- (2.0.0: de quién son los ajustes que hay. Pasan a ser de este personaje cuando la oferta ya se resolvió: si recargas o
+	-- te desconectas antes, al volver todavía se sabe con quién jugaste)
+	local de = N.Datos(M.ID)
+	anterior = type(de.perfilDe) == "string" and de.perfilDe or nil
+	if not anterior then de.perfilDe = Pf.NombreSugerido() end
+	local function ofrecer()
+		local ok, _, porque = pcall(Pf.OfrecerAlEntrar)
+		if ok and porque ~= "combate" and porque ~= "sinAviso" then de.perfilDe = Pf.NombreSugerido() end
+	end
 	N.Despues(12, function()
-		if N.AlLibre then
-			N.AlLibre("bienvenida.perfilPersonaje", function() pcall(Pf.OfrecerAlEntrar) end, 3)
-		else
-			pcall(Pf.OfrecerAlEntrar)
-		end
+		if N.AlLibre then N.AlLibre("bienvenida.perfilPersonaje", ofrecer, 3) else ofrecer() end
 	end)
-end)
+end
+N.AlConectar(Pf.AlEntrar)

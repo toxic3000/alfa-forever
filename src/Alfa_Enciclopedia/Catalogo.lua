@@ -322,8 +322,11 @@ local function terminar(tipo, ok, motivo)
 	estado[tipo] = ok and "listo" or nil
 	local lista = esperan[tipo] or {}
 	esperan[tipo] = nil
-	for _, fn in ipairs(lista) do K.Llamar(fn, ok, motivo) end
-	if ok and M.alCatalogo then K.Llamar(M.alCatalogo, tipo) end
+	-- (2.0.0 (8): cada quien que esperaba el catálogo, en su cuadro)
+	for k, fn in ipairs(lista) do
+		if k == 1 then K.Llamar(fn, ok, motivo) else M.Luego(function() K.Llamar(fn, ok, motivo) end) end
+	end
+	if ok and M.alCatalogo then M.Luego(function() K.Llamar(M.alCatalogo, tipo) end) end
 	if ok and M.Nombres then M.Nombres.Empezar(tipo) end
 	-- 1.5.7 (H5): armado con la ventana cerrada («Buscar en todo Alfa»): también se suelta solo
 	if ok and Cat.ProgramarSoltar and not (M.V and M.V.Visible and M.V.Visible()) then Cat.ProgramarSoltar() end
@@ -337,16 +340,6 @@ local function clave(c, i)
 	if corte then s = sub(s, corte + 1) end
 	if s == "" or s == " " then s = "\255" end
 	return s .. "\0" .. format("%06d", i)
-end
--- 1.5.0: las claves por partes (fin = { i, claves }); -> true al tenerlas todas.
-local function clavesPorPartes(c, fin)
-	local claves = fin.claves
-	while fin.i < c.n do
-		fin.i = fin.i + 1
-		claves[fin.i] = clave(c, fin.i)
-		if fin.i % 512 == 0 and not M.Sigue() then return fin.i >= c.n end
-	end
-	return true
 end
 local function ordenar(c, claves)
 	if not claves or #claves ~= c.n then
@@ -757,16 +750,6 @@ function Cat.Pedir(tipo, fn)
 	M.Tarea("cat:" .. tipo, armar(tipo), function(ok) terminar(tipo, ok) end)
 end
 
--- La fila de un id en un catálogo (búsqueda lineal: solo al abrir algo).
-function Cat.FilaDe(tipo, kind, id)
-	local c = col[tipo]
-	if not c then return nil end
-	for i = 1, c.n do
-		if c.id[i] == id and (not kind or kindDe(c, i) == kind) then return i end
-	end
-	return nil
-end
-
 ---------------------------------------------------------------------------
 -- Facetas de los objetos (en segundo plano)
 --   f:   (tipo + 2) * 10000 + (subtipo + 2) * 100 + tipo de inventario
@@ -1149,7 +1132,6 @@ local function puedeUsar(c, i)
 	usable[i] = u
 	return u
 end
-Cat.PuedeUsar = function(i) local c = col.objeto return c and c.f and c.req and puedeUsar(c, i) end
 
 local function olvidar() usable, habilidades = {}, {} end
 AlfaNucleo.Evento("PLAYER_LEVEL_UP", olvidar)

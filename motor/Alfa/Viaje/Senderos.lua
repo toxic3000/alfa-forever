@@ -471,7 +471,6 @@ function Se.Prever(lista)
 		B.PorPedazos(tickPrevia)
 	end
 end
-function Se.Previstos() return nPrevia / 2 end -- (para el banco)
 
 tickPrevia = function()
 	previaVisto = P.Ahora()
@@ -580,24 +579,17 @@ local function lados(l, k)
 	l[k] = lst or v
 end
 
--- 1.5.7 (H8): los 4 096 bytes de una fila en un solo texto, de una vez. Si el juego no deja pasar
--- 4 096 valores de una (la pila de C), se hace como antes, en bloques de 200.
+-- Los 4 096 bytes de una fila en un solo texto, en bloques de 200.
+-- (2.0.0 (6): de la 1.5.7 a la 1.9.9 iban los 4 096 de una vez: tarda lo mismo, pero estira la pila de la búsqueda y
+-- dejaba 27 KB de basura por texto en vez de 10)
 local PARTES_ = {}
-local function texto4096(t) return char(unpack(t, 1, 4096)) end
-local deUna = true
 local function textoDeFila(fila)
-	if deUna then
-		local ok, s = pcall(texto4096, fila)
-		if ok then return s end
-		deUna = false
-	end
 	local partes, np = PARTES_, 0
 	for q = 1, 4096, 200 do
 		np = np + 1
 		partes[np] = char(unpack(fila, q, min(4096, q + 199)))
 	end
-	for q = #partes, np + 1, -1 do partes[q] = nil end
-	return concat(partes)
+	return concat(partes, "", 1, np)
 end
 
 -- 1.5.8: los búferes de una lectura (la fila de 4 096 y el orden de los nodos de más). La que
@@ -1589,6 +1581,40 @@ local function sacar(h)
 end
 Se.Empujar, Se.Sacar = empujar, sacar
 
+-- 2.0.0 (6): las tablas de una búsqueda se prestan y se devuelven. Cada una armaba cuatro nuevas (costos, «de dónde» y
+-- las dos del montículo) y las tiraba al acabar: de ahí salía casi toda la basura del buscador, y recogerla son los
+-- tirones más largos del juego. Ahora vuelven vacías a un montón de PRESTADAS_MAX; una con más de PRESTADA_TOPE entradas
+-- no se guarda (ocuparía memoria para siempre y vaciarla se notaría). Quien suelta su búsqueda a medias no
+-- devuelve nada: esas tablas se van solas y nadie más las toca.
+--   Se.Prestar() -> tabla vacía      Se.Devolver(t, cuántas entradas llegó a tener)
+--   Se.SoltarBusqueda(o)   al acabar con o.DE (tras Se.Cadena): devuelve lo que dejó Se.Buscar
+local PRESTADAS_MAX, PRESTADA_TOPE = 8, 8192
+Se.PRESTADAS_MAX, Se.PRESTADA_TOPE = PRESTADAS_MAX, PRESTADA_TOPE
+local prestables, nPrestables = {}, 0
+local vaciar = rawget(_G, "wipe") or function(t) for k in next, t do t[k] = nil end return t end
+local function prestar()
+	if nPrestables == 0 then return {} end
+	local t = prestables[nPrestables]
+	prestables[nPrestables] = nil
+	nPrestables = nPrestables - 1
+	return t
+end
+local function devolver(t, n)
+	if not t or nPrestables >= Se.PRESTADAS_MAX or (n or 0) > PRESTADA_TOPE then return end
+	vaciar(t)
+	nPrestables = nPrestables + 1
+	prestables[nPrestables] = t
+end
+Se.Prestar, Se.Devolver = prestar, devolver
+function Se.Prestables() return nPrestables end
+function Se.OlvidarPrestables() prestables, nPrestables = {}, 0 end
+function Se.SoltarBusqueda(o)
+	local G, DE = o.G, o.DE
+	o.G, o.DE = nil, nil
+	devolver(G, o.nG)
+	devolver(DE, o.nG)
+end
+
 -- El costo de un paso de un nodo al vecino en la dirección d (sin pueblos enemigos) | nil
 local function costoPaso(mapa, R1, C1, k1, R2, C2, k2, d)
 	local _, c1 = nodoCosto(mapa, R1, C1, k1)
@@ -1609,17 +1635,15 @@ Se.CostoPaso = costoPaso
 --   o.enemigo = { [bloque] = true } (pueblos de la otra facción) · o.tope = nodos (nil: sin tope)
 --   o.alCerrar = fn(id, g) -> true para parar (al cerrar cada nodo: los árboles de un pedazo)
 --   o.parar = true (lo pone quien la suelta: se deja en el siguiente nodo)
--- Deja o.G (costo) y o.DE (de dónde) para la cadena.
+-- Deja o.G (costo) y o.DE (de dónde) para la cadena (2.0.0: quien ya no los usa, Se.SoltarBusqueda(o)).
 -- -> id hallado, nil, vistos | nil, motivo ("sinCamino" | "lejos" | "parada" | "dejada"), vistos
 --   o.alReves (1.5.10): se busca de la llegada hacia atrás (las bajadas van en un solo sentido)
 local SALTO_D = 1000 -- (relajar: una «dirección» de 1000 o más es una bajada y su costo)
-function Se.Buscar(o)
+local function buscar(o, h)
 	leerCostos()
 	local mapa = o.mapa
-	local G, DE = {}, {}
-	o.G, o.DE = G, DE
-	local hf, hv = {}, {}
-	local h = { n = 0, f = hf, v = hv }
+	local G, DE = prestar(), prestar()
+	o.G, o.DE, o.nG = G, DE, 0
 	local metas, alCerrar = o.metas, o.alCerrar
 	local GR, GC = o.GR, o.GC
 	local w = o.W or W
@@ -1646,6 +1670,7 @@ function Se.Buscar(o)
 			if zonas and evitada(mapa, R2 * 4096 + C2) then nc = nc + paso * Se.EVITA_VECES else nc = nc + CIERRE_YD end
 		end
 		if not viejo or nc < viejo - 1e-6 then
+			if not viejo then o.nG = o.nG + 1 end
 			G[id2] = nc
 			DE[id2] = uId
 			local est = 0
@@ -1721,6 +1746,14 @@ function Se.Buscar(o)
 			end
 		end
 	end
+end
+function Se.Buscar(o)
+	local h = { n = 0, f = prestar(), v = prestar() }
+	local id, motivo, vistos = buscar(o, h)
+	-- (el montículo llega a tener menos entradas que nodos vistos, aunque alguno entre dos veces)
+	devolver(h.f, o.nG)
+	devolver(h.v, o.nG)
+	return id, motivo, vistos
 end
 
 -- La cadena de nodos de una búsqueda hasta `id` (de la salida a `id`; con un árbol hacia atrás,
@@ -1836,7 +1869,7 @@ local function alisar(mapa, celdas, out, enemigo)
 	local a = 1
 	-- (lo de cada nodo desde el ancla, en tablas que se reusan: el costo más caro, cuántos van por
 	-- camino y si se pisó un pueblo enemigo, de a hasta k)
-	local caroK, sumaK, enemK = {}, {}, {}
+	local caroK, sumaK, enemK = Se.Prestar(), Se.Prestar(), Se.Prestar()
 	while a < n do
 		-- (1.5.6, R4: alisar un camino largo también respeta el presupuesto del cuadro)
 		cederSiToca()
@@ -1888,6 +1921,9 @@ local function alisar(mapa, celdas, out, enemigo)
 		a = bueno
 	end
 	for k = #out, no + 1, -1 do out[k] = nil end
+	Se.Devolver(caroK, n)
+	Se.Devolver(sumaK, n)
+	Se.Devolver(enemK, n)
 	return out
 end
 Se.Alisar = alisar

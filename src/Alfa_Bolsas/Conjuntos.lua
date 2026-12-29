@@ -123,7 +123,7 @@ function Cj.Guardar(nombre)
 		lista[#lista + 1] = c
 	end
 	c.p, c.t = p, time and time() or nil
-	N.Imprimir(format(L["Guardaste «%s» con %d piezas."], c.n, n))
+	N.Imprimir(format(n == 1 and L["Guardaste «%s» con %d pieza."] or L["Guardaste «%s» con %d piezas."], c.n, n))
 	M.Avisar("CONJUNTOS")
 	return c
 end
@@ -274,7 +274,7 @@ local function segundaPasada()
 	local CI = C_Item
 	if not (c and CI and CI.EquipItemByName) then return end
 	local _, faltan = deBolsas(c)
-	if faltan > 0 then N.Imprimir(format(L["Faltan %d que no están en tus bolsas (¿en el banco?)."], faltan)) end
+	if faltan > 0 then N.Imprimir(N.Plural(faltan, L["Falta %d que no está en tus bolsas (¿en el banco?)."], L["Faltan %d que no están en tus bolsas (¿en el banco?)."])) end
 	M.Avisar("CONJUNTOS")
 end
 Cj.SegundaPasada = segundaPasada
@@ -322,8 +322,8 @@ function Cj.Poner(nombre, opts)
 		N.Imprimir(format(L["Ya llevas puesto «%s»."], c.n))
 	else
 		-- Las que vuelven en la segunda pasada también se cuentan.
-		local texto = format(L["Te pusiste «%s»: %d piezas."], c.n, puestas + desplazadas)
-		if faltan > 0 then texto = texto .. " " .. format(L["Faltan %d que no están en tus bolsas (¿en el banco?)."], faltan) end
+		local texto = format(puestas + desplazadas == 1 and L["Te pusiste «%s»: %d pieza."] or L["Te pusiste «%s»: %d piezas."], c.n, puestas + desplazadas)
+		if faltan > 0 then texto = texto .. " " .. N.Plural(faltan, L["Falta %d que no está en tus bolsas (¿en el banco?)."], L["Faltan %d que no están en tus bolsas (¿en el banco?)."]) end
 		N.Imprimir(texto)
 	end
 	M.Avisar("CONJUNTOS")

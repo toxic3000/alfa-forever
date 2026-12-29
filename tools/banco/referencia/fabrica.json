@@ -640,6 +640,7 @@
 "nucleo.letra": "normal",
 "nucleo.letraGrande": false,
 "nucleo.ligero": false,
+"nucleo.ligeroAuto": true,
 "nucleo.limpiaAuras": true,
 "nucleo.limpiaBarras": false,
 "nucleo.limpiaChat": true,

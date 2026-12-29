@@ -348,7 +348,6 @@ function Au.Ofrecer()
 	f:Show()
 	return f
 end
-function Au.OfertaVisible() return oferta ~= nil and oferta:IsShown() end
 
 -- Al entrar (Escritorio.lua, Es.AlEntrar): una sola vez, sin costo.
 Es.OfrecerAuto = function()

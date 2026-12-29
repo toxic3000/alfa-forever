@@ -381,6 +381,8 @@ function Ca.Texto(c, vivo)
 	local cuantos = (tonumber(c.cuantos) or 0) >= 2 and format(L["Te pegaron %d en esa pelea."], c.cuantos)
 		or (tonumber(c.iban) or 0) >= 2 and not c.neutro and format(L["Iban %d por ti."], c.iban) or nil
 	local cola, colaCorta = Ca.Consejo(c)
+	-- 2.0.0: en tu primera caída, qué pasa ahora (Alfa_Nucleo/Lecciones.lua) en vez del consejo
+	if type(vivo) == "table" and vivo.leccion then cola, colaCorta = vivo.leccion, vivo.leccion end
 	local extra = type(vivo) == "table" and type(vivo.cuerpo) == "string" and vivo.cuerpo or nil
 	if not cabeza and quienes then cabeza, quienes = quienes, nil end
 	if not cabeza and #golpes == 0 and not c.jugador then return nil end
@@ -478,8 +480,15 @@ function Ca.Ver(pedido)
 		local C = comodidades()
 		if C and type(C.CuerpoOAngel) == "function" then
 			local ok, r = pcall(C.CuerpoOAngel)
-			if ok and type(r) == "table" and type(r.nota) == "string" then vivo = { cuerpo = r.nota, choice = r.choice } end
+			if ok and type(r) == "table" and type(r.nota) == "string" then vivo = { cuerpo = r.nota, choice = r.choice, dentro = r.dentro } end
 		end
+	end
+	if vivo and Ca.Texto(u, vivo) and N.Leccion and N.Leccion("caida") then
+		-- (lo que enseña tiene que ser lo mismo que conviene: hasta el nivel 10 no hay mareo y conviene el ángel; adentro de
+		-- una mazmorra tu cuerpo queda adentro)
+		vivo.leccion = vivo.choice == "healer" and L["Caer no te quita experiencia ni objetos: libera tu espíritu y habla con el ángel para revivir."]
+			or vivo.dentro and L["Caer no te quita experiencia ni objetos: vuelve a entrar y revives."]
+			or L["Caer no te quita experiencia ni objetos: sigue la flecha a tu cuerpo y revives ahí."]
 	end
 	local t = Ca.Texto(u, vivo)
 	if not t then return false end
@@ -510,7 +519,9 @@ function Ca.Ver(pedido)
 		end
 		N.Abrir(M.ID)
 	end } end
-	K.Aviso({ id = "combate.caida", titulo = L["Lo que te tumbó"], texto = t, icono = "ic-alerta", tono = "aviso", sirve = 600,
+	local tope
+	if vivo and vivo.leccion then tope = false end -- (2.0.0: es una vez: sale aunque estés en Tranquilo)
+	K.Aviso({ id = "combate.caida", titulo = L["Lo que te tumbó"], texto = t, tope = tope, icono = "ic-alerta", tono = "aviso", sirve = 600,
 		duracion = ahora and 30 or 16, pedido = pedido and true or nil, prioridad = 3, agrupar = false,
 		donde = L["Combate > Tu última caída"], acciones = acciones })
 	if ahora then tarjeta = { t = time and time() or 0, choice = vivo and vivo.choice or nil } end

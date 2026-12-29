@@ -349,12 +349,6 @@ end
 
 local ruta = { firma = nil, caminos = nil, mirada = -100 }
 
-local function versionRuta()
-	local V = N.Viaje
-	local S = V and V.Seguimiento and V.Seguimiento()
-	return type(S) == "table" and S.version or nil
-end
-
 -- 1.5.6 (R5, C1): lo que cambia la ruta sin mirarla: su versión, el tramo de ahora y el
 -- camino a pie que halló la flecha (una tabla nueva cada vez). -> version, camino, tramo, aPie
 -- (aPie: sin saber el tramo, o el de ahora se camina y la flecha aún no halla su camino:

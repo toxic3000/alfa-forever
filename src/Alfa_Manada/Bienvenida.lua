@@ -117,7 +117,7 @@ function Bi.AlUnirse(nombre)
 	nNuevos = nNuevos + 1
 	-- Pregúntale «¿quién anda?» a la hermandad: así su Alfa contesta.
 	N.Una("manada.bienvenidaPregunta", 5, function()
-		if M.Censo and M.Censo.Preguntar then pcall(M.Censo.Preguntar) end
+		if M.Censo and M.Censo.Preguntar then N.Intentar("manada.censo.Preguntar", M.Censo.Preguntar) end
 	end)
 	N.Una("manada.bienvenida:" .. clave, ESPERA, function() Bi.RevisarNuevo(clave) end)
 	return true

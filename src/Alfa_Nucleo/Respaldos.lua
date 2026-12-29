@@ -38,7 +38,7 @@
 --   O18 el respaldo semanal solo se hace si los ajustes cambiaron desde el último (su
 --       firma) y solo guarda lo que difiere de fábrica.
 --
---   N.Valioso(id) / N.Valiosos() -> { id, ... }
+--   N.Valioso(id)
 --   N.RespaldarDatos(forzar) -> ok        (al salir; con forzar, aunque no cambien)
 --   N.RespaldoDeDatos() -> { t, cuando, v, firma, datos = { [id] = copia } } | nil
 --   N.HuellaDatos() -> { t, total, n = { [id] = valores } } | nil   (la de la última salida)
@@ -175,7 +175,6 @@ local function sinFabrica(t, ruta, cuenta, prof)
 	end
 	return out
 end
-N.SinFabrica = function(t) return sinFabrica(type(t) == "table" and t or {}, nil, { n = 0 }, 0) end
 
 function N.RespaldoExtra(clave, leer, poner)
 	if type(clave) ~= "string" or type(leer) ~= "function" then return false end
@@ -312,7 +311,6 @@ function N.Valioso(id)
 	VALIOSOS[#VALIOSOS + 1] = id
 	return true
 end
-function N.Valiosos() local out = {} for i, x in ipairs(VALIOSOS) do out[i] = x end return out end
 
 -- Cuántos valores tiene cada parte de AlfaNucleoDB (con tope: es al salir).
 local function huellaActual()

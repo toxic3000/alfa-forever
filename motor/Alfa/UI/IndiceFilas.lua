@@ -503,7 +503,7 @@ bienvenida		Cosa por cosa	El aullido, el lobo que te recibe, los anuncios de las
 bienvenida	bienvenida.aullido	Aullido al abrir Alfa	Un aullido de lobo, del propio juego, la primera vez que abres Alfa en cada sesión.
 bienvenida	bienvenida.introSiempre	El lobo te recibe al entrar	La intro del lobo y la luna te da la bienvenida al entrar al juego. Un clic o Esc la saltan.
 bienvenida	bienvenida.introCada	Cuándo te recibe	
-bienvenida	nucleo.ligero	Modo ligero	Para computadoras modestas: lo que Alfa revisa en segundo plano va a la mitad de velocidad, Lya se anima más despacio y los anuncios salen como tarjeta, sin animación.
+bienvenida	nucleo.ligero	Modo ligero	Lo que Alfa revisa en segundo plano va a la mitad de velocidad, Lya se anima más despacio y los anuncios salen como tarjeta. En «Automático» entra solo si tu juego va lento varios minutos (menos de unos 25 cuadros por segundo) y sale solo al recuperarse; un límite de cuadros que tú pusiste no cuenta.
 bienvenida		Escuchar el aullido	Suena ahora, aunque el aullido esté apagado.
 bienvenida		No molestar	Con /alfa calma, Alfa no te avisa nada que no sea urgente por 30 min, 1 h o la sesión. También respeta el /dnd del juego. Lo callado queda en tus avisos (la campanita).
 bienvenida	nucleo.callarRepetidos	Callar lo que se repite	

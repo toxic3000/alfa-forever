@@ -10,9 +10,7 @@ M.EN = {
 	["%d gris"] = "%d grey item",
 	["%d grises"] = "%d grey items",
 	["Reparaste por %s."] = "You repaired for %s.",
-	["No te alcanzó para reparar (%s)."] = "You didn't have enough to repair (%s).",
 	["Te quedaron %s"] = "You kept %s",
-	["Pagaste %s de más"] = "You paid %s more",
 	["En combate no se puede: espera a que termine."] = "Not in combat: wait until it's over.",
 	["Habla con un comerciante primero."] = "Talk to a vendor first.",
 	["reparar: %s"] = "repair: %s",
@@ -147,7 +145,6 @@ M.EN = {
 	-- Página y módulo
 	["Comercio"] = "Trade",
 	["Lo que más oro te deja: vender, subastar o transformar."] = "What earns you the most gold: vendor, auction or craft.",
-	["¿Vender, subastar o transformar? (escanear, precio <objeto>)"] = "Vendor, auction or craft? (escanear = scan, precio <item> = price)",
 	["Uso: /alfa comercio precio <enlace del objeto>"] = "Usage: /alfa comercio precio <item link>",
 	["Aún no conozco ese objeto. Pásale el ratón encima y vuelve a intentarlo."] = "I don't know that item yet. Hover over it and try again.",
 	["¿Qué hago con mis objetos?"] = "What should I do with my items?",
@@ -345,9 +342,7 @@ M.EN = {
 	["No tienes cartas."] = "You have no mail.",
 	["1 carta"] = "1 letter",
 	["%d cartas"] = "%d letters",
-	["Toma el dinero y los objetos de tus cartas, una por una. Las de pago contra entrega y las de un MJ se quedan para que las abras tú."] = "Takes the money and items from your letters, one by one. Cash on delivery letters and GM letters stay for you to open.",
 	["«Tomar todo» en el buzón"] = "\"Take all\" at the mailbox",
-	["Una barra bajo el buzón para tomar el dinero y los objetos de tus cartas con un clic, y lo que recibiste al final."] = "A bar under the mailbox to take the money and items from your letters with one click, and what you received at the end.",
 	["Avisar de cartas que vencen"] = "Warn about expiring letters",
 	["Al abrir el buzón, un aviso si una carta con objetos vence en menos de 3 días."] = "When you open the mailbox, a notice if a letter with items expires in less than 3 days.",
 	-- 1.2.9: oficios de 1 a 300 (OficiosDatos.lua, Oficios.lua, VentanaOficios.lua)
@@ -454,7 +449,6 @@ M.EN = {
 	["botín de criaturas"] = "creature drop",
 	["se recoge en el mundo"] = "gathered in the world",
 	["recompensa de misión"] = "quest reward",
-	["te lo da un PNJ"] = "given by an NPC",
 	["con reputación"] = "with reputation",
 	["sale de un contenedor"] = "from a container",
 	["JcJ"] = "PvP",
@@ -507,11 +501,9 @@ M.EN = {
 	["Un aviso cuando juntas todo lo de un material o la lista entera."] = "A notice when you gather all of a material or the whole list.",
 	["Oficios de 1 a 300 en esta página"] = "Professions 1 to 300 on this page",
 	["Tus oficios con su paso de ahora y la guía de cada uno. La guía también se abre con /alfa comercio oficios."] = "Your professions with their current step and each one's guide. The guide also opens with /alfa comercio oficios.",
-	["¿Vender, subastar o transformar? (escanear, precio <objeto>, oficios)"] = "Vendor, auction or craft? (escanear = scan, precio <item> = price, oficios = professions)",
 	["¿Qué me falta para una receta?"] = "What am I missing for a recipe?",
 	["En Comercio, en «Tu lista de compras», agrega una receta o un oficio: te digo cuánto tienes, cuánto te falta y de dónde sale. Se va llenando sola mientras juntas."] = "In Trade, in \"Your shopping list\", add a recipe or a profession: I tell you how much you have, how much you're missing and where it comes from. It fills itself as you gather.",
 	["¿Cómo subo mi oficio de 1 a 300?"] = "How do I level my profession from 1 to 300?",
-	["En Comercio, en «Oficios», cada uno tiene su guía de 1 a 300: qué hacer en cada tramo, lo que te falta y dónde aprender el siguiente rango."] = "In Trade, in \"Professions\", each one has its 1 to 300 guide: what to do at each stretch, what you're missing and where to learn the next rank.",
 
 	-- 1.2.9: subastar fácil (Vender.lua)
 	["Ayuda al subastar"] = "Help when auctioning",
@@ -608,7 +600,6 @@ M.EN = {
 	["Haz %s: una vez"] = "Make %s: once",
 	["%s · una vez"] = "%s · once",
 	["Uso: /alfa comercio precio <objeto o su nombre>"] = "Usage: /alfa comercio precio <item or its name>",
-	["¿Vender, subastar o transformar? (escanear, precio <objeto>, oficios, gangas, alt)"] = "Vendor, auction or craft? (escanear = scan, precio <item> = price, oficios, gangas = deals, alt)",
 	-- 1.3.7: la barra de la subasta, compacta
 	["Pidiendo precios…"] = "Asking for prices…",
 	["Sin precios todavía"] = "No prices yet",
@@ -964,3 +955,5 @@ M.EN["Lo que te mejora en la subasta cuenta el «del oso»"] = "Auction house up
 M.EN["En la subasta, busca equipo de tu nivel y abre una pieza con apellido (del oso, del tigre…)."] = "At the auction house, search for gear of your level and open a piece with a suffix (of the Bear, of the Tiger...)."
 M.EN["Alfa suma lo que da el apellido de la pieza."] = "Alfa adds what the item's suffix gives."
 M.EN["El juego no dice qué da el apellido: Alfa cuenta la pieza sin él."] = "The game doesn't say what the suffix gives: Alfa counts the piece without it."
+-- 2.0.0 (9): singulares
+M.EN["%s a %s c/u (suele valer %s) · te falta %d"] = "%s at %s each (usually worth %s) · you need %d"

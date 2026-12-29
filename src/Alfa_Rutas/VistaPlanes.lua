@@ -217,10 +217,10 @@ local function buscar(texto, kinds, cuantos, alListo)
 			motivo, faltan = motivo or m, faltan or x and tipo
 		end
 	end
-	if #out > 0 then return out end
+	if #out > 0 then return out, nil, faltan end
 	-- (1.9.1: con nombres por llegar no se sabe todavía; -> también de qué tipo faltan)
 	if faltan and not motivo then
-		return out, L["Aún no lo encuentro: el juego no me ha dado todos los nombres. Búscalo en la Enciclopedia y saldrá aquí."], faltan
+		return out, L["Aún no lo encuentro: le estoy pidiendo al juego los nombres que faltan. Si existe, sale aquí solo."], faltan
 	end
 	return out, motivo or L["Nada con ese nombre."]
 end
@@ -434,13 +434,15 @@ local function formaBuscar(p, kinds, ayuda, etiqueta)
 		f.estado:Set(motivo or (f.elegido and format(L["Elegiste: %s"], f.elegido.titulo)) or "")
 		acomodar()
 		if not faltan then return end
-		-- (cada 3 s solo mira la cuenta de nombres; busca otra vez si cambió)
+		-- 2.0.0 (9): los nombres que faltan se piden desde aquí (antes había que abrir la Enciclopedia).
+		-- (cada 3 s mira si llegó uno que va con lo escrito, o si ya no falta ninguno; solo entonces busca otra vez)
 		local E = AlfaEnciclopedia
-		local antes = llamar(E.NombresFaltan, faltan)
+		local llego = false
+		llamar(E.PedirNombres, t, faltan, vigente, function() llego = true end)
 		local function mirar()
 			if not vigente() then return end
 			-- (si la Enciclopedia soltó su catálogo por no usarse, aquí no se vuelve a armar: se espera a que ella lo haga)
-			if llamar(E.CatalogoListo, faltan) and llamar(E.NombresFaltan, faltan) ~= antes then return buscarAhora(t) end
+			if llamar(E.CatalogoListo, faltan) and (llego or not llamar(E.NombresFaltan, faltan)) then return buscarAhora(t) end
 			N.Una("rutas.planNombres", 3, mirar, { fueraDeCombate = true })
 		end
 		N.Una("rutas.planNombres", 3, mirar, { fueraDeCombate = true })
@@ -1120,61 +1122,3 @@ end
 
 -- 1.5.11: la página Planes pone tu plan en «Ahora sigues» con esta misma tarjeta.
 VP.TarjetaPlan, VP.ConTercera = tarjetaPlan, conTercera
-
-local function tarjetaPlantilla(p)
-	local clave = p.clave
-	return {
-		icono = p.icono, tono = "neutro", titulo = p.nombre, texto = p.texto,
-		insignias = { { #p.metas == 1 and L["1 meta"] or format(L["%d metas"], #p.metas), "neutro" } },
-		accion = { texto = L["Empezar"], icono = "ic-seguir", alClic = function()
-			local pl = Pl.DesdePlantilla(clave)
-			if pl then Pl.Seguir(pl.id) end
-		end },
-		secundaria = { texto = L["Copiar y editar"], alClic = function()
-			-- (1.7.9: una copia aparte, siempre; nunca renueva el que ya tienes)
-			local pl = Pl.DesdePlantilla(clave, { copia = true })
-			if pl then VP.Abrir(pl.id) end
-		end },
-	}
-end
-
-function M.BloquePlanes(padre, alCambiar)
-	local b = K.Pila(padre, { espacio = ESP.m })
-	b.Seccion = b:Agregar(K.Seccion(b, L["Mis planes"]))
-	b.Rejilla = b:Agregar(K.Rejilla(b, { min = 380, gap = ESP.base }), { espacio = ESP.m })
-	b.Primero = b:Agregar(nota(b), { espacio = ESP.s })
-	b.SecPlantillas = b:Agregar(K.Seccion(b, L["Plantillas"]), { espacio = ESP.xl })
-	b.Plantillas = b:Agregar(K.Rejilla(b, { min = 340, gap = ESP.base }), { espacio = ESP.m })
-	local plantillas, cuando -- (miden viajes: no en cada repintado)
-	function b:Llenar()
-		local lista = Pl.Lista()
-		local activo = Pl.Activo()
-		self.Seccion:Set(L["Mis planes"], { cuenta = #lista > 0 and #lista or nil,
-			enlace = { texto = L["Nuevo plan"], alClic = function() VP.Nuevo() end } })
-		-- El que sigues, primero.
-		local datos = {}
-		if activo then datos[1] = tarjetaPlan(activo, activo) end
-		for _, pl in ipairs(lista) do
-			if not (activo and activo.id == pl.id) then datos[#datos + 1] = tarjetaPlan(pl, activo) end
-		end
-		self.Rejilla:Llenar(datos)
-		for _, c in ipairs(self.Rejilla.pool) do conTercera(c) end
-		K.Mostrar(self.Rejilla, #datos > 0)
-		self.Primero:Set(#datos == 0 and L["Aún no tienes ninguno. Escribe arriba lo que quieres, empieza una plantilla o arma el tuyo."] or "")
-		K.Mostrar(self.Primero, #datos == 0)
-		local ahora = GetTime and GetTime() or 0
-		if not plantillas or not cuando or ahora - cuando > 30 then plantillas, cuando = Pl.Plantillas(), ahora end
-		local pd = {}
-		for _, p in ipairs(plantillas) do
-			if not Pl.YaLaTienes(p) and Pl.Ofrece(p) then pd[#pd + 1] = tarjetaPlantilla(p) end -- (1.8.2: Pl.Ofrece)
-		end
-		self.Plantillas:Llenar(pd)
-		for _, c in ipairs(self.Plantillas.pool) do conTercera(c) end
-		K.Mostrar(self.SecPlantillas, #pd > 0)
-		K.Mostrar(self.Plantillas, #pd > 0)
-	end
-	M.Escuchar("PLANES", function() K.Llamar(alCambiar) end)
-	-- 1.5.9: el avance y dónde toca, al saberlo.
-	M.Escuchar("PLAN_AVANCE", function() K.Llamar(alCambiar) end)
-	return b
-end

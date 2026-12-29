@@ -2181,7 +2181,7 @@
               "items": [
                 "She doesn’t repeat the same fact within a week, and her bubble shows her mood.",
                 "She tells you when you have rested time to earn and takes you to the inn.",
-                "She comments on your character sheet and, if you’re just starting, tells you Alfa’s essentials in a minute.",
+                "She comments on your character sheet and, if you ask with `/alfa lya esencial`, tells you Alfa’s essentials in a minute.",
                 "Before each boss, out of combat, she gives you the tip for your role.",
                 "**How much Lya talks** has three levels, so she chats as much as you like."
               ]
@@ -3256,7 +3256,7 @@
                 "In **Settings > Style and sound > Your profiles**, save your setup under a name and go back to it with a click.",
                 "**Export** gives you your settings as text to back them up or pass to a friend; **Import** pastes one and applies it.",
                 "That text only carries settings: Alfa never runs anything you paste.",
-                "**A profile per character.** If you play several characters, Alfa offers to save a profile for each one with a single click."
+                "**A profile per character.** If you play several characters, Alfa offers to save a profile for each one with a single click. With a new one you can also choose the recommended one for your class."
               ]
             },
             {
@@ -4326,11 +4326,12 @@
   },
   "novedades": {
     "mapa": {
-      "titulo": "From 1.9.2 to 1.9.3: what changed",
+      "titulo": "From 1.9.3 to 2.0.0: what changed",
       "items": [
-        "Leveling guides now come in short stretches of 2 or 3 levels. Open a guide's details to see each stretch's quests, experience, time and danger.",
-        "In “For you” you choose how much danger you want: Calm, Balanced or Risky. Each one tells you what you gain and what you risk.",
-        "New: the batch. A handful of nearby quests, already in order, to gain two levels. When you finish it I tell you how much is left and offer the next one."
+        "**My quests** tells you how much experience each one gives and about how many minutes it takes. Pick 30 min, 1 h or 2 h, and your batch fits in that time.",
+        "**Your gold:** at the auction house you see what to post, at what price and which piece improves you. You do the posting and the buying.",
+        "**When you fall,** the card tells you who took you down. And if several enemies hit you at once, the rotation shows you a defense first.",
+        "**When you reach 60,** “My progress” shows the attunements, gear and gold you're missing. If you come back after two days or more, Home tells you where you left off."
       ]
     }
   },

@@ -192,7 +192,7 @@ function Te.TextoCompartir(x)
 	if x.raros > 0 then partes[#partes + 1] = N.Plural(x.raros, L["%d raro visto"], L["%d raros vistos"]) end
 	if x.oro > 0 then partes[#partes + 1] = format(L["%s ganados"], oro(x.oro)) end
 	if #partes > 0 then l[#l + 1] = table.concat(partes, " · ") end
-	if x.mejorDia > 0 then l[#l + 1] = format(L["Mi mejor día: %d misiones"], x.mejorDia) end
+	if x.mejorDia > 0 then l[#l + 1] = N.Plural(x.mejorDia, L["Mi mejor día: %d misión"], L["Mi mejor día: %d misiones"]) end
 	if x.salchichas > 0 then l[#l + 1] = format(L["Salchichas para Lya: %d"], x.salchichas) end
 	l[#l + 1] = L["¡Auuu!"]
 	local s = table.concat(l, "\n")

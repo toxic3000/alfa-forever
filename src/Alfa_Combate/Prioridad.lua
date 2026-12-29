@@ -474,12 +474,11 @@ end
 ---------------------------------------------------------------------------
 -- 1.5.6 (R9): lo que el juego dice de cada recarga (C_Spell.GetSpellCooldown da
 -- una tabla nueva en cada pregunta) se recuerda hasta que cambia: el juego avisa
--- con SPELL_UPDATE_COOLDOWN y con cada lanzamiento tuyo (P.RecargasCambiaron),
+-- con SPELL_UPDATE_COOLDOWN y con cada lanzamiento tuyo,
 -- y como mucho RECARGA_VALE s. Lo que falta se calcula con la hora de ahora.
 local RECARGA_VALE = 1
 local genRecargas = 0
 local cdLeido = {} -- id -> { gen, at, hay, s, d, activa, global }
-function P.RecargasCambiaron() genRecargas = genRecargas + 1 end
 function P.GenRecargas() return genRecargas end
 
 local function leerRecarga(fn, id, ahora)

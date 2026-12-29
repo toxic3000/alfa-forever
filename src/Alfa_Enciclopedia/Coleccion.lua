@@ -409,7 +409,8 @@ local function completar(c, C, kind)
 		local rec = C.Item(c.id[i])
 		datosDeRegistro(c, i, rec, C, kind)
 		if c.spell[i] then hechizos[c.spell[i]] = true end
-		if i % 8 == 0 and M.Sigue and not M.Sigue() and p.i < p.n then return false end
+		-- (2.0.0 (8): se pregunta en cada uno, y los hechizos de abajo van en otro cuadro: de 8 en 8 daba 12 ms)
+		if M.Sigue and not M.Sigue() then return false end
 	end
 	c.alfaCompletar = nil
 	if kind ~= "mount" then return end

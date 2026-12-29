@@ -243,11 +243,6 @@ function V.Llevar(tipo, linea)
 	return false
 end
 
-function V.HayCerca()
-	local C = rawget(_G, "AlfaCerca")
-	return type(C) == "table" and type(C.Ir) == "function"
-end
-
 function V.NombreMapa(id)
 	local C = C_Map
 	if C and C.GetMapInfo then

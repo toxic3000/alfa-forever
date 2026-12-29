@@ -165,6 +165,12 @@ function API.NombresFaltan(tipo)
 	local sabidos, total = Nm.Avance(tipo)
 	return sabidos and total > sabidos and total - sabidos or nil
 end
+-- 2.0.0 (9): otra ventana busca `texto` y le faltan nombres: se piden al juego sin abrir la Enciclopedia, al mismo ritmo,
+-- mientras vigente() sea cierto. alHallar() corre cuando llega uno que va con lo escrito. -> ¿se están pidiendo?
+function API.PedirNombres(texto, tipo, vigente, alHallar)
+	local Nm = M.Nombres
+	return Nm and Nm.BuscarDesde and Nm.BuscarDesde(texto, tipo, vigente, alHallar) or false
+end
 -- 1.3.9: lo último que viste, para el Escritorio -> { { kind, id, nombre } }
 function API.Recientes()
 	local d = N.DatosPersonaje(ID)

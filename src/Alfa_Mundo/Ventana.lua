@@ -269,7 +269,6 @@ local pintarZoom = function()
 		F.Menos:SetActivo(menos, L["Ya está lo más lejos: ves todo el mundo."])
 	end
 end
-V.PintarZoom = function() zoomPintado = {} pintarZoom() return zoomPintado.mas, zoomPintado.menos end -- (para el banco)
 
 -- ¿La vista ya estaba ahí? (u0, v0, z0: el centro y el zoom de antes de «Centrar en mí»)
 function V.YaCentrado(u0, v0, z0)

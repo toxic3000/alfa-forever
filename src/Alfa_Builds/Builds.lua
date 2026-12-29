@@ -386,7 +386,7 @@ function M.PedirAplicar()
 	end
 	partes[#partes + 1] = resumenCompras(plan, vivo)
 	if plan.pendientes > 0 then
-		partes[#partes + 1] = format(L["Los otros %d puntos del plan llegan con tus próximos niveles."], plan.pendientes)
+		partes[#partes + 1] = N.Plural(plan.pendientes, L["El otro punto del plan llega con tu próximo nivel."], L["Los otros %d puntos del plan llegan con tus próximos niveles."])
 	end
 	if #reservados > 0 then
 		partes[#partes + 1] = lineaReservados(reservados)

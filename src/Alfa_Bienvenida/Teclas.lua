@@ -320,7 +320,6 @@ function Tc.Atajo(accion) return ui.atajo and ui.atajo[accion] or nil end
 function Tc.Visible() return v ~= nil and v:IsShown() end
 function Tc.Filas() return ui.filas or {} end
 function Tc.Buscador() return ui.buscador end
-function Tc.FiltroSinTecla() return ui.segmentos end
 function Tc.GruposVistos() return ui.grupos or {} end
 
 N.Comando("teclas", function() Tc.Abrir() end, L["tus atajos de Alfa, para cambiarlos"])

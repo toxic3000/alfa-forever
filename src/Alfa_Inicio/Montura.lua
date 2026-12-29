@@ -106,16 +106,19 @@ function Mo.Texto(e)
 	if not (e and e.meta) then return nil end
 	if e.meta.clase then
 		if e.faltanNiveles > 0 then
-			return e.meta.epica and format(L["La tuya es de clase: a nivel %d empieza su cadena de misiones. Te faltan %s."], e.meta.nivel, N.Plural(e.faltanNiveles, L["%d nivel"], L["%d niveles"]))
-				or format(L["La tuya es de clase: tu entrenador te la enseña a nivel %d. Te faltan %s."], e.meta.nivel, N.Plural(e.faltanNiveles, L["%d nivel"], L["%d niveles"]))
+			-- (2.0.0, 9: con 1 nivel, «te falta»; antes decía «Te faltan 1 nivel»)
+			local uno = e.faltanNiveles == 1
+			return format(e.meta.epica and (uno and L["La tuya es de clase: a nivel %d empieza su cadena de misiones. Te falta %s."] or L["La tuya es de clase: a nivel %d empieza su cadena de misiones. Te faltan %s."])
+				or (uno and L["La tuya es de clase: tu entrenador te la enseña a nivel %d. Te falta %s."] or L["La tuya es de clase: tu entrenador te la enseña a nivel %d. Te faltan %s."]),
+				e.meta.nivel, N.Plural(e.faltanNiveles, L["%d nivel"], L["%d niveles"]))
 		end
 		return e.meta.epica and L["¡Ya puedes! Tu entrenador te dice cómo empezar la cadena de tu montura épica."] or L["¡Ya puedes! Ve con tu entrenador a aprender tu montura."]
 	end
 	if e.listo then return L["¡Ya puedes! Ve con tu maestro de equitación de tu ciudad."] end
 	if e.faltanNiveles > 0 and e.faltaOro > 0 then
-		return format(L["Te faltan %s y %s de oro."], N.Plural(e.faltanNiveles, L["%d nivel"], L["%d niveles"]), dinero(e.faltaOro))
+		return format(e.faltanNiveles == 1 and L["Te falta %s y %s de oro."] or L["Te faltan %s y %s de oro."], N.Plural(e.faltanNiveles, L["%d nivel"], L["%d niveles"]), dinero(e.faltaOro))
 	end
-	if e.faltanNiveles > 0 then return format(L["El oro ya lo tienes: te faltan %s."], N.Plural(e.faltanNiveles, L["%d nivel"], L["%d niveles"])) end
+	if e.faltanNiveles > 0 then return format(e.faltanNiveles == 1 and L["El oro ya lo tienes: te falta %s."] or L["El oro ya lo tienes: te faltan %s."], N.Plural(e.faltanNiveles, L["%d nivel"], L["%d niveles"])) end
 	return format(L["Ya tienes el nivel: te faltan %s de oro."], dinero(e.faltaOro))
 end
 
@@ -154,9 +157,9 @@ function Mo.Corto(e)
 	if not (e and e.meta) then return nil end
 	local niveles = e.faltanNiveles > 0 and N.Plural(e.faltanNiveles, L["%d nivel"], L["%d niveles"]) or nil
 	if e.listo then return L["¡ya puedes!"] end
-	if e.meta.clase then return niveles and format(L["faltan %s"], niveles) or L["¡ya puedes!"] end
-	if niveles and e.faltaOro > 0 then return format(L["faltan %s y %s de oro"], niveles, dinero(e.faltaOro)) end
-	if niveles then return format(L["faltan %s"], niveles) end
+	if e.meta.clase then return niveles and format(e.faltanNiveles == 1 and L["falta %s"] or L["faltan %s"], niveles) or L["¡ya puedes!"] end
+	if niveles and e.faltaOro > 0 then return format(e.faltanNiveles == 1 and L["falta %s y %s de oro"] or L["faltan %s y %s de oro"], niveles, dinero(e.faltaOro)) end
+	if niveles then return format(e.faltanNiveles == 1 and L["falta %s"] or L["faltan %s"], niveles) end
 	return format(L["faltan %s de oro"], dinero(e.faltaOro))
 end
 
@@ -195,7 +198,7 @@ function Mo.TextoHoy(h, e)
 	if not h then return nil end
 	local t = redondo(h.llevas) >= max(100, redondo(h.meta)) and format(L["hoy ya juntaste %s"], dinero(redondo(h.llevas)))
 		or format(L["hoy, %s de %s"], dinero(redondo(h.llevas)), dinero(max(100, redondo(h.meta))))
-	if e and e.faltanNiveles > 0 then t = format(L["faltan %s"], N.Plural(e.faltanNiveles, L["%d nivel"], L["%d niveles"])) .. " \194\183 " .. t end
+	if e and e.faltanNiveles > 0 then t = format(e.faltanNiveles == 1 and L["falta %s"] or L["faltan %s"], N.Plural(e.faltanNiveles, L["%d nivel"], L["%d niveles"])) .. " \194\183 " .. t end
 	return t
 end
 

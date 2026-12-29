@@ -446,12 +446,6 @@ end
 -- en las ideas, «‹ Otra cosa» no tendría a dónde ir y no se enseña).
 function VC.HayAtras() return (est.plan or est.oro or est.resultados or est.metas) and true or false end
 
-function VC.AbrirEjemplo(e)
-	if not VC.Abrir("") then return false end
-	usarEjemplo(e)
-	return true
-end
-
 -- 1.5.9: la ventana con las formas de juntar ese oro (cobre): la meta de oro de un plan la abre.
 function VC.AbrirOro(cobre)
 	if not VC.Abrir("") then return false end

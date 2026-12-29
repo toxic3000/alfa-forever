@@ -705,10 +705,6 @@ local function cubierto(c, i, otra)
 	end
 	return false
 end
-Pn.Cubierto = function(nombre, i)
-	local c, o = capas[nombre], capas[CUBRE[nombre] or ""]
-	return c and o and cubierto(c, i, o) or false
-end
 
 -- 1.5.7 (H7a): lo mismo para lo que otro módulo dibuja por su cuenta (no es una capa de
 -- aquí): el tesoro de Recolección (su minimapa y el mapa del juego, Alfa_Recoleccion) no

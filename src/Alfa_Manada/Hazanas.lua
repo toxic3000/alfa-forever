@@ -67,7 +67,7 @@ function Hz.Hechas()
 end
 
 local function festejar(h)
-	if M.Semana and M.Semana.Anotar then pcall(M.Semana.Anotar, "h", nil, L[h.titulo], true) end
+	if M.Semana and M.Semana.Anotar then N.Intentar("manada.semana.Anotar", M.Semana.Anotar, "h", nil, L[h.titulo], true) end
 	if M.U and M.U.Aviso then
 		M.U.Aviso({ titulo = format(L["¡Hazaña de la manada: %s!"], L[h.titulo]), texto = L[h.texto],
 			lobo = "aullando", icono = h.icono, duracion = 12, detalle = true })

@@ -103,9 +103,6 @@ local function disponible(ns)
 	return v
 end
 
-function Av.LineaDisponible() return disponible("C_EncounterTimeline") end
-function Av.MensajesDisponibles() return disponible("C_EncounterWarnings") end
-
 local function activa(ns)
 	local api = _G[ns]
 	if type(api) ~= "table" or type(api.IsFeatureEnabled) ~= "function" then return nil end
@@ -115,7 +112,6 @@ local function activa(ns)
 end
 
 function Av.LineaActiva() return activa("C_EncounterTimeline") end
-function Av.MensajesActivos() return activa("C_EncounterWarnings") end
 
 ---------------------------------------------------------------------------
 -- Probar la línea de tiempo: tres marcas falsas (AddScriptEvent: eventos

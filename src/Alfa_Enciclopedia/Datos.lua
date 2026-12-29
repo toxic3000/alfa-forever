@@ -472,7 +472,6 @@ end
 -- Las listas de cada grupo (para el catálogo y los índices)
 ---------------------------------------------------------------------------
 local listas = {}
-function B.OlvidarListas() listas = {} end
 
 -- Todos los ids de un tipo de AlfaDatos, en orden (solo números: rápido).
 local function idsDe(tipo)
@@ -775,7 +774,6 @@ function Lk.VerTodosVendedores(kind, id, si)
 	todosVendedores[clave] = si ~= false or nil
 	if Lk.ResetSources then Lk.ResetSources(clave) end
 end
-function Lk.TodosVendedores(kind, id) return todosVendedores[tostring(kind) .. ":" .. tostring(id)] == true end
 
 -- De las fuentes «vendor», las que se arman (un conjunto) y cuántas quedan fuera.
 local function vendedoresCercanos(fuentes, desde, p)

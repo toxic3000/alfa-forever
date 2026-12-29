@@ -1381,7 +1381,6 @@ end
 -- no se callan, ni si ya están callados, ni por la pregunta misma.
 K.CIERRES_PARA_PREGUNTAR = 3
 local cierresX = {}
-function K.CierresConX(firma) return cierresX[firma] or 0 end
 function K.CerroConX(a)
 	-- 1.7.8 (pelea): cerrar en plena pelea no cuenta (y nunca sale una pregunta en medio).
 	if enPelea() then return false end

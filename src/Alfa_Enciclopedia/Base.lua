@@ -59,6 +59,9 @@ local tick
 -- 1.5.9 (tirones): lo que espera a que una tarea termine (pintar la lista, volver a buscar: hasta 20 ms) corre solo,
 -- en el cuadro que sigue, si el de ahora ya gastó FIN_APARTE ms. Antes iba encima: en el juego de Toxic, trozos
 -- de fondo de 44 a 57 ms. Mientras, la tarea sigue en M.tareas y la cola no avanza.
+-- 2.0.0 (8): medido como un pedazo más del trabajo de fondo y con su nombre («origenes (fin)»): el trozo de 19 ms de
+-- su sesión salió como «Base.lua:169», sin decir de quién. Si son varios los que esperaban, tras FIN_APARTE ms ya no
+-- cabe otro: sigue en el cuadro que viene.
 local FIN_APARTE = 3
 local terminadas = {}
 local function programar()
@@ -100,13 +103,59 @@ function M.Pausadas()
 	return n
 end
 
+local avisando = false -- (ya hay un cuadro pedido para lo de `terminadas`)
+local corriendoFin = nil -- (la tarea cuyo final corre ahora)
+-- El nombre de un pedazo que se pasó de M.PASO_LARGO (nil si no): solo entonces se arma el texto.
+local function anotarLargo(nombre, ms)
+	if not (ms and ms > M.PASO_LARGO) then return nil end
+	local l = M.pasosLargos
+	if (l[nombre] or 0) < ms then l[nombre] = ms end
+	return "Alfa_Enciclopedia «" .. tostring(nombre) .. "»"
+end
+-- Lo que esperaba a la tarea t, hasta FIN_APARTE ms -> su nombre si se pasó de largo. Lo que no cupo queda en t.fin.
+local function correrFin(t)
+	local p0 = reloj()
+	local p1
+	local antes = corriendoFin
+	corriendoFin = t
+	repeat
+		local fn = table.remove(t.fin, 1)
+		if fn then M.K.Llamar(fn, not t.fallo) end
+		p1 = reloj()
+	until #t.fin == 0 or (p0 and p1 and p1 - p0 >= FIN_APARTE)
+	corriendoFin = antes
+	return anotarLargo(t.nombre .. " (fin)", p0 and p1 and p1 - p0)
+end
 local function avisarFin()
-	local t = table.remove(terminadas, 1)
+	avisando = false
+	local t = terminadas[1]
 	if not t then return end
 	if M.tareas[t.nombre] == t then M.tareas[t.nombre] = nil end
-	for _, fn in ipairs(t.fin) do M.K.Llamar(fn, not t.fallo) end
-	programar()
+	local Tr = N.Tarea
+	if Tr and Tr.Urgente and abierta() then Tr.Urgente("enciclopedia") end
+	local t0 = Tr and Tr.Abrir and Tr.Abrir() or reloj()
+	local nombre = correrFin(t)
+	if Tr and Tr.Cerrar then Tr.Cerrar(t0, nombre) end
+	if #t.fin == 0 then
+		for j = 1, #terminadas do if terminadas[j] == t then table.remove(terminadas, j) break end end
+	end
+	if #terminadas > 0 then
+		if not avisando then avisando = true N.Despues(0, avisarFin) end
+	else
+		programar()
+	end
 end
+-- 2.0.0 (8): desde el final de una tarea, algo que sigue en su propio cuadro (pintar tras buscar). Fuera de un
+-- final (lo pidió un clic), de una vez.
+function M.Luego(fn)
+	local t = corriendoFin
+	if not t then return fn(true) end
+	local l = { nombre = t.nombre .. " (luego)", fin = { fn }, fallo = t.fallo }
+	terminadas[#terminadas + 1] = l
+	-- (sigue contando como en marcha hasta que corra)
+	if not M.tareas[l.nombre] then M.tareas[l.nombre] = l end
+end
+function M.EnFin() return corriendoFin ~= nil end
 
 tick = function()
 	programado = false
@@ -120,6 +169,7 @@ tick = function()
 	local pasos = 0
 	local esperan = {} -- 1.5.1: las que esperan a otro en este cuadro (las demás siguen)
 	local largo, quien = 0, nil -- (1.7.9, 21: el paso más largo de este cuadro y su tarea)
+	local nombreFin -- (2.0.0: el final que se pasó, si corrió aquí)
 	while #cola > 0 do
 		local t, k = siguiente(esperan)
 		if not t then break end
@@ -137,14 +187,21 @@ tick = function()
 		if listo == "espera" then esperan[t] = true listo = false end
 		if listo then
 			for j = 1, #cola do if cola[j] == t then table.remove(cola, j) break end end
-			local a = reloj()
-			if t.fin and #t.fin > 0 and a and a - t0 >= FIN_APARTE then
-				terminadas[#terminadas + 1] = t
-				N.Despues(0, avisarFin)
-				break
+			if #t.fin > 0 then
+				local a = reloj()
+				local cabe = not (a and t0 and a - t0 >= FIN_APARTE)
+				if cabe then
+					M.tareas[t.nombre] = nil
+					nombreFin = correrFin(t)
+				end
+				if #t.fin > 0 then terminadas[#terminadas + 1] = t end
+				-- (también lo que el final dejó para después: M.Luego)
+				if #terminadas > 0 then
+					if not avisando then avisando = true N.Despues(0, avisarFin) end
+					break
+				end
 			end
-			M.tareas[t.nombre] = nil
-			if t.fin then for _, fn in ipairs(t.fin) do M.K.Llamar(fn, not t.fallo) end end
+			if M.tareas[t.nombre] == t then M.tareas[t.nombre] = nil end
 		end
 		pasos = pasos + 1
 		if Tr and Tr.Sigue then
@@ -160,12 +217,7 @@ tick = function()
 	end
 	-- 1.7.9 (21): el pedazo dice qué tarea lo hizo largo (antes, «Base.lua:157» para todas: el tirón de 74 ms al
 	-- tocar «Buscar en la Enciclopedia» en un jefe no decía cuál). Solo se arma el nombre si pasó de M.PASO_LARGO.
-	local nombre
-	if quien and largo > M.PASO_LARGO then
-		nombre = "Alfa_Enciclopedia «" .. tostring(quien.nombre) .. "»"
-		local l = M.pasosLargos
-		if (l[quien.nombre] or 0) < largo then l[quien.nombre] = largo end
-	end
+	local nombre = nombreFin or (quien and anotarLargo(quien.nombre, largo))
 	if Tr and Tr.Cerrar then Tr.Cerrar(t0, nombre) end
 	T0 = nil
 	programar()
@@ -231,7 +283,6 @@ do
 		cuenta = cuenta + 1
 		rawset(t, k, v)
 	end })
-	function M.CuentaNombresPnj() return cuenta end
 end
 local segundo, directos = 0, 0
 M.ESPERA_NOMBRE = 12 -- segundos: «Cargando nombre…» antes de rendirse

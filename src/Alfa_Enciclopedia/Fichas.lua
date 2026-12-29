@@ -1267,6 +1267,7 @@ local function filasEnemigos(zona)
 	local D, nivel = AD(), M.MiNivel()
 	local t = {}
 	for _, e in ipairs(zona.enemigos) do
+		N.Respiro()
 		local info = D.Info and D.Info(e.id)
 		local lo = info and info.nivelMin or 0
 		local alto = D.Alto and D.Alto(e.id) and true or false
@@ -1280,6 +1281,7 @@ local function filasEnemigos(zona)
 	end)
 	local out = {}
 	for k = 1, min(#t, TOPE_ZONA) do
+		N.Respiro()
 		local x = t[k]
 		local r = x.info and x.info.rango or 0
 		out[k] = { icono = { ic = r == 2 and "ic-raros" or r == 4 and "ic-raros" or "ic-personajes", tono = (r == 2 or r == 4) and "raro" or "acento" },
@@ -1331,6 +1333,7 @@ function F.Zona(id)
 			punto = inst.entrance and punto(inst.entrance.map, inst.entrance.x, inst.entrance.y, inst.entrance.f, inst.name, "map:dungeon") or nil }
 	end
 	seccion(f, "mazmorras", L["Mazmorras y bandas"], mazmorras)
+	N.Respiro() -- (2.0.0 (8): la de una zona se armaba entera en un cuadro, 17 ms con sus misiones y su botín)
 
 	-- 1.7.1: lo que sueltan sus enemigos (de lo que más deja a lo que menos) y quiénes son.
 	local Zn = M.BotinZona
@@ -1339,6 +1342,7 @@ function F.Zona(id)
 		if #zona.enemigos > 0 then
 			local filas = {}
 			for _, o in ipairs(Zn.Ordenados(zona, TOPE_ZONA)) do
+				N.Respiro()
 				filas[#filas + 1] = filaObjeto(o.id, unir(o.mision and L["de misión"] or nil, Zn.DeQuien(o)), M.Porcentaje(o.pct))
 			end
 			local s = seccion(f, "caeAqui", L["Lo que sueltan sus enemigos"], filas)
@@ -1356,6 +1360,7 @@ function F.Zona(id)
 	if I.Listo("misiones") then
 		local qs, tuyas = {}, 0
 		for _, q in ipairs(I.PorZona(id)) do
+			N.Respiro()
 			local fl = filaMision(q)
 			if I.MisionParaMi(q) then tuyas = tuyas + 1 else fl.tenue = true end
 			qs[#qs + 1] = fl
@@ -1375,6 +1380,7 @@ function F.Zona(id)
 	if I.RarosListos() then
 		local raros, tesoros = {}, {}
 		for _, r in ipairs(I.RarosDeZona(id)) do
+			N.Respiro()
 			local nombreR = M.Nombre(r.kind, r.id)
 			local fl = { icono = { ic = "ic-raros", tono = "raro" }, titulo = nombreR, color = r.kind == "rare" and "pnj" or nil,
 				texto = r.nivel and format(L["Nivel %d"], r.nivel) or nil, ir = { kind = r.kind, id = r.id } }
@@ -1390,6 +1396,7 @@ function F.Zona(id)
 		local filas = {}
 		for _, rol in ipairs(I.SERVICIOS) do
 			for _, npcId in ipairs(serv[rol] or {}) do
+				N.Respiro()
 				local npc = C.Npc(npcId)
 				local s
 				for _, sp in ipairs(npc and npc.spawns or {}) do if sp.map == id then s = s or sp end end

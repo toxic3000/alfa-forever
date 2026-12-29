@@ -658,7 +658,9 @@ N.AlDiario("mundo.misionesMapa", function() olvidarDisponibles() pronto() end)
 N.Evento("PLAYER_LEVEL_UP", function() olvidarDisponibles() pronto() end)
 N.Evento("ZONE_CHANGED_NEW_AREA", pronto)
 N.Escuchar("ALFA_DATOS_LISTOS", pronto)
-for _, m in ipairs({ "ALFA_GUIA", "ALFA_GUIA_PASO", "ALFA_GUIA_AVANCE" }) do N.Escuchar(m, MM.Vestir) end
+-- (2.0.0: una vez y un momento después; se repasaban todas las disponibles de la zona dos veces en el cuadro que abría la guía)
+local function vestirPronto() N.UnaSiNo("mundo.misionesMapa.vestir", 0.1, MM.Vestir) end
+for _, m in ipairs({ "ALFA_GUIA", "ALFA_GUIA_PASO", "ALFA_GUIA_AVANCE" }) do N.Escuchar(m, vestirPronto) end
 
 local ARMAR = { mapObjectives = true, minimapObjectives = true, turnInMarkers = true, availableQuests = true,
 	objectiveSpots = true, questDB = true }

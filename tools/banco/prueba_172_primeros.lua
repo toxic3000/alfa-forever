@@ -323,8 +323,9 @@ PASO("no dice que falta la última de una cadena cuando faltan más", function()
 end)
 
 -- 1.7.3: antes del nivel 5, «está lista para entregar» sale una vez; desde el 5, cada vez.
+-- (2.0.0: la primera de la cuenta dice además qué hacer, «está lista: vuelve con quien la recibe…»: Alfa_Nucleo/Lecciones.lua; cuenta igual)
 PASO("desde el nivel 5, cada misión lista se dice", function()
-  local function listas() local n = 0 for _, x in ipairs(chat) do if x.texto:find("lista para entregar", 1, true) then n = n + 1 end end return n end
+  local function listas() local n = 0 for _, x in ipairs(chat) do if x.texto:find("está lista", 1, true) then n = n + 1 end end return n end
   REVISA(listas() == 1, format("antes del nivel 5 se dijo %d veces", listas()))
   nivel = 5
   LOG[MIS[1][1]], HECHAS[MIS[1][1]] = nil, nil

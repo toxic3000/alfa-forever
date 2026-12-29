@@ -23,5 +23,7 @@
 	<Script file="Seguir.lua"/>
 	<!-- 1.8.0: atorado, otro camino (lo cerrado para ti un rato) y las medidas de la flecha -->
 	<Script file="Atorado.lua"/>
+	<!-- 2.0.0: los lugares donde te atoraste en dos días distintos empiezan ya cerrados -->
+	<Script file="Recuerda.lua"/>
 	<Script file="Comando.lua"/>
 </Ui>

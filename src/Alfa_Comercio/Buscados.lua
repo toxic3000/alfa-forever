@@ -94,7 +94,7 @@ local function mostrar()
 			lineas[i] = format(h.caro and L["%s está hoy a %s c/u; sueles pagar %s. Si puedes, espera."] or L["%s a %s c/u; sueles pagar %s."],
 				nombre, M.Dinero(h.precio), M.Dinero(h.normal))
 		else
-			lineas[i] = format(L["%s a %s c/u (suele valer %s) · te faltan %d"], nombre, M.Dinero(h.precio), M.Dinero(h.normal), h.faltan)
+			lineas[i] = format(h.faltan == 1 and L["%s a %s c/u (suele valer %s) · te falta %d"] or L["%s a %s c/u (suele valer %s) · te faltan %d"], nombre, M.Dinero(h.precio), M.Dinero(h.normal), h.faltan)
 		end
 	end
 	if #lista > 3 then lineas[#lineas + 1] = format(L["y %d más"], #lista - 3) end

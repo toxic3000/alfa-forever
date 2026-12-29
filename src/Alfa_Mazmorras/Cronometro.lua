@@ -133,7 +133,7 @@ function Cr.Huella(guid)
 	if not h then return false end
 	v.lista = true -- una vez por visita: la copia no cambia sin salir
 	-- 1.5.7 (P1): otra copia de la misma mazmorra corta la vuelta (Vuelta.lua).
-	if M.Vuelta and M.Vuelta.Copia then pcall(M.Vuelta.Copia, h, v.desde) end
+	if M.Vuelta and M.Vuelta.Copia then N.Intentar("mazmorras.vuelta.Copia", M.Vuelta.Copia, h, v.desde) end
 	local e = v.e
 	local lista = recientes()
 	-- Otra entrada de esta hora con la misma copia (no la de esta visita).

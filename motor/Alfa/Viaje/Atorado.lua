@@ -352,7 +352,9 @@ function At.Paso(leg, ca, pc, px, py, mx, my, yd, fuera, ahora)
 			med.otroPiso = med.otroPiso + 1
 			cerrarYOtro(ca, pc, nil, "cierres")
 		else
-			cerrarYOtro(ca, pc, celdasAdelante(ca, px, py, ADELANTE, mx, my), "cierres")
+			local celdas = celdasAdelante(ca, px, py, ADELANTE, mx, my)
+			cerrarYOtro(ca, pc, celdas, "cierres")
+			if At.Recordar then At.Recordar(pc, px, py, celdas) end -- (2.0.0: Recuerda.lua)
 		end
 	end
 end

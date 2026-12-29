@@ -537,7 +537,6 @@ end
 function Lj.Mundo() return W.trazo end
 function Lj.Mini() return MM.trazo end
 function Lj._DibujarMini(forzar) return dibujarMini(forzar) end
-function Lj._DibujarMundo() return dibujarMundo() end
 function Lj._Instalar(mapa)
 	if mapa then W.vista, W.trazo = nil, nil end
 	instalarMundo(mapa)

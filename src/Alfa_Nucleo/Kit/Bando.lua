@@ -76,13 +76,6 @@ function K.Bando()
 	return K.BandoMio()
 end
 
--- Un color del bando como texto con su código: K.HexBando(t, "metal").
-function K.HexBando(t, cual)
-	local c = t and t[cual or "color"]
-	if not c then return "|cffffffff" end
-	return ("|cff%02x%02x%02x"):format(c[1] * 255 + 0.5, c[2] * 255 + 0.5, c[3] * 255 + 0.5)
-end
-
 ---------------------------------------------------------------------------
 -- 1.4.0 (67): la paleta del bando, aplicada de verdad. Un retoque del tema
 -- (Theme.Retoque): el acento (botones principales, pestaña activa, barras,
@@ -516,7 +509,6 @@ function K.VistaBandos()
 	K.PintarVistaBandos()
 	return vista
 end
-function K.VistaBandosUI() return vista end
 
 ---------------------------------------------------------------------------
 -- La pregunta de una vez y la fila de Estilo y sonido.

@@ -416,7 +416,6 @@ function Gu.AvisarPuerta(remitente, capa)
 			if P and P.CambiarYDecir then P.CambiarYDecir() else Gu.CambiarPlano() end
 		end } })
 end
-function Gu.OlvidarPregunta() preguntado, esperandoPuerta = -math.huge, -math.huge end
 
 local MOTIVOS = {
 	cerrada = "Su guarida ya no está abierta.",

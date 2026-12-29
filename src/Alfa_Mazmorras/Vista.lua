@@ -841,14 +841,14 @@ local function llenarResumen(r, key, d, e, nivel, lado)
 			sobre = Pz.Mayus(listo and L["Ya lo tienes"] or (falta and falta > 0 and cuantas(falta, L["Te falta 1 paso"], L["Te faltan %d pasos"]) or L["Pendiente"])),
 			titulo = a.name or "?", texto = a.note,
 			insignias = { { NOMBRE_REQ[a.kind] or L["Requisito"], "neutro" } },
-			secundaria = not listo and a.quests and a.quests[1] and { texto = L["Guíame"], alClic = function()
+			secundaria = not listo and falta ~= 0 and a.quests and a.quests[1] and { texto = L["Guíame"], alClic = function()
 				-- (sin "x and f()": el and se queda solo con el primer valor y perdía el porqué)
 				local ok, porque = D.GuiarRequisito(a)
 				if ok then if N.EmpezarRuta then N.EmpezarRuta() else N.PonerAjuste("ui.shown", true) end
 				elseif porque == "combat" and N.FueraDeCombate then
 					N.FueraDeCombate("mazmorras.requisito", function() if D.GuiarRequisito(a) and N.EmpezarRuta then N.EmpezarRuta() end end)
 					if K.Aviso then K.Aviso({ titulo = L["Lo hago en cuanto termine la pelea."], icono = "ic-reloj", tono = "neutro", duracion = 6 }) end
-				elseif K.Aviso then K.Aviso({ titulo = L["No pude armar esa guía"], icono = "ic-alerta", tono = "aviso" }) end
+				elseif porque ~= "dicho" and K.Aviso then K.Aviso({ titulo = L["No pude armar esa guía"], icono = "ic-alerta", tono = "aviso" }) end
 			end } or nil,
 		}
 	end

@@ -103,12 +103,6 @@ local prioridad = N.Prioridad
 N.dichosSesion = type(rawget(N, "dichosSesion")) == "table" and N.dichosSesion or {}
 function N.YaDicho(voz) return voz ~= nil and N.dichosSesion[voz] ~= nil end
 function N.Anotar(voz) if voz ~= nil then N.dichosSesion[voz] = ahora() end end
--- -> true la primera vez (y la anota); false si ya se dijo.
-function N.UnaVez(voz)
-	if N.YaDicho(voz) then return false end
-	N.Anotar(voz)
-	return true
-end
 
 ---------------------------------------------------------------------------
 -- 1.3.8: un mensaje por suceso (pedido de Toxic: «los mensajes al llegar en
@@ -275,7 +269,6 @@ local function pnjAbierto(t)
 	return true
 end
 local function pnjOcupado(t) return pnjAbierto(t) and t - pnj.desde > PNJ_SUYO end
-function N.HablandoConPnj() return pnjAbierto(ahora()) end
 
 ---------------------------------------------------------------------------
 -- No molestar (/alfa calma)
@@ -361,7 +354,6 @@ function N.EnPelea(sinRegen)
 	end
 	return false
 end
-function N.EnDuelo() return ahora() < dueloHasta end
 if N.Evento then
 	for _, ev in ipairs({ "DUEL_REQUESTED", "DUEL_INBOUNDS", "DUEL_OUTOFBOUNDS" }) do
 		N.Evento(ev, function() dueloHasta = ahora() + N.DUELO_MAX end)
@@ -556,15 +548,6 @@ vuelta = function()
 	end
 end
 N.BombearMomentos = bombear -- (para el banco)
-function N.EstadoMomentos() -- (para el banco y /alfa rendimiento)
-	local out = { ahora = ahora(), visibleProxima = visibleProxima }
-	for tipo, c in pairs(carriles) do
-		local claves = {}
-		for i, e in ipairs(c.lista) do claves[i] = tostring(e.clave) .. "/" .. tostring(e.prio) end
-		out[tipo] = { n = #c.lista, proxima = c.proxima, claves = concat(claves, ", ") }
-	end
-	return out
-end
 
 function N.AlLibre(clave, fn, p, o)
 	if type(fn) ~= "function" then return false end

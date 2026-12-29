@@ -1691,7 +1691,7 @@ end
 -- Se cierra con su X o con clic derecho (hasta el siguiente destino); a bordo
 -- se queda TJ_A_BORDO segundos y se va sola, y al llegar ya no vuelve. Fuera
 -- de combate toma el ratón; en combate no (no atrapa clics).
---   Arrow.Tarjeta().compacta / .cerrada ; Arrow.CerrarTarjeta()
+--   Arrow.Tarjeta().compacta / .cerrada
 ---------------------------------------------------------------------------
 local TJ_COMPACTA = 272
 local TJ_A_BORDO = 6
@@ -1738,7 +1738,6 @@ local function cerrar(f)
 	f:Hide()
 	f.alfaCerrada = true
 end
-Arrow.CerrarTarjeta = function() if tarjeta then cerrar(tarjeta) end end
 
 local function armarCompacta(K, f)
 	if f.Cerrar then return end
@@ -2462,6 +2461,15 @@ local function durar(s)
 	return ("%d:%02d"):format(floor(s / 60), s % 60)
 end
 
+-- 2.0.0: «5 a 8 min» cuando tus viajes varían (V.RangoViaje: la dispersión de Cumple.lua); si no, el tiempo de siempre.
+-- Solo en una caminata sola: en una ruta con barco o vuelo, esa parte no depende de tu paso.
+function Arrow.Durar(s, estado)
+	local a, b
+	if V.RangoViaje then a, b = V.RangoViaje(s, estado) end
+	if a then return Tx("%d a %d min"):format(a, b) end
+	return durar(s)
+end
+
 local function verSegundos(s)
 	s = floor(s + 0.5)
 	if s ~= etaVista then
@@ -2547,7 +2555,7 @@ local function tiempoSinRuta(dist, dt, medido)
 		local s = floor(V.Segundos(dist, OP_SEG) + 0.5)
 		if s ~= etaVista then
 			etaVista = s
-			txtEta:SetText(durar(s))
+			txtEta:SetText(Arrow.Durar(s))
 		end
 		txtEta:Show()
 		return s
@@ -2569,7 +2577,7 @@ local function tiempoSinRuta(dist, dt, medido)
 	local clave = (montado and 1e7 or 0) + s
 	if clave ~= etaVista then
 		etaVista = clave
-		txtEta:SetText(Tx(montado and "≈ %s montado" or "≈ %s a pie"):format(durar(s)))
+		txtEta:SetText(Tx(montado and "≈ %s montado" or "≈ %s a pie"):format(Arrow.Durar(s, montado and "montado" or "pie")))
 	end
 	txtEta:Show()
 	return s

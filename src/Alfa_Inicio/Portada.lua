@@ -48,6 +48,38 @@ local function aCuanto()
 	return format(L[", a %s de aquí"], N.Duracion(seg, true))
 end
 
+local hacer, pedir -- (abajo)
+
+-- 2.0.0: de vuelta tras días sin jugar (N.UltimaVez.Vuelta), el mismo renglón dice hace cuánto y dónde quedaste, y
+-- «Retomar» empieza por lo que tengas listo para entregar (AlfaRuta.Hacer); al acabar, la flecha vuelve a tu guía sola.
+local function retomar()
+	local U, H = N.UltimaVez, hacer()
+	U.Volviste()
+	if (pedir(H, "Listas") or 0) > 0 then
+		local ok, porque = pedir(H, "Entregar")
+		if ok then
+			if N.EmpezarRuta then N.EmpezarRuta() end
+			return
+		elseif type(porque) == "string" and porque ~= "" then
+			N.Imprimir(porque)
+		end
+	end
+	P.SeguirRuta()
+end
+
+local function deVuelta(paso)
+	local U = N.UltimaVez
+	local v = U and U.Vuelta and N.Ajuste("nucleo.ultimaVez") ~= false and U.Vuelta() or nil
+	if not v then return nil end
+	local n = pedir(hacer(), "Listas") or 0
+	local sigue = n > 0 and N.Plural(n, L["Primero, entregar %d misión lista"], L["Primero, entregar %d misiones listas"])
+		or (paso.titulo or "") ~= "" and format(L["Sigue: %s"], paso.titulo) or nil
+	local donde = format(v.zona and L["Hace %s, en %s."] or L["Hace %s."], v.dias, v.zona)
+	return { icono = "ic-huella", titulo = format(L["Retoma tu guía: %s"], paso.guia ~= "" and paso.guia or L["Tu guía"]),
+		texto = donde .. (sigue and (" " .. sigue) or ""),
+		accion = { texto = L["Retomar"], icono = "ic-seguir", alClic = retomar } }
+end
+
 function Po.BarraGuia()
 	local paso = AlfaInicio and AlfaInicio.Paso and AlfaInicio.Paso() or nil
 	if not paso then
@@ -62,6 +94,8 @@ function Po.BarraGuia()
 				accion = d.accion and { texto = d.accion.texto, icono = d.accion.icono, alClic = d.accion.alClic } or nil }
 		end
 	end
+	local vuelta = deVuelta(paso)
+	if vuelta then return vuelta end
 	local ahora = paso.titulo or ""
 	return { icono = "ic-huella", titulo = format(L["Sigue tu guía: %s"], paso.guia ~= "" and paso.guia or L["Tu guía"]),
 		texto = ahora ~= "" and (format(L["Ahora: %s"], ahora) .. aCuanto()) or nil,
@@ -72,13 +106,13 @@ end
 -- 3. ¿Qué quieres hacer? (AlfaRuta.Hacer)
 ---------------------------------------------------------------------------
 
-local function hacer()
+function hacer()
 	local R = rawget(_G, "AlfaRuta")
 	local H = type(R) == "table" and R.Hacer
 	return type(H) == "table" and type(H.Opciones) == "function" and H or nil
 end
 
-local function pedir(H, nombre, ...)
+function pedir(H, nombre, ...)
 	local fn = H and H[nombre]
 	if type(fn) ~= "function" then return nil end
 	local ok, a, b = pcall(fn, ...)
@@ -367,7 +401,8 @@ local function llenar()
 	local d = leer()
 	Po.firma = d.firma
 	Po.vamosDe = d.vamos
-	ui.numeros.bajo = false
+	Po.guiaDe, Po.rutaDe = d.guia, d.ruta
+	ui.enVamos.espacio, ui.enGuia.espacio = ESP.s, ESP.m
 	K.Mostrar(ui.numeros, true)
 	N.Respiro()
 	P.franja:Llenar()
@@ -429,6 +464,10 @@ local function latido()
 	if P.saludo:Repintar() then return Po.Relayout() end
 	if Po.tick % CADA_COMPLETO == 0 then
 		if ui.numeros:Repintar() then return Po.Relayout() end
+		-- (2.0.0: y si van en una línea, su línea)
+		for i, x in ipairs(Po.vamosDe or {}) do
+			if x.clave == "numeros" then Po.vamosDe[i] = P.LineaNumeros() ui.vamos:Poner(Po.vamosDe) break end
+		end
 		Po.Revisar()
 	end
 end
@@ -466,7 +505,9 @@ function Po.Construir(view)
 	P.saludo = t:AgregarBloque(P.NuevoSaludo(x))
 	-- 1.8.2 (35): debajo de la franja del lobo (que no se toca), lo de «Cómo voy» que dice algo
 	ui.vamos = t:AgregarBloque(armarVamos(x), { espacio = ESP.s })
+	ui.enVamos = x.bloques[#x.bloques]
 	ui.guia = t:AgregarBloque(K.Barra(x), { espacio = ESP.m })
+	ui.enGuia = x.bloques[#x.bloques]
 	-- 1.9.1 (40): tu XP por hora, tu nivel y tu oro de hoy (lo útil de «Cómo voy»)
 	ui.numeros = t:AgregarBloque(P.NuevosNumerosInicio(x), { espacio = ESP.s })
 	ui.secHacer = t:AgregarBloque(K.Seccion(x, L["¿Qué quieres hacer? Marca una o varias"]), { espacio = ESP.s })
@@ -490,6 +531,8 @@ function Po.Construir(view)
 	P.franja = t:AgregarBloque(P.NuevaFranja(x), { espacio = ESP.m })
 	-- 1.9.1 (40): todo cabe sin bajar. Si va llena (un destino marcado, algo urgente, la montura), primero se va «Descansado»
 	-- (ya lo dice la barra de arriba), luego los tres números quedan en un renglón y, si aún no cabe, esperan.
+	-- 2.0.0 (9): antes que nada se compactan tu guía y tu ruta; y ese renglón es una línea de verdad (antes medía igual que
+	-- las tarjetas y, con guía y ruta, los números nunca salían).
 	local acomodar = t.Acomodar
 	local function sin(clave)
 		return function()
@@ -504,24 +547,41 @@ function Po.Construir(view)
 			end
 		end
 	end
+	local function compactar(b, d)
+		if not d or d.alto == K.ALTO.compacta then return false end
+		d.alto = K.ALTO.compacta
+		b:Set(d)
+		return true
+	end
 	local pasos = {
+		function()
+			ui.enVamos.espacio, ui.enGuia.espacio = ESP.xs, ESP.s
+			local g, r = compactar(ui.guia, Po.guiaDe), compactar(ui.ruta, Po.rutaDe)
+			return g or r
+		end,
 		sin("hora"), -- (1.9.7)
 		sin("descanso"),
 		function()
-			if ui.numeros.bajo or not ui.numeros:IsShown() then return end
-			ui.numeros.bajo = true
-			ui.numeros:Llenar()
+			if not ui.numeros:IsShown() then return end
+			K.Mostrar(ui.numeros, false)
+			local v = Po.vamosDe or {}
+			v[#v + 1] = P.LineaNumeros()
+			ui.vamos:Poner(v)
+			K.Mostrar(ui.vamos, true)
 			return true
 		end,
-		function() K.Mostrar(ui.numeros, false) return true end,
+		sin("numeros"),
 	}
 	function t:Acomodar(ancho)
 		local alto = acomodar(self, ancho)
+		local cabe = N.AltoPagina and N.AltoPagina() or alto
+		-- (2.0.0: si solo sobra el margen de abajo, que está vacío, cabe: se come casi todo)
+		local function lleno() return alto > cabe + self.alfaAbajo - 2 end
 		for _, paso in ipairs(pasos) do
-			if (N.AltoPagina and N.AltoPagina() or alto) >= alto then break end
+			if not lleno() then break end
 			if paso() then alto = acomodar(self, ancho) end
 		end
-		return alto
+		return lleno() and alto or math.min(alto, cabe)
 	end
 	K.EnPagina(view, t, function()
 		llenar()

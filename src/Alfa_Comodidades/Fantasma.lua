@@ -277,14 +277,14 @@ function Ft.Revisar()
 end
 
 -- 1.8.2 (13): al caer (aún no eres espíritu): tu cuerpo es donde estás; al liberarte apareces junto al
--- ángel más cercano, así que la carrera es de ese ángel a ti. -> { choice, nota } | nil
+-- ángel más cercano, así que la carrera es de ese ángel a ti. -> { choice, nota, dentro (de una mazmorra o banda) } | nil
 function Ft.AlCaer()
 	if not Ca.Activa("deathHelper") then return nil end
 	local C = Cl()
 	if C.EnInstancia then
 		local dentro, tipo = C.EnInstancia()
 		if dentro and (tipo == "party" or tipo == "raid") then
-			return { choice = "corpse", nota = L["Tu cuerpo queda adentro: al liberarte, la flecha te lleva a la entrada."] }
+			return { choice = "corpse", dentro = true, nota = L["Tu cuerpo queda adentro: al liberarte, la flecha te lleva a la entrada."] }
 		end
 	end
 	local pc, px, py

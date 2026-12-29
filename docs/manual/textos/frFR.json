@@ -2181,7 +2181,7 @@
               "items": [
                 "Elle ne répète pas la même anecdote dans la semaine, et sa bulle montre son humeur.",
                 "Elle vous dit quand vous avez du repos à gagner et vous emmène à l'auberge.",
-                "Elle commente votre fiche et, si vous débutez, vous explique l'essentiel d'Alfa en une minute.",
+                "Elle commente votre fiche et, si vous le demandez avec `/alfa lya esencial`, vous explique l'essentiel d'Alfa en une minute.",
                 "Avant chaque boss, hors combat, elle vous donne le conseil de votre rôle.",
                 "**Combien Lya parle** a trois niveaux, pour qu'elle bavarde autant que vous le voulez."
               ]
@@ -3256,7 +3256,7 @@
                 "Dans **Réglages > Style et son > Tes profils**, enregistrez votre configuration sous un nom et revenez-y d'un clic.",
                 "**Exporter** vous donne vos réglages sous forme de texte pour les sauvegarder ou les passer à un ami ; **Importer** en colle un et l'applique.",
                 "Ce texte ne contient que des réglages : Alfa n'exécute jamais rien de ce que vous collez.",
-                "**Un profil par personnage.** Si vous jouez plusieurs personnages, Alfa vous propose d'enregistrer d'un clic un profil pour chacun."
+                "**Un profil par personnage.** Si vous jouez plusieurs personnages, Alfa vous propose d'enregistrer d'un clic un profil pour chacun. Avec un nouveau, vous pouvez aussi choisir celui recommandé pour votre classe."
               ]
             },
             {
@@ -4326,11 +4326,12 @@
   },
   "novedades": {
     "mapa": {
-      "titulo": "De la 1.9.2 à la 1.9.3 : ce qui a changé",
+      "titulo": "De la 1.9.3 à la 2.0.0 : ce qui a changé",
       "items": [
-        "Les guides de niveau vont par étapes courtes de 2 ou 3 niveaux. Ouvre le détail d'un guide pour voir les quêtes, l'expérience, le temps et le danger de chacune.",
-        "Dans « Pour vous », choisis le danger voulu : Tranquille, Équilibré ou Risqué. Chacun dit ce que tu gagnes et ce que tu risques.",
-        "Nouveau : la série. Quelques quêtes proches, déjà dans l'ordre, pour gagner deux niveaux. À la fin, je te dis ce qu'il manque et propose la suivante."
+        "**Mes quêtes** indique l'expérience que donne chacune et environ combien de minutes elle prend. Choisissez 30 min, 1 h ou 2 h, et votre série tient dans ce temps.",
+        "**Votre or :** à l'hôtel des ventes, vous voyez quoi mettre en vente, à quel prix, et quelle pièce vous améliore. C'est vous qui vendez et achetez.",
+        "**Quand vous tombez,** la carte dit qui vous a tué. Et si plusieurs ennemis vous frappent, la rotation montre d'abord de quoi vous défendre.",
+        "**Au niveau 60,** votre progression montre les accès, l'équipement et l'or qui vous manquent. Si vous revenez après deux jours ou plus, l'accueil rappelle où vous en étiez."
       ]
     }
   },

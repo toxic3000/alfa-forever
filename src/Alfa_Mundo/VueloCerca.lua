@@ -96,10 +96,16 @@ function Vc.Revisar()
 	if Mk and Mk.SeguirPunto then
 		acciones = { { texto = L["Llévame"], alClic = function() Mk.SeguirPunto(e.zona, e.x, e.y, e.nombre) end } }
 	end
+	-- 2.0.0: el primero dice para qué sirve (Alfa_Nucleo/Lecciones.lua)
+	local leccion = N.Leccion and N.Leccion("vuelo") or nil
+	local tope
+	if leccion then tope = false end -- (es una vez: sale aunque estés en Tranquilo)
 	return K.Aviso({
 		id = "mundo.vueloCerca", titulo = L["Un vuelo que no conoces"],
-		texto = format(L["A %d yd está %s. Háblale al maestro de vuelo para aprender el vuelo: luego te ahorra el camino."], yd, e.nombre),
+		texto = leccion and format(L["A %d yd está %s. Háblale una vez y lo aprendes: entre los maestros de vuelo que conozcas viajas volando por unas monedas, sin caminar."], yd, e.nombre)
+			or format(L["A %d yd está %s. Háblale al maestro de vuelo para aprender el vuelo: luego te ahorra el camino."], yd, e.nombre),
 		icono = "ic-flecha", tono = "acento", duracion = 12, prioridad = "util", caduca = 60, acciones = acciones,
+		lyaVozNo = leccion, tope = tope,
 	})
 end
 

@@ -228,6 +228,10 @@ Ln.PUNTOS = {
 	{ version = "1.9.4", icono = "ic-misiones", modulo = "rutas", texto = "En Mis misiones te tengo lista una tanda: cuánta experiencia da de verdad y cuánto toma.", nivelMax = 59, peso = 7,
 		ver = abrir(function() N.Abrir("questing") end) },
 	{ version = "1.9.4", icono = "ic-bolsas", modulo = "bolsas", texto = "Reviso tu banco y te digo cuánto vale lo que no te hace falta.", peso = 5 },
+	-- 2.0.0: redonda.
+	{ version = "2.0.0", icono = "ic-hoy", modulo = "inicio", texto = "Si vuelves tras unos días, en Inicio te digo dónde te quedaste y lo retomas de un clic.", peso = 7, ver = abrir(hoy) },
+	{ version = "2.0.0", icono = "ic-nivel", modulo = "inicio", nivelMin = 55, texto = "Al llegar al 60 te digo qué sigue: tus accesos, tu equipo y el oro de tu montura épica.", peso = 6, ver = abrir(hoy) },
+	{ version = "2.0.0", icono = "ic-flecha", texto = "Si te atoras en el mismo lugar dos días distintos, la flecha lo rodea desde el principio.", peso = 5 },
 	-- 1.9.9: tu equipo y tus metas.
 	{ version = "1.9.9", icono = "ic-comercio", modulo = "comercio", texto = "En la subasta te digo qué te mejora y te alcanza, sin tocar el oro de tu primera montura.", peso = 7 },
 	{ version = "1.9.9", icono = "ic-personaje", modulo = "rutas", texto = "En Planes te armo cómo mejorar tu equipo: tus piezas más flojas, tu mejor arma y de dónde sale cada una.", peso = 6,

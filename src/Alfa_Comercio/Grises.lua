@@ -127,7 +127,6 @@ local function mayusAhora()
 	return Cl and Cl.Mayus and Cl.Mayus() and true or false
 end
 local function saltado() return conMayus or mayusAhora() end
-Gr.AbrioConMayus = function() return conMayus end
 
 -- Lo que el motor ya hace solo al abrir (y no hay que ofrecer).
 local function hazSolo(clave)

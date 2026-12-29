@@ -82,7 +82,7 @@ PASO("1. De la 1.8.1 a la 1.9.0: un solo resumen con lo más importante de las 9
   REVISA(nota ~= nil, "quien viene de la 1.8.1 no tiene notas por ver")
   REVISA(nota and nota.resumen == true, "no es un resumen: trae las notas de la " .. tostring(nota and nota.version) .. " solas")
   local n = nota and #(nota.puntos or {}) or 0
-  REVISA(n >= 5 and n <= 6, "el resumen trae " .. n .. " puntos (de 5 a 6)")
+  REVISA(n >= 5 and n <= 7, "el resumen trae " .. n .. " puntos (de 5 a 7; 2.0.0: uno más, prueba_200_salto)")
   local nv = nota and versionesDe(nota) or 0
   print("MEDIDA SALTO: versiones distintas en el resumen:", nv, "puntos:", n)
   REVISA(nv >= 5, "el resumen solo habla de " .. nv .. " versiones (al menos 5)")
@@ -154,7 +154,7 @@ PASO("5. De la 1.8.8: solo lo de la 1.8.9 y la 1.9.0", function()
   REVISA(nv == 2 and vistas["1.8.9"] and vistas["1.9.0"], "no habla justo de la 1.8.9 y la 1.9.0 (" .. nv .. " versiones)")
   for v in pairs(vistas) do REVISA(v == "1.8.9" or v == "1.9.0", "trae algo de la " .. v) end
   REVISA(nota.nVersiones == 2, "no cuenta dos versiones: " .. tostring(nota.nVersiones))
-  REVISA(#nota.puntos <= 6, "el resumen pasa de 6 puntos")
+  REVISA(#nota.puntos <= 7, "el resumen pasa de 7 puntos")
 end)
 
 PASO("6. Quien no tiene nada que ver, no ve nada; sin versión vista, la nota de siempre", function()

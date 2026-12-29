@@ -81,7 +81,7 @@ local function estado()
 		return d
 	end
 	d.tono = "exito"
-	d.titulo = est.total > 0 and format(L["Tienes %d casillas libres"], est.libres) or L["Tus bolsas"]
+	d.titulo = est.total > 0 and N.Plural(est.libres, L["Tienes %d casilla libre"], L["Tienes %d casillas libres"]) or L["Tus bolsas"]
 	d.texto = L["Se abren con la B. Elige la vista (todo junto, por categorías o por bolsa), busca por nombre o nivel y arrastra tus bolsas en su barra para cambiarlas."]
 	d.estado = { texto = L["Listas"], tono = "exito" }
 	d.accion = abrir
@@ -151,10 +151,10 @@ local function tarjetaVender()
 	else
 		local partes = {}
 		if #est.vender > 0 then
-			partes[#partes + 1] = format(L["Puedes vender %d cosas por unos %s."], #est.vender, N.Dinero(est.valorVenta, true))
+			partes[#partes + 1] = format(#est.vender == 1 and L["Puedes vender %d cosa por unos %s."] or L["Puedes vender %d cosas por unos %s."], #est.vender, N.Dinero(est.valorVenta, true))
 		end
 		if #est.conservar > 0 then
-			partes[#partes + 1] = format(L["%d valen más en la subasta o transformadas."], #est.conservar)
+			partes[#partes + 1] = N.Plural(#est.conservar, L["%d vale más en la subasta o transformada."], L["%d valen más en la subasta o transformadas."])
 		end
 		d.texto = table.concat(partes, " ")
 	end
@@ -310,7 +310,7 @@ local function bloqueConjuntos(padre)
 			if c.n == actual then
 				texto = format(L["Lo llevas puesto: %d piezas."], total)
 			elseif faltan > 0 then
-				texto = format(L["%d piezas; faltan %d que no están en tus bolsas."], total, faltan)
+				texto = format(faltan == 1 and L["%d piezas; falta %d que no está en tus bolsas."] or L["%d piezas; faltan %d que no están en tus bolsas."], total, faltan)
 			else
 				texto = format(L["%d piezas; %d por cambiar."], total, enBolsas)
 			end

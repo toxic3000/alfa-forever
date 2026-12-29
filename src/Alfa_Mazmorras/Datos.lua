@@ -1015,18 +1015,65 @@ function D.EstadoRequisito(r)
 end
 
 -- «Guíame» a un requisito: la ruta de Alfa con lo que pide la misión (y sus
--- de antes). -> true | false, razón
+-- de antes). -> true | false, razón ("dicho": Alfa ya te dijo por qué no)
 function D.GuiarRequisito(r)
 	local R = rawget(_G, "AlfaRuta")
 	local q = type(r) == "table" and r.quests and r.quests[1]
 	if not q then return false, "nothing" end
 	if InCombatLockdown and InCombatLockdown() then return false, "combat" end
 	if R and type(R.Desbloquear) == "function" then
-		local ok = pcall(R.Desbloquear, q)
-		if ok then return true end
+		local ok, armo, callado = pcall(R.Desbloquear, q)
+		if ok and armo ~= false then return true end
+		if ok and not callado then return false, "dicho" end
 	end
 	return false, "nothing"
 end
+
+-- 2.0.0: los accesos y llaves que te faltan al 60 (Alfa_Inicio/Tras60.lua), el que menos misiones pide primero. Solo lo que este
+-- cliente conoce: la llave por su nombre, o la misión por su título; lo que no contesta se pide (una vez) y se deja fuera.
+--   AlfaMazmorras.Accesos(alCambiar) -> { { key, mazmorra, nombre, llave = bool, faltan = misiones | nil, guiar() | nil }, ... }
+local AL_60 = { "blackrock-spire", "scholomance", "stratholme", "dire-maul", "onyxias-lair", "molten-core", "blackwing-lair", "naxxramas" }
+local esperanAcceso
+local pedidas = {} -- (una llave que este cliente no conoce se pide una vez: si no, su «no existe» rehacía la ventana sin parar)
+local function llegoLlave(_, bien) if bien ~= false and esperanAcceso then N.Una("mazmorras.accesos", 0.3, esperanAcceso) end end
+function D.Accesos(alCambiar)
+	esperanAcceso = alCambiar or esperanAcceso
+	local C, lado, out = N.Cliente, D.Lado(), {}
+	for i, key in ipairs(AL_60) do
+		for _, r in ipairs(C and D.Requisitos(key, lado) or {}) do
+			local e = D.EstadoRequisito(r)
+			if not e.done then
+				local q = r.quests[1]
+				local nombre
+				if r.item then
+					nombre = llamar(C.NombreObjeto, r.item)
+					if not nombre and not pedidas[r.item] then
+						pedidas[r.item] = true
+						llamar(C.PedirObjeto, r.item, llegoLlave)
+					end
+				elseif q then
+					nombre = llamar(C.TituloMision, q)
+					if not nombre then N.TituloMision(q) end -- (la pide; llega con ALFA_TITULO_MISION)
+				end
+				if nombre then
+					out[#out + 1] = { key = key, mazmorra = D.Nombre(key), nombre = nombre, llave = r.kind == "key",
+						faltan = e.left and e.left > 0 and e.left or nil, orden = i,
+						-- (left = 0: la misión ya la hiciste y la llave no la tienes; no hay ruta que armar)
+						guiar = q and e.left ~= 0 and function() return D.GuiarRequisito(r) == true end or nil }
+				end
+			end
+		end
+	end
+	table.sort(out, function(a, b)
+		local fa, fb = a.faltan or 99, b.faltan or 99
+		if fa ~= fb then return fa < fb end
+		return a.orden < b.orden
+	end)
+	return out
+end
+N.Escuchar("ALFA_TITULO_MISION", function() if esperanAcceso then N.Una("mazmorras.accesos", 0.3, esperanAcceso) end end)
+AlfaMazmorras = type(rawget(_G, "AlfaMazmorras")) == "table" and rawget(_G, "AlfaMazmorras") or {}
+AlfaMazmorras.Accesos = D.Accesos
 
 -- 1.5.0: la clave de la mazmorra de un mapa de instancia (para la Enciclopedia: AlfaMazmorras.Clave).
 function D.Clave(mapa) return CLAVES[tonumber(mapa) or 0] end
@@ -1309,28 +1356,6 @@ function D.BotinDe(key, j)
 	for _, e in ipairs(extra) do if e.calidad == nil then completo = false end end
 	if completo then j.botin, j.extra = principal, extra end
 	return principal, extra
-end
-
--- Todo el botín principal de la mazmorra, sin repetir, de mejor a peor.
-function D.BotinMazmorra(key)
-	local out, visto = {}, {}
-	for _, j in ipairs(D.Jefes(key)) do
-		local principal = D.BotinDe(key, j)
-		for _, e in ipairs(principal) do
-			if not visto[e.id] then
-				visto[e.id] = true
-				out[#out + 1] = e
-			end
-		end
-	end
-	sort(out, function(a, b)
-		local qa, qb = a.calidad or 0, b.calidad or 0
-		if qa ~= qb then return qa > qb end
-		local ra, rb = a.req or 0, b.req or 0
-		if ra ~= rb then return ra > rb end
-		return a.id < b.id
-	end)
-	return out
 end
 
 -- 1.5.0 (C8): lo que viste tú de cada jefe: cuántas veces abriste su botín y
@@ -2382,7 +2407,7 @@ function D.AprenderEntrada(key, p, f)
 	a.entrada = e
 	lista = nil
 	-- 1.5.7 (H5): la de una de Forever, para tu manada (y de ahí, con tools/aprende.py, para los datos).
-	if forever and not f and not igual and M.Aprender and M.Aprender.CompartirEntrada then pcall(M.Aprender.CompartirEntrada, key) end
+	if forever and not f and not igual and M.Aprender and M.Aprender.CompartirEntrada then N.Intentar("mazmorras.aprender.CompartirEntrada", M.Aprender.CompartirEntrada, key) end
 	return true
 end
 

@@ -23,6 +23,7 @@ Barras.lua
 Clase.lua
 Acomodo.lua
 Montura.lua
+Tras60.lua
 ParaTi.lua
 Inicio.lua
 Franja.lua

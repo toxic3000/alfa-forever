@@ -1666,19 +1666,11 @@ end
 function P.NuevosNumerosInicio(padre)
 	local b = K.Pila(padre, { espacio = ESP.m })
 	b.Rejilla = b:Agregar(K.Rejilla(b, { min = 200, gap = ESP.s }))
-	-- (bajo: en un solo renglón, cuando la portada va llena: Portada.lua; lo que decía el texto queda en la ayuda)
-	local function datos()
-		local lista = numeros(true)
-		if b.bajo then
-			for _, t in ipairs(lista) do t.ayuda, t.texto = t.texto .. (t.ayuda and ("\n" .. t.ayuda) or ""), nil end
-		end
-		return lista
-	end
-	function b:Llenar() llenar(self.Rejilla, datos()) end
+	function b:Llenar() llenar(self.Rejilla, numeros(true)) end
 	-- (el valor cambia solo, sin acomodar la página; con otra cantidad de tarjetas, true)
 	function b:Repintar()
 		if not self:IsShown() then return end
-		local lista = datos()
+		local lista = numeros(true)
 		if #lista ~= #self.Rejilla.elementos then return true end
 		llenar(self.Rejilla, lista)
 		if self.alfaAncho then self.Rejilla:Acomodar(self.alfaAncho) end
@@ -1689,6 +1681,18 @@ function P.NuevosNumerosInicio(padre)
 		return acomodar(self, ancho)
 	end
 	return b
+end
+
+-- 2.0.0 (9): los mismos números en una sola línea, para la portada llena (Portada.lua): su detalle, al pasar el ratón.
+function P.LineaNumeros()
+	local lista = numeros(true)
+	local partes, ayuda = {}, {}
+	for i, t in ipairs(lista) do
+		partes[i] = (i > 1 and (t.titulo .. ": ") or "") .. t.valor
+		ayuda[i] = t.titulo .. ": " .. t.texto
+	end
+	return { clave = "numeros", icono = "ic-huella", tono = "neutro", titulo = lista[1].titulo, texto = table.concat(partes, DOT),
+		ayuda = table.concat(ayuda, "\n") }
 end
 
 local function nuevoNumeros(padre)
@@ -2236,18 +2240,28 @@ local function datosCamino()
 		ayuda = L["Las guías y mazmorras de tu nivel al 60, y cuánto avanzas cada día."] }
 end
 
+-- 2.0.0: ya en el nivel máximo, la misma tarjeta felicita y abre lo que sigue (Tras60.lua). Al tocarla se arma, no antes.
+-- Si la ventana ya vio que no te falta nada (T6.nada), la tarjeta felicita y no promete más.
+local function datosLlegaste()
+	if M.Tras60 and M.Tras60.nada then
+		return { lobo = "aullando", tono = "exito", titulo = L["¡Ya llegaste al 60!"], texto = L["La manada aúlla por ti."] }
+	end
+	return { lobo = "aullando", tono = "exito", titulo = L["¡Ya llegaste al 60!"], texto = L["Tus accesos, tu equipo y tu montura épica: mira qué te falta."],
+		accion = { texto = L["Ver qué sigue"], icono = "ic-ruta", alClic = function() abrirCamino() end } }
+end
+
 local function nuevoCamino(padre)
 	local b = K.Pila(padre, { espacio = ESP.m })
 	b.Tarjeta = b:Agregar(K.Tarjeta(b, { variante = "normal" }))
 	function b:Llenar()
-		local d = N.Get("inicio", "camino") and datosCamino() or nil
+		local d = N.Get("inicio", "camino") and (datosCamino() or datosLlegaste()) or nil
 		self.alfaFirma = d and (d.titulo .. (d.texto or "")) or nil
 		if d then self.Tarjeta:Set(d) end
 		K.Mostrar(self, d ~= nil)
 	end
 	function b:Repintar()
 		if not self:IsShown() then return end
-		local d = N.Get("inicio", "camino") and datosCamino() or nil
+		local d = N.Get("inicio", "camino") and (datosCamino() or datosLlegaste()) or nil
 		return (d and (d.titulo .. (d.texto or "")) or nil) ~= self.alfaFirma
 	end
 	return b
@@ -2257,15 +2271,24 @@ end
 local VC = {}
 P.Camino = VC
 
-local function llenarCamino()
+local llenarCamino
+function llenarCamino()
 	local v = VC.v
 	if not (v and v:IsShown()) then return end
 	local d = datosCamino()
+	-- 2.0.0: al 60, lo que sigue (si el juego trae después algo que faltaba, se pinta otra vez)
+	local T6 = not d and M.Tras60 or nil
+	local sigue = T6 and T6.Renglones(function()
+		T6.nada = nil
+		if v:IsShown() and not CA.Resumen() then llenarCamino() end
+	end) or {}
+	if T6 then T6.nada = #sigue == 0 or nil end
 	if d then
 		d.accion = nil
 		VC.resumen:Set(d)
 	else
-		VC.resumen:Set({ lobo = "aullando", tono = "exito", titulo = L["¡Ya llegaste al 60!"], texto = L["La manada aúlla por ti."] })
+		VC.resumen:Set({ lobo = "aullando", tono = "exito", titulo = L["¡Ya llegaste al 60!"],
+			texto = L["La manada aúlla por ti."] .. (#sigue == 0 and " " .. L["No encontré nada pendiente de tus accesos, tu equipo ni tu montura."] or "") })
 	end
 	local ritmo = CA.Ritmo()
 	local tramos = d and CA.Tramos() or {}
@@ -2306,6 +2329,9 @@ local function llenarCamino()
 	K.Mostrar(VC.secDias, #dias > 0)
 	K.Mostrar(VC.rejDias, #dias > 0)
 	K.Mostrar(VC.vacio, d ~= nil and #lista == 0)
+	llenar(VC.rejSigue, sigue)
+	K.Mostrar(VC.secSigue, #sigue > 0)
+	K.Mostrar(VC.rejSigue, #sigue > 0)
 	if VC.acomodar then VC.acomodar() end
 end
 VC.Llenar = llenarCamino
@@ -2318,6 +2344,8 @@ abrirCamino = function()
 		local p = K.Pila(v.Cuerpo, { espacio = ESP.base })
 		VC.pila = p
 		VC.resumen = p:Agregar(K.Tarjeta(p, { variante = "normal" }))
+		VC.secSigue = p:Agregar(K.Seccion(p, L["Lo que sigue"]), { espacio = ESP.l })
+		VC.rejSigue = p:Agregar(K.Rejilla(p, { min = 420, gap = ESP.s }), { espacio = ESP.s })
 		VC.secTramos = p:Agregar(K.Seccion(p, L["Tu ruta, guía por guía"]), { espacio = ESP.l })
 		VC.rejTramos = p:Agregar(K.Rejilla(p, { min = 420, gap = ESP.s }), { espacio = ESP.s })
 		VC.secMaz = p:Agregar(K.Seccion(p, L["Mazmorras en el camino"]), { espacio = ESP.l })

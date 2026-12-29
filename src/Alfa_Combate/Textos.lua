@@ -6,10 +6,8 @@ M.EN = {
 	-- Generales y comandos
 	["y"] = "and",
 	["Los marcos se mueven fuera de combate."] = "Frames can only be moved out of combat.",
-	["abre Combate (también: mover, aviso, medidor)"] = "opens Combat (also: mover, aviso, medidor)",
 	["abre o cierra el medidor de daño"] = "opens or closes the damage meter",
 	["Combate"] = "Combat",
-	["Qué habilidad presionar ahora y cuáles siguen, avisos de reacción y el top de daño de tu grupo."] = "Which ability to press now and which come next, reaction alerts and your group's damage top.",
 	["tu clase"] = "your class",
 
 	-- Avisos de reacción
@@ -75,7 +73,6 @@ M.EN = {
 	["Daño con el tiempo: ponla al empezar la pelea."] = "Damage over time: apply it as the fight starts.",
 	["Maldición que hace cada vez más daño."] = "A curse that deals more and more damage.",
 	["Quema al enemigo un rato."] = "Burns the enemy for a while.",
-	["Te queda poco maná: cambia vida por maná."] = "You're low on mana: trade health for mana.",
 	["Tu hechizo principal."] = "Your main spell.",
 	["Te falta Palabra de poder: entereza: más vida."] = "Power Word: Fortitude is missing: more health.",
 	["Te falta Fuego interior: más armadura."] = "Inner Fire is missing: more armor.",
@@ -185,7 +182,6 @@ M.EN = {
 	-- Página: herramientas
 	["El registro de daño del juego está apagado: enciéndelo para ver el top de tu grupo."] = "The game's damage tracking is off: turn it on to see your group's top.",
 	["Apagado"] = "Off",
-	["El top de DPS de tu grupo o banda en una ventana pequeña, con la pelea actual y la anterior."] = "Your group's or raid's DPS top in a small window, with the current and the previous fight.",
 	["En pantalla"] = "On screen",
 	["Cerrada"] = "Closed",
 	["Cerrar la ventana"] = "Close the window",
@@ -197,11 +193,7 @@ M.EN = {
 	["%d de %d"] = "%d of %d",
 	["Apagados"] = "Off",
 	["Botón resaltado en tu barra"] = "Highlighted button on your bar",
-	["Usa el resaltado del propio juego sobre el botón de la habilidad sugerida."] = "Uses the game's own highlight on the button of the suggested ability.",
-	["Un borde verde que late sobre el botón de tu barra con la habilidad sugerida, para encontrarlo rápido."] = "A pulsing green border on the button of your bar with the suggested ability, so you find it fast.",
 	["Encendido"] = "On",
-	["No resaltarlo"] = "Don't highlight it",
-	["Resaltarlo"] = "Highlight it",
 
 	-- Página: top y prioridad
 	["Top de daño"] = "Damage top",
@@ -212,7 +204,6 @@ M.EN = {
 	["Tu prioridad"] = "Your priority",
 	["Un enemigo"] = "One enemy",
 	["Tu prioridad: %s"] = "Your priority: %s",
-	["De arriba abajo: la primera que el juego te deja usar es la que sale en el ícono; las de área, solo con 3 o más enemigos peleando."] = "Top to bottom: the first one the game lets you use is the one on the icon; area ones only with 3 or more enemies fighting.",
 	["Habilidades que vigila la ayuda de Blizzard"] = "Abilities Blizzard's assist watches",
 	["El juego elige entre estas según la situación; el ícono te muestra cuál conviene ahora."] = "The game picks among these depending on the situation; the icon shows you which one is best now.",
 
@@ -272,14 +263,11 @@ M.EN = {
 	["Cualquier habilidad tuya que el juego resalte por un efecto."] = "Any of your abilities the game highlights because of an effect.",
 	["Cuánto falta para tu siguiente golpe automático, con cada mano. Ayuda a meter Embate o Golpe heroico sin perder golpes."] = "How long until your next auto attack, for each hand. Helps you fit Slam or Heroic Strike in without losing swings.",
 	["Mostrar la ventana del medidor"] = "Show the meter window",
-	["También con /alfa dps. No se cierra con Esc, para que la tengas a la vista al pelear."] = "Also with /alfa dps. It doesn't close with Esc, so it stays in view while you fight.",
 	["Solo cuando estás en grupo"] = "Only when you're in a group",
-	["Si juegas sin grupo, la ventana se esconde."] = "When you play without a group, the window hides.",
 	["Opacidad de la ventana"] = "Window opacity",
 	["Cuántos en el top"] = "How many in the top",
 	["En la ventana y aquí. Si no estás entre ellos, tu fila sale al final."] = "In the window and here. If you're not among them, your row shows at the end.",
 	["Cuántos se anuncian"] = "How many are announced",
-	["Las líneas que escribe Anunciar en el chat de tu grupo o banda."] = "The lines Announce writes in your group or raid chat.",
 
 	-- Rotación: página y ajustes
 	["Alfa sugiere con su prioridad para %s: tu recurso, tus recargas, tus efectos y la vida del enemigo si se puede leer. Con varios enemigos, las de área. Tú decides qué presionar."] = "Alfa suggests using its priority for %s: your resource, cooldowns, effects and the enemy's health when it can be read. With several enemies, area abilities. You decide what to press.",
@@ -454,7 +442,6 @@ M.EN = {
 
 	-- Ajustes del juego que Alfa no cambia por ti (Rotacion.lua, Medidor.lua)
 	["Cómo encenderlo"] = "How to turn it on",
-	["Cómo cambiarlo"] = "How to change it",
 	-- Pagina.lua: el ícono plegado y el lugar de los marcos
 	["Más opciones del ícono"] = "More icon options",
 	["Fuera de combate, tamaño, tecla, nombre, explicaciones, barrido y de dónde sale la sugerencia."] = "Out of combat, size, key, name, explanations, sweep and where the suggestion comes from.",
@@ -478,9 +465,7 @@ M.EN = {
 	["%s: pulsa %s"] = "%s: press %s",
 	["Abajo y al centro del ícono, con letra que crece con él. Apagada, chiquita en la esquina."] = "At the bottom center of the icon, with text that grows with it. Off, small in the corner.",
 	["Acércate para usar %s"] = "Get closer to use %s",
-	["Al terminar una pelea, Alfa te deja una tarjeta pequeña con cuánto duró, tu daño y tu curación por segundo y lo que más te pegó. Usa el medidor oficial del juego y solo cuenta lo tuyo."] = "When a fight ends, Alfa leaves you a small card with how long it lasted, your damage and healing per second and what hit you hardest. It uses the game's official meter and only counts your own.",
 	["Al terminar una pelea, aquí queda su resumen: tu daño, tu curación y lo que más te pegó."] = "When a fight ends, its summary stays here: your damage, your healing and what hit you hardest.",
-	["Al terminar: cuánto duró, tu daño y tu curación por segundo y lo que más te pegó."] = "When it ends: how long it lasted, your damage and healing per second and what hit you hardest.",
 	["Amenaza"] = "Threat",
 	["Automático"] = "Automatic",
 	["Automático: el que marcaste en tu grupo, o tu actitud o forma."] = "Automatic: the one you set in your group, or your stance or form.",
@@ -507,7 +492,6 @@ M.EN = {
 	["Lo que más te pegó: %s (%s)."] = "What hit you hardest: %s (%s).",
 	["Lo que más te pegó: %s, de %s (%s)."] = "What hit you hardest: %s, from %s (%s).",
 	["Probar el aviso"] = "Try the alert",
-	["Qué habilidad presionar ahora, cuándo cortar, tu amenaza, tus recargas y el resumen de cada pelea."] = "Which ability to press now, when to interrupt, your threat, your cooldowns and a summary of each fight.",
 	["Qué tan grandes salen las que vienen después, comparadas con el ícono principal."] = "How big the upcoming ones show, compared to the main icon.",
 	["Recargas largas"] = "Long cooldowns",
 	["Resumen de cada pelea"] = "Summary of each fight",
@@ -528,7 +512,6 @@ M.EN = {
 	["Tus recargas largas"] = "Your long cooldowns",
 	["Ver de nuevo"] = "See it again",
 	["Vuelve en %s"] = "Back in %s",
-	["abre Combate (también: mover, aviso, corte, pelea, medidor)"] = "opens Combat (also: mover, aviso, corte, pelea, medidor)",
 	["¡Bájale, casi se lo quitas al tanque!"] = "Ease off, you're about to pull it off the tank!",
 	["¡Córtale a tu foco!"] = "Interrupt your focus!",
 	["¡Córtalo!"] = "Interrupt it!",
@@ -542,7 +525,6 @@ M.EN = {
 	-- 1.3.2
 	["Mover marcos"] = "Move frames",
 	["Fijar marcos"] = "Lock frames",
-	["Arrastra tus marcos de combate adonde te acomoden. Para fijarlos, vuelve a Combate o escribe /alfa combate mover."] = "Drag your combat frames wherever suits you. To lock them, go back to Combat or type /alfa combate mover.",
 	["Así se ve en pantalla. Vuelve a Combate con /alfa combate."] = "This is how it looks on screen. Go back to Combat with /alfa combate.",
 	["En grupo o en una instancia."] = "In a group or in an instance.",
 	["También yendo solo"] = "Also when solo",
@@ -885,3 +867,8 @@ M.EN["Re"] = "PU"
 M.EN["Av"] = "PD"
 M.EN["Ret"] = "Bksp"
 M.EN["Imp"] = "PrSc"
+
+-- 2.0.0 (los primeros niveles, de la mano): Alfa_Nucleo/Lecciones.lua
+M.EN["Caer no te quita experiencia ni objetos: libera tu espíritu y habla con el ángel para revivir."] = "Dying doesn't cost you experience or items: release your spirit and talk to the angel to revive."
+M.EN["Caer no te quita experiencia ni objetos: vuelve a entrar y revives."] = "Dying doesn't cost you experience or items: go back in and you'll revive."
+M.EN["Caer no te quita experiencia ni objetos: sigue la flecha a tu cuerpo y revives ahí."] = "Dying doesn't cost you experience or items: follow the arrow to your body and you'll revive there."

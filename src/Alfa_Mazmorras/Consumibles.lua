@@ -394,12 +394,3 @@ function Co.Comprar(key)
 	end
 	return false
 end
-
--- Lo que falta de lo recomendado -> { texto, ... }
-function Co.FaltanRecomendados(key)
-	local out = {}
-	for _, r in ipairs(Co.Recomendados(key)) do
-		if not r.ok then out[#out + 1] = r.texto end
-	end
-	return out
-end

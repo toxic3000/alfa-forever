@@ -360,16 +360,6 @@ function Capas.Ruta(e)
 	return ID .. ".capas." .. e.llave
 end
 
--- Cómo viene la capa de fábrica.
-function Capas.PorOmision(e)
-	if e.tipo == "ajuste" then
-		local d = type(N.AjusteDeFabrica) == "function" and N.AjusteDeFabrica(e.ruta)
-		if e.leer then return e.leer(d) and true or false end
-		return d ~= nil and d ~= false and d ~= apagado(e)
-	end
-	return porOmision[e.llave] ~= false
-end
-
 -- Los grupos con sus capas existentes: { { nombre, capas = { e, ... } }, ... }
 function Capas.Grupos()
 	local out = {}

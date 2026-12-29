@@ -129,12 +129,6 @@ local function sumar()
 end
 Hi.Sumar = sumar
 
--- Lo que llevas en una guía sin terminar (para el banco y la ventana).
-function Hi.Curso(id)
-	local c = type(id) == "string" and datos().curso[id] or nil
-	return c
-end
-
 ---------------------------------------------------------------------------
 -- La ventana
 ---------------------------------------------------------------------------

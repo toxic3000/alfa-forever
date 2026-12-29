@@ -2181,7 +2181,7 @@
               "items": [
                 "Não repete a mesma curiosidade na semana, e o balão dela mostra seu humor.",
                 "Avisa quando você tem descanso para ganhar e te leva à estalagem.",
-                "Comenta sua ficha e, se você está começando, conta o essencial do Alfa em um minuto.",
+                "Comenta sua ficha e, se você pedir com `/alfa lya esencial`, conta o essencial do Alfa em um minuto.",
                 "Antes de cada chefe, fora de combate, ela dá a dica do seu papel.",
                 "**Quanto a Lya fala** tem três níveis, para ela conversar o quanto você quiser."
               ]
@@ -3256,7 +3256,7 @@
                 "Em **Opções > Estilo e som > Seus perfis**, salve sua configuração com um nome e volte a ela com um clique.",
                 "**Exportar** dá suas opções como um texto para guardar ou passar a um amigo; **Importar** cola um e aplica.",
                 "Esse texto só traz opções: o Alfa nunca executa nada do que você cola.",
-                "**Um perfil por personagem.** Se você joga com vários personagens, o Alfa oferece salvar um perfil para cada um com um clique."
+                "**Um perfil por personagem.** Se você joga com vários personagens, o Alfa oferece salvar um perfil para cada um com um clique. Com um novo, você também pode escolher o recomendado para sua classe."
               ]
             },
             {
@@ -4326,11 +4326,12 @@
   },
   "novedades": {
     "mapa": {
-      "titulo": "Da 1.9.2 à 1.9.3: o que mudou",
+      "titulo": "Da 1.9.3 à 2.0.0: o que mudou",
       "items": [
-        "Os guias de nível agora vêm em trechos curtos, de 2 ou 3 níveis. Abra o detalhe de um guia e veja as missões, a experiência, o tempo e o perigo de cada trecho.",
-        "Em “Para você” você escolhe quanto perigo quer: Tranquilo, Equilibrado ou Arriscado. Cada um diz o que você ganha e o que arrisca.",
-        "Novidade: a leva. Um punhado de missões próximas, já em ordem, para subir dois níveis. Ao terminar, digo quanto falta e ofereço a próxima."
+        "**Minhas missões** diz quanta experiência cada uma dá e mais ou menos quantos minutos leva. Escolha 30 min, 1 h ou 2 h, e sua leva cabe nesse tempo.",
+        "**Seu ouro:** na casa de leilões você vê o que anunciar, por quanto e qual peça melhora você. Quem anuncia e compra é você.",
+        "**Quando você cai,** o cartão diz quem derrubou você. E se vários baterem ao mesmo tempo, a rotação mostra primeiro com o que se defender.",
+        "**Ao chegar ao 60,** seu progresso mostra os acessos, o equipamento e o ouro que faltam. Se você voltar depois de dois dias ou mais, o Início diz onde você parou."
       ]
     }
   },

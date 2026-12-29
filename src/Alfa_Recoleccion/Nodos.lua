@@ -335,13 +335,6 @@ local function puntosDe(v)
 end
 R.PuntosDe = puntosDe
 
--- Las zonas de un objeto en la base -> { [mapID] = true } (del índice chico).
-function R.ZonasDe(oid)
-	local out = {}
-	for mapID in pairs(M.ZONAS_ALFA and M.ZONAS_ALFA[oid] or {}) do out[mapID] = true end
-	return out
-end
-
 -- Para quien lee base[oid][mapa] (AlfaRecoleccion.Datos: las guías de oficio):
 -- la base de solo lectura; la carga la primera vez (fuera de combate).
 local vistaBase = setmetatable({}, { __index = function(_, oid)

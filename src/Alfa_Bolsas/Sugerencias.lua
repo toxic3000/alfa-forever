@@ -526,7 +526,7 @@ local function textoAviso(est)
 	end
 	local n = #est.vender
 	if n > (g.tirar and 0 or 1) then
-		texto = texto .. " " .. format(L["En total, %d cosas por unos %s."], n, N.Dinero(est.valorVenta, true))
+		texto = texto .. " " .. format(n == 1 and L["En total, %d cosa por unos %s."] or L["En total, %d cosas por unos %s."], n, N.Dinero(est.valorVenta, true))
 	end
 	return texto
 end

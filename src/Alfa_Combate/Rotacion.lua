@@ -368,7 +368,10 @@ local function placa(padre, rol, color)
 		K.Escribir(self.Texto, t)
 		local w, rol = nil, self.alfaRol
 		if self.alfaTope then w, rol = R.CaberTecla(self.Texto, rol, self.alfaTope) else w = K.Ajustar(self.Texto, 160) end
-		self:SetSize(w + (self.alfaTope and 4 or 8), K.Tamano(rol) + 6)
+		-- 2.0.0 (9): en un ícono muy chico la placa tampoco pasa de alto, y la tecla que ni así cabe no sale: cortada, diría otra.
+		if self.alfaTope and self.Texto.IsTruncated and self.Texto:IsTruncated() then self:Hide() return end
+		local alto = K.Tamano(rol) + 6
+		self:SetSize(w + (self.alfaTope and 4 or 8), self.alfaTope and min(alto, self.alfaTope + 4) or alto)
 		self:Show()
 	end
 	p:Hide()

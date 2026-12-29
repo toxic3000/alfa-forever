@@ -53,9 +53,6 @@ M.EN = {
 
 	-- Guía: tramos
 	["Aprende Pesca con un instructor, compra una caña y pesca en tu zona de inicio o en la capital. Pide el rango Oficial desde 50."] = "Learn Fishing from a trainer, buy a pole and fish in your starting zone or capital. Ask for Journeyman from 50.",
-	["Muévete a las zonas de nivel 10 a 20. Las lombrices ayudan a que no se escapen. Pide el rango Experto desde 125."] = "Move on to level 10 to 20 zones. Nightcrawlers help keep fish from escaping. Get Expert from 125.",
-	["Las aguas de nivel 20 a 35. El rango Experto se aprende con el libro que vende el pescador de Bahía del Botín."] = "Level 20 to 35 waters. Expert is learned from the book the Booty Bay fisherman sells.",
-	["Mar abierto y zonas de nivel 35 en adelante. El rango Artesano lo da Nat Pagle en el Marjal Revolcafango con su misión."] = "Open sea and zones of level 35 and up. Nat Pagle in Dustwallow Marsh grants Artisan with his quest.",
 
 	-- Logros
 	["Primer tirón"] = "First tug",
@@ -326,7 +323,6 @@ M.EN = {
 	["botín de criaturas"] = "creature drop",
 	["sale en el mundo"] = "found in the world",
 	["recompensa de misión"] = "quest reward",
-	["te lo da un PNJ"] = "given by an NPC",
 	["se fabrica"] = "crafted",
 	["con reputación"] = "with reputation",
 	["sale de un contenedor"] = "from a container",
@@ -363,7 +359,6 @@ M.EN = {
 	["Para tu habilidad conviene pescar en: %s."] = "For your skill, good places to fish are: %s.",
 	["Usa %s: tu tecla lo pone."] = "Use %s: your key applies it.",
 	["%d a %d"] = "%d to %d",
-	["Cebo: %s"] = "Lure: %s",
 	["Hecho"] = "Done",
 	["Banco de peces"] = "Fishing pool",
 	["%d m"] = "%d m",
@@ -537,7 +532,6 @@ M.EN = {
 	["Se borran tus sesiones, tu diario, tus logros y tus metas de este personaje. Tu habilidad de pesca no cambia."] = "Your sessions, journal, achievements and goals of this character are cleared. Your fishing skill doesn't change.",
 	["Borrar todo"] = "Clear everything",
 	["Tu pesca"] = "Your fishing",
-	["Una tecla para todo: equipo, cebo, lanzar y recoger. Con diario, guía, cocina, metas y estadísticas."] = "One key for everything: gear, lure, cast and reel in. With journal, guide, cooking, goals and statistics.",
 
 	-- Cocina
 	["Siguiente: %s (%d de %d)"] = "Next: %s (%d of %d)",
@@ -852,3 +846,6 @@ M.EN["Aquí pica (datos de Alfa): %s. Pide Pesca %d; desde %d no se te escapa ni
 M.EN["Guíame paso a paso"] = "Guide me step by step"
 -- 1.8.7 (comercio: pesca)
 M.EN["vale ~%s"] = "worth ~%s"
+-- 2.0.0 (9): singulares
+M.EN["Tienes %d pieza mejor para pescar en tus bolsas."] = "You have %d better fishing piece in your bags."
+M.EN["Te falta %d punto para el tope de %s (%d)."] = "You need %d more point to reach the %s cap (%d)."

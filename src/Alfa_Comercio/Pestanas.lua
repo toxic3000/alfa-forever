@@ -171,16 +171,16 @@ end
 function M.Recolocar()
 	if M.Buzon and M.Buzon.Placa and M.Buzon.Placa() then
 		M.Buzon.Placa().alfaBajo = nil
-		if M.Buzon.Colocar then pcall(M.Buzon.Colocar) end
+		if M.Buzon.Colocar then N.Intentar("comercio.buzon.Colocar", M.Buzon.Colocar) end
 	end
 	if M.Envios and M.Envios.Placa and M.Envios.Placa() then
 		M.Envios.Placa().alfaY = nil
-		if M.Envios.Colocar then pcall(M.Envios.Colocar) end
+		if M.Envios.Colocar then N.Intentar("comercio.envios.Colocar", M.Envios.Colocar) end
 	end
 	local barra = M.Barra and M.Barra()
 	if barra then
 		barra.alfaAncho, barra.alfaAbajo = nil, nil
-		if M.RefrescarBarra then pcall(M.RefrescarBarra) end
+		if M.RefrescarBarra then N.Intentar("comercio.refrescarBarra", M.RefrescarBarra) end
 	end
 	M.VigilarEscala()
 end

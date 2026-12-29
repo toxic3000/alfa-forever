@@ -24,7 +24,7 @@
 --   Av.Anuncio(titulo, formato, seg, kind, sonido) -> true | "nada" | false
 --   Av.Tarjeta(titulo, formato, seg, kind) / Av.Nota(titulo, linea, seg) / Av.QuitarNota()
 --   (con los nombres de antes, para quien ya los usaba: Due, Countdown, Check,
---    ShowSample, ShowBanner, ShowNotice, HideNotice, AT_DOCK, ON_BOARD, RADIUS...)
+--    ShowSample, ShowNotice, HideNotice, AT_DOCK, ON_BOARD, RADIUS...)
 
 local ADDON = ...
 local B, V = AlfaBase, AlfaViaje
@@ -361,7 +361,6 @@ end
 -- Los nombres de antes.
 Av.Due, Av.Countdown, Av.Check, Av.ShowSample = Av.Toca, Av.Cuenta, Av.Revisar, Av.Muestra
 Av.ShowNotice, Av.HideNotice, Av.Anuncio = Av.Nota, Av.QuitarNota, Av.Anuncio
-Av.ShowBanner = function(titulo, formato, seg, kind, sonido) return mostrar(titulo, formato, seg, kind, sonido) == true end
 
 ---------------------------------------------------------------------------
 -- Ajustes: Guía > Flecha y rutas > Por el camino, y el interruptor también

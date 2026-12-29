@@ -356,13 +356,24 @@ function Cg.SoltarListas()
 	local alGrupo = enGrupo() and B.Ajuste("party.chat")
 	if not alGrupo and Cg.ListaDeMas(true) then return end
 	if #l == 1 or alGrupo then
-		for _, x in ipairs(l) do decir(T("%s está lista para entregar"):format(x.e), x.q, x.lleva) end
+		local frase = T("%s está lista para entregar")
+		-- 2.0.0: la primera de todas dice qué hacer (Alfa_Nucleo/Lecciones.lua); solo a ti
+		local Nu = rawget(_G, "AlfaNucleo")
+		if not alGrupo and type(Nu) == "table" and Nu.Leccion then
+			local larga = T("%s está lista: vuelve con quien la recibe, el del signo ? amarillo sobre la cabeza")
+			if #MARCA + #larga + #l[1].e <= TOPE and Nu.Leccion("entregar") then frase = larga end
+		end
+		for _, x in ipairs(l) do decir(frase:format(x.e), x.q, x.lleva) end
 		return
 	end
 	local Nu = rawget(_G, "AlfaNucleo")
 	local cabeza
 	if type(Nu) == "table" and type(Nu.Plural) == "function" then
 		cabeza = Nu.Plural(#l, T("%d misión lista para entregar"), T("%d misiones listas para entregar"))
+		-- (2.0.0: si las primeras quedan listas juntas, también se dice qué hacer)
+		if enMarcha and Nu.Leccion and Nu.Leccion("entregar") then
+			cabeza = T("%d misiones listas: vuelve con quien recibe cada una, el del signo ? amarillo sobre la cabeza"):format(#l)
+		end
 	else
 		cabeza = T("%d misiones listas para entregar"):format(#l)
 	end

@@ -3783,8 +3783,6 @@ function Rs.FinOculta()
 	return terminada()
 end
 
-function Rs.FinVisible() return ui.fin ~= nil and ui.fin:IsShown() end
-
 local function menuFin(dueno)
 	K.Menu(dueno, {
 		{ valor = function() Rs.CerrarFin() end, texto = L["Cerrar"], icono = "ic-cerrar" },

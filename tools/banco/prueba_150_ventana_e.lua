@@ -39,7 +39,7 @@ PASO("en español no se lee el inglés de ningún módulo", function()
     REVISA(f ~= nil, "no está " .. m .. "/Textos.lua")
     if f then total = total + #f:read("*a") f:close() end
   end
-  REVISA(total < 20000, "los Textos.lua de 5 módulos todavía pesan " .. total .. " bytes en español")
+  REVISA(total < 24000, "los Textos.lua de 5 módulos todavía pesan " .. total .. " bytes en español") -- (2.0.0: eran 20 000; sin su tabla, son renglones vacíos y comentarios, y crecen con cada versión)
   REVISA(entrarEn("esMX") and not LOADED["Alfa_Ingles"], "el cargador pidió el inglés en esMX")
   REVISA(entrarEn("esES") and not LOADED["Alfa_Ingles"], "el cargador pidió el inglés en esES")
   -- Los textos en español siguen saliendo igual.

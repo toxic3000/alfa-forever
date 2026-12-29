@@ -12,7 +12,7 @@
 --   Rz.Llamar(clave, pedido) -> true si la atendió Alfa (si falla, el error se
 --       anota y esa vez se muestra la del motor: nada se queda sin abrir)
 --   Rz.Activas() -> { clave, ... } en orden
---   Rz.TipoDeAviso(m), Rz.Aviso(m), Rz.AvisoFuera(m)   las tarjetas del motor
+--   Rz.TipoDeAviso(m), Rz.Aviso(m)   las tarjetas del motor
 --
 -- Los mensajes que abren ventanas (SHOW_*) se desvían con AlfaBase.Desviar
 -- antes de llegar a quien los escucha. 1.5.0 (oleada 3): sin bloque del motor;
@@ -135,13 +135,6 @@ function Rz.Aviso(m)
 	})
 	if not hecho then m.alfaReemplazo, CT.current = nil, antes end
 	return hecho
-end
-
--- La tarjeta `m` se fue (la cerró el jugador o el motor).
-function Rz.AvisoFuera(m)
-	if type(m) ~= "table" or not m.alfaReemplazo then return end
-	local clave = tomadas[m.alfaReemplazo] and m.alfaReemplazo or (tomadas.HEADS_UP and "HEADS_UP") or nil
-	if clave then Rz.Llamar(clave, { accion = "ocultar", tipo = Rz.TipoDeAviso(m), modelo = m }) end
 end
 
 -- Los mismos nombres en la base (Alfa_Nucleo los pide así: N.Reemplazar pasa por

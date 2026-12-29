@@ -452,7 +452,6 @@ local function indiceMazmorras(ceder)
 	return true
 end
 function BD.PrepararMazmorras(ceder) indiceMazmorras(ceder) end
-function BD.OlvidarMazmorras() porMision, mapaDe = nil, nil end
 
 local function claveDe(mapa)
 	local AM = rawget(_G, "AlfaMazmorras")

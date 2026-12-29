@@ -5,8 +5,6 @@
 --     * Lo nuevo para ti (21): lo de la versión nueva que te sirve por tu
 --       clase, tus oficios y tu nivel (AlfaLya.LoNuevoParaTi), los primeros 7
 --       días de la versión;
---     * Lo esencial en un minuto (22): con un personaje de nivel 1 a 3 que aún
---       no lo vio (AlfaLya.Esencial);
 --     * Los ajustes para tu nivel (27): lo que Lya te ofreció al llegar a 10,
 --       20, 40 o 60 y no contestaste (AlfaLya.AjustesNivel);
 --     * Tu plan de 30 minutos (73): lo que más te conviene hacer ahora, armado
@@ -97,19 +95,6 @@ local function loNuevo(lista)
 		if type(p.ver) == "function" then t.accion = { texto = L["Ver"], icono = "ic-seguir", alClic = function() K.Llamar(p.ver) end } end
 		lista[#lista + 1] = t
 	end
-end
-
----------------------------------------------------------------------------
--- 22. Lo esencial en un minuto
----------------------------------------------------------------------------
-local function esencial(lista)
-	if nivel() > 3 or oculto("hoy.esencial") then return end
-	local pend = lya("EsencialPendiente")
-	if not (pend and llamar(pend)) then return end
-	lista[#lista + 1] = { clave = "esencial", icono = "ic-lobo", tono = "acento", titulo = L["Lo esencial en un minuto"],
-		texto = L["Lya te enseña la flecha, Inicio, a ella misma y tu mapa: cuatro cositas y a cazar."],
-		accion = { texto = L["Enséñame"], icono = "ic-seguir", alClic = function() N.CerrarVentana() llamar(lya("Esencial")) end },
-		descartar = descartar("hoy.esencial") }
 end
 
 ---------------------------------------------------------------------------
@@ -286,7 +271,6 @@ end
 
 function Pt.Tarjetas()
 	local lista = {}
-	esencial(lista)
 	ajustesNivel(lista)
 	loNuevo(lista)
 	planCorto(lista)

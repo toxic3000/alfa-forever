@@ -14,7 +14,31 @@
 
 ---
 
-## 🆕 New in 1.9.3 — quests at your pace / Lo nuevo: misiones a tu ritmo
+## 🆕 New in 2.0.0 — well rounded / Lo nuevo: redonda
+
+Almost nothing new to learn: Alfa stays with you when you start, when you come back and when you reach 60, and it works lighter. · Casi nada nuevo que aprender: Alfa te acompaña cuando empiezas, cuando vuelves y cuando llegas al 60, y trabaja más ligera.
+
+- **🏔️ After 60 / Después del 60** — the attunements and keys you're missing, your weakest piece with where to improve it, and the gold for your epic mount, each with its button. · Los accesos y llaves que te faltan, tu pieza más floja con dónde mejorarla y el oro de tu montura épica, cada uno con su botón.
+- **🐾 Back after a few days / De vuelta tras unos días** — Home tells you how long it's been, which zone you were in and what's next, and you pick it up with one click. · Inicio te dice hace cuánto, en qué zona estabas y qué sigue, y lo retomas de un clic.
+- **🌱 The first levels / Los primeros niveles** — your first turn-in, trainer, inn, flight and death explain what they are, in the message you already get. Once each. · Tu primera entrega, entrenador, posada, vuelo y caída te explican qué son, en el mensaje de siempre. Una vez cada una.
+- **👤 A new character / Personaje nuevo** — choose the recommended profile for your class; what your other character had is saved and you can undo it. · Elige el perfil recomendado para tu clase; lo de tu otro personaje queda guardado y lo puedes deshacer.
+- **🧭 The arrow / La flecha** — a range when your walks vary, like "5 to 8 min", and it goes around the places where you got stuck on two different days. · Un rango cuando tus caminatas varían, como «5 a 8 min», y rodea los lugares donde te atoraste dos días distintos.
+- **⚡ Automatic light mode / Modo ligero automático** — if your game runs slow for a few minutes, Alfa does less by itself and goes back to normal when it recovers. · Si tu juego va lento unos minutos, Alfa trabaja menos sola y vuelve a lo normal cuando se recupera.
+
+---
+
+## 1.9.4 to 1.9.9 — the road here / el camino hasta aquí
+
+- **⚔️ 1.9.9 · Your gear and your goals / Tu equipo y tus metas** — auction pieces that improve you and you can afford, without touching your first mount's gold; a plan for your weakest pieces, and how many days of play you have left. You do the buying. · Piezas de la subasta que te mejoran y te alcanzan, sin tocar el oro de tu primera montura; un plan para tus piezas más flojas y cuántos días de juego te faltan. Compras tú.
+- **💰 1.9.8 · Gold at every stop / Oro en cada parada** — what to post and for how much, a single stop in the city with what you really have pending, and your estimated gold per hour counting what you gather. · Qué publicar y a cuánto, una sola parada en la ciudad con lo que de verdad tienes pendiente y tu oro por hora, estimado, con lo que recoges.
+- **🛡️ 1.9.7 · Fall less, hit better / Caer menos, pegar mejor** — who took you down, a rotation that also defends you, and what you have ready when your health is low. · Quién te tumbó, una rotación que también te defiende y qué tienes listo con la vida baja.
+- **🏰 1.9.6 · Dungeons that suit you / Mazmorras que convienen** — which one suits you now and why, what each run gives you, and the Scarlet Monastery in its four parts. · Cuál te conviene ahora y por qué, qué te deja cada vuelta y el Monasterio Escarlata en sus cuatro partes.
+- **🗺️ 1.9.5 · No wasted trips / Ningún viaje en balde** — how much each quest gives and about how long it takes, what's on your way, and a batch that fits in 30 minutes, 1 hour or 2. · Cuánto deja cada misión y unos cuántos minutos toma, qué te queda de camino y una tanda que cabe en 30 minutos, 1 hora o 2.
+- **🐎 1.9.4 · On the way to 40 / Rumbo al 40** — everything for your mount in a single trip, and your auction sales counted in your gold. · Todo lo de tu montura en un solo viaje, y tus ventas de la subasta contadas en tu oro.
+
+---
+
+## 1.9.3 — quests at your pace / misiones a tu ritmo
 
 Shorter leveling stretches, and you choose how much danger you want. · Tramos más cortos para subir de nivel, y tú eliges cuánto peligro quieres.
 

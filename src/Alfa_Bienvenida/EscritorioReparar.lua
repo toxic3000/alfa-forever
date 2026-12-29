@@ -377,7 +377,6 @@ function Rp.Preguntar()
 	f:Show()
 	return true
 end
-function Rp.CuadroVisible() return cuadro ~= nil and cuadro:IsShown() end
 
 -- Para el menú de Alfa (motor/Alfa/UI/Options.lua) y la página.
 local API = AlfaEscritorio

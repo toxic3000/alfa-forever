@@ -17,7 +17,6 @@
 --             enseña primero lo de la última versión.
 --   N.PuntosConfirmar([version]) -> { { id, modulo, area, titulo, texto, abrir, version }, ... }
 --             en el orden en que se registraron; con version, solo esa.
---   N.ConfirmarModulos() -> { modulo, ... }
 --
 -- El mensaje ALFA_CONFIRMAR (id) avisa de cada punto nuevo, por si la ventana
 -- ya estaba armada. Un módulo apagado no registra nada: su punto no sale.
@@ -110,12 +109,6 @@ function N.PuntosConfirmar(version)
 	for _, p in ipairs(PUNTOS) do
 		if not version or p.version == version then out[#out + 1] = p end
 	end
-	return out
-end
-
-function N.ConfirmarModulos()
-	local out = {}
-	for i, m in ipairs(MODULOS) do out[i] = m end
 	return out
 end
 

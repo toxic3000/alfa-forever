@@ -159,6 +159,17 @@ function V.Segundos(yardas, op)
 	return yardas * f / v
 end
 
+-- 2.0.0: entre cuántos minutos llegas (s: lo que da V.Segundos), si tus viajes varían -> a, b | nil. De 3 minutos a una
+-- hora: menos no hace falta y más ya es otra cuenta. nil también si al redondear es el mismo minuto.
+function V.RangoViaje(s, estado)
+	s = P.Numero(s)
+	if not (s and s >= 180 and s <= 3600 and P.Cumple) then return nil end
+	local menos, mas = P.Cumple.Rango(estado)
+	if not menos then return nil end
+	local a, b = math.max(1, math.floor(s * menos / 60 + 0.5)), math.floor(s * mas / 60 + 0.5)
+	if a < b then return a, b end
+end
+
 function V.SegundosEntre(a, b, op)
 	local c1, x1, y1 = P.Mundo(a)
 	local c2, x2, y2 = P.Mundo(b)

@@ -243,7 +243,7 @@ local function armar(ref, fn)
 		return true
 	end, function(ok)
 		if M.alIndice then M.K.Llamar(M.alIndice, "botin") end
-		if fn then M.K.Llamar(fn, ok) end
+		if fn then M.Luego(function() M.K.Llamar(fn, ok) end) end
 	end, true)
 end
 

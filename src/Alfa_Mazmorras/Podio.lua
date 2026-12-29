@@ -96,7 +96,6 @@ end
 -- la siguiente pantalla de carga solo miran tu fila (que se guarda con tu nombre); antes se leían todas las filas
 -- unas 14 veces por vuelta y se tiraban todas, también la tuya.
 local medidorSecreto = false
-function Po.MedidorSecreto() return medidorSecreto end
 local function miNombre()
 	local n = UnitName and N.Leer(UnitName("player"))
 	return type(n) == "string" and n ~= "" and n or nil

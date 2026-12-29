@@ -33,7 +33,7 @@
 -- Pi.CORTE, Pi.CortesDe(marco, tipo), Pi.Metrica(clave, deLaCasa), Pi.Clave(), Pi.DelJuego()
 -- El arte del juego (Clásico WoW) para las piezas: Pi.Juego() (nil en la
 -- casa), Pi.JuegoBotonIcono, JuegoCasilla, JuegoDeslizador, JuegoFlecha,
--- JuegoPestana, JuegoFila, JuegoCabecera, JuegoTira, JuegoEstado, JuegoOcultar.
+-- JuegoPestana, JuegoFila, JuegoEstado, JuegoOcultar.
 
 local _, N = ...
 local K = N.Kit
@@ -1416,8 +1416,6 @@ function Pi.JuegoPestana(b, elegida, etiqueta)
 	end
 	return true
 end
--- Si la pestaña lleva su texto sobre el arte del juego (para devolverlo al centro).
-function Pi.EtiquetaEnJuego(b) local d = rawget(b, "alfaPiel") return d and d.etiquetaJuego or false end
 
 -- El resalte de una fila (el paso de ahora, la sección elegida): el del
 -- título de misión o el de la lista del juego. -> true si lo dibujó
@@ -1437,11 +1435,6 @@ function Pi.JuegoFila(r, se, clave, margen)
 	t:SetBlendMode("ADD")
 	return true
 end
-
--- La cabecera de la ventana de guía y la franja de pestañas: Clásico WoW no
--- tiene arte para ellas.
-function Pi.JuegoCabecera(f) ocultarJuego(f, "header") return false end
-function Pi.JuegoTira(f) ocultarJuego(f, "strip") return false end
 
 -- Una barra de avance (StatusBar con su .Bg) en el arte del juego: la barra
 -- verde y el marco de la barra de lanzamiento. -> true si la dibujó

@@ -124,7 +124,6 @@ M.EN = {
 	["Alfa arma una con lo que puedes juntar en tu zona y la flecha te lleva de punto en punto."] = "Alfa builds one from what you can gather in your zone, and the arrow takes you from spot to spot.",
 	["Crear una ruta aquí"] = "Create a route here",
 	["Nodos visibles."] = "Nodes shown.",
-	["Nodos ocultos."] = "Nodes hidden.",
 	-- 1.3.6
 	["Abre Recolección. Con «ruta», crea y sigue una ruta para juntar en tu zona."] = "Opens Gathering. With \"ruta\", creates and follows a gathering route in your zone.",
 

@@ -424,8 +424,6 @@ function Pl.QuitarMeta(id, uid, avisar)
 	return true
 end
 
-function Pl.PuedeDeshacerQuitar() return quitada ~= nil and Pl.De(quitada.id) ~= nil end
-
 function Pl.DeshacerQuitar()
 	local q = quitada
 	quitada = nil
@@ -1300,8 +1298,8 @@ function Pl.TextoListo40(r, faltanN)
 	local p = {}
 	local niveles = faltanN and faltanN > 0 and M.Plural(faltanN, L["%d nivel"], L["%d niveles"]) or nil
 	local oro = r.falta > 0 and N.DineroTexto(r.falta, true) or nil
-	if niveles and oro then p[1] = format(L["Te faltan %s y %s (la montura y tu instructor)."], niveles, oro)
-	elseif niveles then p[1] = format(L["El oro ya lo tienes: te faltan %s."], niveles)
+	if niveles and oro then p[1] = format(faltanN == 1 and L["Te falta %s y %s (la montura y tu instructor)."] or L["Te faltan %s y %s (la montura y tu instructor)."], niveles, oro)
+	elseif niveles then p[1] = format(faltanN == 1 and L["El oro ya lo tienes: te falta %s."] or L["El oro ya lo tienes: te faltan %s."], niveles)
 	elseif oro then p[1] = format(L["Ya tienes el nivel: te faltan %s (la montura y tu instructor)."], oro)
 	else p[1] = L["¡Ya puedes! Alfa te lleva a aprender a montar."] end
 	if r.horasAhora and r.falta > 0 then
@@ -1416,7 +1414,8 @@ local PLANTILLAS = {
 			end
 			local niveles = faltanN > 0 and M.Plural(faltanN, L["%d nivel"], L["%d niveles"])
 			local oro = faltaOro > 0 and N.DineroTexto(faltaOro, true)
-			local t = (niveles and oro and format(L["Te faltan %s y %s."], niveles, oro)) or (niveles and format(L["El oro ya lo tienes: te faltan %s."], niveles))
+			local t = (niveles and oro and format(faltanN == 1 and L["Te falta %s y %s."] or L["Te faltan %s y %s."], niveles, oro))
+				or (niveles and format(faltanN == 1 and L["El oro ya lo tienes: te falta %s."] or L["El oro ya lo tienes: te faltan %s."], niveles))
 				or (oro and format(L["Ya tienes el nivel: te faltan %s."], oro)) or L["¡Ya puedes! Alfa te lleva a aprender a montar."]
 			local seg = faltaOro > 0 and Pl.TiempoOro(faltaOro)
 			if seg then t = t .. " " .. format(L["El oro, en ≈ %s a tu ritmo."], N.Duracion(seg, true)) end

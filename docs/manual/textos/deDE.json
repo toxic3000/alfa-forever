@@ -2181,7 +2181,7 @@
               "items": [
                 "Sie wiederholt dieselbe Info nicht innerhalb einer Woche, und in ihrer Blase sieht man ihre Laune.",
                 "Sie sagt dir, wann du Erholung sammeln kannst, und bringt dich zum Gasthaus.",
-                "Sie kommentiert deinen Steckbrief und erklärt Neulingen das Wichtigste von Alfa in einer Minute.",
+                "Sie kommentiert deinen Steckbrief und erklärt dir mit `/alfa lya esencial` das Wichtigste von Alfa in einer Minute.",
                 "Vor jedem Boss gibt sie dir außerhalb des Kampfes den Tipp für deine Rolle.",
                 "**Wie viel Lya redet** hat drei Stufen, damit sie so viel plaudert, wie du magst."
               ]
@@ -3256,7 +3256,7 @@
                 "In **Einstellungen > Stil und Klang > Deine Profile** speicherst du deine Einrichtung unter einem Namen und kehrst mit einem Klick zu ihr zurück.",
                 "**Exportieren** gibt dir deine Einstellungen als Text, um sie zu sichern oder einem Freund zu geben; **Importieren** fügt einen ein und wendet ihn an.",
                 "Dieser Text enthält nur Einstellungen: Alfa führt nie etwas aus, das du einfügst.",
-                "**Ein Profil pro Charakter.** Spielst du mehrere Charaktere, bietet dir Alfa an, mit einem Klick für jeden ein eigenes Profil zu speichern."
+                "**Ein Profil pro Charakter.** Spielst du mehrere Charaktere, bietet dir Alfa an, mit einem Klick für jeden ein eigenes Profil zu speichern. Bei einem neuen kannst du auch das empfohlene für deine Klasse wählen."
               ]
             },
             {
@@ -4326,11 +4326,12 @@
   },
   "novedades": {
     "mapa": {
-      "titulo": "Von 1.9.2 bis 1.9.3: was sich geändert hat",
+      "titulo": "Von 1.9.3 bis 2.0.0: was sich geändert hat",
       "items": [
-        "Die Stufen-Guides sind jetzt in kurze Abschnitte von 2 oder 3 Stufen geteilt. In den Details eines Guides siehst du Quests, Erfahrung, Zeit und Gefahr jedes Abschnitts.",
-        "Unter „Für dich“ wählst du, wie viel Gefahr du willst: Ruhig, Ausgewogen oder Riskant. Jede Wahl sagt dir, was du gewinnst und was du riskierst.",
-        "Neu: die Runde. Eine Handvoll naher Quests, schon geordnet, für zwei Stufen. Danach sage ich dir, wie viel noch fehlt, und biete dir die nächste an."
+        "**Meine Quests** zeigt dir, wie viel Erfahrung jede bringt und wie viele Minuten sie ungefähr dauert. Wähle 30 Min., 1 Std. oder 2 Std., und deine Runde passt in diese Zeit.",
+        "**Dein Gold:** Im Auktionshaus siehst du, was du zu welchem Preis einstellen kannst und welches Teil dich verbessert. Einstellen und kaufen tust du selbst.",
+        "**Wenn du stirbst,** sagt dir die Karte, wer es war. Und greifen dich mehrere zugleich an, zeigt dir die Rotation zuerst eine Verteidigung.",
+        "**Mit Stufe 60** siehst du bei deinem Fortschritt, welche Zugänge, Ausrüstung und wie viel Gold dir fehlen. Kommst du nach zwei Tagen oder mehr zurück, sagt dir die Startseite, wo du warst."
       ]
     }
   },

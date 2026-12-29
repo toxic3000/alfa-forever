@@ -85,13 +85,6 @@ function B.QuitarEvento(ev, fn)
 	return true
 end
 
--- Para el banco y las pruebas: cuántos oyentes vivos tiene `ev`.
-function B.CuantosEnEvento(ev)
-	local lista, n = oyentes[ev], 0
-	if lista then for i = 1, #lista do if lista[i].vivo then n = n + 1 end end end
-	return n
-end
-
 -- 1.9.1 (23): B.AlFinal(fn): al salir del juego, después de todos los oyentes de PLAYER_LOGOUT. Es para cerrar lo guardado
 -- en su forma corta: los precios se cerraban en medio de la salida y el oyente que seguía los volvía a abrir enteros.
 local finales = {}

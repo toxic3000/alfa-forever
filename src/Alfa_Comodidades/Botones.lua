@@ -883,7 +883,6 @@ end
 
 -- 1.5.0 (oleada 3): el mismo botón para quien arma otro (EspacioBolsas.lua: AlfaBagButton).
 Bt.Nuevo = nuevo
-Bt.PintarObjeto = function(b) pintarObjeto(b) end
 
 local fuentesRaros = {}
 -- Otro módulo (o el puente) dice qué raros hay cerca: fn() -> { nombre, ... }

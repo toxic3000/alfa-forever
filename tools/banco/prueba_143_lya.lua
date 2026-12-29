@@ -176,18 +176,16 @@ PASO("22: lo esencial en un minuto, con un personaje de nivel 1", function()
   UnitLevel = function() return 1 end
   datos().esencial = nil
   datos().presentada = true
-  Es.Reiniciar()
   REVISA(AlfaLya.EsencialPendiente() == true, "a nivel 1 no le toca lo esencial")
+  -- (2.0.0: ya no se ofrece sola, con cuatro globos seguidos: cada cosa se explica cuando pasa, prueba_200_lecciones; aquí,
+  -- a quien la pide con /alfa lya esencial)
   local n = #dichos
-  conLya(function() Es.Ofrecer() end)
-  local c = dijo(Ly.L["Enséñame"] and "esencial", n)
-  REVISA(c and boton(c, Ly.L["Enséñame"]), "no ofreció «Enséñame»")
   local pasos = 0
   conLya(function()
-    local fn = boton(c, Ly.L["Enséñame"])
-    if fn then fn() end
+    Es.Empezar()
     for _ = 1, 6 do
       local ul2 = dichos[#dichos]
+      if not ul2 then break end
       pasos = pasos + 1
       local sig = boton(ul2, Ly.L["Siguiente"]) or boton(ul2, Ly.L["Abrir Hoy"])
       if not sig then break end

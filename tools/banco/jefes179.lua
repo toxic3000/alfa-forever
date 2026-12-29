@@ -19,8 +19,13 @@ function J.Esperar(fn, tope)
   for _ = 1, tope or 4000 do if fn() then return true end RUN_TIMERS(1) end
   return fn() and true or false
 end
+-- (2.0.0: lo que esperaba el catálogo o el botín llega en el cuadro que sigue: E.Luego)
+local function porLlegar()
+  for k in pairs(E.tareas) do if tostring(k):find("(luego)", 1, true) then return true end end
+  return false
+end
 function J.Quieta()
-  return J.Esperar(function() return V.Visible() and Cat.Listo(V.est.tipo) and V.est.pend == nil and not V.Buscando() end)
+  return J.Esperar(function() return not porLlegar() and V.Visible() and Cat.Listo(V.est.tipo) and V.est.pend == nil and not V.Buscando() end)
 end
 function J.Filas() return V.est.resultados.objeto or {} end
 function J.Ids()

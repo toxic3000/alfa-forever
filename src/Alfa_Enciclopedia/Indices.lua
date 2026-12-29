@@ -144,7 +144,6 @@ function I.UsarHechos()
 	end
 	return true
 end
-function I.ConHechos() return hechos end
 
 -- { id, %, id, %... } -> { Empacar(id, %) ... } (+ lo aprendido de ese ref que no estaba)
 local function empacados(pares, ref)
@@ -328,7 +327,7 @@ local function empezarMisiones(fn)
 	M.Tarea("misiones", paso, function(ok)
 		listos.misiones = ok
 		if M.alIndice then K.Llamar(M.alIndice, "misiones") end
-		if fn then K.Llamar(fn, ok) end
+		if fn then M.Luego(function() K.Llamar(fn, ok) end) end
 	end)
 end
 
@@ -461,7 +460,7 @@ function I.PrepararRaros(fn)
 		M.Tarea("raros", pasoRaros(), function(ok)
 			listos.raros = ok
 			if M.alIndice then K.Llamar(M.alIndice, "raros") end
-			if fn then K.Llamar(fn, ok) end
+			if fn then M.Luego(function() K.Llamar(fn, ok) end) end
 		end)
 	end)
 end
@@ -541,7 +540,7 @@ function I.PrepararServicios(fn)
 		M.Tarea("servicios", pasoServicios(), function(ok)
 			listos.servicios = ok
 			if M.alIndice then K.Llamar(M.alIndice, "servicios") end
-			if fn then K.Llamar(fn, ok) end
+			if fn then M.Luego(function() K.Llamar(fn, ok) end) end
 		end)
 	end)
 end

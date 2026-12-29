@@ -46,11 +46,6 @@ local REPETIR = 30
 local avisadoEn = {}
 local anotadores = {}
 
--- fn(err) para cada error que pase por B.Error (el puente: ns.NoteError).
-function B.AlAnotar(fn)
-	if type(fn) == "function" then anotadores[#anotadores + 1] = fn end
-end
-
 -- Solo anota (sin pasarlo al manejador del juego): lo que no es un error de
 -- Alfa sino algo que el juego no dejó hacer y conviene saber en un informe.
 function B.AnotarSinAvisar(err)

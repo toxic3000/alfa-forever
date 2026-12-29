@@ -120,9 +120,11 @@ N.DuermeAdentro = duermeAdentro
 -- sección o un «Restablecer») lo vuelve a leer. Antes se leía en cada tic.
 local ligero = nil
 function N.Ligero()
-	if ligero == nil then ligero = N.Ajuste and N.Ajuste("nucleo.ligero") and true or false end
+	-- (2.0.0: o en automático, si el juego lleva varios minutos lento: Cuadros.lua)
+	if ligero == nil then ligero = N.Ajuste and N.Ajuste("nucleo.ligero") and true or (N.CuadrosLentos and N.CuadrosLentos()) or false end
 	return ligero
 end
+function N.OlvidarLigero() ligero = nil end
 if N.Escuchar then
 	N.Escuchar("SETTING_CHANGED", function(ruta)
 		if ruta == nil or ruta == "" or ruta == "nucleo" or ruta == "nucleo.ligero" then ligero = nil end

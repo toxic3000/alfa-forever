@@ -175,7 +175,7 @@ Se.Llenar = llenar
 
 function Se.Abrir()
 	if N.Permitido and not N.Permitido() then return false end
-	if M.Logros and M.Logros.PedirSemanas then pcall(M.Logros.PedirSemanas) end
+	if M.Logros and M.Logros.PedirSemanas then N.Intentar("manada.logros.PedirSemanas", M.Logros.PedirSemanas) end
 	if not v then
 		v = K.Ventana({ nombre = "AlfaManadaSemana", titulo = L["La manada esta semana"],
 			subtitulo = L["Raros, jefes y niveles de tu hermandad, desde el lunes"],

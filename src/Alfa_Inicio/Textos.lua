@@ -17,7 +17,6 @@ M.EN = {
 	["La búsqueda de lugares cercanos no está lista: falta una parte de Alfa. /alfa diagnostico te dice cuál prender."] = "The nearby places search isn't ready: a part of Alfa is missing. /alfa diagnostico tells you which one to turn on.",
 	["Ver el camino en el mapa"] = "See the way on the map",
 	["El mapa de Alfa, en el lugar de tu flecha"] = "Alfa's map, right where your arrow points",
-	["Abre el mapa de Alfa encuadrado donde apunta la flecha, con el camino de tu guía."] = "Opens Alfa's map framed where the arrow points, with your guide's way.",
 	-- La página (sección Hoy). "Inicio" ya no es su nombre, pero el selector de
 	-- guías del motor lo usa (T("Inicio")): se queda para sus traducciones.
 	["Inicio"] = "Home",
@@ -58,7 +57,6 @@ M.EN = {
 	["al sureste"] = "southeast",
 	["al este"] = "east",
 	["al noreste"] = "northeast",
-	["Estás en una instancia: la flecha vuelve al salir."] = "You are in an instance: the arrow comes back when you leave.",
 	["En vuelo: la flecha sigue al bajar."] = "In flight: the arrow carries on when you land.",
 	["Lejos de aquí: %s"] = "Far from here: %s",
 	["Lejos de aquí"] = "Far from here",
@@ -181,7 +179,6 @@ M.EN = {
 	-- La fila de números
 	["Oro de hoy"] = "Today's gold",
 	["Suma tus sesiones de hoy con este personaje."] = "Adds up today's sessions with this character.",
-	["XP ganada en la sesión: %s"] = "XP gained this session: %s",
 	["Lobos conectados"] = "Wolves online",
 	["Tu hermandad conectada"] = "Your guild online",
 	["%d de %d miembros de %s conectados, sin contarte."] = "%d of %d members of %s online, not counting you.",
@@ -194,7 +191,6 @@ M.EN = {
 	["Clic para desplegar."] = "Click to unfold.",
 	["Empezó %s"] = "Started %s",
 
-	["Revisión rápida"] = "Quick check",
 	["Equipo"] = "Gear",
 	["Reparar"] = "Repair",
 	["Entrenador"] = "Trainer",
@@ -203,14 +199,12 @@ M.EN = {
 	["Tu mejora de clase"] = "Your class buff",
 	["Vendedor"] = "Vendor",
 	["Nada que reparar"] = "Nothing to repair",
-	["%s al %d%%: ¡repara ya!"] = "%s at %d%%: repair now!",
 	["%s al %d %%"] = "%s at %d%%",
 	["Todo bien (lo más gastado: %d%%)"] = "All good (most worn: %d%%)",
 	["%d de %d espacios libres"] = "%d of %d slots free",
 	["Nada nuevo por aprender"] = "Nothing new to learn",
 	["Activo"] = "Active",
 	["Aún no lo aprendes"] = "Not learned yet",
-	["Tu clase no necesita recordatorio"] = "Your class needs no reminder",
 	["Descansando%s%d%% de un nivel"] = "Resting%s%d%% of a level",
 	["Sin XP descansada"] = "No rested XP",
 
@@ -235,7 +229,6 @@ M.EN = {
 	["Misiones"] = "Quests",
 	["Niveles"] = "Levels",
 	["Sin cambios"] = "No change",
-	["Tu primera sesión entra al diario cuando salgas del juego. La manada te espera: ¡a cazar!"] = "Your first session goes into the journal when you leave the game. The pack is waiting: go hunt!",
 
 	-- Ajustes
 	["Recordatorios"] = "Reminders",
@@ -261,9 +254,7 @@ M.EN = {
 	["Al llegar a una ciudad o posada. También repite la nota de entrenar de la guía cuando su ventana está oculta."] = "When you reach a town or an inn. It also repeats the guide's training note while the guide window is hidden.",
 	["Desde cuántas habilidades"] = "From how many skills",
 	["Tarjeta de habilidades nuevas al subir de nivel"] = "New skills card on level up",
-	["Del motor de Alfa: al subir de nivel te muestra qué aprender y cuánto cuesta."] = "From Alfa's engine: on level up it shows what to learn and what it costs.",
 	["Nota de entrenar en la ventana de la guía"] = "Training note in the guide window",
-	["Del motor de Alfa: con el entrenador más cercano en tu camino."] = "From Alfa's engine: with the nearest trainer on your way.",
 	["Cada 2 niveles"] = "Every 2 levels",
 	["Cada nivel"] = "Every level",
 	["No [apagado]"] = "Off",
@@ -302,7 +293,6 @@ M.EN = {
 	["¿Borrar el diario?"] = "Clear the journal?",
 	["Se borran las sesiones guardadas de este personaje. La sesión de ahora sigue contando."] = "This character's saved sessions are deleted. The current session keeps counting.",
 	["Las sesiones guardadas de este personaje."] = "This character's saved sessions.",
-	["Los ajustes de los recordatorios están en la búsqueda de la ventana de Alfa."] = "The reminder settings are in the Alfa window's search.",
 
 	-- Avisos
 	["Cerrar"] = "Close",
@@ -317,7 +307,6 @@ M.EN = {
 	["Tu sesión anterior (%s): %s"] = "Your last session (%s): %s",
 	["Ver mi diario"] = "See my journal",
 
-	["La búsqueda de lugares cercanos no está disponible."] = "Nearby places search is not available.",
 	["Cabeza"] = "Head",
 	["Hombros"] = "Shoulders",
 	["Pecho"] = "Chest",
@@ -351,7 +340,6 @@ M.EN = {
 
 	["La guía te lleva a entrenar en %d pasos."] = "The guide takes you to train in %d steps.",
 	["El paso de ahora de tu guía te lleva a entrenar."] = "Your guide's current step takes you to train.",
-	["Tu entrenador: %s (%s)."] = "Your trainer: %s (%s).",
 	["Tu entrenador: %s."] = "Your trainer: %s.",
 	["Busca al entrenador de tu clase en la ciudad."] = "Look for your class trainer in town.",
 	["1 habilidad por aprender"] = "1 skill to learn",
@@ -396,18 +384,12 @@ M.EN = {
 	["Ritmo: %s XP por hora; subes de nivel en %s."] = "Pace: %s XP per hour; you level up in %s.",
 	["tu sesión de ahora en el chat"] = "your current session in chat",
 	-- Hoy 1.0 (Kit) y los avisos del motor
-	["Tu día con la manada: el plan, lo urgente y tu clase."] = "Your day with the pack: the plan, what's urgent and your class.",
 	["¿Qué hacemos hoy?"] = "What are we doing today?",
-	["Elige un camino: Alfa arma tu plan y te guía paso a paso."] = "Pick a path: Alfa builds your plan and guides you step by step.",
-	["¿Otra cosa hoy?"] = "Something else today?",
 	["Subir de nivel"] = "Level up",
 	["Profesiones"] = "Professions",
 	["Hacer oro"] = "Make gold",
 	["Mazmorras"] = "Dungeons",
-	["La ruta más rápida desde tu nivel, misión por misión."] = "The fastest route from your level, quest by quest.",
-	["Sube tus oficios con lo que tienes cerca."] = "Level your professions with what's nearby.",
 	["Qué recolectar, fabricar o vender hoy."] = "What to gather, craft or sell today.",
-	["La que te toca, con sus misiones y su botín."] = "The one for you, with its quests and loot.",
 	["Empezar"] = "Start",
 	["Seguir"] = "Follow",
 	["Fin del camino"] = "End of the trail",
@@ -426,7 +408,6 @@ M.EN = {
 	["Arma el plan para cerrar las misiones de tu registro y te lleva a cada una."] = "Builds the plan to close the quests in your log and takes you to each one.",
 	["Misiones cerca"] = "Quests nearby",
 	["Toma las de tu ruta que tienes cerca"] = "Take your route's quests nearby",
-	["Te lleva a las misiones de tu ruta que ya puedes tomar."] = "Takes you to your route's quests you can already take.",
 	["Prepara tus marcos de curación"] = "Set up your healing frames",
 	["Tres pasos: tus clics, dónde van tus marcos y una prueba."] = "Three steps: your clicks, where your frames go and a test.",
 	["Ahora no"] = "Not now",
@@ -647,7 +628,6 @@ M.EN = {
 	["Dices cuánto vas a jugar y Alfa arma tu plan: entregar, cerrar misiones, una mazmorra si cabe y lo demás."] = "Say how long you'll play and Alfa builds your plan: turn-ins, finishing quests, a dungeon if it fits and the rest.",
 	["Tu tiempo de juego"] = "Your play time",
 	["Pasar solo al siguiente paso"] = "Move on to the next step by itself",
-	["Cuando ya entregaste todo o cerraste tu zona, te dice qué sigue (la flecha la pones tú con «Llévame»)."] = "When you've turned everything in or finished your zone, it tells you what's next (you set the arrow with \"Take me\").",
 	["Tu tiempo y tu camino al 60"] = "Your time and your road to 60",
 	["30 min"] = "30 min",
 	["1 h"] = "1 h",
@@ -757,7 +737,6 @@ M.EN = {
 	["%d listas"] = "%d ready",
 	["Tu misión lista da unos %s XP"] = "Your finished quest gives about %s XP",
 	["Tus %d misiones listas dan unos %s XP"] = "Your %d finished quests give about %s XP",
-	["¡con eso subes de nivel!"] = "that levels you up!",
 	["Dejar de seguir"] = "Stop following",
 	["Un clic y dejas de seguirlo: la flecha vuelve a tu guía."] = "One click and you stop following: the arrow goes back to your guide.",
 	["Descansado"] = "Rested",
@@ -876,8 +855,6 @@ M.EN["Cuesta unos %s entre la equitación y la montura, desde el nivel %d. Con b
 M.EN["Lo nuevo para ti en %s"] = "New for you in %s"
 M.EN["Esto te va a servir"] = "This will help you"
 M.EN["Y también"] = "And also"
-M.EN["Lo esencial en un minuto"] = "The essentials in a minute"
-M.EN["Lya te enseña la flecha, Inicio, a ella misma y tu mapa: cuatro cositas y a cazar."] = "Lya shows you the arrow, Home, herself and your map: four little things and off to hunt."
 M.EN["Enséñame"] = "Show me"
 M.EN["Prepáralo"] = "Set it up"
 M.EN["Tu plan de 30 minutos"] = "Your 30-minute plan"
@@ -1109,3 +1086,34 @@ M.EN["%d %% en ciudad: vende y entrena en una sola vuelta"] = "%d%% in the city:
 M.EN["%d %% peleando: va bien repartida"] = "%d%% fighting: well spent"
 M.EN["%d %% peleando, %d %% en lo demás"] = "%d%% fighting, %d%% on everything else"
 M.EN["Estimado de unas %s de juego de tus últimos días, sin mazmorras."] = "Estimate from about %s of play over your last days, dungeons not included."
+
+-- 2.0.0 (de vuelta tras días sin jugar): el renglón de tu guía (Portada.lua)
+M.EN["Retoma tu guía: %s"] = "Pick up your guide: %s"
+M.EN["Retomar"] = "Pick up"
+M.EN["Hace %s, en %s."] = "%s ago, in %s."
+M.EN["Hace %s."] = "%s ago."
+M.EN["Primero, entregar %d misión lista"] = "First, turn in %d finished quest"
+M.EN["Primero, entregar %d misiones listas"] = "First, turn in %d finished quests"
+M.EN["Sigue: %s"] = "Next: %s"
+-- 2.0.0 (9): singulares
+M.EN["La tuya es de clase: a nivel %d empieza su cadena de misiones. Te falta %s."] = "Yours is a class mount: its quest chain starts at level %d. You need %s more."
+M.EN["La tuya es de clase: tu entrenador te la enseña a nivel %d. Te falta %s."] = "Yours is a class mount: your trainer teaches it at level %d. You need %s more."
+M.EN["Te falta %s y %s de oro."] = "You need %s and %s more gold."
+M.EN["El oro ya lo tienes: te falta %s."] = "You have the gold: you need %s more."
+M.EN["falta %s"] = "%s to go"
+M.EN["falta %s y %s de oro"] = "%s and %s gold to go"
+
+-- 2.0.0 (qué sigue al 60): Tras60.lua e Inicio.lua
+M.EN["Tus accesos, tu equipo y tu montura épica: mira qué te falta."] = "Your attunements, your gear and your epic mount: see what you're missing."
+M.EN["Ver qué sigue"] = "See what's next"
+M.EN["No encontré nada pendiente de tus accesos, tu equipo ni tu montura."] = "I found nothing left to do for your attunements, your gear or your mount."
+M.EN["Te falta su llave: %s."] = "You're missing its key: %s."
+M.EN["Te falta su acceso: %s."] = "You're missing its attunement: %s."
+M.EN["Es %d misión."] = "It's %d quest."
+M.EN["Son %d misiones."] = "It's %d quests."
+M.EN["Ver la mazmorra"] = "See the dungeon"
+M.EN["Tu equipo"] = "Your gear"
+
+-- 2.0.0 (los primeros niveles, de la mano): Alfa_Nucleo/Lecciones.lua
+M.EN["Tus habilidades no llegan solas: cada dos niveles, tu entrenador de clase te enseña nuevas por unas monedas."] = "New abilities don't come on their own: every two levels, your class trainer teaches you new ones for a few coins."
+M.EN["Aquí puedes poner tu hogar: habla con el posadero y deja aquí tu piedra de hogar. Al usarla vuelves a esta posada desde donde estés. Y si cierras sesión aquí, juntas XP descansada."] = "You can make this your home: talk to the innkeeper and set your hearthstone here. Using it brings you back to this inn from wherever you are. And if you log out here, you build up rested XP."

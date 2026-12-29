@@ -201,8 +201,6 @@ function R.Aplicar()
 	end
 end
 
-function R.BancoTomado() return bancoTomado end
-
 ---------------------------------------------------------------------------
 -- 1.7.1: en pelea abren las bolsas de Alfa, como siempre. Lo de abajo (1.5.0) queda solo
 -- por si el juego protegiera las casillas en vivo (Botones.lua, B.Protegidas): entonces no

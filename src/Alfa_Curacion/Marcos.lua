@@ -1170,11 +1170,6 @@ local function aplicarPendientes()
 		M.AplicarABoton(b)
 	end
 end
-function M.PendientesDeAplicar()
-	local n = 0
-	for _ in pairs(porAplicar) do n = n + 1 end
-	return n
-end
 
 function M.PrepararBoton(b)
 	if not b or rawget(b, "alfaListo") then return end

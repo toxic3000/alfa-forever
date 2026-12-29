@@ -168,8 +168,6 @@ local function piezas(linea, c, ceder)
 	return n
 end
 El.Piezas = piezas
--- ¿Ya se contaron las piezas de ese oficio para tu clase? (la ventana no cuenta en el clic)
-function El.PiezasListas(linea, c) return cachePiezas[clavePiezas(linea, c or clase())] ~= nil end
 
 -- -> { { clave, oficios, paraTi, ganas, conPrecio, piezas, contando, tienes = { [linea] = true } }, ... } (las de tu clase primero)
 -- conPiezas: true las cuenta ahora; "guardadas" (1.5.7, integración) solo usa las ya contadas y marca

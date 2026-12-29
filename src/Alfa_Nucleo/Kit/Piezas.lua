@@ -12,7 +12,7 @@
 --   P.Relleno(padre, color, capa, sub)          un fondo plano (respeta los cortes de su ventana)
 --   P.CortesEsquina(marco) -> arriba, abajo     cuánto le toca de cada esquina cortada
 --   P.Globo(dueno, ancla, titulo, lineas), P.OcultarGlobo(dueno), P.TeclaDe(dueno)
---   P.GloboObjeto / P.GloboHechizo(dueno, id, extra, lugar), P.ClicObjeto / P.ClicHechizo(id)
+--   P.ClicObjeto(id)
 --   P.Resalte(marco, alfa)                      el velo bajo el ratón
 --   P.BotonIcono(padre, icono, tam, globo, alClic, tamGlifo), P.PonerIcono, P.Enmarcar, P.EstadoIcono
 --   P.Boton(padre, texto, alClic, op), P.TextoBoton(b, texto), P.RepintarBoton(b)
@@ -28,7 +28,7 @@
 --   P.Menu(ancla, cosas, op), P.CerrarMenu(), P.MenuAbierto(dueno)
 --   P.CajaBusqueda(padre, pista, alCambiar), P.PistaBusqueda(e, pista)
 --   P.CajaCopiar(padre, op), P.TextoCopiar(e, texto), P.ElegirCopia(e)
---   P.Desplazable(padre), P.HijoDesplazable(sf, hijo), P.AltoDesplazable(sf, contenido, vista), P.DesplazarA(sf, y)
+--   P.Desplazable(padre), P.AltoDesplazable(sf, contenido, vista), P.DesplazarA(sf, y)
 --   P.AcentoClaro(), P.Aro(marco, op), P.AcomodarAro(marco), P.Bruma(padre, op)
 --   P.Modal(spec), P.CerrarModal(), P.ModalAbierto()
 --   P.EncabezadoSeccion(padre, op), P.ALTO_SECCION, P.PanelFila(padre), P.PonerSeccion(h, texto, cuenta)
@@ -328,9 +328,6 @@ local function ponerGloboJuego(dueno, tipo, id, extra, lugar)
 	ultimo = { dueno = dueno, tipo = tipo, id = id, extra = extra, lugar = lugar }
 end
 
-function P.GloboObjeto(dueno, id, extra, lugar) ponerGloboJuego(dueno, "objeto", id, extra, lugar) end
-function P.GloboHechizo(dueno, id, extra, lugar) ponerGloboJuego(dueno, "hechizo", id, extra, lugar) end
-
 local function loTiene(dueno)
 	local g = GameTooltip
 	if not g then return false end
@@ -364,16 +361,6 @@ function P.ClicObjeto(id)
 		if Cl and Cl.PedirObjeto then Cl.PedirObjeto(id) end
 		if Base and Base.AlClicObjeto then Base.AlClicObjeto("item:" .. id) end
 	end
-	return true
-end
-
--- Mayús+clic en un hechizo lo pone en el chat.
-function P.ClicHechizo(id)
-	if type(id) ~= "number" or not (IsModifiedClick and IsModifiedClick("CHATLINK")) then return false end
-	local Cl = N.Cliente
-	local enlace = Cl and Cl.EnlaceHechizo and Cl.EnlaceHechizo(id)
-	local poner = (ChatFrameUtil and ChatFrameUtil.InsertLink) or ChatEdit_InsertLink
-	if enlace and poner then poner(enlace) end
 	return true
 end
 
@@ -2082,15 +2069,6 @@ function P.Desplazable(padre)
 	sf.Bar = tira
 	Pi.Pintar(tira, "scrollbar")
 	return sf
-end
-
--- Desplaza `hijo` mismo (creado con el área de padre) en lugar de su hijo
--- propio: una caja de texto, como las del juego.
-function P.HijoDesplazable(sf, hijo)
-	if sf.Child and sf.Child ~= hijo then sf.Child:Hide() end
-	sf:SetScrollChild(hijo)
-	sf.Child = hijo
-	return hijo
 end
 
 -- El alto del contenido y de la vista (vista nil = el del área). Solo si

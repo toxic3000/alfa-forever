@@ -56,7 +56,7 @@ end
 local function sumar(campo, n)
 	-- 1.4.0 (11): también en tu temporada (antes de sumar al día: Temporada.lua
 	-- empieza su cuenta con lo que ya había).
-	if M.Temporada and M.Temporada.Sumar then pcall(M.Temporada.Sumar, campo, n or 1) end
+	if M.Temporada and M.Temporada.Sumar then N.Intentar("lya.temporada.Sumar", M.Temporada.Sumar, campo, n or 1) end
 	local h = Di.Hoy()
 	h[campo] = (tonumber(h[campo]) or 0) + (n or 1)
 	return h[campo]
@@ -126,7 +126,7 @@ function Di.ContarSemana()
 	local t = r and format(L["Esta semana llevas %s"], r) or L["Esta semana todavía no cazamos nada. ¿Salimos?"]
 	local rec = Di.Record()
 	if rec and (tonumber(rec.misiones) or 0) > 0 then
-		t = t .. " " .. format(L["Tu mejor día: %d misiones."], rec.misiones)
+		t = t .. " " .. N.Plural(rec.misiones, L["Tu mejor día: %d misión."], L["Tu mejor día: %d misiones."])
 	end
 	local Ce = M.Cerebro
 	if Ce and Ce.Activa and Ce.Activa() and Ce.Decir({ texto = t, salto = true, pedido = true, lineas = 5 }) then return true end

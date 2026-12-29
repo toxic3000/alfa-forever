@@ -141,7 +141,6 @@ local function enTransporte(c, x, y)
 	rev.c, rev.x, rev.y, rev.llevado = c, x, y, si
 	return si
 end
-Ra.EnTransporte = function() return rev.llevado == true end -- (para el banco: la última revisión)
 
 local function yo()
 	local C = N.Cliente

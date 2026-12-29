@@ -462,20 +462,24 @@ local function avisarEntrenar(alSubir)
 	else
 		linea = L["Tu entrenador tiene algo nuevo para ti"]
 	end
+	-- 2.0.0: la primera vez, qué es un entrenador (Alfa_Nucleo/Lecciones.lua)
+	local leccion = N.Leccion and N.Leccion("entrenador") or nil
+	if leccion then donde = L["Tus habilidades no llegan solas: cada dos niveles, tu entrenador de clase te enseña nuevas por unas monedas."] .. " " .. donde end
 	N.DatosPersonaje("inicio").entrenarAvisado = nivel()
 	if alSubir and N.Kit and N.Kit.Aviso then
 		N.Kit.Aviso({ id = "inicio.entrenar", titulo = L["Tienes habilidades nuevas"], texto = linea .. ". " .. donde, icono = "ic-nivel", sirve = "entrenar",
-			tope = false, accion = boton and { texto = L["Llévame con mi entrenador"], alClic = function() irA("class") end } or nil })
+			tope = false, lyaVozNo = leccion, accion = boton and { texto = L["Llévame con mi entrenador"], alClic = function() irA("class") end } or nil })
 		return
 	end
 	Aviso.Mostrar({
 		clave = "entrenar", tipo = "info", icono = "ic-nivel", sirve = "entrenar",
 		titulo = L["Tienes habilidades nuevas"],
-		linea = linea, texto = donde,
+		linea = linea, texto = donde, leccion = leccion,
 		botones = boton and { { texto = L["Llévame con mi entrenador"], fn = function() irA("class") end } } or nil,
 	})
 end
 
+R.AvisarEntrenar = avisarEntrenar -- (para el banco)
 N.SirveSi("entrenar", function() return not entrenar.listo or entrenar.n > 0 end)
 
 local function yaAvisado()
@@ -799,11 +803,14 @@ local function revisarDescanso(entrar)
 			local _, p, sigue = leerDescanso()
 			if not sigue then return end
 			local redondo = floor(p + 0.5)
+			-- 2.0.0: la primera vez, tu piedra de hogar (Alfa_Nucleo/Lecciones.lua)
+			local leccion = N.Leccion and N.Leccion("posada") or nil
 			Aviso.Mostrar({
-				clave = "descanso", tipo = "exito", icono = "ic-hoy", sirve = false,
+				clave = "descanso", tipo = "exito", icono = "ic-hoy", sirve = false, leccion = leccion,
 				titulo = L["Estás descansando"],
 				linea = redondo >= 1 and format(L["XP descansada: %d %% de un nivel"], redondo) or L["Empiezas a juntar XP descansada"],
-				texto = redondo >= 1 and L["En posadas y ciudades acumulas XP descansada: ganas el doble de XP por enemigo hasta gastarla. Si cierras sesión aquí, también se acumula."]
+				texto = leccion and L["Aquí puedes poner tu hogar: habla con el posadero y deja aquí tu piedra de hogar. Al usarla vuelves a esta posada desde donde estés. Y si cierras sesión aquí, juntas XP descansada."]
+					or redondo >= 1 and L["En posadas y ciudades acumulas XP descansada: ganas el doble de XP por enemigo hasta gastarla. Si cierras sesión aquí, también se acumula."]
 					or L["Aquí juntas XP descansada poco a poco (más si cierras sesión aquí): luego ganas el doble por enemigo hasta gastarla."],
 			})
 		end)

@@ -229,7 +229,7 @@ local function alAcabar(ok, si)
 	trabajo = nil
 	if ok and si then
 		Da.Misiones()
-		if M.Cocina and M.Cocina.AlArmarDatos then pcall(M.Cocina.AlArmarDatos) end
+		if M.Cocina and M.Cocina.AlArmarDatos then N.Intentar("pesca.cocina.AlArmarDatos", M.Cocina.AlArmarDatos) end
 		N.Emitir("ALFA_PESCA_DATOS")
 	end
 end
@@ -247,7 +247,7 @@ function Da.Armar()
 	if trabajo then
 		trabajo:Terminar()
 	else
-		local ok, si = N.LlamarProtegido(armar)
+		local ok, si = N.Intentar("pesca.datosAlfa", armar) -- (2.0.0: LlamarProtegido no devuelve nada: no avisaba a nadie)
 		alAcabar(ok, si)
 	end
 	return listo

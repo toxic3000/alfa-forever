@@ -412,6 +412,8 @@ local function construir(view)
 	for _, g in ipairs(GRUPOS) do
 		local ga = t:AgregarBloque(K.GrupoAjustes(t.Extra, { titulo = g.titulo }))
 		ga.filasDe = {}
+		-- 2.0.0 (9): el buscador de ajustes abre el grupo antes de llevarte a la fila (UI/Options.lua, O.IrAlAjuste)
+		ga.alfaDesplegar = function() M.AbrirGrupo(g.k, true) end
 		for _, f in ipairs(g.filas) do ga.filasDe[#ga.filasDe + 1] = { f = f, fila = fila(ga, f) } end
 		ui.grupos[#ui.grupos + 1] = { g = g, ga = ga }
 	end

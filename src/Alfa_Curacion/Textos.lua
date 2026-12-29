@@ -27,7 +27,6 @@ M.EN = {
 	-- Hechizo nuevo
 	["%s: %s (antes %s)"] = "%s: %s (was %s)",
 	["%s: %s"] = "%s: %s",
-	["Aprendiste un hechizo que le queda mejor a tus clics:"] = "You learned a spell that fits your clicks better:",
 	["Hechizo nuevo para tus clics de Curación. Ábrelo en /alfa curacion."] = "New spell for your Healing clicks. Open /alfa curacion.",
 	["¿Usar tu hechizo nuevo?"] = "Use your new spell?",
 	["Usarlo"] = "Use it",
@@ -35,7 +34,6 @@ M.EN = {
 
 	-- Clic para lanzar de Blizzard
 	["Sal de combate y vuelve a intentarlo."] = "Leave combat and try again.",
-	["Este cliente no deja copiar tu mapa solo: se abrió la ventana de clic para lanzar de Blizzard para que lo armes ahí."] = "This client can't copy your map by itself: Blizzard's click casting window opened so you can set it up there.",
 	["Este cliente no tiene el clic para lanzar de Blizzard. Tus clics funcionan en los marcos de Alfa."] = "This client has no Blizzard click casting. Your clicks work on Alfa's frames.",
 	["Tu mapa del ratón está vacío: elige algo en una ranura primero."] = "Your mouse map is empty: pick something for a slot first.",
 	["Listo: tu mapa también funciona en los marcos de Blizzard."] = "Done: your map also works on Blizzard's frames.",
@@ -58,7 +56,6 @@ M.EN = {
 	["Los marcos se mueven fuera de combate."] = "Frames can be moved out of combat.",
 	["Curación: arrastra para mover"] = "Healing: drag to move",
 	["Marco de prueba"] = "Test frame",
-	["Arrastra para mover tus marcos. Cambia el tamaño y las columnas en «Grupo y curación»."] = "Drag to move your frames. Change their size and columns in Group & healing.",
 	["El modo prueba se usa fuera de combate."] = "Test mode works out of combat.",
 	["Prueba con %d: arrastra para mover"] = "Test with %d: drag to move",
 
@@ -70,11 +67,8 @@ M.EN = {
 	["Banda de %d"] = "Raid of %d",
 	["Grupo de %d"] = "Party of %d",
 	["Sin grupo"] = "No group",
-	["Los marcos de Curación están apagados"] = "Healing frames are off",
-	["Enciéndelos abajo, en Marcos, para ver a tu grupo con su vida y curar con un clic."] = "Turn them on below, under Frames, to see your group's health and heal with one click.",
 	["Apagados"] = "Off",
 	["Modo prueba"] = "Test mode",
-	["Así se verán tus marcos. Arrástralos para moverlos y cambia su tamaño abajo. Pulsa Listo cuando termines."] = "This is how your frames will look. Drag them to move them and change their size below. Press Done when you finish.",
 	["Prueba"] = "Test",
 	["Pasa el ratón sobre un compañero y haz clic: el izquierdo %s y el derecho %s."] = "Hover a group member and click: left %s and right %s.",
 	["Estás en combate: lo que cambies se aplica al salir."] = "You're in combat: changes apply when you leave it.",
@@ -90,7 +84,6 @@ M.EN = {
 	-- Página: tu ratón
 	["Hechizo desconocido"] = "Unknown spell",
 	["Hechizo del preajuste"] = "Spell from the preset",
-	["Hechizo elegido por ti"] = "Spell you picked",
 	["Seleccionar objetivo"] = "Target",
 	["Lo marca como tu objetivo"] = "Makes them your target",
 	["Menú del jugador"] = "Player menu",
@@ -99,10 +92,8 @@ M.EN = {
 	["Clic para elegir"] = "Click to choose",
 	["Clic: elegir qué hace."] = "Click: choose what it does.",
 	["Clic derecho: dejarla sin acción."] = "Right-click: leave it empty.",
-	["Tu libro no tiene hechizos para aliados"] = "Your spellbook has no spells for allies",
 	["Tu ratón"] = "Your mouse",
 	["Clic en una casilla para elegir qué hace sobre el compañero bajo tu ratón; clic derecho la deja sin acción. Los cambios se aplican fuera de combate."] = "Click a box to choose what it does to the group member under your mouse; right-click leaves it empty. Changes apply out of combat.",
-	["Ojo: tu clic para lanzar de Blizzard usa %d de estas teclas, y ese manda también aquí. Para igualarlos, usa «Usar también en los marcos de Blizzard»."] = "Heads up: Blizzard's click casting uses %d of these clicks, and it wins here too. To match them, use \"Also use on Blizzard's frames\".",
 
 	-- Página: preajustes
 	["El izquierdo selecciona y el derecho abre el menú. Tú eliges el resto."] = "Left targets and right opens the menu. You pick the rest.",
@@ -132,24 +123,19 @@ M.EN = {
 	["Ocultar los marcos de grupo de Blizzard"] = "Hide Blizzard's group frames",
 	["Para no ver dos veces a tu grupo. Se cambia fuera de combate."] = "So you don't see your group twice. Changes out of combat.",
 	["Ancho"] = "Width",
-	["Lo ancho de cada compañero."] = "How wide each member is.",
 	["Alto"] = "Height",
-	["Lo alto de cada compañero."] = "How tall each member is.",
 	["Compañeros por columna"] = "Members per column",
 	["Cuántos van en cada columna (o fila) antes de empezar otra. 5 es un grupo por columna."] = "How many go in each column (or row) before starting another. 5 is one party per column.",
 	["Crecen hacia"] = "Grow toward",
 	["Abajo"] = "Down",
 	["La derecha"] = "The right",
-	["Hacia dónde se acomodan tus compañeros."] = "Which way your group members are laid out.",
 	["Orden"] = "Order",
 	["Por grupo"] = "By group",
 	["Por rol"] = "By role",
 	["Por clase"] = "By class",
 	["Por nombre"] = "By name",
-	["En qué orden aparecen."] = "The order they appear in.",
 	["Qué muestran"] = "What they show",
 	["Color de clase"] = "Class color",
-	["La barra de vida con el color de la clase de cada uno. Apagado: barra verde y el nombre con su color."] = "The health bar in each member's class color. Off: a green bar and the name in their color.",
 	["Curas que van llegando"] = "Incoming heals",
 	["Una franja verde clara muestra las curas que ya vienen en camino."] = "A light green strip shows heals already on their way.",
 	["Amenaza"] = "Threat",
@@ -172,7 +158,6 @@ M.EN = {
 	["Marcos de grupo y banda para curar con un clic, con preajustes por clase."] = "Party and raid frames to heal with one click, with presets for each class.",
 	["Marcos de Curación encendidos."] = "Healing frames on.",
 	["Marcos de Curación apagados."] = "Healing frames off.",
-	["abre Curación (también: prueba, prueba20, mover, listo, blizzard, on, off, reiniciar)"] = "opens Healing (also: prueba, prueba20, mover, listo, blizzard, on, off, reiniciar)",
 	-- Curación 1.0 (Kit y asistente)
 	["lanza %s"] = "casts %s",
 	["Tus marcos de curación están apagados"] = "Your healing frames are off",
@@ -214,7 +199,6 @@ M.EN = {
 	["Tus marcos están listos"] = "Your frames are ready",
 	["Pasa el ratón sobre un compañero y cúralo con un clic."] = "Hover over a teammate and heal them with a click.",
 	["Arrastra para mover tus marcos. Haz clic (con o sin Mayús, Ctrl o Alt) para ver qué lanzaría."] = "Drag to move your frames. Click (with or without Shift, Ctrl or Alt) to see what it would cast.",
-	["abre Curación (también: asistente, prueba, prueba20, mover, listo, blizzard, on, off, reiniciar)"] = "opens Healing (also: asistente, prueba, prueba20, mover, listo, blizzard, on, off, reiniciar)",
 
 	-- 1.3.0: curar y seleccionar, tus clics, perjuicios, buffs, tanque, maná y banda por grupos
 	["Curas"] = "Heals",
@@ -257,7 +241,6 @@ M.EN = {
 	["¿Cómo le quito un veneno o una maldición a alguien?"] = "How do I remove a poison or a curse from someone?",
 	["Si tu clase lo puede quitar, su marco se pinta del color del perjuicio y sale su ícono. Pasa el ratón y te digo con qué clic se quita; si ninguno lo hace, elígelo en «Tus clics»."] = "If your class can remove it, their frame takes the debuff's color and its icon shows. Hover and I'll tell you which click removes it; if none does, choose one in «Your clicks».",
 	["¿Qué es el punto azul en mis marcos?"] = "What is the blue dot on my frames?",
-	["Que a ese compañero le falta el buff de tu clase. Pasa el ratón sobre su marco: te digo con qué clic se lo das."] = "That teammate is missing your class buff. Hover over their frame: I'll tell you which click gives it.",
 	["Tus clics:"] = "Your clicks:",
 	["Al curar con un clic, ese compañero queda seleccionado para tus otros poderes."] = "When you heal with a click, that teammate stays targeted for your other powers.",
 	-- 1.3.2
@@ -308,7 +291,6 @@ M.EN = {
 	["Una barra delgada bajo la vida con el maná, la furia o la energía de cada uno, en su color."] = "A thin bar under the health with each one's mana, rage or energy, in its colour.",
 	-- 1.3.7 (tercera vuelta): Peligro.lua
 	["En peligro"] = "In danger",
-	["Un velo rojo respira sobre la barra de quien baja del 35 % de vida, para verlo a la primera."] = "A breathing red veil over the bar of anyone below 35 % health, so you spot them right away.",
 	-- 1.3.8: el color de los marcos (Color.lua) y el borde de «En peligro»
 	["Un borde rojo suave respira alrededor de quien baja del 35 % de vida, para verlo a la primera."] = "A soft red border breathes around anyone below 35 % health, so you spot them right away.",
 	["Color de los marcos"] = "Frame colour",
@@ -325,7 +307,6 @@ M.EN = {
 	["Normal [color]"] = "Normal",
 	["Vivo [color]"] = "Vivid",
 	["Así se ven"] = "How they look",
-	["Llena, a media y baja (con el borde de «En peligro»)."] = "Full, half and low (with the «In danger» border).",
 	["Una línea roja arriba avisa cuando un enemigo va por ese compañero; si no es el tanque, su marco brilla en naranja por fuera."] = "A red line on top warns when an enemy is going after that member; if they're not the tank, their frame glows orange around the edge.",
 	-- 1.3.9 (módulos)
 	["Así hace cada botón de tu ratón sobre el compañero que tienes debajo."] = "This is what each mouse button does on the party member under your cursor.",

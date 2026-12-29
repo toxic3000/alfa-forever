@@ -470,7 +470,7 @@ end
 
 -- 1.4.3 (70): todo logro (tuyo o de la manada) queda en «La manada esta semana».
 local function anotar(tipo, quien, dato, tuyo)
-	if M.Semana and M.Semana.Anotar then pcall(M.Semana.Anotar, tipo, quien, dato, tuyo) end
+	if M.Semana and M.Semana.Anotar then N.Intentar("manada.semana.Anotar", M.Semana.Anotar, tipo, quien, dato, tuyo) end
 end
 Lo.Anotar = anotar
 

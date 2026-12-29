@@ -4,7 +4,6 @@ local _, M = ...
 M.EN = {
 	-- 1.5.1 (mapa): servicios, pasos que siguen, «Seguirme» y la última vista
 	["Seguirme"] = "Follow me",
-	["El mapa va tras de ti mientras caminas. Se apaga solo al arrastrar el mapa."] = "The map follows you as you walk. It turns off by itself when you drag the map.",
 	["Buzón"] = "Mailbox",
 	["Banco"] = "Bank",
 	["Casa de subastas"] = "Auction house",
@@ -26,7 +25,6 @@ M.EN = {
 	["Avisar al pasar cerca de un vuelo que no conoces"] = "Tell me when I pass near a flight path I don't know",
 	-- 1.3.8 (mundo): Toma el grifo, peligros del camino, misiones por color, la pausa, Lya y tu hora, festejos, busco grupo, la ficha y compartir
 	["Misiones por color"] = "Quests by color",
-	["Quien te da misiones en tu zona que ya puedes tomar: verde fácil, amarillo buena, naranja difícil y rojo peligrosa para tu nivel. Se arman al abrir el mapa de Alfa."] = "Quest givers in your zone you can take now: green easy, yellow good, orange hard and red dangerous for your level. Built when you open Alfa's map.",
 	["Fácil"] = "Easy",
 	["Buena para ti"] = "Good for you",
 	["Difícil"] = "Hard",
@@ -154,7 +152,6 @@ M.EN = {
 	["Posadas"] = "Inns",
 	["Posaderos; se marca el de tu piedra de hogar."] = "Innkeepers; your Hearthstone's is marked.",
 	["Servicios"] = "Services",
-	["Buzones, entrenadores, banco, subasta, reparar…"] = "Mailboxes, trainers, bank, auction house, repairs...",
 	["Iconos de viaje en el minimapa"] = "Travel icons on the minimap",
 	["Vuelos, barcos y posadas también en el minimapa."] = "Flights, boats and inns on the minimap too.",
 	["Servicios en el minimapa"] = "Services on the minimap",
@@ -191,7 +188,6 @@ M.EN = {
 	["Azeroth"] = "Azeroth",
 	["Ajustes del mapa"] = "Map settings",
 	-- 1.3.6
-	["El estilo del mapa (terreno como el minimapa, o el arte clásico) y la página Mundo, con todas las opciones del mapa."] = "The map style (terrain like the minimap, or the classic art) and the World page, with all the map options.",
 	-- 1.3.6
 	["Más opciones en la página Mundo"] = "More options on the World page",
 	-- 1.5.0: el estilo terreno volvió (los mosaicos del minimapa, como en la 1.4.6)
@@ -201,10 +197,7 @@ M.EN = {
 	["Este cliente no carga los mosaicos del minimapa: se ve el arte pintado."] = "This client does not load the minimap tiles: the painted art is shown.",
 	["Terreno: al acercarte se ve el suelo real del minimapa, con sus montañas, ríos y tonos. Clásico: solo el mapa pintado del juego."] = "Terrain: zooming in shows the minimap's real ground, with its mountains, rivers and tones. Classic: only the game's painted map.",
 	["Llévame a… (vuelo, posada, banco)"] = "Take me to... (flight, inn, bank)",
-	["Abre el mapa del juego en esta misma zona. En combate el mapa del juego no se abre desde Alfa."] = "Opens the game's map on this same zone. In combat the game's map does not open from Alfa.",
-	["Deja solo lo esencial: tú, tu grupo, tus marcadores y el siguiente paso de la guía."] = "Leaves only the essentials: you, your group, your markers and the guide's next step.",
 	["Elige qué se ve en el mapa: guía, misiones, raros, viajes, zonas y lo que agregan otros módulos."] = "Choose what the map shows: guide, quests, rares, travel, zones and what other modules add.",
-	["Tu lista: síguelos con la flecha, compártelos con el grupo, cámbialos o bórralos."] = "Your list: follow them with the arrow, share them with your group, change or delete them.",
 	["Centrar en mí"] = "Center on me",
 	["Aquí el juego no da tu posición (por ejemplo, dentro de una mazmorra)."] = "The game gives no position here (inside a dungeon, for example).",
 	["Este cliente no da el arte del mapa"] = "This client gives no map art",
@@ -504,6 +497,7 @@ M.EN["Caíste aquí el %s."] = "You fell here on %s."
 M.EN["Aquí caíste %d veces esta semana."] = "You fell here %d times this week."
 M.EN["Esta semana has caído aquí %d veces."] = "You have fallen here %d times this week."
 M.EN["Aquí te atoraste"] = "You got stuck here"
+M.EN["Ya te pasó en dos días distintos: la flecha lo rodea."] = "This has happened on two different days: the arrow goes around it."
 M.EN["La flecha lo rodea %d min más."] = "The arrow goes around it for %d more min."
 M.EN["Clic: ya puedo pasar, que la flecha lo use otra vez."] = "Click: I can pass now, let the arrow use it again."
 M.EN["Tramos abiertos"] = "Paths reopened"
@@ -513,3 +507,6 @@ M.EN["Capas de Alfa en el mapa del juego"] = "Alfa layers on the game's map"
 -- 1.8.3 (23): el mapa, con lo que se usa
 M.EN["Más"] = "More"
 M.EN["Modo limpio, tus marcadores, seguirme, el mapa del juego y el estilo del mapa."] = "Clean mode, your markers, follow me, the game map and the map style."
+
+-- 2.0.0 (los primeros niveles, de la mano): Alfa_Nucleo/Lecciones.lua
+M.EN["A %d yd está %s. Háblale una vez y lo aprendes: entre los maestros de vuelo que conozcas viajas volando por unas monedas, sin caminar."] = "%d yd away is %s. Talk to them once and you learn it: you can fly between the flight masters you know for a few coins, no walking."

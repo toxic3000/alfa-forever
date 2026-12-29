@@ -214,13 +214,11 @@ M.EN = {
 	["Consejos: pocos"] = "Tips: few",
 	["Consejos: solo importantes"] = "Tips: important only",
 	["Bloquear posición"] = "Lock position",
-	["Desbloquear posición"] = "Unlock position",
 	["Volver a mostrar los consejos vistos"] = "Show seen tips again",
 	["Ajustes de Lya"] = "Lya settings",
 	["Ocultar a Lya"] = "Hide Lya",
 
 	-- Botones de sus consejos
-	["La búsqueda de lugares cercanos no está disponible."] = "Nearby search is not available.",
 	["Llévame a reparar"] = "Take me to repair",
 	["Abrir bolsas"] = "Open bags",
 	["Abre tus bolsas con tu tecla (%s)."] = "Open your bags with your key (%s).",
@@ -251,7 +249,6 @@ M.EN = {
 	["Lya vuelve a contarte sus consejos desde el principio."] = "Lya will tell you her tips again from the start.",
 	["Lya volvió. Dale clic cuando quieras un consejo."] = "Lya is back. Click her whenever you want a tip.",
 	["Lya se fue a descansar. Vuelve con /alfa lya."] = "Lya went to rest. Bring her back with /alfa lya.",
-	["muestra u oculta a Lya, tu loba compañera (también: consejo, dato, historias, ajustes)"] = "shows or hides Lya, your she-wolf companion (also: consejo, dato, historias, ajustes)",
 	["lo mismo que /alfa lya"] = "same as /alfa lya",
 
 	-- Página
@@ -1348,7 +1345,6 @@ M.EN = {
 	["Todo lo de Alfa, explicado por Lya y a un clic"] = "Everything in Alfa, explained by Lya and one click away",
 	["Todo lo que hay en Alfa"] = "Everything in Alfa",
 	["Tu equipo está por romperse"] = "Your gear is about to break",
-	["muestra u oculta a Lya, tu loba compañera (también: ayuda, consejo, dato, historias, ajustes)"] = "shows or hides Lya, your wolf companion (also: help, tip, fact, stories, settings)",
 	["¡Hay algo nuevo en Alfa: %s! ¿Te lo enseño?"] = "There's something new in Alfa: %s! Want me to show you?",
 	["¿En qué te ayudo?"] = "How can I help?",
 	["¿Qué buscas? Escribe una palabra"] = "What are you looking for? Type a word",
@@ -1358,7 +1354,6 @@ M.EN = {
 	["¿Por dónde empiezo?"] = "Where do I start?",
 	["Abre Inicio: ahí sigues tu guía con un clic, o marcas qué quieres hacer y la flecha te lleva."] = "Open Home: follow your guide with one click, or check what you want to do and the arrow takes you.",
 	["¿Cómo sigo una guía para subir de nivel?"] = "How do I follow a levelling guide?",
-	["En Ruta eliges a dónde ir y yo te armo el camino. La flecha te lleva paso a paso y el rastrador te dice qué toca."] = "In Route you choose where to go and I build the path. The arrow takes you step by step and the tracker tells you what's next.",
 	["Tengo muchas misiones a medias, ¿qué hago?"] = "I have lots of half-done quests, what do I do?",
 	["Pide «Terminar mis misiones» en Misiones: te llevo a terminar las que llevas y luego a entregarlas, en el mejor orden."] = "Ask for “Finish my quests” in Quests: I'll take you to finish the ones you have and then turn them in, in the best order.",
 	["¿Dónde consigo un objeto o encuentro a alguien?"] = "Where do I get an item or find someone?",
@@ -1390,7 +1385,6 @@ M.EN = {
 	["¿Quién eres, Lya?"] = "Who are you, Lya?",
 	["Soy Lya, la loba de confianza del Alfa. Te acompaño, te cuento el lore de cada lugar y te ayudo con todo lo de Alfa. Y me encantan las salchichas."] = "I'm Lya, the Alpha's trusted wolf. I keep you company, tell you the lore of each place and help you with everything in Alfa. And I love sausages.",
 	["¿Cómo abro Alfa?"] = "How do I open Alfa?",
-	["Con /alfa, con el lobo del minimapa o dándome clic derecho. Para hablar conmigo de todo esto: /alfa ayuda."] = "With /alfa, the wolf on the minimap, or by right-clicking me. To talk to me about all this: /alfa ayuda.",
 	-- 1.2.5: tu día de caza, festejos y más preguntas
 	[" y "] = " and ",
 	["%d h %d min"] = "%d h %d min",
@@ -1414,7 +1408,6 @@ M.EN = {
 	["La última vez cazamos %s"] = "Last time we hunted %s",
 	["Tu día de caza"] = "Your hunting day",
 	["Un aullido corto cada vez que entregas una misión. Viene apagado."] = "A short howl every time you turn in a quest. Off by default.",
-	["muestra u oculta a Lya, tu loba compañera (también: ayuda, dia, consejo, dato, historias, ajustes)"] = "shows or hides Lya, your wolf companion (also: help, day, tip, fact, stories, settings)",
 	["¡%s subió a nivel %d! Auuuu, felicidades."] = "%s reached level %d! Awoooo, congratulations.",
 	["¡Felicidades por el nivel %d, %s! Auuuu."] = "Congrats on level %d, %s! Awoooo.",
 	["¡Van %d misiones hoy! La manada está orgullosa."] = "%d quests today! The pack is proud.",
@@ -1441,13 +1434,10 @@ M.EN = {
 	["¿Cómo hago que el juego se vea mejor?"] = "How do I make the game look better?",
 	["En Paisaje y gráficos hay un paisaje más bonito con un clic, y cada ajuste gráfico explicado."] = "In Scenery and graphics there's a nicer landscape in one click, and every graphics setting explained.",
 	["¿Cómo me fue hoy?"] = "How did I do today?",
-	["Te llevo la cuenta de tu día de caza: misiones, niveles, oro, raros y el tiempo. Escribe /alfa lya dia y te lo cuento."] = "I keep track of your hunting day: quests, levels, gold, rares and time. Type /alfa lya dia and I'll tell you.",
 	["¿Mi grupo ve cuando completo una misión?"] = "Does my group see when I complete a quest?",
-	["Sí: sale «[Misión] está lista para entregar» y «¡Misión completada!» en el chat del grupo. Solo, te sale a ti."] = "Yes: \"[Quest] is ready to turn in\" and \"Quest complete!\" show in group chat. Solo, they show just for you.",
 	["¿Cómo me entero de raros de la manada?"] = "How do I hear about the pack's rares?",
 	["Cuando un lobo de la manada encuentra un raro, te aviso en qué guarida está y te dejo pedir entrar con un clic."] = "When a pack wolf finds a rare, I tell you which den it's in and let you ask to enter with one click.",
 	["¿Puedo llamarte con una tecla?"] = "Can I call you with a key?",
-	["Sí: en las asignaciones de teclas del juego, en la sección Alfa, ponle una tecla a «Pregúntale a Lya»."] = "Yes: in the game's key bindings, in the Alfa section, give \"Ask Lya\" a key.",
 	["Lya te dice los avisos"] = "Lya tells you the alerts",
 	["Los avisos pequeños de Alfa los dice Lya en su globo, con su botón, en vez de salir arriba. Si está oculta o en combate, salen como siempre."] = "Alfa's small alerts are said by Lya in her bubble, with their button, instead of popping up at the top. If she's hidden or you're in combat, they show as usual.",
 	-- 1.2.6: la letra de Lya
@@ -1466,15 +1456,11 @@ M.EN = {
 	["Lo último que te dije"] = "What I told you last",
 	["Tu mejor día: %d misiones."] = "Your best day: %d quests.",
 	["Tu semana de caza"] = "Your hunting week",
-	["muestra u oculta a Lya, tu loba compañera (también: ayuda, dia, semana, historial, consejo, dato, historias, ajustes)"] = "shows or hides Lya, your wolf companion (also: help, day, week, history, tip, fact, stories, settings)",
 	["¡Nuevo récord: %d misiones en un día! Ni la manada te alcanza."] = "New record: %d quests in a day! Not even the pack can keep up.",
 	["¿Cómo pido ayuda a la manada?"] = "How do I ask the pack for help?",
-	["En La Jauría > Guaridas toca «Llamar a la manada» (o escribe /alfa manada llamar): los lobos de tu zona reciben tu lugar y te aviso quién viene."] = "In La Jauría > Dens tap \"Call the pack\" (or type /alfa manada llamar): the wolves in your zone get your spot and I tell you who's coming.",
 	["¿Qué me dijiste hace rato?"] = "What did you tell me earlier?",
 	["Arriba en esta ventana está lo último que te dije, con sus botones. Para ver los 20 más recientes: /alfa lya historial."] = "At the top of this window is what I told you last, with its buttons. To see the 20 most recent: /alfa lya historial.",
 	["¿Cómo me fue esta semana?"] = "How did I do this week?",
-	["Te llevo la cuenta de tu semana de caza y tu mejor día. Escribe /alfa lya semana y te lo cuento."] = "I keep track of your hunting week and your best day. Type /alfa lya semana and I'll tell you.",
-	["Sí: en las asignaciones de teclas del juego, en la sección Alfa, ponle una tecla a «Pregúntale a Lya» y otra a «Lo que te ofrece Lya», que hace lo de su botón."] = "Yes: in the game's key bindings, in the Alfa section, give \"Ask Lya\" a key and another to \"What Lya offers\", which does what her button does.",
 	-- 1.2.7: mazmorras, su ánimo, la salchicha, antes de irte y el globo compacto (Momentos.lua)
 	["Ver la mazmorra"] = "See the dungeon",
 	["¡Ya estamos en %s! Deja que el tanque jale primero y quédate cerca de quien cura."] = "We're in %s! Let the tank pull first and stay close to your healer.",
@@ -1625,7 +1611,6 @@ M.EN = {
 	["El diario está apagado. Préndelo abajo, en «Lo que Lya nota»."] = "The diary is off. Turn it on below, in \"What Lya notices\".",
 	["Lya apunta aquí tus pasos grandes: tu primera mazmorra, tus niveles, tu primera montura y más."] = "Lya writes your big steps here: your first dungeon, your levels, your first mount and more.",
 	["Que Lya te la cuente"] = "Have Lya tell it",
-	["muestra u oculta a Lya, tu loba compañera (también: ayuda, dia, semana, historia, historial, consejo, dato, historias, ajustes)"] = "shows or hides Lya, your wolf companion (also: help, day, week, story, history, tip, fact, stories, settings)",
 	-- 1.2.9: cuando caes (Muerte.lua)
 	["%d yardas"] = "%d yards",
 	["%d s"] = "%d s",
@@ -2113,7 +2098,6 @@ M.EN["Por último, tu mapa (tecla M): ahí ves tu ruta, tus misiones y tus marca
 M.EN["¡Listo!"] = "Done!"
 M.EN["Siguiente"] = "Next"
 M.EN["Saltar"] = "Skip"
-M.EN["¿Recién empiezas tu aventura? ¿Te enseño lo esencial en un minuto? Son cuatro cositas."] = "Just starting your adventure? Want me to show you the essentials in a minute? Just four little things."
 M.EN["Enséñame"] = "Show me"
 M.EN["Ajustes para el nivel 10"] = "Settings for level 10"
 M.EN["Ya tienes más hechizos."] = "You have more spells now."
@@ -2545,3 +2529,10 @@ M.EN["En Inicio te digo en qué se te va tu hora de juego, con un solo consejo."
 M.EN["En Mis misiones te digo qué mazmorra te conviene ahora y por qué."] = "In My quests I tell you which dungeon suits you now and why."
 M.EN["Mido lo que te deja cada vuelta: experiencia, dinero y tiempo."] = "I measure what each run gives you: experience, money and time."
 M.EN["El Monasterio Escarlata ya sale en sus cuatro partes, cada una con su nivel y sus jefes."] = "The Scarlet Monastery now shows its four parts, each with its level and bosses."
+-- 2.0.0 (9): singulares
+M.EN["Tu mejor día: %d misión."] = "Your best day: %d quest."
+M.EN["Mi mejor día: %d misión"] = "My best day: %d quest"
+-- 2.0.0
+M.EN["Si vuelves tras unos días, en Inicio te digo dónde te quedaste y lo retomas de un clic."] = "If you come back after a few days, in Home I tell you where you left off and you pick it up with one click."
+M.EN["Al llegar al 60 te digo qué sigue: tus accesos, tu equipo y el oro de tu montura épica."] = "When you reach 60 I tell you what's next: your attunements, your gear and the gold for your epic mount."
+M.EN["Si te atoras en el mismo lugar dos días distintos, la flecha lo rodea desde el principio."] = "If you get stuck in the same place on two different days, the arrow goes around it from the start."

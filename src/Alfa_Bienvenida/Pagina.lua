@@ -152,10 +152,10 @@ local function grupos(ui, padre)
 		control = function(fila) return K.Desplegable(fila, { clave = ID .. ".introCada", ancho = 200, opciones = {
 			{ valor = "dia", texto = L["Una vez al día"] }, { valor = "siempre", texto = L["Cada vez que entras"] } } }) end })
 	-- (1.9.1, 41: «Anuncios animados» y «Sonidos de Alfa», arriba)
-	-- 1.3.5: para equipos modestos (Alfa_Nucleo/Reloj.lua, N.Ligero).
+	-- 1.3.5: para equipos modestos (Alfa_Nucleo/Reloj.lua, N.Ligero). 2.0.0: Automático, Siempre o Nunca (Cuadros.lua).
 	sonido:Fila({ titulo = L["Modo ligero"],
-		texto = L["Para computadoras modestas: lo que Alfa revisa en segundo plano va a la mitad de velocidad, Lya se anima más despacio y los anuncios salen como tarjeta, sin animación."],
-		control = function(fila) return K.Interruptor(fila, { clave = "nucleo.ligero" }) end })
+		texto = L["Lo que Alfa revisa en segundo plano va a la mitad de velocidad, Lya se anima más despacio y los anuncios salen como tarjeta. En «Automático» entra solo si tu juego va lento varios minutos (menos de unos 25 cuadros por segundo) y sale solo al recuperarse; un límite de cuadros que tú pusiste no cuenta."],
+		control = function(fila) return K.Desplegable(fila, { clave = "nucleo.ligero", get = N.LigeroModo, set = N.PonerLigeroModo, ancho = 150, opciones = M.OPCIONES_LIGERO() }) end })
 	sonido:Fila({ titulo = L["Escuchar el aullido"], texto = L["Suena ahora, aunque el aullido esté apagado."],
 		control = function(fila) return K.Boton(fila, L["Escuchar"], function() M.Aullar(true) end, { tipo = "secundario", icono = "ic-lobo" }) end })
 	-- 1.3.7: «Sonidos de Alfa» y No molestar (Alfa_Nucleo/Momentos.lua).
@@ -582,6 +582,9 @@ end
 K.AlRepintar(rehacer, true)
 
 -- «¿Qué es esto?»: la tecla que se deja abajo (nucleo.ayudaTecla).
+function M.OPCIONES_LIGERO()
+	return { { valor = "auto", texto = L["Automático"] }, { valor = "siempre", texto = L["Siempre"] }, { valor = "nunca", texto = L["Nunca"] } }
+end
 function M.OPCIONES_AYUDA()
 	return {
 		{ valor = "ALT", texto = L["Alt"] }, { valor = "CTRL", texto = L["Ctrl"] }, { valor = "SHIFT", texto = L["Mayús"] },
@@ -675,8 +678,13 @@ local CONTROLES = {
 		end,
 		search = "safe mode, new features, raid, turn off new, modo seguro, lo nuevo, apagar lo nuevo, banda" },
 	-- 1.3.5
-	{ kind = "toggle", key = "nucleo.ligero", label = L["Modo ligero"],
-		help = L["Para computadoras modestas: lo que Alfa revisa en segundo plano va a la mitad de velocidad, Lya se anima más despacio y los anuncios salen como tarjeta, sin animación."],
+	{ kind = "dropdown", key = "nucleo.ligero", label = L["Modo ligero"], get = N.LigeroModo, set = N.PonerLigeroModo,
+		choices = function()
+			local out = {}
+			for i, o in ipairs(M.OPCIONES_LIGERO()) do out[i] = { value = o.valor, label = o.texto } end
+			return out
+		end,
+		help = L["Lo que Alfa revisa en segundo plano va a la mitad de velocidad, Lya se anima más despacio y los anuncios salen como tarjeta. En «Automático» entra solo si tu juego va lento varios minutos (menos de unos 25 cuadros por segundo) y sale solo al recuperarse; un límite de cuadros que tú pusiste no cuenta."],
 		search = "light mode, low end, performance, fps, lag, slow computer, modo ligero, rendimiento, lento" },
 	-- 1.3.9 (53, 55)
 	{ kind = "toggle", key = ID .. ".primeraVez", label = L["Para qué sirve cada página"],

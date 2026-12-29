@@ -620,7 +620,6 @@ local function girarRosa(cara)
 	end
 	placa.cara = cara
 end
-Bj.GirarRosa = function(cara) if placa then girarRosa(cara) end end
 
 ---------------------------------------------------------------------------
 -- 1.5.7 (P2): la vuelta en la placa: el tiempo, tu récord y tus misiones de aquí.
@@ -1326,7 +1325,7 @@ function Bj.Sonda(motivo, enc)
 	local key = D.MazmorraActual and D.MazmorraActual()
 	if not key then return nil end
 	-- 1.7.2 (35): tu lugar contra el del plano, para /alfa confirmar (Contraste.lua).
-	if M.Contraste then pcall(M.Contraste.Medir, motivo, enc) end
+	if M.Contraste then N.Intentar("mazmorras.contraste.Medir", M.Contraste.Medir, motivo, enc) end
 	local inst = D.MapaDe and D.MapaDe(key)
 	local Md = M.MapaDentro
 	local wx, wy, z, c

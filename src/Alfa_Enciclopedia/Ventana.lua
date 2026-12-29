@@ -1479,6 +1479,8 @@ local function buscarPorPartes(tipo, fn, elegir)
 		if not porPartes(b) then N.Despues(0, paso) return end
 		-- (pintar la lista y armar su primera fila cuesta: no encima de un pedazo largo)
 		local t1 = Cat.Reloj()
+		-- (2.0.0: ni encima del final de una tarea de fondo: los dos juntos eran 17 ms de un cuadro)
+		if M.EnFin() then return M.Luego(entregar) end
 		if t0 and t1 and t1 - t0 >= V.FIN_APARTE then return N.Despues(0, entregar) end
 		entregar()
 	end
@@ -2490,11 +2492,19 @@ end
 
 M.alIndice = function(cual)
 	if not V.Visible() then return end
+	local function ficha()
+		if not V.Visible() then return end
+		-- (con una a medio armar, al acabar se rehace: pudo leer el índice antes de que estuviera)
+		if trabajo and not trabajo.acabado then est.rehacer = true
+		elseif est.ficha and (est.ficha.nota or (est.ficha.faltaIndice and (cual == "misiones" or cual == "objetos"))) then rehacerFichaActual() end
+	end
 	if est.pend and ((cual == "misiones" and est.tipo == "mision") or (cual == "raros" and est.tipo == "raro")
-		or (cual == "origenes" and est.tipo == "objeto") or (cual == "botin" and est.pend == "botin")) then filtrar() end
-	-- (con una a medio armar, al acabar se rehace: pudo leer el índice antes de que estuviera)
-	if trabajo and not trabajo.acabado then est.rehacer = true
-	elseif est.ficha and (est.ficha.nota or (est.ficha.faltaIndice and (cual == "misiones" or cual == "objetos"))) then rehacerFichaActual() end
+		or (cual == "origenes" and est.tipo == "objeto") or (cual == "botin" and est.pend == "botin")) then
+		filtrar()
+		M.Luego(ficha) -- (2.0.0: la ficha, en su propio cuadro)
+	else
+		ficha()
+	end
 end
 
 -- Tus monturas o mascotas cambiaron (aprendiste una, la compraste...).

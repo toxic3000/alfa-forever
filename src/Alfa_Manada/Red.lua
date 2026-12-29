@@ -460,7 +460,6 @@ end
 -- 1.4.8 (R35): cuándo se oyó por última vez a otro lobo (cualquier mensaje
 -- de la Red que se entendió). Al entrar cuenta como recién oído.
 local oidoEn = GetTime and GetTime() or 0
-function R.UltimoOido() return U.Ahora() - oidoEn end
 -- 1.7.9 (80): ¿la manada calla? (SOLO_TRAS sin oír a nadie): sus tareas de la Red duermen (Util.lua, M.Cada).
 function R.Callada() return U.Ahora() - oidoEn >= SOLO_TRAS end
 -- 1.7.7 (13): de qué zona (mapa) llegó, y cuándo. Al entrar no cuenta: nadie se oyó todavía.

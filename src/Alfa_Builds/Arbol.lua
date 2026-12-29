@@ -862,12 +862,6 @@ function T.Disposicion(vivo)
 	return d
 end
 
--- Un nodo de la foto o vivo por id (para resolver sin el árbol vivo).
-function T.NodoFoto(id)
-	local f = foto()
-	return f and f.nodes[id]
-end
-
 -- Sin árbol vivo (pantalla de carga): se resuelve contra la última lectura
 -- guardada para poder dibujar el plan (o, si no hay, con la API clásica).
 function T.VivoDeFoto()

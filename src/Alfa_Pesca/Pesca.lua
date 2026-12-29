@@ -1382,7 +1382,7 @@ function M.InfoHabilidad()
 	if not r then return L["Pesca"], L["Aprende Pesca con un instructor"] end
 	local lineas = {}
 	if r < mx then
-		lineas[#lineas + 1] = format(L["Te faltan %d puntos para el tope de %s (%d)."], mx - r, nombre, mx)
+		lineas[#lineas + 1] = format(mx - r == 1 and L["Te falta %d punto para el tope de %s (%d)."] or L["Te faltan %d puntos para el tope de %s (%d)."], mx - r, nombre, mx)
 	elseif sig then
 		lineas[#lineas + 1] = format(L["Llegaste al tope de %s: aprende %s con un instructor para seguir subiendo."], nombre, sig)
 	else

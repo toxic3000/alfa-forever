@@ -1,18 +1,60 @@
 # Cambios de Alfa
 
-## 2.0.0 — (título) (29/12/2026)
+## 2.0.0 — Redonda (29/12/2026)
 
-(Una línea de qué trae.)
+Casi nada nuevo que aprender: Alfa te acompaña mejor cuando empiezas, cuando vuelves y cuando llegas al 60, y trabaja más ligera.
 
 **Español**
 
-*Arreglos de lo que viste en el juego*
-- 
+*Tu camino*
+- **Al llegar al 60, sigue:** en «Cómo voy», «Ver qué sigue» te enseña los accesos y llaves que te faltan, tu pieza más floja con dónde mejorarla y el oro de tu montura épica, cada uno con su botón. Solo sale lo que el juego confirma, y si no encuentra nada pendiente, te lo dice.
+- **De vuelta tras dos días o más:** el renglón de tu guía en Inicio te dice hace cuánto, en qué zona estabas y qué sigue. «Retomar» empieza por lo que ya tengas listo para entregar.
+- **Personaje nuevo a su medida:** al entrar con otro personaje puedes elegir «El recomendado para tu clase». Antes se guarda cómo tenía Alfa el otro, sin tocar el perfil que ya tuviera, y lo puedes deshacer.
+- **Los primeros niveles:** la primera vez que tienes una misión lista, habilidades nuevas con tu entrenador, una posada, un vuelo cerca o una caída, el mensaje de siempre te explica qué es y qué hacer. Una vez cada una, y ninguna si ya tienes un personaje de nivel 20 o más. Lya ya no te ofrece sus cuatro globos al empezar; siguen en «/alfa lya esencial».
+
+*La flecha*
+- **Un rango cuando tus viajes varían:** «5 a 8 min» en vez de un solo número. Solo en caminatas; si tus viajes se parecen, sigue diciendo uno.
+- **Recuerda dónde te atoras:** si te pasa en el mismo lugar dos días distintos, lo rodea desde el principio. Se olvida a los 30 días, o antes si marcas en el mapa que ya puedes pasar.
+
+*Más ligera*
+- **Modo ligero automático:** si tu juego va por debajo de unos 25 cuadros por segundo durante unos 3 minutos, Alfa trabaja menos sola, y vuelve a lo normal cuando se recupera. Un límite de cuadros que tú pusiste no cuenta. En Estilo y sonido eliges Automático, Siempre o Nunca; si ya lo tenías prendido, queda en Siempre.
+- **Menos memoria al buscar caminos:** casi la mitad en nuestras pruebas, con los mismos caminos.
+- **La Enciclopedia y las guías** reparten su trabajo al abrirse, para evitar saltitos.
+- **«/alfa rendimiento»** te dice en qué se va la memoria de Alfa, como estimado.
+
+*Arreglos*
+- **Inicio** ya no esconde tu XP por hora, tu nivel y tu oro cuando sigues una guía y una ruta a la vez. Con la letra más grande y la meta de la montura a la vista, todavía pueden no caber.
+- **El buscador de ajustes** abre el grupo donde está lo que buscas, en Comodidades, Mundo y Combate.
+- **El editor de planes** le pide al juego los nombres que faltan, sin que abras la Enciclopedia.
+- **Una compra de la subasta** ya no se cuenta varias veces si tienes las bolsas llenas.
+- **La ventana de Pesca** recibe completas sus misiones y su cocina aunque la abras apenas entras.
+- **Textos:** «Te falta 1 nivel» y otros singulares, y ninguna tecla cortada en los íconos de tu rotación.
 
 **English**
 
-*Fixes for what you saw in the game*
-- 
+*Your path*
+- **When you reach 60, it goes on:** in “My progress”, “See what's next” shows you the attunements and keys you're missing, your weakest piece with where to improve it, and the gold for your epic mount, each with its button. Only what the game confirms shows up, and if it finds nothing left to do, it tells you.
+- **Back after two days or more:** your guide's row in Home tells you how long it's been, which zone you were in and what's next. “Pick up” starts with whatever you have ready to turn in.
+- **A new character, made to measure:** when you log in with another character you can choose “The recommended one for your class”. How the other one had Alfa is saved first, without touching any profile it already had, and you can undo it.
+- **The first levels:** the first time you have a quest ready, new abilities at your trainer, an inn, a flight nearby or a death, the usual message explains what it is and what to do. Once each, and none if you already have a character of level 20 or higher. Lya no longer offers her four bubbles when you start; they're still in “/alfa lya esencial”.
+
+*The arrow*
+- **A range when your trips vary:** “5 to 8 min” instead of a single number. Only on walks; if your trips are alike, it still gives you one.
+- **It remembers where you get stuck:** if it happens in the same place on two different days, it goes around it from the start. It forgets after 30 days, or sooner if you mark on the map that you can get through.
+
+*Lighter*
+- **Automatic light mode:** if your game runs below about 25 frames per second for about 3 minutes, Alfa does less by itself, and goes back to normal when it recovers. A frame limit you set doesn't count. In Style and sound you choose Automatic, Always or Never; if you already had it on, it stays on Always.
+- **Less memory when finding paths:** almost half in our tests, with the same paths.
+- **The Encyclopedia and the guides** spread out their work when they open, to avoid small hitches.
+- **“/alfa rendimiento”** tells you where Alfa's memory goes, as an estimate.
+
+*Fixes*
+- **Home** no longer hides your XP per hour, your level and your gold when you follow a guide and a route at once. With the largest text and the mount goal showing, they may still not fit.
+- **The settings search** opens the group where the setting is, in Comforts, World and Combat.
+- **The plan editor** asks the game for the missing names, without you opening the Encyclopedia.
+- **An auction purchase** is no longer counted several times when your bags are full.
+- **The Fishing window** gets all its quests and cooking even if you open it right after logging in.
+- **Texts:** “1 level to go” and other singulars, and no cut-off keys on your rotation icons.
 
 ## 1.9.9 — Tu equipo y tus metas (29/12/2026)
 

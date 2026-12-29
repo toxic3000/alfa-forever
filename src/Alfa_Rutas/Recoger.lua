@@ -11,7 +11,7 @@
 --
 --   Recoger.Ahora()            arma, instala y abre la guía
 --   Recoger.Armar(fn(def | nil, motivo, n))
---   Recoger.Desbloquear(qid)   ídem para una misión
+--   Recoger.Desbloquear(qid)   ídem para una misión -> false si no se puede (ya lo dijo) | true (la está armando)
 
 local ADDON, M = ...
 local L, N = M.L, M.N
@@ -166,16 +166,18 @@ end
 function R.Desbloquear(qid, alTerminar, dice)
 	qid = tonumber(qid)
 	alTerminar = alTerminar or function() end
-	if not qid then return alTerminar(false) end
+	if not qid then alTerminar(false) return false end
 	local ok, motivo = I.CodexListo()
 	if not ok then
 		M.Aviso(L["No armé la guía"], I.TextoMotivo(motivo), { icono = "ic-aviso", tono = "aviso" })
-		return alTerminar(false)
+		alTerminar(false)
+		return false
 	end
 	local des = D.Desbloquear(qid)
 	if des.motivo then
 		M.Aviso(format(L["%s no se puede tomar"], M.Citar(M.TituloMision(qid))), D.Texto(des.motivo, des.info), { icono = "ic-aviso", tono = "aviso" })
-		return alTerminar(false)
+		alTerminar(false)
+		return false
 	end
 	I.Pedir(function(idx)
 		T.Lanzar("desbloquear", function(ceder)
@@ -231,4 +233,5 @@ function R.Desbloquear(qid, alTerminar, dice)
 			end)
 		end)
 	end)
+	return true
 end

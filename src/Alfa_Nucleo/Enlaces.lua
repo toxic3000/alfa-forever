@@ -10,7 +10,6 @@
 --                                                           entero: del color al |r
 --   N.IdDeEnlace(texto[, tipo]) -> id, link, calidad | nil
 --   N.CalidadDeEnlace(link) -> 0..8 | nil                  de IQ<n>, del color o de C_Item
---   N.EnlacesDe(texto[, tipo]) -> { { link, id, calidad }, ... }
 --   N.CambiarEnlaces(texto, fn(link, id)[, tipo]) -> texto  (como gsub: lo que fn devuelva, o el enlace)
 -- Un texto secreto no se lee (da nil o lo deja igual). Nada se le pregunta al servidor: la calidad
 -- de C_Item solo si el juego ya la tiene.
@@ -73,21 +72,6 @@ function N.IdDeEnlace(texto, tipo)
 	local link, id, q = N.Enlace(texto, tipo)
 	if not link then return nil end
 	return id, link, q
-end
-
-function N.EnlacesDe(texto, tipo)
-	local out = {}
-	if type(texto) ~= "string" or secreto(texto) then return out end
-	tipo = type(tipo) == "string" and tipo or "item"
-	local p = 1
-	for _ = 1, 50 do
-		local ini, fin, id = buscar(texto, tipo, p)
-		if not ini then break end
-		local link = sub(texto, ini, fin)
-		out[#out + 1] = { link = link, id = id, calidad = tipo == "item" and N.CalidadDeEnlace(link) or nil }
-		p = fin + 1
-	end
-	return out
 end
 
 function N.CambiarEnlaces(texto, fn, tipo)

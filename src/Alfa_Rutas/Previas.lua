@@ -9,7 +9,8 @@
 -- Sale en cuatro lugares: el aviso, cuando el juego no te deja tomarla; la sugerencia del recuadro, si alguien de tu
 -- grupo lleva una que aún no puedes tomar; «Lo que lleva tu grupo», en Mis misiones; y «Lo que pide antes», en su ficha.
 --
---   Pv.Plan(qid) -> plan | false        arma (o retoma) el plan para llegar a ella, lo sigues y abre su guía
+--   Pv.Plan(qid) -> plan | false, sinDecir, guia (2.0.0: sin plan, pero sí armó la guía de siempre)
+--                                    arma (o retoma) el plan para llegar a ella, lo sigues y abre su guía
 --   Pv.DeLaGuia(id) -> plan | nil       el plan que sigues, si la guía `id` es la suya
 --   Pv.Que(qid) -> "ya" | "faltan" | "nivel" | "no" | "nose", { previas = { qid... }, nivel, texto }
 --   Pv.DelGrupo() -> { { qid, titulo, que, previas, quien, completo } }   lo que lleva tu grupo y tú no (Pagina.lua)
@@ -101,12 +102,12 @@ end
 
 function Pv.Plan(qid)
 	qid = tonumber(qid)
-	if not qid then return false end
+	if not qid then return false, true end
 	local D, Pl = M.Disp, M.Planes
 	if not D.Cargar() then
 		-- 1.7.8 (sin ciclo): solo espera si es por la pelea; sin datos fuera de pelea (el paquete
 		-- falta o no cargó) se volvía a pedir al momento sin fin, con un aviso por vuelta.
-		if not (InCombatLockdown and InCombatLockdown()) then return false end
+		if not (InCombatLockdown and InCombatLockdown()) then return false, true end
 		M.Aviso(L["Espera al final del combate"], L["Alfa busca lo que te falta cuando termines de pelear."], { icono = "ic-info", tono = "neutro" })
 		N.FueraDeCombate("rutas.previas", function() Pv.Plan(qid) end)
 		return false
@@ -114,8 +115,7 @@ function Pv.Plan(qid)
 	local que = D.Faltan(qid)
 	-- (sin nada antes, o sin saberlo, o imposible: la guía de siempre, que lo dice)
 	if que ~= "faltan" and que ~= "nivel" then
-		M.Recoger.Desbloquear(qid)
-		return false
+		return false, false, M.Recoger.Desbloquear(qid)
 	end
 	local des = D.Desbloquear(qid)
 	local lista = metas(qid, des)

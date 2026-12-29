@@ -180,7 +180,7 @@ function Fe.AlTerminarGuia(id)
 	end
 	guiasFestejadas[id] = true
 	N.Intentar("lya.festejos.guia", Fe.Guia, id)
-	if M.Temporada and M.Temporada.Sumar then pcall(M.Temporada.Sumar, "guias", 1) end -- 1.4.0 (11)
+	if M.Temporada and M.Temporada.Sumar then N.Intentar("lya.temporada.Sumar", M.Temporada.Sumar, "guias", 1) end -- 1.4.0 (11)
 	return true
 end
 if N.Escuchar then

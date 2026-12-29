@@ -889,7 +889,7 @@ local function clicBoton(b)
 	-- mensaje (antes «Volver a Combate» a la vista no hacía nada si `actual` ya era nil).
 	if not a then return end
 	-- 1.2.8: hiciste algo con lo que dijo (Aprende.lua no lo cuenta como cerrado).
-	if actual and M.AlActuarGlobo then pcall(M.AlActuarGlobo, actual) end
+	if actual and M.AlActuarGlobo then N.Intentar("lya.alActuarGlobo", M.AlActuarGlobo, actual) end
 	UI.Callar()
 	if type(a.fn) == "function" then K.Llamar(a.fn, f) end
 end
@@ -983,7 +983,7 @@ local function ponerBoton(b, a)
 	K.SeguroDe(b, a)
 	if a and a.seguro then b.alfaTrasClic = function()
 		if actual then
-			if M.AlActuarGlobo then pcall(M.AlActuarGlobo, actual) end
+			if M.AlActuarGlobo then N.Intentar("lya.alActuarGlobo", M.AlActuarGlobo, actual) end
 			UI.Callar()
 		end
 	end end
@@ -1233,7 +1233,7 @@ function UI.Callar(ya)
 		end
 	end
 	-- 1.3.1: lo importante que esperaba su turno (la cola de Cerebro.lua).
-	if habia and M.AlCallarGlobo then pcall(M.AlCallarGlobo) end
+	if habia and M.AlCallarGlobo then N.Intentar("lya.alCallarGlobo", M.AlCallarGlobo) end
 	if K.ActualizarEscPelea then K.ActualizarEscPelea() end -- 1.7.8 (pelea)
 end
 

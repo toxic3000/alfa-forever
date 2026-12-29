@@ -1,17 +1,15 @@
 -- Alfa - Lya: lo esencial en un minuto (1.4.3, 22). toxic3000 / La Jauría. GPL-3.0.
 --
---   Para quien empieza: con un personaje de nivel 1 o 2, después de que Lya
---   se presenta, te ofrece una vez «¿Te enseño lo esencial en un minuto?».
---   Si dices que sí, en cuatro globos cortos (unos 15 s cada uno, con
---   «Siguiente» y «Saltar»): la flecha del lobo, Hoy, ella misma y tu mapa
---   (tecla M). Nada se abre solo; «Abrir Hoy» está en su globo, por si quieres.
+--   Cuatro globos cortos (unos 15 s cada uno, con «Siguiente» y «Saltar»): la flecha del lobo, Inicio, ella misma y tu
+--   mapa (tecla M). Nada se abre solo; «Abrir Inicio» está en su globo, por si quieres.
+--   2.0.0: ya no se ofrece sola. Cuatro globos antes de que nada hiciera falta se olvidaban: cada cosa se explica cuando
+--   pasa, en el mensaje que ya salía (Alfa_Nucleo/Lecciones.lua). Aquí queda para quien la pida.
 --   El recorrido de la ventana de Alfa (Alfa_Bienvenida/Recorrido.lua) es otro:
 --   enseña las partes de la ventana; este, lo de afuera.
---   Con Lya oculta, Hoy lo ofrece en «Para ti ahora» (Inicio/ParaTi.lua).
 --   Por personaje: N.DatosPersonaje("lya").esencial = "visto" | "no".
 --   /alfa lya esencial (cuando quieras) y AlfaLya.Esencial().
 --
---   Es.Ofrecer() -> true si habló   Es.Empezar()   Es.Paso(n)   Es.Pendiente() -> bool
+--   Es.Empezar()   Es.Paso(n)   Es.Pendiente() -> bool
 
 local ADDON, M = ...
 local N = AlfaNucleo
@@ -77,26 +75,8 @@ function Es.Empezar()
 	return Es.Paso(1)
 end
 
-local ofrecido = false -- una vez por sesión
-function Es.Reiniciar() ofrecido = false end -- (para el banco)
-function Es.Ofrecer()
-	if ofrecido or not Es.Pendiente() then return false end
-	local d = datos()
-	if not d.presentada then return false end -- primero se presenta
-	local ok = Ce().Decir({ texto = L["¿Recién empiezas tu aventura? ¿Te enseño lo esencial en un minuto? Son cuatro cositas."],
-		importante = true, cara = "atenta", segundos = 20, lineas = 4, ancho = 340,
-		acciones = { { texto = L["Enséñame"], fn = function() Es.Empezar() end },
-			{ texto = L["Ahora no"], fn = function()
-				datos().esencial = "no"
-				if M.UI then M.UI.Callar() end
-				if M.Avisar then M.Avisar() end
-			end } } })
-	if ok == true or ok == "espera" then ofrecido = true end
-	return ok == true
-end
-
 -- 1.7.2 (50): si la configuración acaba de presentarla (su paso «Te presento a Lya»), no vuelve a decir
--- «¡Hola! Soy Lya» tres segundos después: a quien empieza le ofrece lo esencial y ya (un globo, no dos).
+-- «¡Hola! Soy Lya» tres segundos después.
 if N.Escuchar then
 	N.Escuchar("ALFA_CONFIGURADO", function()
 		if Es.Pendiente() then datos().presentada = true end
@@ -104,5 +84,4 @@ if N.Escuchar then
 end
 
 local Cer = M.Cerebro
-if Cer and Cer.EnLatido then Cer.EnLatido("esencial", function() return Es.Ofrecer() end) end
 if Cer and Cer.Comandos then Cer.Comandos.esencial = function() Es.Empezar() end end

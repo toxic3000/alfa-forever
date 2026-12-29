@@ -10,7 +10,7 @@
 -- Es SetAltArrowKeyMode de la caja (SimpleEditBoxAPI, sin restricciones); las
 -- ventanas de susurro que se abren después también (FCF_OpenTemporaryWindow).
 --
---   Fl.Aplicar() ; Fl.Cajas() -> { caja } ; Fl.Cambiadas() -> { [caja] = true }
+--   Fl.Aplicar() ; Fl.Cajas() -> { caja }
 
 local ADDON, M = ...
 local N, L = M.N, M.L
@@ -43,7 +43,6 @@ function Fl.Aplicar()
 		cambiadas = {}
 	end
 end
-function Fl.Cambiadas() return cambiadas end
 
 local enganchado = false
 M.AlCambiar({ "chatFlechas" }, function()

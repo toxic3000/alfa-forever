@@ -14,7 +14,7 @@
 -- Los consejos de equipo (gear.*) van en Misiones > Recompensas y equipo.
 --
 -- AlfaComodidades (además de lo de Calidad.lua):
---   .Experiencia() -> datos | nil      .ReiniciarExperiencia()    .Descanso() -> { texto, ... }
+--   .Experiencia() -> datos | nil      .Descanso() -> { texto, ... }
 --   .ConsejoMuerte() -> consejo | nil  (Fantasma.lua: el de «¿Cuerpo o ángel?»)
 --   .Vuelo() -> casilla | nil, nombre  (el destino marcado en el mapa de vuelo abierto)
 --   .Oferta() -> { id, link, slot, pct } | nil ; .Ponerla() ; .NoEsta() ; .Cerrar()
@@ -306,7 +306,6 @@ N.AlConectar(function() N.LlamarProtegido(Op.Registrar) end)
 ---------------------------------------------------------------------------
 local C = AlfaComodidades
 C.Experiencia = function() return M.Experiencia.Datos() end
-C.ReiniciarExperiencia = function() M.Experiencia.Reiniciar() end
 C.Descanso = function() return M.Experiencia.Descanso() end
 C.ConsejoMuerte = function() return M.Fantasma.Consejo() end
 C.Vuelo = function()
@@ -321,7 +320,6 @@ C.Ponerla = function() M.Mejoras.Ponerla() end
 C.NoEsta = function() M.Mejoras.NoEsta() end
 C.Cerrar = function() M.Mejoras.Cerrar() end
 C.LineaEquipo = function(enlace) return M.Mejoras.Linea(enlace) end
-C.FlechaEquipo = function(enlace) return M.Mejoras.Flecha(enlace) end
 C.FuenteRaros = function(nombre, fn) M.Botones.FuenteRaros(nombre, fn) end
 C.Botones = function()
 	local Bt = M.Botones
@@ -336,7 +334,6 @@ C.OfertaTecla = function() return M.Botones.OfertaTecla() end -- 1.8.2 (9)
 C.PonerTecla = function(o) return M.Botones.PonerTecla(o) end
 C.RespondioTecla = function(como) return M.Botones.RespondioTecla(como) end
 C.BotonesTenue = function(si) M.Botones.Tenue(si) end
-C.EstadoBotones = function() return M.Botones.Estado() end
 C.EmpiezaAhoraNo = function() return M.Empieza.AhoraNo() end
 C.EmpiezaApartados = function() return M.Empieza.Apartados() end
 C.EmpiezaVolver = function() return M.Empieza.Volver() end

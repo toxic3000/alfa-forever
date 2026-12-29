@@ -17,7 +17,7 @@
 --   Nm.Foto()   Nm.AlVencer(enc)   Nm.Procesar() -> nombres aprendidos
 --   Nm.DelBlanco() -> true si aprendió   Nm.AlSalir() -> nombres aprendidos (y los pedidos)
 -- 1.7.9 (13): el jefe vencido que no se pudo nombrar dentro (saliste justo después, o el cierre aún
--- no lo daba por vencido) ya no se pierde en la pantalla de carga: queda en Nm.PorCompletar() y, al
+-- no lo daba por vencido) ya no se pierde en la pantalla de carga: queda anotado y, al
 -- salir, se completa con su PNJ conocido. Nm.Sonda() -> "si" | "no" | nil, detalle (/alfa confirmar).
 
 local ADDON, M = ...
@@ -99,7 +99,6 @@ local pendientes = {}   -- { { key, enc } } encuentros vencidos que esperan su n
 local porCompletar = {}
 local reintentos = 0    -- lecturas del cierre que aún no daban al jefe por vencido
 Nm.REINTENTOS, Nm.ESPERA_CIERRE = 3, 2
-function Nm.PorCompletar() return porCompletar end
 local function completarLuego(lista)
 	for _, p in ipairs(lista) do
 		if p.key and p.enc then

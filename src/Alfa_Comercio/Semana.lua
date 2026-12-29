@@ -27,7 +27,7 @@ local _, M = ...
 local N = AlfaNucleo
 local L = M.L
 
-local type, ipairs, tonumber, tostring, floor, max, time, format = type, ipairs, tonumber, tostring, math.floor, math.max, time, string.format
+local type, ipairs, pairs, next, tonumber, tostring, floor, max, time, format = type, ipairs, pairs, next, tonumber, tostring, math.floor, math.max, time, string.format
 
 local DIA = 86400
 local GUARDA, MAX = 30 * DIA, 300
@@ -195,6 +195,47 @@ local function avisarDinero(i, tipo, puja, comision, deposito)
 	end
 end
 
+-- 2.0.0: con la bolsa llena, la carta con su objeto se queda en el buzón y la tomas otra vez: contaba dos veces. De lo que
+-- trae objeto (compras y lo que volvió) se recuerda cuántas de las que siguen ahí ya se anotaron; van bajando al salir.
+--   quedan[clave] = { n = ya anotadas que siguen en el buzón, hay = cuántas iguales había }
+local quedan = {}
+local function claveDe(i)
+	local tipo, objeto, puja, _, cantidad = factura(i)
+	if tipo == "buyer" then return "c|" .. tostring(objeto) .. "|" .. puja .. "|" .. cantidad end
+	if tipo then return nil end
+	local que, n = vencida(i)
+	return que and ("x|" .. que .. "|" .. n) or nil
+end
+local function iguales(clave)
+	local f = rawget(_G, "GetInboxNumItems")
+	if type(f) ~= "function" then return nil end
+	local ok, n = pcall(f)
+	n = ok and leer(n) or nil
+	if type(n) ~= "number" then return nil end
+	local k = 0
+	for i = 1, n do if claveDe(i) == clave then k = k + 1 end end
+	return k
+end
+local function salieron()
+	for clave, q in pairs(quedan) do
+		local hay = iguales(clave) or 0
+		if hay < q.hay then q.n = q.n - (q.hay - hay) end
+		q.hay = hay
+		if q.n <= 0 then quedan[clave] = nil end
+	end
+end
+-- ¿Se anota la carta i? (no, si todas las iguales que hay ya se anotaron)
+local function toca(i)
+	local clave = claveDe(i)
+	local hay = clave and iguales(clave)
+	if not hay or hay == 0 then return true end
+	local q = quedan[clave] or { n = 0 }
+	if q.n >= hay then return false end
+	q.n, q.hay = q.n + 1, hay
+	quedan[clave] = q
+	return true
+end
+
 -- Se llama al tomar el dinero o el objeto de la carta i (sinDinero: solo su objeto).
 function M.RevisarCarta(i, sinDinero)
 	if type(i) ~= "number" then return end
@@ -208,6 +249,7 @@ function M.RevisarCarta(i, sinDinero)
 	local firma = tostring(tipo) .. "|" .. tostring(objeto) .. "|" .. tostring(puja) .. "|" .. tostring(cantidad) .. "|" .. tostring(i)
 	if vistas[firma] then return end
 	vistas[firma] = true
+	if tipo ~= "seller" and not toca(i) then return end
 	if tipo == "seller" then
 		M.AnotarMovimiento("v", objeto, cantidad, puja - comision, idDe(objeto))
 	elseif tipo == "buyer" then
@@ -243,6 +285,7 @@ local function olvidarCartas() vistas, avisadas, ronda = {}, {}, ronda + 1 end
 N.Evento("MAIL_SHOW", function() olvidarCartas() cuantas = cuentaCartas() end)
 N.Evento("MAIL_INBOX_UPDATE", function()
 	local n = cuentaCartas()
+	if next(quedan) then salieron() end
 	if n ~= cuantas then olvidarCartas() end
 	cuantas = n
 	mirarCartas()

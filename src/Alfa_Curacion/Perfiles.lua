@@ -124,13 +124,6 @@ function M.RenombrarMapa(id, nombre)
 	return true
 end
 
--- ¿Tus clics de ahora son los del mapa guardado activo? (cambiaste algo a mano)
-function M.MapaActivo()
-	local d = M.Datos()
-	local x = d.mapaActivo and buscar(d.mapaActivo)
-	return x
-end
-
 ---------------------------------------------------------------------------
 -- Al cambiar tus talentos: el mapa de esa rama (si guardaste uno)
 ---------------------------------------------------------------------------

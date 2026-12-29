@@ -80,11 +80,6 @@ function D.MinutosCebo(item)
 	local c = D.Cebos()[tonumber(item) or 0]
 	return type(c) == "table" and tonumber(c.min) or D.CEBO_MINUTOS
 end
--- Lo que suma un cebo a tu Pesca (de la tabla de Pesca si la hay).
-function D.BonoCebo(item)
-	local c = D.Cebos()[tonumber(item) or 0]
-	return type(c) == "table" and tonumber(c.bono) or D.CEBOS[tonumber(item) or 0]
-end
 
 -- La zona de cada tramo de recolección la elige Recolección
 -- (AlfaRecoleccion.Zonas: tu facción, tu nivel, cuántos puntos y su densidad).

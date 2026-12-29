@@ -467,6 +467,7 @@ armar = function(mapa, clave)
 				end
 			end
 			Se.Buscar(o)
+			Se.SoltarBusqueda(o)
 		end
 	end
 	-- (simétrico: lo menor de las dos direcciones)

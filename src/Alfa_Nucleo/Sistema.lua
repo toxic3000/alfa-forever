@@ -52,7 +52,6 @@ local function repartir(_, _, msg, ...)
 		end
 	end
 end
-N.RepartirSistema = function(msg, ...) return repartir(nil, nil, msg, ...) end -- (para el banco)
 
 function N.AlSistema(clave, fn)
 	if type(clave) ~= "string" or type(fn) ~= "function" then return false end
@@ -122,8 +121,6 @@ function N.MoldeSistema(global, archivo, abierto)
 	moldes[llave] = { de = base, p = p }
 	return p or nil
 end
-
-function N.OlvidarMoldes() moldes = {} anotados = {} end -- (para el banco)
 
 ---------------------------------------------------------------------------
 -- La calma social

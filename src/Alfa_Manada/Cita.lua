@@ -27,7 +27,7 @@
 -- Alfa viejo la entiende igual). De la cita de otro lobo puedes pedir
 -- «Recuérdamela» sin decir «Voy» (c.recordar). El recordatorio, 15 min antes,
 -- espera al fin de la pelea si te toca peleando (hasta 10 min después de la hora).
---   Ci.Proponer(qué, cuándo, semanal) ; Ci.Recordarme(llave, si) ; Ci.Semanal(llave, si)
+--   Ci.Proponer(qué, cuándo, semanal) ; Ci.Recordarme(llave, si)
 
 local ADDON, M = ...
 local N = AlfaNucleo
@@ -268,15 +268,6 @@ function Ci.Recordarme(k, si)
 	if not c or c.mia then return false end
 	c.recordar = si ~= false and true or nil
 	if c.recordar then U.Decir(format(L["Te recuerdo «%s» 15 minutos antes."], c.que or "?")) end
-	cambio()
-	return true
-end
-
--- 1.4.3 (61): tu cita, «Cada semana» o una sola vez.
-function Ci.Semanal(k, si)
-	local c = datos().citas[k]
-	if not (c and c.mia) then return false end
-	c.semanal = si ~= false and true or nil
 	cambio()
 	return true
 end

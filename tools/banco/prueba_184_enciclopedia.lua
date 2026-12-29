@@ -84,6 +84,12 @@ PASO("las listas de los filtros de Objetos se arman una vez por catálogo (mejor
   local s1 = Cat.OpcionesSubtipo(2)
   local s2 = Cat.OpcionesSubtipo(2)
   local ms = (os.clock() - t0) * 1000
+  -- (2.0.0: la mejor de cinco; una sola salía en 1,02 y 1,15 ms con la PC ocupada. Volver a recorrer el catálogo son ~20 en todas)
+  for _ = 1, 4 do
+    t0 = os.clock()
+    Cat.OpcionesTipo() Cat.OpcionesRanura() Cat.OpcionesRanura() Cat.OpcionesSubtipo(2) Cat.OpcionesSubtipo(2)
+    ms = math.min(ms, (os.clock() - t0) * 1000)
+  end
   print(string.format("PRUEBA: tipo %d, ranura %d, subtipo de armas %s; tres preguntas repetidas: %.2f ms", #a, #r1, s1 and #s1 or "ninguno", ms))
   REVISA(rawequal(a, b), "la lista de tipos se armó otra vez al preguntar de nuevo")
   REVISA(rawequal(r1, r2), "la lista de ranuras se armó otra vez al preguntar de nuevo")

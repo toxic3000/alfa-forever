@@ -140,7 +140,7 @@ y CMaNGOS; `tools/consejos_fuente.py` comprueba que sean de ese jefe.
 
 - **Consejo por jefe** (`AntesDelJefe.lua`): `Aj.ConsejoJefe(key, jefe, papel)` / `AlfaMazmorras.ConsejoJefe` -> texto, papel (nil = para todos). `jefe` = tabla de `D.Jefes`, id, encuentro, PNJ o nombre. Lo usan el globo de cada pin del mapa (`Md.InfoPin`) y la ayuda de la brújula (`Bj.Ayuda`).
 - **Entrada** (`Brujula.lua`): `Bj.Entrada(mapa)` -> x, y, "datos" (la del plano de Alfa, `Md.PlanoPropio`). El camino punteado empieza en ella.
-- **Aro propio** (`Media/brujula-aro.tga`, `tools/brujula.py`): N/O/S/E son texto del Kit (claves `N [rumbo]`...); con tu rumbo real la rosa gira (`Bj.GirarRosa`).
+- **Aro propio** (`Media/brujula-aro.tga`, `tools/brujula.py`): N/O/S/E son texto del Kit (claves `N [rumbo]`...); con tu rumbo real la rosa gira.
 - **Pisos**: `Bj.HaciaPiso(s, destino)` («sube»/«baja» por `relativeHeightIndex`), botón «Ver ese piso» -> `Md.VerPiso(mapa)` / `Md.Abrir(mapa)`.
 - **Diagnósticos** (`/alfa errores`): `Bj.RevisarTecla()` (la M tomada fuera: se devuelve sola). Puntos de `/alfa confirmar`: `mazmorras.jefesPlano/teclaM/entrada/pisos`.
 - 1.7.0 (M10): `SalasManada.lua`, la entrada y los pasos por el mapa del juego se quitaron (en Forever nunca corren). La sala de cada jefe se aprende en el plano de Alfa al empezar su pelea.

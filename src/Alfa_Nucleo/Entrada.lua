@@ -18,7 +18,6 @@
 --   N.OlvidarAlEntrar(id)      borra uno (sin id: todos)
 --   N.AlEntrarAAvisos() -> n   (1.7.9) lo guardado, también en tus avisos (pestaña «Al entrar»)
 --   A.Fire("ALFA_ALENTRAR")    cuando cambia la lista, y al terminar la entrada
---   N.EntradaTermina() -> GetTime en que termina (math.huge: esperando la intro)
 --   N.PantallaDeCarga() -> bool   (1.5.9) la pantalla de carga sigue puesta
 --   N.TrasPantalla(fn, espera)    fn() cuando lleve `espera` s quitada (ya pasaron: ahora)
 --
@@ -76,8 +75,6 @@ function N.Entrando()
 	if pidiendo > 0 or algoAbierto() then return false end
 	return true
 end
-
-function N.EntradaTermina() return limite end
 
 -- 1.3.7: ¿esto lo pidió el jugador? Un comando de /alfa corriendo, o un
 -- clic que acaba de dar en una ventana de Alfa abierta. Lo

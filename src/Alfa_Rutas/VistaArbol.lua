@@ -24,11 +24,6 @@ local function rehacer() if alCambiarPagina then alCambiarPagina() end end
 
 local function ruta() return M.RutaEditada() end
 
-local function tramoPorUid(r, uid)
-	for i, t in ipairs(r and r.tramos or {}) do if t.uid == uid then return t, i end end
-	return nil
-end
-
 local function cuenta(id)
 	local Cp = N.Cliente
 	return M.num(Cp and Cp.CuantosObjetos and Cp.CuantosObjetos(id, true), 0)

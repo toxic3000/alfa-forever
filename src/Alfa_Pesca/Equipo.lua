@@ -429,13 +429,6 @@ function Eq.MejorEquipo()
 	return cambios
 end
 
--- Lo que suma tu equipo de pesca puesto ahora.
-function Eq.BonoTotal()
-	local total = 0
-	for _, r in ipairs(Eq.RANURAS) do total = total + (Eq.BonoPuesto(r)) end
-	return total
-end
-
 -- El cebo puesto en la caña: segundos que le quedan, o nil.
 function Eq.CeboActivo()
 	if not GetWeaponEnchantInfo then return nil end

@@ -725,7 +725,13 @@ function O.Preparar(fn)
 	if listo then return K.Llamar(fn, true) end
 	if not Base() then return K.Llamar(fn, false) end
 	if armando then
-		if fn then M.Tarea("origenes", nil, fn) end
+		-- (2.0.0: mientras se arma el catálogo la tarea aún no existe: pedirla sin su paso era un error)
+		if fn and M.Corriendo("origenes") then M.Tarea("origenes", nil, fn)
+		elseif fn then
+			M.Cat.Pedir("objeto", function(ok)
+				if ok then O.Preparar(fn) else K.Llamar(fn, false) end
+			end)
+		end
 		return
 	end
 	armando = true
@@ -734,7 +740,7 @@ function O.Preparar(fn)
 		M.Tarea("origenes", paso(), function(bien)
 			listo, armando = bien and true or false, false
 			if M.alIndice then K.Llamar(M.alIndice, "origenes") end
-			if fn then K.Llamar(fn, bien) end
+			if fn then M.Luego(function() K.Llamar(fn, bien) end) end
 		end)
 	end)
 end

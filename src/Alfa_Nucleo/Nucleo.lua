@@ -452,17 +452,6 @@ function N.ReemplazoVisible(clave)
 	return ok and v and true or false
 end
 
--- Dentro de una página propia (construir), dibuja controles estándar del motor
--- (toggle, slider, dropdown, button, binding; los mismos de A.RegisterOptions)
--- desde la altura y. Devuelve la nueva altura. Los controles con `key` leen y
--- guardan "id.clave" en los ajustes, como los de cualquier página del motor.
-function N.FilasDeAjustes(view, controles, y)
-	local O = N.Ventana
-	if not (O and O.Rows) then return y end
-	view.alfaFilas = view.alfaFilas or {}
-	return O.Rows(view, controles, y, view.alfaFilas)
-end
-
 -- Ajustes del módulo, guardados en AlfaDB.settings[id].
 -- 1.4.7 (O10): la ruta "id.clave" se arma una sola vez (antes, un texto nuevo
 -- en cada lectura: N.Get se llama miles de veces por minuto).

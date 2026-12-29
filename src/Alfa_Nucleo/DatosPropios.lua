@@ -50,7 +50,7 @@
 --   AD.Mazmorra(mapa), AD.Mazmorras(), AD.MazmorraDeEncuentro(enc), AD.MazmorraDeArea(area),
 --       AD.EntradaMazmorra(mapa); AD.Pesca(area) (R31); AD.Pool(ref) (C21); AD.ObjetoMundoInfo(id)
 --   Catálogo (paquete aparte Alfa_Datos_Objetos: AD.CargarObjetos, AD.ObjetosListos,
---       AD.MotivoObjetos, AD.ActivarObjetos): AD.Objeto(id), AD.CadaObjeto(fn), AD.CuantosObjetos(),
+--       AD.MotivoObjetos): AD.Objeto(id), AD.CadaObjeto(fn), AD.CuantosObjetos(),
 --       AD.FuentesDe(item), AD.Receta(hechizo), AD.STAT, AD.GRUPO
 -- 1.5.0, oleada 3 (ESQUEMA_OBJETOS 2, las guías de oficio de Alfa): Receta(hechizo) gana
 --       instructor (lo que cobra si la enseña un instructor; nil: no), alAprender (la sabes al
@@ -417,15 +417,6 @@ end
 function AD.MotivoObjetos()
 	if obj.cargado or not obj.motivo then return nil end
 	return obj.motivo
-end
-function AD.ActivarObjetos()
-	local C = rawget(_G, "C_AddOns")
-	local en = (C and C.EnableAddOn) or rawget(_G, "EnableAddOn")
-	if type(en) ~= "function" then return false end
-	local yo = UnitName and UnitName("player")
-	if not (type(yo) == "string" and pcall(en, AD.ADDON_OBJETOS, yo)) then pcall(en, AD.ADDON_OBJETOS) end
-	obj.intentado = false
-	return AD.CargarObjetos()
 end
 
 -- Para el banco y para volver a intentar tras un /reload a medias.
@@ -1080,7 +1071,6 @@ local function rectaDe(C, c, mapa, wx, wy)
 	if R then rectas[k] = R else intentos[k] = (intentos[k] or 0) + 1 end
 	return R
 end
-AD.Rectas = function() return rectas end -- (para el banco)
 
 -- Un punto del mundo en su mapa: uiMapID, x, y (0-100) | nil. Lo decide el juego
 -- (1.5.0: o en el mapa que se le pide, `piso`: el plano de un piso de una mazmorra).
@@ -4153,6 +4143,19 @@ function AD.Comando(resto)
 		N.Imprimir(format(L["Los datos de Alfa ponen a ese PNJ (%d) a %d yardas de ti%s."], id, yd,
 			enMapa and format(L[" (en tu mapa, a %.1f puntos)"], enMapa) or L[" (pero no en tu mapa)"]))
 	end
+end
+
+-- 2.0.0: lo que ocupan los datos, a ojo, en KB (/alfa rendimiento, Inventario.lua). El texto es exacto; lo demás, por
+-- cuántos hay: 40 bytes por casilla con nombre y 16 por número en lista.
+function AD.Pesos()
+	local texto, casillas, numeros = 0, 0, 0
+	for _, bloques in pairs(crudo) do
+		for i = 1, #bloques do texto = texto + #bloques[i] end
+	end
+	for _, n in pairs(nLineas) do casillas, numeros = casillas + n, numeros + n end -- (la línea y su lugar en el anillo)
+	for _, l in pairs(ids) do numeros = numeros + #l end
+	for _, porC in pairs(zonaDe) do for _ in pairs(porC) do casillas = casillas + 1 end end
+	return { texto = texto / 1024, registros = sujeto.peso / 1024, indices = (casillas * 40 + numeros * 16) / 1024 }
 end
 
 if N.Comando then

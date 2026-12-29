@@ -673,7 +673,7 @@ local function lineasMateriales(ctx, d, orden, hechosAntes, reservado)
 			local tok = Ofi.Tok(ctx, "item", id)
 			local partes = {}
 			if faltan > 0 then
-				partes[1] = format(L["%s: te faltan %d de %d"], tok, faltan, necesita)
+				partes[1] = format(faltan == 1 and L["%s: te falta %d de %d"] or L["%s: te faltan %d de %d"], tok, faltan, necesita)
 				faltanL[#faltanL + 1] = { id = id, n = faltan }
 			else
 				partes[1] = format(L["%s: %d, ¡ya los tienes!"], tok, necesita)

@@ -162,12 +162,6 @@ function Pr.distancia(yd)
 	if type(V) == "table" and type(V.Distancia) == "function" then return V.Distancia(yd) end
 	return string.format("%d yd", floor((tonumber(yd) or 0) + 0.5))
 end
--- Los efectos de sonido del juego están prendidos (para el aviso de las
--- misiones de clase, que suena con ellos).
-function Pr.sonidoDelJuego()
-	if not GetCVar then return true end
-	return GetCVar("Sound_EnableAllSound") ~= "0" and GetCVar("Sound_EnableSFX") ~= "0"
-end
 -- Lo guardado de la ventana por personaje (AlfaCharDB.ui: la última página y
 -- su pestaña). crear: arma las tablas si faltan.
 function Pr.estadoVentana(crear)
@@ -2769,7 +2763,7 @@ end
 ---------------------------------------------------------------------------
 -- Las secciones de la ventana principal (docs/INTERFAZ.md, "Secciones").
 -- Cada pagina vive en una seccion por su clave: la de SECCIONES, la que trae
--- su registro (spec.seccion) o la que le asigna O.AsignarSeccion; las demas
+-- su registro (spec.seccion); las demas
 -- (las del motor y cualquier pagina desconocida) van a Ajustes. Thanks (los
 -- mecenas de Polestar) no se muestra en la navegacion.
 ---------------------------------------------------------------------------
@@ -2834,18 +2828,9 @@ function O.PageLabel(p)
 	return T(nombreEn[p.key] or p.label or p.name)
 end
 
--- Put a page (its key) in a section ("hoy", "aventura", "personaje", "mundo",
--- "oficios", "manada", "ajustes"). -> true | false
-function O.AsignarSeccion(pageKey, sectionKey)
-	if type(pageKey) ~= "string" or not porSeccion[sectionKey] then return false end
-	seccionDe[keyOf(pageKey)] = sectionKey
-	if O.RefreshNav then O.RefreshNav() end
-	return true
-end
-
 local function sectionOf(p)
 	if not p then return AJUSTES.key end
-	-- 1.5.9: primero el menú (SECCIONES y AsignarSeccion); luego la que pide el registro de la página.
+	-- 1.5.9: primero el menú (SECCIONES); luego la que pide el registro de la página.
 	if seccionDe[p.key] then return seccionDe[p.key] end
 	if p.seccion and porSeccion[p.seccion] then return p.seccion end
 	return AJUSTES.key
@@ -3589,6 +3574,8 @@ function O.Select(key, tabName, porPartes)
 	if Ar.IconoPagina then Ar.IconoPagina(win, O.IconoDePagina(p)) end
 	Ar.Titulo(win, O.PageLabel(p), T(p.subtitle))
 	lyaHelp(p)
+	-- 2.0.0 (9): el pie, antes de medir la primera página: sin él contaba 52 px de más e Inicio salía cortado al abrir Alfa.
+	if not win.psPieHecho then renderFooter(p) end
 	tf = fase("barra y título", tf, p)
 	local otra = O.page ~= p
 	-- La página ya armada: su alto, dónde la dejaste, el pie y su entrada.

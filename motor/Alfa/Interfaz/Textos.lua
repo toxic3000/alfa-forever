@@ -96,7 +96,6 @@ M.EN = {
 	["Clic: ver tus avisos"] = "Click: see your notices",
 	["clic en el número rojo para verlos"] = "click the red number to see them",
 	["Lo que sigues"] = "What you're following",
-	["Ya sigues 6 guías: clic para ver lo que sigues y quitar alguna"] = "You're following 6 guides: click to see what you're following and remove one",
 
 	-- El menú de Alfa (1.3.2): el mismo en el ícono, la lista de addons y el menú Esc
 	["Volver"] = "Back",
@@ -151,18 +150,10 @@ M.EN = {
 	-- Ajustes > Integraciones > Puntos de ruta (Nav/Journey.lua, parche)
 	["Puntos de ruta"] = "Waypoints",
 	["Otros addons pueden poner puntos de ruta"] = "Let other addons set waypoints",
-	["Los puntos de ruta que ponen otros addons, y el comando /way, apuntan la flecha de Alfa. Un addon que espere los ajustes de otro addon de puntos de ruta puede no funcionar con esto encendido."] = "Waypoints other addons set, and /way, point Alfa's arrow. An addon that expects another waypoint addon's settings may not work with this on.",
 
 	-- Equipo: escalas de estadísticas (Gear/Options.lua, Gear/Pawn.lua, UI/GearScales.lua; parches)
-	["Importa una cadena de escala de estadísticas y usa, renombra, exporta o borra las escalas que tienes."] = "Import a stat scale string, and use, rename, export or delete the scales you have.",
-	["Una flecha verde en cada objeto de tus bolsas que es una mejora para tu especialización."] = "A green arrow on each item in your bags that is an upgrade for your spec.",
 	["Escala de estadísticas"] = "Stat scale",
-	["Pega primero una cadena de escala de estadísticas."] = "Paste a stat scale string first.",
-	["Ese texto es demasiado largo para una cadena de escala."] = "That text is too long for a scale string.",
-	["Eso no es una cadena de escala de estadísticas. Empieza con ( Pawn: v1: \"Nombre\": ..."] = "That is not a stat scale string. It starts with ( Pawn: v1: \"Name\": ...",
 	["Solo se admite la versión 1 de la cadena de escala."] = "Only version 1 of the scale string is supported.",
-	["Esa cadena no trae ninguna estadística que Alfa puntúe."] = "That string has no stat Alfa scores.",
-	["Pega una cadena de escala de estadísticas (Ctrl+V), la que copiaste desde donde la compartieron."] = "Paste a stat scale string (Ctrl+V), the one you copied from where it was shared.",
 	["Ya está seleccionada: cópiala con Ctrl+C (Cmd+C en Mac) y pégala donde importes escalas, o compártela."] = "Selected for you: copy it with Ctrl+C (Cmd+C on a Mac), then paste it wherever you import scales, or share it.",
 	["Todavía no tienes escalas propias. Pega una cadena de escala arriba."] = "No custom scales yet. Paste a scale string above.",
 
@@ -173,7 +164,6 @@ M.EN = {
 	-- Actualizaciones e instalación (UI/UpdateCard.lua, Core/Update.lua, Core/Data.lua; parches)
 	["Actualízalo con la app de CurseForge o con el zip más reciente y luego reinicia el juego."] = "Update it with the CurseForge app or the latest zip, then restart the game or /reload.",
 	["No se conoce ningún Alfa más reciente. La app de CurseForge o la página de versiones lo dicen con seguridad."] = "No newer Alfa is known. The CurseForge app or the releases page say for sure.",
-	["Tu instalación está mezclada o incompleta (%s). Cierra el juego, borra todas las carpetas de Alfa en Interface/AddOns e instala Alfa de nuevo con la app de CurseForge o el zip más reciente (no \"Source code\")."] = "Your install is mixed or incomplete (%s). Close the game, delete every Alfa folder in Interface/AddOns and install Alfa again with the CurseForge app or the latest zip (not \"Source code\").",
 	-- Créditos y licencias (UI/Options.lua, Acerca de)
 	["Créditos y licencias"] = "Credits and licenses",
 	["Alfa lo hace toxic3000 para La Jauría. Es software libre (GPL-3.0) y su código está en github.com/toxic3000/alfa-forever."] = "Alfa is made by toxic3000 for La Jauría. It is free software (GPL-3.0) and its source is at github.com/toxic3000/alfa-forever.",
@@ -194,7 +184,6 @@ M.EN = {
 	["El zepelín a %s ya viene"] = "The zeppelin to %s is coming",
 	["El tranvía a %s ya viene"] = "The tram to %s is coming",
 	["Prepárate: llega en %s"] = "Get ready: it arrives in %s",
-	["¡Tierra a la vista: %s!"] = "Land ahoy: %s!",
 	["La manada desembarca en %s"] = "The pack goes ashore in %s",
 	["¡Ya llegó! Vamos, manada"] = "We're here! Let's go, pack",
 	["Lya olfateó un raro"] = "Lya sniffed out a rare",
@@ -212,7 +201,6 @@ M.EN = {
 	-- 1.2.5: el «?» de cada página
 	["Pregúntale a Lya"] = "Ask Lya",
 	-- 1.2.5: la ayuda del aviso al grupo
-	["Manda al chat del grupo una línea con el enlace de la misión cuando completas sus objetivos, otra cuando está lista para entregar y otra al entregarla; todo el grupo la ve, con o sin Alfa. Apagado, esas líneas solo te salen a ti. Nunca en banda."] = "Sends a line with the quest's link to party chat when you finish its objectives, another when it's ready to turn in and another when you turn it in; the whole party sees it, Alfa or not. Off, those lines show only for you. Never in a raid.",
 	-- 1.2.7: el anuncio animado
 	["¡Tierra a la vista! La manada desembarca en %s"] = "Land ahoy! The pack goes ashore in %s",
 	["Clic: ir de caza"] = "Click: go hunt",
@@ -231,7 +219,6 @@ M.EN = {
 	["Quienes apoyan y construyen Polestar, el motor en el que se basa Alfa."] = "The people who support and build Polestar, the engine Alfa is built on.",
 	["Gracias a quienes apoyan y construyen Polestar, el motor de Alfa"] = "Thank you to everyone who supports and builds Polestar, Alfa's engine",
 	["Polestar es de código abierto:"] = "Polestar is open source:",
-	["Gracias por hacer posible el motor de Alfa."] = "Thank you for making Alfa's engine possible.",
 	-- 1.2.8: Buscar en todo Alfa (UI/Options.lua)
 	["En todo Alfa"] = "Across Alfa",
 	["Lugares"] = "Places",
@@ -265,7 +252,6 @@ M.EN = {
 	["Sube al nivel %d: te falta %d %%"] = "Reach level %d: %d%% to go",
 	["Sube al nivel %d: te faltan %s de experiencia"] = "Reach level %d: %s experience to go",
 	["Sube al nivel"] = "Reach level",
-	["%d (%d%% de la barra)"] = "%d (%d%% of the bar)",
 	-- 1.3.6: la ventana de Alfa y su buscador
 	["Clic: pregúntale a Lya"] = "Click: ask Lya",
 	["Buscar en Alfa"] = "Search Alfa",
@@ -286,7 +272,6 @@ M.EN = {
 	-- 1.3.7e: Planes (Alfa_Rutas/EnCurso.lua, PaginaPlanes.lua) y el tope de 12 guías
 	["Planes"] = "Plans",
 	["sigues %s guías"] = "following %s guides",
-	["%d pestañas más"] = "%d more tabs",
 	["Clic: elegir una"] = "Click: choose one",
 	["Ya sigues %d guías y todas están fijadas: clic para ver tus planes"] = "You're following %d guides and they're all pinned: click to see your plans",
 	-- 1.3.8 (avisos): el mensaje de un viaje en la flecha (Nav/Arrow.lua) y a bordo (Nav/Alerts.lua)
@@ -394,6 +379,8 @@ M.EN["¡El fundador de Alfa está cerca!"] = "Alfa's founder is nearby!"
 M.EN["Saludar"] = "Wave"
 M.EN["La tarjeta no puede seleccionar durante un combate. Usa el botón de raro o su tecla (%s)."] = "The card can't target during a fight: use the rare button or its key (%s)."
 M.EN["La tarjeta no puede seleccionar durante un combate. Usa el botón de raro."] = "The card can't target during a fight: use the rare button."
+M.EN["%d misiones listas: vuelve con quien recibe cada una, el del signo ? amarillo sobre la cabeza"] = "%d quests ready: go back to whoever takes each one, the one with the yellow ? over their head"
+M.EN["%s está lista: vuelve con quien la recibe, el del signo ? amarillo sobre la cabeza"] = "%s is ready: go back to whoever takes it, the one with the yellow ? over their head"
 M.EN["%s está lista para entregar"] = "%s is ready to turn in"
 M.EN["consiguió %s, que inicia %s"] = "looted %s, which starts %s"
 M.EN["Alfa le contó a tu grupo en el chat cómo van tus misiones (Ajustes > Misiones > Grupo, para cambiarlo)."] = "Alfa told your party in chat how your quests are going (Settings > Quests > Group, to change it)."

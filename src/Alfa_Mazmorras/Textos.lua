@@ -30,7 +30,6 @@ M.EN = {
 	["Tu siguiente mazmorra"] = "Your next dungeon",
 	["Estás aquí"] = "You're here",
 	["Mira a sus jefes y sus consejos antes de cada pelea."] = "Check its bosses and their tips before each fight.",
-	["Se abre a nivel %d: te faltan %d niveles. Mientras, sigue tu ruta."] = "It opens at level %d: %d levels to go. Meanwhile, keep to your route.",
 	["mejor a nivel %d"] = "best at level %d",
 	["Terminaste 1 de sus misiones: entrégala y recoge las que siguen."] = "You finished 1 of its quests: hand it in and pick up what follows.",
 	["Terminaste %d de sus misiones: entrégalas y recoge las que siguen."] = "You finished %d of its quests: hand them in and pick up what follows.",
@@ -160,7 +159,6 @@ M.EN = {
 	["Nada de esto le sirve a tu clase"] = "None of this suits your class",
 	["Cambia a «Todo» para ver su botín completo."] = "Switch to \"All\" to see all of its loot.",
 	["Su botín está por descubrir"] = "Its loot is still to discover",
-	["Vence a sus jefes para ver lo que sueltan, o apaga el modo historia en Ajustes."] = "Defeat its bosses to see what they drop, or turn story mode off in Settings.",
 	["No se conoce su botín"] = "Its loot is not known",
 	["Los datos de Alfa no traen botín propio de sus jefes."] = "Alfa's data has no loot of their own for its bosses.",
 	["Niv. %d"] = "Lvl %d",
@@ -220,12 +218,10 @@ M.EN = {
 	["Te llevo a %s"] = "Taking you to %s",
 	["No pude preparar la ruta"] = "I couldn't prepare the route",
 	["Tienes seis guías abiertas: cierra una y vuelve a intentarlo."] = "You have six guides open: close one and try again.",
-	["El diario de mazmorras de Alfa está apagado (Ajustes > Descubrimiento > Mazmorras)."] = "The dungeon journal is turned off (Settings > Discovery > Dungeons).",
 	["Espera a salir de combate."] = "Wait until you're out of combat.",
 	["No se pudo armar la guía (%s)."] = "The guide couldn't be built (%s).",
 	["No conozco la entrada de esta mazmorra"] = "I don't know this dungeon's entrance",
 	["A entregar tus misiones"] = "Off to hand in your quests",
-	["La guía te lleva a quien recibe cada una."] = "The guide takes you to whoever takes each one.",
 	["Nada que entregar todavía"] = "Nothing to hand in yet",
 
 	-- Consejos
@@ -256,7 +252,6 @@ M.EN = {
 	["Préndelo para ver jefes, botín, misiones y consejos de cada mazmorra."] = "Turn it on to see each dungeon's bosses, loot, quests and tips.",
 	["Prenderlo"] = "Turn it on",
 	["Faltan los datos de las mazmorras"] = "The dungeon data is missing",
-	["No se encontró la carpeta Alfa_Codex. Reinstala Alfa completo."] = "The Alfa_Codex folder was not found. Reinstall the whole of Alfa.",
 
 	-- Avisos en el juego
 	["Entraste a %s"] = "You entered %s",
@@ -332,14 +327,12 @@ M.EN = {
 
 	-- Minimapa
 	["Clic: ver su diario en Alfa"] = "Click: see its journal in Alfa",
-	["La entrada de cada mazmorra en el minimapa, en verde las que ya hiciste. El mapa del mundo ya las marca con «Entradas de mazmorras»."] = "Each dungeon's entrance on the minimap, in green the ones you've done. The world map already marks them with \"Dungeon entrances\".",
 	-- 1.2.9: la mazmorra en vivo (EnVivo.lua)
 	["%s: %s"] = "%s: %s",
 	["Jefe"] = "Boss",
 	["Tanqueas"] = "You tank",
 	["Curas"] = "You heal",
 	["Haces daño"] = "You deal damage",
-	["Sin consejos para este jefe: vayan con calma y escuchen al tanque."] = "No tips for this boss: take it slow and listen to the tank.",
 	["Tus misiones aquí"] = "Your quests here",
 	["¿Qué hago contra este jefe?"] = "What do I do against this boss?",
 	["Dentro de una mazmorra, apunta al jefe: arriba te sale una tarjeta con lo que te toca según tu papel y cómo van tus misiones de ahí."] = "Inside a dungeon, target the boss: a card at the top shows what to do for your role and how your quests there are going.",
@@ -399,16 +392,12 @@ M.EN = {
 	["Al apuntar a un jefe (y al entrar a una banda): comida de bufo, frasco o elixir en banda, piedra de salud si hay brujo y tu munición. Un aviso chico, nunca en combate."] = "When you target a boss (and when you enter a raid): buff food, a flask or elixir in raids, a healthstone if there's a warlock, and your ammo. A small notice, never in combat.",
 	-- 1.3.7: el botín de tu grupo
 	["Botín de tu grupo"] = "Your group's loot",
-	["Quién se llevó qué en tus mazmorras y bandas, y con qué tirada. Solo lo ves tú: Alfa no anuncia nada."] = "Who took what in your dungeons and raids, and with what roll. Only you see it: Alfa announces nothing.",
-	["¿Borrar el botín de tu grupo?"] = "Clear your group's loot?",
-	["Se borra la lista de quién se llevó qué. Tu propio botín se queda."] = "The list of who took what is cleared. Your own loot stays.",
 	["Necesidad"] = "Need",
 	["Codicia"] = "Greed",
 	["Desencantar"] = "Disenchant",
 	["Tirada"] = "Roll",
 	["sin tirada"] = "no roll",
 	["Anotar el botín de mi grupo"] = "Keep a log of my group's loot",
-	["Quién se llevó qué y con qué tirada, de lo que el juego ya pone en tu chat. Lo ves en Tu progreso; no se anuncia nada."] = "Who took what and with what roll, from what the game already puts in your chat. You see it in Your progress; nothing is announced.",
 	-- 1.3.8 (oficios y ventana)
 	["Cerrar"] = "Close",
 	["Vuelta %d"] = "Run %d",

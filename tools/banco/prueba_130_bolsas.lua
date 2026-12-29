@@ -340,7 +340,7 @@ step("Conjuntos: guardar, ponerse con un clic y en combate al terminar", functio
   impresos = {}
   Cj.Poner("Pesca")
   local dice = false
-  for _, t in ipairs(impresos) do if t:find("Faltan 1", 1, true) then dice = true end end
+  for _, t in ipairs(impresos) do if t:find("Falta 1 que", 1, true) then dice = true end end -- (2.0.0: en singular)
   check(dice, "no dijo que falta la caña")
   -- Reemplazar y olvidar.
   check(Cj.Guardar("Daño") and #Cj.Lista() == 2, "reemplazar duplicó el conjunto")

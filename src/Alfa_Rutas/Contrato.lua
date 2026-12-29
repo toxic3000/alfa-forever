@@ -121,7 +121,12 @@ end
 function R.EnPlan(qid) return Cr.EnPlan(qid) end
 -- 1.9.1: ¿ya te dije que este objeto lo tienes en el banco? (Bolsas/ParaMisiones.lua no lo repite)
 function R.DijoDelBanco(item) return M.EnBanco ~= nil and M.EnBanco.Dijo(item) or false end
-function R.Desbloquear(qid) M.Previas.Plan(qid) end -- (1.7.1: con su plan, que lleva la cuenta)
+-- (1.7.1: con su plan, que lleva la cuenta) -> false si no arma nada (2.0.0; y true si tampoco dijo por qué)
+function R.Desbloquear(qid)
+	local pl, callado, guia = M.Previas.Plan(qid)
+	if pl or guia then return true end
+	return false, callado
+end
 -- 1.9.6 (4): cuántas misiones pide antes (la cuenta de Previas.lua; Mazmorras separa las de hoy de las de cadena).
 -- -> n (0: ya la puedes tomar) | nil (no se sabe, o no se puede)
 function R.PasosAntes(qid)

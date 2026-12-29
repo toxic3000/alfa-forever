@@ -43,7 +43,9 @@ PASO("T1: la tecla no se sale del ícono", function()
         local f = rawget(_G, "AlfaCombateRotacion")
         if not REVISA(f and f:IsShown() and f.Tecla:IsShown(), "la rotación o su tecla no salen") then return end
         for i, x in ipairs({ { f.Tecla, f.Principal }, { f.Siguientes[1].Tecla, f.Siguientes[1] } }) do
-          if REVISA(x[1]:IsShown(), "sin tecla en el ícono " .. i) then
+          -- (2.0.0: en un ícono de menos de 28 px, la que ni en chico cabe ya no sale; antes salía cortada)
+          if x[2]:GetWidth() >= 28 or x[1]:IsShown() then REVISA(x[1]:IsShown(), "sin tecla en el ícono " .. i) end
+          if x[1]:IsShown() then
             REVISA(x[1]:GetWidth() <= x[2]:GetWidth() and x[1]:GetHeight() <= x[2]:GetHeight()
               and (x[2]:GetWidth() < 28 or not x[1].Texto:IsTruncated()),
               ("%s, letra %s, ícono de %d: la tecla «%s» mide %.0f"):format(k, letra, x[2]:GetWidth(), tostring(x[1].Texto:GetText()), x[1]:GetWidth()))

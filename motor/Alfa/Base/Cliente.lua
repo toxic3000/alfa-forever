@@ -654,7 +654,6 @@ local TIPO_CONTINENTE, TIPO_ZONA = 2, 3 -- Enum.UIMapType
 -- 1.8.4 (extra 3): lo que el juego dice de un mapa (nombre, tipo, padre) no cambia en la sesión: se pregunta una vez por mapa
 -- (la zona, el continente y el nombre lo pedían 1 093 veces en una sesión corta). Solo se guarda si no vino nada en secreto.
 local infoMapas, infoMapaPreguntas = {}, 0
-function Cl.PreguntasInfoMapa() return infoMapaPreguntas end
 local infoMapasF
 local function infoMapa(mapa)
 	local M = C_Map
