@@ -1,5 +1,19 @@
 # Cambios de Alfa
 
+## 1.9.7 — (título) (29/12/2026)
+
+(Una línea de qué trae.)
+
+**Español**
+
+*Arreglos de lo que viste en el juego*
+- 
+
+**English**
+
+*Fixes for what you saw in the game*
+- 
+
 ## 1.9.6 — Mazmorras que convienen (28/12/2026)
 
 Qué mazmorra te conviene hoy, cuánto te deja cada vuelta y el Monasterio Escarlata en sus cuatro partes.
