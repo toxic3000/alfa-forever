@@ -1,5 +1,19 @@
 # Cambios de Alfa
 
+## 1.9.8 — (título) (29/12/2026)
+
+(Una línea de qué trae.)
+
+**Español**
+
+*Arreglos de lo que viste en el juego*
+- 
+
+**English**
+
+*Fixes for what you saw in the game*
+- 
+
 ## 1.9.7 — Caer menos, pegar mejor (29/12/2026)
 
 Saber quién te tumbó y evitar la siguiente, una rotación que también te defiende y, a la mano, lo que llevas y no traes puesto.
