@@ -13,15 +13,24 @@
 -- porqué. «Prepárame» arma un plan de Alfa (Mis planes: ir a quien la da, tomarla,
 -- y al final la entrada) y lo sigue con la flecha; «Entregar», otro igual con
 -- quien recibe cada una.
+-- 1.9.6 (4): «Prepárame» recoge las listas hoy; las que piden otras antes van aparte, con sus pasos (e.cadena).
 --
 --   P.Estado(key) -> e      (en caché hasta que cambie tu registro o tu nivel)
---     e.recoger  = { t, ... }    las que se recogen ahora (t del plan: quest, rec, giver, pre)
+--     e.recoger  = { t, ... }    las que se recogen hoy, sin nada antes (t del plan: quest, rec, giver)
+--     e.cadena   = { { q, pasos, t }, ... }   (1.9.6) las que piden otras antes, con cuántos pasos: «Prepárame» no
+--                                te manda por ellas; cada una arma su plan (P.Cadena, con Rutas/Previas.lua)
 --     e.esperan  = { { q, nivel, previa }, ... }   esperan tu nivel o una previa
 --     e.listas   = n             en tu registro, listas para entregar fuera
 --     e.llevas   = n             de sus misiones en tu registro
+--     e.afuera   = { [qid] = true }   (1.9.6) las listas que se entregan afuera: ya no son motivo para ir
 --     e.lista    = { fila, ... } todas las tuyas, para la pestaña Misiones:
 --        fila = { q, grupo, estado, texto, tono, nivel, llevame = punto | nil, etiqueta }
---        grupo: "recoger" | "registro" | "despues" | "otras" | "hechas"
+--        grupo: "recoger" | "registro" | "cadena" | "despues" | "otras" | "hechas"
+--   P.Cuentan(key) -> { fila, ... }   (1.9.6) las que puedes hacer con tu nivel: las que llevas, las de hoy, las que piden
+--       otras antes y las que empiezan adentro (ni grises, ni cerradas, ni de otra clase, ni de más nivel)
+--   P.PorGris(key) -> n, nivel | nil  (1.9.6) cuántas de esas se quedan grises al llegar a ese nivel (hasta P.ANTES_GRIS arriba)
+--   P.FraseGris(key) -> texto | nil
+--   P.Cadena(qid) -> true si armó el plan con lo que pide antes
 --   P.Frase(e) -> texto      lo que hará «Prepárame», en una o dos frases
 --   P.Preparar(key) -> true  recoge lo que puedes tomar y te lleva a la entrada
 --   P.Entregar(key) -> true  la guía para entregar lo que terminaste
@@ -177,6 +186,17 @@ local function gris(q, nivel)
 end
 P.Gris = gris
 
+-- 1.9.6 (4): los pasos que pide una misión antes de poder tomarla. La cuenta es la de Rutas (Previas.lua: solo las que de
+-- verdad faltan, con lo que ya llevas); sin Rutas, las de su cadena sin entregar. 0 = se toma hoy.
+local function pasosAntes(q)
+	local sin = 0
+	for _, id in ipairs(q.chain or {}) do if not hecha(id) then sin = sin + 1 end end
+	if sin == 0 then return 0 end
+	local R = rawget(_G, "AlfaRuta")
+	local ok, n = N.Intentar("mazmorras.pasosAntes", type(R) == "table" and R.PasosAntes or function() end, q.id)
+	return ok and tonumber(n) or sin
+end
+
 local function planRecoger(key)
 	local plan = { take = {}, waiting = {} }
 	local nivel, lado = D.Nivel(), D.Lado()
@@ -196,7 +216,7 @@ local function planRecoger(key)
 				local g = primera.start
 				local desde = max(q.minLevel or 1, (q.level or 1) - 1)
 				if g and g.map and g.x and g.y then
-					plan.take[#plan.take + 1] = { quest = q, rec = { minLevel = desde }, giver = g, pre = pre }
+					plan.take[#plan.take + 1] = { quest = q, rec = { minLevel = desde }, giver = g, pre = pre, pasos = pasosAntes(q) }
 				elseif (primera.minLevel or 1) > nivel then
 					plan.waiting[#plan.waiting + 1] = { quest = q, level = primera.minLevel, needs = pre[1] }
 				end
@@ -291,7 +311,7 @@ function P.Estado(key)
 	local e = cache[key]
 	if e then return e end
 	P.recalculos = P.recalculos + 1
-	e = { key = key, recoger = {}, esperan = {}, listas = 0, llevas = 0, lista = {}, camino = {} }
+	e = { key = key, recoger = {}, cadena = {}, esperan = {}, listas = 0, llevas = 0, lista = {}, camino = {}, afuera = {} }
 	-- (sin los datos de Alfa todavía no se sabe: no se guarda, se vuelve a ver)
 	if not D.Datos() then return e end
 	local nivel, lado = D.Nivel(), D.Lado()
@@ -317,7 +337,8 @@ function P.Estado(key)
 			e.esperan[#e.esperan + 1] = espera
 			porId[q.id] = { espera = espera }
 		else
-			e.recoger[#e.recoger + 1] = t
+			if (t.pasos or 0) > 0 then e.cadena[#e.cadena + 1] = { q = q, pasos = t.pasos, t = t }
+			else e.recoger[#e.recoger + 1] = t end
 			porId[q.id] = { toma = t }
 			for _, r in ipairs(t.pre or {}) do e.camino[r.id] = q end
 		end
@@ -344,6 +365,7 @@ function P.Estado(key)
 			local h = listas[q.id]
 			if h then
 				e.listas = e.listas + 1
+				e.afuera[q.id] = true
 				f.estado, f.tono, f.orden = L["Lista para entregar"], "exito", 1
 				local quien = h.ender and h.ender.name
 				f.texto = quien and format(L["Entrégala a %s."], quien) or L["Ya puedes entregarla."]
@@ -356,6 +378,12 @@ function P.Estado(key)
 				f.texto = D.TextoObjetivos(q)
 				f.vivo = true -- su texto se lee al momento (P.Texto)
 			end
+		elseif p and p.toma and (p.toma.pasos or 0) > 0 then
+			-- 1.9.6 (4): la que pide otras antes no es «la recoges ahora»: con cuántos pasos y su propio plan.
+			local t = p.toma
+			f.grupo, f.tono, f.orden, f.pasos = "cadena", "aviso", t.pasos, t.pasos
+			f.estado = N.Plural(t.pasos, L["%d paso antes"], L["%d pasos antes"])
+			f.texto = #(t.pre or {}) > 0 and format(L["Antes: %s."], titulos(t.pre)) or L["Antes termina la que ya llevas de su cadena."]
 		elseif p and p.toma then
 			local t = p.toma
 			f.grupo, f.estado, f.tono, f.orden = "recoger", L["La recoges ahora"], "acento", 1
@@ -366,11 +394,10 @@ function P.Estado(key)
 			elseif g and g.name then
 				partes[1] = format(L["Te la da %s."], g.name)
 			end
-			if #(t.pre or {}) > 0 then partes[#partes + 1] = format(L["Antes: %s."], titulos(t.pre)) end
 			f.texto = concat(partes, " ")
 			f.llevame, f.etiqueta = g and g.kind ~= "drop" and g or nil, g and g.name
 		elseif e.camino[q.id] then
-			f.grupo, f.estado, f.tono, f.orden = "recoger", L["En el camino"], "acento", 2
+			f.grupo, f.estado, f.tono, f.orden = "cadena", L["En el camino"], "neutro", 0
 			f.texto = format(L["La haces de paso: abre %s."], citar(e.camino[q.id].title))
 		elseif p and p.espera then
 			local w = p.espera
@@ -429,6 +456,45 @@ function P.Texto(f)
 end
 
 ---------------------------------------------------------------------------
+-- 1.9.6 (5, 6): las que cuentan para ti, y las que están por quedarse grises
+---------------------------------------------------------------------------
+function P.Cuentan(key)
+	local e, out = P.Estado(key), {}
+	for _, f in ipairs(e and e.lista or {}) do
+		local g = f.grupo
+		-- (de «Todavía no» solo las que empiezan adentro: f.orden 2 y 3; las demás esperan tu nivel u otra misión)
+		if g == "registro" or g == "recoger" or g == "cadena" or (g == "despues" and (f.orden == 2 or f.orden == 3) and (f.q.minLevel or 1) <= D.Nivel()) then
+			out[#out + 1] = f
+		end
+	end
+	return out
+end
+
+P.ANTES_GRIS = 2 -- niveles: más lejos que eso no se dice
+function P.PorGris(key)
+	local nivel = D.Nivel()
+	local tope = N.LeerNumero(GetMaxPlayerLevel and GetMaxPlayerLevel()) or 60
+	local filas = P.Cuentan(key)
+	for nv = nivel + 1, math.min(nivel + P.ANTES_GRIS, tope) do
+		local n = 0
+		for _, f in ipairs(filas) do if gris(f.q, nv) and not gris(f.q, nivel) then n = n + 1 end end
+		if n > 0 then return n, nv end
+	end
+	return nil
+end
+function P.FraseGris(key)
+	local n, nv = P.PorGris(key)
+	if not n then return nil end
+	return format(n == 1 and L["%d de sus misiones se queda gris al llegar al nivel %d."] or L["%d de sus misiones se quedan grises al llegar al nivel %d."], n, nv)
+end
+
+function P.Cadena(qid)
+	local R = rawget(_G, "AlfaRuta")
+	if not (type(R) == "table" and type(R.Desbloquear) == "function") then return false end
+	return (N.Intentar("mazmorras.cadena", R.Desbloquear, qid))
+end
+
+---------------------------------------------------------------------------
 -- Lo que hará «Prepárame», en palabras
 ---------------------------------------------------------------------------
 local function cuantas(n, una, varias) return n == 1 and una or format(varias, n) end
@@ -464,6 +530,13 @@ function P.Frase(e)
 			L["Ya llevas %d de sus misiones: te llevo a la entrada."])
 	else
 		partes[1] = L["No hay misiones que puedas tomar ahora: te llevo a la entrada."]
+	end
+	-- 1.9.6 (4): las de cadena, aparte: antes se contaban como recogidas y solo se tomaba la primera de su cadena.
+	local c = #(e.cadena or {})
+	if c == 1 then
+		partes[#partes + 1] = format(L["%s pide %s antes."], citar(e.cadena[1].q.title), N.Plural(e.cadena[1].pasos, L["%d paso"], L["%d pasos"]))
+	elseif c > 1 then
+		partes[#partes + 1] = format(L["Otras %d piden pasos antes: están en Misiones."], c)
 	end
 	local w = frasesEspera(e)
 	if w then partes[#partes + 1] = w end
@@ -618,7 +691,7 @@ function P.Preparar(key)
 		local paradas = agrupar(e.recoger, function(t) return t.giver end)
 		local entrenar = #paradas > 0 and P.Entrenar(paradas[1].punto) or nil
 		if #paradas > 0 and seguirPlan(format(L["Prepárame: %s"], nombre), paradas, final, "accept",
-			function(t) return (t.pre and t.pre[1]) or t.quest end, entrenar) then
+			function(t) return t.quest end, entrenar) then
 			if M.Cotejo and M.Cotejo.Empezar then M.Cotejo.Empezar(key) end
 			local tx = P.Frase(e)
 			if entrenar then tx = tx .. " " .. fraseEntrenar(entrenar) end

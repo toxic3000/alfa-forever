@@ -228,6 +228,12 @@ Ln.PUNTOS = {
 	{ version = "1.9.4", icono = "ic-misiones", modulo = "rutas", texto = "En Mis misiones te tengo lista una tanda: cuánta experiencia da de verdad y cuánto toma.", nivelMax = 59, peso = 7,
 		ver = abrir(function() N.Abrir("questing") end) },
 	{ version = "1.9.4", icono = "ic-bolsas", modulo = "bolsas", texto = "Reviso tu banco y te digo cuánto vale lo que no te hace falta.", peso = 5 },
+	-- 1.9.6: mazmorras que convienen.
+	{ version = "1.9.6", icono = "ic-mazmorra", modulo = "mazmorras", texto = "En Mis misiones te digo qué mazmorra te conviene ahora y por qué.", nivelMin = 13, peso = 7,
+		ver = abrir(function() N.Abrir("questing") end) },
+	{ version = "1.9.6", icono = "ic-reloj", modulo = "mazmorras", texto = "Mido lo que te deja cada vuelta: experiencia, dinero y tiempo.", nivelMin = 13, peso = 6,
+		ver = abrir(function() N.Abrir("mazmorras") end) },
+	{ version = "1.9.6", icono = "ic-mapa", modulo = "mazmorras", texto = "El Monasterio Escarlata ya sale en sus cuatro partes, cada una con su nivel y sus jefes.", nivelMin = 13, peso = 5 },
 	-- 1.9.5: ningún viaje en balde.
 	{ version = "1.9.5", icono = "ic-reloj", modulo = "rutas", texto = "Dime cuánto tiempo tienes y te armo una tanda que cabe en ese rato, con el viaje y todo.", nivelMax = 59, peso = 7,
 		ver = abrir(function() N.Abrir("questing") end) },

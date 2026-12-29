@@ -9,6 +9,7 @@
 ## Category: Alfa
 
 Textos.lua
+Partes.lua
 Datos.lua
 Vuelta.lua
 Avisos.lua
@@ -19,10 +20,12 @@ Vista.lua
 Reemplazos.lua
 Capa.lua
 EnVivo.lua
+Papel.lua
 Cronometro.lua
 Intentos.lua
 Reiniciar.lua
 Resumen.lua
+Rendir.lua
 Consumibles.lua
 BotinGrupo.lua
 Tiradas.lua
@@ -38,6 +41,7 @@ Contraste.lua
 Brujula.lua
 PinJefe.lua
 ParaMi.lua
+Conviene.lua
 AntesDelJefe.lua
 Podio.lua
 Aprender.lua

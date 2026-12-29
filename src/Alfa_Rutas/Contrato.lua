@@ -12,6 +12,7 @@
 --   AlfaRuta.QuitarMision(questID)   fuera de tu plan
 --   AlfaRuta.EnPlan(questID) -> bool
 --   AlfaRuta.Desbloquear(questID)    plan y guía con lo que pide una misión que aún no puedes tomar (Previas.lua)
+--   AlfaRuta.PasosAntes(questID) -> n | nil   cuántas pide antes; 0: ya se puede tomar (1.9.6, Previas.lua)
 --   AlfaRuta.MisionSeguida() -> questID | nil   la misión que elegiste y sigues ahora (Seguida.lua, 1.7.1)
 --   AlfaRuta.FlechaMenu() / AlfaRuta.FlechaGlobo()   el menú y las líneas del globo de la flecha (Flecha.lua, 1.7.1)
 --   AlfaRuta.Disponible(questID) -> ok, texto   si ya se puede tomar y, si no, qué falta ("Disponible a nivel 20")
@@ -121,6 +122,13 @@ function R.EnPlan(qid) return Cr.EnPlan(qid) end
 -- 1.9.1: ¿ya te dije que este objeto lo tienes en el banco? (Bolsas/ParaMisiones.lua no lo repite)
 function R.DijoDelBanco(item) return M.EnBanco ~= nil and M.EnBanco.Dijo(item) or false end
 function R.Desbloquear(qid) M.Previas.Plan(qid) end -- (1.7.1: con su plan, que lleva la cuenta)
+-- 1.9.6 (4): cuántas misiones pide antes (la cuenta de Previas.lua; Mazmorras separa las de hoy de las de cadena).
+-- -> n (0: ya la puedes tomar) | nil (no se sabe, o no se puede)
+function R.PasosAntes(qid)
+	local que, d = M.Previas.Que(qid)
+	if que == "ya" then return 0 end
+	return que == "faltan" and #d.previas or nil
+end
 
 function R.Disponible(qid)
 	local ok, motivo, info = M.Disp.Estado(qid)

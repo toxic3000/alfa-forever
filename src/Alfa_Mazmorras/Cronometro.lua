@@ -195,7 +195,7 @@ function Cr.Estado()
 	local v = Vu and Vu.Actual() or nil
 	local dentro
 	if type(v) == "table" and v.key and instancia() then
-		dentro = { key = v.key, seg = max(0, ahora() - (v.inicio or ahora())) }
+		dentro = { key = v.key, seg = Vu.Tiempo() or 0 }
 	end
 	return { hora = n, limite = Cr.LIMITE, libreEn = libre, dentro = dentro }
 end

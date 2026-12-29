@@ -125,7 +125,7 @@ local GIROS = {
 
 local function comparar(key, cual, m)
 	local AD = rawget(_G, "AlfaDatos")
-	local plano = AD and AD.PlanoMazmorra and AD.PlanoMazmorra(key)
+	local plano = AD and AD.PlanoMazmorra and AD.PlanoMazmorra(D.MapaDe(key) or key) -- (1.9.6: las partes comparten plano)
 	if not plano then m.sin = true return end
 	local p, jefe = delPlano(plano, AD, key, cual, m)
 	if not p then m.sin = true return end

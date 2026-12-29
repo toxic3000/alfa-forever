@@ -47,7 +47,7 @@ lo de «Si pasa esto, mira aquí» vive en `tools/mapa.py`). `tools/prueba.py` r
 
 ## Los módulos
 
-### `src/Alfa_Bienvenida/` — 30 archivos. 17.976 líneas
+### `src/Alfa_Bienvenida/` — 30 archivos. 17.992 líneas
 Pruebas que lo usan (69): `prueba_183_ruido_ajustes.lua`, `prueba_184_memoria.lua`, `prueba_189_tecla_abrir.lua`, `prueba_190_salto.lua`, `prueba_191_hueco_nucleo_ajustes.lua`, `prueba_191_hueco_nucleo_escritorio.lua`, `prueba_191_paginas_reposo.lua`, `prueba_191_ventana.lua` y más
 
 - `Acomodar.lua` — acomodar la pantalla (1.3.1; 1.4.0: todo se mueve)
@@ -121,7 +121,7 @@ Pruebas que lo usan (74): `prueba_190_pulido.lua`, `prueba_191_abrir_marca.lua`,
 - `Uso.lua` — tus bolsas por uso 1.4.3 (52)
 - `Ventana.lua` — las ventanas de bolsas y de banco
 
-### `src/Alfa_Builds/` — 27 archivos. 11.416 líneas
+### `src/Alfa_Builds/` — 27 archivos. 11.417 líneas
 Pruebas que lo usan (30): `prueba_177_talentos_clase.lua`, `prueba_177_talentos_oficio.lua`, `prueba_177_talentos_pagina.lua`, `prueba_179_errores_talentos.lua`, `prueba_183_macros_clase.lua`, `prueba_191_cubre_datos.lua`, `prueba_191_equipo_basura.lua`, `prueba_191_hueco_grupo_talentos.lua` y más
 
 - `Arbol.lua` — el árbol de talentos real del juego
@@ -420,7 +420,7 @@ Pruebas que lo usan (64): `prueba_191_avance_oro.lua`, `prueba_191_hueco_nucleo_
 - `Textos.lua` — textos en inglés El español es el idioma principal: aquí solo va su traducción al inglés, para los clientes que no son esMX ni esES (N.Textos)
 - `Tiempo.lua` — «¿Cuánto tiempo tienes?», el plan de tu rato de juego -- 1.2.9
 
-### `src/Alfa_Lya/` — 49 archivos. 17.392 líneas
+### `src/Alfa_Lya/` — 49 archivos. 17.402 líneas
 Pruebas que lo usan (77): `prueba_190_dia_largo.lua`, `prueba_190_salto.lua`, `prueba_191_arreglo_resto.lua`, `prueba_191_cubre_datos.lua`, `prueba_191_hueco_nucleo_ajustes.lua`, `prueba_191_hueco_nucleo_lya.lua`, `prueba_botones.lua`, `prueba_letras.lua` y más
 
 - `Ahora.lua` — Lya según el momento (1.2.9)
@@ -528,8 +528,8 @@ Pruebas que lo usan (67): `prueba_182_pedir_grupo.lua`, `prueba_188_bateria_grup
 - `Viajes.lua` — los viajes que Alfa aprende, compartidos con tu hermandad (1.4.9)
 - `Vigilar.lua` — «Avisarme cuando se conecte» (1.4.2)
 
-### `src/Alfa_Mazmorras/` — 35 archivos. 21.141 líneas
-Pruebas que lo usan (70): `prueba_188_pedir_papel.lua`, `prueba_188_tiempo.lua`, `prueba_190_dia_largo.lua`, `prueba_191_arreglo_resto.lua`, `prueba_191_cubre_mazmorras.lua`, `prueba_191_hueco_grupo_mazmorra.lua`, `prueba_191_partida.lua`, `prueba_191_punto_suelto.lua` y más
+### `src/Alfa_Mazmorras/` — 39 archivos. 22.795 líneas
+Pruebas que lo usan (76): `prueba_191_partida.lua`, `prueba_191_punto_suelto.lua`, `prueba_196_consejos_jefes.lua`, `prueba_196_conviene.lua`, `prueba_196_llevar.lua`, `prueba_196_monasterio_partes.lua`, `prueba_196_papel.lua`, `prueba_196_preparame.lua` y más
 
 - `Ajustes.lua` — sus ajustes, en Ajustes > Descubrir > Mazmorras
 - `AntesDelJefe.lua` — antes de jalar a un jefe (1.4.3, mejoras 42 y 48)
@@ -541,6 +541,7 @@ Pruebas que lo usan (70): `prueba_188_pedir_papel.lua`, `prueba_188_tiempo.lua`,
 - `Capa.lua` — las entradas de mazmorras en los mapas y el minimapa
 - `Consumibles.lua` — lo que te falta tomar antes de un jefe (1.3.7)
 - `Contraste.lua` — ¿el plano y tu lugar coinciden? (1.7.2, punto 35)
+- `Conviene.lua` — ¿mazmorra o misiones? (1.9.6)
 - `Cotejo.lua` — «Prepárame» con su lista de cotejo (1.3.9)
 - `Cronometro.lua` — el cronómetro de las mazmorras (1.3.7)
 - `Datos.lua` — datos y progreso
@@ -550,7 +551,9 @@ Pruebas que lo usan (70): `prueba_188_pedir_papel.lua`, `prueba_188_tiempo.lua`,
 - `LugaresForever.lua` — dónde están los jefes de las mazmorras de Forever (1.7.8)
 - `MapaDentro.lua` — el mapa por dentro (1.3.9)
 - `Nombres.lua` — el nombre de cada jefe (1.7.8, mapa)
+- `Papel.lua` — voy de tanque o voy de daño (1.9.6)
 - `ParaMi.lua` — «¿Qué cae aquí para mí?» (1.4.0, mejora 43)
+- `Partes.lua` — las que son varias (1.9.6)
 - `Piezas.lua` — las piezas propias de la página, hechas con el Kit
 - `PinJefe.lua` — lo que suelta cada jefe y el jefe en 3D, desde su pin del mapa (1.4.6)
 - `Plan.lua` — qué misiones de una mazmorra puedes tomar ya y qué le falta a cada una de las demás
@@ -558,6 +561,7 @@ Pruebas que lo usan (70): `prueba_188_pedir_papel.lua`, `prueba_188_tiempo.lua`,
 - `Podio.lua` — el podio de la manada (1.4.6)
 - `Reemplazos.lua` — toma el lugar del diario de mazmorras del motor y de su tarjeta de "mazmorra abierta"
 - `Reiniciar.lua` — «Reiniciar la mazmorra» al salir 1.4.0 (diario, 91)
+- `Rendir.lua` — lo que te deja cada vuelta (1.9.6)
 - `Resumen.lua` — el resumen al terminar una mazmorra (1.3.8)
 - `Rotulos.lua` — dónde va cada nombre en el plano (1.7.2, punto 33)
 - `TarjetaTirada.lua` — la tarjeta de la tirada, junto a la ventana de tirada del juego (1.8.0)
@@ -567,19 +571,22 @@ Pruebas que lo usan (70): `prueba_188_pedir_papel.lua`, `prueba_188_tiempo.lua`,
 - `VistaTiradas.lua` — «Tiradas», la lista de lo que se tiró en tu grupo y su detalle (1.8.0)
 - `Vuelta.lua` — la vuelta, un solo registro para todo Alfa (1.5.7, P1/P4/P8)
 
-### `src/Alfa_Mazmorras_Consejos/` — 12 archivos. 622 líneas
+### `src/Alfa_Mazmorras_Consejos/` — 15 archivos. 812 líneas
 
 - `Consejos/CastilloDeColmilloOscuro.lua` — consejos por jefe para principiantes Castillo de Colmillo Oscuro (shadowfang-keep). Formato en LEEME.md
 - `Consejos/CavernasDeBrazanegra.lua` — consejos por jefe para principiantes Cavernas de Brazanegra (blackfathom-deeps). Formato en LEEME.md
 - `Consejos/CuevasDeLosLamentos.lua` — consejos por jefe para principiantes Cuevas de los Lamentos (wailing-caverns). Formato en LEEME.md
 - `Consejos/Gnomeregan.lua` — consejos por jefe para principiantes Gnomeregan (gnomeregan). Formato en LEEME.md
 - `Consejos/HoradoRajacieno.lua` — consejos por jefe para principiantes Horado Rajacieno (razorfen-kraul). Formato en LEEME.md
+- `Consejos/Maraudon.lua` — consejos por jefe para principiantes Maraudon (maraudon). Formato en LEEME.md. 1.9.6: escrito desde las bases libres del proyecto (docs/LEGAL.md). hz = los…
 - `Consejos/MazmorrasDeVentormenta.lua` — consejos por jefe para principiantes Mazmorras de Ventormenta (stormwind-stockade). Formato en LEEME.md
 - `Consejos/MinasDeLaMuerte.lua` — consejos por jefe para principiantes Minas de la Muerte (deadmines). Formato en LEEME.md
 - `Consejos/MonasterioEscarlata.lua` — consejos por jefe para principiantes Monasterio Escarlata (scarlet-monastery). Formato en LEEME.md
 - `Consejos/SimaIgnea.lua` — consejos por jefe para principiantes Sima Ígnea (ragefire-chasm). Formato (también en LEEME.md): [id de PNJ del jefe] = { { "español", "English", rol =…
+- `Consejos/TemploSumergido.lua` — consejos por jefe para principiantes El templo de Atal'Hakkar, el Templo Sumergido (sunken-temple). Formato en LEEME.md. 1.9.6: escrito desde las bases…
 - `Consejos/Uldaman.lua` — consejos por jefe para principiantes Uldaman (uldaman). Formato en LEEME.md
 - `Consejos/ZahurdaRajacieno.lua` — consejos por jefe para principiantes Zahúrda Rajacieno (razorfen-downs). Formato en LEEME.md
+- `Consejos/ZulFarrak.lua` — consejos por jefe para principiantes Zul'Farrak (zulfarrak). Formato en LEEME.md. 1.9.6: escrito desde las bases libres del proyecto (docs/LEGAL.md). hz =…
 - `Entregar.lua` — se los da a Alfa_Mazmorras al cargar (1.5.0, O57). Va al final del .toc: para entonces cada archivo de Consejos/ ya puso lo suyo en M.Consejos
 
 ### `src/Alfa_Mundo/` — 45 archivos. 22.175 líneas
@@ -631,7 +638,7 @@ Pruebas que lo usan (87): `prueba_191_arreglo_resto.lua`, `prueba_191_cubre_mund
 - `Ventana.lua` — la ventana del mapa continuo
 - `VueloCerca.lua` — «Aquí cerca hay un vuelo que no conoces» 1.4.0 (diario, 99)
 
-### `src/Alfa_Nucleo/` — 67 archivos. 44.265 líneas
+### `src/Alfa_Nucleo/` — 67 archivos. 44.301 líneas
 Pruebas que lo usan (1): `prueba_121.lua`
 
 - `Aprende.lua` — Alfa aprende Forever (1.4.7): quién da y recibe cada misión, dónde están los PNJ y qué sueltan
@@ -756,8 +763,8 @@ Pruebas que lo usan (37): `prueba_170_vuelta_oro.lua`, `prueba_182_carga_medida.
 
 - `BaseAlfa.lua` — los puntos de la base de nodos propia (1.4.7; 1.5.0 a pedido)
 
-### `src/Alfa_Rutas/` — 115 archivos. 59.356 líneas
-Pruebas que lo usan (170): `prueba_194_dia40.lua`, `prueba_194_mis_misiones_tanda.lua`, `prueba_194_oro_subasta.lua`, `prueba_194_sondas.lua`, `prueba_botones.lua`, `prueba_humedales.lua`, `prueba_letras.lua`, `prueba_rutas.lua` y más
+### `src/Alfa_Rutas/` — 115 archivos. 59.424 líneas
+Pruebas que lo usan (172): `prueba_194_oro_subasta.lua`, `prueba_194_sondas.lua`, `prueba_196_preparame.lua`, `prueba_196_vuelta_a_medias.lua`, `prueba_botones.lua`, `prueba_humedales.lua`, `prueba_letras.lua`, `prueba_rutas.lua` y más
 
 - `Ajustar.lua` — «Tu ruta» se acomoda sola (1.7.0, R3 y R4)
 - `Alarga.lua` — «Este paso se alarga» (1.9.5, punto 6)

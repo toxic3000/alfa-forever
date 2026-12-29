@@ -78,12 +78,19 @@ function Ct.Lista(key)
 	if Co and Co.Recomendados then
 		local ok, recs = pcall(Co.Recomendados, key)
 		if ok and type(recs) == "table" and #recs > 0 then
-			local faltan = {}
-			for _, r in ipairs(recs) do if not r.ok then faltan[#faltan + 1] = r.texto end end
+			local faltan, seVende = {}, false
+			for _, r in ipairs(recs) do
+				if not r.ok and Co.SE_VENDE[r.clave] then seVende = true end
+				if not r.ok then faltan[#faltan + 1] = r.tienes > 0 and format(L["%s (llevas %d de %d)"], r.texto, r.tienes, r.quiere) or format(L["%s (%d)"], r.texto, r.quiere) end
+			end
 			out[#out + 1] = #faltan == 0 and { clave = "consumibles", hecho = true, texto = L["Llevas lo que conviene para aquí"] }
-				or { clave = "consumibles", hecho = false, texto = format(L["Conviene llevar: %s"], table.concat(faltan, ", ")) }
+				-- 1.9.6 (9): con lo que ya llevas de cada cosa y el camino a quien vende lo que falta
+				or { clave = "consumibles", hecho = false, texto = format(L["Conviene llevar: %s"], table.concat(faltan, ", ")),
+					accion = { texto = seVende and L["Llévame"] or L["Cómo conseguirlo"], alClic = function() Co.Comprar(key) end } }
 		end
 	end
+	-- 1.9.6 (8): de qué vas (Papel.lua), solo si tu clase tiene de dónde escoger.
+	out[#out + 1] = M.Papel and M.Papel.Fila() or nil
 	-- 3. Tu grupo.
 	local dentro = D.MazmorraActual() == key
 	local falta = enGrupo() and N.PedirGrupo and N.PedirGrupo.Falta and N.PedirGrupo.Falta() or nil
@@ -120,8 +127,10 @@ end
 function Ct.Progreso(key)
 	local hechos, total = 0, 0
 	for _, x in ipairs(Ct.Lista(key)) do
-		total = total + 1
-		if x.hecho then hechos = hechos + 1 end
+		if not (x.siempre and x.hecho) then -- (1.9.6: de qué vas es una elección; solo cuenta si te falta algo)
+			total = total + 1
+			if x.hecho then hechos = hechos + 1 end
+		end
 	end
 	return hechos, total
 end
@@ -199,7 +208,7 @@ function Ct.Revision(key)
 	for _, x in ipairs(Ct.Lista(key)) do
 		if not x.hecho and x.clave ~= "entrada" and x.clave ~= "grupo" then
 			out[#out + 1] = x.texto
-			acc = acc or x.accion
+			if x.clave ~= "papel" then acc = acc or x.accion end
 		end
 	end
 	local Co = M.Consumibles
@@ -294,11 +303,18 @@ function Ct.RevisarCerca()
 	local lista, aqui = entradasAqui()
 	if not lista then return false end
 	if #lista == 0 then N.Quitar("mazmorras.cerca") return false end
-	for _, x in ipairs(lista) do
-		local s = D.Lejania(aqui, x.punto)
-		if s and s * 7 <= Ct.CERCA then
+	-- (1.9.6: la más cercana, y una vez por mazmorra: las cuatro puertas del Monasterio están juntas y daban cuatro avisos)
+	local x, cuanto
+	for _, y in ipairs(lista) do
+		local s = D.Lejania(aqui, y.punto)
+		if s and (not cuanto or s < cuanto) then x, cuanto = y, s end
+	end
+	if x then
+		if cuanto * 7 <= Ct.CERCA then
 			cercaVistas[x.key] = true
-			if revisadas[x.key] then return false end -- (la de «Prepárame» ya lo dijo)
+			local ya = revisadas[x.key]
+			for _, p in ipairs(M.Partes.Partes(M.Partes.Madre(x.key)) or {}) do cercaVistas[p.key], ya = true, ya or revisadas[p.key] end
+			if ya then return false end -- (la de «Prepárame» ya lo dijo)
 			revisadas[x.key] = true
 			return avisarAntes(x.key)
 		end

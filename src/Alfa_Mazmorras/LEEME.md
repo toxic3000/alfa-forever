@@ -103,7 +103,9 @@ M.Consejos["deadmines"] = {
 `rol`: `tanque`, `cura`, `dano` o nada (todos). Hay consejos para Sima Ígnea, Cuevas de los
 Lamentos, Minas de la Muerte, Castillo de Colmillo Oscuro, Mazmorras de Ventormenta,
 Cavernas de Brazanegra, Gnomeregan, Horado Rajacieno, Monasterio Escarlata, Zahúrda
-Rajacieno y Uldaman.
+Rajacieno, Uldaman y, desde la 1.9.6, Zul'Farrak, Maraudon y el Templo Sumergido. Los de la
+1.9.6 llevan `hz = { números }`: las habilidades en que se apoya cada consejo, sacadas de VMaNGOS
+y CMaNGOS; `tools/consejos_fuente.py` comprueba que sean de ese jefe.
 
 ## Para verificar en el juego
 
@@ -156,3 +158,19 @@ Rajacieno y Uldaman.
 - **El consejo de cada jefe** (B6, `AntesDelJefe.lua`): a Lya con `enMazmorra`, «dicho» solo si habló, sin repetir lo que ella acaba de decir (`AlfaLya.Historial`); `Aj.BuscarJefe` acepta el número del jefe (lo que pide `Lya/Jefes.lua`).
 - **Reiniciar** (B10, `Reiniciar.lua`): no se ofrece muerto o fantasma ni con alguien del grupo en la instancia (`Re.GrupoDentro`, por `UnitPosition`).
 - Prueba: `tools/banco/prueba_156_forever.lua` (y `prueba_146_podio.lua` al día con el podio en la tarjeta).
+
+## 1.9.6: las que son varias (`Partes.lua`)
+
+El Monasterio Escarlata (189) son cuatro mazmorras y La Masacre (429), tres. Cada parte tiene su clave (`scarlet-monastery-library`…) y sus
+niveles, jefes, final, botín, misiones, llave, puerta, plano y vuelta. La clave de siempre (la «madre») es la mazmorra entera: se usa adentro
+mientras no se sabe la parte, y guarda los tiempos y vueltas de antes. `D.Lista()` da solo las partes; `D.Elegir(madre)`, la que toca.
+En cuál estás lo dice la puerta que cruzaste (tu lugar antes de la pantalla de carga), tu lugar adentro si el juego lo da, y el jefe, que manda.
+Los datos de una clave se piden con `D.MazmorraDe(AD, key)`, nunca con `AD.Mazmorra(mapa)`. Maraudon es una: sus dos puertas se juntan adentro.
+
+## 1.9.6: la que conviene, de qué vas y qué llevar
+
+- **¿Mazmorra o misiones?** (`Conviene.lua`, `AlfaMazmorras.Conviene()`): un renglón en Mis misiones con la recomendada y por qué; sin vueltas medidas no da experiencia y dice que falta medir.
+- **La cadena completa** (`Plan.lua`): `e.recoger` son solo las de hoy; las que piden otras antes van en `e.cadena`, con sus pasos (`AlfaRuta.PasosAntes`) y su plan (`P.Cadena`). `P.PorGris` dice las que se quedan grises en uno o dos niveles.
+- **Seguras y por suerte** (`ParaMi.lua`, `Pm.Contar`): la recompensa de misión que te mejora cuenta como segura, junto al botín de jefes.
+- **Voy de tanque o de daño** (`Papel.lua`): elección por personaje en «Antes de entrar»; cambia el texto para pedir grupo y dice lo que te falta.
+- **Llévame a comprar** (`Consumibles.lua`, `Co.Comprar`): la poción de tu nivel (o la anterior, si esa no la vende nadie), al vendedor más cercano de los datos de Alfa que esté ahí cualquier día, no solo en una feria; lo que nadie vende (vendas, venenos, remedios) abre «Cómo conseguirlo».

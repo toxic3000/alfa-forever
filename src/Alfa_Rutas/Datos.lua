@@ -474,7 +474,9 @@ function BD.MazmorraDeMision(qid)
 	if not (qid and indiceMazmorras()) then return nil end
 	local mapa = porMision[qid]
 	if not mapa then return nil end
-	local clave = claveDe(mapa)
+	-- (1.9.6: si es de una sola parte del Monasterio Escarlata o de La Masacre, esa: la flecha va a su puerta)
+	local AM = rawget(_G, "AlfaMazmorras")
+	local clave = AM and type(AM.ClaveDeMision) == "function" and llamar(AM.ClaveDeMision, mapa, qid) or claveDe(mapa)
 	return clave, nombreMazmorra(clave, mapa), mapa
 end
 
@@ -485,6 +487,9 @@ function BD.EntradaMazmorra(clave)
 		local e = d.key == clave and d.entrada
 		if type(e) == "table" and e.map and e.x and e.y then return { map = e.map, x = e.x, y = e.y, f = e.f } end
 	end
+	-- (1.9.6: la mazmorra entera, que ya no va en la lista: su puerta más cercana)
+	local en = AM and type(AM.EntradaDe) == "function" and llamar(AM.EntradaDe, clave)
+	if type(en) == "table" and en.map and en.x and en.y then return { map = en.map, x = en.x, y = en.y, f = en.f } end
 	local D = AD()
 	local mapa = indiceMazmorras() and mapaDe[clave] or tonumber(clave)
 	local e = mapa and D and llamar(D.EntradaMazmorra, mapa)

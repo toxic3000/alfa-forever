@@ -266,9 +266,20 @@ Co.OBJETOS = {
 }
 local SIN_MANA = { WARRIOR = true, ROGUE = true }
 
+-- 1.9.6 (9): una poción de más nivel que el tuyo no te sirve hoy: no cuenta. Si el juego aún no dice su nivel, cuenta.
+local function nivelPide(id)
+	local CI = rawget(_G, "C_Item")
+	local fn = type(CI) == "table" and CI.GetItemInfo or rawget(_G, "GetItemInfo")
+	if type(fn) ~= "function" then return 0 end
+	local _, _, _, _, n = D.Llamar(fn, id)
+	return N.LeerNumero(n) or 0
+end
 local function contar(lista)
-	local n = 0
-	for _, id in ipairs(lista) do n = n + cuantos(id) end
+	local n, nivel = 0, D.Nivel() or 1
+	for _, id in ipairs(lista) do
+		local k = cuantos(id)
+		if k > 0 and nivelPide(id) <= nivel then n = n + k end
+	end
 	return n
 end
 
@@ -303,6 +314,76 @@ function Co.Recomendados(key)
 	if pel.veneno then poner("antidoto", L["Antídotos (aquí envenenan)"], 2) end
 	if pel.enfermedad then poner("enfermedad", L["Remedios contra enfermedades"], 1) end
 	return out
+end
+
+-- 1.9.6 (9): «Llévame» a comprar lo que falta. De cada cosa, la de tu nivel: { nivel desde el que se usa, objeto } de los
+-- datos del juego (VMaNGOS, item_template: RequiredLevel); las vendas no piden nivel: la de la tela de tu nivel. Los comerciantes,
+-- de los datos de Alfa (AlfaDatos.VendedorCercano), y solo al hacer clic: pintar nunca carga nada. Solo cuenta quien está ahí
+-- cualquier día: ni dentro de una instancia ni solo en una feria. Si la de tu nivel no la vende nadie así (de salud, la de
+-- nivel 45; de maná, desde la de 41), la anterior que sí. Si nadie vende nada de lo que falta, «Cómo conseguirlo»
+-- (AlfaRuta.Conseguir) con la primera.
+--   Co.Objeto(clave) -> itemID | nil    Co.Comprar(key) -> "vendedor" | "conseguir" | false, r, itemID
+Co.DE_NIVEL = {
+	salud = { { 1, 118 }, { 3, 858 }, { 12, 929 }, { 21, 1710 }, { 35, 3928 }, { 45, 13446 } },
+	mana = { { 5, 2455 }, { 14, 3385 }, { 22, 3827 }, { 31, 6149 }, { 41, 13443 }, { 49, 13444 } },
+	vendas = { { 1, 1251 }, { 15, 3530 }, { 25, 6450 }, { 35, 8544 }, { 50, 14529 } },
+	venenos = { { 20, 6947 }, { 28, 6949 }, { 36, 6950 }, { 44, 8926 }, { 52, 8927 }, { 60, 8928 } },
+	antidoto = { { 1, 6452 }, { 20, 6453 } },
+	enfermedad = { { 1, 9030 } },
+}
+Co.SE_VENDE = { salud = true, mana = true } -- (lo demás se fabrica; venenos solo los venden dentro del Valle de Alterac)
+function Co.Objeto(clave)
+	local nivel, id = D.Nivel() or 1, nil
+	for _, x in ipairs(Co.DE_NIVEL[clave] or {}) do if x[1] <= nivel then id = x[2] end end
+	return id
+end
+
+local function vendedor(id)
+	local AD = rawget(_G, "AlfaDatos")
+	if type(AD) ~= "table" or not (AD.VendedorCercano and D.Datos()) then return nil end
+	local v = D.Llamar(AD.VendedorCercano, id, { punto = function(p, npc)
+		return (p.c == 0 or p.c == 1) and not (AD.EsDeFiesta and AD.EsDeFiesta(npc))
+	end })
+	if type(v) ~= "table" then return nil end
+	if not v.map and AD.EnMapa and v.c and v.wx and v.wy then v.map, v.x, v.y = D.Llamar(AD.EnMapa, v.c, v.wx, v.wy, nil, v.zona) end
+	if not (v.map and v.x and v.y) then return nil end
+	return { map = v.map, x = v.x, y = v.y, name = AD.Nombre and v.ref and D.Llamar(AD.Nombre, "pnj", v.ref) or nil }
+end
+
+-- La de tu nivel o, si a esa nadie la vende, la anterior que sí -> comerciante, itemID | nil
+local function dondeComprar(clave)
+	local nivel, de = D.Nivel() or 1, Co.DE_NIVEL[clave]
+	for i = Co.SE_VENDE[clave] and #de or 0, 1, -1 do
+		local v = de[i][1] <= nivel and vendedor(de[i][2])
+		if v then return v, de[i][2] end
+	end
+	return nil
+end
+
+function Co.Comprar(key)
+	if enCombate() then
+		N.FueraDeCombate("mazmorras.comprar", function() Co.Comprar(key) end)
+		return false
+	end
+	local primera
+	for _, r in ipairs(Co.Recomendados(key)) do
+		local id = not r.ok and Co.Objeto(r.clave)
+		if id then
+			primera = primera or { r, id }
+			local v, vende = dondeComprar(r.clave)
+			if v then
+				id = vende
+				local que = (N.Cliente and D.Llamar(N.Cliente.NombreObjeto, id)) or r.texto
+				if M.P.Llevame(v, v.name and (que .. " \194\183 " .. v.name) or que) then return "vendedor", r, id end
+			end
+		end
+	end
+	local R = rawget(_G, "AlfaRuta")
+	if primera and type(R) == "table" and type(R.Conseguir) == "function" then
+		N.Intentar("mazmorras.comprar", R.Conseguir, primera[2], primera[1].quiere - primera[1].tienes)
+		return "conseguir", primera[1], primera[2]
+	end
+	return false
 end
 
 -- Lo que falta de lo recomendado -> { texto, ... }

@@ -40,7 +40,7 @@ local K = N.Kit
 local L = N.Textos(M.EN)
 local D, P, V = M.D, M.P, M.V
 
-local type, format = type, string.format
+local type, format, next = type, string.format, next
 
 ---------------------------------------------------------------------------
 -- El diario
@@ -185,14 +185,28 @@ local publico = {
 			mejoras = mejoras, -- 1.7.7 (35): las que ya se contaron para tu equipo | nil
 		}
 	end,
-	Preparar = function(key) return P.Preparar(key) end,
+	Preparar = function(key) return P.Preparar(D.Elegir(key)) end,
 	-- 1.7.9 (55): solo la flecha a la entrada («Ir» de un grupo de mazmorra en Mis misiones). -> true | false
-	Entrada = function(key) return P.Entrada(key) end,
+	Entrada = function(key) return P.Entrada(D.Elegir(key)) end,
 	-- 1.5.0: entregar lo que terminaste de esa mazmorra (un plan de Alfa a quien recibe cada una). -> true | false
 	Entregar = function(key) return P.Entregar(key) end,
 	Frase = function(key) return P.Frase(P.Estado(key)) end,
 	-- 1.5.0: la clave de la mazmorra de un mapa de instancia (la Enciclopedia la usa).
 	Clave = function(mapa) return D.Clave(mapa) end,
+	-- 1.9.6: la clave de la parte donde está ese jefe, o de la única que pide esa misión (el Monasterio Escarlata y La
+	-- Masacre); si no es una de ellas, la de siempre. EntradaDe: la puerta de una clave -> { map, x, y, f } | nil
+	ClaveDeJefe = function(mapa, npc)
+		local key = D.Clave(mapa)
+		local p = M.Partes.DeJefe(key, npc)
+		return p and p.key or key
+	end,
+	ClaveDeMision = function(mapa, qid)
+		local key = D.Clave(mapa)
+		local en = M.Partes.DeMision(key, qid)
+		local una = en and next(en)
+		return una and next(en, una) == nil and una or key
+	end,
+	EntradaDe = function(key) return D.Entrada(key) end,
 	-- 1.5.0 (O57): el paquete de consejos (Alfa_Mazmorras_Consejos) entrega los suyos al cargar.
 	RecibirConsejos = function(t) return D.RecibirConsejos(t) end,
 	-- 1.5.0 (para el paquete 6): la lista de mazmorras desde los datos propios (sin el motor).

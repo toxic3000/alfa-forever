@@ -1,18 +1,56 @@
 # Cambios de Alfa
 
-## 1.9.6 — (título) (28/12/2026)
+## 1.9.6 — Mazmorras que convienen (28/12/2026)
 
-(Una línea de qué trae.)
+Qué mazmorra te conviene hoy, cuánto te deja cada vuelta y el Monasterio Escarlata en sus cuatro partes.
 
 **Español**
 
-*Arreglos de lo que viste en el juego*
-- 
+*Cuál te conviene*
+- **«Te conviene», en Mis misiones:** un renglón con la mazmorra que te conviene ahora y por qué: lo que te mejora, sus misiones que llevas o puedes recoger y qué tan lejos queda. Un clic la abre. En «Tranquilo» no sale.
+- **¿Mazmorra o misiones?** Cuando ya mediste las dos, compara tu experiencia por hora ahí con la de tus misiones. Si falta medir, te lo dice.
+- **Mejoras seguras:** las recompensas de misión que te sirven cuentan aparte de lo que sueltan los jefes por suerte. Si te dan a elegir, cuenta solo la mejor para ti.
+- **Antes de que se queden grises:** si a las misiones de una mazmorra les faltan uno o dos niveles para eso, te lo dice ahí mismo.
+
+*Cada parte por separado*
+- **El Monasterio Escarlata, en cuatro:** Cementerio, Biblioteca, Armería y Catedral, cada una con su nivel, jefes, botín, misiones, plano y puerta. La llave solo se pide en la Armería y la Catedral. Los niveles son una cuenta de Alfa.
+- **La Masacre, en sus tres alas:** este, oeste y norte.
+- **Lo que ya tenías no se pierde:** tus jefes, tu botín y las que ya hiciste pasan a su parte. Tus tiempos de antes salen en un renglón aparte.
+
+*Lo que te deja cada vuelta*
+- **Experiencia, dinero y tiempo:** cada vuelta los guarda, con el valor estimado de lo que recogiste. Lo ves al terminar y en la página de la mazmorra, con cuánto te rinde por hora y en cuántas vueltas se midió.
+- **Si te desconectas y vuelves** a la misma mazmorra, sigue tu misma vuelta y el rato fuera no cuenta.
+- **Tu vuelta a medias** sale en Mis misiones solo si vale volver: jefes con algo mejor para ti o misiones por acabar. Un clic pone la flecha a la entrada.
+
+*Antes de entrar*
+- **«Prepárame»** te manda solo por las misiones que puedes tomar hoy. Las que piden otras antes dicen cuántos pasos faltan y tienen su botón «Hacer lo que falta».
+- **De qué vas:** guerreros, paladines y druidas lo eligen en la página de la mazmorra. Cambia tu mensaje para pedir grupo. De tanque, dice si te falta el escudo, un arma de una mano o la actitud defensiva.
+- **Lo que conviene llevar** dice cuánto ya llevas, y «Llévame» pone la flecha a quien vende pociones que te sirven. Para vendas, venenos y remedios te dice cómo conseguirlos.
+- **Consejos para 24 jefes** de Zul'Farrak, Maraudon y el Templo Sumergido, según vayas de tanque, cura o daño.
 
 **English**
 
-*Fixes for what you saw in the game*
-- 
+*Which one suits you*
+- **“Good for you now”, in My quests:** one line with the dungeon that suits you now and why: what's an upgrade for you, its quests you carry or can pick up, and how far it is. One click opens it. It doesn't show in “Calm”.
+- **Dungeon or quests?** Once you've measured both, it compares your experience per hour there with your quests. If it isn't measured yet, it tells you.
+- **Sure upgrades:** quest rewards that are good for you are counted apart from what bosses drop by luck. If you get to choose, only the best one for you counts.
+- **Before they turn gray:** if a dungeon's quests are one or two levels away from that, it tells you right there.
+
+*Each part on its own*
+- **The Scarlet Monastery, in four:** Graveyard, Library, Armory and Cathedral, each with its level, bosses, loot, quests, layout and door. The key is only asked for in the Armory and the Cathedral. The levels are worked out by Alfa.
+- **Dire Maul, in its three wings:** east, west and north.
+- **You don't lose what you had:** your bosses, your loot and the ones you've finished move to their part. Your old times show on a separate line.
+
+*What each run gives you*
+- **Experience, money and time:** every run keeps them, with the estimated value of what you looted. You see it at the end and on the dungeon's page, with how much it gives you per hour and how many runs were measured.
+- **If you disconnect and come back** to the same dungeon, your run continues and the time away doesn't count.
+- **Your unfinished run** shows in My quests only if it's worth going back: bosses with something better for you or quests to finish. One click points the arrow to the entrance.
+
+*Before you go in*
+- **“Get me ready”** only sends you for the quests you can take today. The ones that need others first tell you how many steps are left and have their own button, “Do what's missing”.
+- **Your role:** warriors, paladins and druids choose it on the dungeon's page. It changes your message to look for a group. As a tank, it tells you if you're missing a shield, a one-handed weapon or Defensive Stance.
+- **What to bring** tells you how much you already have, and “Take me” points the arrow to whoever sells potions you can use. For bandages, poisons and remedies it tells you how to get them.
+- **Tips for 24 bosses** in Zul'Farrak, Maraudon and the Sunken Temple, for tanks, healers and damage.
 
 ## 1.9.5 — Ningún viaje en balde (28/12/2026)
 

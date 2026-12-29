@@ -698,7 +698,20 @@ function Z.InfoMazmorra(nombre)
 	for _, v in pairs(e) do
 		if type(v) == "table" and v.nombre == nombre then return v end
 	end
-	return nil
+	-- 1.9.6: las que son varias (el Monasterio Escarlata): el juego da el nombre de la entera. La parte donde estás, si se
+	-- sabe (Alfa_Mazmorras/Partes.lua); si no, sus partes juntas.
+	local estas = N.DatosPersonaje("mazmorras").parteDentro
+	local suya = type(estas) == "table" and e[estas.key]
+	if type(suya) == "table" and suya.juego == nombre then return suya end
+	local toda
+	for _, v in pairs(e) do
+		if type(v) == "table" and v.juego == nombre and tonumber(v.min) and tonumber(v.max) then
+			toda = toda or { nombre = nombre, min = v.min, max = v.max, jefes = 0 }
+			toda.min, toda.max = math.min(toda.min, v.min), math.max(toda.max, v.max)
+			toda.jefes = toda.jefes + (tonumber(v.jefes) or 0)
+		end
+	end
+	return toda
 end
 
 function Z.Mazmorra(forzar)
@@ -720,7 +733,7 @@ function Z.Mazmorra(forzar)
 	local jefes = info and tonumber(info.jefes)
 	if jefes and jefes > 0 then partes[#partes + 1] = N.Plural(jefes, L["%d jefe"], L["%d jefes"]) end
 	-- 1.4.0 (77): la banda con su propio anuncio (corona, ámbar).
-	lanzar({ estilo = tipo == "raid" and "banda" or "mazmorra", clave = "mazmorra", titulo = nombre, texto = concat(partes, "  \194\183  "),
+	lanzar({ estilo = tipo == "raid" and "banda" or "mazmorra", clave = "mazmorra", titulo = info and info.nombre or nombre, texto = concat(partes, "  \194\183  "),
 		sobre = tipo == "raid" and L["Entras a una banda"] or L["Entras a una mazmorra"],
 		alMostrar = function() ocultarJuego(ZONA_JUEGO) end, tapaJuego = ZONA_JUEGO }, nil, 2)
 	return true

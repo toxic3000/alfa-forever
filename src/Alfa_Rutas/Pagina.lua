@@ -501,6 +501,39 @@ local function mazmorra(dentroDe)
 			or (type(t.abrir) == "function" and function() K.Llamar(t.abrir) end) or nil }
 end
 
+-- 1.9.6 (3): afuera, tu vuelta a medias mientras siga abierta y solo si vale volver (AlfaMazmorras.Pendiente).
+local function vueltaPendiente()
+	local Mz = rawget(_G, "AlfaMazmorras")
+	if type(Mz) ~= "table" or type(Mz.Pendiente) ~= "function" or (InCombatLockdown and InCombatLockdown()) then return nil end
+	local ok, p = N.Intentar("rutas.vueltaPendiente", Mz.Pendiente)
+	if not (ok and p) then return nil end
+	return { variante = "compacta", icono = "ic-mazmorra", tono = "acento", titulo = format(L["Tu vuelta a medias: %s"], p.nombre), uso = L["Tu vuelta a medias"],
+		texto = p.texto, ayuda = L["Clic: la flecha a su entrada."], alClic = function() K.Llamar(p.ir) end }
+end
+
+-- 1.9.6 (1, 6): ¿mazmorra o misiones? La que de verdad te conviene ahora y por qué (AlfaMazmorras.Conviene, que solo lee lo
+-- ya contado). Va debajo de tu tanda, en el lugar de «Tu mazmorra»: con ese renglón, esa mazmorra no se repite ni en «Para
+-- ti» ni en «Más para tus misiones». En «Tranquilo» no sale: es de grupo.
+local convieneKey
+local function conviene()
+	convieneKey = nil
+	local Mz = rawget(_G, "AlfaMazmorras")
+	if type(Mz) ~= "table" or type(Mz.Conviene) ~= "function" then return nil end
+	if M.ParaTi and M.ParaTi.Modo and M.ParaTi.Modo() == "tranquilo" then return nil end
+	-- (como en ParaTi.lua: puede soltar el cuadro entre paquete y paquete de datos)
+	local ok, r
+	if N.EnTrabajo and N.EnTrabajo() then
+		ok, r = N.LlamarCediendo(Mz.Conviene)
+		if not ok then N.Error(r) end
+	else
+		ok, r = N.Intentar("rutas.conviene", Mz.Conviene)
+	end
+	if not (ok and type(r) == "table") then return nil end
+	convieneKey = r.key
+	return { variante = "compacta", icono = "ic-mazmorra", tono = "mazmorra", titulo = r.titulo, texto = r.texto, ayuda = r.ayuda,
+		uso = L["La mazmorra que te conviene"], key = r.key, alClic = function() Mz.Abrir(r.key) end }
+end
+
 -- 1.7.9 (54): dentro de tu mazmorra, «Lo que cae aquí» de un clic (la Enciclopedia: lo que sueltan sus enemigos,
 -- AlfaEnciclopedia.BotinZona; usa los datos, no los globos secretos de adentro). Fuera de pelea: en pelea no sale.
 local function botinAqui()
@@ -562,7 +595,7 @@ local function opciones()
 		out[#out + 1] = { icono = "ic-huella", titulo = L["Llévame a…"], texto = L["A cualquier lugar: vuelos, barcos, zepelines, portales y a pie."],
 			alClic = function() M.Viaje.Abrir() end }
 	end
-	out[#out + 1] = mazmorra(false)
+	if not convieneKey then out[#out + 1] = mazmorra(false) end -- (1.9.6: ya va arriba, en su renglón)
 	-- 1.2.7: «Una hora de caza»: Alfa elige lo que más rinde cerca de ti (estaba en Hoy).
 	-- 1.9.5: arriba, la tanda ya deja elegir el rato; esto queda para donde no se puede armar una.
 	if M.Hora and not (M.Tanda and M.Tanda.Puede()) then
@@ -832,21 +865,35 @@ local function construir(view)
 		K.Mostrar(linea, delgada ~= nil)
 		local mz = mazmorra(true)
 		local botin = mz and botinAqui() or nil -- (1.7.9, 54)
-		dentro:Llenar(botin and { mz, botin } or { mz })
-		K.Mostrar(dentro, mz ~= nil)
+		mz = mz or vueltaPendiente()
+		if mz or not convieneKey then -- (1.9.6: la que te conviene, ya puesta, no parpadea mientras se vuelve a mirar)
+			dentro:Llenar(botin and { mz, botin } or { mz })
+			K.Mostrar(dentro, mz ~= nil)
+		end
 		-- 1.8.2 (6): tres renglones de «Para ti» (el mismo «Ir» de la pestaña: cambia lo que sigues)
 		N.OtroCuadro() -- (1.9.1, 24: lo de mazmorras son 20 ms o más la primera vez, en una PC lenta: en su propio cuadro)
+		-- 1.9.6 (1): una sola línea de mazmorra: la de adentro, tu vuelta a medias o la que te conviene
+		-- (en combate se queda como estaba: no se piensa nada)
+		if mz then convieneKey = nil
+		elseif not (InCombatLockdown and InCombatLockdown()) then
+			local cv = conviene()
+			dentro:Llenar({ cv })
+			K.Mostrar(dentro, cv ~= nil)
+			N.Respiro()
+		end
 		local Pt = M.ParaTi
 		local tres = {}
 		if Pt and Pt.Mejores then
 			-- (1.9.4: abrir la página no carga los datos del mundo de un jalón: los lee H.Listas en el fondo y avisa)
 			if M.BD.Listo() then Pt.Pedir() end
 			if Pt.Estado() == "listo" then N.Una("rutas.pagina.tanda", 0.5, pensarTanda) end
-			for _, f in ipairs((Pt.Mejores(3))) do
-				tres[#tres + 1] = { variante = "compacta", icono = "ic-descubrir", tono = "acento", titulo = Pt.Titulo(f),
+			for _, f in ipairs((Pt.Mejores(convieneKey and 4 or 3))) do
+				if #tres < 3 and not (convieneKey and f.key == convieneKey) then
+					tres[#tres + 1] = { variante = "compacta", icono = "ic-descubrir", tono = "acento", titulo = Pt.Titulo(f),
 					texto = M.LineaParaTi and (M.LineaParaTi(f)) or nil, uso = format(L["Para ti: %s"], L["Ir"] .. " " .. (#tres + 1)), -- (un nombre por renglón: nunca dos iguales en la página)
 					valor = L["Ir"], ayuda = L["Clic: lo sigues (cambia lo que sigues ahora)."],
 					alClic = function() Pt.IrDe(f, "misiones") end }
+				end
 			end
 		end
 		N.Respiro()
@@ -920,6 +967,8 @@ end)
 N.Escuchar("ALFA_GUIA", luego)
 N.Escuchar("ALFA_GUIA_PASO", luego)
 N.Escuchar("ALFA_HACER", luego)
+N.Escuchar("ALFA_MAZMORRAS_CUENTAS", luego) -- (1.9.6: ya se sabe cuántas mejoras hay para ti en cada mazmorra)
+N.Escuchar("ALFA_MAZMORRA_VUELTA", luego) -- (1.9.6: tu vuelta a medias aparece o se cierra)
 N.Escuchar("PARTY_PROGRESS", luego) -- (1.7.1: lo que lleva tu grupo)
 N.Evento("GROUP_ROSTER_UPDATE", luego)
 M.Escuchar("NIVEL", luego)

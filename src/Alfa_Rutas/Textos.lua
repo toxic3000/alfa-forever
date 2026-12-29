@@ -2955,3 +2955,9 @@ M.EN["Otra tanda"] = "Another batch"
 M.EN["Caíste %d veces."] = "You died %d times."
 M.EN["Más de la mitad del rato se fue en viajes."] = "More than half the time went to traveling."
 M.EN["No encontré otra mejor a la mano: sigue con la que llevas."] = "I didn't find another one nearby: keep going with this one."
+-- 1.9.6 (tu vuelta a medias en Mis misiones: Pagina.lua)
+M.EN["Tu vuelta a medias: %s"] = "Your unfinished run: %s"
+M.EN["Tu vuelta a medias"] = "Your unfinished run"
+M.EN["Clic: la flecha a su entrada."] = "Click: the arrow to its entrance."
+-- 1.9.6 (la mazmorra que te conviene, en Mis misiones: Pagina.lua)
+M.EN["La mazmorra que te conviene"] = "The dungeon that suits you"

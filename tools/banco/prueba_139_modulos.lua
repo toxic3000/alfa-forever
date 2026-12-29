@@ -409,6 +409,8 @@ step("86. la lista de cotejo de «Prepárame»", function()
   local g = false
   IsInGroup = function() return g end
   local lista = Ct.Lista(KEY)
+  -- (1.9.6: «Voy de tanque / de daño» es una elección, no algo pendiente: tiene su prueba, prueba_196_papel)
+  for i = #lista, 1, -1 do if lista[i].clave == "papel" then table.remove(lista, i) end end
   check(#lista == 4, "esperaba 4 cosas en la lista: " .. #lista)
   local h, t = Ct.Progreso(KEY)
   check(h == 0 and t == 4, "con todo pendiente no da 0 de 4: " .. h .. " de " .. t)

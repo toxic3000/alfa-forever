@@ -16,6 +16,10 @@
 -- Contrato completo en docs/notas-1.5.7/vuelta.md. Lo guardado:
 --   N.DatosPersonaje("mazmorras").vuelta = { key, inicio, visto, n, h, vencidos = { [jid] = { t, i, enc, intento } },
 --     jefes = { { nombre, intento } }, caidas = { [clave] = n }, muertes, wipes, objetos, botin, dano0, cura0, podio0, marcas }
+--     1.9.6: y lo que rinde (Vu.MEDIDAS; lo anota Rendir.lua) y `pausa`, los segundos sin estar conectado.
+--     y `afuera`, true si ya estuviste afuera desde que empezó (Vu.Renombrar).
+--   .vueltaAntes = { [key] = la última de esa mazmorra que se cerró a medias, entera }: si vuelves a esa misma copia, sigue
+--     (Vu.Copia). Por mazmorra: las partes del Monasterio comparten copia y vas de una a otra. Hasta Vu.ANTES.
 --   N.Datos("mazmorras").sondaCopia[key] = { si, no, ultima }   (P8: lo que el juego dice de tu copia;
 --     .sonda es la de la posición, Brujula.lua)
 -- Nada secreto, nada en combate que no sea leer tablas, nada se manda a nadie.
@@ -36,6 +40,11 @@ local ID = D.ID
 Vu.FUERA = 1800   -- media hora afuera (sin verte dentro) y la vuelta se cierra
 Vu.CERRADA = 120  -- lo que llega tarde (el intento del jefe final) aún entra a la vuelta recién cerrada
 Vu.MINIMO = 180   -- una vuelta sin jefes vencidos y más corta que esto no se guarda en «Tus vueltas»
+
+Vu.REJUNTA = 14400 -- 1.9.6: hasta 4 h después, la misma copia sigue siendo la misma vuelta
+Vu.ANTES = 5       -- 1.9.6: cuántas a medias se guardan enteras (una por mazmorra)
+-- 1.9.6: lo que se guarda de cada vuelta para saber qué rinde (Rendir.lua dice qué es cada una)
+Vu.MEDIDAS = { "xp", "xm", "xe", "oro", "oe", "valor", "nivel" }
 
 local function ahora() return D.Ahora() end
 local function reloj() return GetTime and GetTime() or 0 end
@@ -67,6 +76,12 @@ local function sigue(v, t)
 	return true
 end
 Vu.Sigue = sigue
+
+-- 1.9.6: te vimos dentro. Lo que pasaste sin conexión (v.fuera, abajo) solo se descuenta si de verdad volviste.
+local function visto(v, t)
+	if v.fuera then v.pausa, v.fuera = (tonumber(v.pausa) or 0) + v.fuera, nil end
+	v.visto = t or ahora()
+end
 
 function Vu.Actual()
 	local v = registro()
@@ -100,7 +115,7 @@ end
 function Vu.Visto(dentro)
 	local t = ahora()
 	local v = registro()
-	if v then v.visto = t end
+	if v then visto(v, t) end
 	local c = prog().vueltaCerrada
 	if type(c) == "table" and (dentro or D.MazmorraActual() == c.key) then c.visto = t end
 end
@@ -162,7 +177,7 @@ function Vu.Empezar(key, inicio, forzar)
 	local t = ahora()
 	local v = registro()
 	if v and v.key == key and sigue(v, t) then
-		v.visto = t
+		visto(v, t)
 		return v
 	end
 	if v then pcall(Vu.Cerrar, v.key) end
@@ -170,9 +185,37 @@ function Vu.Empezar(key, inicio, forzar)
 	if c then c.visto = t return nil end
 	local d = prog()
 	d.vueltaCerrada = nil
-	d.vuelta = { key = key, inicio = inicio or t, visto = t, n = numeroDe(key), vencidos = {}, jefes = {}, caidas = {} }
+	d.vuelta = { key = key, inicio = inicio or t, visto = t, n = numeroDe(key), vencidos = {}, jefes = {}, caidas = {},
+		xp = 0, xm = 0, oro = 0, valor = 0, nivel = D.Nivel() }
 	emitir("empieza", key)
 	return d.vuelta
+end
+
+local seguirAntes -- (abajo)
+
+-- 1.9.6: ya se sabe en qué parte estás (Partes.lua): la vuelta abierta con la mazmorra entera, o con la parte equivocada,
+-- es de esta, si lo que llevas vencido es suyo. Si no, se queda: la de la otra parte se cierra al empezar esta. Igual la de la
+-- mazmorra entera sin jefes vencidos si ya saliste desde que empezó: pudo ser otra parte.
+function Vu.Renombrar(de, a)
+	local d = prog()
+	local suyos = {}
+	for _, npc in ipairs(M.Partes.De(a) and M.Partes.De(a).jefes or {}) do suyos[tostring(npc)] = true end
+	for _, campo in ipairs({ "vuelta", "vueltaCerrada" }) do
+		local v = d[campo]
+		if type(v) == "table" and v.key == de then
+			local vencidos = type(v.vencidos) == "table" and v.vencidos or {}
+			local si = next(vencidos) ~= nil or not (v.afuera and M.Partes.Madre(a) == de)
+			for jid in pairs(vencidos) do if not suyos[jid] then si = false end end
+			if si then
+				v.key = a
+				if campo == "vuelta" then
+					v.n = numeroDe(a)
+					-- (al volver sin saberse la parte, la de esta parte se cerró a medias: es la misma)
+					if not (v.h and seguirAntes(a, v.h, v)) then emitir("sigue", a) end
+				end
+			end
+		end
+	end
 end
 
 -- La vuelta de key para escribir en ella (estando dentro, se abre si no la hay). -> v | nil
@@ -196,6 +239,21 @@ local function motivoDe(key, v)
 	return finalSabido and "aMedias" or "sinFinal"
 end
 
+-- Lo que se cerró a medias, entero, por si vuelves a esa copia. v nil: ya no hay nada que seguir.
+local function guardarAntes(key, v)
+	local d = prog()
+	if type(d.vueltaAntes) ~= "table" then d.vueltaAntes = {} end
+	local de = d.vueltaAntes
+	de[key] = v
+	local n, vieja, cuando = 0, nil, nil
+	for k, a in pairs(de) do
+		local t = tonumber(a.visto) or 0
+		n = n + 1
+		if k ~= key and (not cuando or t < cuando) then vieja, cuando = k, t end
+	end
+	if n > Vu.ANTES and vieja then de[vieja] = nil end
+end
+
 -- -> { seg, motivo, record, antes, primera, vuelta } | nil
 function Vu.Cerrar(key, motivo)
 	local v = registro()
@@ -210,8 +268,9 @@ function Vu.Cerrar(key, motivo)
 	-- por última vez (volver a la misma mazmorra una hora después no suma esa hora).
 	local dentro = D.MazmorraActual() == key and sigue(v, t)
 	local fin = dentro and t or (tonumber(v.visto) or t)
-	local seg = max(1, fin - (tonumber(v.inicio) or fin))
+	local seg = max(1, fin - (tonumber(v.inicio) or fin) - (tonumber(v.pausa) or 0))
 	local d = prog()
+	guardarAntes(key, motivo ~= "completa" and v.h and v or nil)
 	d.vuelta = nil
 	-- (completa estando dentro: esa copia sigue «con todos vencidos» mientras sigas en ella)
 	d.vueltaCerrada = (motivo == "completa" and dentro) and { key = key, t = t, visto = t, h = v.h, vencidos = v.vencidos,
@@ -231,7 +290,8 @@ function Vu.Cerrar(key, motivo)
 	v.jefes = type(v.jefes) == "table" and v.jefes or {}
 	local copia = { key = key, inicio = v.inicio, seg = seg, motivo = motivo, vencidos = vencidos, total = total, n = v.n,
 		dano0 = v.dano0, cura0 = v.cura0, podio0 = v.podio0, botin = v.botin, objetos = v.objetos,
-		muertes = v.muertes, wipes = v.wipes, jefes = v.jefes }
+		muertes = v.muertes, wipes = v.wipes, jefes = v.jefes, qs = M.Rendir and M.Rendir.PorEntregar(v) or nil }
+	for _, k in ipairs(Vu.MEDIDAS) do copia[k] = v[k] end
 	r.vuelta = copia
 	cerrada = { key = key, vuelta = copia, t = reloj() }
 	-- «Tus vueltas»: toda vuelta con algo que contar (Resumen.lua).
@@ -307,7 +367,7 @@ function Vu.Vencer(key, jefe, enc)
 	if en and type(en.juego) == "table" and en.juego[id] == 1 and (tonumber(en.t) or 0) >= (tonumber(v.inicio) or 0) - 60 then
 		so.no = (tonumber(so.no) or 0) + 1
 	end
-	v.visto = ahora()
+	visto(v)
 	emitir("jefe", key)
 	-- P8: lo que el juego dice de tu copia, ya fuera de combate.
 	if N.Una then N.Una("mazmorras.sondaJefe", 2, function() N.FueraDeCombate("mazmorras.sondaJefe", function() pcall(Vu.Sonda, key, "jefe") end) end) end
@@ -332,7 +392,7 @@ function Vu.Tiempo()
 	local v = Vu.Actual()
 	if not v then return nil end
 	local fin = (D.MazmorraActual() == v.key) and ahora() or (tonumber(v.visto) or ahora())
-	return max(0, fin - (tonumber(v.inicio) or fin))
+	return max(0, fin - (tonumber(v.inicio) or fin) - (tonumber(v.pausa) or 0))
 end
 
 function Vu.Record(key)
@@ -357,7 +417,7 @@ function Vu.MisionesTuyas(key)
 	if not (type(AD) == "table" and AD.Listo and AD.Listo() and type(AD.Mazmorra) == "function") then return nil end
 	local mapa = D.MapaDe and D.MapaDe(key)
 	if not mapa then return nil end
-	local ok, m = pcall(AD.Mazmorra, mapa)
+	local ok, m = pcall(D.MazmorraDe, AD, key) -- (1.9.6: de una parte, las suyas)
 	if not (ok and type(m) == "table" and type(m.misiones) == "table") then return nil end
 	local C = N.Cliente
 	if not (C and type(C.EnMision) == "function") then return nil end
@@ -381,6 +441,39 @@ function Vu.Historial(key)
 	return h and h.ultimas or {}
 end
 
+-- 1.9.6: volviste a la copia de la vuelta que se había cerrado a medias (te desconectaste o tardaste más de media hora y
+-- tu grupo seguía adentro): es la misma. La nueva se junta con ella y su renglón de «Tus vueltas» se quita: ya no eran
+-- dos mitades. -> true si la siguió
+function seguirAntes(key, h, v)
+	local d = prog()
+	local a = type(d.vueltaAntes) == "table" and d.vueltaAntes[key]
+	if type(a) ~= "table" or a.h ~= h or a == v then return false end
+	local antes = tonumber(a.visto) or 0
+	local reinicio = tonumber(cuenta().reinicio)
+	if ahora() - antes > Vu.REJUNTA or (reinicio and reinicio >= antes) then return false end
+	d.vueltaAntes[key] = nil
+	local Rs = M.ResumenVuelta
+	local u = Rs and Rs.Quitar and Rs.Quitar(key, a) or nil
+	-- (lo que se sumó después de cerrarla: una entrega)
+	for _, k in ipairs(Vu.MEDIDAS) do if u and u[k] ~= nil then a[k] = u[k] end end
+	for _, k in ipairs({ "xp", "xm", "oro", "valor", "objetos", "muertes", "wipes" }) do
+		if a[k] ~= nil or (v[k] or 0) ~= 0 then a[k] = (tonumber(a[k]) or 0) + (tonumber(v[k]) or 0) end
+	end
+	a.pausa = (tonumber(a.pausa) or 0) + (tonumber(v.pausa) or 0) + max(0, (tonumber(v.inicio) or antes) - antes)
+	a.fuera, a.visto = nil, ahora()
+	for id, x in pairs(v.vencidos or {}) do if not a.vencidos[id] then a.vencidos[id] = x end end
+	for c, n in pairs(v.caidas or {}) do a.caidas[c] = (tonumber(a.caidas[c]) or 0) + n end
+	a.jefes = type(a.jefes) == "table" and a.jefes or {}
+	for _, j in ipairs(v.jefes or {}) do a.jefes[#a.jefes + 1] = j end
+	for _, e in ipairs(v.botin or {}) do
+		a.botin = a.botin or {}
+		if #a.botin < 6 then a.botin[#a.botin + 1] = e end
+	end
+	d.vuelta = a
+	emitir("sigue", key)
+	return true
+end
+
 -- La huella de la copia (Cronometro.lua, Cr.Huella): otra copia de la misma mazmorra corta la vuelta.
 -- desde: cuándo entraste a esta copia.
 function Vu.Copia(h, desde)
@@ -399,7 +492,11 @@ function Vu.Copia(h, desde)
 		if nv then nv.h = h end
 		return true
 	end
-	if not v.h then v.h = h return false end
+	if not v.h then
+		if seguirAntes(key, h, v) then return false end
+		v.h = h
+		return false
+	end
 	if v.h == h then return false end
 	Vu.Cerrar(key)
 	prog().vueltaCerrada = nil
@@ -651,6 +748,22 @@ end
 ---------------------------------------------------------------------------
 -- Eventos
 ---------------------------------------------------------------------------
+-- 1.9.6: lo que pasas sin estar conectado no es tiempo de la vuelta. Al salir del juego se anota cuándo; al volver a
+-- entrar (inicial: no un /reload) se sabe cuánto fue. Si el juego se cerró de golpe, cuenta desde que te vio dentro.
+N.Evento("PLAYER_LOGOUT", function()
+	local v = registro()
+	if v then v.salio = ahora() end
+end)
+N.Evento("PLAYER_ENTERING_WORLD", function(_, inicial)
+	local v = registro()
+	if not v then return end
+	if inicial == true then
+		v.fuera = (tonumber(v.fuera) or 0) + max(0, ahora() - (tonumber(v.salio) or tonumber(v.visto) or ahora()))
+	end
+	v.salio = nil
+	if not D.MazmorraActual() then v.afuera = true end
+end)
+
 -- Afuera: una vuelta que se quedó abierta se cierra a la media hora (o al entrar al juego, si ya pasó).
 N.Evento("PLAYER_ENTERING_WORLD", function()
 	if not N.Una then return end
@@ -674,5 +787,10 @@ if N.AlConectar then
 	N.AlConectar(function()
 		local p = prog()
 		if p.vueltaIntentos ~= nil then p.vueltaIntentos = nil end
+		local de = type(p.vueltaAntes) == "table" and p.vueltaAntes or {}
+		for k, a in pairs(de) do
+			if type(a) ~= "table" or a.key ~= k or ahora() - (tonumber(a.visto) or 0) > Vu.REJUNTA then de[k] = nil end
+		end
+		p.vueltaAntes = next(de) and de or nil
 	end)
 end

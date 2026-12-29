@@ -432,7 +432,9 @@ local function puntosDe(key, inst, AD)
 		end
 	end
 	local ents = {}
-	for _, e in ipairs(pEnts or {}) do ents[#ents + 1] = e end
+	-- (1.9.6: de una parte del Monasterio o de La Masacre, solo su puerta)
+	local parte = M.Partes and M.Partes.De(key)
+	for _, e in ipairs(pEnts or {}) do if not parte or e.ala == parte.ala then ents[#ents + 1] = e end end
 	if #ents == 0 then
 		local e = guardadoMundo("entradaMundo")[inst]
 		if type(e) == "table" and tonumber(e.x) and tonumber(e.y) then ents[1] = { wx = tonumber(e.x), wy = tonumber(e.y), z = tonumber(e.z) } end
@@ -536,6 +538,9 @@ local function armarPropio(key)
 		if i and not entradaDe[i] then entradaDe[i] = e end
 	end
 	local pp = { key = key, inst = inst, vistas = {}, jefes = {}, n = #pts }
+	-- 1.9.6: las partes comparten instancia: los números de sus vistas van aparte (11, 21…), o se pisarían.
+	local parte = M.Partes and M.Partes.De(key)
+	local desde = parte and parte.n * 10 or 0
 	if #alas > 1 then
 		for i, a in ipairs(alas) do
 			local todos = {}
@@ -543,7 +548,9 @@ local function armarPropio(key)
 			local ent = entradaDe[i]
 			if ent then todos[#todos + 1] = ent end
 			local c = caja(todos)
-			local v = { mapa = -(inst * BASE_ID + i), i = i, tipo = "ala", caja = c, nombre = format(L["Parte %d"], i) }
+			local v = { mapa = -(inst * BASE_ID + desde + i), i = i, tipo = "ala", caja = c, nombre = format(L["Parte %d"], i) }
+			-- (1.9.6: la mazmorra entera, cuando no se sabe en cuál estás: con el nombre de cada una)
+			for _, p in ipairs(M.Partes and M.Partes.Partes(key) or {}) do if a[1].grupo == p.ala then v.nombre = p.nombre end end
 			pp.vistas[i] = v
 			local lista = {}
 			for _, p in ipairs(a) do
@@ -569,7 +576,7 @@ local function armarPropio(key)
 		local nv = niveles(todos)
 		local nombres = nombresNivel(#nv)
 		for i = 1, #nv do
-			pp.vistas[i] = { mapa = -(inst * BASE_ID + i), i = i, tipo = "nivel", caja = c, desde = nv[i].desde, hasta = nv[i].hasta,
+			pp.vistas[i] = { mapa = -(inst * BASE_ID + desde + i), i = i, tipo = "nivel", caja = c, desde = nv[i].desde, hasta = nv[i].hasta,
 				nombre = nombres and nombres[i] or format(L["Piso %d"], i) }
 		end
 		local lista, ultimo = {}, 1
@@ -1008,7 +1015,7 @@ function Md.Leer(verMapa)
 	-- «Instancia 3065»).
 	if s.dentro then
 		local nom = Md.InstanciaDesconocida()
-		if nom then s.nombre = nom end
+		if nom and not (M.Partes and M.Partes.De(s.key)) then s.nombre = nom end -- (1.9.6: de una parte, el de la parte)
 	end
 	-- 1.7.8 (mapa): una mazmorra que Alfa no conoce (s.otra): su nombre del juego y lo que pasó en
 	-- esta visita; la M también abre el de Alfa (nunca el mapa del mundo).

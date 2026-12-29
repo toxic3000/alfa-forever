@@ -35,6 +35,14 @@ M.NOVEDADES = {
 -- prueba_156_ruido.lua) fallan si la versión de tools/alfa.json no trae la suya.
 ---------------------------------------------------------------------------
 M.NOTAS = {
+	{ version = "1.9.6", titulo = "Mazmorras que convienen", puntos = {
+		{ "ic-mazmorra", "Mis misiones te dice qué mazmorra te conviene ahora y por qué: lo que te mejora, sus misiones y qué tan lejos queda. Un clic la abre.", top = 3 },
+		{ "ic-mapa", "El Monasterio Escarlata sale en sus cuatro partes, y La Masacre en sus tres alas. Cada una con su nivel, sus jefes, su botín y su puerta.", top = 3 },
+		{ "ic-reloj", "Cada vuelta guarda lo que te dejó: experiencia, dinero y tiempo. La página de la mazmorra te dice cuánto te rinde por hora.", top = 3 },
+		{ "ic-misiones", "«Prepárame» recoge las misiones que puedes tomar hoy. Las que piden otras antes te dicen cuántos pasos faltan." },
+		{ "ic-personaje", "Guerrero, paladín o druida: elige de qué vas. Cambia tu mensaje para pedir grupo, y de tanque te digo qué te falta." },
+		{ "ic-descubrir", "Consejos para los 24 jefes de Zul'Farrak, Maraudon y el Templo Sumergido, según vayas de tanque, cura o daño." },
+	} },
 	{ version = "1.9.5", titulo = "Ningún viaje en balde", puntos = {
 		{ "ic-misiones", "Mis misiones te dice cuánta experiencia deja cada una y unos cuántos minutos toma, con el viaje incluido. La mejor lleva «La que más rinde».", top = 2 },
 		{ "ic-reloj", "¿Cuánto tiempo tienes? Elige 30 min, 1 h o 2 h, y tu tanda cabe en ese rato y acaba entregando. El plan de Inicio usa la misma.", top = 3 },

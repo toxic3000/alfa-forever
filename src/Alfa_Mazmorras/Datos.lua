@@ -25,11 +25,13 @@
 --   botin[idObjeto] = { k = key, j = idJefe | nil, t = cuándo, por = "botin"|"tienes" }
 --   1.5.7: vuelta / vueltaCerrada (Vuelta.lua: la vuelta de ahora, un solo registro), fantasmas157
 --   (ya se juntaron los jefes fantasma de este personaje). En la cuenta: fantasmas (migración 13).
+--   1.9.6: partes196 (lo del Monasterio y La Masacre ya pasó a sus partes) y parteDentro (en cuál estás): Partes.lua.
 --   D.Vencido / D.Cuenta: dentro de la mazmorra donde estás, los de ESTA vuelta; D.VencidoSiempre /
 --   D.CuentaSiempre: los de por vida.
 -- Datos de la cuenta (N.Datos("mazmorras")):
 --   entradas[key] = { mapa, m, x, y, f, nombre, min, max, tipo, jefes, ui }   -- para el
 --     minimapa y para saber en qué mazmorra estás sin cargar los datos.
+--     (1.9.6: de una parte de Partes.lua, además juego = el nombre de la mazmorra entera)
 --   aprendidas[key] = { entrada = { m, x, y }, jefes = { [encuentro] = { npc, orden } } }  (1.5.0:
 --     las de Forever, que las bases no traen). 1.5.6 (F4): mapa, total (cuántos jefes tiene),
 --     final (el encuentro que cierra la vuelta), y en cada jefe n/loc (su nombre en tu idioma),
@@ -45,6 +47,7 @@ local ADDON, M = ...
 local N = AlfaNucleo
 local L = N.Textos(M.EN)
 
+local Pt = M.Partes -- 1.9.6: las que son varias (el Monasterio Escarlata, La Masacre)
 local D = {}
 M.D = D
 local ID = "mazmorras"
@@ -138,6 +141,7 @@ local function prog()
 	if type(d.hechas) ~= "table" then d.hechas = {} end
 	if type(d.jefes) ~= "table" then d.jefes = {} end
 	if type(d.botin) ~= "table" then d.botin = {} end
+	if not d.partes196 then Pt.Migrar(d) end -- (1.9.6: Partes.lua)
 	return d
 end
 D.Progreso = prog
@@ -176,11 +180,23 @@ local BANDA_FOREVER = {
 }
 D.BANDA_FOREVER = BANDA_FOREVER
 local MAPA_DE = {}
-for mapa, key in pairs(CLAVES) do MAPA_DE[key] = mapa end
+for mapa, key in pairs(CLAVES) do
+	MAPA_DE[key] = mapa
+	for _, p in ipairs(Pt.Partes(key) or {}) do MAPA_DE[p.key] = mapa end
+end
 D.CLAVES, D.FOREVER = CLAVES, FOREVER
 
 function D.MapaDe(key) return type(key) == "string" and MAPA_DE[key] or nil end
 function D.ClaveDe(mapa) return CLAVES[tonumber(mapa) or 0] end
+
+-- 1.9.6: lo de los datos para una clave: de una parte, solo lo suyo (Partes.lua).
+local function mazmorraDe(AD, key)
+	local mapa = MAPA_DE[key]
+	local m = AD and AD.Mazmorra and mapa and AD.Mazmorra(mapa) or nil
+	local p = Pt.De(key)
+	return m and p and Pt.Recorta(m, p) or m
+end
+D.MazmorraDe = mazmorraDe
 
 -- Los datos de Alfa (se cargan fuera de combate; en combate, nil).
 local function datos()
@@ -206,10 +222,11 @@ local jefesCache = {} -- key -> { jefe, ... }
 local misionesCache = {} -- key -> { mision, ... }
 local porEncuentro -- encounterID -> key
 local mejorMemo = {} -- key -> el mejor nivel | false (D.MejorNivel)
+local enteras = {} -- (1.9.6) madre -> su fila, que no va en la lista
 
 local function olvidarCaches()
 	lista, jefesCache, misionesCache, porEncuentro = nil, {}, {}, nil
-	mejorMemo = {}
+	mejorMemo, enteras = {}, {}
 end
 D.OlvidarCaches = olvidarCaches
 
@@ -272,12 +289,20 @@ end
 
 -- El nombre de una mazmorra en tu idioma: el del juego (el mapa de la
 -- instancia), el guardado en la cuenta, o su clave.
-local function nombreDe(key, mapa)
+local nombreDe
+function nombreDe(key, mapa)
+	local parte = Pt.De(key)
+	if parte then return format(L["%s: %s"], nombreDe(parte.madre, mapa), parte.nombre) end
 	local AD = rawget(_G, "AlfaDatos")
 	local s = AD and AD.Nombre and mapa and AD.Nombre("instancia", mapa)
 	if type(s) == "string" and s ~= "" then return s end
-	local e = cuenta().entradas[key]
-	return (e and type(e.nombre) == "string" and e.nombre) or key
+	local es = cuenta().entradas
+	local e = es[key]
+	if e and type(e.nombre) == "string" then return e.nombre end
+	for _, p in ipairs(Pt.Partes(key) or {}) do
+		if type(es[p.key]) == "table" and type(es[p.key].juego) == "string" then return es[p.key].juego end
+	end
+	return key
 end
 
 -- El nombre de una zona (uiMapID), del juego.
@@ -300,6 +325,13 @@ local function guardarEntradas(l)
 				nombre = d.name or viejo.nombre, min = d.minLevel or viejo.min, max = d.maxLevel or viejo.max, tipo = d.kind or viejo.tipo,
 				jefes = (d.jefesDeDatos and d.bosses and d.bosses > 0) and d.bosses or viejo.jefes, ui = viejo.ui,
 			}
+			-- 1.9.6: una parte guarda el nombre que da el juego (el de la mazmorra entera), y la entera ya no se guarda como
+			-- una más (solo eran datos: el minimapa y la lupa la enseñaban además de sus partes).
+			local madre = Pt.Madre(d.key)
+			if madre then
+				e[d.key].juego = nombreDe(madre, d.map)
+				e[madre] = nil
+			end
 		end
 	end
 end
@@ -327,7 +359,7 @@ end
 
 -- Una fila de la lista (los mismos campos que leía la página del motor).
 local function fila(mapa, key, AD)
-	local m = AD and AD.Mazmorra and AD.Mazmorra(mapa) or nil
+	local m = mazmorraDe(AD, key)
 	local e = cuenta().entradas[key]
 	e = type(e) == "table" and e or {}
 	local en = entradaDe(key, m, D.Aqui and D.Aqui() or nil)
@@ -386,10 +418,18 @@ function D.Lista()
 	if lista then return lista end
 	local AD = datos()
 	local l = {}
-	for mapa, key in pairs(CLAVES) do
+	local function poner(mapa, key)
 		local d = fila(mapa, key, AD)
 		-- (sin datos ni nada guardado no se sabe ni su rango: no sale todavía)
 		if d.minLevel or d.entrance or AD then l[#l + 1] = d end
+	end
+	for mapa, key in pairs(CLAVES) do
+		-- (1.9.6: de las que son varias, cada parte; la entera no es una más)
+		if Pt.Partes(key) then
+			for _, p in ipairs(Pt.Partes(key)) do poner(mapa, p.key) end
+		else
+			poner(mapa, key)
+		end
 	end
 	table.sort(l, function(a, b)
 		local la, lb = a.minLevel or 99, b.minLevel or 99
@@ -410,7 +450,31 @@ function D.Info(key)
 	for _, d in ipairs(D.Lista()) do
 		if d.key == key then return d end
 	end
+	-- (1.9.6: la entera, para cuando no se sabe en qué parte estás)
+	if Pt.Partes(key) then
+		if enteras[key] then return enteras[key] end
+		local AD = datos()
+		local d = fila(MAPA_DE[key], key, AD)
+		if AD then enteras[key] = d end
+		return d
+	end
 	return nil
+end
+
+-- 1.9.6: de la mazmorra entera a la parte que toca: donde estás; si no, la que mejor te queda (y entre dos iguales, la que no
+-- has hecho). Una parte, o una mazmorra que es una sola, es ella misma.
+function D.Elegir(key)
+	local partes = Pt.Partes(key)
+	if not partes then return key end
+	local actual = D.MazmorraActual()
+	if actual == key or Pt.Madre(actual) == key then return actual end
+	local nivel = D.Nivel()
+	local mejor, cuanto
+	for _, p in ipairs(partes) do
+		local s = math.abs((D.MejorNivel(p.key) or p.min) - nivel) + (D.Hecha(p.key) and 0.5 or 0)
+		if not cuanto or s < cuanto then mejor, cuanto = p.key, s end
+	end
+	return mejor
 end
 
 -- El nombre de una mazmorra aunque los datos no estén cargados.
@@ -452,21 +516,18 @@ end
 -- siguiente nivel. -> { xp, levels, maxed } | nil
 function D.XPMisiones(key)
 	local AD = datos()
-	local mapa = MAPA_DE[key]
-	local m = AD and mapa and AD.Mazmorra(mapa)
+	local m = mazmorraDe(AD, key)
 	if not m then return nil end
 	local nivel = D.Nivel()
 	local tope = (GetMaxPlayerLevel and N.LeerNumero(GetMaxPlayerLevel())) or 60
 	if nivel >= tope then return { xp = 0, levels = 0, maxed = true } end
-	local lado = D.Lado()
-	local C = N.Cliente
+	-- 1.9.6 (5): solo las que puedes hacer (P.Cuentan: ni grises, ni de otra clase, ni cerradas, ni de más nivel) y lo que
+	-- cada una te da a TU nivel (AlfaRuta.XPMision). Antes sumaba todas las de tu bando con su experiencia entera.
+	local R = rawget(_G, "AlfaRuta")
 	local xp = 0
-	for _, q in ipairs(m.misiones) do
-		local r = AD.Mision(q)
-		local suyo = AD.Lado(q)
-		if r and r.xp and r.xp > 0 and (not suyo or not lado or suyo == lado) and not (C and llamar(C.MisionHecha, q) == true) then
-			xp = xp + r.xp
-		end
+	for _, f in ipairs(M.P and M.P.Cuentan(key) or {}) do
+		local mia = type(R) == "table" and R.XPMision and llamar(R.XPMision, f.q.id) or nil
+		xp = xp + (tonumber(mia) or (f.q.rewards and tonumber(f.q.rewards.xp)) or 0)
 	end
 	local falta = UnitXPMax and N.LeerNumero(UnitXPMax("player")) or nil
 	if not falta or falta <= 0 then return { xp = xp, levels = 0 } end
@@ -479,11 +540,16 @@ function D.Buscar(texto)
 	local q = lower(texto):gsub("^%s+", ""):gsub("%s+$", "")
 	if q == "" then return nil end
 	local guion = q:gsub("%s+", "-")
+	-- (1.9.6: «Monasterio Escarlata» a secas, la parte que te toca; con su parte, esa)
+	if Pt.Partes(q) or Pt.Partes(guion) then return D.Elegir(Pt.Partes(q) and q or guion) end
 	for _, d in ipairs(D.Lista()) do
 		if d.key == q or d.key == guion or (type(d.name) == "string" and lower(d.name) == q) then return d.key end
 	end
 	for _, d in ipairs(D.Lista()) do
-		if type(d.name) == "string" and find(lower(d.name), q, 1, true) then return d.key end
+		if type(d.name) == "string" and find(lower(d.name), q, 1, true) then
+			local madre = Pt.Madre(d.key)
+			return madre and find(lower(nombreDe(madre, d.map)), q, 1, true) and D.Elegir(madre) or d.key
+		end
 	end
 	return nil
 end
@@ -568,7 +634,7 @@ function D.JefesDeDatos(key, AD)
 		return l
 	end
 	if not (AD and mapa) then return deBanda() end
-	local m = AD.Mazmorra and AD.Mazmorra(mapa) or nil
+	local m = mazmorraDe(AD, key)
 	local out = {}
 	for _, b in ipairs(m and m.jefes or VACIO) do out[#out + 1] = { npc = b.npc, encuentro = b.encuentro } end
 	if FOREVER[mapa] and type(AD.JefesMazmorra) == "function" then
@@ -598,10 +664,10 @@ function D.Jefes(key, ligero)
 	if c and (ligero or not (c.sinConsejos and not consejosIntentado and not (InCombatLockdown and InCombatLockdown()))) then return c end
 	local AD = datos()
 	local mapa = MAPA_DE[key]
-	local m = AD and mapa and AD.Mazmorra(mapa) or nil
+	local m = mazmorraDe(AD, key)
 	local conConsejos
 	if ligero then conConsejos = M.Consejos ~= nil and next(M.Consejos) ~= nil else conConsejos = cargarConsejos() end
-	local consejos = M.Consejos and M.Consejos[key]
+	local consejos = M.Consejos and (M.Consejos[key] or M.Consejos[Pt.Madre(key) or key])
 	local out = {}
 	local base = {}
 	for _, b in ipairs(D.JefesDeDatos(key, AD)) do base[#base + 1] = { npc = b.npc, encuentro = b.encuentro, idEnc = b.idEnc } end
@@ -677,7 +743,7 @@ end
 
 function D.Consejos(key)
 	cargarConsejos()
-	local t = M.Consejos and M.Consejos[key]
+	local t = M.Consejos and (M.Consejos[key] or M.Consejos[Pt.Madre(key) or key])
 	return type(t) == "table" and t.general or nil
 end
 
@@ -798,8 +864,7 @@ function D.Misiones(key, lado)
 	local todas = misionesCache[key]
 	if not todas then
 		local AD = datos()
-		local mapa = MAPA_DE[key]
-		local m = AD and mapa and AD.Mazmorra(mapa)
+		local m = mazmorraDe(AD, key)
 		if not m then return {} end
 		todas = {}
 		local aqui = D.Aqui and D.Aqui() or nil
@@ -912,7 +977,10 @@ end
 function D.Requisitos(key, lado)
 	local out = {}
 	lado = lado or D.Lado()
-	for _, r in ipairs(REQUISITOS[key] or {}) do
+	-- (1.9.6: la llave, solo en las partes que tienen puertas cerradas con ella)
+	local parte = Pt.De(key)
+	local suyos = REQUISITOS[key] or (parte and parte.llave and REQUISITOS[parte.madre]) or {}
+	for _, r in ipairs(suyos) do
 		local qs = misionesDeReq(r, lado)
 		local C = N.Cliente
 		local nombre = (r.item and C and llamar(C.NombreObjeto, r.item)) or nil
@@ -1602,14 +1670,14 @@ end
 function D.Resumen()
 	local p = prog()
 	local hechas, jefes, objetos, veces = 0, 0, 0, 0
-	for _, h in pairs(p.hechas) do
-		if type(h) == "table" then
+	for key, h in pairs(p.hechas) do
+		if type(h) == "table" and not Pt.YaRepartido(key) then
 			hechas = hechas + 1
 			veces = veces + (h.veces or 0)
 		end
 	end
-	for _, t in pairs(p.jefes) do
-		if type(t) == "table" then for _ in pairs(t) do jefes = jefes + 1 end end
+	for key, t in pairs(p.jefes) do
+		if type(t) == "table" then for jid in pairs(t) do if not Pt.YaRepartido(key, jid) then jefes = jefes + 1 end end end
 	end
 	for _ in pairs(p.botin) do objetos = objetos + 1 end
 	return hechas, jefes, objetos, veces
@@ -1630,6 +1698,10 @@ function D.MazmorraActual()
 	local C = N.Cliente
 	local mapa = C and legible(llamar(C.MapaInstancia))
 	if type(mapa) ~= "number" then return nil end
+	-- 1.9.6: el Monasterio Escarlata y La Masacre: la parte por cuya puerta entraste (o la que dijo su jefe). Sin
+	-- saberlo, la mazmorra entera.
+	local entera = CLAVES[mapa]
+	if Pt.Partes(entera) then return Pt.Actual(entera) or entera end
 	-- 1.4.8 (C43): las alas que comparten mapa de instancia (el Monasterio
 	-- Escarlata, La Masacre) se separan por el mapa de la interfaz donde
 	-- estás (GetBestMapForUnit): lo aprendido, y si no, sus jefes en ese plano.
@@ -1709,7 +1781,7 @@ local function indiceEncuentros()
 	local AD = rawget(_G, "AlfaDatos")
 	local listo = type(AD) == "table" and type(AD.Listo) == "function" and AD.Listo() and type(AD.Mazmorra) == "function"
 	local idx, npcs = {}, {}
-	for mapa, key in pairs(CLAVES) do
+	local function deUna(key)
 		-- (1.5.7: con la lista del juego de las de Forever)
 		for _, b in ipairs(listo and D.JefesDeDatos(key, AD) or VACIO) do
 			if b.encuentro then idx[b.encuentro] = key end
@@ -1721,6 +1793,10 @@ local function indiceEncuentros()
 			local npc = type(a) == "table" and tonumber(a.npc) or nil
 			if npc and npcs[npc] == nil then npcs[npc] = key end
 		end
+	end
+	for _, key in pairs(CLAVES) do
+		for _, p in ipairs(Pt.Partes(key) or VACIO) do deUna(p.key) end -- (1.9.6: cada jefe, en su parte)
+		if not Pt.Partes(key) then deUna(key) end
 	end
 	if listo then porEncuentro, porNpc = idx, npcs end
 	return idx, npcs
@@ -1811,6 +1887,9 @@ local function hermanas(key)
 	local e = cuenta().entradas[key]
 	local mapa = (type(e) == "table" and tonumber(e.mapa)) or MAPA_DE[key]
 	if not mapa then return out end
+	local madre = Pt.Madre(key) or key
+	for _, p in ipairs(Pt.Partes(madre) or VACIO) do if p.key ~= key then out[#out + 1] = p.key end end
+	if #out > 0 then return out end
 	for k, x in pairs(cuenta().entradas) do
 		if k ~= key and type(x) == "table" and tonumber(x.mapa) == mapa then out[#out + 1] = k end
 	end
@@ -2058,7 +2137,8 @@ local function alVencer(encId, nombre, yaCargo)
 	end
 	if not D.Listo() then return end
 	local key = D.MazmorraActual()
-	local j = jefePorEncuentro(key, encId, nombre)
+	-- (1.9.6: sin saber en qué parte estás, el jefe lo dice: se busca en cada una)
+	local j = not Pt.Partes(key) and jefePorEncuentro(key, encId, nombre) or nil
 	if not j and key then
 		for _, k in ipairs(hermanas(key)) do
 			j = jefePorEncuentro(k, encId, nombre)
@@ -2096,6 +2176,7 @@ local function alVencer(encId, nombre, yaCargo)
 		D.AprenderJefe(key, encId, { n = nombre })
 	end
 	if not j then return end
+	if Pt.De(key) and D.MazmorraActual() then Pt.Confirmar(key, "jefe") end -- (1.9.6)
 	-- 1.5.7 (H4): ese número del juego es este jefe (la próxima vez se encuentra a la primera).
 	if j.encuentro ~= encId and tonumber(j.npc) then D.AnotarEncuentro(encId, tonumber(j.npc)) end
 	-- 1.4.8 (C43): el jefe dice en qué ala estás (para la próxima vez).
@@ -2318,7 +2399,10 @@ local function alEntrar()
 	local key = type(mapa) == "number" and CLAVES[mapa] or nil
 	if key then D.AprenderEntrada(key, p) end
 end
-N.Evento("PLAYER_ENTERING_WORLD", function() alEntrar() end)
+N.Evento("PLAYER_ENTERING_WORLD", function(_, inicial, recarga)
+	Pt.AlEntrar(antesDeEntrar, inicial == true or recarga == true) -- 1.9.6: por qué puerta entraste
+	alEntrar()
+end)
 
 -- C8: el botín de cada jefe que abriste.
 local cuerpos = {} -- GUID -> true (una vez por cuerpo, esta sesión)

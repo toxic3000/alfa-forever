@@ -2529,3 +2529,7 @@ M.EN["Reviso tu banco y te digo cuánto vale lo que no te hace falta."] = "I che
 M.EN["Dime cuánto tiempo tienes y te armo una tanda que cabe en ese rato, con el viaje y todo."] = "Tell me how much time you have and I'll build a batch that fits in it, travel and all."
 M.EN["En Mis misiones te marco la que más te rinde, contando lo que tardas en llegar."] = "In My quests I mark the one that's worth the most, counting how long it takes you to get there."
 M.EN["En los viajes largos te digo qué misiones te quedan de camino."] = "On long trips I tell you which quests are on your way."
+-- 1.9.6
+M.EN["En Mis misiones te digo qué mazmorra te conviene ahora y por qué."] = "In My quests I tell you which dungeon suits you now and why."
+M.EN["Mido lo que te deja cada vuelta: experiencia, dinero y tiempo."] = "I measure what each run gives you: experience, money and time."
+M.EN["El Monasterio Escarlata ya sale en sus cuatro partes, cada una con su nivel y sus jefes."] = "The Scarlet Monastery now shows its four parts, each with its level and bosses."

@@ -496,7 +496,8 @@ function Fl.Ir(r)
 	local AD = datos()
 	if r.tipo == "bolsas" then return N.Abrir("bolsas") end
 	if r.tipo == "jefe" and type(Mz) == "table" and type(Mz.Abrir) == "function" and AD and AD.ClaveMazmorra(r.mapa) then
-		return Mz.Abrir(AD.ClaveMazmorra(r.mapa), "botin")
+		-- (1.9.6: en la parte del Monasterio donde está ese jefe)
+		return Mz.Abrir(Mz.ClaveDeJefe and Mz.ClaveDeJefe(r.mapa, r.npc) or AD.ClaveMazmorra(r.mapa), "botin")
 	end
 	if r.tipo == "mision" and type(Ec) == "table" and type(Ec.Guiar) == "function" then
 		local ok, si, texto = pcall(Ec.Guiar, "mision", r.qid)

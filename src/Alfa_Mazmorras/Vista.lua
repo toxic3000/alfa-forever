@@ -157,11 +157,19 @@ end
 
 local function aquiEstas() return D.Aqui() end
 
+local function quedaAlgo(key)
+	local Pm = M.ParaMi
+	if Pm and Pm.CuentaGuardada and (Pm.CuentaGuardada(key) or 0) > 0 then return true end
+	local e = P.Estado(key)
+	return #e.recoger + e.llevas - e.listas > 0 -- (una lista para entregar afuera no pide volver)
+end
+
 local function puntaje(d, nivel, aqui)
 	local lo, hi = d.minLevel or 1, d.maxLevel or d.minLevel or 60
 	local best = mejorNivel(d.key) or floor((lo + hi) / 2)
 	local s = -abs(best - nivel) * 10 - castigoLejos(d, aqui)
-	if D.Hecha(d.key) then s = s - 30 end
+	-- (1.9.6: una ya hecha solo pierde lugar si no te queda nada ahí: ni mejoras, ni misiones)
+	if D.Hecha(d.key) and not quedaAlgo(d.key) then s = s - 30 end
 	local v = D.CuentaSiempre(d.key)
 	if v > 0 and not D.Hecha(d.key) then s = s + 8 end
 	local lado = D.Lado()
@@ -175,6 +183,8 @@ local function recomendada(lista, nivel, lado, faltan)
 	local aqui = D.MazmorraActual()
 	if aqui then
 		for _, d in ipairs(lista) do if d.key == aqui then return d, "dentro" end end
+		-- (1.9.6: adentro sin saber en qué parte: la mazmorra entera, que no va en la lista)
+		if M.Partes.Partes(aqui) then return D.Info(aqui), "dentro" end
 	end
 	local cerca = aquiEstas()
 	for _, tipo in ipairs({ "dungeon", "raid" }) do
@@ -282,7 +292,10 @@ V.Recomendada = function()
 	end
 	return d, modo, mejoras
 end
-N.Escuchar("ALFA_MAZMORRAS_CUENTAS", olvidarReco)
+N.Escuchar("ALFA_MAZMORRAS_CUENTAS", function()
+	olvidarReco()
+	if V.Visible and V.Visible() and estado.vista == "mazmorra" and estado.pestana == "resumen" then V.RefrescarPronto(0.1) end
+end)
 -- (lo que cambia la respuesta la olvida al momento)
 for _, ev in ipairs({ "QUEST_ACCEPTED", "QUEST_REMOVED", "QUEST_TURNED_IN", "PLAYER_LEVEL_UP", "ZONE_CHANGED_NEW_AREA", "PLAYER_ENTERING_WORLD" }) do
 	N.Evento(ev, olvidarReco)
@@ -631,6 +644,9 @@ local function accionMazmorra(key, d, e, nivel)
 		t.accion = { texto = n > 0 and L["Prepárame"] or L["Llévame a la entrada"], icono = "ic-seguir", alClic = function() P.Preparar(key) end }
 		if n > 0 then t.secundaria = { texto = L["Solo la entrada"], alClic = function() P.Entrada(key) end } end
 	end
+	-- 1.9.6 (6): las que se quedan grises al subir (sin otro aviso: aquí y en su renglón de Mis misiones)
+	local gris = D.MazmorraActual() ~= key and P.FraseGris(key) or nil
+	if gris then t.texto = (t.texto or "") .. "\n" .. K.Tenir("aviso", gris) end
 	local en = enemiga(key)
 	if en then t.texto = (t.texto or "") .. "\n" .. K.Tenir("aviso", en) end
 	t.lineas = 5
@@ -718,27 +734,27 @@ end
 
 local function tarjetasCotejo(key)
 	local Ct = M.Cotejo
-	if not Ct then return {}, 0 end
-	local out, hechos = {}, 0
+	if not Ct then return {}, 0, 0 end
+	local out = {}
 	for _, x in ipairs(Ct.Lista(key)) do
-		if x.hecho then hechos = hechos + 1 end
 		local ac = x.accion
+		local toca = ac and (not x.hecho or x.siempre) -- (1.9.6, 8: «Voy de tanque» se cambia aunque no te falte nada)
 		out[#out + 1] = { variante = "compacta", icono = x.hecho and "ic-exito" or "ic-reloj", tono = x.hecho and "exito" or "acento",
-			titulo = x.texto, valor = (not x.hecho and ac) and ac.texto or nil,
-			alClic = (not x.hecho and ac) and ac.alClic or nil,
-			ayuda = (not x.hecho and ac) and format(L["Clic: %s."], ac.texto) or nil }
+			titulo = x.texto, valor = toca and ac.texto or nil,
+			alClic = toca and ac.alClic or nil,
+			ayuda = toca and ((x.ayuda and (x.ayuda .. "\n") or "") .. format(L["Clic: %s."], ac.texto)) or nil }
 	end
-	return out, hechos
+	return out, Ct.Progreso(key)
 end
 V.TarjetasCotejo = tarjetasCotejo
 
 local function llenarResumen(r, key, d, e, nivel, lado)
 	r.Estado:Set(accionMazmorra(key, d, e, nivel))
 	local dentro = D.MazmorraActual() == key
-	local cot, hechos = {}, 0
-	if not dentro then cot, hechos = tarjetasCotejo(key) end
+	local cot, hechos, total = {}, 0, 0
+	if not dentro then cot, hechos, total = tarjetasCotejo(key) end
 	r.Cotejo:Llenar(cot)
-	r.SecCotejo:Set(L["Antes de entrar"], { cuenta = #cot > 0 and format(L["%d de %d"], hechos, #cot) or nil })
+	r.SecCotejo:Set(L["Antes de entrar"], { cuenta = #cot > 0 and format(L["%d de %d"], hechos, total) or nil })
 	K.Mostrar(r.SecCotejo, #cot > 0)
 	K.Mostrar(r.Cotejo, #cot > 0)
 	local v, total = D.Cuenta(key)
@@ -754,6 +770,20 @@ local function llenarResumen(r, key, d, e, nivel, lado)
 	if tuyas > 0 then
 		datos[#datos + 1] = { variante = "compacta", icono = "ic-misiones", titulo = L["Misiones para ti"], valor = tostring(tuyas),
 			texto = #e.recoger > 0 and cuantas(#e.recoger, L["1 para recoger ahora"], L["%d para recoger ahora"]) or nil }
+	end
+	-- 1.9.6 (5): lo que te mejora aquí, junto: seguro (misiones) y por suerte (jefes). Si aún no se cuenta, se cuenta
+	-- aparte, en pedazos, y la página se rehace al terminar.
+	local Pm = M.ParaMi
+	local n, seguras = nil, 0
+	if Pm and Pm.CuentaGuardada then n, seguras = Pm.CuentaGuardada(key) end
+	if Pm and not n then
+		N.Una("mazmorras.cuentasPagina", 0.5, function() Pm.PrepararCuentas({ key }) end, { fueraDeCombate = true })
+	elseif (n or 0) > 0 then
+		local azar = n - seguras
+		local de = seguras > 0 and N.Plural(seguras, L["%d segura por misión"], L["%d seguras por misión"]) or nil
+		local por = azar > 0 and N.Plural(azar, L["%d de jefe, por suerte"], L["%d de jefes, por suerte"]) or nil
+		datos[#datos + 1] = { variante = "compacta", icono = "ic-raros", titulo = L["Mejoras para ti"], valor = tostring(n),
+			texto = unir({ de, por }), ayuda = L["Clic: cuáles son y quién las da."], alClic = function() V.Pestana("botin") end }
 	end
 	local xs = D.XPMisiones(key)
 	if type(xs) == "table" and not xs.maxed and (xs.levels or 0) >= 0.1 then
@@ -775,10 +805,11 @@ local function llenarResumen(r, key, d, e, nivel, lado)
 		datos[#datos + 1] = { variante = "compacta", icono = "ic-bolsas", titulo = L["Tu botín aquí"], valor = tostring(hv.objetos),
 			texto = ult and ult.nombre and format(L["Lo último: %s"], ult.nombre) or nil }
 	end
+	if M.Rendir then datos[#datos + 1] = M.Rendir.Tarjeta(key) end -- (1.9.6)
 	r.Datos:Llenar(datos)
 	K.Mostrar(r.Datos, #datos > 0)
 	-- 1.5.7 (P4): «Tus vueltas»: las últimas 5, con fecha, tiempo, jefes, si quedó completa y tus caídas.
-	local vueltas = {}
+	local vueltas = { M.Rendir and M.Rendir.Abierta(key) } -- (1.9.6: la que sigue abierta, primero)
 	local Rv = M.ResumenVuelta
 	for _, u in ipairs(hv and hv.ultimas or {}) do
 		local titulo, texto, completa = Rv.LineaVuelta(u)
@@ -786,6 +817,13 @@ local function llenarResumen(r, key, d, e, nivel, lado)
 			vueltas[#vueltas + 1] = { variante = "compacta", icono = completa and "ic-exito" or "ic-reloj", tono = completa and "exito" or "neutro",
 				titulo = titulo ~= "" and titulo or L["Una vuelta"], texto = texto }
 		end
+	end
+	-- 1.9.6: las vueltas de antes, cuando el Monasterio (o La Masacre) se contaba entero: no se pierden ni se reparten.
+	local entera = M.Partes.Madre(key)
+	local antes = entera and Rv and Rv.LineaHistorial(entera)
+	if antes then
+		vueltas[#vueltas + 1] = { variante = "compacta", icono = "ic-reloj", tono = "neutro", titulo = D.Nombre(entera) or entera,
+			texto = format(L["Antes, con todas sus partes juntas: %s"], antes) }
 	end
 	r.Vueltas:Llenar(vueltas)
 	r.SecVueltas:Set(L["Tus vueltas"], { cuenta = hv and (hv.n or 0) > #vueltas and tostring(hv.n) or nil })
@@ -1028,6 +1066,14 @@ local function llenarBotin(b, key)
 			ocultos = ocultos + #principal
 		end
 	end
+	-- 1.9.6 (5): lo seguro, primero: lo que te dan sus misiones y te mejora (los jefes sueltan por suerte, con su %).
+	local premios = M.ParaMi and M.ParaMi.Premios and M.ParaMi.Premios(key) or {}
+	if #premios > 0 then
+		local vis = {}
+		for i, p in ipairs(premios) do vis[i] = { id = p.id, segura = format(L["Segura, por %s"], P.Citar(p.q.title)) } end
+		todos, mios = todos + #vis, mios + #vis
+		table.insert(grupos, 1, { j = { id = "misiones", nombre = L["Recompensas de sus misiones"] }, vis = vis, ext = {} })
+	end
 	-- Si algo no llega nunca, al vencer la espera se repinta sin él.
 	if esperan then N.Una("mazmorras.botinEspera", D.ESPERA_DATOS + 0.5, function() V.Refrescar() end) end
 	b.Filtro:SetOpciones({
@@ -1050,7 +1096,7 @@ local function llenarBotin(b, key)
 		end
 		x.Seccion:Set(g.j.nombre or "?", { cuenta = #g.vis, enlace = enlace })
 		local celdas = {}
-		for _, it in ipairs(g.vis) do celdas[#celdas + 1] = datosCelda(it, key) end
+		for _, it in ipairs(g.vis) do celdas[#celdas + 1] = datosCelda(it, key, it.segura) end
 		if abierto then for _, it in ipairs(g.ext) do celdas[#celdas + 1] = datosCelda(it, key) end end
 		llenarCeldas(x.Rejilla, celdas)
 		K.Mostrar(x, true)
@@ -1096,6 +1142,7 @@ end
 local GRUPOS = {
 	{ clave = "recoger", titulo = L["Para recoger ahora"] },
 	{ clave = "registro", titulo = L["En tu registro"] },
+	{ clave = "cadena", titulo = L["Piden otras antes"] }, -- (1.9.6, 4)
 	{ clave = "despues", titulo = L["Todavía no"] },
 	{ clave = "otras", titulo = L["No son para ti"] },
 	{ clave = "hechas", titulo = L["Hechas"], compacta = true },
@@ -1112,6 +1159,22 @@ local function construirMisiones(padre)
 		m.grupos[g.clave] = x
 	end
 	return m
+end
+
+-- 1.9.6 (5): «Te da X: mejora +12 % para ti» | nil
+local function textoPremio(q)
+	local Pm = M.ParaMi
+	local p
+	for _, x in ipairs(Pm and Pm.PremiosDe and Pm.PremiosDe(q) or {}) do
+		if not p or (x.mejora and not p.mejora) then p = x end
+	end
+	if not p then return nil end
+	local que = p.elegir and L["Elige %s"] or L["Te da %s"]
+	local s = format(que, tostring(p.nombre))
+	if p.mejora then
+		return K.Tenir("exito", s .. ": " .. ((p.pct or 0) >= 1 and format(L["mejora +%d %% para ti"], floor(p.pct + 0.5)) or L["mejora para ti"]))
+	end
+	return s .. ": " .. format(L["mejora desde nivel %d"], p.nivel or 0)
 end
 
 local function llenarMisiones(m, key, e, nivel)
@@ -1134,10 +1197,15 @@ local function llenarMisiones(m, key, e, nivel)
 		if f.grupo == "hechas" then
 			lista[#lista + 1] = { icono = "ic-exito", tono = "exito", titulo = q.title or "?", valor = q.level and tostring(q.level) or nil }
 		else
+			-- 1.9.6 (5): la recompensa que te mejora, en la misma tarjeta (ParaMi.lua)
+			local texto = P.Texto(f)
+			local premio = f.grupo ~= "otras" and textoPremio(q) or nil
+			if premio then texto = (type(texto) == "string" and texto ~= "") and (premio .. "\n" .. texto) or premio end
 			lista[#lista + 1] = {
-				icono = "ic-misiones", tono = f.tono, sobre = Pz.Mayus(f.estado), titulo = q.title or "?", texto = P.Texto(f), lineas = 3,
+				icono = "ic-misiones", tono = f.tono, sobre = Pz.Mayus(f.estado), titulo = q.title or "?", texto = texto, lineas = premio and 4 or 3,
 				insignias = q.level and { { format(L["Nivel %d"], q.level), tonoNivel(q.level, nivel) } } or nil,
-				secundaria = f.llevame and { texto = L["Llévame"], alClic = function() P.Llevame(f.llevame, f.etiqueta) end } or nil,
+				secundaria = f.llevame and { texto = L["Llévame"], alClic = function() P.Llevame(f.llevame, f.etiqueta) end }
+					or f.pasos and { texto = L["Hacer lo que falta"], alClic = function() P.Cadena(q.id) end } or nil,
 			}
 		end
 	end
@@ -1162,6 +1230,7 @@ local function llenarMisiones(m, key, e, nivel)
 	if #e.recoger > 0 then
 		partes[1] = L["«Prepárame» recoge solo las que ya puedes tomar y te lleva a la entrada."]
 	end
+	if #(e.cadena or {}) > 0 then partes[#partes + 1] = L["Las que piden otras antes llevan su propio plan: «Hacer lo que falta»."] end
 	if #e.esperan > 0 then partes[#partes + 1] = L["A las demás les dice qué les falta: tu nivel o una misión antes."] end
 	m.Nota:Set(concat(partes, " "))
 	K.Mostrar(m.Nota, #partes > 0)
@@ -1261,7 +1330,7 @@ local function llenarMazmorra(p)
 	local tiene = {
 		resumen = true,
 		jefes = #jefes > 0,
-		botin = hayBotin(key),
+		botin = hayBotin(key) or (M.ParaMi ~= nil and M.ParaMi.Premios ~= nil and #M.ParaMi.Premios(key) > 0),
 		misiones = #e.lista > 0,
 		consejos = D.Consejos(key) ~= nil,
 	}
@@ -1329,6 +1398,7 @@ local function llenarProgreso(g)
 	end
 	for key in pairs(p.hechas) do vistas[key] = true end
 	for key in pairs(p.jefes) do vistas[key] = true end
+	for key in pairs(vistas) do if M.Partes.YaRepartido(key) then vistas[key] = nil end end -- (1.9.6: salen sus partes)
 	for key in pairs(vistas) do filas[#filas + 1] = { key = key, t = reciente(key) } end
 	sort(filas, function(a, b) if a.t ~= b.t then return a.t > b.t end return a.key < b.key end)
 	local nivel, lado = D.Nivel(), D.Lado()
@@ -1498,6 +1568,7 @@ end
 -- Abre la página en una mazmorra (desde el chat, el minimapa, un aviso o la lista).
 function V.AbrirMazmorra(key, pestana)
 	if type(key) ~= "string" then return V.Ir("inicio") end
+	key = D.Elegir(key) -- (1.9.6: «el Monasterio» a secas: la parte donde estás o la que te toca)
 	if estado.clave ~= key then estado.pestana = "resumen" end
 	estado.vista, estado.clave = "mazmorra", key
 	if pestana then estado.pestana = pestana end
@@ -1646,8 +1717,11 @@ local function buscarMazmorra(texto)
 		if not inicio and n:sub(1, #q) == q then inicio = d.key end
 		if not dentro and n:find(q, 1, true) then dentro = d.key end
 	end
-	if inicio or dentro then return inicio or dentro end
-	return D.Buscar(texto)
+	local key = inicio or dentro
+	if not key then return D.Buscar(texto) end
+	-- (1.9.6: «Monasterio Escarlata» a secas, la parte que te toca; con su parte, esa)
+	local madre = M.Partes.Madre(key)
+	return madre and plano(D.Nombre(madre)):find(q, 1, true) and D.Elegir(madre) or key
 end
 V.Buscar = buscarMazmorra
 

@@ -58,6 +58,11 @@ local PUEDE = {
 	sanador = { PRIEST = true, PALADIN = true, DRUID = true, SHAMAN = true },
 }
 local ROL = { tanque = "TANK", sanador = "HEALER" }
+local function papelMio()
+	local Mz = rawget(_G, "AlfaMazmorras")
+	return type(Mz) == "table" and type(Mz.PapelGrupo) == "function" and Mz.PapelGrupo() or nil
+end
+local PAPEL = { tanque = "TANK", cura = "HEALER", dano = "DAMAGER" }
 function Pg.Falta()
 	local grupo, banda = rawget(_G, "IsInGroup"), rawget(_G, "IsInRaid")
 	if not (grupo and N.Si(grupo())) or (banda and N.Si(banda())) then return nil end
@@ -73,6 +78,7 @@ function Pg.Falta()
 			r = ok and N.Texto(r) or nil
 			if r and r ~= "NONE" then rol = r end
 		end
+		if not rol and i == 0 then rol = PAPEL[papelMio() or ""] end -- (1.9.6: de qué vas tú, ya elegido)
 		local clase
 		if not rol then
 			local ok, _, c = pcall(UnitClass, u)
@@ -121,6 +127,17 @@ function Pg.Texto(o)
 	if type(zona) == "number" then zona = Pg.Zona(zona) end
 	zona = N.Texto(zona)
 	local T = L()
+	-- 1.9.6 (8): para una mazmorra, de qué vas (Mazmorras/Papel.lua: lo mismo que dice su renglón; si no se sabe, nada)
+	local papel = not o.qid and (o.papel or papelMio()) or nil
+	if papel then
+		local de = papel == "tanque" and T["voy de tanque"] or papel == "cura" and T["voy a curar"] or T["voy de daño"]
+		local nv = N.LeerNumero(UnitLevel and UnitLevel("player"), 0) or 0
+		if zona then
+			local s = format(T["Busco grupo para %s en %s: %s (nivel %d). ¡Susúrrame!"], que, zona, de, nv)
+			if #s <= Pg.TOPE then return s end
+		end
+		return format(T["Busco grupo para %s: %s (nivel %d). ¡Susúrrame!"], que, de, nv)
+	end
 	-- (tu nivel y «¡Susúrrame!», como desde la 1.7.7: quien lo lee sabe si le sirves y cómo contestarte)
 	local n = N.LeerNumero(UnitLevel and UnitLevel("player"), 0) or 0
 	if zona then

@@ -60,7 +60,12 @@ local function activa() return N.Get(ID, "enVivo") ~= false end
 ---------------------------------------------------------------------------
 local ROL = { TANK = "tanque", HEALER = "cura", DAMAGER = "dano" }
 
-function Ev.Papel()
+-- -> papel | nil (nada lo dice)
+function Ev.PapelSabido()
+	-- 1.9.6 (8): lo que elegiste con este personaje (Papel.lua), antes que nada
+	local Pp = M.Papel
+	local mio = Pp and Pp.Elegido()
+	if mio then return mio end
 	local v = N.Get(ID, "enVivoRol")
 	if v == "tanque" or v == "cura" or v == "dano" then return v end
 	if UnitGroupRolesAssigned then
@@ -84,8 +89,9 @@ function Ev.Papel()
 		if (ok and tonumber(leer(f)) == 2) or forma == 18 then return "tanque" end
 	end
 	if clase == "DRUID" and (forma == 5 or forma == 8) then return "tanque" end
-	return "dano"
+	return Pp and Pp.DeTalentos() or nil
 end
+function Ev.Papel() return Ev.PapelSabido() or "dano" end
 
 local NOMBRE_ROL = { tanque = "Tanqueas", cura = "Curas", dano = "Haces daño" }
 

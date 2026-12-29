@@ -181,6 +181,16 @@ local function vueltaDelBotin()
 	return nil
 end
 
+-- La tarjeta del final, si es la de esa mazmorra y está a la vista, se pinta otra vez (junto: muchas cosas llegan a la vez).
+function Rs.Repintar(key)
+	local m = Rs.Marco and Rs.Marco()
+	local a = m and m:IsShown() and m.alfaArgs
+	if a and a[1] == key and Rs.Pintar then N.UnaSiNo("mazmorras.resumenTarde", 0.3, function()
+		local b = m:IsShown() and m.alfaArgs
+		if b and b[1] == key then pcall(Rs.Pintar, b[1], b[2], b[3], b[4]) end
+	end) end
+end
+
 -- Lo que llegó después de cerrar la vuelta (el botín del jefe final): a su historial y a su tarjeta.
 local function sumarTarde(key, id, link, q)
 	local h = historiales()[key]
@@ -194,12 +204,7 @@ local function sumarTarde(key, id, link, q)
 			while #h.botin > Rs.BOTIN_HIST do table.remove(h.botin) end
 		end
 	end
-	local m = Rs.Marco and Rs.Marco()
-	local a = m and m:IsShown() and m.alfaArgs
-	if a and a[1] == key and Rs.Pintar then N.UnaSiNo("mazmorras.resumenTarde", 0.3, function()
-		local b = m:IsShown() and m.alfaArgs
-		if b and b[1] == key then pcall(Rs.Pintar, b[1], b[2], b[3], b[4]) end
-	end) end
+	Rs.Repintar(key)
 end
 
 function Rs.Anotar(texto)
@@ -209,6 +214,7 @@ function Rs.Anotar(texto)
 	local link, id, q = enlace(texto)
 	if not (link and id) then return false end
 	v.objetos = (v.objetos or 0) + 1
+	if M.Rendir then M.Rendir.Recogido(tarde or v.key, v.inicio, id, texto) end -- (1.9.6: lo que vale)
 	if q and q >= 2 then
 		v.botin = type(v.botin) == "table" and v.botin or {}
 		if #v.botin < BOTIN_MAX then v.botin[#v.botin + 1] = { id = id, link = link, q = q } end
@@ -312,6 +318,8 @@ function Rs.Lineas(v)
 		for _, x in ipairs(q) do t[#t + 1] = format(L["%s: %s"], L[x.que], x.yo and L["tú"] or x.nombre) end
 		out[#out + 1] = table.concat(t, " \194\183 ")
 	end
+	-- 1.9.6: lo que te dejó la vuelta (Rendir.lua)
+	for _, l in ipairs(M.Rendir and M.Rendir.Lineas(v) or {}) do out[#out + 1] = l end
 	-- 1.5.7 (P4): la primera vuelta a una de Forever: lo que Alfa aprendió va aquí (un aviso menos).
 	local ap = tonumber(v.aprendio)
 	if ap and ap > 0 then
@@ -351,11 +359,32 @@ function Rs.Guardar(key, crono)
 		end
 	end
 	h.ultimas = type(h.ultimas) == "table" and h.ultimas or {}
-	table.insert(h.ultimas, 1, { t = D.Ahora and D.Ahora() or (time and time()) or 0, inicio = tonumber(v.inicio), seg = crono.seg,
+	local u = { t = D.Ahora and D.Ahora() or (time and time()) or 0, inicio = tonumber(v.inicio), seg = crono.seg,
 		motivo = crono.motivo or v.motivo or "completa", vencidos = tonumber(v.vencidos), total = tonumber(v.total),
 		muertes = v.muertes, wipes = v.wipes, objetos = v.objetos,
-		jefes = type(v.jefes) == "table" and v.jefes or nil })
+		jefes = type(v.jefes) == "table" and v.jefes or nil, qs = v.qs }
+	-- 1.9.6: lo que rindió (Rendir.lua)
+	for _, k in ipairs(M.Vuelta and M.Vuelta.MEDIDAS or {}) do u[k] = v[k] end
+	table.insert(h.ultimas, 1, u)
 	while #h.ultimas > Rs.ULTIMAS do table.remove(h.ultimas) end
+end
+
+-- 1.9.6: la vuelta que se había guardado a medias sigue (Vuelta.lua, la misma copia): su renglón se quita, y al cerrarse
+-- se guarda entera. -> el renglón que tenía | nil
+function Rs.Quitar(key, v)
+	local h = historiales()[key]
+	for i, u in ipairs(type(h) == "table" and type(h.ultimas) == "table" and h.ultimas or {}) do
+		if u.inicio == v.inicio then
+			table.remove(h.ultimas, i)
+			h.n = max(0, (tonumber(h.n) or 1) - 1)
+			h.objetos = max(0, (tonumber(h.objetos) or 0) - (tonumber(v.objetos) or 0))
+			for _, e in ipairs(type(v.botin) == "table" and v.botin or {}) do
+				for j, id in ipairs(h.botin or {}) do if id == e.id then table.remove(h.botin, j) break end end
+			end
+			return u
+		end
+	end
+	return nil
 end
 
 function Rs.Historial(key)
@@ -390,6 +419,8 @@ function Rs.LineaVuelta(u)
 	for _, j in ipairs(type(u.jefes) == "table" and u.jefes or {}) do
 		if (tonumber(j.intento) or 1) > 1 then texto[#texto + 1] = format(L["%s al intento %d"], j.nombre or "?", j.intento) break end
 	end
+	local dio = M.Rendir and M.Rendir.Corto(u) -- (1.9.6)
+	if dio then texto[#texto + 1] = dio end
 	return titulo, table.concat(texto, " \194\183 "), completa
 end
 
@@ -515,7 +546,8 @@ local function construir()
 	t.BotinTexto = K.Texto(t, "nota", "textoSuave")
 	-- 1.4.3 (41): caídas, intentos y quién hizo qué.
 	t.Lineas = { K.Texto(t, "nota", "texto"), K.Texto(t, "nota", "textoSuave"), K.Texto(t, "nota", "textoSuave"),
-		K.Texto(t, "nota", "textoSuave") } -- (1.5.7: lo que Alfa aprendió en una de Forever)
+		K.Texto(t, "nota", "textoSuave"), -- (1.5.7: lo que Alfa aprendió en una de Forever)
+		K.Texto(t, "nota", "textoSuave"), K.Texto(t, "nota", "textoSuave"), K.Texto(t, "nota", "textoSuave") } -- (1.9.6: lo que rindió)
 	t.Cerrar = K.BotonIcono(t, "ic-cerrar", function() Rs.Ocultar() end, { tam = 24, icono = 12, ayuda = L["Cerrar"] })
 	t.Cerrar:SetPoint("TOPRIGHT", t, "TOPRIGHT", -6, -6)
 	t.Accion = K.Boton(t, "", function() if t.alClic then t.alClic() end Rs.Ocultar() end, { tipo = "primario", tam = "chico" })

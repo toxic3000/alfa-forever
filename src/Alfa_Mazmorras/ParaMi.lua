@@ -20,6 +20,13 @@
 -- y lo que llevas): Hoy solo lee lo guardado y nunca carga datos al pintarse.
 --   Pm.CuentaGuardada(key) -> mejoras | nil (sin cuenta o de otro equipo)   Pm.Anotar(key, n)   Pm.Firma()
 --   Pm.PrepararCuentas({ key, ... })   cuenta las que falten, con calma; al terminar avisa «ALFA_MAZMORRAS_CUENTAS»
+-- 1.9.6 (5): las recompensas de sus misiones entran en la misma cuenta. Son seguras (la misión te la da); lo del jefe es
+-- por suerte (con su %). De las que se eligen cuenta una sola, la mejor para ti: la que más mejora (N.Equipo, el mismo
+-- juicio de «Qué recompensa elegir» y de «Para ti»). Solo de misiones que puedes hacer (P.Cuentan, Plan.lua).
+--   Pm.PremiosDe(q) -> { { id, nombre, calidad, mejora, pct, nivel, elegir }, ... }   de una misión
+--   Pm.Premios(key) -> { premio con .q y .pasos, ... }                               de toda la mazmorra
+--   Pm.Contar(key) -> mejoras, para luego, seguras, incompleta      cada objeto una vez, aunque salga por los dos lados
+--   Pm.CuentaGuardada(key) -> mejoras, seguras, { qid, ... } (las misiones que dan las seguras)
 
 local ADDON, M = ...
 local N = AlfaNucleo
@@ -82,6 +89,56 @@ function Pm.Lista(key, conOcultos)
 	return out
 end
 
+---------------------------------------------------------------------------
+-- 1.9.6 (5): lo seguro, las recompensas de misión
+---------------------------------------------------------------------------
+function Pm.PremiosDe(q)
+	local out, incompleta = {}, false
+	local r = type(q) == "table" and q.rewards or nil
+	if type(r) ~= "table" then return out, false end
+	local function juzgar(it)
+		local id = tonumber(type(it) == "table" and it.id or it)
+		if not id or D.Tengo(id) then return nil end
+		local mejora, pct, nivel = D.Mejora(id)
+		if not (mejora or nivel) then
+			if not conocido(id) then incompleta = true end
+			return nil
+		end
+		local o = D.Objeto({ id = id })
+		return { id = id, nombre = o.nombre, calidad = o.calidad, mejora = mejora and true or false, pct = tonumber(pct), nivel = nivel }
+	end
+	for _, it in ipairs(r.items or {}) do out[#out + 1] = juzgar(it) end
+	local mejor
+	for _, it in ipairs(r.choice or {}) do
+		local p = juzgar(it)
+		if p and (not mejor or (p.mejora and not mejor.mejora) or (p.mejora == mejor.mejora and (p.pct or 0) > (mejor.pct or 0))) then mejor = p end
+	end
+	if mejor then
+		mejor.elegir = true
+		out[#out + 1] = mejor
+	end
+	return out, incompleta
+end
+
+function Pm.Premios(key)
+	local out = {}
+	local P = M.P
+	for _, f in ipairs(P and P.Cuentan(key) or {}) do
+		local l, incompleta = Pm.PremiosDe(f.q)
+		if incompleta then out.incompleta = true end
+		for _, p in ipairs(l) do
+			p.q, p.pasos = f.q, f.pasos
+			out[#out + 1] = p
+		end
+	end
+	table.sort(out, function(a, b)
+		if a.mejora ~= b.mejora then return a.mejora end
+		if (a.pct or 0) ~= (b.pct or 0) then return (a.pct or 0) > (b.pct or 0) end
+		return a.q.id < b.q.id
+	end)
+	return out
+end
+
 -- 1.7.7 (35): lo contado, por mazmorra y firma de tu equipo (N.DatosPersonaje("mazmorras").paraMiCuenta).
 local TOPE_CUENTAS = 60
 function Pm.Firma()
@@ -99,36 +156,87 @@ local function cuentas()
 	if type(d.paraMiCuenta) ~= "table" then d.paraMiCuenta = {} end
 	return d.paraMiCuenta
 end
-function Pm.Anotar(key, n)
+-- (1.9.6: s = las seguras; q = las misiones que las dan: al entregar una, la cuenta se rehace. Una cuenta de antes de la
+-- 1.9.6, sin v, no las traía: tampoco vale.)
+function Pm.Anotar(key, n, seguras, misiones)
 	if type(key) ~= "string" or type(n) ~= "number" then return end
 	local c = cuentas()
 	local cuantas = 0
 	for _ in pairs(c) do cuantas = cuantas + 1 end
 	if cuantas >= TOPE_CUENTAS and not c[key] then for k in pairs(c) do c[k] = nil end end
-	c[key] = { f = Pm.Firma(), n = n }
+	c[key] = { f = Pm.Firma(), n = n, s = seguras or 0, q = misiones and misiones[1] and misiones or nil, v = 2 }
 end
 function Pm.CuentaGuardada(key)
 	local e = type(key) == "string" and cuentas()[key]
-	if type(e) ~= "table" or type(e.n) ~= "number" or e.f ~= Pm.Firma() then return nil end
-	return e.n
+	if type(e) ~= "table" or type(e.n) ~= "number" or e.v ~= 2 or e.f ~= Pm.Firma() then return nil end
+	local C = N.Cliente
+	for _, q in ipairs(type(e.q) == "table" and e.q or {}) do
+		if C and D.Llamar(C.MisionHecha, q) == true then return nil end
+	end
+	return e.n, tonumber(e.s) or 0, type(e.q) == "table" and e.q or {}
 end
 
-local function cuenta(lista)
-	local ya, luego = 0, 0
+-- Lo de los jefes, cada objeto una vez aunque lo suelten varios (1.9.6). menos: { [id] = true } los que ya se contaron.
+local function cuenta(lista, menos)
+	local ya, luego, es = 0, 0, {}
 	for _, j in ipairs(lista) do
-		for _, o in ipairs(j.objetos) do if o.mejora then ya = ya + 1 else luego = luego + 1 end end
+		for _, o in ipairs(j.objetos) do
+			if not (menos and menos[o.id]) then es[o.id] = es[o.id] or o.mejora and true or false end
+		end
 	end
+	for _, mejora in pairs(es) do if mejora then ya = ya + 1 else luego = luego + 1 end end
 	return ya, luego
 end
 Pm.Cuenta = cuenta
 
+-- 1.9.6 (5): la única cuenta de «qué me mejora aquí»: jefes y misiones, cada objeto una vez.
+local function sumar(lista, premios)
+	local vistos, ya, luego, seguras, misiones = {}, 0, 0, 0, {}
+	for _, p in ipairs(premios) do
+		if not vistos[p.id] then
+			vistos[p.id] = true
+			if p.mejora then
+				ya, seguras = ya + 1, seguras + 1
+				misiones[#misiones + 1] = p.q.id
+			else luego = luego + 1 end
+		end
+	end
+	local deJefes, despues = cuenta(lista, vistos)
+	return ya + deJefes, luego + despues, seguras, misiones
+end
+function Pm.Contar(key)
+	local lista, premios = Pm.Lista(key, true), Pm.Premios(key)
+	local ya, luego, seguras, misiones = sumar(lista, premios)
+	local incompleta = lista.incompleta or premios.incompleta
+	if not incompleta then Pm.Anotar(key, ya, seguras, misiones) end
+	return ya, luego, seguras, incompleta
+end
+
+-- «Segura por sus misiones: Casco de X.» | nil
+local function fraseSeguras(premios)
+	local t, n, vistos = {}, 0, {}
+	for _, p in ipairs(premios) do
+		if p.mejora and not vistos[p.id] then
+			vistos[p.id], n = true, n + 1
+			if n <= 2 then t[n] = p.nombre end
+		end
+	end
+	if n == 0 then return nil end
+	local s = table.concat(t, ", ")
+	if n > 2 then s = s .. " " .. format(L["y %d más"], n - 2) end
+	return format(n == 1 and L["Segura por misión: %s."] or L["Seguras por misión: %s."], s)
+end
+
 -- 1.5.7 (P9): en modo historia también cuentan los jefes por descubrir, sin su nombre:
 -- «2 mejoras para ti de jefes por descubrir» (antes, la primera vez, cuando más sirve, nada).
 function Pm.Resumen(key)
-	local lista = Pm.Lista(key, true)
+	local lista, premios = Pm.Lista(key, true), Pm.Premios(key)
+	local todas, _, seg, misiones = sumar(lista, premios)
+	if not (lista.incompleta or premios.incompleta) then Pm.Anotar(key, todas, seg, misiones) end
+	local seguras = fraseSeguras(premios)
 	local ya, luego = cuenta(lista)
-	if not lista.incompleta then Pm.Anotar(key, ya) end
-	if ya + luego == 0 then return nil end
+	if ya + luego == 0 then return seguras end
+	local mas = seguras and (" " .. seguras) or ""
 	local nombres, ocultos = {}, false
 	local conNombre = 0
 	for _, j in ipairs(lista) do
@@ -140,15 +248,15 @@ function Pm.Resumen(key)
 	end
 	local cuantas = ya > 0 and N.Plural(ya, L["%d mejora"], L["%d mejoras"]) or N.Plural(luego, L["%d mejora"], L["%d mejoras"])
 	if #nombres == 0 then
-		return format(ya > 0 and L["%s para ti de jefes por descubrir."] or L["%s para dentro de unos niveles, de jefes por descubrir."], cuantas)
+		return format(ya > 0 and L["%s para ti de jefes por descubrir."] or L["%s para dentro de unos niveles, de jefes por descubrir."], cuantas) .. mas
 	end
 	local de = table.concat(nombres, ", ")
 	if conNombre > 3 then de = de .. " " .. format(L["y %d más"], conNombre - 3) end
 	if ocultos then de = format(L["%s y de jefes por descubrir"], de) end
 	if ya > 0 then
-		return format(L["%s para ti, de %s."], cuantas, de)
+		return format(L["%s para ti, de %s."], cuantas, de) .. mas
 	end
-	return format(L["%s para dentro de unos niveles, de %s."], cuantas, de)
+	return format(L["%s para dentro de unos niveles, de %s."], cuantas, de) .. mas
 end
 
 -- 1.7.7 (35): contar las que falten, una mazmorra por pedazo, fuera de combate y solo con los datos ya cargados (nunca
@@ -172,13 +280,10 @@ function Pm.PrepararCuentas(keys)
 		if Pm.CuentaGuardada(key) == nil then
 			local Tr = N.Tarea
 			local t0 = Tr and Tr.Abrir and Tr.Abrir() or nil
-			local ok, ya, incompleta = pcall(function()
-				local lista = Pm.Lista(key, true)
-				return (cuenta(lista)), lista.incompleta
-			end)
+			local ok, _, _, _, incompleta = pcall(Pm.Contar, key) -- (1.9.6: anota ella)
 			if t0 then Tr.Cerrar(t0, "Alfa_Mazmorras/ParaMi.lua") end
 			-- (con objetos que aún no llegan, otra vez será: la cuenta se pide de nuevo al pintar)
-			if ok and type(ya) == "number" and not incompleta then Pm.Anotar(key, ya) hizo = true end
+			if ok and not incompleta then hizo = true end
 		end
 		return true
 	end

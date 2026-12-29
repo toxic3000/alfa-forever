@@ -152,7 +152,8 @@ function Capa.Pines()
 	end
 	-- (las de Forever que la cuenta aún no guarda, si Alfa ya aprendió su entrada)
 	for _, key in pairs(D.CLAVES or {}) do
-		if not vistas[key] then
+		-- (1.9.6: el Monasterio y La Masacre ya salen por partes)
+		if not vistas[key] and not M.Partes.Partes(key) then
 			local m, x, y = entradaDe(key, nil)
 			if m then
 				vistas[key] = true
@@ -190,7 +191,7 @@ function Capa.Entradas()
 		end
 	end
 	for key, e in pairs(D.Entradas()) do poner(key, e) end
-	for _, key in pairs(D.CLAVES or {}) do poner(key, nil) end
+	for _, key in pairs(D.CLAVES or {}) do if not M.Partes.Partes(key) then poner(key, nil) end end -- (1.9.6)
 	return out
 end
 AlfaMazmorras = type(AlfaMazmorras) == "table" and AlfaMazmorras or {}

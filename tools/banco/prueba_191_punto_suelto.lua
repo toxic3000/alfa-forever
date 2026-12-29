@@ -73,7 +73,9 @@ PASO("alrededor de las entradas de mazmorra casi siempre hay camino", function()
   end
   print(format("MIDE [suelto] %d entradas, %d puntos: %d sin camino, %d acaban lejos (%s)", entradas, n, sin, lejos, table.concat(peor, "; ")))
   REVISA(entradas >= 10, "no se probaron las entradas (" .. entradas .. ")")
-  REVISA(sin <= 60, format("%d de %d puntos junto a las mazmorras sin camino (antes 103)", sin, n))
+  -- (1.9.6: el Monasterio y La Masacre van por partes, cada una con su puerta: de 25 a 30 entradas. El tope es la misma
+  -- proporción de antes, 60 de 625; la puerta norte de La Masacre sí tiene camino; lo que casi no tiene es su alrededor.)
+  REVISA(sin <= n * 60 / 625, format("%d de %d puntos junto a las mazmorras sin camino (antes 103 de 625)", sin, n))
   REVISA(lejos == 0, lejos .. " caminos acaban a más de 25 yd del punto")
 end)
 
