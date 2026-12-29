@@ -169,6 +169,8 @@ local POT_VENDA = {}
 for i, id in ipairs(Co.CURAR.vendas) do POT_VENDA[id] = i end
 local POCION = {}
 for _, id in ipairs(Co.CURAR.pociones) do POCION[id] = true end
+local PIEDRA = {}
+for i, id in ipairs(Co.CURAR.piedras) do PIEDRA[id] = i end
 
 -- ¿Se puede usar ya (nivel, clase)? Sin la pregunta del juego, sí.
 local function sePuede(id)
@@ -184,10 +186,18 @@ end
 local function escanear()
 	local cuenta = { comida = 0, agua = 0, curar = 0 }
 	local mejor, rango = nil, -1
+	local cada, altura = {}, {} -- (1.9.7) la mejor de cada clase
+	local function deSuClase(id)
+		local que = POCION[id] and "pocion" or POT_VENDA[id] and "venda" or PIEDRA[id] and "piedra" or nil
+		if not que then return end
+		local r = que == "pocion" and (Co.POTENCIA[id] or 0) or POT_VENDA[id] or PIEDRA[id]
+		if r > (altura[que] or -1) and sePuede(id) then cada[que], altura[que] = id, r end
+	end
 	local function ver(id, n)
 		local t = id and Co.Tipo(id)
 		if not t then return end
 		cuenta[t] = cuenta[t] + n
+		if t == "curar" then deSuClase(id) end
 		if t == "curar" and (POCION[id] or POT_VENDA[id]) and sePuede(id) then
 			local r = POCION[id] and (100 + (Co.POTENCIA[id] or 0)) or POT_VENDA[id]
 			if r > rango then mejor, rango = id, r end
@@ -202,20 +212,21 @@ local function escanear()
 				if type(info) == "table" then ver(num(info.itemID), num(info.stackCount) or 1) end
 			end
 		end
-		return cuenta, mejor
+		return cuenta, mejor, cada
 	end
 	local contar = deItem("GetItemCount")
 	if contar then
 		for id, t in pairs(CONOCIDOS) do
 			local k = num(llamar(contar, id)) or 0
 			cuenta[t] = cuenta[t] + k
+			if t == "curar" and k > 0 then deSuClase(id) end
 			if t == "curar" and k > 0 and (POCION[id] or POT_VENDA[id]) and sePuede(id) then
 				local r = POCION[id] and (100 + (Co.POTENCIA[id] or 0)) or POT_VENDA[id]
 				if r > rango then mejor, rango = id, r end
 			end
 		end
 	end
-	return cuenta, mejor
+	return cuenta, mejor, cada
 end
 
 -- Lo que llevas: comida y agua (la que sirve para las dos cuenta en cada una) y, 1.8.2 (15), con qué curarte.
@@ -229,6 +240,13 @@ end
 function Co.MejorCurar()
 	local _, mejor = escanear()
 	return mejor
+end
+
+-- 1.9.7: la mejor de cada una que llevas y puedes usar -> poción, venda, piedra de salud (ids | nil). La lee
+-- Alfa_Combate/VidaBaja.lua: en pelea la venda no sirve y fuera no se gasta una poción.
+function Co.ParaCurar()
+	local _, _, cada = escanear()
+	return cada.pocion, cada.venda, cada.piedra
 end
 
 function Co.Sugerencia(lv)

@@ -895,3 +895,14 @@ function T.VivoDeFoto()
 	end
 	return vivo
 end
+
+-- 1.9.7: los puntos que tienes puestos en un talento, por su hechizo (lo lee Alfa_Combate/Actitud.lua) | nil si no se sabe.
+AlfaBuilds = type(rawget(_G, "AlfaBuilds")) == "table" and rawget(_G, "AlfaBuilds") or {}
+AlfaBuilds.RangoTalento = function(spell)
+	local v = T.Actual()
+	if not v or v.foto then return nil end
+	local CS = rawget(_G, "C_Spell")
+	local id = v.porSpell[spell] or v.porNombre[R(llamar(type(CS) == "table" and CS.GetSpellName or nil, spell)) or ""]
+	local n = id and v.nodos[id]
+	return n and n.activo or nil
+end

@@ -89,6 +89,8 @@ combate	combate.avisosOtros	También cuando el juego hace brillar otra habilidad
 combate		Explicaciones	
 combate	combate.golpe	Barra de golpe	Cuánto falta para tu siguiente golpe automático, con cada mano. Ayuda a meter Embate o Golpe heroico sin perder golpes.
 combate	combate.golpeNumero	Segundos junto a la barra	El número que cuenta hacia atrás. Apagado, solo la barra.
+combate	combate.barraRecurso	Tu recurso en una barra	Tu maná, ira o energía cerca del centro, con tus puntos de combo si los usas. Se mueve con «Mover marcos». La del juego sigue en su lugar.
+combate	combate.barraLanzar	Tu lanzamiento en una barra	Lo que lanzas o canalizas, lo que falta, si te lo retrasan o te lo cortan, y tu latencia en la orilla. Se mueve con «Mover marcos». La del juego sigue en su lugar.
 combate	combate.panel	Panel de estadísticas	Un cuadro pequeño y movible con tu vida y las estadísticas que más pesan para tu clase. En combate el juego oculta algunos números: se queda el último que se pudo leer.
 combate	combate.corte	Aviso para cortar	Cuando tu objetivo lanza algo que se puede cortar: tu habilidad para cortar, su tecla y si está lista.
 combate	combate.corteFoco	También tu foco	

@@ -11,7 +11,10 @@ Textos.lua
 Combate.lua
 Datos.lua
 Prioridades.lua
+Defensas.lua
 Prioridad.lua
+Actitud.lua
+VidaBaja.lua
 Rotacion.lua
 Reacciones.lua
 MarcaMision.lua
@@ -21,10 +24,13 @@ SalDeAhi.lua
 Cuenta.lua
 Jefes.lua
 Efectos.lua
+BarrasPropias.lua
 Corte.lua
 Amenaza.lua
 Cuidar.lua
 Resumen.lua
+# 1.9.7: quiénes iban por ti (la tarjeta de la caída y «¿Puedo con esto?»)
+Quienes.lua
 Caida.lua
 VieneUno.lua
 PuedoCon.lua

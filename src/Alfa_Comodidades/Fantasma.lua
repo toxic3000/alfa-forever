@@ -135,6 +135,7 @@ local function cuerpo()
 end
 
 local consejo, actual, sostenido, dicho = {}, nil, false, false
+local puesto -- 1.9.7 (7): el punto seguro al que apunta la flecha | nil
 local quiere -- 1.8.2 (13): pediste ir a tu cuerpo con el botón de la tarjeta
 
 -- Donde moriste, si fue en una mazmorra o banda: { map } hasta que revivas.
@@ -166,6 +167,8 @@ local function duracion(s) return N.Duracion(s or 0, true) end
 
 local function nota(a)
 	if a.choice == "corpse" then
+		-- 1.9.7 (7): segunda caída seguida ahí (ReviveAqui.lua)
+		if a.seguro then return format(L["Revive a %s de tu cuerpo, donde suele estar libre, y come antes de seguir."], distancia(a.seguro.yd)) end
 		if a.via then
 			return format(L["Corre a %s, tu cuerpo está adentro: %s (~%s)."], a.via, distancia(a.corpseYards), duracion(a.corpseSeconds))
 		end
@@ -186,9 +189,14 @@ end
 local function apuntar(a)
 	local V = N.Viaje
 	if not (V and V.Sostener) then return end
-	if sostenido and a.choice == actual then return end
+	if sostenido and a.choice == actual and a.seguro == puesto then return end
 	local C = Cl()
-	if a.choice == "corpse" then
+	puesto = a.seguro
+	local sx, sy
+	if a.seguro and C.MundoAMapa then sx, sy = C.MundoAMapa(a.seguro.c, a.seguro.x, a.seguro.y, a.corpseMap) end
+	if sx then
+		N.Intentar("comodidades.fantasma", V.Sostener, a.corpseMap, sx, sy, L["Revive aquí: suele estar libre"])
+	elseif a.choice == "corpse" then
 		pcall(V.Sostener, a.corpseMap, a.corpseX, a.corpseY, a.via and format(L["%s (tu cuerpo está adentro)"], a.via) or L["Tu cuerpo"])
 	else
 		local mapa = C.PosicionEnMapa and C.PosicionEnMapa()
@@ -248,6 +256,12 @@ function Ft.Revisar()
 	a.corpseC, a.corpseWX, a.corpseWY = yc and cc, cwx, cwy
 	a.corpseMap, a.corpseX, a.corpseY, a.via = cmap, cx, cy, via
 	a.healerC, a.healerWX, a.healerWY = hc, hwx, hwy
+	-- 1.9.7 (7): si caíste dos veces seguidas ahí, un punto cerca de tu cuerpo lejos de los enemigos conocidos
+	local Rv = M.ReviveAqui
+	if Rv then Rv.Llego(pc, px, py) end
+	local sg = Rv and e == "corpse" and yc and not via and Rv.Punto() or nil
+	-- (sin poder pasarlo a tu mapa la flecha va a tu cuerpo: tampoco se dice otra cosa)
+	a.seguro = sg and C.MundoAMapa and C.MundoAMapa(sg.c, sg.x, sg.y, cmap) and sg or nil
 	a.note = nota(a)
 	local cambio = e ~= actual
 	apuntar(a)
@@ -279,6 +293,8 @@ function Ft.AlCaer()
 	local _, _, _, yd = Ft.AngelCerca(pc, px, py)
 	if not yd then return nil end
 	local e, sc, _, mareo = Ft.Decidir(yd, 0, CORRE, nivelTuyo(), nil, Ca.Estado().resSickness)
+	local seguro = e == "corpse" and M.ReviveAqui and M.ReviveAqui.Punto() or nil
+	if seguro then return { choice = e, nota = nota({ choice = e, seguro = seguro }) } end
 	if e == "corpse" then
 		return { choice = e, nota = format(L["Corre a tu cuerpo: %s (~%s)."], distancia(yd), duracion(sc)) }
 	end
@@ -295,6 +311,16 @@ function Ft.AlCuerpo()
 	end
 end
 
+-- 1.9.7 (7): las yardas de ti a tu cuerpo | nil (ReviveAqui.lua aprende hasta dónde se puede revivir)
+function Ft.YardasCuerpo()
+	local C = Cl()
+	local pc, px, py
+	if C.PosicionJugador then pc, px, py = C.PosicionJugador() end
+	local cc, cwx, cwy = cuerpo()
+	if not pc or cc ~= pc then return nil end
+	return sqrt((cwx - px) ^ 2 + (cwy - py) ^ 2)
+end
+
 function Ft.Consejo()
 	if not (Ca.Activa("deathHelper") and fantasma() and actual) then return nil end
 	return consejo
@@ -304,7 +330,7 @@ local function soltar()
 	N.Quitar(CAPA)
 	local V = N.Viaje
 	if sostenido and V and V.DejarDeSostener then pcall(V.DejarDeSostener) end
-	sostenido, actual, dicho, quiere = false, nil, false, nil
+	sostenido, actual, dicho, quiere, puesto = false, nil, false, nil, nil
 	local P = N.Pines
 	if P and P.Limpiar then pcall(P.Limpiar, CAPA) end
 	pinesPuestos.e, pinesPuestos.h, pinesPuestos.c = nil, nil, nil
@@ -336,6 +362,8 @@ Ca.MientrasOn({ "deathHelper" }, "PLAYER_ENTERING_WORLD", vivo)
 if type(AlfaComodidades) == "table" then
 	AlfaComodidades.CuerpoOAngel = function() return Ft.AlCaer() end
 	AlfaComodidades.AlCuerpo = function() return Ft.AlCuerpo() end
+	-- 1.9.7 (7): ¿la flecha va al punto donde revivir? (Lya no la regresa a tu cuerpo)
+	AlfaComodidades.PuntoSeguro = function() return Ca.Activa("deathHelper") and M.ReviveAqui and M.ReviveAqui.Punto() or nil end
 end
 
 N.Escuchar("SETTING_CHANGED", function(ruta)

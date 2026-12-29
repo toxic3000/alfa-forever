@@ -282,7 +282,7 @@ function Ca.Consejo(c)
 	end
 	local p = pct(c)
 	if p >= 20 then return colaEvitable(p) end
-	local n = tonumber(c.cuantos) or 0
+	local n = max(tonumber(c.cuantos) or 0, tonumber(c.iban) or 0) -- (1.9.7: o los que iban por ti: Quienes.lua)
 	if n >= 3 then
 		return L["Jala de uno en uno: tira de lejos al primero y retrocede para que no lleguen juntos."], L["Jala de uno en uno."]
 	end
@@ -299,7 +299,57 @@ function Ca.Consejo(c)
 		local nombre, quien = corto(f.nombre, Ca.LETRAS_GOLPE), corto(f.quien, Ca.LETRAS_QUIEN)
 		return format(L["Si %s lanza %s otra vez, córtalo o apártate."], quien, nombre), L["Córtalo o apártate."]
 	end
+	if c.quien and c.lanza then -- 1.9.7 (1): sin golpe final, lo que se le vio lanzar
+		return format(L["Si %s lanza %s otra vez, córtalo o apártate."], corto(c.quien, Ca.LETRAS_QUIEN), corto(c.lanza, Ca.LETRAS_GOLPE)), L["Córtalo o apártate."]
+	end
 	return L["Empieza cada pelea con la vida llena: come o descansa entre una y otra."], L["Empieza con la vida llena."]
+end
+
+-- 1.9.7 (1): quién fue, de la lista de la pelea (Quienes.lua), cuando el medidor no trae el nombre. Uno solo: él. Varios
+-- distintos: «uno de estos» (la lista dice quién iba por ti, no quién dio el golpe). Lo que mata sin nombre (una caída, lava)
+-- no se le achaca a nadie: solo quiénes iban por ti. -> texto | nil
+function Ca.TextoQuienes(c)
+	if c.jugador or type(c.posibles) ~= "table" or (type(c.final) == "table" and c.final.quien) then return nil end
+	local nombres, distintos = M.Quienes.Nombres(c.posibles, Ca.LETRAS_QUIEN)
+	if not nombres then return nil end
+	if c.neutro then return format(L["Iban por ti: %s."], nombres) end
+	if c.quien and distintos == 1 then return format(#c.posibles == 1 and L["Te tumbó %s."] or L["Te tumbó uno de estos: %s."], nombres) end
+	if c.quien then return format(L["Te tumbó %s."], c.nivel and format(L["%s (nivel %s)"], corto(c.quien, Ca.LETRAS_QUIEN), c.nivel) or corto(c.quien, Ca.LETRAS_QUIEN)) end
+	return format(L["Te tumbó uno de estos: %s."], nombres)
+end
+
+-- Lo de la lista, a lo leído del medidor (o solo, si el medidor no dijo nada).
+local foto -- la de la caída de ahora
+local function conQuienes(c)
+	local f = foto
+	if not f then return c end
+	if not c then
+		if f.iban == 0 and not f.jugador then return nil end
+		c = { total = 0, evitable = 0, golpes = {}, deLista = true }
+	end
+	-- (solo otro jugador te apuntaba y nadie más iba por ti: fue él, su clase)
+	if f.iban == 0 then
+		if not c.jugador and c.deLista then c.jugador = f.jugador end
+		return c
+	end
+	if c.jugador then return c end
+	c.iban, c.posibles = f.iban, f.lista
+	local fin = type(c.final) == "table" and c.final or nil
+	local ent = L["El entorno (una caída, lava o el agua)"]
+	local quien = fin and fin.quien
+	if not quien then
+		local _, distintos = M.Quienes.Nombres(f.lista)
+		-- (murió por algo sin nombre, o también te apuntaba otro jugador: no se sabe)
+		if (fin and fin.nombre == ent) or f.jugador then c.neutro = true
+		elseif distintos == 1 then quien = f.lista[1].n
+		else quien = M.Quienes.DelRegistro(f.lista) end
+	end
+	if quien then
+		-- (con un golpe final a medias, «lo que más te pegó», no se sabe quién fue: no se le anota)
+		c.quien, c.seguro = quien, not (fin and fin.quien and fin.aprox) or nil
+		c.nivel, c.lanza = M.Quienes.NivelDe(f.lista, quien)
+	end
+	return c
 end
 
 -- vivo (1.8.2, 13): { cuerpo = "Corre a tu cuerpo: …" } solo en la tarjeta de la caída de ahora.
@@ -309,12 +359,15 @@ function Ca.Texto(c, vivo)
 	local f = c.final
 	if type(f) == "table" and f.nombre then
 		local nombre, quien = corto(f.nombre, Ca.LETRAS_GOLPE), corto(f.quien, Ca.LETRAS_QUIEN)
+		if quien and c.nivel then quien = format(L["%s (nivel %s)"], quien, c.nivel) end -- 1.9.7 (1)
 		if f.aprox then
 			cabeza = quien and format(L["Lo que más te pegó al caer: %s, de %s."], nombre, quien) or format(L["Lo que más te pegó al caer: %s."], nombre)
 		else
 			cabeza = quien and format(L["El golpe final: %s, de %s."], nombre, quien) or format(L["El golpe final: %s."], nombre)
 		end
 	end
+	-- 1.9.7 (1): si el medidor no dijo de quién fue, quién era (o quiénes) de los que iban por ti.
+	local quienes = Ca.TextoQuienes(c)
 	local golpes = {}
 	for _, g in ipairs(c.golpes or {}) do
 		local nombre, quien = corto(g.nombre, Ca.LETRAS_GOLPE), corto(g.quien, Ca.LETRAS_QUIEN)
@@ -325,13 +378,16 @@ function Ca.Texto(c, vivo)
 		golpes[#golpes + 1] = format("\194\183 %s: %s", quien and format(L["%s (de %s)"], nombre, quien) or nombre, valor)
 	end
 	-- 1.8.2 (13): cuántos eran, el consejo y lo de tu cuerpo (en vez de solo lo evitable).
-	local cuantos = (tonumber(c.cuantos) or 0) >= 2 and format(L["Te pegaron %d en esa pelea."], c.cuantos) or nil
+	local cuantos = (tonumber(c.cuantos) or 0) >= 2 and format(L["Te pegaron %d en esa pelea."], c.cuantos)
+		or (tonumber(c.iban) or 0) >= 2 and not c.neutro and format(L["Iban %d por ti."], c.iban) or nil
 	local cola, colaCorta = Ca.Consejo(c)
 	local extra = type(vivo) == "table" and type(vivo.cuerpo) == "string" and vivo.cuerpo or nil
-	if not cabeza and #golpes == 0 then return nil end
+	if not cabeza and quienes then cabeza, quienes = quienes, nil end
+	if not cabeza and #golpes == 0 and not c.jugador then return nil end
 	local function unir(n, final)
 		local t = {}
 		if cabeza then t[1] = cabeza end
+		if quienes then t[#t + 1] = quienes end
 		if cuantos then t[#t + 1] = cuantos end
 		for i = 1, n do t[#t + 1] = golpes[i] end
 		if final then t[#t + 1] = final end
@@ -354,6 +410,10 @@ function Ca.Texto(c, vivo)
 	-- (sin que quepa ni así: fuera el número de enemigos, que el consejo ya lo dice)
 	if renglones(texto) > Ca.RENGLONES and cuantos then
 		cuantos = nil
+		texto = unir(n, colaCorta)
+	end
+	if quienes and renglones(texto) > Ca.RENGLONES then
+		quienes = nil
 		texto = unir(n, colaCorta)
 	end
 	return texto
@@ -436,12 +496,12 @@ function Ca.Ver(pedido)
 	end
 	-- 1.9.1 (4): a la tercera caída en la misma zona, la salida va en esta misma tarjeta (ningún aviso más).
 	local racha = ahora and Ca.Racha() or nil
-	if racha then
-		t = t .. "\n" .. Ca.TextoRacha(racha)
-		acciones[#acciones + 1] = Ca.BotonOtraZona()
-	end
+	if racha then t = t .. "\n" .. Ca.TextoRacha(racha) end
+	-- 1.9.7 (8): si te tumbó otro jugador, la salida va desde la primera: puede seguir ahí.
+	local salida = racha or (ahora and u.jugador and not Ca.Dentro())
+	if salida then acciones[#acciones + 1] = Ca.BotonOtraZona() end
 	-- 1.4.3 (UX-B24): «Ver en Combate» abre la página con tu caída (si no estás peleando).
-	if not racha then acciones[#acciones + 1] = { texto = L["Ver en Combate"], alClic = function()
+	if not salida then acciones[#acciones + 1] = { texto = L["Ver en Combate"], alClic = function()
 		-- 1.4.8 (U26): en combate queda en espera y se abre al terminar.
 		if InCombatLockdown and InCombatLockdown() then
 			N.FueraDeCombate("combate.verCaida", function() N.Abrir(M.ID) end)
@@ -468,6 +528,8 @@ local function historia()
 	return d.caidas
 end
 function Ca.Historia() return historia().l end
+-- ¿La última caída fue dentro de una mazmorra o banda?
+function Ca.Dentro() local h = historia().l return type(h[#h]) == "table" and h[#h].dentro ~= nil end
 
 local function dondeEstas()
 	local zona = texto(GetRealZoneText and GetRealZoneText())
@@ -555,7 +617,8 @@ local function completar(c)
 	local x = h[#h]
 	local ahora = time and time() or 0
 	if type(x) ~= "table" or ahora - (tonumber(x.t) or 0) > 180 then return end
-	x.final = AlfaCombate and AlfaCombate.GolpeFinal and AlfaCombate.GolpeFinal(c) or nil
+	local gf = AlfaCombate and AlfaCombate.GolpeFinal
+	x.final = gf and type(c.final) == "table" and gf({ final = c.final }) or nil
 	x.jugador = c.jugador
 	if c.jugador then -- (1.9.4, 6: ni la misión ni el lugar tuvieron la culpa)
 		for _, t in ipairs({ "AlfaRuta", "AlfaMundo" }) do
@@ -566,10 +629,17 @@ local function completar(c)
 	-- 1.9.1 (1): sin golpe final, el que más te pegó (el juego los dio y se perdían: 0 de 5 caídas con su causa).
 	local g = c.golpes and c.golpes[1]
 	if not x.final and type(g) == "table" and g.nombre then
-		x.final, x.aprox = AlfaCombate and AlfaCombate.GolpeFinal and AlfaCombate.GolpeFinal({ final = g }) or g.nombre, true
+		x.final, x.aprox = gf and gf({ final = g }) or g.nombre, true
 	end
-	x.sin = nil
+	if not x.final and gf then x.final = gf(c) end -- (1.9.7: ni un golpe leído: quién fue, de la lista)
+	if not c.deLista then x.sin = nil end
 	x.cuantos = c.cuantos
+	-- 1.9.7 (1): quién, su nivel y cuántos iban por ti; y al que ya se sabe que fue, «Cuidado con este» (PuedoCon.lua).
+	x.iban, x.nivel = c.iban, c.nivel
+	if c.quien and c.seguro then
+		x.quien = c.quien
+		if not x.dentro then M.Quienes.Tumbo(c.quien, c.nivel, c.lanza, c.iban) end
+	end
 	local p = pct(c)
 	x.ev = p > 0 and p or nil
 end
@@ -609,6 +679,10 @@ Ca.Decir = decir
 
 local function revisar()
 	local c, porque = Ca.Leer()
+	-- 1.9.7 (1): si a la segunda el medidor sigue sin decir nada (o no hay medidor), con la lista de la pelea basta.
+	if c or intentos >= 1 or not (M.Medidor and M.Medidor.Existe() and M.Medidor.Disponible()) then
+		if c or porque ~= "combate" then c = conQuienes(c) end
+	end
 	if not c then
 		-- 1.9.1 (1): vacío también se reintenta (el medidor cierra la pelea un momento después); si no hay modo, queda por qué.
 		if intentos < Ca.INTENTOS then
@@ -638,6 +712,7 @@ local function revisar()
 	end
 	N.DatosPersonaje(M.ID).ultimaCaida = c
 	completar(c)
+	if c.deLista then local h = historia().l if h[#h] then h[#h].sin = porque or "vacio" end end
 	-- 1.7.9 (mejora 43): qué te tumbó, a tu calavera de «Dónde caíste hoy» (Alfa_Mundo/Rastro.lua).
 	local Mu = rawget(_G, "AlfaMundo")
 	if type(Mu) == "table" and type(Mu.CaidaQue) == "function" and type(AlfaCombate) == "table" and AlfaCombate.GolpeFinal then
@@ -658,7 +733,7 @@ if type(AlfaCombate) == "table" then
 	AlfaCombate.GolpeFinal = function(c)
 		c = c or Ca.Ultima()
 		local f = type(c) == "table" and c.final
-		if type(f) ~= "table" or not f.nombre then return nil end
+		if type(f) ~= "table" or not f.nombre then return type(c) == "table" and c.quien and corto(c.quien, Ca.LETRAS_QUIEN) or nil end -- (1.9.7: de la lista)
 		local nombre, quien = corto(f.nombre, Ca.LETRAS_GOLPE), corto(f.quien, Ca.LETRAS_QUIEN)
 		return quien and format(L["%s, de %s"], nombre, quien) or nombre
 	end
@@ -668,7 +743,7 @@ if type(AlfaCombate) == "table" then
 	-- 1.8.2 (13): ¿va a salir la tarjeta al caer? (el ajuste y el medidor del juego; si luego no se deja leer, no sale)
 	AlfaCombate.TarjetaAlCaer = function()
 		local D = M.Medidor
-		return M.Opt("caida") and D and D.Existe() and D.Disponible() and true or false
+		return M.Opt("caida") and (D and D.Existe() and D.Disponible() or M.Quienes.Hay()) and true or false
 	end
 	AlfaCombate.HistoriaCaidas = function() return Ca.Historia() end
 	-- 1.7.9 (74): ¿hay una caída de hace poco que enseñar? (el consuelo de Lya ofrece «¿Qué me tumbó?»)
@@ -680,6 +755,8 @@ end
 function Ca.AlCaer()
 	intentos = 0
 	tarjeta = nil
+	local ok, f = N.Intentar("combate.quienes", M.Quienes.Foto) -- (1.9.7: antes de que se borren las placas)
+	foto = ok and f or nil
 	N.Intentar("combate.caida", Ca.Anotar)
 	N.Una("combate.caida", 1.5, function() N.FueraDeCombate("combate.caida", revisar) end)
 end

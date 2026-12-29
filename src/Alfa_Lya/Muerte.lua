@@ -122,6 +122,9 @@ local flechaCuerpo -- el destino que puso Lya
 function Mu.Flecha(c)
 	c = c or Mu.Consejo()
 	local Nav = N.Viaje
+	-- (1.9.7: si la flecha ya va al punto donde revivir sin que te vuelvan a tumbar, ahí se queda: Alfa_Comodidades/ReviveAqui.lua)
+	local Cm = rawget(_G, "AlfaComodidades")
+	if type(Cm) == "table" and type(Cm.PuntoSeguro) == "function" and Cm.PuntoSeguro() then return true end
 	if not (type(c) == "table" and c.mapa and c.x and c.y and type(Nav) == "table") then return false end
 	local nombre = L["Vuelve a tu cuerpo"]
 	if c.cuerpoSeg and c.cuerpoSeg > 0 then nombre = format(L["Vuelve a tu cuerpo (%s corriendo)"], tiempo(c.cuerpoSeg)) end

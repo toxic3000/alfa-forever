@@ -16,6 +16,10 @@
 --                        sin bichos, de sus PNJ. Cada clic pasa al siguiente
 --                        nombre. qol.targetButton (+ targetPlate, targetAnnounce)
 --   AlfaRareButton       /targetexact de los raros cerca (AlfaComodidades.FuenteRaros). qol.rareButton
+--   AlfaReadyButton      1.9.7: lo que ya llevas y no traes puesto, de una cosa a la vez: tu arma sin nada (piedra,
+--                        contrapeso, aceite o veneno, directo a esa arma) y la comida que da un beneficio. Qué toca lo
+--                        dice AlfaMazmorras.PorPoner (Alfa_Mazmorras/PorPoner.lua). Se guarda al empezar la pelea.
+--                        qol.readyButton
 --   AlfaStepButton       solo una tecla: lo primero que se puede hacer del paso
 --                        (su objeto, la piedra, sus bichos o su PNJ).
 --   qol.markTarget/markMob/markNpc: /tm al final; qol.pingTarget: /ping.
@@ -58,7 +62,7 @@ M.Botones = Bt
 
 local TAM, ESPACIO = 36, 44
 local LUGAR = { "CENTER", "CENTER", 260, -140 }
-local FILA = { AlfaHearthButton = 1, AlfaQuestItemButton = 0, AlfaTargetButton = -1, AlfaRareButton = -2, AlfaHealButton = 2 }
+local FILA = { AlfaHearthButton = 1, AlfaQuestItemButton = 0, AlfaTargetButton = -1, AlfaRareButton = -2, AlfaHealButton = 2, AlfaReadyButton = 3 }
 local PIEDRA = 6948
 local TOPE_MACRO = 255
 local MEDIA = "Interface\\AddOns\\" .. ADDON .. "\\Media\\"
@@ -70,6 +74,7 @@ local function Cl() return N.Cliente or {} end
 
 local function manda()
 	return Ca.Manda("itemButton") or Ca.Manda("targetButton") or Ca.Manda("hearthButton") or Ca.Manda("rareButton") or Ca.Manda("healButton")
+		or Ca.Manda("readyButton")
 end
 
 ---------------------------------------------------------------------------
@@ -297,7 +302,7 @@ end
 ---------------------------------------------------------------------------
 -- Los botones
 ---------------------------------------------------------------------------
-local base, item, piedra, blanco, raro, tecla, curar
+local base, item, piedra, blanco, raro, tecla, curar, poner
 local juego_ = {}
 
 local function lugarGuardado()
@@ -522,6 +527,11 @@ local function dice(b)
 		-- 1.8.2 (37): lo mejor que llevas para curarte
 		local n = nombreObjeto(b.id)
 		return n and format(L["Curarte: %s"], n) or L["Curarte"]
+	elseif b.alfaClave == "poner" then
+		-- 1.9.7 (10): lo que llevas y no traes puesto
+		local n = nombreObjeto(b.id) or "?"
+		if b.alfaToca == "comida" then return format(L["Comer: %s"], n) end
+		return format(b.alfaToca == "otra" and L["En tu otra arma: %s"] or L["En tu arma: %s"], n)
 	end
 	local t = b.Etiqueta:GetText() or ""
 	if b.alfaClave == "raro" then return format(L["Raro cerca: %s"], t) end
@@ -537,7 +547,7 @@ function Bt.MejorCurar()
 end
 
 -- El que mejor explica la fila: lo que no esperabas va primero.
-local PESO = { raro = 3, piedra = 2, objeto = 1, blanco = 0, curar = 0 }
+local PESO = { raro = 3, piedra = 2, objeto = 1, blanco = 0, curar = 0, poner = 0 }
 local acciones = {}
 function Bt.Acciones()
 	if not adentro then return nil end
@@ -745,12 +755,17 @@ alcance = function(b, dt)
 	end
 end
 
-local function ponerObjeto(b, id)
-	b.quiere = id
+-- ranura (1.9.7): el arma (16 o 17) donde va lo que se usa; el botón seguro del juego lo pone ahí (target-slot).
+local function ponerObjeto(b, id, ranura)
+	b.quiere, b.quiereRanura = id, ranura
 	N.FueraDeCombate("comodidades.botones." .. b:GetName(), function()
 		local x = b.quiere
 		b:SetAttribute("type", x and "item" or nil)
 		b:SetAttribute("item", x and ("item:" .. x) or nil)
+		if b.quiereRanura or b.ranura then
+			b.ranura = x and b.quiereRanura or nil
+			b:SetAttribute("target-slot", b.ranura)
+		end
 		b.id, b.itemID, b.lejos, b.tint = x, x, nil, nil
 		b.alfaLleva = x ~= nil or nil
 		if x then pintarObjeto(b) end
@@ -1024,7 +1039,7 @@ function Bt.OfertaTecla()
 	local acc = Bt.Acciones()
 	local p = acc and acc.primera
 	local b = p and p.boton
-	if not (b and b.GetName and b:GetName()) then return nil end
+	if not (b and b.GetName and b:GetName()) or p.clave == "poner" then return nil end -- (1.9.7: ese va y viene, sin tecla)
 	if #Bt.ConTecla() > 0 or Bt.TieneTeclaObjeto() then return nil end
 	local k = teclaLibre()
 	local Te = N.Kit and N.Kit.Teclas
@@ -1150,9 +1165,18 @@ local function armar()
 	end)
 	-- 1.8.2 (37): el de curarte, la mejor poción o venda que llevas (se arma fuera de pelea, como todos)
 	curar = nuevo("AlfaHealButton", globoObjeto)
-	juego_ = { piedra, item, blanco, raro, curar }
+	-- 1.9.7 (10): lo que llevas y no traes puesto. Con el clic, esa cosa calla mientras hace efecto y sigue la otra.
+	poner = nuevo("AlfaReadyButton", globoObjeto)
+	poner:HookScript("PostClick", function(self, _, abajo)
+		if abajo or enCombate() or not (self.id and self.alfaToca) then return end
+		local z = rawget(_G, "AlfaMazmorras")
+		if type(z) == "table" and z.PorPonerUsado then z.PorPonerUsado(self.alfaToca) end
+		N.Una("comodidades.poner.sigue", 1, Bt.PonerListo)
+	end)
+	juego_ = { piedra, item, blanco, raro, curar, poner }
 	piedra.alfaClave, item.alfaClave, blanco.alfaClave, raro.alfaClave, curar.alfaClave = "piedra", "objeto", "blanco", "raro", "curar"
-	orden[1], orden[2], orden[3], orden[4], orden[5] = blanco, item, piedra, raro, curar
+	poner.alfaClave = "poner"
+	orden[1], orden[2], orden[3], orden[4], orden[5], orden[6] = blanco, item, piedra, raro, curar, poner
 	for _, b in ipairs(juego_) do
 		b:HookScript("OnShow", function() for _, o in ipairs(juego_) do ponerEtiqueta(o) end end)
 		b:HookScript("PostClick", function(self, _, abajo)
@@ -1163,7 +1187,7 @@ local function armar()
 			if U and U.Anotar and self.alfaClave then U.Anotar("recuadro", "boton." .. self.alfaClave) end
 		end)
 	end
-	Bt.item, Bt.piedra, Bt.blanco, Bt.raro, Bt.tecla, Bt.curar = item, piedra, blanco, raro, tecla, curar
+	Bt.item, Bt.piedra, Bt.blanco, Bt.raro, Bt.tecla, Bt.curar, Bt.poner = item, piedra, blanco, raro, tecla, curar, poner
 	acomodar()
 	N.Emitir("ALFA_BOTONES") -- (el recuadro, ya pintado, les da su lugar)
 end
@@ -1173,12 +1197,41 @@ local function firmaMarca()
 	return tostring(marcaDe("mob")) .. " " .. tostring(marcaDe("npc")) .. " " .. tostring(Bt.PuedeMarcar()) .. "\n" .. (pingMision() or "") .. "\n"
 end
 
+-- 1.9.7 (10): qué toca poner ahora (Alfa_Mazmorras/PorPoner.lua), sin lo que guardas (marca, candado, lo que pide una
+-- misión o tu guía). Mientras lleves algo de esto se mira cada 10 s (lo que traes puesto se acaba solo); sin nada, nunca.
+local PONER_CADA = 10
+local function sePuedeGastar(id) return not Ca.Protegido(id) end
+function Bt.PonerListo()
+	if not poner then return end
+	local z = rawget(_G, "AlfaMazmorras")
+	z = type(z) == "table" and z.PorPoner and z or nil
+	local va = z and Ca.Activa("readyButton") and not N.Oculto()
+	local x, hay
+	if va then N.LlamarProtegido(function() x, hay = z.PorPoner(sePuedeGastar), z.LlevaPorPoner() end) end
+	local id, ranura = x and x.id, x and x.ranura
+	if id ~= poner.quiere or ranura ~= poner.quiereRanura then
+		poner.alfaToca = x and x.clave or nil
+		ponerObjeto(poner, id, ranura)
+	end
+	if hay then
+		if not poner.alfaMira then
+			poner.alfaMira = true
+			N.Cada("comodidades.poner", PONER_CADA, Bt.PonerListo)
+		end
+	elseif poner.alfaMira then
+		poner.alfaMira = nil
+		N.Quitar("comodidades.poner")
+	end
+end
+
 function Bt.Repasar()
 	if not manda() then
 		if item then
 			ponerObjeto(item, nil)
 			ponerObjeto(piedra, nil)
 			ponerObjeto(curar, nil)
+			ponerObjeto(poner, nil)
+			N.Quitar("comodidades.poner")
 			estado.lista, estado.firma = {}, nil
 			ponerBlanco(blanco)
 			raros.lista, raros.firma = {}, nil
@@ -1207,6 +1260,7 @@ function Bt.Repasar()
 	ponerObjeto(piedra, Ca.Activa("hearthButton") and visible and Bt.QuierePiedra() and PIEDRA or nil)
 	-- 1.8.2 (37): lo mejor que llevas para curarte (Alfa_Inicio/Comida.lua: la misma cuenta de «lo que llevas»)
 	ponerObjeto(curar, Ca.Activa("healButton") and visible and Bt.MejorCurar() or nil)
+	Bt.PonerListo()
 
 	local l, t = {}, {}
 	if Ca.Activa("targetButton") and visible and paso then l, t = Bt.Nombres(paso) end
@@ -1264,11 +1318,19 @@ local function repintarObjetos()
 	if item and item.id then pintarObjeto(item) end
 	if piedra and piedra.id then pintarObjeto(piedra) end
 	if curar and curar.id then pintarObjeto(curar) end
+	if poner and poner.id then pintarObjeto(poner) end
 end
 
 Pa.AlCambiar(Bt.Pronto)
 N.AlConectar(Bt.Pronto)
 N.Evento("PLAYER_REGEN_DISABLED", soltar)
+-- (1.9.7: al empezar la pelea ya no se come ni se afila: ese botón se guarda antes de que el juego los cierre)
+N.Evento("PLAYER_REGEN_DISABLED", function()
+	if poner and poner.quiere then poner.alfaToca = nil ponerObjeto(poner, nil) end
+end)
+for _, ev in ipairs({ "PLAYER_REGEN_ENABLED", "PLAYER_UPDATE_RESTING", "PLAYER_MOUNT_DISPLAY_CHANGED", "PLAYER_EQUIPMENT_CHANGED", "PLAYER_LEVEL_UP" }) do
+	N.Evento(ev, function() if poner then N.UnaSiNo("comodidades.poner.pronto", 1, Bt.PonerListo) end end)
+end
 N.Evento("BAG_UPDATE_DELAYED", function() repintarObjetos() Bt.Pronto() end)
 N.Evento("BAG_UPDATE_COOLDOWN", repintarObjetos)
 N.Evento("GROUP_ROSTER_UPDATE", Bt.Pronto)

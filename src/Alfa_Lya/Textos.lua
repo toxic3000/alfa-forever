@@ -2529,6 +2529,10 @@ M.EN["Reviso tu banco y te digo cuánto vale lo que no te hace falta."] = "I che
 M.EN["Dime cuánto tiempo tienes y te armo una tanda que cabe en ese rato, con el viaje y todo."] = "Tell me how much time you have and I'll build a batch that fits in it, travel and all."
 M.EN["En Mis misiones te marco la que más te rinde, contando lo que tardas en llegar."] = "In My quests I mark the one that's worth the most, counting how long it takes you to get there."
 M.EN["En los viajes largos te digo qué misiones te quedan de camino."] = "On long trips I tell you which quests are on your way."
+-- 1.9.7
+M.EN["Si te pegan varios a la vez, en la rotación te enseño primero con qué aguantar."] = "If several are hitting you at once, the rotation shows you first what helps you hold out."
+M.EN["Te aviso en rojo del enemigo que es demasiado para ti, y del que ya te tumbó."] = "I warn you in red about the enemy that's too much for you, and about the one that already took you down."
+M.EN["En Inicio te digo en qué se te va tu hora de juego, con un solo consejo."] = "In Home I tell you where your hour of play goes, with a single tip."
 -- 1.9.6
 M.EN["En Mis misiones te digo qué mazmorra te conviene ahora y por qué."] = "In My quests I tell you which dungeon suits you now and why."
 M.EN["Mido lo que te deja cada vuelta: experiencia, dinero y tiempo."] = "I measure what each run gives you: experience, money and time."

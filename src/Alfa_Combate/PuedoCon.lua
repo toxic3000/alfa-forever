@@ -19,6 +19,15 @@
 -- Ajuste combate.puedoCon (sí). La línea va con N.AgregarLinea (nunca tooltip:AddLine): cuenta en las dos líneas
 -- que Alfa puede poner en un cuadro (B.ORDEN_GLOBO).
 --
+-- 1.9.7 (2 y 3): en 40 de 40 veces el juego no dio el lugar de la placa, así que la línea nunca salía en rojo. Ahora también
+-- avisa por el enemigo mismo, que sí se puede leer: su nivel, si es élite o calavera, y si ya te tumbó.
+--   * rojo («peligroso»): 3 niveles o más sobre ti, un élite de tu nivel (en grupo, según cuántos son) o una calavera (siempre: no se sabe cuánto te pasa);
+--   * ámbar («con cuidado»): 2 niveles sobre ti, o un élite uno o dos abajo. De tu nivel o menos: como antes, sin alarma;
+--   * el que ya te tumbó (Quienes.lua): «Cuidado con este: te tumbó 2 veces · córtale Bola de fuego», EN VEZ de la línea;
+--   * sin lugar en pantalla no se dice que estén juntos: con otros a la vista, el consejo va en gris («jala de uno en uno»).
+-- Lo que aguantas (2,2) se ajusta solo a tus peleas (Quienes.lua, con 20 o más).
+--
+--   Pc.Juicio(nivel, elite, yo, miembros) -> "malo" | "justo" | nil, motivo
 --   Pc.Contar(unidad?) -> { cerca, lo, hi, elites, suma, aguante, peligroso, solo } | nil, motivo
 --   Pc.Linea(r) -> texto, "peligro" | "textoTenue"
 
@@ -67,6 +76,25 @@ function Pc.Peso(nivel, elite, yo)
 	if p < 0.25 then p = 0.25 elseif p > 3 then p = 3 end
 	if elite then p = p * 2 end
 	return p
+end
+
+-- El enemigo solo, sin contar a los de cerca.
+Pc.MALO, Pc.JUSTO = 1.75, 1.5
+function Pc.Juicio(nivel, elite, yo, miembros)
+	local p, k = Pc.Peso(nivel, elite, yo), miembros or 1
+	local calavera = nivel ~= nil and nivel < 0
+	local que = (calavera or p >= Pc.MALO * k) and "malo" or ((p >= Pc.JUSTO * k or (elite and p >= k)) and "justo") or nil
+	if not que then return nil end
+	if calavera then return que, L["Te pasa por mucho"] end
+	if elite then return que, L["Es élite"] end
+	return que, format(L["%d niveles más que tú"], nivel - yo)
+end
+
+local function miembrosTuyos()
+	if IsInGroup and M.Legible(M.Llamar(IsInGroup)) == true and GetNumGroupMembers then
+		return min(5, max(1, M.Legible(M.Llamar(GetNumGroupMembers)) or 1))
+	end
+	return 1
 end
 
 local ELITES = { elite = true, rareelite = true, worldboss = true }
@@ -158,19 +186,44 @@ function Pc.Contar()
 	end
 	-- (placas apagadas, solo la de tu objetivo o la de un amigo, o alguna en secreto: no se sabe si está solo, y no se dice)
 	if (vista and placas == 0) or (cerca == 0 and (otras < 0 or (vista and otras == 0))) then return nil, "sinPlaca" end
-	local miembros = 1
-	if IsInGroup and M.Legible(M.Llamar(IsInGroup)) == true and GetNumGroupMembers then
-		miembros = min(5, max(1, M.Legible(M.Llamar(GetNumGroupMembers)) or 1))
-	end
-	local aguante = Pc.AGUANTE * miembros
+	local aguante = M.Quienes.Aguante(Pc.AGUANTE) * miembrosTuyos()
 	local r = { cerca = cerca, lo = lo, hi = hi, elites = elites, suma = suma, aguante = aguante,
-		vista = vista or nil, peligroso = not vista and cerca > 0 and suma > aguante, solo = cerca == 0, nivel = nT, elite = eT }
+		vista = vista or nil, peligroso = not vista and cerca > 0 and suma > aguante, solo = cerca == 0, nivel = nT, elite = eT, peso = pT }
 	cache.t, cache.g, cache.r = t, g, r
 	return r
 end
 
--- El texto y su color (de Alfa) | nil
-function Pc.Linea(r)
+-- 1.9.7: el enemigo de esta unidad por sí mismo: { que = "malo" | "justo" | nil, motivo, ya = lo de Quienes.lua | nil } | nil
+function Pc.Mirar(u)
+	if not M.Opt("puedoCon") or M.EnCombate() or enemigo(u) ~= true then return nil end
+	local yo = miNivel()
+	local nivel, elite = datosDe(u, yo)
+	local r = { ya = M.Quienes.Cuidado(M.Legible(M.Llamar(UnitName, u))) }
+	r.que, r.motivo = Pc.Juicio(nivel, elite, yo, miembrosTuyos())
+	return (r.que or r.ya) and r or nil
+end
+
+-- «Cuidado con este»: cuántas veces y una sola cosa que hacer, de lo que pasó.
+local function lineaYa(r, e)
+	local ya = e.ya
+	local n = tonumber(ya.n) or 1
+	local t = n > 1 and format(L["Cuidado con este: te tumbó %d veces"], n) or L["Cuidado con este: ya te tumbó"]
+	local que
+	if ya.h then que = format(L["córtale %s"], M.Caida and M.Caida.Corto(ya.h, 24) or ya.h)
+	elseif (tonumber(ya.iban) or 0) >= 2 then que = L["jálalo solo"]
+	else que = L["llega con la vida llena"] end
+	return t .. " \194\183 " .. que, (n > 1 or e.que == "malo" or (r and r.peligroso)) and "peligro" or "aviso"
+end
+
+-- El texto y su color (de Alfa) | nil. r: lo de cerca (Pc.Contar) | nil; e: lo de él mismo (Pc.Mirar) | nil
+function Pc.Linea(r, e)
+	if type(e) == "table" and e.ya then return lineaYa(r, e) end
+	if type(e) == "table" and e.que then
+		local t = e.motivo
+		if type(r) == "table" and r.cerca > 0 then t = t .. " \194\183 " .. format(r.vista and L["otros a la vista: %d"] or L["cerca: %d"], r.cerca) end
+		if e.que == "malo" or (type(r) == "table" and r.peligroso) then return t .. " \194\183 " .. L["peligroso"], "peligro" end
+		return t .. " \194\183 " .. L["con cuidado"], "aviso"
+	end
 	if type(r) ~= "table" then return nil end
 	if r.solo then return r.vista and L["No veo a otros enemigos"] or L["Va solo"], "textoTenue" end
 	local partes = {}
@@ -181,22 +234,28 @@ function Pc.Linea(r)
 	local texto = format(r.vista and L["Otros a la vista: %d"] or L["Cerca de él: %d"], r.cerca)
 	if #partes > 0 then texto = texto .. " (" .. table.concat(partes, " \194\183 ") .. ")" end
 	if r.peligroso then return texto .. " \194\183 " .. L["peligroso"], "peligro" end
+	-- (a la vista no es «juntos»: el consejo va sin alarma, y solo si con dos como él ya no puedes o si son muchos)
+	if r.vista and (r.peso or 0) * 2 > r.aguante then texto = texto .. " \194\183 " .. L["uno sí; dos, no"]
+	elseif r.vista and r.suma > r.aguante then texto = texto .. " \194\183 " .. L["jala de uno en uno"] end
 	return texto, "textoTenue"
 end
 
 local function alGlobo(globo, unidad)
 	if not unidad or M.Secreto(unidad) then return end
 	local es = M.Llamar(UnitIsUnit, unidad, "target")
-	if M.Secreto(es) or es ~= true then return end
-	local r = Pc.Contar()
-	if not r then return end
-	local texto, tono = Pc.Linea(r)
+	if M.Secreto(es) then return end
+	local e = Pc.Mirar(unidad)
+	-- (en el cuadro de uno que no es tu objetivo, solo el que ya te tumbó o el que es rojo por sí mismo)
+	if es ~= true and not (e and (e.ya or e.que == "malo")) then return end
+	local r = es == true and Pc.Contar() or nil
+	if not (r or e) then return end
+	local texto, tono = Pc.Linea(r, e)
 	if not texto then return end
 	local rr, gg, bb = K.Color(tono)
 	N.AgregarLinea(globo, texto, nil, rr, gg, bb)
 	local s = sonda()
 	s.lineas = s.lineas + 1
-	if r.peligroso then s.rojas = s.rojas + 1 end
+	if tono == "peligro" then s.rojas = s.rojas + 1 end
 end
 Pc.AlGlobo = alGlobo
 

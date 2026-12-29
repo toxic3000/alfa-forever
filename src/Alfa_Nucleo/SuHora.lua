@@ -46,6 +46,9 @@
 --       empieza otra vez); nil mientras no los juntas
 --   Sh.Viaje() -> { seg, vuelo, camino, ciudad, sinSeparar } (segundos) | nil   (1.9.4) en qué se fue el viaje de tus Sh.DIAS días
 --   Sh.Descanso() -> { xp, conDescanso, sinDescanso } | nil   (1.9.4) de la experiencia medida, la que puso el descanso
+--   Sh.Hora() -> { seg, pelea, comer, camino, muerto, ciudad, otro, medido, falta } (segundos) | nil   (1.9.7) en qué se fue tu
+--       tiempo de los últimos Sh.HORA_DIAS días de juego, fuera de mazmorras; medido desde Sh.HORA_MIN; falta: lo que falta para eso
+--   Sh.Exceso(h) -> "muerto" | "comer" | "camino" | "ciudad" | nil, %   (1.9.7) lo que más se pasa de lo normal
 --   Sh.Ahora() -> actividad | nil         lo que haces ahora (nil: quieto o en pausa)
 --   Sh.Senal(actividad)                   una seña a mano (un módulo que sabe algo que aquí no se ve)
 --   Sh.Tic()                              anota el rato (lo llama su reloj, «nucleo.suhora»; sirve al banco)
@@ -265,6 +268,91 @@ local function parteViaje()
 end
 
 ---------------------------------------------------------------------------
+-- 1.9.7 (9): dónde se va tu hora
+---------------------------------------------------------------------------
+-- El mismo rato, repartido de otro modo: no por lo que haces (misiones, caza…) sino por cómo se te va. Pelear se cuenta al
+-- segundo (entrar y salir de pelea); lo demás es lo que se ve al cerrar cada rato de Sh.CADA s, así que es un estimado.
+-- Se guarda aparte de los días (d.horas): quien recorre d.dias espera solo actividades.
+Sh.HORA_DIAS, Sh.HORA_MIN = 7, 3600
+Sh.PARTES = { "pelea", "comer", "camino", "muerto", "ciudad", "otro" }
+Sh.HORA_QUIETO = 300 -- s muerto sin moverte: te fuiste, ya no cuenta
+-- Desde cuánto (en %) vale la pena decirlo.
+Sh.NORMAL = { muerto = 10, comer = 20, camino = 40, ciudad = 25 }
+local peleaDesde, peleaSeg = nil, 0
+
+local function comiendo(movido)
+	if movido then return false end
+	-- La comida (433) y la bebida (430) ponen un beneficio con su nombre; si el juego no lo da, se ve que la vida sube quieto.
+	local U, E = rawget(_G, "C_UnitAuras"), rawget(_G, "C_Spell")
+	if type(U) == "table" and type(E) == "table" and U.GetAuraDataBySpellName and E.GetSpellName then
+		for _, id in ipairs({ 433, 430 }) do
+			local nombre = N.Leer(E.GetSpellName(id))
+			if type(nombre) == "string" and N.SiJuego(U.GetAuraDataBySpellName, "player", nombre, "HELPFUL") then return true end
+		end
+	end
+	local v, m = juego("UnitHealth"), juego("UnitHealthMax")
+	v, m = v and N.LeerNumero(v("player")), m and N.LeerNumero(m("player"))
+	return v ~= nil and m ~= nil and m > 0 and v < m * 0.95
+end
+
+local function repartir(t, dt, movido)
+	local pe = peleaSeg
+	if peleaDesde then pe = pe + t - peleaDesde peleaDesde = t end
+	peleaSeg = 0
+	if dt <= 0 or inst.dentro or inst.pvp then return end
+	if N.SiJuego(juego("UnitIsAFK"), "player") then return end
+	local quieto = t - (ultimoHecho or -1e9)
+	pe = min(dt, floor(pe + 0.5))
+	local que
+	if N.SiJuego(juego("UnitIsDeadOrGhost"), "player") then que = quieto <= Sh.HORA_QUIETO and "muerto" or nil
+	elseif N.SiJuego(juego("UnitOnTaxi"), "player") then que = "camino"
+	elseif movido then que = N.SiJuego(juego("IsResting")) and "ciudad" or "camino"
+	elseif not enPelea and comiendo(movido) then que = "comer"
+	elseif quieto <= Sh.QUIETO then que = N.SiJuego(juego("IsResting")) and "ciudad" or "otro" end
+	if pe == 0 and not que then return end
+	local d = db()
+	if type(d.horas) ~= "table" then d.horas = {} end
+	local k = hoy()
+	if type(d.horas[k]) ~= "table" then
+		d.horas[k] = {}
+		local l = {}
+		for dia in pairs(d.horas) do l[#l + 1] = tostring(dia) end
+		sort(l, function(a, b) return a > b end)
+		for i = Sh.HORA_DIAS + 1, #l do d.horas[l[i]] = nil end
+	end
+	local h = d.horas[k]
+	if pe > 0 then h.pelea = (tonumber(h.pelea) or 0) + pe end
+	if que and dt > pe then h[que] = (tonumber(h[que]) or 0) + dt - pe end
+end
+
+function Sh.Hora()
+	local r = { seg = 0 }
+	for _, p in ipairs(Sh.PARTES) do r[p] = 0 end
+	local horas = db().horas
+	for _, h in pairs(type(horas) == "table" and horas or {}) do
+		for _, p in ipairs(Sh.PARTES) do
+			local s = type(h) == "table" and tonumber(h[p]) or 0
+			r[p], r.seg = r[p] + s, r.seg + s
+		end
+	end
+	if r.seg <= 0 then return nil end
+	r.medido = r.seg >= Sh.HORA_MIN
+	r.falta = max(0, Sh.HORA_MIN - r.seg)
+	return r
+end
+
+function Sh.Exceso(h)
+	if type(h) ~= "table" or not h.medido then return nil end
+	local que, veces, pct
+	for _, p in ipairs(Sh.PARTES) do
+		local n = Sh.NORMAL[p]
+		local x = h[p] / h.seg * 100
+		if n and x >= n and (not veces or x / n > veces) then que, veces, pct = p, x / n, x end
+	end
+	return que, pct and floor(pct + 0.5)
+end
+
+---------------------------------------------------------------------------
 -- El rato
 ---------------------------------------------------------------------------
 function Sh.Tic()
@@ -280,6 +368,7 @@ function Sh.Tic()
 	ultimoTic = t
 	if not antes or t <= antes then return nil end
 	local dt = floor(min(t - antes, Sh.TOPE_RATO) + 0.5)
+	repartir(t, dt, movido) -- (1.9.7, 9)
 	local act = actividad(t, movido)
 	local zona = zonaAhora()
 	local x, c, venta, desc = pendiente.x, pendiente.c, pendiente.venta, pendiente.d
@@ -490,6 +579,7 @@ function Sh.Olvidar()
 	for k in pairs(ultimo) do ultimo[k] = nil end
 	for k in pairs(recientes) do recientes[k] = nil end
 	ultimoTic, ultimoHecho, enPelea, enOficio = nil, nil, false, false
+	peleaDesde, peleaSeg = nil, 0
 	lugar.c, lugar.x, lugar.y = nil, nil, nil
 	pendiente.x, pendiente.c, pendiente.venta, pendiente.d = 0, 0, 0, 0
 	leerInstancia()
@@ -534,11 +624,13 @@ end
 
 N.Evento("PLAYER_REGEN_DISABLED", function()
 	enPelea = true
+	peleaDesde = peleaDesde or ahora()
 	ultimoHecho = ahora()
 	if not inst.dentro then senal.caza = ahora() end
 end)
 N.Evento("PLAYER_REGEN_ENABLED", function()
 	enPelea = false
+	if peleaDesde then peleaSeg, peleaDesde = peleaSeg + ahora() - peleaDesde, nil end
 	ultimoHecho = ahora()
 end)
 
@@ -560,6 +652,7 @@ N.Evento("PLAYER_ENTERING_WORLD", function()
 	-- (una pantalla de carga corta el rato: lo de la carga no cuenta)
 	leerInstancia()
 	ultimoTic = ahora()
+	peleaSeg, peleaDesde = 0, enPelea and ahora() or nil
 	lugar.c, lugar.x, lugar.y = nil, nil, nil
 	if N.Cada then N.Cada("nucleo.suhora", Sh.CADA, function() N.Intentar("nucleo.suhora", Sh.Tic) end) end
 end)

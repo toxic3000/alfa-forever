@@ -501,7 +501,7 @@ end
 -- Refrescar: cada parte decide si se ve. La página se rehace si está abierta.
 ---------------------------------------------------------------------------
 local PARTES = { "Rotacion", "Reacciones", "Golpe", "Panel", "Ventana", "MarcaMision", "Corte", "Amenaza", "Resumen", "Recargas",
-	"SalDeAhi", "Cuenta", "Jefes", "Efectos" } -- 1.3.7
+	"SalDeAhi", "Cuenta", "Jefes", "Efectos", "BarrasPropias" } -- 1.3.7; BarrasPropias, 1.9.7
 
 function M.Refrescar()
 	for _, p in ipairs(PARTES) do

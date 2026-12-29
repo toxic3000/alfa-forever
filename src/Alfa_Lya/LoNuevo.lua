@@ -228,6 +228,11 @@ Ln.PUNTOS = {
 	{ version = "1.9.4", icono = "ic-misiones", modulo = "rutas", texto = "En Mis misiones te tengo lista una tanda: cuánta experiencia da de verdad y cuánto toma.", nivelMax = 59, peso = 7,
 		ver = abrir(function() N.Abrir("questing") end) },
 	{ version = "1.9.4", icono = "ic-bolsas", modulo = "bolsas", texto = "Reviso tu banco y te digo cuánto vale lo que no te hace falta.", peso = 5 },
+	-- 1.9.7: caer menos, pegar mejor.
+	{ version = "1.9.7", icono = "ic-nivel", modulo = "combate", texto = "Si te pegan varios a la vez, en la rotación te enseño primero con qué aguantar.", peso = 7,
+		ver = abrir(function() N.Abrir("combate") end) },
+	{ version = "1.9.7", icono = "ic-alerta", modulo = "combate", texto = "Te aviso en rojo del enemigo que es demasiado para ti, y del que ya te tumbó.", peso = 6 },
+	{ version = "1.9.7", icono = "ic-reloj", modulo = "inicio", texto = "En Inicio te digo en qué se te va tu hora de juego, con un solo consejo.", peso = 5, ver = abrir(hoy) },
 	-- 1.9.6: mazmorras que convienen.
 	{ version = "1.9.6", icono = "ic-mazmorra", modulo = "mazmorras", texto = "En Mis misiones te digo qué mazmorra te conviene ahora y por qué.", nivelMin = 13, peso = 7,
 		ver = abrir(function() N.Abrir("questing") end) },

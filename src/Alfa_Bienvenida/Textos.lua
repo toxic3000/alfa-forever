@@ -1874,6 +1874,15 @@ M.EN["En un viaje de 5 minutos o más, el recuadro te ofrece las misiones que qu
 M.EN["Vender, reparar y entrenar entran a tu ruta cuando hacen falta y quedan de paso. Los quitas de un clic."] = "Selling, repairing and training go into your route when you need them and they're on the way. You remove them with one click."
 M.EN["Si un paso se alarga porque casi no cae lo que buscas, te ofrezco otro lugar u otra misión. La tuya se queda en tu registro."] = "If a step drags on because what you need barely drops, I offer you another place or another quest. Yours stays in your log."
 M.EN["El recuadro te sugiere una sola cosa a la vez. Lo que cierras con la X no vuelve en 3 horas."] = "The tracker suggests one thing at a time. What you close with the X doesn't come back for 3 hours."
+-- 1.9.7
+M.EN["Caer menos, pegar mejor"] = "Fall less, hit better"
+M.EN["Si caes, la tarjeta te dice quién te tumbó, de qué nivel era y cuántos iban por ti, si el juego lo deja ver."] = "If you fall, the card tells you who took you down, its level and how many were after you, if the game lets Alfa see it."
+M.EN["«¿Puedo con esto?» ya se pone en rojo con enemigos de 3 niveles más, élites de tu nivel y calaveras. Y si uno ya te tumbó, te digo cómo pelear con él."] = "“Can I take this?” now turns red for enemies 3 levels above you, elites of your level and skulls. And if one already took you down, I tell you how to fight it."
+M.EN["La rotación también te defiende: si te pegan varios a la vez, primero sale con qué aguantar. Si eres guerrero, también cuándo cambiar de actitud."] = "The rotation defends you too: if several are hitting you at once, what helps you hold out shows first. If you're a warrior, also when to change stance."
+M.EN["Con la vida baja en una pelea, junto a la rotación ves qué tienes listo para salvarte: tu poción, tu piedra de salud o una defensa."] = "With low health in a fight, next to the rotation you see what you have ready to save yourself: your potion, your healthstone or a defense."
+M.EN["Si caes dos veces seguidas en el mismo lugar, la flecha te lleva a revivir a un punto cercano que suele estar libre."] = "If you fall twice in a row in the same place, the arrow takes you to revive at a nearby spot that's usually clear."
+M.EN["En Inicio, «Tu hora» te dice en qué se te va el tiempo de juego y te da un solo consejo."] = "In Home, “Your hour” tells you where your play time goes and gives you a single tip."
+M.EN["La comida, la piedra de afilar, el aceite o el veneno que llevas y no traes puesto salen en un botón de tu recuadro, fuera de pelea."] = "The food, sharpening stone, oil or poison you carry but aren't using shows up as a button in your tracker, out of combat."
 -- 1.9.6
 M.EN["Mazmorras que convienen"] = "Dungeons worth your time"
 M.EN["Mis misiones te dice qué mazmorra te conviene ahora y por qué: lo que te mejora, sus misiones y qué tan lejos queda. Un clic la abre."] = "My quests tells you which dungeon suits you now and why: what's an upgrade for you, its quests and how far it is. One click opens it."

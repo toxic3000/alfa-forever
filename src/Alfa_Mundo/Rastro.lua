@@ -336,6 +336,14 @@ local function juntar(sirve)
 	end
 	return out
 end
+-- 1.9.7 (7): por dónde pasaste hoy a `radio` yd o menos de (x, y) -> { x, y, x, y, ... }
+function Ra.Caminado(c, x, y, radio)
+	local r, out = datos(), {}
+	for i = 1, #r.c do
+		if r.c[i] == c and (r.x[i] - x) ^ 2 + (r.y[i] - y) ^ 2 <= radio * radio then out[#out + 1], out[#out + 2] = r.x[i], r.y[i] end
+	end
+	return out
+end
 function Ra.LugaresDeCaida()
 	if not (lugares and lugaresRev == revCaidas) then lugares, lugaresRev = juntar(), revCaidas end
 	return lugares
@@ -603,6 +611,8 @@ do
 	local API = type(rawget(_G, "AlfaMundo")) == "table" and AlfaMundo or nil
 	if API then API.CaidaQue = function(que) return Ra.CaidaQue(que) end end
 	if API then API.LugaresPeligro, API.CaidaDeJugador = Ra.LugaresPeligro, Ra.CaidaDeJugador end -- 1.9.4 (6)
+	-- 1.9.7 (7): para el punto donde revivir (Alfa_Comodidades/ReviveAqui.lua)
+	if API then API.CaidasSemana, API.Caminado = Ra.CaidasSemana, Ra.Caminado end
 	if API then API.CaidasEnCamino = function() return Ra.CaidasEnCamino() end end -- 1.8.2 (38)
 end
 

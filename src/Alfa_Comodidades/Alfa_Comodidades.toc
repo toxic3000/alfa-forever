@@ -23,6 +23,8 @@ Dialogos.lua
 Compras.lua
 Recompensas.lua
 Mejoras.lua
+# 1.9.7: el punto donde revivir si caíste dos veces seguidas ahí
+ReviveAqui.lua
 Fantasma.lua
 Experiencia.lua
 Empieza.lua

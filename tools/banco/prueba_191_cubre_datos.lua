@@ -250,7 +250,9 @@ PASO("Prioridades: nueve clases con sus tres ramas, y la lista crece contigo", f
   local BIEN = {}
   for k in ("id porque sinBuff conBuff sinDebuff cada veces conDebuff minPoder maxPoder poder minPct maxPct minCombo maxCombo sinArma aoe "
     .. "minEnemigos solo sinObjetivo soloCombate fueraCombate remate bajoVida sobreVida vidaPropia minVidaPropia vidaMascota sinMascota "
-    .. "conMascota corta tipoObjetivo enGrupo minNivel maxNivel recarga unico reaccion"):gmatch("%S+") do BIEN[k] = true end
+    .. "conMascota corta tipoObjetivo enGrupo minNivel maxNivel recarga unico reaccion "
+    -- 1.9.7: las de aguantar (Defensas.lua); las lee Prioridad.lua y las prueba prueba_197_defiende.
+    .. "defensa encima mundo noTanque hace tras trasS huye"):gmatch("%S+") do BIEN[k] = true end
   local clases = 0
   for clase, ramas in pairs(Co.PRIORIDADES) do
     clases = clases + 1

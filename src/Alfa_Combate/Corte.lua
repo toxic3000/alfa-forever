@@ -180,6 +180,9 @@ function Co.Estado(id, unidad, e, falta, conFalta)
 	if e then tecla = e.tecla else tecla = M.Rotacion and M.Rotacion.Tecla and M.Rotacion.Tecla(id) or nil end
 	if falta == nil then return format(L["%s está en recarga"], nombre), "aviso", tecla end
 	if falta > 0.3 then return format(L["%s vuelve en %d s"], nombre, floor(falta + 0.5)), "aviso", tecla end
+	-- 1.9.7: pide otra actitud y conviene cambiar (Actitud.lua, lo mismo que enseña la rotación).
+	local actitud = unidad == "target" and M.Actitud and M.Actitud.Antes(id)
+	if actitud then return format(L["%s, luego %s"], actitud, nombre), "aviso", tecla end
 	local alcance = unidad and C_Spell and C_Spell.IsSpellInRange and M.Legible(M.Llamar(C_Spell.IsSpellInRange, id, unidad))
 	if alcance == false then return format(L["Acércate para usar %s"], nombre), "aviso", tecla end
 	if tecla then return format(L["%s: pulsa %s"], nombre, tecla), "exito", tecla end
@@ -234,7 +237,8 @@ local function pintar(x, e)
 		if f.alfaTecla ~= tecla then
 			f.alfaTecla = tecla
 			K.Escribir(f.Tecla.Texto, tecla)
-			f.Tecla:SetSize(K.Ajustar(f.Tecla.Texto, ICONO) + 6, K.Tamano("numero") + 4)
+			local w, rol = M.Rotacion.CaberTecla(f.Tecla.Texto, "numero", ICONO - 8) -- (1.9.7: dentro del ícono)
+			f.Tecla:SetSize(w + 6, K.Tamano(rol) + 4)
 		end
 		f.Tecla:Show()
 	else

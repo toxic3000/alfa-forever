@@ -67,16 +67,18 @@ local function nombreBienAlimentado()
 	return nombreComida
 end
 
--- Tus bufos: -> comida, elixir
+-- Tus bufos: -> comida, elixir, no se sabe
 local function misBufos()
-	local comida, elixir = false, false
+	local comida, elixir, nose = false, false, false -- (nose: el juego escondió alguno, 1.9.7)
 	local nombre = nombreBienAlimentado()
 	local CU = rawget(_G, "C_UnitAuras")
 	for i = 1, 40 do
 		local id, icono, n
 		if type(CU) == "table" and type(CU.GetAuraDataByIndex) == "function" then
-			local a = leer(D.Llamar(CU.GetAuraDataByIndex, "player", i, "HELPFUL"))
+			local a = D.Llamar(CU.GetAuraDataByIndex, "player", i, "HELPFUL")
+			if N.Secreto(a) then nose = true break end
 			if type(a) ~= "table" then break end
+			if N.Secreto(a.spellId) then nose = true end
 			id, icono, n = leer(a.spellId), leer(a.icon), leer(a.name)
 		elseif UnitBuff then
 			local nb, ic, _, _, _, _, _, _, _, sid = D.Llamar(UnitBuff, "player", i)
@@ -88,9 +90,9 @@ local function misBufos()
 		if ES_COMIDA[id] or icono == ICONO_COMIDA or (nombre and n == nombre) then comida = true end
 		if ES_ELIXIR[id] then elixir = true end
 	end
-	return comida, elixir
+	return comida, elixir, nose
 end
-Co.MisBufos = misBufos
+Co.MisBufos, Co.BienAlimentado = misBufos, nombreBienAlimentado
 
 local function cuantos(id)
 	local CI = rawget(_G, "C_Item")
@@ -134,26 +136,32 @@ Co.AFILAR = {
 local FILO = { [0] = true, [1] = true, [6] = true, [7] = true, [8] = true, [15] = true }
 local PESO = { [4] = true, [5] = true, [10] = true }
 
--- -> texto | nil
-function Co.Afilar()
-	local Ai = rawget(_G, "AlfaInicio")
-	if not (type(Ai) == "table" and type(Ai.Arma) == "function") then return nil end
-	local id = GetInventoryItemID and leer(D.Llamar(GetInventoryItemID, "player", 16))
+-- El arma de esa ranura (16 la mano, 17 la otra): -> "filo" | "peso" (la lista de Co.AFILAR) | "otra" | nil sin arma o con la caña de pescar
+function Co.TipoArma(ranura)
+	local id = GetInventoryItemID and leer(D.Llamar(GetInventoryItemID, "player", ranura))
 	if type(id) ~= "number" then return nil end
 	local CI = rawget(_G, "C_Item")
 	local fn = (type(CI) == "table" and CI.GetItemInfoInstant) or rawget(_G, "GetItemInfoInstant")
 	if type(fn) ~= "function" then return nil end
 	local ok, _, _, _, _, _, claseObj, sub = pcall(fn, id)
 	claseObj, sub = ok and leer(claseObj), ok and leer(sub)
-	if claseObj ~= 2 then return nil end
-	local lista = FILO[sub] and Co.AFILAR.filo or PESO[sub] and Co.AFILAR.peso or nil
+	if claseObj ~= 2 or sub == 20 then return nil end
+	return FILO[sub] and "filo" or PESO[sub] and "peso" or "otra"
+end
+
+-- -> texto | nil
+function Co.Afilar()
+	local Ai = rawget(_G, "AlfaInicio")
+	if not (type(Ai) == "table" and type(Ai.Arma) == "function") then return nil end
+	local tipo = Co.TipoArma(16)
+	local lista = Co.AFILAR[tipo or ""]
 	if not lista then return nil end
 	local n = 0
 	for _, x in ipairs(lista) do n = n + cuantos(x) end
 	if n == 0 then return nil end
 	local okA, arma = pcall(Ai.Arma, 0)
 	if not (okA and type(arma) == "table") or arma.tiene then return nil end
-	return FILO[sub] and L["Usa la piedra de afilar que llevas: tu arma no tiene nada"]
+	return tipo == "filo" and L["Usa la piedra de afilar que llevas: tu arma no tiene nada"]
 		or L["Usa el contrapeso que llevas: tu arma no tiene nada"]
 end
 
@@ -274,6 +282,7 @@ local function nivelPide(id)
 	local _, _, _, _, n = D.Llamar(fn, id)
 	return N.LeerNumero(n) or 0
 end
+Co.NivelPide = nivelPide
 local function contar(lista)
 	local n, nivel = 0, D.Nivel() or 1
 	for _, id in ipairs(lista) do

@@ -82,6 +82,8 @@ function Op.Secciones()
 				help = L["Tu piedra de hogar mientras la guía dice volver con ella. Puedes ponerle tecla."] },
 			{ kind = "toggle", key = "qol.healButton", label = L["Botón para curarte"],
 				help = L["La mejor poción de vida o venda que llevas, junto a los botones del paso. En pelea se usa con un clic o su tecla; no se arma durante la pelea. Si no llevas nada, no se ve."] },
+			{ kind = "toggle", key = "qol.readyButton", label = L["Botón de comida y filo"],
+				help = L["Fuera de pelea, lo que llevas y no traes puesto: comida que da un beneficio, y piedra, contrapeso, aceite o veneno para tu arma. Un clic por cosa. Si no llevas nada que te sirva, no se ve."] },
 			{ kind = "toggle", key = "qol.markTarget", label = L["Marcar a quien apuntan"],
 				help = L["El botón para apuntar y la tecla del paso le ponen un ícono de banda. En un grupo que no diriges, solo a quien no tiene uno."] },
 			{ kind = "toggle", key = "qol.pingTarget", label = L["Señalar a quien apuntan"],

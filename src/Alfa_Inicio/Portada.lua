@@ -200,6 +200,9 @@ function Po.Vamos()
 			ayuda = L["Lo que tu entrenador de clase ya te puede enseñar, de lo que Alfa vio en él."],
 			accion = { texto = L["Llévame"], alClic = function() if Rc.IrA then Rc.IrA("class") end end } }
 	end
+	-- 1.9.7 (9): dónde se va tu hora, con un consejo (TuHora.lua). Al final: es lo primero que cede si no cabe.
+	local ok3, hora = N.Intentar("inicio.tuhora", function() return M.TuHora and M.TuHora.Renglon() end)
+	if ok3 and hora then lista[#lista + 1] = hora end
 	while #lista > Po.MAX_VAMOS do lista[#lista] = nil end
 	return lista
 end
@@ -488,18 +491,22 @@ function Po.Construir(view)
 	-- 1.9.1 (40): todo cabe sin bajar. Si va llena (un destino marcado, algo urgente, la montura), primero se va «Descansado»
 	-- (ya lo dice la barra de arriba), luego los tres números quedan en un renglón y, si aún no cabe, esperan.
 	local acomodar = t.Acomodar
-	local pasos = {
-		function()
+	local function sin(clave)
+		return function()
 			local v = Po.vamosDe or {}
 			for i, x in ipairs(v) do
-				if x.clave == "descanso" then
+				if x.clave == clave then
 					table.remove(v, i)
 					ui.vamos:Poner(v)
 					K.Mostrar(ui.vamos, #v > 0)
 					return true
 				end
 			end
-		end,
+		end
+	end
+	local pasos = {
+		sin("hora"), -- (1.9.7)
+		sin("descanso"),
 		function()
 			if ui.numeros.bajo or not ui.numeros:IsShown() then return end
 			ui.numeros.bajo = true

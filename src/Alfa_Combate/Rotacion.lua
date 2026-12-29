@@ -123,11 +123,41 @@ local function ranuras(spell)
 	return out
 end
 
+local CORTAS = { PAGEUP = L["Re"], PAGEDOWN = L["Av"], INSERT = "Ins", DELETE = L["Sup"], HOME = L["Ini"], END = L["Fin"], SPACE = L["Esp"],
+	BACKSPACE = L["Ret"], ENTER = L["Int"], TAB = "Tab", ESCAPE = "Esc", CAPSLOCK = L["Bloq"], UP = L["Arr"], DOWN = L["Aba"], LEFT = L["Izq"], RIGHT = L["Der"],
+	NUMPADPLUS = "N+", NUMPADMINUS = "N-", NUMPADMULTIPLY = "N*", NUMPADDIVIDE = "N/", NUMPADDECIMAL = "N.", NUMPADENTER = "N" .. L["Int"], PRINTSCREEN = L["Imp"] }
 local function corta(k)
 	if type(k) ~= "string" then return nil end
 	k = k:gsub("SHIFT%-", "s"):gsub("CTRL%-", "c"):gsub("ALT%-", "a"):gsub("META%-", "m")
-	k = k:gsub("MOUSEWHEELUP", "RU"):gsub("MOUSEWHEELDOWN", "RD"):gsub("BUTTON", "B"):gsub("NUMPAD", "N")
-	return k
+	k = k:gsub("MOUSEWHEELUP", "RU"):gsub("MOUSEWHEELDOWN", "RD"):gsub("BUTTON", "B")
+	-- 1.9.7: las teclas con nombre largo, a dos o tres letras: «sPAGEDOWN» no cabe en un ícono.
+	local antes, tecla = k:match("^([scam]*)(%u[%u%d]+)$")
+	if tecla and CORTAS[tecla] then return antes .. CORTAS[tecla] end
+	return (k:gsub("NUMPAD", "N"))
+end
+
+-- 1.9.7: una tecla nunca se sale de su ícono. Con la letra de `rol`; si no cabe en `tope`, la del escalón de abajo y, si
+-- ni así, más chica hasta que quepa (nunca menos de 7). -> ancho, el rol que quedó
+local LETRA_MIN = 7
+local ESCALON = { cifra = "subtitulo", subtitulo = "numero", numero = "insignia" }
+function R.CaberTecla(fs, rol, tope)
+	local recogida = fs.alfaRecogida
+	fs.alfaRecogida = nil
+	while true do
+		if recogida or fs.alfaRol ~= rol then K.Fuente(fs, rol) recogida = nil end
+		fs:SetWidth(0)
+		local w = K.AnchoTexto(fs)
+		if w <= tope then return K.Ajustar(fs), rol end
+		if not ESCALON[rol] then
+			local cara, tam, borde = fs:GetFont()
+			if type(tam) == "number" and tam > LETRA_MIN then
+				fs.alfaRecogida = true
+				fs:SetFont(cara, max(LETRA_MIN, floor(tam * tope / w)), borde or "")
+			end
+			return K.Ajustar(fs, tope), rol
+		end
+		rol = ESCALON[rol]
+	end
 end
 
 -- La tecla del primer botón visible de tus barras con la habilidad.
@@ -143,6 +173,27 @@ local function teclaDe(spell)
 				if s and quiero[s] then
 					local k = M.Llamar(GetBindingKey, par[2] .. i)
 					if type(k) == "string" and k ~= "" then return corta(k) end
+				end
+			end
+		end
+	end
+	return nil
+end
+-- 1.9.7: lo mismo con un objeto (la poción): la primera barra a la vista que lo tenga. | nil
+function R.TeclaObjeto(id)
+	local accion = rawget(_G, "GetActionInfo")
+	if not (GetBindingKey and accion and id) then return nil end
+	for _, par in ipairs(BARRAS) do
+		for i = 1, 12 do
+			local b = _G[par[1] .. i]
+			if type(b) == "table" and b.IsVisible and b:IsVisible() then
+				local s = ranuraDe(b)
+				if s then
+					local que, cual = M.Llamar(accion, s)
+					if M.Legible(que) == "item" and M.Legible(cual) == id then
+						local k = M.Llamar(GetBindingKey, par[2] .. i)
+						if type(k) == "string" and k ~= "" then return corta(k) end
+					end
 				end
 			end
 		end
@@ -315,7 +366,9 @@ local function placa(padre, rol, color)
 	function p:Set(t)
 		if not t or t == "" then self:Hide() return end
 		K.Escribir(self.Texto, t)
-		self:SetSize(K.Ajustar(self.Texto, 160) + 8, K.Tamano(self.alfaRol) + 6)
+		local w, rol = nil, self.alfaRol
+		if self.alfaTope then w, rol = R.CaberTecla(self.Texto, rol, self.alfaTope) else w = K.Ajustar(self.Texto, 160) end
+		self:SetSize(w + (self.alfaTope and 4 or 8), K.Tamano(rol) + 6)
 		self:Show()
 	end
 	p:Hide()
@@ -419,6 +472,7 @@ local function acomodar()
 		f.Tecla:SetPoint("TOPRIGHT", f.Principal, "TOPRIGHT", 3, 3)
 	end
 	f.alfaGrande = grande
+	f.Tecla.alfaTope = tam - 5 -- (1.9.7: la placa mide 4 más y no pasa del ícono)
 	f.Varios:ClearAllPoints()
 	if grande then
 		f.Varios:SetPoint("TOPLEFT", f.Principal, "TOPLEFT", -3, 3)
@@ -442,11 +496,13 @@ local function acomodar()
 			s.Tecla:SetPoint("TOPRIGHT", s, "TOPRIGHT", 2, 2)
 		end
 		s.Tecla.alfaTexto = nil
+		s.Tecla.alfaTope = chico - 5
 		if not s.alfaUsar then s:Hide() end
 		x = x + chico + ESP.xs
 	end
 	f:SetSize(tam + (n > 0 and (ESP.s - ESP.xs) + n * (chico + ESP.xs) or 0), tam)
 	f.alfaN = n
+	f.alfaChico = chico
 end
 
 local function sinTicker()
@@ -507,6 +563,12 @@ end
 --    (su dato completo, o nil con la ayuda de Blizzard), hay varios enemigos
 local function deAlfa(n)
 	local lista, varios = M.Prioridad.Calcular(n + 1)
+	-- 1.9.7: cambiar de actitud, si se gana algo: ella en grande y su habilidad, la primera de al lado.
+	local ac = M.Actitud and M.Actitud.Sugerir(lista[1])
+	if ac then
+		table.insert(lista, 1, ac.par)
+		return ac.id, lista, ac, varios
+	end
 	local primera = table.remove(lista, 1)
 	if not primera then return nil, lista, nil, varios end
 	return primera.id, lista, primera, varios
@@ -566,8 +628,20 @@ local function linea(spell, dato)
 	end
 end
 
+-- 1.9.7: la marca de la esquina y el borde: una defensa se distingue de un golpe.
+local BORDE = { acento = { fondo = "hundido", borde = "acento" }, info = { fondo = "hundido", borde = "info" } }
+local function marcar(dato, varios)
+	local cual = dato and (dato.defensa and "defensa" or dato.par and "actitud") or varios and "area" or nil
+	if cual == f.alfaMarca then return end
+	f.alfaMarca = cual
+	f.Varios:Set(cual == "defensa" and L["Defensa"] or cual == "actitud" and L["Actitud"] or cual == "area" and L["Área"] or nil)
+	K.ColorTexto(f.Varios.Texto, cual == "defensa" and "info" or cual == "actitud" and "acento" or "aviso")
+	f.Principal.caja:Estilo(cual == "defensa" and BORDE.info or BORDE.acento)
+end
+
 function R.Actualizar()
 	if not (f and f:IsShown()) then return end
+	if M.VidaBaja then K.Llamar(M.VidaBaja.Pintar, f, f.alfaChico or 36) end
 	local spell, lista, dato, varios = sugerencia(f.alfaN or 0)
 	local p = f.Principal
 	if M.Secreto(spell) then
@@ -582,7 +656,7 @@ function R.Actualizar()
 		f.Tecla:Hide()
 		f.Nombre:Hide()
 		f.Porque:Hide()
-		f.Varios:Hide()
+		marcar(nil, false)
 		sinSiguientes()
 		resaltar(nil)
 		return
@@ -592,7 +666,7 @@ function R.Actualizar()
 		f.Tecla:Hide()
 		f.Nombre:Hide()
 		f.Porque:Hide()
-		f.Varios:Hide()
+		marcar(nil, false)
 		f.Brillo:Hide()
 		ponerBarrido(p, nil)
 		sinSiguientes()
@@ -622,6 +696,9 @@ function R.Actualizar()
 		p.Icono:SetTexture(M.IconoHechizo(spell) or K.Lobo("normal"))
 		p.Icono:SetVertexColor(1, 1, 1, 1)
 		f.Tecla:Set(M.Opt("tecla") and teclaDe(spell) or nil)
+		if dato and (dato.defensa or dato.par) then
+			M.Defensas.Salio(dato.defensa and "defensa" or "actitud", dato.par and dato.par.nombre or dato.nombre)
+		end
 	end
 	local espera = dato and dato.grupo and dato.grupo >= 2
 	-- Sin color: todavía no se puede (te falta recurso o sale de recarga).
@@ -633,10 +710,10 @@ function R.Actualizar()
 		f.Brillo:SetShown(luz)
 		K.Latir(f.Brillo.late, luz)
 	end
-	f.Varios:Set(varios and L["Área"] or nil)
+	marcar(dato, varios)
 	linea(spell, dato)
 	for i, s in ipairs(f.Siguientes) do
-		local c = s.alfaUsar and lista[i]
+		local c = (s.alfaUsar or (i == 1 and dato and dato.par)) and lista[i]
 		if c then
 			if s.alfaId ~= c.id then
 				s.alfaId = c.id
@@ -701,6 +778,7 @@ end
 -- Cambiaron tus barras o tus teclas: se vuelve a buscar el botón y la tecla.
 function R.OlvidarBarras()
 	ultimo, resaltado = nil, false
+	if M.VidaBaja then M.VidaBaja.Olvidar() end
 	-- 1.3.2: el aviso para cortar guarda su tecla: también la vuelve a buscar.
 	if M.Corte and M.Corte.Olvidar then M.Corte.Olvidar() end
 	if not InCombatLockdown() then R.PrepararBarras() end

@@ -1163,6 +1163,25 @@ def parte_sobrevivir(pjs: list) -> list:
         if v:
             out.append(f"«Viene uno más»: {num(v.get('avisos'))} avisos; en pelea el juego dio la amenaza legible {num(v.get('legible'))} veces"
                        f" y en secreto {num(v.get('secreto'))}.")
+        # 1.9.7: quién te tumbó (Alfa_Combate/Quienes.lua), hasta dónde se revive (Alfa_Comodidades/ReviveAqui.lua) y tu hora
+        cs = [tabla(x) for x in lista(en(p, "combate", "caidas", "l"))]
+        if any("iban" in x for x in cs):
+            out.append(f"Quién te tumbó (lista de la pelea): {sum(1 for x in cs if x.get('quien'))} con su nombre y "
+                       f"{sum(1 for x in cs if x.get('iban'))} con cuántos iban por ti, de {len(cs)} caídas.")
+        pc = tabla(en(p, "combate", "puedoCon"))
+        if pc:
+            out.append(f"«¿Puedo con esto?»: {num(pc.get('lineas'))} líneas, {num(pc.get('rojas'))} en rojo.")
+        rv = tabla(en(p, "comodidades", "revive"))
+        if num(rv.get("veces")):
+            out.append(f"Hasta dónde se puede revivir: {num(rv.get('alcance'))} yd ({num(rv.get('veces'))} medidas).")
+        horas: dict = {}
+        for h in tabla(en(p, "suhora", "horas")).values():
+            for que, s in tabla(h).items():
+                horas[que] = horas.get(que, 0) + num(s)
+        if sum(horas.values()):
+            total = sum(horas.values())
+            out.append("En qué se fue el tiempo: " + ", ".join(f"{k} {v * 100 / total:.0f} %" for k, v in sorted(horas.items(), key=lambda kv: -kv[1]))
+                       + f" (de {total / 3600:.1f} h).")
     return out
 
 

@@ -2630,6 +2630,7 @@ AlfaInicio.RevisarMazmorra = function(nombre) return M.Listo.Revisar("boton", no
 AlfaInicio.Faltas = function() return M.Listo.Faltas() end
 AlfaInicio.Comida = function() return M.Comida.Contar() end
 AlfaInicio.MejorCurar = function() return M.Comida.MejorCurar() end -- 1.8.2 (37): el botón de curarte
+AlfaInicio.ParaCurar = function() return M.Comida.ParaCurar() end -- 1.9.7: poción, venda, piedra (Combate/VidaBaja.lua)
 AlfaInicio.TengoTiempo = function(minutos) return M.Tiempo.Armar(minutos) end
 AlfaInicio.Plan = function() return M.Tiempo.Actual() end
 AlfaInicio.TrasTanda = function() return M.Tiempo.TrasTanda() end -- (1.9.5: lo llama Alfa_Rutas/Tanda.lua al acabarla)

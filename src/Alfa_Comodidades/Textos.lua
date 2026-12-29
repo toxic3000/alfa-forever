@@ -778,6 +778,12 @@ M.EN["Curarte: %s"] = "Heal: %s"
 M.EN["Curarte"] = "Heal"
 M.EN["Botón para curarte"] = "Heal button"
 M.EN["La mejor poción de vida o venda que llevas, junto a los botones del paso. En pelea se usa con un clic o su tecla; no se arma durante la pelea. Si no llevas nada, no se ve."] = "The best health potion or bandage you carry, next to the step buttons. In a fight use it with a click or its key; it is not set up during a fight. If you carry nothing, it is hidden."
+-- 1.9.7 (10): comida y filo
+M.EN["Comer: %s"] = "Eat: %s"
+M.EN["En tu arma: %s"] = "On your weapon: %s"
+M.EN["En tu otra arma: %s"] = "On your off-hand weapon: %s"
+M.EN["Botón de comida y filo"] = "Food and weapon button"
+M.EN["Fuera de pelea, lo que llevas y no traes puesto: comida que da un beneficio, y piedra, contrapeso, aceite o veneno para tu arma. Un clic por cosa. Si no llevas nada que te sirva, no se ve."] = "Out of combat, what you carry but are not using: food that gives a buff, and a stone, weightstone, oil or poison for your weapon. One click each. If you carry nothing useful, it is hidden."
 -- 1.9.0 (textos, 5): el botón de volver del menú de «Para ti»
 M.EN["‹ Volver"] = "‹ Back"
 M.EN["la misión «%s»"] = "the quest \"%s\""
@@ -802,3 +808,7 @@ M.EN["Un aro por fuera que se llena mientras lanzas un hechizo y se vacía mient
 M.EN["Siempre"] = "Always"
 M.EN["Solo peleando"] = "Only in combat"
 M.EN["Solo en mazmorras y bandas"] = "Only in dungeons and raids"
+
+-- 1.9.7 (7): revive donde no te vuelvan a tumbar
+M.EN["Revive a %s de tu cuerpo, donde suele estar libre, y come antes de seguir."] = "Revive %s from your body, where it's usually clear, and eat before you go on."
+M.EN["Revive aquí: suele estar libre"] = "Revive here: usually clear"

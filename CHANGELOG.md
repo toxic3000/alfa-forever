@@ -1,18 +1,48 @@
 # Cambios de Alfa
 
-## 1.9.7 — (título) (29/12/2026)
+## 1.9.7 — Caer menos, pegar mejor (29/12/2026)
 
-(Una línea de qué trae.)
+Saber quién te tumbó y evitar la siguiente, una rotación que también te defiende y, a la mano, lo que llevas y no traes puesto.
 
 **Español**
 
-*Arreglos de lo que viste en el juego*
-- 
+*Para caer menos*
+- **Quién te tumbó:** la tarjeta de tu caída te dice quién fue, de qué nivel era y cuántos iban por ti. Si pudo ser más de uno, lo dice así. Lo que el juego no deja ver no se inventa.
+- **«Cuidado con este»:** si apuntas a una criatura que ya te tumbó, su cuadro te lo recuerda y te dice qué hacer: cortarle el hechizo que lanzó, jalarla sola o llegar con la vida llena. Se olvida cuando la vences tres veces, subes tres niveles o pasan 14 días.
+- **«¿Puedo con esto?» ya avisa:** en rojo con enemigos de 3 niveles más, élites de tu nivel y calaveras; en ámbar con los de 2 niveles más y los élites un poco más bajos que tú. En grupo cuenta cuántos son, menos con las calaveras, que siempre van en rojo. Con el tiempo se ajusta a tus propias peleas.
+- **Revive donde no te vuelvan a tumbar:** si caes dos veces seguidas en el mismo lugar, la flecha te lleva a un punto cerca de tu cuerpo que suele estar libre. Si no lo encuentra o no te deja revivir ahí, vuelve a tu cuerpo.
+- **Si te tumbó otro jugador,** «Otra zona» sale desde la primera caída. Nunca se dice su nombre.
+
+*Para pegar mejor*
+- **La rotación también te defiende:** si te pegan varios a la vez, la defensa que tienes lista sale primero, con la marca «Defensa» y el borde azul. El guerrero tiene varias; las demás clases, una cada una. En grupo nunca te sugiere asustar enemigos.
+- **Cambio de actitud, para guerreros:** solo para cortar un hechizo, alcanzar a quien se aleja o defenderte de tres. Sale la actitud y, al lado, la habilidad. Si la ira no te alcanza, no sale.
+- **Vida baja:** bajo el 35 %, junto a la rotación ves lo que tienes listo: tu poción, tu piedra de salud o una defensa; fuera de pelea y con un enemigo elegido, tu venda. Solo lo muestra: no suena ni se usa solo.
+- **Comida y filo:** fuera de pelea, un botón en tu recuadro con la comida, la piedra, el contrapeso, el aceite o el veneno que llevas y no traes puesto. Un clic por cosa. Se apaga en Ayudas automáticas.
+- **Tu recurso y tu lanzamiento en barras:** maná, ira o energía con tus puntos de combo, y lo que lanzas con lo que falta y tu latencia. Vienen apagadas; se encienden en Combate, «Más ajustes». Las del juego se quedan.
+
+*En Inicio y en los íconos*
+- **«Tu hora»:** en qué se te va el tiempo de juego (peleando, recuperando vida, de camino, muerto o en ciudad), con un solo consejo. Es un estimado de tus últimos días, sin mazmorras, y sale cuando juntas una hora medida.
+- **Las teclas de nombre largo** ya caben en los íconos de la rotación, y el tiempo de tus efectos ya no se corta con la letra más grande.
 
 **English**
 
-*Fixes for what you saw in the game*
-- 
+*To fall less*
+- **Who took you down:** the card shown when you fall tells you who it was, its level and how many were after you. If it could be more than one, it says so. What the game doesn't let Alfa see isn't made up.
+- **“Watch out for this one”:** if you target a creature that already took you down, its tooltip reminds you and tells you what to do: interrupt the spell it cast, pull it alone or start at full health. It's forgotten once you beat it three times, gain three levels or 14 days go by.
+- **“Can I take this?” now warns you:** in red for enemies 3 levels above you, elites of your level and skulls; in amber for those 2 levels above you and elites a bit lower than you. In a group it takes your numbers into account, except for skulls, which are always red. Over time it adjusts to your own fights.
+- **Revive where they won't take you down again:** if you fall twice in a row in the same place, the arrow takes you to a spot near your body that's usually clear. If it can't find one or you can't revive there, it goes back to your body.
+- **If another player took you down,** “Another zone” shows from the first time. Their name is never shown.
+
+*To hit better*
+- **The rotation defends you too:** if several are hitting you at once, the defense you have ready shows first, with the “Defense” tag and a blue border. Warriors have several; the other classes, one each. In a group it never suggests scaring enemies.
+- **Stance change, for warriors:** only to interrupt a spell, catch someone getting away or defend yourself from three. You see the stance and, next to it, the ability. If you don't have enough rage, it doesn't show.
+- **Low health:** under 35%, next to the rotation you see what you have ready: your potion, your healthstone or a defense; out of combat with an enemy selected, your bandage. It only shows it: no sound, and nothing is used by itself.
+- **Food and weapon:** out of combat, a button in your tracker with the food, stone, weightstone, oil or poison you carry but aren't using. One click each. You can turn it off in Automatic help.
+- **Your resource and your cast in bars:** mana, rage or energy with your combo points, and what you're casting with the time left and your latency. They come turned off; turn them on in Combat, “More settings”. The game's own bars stay.
+
+*In Home and on the icons*
+- **“Your hour”:** where your play time goes (fighting, recovering health, on the way, dead or in the city), with a single tip. It's an estimate from your last days, dungeons not included, and it shows once an hour has been measured.
+- **Keys with long names** now fit on the rotation icons, and the time on your effects no longer gets cut off with the largest text.
 
 ## 1.9.6 — Mazmorras que convienen (28/12/2026)
 

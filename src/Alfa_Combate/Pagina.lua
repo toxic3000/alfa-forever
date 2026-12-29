@@ -174,6 +174,8 @@ local function herramientas()
 		if g and g.nombre and not (f and f.nombre == g.nombre) then
 			partes[#partes + 1] = format(L["Lo que más te pegó: %s (%s)."], g.nombre, D.Numero(g.valor))
 		end
+		local quienes = Ca.TextoQuienes(uc) -- (1.9.7: de los que iban por ti)
+		if quienes then partes[#partes + 1] = quienes end
 		local total, ev = tonumber(uc.total) or 0, tonumber(uc.evitable) or 0
 		if total > 0 and ev > 0 then partes[#partes + 1] = format(L["Se podía evitar el %d %%."], floor(ev * 100 / total + 0.5)) end
 		cd.texto = #partes > 0 and table.concat(partes, " ") or L["El medidor del juego no tiene números de esta pelea."]
@@ -380,6 +382,7 @@ end
 -- La insignia de situación de una entrada.
 situacion = function(x)
 	local d = x.def
+	if d.defensa then return { L["Defensa"], "info" } end
 	if d.aoe or d.minEnemigos then return { L["Área"], "aviso" } end
 	if d.corta then return { L["Cortar"], "peligro" } end
 	if d.remate or d.bajoVida then return { L["Remate"], "peligro" } end
@@ -686,6 +689,11 @@ local function grupos(padre)
 		texto = L["Cuánto falta para tu siguiente golpe automático, con cada mano. Ayuda a meter Embate o Golpe heroico sin perder golpes."] })
 	local golpeN = g2:Fila({ titulo = L["Segundos junto a la barra"], control = interruptor("golpeNumero"), hija = true, activa = si("golpe"),
 		texto = L["El número que cuenta hacia atrás. Apagado, solo la barra."] })
+	-- 1.9.7 (11): barras propias (BarrasPropias.lua), apagadas de fábrica
+	g2:Fila({ titulo = L["Tu recurso en una barra"], control = interruptor("barraRecurso"),
+		texto = L["Tu maná, ira o energía cerca del centro, con tus puntos de combo si los usas. Se mueve con «Mover marcos». La del juego sigue en su lugar."] })
+	g2:Fila({ titulo = L["Tu lanzamiento en una barra"], control = interruptor("barraLanzar"),
+		texto = L["Lo que lanzas o canalizas, lo que falta, si te lo retrasan o te lo cortan, y tu latencia en la orilla. Se mueve con «Mover marcos». La del juego sigue en su lugar."] })
 	g2:Fila({ titulo = L["Panel de estadísticas"], control = interruptor("panel"),
 		texto = L["Un cuadro pequeño y movible con tu vida y las estadísticas que más pesan para tu clase. En combate el juego oculta algunos números: se queda el último que se pudo leer."] })
 
@@ -932,6 +940,10 @@ local CONTROLES = {
 		c.needs = noLanzador
 		return c
 	end)(),
+	toggle("barraRecurso", L["Tu recurso en una barra"], L["Tu maná, ira o energía cerca del centro, con tus puntos de combo si los usas. Se mueve con «Mover marcos». La del juego sigue en su lugar."], nil,
+		"resource bar, mana, rage, energy, combo points, barra de energía, puntos de combo"),
+	toggle("barraLanzar", L["Tu lanzamiento en una barra"], L["Lo que lanzas o canalizas, lo que falta, si te lo retrasan o te lo cortan, y tu latencia en la orilla. Se mueve con «Mover marcos». La del juego sigue en su lugar."], nil,
+		"cast bar, castbar, casting, channel, latency, barra de casteo"),
 	toggle("panel", L["Panel de estadísticas"], L["Un cuadro pequeño y movible con tu vida y las estadísticas que más pesan para tu clase. En combate el juego oculta algunos números: se queda el último que se pudo leer."], nil,
 		"stats panel, character stats"),
 	toggle("corte", L["Aviso para cortar"], L["Cuando tu objetivo lanza algo que se puede cortar: tu habilidad para cortar, su tecla y si está lista."], nil,

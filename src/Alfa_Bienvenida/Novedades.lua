@@ -35,6 +35,15 @@ M.NOVEDADES = {
 -- prueba_156_ruido.lua) fallan si la versión de tools/alfa.json no trae la suya.
 ---------------------------------------------------------------------------
 M.NOTAS = {
+	{ version = "1.9.7", titulo = "Caer menos, pegar mejor", puntos = {
+		{ "ic-huella", "Si caes, la tarjeta te dice quién te tumbó, de qué nivel era y cuántos iban por ti, si el juego lo deja ver.", top = 3 },
+		{ "ic-alerta", "«¿Puedo con esto?» ya se pone en rojo con enemigos de 3 niveles más, élites de tu nivel y calaveras. Y si uno ya te tumbó, te digo cómo pelear con él.", top = 3 },
+		{ "ic-nivel", "La rotación también te defiende: si te pegan varios a la vez, primero sale con qué aguantar. Si eres guerrero, también cuándo cambiar de actitud.", top = 3 },
+		{ "ic-curacion", "Con la vida baja en una pelea, junto a la rotación ves qué tienes listo para salvarte: tu poción, tu piedra de salud o una defensa." },
+		{ "ic-ruta", "Si caes dos veces seguidas en el mismo lugar, la flecha te lleva a revivir a un punto cercano que suele estar libre." },
+		{ "ic-reloj", "En Inicio, «Tu hora» te dice en qué se te va el tiempo de juego y te da un solo consejo." },
+		{ "ic-bolsas", "La comida, la piedra de afilar, el aceite o el veneno que llevas y no traes puesto salen en un botón de tu recuadro, fuera de pelea." },
+	} },
 	{ version = "1.9.6", titulo = "Mazmorras que convienen", puntos = {
 		{ "ic-mazmorra", "Mis misiones te dice qué mazmorra te conviene ahora y por qué: lo que te mejora, sus misiones y qué tan lejos queda. Un clic la abre.", top = 3 },
 		{ "ic-mapa", "El Monasterio Escarlata sale en sus cuatro partes, y La Masacre en sus tres alas. Cada una con su nivel, sus jefes, su botín y su puerta.", top = 3 },

@@ -27,6 +27,7 @@ Reiniciar.lua
 Resumen.lua
 Rendir.lua
 Consumibles.lua
+PorPoner.lua
 BotinGrupo.lua
 Tiradas.lua
 TarjetaTirada.lua

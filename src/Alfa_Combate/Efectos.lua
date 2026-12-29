@@ -48,8 +48,27 @@ function E.Leer(unidad, filtro)
 	return out
 end
 
+-- 1.9.7: los segundos caben con la letra que uses: con la grande o la enorme, «1:59» se encimaba con el de junto y se salía
+-- por abajo del marco. Cada ícono se separa lo que mide su tiempo y el marco crece con la letra.
+local medida
+local function medir()
+	local tam = K.Tamano("pequeno")
+	if medida == tam then return end
+	medida = tam
+	local t = f.iconos[1].Falta
+	local antes = t:GetText()
+	K.Escribir(t, "0:00")
+	local paso = max(TAM + ESPACIO, K.AnchoTexto(t) + 4)
+	K.Escribir(t, antes)
+	for i, b in ipairs(f.iconos) do
+		b:ClearAllPoints()
+		b:SetPoint("TOPLEFT", f, "TOPLEFT", (i - 1) * paso + (paso - TAM - ESPACIO) / 2, 0)
+	end
+	f:SetSize(MAX * paso, TAM + max(16, tam + 5))
+end
+
 local function crear()
-	if f then return f end
+	if f then medir() return f end
 	f = M.Marco("Efectos", L["Tus efectos"], MAX * (TAM + ESPACIO), TAM + 16, { "CENTER", "CENTER", 0, -92 }) -- 1.5.6 (N5): arriba de la amenaza (antes, encima de la rotación)
 	f.iconos = {}
 	for i = 1, MAX do
@@ -67,6 +86,7 @@ local function crear()
 		b:Hide()
 		f.iconos[i] = b
 	end
+	medir()
 	f.Caida = K.Texto(f, "pequeno", "aviso")
 	f.Caida:SetPoint("BOTTOMLEFT", f, "TOPLEFT", 0, 2)
 	f:Hide()

@@ -938,6 +938,10 @@ AlfaCuracion = {
 	-- 1.3.1: para «Acomodar la pantalla» (Alfa_Bienvenida/Acomodar.lua).
 	Mover = function(si) M.Mover(si) end,
 	Moviendo = function() return M.Moviendo() end,
+	-- 1.9.7: para «con qué salvarte» de Combate (VidaBaja.lua): el límite de «En peligro» y su curva para la vida en
+	-- secreto (ese color abajo del límite y negro arriba; Peligro.lua).
+	LimiteVidaBaja = function() return M.UMBRAL_PELIGRO end,
+	CurvaVidaBaja = function(r, g, b) return M.CurvaEscalones({ { 0, r, g, b }, { M.UMBRAL_PELIGRO * M.EscalaVida(), 0, 0, 0 } }) end,
 }
 
 -- 1.3.0: Lya sabe contar lo nuevo de Curación (Pregúntale a Lya).

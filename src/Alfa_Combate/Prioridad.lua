@@ -37,7 +37,7 @@ local NADA = {}
 -- (`c`), las filas, la lista de salida y los vistos se reusan; las listas
 -- fijas y el orden viven fuera de la vuelta.
 local FILTROS = { "HELPFUL", "HARMFUL" }
-local LEIDOS = { "grupo", "mascota", "vidaMascota", "tipoPoder", "poder", "mana", "combo", "arma", "vida", "vidaObjetivo", "lanza", "tipo" }
+local LEIDOS = { "grupo", "mascota", "vidaMascota", "tipoPoder", "poder", "mana", "combo", "arma", "vida", "vidaObjetivo", "lanza", "tipo", "tanque" }
 local ENEMIGOS_CADA = 0.5 -- s que vale la cuenta de enemigos (las placas)
 
 local lista    -- las entradas que conoces: { def, id, nombre, buffs, con, deb, conDeb }
@@ -146,6 +146,7 @@ function P.Preparar()
 				local otro = M.NombreHechizo(d.conDebuff.id)
 				if otro then x.conDeb = { nombre = otro, cada = d.conDebuff.cada or 15, lista = { otro } } end
 			end
+			if d.tras then x.tras = nombres(d.tras) end
 			lista[#lista + 1] = x
 		end
 	end
@@ -164,7 +165,11 @@ end
 
 function P.Hay() return #P.Lista() > 0 end
 
-function P.Olvidar() lista, rama, origen = nil, nil, nil end
+function P.Olvidar()
+	lista, rama, origen = nil, nil, nil
+	if M.Actitud then M.Actitud.Olvidar() end
+end
+P.Resolver = resolver -- (1.9.7: Actitud.lua y VidaBaja.lua)
 
 ---------------------------------------------------------------------------
 -- Lo que se lee de tu personaje y del enemigo
@@ -257,6 +262,10 @@ local function vidaPct(unidad)
 	return nil
 end
 
+P.VidaPct = vidaPct
+local unoSolo = {}
+function P.Tiene(nombre) unoSolo[1] = nombre return tieneEfecto(unoSolo) end
+
 -- true: tienes mascota; false: no; nil: no se sabe.
 local function mascota()
 	local hay = M.Legible(M.Llamar(UnitExists, "pet"))
@@ -295,12 +304,14 @@ end
 -- Varios enemigos peleando a la vista (por sus placas de nombre).
 -- 1.5.6 (R9): la cuenta vale ENEMIGOS_CADA s (el juego da una lista nueva de
 -- placas en cada pregunta); P.Enemigos(true) la vuelve a contar ya.
-local enemigosN, enemigosEn = 0, -math.huge
+-- 1.9.7: y, en la misma vuelta, cuántos te están pegando a TI: los que te tienen de blanco (UnitThreatSituation 2 o 3).
+-- nil: el juego dio la amenaza en secreto y no se sabe.
+local enemigosN, enemigosEn, encimaN = 0, -math.huge, nil
 local function contarEnemigos()
 	if not (C_NamePlate and C_NamePlate.GetNamePlates) then return 0 end
 	local placas = M.Llamar(C_NamePlate.GetNamePlates)
-	if type(placas) ~= "table" or M.Secreto(placas) then return 0 end
-	local n = 0
+	if M.Secreto(placas) or type(placas) ~= "table" then return 0 end
+	local n, encima, oculto = 0, 0, false
 	for _, p in ipairs(placas) do
 		local u = type(p) == "table" and (rawget(p, "namePlateUnitToken") or (p.UnitFrame and p.UnitFrame.unit))
 		if type(u) == "string" and not M.Secreto(u) then
@@ -308,18 +319,26 @@ local function contarEnemigos()
 			local pelea = M.Legible(M.Llamar(UnitAffectingCombat, u))
 			if ataca == true and pelea == true then
 				n = n + 1
-				if n >= 9 then return n end
+				local s = M.Llamar(UnitThreatSituation, "player", u)
+				if M.Secreto(s) then oculto = true
+				elseif type(s) == "number" and s >= 2 then encima = encima + 1 end
+				if n >= 9 then break end
 			end
 		end
 	end
-	return n
+	return n, (encima > 0 or not oculto) and encima or nil
 end
 function P.Enemigos(ya)
 	local ahora = GetTime()
 	if ya or ahora - enemigosEn >= ENEMIGOS_CADA or ahora < enemigosEn then
-		enemigosN, enemigosEn = contarEnemigos(), ahora
+		enemigosN, encimaN = contarEnemigos()
+		enemigosEn = ahora
 	end
 	return enemigosN
+end
+function P.Encima()
+	P.Enemigos()
+	return encimaN
 end
 
 function P.Varios() return P.Enemigos() >= VARIOS end
@@ -366,6 +385,33 @@ local function leer(c, k, fn, arg)
 	return v
 end
 
+-- ¿Lanzaste esa habilidad hace menos de `seg`?
+local function haceNombre(nombre, seg, ahora)
+	local t = nombre and ultimo[nombre]
+	return t ~= nil and ahora >= t and ahora - t < seg
+end
+function P.Hace(id, seg) return haceNombre(M.NombreHechizo(id), seg, GetTime()) end
+
+-- 1.9.7: ¿tu objetivo se aleja? Solo si en esta pelea ya lo tuviste al alcance del arma y dejó de estarlo: uno que apenas
+-- viene hacia ti también está lejos. El alcance, con un golpe de cuerpo a cuerpo que sepas.
+local CUERPO = { 78, 772 }
+local cercaSerie, lejosDesde
+function P.NuevaPelea() cercaSerie, lejosDesde = nil, nil end
+function P.SeAleja(ahora)
+	if not (C_Spell and C_Spell.IsSpellInRange) then return false end
+	local cerca
+	for i = 1, #CUERPO do
+		cerca = M.Legible(M.Llamar(C_Spell.IsSpellInRange, CUERPO[i], "target"))
+		if cerca ~= nil then break end
+	end
+	if cerca == true then cercaSerie, lejosDesde = serie, nil return false end
+	if cerca ~= false or cercaSerie ~= serie then lejosDesde = nil return false end
+	lejosDesde = lejosDesde or ahora
+	return ahora - lejosDesde >= 0.4
+end
+
+local function esTanque() return M.Defensas.EsTanque() end
+
 local function cumple(x, c)
 	local d = x.def
 	if not d.sinObjetivo and not c.hay then return false end
@@ -374,6 +420,12 @@ local function cumple(x, c)
 	if d.aoe and c.enemigos < VARIOS then return false end
 	if d.minEnemigos and c.enemigos < d.minEnemigos then return false end
 	if d.solo and c.enemigos >= VARIOS then return false end
+	if d.huye and not P.SeAleja(c.ahora) then return false end
+	if d.encima and (not c.encima or c.encima < d.encima) then return false end
+	if d.hace and haceNombre(x.nombre, d.hace, c.ahora) then return false end
+	if x.tras then for i = 1, #x.tras do if haceNombre(x.tras[i], d.trasS, c.ahora) then return false end end end
+	if d.mundo and M.EnGrupo() then return false end
+	if d.noTanque and leer(c, "tanque", esTanque) then return false end
 	if d.enGrupo ~= nil and leer(c, "grupo", enGrupo) ~= d.enGrupo then return false end
 	if d.sinMascota and leer(c, "mascota", mascota) ~= false then return false end
 	if d.conMascota and leer(c, "mascota", mascota) ~= true then return false end
@@ -483,6 +535,15 @@ local function recarga(x, ahora)
 	return 0, propia
 end
 
+-- Lo que le falta a cualquier habilidad tuya (0: lista; si no se sabe cuánto, INCIERTA).
+local sueltas = {}
+function P.Falta(id, nombre)
+	local x = sueltas[id]
+	if not x then x = { id = id, def = NADA } sueltas[id] = x end
+	x.nombre = nombre or M.NombreHechizo(id) or "?"
+	return (recarga(x, GetTime()))
+end
+
 local function brilla(x)
 	if brillan[x.nombre] then return true end
 	local f = C_SpellActivationOverlay and C_SpellActivationOverlay.IsSpellOverlayed
@@ -513,11 +574,15 @@ local MOTIVOS = {
 	principal = L["%s: tu habilidad de relleno"],
 	espera = L["%s: espera tu recurso"],
 	casi = L["%s: casi lista"],
+	defensa = L["%s: te pegan %d a la vez"],
+	huye = L["%s: el enemigo se aleja"],
 }
 
 local function motivo(x, c, propia, brillando)
 	local d = x.def
 	if brillando then return "brillo" end
+	if d.defensa then return "defensa", c.encima end
+	if d.huye then return "huye" end
 	if d.corta then return "corta" end
 	if d.reaccion then return "reaccion" end
 	if d.remate or d.bajoVida then return "remate" end
@@ -539,10 +604,14 @@ end
 -- El texto corto de una sugerencia (de Calcular).
 function P.Corto(s)
 	if type(s) ~= "table" or not s.nombre then return nil end
+	if s.motivo == "actitud" then
+		if (s.valor or 0) > 0 then return format(L["%s, luego %s: pierdes unos %d de ira"], s.nombre, s.par.nombre or "?", s.valor), "actitud" end
+		return format(L["%s, luego %s"], s.nombre, s.par.nombre or "?"), "actitud"
+	end
 	local clave = s.motivo or "principal"
 	if s.grupo == 2 then clave = "espera" elseif s.grupo == 3 then clave = "casi" end
 	local t = MOTIVOS[clave] or MOTIVOS.principal
-	if clave == "area" or clave == "combo" then return format(t, s.nombre, floor(tonumber(s.valor) or 0)), clave end
+	if clave == "area" or clave == "combo" or clave == "defensa" then return format(t, s.nombre, floor(tonumber(s.valor) or 0)), clave end
 	return format(t, s.nombre), clave
 end
 
@@ -556,6 +625,7 @@ function P.Lanzaste(spellID)
 	if not nombre then return end
 	local ahora = GetTime()
 	ultimo[nombre] = ahora
+	M.Defensas.Lanzo(nombre)
 	local c = lanzado[nombre]
 	if c and c.serie == serie and ahora - c.t < 40 then
 		c.veces = c.veces + 1
@@ -598,6 +668,7 @@ function P.Calcular(n)
 	if #entradas == 0 then return out, false, 0 end
 	for i = 1, #LEIDOS do c[LEIDOS[i]] = nil end
 	c.ahora, c.hay, c.combate, c.enemigos = GetTime(), M.HayEnemigo(), M.EnCombate(), P.Enemigos()
+	c.encima = encimaN
 	for k in pairs(vistos) do vistos[k] = nil end
 	for k in pairs(unicos) do unicos[k] = nil end
 	local usableFn = C_Spell and C_Spell.IsSpellUsable
@@ -614,6 +685,7 @@ function P.Calcular(n)
 				if alcance ~= false then
 					local resta, propia = recarga(x, c.ahora)
 					local luz = usable == true and resta <= 0 and brilla(x)
+					if not d.defensa or (usable == true and resta <= 0) then -- (1.9.7: una defensa, solo si está lista)
 					vistos[x.id] = true
 					if d.unico then unicos[d.unico] = true end
 					local mot, valor = motivo(x, c, propia, luz)
@@ -623,7 +695,9 @@ function P.Calcular(n)
 					fila.id, fila.nombre, fila.porque, fila.orden, fila.resta = x.id, x.nombre, d.porque, i, resta
 					fila.brilla, fila.motivo, fila.valor = luz, mot, valor
 					fila.grupo = resta > 0 and 3 or (usable == true and (luz and 0 or 1) or 2)
+					fila.defensa = d.defensa
 					out[k] = fila
+					end
 				end
 			end
 		end

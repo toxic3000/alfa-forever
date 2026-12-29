@@ -34,6 +34,7 @@
 --   minNivel / maxNivel      tu nivel
 --   recarga = true           tiene recarga propia (el porqué dice "recarga lista")
 --   unico = "grupo"          de un mismo grupo solo sale la primera que pase
+--   defensa, encima, mundo, noTanque, hace, tras, huye     las de aguantar: Defensas.lua (1.9.7)
 --   reaccion = true          se habilita por algo que pasó (una esquiva, un bloqueo)
 -- Lo que el juego ya sabe (actitud, forma, arma, alcance, Ejecutar bajo el
 -- 20 %, Abrumar tras una esquiva) lo resuelve C_Spell.IsSpellUsable: no se
@@ -64,7 +65,7 @@ local W_PATADA = e(6552, L["El enemigo está lanzando un hechizo: córtalo."], {
 local W_ESCUDO = e(72, L["El enemigo está lanzando un hechizo: córtalo con tu escudo."], { corta = true })
 local W_DESGARRAR = e(772, L["Hace sangrar al enemigo: ponlo al empezar la pelea."], { sinDebuff = true, cada = 15, solo = true, sobreVida = 30 })
 local W_ATRONAR = e(6343, L["Golpea y frena a todos los enemigos que tienes cerca."], { aoe = true, sinObjetivo = true })
-local W_DESMORALIZAR = e(1160, L["Los enemigos de alrededor pegan menos."], { minEnemigos = 2, sinDebuff = true, cada = 30, sinObjetivo = true })
+local W_DESMORALIZAR = e(1160, L["Los enemigos de alrededor pegan menos."], { minEnemigos = 2, sinDebuff = true, cada = 30, hace = 25, sinObjetivo = true })
 local W_MELLAR = e(845, L["Te sobra ira y hay varios enemigos: tu siguiente golpe alcanza a dos."], { minEnemigos = 2, minPoder = 30 })
 local W_SANGRE = e(2687, L["Te falta ira: Ira sangrienta te la da gratis."], { maxPoder = 15, soloCombate = true, sinObjetivo = true })
 
