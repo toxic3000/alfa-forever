@@ -16,6 +16,7 @@
     "Alfa_Comodidades/Montar.lua": "mira si ya te alcanza para aprender a montar",
     "Alfa_Inicio/Ficha.lua": "anota el oro de tu personaje en «Tus personajes»",
     "Alfa_Rutas/Entrenador.lua": "repinta el botón del entrenador (si te alcanza)",
+    "Alfa_Rutas/MejorarEquipo.lua": "apunta que ya gastaste lo que juntabas para una meta (si el oro de ahora bajó de esa cifra); no cuenta lo ganado",
     "Alfa_Rutas/Planes.lua": "repinta Planes con el oro de ahora",
     "Alfa_Rutas/VistaConseguir.lua": "repinta la meta de oro con lo que tienes ahora"
   }
