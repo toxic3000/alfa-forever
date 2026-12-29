@@ -66,6 +66,8 @@ IrMision.lua
 MetasMapa.lua
 Lineas.lua
 Muertes.lua
+AlLado.lua
+Alarga.lua
 ListaAviso.lua
 AlSubir.lua
 Pendientes.lua
@@ -111,6 +113,8 @@ Previas.lua
 CadenaObjeto.lua
 VueltaOro.lua
 Ajustar.lua
+Mandados.lua
+DeCamino.lua
 Historias.lua
 Legado.lua
 Fiesta.lua

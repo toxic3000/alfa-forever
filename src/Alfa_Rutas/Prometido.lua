@@ -9,6 +9,9 @@
 --   M.Prometido.Empezar(r, res)     r: la ruta guardada (Hacer.lua); res: lo que se armó { seg, xp, pasos, misiones, tanda }
 --   M.Prometido.Salto()             saltaste una parada
 --   M.Prometido.Acabar(r, hecha) -> anotado | nil, texto | nil     (la quita de r: no se anota dos veces)
+--   M.Prometido.Va() -> { s, hecho, caidas, viaje, id } | nil   1.9.5 (8): cómo va la que está en marcha. s: segundos de juego;
+--     hecho: lo que se calculó para lo que ya hiciste, contando entera la parada de ahora (y las que saltaste); viaje: segundos
+--     medidos en camino | nil. nil si alguna parada no trae sus segundos
 --   M.Prometido.Lista() -> { anotado, ... }   las Pr.TOPE últimas de este personaje, la más nueva al final
 --     anotado = { t, que = "tanda" | "ruta", modo, nv, g (en grupo), ps, px (prometido: segundos y experiencia), s, x (lo que fue),
 --                 c (caídas), p (paradas), sl (saltadas), mi y mh (misiones y hechas), su (misiones que sumaste), h (la acabaste) }
@@ -41,6 +44,11 @@ local function cerrarRato(x)
 	if x and desde then x.s = (tonumber(x.s) or 0) + max(0, ahora() - desde) end
 	desde = nil
 end
+-- Lo que N.SuHora lleva medido de viaje, en segundos.
+local function viajado()
+	local v = N.SuHora and N.SuHora.Viaje and N.SuHora.Viaje()
+	return v and v.seg or 0
+end
 local function correr() desde = not ausente() and ahora() or nil end
 
 function Pr.Lista()
@@ -55,8 +63,22 @@ function Pr.Empezar(r, res)
 	local mi = 0
 	for _ in pairs(res.misiones or {}) do mi = mi + 1 end
 	r.prometido = { ps = floor(res.seg + 0.5), px = (tonumber(res.xp) or 0) > 0 and res.xp or nil, p = #res.pasos, mi = mi,
-		t = time and time() or 0, nv = yo.level, xp = yo.xp, tope = yo.xpMax, s = 0, c = 0, sl = 0, g = M.Rinde.EnGrupo() or nil }
+		t = time and time() or 0, nv = yo.level, xp = yo.xp, tope = yo.xpMax, s = 0, c = 0, sl = 0, g = M.Rinde.EnGrupo() or nil, v = viajado() }
 	correr()
+end
+
+function Pr.Va()
+	local x = viva()
+	local a = x and M.Hacer._.laMia()
+	local seg = a and M.Guia.Segundos(a.id)
+	if not seg then return nil end
+	local hecho = 0
+	for i in ipairs(a.pasos) do
+		if M.Guia.EstadoPaso(i) ~= "pendiente" then hecho = hecho + (tonumber(seg[i]) or 0) end
+	end
+	local viaje = tonumber(x.v) and viajado() - x.v or nil
+	return { s = (tonumber(x.s) or 0) + (desde and max(0, ahora() - desde) or 0), hecho = hecho, caidas = tonumber(x.c) or 0,
+		viaje = viaje and viaje >= 0 and viaje or nil, id = x.t } -- (cambió el día y salió uno viejo de la cuenta: no se sabe)
 end
 
 function Pr.Salto()

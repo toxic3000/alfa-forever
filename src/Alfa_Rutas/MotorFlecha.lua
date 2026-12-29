@@ -385,6 +385,46 @@ function G.OtroPunto(t, i)
 	return true
 end
 
+-- 1.9.5 (6): otro lugar de verdad, no el bicho de junto: lo mismo, pero lejos de este campamento. De los lugares de lo que
+-- falta a más de OTRO_YD de ti, el que menos pide entre llegar y lo que tarda en salir (p.espera: cada cuánto cae ahí).
+-- G.HayOtroLugar() -> yardas | nil      G.OtroLugar() -> bool (tu clic: la flecha va, y este campamento se salta un rato)
+local OTRO_YD, OTRO_LEJOS, OTRO_SALTO, OTRO_PASO = 250, 2500, 900, 7 -- yd, yd, s, yd/s
+local function otroLugar()
+	local V = N.Viaje
+	local t = V and V.DestinoActual and V.DestinoActual()
+	local o, id, paso = objetivoDe(t)
+	local puntos = o and P.PuntosAbiertos(o)
+	local c, x, y = P.Aqui()
+	if not (puntos and c and x) then return nil end
+	local ahora, mejor, sm, dm = reloj(), nil, nil, nil
+	for _, p in ipairs(puntos) do
+		local d = P.Dist(c, x, y, p)
+		if d and d > OTRO_YD and d <= OTRO_LEJOS and not ((saltados[claveP(p)] or 0) > ahora) then
+			local s = d / OTRO_PASO + (p.espera or 0)
+			if not sm or s < sm then mejor, sm, dm = p, s, d end
+		end
+	end
+	return mejor, dm, puntos, t, id, paso, c, x, y
+end
+function G.HayOtroLugar()
+	local p, d = otroLugar()
+	return p and d or nil
+end
+function G.OtroLugar()
+	local p, _, puntos, t, id, paso, c, x, y = otroLugar()
+	local mapa, px, py = P.EnMapa(p)
+	if not mapa then return false end
+	for _, q in ipairs(puntos) do
+		local d = P.Dist(c, x, y, q)
+		if d and d <= OTRO_YD then saltados[claveP(q)] = reloj() + OTRO_SALTO end
+	end
+	pedido = { id = id, paso = paso, meta = t.goalIndex, p = claveP(p),
+		lugar = { map = mapa, x = px, y = py, c = p.c, wx = p.wx, wy = p.wy, r = p.r, alt = p.alt, pnj = p.pnj, objeto = p.objeto } }
+	ultimo = nil
+	P.Flecha()
+	return true
+end
+
 -- Llevar la flecha a una meta (clic en la meta): -> true, etiqueta
 function G.ApuntarMeta(i, j)
 	local v = G.Vista(i)
@@ -683,7 +723,8 @@ function G.Entrenar(ceder)
 end
 
 ---------------------------------------------------------------------------
--- «Mientras estás aquí»: lo de más adelante en la guía que te queda cerca
+-- «Mientras estás aquí»: lo de más adelante en la guía que te queda cerca (1.9.5: con una misión elegida, lo que otras
+-- misiones de tu registro piden en ese mismo lugar: AlLado.lua)
 ---------------------------------------------------------------------------
 local CERCA_YD, CERCA_PASOS = 150, 40
 local cerca = { t = -1e9 }
@@ -691,6 +732,11 @@ function G.Cerca()
 	local a = G.Actual()
 	local vivo = a and P.Vivo()
 	if not vivo then return {} end
+	if M.Seguida and M.Seguida.Antes(a.id) ~= a.id then
+		local l = P.EnCombate() and {} or M.AlLado.Lista()
+		for _, e in ipairs(l) do e.texto, e.meta = M.AlLado.Texto(e), e.parte end
+		return l
+	end
 	local ahora = GetTime and GetTime() or 0
 	if cerca.id == a.id and cerca.vivo == vivo and ahora - cerca.t < 3 then return cerca.l end
 	local out = {}

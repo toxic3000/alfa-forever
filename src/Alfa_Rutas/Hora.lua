@@ -1,7 +1,7 @@
 -- Alfa - Rutas: «Una hora de caza» y cuánto te falta (toxic3000 / La Jauría).
 -- GPL-3.0. -- 1.2.7
 --
---   Hora.UnaHora() -> "entregar" | "zona" | "recoger"
+--   Hora.UnaHora() -> "entregar" | "tanda" | "zona" | "recoger"
 --       un plan corto con lo que más rinde cerca de ti: con 2 o más misiones
 --       listas, entregarlas; si no, con misiones sin terminar en tu zona,
 --       cerrarlas; si no, recoger misiones nuevas.
@@ -231,11 +231,16 @@ function H.PendientesEnZona(lista)
 	return cuenta
 end
 
+-- 1.9.5 (5): es la tanda de una hora (Tanda.lua): lo de tu zona o recoger, solo donde no se puede armar una.
 function H.UnaHora()
 	local Cr = M.Cerrar
 	if (Cr.ListasAhora() or 0) >= M.Vuelta.MIN then
 		M.EntregarListas()
 		return "entregar"
+	end
+	if M.Tanda and M.Tanda.Puede() then
+		M.Tanda.Empezar(60)
+		return "tanda"
 	end
 	if H.PendientesEnZona() > 0 then
 		Cr.Ahora("zona")

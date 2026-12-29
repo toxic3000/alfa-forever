@@ -1,29 +1,28 @@
 -- Alfa - Inicio: «¿Cuánto tiempo tienes?», el plan de tu rato de juego
 -- (toxic3000 / La Jauría). GPL-3.0. -- 1.2.9
 --
--- Lo de «Una hora de caza» (AlfaRuta.UnaHora, 1.2.7), pero para el tiempo
--- que tú digas (30 min, 1 h, 2 h u otro, inicio.horaMin): Alfa arma un plan
--- completo en pasos con sus minutos, por tu ritmo de verdad:
+-- Alfa arma un plan en pasos con sus minutos para el tiempo que tú digas (30 min, 1 h, 2 h u otro, inicio.horaMin):
 --   1. entregar las misiones listas (AlfaRuta.Listas);
---   2. cerrar las de tu zona (las de tu registro bajo el encabezado de tu zona);
+--   2. tu tanda, del tamaño del rato que queda (AlfaRuta.Tanda);
 --   3. una mazmorra para tu nivel si cabe (AlfaMazmorras.Recomendada);
 --   4. un rato de recolección si tienes Minería, Herboristería o Desuello;
---   5. lo que sobre, tu guía (o recoger misiones nuevas);
---   6. y al final, entregar lo que terminaste.
--- El ritmo: los minutos por misión de tu diario (las sesiones con misiones
--- entregadas) y los minutos por paso de tu guía (AlfaRuta.Estimado); sin
--- datos, unos minutos por misión de siempre (MIN_MISION).
+--   5. si hubo mazmorra, entregar lo que terminaste.
 --
--- «Empezar» guarda el plan (por personaje, N.DatosPersonaje("inicio").hora)
--- y lleva la flecha al primer paso con la API de la ruta; «Siguiente» lo da
--- por hecho y lleva al que sigue. Un paso de entregar o de tu zona se da por
--- hecho solo cuando ya no queda nada (inicio.horaAuto): sale un aviso con
--- «Llévame» (la flecha la pone tu clic, nunca un avance solo).
+-- 1.9.5 (5): un solo plan. Este llevaba su propia cuenta de las misiones de tu zona y de los minutos por misión, y la
+-- tanda, otra: con el mismo rato decían cosas distintas. Ahora las misiones, su orden y sus minutos los pone la tanda; aquí
+-- queda lo que ella no hace: la mazmorra, la recolección, llevar la cuenta del rato y lo que sigue. Donde no se puede armar
+-- una (nivel más alto, adentro, o no hay nada a la mano), van tu guía, las de tu registro o misiones nuevas, como antes.
+-- Aquí no se piensa nada al pintar: la tanda se arma en el fondo, y mientras el paso dice qué va a hacer.
 --
---   M.Tiempo.Armar(minutos) -> plan { total, pasos = { { tipo, min, titulo, texto, icono, n, key } }, ritmo }
+-- «Empezar» guarda el plan (por personaje, N.DatosPersonaje("inicio").hora) y lleva la flecha al primer paso;
+-- «Siguiente» lo da por hecho y lleva al que sigue. Entregar se da por hecho solo cuando ya no queda nada
+-- (inicio.horaAuto): sale un aviso con «Llévame» (la flecha la pone tu clic, nunca un avance solo). La tanda, al acabarla:
+-- su propio aviso dice lo que sigue (T.TrasTanda).
+--
+--   M.Tiempo.Armar(minutos) -> plan { total, usado, pasos = { { tipo, min, icono, n, key } } }
 --   M.Tiempo.Empezar(plan), .Siguiente(), .Dejar(), .Actual() -> plan en curso | nil
 --   M.Tiempo.Ir(paso)             la acción de un paso (la flecha)
---   M.Tiempo.MinPorMision() -> minutos, fuente ("diario" | "guia" | "normal")
+--   M.Tiempo.Pensar(plan)         pide la tanda de ese plan en el fondo (si «Para ti» ya está al día; si no, espera tu clic)
 --   mensaje INICIO_HORA cuando el plan cambia
 
 local ADDON, M = ...
@@ -38,13 +37,11 @@ local floor, ceil, max, min = math.floor, math.ceil, math.max, math.min
 local T = {}
 M.Tiempo = T
 
-T.MIN_MISION = 6    -- minutos por misión sin datos
 T.FINAL = 5         -- minutos de la entrega del final
 T.OPCIONES = { 30, 60, 120 }
 
 local function on(clave) return N.Get("inicio", clave) and true or false end
 local function combate() return InCombatLockdown and InCombatLockdown() and true or false end
-local function nivel() return num(UnitLevel and UnitLevel("player")) or 1 end
 local function ahora() return time() end
 local function db() return N.DatosPersonaje("inicio") end
 
@@ -75,50 +72,6 @@ function T.Minutos(m)
 end
 
 ---------------------------------------------------------------------------
--- Tu ritmo
----------------------------------------------------------------------------
-
-function T.MinPorMision()
-	local S = M.Sesion
-	local dur, mis = 0, 0
-	if S then
-		local lista = S.Sesiones()
-		for k = #lista, max(1, #lista - 9), -1 do
-			local s = lista[k]
-			local m = tonumber(s.misiones) or 0
-			if m > 0 then
-				-- 1.3.7: sin el rato en la subasta, en mazmorras, ausente o en vuelo (119).
-				dur, mis = dur + max(0, (tonumber(s.dur) or 0) - (tonumber(s.pausa) or 0)), mis + m
-			end
-		end
-		local e = S.Estado()
-		if (e.misiones or 0) > 0 then dur, mis = dur + max(0, (e.dur or 0) - (e.pausa or 0)), mis + e.misiones end
-	end
-	if mis >= 5 and dur > 0 then
-		return max(2, min(20, dur / 60 / mis)), "diario"
-	end
-	-- Los pasos de tu guía: unos 3 pasos por misión (tomar, hacer, entregar).
-	-- (1.5.5: una guía de oficio no tiene misiones: su tiempo —AlfaRuta.Estimado, de F1— es de
-	-- fabricar y juntar; dividirlo entre sus pasos no dice nada de tus misiones. Con ella, de siempre.)
-	local oficio = deRuta("PorcentajeOficio")
-	if oficio and llamar(oficio) ~= nil then return T.MIN_MISION, "normal" end
-	local est = deRuta("Estimado")
-	-- 1.5.6 (G4, pedido del equipo 5): el 2.º valor son los minutos de caza («Llega a nivel N»,
-	-- sin misión): se restan, o inflaban los minutos por misión. (Nada de `x and f()`: deja un solo valor.)
-	local m, caza
-	if est then m, caza = llamar(est) end
-	m, caza = tonumber(m), tonumber(caza) or 0
-	if m and caza > 0 then m = m - caza end
-	local Gu = N.Guia -- 1.5.0: del motor de guías propio
-	if m and m > 0 and Gu then
-		local hechos, todos = Gu.Avance()
-		local quedan = todos - hechos
-		if quedan > 0 then return max(2, min(20, m / quedan * 3)), "guia" end
-	end
-	return T.MIN_MISION, "normal"
-end
-
----------------------------------------------------------------------------
 -- Qué hay
 ---------------------------------------------------------------------------
 
@@ -128,54 +81,18 @@ local function listas()
 end
 T.Listas = listas
 
-local function zonaActual()
-	for _, fn in ipairs({ rawget(_G, "GetRealZoneText"), rawget(_G, "GetZoneText") }) do
-		if type(fn) == "function" then
-			local ok, z = pcall(fn)
-			z = ok and texto(z) or nil
-			if z and z ~= "" then return z end
-		end
-	end
-	return nil
+-- La tanda, si aquí se puede armar una.
+local function tanda()
+	local R0 = rawget(_G, "AlfaRuta")
+	local Ta = type(R0) == "table" and R0.Tanda
+	return type(Ta) == "table" and Ta.Puede and Ta.Puede() and Ta or nil
 end
 
-T.ZonaActual = zonaActual
-
--- Las de tu registro sin terminar bajo el encabezado de una zona (sin zona: la
--- tuya de ahora). 1.3.1: el paso «Cierra misiones de esta zona» guarda la suya
--- (p.zona), así que contar las de otra zona ya no lo da por hecho.
-function T.EnZona(zona)
-	local QL = C_QuestLog
+-- Las de tu registro sin terminar.
+local function porTerminar()
 	local Cp = N.Cliente
-	if not (QL and QL.GetNumQuestLogEntries and QL.GetInfo) then return 0 end
-	zona = zona or zonaActual()
-	if not zona then return 0 end
-	local ok, n = pcall(QL.GetNumQuestLogEntries)
-	n = ok and num(n) or 0
-	local enZona, cuenta = false, 0
-	-- 1.4.7 (C25): la zona de cada misión la dicen los datos de Alfa
-	-- (AlfaRuta.MisionEnZona: su área o dónde anda lo que pide); el encabezado
-	-- del registro solo vale para las que Alfa no conoce.
-	local R = rawget(_G, "AlfaRuta")
-	local deZona = type(R) == "table" and type(R.MisionEnZona) == "function" and R.MisionEnZona or nil
-	for i = 1, n do
-		local okI, info = pcall(QL.GetInfo, i)
-		if okI and type(info) == "table" then
-			if info.isHeader then
-				enZona = texto(info.title) == zona
-			elseif not info.isHidden then
-				local q = num(info.questID)
-				local dentro = enZona
-				if q and deZona then
-					local okZ, s = pcall(deZona, q, zona)
-					if okZ and s ~= nil then dentro = s end
-				end
-				local lista = dentro and q and type(Cp) == "table" and type(Cp.ListaParaEntregar) == "function" and Cp.ListaParaEntregar(q)
-				if dentro and q and q > 0 and not lista then cuenta = cuenta + 1 end
-			end
-		end
-	end
-	return cuenta
+	local n = Cp and Cp.MisionesDelDiario and #Cp.MisionesDelDiario() or 0
+	return max(0, n - listas())
 end
 
 -- La mazmorra para tu nivel y cuánto dura: { key, nombre, min }, o nil.
@@ -236,7 +153,7 @@ T.HayGuia = hayGuia
 -- El plan
 ---------------------------------------------------------------------------
 
-local ICONO = { entregar = "ic-exito", zona = "ic-misiones", mazmorra = "ic-mazmorra", recolectar = "ic-recoleccion",
+local ICONO = { entregar = "ic-exito", tanda = "ic-ruta", registro = "ic-misiones", mazmorra = "ic-mazmorra", recolectar = "ic-recoleccion",
 	guia = "ic-ruta", recoger = "ic-misiones", final = "ic-exito" }
 
 -- Los textos de un paso (se arman al mostrarlo: así salen en el idioma de ahora).
@@ -244,10 +161,14 @@ function T.Textos(p)
 	local t, n = p.tipo, p.n or 0
 	if t == "entregar" then
 		return L["Entrega tus misiones listas"], n == 1 and L["1 lista: la flecha te lleva"] or format(L["%d listas: la flecha te lleva por el camino más corto"], n)
-	elseif t == "zona" then
-		-- 1.3.2: con el nombre de su zona (el paso lo guarda desde la 1.3.1).
-		local titulo = p.zona and format(L["Cierra misiones de %s"], p.zona) or L["Cierra misiones de esta zona"]
-		return titulo, n == 1 and L["1 de tu registro aquí cerca"] or format(L["%d de tu registro aquí cerca"], n)
+	elseif t == "tanda" then
+		-- (ya pensada, lo que trae; con misiones listas antes, la de después de entregarlas aún no se sabe)
+		local Ta = not p.luego and tanda()
+		local e = Ta and Ta.Estado(p.min, p.sigue)
+		return L["Tu tanda de misiones"], e and e.estado == "lista" and e.corto or e and e.estado == "marcha" and e.texto
+			or L["Las que más te rinden en ese rato, en orden, y acabas entregándolas"]
+	elseif t == "registro" then
+		return L["Termina tus misiones"], n == 1 and L["1 de tu registro"] or format(L["%d de tu registro"], n)
 	elseif t == "mazmorra" then
 		return format(L["Mazmorra: %s"], p.nombre or "?"), L["La de tu nivel. Antes, revisa que lleves todo."]
 	elseif t == "recolectar" then
@@ -262,15 +183,22 @@ function T.Textos(p)
 	return tostring(t), nil
 end
 
--- (1.7.9, 19: «Cómo voy» arma el plan de tu hora y, en el mismo cuadro, «Para ti» el de 30 min: las misiones de la zona
--- y la mazmorra de tu nivel son las mismas. Se guardan unos segundos.)
+-- (1.7.9, 19: «Cómo voy» arma el plan de tu hora y, en el mismo cuadro, «Para ti» el de 30 min: la mazmorra de tu nivel es
+-- la misma. Se guarda unos segundos.)
 local memoArmar = { t = -1e9 }
+local function mazmorraDeAhora()
+	local reloj = GetTime and GetTime() or 0
+	if reloj - memoArmar.t < 3 and reloj >= memoArmar.t then return memoArmar.mz end
+	N.OtroCuadro() -- (la mazmorra de tu nivel recorre la lista de mazmorras: en un cuadro propio)
+	local mz = T.Mazmorra()
+	N.Respiro()
+	memoArmar = { t = reloj, mz = mz }
+	return mz
+end
+
 function T.Armar(total)
 	total = max(15, floor(tonumber(total) or tonumber(N.Get("inicio", "horaMin")) or 60))
-	local mpm, fuente = T.MinPorMision()
-	local pasos = {}
-	local final = total >= 45 and T.FINAL or 0
-	local resto = total - final
+	local pasos, resto = {}, total
 	local function agregar(p)
 		p.min = max(1, floor(p.min + 0.5))
 		p.icono = ICONO[p.tipo]
@@ -278,53 +206,45 @@ function T.Armar(total)
 		resto = resto - p.min
 	end
 	-- 1. Lo que ya está listo: entregarlo primero.
-	-- (1.7.9, 19: entre parte y parte, N.Respiro: la página «Cómo voy» que se arma de antemano a los 20 s hacía todo
-	-- este plan de un jalón: 49-58 ms en el juego. Fuera de un trabajo por partes no hace nada.)
 	local nl = listas()
 	N.Respiro()
 	if nl > 0 then agregar({ tipo = "entregar", n = nl, min = min(resto, max(3, ceil(nl * 1.5) + 2)) }) end
-	-- 2. Lo de esta zona (con su nombre: el paso es de esta zona, no de la que pises luego).
-	local zona = zonaActual()
-	local ya = memoArmar
-	local reloj = GetTime and GetTime() or 0
-	local reciente = reloj - ya.t < 3 and reloj >= ya.t and ya.zona == zona
-	local nz = reciente and ya.nz or (zona and T.EnZona(zona) or 0)
-	N.Respiro()
-	if nz > 0 and resto >= 5 then
-		local cabe = max(1, floor(resto * 0.6 / mpm))
-		local n = min(nz, cabe)
-		agregar({ tipo = "zona", n = n, zona = zona, min = min(resto, max(5, n * mpm)) })
-	end
-	-- 3. Una mazmorra, si cabe.
-	local mz
-	if reciente then
-		mz = ya.mz
-	else
-		N.OtroCuadro() -- (la mazmorra de tu nivel recorre la lista de mazmorras: en un cuadro propio)
-		mz = T.Mazmorra()
-		N.Respiro()
-		memoArmar = { t = reloj, zona = zona, nz = nz, mz = mz }
-	end
-	if mz and resto >= mz.min then agregar({ tipo = "mazmorra", key = mz.key, nombre = mz.nombre, min = mz.min }) end
-	-- 4. Un rato de recolección.
+	-- 2. Una mazmorra, si cabe y deja un buen rato para tus misiones; y uno de recolección.
+	local Ta = tanda()
+	local mz = mazmorraDeAhora()
+	if mz and mz.min > (Ta and resto * 0.65 or resto - T.FINAL) then mz = nil end
+	local final = mz and T.FINAL or 0
 	local rec = T.Recoleccion()
-	if rec and resto >= 25 then agregar({ tipo = "recolectar", prof = rec.id, nombre = rec.nombre, min = resto >= 50 and 20 or 15 }) end
-	-- 5. Lo que sobra: tu guía, o recoger misiones nuevas.
-	if resto >= 8 then
-		if hayGuia() then
-			agregar({ tipo = "guia", n = floor(resto / mpm * 3), min = resto })
+	local quedan = resto - (mz and mz.min or 0) - final
+	local recMin = rec and quedan >= 45 and (quedan >= 90 and 20 or 15) or 0
+	quedan = quedan - recMin
+	-- 3. El rato de misiones: tu tanda (si ya se sabe que aquí no hay, lo de siempre).
+	local sigue = mz ~= nil or recMin > 0 or nil
+	local e = Ta and nl == 0 and quedan >= 8 and Ta.Estado(quedan, sigue)
+	if quedan >= 8 then
+		if Ta and not (e and e.estado == "nada") then
+			agregar({ tipo = "tanda", min = quedan, sigue = sigue, luego = nl > 0 or nil })
+		elseif hayGuia() then
+			agregar({ tipo = "guia", min = quedan })
+		elseif porTerminar() > 0 then
+			agregar({ tipo = "registro", n = porTerminar(), min = quedan })
 		else
-			agregar({ tipo = "recoger", min = resto })
+			agregar({ tipo = "recoger", min = quedan })
 		end
 	end
-	-- 6. Y al final, entregar lo que terminaste.
-	if final > 0 then
-		resto = resto + final
-		agregar({ tipo = "final", min = resto })
-	end
+	if mz then agregar({ tipo = "mazmorra", key = mz.key, nombre = mz.nombre, min = mz.min }) end
+	if recMin > 0 then agregar({ tipo = "recolectar", prof = rec.id, nombre = rec.nombre, min = recMin }) end
+	if final > 0 then agregar({ tipo = "final", min = max(final, resto) }) end
 	local usado = 0
 	for _, p in ipairs(pasos) do usado = usado + p.min end
-	return { total = total, usado = usado, pasos = pasos, ritmo = mpm, fuente = fuente }
+	return { total = total, usado = usado, pasos = pasos }
+end
+
+function T.Pensar(plan)
+	local Ta = tanda()
+	for _, p in ipairs(Ta and type(plan) == "table" and plan.pasos or {}) do
+		if p.tipo == "tanda" and not p.luego then llamar(Ta.Pedir, p.min, p.sigue) end
+	end
 end
 
 ---------------------------------------------------------------------------
@@ -348,6 +268,8 @@ function T.Actual()
 		return nil
 	end
 	h.i = max(1, min(tonumber(h.i) or 1, #h.pasos))
+	-- (1.9.5: un plan empezado con la 1.9.4 traía «Cierra misiones de esta zona»: ahora es la tanda)
+	for _, p in ipairs(h.pasos) do if p.tipo == "zona" then p.tipo, p.n, p.zona = "tanda", nil, nil end end
 	return h
 end
 
@@ -370,16 +292,16 @@ function T.Ir(p)
 		-- 1.3.7: la misma manera de entregar que en todo Alfa (AlfaRuta.Entregar, 86).
 		local f = deRuta("Entregar") or deRuta("Liberar")
 		if f then llamar(f, "listas") end
-	elseif t == "zona" then
-		-- 1.3.2: en otra zona, «Llévame» armaría las misiones de esa: primero hay que volver.
-		local aqui = zonaActual()
-		if p.zona and aqui and aqui ~= p.zona then
-			K.Aviso({ titulo = format(L["Vuelve a %s"], p.zona), icono = "ic-misiones", tono = "aviso", duracion = 8,
-				texto = format(L["Este paso es para cerrar tus misiones de %s. Cuando estés allá, «Llévame» te lleva a cada una."], p.zona) })
-			return
+	elseif t == "tanda" then
+		local Ta = tanda()
+		if Ta then llamar(Ta.Empezar, p.min, p.sigue)
+		else
+			local f = deRuta("Liberar")
+			if f then llamar(f) end
 		end
+	elseif t == "registro" then
 		local f = deRuta("Liberar")
-		if f then llamar(f, "zona") end
+		if f then llamar(f) end
 	elseif t == "mazmorra" then
 		local Mz = mazmorras()
 		if Mz and type(Mz.Preparar) == "function" then llamar(Mz.Preparar, p.key)
@@ -421,7 +343,7 @@ function T.Empezar(plan)
 	local copia = { total = plan.total, t0 = ahora(), i = 1, pasos = {},
 		misiones0 = S and (num(S.Actual().misiones) or 0) or 0, xp0 = S and (num(S.Actual().xp) or 0) or 0 }
 	for i, p in ipairs(plan.pasos) do
-		copia.pasos[i] = { tipo = p.tipo, min = p.min, n = p.n, key = p.key, nombre = p.nombre, prof = p.prof, zona = p.zona }
+		copia.pasos[i] = { tipo = p.tipo, min = p.min, n = p.n, key = p.key, nombre = p.nombre, prof = p.prof, sigue = p.sigue }
 	end
 	db().hora = copia
 	avisarCambio()
@@ -434,14 +356,15 @@ function T.Dejar()
 	avisarCambio()
 end
 
-local function terminar(h)
+local function terminar(h, callado)
 	local S = M.Sesion
 	local mis = S and max(0, (num(S.Actual().misiones) or 0) - (h.misiones0 or 0)) or 0
 	db().hora = nil
 	avisarCambio()
 	local txt = format(L["Cumpliste tu plan en %s."], T.Minutos(T.Llevas(h)))
 	if mis > 0 then txt = txt .. " " .. (mis == 1 and L["Entregaste 1 misión."] or format(L["Entregaste %d misiones."], mis)) end
-	K.Aviso({ titulo = L["¡Plan cumplido!"], lobo = "aullando", tono = "exito", texto = txt, duracion = 8, detalle = true })
+	if not callado then K.Aviso({ titulo = L["¡Plan cumplido!"], lobo = "aullando", tono = "exito", texto = txt, duracion = 8, detalle = true }) end
+	return txt
 end
 
 -- El paso de ahora, hecho: al siguiente (con ir = true, la flecha va ahí).
@@ -459,17 +382,26 @@ function T.Siguiente(ir)
 	return true
 end
 
--- Un paso que se cumple solo (ya no quedan listas, o ya cerraste tu zona):
--- un aviso con el que sigue; la flecha la pone el clic.
+-- 1.9.5: acabaste la tanda del plan: ese paso queda hecho y su aviso (Tanda.lua) dice lo que sigue. -> { texto, alClic } | nil
+function T.TrasTanda()
+	local h = T.Actual()
+	local p = h and h.pasos[h.i]
+	if not p or p.tipo ~= "tanda" then return nil end
+	if h.i >= #h.pasos then
+		p.hecho = true
+		return { texto = terminar(h, true) }
+	end
+	T.Siguiente(false)
+	local q = h.pasos[h.i]
+	return { texto = format(L["Sigue en tu plan: %s"], (T.Textos(q))), alClic = function() T.Ir(q) end }
+end
+
+-- Un paso que se cumple solo (ya no quedan listas): un aviso con el que sigue; la flecha la pone el clic.
 local function revisarSolo()
 	local h = T.Actual()
 	if not h or not on("horaAuto") then return end
 	local p = h.pasos[h.i]
-	-- 1.3.1: el de tu zona solo se da por hecho estando en ella (antes, al ir a
-	-- otra zona contaba las de la nueva, 0, y lo daba por hecho).
-	if p.tipo == "zona" and p.zona and zonaActual() ~= p.zona then return end
-	local hecho = ((p.tipo == "entregar" or p.tipo == "final") and listas() == 0) or (p.tipo == "zona" and T.EnZona(p.zona) == 0)
-	if not hecho then return end
+	if not ((p.tipo == "entregar" or p.tipo == "final") and listas() == 0) then return end
 	local ultimo = h.i >= #h.pasos
 	T.Siguiente(false)
 	if ultimo then return end

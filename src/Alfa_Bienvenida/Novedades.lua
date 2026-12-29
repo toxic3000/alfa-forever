@@ -35,6 +35,14 @@ M.NOVEDADES = {
 -- prueba_156_ruido.lua) fallan si la versión de tools/alfa.json no trae la suya.
 ---------------------------------------------------------------------------
 M.NOTAS = {
+	{ version = "1.9.5", titulo = "Ningún viaje en balde", puntos = {
+		{ "ic-misiones", "Mis misiones te dice cuánta experiencia deja cada una y unos cuántos minutos toma, con el viaje incluido. La mejor lleva «La que más rinde».", top = 2 },
+		{ "ic-reloj", "¿Cuánto tiempo tienes? Elige 30 min, 1 h o 2 h, y tu tanda cabe en ese rato y acaba entregando. El plan de Inicio usa la misma.", top = 3 },
+		{ "ic-ruta", "En un viaje de 5 minutos o más, el recuadro te ofrece las misiones que quedan de camino y te dice cuánto suman. Entran a tu ruta de un clic.", top = 3 },
+		{ "ic-comercio", "Vender, reparar y entrenar entran a tu ruta cuando hacen falta y quedan de paso. Los quitas de un clic." },
+		{ "ic-aviso", "Si un paso se alarga porque casi no cae lo que buscas, te ofrezco otro lugar u otra misión. La tuya se queda en tu registro." },
+		{ "ic-descubrir", "El recuadro te sugiere una sola cosa a la vez. Lo que cierras con la X no vuelve en 3 horas." },
+	} },
 	{ version = "1.9.4", titulo = "Rumbo al 40", puntos = {
 		{ "ic-lobo", "Desde el nivel 39, «Hacerlo en un viaje» arma la ruta de tu montura: buzón, banco, subasta, equitación y montura, solo con lo que te toca.", top = 3 },
 		{ "ic-oro", "Lo que cobras en la subasta ya cuenta en tu oro de hoy y en la meta de tu montura, ya sin la comisión. El depósito de publicar no cuenta.", top = 3 },

@@ -600,14 +600,11 @@ end
 --     un rato por cada objetivo, para el resumen («unos 55 min»).
 -- 1.7.0 (R1): el orden es el que menos tarda (Optimo.lua: tomar tres, entregar dos, tomar otras...).
 -- Antes dejaba las entregas al final de cada zona aunque alargara el camino.
-local TRABAJO_MISION = 60 -- segundos por misión por terminar, más...
-local TRABAJO_OBJETIVO = 25 -- ...por cada cosa que pide (matar, juntar, usar)
-local TOPE_TRABAJO = 1200 -- (1.9.4: 600; lo que sueltan 3 de cada 10 pide más: el mismo tope de enemigos de Rinde.lua)
+-- (1.9.5: los segundos de hacer una misión salen de M.Rinde.Segundos, la misma cuenta en todo Alfa)
 -- (1.5.5, NAV11: lo que tarda una recta sin camino medido sale de la cuenta de N.Viaje, M.SegundosRecta)
 local OTRO_CONTINENTE = 1200 -- segundos: un barco o un vuelo largo
 local OTRA_ZONA = 480 -- segundos: a otra zona sin camino medido
 local FINAS = 60 -- paradas finas (tomar, hacer y entregar por separado) hasta este número
-local HABLAR = 8 -- segundos: tomar o entregar una, ya con el PNJ
 
 -- 1.7.9 (75): lo que se hace en una parada (matar, juntar, usar) va a tu ritmo medido (Hora.Factor: lo que
 -- tardas de verdad ÷ lo planeado, entre 0,5 y 3, y 1 con menos de 5 medidas). El camino, no: ese ya es tu paso.
@@ -631,14 +628,14 @@ local function zonaDe(s) return s.inP and s.inP.map or nil end
 local function trabajo(s)
 	local pm = s.pm
 	local suelta = s.tipo == "T" and s.guarda and pm.hacer and #pm.hacer == 0 -- (no se sabe dónde se hace)
-	if s.tipo ~= "O" and s.tipo ~= "Q" and not suelta then return pm.segundos or HABLAR end
+	if s.tipo ~= "O" and s.tipo ~= "Q" and not suelta then return pm.segundos or M.Rinde.HABLAR end
 	local Cp = CP()
 	local lleva = I.EnRegistro(pm.q.id) and Cp and Cp.ObjetivosMision and Cp.ObjetivosMision(pm.q.id) or nil
 	local n = 0
 	for _, g in ipairs(s.metas or pm.objetivos or {}) do
 		n = n + M.Rinde.Veces(g, M.Rinde.Faltan(g, lleva)) -- (1.9.4: los enemigos que hay que matar, no las cosas)
 	end
-	return min(TOPE_TRABAJO, TRABAJO_MISION / max(1, s.metas and pm.hacer and #pm.hacer or 1) + TRABAJO_OBJETIVO * n) * Cr.Ritmo()
+	return M.Rinde.Segundos(n, s.metas and pm.hacer and #pm.hacer or 1)
 end
 Cr.Trabajo = trabajo -- (para el banco)
 

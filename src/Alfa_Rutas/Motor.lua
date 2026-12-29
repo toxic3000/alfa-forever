@@ -35,7 +35,8 @@
 --   Sugerencias(n) -> { ficha, ... }              (las que te sirven ahora, la mejor primero)
 --   Entrenar() -> { nivel, pnj, mapa, x, y } | nil (hechizos nuevos de tu clase por entrenar)
 --   Siguientes(id) -> { id, ... }, Terminada(id) -> bool, Perdida() -> q, titulo, ResponderPerdida(q, "volver"|"sacar")
---   Cerca() -> { { paso, meta, texto, mapa, x, y, yardas }, ... }   (lo de más adelante que te queda cerca)
+--   Cerca() -> { { paso, meta, texto, mapa, x, y, yardas }, ... }   (lo de más adelante que te queda cerca; con una misión elegida, lo de tus otras misiones ahí mismo: AlLado.lua)
+--   HayOtroLugar() -> yardas | nil ; OtroLugar() -> bool   (otro campamento de lo que falta, no el bicho de junto: Alarga.lua)
 --   EsMiDestino(t) -> bool                        (la flecha la puso la guía, no tú)
 -- Mensajes (N.Emitir): ALFA_GUIA (id: cambió la guía activa), ALFA_GUIA_PASO (vivo, antes),
 --   ALFA_GUIA_AVANCE (algo de un paso cambió), ALFA_GUIA_VISTA (i), ALFA_GUIA_PESTANAS,

@@ -58,7 +58,8 @@ PASO("R1. a la mitad de tu ritmo: una línea con algo mejor y su botón", functi
     local r = Sh.Reciente()
     REVISA(r and r.xpHora > 1500 and r.xpHora < 2700, "la medida de los últimos 20 min: " .. tostring(r and r.xpHora))
     Pt.Pedir() R170.Correr(function() return Pt.Estado() == "listo" end)
-    Pt.RevisarRitmo()
+    -- (1.9.5: ofrece la tanda completa, que se arma en el fondo: sale en el rato siguiente)
+    R170.Cuadros(function() Pt.RevisarRitmo() return Ln.Hay("ritmo") end, 120, 1)
   end
   local d = linea("ritmo")
   REVISA(d, "a la mitad de tu ritmo no propone nada")

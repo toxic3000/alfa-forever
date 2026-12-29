@@ -101,28 +101,37 @@ end
 -- 1.9.4 (1): tu tanda, donde estaba «Misiones cerca». Aquí solo se lee: se piensa en el fondo (y solo si «Para ti» ya está
 -- al día) o con tu clic. -> lo de la línea | nil (nivel más alto, en una instancia, o no hay tanda: va «Misiones cerca»), por qué no hubo
 local function pensarTanda()
-	if vista and vista:IsVisible() and M.Tanda and M.ParaTi.Estado() == "listo" and Cr.ListasAhora() == 0 then M.Tanda.Pedir() end
+	if vista and vista:IsVisible() and M.Tanda and M.ParaTi.Estado() == "listo" then M.Tanda.Pedir() end
 end
 local function tanda()
 	local Td = M.Tanda
 	local e = Td and Td.Estado()
 	if not e then return nil end
-	local out = { icono = "ic-ruta", tono = "acento", alto = 60, delgada = true, titulo = L["Ninguna misión lista para entregar"] }
+	local out = { icono = "ic-ruta", tono = "acento", alto = 60, delgada = true, rato = e.estado ~= "marcha" and not Td.Esperando(),
+		titulo = Cr.ListasAhora() > 0 and e.titulo or L["Ninguna misión lista para entregar"] }
 	if e.estado == "marcha" then
 		out.titulo = e.texto or e.titulo
 	elseif e.estado == "lista" then
 		out.titulo = e.corto
-		out.texto = e.texto .. "\n\n" .. e.riesgo
+		out.texto = e.texto .. (e.posada and " " .. e.posada or "") .. "\n\n" .. e.riesgo
 		out.accion = { texto = L["Empezar la tanda"], icono = "ic-seguir", alClic = function() Td.Empezar() end }
 	elseif Td.Esperando() then
 		out.titulo = L["Armando tu tanda…"]
 	elseif e.estado == "nada" then
-		return nil, Td.Hecha() and e.texto or nil
+		return nil, Td.Hecha() and e.texto or nil, Td.Rato() ~= nil
 	else
 		out.texto = L["Escojo un puñado de misiones de tu nivel por aquí, en orden, y te llevo."]
 		out.accion = { texto = L["Armar mi tanda"], icono = "ic-seguir", alClic = function() Td.Empezar() end }
 	end
 	return out
+end
+
+-- 1.9.5: con algo listo, primero va entregarlo; la tanda y su rato siguen en su línea, debajo de esa tarjeta. En marcha no
+-- (ya la dice el recuadro). -> lo de la línea | nil
+local function tandaDebajo()
+	local t, porque, conRato = tanda()
+	if t then return (t.rato or M.Tanda.Esperando()) and t or nil end
+	return conRato and { delgada = true, rato = true, titulo = porque } or nil
 end
 
 -- 1. Entregar lo listo.
@@ -139,10 +148,10 @@ local function accion()
 		return { icono = "ic-exito", tono = "exito", elegida = true, alto = 60, titulo = M.Plural(n, L["%d misión lista para entregar"], L["%d misiones listas para entregar"]),
 			texto = texto, accion = { texto = armandoEntrega() and L["Armando tu ruta…"] or L["Entregar lo listo"], icono = "ic-seguir", alClic = entregar } }
 	end
-	local t, porque = tanda()
+	local t, porque, conRato = tanda()
 	if t then return t end
 	-- 1.7.9 (68): sin nada listo ya no es una tarjeta de 60 px que empuja tu lista: una línea delgada (delgada = true)
-	return { icono = "ic-misiones", tono = "neutro", alto = 60, delgada = true, cerca = true, titulo = porque or L["Ninguna misión lista para entregar"],
+	return { icono = "ic-misiones", tono = "neutro", alto = 60, delgada = true, cerca = true, rato = conRato, titulo = porque or L["Ninguna misión lista para entregar"],
 		texto = L["Te llevo por las de tu nivel que hay cerca."],
 		accion = { texto = L["Misiones cerca"], icono = "ic-seguir", alClic = cerca } }
 end
@@ -156,8 +165,18 @@ local function lineaDelgada(padre)
 	f.Texto:SetPoint("LEFT", f, "LEFT", 0, 0)
 	f.Texto:SetWordWrap(false)
 	f.Boton = K.Boton(f, "", nil, { tipo = "fantasma", tam = "chico", conIcono = true })
+	-- 1.9.5 (5): «¿Cuánto tiempo tienes?»: el rato de la tanda, junto a ella
+	f.Rato = K.Boton(f, "", function(self)
+		local op = { { valor = 0, texto = L["Sin límite de tiempo"] } }
+		for _, r in ipairs(M.Tanda.RATOS) do op[#op + 1] = { valor = r, texto = N.Duracion(r * 60, true) } end
+		K.Menu(self, op, M.Tanda.Rato() or 0, function(v) M.Tanda.PonerRato(v > 0 and v or nil) rehacer() end, 200)
+	end, { tipo = "fantasma", tam = "chico", icono = "ic-reloj" })
+	K.ConInfo(f.Rato, L["¿Cuánto tiempo tienes?"], L["La tanda cabe en ese rato, con el viaje y todo, y acaba entregando. Es un estimado."])
 	function f:Set(d)
 		d = d or {}
+		local r = d.rato and M.Tanda.Rato()
+		self.Rato:SetTexto(r and N.Duracion(r * 60, true) or L["Mi tiempo"])
+		self.Rato:SetShown(d.rato and true or false)
 		K.Escribir(self.Texto, d.titulo or "")
 		local a = d.accion
 		if a then
@@ -175,6 +194,12 @@ local function lineaDelgada(padre)
 			self.Boton:ClearAllPoints()
 			self.Boton:SetPoint("RIGHT", self, "RIGHT", 0, 0)
 			derecha = self.Boton:AnchoNatural() + K.ESP.m
+		end
+		if self.Rato:IsShown() then
+			self.Rato:SetAncho(nil)
+			self.Rato:ClearAllPoints()
+			self.Rato:SetPoint("RIGHT", self, "RIGHT", derecha > 0 and -derecha + K.ESP.m - K.ESP.s or 0, 0)
+			derecha = derecha + self.Rato:AnchoNatural() + K.ESP.s
 		end
 		K.Ajustar(self.Texto, math.max(40, ancho - derecha))
 		self:SetWidth(ancho)
@@ -308,11 +333,46 @@ local function tiempoDe(qid)
 end
 M.TiempoDeMision = tiempoDe -- (para el banco)
 
-local function renglones(lista, icono, tono, grises)
+-- 1.9.5 (1): cuál rinde más de las que te faltan, y su orden en «Lo que más rinde». Se decide una vez, con todo medido, y se
+-- queda así mientras la página está a la vista: al avanzar en una, los renglones no brincan. Las que tomas después van al
+-- final. Al cerrar la página, cambiar de zona o elegir otra forma de verlas, se decide otra vez.
+local fijo -- { pos = { [qid] = lugar }, n, mejor }
+local function soltarOrden() fijo = nil end
+local function fijar(fa)
+	if not fijo then
+		if hacer("MiradaAlDia") ~= true then return end
+		local l, compiten = {}, 0
+		for i, m in ipairs(fa) do
+			if not m.visto then return end
+			l[i] = m
+			if m.porHora then compiten = compiten + 1 end
+		end
+		table.sort(l, function(a, b)
+			local x, y = a.porHora or 0, b.porHora or 0
+			if x ~= y then return x > y end
+			if a.seg ~= b.seg then return a.seg < b.seg end
+			return a.qid < b.qid
+		end)
+		fijo = { pos = {}, n = #l, mejor = compiten > 1 and l[1].qid or nil }
+		for i, m in ipairs(l) do fijo.pos[m.qid] = i end
+	end
+	for _, m in ipairs(fa) do
+		if not fijo.pos[m.qid] then fijo.n = fijo.n + 1 fijo.pos[m.qid] = fijo.n end
+	end
+end
+local function porRinde(fa)
+	if not fijo then return fa end
+	local l = {}
+	for i, m in ipairs(fa) do l[i] = m end
+	table.sort(l, function(a, b) return fijo.pos[a.qid] < fijo.pos[b.qid] end)
+	return l
+end
+
+local function renglones(lista, icono, tono, grises, enOrden)
 	local out = {}
 	local Pv = M.Previas
 	local yo = miNivel()
-	lista = seguidaPrimero(lista)
+	if not enOrden then lista = seguidaPrimero(lista) end
 	for i, m in ipairs(lista) do
 		local qid, ir = m.qid, m.ir
 		-- 1.7.7 (5): quién de tu grupo también la lleva, use Alfa o no («También la lleva Ana»)
@@ -329,11 +389,22 @@ local function renglones(lista, icono, tono, grises)
 		local deGrupo = m.grupo or (qid and M.Rastreador and M.Rastreador.DeGrupo and M.Rastreador.DeGrupo({ quest = qid })) or false
 		local reloj = qid and tiempoDe(qid)
 		if reloj then texto = (type(texto) == "string" and texto ~= "") and (reloj .. " \194\183 " .. texto) or reloj end
+		-- 1.9.5 (1): lo que da completa, y la que más rinde
+		if m.xp then
+			local da = format(L["unos %s XP"], M.Miles(m.xp))
+			texto = (type(texto) == "string" and texto ~= "") and (da .. " \194\183 " .. texto) or da
+		end
+		local mejor = fijo and qid and fijo.mejor == qid or nil
+		if mejor then
+			local h = K.Hex and K.Hex("exito")
+			texto = (h and ("|c" .. h .. L["La que más rinde"] .. "|r") or L["La que más rinde"]) .. " \194\183 " .. tostring(texto or "")
+		end
 		local nv = m.nivel and nivelColor(m.nivel, yo)
 		if nv then texto = (type(texto) == "string" and texto ~= "") and (nv .. " " .. texto) or nv end
 		out[i] = { variante = "compacta", icono = icono, tono = tono, titulo = m.titulo or "", texto = texto,
 			uso = L["Tus misiones"], -- (1.7.2, 47: N.Uso cuenta un solo botón, no uno por misión)
-			valor = m.minutos and N.Duracion(m.minutos * 60, true) or nil,
+			valor = m.total and format(L["unos %s"], M.Minutos(m.total)) or m.minutos and N.Duracion(m.minutos * 60, true) or nil,
+			mejor = mejor, qid = qid, -- (para el banco)
 			alClic = function()
 				-- 1.8.2 (10): Mayús+clic en una de grupo (como un enlace del juego): «Busco grupo para [misión] en
 				-- [zona]» en tu caja del chat; tú das Intro
@@ -346,6 +417,12 @@ local function renglones(lista, icono, tono, grises)
 			elegida = M.Seguida.Actual() == qid or nil, -- (1.7.1: la que sigues ahora)
 			nivel = m.nivel, grupo = m.grupo or nil, -- (1.7.9, 61: para el banco)
 			ayuda = M.Seguida.Actual() == qid and L["La sigues ahora."] or L["Clic: la sigues en el recuadro y la flecha te lleva."] }
+		if m.total then
+			local r = out[i]
+			r.ayuda = r.ayuda .. "\n" .. (tono == "exito" and L["El tiempo es un estimado: ir a entregarla."] or L["El tiempo es un estimado: ir, hacer lo que falta y entregarla."])
+		elseif m.minutos then -- (de mazmorra, o no se sabe dónde se hace algo de lo que pide)
+			out[i].ayuda = out[i].ayuda .. "\n" .. L["El tiempo es solo el de llegar."]
+		end
 		if qid and conLugar(qid) then
 			local r = out[i]
 			r.alClicDerecho = function() verEnMapa(qid) end
@@ -487,7 +564,8 @@ local function opciones()
 	end
 	out[#out + 1] = mazmorra(false)
 	-- 1.2.7: «Una hora de caza»: Alfa elige lo que más rinde cerca de ti (estaba en Hoy).
-	if M.Hora then
+	-- 1.9.5: arriba, la tanda ya deja elegir el rato; esto queda para donde no se puede armar una.
+	if M.Hora and not (M.Tanda and M.Tanda.Puede()) then
 		out[#out + 1] = { icono = "ic-reloj", titulo = L["Una hora de caza"], texto = L["Lo que más rinde cerca de ti"],
 			alClic = function() M.Hora.UnaHora() end }
 	end
@@ -632,6 +710,7 @@ end
 
 local function construir(view)
 	vista = view
+	view:HookScript("OnHide", soltarOrden)
 	local t = K.Tablero(view, { margen = N.MargenPagina(), arriba = K.ESP.m })
 	local x = t.Extra
 	local barra = t:AgregarBloque(K.Barra(x))
@@ -644,9 +723,9 @@ local function construir(view)
 	local listas = t:AgregarBloque(K.Rejilla(x, { min = 600, gap = 6, variante = "compacta" }), { espacio = K.ESP.s })
 	local secFaltan = t:AgregarBloque(K.Seccion(x, L["Por terminar"]), { espacio = K.ESP.m })
 	-- 1.7.8: «Por zona / Por continente / Todas juntas» y un grupo plegable por cada una (MisMisionesZonas.lua)
-	local modo = t:AgregarBloque(K.Segmentos(x, { alCambiar = function(v) Zm.PonerModo(v) rehacer() end }), { espacio = K.ESP.s })
+	local modo = t:AgregarBloque(K.Segmentos(x, { alCambiar = function(v) soltarOrden() Zm.PonerModo(v) rehacer() end }), { espacio = K.ESP.s })
 	modo:SetOpciones({ { valor = "zona", texto = L["Por zona"] }, { valor = "continente", texto = L["Por continente"] },
-		{ valor = "todas", texto = L["Todas juntas"] } })
+		{ valor = "todas", texto = L["Todas juntas"] }, { valor = "rinde", texto = L["Lo que más rinde"] } })
 	local gruposPila = t:AgregarBloque(K.Pila(x, { espacio = K.ESP.s }), { espacio = K.ESP.s })
 	-- 1.7.9 (59): dentro de una mazmorra, «y N misiones de otras zonas» en una sola línea
 	local otrasZonas = t:AgregarBloque(K.Rejilla(x, { min = 600, gap = 6, variante = "compacta" }), { espacio = K.ESP.s })
@@ -681,13 +760,16 @@ local function construir(view)
 	-- (lo plegado no se arma hasta que se pide)
 	local bloques
 	M.PaginaUI = { paraTi = paraTi, secParaTi = secParaTi, barra = barra, linea = linea, dentro = dentro, listas = listas, faltan = faltan, grupo = grupo, mas = secMas, otras = otras,
-		modo = modo, grupos = {}, otrasZonas = otrasZonas } -- (para el banco)
+		modo = modo, grupos = {}, otrasZonas = otrasZonas, vista = view } -- (para el banco)
 	-- 1.7.8: «Por terminar» por grupos: { clave, nombre, n, aqui, mazmorra, plegado, sec, rej } en el orden de la página.
 	local function pintarFaltan(fa)
 		local ui = M.PaginaUI
 		local hay = #fa > 0
 		K.Mostrar(modo, hay and #fa > 1)
 		modo:SetValor(Zm.Modo())
+		if hay then fijar(fa) end
+		local enOrden = Zm.Modo() == "rinde"
+		if enOrden then fa = porRinde(fa) end
 		local grupos = hay and Zm.Agrupar(fa) or {}
 		-- (se vacía después de agrupar: Agrupar respira entre misión y misión)
 		for i = #todasFaltan, 1, -1 do todasFaltan[i] = nil end
@@ -698,7 +780,7 @@ local function construir(view)
 			local p = grupoUI(i)
 			local plegado = not g.todas and Zm.Plegado(g.clave)
 			local n = #g.misiones
-			local misiones = grisesAlFinal(g.misiones, grises)
+			local misiones = enOrden and g.misiones or grisesAlFinal(g.misiones, grises)
 			if g.fuera then
 				fuera = fuera + n
 				K.Mostrar(p.sec, false)
@@ -717,7 +799,7 @@ local function construir(view)
 				K.Mostrar(p.sec, true)
 			end
 			local escondido = plegado or g.fuera
-			p.rej:Llenar(escondido and {} or renglones(misiones, g.mazmorra and "ic-mazmorra" or "ic-misiones", "neutro", grises))
+			p.rej:Llenar(escondido and {} or renglones(misiones, g.mazmorra and "ic-mazmorra" or "ic-misiones", "neutro", grises, enOrden))
 			if not escondido then apagarGrises(p.rej) end
 			K.Mostrar(p.rej, not escondido)
 			for _, e in ipairs(p.rej.elementos) do todasFaltan[#todasFaltan + 1] = e end
@@ -739,9 +821,15 @@ local function construir(view)
 	K.EnPagina(view, t, function()
 		local a = accion()
 		-- 1.7.9 (68): con misiones listas, la tarjeta de siempre; sin ninguna, la línea delgada.
-		if a.delgada then linea:Set(a) else barra:Set(a) end
+		-- 1.9.5: y debajo de esa tarjeta, la tanda con «¿Cuánto tiempo tienes?».
+		local delgada = a
+		if not a.delgada then
+			barra:Set(a)
+			delgada = tandaDebajo()
+		end
+		if delgada then linea:Set(delgada) end
 		K.Mostrar(barra, not a.delgada)
-		K.Mostrar(linea, a.delgada and true or false)
+		K.Mostrar(linea, delgada ~= nil)
 		local mz = mazmorra(true)
 		local botin = mz and botinAqui() or nil -- (1.7.9, 54)
 		dentro:Llenar(botin and { mz, botin } or { mz })
@@ -819,7 +907,7 @@ end)
 N.Evento("QUEST_TURNED_IN", luego)
 N.Evento("QUEST_ACCEPTED", luego)
 N.Evento("QUEST_REMOVED", luego)
-N.Evento("ZONE_CHANGED_NEW_AREA", luego) -- 1.7.8: «Por terminar» pone primero la zona donde estás
+N.Evento("ZONE_CHANGED_NEW_AREA", function() soltarOrden() luego() end) -- 1.7.8: «Por terminar» pone primero la zona donde estás
 M.AlDiario("pagina", luego) -- 1.5.9: una misión que queda lista pasa a «Listas» con la página abierta
 M.Escuchar("PARATI", luego) -- 1.8.2 (6): lo de «Para ti» llegó o cambió
 -- 1.7.9 (57): solo si cambió lo que la página muestra (firmaBolsas)
@@ -859,9 +947,9 @@ local CONTROLES = {
 		search = "tracker, full step, notes" },
 	-- 1.7.8: cómo se agrupa «Por terminar» (el selector de la página hace lo mismo)
 	{ kind = "dropdown", key = M.ID .. ".agrupar", label = L["Agrupar tus misiones por terminar"],
-		help = L["Por zona (la tuya primero), por continente o todas juntas. Cada grupo se pliega con un clic."],
+		help = L["Por zona (la tuya primero), por continente, todas juntas o primero las que más rinden. Cada grupo se pliega con un clic."],
 		choices = function()
-			return { { value = "zona", label = L["Por zona"] }, { value = "continente", label = L["Por continente"] }, { value = "todas", label = L["Todas juntas"] } }
+			return { { value = "zona", label = L["Por zona"] }, { value = "continente", label = L["Por continente"] }, { value = "todas", label = L["Todas juntas"] }, { value = "rinde", label = L["Lo que más rinde"] } }
 		end, search = "group quests, zone, continent, dungeon, agrupar, zona, continente, mazmorra" },
 	{ kind = "toggle", key = M.ID .. ".cercaBoton", label = L["Botón «Llévame a…» en el rastreador"], needs = hayCerca,
 		help = L["La lupa de la cabecera del rastreador abre el menú. También: /alfa cerca o tu tecla."], search = "nearby, search nearby, tracker button" },

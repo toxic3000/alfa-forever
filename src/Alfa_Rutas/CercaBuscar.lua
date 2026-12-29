@@ -17,6 +17,8 @@
 --   Cb.Find(tipo, linea, desde, ceder) -> lugar, segundos | nil, motivo ("combat" | "missing" | "none")
 --       desde: de fábrica, donde estás; ceder: el de una tarea (Tareas.lua), para armar el índice por pedazos
 --       lugar = { map, x, y, c, id, kind ("npc" | "object"), name }
+--   Cb.Lugares(tipo, linea, desde, ceder) -> { lugar, ... } | nil, motivo   todos, sin medir el viaje (1.9.5: Mandados.lua
+--       busca el que menos te desvía de una ruta, que no es el más cercano a ti)   Cb.Nombre(lugar) -> nombre | nil
 --   Cb.Go(tipo, linea) -> bool         la flecha (y el viaje) al más cercano
 --   Cb.Fits(k) -> bool                 ¿te sirve? (flechas o balas: tu arma a distancia)
 --   Cb.Olvidar()                       (para el banco)
@@ -203,11 +205,18 @@ end
 
 local CANDIDATOS_VIAJE = 4 -- de los más cercanos en línea recta, a cuántos se les mide el viaje
 
-function Cb.Find(tipo, linea, desde, ceder)
+function Cb.Nombre(p)
+	if p.kind ~= "npc" then return nil end
+	local D = AD()
+	local nombre = llamar(D.Nombre, "pnj", p.id)
+	if not nombre and D.PedirNombre then llamar(D.PedirNombre, "pnj", p.id) end
+	return nombre
+end
+
+function Cb.Lugares(tipo, linea, desde, ceder)
 	if not KIND[tipo] then return nil, "kind" end
 	local t, D = listos()
 	if not t then return nil, D end
-	desde = desde or M.Aqui() -- (1.7.0, E11: desde otro punto, la última parada de una vuelta de oro)
 	local lado = miLado()
 	local lista = {}
 	-- (1.7.0: en una tarea, por pedazos: los cientos de vendedores de un jalón eran 40 ms)
@@ -232,6 +241,13 @@ function Cb.Find(tipo, linea, desde, ceder)
 			end
 		end
 	end
+	return lista
+end
+
+function Cb.Find(tipo, linea, desde, ceder)
+	desde = desde or M.Aqui() -- (1.7.0, E11: desde otro punto, la última parada de una vuelta de oro)
+	local lista, motivo = Cb.Lugares(tipo, linea, desde, ceder)
+	if not lista then return nil, motivo end
 	if #lista == 0 then return nil, "none" end
 	sort(lista, function(a, b) return a.recta < b.recta end)
 	local V = N.Viaje
@@ -243,10 +259,7 @@ function Cb.Find(tipo, linea, desde, ceder)
 		s = type(s) == "number" and s or p.recta
 		if not mejorS or s < mejorS then mejor, mejorS = p, s end
 	end
-	if mejor.kind == "npc" then
-		mejor.name = llamar(D.Nombre, "pnj", mejor.id)
-		if not mejor.name and D.PedirNombre then llamar(D.PedirNombre, "pnj", mejor.id) end
-	end
+	if mejor.kind == "npc" then mejor.name = Cb.Nombre(mejor) end
 	mejor.recta = nil
 	return mejor, desde and mejorS or nil
 end

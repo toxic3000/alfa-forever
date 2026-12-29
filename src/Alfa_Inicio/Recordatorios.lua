@@ -224,6 +224,14 @@ function R.LeerDurabilidad()
 	return lista
 end
 
+-- 1.9.5: -> % de la pieza más gastada, el de tu aviso, el urgente | nil (sin equipo que se gaste, o apagaste el aviso)
+function R.Desgaste()
+	local p = on("recDurabilidad") and R.LeerDurabilidad()[1]
+	if not p then return nil end
+	local primer = valor("durAviso", 30)
+	return p.pct, primer, min(primer, valor("durUrgente", 10))
+end
+
 -- 1.7.2 (36): hasta cuándo sirven estos avisos en «Lo que me perdí».
 N.SirveSi("reparar", function()
 	local p = R.LeerDurabilidad()[1]

@@ -291,23 +291,8 @@ function I.Oro(e, pedir)
 end
 
 -- Segundos de trabajo de sus objetivos, a ojo.
-function I.Esfuerzo(e)
-	local C = CX()
-	local q = C and C.Mision(e.id)
-	local s = 45
-	for _, o in ipairs(q and q.objectives or {}) do
-		local n = M.num(o.count, 1)
-		if o.type == "kill" then s = s + n * 22
-		elseif o.type == "item" then
-			-- (1.9.4: lo que sueltan 3 de cada 10 pide matar más; la misma cuenta que su experiencia, Rinde.lua)
-			local v = o.id and M.Rinde.VecesDe(o.id, n) or n
-			s = s + n * 30 + (v - n) * 22
-		elseif o.type == "object" then s = s + n * 15
-		elseif o.type == "talk" then s = s + 20
-		else s = s + 120 end
-	end
-	return s
-end
+-- (1.9.5: la misma cuenta que «Tu ruta» y la tanda, Rinde.lua; hasta la 1.9.4 aquí había otra)
+function I.Esfuerzo(e) return M.Rinde.Completa(e.id).seg end
 
 -- Un PNJ que pide grupo afuera: élite, raro élite o jefe (como el motor).
 local function grupoDe(npc)

@@ -624,21 +624,7 @@ PASO("B8: el paso de Hoy no repite su título («Acepta una misión aquí» dos 
   end
 end)
 
-PASO("G4: los minutos de caza de tu guía no inflan los minutos por misión de tu plan", function()
-  local T = In and In.Tiempo
-  local R = rawget(_G, "AlfaRuta")
-  local G = N.Guia
-  if not (T and T.MinPorMision and R and G) then REVISA(false, "no está el plan de Hoy") return end
-  local est, por, av, ses = R.Estimado, R.PorcentajeOficio, G.Avance, In.Sesion
-  R.Estimado = function() return 120, 100 end -- 2 h por hacer, 100 min de ellas cazando
-  R.PorcentajeOficio = nil
-  G.Avance = function() return 10, 40 end
-  In.Sesion = nil
-  local ok, m, fuente = pcall(T.MinPorMision)
-  R.Estimado, R.PorcentajeOficio, G.Avance, In.Sesion = est, por, av, ses
-  REVISA(ok and fuente == "guia", "el ritmo no salió de tu guía: " .. tostring(fuente))
-  REVISA(ok and m and m < 5, ("con 100 de 120 min cazando, tu plan cuenta %s min por misión"):format(tostring(m)))
-end)
+-- (1.9.5: G4 cuidaba los minutos por misión de tu plan; ya no existen: los pone la tanda, prueba_195_tanda_rato.lua)
 
 ---------------------------------------------------------------------------
 -- Mazmorras (pedidos del equipo 6, B6 y N7)

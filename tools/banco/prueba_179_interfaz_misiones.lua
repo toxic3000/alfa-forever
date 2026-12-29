@@ -185,12 +185,14 @@ PASO("68: sin nada listo, una línea delgada arriba (no la tarjeta de 60 px)", f
   Td.Estado = estado
 end)
 
-PASO("68: con misiones listas, la tarjeta de siempre (y la línea se va)", function()
+PASO("68: con misiones listas, la tarjeta de siempre (y debajo, la línea de la tanda)", function()
   listas[69] = true
   rehacer()
   local ui = Ru.PaginaUI
   REVISA(ui.barra:IsShown(), "con una lista no sale la tarjeta de «Entregar lo listo»")
-  REVISA(not (ui.linea and ui.linea:IsShown()), "con una lista sigue la línea delgada")
+  -- (1.9.5: la tanda y «¿Cuánto tiempo tienes?» siguen a la mano con algo listo: la línea, debajo de la tarjeta)
+  REVISA(ui.linea:IsShown() and ui.linea.Rato:IsShown(), "con una lista se pierde la línea de la tanda")
+  REVISA(not tostring(ui.linea.Texto:GetText()):find("Ninguna misión lista", 1, true), "la línea dice que no hay ninguna lista y sí hay")
   REVISA(tostring(Ru.AccionPagina().titulo):find("1 misión lista", 1, true), "arriba no dice tu misión lista: " .. tostring(Ru.AccionPagina().titulo))
   local x = porTitulo(ui.listas, "Los restos de Stalvan")
   REVISA(x and x.texto:find("[30]", 1, true), "la lista no lleva su nivel: " .. tostring(x and x.texto))

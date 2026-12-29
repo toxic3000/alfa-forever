@@ -1,18 +1,48 @@
 # Cambios de Alfa
 
-## 1.9.5 — (título) (28/12/2026)
+## 1.9.5 — Ningún viaje en balde (28/12/2026)
 
-(Una línea de qué trae.)
+Menos vueltas: qué misión te rinde más, qué queda de camino y una tanda que cabe en el tiempo que tienes.
 
 **Español**
 
-*Arreglos de lo que viste en el juego*
-- 
+*Cuánto rinde y cuánto toma*
+- **Mis misiones te dice lo que rinde cada una:** cuánta experiencia deja y unos cuántos minutos toma, con el viaje incluido (de las de mazmorra, solo lo que tardas en llegar). La mejor lleva «La que más rinde», y puedes ordenarlas por eso: el orden no brinca mientras miras la página.
+- **«¿Cuánto tiempo tienes?»:** 30 min, 1 h o 2 h, y tu tanda cabe en ese rato, con todo y viaje. Está en Mis misiones, también si ya tienes algo listo. Acaba entregando y, si hay una posada a 4 minutos o menos y alcanza el tiempo, ahí termina.
+- **Un solo plan:** el de Inicio usa esa misma tanda. Al acabarla te dice qué sigue.
+- **Minutos más creíbles:** cuentan cada cuánto cae lo que pide la misión, lo que tú ya viste caer y tu ritmo. Es la misma cuenta en todo Alfa, y sigue siendo un estimado.
+
+*En el camino*
+- **De camino:** en un viaje a pie o montado de 5 minutos o más, el recuadro te ofrece hasta 3 misiones que quedan de paso y te dice cuántos minutos suman. Con «Sumarlas» entran a tu ruta.
+- **Aquí también:** si sigues una misión y otra de las que llevas se hace ahí mismo, el recuadro te lo dice con su cuenta al día.
+- **Vender, reparar y entrenar** entran solos al armar tu ruta cuando hacen falta y desvían 4 minutos o menos. Te dice cuánto suman y los quitas de un clic. Si hacen falta a medio camino, te pregunta.
+
+*Cuando algo no rinde*
+- **«Este paso se alarga»:** si revisas muchos cuerpos y casi no cae lo que buscas, o llevas mucho rato sin avanzar, te ofrece otro lugar u otra misión. La tuya se queda en tu registro.
+- **Vas lento:** te ofrece una tanda completa en lugar de una sola misión. Y si la que llevas va a menos de la mitad de lo calculado, la cambias por otra en otra zona.
+
+*El recuadro*
+- **Una sugerencia a la vez,** la que más importa. En la pelea se guarda, y lo que cierras con la X no vuelve en 3 horas, aunque recargues.
 
 **English**
 
-*Fixes for what you saw in the game*
-- 
+*What it's worth and how long it takes*
+- **My quests tells you what each one is worth:** how much experience it gives and about how many minutes it takes, travel included (for dungeon ones, only the trip there). The best one says “Best one right now”, and you can sort by that: the order doesn't jump around while you look at the page.
+- **“How much time do you have?”:** 30 min, 1 h or 2 h, and your batch fits in that time, travel and all. It's in My quests, even if you already have something ready. It ends with the turn-ins and, if there's an inn 4 minutes away or less and there's time, it finishes there.
+- **A single plan:** the one in Home uses that same batch. When you finish it, it tells you what's next.
+- **More believable minutes:** they count how often what the quest needs drops, what you've already seen drop and your own pace. It's the same math everywhere in Alfa, and it's still an estimate.
+
+*On the way*
+- **On the way:** on a trip of 5 minutes or more on foot or mounted, the tracker offers up to 3 quests along the way and tells you how many minutes they add. “Add them” puts them in your route.
+- **Here too:** if you're following a quest and another one you carry is done in the same place, the tracker tells you, with its count up to date.
+- **Selling, repairing and training** go into your route by themselves when it's built, if you need them and the detour is 4 minutes or less. It tells you how much they add and you remove them with one click. If you need them midway, it asks you.
+
+*When something isn't paying off*
+- **“This step is dragging on”:** if you loot many bodies and what you need barely drops, or you've gone a long time without progress, it offers another place or another quest. Yours stays in your log.
+- **Going slow:** it offers a full batch instead of a single quest. And if the one you're on is going at less than half of what was estimated, you can swap it for another one in another zone.
+
+*The tracker*
+- **One suggestion at a time,** the one that matters most. It hides during combat, and what you close with the X doesn't come back for 3 hours, even if you reload.
 
 ## 1.9.4 — Rumbo al 40 (28/12/2026)
 

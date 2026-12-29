@@ -432,27 +432,10 @@ PASO("9. NAV11: una sola cuenta del tiempo (V.Segundos) y la flecha la usa", fun
   end)
 end)
 
-PASO("10. Hoy, «¿Cuánto tiempo tienes?»: una guía de oficio no da minutos por misión", function()
-  local Ini = NS_OF("Alfa_Inicio")
-  local TM = Ini and Ini.Tiempo
-  REVISA(TM and TM.MinPorMision, "no está el plan de tu rato de juego (M.Tiempo)")
-  if not (TM and TM.MinPorMision and Ini.Sesion and rawget(_G, "AlfaRuta")) then return end
-  local sinDiario = { Sesiones = function() return {} end, Estado = function() return {} end }
-  CON(Ini.Sesion, sinDiario, function()
-    CON(N, { Guia = { Avance = function() return 2, 20 end } }, function()
-      -- una guía de misiones: 180 min para 18 pasos -> 30 min por misión (tope 20)
-      CON(AlfaRuta, { Estimado = function() return 180 end, PorcentajeOficio = function() return nil end }, function()
-        local m, fuente = TM.MinPorMision()
-        REVISA(fuente == "guia", "con una guía de misiones el ritmo no sale de la guía: " .. tostring(fuente))
-      end)
-      -- una guía de oficio (Cocina al 40 %): su tiempo es de fabricar, no de misiones
-      CON(AlfaRuta, { Estimado = function() return 180 end, PorcentajeOficio = function() return 40 end }, function()
-        local m, fuente = TM.MinPorMision()
-        REVISA(fuente == "normal" and m == TM.MIN_MISION,
-          format("con una guía de oficio Hoy saca %s min por misión de su tiempo (%s)", tostring(m), tostring(fuente)))
-      end)
-    end)
-  end)
+PASO("10. Hoy, «¿Cuánto tiempo tienes?»: el plan no inventa minutos por misión", function()
+  -- (1.9.5: los sacaba de tu guía o de tu diario, y una guía de oficio los torcía; ahora los minutos son los de la tanda)
+  local TM = NS_OF("Alfa_Inicio").Tiempo
+  REVISA(TM and TM.Armar and not TM.MinPorMision, "volvió la cuenta aparte de minutos por misión")
 end)
 
 CM.GetMapPosFromWorldPos, CM.GetWorldPosFromMapPos, CM.GetBestMapForUnit, CM.GetPlayerMapPosition =

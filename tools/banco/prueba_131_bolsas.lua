@@ -399,51 +399,24 @@ step("La página de Bolsas con los conjuntos", function()
 end)
 
 ---------------------------------------------------------------------------
--- 3. «¿Cuánto tiempo tienes?»: el paso de tu zona, solo en tu zona
+-- 3. «¿Cuánto tiempo tienes?»: el paso de misiones no se da por hecho por cambiar de zona
+-- (1.9.5: ese paso es la tanda; el de «esta zona» ya no existe. Un plan empezado antes se convierte.)
 ---------------------------------------------------------------------------
 
-step("Tiempo: «Cierra misiones de esta zona» no se da por hecho en otra zona", function()
+step("Tiempo: un plan de antes con «esta zona» sigue como tanda, y viajar no lo da por hecho", function()
   local TM = I.Tiempo
-  local llamadas = {}
-  local RutaFalsa = {
-    Listas = function() return 0 end,
-    Liberar = function(f) llamadas[#llamadas + 1] = "liberar:" .. tostring(f) end,
-    Recoger = function() llamadas[#llamadas + 1] = "recoger" end,
-    Entregar = function() llamadas[#llamadas + 1] = "entregar" end,
-  }
-  local LOG = {
-    { isHeader = true, title = "Durotar" }, { questID = 801, title = "Una" }, { questID = 802, title = "Otra" },
-    { isHeader = true, title = "Los Baldíos" }, { questID = 803, title = "Lejos" },
-  }
-  local QL = setmetatable({ GetNumQuestLogEntries = function() return #LOG, #LOG end, GetInfo = function(i) return LOG[i] end }, { __index = C_QuestLog })
   local zona = "Durotar"
-  con(_G, { AlfaRuta = RutaFalsa, C_QuestLog = QL, GetRealZoneText = function() return zona end, GetZoneText = function() return zona end }, function()
+  con(_G, { AlfaRuta = { Listas = function() return 0 end }, GetRealZoneText = function() return zona end, GetZoneText = function() return zona end }, function()
     TM.Dejar()
-    local plan = TM.Armar(60)
-    local p1 = plan.pasos[1]
-    check(p1 and p1.tipo == "zona" and p1.zona == "Durotar", "el paso de tu zona no guardó su zona: " .. tostring(p1 and p1.tipo) .. " " .. tostring(p1 and p1.zona))
-    check(TM.Empezar(plan), "no empezó el plan")
-    check(TM.Actual().pasos[1].zona == "Durotar", "el plan guardado no lleva la zona del paso")
-    -- Vas a Orgrimmar a entrenar: el paso sigue.
+    check(TM.Empezar({ total = 60, pasos = { { tipo = "recoger", min = 5 }, { tipo = "recoger", min = 20 } } }), "no empezó el plan")
+    N.DatosPersonaje("inicio").hora.pasos[1] = { tipo = "zona", n = 2, zona = "Durotar", min = 30 }
+    local h = TM.Actual()
+    check(h and h.pasos[1].tipo == "tanda" and TM.Textos(h.pasos[1]) == "Tu tanda de misiones", "el plan de antes se quedó con un paso que ya no existe")
     avisos = {}
     zona = "Orgrimmar"
     FIRE_EVENT("QUEST_LOG_UPDATE")
     RUN_TIMERS(3)
-    check(TM.Actual() and TM.Actual().i == 1, "en otra zona dio por hecho el paso de Durotar")
-    for _, a in ipairs(avisos) do
-      check(not tostring(a.titulo):find("Listo. Ahora", 1, true), "en otra zona avisó: " .. tostring(a.titulo))
-    end
-    check(TM.EnZona("Durotar") == 2, "desde otra zona no cuenta las 2 de Durotar: " .. TM.EnZona("Durotar"))
-    -- De vuelta en Durotar y con sus misiones hechas: ahora sí, solo.
-    zona = "Durotar"
-    table.remove(LOG, 3) table.remove(LOG, 2)
-    avisos = {}
-    FIRE_EVENT("QUEST_LOG_UPDATE")
-    RUN_TIMERS(3)
-    check(TM.Actual() == nil or TM.Actual().i == 2, "en Durotar, sin misiones, no pasó al siguiente")
-    local dijo = false
-    for _, a in ipairs(avisos) do if tostring(a.titulo):find("Listo. Ahora", 1, true) then dijo = true end end
-    check(dijo, "al cerrar las de Durotar no avisó lo que sigue")
+    check(TM.Actual() and TM.Actual().i == 1, "en otra zona dio por hecho el paso")
     TM.Dejar()
   end)
 end)

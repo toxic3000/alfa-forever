@@ -201,7 +201,7 @@ function BD.Objeto(item, catalogo)
 	end
 	if not f then return nil end
 	local r = { id = item, sources = {} }
-	for _, p in ipairs(f.pnj or {}) do r.sources[#r.sources + 1] = { type = "drop", npc = p.id, chance = p.pct } end
+	for _, p in ipairs(f.pnj or {}) do r.sources[#r.sources + 1] = { type = "drop", npc = p.id, chance = p.pct, antes = p.antes } end
 	for _, p in ipairs(f.obj or {}) do r.sources[#r.sources + 1] = { type = "object", object = p.id, chance = p.pct } end
 	for _, v in ipairs(f.vende or {}) do r.sources[#r.sources + 1] = { type = "vendor", npc = v } end
 	return setmetatable(r, { __index = function(_, k)

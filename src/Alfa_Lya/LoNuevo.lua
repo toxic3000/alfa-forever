@@ -228,6 +228,12 @@ Ln.PUNTOS = {
 	{ version = "1.9.4", icono = "ic-misiones", modulo = "rutas", texto = "En Mis misiones te tengo lista una tanda: cuánta experiencia da de verdad y cuánto toma.", nivelMax = 59, peso = 7,
 		ver = abrir(function() N.Abrir("questing") end) },
 	{ version = "1.9.4", icono = "ic-bolsas", modulo = "bolsas", texto = "Reviso tu banco y te digo cuánto vale lo que no te hace falta.", peso = 5 },
+	-- 1.9.5: ningún viaje en balde.
+	{ version = "1.9.5", icono = "ic-reloj", modulo = "rutas", texto = "Dime cuánto tiempo tienes y te armo una tanda que cabe en ese rato, con el viaje y todo.", nivelMax = 59, peso = 7,
+		ver = abrir(function() N.Abrir("questing") end) },
+	{ version = "1.9.5", icono = "ic-misiones", modulo = "rutas", texto = "En Mis misiones te marco la que más te rinde, contando lo que tardas en llegar.", nivelMax = 59, peso = 6,
+		ver = abrir(function() N.Abrir("questing") end) },
+	{ version = "1.9.5", icono = "ic-ruta", modulo = "rutas", texto = "En los viajes largos te digo qué misiones te quedan de camino.", nivelMax = 59, peso = 5 },
 }
 for _, p in ipairs(Ln.PUNTOS) do p.version = p.version or "1.4.3" p.propio = true end
 

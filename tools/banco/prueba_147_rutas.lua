@@ -131,10 +131,8 @@ PASO("C24: los objetos del mundo también salen (usar y de dónde sale)", functi
   REVISA(pide[1] and pide[1].id == 990004 and pide[1].cuenta == 4, "EnBanco no sabe que la misión pide 4 del objeto 990004")
 end)
 
+-- (1.9.5: el plan de Inicio ya no lleva su cuenta de la zona: usa la tanda. Queda la de «Una hora de caza».)
 PASO("C25: las misiones de esta zona se cuentan por sus datos, no por el encabezado", function()
-  local T = NS_OF("Alfa_Inicio").Tiempo
-  REVISA(T and T.EnZona, "no existe Tiempo.EnZona (Alfa_Inicio)")
-  if not (T and T.EnZona) then return end
   local filas = {
     { isHeader = true, title = "Guerrero" },
     { questID = 990001 },                     -- de Elwynn, bajo la clase
@@ -149,7 +147,6 @@ PASO("C25: las misiones de esta zona se cuentan por sus datos, no por el encabez
   local Cp = COMPAT
   local lista0 = Cp and Cp.IsQuestReadyForTurnIn
   if Cp then Cp.IsQuestReadyForTurnIn = function() return false end end
-  local n = T.EnZona("Bosque de Elwynn")
   local Ho = R.Hora
   local enZona0, real0, zona0 = Ho and Ho.MisionEnZona, GetRealZoneText, GetZoneText
   GetRealZoneText = function() return "Bosque de Elwynn" end
@@ -158,7 +155,6 @@ PASO("C25: las misiones de esta zona se cuentan por sus datos, no por el encabez
   GetRealZoneText, GetZoneText = real0, zona0
   QL.GetNumQuestLogEntries, QL.GetInfo = n0, i0
   if Cp then Cp.IsQuestReadyForTurnIn = lista0 end
-  REVISA(n == 2, "Hoy cuenta " .. tostring(n) .. " misiones de Elwynn (son 2: las de la clase sí, la de Poniente no)")
   REVISA(pend == 2, "Una hora de caza cuenta " .. tostring(pend) .. " pendientes en Elwynn (son 2)")
 end)
 

@@ -4,7 +4,7 @@
 -- Dos sesiones de la 1.7.8 tuvieron 49-58 ms a los 21 s en «temporizador Alfa/Base/Pedazos.lua:108»: la página que
 -- se arma de antemano (O.Prearmar, a los 20 s) con un bloque que no cedía. Medido en el banco
 -- (tools/banco/analisis179_prearmado.lua, reloj de la máquina): «Cómo voy» (dia) armaba «¿Cuánto tiempo tienes?»
--- (Alfa_Inicio/Tiempo.lua, T.Armar: tus misiones listas, las de la zona y la mazmorra de tu nivel) de un jalón, y
+-- (Alfa_Inicio/Tiempo.lua, T.Armar: tus misiones listas y la mazmorra de tu nivel) de un jalón, y
 -- la página de Bolsas su estado y sus tarjetas. Ahora hay un respiro entre parte y parte, y la mazmorra va en su
 -- propio cuadro.
 -- El caso «prearmado» de prueba_172_paginas: cada página prearmada, con su tope de 25 ms por cuadro.
@@ -49,12 +49,11 @@ local function prearmar(k)
 end
 
 PASO("«Cómo voy» prearmada: el plan de una hora no va de un jalón", function()
-  if not REVISA(TM and TM.EnZona and TM.Mazmorra, "no existe Alfa_Inicio Tiempo.EnZona / Tiempo.Mazmorra") then return end
-  local ez, mz = TM.EnZona, TM.Mazmorra
-  TM.EnZona = function(...) gasto = gasto + 15 return ez(...) end
+  if not REVISA(TM and TM.Listas and TM.Mazmorra, "no existe Alfa_Inicio Tiempo.Mazmorra") then return end
+  local mz = TM.Mazmorra -- (1.9.5: las misiones de la zona ya no se cuentan aquí: son la tanda)
   TM.Mazmorra = function(...) gasto = gasto + 15 return mz(...) end
   local peor, cuadros, armada = prearmar("dia")
-  TM.EnZona, TM.Mazmorra = ez, mz
+  TM.Mazmorra = mz
   print(("PRUEBA: «Cómo voy» prearmada: peor cuadro %.1f ms en %d cuadros"):format(peor, cuadros))
   REVISA(armada, "la página «Cómo voy» no quedó armada")
   REVISA(peor <= TOPE_MS, ("un cuadro del prearmado de «Cómo voy» hizo %.1f ms (tope %d): el tirón de los 21 s"):format(peor, TOPE_MS))

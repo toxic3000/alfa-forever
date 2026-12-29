@@ -87,6 +87,14 @@ step("Una hora de caza elige lo que más rinde", function()
   -- 2 listas: a entregar.
   Cr.ListasAhora = function() return 2 end
   check(R.UnaHora() == "entregar" and pedido == "listas", "con 2 listas no fue a entregar")
+  -- 1.9.5: donde se puede, es la tanda de una hora; lo de abajo queda para el nivel más alto y adentro.
+  local Td = Ru.Tanda
+  local puede, empezar = Td.Puede, Td.Empezar
+  Cr.ListasAhora = function() return 0 end
+  Td.Puede = function() return true end
+  Td.Empezar = function(min) pedido = "tanda " .. tostring(min) return true end
+  check(R.UnaHora() == "tanda" and pedido == "tanda 60", "no arma la tanda de una hora: " .. tostring(pedido))
+  Td.Puede = function() return false end
   -- 1 lista y una sin terminar en tu zona (bajo el encabezado «Durotar»).
   Cr.ListasAhora = function() return 1 end
   local num, info, en, lista = QL.GetNumQuestLogEntries, QL.GetInfo, QL.IsOnQuest, QL.ReadyForTurnIn
@@ -105,6 +113,7 @@ step("Una hora de caza elige lo que más rinde", function()
   QL.GetNumQuestLogEntries, QL.GetInfo, QL.IsOnQuest, QL.ReadyForTurnIn = num, info, en, lista
   Cr.ListasAhora, Cr.Ahora, Rc.Ahora = listas, ahora, recoger
   Ru.EntregarListas = entregar
+  Td.Puede, Td.Empezar = puede, empezar
 end)
 
 step("Abandonar una misión que abre otra avisa de la cadena", function()

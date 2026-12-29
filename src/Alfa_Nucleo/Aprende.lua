@@ -2367,6 +2367,7 @@ local function envolver()
 				local c = {}
 				for k, x in pairs(p) do c[k] = x end
 				c.pct = pb < 0 and -v.pct or v.pct
+				c.antes = math.abs(pb) -- (1.9.5: lo de las bases, para lo que solo cae con la misión: Alfa_Rutas/Rinde.lua)
 				c.fuente = "aprendido"
 				out[i] = c
 				cambio = true

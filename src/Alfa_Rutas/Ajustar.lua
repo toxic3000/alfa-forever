@@ -97,6 +97,7 @@ local function loQueFalta(r, faltan, saltadas, desde, ceder)
 		end
 	end
 	for _, q in ipairs(r.sumar or {}) do meter(q) end -- (las que acabas de sumar: H.Sumar)
+	for _, pm in ipairs(M.Mandados.PorSumar()) do partes[#partes + 1] = pm end -- (1.9.5: y vender, reparar o entrenar)
 	return bien and partes or nil
 end
 
@@ -155,6 +156,7 @@ end
 local function acomodar(partes, faltan, desde, ceder)
 	local paradas = P.Paradas(partes, Cr.FINAS)
 	fijarLaDeAhora(paradas, desde)
+	M.Mandados.Atar(paradas) -- (1.9.5: lo que se junta, después de vender)
 	local pasos, _, calc, _, deshacer = Cr.EnOrden(partes, desde, ceder, { paradas = paradas, cupo = M.Cupo(), cambia = CAMBIA, antes = function(_, costo)
 		local antes = ordenDeAntes(paradas, faltan)
 		if not antes or #M.Optimo.Meter(antes, paradas, desde, costo) < #paradas or not M.Optimo.Cumple(antes, paradas) then return nil end
@@ -306,6 +308,7 @@ local function pensar(ceder)
 		end
 	end
 	return { hechos = hechos, cola = cola, pasos = va.pasos, cambio = va.cambio, entran = entran, aparte = aparte, poco = poco,
+		md = M.Mandados.EnMarcha(partes, desde, ceder), -- (1.9.5: vender, reparar o entrenar, si ya hace falta)
 		igual = #entran == 0 and firma(va.pasos) == firma(faltan), zona = g.zone }
 end
 
@@ -331,7 +334,8 @@ local function poner(res)
 	if not (res and r and laMia()) then return end
 	local habia = #(r.aparte or {}) > 0 or r.poco
 	r.sumar, r.aparte, r.poco = nil, res.aparte, res.poco
-	if habia or #res.aparte > 0 or r.poco then Vt.Repintar() end
+	local ofrece = M.Mandados.Poner(res.md)
+	if habia or #res.aparte > 0 or r.poco or ofrece then Vt.Repintar() end
 	if res.igual then return end
 	local pasos = {}
 	for _, l in ipairs({ res.hechos, res.pasos, res.cola }) do for _, s in ipairs(l) do pasos[#pasos + 1] = s end end
@@ -358,7 +362,7 @@ function correr(ya) -- (ya: lo pediste tú; aun volando, y otra vez al bajar)
 	end
 	local gen = generacion
 	T.Lanzar("hacer:ajustar", pensar, function(res)
-		if gen ~= generacion then return pedir() end
+		if gen ~= generacion or r ~= ruta() then return pedir() end -- (o ya vas en otra ruta)
 		poner(res)
 	end)
 end

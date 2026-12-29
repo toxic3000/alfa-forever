@@ -5,14 +5,15 @@
 -- Ahora se agrupan (ajuste rutas.agrupar, de fábrica «zona»):
 --   zona        una cabecera por zona con su cuenta; las de mazmorra juntas por mazmorra;
 --   continente  una cabecera por continente (las de mazmorra, en el de su entrada);
---   todas       la lista de siempre.
+--   todas       la lista de siempre;
+--   rinde       (1.9.5) todas juntas, la que más experiencia da por el tiempo que toma primero (el orden lo pone Pagina.lua).
 -- Orden: el grupo donde estás primero, luego los más cercanos (los segundos que midió «¿Qué quieres hacer?»,
 -- Hacer.lua) y, sin medida, los de tu continente; «Otras misiones» (sin zona sabida) al final.
 -- La zona sale de lo que ya existe: el encabezado de tu registro (lo que el juego te enseña) y, de los datos de Alfa,
 -- el área de la misión (AlfaDatos.Mision(q).area: mazmorra con AD.MazmorraDeArea, mapa con AD.MapaDeArea). Nada
 -- pesado: lo de cada misión se guarda la primera vez (solo con los datos ya cargados: nunca los carga), y entre una
 -- misión y otra la página respira (N.Respiro).
---   Zm.Modo() -> "zona" | "continente" | "todas"     Zm.PonerModo(v)
+--   Zm.Modo() -> "zona" | "continente" | "todas" | "rinde"     Zm.PonerModo(v)
 --   Zm.Agrupar(lista, modo) -> { { clave, nombre, misiones, aqui, mazmorra, todas }, ... }
 --   Zm.Plegado(clave) / Zm.Plegar(clave, si)          (cada grupo se pliega; se recuerda mientras juegas)
 --   Zm.Olvidar()                                       (para el banco: vuelve a leer cada misión)
@@ -31,7 +32,7 @@ M.MisionesZonas = Zm
 local type, pcall, ipairs, tonumber, select, sort, huge = type, pcall, ipairs, tonumber, select, table.sort, math.huge
 local format = string.format
 
-local MODOS = { zona = true, continente = true, todas = true }
+local MODOS = { zona = true, continente = true, todas = true, rinde = true }
 Zm.FABRICA = "zona"
 
 function Zm.Modo()
@@ -187,7 +188,7 @@ local function lejos() return M.Indice and tonumber(M.Indice.LEJOS) or huge end
 function Zm.Agrupar(lista, modo)
 	modo = MODOS[modo] and modo or Zm.Modo()
 	lista = lista or {}
-	if modo == "todas" or #lista == 0 then
+	if modo == "todas" or modo == "rinde" or #lista == 0 then
 		return { { clave = "todas", misiones = lista, todas = true } }
 	end
 	local cabs = encabezados()

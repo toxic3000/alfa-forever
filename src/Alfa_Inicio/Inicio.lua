@@ -151,7 +151,7 @@ local C = {
 		format = function(v) return M.Tiempo.Minutos(v) end, child = true, disabled = apagado("horaPlan"),
 		search = "tiempo, minutos, time, minutes" },
 	horaAuto = { kind = "toggle", key = "inicio.horaAuto", label = L["Pasar solo al siguiente paso"],
-		help = L["Cuando ya entregaste todo o cerraste tu zona, te dice qué sigue (la flecha la pones tú con «Llévame»)."],
+		help = L["Cuando ya entregaste todo o acabaste tu tanda, te dice qué sigue (la flecha la pones tú con «Llévame»)."],
 		child = true, disabled = apagado("horaPlan"), search = "siguiente, paso, plan, next, step" },
 	camino = { kind = "toggle", key = "inicio.camino", label = L["Camino al 60"],
 		help = L["Cuánto te falta para el 60 a tu ritmo, qué guías y mazmorras te tocan y cuánto avanzas cada día."],
@@ -2054,8 +2054,6 @@ local function valorHora()
 	return OTRO
 end
 
-local FUENTE = { diario = L["por tu diario"], guia = L["por tu guía"] }
-
 -- Un paso del plan en una tarjeta compacta.
 local function tarjetaDePaso(p, hecho)
 	local titulo, txt = TM.Textos(p)
@@ -2173,11 +2171,9 @@ local function nuevaHora(padre)
 		llenar(self.Pasos, lista)
 		K.Mostrar(self.Pasos, #lista > 0)
 		K.Mostrar(self.Ahora, false)
-		local nota = format(L["Tu plan para %s, con tus minutos de verdad."], TM.Minutos(plan.total))
-		if FUENTE[plan.fuente] then
-			nota = format(L["Tu plan para %s: unos %d min por misión, %s."], TM.Minutos(plan.total), floor(plan.ritmo + 0.5), FUENTE[plan.fuente])
-		end
-		K.Escribir(self.Pie.Texto, nota)
+		-- (1.9.5: la tanda del plan se piensa en el fondo; al llegar, ALFA_TANDA repinta con lo que trae)
+		N.Una("inicio.tanda", 0.5, function() if self:IsVisible() and not TM.Actual() then TM.Pensar(P.planHora) end end)
+		K.Escribir(self.Pie.Texto, format(L["Tu plan para %s, con el viaje incluido. Es un estimado."], TM.Minutos(plan.total)))
 		K.Mostrar(self.Pie, #lista > 0)
 		return false
 	end
@@ -2566,7 +2562,7 @@ end
 N.Escuchar("ALFA_MODULO", function(spec)
 	if type(spec) == "table" and type(spec.id) == "string" and spec.id ~= "inicio" and spec.id ~= "dia" then relayoutPronto() end
 end)
-for _, msg in ipairs({ "INICIO_DIARIO", "ALFA_REEMPLAZO", "ALFA_CURACION_ASISTENTE", "ALFA_PLAN", "INICIO_HORA",
+for _, msg in ipairs({ "INICIO_DIARIO", "ALFA_REEMPLAZO", "ALFA_CURACION_ASISTENTE", "ALFA_PLAN", "INICIO_HORA", "ALFA_TANDA",
 	"ALFA_ALENTRAR", "ALFA_DATOS_LISTOS", "ALFA_GUIA", "ALFA_GUIA_PASO", "ALFA_GUIA_FIN" }) do
 	N.Escuchar(msg, relayoutPronto)
 end
@@ -2636,6 +2632,7 @@ AlfaInicio.Comida = function() return M.Comida.Contar() end
 AlfaInicio.MejorCurar = function() return M.Comida.MejorCurar() end -- 1.8.2 (37): el botón de curarte
 AlfaInicio.TengoTiempo = function(minutos) return M.Tiempo.Armar(minutos) end
 AlfaInicio.Plan = function() return M.Tiempo.Actual() end
+AlfaInicio.TrasTanda = function() return M.Tiempo.TrasTanda() end -- (1.9.5: lo llama Alfa_Rutas/Tanda.lua al acabarla)
 AlfaInicio.Camino = function() P.AbrirCamino() end
 -- 1.3.8: para el Escritorio de Alfa (dos pantallas, Alfa_Bienvenida/EscritorioPaneles.lua):
 -- lo mismo que pinta Hoy, sin armar la página.
@@ -2648,6 +2645,12 @@ AlfaInicio.Jugado = function() return M.Jugado and M.Jugado.Datos() or nil end
 -- 1.4.3: «Para ti ahora», tu oro por hora y que Hoy se vuelva a acomodar (Lya lo pide al cambiar algo).
 AlfaInicio.ParaTi = function() return M.ParaTi and M.ParaTi.Tarjetas() or {} end
 AlfaInicio.OroPorHora = function() return P.OroPorHora() end
+-- 1.9.5 (7): lo que mira tu ruta para pasar por un comerciante (Alfa_Rutas/Mandados.lua); nil: no se sabe o apagaste ese aviso.
+AlfaInicio.Bolsas = function() -- -> lugares libres, los de tu aviso
+	local libres = M.Rec.AvisoBolsas() and M.Rec.Bolsas()
+	if libres then return libres, M.Rec.UmbralBolsas() end
+end
+AlfaInicio.Desgaste = function() return M.Rec.Desgaste() end -- -> % de la pieza más gastada, el de tu aviso, el urgente
 AlfaInicio.Repintar = function() if P.Relayout then P.Relayout() end end
 
 N.Comando("camino", function() P.AbrirCamino() end, L["tu camino al 60"], true)

@@ -2525,3 +2525,7 @@ M.EN["Tus guías van en tramos de 2 o 3 niveles, y en «Para ti» eliges cuánto
 M.EN["Vas por tu montura: desde el 39 te armo un solo viaje con todo lo que te toca, y tus ventas de la subasta ya cuentan."] = "You're after your mount: from 39 I build a single trip with everything you need, and your auction sales now count."
 M.EN["En Mis misiones te tengo lista una tanda: cuánta experiencia da de verdad y cuánto toma."] = "In My quests I have a batch ready for you: how much experience it really gives and how long it takes."
 M.EN["Reviso tu banco y te digo cuánto vale lo que no te hace falta."] = "I check your bank and tell you what the things you don't need are worth."
+-- 1.9.5
+M.EN["Dime cuánto tiempo tienes y te armo una tanda que cabe en ese rato, con el viaje y todo."] = "Tell me how much time you have and I'll build a batch that fits in it, travel and all."
+M.EN["En Mis misiones te marco la que más te rinde, contando lo que tardas en llegar."] = "In My quests I mark the one that's worth the most, counting how long it takes you to get there."
+M.EN["En los viajes largos te digo qué misiones te quedan de camino."] = "On long trips I tell you which quests are on your way."

@@ -447,7 +447,7 @@ local function armar(idx, ceder)
 						local x = M.Rinde.Completa(q, nil, { nivel = nivel, entregar = I.XPPara(e, nivel) }) -- (1.9.4)
 						local c = { qid = q, nivel = e.lvl, min = e.min, que = que, previas = previas, falta = falta,
 							gris = esGris, punto = punto, seg = I.Viaje(desde, punto), xp = x.total, entregar = x.entregar, enemigos = x.enemigos,
-							oro = I.Oro(e, false), esf = I.Esfuerzo(e), premio = premio, e = e,
+							oro = I.Oro(e, false), esf = x.seg, premio = premio, e = e,
 							lista = previas > 0 and previas <= Pt.PREVIAS_NIVEL and { d.previas[1], d.previas[2] } or nil }
 						cands[#cands + 1] = c
 						porId[q] = c
@@ -1002,11 +1002,13 @@ function Pt.RitmoBajo()
 end
 
 -- Lo que te conviene en su lugar: la mazmorra si ahí te rinde más de verdad; si no, lo primero de «Subir de nivel».
-function Pt.MejorQue(base)
+-- 1.9.5 (8): entre las dos va la tanda completa (Pt.RevisarRitmo). soloMedido: nada más la mazmorra.
+function Pt.MejorQue(base, soloMedido)
 	local act, r = N.SuHora.Mejor("xp", true)
 	if act == "mazmorra" and Pt.Modo() ~= "tranquilo" and r.xpHora >= base * Pt.BAJO_MEJOR then
 		for _, f in ipairs(Pt.Lista("oro") or NADA) do if f.tipo == "mazmorra" then return f end end
 	end
+	if soloMedido then return nil end
 	local sigo = M.Seguida and M.Seguida.Actual and M.Seguida.Actual()
 	for _, f in ipairs(Pt.Lista("nivel") or NADA) do
 		if (f.irA or f.qid) ~= sigo then return f end
@@ -1024,24 +1026,53 @@ function Pt.UnaAlDia(titulo, texto, id, boton)
 	return true
 end
 
+-- La propuesta: en la línea del recuadro si está a la vista; si no, el aviso único del día.
+local function proponer(titulo, texto, boton, fn, vale, clave)
+	dichoRitmo = ahora()
+	if M.Lineas and M.Lineas.ALaVista("ritmo") then
+		M.Lineas.Poner("ritmo", { tono = "acento", icono = "ic-descubrir", titulo = titulo, texto = texto, clave = clave,
+			uno = { boton, function() M.Lineas.Quitar("ritmo") fn() end } }, vale, 900)
+		return true
+	end
+	return Pt.UnaAlDia(titulo, texto, "rutas.ritmo", { texto = boton, alClic = fn })
+end
+
+-- 1.9.5 (8): la tanda en marcha va a menos de la mitad de lo que se calculó. Se dice lo medido, no que otra dará más.
+local function tandaLenta()
+	local va = not enCombate() and not N.SiJuego(rawget(_G, "IsInInstance")) and M.Tanda.Lenta()
+	if not va then return false end
+	local id = va.id
+	local function vale()
+		local x = M.Prometido.Va()
+		return x ~= nil and x.id == id and M.Tanda.Lenta() ~= nil
+	end
+	return proponer(format(L["Llevas %s y tu tanda va en lo que calculé para %s"], M.Minutos(va.s), M.Minutos(va.hecho)),
+		(va.porque and va.porque .. " " or "") .. L["Si quieres, te armo otra en otra zona."], L["Otra tanda"], M.Tanda.Otra, vale, "ritmo:" .. tostring(id))
+end
+
 function Pt.RevisarRitmo()
-	if ahora() - dichoRitmo < Pt.BAJO_CADA or (M.Hacer and M.Hacer._.ruta()) then return false end
+	if ahora() - dichoRitmo < Pt.BAJO_CADA then return false end
+	if M.Hacer and M.Hacer._.ruta() then return tandaLenta() end
 	local va, base = Pt.RitmoBajo()
 	if not va then return false end
 	if Pt.Estado() ~= "listo" then Pt.Pedir() return false end -- (en el siguiente rato ya está)
-	local f = Pt.MejorQue(base)
-	if not f then return false end
-	dichoRitmo = ahora()
+	local f = Pt.MejorQue(base, true)
+	local tanda = not f and M.Tanda.Puede()
+	local e = tanda and M.Tanda.Estado()
+	if e and e.estado == "pensando" then M.Tanda.Pedir() return false end -- (se arma en el fondo: en el siguiente rato ya está)
+	if not (e and e.estado == "lista") then
+		tanda, f = false, f or Pt.MejorQue(base)
+		if not f then return false end
+	end
 	local function redondo(n) return N.Numero(floor(n / 50 + 0.5) * 50) end
 	local titulo = format(L["Vas a %s XP/h; lo tuyo son %s"], redondo(va), redondo(base))
-	local texto = format(L["Te rinde más: %s"], Pt.Resumen(f))
-	local function ir() Pt.IrDe(f, "ritmo") end
-	if M.Lineas and M.Lineas.ALaVista() then
-		M.Lineas.Poner("ritmo", { tono = "acento", icono = "ic-descubrir", titulo = titulo, texto = texto,
-			uno = { L["Ir"], function() M.Lineas.Quitar("ritmo") ir() end } }, function() return visible(f) end, 900)
-		return true
+	local function sinRuta() return not M.Hacer._.ruta() end
+	if tanda then
+		return proponer(titulo, format(L["Prueba una tanda: %s en %s, unos %s."], M.Plural(e.res.n, L["%d misión"], L["%d misiones"]),
+			M.Zona(e.res.mapa) or L["tu zona"], M.Minutos(e.res.seg)), L["Empezar"], M.Tanda.Empezar, sinRuta)
 	end
-	return Pt.UnaAlDia(titulo, texto, "rutas.ritmo", { texto = L["Ir"], alClic = ir })
+	return proponer(titulo, format(L["Te rinde más: %s"], Pt.Resumen(f)), L["Ir"], function() Pt.IrDe(f, "ritmo") end,
+		function() return sinRuta() and visible(f) end)
 end
 function Pt.OlvidarRitmo() dichoRitmo = -1e9 end -- (el banco)
 N.Escuchar("ALFA_SU_HORA", function() N.Intentar("rutas.ritmo", Pt.RevisarRitmo) end)

@@ -7,7 +7,7 @@
 --   M2  un clic: se arma y se empieza sola; mientras, lo dice
 --   M3  en marcha dice en qué parada vas, sin otra oferta igual
 --   M4  ya pensada, sale con su zona, su experiencia y su tiempo, y el riesgo en su globo
---   M5  con algo listo, «Entregar lo listo» primero; «Misiones cerca» siempre una sola vez
+--   M5  con algo listo, «Entregar lo listo» primero y la tanda debajo (1.9.5); «Misiones cerca» siempre una sola vez
 --   M6  en el nivel más alto o adentro, «Misiones cerca» como antes
 dofile("tools/banco/ruta170.lua")
 R170.nivel = 37
@@ -98,7 +98,8 @@ PASO("M5: lo listo va primero", function()
   T.Cuadros(function() return ui.barra:IsShown() end, 10, 30)
   local a = Ru.AccionPagina()
   REVISA(a.titulo:find("lista para entregar", 1, true) and a.accion.texto == "Entregar lo listo", "con una lista no va primero entregarla: " .. a.titulo .. " / " .. a.accion.texto)
-  REVISA(ui.barra:IsShown() and not ui.linea:IsShown(), "con una lista sigue la línea de la tanda")
+  -- (1.9.5: la tanda y su rato ya no se esconden por tener algo listo: van en su línea, debajo de esa tarjeta)
+  REVISA(ui.barra:IsShown() and ui.linea:IsShown() and ui.linea.Rato:IsShown(), "con una lista se pierde la línea de la tanda")
   REVISA(cuantasCerca() == 1, "«Misiones cerca» sale " .. cuantasCerca() .. " veces")
 end)
 

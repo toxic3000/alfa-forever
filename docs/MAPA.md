@@ -47,7 +47,7 @@ lo de «Si pasa esto, mira aquí» vive en `tools/mapa.py`). `tools/prueba.py` r
 
 ## Los módulos
 
-### `src/Alfa_Bienvenida/` — 30 archivos. 17.960 líneas
+### `src/Alfa_Bienvenida/` — 30 archivos. 17.976 líneas
 Pruebas que lo usan (69): `prueba_183_ruido_ajustes.lua`, `prueba_184_memoria.lua`, `prueba_189_tecla_abrir.lua`, `prueba_190_salto.lua`, `prueba_191_hueco_nucleo_ajustes.lua`, `prueba_191_hueco_nucleo_escritorio.lua`, `prueba_191_paginas_reposo.lua`, `prueba_191_ventana.lua` y más
 
 - `Acomodar.lua` — acomodar la pantalla (1.3.1; 1.4.0: todo se mueve)
@@ -393,8 +393,8 @@ Pruebas que lo usan (53): `prueba_184_botin_zona.lua`, `prueba_184_enciclopedia.
 
 - `Idioma.lua` — el idioma de Alfa, aunque el juego esté en otro
 
-### `src/Alfa_Inicio/` — 23 archivos. 12.616 líneas
-Pruebas que lo usan (64): `prueba_190_salto.lua`, `prueba_191_avance_oro.lua`, `prueba_191_hueco_nucleo_clase.lua`, `prueba_191_paginas_cortas.lua`, `prueba_191_rev_paginas.lua`, `prueba_194_banco_oro.lua`, `prueba_194_dia40.lua`, `prueba_194_oro_subasta.lua` y más
+### `src/Alfa_Inicio/` — 23 archivos. 12.568 líneas
+Pruebas que lo usan (64): `prueba_191_avance_oro.lua`, `prueba_191_hueco_nucleo_clase.lua`, `prueba_191_paginas_cortas.lua`, `prueba_191_rev_paginas.lua`, `prueba_194_banco_oro.lua`, `prueba_194_dia40.lua`, `prueba_194_oro_subasta.lua`, `prueba_195_tanda_rato.lua` y más
 
 - `Acomodo.lua` — cómo se acomoda Hoy (1.3.9)
 - `Armas.lua` — tus armas (1.5.7, C2)
@@ -420,7 +420,7 @@ Pruebas que lo usan (64): `prueba_190_salto.lua`, `prueba_191_avance_oro.lua`, `
 - `Textos.lua` — textos en inglés El español es el idioma principal: aquí solo va su traducción al inglés, para los clientes que no son esMX ni esES (N.Textos)
 - `Tiempo.lua` — «¿Cuánto tiempo tienes?», el plan de tu rato de juego -- 1.2.9
 
-### `src/Alfa_Lya/` — 49 archivos. 17.382 líneas
+### `src/Alfa_Lya/` — 49 archivos. 17.392 líneas
 Pruebas que lo usan (77): `prueba_190_dia_largo.lua`, `prueba_190_salto.lua`, `prueba_191_arreglo_resto.lua`, `prueba_191_cubre_datos.lua`, `prueba_191_hueco_nucleo_ajustes.lua`, `prueba_191_hueco_nucleo_lya.lua`, `prueba_botones.lua`, `prueba_letras.lua` y más
 
 - `Ahora.lua` — Lya según el momento (1.2.9)
@@ -631,7 +631,7 @@ Pruebas que lo usan (87): `prueba_191_arreglo_resto.lua`, `prueba_191_cubre_mund
 - `Ventana.lua` — la ventana del mapa continuo
 - `VueloCerca.lua` — «Aquí cerca hay un vuelo que no conoces» 1.4.0 (diario, 99)
 
-### `src/Alfa_Nucleo/` — 67 archivos. 44.264 líneas
+### `src/Alfa_Nucleo/` — 67 archivos. 44.265 líneas
 Pruebas que lo usan (1): `prueba_121.lua`
 
 - `Aprende.lua` — Alfa aprende Forever (1.4.7): quién da y recibe cada misión, dónde están los PNJ y qué sueltan
@@ -756,11 +756,13 @@ Pruebas que lo usan (37): `prueba_170_vuelta_oro.lua`, `prueba_182_carga_medida.
 
 - `BaseAlfa.lua` — los puntos de la base de nodos propia (1.4.7; 1.5.0 a pedido)
 
-### `src/Alfa_Rutas/` — 111 archivos. 57.482 líneas
+### `src/Alfa_Rutas/` — 115 archivos. 59.356 líneas
 Pruebas que lo usan (170): `prueba_194_dia40.lua`, `prueba_194_mis_misiones_tanda.lua`, `prueba_194_oro_subasta.lua`, `prueba_194_sondas.lua`, `prueba_botones.lua`, `prueba_humedales.lua`, `prueba_letras.lua`, `prueba_rutas.lua` y más
 
 - `Ajustar.lua` — «Tu ruta» se acomoda sola (1.7.0, R3 y R4)
+- `Alarga.lua` — «Este paso se alarga» (1.9.5, punto 6)
 - `AlDia.lua` — una guía de nivel sigue al jugador 1.5.6 (G2) «Ponerte al día»; 1.5.9b: ya no se pregunta, va sola
+- `AlLado.lua` — sigue una misión y haz las de al lado (1.9.5, punto 2)
 - `AlSubir.lua` — las misiones que se abren al subir de nivel (1.4.2)
 - `Asistente.lua` — el asistente "¿Qué quieres hacer?"
 - `Banda.lua` — la banda de color de los títulos 1.4.0 (70)
@@ -784,6 +786,7 @@ Pruebas que lo usan (170): `prueba_194_dia40.lua`, `prueba_194_mis_misiones_tand
 - `Conseguir.lua` — «Un plan para conseguir…» 1.4.3, pedido de Toxic: «Que se hagan planes más personalizados, tipo "quiero conseguir 40 lingotes". Que si el paso 1 es…
 - `Contrato.lua` — lo que esta área ofrece a las demás
 - `Datos.lua` — lo que Rutas lee de los datos de Alfa y del juego (1.5.0, oleada 3)
+- `DeCamino.lua` — lo que queda de camino en un viaje largo (1.9.5, punto 3)
 - `DeDonde.lua` — «¿De dónde sale?» de lo que una misión te pide juntar 1.4.9 (R21)
 - `Dia40.lua` — el día del 40 en un solo viaje (1.9.4)
 - `Diario.lua` — tu registro casi lleno 1.3.9 (27)
@@ -812,6 +815,7 @@ Pruebas que lo usan (170): `prueba_194_dia40.lua`, `prueba_194_mis_misiones_tand
 - `Ligero.lua` — lo que se sabe sin armar el índice 1.3.2
 - `Lineas.lua` — avisos que ahora son UNA línea del recuadro (1.8.5, frente «recuadro»)
 - `ListaAviso.lua` — «¡Lista para entregar!», tu misión terminada con la flecha a un clic (1.4.2)
+- `Mandados.lua` — vender, reparar y entrenar, cuando de verdad hace falta (1.9.5, punto 7)
 - `Maneras.lua` — la mejor manera de conseguir cada cosa (1.5.9)
 - `MapaGrupo.lua` — el mapa de misiones de tu grupo 1.3.0
 - `MetasMapa.lua` — las otras metas del paso de ahora en el mapa (1.5.5)

@@ -298,27 +298,8 @@ end)
 -- 5. El paso de tu zona, con su nombre
 ---------------------------------------------------------------------------
 
-step("Tiempo: «Cierra misiones de %s» y «Llévame» desde otra zona", function()
-  local TM = I.Tiempo
-  local llamadas = {}
-  local zona = "Durotar"
-  con(_G, { AlfaRuta = { Liberar = function(f) llamadas[#llamadas + 1] = tostring(f) end, Listas = function() return 0 end },
-    GetRealZoneText = function() return zona end, GetZoneText = function() return zona end }, function()
-    local p = { tipo = "zona", n = 2, zona = "Durotar" }
-    local titulo = TM.Textos(p)
-    check(titulo == "Cierra misiones de Durotar", "el paso no dice su zona: " .. tostring(titulo))
-    check(TM.Textos({ tipo = "zona", n = 2 }) == "Cierra misiones de esta zona", "un plan viejo sin zona cambió su texto")
-    avisos = {}
-    zona = "Orgrimmar"
-    TM.Ir(p)
-    check(#llamadas == 0, "desde otra zona «Llévame» armó las misiones de la zona equivocada")
-    local a = avisos[#avisos]
-    check(a and a.titulo == "Vuelve a Durotar", "desde otra zona no avisó que hay que volver: " .. tostring(a and a.titulo))
-    zona = "Durotar"
-    TM.Ir(p)
-    check(llamadas[1] == "zona", "en su zona «Llévame» no armó sus misiones")
-  end)
-end)
+-- (1.9.5: el paso «Cierra misiones de <zona>» ya no existe: las misiones del plan son la tanda, que te lleva desde
+-- donde estés. Lo cuidan prueba_195_tanda_rato.lua y prueba_129_inicio.lua.)
 
 ---------------------------------------------------------------------------
 -- 6. «Qué vender»: lo barato primero

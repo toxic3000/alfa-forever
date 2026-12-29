@@ -107,7 +107,7 @@ local function candidatas(ctx, modo, quitar, idx, ceder, cuantas)
 			local pts = puntosDe(ctx, e)
 			if pts then
 				local d = pts.dador or ctx.pos
-				local t = I.Viaje(ctx.pos, d) + I.Viaje(d, pts.fin) + 60 + 25 * (e.nobj or 0)
+				local t = I.Viaje(ctx.pos, d) + I.Viaje(d, pts.fin) + M.Rinde.Segundos(e.nobj)
 				local v = valor(e, modo, nivel, false)
 				if v > 0 then pre[#pre + 1] = { e = e, s = v / (t + 30), dador = pts.dador, fin = pts.fin } end
 			end

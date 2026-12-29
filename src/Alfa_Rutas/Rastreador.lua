@@ -268,7 +268,9 @@ local USO = "recuadro"
 Rs.USO_CLAVES = { "cerrar", "abrir", "menu", "plegar", "detalle", "omitir", "leerAvance", "renglon", "mostrarMas",
 	"ahoraNo", "cadenaSola", "boton.objeto", "boton.blanco", "boton.piedra", "boton.raro",
 	-- 1.7.9 (30, 31, 37): lo que se ofrece al entregar y si se toma; elegir misión desde un menú
-	"cadenaOfrecida", "cadenaTomada", "cadenaSinDatos", "cercanaOfrecida", "cercanaTomada", "misionMenu" }
+	"cadenaOfrecida", "cadenaTomada", "cadenaSinDatos", "cercanaOfrecida", "cercanaTomada", "misionMenu",
+	-- 1.9.5 (2, 6): lo de al lado de la misión que sigues, y el paso que se alarga (AlLado.lua, Alarga.lua)
+	"alLadoOfrecida", "alLadoTomada", "alLadoAvance", "alargaOfrecida", "alargaLugar", "alargaMision" }
 local usoSembrado = false
 function Rs.Uso(clave)
 	local U = N.Uso
@@ -1578,7 +1580,8 @@ end
 local function pintarCerca(cx, x, y, ancho, tope, conTitulo)
 	local lista = {}
 	-- 1.5.9: su interruptor (behavior.whileHere) no hacía nada
-	for _, c in ipairs(N.Ajuste("behavior.whileHere") ~= false and Gu.Cerca() or {}) do
+	-- (1.9.5: lo que ya dice la línea de abajo, «Aquí también», no se repite aquí)
+	for _, c in ipairs(N.Ajuste("behavior.whileHere") ~= false and M.Lineas.Ahora() ~= "alLado" and Gu.Cerca() or {}) do
 		if not Rs.cercaFuera[(c.mision or 0) .. ":" .. (c.paso or 0)] then lista[#lista + 1] = c end
 	end
 	local n = 0
@@ -2384,7 +2387,7 @@ local function construir()
 		-- (1.7.0: la X de una sugerencia que traía «Ahora no» hace eso: vuelve si hay algo nuevo)
 		local d = b.alfaDatos
 		if d and b.alfaCerrar and b.alfaCerrar ~= d.cerrar then return L["Ahora no"], L["Te lo vuelvo a decir si hay algo nuevo."] end
-		return L["Cerrar"], L["No te lo vuelvo a sugerir en esta sesión."]
+		return L["Cerrar"], L["No te lo vuelvo a sugerir en 3 horas."]
 	end })
 	b.Cerrar:RegisterForClicks("LeftButtonUp", "RightButtonUp")
 	b.Cerrar:SetPoint("TOPRIGHT", b, "TOPRIGHT", -5, -5)
@@ -2788,105 +2791,77 @@ local function aviso(v, live)
 	-- 1.2.9: lo que sigue es de élite o alguien de tu grupo no tiene una
 	-- misión tuya (Grupo.lua); en modo foco, eso espera.
 	-- 1.3.8: las sugerencias de aquí abajo traen su X (Rs.Sugerencia): cerrada,
-	-- no vuelve en la sesión y sale la siguiente.
+	-- no vuelve en 3 horas (1.9.5: Ln.CALLA, Lineas.lua) y sale la siguiente.
 	do
 		local d = preguntaGrupo(v, live)
 		if d then return d end
 	end
+	-- 1.9.5 (9): lo demás, una línea: cuál gana, dónde sale y cuántas veces lo dice Ln.REGLA (Lineas.lua).
+	return M.Lineas.Elegir({ v = v, live = live, ruta = enRuta() and true or false, mision = Rs.EsMision(Gu.Actual()), pelea = enPelea() })
+end
+
+-- Lo que se sabe al mirar, cada cosa en su clase (el orden no es este: es el de Ln.REGLA).
+do
+	local Ln = M.Lineas
 	-- 1.7.7 (mejora 2): entregaste la misión que elegiste y abre otra: una línea dice cuál sigue. Si la tomas, la
 	-- flecha la sigue sola (Seguida.lua); Alfa nunca la toma por ti.
-	do
+	Ln.Fuente("historia", function()
 		local Se = M.Seguida
-		local c = Se and Se.Cadena and Se.Cadena()
-		if c and not Se.Actual() and c.siguientes[1] then
-			local d = Rs.Sugerencia({ tono = "acento", icono = "ic-huella", clave = "cadena:" .. c.de,
-				titulo = format(L["La historia sigue: %s"], M.Citar(M.TituloMision(c.siguientes[1]))),
-				texto = L["Tómala y la flecha la sigue sola."] })
-			if d then return d end
-		end
-		-- 1.7.9 (30): sin historia, la más cercana de tu registro, con «Seguirla» (tu clic; nada se toma solo).
-		local cc = Se and Se.Cercana and Se.Cercana()
-		if cc and not Se.Actual() then
-			local d = Rs.Sugerencia({ tono = "acento", icono = "ic-flecha", clave = "cercana:" .. cc.de .. ":" .. cc.qid,
-				titulo = Se.TextoCercana(cc), uno = { L["Seguirla"], function() Se.SeguirCercana() end } })
-			if d then return d end
-		end
-	end
-	-- 1.7.0: mientras haces «Tu ruta», solo lo que de verdad te ahorra tiempo en ella (Ajustar.lua:
-	-- «Tomaste X: +3 min · Sumar»); lo demás espera a que acabes.
-	local Vt = M.Vuelta
-	if enRuta() then
+		local c = Se.Cadena()
+		if not c or Se.Actual() or not c.siguientes[1] then return nil end
+		return { tono = "acento", icono = "ic-huella", clave = "cadena:" .. c.de,
+			titulo = format(L["La historia sigue: %s"], M.Citar(M.TituloMision(c.siguientes[1]))),
+			texto = L["Tómala y la flecha la sigue sola."] }
+	end)
+	-- 1.7.9 (30): sin historia, la más cercana de tu registro, con «Seguirla» (tu clic; nada se toma solo).
+	Ln.Fuente("cercana", function()
+		local Se = M.Seguida
+		local cc = Se.Cercana()
+		if not cc or Se.Actual() then return nil end
+		return { tono = "acento", icono = "ic-flecha", clave = "cercana:" .. cc.de .. ":" .. cc.qid,
+			titulo = Se.TextoCercana(cc), uno = { L["Seguirla"], function() Se.SeguirCercana() end } }
+	end)
+	-- 1.7.0: mientras haces «Tu ruta», lo que de verdad te ahorra tiempo en ella (Ajustar.lua: «Tomaste X: +3 min · Sumar»).
+	Ln.Fuente("oferta", function()
 		local o = M.Hacer.Oferta and M.Hacer.Oferta()
-		return o and Rs.Sugerencia({ tono = "exito", icono = o.icono, clave = o.clave, titulo = o.texto,
-			uno = { o.si, o.alSi }, cerrar = o.alNo }) or Rs.AvisoJuntar()
-	end
-	if not (M.Foco and M.Foco.Activo()) then
-		local d = Rs.Sugerencia(M.Grupo and M.Grupo.Aviso(v, live))
-		if d then return d end
-	end
-	-- 1.8.5: lo que antes iba a la campanita y ahora es una línea de aquí (Lineas.lua). Lo urgente (dos caídas en el
-	-- mismo paso) va primero; la misión lista, el registro lleno y las misiones nuevas, después de lo que pide tu guía.
-	do
-		local Ln = M.Lineas
-		local d = Ln and Ln.Siguiente(true)
-		if d then return d end
-	end
-	-- 1.8.2 (38): tu camino pasa por donde caíste 2 veces o más esta semana (también siguiendo una misión).
-	do
-		local d = Rs.Sugerencia(Rs.AvisoCaidas())
-		if d then return d end
-	end
+		return o and { tono = "exito", icono = o.icono, clave = o.clave, titulo = o.texto, uno = { o.si, o.alSi }, cerrar = o.alNo } or nil
+	end)
+	-- 1.2.9: lo que sigue es de élite o alguien de tu grupo no tiene una misión tuya; en modo foco, eso espera.
+	Ln.Fuente("grupo", function(cx)
+		if M.Foco and M.Foco.Activo() then return nil end
+		return M.Grupo and M.Grupo.Aviso(cx.v, cx.live) or nil
+	end)
+	-- 1.8.2 (38): tu camino pasa por donde caíste 2 veces o más esta semana.
+	Ln.Fuente("caidas", function() return Rs.AvisoCaidas() end)
 	-- 1.8.2 (9): «Ponle una tecla a este botón» (una vez; con una tecla libre).
-	do
-		local d = Rs.Sugerencia(Rs.AvisoTecla())
-		if d then return d end
-	end
-	-- 1.8.3 (18): lo que juntas a 1 minuto o menos de tu camino (también siguiendo una misión: ahí se pierde más oro)
-	do
-		local d = Rs.AvisoJuntar()
-		if d then return d end
-	end
-	-- 1.7.1: elegiste una misión: lo demás que hay por hacer espera a que la entregues.
-	if Rs.EsMision(Gu.Actual()) then
-		local Ln = M.Lineas
-		return Ln and Ln.Siguiente() or nil -- (1.8.5: salvo lo tuyo de misiones: lista, registro lleno)
-	end
-	-- 1.4.0: la guía va atrás de tu nivel (MiNivel.lua, 26) y, en una guía de
-	-- oficio, lo que te falta para el tramo (Comprar.lua, 31).
-	do
-		-- (1.5.9b: una guía que te sigue ya va con tu nivel: nada que avisar)
-		local d = Rs.Sugerencia(M.MiNivel and not teSigue(Gu.Actual()) and M.MiNivel.Aviso(v, live) or nil)
-		if d then return d end
-		d = Rs.Sugerencia(M.Comprar and M.Comprar.Aviso(v, live) or nil)
-		if d then return d end
-	end
+	Ln.Fuente("tecla", function() return Rs.AvisoTecla() end)
+	-- 1.8.3 (18): lo que juntas a 1 minuto o menos de tu camino.
+	Ln.Fuente("juntar", function() return Rs.AvisoJuntar() end)
+	-- 1.4.0: la guía va atrás de tu nivel (MiNivel.lua, 26; una guía que te sigue ya va con él).
+	Ln.Fuente("minivel", function(cx) return M.MiNivel and not teSigue(Gu.Actual()) and M.MiNivel.Aviso(cx.v, cx.live) or nil end)
+	-- 1.4.0: en una guía de oficio, lo que te falta para el tramo (Comprar.lua, 31) y «Comprar lo que falta».
+	Ln.Fuente("comprar", function(cx) return M.Comprar and M.Comprar.Aviso(cx.v, cx.live) or nil end)
+	Ln.Fuente("oficios", function(cx) return M.OficiosComprar and M.OficiosComprar.Aviso(cx.v, cx.live) or nil end)
 	-- 1.2.8: con 2 o más misiones listas, ofrecer la vuelta a entregar.
-	local d = Rs.Sugerencia(Vt and Vt.Aviso() or nil)
-	if d then return d end
-	-- 1.4.0 (plan 31): en el paso de materiales de una guía de oficio, «Comprar lo que falta».
-	d = Rs.Sugerencia(M.OficiosComprar and M.OficiosComprar.Aviso(v, live) or nil)
-	if d then return d end
-	-- 1.3.8: tu camino pasa por una zona peligrosa (Peligro.lua) y un vuelo
-	-- que te ahorra camino (Grifo.lua).
-	d = Rs.Sugerencia(M.Peligro and M.Peligro.AvisoCamino and M.Peligro.AvisoCamino() or nil)
-	if d then d.ahora = true return d end
-	-- (1.5.9b: si el viaje ya dice «Vuela a…», no se propone lo mismo)
-	d = Rs.Sugerencia(M.Grifo and not Rs.ComoLlego() and M.Grifo.Aviso() or nil)
-	if d then return d end
+	Ln.Fuente("vuelta", function() return M.Vuelta and M.Vuelta.Aviso() or nil end)
+	-- 1.3.8: tu camino pasa por una zona peligrosa (Peligro.lua) y un vuelo que te ahorra camino (Grifo.lua; 1.5.9b: si
+	-- el viaje ya dice «Vuela a…», no se propone lo mismo).
+	Ln.Fuente("peligro", function()
+		local d = M.Peligro and M.Peligro.AvisoCamino and M.Peligro.AvisoCamino() or nil
+		if d then d.ahora = true end
+		return d
+	end)
+	Ln.Fuente("grifo", function() return M.Grifo and not Rs.ComoLlego() and M.Grifo.Aviso() or nil end)
 	-- 1.2.9: un paso de nivel, claro: lo que falta y dónde rinde más (Nivel.lua).
-	d = Rs.Sugerencia(M.Nivel and M.Nivel.Aviso(v, live) or nil)
-	if d then d.ahora = true return d end
+	Ln.Fuente("nivel", function(cx)
+		local d = M.Nivel and M.Nivel.Aviso(cx.v, cx.live) or nil
+		if d then d.ahora = true end
+		return d
+	end)
 	-- 1.3.7: dentro de una mazmorra, su siguiente jefe y lo que te falta ahí (111).
-	d = Rs.Sugerencia(Rs.AvisoMazmorra())
-	if d then return d end
-	-- 1.8.5: misión lista, registro lleno, misiones nuevas, lo que sigue de la cadena (Lineas.lua)
-	do
-		local Ln = M.Lineas
-		d = Ln and Ln.Siguiente()
-		if d then return d end
-	end
+	Ln.Fuente("mazmorra", function() return Rs.AvisoMazmorra() end)
 	-- 1.8.2 (6): sin paso cerca (o la guía se acabó), lo mejor de «Para ti», en la misma línea de siempre.
-	return Rs.Sugerencia(Rs.AvisoParaTi(v, live)) or nil
+	Ln.Fuente("parati", function(cx) return Rs.AvisoParaTi(cx.v, cx.live) end)
 end
 
 -- 1.8.3 (18): «+1 min: Hierro · Sumar» (Alfa_Recoleccion/EnElCamino.lua: solo con un oficio de recolección y a 1 min o
@@ -2896,7 +2871,7 @@ function Rs.AvisoJuntar()
 	if type(Rc) ~= "table" or type(Rc.EnElCamino) ~= "function" then return nil end
 	local ok, o = pcall(Rc.EnElCamino)
 	if not ok or type(o) ~= "table" then return nil end
-	return Rs.Sugerencia({ tono = "exito", icono = o.icono, clave = o.clave, titulo = o.texto, uno = { o.si, o.alSi }, cerrar = o.alNo })
+	return { tono = "exito", icono = o.icono, clave = o.clave, titulo = o.texto, uno = { o.si, o.alSi }, cerrar = o.alNo }
 end
 
 -- 1.8.2 (9): una línea con una tecla libre para el botón del paso que más explica la fila (Comodidades/Botones.lua
@@ -2953,20 +2928,18 @@ function Rs.AvisoParaTi(v, live)
 		uno = { L["Ir"], function() Pt.IrDe(f, "recuadro") end } }
 end
 
--- 1.3.8: una sugerencia del rastreador con su X. La que trae su propio
--- d.cerrar (RutaGrupo, Grifo, Peligro) decide sola; a las demás, la X las
--- calla en la sesión por su clave (d.clave, o el texto de su primer botón,
--- o su título). -> d | false (cerrada: pasa a la siguiente) | nil
-local calladas = {}
+-- 1.3.8: una pregunta del rastreador con su X. La que trae su propio d.cerrar decide sola; a las demás, la X las calla
+-- un buen rato por su clave (d.clave, o el texto de su primer botón, o su título; 1.9.5: la misma memoria de la línea de
+-- abajo, Lineas.lua). -> d | false (cerrada: pasa a la siguiente) | nil
 function Rs.Sugerencia(d)
 	if type(d) ~= "table" then return nil end
 	if d.cerrar ~= nil then return d end
 	local clave = d.clave or (type(d.uno) == "table" and d.uno[1]) or d.titulo
-	if clave and calladas[clave] then return false end
-	d.cerrar = function() if clave then calladas[clave] = true end end
+	if M.Lineas.Cerrada(clave) then return false end
+	d.cerrar = function() M.Lineas.Callar(nil, clave) end
 	return d
 end
-function Rs.OlvidarCerradas() calladas = {} end -- (para el banco)
+function Rs.OlvidarCerradas() M.Lineas.OlvidarCerradas() end -- (para el banco)
 
 -- 1.8.2 (38): «Aquí caíste 3 veces», una línea (Alfa_Mundo/Rastro.lua decide si el camino pasa por ahí; la X la calla
 -- en la sesión para ese lugar).
@@ -4855,6 +4828,7 @@ end)
 N.Evento("PLAYER_REGEN_DISABLED", function()
 	local b = ui.aviso
 	if b then b.Cerrar:EnableMouse(false) b:EnableMouse(false) end
+	if b and b:IsShown() and b.alfaFina then luego() end -- (1.9.5: en la pelea, la línea de abajo se guarda)
 	local t = ui.fin
 	if t then t.Cerrar:EnableMouse(false) t:EnableMouse(false) end
 end)

@@ -105,10 +105,12 @@ end
 function T.Esperar(listo, segundos)
 	if listo() then return true end
 	if not actual or co_running() ~= actual.co then return false end
-	local hasta = (GetTime and GetTime() or 0) + (segundos or 0)
+	local yo, hasta = actual, (GetTime and GetTime() or 0) + (segundos or 0)
 	while not listo() do
 		if (GetTime and GetTime() or 0) >= hasta then return false end
+		yo.espera = true -- (1.9.5: su cuadro es de la que sigue)
 		co_yield()
+		yo.espera = nil
 	end
 	return true
 end
@@ -161,7 +163,13 @@ local function pedazo()
 			return alFinal(t, t.fin, r.ok and r.res or nil, not r.ok and r.res or nil)
 		end
 	end
-	for clave, t in pairs(tareas) do
+	-- 1.9.5: la que solo espera (T.Esperar) cede su cuadro a otra. Antes se lo quedaba, y «De camino», que piensa sola en
+	-- cada viaje, dejaba paradas hasta 8 s las que pide el jugador («Armar un plan», «¿Qué quieres hacer?»).
+	local ya
+	while true do
+		local clave, t
+		for c, x in pairs(tareas) do if not (ya and ya[x]) then clave, t = c, x break end end
+		if not t then return end
 		local Tr = tarea()
 		local lo = conPrisa and CON_PRISA or PRESUPUESTO
 		limite = Tr and Tr.Limite and Tr.Limite(lo, MINIMO) or lo
@@ -175,7 +183,9 @@ local function pedazo()
 		actual = nil
 		if co_status(t.co) == "dead" then acabo(clave, t, ok, res) end
 		if Tr then Tr.Cerrar(tt, t.nombre) end
-		return -- una tarea por cuadro: el presupuesto es de todas
+		if not t.espera then return end -- una tarea por cuadro: el presupuesto es de todas
+		ya = ya or {}
+		ya[t] = true
 	end
 end
 

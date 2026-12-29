@@ -218,7 +218,8 @@ PASO("V6: tocas «Ir» en «Te rinde más…» y la línea se va", function()
     Sh.Tic()
   end
   Pt.Pedir() R170.Correr(listo)
-  if not Ln.Hay("ritmo") then Pt.RevisarRitmo() end
+  -- (1.9.5: ofrece la tanda completa, que se arma en el fondo, con «Empezar»: sale en el rato siguiente)
+  R170.Cuadros(function() if not Ln.Hay("ritmo") then Pt.RevisarRitmo() end return Ln.Hay("ritmo") end, 120, 1)
   local d
   while true do d = Ln.Siguiente() if not d or d.clave == "ritmo" then break end Ln.Quitar(d.clave) end
   if REVISA(d, "a la mitad de tu ritmo no propone nada") then
@@ -229,9 +230,9 @@ PASO("V6: tocas «Ir» en «Te rinde más…» y la línea se va", function()
       for _, h in ipairs({ f:GetChildren() }) do buscar(h) end
     end
     buscar(R170.Recuadro())
-    if REVISA(boton, "la línea no trae su botón «Ir»") then FIRE(boton, "OnClick", "LeftButton") end
+    if REVISA(boton, "la línea no trae su botón") then FIRE(boton, "OnClick", "LeftButton") end
     RUN_TIMERS(3) R170.Correr() RUN_TIMERS(3)
-    REVISA(not Ln.Hay("ritmo"), "ya le diste «Ir» y «" .. d.titulo .. "» sigue en el recuadro")
+    REVISA(not Ln.Hay("ritmo"), "ya le diste a su botón y «" .. d.titulo .. "» sigue en el recuadro")
   end
   GetTime = gt
 end)

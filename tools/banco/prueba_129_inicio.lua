@@ -331,34 +331,41 @@ local function conPlan(fn, listas)
   end)
 end
 
-step("El plan para tu tiempo, con tu ritmo", function()
-  conPlan(function()
-    local mpm, fuente = TM.MinPorMision()
-    check(fuente == "diario" and math.abs(mpm - 6) < 0.6, "el ritmo no salió de tu diario: " .. tostring(mpm) .. " " .. tostring(fuente))
-    check(TM.EnZona() == 2, "no contó las 2 de tu zona: " .. TM.EnZona())
+-- (1.9.5: las misiones del plan las pone la tanda, AlfaRuta.Tanda; ya no hay una cuenta aparte de tu zona ni de minutos
+-- por misión: decía otra cosa que la tanda para el mismo rato. TandaFalsa: la que contesta la de verdad.)
+local TandaFalsa = {
+  Puede = function() return true end, Pedir = function() end, Estado = function() return { estado = "pensando" } end,
+  Empezar = function(min) llamadas[#llamadas + 1] = "tanda:" .. tostring(min) return true end,
+}
+local function conTanda(fn, listas) conPlan(function() con(AlfaRuta, { Tanda = TandaFalsa }, fn) end, listas) end
+step("El plan para tu tiempo: la tanda, y lo que ella no hace", function()
+  conTanda(function()
     local p = TM.Armar(120)
     local tipos, suma = {}, 0
     for i, x in ipairs(p.pasos) do tipos[i] = x.tipo suma = suma + x.min end
     local dicho = table.concat(tipos, ",")
-    check(dicho == "entregar,zona,mazmorra,recolectar,guia,final" or dicho == "entregar,zona,mazmorra,recolectar,recoger,final",
-      "el plan de 2 h no tiene sus pasos en orden: " .. dicho)
+    check(dicho == "entregar,tanda,mazmorra,final" or dicho == "entregar,tanda,mazmorra,recolectar,final", "el plan de 2 h no tiene sus pasos en orden: " .. dicho)
     check(suma == 120, "el plan de 2 h no suma 120 min: " .. suma)
     local p30 = TM.Armar(30)
-    local t30 = {}
-    for i, x in ipairs(p30.pasos) do t30[i] = x.tipo end
-    check(not table.concat(t30, ","):find("mazmorra") and not table.concat(t30, ","):find("final"), "en 30 min metió mazmorra o la entrega del final: " .. table.concat(t30, ","))
-    local s = 0
-    for _, x in ipairs(p30.pasos) do s = s + x.min end
+    local t30, s = {}, 0
+    for i, x in ipairs(p30.pasos) do t30[i] = x.tipo s = s + x.min end
+    check(table.concat(t30, ",") == "entregar,tanda", "en 30 min no es entregar y la tanda: " .. table.concat(t30, ","))
     check(s <= 30, "el plan de 30 min se pasa: " .. s)
     local t, txt = TM.Textos(p.pasos[1])
     check(t == "Entrega tus misiones listas" and txt:find("3 listas", 1, true), "el paso de entregar no dice cuántas: " .. tostring(txt))
     check(TM.Minutos(90) == "1 h 30 min" and TM.Minutos(45) == "45 min" and TM.Minutos(120) == "2 h", "los minutos no se dicen bien")
   end, function() return 3 end)
+  -- sin tanda que armar (nivel más alto, adentro): tu guía o las de tu registro
+  conPlan(function()
+    local hay = {}
+    for _, x in ipairs(TM.Armar(60).pasos) do hay[x.tipo] = true end
+    check(not hay.tanda and (hay.guia or hay.registro or hay.recoger), "sin tanda el plan no dice qué hacer")
+  end, function() return 0 end)
 end)
 
 step("Empezar, Siguiente y el paso que se cumple solo", function()
   local nl = 3
-  conPlan(function()
+  conTanda(function()
     llamadas = {}
     local plan = TM.Armar(120)
     check(TM.Empezar(plan), "no empezó el plan")
@@ -373,11 +380,11 @@ step("Empezar, Siguiente y el paso que se cumple solo", function()
       FIRE_EVENT("QUEST_TURNED_IN", 801, 0, 0)
       RUN_TIMERS(3)
     end)
-    check(TM.Actual().i == 2, "al acabarse las listas no pasó a tu zona")
+    check(TM.Actual().i == 2, "al acabarse las listas no pasó a la tanda")
     check(#llamadas == 0, "el avance solo puso la flecha sin tu clic")
-    check(a[1] and tostring(a[1].titulo):find("Cierra misiones de Durotar", 1, true), "el aviso no dice qué sigue: " .. tostring(a[1] and a[1].titulo))
+    check(a[1] and tostring(a[1].titulo):find("Tu tanda de misiones", 1, true), "el aviso no dice qué sigue: " .. tostring(a[1] and a[1].titulo))
     if a[1] and a[1].accion then a[1].accion.alClic() end
-    check(llamadas[1] == "liberar:zona", "«Llévame» no armó las de tu zona: " .. tostring(llamadas[1]))
+    check(llamadas[1] == "tanda:" .. plan.pasos[2].min, "«Llévame» no empezó la tanda de ese rato: " .. tostring(llamadas[1]))
     -- Siguiente: la mazmorra.
     llamadas = {}
     TM.Siguiente()
@@ -396,15 +403,15 @@ end)
 
 step("En Hoy: el plan en marcha va arriba, con su avance", function()
   local P = I.Pagina
-  conPlan(function()
+  conTanda(function()
     A.Set("inicio.horaMin", 60)
     A.Fire("SHOW_OPTIONS", "dia") --[[ 1.5.9: «Cómo voy» ]]
     RUN_TIMERS(3)
     check(P.hora and P.hora:IsShown(), "no está «¿Cuánto tiempo tienes?» en Hoy")
     if not (P.hora and P.hora:IsShown()) then return end
     check(P.hora.Elegir:IsShown() and P.hora.Elegir:Valor() == 60, "no está elegida 1 h")
-    check(#P.hora.Pasos.elementos >= 3, "Hoy no muestra los pasos del plan")
-    check(P.hora.Pie:IsShown() and (P.hora.Pie.Texto:GetText() or ""):find("6 min por misión", 1, true), "el pie no dice tu ritmo: " .. tostring(P.hora.Pie.Texto:GetText()))
+    check(#P.hora.Pasos.elementos >= 2, "Hoy no muestra los pasos del plan")
+    check(P.hora.Pie:IsShown() and (P.hora.Pie.Texto:GetText() or ""):find("con el viaje incluido", 1, true), "el pie no dice que cuenta el viaje: " .. tostring(P.hora.Pie.Texto:GetText()))
     -- Otro: la barra de minutos.
     P.hora.Elegir.alCambiar("otro")
     RUN_TIMERS(2)

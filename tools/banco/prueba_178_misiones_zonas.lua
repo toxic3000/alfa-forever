@@ -144,7 +144,7 @@ end)
 
 PASO("«Por continente» y «Todas juntas», del selector de la página", function()
   local seg = Ru.PaginaUI.modo
-  if not REVISA(seg and seg:IsShown() and seg.botones and #seg.botones == 3, "no hay selector «Por zona / Por continente / Todas juntas»") then return end
+  if not REVISA(seg and seg:IsShown() and seg.botones and #seg.botones == 4, "no hay selector «Por zona / Por continente / Todas juntas / Lo que más rinde» (1.9.5)") then return end
   FIRE(seg.botones[2], "OnClick", "LeftButton")
   RUN_TIMERS(3)
   REVISA(N.Ajuste("rutas.agrupar") == "continente", "el selector no guarda «continente»")
