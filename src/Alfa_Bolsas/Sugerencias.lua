@@ -232,10 +232,15 @@ local function analizar()
 				vender[#vender + 1] = g
 			elseif not g.sinValor and venta > 0 then
 				local c = CM and M.Llamar(CM.Consejo, g.id, { link = g.link }) or nil
+				-- 1.9.8: el montón entero (Comercio/Monton.lua): lo que no paga la subasta, al comerciante o a juntar más
+				if type(c) == "table" and CM.ConsejoMonton then c = M.Llamar(CM.ConsejoMonton, c, g.cantidad) or c end
 				if type(c) == "table" and c.mejor ~= "vender" and c.mejor ~= "guardar" and (c.valor or 0) > 0 then
 					g.valor = (c.valor or 0) * g.cantidad
 					g.motivo = CM.TextoMejor and M.Llamar(CM.TextoMejor, c) or nil
 					g.mejor = c.mejor -- 1.3.8: «Separar» (Separar.lua) marca lo de la subasta
+					conservar[#conservar + 1] = g
+				elseif type(c) == "table" and c.junta then
+					g.valor, g.motivo, g.mejor = venta * g.cantidad, c.motivo, c.mejor
 					conservar[#conservar + 1] = g
 				elseif vendible(e, g.q, g.link, type(c) == "table" and c or nil) and (CM == nil or type(c) ~= "table" or c.mejor == "vender") then
 					g.valor = venta * g.cantidad
@@ -599,13 +604,15 @@ local function avisar(est)
 	local accion, otra = S.Acciones(est)
 	local texto = textoAviso(est)
 	-- 1.5.7 (C3): si se llenan seguido (dos veces en la semana), además de hacer
-	-- lugar, crecer: «Tu siguiente bolsa» (Siguiente.lua, sin cargar datos aquí).
+	-- lugar, crecer: «Tu siguiente bolsa» (Siguiente.lua, sin cargar datos aquí). 1.9.8: va primero; el de siempre, al lado.
 	local Sg = M.Siguiente
 	if Sg and Sg.AlAvisar then
 		local ok, op, r = pcall(Sg.AlAvisar)
 		if ok and type(op) == "table" and type(r) == "table" then
 			texto = texto .. " " .. format(L["Se llenan seguido: una bolsa de %d casillas te da %d más."], op.casillas, op.casillas - (r.chica or 0))
-			otra = { texto = L["Tu siguiente bolsa"], alClic = Sg.Mostrar }
+			local sig = { texto = L["Tu siguiente bolsa"], alClic = Sg.Mostrar }
+			-- (con el comerciante enfrente y algo que venderle, vender va primero: hace lugar ahí mismo y junta para la bolsa)
+			if comercianteAbierto and #chatarraAhora() > 0 then otra = sig else accion, otra = sig, accion end
 		end
 	end
 	-- 1.3.3: id «bolsasLlenas»: el único aviso de bolsas (si Lya está a la vista, lo dice ella).

@@ -256,13 +256,27 @@ local function statsDelJuego(enlace)
 	return out
 end
 
+-- 1.9.8: un objeto que el juego dice tener y del que no da nada (o que el servidor no contesta) se pedía otra vez en cada
+-- pintada, y cada respuesta vacía mandaba pintar todo de nuevo: con el banco abierto, tus bolsas y el banco enteros cinco
+-- veces por segundo, sin fin. Una respuesta vacía no cambia nada: no avisa, y se vuelve a pedir hasta pasado este rato.
+local OTRA_VEZ = 30 -- s
+local vacios = {} -- id -> cuándo contestó sin datos
+local function ahora() return GetTime and GetTime() or 0 end
+local function llegaron(id)
+	local CI = rawget(_G, "C_Item")
+	return type(leer((llamar(CI and CI.GetItemInfo or rawget(_G, "GetItemInfo"), id)))) == "string"
+end
+
 local function pedir(id)
-	if faltan[id] then return end
+	if faltan[id] or (vacios[id] and ahora() - vacios[id] < OTRA_VEZ) then return end
 	faltan[id] = true
 	local C = Cl()
 	if C.PedirObjeto then
 		C.PedirObjeto(id, function(pid)
-			faltan[pid or id] = nil
+			pid = pid or id
+			faltan[pid] = nil
+			if not llegaron(pid) then vacios[pid] = ahora() return end
+			vacios[pid] = nil
 			E.Invalidar("objetos")
 		end)
 	end
@@ -1074,6 +1088,13 @@ if N.Evento then
 		E.Invalidar("nivel")
 	end)
 	N.Evento("PLAYER_EQUIPMENT_CHANGED", function() E.Invalidar("puesto") end)
+	-- 1.9.8: lo que contestó vacío y ahora sí llegó (E.Info lo había dejado para después).
+	N.Evento("GET_ITEM_INFO_RECEIVED", function(_, id)
+		id = num(id)
+		if not (id and vacios[id] and llegaron(id)) then return end
+		vacios[id] = nil
+		E.Invalidar("objetos")
+	end)
 	N.Evento("BAG_UPDATE_DELAYED", function()
 		bolsaSucia = true
 		vaciar(resultados) nResultados = 0

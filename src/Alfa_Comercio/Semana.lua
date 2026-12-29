@@ -38,6 +38,9 @@ local function lista()
 	return d.semana
 end
 
+-- 1.9.8: para reconocer lo de antes (TusVentas.lua) -> la lista guardada, tal cual
+function M.Movimientos() return lista() end
+
 local function ahora() return M.Ahora and M.Ahora() or time() end
 
 function M.AnotarMovimiento(k, nombre, cantidad, cobre, id)
@@ -124,9 +127,8 @@ local function dineroDe(i)
 end
 
 local function idDe(nombre)
-	if type(nombre) ~= "string" or not M.BuscarPorNombre then return nil end
-	local ok, id = pcall(M.BuscarPorNombre, nombre)
-	return ok and id or nil
+	-- 1.9.8: por lo que publicaste y, si no, lo que diga el juego (TusVentas.lua)
+	return M.TusVentas.IdDe(nombre)
 end
 
 -- 1.7.0 (E8): la carta de una subasta que venció: -> objeto, cantidad | nil

@@ -350,3 +350,6 @@ M.EN["+%d min: %s"] = "+%d min: %s"
 M.EN["Sumar"] = "Add"
 -- 1.8.7 (comercio: juntar)
 M.EN["Lo que da vale unos %s cada uno."] = "What it gives is worth about %s each."
+-- 1.9.8 (10): Deteccion.lua
+M.EN["Lo que sacas de una veta o una hierba entra a tu historial"] = "What you get from a vein or an herb goes into your history"
+M.EN["Mina una veta o junta una hierba."] = "Mine a vein or gather an herb."

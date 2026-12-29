@@ -47,6 +47,8 @@ Ln.REGLA = {
 	{ "muertes", "gm" },                   -- caíste seguido aquí
 	{ "alarga", "gmr", 4, calla = 1800 },  -- este paso se alarga (Alarga.lua)
 	{ "vender", "gmr", 4, calla = 1800 },  -- vender, reparar o entrenar, cuando hace falta
+	{ "dia40banco", "gm" },                -- con el banco abierto: sacar lo que vale (1.9.8: antes que la de la ciudad, que sigue ahí)
+	{ "ciudad", "gm", 6 },                 -- 1.9.8: al entrar a una ciudad, lo que tienes pendiente ahí (Ciudad.lua)
 	{ "oferta", "r" },                     -- lo que tomaste y cabe en tu ruta (Ajustar.lua)
 	{ "camino", "gmr", 6, calla = 1200 },  -- algo de camino, en un viaje largo
 	{ "caidas", "gm" },                    -- tu camino pasa por donde caes
@@ -61,7 +63,6 @@ Ln.REGLA = {
 	{ "grifo", "g", 6 },
 	{ "nivel", "g", siempre = true },
 	{ "mazmorra", "g", siempre = true },
-	{ "dia40banco", "gm" },
 	{ "lista", "gm" },
 	{ "registro", "gm" },
 	{ "alSubir", "gm" },

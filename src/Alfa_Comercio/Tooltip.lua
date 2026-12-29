@@ -111,6 +111,13 @@ function M.SinConsejo(c, ligadoReal)
 	return false
 end
 
+function M.CuantosLlevas(id)
+	local f = C_Item and C_Item.GetItemCount or GetItemCount
+	if type(f) ~= "function" then return 0 end
+	local ok, n = pcall(f, id)
+	return ok and N.LeerNumero(n) or 0
+end
+
 local function secreto(v) return issecretvalue and issecretvalue(v) or false end
 
 -- El objeto de ese cuadro ya está ligado (uno "al equiparse" que ya te pusiste):
@@ -137,7 +144,8 @@ end
 N.LineasObjeto(M.ID, function(tooltip, link, itemID)
 	if not M.Ajuste("tooltip") or type(itemID) ~= "number" then return end
 	local ligado = ligadoDe(tooltip)
-	local c = M.Consejo(itemID, { link = link, ligado = ligado })
+	-- 1.9.8: si lo llevas, el consejo de tu montón (el mismo que dan la tarjeta y la lista de la subasta)
+	local c = M.ConsejoMonton(M.Consejo(itemID, { link = link, ligado = ligado }), M.CuantosLlevas(itemID))
 	if M.SinConsejo(c, ligado) then return end
 	if not detalle() then
 		local linea = M.LineaCuadro(c)

@@ -164,6 +164,7 @@ function Su.Leer()
 			local e = { id = id, q = q, u = u, a = a, n = nombreDe(o, id), v = vendida and 1 or nil,
 				fin = (not vendida and seg and seg > 0) and (ahora + seg) or nil }
 			lista[#lista + 1] = e
+			if e.n then M.TusVentas.Aprender(e.n, id) end -- 1.9.8: para reconocer su carta
 			if vendida and not (a and yaVendidas[a]) then
 				nuevas = nuevas + 1
 				cobreNuevas = cobreNuevas + (u or 0) * q
@@ -327,8 +328,24 @@ local function itemDe(loc)
 	local ok, id = pcall(CI.GetItemID, loc)
 	return ok and num(id) or nil
 end
+-- 1.9.8: el nombre con que se publica (con su sufijo, «... del mono»): es el que traerá la carta.
+local function nombrePuesto(loc)
+	local CI = rawget(_G, "C_Item")
+	for _, f in ipairs({ "GetItemLink", "GetItemName" }) do
+		if type(CI[f]) == "function" then
+			local ok, v = pcall(CI[f], loc)
+			v = ok and N.Leer(v) or nil
+			if type(v) == "string" and v ~= "" then return f == "GetItemName" and v or v:match("%[(.-)%]") end
+		end
+	end
+	return nil
+end
 function Su.AlPublicar(loc, cantidad, unidad)
 	local id = itemDe(loc)
+	if id then
+		M.TusVentas.Aprender(nombrePuesto(loc) or nombreDe({}, id), id)
+		if M.Visita then M.Visita.AlPublicar(id) end
+	end
 	unidad = num(unidad)
 	if not (id and unidad and unidad > 0) then return end
 	local mio = M.Reino().mio

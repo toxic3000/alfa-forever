@@ -32,6 +32,11 @@
 --     viaje: vu, pi, ci = de esos segundos, los de vuelo, los de camino y los de caminar por una ciudad o posada (donde
 --            descansas); s - vu - pi - ci es lo de antes, sin separar.
 --     todas: xm = la experiencia de la que se sabe si traía descanso; d = de esa, lo que puso el descanso.
+--   1.9.8 (5): oro = { ["aaaammdd"] = { [clave] = { s, m, b } } }, el oro estimado con lo que recoges, aparte de lo de arriba y
+--     solo desde la 1.9.8: s = segundos; m = monedas (cuerpos, misiones), sin lo que le vendes al comerciante; b = lo que vale
+--     lo recogido, que dice Alfa_Comercio/OroHora.lua con cada mensaje del botín (aquí no se escucha otra vez). Lo que vendes
+--     después ya entró al recogerlo: por eso la venta no va en m. Las claves son las actividades, con el oficio partido en
+--     «juntar» (minar, hierbas) y «pescar»; «oficio» es lo demás (fabricar).
 --
 --   Sh.ACTIVIDADES = { "misiones", "mazmorra", "caza", "oficio", "viaje" }
 --   Sh.Ritmo(actividad[, zona]) -> r | nil
@@ -49,8 +54,12 @@
 --   Sh.Hora() -> { seg, pelea, comer, camino, muerto, ciudad, otro, medido, falta } (segundos) | nil   (1.9.7) en qué se fue tu
 --       tiempo de los últimos Sh.HORA_DIAS días de juego, fuera de mazmorras; medido desde Sh.HORA_MIN; falta: lo que falta para eso
 --   Sh.Exceso(h) -> "muerto" | "comer" | "camino" | "ciudad" | nil, %   (1.9.7) lo que más se pasa de lo normal
+--   Sh.Botin(cobre, tipo)                 (1.9.8) lo que vale algo que acabas de recoger (tipo de OroHora: "pesca" | ...)
+--   Sh.OroEstimado([clave]) -> { seg, monedas, botin, porHora (cobre), medido, falta (s) } | nil   (1.9.8) monedas y botín por
+--       hora, estimado; sin clave, todo junto con el viaje. medido desde Sh.ORO_MIN: antes no se dice
+--   Sh.MejorOro() -> clave, r | nil       (1.9.8) la que más deja, si hay por lo menos dos medidas para comparar (el viaje no)
 --   Sh.Ahora() -> actividad | nil         lo que haces ahora (nil: quieto o en pausa)
---   Sh.Senal(actividad)                   una seña a mano (un módulo que sabe algo que aquí no se ve)
+--   Sh.Senal(actividad[, parte])          una seña a mano (un módulo que sabe algo que aquí no se ve); parte: "juntar" | "pescar"
 --   Sh.Tic()                              anota el rato (lo llama su reloj, «nucleo.suhora»; sirve al banco)
 --   Sh.Olvidar()                          borra todo (el banco)
 --   Mensaje ALFA_SU_HORA(actividad, zona) cada rato anotado.
@@ -79,6 +88,8 @@ Sh.ZONAS = 40         -- zonas guardadas
 Sh.RECIENTE = 1200    -- 1.9.1 (28): los 20 min activos de Sh.Reciente
 Sh.RECIENTE_VALE = 2700 -- y no más viejos que esto (te fuiste a comer: se empieza de nuevo)
 Sh.MIN_MEDIDA = 600   -- segundos de una actividad para decir su ritmo
+Sh.ORO_MIN = 1800     -- 1.9.8 (5): y para decir su oro con botín (una sola pieza buena mueve mucho la cifra)
+Sh.ORO_CLAVES = { "misiones", "mazmorra", "caza", "juntar", "pescar", "oficio", "viaje" }
 local PRIORIDAD = { "misiones", "caza", "oficio" }
 
 local function ahora() return GetTime and GetTime() or 0 end
@@ -95,7 +106,8 @@ local ultimoHecho         -- la última vez que te moviste, peleaste, ganaste o 
 local lugar = {}          -- { c, x, y } del último rato
 local enPelea, enOficio = false, false
 local inst = { dentro = false, pvp = false, id = nil } -- lo que dijo la última pantalla de carga
-local pendiente = { x = 0, c = 0, venta = 0, d = 0 }   -- lo ganado desde el último rato (d: de la experiencia, lo del descanso)
+local pendiente = { x = 0, c = 0, venta = 0, d = 0, b = 0 } -- lo ganado desde el último rato (d: de la experiencia, lo del descanso; b: lo que vale el botín)
+local recoge = { t = -1e9 }   -- 1.9.8 (5): lo último que sacaste del mundo { que = "juntar" | "pescar", t }
 local recientes = {}      -- { { t, s, x, c } } los ratos activos de los últimos Sh.RECIENTE segundos
 local ultimo = {}         -- { act, zona, t } el último rato con actividad; ultimo.noViaje: el último que no fue viaje
 
@@ -114,12 +126,12 @@ local function db()
 end
 
 -- Solo los Sh.DIAS días más nuevos (las claves «aaaammdd» se ordenan como texto).
-local function podarDias(d)
+local function podarDias(dias)
 	local k = {}
-	for dia in pairs(d.dias) do k[#k + 1] = tostring(dia) end
+	for dia in pairs(dias) do k[#k + 1] = tostring(dia) end
 	if #k <= Sh.DIAS then return end
 	sort(k, function(a, b) return a > b end)
-	for i = Sh.DIAS + 1, #k do d.dias[k[i]] = nil end
+	for i = Sh.DIAS + 1, #k do dias[k[i]] = nil end
 end
 
 -- Solo las Sh.ZONAS zonas tocadas más recientemente (nunca la de `menos`, la que se acaba de tocar).
@@ -155,7 +167,7 @@ local function anotar(act, zona, s, x, c, d, parte)
 	if type(dia) ~= "table" then
 		dia = {}
 		d.dias[k] = dia
-		podarDias(d)
+		podarDias(d.dias)
 	end
 	if type(dia[act]) ~= "table" then dia[act] = {} end
 	local b = dia[act]
@@ -178,13 +190,32 @@ local function anotar(act, zona, s, x, c, d, parte)
 	end
 end
 
+-- 1.9.8 (5): el oro con botín, en su tabla aparte.
+local function anotarOro(clave, s, m, b)
+	if s <= 0 and m <= 0 and b <= 0 then return end
+	local d = db()
+	if type(d.oro) ~= "table" then d.oro = {} end
+	local k = hoy()
+	if type(d.oro[k]) ~= "table" then
+		d.oro[k] = {}
+		podarDias(d.oro)
+	end
+	local dia = d.oro[k]
+	if type(dia[clave]) ~= "table" then dia[clave] = {} end
+	local x = dia[clave]
+	x.s = (tonumber(x.s) or 0) + s
+	x.m = (tonumber(x.m) or 0) + m
+	x.b = (tonumber(x.b) or 0) + b
+end
+
 ---------------------------------------------------------------------------
 -- Qué haces
 ---------------------------------------------------------------------------
-function Sh.Senal(act)
+function Sh.Senal(act, parte)
 	if not ES[act] then return end
 	local t = ahora()
 	senal[act] = t
+	if act == "oficio" and (parte == "juntar" or parte == "pescar") then recoge.que, recoge.t = parte, t end
 	ultimoHecho = t
 end
 
@@ -259,6 +290,18 @@ local function actividad(t, movido)
 end
 
 function Sh.Ahora() return actividad(ahora()) end
+
+-- 1.9.8 (5): de qué es el oro de este rato. Quien pelea junto a la veta y luego la mina, está minando: entre cazar y juntar
+-- manda lo último que hiciste.
+local function claveOro(act, t)
+	local fresca = recoge.que and t - recoge.t <= Sh.SENAL
+	if act == "oficio" then
+		if fresca then return recoge.que end
+		return t - (senal.oficio or -1e9) > Sh.SENAL and ultimo.clave or "oficio"
+	end
+	if act == "caza" and fresca and not enPelea and recoge.t > (senal.caza or -1e9) then return recoge.que end
+	return act
+end
 
 -- 1.9.4 (8): de qué fue este rato de viaje. Descansar (IsResting) es estar en una ciudad o en una posada.
 local function parteViaje()
@@ -373,7 +416,12 @@ function Sh.Tic()
 	local zona = zonaAhora()
 	local x, c, venta, desc = pendiente.x, pendiente.c, pendiente.venta, pendiente.d
 	pendiente.x, pendiente.c, pendiente.venta, pendiente.d = 0, 0, 0, 0
-	if act and dt > 0 then anotar(act, zona, dt, 0, 0, 0, act == "viaje" and parteViaje() or nil) end
+	local botin, clave = pendiente.b, act and claveOro(act, t)
+	pendiente.b = 0
+	if act and dt > 0 then
+		anotar(act, zona, dt, 0, 0, 0, act == "viaje" and parteViaje() or nil)
+		anotarOro(clave, dt, 0, 0)
+	end
 	if act or x > 0 or c + venta > 0 then
 		recientes[#recientes + 1] = { t = t, s = act and dt or 0, x = x, c = c + venta }
 		local suma = 0
@@ -388,13 +436,14 @@ function Sh.Tic()
 	local para, paraZona = act, zona
 	if not para and reciente then para, paraZona = ultimo.act, ultimo.zona end
 	if para and (x > 0 or c > 0) then anotar(para, paraZona, 0, x, c, desc) end
+	if para then anotarOro(clave or ultimo.clave or para, 0, c, botin) end -- (la venta no: ya contó al recogerlo)
 	if venta > 0 then
 		local v = ultimo.noViaje
 		if v and t - (v.t or -1e9) <= Sh.TRAS then anotar(v.act, v.zona, 0, 0, venta)
 		elseif para then anotar(para, paraZona, 0, 0, venta) end
 	end
 	if act then
-		ultimo.act, ultimo.zona, ultimo.t = act, zona, t
+		ultimo.act, ultimo.zona, ultimo.t, ultimo.clave = act, zona, t, clave
 		if act ~= "viaje" then
 			ultimo.noViaje = ultimo.noViaje or {}
 			ultimo.noViaje.act, ultimo.noViaje.zona, ultimo.noViaje.t = act, zona, t
@@ -459,6 +508,47 @@ function Sh.RitmoTotal()
 		if r then sumar(suma, r.seg, r.xp, r.cobre) end
 	end
 	return ritmoDe(suma)
+end
+
+-- 1.9.8 (5)
+function Sh.Botin(cobre, tipo)
+	cobre = tonumber(cobre)
+	if tipo == "pesca" and ahora() - recoge.t < 5 then recoge.que = "pescar" end -- (el corcho también es un objeto del mundo)
+	if not cobre or cobre <= 0 then return end
+	pendiente.b = pendiente.b + cobre
+	ultimoHecho = ahora()
+end
+
+function Sh.OroEstimado(clave)
+	local r = { seg = 0, monedas = 0, botin = 0 }
+	for _, dia in pairs(type(db().oro) == "table" and db().oro or {}) do
+		for _, k in ipairs(Sh.ORO_CLAVES) do
+			local x = (clave == nil or k == clave) and type(dia) == "table" and dia[k]
+			if type(x) == "table" then
+				r.seg = r.seg + (tonumber(x.s) or 0)
+				r.monedas = r.monedas + (tonumber(x.m) or 0)
+				r.botin = r.botin + (tonumber(x.b) or 0)
+			end
+		end
+	end
+	if r.seg <= 0 then return nil end
+	r.porHora = (r.monedas + r.botin) / r.seg * 3600
+	r.medido = r.seg >= Sh.ORO_MIN
+	r.falta = max(0, Sh.ORO_MIN - r.seg)
+	return r
+end
+
+function Sh.MejorOro()
+	local mejor, r, n = nil, nil, 0
+	for _, k in ipairs(Sh.ORO_CLAVES) do
+		local x = k ~= "viaje" and Sh.OroEstimado(k)
+		if x and x.medido then
+			n = n + 1
+			if x.porHora > 0 and (not r or x.porHora > r.porHora) then mejor, r = k, x end
+		end
+	end
+	if n < 2 then return nil end
+	return mejor, r
 end
 
 -- 1.9.4 (8): en qué se fue el viaje y cuánta experiencia puso el descanso (de los días guardados).
@@ -581,7 +671,8 @@ function Sh.Olvidar()
 	ultimoTic, ultimoHecho, enPelea, enOficio = nil, nil, false, false
 	peleaDesde, peleaSeg = nil, 0
 	lugar.c, lugar.x, lugar.y = nil, nil, nil
-	pendiente.x, pendiente.c, pendiente.venta, pendiente.d = 0, 0, 0, 0
+	pendiente.x, pendiente.c, pendiente.venta, pendiente.d, pendiente.b = 0, 0, 0, 0, 0
+	recoge.que, recoge.t = nil, -1e9
 	leerInstancia()
 end
 
@@ -639,14 +730,17 @@ N.Evento("CHAT_MSG_SKILL", deOficio)
 N.Evento("TRADE_SKILL_SHOW", function() enOficio = true deOficio() end)
 N.Evento("TRADE_SKILL_CLOSE", function() enOficio = false end)
 -- Pescar o recoger de un objeto del mundo (una planta, una veta): oficio. Del cuerpo de lo que cazaste, no.
-N.Evento("LOOT_OPENED", function()
+-- (1.9.8, 10: también en LOOT_READY: con «Botín rápido», en LOOT_OPENED ya no hay de quién leerlo)
+local function alBotin()
 	local pesca = juego("IsFishingLoot")
-	if pesca and N.SiJuego(pesca) then return deOficio() end
+	if pesca and N.SiJuego(pesca) then return Sh.Senal("oficio", "pescar") end
 	local fuente = juego("GetLootSourceInfo")
 	if not fuente then return end
 	local ok, guid = pcall(fuente, 1)
-	if ok and type(guid) == "string" and not N.Secreto(guid) and guid:find("^GameObject") then deOficio() end
-end)
+	if ok and type(guid) == "string" and not N.Secreto(guid) and guid:find("^GameObject") then Sh.Senal("oficio", "juntar") end
+end
+N.Evento("LOOT_OPENED", alBotin)
+N.Evento("LOOT_READY", alBotin)
 
 N.Evento("PLAYER_ENTERING_WORLD", function()
 	-- (una pantalla de carga corta el rato: lo de la carga no cuenta)

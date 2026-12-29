@@ -67,11 +67,28 @@ local function sumar(t, id, nombre, cantidad, valor)
 	end
 end
 
+-- 1.9.8: lo que nunca se ofrece vender (tu marca de guardar, el candado, lo que pide tu guía): ni en la tarjeta ni en la
+-- lista de la visita. Es la misma regla que usa Bolsas en su sugerencia.
+function M.NoVender(id, link)
+	local C, B = rawget(_G, "AlfaComodidades"), rawget(_G, "AlfaBolsas")
+	if C and llamar(C.ProtegidoPor, id, "mision") then return true end
+	return B and llamar(B.Candado, id, link) and true or false
+end
+
+-- 1.9.8: lo que traes que deja más en la subasta -> cuántos, cuánto (Alfa_Rutas/Ciudad.lua, en una tarea: `ceder`)
+AlfaComercio.ParaSubasta = function(ceder)
+	local n, valor = 0, 0
+	for _, g in ipairs((M.AnalizarBolsas(ceder))) do
+		if g.cat == "subastar" and not g.c.junta and not M.NoVender(g.id, g.link) then n, valor = n + 1, valor + g.total end
+	end
+	return n, valor
+end
+
 local seguroListo -- 1.8.4 (momentos, 6): lo de ParaVender, pensado en el cuadro anterior (Av.Preparar)
 function Av.Reparto()
 	local datos, tot = M.AnalizarBolsas()
 	local function nuevo() return { n = 0, valor = 0, nombres = {}, ids = {} } end
-	local r = { total = tot and tot.consejo or 0, comerciante = nuevo(), subasta = nuevo(), oficio = nuevo() }
+	local r = { total = tot and tot.consejo or 0, comerciante = nuevo(), subasta = nuevo(), oficio = nuevo(), junta = nuevo() }
 	local B = rawget(_G, "AlfaBolsas")
 	local seguro = seguroListo
 	seguroListo = nil
@@ -83,7 +100,11 @@ function Av.Reparto()
 	end
 	for _, g in ipairs(datos or {}) do
 		local nombre = g.c and g.c.info and g.c.info.nombre
-		if g.cat == "subastar" then
+		if (g.cat == "subastar" or g.c.junta) and M.NoVender(g.id, g.link) then
+			-- (guardado, con candado o lo pide tu guía)
+		elseif g.c.junta then
+			sumar(r.junta, g.id, format(L["%s (hasta %d)"], nombre or "?", g.c.junta), 1, 0)
+		elseif g.cat == "subastar" then
 			sumar(r.subasta, g.id, nombre, g.cantidad, g.total)
 		elseif g.cat == "transformar" then
 			sumar(r.oficio, g.id, nombre, g.cantidad, g.total)
@@ -109,13 +130,18 @@ function Av.Tarjeta(donde, r)
 	if co.n > 0 then partes[#partes + 1] = format(L["Al comerciante: %s (%s)."], lista(co), M.Dinero(co.valor)) end
 	if su.n > 0 then partes[#partes + 1] = format(L["A la subasta: %s (%s)."], lista(su), M.Dinero(su.valor)) end
 	if of.n > 0 then partes[#partes + 1] = format(L["Guárdalo para tus oficios: %s."], lista(of)) end
+	if r.junta and r.junta.n > 0 then partes[#partes + 1] = format(L["Junta más antes de publicar: %s."], lista(r.junta)) end
 	local d = { id = "comercio.alVender", icono = "ic-comercio", tono = "oro", duracion = 16, prioridad = "util", -- (1.9.1, 36: útil, no importante: así se calla si no lo usas)
 		titulo = format(L["Lo que llevas vale %s"], M.Dinero(r.total)), texto = table.concat(partes, " "),
 		donde = donde == "subasta" and L["La casa de subastas"] or L["La ventana del comerciante"] }
 	if donde == "comerciante" and co.n > 0 then
 		d.accion = { texto = format(L["Vender lo del comerciante (%s)"], M.Dinero(co.valor)), alClic = function() Av.Vender() end }
 	end
-	d.acciones = { { texto = L["Ver qué vender"], alClic = function() Av.Uso("ver") N.Abrir(M.ID) end } }
+	d.acciones = { { texto = L["Ver qué vender"], alClic = function()
+		Av.Uso("ver")
+		-- 1.9.8: en la subasta, la lista de tu visita (Visita.lua), en el panel que cuelga de su ventana; sin él, la página
+		if not (M.Visita and M.Visita.Ver()) then N.Abrir(M.ID) end
+	end } }
 	return d
 end
 
@@ -136,7 +162,7 @@ local function casillas(ids)
 end
 
 -- 1.8.3 (16): lo que haces con la tarjeta no pasa en la página de Comercio: se anota donde ocurre.
-if N.Uso and N.Uso.Declarar then N.Uso.Declarar("comercio", { "tarjeta · vender", "tarjeta · ver" }) end
+if N.Uso and N.Uso.Declarar then N.Uso.Declarar("comercio", { "tarjeta · vender", "tarjeta · ver", "visita · publicado" }) end
 function Av.Uso(que)
 	if N.Uso and N.Uso.Fuera then N.Intentar("uso.comercio", N.Uso.Fuera, "comercio", "tarjeta · " .. que) end
 end

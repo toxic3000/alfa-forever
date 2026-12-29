@@ -5,7 +5,8 @@
 --   1. 1.7.0 (E6): tres tarjetas, cada una con su cifra y su botón (Puerta.lua): ¿Qué vendo?, ¿Qué compro?
 --      y ¿Dónde hago oro? (con Llévame y «Una vuelta de oro»). Antes: la barra «Hacer oro cerca de ti»;
 --   2. «¿Qué oficio elijo?» si te falta alguno (Elegir.lua);
---   3. tus oficios, un renglón cada uno: tu habilidad, lo que sigue y «Subir» (su guía);
+--   3. tus oficios, un renglón cada uno: tu habilidad, lo que sigue y «Subir» (su guía). 1.9.8: los que llegaron a su
+--      tope van arriba (Minería primero: abre el mitril), con lo que falta y «Llévame» directo (Alfa_Rutas/Destrabar.lua);
 --   4. «Otros oficios»: los que no has aprendido, plegados (un clic en su título).
 -- «Fabricar y ganar» (VentanaOficios.lua) está en el enlace de «Tus oficios».
 
@@ -45,7 +46,7 @@ end
 ---------------------------------------------------------------------------
 
 -- Lo que dice un oficio tuyo: el peligro primero, luego el rango que ya puedes aprender y lo de su guía.
-local function textoDe(o)
+local function textoDe(o, tope)
 	local AR, linea = ruta(), o.linea
 	local riesgo = llamar(AR.RiesgoOficio, linea)
 	if type(riesgo) == "table" and type(riesgo.texto) == "string" then return K.Tenir("aviso", riesgo.texto) end
@@ -56,6 +57,7 @@ local function textoDe(o)
 	end
 	local r = M.Oficios.Rango(linea, o.rank, o.max)
 	if o.rank >= o.max then
+		if tope and tope.texto then return tope.texto end
 		return (r and r.puede) and L["Llegaste al tope: ya puedes aprender el siguiente rango."] or L["Llegaste al tope: falta aprender el siguiente rango."]
 	end
 	if r and r.puede then return r.titulo end
@@ -79,16 +81,31 @@ local function lista()
 end
 
 -- -> los que tienes, los demás: lo que pinta cada renglón (K.Barra)
+local MINERIA = 186
+-- Los que llegaron a su tope, primero: Minería, los que ya puedes destrabar y los que aún piden nivel.
+local function lugar(d)
+	if not d.tope then return 4 end
+	return d.linea == MINERIA and 1 or d.tope.puede and 2 or 3
+end
+
 function Po.Oficios()
 	local mios, otros = {}, {}
+	local AR = ruta()
 	for _, o in ipairs(lista()) do
 		local linea = o.linea
 		local d = { icono = ICONO[linea] or "ic-oficios", linea = linea, alto = K.ALTO.compacta }
 		if o.conocido then
 			d.titulo = format(L["%s  %d de %d"], L[o.guia.nombre], o.rank, o.max)
-			d.texto = textoDe(o)
+			local tope = llamar(AR.Destrabar, linea, o.rank, o.max)
+			d.tope = tope
+			d.texto = textoDe(o, tope)
 			d.accion = { texto = L["Subir [oficio]"], tipo = "secundario", alClic = function() M.AbrirOficio(linea) end }
+			if tope and tope.ir then
+				d.accion = { texto = L["Llévame"], icono = "ic-flecha", alClic = function() tope.ir() end }
+				d.alClic, d.ayuda = function() M.AbrirOficio(linea) end, L["Toca el renglón para ver su guía."]
+			end
 			mios[#mios + 1] = d
+			d.orden = #mios
 		else
 			d.tono = "neutro"
 			d.titulo = L[o.guia.nombre]
@@ -97,6 +114,11 @@ function Po.Oficios()
 			otros[#otros + 1] = d
 		end
 	end
+	table.sort(mios, function(a, b)
+		local la, lb = lugar(a), lugar(b)
+		if la ~= lb then return la < lb end
+		return a.orden < b.orden
+	end)
 	return mios, otros
 end
 
@@ -193,6 +215,7 @@ end
 N.Evento("SKILL_LINES_CHANGED", luego)
 N.Evento("PLAYER_LEVEL_UP", luego)
 N.Escuchar("ALFA_HACER", luego)
+N.Escuchar("ALFA_OFICIO_TOPE", luego) -- 1.9.8: ya se sabe a quién ir por el rango
 N.Escuchar("ALFA_COMERCIO", luego) -- 1.7.0 (E6): precios, ofertas y bolsas de la portada
 N.Evento("BAG_UPDATE_DELAYED", luego)
 N.Escuchar("ALFA_GUIA_PASO", luego)

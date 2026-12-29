@@ -14,7 +14,7 @@
 --
 --   M.Tanda.Meta() -> { desde, hasta, falta, total } | nil (nivel más alto)      experiencia que falta para tu meta
 --   M.Tanda.Pedir()                pensarla si hace falta (en el fondo; nunca en pelea ni con una ya en marcha)
---   M.Tanda.Estado() -> { estado = "pensando" | "nada" | "lista" | "marcha", titulo, texto, riesgo } | nil
+--   M.Tanda.Estado() -> { estado = "pensando" | "nada" | "lista" | "marcha", titulo, texto, riesgo, oro, oroCorto } | nil
 --   M.Tanda.Empezar(rato, sigue) -> bool   la abre como «Tu ruta» (1.9.5: rato en minutos | nil el que elegiste; sigue: después viene algo más, sin posada)
 --   M.Tanda.Armar(ceder) -> { pasos, misiones, xp, riesgos, ... } | { porque }     (dentro de una tarea; el banco)
 --   M.Tanda.AlAcabar(fue)          el aviso del final (lo llama Hacer.lua; fue: lo prometido contra lo que fue, Prometido.lua)
@@ -34,6 +34,9 @@
 --   M.Tanda.Rato() -> minutos | nil (sin límite)      M.Tanda.PonerRato(min | nil)      el que elegiste, por personaje
 --   Pedir, Estado, Empezar y Hecha aceptan (rato, sigue): otro rato que el elegido; sigue = después viene algo más (sin posada)
 --   M.Tanda.Puede() -> bool         ¿se puede armar una aquí? (no en el nivel más alto ni adentro)
+--
+-- 1.9.8 (7): dice su oro (res.pagan, TandaOro.lua). Si la montura es tu plan y te falta oro, se arma otra con las que más pagan
+-- primero entre las parecidas, y se queda la que gana sin bajar tu experiencia por hora de lo que es un empate.
 
 local ADDON, M = ...
 local L, N = M.L, M.N
@@ -195,7 +198,8 @@ local function zonasDe(nivel, modo, faccion, cuantas, tuyas, cupo, fuera, tope)
 	return zonas
 end
 
--- Las de la zona y luego las de las zonas de al lado que quedan a la mano (cada grupo, la que más rinde primero).
+-- Las de la zona y luego las de las zonas de al lado que quedan a la mano (cada grupo, la que más rinde primero; las de al lado, con
+-- vecina = true: el desempate por oro no las revuelve con las tuyas).
 local function conVecinas(z, zonas, ancla, modo)
 	local out, otras = {}, {}
 	for _, x in ipairs(z.lista) do out[#out + 1] = x end
@@ -203,7 +207,7 @@ local function conVecinas(z, zonas, ancla, modo)
 		for _, x in ipairs(v ~= z and v.lista or {}) do if cerca(ancla, x.c.punto, modo) then otras[#otras + 1] = x end end
 	end
 	sort(otras, porPeso)
-	for _, x in ipairs(otras) do out[#out + 1] = x end
+	for _, x in ipairs(otras) do out[#out + 1] = { c = x.c, peso = x.peso, malo = x.malo, vecina = true } end
 	return out
 end
 
@@ -308,7 +312,10 @@ local function conPosada(b, tope, ceder)
 end
 
 -- op (1.9.4): { modo = "tranquilo", fuera = mapa } en vez de lo que elegiste; (1.9.5) rato = minutos, sigue
-function Td.Armar(ceder, op)
+-- porOro (1.9.8): entre misiones parecidas, primero la que más paga. -> la tanda, ¿había empates que cambiarían con el oro?
+local function armar(ceder, op, porOro)
+	local To = M.TandaOro
+	local junta, empates = porOro or To.Junta(), false
 	local desde = M.Aqui()
 	if not desde then return { porque = L["Aquí adentro no puedo: al salir te la armo."] } end
 	local ok, motivo = I.CodexListo()
@@ -345,6 +352,12 @@ function Td.Armar(ceder, op)
 			if not pm.listo and caiste(pm.q.id, pm) then luego[#luego + 1] = { pm, true } else meter(pm, true) end
 		end
 		local lista = conVecinas(z, zonas, ancla, modo)
+		if porOro then To.Desempatar(lista)
+		elseif junta and not empates then
+			local copia = {}
+			for i, x in ipairs(lista) do copia[i] = x end
+			empates = To.Desempatar(copia)
+		end
 		-- (con un rato manda el rato; sin él, hasta juntar lo de tu meta)
 		for i = 1, min(Td.MIRAR, #lista) do
 			if #partes >= cuantas or nuevas >= cupo or (tope and hace > tope - 60 or not tope and xp >= meta.falta) then break end
@@ -403,8 +416,15 @@ function Td.Armar(ceder, op)
 	local total, entregar, enemigos = M.Rinde.XP(mejor.partes)
 	return { pasos = pasos, misiones = mejor.misiones, fuera = {}, aparte = {}, claves = { cerca = true }, destinos = H._.destinosDe(pasos),
 		md = con and con.md, mdTexto = con and con.texto, sinMedir = calc.sinMedir, seg = calc.segundos, n = #mejor.partes, mapa = zonaDe(mejor.partes), xp = total or 0, entregar = entregar, enemigos = enemigos,
-		riesgos = riesgosDe(mejor.partes, nivel, faccion), partes = mejor.partes, nombre = L["Tu tanda"],
-		tanda = { desde = meta.desde, hasta = meta.hasta, modo = modo, rato = rato, posada = mejor.posada } }
+		riesgos = riesgosDe(mejor.partes, nivel, faccion), partes = mejor.partes, nombre = L["Tu tanda"], pagan = To.De(mejor.partes, ceder),
+		tanda = { desde = meta.desde, hasta = meta.hasta, modo = modo, rato = rato, posada = mejor.posada } }, empates
+end
+
+function Td.Armar(ceder, op)
+	local res, empates = armar(ceder, op)
+	if not (res.pasos and empates) then return res end
+	ceder()
+	return M.TandaOro.Elegir(res, (armar(ceder, op, true)))
 end
 
 ---------------------------------------------------------------------------
@@ -609,6 +629,7 @@ function Td.Estado(rato, sigue)
 		corto = format(xp and L["%s en %s: unos %s XP, unos %s"] or L["%s en %s: %s XP, unos %s"], cuantas, zona, M.Miles(res.xp), M.Minutos(res.seg)),
 		texto = (xp and format(L["%s en %s, unos %s."], cuantas, zona, M.Minutos(res.seg)) .. " " .. xp or format(L["%s en %s: %s XP al entregarlas, unos %s."], cuantas, zona, M.Miles(res.xp), M.Minutos(res.seg)))
 			.. (res.mdTexto and " " .. format(L["De paso: %s."], res.mdTexto) or ""), -- (1.9.5, 7)
+		oro = M.TandaOro.Texto(res.pagan), oroCorto = M.TandaOro.Corto(res.pagan), -- (1.9.8, 7)
 		posada = res.tanda.posada and L["Acabas en una posada."] or nil }
 end
 

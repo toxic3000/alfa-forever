@@ -1167,10 +1167,12 @@ Pl.Equitacion = equitacion
 -- tu ritmo y lo que mejor te funciona: N.SuHora; lo que vendes ya: AlfaBolsas.Venta).
 --   Pl.Listo40() -> { montura, instructor (cobre), total, falta, ritmo (cobre por hora de tu día, todo junto) | nil,
 --       banco (1.9.4: AlfaBolsas.OroDelBanco: { bajo, alto, foto, montones... }) | nil,
---       mejor = { actividad, oroHora } | nil, venta (cobre que sacas YA vendiendo lo que no usas),
+--       mejor = { actividad, oroHora } | nil, estimado (1.9.8: { actividad, oroHora, seg }: lo que más te deja contando lo
+--       que recoges, N.SuHora.MejorOro; nil sin dos actividades medidas) | nil, venta (cobre que sacas YA vendiendo lo que no usas),
 --       ventasHora (1.9.4: lo cobrado en la subasta, por hora jugada; ya va en `ritmo`; ritmoSolo, sin ello) | nil,
 --       horasAhora (a tu ritmo) | nil, horasPlan (vendiendo lo que no usas y haciendo lo que más te deja) | nil } | nil (no aplica)
 local function deActividad(a)
+	if a == "juntar" then return L["juntar minerales o hierbas"] elseif a == "pescar" then return L["pescar"] end
 	if a == "mazmorra" then return L["ir a mazmorras"] elseif a == "caza" then return L["cazar"] elseif a == "oficio" then return L["trabajar tus oficios"] end
 	return L["hacer misiones"]
 end
@@ -1196,6 +1198,10 @@ function Pl.Listo40()
 		if seg >= (Sh.MIN_MEDIDA or 600) and cobre > 0 then r.ritmo = cobre / seg * 3600 end
 		local act, x = Sh.Mejor("oro", true)
 		if act and x and x.oroHora > 0 then r.mejor = { actividad = act, oroHora = x.oroHora } end
+		-- 1.9.8 (5): lo que más te deja de verdad, con lo que recoges
+		local que, o = nil, nil
+		if Sh.MejorOro then que, o = Sh.MejorOro() end
+		if que then r.estimado = { actividad = que, oroHora = o.porHora, seg = o.seg } end
 		-- 1.9.4 (3): y lo que cobraste de tus ventas en esos mismos días, por hora jugada (Su hora no lo cuenta: no es de
 		-- ninguna actividad). «mejor» sigue siendo lo de la actividad sola.
 		local Co = rawget(_G, "AlfaComercio")
@@ -1220,7 +1226,9 @@ function Pl.Listo40()
 	if r.falta > 0 and r.ritmo and r.ritmo > 0 then
 		r.horasAhora = r.falta / r.ritmo
 		local ritmoPlan = r.ritmo
-		if r.mejor and r.mejor.oroHora + (r.ventasHora or 0) > ritmoPlan then ritmoPlan = r.mejor.oroHora + (r.ventasHora or 0) end
+		-- (el estimado ya trae lo que luego vendes: no se le suman tus ventas)
+		if r.estimado then ritmoPlan = max(ritmoPlan, r.estimado.oroHora)
+		elseif r.mejor and r.mejor.oroHora + (r.ventasHora or 0) > ritmoPlan then ritmoPlan = r.mejor.oroHora + (r.ventasHora or 0) end
 		r.horasPlan = max(0, r.falta - r.venta - (r.banco and r.banco.bajo or 0)) / ritmoPlan
 	end
 	return r
@@ -1245,10 +1253,14 @@ function Pl.TextoListo40(r, faltanN)
 	local a = {}
 	if r.venta > 0 then a[#a + 1] = format(L["vender lo que no usas (%s)"], N.DineroTexto(r.venta, true)) end
 	local solo = r.ritmoSolo or r.ritmo
-	if r.mejor and solo and r.mejor.oroHora > solo * 1.2 then
+	local est = r.falta > 0 and r.estimado
+	if not r.estimado and r.mejor and solo and r.mejor.oroHora > solo * 1.2 then
 		a[#a + 1] = format(L["%s (%s por hora)"], deActividad(r.mejor.actividad), N.DineroTexto(r.mejor.oroHora, true))
 	end
 	if #a > 0 then p[#p + 1] = format(L["Lo que más lo acelera: %s."], table.concat(a, " y ")) end
+	if est and est.oroHora >= 100 then
+		p[#p + 1] = format(L["Lo que más te deja: %s, unos %s por hora con lo que recoges (estimado)."], deActividad(est.actividad), N.DineroTexto(floor(est.oroHora / 100 + 0.5) * 100, true))
+	end
 	if r.banco then p[#p + 1] = llamar(rawget(_G, "AlfaBolsas").LineaOroDelBanco, r.banco) end
 	local o = M.Dia40 and M.Dia40.Ofrece()
 	if o then p[#p + 1] = M.Dia40.Texto(o) end

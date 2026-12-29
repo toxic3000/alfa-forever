@@ -26,7 +26,8 @@
 --   lugar.porHora = la cifra con tus precios; lugar.base = la de los datos (al comerciante);
 --   lugar.top = { { id, porHora, donde }, ... } (hasta 3) ; lugar.piel = cobre por hora de la piel | nil
 --   lugar.conPrecios = true si algún precio de tu subasta cuenta ; lugar.opciones = cuántos había para repartir
---   Oro.Valor(lugar, nivel) -> porHora, top, piel, conPrecios   (la cuenta, para el banco)
+--   lugar.seguro (1.9.8) = lo mismo, contando la subasta solo con precios de confianza: contra lo que ganas tú (VueltaOro.lua)
+--   Oro.Valor(lugar, nivel) -> porHora, top, piel, conPrecios, seguro   (la cuenta, para el banco)
 --   Oro.TextoTop(lugar) -> "Lo que más deja: Piel ligera y Colmillo" | nil
 --   Oro.Comparar(lugar, medido) -> { calculo, medido, diferencia (fracción), dentro (±30 %) } | nil
 --       medido: lo de AlfaComercio.OroPorHora() (el KPI: el cálculo contra lo que ganas cazando)
@@ -120,7 +121,7 @@ local function precioDe(id)
 		venta = okO and type(o) == "table" and tonumber(o.venta) or 0
 		if v and not v.conocido and N.Cliente and N.Cliente.PedirObjeto then pcall(N.Cliente.PedirObjeto, id) end
 	end
-	if v and v.donde == "subasta" then return v.neto, venta, "subasta" end
+	if v and v.donde == "subasta" then return v.neto, venta, "subasta", (v.confianza == "alta" or v.confianza == "media") and v.neto or venta end
 	if v and v.conocido then return v.neto, venta, v.donde end
 	return venta, venta, venta > 0 and "comerciante" or nil
 end
@@ -140,15 +141,15 @@ local function miPiel()
 	return ok and tonumber(r) or nil
 end
 
--- -> porHora (con tus precios), top, piel (cobre/hora | nil), conPrecios
+-- -> porHora (con tus precios), top, piel (cobre/hora | nil), conPrecios, seguro
 -- 1.7.1 (L1): ceder (opcional) = desde una tarea de fondo, una criatura a la vez
 function O.Valor(lugar, nivel, ceder)
 	local base = M.num(lugar.base or lugar.porHora, 0)
 	local D = AD()
-	if not (D and D.SueltaDe and D.BotinListo and D.BotinListo()) then return base, {}, nil, false end
+	if not (D and D.SueltaDe and D.BotinListo and D.BotinListo()) then return base, {}, nil, false, base end
 	local piel = miPiel()
 	local porObjeto, donde = {}, {}
-	local extra, pielHora, cuantos, conPrecios = 0, 0, 0, false
+	local extra, pielHora, cuantos, conPrecios, seguro = 0, 0, 0, false, 0
 	for _, npc in ipairs(lugar.pnj or {}) do
 		if ceder then ceder() end
 		local ok, r = pcall(D.SueltaDe, npc)
@@ -156,11 +157,12 @@ function O.Valor(lugar, nivel, ceder)
 			cuantos = cuantos + 1
 			for _, o in ipairs(r.objetos or {}) do
 				if not o.mision then
-					local neto, venta, dd = precioDe(o.id)
+					local neto, venta, dd, sg = precioDe(o.id)
 					local pct = (D.PctBotin and D.PctBotin(o) or o.pct or 0) / 100
 					local cuantosCae = ((o.min or 1) + (o.max or 1)) / 2
 					local porMuerte = pct * cuantosCae
 					extra = extra + porMuerte * max(0, neto - venta)
+					seguro = seguro + porMuerte * max(0, (sg or neto) - venta)
 					if dd == "subasta" then conPrecios = true end
 					porObjeto[o.id] = (porObjeto[o.id] or 0) + porMuerte * neto
 					donde[o.id] = dd
@@ -171,8 +173,9 @@ function O.Valor(lugar, nivel, ceder)
 				local nv = okI and type(info) == "table" and (info.nivelMax or info.nivelMin) or lugar.hasta
 				if piel >= pidePiel(nv) then
 					for _, s in ipairs(r.desuello) do
-						local neto, _, dd = precioDe(s.id)
+						local neto, _, dd, sg = precioDe(s.id)
 						local porMuerte = (s.pct or 0) / 100
+						seguro = seguro + porMuerte * (sg or neto)
 						pielHora = pielHora + porMuerte * neto
 						if dd == "subasta" then conPrecios = true end
 						porObjeto[s.id] = (porObjeto[s.id] or 0) + porMuerte * neto
@@ -182,7 +185,7 @@ function O.Valor(lugar, nivel, ceder)
 			end
 		end
 	end
-	if cuantos == 0 then return base, {}, nil, false end
+	if cuantos == 0 then return base, {}, nil, false, base end
 	-- (el promedio de sus criaturas, como la cifra de los datos)
 	local f = O.MUERTES / cuantos
 	local top = {}
@@ -195,7 +198,7 @@ function O.Valor(lugar, nivel, ceder)
 	end)
 	for i = #top, O.TOP + 1, -1 do top[i] = nil end
 	local piel_ = pielHora > 0 and floor(pielHora * f + 0.5) or nil
-	return floor(base + extra * f + (piel_ or 0) + 0.5), top, piel_, conPrecios
+	return floor(base + extra * f + (piel_ or 0) + 0.5), top, piel_, conPrecios, floor(base + seguro * f + 0.5)
 end
 
 -- Para repartir: el mismo para ti todo el día, distinto entre jugadores.
@@ -287,8 +290,9 @@ function O.Mejor(punto, ceder)
 			end
 			local lugar = { map = map, x = mx, y = my, c = e.c, wx = e.wx, wy = e.wy, zona = e.zona, base = e.porHora,
 				segundos = seg, pnj = e.pnj, desde = e.desde, hasta = e.hasta }
-			lugar.porHora, lugar.top, lugar.piel, lugar.conPrecios = O.Valor(lugar, nivel, ceder)
+			lugar.porHora, lugar.top, lugar.piel, lugar.conPrecios, lugar.seguro = O.Valor(lugar, nivel, ceder)
 			lugar.crudo, lugar.porHora = lugar.porHora, floor(lugar.porHora * ajuste + 0.5)
+			lugar.seguro = floor(lugar.seguro * ajuste + 0.5)
 			lugar.v = valor(e, seg, nivel, lugar.porHora)
 			medidos[#medidos + 1] = lugar
 		end

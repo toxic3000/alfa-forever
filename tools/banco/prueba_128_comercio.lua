@@ -321,6 +321,8 @@ step("Bolsas casi llenas: «Vender» con el comerciante", function()
   for _, x in ipairs(avisos) do if x.titulo == "Tus bolsas se están llenando" then a = x end end
   check(a, "no avisó con el comerciante abierto")
   check(a and a.accion and tostring(a.accion.texto):find("^Vender %(%d+%)"), "con el comerciante, el botón no es «Vender (N)»: " .. tostring(a and a.accion and a.accion.texto))
+  -- (1.9.8: crecer va primero cuando se llenan seguido, menos aquí: vender hace lugar ahí mismo)
+  check(a and a.acciones and a.acciones[1] and a.acciones[1].texto == "Tu siguiente bolsa", "«Tu siguiente bolsa» no quedó al lado de «Vender»")
   if a and a.accion then a.accion.alClic() end
   RUN_TIMERS(3)
   check(#usados - antes == 1, "«Vender» no vendió la chatarra (" .. (#usados - antes) .. ")")

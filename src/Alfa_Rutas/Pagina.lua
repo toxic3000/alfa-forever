@@ -113,7 +113,7 @@ local function tanda()
 		out.titulo = e.texto or e.titulo
 	elseif e.estado == "lista" then
 		out.titulo = e.corto
-		out.texto = e.texto .. (e.posada and " " .. e.posada or "") .. "\n\n" .. e.riesgo
+		out.texto = e.texto .. (e.oro and " " .. e.oro or "") .. (e.posada and " " .. e.posada or "") .. "\n\n" .. e.riesgo
 		out.accion = { texto = L["Empezar la tanda"], icono = "ic-seguir", alClic = function() Td.Empezar() end }
 	elseif Td.Esperando() then
 		out.titulo = L["Armando tu tanda…"]
@@ -1150,7 +1150,7 @@ do
 				help = L["Al acercarte a entregar una misión de tu guía, el minimapa marca al PNJ con su nombre."],
 				search = "turn in npc, minimap, quest giver, entregar, minimapa" },
 			{ kind = "toggle", key = M.ID .. ".cerrarCiudad", label = L["Al final, a la ciudad: entrenar y vender"],
-				help = L["Al acabar tu ruta de «Terminar mis misiones», la flecha te lleva a tu entrenador y a quien repara."],
+				help = L["Al acabar tu ruta de «Terminar mis misiones», Alfa arma una sola vuelta con lo que tengas pendiente en la ciudad: buzón, banco, subasta, comerciante e instructores."],
 				search = "trainer, vendor, repair, city, ciudad, entrenar, vender" },
 			{ kind = "toggle", key = M.ID .. ".comprarFalta", label = L["«Comprar lo que falta» en las guías de oficio"],
 				help = L["En el paso de tus materiales, un botón que pasa lo que te falta a tu lista de compras."],

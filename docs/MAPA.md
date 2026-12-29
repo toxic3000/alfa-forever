@@ -47,7 +47,7 @@ lo de «Si pasa esto, mira aquí» vive en `tools/mapa.py`). `tools/prueba.py` r
 
 ## Los módulos
 
-### `src/Alfa_Bienvenida/` — 30 archivos. 18.010 líneas
+### `src/Alfa_Bienvenida/` — 30 archivos. 18.028 líneas
 Pruebas que lo usan (69): `prueba_183_ruido_ajustes.lua`, `prueba_184_memoria.lua`, `prueba_189_tecla_abrir.lua`, `prueba_190_salto.lua`, `prueba_191_hueco_nucleo_ajustes.lua`, `prueba_191_hueco_nucleo_escritorio.lua`, `prueba_191_paginas_reposo.lua`, `prueba_191_ventana.lua` y más
 
 - `Acomodar.lua` — acomodar la pantalla (1.3.1; 1.4.0: todo se mueve)
@@ -81,8 +81,8 @@ Pruebas que lo usan (69): `prueba_183_ruido_ajustes.lua`, `prueba_184_memoria.lu
 - `Ventana.lua` — la ventana de Alfa, más cómoda (1.3.7)
 - `Zen.lua` — el modo Zen (1.3.8)
 
-### `src/Alfa_Bolsas/` — 36 archivos. 15.061 líneas
-Pruebas que lo usan (74): `prueba_190_pulido.lua`, `prueba_191_abrir_marca.lua`, `prueba_191_arreglo_resto.lua`, `prueba_191_hueco_cosas_bolsas.lua`, `prueba_191_rev_datos.lua`, `prueba_191_ruido.lua`, `prueba_194_banco_oro.lua`, `prueba_194_oro_subasta.lua` y más
+### `src/Alfa_Bolsas/` — 36 archivos. 15.136 líneas
+Pruebas que lo usan (78): `prueba_191_rev_datos.lua`, `prueba_191_ruido.lua`, `prueba_194_banco_oro.lua`, `prueba_194_oro_subasta.lua`, `prueba_198_abrir_banco.lua`, `prueba_198_monton.lua`, `prueba_198_siguiente_bolsa.lua`, `prueba_198_visita.lua` y más
 
 - `Abrir.lua` — lo que se abre y las recetas que ya puedes aprender, marcados en tus bolsas 1.4.0 (diario, 92 y 93); 1.9.1 (35): una marca en el objeto, sin aviso
 - `Acomodar.lua` — acomodar con un clic 1.3.0
@@ -121,7 +121,7 @@ Pruebas que lo usan (74): `prueba_190_pulido.lua`, `prueba_191_abrir_marca.lua`,
 - `Uso.lua` — tus bolsas por uso 1.4.3 (52)
 - `Ventana.lua` — las ventanas de bolsas y de banco
 
-### `src/Alfa_Builds/` — 27 archivos. 11.428 líneas
+### `src/Alfa_Builds/` — 27 archivos. 11.449 líneas
 Pruebas que lo usan (31): `prueba_177_talentos_oficio.lua`, `prueba_177_talentos_pagina.lua`, `prueba_179_errores_talentos.lua`, `prueba_183_macros_clase.lua`, `prueba_191_cubre_datos.lua`, `prueba_191_equipo_basura.lua`, `prueba_191_hueco_grupo_talentos.lua`, `prueba_197_actitud.lua` y más
 
 - `Arbol.lua` — el árbol de talentos real del juego
@@ -187,8 +187,8 @@ Pruebas que lo usan (48): `prueba_194_caidas_mision.lua`, `prueba_197_actitud.lu
 - `VidaBaja.lua` — con la vida baja, con qué salvarte (1.9.7, punto 6)
 - `VieneUno.lua` — «Viene uno más» (1.8.2, mejora 12)
 
-### `src/Alfa_Comercio/` — 42 archivos. 14.327 líneas
-Pruebas que lo usan (79): `prueba_190_dia_largo.lua`, `prueba_191_cubre_comercio.lua`, `prueba_191_guardado.lua`, `prueba_191_hueco_cosas_comercio.lua`, `prueba_191_rev_datos.lua`, `prueba_191_ruido.lua`, `prueba_194_banco_oro.lua`, `prueba_194_oro_subasta.lua` y más
+### `src/Alfa_Comercio/` — 45 archivos. 15.065 líneas
+Pruebas que lo usan (87): `prueba_198_ciudad.lua`, `prueba_198_monton.lua`, `prueba_198_oficios_tope.lua`, `prueba_198_oro_actividad.lua`, `prueba_198_siempre.lua`, `prueba_198_siguiente_bolsa.lua`, `prueba_198_tus_ventas.lua`, `prueba_198_visita.lua` y más
 
 - `AlVender.lua` — qué vender, en el momento (1.7.0, E7)
 - `Buscados.lua` — lo de tu lista, barato en la subasta (1.4.0, plan 46;
@@ -205,6 +205,7 @@ Pruebas que lo usan (79): `prueba_190_dia_largo.lua`, `prueba_191_cubre_comercio
 - `Lista.lua` — tu lista de compras 1.2.9
 - `ListaCuenta.lua` — tu lista de compras con lo de todos tus personajes 1.3.8
 - `ListaSola.lua` — la lista de un oficio que se arma sola, tramo a tramo (1.4.3, plan 54)
+- `Monton.lua` — el consejo del montón entero (1.9.8)
 - `Oficios.lua` — tus oficios de 1 a 300 1.2.9
 - `OficiosDatos.lua` — las guías de oficios de 1 a 300 1.2.9
 - `OroHora.lua` — tu oro por hora, cazando, recolectando y pescando (1.4.3, plan 60)
@@ -229,9 +230,11 @@ Pruebas que lo usan (79): `prueba_190_dia_largo.lua`, `prueba_191_cubre_comercio
 - `Subastas.lua` — tus subastas, lo que tienes a la venta (1.4.2)
 - `Textos.lua` — textos en inglés El español es el idioma principal: cada clave es el texto en español
 - `Tooltip.lua` — el consejo en el cuadro de cada objeto
+- `TusVentas.lua` — qué objeto fue cada venta y lo que te suele dejar (1.9.8)
 - `Valor.lua` — lo que vale un objeto, una sola cuenta (1.7.0, E1)
 - `Vender.lua` — subastar fácil 1.2.9
 - `VentanaOficios.lua` — la ventana de oficios de 1 a 300 1.2.9
+- `Visita.lua` — tu visita a la subasta, en una lista (1.9.8)
 
 ### `src/Alfa_Comodidades/` — 57 archivos. 18.516 líneas
 Pruebas que lo usan (48): `prueba_190_daltonico.lua`, `prueba_191_avance_oro.lua`, `prueba_191_cubre_comercio.lua`, `prueba_191_guardado.lua`, `prueba_191_hueco_mundo_comodidades.lua`, `prueba_192_vuelo_y_cursor.lua`, `prueba_197_comida_filo.lua`, `prueba_197_revive_seguro.lua` y más
@@ -427,7 +430,7 @@ Pruebas que lo usan (65): `prueba_191_hueco_nucleo_clase.lua`, `prueba_191_pagin
 - `Tiempo.lua` — «¿Cuánto tiempo tienes?», el plan de tu rato de juego -- 1.2.9
 - `TuHora.lua` — dónde se va su hora (1.9.7)
 
-### `src/Alfa_Lya/` — 49 archivos. 17.414 líneas
+### `src/Alfa_Lya/` — 49 archivos. 17.423 líneas
 Pruebas que lo usan (77): `prueba_190_dia_largo.lua`, `prueba_190_salto.lua`, `prueba_191_arreglo_resto.lua`, `prueba_191_cubre_datos.lua`, `prueba_191_hueco_nucleo_ajustes.lua`, `prueba_191_hueco_nucleo_lya.lua`, `prueba_botones.lua`, `prueba_letras.lua` y más
 
 - `Ahora.lua` — Lya según el momento (1.2.9)
@@ -646,7 +649,7 @@ Pruebas que lo usan (88): `prueba_191_cubre_mundo.lua`, `prueba_191_hueco_mundo_
 - `Ventana.lua` — la ventana del mapa continuo
 - `VueloCerca.lua` — «Aquí cerca hay un vuelo que no conoces» 1.4.0 (diario, 99)
 
-### `src/Alfa_Nucleo/` — 67 archivos. 44.394 líneas
+### `src/Alfa_Nucleo/` — 67 archivos. 44.488 líneas
 Pruebas que lo usan (1): `prueba_121.lua`
 
 - `Aprende.lua` — Alfa aprende Forever (1.4.7): quién da y recibe cada misión, dónde están los PNJ y qué sueltan
@@ -746,8 +749,8 @@ Pruebas que lo usan (31): `prueba_170_valor.lua`, `prueba_173_pesca.lua`, `prueb
 - `VistaPescador.lua` — la pestaña Pescador
 - `VistaSesiones.lua` — la pestaña Sesiones
 
-### `src/Alfa_Recoleccion/` — 17 archivos. 7.735 líneas
-Pruebas que lo usan (37): `prueba_170_vuelta_oro.lua`, `prueba_182_carga_medida.lua`, `prueba_183_juntar_camino.lua`, `prueba_187_en_su_ventana.lua`, `prueba_191_arreglo_resto.lua`, `prueba_191_cubre_datos.lua`, `prueba_191_cubre_mundo.lua`, `prueba_191_hueco_mundo_recoleccion.lua` y más
+### `src/Alfa_Recoleccion/` — 17 archivos. 7.788 líneas
+Pruebas que lo usan (38): `prueba_182_carga_medida.lua`, `prueba_183_juntar_camino.lua`, `prueba_187_en_su_ventana.lua`, `prueba_191_arreglo_resto.lua`, `prueba_191_cubre_datos.lua`, `prueba_191_cubre_mundo.lua`, `prueba_191_hueco_mundo_recoleccion.lua`, `prueba_198_veta_botin.lua` y más
 
 - `Avisos.lua` — dos avisos en el momento justo 1.4.0 (diario, 96 y 97)
 - `BaseIndice.lua` — el índice de la base de nodos propia (1.5.0)
@@ -771,8 +774,8 @@ Pruebas que lo usan (37): `prueba_170_vuelta_oro.lua`, `prueba_182_carga_medida.
 
 - `BaseAlfa.lua` — los puntos de la base de nodos propia (1.4.7; 1.5.0 a pedido)
 
-### `src/Alfa_Rutas/` — 115 archivos. 59.424 líneas
-Pruebas que lo usan (172): `prueba_194_oro_subasta.lua`, `prueba_194_sondas.lua`, `prueba_196_preparame.lua`, `prueba_196_vuelta_a_medias.lua`, `prueba_botones.lua`, `prueba_humedales.lua`, `prueba_letras.lua`, `prueba_rutas.lua` y más
+### `src/Alfa_Rutas/` — 117 archivos. 60.058 líneas
+Pruebas que lo usan (173): `prueba_194_sondas.lua`, `prueba_196_preparame.lua`, `prueba_196_vuelta_a_medias.lua`, `prueba_198_oficios_tope.lua`, `prueba_botones.lua`, `prueba_humedales.lua`, `prueba_letras.lua`, `prueba_rutas.lua` y más
 
 - `Ajustar.lua` — «Tu ruta» se acomoda sola (1.7.0, R3 y R4)
 - `Alarga.lua` — «Este paso se alarga» (1.9.5, punto 6)
@@ -794,7 +797,7 @@ Pruebas que lo usan (172): `prueba_194_oro_subasta.lua`, `prueba_194_sondas.lua`
 - `Cerrar.lua` — el plan para cerrar tus misiones ("Liberar"). Toxic / La Jauría
 - `CerrarTodo.lua` — «Cerrar mis misiones», de punta a punta 1.3.9
 - `Circuito.lua` — el circuito de la zona 1.3.0
-- `Ciudad.lua` — «Cerrar mis misiones» con la vuelta a la ciudad 1.4.0 (30)
+- `Ciudad.lua` — una sola parada en la ciudad (1.9.8; antes, 1.4.0, «entrenar y vender» al cerrar misiones)
 - `Ciudades.lua` — «Llévame a…» por ciudad (1.4.3, 40)
 - `Comprar.lua` — «Comprar lo que falta» en las guías de oficio 1.4.0 (31)
 - `Confirmar.lua` — «Confirma en el juego» 1.4.0 (7)
@@ -803,6 +806,7 @@ Pruebas que lo usan (172): `prueba_194_oro_subasta.lua`, `prueba_194_sondas.lua`
 - `Datos.lua` — lo que Rutas lee de los datos de Alfa y del juego (1.5.0, oleada 3)
 - `DeCamino.lua` — lo que queda de camino en un viaje largo (1.9.5, punto 3)
 - `DeDonde.lua` — «¿De dónde sale?» de lo que una misión te pide juntar 1.4.9 (R21)
+- `Destrabar.lua` — destrabar un oficio que llegó a su tope (1.9.8)
 - `Dia40.lua` — el día del 40 en un solo viaje (1.9.4)
 - `Diario.lua` — tu registro casi lleno 1.3.9 (27)
 - `Disponible.lua` — si una misión se puede tomar ya y, si no, qué falta para tomarla
@@ -875,6 +879,7 @@ Pruebas que lo usan (172): `prueba_194_oro_subasta.lua`, `prueba_194_sondas.lua`
 - `Siguiente.lua` — la siguiente guía, sola 1.2.9
 - `SinLugar.lua` — lo que pide una misión y nadie del mapa lo da (1.7.2)
 - `Tanda.lua` — la tanda para llegar al siguiente tramo (1.9.3)
+- `TandaOro.lua` — el oro de tu tanda (1.9.8, punto 7)
 - `Tareas.lua` — trabajo en segundo plano. Leer miles de misiones u objetos de una vez congelaría el juego, así que cada trabajo corre en una corrutina que se reparte en…
 - `Textos.lua` — textos en inglés (el español es el idioma principal)
 - `Tramos.lua` — los tramos cortos de una guía de nivel (1.9.3)

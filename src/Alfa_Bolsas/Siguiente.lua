@@ -17,13 +17,18 @@
 -- Cuándo sale:
 --   * en la página de Bolsas, una tarjeta «Tu siguiente bolsa»;
 --   * en el aviso de bolsas llenas, cuando se llenan seguido (Sg.FRECUENTE
---     avisos en 7 días): su segundo botón es «Tu siguiente bolsa».
+--     avisos en 7 días): su primer botón es «Tu siguiente bolsa» (1.9.8; antes, el segundo), o el segundo si estás con el comerciante y traes qué venderle;
+--   * con la subasta o un comerciante de bolsas abierto, en «¿Qué compro?» (Comercio/Comprar.lua), la que menos cuesta por
+--     cada casilla que ganas (Sg.Oferta, 1.9.8).
+--   Solo se miran las bolsas 1 a 4: la quinta ranura (la de componentes) no se aconseja cambiar.
 --
 --   Sg.Tuyas() -> { tam = { 16, 6, ... }, chica, vacias, especiales }
 --   Sg.Calcular(cargar) -> r | nil   r = { tuyas, chica, opciones = { op, ... }, mejor = op }
 --       op = { item, casillas, como = "comprar" | "hacer" | "subasta", costo, npc, nombre, zona,
 --              map, x, y, oficio, rango }
 --   Sg.Texto(r) -> texto ; Sg.Llevar(op) ; Sg.Lista(op) ; Sg.Mostrar()
+--   Sg.Oferta(precioDe) -> { item, casillas, gana, costo, porCasilla } | nil   (AlfaBolsas.OfertaDeBolsa)
+--       precioDe(item) -> cobre | nil: lo que cuesta donde estás. Solo lo que puedes usar y pagar; nunca carga datos
 --   Sg.AlAvisar() -> op | nil   (anota un aviso de bolsas llenas; op si ya se llenan seguido)
 
 local ADDON, M = ...
@@ -195,6 +200,33 @@ function Sg.Calcular(cargar)
 end
 
 function Sg.Olvidar() cache, firmaCache = nil, nil end
+
+-- 1.9.8: de las que hay donde estás, la que menos cuesta por cada casilla que ganas.
+function Sg.Oferta(precioDe)
+	local t = Sg.Tuyas()
+	local AD = t.chica ~= nil and datos(false)
+	if not AD then return nil end
+	local nivel = M.Num(M.Llamar(UnitLevel, "player")) or 1
+	local oro = M.Num(M.Llamar(GetMoney)) or 0
+	local ok, lista = pcall(AD.Bolsas)
+	local mejor
+	for _, item in ipairs(ok and type(lista) == "table" and lista or {}) do
+		local b = AD.Bolsa(item)
+		local gana = type(b) == "table" and (tonumber(b.casillas) or 0) - t.chica or 0
+		if gana > 0 and (tonumber(b.nivel) or 0) <= nivel then
+			local costo = tonumber(precioDe(item))
+			if costo and costo > 0 and costo <= oro then
+				local por = costo / gana
+				if not mejor or por < mejor.porCasilla or (por == mejor.porCasilla and gana > mejor.gana) then
+					mejor = { item = item, casillas = b.casillas, gana = gana, costo = costo, porCasilla = por }
+				end
+			end
+		end
+	end
+	return mejor
+end
+AlfaBolsas = type(rawget(_G, "AlfaBolsas")) == "table" and rawget(_G, "AlfaBolsas") or {}
+AlfaBolsas.OfertaDeBolsa = Sg.Oferta
 
 ---------------------------------------------------------------------------
 -- Lo que se dice

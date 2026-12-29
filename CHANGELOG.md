@@ -1,18 +1,54 @@
 # Cambios de Alfa
 
-## 1.9.8 — (título) (29/12/2026)
+## 1.9.8 — Oro en cada parada (29/12/2026)
 
-(Una línea de qué trae.)
+Qué publicar y a cuánto, una sola vuelta en la ciudad con lo que de verdad tienes pendiente, y tu oro por hora contando lo que recoges.
 
 **Español**
 
-*Arreglos de lo que viste en el juego*
-- 
+*En la subasta*
+- **Tu visita en una lista:** al abrirla, el panel de Alfa te dice qué publicar, a cuánto y cuánto te queda ya sin la comisión, de lo que más deja a lo que menos. Lo que publicas se tacha solo y el siguiente se resalta en las bolsas de Alfa. Si un precio ya es de hace días, te dice cuál. «Ver qué vender» te lleva ahí. Publicas tú: Alfa solo sugiere.
+- **Lo que no paga la subasta, al comerciante:** el consejo mira el montón completo. Si la subasta te deja muy poco más que el comerciante (menos de 5 de plata a nivel 39; cambia con tu nivel), te manda con él o te dice cuántos juntar.
+- **Aprende de tus ventas:** Alfa recuerda lo que publicas y reconoce qué se vendió cuando cobras la carta. Con dos ventas o más en 30 días te dice cuánto te suele dejar. De las ventas viejas recupera solo las que no dejan duda.
+- **Lo que compras siempre:** si hoy está barato, te lo dice con números: «a 34 c/u; sueles pagar 42». Si está caro, solo cuando tú lo buscas. Pide 3 compras y 5 días de precios.
+
+*En la ciudad*
+- **Una sola parada:** «Mandados» y «Al final, a la ciudad» ya son la misma ruta: buzón, banco, subasta, comerciante, tu instructor y los de tus oficios, en ese orden y solo lo que tienes pendiente. Al entrar a una capital de tu facción con dos cosas o más que puedes hacer ahí, el recuadro te lo dice una vez y la arma de un clic, sin sacarte de esa ciudad; si llegas con otra ruta en marcha, te lo dice al terminarla. Sin nada pendiente, no te manda.
+- **Destrabar oficios:** en Mis oficios, los que llegaron a su tope van arriba, con Minería primero porque te abre el mitril. Cada uno te dice qué le falta, y «Llévame» va directo a quien te enseña ese rango, te vende el libro o te da la misión.
+- **Tu siguiente bolsa:** con la subasta o un comerciante de bolsas abierto, sale primero en «¿Qué compro?» la que menos cuesta por casilla ganada, solo si la puedes usar y pagar. Si tus bolsas se llenan seguido, también es el primer botón de ese aviso, menos con el comerciante abierto: ahí va primero vender.
+
+*Tu oro*
+- **Oro por hora con lo que recoges:** misiones, mazmorras, caza, juntar y pescar, cada una por su lado y siempre como estimado. El plan de tu montura te dice qué te deja más, con 30 minutos medidos en dos actividades. La cuenta empieza de cero con esta versión.
+- **La vuelta de oro** se ofrece solo si de verdad te conviene: compara lo que ganas tú, con lo que recoges, contra lo que deja el lugar.
+- **Tu tanda dice cuánto pagan sus misiones** y, aparte, cuánto te darían por las recompensas que no usarías. Si juntas para tu montura, entre misiones parecidas escoge las que más pagan, sin que subas más de 8 % más lento.
+
+*Arreglos*
+- **Tu historial de minería y hierbas** ya guarda lo que sacas aunque uses el botín rápido.
+- **Con el banco abierto,** Alfa ya no recalcula tu equipo sin parar cuando el juego no le da el nombre de un objeto.
+- **«Buscar cerca»** ya no te manda con quien solo está en una fiesta del año.
 
 **English**
 
-*Fixes for what you saw in the game*
-- 
+*At the auction house*
+- **Your visit in a list:** when you open it, Alfa's panel tells you what to post, at what price and how much you keep after the fee, from what earns you the most to the least. What you post gets crossed off by itself and the next one is highlighted in Alfa's bags. If a price is days old, it tells you which one. “See what to sell” takes you there. You do the posting: Alfa only suggests.
+- **What the auction house doesn't pay goes to the vendor:** the advice looks at the whole pile. If the auction house leaves you very little more than the vendor (less than 5 silver at level 39; it changes with your level), it sends you to the vendor or tells you how many to gather.
+- **It learns from your sales:** Alfa remembers what you post and recognizes what was sold when you collect the letter. With two or more sales in 30 days it tells you how much it usually leaves you. From your old sales it only recovers the ones that leave no doubt.
+- **What you always buy:** if it's cheap today, it tells you with numbers: “at 34 each; you usually pay 42”. If it's expensive, only when you search for it. It needs 3 purchases and 5 days of prices.
+
+*In the city*
+- **A single stop:** “Errands” and “At the end, back to town” are now the same route: mailbox, bank, auction house, vendor, your trainer and your professions' trainers, in that order and only what you have pending. When you enter one of your faction's capitals with two or more things you can do there, the tracker tells you once and builds it with one click, without taking you out of that city; if you arrive with another route underway, it tells you when you finish it. With nothing pending, it doesn't send you.
+- **Unblock your professions:** in My trades, the ones that hit their cap go on top, with Mining first because it opens up mithril. Each one tells you what it needs, and “Take me there” goes straight to who teaches you that rank, sells you the book or gives you the quest.
+- **Your next bag:** with the auction house or a bag vendor open, “What do I buy?” shows first the one that costs the least per slot gained, only if you can use it and afford it. If your bags fill up often, it's also the first button of that alert, except with a vendor open: there, selling goes first.
+
+*Your gold*
+- **Gold per hour with what you pick up:** quests, dungeons, hunting, gathering and fishing, each on its own and always as an estimate. Your mount plan tells you what earns you the most, with 30 minutes measured in two activities. The count starts from zero with this version.
+- **The gold round** is only offered if it's really worth it: it compares what you earn, with what you pick up, against what the place gives.
+- **Your batch says how much its quests pay** and, separately, how much you'd get for the rewards you wouldn't use. If you're saving for your mount, among similar quests it picks the ones that pay more, without leveling more than 8% slower.
+
+*Fixes*
+- **Your mining and herb history** now keeps what you get even if you use fast loot.
+- **With the bank open,** Alfa no longer recalculates your gear nonstop when the game doesn't give it an item's name.
+- **“Find nearby”** no longer sends you to someone who is only there during a yearly holiday.
 
 ## 1.9.7 — Caer menos, pegar mejor (29/12/2026)
 

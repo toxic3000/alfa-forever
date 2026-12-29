@@ -132,13 +132,19 @@ PASO("Q3: otra de la misma clase no avisa y trae su «Deshacer»", function()
 end)
 
 PASO("Q4: «Deshacer» te devuelve el plan; «Ya no me interesa» quita esa clase", function()
+  -- (1.9.6: el Monasterio va por partes y la primera, la Armería, no tiene misiones que recoger: «Ir» solo pone la flecha a su
+  -- entrada, sin plan. El plan lo arma la que sí tiene.)
   local d
-  for _, f in ipairs(Pt.Lista("oro") or {}) do if f.tipo == "mazmorra" then d = f break end end
+  for _, f in ipairs(Pt.Lista("oro") or {}) do
+    if f.tipo == "mazmorra" and not Pl.Activo() then
+      d = f
+      REVISA(Pt.Ir(d), "«Ir» no hizo nada en " .. tostring(d.key))
+      R170.Correr()
+      RUN_TIMERS(3)
+    end
+  end
   REVISA(d, "«Mazmorras y oro» no trae la mazmorra de tu nivel")
   if not d then return end
-  REVISA(Pt.Ir(d), "«Ir» en la mazmorra no armó su plan")
-  R170.Correr()
-  RUN_TIMERS(3)
   local pl = Pl.Activo()
   REVISA(pl, "no quedó el plan de la mazmorra")
   abrirPlanes()

@@ -11,6 +11,8 @@
 -- precio es de los últimos días) o, si no, lo que paga el comerciante.
 -- Ventas, compras y el correo no cuentan: son cambiar lo que ya juntaste.
 -- Es de la sesión (se reinicia al entrar al juego; tras un /reload sigue).
+-- 1.9.8 (5 y 10): es quien lee el mensaje del botín para los demás: cada cosa recogida la dice con ALFA_BOTIN(tipo, id, n)
+-- (el historial de recolección) y su valor, solo con precios de confianza (M.ValorSeguro), va a «Su hora» (N.SuHora.Botin).
 --
 --   AlfaComercio.OroPorHora() -> { porHora, caza, recoleccion, pesca (cobre por hora),
 --                                  total, segundos } | nil (sin un minuto de juego)
@@ -113,6 +115,8 @@ function Oh.AlBotin(texto)
 	n = tonumber(n) or 1
 	local tipo = Oh.Tipo(id)
 	sumar(tipo, Oh.Valor(id) * n)
+	N.Emitir("ALFA_BOTIN", tipo, id, n)
+	if N.SuHora and N.SuHora.Botin then N.SuHora.Botin(M.ValorSeguro(id) * n, tipo) end
 	return tipo, id, n
 end
 

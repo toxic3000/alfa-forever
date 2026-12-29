@@ -358,32 +358,22 @@ step("29: el PNJ de la entrega en el minimapa", function()
 end)
 
 ---------------------------------------------------------------------------
-step("30: al final, a la ciudad: entrenar y vender", function()
+-- (1.9.8: la vuelta a la ciudad ya no lleva su propia cuenta ni manda siempre a reparar: es «Tu ruta» con lo que de verdad
+-- tienes pendiente. Lo que lleva y su orden, en prueba_198_ciudad.)
+step("30: al final, a la ciudad", function()
   local Cd = Ru.Ciudad
-  local fuimos = {}
-  local ir = Ru.Cerca.Ir
-  Ru.Cerca.Ir = function(tipo) fuimos[#fuimos + 1] = tipo return true end
-  A.QoL = A.QoL or {}
-  local sp = A.QoL.Spells
-  A.QoL.Spells = { NewAt = function(l) if l == 18 then return { { cost = 100 }, { cost = 200 } } end return {} end }
-  check(Cd.PorEntrenar() == 2, "no cuenta las habilidades por entrenar")
-  -- Del festejo de «Cerrar mis misiones» con el interruptor prendido.
-  A.Set("rutas.cerrarCiudad", true)
-  Ru.Personaje().cerrarCuenta = { inicio = time() - 300, xp = 0, n = 2, dentro = {}, hechas = {}, ciudad = true }
-  Ru.CerrarTodo.Festejar(Ru.Personaje().cerrarCuenta)
-  T(12)
-  check(fuimos[1] == "class", "no fue primero al entrenador: " .. tostring(fuimos[1]))
-  FIRE_EVENT("TRAINER_CLOSED") T(3)
-  check(fuimos[2] == "repair", "no pasó a reparar y vender: " .. tostring(fuimos[2]))
-  FIRE_EVENT("MERCHANT_CLOSED") T(3)
-  check(Cd.Estado() == nil, "la vuelta a la ciudad no terminó")
-  -- Sin nada que entrenar: solo reparar.
-  A.QoL.Spells = { NewAt = function() return {} end }
-  local par = Cd.Paradas()
-  check(#par == 1 and par[1] == "repair", "sin nada que entrenar no debe ir al entrenador")
-  A.QoL.Spells = sp
-  Ru.Cerca.Ir = ir
-  A.Set("rutas.cerrarCiudad", false)
+  local fui, ir = 0, Cd.AlCerrar
+  Cd.AlCerrar = function() fui = fui + 1 end
+  local function cerrar(ciudad)
+    Ru.Personaje().cerrarCuenta = { inicio = time() - 300, xp = 0, n = 2, dentro = {}, hechas = {}, ciudad = ciudad }
+    Ru.CerrarTodo.Festejar(Ru.Personaje().cerrarCuenta)
+    T(12)
+  end
+  cerrar(true)
+  check(fui == 1, "con el interruptor prendido no fue a la ciudad")
+  cerrar(nil)
+  check(fui == 1, "con el interruptor apagado fue a la ciudad")
+  Cd.AlCerrar = ir
 end)
 
 ---------------------------------------------------------------------------

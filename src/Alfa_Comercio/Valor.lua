@@ -111,9 +111,19 @@ function M.ValorNeto(id, op)
 	return v and v.neto or 0
 end
 
+-- 1.9.8 (5): la cifra que se puede sumar sin adornarla: la subasta solo con confianza media o más; si no, lo que paga el
+-- comerciante. Con ella se estima el oro por hora de lo que recoges.
+function M.ValorSeguro(id, op)
+	local v = M.Valor(id, op)
+	if not v then return 0 end
+	if v.donde == "subasta" and v.confianza ~= "alta" and v.confianza ~= "media" then return v.venta end
+	return v.neto
+end
+
 AlfaComercio = type(AlfaComercio) == "table" and AlfaComercio or {}
 AlfaComercio.Valor = M.Valor
 AlfaComercio.ValorNeto = M.ValorNeto
+AlfaComercio.ValorSeguro = M.ValorSeguro
 
 -- 1.9.4 (4): lo que dejarían n juntos, en un rango prudente (cobre por todos). Arriba: todos a lo de M.Valor. Abajo: al más
 -- bajo entre el precio de ahora y el de costumbre (M.Normal), y solo tantos como había a la venta: que se vendan más no

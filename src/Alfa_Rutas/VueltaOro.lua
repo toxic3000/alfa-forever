@@ -260,7 +260,8 @@ end
 
 ---------------------------------------------------------------------------
 -- 1.9.1 (33): la vuelta de oro se ofrece donde rinde: si a 3 min o menos hay de lo que más deja a tu nivel y es al menos
--- el doble de lo que sacas (N.SuHora), una línea en el recuadro; con el recuadro cerrado, el aviso del día (Pt.UnaAlDia).
+-- el doble de lo que sacas (N.SuHora.OroEstimado: 1.9.8, monedas y lo que recoges, con los mismos precios de confianza a los
+-- dos lados; antes eran tus monedas solas contra un lugar con todo su botín, y se ofrecía de más), una línea en el recuadro; con el recuadro cerrado, el aviso del día (Pt.UnaAlDia).
 -- Una vez al día. Se mira al llegar a una zona, nunca en la pelea, en una mazmorra ni con otra ruta en marcha.
 ---------------------------------------------------------------------------
 local function hoy() return type(date) == "function" and date("%Y%m%d") or "?" end
@@ -272,13 +273,13 @@ function Vo.Cerca()
 	if Rz and Rz.Ofrece and not Rz.Ofrece({ familia = "hacer" }) then return nil, "no" end
 	if (InCombatLockdown and InCombatLockdown()) or N.SiJuego(rawget(_G, "IsInInstance")) then return nil, "ahora" end
 	local Sh = N.SuHora
-	local mio = Sh and Sh.RitmoTotal and Sh.RitmoTotal()
+	local mio = Sh and Sh.OroEstimado and Sh.OroEstimado()
 	if not (mio and mio.medido) then return nil, "medir" end
 	local o = H.Oro()
 	if not (o and H.MiradaAlDia()) then return nil, "pensando" end -- (lo de la zona de antes no es «aquí cerca»)
 	if o.lugar.segundos > Vo.OFRECE_CERCA then return nil, "lejos" end
-	if o.porHora < mio.oroHora * Vo.OFRECE_VECES then return nil, "poco" end
-	return o, mio.oroHora
+	if (o.lugar.seguro or o.porHora) < mio.porHora * Vo.OFRECE_VECES then return nil, "poco" end
+	return o, mio.porHora
 end
 
 function Vo.Ofrecer()
@@ -287,7 +288,7 @@ function Vo.Ofrecer()
 	local o, mio = Vo.Cerca()
 	if not o then return false, mio end
 	local titulo = format(L["Aquí cerca hay %s"], o.cifra)
-	local texto = format(L["Tú sacas %s por hora. %s, a %s."], N.Dinero(floor(mio), true), o.titulo, enMinutos(o.lugar.segundos))
+	local texto = format(L["Tú sacas unos %s por hora, contando lo que recoges (estimado). %s, a %s."], unos(floor(mio)), o.titulo, enMinutos(o.lugar.segundos))
 	local function ir() H.Rato(30) end
 	local function mapa() local a = M.Aqui() return a and a.map end
 	local aqui = mapa() -- (en otra zona ya no es «aquí cerca»)

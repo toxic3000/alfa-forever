@@ -67,7 +67,9 @@ local function leerBolsas()
 end
 
 -- Consejo de cada grupo y totales. -> lista, totales, pendientes
-local function analizar()
+-- 1.9.8: el consejo mira el montón entero (Monton.lua); `ceder`, para hacerlo por partes.
+local function analizar(ceder)
+	ceder = type(ceder) == "function" and ceder or nil
 	local lista = leerBolsas()
 	local out, pendientes = {}, 0
 	local tot = {
@@ -76,14 +78,15 @@ local function analizar()
 		valor = { vender = 0, subastar = 0, transformar = 0, guardar = 0 },
 	}
 	for _, g in ipairs(lista) do
-		local c = M.Consejo(g.id, { ligado = g.ligado, link = g.link })
+		local c = M.ConsejoMonton(M.Consejo(g.id, { ligado = g.ligado, link = g.link }), g.cantidad)
+		if ceder then ceder() end
 		if not c then
 			pendientes = pendientes + 1
 		else
 			g.c = c
 			g.total = c.valor * g.cantidad
 			out[#out + 1] = g
-			if c.mejor ~= "guardar" then tot.consejo = tot.consejo + g.total end
+			if c.mejor ~= "guardar" or c.junta then tot.consejo = tot.consejo + g.total end
 			tot.comerciante = tot.comerciante + c.venta * g.cantidad
 			local cat = (c.mejor == "desencantar" or c.mejor == "receta") and "transformar" or c.mejor
 			g.cat = cat
@@ -178,6 +181,7 @@ local function detalleDe(c)
 	end
 	if c.desencantar then partes[#partes + 1] = L["Desencantar ≈ %s"]:format(M.Dinero(c.desencantar.valor)) end
 	if c.receta then partes[#partes + 1] = L["Crear %s ≈ %s"]:format(nombreObjeto(c.receta.producto), M.Dinero(c.receta.valor)) end
+	if c.poco and c.mejor == "vender" then partes[#partes + 1] = M.TextoPoco(c) end
 	if c.mejor == "guardar" and c.motivo then partes[#partes + 1] = c.motivo end
 	return table.concat(partes, DOT)
 end
@@ -1070,7 +1074,7 @@ end
 -- 1.7.0 (E9): «¿Qué compro?», una sola lista (Comprar.lua): gangas, lo barato de un comerciante y lo
 -- de tu lista (comprar o juntar). Sin nada, no sale.
 local MAX_COMPRAR = 6
-local TONO_FUENTE = { ganga = "exito", reventa = "oro", buscado = "acento" }
+local TONO_FUENTE = { ganga = "exito", reventa = "oro", buscado = "acento", bolsa = "exito" }
 local function bloqueComprar(padre)
 	local b = K.Pila(padre, { espacio = ESP.m })
 	b.Seccion = b:Agregar(K.Seccion(b, L["¿Qué compro?"]))

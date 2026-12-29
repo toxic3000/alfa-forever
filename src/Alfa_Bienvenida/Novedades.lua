@@ -35,6 +35,15 @@ M.NOVEDADES = {
 -- prueba_156_ruido.lua) fallan si la versión de tools/alfa.json no trae la suya.
 ---------------------------------------------------------------------------
 M.NOTAS = {
+	{ version = "1.9.8", titulo = "Oro en cada parada", puntos = {
+		{ "ic-comercio", "Abre la subasta y verás una lista: qué publicar, a cuánto y cuánto te queda. Lo que publicas se tacha solo y el siguiente se resalta en tus bolsas.", top = 3 },
+		{ "ic-ruta", "Una sola parada en la ciudad: buzón, banco, subasta, comerciante e instructores, en ese orden y solo lo que tienes pendiente.", top = 3 },
+		{ "ic-oro", "Tu oro por hora ya cuenta lo que recoges, por actividad y como estimado. El plan de tu montura te dice qué te deja más, cuando ya lo medí.", top = 3 },
+		{ "ic-oficios", "En Mis oficios, los que llegaron a su tope van arriba. Te digo qué les falta y «Llévame» va directo a quien te enseña el siguiente rango." },
+		{ "ic-exito", "Lo que en la subasta te dejaría unos cobres va al comerciante, o te digo cuántos juntar para que valga la pena." },
+		{ "ic-misiones", "Tu tanda dice cuánto pagan sus misiones. Si juntas para tu montura, entre misiones parecidas escojo las que más pagan." },
+		{ "ic-bolsas", "Con la subasta o un comerciante de bolsas abierto te digo tu siguiente bolsa y lo que cuesta cada casilla. Y si algo que compras siempre está barato, te aviso." },
+	} },
 	{ version = "1.9.7", titulo = "Caer menos, pegar mejor", puntos = {
 		{ "ic-huella", "Si caes, la tarjeta te dice quién te tumbó, de qué nivel era y cuántos iban por ti, si el juego lo deja ver.", top = 3 },
 		{ "ic-alerta", "«¿Puedo con esto?» ya se pone en rojo con enemigos de 3 niveles más, élites de tu nivel y calaveras. Y si uno ya te tumbó, te digo cómo pelear con él.", top = 3 },

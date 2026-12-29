@@ -12,9 +12,11 @@
 --     subasta (M.CostoDeN: la escalera de precios), con TU oro por hora medido
 --     (AlfaComercio.OroPorHora; sin medir todavía, el cálculo de «Hacer oro» y se dice).
 --     «Juntarlo te toma 25 min; en la subasta cuesta 1 o: cómpralo.»
+--   * 1.9.8: con la subasta o un comerciante de bolsas abierto, tu siguiente bolsa, lo primero de la lista y con lo que
+--     cuesta por cada casilla que ganas (Alfa_Bolsas/Siguiente.lua, Sg.Oferta).
 -- Nada se compra solo: cada renglón dice qué y dónde; la compra es tuya.
 --
---   Co.Lista() -> { { fuente = "ganga"|"reventa"|"buscado", id, cuantos, titulo, texto, gana, decision }, ... }
+--   Co.Lista() -> { { fuente = "ganga"|"reventa"|"buscado"|"bolsa", id, cuantos, titulo, texto, gana, decision }, ... }
 --       (lo que más te deja primero; gana en cobre)
 --   Co.ComprarOJuntar(id, n) -> { costo, completo, seg, porHora, medido, decision = "comprar"|"juntar"|"vende"|nil, texto }
 --   Co.AnotarComerciante(quien, lista)   (Reventa.lua, al hablar con un comerciante)
@@ -124,6 +126,31 @@ local function nombre(id)
 	return n or format(L["Objeto %d"], id)
 end
 
+-- 1.9.8: tu siguiente bolsa, donde estés comprando. En la subasta, con un precio de estos días («unos»); con el
+-- comerciante, el suyo. Sin precio no sale.
+local abierto -- "subasta" | "comerciante" | nil
+local function bolsaAqui()
+	local AB = rawget(_G, "AlfaBolsas")
+	if not abierto or type(AB) ~= "table" or type(AB.OfertaDeBolsa) ~= "function" then return nil end
+	local suyos = abierto == "comerciante" and M.Reventa.Precios() or nil
+	return llamar(AB.OfertaDeBolsa, function(id)
+		if suyos then return suyos[id] end
+		local v = M.Valor(id)
+		local s = v and v.subasta
+		return s and s.cuenta and not s.viejo and s.bruto or nil
+	end)
+end
+local function filaBolsa()
+	local o = bolsaAqui()
+	if not o then return nil end
+	local por = M.Dinero(floor(o.porCasilla + 0.5))
+	local gana = N.Plural(o.gana, L["ganas %d casilla"], L["ganas %d casillas"])
+	return { fuente = "bolsa", id = o.item, titulo = nombre(o.item), gana = 0, decision = "comprar", costo = o.costo,
+		texto = abierto == "subasta"
+			and format(L["Tu siguiente bolsa: %s por unos %s, a unos %s por casilla."], gana, M.Dinero(o.costo), por)
+			or format(L["Tu siguiente bolsa: %s por %s, a %s por casilla."], gana, M.Dinero(o.costo), por) }
+end
+
 function Co.Lista()
 	local out = {}
 	-- Las gangas de la subasta (esta sesión).
@@ -161,7 +188,9 @@ function Co.Lista()
 		out[#out + 1] = { fuente = "buscado", id = id, cuantos = faltan, titulo = format(L["%s ×%d"], nombre(id), faltan),
 			texto = r.texto, gana = r.decision == "comprar" and (r.gana or 0) or 0, decision = r.decision, costo = r.costo, medido = r.medido }
 	end
+	out[#out + 1] = filaBolsa()
 	table.sort(out, function(a, b)
+		if (a.fuente == "bolsa") ~= (b.fuente == "bolsa") then return a.fuente == "bolsa" end -- (solo está mientras puedes comprarla)
 		if a.gana ~= b.gana then return a.gana > b.gana end
 		if a.fuente ~= b.fuente then return a.fuente < b.fuente end
 		return a.id < b.id
@@ -184,3 +213,19 @@ function Co.Olvidar() ofertas, cache = {}, {} end
 
 AlfaComercio = type(AlfaComercio) == "table" and AlfaComercio or {}
 AlfaComercio.QueComprar = function() return Co.Lista() end
+
+-- (abrir y cerrar la subasta o al comerciante: la página se pinta de nuevo solo si la bolsa entra o sale)
+local habia = false
+local function mirar()
+	local hay = bolsaAqui() ~= nil
+	if hay ~= habia then
+		habia = hay
+		if M.Cambio then M.Cambio() end
+	end
+end
+for ev, donde in pairs({ AUCTION_HOUSE_SHOW = "subasta", MERCHANT_SHOW = "comerciante", AUCTION_HOUSE_CLOSED = false, MERCHANT_CLOSED = false }) do
+	N.Evento(ev, function()
+		abierto = donde or nil
+		N.Una("comercio.siguienteBolsa", 0.9, mirar) -- (cuando el juego ya dio los precios, como Reventa.lua)
+	end)
+end

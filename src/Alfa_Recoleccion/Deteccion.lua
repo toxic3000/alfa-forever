@@ -9,6 +9,10 @@
 --                            (GetLootSourceInfo: el GUID trae el id del objeto del
 --                            juego) dice qué era aunque el nombre no se conociera
 --                            (el nombre se aprende) y cuenta los bancos de peces
+--   LOOT_READY, ALFA_BOTIN   (1.9.8, 10) con «Botín rápido» la ventana ya está vacía en LOOT_OPENED y el historial se quedaba
+--                            sin lo que sacaste: el origen se lee antes (LOOT_READY) y lo recogido sale del mensaje del
+--                            botín, que ya lee Alfa_Comercio/OroHora.lua. La ventana queda de respaldo; de cada cosa vale
+--                            lo mayor de las dos lecturas, nunca la suma
 -- Un objeto que el catálogo no trae (lo que solo tiene WoW Forever) queda como
 -- recurso aprendido, con el nombre que le dio el juego (M.AgregarAprendido) y
 -- guardado en N.Datos("recoleccion").recursos. Nada de esto corre en instancias.
@@ -134,17 +138,19 @@ local function numBotin()
 	return n
 end
 
--- El ID del objeto del juego que dio el botín, si es un objeto (no un PNJ).
+-- El ID del objeto del juego que dio el botín, si es un objeto (no un PNJ). -> id | nil, true si es de una criatura
 local function objetoDelBotin()
 	if not GetLootSourceInfo then return nil end
+	local otro = false
 	for slot = 1, numBotin() do
 		local ok, guid = pcall(GetLootSourceInfo, slot)
 		if ok and not secreto(guid) and type(guid) == "string" then
 			local id = guid:match("^GameObject%-%d+%-%d+%-%d+%-%d+%-(%d+)%-")
 			if id then return tonumber(id) end
+			otro = true
 		end
 	end
-	return nil
+	return nil, otro
 end
 
 local function leerBotin()
@@ -172,6 +178,37 @@ local ultimo = 0          -- GetTime() del último nodo anotado
 
 local function limpiar() for k in pairs(seg) do seg[k] = nil end end
 
+-- 1.9.8 (10): lo que se está sacando de un nodo: { hasta, sumado = { [id] = n ya anotados }, dicho = { [id] = n }, cerrado } | nil
+local ESPERA, GRACIA, ABIERTA = 5, 2, 120 -- s: a que abra la ventana, tras cerrarla, y abierta a mano
+local saca
+local function empezarSaca() saca = { hasta = GetTime() + ESPERA, sumado = {}, dicho = {} } end
+-- lista: todo lo visto hasta ahora de cada cosa; se anota solo lo que falta.
+local function sacado(lista)
+	if not saca then return end
+	local nuevos = {}
+	for id, n in pairs(lista) do
+		local falta = n - (saca.sumado[id] or 0)
+		if falta > 0 then nuevos[id], saca.sumado[id] = falta, n end
+	end
+	R.AnotarBotin(nuevos)
+end
+local function alRecibir(_, id, n)
+	if not saca then return end
+	if GetTime() > saca.hasta then saca = nil return end
+	saca.dicho[id] = (saca.dicho[id] or 0) + n
+	sacado({ [id] = saca.dicho[id] })
+	if N.FaltaProbar and N.FaltaProbar("recoleccion.saca") then N.Probado("recoleccion.saca", "si") end
+end
+if N.PorProbar then
+	local L = N.Textos(M.EN)
+	N.PorProbar({ id = "recoleccion.saca", modulo = "recoleccion", orden = 70, solo = true, sonda = true, version = "1.9.8",
+		titulo = L["Lo que sacas de una veta o una hierba entra a tu historial"], paso = L["Mina una veta o junta una hierba."] })
+end
+N.Escuchar("ALFA_BOTIN", alRecibir)
+local function alCerrarBotin()
+	if saca then saca.cerrado, saca.hasta = true, math.min(saca.hasta, GetTime() + GRACIA) end
+end
+
 -- El objeto que más da un botín (el ícono de un recurso aprendido).
 local function principal(objetos)
 	local mejor, n = nil, 0
@@ -195,10 +232,12 @@ function R.AprenderRecurso(oid, tipo, nombre, objetos)
 	return g
 end
 
+local function tipoRecoge(g) local t = M.GRUPOS[g].tipo return t == "mineria" or t == "hierbas" end
 local function anotar(g, mapID, x, y, objectID)
 	R.Registrar(g, mapID, x, y, objectID)
 	R.Anotar(g, mapID)
 	ultimo = GetTime()
+	if tipoRecoge(g) and N.SuHora then N.SuHora.Senal("oficio", "juntar") end -- (1.9.8: el tiempo y el oro de juntar)
 	if M.Ruta and M.Ruta.Recolectado then M.Ruta.Recolectado(mapID, x, y) end
 end
 
@@ -225,6 +264,7 @@ local function alTerminar(_, unidad, castGUID, spellID)
 	if seg.g then
 		anotar(seg.g, seg.mapa, seg.x, seg.y)
 		seg.contado = true
+		empezarSaca()
 	end
 end
 
@@ -233,10 +273,14 @@ local function alFallar(_, unidad, castGUID)
 	if seg.cast and castGUID == seg.cast and not seg.termino then limpiar() end
 end
 
-local function alAbrirBotin()
+local function alAbrirBotin(evento)
 	if R.EnInstancia() then return limpiar() end
 	local ahora = GetTime()
-	local objeto = objetoDelBotin()
+	local objeto, criatura = objetoDelBotin()
+	-- (otra ventana después de cerrar la del nodo, o la de una criatura: lo que salga ya no es de él)
+	if saca and (criatura or saca.cerrado) then saca = nil end
+	if saca then saca.hasta = ahora + ABIERTA end
+	if criatura then return limpiar() end
 	local gObjeto = objeto and M.porObjeto[objeto]
 	-- 1.5.0: un objeto que nadie conoce, abierto con tu hechizo de oficio: se aprende.
 	if objeto and not gObjeto and seg.termino and ahora - seg.termino < 3 and not seg.g and seg.tipo then
@@ -247,20 +291,22 @@ local function alAbrirBotin()
 			-- El nombre no estaba en el catálogo: el botín dice qué era.
 			anotar(gObjeto, seg.mapa, seg.x, seg.y, objeto)
 			seg.contado = true
+			empezarSaca()
 			aprender(seg.tipo, seg.nombre, gObjeto)
 		elseif seg.contado and gObjeto and gObjeto ~= seg.g and M.GRUPOS[gObjeto].tipo == seg.tipo then
 			aprender(seg.tipo, seg.nombre, gObjeto)
 		end
-		if seg.contado then R.AnotarBotin(leerBotin()) end
+		if seg.contado then sacado(leerBotin()) end
 	elseif gObjeto and ahora - ultimo > 3 then
 		-- Botín de un nodo sin hechizo seguido (un banco de peces, un cofre flotante).
 		local mapID, x, y = R.PosicionJugador()
 		if mapID then
 			anotar(gObjeto, mapID, x, y, objeto)
-			R.AnotarBotin(leerBotin())
+			empezarSaca()
 		end
+		sacado(leerBotin())
 	end
-	limpiar()
+	if evento ~= "LOOT_READY" then limpiar() end -- (LOOT_OPENED llega enseguida y puede saber más)
 end
 
 -- 1.4.3 (plan 19): sin oficio de recolección (R.Dormido) no se escucha nada:
@@ -272,7 +318,8 @@ local UNIDAD = {
 }
 local marcos = {}
 for i, x in ipairs(UNIDAD) do marcos[i] = AlfaNucleo.DeUnidad(x[1], "player", x[2]) end
-N.Evento("LOOT_OPENED", alAbrirBotin)
+local VENTANA = { { "LOOT_READY", alAbrirBotin }, { "LOOT_OPENED", alAbrirBotin }, { "LOOT_CLOSED", alCerrarBotin } }
+for _, v in ipairs(VENTANA) do N.Evento(v[1], v[2]) end
 local escuchando = true
 local function escuchar(si)
 	if si == escuchando then return end
@@ -286,7 +333,10 @@ local function escuchar(si)
 			end
 		end
 	end
-	if si then N.Evento("LOOT_OPENED", alAbrirBotin) elseif N.QuitarEvento then N.QuitarEvento("LOOT_OPENED", alAbrirBotin) end
+	for _, v in ipairs(VENTANA) do
+		if si then N.Evento(v[1], v[2]) elseif N.QuitarEvento then N.QuitarEvento(v[1], v[2]) end
+	end
+	saca = nil
 	limpiar()
 end
 R.AlCambiar(function(que) if que == "sueno" then escuchar(not R.Dormido()) end end)

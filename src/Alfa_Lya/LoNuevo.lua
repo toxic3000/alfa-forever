@@ -228,6 +228,11 @@ Ln.PUNTOS = {
 	{ version = "1.9.4", icono = "ic-misiones", modulo = "rutas", texto = "En Mis misiones te tengo lista una tanda: cuánta experiencia da de verdad y cuánto toma.", nivelMax = 59, peso = 7,
 		ver = abrir(function() N.Abrir("questing") end) },
 	{ version = "1.9.4", icono = "ic-bolsas", modulo = "bolsas", texto = "Reviso tu banco y te digo cuánto vale lo que no te hace falta.", peso = 5 },
+	-- 1.9.8: oro en cada parada.
+	{ version = "1.9.8", icono = "ic-comercio", modulo = "comercio", texto = "En la subasta te digo qué publicar, a cuánto y qué sigue. Lo que publicas se tacha solo.", peso = 7 },
+	{ version = "1.9.8", icono = "ic-ruta", modulo = "rutas", texto = "Al entrar a tu ciudad con dos pendientes o más, te los junto en un solo viaje.", peso = 6 },
+	{ version = "1.9.8", icono = "ic-oficios", modulo = "comercio", texto = "Si un oficio llegó a su tope, te llevo directo a quien te enseña el siguiente rango.", peso = 5,
+		ver = abrir(function() N.Abrir("oficios") end) },
 	-- 1.9.7: caer menos, pegar mejor.
 	{ version = "1.9.7", icono = "ic-nivel", modulo = "combate", texto = "Si te pegan varios a la vez, en la rotación te enseño primero con qué aguantar.", peso = 7,
 		ver = abrir(function() N.Abrir("combate") end) },

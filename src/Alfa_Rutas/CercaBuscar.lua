@@ -19,7 +19,10 @@
 --       lugar = { map, x, y, c, id, kind ("npc" | "object"), name }
 --   Cb.Lugares(tipo, linea, desde, ceder) -> { lugar, ... } | nil, motivo   todos, sin medir el viaje (1.9.5: Mandados.lua
 --       busca el que menos te desvía de una ruta, que no es el más cercano a ti)   Cb.Nombre(lugar) -> nombre | nil
+--       1.9.8: `tipo` puede ser una lista de PNJ ({ npc, ... }); y Find y Lugares llevan al final `rango`: de un oficio, solo
+--       los que enseñan ese rango. Nunca uno que solo sale en una fiesta del año.
 --   Cb.Go(tipo, linea) -> bool         la flecha (y el viaje) al más cercano
+--   Cb.IrA(lugar, etiqueta) -> bool    la flecha (y el viaje) a ese lugar (1.9.8)
 --   Cb.Fits(k) -> bool                 ¿te sirve? (flechas o balas: tu arma a distancia)
 --   Cb.Olvidar()                       (para el banco)
 
@@ -179,7 +182,8 @@ local function clase()
 end
 
 -- Los candidatos de un tipo (y, de un entrenador de oficio, su línea).
-local function candidatos(t, D, tipo, linea, ceder)
+local function candidatos(t, D, tipo, linea, ceder, solo)
+	if type(tipo) == "table" then return tipo end
 	if tipo == "class" then
 		if ceder and D.PrepararInstructores then D.PrepararInstructores(ceder) end
 		return llamar(D.Instructores, 0, CLASE[clase() or ""] or 0) or {}
@@ -188,8 +192,8 @@ local function candidatos(t, D, tipo, linea, ceder)
 		local o = linea and D.Oficio and llamar(D.Oficio, linea)
 		if not o then return {} end
 		local out, visto = {}, {}
-		for _, rango in ipairs(o.rangos or {}) do
-			for _, npc in ipairs(rango) do
+		for r, rango in ipairs(o.rangos or {}) do
+			for _, npc in ipairs((not solo or solo == r) and rango or {}) do
 				if not visto[npc] then visto[npc] = true out[#out + 1] = npc end
 			end
 		end
@@ -205,6 +209,12 @@ end
 
 local CANDIDATOS_VIAJE = 4 -- de los más cercanos en línea recta, a cuántos se les mide el viaje
 
+-- Los instructores de tu clase (1.9.8)
+function Cb.DeTuClase()
+	local D = AD()
+	return D and D.Listo and D.Listo() and candidatos(nil, D, "class") or {}
+end
+
 function Cb.Nombre(p)
 	if p.kind ~= "npc" then return nil end
 	local D = AD()
@@ -213,19 +223,20 @@ function Cb.Nombre(p)
 	return nombre
 end
 
-function Cb.Lugares(tipo, linea, desde, ceder)
-	if not KIND[tipo] then return nil, "kind" end
+function Cb.Lugares(tipo, linea, desde, ceder, rango)
+	if type(tipo) ~= "table" and not KIND[tipo] then return nil, "kind" end
 	local t, D = listos()
 	if not t then return nil, D end
 	local lado = miLado()
 	local lista = {}
 	-- (1.7.0: en una tarea, por pedazos: los cientos de vendedores de un jalón eran 40 ms)
-	local son = candidatos(t, D, tipo, tonumber(linea), ceder)
+	local son = candidatos(t, D, tipo, tonumber(linea), ceder, rango)
 	if not son then return nil, "combat" end
 	for k, ref in ipairs(son) do
 		if ceder and k % 15 == 0 then ceder() end
 		local info = ref > 0 and llamar(D.Info, ref) or nil
-		if not (info and info.lado and lado and info.lado ~= lado) then
+		-- (1.9.8: ni el que solo está en una fiesta del año, como la Feria de la Luna Negra)
+		if not (info and info.lado and lado and info.lado ~= lado) and not llamar(D.EsDeFiesta, ref) then
 			local mundo = llamar(D.Mundo, ref) or {}
 			local p1 = mundo[1]
 			-- (fuera de las mazmorras: solo los de un mapa con zonas del mundo)
@@ -244,10 +255,16 @@ function Cb.Lugares(tipo, linea, desde, ceder)
 	return lista
 end
 
-function Cb.Find(tipo, linea, desde, ceder)
+-- mapa (1.9.8): solo los de ese mapa
+function Cb.Find(tipo, linea, desde, ceder, rango, mapa)
 	desde = desde or M.Aqui() -- (1.7.0, E11: desde otro punto, la última parada de una vuelta de oro)
-	local lista, motivo = Cb.Lugares(tipo, linea, desde, ceder)
+	local lista, motivo = Cb.Lugares(tipo, linea, desde, ceder, rango)
 	if not lista then return nil, motivo end
+	if mapa then
+		local aqui = {}
+		for _, p in ipairs(lista) do if p.map == mapa then aqui[#aqui + 1] = p end end
+		lista = aqui
+	end
 	if #lista == 0 then return nil, "none" end
 	sort(lista, function(a, b) return a.recta < b.recta end)
 	local V = N.Viaje
@@ -266,15 +283,19 @@ end
 
 function Cb.Go(tipo, linea)
 	local p = Cb.Find(tipo, linea)
+	local k = KIND[tipo]
+	return p ~= nil and Cb.IrA(p, k and k.label)
+end
+
+function Cb.IrA(p, etiqueta)
 	local V = N.Viaje
 	if not (p and V and type(V.Destino) == "function") then return false end
-	local k = KIND[tipo]
-	local nombre = p.name or (k and k.label) or "?"
+	local nombre = p.name or etiqueta or "?"
 	-- 1.5.0 (paridad con la 1.4.6): la flecha dice el nombre del PNJ («Tabernero Grosk»);
 	-- mientras el juego lo trae, lo que es («Posadero») y N.Viaje lo cambia al llegar.
 	local d = llamar(V.Destino, p.map, p.x, p.y, nombre, { z = p.z, pnj = p.kind == "npc" and p.id or nil })
 	if not d then return false end
-	if type(V.Empezar) == "function" then llamar(V.Empezar, d, d.label or nombre, k and k.label or nombre) end
+	if type(V.Empezar) == "function" then llamar(V.Empezar, d, d.label or nombre, etiqueta or nombre) end
 	return true
 end
 

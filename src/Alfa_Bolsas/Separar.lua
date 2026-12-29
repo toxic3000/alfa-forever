@@ -15,6 +15,8 @@
 --
 --   Sp.Activo() ; Sp.Alternar(f) ; Sp.Clase(id) -> "subasta" | "vendedor" | nil
 --   Sp.Cuentas() -> { subasta = n, valorSubasta, vendedor = n, valorVendedor, sinMarcar }
+-- 1.9.8: lo que cuadra (montones que no pagan la subasta) lo decide el consejo del montón de Comercio (Monton.lua); y con la
+-- subasta abierta, el siguiente que toca publicar (Visita.lua) lleva un marco del color de acento, siempre.
 --   Sp.Pintar(b, p, ent)   (Botones.lua, al pintar cada casilla)
 
 local ADDON, M = ...
@@ -119,8 +121,42 @@ local function ponerMarca(b, p, clase)
 	t.fondo:Show()
 end
 
+-- 1.9.8: el siguiente de tu visita a la subasta: un marco de 2 píxeles (solo texturas de Alfa; no toca el botón).
+local function siguiente(b, p, si)
+	local t = p.siguiente
+	if not t then
+		if not si then return end
+		t = {}
+		for i = 1, 4 do
+			t[i] = p.capa:CreateTexture(nil, "OVERLAY", nil, 7)
+			t[i]:SetTexture("Interface\\Buttons\\WHITE8x8")
+		end
+		for i, e in ipairs({ { "TOPLEFT", "TOPRIGHT" }, { "BOTTOMLEFT", "BOTTOMRIGHT" }, { "TOPLEFT", "BOTTOMLEFT" }, { "TOPRIGHT", "BOTTOMRIGHT" } }) do
+			t[i]:SetPoint(e[1], b, e[1], 0, 0)
+			t[i]:SetPoint(e[2], b, e[2], 0, 0)
+			if i <= 2 then t[i]:SetHeight(2) else t[i]:SetWidth(2) end
+		end
+		p.siguiente = t
+	end
+	for i = 1, 4 do
+		if si then t[i]:SetVertexColor(M.Acento()) end
+		t[i]:SetShown(si)
+	end
+end
+
+local tocaPublicar -- itemID | nil (ALFA_SIGUIENTE_PUBLICAR)
+local function marcarSiguiente(b, p, ent)
+	local rec = ent and ent.rec
+	siguiente(b, p, tocaPublicar ~= nil and rec ~= nil and not M.Datos.EsBanco[ent.bolsa] and tonumber(rec.i) == tocaPublicar)
+end
+N.Escuchar("ALFA_SIGUIENTE_PUBLICAR", function(id)
+	tocaPublicar = id
+	for b, p in pairs(M.Botones and M.Botones.Partes or {}) do marcarSiguiente(b, p, p.ent) end
+end)
+
 function Sp.Pintar(b, p, ent)
 	if not p then return end
+	marcarSiguiente(b, p, ent)
 	local rec = ent and ent.rec
 	local on = Sp.Activo() and rec ~= nil
 	local clase = on and Sp.Clase(tonumber(rec.i)) or nil

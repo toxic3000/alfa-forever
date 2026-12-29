@@ -96,6 +96,7 @@ local function leerMaestro()
 	if N.UnaSiNo and N.RevisarPorProbar then N.UnaSiNo("rutas.dia40.confirmar", 2, N.RevisarPorProbar, { fueraDeCombate = true }) end
 end
 D4.LeerMaestro = leerMaestro
+D4.ConQuien = conQuien -- (1.9.8: Ciudad.lua)
 
 ---------------------------------------------------------------------------
 -- Lo que te toca

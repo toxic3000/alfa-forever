@@ -92,7 +92,9 @@ local function miNivel()
 	return n or 60
 end
 
-function As.TopeOficio(linea, r, mx)
+-- 1.9.8: lo mismo sin mirar los datos (la regla clásica): barato, para pintar mientras una tarea averigua (Destrabar.lua).
+--   As.TopeSinDatos(linea, rango, tope) -> t | nil        As.TopeOficio(…, ctx): con la guía del oficio ya armada
+local function topeDe(linea, r, mx)
 	linea = tonumber(linea)
 	local Of, D = M.OficiosGuia, M.OficiosDatos
 	if not (linea and Of and Of.Habilidad and D and D.RANGOS) then return nil end
@@ -106,16 +108,24 @@ function As.TopeOficio(linea, r, mx)
 	local rg = sig and D.RANGOS[sig]
 	if not rg then return nil end
 	local nivel = miNivel()
+	local t = { linea = linea, rango = sig, nombre = L[rg.nombre], tope = mx, nivel = rg.nivel }
+	t.como = nivel < rg.nivel and "nivel" or COMO_CLASICO[linea] and COMO_CLASICO[linea][sig] or "instructor"
+	return t, nivel
+end
+As.TopeSinDatos = topeDe
+
+function As.TopeOficio(linea, r, mx, listo)
+	local t, nivel = topeDe(linea, r, mx)
+	if not t then return nil end
+	linea, mx = t.linea, t.tope
+	local Of, D, sig = M.OficiosGuia, M.OficiosDatos, t.rango
 	local conDatos = D.OFICIOS and D.OFICIOS[linea] ~= nil and datosListos()
 	local clave = format("%d:%d:%d:%s", linea, mx, nivel, conDatos and "d" or "c")
 	if topes[clave] then return topes[clave] end
-	local t = { linea = linea, rango = sig, nombre = L[rg.nombre], tope = mx, nivel = rg.nivel }
-	if nivel < rg.nivel then
-		t.como = "nivel"
-	else
-		t.como = COMO_CLASICO[linea] and COMO_CLASICO[linea][sig] or "instructor"
+	if t.como ~= "nivel" then
 		if conDatos and Of.Ctx then
-			local ok, ctx = pcall(Of.Ctx, linea)
+			local ok, ctx = true, listo
+			if not ctx then ok, ctx = pcall(Of.Ctx, linea) end
 			local tren = ok and type(ctx) == "table" and type(ctx.trenes) == "table" and ctx.trenes[sig] or nil
 			if type(tren) == "table" then
 				if tren.libro then t.como = "libro"

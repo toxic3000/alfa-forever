@@ -267,12 +267,24 @@ local function pendientes()
 end
 Md.Pendientes = pendientes
 
+-- 1.9.8: lo que ya va en la parada de la ciudad (Ciudad.lua), sin terminar -> { "vender", "reparar", "entrenar" }
+local DE_CIUDAD = { vender = { "vender", "reparar" }, ["cd:clase"] = { "entrenar" } }
+local function deCiudad()
+	local a, out = laMia(), {}
+	for i, s in ipairs(a and a.pasos or {}) do
+		local est = M.Guia.EstadoPaso(i)
+		for _, k in ipairs((est == "vivo" or est == "pendiente") and DE_CIUDAD[s.objetivos[1].mandado or ""] or {}) do out[#out + 1] = k end
+	end
+	return out
+end
+
 -- Lo que ya no se busca: lo que quitaste y lo que ya va.
 local function yaNo()
 	local r = ruta()
 	local no = {}
 	for k in pairs(r and r.mdNo or {}) do no[k] = true end
 	for _, e in ipairs(pendientes()) do for _, k in ipairs({ "vender", "reparar", "entrenar" }) do if e[k] then no[k] = true end end end
+	for _, e in ipairs(deCiudad()) do no[e] = true end
 	return no
 end
 
@@ -356,6 +368,7 @@ function Md.Revisar(que)
 	que = que or {}
 	local van = pendientes()
 	callar(van)
+	for _, k in ipairs(deCiudad()) do callar({ { [k] = true, nivel = N.LeerNumero(UnitLevel and UnitLevel("player"), nil) } }) end
 	local f = Md.Falta({}, r.mdNo) or {}
 	local hechas
 	for _, e in ipairs(van) do

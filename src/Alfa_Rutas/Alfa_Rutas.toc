@@ -85,7 +85,6 @@ Recompensa.lua
 MiNivel.lua
 Comprar.lua
 Entrega.lua
-Ciudad.lua
 Historial.lua
 Confirmar.lua
 Planes.lua
@@ -95,6 +94,8 @@ Rastreador.lua
 Camino.lua
 Biblioteca.lua
 Asistente.lua
+# 1.9.8 (6): un oficio en su tope, con a quién ir
+Destrabar.lua
 VistaMisiones.lua
 VistaArbol.lua
 Rechazos.lua
@@ -114,11 +115,15 @@ CadenaObjeto.lua
 VueltaOro.lua
 Ajustar.lua
 Mandados.lua
+# 1.9.8 (4): una sola parada en la ciudad (usa Hacer.lua)
+Ciudad.lua
 DeCamino.lua
 Historias.lua
 Legado.lua
 Fiesta.lua
 ParaTi.lua
 Tanda.lua
+# 1.9.8 (7): lo que paga la tanda
+TandaOro.lua
 Dia40.lua
 VistaParaTi.lua

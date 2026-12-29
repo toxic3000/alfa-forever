@@ -168,6 +168,14 @@ def correr() -> tuple[list, int]:
         t, ok = leer(*escribir("futura", raro, pj={"inicio": {"camino": {"dias": [1, {"seg": "mucho"}]}, "sesiones": "x", "actual": 4}, "rutas": 9}))
         caso("con campos de otra forma: no truena", ok is True and "No se pudo leer" not in t, t)
 
+        # 1.9.8: qué fue cada venta y cuántas dejaron menos de 5 de plata; las de antes y las de la 1.9.8, aparte.
+        ventas = [{"t": hora(10, 12), "k": "v", "n": "Cosa", "q": 1, "c": 300}, {"t": hora(10, 13), "k": "v", "n": "Cosa", "q": 1, "c": 900},
+                  {"t": hora(20, 12), "k": "v", "n": "Cosa", "id": 7, "q": 9, "c": 2000}, {"t": hora(20, 13), "k": "c", "n": "Otra", "q": 1, "c": 100}]
+        t, ok = leer(*escribir("ventas", {"medidas": {"versiones": {"1.9.8": {"n": 1, "s": 60, "t1": hora(19, 1)}}}}, pj={"comercio": {"semana": ventas}}))
+        for dicho in ("Ventas en la subasta, 30 días: 3; Alfa sabe qué fueron 1 (33 %) y 1 dejaron menos de 5 de plata (33 %).",
+                      "Desde la 1.9.8: 1; Alfa sabe qué fueron 1 (100 %) y 0 dejaron menos de 5 de plata (0 %)."):
+            caso(f"dice «{dicho}»", ok is True and dicho in t, t)
+
         # 1.7.7: la sonda de las barras de acción (SondasJuego.lua).
         barras = {"errores": {"lista": []}, "sondas": {"barras": {"v": "1.7.7", "n": 40, "d": 2, "teclas": 1,
                   "ultima": {"cuando": "14/12 20:10", "esperada": 8, "boton": 7, "forma": 2, "pelea": True, "seguimientoOculto": True},

@@ -231,6 +231,23 @@ local function juzgar(id, chica, E)
 		pct = viejo > 0 and ((nuevo - viejo) / viejo * 100) or nil }
 end
 
+-- 1.9.8 (7): ¿te serviría? -> true | false | nil (no se puede juzgar: no es equipo ni bolsa, o falta el catálogo)
+function Pt.Sirve(id)
+	id = tonumber(id)
+	local D = AD()
+	if not (id and D) then return nil end
+	local chica, E = bolsaMasChica(), equipo()
+	if D.Bolsa and D.Bolsa(id) then
+		if not chica then return nil end
+		return juzgar(id, chica, E) ~= nil
+	end
+	local rec = E and D.Objeto and D.ObjetosListos and D.ObjetosListos() and D.Objeto(id)
+	local ok, info = false, nil
+	if rec then ok, info = N.Intentar("rutas.parati.registro", E.DeRegistro, rec, id) end
+	if not (ok and info) then return nil end
+	return juzgar(id, chica, E) ~= nil
+end
+
 -- El mejor premio que te sirve de una misión (fijo o a elegir) | nil. gris: solo bolsas (lo demás ya te queda chico).
 local function premioDe(e, chica, E, gris)
 	if not (e.rew or e.cho) then return nil end
@@ -721,6 +738,9 @@ local function conSuHora(f)
 	if not (type(Sh) == "table" and Sh.Ritmo and act) then return f end
 	local r = Sh.Ritmo(act)
 	if r and r.medido then f.suHora = { act = act, xpHora = r.xpHora, oroHora = r.oroHora } end
+	-- 1.9.8 (5): y su oro con lo que recoges, estimado (con media hora medida)
+	local o = f.suHora and Sh.OroEstimado and Sh.OroEstimado(act)
+	if o and o.medido then f.suHora.oroEst = o.porHora end
 	return f
 end
 
@@ -735,10 +755,15 @@ end
 
 -- «Mazmorras y oro» con lo que mediste: lo que más oro por hora te da, primero (lo no medido conserva su lugar).
 local function porOroMedido(l)
-	for i, f in ipairs(l) do f.alfaOrden = i end
+	-- (1.9.8: con el botín, si se sabe de todas las medidas; nunca una con botín contra otra de monedas solas)
+	local campo = "oroEst"
+	for i, f in ipairs(l) do
+		f.alfaOrden = i
+		if f.suHora and not f.suHora.oroEst then campo = "oroHora" end
+	end
 	sort(l, function(a, b)
-		local oa = a.suHora and a.suHora.oroHora or -1
-		local ob = b.suHora and b.suHora.oroHora or -1
+		local oa = a.suHora and a.suHora[campo] or -1
+		local ob = b.suHora and b.suHora[campo] or -1
 		if oa ~= ob and oa >= 0 and ob >= 0 then return oa > ob end
 		return a.alfaOrden < b.alfaOrden
 	end)

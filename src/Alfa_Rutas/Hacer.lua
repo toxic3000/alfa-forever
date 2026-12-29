@@ -53,7 +53,7 @@ local MAX_CERCA, MAX_NUEVAS = 10, 6 -- misiones de «cerca» en una ruta; de ell
 local CERCA_SEG = 480 -- una de tu registro en otra zona, pero así de cerca, también es «cerca»
 local RECTA = 240 -- segundos: lo que está así de cerca se mide en línea recta
 local MANDADO_SEG = 60
-local INSTRUCTOR_SEG = 600 -- más lejos que esto, ir con tu instructor no es un mandado
+local CIUDAD_SEG = 600 -- más lejos que esto, pasar por la ciudad no es un mandado (si marcaste algo más)
 local REVISAR_LUEGO = 30 -- segundos: lo que tarda en poderse medir el camino al llegar a una zona (Buscador.lua)
 
 local function CP() return N.Cliente end
@@ -81,7 +81,7 @@ end
 -- Lo que hay (se mira aparte, y solo si alguien lo pinta)
 ---------------------------------------------------------------------------
 
-local mirada -- { firma, t, de = { [qid] = { lista, zona, seg, despues, xp, total, porHora } }, zonas, segListas, mias, nuevas, oro, entrenar }
+local mirada -- { firma, t, de = { [qid] = { lista, zona, seg, despues, xp, total, porHora } }, zonas, segListas, mias, nuevas, oro, ciudad }
 local intento = -1e9
 
 local function misDelDiario()
@@ -118,14 +118,6 @@ local function medir(a, b, ceder)
 		end
 	end
 	return s < I.LEJOS and s or nil
-end
-
--- Tu instructor, si te toca aprender algo y te queda a la mano: { map, x, y, pnj } | nil
-local function instructor(desde, ceder)
-	local e = M.Guia.Entrenar(ceder)
-	if not (e and e.mapa and e.x) then return nil end
-	local p = { map = e.mapa, x = e.x, y = e.y, pnj = e.pnj }
-	return (medir(desde, p, ceder) or I.LEJOS) <= INSTRUCTOR_SEG and p or nil
 end
 
 local function esCerca(desde, p) return not p.map or p.map == desde.map or I.Viaje(desde, p) <= CERCA_SEG end
@@ -229,8 +221,8 @@ local function mirar(ceder)
 	end
 	ceder()
 	out.oro = M.Oro.Mejor(desde, ceder)
-	ceder() -- (la lista de instructores, la primera vez, va en su propio pedazo)
-	out.entrenar = instructor(desde, ceder)
+	ceder()
+	out.ciudad = M.Ciudad.Motivos(ceder)
 	return out
 end
 
@@ -274,6 +266,8 @@ function H.Opciones()
 	if zonas > 0 then entregar = entregar .. ", " .. M.Plural(zonas, L["%d zona"], L["%d zonas"]) end
 	local c = cuantasCerca()
 	local o = mirada and mirada.oro
+	-- (1.9.8: lo que de verdad tienes pendiente en la ciudad: Ciudad.lua; sin nada, no hay a qué ir)
+	local pend = mirada and mirada.ciudad
 	return {
 		{ clave = "entregar", titulo = L["Entregar lo listo"], texto = entregar, icono = "ic-exito", tono = "exito",
 			puede = n > 0, porque = L["Ninguna está lista todavía."] },
@@ -283,7 +277,8 @@ function H.Opciones()
 		{ clave = "oro", titulo = L["Hacer oro"], icono = "ic-oro", tono = "oro", texto = o and textoOro(o) or L["Buscando…"],
 			puede = mirada == nil or o ~= nil, porque = L["Desde aquí no sé dónde."] },
 		{ clave = "mandados", titulo = L["Mandados"], icono = "ic-comercio", tono = "neutro",
-			texto = mirada and mirada.entrenar and L["Vender, reparar e instructor"] or L["Vender y reparar"], puede = true },
+			texto = pend and (#pend > 0 and L["Pendiente: %s"]:format(M.Ciudad.Texto(pend)) or L["Nada pendiente"]) or L["Buscando…"],
+			puede = pend == nil or #pend > 0, porque = L["No tienes nada pendiente en la ciudad."] },
 	}
 end
 
@@ -507,18 +502,10 @@ local function armar(claves, ceder, seguras)
 		if c > 0 then que[#que + 1] = "cerca" end -- (cuántas: ya con las que sí van, abajo)
 	end
 	if claves.mandados then
-		local p = M.CercaBuscar.Find("repair", nil, nil, ceder) -- (1.7.1, L1: con respiros; sin ellos, 0,15 s la primera vez)
-		ceder()
-		if p then
-			partes[#partes + 1] = parteMandado(-1, p, pasoNota(L["Vende y repara"],
-				p.name and format(L["Vende y repara con %s"], p.name) or L["Vende y repara aquí"], p, nil, "vender"))
-			que[#que + 1] = L["vender y reparar"]
-		end
-		local e = instructor(desde, ceder)
-		if e then
-			partes[#partes + 1] = parteMandado(-2, e, { title = L["Tu instructor"], goals = { { t = "train", npc = e.pnj, map = e.map, x = e.x, y = e.y } } })
-			que[#que + 1] = L["tu instructor"]
-		end
+		-- 1.9.8: la única parada en la ciudad (Ciudad.lua). Con otras cosas marcadas, solo lo que no te saca de aquí.
+		local suyas, van = M.Ciudad.Partes(M.Ciudad.Motivos(ceder), desde, ceder, (claves.entregar or claves.cerca or claves.oro) and CIUDAD_SEG or nil)
+		for _, pm in ipairs(suyas) do partes[#partes + 1] = pm end
+		if #van > 0 then que[#que + 1] = M.Ciudad.Texto(van) end
 	end
 	local pasos, fin, segundos, aparte, sinMedir, suman, pobres = {}, desde, 0, {}, nil, nil, {}
 	local poco, md
@@ -1285,6 +1272,11 @@ end
 -- Para el banco.
 function H.Olvidar() mirada, plan, armando, empezar, intento = nil, nil, nil, false, -1e9 end
 function H.Mirada() return mirada end
+-- Lo mirado ya no vale: hiciste algo en la ciudad (Ciudad.lua). Se vuelve a mirar cuando alguien lo pinte.
+function H.Vencer()
+	if mirada then mirada.t = -1e9 end
+	plan = nil
+end
 
 -- Para Ajustar.lua (la ruta en marcha).
 -- 1.9.3: el nombre de la que va (la tanda conserva el suyo cuando se acomoda).

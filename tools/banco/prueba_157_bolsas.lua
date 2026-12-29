@@ -472,7 +472,8 @@ PASO("C3: tu siguiente bolsa, con los números de tus bolsas y de los datos", fu
     avisos = {}
     cambian(2)
     local _, a = deBolsas()
-    REVISA(a and a.acciones and a.acciones[1] and a.acciones[1].texto == "Tu siguiente bolsa",
+    -- (1.9.8: crecer va primero; antes era el segundo botón)
+    REVISA(a and a.accion and a.accion.texto == "Tu siguiente bolsa" and a.acciones and a.acciones[1] and a.acciones[1].texto ~= "Tu siguiente bolsa",
       "con las bolsas llenas por 2.ª vez en la semana, el aviso no ofrece «Tu siguiente bolsa»")
     REVISA(a and tostring(a.texto):find("Se llenan seguido", 1, true), "el aviso no dice que se llenan seguido")
     cambian(8)

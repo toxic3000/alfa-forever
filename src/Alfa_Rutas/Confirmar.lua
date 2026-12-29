@@ -62,7 +62,7 @@ local LISTA = {
 	{ id = "cerrar.combate", area = "Misiones", titulo = "Pedirla en combate",
 		texto = "1. En plena pelea, pide «Terminar mis misiones».\nFunciona si: dice que espera a que salgas de combate y sigue sola al terminar, sin errores." },
 	{ id = "cerrar.ciudad", area = "Misiones", titulo = "La vuelta a la ciudad",
-		texto = "1. En el resumen de «Terminar mis misiones», prende «Al final, a la ciudad: entrenar y vender».\n2. Cierra tu ruta.\nFunciona si: la flecha te lleva a tu entrenador (si tienes algo que aprender) y luego a quien repara." },
+		texto = "1. En el resumen de «Terminar mis misiones», prende «Al final, a la ciudad: entrenar y vender».\n2. Cierra tu ruta.\nFunciona si: empieza una ruta con lo que tengas pendiente (buzón, banco, subasta, comerciante e instructores) y nada más." },
 	{ id = "guia.restablecer", area = "Misiones", titulo = "Restablecer una guía",
 		texto = "1. En el menú (+) del rastreador elige «Restablecer esta guía».\nFunciona si: te deja en el paso que te toca por tu nivel, tus misiones o tu oficio, y «Deshacer» lo regresa." },
 	{ id = "guia.nivel", area = "Misiones", titulo = "«Saltar a mi nivel»",

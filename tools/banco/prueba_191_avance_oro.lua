@@ -33,6 +33,8 @@ local function medido(xpHora, oroHora) -- 3 h de misiones en días pasados
   Sh.Olvidar()
   local d = N.DatosPersonaje("suhora")
   d.v, d.dias, d.zonas = 1, { ["20261201"] = { misiones = { s = 10800, x = xpHora * 3, c = oroHora * 3 } } }, {}
+  -- (1.9.8: la vuelta de oro compara con lo que sacas contando lo que recoges, que se guarda aparte: aquí, puras monedas)
+  d.oro = { ["20261201"] = { misiones = { s = 10800, m = oroHora * 3, b = 0 } } }
 end
 local posible = Sh.Reciente ~= nil
 -- (el reloj adelanta sin correr los cuadros: con los de verdad, 40 min tardan 5 en el banco)

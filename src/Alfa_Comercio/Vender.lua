@@ -23,6 +23,8 @@
 -- Ahora 1 o 2 subastas muy por debajo del resto, y con poca cantidad, no cuentan: se dice el precio de
 -- las demás (Ve.PrecioPublicar, con las 10 más baratas que viste). Y se dice cuánto hay a la venta: con
 -- mucho, puede tardar o volver sin venderse (Alfa nunca dice que algo se vende rápido: no lo sabe).
+-- 1.9.8: sin objeto puesto, el mismo panel enseña la lista de tu visita (Visita.lua).
+--   Ve.ParaPublicar(id, n) -> precio c/u, lo que te queda por todo ya sin la comisión, fecha del precio | nil
 --   Ve.PrecioPublicar(id) -> precio | nil, { cuantas, desde (cobre) } | nil (lo que no contó), aLaVenta, fecha
 
 local _, M = ...
@@ -132,11 +134,22 @@ function Ve.PrecioPublicar(id)
 	return sug, nil, aLaVenta, fecha
 end
 
+function Ve.ParaPublicar(id, n)
+	local precio, _, _, fecha = Ve.PrecioPublicar(id)
+	if not precio then return nil end
+	return precio, (M.NetoSubasta(precio) or 0) * (n or 1), fecha
+end
+
 -- ¿Hay mucho a la venta? (por pilas de lo que se apila; sin saberlo, por piezas)
 function Ve.HayMucho(id, aLaVenta)
 	local info = M.InfoObjeto and M.InfoObjeto(id)
 	local pila = type(info) == "table" and tonumber(info.pila) or 1
 	return (aLaVenta or 0) >= Ve.MUCHO_PILAS * max(1, pila or 1)
+end
+
+function Ve.ObjetoPuesto()
+	local f = ventaVisible()
+	return f and objetoDe(f) or nil
 end
 
 -- El estado del objeto en venta: -> { id, precio, sugerido, fecha, viejo, bajo, historia } | nil
@@ -235,9 +248,22 @@ local function colocar(p)
 		p:SetPoint("TOPRIGHT", AH, "TOPRIGHT", -8, -60)
 	end
 end
+Ve.Crear, Ve.Colocar = crear, colocar
+-- 1.9.8: lo de un objeto se esconde mientras se ve la lista de la visita, y al revés.
+function Ve.SoloLista(p, si)
+	if not si then
+		if p.Visita then p.Visita:Hide() end
+		K.Escribir(p.Titulo, L["Precio sugerido"])
+		return
+	end
+	for _, k in ipairs({ "Valor", "Tendencia", "Detalle", "Mucho", "Aviso", "Ultima", "Neto", "Historia", "Pie" }) do p[k]:Hide() end
+	for _, b in ipairs(p.barras) do b:Hide() end
+	estado = nil
+end
 local function pintar(e)
 	local p = crear()
 	if not p then return end
+	Ve.SoloLista(p, false)
 	local tw = ANCHO - 2 * ESP.m
 	local y = ESP.m + 20 + ESP.s
 	local function poner(fs, texto, lineas)
@@ -324,6 +350,7 @@ end
 
 function Ve.Refrescar()
 	local e = Ve.Leer()
+	if M.Visita and M.Visita.Mostrar(e and e.id) then return end
 	if not e then return ocultar() end
 	local clave = table.concat({ e.id, e.precio or 0, e.sugerido or 0, #(e.historia or {}), e.bajo and 1 or 0, M.version or 0, e.ultimo or 0, e.tendencia or "",
 		e.sueltas and e.sueltas.cuantas or 0, e.mucho or 0, e.neto or 0, e.comerciante or 0 }, ":")

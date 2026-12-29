@@ -269,9 +269,10 @@ end
 -- 1.3.7: un objeto por su nombre (para /alfa comercio precio <nombre>):
 -- primero el juego (C_Item.GetItemInfoInstant entiende nombres que conoce),
 -- luego tus bolsas (igual o que empiece así, sin importar mayúsculas).
+-- 1.9.8: con `exacto`, no vale uno que solo empiece así («Cuero» no es «Cuero ligero»).
 -- -> itemID | nil
 ---------------------------------------------------------------------------
-function M.BuscarPorNombre(texto)
+function M.BuscarPorNombre(texto, exacto)
 	if type(texto) ~= "string" then return nil end
 	texto = texto:gsub("^%s+", ""):gsub("%s+$", "")
 	if texto == "" then return nil end
@@ -292,7 +293,7 @@ function M.BuscarPorNombre(texto)
 			local nombre = info and type(info.nombre) == "string" and info.nombre:lower() or nil
 			if nombre then
 				if nombre == buscado then return id end
-				if not parecido and nombre:find(buscado, 1, true) == 1 then parecido = id end
+				if not exacto and not parecido and nombre:find(buscado, 1, true) == 1 then parecido = id end
 			end
 		end
 	end

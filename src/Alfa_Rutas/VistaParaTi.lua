@@ -175,6 +175,13 @@ local function tuRitmo(d)
 	local r = d.suHora
 	if not r then return nil end
 	local donde = (r.act == "mazmorra" and L["en mazmorras"]) or (r.act == "caza" and L["cazando"]) or L["en misiones"]
+	-- 1.9.8 (5): con lo que recoges, si ya se midió
+	local oro = (r.oroEst or 0) >= 100 and (d.tipo == "oro" or d.tipo == "mazmorra") and N.DineroTexto
+		and format(L["Tú, %s: unos %s por hora, contando lo que recoges (estimado)."], donde, M.VueltaOro.Unos(floor(r.oroEst))) or nil
+	if oro and d.tipo == "mazmorra" and (r.xpHora or 0) > 0 then
+		return format(L["Tú, %s: %s XP por hora."], donde, M.Miles(r.xpHora)) .. " " .. oro
+	end
+	if oro then return oro end
 	if d.tipo == "oro" and (r.oroHora or 0) >= 100 and N.DineroTexto then
 		return format(L["Tú, %s: %s por hora."], donde, N.DineroTexto(floor(r.oroHora), true))
 	end
@@ -358,7 +365,8 @@ local function llenarTanda()
 	if not va then return end
 	Td.Pedir()
 	ui.tanda:Set({ icono = "ic-ruta", tono = TONO_TANDA[va.estado], titulo = va.titulo,
-		texto = (va.texto or "") .. (va.riesgo and " " .. va.riesgo or ""),
+		-- (caben tres renglones: el riesgo antes que el oro, y de este solo lo que pagan; lo demás, en Mis misiones)
+		texto = (va.texto or "") .. (va.riesgo and " " .. va.riesgo or "") .. (va.oroCorto and " " .. va.oroCorto or ""),
 		accion = va.estado == "lista" and { texto = L["Empezar la tanda"], icono = "ic-seguir", alClic = Td.Empezar } or nil })
 end
 

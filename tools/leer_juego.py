@@ -672,6 +672,25 @@ def parte_vueltas(pjs: list) -> list:
     return out
 
 
+def parte_ventas(c: dict, pjs: list) -> list:
+    """1.9.8: sus ventas en la subasta (Alfa_Comercio/Semana.lua, 30 días): cuántas saben qué objeto fueron y cuántas dejaron
+    menos de 5 de plata; aparte las cobradas desde que juega con la 1.9.8, que es la que debía cambiarlo."""
+    todas = [v for v in (tabla(x) for _, p in pjs for x in lista(en(p, "comercio", "semana"))) if v.get("k") == "v"]
+    if not todas:
+        return ["Ventas en la subasta: ninguna guardada en 30 días."]
+    desde = [num(tabla(f).get("t1")) for v, f in tabla(en(c, "medidas", "versiones")).items() if version_de(v) >= (1, 9, 8) and num(tabla(f).get("t1"))]
+
+    def linea(que: str, l: list) -> str:
+        n = len(l)
+        con, chicas = sum(1 for v in l if num(v.get("id"))), sum(1 for v in l if num(v.get("c")) < 500)
+        return f"{que}: {n}; Alfa sabe qué fueron {con} ({con / n * 100:.0f} %) y {chicas} dejaron menos de 5 de plata ({chicas / n * 100:.0f} %)."
+    out = [linea("Ventas en la subasta, 30 días", todas)]
+    nuevas = [v for v in todas if desde and num(v.get("t")) >= min(desde)]
+    if nuevas:
+        out.append("  " + linea("Desde la 1.9.8", nuevas))
+    return out
+
+
 EQUIPO_QUE = (("ofrecida", "ofrecida", "ofrecidas"), ("puesta", "puesta", "puestas"), ("estano", "«Esta no»", "«Esta no»"),
               ("ignorada", "dejada pasar", "dejadas pasar"), ("tirada", "tirada con «Para ti»", "tiradas con «Para ti»"))
 
@@ -1425,7 +1444,7 @@ def informe(ruta: pathlib.Path, personajes: list, detalle: bool = False, raiz: p
     seccion("1. VERSIÓN Y SESIONES", version)
     seccion("2. ERRORES Y BLOQUEOS", parte_errores, c, jugada, detalle)
     seccion("3. FLUIDEZ Y MEMORIA", parte_fluidez, c, jugada, detalle)
-    seccion("4. EXPERIENCIA Y ORO POR HORA", lambda: parte_ritmo(pjs, detalle) + parte_vueltas(pjs))
+    seccion("4. EXPERIENCIA Y ORO POR HORA", lambda: parte_ritmo(pjs, detalle) + parte_vueltas(pjs) + parte_ventas(c, pjs))
     seccion("5. LO QUE FALTABA CONFIRMAR", parte_confirmar, c, raiz)
     seccion("6. LO QUE APRENDIÓ DE FOREVER", parte_aprendido, c, raiz)
     def uso():

@@ -54,6 +54,17 @@ local function monton(id)
 	return max(1, num(m) or 1)
 end
 
+-- 1.9.8: lo que vende el comerciante abierto por dinero, sin más. -> { [id] = cobre por unidad }
+function Rv.Precios()
+	local out = {}
+	for i = 1, min(num(llamar(rawget(_G, "GetMerchantNumItems"))) or 0, 200) do
+		local id = num(llamar(rawget(_G, "GetMerchantItemID"), i))
+		local _, precio, porCompra, hay, otra = venta(i)
+		if id and precio and precio > 0 and not otra and hay ~= 0 then out[id] = precio / max(1, porCompra or 1) end
+	end
+	return out
+end
+
 function Rv.Buscar()
 	local out = {}
 	local n = num(llamar(rawget(_G, "GetMerchantNumItems"))) or 0

@@ -695,7 +695,7 @@ local function festejar(c)
 	end
 	Ct.PintarMapa()
 	-- 1.4.0 (30): y luego, a la ciudad (después del festejo).
-	if c.ciudad and M.Ciudad then N.Una("rutas.ciudadEmpezar", 8, function() M.Ciudad.Empezar() end) end
+	if c.ciudad and M.Ciudad then N.Una("rutas.ciudadEmpezar", 8, function() M.Ciudad.AlCerrar() end) end
 end
 Ct.Festejar = festejar
 
