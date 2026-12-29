@@ -637,7 +637,7 @@ local function marcar(dato, varios)
 	local cual = dato and (dato.defensa and "defensa" or dato.par and "actitud") or varios and "area" or nil
 	if cual == f.alfaMarca then return end
 	f.alfaMarca = cual
-	f.Varios:Set(cual == "defensa" and L["Defensa"] or cual == "actitud" and L["Actitud"] or cual == "area" and L["Área"] or nil)
+	f.Varios:Set(cual == "defensa" and L["Defensa [marca]"] or cual == "actitud" and L["Actitud"] or cual == "area" and L["Área"] or nil)
 	K.ColorTexto(f.Varios.Texto, cual == "defensa" and "info" or cual == "actitud" and "acento" or "aviso")
 	f.Principal.caja:Estilo(cual == "defensa" and BORDE.info or BORDE.acento)
 end

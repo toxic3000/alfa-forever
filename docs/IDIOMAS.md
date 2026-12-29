@@ -21,6 +21,7 @@ Separadas hoy (traducciones en `textos/<locale>/zz_Separadas.json`, que se lee a
 | Clave con contexto | Dónde | La otra, sin contexto |
 |---|---|---|
 | `Alto [calidad]` | preajuste de Paisaje y gráficos | `Alto`: la altura de los marcos de Curación |
+| `Defensa [marca]` | la marca de la rotación (Combate) | `Defensa`: la estadística de un objeto o de tu personaje |
 | `Estadísticas [pesca]` | pestaña y tarjeta de Pesca | `Estadísticas`: los atributos de un objeto (Enciclopedia) |
 | `Guardar [conservar]` | consejo y filtro de Comercio | `Guardar`: botón de guardar (marcadores, planes, rutas) |
 | `Mejora [reporte]` | tipo de reporte de `/alfa reportar` | `Mejora`: la especialización del chamán |

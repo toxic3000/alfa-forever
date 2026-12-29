@@ -2,7 +2,7 @@
 
 Para cada término del juego de Alfa (la manada, el recuadro, la flecha, los oficios, el botín, Planes...) hay una palabra que cada
 lengua ya usa en sus textos de siempre (alemán «Rudel» y «Tracker», francés «meute» y «suivi», ruso «стая» y «трекер»...). Este
-recorrido mira los textos de textos/<lengua>/Alfa_1.8.[2-9]*.json y Alfa_1.9*.json y dice cuáles hablan del término (en la clave en
+recorrido mira los textos de textos/<lengua>/Alfa_1.8.[2-9]*.json Alfa_1.9*.json y Alfa_2.*.json y dice cuáles hablan del término (en la clave en
 español) y no traen la palabra de siempre en su traducción. Es una lista para REVISAR a mano (a veces la frase se dice de otro modo
 a propósito): una excepción con razón va en tools/glosario_textos.json como {"lengua|clave": "razón"}.
 
@@ -39,9 +39,9 @@ def main() -> int:
         excep = json.loads(p.read_text(encoding="utf-8"))
     n = 0
     for loc in lenguas:
-        for f in sorted(glob.glob(str(RAIZ / "textos" / loc / "Alfa_1.[89]*.json"))):
+        for f in sorted(glob.glob(str(RAIZ / "textos" / loc / "Alfa_[12].*.json"))):
             nombre = pathlib.Path(f).name
-            if not re.match(r"Alfa_(1\.8\.[2-9]|1\.9)", nombre):
+            if not re.match(r"Alfa_(1\.8\.[2-9]|1\.9|2\.)", nombre):
                 continue
             for k, v in json.loads(pathlib.Path(f).read_text(encoding="utf-8")).items():
                 for termino, (rx, por_lengua) in GLOSARIO.items():

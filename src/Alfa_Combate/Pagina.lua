@@ -382,7 +382,7 @@ end
 -- La insignia de situación de una entrada.
 situacion = function(x)
 	local d = x.def
-	if d.defensa then return { L["Defensa"], "info" } end
+	if d.defensa then return { L["Defensa [marca]"], "info" } end
 	if d.aoe or d.minEnemigos then return { L["Área"], "aviso" } end
 	if d.corta then return { L["Cortar"], "peligro" } end
 	if d.remate or d.bajoVida then return { L["Remate"], "peligro" } end

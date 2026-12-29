@@ -254,6 +254,7 @@ M.EN = {
 	["Parar"] = "Parry",
 	["Bloquear"] = "Block",
 	["Defensa"] = "Defense",
+	["Defensa [marca]"] = "Defense", -- la marca de la rotación, no la estadística
 	["DPS del arma"] = "Weapon DPS",
 	["Un aviso corto cuando se activa una habilidad que depende de lo que pasó, como Abrumar después de que el enemigo esquive."] = "A short alert when an ability that depends on what just happened lights up, like Overpower after the enemy dodges.",
 	["Con sonido"] = "With sound",
