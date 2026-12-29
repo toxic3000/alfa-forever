@@ -1,5 +1,19 @@
 # Cambios de Alfa
 
+## 2.0.0 — (título) (29/12/2026)
+
+(Una línea de qué trae.)
+
+**Español**
+
+*Arreglos de lo que viste en el juego*
+- 
+
+**English**
+
+*Fixes for what you saw in the game*
+- 
+
 ## 1.9.9 — Tu equipo y tus metas (29/12/2026)
 
 Qué te mejora y dónde conseguirlo sin tocar el oro de tu primera montura, planes que te dicen cuánto falta y una guía que respeta el peligro que elegiste.
