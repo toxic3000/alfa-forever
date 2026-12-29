@@ -1,5 +1,19 @@
 # Cambios de Alfa
 
+## 1.9.9 — (título) (29/12/2026)
+
+(Una línea de qué trae.)
+
+**Español**
+
+*Arreglos de lo que viste en el juego*
+- 
+
+**English**
+
+*Fixes for what you saw in the game*
+- 
+
 ## 1.9.8 — Oro en cada parada (29/12/2026)
 
 Qué publicar y a cuánto, una sola vuelta en la ciudad con lo que de verdad tienes pendiente, y tu oro por hora contando lo que recoges.
