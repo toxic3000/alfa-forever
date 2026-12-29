@@ -113,7 +113,7 @@ local function tanda()
 		out.titulo = e.texto or e.titulo
 	elseif e.estado == "lista" then
 		out.titulo = e.corto
-		out.texto = e.texto .. (e.oro and " " .. e.oro or "") .. (e.posada and " " .. e.posada or "") .. "\n\n" .. e.riesgo
+		out.texto = e.texto .. (e.oro and " " .. e.oro or "") .. (e.tuZona and " " .. e.tuZona or "") .. (e.posada and " " .. e.posada or "") .. "\n\n" .. e.riesgo
 		out.accion = { texto = L["Empezar la tanda"], icono = "ic-seguir", alClic = function() Td.Empezar() end }
 	elseif Td.Esperando() then
 		out.titulo = L["Armando tu tanda…"]
@@ -393,6 +393,12 @@ local function renglones(lista, icono, tono, grises, enOrden)
 		if m.xp then
 			local da = format(L["unos %s XP"], M.Miles(m.xp))
 			texto = (type(texto) == "string" and texto ~= "") and (da .. " \194\183 " .. texto) or da
+		end
+		-- 1.9.9: lo que da te mejora (Recompensa.lua: la misma cuenta que las flechas de tus bolsas; no cambia el orden)
+		local marca = qid and M.Recompensa and M.Recompensa.TextoMarca(qid)
+		if marca then
+			marca = K.Tenir("exito", marca)
+			texto = (type(texto) == "string" and texto ~= "") and (marca .. " \194\183 " .. texto) or marca
 		end
 		local mejor = fijo and qid and fijo.mejor == qid or nil
 		if mejor then
@@ -956,6 +962,7 @@ N.Evento("QUEST_ACCEPTED", luego)
 N.Evento("QUEST_REMOVED", luego)
 N.Evento("ZONE_CHANGED_NEW_AREA", function() soltarOrden() luego() end) -- 1.7.8: «Por terminar» pone primero la zona donde estás
 M.AlDiario("pagina", luego) -- 1.5.9: una misión que queda lista pasa a «Listas» con la página abierta
+M.Escuchar("MARCAS", luego) -- 1.9.9: ya se sabe qué recompensas te mejoran
 M.Escuchar("PARATI", luego) -- 1.8.2 (6): lo de «Para ti» llegó o cambió
 -- 1.7.9 (57): solo si cambió lo que la página muestra (firmaBolsas)
 N.Evento("BAG_UPDATE_DELAYED", function()

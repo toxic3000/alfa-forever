@@ -953,6 +953,8 @@ local function filaObjeto(padre)
 			self.Mejora:Set(format(L["%d %% mejor"], floor(it.mejora + 0.5)), "exito")
 		elseif it.mejora and it.mejora >= -0.5 then
 			self.Mejora:Set(L["Igual que lo tuyo"], "neutro")
+		elseif it.duda then -- (1.9.9: el juego aún no trae lo que lleva puesto: se dice al llegar)
+			self.Mejora:Set("…", "neutro")
 		else
 			self.Mejora:Set(L["Ya tienes algo mejor"], "neutro")
 		end

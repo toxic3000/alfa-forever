@@ -90,7 +90,7 @@ local function ideas(p)
 	function f:Llenar()
 		local Pl = M.Planes
 		local ahora = GetTime and GetTime() or 0
-		if not plantillas or not cuando or ahora - cuando > 30 then plantillas, cuando = Pl.Plantillas(), ahora end
+		if not plantillas or not cuando or ahora - cuando > 30 or Pl.ideasViejas then Pl.ideasViejas = nil plantillas, cuando = Pl.Plantillas(), ahora end
 		local lista = {}
 		for _, x in ipairs(plantillas) do
 			if not Pl.YaLaTienes(x) and Pl.Ofrece(x) then lista[#lista + 1] = x end -- (1.8.2: Pl.Ofrece, en cada repintado)
@@ -345,6 +345,7 @@ local function llenar()
 		end
 		grandes[#grandes + 1] = d
 	end
+	ui.hoy:Llenar(activo)
 	ui.ahora:Llenar(grandes)
 	for _, c in ipairs(ui.ahora.pool) do VP.ConTercera(c) end
 	K.Mostrar(ui.ahora, #grandes > 0)
@@ -377,6 +378,25 @@ local function luego()
 	end)
 end
 
+-- 1.9.9 (5): una línea arriba de lo que sigues: cuánto falta y qué toca hoy (HoyPlan.lua).
+local function lineaHoy(p)
+	local f = CreateFrame("Frame", nil, p)
+	f.Texto = K.Texto(f, "cuerpo", "textoSuave")
+	function f:Llenar(activo)
+		local t = activo and M.HoyPlan and M.HoyPlan.Texto(activo) or nil
+		K.Escribir(self.Texto, t or "")
+		K.Mostrar(self, t ~= nil)
+	end
+	function f:Acomodar(ancho)
+		self.Texto:ClearAllPoints()
+		self.Texto:SetPoint("TOPLEFT", self, "TOPLEFT", 0, 0)
+		local h = K.Parrafo(self.Texto, ancho, 3)
+		self:SetSize(ancho, max(1, h))
+		return h
+	end
+	return f
+end
+
 local function construir(view)
 	t = K.Tablero(view, { margen = N.MargenPagina(), arriba = K.ESP.m })
 	t:SetAccion(nil)
@@ -384,6 +404,7 @@ local function construir(view)
 	ui.ideas = t:AgregarBloque(ideas(t.Extra), { espacio = ESP.s })
 	ui.secAhora = t:AgregarBloque(K.Seccion(t.Extra, L["Ahora sigues"]), { espacio = ESP.xl })
 	ui.secAhora:Set(L["Ahora sigues"], { enlace = { texto = L["Elegir otro plan de Alfa"], alClic = Up.Con("otroPlan", function() M.Biblioteca.Abrir() end) } })
+	ui.hoy = t:AgregarBloque(lineaHoy(t.Extra), { espacio = ESP.s })
 	ui.ahora = t:AgregarBloque(K.Rejilla(t.Extra, { min = 560, gap = ESP.base, variante = "normal" }), { espacio = ESP.m })
 	ui.vacio = t:AgregarBloque(K.Vacio(t.Extra, { lobo = "dormido", titulo = L["Todavía no sigues nada"],
 		texto = L["Elige un plan de Alfa o escribe arriba lo que quieres conseguir."],

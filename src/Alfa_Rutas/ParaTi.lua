@@ -138,8 +138,11 @@ function Pt.PonerModo(m)
 	if not Pt.TECHO[m] or m == Pt.Modo() then return false end
 	M.Personaje().paratiPeligro = m ~= "equilibrado" and m or nil
 	cambio()
+	M.AlDia.AlCambiarPeligro() -- (1.9.9, 8: tu guía también)
 	return true
 end
+-- 1.9.9 (8): en Tranquilo no había nada: lo que se enseña es lo menos peligroso.
+function Pt.MenosMalo() return res and res.menosMalo and Pt.Modo() == "tranquilo" or false end
 -- De qué cuenta es lo que se lee ahora (Tanda.lua: la suya vale mientras no cambie).
 function Pt.Cuenta() return res and res.gen or nil end
 
@@ -184,26 +187,7 @@ local function equipo()
 	return E
 end
 
--- Lo peor que llevas puesto donde iría (los puntos de N.Equipo; una ranura vacía, 0).
-local function puestoEn(E, inv)
-	local ranuras = E.Ranuras and E.Ranuras(inv)
-	if not ranuras then return nil end
-	local peor
-	for _, s in ipairs(ranuras) do
-		local l
-		if GetInventoryItemLink then
-			local ok, v = pcall(GetInventoryItemLink, "player", s)
-			l = ok and N.Leer(v) or nil
-		end
-		local p = 0
-		if type(l) == "string" then
-			local ok, v = N.Intentar("rutas.parati.puntuar", E.Puntuar, l)
-			p = ok and tonumber(v) or 0
-		end
-		if not peor or p < peor then peor = p end
-	end
-	return peor or 0
-end
+local SOLO_CATALOGO = { catalogo = "solo" }
 
 -- Un objeto juzgado con el catálogo de Alfa (sin pedirle nada al servidor): { id, pct, vacia, casillas, aprox, delta } | nil
 local function juzgar(id, chica, E)
@@ -216,19 +200,11 @@ local function juzgar(id, chica, E)
 		return nil
 	end
 	if not (E and D.Objeto and D.ObjetosListos and D.ObjetosListos()) then return nil end
-	local rec = D.Objeto(id)
-	if not rec then return nil end
-	local ok, info = N.Intentar("rutas.parati.registro", E.DeRegistro, rec, id)
-	if not (ok and info) then return nil end -- (no se equipa)
-	local okU, usable = N.Intentar("rutas.parati.usable", E.Usable, info)
-	if not (okU and usable) then return nil end -- (otra clase, otra armadura, un arma que no sabes usar)
-	local okP, nuevo = N.Intentar("rutas.parati.puntuar", E.Puntuar, info)
-	nuevo = okP and tonumber(nuevo) or nil
-	if not nuevo or nuevo <= 0 then return nil end
-	local viejo = puestoEn(E, info.inv)
-	if not viejo or nuevo <= viejo then return nil end
-	return { id = id, aprox = true, inv = info.inv, delta = nuevo - viejo, vacia = viejo == 0 or nil,
-		pct = viejo > 0 and ((nuevo - viejo) / viejo * 100) or nil }
+	-- 1.9.9: la única cuenta (N.Equipo.QueMejora); antes «Para ti» comparaba un arma de dos manos solo con la de una mano.
+	-- nil: no se equipa, es de otra clase o armadura, no la sabe usar, ya la lleva o no es mejor.
+	local ok, r = N.Intentar("rutas.parati.juzgar", E.QueMejora, id, SOLO_CATALOGO)
+	if not (ok and r and r.gana) or (r.puntos or 0) <= 0 then return nil end
+	return { id = id, aprox = true, inv = r.inv, delta = r.delta, vacia = not r.pct or nil, pct = r.pct }
 end
 
 -- 1.9.8 (7): ¿te serviría? -> true | false | nil (no se puede juzgar: no es equipo ni bolsa, o falta el catálogo)
@@ -241,10 +217,7 @@ function Pt.Sirve(id)
 		if not chica then return nil end
 		return juzgar(id, chica, E) ~= nil
 	end
-	local rec = E and D.Objeto and D.ObjetosListos and D.ObjetosListos() and D.Objeto(id)
-	local ok, info = false, nil
-	if rec then ok, info = N.Intentar("rutas.parati.registro", E.DeRegistro, rec, id) end
-	if not (ok and info) then return nil end
+	if not (E and E.DeCatalogo and E.DeCatalogo(id)) then return nil end
 	return juzgar(id, chica, E) ~= nil
 end
 
@@ -267,9 +240,9 @@ end
 -- -> premio (exacto o el de antes) | false (el juego dice que no sirve)
 local function exacto(pr, E)
 	if not (pr and pr.id and not pr.casillas and E) then return pr end
-	local ok, r = N.Intentar("rutas.parati.comparar", E.Comparar, pr.id)
-	if not (ok and type(r) == "table") then return pr end -- (el juego aún no lo trae: queda «≈»; ya se pidió)
-	if not (r.usable and not r.puesto and r.delta and r.delta > 0) then return false end
+	local ok, r = N.Intentar("rutas.parati.comparar", E.QueMejora, pr.id)
+	if not (ok and type(r) == "table") or r.incompleto then return pr end -- (el juego aún no lo trae: queda «≈»; ya se pidió)
+	if not r.gana then return false end
 	return { id = pr.id, inv = pr.inv, delta = r.delta, pct = r.pct, vacia = r.vacia or nil }
 end
 
@@ -361,9 +334,23 @@ function Pt.Cabe(c, nivel, modo, faccion)
 	if (c.nivel or 0) > nivel + Pt.TECHO[modo] then return false end
 	return modo ~= "tranquilo" or not ajena(Pt.Bando(c.punto and c.punto.map), faccion)
 end
--- Lo que vale al ordenar: la experiencia por minuto, según el peligro que elegiste.
+-- 1.9.9 (7): lo que esa zona te rinde a ti contra tu promedio (N.SuHora.Rinde: con 45 min en dos días; de 0.75 a 1.25; 1 sin eso).
+-- Solo pesa entre lo que hay por hacer: una zona ya hecha no tiene candidatas, y no se propone por haber rendido.
+function Pt.PorZona(mapa)
+	local r = mapa and N.SuHora.Rinde(mapa)
+	return r and r.factor or 1
+end
+-- -> «En Marjal haces unos 18,000…; en Arathi, unos 7,000», ¿más que tu promedio? | nil (sin muestra, o si es como las demás)
+function Pt.TextoZona(mapa)
+	local r = mapa and N.SuHora.Rinde(mapa)
+	local a, b = r and M.Zona(mapa), r and r.otra.mapa and M.Zona(r.otra.mapa)
+	if not (a and b) or (r.factor > 0.9 and r.factor < 1.1) then return nil end
+	local function unos(n) return M.Miles(floor(n / 100 + 0.5) * 100) end
+	return format(L["En %s haces unos %s XP por hora; en %s, unos %s (sin contar el descanso)."], a, unos(r.porHora), b, unos(r.otra.porHora)), r.factor > 1
+end
+-- Lo que vale al ordenar: la experiencia por minuto, según el peligro que elegiste y lo que te rinde esa zona.
 function Pt.Peso(c, nivel, modo)
-	local x = porXP(c)
+	local x = porXP(c) * Pt.PorZona(c.punto and c.punto.map)
 	if modo == "tranquilo" and Pt.Bando(c.punto and c.punto.map) == "disputada" then return x * Pt.DISPUTADA end
 	if modo == "arriesgado" and (c.nivel or 0) > nivel + 1 then return x * Pt.RETO end
 	return x
@@ -476,30 +463,39 @@ local function armar(idx, ceder)
 	end
 	-- Subir de nivel: las que puedes tomar ya (o con pocas previas), por experiencia por minuto.
 	local modo = Pt.Modo()
-	local nivelL = {}
-	for _, c in ipairs(cands) do
-		if not c.gris and c.seg < I.LEJOS and c.xp > 0 and (c.que == "ya" or (c.que == "faltan" and c.previas <= Pt.PREVIAS_NIVEL and not (c.falta and c.falta > nivel))) and Pt.Cabe(c, nivel, modo, p.faction) then
-			c.xpMin = Pt.Peso(c, nivel, modo)
-			nivelL[#nivelL + 1] = c
+	local nivelL, filasNivel, menosMalo = {}, {}, false
+	-- 1.9.9 (8): en función del peligro: si en Tranquilo no queda nada, lo menos peligroso (y se dice)
+	local function porNivel()
+		nivelL, filasNivel = {}, {}
+		for _, c in ipairs(cands) do
+			if not c.gris and c.seg < I.LEJOS and c.xp > 0 and (c.que == "ya" or (c.que == "faltan" and c.previas <= Pt.PREVIAS_NIVEL and not (c.falta and c.falta > nivel))) and Pt.Cabe(c, nivel, modo, p.faction) then
+				c.xpMin = Pt.Peso(c, nivel, modo)
+				nivelL[#nivelL + 1] = c
+			end
 		end
+		sort(nivelL, function(a, b) if a.xpMin ~= b.xpMin then return a.xpMin > b.xpMin end return a.qid < b.qid end)
+		for i, c in ipairs(nivelL) do
+			if i > (modo == "tranquilo" and 2 * Pt.MIRAR or Pt.MIRAR) then break end -- (tranquilo quita más: mira más)
+			filasNivel[i] = fila(c, c.previas > 0 and "cadena" or "mision", { filtro = "nivel" })
+		end
+		ceder()
+		filasNivel = rematar(filasNivel, desde, nivel, ceder, function(l)
+			sort(l, function(a, b)
+				local pa, pb = 0, 0
+				if modo ~= "arriesgado" then pa, pb = (a.peligro and (a.peligro.grupo or a.peligro.elite)) and 1 or 0, (b.peligro and (b.peligro.grupo or b.peligro.elite)) and 1 or 0 end
+				if pa ~= pb then return pa < pb end
+				local xa, xb = Pt.Peso(a.cand, nivel, modo), Pt.Peso(b.cand, nivel, modo)
+				if xa ~= xb then return xa > xb end
+				return a.qid < b.qid
+			end)
+		end, modo, p.faction)
 	end
-	sort(nivelL, function(a, b) if a.xpMin ~= b.xpMin then return a.xpMin > b.xpMin end return a.qid < b.qid end)
-	local filasNivel = {}
-	for i, c in ipairs(nivelL) do
-		if i > (modo == "tranquilo" and 2 * Pt.MIRAR or Pt.MIRAR) then break end -- (tranquilo quita más: mira más)
-		filasNivel[i] = fila(c, c.previas > 0 and "cadena" or "mision", { filtro = "nivel" })
+	porNivel()
+	if modo == "tranquilo" and #filasNivel == 0 then
+		modo = "equilibrado"
+		porNivel()
+		menosMalo, modo = #filasNivel > 0, "tranquilo"
 	end
-	ceder()
-	filasNivel = rematar(filasNivel, desde, nivel, ceder, function(l)
-		sort(l, function(a, b)
-			local pa, pb = 0, 0
-			if modo ~= "arriesgado" then pa, pb = (a.peligro and (a.peligro.grupo or a.peligro.elite)) and 1 or 0, (b.peligro and (b.peligro.grupo or b.peligro.elite)) and 1 or 0 end
-			if pa ~= pb then return pa < pb end
-			local xa, xb = Pt.Peso(a.cand, nivel, modo), Pt.Peso(b.cand, nivel, modo)
-			if xa ~= xb then return xa > xb end
-			return a.qid < b.qid
-		end)
-	end, modo, p.faction)
 	-- (regla «nada repetido»: una misión a la que vas, o un premio, sale en un solo filtro: el primero que la trae)
 	local usados = {}
 	local function usar(l)
@@ -604,7 +600,7 @@ local function armar(idx, ceder)
 		return a.qid < b.qid
 	end)
 	filasCad = rematar(filasCad, desde, nivel, ceder)
-	return { cands = cands, porId = porId, nivel = nivel, grupo = M.Rinde.EnGrupo(), desde = desde, faccion = p.faction, modo = modo,
+	return { cands = cands, porId = porId, nivel = nivel, grupo = M.Rinde.EnGrupo(), desde = desde, faccion = p.faction, modo = modo, menosMalo = menosMalo,
 		filtros = { nivel = filasNivel, objetos = filasObj, cadenas = filasCad } }
 end
 

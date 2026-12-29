@@ -13,6 +13,11 @@
 -- combate se dice lo que ya se sabía). Ajuste rutas.recompensaGuia (de fábrica,
 -- sí); también lo apagan gear.enabled y gear.rewards.
 --
+-- 1.9.9: la marca de Mis misiones: si lo que da una misión (fijo o a elegir) te mejora, su renglón lo dice. La misma cuenta,
+-- hecha aparte por partes (nunca al abrir la página) y sin mover la lista de lugar.
+--   Recompensa.Marca(qid) -> { id, ganancia | nil (ranura vacía), mucho, elegir = bool } | nil     lo ya sabido; si falta, se cuenta
+--       en el fondo y avisa con M.Escuchar("MARCAS")
+--   Recompensa.TextoMarca(qid) -> «Te mejora: +12 %» | nil
 --   Recompensa.De(qid, tipo) -> { id, nombre, mejora, ganancia } | nil
 --   Recompensa.Texto(meta) -> «Elige: …» | nil
 
@@ -21,7 +26,7 @@ local L, N = M.L, M.N
 local Rc = {}
 M.Recompensa = Rc
 
-local type, tonumber, pcall, format, floor = type, tonumber, pcall, string.format, math.floor
+local type, tonumber, pcall, format, floor, next, pairs, ipairs = type, tonumber, pcall, string.format, math.floor, next, pairs, ipairs
 
 local cache = {} -- qid -> resultado | false
 
@@ -44,7 +49,7 @@ end
 
 local function equipo()
 	local E = N.Equipo
-	if type(E) ~= "table" or type(E.Comparar) ~= "function" then return nil end
+	if type(E) ~= "table" or type(E.QueMejora) ~= "function" then return nil end
 	if E.Activo and not E.Activo() then return nil end
 	if N.Ajuste("gear.rewards") == false then return nil end
 	return E
@@ -66,16 +71,12 @@ local function juzgar(qid)
 	for _, id in ipairs(Rc.Opciones(qid)) do
 		id = tonumber(id)
 		if id then
-			local okC, r = pcall(E.Comparar, id)
-			r = okC and type(r) == "table" and r or nil
-			local okM, mejora, delta, pct = pcall(E.EsMejora, id)
-			local okP, sc = pcall(E.Puntuar, id)
-			-- 1.5.5: EsMejora da solo «false» (sin cuánto) cuando la pieza no es mejora: el
-			-- cuánto sale del juicio (r.delta, r.pct), como en Comodidades (Recompensas.lua).
-			-- Antes quedaba nil y entre las que no mejoran solo se ordenaba por puntos.
-			out[#out + 1] = { id = id, usable = r and r.usable and true or false, upgrade = okM and mejora == true or false,
-				delta = (okM and tonumber(delta)) or (r and tonumber(r.delta)) or nil,
-				pct = (okM and tonumber(pct)) or (r and tonumber(r.pct)) or nil, score = okP and tonumber(sc) or nil }
+			-- (1.9.9: la única cuenta, N.Equipo.QueMejora)
+			local ok, r = N.Intentar("rutas.recompensa", E.QueMejora, id)
+			r = ok and r or nil
+			local usable = r and r.usable and true or false
+			out[#out + 1] = { id = id, usable = usable, upgrade = r and r.mejora or false, delta = r and r.delta or nil,
+				pct = r and r.pct or nil, score = usable and r.puntos or nil }
 		end
 	end
 	return out
@@ -240,7 +241,71 @@ end
 Rc.Juzgar = juzgar -- (el banco)
 Rc.Elegir = elegir
 
-function Rc.Olvidar() cache = {} end
+---------------------------------------------------------------------------
+-- 1.9.9: la marca de Mis misiones
+---------------------------------------------------------------------------
+local marcas = {}   -- qid -> { id, ganancia, elegir } | false
+local viejas = {}   -- qid -> true: cambió tu equipo; se dice lo de antes hasta contarla otra vez
+local pedidas = {}  -- qid -> true
+local CON_CATALOGO = { catalogo = true }
+
+local function contarMarca(qid, ceder)
+	local E = equipo()
+	if not E then return false end
+	local q = M.BD.Mision(qid)
+	local mejor
+	local function mirar(ids, elegir)
+		for _, id in ipairs(ids or {}) do
+			local ok, r = N.Intentar("rutas.recompensa.marca", E.QueMejora, tonumber(id), CON_CATALOGO)
+			if ok and r and r.mejora and (not mejor or r.delta > mejor.delta) then
+				mejor = { id = r.id, delta = r.delta, elegir = elegir, mucho = (r.pct or 0) >= 100, ganancia = ganancia({ upgrade = true, pct = r.pct }) }
+			end
+			ceder()
+		end
+	end
+	mirar(q and q.rewards, false)
+	mirar(Rc.Opciones(qid), true)
+	return mejor or false
+end
+
+local function contar()
+	if not next(pedidas) or M.Tareas.Corriendo("marcas") then return end
+	M.Tareas.Lanzar("marcas", function(ceder)
+		local cambio = false
+		while true do
+			local qid = next(pedidas)
+			if not qid then return cambio end
+			pedidas[qid], viejas[qid] = nil, nil
+			local a, b = marcas[qid], contarMarca(qid, ceder)
+			marcas[qid] = b
+			if (a and a.id) ~= (b and b.id) or (a and a.ganancia) ~= (b and b.ganancia) then cambio = true end
+		end
+	end, function(cambio) if cambio then M.Avisar("MARCAS") end end)
+end
+
+function Rc.Marca(qid)
+	qid = tonumber(qid)
+	if not qid or N.Secreto(qid) or not encendido() or not equipo() then return nil end
+	local m = marcas[qid]
+	if (m == nil or viejas[qid]) and not pedidas[qid] then
+		pedidas[qid] = true
+		N.UnaSiNo("rutas.marcas", 0.5, contar, { fueraDeCombate = true })
+	end
+	return m or nil
+end
+
+function Rc.TextoMarca(qid)
+	local m = Rc.Marca(qid)
+	if not m then return nil end
+	if not m.ganancia then return L["Te da algo para una ranura vacía"] end
+	if m.mucho then return L["Te mejora mucho"] end
+	return format(L["Te mejora: %s"], m.ganancia)
+end
+
+function Rc.Olvidar()
+	cache = {}
+	for q in pairs(marcas) do viejas[q] = true end
+end
 N.Escuchar("ALFA_EQUIPO", Rc.Olvidar)
 N.Escuchar("SETTING_CHANGED", function(ruta)
 	if ruta == M.ID .. ".recompensaGuia" or ruta == "gear.rewards" or ruta == "" then Rc.Olvidar() end

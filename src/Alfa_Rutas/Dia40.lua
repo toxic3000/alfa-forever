@@ -349,7 +349,10 @@ end)
 N.Evento("MERCHANT_CLOSED", function()
 	local c = compra
 	compra = nil
-	if c and c.antes - dinero() >= D4.ANIMAL / 2 then hecha("montura") else luego() end -- (si no compraste nada, sigue pendiente)
+	if c and c.antes - dinero() >= D4.ANIMAL / 2 then
+		if monta() and M.MejorarEquipo then M.MejorarEquipo.ConMontura(true) end -- (1.9.9: su oro ya no se aparta)
+		hecha("montura")
+	else luego() end -- (si no compraste nada, sigue pendiente)
 end)
 N.Evento("PLAYER_LEVEL_UP", luego)
 

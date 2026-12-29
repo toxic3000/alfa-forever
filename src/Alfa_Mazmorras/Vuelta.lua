@@ -368,7 +368,7 @@ function Vu.Vencer(key, jefe, enc)
 		so.no = (tonumber(so.no) or 0) + 1
 	end
 	visto(v)
-	emitir("jefe", key)
+	emitir("jefe", key, id) -- (1.9.9: cuál, para los intentos de Perseguir.lua)
 	-- P8: lo que el juego dice de tu copia, ya fuera de combate.
 	if N.Una then N.Una("mazmorras.sondaJefe", 2, function() N.FueraDeCombate("mazmorras.sondaJefe", function() pcall(Vu.Sonda, key, "jefe") end) end) end
 	return true

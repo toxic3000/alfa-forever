@@ -228,6 +228,12 @@ Ln.PUNTOS = {
 	{ version = "1.9.4", icono = "ic-misiones", modulo = "rutas", texto = "En Mis misiones te tengo lista una tanda: cuánta experiencia da de verdad y cuánto toma.", nivelMax = 59, peso = 7,
 		ver = abrir(function() N.Abrir("questing") end) },
 	{ version = "1.9.4", icono = "ic-bolsas", modulo = "bolsas", texto = "Reviso tu banco y te digo cuánto vale lo que no te hace falta.", peso = 5 },
+	-- 1.9.9: tu equipo y tus metas.
+	{ version = "1.9.9", icono = "ic-comercio", modulo = "comercio", texto = "En la subasta te digo qué te mejora y te alcanza, sin tocar el oro de tu primera montura.", peso = 7 },
+	{ version = "1.9.9", icono = "ic-personaje", modulo = "rutas", texto = "En Planes te armo cómo mejorar tu equipo: tus piezas más flojas, tu mejor arma y de dónde sale cada una.", peso = 6,
+		ver = abrir(function() N.Abrir("planes") end) },
+	{ version = "1.9.9", icono = "ic-mazmorra", modulo = "mazmorras", texto = "¿Quieres una pieza de una mazmorra? Haz clic en ella en su botín y cuento tus intentos.", nivelMin = 13, peso = 5,
+		ver = abrir(function() N.Abrir("mazmorras") end) },
 	-- 1.9.8: oro en cada parada.
 	{ version = "1.9.8", icono = "ic-comercio", modulo = "comercio", texto = "En la subasta te digo qué publicar, a cuánto y qué sigue. Lo que publicas se tacha solo.", peso = 7 },
 	{ version = "1.9.8", icono = "ic-ruta", modulo = "rutas", texto = "Al entrar a tu ciudad con dos pendientes o más, te los junto en un solo viaje.", peso = 6 },

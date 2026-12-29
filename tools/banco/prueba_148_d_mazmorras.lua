@@ -42,8 +42,12 @@ PASO("Equipo: «Lo que me sirve» y la mejora salen de N.Equipo", function()
     Usable = function() return true, nil, 25 end,
     PuedeLlevar = function(clase, c, s) return c == 4 and llevar[s] == true end,
     Puntuar = function() return 4 end,
-    EsMejora = function(l) pregunto.mejora = true return tostring(l):find("70002") ~= nil, 3, 12 end,
-    Comparar = function() return { usable = true, delta = 2, pct = 8, nivelMin = 40 } end,
+    -- (1.9.9: la cuenta es una sola, N.Equipo.QueMejora)
+    QueMejora = function(l)
+      pregunto.mejora = true
+      if tostring(l):find("70002") then return { usable = true, mejora = true, gana = true, delta = 3, pct = 12, nivelMin = 25 } end
+      return { usable = true, mejora = false, gana = true, luego = nivel < 40, delta = 2, pct = 8, nivelMin = 40 }
+    end,
   }
   REVISA(D.MeSirve(70001) == false, "a nivel 30 las placas «te sirven» (el guerrero lleva malla hasta el 40)")
   REVISA(D.MeSirve(70002) == true, "a nivel 30 la malla no «te sirve»")

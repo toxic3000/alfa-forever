@@ -188,9 +188,8 @@ PASO("la mejor recompensa con N.Equipo", function()
   local mejor = choices[2].id
   local E = {
     Activo = function() return true end,
-    Comparar = function(id) return { usable = true } end,
-    EsMejora = function(id) if id == mejor then return true, 12, 8 end return false end,
-    Puntuar = function(id) return id == mejor and 50 or 10 end,
+    -- (1.9.9: la cuenta es una sola, N.Equipo.QueMejora)
+    QueMejora = function(id) local si = id == mejor return { id = id, usable = true, mejora = si, delta = si and 12 or nil, pct = si and 8 or nil, puntos = si and 50 or 10 } end,
     TextoGanancia = function(pct) return "+" .. pct .. " %" end,
   }
   sinMotor(function()

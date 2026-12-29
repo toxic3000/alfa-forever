@@ -164,6 +164,10 @@ function M.LineaParaTi(d)
 	end
 	local g = ganancia(d)
 	if g then partes[#partes + 1] = g end
+	if d.filtro == "nivel" and d.mapa then -- 1.9.9 (7): por qué va arriba o abajo (las cifras, en el globo de «Ir»)
+		local si, mas = Pt.TextoZona(d.mapa)
+		if si then partes[#partes + 1] = mas and color("exito", L["aquí rindes más"]) or L["aquí rindes menos"] end
+	end
 	local pe = textoPeligro(d.peligro)
 	if pe then partes[#partes + 1] = pe end
 	if d.caidas then partes[#partes + 1] = color("aviso", L["ya caíste ahí"]) end -- 1.9.4 (6)
@@ -200,6 +204,8 @@ local function queHaceIr(d)
 	local c = d.filtro == "nivel" and d.tipo == "mision" and d.cand
 	local x = c and M.Rinde.Texto(c.xp, c.entregar, c.enemigos, true)
 	if x then que = que .. "\n\n" .. x end
+	local z = d.filtro == "nivel" and d.mapa and Pt.TextoZona(d.mapa)
+	if z then que = que .. "\n\n" .. z end
 	local r = tuRitmo(d)
 	return r and (que .. "\n\n" .. r) or que
 end
@@ -361,12 +367,14 @@ local function llenarTanda()
 	local modo = Pt.Modo()
 	ui.peligro:SetOpciones(PELIGRO)
 	ui.peligro:SetValor(modo)
-	K.Escribir(ui.notaPeligro.Texto, AYUDA_PELIGRO[modo])
+	local nota, suGuia = AYUDA_PELIGRO[modo], M.AlDia.NotaPeligro() -- (1.9.9, 8: y lo que cambia en tu guía)
+	if Pt.MenosMalo() then nota = L["Ahora no hay nada tranquilo de tu nivel: esto es lo menos peligroso."] end
+	K.Escribir(ui.notaPeligro.Texto, suGuia and nota .. " " .. suGuia or nota)
 	if not va then return end
 	Td.Pedir()
 	ui.tanda:Set({ icono = "ic-ruta", tono = TONO_TANDA[va.estado], titulo = va.titulo,
 		-- (caben tres renglones: el riesgo antes que el oro, y de este solo lo que pagan; lo demás, en Mis misiones)
-		texto = (va.texto or "") .. (va.riesgo and " " .. va.riesgo or "") .. (va.oroCorto and " " .. va.oroCorto or ""),
+		texto = (va.texto or "") .. (va.riesgo and " " .. va.riesgo or "") .. (va.tuZona and " " .. va.tuZona or "") .. (va.oroCorto and " " .. va.oroCorto or ""),
 		accion = va.estado == "lista" and { texto = L["Empezar la tanda"], icono = "ic-seguir", alClic = Td.Empezar } or nil })
 end
 

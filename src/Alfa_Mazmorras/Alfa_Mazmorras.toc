@@ -48,3 +48,5 @@ Podio.lua
 Aprender.lua
 Nombres.lua
 BotinJefe.lua
+# 1.9.9 (6): la pieza que persigues y sus intentos
+Perseguir.lua

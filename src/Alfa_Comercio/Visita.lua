@@ -8,6 +8,7 @@
 -- Se tacha cuando de verdad salió de tus bolsas (publicar puede fallar). Si publicas una parte y lo que queda todavía
 -- vale la pena, sigue en la lista con lo que queda.
 -- Un precio de hace días (M.Viejo, como en el panel de un objeto) se usa, pero se dice cuál es y de cuándo.
+-- 1.9.9: debajo, lo que te mejora y te alcanza (TeMejora.lua); si no hay nada que publicar, solo eso.
 -- La lista se arma por partes al abrir la subasta y cuando cambian tus bolsas o los precios; nunca por cuadro.
 --
 --   Vi.Pedir() ; Vi.Armar(ceder)           (rehace la lista)
@@ -167,7 +168,10 @@ local function pintar(p)
 	local v = crear(p)
 	Ve.SoloLista(p, true)
 	v:Show()
-	K.Escribir(p.Titulo, L["Qué publicar"])
+	-- (1.9.9: sin nada que publicar, el panel es de lo que te mejora)
+	local Tm = M.TeMejora
+	local solo = #pendientes + #hechos == 0 and not fija and Tm and Tm.Hay()
+	K.Escribir(p.Titulo, solo and L["Para tu equipo"] or L["Qué publicar"])
 	local tw = p:GetWidth() - 2 * ESP.m
 	local y = ESP.m + 20 + ESP.s
 	local function poner(fs, texto, lineas)
@@ -180,8 +184,8 @@ local function pintar(p)
 	end
 	local total = 0
 	for _, x in ipairs(pendientes) do total = total + x.neto end
-	poner(v.Total, #pendientes > 0 and format(L["Si se vende todo, te quedan unos %s tras la comisión."], M.Dinero(total))
-		or #hechos > 0 and L["Listo: ya publicaste lo que convenía."] or L["Nada de lo que llevas conviene publicarlo ahora."])
+	poner(v.Total, not solo and (#pendientes > 0 and format(L["Si se vende todo, te quedan unos %s tras la comisión."], M.Dinero(total))
+		or #hechos > 0 and L["Listo: ya publicaste lo que convenía."] or L["Nada de lo que llevas conviene publicarlo ahora."]) or nil)
 	local l, mas = Vi.Lista()
 	local yQueda
 	for i = 1, Vi.RENGLONES do
@@ -217,7 +221,8 @@ local function pintar(p)
 	poner(v.Suele, s and M.TusVentas.Linea(s.id, s.nombre) or nil)
 	poner(v.Comerciante, #alComerciante > 0 and format(L["Mejor al comerciante (aquí dejan muy poco): %s."], nombresDe(alComerciante)) or nil)
 	poner(v.Junta, #porJuntar > 0 and format(L["Junta más antes de publicar: %s."], nombresDe(porJuntar)) or nil)
-	poner(v.Pie, L["Alfa solo te sugiere: publicas tú."], 2)
+	if Tm then y = Tm.Pintar(p, v, y) end
+	poner(v.Pie, solo and L["Alfa solo te sugiere: compras tú."] or L["Alfa solo te sugiere: publicas tú."], 2)
 	p:SetHeight(y + ESP.s)
 	Ve.Colocar(p)
 	p:Show()
@@ -228,11 +233,13 @@ function Vi.Mostrar(objeto)
 	if fija and fija ~= (objeto or 0) then fija = nil end
 	if objeto and not fija then return false end
 	if not lista or M.Ajuste("vender") == false or not M.SubastaAbierta() then return false end
-	if not fija and #pendientes + #hechos == 0 then return false end
+	local Tm = M.TeMejora
+	if not fija and #pendientes + #hechos == 0 and not (Tm and Tm.Hay()) then return false end
+	local esta = vuelta .. ":" .. (Tm and Tm.version or 0)
 	local p = Ve.Crear()
 	if not p then return false end
-	if pintada ~= vuelta or not p:IsShown() or not (p.Visita and p.Visita:IsShown()) then
-		pintada = vuelta
+	if pintada ~= esta or not p:IsShown() or not (p.Visita and p.Visita:IsShown()) then
+		pintada = esta
 		pintar(p)
 	end
 	return true

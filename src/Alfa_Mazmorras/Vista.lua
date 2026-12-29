@@ -977,7 +977,7 @@ end
 ---------------------------------------------------------------------------
 
 -- Lo que muestra una celda de un objeto del botín.
-local function datosCelda(e, key, nombreJefe)
+local function datosCelda(e, key, nombreJefe, jefe)
 	local o = D.Objeto(e)
 	-- Sin huecos: unir() va con ipairs, y un objeto sin ranura (receta, de
 	-- misión) dejaba { nil, tipo } y perdía el tipo, el nivel y el jefe.
@@ -999,6 +999,9 @@ local function datosCelda(e, key, nombreJefe)
 		elseif nivel then
 			c.marca, c.marcaTexto = "luego", format(L["Desde nivel %d"], nivel)
 		end
+		-- 1.9.9 (6): una que te mejora la puedes perseguir: va a tus Planes y se cuentan tus intentos.
+		local Pg = M.Perseguir
+		if Pg and jefe and (c.marca or Pg.Busco(e.id)) then Pg.Celda(c, e, key, jefe) end
 	end
 	return c
 end
@@ -1083,6 +1086,7 @@ local function llenarBotin(b, key)
 	})
 	b.Filtro:SetValor(meSirve and "mio" or "todo")
 	K.Mostrar(b.Filtro, todos > 0)
+	local sePuede = false
 	for i, g in ipairs(grupos) do
 		local x = grupoBotin(b, i)
 		local llave = key .. ":" .. g.j.id
@@ -1096,17 +1100,21 @@ local function llenarBotin(b, key)
 		end
 		x.Seccion:Set(g.j.nombre or "?", { cuenta = #g.vis, enlace = enlace })
 		local celdas = {}
-		for _, it in ipairs(g.vis) do celdas[#celdas + 1] = datosCelda(it, key, it.segura) end
-		if abierto then for _, it in ipairs(g.ext) do celdas[#celdas + 1] = datosCelda(it, key) end end
+		for _, it in ipairs(g.vis) do celdas[#celdas + 1] = datosCelda(it, key, it.segura, not it.segura and g.j or nil) end
+		if abierto then for _, it in ipairs(g.ext) do celdas[#celdas + 1] = datosCelda(it, key, nil, g.j) end end
+		for _, c in ipairs(celdas) do if c.alClic then sePuede = true end end
 		llenarCeldas(x.Rejilla, celdas)
 		K.Mostrar(x, true)
 	end
 	for i = #grupos + 1, #b.grupos do K.Mostrar(b.grupos[i], false) end
 	K.Mostrar(b.Lista, #grupos > 0)
+	local nota = {}
+	if sePuede then nota[1] = L["Clic en una que te mejora: la pongo en tus Planes y cuento tus intentos."] end
 	if ocultos > 0 and #grupos > 0 then
-		b.Nota:Set(cuantas(ocultos, L["1 objeto más es de un jefe que aún no descubres."], L["%d objetos más son de jefes que aún no descubres."]))
+		nota[#nota + 1] = cuantas(ocultos, L["1 objeto más es de un jefe que aún no descubres."], L["%d objetos más son de jefes que aún no descubres."])
 	end
-	K.Mostrar(b.Nota, ocultos > 0 and #grupos > 0)
+	if #nota > 0 then b.Nota:Set(table.concat(nota, " ")) end
+	K.Mostrar(b.Nota, #nota > 0)
 	if #grupos == 0 then
 		if meSirve and esperan then
 			b.Vacio:Set({ lobo = "dormido", titulo = L["Cargando…"],

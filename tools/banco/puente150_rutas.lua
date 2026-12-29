@@ -374,6 +374,11 @@ do
 				Activo = function() return not fn(G, "IsEnabled") or G.IsEnabled() end,
 				Comparar = function(id) local e = juicio[id] return e and { usable = e.usable ~= false } or nil end,
 				EsMejora = function(id) local e = juicio[id] if e and e.upgrade then return true, e.pct or 1, e.pct end return false end,
+				QueMejora = function(id) -- (1.9.9: la cuenta es una sola)
+					local e = juicio[id]
+					return e and { id = id, usable = e.usable ~= false, mejora = e.upgrade and true or false, delta = e.pct, pct = e.pct,
+						puntos = e.score or (e.upgrade and 1) or nil } or nil
+				end,
 				Puntuar = function(id) local e = juicio[id] return e and (e.score or (e.upgrade and 1) or nil) end,
 				TextoGanancia = function(pct) local s = fn(G, "GainText") and G.GainText(pct) return s or (E.TextoGanancia and E.TextoGanancia(pct)) end,
 			}

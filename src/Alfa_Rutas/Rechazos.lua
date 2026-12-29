@@ -48,7 +48,8 @@ Rz.CERCA = 300      -- «está lejos» nunca quita lo que está a menos de esto 
 Rz.QUITADOS = 30    -- cuántas cosas quitadas se recuerdan una por una
 Rz.CUENTA_DIAS = 35 -- días de la cuenta de quitados (el KPI)
 
-local PLANTILLA = { mazmorra = "mazmorra", montura = "montura", oficios = "oficio", cocinaPesca = "oficio", conseguir = "objeto" }
+local PLANTILLA = { mazmorra = "mazmorra", montura = "montura", oficios = "oficio", cocinaPesca = "oficio", conseguir = "objeto",
+	equipo = "equipo", escalon = "escalon", epica = "montura" } -- (1.9.9: tu equipo, y del 40 al 60)
 local ESPECIAL = { mision = "mision", desbloquear = "mision", hacer = "hacer", recoger = "cerca", circuito = "cerca", objeto = "objeto" }
 local SIEMPRE_DIFICIL = { mazmorra = true } -- (una mazmorra es de grupo)
 

@@ -49,6 +49,7 @@ Ln.REGLA = {
 	{ "vender", "gmr", 4, calla = 1800 },  -- vender, reparar o entrenar, cuando hace falta
 	{ "dia40banco", "gm" },                -- con el banco abierto: sacar lo que vale (1.9.8: antes que la de la ciudad, que sigue ahí)
 	{ "ciudad", "gm", 6 },                 -- 1.9.8: al entrar a una ciudad, lo que tienes pendiente ahí (Ciudad.lua)
+	{ "piedra", "g", 3 },                -- 1.9.9: en un pueblo, si dejar aquí la piedra ahorra 5 minutos o más (Posada.lua)
 	{ "oferta", "r" },                     -- lo que tomaste y cabe en tu ruta (Ajustar.lua)
 	{ "camino", "gmr", 6, calla = 1200 },  -- algo de camino, en un viaje largo
 	{ "caidas", "gm" },                    -- tu camino pasa por donde caes
@@ -63,6 +64,7 @@ Ln.REGLA = {
 	{ "grifo", "g", 6 },
 	{ "nivel", "g", siempre = true },
 	{ "mazmorra", "g", siempre = true },
+	{ "calma", "g", 6, calla = 3600 },    -- 1.9.9: tu guía deja lo peligroso para el final, o ya solo queda eso (AlDia.lua)
 	{ "lista", "gm" },
 	{ "registro", "gm" },
 	{ "alSubir", "gm" },
@@ -256,3 +258,5 @@ function Ln.Olvidar()
 	lista = {}
 	Ln.OlvidarCerradas()
 end
+
+Ln.Fuente("calma", M.AlDia.LineaCalma)

@@ -1452,18 +1452,14 @@ end
 -- -> esMejora, porcentaje, nivel (cuando servirá más adelante)
 function D.Mejora(id)
 	local E = equipo()
-	if not (E and E.EsMejora) then return false end
+	if not (E and E.QueMejora) then return false end
 	if E.Activo and not llamar(E.Activo) then return false end
 	local C = N.Cliente
 	local link = (C and llamar(C.EnlaceObjeto, id)) or id
-	local up, _, pct = llamar(E.EsMejora, link)
-	if up == true then return true, pct end
-	local r = E.Comparar and llamar(E.Comparar, link)
-	local jugador = E.Jugador and llamar(E.Jugador)
-	local nivel = type(jugador) == "table" and jugador.nivel or 1
-	if type(r) == "table" and r.usable and type(r.delta) == "number" and r.delta > 0 and (r.nivelMin or 0) > nivel then
-		return false, r.pct, r.nivelMin
-	end
+	local r = llamar(E.QueMejora, link) -- (1.9.9: la única cuenta)
+	if type(r) ~= "table" then return false end
+	if r.mejora then return true, r.pct end
+	if r.luego then return false, r.pct, r.nivelMin end
 	return false
 end
 

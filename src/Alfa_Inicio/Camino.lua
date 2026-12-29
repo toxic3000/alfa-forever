@@ -186,18 +186,23 @@ function Ca.Promedio()
 	return xp / seg * 3600
 end
 
+-- 1.9.9 (5): cuánto juegas en un día de los que juegas: la media de los últimos, sin hoy | nil con menos de dos.
+function Ca.SegPorDia()
+	local seg, n = 0, 0
+	for _, d in ipairs(Ca.Dias(Ca.RITMO_DIAS)) do if not d.hoy then seg, n = seg + d.seg, n + 1 end end
+	return n >= 2 and seg > 0 and seg / n or nil
+end
+
 -- 1.9.1 (32): días de juego (los que juegas) hasta llegar a `nivel`, a tu ritmo y con lo que juegas al día | nil
 function Ca.DiasHasta(nivel)
 	local lv, mx = nivelJugador(), num(UnitXPMax and UnitXPMax("player"))
 	nivel = tonumber(nivel) or 0
 	if nivel <= lv then return 0 end
-	local ritmo = Ca.Ritmo()
-	local seg, n = 0, 0
-	for _, d in ipairs(Ca.Dias(Ca.RITMO_DIAS)) do if not d.hoy then seg, n = seg + d.seg, n + 1 end end
-	if not ritmo or ritmo <= 0 or n < 2 or seg <= 0 then return nil end
+	local ritmo, porDia = Ca.Ritmo(), Ca.SegPorDia()
+	if not ritmo or ritmo <= 0 or not porDia then return nil end
 	local falta = max(0, (mx or Ca.XP[lv] or 0) - (num(UnitXP and UnitXP("player")) or 0))
 	for l = lv + 1, nivel - 1 do falta = falta + (Ca.XP[l] or 0) end
-	return max(1, math.ceil(falta / ritmo / (seg / n / 3600)))
+	return max(1, math.ceil(falta / ritmo / (porDia / 3600)))
 end
 
 -- Tu XP por hora: la de tus últimos días, o la de esta sesión.
@@ -371,3 +376,9 @@ N.Evento("PLAYER_ENTERING_WORLD", function()
 end)
 N.Evento("PLAYER_LEVEL_UP", (N.TrasNivel or function(_, f) return f end)("inicio.camino", function() N.Despues(1, Ca.Anotar) end)) -- 1.3.7
 N.Evento("PLAYER_LOGOUT", function() Ca.Anotar() end)
+
+-- 1.9.9 (5): para la línea de arriba de Planes (Alfa_Rutas/HoyPlan.lua): la misma cuenta de días, no otra.
+AlfaInicio = type(rawget(_G, "AlfaInicio")) == "table" and rawget(_G, "AlfaInicio") or {}
+AlfaInicio.DiasHasta = function(nivel) return Ca.DiasHasta(nivel) end
+AlfaInicio.SegPorDia = function() return Ca.SegPorDia() end
+AlfaInicio.NivelHoy = function() return nivelFrac(), (Ca.Hoy()) end -- -> tu nivel con su fracción, lo que avanzaste hoy

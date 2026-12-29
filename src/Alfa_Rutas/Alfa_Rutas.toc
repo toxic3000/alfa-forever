@@ -88,6 +88,11 @@ Entrega.lua
 Historial.lua
 Confirmar.lua
 Planes.lua
+# 1.9.9 (5 y 10): qué toca hoy de tu plan, y las metas del 40 al 60
+HoyPlan.lua
+Escalon.lua
+# 1.9.9: el plan «Mejorar mi equipo» y el oro apartado
+MejorarEquipo.lua
 VistaPlanes.lua
 VistaConseguir.lua
 Rastreador.lua
@@ -118,6 +123,8 @@ Mandados.lua
 # 1.9.8 (4): una sola parada en la ciudad (usa Hacer.lua)
 Ciudad.lua
 DeCamino.lua
+# 1.9.9 (9): dónde dejar la piedra de hogar
+Posada.lua
 Historias.lua
 Legado.lua
 Fiesta.lua

@@ -1,18 +1,52 @@
 # Cambios de Alfa
 
-## 1.9.9 — (título) (29/12/2026)
+## 1.9.9 — Tu equipo y tus metas (29/12/2026)
 
-(Una línea de qué trae.)
+Qué te mejora y dónde conseguirlo sin tocar el oro de tu primera montura, planes que te dicen cuánto falta y una guía que respeta el peligro que elegiste.
 
 **Español**
 
-*Arreglos de lo que viste en el juego*
-- 
+*Tu equipo*
+- **En la subasta, lo que te mejora y te alcanza:** hasta cinco piezas, con cuánto mejoran, su precio y de cuándo es. Primero las de tu búsqueda, contando el apellido («del oso»); luego las de tu último escaneo. Lo aproximado lleva «≈». El oro de tu primera montura y el que juntas para tu plan no se tocan, y si por eso no te sugiere nada, te lo dice. El de la montura épica se aparta si sigues su plan. Compras tú: Alfa solo sugiere.
+- **«Mejorar mi equipo», en Planes:** hasta tres de tus piezas más flojas y tu mejor arma a tu alcance, de dónde sale cada una (misión, jefe, comerciante, oficio o subasta) y «Llévame». Empezarlo no borra el plan que seguías. Si llegan precios nuevos de la subasta, busca otra vez; si te pones algo igual o mejor, esa meta se cumple sola.
+- **Marca en Mis misiones:** el renglón te dice si su recompensa te mejora, sin cambiar el orden de la lista.
+- **Una sola respuesta a «¿esto me mejora?»:** Para ti, la página Equipo, las mazmorras y las recompensas ya usan la misma cuenta que las flechas de tus bolsas. Un arma de dos manos se compara con las dos que llevas. Si el juego aún no da los datos de lo que traes puesto, Alfa no afirma nada.
+
+*Tus metas*
+- **Cuánto falta y qué toca hoy:** en Planes, arriba del plan que sigues, por ejemplo: «El nivel 40 y el oro, en unos 3 días de juego. Para hoy te falta: 11 de oro y un cuarto de nivel». Si Alfa todavía no mide tu ritmo, no dice nada.
+- **Persigue una pieza de mazmorra:** en Botín, haz clic en una que te mejore. Va a tus Planes con el jefe que la suelta, qué tan seguido cae (si se sabe) y cuántos intentos llevas desde que la elegiste. Si sale a tirada, la tarjeta te lo dice. Se cierra sola cuando la tienes o te pones algo igual o mejor.
+- **Del 40 al 60:** al terminar el plan de tu montura, te ofrece «Tu siguiente escalón»: unos dos niveles, tus habilidades, la mejor arma a tu alcance y tu siguiente bolsa, con lo que cuestan cuando Alfa ya lo sabe. Desde el 50, también «Tu montura épica». Nada empieza solo.
+
+*A dónde ir*
+- **Las zonas donde rindes más** suben en «Para ti» y en tu tanda, y Alfa te dice por qué con tus cifras. Pide 45 minutos de juego en dos días distintos, en esa zona y en otra. Empieza a contar con esta versión.
+- **El peligro que eliges** ya manda también en tu guía de nivel y en Mis rutas. En Tranquilo, lo peligroso queda para el final; si ya no hay nada tranquilo, te lo dice y te da lo menos difícil. Una ruta que ya armaste no cambia sola: te avisa y tú decides si la recalculas.
+- **Tu piedra de hogar:** siguiendo tu guía de nivel, al llegar a un pueblo te dice si dejarla ahí te ahorra 5 minutos o más, con un estimado de los minutos.
+
+*Arreglos*
+- **La parada de entrenar** ya no se marca por hablar con el instructor de montar o con el maestro de armas.
+- **«De camino»** hace menos cuentas antes de sugerirte algo.
 
 **English**
 
-*Fixes for what you saw in the game*
-- 
+*Your gear*
+- **At the auction house, upgrades you can afford:** up to five pieces, with how much they improve, their price and how old that price is. First the ones in your search, counting the suffix (“of the Bear”); then the ones in your last scan. Approximate ones carry “≈”. The gold for your first mount and the gold you're saving for your plan are left alone, and if that's why it suggests nothing, it tells you. Gold for the epic mount is set aside if you follow its plan. You do the buying: Alfa only suggests.
+- **“Improve my gear”, in Plans:** up to three of your weakest pieces and the best weapon within your reach, where each one comes from (quest, boss, vendor, profession or auction house) and “Take me there”. Starting it doesn't delete the plan you were following. When new auction prices come in, it looks again; if you put on something equal or better, that goal completes by itself.
+- **A mark in My quests:** the row tells you if its reward is an upgrade, without changing the order of the list.
+- **A single answer to “is this an upgrade?”:** For you, the Gear page, dungeons and rewards now use the same math as the arrows in your bags. A two-handed weapon is compared with the two you're wielding. If the game hasn't given the data of what you're wearing yet, Alfa doesn't claim anything.
+
+*Your goals*
+- **How much is left and what's for today:** in Plans, above the plan you're following, for example: “Level 40 and the gold, in about 3 days of play. Left for today: 11 gold and a quarter of a level”. If Alfa hasn't measured your pace yet, it says nothing.
+- **Go after a dungeon piece:** in Loot, click one that's an upgrade for you. It goes to your Plans with the boss that drops it, how often it drops (if known) and how many tries you've made since you picked it. If it comes up for a roll, the card tells you. It closes by itself when you have it or put on something equal or better.
+- **From 40 to 60:** when you finish your mount plan, it offers “Your next step”: about two levels, your abilities, the best weapon within your reach and your next bag, with what they cost once Alfa knows it. From 50, also “Your epic mount”. Nothing starts by itself.
+
+*Where to go*
+- **The zones where you do better** go up in “For you” and in your batch, and Alfa tells you why with your own numbers. It needs 45 minutes of play on two different days, in that zone and in another. It starts counting with this version.
+- **The danger you choose** now also applies to your leveling guide and to My routes. On Calm, dangerous things are left for last; if nothing calm is left, it tells you and gives you the least difficult. A route you already built doesn't change by itself: it tells you and you decide whether to recalculate it.
+- **Your Hearthstone:** while following your leveling guide, when you reach a town it tells you if setting it there saves you 5 minutes or more, with an estimate of the minutes.
+
+*Fixes*
+- **The training stop** no longer gets checked off by talking to the riding trainer or the weapon master.
+- **“On the way”** does less math before suggesting something.
 
 ## 1.9.8 — Oro en cada parada (29/12/2026)
 

@@ -65,6 +65,8 @@ local function filaMision(padre)
 		local partes = {}
 		if it.bloqueoTexto then partes[#partes + 1] = it.bloqueoTexto end
 		local zona = it.zona and M.Zona(it.zona)
+		local marca = it.id and M.Recompensa and M.Recompensa.TextoMarca(it.id) -- (1.9.9: su recompensa te mejora)
+		if marca then partes[#partes + 1] = K.Tenir("exito", marca) end
 		if zona then partes[#partes + 1] = zona end
 		if it.viaje and it.viaje < M.Indice.LEJOS then partes[#partes + 1] = format(L["≈ %s"], M.Minutos(it.viaje)) end
 		if it.lejos then partes[#partes + 1] = K.Tenir("aviso", L["lejos"]) end

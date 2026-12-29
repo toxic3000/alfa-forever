@@ -599,6 +599,13 @@ function M.BloqueRutas(padre, alCambiar)
 			d.titulo, d.tono = M.Plural(plan.misiones or 0, L["%d misión"], L["%d misiones"]) .. "  \194\183  " .. format(L["+%s XP"], M.Miles(plan.xp)), "exito"
 			d.texto = format(L["De nivel %.1f a %.1f, con unos %s de oro. Solo misiones que ya puedes tomar; lo que pide más nivel va después de un paso que lo espera."],
 				plan.desde or 1, plan.hasta or 1, N.Dinero(plan.oro or 0, true))
+			-- 1.9.9 (8): lo que no fue tranquilo, y si cambiaste el peligro después de armarla (no cambia sola)
+			for _, pt in pairs(plan.tramos) do
+				if pt.peor then d.texto = d.texto .. " " .. L["No alcanzó lo tranquilo de tu nivel: puse también lo menos peligroso."] break end
+			end
+			if plan.peligro and plan.peligro ~= M.ParaTi.Modo() then
+				d.texto = d.texto .. " " .. L["La armé con otro nivel de peligro y así sigue. Con «Recalcular» escojo con el de ahora."]
+			end
 			d.estado = activa and { texto = L["En marcha"], tono = "exito" } or nil
 			local texto = L["Seguir esta ruta"]
 			if activa then texto = firma == M.Firma(r) and L["Continuar mi ruta"] or L["Actualizar mi guía"] end

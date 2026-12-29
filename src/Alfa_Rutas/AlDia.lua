@@ -25,6 +25,12 @@
 -- «Seguirla en su orden» (menú de la guía) la deja en el orden de la lista (g.alDiaNo); «Ponerte al día» vuelve a
 -- escoger desde donde estás.
 --
+-- 1.9.9 (8): el peligro que elegiste (Pt.Modo) también escoge aquí. Tranquilo: lo de élite o de grupo, lo de más de un nivel arriba
+-- del tuyo y lo que se hace en tierra del otro bando queda para el final; si ya solo queda eso, lo menos difícil, y se dice
+-- (la línea «calma» del recuadro y la nota de «Para ti»). Arriesgado: lo de nivel alto ya no espera y vale más. Equilibrado: como siempre.
+--
+--   AlDia.Arriesga(paso, mision, su nivel, tu nivel) -> cuánto | nil     (nil: es tranquilo)
+--   AlDia.Calma() -> { deja = misiones para el final, peor = bool (solo queda eso) } | nil       AlDia.NotaPeligro() -> texto | nil
 --   AlDia.DeNivel(id) -> bool        AlDia.Sigue(g) -> bool
 --   AlDia.ElegirPaso(a, antes) -> i | nil       (MotorPasos.lua, en cada evaluación)
 --   AlDia.AlMoverte(a) -> bool       ¿el paso de ahora ya es otro por dónde estás? (MotorFlecha.lua, cada 2 s)
@@ -86,6 +92,39 @@ function Ad.MismaEstancia(i, k)
 end
 
 ---------------------------------------------------------------------------
+-- 1.9.9 (8): el peligro que elegiste
+---------------------------------------------------------------------------
+Ad.CALMA = 2.5 -- qué tan a la mano queda lo que se deja para el final (MotorPasos.lua, aLaMano)
+function Ad.Arriesga(paso, q, nv, nivel)
+	local Pt = M.ParaTi
+	local s = 0
+	if P().Grupo(q) then s = 10 end
+	if nv and nv > nivel + Pt.TECHO.tranquilo then s = s + nv - nivel end
+	if paso.deQuien == nil then paso.deQuien = Pt.Bando(paso.seccion) or false end
+	if paso.deQuien and Pt.Ajena(paso.deQuien, UnitFactionGroup and N.Leer((UnitFactionGroup("player")))) then s = s + 5 end
+	return s > 0 and s or nil
+end
+
+-- Lo menos difícil de lo que quedó para el final (lo que ya tomaste, primero: no se deja a medias) -> i | nil
+-- sinGrupo: solo lo que se puede a solas
+local function menosMalo(a, sinGrupo)
+	local Pm = P()
+	local cual, menos
+	for i, paso in ipairs(a.pasos) do
+		if Pm.ev.mano[i] == Ad.CALMA then
+			local s
+			for _, o in ipairs(paso.objetivos) do
+				local m = o.mision and o.tipo ~= "entregar" and not Pm.Hecha(o.mision) and Pm.Mision(o.mision)
+				local x = m and (Ad.Arriesga(paso, o.mision, tonumber(m.nivel), Pm.juego.nivel) or 0) - (Pm.EnMision(o.mision) and 20 or 0)
+				if x and (not s or x > s) then s = x end
+			end
+			if s and not (sinGrupo and s >= 10) and (not menos or s < menos) then cual, menos = i, s end
+		end
+	end
+	return cual
+end
+
+---------------------------------------------------------------------------
 -- Escoger estancia
 ---------------------------------------------------------------------------
 -- Lo que vale una misión por tu nivel menos el suyo (1 = de tu nivel; más abajo o más arriba, menos).
@@ -124,6 +163,7 @@ end
 local function rinde(a, e, idx)
 	local Pm = P()
 	local nivel, omitidas = Pm.juego.nivel, Pm.estado.omitidas
+	local peligro = Pm.juego.peligro
 	local estados = Pm.ev.estados
 	local tom, hecho, ent = {}, {}, {}
 	local xp, seg = 0, 0
@@ -136,6 +176,7 @@ local function rinde(a, e, idx)
 				local nv = m and tonumber(m.nivel)
 				if not (nv and nv > 0) then nv = nivel end
 				local si
+				local deja = t ~= "entregar" and peligro == "tranquilo" and Ad.Arriesga(a.pasos[i], q, nv, nivel)
 				if t == "aceptar" then
 					si = not Pm.EnMision(q) and puedeTomar(m, ent)
 					if si then tom[q] = true end
@@ -152,6 +193,7 @@ local function rinde(a, e, idx)
 					local da = (m and tonumber(m.xp)) or nv * 60
 					local dif = nivel - nv
 					local parte = (M.XP and M.XP.Parte and M.XP.Parte(nivel, nv)) or 1
+					if deja then parte = 0 elseif peligro == "arriesgado" and nv > nivel + 1 then parte = parte * M.ParaTi.RETO end
 					xp, seg = xp + da * PARTE[t] * ajuste(dif) * parte, seg + TARDA[t]
 				end
 			end
@@ -372,6 +414,11 @@ local function elegido(a)
 	local porRuta = true
 	if k then
 		k, i, porRuta = siguiente(a, E, k)
+		-- 1.9.9 (8): antes que solo cazar, lo peligroso que se puede a solas (lo de élite, después)
+		if i and mano[i] == 2 and Pm.juego.peligro == "tranquilo" then
+			local peor = menosMalo(a, true)
+			if peor then return peor end
+		end
 	else
 		k = entrada(a, E)
 		i = k and algo(E.lista[k])
@@ -384,9 +431,11 @@ local function elegido(a)
 	-- nada de tu nivel: si ya te toca la guía que sigue, aquí termina; si no, lo que casi no da, cazar y esperar
 	if yaSigue(a, Pm.juego.nivel + 1) then return nil end
 	for n = 5, 1, -1 do
+		local peor = n == 2 and menosMalo(a, true)
+		if peor then return peor end
 		for s = 1, #a.pasos do if mano[s] == n then return s end end
 	end
-	return nil
+	return menosMalo(a)
 end
 
 ---------------------------------------------------------------------------
@@ -645,6 +694,57 @@ function Ad.Pedir(i)
 	g.pide, g.va, g.desde, salto = paso.clave, paso.clave, paso.clave, nil
 	P().Pedir(true)
 	return true
+end
+
+---------------------------------------------------------------------------
+-- 1.9.9 (8): decir lo que tu guía deja para el final, o que ya solo queda eso
+---------------------------------------------------------------------------
+local calma = {}
+function Ad.Calma()
+	local Pm, a = P(), G().Actual()
+	if not (a and Ad.DeNivel(a.id) and Ad.Sigue(Pm.DeGuia(a.id)) and M.ParaTi.Modo() == "tranquilo") then return nil end
+	local vivo = Pm.Vivo()
+	if calma.gen == Pm.ev.gen and calma.pasos == a.pasos then return calma.r end
+	local vistas, n = {}, 0
+	for i, paso in ipairs(a.pasos) do
+		for _, o in ipairs(Pm.ev.mano[i] == Ad.CALMA and paso.objetivos or {}) do
+			local q = o.mision
+			if q and not vistas[q] and not Pm.Hecha(q) then vistas[q], n = true, n + 1 end
+		end
+	end
+	calma = { gen = Pm.ev.gen, pasos = a.pasos, r = { deja = n, peor = vivo ~= nil and Pm.ev.mano[vivo] == Ad.CALMA } }
+	return calma.r
+end
+
+local function textoDeja(n) return M.Plural(n, L["Tu guía deja %d misión peligrosa para el final."], L["Tu guía deja %d misiones peligrosas para el final."]) end
+local function textoPeor() return L["En tu guía ya no queda nada tranquilo de tu nivel: te doy lo menos difícil."] end
+function Ad.NotaPeligro()
+	local r = Ad.Calma()
+	if r then return r.peor and textoPeor() or r.deja > 0 and textoDeja(r.deja) or nil end
+	local a = G().Actual()
+	if a and M.ParaTi.Modo() == "arriesgado" and Ad.DeNivel(a.id) and Ad.Sigue(P().DeGuia(a.id)) then return L["Tu guía ya no deja para después las de más nivel."] end
+	return nil
+end
+
+-- Cambiaste el peligro (ParaTi.lua): la guía se mira otra vez, y lo que cambie se dice una vez.
+local dicha = {} -- [guía] = hasta cuándo sigue la línea a la vista
+function Ad.AlCambiarPeligro()
+	dicha = {}
+	local a = G().Actual()
+	local g = a and P().DeGuia(a.id)
+	if g then g.calma = nil end
+	P().Pedir(true)
+end
+
+function Ad.LineaCalma()
+	local r = Ad.Calma()
+	if not r or not (r.peor or r.deja > 0) then return nil end
+	local id = G().Actual().id
+	local g, t = P().DeGuia(id, true), GetTime()
+	if not r.peor and g.calma and t > (dicha[id] or 0) then return nil end
+	return { tono = "neutro", icono = "ic-info", clave = r.peor and "calma:peor" or "calma:deja", titulo = r.peor and textoPeor() or textoDeja(r.deja),
+		uno = { L["Cambiar el peligro"], M.ParaTi.AbrirNivel },
+		alVerse = function() if not g.calma then g.calma, dicha[id] = true, t + 600 end end }
 end
 
 ---------------------------------------------------------------------------

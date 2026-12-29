@@ -137,11 +137,11 @@ function Dc.Pensar(ceder, tramo)
 	for k = #hay, Dc.MIRAR + 1, -1 do hay[k] = nil end
 
 	-- De verdad: con los caminos de la flecha, el orden de siempre y el destino de último.
+	-- 1.9.9: primero solo tu viaje. Si es corto o no hay nada que ofrecer, se acaba ahí: antes se buscaban también los caminos
+	-- entre todas las candidatas (hasta seis, con sus paradas) y era casi todo lo que costaba pensar en cada viaje.
 	local fin = { q = { id = Dc.META }, objetivos = {}, listo = true, fin = meta, segundos = 0,
 		paso = H._.pasoNota("", "", meta, nil, "deCamino") }
-	local todas = { fin }
-	for _, c in ipairs(hay) do todas[#todas + 1] = c.pm end
-	local costo = Cr.MedirParadas(P.Paradas(todas, Cr.FINAS), desde, ceder)
+	local costo = Cr.MedirParadas(P.Paradas({ fin }, Cr.FINAS), desde, ceder)
 	local function medir(partes)
 		local l = {}
 		for i, pm in ipairs(partes) do l[i] = pm end
@@ -159,7 +159,11 @@ function Dc.Pensar(ceder, tramo)
 	end
 	local van = {}
 	local solo = medir(van)
-	if solo.camino < (viaje and viaje.largo and Dc.QUEDA or Dc.LARGO) then return { base = solo.camino } end
+	if #hay == 0 or solo.camino < (viaje and viaje.largo and Dc.QUEDA or Dc.LARGO) then return { base = solo.camino } end
+	local todas = { fin }
+	for _, c in ipairs(hay) do todas[#todas + 1] = c.pm end
+	costo = Cr.MedirParadas(P.Paradas(todas, Cr.FINAS), desde, ceder)
+	solo = medir(van)
 	local va, qids = solo, {}
 	for _, c in ipairs(hay) do
 		if #van < Dc.TOPE then

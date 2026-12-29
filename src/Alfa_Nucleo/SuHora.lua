@@ -28,6 +28,8 @@
 --   { v = 1, dias = { ["aaaammdd"] = { [actividad] = { s, x, c } } },     los últimos Sh.DIAS días
 --            zonas = { [zona] = { t, [actividad] = { s, x, c } } } }      las Sh.ZONAS zonas más recientes
 --   s = segundos, x = experiencia, c = cobre; zona = el uiMapID ("1436") o "i<id de instancia>" dentro.
+--   1.9.9 (7): cada zona lleva además n = { ["aaaammdd"] = { s, x, nv } }: misiones y caza de ese día, sin lo del descanso, y el
+--     nivel que tenías; los Sh.RINDE_GUARDA días más nuevos. Lo medido Sh.RINDE_NIVELES niveles atrás ya no cuenta.
 --   1.9.4 (8): solo en los días, y solo lo que se vio desde la 1.9.4 (lo de antes se queda como está, sin repartir):
 --     viaje: vu, pi, ci = de esos segundos, los de vuelo, los de camino y los de caminar por una ciudad o posada (donde
 --            descansas); s - vu - pi - ci es lo de antes, sin separar.
@@ -47,6 +49,9 @@
 --       | "oro"); nil si alguna no está medida o `b` es 0. «En mazmorras haces 4 veces más»: Sh.Veces("mazmorra", "misiones").
 --   Sh.Mejor([campo[, sinViaje]]) -> actividad, r | nil    la de más por hora (solo medidas)
 --   Sh.Zonas(actividad[, campo]) -> { { zona, r }, ... }     sus zonas medidas, la mejor primero
+--   Sh.Rinde(mapa) -> { porHora, factor, otra = { mapa, porHora } } | nil   (1.9.9) lo que haces en esa zona con misiones y caza, sin lo que
+--       puso el descanso, contra tu promedio de las zonas medidas. nil sin muestra: Sh.RINDE_MIN segundos en Sh.RINDE_DIAS días
+--       distintos, ahí y en otra zona por lo menos. factor: de 1 - Sh.RINDE_TOPE a 1 + Sh.RINDE_TOPE (un mal rato no la veta)
 --   Sh.Reciente() -> r | nil              (1.9.1) tus últimos Sh.RECIENTE segundos activos (en memoria: con un /reload
 --       empieza otra vez); nil mientras no los juntas
 --   Sh.Viaje() -> { seg, vuelo, camino, ciudad, sinSeparar } (segundos) | nil   (1.9.4) en qué se fue el viaje de tus Sh.DIAS días
@@ -90,6 +95,8 @@ Sh.RECIENTE_VALE = 2700 -- y no más viejos que esto (te fuiste a comer: se empi
 Sh.MIN_MEDIDA = 600   -- segundos de una actividad para decir su ritmo
 Sh.ORO_MIN = 1800     -- 1.9.8 (5): y para decir su oro con botín (una sola pieza buena mueve mucho la cifra)
 Sh.ORO_CLAVES = { "misiones", "mazmorra", "caza", "juntar", "pescar", "oficio", "viaje" }
+Sh.RINDE_MIN, Sh.RINDE_DIAS, Sh.RINDE_TOPE = 2700, 2, 0.25 -- 1.9.9 (7): 45 min activos, en dos días; ±25 %
+Sh.RINDE_GUARDA, Sh.RINDE_NIVELES = 7, 2
 local PRIORIDAD = { "misiones", "caza", "oficio" }
 
 local function ahora() return GetTime and GetTime() or 0 end
@@ -157,6 +164,26 @@ local function sumar(b, s, x, c)
 	b.c = (tonumber(b.c) or 0) + (c or 0)
 end
 
+-- 1.9.9 (7): lo que rinde la zona. Solo misiones y caza: volar o cruzarla de paso no dice nada de ella.
+local RINDE = { misiones = true, caza = true }
+local rindeVer = 0 -- sube con cada cosa anotada (Sh.Rinde recuerda su cuenta)
+local function anotarRinde(z, k, s, x)
+	local nv = N.LeerNumero(UnitLevel and UnitLevel("player"), nil)
+	if not nv or (s <= 0 and x <= 0) then return end
+	if type(z.n) ~= "table" then z.n = {} end
+	local dia = z.n[k]
+	if type(dia) ~= "table" then
+		dia = {}
+		z.n[k] = dia
+		local l = {}
+		for d in pairs(z.n) do l[#l + 1] = tostring(d) end
+		sort(l, function(a, b) return a > b end)
+		for i = Sh.RINDE_GUARDA + 1, #l do z.n[l[i]] = nil end
+	end
+	dia.s, dia.x, dia.nv = (tonumber(dia.s) or 0) + s, (tonumber(dia.x) or 0) + x, nv
+	rindeVer = rindeVer + 1
+end
+
 -- d: de esa experiencia, lo del descanso; parte: "vuelo" | "camino" | "ciudad" (solo el viaje)
 local function anotar(act, zona, s, x, c, d, parte)
 	local ds, k2 = d or 0, act == "viaje" and PARTE_VIAJE[parte] or nil
@@ -186,6 +213,7 @@ local function anotar(act, zona, s, x, c, d, parte)
 		z.t = reloj()
 		if type(z[act]) ~= "table" then z[act] = {} end
 		sumar(z[act], s, x, c)
+		if RINDE[act] then anotarRinde(z, k, s, max(0, x - ds)) end
 		podarZonas(d, zona)
 	end
 end
@@ -398,6 +426,15 @@ end
 ---------------------------------------------------------------------------
 -- El rato
 ---------------------------------------------------------------------------
+-- 1.9.9: la suma de los ratos recientes se lleva al día (antes se volvía a sumar todo en cada rato, dos veces)
+local sumaR = { s = 0, x = 0, c = 0 }
+local function podarRecientes(t, sobra)
+	while recientes[1] and (t - recientes[1].t > Sh.RECIENTE_VALE or sobra and sumaR.s - recientes[1].s >= Sh.RECIENTE) do
+		local r = table.remove(recientes, 1)
+		sumar(sumaR, -r.s, -r.x, -r.c)
+	end
+end
+
 function Sh.Tic()
 	local t = ahora()
 	leerInstancia()
@@ -424,12 +461,8 @@ function Sh.Tic()
 	end
 	if act or x > 0 or c + venta > 0 then
 		recientes[#recientes + 1] = { t = t, s = act and dt or 0, x = x, c = c + venta }
-		local suma = 0
-		for _, r in ipairs(recientes) do suma = suma + r.s end
-		while recientes[1] and (t - recientes[1].t > Sh.RECIENTE_VALE or suma - recientes[1].s >= Sh.RECIENTE) do
-			suma = suma - recientes[1].s
-			table.remove(recientes, 1)
-		end
+		sumar(sumaR, recientes[#recientes].s, x, c + venta)
+		podarRecientes(t, true)
 	end
 	-- lo ganado: con lo de este rato; sin actividad (quieto en el pueblo), con lo último que hubo
 	local reciente = ultimo.act and t - (ultimo.t or -1e9) <= Sh.TRAS
@@ -581,12 +614,9 @@ end
 
 -- 1.9.1 (28): cómo te va ahora mismo.
 function Sh.Reciente()
-	local suma, t = { s = 0, x = 0, c = 0 }, ahora()
-	for _, r in ipairs(recientes) do
-		if t - r.t <= Sh.RECIENTE_VALE then sumar(suma, r.s, r.x, r.c) end
-	end
-	if suma.s < Sh.RECIENTE then return nil end
-	return ritmoDe(suma)
+	podarRecientes(ahora())
+	if sumaR.s < Sh.RECIENTE then return nil end
+	return ritmoDe(sumaR)
 end
 
 function Sh.Mejor(campo, sinViaje)
@@ -614,6 +644,43 @@ function Sh.Zonas(act, campo)
 		return tostring(a.zona) < tostring(b.zona)
 	end)
 	return out
+end
+
+-- 1.9.9 (7): lo que rinde cada zona, contra tu promedio (la firma, arriba).
+local rinde = {}
+local function rindeZonas(nivel)
+	if rinde.ver == rindeVer and rinde.nivel == nivel then return rinde end
+	local de, n, s, x = {}, 0, 0, 0
+	for zona, z in pairs(db().zonas) do
+		local seg, xp, dias = 0, 0, 0
+		for _, dia in pairs(type(z) == "table" and type(z.n) == "table" and z.n or {}) do
+			local nv = type(dia) == "table" and tonumber(dia.nv)
+			if nv and nivel - nv < Sh.RINDE_NIVELES then
+				seg, xp = seg + (tonumber(dia.s) or 0), xp + (tonumber(dia.x) or 0)
+				if (tonumber(dia.s) or 0) > 0 then dias = dias + 1 end
+			end
+		end
+		if seg >= Sh.RINDE_MIN and dias >= Sh.RINDE_DIAS then
+			de[tostring(zona)], n, s, x = xp / seg * 3600, n + 1, s + seg, x + xp
+		end
+	end
+	rinde = { ver = rindeVer, nivel = nivel, de = de, n = n, prom = s > 0 and x / s * 3600 or 0 }
+	return rinde
+end
+
+function Sh.Rinde(mapa)
+	local nivel = N.LeerNumero(UnitLevel and UnitLevel("player"), nil)
+	if not (mapa and nivel) then return nil end
+	local t, k = rindeZonas(nivel), tostring(mapa)
+	local r = t.de[k]
+	if not r or t.n < 2 or t.prom <= 0 then return nil end
+	-- (para decirlo: contra la que más se le aleja)
+	local otra, lejos
+	for z, v in pairs(t.de) do
+		local d = z ~= k and (v > r and v - r or r - v)
+		if d and (not lejos or d > lejos or d == lejos and z < otra) then otra, lejos = z, d end
+	end
+	return { porHora = r, factor = max(1 - Sh.RINDE_TOPE, min(1 + Sh.RINDE_TOPE, r / t.prom)), otra = { mapa = tonumber(otra), porHora = t.de[otra] } }
 end
 
 -- 1.8.3 (26): el último día anterior a hoy en que jugaste lo bastante para medirse (la frase de Lya al entrar).
@@ -668,6 +735,8 @@ function Sh.Olvidar()
 	for k in pairs(senal) do senal[k] = nil end
 	for k in pairs(ultimo) do ultimo[k] = nil end
 	for k in pairs(recientes) do recientes[k] = nil end
+	sumaR.s, sumaR.x, sumaR.c = 0, 0, 0
+	rindeVer = rindeVer + 1
 	ultimoTic, ultimoHecho, enPelea, enOficio = nil, nil, false, false
 	peleaDesde, peleaSeg = nil, 0
 	lugar.c, lugar.x, lugar.y = nil, nil, nil

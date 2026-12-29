@@ -170,18 +170,6 @@ local function puntuar(info, w, offhand)
 	return ok and type(s) == "number" and s or nil
 end
 
--- Lo que llevas puesto, puntuado con los pesos del build: por ranura.
-local function puesto(w)
-	local Q = Eq()
-	local out = {}
-	for slot = 1, 18 do
-		local link = N.Cliente.Legible(GetInventoryItemLink("player", slot))
-		local info = link and Q and Q.Info(link)
-		out[slot] = info and puntuar(info, w, slot == 17) or 0
-	end
-	return out
-end
-
 -- ¿Entraría en la lista? (llena y con el último igual o mejor, no)
 local function entra(lista, puntos, tope)
 	local ultimo = lista and lista[tope or POR_GRUPO]
@@ -199,19 +187,25 @@ local function insertar(lista, e, tope)
 	end
 end
 
+-- 1.9.9: cuánto le mejora una pieza de la lista, con la única cuenta (N.Equipo.QueMejora: la de dos manos contra las dos
+-- manos, la de una con lo mejor que trae para la otra, el arma lenta con su ventaja). Antes la hacía esta página por su lado,
+-- y tu pieza más floja por el suyo.
+--   E.Juzgar(it, gr, w) -> % (100 si no hay con qué comparar) | nil (no se sabe) ; deja it.mejora, it.vacio, it.duda
+function E.Juzgar(it, gr, w)
+	local Q = Eq()
+	local r = Q and Q.QueMejora and Q.QueMejora(it.id, { catalogo = "solo", pesos = w, ranura = #gr.slots == 1 and gr.slots[1] or nil })
+	it.mejora, it.vacio, it.duda, it.delta = nil, nil, nil, r and r.delta or nil
+	if not r or r.incompleto or not r.delta then it.duda = true return nil end
+	it.mejora = r.pct
+	it.vacio = not r.pct
+	return r.pct or 100
+end
+
 -- La mejora de cada objeto sobre lo que llevas puesto ahora.
 function E.Mejoras(res, w)
 	if not (res and w) then return end
-	local eq = puesto(w)
 	for _, gr in ipairs(res.grupos) do
-		local base = math.huge
-		for _, s in ipairs(gr.slots) do base = math.min(base, eq[s] or 0) end
-		if base == math.huge then base = 0 end
-		gr.actual = base
-		for _, it in ipairs(gr.items) do
-			it.mejora = base > 0 and (it.puntos - base) / base * 100 or nil
-			it.vacio = base <= 0
-		end
+		for _, it in ipairs(gr.items) do E.Juzgar(it, gr, w) end
 	end
 	res.viejo = nil
 end
@@ -225,13 +219,9 @@ local function cerrar(t, res)
 end
 
 local function honesta(t, res)
-	local Fl, AD, Q = M.Floja, Datos(), Eq()
+	local Fl = M.Floja
 	local items = {}
 	for _, gr in ipairs(res.grupos) do for _, it in ipairs(gr.items) do items[#items + 1] = { gr = gr, it = it } end end
-	-- (un arma de dos manos te quita también la otra mano)
-	local link17 = N.Cliente.Legible(GetInventoryItemLink("player", 17))
-	local info17 = link17 and Q and Q.Info(link17)
-	local segunda = info17 and puntuar(info17, t.w, true) or 0
 	local i = 0
 	t.fase = "fuentes"
 	local pedazo
@@ -249,9 +239,7 @@ local function honesta(t, res)
 				if not x then break end
 				local f = Fl.Fuente(x.it.id, t.nivel)
 				if f then
-					local o = AD.Objeto(x.it.id)
-					local base = (x.gr.actual or 0) + ((o and o.inv == 17) and segunda or 0)
-					local mejora = base > 0 and (x.it.puntos - base) / base * 100 or 100
+					local mejora = E.Juzgar(x.it, x.gr, t.w) or 0
 					x.it.fuente, x.it.precio = f.tipo, Fl.Precio(f, mejora)
 					x.it.vale = mejora >= (Fl.MINIMO or 0)
 				else
@@ -292,12 +280,14 @@ local function terminar()
 	local res = { grupos = {}, nivel = t.nivel, build = t.build.id }
 	for _, g in ipairs(GRUPOS) do
 		local items = t.mejores[g.clave] or {}
+		if g.clave == "principal" then for _, it in ipairs(t.mejores.dosManos or {}) do items[#items + 1] = it end end
 		if #items > 0 then
 			res.grupos[#res.grupos + 1] = { clave = g.clave, nombre = E.NombreGrupo(g), items = items, slot = g.slot, slots = g.slots }
 		end
 	end
-	E.Mejoras(res, t.w)
+	-- (con muchas por ranura, quien las pidió las juzga una por una y por partes: E.Juzgar)
 	if t.honesta then return honesta(t, res) end
+	if (t.porGrupo or POR_GRUPO) <= POR_GRUPO then E.Mejoras(res, t.w) end
 	cerrar(t, res)
 end
 
@@ -365,12 +355,15 @@ trozo = function(t)
 						for _, g in ipairs(grupoDeInv[rec.inv]) do
 							if permitido(t.build, g, rec.inv, t) then
 								local s = puntuar(info, t.w, g.clave == "secundaria")
-								if s and s > 0 and sale ~= false and entra(t.mejores[g.clave], s, t.porGrupo) then
+								-- (1.9.9: con muchas por ranura, las de dos manos en su propia lista: puntúan más sueltas, pero quitan
+								-- las dos manos, y dejaban fuera a las de una)
+								local clave = (rec.inv == 17 and (t.porGrupo or 0) > POR_GRUPO) and "dosManos" or g.clave
+								if s and s > 0 and sale ~= false and entra(t.mejores[clave], s, t.porGrupo) then
 									if sale == nil then sale = (AD.FuentesDe(id) and (not t.vale or t.vale(id))) and true or false end
 								end
-								if s and s > 0 and sale and entra(t.mejores[g.clave], s, t.porGrupo) then
-									t.mejores[g.clave] = t.mejores[g.clave] or {}
-									insertar(t.mejores[g.clave], { id = id, puntos = s, req = math.max(req, minLevel or 0), calidad = rec.calidad }, t.porGrupo)
+								if s and s > 0 and sale and entra(t.mejores[clave], s, t.porGrupo) then
+									t.mejores[clave] = t.mejores[clave] or {}
+									insertar(t.mejores[clave], { id = id, puntos = s, req = math.max(req, minLevel or 0), calidad = rec.calidad }, t.porGrupo)
 								end
 							end
 						end

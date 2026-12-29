@@ -95,20 +95,27 @@ end
 
 -- Las mejores candidatas para el siguiente lugar del tramo, mejor primero.
 -- -> { { e, s, dador, fin, obj, grupo, tiempo, valor }, ... }
-local function candidatas(ctx, modo, quitar, idx, ceder, cuantas)
+-- 1.9.9 (8): con el peligro que elegiste (Pt.Modo). Tranquilo: ni élite, ni grupo, ni más de un nivel arriba, ni tierra del otro bando;
+-- lo disputado vale la mitad. Arriesgado: las de más nivel valen más y las de grupo entran.
+local function buscar(ctx, modo, quitar, idx, ceder, cuantas, peligro)
+	local Pt = M.ParaTi
 	local nivel = ctx.nivel
 	local margen = M.num(ajuste("margen"), 2)
+	local calma = peligro == "tranquilo"
+	if calma then margen = min(margen, Pt.TECHO.tranquilo) end
 	local techo = floor(nivel) + margen
+	local function ajena(p) return calma and p and p.map and Pt.Ajena(Pt.Bando(p.map), ctx.p.faction) end
 	local piso = modo == "oro" and 1 or floor(nivel) - 9
 	local pre = {}
 	for i, e in ipairs(idx.lista) do
 		local vale = e.lvl <= techo and e.lvl >= piso and not quitar[e.id]
 		if vale and I.Disponible(e, ctx.usadas, ctx.real) then
 			local pts = puntosDe(ctx, e)
-			if pts then
+			if pts and not ajena(pts.dador) and not ajena(pts.fin) then
 				local d = pts.dador or ctx.pos
 				local t = I.Viaje(ctx.pos, d) + I.Viaje(d, pts.fin) + M.Rinde.Segundos(e.nobj)
 				local v = valor(e, modo, nivel, false)
+				if calma and d and Pt.Bando(d.map) == "disputada" then v = v * Pt.DISPUTADA end
 				if v > 0 then pre[#pre + 1] = { e = e, s = v / (t + 30), dador = pts.dador, fin = pts.fin } end
 			end
 		end
@@ -117,16 +124,17 @@ local function candidatas(ctx, modo, quitar, idx, ceder, cuantas)
 	table.sort(pre, function(a, b) return a.s > b.s end)
 	local evitar = ajuste("evitarGrupo") ~= false
 	local out = {}
-	for k = 1, min(cuantas or 10, #pre) do
+	for k = 1, min((cuantas or 10) * (calma and 2 or 1), #pre) do -- (tranquilo quita más: mira más)
 		local c = pre[k]
 		local d = c.dador or ctx.pos
 		local obj, grupo, dentro, sinCargar = I.Objetivo(c.e, d, ceder)
-		if not dentro and not sinCargar then
+		if not dentro and not sinCargar and not (calma and (grupo or ajena(obj))) then
 			local tiempo = I.Viaje(ctx.pos, d) + I.Viaje(d, obj or d) + I.Viaje(obj or d, c.fin) + I.Esfuerzo(c.e)
 			local v = valor(c.e, modo, nivel, true)
 			local s = v / (tiempo + 30)
-			if c.e.lvl > nivel + 1 then s = s * 0.8 end
-			if grupo and evitar then s = s * 0.15 end
+			if c.e.lvl > nivel + 1 then s = s * (peligro == "arriesgado" and Pt.RETO or 0.8) end
+			if calma and obj and Pt.Bando(obj.map) == "disputada" then s = s * Pt.DISPUTADA end
+			if grupo and evitar and peligro ~= "arriesgado" then s = s * 0.15 end
 			if I.EnRegistro(c.e.id) then s = s * 1.3 end
 			out[#out + 1] = { e = c.e, s = s, dador = c.dador, fin = c.fin, obj = obj, grupo = grupo, tiempo = tiempo, valor = v }
 		end
@@ -134,6 +142,21 @@ local function candidatas(ctx, modo, quitar, idx, ceder, cuantas)
 	end
 	table.sort(out, function(a, b) return a.s > b.s end)
 	return out
+end
+
+-- -> lista, ¿no había nada tranquilo? (entonces, lo menos difícil: sin grupo si se puede, y lo de menos nivel)
+local function candidatas(ctx, modo, quitar, idx, ceder, cuantas)
+	local peligro = M.ParaTi.Modo()
+	local out = buscar(ctx, modo, quitar, idx, ceder, cuantas, peligro)
+	if #out > 0 or peligro ~= "tranquilo" then return out, false end
+	out = buscar(ctx, modo, quitar, idx, ceder, cuantas)
+	local function malo(c) return (c.grupo and 10 or 0) + max(0, c.e.lvl - floor(ctx.nivel)) end
+	table.sort(out, function(a, b)
+		local ma, mb = malo(a), malo(b)
+		if ma ~= mb then return ma < mb end
+		return a.s > b.s
+	end)
+	return out, #out > 0
 end
 
 local function tomar(ctx, pt, e, fin)
@@ -161,12 +184,14 @@ local function elegirMisiones(ctx, tramo, pt, modo, idx, ceder)
 		end
 	end
 	while #pt.quests < tramo.cantidad do
-		local lista = candidatas(ctx, modo, quitar, idx, ceder, 10)
+		local lista, peor = candidatas(ctx, modo, quitar, idx, ceder, 10)
 		local mejor = lista[1]
 		if not mejor then break end
+		pt.peor = pt.peor or peor or nil
 		tomar(ctx, pt, mejor.e, mejor.fin)
 		ceder()
 	end
+	if pt.peor then pt.notas[#pt.notas + 1] = L["No alcanzó lo tranquilo de tu nivel: puse también lo menos peligroso."] end -- (1.9.9, 8)
 	if #pt.quests < tramo.cantidad then
 		pt.notas[#pt.notas + 1] = M.Plural(#pt.quests, L["Solo encontré %d misión que te sirva ahora."], L["Solo encontré %d misiones que te sirvan ahora."])
 	end
@@ -355,7 +380,7 @@ P.MejorFuente = mejorFuente
 
 local function armarPlan(ruta, idx, ceder)
 	local ctx = contexto()
-	local plan = { firma = M.Firma(ruta), fecha = time and time() or 0, desde = ctx.nivel, tramos = {}, xp = 0, oro = 0,
+	local plan = { peligro = M.ParaTi.Modo(), firma = M.Firma(ruta), fecha = time and time() or 0, desde = ctx.nivel, tramos = {}, xp = 0, oro = 0,
 		misiones = 0, posicion = ctx.pos ~= nil }
 	for i, t in ipairs(ruta.tramos) do
 		local pt = { rama = t.rama, quests = {}, notas = {}, desde = ctx.nivel }

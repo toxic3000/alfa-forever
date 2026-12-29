@@ -1432,7 +1432,7 @@ local function dondePaso(p)
 	return nil
 end
 
-local function conLugar(m) return type(m) == "table" and m.uid ~= nil and (m.tipo == "objeto" or (m.tipo == "lugar" and M.Planes ~= nil)) end
+local function conLugar(m) return type(m) == "table" and m.uid ~= nil and not m.jefe and (m.tipo == "objeto" or (m.tipo == "lugar" and M.Planes ~= nil)) end
 
 function Cs.DondeMeta(m, pensar)
 	if not conLugar(m) then return nil end

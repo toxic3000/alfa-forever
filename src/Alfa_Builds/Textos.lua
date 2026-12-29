@@ -972,3 +972,6 @@ M.EN["El juego la creó %d de %d veces."] = "The game created it %d of %d times.
 M.EN["El juego no la dejó crear %d veces."] = "The game would not create it %d times."
 M.EN["Avisos de talentos y entrenador"] = "Talent and trainer alerts"
 M.EN["Qué talento poner, qué hechizos entrenar y los rangos viejos de tus barras."] = "Which talent to pick, which spells to train and the old ranks on your bars."
+-- 1.9.9 (tus piezas flojas y tu mejor arma: Floja.lua)
+M.EN["en la subasta, a %s (%s)"] = "at the auction house, for %s (%s)"
+M.EN["en la subasta, a %s"] = "at the auction house, for %s"

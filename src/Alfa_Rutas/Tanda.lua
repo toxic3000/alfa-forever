@@ -189,6 +189,7 @@ local function zonasDe(nivel, modo, faccion, cuantas, tuyas, cupo, fuera, tope)
 			if not tope or min(llegar, c.seg) + seg + tarda <= tope then xp, seg, llegar = xp + c.xp, seg + tarda, min(llegar, c.seg) end
 		end
 		if modo == "tranquilo" and Pt.Bando(z.mapa) == "disputada" then xp = xp * Pt.DISPUTADA end
+		xp = xp * Pt.PorZona(z.mapa) -- (1.9.9, 7: lo que te rinde a ti)
 		z.rinde = tope and xp or xp / (llegar + seg)
 	end
 	sort(zonas, function(a, b)
@@ -379,7 +380,8 @@ local function armar(ceder, op, porOro)
 			if b then
 				b.xp, b.misiones = 0, {}
 				for _, pm in ipairs(b.partes) do b.xp, b.misiones[pm.q.id] = b.xp + completa(pm), misiones[pm.q.id] end
-				if not mejor or b.xp > mejor.xp then mejor = b end
+				b.vale = b.xp * Pt.PorZona(z.mapa) -- (1.9.9, 7)
+				if not mejor or b.vale > mejor.vale then mejor = b end
 				if b.calc.segundos >= tope * Td.LLENA then break end
 			end
 		else
@@ -422,9 +424,20 @@ end
 
 function Td.Armar(ceder, op)
 	local res, empates = armar(ceder, op)
+	-- 1.9.9 (8): nada tranquilo: la menos peligrosa (a solas, sin élites), y se dice. No si la pediste tranquila por caer.
+	if not res.pasos and not res.corto and Pt.Modo() == "tranquilo" and not (op and op.modo) and M.Cupo() > 0 then
+		local con = {}
+		for k, v in pairs(op or {}) do con[k] = v end
+		con.modo = "equilibrado"
+		ceder()
+		local otra, e = armar(ceder, con)
+		if otra.pasos then res, empates, op, otra.menosMala = otra, e, con, true end
+	end
 	if not (res.pasos and empates) then return res end
 	ceder()
-	return M.TandaOro.Elegir(res, (armar(ceder, op, true)))
+	local elegida = M.TandaOro.Elegir(res, (armar(ceder, op, true)))
+	elegida.menosMala = res.menosMala
+	return elegida
 end
 
 ---------------------------------------------------------------------------
@@ -625,11 +638,12 @@ function Td.Estado(rato, sigue)
 	if not res.pasos then return { estado = "nada", titulo = titulo, texto = res.porque } end
 	local cuantas, zona = M.Plural(res.n, L["%d misión"], L["%d misiones"]), M.Zona(res.mapa) or L["tu zona"]
 	local xp = M.Rinde.Texto(res.xp, res.entregar, res.enemigos)
-	return { estado = "lista", titulo = titulo, res = res, riesgo = Td.TextoRiesgo(res.riesgos),
+	return { estado = "lista", titulo = titulo, res = res, riesgo = (res.menosMala and L["No hay nada tranquilo a la mano: es la menos peligrosa."] .. " " or "") .. Td.TextoRiesgo(res.riesgos),
 		corto = format(xp and L["%s en %s: unos %s XP, unos %s"] or L["%s en %s: %s XP, unos %s"], cuantas, zona, M.Miles(res.xp), M.Minutos(res.seg)),
 		texto = (xp and format(L["%s en %s, unos %s."], cuantas, zona, M.Minutos(res.seg)) .. " " .. xp or format(L["%s en %s: %s XP al entregarlas, unos %s."], cuantas, zona, M.Miles(res.xp), M.Minutos(res.seg)))
 			.. (res.mdTexto and " " .. format(L["De paso: %s."], res.mdTexto) or ""), -- (1.9.5, 7)
 		oro = M.TandaOro.Texto(res.pagan), oroCorto = M.TandaOro.Corto(res.pagan), -- (1.9.8, 7)
+		tuZona = Pt.TextoZona(res.mapa), -- (1.9.9, 7)
 		posada = res.tanda.posada and L["Acabas en una posada."] or nil }
 end
 

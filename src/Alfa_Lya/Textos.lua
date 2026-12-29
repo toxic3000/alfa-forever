@@ -2529,6 +2529,10 @@ M.EN["Reviso tu banco y te digo cuánto vale lo que no te hace falta."] = "I che
 M.EN["Dime cuánto tiempo tienes y te armo una tanda que cabe en ese rato, con el viaje y todo."] = "Tell me how much time you have and I'll build a batch that fits in it, travel and all."
 M.EN["En Mis misiones te marco la que más te rinde, contando lo que tardas en llegar."] = "In My quests I mark the one that's worth the most, counting how long it takes you to get there."
 M.EN["En los viajes largos te digo qué misiones te quedan de camino."] = "On long trips I tell you which quests are on your way."
+-- 1.9.9
+M.EN["En la subasta te digo qué te mejora y te alcanza, sin tocar el oro de tu primera montura."] = "At the auction house I tell you what's an upgrade you can afford, without touching the gold for your first mount."
+M.EN["En Planes te armo cómo mejorar tu equipo: tus piezas más flojas, tu mejor arma y de dónde sale cada una."] = "In Plans I work out how to improve your gear: your weakest pieces, your best weapon and where each one comes from."
+M.EN["¿Quieres una pieza de una mazmorra? Haz clic en ella en su botín y cuento tus intentos."] = "Want a piece from a dungeon? Click it in its loot and I count your tries."
 -- 1.9.8
 M.EN["En la subasta te digo qué publicar, a cuánto y qué sigue. Lo que publicas se tacha solo."] = "At the auction house I tell you what to post, at what price and what's next. What you post gets crossed off by itself."
 M.EN["Al entrar a tu ciudad con dos pendientes o más, te los junto en un solo viaje."] = "When you enter your city with two or more things to do, I put them together in a single trip."

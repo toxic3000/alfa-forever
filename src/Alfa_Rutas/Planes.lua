@@ -14,6 +14,10 @@
 --           veces, oficio, receta, como: un paso de «Un plan para conseguir…», Conseguir.lua)
 --           (1.5.5, PL18: equivale = { [item] = n }, base = { [item] = n }: lo ya fundido o
 --           hecho con él cuenta como n de este, menos lo que ya tenías al armar el plan)
+--           (1.9.9: jefe = { key, jid, npc, nombre, donde, pct }: la pieza que persigues, el jefe de mazmorra que la suelta; los
+--           intentos los cuenta Alfa_Mazmorras/Perseguir.lua. También se cumple al ponerte algo mejor)
+--           (1.9.9: fuente = { tipo, … }: la pieza que te mejora y de dónde sale, MejorarEquipo.lua. También se cumple al
+--           ponerte algo igual o mejor; si ya entregaste la misión que la daba, lo dice y ofrece quitarla)
 --   oro     cobre                     hecha con GetMoney
 --   prof    linea, nivel              hecha con el nivel de esa línea (nivel 1: aprenderla)
 --   lugar   modo = "servicio" (servicio, linea) | "punto" (mapa, x, y, f, nombre)
@@ -194,6 +198,15 @@ function Pl.NuevaMeta(m)
 		t.nombre = type(m.nombre) == "string" and m.nombre or nil
 		-- 1.4.8 (C30): «Objeto 1234» no es un nombre: con el id basta.
 		if t.nombre == M.NombreProvisional(t.item) then t.nombre = nil end
+		-- 1.9.9 (6): la pieza que persigues y el jefe que la suelta
+		local j = m.jefe
+		if type(j) == "table" and type(j.key) == "string" and j.jid ~= nil then
+			local function texto(x) return type(x) == "string" and x ~= "" and x:sub(1, 80) or nil end
+			local pct = tonumber(j.pct)
+			t.jefe = { key = j.key:sub(1, 60), jid = tostring(j.jid):sub(1, 40), npc = tonumber(j.npc), nombre = texto(j.nombre), donde = texto(j.donde),
+				pct = pct and pct > 0 and pct <= 100 and pct or nil }
+		end
+		if type(m.fuente) == "table" and M.MejorarEquipo then t.fuente = M.MejorarEquipo.Fuente(m.fuente) end -- (1.9.9: de dónde sale esa pieza)
 		-- 1.4.3 (Conseguir.lua): el paso de un plan para conseguir algo.
 		if PASOS[m.paso] then
 			t.paso = m.paso
@@ -644,19 +657,42 @@ function Pl.TiempoNivel()
 	return (tope - xp) / r * 3600
 end
 
+-- 1.9.9 (6): la pieza que persigues: quién la suelta, su probabilidad aproximada (de los datos) y tus intentos. -> como Pl.Estado
+function Pl.EstadoJefe(m)
+	local j = m.jefe
+	if Pl.Cuantos(m) >= m.cantidad then return true, m.cantidad, m.cantidad, L["Ya la tienes"] end
+	local Mz = rawget(_G, "AlfaMazmorras")
+	local e = type(Mz) == "table" and llamar(Mz.Persigue, m.item) or nil
+	if e and e.mejor then return true, m.cantidad, m.cantidad, L["Ya traes algo mejor"] end
+	local p = {}
+	-- (el nombre del jefe puede llegar después de que la elegiste)
+	local AD = rawget(_G, "AlfaDatos")
+	local quien = j.nombre or (j.npc and type(AD) == "table" and llamar(AD.Nombre, "pnj", j.npc)) or nil
+	if quien and j.donde then p[1] = format(L["La suelta %s, en %s"], quien, j.donde)
+	elseif quien then p[1] = format(L["La suelta %s"], quien)
+	elseif j.donde then p[1] = format(L["Sale en %s"], j.donde) end
+	if j.pct then p[#p + 1] = j.pct < 1 and L["menos de 1 de cada 100 veces"] or format(L["unas %d de cada 100 veces"], floor(j.pct + 0.5)) end
+	local n = e and tonumber(e.n) or 0
+	p[#p + 1] = n > 0 and M.Plural(n, L["llevas %d intento"], L["llevas %d intentos"]) or L["todavía sin intentos"]
+	local txt = table.concat(p, " · ")
+	return false, 0, m.cantidad, txt, txt
+end
+
 -- -> hecha, actual, total, texto del avance, lo que el conteo no dice (dónde, cuánto falta: el recuadro lo pone
 --    junto a «18/100») | nil
 function Pl.Estado(m)
 	local t = m.tipo
+	if t == "objeto" and m.jefe then return Pl.EstadoJefe(m) end -- (1.9.9, 6)
 	if t == "objeto" then
 		local n, hecho, banco = Pl.Cuantos(m)
+		if m.fuente and n < m.cantidad and M.MejorarEquipo and M.MejorarEquipo.Superada(m) then return true, m.cantidad, m.cantidad, L["Ya traes algo mejor"] end
 		local txt = format(L["%d de %d en tus bolsas"], min(n, m.cantidad), m.cantidad)
 		if hecho > 0 then txt = format(L["%d de %d, contando lo que ya hiciste con ellos"], min(n, m.cantidad), m.cantidad)
 		elseif banco > 0 then txt = format(L["%d de %d, contando los %d de tu banco"], min(n, m.cantidad), m.cantidad, min(banco, m.cantidad)) end
 		-- 1.4.3: dice dónde, desde la zona en que estás. 1.5.9: todas las metas de objeto, con lo que tardas en llegar.
 		local d
 		if n < m.cantidad and M.Conseguir then
-			d = M.Conseguir.DondeMeta(m)
+			if m.fuente and M.MejorarEquipo then d = M.MejorarEquipo.Texto(m) else d = M.Conseguir.DondeMeta(m) end
 			if d then txt = txt .. " · " .. d end
 		end
 		return n >= m.cantidad, min(n, m.cantidad), m.cantidad, txt, d or nil
@@ -742,6 +778,14 @@ local function hechas(pl)
 end
 
 function Pl.EstaHecha(pl, m) return hechas(pl)[m.uid] == true end
+
+-- 1.9.9: una meta de oro que ya juntaste y luego gastaste (queda apuntado: volver a tener esa cifra no la junta otra vez).
+function Pl.OroGastado(pl, m)
+	local h, k = hechas(pl), "gasto:" .. tostring(m.uid)
+	if not h[m.uid] then h[k] = nil return false end
+	if dinero() < m.cobre then h[k] = true end
+	return h[k] == true
+end
 
 -- La primera meta sin hacer -> meta, índice. Al pasar por las ya cumplidas,
 -- las marca (si después vendes el objeto, la meta sigue hecha).
@@ -889,6 +933,19 @@ local function irA(m, auto, boton)
 			end
 		end
 		return flechaA(m.mapa, m.x, m.y, m.nombre or Pl.Titulo(m), m.f, auto)
+	elseif t == "objeto" and m.jefe then
+		-- 1.9.9 (6): a la entrada de su mazmorra (dentro, su botín)
+		if InCombatLockdown and InCombatLockdown() then
+			M.TrasPelea(L["Mi plan"], "perseguirIr", function() Pl.Ir(m, auto, boton) end, "llevo")
+			return false
+		end
+		local Mz = rawget(_G, "AlfaMazmorras")
+		local ok, dentro = nil, nil
+		if type(Mz) == "table" then ok, dentro = llamar(Mz.IrPorPieza, m.jefe.key) end
+		if ok and not dentro and not auto then M.Empezar() end
+		return ok and true or false
+	elseif t == "objeto" and m.fuente and M.MejorarEquipo then
+		return M.MejorarEquipo.Ir(m, boton) -- (1.9.9: a donde sale la pieza)
 	elseif t == "objeto" then
 		-- 1.4.3: un paso de «Un plan para conseguir…» va a lo suyo (la zona, la forja...).
 		-- 1.5.9: y un objeto suelto, al primer paso de lo que hace falta (Conseguir.lua).
@@ -949,7 +1006,8 @@ end
 -- El texto del botón de Llévame (o nil si la meta no tiene).
 function Pl.TextoIr(m)
 	local t = m.tipo
-	if t == "lugar" then return L["Llévame"] end
+	if t == "objeto" and m.fuente and M.MejorarEquipo and M.MejorarEquipo.SinMision(m) then return L["Quitarla"] end
+	if t == "lugar" or t == "objeto" and (m.jefe or m.fuente) then return L["Llévame"] end
 	if t == "objeto" then
 		if m.paso and M.Conseguir then return M.Conseguir.TextoIr(m.paso, m.como, m.oficio) end
 		return L["Guíame"]
@@ -1010,8 +1068,11 @@ function Pl.Revisar(desdeReloj)
 		-- Cambió la meta de ahora.
 		if flechaMeta and flechaMeta.uid == antes and flechaMeta.tipo ~= "lugar" then soltarFlecha(antes) end
 		if not m then
-			M.Aviso(format(L["¡Terminaste %s!"], pl.nombre), L["Cumpliste todas sus metas. Elige otro plan o arma uno nuevo."],
-				{ lobo = "aullando", accion = { texto = L["Mis planes"], alClic = function() N.Abrir("planes") end } })
+			-- (1.9.9, 10: ya montas: ese mismo aviso ofrece el escalón que sigue; empieza solo con tu clic)
+			local sigue = M.Escalon and M.Escalon.Sigue(pl)
+			M.Aviso(format(L["¡Terminaste %s!"], pl.nombre), sigue and format(L["Lo que sigue, si quieres: %s. %s"], sigue.nombre, sigue.texto) or L["Cumpliste todas sus metas. Elige otro plan o arma uno nuevo."],
+				{ lobo = "aullando", accion = sigue and { texto = L["Empezarlo"], alClic = function() Pl.SeguirPlantilla(sigue.clave) end }
+					or { texto = L["Mis planes"], alClic = function() N.Abrir("planes") end } })
 			if pl.mision then M.Previas.AlTerminar(pl) end
 		elseif antes then
 			local titulo, texto, op
@@ -1380,6 +1441,9 @@ local PLANTILLAS = {
 			if #out == 0 then return nil end
 			return out, format(L["%s, cada una con su guía."], table.concat(txt, ", "))
 		end },
+	{ clave = "equipo", icono = "ic-personaje", nombre = L["Mejorar mi equipo"],
+		texto = L["Tus piezas más flojas y tu mejor arma a tu alcance, y de dónde sale cada una."],
+		metas = function() if M.MejorarEquipo then return M.MejorarEquipo.Metas() end end },
 	{ clave = "cocinaPesca", icono = "ic-pesca", nombre = L["Subir cocina y pesca juntas"],
 		texto = L["Cocinas lo que pescas: suben las dos a la vez."],
 		metas = function()
@@ -1394,6 +1458,12 @@ local PLANTILLAS = {
 			if #out == 0 then return nil end
 			return out, format(L["%s. Cocinas lo que pescas."], table.concat(txt, ", "))
 		end },
+	-- 1.9.9 (10): del 40 al 60 (Escalon.lua). Con uno sin terminar no se ofrece otro solo porque cambió un precio.
+	{ clave = "escalon", icono = "ic-nivel", nombre = L["Tu siguiente escalón"], unaSola = true,
+		metas = function() if M.Escalon then return M.Escalon.Metas() end end },
+	{ clave = "epica", icono = "ic-lobo", nombre = L["Tu montura épica"], unaSola = true,
+		texto = L["Nivel 60, el oro y aprender a montar más rápido."],
+		metas = function() if M.Escalon then return M.Escalon.Epica() end end },
 }
 
 -- Las plantillas que sirven a este personaje: { clave, nombre, texto, icono, metas = { ... } }.
@@ -1406,7 +1476,7 @@ function Pl.Plantillas()
 		local ok, metas, texto = N.LlamarCediendo(p.metas)
 		if not ok then N.Intentar("rutas.plantilla." .. p.clave, error, metas, 0) end
 		if ok and type(metas) == "table" and #metas > 0 then
-			out[#out + 1] = { clave = p.clave, nombre = p.nombre, texto = texto or p.texto, icono = p.icono, metas = metas }
+			out[#out + 1] = { clave = p.clave, nombre = p.nombre, texto = texto or p.texto, icono = p.icono, metas = metas, unaSola = p.unaSola }
 		end
 	end
 	return out
@@ -1414,8 +1484,20 @@ end
 
 -- ¿Ya la tienes como plan, igual y sin terminar? (entonces no se ofrece otra vez)
 function Pl.YaLaTienes(p)
+	-- 1.9.9 (10): la de una sola vez, por su nivel y por si ya se saben los precios (el oro)
+	local function clave(lista)
+		local nivelMeta, oro = 0, false
+		for _, m in ipairs(lista) do
+			if m.tipo == "nivel" then nivelMeta = m.nivel elseif m.tipo == "oro" then oro = true end
+		end
+		return nivelMeta, oro
+	end
 	for _, pl in ipairs(Pl.Lista()) do
-		if pl.plantilla == p.clave and #pl.metas == #p.metas and Pl.Actual(pl, true) then
+		if p.unaSola and pl.plantilla == p.clave and Pl.Actual(pl, true) then
+			local n1, o1 = clave(p.metas)
+			local n2, o2 = clave(pl.metas)
+			if n1 == n2 and (o2 or not o1) then return true end
+		elseif pl.plantilla == p.clave and #pl.metas == #p.metas and Pl.Actual(pl, true) then
 			local igual = true
 			for i, x in ipairs(p.metas) do
 				local m = Pl.NuevaMeta(x)
@@ -1623,6 +1705,47 @@ function Pl.AgregarObjeto(item, cantidad)
 			accion = { texto = L["Ver mi plan"], alClic = function() if M.VistaPlanes then M.VistaPlanes.Abrir(pl.id) end end } })
 	end
 	return m ~= nil
+end
+
+-- 1.9.9 (6): perseguir una pieza de un jefe. Va en su propio plan, sin tocar el que sigues (o el que ya la tenía).
+--   o = { item, nombre, jefe = { key, jid, npc, nombre, donde, pct } } -> plan, ¿es nuevo?
+local function conPieza(pl, item)
+	for _, m in ipairs(pl.metas) do if m.tipo == "objeto" and m.jefe and (item == nil or m.item == item) then return m end end
+	return nil
+end
+local function conFuente(pl)
+	for _, m in ipairs(pl.metas) do if m.tipo == "objeto" and m.fuente then return true end end
+	return false
+end
+function Pl.Perseguido(item)
+	for _, pl in ipairs(Pl.Lista()) do
+		local m = conPieza(pl, item)
+		if m and not Pl.EstaHecha(pl, m) then return pl, m end
+	end
+	return nil
+end
+function Pl.Perseguir(o)
+	if type(o) ~= "table" then return nil end
+	local m = Pl.NuevaMeta({ tipo = "objeto", item = o.item, nombre = o.nombre, cantidad = 1, jefe = o.jefe })
+	if not (m and m.jefe) then return nil end
+	local pl = Pl.Perseguido(m.item)
+	if pl then return pl, false end
+	pl = Pl.Nuevo(o.nombre and format(L["Conseguir %s"], o.nombre) or nil, { m }, nil, { item = m.item, cantidad = 1 })
+	pl.deAlfa = true -- (cumplida, no se queda en espera)
+	return pl, true
+end
+-- Las cumplidas quedan marcadas aunque su plan esté en espera (la que sigues la revisa Pl.Revisar, con su aviso).
+function Pl.RevisarPiezas()
+	local activo, cambios = Pl.Activo(), false
+	for _, pl in ipairs(Pl.Lista()) do
+		if (conPieza(pl) or conFuente(pl)) and not (activo and activo.id == pl.id) then
+			local antes = Pl.Avance(pl)
+			Pl.Actual(pl)
+			if Pl.Avance(pl) ~= antes then cambios = true end
+		end
+	end
+	if activo then Pl.Revisar() end
+	if cambios then M.Avisar("PLANES") end
 end
 
 ---------------------------------------------------------------------------
@@ -1963,6 +2086,10 @@ end
 G.Abrir = function(id) if M.VistaPlanes then M.VistaPlanes.Abrir(id) end end
 G.Tarjeta = function() return Pl.Tarjeta() end
 G.AgregarObjeto = function(item, cantidad) return Pl.AgregarObjeto(item, cantidad) end
+-- 1.9.9 (6): la pieza de mazmorra que persigues (Alfa_Mazmorras/Perseguir.lua)
+G.Perseguir = function(o) return Pl.Perseguir(o) end
+G.Perseguido = function(item) return Pl.Perseguido(item) end
+G.RevisarPiezas = function() return Pl.RevisarPiezas() end
 G.AgregarMeta = function(id, meta) return Pl.AgregarMeta(id, meta) end
 -- 1.7.9 (77): una plantilla («montura», «mazmorra», «oficios», «cocinaPesca»): si te sirve, si ya la sigues, seguirla.
 G.Plantilla = function(clave) return Pl.Plantilla(clave) end

@@ -462,12 +462,14 @@ end
 ---------------------------------------------------------------------------
 -- Un objeto del botín: ícono con su calidad, nombre, ranura y tipo, de qué
 -- jefe, su probabilidad y una marca (lo tienes, es mejora, lo será).
---   celda:Set({ id, nombre, calidad, icono, sub, chance, marca = "tienes" | "mejora" | "luego" })
+--   celda:Set({ id, nombre, calidad, icono, sub, chance, marca = "tienes" | "mejora" | "luego" | "busca",
+--               alClic = fn | nil, ayuda = lo que hace el clic (1.9.9) })
 ---------------------------------------------------------------------------
 local MARCA = {
 	tienes = { "ic-exito", "exito", L["Ya lo tienes"] },
 	mejora = { "ic-nivel", "acento", L["Es una mejora para ti"] },
 	luego = { "ic-nivel", "textoTenue", L["Será una mejora más adelante"] },
+	busca = { "ic-seguir", "acento", L["Es la que buscas"] },
 }
 
 local function porcentaje(c)
@@ -490,8 +492,18 @@ function Pz.Celda(padre)
 	c.Zona = CreateFrame("Frame", nil, c)
 	c.Zona:SetAllPoints(c.Marca)
 	c.Zona:EnableMouse(true)
+	local function clic(_, boton)
+		local d = c.alfaDatos
+		if d and d.alClic and (boton == nil or boton == "LeftButton") then K.Llamar(d.alClic) end
+	end
+	c:SetScript("OnMouseUp", clic)
+	c.Zona:SetScript("OnMouseUp", clic)
+	c:HookScript("OnEnter", function(self) if self.alfaDatos and self.alfaDatos.alClic then self.caja:Estilo({ borde = "acento" }) end end)
+	c:HookScript("OnLeave", function(self) self.caja:Estilo({ borde = "linea" }) end)
 	function c:Set(o)
 		self.alfaDatos = o
+		self:EnableMouse(o.alClic ~= nil)
+		K.ConInfo(self, o.alClic and o.nombre or nil, o.alClic and o.ayuda or nil)
 		self.Icono:SetObjeto({ id = o.id, icono = o.icono, calidad = o.calidad })
 		K.Escribir(self.Nombre, o.nombre or "?")
 		local r, g, b = K.ColorDeCalidad(o.calidad)

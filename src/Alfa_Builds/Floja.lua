@@ -17,6 +17,7 @@
 --
 -- Se arma en pedazos, fuera de combate y solo con tu ficha abierta. Lo hallado se guarda con la firma de tu equipo (nivel,
 -- rama y lo que llevas): la ficha lo tiene listo la próxima vez y solo se vuelve a buscar si algo de eso cambió, o al día.
+-- 1.9.9: también si llegaron precios de la subasta o ya tienes bastante más oro libre (a lo más cada Fl.REPASO); mientras, sale lo de antes.
 --
 --   AlfaBuilds.PiezaFloja(alCambiar) -> { icono, texto, boton, alClic } | nil
 --       nil: aún no se sabe (alCambiar() cuando cambie) o no hay nada mejor conocido
@@ -25,6 +26,13 @@
 --             "enemigo", seg, npc, mapa, qid, zona, map, x, y, precio, aveces,
 --             oficio }
 --   Fl.Buscar(alListo) ; Fl.Fuente(id) -> la más cercana | nil ; Fl.Olvidar()
+--   1.9.9: además de la más floja, las tres y tu mejor arma, para el plan «Mejorar mi equipo» (Alfa_Rutas/MejorarEquipo.lua),
+--   que las busca aunque no abras tu ficha:
+--   AlfaBuilds.MejorarEquipo() -> { piezas = { r, … hasta Fl.CUANTAS, de la más floja a la menos }, arma = r | nil } |
+--       false (nada mejor a tu alcance) | nil (se está buscando: ALFA_MEJORAS al acabar o al llegar un nombre)
+--       r como el de arriba, más tipo = "subasta" (precio, fecha) y arma = true en la que es arma
+--   AlfaBuilds.IrPieza(r) (te lleva: misión, comerciante, mazmorra, subasta o su guía) ; AlfaBuilds.OrigenPieza(r) -> «de la misión «X»»
+--   Lo que cuesta oro (comerciante, subasta) solo si te alcanza sin tocar lo apartado (AlfaRuta.OroLibre: la montura, tu plan).
 --   1.7.7 (33): Fl.Vale() -> fn(id) -> bool (el filtro de arriba) ; Fl.Precio(fuente, mejora) (cuánto tardas por lo que ganas)
 
 local ADDON, M = ...
@@ -43,6 +51,11 @@ Fl.VIGENTE = 86400      -- s que vale lo hallado con el mismo equipo
 Fl.JEFES_ARRIBA = 4     -- niveles arriba de ti de un jefe al que ya vas con tu grupo
 Fl.VUELTA = 2400        -- s de una vuelta de mazmorra
 Fl.AGOTADO = 1800       -- s que se le suman a un comerciante que a veces no la tiene
+Fl.CUANTAS = 3          -- 1.9.9: piezas flojas del plan «Mejorar mi equipo»
+Fl.ARMA_TOPE = 9600     -- 1.9.9: s: un arma que pide más que esto (cuatro vueltas) no está «a tu alcance» si hay otra
+Fl.SUBASTA = 900        -- 1.9.9: s de ir a la subasta y comprarla (estimado; no se dice)
+Fl.SUBASTA_ORO = 7200   -- 1.9.9: s que pesa gastarse todo el oro libre en una pieza (la mitad, la mitad)
+Fl.REPASO = 60          -- 1.9.9: s entre una búsqueda y la siguiente cuando solo cambiaron los precios o tu oro
 Fl.ESPERA_NOMBRE = 8    -- s que se le da al juego para decir un nombre
 
 local LADO = { Alliance = "A", Horde = "H" }
@@ -83,7 +96,22 @@ local function lado()
 	local f = UnitFactionGroup and N.Leer(UnitFactionGroup("player"))
 	return LADO[type(f) == "string" and f or ""]
 end
-local function dinero() return N.LeerNumero(GetMoney and GetMoney()) or 0 end
+-- 1.9.9: el oro que puedes gastar en esa pieza: sin lo apartado para la montura ni lo que junta tu plan (salvo que sea para ella).
+local function dinero(id)
+	local R = rawget(_G, "AlfaRuta")
+	local v = type(R) == "table" and llamar(R.OroLibre, id) or nil
+	return tonumber(v) or N.LeerNumero(GetMoney and GetMoney()) or 0
+end
+-- 1.9.9: a cuánto está en la subasta, si se vio hace poco y se puede comprar -> precio, fecha | nil
+local function enSubasta(id, o)
+	if not o or o.liga == 1 then return nil end
+	local Co = rawget(_G, "AlfaComercio")
+	return llamar(type(Co) == "table" and Co.PrecioReciente or nil, id)
+end
+local function cambios() -- (1.9.9: cuántos precios se han anotado)
+	local Co = rawget(_G, "AlfaComercio")
+	return tonumber(llamar(type(Co) == "table" and Co.CambiosDePrecio or nil)) or 0
+end
 local function tiene(mascara, b) return floor(mascara / b) % 2 == 1 end
 local function miRaza()
 	if not UnitRace then return nil end
@@ -157,7 +185,7 @@ end
 
 local function deComerciante(AD, id, o)
 	-- (lo azul y lo morado que vende un comerciante pide rango de honor: 273 y 179 piezas en las bases, ninguna verde)
-	if (o.calidad or 1) > 2 or (o.compra or 0) <= 0 or o.compra > dinero() then return nil end
+	if (o.calidad or 1) > 2 or (o.compra or 0) <= 0 or o.compra > dinero(id) then return nil end
 	local refs = {}
 	for _, npc in ipairs(AD.VendedoresDe(id) or {}) do
 		if not AD.EsDeFiesta(npc) then refs[#refs + 1] = npc end
@@ -222,6 +250,13 @@ local function deBotin(AD, f, nivel)
 	return mejor
 end
 
+local function deSubasta(id, o)
+	local p, fecha = enSubasta(id, o)
+	local oro = dinero(id)
+	if not p or p > oro then return nil end
+	return { tipo = "subasta", seg = Fl.SUBASTA + Fl.SUBASTA_ORO * p / max(1, oro), precio = p, fecha = fecha }
+end
+
 function Fl.Fuente(id, nivel)
 	local AD = datos()
 	local o = AD and AD.Objeto(id)
@@ -235,6 +270,7 @@ function Fl.Fuente(id, nivel)
 	ver(deComerciante(AD, id, o))
 	ver(deBotin(AD, f, nivel))
 	ver(deOficio(AD, f, o))
+	ver(deSubasta(id, o))
 	return mejor
 end
 
@@ -258,7 +294,7 @@ local function vale(AD, id, puestos, raza, clase, nivel)
 	local f = AD.FuentesDe(id)
 	if #f.mision > 0 or #f.elegir > 0 or #f.fabrica > 0 or (#f.vende > 0 and (o.calidad or 1) <= 2) then return true end
 	for _, p in ipairs(f.pnj) do if (tonumber(p.pct) or 0) >= Fl.PCT then return true end end
-	return false
+	return enSubasta(id, o) ~= nil
 end
 
 -- 1.7.7 (33): el mismo filtro para la página «Equipo» (Equipo.lua, E.Buscar sin opciones): una sola respuesta a «¿qué
@@ -309,36 +345,47 @@ function Fl.Buscar(alListo)
 	local Eq, E, AD = Q(), M.Equipo, datos()
 	if not (Eq and E and AD) or (Eq.Activo and not Eq.Activo()) or enCombate() then return false end
 	buscando = true
-	local function fin(r)
+	local function fin(r, todo)
 		buscando = false
-		if alListo then alListo(r) end
+		if alListo then alListo(r, todo) end
 	end
-	local puesto, nivel, orden, co
-	local segunda = 0
-	-- 3) de la ranura más floja a la menos, la primera con algo a tu alcance; unas cuantas piezas por cuadro.
+	local puesto, nivel, orden, co, pesos
+	local rama = llamar(Eq.Rama)
+	-- 3) de la ranura más floja a la menos, las primeras con algo a tu alcance; unas cuantas piezas por cuadro. Y de tus
+	-- armas, la que más te da (1.9.9). La cuenta de cada una es la de todos (E.Juzgar: N.Equipo.QueMejora).
 	local function elegir()
+		local piezas = {}
+		local arma, armaV
+		local deArma = Eq.Jugador().clase == "HUNTER" and { distancia = true } or { principal = true, secundaria = true }
 		for _, x in ipairs(orden) do
 			local g, mejor, vale_ = x.g, nil, nil
-			for _, it in ipairs(g.items) do
-				local o = AD.Objeto(it.id)
-				local base = g.actual or 0
-				-- (la de dos manos quita las dos)
-				if o and o.inv == 17 then base = base + segunda end
-				local mejora = base > 0 and (it.puntos - base) / base * 100 or 100
-				if mejora >= Fl.MINIMO then
-					local f = Fl.Fuente(it.id, nivel)
-					local v = f and precioDe(f, mejora)
-					if v and (not vale_ or v < vale_) then
-						mejor, vale_ = f, v
-						f.id, f.grupo, f.ranura, f.vacia, f.floja = it.id, g.clave, g.slot, x.vacia or nil, x.floja or nil
-						f.req, f.mejora = it.req, floor(mejora + 0.5)
+			local arma_ = deArma[g.clave]
+			if #piezas < Fl.CUANTAS or arma_ then
+				for _, it in ipairs(g.items) do
+					local mejora = E.Juzgar(it, g, pesos) or 0
+					if mejora >= Fl.MINIMO then
+						local f = Fl.Fuente(it.id, nivel)
+						if f then
+							f.id, f.grupo, f.ranura, f.vacia, f.floja = it.id, g.clave, g.slot, x.vacia or nil, x.floja or nil
+							f.req, f.mejora, f.rama = it.req, floor(mejora + 0.5), rama
+							local v = precioDe(f, mejora)
+							if not vale_ or v < vale_ then mejor, vale_ = f, v end
+							local o = arma_ and AD.Objeto(it.id)
+							if o and o.clase == 2 then
+								-- (primero las que están a tu alcance; entre esas, la que más te da)
+								f.arma = true
+								local cerca = f.seg <= Fl.ARMA_TOPE
+								local gana = cerca and (it.delta or 0) or -v
+								if not arma or cerca and not armaV.cerca or cerca == armaV.cerca and gana > armaV.gana then arma, armaV = f, { cerca = cerca, gana = gana } end
+							end
+						end
 					end
+					coroutine.yield()
 				end
-				coroutine.yield()
+				if mejor and #piezas < Fl.CUANTAS then piezas[#piezas + 1] = mejor end
 			end
-			if mejor then return mejor end
 		end
-		return false
+		return piezas[1] or arma or false, { piezas = piezas, arma = arma }
 	end
 	local function pedazo()
 		if enCombate() then -- (espera a que acabe la pelea y sigue donde iba)
@@ -347,15 +394,15 @@ function Fl.Buscar(alListo)
 		end
 		local Tr = N.Tarea
 		local t0 = Tr.Abrir()
-		local ok, r
-		repeat ok, r = coroutine.resume(co) until not ok or coroutine.status(co) == "dead" or not Tr.Sigue(t0)
+		local ok, r, todo
+		repeat ok, r, todo = coroutine.resume(co) until not ok or coroutine.status(co) == "dead" or not Tr.Sigue(t0)
 		Tr.Cerrar(t0, "Alfa_Builds/Floja.lua")
 		if not ok then
 			fin(nil)
 			N.Error(r)
 			return nil
 		end
-		if coroutine.status(co) == "dead" then fin(r) return nil end
+		if coroutine.status(co) == "dead" then fin(r, todo) return nil end
 		return true
 	end
 	-- 2) las piezas que le sirven a tu clase, por ranura (el buscador de «Equipo»)
@@ -364,15 +411,13 @@ function Fl.Buscar(alListo)
 		for _, p in pairs(puesto) do puestos[tonumber(p.link:match("item:(%d+)")) or 0] = true end
 		local yo = Eq.Jugador()
 		local raza = miRaza()
+		pesos = Eq.Pesos()
 		local ok, razon = E.Buscar({ id = "floja" }, function(res)
 			if not res then return fin(nil) end
-			-- (un arma de dos manos te quita la otra mano: se compara con las dos)
-			local otra = puesto[17] and Eq.Info(puesto[17].link)
-			segunda = otra and Eq.Puntuar(otra, Eq.Pesos(), true) or 0
 			orden = enOrden(res, puesto)
 			co = coroutine.create(elegir)
 			N.PorPedazos(pedazo)
-		end, nil, { pesos = Eq.Pesos(), porGrupo = Fl.POR_GRUPO, vale = function(id) return vale(AD, id, puestos, raza, yo.clase, nivel) end })
+		end, nil, { pesos = pesos, porGrupo = Fl.POR_GRUPO, vale = function(id) return vale(AD, id, puestos, raza, yo.clase, nivel) end })
 		if ok then return end
 		buscando = false
 		-- (la página Equipo está buscando: cuando acabe)
@@ -408,19 +453,75 @@ local function guardado()
 end
 function Fl.Olvidar() guardado().floja = nil end
 
-function Fl.Actual()
+-- Lo guardado, si es de lo que llevas ahora y de hoy -> g, firma | nil, firma
+local function vigente()
 	local _, firma = leer()
 	local g = guardado().floja
-	if not firma or type(g) ~= "table" or g.f ~= firma then return nil end
-	if type(g.t) ~= "number" or (time and time() or 0) - g.t > Fl.VIGENTE then return nil end
-	local r = g.r
-	if type(r) ~= "table" then return false end
-	-- (ya la tienes, ya hiciste la misión o ya no te alcanza: se busca otra vez)
-	if r.tipo ~= "bolsas" and cuantos(r.id) > 0 then return nil end
-	if r.tipo == "bolsas" and cuantos(r.id) == 0 then return nil end
-	if r.tipo == "mision" and N.Cliente.MisionHecha(r.qid) then return nil end
-	if r.tipo == "vende" and (r.precio or 0) > dinero() then return nil end
-	return r
+	if not firma or type(g) ~= "table" or g.f ~= firma then return nil, firma end
+	if type(g.t) ~= "number" or (time and time() or 0) - g.t > Fl.VIGENTE then return nil, firma end
+	return g, firma
+end
+-- (ya la tienes, ya hiciste la misión o ya no te alcanza: se busca otra vez)
+local function sirve(r)
+	if r.tipo ~= "bolsas" and cuantos(r.id) > 0 then return false end
+	if r.tipo == "bolsas" and cuantos(r.id) == 0 then return false end
+	if r.tipo == "mision" and N.Cliente.MisionHecha(r.qid) then return false end
+	if (r.tipo == "vende" or r.tipo == "subasta") and (r.precio or 0) > dinero(r.id) then return false end
+	return true
+end
+
+function Fl.Actual()
+	local g = vigente()
+	if not g then return nil end
+	if type(g.r) ~= "table" then return false end
+	return sirve(g.r) and g.r or nil
+end
+
+-- 1.9.9: la búsqueda, guardada con la firma de lo que llevas. alAcabar(r | false, firma)
+local function buscarYGuardar(alAcabar)
+	local _, firma = leer()
+	if not firma then return false end
+	local p, oro = cambios(), dinero()
+	return Fl.Buscar(function(x, todo)
+		if x == nil then return end
+		guardado().floja = { f = firma, t = time and time() or 0, r = x, todo = todo, p = p, oro = oro }
+		if alAcabar then alAcabar(x, firma) end
+		N.Emitir("ALFA_MEJORAS")
+	end)
+end
+
+-- 1.9.9: ¿llegaron precios de la subasta, o tienes bastante más oro libre (un cuarto más), desde esa búsqueda?
+local function pasado(g)
+	return g.p ~= cambios() or dinero() >= (tonumber(g.oro) or 0) * 1.25 + 1000
+end
+local function repasar(g, alAcabar)
+	if not g or buscando or enCombate() or not pasado(g) then return end
+	N.UnaSiNo("builds.floja.repaso", max(0.6, Fl.REPASO - ((time and time() or 0) - g.t)), function()
+		local x = vigente()
+		if x and pasado(x) and not buscando then buscarYGuardar(alAcabar) end
+	end, { fueraDeCombate = true })
+end
+
+-- 1.9.9: tus piezas más flojas con lo que sigue de cada una, y tu mejor arma (la cabecera dice cómo). En tarea de fondo.
+local intento -- cuándo se pidió la última búsqueda que no se pudo empezar o acabar
+function Fl.Mejoras()
+	local Eq = Q()
+	if not (Eq and M.Inspeccion and M.Equipo and datos()) or (Eq.Activo and not Eq.Activo()) then return false end
+	local g, firma = vigente()
+	repasar(g)
+	local todo = g and type(g.todo) == "table" and type(g.todo.piezas) == "table" and g.todo or nil
+	if todo then
+		if #todo.piezas == 0 and not todo.arma then return false end
+		local bien = not todo.arma or sirve(todo.arma)
+		for _, r in ipairs(todo.piezas) do bien = bien and sirve(r) end
+		if bien then return todo end
+	elseif g and g.r == false then return false end
+	local t = GetTime and GetTime() or 0
+	if firma and not buscando and not enCombate() and not (intento and t - intento < 5) then
+		intento = t
+		N.Una("builds.mejoras", 0.6, function() if not buscando then buscarYGuardar() end end, { fueraDeCombate = true })
+	end
+	return nil
 end
 
 ---------------------------------------------------------------------------
@@ -456,6 +557,12 @@ local function origen(r)
 		local of = N.Cliente.NombreOficio(r.oficio)
 		if r.tipo == "oficio" then return of and format(L["que puedes hacer con %s"], of) or L["que puedes hacer con tu oficio"] end
 		return of and format(L["que se hace con %s (búscala en la subasta)"], of) or L["que hace otro jugador"]
+	end
+	if r.tipo == "subasta" then
+		local Co = rawget(_G, "AlfaComercio")
+		local hace = type(Co) == "table" and llamar(Co.Hace, r.fecha) or nil
+		local costo = N.Dinero(r.precio or 0, true)
+		return hace and format(L["en la subasta, a %s (%s)"], costo, hace) or format(L["en la subasta, a %s"], costo)
 	end
 	local quien, ya = nombre("pnj", r.npc)
 	if not quien and not ya then return nil end
@@ -495,6 +602,7 @@ function Fl.Ir(r)
 	local Ec, Mz = rawget(_G, "AlfaEnciclopedia"), rawget(_G, "AlfaMazmorras")
 	local AD = datos()
 	if r.tipo == "bolsas" then return N.Abrir("bolsas") end
+	if r.tipo == "subasta" then return Fl.Llevar(r) end
 	if r.tipo == "jefe" and type(Mz) == "table" and type(Mz.Abrir) == "function" and AD and AD.ClaveMazmorra(r.mapa) then
 		-- (1.9.6: en la parte del Monasterio donde está ese jefe)
 		return Mz.Abrir(Mz.ClaveDeJefe and Mz.ClaveDeJefe(r.mapa, r.npc) or AD.ClaveMazmorra(r.mapa), "botin")
@@ -521,7 +629,28 @@ function Fl.Ir(r)
 	return false
 end
 
-local LLEVA = { mision = true, vende = true }
+Fl.Origen = origen
+
+-- 1.9.9: «Llévame» del plan «Mejorar mi equipo»: al lugar, no a su ficha. Con tu clic. -> bool
+function Fl.Llevar(r)
+	if type(r) ~= "table" or not r.id then return false end
+	if cuantos(r.id) > 0 then return N.Abrir("bolsas") ~= false end
+	local Mz, R = rawget(_G, "AlfaMazmorras"), rawget(_G, "AlfaRuta")
+	if r.tipo == "jefe" and type(Mz) == "table" and type(Mz.Entrada) == "function" then
+		local AD = datos()
+		local clave = Mz.ClaveDeJefe and llamar(Mz.ClaveDeJefe, r.mapa, r.npc) or AD and AD.ClaveMazmorra(r.mapa)
+		if clave and llamar(Mz.Entrada, clave) then return true end
+	elseif r.tipo == "subasta" and type(R) == "table" and type(R.IrServicio) == "function" then
+		return llamar(R.IrServicio, "auction") and true or false
+	elseif r.tipo == "enemigo" or r.tipo == "oficio" or r.tipo == "otro" then
+		local si, texto = M.Equipo.Guiar(r.id)
+		if texto then N.Imprimir(texto) end
+		return si and true or false
+	end
+	return Fl.Ir(r) and true or false
+end
+
+local LLEVA = { mision = true, vende = true, subasta = true }
 function Fl.Renglon(alCambiar)
 	avisar = alCambiar or avisar
 	local Eq = Q()
@@ -532,11 +661,7 @@ function Fl.Renglon(alCambiar)
 			-- (un momento después de abrir tu ficha: primero ella)
 			N.Una("builds.floja", 0.6, function()
 				if Fl.Actual() ~= nil then return end
-				local _, firma = leer()
-				if not firma then return end
-				Fl.Buscar(function(x)
-					if x == nil then return end
-					guardado().floja = { f = firma, t = time and time() or 0, r = x }
+				buscarYGuardar(function(x, firma)
 					-- (o cambiaste de equipo mientras buscaba: al pintarse, la ficha la pide otra vez)
 					if avisar and (x or select(2, leer()) ~= firma) then avisar() end
 				end)
@@ -544,6 +669,7 @@ function Fl.Renglon(alCambiar)
 		end
 		return nil
 	end
+	if alCambiar then repasar((vigente()), function() if avisar then avisar() end end) end
 	local texto = r and Fl.Texto(r)
 	if not texto then return nil end
 	return { icono = "ic-personaje", texto = texto, lineas = 3, boton = LLEVA[r.tipo] and L["Llévame"] or L["Ver"], alClic = function() Fl.Ir(r) end }
@@ -555,10 +681,18 @@ do
 	if AD and AD.AlNombre then
 		AD.AlNombre(function(tipo, id)
 			if not pedidos[tostring(tipo) .. ":" .. tostring(id)] then return end
-			N.Una("builds.floja.nombres", 0.3, function() if avisar then avisar() end end)
+			N.Una("builds.floja.nombres", 0.3, function() if avisar then avisar() end N.Emitir("ALFA_MEJORAS") end)
 		end)
 	end
 end
 
 AlfaBuilds = type(rawget(_G, "AlfaBuilds")) == "table" and rawget(_G, "AlfaBuilds") or {}
 AlfaBuilds.PiezaFloja = Fl.Renglon
+AlfaBuilds.MejorarEquipo = function() return Fl.Mejoras() end
+AlfaBuilds.IrPieza = function(r) return Fl.Llevar(r) end
+AlfaBuilds.OrigenPieza = function(r) return type(r) == "table" and origen(r) or nil end
+AlfaBuilds.NombreGrupo = function(clave)
+	for _, g in ipairs(M.Equipo and M.Equipo.GRUPOS or {}) do if g.clave == clave then return M.Equipo.NombreGrupo(g) end end
+	return nil
+end
+

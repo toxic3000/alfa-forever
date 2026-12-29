@@ -227,6 +227,13 @@ function Sg.Oferta(precioDe)
 end
 AlfaBolsas = type(rawget(_G, "AlfaBolsas")) == "table" and rawget(_G, "AlfaBolsas") or {}
 AlfaBolsas.OfertaDeBolsa = Sg.Oferta
+-- (1.9.9: Alfa_Rutas/Escalon.lua; sin los objetos cargados no se calcula: se quedaría guardada sin sus precios)
+AlfaBolsas.SiguienteBolsa = function()
+	local AD = datos(false)
+	if not (AD and AD.ObjetosListos and AD.ObjetosListos()) then return nil end
+	local r = Sg.Calcular(false)
+	return r and r.mejor or nil
+end
 
 ---------------------------------------------------------------------------
 -- Lo que se dice

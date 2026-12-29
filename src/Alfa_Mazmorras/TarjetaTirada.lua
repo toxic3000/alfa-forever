@@ -208,6 +208,8 @@ local function contenido(e, cupo)
 	local v = Ti.Vivo(e)
 	local ocultos = v and v.ocultos or 0
 	local extra = {}
+	-- 1.9.9 (6): la que persigues en Planes (Perseguir.lua)
+	if e.id and M.Perseguir and M.Perseguir.Busco(e.id) then extra[1] = { texto = L["¡Es la que buscas!"], color = "acento" } end
 	if e.tp then extra[#extra + 1] = { texto = L["Todos pasaron"] } end
 	if e.emp then extra[#extra + 1] = { texto = L["Empate: el juego volvió a tirar"] } end
 	local espera
@@ -313,6 +315,7 @@ local function pintar(c, e)
 	for i, l in ipairs(textos) do
 		local fs = c.lineas[i] or K.Texto(c, "pequeno", "textoSuave")
 		c.lineas[i] = fs
+		K.ColorTexto(fs, l.color or "textoSuave")
 		fs:ClearAllPoints()
 		fs:SetPoint("TOPLEFT", c, "TOPLEFT", PAD, y - floor((alto - 11) / 2))
 		escribirLinea(fs, l, ANCHO - PAD * 2)

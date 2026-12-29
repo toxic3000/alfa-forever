@@ -751,6 +751,7 @@ function M.Anotar(id, precio, cantidad, fuente, fecha, r)
 	else
 		mascara, normal = 1, nil
 	end
+	r.cambios = (tonumber(r.cambios) or 0) + 1 -- (1.9.9: AlfaComercio.CambiosDePrecio; quien guardó una cuenta sabe si llegó otro)
 	r.p[id] = M.EscribirPrecio(precio, fecha, type(cantidad) == "number" and cantidad or 0, fuente or 2, mascara, normal)
 	if M.ConHistoria(id) then
 		M.Historia(r, id, precio, fecha)

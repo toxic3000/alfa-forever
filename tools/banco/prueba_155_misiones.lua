@@ -307,10 +307,8 @@ PASO("6: la recompensa de Rutas sabe cuánto pierde lo que no es mejora", functi
   REVISA(type(Rc.Juzgar) == "function", "falta Recompensa.Juzgar")
   local E = {
     Activo = function() return true end,
-    -- (lo que no es mejora: EsMejora da solo «false», sin cuánto; el juicio sí lo sabe)
-    Comparar = function(id) return { usable = true, ahora = true, delta = id == 101 and -8 or -2, pct = id == 101 and -20 or -5 } end,
-    EsMejora = function() return false end,
-    Puntuar = function() return nil end,
+    -- (lo que no es mejora también trae su cuánto; 1.9.9: la cuenta es una sola, N.Equipo.QueMejora)
+    QueMejora = function(id) return { usable = true, ahora = true, mejora = false, gana = false, delta = id == 101 and -8 or -2, pct = id == 101 and -20 or -5 } end,
     TextoGanancia = function() return nil end,
   }
   CON(N, { Equipo = E }, function()

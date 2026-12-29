@@ -402,7 +402,14 @@ N.Evento("MERCHANT_CLOSED", function()
 	repara = false
 	Md.Revisar(que)
 end)
-N.Evento("TRAINER_SHOW", function() instructor = not N.SiJuego(rawget(_G, "IsTradeskillTrainer")) end)
+-- 1.9.9: el de montar y el de armas abren la misma ventana y no te enseñan lo de tu clase: con ellos la parada sigue
+-- pendiente. Sin saber con quién hablaste, cuenta. (La misma lista que la parada de la ciudad: Ciudad.lua)
+local function esDeTuClase(id)
+	if not id then return true end
+	for _, x in ipairs(M.CercaBuscar.DeTuClase()) do if x == id then return true end end
+	return false
+end
+N.Evento("TRAINER_SHOW", function() instructor = not N.SiJuego(rawget(_G, "IsTradeskillTrainer")) and esDeTuClase(M.Dia40.ConQuien()) end)
 N.Evento("TRAINER_CLOSED", function()
 	if instructor then Md.Revisar({ instructor = true }) end
 	instructor = false

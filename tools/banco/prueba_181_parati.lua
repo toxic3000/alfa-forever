@@ -212,15 +212,15 @@ PASO("P6: premios que te sirven (bolsas y «≈»)", function()
     REVISA(not J.juzgar(991002, 6, nil), "una bolsa de 6 cuenta como mejora de tu bolsa de 6")
   end)
   -- «≈»: sin el objeto en el juego queda aproximado; con él, lo que diga el juego.
-  local E = { Comparar = function() return nil end }
+  local E = { QueMejora = function() return nil end } -- (1.9.9: la cuenta es una sola, N.Equipo.QueMejora)
   local pr = { id = 991003, aprox = true, delta = 5, pct = 12 }
   REVISA(J.exacto(pr, E) == pr, "sin el objeto, el premio no se queda como «≈»")
   local linea = Ru.LineaParaTi({ tipo = "mision", premio = pr, seg = 60 })
   REVISA(linea:find("\226\137\136", 1, true), "el premio aproximado no lleva «≈»: " .. linea)
-  E.Comparar = function() return { usable = true, delta = 4, pct = 9 } end
+  E.QueMejora = function() return { usable = true, gana = true, delta = 4, pct = 9 } end
   local ex = J.exacto(pr, E)
   REVISA(ex and not ex.aprox and ex.pct == 9, "con el objeto en el juego no quitó el «≈»")
-  E.Comparar = function() return { usable = false } end
+  E.QueMejora = function() return { usable = false, gana = false } end
   REVISA(J.exacto(pr, E) == false, "un arma que no sabes usar sigue como premio")
 end)
 

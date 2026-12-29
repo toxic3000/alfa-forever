@@ -827,9 +827,9 @@ P.SoloViaje = soloViaje
 
 -- 1.5.9b: qué tan a la mano está una meta que falta en una guía que te sigue (AlDia.lua escoge con esto):
 --   5 se puede ya y es de tu nivel; 4 igual, pero sus criaturas te quedan altas; 3 se puede, pero ya casi no da;
---   2 subir de nivel cazando; 1 espera a que subas, o a que termines su misión; 0 espera a otra cosa
+--   2.5 (1.9.9) se puede, pero es más peligroso de lo que elegiste (Tranquilo): lo último; 2 subir de nivel cazando; 1 espera a que subas, o a que termines su misión; 0 espera a otra cosa
 P.DIF_BAJA, P.DIF_ALTA, P.DIF_TOPE = 7, 2, 4 -- niveles
-local function aLaMano(o, e, motivo, d)
+local function aLaMano(o, e, motivo, d, paso)
 	local t, q = o.tipo, o.mision
 	if t == "subir" then return 2 end
 	if not (q and DE_MISION[t]) then return 5 end
@@ -843,6 +843,9 @@ local function aLaMano(o, e, motivo, d)
 	if dif > P.DIF_BAJA and not (m.clases and m.clases > 0) then return 3 end
 	if t == "entregar" then return 5 end
 	if dif < -P.DIF_TOPE then return 1 end
+	-- 1.9.9 (8): el peligro que elegiste también manda aquí (Pt.Modo)
+	if juego.peligro == "tranquilo" and M.AlDia.Arriesga(paso, q, nv, juego.nivel) then return M.AlDia.CALMA end
+	if juego.peligro == "arriesgado" then return 5 end
 	return (t == "hacer" and dif < -P.DIF_ALTA) and 4 or 5
 end
 
@@ -914,7 +917,7 @@ local function estadoPaso(paso, g, cx, sig)
 			if not HECHA[e] and requerida then
 				abiertas = abiertas + 1
 				if deNivel and mano < 5 then
-					local k = aLaMano(o, e, motivo, cx.d)
+					local k = aLaMano(o, e, motivo, cx.d, paso)
 					if k > mano then mano = k end
 				end
 			end
@@ -1064,6 +1067,7 @@ function P.Evaluar()
 	local Ad = M.AlDia
 	cx.deNivel = Ad ~= nil and Ad.DeNivel(a.id)
 	local sigue = cx.deNivel and Ad.Sigue(g)
+	juego.peligro = sigue and M.ParaTi and M.ParaTi.Modo() or nil
 	vaciar(camino.memo)
 	if sigue and cx.d and cx.d.NivelGris then
 		camino.idx, camino.pasos, camino.d = P.IndiceMisiones(a), a.pasos, cx.d

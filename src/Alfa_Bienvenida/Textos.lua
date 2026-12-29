@@ -1874,6 +1874,15 @@ M.EN["En un viaje de 5 minutos o más, el recuadro te ofrece las misiones que qu
 M.EN["Vender, reparar y entrenar entran a tu ruta cuando hacen falta y quedan de paso. Los quitas de un clic."] = "Selling, repairing and training go into your route when you need them and they're on the way. You remove them with one click."
 M.EN["Si un paso se alarga porque casi no cae lo que buscas, te ofrezco otro lugar u otra misión. La tuya se queda en tu registro."] = "If a step drags on because what you need barely drops, I offer you another place or another quest. Yours stays in your log."
 M.EN["El recuadro te sugiere una sola cosa a la vez. Lo que cierras con la X no vuelve en 3 horas."] = "The tracker suggests one thing at a time. What you close with the X doesn't come back for 3 hours."
+-- 1.9.9
+M.EN["Tu equipo y tus metas"] = "Your gear and your goals"
+M.EN["En la subasta te digo hasta cinco piezas que te mejoran y te alcanzan, sin tocar el oro de tu primera montura ni el de tu plan. Compras tú."] = "At the auction house I show you up to five upgrades you can afford, without touching the gold for your first mount or your plan. You do the buying."
+M.EN["«Mejorar mi equipo», en Planes: tus piezas más flojas y tu mejor arma a tu alcance, de dónde sale cada una y «Llévame»."] = "“Improve my gear”, in Plans: your weakest pieces and the best weapon within your reach, where each one comes from and “Take me there”."
+M.EN["Planes te dice en cuántos días de juego llegas a tu nivel y a tu oro, y qué te falta para hoy, cuando ya medí tu ritmo."] = "Plans tells you how many days of play until you reach your level and your gold, and what's left for today, once I've measured your pace."
+M.EN["En el botín de una mazmorra, haz clic en una pieza que te mejore: va a tus Planes y cuento tus intentos."] = "In a dungeon's loot, click a piece that's an upgrade: it goes to your Plans and I count your tries."
+M.EN["¿Ya montas? Te propongo un escalón corto del 40 en adelante, y tu montura épica desde el 50. Tú decides si los sigues."] = "Riding already? I suggest a short next step from 40 on, and your epic mount from 50. You decide whether to follow them."
+M.EN["El peligro que eliges ya manda también en tu guía de nivel y en Mis rutas: en Tranquilo, lo peligroso queda para el final."] = "The danger you choose now also applies to your leveling guide and My routes: on Calm, dangerous things are left for last."
+M.EN["Aprendo en qué zonas rindes más y las subo en tu lista. Y si dejar tu piedra en un pueblo te ahorra 5 minutos o más, te lo digo."] = "I learn which zones you do better in and move them up your list. And if setting your Hearthstone in a town saves you 5 minutes or more, I tell you."
 -- 1.9.8
 M.EN["Oro en cada parada"] = "Gold at every stop"
 M.EN["Abre la subasta y verás una lista: qué publicar, a cuánto y cuánto te queda. Lo que publicas se tacha solo y el siguiente se resalta en tus bolsas."] = "Open the auction house and you'll see a list: what to post, at what price and how much you keep. What you post gets crossed off by itself and the next one is highlighted in your bags."

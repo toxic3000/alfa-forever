@@ -25,6 +25,14 @@
 --   E.Comparar(enlace) -> r | nil
 --       r = { puntos, viejo, nuevo, delta, pct (nil con la ranura vacía), ranura,
 --             usable, razon, nivelMin, puesto (ya lo llevas), vacia }   (solo leer)
+--   E.QueMejora(x, op) -> r | nil               1.9.9: LA cuenta de «¿qué me mejora?», la única. Todo lo que dice que algo le
+--       conviene la usa: bolsas, ficha, «Equipo», «Para ti», recompensas, mazmorras, subasta y el plan «Mejorar mi equipo».
+--       x = enlace (con su sufijo) | id | info. op = { catalogo = true (si el juego aún no lo trae, con los datos de Alfa) |
+--       "solo" (con los datos de Alfa, sin pedirle nada al servidor), ranura = 16 (solo en esa), pesos = otros pesos }.
+--       r = lo de E.Comparar y además: id, inv, mejora (se la puede poner ya y gana al menos gear.minUpgrade), gana (es
+--       mejor, aunque todavía le falte nivel), luego (gana, y le falta nivel), aprox (juzgada con los datos de Alfa).
+--       r.incompleto: de lo que lleva en esa ranura el juego aún no da los datos: no se afirma nada.
+--   E.DeCatalogo(id) -> info | nil              la pieza como la traen los datos de Alfa (AlfaDatos.Objeto)
 --   E.EsMejora(enlace) -> bool, delta, pct     (te lo puedes poner ya y gana al menos gear.minUpgrade %)
 --   E.LlenaHueco(enlace) -> bool                (ranura vacía y no resta)
 --   E.Flecha(enlace) -> bool                    (la flecha de las bolsas: gear.bagArrows)
@@ -331,6 +339,17 @@ function E.DeRegistro(rec, id)
 		stats = stats, unico = rec.unique and true or false, allow = rec.allow,
 		vel = (tonumber(rec.velocidad) or 0) > 0 and rec.velocidad / 1000 or nil,
 	}
+end
+
+-- 1.9.9: la pieza según los datos de Alfa, sin pedírsela al juego (sin sus objetos cargados: nil).
+function E.DeCatalogo(id)
+	id = idDe(id)
+	local AD = rawget(_G, "AlfaDatos")
+	if not (id and type(AD) == "table" and AD.Objeto and AD.ObjetosListos and llamar(AD.ObjetosListos)) then return nil end
+	local o = llamar(AD.Objeto, id)
+	if type(o) ~= "table" then return nil end
+	return E.DeRegistro({ inv = o.inv, clase = o.clase, subclase = o.subclase, req = o.req, calidad = o.calidad, stats = o.stats,
+		unique = o.unico, allow = o.clases, velocidad = o.velocidad }, id)
 end
 
 function E.Ranuras(inv) return inv and RANURAS[inv] or nil end
@@ -713,13 +732,22 @@ local function opcion(res, r, viejo, nuevo, vacia, quita2m)
 	end
 end
 
-local function comparar(l)
+local UNA = {} -- [ranura] = { ranura } (sin tablas de paso)
+local function comparar(l, w, solo)
 	local info = E.Info(l)
 	if not info then return nil end
-	local w = E.Pesos()
+	w = w or E.Pesos()
 	if not w then return nil end
 	leerPuesto(w)
 	local ranuras = RANURAS[info.inv]
+	if solo then
+		local va
+		for _, r in ipairs(ranuras) do if r == solo then va = true end end
+		if va and #ranuras > 1 then
+			UNA[solo] = UNA[solo] or { solo }
+			ranuras = UNA[solo]
+		end
+	end
 	local usable, razon, desde = E.Usable(info)
 	local res = { usable = usable, razon = razon, nivelMin = desde }
 	local id = info.id
@@ -770,7 +798,29 @@ local function comparar(l)
 	end
 	if not res.ranura then res.ranura = ranuras[1] end
 	res.ahora = usable and (yo.nivel or 1) >= (desde or 0)
+	-- 1.9.9: de lo que quitaría, el juego aún no da los datos (se le contaba 0 y cualquier cosa parecía mejora).
+	local function sinDatos(r) return puesto[r] and not puesto[r].info end
+	if sinDatos(res.ranura) or (info.inv == DOS_MANOS or res.quita2m) and (sinDatos(PRINCIPAL) or sinDatos(SEGUNDA)) then res.incompleto = true end
 	return res
+end
+
+-- 1.9.9: con otros pesos (un plan de talentos que no es el activo), lo puesto y las bolsas se leen aparte: los de siempre
+-- no se tocan. Se queda solo lo del último juego de pesos.
+local otro -- { w, puesto, bolsa, puestoSucio, bolsaSucia }
+local cambios = 0 -- (sube con cada E.Invalidar y cada cambio de bolsas)
+local function conPesos(l, w, solo)
+	if not otro or otro.w ~= w or otro.cambios ~= cambios then
+		otro = { w = w, cambios = cambios, puesto = {}, bolsa = { principal = {}, segunda = {} }, puestoSucio = true, bolsaSucia = true }
+	end
+	local t, a, b, c, d = otro, puesto, bolsa, puestoSucio, bolsaSucia
+	puesto, bolsa, puestoSucio, bolsaSucia = t.puesto, t.bolsa, t.puestoSucio, t.bolsaSucia
+	local antes = cambios
+	local ok, r = pcall(comparar, l, w, solo)
+	t.puesto, t.bolsa, t.puestoSucio, t.bolsaSucia = puesto, bolsa, puestoSucio, bolsaSucia
+	puesto, bolsa, puestoSucio, bolsaSucia = a, b, c, d
+	if cambios ~= antes then puestoSucio, bolsaSucia = true, true end
+	if not ok then N.Error(r) return nil end
+	return r
 end
 
 function E.Comparar(l)
@@ -783,13 +833,41 @@ function E.Comparar(l)
 	return r
 end
 
+-- ¿Vale la pena? (el mínimo de gear.minUpgrade; con la ranura vacía o sin nada que comparar, sí) -> bool
+local function alcanzaMinimo(r)
+	if r.vacia or not r.pct then return true end
+	return r.pct >= (tonumber(ajuste("gear.minUpgrade", 1)) or 0)
+end
+
 function E.EsMejora(l)
 	local r = E.Comparar(l)
-	if not (r and r.ahora and not r.puesto and r.delta and r.delta > 0) then return false end
-	if r.vacia or not r.pct then return true, r.delta, r.pct end
-	local minimo = tonumber(ajuste("gear.minUpgrade", 1)) or 0
-	if r.pct < minimo then return false, r.delta, r.pct end
-	return true, r.delta, r.pct
+	if not (r and r.ahora and not r.puesto and not r.incompleto and r.delta and r.delta > 0) then return false end
+	return alcanzaMinimo(r), r.delta, r.pct
+end
+
+-- 1.9.9: la única cuenta de «¿qué me mejora?» (arriba, en la cabecera). Antes la hacían por su lado «Para ti» (ParaTi.lua),
+-- la página «Equipo» (dos veces, Equipo.lua) y tu pieza más floja (Floja.lua): tres respuestas distintas a lo mismo (un arma
+-- de dos manos contra una sola mano, una de una mano sin la que ya trae en las bolsas, el arma lenta sin su ventaja).
+function E.QueMejora(x, op)
+	local cat, w, solo = op and op.catalogo, op and op.pesos, op and op.ranura
+	local info, aprox
+	if type(x) == "table" then info, aprox = x, x.aprox
+	elseif cat ~= "solo" then info = E.Info(x) end
+	if not info and cat then info, aprox = E.DeCatalogo(x), true end
+	if not info or not RANURAS[info.inv or 0] then return nil end
+	if w and w == E.Pesos() then w = nil end
+	local c
+	if w then c = conPesos(info, w, solo)
+	elseif solo or type(x) == "table" or aprox then c = comparar(info, nil, solo)
+	else c = E.Comparar(x) end
+	if not c then return nil end
+	local r = {}
+	for k, v in pairs(c) do r[k] = v end
+	r.id, r.inv, r.aprox = info.id, info.inv, aprox or nil
+	r.gana = (r.usable and not r.puesto and not r.incompleto and (r.delta or 0) > 0) and true or false
+	r.mejora = r.gana and r.ahora and alcanzaMinimo(r) or false
+	r.luego = r.gana and not r.ahora or false
+	return r
 end
 
 function E.LlenaHueco(l)
@@ -1063,6 +1141,7 @@ local function vaciar(t) for k in pairs(t) do t[k] = nil end end
 
 function E.Invalidar(que)
 	vaciar(resultados) nResultados = 0
+	cambios = cambios + 1
 	if que == nil or que == "objetos" then vaciar(infos) nInfos = 0 end
 	if que == nil or que == "pesos" or que == "talentos" or que == "nivel" then ramaCache = nil end
 	if que == nil then jugadorListo = false end
@@ -1097,6 +1176,7 @@ if N.Evento then
 	end)
 	N.Evento("BAG_UPDATE_DELAYED", function()
 		bolsaSucia = true
+		cambios = cambios + 1
 		vaciar(resultados) nResultados = 0
 	end)
 	N.Evento("SKILL_LINES_CHANGED", function() habilidades = nil E.Invalidar("puesto") end)

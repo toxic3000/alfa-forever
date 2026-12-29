@@ -3,7 +3,7 @@
 --   En Hoy («Para ti ahora»), desde el nivel 30 y hasta que tienes montura:
 --   cuántos niveles y cuánto oro te faltan, con su barra, y cuánto cuesta
 --   (unos 100 de oro entre la equitación y la montura a nivel 40; la épica,
---   unos 1000 a nivel 60, desde el 55). Los paladines y los brujos tienen la
+--   unos 1000 a nivel 60, desde el 50). Los paladines y los brujos tienen la
 --   suya de clase: su entrenador se la enseña (sin barra de oro).
 --   Si ya tienes montura se sabe por tu habilidad de equitación (línea 762:
 --   75 la normal, 150 la épica), leída sin valores secretos. Los precios son
@@ -28,7 +28,7 @@ N.Fabrica("inicio", { montura = true })
 
 local ORO = 10000
 Mo.NORMAL = { nivel = 40, oro = 100 * ORO, desde = 30 }
-Mo.EPICA = { nivel = 60, oro = 1000 * ORO, desde = 55, epica = true }
+Mo.EPICA = { nivel = 60, oro = 1000 * ORO, desde = 50, epica = true }
 Mo.DE_CLASE = { PALADIN = true, WARLOCK = true }
 Mo.EQUITACION = 762
 
@@ -163,10 +163,9 @@ end
 -- 1.9.1 (32): cuánto oro hoy para llegar con todo al nivel de la montura. Lo que falta (con lo que hoy ya ganaste de
 -- vuelta) entre los días de juego que te quedan (Camino.lua); con el nivel ya hecho o sin datos, en una semana.
 --   Mo.Hoy(e) -> { meta, llevas (cobre), dias } | nil
+--   Mo.MetaDeOro(falta, dias) -> { meta, llevas, dias }   (1.9.9, 5: la misma cuenta para cualquier meta de oro de Planes)
 Mo.DIAS = 7
-function Mo.Hoy(e)
-	e = e or Mo.Estado()
-	if not (e and e.meta) or e.meta.clase or e.faltaOro <= 0 then return nil end
+function Mo.MetaDeOro(falta, dias)
 	local Ca = M.Camino
 	local d = Ca and Ca.Dias and Ca.Dias(1)[1]
 	local S = M.Sesion
@@ -174,9 +173,18 @@ function Mo.Hoy(e)
 	local _, ganado, subasta = nil, 0, nil
 	if S and S.OroDeHoy then _, ganado, _, subasta = S.OroDeHoy() elseif d and d.hoy then ganado, subasta = d.ganado or 0, d.subasta end
 	ganado = max(0, tonumber(ganado) or 0) + max(0, tonumber(subasta) or 0)
-	local dias = e.faltanNiveles > 0 and Ca and Ca.DiasHasta and Ca.DiasHasta(e.meta.nivel) or nil
 	dias = max(1, dias or Mo.DIAS)
-	return { meta = max(1, floor((e.faltaOro + ganado) / dias + 0.5)), llevas = ganado, dias = dias }
+	return { meta = max(1, floor((falta + ganado) / dias + 0.5)), llevas = ganado, dias = dias }
+end
+function Mo.Hoy(e)
+	e = e or Mo.Estado()
+	if not (e and e.meta) or e.meta.clase or e.faltaOro <= 0 then return nil end
+	local Ca = M.Camino
+	local dias = e.faltanNiveles > 0 and Ca and Ca.DiasHasta and Ca.DiasHasta(e.meta.nivel) or nil
+	-- (1.9.9: sin niveles por delante, los días que de verdad tardas en juntarlo, si ya se midió: los mismos que dice Planes)
+	local R = rawget(_G, "AlfaRuta")
+	if not dias and type(R) == "table" and type(R.DiasDeOro) == "function" then dias = R.DiasDeOro(e.faltaOro) end
+	return Mo.MetaDeOro(e.faltaOro, dias)
 end
 -- «faltan 2 niveles · hoy, 3 de 9 de oro» | nil. Redondo: oro entero desde 1 de oro; menos, plata entera.
 local function redondo(c)
@@ -212,3 +220,5 @@ end
 
 AlfaInicio = type(rawget(_G, "AlfaInicio")) == "table" and rawget(_G, "AlfaInicio") or {}
 AlfaInicio.Montura = function() return Mo.Estado() end
+AlfaInicio.MonturaHoy = function() return Mo.Hoy() end
+AlfaInicio.MetaDeOro = Mo.MetaDeOro

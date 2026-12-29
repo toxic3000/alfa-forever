@@ -35,6 +35,15 @@ M.NOVEDADES = {
 -- prueba_156_ruido.lua) fallan si la versión de tools/alfa.json no trae la suya.
 ---------------------------------------------------------------------------
 M.NOTAS = {
+	{ version = "1.9.9", titulo = "Tu equipo y tus metas", puntos = {
+		{ "ic-comercio", "En la subasta te digo hasta cinco piezas que te mejoran y te alcanzan, sin tocar el oro de tu primera montura ni el de tu plan. Compras tú.", top = 3 },
+		{ "ic-personaje", "«Mejorar mi equipo», en Planes: tus piezas más flojas y tu mejor arma a tu alcance, de dónde sale cada una y «Llévame».", top = 3 },
+		{ "ic-reloj", "Planes te dice en cuántos días de juego llegas a tu nivel y a tu oro, y qué te falta para hoy, cuando ya medí tu ritmo.", top = 3 },
+		{ "ic-mazmorra", "En el botín de una mazmorra, haz clic en una pieza que te mejore: va a tus Planes y cuento tus intentos." },
+		{ "ic-lobo", "¿Ya montas? Te propongo un escalón corto del 40 en adelante, y tu montura épica desde el 50. Tú decides si los sigues." },
+		{ "ic-alerta", "El peligro que eliges ya manda también en tu guía de nivel y en Mis rutas: en Tranquilo, lo peligroso queda para el final." },
+		{ "ic-mapa", "Aprendo en qué zonas rindes más y las subo en tu lista. Y si dejar tu piedra en un pueblo te ahorra 5 minutos o más, te lo digo." },
+	} },
 	{ version = "1.9.8", titulo = "Oro en cada parada", puntos = {
 		{ "ic-comercio", "Abre la subasta y verás una lista: qué publicar, a cuánto y cuánto te queda. Lo que publicas se tacha solo y el siguiente se resalta en tus bolsas.", top = 3 },
 		{ "ic-ruta", "Una sola parada en la ciudad: buzón, banco, subasta, comerciante e instructores, en ese orden y solo lo que tienes pendiente.", top = 3 },

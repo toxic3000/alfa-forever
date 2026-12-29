@@ -54,6 +54,8 @@ Pagina.lua
 AlVender.lua
 # 1.9.8: qué publicar, en una lista (el panel de Vender.lua)
 Visita.lua
+# 1.9.9: en la subasta, lo que te mejora y te alcanza (en ese panel)
+TeMejora.lua
 # 1.5.9: «Mis oficios», la primera página de Oficios y oro
 Puerta.lua
 PaginaOficios.lua
