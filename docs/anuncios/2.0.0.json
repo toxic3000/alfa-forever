@@ -1,0 +1,65 @@
+{
+  "formato": 2,
+  "tema": "Siete versiones en una",
+  "estilo": "dorado",
+  "tarjetas": [
+    {
+      "etiqueta": "Misiones",
+      "titulo": "¿Cuánto tiempo tienes?",
+      "subtitulo": "30 minutos, 1 hora o 2: Alfa te arma una tanda que cabe, y te dice cuánto rinde cada misión.",
+      "fondo": "bosque-luz",
+      "capturas": [
+        {
+          "captura": "200-misiones",
+          "escena": "galeria200_misiones.lua"
+        }
+      ],
+      "alt": "Alfa 2.0.0: en Mis misiones eliges cuánto tiempo tienes y ves la experiencia y los minutos estimados de cada misión."
+    },
+    {
+      "etiqueta": "Subasta",
+      "titulo": "Qué publicar y a cuánto",
+      "subtitulo": "Lo que más te deja, ya sin la comisión, y las piezas que te mejoran y te alcanzan. Publicas y compras tú.",
+      "fondo": "forja",
+      "capturas": [
+        {
+          "captura": "200-oro",
+          "escena": "galeria200_oro.lua"
+        }
+      ],
+      "alt": "Alfa 2.0.0: en la subasta, la lista de qué publicar, a cuánto y cuánto te queda, y las piezas que te mejoran."
+    },
+    {
+      "etiqueta": "Combate",
+      "titulo": "¿Quién te tumbó?",
+      "subtitulo": "Quién pudo ser, de qué nivel y cuántos iban por ti, con un consejo para la próxima.",
+      "fondo": "menethil-puerta",
+      "capturas": [
+        {
+          "captura": "200-combate",
+          "escena": "galeria200_combate.lua"
+        }
+      ],
+      "alt": "Alfa 2.0.0: la tarjeta de tu caída dice quién pudo tumbarte, su nivel, cuántos iban por ti y qué hacer."
+    },
+    {
+      "etiqueta": "Después del 60",
+      "titulo": "Llegas al 60 y sigue",
+      "subtitulo": "Los accesos que te faltan, tu pieza más floja y el oro de tu montura épica, cada uno con su botón.",
+      "fondo": "forjaz-salon",
+      "capturas": [
+        {
+          "captura": "200-sigue",
+          "escena": "galeria200_sigue.lua",
+          "recorte": [
+            30,
+            345,
+            1812,
+            992
+          ]
+        }
+      ],
+      "alt": "Alfa 2.0.0: al llegar al 60, los accesos que te faltan, tu pieza más floja y el oro de tu montura épica."
+    }
+  ]
+}
